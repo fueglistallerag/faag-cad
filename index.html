@@ -35,7 +35,8 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;
 #view{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr;background:#fff}
 #view.beide{grid-template-columns:1fr 1fr}
 #plan,#three{position:relative;overflow:hidden;min-height:0}
-#view.d3 #plan,#view.plan #three{display:none}
+#view.d3 #plan,#view:not(.d3) #three{display:none}
+#etb{position:absolute;top:10px;left:10px;display:none;gap:6px;z-index:3;flex-wrap:wrap}#view.schnitt #etb,#view.ansicht #etb{display:flex}#view.schnitt #topt,#view.ansicht #topt{display:none}
 #view.beide #three{border-left:1px solid var(--rand)}
 #plan svg{display:block;width:100%;height:100%;touch-action:none;user-select:none}
 #three canvas{display:block}
@@ -101,7 +102,7 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 <div id="app">
 <header>
   <div class="brand">BAUZENTRO CAD<small>Prototyp</small></div>
-  <div class="seg" id="vsel"><button data-v="plan" class="on">Grundriss</button><button data-v="d3">3D</button></div>
+  <div class="seg" id="vsel"><button data-v="plan" class="on">Grundriss</button><button data-v="schnitt">Schnitt</button><button data-v="ansicht">Fassade</button><button data-v="d3">3D</button></div>
   <div class="seg" id="lsel"></div>
   <button class="ib" id="addlv" title="Neues Geschoss oben, Aussenwände werden übernommen">+ Geschoss</button>
   <select class="ib" id="phsel" title="Phase: was gezeigt wird und als was neue Bauteile entstehen"><option value="bestand">Bestand</option><option value="umbau">Umbau</option><option value="neu">Neuzustand</option></select>
@@ -117,7 +118,7 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 </header>
 <nav id="tools"></nav>
 <main id="view" class="plan">
-  <div id="plan"><svg id="svg"></svg><div id="topt"></div><div id="hint"></div><span class="vlabel" id="plbl">Grundriss</span><input id="txtin"></div>
+  <div id="plan"><svg id="svg"></svg><div id="topt"></div><div id="etb"></div><div id="hint"></div><span class="vlabel" id="plbl">Grundriss</span><input id="txtin"></div>
   <div id="three"><span class="vlabel">3D · ziehen = drehen · rechte Maus = verschieben · Rad = zoomen</span>
     <div id="d3bar"><button class="ib" id="cut" title="Geschosse über dem gewählten ausblenden">Oben offen</button><button class="ib" id="iso" title="Dämmung und Aussenputz ausblenden">Dämmung aus</button><button class="ib" id="sec" title="Haus aufschneiden">Schnitt</button><input type="range" id="secr" min="0" max="1000" value="500" style="display:none;width:160px" aria-label="Schnittlage"><button class="ib" id="fit3">Ganzes Haus</button></div>
   </div>
@@ -153,6 +154,10 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 <tr><td>Masse eintippen</td><td>Gewähltes Bauteil zeigt blaue Masse (Abstand, lichtes Mass, Breite). Zahl anklicken, neuen Wert tippen, Enter – die Wände passen sich an.</td></tr>
 <tr><td>Wandende</td><td>Gewählte Wand hat runde Griffe an den Enden: ziehen verlängert oder kürzt, angeschlossene Wände folgen.</td></tr>
 <tr><td>Phase / Variante</td><td>Oben: Bestand, Umbau (schwarz/gelb/rot), Neuzustand. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
+<tr><td>Tür</td><td>Tür wählen, runden Pfeil im Plan anklicken: wechselt Anschlag links/rechts und innen/aussen. Taste A tut dasselbe.</td></tr>
+<tr><td>Abbruch</td><td>Bauteil wählen, rechts «Abbrechen (gelb)». Neu Gezeichnetes ist im Umbau rot.</td></tr>
+<tr><td>Schnitt</td><td>Oben «Schnitt». Die Schnittlinie A steht im Grundriss und lässt sich dort ziehen; «Längs / quer» und «Blickrichtung drehen» oben links.</td></tr>
+<tr><td>Fassade</td><td>Oben «Fassade», dann Nord, Ost, Süd oder West. Alles wird aus dem Modell gezeichnet.</td></tr>
 <tr><td>Kopieren</td><td>Ctrl+C / Ctrl+V für Fenster, Türen, Räume, Treppen und Wände.</td></tr>
 <tr><td>Zurück</td><td>Ctrl+Z, wiederholen Ctrl+Y.</td></tr>
 </table>
@@ -175,7 +180,7 @@ const cm=x=>Math.round(x*100);
 const near=(a,b,t=0.01)=>len(sub(a,b))<t;
 
 /* ---------- Bürostandards: Wandtypen, Schraffuren, Vorlagen ---------- */
-const HATCH={beton:{g:'#cfcfcf',m:'linie',w:45,a:2,s:'#555',st:.25},mauer:{g:'#f2c9b8',m:'linie',w:45,a:1.5,s:'#a33',st:.25},daemm:{g:'#fff8d0',m:'zickzack',a:3,s:'#999',st:.15},holz:{g:'#e8cfa0',m:'voll'},putz:{g:'#ddd',m:'voll'},andere:{g:'#bbb',m:'voll'},install:{g:'#eeeeee',m:'linie',w:-45,a:2.5,s:'#bbb',st:.12}};
+const HATCH={beton:{g:'#cfcfcf',m:'linie',w:45,a:2,s:'#555',st:.25},mauer:{g:'#f2c9b8',m:'linie',w:45,a:1.5,s:'#a33',st:.25},daemm:{g:'#fffbea',m:'zickzack',a:3,s:'#999',st:.15},holz:{g:'#e8cfa0',m:'voll'},putz:{g:'#ddd',m:'voll'},andere:{g:'#bbb',m:'voll'},install:{g:'#eeeeee',m:'linie',w:-45,a:2.5,s:'#bbb',st:.12}};
 const MATNAME={putz:'Putz',mauer:'Backstein',beton:'Beton',daemm:'Wärmedämmung',andere:'Gipsplatte',install:'Ständer / Installation',holz:'Holz'};
 const COL3={putz:0xf6f3ee,mauer:0xd8a48e,beton:0xbfc1c3,daemm:0xf3efe6,andere:0xe6e6e6,install:0xeeeeee,holz:0xd9b98a};
 const WT={
@@ -228,13 +233,13 @@ function sample(){
    R(lv,'Zimmer 3','Schlafen',a,4.6+iw,3.9-iw,8-a);R(lv,'Bad','Bad/WC',3.9+iw,4.6+iw,6-iw,8-a);R(lv,'Gang','Verkehr',6+iw,4.6+iw,10-a,8-a);
    O(s,'fenster','F120',2.3);O(s,'fenster','FT100',6.2);O(s,'fenster','F120',8.4);O(w,'fenster','F100',5.8);O(e,'fenster','F100',2.3);
    O(n,'fenster','F100',8.0);O(n,'fenster','F60',5.0);O(n,'fenster','F80',1.8);
-   O(h,'tuer','T80',1.2);O(h,'tuer','T80',4.2);O(h,'tuer','T80',7.0);O(h,'tuer','T80',5.25);
+   O(h,'tuer','T80',1.2);O(h,'tuer','T80',7.0);O(h,'tuer','T80',5.25);
   }
  }
  M.open.forEach(o=>{if(o.tpl==='F60'||o.tpl==='F80'&&o.wall)o.mat='Holz-Metall'});
  M.open.filter(o=>o.kind==='fenster').slice(-3).forEach(o=>o.mat='Kunststoff');
  {const st=mkStair('EG',[9.82,7.27],[6.5,7.27],1.0);st.g=0.25;M.stairs.push(st)}
- M.walls.concat(M.open,M.stairs).forEach(e=>e.ph='b');
+ M.walls.concat(M.open,M.stairs).forEach(e=>e.ph='b');M.pv='umbau';
  M.cur='EG';return M;
 }
 /* Varianten und Phasen: M.store hält alles, M.walls usw. sind die sichtbare Ansicht */
@@ -456,7 +461,7 @@ const TOOLS=[
  ['treppe','Treppe','S','<path d="M4 20h4v-4h4v-4h4V8h4"/><path d="M4 20V8" opacity=".4"/>'],
  ['mass','Mass/Text','M','<path d="M3 16h18M3 12v8M21 12v8"/><path d="M8 8h8M12 4v4"/>']];
 $('#tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg viewBox="0 0 24 24">${t[3]}</svg><span class="tl">${t[1]}</span><kbd>${t[2]}</kbd></button>`).join('');
-function setTool(t){tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3')setView('plan');toolOpt();hint();renderPlan()}
+function setTool(t){if(t!=='sel'&&(viewMode==='schnitt'||viewMode==='ansicht'))setView('plan');tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3')setView('plan');toolOpt();hint();renderPlan()}
 function toolOpt(){
  const o=$('#topt');let h='';
  if(tool==='fenster')h='<h4>Fenster-Vorlage</h4>'+FTPL.map(t=>`<button class="tpl ${t.id===ftpl?'on':''}" data-ft="${t.id}">${t.name}<small>Brüstung ${cm(t.sill)} cm</small></button>`).join('');
@@ -497,6 +502,7 @@ function patDefs(){
 const fillOf=m=>scale===100?'#111':HATCH[m].m==='linie'?`url(#h_${m})`:HATCH[m].g;
 function renderPlan(){
  if(viewMode==='d3')return;
+ if(viewMode==='schnitt'||viewMode==='ansicht')return renderElev();
  joints();
  const lv=M.cur,k=ppmm();let o='<defs>'+patDefs()+'</defs>';
  const Wd=svg.clientWidth,Hd=svg.clientHeight;
@@ -519,9 +525,9 @@ function renderPlan(){
    const mat=m.l[0],I=m.I,n=I.ly.length;
    const pc=phCol(w);wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale===100?'#0a84ff':pc&&(scale===100||w.ab)?pc:fillOf(mat)}"/>`;if(pc&&scale===50&&!w.ab)wf+=`<polygon points="${PL(p)}" fill="${pc}" fill-opacity=".35" pointer-events="none"/>`;
    if(scale===50&&mat==='daemm'){const id='c'+(ci++);cl+=`<clipPath id="${id}"><polygon points="${PL(p)}"/></clipPath>`;
-    const s0=Math.min(m.s[0],m.s[3]),s1=Math.max(m.s[1],m.s[2]),a=Math.max(.04,HATCH.daemm.a*1e-3*scale);let z=[];let up=0;
-    for(let s=s0;s<=s1+a;s+=a/2){z.push(pt(I,s,up?I.d[i]:I.d[i+1]));up^=1}
-    zz+=`<polyline clip-path="url(#${id})" points="${PL(z)}" fill="none" stroke="#999" stroke-width="${lw(.15)}"/>`}
+    const s0=Math.min(m.s[0],m.s[3])-.2,s1=Math.max(m.s[1],m.s[2])+.2,th=I.d[i]-I.d[i+1],h=Math.max(.03,th*.5);let up=0;const A=I.d[i]-th*.06,Bq=I.d[i+1]+th*.06;
+    let dd=`M${P(pt(I,s0,A))}`;for(let q=s0;q<s1;q+=h){const d0=up?Bq:A,d1=up?A:Bq;dd+=`C${P(pt(I,q,d1))} ${P(pt(I,q+h,d0))} ${P(pt(I,q+h,d1))}`;up^=1}
+    zz+=`<path clip-path="url(#${id})" d="${dd}" fill="none" stroke="#8a8a8a" stroke-width="${lw(.13)}"/>`}
    const outer=b=>b===0||b===n;
    if(scale===50||outer(i))ws+=`<line x1="${W2S(p[0])[0]}" y1="${W2S(p[0])[1]}" x2="${W2S(p[1])[0]}" y2="${W2S(p[1])[1]}" stroke-width="${outer(i)?lw(.5):lw(.13)}"/>`;
    if(scale===50||outer(i+1))ws+=`<line x1="${W2S(p[3])[0]}" y1="${W2S(p[3])[1]}" x2="${W2S(p[2])[0]}" y2="${W2S(p[2])[1]}" stroke-width="${outer(i+1)?lw(.5):lw(.13)}"/>`;
@@ -548,28 +554,31 @@ function renderPlan(){
  // Aussenmasse automatisch
  o+=autoDims(lv);
  for(const d of M.dims.filter(d=>d.lv===lv))o+=dimSvg(d.a,d.b,d.off||0,sel===d.id,d.id);
+ o+=secSvg();
  for(const t of M.texts.filter(t=>t.lv===lv)){const c=W2S(t.p);o+=`<text data-id="${t.id}" x="${c[0]}" y="${c[1]}" font-size="${Math.max(11,pv.s*.25)}" fill="${sel===t.id?'#0a84ff':'#222'}">${esc(t.txt)}</text>`}
  o+=tempDims();o+=gr;
  o+=previewSvg();
  svg.innerHTML=o;
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+(scale===100?' (Baueingabe)':' (Werkplan)');
 }
-const phCol=e=>M.pv!=='umbau'?null:e.ab?'#f2c200':(e.ph||'n')==='n'?'#d32f2f':null;
+const hasB=()=>M.store&&M.store.walls.some(w=>w.ph==='b');
+const phCol=e=>M.pv==='bestand'||!hasB()?null:e.ab?'#f2c200':(e.ph||'n')==='n'?'#d32f2f':null;
 function openSym(x,w,isS){
  const I=infC.get(w.id),lo=x.t-x.w/2,hi=x.t+x.w/2,n=I.ly.length,col=isS?'#0a84ff':(phCol(x)&&phCol(x)!==phCol(w))?phCol(x):'#111';let s='';
  const L=(a,b,wd,c=col,da='')=>{const p=W2S(a),q=W2S(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:''}/>`};
  // Trefferfläche
- s+=`<polygon data-id="${x.id}" points="${PL([pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),pt(I,lo,I.d[n])])}" fill="${isS?'#dbeafe':'#fff'}" stroke="none"/>`;
+ s+=`<polygon data-id="${x.id}" points="${PL([pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),pt(I,lo,I.d[n])])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
  if(x.kind==='fenster'){
   const fd=.07;let f0;
   if(x.lage==='innen')f0=I.d[I.core]-fd;else if(x.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
   const f1=f0+fd;
-  if(x.sill>0){s+=L(pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),lw(.18));s+=L(pt(I,lo,I.d[n]),pt(I,hi,I.d[n]),lw(.18))}
+  const lp=x.lage!=='innen'&&WT[w.type].layers.some(l=>l[0]==='daemm')?.08:0;
+  if(x.sill>0&&scale===50){s+=L(pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),lw(.18));s+=L(pt(I,lo+lp,I.d[n]),pt(I,hi-lp,I.d[n]),lw(.18))}
   s+=`<polygon points="${PL([pt(I,lo,f0),pt(I,hi,f0),pt(I,hi,f1),pt(I,lo,f1)])}" fill="#fff" stroke="${col}" stroke-width="${lw(.35)}"/>`;
   if(scale===50){s+=L(pt(I,lo+.12,(f0+f1)/2),pt(I,hi-.12,(f0+f1)/2),lw(.13));s+=L(pt(I,lo+.12,f0),pt(I,lo+.12,f1),lw(.13));s+=L(pt(I,hi-.12,f0),pt(I,hi-.12,f1),lw(.13));
    if(x.tpl==='HS300'){s+=L(pt(I,x.t-.05,f0+.02),pt(I,hi-.06,f0+.02),lw(.13))}}
   const tp=W2S(pt(I,x.t,I.d[n]-.45)),fs=Math.max(9,Math.min(14,pv.s*.19));
-  if(pv.s>25)s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${isS?'#0a84ff':'#1f4e79'}" pointer-events="none">${x.nr?esc(x.nr)+' · ':''}${cm(x.w)}/${cm(x.h)}</text>`;
+  if(pv.s>25&&(chains||x.nr))s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${isS?'#0a84ff':'#1f4e79'}" pointer-events="none">${x.nr?esc(x.nr):''}${x.nr&&chains?' · ':''}${chains?cm(x.w)+'/'+cm(x.h):''}</text>`;
  }else{
   const sg=x.swing==='in'?1:-1,face=sg>0?I.d[0]:I.d[n],hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo;
   const h0=pt(I,hs,face),leaf=add(h0,mul(I.n,sg*x.w)),o0=pt(I,os,face);
@@ -625,6 +634,7 @@ function edLab(p,txt,key){const c=W2S(p),wd=txt.length*7.4+12;return `<g data-ed
 function edDim(a,b,key,off=0){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),p=W2S(A),q=W2S(B),pa=W2S(a),pb=W2S(b);const c='#0a84ff';
  return `<g pointer-events="none"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/></g>`+edLab(mul(add(A,B),.5),fm(len(sub(b,a))),key)}
 function tempDims(){if(!sel||drag)return'';const el=findAny(sel),k=kindOf(sel);let s='';
+ if(k==='open'&&el.kind==='tuer'){const D=oDist(el);if(D){const sg=el.swing==='in'?1:-1,c=W2S(add(pt(D.I,el.t,0),mul(D.I.n,sg*(D.I.T/2+el.w*0.55))));s+=`<g data-door="1" style="cursor:pointer"><title>Aufgehrichtung wechseln</title><circle cx="${c[0]}" cy="${c[1]}" r="15" fill="#0a84ff"/><path d="M${c[0]-6} ${c[1]-2}a6 6 0 1 1 1 6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M${c[0]-9} ${c[1]-5}l3 4 4-3" fill="none" stroke="#fff" stroke-width="2.2"/></g>`}}
  if(k==='open'){const D=oDist(el);if(!D)return'';const {I}=D,f=I.d[0];if(D.lo-D.left>0.005)s+=edDim(pt(I,D.left,f),pt(I,D.lo,f),'ol',.45);if(D.right-D.hi>0.005)s+=edDim(pt(I,D.hi,f),pt(I,D.right,f),'or',.45);s+=edDim(pt(I,D.lo,I.d[I.ly.length]),pt(I,D.hi,I.d[I.ly.length]),'ow',-.45)}
  if(k==='wall'){const I=infC.get(el.id);for(const d of wDist(el)){const a=pt(I,d.m,d.sg*I.T/2);s+=edDim(a,add(a,mul(I.n,d.sg*d.gap)),'wg'+(d.sg>0?'p':'m'))}const [lo,hi]=clear(el);const nn=I.ly.length;s+=edDim(pt(I,0,0),pt(I,I.L,0),'wl',0)}
  if(k==='room'){const xs=el.poly.map(q=>q[0]),ys=el.poly.map(q=>q[1]);if(el.poly.length===4){const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);s+=edDim([x0,y0+.35],[x1,y0+.35],'rx')+edDim([x0+.35,y1],[x0+.35,y0],'ry')}}
@@ -703,8 +713,11 @@ svg.addEventListener('contextmenu',e=>e.preventDefault());
 svg.addEventListener('wheel',e=>{e.preventDefault();const p=evW(e),f=Math.exp(-e.deltaY*.0015);pv.s=Math.max(4,Math.min(600,pv.s*f));const q=evW(e);pv.cx+=p[0]-q[0];pv.cy+=p[1]-q[1];renderPlan()},{passive:false});
 svg.addEventListener('pointerdown',e=>{
  const edg=e.target.closest&&e.target.closest('[data-ed]');if(edg&&e.button===0){e.preventDefault();openEd(edg.dataset.ed,edg);return}
+ const dg=e.target.closest&&e.target.closest('[data-door]');if(dg&&e.button===0&&sel){const el=findAny(sel);const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===el.hinge&&q[1]===el.swing);const nx=seq[(i+1)%4];el.hinge=nx[0];el.swing=nx[1];commit();return}
  const grp=e.target.closest&&e.target.closest('[data-grip]');if(grp&&e.button===0&&sel){const w=findAny(sel),k=grp.dataset.grip,P0=[...w[k]];svg.setPointerCapture(e.pointerId);
   drag={grip:k,gw:w,P0,fix:k==='a'?[...w.b]:[...w.a],others:M.walls.filter(o=>o!==w&&o.lv===w.lv).flatMap(o=>['a','b'].filter(q=>near(o[q],P0)).map(q=>[o,q])),t0:opsOf(w).map(o=>[o,o.t]),moved:false};return}
+ if(viewMode==='schnitt'||viewMode==='ansicht'){svg.setPointerCapture(e.pointerId);panSt={x:e.clientX,y:e.clientY,cx:pv.cx,cy:pv.cy};return}
+ const sg2=e.target.closest&&e.target.closest('[data-sec]');if(sg2&&e.button===0&&tool==='sel'){svg.setPointerCapture(e.pointerId);const S=secGet();drag={sec:1,p0:evW(e),a0:[...S.a],b0:[...S.b],moved:false};return}
  if(document.activeElement&&document.activeElement!==document.body&&document.activeElement.id!=='txtin')document.activeElement.blur();
  svg.setPointerCapture(e.pointerId);const p=evW(e);
  if(e.button===1||e.button===2){panSt={x:e.clientX,y:e.clientY,cx:pv.cx,cy:pv.cy};return}
@@ -732,8 +745,13 @@ let doorHinge='l',stW=1.0;
 function wallDragStart(w,p){joints();const I=infC.get(w.id);
  const ends=[];for(const o of M.walls){if(o===w||o.lv!==w.lv)continue;for(const k of ['a','b']){const q=o[k],rel=sub(q,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<0.012&&al>-0.012&&al<I.L+0.012)ends.push({o,k,q0:[...q],t0:M.open.filter(x=>x.wall===o.id).map(x=>[x,x.t])})}}
  const faces=[I.T/2,-I.T/2],rv=[];for(const r of M.rooms){if(r.lv!==w.lv)continue;r.poly.forEach((q,i)=>{const rel=sub(q,I.a),al=dot(rel,I.u),d=cr(I.u,rel);if(al>-I.T-0.02&&al<I.L+I.T+0.02&&faces.some(f=>Math.abs(d-f)<0.02))rv.push({r,i,q0:[...q]})})}
- return{wall:w,p0:p,n:I.n,a0:[...w.a],b0:[...w.b],ends,rv,moved:false};}
+ // Fenster/Türen in Wänden, an die diese Wand stösst und die ihr im Weg stehen, wandern mit
+ const hostOps=[];for(const x of M.walls){if(x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;
+  for(const P of [w.a,w.b]){const rel=sub(P,X.a),al=dot(rel,X.u);if(Math.abs(cr(X.u,rel))>X.T/2+0.02||al<0||al>X.L)continue;const sg=dot(I.n,X.u);
+   for(const o of M.open.filter(q=>q.wall===x.id)){const gap=Math.min(Math.abs(o.t-o.w/2-al),Math.abs(o.t+o.w/2-al))-I.T/2;if(gap<0.6)hostOps.push([o,o.t,sg])}}}
+ return{wall:w,p0:p,n:I.n,a0:[...w.a],b0:[...w.b],ends,rv,hostOps,moved:false};}
 function wallDragMove(d,off){const m=mul(d.n,off);d.wall.a=add(d.a0,m);d.wall.b=add(d.b0,m);
+ if(d.hostOps)d.hostOps.forEach(([o,t,sg])=>{o.t=t+sg*off});
  for(const e of d.ends){e.o[e.k]=add(e.q0,m);if(e.k==='a'){const u=nrm(sub(e.o.b,e.o.a));e.t0.forEach(([x,t])=>{x.t=t-dot(m,u)})}}
  for(const v of d.rv)v.r.poly[v.i]=add(v.q0,m);}
 function wallSnap(p,e){
@@ -744,6 +762,7 @@ function wallSnap(p,e){
 svg.addEventListener('pointermove',e=>{
  const p=evW(e);cursor=p;
  if(panSt){pv.cx=panSt.cx-(e.clientX-panSt.x)/pv.s;pv.cy=panSt.cy+(e.clientY-panSt.y)/pv.s;renderPlan();return}
+ if(drag&&drag.sec){const S=M.sec,u=nrm(sub(S.b,S.a)),v=[-u[1],u[0]],d=Math.round(dot(sub(p,drag.p0),v)/.05)*.05;S.a=add(drag.a0,mul(v,d));S.b=add(drag.b0,mul(v,d));drag.moved=true;renderPlan();return}
  if(drag&&drag.wall){const off=Math.round(dot(sub(p,drag.p0),drag.n)/.01)*.01;wallDragMove(drag,off);drag.moved=Math.abs(off)>0.005;joints();preview={type:'wmove',drag,off};renderPlan();return}
  if(drag&&drag.st){let d=sub(p,drag.p0);d=[Math.round(d[0]/.05)*.05,Math.round(d[1]/.05)*.05];drag.st.a=add(drag.a0,d);drag.moved=len(d)>0.01;renderPlan();return}
  if(drag&&drag.grip){const d=drag;let sp=snapPoint(p,{ends:true}).p;if(!e.altKey){const v=sub(sp,d.fix),an=Math.atan2(v[1],v[0]),r=Math.round(an/(Math.PI/2))*(Math.PI/2);if(Math.abs(an-r)<.14){const L=Math.round(len(v)/.05)*.05;sp=add(d.fix,[Math.cos(r)*L,Math.sin(r)*L])}}
@@ -771,6 +790,79 @@ function magicRoom(p){joints();if(M.rooms.some(r=>r.lv===M.cur&&inPoly(p,r.poly)
 function textAt(p,e){const r=$('#plan').getBoundingClientRect(),inp=$('#txtin');inp.style.left=(e.clientX-r.left)+'px';inp.style.top=(e.clientY-r.top-16)+'px';inp.style.display='block';inp.value='';inp.focus();
  inp.onkeydown=ev=>{if(ev.key==='Enter'){if(inp.value.trim()){M.texts.push({id:nid('TX'),lv:M.cur,p,txt:inp.value.trim()});commit()}inp.style.display='none'}if(ev.key==='Escape')inp.style.display='none';ev.stopPropagation()};inp.onblur=()=>{inp.style.display='none'}}
 
+/* ---------- Schnitt und Fassade (2D, aus dem Modell) ---------- */
+function secGet(){if(!M.sec){const e=extents(M.levels[0].id)||[0,0,10,8];const y=+(((e[1]+e[3])/2)+0.3).toFixed(2);M.sec={a:[e[0]-1.5,y],b:[e[2]+1.5,y]}}return M.sec}
+function secSvg(){const S=secGet(),u=nrm(sub(S.b,S.a)),v=[-u[1],u[0]],A=W2S(S.a),B=W2S(S.b),col='#1f4e79';let o=`<g data-sec="1" style="cursor:move"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="transparent" stroke-width="14"/><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${col}" stroke-width="1.4" stroke-dasharray="14 4 2 4"/>`;
+ for(const q of [S.a,S.b]){const c=W2S(q),t=W2S(add(q,mul(v,.9)));o+=`<line x1="${c[0]}" y1="${c[1]}" x2="${t[0]}" y2="${t[1]}" stroke="${col}" stroke-width="3"/><circle cx="${t[0]}" cy="${t[1]}" r="11" fill="${col}"/><text x="${t[0]}" y="${t[1]+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">A</text>`}
+ return o+'</g>'}
+function etbUI(){const b=(a,t,on)=>`<button class="ib" data-e="${a}" style="${on?'background:var(--akzent);color:#fff':''}">${t}</button>`;
+ $('#etb').innerHTML=viewMode==='schnitt'?b('flip','Blickrichtung drehen')+b('rot','Längs / quer')+b('plan','Schnittlinie im Grundriss zeigen'):['nord','ost','sued','west'].map(k=>b('a_'+k,{nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[k],(M.ans||'sued')===k)).join('')}
+$('#etb').onclick=e=>{const a=e.target.dataset.e;if(!a)return;const S=secGet();
+ if(a==='flip'){[S.a,S.b]=[S.b,S.a]}
+ if(a==='rot'){const c=mul(add(S.a,S.b),.5),e2=extents(M.levels[0].id)||[0,0,10,8],u=nrm(sub(S.b,S.a));if(Math.abs(u[0])>0.5){S.a=[c[0],e2[1]-1.5];S.b=[c[0],e2[3]+1.5]}else{S.a=[e2[0]-1.5,c[1]];S.b=[e2[2]+1.5,c[1]]}}
+ if(a==='plan'){setView('plan');select(null);say('Schnittlinie A im Grundriss ziehen, um sie zu verschieben.');return}
+ if(a.startsWith('a_'))M.ans=a.slice(2);
+ save();etbUI();fitElev();renderPlan()};
+function elevSetup(){const e=extents(M.levels[0].id)||[0,0,10,8];
+ if(viewMode==='schnitt'){const S=secGet(),u=nrm(sub(S.b,S.a));return{O:S.a,u,v:[-u[1],u[0]],cut:true,title:'Schnitt A–A'}}
+ const side=M.ans||'sued',D={sued:{u:[1,0],v:[0,1],t:'Fassade Süd'},nord:{u:[-1,0],v:[0,-1],t:'Fassade Nord'},ost:{u:[0,1],v:[-1,0],t:'Fassade Ost'},west:{u:[0,-1],v:[1,0],t:'Fassade West'}}[side];
+ const c=[(e[0]+e[2])/2,(e[1]+e[3])/2];return{O:add(sub(c,mul(D.v,60)),mul(D.u,-30)),u:D.u,v:D.v,cut:false,title:D.t}}
+function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v),items=[],cuts=[],slabT=.22;
+ const ivCut=p=>{const us=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null};
+ const prism=(layers,z0,z1,face=true)=>{const full=[layers[0].p[0],layers[0].p[1],layers[layers.length-1].p[2],layers[layers.length-1].p[3]],ds=full.map(Dp),dmin=Math.min(...ds),dmax=Math.max(...ds);
+  if(E.cut&&dmin<0&&dmax>0){for(const l of layers){const iv=ivCut(l.p);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat:l.mat})}return}
+  if(E.cut&&dmax<=0)return;if(!face)return;const us=full.map(U);items.push({t:'f',d:dmin,u0:Math.min(...us),u1:Math.max(...us),z0,z1})};
+ const maxZ=[];
+ M.levels.forEach((lv,li)=>{const z0=lv.z,top=lv.z+lv.h-slabT;maxZ.push(lv.z+lv.h);
+  for(const w of M.store.walls.filter(w=>w.lv===lv.id&&M.walls.includes(w))){const I=infC.get(w.id),grp=new Map();
+   wallPieces(w,(i,p,m)=>{if(!grp.has(m.A))grp.set(m.A,[]);grp.get(m.A).push({mat:m.l[0],p})},{lap:true});
+   for(const ls of grp.values())prism(ls,z0,top);
+   for(const o of opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2,ls=I.ly.map((l,k)=>({mat:l[0],p:[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])]}));
+    if(o.sill>0.01)prism(ls,z0,z0+o.sill);if(z0+o.sill+o.h<top-0.01)prism(ls,z0+o.sill+o.h,top);
+    const n=I.ly.length;let f0;if(o.kind!=='fenster')f0=I.d[I.core]-.06;else if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=I.d[I.core+1];
+    const fp=[pt(I,lo,f0),pt(I,hi,f0),pt(I,hi,f0+.07),pt(I,lo,f0+.07)],ds=fp.map(Dp),us=fp.map(U),zb=z0+o.sill,zt=zb+o.h;
+    if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(fp);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zb,z1:zt,mat:'frame'})}
+    else if(!(E.cut&&Math.max(...ds)<=0)&&Math.max(...us)-Math.min(...us)>0.2)items.push({t:o.kind==='fenster'?'w':'d',d:Math.min(...ds)-0.001,u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt,o})}}
+  // Decke und Boden
+  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>wallPieces(w,(k,p)=>fp.push(p)));
+  M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
+  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
+  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
+  const slab=(z0s,z1s)=>{const ivs=[];let face=null;for(const q of fp){const ds=q.map(Dp);if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)ivs.push(iv)}else if(!E.cut||Math.max(...ds)>0){const us=q.map(U);const d=Math.min(...ds);if(!face)face={u0:1e9,u1:-1e9,d:1e9};face.u0=Math.min(face.u0,...us);face.u1=Math.max(face.u1,...us);face.d=Math.min(face.d,d)}}
+   ivs.sort((a,b)=>a[0]-b[0]);const mg=[];for(const iv of ivs){const l=mg[mg.length-1];if(l&&iv[0]<=l[1]+0.002)l[1]=Math.max(l[1],iv[1]);else mg.push([...iv])}
+   mg.forEach(iv=>cuts.push({u0:iv[0],u1:iv[1],z0:z0s,z1:z1s,mat:'beton'}));if(face)items.push({t:'f',d:face.d,u0:face.u0,u1:face.u1,z0:z0s,z1:z1s})};
+  if(li===0)slab(z0-slabT,z0);slab(top,lv.z+lv.h);
+  // Treppen
+  for(const st of M.stairs.filter(x=>x.lv===lv.id)){const G=stairGeo(st),c=G.c;if(Math.abs(dot(st.dir,E.u))<0.7)continue;const ds=[Dp(G.P(0,G.h)),Dp(G.P(0,-G.h))];if(E.cut&&Math.max(...ds)<=0)continue;
+   const pts=[[U(G.P(0,0)),z0]];for(let k=1;k<c.n;k++){const sA=(k-1)*c.g;pts.push([U(G.P(sA,0)),z0+k*c.r],[U(G.P(sA+c.g,0)),z0+k*c.r])}pts.push([U(G.P(c.L,0)),z0+(c.n-1)*c.r-.18],[U(G.P(.25,0)),z0]);
+   const isCut=E.cut&&Math.min(...ds)<0;items.push({t:'s',d:isCut?-1:Math.min(...ds),pts,cut:isCut})}});
+ return{E,items,cuts,zTop:Math.max(...maxZ)}}
+function fitElev(){const D=elevData();let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1){u0=0;u1=10}
+ const Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;pv.cx=(u0+u1)/2;pv.cy=D.zTop/2;pv.s=Math.min(Wd/(u1-u0+5),Hd/(D.zTop+3.5))}
+function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</defs>';const Wd=svg.clientWidth,Hd=svg.clientHeight;o+=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;
+ const RC=(u0,u1,z0,z1)=>{const a=W2S([u0,z1]),b=W2S([u1,z0]);return`x="${Math.min(a[0],b[0]).toFixed(1)}" y="${Math.min(a[1],b[1]).toFixed(1)}" width="${Math.abs(b[0]-a[0]).toFixed(1)}" height="${Math.abs(b[1]-a[1]).toFixed(1)}"`};
+ let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1)return svg.innerHTML=o;
+ // Terrain
+ const g0=W2S([u0-3,-0.22]),g1=W2S([u1+3,-0.22]);o+=`<rect x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${0.5*pv.s}" fill="#eef1e8"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${lw(.5)}"/>`;
+ D.items.sort((a,b)=>b.d-a.d);
+ // gleiche Ebene zusammenfassen: erst Umriss, dann Fläche darüber – so verschwinden die Fugen zwischen Stücken
+ let gi=0;const flush=(arr)=>{if(!arr.length)return;o+=arr.map(i=>`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.36)}"/>`).join('')+arr.map(i=>`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff"/>`).join('')};
+ let grp=[],gd=null;
+ for(const i of D.items){
+  if(i.t==='f'){if(gd!==null&&Math.abs(i.d-gd)>0.04){flush(grp);grp=[]}gd=gd===null||!grp.length?i.d:gd;grp.push(i);continue}
+  flush(grp);grp=[];gd=null;
+  if(i.t==='w'){const fr=.07;o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/><rect ${RC(i.u0+fr,i.u1-fr,i.z0+fr,i.z1-fr)} fill="#dcebf6" stroke="#333" stroke-width="${lw(.13)}"/>`;
+   if(i.u1-i.u0>1.6){const m=(i.u0+i.u1)/2;o+=`<rect ${RC(m-.03,m+.03,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.13)}"/>`}}
+  if(i.t==='d')o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#f0e2c8" stroke="#333" stroke-width="${lw(.25)}"/>`;
+  if(i.t==='s'&&!i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="#fff" stroke="#555" stroke-width="${lw(.18)}"/>`}
+ flush(grp);
+ for(const c of D.cuts){const f=c.mat==='frame'?'#fff':fillOf(c.mat);o+=`<rect ${RC(c.u0,c.u1,c.z0,c.z1)} fill="${f}" stroke="#111" stroke-width="${c.mat==='frame'?lw(.25):lw(scale===100?.35:.13)}"/>`}
+ for(const i of D.items)if(i.t==='s'&&i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${scale===100?'#111':'#cfcfcf'}" stroke="#111" stroke-width="${lw(.35)}"/>`;
+ // Koten
+ const ku=u0-1.2;M.levels.forEach(lv=>{const c=W2S([ku,lv.z]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><line x1="${c[0]-6}" y1="${c[1]}" x2="${c[0]+30}" y2="${c[1]}" stroke="#111" stroke-width=".8"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">${lv.z===0?'±0.00':(lv.z>0?'+':'')+fm(lv.z)}</text><text x="${c[0]-10}" y="${c[1]-4}" font-size="11" text-anchor="end" fill="#555">${esc(lv.id)}</text>`});
+ {const c=W2S([ku,D.zTop]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">+${fm(D.zTop)}</text>`}
+ const t=W2S([(u0+u1)/2,-1.2]);o+=`<text x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
+ svg.innerHTML=o;$('#plbl').textContent=D.E.title+' · 1:'+scale+(M.av!=='Basis'?' · Variante '+M.av:'')}
 function fitPlan(){const e=extents(M.cur)||[0,0,10,8];const Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;pv.cx=(e[0]+e[2])/2;pv.cy=(e[1]+e[3])/2;pv.s=Math.min(Wd/(e[2]-e[0]+3.5),Hd/(e[3]-e[1]+3.5))}
 
 /* ---------- 3D ---------- */
@@ -812,7 +904,7 @@ function build3(){
    const hasD=WT[w.type].layers.some(l=>l[0]==='daemm');
    wallPieces(w,(k,p,m)=>{
     if(noIso&&hasD&&k>m.I.core)return;
-    const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':m.l[0],b=B(key);
+    const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv!=='bestand'&&hasB()&&(w.ph||'n')==='n')?'neu':m.l[0],b=B(key);
     prism(b.a,b.ids,w.id,p,z0,top);
    },{lap:true});
    // Brüstung und Sturz
@@ -853,7 +945,7 @@ function build3(){
   const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':NUTZ[r.nutz]==='NNF'?'tile':'floor');let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
  });
- const MC={abbr:mat(0xf2c200,{transparent:true,opacity:.45}),sel:mat(0x7fb6ff),frame:mat(0x3b4048,{roughness:.5}),glass:mat(0xa9d3f0,{transparent:true,opacity:.35,roughness:.05,metalness:.1}),door:mat(0xc9a274),stair:mat(0xd9c3a0),slab:mat(0xe9e6e1),roof:mat(0xdedad3),floor:mat(0xdcc29b),tile:mat(0xe4e8ea),roomsel:mat(0x9cc6ff)};
+ const MC={neu:mat(0xf3c4bd),abbr:mat(0xf2c200,{transparent:true,opacity:.45}),sel:mat(0x7fb6ff),frame:mat(0x3b4048,{roughness:.5}),glass:mat(0xa9d3f0,{transparent:true,opacity:.35,roughness:.05,metalness:.1}),door:mat(0xc9a274),stair:mat(0xd9c3a0),slab:mat(0xe9e6e1),roof:mat(0xdedad3),floor:mat(0xdcc29b),tile:mat(0xe4e8ea),roomsel:mat(0x9cc6ff)};
  const lmat=new THREE.LineBasicMaterial({color:0x5a6270,transparent:true,opacity:.35});
  for(const [k,b] of Object.entries(buckets)){
   if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
@@ -879,7 +971,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!dn3||Math.hypot(e.clien
 
 /* ---------- Eigenschaften, Prüfung, Kennzahlen ---------- */
 function select(id){sel=id;if(id)hl.clear();refresh()}
-function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';return row('Status',opt('ph',v,[['b','Bestand'],['ab','Abbruch'],['n','Neu']]))+(el.var?row('Variante',`<output>${esc(el.var)}</output>`):'')}
+function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';return row('Status',opt('ph',v,[['b','Bestand'],['ab','Abbruch'],['n','Neu']]))+(v==='b'?'<div class="btns"><button class="ib" data-act="abbr" style="border-color:#e0b000;background:#fff7d1">Abbrechen (gelb)</button></div>':'')+(el.var?row('Variante',`<output>${esc(el.var)}</output>`):'')}
 function row(l,inner){return `<div class="row"><label>${l}</label>${inner}</div>`}
 const num=(k,v,step=1)=>`<input type="number" data-k="${k}" value="${v}" step="${step}">`;
 const opt=(k,v,arr)=>`<select data-k="${k}">${arr.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
@@ -910,7 +1002,7 @@ function renderProps(){
 }
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value,el=sel&&findAny(sel);
  if(!el){if(k==='lvh'){const lv=lvOf(M.cur),d=v/100-lv.h;lv.h=v/100;M.levels.forEach(l=>{if(l.z>lv.z)l.z+=d});commit()}return}
- if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;if(v==='ab'&&M.pv==='neu')say('Als Abbruch markiert. Im Neuzustand ist es ausgeblendet; «Phase: Umbau» zeigt es gelb.')}
+ if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;if(v==='ab'&&M.pv==='neu'){M.pv='umbau';say('Als Abbruch markiert – Ansicht auf Umbau gestellt, damit du es gelb siehst.')}}
  if(k==='sw')el.w=Math.max(.6,v/100);if(k==='sg')el.g=Math.max(.2,Math.min(.35,v/100));
  if(k==='name'||k==='nutz'||k==='mat'||k==='lage'||k==='hinge'||k==='swing'||k==='txt')el[k]=v;
  if(k==='type'){el.type=v}
@@ -919,7 +1011,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)retur
  if(k==='w'||k==='h'||k==='sill'){const old=el[k];el.tpl='frei';el[k]=Math.max(0,v/100);if(k==='w'){const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;say(f.err)}else el.t=f.t}}
  if(k==='pos'){const w=M.walls.find(x=>x.id===el.wall),[lo]=clear(w),f=fitOpening(w,lo+v/100+el.w/2,el.w,el);if(f.err)say(f.err);else el.t=f.t}
  commit()});
-$('#props').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;if(a==='tl'||a==='fl'){const k=a==='tl'?'tuer':'fenster';numberAll(k);commit();showList(k);return}if(a==='del'){del(sel);sel=null;commit()}if(a==='turn'){const st=findAny(sel),c=stairCalc(st);st.a=add(st.a,mul(st.dir,c.L));st.dir=mul(st.dir,-1);commit()}if(a==='flip'){const w=findAny(sel);[w.a,w.b]=[w.b,w.a];M.open.filter(o=>o.wall===w.id).forEach(o=>o.t=len(sub(w.b,w.a))-o.t);commit()}});
+$('#props').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;if(a==='tl'||a==='fl'){const k=a==='tl'?'tuer':'fenster';numberAll(k);commit();showList(k);return}if(a==='del'){del(sel);sel=null;commit()}if(a==='abbr'){const el=findAny(sel);el.ab=true;el.ph='b';if(M.pv==='neu')M.pv='umbau';commit();say('Als Abbruch markiert – gelb im Umbau.');return}if(a==='turn'){const st=findAny(sel),c=stairCalc(st);st.a=add(st.a,mul(st.dir,c.L));st.dir=mul(st.dir,-1);commit()}if(a==='flip'){const w=findAny(sel);[w.a,w.b]=[w.b,w.a];M.open.filter(o=>o.wall===w.id).forEach(o=>o.t=len(sub(w.b,w.a))-o.t);commit()}});
 
 let CHK=[];
 function checks(){
@@ -927,9 +1019,11 @@ function checks(){
  for(const r of M.rooms){const A=Math.abs(polyArea(r.poly));const ws=windowsOfRoom(r),f=ws.filter(o=>o.kind==='fenster'),fa=f.reduce((s,o)=>s+o.w*o.h,0),lv=lvOf(r.lv).id;
   if(['Wohnen','Schlafen','Kochen'].includes(r.nutz)){if(!f.length)out.push(['f',`${lv} · ${r.name}: kein Fenster.`,r.id]);else if(fa<A/10)out.push(['w',`${lv} · ${r.name}: Fensterfläche ${fm(fa)} m² unter 1/10 der Bodenfläche (Richtwert ${fm(A/10)} m²).`,r.id])}
   if(!ws.some(o=>o.kind==='tuer'))out.push(['i',`${lv} · ${r.name}: keine Tür.`,r.id]);}
- for(const o of M.open){if(o.kind==='tuer'&&o.w<0.8)out.push(['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
+ for(const o of M.open){if(o.kind==='tuer'){const D=oDist(o);if(D){const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi;if(g<0.0995)out.push(['f',`${on(o)}: Anschlag nur ${cm(g)} cm bis zur Wand, mind. 10 cm.`,o.id])}}
+  if(o.kind==='tuer'&&o.w<0.8)out.push(['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
   const w=M.walls.find(x=>x.id===o.wall);if(!w){out.push(['f',`${on(o)} hat keine Wand.`,o.id]);continue}const [lo,hi]=clear(w);if(o.t-o.w/2<lo-0.005||o.t+o.w/2>hi+0.005)out.push(['f',`${on(o)} ragt über die Wand hinaus.`,o.id])}
  for(const st of M.stairs){const c=stairCalc(st),sm=2*c.r+c.g;if(sm<0.59||sm>0.65)out.push(['w',`Treppe ${st.id}: Schrittmass ${(sm*100).toFixed(1)} cm ausserhalb 59–65 cm (2 h + a).`,st.id]);if(st.w<0.9)out.push(['i',`Treppe ${st.id}: Breite ${cm(st.w)} cm.`,st.id])}
+ for(const w of M.walls){const I=infC.get(w.id);for(const P of [w.a,w.b])for(const o of M.open){const x=M.walls.find(q=>q.id===o.wall);if(!x||x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;const rel=sub(P,X.a);if(Math.abs(cr(X.u,rel))>X.T/2+0.02)continue;const al=dot(rel,X.u);if(al+I.T/2>o.t-o.w/2+0.001&&al-I.T/2<o.t+o.w/2-0.001)out.push(['f',`Wand stösst in ${on(o)}.`,o.id])}}
  for(const a of absatz)out.push(['w',`Mauerabsatz bei ${a.w}/${a.o}: ${(a.dt*100).toFixed(1)} cm Unterschied der Wandstärke.`,a.w]);
  CHK=out;
  $('#checks').innerHTML=out.length?out.map((c,i)=>`<div class="chk ${c[0]}" data-i="${i}">${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}: ${esc(c[1])}</div>`).join(''):'<div class="chk ok">Keine Meldungen.</div>';
@@ -946,7 +1040,7 @@ function kennz(){
 function varUI(){$('#phsel').value=M.pv;$('#vsel2').innerHTML=M.variants.map(v=>`<option value="${esc(v)}" ${v===M.av?'selected':''}>${v==='Basis'?'Basis':'Variante '+esc(v)}</option>`).join('')+'<option value="+">+ Neue Variante</option>'+(M.av!=='Basis'?'<option value="!">Variante in Basis übernehmen</option><option value="x">Variante löschen</option>':'')}
 function levelsUI(){varUI();$('#lsel').innerHTML=M.levels.slice().reverse().map(l=>`<button data-l="${l.id}" class="${l.id===M.cur?'on':''}" title="${esc(l.name)}">${esc(l.id)}</button>`).join('')}
 function refresh(rebuild=true){joints();levelsUI();renderPlan();renderProps();checks();kennz();if(rebuild){build3();applyClip()}}
-let fitted3=false;function setView(v){viewMode=v;$('#view').className=v;document.querySelectorAll('#vsel button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));requestAnimationFrame(()=>{size3();renderPlan();if(v!=='plan'&&!fitted3){fitted3=true;fit3()}})}
+const PVS={};let fitted3=false;function setView(v){const was=viewMode;if(was!=='d3')PVS[was]={...pv};viewMode=v;if(v!=='d3'){if(PVS[v])Object.assign(pv,PVS[v]);else PVS[v]=null}if(v==='schnitt'||v==='ansicht'){if(tool!=='sel')setTool('sel');etbUI()}$('#view').className=v;document.querySelectorAll('#vsel button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));requestAnimationFrame(()=>{size3();if((v==='schnitt'||v==='ansicht')&&!PVS[v]){fitElev();PVS[v]={...pv}}renderPlan();if(v==='d3'&&!fitted3){fitted3=true;fit3()}})}
 function setLevel(id){if(!lvOf(id))return false;M.cur=id;sel=null;drawPts=[];refresh();return true}
 function setScale(s){scale=s;document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));renderPlan()}
 $('#phsel').addEventListener('change',e=>e.target.blur());$('#vsel2').addEventListener('change',e=>e.target.blur());$('#proj').addEventListener('change',e=>e.target.blur());
@@ -1113,7 +1207,7 @@ try{const s=localStorage.getItem('bzcad-proto-v3');setModel(s?JSON.parse(s):samp
 if(!M||!M.levels)setModel(sample());
 lastSnap=snap();setTool('sel');size3();refresh();requestAnimationFrame(()=>{size3();fitPlan();renderPlan();fit3()});
 say('Willkommen. Zeichne mit den Werkzeugen links oder schreib hier, was du brauchst. «?» oben zeigt die Bedienung.');
-window.__cad={get M(){return M},refresh,local,setView,select,W2S,pv,renderPlan};
+window.__cad={get M(){return M},refresh,local,setView,select,W2S,pv,renderPlan,fitPlan};
 </script>
 </body>
 </html>
