@@ -30,3 +30,4 @@ import './freiform.js';
 import './oberflaeche.js';
 import './fenstermenu.js';
 import './vergleich.js';
+import './dtm.js';
