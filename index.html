@@ -220,6 +220,8 @@ footer{padding:5px 8px}
 <tr><td>Fassade</td><td>Links unter «Fassaden» Nord, Ost, Süd oder West. Alles wird aus dem Modell gezeichnet.</td></tr>
 <tr><td>Kopieren</td><td>Ctrl+C / Ctrl+V für Fenster, Türen, Räume, Treppen und Wände.</td></tr>
 <tr><td>Zurück</td><td>Ctrl+Z, wiederholen Ctrl+Y.</td></tr>
+<tr><td>Verlauf / Team</td><td>Rechts «Verlauf»: wer wann was geändert hat (Name einmal eingeben). Eintrag anklicken: zu diesem Stand zurück oder als Variante abzweigen. Oben «Projekt ▾»: als Datei (.bzcad) speichern, öffnen, Datei einer anderen Person zusammenführen (Konflikte rot, wählen), Live-Abgleich zwischen Tabs, Schnittstelle (API/MCP, IFC).</td></tr>
+<tr><td>Aufnahme / Sonderformen</td><td>Links «Aufnahme &amp; Sonderformen»: Punktwolke (.xyz/.ply) als Unterlage im Grundriss und 3D, Aufmass für Tablet (Masse tippen oder diktieren, Fotos), Freiform <b>G</b>, Vorhangfassade (Wandtyp VF), Tragwerk des Ingenieurs, Bauablauf 4D (im 3D «4D» und Zeitregler).</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -313,7 +315,8 @@ const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
  if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
 function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
- KINDS.forEach(k=>{M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
+ KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[];// mod:team (neue Bauteilarten in älteren Modellen)
+  M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
  // Öffnungen nur in sichtbaren Wänden
  const wid=new Set(M.walls.map(w=>w.id));M.open=M.open.filter(o=>wid.has(o.wall))}
 function syncView(){if(!VS)return;

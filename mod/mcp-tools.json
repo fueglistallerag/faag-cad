@@ -1,0 +1,289 @@
+{
+ "name": "bauzentro-cad",
+ "version": "1",
+ "beschreibung": "Werkzeuge des BAUZENTRO CAD (Prototyp) im MCP-Format (name, description, inputSchema). Ein MCP-Server bietet sie 1:1 an und leitet jeden Aufruf an window.CAD.api.call(name, args) weiter – im Browser direkt oder eingebettet per postMessage {typ:\"bzcad\", id, befehl, args} (Antwort {typ:\"bzcad-antwort\", id, ok, ergebnis|fehler}). Koordinaten in Metern, Norden = +y; Masse von Öffnungen in cm. Claude ist im CAD eingebaut; Copilot o.ä. kann dieselbe Liste nutzen, sobald es MCP-Werkzeuge unterstützt (im Prototyp nicht eingebaut).",
+ "tools": [
+  {
+   "name": "get_model",
+   "description": "Gibt das Modell als Übersicht zurück: Geschosse, Anzahl Bauteile je Art, Phase, Variante, Dach. Koordinaten in Metern, Norden = +y.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "list_elements",
+   "description": "Listet Bauteile der sichtbaren Phase/Variante. art: wand, raum, fenster, tuer, treppe, freiform, mass, text (leer = alle); geschoss optional (z.B. EG).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "art": {
+      "type": "string",
+      "enum": [
+       "wand",
+       "raum",
+       "fenster",
+       "tuer",
+       "treppe",
+       "freiform",
+       "mass",
+       "text"
+      ]
+     },
+     "geschoss": {
+      "type": "string"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "add_wall",
+   "description": "Zeichnet eine gerade Wand von (x1,y1) nach (x2,y2) in Metern (Wandachse). wandtyp z.B. AW36, IW15, VF (Vorhangfassade).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "geschoss": {
+      "type": "string"
+     },
+     "x1": {
+      "type": "number"
+     },
+     "y1": {
+      "type": "number"
+     },
+     "x2": {
+      "type": "number"
+     },
+     "y2": {
+      "type": "number"
+     },
+     "wandtyp": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "x1",
+     "y1",
+     "x2",
+     "y2"
+    ]
+   }
+  },
+  {
+   "name": "add_room",
+   "description": "Legt einen rechteckigen Raum an (Nettomass in Metern, x0/y0 = linke untere Ecke innen). Wände rundherum entstehen automatisch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "geschoss": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "nutzung": {
+      "type": "string",
+      "enum": [
+       "Wohnen",
+       "Schlafen",
+       "Kochen",
+       "Bad/WC",
+       "Abstellen",
+       "Verkehr",
+       "Technik"
+      ]
+     },
+     "x0": {
+      "type": "number"
+     },
+     "y0": {
+      "type": "number"
+     },
+     "breite": {
+      "type": "number"
+     },
+     "tiefe": {
+      "type": "number"
+     },
+     "wandtyp": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "x0",
+     "y0",
+     "breite",
+     "tiefe"
+    ]
+   }
+  },
+  {
+   "name": "add_opening",
+   "description": "Setzt ein Fenster oder eine Tür in eine Wand. position_m = Mitte ab Wandanfang (leer = Wandmitte). Masse in cm.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "art": {
+      "type": "string",
+      "enum": [
+       "fenster",
+       "tuer"
+      ]
+     },
+     "wand_id": {
+      "type": "string"
+     },
+     "position_m": {
+      "type": "number"
+     },
+     "breite_cm": {
+      "type": "number"
+     },
+     "hoehe_cm": {
+      "type": "number"
+     },
+     "bruestung_cm": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "art",
+     "wand_id",
+     "breite_cm",
+     "hoehe_cm"
+    ]
+   }
+  },
+  {
+   "name": "set_property",
+   "description": "Ändert eine Eigenschaft eines Bauteils per id. eigenschaft: name, nutzung, wandtyp, breite_cm, hoehe_cm, bruestung_cm, material, phase (neu|bestand|abbruch), bauetappe.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "eigenschaft": {
+      "type": "string",
+      "enum": [
+       "name",
+       "nutzung",
+       "wandtyp",
+       "breite_cm",
+       "hoehe_cm",
+       "bruestung_cm",
+       "material",
+       "phase",
+       "bauetappe"
+      ]
+     },
+     "wert": {
+      "type": [
+       "string",
+       "number"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "eigenschaft",
+     "wert"
+    ]
+   }
+  },
+  {
+   "name": "delete_elements",
+   "description": "Löscht Bauteile per id (eine Wand löscht ihre Öffnungen mit).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   }
+  },
+  {
+   "name": "select_elements",
+   "description": "Hebt Bauteile im Plan und im 3D hervor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   }
+  },
+  {
+   "name": "export_ifc",
+   "description": "Exportiert das Modell als IFC4 (Wände, Vorhangfassaden, Räume, Freiformen, Geschosse). Gibt den Dateiinhalt zurück; herunterladen=true speichert die Datei.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "herunterladen": {
+      "type": "boolean"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "export_dxf",
+   "description": "Exportiert alle Geschosse als DXF (Layer je Material, Meter). Gibt den Dateiinhalt zurück.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  },
+  {
+   "name": "get_history",
+   "description": "Gibt den Änderungsverlauf zurück (Zeit, Person, Beschreibung), neuester zuletzt.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "anzahl": {
+      "type": "number"
+     }
+    },
+    "required": []
+   }
+  },
+  {
+   "name": "set_structure",
+   "description": "Zeigt ein Tragwerk (z.B. aus dem IFC des Ingenieurs) als Überlagerung im Grundriss und 3D. elemente: [{typ:stuetze|traeger|platte, a:[x,y,z], b:[x,y,z], breite_m, hoehe_m, polygon, dicke_m}].",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "elemente": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "quelle": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "elemente"
+    ]
+   }
+  }
+ ]
+}
