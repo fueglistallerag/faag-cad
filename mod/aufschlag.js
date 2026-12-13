@@ -43,3 +43,14 @@ function check(){const M=C.M,out=[];if(!M||!M.open)return out;
 
 C.HOOKS.checks.push(check);
 C.aufschlag={check,swingPts,obstacles};
+
+// Büro-Standard (Christian 13.12.2026): Beton nie unter 18 cm, Mauerwerk nie unter 12.5 cm.
+// Darauf beruht auch die Annahme Feuerwiderstand (Beton EI 90, Mauerwerk EI 60).
+function standard(){const M=C.M,out=[];if(!M||!M.walls)return out;
+ for(const w of M.walls){const T=C.WT&&C.WT[w.type];if(!T||!T.layers)continue;
+  for(const [m,d] of T.layers){
+   if(m==='beton'&&d<.1795){out.push(['i',`Wand ${w.id}: Beton ${(d*100).toFixed(1)} cm – Büro-Standard mind. 18 cm (Annahme EI 90 gilt sonst nicht).`,w.id]);break}
+   if(m==='mauer'&&d<.1245){out.push(['i',`Wand ${w.id}: Mauerwerk ${(d*100).toFixed(1)} cm – Büro-Standard mind. 12.5 cm (Annahme EI 60 gilt sonst nicht).`,w.id]);break}}}
+ return out}
+C.HOOKS.checks.push(standard);
+C.aufschlag.standard=standard;

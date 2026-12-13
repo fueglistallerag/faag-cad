@@ -24,4 +24,6 @@ const shown=await p.evaluate(()=>{const C=window.CAD,M=C.M;const d=M.open.find(o
 await p.waitForTimeout(600);
 const seen=await p.evaluate(()=>{window.CAD.checks();return document.querySelector('#checks').textContent.includes('im Aufschlag')});
 if(!seen)errs.push('Meldung nicht in der Prüfliste sichtbar');else console.log('ok in der Prüfliste sichtbar');
+const st=await p.evaluate(()=>{const C=window.CAD;const before=C.aufschlag.standard().length;C.WT.TST={name:'t',kurz:'t',layers:[['beton',.15]]};const w=C.M.walls[0],o=w.type;w.type='TST';const n=C.aufschlag.standard().filter(c=>c[2]===w.id&&/Beton 15/.test(c[1])).length;w.type=o;delete C.WT.TST;return {before,n}});
+if(st.before!==0)errs.push('Standard-Hinweis im Beispiel: '+st.before);if(st.n!==1)errs.push('kein Hinweis bei Beton 15 cm');else console.log('ok Hinweis Beton unter 18 cm');
 console.log('errs',errs);await zu()})();
