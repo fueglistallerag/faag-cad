@@ -212,6 +212,7 @@ footer{padding:5px 8px}
 <tr><td>Tür</td><td>Tür wählen, runden Pfeil im Plan anklicken: wechselt Anschlag links/rechts und innen/aussen. Taste A tut dasselbe.</td></tr>
 <tr><td>Abbruch <b>X</b></td><td>Werkzeug «Abbruch» links: Wand, Fenster, Tür oder Treppe anklicken = wird gelb (Abbruch), nochmals klicken = zurück. Neu Gezeichnetes ist im Umbau rot.</td></tr>
 <tr><td>Pläne</td><td>Links unter «Pläne» «+ Planblatt»: Blatt A4–A0 mit Plankopf nach Bürovorlage. Grundrisse, Schnitt und Fassaden aus der Liste aufs Blatt ziehen (oder rechts «Auf Blatt setzen»), dort verschieben, Massstab je Ansicht wählen. Rechts ankreuzen, was in den Plankopf kommt, «Als Bürovorlage speichern». Export druckt genau dieses Blatt.</td></tr>
+<tr><td>Details 1:20 <b>D</b></td><td>Werkzeug «Detail» im Grundriss, im Schnitt Knopf «Detail aufziehen»: Rechteck oder Kreis über den Übergang ziehen. Es entsteht «Detail 1» links unter «Details», 1:20 mit Putz, Rahmen, Anschlag und Fensterbank; das passende Typdetail (Sockel, Sturz, Brüstung, Decke, Traufe …) kommt von selbst, Masse rechts anpassen. Kreis mit Nummer/Blatt im Plan anklicken öffnet das Detail. «Wandabwicklung»: Raum anklicken, alle Wände von innen mit Platten und Apparaten. Im Schnitt werden die Aufbauten automatisch beschriftet.</td></tr>
 <tr><td>Geschosshöhe</td><td>Im Schnitt die blaue Höhe rechts anklicken und neu tippen: gilt nur für dieses Geschoss, die oberen wandern mit.</td></tr>
 <tr><td>Treppe</td><td>Treppe wählen, rechts «Handlauf links» oder «rechts».</td></tr>
 <tr><td>3D</td><td>Zeigt das fertige Haus. «Schnitt» schneidet auf, die Schnittflächen sind nach Material gefärbt. «Visualisierung» = helle Kundenansicht mit Sonne, Materialien und Bäumen; Export › Bild (PNG).</td></tr>
@@ -309,6 +310,7 @@ function sample(){
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
 const HOOKS={planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[]};
+const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
  if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
@@ -645,6 +647,7 @@ const fillOf=m=>!HATCH[m]?(m==='glas'?'#d6e8f5':'#fff'):scale===100?'#111':['lin
 function renderPlan(){
  if(!M||viewMode==='d3')return;
  if(viewMode==='layout')return renderLayout();
+ if(XV[viewMode])return XV[viewMode].render();// mod:details
  if(viewMode==='schnitt'||viewMode==='ansicht')return renderElev();
  joints();
  const lv=M.cur,k=ppmm();let o='<defs>'+patDefs()+'</defs>';
@@ -1468,7 +1471,7 @@ function kennz(){
 
 /* ---------- Gesamtes Neuzeichnen ---------- */
 function varUI(){$('#phsel').value=M.pv;$('#vsel2').innerHTML=M.variants.map(v=>`<option value="${esc(v)}" ${v===M.av?'selected':''}>${v==='Basis'?'Basis':'Variante '+esc(v)}</option>`).join('')+'<option value="+">+ Neue Variante</option>'+(M.av!=='Basis'?'<option value="!">Variante in Basis übernehmen</option><option value="x">Variante löschen</option>':'')}
-function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" title="${esc(t)}"${/^[lsa]:/.test(a)?' draggable="true"':''}>${esc(t)}</li>`,g=(id,t,inner)=>`<div class="tg${PBZU.has(id)?' zu':''}" data-g="${id}"><div>${t}</div><ul>${inner}</ul></div>`;
+function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" title="${esc(t)}"${/^([lsa]|det|abw):/.test(a)?' draggable="true"':''}>${esc(t)}</li>`,g=(id,t,inner)=>`<div class="tg${PBZU.has(id)?' zu':''}" data-g="${id}"><div>${t}</div><ul>${inner}</ul></div>`;
  const vm=viewMode,ans=M.ans||'sued';
  $('#pbtree').innerHTML=g('gr','Grundrisse',M.levels.slice().reverse().map(l=>li('l:'+l.id,l.name,vm==='plan'&&M.cur===l.id)).join(''))+
   g('sn','Schnitte',li('s:A','Schnitt A',vm==='schnitt'))+
@@ -1477,7 +1480,7 @@ function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" tit
   g('pl','Pläne',sheets().map(S=>li('p:'+S.id,S.nr+' '+S.name+' ('+S.fmt+')',vm==='layout'&&shCur()===S)).join('')+li('p+:','+ Planblatt',false))+
   HOOKS.pb.map(f=>f({li,g,vm})||'').join('')+
   g('bt','Bauteile',li('r:','Dach',sel==='DACH')+(M.kamine||[]).map(K=>li('k:'+K.id,'Kamin '+K.id,sel===K.id)).join('')+li('k+:','+ Kamin',false));
- $('#hdrv').textContent=(vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt A':vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):'3D')+' · '+(M.pv==='bestand'?'Bestand':M.pv==='umbau'?'Umbau':'Neuzustand')+(M.av!=='Basis'?' · Variante '+M.av:'')}
+ $('#hdrv').textContent=(XV[vm]?XV[vm].hdr():vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt A':vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):'3D')+' · '+(M.pv==='bestand'?'Bestand':M.pv==='umbau'?'Umbau':'Neuzustand')+(M.av!=='Basis'?' · Variante '+M.av:'')}
 const PBZU=new Set();
 $('#pbtree').onclick=e=>{const gh=e.target.closest('.tg>div');if(gh){const id=gh.parentNode.dataset.g;PBZU.has(id)?PBZU.delete(id):PBZU.add(id);pbUI();return}
  const it=e.target.closest('[data-pb]');if(!it)return;const [k,v]=it.dataset.pb.split(':');
@@ -1602,12 +1605,13 @@ function shCur(){return sheets().find(s=>s.id===M.curSheet)||sheets()[0]}
 function shDim(S){const f=LFMT[S.fmt]||LFMT.A1;return S.hoch?[f[1],f[0]]:f}
 function pkTpl(){try{return JSON.parse(localStorage.getItem('bzcad-vorlage'))}catch(e){return null}}
 function newSheet(fmt){const S=sheets(),n=S.length+1,t=pkTpl();const sh={id:'P'+Date.now().toString(36),nr:String(100+n),name:n===1?'Grundrisse':'Plan '+n,fmt:t&&t.fmt||fmt||'A1',hoch:false,planart:'Werkplan',pk:Object.assign(Object.fromEntries(PKEL.map(([k])=>[k,k!=='aend'])),t&&t.pk||{}),vps:[]};S.push(sh);M.curSheet=sh.id;return sh}
-const vpTitle=vp=>{const [k,a]=vp.v.split(':');return k==='l'?'Grundriss '+lvOf(a).name:k==='s'?'Schnitt A–A':'Fassade '+FASN[a]};
+const vpTitle=vp=>{const [k,a]=vp.v.split(':');return XV[k]?XV[k].title(a):k==='l'?'Grundriss '+lvOf(a).name:k==='s'?'Schnitt A–A':'Fassade '+FASN[a]};
 // Ansicht einmal rendern (wie am Bildschirm, aber ohne Bedienelemente) und zwischenspeichern
 function renderVP(vp){const key=[vp.v,vp.sc,VER,M.pv,M.av,chains,fbs].join('|'),c=VC.get(vp.id);if(c&&c.key===key)return c;
  const st={vm:viewMode,cur:M.cur,ans:M.ans,pv:{...pv},scale,blatt,sel,hl:new Set(hl),preview};const [k,a]=vp.v.split(':');
  let r;try{blatt=false;sel=null;hl.clear();preview=null;
   if(k==='l'){viewMode='plan';if(M.levels.some(l=>l.id===a))M.cur=a;const e=extents(M.cur)||[0,0,10,8];pv.cx=(e[0]+e[2])/2;pv.cy=(e[1]+e[3])/2}
+  else if(XV[k]){viewMode=k;XV[k].prep(a)}// mod:details
   else{viewMode=k==='s'?'schnitt':'ansicht';if(k==='a')M.ans=a;fitElev()}
   scale=vp.sc;pv.s=LK*1000/scale;renderPlan();
   svg.querySelectorAll('.blmask,[data-hit],.grip,.hint,.sheet').forEach(n=>n.remove());const bg=svg.querySelector(':scope > rect');if(bg)bg.remove();
@@ -1645,10 +1649,10 @@ function renderLayout(){const S=shCur(),Wd=svg.clientWidth,Hd=svg.clientHeight;l
  svg.innerHTML=o+`<g transform="translate(${LPV.ox} ${LPV.oy}) scale(${LPV.s})">${paper}</g>`;$('#plbl').textContent='Plan '+S.nr+' '+S.name+' · '+S.fmt+(S.hoch?' hoch':' quer')}
 function vpFree(S,r){const [W,H]=shDim(S);let x=30,y=20,rowH=0;for(const vp of S.vps){const q=renderVP(vp);x=Math.max(x,vp.x+q.w/2+15);rowH=Math.max(rowH,vp.y+q.h/2+15)}
  if(x+r.w>W-20){x=30;y=rowH}return[x+r.w/2,y+r.h/2]}
-function vpAdd(v,at){const S=shCur();if(!S)return;const vp={id:'V'+Date.now().toString(36)+Math.floor(Math.random()*99),v,sc:v.startsWith('l:')?scale:scale,x:0,y:0};const r=renderVP(vp);const p=at||vpFree(S,r);vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp);LSEL=S.vps.length-1;commit();say(vpTitle(vp)+' 1:'+vp.sc+' aufs Blatt gesetzt. Ziehen verschiebt, rechts Massstab ändern.')}
+function vpAdd(v,at){const S=shCur();if(!S)return;const vp={id:'V'+Date.now().toString(36)+Math.floor(Math.random()*99),v,sc:(XV[v.split(':')[0]]||{}).sc||scale,x:0,y:0};const r=renderVP(vp);const p=at||vpFree(S,r);vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp);LSEL=S.vps.length-1;commit();say(vpTitle(vp)+' 1:'+vp.sc+' aufs Blatt gesetzt. Ziehen verschiebt, rechts Massstab ändern.')}
 function layoutProps(){const p=$('#props'),S=shCur();if(!S){p.innerHTML='<p class="ttl">Pläne</p><p class="sub">Links unter «Pläne» auf «+ Planblatt» klicken.</p>';return}
  if(typeof LSEL==='number'&&S.vps[LSEL]){const vp=S.vps[LSEL];p.innerHTML=`<p class="ttl">${esc(vpTitle(vp))}</p><p class="sub">Ansicht auf Plan ${esc(S.nr)}</p>`+row('Massstab',`<select data-lk="sc">${[20,50,100,200,500].map(q=>`<option value="${q}" ${vp.sc==q?'selected':''}>1:${q}</option>`).join('')}</select>`)+`<div class="btns"><button class="ib" data-la="open">Ansicht öffnen</button><button class="ib rot" data-la="vdel">Vom Blatt nehmen</button></div><p class="sub">Ziehen verschiebt die Ansicht. Doppelklick öffnet sie zum Bearbeiten. Was du im Modell änderst, ist sofort auch auf dem Blatt.</p>`;return}
- const views=[...M.levels.slice().reverse().map(l=>['l:'+l.id,'Grundriss '+l.name]),['s:A','Schnitt A–A'],...Object.entries(FASN).map(([a,n])=>['a:'+a,'Fassade '+n])],P=pkGet();
+ const views=[...M.levels.slice().reverse().map(l=>['l:'+l.id,'Grundriss '+l.name]),['s:A','Schnitt A–A'],...Object.entries(FASN).map(([a,n])=>['a:'+a,'Fassade '+n]),...Object.values(XV).flatMap(x=>x.list?x.list():[])],P=pkGet();
  const sl=(k,v,opts)=>`<select data-lk="${k}">${opts.map(q=>`<option value="${q[0]}" ${String(v)===String(q[0])?'selected':''}>${q[1]}</option>`).join('')}</select>`;
  p.innerHTML=`<p class="ttl">Plan ${esc(S.nr)} ${esc(S.name)}</p><p class="sub">${S.vps.length} Ansichten · Klick aufs Blatt wählt eine Ansicht</p>`+
   row('Plan-Nr.',`<input data-lk="nr" value="${esc(S.nr)}">`)+row('Name',`<input data-lk="name" value="${esc(S.name)}">`)+row('Format',sl('fmt',S.fmt,Object.keys(LFMT).map(f=>[f,f])))+row('Lage',sl('hoch',S.hoch?1:0,[[0,'quer'],[1,'hoch']]))+row('Planart',sl('planart',S.planart,['Vorprojekt','Bauprojekt','Baueingabe','Werkplan','Ausführung'].map(q=>[q,q])))+
@@ -1663,7 +1667,8 @@ $('#props').addEventListener('click',e=>{if(viewMode!=='layout')return;const a=e
  if(a==='vadd')vpAdd($('#lvadd').value);else if(a==='vdel'){S.vps.splice(LSEL,1);LSEL=null;commit()}else if(a==='open')openVP(S.vps[LSEL]);
  else if(a==='tpl'){localStorage.setItem('bzcad-vorlage',JSON.stringify({fmt:S.fmt,pk:S.pk}));say('Bürovorlage gespeichert: Format '+S.fmt+' und die gewählten Plankopf-Felder gelten für neue Blätter.')}
  else if(a==='fit'){LPV.fit=false;renderPlan()}else if(a==='sdel'){M.sheets=sheets().filter(q=>q!==S);M.curSheet=null;LSEL=null;LPV.fit=false;commit();pbUI()}});
-function openVP(vp){const [k,a]=vp.v.split(':');scale=vp.sc;if(k==='l'){setView('plan');setLevel(a)}else if(k==='s')setView('schnitt');else{M.ans=a;setView('ansicht');etbUI();fitElev()}document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===scale));renderPlan()}
+function openVP(vp){const [k,a]=vp.v.split(':');if(XV[k])return XV[k].open(a);// mod:details
+ scale=vp.sc;if(k==='l'){setView('plan');setLevel(a)}else if(k==='s')setView('schnitt');else{M.ans=a;setView('ansicht');etbUI();fitElev()}document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===scale));renderPlan()}
 const lmm=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left-LPV.ox)/LPV.s,(e.clientY-r.top-LPV.oy)/LPV.s]};
 svg.addEventListener('pointerdown',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();e.preventDefault();const S=shCur();if(!S)return;const tg=e.target.closest&&e.target.closest('[data-vp]'),p=lmm(e);
  if(tg&&e.button===0){LSEL=+tg.dataset.vp;const vp=S.vps[LSEL];LD={vp,p0:p,x0:vp.x,y0:vp.y,moved:false}}else{if(e.button===0)LSEL=null;LD={pan:true,c0:[e.clientX,e.clientY],o0:[LPV.ox,LPV.oy]}}
@@ -1675,7 +1680,7 @@ svg.addEventListener('pointerup',e=>{if(viewMode!=='layout')return;e.stopImmedia
 svg.addEventListener('dblclick',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();const S=shCur(),tg=e.target.closest&&e.target.closest('[data-vp]');if(S&&tg)openVP(S.vps[+tg.dataset.vp])},true);
 svg.addEventListener('wheel',e=>{if(viewMode!=='layout')return;e.preventDefault();e.stopImmediatePropagation();const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,p=lmm(e),f=Math.exp(-e.deltaY*.0015);LPV.s=Math.max(.2,Math.min(60,LPV.s*f));LPV.ox=mx-p[0]*LPV.s;LPV.oy=my-p[1]*LPV.s;renderPlan()},{capture:true,passive:false});
 svg.addEventListener('dragover',e=>{if(viewMode==='layout'){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
-svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^[lsa]:/.test(v))return;if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
+svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^([lsa]|det|abw):/.test(v))return;/* mod:details */if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
 /* ---------- Export ---------- */
 function sheetMarkup(){if(viewMode==='layout'){const S=shCur();if(!S)return null;const [W,H]=shDim(S);SHEET={x:0,y:0,w:W,h:H,fmt:[S.fmt,W,H]};return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${paperSvg(S,true)}</svg>`}
  if(!blatt)setBlatt(true);renderPlan();if(!SHEET)return null;const cl=svg.cloneNode(true);cl.querySelectorAll('.blmask,[data-hit],.grip,.hint').forEach(n=>n.remove());const f=SHEET.fmt;
@@ -1684,7 +1689,7 @@ async function dl(name,data,type){try{const d=window.claude&&window.claude.use?a
  try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();return true}catch(e){say('Download hier nicht möglich.');return false}}
 function printSheet(){const m=sheetMarkup();if(!m)return;const f=SHEET.fmt;let pb=$('#printbox');if(!pb){pb=document.createElement('div');pb.id='printbox';document.body.appendChild(pb)}
  pb.innerHTML=`<style>@page{size:${f[0]} ${f[2]>f[1]?'portrait':'landscape'};margin:0}</style>`+m;setTimeout(()=>{try{window.print()}catch(e){say('Drucken ist hier gesperrt – bitte «SVG herunterladen».')}},50)}
-const viewName=()=>viewMode==='layout'?(shCur()?shCur().nr+'_'+shCur().name:'Plan'):viewMode==='plan'?lvOf(M.cur).name:viewMode==='schnitt'?'Schnitt A':'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[M.ans||'sued']);
+const viewName=()=>XV[viewMode]?XV[viewMode].hdr():viewMode==='layout'?(shCur()?shCur().nr+'_'+shCur().name:'Plan'):viewMode==='plan'?lvOf(M.cur).name:viewMode==='schnitt'?'Schnitt A':'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[M.ans||'sued']);
 function dxfText(){joints();const out=[],P=(...a)=>out.push(...a.map(String)),u=s=>String(s).replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
  const lay=new Map(),col={WAND_MAUER:1,WAND_BETON:3,WAND_DAEMM:2,WAND_PUTZ:8,WAND_ANDERE:9,WAND_INSTALL:9,OEFFNUNG:4,RAUM:7,MASS:7,TREPPE:6,KAMIN:1,DACH:5};const ents=[];
  const LN=(l,a,b)=>{lay.set(l,1);ents.push(['0','LINE','8',l,'10',a[0].toFixed(4),'20',a[1].toFixed(4),'30','0','11',b[0].toFixed(4),'21',b[1].toFixed(4),'31','0'])};const PG=(l,p)=>p.forEach((q,i)=>LN(l,q,p[(i+1)%p.length]));
