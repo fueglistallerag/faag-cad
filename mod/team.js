@@ -413,10 +413,10 @@ C.HOOKS.down.push((e,p)=>{if(C.tool!=='ff'||e.button!==0)return false;const q=ff
 C.HOOKS.move.push((e,p)=>{if(C.tool!=='ff'||!FFP.length)return false;FFP.cur=ffSnap(p);C.renderPlan();return false});
 C.HOOKS.dbl.push((e,p)=>{if(C.tool!=='ff')return false;if(FFP.length>1&&Math.hypot(FFP[FFP.length-1][0]-FFP[FFP.length-2][0],FFP[FFP.length-1][1]-FFP[FFP.length-2][1])<1e-6)FFP.pop();ffFinish();return true});
 C.HOOKS.keys.push((e,k)=>{if(C.tool==='ff'){if(k==='enter'){ffFinish();return true}if(k==='escape'){FFP=[];C.setTool('sel');return true}}return false});
-C.HOOKS.toolOpt.push(t=>t==='ff'?'<span class="sub" style="padding:4px 8px">Freiform: Ecken klicken, Doppelklick oder Enter beendet. Höhe und Form rechts.</span>':'');
+C.HOOKS.toolOpt.push(t=>t==='ff'&&!C.freiform/* mod:freiform */?'<span class="sub" style="padding:4px 8px">Freiform: Ecken klicken, Doppelklick oder Enter beendet. Höhe und Form rechts.</span>':'');
 const scl=(f,k)=>{const c=C.centroid(f.poly);return f.poly.map(p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k])};
 function ffPlan(lv){let o='';const L=C.lvOf(lv);
- for(const f of (C.M.forms||[]).filter(x=>x.lv===lv)){const on=C.sel===f.id||C.hl.has(f.id),cut=f.z0<=1&&f.z0+f.h>=1;
+ for(const f of (C.M.forms||[]).filter(x=>x.lv===lv&&!x.art/* mod:freiform zeichnet sie */)){const on=C.sel===f.id||C.hl.has(f.id),cut=f.z0<=1&&f.z0+f.h>=1;
   o+=`<g data-id="${f.id}"><polygon points="${f.poly.map(C.P).join(' ')}" fill="${cut?C.fillOf(f.mat||'beton'):'#fff'}" fill-opacity="${cut?1:.6}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${C.lw(cut?.5:.25)}" ${cut?'':'stroke-dasharray="6 3"'}/>`;
   if((f.top??1)!==1)o+=`<polygon points="${scl(f,f.top).map(C.P).join(' ')}" fill="none" stroke="#555" stroke-width="${C.lw(.18)}" stroke-dasharray="3 2" pointer-events="none"/>`;
   const c=C.W2S(C.centroid(f.poly));o+=`<text x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="${Math.max(10,C.T(2))}" fill="#333" pointer-events="none">${esc(f.name||'')}</text></g>`}
@@ -511,7 +511,7 @@ C.HOOKS.build3.push((model3,ctx)=>{const T=C.THREE,M=C.M;MESHES=[];OVL=null;
    box(0,I.L,.006,-.006,z0,z1,ga,gi)}
   mk(fa,fi,new T.MeshStandardMaterial({color:0x3b4048,roughness:.5,metalness:.3}),true);mk(ga,gi,new T.MeshStandardMaterial({color:0xa9d3f0,transparent:true,opacity:.35,roughness:.05,metalness:.1}),false)}
  // Freiformen
- {const by={};for(const f of M.forms||[]){if(!f.poly||f.poly.length<3)continue;const lvi=M.levels.findIndex(l=>l.id===f.lv);if(lvi<0||(cut&&lvi>li))continue;const z=M.levels[lvi].z+(f.z0||0),b=by[f.mat||'beton']=by[f.mat||'beton']||{a:[],i:[]};const k=f.top??1;
+ {const by={};for(const f of M.forms||[]){if(!f.poly||f.poly.length<3||f.art==='schacht'/* mod:freiform Schacht = nur Loch */)continue;const lvi=M.levels.findIndex(l=>l.id===f.lv);if(lvi<0||(cut&&lvi>li))continue;const z=M.levels[lvi].z+(f.z0||0),b=by[f.mat||'beton']=by[f.mat||'beton']||{a:[],i:[]};const k=f.top??1;
    const bot=f.poly.map(p=>[p[0],p[1],z]),top=(k===1?f.poly:scl(f,k)).map(p=>[p[0],p[1],z+(f.h||1)]);const sel=C.sel===f.id||C.hl.has(f.id);(sel?(by._sel=by._sel||{a:[],i:[]}):b);C.solid3(sel?by._sel.a:b.a,sel?by._sel.i:b.i,f.id,bot,top)}
   for(const [m,b] of Object.entries(by))mk(b.a,b.i,new T.MeshStandardMaterial({color:m==='_sel'?0x7fb6ff:(C.COL3[m]||0xcccccc),roughness:.8,side:T.DoubleSide}),true)}
  // Tragwerk
