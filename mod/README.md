@@ -36,6 +36,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `checks` | `()` Prüfung | Liste `[['f'|'w'|'i', text, id]]` |
 | `refresh` | `()` nach jedem Neuzeichnen | – |
 | `start` | `()` nach dem Laden des Modells | – |
+| `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
