@@ -15,3 +15,4 @@ import './fang.js';
 import './bauteile.js';
 import './treppedach.js';
 import './ansichten.js';
+import './schnitt50.js';

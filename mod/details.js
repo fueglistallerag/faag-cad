@@ -365,9 +365,9 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
   L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start')}
  // Dach
  const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],L=[],cs=Math.cos(RG.a);
-   for(const c of rp){const hits=[];const P=c.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-u)*(b[0]-u)<0){const t=(u-a[0])/(b[0]-a[0]);hits.push(a[1]+(b[1]-a[1])*t)}}if(hits.length>=2){const z0=Math.min(...hits),z1=Math.max(...hits);X.push([u,(z0+z1)/2,(z1-z0)*cs,c.mat])}}
-   X.sort((a,b)=>b[1]-a[1]);const nm={ziegel:'Ziegel/Lattung',luft:'Konterlattung',holz:'Unterdach',daemm:'Sparren/Dämmung',andere:'Lattung/Gips'};const XX=X.filter(q=>nm[q[3]]);
-   if(XX.length){o+=blk(XX.map(q=>[q[0],q[1]]),XX.map(q=>nm[q[3]]+' '+mm(q[2])),u+.4,XX[XX.length-1][1]-.35,'start')}}}
+   for(const c of rp){const hits=[];const P=c.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-u)*(b[0]-u)<0){const t=(u-a[0])/(b[0]-a[0]);hits.push(a[1]+(b[1]-a[1])*t)}}if(hits.length>=2){const z0=Math.min(...hits),z1=Math.max(...hits);X.push([u,(z0+z1)/2,(z1-z0)*cs,c.mat,c.nm/* mod:schnitt50 */])}}
+   X.sort((a,b)=>b[1]-a[1]);const nm={ziegel:'Ziegel/Lattung',luft:'Konterlattung',holz:'Unterdach',daemm:'Sparren/Dämmung',andere:'Lattung/Gips'};const XX=X.filter(q=>q[4]||nm[q[3]]);
+   if(XX.length){o+=blk(XX.map(q=>[q[0],q[1]]),XX.map(q=>(q[4]||nm[q[3]])+' '+mm(q[2])),u+.4,XX[XX.length-1][1]-.35,'start')}}}
  return o}
 
 /* ---------- Bedienung: Projektbrowser, Werkzeug, Maus ---------- */
