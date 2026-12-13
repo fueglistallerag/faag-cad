@@ -1,0 +1,12 @@
+{
+  "name": "faag-cad",
+  "private": true,
+  "description": "Web-CAD der Füglistaller Architekten AG (Prototyp und Probe)",
+  "scripts": {
+    "cdn": "sh tests/cdn-holen.sh",
+    "test": "sh tests/cdn-holen.sh && sh tests/alle.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
