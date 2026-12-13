@@ -200,7 +200,7 @@ H.toolOpt.push(t=>{
  if(t==='abbr')return '<h4>Wand abbrechen</h4><div class="seg">'+[['abschnitt','Stück'],['punkte','2 Punkte'],['ganz','Ganz']].map(([k,n])=>`<button data-abm="${k}" class="${AB.mode===k?'on':''}">${n}</button>`).join('')+'</div><p class="sub">'+
   ({abschnitt:'Klick auf eine Wand: nur das Stück bis zu den nächsten Anschlüssen. Freie Wand: bis zum nächsten Fenster, sonst ganze Wand.',punkte:'Anfang und Ende auf der Wand anklicken; rastet an Anschlüssen, Ecken und Fenstern.',ganz:'Klick markiert die ganze Wand.'})[AB.mode]+'</p>';
  if(t==='wall')return '<h4>Winkelfang</h4><div class="seg">'+[[15,'15°'],[45,'45°'],[90,'90°'],[0,'frei']].map(([k,n])=>`<button data-wfang="${k}" class="${F.step===k?'on':''}">${n}</button>`).join('')+'</div><p class="sub">'+(F.lock!=null?'Winkel '+fmA(F.lock)+' gehalten («winkel frei» löst). ':'')+'Tippen: «4.20&lt;30» oder «L 4.20 W 30» = Länge und Winkel (0° = Osten, gegen den Uhrzeigersinn). Alt = frei.</p>';
- if(t==='achse')return '<h4>Achsraster</h4><p class="sub">Zwei Punkte klicken. Senkrechte Achsen heissen 1, 2, 3, waagrechte A, B, C. Befehl «Achsraster 4 3 5.00» setzt ein ganzes Raster.</p>';
+ if(t==='achse'&&!C.raster/* mod:raster übernimmt */)return '<h4>Achsraster</h4><p class="sub">Zwei Punkte klicken. Senkrechte Achsen heissen 1, 2, 3, waagrechte A, B, C. Befehl «Achsraster 4 3 5.00» setzt ein ganzes Raster.</p>';
  if(t==='hilfsl')return '<h4>Hilfslinie</h4><p class="sub">Zwei Punkte klicken oder ziehen. Unendlich lang, fangbar, nicht im Druck. «Hilfslinien löschen» entfernt alle im Geschoss.</p>';
 });
 H.start.push(()=>{

@@ -215,11 +215,16 @@ function clipG(g,R){const o=B();o.lab=g.lab;o.dim=g.dim;o.kote=g.kote;o.txt=g.tx
  for(const l of g.ln){for(let i=0;i<l.p.length-1;i++){const q=clipSeg(l.p[i],l.p[i+1],R);if(q)o.ln.push({...l,p:q})}}return o}
 function setMid(g){if(g.tpl)g.mid=0;return g}
 function vorl(d){const v=d.vorlage||'auto';return v==='auto'?(d.auto||'modell'):v}
-function geom(d){const v=vorl(d);let g;if(TD[v]){g=TD[v].draw(parOf(d,v));g.tpl=v;g.mid=0}else if(d.src&&d.src.startsWith('l:'))g=geoPlan(d);else if(d.src)g=geoSec(d);else{g=TD.sockel.draw(parOf(d,'sockel'));g.tpl='sockel';g.mid=0}
+// mod:raster – Detail aus einem Schnitt immer mit seinem eigenen Schnitt rechnen (vorher galt der gerade aktive Schnitt)
+const secOf=d=>d&&d.src&&d.src.startsWith('s:')?d.src.slice(2):null;
+function inSec(id,fn){const M=C.M,o=M.secA;if(id)M.secA=id;try{return fn()}finally{M.secA=o}}
+function geom(d){return inSec(secOf(d),()=>geom0(d))}
+function detect(d){return inSec(secOf(d),()=>detect0(d))}
+function geom0(d){const v=vorl(d);let g;if(TD[v]){g=TD[v].draw(parOf(d,v));g.tpl=v;g.mid=0}else if(d.src&&d.src.startsWith('l:'))g=geoPlan(d);else if(d.src)g=geoSec(d);else{g=TD.sockel.draw(parOf(d,'sockel'));g.tpl='sockel';g.mid=0}
  for(const a of d.add||[]){if(a.t==='txt')g.txt.push({p:a.p,t:a.s,user:1});if(a.t==='lin')g.ln.push({p:[a.a,a.b],w:.25,user:1})}return g}
 
 /* ---------- Übergang erkennen ---------- */
-function detect(d){const ctx={};let key='modell';
+function detect0(d){const ctx={};let key='modell';
  if(d.src&&d.src.startsWith('l:')){const lv=d.src.slice(2),R=regPoly(d);C.joints();for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lv||o.kind!=='fenster')continue;const I=C.infC.get(w.id);
    for(const s of [o.t-o.w/2,o.t+o.w/2])if(C.inPoly(C.pt(I,s,0),R)){key='leibung';ctx.wt=w.type;ctx.lv=lv;ctx.op=o.id}}
   if(key==='modell'){const w=C.M.walls.find(w=>w.lv===lv&&C.WT[w.type].layers.some(l=>l[0]==='daemm'));if(w)ctx.wt=w.type;ctx.lv=lv}return{key,ctx}}
@@ -336,8 +341,8 @@ function newAbw(r){const a={id:'A'+(abws().reduce((m,x)=>Math.max(m,+x.id.slice(
 
 /* ---------- Detail anlegen ---------- */
 function newDet(src,form,a,b,tpl){const n=dets().reduce((m,x)=>Math.max(m,x.nr),0)+1,d={id:'D'+n+'_'+Date.now().toString(36).slice(-3),nr:n,src,form,a,b,vorlage:'auto',par:{},add:[]};
- if(src){const r=detect(d);d.auto=r.key;d.ctx=r.ctx}else{d.auto=tpl;d.ctx={}}dets().push(d);C.commit();openDet(d.id);
- C.say('Detail '+n+' angelegt'+(TD[d.auto]?': Typdetail «'+TD[d.auto].n+'» mit den Massen aus dem Modell.':': Ausschnitt aus dem Modell 1:20 mit Putz.')+' Rechts Darstellung und Masse ändern, «Auf Blatt setzen» legt es aufs Planblatt.')}
+ if(src){const r=detect(d);d.auto=r.key;d.ctx=r.ctx;d.vorlage='modell'/* mod:raster: genau die markierte Stelle zeigen, Typdetail nur auf Wunsch */}else{d.auto=tpl;d.ctx={}}dets().push(d);C.commit();openDet(d.id);
+ C.say('Detail '+n+' angelegt'+(!src&&TD[d.auto]?': Typdetail «'+TD[d.auto].n+'» mit den Massen aus dem Modell.':': Ausschnitt genau der markierten Stelle aus dem Modell 1:20 mit Putz.'+(TD[d.auto]?' Passendes Typdetail «'+TD[d.auto].n+'» rechts wählbar.':''))+' «Auf Blatt setzen» legt es aufs Planblatt.')}
 function toSheet(v){let S=C.shCur();if(!S){S=C.newSheet('A3');S.name='Details'}const s0=C.scale;C.vpAdd(v);C.scale=s0;C.renderPlan();C.pbUI();return S}
 
 /* ---------- Detailverweise im Grundriss / Schnitt ---------- */
@@ -348,26 +353,47 @@ function refSvg(d,map){const R=regPoly(d),T=C.T,sw=C.lw,P=R.map(map),f1=v=>v.toF
   `<text x="${f1(c[0])}" y="${f1(c[1]-r*.18)}" font-size="${f1(fs)}" font-weight="700" text-anchor="middle" font-family="${C.FONT}">${d.nr}</text><text x="${f1(c[0])}" y="${f1(c[1]+r*.7)}" font-size="${f1(fs*.8)}" text-anchor="middle" font-family="${C.FONT}">${S?esc(S.nr):'–'}</text></g></a>`;return o}
 function prevSvg(){if(!DR||!DR.b)return'';const d={form:FORM,a:DR.a,b:DR.b},P=regPoly(d).map(C.W2S);return`<polygon class="hint" points="${P.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="rgba(10,132,255,.08)" stroke="#0a84ff" stroke-width="1.5" stroke-dasharray="6 3"/>`}
 H.planDraw.push(lv=>{queueMicrotask(bar);let o='';for(const d of dets())if(d.src==='l:'+lv)o+=refSvg(d,C.W2S);return o+prevSvg()});
-H.elevDraw.push(D=>{queueMicrotask(bar);if(!D.E.cut)return'';let o=aufbauSvg(D);for(const d of dets())if(d.src==='s:A')o+=refSvg(d,C.W2S);return o+prevSvg()});
+H.elevDraw.push(D=>{queueMicrotask(bar);if(!D.E.cut)return'';let o=aufbauSvg(D);for(const d of dets())if(d.src==='s:'+C.secGet().id/* mod:raster */)o+=refSvg(d,C.W2S);return o+prevSvg()});
 
 /* ---------- Aufbauten im Schnitt automatisch beschriften ---------- */
+// mod:raster – gleiche Aufbauten über mehrere Geschosse nur einmal beschriften («EG bis OG: …»), nur auf einer Seite,
+// Abweichungen separat; Texte weichen einander, Türen/Fenstern und Koten aus (verschieben, Hinweislinie folgt).
 function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,T=C.T,fs=Math.max(8,T(2)),lh=fs*1.2,f1=v=>v.toFixed(1),lw=C.lw(.13),E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
- const blk=(X,L,tx,ty,anc)=>{const P=X.map(W);let s=`<polyline points="${P.map(p=>p.map(f1).join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="${lw}"/>`+P.map(p=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(1.2,T(.4)))}" fill="#111"/>`).join('');
-  const q=W([tx,ty]),a=P[0];s+=`<polyline points="${f1(a[0])},${f1(a[1])} ${f1(q[0])},${f1(q[1]+lh*.3)} ${f1(q[0]+(anc==='end'?-T(2):T(2)))},${f1(q[1]+lh*.3)}" fill="none" stroke="#111" stroke-width="${lw}"/>`;
-  L.forEach((t,i)=>{s+=`<text x="${f1(q[0]+(anc==='end'?-T(2.4):T(2.4)))}" y="${f1(q[1]-(L.length-1-i)*lh+lh*.6)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}" stroke="#fff" stroke-width="${f1(fs*.25)}" paint-order="stroke">${esc(t)}</text>`});return`<g data-aufbau="1" pointer-events="none">${s}</g>`};
- // Böden und Decken je Raum
- C.M.levels.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const u=(iv[0]+iv[1])/2-.2,X=[],L=[];let z=lv.z;
-  for(const [m,t,n] of FAUF){X.push([u,z-t/2]);L.push((n==='Belag'?C.bwd(r)[0]:n)+' '+mm(t));z-=t}const st=li===0?.25:DB;X.push([u,z-st/2]);L.push((li===0?'Bodenplatte Beton ':'Betondecke ')+mm(st));if(li>0){X.push([u,z-st-.005]);L.push('Weissputz 10')}
-  o+=blk(X,L,u+.25,lv.z+.3,'start')}});
- // Aussenwände
- for(const x of secWalls()){if(!x.ext)continue;const lv=C.lvOf(x.w.lv),wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn);const hb=6*lh/C.pv.s,zUK=lv.z+lv.h-FA-DB;let zc=zUK-.12-hb/2;if(x.op){const o2=x.op,h0=lv.z+o2.sill,h1=h0+o2.h;if(zc>h0-.05&&zc<h1+.05)zc=h1<zUK-.12?(h1+zUK)/2:Math.max(lv.z+.2,h0/2+lv.z/2)}
+ const occ=[],soft=[],ov=(b,A)=>A.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+ for(const it of D.items)if((it.t==='d'||it.t==='w')&&it.u0!==undefined){const a=W([it.u0,it.z1]),b=W([it.u1,it.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}
+ for(const c of D.cuts)if(!c.poly&&c.z1-c.z0>1&&c.u1-c.u0<1){const a=W([c.u0,c.z1]),b=W([c.u1,c.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}// Wände im Schnitt
+ const lvS=l=>String(l.id).length<=5?l.id:l.name,rng=ls=>ls.length===1?lvS(ls[0]):lvS(ls[0])+' bis '+lvS(ls[ls.length-1]);
+ const blk=(X,L,tx,ty,anc,head,zr)=>{const P=X.map(W),all=head?[head,...L]:L,n=all.length,w=Math.max(...all.map(t=>t.length))*fs*.56+T(2.4),q0=W([tx,ty]);let q=q0;
+  // freie Stelle suchen: zuerst frei von Texten und Öffnungen, dann nur von Texten; senkrecht im Geschoss, dann seitlich
+  const box=c=>[anc==='end'?c[0]-w:c[0],c[1]-(n-1)*lh-lh*.5,anc==='end'?c[0]:c[0]+w,c[1]+lh*.85],lim=zr?[W([0,zr[1]])[1]+(n-1)*lh+lh*.5,W([0,zr[0]])[1]-lh*.85]:null,C2=[];
+  for(const dx of [0,1,2,3].map(k=>(anc==='end'?-k:k)*T(12)))for(let k=0;k<16;k++){const dy=(k%2?1:-1)*Math.ceil(k/2)*lh,c=[q0[0]+dx,q0[1]+dy];if(lim&&(c[1]<lim[0]||c[1]>lim[1])&&k)continue;C2.push(c)}
+  q=C2.find(c=>!ov(box(c),occ)&&!ov(box(c),soft))||C2.find(c=>!ov(box(c),occ))||q0;occ.push(box(q));
+  let s=`<polyline points="${P.map(p=>p.map(f1).join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="${lw}"/>`+P.map(p=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(1.2,T(.4)))}" fill="#111"/>`).join('');
+  const a=P[0];s+=`<polyline points="${f1(a[0])},${f1(a[1])} ${f1(q[0])},${f1(q[1]+lh*.3)} ${f1(q[0]+(anc==='end'?-T(2):T(2)))},${f1(q[1]+lh*.3)}" fill="none" stroke="#111" stroke-width="${lw}"/>`;
+  all.forEach((t,i)=>{s+=`<text x="${f1(q[0]+(anc==='end'?-T(2.4):T(2.4)))}" y="${f1(q[1]-(n-1-i)*lh+lh*.6)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}"${head&&!i?' font-weight="700"':''} stroke="#fff" stroke-width="${f1(fs*.25)}" paint-order="stroke">${esc(t)}</text>`});return`<g data-aufbau="1"${head?` data-aufgilt="${esc(head)}"`:''} pointer-events="none">${s}</g>`};
+ const runs=lis=>{const R=[];for(const i of [...new Set(lis)].sort((a,b)=>a-b)){const r=R[R.length-1];if(r&&r[r.length-1]===i-1)r.push(i);else R.push([i])}return R};
+ const LV=C.M.levels;
+ // Aussenwände: gleicher Wandtyp über zusammenhängende Geschosse = eine Beschriftung, auf der Seite mit mehr Platz
+ const ws=secWalls().filter(x=>x.ext),byT=new Map();
+ for(const x of ws){const li=LV.indexOf(C.lvOf(x.w.lv));if(li<0)continue;if(!byT.has(x.w.type))byT.set(x.w.type,[]);byT.get(x.w.type).push({...x,li})}
+ const space=x=>{const sg=Math.sign(x.uOut-x.uIn);let d=1e9;for(const y of ws){if(y===x||y.w.lv!==x.w.lv)continue;for(const u of [y.uIn,y.uOut]){const dd=(x.uIn-u)*sg;if(dd>.01)d=Math.min(d,dd)}}return d};
+ for(const [type,arr] of byT)for(const run of runs(arr.map(x=>x.li))){const mid=run[Math.floor((run.length-1)/2)],cand=arr.filter(x=>x.li===mid).sort((a,b)=>space(b)-space(a)),x=cand[0];if(!x)continue;
+  const lv=LV[mid],wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn);const hb=7*lh/C.pv.s,zUK=lv.z+lv.h-FA-DB;let zc=zUK-.12-hb/2;if(x.op){const o2=x.op,h0=lv.z+o2.sill,h1=h0+o2.h;if(zc>h0-.05&&zc<h1+.05)zc=h1<zUK-.12?(h1+zUK)/2:Math.max(lv.z+.2,h0/2+lv.z/2)}
   const X=[],L=[];let u=x.uIn-sg*pz[0];X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]));u=x.uIn;for(const [m,t] of wt.layers){X.push([u+sg*t/2,zc]);L.push(matN(m)+' '+mm(t));u+=sg*t}X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]));
-  L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start')}
+  L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05])}
+ // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
+ const fl=new Map();
+ LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
+  for(const [m,t,n] of FAUF)L.push((n==='Belag'?C.bwd(r)[0]:n)+' '+mm(t));const st=li===0?.25:DB;L.push((li===0?'Bodenplatte Beton ':'Betondecke ')+mm(st));if(li>0)L.push('Weissputz 10');
+  const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
+ for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
+  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAUF){X.push([u,z-t/2]);z-=t}const st=mid===0?.25:DB;X.push([u,z-st/2]);if(mid>0)X.push([u,z-st-.005]);
+  o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05])}
  // Dach
- const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],L=[],cs=Math.cos(RG.a);
+ const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],cs=Math.cos(RG.a);
    for(const c of rp){const hits=[];const P=c.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-u)*(b[0]-u)<0){const t=(u-a[0])/(b[0]-a[0]);hits.push(a[1]+(b[1]-a[1])*t)}}if(hits.length>=2){const z0=Math.min(...hits),z1=Math.max(...hits);X.push([u,(z0+z1)/2,(z1-z0)*cs,c.mat,c.nm/* mod:schnitt50 */])}}
    X.sort((a,b)=>b[1]-a[1]);const nm={ziegel:'Ziegel/Lattung',luft:'Konterlattung',holz:'Unterdach',daemm:'Sparren/Dämmung',andere:'Lattung/Gips'};const XX=X.filter(q=>q[4]||nm[q[3]]);
-   if(XX.length){o+=blk(XX.map(q=>[q[0],q[1]]),XX.map(q=>(q[4]||nm[q[3]])+' '+mm(q[2])),u+.4,XX[XX.length-1][1]-.35,'start')}}}
+   if(XX.length){o+=blk(XX.map(q=>[q[0],q[1]]),XX.map(q=>(q[4]||nm[q[3]])+' '+mm(q[2])),u+.4,XX[XX.length-1][1]-.35,'start','Dach:')}}}
  return o}
 
 /* ---------- Bedienung: Projektbrowser, Werkzeug, Maus ---------- */
@@ -395,23 +421,24 @@ H.down.push((e,p)=>{
  if(e.button===0&&((vw()==='plan'&&C.tool==='detail')||(vw()==='schnitt'&&ZIEH))){try{C.svg.setPointerCapture(e.pointerId)}catch(_){}DR={a:p,b:null};return true}});
 H.move.push((e,p)=>{if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan();return true}if(DR){DR.b=p;C.renderPlan();return true}if(mine())return true});
 H.up.push((e,p)=>{if(PAN){PAN=null;return true}if(DR){const d=DR;DR=null;d.b=p;const sz=len(sub(d.b,d.a));if(sz<.08){C.renderPlan();C.say('Zum Anlegen eines Details ziehen (mindestens 10 cm).');return true}
- const src=vw()==='plan'?'l:'+C.M.cur:'s:A';ZIEH=false;if(vw()==='plan')C.setTool('sel');newDet(src,FORM,[+d.a[0].toFixed(3),+d.a[1].toFixed(3)],[+d.b[0].toFixed(3),+d.b[1].toFixed(3)]);return true}if(mine())return true});
+ const src=vw()==='plan'?'l:'+C.M.cur:'s:'+C.secGet().id;/* mod:raster eigener Schnitt */ZIEH=false;if(vw()==='plan')C.setTool('sel');newDet(src,FORM,[+d.a[0].toFixed(3),+d.a[1].toFixed(3)],[+d.b[0].toFixed(3),+d.b[1].toFixed(3)]);return true}if(mine())return true});
 H.dbl.push(()=>mine());
 H.keys.push((e,k)=>{if(k==='escape'&&(DR||ZIEH||ADD||PICK)){DR=null;ZIEH=false;ADD=null;PICK=false;bar();C.renderPlan();return true}if(mine()&&(k==='delete'||k==='backspace'))return true});
 // Verweis im Planblatt anklicken: zum Blatt des Details springen (vor dem Blatt-Handler des Kerns)
 C.svg.parentNode.addEventListener('pointerdown',e=>{if(vw()!=='layout')return;const t=e.target.closest&&e.target.closest('[data-detref]');if(!t||e.button!==0)return;e.stopPropagation();e.preventDefault();const d=detOf(t.dataset.detref);if(!d)return;
- const S=sheetOf('det:'+d.id);if(S){C.M.curSheet=S.id;C.LPV.fit=false;C.LSEL=null;C.renderPlan();C.renderProps();C.pbUI();C.say('Plan '+S.nr+': Detail '+d.nr+'.')}else openDet(d.id)},true);
+ const S=sheetOf('det:'+d.id);if(S){C.M.curSheet=S.id;C.LPV.fit=false;C.LSEL=S.vps.findIndex(q=>q.v==='det:'+d.id)/* mod:raster das gewählte Detail markieren */;C.renderPlan();C.renderProps();C.pbUI();C.say('Plan '+S.nr+': Detail '+d.nr+'.')}else openDet(d.id)},true);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-detlink]');if(a&&C.svg.contains(a))e.preventDefault()},true);
 
 /* ---------- Eigenschaften rechts ---------- */
 const cmv=(k,v)=>k==='neig'?Math.round(v):Math.round(v*1000)/10;
 H.props.push(()=>{const vm=vw();if(vm==='dbib')return bibProps();
  if(vm==='det'){const d=detOf(CUR);if(!d)return'<p class="ttl">Details</p><p class="sub">Im Grundriss Werkzeug «Detail», im Schnitt «Detail aufziehen».</p>';const v=vorl(d),S=sheetOf('det:'+d.id);
-  const opts=[['auto','Automatisch: '+(TD[d.auto]?TD[d.auto].n:'Ausschnitt aus Modell')],['modell','Ausschnitt aus Modell']].concat(TDK.map(k=>[k,'Typdetail: '+TD[k].n]));
+  const opts=[['auto',(TD[d.auto]?'Typdetail erkannt: '+TD[d.auto].n:'Automatisch: Ausschnitt aus Modell')],['modell','Ausschnitt aus Modell (markierte Stelle)']].concat(TDK.map(k=>[k,'Typdetail: '+TD[k].n]));
   let h=`<p class="ttl">Detail ${d.nr}</p><p class="sub">${d.src?(d.src.startsWith('l:')?'aus Grundriss '+esc((C.lvOf(d.src.slice(2))||{}).name||''):'aus Schnitt A–A'):'Typdetail aus der Bibliothek'} · 1:${d.sc||20}${S?' · auf Plan '+esc(S.nr):''}</p>`+
    C.row('Name',`<input data-dk="name" value="${esc(d.name||'')}" placeholder="${esc(detName(d))}">`)+C.row('Darstellung',`<select data-dk="vorlage">${opts.map(([a,b])=>`<option value="${a}" ${a===(d.vorlage||'auto')?'selected':''}>${esc(b)}</option>`).join('')}</select>`);
   if(TD[v]){const P=parOf(d,v);h+=`<p class="sub" style="margin-top:8px"><b>Masse</b> (aus dem Modell, hier je Projekt anpassbar)</p>`+TD[v].par.map(k=>C.row(PM[k][0]+' ['+PM[k][1]+']',`<input type="number" step="${k==='neig'?1:.5}" data-dp="${k}" value="${cmv(k,P[k])}"${d.par&&d.par[k]!==undefined?' style="background:#fff7d1"':''}>`)).join('')+
    `<div class="btns"><button class="ib" data-da="std">Als Bürostandard speichern</button><button class="ib" data-da="rst">Masse aus Modell</button></div>`}
+  if(d.src&&v==='modell'&&TD[d.auto])h+=`<div class="btns"><button class="ib" data-da="tdauto">Typdetail «${esc(TD[d.auto].n)}» verwenden</button></div>`;// mod:raster
   h+=`<div class="btns"><button class="ib" data-da="blatt">${S?'Plan '+esc(S.nr)+' öffnen':'Auf Blatt setzen'}</button>${d.src?'<button class="ib" data-da="quelle">Zur Stelle im Plan</button>':''}</div>`+
    `<p class="sub" style="margin-top:8px"><b>2D-Ergänzungen</b></p>`+C.row('Text',`<input id="dtx" placeholder="z.B. Kittfuge">`)+`<div class="btns"><button class="ib" data-da="txt">Text setzen</button><button class="ib" data-da="lin">Linie</button></div>`+
    (d.add||[]).map((a,i)=>`<div class="row"><label>${a.t==='txt'?'Text':'Linie'}</label><output>${esc(a.t==='txt'?a.s:C.fm(len(sub(a.b,a.a)))+' m')}</output><button class="ib rot" data-da="x:${i}" style="flex:none">×</button></div>`).join('')+
@@ -431,8 +458,9 @@ $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-da]');i
  if(vw()==='det'){const d=detOf(CUR);if(!d)return;const v=vorl(d);
   if(a==='std'&&TD[v]){const all=(()=>{try{return JSON.parse(localStorage.getItem('bzcad-typdetails'))||{}}catch(_){return{}}})();all[v]=Object.assign(all[v]||{},d.par||{});localStorage.setItem('bzcad-typdetails',JSON.stringify(all));C.say('Bürostandard für «'+TD[v].n+'» gespeichert: gilt für neue Details in allen Projekten.')}
   else if(a==='rst'){d.par={};C.commit()}
+  else if(a==='tdauto'){d.vorlage='auto';C.commit();fitTo(gBox(geom(d)));C.renderPlan()}// mod:raster
   else if(a==='blatt'){const S=sheetOf('det:'+d.id);if(S){C.M.curSheet=S.id;C.LPV.fit=false;setView('layout');C.renderProps()}else{toSheet('det:'+d.id);setView('layout');C.renderProps();C.say('Detail '+d.nr+' 1:20 aufs Blatt gesetzt. Der Verweis im Plan zeigt jetzt die Blattnummer.')}}
-  else if(a==='quelle'){if(d.src.startsWith('l:')){setView('plan');C.setLevel(d.src.slice(2));const b2=bboxP(regPoly(d));C.pv.cx=(b2[0]+b2[2])/2;C.pv.cy=(b2[1]+b2[3])/2;C.renderPlan()}else setView('schnitt')}
+  else if(a==='quelle'){if(d.src.startsWith('l:')){setView('plan');C.setLevel(d.src.slice(2));const b2=bboxP(regPoly(d));C.pv.cx=(b2[0]+b2[2])/2;C.pv.cy=(b2[1]+b2[3])/2;C.renderPlan()}else{C.M.secA=secOf(d)||C.M.secA;setView('schnitt')}}
   else if(a==='txt'){const s=($('#dtx')||{}).value;if(!s){C.say('Zuerst Text eingeben.');return}ADD={t:'txt',s};C.say('In die Zeichnung klicken, wo der Text hin soll.')}
   else if(a==='lin'){ADD={t:'lin'};C.say('Anfangs- und Endpunkt der Linie anklicken.')}
   else if(a.startsWith('x:')){d.add.splice(+a.slice(2),1);C.commit()}
