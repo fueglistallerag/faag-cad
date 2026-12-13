@@ -18,6 +18,9 @@ async function oeffnen(opts={}){
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
  await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);
+ // mod:oberflaeche – liegt das Ziel in einem verdeckten Register der Leiste oder in der eingeklappten rechten Spalte,
+ // zuerst (echt) das Register bzw. den Streifen anklicken, wie es ein Mensch täte.
+ for(const m of ['click','dblclick','fill','check','uncheck','selectOption','hover','setInputFiles']){const o=p[m].bind(p);p[m]=async(sel,...a)=>{if(typeof sel==='string'){try{const t=await p.evaluate(s=>window.CAD&&CAD.rbReveal?CAD.rbReveal(s):null,sel);if(t){await p.click(t);await p.waitForTimeout(60)}}catch(e){}}return o(sel,...a)}}
  const zu=async()=>{await b.close();s.close()};
  return {b,p,errs,zu,url};
 }

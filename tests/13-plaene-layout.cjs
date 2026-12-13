@@ -1,7 +1,7 @@
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
 await p.click('[data-pb="p+:"]');await p.waitForTimeout(500);console.log(await p.evaluate(()=>[!!document.querySelector('#lvadd'),document.querySelector('#props').innerHTML.length,document.querySelector('#view').className,(__cad.M.sheets||[]).length,document.querySelector('#props').innerHTML.slice(0,200)]));console.log(errs);console.log('mut',await p.evaluate(()=>new Promise(r=>{let n=0;const o=new MutationObserver(()=>n++);o.observe(document.querySelector('#props'),{childList:true});setTimeout(()=>r(n),1000)})),await p.evaluate(()=>{const e=document.querySelector('#lvadd').getBoundingClientRect();return [e.x,e.y,e.width,e.height]}));
-for(const v of ['l:EG','l:OG']){console.log('opts',await p.evaluate(()=>[...document.querySelectorAll('#lvadd option')].map(o=>o.value).join()));await p.selectOption('#lvadd',v,{timeout:5000});await p.click('[data-la="vadd"]');await p.waitForTimeout(400);await p.mouse.click(250,60);await p.waitForTimeout(200);}
+for(const v of ['l:EG','l:OG']){console.log('opts',await p.evaluate(()=>[...document.querySelectorAll('#lvadd option')].map(o=>o.value).join()));await p.selectOption('#lvadd',v,{timeout:5000});await p.click('[data-la="vadd"]');await p.waitForTimeout(400);{const r=await p.locator('#svg').boundingBox();await p.mouse.click(r.x+60,r.y+25)};await p.waitForTimeout(200);}
 await p.click('[data-pb^="p:"]');await p.waitForTimeout(300);
 await p.selectOption('#lvadd','a:sued');await p.click('[data-la="vadd"]');await p.waitForTimeout(400);
 // Drag & Drop aus Liste
