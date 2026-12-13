@@ -215,6 +215,7 @@ footer{padding:5px 8px}
 <tr><td>Geschosshöhe</td><td>Im Schnitt die blaue Höhe rechts anklicken und neu tippen: gilt nur für dieses Geschoss, die oberen wandern mit.</td></tr>
 <tr><td>Treppe</td><td>Treppe wählen, rechts «Handlauf links» oder «rechts».</td></tr>
 <tr><td>3D</td><td>Zeigt das fertige Haus. «Schnitt» schneidet auf, die Schnittflächen sind nach Material gefärbt. «Visualisierung» = helle Kundenansicht mit Sonne, Materialien und Bäumen; Export › Bild (PNG).</td></tr>
+<tr><td>Foto / Sonne</td><td>Im 3D «Foto»: fotorealistisches Bild (Pathtracing), wird mit jeder Sekunde schärfer; Stopp, Auflösung wählen, «Bild speichern». Standpunkte: Augenhöhe 1.60 m, Vogelperspektive, eigene speichern; «Senkrechte gerade» richtet stürzende Linien auf. «Sonne»: Sonnenstand nach Datum, Uhrzeit, Ort und Nordrichtung, Schattenstudie 21.3./21.6./21.12. auch ohne Foto.</td></tr>
 <tr><td>Rohmass</td><td>Wände werden im Rohmass gezeichnet und vermasst (Backstein 12.5, nicht 14.5). Der Putz ist beim Wandtyp vermerkt (SIA 400).</td></tr>
 <tr><td>Schnitt</td><td>Links «Schnitt A». Die Schnittlinie A steht im Grundriss und lässt sich dort ziehen; «Längs / quer» und «Blickrichtung drehen» oben links.</td></tr>
 <tr><td>Fassade</td><td>Links unter «Fassaden» Nord, Ost, Süd oder West. Alles wird aus dem Modell gezeichnet.</td></tr>
@@ -308,7 +309,7 @@ function sample(){
 /* Varianten und Phasen: M.store hält alles, M.walls usw. sind die sichtbare Ansicht */
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
-const HOOKS={planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[]};
+const HOOKS={planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[]}; // mod:render frame3: (je Bild im 3D, nach ctl.update) true = Bild selbst gezeichnet
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
  if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
@@ -1370,7 +1371,8 @@ function rectCut(q,h){
 }
 function fit3(){const b=new THREE.Box3().setFromObject(model3);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length();ctl.target.copy(c);cam.position.copy(c).add(new THREE.Vector3(-.55,.55,.85).normalize().multiplyScalar(r*1.6));sun.target.position.copy(c);sun.position.copy(c).add(new THREE.Vector3(-12,22,14))}
 function size3(){const r=host.getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);renderer.domElement.style.width=r.width+'px';renderer.domElement.style.height=r.height+'px';cam.aspect=r.width/r.height;cam.updateProjectionMatrix();if(composer)composer.setSize(r.width,r.height)}
-(function loop(){requestAnimationFrame(loop);if(viewMode==='plan')return;ctl.update();if(composer)composer.render();else renderer.render(scene,cam)})();
+(function loop(){requestAnimationFrame(loop);if(viewMode==='plan')return;ctl.update();for(const f of HOOKS.frame3)if(f())return; // mod:render
+ if(composer)composer.render();else renderer.render(scene,cam)})();
 // Klick im 3D wählt aus
 let dn3=null;renderer.domElement.addEventListener('pointerdown',e=>{dn3=[e.clientX,e.clientY]});
 renderer.domElement.addEventListener('pointerup',e=>{if(!dn3||Math.hypot(e.clientX-dn3[0],e.clientY-dn3[1])>4||e.button!==0)return;const r=renderer.domElement.getBoundingClientRect();
