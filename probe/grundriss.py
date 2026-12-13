@@ -11,6 +11,7 @@ def mclass(n):
     if any(k in n for k in ('steinwolle','xps','eps','dämm','glaswolle','swisspor')): return 'daemm'
     if 'luft' in n or 'hinterl' in n: return 'luft'
     if 'holz' in n: return 'holz'
+    if 'glas' in n or 'unnamed' in n: return 'glas'
     if 'putz' in n or 'gips' in n or 'gkp' in n or 'platte' in n: return 'putz'
     return 'andere'
 SZ=[s['z'] for s in M['storeys'] if s['name']==STOREY][0]; CUT=SZ+1.0
@@ -18,38 +19,155 @@ inz=lambda e: e.get('z') and e['z'][0]<=CUT<=e['z'][1]
 HAUS=STOREY[:5]
 walls=[w for w in M['walls'] if w['layers'] and inz(w) and (w['storey'] or '').startswith(HAUS)]
 ops=[o for o in M['openings'] if o.get('z') and o['z'][0]<=CUT+1.2 and o['z'][1]>=CUT and (o['storey'] or '').startswith(HAUS)]
-ends=[tuple(round(c,2) for c in p[:2]) for w in walls for p in (w['p'][0],w['p'][-1])]
-def near(pt):
-    return sum(1 for e in ends if abs(e[0]-pt[0])<0.02 and abs(e[1]-pt[1])<0.02)>1
-pieces=[]  # (class, polygon, wallid)
-outl=[]
+# --- Wände mit Gehrung und T-Stössen ---
+def norm(v):
+    l=math.hypot(*v); return (v[0]/l,v[1]/l)
+G={}
 for w in walls:
     (x0,y0,_),(x1,y1,_)=w['p'][0],w['p'][-1]
     L=math.hypot(x1-x0,y1-y0)
     if L<0.01: continue
-    ux,uy=(x1-x0)/L,(y1-y0)/L; nx,ny=-uy,ux
-    tot=sum(t for _,t in w['layers'])
-    e0=tot/2 if near((round(x0,2),round(y0,2))) else 0
-    e1=tot/2 if near((round(x1,2),round(y1,2))) else 0
-    a=(x0-ux*e0,y0-uy*e0); b=(x1+ux*e1,y1+uy*e1)
-    s=w['off']; sgn=1 if w['sense']=='POSITIVE' else -1
+    u=((x1-x0)/L,(y1-y0)/L); n=(-u[1],u[0])
+    sgn=1 if w['sense']=='POSITIVE' else -1; cum=0; lay=[]
+    fl=-1 if (w.get('ydir') and w['ydir'][0]*n[0]+w['ydir'][1]*n[1]<0) else 1
     for name,t in w['layers']:
-        d0,d1=s*sgn,(s+t)*sgn; s+=t
-        poly=Polygon([(a[0]+nx*d0,a[1]+ny*d0),(b[0]+nx*d0,b[1]+ny*d0),(b[0]+nx*d1,b[1]+ny*d1),(a[0]+nx*d1,a[1]+ny*d1)])
-        pieces.append((mclass(name),poly,w['id']))
-# openings: cut
+        d0,d1=fl*(w['off']+sgn*cum),fl*(w['off']+sgn*(cum+t)); cum+=t; cl=mclass(name); cl='install' if (cl=='luft' and not any(mclass(nm)=='daemm' for nm,_ in w['layers'])) else cl; lay.append((cl,min(d0,d1),max(d0,d1)))
+    G[w['id']]=dict(a=(x0,y0),b=(x1,y1),L=L,u=u,n=n,lay=lay,tot=sum(t for _,t in w['layers']),cut=[None,None],ext=[0,0],host=[None,None])
+# --- Fassade als Einzelschichten (Revit) zu einem Aufbau zusammenfassen ---
+def proj(g,pt): return (pt[0]-g['a'][0])*g['u'][0]+(pt[1]-g['a'][1])*g['u'][1], (pt[0]-g['a'][0])*g['n'][0]+(pt[1]-g['a'][1])*g['n'][1]
+changed=True
+while changed:
+    changed=False
+    ks=list(G)
+    for i in range(len(ks)):
+        for j in range(len(ks)):
+            if i==j or ks[i] not in G or ks[j] not in G: continue
+            g,h=G[ks[i]],G[ks[j]]
+            dot=g['u'][0]*h['u'][0]+g['u'][1]*h['u'][1]
+            if abs(dot)<0.999: continue
+            ta,da=proj(g,h['a']); tb,db=proj(g,h['b'])
+            if abs(da-db)>0.02: continue
+            sn=1 if (g['n'][0]*h['n'][0]+g['n'][1]*h['n'][1])>0 else -1
+            hl=[(c,da+sn*d0,da+sn*d1) for c,d0,d1 in h['lay']]; hl=[(c,min(a,b),max(a,b)) for c,a,b in hl]
+            gmin=min(d for _,d,_ in g['lay']); gmax=max(d for _,_,d in g['lay'])
+            hmin=min(d for _,d,_ in hl); hmax=max(d for _,_,d in hl)
+            gap=max(hmin-gmax,gmin-hmax)
+            if gap>0.03 or gap<-0.01: continue
+            lo,hi=min(ta,tb),max(ta,tb); ov=min(hi,g['L'])-max(lo,0)
+            if ov<0.6*min(g['L'],hi-lo): continue
+            t0=min(0,lo); t1=max(g['L'],hi)
+            a=(g['a'][0]+g['u'][0]*t0,g['a'][1]+g['u'][1]*t0); b=(g['a'][0]+g['u'][0]*t1,g['a'][1]+g['u'][1]*t1)
+            g['a'],g['b'],g['L']=a,b,t1-t0
+            g['lay']=sorted(g['lay']+hl,key=lambda l:l[1]); g['tot']=max(d for _,_,d in g['lay'])-min(d for _,d,_ in g['lay'])
+            g.setdefault('merged',[]).append(ks[j]); del G[ks[j]]; changed=True
+ids=list(G)
+def inter(g,h):
+    (ax,ay),(ux,uy)=g['a'],g['u']; (bx_,by_),(vx,vy)=h['a'],h['u']
+    den=ux*vy-uy*vx
+    if abs(den)<0.3: return None
+    t=((bx_-ax)*vy-(by_-ay)*vx)/den
+    return (ax+ux*t, ay+uy*t), t
+def halfplane(X,b,u_in):
+    p=(-b[1],b[0]); s=1 if (b[0]*u_in[1]-b[1]*u_in[0])>0 else -1
+    B=60
+    return Polygon([(X[0]-b[0]*B,X[1]-b[1]*B),(X[0]+b[0]*B,X[1]+b[1]*B),(X[0]+b[0]*B+p[0]*B*s,X[1]+b[1]*B+p[1]*B*s),(X[0]-b[0]*B+p[0]*B*s,X[1]-b[1]*B+p[1]*B*s)])
+def classes(g): return [c for c,_,_ in g['lay']]
+def extfar(g,e,h,fallback):
+    E=g['a'] if e==0 else g['b']; uo=(-g['u'][0],-g['u'][1]) if e==0 else g['u']
+    s=uo[0]*h['n'][0]+uo[1]*h['n'][1]
+    if abs(s)<0.3: return fallback
+    dE=(E[0]-h['a'][0])*h['n'][0]+(E[1]-h['a'][1])*h['n'][1]
+    face=max(d for _,_,d in h['lay']) if s>0 else min(d for _,d,_ in h['lay'])
+    x=(face-dE)/s
+    return x if -0.05<x<1.0 else fallback
+def tcut(g,e,h):
+    uo=(-g['u'][0],-g['u'][1]) if e==0 else g['u']
+    s=uo[0]*h['n'][0]+uo[1]*h['n'][1]
+    if abs(s)<0.3: return
+    face=max(d for _,_,d in h['lay']) if s>0 else min(d for _,d,_ in h['lay'])
+    X=(h['a'][0]+h['n'][0]*face,h['a'][1]+h['n'][1]*face)
+    g['cut'][e]=halfplane(X,h['u'],(-uo[0],-uo[1])); g['ext'][e]=max(g['ext'][e],0.8)
+for i in range(len(ids)):
+    for j in range(i+1,len(ids)):
+        g,h=G[ids[i]],G[ids[j]]
+        r=inter(g,h)
+        if not r: continue
+        X,tg=r
+        th=((X[0]-h['a'][0])*h['u'][0]+(X[1]-h['a'][1])*h['u'][1])
+        tol=max(g['tot'],h['tot'])/1.0+0.05
+        eg=0 if abs(tg)<=tol else (1 if abs(tg-g['L'])<=tol else None)
+        eh=0 if abs(th)<=tol else (1 if abs(th-h['L'])<=tol else None)
+        samekind=len(g['lay'])==len(h['lay']) and (len(g['lay'])>1 or classes(g)==classes(h))
+        simil=('daemm' in classes(g) and 'daemm' in classes(h)) or (abs(g['tot']-h['tot'])<0.06 and set(classes(g))==set(classes(h)))
+        if eg is not None and eh is not None and simil:
+            ug=g['u'] if eg==0 else (-g['u'][0],-g['u'][1])
+            uh=h['u'] if eh==0 else (-h['u'][0],-h['u'][1])
+            b=norm((ug[0]+uh[0],ug[1]+uh[1]))
+            def face(gg,d): return dict(a=(gg['a'][0]+gg['n'][0]*d,gg['a'][1]+gg['n'][1]*d),u=gg['u'])
+            gl=(min(d for _,d,_ in g['lay']),max(d for _,_,d in g['lay'])); hl=(min(d for _,d,_ in h['lay']),max(d for _,_,d in h['lay']))
+            C={(i,j):inter(face(g,gl[i]),face(h,hl[j]))[0] for i in (0,1) for j in (0,1)}
+            best=None
+            for d1,d2 in (((0,0),(1,1)),((0,1),(1,0))):
+                v=(C[d2][0]-C[d1][0],C[d2][1]-C[d1][1]); l=math.hypot(*v)
+                if l<1e-6: continue
+                sc=abs(v[0]*b[0]+v[1]*b[1])/l
+                if best is None or sc>best[0]: best=(sc,C[d1],(v[0]/l,v[1]/l))
+            _,X0,bd=best
+            for gg,e,uu,tt in ((g,eg,ug,tg),(h,eh,uh,th)):
+                gg['cut'][e]=halfplane(X0,bd,uu); gg['ext'][e]=max(gg['ext'][e], (abs(tt) if e==0 else abs(tt-gg['L']))+gg['tot']+0.3)
+        elif eg is not None and eh is not None:
+            th_,tn_=(g,h) if g['tot']>=h['tot'] else (h,g)
+            e_th=eg if th_ is g else eh; e_tn=eh if th_ is g else eg
+            t_th=tg if th_ is g else th; t_tn=th if th_ is g else tg
+            tn_['ext'][e_tn]=max(tn_['ext'][e_tn],(abs(t_tn) if e_tn==0 else abs(t_tn-tn_['L']))+th_['tot']/2-0.005); tn_['host'][e_tn]=[k for k in G if G[k] is th_][0]; tcut(tn_,e_tn,th_)
+            th_['ext'][e_th]=max(th_['ext'][e_th],(abs(t_th) if e_th==0 else abs(t_th-th_['L']))+tn_['tot']/2)
+        elif eg is not None and eh is None and -0.01<th<h['L']+0.01:
+            g['ext'][eg]=max(g['ext'][eg],extfar(g,eg,h,h['tot']/2+0.01)); g['host'][eg]=ids[j]; tcut(g,eg,h)
+        elif eh is not None and eg is None and -0.01<tg<g['L']+0.01:
+            h['ext'][eh]=max(h['ext'][eh],extfar(h,eh,g,g['tot']/2+0.01)); h['host'][eh]=ids[i]; tcut(h,eh,g)
+def layerpolys(g):
+    u,n=g['u'],g['n']
+    a=(g['a'][0]-u[0]*g['ext'][0],g['a'][1]-u[1]*g['ext'][0]); b=(g['b'][0]+u[0]*g['ext'][1],g['b'][1]+u[1]*g['ext'][1])
+    out=[]
+    for c,d0,d1 in g['lay']:
+        p=Polygon([(a[0]+n[0]*d0,a[1]+n[1]*d0),(b[0]+n[0]*d0,b[1]+n[1]*d0),(b[0]+n[0]*d1,b[1]+n[1]*d1),(a[0]+n[0]*d1,a[1]+n[1]*d1)])
+        for hp in g['cut']:
+            if hp is not None: p=p.intersection(hp)
+        out.append((c,p))
+    return out
+LP={k:layerpolys(g) for k,g in G.items()}
+pieces=[]
+for k,g in G.items():
+    hostlay=[]
+    for hid in g['host']:
+        if hid: hostlay+=LP[hid]
+    for c,p in LP[k]:
+        other=[q for cc,q in hostlay if cc!=c]
+        if other: p=p.difference(unary_union(other))
+        pieces.append((c,p,k))
+# --- Öffnungen in der Wandachse ---
 cuts=[]; syms=[]
 wallby={w['id']:w for w in walls}
 for o in ops:
     if not o['w']: continue
+    ALIAS={m:k for k,gg in G.items() for m in gg.get('merged',[])}
+    g=G.get(o['host']) or G.get(ALIAS.get(o['host']))
     x,y,_=o['pos']; dx,dy=o['dirx'][:2]
-    w=wallby.get(o['host'])
-    tot=sum(t for _,t in w['layers'])+0.1 if w else 0.6
-    # Revit places at one corner; centre along dirx by width
-    r=Polygon([(x,y),(x+dx*o['w'],y+dy*o['w']),(x+dx*o['w']-dy*tot*3,y+dy*o['w']+dx*tot*3),(x-dy*tot*3,y+dx*tot*3)])
-    r=unary_union([r, affinity.rotate(r,180,origin=((x+x+dx*o['w'])/2,(y+y+dy*o['w'])/2))])
-    cuts.append(r); syms.append((o,w))
+    if not g:
+        continue
+    t=(x-g['a'][0])*g['u'][0]+(y-g['a'][1])*g['u'][1]
+    sgn=1 if dx*g['u'][0]+dy*g['u'][1]>0 else -1
+    t0,t1=sorted((t,t+sgn*o['w']))
+    dmin=min(d0 for _,d0,_ in g['lay']); dmax=max(d1 for _,_,d1 in g['lay'])
+    def P(tt,dd,g=g): return (g['a'][0]+g['u'][0]*tt+g['n'][0]*dd, g['a'][1]+g['u'][1]*tt+g['n'][1]*dd)
+    cuts.append(Polygon([P(t0,dmin-0.01),P(t1,dmin-0.01),P(t1,dmax+0.01),P(t0,dmax+0.01)]))
+    # Lage Fensterrahmen: Grenze Dämmung/Mauer, sonst Mitte
+    dw=(dmin+dmax)/2
+    for (c1,a1,b1),(c2,a2,b2) in zip(g['lay'],g['lay'][1:]):
+        if {c1,c2}&{'daemm'} and ({c1,c2}&{'mauer','beton'}): dw=b1
+    syms.append(dict(o=o,g=g,t0=t0,t1=t1,dmin=dmin,dmax=dmax,dw=dw,P=P))
 cut=unary_union(cuts) if cuts else None
+
 full=[(c,p,i) for c,p,i in pieces]
 pieces=[(c,(p.difference(cut) if cut else p),i) for c,p,i in pieces]
 import collections
@@ -67,7 +185,7 @@ def R(x,y):
     a=math.radians(ROT); x-=O[0]; y-=O[1]
     return (O[0]+x*math.cos(a)-y*math.sin(a), O[1]+x*math.sin(a)+y*math.cos(a))
 allp=unary_union([p for _,p,_ in pieces])
-bar=[LineString([(o['pos'][0],o['pos'][1]),(o['pos'][0]+o['dirx'][0]*o['w'],o['pos'][1]+o['dirx'][1]*o['w'])]).buffer(0.06) for o,w in syms]
+bar=[Polygon([s['P'](s['t0'],s['dmin']),s['P'](s['t1'],s['dmin']),s['P'](s['t1'],s['dmax']),s['P'](s['t0'],s['dmax'])]) for s in syms]
 bar+=[LineString([tuple(q[:2]) for q in w['p']]).buffer(0.05) for w in M['walls'] if not w['layers'] and inz(w) and (w['storey'] or '').startswith(HAUS)]
 fullp=unary_union([affinity.rotate(p,ROT,origin=O) for p in [p for _,p,_ in full]+bar]).buffer(0.005)
 bx=box(*fullp.bounds).buffer(1)
@@ -94,42 +212,67 @@ def path(g):
         for ring in [p.exterior,*p.interiors]:
             out+='M'+' L'.join(f'{T0(*c)[0]:.2f},{T0(*c)[1]:.2f}' for c in ring.coords)+'Z '
     return out
-st={'beton':'fill="url(#beton)"','mauer':'fill="url(#mauer)"','daemm':'fill="url(#daemm)"','luft':'fill="none"','holz':'fill="url(#holz)"','putz':'fill="#ddd"','andere':'fill="#bbb"'}
-if SCALE>=100:
-    st.update({'beton':'fill="#333"','mauer':'fill="#333"','daemm':'fill="url(#daemm)"','holz':'fill="#999"','putz':'fill="#333"','andere':'fill="#666"'})
+import os
+SCH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'schraffuren.json')))
+MS='50' if SCALE<=50 else '100'
+st={}; pdefs=[]
+for c,v in SCH.items():
+    if c.startswith('_'): continue
+    s=v[MS]; m=s.get('muster','voll')
+    if m=='leer': st[c]='fill="none"'; continue
+    if m=='voll': st[c]=f'fill="{s["grund"]}"'; continue
+    A=s.get('abstand',2.0); col=s.get('strich','#555'); sw=s.get('staerke',0.2)
+    if m=='linie':
+        pdefs.append(f'<pattern id="p_{c}" width="{A}" height="{A}" patternUnits="userSpaceOnUse" patternTransform="rotate({s.get("winkel",45)})"><rect width="{A}" height="{A}" fill="{s["grund"]}"/><line x1="0" y1="0" x2="0" y2="{A}" stroke="{col}" stroke-width="{sw}"/></pattern>')
+    else:
+        h=A/2
+        pdefs.append(f'<pattern id="p_{c}" width="{A}" height="{h}" patternUnits="userSpaceOnUse"><rect width="{A}" height="{h}" fill="{s["grund"]}"/><path d="M0,{h} L{A/4},0 L{A/2},{h} L{3*A/4},0 L{A},{h}" fill="none" stroke="{col}" stroke-width="{sw}"/></pattern>')
+    st[c]=f'fill="url(#p_{c})"'
 lw=0.35 if SCALE<=50 else 0.25
 svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W*mm:.0f}mm" height="{H*mm+25:.0f}mm" viewBox="0 0 {W*mm:.1f} {H*mm+25:.1f}" font-family="Arial">',
-'<defs><pattern id="beton" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#cfcfcf"/><line x1="0" y1="0" x2="0" y2="2" stroke="#555" stroke-width="0.25"/></pattern>',
-'<pattern id="mauer" width="1.5" height="1.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="1.5" fill="#f2c9b8"/><line x1="0" y1="0" x2="0" y2="1.5" stroke="#a33" stroke-width="0.25"/></pattern>',
-'<pattern id="daemm" width="3" height="1.5" patternUnits="userSpaceOnUse"><rect width="3" height="1.5" fill="#fff8d0"/><path d="M0,1.5 L0.75,0 L1.5,1.5 L2.25,0 L3,1.5" fill="none" stroke="#999" stroke-width="0.15"/></pattern>',
-'<pattern id="holz" width="1" height="1" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#e8cfa0"/></pattern></defs>',
+'<defs>'+''.join(pdefs)+'</defs>',
 '<rect width="100%" height="100%" fill="white"/>']
-for c,p,_ in pieces:
-    d=path(p)
-    if d: svg.append(f'<path d="{d}" {st[c]} stroke="none"/>')
+for c in st:
+    u=unary_union([q for cc,q,_ in pieces if cc==c])
+    d=path(u)
+    if d: svg.append(f'<path d="{d}" {st[c]} stroke="#000" stroke-width="{lw*0.25}"/>')
 svg.append(f'<path d="{path(allp)}" fill="none" stroke="#000" stroke-width="{lw}"/>')
-for o,w in syms:
-    x,y,_=o['pos']; dx,dy=o['dirx'][:2]; ww=o['w']
-    a=T(x,y); b=T(x+dx*ww,y+dy*ww)
+def symlines(s):
+    o,g,P=s['o'],s['g'],s['P']; t0,t1,dw=s['t0'],s['t1'],s['dw']
+    L=[]; A=[]
     if o['cls']=='Window':
-        svg.append(f'<line x1="{a[0]:.2f}" y1="{a[1]:.2f}" x2="{b[0]:.2f}" y2="{b[1]:.2f}" stroke="#06c" stroke-width="{lw}"/>')
+        dins=[ (d0+d1)/2 for c,d0,d1 in g['lay'] if c=='daemm']
+        outer=s['dmin'] if (dins and dins[0]<dw) else s['dmax']
+        for dd in (dw-0.035,dw+0.035): L.append(('F',P(t0,dd),P(t1,dd)))
+        L.append(('F',P(t0,dw-0.035),P(t0,dw+0.035))); L.append(('F',P(t1,dw-0.035),P(t1,dw+0.035)))
+        L.append(('G',P(t0,dw),P(t1,dw)))
+        L.append(('S',P(t0,outer),P(t1,outer)))
     else:
-        # door leaf + arc (direction approx: local y)
-        ny=(-dy,dx); tip=T(x+ny[0]*ww,y+ny[1]*ww)
-        svg.append(f'<line x1="{a[0]:.2f}" y1="{a[1]:.2f}" x2="{tip[0]:.2f}" y2="{tip[1]:.2f}" stroke="#000" stroke-width="{lw*0.7}"/>')
-        r=ww*mm
-        svg.append(f'<path d="M{tip[0]:.2f},{tip[1]:.2f} A{r:.2f},{r:.2f} 0 0 1 {b[0]:.2f},{b[1]:.2f}" fill="none" stroke="#000" stroke-width="{lw*0.4}" stroke-dasharray="1,0.6"/>')
+        face=s['dmax']; w=t1-t0
+        hinge=P(t0,face); tip=(hinge[0]+g['n'][0]*w,hinge[1]+g['n'][1]*w)
+        L.append(('T',hinge,tip)); A.append((hinge,w,tip,P(t1,face)))
+    return L,A
+for s in syms:
+    L,A=symlines(s)
+    for k,a_,b_ in L:
+        a1=T(*a_); b1=T(*b_)
+        col={'F':'#000','G':'#06c','S':'#000','T':'#000'}[k]; wdt={'F':lw*0.5,'G':lw*0.6,'S':lw*0.4,'T':lw*0.7}[k]
+        svg.append(f'<line x1="{a1[0]:.2f}" y1="{a1[1]:.2f}" x2="{b1[0]:.2f}" y2="{b1[1]:.2f}" stroke="{col}" stroke-width="{wdt}"/>')
+    for c_,r_,tip,end in A:
+        t_=T(*tip); e_=T(*end); rr=r_*mm
+        svg.append(f'<path d="M{t_[0]:.2f},{t_[1]:.2f} A{rr:.2f},{rr:.2f} 0 0 1 {e_[0]:.2f},{e_[1]:.2f}" fill="none" stroke="#000" stroke-width="{lw*0.4}" stroke-dasharray="1,0.6"/>')
+        svg.append(f'<path d="M{t_[0]:.2f},{t_[1]:.2f} A{rr:.2f},{rr:.2f} 0 0 0 {e_[0]:.2f},{e_[1]:.2f}" fill="none" stroke="#000" stroke-width="0"/>') if False else None
 fs=2.6 if SCALE<=50 else 2.2
 for n,r in enumerate(rooms,1):
     p=r.representative_point(); x,y=T0(p.x,p.y)
     svg.append(f'<path d="{path(r)}" fill="#e9f3ff" fill-opacity="0.35" stroke="none"/>')
     svg.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{fs}" text-anchor="middle">{KZ}.{n:02d}</text><text x="{x:.1f}" y="{y+fs*1.2:.1f}" font-size="{fs*0.9}" text-anchor="middle">{r.area:.1f} m²</text>')
 dn=0; fn=0
-for o,w in sorted(syms,key=lambda ow:cw(R(*ow[0]['pos'][:2]))):
-    x,y,_=o['pos']; dx,dy=o['dirx'][:2]; ww=o['w']
-    mx,my=x+dx*ww/2,y+dy*ww/2
-    off=0.55 if SCALE<=50 else 0.75
-    tx,ty=T(mx-dy*off,my+dx*off)
+for s in sorted(syms,key=lambda s:cw(R(*s['P']((s['t0']+s['t1'])/2,0)))):
+    o=s['o']; ww=o['w']
+    off=0.45 if SCALE<=50 else 0.6
+    side=s['dmin']-off if o['cls']=='Window' else s['dmax']+off
+    tx,ty=T(*s['P']((s['t0']+s['t1'])/2,side))
     if o['cls']=='Window':
         fn+=1; lab=f'F{fn} {ww*100:.0f}/{(o["h"] or 0)*100:.0f}'
     else:
@@ -146,7 +289,7 @@ print(OUT,len(walls),'Wände',len(ops),'Öffnungen', f'{W:.1f}x{H:.1f} m')
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
 doc=ezdxf.new('R2018'); doc.units=6; msp=doc.modelspace()
-LAY={'beton':('A_WAND_BETON',8),'mauer':('A_WAND_MAUERWERK',1),'daemm':('A_WAND_DAEMMUNG',2),'luft':('A_WAND_LUFT',9),'holz':('A_WAND_HOLZ',30),'putz':('A_WAND_PUTZ',252),'andere':('A_WAND_ANDERE',7)}
+LAY={'beton':('A_WAND_BETON',8),'mauer':('A_WAND_MAUERWERK',1),'daemm':('A_WAND_DAEMMUNG',2),'luft':('A_WAND_LUFT',9),'holz':('A_WAND_HOLZ',30),'putz':('A_WAND_PUTZ',252),'andere':('A_WAND_ANDERE',7),'glas':('A_WAND_GLAS',4),'install':('A_WAND_INSTALLATION',253)}
 for n,c in LAY.values(): doc.layers.add(n,color=c)
 for n,c in [('A_RAUM',150),('A_TEXT',7),('A_FENSTER',5),('A_TUER',7)]: doc.layers.add(n,color=c)
 PAT={'beton':'ANSI31','mauer':'ANSI31','daemm':'AR-SAND'}
@@ -166,10 +309,10 @@ for n,r in enumerate(rooms,1):
         msp.add_lwpolyline(list(q.exterior.coords),close=True,dxfattribs={'layer':'A_RAUM'})
         pt=q.representative_point()
         msp.add_text(f'{KZ}.{n:02d}  {r.area:.1f} m2',height=0.2,rotation=-ROT,dxfattribs={'layer':'A_TEXT'}).set_placement((pt.x,pt.y),align=TextEntityAlignment.MIDDLE_CENTER)
-for o,w in syms:
-    x,y,_=o['pos']; dx,dy=o['dirx'][:2]; ww=o['w']
-    if o['cls']=='Window': msp.add_line((x,y),(x+dx*ww,y+dy*ww),dxfattribs={'layer':'A_FENSTER'})
-    else:
-        msp.add_line((x,y),(x-dy*ww,y+dx*ww),dxfattribs={'layer':'A_TUER'})
-        a=math.degrees(math.atan2(dy,dx)); msp.add_arc((x,y),ww,a,a+90,dxfattribs={'layer':'A_TUER'})
+for s in syms:
+    L,A=symlines(s)
+    for k,a_,b_ in L: msp.add_line(a_,b_,dxfattribs={'layer':'A_TUER' if k=='T' else 'A_FENSTER'})
+    for c_,r_,tip,end in A:
+        a0=math.degrees(math.atan2(tip[1]-c_[1],tip[0]-c_[0])); a1=math.degrees(math.atan2(end[1]-c_[1],end[0]-c_[0]))
+        msp.add_arc(c_,r_,min(a0,a1),max(a0,a1),dxfattribs={'layer':'A_TUER'})
 doc.saveas(OUT.replace('.svg','.dxf'))

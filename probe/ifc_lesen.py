@@ -32,7 +32,7 @@ for w in f.by_type('IfcWall'):
         for k in ('Height','Unconnected Height','Höhe'):
             if k in d and isinstance(d[k],(int,float)): h=d[k]
     t=ue.get_type(w)
-    walls.append(dict(z=zr(w),id=w.GlobalId,typ=(t.Name if t else w.ObjectType),storey=storey(w),p=P,layers=layers,off=off,sense=sense,h=h,ext=bool(ue.get_psets(w).get('Pset_WallCommon',{}).get('IsExternal'))))
+    walls.append(dict(ydir=m[:2,1].tolist(),z=zr(w),id=w.GlobalId,typ=(t.Name if t else w.ObjectType),storey=storey(w),p=P,layers=layers,off=off,sense=sense,h=h,ext=bool(ue.get_psets(w).get('Pset_WallCommon',{}).get('IsExternal'))))
 ops=[]
 for cls in ('IfcWindow','IfcDoor'):
     for e in f.by_type(cls):

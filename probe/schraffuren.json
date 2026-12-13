@@ -1,0 +1,109 @@
+{
+ "_hinweis": "Darstellung je Schicht-Material. Je Massstab: grund = Füllfarbe, muster = linie | zickzack | voll | leer, winkel, abstand (mm auf dem Plan), strich (Farbe), staerke (mm).",
+ "beton": {
+  "50": {
+   "grund": "#cfcfcf",
+   "muster": "linie",
+   "winkel": 45,
+   "abstand": 2.0,
+   "strich": "#555",
+   "staerke": 0.25
+  },
+  "100": {
+   "grund": "#333",
+   "muster": "voll"
+  }
+ },
+ "mauer": {
+  "50": {
+   "grund": "#f2c9b8",
+   "muster": "linie",
+   "winkel": 45,
+   "abstand": 1.5,
+   "strich": "#a33",
+   "staerke": 0.25
+  },
+  "100": {
+   "grund": "#333",
+   "muster": "voll"
+  }
+ },
+ "daemm": {
+  "50": {
+   "grund": "#fff8d0",
+   "muster": "zickzack",
+   "abstand": 3.0,
+   "strich": "#999",
+   "staerke": 0.15
+  },
+  "100": {
+   "grund": "#fff8d0",
+   "muster": "zickzack",
+   "abstand": 2.0,
+   "strich": "#999",
+   "staerke": 0.12
+  }
+ },
+ "holz": {
+  "50": {
+   "grund": "#e8cfa0",
+   "muster": "voll"
+  },
+  "100": {
+   "grund": "#999",
+   "muster": "voll"
+  }
+ },
+ "putz": {
+  "50": {
+   "grund": "#ddd",
+   "muster": "voll"
+  },
+  "100": {
+   "grund": "#333",
+   "muster": "voll"
+  }
+ },
+ "luft": {
+  "50": {
+   "muster": "leer"
+  },
+  "100": {
+   "muster": "leer"
+  }
+ },
+ "glas": {
+  "50": {
+   "grund": "#d6ecf7",
+   "muster": "voll"
+  },
+  "100": {
+   "grund": "#d6ecf7",
+   "muster": "voll"
+  }
+ },
+ "andere": {
+  "50": {
+   "grund": "#bbb",
+   "muster": "voll"
+  },
+  "100": {
+   "grund": "#666",
+   "muster": "voll"
+  }
+ },
+ "install": {
+  "50": {
+   "grund": "#eeeeee",
+   "muster": "linie",
+   "winkel": -45,
+   "abstand": 2.5,
+   "strich": "#bbb",
+   "staerke": 0.12
+  },
+  "100": {
+   "grund": "#bbb",
+   "muster": "voll"
+  }
+ }
+}
