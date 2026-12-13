@@ -11,3 +11,4 @@ import './planausgabe.js';
 import './gelaende.js';
 import './details.js';
 import './waende.js';
+import './fang.js';
