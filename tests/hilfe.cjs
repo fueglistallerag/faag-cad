@@ -11,6 +11,9 @@ async function oeffnen(opts={}){
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  const loc='/tmp/three/package';
  if(fs.existsSync(loc))await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>{const u=r.request().url().split('three@0.170.0/')[1];r.fulfill({path:path.join(loc,u),contentType:'application/javascript'})});
+ // weitere Bibliotheken: https://cdn.jsdelivr.net/npm/<paket>@<version>/<pfad> -> /tmp/cdn/<paket>@<version>/package/<pfad>
+ // (vorher: mkdir -p /tmp/cdn/<paket>@<version> && cd $_ && npm pack <paket>@<version> && tar xzf *.tgz)
+ await p.route(u=>u.href.startsWith('https://cdn.jsdelivr.net/npm/')&&!u.href.includes('three@0.170.0/'),r=>{const m=r.request().url().replace('https://cdn.jsdelivr.net/npm/','').match(/^((?:@[^/]+\/)?[^/@]+@[^/]+)\/(.*)$/);const f=m&&path.join('/tmp/cdn',m[1],'package',m[2].split('?')[0]);if(f&&fs.existsSync(f))return r.fulfill({path:f,contentType:TYP[path.extname(f)]||'application/octet-stream'});r.continue()});
  await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
