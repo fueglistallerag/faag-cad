@@ -2,3 +2,4 @@
 // (Statische Importe, damit sie vor CAD.start() fertig sind.)
 import './zeichnen2d.js';
 import './unterlage.js';
+import './ki.js';

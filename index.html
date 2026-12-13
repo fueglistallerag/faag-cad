@@ -222,6 +222,9 @@ footer{padding:5px 8px}
 <tr><td>Kopieren</td><td>Ctrl+C / Ctrl+V für Fenster, Türen, Räume, Treppen und Wände.</td></tr>
 <tr><td>Zeichnen <b>L</b>, Symbol <b>Y</b></td><td>Zeichnen: oben links Linie, Polylinie, Bogen, Kreis, Rechteck, Schraffur oder Text mit Hinweislinie wählen, Linienart und Strichstärke (SIA 400). Symbol: rechts aus der Palette (Sanitär, Küche, Möbel, Elektro, Parkplätze) wählen, klicken setzt, Leertaste dreht. Gewählt: ziehen verschiebt, Griffe ändern, rechts drehen/spiegeln.</td></tr>
 <tr><td>Zurück</td><td>Ctrl+Z, wiederholen Ctrl+Y.</td></tr>
+<tr><td>KI-Befehl</td><td>Ändert ein Befehl das Modell, zeigt BAUZENTRO zuerst den Plan («Ich werde: …») und die betroffenen Bauteile blau im Plan: «Ausführen» (Enter) oder «Abbrechen» (Esc). Jeder Schritt steht rechts im KI-Verlauf und ist ein eigener Rückgängig-Schritt. Neu: «Wand von 0/0 bis 6/0», «Raum Polygon 0/0 4/0 4/3 0/3 Büro», «Treppe bei 2/3 nach Norden», «Werkzeug Abbruch», «Planblatt A3», «Befehle».</td></tr>
+<tr><td>Bürostandards</td><td>Links unter «KI» oder rechts: Bürostandards in Klartext pflegen (Titel, Bereich, Text). Zeilen wie «Anschlag = 8 cm» oder «Gangbreite = 120 cm» werden als Voreinstellung angewandt. Claude bekommt alle Standards mit. Export/Import als JSON oder Markdown.</td></tr>
+<tr><td>Grundriss-Vorschläge</td><td>Links unter «KI»: Fussabdruck (aus den Aussenwänden oder Rechteck) und Raumprogramm («4.5 Zimmer, 2 Bäder, offene Küche») → 3 bis 5 Varianten mit Wänden, Türen und Fenstern. «Übernehmen» legt sie als neue Variante an, normal bearbeitbar. Befehl «Grundriss Vorschläge 3.5 Zimmer».</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -1783,6 +1786,7 @@ function paste(){const c=CLIP;
 let busy=false;
 async function run(){
  const q=$('#cmd').value.trim();if(!q||busy)return;$('#cmd').value='';
+ for(const f of (HOOKS.run||[]))if(await f(q))return;// mod:ki – Erweiterung übernimmt den Befehl (KI-Vorschau)
  let r=null;try{r=local(q)}catch(e){console.error(e);r=null}
  if(r){say(r);return}
  const sm=await samp();if(!sm){say('Diesen Befehl kenne ich noch nicht. Beispiele: «Fenster 120/140 in die Südwand von Zimmer 1», «Raum 4 x 3.5 Büro», «zeig alle Holz-Metall-Fenster», «Wandtypen», «3D», «OG». Freie Fragen beantwortet Claude, sobald die Seite in claude.ai offen ist.');return}
