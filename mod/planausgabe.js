@@ -177,7 +177,7 @@ async function pdf(L){try{await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2
  catch(e){return'PDF-Bibliothek nicht erreichbar (offline?). Stattdessen «Drucken (gewählte)» und dort «Als PDF speichern».'}
  const {jsPDF}=window.jspdf,R=render(L);let doc=null;const box=document.createElement('div');box.style.cssText='position:absolute;left:-30000px;top:0;width:10px;height:10px;overflow:hidden';document.body.appendChild(box);
  try{for(const r of R){const o=r.W>r.H?'landscape':'portrait';if(!doc)doc=new jsPDF({unit:'mm',format:[r.W,r.H],orientation:o,compress:true});else doc.addPage([r.W,r.H],o);
-   box.innerHTML=r.svg;const el=box.firstElementChild;await doc.svg(el,{x:0,y:0,width:r.W,height:r.H})}
+   box.innerHTML=r.svg;const el=box.firstElementChild;if(C.pdfFlatten)C.pdfFlatten(el);/* mod:plankopf Schraffuren */await doc.svg(el,{x:0,y:0,width:r.W,height:r.H})}
   const bl=doc.output('blob');return await C.dl(base()+'_Plaene_'+R.length+'_Blaetter.pdf',bl,'application/pdf')?'PDF mit '+R.length+' Seiten gespeichert ('+R.map(r=>r.S.nr+' '+r.S.fmt).join(', ')+').':'PDF konnte nicht gespeichert werden.'}
  catch(e){console.warn(e);return'PDF fehlgeschlagen ('+(e&&e.message||e)+'). Bitte «Drucken (gewählte)» verwenden.'}finally{box.remove()}}
 // ZIP ohne Bibliothek (gespeichert, nicht komprimiert)
