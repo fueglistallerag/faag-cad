@@ -185,7 +185,13 @@ function build3(){const T=C.THREE,sc=C.scene;if(TG){sc.remove(TG);TG.traverse(o=
  const st=Math.max(.5,Math.max(x1-x0,y1-y0)/60),nx=Math.ceil((x1-x0)/st),ny=Math.ceil((y1-y0)/st),H=footHull(),Z=[];
  for(let j=0;j<=ny;j++){Z[j]=[];for(let i=0;i<=nx;i++)Z[j][i]=hAt(k,[x0+i*st,y0+j*st])-g.ref}
  const pos=[],uv=[],v=(i,j)=>{const x=x0+i*st,y=y0+j*st,q=C.T3(x,y,Z[j][i]);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=[[x0+i*st,y0+j*st],[x0+(i+1)*st,y0+j*st],[x0+(i+1)*st,y0+(j+1)*st],[x0+i*st,y0+(j+1)*st]];if(H.length&&c.every(q=>inPoly(q,H)))continue;v(i,j);v(i+1,j);v(i+1,j+1);v(i,j);v(i+1,j+1);v(i,j+1)}
+ // mod:huelle Gebäude genau aussparen (auch Innenecken), Randzellen fein unterteilt
+ const IN=C.huelleIn?q=>C.huelleIn(q):q=>H.length&&inPoly(q,H),vz=(x,y,z)=>{const q=C.T3(x,y,z);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=[[x0+i*st,y0+j*st],[x0+(i+1)*st,y0+j*st],[x0+(i+1)*st,y0+(j+1)*st],[x0+i*st,y0+(j+1)*st]],ins=c.map(IN);if(ins.every(Boolean))continue;
+  const mid=IN([x0+(i+.5)*st,y0+(j+.5)*st]);if(!C.huelleIn||(!ins.some(Boolean)&&!mid)){v(i,j);v(i+1,j);v(i+1,j+1);v(i,j);v(i+1,j+1);v(i,j+1);continue}
+  const n=6,zb=(a,b)=>Z[j][i]*(1-a)*(1-b)+Z[j][i+1]*a*(1-b)+Z[j+1][i+1]*a*b+Z[j+1][i]*(1-a)*b;
+  for(let b=0;b<n;b++)for(let a=0;a<n;a++){const A0=a/n,A1=(a+1)/n,B0=b/n,B1=(b+1)/n,X=t=>x0+(i+t)*st,Y=t=>y0+(j+t)*st;if(IN([X((A0+A1)/2),Y((B0+B1)/2)]))continue;
+   vz(X(A0),Y(B0),zb(A0,B0));vz(X(A1),Y(B0),zb(A1,B0));vz(X(A1),Y(B1),zb(A1,B1));vz(X(A0),Y(B0),zb(A0,B0));vz(X(A1),Y(B1),zb(A1,B1));vz(X(A0),Y(B1),zb(A0,B1))}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
  let m;if(C.viz){try{m=new T.MeshStandardMaterial({map:C.vizTex().gras,roughness:1,side:T.DoubleSide})}catch(e){}}if(!m)m=new T.MeshLambertMaterial({color:0xdfe8d2,side:T.DoubleSide});
  TG=new T.Group();TG.name='gelaende';const mesh=new T.Mesh(geo,m);mesh.receiveShadow=true;TG.add(mesh);
