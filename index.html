@@ -224,6 +224,7 @@ footer{padding:5px 8px}
 <tr><td>Details 1:20 <b>D</b></td><td>Werkzeug «Detail» im Grundriss, im Schnitt Knopf «Detail aufziehen»: Rechteck oder Kreis über den Übergang ziehen. Es entsteht «Detail 1» links unter «Details», 1:20 mit Putz, Rahmen, Anschlag und Fensterbank; das passende Typdetail (Sockel, Sturz, Brüstung, Decke, Traufe …) kommt von selbst, Masse rechts anpassen. Kreis mit Nummer/Blatt im Plan anklicken öffnet das Detail. «Wandabwicklung»: Raum anklicken, alle Wände von innen mit Platten und Apparaten. Im Schnitt werden die Aufbauten automatisch beschriftet.</td></tr>
 <tr><td>Geschosshöhe</td><td>Im Schnitt die blaue Höhe rechts anklicken und neu tippen: gilt nur für dieses Geschoss, die oberen wandern mit.</td></tr>
 <tr><td>Treppe</td><td>Treppe wählen, rechts «Handlauf links» oder «rechts».</td></tr>
+<tr><td>Treppenformen / Dachformen</td><td>Treppe (S): links Form wählen (gerade, Podest L/U, viertel-/halbgewendelt, Wendeltreppe). Rechts: Drehung, Podest, Treppenauge, Deckenloch ab Stufe; Prüfung Schrittmass 62–64 cm, Steigung, Durchgangshöhe 2.10 m. Dach: Walm-, Pult-, Satteldach, «+ Schleppgaube»/«+ Giebelgaube», «Dachgeschoss unter Schräge» (Wände bis Dach, Linie 1.50 m, Flächen). Befehle «Walmdach 30°», «Pultdach», «Dachgeschoss», «Wendeltreppe», «Treppen prüfen».</td></tr>
 <tr><td>3D</td><td>Zeigt das fertige Haus. «Schnitt» schneidet auf, die Schnittflächen sind nach Material gefärbt. «Visualisierung» = helle Kundenansicht mit Sonne, Materialien und Bäumen; Export › Bild (PNG).</td></tr>
 <tr><td>Foto / Sonne</td><td>Im 3D «Foto»: fotorealistisches Bild (Pathtracing), wird mit jeder Sekunde schärfer; Stopp, Auflösung wählen, «Bild speichern». Standpunkte: Augenhöhe 1.60 m, Vogelperspektive, eigene speichern; «Senkrechte gerade» richtet stürzende Linien auf. «Sonne»: Sonnenstand nach Datum, Uhrzeit, Ort und Nordrichtung, Schattenstudie 21.3./21.6./21.12. auch ohne Foto.</td></tr>
 <tr><td>Rohmass</td><td>Wände werden im Rohmass gezeichnet und vermasst (Backstein 12.5, nicht 14.5). Der Putz ist beim Wandtyp vermerkt (SIA 400).</td></tr>
@@ -327,16 +328,15 @@ function sample(){
 /* Varianten und Phasen: M.store hält alles, M.walls usw. sind die sichtbare Ansicht */
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
+const STX={};// mod:treppedach Treppenformen und Dachformen (mod/treppedach.js füllt STX)
 const HOOKS={planUnder:[],snap:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[]};// Haken der Erweiterungen (mod/README.md)
 const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
  if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
 function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
- KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[];// mod:team (neue Bauteilarten in älteren Modellen)
+ KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[];// mod:team mod:bauteile (neue Bauteilarten in älteren Modellen)
   M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
-function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[]});/* mod:bauteile neue Bauteilarten in alten Modellen */M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
- KINDS.forEach(k=>{M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
  // Öffnungen nur in sichtbaren Wänden
  const wid=new Set(M.walls.map(w=>w.id));M.open=M.open.filter(o=>wid.has(o.wall))}
 function syncView(){if(!VS)return;
@@ -547,8 +547,11 @@ function addRoom(lv,poly,name,nutz,type){
 }
 // Gerade Treppe: a = Antritt (Mitte), b = Richtung; Steigungen aus Geschosshöhe
 function stairCalc(st){const lv=lvOf(st.lv),n=Math.max(2,Math.round(lv.h/0.18)),r=lv.h/n,g=st.g||0.28;return{n,r,g,L:(n-1)*g}}
-function mkStair(lv,a,b,w){const st={id:nid('S'),lv,a:[...a],dir:nrm(sub(b,a)),w:w||1.0,g:0.28};return st}
-function stairGeo(st){const c=stairCalc(st),u=st.dir,n=[-u[1],u[0]],h=st.w/2;const P=(s,d)=>add(add(st.a,mul(u,s)),mul(n,d));return{c,u,n,P,h,poly:[P(0,h),P(c.L,h),P(c.L,-h),P(0,-h)]}}
+function mkStair(lv,a,b,w){const st={id:nid('S'),lv,a:[...a],dir:nrm(sub(b,a)),w:w||1.0,g:0.28};if(STX.fx0){const f=STX.fx0();if(f)st.fx=f}/* mod:treppedach */return st}
+function stairGeo(st){if(STX.on&&STX.on(st))return STX.geo(st);// mod:treppedach
+ const c=stairCalc(st),u=st.dir,n=[-u[1],u[0]],h=st.w/2;const P=(s,d)=>add(add(st.a,mul(u,s)),mul(n,d));return{c,u,n,P,h,poly:[P(0,h),P(c.L,h),P(c.L,-h),P(0,-h)]}}
+// mod:treppedach Deckenaussparung einer Treppe (Rechtecke)
+function stHoles(st){if(STX.holes)return STX.holes(st);const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]]}
 function nextName(){const n=M.rooms.filter(r=>/^Zimmer \d+$/.test(r.name)).map(r=>+r.name.split(' ')[1]);return 'Zimmer '+((n.length?Math.max(...n):0)+1)}
 function fitOpening(w,t,wd,ignore){
  joints();const [lo,hi]=clear(w);
@@ -798,6 +801,7 @@ function openSym(x,w,isS){
  return `<g data-id="${x.id}">${s}</g>`;
 }
 function stairSvg(st,isS,above){
+ if(STX.svg)return STX.svg(st,isS,above);// mod:treppedach
  const G=stairGeo(st),{c,P,h}=G,col=isS?'#0a84ff':above?'#8a96a6':'#111';let s='';
  const L=(a,b,wd,da)=>{const p=W2S(a),q=W2S(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="${wd}"${da?` stroke-dasharray="${da}"`:''}/>`};
  if(!above)s+=`<polygon data-id="${st.id}" points="${PL(G.poly)}" fill="${isS?'#dbeafe':'#fff'}" stroke="${col}" stroke-width="${lw(.35)}"/>`;
@@ -846,7 +850,8 @@ const FAUF=[['holz',.02,'Belag'],['ub',.06,'Unterlagsboden'],['daemm',.02,'Tritt
 const RAUF=[['andere',.04,'Lattung/Gips'],['daemm',0,'Sparren/Dämmung'],['holz',.02,'Unterdach'],['luft',.06,'Konterlattung'],['ziegel',.05,'Ziegel/Lattung']];
 function hull2(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
  for(const p of P){while(lo.length>=2&&c(lo[lo.length-2],lo[lo.length-1],p)<=1e-12)lo.pop();lo.push(p)}for(const p of P.slice().reverse()){while(up.length>=2&&c(up[up.length-2],up[up.length-1],p)<=1e-12)up.pop();up.push(p)}return lo.slice(0,-1).concat(up.slice(0,-1))}
-function roofGeo(){const R=M.roof;if(!R||R.typ==='kein'||!M.levels.length)return null;const top=M.levels[M.levels.length-1],e=extents(top.id);if(!e)return null;
+function roofGeo(){if(STX.roof&&!STX.inR){STX.inR=1;try{const g=STX.roof();if(g!==undefined)return g}finally{STX.inR=0}}// mod:treppedach
+ const R=M.roof;if(!R||R.typ==='kein'||!M.levels.length)return null;const top=M.levels[M.levels.length-1],e=extents(top.id);if(!e)return null;
  const d=+R.dicke||.41,vor=R.vor===undefined?.5:+R.vor,X=R.first!=='y',sTop=top.z+top.h-FA,SH=.16,SB=.14;let ins=.17;
  const W=(s,c,z)=>X?[s,c,z]:[c,s,z],sa=X?e[0]:e[1],sb=X?e[2]:e[3],c0=X?e[1]:e[0],c1=X?e[3]:e[2],cm=(c0+c1)/2,hw=(c1-c0)/2;
  const solids=[];let aw=.36;const Aw=M.walls.filter(w=>w.lv===top.id&&WT[w.type].layers.some(l=>l[0]==='daemm'));const Ts=Aw.map(w=>(infC.get(w.id)||info(w)).T);if(Ts.length)aw=Math.max(...Ts);
@@ -878,7 +883,7 @@ function roofPlan(lv){let o='';const top=M.levels[M.levels.length-1],RG=roofGeo(
   if(lv===top.id){const p=W2S([K.x+K.b/2,K.y-K.t/2]);o+=`<text x="${p[0]+T(1)}" y="${p[1]+T(3)}" font-size="${T(2)}" font-family="${FONT}">Kamin OK +${fm(kOK(K))}</text>`}}
  if(RG&&lv===top.id){const X=RG.X,W=(s,c)=>S2(X?[s,c]:[c,s]),da=`${T(4)} ${T(1)} ${T(.6)} ${T(1)}`;
   o+=`<polygon data-id="DACH" points="${[W(RG.s0,RG.ce0),W(RG.s1,RG.ce0),W(RG.s1,RG.ce1),W(RG.s0,RG.ce1)].join(' ')}" fill="none" stroke="${sel==='DACH'?'#0a84ff':'#333'}" stroke-width="${lw(.18)}" stroke-dasharray="${da}" pointer-events="stroke"/>`;
-  const a0=W2S(X?[RG.s0,RG.ce0]:[RG.ce0,RG.s0]);o+=`<text x="${a0[0]+T(1.5)}" y="${a0[1]-T(1.5)}" font-size="${T(2)}" font-family="${FONT}" fill="#333">AK Dach · ${RG.typ==='sattel'?'Satteldach '+M.roof.neig+'°':'Flachdach'}</text>`;
+  const a0=W2S(X?[RG.s0,RG.ce0]:[RG.ce0,RG.s0]);o+=`<text x="${a0[0]+T(1.5)}" y="${a0[1]-T(1.5)}" font-size="${T(2)}" font-family="${FONT}" fill="#333">AK Dach · ${RG.lbl?RG.lbl/* mod:treppedach */:RG.typ==='sattel'?'Satteldach '+M.roof.neig+'°':'Flachdach'}</text>`;
   if(RG.typ==='sattel'){const a=W2S(X?[RG.s0,RG.cm]:[RG.cm,RG.s0]),b=W2S(X?[RG.s1,RG.cm]:[RG.cm,RG.s1]);o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#333" stroke-width="${lw(.18)}" stroke-dasharray="${da}"/><text x="${a[0]+T(1.5)}" y="${a[1]-T(1)}" font-size="${T(2)}" font-family="${FONT}" fill="#333">First +${fm(RG.zF)}</text>`}}
  return o}
 function boxSvg(){if(!preview||preview.type!=='box')return'';const a=W2S(preview.a),b=W2S(preview.b);return`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(b[0]-a[0])}" height="${Math.abs(b[1]-a[1])}" fill="rgba(10,132,255,.07)" stroke="#0a84ff" stroke-dasharray="4 3"/>`}
@@ -924,7 +929,7 @@ function tempDims(){if(!sel||drag)return'';const el=findAny(sel),k=kindOf(sel);l
  if(k==='open'){const D=oDist(el);if(!D)return'';const {I}=D,f=I.d[0];if(D.lo-D.left>0.005)s+=edDim(pt(I,D.left,f),pt(I,D.lo,f),'ol',.45);if(D.right-D.hi>0.005)s+=edDim(pt(I,D.hi,f),pt(I,D.right,f),'or',.45);s+=edDim(pt(I,D.lo,I.d[I.ly.length]),pt(I,D.hi,I.d[I.ly.length]),'ow',-.45)}
  if(k==='wall'){const I=infC.get(el.id);for(const d of wDist(el)){const a=pt(I,d.m,d.sg*I.T/2);s+=edDim(a,add(a,mul(I.n,d.sg*d.gap)),'wg'+(d.sg>0?'p':'m'))}const [lo,hi]=clear(el);const nn=I.ly.length;s+=edDim(pt(I,0,0),pt(I,I.L,0),'wl',0)}
  if(k==='room'){const xs=el.poly.map(q=>q[0]),ys=el.poly.map(q=>q[1]);if(el.poly.length===4){const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);s+=edDim([x0,y0+.35],[x1,y0+.35],'rx')+edDim([x0+.35,y1],[x0+.35,y0],'ry')}}
- if(k==='stair'){const G=stairGeo(el);s+=edDim(G.P(0,G.h),G.P(G.c.L,G.h),'sl',.3)}
+ if(k==='stair'&&!(STX.on&&STX.on(el))){const G=stairGeo(el);s+=edDim(G.P(0,G.h),G.P(G.c.L,G.h),'sl',.3)}
  if(k==='open'&&el.kind==='tuer'){const D=oDist(el);if(D){const c=W2S(pt(D.I,el.t,0));s2+=`<g data-door="1" style="cursor:pointer"><title>Aufgehrichtung wechseln</title><circle cx="${c[0]}" cy="${c[1]}" r="13" fill="#0a84ff" stroke="#fff" stroke-width="2"/><path d="M${c[0]-6} ${c[1]-2}a6 6 0 1 1 1 6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M${c[0]-9} ${c[1]-5}l3 4 4-3" fill="none" stroke="#fff" stroke-width="2.2"/></g>`}}
  return s+s2}
 function setLvH(id,h){const lv=lvOf(id),d=h-lv.h;if(h<2||h>6)return say('Geschosshöhe zwischen 2.00 und 6.00 m.');lv.h=h;M.levels.forEach(l=>{if(l.z>lv.z)l.z+=d});commit();say(lv.name+': Geschosshöhe '+fm(h)+' m, darüber liegende Geschosse verschoben, ihre Höhe bleibt.')}
@@ -1091,7 +1096,7 @@ let lastP=null;svg.addEventListener('pointermove',e=>{try{lastP=evW(e)}catch(_){
  if(tool==='room'){const s=snapPoint(p,{faces:true});snapInfo=s;if(roomFix)preview={type:'room',pts:[s.p,[s.p[0]+roomFix[0],s.p[1]+roomFix[1]]]};else if(drawPts.length)preview={type:'room',pts:[drawPts[0],s.p]}}
  else if(tool==='wall'){const sp=wallSnap(p,e);if(drawPts.length)preview={type:'wall',pts:[drawPts[drawPts.length-1],sp]}}
  else if(tool==='mass'){if(dimPlace)dimMove(p);else{const s=snapPoint(p,{faces:true});snapInfo=s;preview=drawPts.length?{type:'chainpts',cur:s.p}:null}}
- else if(tool==='treppe'){const s=snapPoint(p,{faces:true});snapInfo=s;if(drawPts.length){const a=drawPts[0],d=sub(s.p,a);if(len(d)>0.2){const an=Math.round(Math.atan2(d[1],d[0])/(Math.PI/2))*(Math.PI/2);preview={type:'stair',st:{lv:M.cur,a,dir:[Math.cos(an),Math.sin(an)],w:stW,g:.28}}}}}
+ else if(tool==='treppe'){const s=snapPoint(p,{faces:true});snapInfo=s;if(drawPts.length){const a=drawPts[0],d=sub(s.p,a);if(len(d)>0.2){const an=Math.round(Math.atan2(d[1],d[0])/(Math.PI/2))*(Math.PI/2);preview={type:'stair',st:{lv:M.cur,a,dir:[Math.cos(an),Math.sin(an)],w:stW,g:.28,fx:STX.fx0&&STX.fx0()}}/* mod:treppedach */}}}
  else if(tool==='fenster'||tool==='tuer'){const h=wallAt(p,.4);if(h){const T=(tool==='fenster'?FTPL:TTPL).find(x=>x.id===(tool==='fenster'?ftpl:ttpl));const t=Math.round(h.al/gs())*gs();const f=fitOpening(h.w,t,T.w);preview={type:'open',w:h.w,t:f.t??t,wd:T.w,bad:f.err}}}
  renderPlan();
 });
@@ -1148,7 +1153,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
  const hasD=w=>WT[w.type].layers.some(l=>l[0]==='daemm');
  const maxZ=[];
  M.levels.forEach((lv,li)=>{const z0=lv.z,top=lv.z+lv.h-FA-DK(lv);maxZ.push(lv.z+lv.h);// mod:bauteile DK
-  const RGt=li===M.levels.length-1?roofGeo():null,zOb=li===0?z0-FA-.25:z0-FA,zOt=RGt&&RGt.typ==='sattel'?RGt.sTop+.16:lv.z+lv.h;
+  const RGt=li===M.levels.length-1?roofGeo():null,zOb=li===0?z0-FA-.25:z0-FA,zOt=RGt&&RGt.a>0/* mod:treppedach */?RGt.sTop+.16:lv.z+lv.h;
   for(const w of M.store.walls.filter(w=>w.lv===lv.id&&M.walls.includes(w))){const I=infC.get(w.id),grp=new Map(),ex=hasD(w);
    wallPieces(w,(i,p,m)=>{if(!grp.has(m.A))grp.set(m.A,[]);const L={mat:m.l[0],p};if(ex&&i>I.core){L.zb=zOb;L.zt=zOt}grp.get(m.A).push(L)},{lap:true});
    {const n0=items.length;for(const ls of grp.values())prism(ls,z0-FA,top);if(w.bg)for(let k=n0;k<items.length;k++)items[k].bg=w.bg}// mod:waende Bogenwand-Stücke merken
@@ -1170,7 +1175,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
   // Decke und Boden
   const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core))fp.push(p)})});
   M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=hasD(w)?I.core+1:I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
-  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}).concat(HX(lv.id));// mod:bauteile Aussparungen
+  const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id));// mod:treppedach mod:bauteile
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
   const slab=(z0s,z1s)=>{const ivs=[];let face=null;for(const q of fp){const ds=q.map(Dp);if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)ivs.push(iv)}else if(!E.cut||Math.max(...ds)>0){const us=q.map(U);const d=Math.min(...ds);if(!face)face={u0:1e9,u1:-1e9,d:1e9};face.u0=Math.min(face.u0,...us);face.u1=Math.max(face.u1,...us);face.d=Math.min(face.d,d)}}
    ivs.sort((a,b)=>a[0]-b[0]);const mg=[];for(const iv of ivs){const l=mg[mg.length-1];if(l&&iv[0]<=l[1]+0.002)l[1]=Math.max(l[1],iv[1]);else mg.push([...iv])}
@@ -1180,7 +1185,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
   const auf=(lvA,zFB)=>{if(!E.cut)return;for(const r of M.rooms.filter(r=>r.lv===lvA)){const iv=ivCut(r.poly);if(!iv)continue;let z=zFB;for(const [m,t] of FAUF){cuts.push({u0:iv[0],u1:iv[1],z0:z-t,z1:z,mat:m,thin:1});z-=t}}};
   auf(lv.id,z0);
   // Treppen
-  for(const st of M.stairs.filter(x=>x.lv===lv.id)){const G=stairGeo(st),c=G.c;if(Math.abs(dot(st.dir,E.u))<0.7)continue;const ds=[Dp(G.P(0,G.h)),Dp(G.P(0,-G.h))];if(E.cut&&Math.max(...ds)<=0)continue;
+  for(const st of M.stairs.filter(x=>x.lv===lv.id)){if(STX.on&&STX.on(st)){STX.elev(st,{E,U,Dp,ivCut,items,cuts,z0,slabT});continue}/* mod:treppedach */const G=stairGeo(st),c=G.c;if(Math.abs(dot(st.dir,E.u))<0.7)continue;const ds=[Dp(G.P(0,G.h)),Dp(G.P(0,-G.h))];if(E.cut&&Math.max(...ds)<=0)continue;
    const Uq=s=>U(G.P(s,0)),zT=z0+c.n*c.r,cs=c.g/Math.hypot(c.g,c.r),dz=c.r+0.15/cs,zs=zT-Math.max(dz,slabT),sB=Math.max(0.05,c.L-(zs-z0)*c.g/c.r);
    const pts=[[Uq(0),z0]];for(let k=1;k<c.n;k++){const sA=(k-1)*c.g;pts.push([Uq(sA),z0+k*c.r],[Uq(sA+c.g),z0+k*c.r])}pts.push([Uq(c.L),zT],[Uq(c.L),zs],[Uq(sB),z0]);
    const isCut=E.cut&&Math.min(...ds)<0;items.push({t:'s',d:isCut?-1:Math.min(...ds),pts,cut:isCut})}});
@@ -1189,14 +1194,14 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){if(S.dach&&!S.lay)return;const pts=[];for(const [i,j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]){const a=ds[i],b=ds[j];if((a<=0&&b>0)||(a>0&&b<=0)){const t=a/(a-b);pts.push(uz(P[i].map((v,m)=>v+(P[j][m]-v)*t)))}}
    const h=hull2(pts);if(h.length>=3&&Math.abs(polyArea(h))>1e-4){const us=h.map(q=>q[0]),zs=h.map(q=>q[1]);cuts.push({poly:h,mat:S.mat,u0:Math.min(...us),u1:Math.max(...us),z0:Math.min(...zs),z1:Math.max(...zs)})}return}
   if(E.cut&&Math.max(...ds)<=0)return;if(S.lay||S.schwelle)return;
-  for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const pts=f.map(i=>uz(P[i]));if(Math.abs(polyArea(pts))<1e-3)continue;const us=pts.map(q=>q[0]);items.push({t:'p',d:Math.min(...f.map(i=>ds[i]))-(S.dach?0.01:S.rinne||S.rohr?.05:S.dfen?.03:0),pts,u0:Math.min(...us),u1:Math.max(...us),dach:S.dach,fill:S.dfen?'#d6e8f5':S.rohr||S.rinne?'#f2f2f2':'#fff'})}};
+  for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const pts=f.map(i=>uz(P[i]));if(Math.abs(polyArea(pts))<1e-3)continue;const us=pts.map(q=>q[0]);items.push({t:'p',d:Math.min(...f.map(i=>ds[i]))-(S.dach?0.01:S.rinne||S.rohr?.05:S.dfen?.03:0),pts,u0:Math.min(...us),u1:Math.max(...us),dach:S.dach,ns:S.ns/* mod:treppedach */,fill:S.dfen?'#d6e8f5':S.rohr||S.rinne?'#f2f2f2':'#fff'})}};
  if(RG){RG.solids.forEach(solidE);zT=Math.max(zT,RG.zTop)}
  for(const K of M.kamine||[]){const r=kaminReq(K,RG),ok=kOK(K),q=kRect(K),ds=q.map(Dp),us=q.map(U);zT=Math.max(zT,ok);
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:M.levels[0].z-slabT,z1:ok,mat:'andere'})}
   else if(!(E.cut&&Math.max(...ds)<=0))items.push({t:'k',d:-50,u0:Math.min(...us),u1:Math.max(...us),z0:r?r.zl-0.05:ok-1,z1:ok})}
  for(const f of HOOKS.elevData)f({E,items,cuts,U,Dp,ivCut});// mod:bauteile
  {const g=new Map();for(const it of items){if(!it.bg||it.t!=='f')continue;const k=it.bg+'|'+it.z0.toFixed(3)+'|'+it.z1.toFixed(3);const h=g.get(k);if(!h){g.set(k,it);continue}h.u0=Math.min(h.u0,it.u0);h.u1=Math.max(h.u1,it.u1);h.d=Math.min(h.d,it.d);it.weg=1}for(let k=items.length-1;k>=0;k--)if(items[k].weg)items.splice(k,1)}// mod:waende Bogenwand in der Ansicht ohne Stücklinien
- return{E,items,cuts,zTop:zT,RG}}
+ const D0={E,items,cuts,zTop:zT,RG};if(STX.elevPost)STX.elevPost(D0);return D0}// mod:treppedach
 function fitElev(){const D=elevData();let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1){u0=0;u1=10}
  const Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;pv.cx=(u0+u1)/2;pv.cy=D.zTop/2;pv.s=Math.min(Wd/(u1-u0+5),Hd/(D.zTop+3.5))}
 function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</defs>';const Wd=svg.clientWidth,Hd=svg.clientHeight;o+=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;
@@ -1229,7 +1234,7 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
       if(!ft&&i.o.oa!=='d')o+=`<path d="M${P2(g0,h0)}L${P2((g0+g1)/2,h1)}L${P2(g1,h0)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`}}}
    if(i.bank)o+=`<rect ${RC(i.u0,i.u1,i.z0-.045,i.z0)} fill="#fff" stroke="#222" stroke-width="${lw(.25)}"/><line x1="${W2S([i.u0,i.z0-.03])[0]}" y1="${W2S([i.u0,i.z0-.03])[1]}" x2="${W2S([i.u1,i.z0-.03])[0]}" y2="${W2S([i.u1,i.z0-.03])[1]}" stroke="#222" stroke-width="${lw(.1)}"/>`}
   if(i.t==='d'){const fr=.05;o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/><rect ${RC(i.u0+fr,i.u1-fr,i.z0,i.z1-fr)} fill="#efe3cc" stroke="#333" stroke-width="${lw(.13)}"/>`}
-  if(i.t==='p')o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${i.fill||'#fff'}" stroke="#222" stroke-width="${lw(i.dach?.3:.25)}" stroke-linejoin="round"/>`;
+  if(i.t==='p')o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${i.fill||'#fff'}" stroke="${i.ns?'none'/* mod:treppedach */:'#222'}" stroke-width="${lw(i.dach?.3:.25)}" stroke-linejoin="round"/>`;
   if(i.t==='k')o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#222" stroke-width="${lw(.3)}"/><rect ${RC(i.u0-.03,i.u1+.03,i.z1-.06,i.z1)} fill="#fff" stroke="#222" stroke-width="${lw(.25)}"/>`;
   if(i.t==='s'&&!i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="#fff" stroke="#555" stroke-width="${lw(.18)}"/>`}
  flush(grp);
@@ -1237,14 +1242,14 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
  for(const i of D.items)if(i.t==='s'&&i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fillOf('beton')}" stroke="#111" stroke-width="${lw(.35)}"/>`;
  // Koten
  const ku=u0-1.2;M.levels.forEach(lv=>{const c=W2S([ku,lv.z]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><line x1="${c[0]-6}" y1="${c[1]}" x2="${c[0]+30}" y2="${c[1]}" stroke="#111" stroke-width=".8"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">${lv.z===0?'±0.00':(lv.z>0?'+':'')+fm(lv.z)}</text><text x="${c[0]-10}" y="${c[1]-4}" font-size="11" text-anchor="end" fill="#555">${esc(lv.id)}</text>`});
- {const zz=D.RG?D.RG.zF:D.zTop,c=W2S([ku,zz]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">${D.RG&&D.RG.typ==='sattel'?'First ':''}+${fm(zz)}</text>`;
-  if(D.RG&&D.RG.typ==='sattel'){const c2=W2S([ku,D.RG.zE]);o+=`<path d="M${c2[0]-6} ${c2[1]-9}h12l-6 9z" fill="#111"/><text x="${c2[0]+10}" y="${c2[1]-4}" font-size="12">Traufe +${fm(D.RG.zE)}</text>`}}
+ {const zz=D.RG?D.RG.zF:D.zTop,c=W2S([ku,zz]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">${D.RG&&D.RG.a>0/* mod:treppedach */?'First ':''}+${fm(zz)}</text>`;
+  if(D.RG&&D.RG.a>0/* mod:treppedach */){const c2=W2S([ku,D.RG.zE]);o+=`<path d="M${c2[0]-6} ${c2[1]-9}h12l-6 9z" fill="#111"/><text x="${c2[0]+10}" y="${c2[1]-4}" font-size="12">Traufe +${fm(D.RG.zE)}</text>`}}
  // Höhenkette rechts: Geschosshöhen anklickbar, dazu Rohdecke/UK Decke
- {const uc=u1+1.3,fs=Math.max(10,T(2.2)),zs=[];M.levels.forEach(l=>zs.push(l.z));const tl=M.levels[M.levels.length-1];zs.push(tl.z+tl.h);if(D.RG&&D.RG.typ==='sattel')zs.push(D.RG.zF);
+ {const uc=u1+1.3,fs=Math.max(10,T(2.2)),zs=[];M.levels.forEach(l=>zs.push(l.z));const tl=M.levels[M.levels.length-1];zs.push(tl.z+tl.h);if(D.RG&&D.RG.a>0/* mod:treppedach */)zs.push(D.RG.zF);
   const A=W2S([uc,zs[0]]),Bq=W2S([uc,zs[zs.length-1]]);o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${Bq[0]}" y2="${Bq[1]}" stroke="#111" stroke-width="${lw(.18)}"/>`;
   zs.forEach(z=>{const c=W2S([uc,z]);o+=`<line x1="${c[0]-T(1.2)}" y1="${c[1]+T(1.2)}" x2="${c[0]+T(1.2)}" y2="${c[1]-T(1.2)}" stroke="#111" stroke-width="${lw(.35)}"/><line x1="${c[0]-T(2)}" y1="${c[1]}" x2="${c[0]+T(2)}" y2="${c[1]}" stroke="#111" stroke-width="${lw(.13)}"/>`});
   M.levels.forEach(l=>{const c=W2S([uc,l.z+l.h/2]);o+=`<g data-ed="lvh:${l.id}" style="cursor:text"><rect x="${c[0]-T(1)-24}" y="${c[1]-fs}" width="${fs*3.2}" height="${fs*1.4}" fill="#fff" stroke="#0a84ff" stroke-width="1" rx="3"/><text x="${c[0]-T(1)-24+fs*1.6}" y="${c[1]}" text-anchor="middle" font-size="${fs}" fill="#0a84ff" font-family="${FONT}">${fmD(l.h)}</text></g>`});
-  if(D.RG&&D.RG.typ==='sattel'){const c=W2S([uc,(tl.z+tl.h+D.RG.zF)/2]);o+=`<text x="${c[0]-T(1.5)}" y="${c[1]}" text-anchor="end" font-size="${fs}" font-family="${FONT}">${fmD(D.RG.zF-tl.z-tl.h)}</text>`}
+  if(D.RG&&D.RG.a>0/* mod:treppedach */){const c=W2S([uc,(tl.z+tl.h+D.RG.zF)/2]);o+=`<text x="${c[0]-T(1.5)}" y="${c[1]}" text-anchor="end" font-size="${fs}" font-family="${FONT}">${fmD(D.RG.zF-tl.z-tl.h)}</text>`}
   const ur=u1+.35;M.levels.forEach((l,i)=>{for(const [z,t] of [[l.z-FA,'OK RD'],[l.z+l.h-FA-DK(l),'UK Decke']]/* mod:bauteile */){const c=W2S([ur,z]);o+=`<path d="M${c[0]-T(1.2)} ${c[1]-T(1.8)}h${T(2.4)}l${-T(1.2)} ${T(1.8)}z" fill="#111"/><text x="${c[0]+T(2)}" y="${c[1]-T(.6)}" font-size="${fs*.85}" font-family="${FONT}">${t} ${kote(z)}</text>`}})}
  // Koten links anklickbar
  M.levels.forEach((l,i)=>{if(!i)return;const c=W2S([u0-1.2,l.z]);o+=`<rect data-ed="lvz:${l.id}" x="${c[0]+8}" y="${c[1]-18}" width="52" height="16" fill="transparent" style="cursor:text"/>`});
@@ -1366,10 +1371,10 @@ function build3(){
   const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>wallPieces(w,(k,p,m)=>{if(k<=m.I.core)fp.push(p)}));
   const opsHere=M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id});
   opsHere.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[I.core+1]),pt(I,o.t-o.w/2,I.d[I.core+1])])});
-  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}).concat(HX(lv.id));// mod:bauteile Aussparungen
+  const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id));// mod:treppedach mod:bauteile
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>fp.push(q))});
   // Treppen
-  for(const st of M.stairs.filter(x=>x.lv===lv.id)){const G=stairGeo(st),c=G.c,b=B(sel===st.id||hl.has(st.id)?'sel':'stair');
+  for(const st of M.stairs.filter(x=>x.lv===lv.id)){if(STX.on&&STX.on(st))continue;/* mod:treppedach: in build3-Haken */const G=stairGeo(st),c=G.c,b=B(sel===st.id||hl.has(st.id)?'sel':'stair');
    for(let k=0;k<c.n;k++){const s0=Math.max(0,(k-1)*c.g),s1=k*c.g+0.001;const pts=k===0?null:[G.P(s0,G.h),G.P(s1,G.h),G.P(s1,-G.h),G.P(s0,-G.h)];if(pts)prism(b.a,b.ids,st.id,pts,z0+Math.max(0,(k-1))*c.r,z0+k*c.r)}
    for(const [k,sd] of [['l',1],['r',-1]])if(st.hl&&st.hl[k]){const d=sd*(G.h-.05),za=z0+.9,zb=z0+.9+c.n*c.r*(c.L/(c.L+.001)),P3=(s,dd,z)=>{const q=G.P(s,dd);return[q[0],q[1],z]},hb=B('frame'),bot=[P3(0,d-.025,za),P3(c.L,d-.025,zb),P3(c.L,d+.025,zb),P3(0,d+.025,za)];solid3(hb.a,hb.ids,st.id,bot,bot.map(q=>[q[0],q[1],q[2]+.05]))}
    // Lauf bis oben
@@ -1378,7 +1383,7 @@ function build3(){
   const showTop=!(cutTop&&i>=li);
   if(showTop){const b=B(i===M.levels.length-1?'roof':'slab');fp.forEach(p=>prism(b.a,b.ids,'',p,top,lv.z+lv.h+(i===M.levels.length-1?.08:0)))}
   // Bodenbelag
-  const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}).concat(below?HX(below):[]);// mod:bauteile
+  const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).flatMap(stHoles).concat(below?HX(below):[]);// mod:treppedach mod:bauteile
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':NUTZ[r.nutz]==='NNF'?'tile':'floor');let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
  });
  {const RG=cutTop?null:roofGeo();if(RG)for(const S of RG.solids){if(S.lay)continue;const b=B(sel==='DACH'?'sel':S.giebel?'giebel':S.schwelle?'door':S.rinne||S.rohr?'frame':S.dfen?'glass':'dach');solid3(b.a,b.ids,'DACH',S.bot,S.top)}
@@ -1497,7 +1502,7 @@ function checks(){
  for(const o of M.open){if(o.kind==='tuer'&&!o.art){const D=oDist(o);/* mod:bauteile */if(D){const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi;if(g<0.0995)out.push(['f',`${on(o)}: Anschlag nur ${cm(g)} cm bis zur Wand, mind. 10 cm.`,o.id])}}
   if(o.kind==='tuer'&&o.art!=='nische'&&o.w<0.8)out.push(/* mod:bauteile */['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
   const w=M.walls.find(x=>x.id===o.wall);if(!w){out.push(['f',`${on(o)} hat keine Wand.`,o.id]);continue}const [lo,hi]=clear(w);if(o.t-o.w/2<lo-0.005||o.t+o.w/2>hi+0.005)out.push(['f',`${on(o)} ragt über die Wand hinaus.`,o.id])}
- for(const st of M.stairs){const c=stairCalc(st),sm=2*c.r+c.g;if(sm<0.59||sm>0.65)out.push(['w',`Treppe ${st.id}: Schrittmass ${(sm*100).toFixed(1)} cm ausserhalb 59–65 cm (2 h + a).`,st.id]);if(st.w<0.9)out.push(['i',`Treppe ${st.id}: Breite ${cm(st.w)} cm.`,st.id])}
+ for(const st of M.stairs){const c=stairCalc(st),sm=2*c.r+c.g;if(STX.chk)continue;/* mod:treppedach: Prüfung in mod/treppedach.js */if(sm<0.59||sm>0.65)out.push(['w',`Treppe ${st.id}: Schrittmass ${(sm*100).toFixed(1)} cm ausserhalb 59–65 cm (2 h + a).`,st.id]);if(st.w<0.9)out.push(['i',`Treppe ${st.id}: Breite ${cm(st.w)} cm.`,st.id])}
  for(const w of M.walls){const I=infC.get(w.id);for(const P of [w.a,w.b])for(const o of M.open){const x=M.walls.find(q=>q.id===o.wall);if(!x||x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;const rel=sub(P,X.a);if(Math.abs(cr(X.u,rel))>X.T/2+0.02)continue;const al=dot(rel,X.u);if(al+I.T/2>o.t-o.w/2+0.001&&al-I.T/2<o.t+o.w/2-0.001)out.push(['f',`Wand stösst in ${on(o)}.`,o.id])}}
  for(const a of absatz)out.push(['w',`Mauerabsatz bei ${a.w}/${a.o}: ${(a.dt*100).toFixed(1)} cm Unterschied der Wandstärke.`,a.w]);
  for(const f of HOOKS.checks)(f()||[]).forEach(c=>out.push(c));
@@ -1826,7 +1831,7 @@ let CLIP=null;
 function paste(){const c=CLIP;
  if(c._k==='open'){const id='K'+cm(c.w)+'_'+cm(c.h),list=c.kind==='fenster'?FTPL:TTPL;if(!list.find(t=>t.id===id))list.push({id,name:(c.kind==='fenster'?'Fenster ':'Tür ')+cm(c.w)+'/'+cm(c.h)+' (Kopie)',w:c.w,h:c.h,sill:c.sill});if(c.kind==='fenster')ftpl=id;else ttpl=id;setTool(c.kind);say('Kopie bereit – über eine Wand fahren und klicken.');return}
  if(c._k==='room'){const xs=c.poly.map(q=>q[0]),ys=c.poly.map(q=>q[1]);roomFix=[Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),c.name+' Kopie',c.nutz];setTool('room');say('Raum-Kopie bereit – klick für die linke untere Ecke.');return}
- if(c._k==='stair'){const st=mkStair(M.cur,add(c.a,cursor?sub(cursor,c.a):[1,1]),add(add(c.a,cursor?sub(cursor,c.a):[1,1]),c.dir),c.w);st.g=c.g;M.stairs.push(st);commit();select(st.id);return}
+ if(c._k==='stair'){const st=mkStair(M.cur,add(c.a,cursor?sub(cursor,c.a):[1,1]),add(add(c.a,cursor?sub(cursor,c.a):[1,1]),c.dir),c.w);st.g=c.g;st.fx=c.fx?JSON.parse(JSON.stringify(c.fx)):undefined;/* mod:treppedach */M.stairs.push(st);commit();select(st.id);return}
  if(c._k==='wall'){const off=[0.5,0.5];addWall(M.cur,add(c.a,off),add(c.b,off),c.type);commit();say('Wand kopiert (50 cm versetzt). Ziehen oder Abstand anklicken zum Ausrichten.');return}
  say('Das lässt sich nicht kopieren.')}
 let busy=false;
@@ -1906,6 +1911,7 @@ function start(){if(started)return;started=true;
  say('Willkommen. Zeichne mit den Werkzeugen links oder schreib hier, was du brauchst. «?» oben zeigt die Bedienung.')}
 window.__cad={get M(){return M},refresh,local,setView,select,W2S,pv,renderPlan,fitPlan,dxfText,sheetMarkup};
 window.CAD={get M(){return M},set M(x){M=x},get sel(){return sel},set sel(x){sel=x},get hl(){return hl},set hl(x){hl=x},get undoS(){return undoS},set undoS(x){undoS=x},get redoS(){return redoS},set redoS(x){redoS=x},get VER(){return VER},set VER(x){VER=x},get lastSnap(){return lastSnap},set lastSnap(x){lastSnap=x},get J(){return J},set J(x){J=x},get absatz(){return absatz},set absatz(x){absatz=x},get LIST(){return LIST},set LIST(x){LIST=x},get tool(){return tool},set tool(x){tool=x},get ftpl(){return ftpl},set ftpl(x){ftpl=x},get ttpl(){return ttpl},set ttpl(x){ttpl=x},get rtype(){return rtype},set rtype(x){rtype=x},get wtype(){return wtype},set wtype(x){wtype=x},get mmode(){return mmode},set mmode(x){mmode=x},get scale(){return scale},set scale(x){scale=x},get viewMode(){return viewMode},set viewMode(x){viewMode=x},get cutTop(){return cutTop},set cutTop(x){cutTop=x},get cursor(){return cursor},set cursor(x){cursor=x},get snapInfo(){return snapInfo},set snapInfo(x){snapInfo=x},get drawPts(){return drawPts},set drawPts(x){drawPts=x},get preview(){return preview},set preview(x){preview=x},get drag(){return drag},set drag(x){drag=x},get roomFix(){return roomFix},set roomFix(x){roomFix=x},get chains(){return chains},set chains(x){chains=x},get fbs(){return fbs},set fbs(x){fbs=x},get panSt(){return panSt},set panSt(x){panSt=x},get doorHinge(){return doorHinge},set doorHinge(x){doorHinge=x},get stW(){return stW},set stW(x){stW=x},get dimPlace(){return dimPlace},set dimPlace(x){dimPlace=x},get lastP(){return lastP},set lastP(x){lastP=x},get refitRooms(){return refitRooms},set refitRooms(x){refitRooms=x},get model3(){return model3},set model3(x){model3=x},get viz(){return viz},set viz(x){viz=x},get composer(){return composer},set composer(x){composer=x},get pick(){return pick},set pick(x){pick=x},get CHK(){return CHK},set CHK(x){CHK=x},get blatt(){return blatt},set blatt(x){blatt=x},get SHEET(){return SHEET},set SHEET(x){SHEET=x},get CLIP(){return CLIP},set CLIP(x){CLIP=x},get busy(){return busy},set busy(x){busy=x},get LSEL(){return LSEL},set LSEL(x){LSEL=x},get LPV(){return LPV},set LPV(x){LPV=x},get LD(){return LD},set LD(x){LD=x},get noIso(){return noIso},set noIso(x){noIso=x},get secOn(){return secOn},set secOn(x){secOn=x},esc,add,dot,nrm,fm,cm,near,HATCH,MATNAME,COL3,WT,FTPL,TTPL,FMAT,LAGE,NUTZ,ROOMCOL,lvOf,nid,blank,sample,HOOKS,XK,vis,buildView,syncView,setModel,snap,commit,undo,redo,save,tw,infC,info,pt,sHit,joints,clear,opsOf,wallPieces,polyArea,inPoly,centroid,addWall,isRect,bbox,snapRoomRect,clipSeg,trimWallsIn,orthoDiff,splitWallAt,sharedToIW,addRoom,stairCalc,mkStair,stairGeo,nextName,fitOpening,placeOpening,del,on,findX,findAny,kindOf,numberAll,roomOfOpen,showList,SIDES,roomSide,findRoom,windowsOfRoom,pv,svg,TOOLS,toolsUI,setTool,toolOpt,hint,W2S,S2W,P,PL,ppmm,lw,gs,T,pm,FONT,fmD,kote,BWD,bwd,roomNr,glassArea,patDefs,fillOf,renderPlan,labelPt,roomStamp,hasB,phCol,openSym,stairSvg,dimSvg,dimSeg,chainNorm,chainGeo,chainSvg,ROOFDEF,FA,FAUF,RAUF,hull2,roofGeo,kRect,kaminReq,kOK,solid3,roofPlan,boxSvg,idsInBox,grpStart,grpMove,extents,autoDims,oDist,wDist,edLab,edDim,tempDims,setLvH,edValue,edApply,resizeRoom,openEd,previewSvg,snapPoint,wallAt,hitId,evW,dimFinish,dimMove,wallDragStart,wallDragMove,wallSnap,roomRectAt,magicRoom,textAt,secGet,secSvg,etbUI,elevSetup,elevData,fitElev,renderElev,fitPlan,host,renderer,scene,cam,ctl,hemi,pmrem,sun,ground,T3,groundStd,canvasTex,rnd,noise,vizTex,vmC,vizMat,skyTex,tree,vizExtras,setViz,matC,prism,build3,boxUV,CAPC,capC,capMat,rectCut,fit3,size3,select,phRow,row,num,opt,renderProps,checks,kennz,varUI,pbUI,PBZU,addKamin,levelsUI,refresh,PVS,setLevel,setScale,clip,secUpd,applyClip,md,say,CHIPS,numv,innenmasse,wandMass,pkGet,sheetSvg,blattFit,setBlatt,LK,LFMT,FASN,PKEL,sheets,shCur,shDim,pkTpl,newSheet,vpTitle,renderVP,paperSvg,layoutFit,renderLayout,vpFree,vpAdd,layoutProps,openVP,lmm,sheetMarkup,dl,printSheet,viewName,dxfText,doExport,local,moveSel,paste,run,modelSummary,ok,TOOLDEFS,askClaude,KINDS,HOOKS,XK,THREE,scene,renderer,cam,ctl,svg,start};
+window.CAD.STX=STX;// mod:treppedach
 setTimeout(start,1500);// Sicherheitsnetz, falls eine Erweiterung nicht lädt
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
