@@ -71,6 +71,7 @@ const labelOf=o=>{const e=o.ea;if(e==='garage')return 'GT';if(e==='haustuer')ret
 function labParts(o){const W=['o:'+o.id+':w'],H=['o:'+o.id+':h'],k=labelOf(o);
  if(o.ea==='garage'||o.ea==='haustuer')return[[k+' '],[f2(o.w),...W],['/'],[f2(o.h),...H]];
  if(o.ea==='kernbohrung')return[[k+' Ø '],[String(cmv(o.w)),...W]];
+ if(o.ea==='briefkasten'&&o.her)return[[k+' '+o.her.name+' '],[String(cmv(o.w)),...W],['/'],[String(cmv(o.h)),...H]];// mod:import2
  if(o.ea==='briefkasten')return[[k+' '+(o.n||1)+' Fächer '],[String(cmv(o.w)),...W],['/'],[String(cmv(o.h)),...H]];
  return[[k+' '],[String(cmv(o.w)),...W],['/'],[String(cmv(o.h)),...H]]}
 const labTxt=o=>labParts(o).map(p=>p[0]).join('');
@@ -93,14 +94,16 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(e.target.closest&&e.target.closest('[data-eax]')){katClose();return}
  const k=document.getElementById('eakat');if(k&&e.target===k)katClose()});
 function choose(id){const c=cat(id);if(!c)return;
+ if(c.run){katClose();return c.run()}// mod:import2 (Herstellerdatei laden)
  if(c.link){katClose();NOKAT=true;C.setTool(c.link[0]);setTimeout(()=>{const b=document.querySelector(`[data-bm="${c.link[1]}"]`);if(b)b.click()},0);C.say(c.name+': '+(c.link[1]==='dachfenster'?'auf die Dachfläche im obersten Geschoss klicken.':'in den Plan klicken, dann Grösse tippen.'));return}
  CUR=id;if(C.tool!=='einbau'){NOKAT=true;C.setTool('einbau')}else C.toolOpt();C.say(c.name+(c.frei?': in den Plan klicken.':': über eine Wand fahren und klicken.'))}
 function katOpen(){let k=document.getElementById('eakat');if(!k){k=document.createElement('div');k.id='eakat';document.body.appendChild(k)}
  const grps=[...new Set(CAT.map(c=>c.grp))];
- k.innerHTML=`<div class="eak"><div class="eakh"><b>Einbauteile</b><button class="ib" data-eax="1" title="Schliessen">×</button></div>`+grps.map(g=>`<h5>${g}</h5><div class="eakg">`+CAT.filter(c=>c.grp===g).map(c=>`<button class="eaki${c.id===CUR?' on':''}" data-eac="${c.id}" title="${C.esc(c.name)}">${thumb(c.id)}<span>${C.esc(c.name)}</span><small>${c.w?(c.ea==='kernbohrung'?'Ø '+cmv(c.w):c.ea==='garage'||c.ea==='haustuer'?f2(c.w)+'/'+f2(c.h):cmv(c.w)+'/'+cmv(c.h)):c.frei?(c.x.n+' Fächer'):c.tpl?C.esc((C.TTPL.find(x=>x.id===c.tpl)||{}).name||'').replace(/^\S+\s/,''):''}</small></button>`).join('')+'</div>').join('')+'</div>';
+ k.innerHTML=`<div class="eak"><div class="eakh"><b>Einbauteile</b><button class="ib" data-eax="1" title="Schliessen">×</button></div>`+grps.map(g=>`<h5>${g}</h5><div class="eakg">`+CAT.filter(c=>c.grp===g).map(c=>`<button class="eaki${c.id===CUR?' on':''}" data-eac="${c.id}" title="${C.esc(c.name)}">${thumb(c.id)}<span>${C.esc(c.name)}</span><small>${c.w?(c.ea==='kernbohrung'?'Ø '+cmv(c.w):c.ea==='garage'||c.ea==='haustuer'?f2(c.w)+'/'+f2(c.h):cmv(c.w)+'/'+cmv(c.h)):c.sm?C.esc(c.sm)/* mod:import2 */:c.frei?(c.x.n+' Fächer'):c.tpl?C.esc((C.TTPL.find(x=>x.id===c.tpl)||{}).name||'').replace(/^\S+\s/,''):''}</small></button>`).join('')+'</div>').join('')+'</div>';
  k.classList.add('on')}
 function katClose(){const k=document.getElementById('eakat');if(k)k.classList.remove('on')}
 C.eaKatalog=katOpen;
+C.EA={CAT,TH,bkGrid,katClose,choose};// mod:import2
 {const st=document.createElement('style');st.textContent='[data-eakat] svg{width:48px;height:36px;flex:none}#eakat{position:fixed;inset:0;background:#0005;display:none;align-items:center;justify-content:center;z-index:11}#eakat.on{display:flex}'+
  '#eakat .eak{background:#fff;border-radius:14px;padding:14px 18px;max-width:680px;width:94%;max-height:86vh;overflow:auto;box-shadow:0 10px 40px #0003}#eakat .eakh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#eakat .eakh b{font-size:17px}'+
  '#eakat h5{margin:10px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#666}#eakat .eakg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}'+
@@ -190,9 +193,9 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M,lw=C.lw,T=C.T,big=C.scale<=50,fs=T(big?2.
  for(const e of ebks().filter(e=>e.lv===lv)){const isS=C.sel===e.id||C.hl.has(e.id),col=isS?'#0a84ff':'#111',P=bkPoly(e),g=bkGrid(e.n);
   o+=`<g data-id="${e.id}"><polygon points="${C.PL(P)}" fill="${isS?'#dbeafe':'#fff'}" stroke="${col}" stroke-width="${lw(.25)}"/>`;
   const fr=[bkLoc(e,-e.w/2,-e.d/2),bkLoc(e,e.w/2,-e.d/2)].map(C.W2S);o+=`<line x1="${fr[0][0].toFixed(1)}" y1="${fr[0][1].toFixed(1)}" x2="${fr[1][0].toFixed(1)}" y2="${fr[1][1].toFixed(1)}" stroke="${col}" stroke-width="${lw(.5)}"/>`;
-  for(let i=1;i<g.cols;i++){const u=-e.w/2+i*e.w/g.cols,a=C.W2S(bkLoc(e,u,-e.d/2)),b=C.W2S(bkLoc(e,u,e.d/2));o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${col}" stroke-width="${lw(.13)}"/>`}
+  if(!e.her)for(let i=1;i<g.cols;i++){const u=-e.w/2+i*e.w/g.cols,a=C.W2S(bkLoc(e,u,-e.d/2))/* mod:import2 */,b=C.W2S(bkLoc(e,u,e.d/2));o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${col}" stroke-width="${lw(.13)}"/>`}
   for(const u of [-e.w/2+.1,e.w/2-.1]){const c=C.W2S(bkLoc(e,u,0)),r=Math.max(1.5,.03*C.pv.s);o+=`<rect x="${(c[0]-r).toFixed(1)}" y="${(c[1]-r).toFixed(1)}" width="${(2*r).toFixed(1)}" height="${(2*r).toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${T(1)} ${T(.6)}"/>`}// Pfosten
-  o+='</g>';if(fs>=4.5){const c=C.W2S(bkLoc(e,0,-e.d/2-C.pm(3.5)));o+=textAt(c,-(+e.rot||0)%180,[['BK '+e.n+' Fächer '+cmv(e.w)+'/'+cmv(e.h)]],fs,col)}}
+  o+='</g>';if(fs>=4.5){const c=C.W2S(bkLoc(e,0,-e.d/2-C.pm(3.5)));o+=textAt(c,-(+e.rot||0)%180,[[(e.her?'BK '+e.her.name+' '/* mod:import2 */:'BK '+e.n+' Fächer ')+cmv(e.w)+'/'+cmv(e.h)]],fs,col)}}
  return o});
 // Freistehende Briefkästen ziehen
 let DRG=null;
@@ -219,7 +222,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
    else if(o.ea==='gitter')add(dOut,dOut+sgIn*.03,zb,zt,'frame');
    else if(o.ea==='glasbaustein')add(mC-.04,mC+.04,zb,zt,'glas')}}
  // Freistehende Briefkästen
- for(const e of ebks()){const lv=C.lvOf(e.lv);if(!lv)continue;const P=bkPoly(e),ds=P.map(Dp),z0=lv.z+(+e.uk||.9),z1=z0+e.h;
+ for(const e of ebks()){const lv=C.lvOf(e.lv);if(!lv)continue;const P=bkPoly(e),ds=P.map(Dp),z0=lv.z+(e.uk!=null?+e.uk:.9)/* mod:import2 UK 0 */,z1=z0+e.h;
   const posts=[-e.w/2+.1,e.w/2-.1].map(u=>{const c=bkLoc(e,u,0);return[[c[0]-.03,c[1]-.03],[c[0]+.03,c[1]-.03],[c[0]+.03,c[1]+.03],[c[0]-.03,c[1]+.03]]});
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(P);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat:'frame'});for(const q of posts){const j=ivCut(q);if(j)cuts.push({u0:j[0],u1:j[1],z0:lv.z,z1:z0,mat:'stahl'})}continue}
   if(E.cut&&Math.max(...ds)<=0)continue;const us=P.map(U),u0=Math.min(...us),u1=Math.max(...us);
@@ -231,7 +234,7 @@ C.HOOKS.elevDraw.push(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.
   for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){if(k++>=g.n)break;const a=u0+.02+c*fw,b=z1-.02-(r+1)*fh;s+=R(a,b,a+fw,b+fh,'#fff',.18);if(big){s+=L(a+fw*.2,b+fh*.72,a+fw*.8,b+fh*.72,.25);s+=R(a+fw*.3,b+fh*.25,a+fw*.7,b+fh*.4,'none',.1)}else s+=L(a+fw*.2,b+fh*.7,a+fw*.8,b+fh*.7,.18)}
   return s};
  for(const i of D.items){if(i.t!=='p')continue;
-  if(i.eab){o+=bk(i.u0,i.u1,i.z0,i.z1,i.eab.n);continue}
+  if(i.eab){if(!i.eab.her)o+=bk(i.u0,i.u1,i.z0,i.z1,i.eab.n);continue}// mod:import2
   const x=i.eao;if(!x)continue;const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1;
   if(x.ea==='garage'){const fr=.06,typ=x.typ||'sek';o+=R(u0,z0,u1,z1,'#fff',.25)+R(u0+fr,z0,u1-fr,z1-fr,'#fff',.13);
    if(typ==='sek'){const np=Math.max(3,Math.round((z1-fr-z0)/.53));for(let k=1;k<np;k++){const z=z0+k*(z1-fr-z0)/np;o+=L(u0+fr,z,u1-fr,z,.13)}}
@@ -243,7 +246,7 @@ C.HOOKS.elevDraw.push(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.
    o+=R(u0,z0,u1,z1,'#fff',.25)+R(dA+fr,z0,dB-fr,z1-fr,'#efe3cc',.13)+R(sA+fr,z0+fr,sB-fr,z1-fr,'#e3eef7',.13);
    const gx=hinR?dB-fr-.12:dA+fr+.08;o+=R(gx,z0+1.0,gx+.04,z0+1.1,'#222',.1);
    if(big){const ha=hinR?dA+fr:dB-fr,ox=hinR?dB-fr:dA+fr;o+=L(ox,z0,ha,(z0+z1-fr)/2,.13,`${C.T(1.2)} ${C.T(.8)}`)+L(ha,(z0+z1-fr)/2,ox,z1-fr,.13,`${C.T(1.2)} ${C.T(.8)}`)}}
-  else if(x.ea==='briefkasten'){o+=R(u0,z0,u1,z1,'#fff',.25)+bk(u0,u1,z0,z1,x.n||1)}
+  else if(x.ea==='briefkasten'){o+=R(u0,z0,u1,z1,'#fff',.25)+(x.her?''/* mod:import2 */:bk(u0,u1,z0,z1,x.n||1))}
   else if(x.ea==='gitter'){o+=R(u0,z0,u1,z1,'#fff',.18);const st=Math.max(.025,(z1-z0)/8);for(let z=z0+st;z<z1-.005;z+=st)o+=L(u0+.015,z,u1-.015,z,.13)}
   else if(x.ea==='glasbaustein'){const nu=Math.max(1,Math.round((u1-u0)/.19)),nz=Math.max(1,Math.round((z1-z0)/.19));for(let k=1;k<nu;k++){const u=u0+k*(u1-u0)/nu;o+=L(u,z0,u,z1,.1)}for(let k=1;k<nz;k++){const z=z0+k*(z1-z0)/nz;o+=L(u0,z,u1,z,.1)}o+=R(u0,z0,u1,z1,'none',.25)}
   else if(x.ea==='kernbohrung'){const uc=(u0+u1)/2,zc=(z0+z1)/2,r=(u1-u0)/2+.04;o+=L(uc-r,zc,uc+r,zc,.1,`${C.T(2)} ${C.T(.5)} ${C.T(.5)} ${C.T(.5)}`)+L(uc,zc-r,uc,zc+r,.1,`${C.T(2)} ${C.T(.5)} ${C.T(.5)} ${C.T(.5)}`)}}
@@ -268,7 +271,7 @@ C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,grp={};const 
    const zb=lv.z+x.sill-.15,zt=lv.z+x.sill+x.h+.05,isS=C.sel===x.id,b=G(isS?'sel':'beton'),r=G(isS?'sel':'rost');
    C.prism(b.a,b.ids,x.id,R(lo-wa,lo,dO,dO+sgO*(lsT+wa)),zb,zt);C.prism(b.a,b.ids,x.id,R(hi,hi+wa,dO,dO+sgO*(lsT+wa)),zb,zt);C.prism(b.a,b.ids,x.id,R(lo,hi,dO+sgO*lsT,dO+sgO*(lsT+wa)),zb,zt);C.prism(b.a,b.ids,x.id,R(lo,hi,dO,dO+sgO*lsT),zb-.06,zb);
    C.prism(r.a,r.ids,x.id,R(lo,hi,dO,dO+sgO*lsT),zt-.03,zt)}
-  for(const e of ebks().filter(e=>e.lv===lv.id)){const z0=lv.z+(+e.uk||.9),isS=C.sel===e.id,f=G(isS?'sel':'frame');C.prism(f.a,f.ids,e.id,bkPoly(e),z0,z0+e.h);
+  for(const e of ebks().filter(e=>e.lv===lv.id)){const z0=lv.z+(e.uk!=null?+e.uk:.9)/* mod:import2 UK 0 */,isS=C.sel===e.id,f=G(isS?'sel':'frame');C.prism(f.a,f.ids,e.id,bkPoly(e),z0,z0+e.h);
    for(const u of [-e.w/2+.1,e.w/2-.1]){const c=bkLoc(e,u,0);C.prism(f.a,f.ids,e.id,[[c[0]-.03,c[1]-.03],[c[0]+.03,c[1]-.03],[c[0]+.03,c[1]+.03],[c[0]-.03,c[1]+.03]],lv.z,z0)}}});
  const MC=mats3();
  for(const [k,b] of Object.entries(grp)){if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();try{C.boxUV(g)}catch(_){}
@@ -277,13 +280,13 @@ C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,grp={};const 
 /* ================= Eigenschaften ================= */
 const row=C.row,o2=(k,v,arr)=>`<select data-eak="${k}">${arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`,n2=(k,v,step=1)=>`<input type="number" data-eak="${k}" value="${v}" step="${step}">`;
 C.HOOKS.props.push((el,id)=>{if(!el)return'';
- if(/^EB\d+$/.test(id)){const lv=C.lvOf(el.lv);return `<p class="ttl">Briefkastenanlage freistehend</p><p class="sub">${C.esc(lv?lv.name:'')} · ${cmv(el.w)}/${cmv(el.h)} cm, Tiefe ${cmv(el.d)} cm, auf zwei Pfosten</p>`+row('Fächer',n2('n',el.n))+row('UK über Boden cm',n2('uk',cmv(+el.uk||.9)))+row('Drehung °',n2('rot',+el.rot||0,15))+
+ if(/^EB\d+$/.test(id)){const lv=C.lvOf(el.lv);return `<p class="ttl">Briefkastenanlage freistehend</p><p class="sub">${C.esc(lv?lv.name:'')} · ${cmv(el.w)}/${cmv(el.h)} cm, Tiefe ${cmv(el.d)} cm, auf zwei Pfosten</p>`+(el.her?''/* mod:import2 */:row('Fächer',n2('n',el.n)))+row('UK über Boden cm',n2('uk',cmv(el.uk!=null?+el.uk:.9)/* mod:import2 */))+row('Drehung °',n2('rot',+el.rot||0,15))+
   `<p class="sub">Post: Einwurf zwischen 0.70 und 1.40 m über Boden. Im Plan ziehen verschiebt.</p><div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`}
  if(C.kindOf(id)!=='open'||!isEa(el))return'';const w=C.M.walls.find(x=>x.id===el.wall);if(!w)return'';
  let h=`<p class="ttl">${C.esc(NAME[el.ea])}</p><p class="sub">${C.esc(labTxt(el))} · in Wand ${w.id} (${C.esc(C.WT[w.type].kurz)})</p>`;
  if(el.ea==='garage')h+=row('Torart',o2('typ',el.typ||'sek',Object.entries(GTYP)));
- if(el.ea==='kernbohrung')h+=row('Ø cm',C.num('w',cmv(el.w)));else if(el.ea!=='briefkasten')h+=row('Breite cm',C.num('w',Math.round(el.w*1000)/10))+row('Höhe cm',C.num('h',Math.round(el.h*1000)/10));
- if(el.ea==='briefkasten')h+=row('Fächer',n2('n',el.n||1))+row('Grösse',`<output>${cmv(el.w)}/${cmv(el.h)} cm</output>`);
+ if(el.ea==='kernbohrung')h+=row('Ø cm',C.num('w',cmv(el.w)));else if(el.ea!=='briefkasten'||el.her/* mod:import2 */)h+=row('Breite cm',C.num('w',Math.round(el.w*1000)/10))+row('Höhe cm',C.num('h',Math.round(el.h*1000)/10));
+ if(el.ea==='briefkasten'&&!el.her/* mod:import2 */)h+=row('Fächer',n2('n',el.n||1))+row('Grösse',`<output>${cmv(el.w)}/${cmv(el.h)} cm</output>`);
  if(el.ea==='haustuer')h+=row('Seitenteil cm',n2('st',cmv(+el.st||.4)))+row('Seitenteil',o2('sts',el.sts||'r',[['r','rechts'],['l','links']]))+row('Aufgehen',C.opt('swing',el.swing,[['in','zur Innenseite'],['out','zur Aussenseite']]));
  if(el.ea!=='garage'&&el.ea!=='haustuer')h+=row(el.ea==='kernbohrung'?'UK über Boden cm':'Brüstung cm',C.num('sill',cmv(el.sill||0)));
  if(el.ea==='kellerfenster')h+=row('Lichtschacht Tiefe cm',n2('lsT',cmv(+el.lsT||.4)))+row('Öffnungsart',o2('oa',el.oa||'k',[['k','Kipp'],['dk','Dreh-Kipp'],['fest','fest verglast']]));
