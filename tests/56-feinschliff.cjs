@@ -33,4 +33,16 @@ await p.mouse.move(box.x+300,box.y+250);await p.waitForTimeout(60);
 await p.screenshot({path:'/tmp/cadtest-56b.png',clip:{x:box.x+270,y:box.y+220,width:60,height:60}});
 // 3) 3D: Zoom zur Maus eingeschaltet
 const z=await p.evaluate(()=>window.CAD.ctl&&window.CAD.ctl.zoomToCursor);ok(z===true,'3D-Zoom zum Mauszeiger');
+// 4) Fassade: Haus steht im Boden, Terrain per Klick auf die Kote ändern
+await p.keyboard.press('Escape');await p.evaluate(()=>{const C=window.CAD;C.setTool('sel');C.M=C.sample();C.setModel(C.M);C.commit()});
+await p.click('[data-pb="a:ost"]');await p.waitForTimeout(400);await p.evaluate(()=>window.CAD.setScale(50));await p.waitForTimeout(300);
+let f=await p.evaluate(()=>{const s=window.CAD.svg,r=s.querySelector('[data-s50="terrain"]'),all=[...s.querySelectorAll('*')];return{has:!!r,after:r?all.indexOf(r)>all.findIndex(e=>e.tagName==='polygon'):false,kote:!!s.querySelector('[data-ed="ter"]')}});
+ok(f.has&&f.after&&f.kote,'Fassade: Erdreich über dem Gebäude, Terrainkote anklickbar '+JSON.stringify(f));
+const kb=await p.locator('#svg [data-ed="ter"] text').boundingBox();await p.mouse.click(kb.x+kb.width/2,kb.y+kb.height/2);await p.waitForTimeout(200);
+await p.keyboard.press('Control+A');await p.keyboard.type('-0.30');await p.keyboard.press('Enter');await p.waitForTimeout(300);
+f=await p.evaluate(()=>[window.CAD.s50ter.get(),document.querySelector('#svg [data-ed="ter"] text').textContent]);
+ok(Math.abs(f[0]+.3)<1e-6&&/−0\.30/.test(f[1]),'Terrain per Klick auf −0.30 '+JSON.stringify(f));
+await p.screenshot({path:'/tmp/cadtest-56d.png'});
+await p.fill('#cmd','terrain -0.15');await p.keyboard.press('Enter');await p.waitForTimeout(300);
+ok(Math.abs(await p.evaluate(()=>window.CAD.s50ter.get())+.15)<1e-6,'Befehl «terrain -0.15»');
 console.log('errs',errs);await zu()})();

@@ -89,6 +89,12 @@ try{
  await p.click('[data-bm="kamin"]');await W();const nK=await p.evaluate(()=>CAD.M.kamine.length);
  await p.mouse.click(...await S(6,6));await W();await p.keyboard.type('40x40');await p.keyboard.press('Enter');await W();
  ok(await p.evaluate(n=>CAD.M.kamine.length===n+1&&Math.abs(CAD.M.kamine[n].b-.4)<1e-6,nK),'Kamin 40×40 gesetzt');
+ // Dachaufbau: Art rechts wählen → Lüftung über Dach, Beschriftung ohne Nummer, Höhe 0.30 über Dach
+ {const kid=await p.evaluate(n=>CAD.M.kamine[n].id,nK);await p.keyboard.press('Escape');await p.evaluate(id=>{CAD.sel=id;CAD.refresh()},kid);await W();
+  await p.selectOption('#props select[data-k="kart"]','lueftung');await W();
+  const r=await p.evaluate(id=>{const K=CAD.M.kamine.find(k=>k.id===id);return{art:K.art,ttl:document.querySelector('#props .ttl').textContent,svg:CAD.svg.textContent}},kid);
+  ok(r.art==='lueftung'&&r.ttl==='Lüftung über Dach'&&/Lüftung über Dach 40×40|LÜ 40\/40/.test(r.svg)&&!/\bK\d\b/.test(r.svg),'Dachaufbau als Lüftung, ohne Nummer: '+r.ttl);
+  ok(await p.evaluate(()=>![...document.querySelectorAll('[data-pb]')].some(e=>/^k:/.test(e.dataset.pb))&&!!document.querySelector('[data-pb="k+:"]')&&/Dachaufbau/.test(document.querySelector('[data-pb="k+:"]').textContent)),'Leiste: nur «Dachaufbau», keine Einträge K1, K2')}
  await p.screenshot({path:'/tmp/cadtest-inl3.png'});
 
  // Freier Text und Türmass

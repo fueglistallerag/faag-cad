@@ -178,7 +178,7 @@ function pipePlan(lv){const L=C.lvOf(lv);if(!L)return'';let o='';
   const tp=add(g.p,mul(n,.2)),tq=W2S(tp),anc=Math.abs(n[0])>.5?(n[0]>0?'start':'end'):'middle';
   o+=`<g data-id="${e.id}" data-rw="1" style="cursor:move"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r+6).toFixed(1)}" fill="${isS?'#0a84ff22':'transparent'}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/>`;
   if(g.o&&L.id===(C.M.levels.find(l=>g.zTop>=l.z&&g.zTop<=l.z+l.h+1.5)||{}).id){const a=W2S(g.o);o+=`<path d="M${q[0].toFixed(1)} ${q[1].toFixed(1)}L${a[0].toFixed(1)} ${a[1].toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(1.2).toFixed(1)} ${C.T(.8).toFixed(1)}"/>`}
-  o+=`<text x="${tq[0].toFixed(1)}" y="${(tq[1]+C.T(.8)).toFixed(1)}" font-size="${Math.max(7,C.T(1.8)).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" pointer-events="none">RW</text></g>`}
+  o+=`<text x="${tq[0].toFixed(1)}" y="${(tq[1]+C.T(.8)).toFixed(1)}" font-size="${Math.max(7,C.T(1.8)).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" pointer-events="none">DW</text></g>`}
  return o}
 C.HOOKS.planDraw.push(lv=>terrPlan(lv)+pipePlan(lv));
 
@@ -259,6 +259,9 @@ const AUF={platten:[['ub',.04,'Zementplatten 40 mm'],['luft',.03,'Stelzlager / S
  kies:[['luft',.06,'Kies 16/32'],['andere',.01,'Schutzvlies, Abdichtung'],['daemm',0,'Gefällsdämmung PUR']],
  gruen:[['ub',.08,'Substrat extensiv'],['luft',.02,'Drainageschicht'],['andere',.01,'Abdichtung wurzelfest'],['daemm',0,'Gefällsdämmung PUR']]};
 function layersOf(t){const L=AUF[t.s.belag]||AUF.platten,fix=L.reduce((s,l)=>s+l[1],0),rest=Math.max(.06,(t.ok-t.zd)-fix);let z=t.ok;return L.map(([m,d,n])=>{const th=d||rest,o={mat:m,z1:z,z0:z-th,n};z-=th;return o})}
+function bandP(pts,r){const L=[],R=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  let nx=-dz,nz=dx,k=1;if(i>0&&i<pts.length-1){const p=pts[i-1],q=pts[i];let ex=q[0]-p[0],ez=q[1]-p[1];const le=Math.hypot(ex,ez)||1;const cs=(-ez/le)*nx+(ex/le)*nz;k=1/Math.max(.35,cs)}
+  L.push([pts[i][0]+nx*r*k,pts[i][1]+nz*r*k]);R.push([pts[i][0]-nx*r*k,pts[i][1]-nz*r*k])}return L.concat(R.reverse())}
 function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=C.M;
  const merge=ivs=>{ivs.sort((a,b)=>a[0]-b[0]);const o=[];for(const v of ivs){const l=o[o.length-1];if(l&&v[0]<=l[1]+.002)l[1]=Math.max(l[1],v[1]);else o.push([...v])}return o};
  const crosses=q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0};
@@ -279,8 +282,11 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
     for(let k=0;k<=n;k++){const u=u0+.03+(u1-u0-.06)*k/n;items.push({t:'p',d:d-.011,pts:[[u-.02,t.zp+.025],[u+.02,t.zp+.025],[u+.02,t.zg-.04],[u-.02,t.zg-.04]],u0:u-.02,u1:u+.02,fill:'#fff'})}}}}
  // Fallrohre in der Ansicht
  for(const {g} of pipes()){const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e,t)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t});
-  if(zt-z0<.1)continue;items.push(Object.assign(P(u-.05,u+.05,z0,zt,'rohr'),{uP:u}));
-  if(g.o){const uo=U(g.o),zo=g.zTop-.08;items.push({t:'p',d:d-.06,pts:[[u-.05,zt],[u+.05,zt],[uo+.05,zo],[uo-.05,zo]],u0:Math.min(u,uo)-.05,u1:Math.max(u,uo)+.05,fill:'#f2f2f2'});items.push(P(uo-.055,uo+.055,zo,g.zTop+.02))}
+  if(zt-z0<.1)continue;
+  // Rohr als ein Band mit gleichem Durchmesser, auch im schrägen Etagenbogen (Christian 13.12.2026: «Leitung hat immer den gleichen Durchmesser auch in der Schräge»)
+  const line=[[u,z0],[u,zt]];let uo=null,zo=null;if(g.o){uo=U(g.o);zo=g.zTop-.08;line.push([uo,zo])}
+  const poly=bandP(line,.05),uu=poly.map(q=>q[0]);items.push({t:'p',d:d-.06,pts:poly,u0:Math.min(...uu),u1:Math.max(...uu),fill:'#f2f2f2',s50:'rohr',uP:u});
+  if(g.o)items.push(P(uo-.055,uo+.055,zo,g.zTop+.02));
   const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035,'schelle'));
   if(!g.terr)items.push(P(u-.056,u+.056,g.zBot,g.zBot+1))}}
 C.HOOKS.elevData.push(elevData);
@@ -299,7 +305,7 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;
    C.row('Decke',sel('tief',s.tief?'1':'0',[['1','abgesenkt (schwellenlos)'],['0','durchgehend']]))+
    (x?`<p class="sub">Aufbau von oben: ${layersOf(x).map(l=>`${esc(l.n)} ${Math.round((l.z1-l.z0)*1000)} mm`).join(', ')}, Stahlbetondecke ${Math.round((x.zd-x.zu)*1000)} mm. ${s.rand==='dachrand'?'':'Absturzsicherung 1.00 m (SIA 358). '}Dachwasserablauf (DA) mit Notüberlauf (NÜ) nach SIA 271, Fallrohr aussen.</p>`:'')}
  if(id.startsWith('GR')){const g=pipeGeo(el);if(!g)return;
-  return`<p class="ttl">Fallrohr Ø 100 (RW)</p><p class="sub">${g.via==='rinne'?'Oben an die Rinne angeschlossen (Rinnenstutzen, Etagenbogen).':g.via==='terrasse'?'Oben vom Dachwasserablauf der Terrasse (Speier durch den Dachrand).':'Oben frei – an eine Rinne oder Terrasse schieben.'} Unten ${g.terr?'auf die Terrasse (Speierbogen)':'Standrohr 1.00 m und Einlauf in die Kanalisation'}. Länge ${fm(g.zTop-g.zBot)} m, Rohrschellen alle 2 m. Im Grundriss ziehen = an der Fassade verschieben.</p>`+
+  return`<p class="ttl">Fallrohr Dachwasser Ø 100 (DW)</p><p class="sub">${g.via==='rinne'?'Oben an die Rinne angeschlossen (Rinnenstutzen, Etagenbogen).':g.via==='terrasse'?'Oben vom Dachwasserablauf der Terrasse (Speier durch den Dachrand).':'Oben frei – an eine Rinne oder Terrasse schieben.'} Unten ${g.terr?'auf die Terrasse (Speierbogen)':'Standrohr 1.00 m und Einlauf in die Kanalisation'}. Länge ${fm(g.zTop-g.zBot)} m, Rohrschellen alle 2 m. Im Grundriss ziehen = an der Fassade verschieben.</p>`+
    C.row('Material',sel('mat',el.mat||'Titanzink',[['Titanzink','Titanzink'],['Kupfer','Kupfer'],['Chromstahl','Chromstahl'],['PE','PE (innenliegend)']]))+
    `<div class="btns">${el.auto?'':'<button class="ib" data-hua="auto">Lage automatisch</button>'}<button class="ib rot" data-hua="del">Löschen</button></div>`}});
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.hu;if(!k)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;let v=e.target.value;

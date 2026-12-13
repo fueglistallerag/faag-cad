@@ -13,7 +13,7 @@ const setView=v=>(C.setView||window.__cad.setView)(v);
 /* ---------- Register und Gruppen ---------- */
 const TABS=['Zeichnen','Ändern','Beschriften','Ansicht','Einfügen','Ausgabe','Zusammenarbeit mit Externen'];
 const EXT='Zusammenarbeit mit Externen';
-const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach und Kamin','2D'],'Ändern':['Bearbeiten','KI'],
+const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
  'Beschriften':['Bemassung','Raster','Planinhalt','Darstellung'],'Ansicht':['Ansichten','Erzeugen','Geschoss','Darstellung'],
  'Einfügen':['Unterlagen','Aufnahme','Modelle'],'Ausgabe':['Pläne','Export','Listen','Projekt'],[EXT]:['Koordination','Tragwerk','Team']};
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
@@ -26,7 +26,7 @@ const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Rä
 const PM={'xa:kosten':['Ausgabe','Listen'],'xa:bcf':[EXT,'Koordination'],'xa:koll':[EXT,'Koordination'],'xa:ifc':['Einfügen','Modelle'],
  'tm:pc':['Einfügen','Aufnahme'],'tm:auf':['Einfügen','Aufnahme'],'tm:ff':['Zeichnen','Wände und Räume'],'tm:vf':['Zeichnen','Wände und Räume'],
  'tm:4d':['Ansicht','Darstellung'],'tm:tw':[EXT,'Tragwerk'],'pal:liste':['Ausgabe','Pläne'],'pal:aend':['Ausgabe','Pläne'],'pkd:open':['Ausgabe','Projekt'],
- 'ki:gr':['Ändern','KI'],'ki:sk':['Ändern','KI'],'r:':['Zeichnen','Dach und Kamin'],'k:':['Zeichnen','Dach und Kamin'],'k+:':['Zeichnen','Dach und Kamin']};
+ 'ki:gr':['Ändern','KI'],'ki:sk':['Ändern','KI'],'r:':['Zeichnen','Dach'],'k:':['Zeichnen','Dach'],'k+:':['Zeichnen','Dach']};
 const ALIAS={'tm:ff':'ff'};// gleiche Funktion: ein Knopf mit beiden Merkmalen
 // Gruppen, die links bleiben (Pläne und Ansichten). Weitere: C.RB.keep.add('id') oder Einträge mit draggable (Ansichten fürs Blatt).
 const KEEP=new Set(['gr','sn','fa','d3','pl','sit','dt']);

@@ -35,7 +35,7 @@ function btLabel(el){const k=bk(el.id),big=C.scale<=50,poly=(k==='BA'||k==='FF')
  if(k==='BS')return big?'Stütze '+btSize(el)+(el.mat==='stahl'?' Stahl':''):'ST '+btSize(el,'/');
  if(k==='BU')return big?'Unterzug '+btSize(el)+(el.mat==='stahl'?' Stahl':''):'UZ '+btSize(el,'/');
  if(k==='BA')return big?C.esc(el.name||'Aussparung')+' '+(poly?'Polygon ':'')+btSize(el):'AS '+btSize(el,'/');
- if(k==='K')return big?'Kamin '+btSize(el):'K '+btSize(el,'/');
+ if(k==='K'){const n=C.daN?C.daN(el):'Kamin',kz={Kamin:'K','Lüftung über Dach':'LÜ','Schacht über Dach':'SCH'}[n]||'DA';return big?n+' '+btSize(el):kz+' '+btSize(el,'/')}
  if(k==='FF')return (poly?'Polygon ':'')+btSize(el,big?'×':'/');
  return ''}
 C.btLabel=btLabel;C.btSize=btSize;C.parseSize=parseSize;
@@ -143,7 +143,7 @@ function curBm(){const on=[...document.querySelectorAll('[data-bm].on')].map(b=>
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bm]');if(b){MYBM=b.dataset.bm;PEND=null;edClose()}
  const f=e.target.closest&&e.target.closest('[data-ilf]');if(f){FORM=f.dataset.ilf;PEND=null;edClose();C.toolOpt();C.renderPlan()}},true);
 C.HOOKS.toolOpt.push(t=>{if(t!=='bauteil')return'';const bm=MYBM||curBm();// beim Neuzeichnen ist das DOM noch alt
- let h=[['sonder','Sonderbauteil','Körper aus Rechteck, Kreis oder Polygon (Höhe rechts).'],['kamin','Kamin','Klick setzt den Kamin, Grösse eintippen.']].map(m=>`<button class="tpl ${bm===m[0]?'on':''}" data-bm="${m[0]}">${m[1]}<small>${m[2]}</small></button>`).join('');
+ let h=[['sonder','Sonderbauteil','Körper aus Rechteck, Kreis oder Polygon (Höhe rechts).'],['kamin','Dachaufbau','Klick setzt Kamin, Lüftung oder Schacht über Dach; Grösse eintippen, Art rechts.']].map(m=>`<button class="tpl ${bm===m[0]?'on':''}" data-bm="${m[0]}">${m[1]}<small>${m[2]}</small></button>`).join('');
  if(bm==='aussp'||bm==='sonder')h+=`<div class="ilf" style="display:flex;gap:4px;margin:6px 0 2px">${[['rect','Rechteck'],['rund','Kreis'],['poly','Polygon']].map(([k,n])=>`<button class="tpl ${FORM===k?'on':''}" data-ilf="${k}" style="flex:1;text-align:center">${n}</button>`).join('')}</div>`;
  return h+'<p class="sub">Nach dem Setzen Grösse eintippen: 25×25, 25/40, 0.6×0.4, Ø 30 – Enter übernimmt.</p>'});
 const snapP=p=>{try{return C.snapPoint(p,{faces:true}).p}catch(_){return p}};
@@ -172,7 +172,7 @@ C.HOOKS.down.unshift((e,p)=>{
  if(C.viewMode!=='plan'||e.button!==0||C.tool!=='bauteil')return false;
  const bm=curBm(),M=C.M,sp=snapP(p);
  if(bm==='stuetze'){const v=LAST.BS,s={id:C.nid('BS'),lv:M.cur,p:sp,form:v.rund?'rund':'eckig',b:v.a,t:v.rund?undefined:(v.b||v.a),rot:0,mat:'beton'};if(v.rund)delete s.t;M.stuetzen.push(s);e.preventDefault();placed(s,e,'Stütze '+btSize(s)+' gesetzt. Grösse eintippen oder weiter setzen.');return true}
- if(bm==='kamin'){const v=LAST.K;let n=1;while((M.kamine||[]).some(k=>k.id==='K'+n))n++;const K={id:'K'+n,x:sp[0],y:sp[1],b:v.a,t:v.b||v.a,ok:null};(M.kamine=M.kamine||[]).push(K);e.preventDefault();placed(K,e,'Kamin '+K.id+' '+btSize(K)+' gesetzt. Höhe nach VKF/LRV wird geprüft.');return true}
+ if(bm==='kamin'){const v=LAST.K;let n=1;while((M.kamine||[]).some(k=>k.id==='K'+n))n++;const K={id:'K'+n,x:sp[0],y:sp[1],b:v.a,t:v.b||v.a,ok:null};(M.kamine=M.kamine||[]).push(K);e.preventDefault();placed(K,e,'Dachaufbau '+btSize(K)+' gesetzt. Höhe nach VKF/LRV wird geprüft.');return true}
  if(bm==='unterzug'){e.preventDefault();if(!PEND||PEND.bm!=='unterzug'){PEND={bm,a:sp};C.renderPlan();return true}
   const a=PEND.a;PEND=null;if(len(sub(sp,a))<.1){C.renderPlan();return true}const v=LAST.BU,u={id:C.nid('BU'),lv:M.cur,a,b:sp,bw:v.a,h:v.b||.4,mat:'beton'};M.unterzuege.push(u);placed(u,e,'Unterzug '+btSize(u)+' gesetzt (unter der Decke).');return true}
  if(bm==='aussp'||bm==='sonder'){e.preventDefault();const k=bm==='aussp'?'BA':'FF';

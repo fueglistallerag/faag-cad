@@ -20,7 +20,7 @@ ok(r.n===1&&r.A>12&&r.A<20,'Terrasse über dem Anbau erkannt ('+r.A+' m²)');ok(
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);await view(9,3,45);
 const svgT=await p.evaluate(()=>document.querySelector('#svg').textContent);
 ok(/Terrasse/.test(svgT)&&/BF \d/.test(svgT)&&/DA/.test(svgT)&&/NÜ/.test(svgT)&&/%/.test(svgT),'Terrasse im OG-Grundriss beschriftet');
-ok(/RW/.test(svgT),'Fallrohr-Symbol RW im Grundriss');
+ok(/DW/.test(svgT)&&!/>RW</.test(svgT),'Fallrohr-Symbol DW (Dachwasser) im Grundriss');
 await p.screenshot({path:'/tmp/cadtest-hu1.png'});
 // Terrasse anklicken → Eigenschaften, Brüstung wählen
 await p.mouse.click(...await S(12.8,3.8));await p.waitForTimeout(300);

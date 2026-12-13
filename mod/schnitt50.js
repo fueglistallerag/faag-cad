@@ -12,7 +12,10 @@
 const C=window.CAD;
 const MATR=['andere','daemm','holz','luft','ziegel'];
 const cfg=()=>Object.assign({fr:.8,ter:'fb'},C.M.s50||{});
-const terZ=()=>{const l0=C.M.levels[0];return(l0?l0.z:0)-(cfg().ter==='fb'?0:.22)};
+const KT=z=>Math.abs(z)<5e-4?'±0.00':C.kote(z);
+const terRel=()=>{const t=cfg().ter;return t==='fb'?0:t==='ann'?-.22:(isFinite(+t)?+t:0)};// Terrain aussen relativ zu ±0.00 (frei wählbar, Christian 13.12.2026)
+const terZ=()=>{const l0=C.M.levels[0];return(l0?l0.z:0)+terRel()};
+C.s50ter={get:terRel,set:v=>{const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50.ter=Math.abs(v)<1e-4?'fb':Math.round(v*1000)/1000;C.commit();C.say('Terrain aussen '+KT(terRel())+'. Das Gebäude steht darunter im Boden.')}};
 const DK=lv=>(lv&&+lv.db)||.20,BPD=()=>(C.M.bp&&+C.M.bp.d)||.25;
 const bb=c=>{if(c.poly){const us=c.poly.map(p=>p[0]),zs=c.poly.map(p=>p[1]);c.u0=Math.min(...us);c.u1=Math.max(...us);c.z0=Math.min(...zs);c.z1=Math.max(...zs)}return c};
 const P=(poly,mat,x)=>bb(Object.assign({poly,mat},x||{}));
@@ -205,17 +208,27 @@ C.HOOKS.elevDraw.push(D=>{if(C.scale>100)return'';let o='';const L=(a,b)=>{const
  return o});
 
 /* ---------- Terrain aussen gleich Boden innen ---------- */
-function ground(D){if(cfg().ter!=='fb')return'';const others=(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');if(others)return'';
+function ground(D){const others=(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');if(others)return'';
+ if(!D.E.cut)return'<g data-s50="terrain-oben"/>';// Fassade: Erdreich wird nach dem Gebäude gezeichnet (Haus steht im Boden)
  let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1)return'';const z=terZ(),g0=C.W2S([u0-3,z]),g1=C.W2S([u1+3,z]);
  return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.2*C.pv.s}" fill="#eef1e8"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${C.lw(.5)}"/>`}
 C.HOOKS.elevGround=C.HOOKS.elevGround||[];C.HOOKS.elevGround.push(ground);
+// Fassade: Erdreich deckt alles unter dem Terrain ab, Terrainlinie mit Kote zum Anklicken (Christian 13.12.2026: «Haus geht nicht in den Boden. Terrainlinie muss definiert werden»)
+C.svg.addEventListener('pointerdown',e=>{const g=e.button===0&&e.target.closest&&e.target.closest('[data-ed="ter"]');if(!g)return;e.preventDefault();e.stopImmediatePropagation();
+ const open=()=>{const h=C.svg.querySelector('[data-ed="ter"]');if(h)C.openEd('ter',h)};window.addEventListener('pointerup',()=>setTimeout(open,30),{once:true})},{capture:true});// Terrainkote anklicken (vor allen anderen Klick-Haken)
+C.HOOKS.elevDraw.push(D=>{if(D.E.cut)return'';const others=(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');if(others)return'';
+ let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1)return'';
+ const z=terZ(),g0=C.W2S([u0-3,z]),g1=C.W2S([u1+3,z]),fs=Math.max(10,C.T(2.2)),s=Math.max(5,C.T(1.4)),kx=g1[0]-C.T(18);
+ return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.5*C.pv.s}" fill="#eef1e8" pointer-events="none"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#111" stroke-width="${C.lw(.5)}" pointer-events="none"/>`+
+  `<g data-ed="ter" style="cursor:pointer"><path d="M${kx-s} ${g0[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="#111"/><text x="${kx+s*1.4}" y="${g0[1]-s*.4}" font-size="${fs}" font-family="${C.FONT}" fill="#111">Terrain ${KT(terRel())}</text></g>`});
 
 /* ---------- Eigenschaften: Fundation ---------- */
 C.HOOKS.propsAdd.push((el)=>{if(el)return'';const M=C.M;if(M.levels[0]&&M.cur!==M.levels[0].id)return'';const k=cfg(),o=(key,v,arr)=>`<select data-s50="${key}">${arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`;
- return`<h4 class="bt-h">Fundation (Schnitt)</h4>`+C.row('Frostriegel',o('fr',k.fr,[[0,'keiner'],[.8,'80 cm unter Terrain'],[1,'100 cm unter Terrain'],[1.2,'120 cm unter Terrain']]))+C.row('Terrain aussen',o('ter',k.ter,[['fb','= Boden innen ±0.00'],['ann','−0.22 (Annahme)']]))+'<p class="sub">Frostriegel rundum unter den Aussenwänden, mit Perimeterdämmung.</p>'});
-document.querySelector('#props').addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.s50;if(!k)return;const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50[k]=k==='fr'?+t.value:t.value;C.commit();
- C.say(k==='fr'?(+t.value?'Frostriegel '+Math.round(+t.value*100)+' cm unter Terrain.':'Ohne Frostriegel.'):'Terrain aussen '+(t.value==='fb'?'gleich Boden innen.':'−0.22 (Annahme).'))});
+ return`<h4 class="bt-h">Fundation (Schnitt)</h4>`+C.row('Frostriegel',o('fr',k.fr,[[0,'keiner'],[.8,'80 cm unter Terrain'],[1,'100 cm unter Terrain'],[1.2,'120 cm unter Terrain']]))+C.row('Terrain aussen',o('ter',k.ter,[['fb','= Boden innen ±0.00'],[-.1,'−0.10'],['ann','−0.22'],[-.3,'−0.30'],[-.5,'−0.50']].concat(['fb','ann',-.1,-.3,-.5].some(x=>String(x)===String(k.ter))?[]:[[k.ter,KT(+k.ter)]])))+'<p class="sub">Frostriegel rundum unter den Aussenwänden, mit Perimeterdämmung.</p>'});
+document.querySelector('#props').addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.s50;if(!k)return;const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50[k]=k==='fr'||(k==='ter'&&isFinite(+t.value))?+t.value:t.value;C.commit();
+ C.say(k==='fr'?(+t.value?'Frostriegel '+Math.round(+t.value*100)+' cm unter Terrain.':'Ohne Frostriegel.'):'Terrain aussen '+(t.value==='fb'?'gleich Boden innen.':KT(terRel())+'.'))});
 
 /* ---------- Befehl ---------- */
-C.HOOKS.commands.push(s=>{let m=s.match(/^frostriegel\s*(\d+)?\s*(cm)?$/);if(m){const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50.fr=m[1]?(+m[1])/100:.8;C.commit();return M.s50.fr?'Frostriegel '+Math.round(M.s50.fr*100)+' cm unter Terrain.':'Ohne Frostriegel.'}
+C.HOOKS.commands.push(s=>{let m=s.match(/^terrain(?: aussen)?\s*([-−+]?\d+(?:[.,]\d+)?)\s*(cm|m)?$/);if(m){let v=+m[1].replace('−','-').replace(',','.');if(m[2]==='cm'||Math.abs(v)>=5)v/=100;C.s50ter.set(v);return'Terrain aussen '+KT(terRel())+'.'}
+ m=s.match(/^frostriegel\s*(\d+)?\s*(cm)?$/);if(m){const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50.fr=m[1]?(+m[1])/100:.8;C.commit();return M.s50.fr?'Frostriegel '+Math.round(M.s50.fr*100)+' cm unter Terrain.':'Ohne Frostriegel.'}
  if(/^(ohne frostriegel|kein frostriegel)$/.test(s)){const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50.fr=0;C.commit();return'Ohne Frostriegel.'}});

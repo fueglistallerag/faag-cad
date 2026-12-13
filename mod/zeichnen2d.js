@@ -84,7 +84,7 @@ const SYM={
  pp:{g:'Umgebung',n:'Parkplatz Auto 2.50×5.00 (VSS), nummeriert',w:2.5,d:5,sy:1,nr:1,draw:(w,d,e)=>[R(0,0,2.5,5),...(e&&e.nr?[Tt(1.25,2.5,String(e.nr),.45)]:[])]},// mod:symbole
  velo:{g:'Umgebung',n:'Veloabstellplatz 0.60×1.90 mit Bügel',w:.6,d:1.9,sy:1,draw:()=>[R(0,0,.6,1.9,1),L([[.3,.6],[.3,1.3]],0),['c',.3,.6,.025,1],['c',.3,1.3,.025,1]]},// mod:symbole
  // Haustechnik nach SIA 400 (Ausführungsplan): Dachwasser, Aussenhahn, Speier, Abläufe, Kernbohrung, Schächte – mod:huelle
- rw:{g:'Haustechnik (SIA 400)',n:'Regenwasser-Fallrohr Ø 100 (RW)',w:.1,d:.1,draw:()=>[['c',.05,.05,.05,0],Tt(.05,-.12,'RW',.1)]},
+ rw:{g:'Haustechnik (SIA 400)',n:'Dachwasser-Fallrohr Ø 100 (DW)',w:.1,d:.1,draw:()=>[['c',.05,.05,.05,0],Tt(.05,-.12,'DW',.1)]},
  da:{g:'Haustechnik (SIA 400)',n:'Dachwasserablauf (DA)',w:.3,d:.3,draw:()=>[R(0,0,.3,.3),['c',.15,.15,.08,1],L([[.09,.09],[.21,.21]],0,1),L([[.21,.09],[.09,.21]],0,1),Tt(.15,-.12,'DA',.1)]},
  ah:{g:'Haustechnik (SIA 400)',n:'Aussenhahn / Gartenventil (AH)',w:.16,d:.2,draw:()=>[L([[.08,0],[.08,.09]],0),['c',.08,.13,.045,0],F([[.05,.13],[.11,.13],[.08,.17]]),Tt(.08,.32,'AH',.09)]},
  speier:{g:'Haustechnik (SIA 400)',n:'Speier / Notüberlauf (NÜ)',w:.12,d:.4,draw:()=>[R(0,0,.12,.4),L([[.06,.06],[.06,.34]],0,1),L([[.02,.27],[.06,.34],[.1,.27]],0,1),Tt(.06,.55,'NÜ',.09)]},
