@@ -228,6 +228,8 @@ footer{padding:5px 8px}
 <tr><td>Grundriss-Vorschläge</td><td>Links unter «KI»: Fussabdruck (aus den Aussenwänden oder Rechteck) und Raumprogramm («4.5 Zimmer, 2 Bäder, offene Küche») → 3 bis 5 Varianten mit Wänden, Türen und Fenstern. «Übernehmen» legt sie als neue Variante an, normal bearbeitbar. Befehl «Grundriss Vorschläge 3.5 Zimmer».</td></tr>
 <tr><td>Austausch</td><td>Links «Austausch»: Kosten nach BKP live aus dem Modell (Kennwerte ändern, Export CSV/JSON für BAUZENTRO-KV), BCF-Themen mit Kamera und Bauteilen (.bcfzip), Kollisionsprüfung mit Fachplaner-IFC und Sperrzonen <b>Z</b>, IFC laden als Referenz und Wände übernehmen. Export › IFC4 bzw. DXF (für DWG-Programme).</td></tr>
 <tr><td>Prüfung</td><td>Rechts unter «Prüfung»: «Grundlagen» wählt Gemeinde, Zone, Parzelle und Terrain; geprüft werden laufend BNO (AZ, Geschosse, Höhen, Grenzabstand, Länge), BauV AG (UG, Kniestock, Dachneigung), VKF-Brandschutz, SIA 500 und Wohnhygiene – je mit Quelle. Fehler/Warnung/Hinweis blenden ein und aus, Klick führt zum Bauteil, «Bericht» druckt den Prüfbericht (PDF).</td></tr>
+<tr><td>Verlauf / Team</td><td>Rechts «Verlauf»: wer wann was geändert hat (Name einmal eingeben). Eintrag anklicken: zu diesem Stand zurück oder als Variante abzweigen. Oben «Projekt ▾»: als Datei (.bzcad) speichern, öffnen, Datei einer anderen Person zusammenführen (Konflikte rot, wählen), Live-Abgleich zwischen Tabs, Schnittstelle (API/MCP, IFC).</td></tr>
+<tr><td>Aufnahme / Sonderformen</td><td>Links «Aufnahme &amp; Sonderformen»: Punktwolke (.xyz/.ply) als Unterlage im Grundriss und 3D, Aufmass für Tablet (Masse tippen oder diktieren, Fotos), Freiform <b>G</b>, Vorhangfassade (Wandtyp VF), Tragwerk des Ingenieurs, Bauablauf 4D (im 3D «4D» und Zeitregler).</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -321,7 +323,8 @@ const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
  if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
 function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
- KINDS.forEach(k=>{M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
+ KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[];// mod:team (neue Bauteilarten in älteren Modellen)
+  M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
  // Öffnungen nur in sichtbaren Wänden
  const wid=new Set(M.walls.map(w=>w.id));M.open=M.open.filter(o=>wid.has(o.wall))}
 function syncView(){if(!VS)return;

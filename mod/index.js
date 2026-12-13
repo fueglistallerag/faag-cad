@@ -6,3 +6,4 @@ import './ki.js';
 import './render.js';
 import './austausch.js';
 import './pruefung.js';
+import './team.js';
