@@ -13,9 +13,10 @@ const CP={};// Zoom/Ausschnitt der Kopie je Ansicht
 let hA,hB,bar,pane,svg2,cv,cam2,ctl2,alt3=null,altKey='',dirty3=true,raf=0,busy=false,mo=null,ro=null;
 
 function css(){if($('#vglcss'))return;const s=document.createElement('style');s.id='vglcss';s.textContent=`
-#view.vgl{grid-template-rows:32px minmax(0,1fr)!important}
+#view.vgl{grid-template-rows:32px minmax(0,1fr)!important;grid-auto-rows:0!important;align-content:stretch!important}
+#view.vgl>*:not(.vglh):not(#vglbar){grid-row:2!important}
 #view.vgl>#plan,#view.vgl>#three{grid-row:2;outline:2px solid var(--akzent,#0a84ff);outline-offset:-2px}
-.vglh{grid-row:1;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;background:var(--panel,#f6f7f9);border-bottom:1px solid var(--rand,#ddd);overflow:hidden;white-space:nowrap;min-width:0}
+.vglh{grid-row:1!important;height:32px!important;max-height:32px;box-sizing:border-box;align-self:start;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;background:var(--panel,#f6f7f9);border-bottom:1px solid var(--rand,#ddd);overflow:hidden;white-space:nowrap;min-width:0}
 .vglh select{border:1px solid var(--rand,#ddd);border-radius:6px;padding:2px 4px;font-size:12px;background:#fff;max-width:170px;min-width:0;flex:0 1 auto}
 .vglh .sp{flex:1}.vglh b{font-weight:600}
 #vglA{background:var(--akz2,#e6f0fb)}#vglA b{color:var(--akzent,#0a84ff)}
@@ -75,6 +76,7 @@ function open(){if(V.on){headers();return}css();const vw=$('#view');
  if(!ro){ro=new ResizeObserver(()=>{if(!V.on)return;C.size3();C.renderPlan();sched()});}
  ro.observe(pane);ro.observe($('#plan'));ro.observe($('#three'));
  if(!mo){mo=new MutationObserver(recs=>{if(!V.on||busy)return;if(recs.some(r=>r.target===vw&&/beide/.test(vw.className))){close();return}
+  if(!vw.classList.contains('vgl')){vw.classList.add('vgl');layout()}// Kern setzt className neu (setView)
   headers();if(coupled()&&recs.some(r=>r.target===C.svg))sched()})}
  mo.observe(vw,{attributes:true,attributeFilter:['class']});mo.observe(C.svg,{childList:true});mo.observe($('#plbl'),{childList:true,characterData:true,subtree:true});
  C.say&&C.say('Zwei Ansichten nebeneinander: links wird gearbeitet, rechts oben Ansicht, Variante und Phase wählen. Klick in die rechte Hälfte = dort arbeiten.')}
