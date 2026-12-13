@@ -259,6 +259,7 @@ footer{padding:5px 8px}
 <tr><td>Einbauteile / Stützen</td><td>Register Zeichnen › Öffnungen › «Einbauteile» (Taste E): Katalog mit Garagentor (Sektional, Kipp, Roll), Haustür mit Seitenteil, Briefkastenanlage (eingelassen oder freistehend, Anzahl Fächer), Kellerfenster mit Lichtschacht, Lüftungsgitter, Kernbohrung, Nische, Glasbausteinfeld, Dachfenster. Über eine Wand fahren und klicken; Grösse am Text anklicken («GT 2.50/2.13»). Stützen: Bauteil › «Stütze eckig» / «Stütze rund», Material Beton/Stahl/Holz. Befehle: «garagentor 2.50», «briefkasten 4», «stütze rund 30».</td></tr>
 <tr><td>Text im Plan ändern</td><td>Doppelklick auf Raumname, Raumnummer, Boden/Wand/Decke, freien Text, Tür-/Fensternummer, Türmass, Bauteil-Beschriftung («Stütze 25×25»), Plankopf-Feld oder Ansichtstitel: Eingabe direkt an der Stelle. Enter übernimmt, Esc bricht ab, Tab springt zum nächsten Feld. Bei gewähltem Element genügt ein Klick. Bauteil (B) › Stütze, Unterzug, Aussparung, Sonderbauteil, Kamin: nach dem Setzen Grösse eintippen («30×30», «25/40», «0.6×0.4», «Ø 30»), Aussparung auch als Kreis oder Polygon (Seitenlänge tippen, Enter).</td></tr>
 <tr><td>Bearbeiten in Fassade, Schnitt, 3D</td><td>Fenster, Tür, Wand, Kamin, Dach anklicken. Fenster ziehen: waagrecht = Lage, senkrecht = Brüstung (Fang 5 cm, Shift 1 cm), Masse werden angezeigt; Ecken ändern Breite und Höhe; Doppelklick = Masse; Griff oben an der Wand = Geschosshöhe. 3D: gewähltes Bauteil ziehen, Zahl tippen + Enter = genau in m, Esc bricht ab.</td></tr>
+<tr><td>Präzise zeichnen, Haarlinien <b>I</b></td><td>Taste I (oder Ansicht › Haarlinien): alle Linien dünn, Schraffuren blass – so sieht man, ob ein Schacht exakt an der Wand liegt; Druck bleibt normal. Schacht, Kamin, Stütze, Freiform rasten beim Setzen und Ziehen an Rohbau- und Fertigkanten und in Wandecken ein (Fangsymbol); ihre Ecken und Kanten sind fangbar. Rechtsklick › «Ummauern …»: Wände aussen bündig an die offenen Seiten. Dachfenster im Plan und in der Fassade ziehen (5 cm, Zahl tippen = genau).</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -768,7 +769,7 @@ function renderPlan(){
  o+=tempDims();o+=gr;
  for(const f of HOOKS.planDraw)o+=f(lv)||'';
  o+=previewSvg()+boxSvg();{const e=extents(lv)||[0,0,10,8];o+=sheetSvg([(e[0]+e[2])/2,(e[1]+e[3])/2],e[2]-e[0]+pm(40),e[3]-e[1]+pm(40),lvOf(lv).name,true)}
- svg.innerHTML=o;
+ svg.innerHTML=o;for(const f of HOOKS.planPost||[])f(lv);// mod:praezis Nachbearbeitung (Beschriftungen entflechten)
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+' ('+VX.scName(scale)+')';// mod:ansichten
 }
 function labelPt(poly){if(isRect(poly))return centroid(poly);const b=bbox(poly);let best=centroid(poly),bd=-1;const segD=(p,a,c)=>{const v=sub(c,a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/dot(v,v)));return len(sub(p,add(a,mul(v,t))))};
