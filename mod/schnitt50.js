@@ -174,7 +174,8 @@ function dach(D,X){const K=roofK(D);if(!K)return;const {E}=X,cuts=D.cuts;
   for(const s of K.raf){const u=us(s);cuts.push(P([[u-SP/2,zS0],[u+SP/2,zS0],[u+SP/2,zS1],[u-SP/2,zS1]],'holz',{s50:'sparren',nm:'Sparren'}))}}}
 
 /* ---------- Dachrinne – Bogen – Fallrohr ---------- */
-function rohre(D,{E,U,Dp,M}){const RG=D.RG;if(!RG||!RG.solids)return;const K=roofK(D),zT=terZ(),l0=M.levels[0];
+function rohre(D,{E,U,Dp,M}){const RG=D.RG;if(!RG||!RG.solids)return;if(C.huelle)return;// Fallrohre zeichnet mod/huelle.js (Lage, Bogen, Schellen)
+ const K=roofK(D),zT=terZ(),l0=M.levels[0];
  const rs=RG.solids.filter(s=>s.rohr);if(!rs.length)return;
  if(K)for(const sd of [-1,1]){// Rinne in Ansicht auf die neue Höhe (beide Seiten gleich hoch)
   const ce=sd<0?RG.ce0:RG.ce1,zr=K.zU(ce)+RG.dv*.4,dz=K.rin(sd).zR-zr;

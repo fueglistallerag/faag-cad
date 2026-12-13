@@ -278,10 +278,10 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
    if(t.s.rand==='gelaender'){const n=Math.max(1,Math.ceil((u1-u0)/1.4));items.push({t:'p',d:d-.01,pts:[[u0,t.zg-.04],[u1,t.zg-.04],[u1,t.zg],[u0,t.zg]],u0,u1,fill:'#fff'});items.push({t:'p',d:d-.01,pts:[[u0,t.zp+.12],[u1,t.zp+.12],[u1,t.zp+.14],[u0,t.zp+.14]],u0,u1,fill:'#fff'});
     for(let k=0;k<=n;k++){const u=u0+.03+(u1-u0-.06)*k/n;items.push({t:'p',d:d-.011,pts:[[u-.02,t.zp+.025],[u+.02,t.zp+.025],[u+.02,t.zg-.04],[u-.02,t.zg-.04]],u0:u-.02,u1:u+.02,fill:'#fff'})}}}}
  // Fallrohre in der Ansicht
- for(const {g} of pipes()){const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2'});
-  if(zt-z0<.1)continue;items.push(P(u-.05,u+.05,z0,zt));
+ for(const {g} of pipes()){const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e,t)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t});
+  if(zt-z0<.1)continue;items.push(Object.assign(P(u-.05,u+.05,z0,zt,'rohr'),{uP:u}));
   if(g.o){const uo=U(g.o),zo=g.zTop-.08;items.push({t:'p',d:d-.06,pts:[[u-.05,zt],[u+.05,zt],[uo+.05,zo],[uo-.05,zo]],u0:Math.min(u,uo)-.05,u1:Math.max(u,uo)+.05,fill:'#f2f2f2'});items.push(P(uo-.055,uo+.055,zo,g.zTop+.02))}
-  const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035));
+  const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035,'schelle'));
   if(!g.terr)items.push(P(u-.056,u+.056,g.zBot,g.zBot+1))}}
 C.HOOKS.elevData.push(elevData);
 C.HOOKS.elevDraw.push(D=>{const A=ana();if(!A||!D||!D.E)return'';let o='';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
