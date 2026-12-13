@@ -1,0 +1,215 @@
+// mod:pruefung – Regelprüfung im CAD (ohne Solibri): BNO-Grundmasse, BauV AG/IVHB, VKF-Brandschutz, SIA 500, Wohnhygiene.
+// Meldungen gehen über HOOKS.checks in die Liste rechts «Prüfung» (4. Feld = Quelle). Die Liste wird hier mit Filter,
+// Quelle und Bericht neu dargestellt; ein Klick führt wie bisher zum Bauteil (Kern-Klick über data-i).
+// Grundlagen (Stand 13.12.2026): «BNO-Regeltabellen (Remetschwil, Berikon, Widen, Rudolfstetten).json»,
+// «brandschutz-regeln-cad.json» / «Brandschutzregeln CAD - Übersicht.md» (Büro, X:\4 Admin\Brandschutzunterlagen).
+const C=window.CAD;
+
+/* ---------- Regeln als Daten ---------- */
+export const BNO={
+ remetschwil_alt:{gemeinde:'Remetschwil (BNO 2002)',bfs:4039,par:'BNO Remetschwil 2002',hinweis:'gilt für Gesuche vor Inkrafttreten der revidierten BNO',zonen:{
+  DS:{name:'Dorfzone Sennhof',vg:2,az:.3,gebaeudehoehe:6.5,firsthoehe:11,ga_klein:4,ga_gross:8,gebaeudelaenge:25,kniestock_max:.8,dach:{min:35,max:40}}}},
+ remetschwil_neu:{gemeinde:'Remetschwil (rev. BNO, Entwurf)',bfs:4039,par:'Rev. BNO Remetschwil § 8',hinweis:'öffentliche Auflage 2026, noch nicht genehmigt',zonen:{
+  D:{name:'Dorfzone',vg:2,az:null,gesamthoehe:14,ga_klein:4,gebaeudelaenge:40,kniestock_max:1.2,dach:{min:35,max:40}},
+  L:{name:'Wohnzone locker',vg:2,az:.35,gesamthoehe:10.5,ga_klein:4,ga_gross:8,gebaeudelaenge:25},
+  W2:{name:'Wohnzone 2',vg:2,az:.5,gesamthoehe:10.5,ga_klein:4,ga_gross:8,gebaeudelaenge:32},
+  W3:{name:'Wohnzone 3',vg:3,az:.8,gesamthoehe:14,ga_klein:4,ga_gross:10,gebaeudelaenge:40},
+  WA3:{name:'Wohn- und Arbeitszone 3',vg:3,az:.8,gesamthoehe:14,ga_klein:4,ga_gross:10},
+  A:{name:'Arbeitszone',vg:3,az:null,gesamthoehe:14,ga_klein:4},
+  OeBA:{name:'Zone für öffentliche Bauten',vg:3,az:null,gesamthoehe:14,ga_klein:4}}},
+ berikon:{gemeinde:'Berikon',bfs:4062,par:'BNO Berikon § 8',azpar:'BNO Berikon § 24',zonen:{
+  D:{name:'Dorfzone',vg:2,az:.55,gesamthoehe:14.7,ga_klein:5,ga_gross:5,gebaeudelaenge:30,unsicher:'AZ 0.55/0.45 und zwei Höhen je nach Fall'},
+  L:{name:'Wohnzone locker',vg:2,az:.35,gesamthoehe:10,ga_klein:4,ga_gross:8,gebaeudelaenge:25},
+  W2:{name:'Wohnzone 2',vg:2,az:.4,gesamthoehe:10,ga_klein:4,ga_gross:8,gebaeudelaenge:30},
+  W3:{name:'Wohnzone 3',vg:3,az:.5,gesamthoehe:14,ga_klein:5,ga_gross:10,gebaeudelaenge:40},
+  WG:{name:'Wohn- und Gewerbezone',vg:3,az:.5,gesamthoehe:14,ga_klein:5,ga_gross:10,gebaeudelaenge:40},
+  K:{name:'Kernzone',vg:4,az:.65,gesamthoehe:17,ga_klein:4}}},
+ widen:{gemeinde:'Widen',bfs:4081,par:'BNO Widen § 8',hinweis:'Werte noch nicht mit dem Original bestätigt; BNO ohne Höhen (Kanton)',lichte:2.3,zonen:{
+  D:{name:'Dorfkernzone',vg:2,az:.55,ga_klein:5},Z:{name:'Zentrumszone',vg:3,az:.6,ga_klein:5},
+  W1:{name:'Wohnzone 1',vg:1,az:.4,ga_klein:5},W2:{name:'Wohnzone 2',vg:2,az:.45,ga_klein:5},
+  W3:{name:'Wohnzone 3',vg:3,az:.55,ga_klein:7},WG2:{name:'Wohn- und Gewerbezone 2',vg:2,az:.45,ga_klein:5}}},
+ rudolfstetten:{gemeinde:'Rudolfstetten-Friedlisberg',bfs:4075,par:'BNO Rudolfstetten-Friedlisberg § 3.1',hinweis:'Genehmigung Regierungsrat noch offen',zonen:{
+  Z:{name:'Zentrumszone',vg:4,az:.9,fassadenhoehe:14,gesamthoehe:17.5,ga_klein:5},
+  E2:{name:'Einfamilienhauszone 2',vg:2,az:.4,fassadenhoehe:8,gesamthoehe:12,ga_klein:5},
+  M3:{name:'Mehrfamilienhauszone 3',vg:3,az:.7,fassadenhoehe:11,gesamthoehe:16,ga_klein:6},
+  M5:{name:'Mehrfamilienhauszone 5',vg:5,az:.9,gesamthoehe:19.2,ga_klein:8},
+  KF:{name:'Kernzone Friedlisberg',vg:2,az:.5,fassadenhoehe:7.4,gesamthoehe:12.8,gebaeudelaenge:25,ga_klein:5,dach:{min:35,max:45}}}}
+};
+// VKF-Brandschutz (Auszug aus brandschutz-regeln-cad.json, Wohnbau)
+export const VKF={
+ FW:{'2015':{q:'VKF BSR 16-15 Z. 2.3, 2.4 (AH Wohnbauten Ziff. 7.2–7.4.4)',ein:35,wohn:35},'2026':{q:'BSV 2026 E Art. 76, 77, 178–185',ein:35,wohn:50}},
+ BR:{'2015':{q:'VKF BSR 16-15 Z. 2.4.5, 3.2.3 (AH Wohnbauten Ziff. 7.3.5)',kor:1.2,tuer:.9},'2026':{q:'BSV 2026 E Art. 80, 81, 179',kor:1.2,tuer:.8}},
+ TR:{'2015':{q:'VKF BSR 16-15 Z. 2.4.5, 3.2.2 (AH Wohnbauten Ziff. 7.4.2)',gerade:1.2,klein:.9},'2026':{q:'BSV 2026 E Art. 187',gerade:1.2,klein:.9}},
+ BA:{'2015':'VKF BSR 15-15 (AH Wohnbauten Ziff. 6.4)','2026':'BSV 2026 E Brandabschnitte'},
+ WB:{'2015':'VKF AH Wohnbauten Ziff. 6.3.2; AH 1000-15','2026':'BSV 2026 E Art. 442–445'},
+ KA:'BSV 2026 E Art. 502; BSR 15-15 Z. 3.6.4',FE:'VKF BSR 24-15 Z. 3.3 (AH Wohnbauten Ziff. 10.2.1)',GH:'VKF BSR 14-15 Z. 3.2 (AH Wohnbauten Ziff. 4.2.2)'
+};
+const DEF={gem:'berikon',zone:'W2',parz:'',ter:'',typ:'efh',reg:'2015',hf:true};
+const Q={UG:'BauV AG § 23; IVHB Ziff. 6.2',DG:'BauV AG § 24; IVHB Ziff. 5.3',VG:'IVHB Ziff. 6.1',H1:'IVHB Ziff. 5.1',H2:'IVHB Ziff. 5.2',GL:'IVHB Ziff. 4.1',GA:'IVHB Ziff. 7.1',
+ AZ:'Büroregel AW max. 35 cm, Treppenlauf/Luftraum nicht anrechenbar',RH:'BauV AG, Wohnhygiene (lichte Höhe Wohnräume)',
+ S5T:'SIA 500 (Türen, lichte Breite 80 cm)',S5B:'SIA 500 (Bewegungsfläche 1.40 × 1.40 m)',S5S:'SIA 500 (Schwellen max. 25 mm)',S5L:'SIA 500 (hindernisfreie Erschliessung)'};
+
+/* ---------- Hilfen ---------- */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
+const f2=x=>(+x).toFixed(2),cm=x=>Math.round(x*100);
+const P=()=>{const M=C.M;if(!M.pruef)M.pruef={};return Object.assign({},DEF,M.pruef)};
+const zoneOf=p=>{const g=BNO[p.gem];return g&&g.zonen[p.zone]?{g,z:g.zonen[p.zone]}:null};
+const isAW=w=>C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
+const segDist=(p,a,b)=>{const ab=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),ab)/(dot(ab,ab)||1)));return len(sub(p,add(a,mul(ab,t))))};
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+// Gelände: von Hand (Einstellungen) oder vom Team «gelaende» (M.site / M.gelaende), falls vorhanden
+function terrain(p){const v=num(p.ter);if(v!=null)return{z:v,q:'von Hand'};const M=C.M,s=M.site||M.gelaende||M.terrain;if(s){const z=num(s.mittel??s.terrainMittel??s.ter??s.z);if(z!=null)return{z,q:'Gelände'}}return null}
+function parcel(){const M=C.M,s=M.site||M.parzelle||{};const c=[s.parz,s.poly,s.parzelle&&s.parzelle.poly,s.parzelle,s.grenze,M.parzelle&&M.parzelle.poly];for(const x of c)if(Array.isArray(x)&&x.length>=3&&Array.isArray(x[0]))return x;return null}
+const isDG=l=>/dach|attika|^dg/i.test(l.id+' '+l.name);
+function levelKind(l,t){if(isDG(l))return'DG';if(t)return(l.z+l.h)-t.z<=0.80?'UG':'VG';return l.z<-0.01?'UG':'VG'}
+const anyId=lv=>{const w=C.M.walls.find(x=>x.lv===lv);return w?w.id:'lv:'+lv};
+function outline(lvs){const pts=[];C.M.walls.filter(w=>lvs.includes(w.lv)).forEach(w=>C.wallPieces(w,(i,p)=>p.forEach(q=>pts.push(q))));return pts}
+// anrechenbare Geschossfläche eines Geschosses: Räume netto + Wände (Aussenwand höchstens 35 cm ab Innenkante) – Treppenlauf – Luftraum
+function agf(lv){const M=C.M,J=C.J;let rooms=0,luft=0,schacht=0;
+ for(const r of M.rooms.filter(r=>r.lv===lv)){const A=Math.abs(C.polyArea(r.poly));if(/luftraum|galerie.?luft/i.test(r.name))luft+=A;else if(/schacht/i.test(r.name)&&A>=1)schacht+=A;else rooms+=A}
+ let walls=0;M.walls.filter(w=>w.lv===lv).forEach(w=>{const I=C.infC.get(w.id),E=J.get(w.id);if(!I||!E)return;let a=0;I.ly.forEach((l,i)=>{const s0=(E[0].lay[i][0]+E[0].lay[i][1])/2,s1=(E[1].lay[i][0]+E[1].lay[i][1])/2;a+=Math.max(0,s1-s0)*l[1]});walls+=isAW(w)&&I.T>.35?a*.35/I.T:a});
+ let trep=0;M.stairs.filter(s=>s.lv===lv).forEach(s=>{const c=C.stairCalc(s);trep+=s.w*c.L});
+ return{rooms,walls,trep,luft,schacht,A:Math.max(0,rooms+walls-trep)}}
+function inRoom(q,lv){return C.M.rooms.find(r=>r.lv===lv&&C.inPoly(q,r.poly))}
+function blocked(q,lv){return C.M.stairs.some(s=>s.lv===lv&&C.inPoly(q,C.stairGeo(s).poly))||objRects(lv).some(R=>C.inPoly(q,R))}
+// Apparate/Möbel anderer Teams (falls vorhanden): {lv,x,y,b,t} oder {lv,poly}
+function objRects(lv){const M=C.M,out=[];for(const k of ['symbole','san','sanitaer','moebel','apparate']){const a=(M.store&&M.store[k])||M[k];if(!Array.isArray(a))continue;for(const o of a){if(o.lv&&o.lv!==lv)continue;if(Array.isArray(o.poly))out.push(o.poly);else if(o.x!=null&&o.b){const b=o.b/2,t=(o.t||o.b)/2;out.push([[o.x-b,o.y-t],[o.x+b,o.y-t],[o.x+b,o.y+t],[o.x-b,o.y+t]])}}}return out}
+function squareFree(o0,u,n,lv,room,sz=1.4){const pts=[];for(const a of [0,.5,1])for(const b of [0,.5,1])pts.push(add(add(o0,mul(u,.01+a*(sz-.02))),mul(n,.025+b*(sz-.01))));return pts.every(q=>C.inPoly(q,room.poly)&&!blocked(q,lv))}
+function bathFits(r){const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ for(let x=x0;x<=x1-1.4+1e-6;x+=.05)for(let y=y0;y<=y1-1.4+1e-6;y+=.05)if(squareFree([x,y],[1,0],[0,1],r.lv,r))return true;return false}
+
+/* ---------- Prüfung ---------- */
+export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,t,id||null,q||'']);C.joints();
+ const Z=zoneOf(p),t=terrain(p),lvs=M.levels.slice().sort((a,b)=>a.z-b.z),kind=new Map(lvs.map(l=>[l.id,levelKind(l,t)])),mfh=p.typ==='mfh',reg=p.reg==='2026'?'2026':'2015';
+ const bq=(Z&&Z.g.par)||'BNO',zn=Z?Z.g.gemeinde+' '+p.zone:'';
+ if(!Z)add_('i','Gemeinde und Zone fehlen: Grundlagen oben einstellen, dann werden die BNO-Werte geprüft.',null,'BNO');
+ else{if(Z.g.hinweis)add_('i',`${Z.g.gemeinde}: ${Z.g.hinweis}.`,null,bq);if(Z.z.unsicher)add_('i',`Zone ${p.zone}: ${Z.z.unsicher} – im Original prüfen.`,null,bq)}
+ // Untergeschoss / Vollgeschosse
+ if(!t)add_('i','Kein Terrain erfasst: Untergeschoss und Höhen nur angenähert (Geschosse unter ±0.00 gelten als UG). Terrain mittel in den Grundlagen eintragen.',null,Q.UG);
+ for(const l of lvs){if(!t)continue;const ue=(l.z+l.h)-t.z;if(l.z<-0.01&&kind.get(l.id)==='VG')add_('w',`${l.name}: OK FB darüber liegt im Mittel ${f2(ue)} m über dem Terrain (> 0.80 m) – zählt als Vollgeschoss.`,anyId(l.id),Q.UG);
+  else if(kind.get(l.id)==='UG')add_('i',`${l.name}: Untergeschoss (OK FB darüber ${f2(ue)} m über Terrain, ≤ 0.80 m).`,anyId(l.id),Q.UG)}
+ const vg=lvs.filter(l=>kind.get(l.id)==='VG');
+ if(Z&&Z.z.vg!=null){if(vg.length>Z.z.vg)add_('f',`${vg.length} Vollgeschosse, zulässig ${Z.z.vg} (${zn}).`,anyId(vg[vg.length-1].id),bq+'; '+Q.VG);else add_('i',`${vg.length} Vollgeschoss${vg.length===1?'':'e'}, zulässig ${Z.z.vg}.`,null,bq+'; '+Q.VG)}
+ // Dach: Neigung und Kniestock
+ const RG=C.roofGeo(),R=M.roof,top=lvs[lvs.length-1];
+ if(RG&&RG.typ==='sattel'){const ng=+R.neig||35;if(ng>45)add_('f',`Dachneigung ${ng}° über 45° – Dachraum zählt nicht mehr als Dachgeschoss.`,'DACH',Q.DG);
+  if(Z&&Z.z.dach){if(ng<Z.z.dach.min||ng>Z.z.dach.max)add_('f',`Dachneigung ${ng}°, BNO verlangt ${Z.z.dach.min}–${Z.z.dach.max}° (${zn}).`,'DACH',bq)}
+  const e=RG.e,fz=RG.X?RG.zAt(e[0],e[1]):RG.zAt(e[0],e[1]),kn=fz-(top.z+top.h),km=Z&&Z.z.kniestock_max!=null?Z.z.kniestock_max:1.2,kq=Z&&Z.z.kniestock_max!=null?bq+'; '+Q.DG:Q.DG;
+  if(kn>km+0.005)add_('f',`Kniestock ${f2(kn)} m über ${f2(km)} m (OK Dachgeschossboden bis Fassadenflucht/OK Dach).`,'DACH',kq);else add_('i',`Kniestock ${f2(kn)} m (max. ${f2(km)} m).`,'DACH',kq)}
+ // Höhen
+ const zTop=RG?RG.zTop:(top?top.z+top.h:0),zF=RG?(RG.typ==='flach'?RG.zTop:RG.zAt(RG.e[0],RG.e[1])):zTop;
+ if(Z){const gh=Z.z.gesamthoehe??Z.z.firsthoehe,fh=Z.z.fassadenhoehe??Z.z.gebaeudehoehe,gn=Z.z.gesamthoehe!=null?'Gesamthöhe':'Firsthöhe',fn=Z.z.fassadenhoehe!=null?'Fassadenhöhe':'Gebäudehöhe';
+  if(gh==null&&fh==null)add_('i',`${zn}: keine Höhen in der BNO – kantonale Regeln gelten.`,null,bq);
+  else if(!t)add_('i',`Höhen nicht geprüft: Terrain fehlt (${gn} ${gh!=null?'max. '+f2(gh)+' m':''}${fh!=null?', '+fn+' max. '+f2(fh)+' m':''}).`,null,Q.H1);
+  else{if(gh!=null){const h=zTop-t.z;add_(h>gh+0.005?'f':'i',`${gn} ${f2(h)} m${h>gh+0.005?' über ':', max. '}${f2(gh)} m.`,RG?'DACH':null,bq+'; '+Q.H1)}
+   if(fh!=null){const h=zF-t.z;add_(h>fh+0.005?'f':'i',`${fn} (traufseitig) ${f2(h)} m${h>fh+0.005?' über ':', max. '}${f2(fh)} m.`,RG?'DACH':null,bq+'; '+Q.H2)}}}
+ // Gebäudelänge
+ const above=lvs.filter(l=>kind.get(l.id)!=='UG').map(l=>l.id),pts=outline(above);
+ if(pts.length&&Z&&Z.z.gebaeudelaenge){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),L=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
+  add_(L>Z.z.gebaeudelaenge+0.005?'f':'i',`Gebäudelänge ${f2(L)} m${L>Z.z.gebaeudelaenge+0.005?' über ':', max. '}${f2(Z.z.gebaeudelaenge)} m.`,anyId(above[0]),bq+'; '+Q.GL)}
+ // Grenzabstände
+ const pa=parcel(),ga=Z&&Z.z.ga_klein;
+ if(Z&&ga){if(!pa)add_('i',`Grenzabstand nicht geprüft: keine Parzelle im Modell (klein ${f2(ga)} m${Z.z.ga_gross?', gross '+f2(Z.z.ga_gross)+' m':''}).`,null,bq+'; '+Q.GA);
+  else{let best=null;for(const w of C.M.walls.filter(w=>above.includes(w.lv)&&isAW(w)))C.wallPieces(w,(i,pp)=>pp.forEach(q=>{let d=1e9;for(let k=0;k<pa.length;k++)d=Math.min(d,segDist(q,pa[k],pa[(k+1)%pa.length]));if(!C.inPoly(q,pa))d=-d;if(!best||d<best.d)best={d,w:w.id}}));
+   if(best){if(best.d<0)add_('f','Gebäude ragt über die Parzellengrenze.',best.w,Q.GA);else if(best.d<ga-0.005)add_('f',`Grenzabstand ${f2(best.d)} m, mind. ${f2(ga)} m (klein).`,best.w,bq+'; '+Q.GA);else add_('i',`Grenzabstand mind. ${f2(best.d)} m (klein ${f2(ga)} m).`,best.w,bq+'; '+Q.GA)}
+   if(Z.z.ga_gross&&Z.z.ga_gross>ga)add_('i',`Grosser Grenzabstand ${f2(Z.z.ga_gross)} m auf der Hauptwohnseite von Hand prüfen.`,null,bq)}}
+ // Ausnützung
+ const pz=num(p.parz)||(pa?Math.abs(C.polyArea(pa)):null),nicht=new Set(['UG','DG']);
+ if(Z){const rows=lvs.filter(l=>!nicht.has(kind.get(l.id))).map(l=>[l,agf(l.id)]),sum=rows.reduce((s,r)=>s+r[1].A,0),aq=(Z.g.azpar||bq)+'; '+Q.AZ;
+  if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
+  else if(!pz)add_('i',`Ausnützung nicht geprüft: Parzellenfläche fehlt (anrechenbar ${f2(sum)} m², zulässig AZ ${Z.z.az}).`,null,aq);
+  else{const az=sum/pz;add_(az>Z.z.az+1e-4?'f':'i',`AZ ${az.toFixed(3)} (${f2(sum)} m² / ${f2(pz)} m²)${az>Z.z.az+1e-4?' über ':', zulässig '}${Z.z.az} – ${rows.map(r=>r[0].id+' '+f2(r[1].A)).join(', ')} m².`,null,aq)}
+  rows.forEach(([l,a])=>{if(a.schacht)add_('i',`${l.name}: Schächte ${f2(a.schacht)} m² abgezogen (je nach Grösse anrechenbar, von Hand prüfen).`,anyId(l.id),aq)})}
+ // Wohnhygiene: lichte Raumhöhe
+ const FA=C.FA!=null?C.FA:.12,DB=.20,lmin=Z&&Z.g.lichte?Z.g.lichte:2.4;
+ for(const r of M.rooms){if(!['Wohnen','Schlafen','Kochen'].includes(r.nutz))continue;const l=C.lvOf(r.lv);if(!l||kind.get(l.id)==='UG')continue;const lh=l.h-FA-DB;if(lh<lmin-0.005)add_('f',`${l.id} · ${r.name}: lichte Höhe ${f2(lh)} m, Wohnräume mind. ${f2(lmin)} m.`,r.id,Z&&Z.g.lichte?bq:Q.RH)}
+ // VKF Brandschutz
+ if(!mfh){add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, Treppen- und Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg])}
+ else{const fw=VKF.FW[reg],br=VKF.BR[reg],tr=VKF.TR[reg];
+  // Fluchtwege: weitester Raumpunkt bis Treppe bzw. Ausgang (Luftlinie)
+  for(const l of lvs){const tg=[];M.stairs.forEach(s=>{const G=C.stairGeo(s);if(s.lv===l.id){tg.push(s.a)}const i=lvs.indexOf(C.lvOf(s.lv));if(lvs[i+1]===l)tg.push(G.P(G.c.L,0))});
+   M.open.filter(o=>o.kind==='tuer').forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(w&&w.lv===l.id&&isAW(w))tg.push(C.pt(C.infC.get(w.id),o.t,0))});
+   const rs=M.rooms.filter(r=>r.lv===l.id);if(!rs.length)continue;
+   if(!tg.length){add_('w',`${l.name}: keine Treppe und kein Ausgang – Fluchtweg fehlt.`,anyId(l.id),fw.q);continue}
+   let worst=null;for(const r of rs)for(const q of r.poly){const d=Math.min(...tg.map(x=>len(sub(q,x))));if(!worst||d>worst.d)worst={d,r}}
+   if(worst.d>fw.wohn)add_('f',`${l.id} · ${worst.r.name}: Fluchtweg ${f2(worst.d)} m bis Treppe/Ausgang, max. ${fw.wohn} m.`,worst.r.id,fw.q);else add_('i',`${l.name}: Fluchtweg max. ${f2(worst.d)} m (Luftlinie, ≤ ${fw.wohn} m).`,worst.r.id,fw.q)}
+  const nOG=lvs.filter(l=>l.z>0.01&&kind.get(l.id)!=='UG').length,nUG=lvs.filter(l=>kind.get(l.id)==='UG').length,tmin=nOG<=1&&nUG<=1?tr.klein:tr.gerade;
+  M.stairs.forEach(s=>{if(s.w<tmin-0.005)add_('f',`Treppe ${s.id}: Laufbreite ${cm(s.w)} cm, im Fluchtweg mind. ${cm(tmin)} cm.`,s.id,tr.q)});
+  M.rooms.filter(r=>r.nutz==='Verkehr').forEach(r=>{const xs=r.poly.map(q=>q[0]),ys=r.poly.map(q=>q[1]),b=Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));if(b<br.kor-0.005)add_('w',`${r.lv} · ${r.name}: Korridor ${cm(b)} cm breit, Fluchtweg mind. ${cm(br.kor)} cm.`,r.id,br.q)});
+  M.open.filter(o=>o.kind==='tuer').forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(w&&isAW(w)&&o.w<br.tuer-0.005)add_('f',`${C.on(o)} (Ausgang): lichte Breite ${cm(o.w)} cm, mind. ${cm(br.tuer)} cm.`,o.id,br.q)});
+  add_('i','Brandabschnitte: jede Wohnung, Treppenhaus und Korridor eigener Abschnitt; Wände EI 30, Decken REI 30 (≤ 11 m) / REI 60, Türen zum Treppenhaus EI 30 bzw. E 30.',null,VKF.BA[reg])}
+ if((M.kamine||[]).length)add_('i',`Kamin: eigener Schacht EI 30, RF1, keine Fremdleitungen; nicht unter Vordach ausmünden.`,M.kamine[0].id,VKF.KA);
+ M.rooms.filter(r=>/heiz|feuer/i.test(r.name)).forEach(r=>add_('i',`${r.name}: Heizraum EI 30 (über 70 kW EI 60), Tür EI 30.`,r.id,VKF.FE));
+ if(t&&zTop-t.z>11)add_('w',`Gesamthöhe über 11 m: Fassade RF1 oder geprüftes System (brennbare Dämmung: Brandriegel je Geschoss).`,null,VKF.GH);
+ // SIA 500 hindernisfrei (Mehrfamilienhaus)
+ if(mfh&&p.hf!==false){
+  for(const o of M.open){if(o.kind!=='tuer')continue;const w=M.walls.find(x=>x.id===o.wall);if(!w)continue;const I=C.infC.get(w.id),c=C.pt(I,o.t,0),bad=[];
+   for(const s of [1,-1]){const n=mul(I.n,s),base=add(c,mul(n,I.T/2)),room=inRoom(add(base,mul(n,.3)),w.lv);if(!room)continue;let ok=false;
+    for(let k=-.7;k<=.7+1e-6&&!ok;k+=.1){const o0=add(base,mul(I.u,-.7+k));ok=squareFree(o0,I.u,n,w.lv,room)}if(!ok)bad.push(room.name)}
+   if(bad.length)add_('w',`${C.on(o)}: keine freie Bewegungsfläche 1.40 × 1.40 m in ${bad.join(' / ')}.`,o.id,Q.S5B)}
+  M.rooms.filter(r=>r.nutz==='Bad/WC').forEach(r=>{if(!bathFits(r))add_('w',`${r.lv} · ${r.name}: keine freie Bewegungsfläche 1.40 × 1.40 m.`,r.id,Q.S5B)});
+  if(M.open.some(o=>o.kind==='tuer'&&isAW((M.walls.find(x=>x.id===o.wall))||{type:'x'})))add_('i','Aussentüren: Schwellen höchstens 25 mm, Zugang stufenlos (Rampe max. 6 %).',null,Q.S5S);
+  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name)))add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
+ return out}
+
+/* ---------- Quellen für die Meldungen des Kerns ---------- */
+function srcOf(c){if(c[3])return c[3];const t=c[1];
+ if(/Fenster(fläche)?|kein Fenster/.test(t)&&/Bodenfläche|kein Fenster/.test(t))return'BauV AG, Wohnhygiene (Fenster ≥ 1/10 Bodenfläche)';
+ if(/SIA 500/.test(t))return Q.S5T;if(/Schrittmass/.test(t))return'Schrittmassregel 2 h + a (59–65 cm)';if(/^Kamin/.test(t))return'BSV 2026 E Art. 498 Abb. 38; LRV Ziff. 3.2';
+ if(/Mauerabsatz/.test(t))return'Büroregel (Mauerabsätze vermeiden)';if(/Anschlag/.test(t))return'Büroregel (Anschlag mind. 10 cm)';return'Geometrie'}
+
+/* ---------- Oberfläche ---------- */
+const FL={f:true,w:true,i:true};
+const css=document.createElement('style');css.textContent=`
+#pq{margin:2px 0 4px}#pq .pqb{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#pq .pqb button{font:inherit;font-size:11px;border:1px solid #ccc;background:#fff;border-radius:12px;padding:2px 8px;cursor:pointer}
+#pq .pqb button.off{opacity:.45;text-decoration:line-through}#pq .pqb button.f{border-color:#c0392b}#pq .pqb button.w{border-color:#d4a017}#pq .pqb button.i{border-color:#6a9bd1}
+#pq .pqb .sp{flex:1}#pq .pqs{display:none;border:1px solid #e3e3e3;border-radius:8px;padding:6px;margin-top:4px;background:#fafafa}#pq.open .pqs{display:block}
+#pq .pqs label{display:grid;grid-template-columns:92px 1fr;gap:4px;align-items:center;margin:3px 0;font-size:11px}#pq .pqs select,#pq .pqs input{font:inherit;font-size:11px;width:100%;box-sizing:border-box}
+#pq .pqz{font-size:11px;color:#555;margin-top:4px;line-height:1.4}
+#checks .chk small{display:block;color:#777;font-size:10px;margin-top:1px;pointer-events:none}#checks .chk b{pointer-events:none}`;
+document.head.appendChild(css);
+
+function panel(){let d=document.getElementById('pq');if(!d){d=document.createElement('div');d.id='pq';const ch=document.getElementById('checks');ch.parentNode.insertBefore(d,ch);
+  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pf){FL[b.dataset.pf]=!FL[b.dataset.pf];draw();return}if(b.dataset.pa==='set'){d.classList.toggle('open');return}if(b.dataset.pa==='rep')bericht()});
+  d.addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;const M=C.M;M.pruef=Object.assign({},DEF,M.pruef||{});M.pruef[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+   if(k==='gem'){const g=BNO[M.pruef.gem];if(g&&!g.zonen[M.pruef.zone])M.pruef.zone=Object.keys(g.zonen)[0]}settings(true);C.commit()})}
+ return d}
+function settings(force){const d=panel(),p=P();if(!force&&d.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
+ const g=BNO[p.gem],Z=zoneOf(p),o=(k,v,arr)=>`<select data-pk="${k}">${arr.map(([a,b])=>`<option value="${C.esc(a)}"${a==v?' selected':''}>${C.esc(b)}</option>`).join('')}</select>`;
+ const z=Z&&Z.z,vals=z?[z.az!=null?'AZ '+z.az:'',z.vg!=null?z.vg+' VG':'',z.gesamthoehe!=null?'Gesamthöhe '+f2(z.gesamthoehe)+' m':'',z.firsthoehe!=null?'Firsthöhe '+f2(z.firsthoehe)+' m':'',z.fassadenhoehe!=null?'Fassadenhöhe '+f2(z.fassadenhoehe)+' m':'',z.gebaeudehoehe!=null?'Gebäudehöhe '+f2(z.gebaeudehoehe)+' m':'',z.ga_klein?'GA '+z.ga_klein+(z.ga_gross?' / '+z.ga_gross:'')+' m':'',z.gebaeudelaenge?'Länge '+z.gebaeudelaenge+' m':'',z.kniestock_max!=null?'Kniestock '+f2(z.kniestock_max)+' m':'',z.dach?'Dach '+z.dach.min+'–'+z.dach.max+'°':''].filter(Boolean).join(' · '):'';
+ const open=d.classList.contains('open'),cnt=countAll();
+ d.innerHTML=`<div class="pqb">${['f','w','i'].map(k=>`<button data-pf="${k}" class="${k}${FL[k]?'':' off'}" title="ein-/ausblenden">${{f:'Fehler',w:'Warnung',i:'Hinweis'}[k]} ${cnt[k]}</button>`).join('')}<span class="sp"></span><button data-pa="set" title="Gemeinde, Zone, Parzelle, Terrain">Grundlagen</button><button data-pa="rep" title="Prüfbericht drucken / als PDF speichern">Bericht</button></div>
+ <div class="pqs"><label>Gemeinde ${o('gem',p.gem,Object.entries(BNO).map(([k,v])=>[k,v.gemeinde]))}</label>
+ <label>Zone ${o('zone',p.zone,g?Object.entries(g.zonen).map(([k,v])=>[k,k+' '+v.name]):[])}</label>
+ <label>Parzelle m² <input data-pk="parz" type="number" step="0.1" value="${C.esc(p.parz)}" placeholder="${parcel()?'aus Situation':'z. B. 800'}"></label>
+ <label>Terrain mittel <input data-pk="ter" type="number" step="0.01" value="${C.esc(p.ter)}" placeholder="m zu ±0.00, z. B. -0.30"></label>
+ <label>Gebäude ${o('typ',p.typ,[['efh','Wohnhaus bis 2 Wohnungen'],['mfh','Mehrfamilienhaus']])}</label>
+ <label>Brandschutz ${o('reg',p.reg,[['2015','VKF 2015 (geltend)'],['2026','BSV 2026 (Entwurf)']])}</label>
+ <label>SIA 500 <span><input data-pk="hf" type="checkbox" style="width:auto"${p.hf!==false?' checked':''}> hindernisfrei prüfen (MFH)</span></label>
+ <div class="pqz">${C.esc(g?g.par:'')}${vals?'<br>'+C.esc(vals):''}</div></div>`;
+ if(open)d.classList.add('open')}
+function countAll(){const n={f:0,w:0,i:0};(C.CHK||[]).forEach(c=>n[c[0]]=(n[c[0]]||0)+1);return n}
+const ORD={f:0,w:1,i:2};
+function draw(){const ch=document.getElementById('checks');if(!ch)return;settings();const L=(C.CHK||[]).map((c,i)=>[c,i]).filter(([c])=>FL[c[0]]).sort((a,b)=>ORD[a[0][0]]-ORD[b[0][0]]||a[1]-b[1]);
+ ch.innerHTML=L.length?L.map(([c,i])=>`<div class="chk ${c[0]}" data-i="${i}"><b>${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}:</b> ${C.esc(c[1])}<small>${C.esc(srcOf(c))}</small></div>`).join(''):`<div class="chk ok">${(C.CHK||[]).length?'Alle Meldungen ausgeblendet.':'Keine Meldungen.'}</div>`}
+// Klick auf Geschoss-Meldungen (lv:…) – Bauteile wählt der Kern selbst
+function wire(){document.getElementById('checks').addEventListener('click',e=>{const d=e.target.closest('.chk');if(!d)return;const c=(C.CHK||[])[d.dataset.i];if(!c||!c[2])return;
+ if(String(c[2]).startsWith('lv:')){C.M.cur=c[2].slice(3);C.select(null);return}if(e.target!==d)C.select(c[2])})}
+
+function bericht(){const M=C.M,p=P(),Z=zoneOf(p),L=(C.CHK||[]).slice().sort((a,b)=>ORD[a[0]]-ORD[b[0]]),n=countAll(),E=C.esc,d=new Date().toLocaleDateString('de-CH');
+ const pk=(C.pkGet&&C.pkGet())||{},proj=pk.projekt||pk.proj||pk.titel||'Projekt';
+ const h=`<style>@page{size:A4 portrait;margin:15mm}#printbox .pr{font:10pt Arial,sans-serif;color:#000}#printbox h1{font-size:15pt;margin:0 0 2mm}#printbox table{border-collapse:collapse;width:100%}#printbox td,#printbox th{border-bottom:.2mm solid #999;padding:1.2mm 1.5mm;vertical-align:top;text-align:left;font-size:9pt}#printbox .f{color:#b00020;font-weight:bold}#printbox .w{color:#8a6100;font-weight:bold}#printbox .q{color:#444}</style>
+ <div class="pr" id="pqrep"><h1>Prüfbericht ${E(String(proj))}</h1><p>${E(d)} · ${Z?E(Z.g.gemeinde+', Zone '+p.zone+' '+Z.z.name)+' ('+E(Z.g.par)+')':'ohne Gemeinde/Zone'} · ${p.typ==='mfh'?'Mehrfamilienhaus':'Wohnhaus bis 2 Wohnungen'} · Brandschutz ${p.reg==='2026'?'BSV 2026 (Entwurf)':'VKF 2015'}<br>
+ Parzelle ${p.parz?E(p.parz)+' m²':'–'} · Terrain mittel ${p.ter!==''?E(p.ter)+' m':'–'} · ${M.levels.length} Geschosse · Fehler ${n.f}, Warnungen ${n.w}, Hinweise ${n.i}</p>
+ <table><tr><th>Nr.</th><th>Art</th><th>Meldung</th><th>Quelle</th></tr>${L.map((c,i)=>`<tr><td>${i+1}</td><td class="${c[0]}">${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}</td><td>${E(c[1])}</td><td class="q">${E(srcOf(c))}</td></tr>`).join('')}</table>
+ <p class="q" style="font-size:8pt;margin-top:4mm">Automatische Vorprüfung aus dem Modell, ersetzt keine Fachplanung. BNO-Werte aus den Regeltabellen der Gemeinden (Stand 13.12.2026), Brandschutz aus den Büro-Unterlagen (VKF 2015, BSV 2026 Entwurf).</p></div>`;
+ let pb=document.getElementById('printbox');if(!pb){pb=document.createElement('div');pb.id='printbox';document.body.appendChild(pb)}pb.innerHTML=h;
+ setTimeout(()=>{try{window.print()}catch(e){C.say('Drucken ist hier gesperrt.')}},50);C.say(`Prüfbericht: ${n.f} Fehler, ${n.w} Warnungen, ${n.i} Hinweise. Im Druckfenster «Als PDF speichern» wählen.`)}
+
+C.HOOKS.checks.push(pruefen);
+C.HOOKS.refresh.push(draw);
+C.HOOKS.start.push(()=>{panel();wire()});
+C.HOOKS.commands.push(s=>{if(!/^(prüf|pruef)/.test(s))return;const n=countAll();if(/bericht/.test(s)){bericht();return 'Prüfbericht geöffnet.'}
+ const f=(C.CHK||[]).filter(c=>c[0]==='f').slice(0,5).map(c=>'- '+c[1]).join('\n');return `Prüfung: ${n.f} Fehler, ${n.w} Warnungen, ${n.i} Hinweise.${f?'\n'+f:''}`});
+C.TOOLDEFS&&C.TOOLDEFS.push({name:'pruefung',description:'Regelprüfung (BNO, BauV AG, VKF, SIA 500) ausführen und Meldungen zurückgeben',inputSchema:{type:'object',properties:{}},execute(){C.refresh(false);return (C.CHK||[]).map(c=>c[0]+': '+c[1]+' ['+srcOf(c)+']').join('\n')||'Keine Meldungen.'}});
