@@ -197,7 +197,7 @@ for o in ops:
     so=(1 if sum(dins)/len(dins)>sum(_st)/len(_st) else -1) if (dins and _st) else (-1 if (dins and dins[0]<dw) else 1)   # Richtung nach aussen
     FRONT=False   # Option je Fenstertyp: aussen Dämmung bündig (Vorgabe: aussen Mauerwerk bündig mit Anschlag)
     if FRONT and dins: dw=(min(d0 for c,d0,d1 in g['lay'] if c=='daemm') if so<0 else max(d1 for c,d0,d1 in g['lay'] if c=='daemm'))
-    UEB=0.04 if (o['cls']=='Window' and dins and not FRONT) else 0.0   # Anschlag: Dämmung überdeckt den Rahmen
+    UEB=0.08 if (o['cls']=='Window' and dins and not FRONT) else 0.0   # Anschlag: Dämmung überdeckt den Rahmen
     if UEB:
         din=dmax+0.01 if so<0 else dmin-0.01; dout=dmin-0.01 if so<0 else dmax+0.01
         cuts.append(Polygon([P(t0,dw),P(t1,dw),P(t1,din),P(t0,din)]))
