@@ -241,6 +241,7 @@ footer{padding:5px 8px}
 <tr><td>Prüfung</td><td>Rechts unter «Prüfung»: «Grundlagen» wählt Gemeinde, Zone, Parzelle und Terrain; geprüft werden laufend BNO (AZ, Geschosse, Höhen, Grenzabstand, Länge), BauV AG (UG, Kniestock, Dachneigung), VKF-Brandschutz, SIA 500 und Wohnhygiene – je mit Quelle. Fehler/Warnung/Hinweis blenden ein und aus, Klick führt zum Bauteil, «Bericht» druckt den Prüfbericht (PDF).</td></tr>
 <tr><td>Verlauf / Team</td><td>Rechts «Verlauf»: wer wann was geändert hat (Name einmal eingeben). Eintrag anklicken: zu diesem Stand zurück oder als Variante abzweigen. Oben «Projekt ▾»: als Datei (.bzcad) speichern, öffnen, Datei einer anderen Person zusammenführen (Konflikte rot, wählen), Live-Abgleich zwischen Tabs, Schnittstelle (API/MCP, IFC).</td></tr>
 <tr><td>Aufnahme / Sonderformen</td><td>Links «Aufnahme &amp; Sonderformen»: Punktwolke (.xyz/.ply) als Unterlage im Grundriss und 3D, Aufmass für Tablet (Masse tippen oder diktieren, Fotos), Freiform <b>J</b>, Vorhangfassade (Wandtyp VF), Tragwerk des Ingenieurs, Bauablauf 4D (im 3D «4D» und Zeitregler).</td></tr>
+<tr><td>Fadenkreuz / Geschosse</td><td>Im Grundriss, Schnitt und in der Fassade zeigt ein Fadenkreuz den Klickpunkt; greift der Fang, springt die Mitte auf den Fangpunkt (orange). «Fadenkreuz aus» = normaler Mauszeiger. Mass: grünes Schild «Punkt gefangen: Wandecke» oder grau «kein Fang», gesetzte Punkte blau nummeriert, Kette als Vorschau. «+ Geschoss»: nur Aussenwände oder ganzes Geschoss 1:1 kopieren, Anzahl wählbar; Befehl «geschoss kopieren 4». Abbruch: Hinweis im Werkzeug zeigt die Ansicht (Umbau gelb gestrichelt).</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -710,7 +711,7 @@ function renderPlan(){
   const isS=sel===w.id||hl.has(w.id);const gX=VX.gx('walls',w);if(gX&&gX.hide)continue;// mod:ansichten
   wallPieces(w,(i,p,m)=>{
    const mat=m.l[0],I=m.I,n=I.ly.length;
-   const pc=phCol(w),lc=gX&&gX.col?gX.col:pc&&scale<=50?(w.ab?'#c9a000':pc):null;wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale>=100?'#0a84ff':gX&&gX.fill?gX.fill:pc&&scale>=100?pc:mat==='daemm'?HATCH.daemm.g:fillOf(mat)}"${gX&&gX.col?` stroke="${gX.col}"`:pc&&scale>=100?` stroke="${pc}"`:''}/>`;if(w.ab&&scale<=50)wf+=`<polygon points="${PL(p)}" fill="#f2c200" fill-opacity=".45" pointer-events="none"/>`;
+   const pc=phCol(w),lc=gX&&gX.col?gX.col:pc&&(scale<=50||w.ab)?(w.ab?'#c9a000':pc):null;/* mod:bedienung: Abbruch auch 1:100 gestrichelt */wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale>=100?'#0a84ff':gX&&gX.fill?gX.fill:pc&&scale>=100?pc:mat==='daemm'?HATCH.daemm.g:fillOf(mat)}"${gX&&gX.col?` stroke="${gX.col}"`:pc&&scale>=100?` stroke="${pc}"`:''}/>`;if(w.ab&&scale<=50)wf+=`<polygon points="${PL(p)}" fill="#f2c200" fill-opacity=".45" pointer-events="none"/>`;
    if(scale<=50&&mat==='daemm'&&!(gX&&gX.fill)){const id='c'+(ci++);cl+=`<clipPath id="${id}"><polygon points="${PL(p)}"/></clipPath>`;
     const s0=Math.min(...m.s)-.05,s1=Math.max(...m.s)+.05,st=HATCH.daemm.a*scale/1000;let dd='';
     for(let q=Math.ceil(s0/st)*st;q<s1;q+=st)dd+=`M${P(pt(I,q,I.d[i]))}L${P(pt(I,q,I.d[i+1]))}`;
@@ -785,8 +786,8 @@ function openSym(x,w,isS){
    // Öffnungsart innen: Flügel 90° offen und Aufschlag-Bogen, Scharnierseite sichtbar
    else{const sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=x.w>1.6?2:1,wf=(x.w-2*fr)/nf;
     for(let f=0;f<nf;f++){const a=lo+fr+f*wf,b=a+wf,hl=nf===2?(f===0?'l':'r'):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=pt(I,ot,f0);
-     s+=L(h0,le,lw(.18),col);const A=W2S(le),B=W2S(o0),r=wf*pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;s+=`<path d="M${A[0]} ${A[1]}A${r} ${r} 0 0 ${sw} ${B[0]} ${B[1]}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${T(1.2)} ${T(.8)}"/>`;
-     const hp=W2S(h0);s+=`<circle cx="${hp[0]}" cy="${hp[1]}" r="${Math.max(1.5,T(.6))}" fill="${col}"/>`}}}
+     s+=L(h0,le,lw(.13),col,`${T(1.2)} ${T(.8)}`);const A=W2S(le),B=W2S(o0),r=wf*pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;s+=`<path d="M${A[0]} ${A[1]}A${r} ${r} 0 0 ${sw} ${B[0]} ${B[1]}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${T(1.2)} ${T(.8)}"/>`;
+     /* mod:bedienung – Flügel und Bogen gestrichelt, ohne Scharnierpunkt (Christian 12.2026) */}}}
   // Fensterbeschriftung wie im Werkplan: braun, ausserhalb parallel zur Fassade
   const fs=T(2.0);if(fs>=5&&scale<=50&&fbs&&(chains||x.nr)){const lz=lvOf(w.lv).z,q=W2S(pt(I,x.t,I.d[n]-pm(5))),q2=W2S(pt(I,x.t,I.d[n]-pm(8.2)));let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
    const typ=x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebetür':x.sill<0.05?'Fenstertür':x.w>1.6?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
@@ -915,7 +916,7 @@ function autoDims(lv){const e=extents(lv);if(!e)return'';let s='';
   const ch=(ts,off,lab)=>{ts=uniq(ts);for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;let A=Pq(ts[i],off),B=Pq(ts[i+1],off);const o=lab?hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
     s+=dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',fmD(ts[i+1]-ts[i]),o?fmD(o.h):'')}};
   const all=[Math.min(...t2),Math.max(...t2)],o1=pm(14),dd=pm(9),u2=uniq(t2);
-  if(chains){ch(t1,o1,true);if(u2.length>2)ch(t2,o1+dd,false);ch(all,o1+dd*(u2.length>2?2:1),false)}else ch(all,o1,false)}
+  if(chains){const LL=[[t1,true]];if(u2.length>2)LL.push([t2,false]);LL.push([all,false]);const seen=new Set();let k=0;for(const [ts,lab] of LL){const key=uniq(ts).join(',');if(seen.has(key))continue;seen.add(key);ch(ts,o1+dd*k,lab);k++}}else ch(all,o1,false)}// mod:bedienung – Kette mit denselben Massen nur einmal
  return s}
 
 /* Temporäre Masse am gewählten Bauteil: Zahl anklicken, eintippen, Enter */
@@ -1624,6 +1625,7 @@ function innenmasse(lv){joints();M.dims=M.dims.filter(d=>!(d.lv===lv&&d.auto));c
    if(pts.length<2)return;const P=v=>ax===0?[v,c]:[c,v];M.dims.push({id:nid('D'),lv,auto:1,pts:pts.map(P),dir:ax===0?[1,0]:[0,1],base:ax===0?[0,c]:[c,0]});n++})}
  // Wände mit Öffnungen innen: Türen, Fenster, Ausschnitte als Kette an der Wandfläche
  for(const w of M.walls.filter(w=>w.lv===lv&&opsOf(w).length)){wandMass(w,true);n++}
+ for(const f of HOOKS.innenDone||[])n-=f(lv)||0;// mod:bedienung – doppelte Innenketten weglassen
  return n}
 function wandMass(w,auto){joints();const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length,e=extents(w.lv)||[0,0,0,0],cc=[(e[0]+e[2])/2,(e[1]+e[3])/2],side=dot(sub(cc,I.a),I.n)>0?0:n,li=side?n-1:0,sd=side?1:0;
  const pts=[pt(I,E[0].lay[li][sd],I.d[side]),pt(I,E[1].lay[li][sd],I.d[side])];opsOf(w).forEach(o=>pts.push(pt(I,o.t-o.w/2,I.d[side]),pt(I,o.t+o.w/2,I.d[side])));

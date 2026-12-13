@@ -135,7 +135,7 @@ H.planDraw.push(lv=>{let o='';const M=C.M;
   o+=`<g class="hint" pointer-events="none"><polygon points="${P.map(q=>q.join(',')).join(' ')}" fill="${ABP.un?'rgba(120,120,120,.25)':'rgba(255,196,0,.45)'}" stroke="#b38600" stroke-width="1.5" stroke-dasharray="5 3"/>`;
   for(const s of ABP.st||[]){const a=C.W2S(C.pt(I,s,I.d[0]+.12)),b=C.W2S(C.pt(I,s,I.d[n]-.12));o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#b38600" stroke-width="1"/>`}
   if(AB.first&&AB.first.w===w){const a=C.W2S(C.pt(I,AB.first.s,I.d[0]+.2)),b=C.W2S(C.pt(I,AB.first.s,I.d[n]-.2));o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ORANGE}" stroke-width="2.5"/>`}
-  const m=C.W2S(C.pt(I,(ABP.s1+ABP.s2)/2,0));o+=tip([m[0]-20,m[1]-34],(ABP.un?'bleibt bestehen ':'Abbruch ')+fm(ABP.s2-ABP.s1)+' m')+'</g>'}}
+  const m=C.W2S(C.pt(I,(ABP.s1+ABP.s2)/2,0));o+=tip([m[0]-20,m[1]-34],(ABP.un?'bleibt bestehen ':'Abbruch ')+fm(ABP.s2-ABP.s1)+' m'+(ABP.ganz?' · ganze Wand'+(ABP.fr?' (keine Anschlüsse)':''):ABP.fr?' · bis Fenster/Wandende':''))+'</g>'/* mod:bedienung */}}
  // Gummiband für Achse/Hilfslinie/Bearbeiten
  const sp=C.snapInfo,cur=sp?sp.p:LASTP;
  if(PEND&&cur){if(C.tool==='hilfsl'){const [A,B]=dist(PEND,cur)>1e-4?infLine(PEND,cur):[C.W2S(PEND),C.W2S(cur)];o+=`<line class="hint" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#3aa0ff" stroke-dasharray="7 4" pointer-events="none"/>`}
@@ -175,7 +175,9 @@ function stations(w){const I=C.info(w),out=[0,I.L];
     const X=xLine({a:w.a,b:w.b,inf:true},{a:o.a,b:o.b,inf:true});out.push(X?dot(sub(X,I.a),I.u):al)}}
   const X=xLine({a:w.a,b:w.b},{a:o.a,b:o.b});if(X){const al=dot(sub(X,I.a),I.u);if(al>.05&&al<I.L-.05)out.push(al)}}
  return [...new Set(out.map(v=>Math.round(v*1000)/1000))].sort((a,b)=>a-b)}
-function segAt(w,s){const st=stations(w);let lo=0,hi=C.info(w).L;for(const v of st){if(v<=s+1e-6)lo=v;if(v>s+1e-6){hi=v;break}}return[lo,hi,st]}
+function segAt(w,s){let st=stations(w);let fr=0;// mod:bedienung – freie Wand ohne Anschlüsse: Stück zwischen Öffnungen und Wandenden
+ if(st.length<=2){const ops=C.opsOf(w).filter(o=>!(s>=o.t-o.w/2-1e-6&&s<=o.t+o.w/2+1e-6));fr=ops.length?2:1;if(ops.length)st=[...new Set(st.concat(...ops.map(o=>[o.t-o.w/2,o.t+o.w/2])).map(v=>Math.round(v*1000)/1000))].sort((a,b)=>a-b)}
+ let lo=0,hi=C.info(w).L;for(const v of st){if(v<=s+1e-6)lo=v;if(v>s+1e-6){hi=v;break}}return[lo,hi,st,fr]}
 function snapS(w,s){const st=stations(w),tol=10/C.pv.s;for(const o of C.opsOf(w))st.push(o.t-o.w/2,o.t+o.w/2);
  let b=null,bd=tol*1.2;for(const v of st)if(Math.abs(v-s)<bd){bd=Math.abs(v-s);b=v}if(b!=null)return b;const g=C.gs();return Math.round(s/g)*g}
 function wallUnder(e,p){const id=C.hitId(e);if(id&&C.kindOf(id)==='wall')return C.findAny(id);if(id&&['open','stair','kamin'].includes(C.kindOf(id)))return null;const h=C.wallAt(p,.05);return h?h.w:null}
@@ -196,7 +198,7 @@ function markRange(w,s1,s2){const L=C.info(w).L;if(s1>s2)[s1,s2]=[s2,s1];s1=Math
  C.say(un?'Wandstück '+fm(s2-s1)+' m bleibt bestehen.':'Wandstück '+fm(s2-s1)+' m als Abbruch markiert (gelb). Die Wand ist dort geteilt.');return piece}
 H.toolOpt.push(t=>{
  if(t==='abbr')return '<h4>Wand abbrechen</h4><div class="seg">'+[['abschnitt','Stück'],['punkte','2 Punkte'],['ganz','Ganz']].map(([k,n])=>`<button data-abm="${k}" class="${AB.mode===k?'on':''}">${n}</button>`).join('')+'</div><p class="sub">'+
-  ({abschnitt:'Klick auf eine Wand: nur das Stück bis zu den nächsten Anschlüssen.',punkte:'Anfang und Ende auf der Wand anklicken; rastet an Anschlüssen, Ecken und Fenstern.',ganz:'Klick markiert die ganze Wand.'})[AB.mode]+'</p>';
+  ({abschnitt:'Klick auf eine Wand: nur das Stück bis zu den nächsten Anschlüssen. Freie Wand: bis zum nächsten Fenster, sonst ganze Wand.',punkte:'Anfang und Ende auf der Wand anklicken; rastet an Anschlüssen, Ecken und Fenstern.',ganz:'Klick markiert die ganze Wand.'})[AB.mode]+'</p>';
  if(t==='wall')return '<h4>Winkelfang</h4><div class="seg">'+[[15,'15°'],[45,'45°'],[90,'90°'],[0,'frei']].map(([k,n])=>`<button data-wfang="${k}" class="${F.step===k?'on':''}">${n}</button>`).join('')+'</div><p class="sub">'+(F.lock!=null?'Winkel '+fmA(F.lock)+' gehalten («winkel frei» löst). ':'')+'Tippen: «4.20&lt;30» oder «L 4.20 W 30» = Länge und Winkel (0° = Osten, gegen den Uhrzeigersinn). Alt = frei.</p>';
  if(t==='achse')return '<h4>Achsraster</h4><p class="sub">Zwei Punkte klicken. Senkrechte Achsen heissen 1, 2, 3, waagrechte A, B, C. Befehl «Achsraster 4 3 5.00» setzt ein ganzes Raster.</p>';
  if(t==='hilfsl')return '<h4>Hilfslinie</h4><p class="sub">Zwei Punkte klicken oder ziehen. Unendlich lang, fangbar, nicht im Druck. «Hilfslinien löschen» entfernt alle im Geschoss.</p>';
@@ -215,7 +217,7 @@ H.down.push((e,p)=>{if(C.viewMode!=='plan'||e.button!==0)return false;
  if(C.tool==='achse'||C.tool==='hilfsl'){const q=snapAt(p);if(!PEND){PEND=q;C.drawPts=[q];DOWN={x:e.clientX,y:e.clientY}}else{C.drawPts=[];finishLine(q)}C.renderPlan();return true}
  if(C.tool==='abbr'&&AB.mode!=='ganz'){const w=wallUnder(e,p);if(!w){AB.first=null;return false}
   const s=sOf(w,p);
-  if(AB.mode==='abschnitt'){const [lo,hi]=segAt(w,s);ABP=null;markRange(w,lo,hi);return true}
+  if(AB.mode==='abschnitt'){const [lo,hi,,fr]=segAt(w,s);ABP=null;const L=C.info(w).L,un=!!w.ab;markRange(w,lo,hi);if(fr&&!un)C.say(fr===1||(lo<.05&&hi>L-.05)?'Freie Wand ohne Anschlüsse: ganze Wand '+fm(hi-lo)+' m als Abbruch markiert (gelb gestrichelt). Für ein Teilstück «2 Punkte» wählen.':'Wand ohne Anschlüsse: Stück '+fm(hi-lo)+' m bis zum nächsten Fenster bzw. Wandende als Abbruch markiert (gelb gestrichelt).');return true}// mod:bedienung Meldung
   const sn=snapS(w,s);if(!AB.first||AB.first.w!==w){AB.first={w,s:sn};C.say('Anfang gesetzt ('+fm(sn)+' m ab Wandende). Jetzt das Ende auf derselben Wand anklicken.');C.renderPlan();return true}
   const a=AB.first.s;AB.first=null;ABP=null;markRange(w,a,sn);return true}
  return false});
@@ -223,7 +225,7 @@ H.move.push((e,p)=>{LASTP=p;if(C.viewMode!=='plan'||C.panSt)return false;
  if(FX){C.cursor=p;snapAt(p);C.renderPlan();return true}
  if(C.tool==='achse'||C.tool==='hilfsl'){C.cursor=p;snapAt(p);C.preview=null;C.renderPlan();return true}
  if(C.tool==='abbr'){ABP=null;const w=AB.mode==='ganz'?null:C.wallAt(p,.05)&&C.wallAt(p,.05).w;if(w){const s=sOf(w,p);
-   if(AB.mode==='abschnitt'){const [lo,hi,st]=segAt(w,s);ABP={w,s1:lo,s2:hi,st,un:!!w.ab}}
+   if(AB.mode==='abschnitt'){const [lo,hi,st,fr]=segAt(w,s);ABP={w,s1:lo,s2:hi,st,un:!!w.ab,fr,ganz:lo<.05&&hi>C.info(w).L-.05}}
    else{const sn=snapS(w,s);if(AB.first&&AB.first.w===w)ABP={w,s1:Math.min(AB.first.s,sn),s2:Math.max(AB.first.s,sn),st:stations(w),un:!!w.ab};else ABP={w,s1:Math.max(0,sn-.01),s2:sn+.01,st:stations(w),un:!!w.ab}}}
   return false}
  return false});

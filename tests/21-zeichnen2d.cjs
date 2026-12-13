@@ -31,7 +31,7 @@ await p.fill('#props [data-zk="txt"]','Sichtbeton');await p.press('#props [data-
 ok(await p.evaluate(()=>CAD.M.zeich.some(e=>e.t==='text'&&e.txt==='Sichtbeton')),'Text');
 ok(await n('zeich')===7,'Anzahl Zeichnungen '+await n('zeich'));
 // Symbol: Taste Y, Palette rechts
-await p.mouse.click(700,20).catch(()=>{});await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
+await p.click('header .brand').catch(()=>{});/* mod:bedienung: Kopfzeile neu verteilt, neutral klicken */await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
 ok(await p.locator('#props [data-zsym="wc"]').count()===1,'Palette fehlt');
 await p.click('#props [data-zsym="lavabo"]');await klick([4.5,7.3]);
 await p.click('#props [data-zsym="bett160"]').catch(()=>{});await p.waitForTimeout(100);
