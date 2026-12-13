@@ -24,3 +24,4 @@ import './kontext.js';
 import './inline.js';
 import './symbole.js';
 import './raster.js';
+import './importe.js';
