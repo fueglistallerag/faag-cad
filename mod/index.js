@@ -35,3 +35,4 @@ import './einbau.js';
 import './bearbeiten.js';
 import './aufschlag.js';
 import './praezis.js';
+import './brandschutz2.js';
