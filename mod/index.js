@@ -9,3 +9,4 @@ import './pruefung.js';
 import './team.js';
 import './planausgabe.js';
 import './gelaende.js';
+import './details.js';
