@@ -2,7 +2,7 @@
 // three.js kommt aus /tmp/three/package (npm pack three@0.170.0), falls vorhanden, sonst vom CDN.
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
-const TYP={'.html':'text/html','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.css':'text/css','.dxf':'text/plain','.pdf':'application/pdf'};
+const TYP={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.css':'text/css','.dxf':'text/plain','.pdf':'application/pdf'};
 function server(){return new Promise(res=>{const s=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYP[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});s.listen(0,'127.0.0.1',()=>res(s))})}
 async function oeffnen(opts={}){
  const {chromium}=require('playwright');

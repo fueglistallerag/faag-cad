@@ -22,15 +22,33 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------- Speicher ---------- */
 const list=(lv=C.M.cur)=>UL[lv]||(UL[lv]=[]);
 const cur=()=>{for(const k in UL){const u=UL[k].find(x=>x.id===act);if(u)return u}return null};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(UL,(k,v)=>k.startsWith('_')?undefined:v))}catch(e){C.say('Die Unterlage ist zu gross zum Speichern im Browser – sie bleibt bis zum Neuladen.')}}
-function load(){try{const s=localStorage.getItem(KEY);if(s)UL=JSON.parse(s)||{}}catch(e){UL={}}for(const k in UL)for(const u of UL[k])prep(u)}
-function prep(u){if(u.kind==='img'&&u.img&&!u._url){try{const b=dataBlob(u.img.src);u._url=URL.createObjectURL(b)}catch(e){u._url=u.img.src}}}
+// mod:importe – Bilder (PDF-Seiten, Scans) in IndexedDB statt localStorage (dort nur ~5 MB), Rest wie bisher
+let IDBOK=null,idbP=null;
+function idb(){return idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('bzcad-unterlage',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+async function idbDo(mode,f){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('img',mode),q=f(t.objectStore('img'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const imgKey=u=>u.img.src.length+'|'+(u.page||0);
+function save(){const out={},put=[];
+ for(const k in UL)out[k]=UL[k].map(u=>{const o={};for(const q in u)if(!q.startsWith('_'))o[q]=u[q];
+  if(u.kind==='img'&&u.img&&u.img.src&&IDBOK!==false){o.img={...u.img,src:'idb:'+u.id};if(u._idb!==imgKey(u))put.push(u)}return o});
+ try{localStorage.setItem(KEY,JSON.stringify(out))}catch(e){C.say('Die Unterlage ist zu gross zum Speichern im Browser – sie bleibt bis zum Neuladen sichtbar.')}
+ if(put.length)Promise.all(put.map(u=>{const key=imgKey(u);return idbDo('readwrite',st=>st.put(u.img.src,u.id)).then(()=>{u._idb=key;IDBOK=true})}))
+  .catch(()=>{IDBOK=false;save()})}
+function load(){try{const s=localStorage.getItem(KEY);if(s)UL=JSON.parse(s)||{}}catch(e){UL={}}
+ for(const k in UL)for(const u of UL[k]){if(u.kind==='img'&&u.img&&String(u.img.src).startsWith('idb:')){u.img.src=null;
+   idbDo('readonly',st=>st.get(u.id)).then(v=>{if(!v)return;u.img.src=v;u._idb=imgKey(u);prep(u);C.renderPlan()}).catch(()=>{})}
+  else prep(u)}}
+function prep(u){if(u.kind==='img'&&u.img&&u.img.src&&!u._url){if(BLOBIMG===false){u._url=u.img.src;return}try{const b=dataBlob(u.img.src);u._url=URL.createObjectURL(b)}catch(e){u._url=u.img.src}
+ if(BLOBIMG===null&&u._url.startsWith('blob:'))blobCheck(u._url)}}
+// mod:importe – zeigt der Browser blob:-Bilder nicht (Artifact-Sandbox, CSP img-src), data:-Adressen nehmen
+let BLOBIMG=null,BLOBT=null;
+function blobCheck(url){if(BLOBT)return;BLOBT=1;const i=new Image();i.onload=()=>{BLOBIMG=true};i.onerror=()=>{BLOBIMG=false;for(const k in UL)for(const u of UL[k])if(u._url&&u._url.startsWith('blob:')){URL.revokeObjectURL(u._url);u._url=u.img.src}C.renderPlan()};i.src=url}
 function dataBlob(d){const [h,b]=d.split(',');const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})}
 
 /* ---------- Transformation Datei -> Modell: m = t + s·R(r)·f ---------- */
 const F2M=(u,f)=>{const c=Math.cos(u.r),s=Math.sin(u.r);return[u.t[0]+u.s*(c*f[0]-s*f[1]),u.t[1]+u.s*(s*f[0]+c*f[1])]};
 const M2F=(u,m)=>{const d=mul(sub(m,u.t),1/u.s),c=Math.cos(-u.r),s=Math.sin(-u.r);return[c*d[0]-s*d[1],s*d[0]+c*d[1]]};
-function scrMatrix(u){const o=C.W2S(F2M(u,[0,0])),x=C.W2S(F2M(u,[1,0])),y=C.W2S(F2M(u,[0,1]));return[x[0]-o[0],x[1]-o[1],y[0]-o[0],y[1]-o[1],o[0],o[1]]}
+// mod:importe: Bildpunkte laufen nach unten (Datei y = −py), sonst stand das Bild gespiegelt neben dem Plan
+function scrMatrix(u){const o=C.W2S(F2M(u,[0,0])),x=C.W2S(F2M(u,[1,0])),y=C.W2S(F2M(u,[0,u.kind==='img'?-1:1]));return[x[0]-o[0],x[1]-o[1],y[0]-o[0],y[1]-o[1],o[0],o[1]]}
 // Bild: Dateikoordinaten = [px, -py]
 function fileBox(u){if(u.kind==='img')return[0,-u.img.h,u.img.w,0];return u.dxf.bb}
 function modelBox(u){const b=fileBox(u),q=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(p=>F2M(u,p));return[Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))]}
@@ -93,24 +111,34 @@ function bulge(a,b,bu){const th=4*Math.atan(bu),ch=len(sub(b,a));if(ch<1e-9)retu
 function mainAngle(ents){let x=0,y=0;for(const e of ents){if(e.x||e.a)continue;for(let i=0;i+1<e.p.length;i++){const d=sub(e.p[i+1],e.p[i]),l=len(d);if(l<.2)continue;const a=Math.atan2(d[1],d[0])*4;x+=l*Math.cos(a);y+=l*Math.sin(a)}}return Math.atan2(y,x)/4}
 
 /* ---------- Dateien laden ---------- */
+// mod:importe – Fortschritt, klare Meldungen, nicht unterstützte Formate mit Hinweis
+let BUSY='';
+function busy(t){BUSY=t||'';if(t)C.say(t);if(box)panel()}
+const KB=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 async function loadFile(file){
  if(C.viewMode!=='plan')C.setView('plan');
  if(C.tool!=='unterlage')C.setTool('unterlage');
  const name=file.name||'Unterlage',ext=name.toLowerCase().split('.').pop();
  const base={id:'U'+Date.now().toString(36)+Math.floor(Math.random()*1e4),lv:C.M.cur,name,vis:true,lock:false,op:.5,s:1,r:0,t:[0,0]};
+ let step='';
  try{
-  if(ext==='dxf'){const d=parseDXF(await file.text());if(!d)return C.say('In dieser DXF-Datei habe ich keine Linien gefunden.');
-   const u={...base,kind:'dxf',dxf:d,cal:true};const a=mainAngle(d.ents);u.r=Math.abs(a)>.003?-a:0;place(u);add1(u);
+  if(ext==='dwg')return busy(),C.say(`«${esc(name)}» ist eine DWG-Datei. DWG kann der Browser nicht lesen – bitte im CAD als **DXF** (oder als PDF) exportieren und dann laden.`);
+  if(['rvt','rfa','pln','pla','tpl','ifc','ifczip'].includes(ext)){busy();if(ext==='ifc'&&C.importe&&C.importe.oeffnen)return C.importe.oeffnen(file);return C.say(C.importe&&C.importe.hinweis?C.importe.hinweis(ext):'Revit/Archicad: bitte als IFC exportieren und über «IFC übernehmen» laden.')}
+  if(ext==='dxf'){step='DXF lesen';busy(`Lese DXF «${esc(name)}» (${KB(file.size)}) …`);const d=parseDXF(await file.text());if(!d)return busy(),C.say('In dieser DXF-Datei habe ich keine Linien gefunden.');
+   const u={...base,kind:'dxf',dxf:d,cal:true};const a=mainAngle(d.ents);u.r=Math.abs(a)>.003?-a:0;place(u);busy();add1(u);
    C.say(`DXF «${esc(name)}» als Unterlage im ${C.M.cur}: ${d.ents.length} Elemente, ${Object.keys(d.layers).length} Layer`+(u.r?`, um ${(u.r*180/Math.PI).toFixed(1)}° gedreht (rechtwinklig ausgerichtet)`:'')+'. Jetzt «Wände erkennen» oder darüber zeichnen.');}
-  else if(ext==='pdf'){const buf=await file.arrayBuffer();const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;
-   const u={...base,kind:'img',page:1,pages:doc.numPages,msst:100,cal:true};pdfDoc[u.id]=doc;await pdfPage(u,1);place(u);add1(u);
+  else if(ext==='pdf'){step='PDF-Leser laden';busy(`Lade PDF-Leser für «${esc(name)}» …`);const buf=await file.arrayBuffer();const lib=await pdfLib();
+   step='PDF öffnen';busy(`Öffne PDF «${esc(name)}» (${KB(file.size)}) …`);const doc=await withTO(lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,60000,'PDF öffnet nicht');
+   const u={...base,kind:'img',page:1,pages:doc.numPages,msst:100,cal:true};pdfDoc[u.id]=doc;
+   step='Seite zeichnen';busy(`Lädt PDF Seite 1 von ${doc.numPages} …`);await withTO(pdfPage(u,1),90000,'Seite lässt sich nicht zeichnen');place(u);busy();add1(u);
    C.say(`PDF «${esc(name)}» Seite 1 von ${doc.numPages} als Unterlage (Massstab 1:100 angenommen – links anpassen oder über zwei Punkte setzen).`)}
-  else if(/^(png|jpe?g|gif|webp|bmp)$/.test(ext)||(file.type||'').startsWith('image/')){const src=await shrink(await readURL(file));const im=await imgOf(src);
+  else if(/^(png|jpe?g|gif|webp|bmp)$/.test(ext)||(file.type||'').startsWith('image/')){step='Bild lesen';busy(`Lese Bild «${esc(name)}» (${KB(file.size)}) …`);const src=await shrink(await readURL(file));const im=await imgOf(src);
    const u={...base,kind:'img',img:{src,w:im.naturalWidth,h:im.naturalHeight},cal:false};
-   const e=C.extents(C.M.cur);u.s=e?Math.max(e[2]-e[0],e[3]-e[1])*1.3/Math.max(u.img.w,u.img.h):20/Math.max(u.img.w,u.img.h);place(u);add1(u);
+   const e=C.extents(C.M.cur);u.s=e?Math.max(e[2]-e[0],e[3]-e[1])*1.3/Math.max(u.img.w,u.img.h):20/Math.max(u.img.w,u.img.h);place(u);busy();add1(u);
    C.say(`Bild «${esc(name)}» als Unterlage. Zuerst den Massstab setzen: «Massstab» anklicken, zwei Punkte mit bekannter Länge wählen.`)}
-  else C.say('Dieses Format kenne ich nicht. Möglich sind DXF, PDF, PNG und JPG.');
- }catch(e){console.warn(e);C.say('Die Datei liess sich nicht lesen'+(ext==='pdf'?' (PDF-Leser nicht erreichbar?)':'')+'.')}
+  else{busy();C.say(`Das Format «.${esc(ext)}» kenne ich nicht. Möglich sind DXF, PDF, PNG und JPG (DWG bitte als DXF exportieren).`)}
+ }catch(e){console.warn(e);busy();const m=String(e&&e.message||e||'');
+  C.say(`Die Datei «${esc(name)}» liess sich nicht laden (${esc(step||'lesen')}${m?': '+esc(m.slice(0,120)):''}).`+(ext==='pdf'?' Tipp: PDF als PNG speichern und das Bild laden.':''))}
 }
 function add1(u){prep(u);list(u.lv).push(u);act=u.id;det=null;mode=null;pts=[];save();fitTo(u);panel();C.renderPlan()}
 function place(u){u.t=[0,0];const b=modelBox(u),e=C.extents(C.M.cur);
@@ -118,9 +146,21 @@ function place(u){u.t=[0,0];const b=modelBox(u),e=C.extents(C.M.cur);
 const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 const imgOf=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 async function shrink(src,max=4000){const im=await imgOf(src);const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));if(k>=1)return src;const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}
-// pdf.js als Text holen und über eine Blob-Adresse laden (gleicher Ursprung auch für den Worker)
+// mod:importe – pdf.js so laden, dass es auch im claude.ai-Artifact geht (Christian 13.12.2026: «Bestandesplan reinladen
+// … er kann öffnen, anwählen, aber es lädt nachher nichts rein»). Dort sind fetch() zum CDN, fremde Worker und blob:-Bilder
+// gesperrt. Darum: Modul direkt vom CDN importieren (wie three.js), Worker nur wenn er wirklich antwortet, sonst pdf.js im
+// Hauptthread (globalThis.pdfjsWorker), Bilder notfalls als data:-Adresse.
 const blobJS=async u=>URL.createObjectURL(new Blob([await (await fetch(u)).text()],{type:'text/javascript'}));
-let PDFL=null;async function pdfLib(){if(PDFL)return PDFL;const m=await import(await blobJS(PDFJS+'pdf.min.mjs'));m.GlobalWorkerOptions.workerSrc=await blobJS(PDFJS+'pdf.worker.min.mjs');PDFL=m;return m}
+const withTO=(pr,ms,m)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(m||'Zeitüberschreitung')),ms))]);
+async function imp(u){try{return await import(u)}catch(e){return await import(await blobJS(u))}}
+let PDFL=null,PDFMODE='';
+function pdfLib(){if(PDFL)return PDFL;return PDFL=(async()=>{const m=await withTO(imp(PDFJS+'pdf.min.mjs'),30000,'PDF-Leser lädt nicht');
+ // 1) eigener Worker aus Blob (schnell)  2) sonst pdf.js im Hauptthread
+ let w=null;try{const src=await blobJS(PDFJS+'pdf.worker.min.mjs');w=new Worker(src,{type:'module'});
+  await withTO(new Promise((res,rej)=>{w.addEventListener('message',res,{once:true});w.addEventListener('error',rej,{once:true})}),8000);
+  m.GlobalWorkerOptions.workerPort=w;PDFMODE='worker'}catch(e){try{w&&w.terminate()}catch(_){}
+  if(!globalThis.pdfjsWorker)globalThis.pdfjsWorker=await withTO(imp(PDFJS+'pdf.worker.min.mjs'),30000,'PDF-Leser lädt nicht');PDFMODE='haupt'}
+ return m})().catch(e=>{PDFL=null;throw e})}
 const PT=.0254/72;// 1 pt in Metern auf Papier
 async function pdfPage(u,n){const doc=pdfDoc[u.id];if(!doc)return false;const pg=await doc.getPage(n);const v0=pg.getViewport({scale:1});const k=Math.min(4,3000/Math.max(v0.width,v0.height));const vp=pg.getViewport({scale:k});
  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
@@ -130,7 +170,7 @@ async function pdfPage(u,n){const doc=pdfDoc[u.id];if(!doc)return false;const pg
 function underSvg(lv){
  let o='';
  for(const u of UL[lv]||[]){if(!u.vis)continue;const m=scrMatrix(u).map(x=>+x.toFixed(4)).join(' ');
-  if(u.kind==='img'&&u.img)o+=`<image data-ul="${u.id}" href="${u._url||u.img.src}" width="${u.img.w}" height="${u.img.h}" preserveAspectRatio="none" transform="matrix(${m})" opacity="${u.op}" pointer-events="none"/>`;
+  if(u.kind==='img'&&u.img&&(u._url||u.img.src))o+=`<image data-ul="${u.id}" href="${u._url||u.img.src}" width="${u.img.w}" height="${u.img.h}" preserveAspectRatio="none" transform="matrix(${m})" opacity="${u.op}" pointer-events="none"/>`;
   else if(u.kind==='dxf'){const by={};for(const e of u.dxf.ents){if(e.x||!u.dxf.layers[e.l]||!u.dxf.layers[e.l].on)continue;let d='M'+e.p.map(p=>p[0].toFixed(3)+' '+p[1].toFixed(3)).join('L');if(e.c)d+='Z';by[e.l]=(by[e.l]||'')+d}
    o+=`<g data-ul="${u.id}" transform="matrix(${m})" fill="none" stroke="${act===u.id&&C.tool==='unterlage'?'#3b6fb6':'#5a6b80'}" stroke-width="1" opacity="${Math.min(1,u.op+.25)}" pointer-events="none">`+Object.entries(by).map(([l,d])=>`<path data-lay="${esc(l)}" d="${d}" vector-effect="non-scaling-stroke"/>`).join('')+'</g>';
    for(const e of u.dxf.ents){if(!e.x||!u.dxf.layers[e.l]||!u.dxf.layers[e.l].on)continue;const fs=e.h*u.s*C.pv.s;if(fs<3)continue;const c=C.W2S(F2M(u,e.p[0]));
@@ -200,13 +240,13 @@ function panel(){
 #ulp button.on{background:#dbe7ff;border-color:#3b6fb6}#ulp button.go{background:#1f6feb;color:#fff;border-color:#1f6feb}#ulp .u{border:1px solid #e4e6ea;border-radius:8px;padding:5px 6px;margin:4px 0;cursor:pointer}#ulp .u.on{border-color:#3b6fb6;background:#f3f7ff}
 #ulp .ly{max-height:110px;overflow:auto;border:1px solid #eee;border-radius:6px;padding:3px}#ulp .ly label{display:block;white-space:nowrap}#ulp small{color:#667}#ulp .warn{color:#b35c00}#ulp input[type=number]{width:70px}#ulp .det{background:#f8f9fb;border-radius:8px;padding:6px;margin-top:6px}`;
   document.head.appendChild(st);
-  const fi=document.createElement('input');fi.type='file';fi.id='ul_file';fi.accept='.dxf,.pdf,.png,.jpg,.jpeg,.gif,.webp,image/*,application/pdf';fi.style.display='none';fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)loadFile(f)};document.body.appendChild(fi);
+  const fi=document.createElement('input');fi.type='file';fi.id='ul_file';fi.accept='.dxf,.pdf,.png,.jpg,.jpeg,.gif,.webp,.dwg,.ifc,.rvt,.pln,image/*,application/pdf';fi.style.display='none';fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)loadFile(f)};document.body.appendChild(fi);
   box.addEventListener('click',onClick);box.addEventListener('change',onChange);box.addEventListener('input',onInput);
   box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ul_len'){e.preventDefault();applyLen()}});
  }
  const on=C.tool==='unterlage'&&C.viewMode==='plan';box.style.display=on?'block':'none';if(!on)return;
  const lv=C.M.cur,L=list(lv);if(act&&!L.some(u=>u.id===act))act=L.length?L[L.length-1].id:null;if(!act&&L.length)act=L[L.length-1].id;const u=cur();
- let h=`<h4>Unterlage · ${esc(C.lvOf(lv).name)}</h4><div class="r"><button data-u="laden" class="go">Datei laden …</button></div><small>DXF, PDF, PNG oder JPG – oder Datei auf den Plan ziehen.</small>`;
+ let h=`<h4>Unterlage · ${esc(C.lvOf(lv).name)}</h4><div class="r"><button data-u="laden" class="go">Datei laden …</button></div><small>DXF, PDF, PNG oder JPG – oder Datei auf den Plan ziehen.</small>`+(BUSY?`<div class="warn" id="ul_busy">${esc(BUSY)}</div>`:'');
  for(const x of L)h+=`<div class="u ${x.id===act?'on':''}" data-u="wahl" data-id="${x.id}"><b>${esc(x.name)}</b> <small>${x.kind==='dxf'?'DXF':x.pages?'PDF S. '+x.page:'Bild'}${x.vis?'':' · aus'}${x.lock?' · gesperrt':''}</small></div>`;
  if(u){
   h+=`<div class="r"><button data-u="vis">${u.vis?'Ausblenden':'Einblenden'}</button><button data-u="lock" class="${u.lock?'on':''}">${u.lock?'Entsperren':'Sperren'}</button><button data-u="del">Löschen</button></div>`;
@@ -226,11 +266,11 @@ function panel(){
 function cnt(){const w=det.walls;return{w:w.length,aw:w.filter(x=>x.type.startsWith('AW')).length,iw:w.filter(x=>!x.type.startsWith('AW')).length,o:det.open.length,f:det.open.filter(x=>x.kind==='fenster').length,t:det.open.filter(x=>x.kind==='tuer').length}}
 function onClick(e){const b=e.target.closest('[data-u]');if(!b||b.disabled)return;const k=b.dataset.u,u=cur();
  if(k==='laden'){document.querySelector('#ul_file').click();return}
- if(k==='wahl'){act=b.dataset.id;mode=null;pts=[];panel();C.renderPlan();return}
+ if(k==='wahl'){act=b.dataset.id;mode=null;pts=[];const w=cur();if(w&&w.vis)fitTo(w);/* mod:importe: gewählte Unterlage zeigen */panel();C.renderPlan();return}
  if(!u)return;
  if(k==='vis'){u.vis=!u.vis;save()}
  if(k==='lock'){u.lock=!u.lock;if(u.lock){mode=null;pts=[]}save();C.say(u.lock?'Unterlage gesperrt – sie lässt sich nicht mehr verschieben.':'Unterlage entsperrt.')}
- if(k==='del'){const L=list(u.lv);L.splice(L.indexOf(u),1);delete pdfDoc[u.id];act=null;det=null;mode=null;pts=[];save();C.say('Unterlage gelöscht. Erkannte und übernommene Wände bleiben.')}
+ if(k==='del'){const L=list(u.lv);L.splice(L.indexOf(u),1);delete pdfDoc[u.id];idbDo('readwrite',st=>st.delete(u.id)).catch(()=>{});/* mod:importe */act=null;det=null;mode=null;pts=[];save();C.say('Unterlage gelöscht. Erkannte und übernommene Wände bleiben.')}
  if(k==='mass'||k==='move'||k==='rot'){mode=mode===k?null:k;pts=[];if(mode&&!u.vis)u.vis=true}
  if(k==='len'){applyLen();return}
  if(k==='erk'){erkennen(u).then(r=>{if(r)C.say(r)});return}
