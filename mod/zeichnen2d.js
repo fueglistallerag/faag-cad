@@ -69,7 +69,16 @@ const SYM={
  lampe:{g:'Elektro',n:'Leuchte (Decke)',el:1,draw:(s)=>{const c=s/2,r=s*.4,k=r*.707;return[['c',c,c,r,0],L([[c-k,c-k],[c+k,c+k]],0),L([[c+k,c-k],[c-k,c+k]],0)]}},
  verteiler:{g:'Elektro',n:'Elektroverteilung',el:1,draw:(s)=>[R(0,0,s*1.4,s*.5),F([[0,0],[s*1.4,0],[0,s*.5]])]},
  pp:{g:'Parkplätze',n:'Parkplatz Auto 2.50×5.00 (VSS)',w:2.5,d:5,draw:()=>[R(0,0,2.5,5),R(.35,.3,1.8,4.4,1,.4),L([[.45,1.5],[2.05,1.5]],0,1),L([[.45,3.7],[2.05,3.7]],0,1)]},
- velo:{g:'Parkplätze',n:'Veloabstellplatz 0.60×1.80',w:.6,d:1.8,draw:()=>[R(0,0,.6,1.8,1),['c',.3,.38,.3,1],['c',.3,1.42,.3,1],L([[.3,.38],[.3,1.0],[.3,1.42]],0,1)]}
+ velo:{g:'Parkplätze',n:'Veloabstellplatz 0.60×1.80',w:.6,d:1.8,draw:()=>[R(0,0,.6,1.8,1),['c',.3,.38,.3,1],['c',.3,1.42,.3,1],L([[.3,.38],[.3,1.0],[.3,1.42]],0,1)]},
+ // Haustechnik nach SIA 400 (Ausführungsplan): Dachwasser, Aussenhahn, Speier, Abläufe, Kernbohrung, Schächte – mod:huelle
+ rw:{g:'Haustechnik (SIA 400)',n:'Regenwasser-Fallrohr Ø 100 (RW)',w:.1,d:.1,draw:()=>[['c',.05,.05,.05,0],Tt(.05,-.12,'RW',.1)]},
+ da:{g:'Haustechnik (SIA 400)',n:'Dachwasserablauf (DA)',w:.3,d:.3,draw:()=>[R(0,0,.3,.3),['c',.15,.15,.08,1],L([[.09,.09],[.21,.21]],0,1),L([[.21,.09],[.09,.21]],0,1),Tt(.15,-.12,'DA',.1)]},
+ ah:{g:'Haustechnik (SIA 400)',n:'Aussenhahn / Gartenventil (AH)',w:.16,d:.2,draw:()=>[L([[.08,0],[.08,.09]],0),['c',.08,.13,.045,0],F([[.05,.13],[.11,.13],[.08,.17]]),Tt(.08,.32,'AH',.09)]},
+ speier:{g:'Haustechnik (SIA 400)',n:'Speier / Notüberlauf (NÜ)',w:.12,d:.4,draw:()=>[R(0,0,.12,.4),L([[.06,.06],[.06,.34]],0,1),L([[.02,.27],[.06,.34],[.1,.27]],0,1),Tt(.06,.55,'NÜ',.09)]},
+ ba:{g:'Haustechnik (SIA 400)',n:'Bodenablauf (BA)',w:.15,d:.15,draw:()=>[R(0,0,.15,.15),['c',.075,.075,.045,1],L([[.02,.02],[.13,.13]],0,1),L([[.13,.02],[.02,.13]],0,1),Tt(.075,.3,'BA',.08)]},
+ kb:{g:'Haustechnik (SIA 400)',n:'Kernbohrung / Lüftungsauslass Ø 150 (KB)',w:.15,d:.15,draw:()=>[['c',.075,.075,.075,0],L([[.022,.022],[.128,.128]],0,1),L([[.128,.022],[.022,.128]],0,1),Tt(.075,.3,'KB',.08)]},
+ ks:{g:'Haustechnik (SIA 400)',n:'Kontrollschacht Ø 80 (KS)',w:.8,d:.8,draw:()=>[R(0,0,.8,.8),['c',.4,.4,.3,1],Tt(.4,.4,'KS',.14)]},
+ is:{g:'Haustechnik (SIA 400)',n:'Installationsschacht (IS)',w:.4,d:.4,vw:1,draw:(w)=>[R(0,0,w,.4),L([[0,0],[w,.4]],0,1),L([[w,0],[0,.4]],0,1),Tt(w/2,.55,'IS',.09)]}
 };
 const symSize=e=>{const S=SYM[e.s];if(!S)return[.5,.5];if(S.el){const s=Math.max(.12,C.pm(4));return[S.n.startsWith('Elektroverteilung')?s*1.4:s,S.n.startsWith('Elektroverteilung')?s*.5:s]}return[S.vw&&e.w?e.w:S.w,S.d]};
 function symXf(e){const [w,d]=symSize(e),a=(e.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1;

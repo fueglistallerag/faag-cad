@@ -1,0 +1,326 @@
+// Gebäudehülle: Terrasse / Flachdach über vorspringenden Geschossen, Fallrohre an der Fassade (Bauteile),
+// Bodenplatte und Decken unter dem ganzen Umriss (kein Rasen im Haus), Dachuntersicht und Stirnbrett in 3D.
+// Daten: C.M.terrasse (GT…, je Geschoss mit Terrasse: Belag, Rand, Aufbau) und C.M.fallrohr (GR…, Lage an der Fassade).
+// Für andere Module: C.huelle.ana() (Umriss je Geschoss, Terrassen), C.huelle.pipes() (Fallrohre mit z-Bereich und Rinnenstutzen),
+// C.huelleIn([x,y]) (Punkt im Gebäude auf Terrain), C.huelle.terr(lvId) (Terrassen eines Geschosses mit Koten).
+const C=window.CAD,THREE=C.THREE,STX=C.STX;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
+const nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
+const $=s=>document.querySelector(s),esc=s=>C.esc(s),fm=x=>C.fm(x);
+C.KINDS.push('terrasse','fallrohr');
+C.XK.push({k:'terrasse',pre:'GT',name:'Terrasse'},{k:'fallrohr',pre:'GR',name:'Fallrohr'});
+C.HOOKS.start.push(()=>{const M=C.M;for(const k of ['terrasse','fallrohr']){if(M.store)M.store[k]=M.store[k]||[];M[k]=M[k]||[]}if(!M.huelle)M.huelle={done:[]}});
+
+/* ---------- Umriss je Geschoss: Zellraster aus allen Ecken, Füllung von aussen ---------- */
+const r4=v=>Math.round(v*1e4)/1e4;
+const TD={belag:'platten',rand:'gelaender',auf:.30,abs:.03,tief:1,gef:1.5};
+const BELAG={platten:'Platten auf Stelzlager (begehbar)',kies:'Kies (nicht begehbar)',gruen:'extensiv begrünt'};
+const RAND={gelaender:'Dachrand + Geländer',bruestung:'Brüstung massiv',dachrand:'Dachrand (ohne Absturzsicherung)'};
+function parts(id){const out=[],M=C.M;
+ for(const w of M.walls.filter(w=>w.lv===id)){const I=C.infC.get(w.id);if(!I)continue;const ex=C.WT[w.type].layers.some(l=>l[0]==='daemm')?2:3;
+  C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}));const n=I.ly.length;
+  for(const o of C.opsOf(w))out.push({p:[C.pt(I,o.t-o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[n]),C.pt(I,o.t-o.w/2,I.d[n])],t:ex,w})}
+ for(const r of M.rooms.filter(r=>r.lv===id))out.push({p:r.poly,t:1});
+ out.forEach(o=>o.b=C.bbox(o.p));return out}
+function axis(vals){const a=[...new Set(vals.map(r4))].sort((x,y)=>x-y),u=[];for(const v of a)if(!u.length||v-u[u.length-1]>.003)u.push(v);
+ if(!u.length)return u;const o=[u[0]-.3];for(let i=0;i<u.length;i++){if(i){const g=u[i]-u[i-1],n=Math.ceil(g/.1-1e-9);for(let k=1;k<n;k++)o.push(u[i-1]+g*k/n)}o.push(u[i])}o.push(u[u.length-1]+.3);return o}
+const lo_=(a,v)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m]<v)l=m+1;else h=m}return l};
+const RANK=[0,1,3,2];// 0 leer, 1 Raum, 3 Innenwand, 2 Aussenwand
+let CACHE={sig:null,A:null};
+function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+M.open.length+'|'+M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
+ for(const w of M.walls)h+=w.a[0]*1.3+w.a[1]*1.7+w.b[0]*2.9+w.b[1]*3.1+w.type.length+(w.lv.length*7);for(const r of M.rooms)for(const q of r.poly)h+=q[0]*.7+q[1]*1.1;for(const o of M.open)h+=o.t*5+o.w*3;
+ for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
+ return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief]))}
+function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
+ const P=M.levels.map(l=>parts(l.id)),all=P.flat();if(!all.length){CACHE={sig:sg,A:null};return null}
+ const xs=axis(all.flatMap(o=>o.p.map(q=>q[0]))),ys=axis(all.flatMap(o=>o.p.map(q=>q[1]))),nx=xs.length-1,ny=ys.length-1,N=nx*ny;
+ const cx=i=>(xs[i]+xs[i+1])/2,cy=j=>(ys[j]+ys[j+1])/2,K=(i,j)=>j*nx+i;
+ const T=[],IN=[];
+ for(const ps of P){const t=new Uint8Array(N);
+  for(const o of ps){const [x0,y0,x1,y1]=o.b;const i0=Math.max(0,lo_(xs,x0)-1),i1=Math.min(nx-1,lo_(xs,x1)),j0=Math.max(0,lo_(ys,y0)-1),j1=Math.min(ny-1,lo_(ys,y1));
+   for(let j=j0;j<=j1;j++){const y=cy(j);if(y<y0||y>y1)continue;for(let i=i0;i<=i1;i++){const x=cx(i);if(x<x0||x>x1)continue;const k=K(i,j);if(RANK[t[k]]>=RANK[o.t])continue;if(C.inPoly([x,y],o.p))t[k]=o.t}}}
+  // von aussen füllen: alles, was nicht erreicht wird, liegt im Umriss
+  const out=new Uint8Array(N),st=[];for(let i=0;i<nx;i++)for(const j of [0,ny-1])if(!t[K(i,j)]){out[K(i,j)]=1;st.push(K(i,j))}for(let j=0;j<ny;j++)for(const i of [0,nx-1])if(!t[K(i,j)]&&!out[K(i,j)]){out[K(i,j)]=1;st.push(K(i,j))}
+  while(st.length){const k=st.pop(),i=k%nx,j=(k/nx)|0;for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const q=K(a,b);if(out[q]||t[q])continue;out[q]=1;st.push(q)}}
+  const inn=new Uint8Array(N);for(let k=0;k<N;k++)inn[k]=out[k]?0:1;T.push(t);IN.push(inn)}
+ const A={xs,ys,nx,ny,N,cx,cy,K,T,IN,P,terr:[],at:p=>{const i=lo_(xs,p[0])-1,j=lo_(ys,p[1])-1;return i<0||j<0||i>=nx||j>=ny?-1:K(i,j)},area:k=>(xs[k%nx+1]-xs[k%nx])*(ys[((k/nx)|0)+1]-ys[(k/nx)|0])};
+ // Terrassen: Zellen im Geschoss darunter, nicht im Geschoss darüber
+ for(let li=0;li<M.levels.length-1;li++){const lo=M.levels[li],hi=M.levels[li+1];if(hi.z<.3)continue;const a=IN[li],b=IN[li+1],tt=new Uint8Array(N);let any=0;for(let k=0;k<N;k++)if(a[k]&&!b[k]){tt[k]=1;any=1}if(!any)continue;
+  const seen=new Uint8Array(N);let ci=0;
+  for(let k0=0;k0<N;k0++){if(!tt[k0]||seen[k0])continue;const cells=[],st=[k0];seen[k0]=1;while(st.length){const k=st.pop();cells.push(k);const i=k%nx,j=(k/nx)|0;for(const [p,q] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(p<0||q<0||p>=nx||q>=ny)continue;const kk=K(p,q);if(tt[kk]&&!seen[kk]){seen[kk]=1;st.push(kk)}}}
+   let ar=0,bx=[1e9,1e9,-1e9,-1e9];for(const k of cells){ar+=A.area(k);const i=k%nx,j=(k/nx)|0;bx=[Math.min(bx[0],xs[i]),Math.min(bx[1],ys[j]),Math.max(bx[2],xs[i+1]),Math.max(bx[3],ys[j+1])]}
+   if(ar<1||Math.min(bx[2]-bx[0],bx[3]-bx[1])<.5)continue;
+   const set=new Uint8Array(N);cells.forEach(k=>set[k]=1);const tl=T[li];
+   // Dachrand = Aussenwand-Zellen, die vom äusseren Rand her zusammenhängen (eine Aussenwand mitten in der Terrasse liegt unter der Decke)
+   const deck=new Uint8Array(N),par=new Uint8Array(N),inL=IN[li],st2=[];let ad=0;
+   const outAt=q=>{const k=A.at(q);return k<0||!inL[k]},D8=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
+   for(const k of cells){if(tl[k]!==2)continue;const c=[A.cx(k%nx),A.cy((k/nx)|0)];if(D8.some(d=>{for(let r=.05;r<=.5;r+=.05)if(outAt(add(c,mul(d,r))))return true;return false}))par[k]=1}
+   for(const k of cells)if(!par[k]){deck[k]=1;ad+=A.area(k)}
+   if(ad<.8)continue;
+   A.terr.push(mkTerr(A,{lo,hi,li,ci:ci++,cells,set,deck,par,area:ad,bx}))}}
+ // äusserer Umriss je Geschoss (für Fallrohre an der Fassade)
+ A.edges=M.levels.map((l,li)=>bnd(A,k=>IN[li][k]));
+ CACHE={sig:sg,A};return A}
+// Rechtecke aus Zellen (Zeile für Zeile, dann nach oben verlängern)
+function rects(A,f){const {nx,ny,xs,ys,K}=A,used=new Uint8Array(A.N),o=[];
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=K(i,j);if(!f(k)||used[k])continue;let i1=i;while(i1+1<nx&&f(K(i1+1,j))&&!used[K(i1+1,j)])i1++;let j1=j;
+  for(;;){if(j1+1>=ny)break;let ok=true;for(let a=i;a<=i1;a++){const q=K(a,j1+1);if(!f(q)||used[q]){ok=false;break}}if(!ok)break;j1++}
+  for(let b=j;b<=j1;b++)for(let a=i;a<=i1;a++)used[K(a,b)]=1;o.push([xs[i],ys[j],xs[i1+1],ys[j1+1]])}return o}
+// Randlinien einer Zellmenge: [a,b,n] mit Normale nach aussen
+function bnd(A,f){const {nx,ny,xs,ys,K}=A,H=new Map(),V=new Map(),put=(m,key,s0,s1,n)=>{if(!m.has(key))m.set(key,[]);m.get(key).push([s0,s1,n])};
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=K(i,j);if(!f(k))continue;const g=(a,b)=>a>=0&&b>=0&&a<nx&&b<ny&&f(K(a,b));
+  if(!g(i,j-1))put(H,ys[j]+'|-1',xs[i],xs[i+1],[0,-1]);if(!g(i,j+1))put(H,ys[j+1]+'|1',xs[i],xs[i+1],[0,1]);if(!g(i-1,j))put(V,xs[i]+'|-1',ys[j],ys[j+1],[-1,0]);if(!g(i+1,j))put(V,xs[i+1]+'|1',ys[j],ys[j+1],[1,0])}
+ const o=[];for(const [m,hz] of [[H,1],[V,0]])for(const [key,l] of m){const c=+key.split('|')[0],seg=[];l.sort((a,b)=>a[0]-b[0]);let cur=null;
+  for(const s of l){if(cur&&s[0]<=cur[1]+1e-6)cur[1]=Math.max(cur[1],s[1]);else{if(cur)seg.push(cur);cur=[s[0],s[1],s[2]]}}if(cur)seg.push(cur);
+  for(const s of seg)o.push({a:hz?[s[0],c]:[c,s[0]],b:hz?[s[1],c]:[c,s[1]],n:s[2]})}
+ return o}
+const TS=lvId=>Object.assign({},TD,(C.M.terrasse||[]).find(e=>e.lv===lvId)||{});
+function mkTerr(A,t){const s=TS(t.hi.id),dk=+t.lo.db||.20,zOG=t.hi.z;let ok,zd;if(s.tief){ok=zOG-(+s.abs||0);zd=ok-(+s.auf||.3)}else{zd=zOG-C.FA;ok=zd+(+s.auf||.3)}
+ const zp=s.rand==='bruestung'?ok+1:ok+.15;Object.assign(t,{s,ok,zd,zu:zd-dk,zp,zg:ok+1,zOG});
+ t.deckR=rects(A,k=>t.deck[k]);t.parR=rects(A,k=>t.par[k]);t.outer=bnd(A,k=>t.set[k]).filter(e=>{const m=mul(add(e.a,e.b),.5),q=A.at(add(m,mul(e.n,.02)));return q<0||!A.IN[t.li][q]});
+ t.deckB=bnd(A,k=>t.deck[k]);
+ // Dachwasserablauf: Deckzelle am weitesten weg vom oberen Geschoss, 35 cm von den Rändern
+ let hc=[0,0],hn=0;for(let k=0;k<A.N;k++)if(A.IN[t.li+1][k]){hc=add(hc,[A.cx(k%A.nx),A.cy((k/A.nx)|0)]);hn++}hc=hn?mul(hc,1/hn):[(t.bx[0]+t.bx[2])/2,(t.bx[1]+t.bx[3])/2];
+ let far=null,fd=-1,dc=[0,0],dn=0;for(const k of t.cells){if(!t.deck[k])continue;const p=[A.cx(k%A.nx),A.cy((k/A.nx)|0)];dc=add(dc,p);dn++;const d=len(sub(p,hc));if(d>fd){fd=d;far=p}}dc=mul(dc,1/dn);
+ let da=far;for(const m of [.35,.25,.15]){const q=[far[0]+Math.sign(dc[0]-far[0])*m,far[1]+Math.sign(dc[1]-far[1])*m],k=A.at(q);if(k>=0&&t.deck[k]){da=q;break}}t.da=da;
+ // Fallrohr dazu: nächster Aussenrand, 8 cm vor der Fassade; Notüberlauf 0.8 m daneben
+ let best=null,bd=1e9;for(const e of t.outer){const u=sub(e.b,e.a),L=len(u);if(L<.3)continue;const v=mul(u,1/L),s=Math.max(.25,Math.min(L-.25,dot(sub(da,e.a),v))),q=add(e.a,mul(v,s)),d=len(sub(q,da));if(d<bd){bd=d;best={e,v,s,L,q}}}
+ if(best){t.rw=add(best.q,mul(best.e.n,.08));const s2=best.s+(best.s+.8<=best.L-.2?.8:-.8);t.nue={p:add(best.e.a,mul(best.v,Math.max(.2,Math.min(best.L-.2,s2)))),n:best.e.n,v:best.v}}
+ return t}
+function terrOf(lvId){const A=ana();return A?A.terr.filter(t=>t.hi.id===lvId):[]}
+
+/* ---------- Dach: Fallrohre des Kerns weg, Rinnen merken ---------- */
+{const orig=STX.roof;STX.roof=()=>{let g=orig?orig():undefined;if(g===undefined)g=C.roofGeo();// STX.inR ist hier gesetzt: Kern rechnet sein Satteldach
+ if(g&&g.solids)g=Object.assign({},g,{solids:g.solids.filter(s=>!s.rohr)});return g}}
+function gutters(RG){if(!RG)return[];const o=[];for(const s of RG.solids||[]){if(!s.rinne)continue;const q=s.bot,l01=len(sub(q[1],q[0])),l12=len(sub(q[2],q[1]));
+ const [a,b]=l01>=l12?[mul(add(q[0],q[3]),.5),mul(add(q[1],q[2]),.5)]:[mul(add(q[0],q[1]),.5),mul(add(q[3],q[2]),.5)];o.push({a:[a[0],a[1]],b:[b[0],b[1]],z:q[0][2],w:Math.min(l01,l12)})}return o}
+
+/* ---------- Fallrohre: Soll-Lage aus Rinnen und Terrassen, Bauteile in C.M.fallrohr ---------- */
+function facadeNear(A,p,maxD=1e9,lvIdx){let best=null,bd=maxD;A.edges.forEach((es,li)=>{if(lvIdx!=null&&li!==lvIdx)return;for(const e of es){const u=sub(e.b,e.a),L=len(u);if(L<1e-6)continue;const v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(p,e.a),v))),q=add(e.a,mul(v,s)),d=len(sub(p,q));if(d<bd){bd=d;best={q,n:e.n,li,d,e}}}});return best}
+function ideal(){const A=ana(),M=C.M;if(!A)return[];const RG=C.roofGeo(),out=[],top=M.levels.length-1;
+ const gs=gutters(RG);
+ if(RG&&gs.length){const ar=Math.abs((RG.s1-RG.s0)*(RG.ce1-RG.ce0))||50;
+  gs.forEach((g,gi)=>{const u=sub(g.b,g.a),L=len(u),v=mul(u,1/L),mid=mul(add(g.a,g.b),.5);
+   // Fassade unter der Rinne (oberstes Geschoss)
+   const f=facadeNear(A,mid,3,top);if(!f)return;const off=add(f.q,mul(f.n,.08)),proj=s=>add(off,mul(v,s-dot(sub(mid,g.a),v)));
+   // Gebäudelänge entlang der Rinne
+   const es=A.edges[top].filter(e=>Math.abs(dot(e.n,f.n)-1)<1e-6&&Math.abs(dot(sub(e.a,f.q),f.n))<.02);let t0=1e9,t1=-1e9;for(const e of es)for(const q of [e.a,e.b]){const t=dot(sub(q,g.a),v);t0=Math.min(t0,t);t1=Math.max(t1,t)}
+   if(t0>t1){t0=0;t1=L}const n=Math.max(1,Math.ceil(ar/gs.length/80),Math.ceil((t1-t0)/15)),pos=[];
+   if(n===1){const c=[t0+.3,t1-.3].map(s=>({s,p:proj(s)}));const land=c.map(x=>pipeEnd(A,x.p,99).terr?1:0);pos.push(land[0]<=land[1]?c[0]:c[1])}
+   else for(let k=0;k<n;k++){const s=t0+.3+(t1-t0-.6)*k/(n-1);pos.push({s,p:proj(s)})}
+   pos.forEach((x,k)=>out.push({key:'R'+gi+'.'+k,p:x.p,n:f.n,lv:M.levels[top].id}))})}
+ else if(RG&&RG.typ==='flach'){const e=RG.e;[[e[0],e[1],[-1,0]],[e[2],e[3],[1,0]]].forEach((c,k)=>{const f=facadeNear(A,[c[0],c[1]],2,top);if(f)out.push({key:'F'+k,p:add(add(f.q,mul(f.n,.08)),mul([f.n[1],-f.n[0]],k?.3:-.3)),n:f.n,lv:M.levels[top].id})})}
+ for(const t of A.terr)if(t.rw)out.push({key:'T|'+t.lo.id+'|'+t.ci,p:t.rw,lv:t.lo.id});
+ // doppelte (Ecken) weg
+ const o2=[];for(const x of out)if(!o2.some(y=>len(sub(x.p,y.p))<.6))o2.push(x);return o2}
+// unteres Ende: auf einer Terrasse oder am Boden
+function pipeEnd(A,p,zTop){for(const t of A.terr.slice().sort((a,b)=>b.ok-a.ok)){if(t.ok>=zTop-.3)continue;const k=A.at(p);if(k>=0&&t.deck[k])return{z:t.ok,terr:t}}return{z:(C.M.levels.find(l=>Math.abs(l.z)<.05)||{z:0}).z-.22,terr:null}}
+let SYNC=false;
+function frSync(){if(SYNC)return false;SYNC=true;try{const M=C.M;if(!M.store||!M.store.fallrohr)return false;if(!M.huelle)M.huelle={done:[]};const A=ana();let ch=false;
+ // Terrassen-Bauteile (Einstellungen) je Geschoss
+ const need=new Set((A?A.terr:[]).map(t=>t.hi.id));
+ for(const id of need)if(!M.store.terrasse.some(e=>e.lv===id)){M.store.terrasse.push({id:C.nid('GT'),lv:id,...TD});ch=true}
+ for(const e of M.store.terrasse.slice())if(!need.has(e.lv)&&!e.fix){M.store.terrasse.splice(M.store.terrasse.indexOf(e),1);ch=true}
+ const want=ideal(),done=new Set(M.huelle.done||[]);
+ for(const w of want){const e=M.store.fallrohr.find(x=>x.key===w.key);if(e){if(e.auto&&len(sub(e.p,w.p))>.005){e.p=[r4(w.p[0]),r4(w.p[1])];ch=true}continue}
+  if(done.has(w.key))continue;if(M.store.fallrohr.some(x=>!x.auto&&len(sub(x.p,w.p))<1))continue;
+  M.store.fallrohr.push({id:C.nid('GR'),key:w.key,lv:w.lv,p:[r4(w.p[0]),r4(w.p[1])],auto:1,mat:'Titanzink'});done.add(w.key);ch=true}
+ for(const e of M.store.fallrohr.slice())if(e.auto&&!want.some(w=>w.key===e.key)){M.store.fallrohr.splice(M.store.fallrohr.indexOf(e),1);ch=true}
+ M.huelle.done=[...done];if(ch){C.buildView();C.lastSnap=C.snap();C.save()}return ch}finally{SYNC=false}}
+// Lage und Höhen eines Fallrohrs (für Plan, Schnitt, 3D)
+function pipeGeo(e){const A=ana();if(!A)return null;const M=C.M,RG=C.roofGeo(),p=e.p;let zTop=null,o=null,via='';
+ for(const g of gutters(RG)){const u=sub(g.b,g.a),L=len(u),v=mul(u,1/L),s=dot(sub(p,g.a),v);if(s<-.2||s>L+.2)continue;const q=add(g.a,mul(v,Math.max(0,Math.min(L,s)))),d=len(sub(q,p));if(d<1.6&&(zTop==null||g.z>zTop)){zTop=g.z;o=q;via='rinne'}}
+ if(zTop==null)for(const t of A.terr){const f=t.outer.some(ed=>{const u=sub(ed.b,ed.a),L=len(u),v=mul(u,1/L),s=dot(sub(p,ed.a),v);return s>-.1&&s<L+.1&&Math.abs(dot(sub(p,ed.a),ed.n))<.3});if(f&&(zTop==null||t.ok>zTop)){zTop=t.ok+.05;via='terrasse'}}
+ if(zTop==null&&RG&&RG.typ==='flach'){zTop=RG.zTop-.1;via='flachdach'}
+ if(zTop==null){const f=facadeNear(A,p,.5);const l=f?M.levels[f.li]:M.levels[M.levels.length-1];zTop=l.z+l.h-.1;via='frei'}
+ const end=pipeEnd(A,p,zTop),f=facadeNear(A,p,.6);return{p,zTop,zBot:end.z,o,via,terr:end.terr,n:f?f.n:null,wall:f?f.q:null}}
+function pipes(){return(C.M.fallrohr||[]).map(e=>({e,g:pipeGeo(e)})).filter(x=>x.g)}
+
+/* ---------- Grundriss ---------- */
+const W2S=p=>C.W2S(p),PS=ps=>ps.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
+function rectPts(r){return[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]}
+function segPath(es){return es.map(e=>{const a=W2S(e.a),b=W2S(e.b);return`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}).join('')}
+function txt(p,s,mm,extra=''){const q=W2S(p),fs=Math.max(7,C.T(mm));return`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" ${extra} pointer-events="none">${s}</text>`}
+function arrow(a,b,col){const A=W2S(a),B=W2S(b),u=nrm(sub(B,A)),h=Math.max(5,C.T(2)),n=[-u[1],u[0]];
+ return`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${B[0].toFixed(1)} ${B[1].toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.18)}" fill="none"/><path d="M${B[0].toFixed(1)} ${B[1].toFixed(1)}l${(-u[0]*h+n[0]*h*.35).toFixed(1)} ${(-u[1]*h+n[1]*h*.35).toFixed(1)}l${(-n[0]*h*.7).toFixed(1)} ${(-n[1]*h*.7).toFixed(1)}z" fill="${col}"/>`}
+function daSym(p,col){const r=.15,q=W2S(p),R=r*C.pv.s,c=.08*C.pv.s;return`<rect x="${(q[0]-R).toFixed(1)}" y="${(q[1]-R).toFixed(1)}" width="${(2*R).toFixed(1)}" height="${(2*R).toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${c.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${C.lw(.18)}"/><path d="M${q[0]-c*.7} ${q[1]-c*.7}L${q[0]+c*.7} ${q[1]+c*.7}M${q[0]+c*.7} ${q[1]-c*.7}L${q[0]-c*.7} ${q[1]+c*.7}" stroke="${col}" stroke-width="${C.lw(.13)}"/>`}
+function terrPlan(lv){let o='';const A=ana();if(!A)return'';
+ for(const t of A.terr.filter(t=>t.hi.id===lv)){const el=(C.M.terrasse||[]).find(e=>e.lv===lv),id=el?el.id:'',isS=C.sel===id||C.hl.has(id),col=isS?'#0a84ff':'#111',cid=`hucl_${lv}_${t.ci}`;
+  const bx=t.bx;o+=`<defs><clipPath id="${cid}">${t.deckR.map(r=>`<polygon points="${PS(rectPts(r))}"/>`).join('')}</clipPath></defs>`;
+  o+=`<g clip-path="url(#${cid})" pointer-events="none"><rect x="-1e5" y="-1e5" width="2e5" height="2e5" fill="${t.s.belag==='gruen'?'#eef5e6':t.s.belag==='kies'?'#f4f2ec':'#f7f7f5'}"/>`;
+  if(t.s.belag==='platten'){let d='';for(let x=Math.ceil(bx[0]/.5)*.5;x<bx[2];x+=.5){const a=W2S([x,bx[1]]),b=W2S([x,bx[3]]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}V${b[1].toFixed(1)}`}for(let y=Math.ceil(bx[1]/.5)*.5;y<bx[3];y+=.5){const a=W2S([bx[0],y]),b=W2S([bx[2],y]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}H${b[0].toFixed(1)}`}o+=`<path d="${d}" stroke="#9a9a9a" stroke-width="${C.lw(.1)}" fill="none"/>`}
+  else{const step=t.s.belag==='kies'?.25:.4;let d='';const r=Math.max(.6,C.T(.25));for(let x=bx[0]+step/2;x<bx[2];x+=step)for(let y=bx[1]+step/2;y<bx[3];y+=step){const q=W2S([x+((Math.round(y/step)%2)?step/2:0),y]);d+=`M${(q[0]-r).toFixed(1)} ${q[1].toFixed(1)}h${(2*r).toFixed(1)}`}o+=`<path d="${d}" stroke="${t.s.belag==='gruen'?'#5d8a3c':'#888'}" stroke-width="${(r*1.4).toFixed(1)}" stroke-linecap="round"/>`}
+  o+='</g>';
+  // Trefferfläche
+  o+=`<g data-id="${id}" data-terr="${lv}">${t.deckR.map(r=>`<polygon points="${PS(rectPts(r))}" fill="${isS?'#0a84ff14':'transparent'}"/>`).join('')}</g>`;
+  // Brüstung / Dachrand: Ansicht (unter der Schnitthöhe)
+  o+=`<g pointer-events="none">${t.parR.map(r=>`<polygon points="${PS(rectPts(r))}" fill="#fff"/>`).join('')}<path d="${segPath(bnd(ana(),k=>t.par[k]))}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}" fill="none"/>`;
+  if(t.s.rand==='gelaender'){// Geländer auf dem Dachrand: Mittellinie strichpunktiert
+   let d='';for(const r of t.parR){const w=r[2]-r[0],h=r[3]-r[1];if(Math.max(w,h)<.4)continue;const a=w>=h?[r[0],(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]],b=w>=h?[r[2],(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[3]];const A2=W2S(a),B2=W2S(b);d+=`M${A2[0].toFixed(1)} ${A2[1].toFixed(1)}L${B2[0].toFixed(1)} ${B2[1].toFixed(1)}`}
+   o+=`<path d="${d}" stroke="${col}" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3).toFixed(1)} ${C.T(1).toFixed(1)}" fill="none"/>`}
+  o+='</g>';
+  // Ablauf, Gefälle, Notüberlauf
+  o+=`<g pointer-events="none">${daSym(t.da,col)}${txt(add(t.da,[.22,-.06]),'DA',1.8,`fill="${col}"`)}`;
+  {const far=t.cells.filter(k=>t.deck[k]).map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]);const w=bx[2]-bx[0],h=bx[3]-bx[1],dir=w>=h?[Math.sign((bx[0]+bx[2])/2-t.da[0])||1,0]:[0,Math.sign((bx[1]+bx[3])/2-t.da[1])||1];
+   let L=Math.min(3,.6*Math.max(w,h));while(L>.6){const q=add(t.da,mul(dir,L)),k=A.at(q);if(k>=0&&t.deck[k])break;L-=.2}
+   if(L>.6&&far.length){const st=add(t.da,mul(dir,L)),en=add(t.da,mul(dir,.3));o+=arrow(st,en,col);const m=mul(add(st,en),.5),nn=[-dir[1],dir[0]];o+=txt(add(m,mul(nn,.12)),`${fm(+t.s.gef||1.5).replace(/0$/,'')} %`,1.8,`fill="${col}" text-anchor="middle"`)}
+   t.arrowLine=L>.6?[add(t.da,mul(dir,L)),t.da]:null}
+  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,.18)),add(add(a,mul(v,-.06)),mul(n,.18))];o+=`<polygon points="${PS(q)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.18)}"/>`+arrow(add(a,mul(n,-.2)),add(a,mul(n,.3)),col)+txt(add(add(a,mul(n,.42)),mul(v,-.05)),'NÜ',1.8,`fill="${col}"`)}
+  o+='</g>';
+  // Beschriftung: Name, Fläche, Kote
+  {let big=t.deckR[0];for(const r of t.deckR)if((r[2]-r[0])*(r[3]-r[1])>(big[2]-big[0])*(big[3]-big[1]))big=r;let c=[(big[0]+big[2])/2,(big[1]+big[3])/2];
+   if(t.arrowLine){const [a,b]=t.arrowLine,u=sub(b,a),L=len(u),v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(c,a),v))),q=add(a,mul(v,s));if(len(sub(c,q))<.9){const n=[-v[1],v[0]],sg=dot(sub(c,q),n)>=0?1:-1,c2=add(q,mul(n,sg*1.0));c=[Math.max(big[0]+.6,Math.min(big[2]-.6,c2[0])),Math.max(big[1]+.4,Math.min(big[3]-.4,c2[1]))]}}
+   const nm=t.s.belag==='platten'?'Terrasse':t.s.belag==='kies'?'Flachdach Kies':'Flachdach begrünt',fs=C.T(3.2),f2=C.T(2.2),q=W2S(c);
+   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(t.ok)}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text></g>`}}
+ return o}
+function pipePlan(lv){const L=C.lvOf(lv);if(!L)return'';let o='';
+ for(const {e,g} of pipes()){if(g.zTop<L.z+.05||g.zBot>L.z+L.h-.05)continue;const isS=C.sel===e.id||C.hl.has(e.id),col=isS?'#0a84ff':'#111',q=W2S(g.p),r=Math.max(1.5,.05*C.pv.s),n=g.n||[0,-1];
+  const tp=add(g.p,mul(n,.2)),tq=W2S(tp),anc=Math.abs(n[0])>.5?(n[0]>0?'start':'end'):'middle';
+  o+=`<g data-id="${e.id}" data-rw="1" style="cursor:move"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r+6).toFixed(1)}" fill="${isS?'#0a84ff22':'transparent'}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/>`;
+  if(g.o&&L.id===(C.M.levels.find(l=>g.zTop>=l.z&&g.zTop<=l.z+l.h+1.5)||{}).id){const a=W2S(g.o);o+=`<path d="M${q[0].toFixed(1)} ${q[1].toFixed(1)}L${a[0].toFixed(1)} ${a[1].toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(1.2).toFixed(1)} ${C.T(.8).toFixed(1)}"/>`}
+  o+=`<text x="${tq[0].toFixed(1)}" y="${(tq[1]+C.T(.8)).toFixed(1)}" font-size="${Math.max(7,C.T(1.8)).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" pointer-events="none">RW</text></g>`}
+ return o}
+C.HOOKS.planDraw.push(lv=>terrPlan(lv)+pipePlan(lv));
+
+/* ---------- 3D: Terrasse, Brüstung, Geländer, Fallrohre, Lücken in Decken/Bodenplatte, Dachflächen ---------- */
+const MATS=new Map();
+function m3(k){const v=C.viz,key=k+(v?'v':'');if(MATS.has(key))return MATS.get(key);const S=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0},o));let m;
+ if(v&&['slab','putz','frame','tile','holz'].includes(k))return C.vizMat(k);
+ const t=v?C.vizTex():null;
+ m=k==='slab'?S({color:0xe9e6e1}):k==='putz'?S({color:0xf6f3ee}):k==='frame'?S({color:0x3b4048,roughness:.45,metalness:.3}):k==='tile'?S({color:0xd9d9d5}):k==='holz'?S({color:0xd9b98a}):
+  k==='kies'?S(t?{map:t.kies}:{color:0xcfc8bb}):k==='gruen'?S(t?{map:t.gras,color:0xc8d8b0}:{color:0x9cb87a}):k==='zink'?S({color:v?0x8d9399:0x6f767d,roughness:.4,metalness:.55}):
+  k==='stirn'?S({color:0xf4f1ea,roughness:.6}):k==='unter'?S(t?{map:t.holz,color:0xf2ece2,roughness:.7}:{color:0xe9dcc4}):k==='blech'?S({color:0x5d6369,roughness:.4,metalness:.5}):S({color:0xdddddd});
+ MATS.set(key,m);return m}
+function addMesh(model3,pick,arr,ids,k,name,mm){if(!arr.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();C.boxUV(g);
+ const m=mm||m3(k),o=new THREE.Mesh(g,m);o.userData.std=m;try{o.userData.cap=C.capMat(m,'hu_'+k)}catch(_){}o.castShadow=true;o.receiveShadow=true;o.userData.ids=ids;o.name='huelle_'+name;model3.add(o);pick.push(o);return o}
+// Zylinder zwischen zwei Punkten (x,y,z)
+function cyl(arr,ids,id,a,b,r,seg=12){const V=(p)=>C.T3(p[0],p[1],p[2]),A=V(a),B=V(b),ax=new THREE.Vector3().subVectors(B,A);if(ax.length()<1e-4)return;const d=ax.clone().normalize();
+ const t=Math.abs(d.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0),u=new THREE.Vector3().crossVectors(d,t).normalize(),w=new THREE.Vector3().crossVectors(d,u).normalize();
+ const ring=c=>{const o=[];for(let i=0;i<seg;i++){const f=i/seg*Math.PI*2;o.push(c.clone().addScaledVector(u,Math.cos(f)*r).addScaledVector(w,Math.sin(f)*r))}return o},ra=ring(A),rb=ring(B);
+ const tri=(p,q,s)=>{arr.push(p.x,p.y,p.z,q.x,q.y,q.z,s.x,s.y,s.z);ids.push(id)};
+ for(let i=0;i<seg;i++){const j=(i+1)%seg;tri(ra[i],ra[j],rb[j]);tri(ra[i],rb[j],rb[i]);tri(A,ra[j],ra[i]);tri(B,rb[i],rb[j])}}
+const box=(arr,ids,id,r,z0,z1)=>C.prism(arr,ids,id,rectPts(r),z0,z1);
+function holesFor(lvId){const M=C.M,o=[];for(const st of M.stairs.filter(s=>s.lv===lvId)){try{o.push(...(STX.holes?STX.holes(st):[C.bbox(C.stairGeo(st).poly)]))}catch(_){}}
+ for(const f of C.HOOKS.holes)if(f!==myHoles)o.push(...(f(lvId)||[]));return o}
+function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=C.cutTop,inH=(p,H)=>H.some(r=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3]);
+ const B={};const b=k=>B[k]=B[k]||{a:[],ids:[]};
+ // Lücken: Bodenplatte und Decken auch dort, wo kein Raum gezeichnet ist (sonst sieht man Rasen im Haus)
+ M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;const inn=A.IN[i],t=A.T[i],terr=new Uint8Array(A.N);A.terr.filter(x=>x.li===i).forEach(x=>x.cells.forEach(k=>terr[k]=1));
+  const H=holesFor(lv.id),cell=k=>inn[k]&&!t[k]&&!terr[k]&&!inH([A.cx(k%A.nx),A.cy((k/A.nx)|0)],H),R=rects(A,cell);
+  if(i===0){const R0=rects(A,k=>inn[k]&&!t[k]),bb=b('slab');R0.forEach(r=>box(bb.a,bb.ids,'',r,lv.z-.22,lv.z))}
+  if(!(cutTop&&i>=li)){const dk=+lv.db||.20,top=i===M.levels.length-1,bb=b(top?'slab':'slab');R.forEach(r=>box(bb.a,bb.ids,'',r,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}});
+ // Terrassen
+ for(const t of A.terr){if(cutTop&&t.li>=li)continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id),id=el?el.id:'',isS=C.sel===id;
+  const sb=b(isS?'sel':'slab'),tb=b(isS?'sel':t.s.belag==='platten'?'tile':t.s.belag),pb=b(isS?'sel':'putz'),fb=b('blech'),gb=b('frame');
+  for(const r of t.deckR){box(sb.a,sb.ids,id,r,t.zu,t.ok-.04);box(tb.a,tb.ids,id,r,t.ok-.04,t.ok)}
+  for(const r of t.parR){box(pb.a,pb.ids,id,r,t.zOG-.02,t.zp);box(fb.a,fb.ids,id,[r[0]-.02,r[1]-.02,r[2]+.02,r[3]+.02],t.zp,t.zp+.025)}
+  if(t.s.rand==='gelaender')for(const r of t.parR){const w=r[2]-r[0],h=r[3]-r[1];if(Math.max(w,h)<.4)continue;const X=w>=h,a=X?[r[0]+.05,(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]+.05],e=X?[r[2]-.05,(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[3]-.05],L=len(sub(e,a)),n=Math.max(1,Math.ceil(L/1.4));
+   for(let k=0;k<=n;k++){const q=add(a,mul(sub(e,a),k/n));box(gb.a,gb.ids,id,[q[0]-.02,q[1]-.02,q[0]+.02,q[1]+.02],t.zp+.025,t.zg)}
+   const R2=X?[a[0],a[1]-.025,e[0],a[1]+.025]:[a[0]-.025,a[1],a[0]+.025,e[1]];box(gb.a,gb.ids,id,R2,t.zg-.04,t.zg);box(gb.a,gb.ids,id,X?[a[0],a[1]-.008,e[0],a[1]+.008]:[a[0]-.008,a[1],a[0]+.008,e[1]],t.zp+.12,t.zp+.14)}
+  // Ablauf und Notüberlauf
+  {const d=t.da;box(fb.a,fb.ids,id,[d[0]-.12,d[1]-.12,d[0]+.12,d[1]+.12],t.ok,t.ok+.008)}
+  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.4)),add(add(a,mul(v,.06)),mul(n,-.4)),add(add(a,mul(v,.06)),mul(n,.25)),add(add(a,mul(v,-.06)),mul(n,.25))];C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
+ // Fallrohre
+ for(const {e,g} of pipes()){const isS=C.sel===e.id||C.hl.has(e.id),zb=b(isS?'sel':'zink'),p=g.p,zb0=g.zBot,zt=g.o?g.zTop-.3:g.zTop;
+  if(zt-zb0<.1)continue;cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+(g.terr?.12:0)],[p[0],p[1],zt],.05);
+  if(g.o){cyl(zb.a,zb.ids,e.id,[p[0],p[1],zt],[g.o[0],g.o[1],g.zTop-.08],.05);cyl(zb.a,zb.ids,e.id,[g.o[0],g.o[1],g.zTop-.1],[g.o[0],g.o[1],g.zTop+.02],.055)}
+  // Rohrschellen alle 2 m, mit Stift zur Wand
+  const n=g.n||[0,-1];for(let z=zb0+.6;z<zt-.2;z+=Math.min(2,(zt-zb0-.6)/Math.max(1,Math.ceil((zt-zb0-.6)/2)))){cyl(zb.a,zb.ids,e.id,[p[0],p[1],z],[p[0],p[1],z+.035],.06);cyl(zb.a,zb.ids,e.id,[p[0]-n[0]*.05,p[1]-n[1]*.05,z+.017],[p[0]-n[0]*.1,p[1]-n[1]*.1,z+.017],.008,6)}
+  if(g.terr){// Speierbogen auf die Terrasse
+   cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+.12],[p[0]-n[0]*-.15,p[1]-n[1]*-.15,zb0+.04],.05)}
+  else{// Standrohr (Guss, 1 m) und Einlaufschacht
+   const sr=b(isS?'sel':'blech');cyl(sr.a,sr.ids,e.id,[p[0],p[1],zb0],[p[0],p[1],zb0+1],.056);box(sr.a,sr.ids,e.id,[p[0]-.17,p[1]-.17,p[0]+.17,p[1]+.17],zb0-.02,zb0+.03)}}
+ for(const [k,x] of Object.entries(B))addMesh(model3,pick,x.a,x.ids,k==='sel'?'sel':k,k,k==='sel'?(C.viz?C.vizMat('sel'):new THREE.MeshStandardMaterial({color:0x7fb6ff})):null);
+ roofFaces(model3,pick)}
+// Dach: Ziegel nur oben, Stirnbrett an Ort/Traufe, Untersicht Holzschalung
+function roofFaces(model3,pick){const R=C.M.roof;if(!R||R.typ==='kein'||C.sel==='DACH')return;
+ for(const o of model3.children.slice()){if(!o.isMesh||!o.userData.ids||o.userData.ids[0]!=='DACH'||o.name)continue;const m=o.material;
+  const isDach=C.viz?m===C.vizMat('dach'):(m.color&&m.color.getHex()===0xb8674c);if(!isDach)continue;
+  const p=o.geometry.attributes.position.array,G={top:{a:[],ids:[]},edge:{a:[],ids:[]},under:{a:[],ids:[]}};
+  // je Körper (12 Dreiecke) die Normale nach aussen richten – die Reihenfolge der Ecken sagt nichts über oben/unten
+  const box=p.length%108===0?108:9;
+  for(let c=0;c<p.length;c+=box){let mx=0,my=0,mz=0;for(let k=c;k<c+box;k+=3){mx+=p[k];my+=p[k+1];mz+=p[k+2]}const nv=box/3;mx/=nv;my/=nv;mz/=nv;
+   for(let i=c;i<c+box;i+=9){const ax=p[i+3]-p[i],ay=p[i+4]-p[i+1],az=p[i+5]-p[i+2],bx=p[i+6]-p[i],by=p[i+7]-p[i+1],bz=p[i+8]-p[i+2];let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    const tx=(p[i]+p[i+3]+p[i+6])/3-mx,ty=(p[i+1]+p[i+4]+p[i+7])/3-my,tz=(p[i+2]+p[i+5]+p[i+8])/3-mz,fl=box>9&&nx*tx+ny*ty+nz*tz<0;if(fl)ny=-ny;
+    const g=ny>.25?G.top:ny<-.25?G.under:G.edge,ord=fl?[0,2,1]:[0,1,2];for(const v of ord)for(let k=0;k<3;k++)g.a.push(p[i+v*3+k]);g.ids.push('DACH')}}
+  model3.remove(o);o.geometry.dispose();const pi=pick.indexOf(o);if(pi>=0)pick.splice(pi,1);
+  const flach=R.typ==='flach';
+  const top=addMesh(model3,pick,G.top.a,G.top.ids,flach?'kies':'dach','dach_oben',flach?m3('kies'):m);
+  addMesh(model3,pick,G.edge.a,G.edge.ids,'stirn','dach_stirn',m3(flach?'blech':'stirn'));addMesh(model3,pick,G.under.a,G.under.ids,'unter','dach_unter',m3('unter'))}}
+C.HOOKS.build3.push(build3);
+// normale Decke unter der Terrasse aussparen (die Terrassendecke liegt tiefer)
+function myHoles(lvId){const A=ana();if(!A)return[];const o=[];for(const t of A.terr)if(t.lo.id===lvId)o.push(...t.deckR);return o}
+C.HOOKS.holes.push(myHoles);
+// Punkt im Gebäude auf Terrain (für mod/gelaende.js)
+C.huelleIn=q=>{const A=ana();if(!A)return false;const k=A.at(q);if(k<0)return false;return C.M.levels.some((l,i)=>l.z<.5&&l.z+l.h>-.05&&A.IN[i][k])};
+
+/* ---------- Schnitt und Fassade ---------- */
+const AUF={platten:[['ub',.04,'Zementplatten 40 mm'],['luft',.03,'Stelzlager / Splitt'],['andere',.01,'Abdichtung 2-lagig'],['daemm',0,'Gefällsdämmung PUR']],
+ kies:[['luft',.06,'Kies 16/32'],['andere',.01,'Schutzvlies, Abdichtung'],['daemm',0,'Gefällsdämmung PUR']],
+ gruen:[['ub',.08,'Substrat extensiv'],['luft',.02,'Drainageschicht'],['andere',.01,'Abdichtung wurzelfest'],['daemm',0,'Gefällsdämmung PUR']]};
+function layersOf(t){const L=AUF[t.s.belag]||AUF.platten,fix=L.reduce((s,l)=>s+l[1],0),rest=Math.max(.06,(t.ok-t.zd)-fix);let z=t.ok;return L.map(([m,d,n])=>{const th=d||rest,o={mat:m,z1:z,z0:z-th,n};z-=th;return o})}
+function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=C.M;
+ const merge=ivs=>{ivs.sort((a,b)=>a[0]-b[0]);const o=[];for(const v of ivs){const l=o[o.length-1];if(l&&v[0]<=l[1]+.002)l[1]=Math.max(l[1],v[1]);else o.push([...v])}return o};
+ const crosses=q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0};
+ for(const t of A.terr){const dq=t.deckR.map(rectPts),pq=t.parR.map(rectPts);
+  if(E.cut){const dv=merge(dq.filter(crosses).map(ivCut).filter(Boolean));
+   for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
+   for(const q of pq.filter(crosses)){const v=ivCut(q);if(!v)continue;
+    // Brüstung je Schicht der Wand darunter
+    const c=mul(add(q[0],q[2]),.5),w=M.walls.find(w=>{if(w.lv!==t.lo.id)return false;const I=C.infC.get(w.id);if(!I)return false;const s=dot(sub(c,I.a),I.u),d=dot(sub(c,I.a),I.n);return s>-I.T&&s<I.L+I.T&&d<=I.d[0]+.01&&d>=I.d[I.ly.length]-.01});
+    if(w){const I=C.infC.get(w.id),ss=q.map(p=>dot(sub(p,I.a),I.u)),s0=Math.min(...ss),s1=Math.max(...ss);I.ly.forEach((l,k)=>{const iv=ivCut([C.pt(I,s0,I.d[k]),C.pt(I,s1,I.d[k]),C.pt(I,s1,I.d[k+1]),C.pt(I,s0,I.d[k+1])]);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0:t.zOG-C.FA,z1:t.zp,mat:l[0]})})}
+    else cuts.push({u0:v[0],u1:v[1],z0:t.zOG-C.FA,z1:t.zp,mat:'beton'});
+    cuts.push({u0:v[0]-.02,u1:v[1]+.02,z0:t.zp,z1:t.zp+.025,mat:'frame'});
+    if(t.s.rand==='gelaender'){const m=(v[0]+v[1])/2;cuts.push({u0:m-.02,u1:m+.02,z0:t.zg-.04,z1:t.zg,mat:'frame'})}}}
+  // Ansicht: Brüstung, Geländer (nur was hinter der Schnittebene liegt)
+  for(const q of pq){const ds=q.map(Dp);if(E.cut&&Math.min(...ds)<=0)continue;const us=q.map(U),u0=Math.min(...us),u1=Math.max(...us);if(u1-u0<.03)continue;const d=Math.min(...ds);
+   items.push({t:'f',d:d-.001,u0,u1,z0:t.zOG-C.FA,z1:t.zp});items.push({t:'p',d:d-.004,pts:[[u0-.02,t.zp],[u1+.02,t.zp],[u1+.02,t.zp+.025],[u0-.02,t.zp+.025]],u0,u1,fill:'#fff'});
+   if(t.s.rand==='gelaender'){const n=Math.max(1,Math.ceil((u1-u0)/1.4));items.push({t:'p',d:d-.01,pts:[[u0,t.zg-.04],[u1,t.zg-.04],[u1,t.zg],[u0,t.zg]],u0,u1,fill:'#fff'});items.push({t:'p',d:d-.01,pts:[[u0,t.zp+.12],[u1,t.zp+.12],[u1,t.zp+.14],[u0,t.zp+.14]],u0,u1,fill:'#fff'});
+    for(let k=0;k<=n;k++){const u=u0+.03+(u1-u0-.06)*k/n;items.push({t:'p',d:d-.011,pts:[[u-.02,t.zp+.025],[u+.02,t.zp+.025],[u+.02,t.zg-.04],[u-.02,t.zg-.04]],u0:u-.02,u1:u+.02,fill:'#fff'})}}}}
+ // Fallrohre in der Ansicht
+ for(const {g} of pipes()){const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2'});
+  if(zt-z0<.1)continue;items.push(P(u-.05,u+.05,z0,zt));
+  if(g.o){const uo=U(g.o),zo=g.zTop-.08;items.push({t:'p',d:d-.06,pts:[[u-.05,zt],[u+.05,zt],[uo+.05,zo],[uo-.05,zo]],u0:Math.min(u,uo)-.05,u1:Math.max(u,uo)+.05,fill:'#f2f2f2'});items.push(P(uo-.055,uo+.055,zo,g.zTop+.02))}
+  const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035));
+  if(!g.terr)items.push(P(u-.056,u+.056,g.zBot,g.zBot+1))}}
+C.HOOKS.elevData.push(elevData);
+C.HOOKS.elevDraw.push(D=>{const A=ana();if(!A||!D||!D.E)return'';let o='';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
+ for(const t of A.terr){const pts=t.deckR.flatMap(rectPts);if(E.cut&&!pts.some(q=>Dp(q)>0))continue;const u=Math.max(...pts.map(U))+.25,c=C.W2S([u,t.ok]),k=C.T(1);
+  o+=`<g pointer-events="none"><path d="M${(c[0]-k*1.2).toFixed(1)} ${(c[1]-k*1.8).toFixed(1)}h${(k*2.4).toFixed(1)}l${(-k*1.2).toFixed(1)} ${(k*1.8).toFixed(1)}z" fill="#111"/><text x="${(c[0]+k*2).toFixed(1)}" y="${(c[1]-k*.6).toFixed(1)}" font-size="${Math.max(8,C.T(2)).toFixed(1)}" font-family="${C.FONT}">OK ${t.s.belag==='platten'?'Terrasse':'Flachdach'} ${C.kote(t.ok)}</text></g>`}
+ return o});
+
+/* ---------- Eigenschaften ---------- */
+const sel=(k,v,arr)=>`<select data-hu="${k}">${arr.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+const inp=(k,v,st)=>`<input type="number" data-hu="${k}" value="${v}" step="${st}">`;
+C.HOOKS.props.push((el,id)=>{if(!el||!id)return;
+ if(id.startsWith('GT')){const t=terrOf(el.lv),s=TS(el.lv),ar=t.reduce((a,x)=>a+x.area,0),x=t[0];
+  return`<p class="ttl">${s.belag==='platten'?'Terrasse':'Flachdach'} über ${esc((x&&x.lo.name)||'')}</p><p class="sub">Entsteht von selbst, wo ein Geschoss über das darüberliegende hinausragt. ${t.length} Fläche(n), BF ${fm(ar)} m²${x?` · OK ${C.kote(x.ok)} · UK Decke ${C.kote(x.zu)}`:''}</p>`+
+   C.row('Belag',sel('belag',s.belag,Object.entries(BELAG)))+C.row('Rand',sel('rand',s.rand,Object.entries(RAND)))+C.row('Aufbau m',inp('auf',s.auf,.01))+C.row('Absatz zur Wohnung m',inp('abs',s.abs,.01))+C.row('Gefälle %',inp('gef',s.gef,.5))+
+   C.row('Decke',sel('tief',s.tief?'1':'0',[['1','abgesenkt (schwellenlos)'],['0','durchgehend']]))+
+   (x?`<p class="sub">Aufbau von oben: ${layersOf(x).map(l=>`${esc(l.n)} ${Math.round((l.z1-l.z0)*1000)} mm`).join(', ')}, Stahlbetondecke ${Math.round((x.zd-x.zu)*1000)} mm. ${s.rand==='dachrand'?'':'Absturzsicherung 1.00 m (SIA 358). '}Dachwasserablauf (DA) mit Notüberlauf (NÜ) nach SIA 271, Fallrohr aussen.</p>`:'')}
+ if(id.startsWith('GR')){const g=pipeGeo(el);if(!g)return;
+  return`<p class="ttl">Fallrohr Ø 100 (RW)</p><p class="sub">${g.via==='rinne'?'Oben an die Rinne angeschlossen (Rinnenstutzen, Etagenbogen).':g.via==='terrasse'?'Oben vom Dachwasserablauf der Terrasse (Speier durch den Dachrand).':'Oben frei – an eine Rinne oder Terrasse schieben.'} Unten ${g.terr?'auf die Terrasse (Speierbogen)':'Standrohr 1.00 m und Einlauf in die Kanalisation'}. Länge ${fm(g.zTop-g.zBot)} m, Rohrschellen alle 2 m. Im Grundriss ziehen = an der Fassade verschieben.</p>`+
+   C.row('Material',sel('mat',el.mat||'Titanzink',[['Titanzink','Titanzink'],['Kupfer','Kupfer'],['Chromstahl','Chromstahl'],['PE','PE (innenliegend)']]))+
+   `<div class="btns">${el.auto?'':'<button class="ib" data-hua="auto">Lage automatisch</button>'}<button class="ib rot" data-hua="del">Löschen</button></div>`}});
+$('#props').addEventListener('change',e=>{const k=e.target.dataset.hu;if(!k)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;let v=e.target.value;
+ if(['auf','abs','gef'].includes(k)){v=+v;if(!isFinite(v))return;if(k==='auf')v=Math.max(.12,Math.min(.8,v));if(k==='abs')v=Math.max(0,Math.min(.3,v))}if(k==='tief')v=v==='1'?1:0;el[k]=v;el.fix=1;C.commit()});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-hua]');if(!b)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;
+ if(b.dataset.hua==='auto'){el.auto=1;C.commit();frSync()&&C.refresh()}if(b.dataset.hua==='del'){C.del(el.id);C.sel=null;C.commit()}});
+
+/* ---------- Fallrohr ziehen: bleibt an der Fassade ---------- */
+let DRAG=null;
+C.HOOKS.down.push((e,p)=>{if(C.tool!=='sel'||e.button!==0||C.viewMode!=='plan')return false;const id=C.hitId(e);if(!id||!id.startsWith('GR'))return false;const el=C.findAny(id);if(!el)return false;
+ C.select(id);DRAG={el,p0:[...el.p],moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true});
+C.HOOKS.move.push((e,p)=>{if(!DRAG)return false;const A=ana();if(!A)return true;const f=facadeNear(A,p,1.5);if(f){DRAG.el.p=[r4(f.q[0]+f.n[0]*.08),r4(f.q[1]+f.n[1]*.08)];DRAG.moved=true;DRAG.el.auto=0;C.renderPlan()}return true});
+C.HOOKS.up.push((e,p)=>{if(!DRAG)return false;const d=DRAG;DRAG=null;if(d.moved){C.commit();C.say('Fallrohr verschoben – bleibt an der Fassade.')}return true});
+
+/* ---------- Befehle, Prüfung, Abgleich ---------- */
+C.HOOKS.commands.push((s)=>{if(/^(terrasse|terrassen|flachdach)$/.test(s)){const A=ana();const t=A?A.terr:[];return t.length?t.map(x=>`${x.hi.name}: ${BELAG[x.s.belag]}, BF ${fm(x.area)} m², OK ${C.kote(x.ok)}`).join(' · '):'Keine Terrasse: kein Geschoss ragt über das darüberliegende hinaus.'}
+ if(/^fallrohre?( neu)?$/.test(s)){if(/neu/.test(s)){C.M.huelle={done:[]};C.M.store.fallrohr.splice(0);C.buildView();frSync();C.commit()}const n=(C.M.fallrohr||[]).length;return n+' Fallrohr(e) an der Fassade (RW Ø 100).'}});
+C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr){const el=(C.M.terrasse||[]).find(e=>e.lv===t.hi.id);
+  if(t.s.rand==='dachrand'&&t.s.belag==='platten')o.push(['f',`${t.hi.name}: Terrasse ohne Absturzsicherung – Brüstung oder Geländer 1.00 m (SIA 358).`,el&&el.id]);
+  if(!(C.M.fallrohr||[]).some(e=>t.rw&&len(sub(e.p,t.rw))<3))o.push(['w',`${t.hi.name}: Terrasse ohne Fallrohr in der Nähe des Ablaufs.`,el&&el.id])}
+ for(const {e,g} of pipes())if(g.via==='frei')o.push(['w','Fallrohr ohne Anschluss oben (keine Rinne / Terrasse in der Nähe).',e.id]);return o});
+C.HOOKS.refresh.unshift(()=>{if(frSync())C.refresh()});// vor dem Verlauf (mod/team.js): Terrasse/Fallrohre gehören zum selben Schritt
+C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
+C.huelle={ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
