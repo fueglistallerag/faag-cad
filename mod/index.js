@@ -7,6 +7,7 @@ import './render.js';
 import './austausch.js';
 import './pruefung.js';
 import './team.js';
+import './vorhang.js';
 import './planausgabe.js';
 import './gelaende.js';
 import './details.js';
