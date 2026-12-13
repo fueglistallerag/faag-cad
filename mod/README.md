@@ -39,6 +39,23 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
+
+## Leiste oben (Register, mod/oberflaeche.js)
+Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderung an mod/oberflaeche.js:
+- **Werkzeuge** (`C.TOOLS`): Register über ein Feld am Eintrag, z.B. `const t=['raster','Achsraster','G','<path…>'];t.tab='Beschriften';t.group='Raster';C.TOOLS.push(t)`
+  (oder als 5. Element `{tab,group}`). Ohne Angabe: bekannte Ids nach `C.RB.tools`, sonst nach Name (Mass/Text/Raster → Beschriften,
+  Import/Punktwolke → Einfügen, Export/Liste → Ausgabe, Schnitt/Ansicht → Ansicht, BCF/Team → Zusammenarbeit mit Externen), sonst «Zeichnen».
+  Register: Zeichnen, Ändern, Beschriften, Ansicht, Einfügen, Ausgabe, Zusammenarbeit mit Externen. Der Knopf trägt `class="tool" data-t="<id>"`.
+- **Funktionseinträge über `HOOKS.pb`**: Gruppen, die keine Ansichten sind, wandern aus dem Projektbrowser in die Leiste (gleiches `data-pb`,
+  Klick läuft wie bisher über `HOOKS.pbClick`). Einordnung: `C.RB.pb['k:v']=['Register','Gruppe']` (oder `'k:'` für alle), sonst Gruppentitel/Name.
+  Links bleiben nur Pläne und Ansichten: Gruppen `gr sn fa d3 pl sit dt`, solche mit ziehbaren Einträgen (Ansicht fürs Blatt) und `C.RB.keep.add('id')`.
+- **Export-Menü** `#expm`: jeder Knopf erscheint auch im Register Ausgabe › Export (bzw. «… laden» unter Einfügen).
+- Eigene Knöpfe ohne Werkzeug: `C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<svg-pfad>',label:'Name',run(){…},on:()=>bool}))`.
+- Rechtsklick im Projektbrowser: eigene Einträge mit `C.RB.ctx['k']=v=>({name,ren(neu){},dup(){},del(){},blatt:true})`.
+- Rechte Spalte (`#side`): erscheint, wenn etwas gewählt ist, im Planblatt oder wenn `HOOKS.props` etwas liefert; sonst schmaler Streifen.
+- Kopfzeile: Projektname (`pkGet().projekt`, Klick = Projektdaten), Speicherstand, Menü Datei (`C.RB.datei`: speichern, speichernUnter, neu, zuletzt).
+- Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
+  `p.locator(…).click()` tut das nicht.
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
 Export-Menü: Knopf in `#expm` einfügen.
 

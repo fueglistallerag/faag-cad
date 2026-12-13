@@ -4,6 +4,7 @@ const ok=(c,m)=>{if(!c){console.log('FEHLT: '+m);process.exitCode=1;fail.push(m)
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
 const L=()=>p.evaluate(()=>[...document.querySelectorAll('#checks .chk')].map(d=>d.textContent));
 let t=await L();console.log('start',t.length,t.slice(0,4));
+if(await p.isVisible('#sidetog'))await p.click('#sidetog');// mod:oberflaeche: rechte Spalte ist ohne Auswahl eingeklappt
 ok(await p.isVisible('#pq [data-pa="set"]'),'Knopf Grundlagen');
 ok(t.some(x=>/IVHB|BNO|BauV AG/.test(x)),'Quelle in der Liste');
 // Grundlagen öffnen und einstellen (echte Klicks/Eingaben)
