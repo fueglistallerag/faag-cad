@@ -33,3 +33,4 @@ import './vergleich.js';
 import './dtm.js';
 import './einbau.js';
 import './bearbeiten.js';
+import './aufschlag.js';
