@@ -16,3 +16,4 @@ import './bauteile.js';
 import './treppedach.js';
 import './ansichten.js';
 import './bedienung.js';
+import './waende2.js';
