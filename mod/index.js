@@ -1,2 +1,3 @@
 // Lädt alle Erweiterungen. Jede Erweiterung ist eine eigene Datei in mod/ und trägt sich hier mit einer Zeile ein.
 // (Statische Importe, damit sie vor CAD.start() fertig sind.)
+import './ansichten.js';
