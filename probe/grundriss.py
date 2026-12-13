@@ -41,6 +41,17 @@ for w in walls:
     for name,t in w['layers']:
         d0,d1=fl*(w['off']+sgn*cum),fl*(w['off']+sgn*(cum+t)); cum+=t; cl=mclass(name); cl='install' if (cl=='luft' and not any(mclass(nm)=='daemm' for nm,_ in w['layers'])) else cl; lay.append((cl,min(d0,d1),max(d0,d1)))
     G[w['id']]=dict(a=(x0,y0),b=(x1,y1),L=L,u=u,n=n,lay=lay,tot=sum(t for _,t in w['layers']),cut=[None,None],ext=[0,0],host=[None,None])
+# --- Aussenwände: Dämmung immer aussen (Gebäudemitte als Bezug; Revit-Spiegelungen sind sonst nicht eindeutig) ---
+_cx=sum(q[0] for w in own for q in w['p'])/max(1,sum(len(w['p']) for w in own)); _cy=sum(q[1] for w in own for q in w['p'])/max(1,sum(len(w['p']) for w in own))
+for k,g in G.items():
+    cl=[c for c,_,_ in g['lay']]
+    if 'daemm' in cl and ('mauer' in cl or 'beton' in cl):
+        md=sum((a+b)/2 for c,a,b in g['lay'] if c=='daemm'); ms=sum((a+b)/2 for c,a,b in g['lay'] if c in('mauer','beton'))
+        md/=cl.count('daemm'); ms/=sum(1 for c in cl if c in ('mauer','beton'))
+        mx,my=(g['a'][0]+g['b'][0])/2-_cx,(g['a'][1]+g['b'][1])/2-_cy
+        aussen=mx*g['n'][0]+my*g['n'][1]   # >0: +n zeigt nach aussen
+        if (md-ms)*aussen<0:
+            g['lay']=sorted([(c,-b,-a) for c,a,b in g['lay']],key=lambda l:l[1])
 # --- Fassade als Einzelschichten (Revit) zu einem Aufbau zusammenfassen ---
 def proj(g,pt): return (pt[0]-g['a'][0])*g['u'][0]+(pt[1]-g['a'][1])*g['u'][1], (pt[0]-g['a'][0])*g['n'][0]+(pt[1]-g['a'][1])*g['n'][1]
 changed=True
@@ -182,8 +193,11 @@ for o in ops:
     for (c1,a1,b1),(c2,a2,b2) in zip(g['lay'],g['lay'][1:]):
         if {c1,c2}&{'daemm'} and ({c1,c2}&{'mauer','beton'}): dw=b1
     dins=[(d0+d1)/2 for c,d0,d1 in g['lay'] if c=='daemm']
-    so=-1 if (dins and dins[0]<dw) else 1   # Richtung nach aussen
-    UEB=0.04 if (o['cls']=='Window' and dins) else 0.0   # Anschlag: Dämmung überdeckt den Rahmen
+    _st=[(d0+d1)/2 for c,d0,d1 in g['lay'] if c in ('mauer','beton')]
+    so=(1 if sum(dins)/len(dins)>sum(_st)/len(_st) else -1) if (dins and _st) else (-1 if (dins and dins[0]<dw) else 1)   # Richtung nach aussen
+    FRONT=o['cls']=='Window' and (o.get('h') or 0)>=2.3   # raumhohe Fensterfront: aussen Dämmung bündig
+    if FRONT and dins: dw=(min(d0 for c,d0,d1 in g['lay'] if c=='daemm') if so<0 else max(d1 for c,d0,d1 in g['lay'] if c=='daemm'))
+    UEB=0.04 if (o['cls']=='Window' and dins and not FRONT) else 0.0   # Anschlag: Dämmung überdeckt den Rahmen
     if UEB:
         din=dmax+0.01 if so<0 else dmin-0.01; dout=dmin-0.01 if so<0 else dmax+0.01
         cuts.append(Polygon([P(t0,dw),P(t1,dw),P(t1,din),P(t0,din)]))
@@ -294,16 +308,28 @@ for n,r in enumerate(rooms,1):
     svg.append(f'<path d="{path(r)}" fill="#e9f3ff" fill-opacity="0.35" stroke="none"/>')
     svg.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{fs}" text-anchor="middle">{KZ}.{n:02d}</text><text x="{x:.1f}" y="{y+fs*1.2:.1f}" font-size="{fs*0.9}" text-anchor="middle">{r.area:.1f} m²</text>')
 dn=0; fn=0
+_b=[T0(*c) for c in (allp.convex_hull.exterior.coords)]
+BX=(min(x for x,_ in _b),min(y for _,y in _b),max(x for x,_ in _b),max(y for _,y in _b))
 for s in sorted(syms,key=lambda s:cw(R(*s['P']((s['t0']+s['t1'])/2,0)))):
     o=s['o']; ww=o['w']
     off=0.45 if SCALE<=50 else 0.6
     side=s['dmin']-off if o['cls']=='Window' else s['dmax']+off
-    tx,ty=T(*s['P']((s['t0']+s['t1'])/2,side))
+    tx,ty=T(*s['P']((s['t0']+s['t1'])/2,side)); anc='middle'
+    if o['cls']=='Window':
+        tm=(s['t0']+s['t1'])/2; ofc=s['dmin'] if s['so']<0 else s['dmax']
+        a_=T(*s['P'](tm,ofc)); b_=T(*s['P'](tm,ofc+s['so']))
+        vx,vy=b_[0]-a_[0],b_[1]-a_[1]; gap=4.0 if SCALE<=50 else 3.0
+        if abs(vy)>=abs(vx):
+            tx=a_[0]; ty=(BX[1]-gap) if vy<0 else (BX[3]+gap+fs*0.8)
+        else:
+            ty=a_[1]+fs*0.3
+            if vx<0: tx=BX[0]-gap; anc='end'
+            else: tx=BX[2]+gap; anc='start'
     if o['cls']=='Window':
         fn+=1; lab=f'F{fn} {ww*100:.0f}/{(o["h"] or 0)*100:.0f}'
     else:
         dn+=1; lab=f'T{KZ}.{dn:02d} {ww*100:.0f}/{(o["h"] or 0)*100:.0f}'
-    svg.append(f'<text x="{tx:.1f}" y="{ty:.1f}" font-size="{fs*0.8}" text-anchor="middle" fill="#333">{lab}</text>')
+    svg.append(f'<text x="{tx:.1f}" y="{ty:.1f}" font-size="{fs*0.8}" text-anchor="{anc}" fill="#333">{lab}</text>')
 svg.append(f'<text x="{pad*mm:.1f}" y="{H*mm+16:.1f}" font-size="{fs}">SIA 416 (aus Modell): GF {gf:.1f} m² · NGF {ngf:.1f} m² · KF {gf-ngf:.1f} m² ({(gf-ngf)/gf*100:.0f} %)</text>')
 J.dump(dict(storey=STOREY,gf=gf,ngf=ngf,rooms=[r.area for r in rooms]),open(OUT.replace('.svg','.json'),'w'))
 # scale bar & title
