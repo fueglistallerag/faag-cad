@@ -1,0 +1,71 @@
+{
+  "_hinweis": "Regeltabellen BNO für die Prüfung im Web-CAD (Probe E0). Werte aus den BNO-Texten herausgelesen, Stand 13.12.2026. 'zu_pruefen' = Wert fehlt oder unsicher, im Original nachsehen. Höhen in m, Abstände in m. Einheitliche Begriffe nach IVHB (BauV AG): Gesamthöhe, Fassadenhöhe, Vollgeschosse (VG), Ausnützungsziffer (AZ), Grenzabstand klein/gross (GA).",
+  "gemeinden": {
+    "4039_remetschwil_alt": {
+      "gemeinde": "Remetschwil", "bfs": 4039, "stand": "BNO 2002 (gilt für das Baugesuch 802, eingereicht 16.05.2025)",
+      "quelle": "BNO alt.pdf, Projektablage 802 / 1.2 Gemeinde; Baugesuchsplan 006 AZ-Berechnung",
+      "zonen": {
+        "DS": {"name": "Dorfzone Sennhof", "vg": 2, "az": 0.3, "gebaeudehoehe": 6.5, "firsthoehe": 11.0, "ga_klein": 4, "ga_gross": 8, "gebaeudelaenge": 25, "mehrlaengenzuschlag_ab": 20, "kniestock_max": 0.80, "dach": {"form": ["Satteldach", "Krüppelwalm"], "neigung_min": 35, "neigung_max": 40}, "az_nicht_anrechenbar": ["Dachgeschoss", "Attika", "Untergeschoss"], "es": "zu_pruefen"}
+      }
+    },
+    "4039_remetschwil_neu": {
+      "gemeinde": "Remetschwil", "bfs": 4039, "stand": "Revidierte BNO, öffentliche Auflage 18.02.–20.03.2026 (Entwurf Metron 05.12.2025), noch nicht genehmigt",
+      "quelle": "Revidierte BNO Remetschwil.pdf, § 8 Tabelle, § 10, § 27",
+      "zonen": {
+        "D":   {"name": "Dorfzone", "vg": 2, "az": null, "gesamthoehe": 14.0, "ga_klein": 4, "ga_gross": null, "ga_hinweis": "4 m Richtwert, § 10", "gebaeudelaenge": 40, "es": "III", "kniestock_max": 1.20, "dach": {"form": ["Satteldach"], "neigung_min": 35, "neigung_max": 40, "eindeckung": "dunkle Ziegel"}, "ersatzbau": "§ 10 Abs. 3: Ersatzbau mit ähnlichen Abmessungen von den Grundmassen § 8 befreit"},
+        "L":   {"name": "Wohnzone locker", "vg": 2, "az": 0.35, "gfz": 0.5, "gesamthoehe": 10.5, "ga_klein": 4, "ga_gross": 8, "gebaeudelaenge": 25, "es": "II"},
+        "W2":  {"name": "Wohnzone 2", "vg": 2, "az": 0.5, "gfz": 0.45, "gesamthoehe": 10.5, "ga_klein": 4, "ga_gross": 8, "gebaeudelaenge": 32, "es": "II"},
+        "W3":  {"name": "Wohnzone 3", "vg": 3, "az": 0.8, "gfz": 0.45, "gesamthoehe": 14.0, "ga_klein": 4, "ga_gross": 10, "gebaeudelaenge": 40, "es": "II"},
+        "WA3": {"name": "Wohn- und Arbeitszone 3", "vg": 3, "az": 0.8, "gfz": 0.3, "gesamthoehe": 14.0, "ga_klein": 4, "ga_gross": 10, "gebaeudelaenge": null, "es": "III"},
+        "A":   {"name": "Arbeitszone", "vg": 3, "az": null, "gesamthoehe": 14.0, "ga_klein": 4, "es": "III"},
+        "OeBA":{"name": "Zone für öffentliche Bauten und Anlagen", "vg": 3, "az": null, "gesamthoehe": 14.0, "ga_klein": 4, "es": "II"}
+      },
+      "allgemein": {"az_nicht_anrechenbar": ["Dachgeschoss", "Attika", "Untergeschoss"], "quelle_par": "§ 27"},
+      "zu_pruefen": ["Bedeutung GFZ-Spalte (Grünflächenziffer?) im Original klären", "D: grosser Grenzabstand"]
+    },
+    "4062_berikon": {
+      "gemeinde": "Berikon", "bfs": 4062, "stand": "BNO, Gemeindeversammlung 07.05.2015, genehmigt 04.11.2015",
+      "quelle": "BNO Berikon § 8 (Bauzonen), § 24 (Ausnützung)",
+      "zonen": {
+        "D":  {"name": "Dorfzone", "vg": 2, "az": 0.55, "az_hinweis": "0.55 / 0.45 je nach Nutzung, im Original prüfen", "gesamthoehe": 14.7, "gesamthoehe_2": 13.7, "ga_klein": 5, "ga_gross": 5, "gebaeudelaenge": 30, "gebaeudelaenge_2": 25, "es": "III"},
+        "L":  {"name": "Wohnzone locker", "vg": 2, "az": 0.35, "gesamthoehe": 10.0, "ga_klein": 4, "ga_gross": 8, "gebaeudelaenge": 25, "es": "II"},
+        "W2": {"name": "Wohnzone 2", "vg": 2, "az": 0.40, "gesamthoehe": 10.0, "ga_klein": 4, "ga_gross": 8, "gebaeudelaenge": 30, "es": "II", "flachdach_attika": {"neigung_ab_prozent": 10, "talseitig": 7.5, "seitlich": 8.5}},
+        "W3": {"name": "Wohnzone 3", "vg": 3, "az": 0.50, "gesamthoehe": 14.0, "gesamthoehe_flachdach": 12.0, "ga_klein": 5, "ga_gross": 10, "gebaeudelaenge": 40, "es": "II"},
+        "WG": {"name": "Wohn- und Gewerbezone", "vg": 3, "az": 0.50, "az_gewerbe_zusatz": 0.25, "gesamthoehe": 14.0, "ga_klein": 5, "ga_gross": 10, "gebaeudelaenge": 40, "es": "III"},
+        "K":  {"name": "Kernzone", "vg": 4, "az": 0.65, "az_gewerbe_zusatz": 0.25, "gesamthoehe": 17.0, "ga_klein": 4, "es": "III"},
+        "OeBA": {"name": "Zone für öffentliche Bauten und Anlagen", "az": null, "es": "zu_pruefen"}
+      },
+      "allgemein": {"az_nicht_anrechenbar": ["Dachgeschoss", "Attika", "Untergeschoss"], "quelle_par": "§ 24"},
+      "zu_pruefen": ["D: welche Werte gelten für welchen Fall (zwei Zahlen je Spalte)"]
+    },
+    "4081_widen": {
+      "gemeinde": "Widen", "bfs": 4081, "stand": "BNO 2011",
+      "quelle": "BNO Widen § 8; nur teilweise herausgelesen",
+      "zonen": {
+        "D":   {"name": "Dorfkernzone", "vg": 2, "az": 0.55, "ga_klein": 5, "es": "III", "fassadenhoehe_giebelseitig": 12.5, "dach": {"neigung_min": 40, "neigung_max": 45}, "gesamthoehe": "zu_pruefen", "gebaeudelaenge": "zu_pruefen"},
+        "Z":   {"name": "Zentrumszone", "vg": 3, "az": 0.60, "ga_klein": 5, "es": "III", "gesamthoehe": "zu_pruefen", "gebaeudelaenge": "zu_pruefen"},
+        "W1":  {"name": "Wohnzone 1", "vg": 1, "az": 0.38, "ga_klein": 5, "es": "II", "gesamthoehe": "zu_pruefen", "gebaeudelaenge": "zu_pruefen"},
+        "W2":  {"name": "Wohnzone 2", "vg": 2, "az": 0.40, "ga_klein": 5, "es": "II", "gesamthoehe": "zu_pruefen", "gebaeudelaenge": "zu_pruefen"},
+        "W3":  {"name": "Wohnzone 3", "vg": 3, "az": 0.55, "ga_klein": 7, "es": "II", "gesamthoehe": "zu_pruefen", "gebaeudelaenge": "zu_pruefen"},
+        "WG2": {"name": "Wohn- und Gewerbezone 2", "vg": 2, "az": 0.45, "ga_klein": 5, "es": "III", "gesamthoehe": "zu_pruefen", "gebaeudelaenge": "zu_pruefen"}
+      },
+      "allgemein": {"dachgeschoss": "§ 40: Dachgeschoss mit mehr als 4 m bis zum First zählt, es gilt ein Vollgeschoss weniger"},
+      "zu_pruefen": ["Höhen, grosse Grenzabstände und Gebäudelängen aller Zonen im Original nachtragen", "Prüfen, ob eine revidierte BNO in Arbeit ist"]
+    },
+    "4075_rudolfstetten_friedlisberg": {
+      "gemeinde": "Rudolfstetten-Friedlisberg", "bfs": 4075, "stand": "Neue BNO, Gemeindeversammlung 07.11.2025, Änderung § 16 am 28.05.2026; Genehmigung Regierungsrat noch offen",
+      "quelle": "BNO Rudolfstetten-Friedlisberg § 3.1 (Tabelle); BAUZENTRO src/lib/bno.ts hat AZ/VG",
+      "zonen": {
+        "Z":  {"name": "Zentrumszone", "vg": 4, "fassadenhoehe_trauf": 14.0, "gesamthoehe": 17.5, "fassadenhoehe_tal_attika": 14.0, "gesamthoehe_seitenfassade": 16.5, "az": 0.9, "az_min": 0.6, "ga_klein": 5, "es": "III"},
+        "E2": {"name": "Einfamilienhauszone 2", "vg": 2, "fassadenhoehe_trauf": 8.0, "gesamthoehe": 12.0, "fassadenhoehe_tal_attika": 8.0, "gesamthoehe_seitenfassade": 10.5, "az": 0.4, "ga_klein": 5, "es": "II"},
+        "M3": {"name": "Mehrfamilienhauszone 3", "vg": 3, "fassadenhoehe_trauf": 11.0, "gesamthoehe": 16.0, "fassadenhoehe_tal_attika": 11.0, "gesamthoehe_seitenfassade": 14.5, "az": 0.7, "az_min": 0.47, "ga_klein": 6, "es": "II"},
+        "M5": {"name": "Mehrfamilienhauszone 5", "vg": 5, "gesamthoehe": 19.2, "az": 0.9, "az_min": 0.6, "ga_klein": 8, "es": "II"},
+        "KF": {"name": "Kernzone Friedlisberg", "vg": 2, "fassadenhoehe_trauf": 7.4, "gesamthoehe": 12.8, "az": 0.5, "dach": {"neigung_min": 35, "neigung_max": 45}, "gebaeudelaenge": 25, "gebaeudebreite": 12.5, "ga_klein": 5, "es": "III"},
+        "ZM": {"name": "Zentrum Mutschellen", "vg": 8, "gesamthoehe": 27.0, "az": 1.20, "az_max": 1.55, "attika": false, "es": "zu_pruefen"},
+        "GA": {"name": "Gewerbe/Arbeit", "gesamthoehe": 18.0, "gfz": 0.2, "ga_klein": 5, "es": "zu_pruefen"}
+      },
+      "allgemein": {"attika": "§ 3.1 Abs. 6"},
+      "zu_pruefen": ["Genehmigung durch den Regierungsrat abwarten", "Grosse Grenzabstände im Original nachtragen", "Bezeichnung GA und GFZ klären"]
+    }
+  }
+}
