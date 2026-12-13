@@ -197,6 +197,7 @@ footer{padding:5px 8px}
 <tr><td>Wand <b>W</b></td><td>Punkt für Punkt klicken, Doppelklick oder Esc beendet. Rechtwinklig rastet ein, mit Alt frei. Länge tippen und Enter setzt die Strecke genau.</td></tr>
 <tr><td>Fenster <b>F</b>, Tür <b>T</b></td><td>Vorlage wählen, über eine Wand fahren (Abstände werden angezeigt), klicken. Danach ziehen zum Verschieben.</td></tr>
 <tr><td>Treppe <b>S</b></td><td>Antritt klicken, dann in Laufrichtung klicken. Steigungen kommen aus der Geschosshöhe, die Decke darüber wird ausgespart.</td></tr>
+<tr><td>Unterlage <b>U</b></td><td>Alten Plan als DXF, PDF oder Bild laden (Knopf oder Datei auf den Plan ziehen). Massstab über zwei Punkte und bekannte Länge, verschieben, an einer Linie ausrichten, sperren. «Wände erkennen» zeigt erkannte Wände farbig, «Übernehmen» macht echte Wände, Öffnungen und Räume daraus.</td></tr>
 <tr><td>Wand verschieben</td><td>Mit Auswählen eine Wand ziehen: angeschlossene Wände, Fenster und Räume wandern mit.</td></tr>
 <tr><td>Mass/Text <b>M</b></td><td>Punkte nacheinander anklicken, Enter oder letzten Punkt nochmals: Kettenmass, dann mit der Maus Lage wählen und klicken. Wand direkt anklicken = ganze Wand mit Öffnungen, rechtwinklig zur Wand. Mass ziehen verschiebt die Masslinie. Mit «Text» oben links: Klick und schreiben.</td></tr>
 <tr><td>Vermassen</td><td>Befehl «vermassen»: aussen drei Ketten nach SIA 400, innen lichte Raummasse. «Innenmasse», «Wand vermassen», «Masse löschen».</td></tr>
@@ -308,7 +309,7 @@ function sample(){
 /* Varianten und Phasen: M.store hält alles, M.walls usw. sind die sichtbare Ansicht */
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
-const HOOKS={planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[]};
+const HOOKS={planUnder:[],snap:[],/* mod:unterlage */planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[]};
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
  if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
@@ -660,6 +661,7 @@ function renderPlan(){
  // Räume
  for(const r of M.rooms.filter(r=>r.lv===lv)){const isS=sel===r.id,isH=hl.has(r.id);
   o+=`<polygon data-id="${r.id}" points="${PL(r.poly)}" fill="${isS?'#dbeafe':isH?'#fff3c4':scale===100?'#fff':NUTZ[r.nutz]==='NNF'?'#eef0f1':'#f6efe2'}" stroke="${isS?'var(--sel)':'none'}" stroke-width="2"/>`}
+ for(const f of HOOKS.planUnder)o+=f(lv)||'';// mod:unterlage – Unterlage (DXF/PDF/Bild) unter den Wänden
  // Wände
  let wf='',ws='',wt='',zz='',cl='',gr='';let ci=0;
  for(const w of M.walls.filter(w=>w.lv===lv)){
@@ -947,6 +949,7 @@ function snapPoint(p,opts={}){
  if(opts.faces){M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,q,m)=>{if(i===0)cands.push(q[0],q[1]);if(i===m.I.ly.length-1)cands.push(q[2],q[3])}));M.rooms.filter(r=>r.lv===lv).forEach(r=>cands.push(...r.poly))}
  if(opts.faces)M.open.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lv)return;const I=infC.get(w.id),n=I.ly.length;for(const t of [o.t-o.w/2,o.t+o.w/2])cands.push(pt(I,t,I.d[0]),pt(I,t,I.d[n]))});
  if(opts.ends)M.walls.filter(w=>w.lv===lv).forEach(w=>cands.push(w.a,w.b));
+ if(opts.ends||opts.faces)for(const f of HOOKS.snap)cands.push(...(f(p,tol)||[]));// mod:unterlage – Fang auf Unterlage
  for(const c of cands){const d=len(sub(c,p));if(d<bd){bd=d;best=c}}
  if(best)return{p:[...best],kind:'pt'};
  const li=M.levels.findIndex(l=>l.id===lv),bl=li>0?M.levels[li-1].id:null,cb=[];
