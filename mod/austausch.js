@@ -278,6 +278,7 @@ function kostenZeilen(){C.joints();const M=C.M,K=M.kosten||(M.kosten={p:{},nurNe
   put('PD','271.0','Deckenputz Weissputz','m²',38,A,[r.id])}
  for(const s of M.stairs)if(zaehlt(s))put('TR','211.5','Treppe Ortbeton, gerader Lauf','Stk',7500,1,[s.id]);
  const RG=C.roofGeo();if(RG){const A=(RG.s1-RG.s0)*(RG.ce1-RG.ce0)/(RG.typ==='flach'?1:Math.cos(RG.a));put('DA','224.0',RG.typ==='flach'?'Flachdach, Abdichtung und Dämmung':'Steildach, Ziegeleindeckung mit Unterdach','m²',RG.typ==='flach'?210:185,A,['DACH'])}
+ for(const f of C.HOOKS.kostenZeilen||[])f(put);// mod:sanitas – weitere Zeilen (z. B. BKP 251 Sanitärapparate)
  const out=[...rows.values()].map(r=>{const preis=K.p[r.key]!=null?+K.p[r.key]:r.preisStd,menge=Math.round(r.menge*100)/100;return{key:r.key,bkp:r.bkp,text:r.text+(r.key.startsWith('F:')?` (${r.ids.length} Stk)`:''),menge,einheit:r.einheit,preis,betrag:Math.round(menge*preis*100)/100,bauteilIds:r.ids}});
  out.sort((a,b)=>a.bkp.localeCompare(b.bkp)||a.text.localeCompare(b.text));return out}
 const kostenSumme=z=>z.reduce((s,r)=>s+r.betrag,0);
