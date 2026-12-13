@@ -9,6 +9,9 @@ const cmv=x=>Math.round(x*100);
 C.KINDS.push('stuetzen','unterzuege','aussp');
 C.XK.push({k:'stuetzen',pre:'BS',name:'Stützen'},{k:'unterzuege',pre:'BU',name:'Unterzüge'},{k:'aussp',pre:'BA',name:'Aussparungen'});
 C.HATCH.stahl={g:'#111',m:'voll'};C.MATNAME.stahl='Stahl';C.COL3.stahl=0x555a60;
+// mod:einbau Holz geschnitten (Stütze): Kreuz braun
+C.HATCH.holzst={g:'#f6ead2',m:'kreuz',w:45,a:2.4,s:'#8a5a2b',st:.15};C.MATNAME.holzst='Holz';C.COL3.holzst=0xd9b98a;
+const stM=m=>m==='holz'?'holzst':m==='stahl'?'stahl':'beton';
 const isMine=id=>!!id&&/^B[SUA]\d+$/.test(id);
 const lvIdx=id=>C.M.levels.findIndex(l=>l.id===id);
 
@@ -40,7 +43,7 @@ C.HOOKS.holes.push(id=>list('aussp').filter(a=>a.lv===id).map(a=>bbox(a.poly)));
 /* ---------- Werkzeug ---------- */
 let bm='stuetze',pts=[],cur=null,drag=null,dfSel=-1;
 C.TOOLS.push(['bauteil','Bauteil','B','<rect x="9" y="3" width="6" height="18"/><path d="M3 5h18M3 19h18" opacity=".6"/>']);C.toolsUI();
-const MODES=[['stuetze','Stütze','Klick setzt die Stütze (Mitte), dann Grösse eintippen (30×30, Ø 30). Material rechts.'],['unterzug','Unterzug','Anfang und Ende anklicken. Liegt unter der Decke, im Grundriss gestrichelt.'],['aussp','Aussparung','Zwei Ecken anklicken: Loch in der Decke über diesem Geschoss (Schacht). Treppenlöcher entstehen von selbst.'],['dachfenster','Dachfenster','Im obersten Geschoss auf die Dachfläche klicken.']];
+const MODES=[['stuetze','Stütze eckig','Klick setzt die Stütze (Mitte), dann Grösse eintippen (25×25). Material rechts.'],['stuetze_r','Stütze rund','Klick setzt die runde Stütze, dann Ø eintippen (Ø 30). Material rechts.'],/* mod:einbau */['unterzug','Unterzug','Anfang und Ende anklicken. Liegt unter der Decke, im Grundriss gestrichelt.'],['aussp','Aussparung','Zwei Ecken anklicken: Loch in der Decke über diesem Geschoss (Schacht). Treppenlöcher entstehen von selbst.'],['dachfenster','Dachfenster','Im obersten Geschoss auf die Dachfläche klicken.']];
 C.HOOKS.toolOpt.push(t=>{if(t!=='bauteil')return'';return '<h4>Bauteil</h4>'+MODES.map(m=>`<button class="tpl ${m[0]===bm?'on':''}" data-bm="${m[0]}">${m[1]}<small>${m[2]}</small></button>`).join('')+'<p class="sub">Decke und Bodenplatte: nichts wählen, rechts den Deckentyp einstellen. Die Decke endet aussen am Mauerwerk, die Dämmung läuft durch.</p>'});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bm]');if(!b)return;bm=b.dataset.bm;pts=[];C.toolOpt();C.renderPlan()});
 const snapP=p=>{try{return C.snapPoint(p,{faces:true}).p}catch(_){return p}};
@@ -55,7 +58,7 @@ function placeDF(p){const RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1];
 C.HOOKS.down.push((e,p)=>{
  if(C.viewMode!=='plan'||e.button!==0)return false;
  if(C.tool==='bauteil'){const M=C.M,sp=snapP(p);
-  if(bm==='stuetze'){const s={id:C.nid('BS'),lv:M.cur,p:sp,form:'eckig',b:.25,t:.25,rot:0,mat:'beton'};M.stuetzen.push(s);C.commit();C.select(s.id);C.say('Stütze 25/25 Beton gesetzt.');return true}
+  if(bm==='stuetze'||bm==='stuetze_r'){const s=bm==='stuetze_r'?{id:C.nid('BS'),lv:M.cur,p:sp,form:'rund',b:.3,rot:0,mat:C.stMat||'beton'}:{id:C.nid('BS'),lv:M.cur,p:sp,form:'eckig',b:.25,t:.25,rot:0,mat:C.stMat||'beton'};M.stuetzen.push(s);C.commit();C.select(s.id);C.say('Stütze 25/25 Beton gesetzt.');return true}
   if(bm==='dachfenster'){placeDF(p);return true}
   if(!pts.length){pts=[sp];C.renderPlan();return true}
   const a=pts[0];pts=[];if(len(sub(sp,a))<.1){C.renderPlan();return true}
@@ -89,7 +92,7 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,f
   if(fs>=5){const m=C.W2S(mul(add(u.a,u.b),.5));o+=txt(m,C.btLabel(u),fs,angOf(nrm(sub(u.b,u.a))),isS?'#0a84ff':'#333','middle','bt:'+u.id+':size')}}// mod:inline
  // Stützen: geschnitten, 1:50 Schraffur, 1:100 schwarz
  for(const s of list('stuetzen').filter(s=>s.lv===lv)){const isS=C.sel===s.id||C.hl.has(s.id),col=colOf(s,isS),P=colPoly(s);
-  o+=`<g data-id="${s.id}"><polygon points="${C.PL(P)}" fill="${isS&&sc===100?'#0a84ff':C.fillOf(s.mat)}" stroke="${col}" stroke-width="${lw(.5)}" stroke-linejoin="miter"/></g>`;
+  o+=`<g data-id="${s.id}"><polygon points="${C.PL(P)}" fill="${isS&&sc===100?'#0a84ff':s.mat==='holz'?'#fff':s.mat==='stahl'?'#111':C.fillOf(s.mat)}" stroke="${col}" stroke-width="${lw(.5)}" stroke-linejoin="miter"/>${s.mat==='holz'?(s.form==='rund'?cross([P[2],P[7],P[12],P[17]],col,lw(.18)):cross(P,col,lw(.18))):''}</g>`;/* mod:einbau Holz Kreuz, Stahl schwarz voll */
   if(fs>=5){const c=C.W2S([s.p[0]+s.b/2,s.p[1]+(s.t||s.b)/2]);o+=txt([c[0]+T(1.2),c[1]-T(1.2)],C.btLabel(s),fs,0,isS?'#0a84ff':'#333','start','bt:'+s.id+':size')}}// mod:inline «Stütze 25×25» / «ST 25/25»
  // Dachfenster im obersten Geschoss
  const top=M.levels[M.levels.length-1],RG=lv===top.id?C.roofGeo():null;
@@ -139,7 +142,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
  const box=(P,z0,z1,mat)=>{const ds=P.map(Dp);if(crosses(P)){const iv=ivCut(P);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})}else if(!(E.cut&&Math.max(...ds)<=0)){const us=P.map(U),u0=Math.min(...us),u1=Math.max(...us);items.push({t:'p',d:Math.min(...ds)-.001,pts:[[u0,z0],[u1,z0],[u1,z1],[u0,z1]],u0,u1,fill:'#fff'})}};
  // Bodenplatte: Dämmung unten (XPS)
  const bp=bpOf(),l0=M.levels[0];if(bp.xps>0&&l0){const zA=l0.z-FA();for(const c of cuts.slice())if(c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zA)<1e-6&&Math.abs(c.z0-(zA-bp.d))<1e-6)cuts.push({u0:c.u0,u1:c.u1,z0:c.z0-bp.xps,z1:c.z0,mat:'daemm'})}
- for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-FA(),UKD(lv),s.mat==='stahl'?'stahl':'beton')}
+ for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-FA(),UKD(lv),stM(s.mat))/* mod:einbau */}
  for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(lv){const z1=UKD(lv);box(uzPoly(u),z1-u.h,z1,u.mat==='stahl'?'stahl':'beton')}}
  // Sturz, Storenkasten, Nische
  for(const w of M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,ukd=UKD(lv),Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)];
@@ -169,10 +172,10 @@ C.HOOKS.elevDraw.push(D=>{let o='';for(const i of D.items){if(i.t!=='d'||!i.o||i
   o+=`<path d="M${P(a,m)}L${P(b,m)}M${P(b-dir*.12,m+.08)}L${P(b,m)}L${P(b-dir*.12,m-.08)}" fill="none" stroke="#222" stroke-width="${C.lw(.18)}" pointer-events="none"/>`}return o});
 
 /* ---------- 3D ---------- */
-let MCC=null;const mats=()=>MCC||(MCC=((S)=>({sel:S({color:0x7fb6ff}),stahl:S({color:0x555a60,metalness:.5,roughness:.5}),putz:S({color:0xf3f1ec})}))(o=>new C.THREE.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0},o))));
+let MCC=null;const mats=()=>MCC||(MCC=((S)=>({sel:S({color:0x7fb6ff}),stahl:S({color:0x555a60,metalness:.5,roughness:.5}),holz:S({color:0xc9a06a,roughness:.8})/* mod:einbau */,putz:S({color:0xf3f1ec})}))(o=>new C.THREE.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0},o))));
 C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,grp={};const G=k=>grp[k]=grp[k]||{a:[],ids:[]};
  M.levels.forEach((lv,i)=>{if(C.cutTop&&i>li)return;const top=lv.z+lv.h-DK(lv)-.02;
-  for(const s of list('stuetzen').filter(s=>s.lv===lv.id)){const b=G(C.sel===s.id||C.hl.has(s.id)?'sel':s.mat==='stahl'?'stahl':'putz');C.prism(b.a,b.ids,s.id,colPoly(s),lv.z,top)}
+  for(const s of list('stuetzen').filter(s=>s.lv===lv.id)){const b=G(C.sel===s.id||C.hl.has(s.id)?'sel':s.mat==='stahl'?'stahl':s.mat==='holz'?'holz':'putz');C.prism(b.a,b.ids,s.id,colPoly(s),lv.z,top)}/* mod:einbau holz */
   for(const u of list('unterzuege').filter(u=>u.lv===lv.id)){const b=G(C.sel===u.id||C.hl.has(u.id)?'sel':u.mat==='stahl'?'stahl':'putz');C.prism(b.a,b.ids,u.id,uzPoly(u),top-u.h,top)}});
  const MC=mats();
  for(const [k,b] of Object.entries(grp)){if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();try{C.boxUV(g)}catch(_){}
@@ -181,7 +184,7 @@ C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,grp={};const 
 /* ---------- Eigenschaften ---------- */
 const row=C.row,o2=(k,v,arr)=>`<select data-bk="${k}">${arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`,n2=(k,v,step=1)=>`<input type="number" data-bk="${k}" value="${v}" step="${step}">`;
 C.HOOKS.props.push((el,id)=>{if(!isMine(id)||!el)return'';const lv=C.lvOf(el.lv);let h='';
- if(id.startsWith('BS'))h=`<p class="ttl">Stütze ${el.id}</p><p class="sub">${C.esc(lv.name)} · von OK Rohdecke bis UK Decke (${C.fm(UKD(lv)-lv.z+FA())} m)</p>`+row('Form',o2('form',el.form,[['eckig','eckig'],['rund','rund']]))+row('Material',o2('mat',el.mat,[['beton','Beton'],['stahl','Stahl']]))+row(el.form==='rund'?'Durchmesser cm':'Breite cm',n2('b',cmv(el.b)))+(el.form==='rund'?'':row('Tiefe cm',n2('t',cmv(el.t||el.b)))+row('Drehung °',n2('rot',+el.rot||0,5)));
+ if(id.startsWith('BS'))h=`<p class="ttl">Stütze ${el.id}</p><p class="sub">${C.esc(lv.name)} · von OK Rohdecke bis UK Decke (${C.fm(UKD(lv)-lv.z+FA())} m)</p>`+row('Form',o2('form',el.form,[['eckig','eckig'],['rund','rund']]))+row('Material',o2('mat',el.mat,[['beton','Beton'],['stahl','Stahl'],['holz','Holz']]))/* mod:einbau */+row(el.form==='rund'?'Durchmesser cm':'Breite cm',n2('b',cmv(el.b)))+(el.form==='rund'?'':row('Tiefe cm',n2('t',cmv(el.t||el.b)))+row('Drehung °',n2('rot',+el.rot||0,5)));
  if(id.startsWith('BU')){const L=len(sub(el.b,el.a));h=`<p class="ttl">Unterzug ${el.id}</p><p class="sub">unter der Decke über ${C.esc(lv.name)}, im Grundriss gestrichelt</p>`+row('Breite cm',n2('bw',cmv(el.bw)))+row('Höhe cm',n2('h',cmv(el.h)))+row('Material',o2('mat',el.mat,[['beton','Beton'],['stahl','Stahl']]))+row('Länge',`<output>${C.fm(L)} m</output>`)+row('Lichte Höhe',`<output>${C.fm(UKD(lv)-el.h-lv.z)} m ab OK FB</output>`)}
  if(id.startsWith('BA')){const b=bbox(el.poly);h=`<p class="ttl">Aussparung ${el.id}</p><p class="sub">Loch in der Decke über ${C.esc(lv.name)}</p>`+row('Bezeichnung',`<input data-bk="name" value="${C.esc(el.name||'')}">`)+row('Breite cm',n2('ax',cmv(b[2]-b[0])))+row('Länge cm',n2('ay',cmv(b[3]-b[1])))+row('Fläche',`<output>${C.fm((b[2]-b[0])*(b[3]-b[1]))} m²</output>`)}
  return h+C.phRow(el)+`<p class="sub">Im Plan ziehen verschiebt.</p><div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`});
@@ -190,6 +193,7 @@ C.HOOKS.propsAdd.push((el,id)=>{const M=C.M;
  if(!el){const lv=C.lvOf(M.cur),li=lvIdx(M.cur);let h=`<h4 class="bt-h">Decke über ${C.esc(lv.name)}</h4>`+row('Deckentyp',o2('db',DK(lv),DTYP))+row('UK Decke',`<output>${C.fm(UKD(lv))}</output>`)+`<p class="sub">Bodenaufbau ${cmv(FA())} cm gehört zum Raum. Die Decke endet aussen am Mauerwerk, die Dämmung läuft durch.</p>`;
   if(li===0){const bp=bpOf();h+=`<h4 class="bt-h">Bodenplatte</h4>`+row('Beton',o2('bpd',bp.d,[[.2,'20 cm'],[.25,'25 cm'],[.3,'30 cm']]))+row('XPS unten',o2('xps',bp.xps,[[0,'keine'],[.08,'8 cm'],[.1,'10 cm'],[.12,'12 cm'],[.16,'16 cm'],[.2,'20 cm']]))}
   const nA=list('aussp').filter(a=>a.lv===M.cur).length;h+=`<p class="sub">${nA} Aussparung${nA===1?'':'en'} in dieser Decke. Werkzeug Bauteil (B) › Aussparung.</p>`;return h}
+ if(C.kindOf(id)==='open'&&el.ea)return'';// mod:einbau eigene Eigenschaften
  if(C.kindOf(id)==='open'){const w=M.walls.find(x=>x.id===el.wall),I=w&&C.infC.get(w.id);let h='<h4 class="bt-h">Öffnung</h4>';
   if(el.kind==='tuer'){h+=row('Art',o2('art',el.art||'',[['','Tür'],['durchbruch','Durchbruch'],['nische','Nische'],['schiebe','Schiebetür']]));
    if(el.art==='durchbruch'||el.art==='nische')h+=row('Brüstung cm',n2('sill',cmv(el.sill||0)));
@@ -239,5 +243,10 @@ C.HOOKS.refresh.push(()=>{const kz=document.querySelector('#kz');if(!kz||!C.M)re
 
 /* ---------- Befehlszeile ---------- */
 C.HOOKS.commands.push(s=>{let m=s.match(/^decke\s+(\d+)/);if(m){const d=+m[1]/100;if(![.2,.22,.25,.28,.3].includes(d))return 'Deckentypen: Beton 20, 22, 25, 28 oder 30 cm.';C.lvOf(C.M.cur).db=d;C.commit();return 'Decke über '+C.lvOf(C.M.cur).name+': Beton '+m[1]+' cm.'}
- m=s.match(/^(stütze|stuetze|unterzug|aussparung|dachfenster)\b/);if(m){bm={stütze:'stuetze',stuetze:'stuetze',unterzug:'unterzug',aussparung:'aussp',dachfenster:'dachfenster'}[m[1]];C.setTool('bauteil');return MODES.find(x=>x[0]===bm)[2]}
+ m=s.match(/^(?:stütze|stuetze)(?:\s+(rund|eckig))?(.*)$/);if(m){// mod:einbau «stütze rund 30», «stütze 25/25 holz»
+  const rest=m[2]||'',mat=(rest.match(/beton|stahl|holz/)||[])[0],v=C.parseSize?C.parseSize(rest.replace(/beton|stahl|holz/g,'')):null,rund=m[1]==='rund'||(v&&v.rund);
+  if(mat)C.stMat=mat;if(v&&C.btLAST){if(rund)C.btLAST.BSR={rund:true,a:v.a};else C.btLAST.BS={a:v.a,b:v.b||v.a}}
+  bm=rund?'stuetze_r':'stuetze';C.setTool('bauteil');const L=C.btLAST?(rund?C.btLAST.BSR:C.btLAST.BS):null,sz=L?(rund?'Ø '+cmv(L.a):cmv(L.a)+'/'+cmv(L.b||L.a)):'';
+  return 'Stütze '+(rund?'rund ':'eckig ')+sz+' '+({beton:'Beton',stahl:'Stahl',holz:'Holz'}[C.stMat||'beton'])+' – in den Plan klicken.'}
+ m=s.match(/^(unterzug|aussparung|dachfenster)\b/);if(m){bm={stütze:'stuetze',stuetze:'stuetze',unterzug:'unterzug',aussparung:'aussp',dachfenster:'dachfenster'}[m[1]];C.setTool('bauteil');return MODES.find(x=>x[0]===bm)[2]}
  return null});

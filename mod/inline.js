@@ -32,7 +32,7 @@ function btSize(el,sep='×'){const k=bk(el.id);
  return ''}
 // Beschriftung im Plan: 1:50 ausgeschrieben, 1:100 und kleiner kurz nach SIA-400-Gepflogenheit
 function btLabel(el){const k=bk(el.id),big=C.scale<=50,poly=(k==='BA'||k==='FF')&&el.poly&&el.form!=='rund'&&!isRectP(el.poly);
- if(k==='BS')return big?'Stütze '+btSize(el)+(el.mat==='stahl'?' Stahl':''):'ST '+btSize(el,'/');
+ if(k==='BS')return big?'Stütze '+btSize(el)+(el.mat==='stahl'?' Stahl':el.mat==='holz'?' Holz':''):'ST '+btSize(el,'/');// mod:einbau Holz
  if(k==='BU')return big?'Unterzug '+btSize(el)+(el.mat==='stahl'?' Stahl':''):'UZ '+btSize(el,'/');
  if(k==='BA')return big?C.esc(el.name||'Aussparung')+' '+(poly?'Polygon ':'')+btSize(el):'AS '+btSize(el,'/');
  if(k==='K'){const n=C.daN?C.daN(el):'Kamin',kz={Kamin:'K','Lüftung über Dach':'LÜ','Schacht über Dach':'SCH'}[n]||'DA';return big?n+' '+btSize(el):kz+' '+btSize(el,'/')}
@@ -85,7 +85,7 @@ const AUTO={massstab:'Der Massstab kommt aus den Ansichten auf dem Blatt.',forma
 function txGet(key){const [k,id,f]=split(key),M=C.M;
  if(k==='r'){const r=M.rooms.find(x=>x.id===id);if(!r)return null;if(f==='name')return r.name;if(f==='nr')return C.roomNr(r);const i='bwd'.indexOf(f);return i>=0?C.bwd(r)[i]:null}
  if(k==='t'){const t=M.texts.find(x=>x.id===id);return t?t.txt:null}
- if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return null;if(f==='nr')return o.nr||'';if(f==='w')return C.fmD(o.w);if(f==='h')return C.fmD(o.h);return null}
+ if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return null;if(f==='nr')return o.nr||'';if(f==='w')return C.fmD(o.w).replace(/<[^>]+>/g,'');if(f==='h')return C.fmD(o.h).replace(/<[^>]+>/g,'');/* mod:einbau ohne Hochzahl-Markup */return null}
  if(k==='bt'){const el=C.findAny(id);return el?btSize(el):null}
  if(k==='vp'){const S=C.shCur(),vp=S&&S.vps[+id];return vp?C.vpTitle(vp):null}
  if(k==='pk'){const P=C.pkGet();if(AUTO[f])return null;
@@ -132,8 +132,9 @@ document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.cont
  if(txOpen(el)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 /* ================= 2./3. Bauteile mit Grösse ================= */
-const LAST={BS:{a:.25,b:.25},BU:{a:.25,b:.4},BA:{a:.6,b:.6},FF:{a:.6,b:.6},K:{a:.36,b:.36}};
-function rememberSize(el){const k=bk(el.id);if(!LAST[k])return;if(k==='BS')LAST.BS=el.form==='rund'?{rund:true,a:el.b}:{a:el.b,b:el.t||el.b};else if(k==='BU')LAST.BU={a:el.bw,b:el.h};else if(k==='K')LAST.K={a:el.b,b:el.t};
+const LAST={BS:{a:.25,b:.25},BSR:{rund:true,a:.3}/* mod:einbau */,BU:{a:.25,b:.4},BA:{a:.6,b:.6},FF:{a:.6,b:.6},K:{a:.36,b:.36}};
+C.btLAST=LAST;// mod:einbau
+function rememberSize(el){const k=bk(el.id);if(!LAST[k])return;if(k==='BS'){if(el.form==='rund')LAST.BSR={rund:true,a:el.b};else LAST.BS={a:el.b,b:el.t||el.b}}/* mod:einbau */else if(k==='BU')LAST.BU={a:el.bw,b:el.h};else if(k==='K')LAST.K={a:el.b,b:el.t};
  else if(el.form==='rund')LAST[k]={rund:true,a:el.d};else{const b=bbox(el.poly);LAST[k]={a:b[2]-b[0],b:b[3]-b[1]}}}
 const fmtV=v=>v.rund?'Ø '+cmv(v.a):cmv(v.a)+'×'+cmv(v.b||v.a);
 let FORM='rect';// Aussparung/Sonderbauteil: rect | rund | poly
@@ -171,7 +172,7 @@ C.HOOKS.down.unshift((e,p)=>{
  if(ED&&ED.live&&e.button===0)edDone();
  if(C.viewMode!=='plan'||e.button!==0||C.tool!=='bauteil')return false;
  const bm=curBm(),M=C.M,sp=snapP(p);
- if(bm==='stuetze'){const v=LAST.BS,s={id:C.nid('BS'),lv:M.cur,p:sp,form:v.rund?'rund':'eckig',b:v.a,t:v.rund?undefined:(v.b||v.a),rot:0,mat:'beton'};if(v.rund)delete s.t;M.stuetzen.push(s);e.preventDefault();placed(s,e,'Stütze '+btSize(s)+' gesetzt. Grösse eintippen oder weiter setzen.');return true}
+ if(bm==='stuetze'||bm==='stuetze_r'){const v=bm==='stuetze_r'?LAST.BSR:LAST.BS,s={id:C.nid('BS'),lv:M.cur,p:sp,form:v.rund?'rund':'eckig',b:v.a,t:v.rund?undefined:(v.b||v.a),rot:0,mat:C.stMat||'beton'};/* mod:einbau eckig/rund getrennt */if(v.rund)delete s.t;M.stuetzen.push(s);e.preventDefault();placed(s,e,'Stütze '+btSize(s)+' gesetzt. Grösse eintippen oder weiter setzen.');return true}
  if(bm==='kamin'){const v=LAST.K;let n=1;while((M.kamine||[]).some(k=>k.id==='K'+n))n++;const K={id:'K'+n,x:sp[0],y:sp[1],b:v.a,t:v.b||v.a,ok:null};(M.kamine=M.kamine||[]).push(K);e.preventDefault();placed(K,e,'Dachaufbau '+btSize(K)+' gesetzt. Höhe nach VKF/LRV wird geprüft.');return true}
  if(bm==='unterzug'){e.preventDefault();if(!PEND||PEND.bm!=='unterzug'){PEND={bm,a:sp};C.renderPlan();return true}
   const a=PEND.a;PEND=null;if(len(sub(sp,a))<.1){C.renderPlan();return true}const v=LAST.BU,u={id:C.nid('BU'),lv:M.cur,a,b:sp,bw:v.a,h:v.b||.4,mat:'beton'};M.unterzuege.push(u);placed(u,e,'Unterzug '+btSize(u)+' gesetzt (unter der Decke).');return true}
