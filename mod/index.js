@@ -5,3 +5,4 @@ import './unterlage.js';
 import './ki.js';
 import './render.js';
 import './austausch.js';
+import './pruefung.js';
