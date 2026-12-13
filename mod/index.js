@@ -12,3 +12,4 @@ import './gelaende.js';
 import './details.js';
 import './waende.js';
 import './fang.js';
+import './bauteile.js';

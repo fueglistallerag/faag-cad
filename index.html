@@ -197,6 +197,7 @@ footer{padding:5px 8px}
 <tr><td>Wand <b>W</b></td><td>Punkt für Punkt klicken, Doppelklick oder Esc beendet. Rechtwinklig rastet ein, mit Alt frei. Länge tippen und Enter setzt die Strecke genau.</td></tr>
 <tr><td>Raumform, Bogenwand <b>B</b></td><td>Raum: links «Rechteck», «Vieleck» (Ecken klicken, Länge tippen, Doppelklick schliesst) oder «L-Form» (Rechteck, dann innere Ecke). Doppelklick in eine umschlossene Fläche = Raum, auch schräg. Bogenwand: Anfang, Ende, Punkt auf dem Bogen. Wandstösse nach Schichten: gleiches Material läuft durch, Mauerecken rechtwinklig gestossen, Dämmung rundum.</td></tr>
 <tr><td>Fenster <b>F</b>, Tür <b>T</b></td><td>Vorlage wählen, über eine Wand fahren (Abstände werden angezeigt), klicken. Danach ziehen zum Verschieben.</td></tr>
+<tr><td>Bauteil <b>B</b></td><td>Stütze (klicken), Unterzug (zwei Punkte, gestrichelt), Aussparung in der Decke (zwei Ecken), Dachfenster (auf die Dachfläche klicken). Deckentyp und Bodenplatte: nichts wählen, rechts einstellen. Durchbruch, Nische und Schiebetür bei den Tür-Vorlagen, Storenkasten und Öffnungsart beim Fenster rechts.</td></tr>
 <tr><td>Treppe <b>S</b></td><td>Antritt klicken, dann in Laufrichtung klicken. Steigungen kommen aus der Geschosshöhe, die Decke darüber wird ausgespart.</td></tr>
 <tr><td>Unterlage <b>U</b></td><td>Alten Plan als DXF, PDF oder Bild laden (Knopf oder Datei auf den Plan ziehen). Massstab über zwei Punkte und bekannte Länge, verschieben, an einer Linie ausrichten, sperren. «Wände erkennen» zeigt erkannte Wände farbig, «Übernehmen» macht echte Wände, Öffnungen und Räume daraus.</td></tr>
 <tr><td>Wand verschieben</td><td>Mit Auswählen eine Wand ziehen: angeschlossene Wände, Fenster und Räume wandern mit.</td></tr>
@@ -326,7 +327,7 @@ function sample(){
 /* Varianten und Phasen: M.store hält alles, M.walls usw. sind die sichtbare Ansicht */
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
-const HOOKS={planUnder:[],snap:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[]};// Haken der Erweiterungen (mod/README.md)
+const HOOKS={planUnder:[],snap:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[]};// Haken der Erweiterungen (mod/README.md)
 const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
@@ -334,6 +335,8 @@ function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includ
 function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
  KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[];// mod:team (neue Bauteilarten in älteren Modellen)
   M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
+function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}KINDS.forEach(k=>{if(!M.store[k])M.store[k]=[]});/* mod:bauteile neue Bauteilarten in alten Modellen */M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
+ KINDS.forEach(k=>{M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
  // Öffnungen nur in sichtbaren Wänden
  const wid=new Set(M.walls.map(w=>w.id));M.open=M.open.filter(o=>wid.has(o.wall))}
 function syncView(){if(!VS)return;
@@ -423,7 +426,7 @@ function joints(){
 }
 // freie Länge (Innenkante zu Innenkante) eines Wandstücks
 function clear(w){const E=J.get(w.id),I=infC.get(w.id);let lo=-1e9,hi=1e9;E[0].lay.forEach(x=>{lo=Math.max(lo,x[0],x[1])});E[1].lay.forEach(x=>{hi=Math.min(hi,x[0],x[1])});return[lo,hi,I]}
-const opsOf=w=>M.open.filter(o=>o.wall===w.id).sort((a,b)=>a.t-b.t);
+const opsOf=w=>M.open.filter(o=>o.wall===w.id&&o.art!=='nische').sort((a,b)=>a.t-b.t);// mod:bauteile Nische schneidet die Wand nicht durch
 // Polygone je Schicht und Stück; cb(i, pts, meta)
 function wallPieces(w,cb,opts={}){
  const I=infC.get(w.id),E=J.get(w.id),ops=opsOf(w);
@@ -557,7 +560,7 @@ function fitOpening(w,t,wd,ignore){
 function placeOpening(w,kind,tpl,t,extra={}){
  const T=(kind==='fenster'?FTPL:TTPL).find(x=>x.id===tpl)||{w:extra.w,h:extra.h,sill:extra.sill};
  const wd=extra.w||T.w,f=fitOpening(w,t,wd);if(f.err)return f;
- const o=Object.assign({id:nid(kind==='fenster'?'F':'T'),kind,wall:w.id,tpl,t:f.t,w:T.w,h:T.h,sill:kind==='fenster'?T.sill:0,mat:'Holz-Metall',lage:'mw',hinge:'l',swing:'in'},extra);
+ const o=Object.assign({id:nid(kind==='fenster'?'F':'T'),kind,wall:w.id,tpl,t:f.t,w:T.w,h:T.h,sill:kind==='fenster'?T.sill:0,mat:'Holz-Metall',lage:'mw',hinge:'l',swing:'in'},T.x||{},extra);// mod:bauteile T.x
  M.open.push(o);return{o};
 }
 function del(id){
@@ -568,7 +571,7 @@ function del(id){
  M.stairs=M.stairs.filter(o=>o.id!==id);M.open=M.open.filter(o=>o.id!==id&&o.wall!==id);M.walls=M.walls.filter(w=>w.id!==id);M.rooms=M.rooms.filter(r=>r.id!==id);M.dims=M.dims.filter(d=>d.id!==id);M.texts=M.texts.filter(d=>d.id!==id);
  return before!==M.walls.length+M.rooms.length+M.open.length+M.dims.length+M.texts.length+M.stairs.length;
 }
-const on=o=>o.nr||((o.kind==='fenster'?'Fenster ':'Tür ')+cm(o.w)+'/'+cm(o.h));
+const on=o=>o.nr||((o.kind==='fenster'?'Fenster ':({durchbruch:'Durchbruch ',nische:'Nische ',schiebe:'Schiebetür '})[o.art]||'Tür ')+cm(o.w)+'/'+cm(o.h));// mod:bauteile
 const findX=id=>{for(const x of XK)if(id&&id.startsWith(x.pre))return(M[x.k]||[]).find(e=>e.id===id);return undefined};
 const findAny=id=>findX(id)!==undefined?findX(id):id==='PK'?pkGet():id==='DACH'?M.roof:id&&id[0]==='K'?(M.kamine||[]).find(k=>k.id===id):M.walls.find(x=>x.id===id)||M.rooms.find(x=>x.id===id)||M.open.find(x=>x.id===id)||M.dims.find(x=>x.id===id)||M.texts.find(x=>x.id===id)||M.stairs.find(x=>x.id===id);
 const kindOf=id=>XK.find(x=>id&&id.startsWith(x.pre))?XK.find(x=>id.startsWith(x.pre)).k:id==='PK'?'pk':id==='DACH'?'roof':id[0]==='K'?'kamin':id[0]==='S'?'stair':id[0]==='W'?'wall':id[0]==='R'?'room':id[0]==='F'||id[0]==='T'&&!id.startsWith('TX')?'open':id.startsWith('TX')?'text':'dim';
@@ -757,6 +760,7 @@ function roomStamp(r,c){const f=T(2.2),F=T(3.2);
 const hasB=()=>M.store&&M.store.walls.some(w=>w.ph==='b');
 const phCol=e=>M.pv==='bestand'||!hasB()?null:e.ab?'#f2c200':(e.ph||'n')==='n'?'#e10600':null;
 function openSym(x,w,isS){
+ for(const f of HOOKS.openSym){const r=f(x,w,isS);if(r)return r}// mod:bauteile
  const I=infC.get(w.id),lo=x.t-x.w/2,hi=x.t+x.w/2,n=I.ly.length,col=isS?'#0a84ff':(phCol(x)&&phCol(x)!==phCol(w))?phCol(x):'#111';let s='';
  const L=(a,b,wd,c=col,da='')=>{const p=W2S(a),q=W2S(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:''}/>`};
  // Trefferfläche
@@ -769,7 +773,7 @@ function openSym(x,w,isS){
   if(x.sill>0&&scale===50){s+=L(pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),lw(.18));s+=L(pt(I,lo+lp,I.d[n]),pt(I,hi-lp,I.d[n]),lw(.18))}
   s+=`<polygon points="${PL([pt(I,lo,f0),pt(I,hi,f0),pt(I,hi,f1),pt(I,lo,f1)])}" fill="#fff" stroke="${col}" stroke-width="${lw(.35)}"/>`;
   if(scale===50){s+=L(pt(I,lo+.12,(f0+f1)/2),pt(I,hi-.12,(f0+f1)/2),lw(.13));s+=L(pt(I,lo+.12,f0),pt(I,lo+.12,f1),lw(.13));s+=L(pt(I,hi-.12,f0),pt(I,hi-.12,f1),lw(.13));
-   if(x.tpl==='HS300'){s+=L(pt(I,x.t-.05,f0+.02),pt(I,hi-.06,f0+.02),lw(.13))}
+   if(x.tpl==='HS300'||x.oa==='s'){s+=L(pt(I,x.t-.05,f0+.02),pt(I,hi-.06,f0+.02),lw(.13))}else if(x.oa==='fest'||x.oa==='k'){}// mod:bauteile Öffnungsart
    // Öffnungsart innen: Flügel 90° offen und Aufschlag-Bogen, Scharnierseite sichtbar
    else{const sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=x.w>1.6?2:1,wf=(x.w-2*fr)/nf;
     for(let f=0;f<nf;f++){const a=lo+fr+f*wf,b=a+wf,hl=nf===2?(f===0?'l':'r'):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=pt(I,ot,f0);
@@ -777,7 +781,7 @@ function openSym(x,w,isS){
      const hp=W2S(h0);s+=`<circle cx="${hp[0]}" cy="${hp[1]}" r="${Math.max(1.5,T(.6))}" fill="${col}"/>`}}}
   // Fensterbeschriftung wie im Werkplan: braun, ausserhalb parallel zur Fassade
   const fs=T(2.0);if(fs>=5&&scale===50&&fbs&&(chains||x.nr)){const lz=lvOf(w.lv).z,q=W2S(pt(I,x.t,I.d[n]-pm(5))),q2=W2S(pt(I,x.t,I.d[n]-pm(8.2)));let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-   const typ=x.tpl==='HS300'?'Hebeschiebetür':x.sill<0.05?'Fenstertür':x.w>1.6?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
+   const typ=x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebetür':x.sill<0.05?'Fenstertür':x.w>1.6?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
    s+=`<g pointer-events="none" font-family="${FONT}" font-size="${fs}" text-anchor="middle"><text transform="translate(${q[0]},${q[1]}) rotate(${ang})" dominant-baseline="middle" fill="${isS?'#0a84ff':'#9a5b13'}">${x.nr?esc(x.nr)+'  ':''}${typ}</text>`;
    if(chains)s+=`<text transform="translate(${q2[0]},${q2[1]}) rotate(${ang})" dominant-baseline="middle" fill="#111">UK.F.ST. ${kote(lz+x.sill+x.h)}   OK.F.BR. ${kote(lz+x.sill)}</text>`;s+='</g>'}
  }else{
@@ -837,6 +841,7 @@ function chainSvg(d,isS){const G=chainGeo(d),c=isS?'#0a84ff':'#111';let s=`<g da
 /* ---------- Dach und Kamin ---------- */
 const ROOFDEF={typ:'sattel',neig:35,first:'x',vor:.5,knie:0,dicke:.41,df:[]};
 const FA=.12,DB=.20;// Bodenaufbau (Büro 20/60/20/20 mm) und Betondecke
+const DK=lv=>(lv&&+lv.db)||DB,BPD=()=>(M.bp&&+M.bp.d)||.25,HX=id=>HOOKS.holes.flatMap(f=>f(id)||[]);// mod:bauteile Deckenstärke je Geschoss, Bodenplatte, Aussparungen
 const FAUF=[['holz',.02,'Belag'],['ub',.06,'Unterlagsboden'],['daemm',.02,'Trittschalldämmung'],['daemm',.02,'Wärmedämmung']];
 const RAUF=[['andere',.04,'Lattung/Gips'],['daemm',0,'Sparren/Dämmung'],['holz',.02,'Unterdach'],['luft',.06,'Konterlattung'],['ziegel',.05,'Ziegel/Lattung']];
 function hull2(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
@@ -855,7 +860,7 @@ function roofGeo(){const R=M.roof;if(!R||R.typ==='kein'||!M.levels.length)return
  // Dachrinne (halbrund, als Kasten 15/12) an der Traufe und Fallrohre Ø 10 an den Ecken
  for(const ce of [ce0,ce1]){const sd=ce<cm?-1:1,c1r=ce+sd*.16,zr=zU(ce)+dv*.4,q=[W(s0,Math.min(ce,c1r),zr-.12),W(s1,Math.min(ce,c1r),zr-.12),W(s1,Math.max(ce,c1r),zr-.12),W(s0,Math.max(ce,c1r),zr-.12)];solids.push({mat:'frame',rinne:1,bot:q,top:q.map(p=>[p[0],p[1],p[2]+.12])});
   const cp=(sd<0?c0:c1)+sd*.06;for(const sp of [sa+.25,sb-.25]){const z1=zr-.12,b=[W(sp-.05,cp-.05,M.levels[0].z-.15),W(sp+.05,cp-.05,M.levels[0].z-.15),W(sp+.05,cp+.05,M.levels[0].z-.15),W(sp-.05,cp+.05,M.levels[0].z-.15)];solids.push({mat:'frame',rohr:1,bot:b,top:b.map(p=>[p[0],p[1],z1])})}}
- for(const f of R.df||[]){const sd=f.side||-1,ce=sd<0?ce0:ce1,cc=cm+(ce-cm)*.5,sm=s0+(s1-s0)*(f.s??.5),hw2=(f.w||.78)/2,hl=(f.h||1.18)*Math.cos(a)/2,c_a=cc-hl,c_b=cc+hl,z=c=>zU(c)+dv+.02,q=[W(sm-hw2,c_a,z(c_a)),W(sm+hw2,c_a,z(c_a)),W(sm+hw2,c_b,z(c_b)),W(sm-hw2,c_b,z(c_b))];solids.push({mat:'glas',dfen:1,bot:q,top:q.map(p=>[p[0],p[1],p[2]+.08])})}
+ for(const f of R.df||[]){const sd=f.side||-1,ce=sd<0?ce0:ce1,cc=cm+(ce-cm)*(f.c??.5)/* mod:bauteile Lage in der Falllinie */,sm=s0+(s1-s0)*(f.s??.5),hw2=(f.w||.78)/2,hl=(f.h||1.18)*Math.cos(a)/2,c_a=cc-hl,c_b=cc+hl,z=c=>zU(c)+dv+.02,q=[W(sm-hw2,c_a,z(c_a)),W(sm+hw2,c_a,z(c_a)),W(sm+hw2,c_b,z(c_b)),W(sm-hw2,c_b,z(c_b))];solids.push({mat:'glas',dfen:1,bot:q,top:q.map(p=>[p[0],p[1],p[2]+.08])})}
  // Schwelle (Fusspfette) auf der Decke, innen bündig hinter der Dämmung
  if(!(+R.knie)){for(const sd of [1,-1]){const cA=sd>0?c0+ins:c1-ins-SB,q=c=>[W(sa,c,sTop),W(sb,c,sTop),W(sb,c+SB,sTop),W(sa,c+SB,sTop)].map(p=>p),b0=q(cA);solids.push({mat:'holz',schwelle:1,bot:b0,top:b0.map(p=>[p[0],p[1],p[2]+SH])})}}
  for(const se of [sa,sb-aw]){const q=s=>[W(s,c0,zE),W(s,c1,zE),W(s,cm,zU(cm)),W(s,cm,zU(cm))];solids.push({mat:'mauer',giebel:1,bot:q(se),top:q(se+aw)})}
@@ -1142,7 +1147,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
   const zb=Math.min(z0,...layers.map(l=>l.zb??z0)),zt=Math.max(z1,...layers.map(l=>l.zt??z1));items.push({t:'f',d:dmin,u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt})};
  const hasD=w=>WT[w.type].layers.some(l=>l[0]==='daemm');
  const maxZ=[];
- M.levels.forEach((lv,li)=>{const z0=lv.z,top=lv.z+lv.h-slabT;maxZ.push(lv.z+lv.h);
+ M.levels.forEach((lv,li)=>{const z0=lv.z,top=lv.z+lv.h-FA-DK(lv);maxZ.push(lv.z+lv.h);// mod:bauteile DK
   const RGt=li===M.levels.length-1?roofGeo():null,zOb=li===0?z0-FA-.25:z0-FA,zOt=RGt&&RGt.typ==='sattel'?RGt.sTop+.16:lv.z+lv.h;
   for(const w of M.store.walls.filter(w=>w.lv===lv.id&&M.walls.includes(w))){const I=infC.get(w.id),grp=new Map(),ex=hasD(w);
    wallPieces(w,(i,p,m)=>{if(!grp.has(m.A))grp.set(m.A,[]);const L={mat:m.l[0],p};if(ex&&i>I.core){L.zb=zOb;L.zt=zOt}grp.get(m.A).push(L)},{lap:true});
@@ -1158,19 +1163,19 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
       if(lapF)for(let k=I.core+1;k<n;k++){const dA=Math.max(I.d[k],f0+.07);if(I.d[k+1]>dA)C(dA,I.d[k+1],zt-lapF,zt,I.ly[k][0])}
       // Fensterbank aussen (Metall, 3 cm vor Putz) und Simsbrett innen
       if(o.sill>0.05){C(f0+.05,I.d[n]+.04,zb-.05,zb-.02,'frame');if(o.sill>0.3)C(I.d[0]-.02,f0,zb-.025,zb,'holz')}}
-     else C(f0,f0+.07,zb,zt,'frame')}
+     else if(o.art!=='durchbruch')C(f0,f0+.07,zb,zt,'frame')}// mod:bauteile
     else if(!(E.cut&&Math.max(...ds)<=0)&&Math.max(...us)-Math.min(...us)>0.2){const box=[pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),pt(I,lo,I.d[n])].map(Dp),aus=dot(I.n,E.v)>0,lap=aus&&ex&&o.kind==='fenster'&&o.lage!=='innen'?.08:0;
      items.push({t:'f',d:Math.min(...box),u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt});
      items.push({t:o.kind==='fenster'?'w':'d',d:Math.min(...box)-0.002,u0:Math.min(...us)+lap,u1:Math.max(...us)-lap,z0:zb,z1:zt-lap,o,aus,bank:aus&&o.kind==='fenster'&&o.sill>0.05,lap})}}}
   // Decke und Boden
   const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core))fp.push(p)})});
   M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=hasD(w)?I.core+1:I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
-  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
+  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}).concat(HX(lv.id));// mod:bauteile Aussparungen
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
   const slab=(z0s,z1s)=>{const ivs=[];let face=null;for(const q of fp){const ds=q.map(Dp);if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)ivs.push(iv)}else if(!E.cut||Math.max(...ds)>0){const us=q.map(U);const d=Math.min(...ds);if(!face)face={u0:1e9,u1:-1e9,d:1e9};face.u0=Math.min(face.u0,...us);face.u1=Math.max(face.u1,...us);face.d=Math.min(face.d,d)}}
    ivs.sort((a,b)=>a[0]-b[0]);const mg=[];for(const iv of ivs){const l=mg[mg.length-1];if(l&&iv[0]<=l[1]+0.002)l[1]=Math.max(l[1],iv[1]);else mg.push([...iv])}
    mg.forEach(iv=>cuts.push({u0:iv[0],u1:iv[1],z0:z0s,z1:z1s,mat:'beton'}));if(face&&E.cut)items.push({t:'f',d:face.d,u0:face.u0,u1:face.u1,z0:z0s,z1:z1s})};
-  if(li===0)slab(z0-FA-.25,z0-FA);slab(top,top+DB);
+  if(li===0)slab(z0-FA-BPD(),z0-FA);slab(top,top+DK(lv));// mod:bauteile
   // Bodenaufbau gehört zum Raum: endet an jeder Wand
   const auf=(lvA,zFB)=>{if(!E.cut)return;for(const r of M.rooms.filter(r=>r.lv===lvA)){const iv=ivCut(r.poly);if(!iv)continue;let z=zFB;for(const [m,t] of FAUF){cuts.push({u0:iv[0],u1:iv[1],z0:z-t,z1:z,mat:m,thin:1});z-=t}}};
   auf(lv.id,z0);
@@ -1189,6 +1194,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
  for(const K of M.kamine||[]){const r=kaminReq(K,RG),ok=kOK(K),q=kRect(K),ds=q.map(Dp),us=q.map(U);zT=Math.max(zT,ok);
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:M.levels[0].z-slabT,z1:ok,mat:'andere'})}
   else if(!(E.cut&&Math.max(...ds)<=0))items.push({t:'k',d:-50,u0:Math.min(...us),u1:Math.max(...us),z0:r?r.zl-0.05:ok-1,z1:ok})}
+ for(const f of HOOKS.elevData)f({E,items,cuts,U,Dp,ivCut});// mod:bauteile
  {const g=new Map();for(const it of items){if(!it.bg||it.t!=='f')continue;const k=it.bg+'|'+it.z0.toFixed(3)+'|'+it.z1.toFixed(3);const h=g.get(k);if(!h){g.set(k,it);continue}h.u0=Math.min(h.u0,it.u0);h.u1=Math.max(h.u1,it.u1);h.d=Math.min(h.d,it.d);it.weg=1}for(let k=items.length-1;k>=0;k--)if(items[k].weg)items.splice(k,1)}// mod:waende Bogenwand in der Ansicht ohne Stücklinien
  return{E,items,cuts,zTop:zT,RG}}
 function fitElev(){const D=elevData();let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1){u0=0;u1=10}
@@ -1218,9 +1224,9 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
    const nf=i.u1-i.u0>1.6?2:1,wf=(i.u1-i.u0)/nf;
    for(let f=0;f<nf;f++){const a=i.u0+f*wf,b=a+wf,g0=a+fr,g1=b-fr,h0=zb+fr*(ft?1.4:1),h1=i.z1-fr;o+=`<rect ${RC(g0,g1,h0,h1)} fill="#e3eef7" stroke="#222" stroke-width="${lw(.13)}"/>`;
     if(scale===50){const P2=(u,z)=>W2S([u,z]).map(v=>v.toFixed(1)).join(','),da=`stroke-dasharray="${T(1.2)} ${T(.8)}"`,hl2=(nf===2?(f===0?'l':'r'):(i.o.hinge||'l'));
-     if(hs){if(f===1){const m=(h0+h1)/2;o+=`<path d="M${P2(g0+.1,m)}L${P2(g1-.1,m)}M${P2(g1-.25,m+.1)}L${P2(g1-.1,m)}L${P2(g1-.25,m-.1)}" fill="none" stroke="#222" stroke-width="${lw(.13)}"/>`}}
-     else{const hx=hl2==='l'?g0:g1,ox=hl2==='l'?g1:g0;o+=`<path d="M${P2(hx,h0)}L${P2(ox,(h0+h1)/2)}L${P2(hx,h1)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`;
-      if(!ft)o+=`<path d="M${P2(g0,h0)}L${P2((g0+g1)/2,h1)}L${P2(g1,h0)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`}}}
+     if(hs||i.o.oa==='s'){if(f===nf-1){/* mod:bauteile oa */const m=(h0+h1)/2;o+=`<path d="M${P2(g0+.1,m)}L${P2(g1-.1,m)}M${P2(g1-.25,m+.1)}L${P2(g1-.1,m)}L${P2(g1-.25,m-.1)}" fill="none" stroke="#222" stroke-width="${lw(.13)}"/>`}}
+     else if(i.o.oa!=='fest'){const hx=hl2==='l'?g0:g1,ox=hl2==='l'?g1:g0;if(i.o.oa!=='k')o+=`<path d="M${P2(hx,h0)}L${P2(ox,(h0+h1)/2)}L${P2(hx,h1)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`;/* mod:bauteile oa */
+      if(!ft&&i.o.oa!=='d')o+=`<path d="M${P2(g0,h0)}L${P2((g0+g1)/2,h1)}L${P2(g1,h0)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`}}}
    if(i.bank)o+=`<rect ${RC(i.u0,i.u1,i.z0-.045,i.z0)} fill="#fff" stroke="#222" stroke-width="${lw(.25)}"/><line x1="${W2S([i.u0,i.z0-.03])[0]}" y1="${W2S([i.u0,i.z0-.03])[1]}" x2="${W2S([i.u1,i.z0-.03])[0]}" y2="${W2S([i.u1,i.z0-.03])[1]}" stroke="#222" stroke-width="${lw(.1)}"/>`}
   if(i.t==='d'){const fr=.05;o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/><rect ${RC(i.u0+fr,i.u1-fr,i.z0,i.z1-fr)} fill="#efe3cc" stroke="#333" stroke-width="${lw(.13)}"/>`}
   if(i.t==='p')o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${i.fill||'#fff'}" stroke="#222" stroke-width="${lw(i.dach?.3:.25)}" stroke-linejoin="round"/>`;
@@ -1239,7 +1245,7 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
   zs.forEach(z=>{const c=W2S([uc,z]);o+=`<line x1="${c[0]-T(1.2)}" y1="${c[1]+T(1.2)}" x2="${c[0]+T(1.2)}" y2="${c[1]-T(1.2)}" stroke="#111" stroke-width="${lw(.35)}"/><line x1="${c[0]-T(2)}" y1="${c[1]}" x2="${c[0]+T(2)}" y2="${c[1]}" stroke="#111" stroke-width="${lw(.13)}"/>`});
   M.levels.forEach(l=>{const c=W2S([uc,l.z+l.h/2]);o+=`<g data-ed="lvh:${l.id}" style="cursor:text"><rect x="${c[0]-T(1)-24}" y="${c[1]-fs}" width="${fs*3.2}" height="${fs*1.4}" fill="#fff" stroke="#0a84ff" stroke-width="1" rx="3"/><text x="${c[0]-T(1)-24+fs*1.6}" y="${c[1]}" text-anchor="middle" font-size="${fs}" fill="#0a84ff" font-family="${FONT}">${fmD(l.h)}</text></g>`});
   if(D.RG&&D.RG.typ==='sattel'){const c=W2S([uc,(tl.z+tl.h+D.RG.zF)/2]);o+=`<text x="${c[0]-T(1.5)}" y="${c[1]}" text-anchor="end" font-size="${fs}" font-family="${FONT}">${fmD(D.RG.zF-tl.z-tl.h)}</text>`}
-  const ur=u1+.35;M.levels.forEach((l,i)=>{for(const [z,t] of [[l.z-FA,'OK RD'],[l.z+l.h-FA-DB,'UK Decke']]){const c=W2S([ur,z]);o+=`<path d="M${c[0]-T(1.2)} ${c[1]-T(1.8)}h${T(2.4)}l${-T(1.2)} ${T(1.8)}z" fill="#111"/><text x="${c[0]+T(2)}" y="${c[1]-T(.6)}" font-size="${fs*.85}" font-family="${FONT}">${t} ${kote(z)}</text>`}})}
+  const ur=u1+.35;M.levels.forEach((l,i)=>{for(const [z,t] of [[l.z-FA,'OK RD'],[l.z+l.h-FA-DK(l),'UK Decke']]/* mod:bauteile */){const c=W2S([ur,z]);o+=`<path d="M${c[0]-T(1.2)} ${c[1]-T(1.8)}h${T(2.4)}l${-T(1.2)} ${T(1.8)}z" fill="#111"/><text x="${c[0]+T(2)}" y="${c[1]-T(.6)}" font-size="${fs*.85}" font-family="${FONT}">${t} ${kote(z)}</text>`}})}
  // Koten links anklickbar
  M.levels.forEach((l,i)=>{if(!i)return;const c=W2S([u0-1.2,l.z]);o+=`<rect data-ed="lvz:${l.id}" x="${c[0]+8}" y="${c[1]-18}" width="52" height="16" fill="transparent" style="cursor:text"/>`});
  const t=W2S([(u0+u1)/2,-1.2]);o+=`<text class="hint" x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
@@ -1326,7 +1332,7 @@ function build3(){
  const slabT=.22;
  M.levels.forEach((lv,i)=>{
   if(cutTop&&i>li)return;
-  const top=lv.z+lv.h-slabT,z0=lv.z;
+  const top=lv.z+lv.h-DK(lv)-.02,z0=lv.z;// mod:bauteile DK
   for(const w of M.walls.filter(w=>w.lv===lv.id)){
    const isS=sel===w.id||hl.has(w.id);
    const hasD=WT[w.type].layers.some(l=>l[0]==='daemm');
@@ -1353,14 +1359,14 @@ function build3(){
      prism(gb.a,gb.ids,o.id,R(lo+fr,hi-fr,f0+.03,f0+.04),zb+fr,zt-fr);
      // Fensterbank aussen
      prism(fb.a,fb.ids,o.id,R(lo,hi,I.d[n]-.04,f0),zb-.03,zb);
-    }else{const db=B(isO?'sel':'door');const f0=I.d[I.core]-.06;prism(db.a,db.ids,o.id,[pt(I,lo+.03,f0),pt(I,hi-.03,f0),pt(I,hi-.03,f0+.05),pt(I,lo+.03,f0+.05)],z0,z0+o.h)}
+    }else if(o.art!=='durchbruch'){/* mod:bauteile */const db=B(isO?'sel':'door');const f0=I.d[I.core]-.06;prism(db.a,db.ids,o.id,[pt(I,lo+.03,f0),pt(I,hi-.03,f0),pt(I,hi-.03,f0+.05),pt(I,lo+.03,f0+.05)],z0,z0+o.h)}
    }
   }
   // Decke / Boden = Fussabdruck aus Räumen und Wänden
   const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>wallPieces(w,(k,p,m)=>{if(k<=m.I.core)fp.push(p)}));
   const opsHere=M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id});
   opsHere.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[I.core+1]),pt(I,o.t-o.w/2,I.d[I.core+1])])});
-  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
+  const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}).concat(HX(lv.id));// mod:bauteile Aussparungen
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>fp.push(q))});
   // Treppen
   for(const st of M.stairs.filter(x=>x.lv===lv.id)){const G=stairGeo(st),c=G.c,b=B(sel===st.id||hl.has(st.id)?'sel':'stair');
@@ -1372,7 +1378,7 @@ function build3(){
   const showTop=!(cutTop&&i>=li);
   if(showTop){const b=B(i===M.levels.length-1?'roof':'slab');fp.forEach(p=>prism(b.a,b.ids,'',p,top,lv.z+lv.h+(i===M.levels.length-1?.08:0)))}
   // Bodenbelag
-  const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
+  const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}).concat(below?HX(below):[]);// mod:bauteile
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':NUTZ[r.nutz]==='NNF'?'tile':'floor');let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
  });
  {const RG=cutTop?null:roofGeo();if(RG)for(const S of RG.solids){if(S.lay)continue;const b=B(sel==='DACH'?'sel':S.giebel?'giebel':S.schwelle?'door':S.rinne||S.rohr?'frame':S.dfen?'glass':'dach');solid3(b.a,b.ids,'DACH',S.bot,S.top)}
@@ -1431,7 +1437,7 @@ function renderProps(){
  if(!sel&&hl.size>1){const cnt={};[...hl].forEach(id=>{const k={wall:'Wände',room:'Räume',open:'Öffnungen',stair:'Treppen',dim:'Masse',text:'Texte',kamin:'Kamine',roof:'Dach'}[kindOf(id)];cnt[k]=(cnt[k]||0)+1});
   p.innerHTML=`<p class="ttl">${hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+a).join(' · ')}</p>`+row('Phase',opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']]))+
    row('Verschieben x',`<input id="mdx" type="number" placeholder="cm">`)+row('Verschieben y',`<input id="mdy" type="number" placeholder="cm">`)+`<div class="btns"><button class="ib" data-act="mmove">Verschieben</button><button class="ib rot" data-act="mdel">Alle löschen</button><button class="ib" data-act="mclr">Auswahl aufheben</button></div><p class="sub">Shift-Klick fügt hinzu oder entfernt, Shift-Ziehen wählt mit Rahmen, Ctrl+A wählt alles im Geschoss.</p>`;return}
- if(!el){const lv=lvOf(M.cur);p.innerHTML=`<p class="ttl">${esc(lv.name)}</p><p class="sub">Nichts gewählt. Klick auf einen Raum, eine Wand oder ein Fenster.</p>`+row('Geschosshöhe',num('lvh',cm(lv.h)))+`<p class="sub">Gilt nur für ${esc(lv.name)}; die Geschosse darüber werden verschoben. Im Schnitt die Höhe direkt anklicken.</p>`+row('Kote OK FB',`<output>${lv.z>=0?'+':''}${fm(lv.z)}</output>`)+`<div class="btns"><button class="ib" data-act="tl">Türliste erstellen</button><button class="ib" data-act="fl">Fensterliste erstellen</button></div><p class="sub">Nummeriert alle Türen bzw. Fenster je Geschoss im Uhrzeigersinn und zeigt die Liste.</p>`;return}
+ if(!el){const lv=lvOf(M.cur);p.innerHTML=`<p class="ttl">${esc(lv.name)}</p><p class="sub">Nichts gewählt. Klick auf einen Raum, eine Wand oder ein Fenster.</p>`+row('Geschosshöhe',num('lvh',cm(lv.h)))+`<p class="sub">Gilt nur für ${esc(lv.name)}; die Geschosse darüber werden verschoben. Im Schnitt die Höhe direkt anklicken.</p>`+row('Kote OK FB',`<output>${lv.z>=0?'+':''}${fm(lv.z)}</output>`)+`<div class="btns"><button class="ib" data-act="tl">Türliste erstellen</button><button class="ib" data-act="fl">Fensterliste erstellen</button></div><p class="sub">Nummeriert alle Türen bzw. Fenster je Geschoss im Uhrzeigersinn und zeigt die Liste.</p>`+HOOKS.propsAdd.map(f=>f(null,null)||'').join('');return}// mod:bauteile
  const k=kindOf(sel);let h='';
  if(k==='pk'){h=`<p class="ttl">Plankopf</p><p class="sub">Gilt für alle Pläne dieses Projekts. Später aus BAUZENTRO-Projektdaten.</p>`+[['pk_buero','Büro','buero'],['pk_projekt','Projekt','projekt'],['pk_bauherr','Bauherrschaft','bauherr'],['pk_projnr','Projekt-Nr.','projnr'],['pk_plannr','Plan-Nr.','plannr'],['pk_gez','Gezeichnet','gez'],['pk_index','Index','index']].map(([a,b,c])=>row(b,`<input data-k="${a}" value="${esc(el[c]||'')}">`)).join('')+`<div class="btns"><button class="ib" data-act="exprint">Drucken / PDF</button><button class="ib" data-act="exdxf">DXF</button></div>`}
  if(k==='roof'){const R=el,RG=roofGeo();h=`<p class="ttl">Dach</p><p class="sub">${RG?(RG.typ==='sattel'?'Satteldach':'Flachdach')+' über '+esc(M.levels[M.levels.length-1].name):'kein Dach'}</p>`+row('Dachform',opt('rtyp',R.typ,[['sattel','Satteldach'],['flach','Flachdach'],['kein','kein Dach']]))+
@@ -1460,7 +1466,7 @@ function renderProps(){
  if(k==='stair'){const c=stairCalc(el);h=`<p class="ttl">Treppe ${el.id}</p><p class="sub">Gerade Treppe, ${c.n} Steigungen</p>`+row('Breite cm',num('sw',cm(el.w)))+row('Auftritt cm',num('sg',(c.g*100).toFixed(1),.5))+row('Steigung',`<output>${(c.r*100).toFixed(1)} cm</output>`)+row('Schrittmass',`<output>${((2*c.r+c.g)*100).toFixed(1)} cm</output>`)+row('Lauflänge',`<output>${fm(c.L)} m</output>`)+`<div class="btns"><button class="ib${el.hl&&el.hl.l?' on':''}" data-act="hll">Handlauf links</button><button class="ib${el.hl&&el.hl.r?' on':''}" data-act="hlr">Handlauf rechts</button></div><div class="btns"><button class="ib" data-act="turn">Laufrichtung drehen</button><button class="ib rot" data-act="del">Löschen</button></div>`}
  if(k==='dim'){chainNorm(el);const G=chainGeo(el);h=`<p class="ttl">Kettenmass</p><p class="sub">${G.ts.length-1} Masse · gesamt ${fm(G.ts[G.ts.length-1]-G.ts[0])} m. Linie ziehen verschiebt sie.</p>`}if(false)h=`<p class="ttl">Mass</p><p class="sub">${fm(0)} m</p><div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`;
  if(k==='text')h=`<p class="ttl">Text</p>`+row('Text',`<input data-k="txt" value="${esc(el.txt)}">`)+`<div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`;
- p.innerHTML=h;
+ p.innerHTML=h+HOOKS.propsAdd.map(f=>f(el,sel)||'').join('');// mod:bauteile
 }
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value,el=sel&&findAny(sel);
  if(k==='mph'&&v){[...hl].forEach(id=>{const x=findAny(id);if(x&&['wall','open','stair'].includes(kindOf(id))){x.ph=v==='n'?'n':'b';x.ab=v==='ab'||undefined}});if(v==='ab'&&M.pv==='neu')M.pv='umbau';commit();return}
@@ -1473,7 +1479,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)retur
  if(k==='rtyp')el.typ=v;if(k==='rneig')el.neig=Math.max(5,Math.min(60,+v||35));if(k==='rfirst')el.first=v;if(k==='rvor')el.vor=Math.max(0,v/100);if(k==='rknie')el.knie=Math.max(0,v/100);if(k==='rdicke')el.dicke=Math.max(.1,v/100);
  if(k==='kb')el.b=Math.max(.2,v/100);if(k==='kt')el.t=Math.max(.2,v/100);if(k==='kok')el.ok=v===''?null:+v;
  if(k==='len'){const I=info(el),nb=add(el.a,mul(I.u,v/100));M.walls.forEach(o=>{if(o===el||o.lv!==el.lv)return;if(near(o.a,el.b))o.a=[...nb];if(near(o.b,el.b))o.b=[...nb]});el.b=nb}
- if(k==='tpl'){const T=(el.kind==='fenster'?FTPL:TTPL).find(t=>t.id===v);Object.assign(el,{tpl:v,w:T.w,h:T.h,sill:T.sill||0})}
+ if(k==='tpl'){const T=(el.kind==='fenster'?FTPL:TTPL).find(t=>t.id===v);Object.assign(el,{tpl:v,w:T.w,h:T.h,sill:T.sill||0,art:undefined,oa:undefined,lauf:undefined,tief:undefined},T.x||{})}// mod:bauteile T.x
  if(k==='w'||k==='h'||k==='sill'){const old=el[k];el.tpl='frei';el[k]=Math.max(0,v/100);if(k==='w'){const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;say(f.err)}else el.t=f.t}}
  if(k==='pos'){const w=M.walls.find(x=>x.id===el.wall),[lo]=clear(w),f=fitOpening(w,lo+v/100+el.w/2,el.w,el);if(f.err)say(f.err);else el.t=f.t}
  commit()});
@@ -1488,8 +1494,8 @@ function checks(){
  for(const r of M.rooms){const A=Math.abs(polyArea(r.poly));const ws=windowsOfRoom(r),f=ws.filter(o=>o.kind==='fenster'),fa=f.reduce((s,o)=>s+o.w*o.h,0),lv=lvOf(r.lv).id;
   if(['Wohnen','Schlafen','Kochen'].includes(r.nutz)){if(!f.length)out.push(['f',`${lv} · ${r.name}: kein Fenster.`,r.id]);else if(fa<A/10)out.push(['w',`${lv} · ${r.name}: Fensterfläche ${fm(fa)} m² unter 1/10 der Bodenfläche (Richtwert ${fm(A/10)} m²).`,r.id])}
   if(!ws.some(o=>o.kind==='tuer'))out.push(['i',`${lv} · ${r.name}: keine Tür.`,r.id]);}
- for(const o of M.open){if(o.kind==='tuer'){const D=oDist(o);if(D){const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi;if(g<0.0995)out.push(['f',`${on(o)}: Anschlag nur ${cm(g)} cm bis zur Wand, mind. 10 cm.`,o.id])}}
-  if(o.kind==='tuer'&&o.w<0.8)out.push(['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
+ for(const o of M.open){if(o.kind==='tuer'&&!o.art){const D=oDist(o);/* mod:bauteile */if(D){const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi;if(g<0.0995)out.push(['f',`${on(o)}: Anschlag nur ${cm(g)} cm bis zur Wand, mind. 10 cm.`,o.id])}}
+  if(o.kind==='tuer'&&o.art!=='nische'&&o.w<0.8)out.push(/* mod:bauteile */['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
   const w=M.walls.find(x=>x.id===o.wall);if(!w){out.push(['f',`${on(o)} hat keine Wand.`,o.id]);continue}const [lo,hi]=clear(w);if(o.t-o.w/2<lo-0.005||o.t+o.w/2>hi+0.005)out.push(['f',`${on(o)} ragt über die Wand hinaus.`,o.id])}
  for(const st of M.stairs){const c=stairCalc(st),sm=2*c.r+c.g;if(sm<0.59||sm>0.65)out.push(['w',`Treppe ${st.id}: Schrittmass ${(sm*100).toFixed(1)} cm ausserhalb 59–65 cm (2 h + a).`,st.id]);if(st.w<0.9)out.push(['i',`Treppe ${st.id}: Breite ${cm(st.w)} cm.`,st.id])}
  for(const w of M.walls){const I=infC.get(w.id);for(const P of [w.a,w.b])for(const o of M.open){const x=M.walls.find(q=>q.id===o.wall);if(!x||x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;const rel=sub(P,X.a);if(Math.abs(cr(X.u,rel))>X.T/2+0.02)continue;const al=dot(rel,X.u);if(al+I.T/2>o.t-o.w/2+0.001&&al-I.T/2<o.t+o.w/2-0.001)out.push(['f',`Wand stösst in ${on(o)}.`,o.id])}}
