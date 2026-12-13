@@ -1,0 +1,47 @@
+# Erweiterungen des CAD-Prototyps
+
+Der Kern steht in `index.html` (ein `<script type="module">`). Jede Erweiterung ist **eine eigene Datei** `mod/<name>.js`
+und wird in `mod/index.js` mit einer Zeile `import './<name>.js';` geladen. Danach ruft die Seite `CAD.start()` auf
+(Modell laden, erster Zeichenlauf). Erweiterungen dürfen also beim Laden nur registrieren, nicht zeichnen.
+
+## Zugriff
+`const C=window.CAD;` – alle Funktionen und Konstanten des Kerns (z.B. `C.W2S`, `C.S2W`, `C.P`, `C.PL`, `C.lw`, `C.T`,
+`C.pm`, `C.info`, `C.joints`, `C.infC`, `C.wallPieces`, `C.pt`, `C.commit`, `C.renderPlan`, `C.refresh`, `C.say`,
+`C.select`, `C.row`, `C.esc`, `C.nid`, `C.lvOf`, `C.extents`, `C.snapPoint`, `C.findAny`, `C.elevData`, `C.prism`,
+`C.solid3`, `C.mat`, `C.THREE`, `C.scene` …). Zustand über Getter/Setter: `C.M`, `C.sel`, `C.hl`, `C.tool`, `C.scale`,
+`C.viewMode`, `C.pv`, `C.preview`, `C.drawPts`, `C.cursor` … (z.B. `C.tool='linie'`).
+
+Modell: `C.M.levels`, `C.M.walls`, `C.M.rooms`, `C.M.open`, `C.M.dims`, `C.M.texts`, `C.M.stairs`, `C.M.roof`,
+`C.M.kamine`, `C.M.cur` (aktuelles Geschoss). Koordinaten in Metern, y nach Norden. Nach jeder Änderung `C.commit()`
+(Rückgängig, Speichern, neu zeichnen).
+
+## Eigene Bauteilarten
+`C.KINDS.push('lines'); C.XK.push({k:'lines',pre:'L2',name:'Linien'});` vor dem Start. Elemente: `{id:'L2…',lv,…}`,
+gespeichert in `C.M.lines`. Varianten/Phasen gelten automatisch, `findAny`, `kindOf`, `del` kennen sie.
+In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store.lines)C.M.store.lines=[]})`.
+
+## Haken (`C.HOOKS`)
+| Haken | Aufruf | Rückgabe |
+|---|---|---|
+| `planDraw` | `(lv)` im Grundriss nach den Bauteilen | SVG-Text |
+| `elevDraw` | `(D)` im Schnitt/in der Fassade (`D=elevData()`) | SVG-Text |
+| `props` | `(el, selId)` beim Eigenschaftenfeld rechts | HTML oder nichts |
+| `toolOpt` | `(tool)` Optionen des gewählten Werkzeugs | HTML |
+| `down`/`move`/`up`/`dbl` | `(event, punktInMetern)` im Grundriss | `true` = erledigt, Kern macht nichts mehr |
+| `keys` | `(event, taste)` | `true` = erledigt |
+| `commands` | `(textKlein, textOriginal)` Befehlszeile | Antworttext oder nichts |
+| `pb` | `({li,g,vm})` Projektbrowser | HTML-Gruppe `g(id,titel,li('x:wert','Name',aktiv))` |
+| `pbClick` | `(k, v, element)` Klick auf `data-pb="k:v"` | `true` = erledigt |
+| `build3` | `(model3,{B,li,pick})` nach dem 3D-Aufbau | – |
+| `checks` | `()` Prüfung | Liste `[['f'|'w'|'i', text, id]]` |
+| `refresh` | `()` nach jedem Neuzeichnen | – |
+| `start` | `()` nach dem Laden des Modells | – |
+
+Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
+Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
+Export-Menü: Knopf in `#expm` einfügen.
+
+## Regeln
+- Deutsch (Schweiz), «ss», Schweizer Normen (SIA, BauG/BauV AG, VKF). Bedienung ohne Schulung verständlich.
+- Kern nur ändern, wo ein Haken nicht reicht; dann klein und mit Kommentar `// mod:<name>`.
+- Tests: `tests/NN-name.cjs` mit `tests/hilfe.cjs`, alle: `sh tests/alle.sh`.

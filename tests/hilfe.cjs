@@ -1,0 +1,21 @@
+// Testhilfe: startet einen kleinen Webserver für diesen Ordner und öffnet die Seite in Chromium.
+// three.js kommt aus /tmp/three/package (npm pack three@0.170.0), falls vorhanden, sonst vom CDN.
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..');
+const TYP={'.html':'text/html','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.css':'text/css','.dxf':'text/plain','.pdf':'application/pdf'};
+function server(){return new Promise(res=>{const s=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYP[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});s.listen(0,'127.0.0.1',()=>res(s))})}
+async function oeffnen(opts={}){
+ const {chromium}=require('playwright');
+ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+ const p=await b.newPage({viewport:opts.viewport||{width:1440,height:860},acceptDownloads:true});
+ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ const loc='/tmp/three/package';
+ if(fs.existsSync(loc))await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>{const u=r.request().url().split('three@0.170.0/')[1];r.fulfill({path:path.join(loc,u),contentType:'application/javascript'})});
+ await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+ const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
+ await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
+ await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);
+ const zu=async()=>{await b.close();s.close()};
+ return {b,p,errs,zu,url};
+}
+module.exports={oeffnen};

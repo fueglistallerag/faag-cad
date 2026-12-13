@@ -1,0 +1,14 @@
+const {oeffnen}=require('./hilfe.cjs');
+(async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
+await p.selectOption('#proj','leer');await p.waitForTimeout(300);
+await p.evaluate(()=>{__cad.pv.cx=4;__cad.pv.cy=3;__cad.pv.s=60;__cad.renderPlan()});
+const box=await p.locator('#svg').boundingBox();
+const S=async(x,y)=>{const q=await p.evaluate(([x,y])=>__cad.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+const room=async(a,b)=>{await p.keyboard.press('r');await p.mouse.click(...await S(...a));await p.mouse.click(...await S(...b));await p.keyboard.press('Escape');await p.waitForTimeout(100)};
+await room([0,0],[3,4]);await room([3.3,0.5],[7,4]);await room([1,-3],[5,-0.1]);
+await p.screenshot({path:'/tmp/cadtest-i1.png'});
+await room([2,2],[5,5.5]);
+await p.screenshot({path:'/tmp/cadtest-i2.png'});
+console.log(await p.evaluate(()=>JSON.stringify(__cad.M.rooms.map(r=>[r.name,r.poly.length,Math.round(Math.abs(r.poly.reduce((a,q,i,P)=>a+q[0]*P[(i+1)%P.length][1]-P[(i+1)%P.length][0]*q[1],0)/2)*100)/100]))));
+console.log('walls',await p.evaluate(()=>__cad.M.walls.length),'checks',(await p.textContent('#checks')).slice(0,200));
+console.log('errs',errs);await zu()})();

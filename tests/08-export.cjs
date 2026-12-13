@@ -1,0 +1,12 @@
+const {oeffnen}=require('./hilfe.cjs');
+(async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
+const cmd=async q=>{await p.fill('#cmd',q);await p.press('#cmd','Enter');await p.waitForTimeout(250);return (await p.textContent('#ans'))};
+console.log(await cmd('vermassen'));await p.screenshot({path:'/tmp/cadtest-m1.png'});
+console.log(await cmd('wandtypen'));console.log(await p.innerHTML('#ans .txt'));
+console.log(await cmd('kamin prüfen'));
+console.log(await cmd('dach 30°'));
+await p.click('#blatt');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-m2.png'});
+await p.click('[data-pb="a:sued"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-m3.png'});
+const dx=await p.evaluate(()=>dxfText?1:0).catch(()=>0);
+const t=await p.evaluate(()=>{try{return window.__dx?1:0}catch(e){return e.message}});
+console.log('errs',errs);await zu()})();
