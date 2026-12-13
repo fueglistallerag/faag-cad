@@ -25,6 +25,7 @@ import './inline.js';
 import './symbole.js';
 import './raster.js';
 import './importe.js';
+import './freiform.js';
 import './oberflaeche.js';
 import './fenstermenu.js';
 import './vergleich.js';
