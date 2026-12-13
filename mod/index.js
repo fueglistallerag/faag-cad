@@ -4,3 +4,4 @@ import './zeichnen2d.js';
 import './unterlage.js';
 import './ki.js';
 import './render.js';
+import './austausch.js';
