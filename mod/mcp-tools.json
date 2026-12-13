@@ -284,6 +284,47 @@
      "elemente"
     ]
    }
+  },
+  {
+   "name": "set_project",
+   "description": "Setzt die Projektdaten für den Plankopf (aus BAUZENTRO): projekt, bauherrschaft, projektnummer, adresse, parzelle, gemeinde, buero, gezeichnet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projekt": {
+      "type": "string"
+     },
+     "bauherrschaft": {
+      "type": "string"
+     },
+     "projektnummer": {
+      "type": "string"
+     },
+     "adresse": {
+      "type": "string"
+     },
+     "parzelle": {
+      "type": "string"
+     },
+     "gemeinde": {
+      "type": "string"
+     },
+     "buero": {
+      "type": "string"
+     },
+     "gezeichnet": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_project",
+   "description": "Liest die Projektdaten des Plankopfs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
   }
  ]
 }

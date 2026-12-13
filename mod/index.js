@@ -19,3 +19,4 @@ import './bedienung.js';
 import './waende2.js';
 import './schnitt50.js';
 import './huelle.js';
+import './plankopf.js';
