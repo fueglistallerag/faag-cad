@@ -16,7 +16,7 @@ button,input,select{font:inherit;color:inherit}
 #app{display:grid;grid-template-columns:84px minmax(0,1fr) 310px;grid-template-rows:52px minmax(0,1fr) auto;height:100vh;height:100dvh}
 header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--rand);overflow-x:auto}
 .brand{font-weight:700;letter-spacing:.2px;color:var(--akzent);white-space:nowrap;font-size:16px}
-.brand small{font-weight:500;color:var(--leise);margin-left:6px;font-size:12px}
+.brand{font-size:15px}.brand small{font-weight:500;color:var(--leise);margin-left:6px;font-size:12px}
 .seg{display:flex;border:1px solid var(--rand);border-radius:9px;overflow:hidden;flex:none}
 .seg button{border:0;background:#fff;padding:7px 12px;cursor:pointer;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--rand)}
@@ -85,12 +85,12 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 .chips{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
 .chip{border:1px solid var(--rand);background:#fff;border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--leise)}
 .chip:hover{color:var(--ink);background:var(--akz2)}
-#help{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:10}
-#help.on{display:flex}
-#help>div{background:#fff;border-radius:14px;padding:20px 24px;max-width:560px;width:92%;max-height:86vh;overflow:auto}
+#list,#help{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:10}
+#help.on,#list.on{display:flex}
+#help>div,#list>div{background:#fff;border-radius:14px;padding:20px 24px;max-width:560px;width:92%;max-height:86vh;overflow:auto}
 #help h2{margin:0 0 10px;font-size:20px}
-#help table{border-collapse:collapse;width:100%;font-size:14px}
-#help td{padding:4px 6px;border-top:1px solid #eef1f4;vertical-align:top}
+#help table,#list table{border-collapse:collapse;width:100%;font-size:14px}
+#help td,#list td{padding:4px 6px;border-top:1px solid #eef1f4;vertical-align:top}
 #help td:first-child{white-space:nowrap;color:var(--leise)}
 #txtin{position:absolute;z-index:5;display:none;border:2px solid var(--akzent);border-radius:6px;padding:4px 6px;font-size:14px}
 @media(max-width:900px){#app{grid-template-columns:70px minmax(0,1fr)}aside{display:none}#view.beide{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#view.beide #three{border-left:0;border-top:1px solid var(--rand)}}
@@ -104,6 +104,8 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
   <div class="seg" id="vsel"><button data-v="plan" class="on">Grundriss</button><button data-v="d3">3D</button></div>
   <div class="seg" id="lsel"></div>
   <button class="ib" id="addlv" title="Neues Geschoss oben, Aussenwände werden übernommen">+ Geschoss</button>
+  <select class="ib" id="phsel" title="Phase: was gezeigt wird und als was neue Bauteile entstehen"><option value="bestand">Bestand</option><option value="umbau">Umbau</option><option value="neu">Neuzustand</option></select>
+  <select class="ib" id="vsel2" title="Variante"></select>
   <div class="seg" id="ssel"><button data-s="100">1:100</button><button data-s="50" class="on">1:50</button></div>
   <div class="sp"></div>
   <button class="ib" id="undo" title="Rückgängig (Ctrl+Z)">↶ Zurück</button>
@@ -116,7 +118,7 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 <main id="view" class="plan">
   <div id="plan"><svg id="svg"></svg><div id="topt"></div><div id="hint"></div><span class="vlabel" id="plbl">Grundriss</span><input id="txtin"></div>
   <div id="three"><span class="vlabel">3D · ziehen = drehen · rechte Maus = verschieben · Rad = zoomen</span>
-    <div id="d3bar"><button class="ib" id="cut" title="Geschosse über dem gewählten ausblenden">Oben offen</button><button class="ib" id="fit3">Ganzes Haus</button></div>
+    <div id="d3bar"><button class="ib" id="cut" title="Geschosse über dem gewählten ausblenden">Oben offen</button><button class="ib" id="iso" title="Dämmung und Aussenputz ausblenden">Dämmung aus</button><button class="ib" id="fit3">Ganzes Haus</button></div>
   </div>
 </main>
 <aside id="side">
@@ -134,6 +136,7 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
   <div class="chips" id="chips"></div>
 </footer>
 </div>
+<div id="list" class="modal"><div><div id="listt"></div><div class="btns"><button class="ib" id="lcopy">Kopieren (für Excel)</button><button class="ib" id="lclose">Schliessen</button></div></div></div>
 <div id="help"><div>
 <h2>So geht es</h2>
 <table>
@@ -196,7 +199,7 @@ const ROOMCOL={HNF:'#fbf7ee',NNF:'#eef6f8',VF:'#f4f4f4',FF:'#f3eef6'};
 /* ---------- Modell ---------- */
 let M, sel=null, hl=new Set(), undoS=[], redoS=[];
 const lvOf=id=>M.levels.find(l=>l.id===id);
-const nid=p=>{let m=0;for(const arr of [M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs||[]])for(const x of arr)if(x.id.startsWith(p)&&/^\d+$/.test(x.id.slice(p.length)))m=Math.max(m,+x.id.slice(p.length));return p+(m+1)};
+const nid=p=>{let m=0;for(const arr of (M.store?KINDS.map(k=>M.store[k]).concat([M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs]):[M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs||[]]))for(const x of arr)if(x.id.startsWith(p)&&/^\d+$/.test(x.id.slice(p.length)))m=Math.max(m,+x.id.slice(p.length));return p+(m+1)};
 function blank(){return{seq:0,levels:[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}],walls:[],rooms:[],open:[],dims:[],texts:[],stairs:[],cur:'EG'}}
 function sample(){
  const m=blank();m.levels.push({id:'OG',name:'Obergeschoss',z:2.8,h:2.8});M=m;
@@ -226,14 +229,30 @@ function sample(){
  M.open.forEach(o=>{if(o.tpl==='F60'||o.tpl==='F80'&&o.wall)o.mat='Holz-Metall'});
  M.open.filter(o=>o.kind==='fenster').slice(-3).forEach(o=>o.mat='Kunststoff');
  {const st=mkStair('EG',[9.82,7.27],[6.5,7.27],1.0);st.g=0.25;M.stairs.push(st)}
+ M.walls.concat(M.open,M.stairs).forEach(e=>e.ph='b');
  M.cur='EG';return M;
 }
-const snap=()=>JSON.stringify(M);
-function commit(){undoS.push(lastSnap);if(undoS.length>100)undoS.shift();redoS=[];lastSnap=snap();save();refresh(true)}
+/* Varianten und Phasen: M.store hält alles, M.walls usw. sind die sichtbare Ansicht */
+const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
+function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
+ if(k==='walls'||k==='open'||k==='stairs'){const ph=el.ph||'n';if(M.pv==='bestand'&&ph==='n')return false;if(M.pv==='neu'&&el.ab)return false}return true}
+function buildView(){if(!M.store){M.store={};KINDS.forEach(k=>M.store[k]=M[k]||[])}M.av=M.av||'Basis';M.pv=M.pv||'neu';M.variants=M.variants||['Basis'];VS={};
+ KINDS.forEach(k=>{M[k]=M.store[k].filter(e=>vis(e,k));VS[k]=new Map(M[k].map(e=>[e,JSON.stringify(e)]))});
+ // Öffnungen nur in sichtbaren Wänden
+ const wid=new Set(M.walls.map(w=>w.id));M.open=M.open.filter(o=>wid.has(o.wall))}
+function syncView(){if(!VS)return;
+ for(const k of KINDS){const cur=new Set(M[k]),prev=VS[k],st=M.store[k];
+  for(const e of M[k])if(!prev.has(e)){if(M.av!=='Basis')e.var=M.av;if(e.ph===undefined&&k!=='rooms'&&k!=='dims'&&k!=='texts')e.ph=M.pv==='bestand'?'b':'n';if(!st.includes(e))st.push(e)}
+  for(const [e,js] of prev)if(!cur.has(e)){if(M.av==='Basis'||e.var===M.av){const i=st.indexOf(e);if(i>=0)st.splice(i,1)}else{const o=JSON.parse(js);Object.keys(e).forEach(x=>delete e[x]);Object.assign(e,o);e.hide=(e.hide||[]).concat(M.av)}}
+  if(M.av!=='Basis')for(const e of M[k]){if(!prev.has(e)||e.var)continue;const js=prev.get(e);if(JSON.stringify(e)===js)continue;
+   const c=JSON.parse(JSON.stringify(e));c.var=M.av;delete c.hide;const o=JSON.parse(js);Object.keys(e).forEach(x=>delete e[x]);Object.assign(e,o);e.hide=(e.hide||[]).concat(M.av);st.push(c)}}}
+function setModel(m){M=m;if(!M.stairs)M.stairs=[];if(M.store&&!M.store.stairs)M.store.stairs=[];buildView()}
+const snap=()=>JSON.stringify(M,function(k,v){return this===M&&KINDS.includes(k)?undefined:v});
+function commit(){syncView();buildView();undoS.push(lastSnap);if(undoS.length>100)undoS.shift();redoS=[];lastSnap=snap();save();refresh(true)}
 let lastSnap;
-function undo(){if(!undoS.length)return say('Nichts mehr rückgängig zu machen.');redoS.push(snap());M=JSON.parse(undoS.pop());lastSnap=snap();sel=null;save();refresh(true)}
-function redo(){if(!redoS.length)return;undoS.push(snap());M=JSON.parse(redoS.pop());lastSnap=snap();save();refresh(true)}
-function save(){try{localStorage.setItem('bzcad-proto-v2',snap())}catch(e){}}
+function undo(){if(!undoS.length)return say('Nichts mehr rückgängig zu machen.');redoS.push(snap());setModel(JSON.parse(undoS.pop()));lastSnap=snap();sel=null;save();refresh(true)}
+function redo(){if(!redoS.length)return;undoS.push(snap());setModel(JSON.parse(redoS.pop()));lastSnap=snap();save();refresh(true)}
+function save(){try{localStorage.setItem('bzcad-proto-v3',snap())}catch(e){}}
 
 /* ---------- Wandgeometrie ---------- */
 const tw=w=>WT[w.type].layers.reduce((s,l)=>s+l[1],0);
@@ -372,7 +391,7 @@ function fitOpening(w,t,wd,ignore){
  joints();const [lo,hi]=clear(w);
  if(hi-lo<wd+0.02)return{err:'Die Wand ist zu kurz für '+cm(wd)+' cm.'};
  t=Math.max(lo+wd/2,Math.min(hi-wd/2,t));
- for(const o of opsOf(w)){if(o===ignore)continue;if(Math.abs(o.t-t)<(o.w+wd)/2+0.1)return{err:'Überschneidet '+o.id+'.',t}}
+ for(const o of opsOf(w)){if(o===ignore)continue;if(Math.abs(o.t-t)<(o.w+wd)/2+0.1)return{err:'Überschneidet '+on(o)+'.',t}}
  return{t};
 }
 function placeOpening(w,kind,tpl,t,extra={}){
@@ -386,9 +405,21 @@ function del(id){
  M.stairs=M.stairs.filter(o=>o.id!==id);M.open=M.open.filter(o=>o.id!==id&&o.wall!==id);M.walls=M.walls.filter(w=>w.id!==id);M.rooms=M.rooms.filter(r=>r.id!==id);M.dims=M.dims.filter(d=>d.id!==id);M.texts=M.texts.filter(d=>d.id!==id);
  return before!==M.walls.length+M.rooms.length+M.open.length+M.dims.length+M.texts.length+M.stairs.length;
 }
+const on=o=>o.nr||((o.kind==='fenster'?'Fenster ':'Tür ')+cm(o.w)+'/'+cm(o.h));
 const findAny=id=>M.walls.find(x=>x.id===id)||M.rooms.find(x=>x.id===id)||M.open.find(x=>x.id===id)||M.dims.find(x=>x.id===id)||M.texts.find(x=>x.id===id)||M.stairs.find(x=>x.id===id);
 const kindOf=id=>id[0]==='S'?'stair':id[0]==='W'?'wall':id[0]==='R'?'room':id[0]==='F'||id[0]==='T'&&!id.startsWith('TX')?'open':id.startsWith('TX')?'text':'dim';
 
+/* Nummern erst auf Wunsch, im Uhrzeigersinn ab Norden, je Geschoss */
+function numberAll(kind){joints();let n=0;
+ M.levels.forEach((lv,li)=>{const e=extents(lv.id);if(!e)return;const c=[(e[0]+e[2])/2,(e[1]+e[3])/2];
+  const list=M.open.filter(o=>o.kind===kind).map(o=>{const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lv.id)return null;const q=pt(infC.get(w.id),o.t,0),d=sub(q,c);return[o,(Math.atan2(d[0],d[1])+2*Math.PI)%(2*Math.PI),len(d)]}).filter(Boolean);
+  list.sort((a,b)=>a[1]-b[1]||b[2]-a[2]).forEach(([o],i)=>{o.nr=(kind==='tuer'?'T ':'F ')+li+'.'+String(i+1).padStart(2,'0');n++})});
+ return n}
+function roomOfOpen(o){const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=infC.get(w.id),c=pt(I,o.t,0);for(const sg of [1,-1]){const q=add(c,mul(I.n,sg*(I.T/2+.05)));const r=M.rooms.find(r=>r.lv===w.lv&&inPoly(q,r.poly));if(r)return r}return null}
+let LIST=[];
+function showList(kind){joints();const rows=M.open.filter(o=>o.kind===kind).map(o=>{const w=M.walls.find(x=>x.id===o.wall),r=roomOfOpen(o);return[o.nr||'–',w?w.lv:'',r?r.name:'',cm(o.w)+' × '+cm(o.h),kind==='fenster'?cm(o.sill)+' cm':(o.hinge==='l'?'links':'rechts'),kind==='fenster'?o.mat:(w?WT[w.type].kurz:'')]}).sort((a,b)=>a[0].localeCompare(b[0],'de',{numeric:true}));
+ LIST=[['Nr','Geschoss','Raum','B × H cm',kind==='fenster'?'Brüstung':'Anschlag',kind==='fenster'?'Material':'Wand'],...rows];
+ $('#listt').innerHTML=`<h2>${kind==='fenster'?'Fensterliste':'Türliste'}</h2><div class="scroll"><table>${LIST.map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<td><b>${esc(c)}</b></td>`).join('')}</tr>`).join('')}</table></div>`;$('#list').classList.add('on')}
 /* Wand einer Raumseite finden */
 const SIDES={nord:[0,1],sued:[0,-1],süd:[0,-1],ost:[1,0],west:[-1,0]};
 function roomSide(r,side){
@@ -440,7 +471,7 @@ function hint(){
   fenster:'Über eine Wand fahren und klicken · '+FTPL.find(t=>t.id===ftpl).name,
   tuer:'Über eine Wand fahren und klicken · '+TTPL.find(t=>t.id===ttpl).name+' · Taste A wechselt den Anschlag',
   treppe:drawPts.length?'In Laufrichtung klicken (Richtung bergauf) · Steigungen werden aus der Geschosshöhe berechnet':'Antritt der Treppe anklicken (Mitte der untersten Stufe)',
-  mass:mmode==='text'?'Klick, wo der Text hin soll':drawPts.length?'Zweiten Punkt anklicken':'Ersten Punkt des Masses anklicken'};
+  mass:mmode==='text'?'Klick, wo der Text hin soll':drawPts.length===2?'Masslinie hinziehen und klicken':drawPts.length?'Zweiten Punkt anklicken (fängt Ecken von Wänden und Fenstern)':'Ersten Punkt des Masses anklicken'};
  $('#hint').textContent=m[tool]||'';
 }
 
@@ -481,7 +512,7 @@ function renderPlan(){
   const isS=sel===w.id||hl.has(w.id);
   wallPieces(w,(i,p,m)=>{
    const mat=m.l[0],I=m.I,n=I.ly.length;
-   wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale===100?'#0a84ff':fillOf(mat)}"/>`;
+   const pc=phCol(w);wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale===100?'#0a84ff':pc&&(scale===100||w.ab)?pc:fillOf(mat)}"/>`;if(pc&&scale===50&&!w.ab)wf+=`<polygon points="${PL(p)}" fill="${pc}" fill-opacity=".35" pointer-events="none"/>`;
    if(scale===50&&mat==='daemm'){const id='c'+(ci++);cl+=`<clipPath id="${id}"><polygon points="${PL(p)}"/></clipPath>`;
     const s0=Math.min(m.s[0],m.s[3]),s1=Math.max(m.s[1],m.s[2]),a=Math.max(.04,HATCH.daemm.a*1e-3*scale);let z=[];let up=0;
     for(let s=s0;s<=s1+a;s+=a/2){z.push(pt(I,s,up?I.d[i]:I.d[i+1]));up^=1}
@@ -512,12 +543,14 @@ function renderPlan(){
  o+=autoDims(lv);
  for(const d of M.dims.filter(d=>d.lv===lv))o+=dimSvg(d.a,d.b,d.off||0,sel===d.id,d.id);
  for(const t of M.texts.filter(t=>t.lv===lv)){const c=W2S(t.p);o+=`<text data-id="${t.id}" x="${c[0]}" y="${c[1]}" font-size="${Math.max(11,pv.s*.25)}" fill="${sel===t.id?'#0a84ff':'#222'}">${esc(t.txt)}</text>`}
+ o+=tempDims();
  o+=previewSvg();
  svg.innerHTML=o;
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+(scale===100?' (Baueingabe)':' (Werkplan)');
 }
+const phCol=e=>M.pv!=='umbau'?null:e.ab?'#f2c200':(e.ph||'n')==='n'?'#d32f2f':null;
 function openSym(x,w,isS){
- const I=infC.get(w.id),lo=x.t-x.w/2,hi=x.t+x.w/2,n=I.ly.length,col=isS?'#0a84ff':'#111';let s='';
+ const I=infC.get(w.id),lo=x.t-x.w/2,hi=x.t+x.w/2,n=I.ly.length,col=isS?'#0a84ff':(phCol(x)&&phCol(x)!==phCol(w))?phCol(x):'#111';let s='';
  const L=(a,b,wd,c=col,da='')=>{const p=W2S(a),q=W2S(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:''}/>`};
  // Trefferfläche
  s+=`<polygon data-id="${x.id}" points="${PL([pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),pt(I,lo,I.d[n])])}" fill="${isS?'#dbeafe':'#fff'}" stroke="none"/>`;
@@ -530,7 +563,7 @@ function openSym(x,w,isS){
   if(scale===50){s+=L(pt(I,lo+.12,(f0+f1)/2),pt(I,hi-.12,(f0+f1)/2),lw(.13));s+=L(pt(I,lo+.12,f0),pt(I,lo+.12,f1),lw(.13));s+=L(pt(I,hi-.12,f0),pt(I,hi-.12,f1),lw(.13));
    if(x.tpl==='HS300'){s+=L(pt(I,x.t-.05,f0+.02),pt(I,hi-.06,f0+.02),lw(.13))}}
   const tp=W2S(pt(I,x.t,I.d[n]-.45)),fs=Math.max(9,Math.min(14,pv.s*.19));
-  if(pv.s>25)s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${isS?'#0a84ff':'#1f4e79'}" pointer-events="none">${esc(x.id)} ${cm(x.w)}/${cm(x.h)}</text>`;
+  if(pv.s>25)s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${isS?'#0a84ff':'#1f4e79'}" pointer-events="none">${x.nr?esc(x.nr)+' · ':''}${cm(x.w)}/${cm(x.h)}</text>`;
  }else{
   const sg=x.swing==='in'?1:-1,face=sg>0?I.d[0]:I.d[n],hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo;
   const h0=pt(I,hs,face),leaf=add(h0,mul(I.n,sg*x.w)),o0=pt(I,os,face);
@@ -539,9 +572,9 @@ function openSym(x,w,isS){
   s+=`<path d="M${a[0]} ${a[1]}A${r} ${r} 0 0 ${sweep} ${b[0]} ${b[1]}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
   s+=L(pt(I,lo,I.d[0]),pt(I,lo,I.d[n]),lw(.25))+L(pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),lw(.25));
   const tp=W2S(add(pt(I,x.t,0),mul(I.n,-sg*(I.T/2+.25)))),fs=Math.max(9,Math.min(13,pv.s*.17));
-  if(pv.s>25)s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${esc(x.id)} ${cm(x.w)}/${cm(x.h)}</text>`;
+  if(pv.s>25)s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${x.nr?esc(x.nr)+' · ':''}${cm(x.w)}/${cm(x.h)}</text>`;
  }
- return s;
+ return `<g data-id="${x.id}">${s}</g>`;
 }
 function stairSvg(st,isS,above){
  const G=stairGeo(st),{c,P,h}=G,col=isS?'#0a84ff':above?'#8a96a6':'#111';let s='';
@@ -556,7 +589,7 @@ function stairSvg(st,isS,above){
   s+=`<polygon points="${a[0]},${a[1]} ${q[0]},${q[1]} ${r2[0]},${r2[1]}" fill="${col}"/>`;
   const c0=W2S(P(0.1,0));s+=`<circle cx="${c0[0]}" cy="${c0[1]}" r="3" fill="none" stroke="${col}" stroke-width="1"/>`;
   if(pv.s>25){const tp=W2S(P(c.L*0.3,-h*0.45));s+=`<text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.max(9,Math.min(13,pv.s*.17))}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${c.n} × ${(c.r*100).toFixed(1)} / ${(c.g*100).toFixed(1)}</text>`}}
- return s;
+ return above?s:`<g data-id="${st.id}">${s}</g>`;
 }
 function dimSvg(a,b,off,isS,id){
  const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),c=isS?'#0a84ff':'#333',t=len(sub(b,a));
@@ -567,6 +600,45 @@ function dimSvg(a,b,off,isS,id){
 }
 function extents(lv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,p)=>p.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])})));return x0<x1?[x0,y0,x1,y1]:null}
 function autoDims(lv){const e=extents(lv);if(!e)return'';return dimSvg([e[0],e[1]],[e[2],e[1]],-1.0,false)+dimSvg([e[0],e[3]],[e[0],e[1]],-1.0,false)}
+
+/* Temporäre Masse am gewählten Bauteil: Zahl anklicken, eintippen, Enter */
+function oDist(o){const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=infC.get(w.id),[c0,c1]=clear(w);let left=c0,right=c1;opsOf(w).forEach(q=>{if(q===o)return;if(q.t<o.t)left=Math.max(left,q.t+q.w/2);else right=Math.min(right,q.t-q.w/2)});
+ for(const x of M.walls){if(x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;for(const P of [X.a,X.b]){const rel=sub(P,I.a),al=dot(rel,I.u);if(Math.abs(cr(I.u,rel))<=I.T/2+0.02&&al>0&&al<I.L){const e0=al-X.T/2,e1=al+X.T/2;if(e1<=o.t-o.w/2+0.001)left=Math.max(left,e1);if(e0>=o.t+o.w/2-0.001)right=Math.min(right,e0)}}}
+ return{w,I,left,right,lo:o.t-o.w/2,hi:o.t+o.w/2}}
+function wDist(w){const I=infC.get(w.id),res=[];for(const sg of [1,-1]){let best=null;
+ for(const o of M.walls){if(o===w||o.lv!==w.lv)continue;const O=infC.get(o.id);if(Math.abs(cr(I.u,O.u))>0.01)continue;const off=cr(I.u,sub(O.a,I.a));if(off*sg<=0)continue;
+  const s0=dot(sub(O.a,I.a),I.u),s1=dot(sub(O.b,I.a),I.u),ov0=Math.max(0,Math.min(s0,s1)),ov1=Math.min(I.L,Math.max(s0,s1));if(ov1-ov0<0.2)continue;
+  const gap=Math.abs(off)-I.T/2-O.T/2;if(gap>0.01&&(!best||gap<best.gap))best={gap,o,m:(ov0+ov1)/2}}
+ if(best)res.push({sg,...best})}return res}
+function edLab(p,txt,key){const c=W2S(p),wd=txt.length*7.4+12;return `<g data-ed="${key}" style="cursor:text"><rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="#0a84ff" stroke-width="1.5"/><text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="#0a84ff">${esc(txt)}</text></g>`}
+function edDim(a,b,key,off=0){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),p=W2S(A),q=W2S(B),pa=W2S(a),pb=W2S(b);const c='#0a84ff';
+ return `<g pointer-events="none"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/></g>`+edLab(mul(add(A,B),.5),fm(len(sub(b,a))),key)}
+function tempDims(){if(!sel||drag)return'';const el=findAny(sel),k=kindOf(sel);let s='';
+ if(k==='open'){const D=oDist(el);if(!D)return'';const {I}=D,f=I.d[0];if(D.lo-D.left>0.005)s+=edDim(pt(I,D.left,f),pt(I,D.lo,f),'ol',.45);if(D.right-D.hi>0.005)s+=edDim(pt(I,D.hi,f),pt(I,D.right,f),'or',.45);s+=edDim(pt(I,D.lo,I.d[I.ly.length]),pt(I,D.hi,I.d[I.ly.length]),'ow',-.45)}
+ if(k==='wall'){const I=infC.get(el.id);for(const d of wDist(el)){const a=pt(I,d.m,d.sg*I.T/2);s+=edDim(a,add(a,mul(I.n,d.sg*d.gap)),'wg'+(d.sg>0?'p':'m'))}const [lo,hi]=clear(el);const nn=I.ly.length;s+=edDim(pt(I,0,0),pt(I,I.L,0),'wl',0)}
+ if(k==='room'){const xs=el.poly.map(q=>q[0]),ys=el.poly.map(q=>q[1]);if(el.poly.length===4){const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);s+=edDim([x0,y0+.35],[x1,y0+.35],'rx')+edDim([x0+.35,y1],[x0+.35,y0],'ry')}}
+ if(k==='stair'){const G=stairGeo(el);s+=edDim(G.P(0,G.h),G.P(G.c.L,G.h),'sl',.3)}
+ return s}
+function edValue(key){const el=findAny(sel);if(!el)return 0;joints();
+ if(key==='ol'){const D=oDist(el);return D.lo-D.left}if(key==='or'){const D=oDist(el);return D.right-D.hi}if(key==='ow')return el.w;
+ if(key.startsWith('wg')){const d=wDist(el).find(x=>x.sg===(key==='wgp'?1:-1));return d?d.gap:0}if(key==='wl')return infC.get(el.id).L;
+ if(key==='rx'||key==='ry'){const xs=el.poly.map(q=>q[0]),ys=el.poly.map(q=>q[1]);return key==='rx'?Math.max(...xs)-Math.min(...xs):Math.max(...ys)-Math.min(...ys)}
+ if(key==='sl')return stairCalc(el).L;return 0}
+function edApply(key,v){const el=findAny(sel);joints();
+ if(key==='ol'||key==='or'){const D=oDist(el);const t=key==='ol'?D.left+v+el.w/2:D.right-v-el.w/2;const f=fitOpening(D.w,t,el.w,el);if(f.err||Math.abs(f.t-t)>0.001)return say(f.err||'So viel Platz hat es nicht.');el.t=f.t}
+ else if(key==='ow'){const old=el.w;el.w=v;el.tpl='frei';const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;return say(f.err)}el.t=f.t}
+ else if(key.startsWith('wg')){const sg=key==='wgp'?1:-1,d=wDist(el).find(x=>x.sg===sg);if(!d)return;const dr=wallDragStart(el,el.a);wallDragMove(dr,sg*(d.gap-v))}
+ else if(key==='wl'){const I=infC.get(el.id),nb=add(el.a,mul(I.u,v));M.walls.forEach(o=>{if(o===el||o.lv!==el.lv)return;if(near(o.a,el.b))o.a=[...nb];if(near(o.b,el.b))o.b=[...nb]});el.b=nb}
+ else if(key==='rx'||key==='ry'){resizeRoom(el,key==='rx'?0:1,v)}
+ else if(key==='sl'){const c=stairCalc(el);el.g=Math.max(.2,Math.min(.35,v/(c.n-1)))}
+ commit()}
+// Raum grösser/kleiner: die Wand auf der rechten bzw. oberen Seite wandert mit
+function resizeRoom(r,ax,v){const xs=r.poly.map(q=>q[ax]),mx=Math.max(...xs),mn=Math.min(...xs),d=v-(mx-mn);if(Math.abs(d)<0.0005)return;
+ const dir=ax===0?[1,0]:[0,1];joints();
+ const w=M.walls.find(w=>{if(w.lv!==r.lv)return false;const I=infC.get(w.id);if(Math.abs(dot(I.n,dir))<0.99)return false;const face=dot(I.a,dir)-Math.sign(dot(I.n,dir))*0+0;const c=dot(I.a,dir);return Math.abs(Math.abs(c-mx)-I.T/2)<0.03&&c>mx});
+ if(w){const I=infC.get(w.id);const dr=wallDragStart(w,w.a);wallDragMove(dr,d*Math.sign(dot(I.n,dir)))}else r.poly.forEach(q=>{if(Math.abs(q[ax]-mx)<0.001)q[ax]+=d})}
+function openEd(key,g){const r=$('#plan').getBoundingClientRect(),b=g.getBoundingClientRect(),inp=$('#txtin');inp.style.left=(b.left-r.left-4)+'px';inp.style.top=(b.top-r.top-4)+'px';inp.style.width='90px';inp.style.display='block';inp.value=fm(edValue(key));inp.select();inp.focus();
+ inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){let v=numv(inp.value);inp.style.display='none';if(!isNaN(v)){if(v>=20)v/=100;edApply(key,v)}}if(ev.key==='Escape')inp.style.display='none'};inp.onblur=()=>{inp.style.display='none'}}
 
 /* Vorschau beim Zeichnen */
 function previewSvg(){
@@ -584,7 +656,7 @@ function previewSvg(){
   s+=`<polygon points="${PL([add(a,mul(n,T/2)),add(b,mul(n,T/2)),add(b,mul(n,-T/2)),add(a,mul(n,-T/2))])}" fill="#0a84ff33" stroke="#0a84ff" stroke-width="1.5"/>`;
   s+=lab(add(mul(add(a,b),.5),mul(n,T/2+.4)),fm(len(sub(b,a)))+' m')}
   for(let i=1;i<drawPts.length;i++){}}
- if(preview.type==='dim'){s+=dimSvg(preview.pts[0],preview.pts[1],0,true)}
+ if(preview.type==='dim'){s+=dimSvg(preview.pts[0],preview.pts[1],preview.off||0,true)}
  if(preview.type==='wmove'){const I=infC.get(preview.drag.wall.id);if(I)s+=lab(pt(I,I.L/2,I.T/2+.45),'verschoben '+Math.abs(cm(preview.off))+' cm')}
  if(preview.type==='stair'){s+=stairSvg(preview.st,true,false);const c=stairCalc(preview.st);s+=lab(add(preview.st.a,mul(preview.st.dir,c.L/2)),`${c.n} Steigungen à ${(c.r*100).toFixed(1)} cm · Lauf ${fm(c.L)} m`)}
  if(preview.type==='open'){const {w,t,wd,bad,ref}=preview,I=infC.get(w.id),n=I.ly.length,lo=t-wd/2,hi=t+wd/2;
@@ -600,6 +672,7 @@ function previewSvg(){
 function snapPoint(p,opts={}){
  const tol=10/pv.s;let best=null,bd=tol;const lv=M.cur;const cands=[];
  if(opts.faces){M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,q,m)=>{if(i===0)cands.push(q[0],q[1]);if(i===m.I.ly.length-1)cands.push(q[2],q[3])}));M.rooms.filter(r=>r.lv===lv).forEach(r=>cands.push(...r.poly))}
+ if(opts.faces)M.open.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lv)return;const I=infC.get(w.id),n=I.ly.length;for(const t of [o.t-o.w/2,o.t+o.w/2])cands.push(pt(I,t,I.d[0]),pt(I,t,I.d[n]))});
  if(opts.ends)M.walls.filter(w=>w.lv===lv).forEach(w=>cands.push(w.a,w.b));
  for(const c of cands){const d=len(sub(c,p));if(d<bd){bd=d;best=c}}
  if(best)return{p:[...best],kind:'pt'};
@@ -618,10 +691,12 @@ const evW=e=>{const r=svg.getBoundingClientRect();return S2W(e.clientX-r.left,e.
 svg.addEventListener('contextmenu',e=>e.preventDefault());
 svg.addEventListener('wheel',e=>{e.preventDefault();const p=evW(e),f=Math.exp(-e.deltaY*.0015);pv.s=Math.max(4,Math.min(600,pv.s*f));const q=evW(e);pv.cx+=p[0]-q[0];pv.cy+=p[1]-q[1];renderPlan()},{passive:false});
 svg.addEventListener('pointerdown',e=>{
+ const edg=e.target.closest&&e.target.closest('[data-ed]');if(edg&&e.button===0){e.preventDefault();openEd(edg.dataset.ed,edg);return}
+ if(document.activeElement&&document.activeElement!==document.body&&document.activeElement.id!=='txtin')document.activeElement.blur();
  svg.setPointerCapture(e.pointerId);const p=evW(e);
  if(e.button===1||e.button===2){panSt={x:e.clientX,y:e.clientY,cx:pv.cx,cy:pv.cy};return}
  if(tool==='sel'){const id=hitId(e);
-  if(id){select(id);const o=M.open.find(x=>x.id===id);if(o)drag={o,moved:false};const wl=M.walls.find(x=>x.id===id);if(wl)drag=wallDragStart(wl,p);const st=M.stairs.find(x=>x.id===id);if(st)drag={st,p0:p,a0:[...st.a],moved:false};return}
+  if(id){select(id);const o=M.open.find(x=>x.id===id);if(o){const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id);drag={o,g:o.t-dot(sub(p,I.a),I.u),x0:e.clientX,y0:e.clientY,moved:false}}const dm=M.dims.find(x=>x.id===id);if(dm)drag={dim:dm,p0:p,off0:dm.off||0,moved:false};const wl=M.walls.find(x=>x.id===id);if(wl)drag=wallDragStart(wl,p);const st=M.stairs.find(x=>x.id===id);if(st)drag={st,p0:p,a0:[...st.a],moved:false};return}
   select(null);panSt={x:e.clientX,y:e.clientY,cx:pv.cx,cy:pv.cy};return}
  if(tool==='room'){
   const sp=snapPoint(p,{faces:true}).p;
@@ -636,7 +711,8 @@ svg.addEventListener('pointerdown',e=>{
  if(tool==='mass'){const sp=snapPoint(p,{faces:true}).p;
   if(mmode==='text'){textAt(sp,e);return}
   if(!drawPts.length){drawPts=[sp];hint();return}
-  M.dims.push({id:nid('D'),lv:M.cur,a:drawPts[0],b:sp,off:0});drawPts=[];preview=null;commit();hint()}
+  if(drawPts.length===1){if(len(sub(sp,drawPts[0]))<0.02)return;drawPts.push(sp);hint();return}
+  const [a,b]=drawPts,u=nrm(sub(b,a)),off=Math.round(dot(sub(p,a),[-u[1],u[0]])/.05)*.05;M.dims.push({id:nid('D'),lv:M.cur,a,b,off});drawPts=[];preview=null;commit();hint()}
 });
 let doorHinge='l',stW=1.0;
 // Wand quer verschieben: angeschlossene Wandenden, Öffnungen und Raumecken wandern mit
@@ -657,11 +733,12 @@ svg.addEventListener('pointermove',e=>{
  if(panSt){pv.cx=panSt.cx-(e.clientX-panSt.x)/pv.s;pv.cy=panSt.cy+(e.clientY-panSt.y)/pv.s;renderPlan();return}
  if(drag&&drag.wall){const off=Math.round(dot(sub(p,drag.p0),drag.n)/.01)*.01;wallDragMove(drag,off);drag.moved=Math.abs(off)>0.005;joints();preview={type:'wmove',drag,off};renderPlan();return}
  if(drag&&drag.st){let d=sub(p,drag.p0);d=[Math.round(d[0]/.05)*.05,Math.round(d[1]/.05)*.05];drag.st.a=add(drag.a0,d);drag.moved=len(d)>0.01;renderPlan();return}
- if(drag){const w=M.walls.find(x=>x.id===drag.o.wall),I=infC.get(w.id);let t=Math.round(dot(sub(p,I.a),I.u)/.05)*.05;const f=fitOpening(w,t,drag.o.w,drag.o);if(f.t!==undefined&&!f.err){drag.o.t=f.t;drag.moved=true}preview={type:'open',w,t:drag.o.t,wd:drag.o.w,ref:drag.o};renderPlan();return}
+ if(drag&&drag.dim){const u=nrm(sub(drag.dim.b,drag.dim.a)),n=[-u[1],u[0]];drag.dim.off=Math.round((drag.off0+dot(sub(p,drag.p0),n))/.05)*.05;drag.moved=true;renderPlan();return}
+ if(drag){if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<4)return;const w=M.walls.find(x=>x.id===drag.o.wall),I=infC.get(w.id);const D=oDist(drag.o);let t=dot(sub(p,I.a),I.u)+drag.g;t=D.left+Math.round((t-drag.o.w/2-D.left)/.05)*.05+drag.o.w/2;const f=fitOpening(w,t,drag.o.w,drag.o);if(f.t!==undefined&&!f.err){drag.o.t=f.t;drag.moved=true}preview={type:'open',w,t:drag.o.t,wd:drag.o.w,ref:drag.o};renderPlan();return}
  snapInfo=null;preview=null;
  if(tool==='room'){const s=snapPoint(p,{faces:true});snapInfo=s;if(roomFix)preview={type:'room',pts:[s.p,[s.p[0]+roomFix[0],s.p[1]+roomFix[1]]]};else if(drawPts.length)preview={type:'room',pts:[drawPts[0],s.p]}}
  else if(tool==='wall'){const sp=wallSnap(p,e);if(drawPts.length)preview={type:'wall',pts:[drawPts[drawPts.length-1],sp]}}
- else if(tool==='mass'){const s=snapPoint(p,{faces:true});snapInfo=s;if(drawPts.length)preview={type:'dim',pts:[drawPts[0],s.p]}}
+ else if(tool==='mass'){if(drawPts.length===2){const [a,b]=drawPts,u=nrm(sub(b,a));preview={type:'dim',pts:[a,b],off:Math.round(dot(sub(p,a),[-u[1],u[0]])/.05)*.05}}else{const s=snapPoint(p,{faces:true});snapInfo=s;if(drawPts.length)preview={type:'dim',pts:[drawPts[0],s.p],off:0}}}
  else if(tool==='treppe'){const s=snapPoint(p,{faces:true});snapInfo=s;if(drawPts.length){const a=drawPts[0],d=sub(s.p,a);if(len(d)>0.2){const an=Math.round(Math.atan2(d[1],d[0])/(Math.PI/2))*(Math.PI/2);preview={type:'stair',st:{lv:M.cur,a,dir:[Math.cos(an),Math.sin(an)],w:stW,g:.28}}}}}
  else if(tool==='fenster'||tool==='tuer'){const h=wallAt(p,.4);if(h){const T=(tool==='fenster'?FTPL:TTPL).find(x=>x.id===(tool==='fenster'?ftpl:ttpl));const t=Math.round(h.al/.05)*.05;const f=fitOpening(h.w,t,T.w);preview={type:'open',w:h.w,t:f.t??t,wd:T.w,bad:f.err}}}
  renderPlan();
@@ -709,14 +786,16 @@ function build3(){
   const top=lv.z+lv.h-slabT,z0=lv.z;
   for(const w of M.walls.filter(w=>w.lv===lv.id)){
    const isS=sel===w.id||hl.has(w.id);
+   const hasD=WT[w.type].layers.some(l=>l[0]==='daemm');
    wallPieces(w,(k,p,m)=>{
-    const key=isS?'sel':m.l[0],b=B(key);
+    if(noIso&&hasD&&k>m.I.core)return;
+    const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':m.l[0],b=B(key);
     prism(b.a,b.ids,w.id,p,z0,top);
    },{lap:true});
    // Brüstung und Sturz
    const I=infC.get(w.id);
    for(const o of opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;
-    I.ly.forEach((l,k)=>{const p=[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])],b=B(isS?'sel':l[0]);
+    I.ly.forEach((l,k)=>{if(noIso&&hasD&&k>I.core)return;const p=[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])],b=B(isS?'sel':l[0]);
      if(o.sill>0.01)prism(b.a,b.ids,w.id,p,z0,z0+o.sill);
      if(z0+o.sill+o.h<top-0.01)prism(b.a,b.ids,w.id,p,z0+o.sill+o.h,top)});
     // Fenster / Tür
@@ -751,7 +830,7 @@ function build3(){
   const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':NUTZ[r.nutz]==='NNF'?'tile':'floor');let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
  });
- const MC={sel:mat(0x7fb6ff),frame:mat(0x3b4048,{roughness:.5}),glass:mat(0xa9d3f0,{transparent:true,opacity:.35,roughness:.05,metalness:.1}),door:mat(0xc9a274),stair:mat(0xd9c3a0),slab:mat(0xe9e6e1),roof:mat(0xdedad3),floor:mat(0xdcc29b),tile:mat(0xe4e8ea),roomsel:mat(0x9cc6ff)};
+ const MC={abbr:mat(0xf2c200,{transparent:true,opacity:.45}),sel:mat(0x7fb6ff),frame:mat(0x3b4048,{roughness:.5}),glass:mat(0xa9d3f0,{transparent:true,opacity:.35,roughness:.05,metalness:.1}),door:mat(0xc9a274),stair:mat(0xd9c3a0),slab:mat(0xe9e6e1),roof:mat(0xdedad3),floor:mat(0xdcc29b),tile:mat(0xe4e8ea),roomsel:mat(0x9cc6ff)};
  for(const [k,b] of Object.entries(buckets)){
   if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const m=new THREE.Mesh(g,MC[k]||mat(COL3[k]||0xdddddd));m.castShadow=k!=='glass';m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);if(k!=='glass')pick.push(m);
@@ -776,12 +855,13 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!dn3||Math.hypot(e.clien
 
 /* ---------- Eigenschaften, Prüfung, Kennzahlen ---------- */
 function select(id){sel=id;if(id)hl.clear();refresh()}
+function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';return row('Status',opt('ph',v,[['b','Bestand'],['ab','Abbruch'],['n','Neu']]))+(el.var?row('Variante',`<output>${esc(el.var)}</output>`):'')}
 function row(l,inner){return `<div class="row"><label>${l}</label>${inner}</div>`}
 const num=(k,v,step=1)=>`<input type="number" data-k="${k}" value="${v}" step="${step}">`;
 const opt=(k,v,arr)=>`<select data-k="${k}">${arr.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
 function renderProps(){
  const el=sel&&findAny(sel),p=$('#props');
- if(!el){const lv=lvOf(M.cur);p.innerHTML=`<p class="ttl">${esc(lv.name)}</p><p class="sub">Nichts gewählt. Klick auf einen Raum, eine Wand oder ein Fenster.</p>`+row('Geschosshöhe',num('lvh',cm(lv.h)))+row('Kote OK FB',`<output>${lv.z>=0?'+':''}${fm(lv.z)}</output>`);return}
+ if(!el){const lv=lvOf(M.cur);p.innerHTML=`<p class="ttl">${esc(lv.name)}</p><p class="sub">Nichts gewählt. Klick auf einen Raum, eine Wand oder ein Fenster.</p>`+row('Geschosshöhe',num('lvh',cm(lv.h)))+row('Kote OK FB',`<output>${lv.z>=0?'+':''}${fm(lv.z)}</output>`)+`<div class="btns"><button class="ib" data-act="tl">Türliste erstellen</button><button class="ib" data-act="fl">Fensterliste erstellen</button></div><p class="sub">Nummeriert alle Türen bzw. Fenster je Geschoss im Uhrzeigersinn und zeigt die Liste.</p>`;return}
  const k=kindOf(sel);let h='';
  if(k==='room'){const A=Math.abs(polyArea(el.poly)),ws=windowsOfRoom(el).filter(o=>o.kind==='fenster'),fa=ws.reduce((s,o)=>s+o.w*o.h,0);
   h=`<p class="ttl">${esc(el.name)}</p><p class="sub">Raum ${el.id} · ${NUTZ[el.nutz]} nach SIA 416</p>`+row('Name',`<input data-k="name" value="${esc(el.name)}">`)+row('Nutzung',opt('nutz',el.nutz,Object.keys(NUTZ).map(x=>[x,x])))+row('Fläche',`<output>${fm(A)} m²</output>`)+row('Fenster',`<output>${ws.length} · ${fm(fa)} m² (${A?Math.round(fa/A*100):0} %)</output>`);
@@ -789,12 +869,14 @@ function renderProps(){
  if(k==='wall'){const I=infC.get(el.id);
   h=`<p class="ttl">${esc(WT[el.type].kurz)}</p><p class="sub">Wand ${el.id} · ${esc(WT[el.type].name)}</p>`+row('Wandtyp',opt('type',el.type,Object.entries(WT).map(([a,b])=>[a,b.kurz+' – '+b.name])))+row('Länge Achse',num('len',cm(I.L)))+row('Höhe',`<output>${fm(lvOf(el.lv).h)} m (Geschoss)</output>`);
   h+='<div class="layers">'+I.ly.map(l=>`<div><span><span class="sw" style="background:${HATCH[l[0]].g}"></span>${MATNAME[l[0]]}</span><b>${(l[1]*100).toFixed(1)} cm</b></div>`).join('')+`<div><span>Total</span><b>${(I.T*100).toFixed(1)} cm</b></div></div>`;
+  h+=phRow(el);
   h+=`<div class="btns"><button class="ib" data-act="flip">Innen/Aussen tauschen</button><button class="ib rot" data-act="del">Löschen</button></div>`}
  if(k==='open'){const w=M.walls.find(x=>x.id===el.wall);const [lo]=clear(w);
-  h=`<p class="ttl">${el.kind==='fenster'?'Fenster':'Tür'} ${el.id}</p><p class="sub">in Wand ${w.id} (${esc(WT[w.type].kurz)})</p>`;
+  h=`<p class="ttl">${esc(on(el))}</p><p class="sub">in Wand ${w.id} (${esc(WT[w.type].kurz)})</p>`;
   h+=row('Vorlage',opt('tpl',el.tpl,(el.kind==='fenster'?FTPL:TTPL).map(t=>[t.id,t.name])))+row('Breite cm',num('w',cm(el.w)))+row('Höhe cm',num('h',cm(el.h)));
   if(el.kind==='fenster')h+=row('Brüstung cm',num('sill',cm(el.sill)))+row('Material',opt('mat',el.mat,FMAT.map(x=>[x,x])))+row('Lage',opt('lage',el.lage,Object.entries(LAGE)));
   else h+=row('Anschlag',opt('hinge',el.hinge,[['l','links'],['r','rechts']]))+row('Aufgehen',opt('swing',el.swing,[['in','zur Innenseite'],['out','zur Aussenseite']]));
+  h+=phRow(el);
   h+=row('Abstand',`<input type="number" data-k="pos" value="${cm(el.t-el.w/2-lo)}" title="cm ab Wandecke innen">`);
   h+=`<p class="sub">Abstand in cm ab der Wandecke. Im Plan ziehen verschiebt.</p><div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`}
  if(k==='stair'){const c=stairCalc(el);h=`<p class="ttl">Treppe ${el.id}</p><p class="sub">Gerade Treppe, ${c.n} Steigungen</p>`+row('Breite cm',num('sw',cm(el.w)))+row('Auftritt cm',num('sg',(c.g*100).toFixed(1),.5))+row('Steigung',`<output>${(c.r*100).toFixed(1)} cm</output>`)+row('Schrittmass',`<output>${((2*c.r+c.g)*100).toFixed(1)} cm</output>`)+row('Lauflänge',`<output>${fm(c.L)} m</output>`)+`<div class="btns"><button class="ib" data-act="turn">Laufrichtung drehen</button><button class="ib rot" data-act="del">Löschen</button></div>`}
@@ -804,15 +886,16 @@ function renderProps(){
 }
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value,el=sel&&findAny(sel);
  if(!el){if(k==='lvh'){const lv=lvOf(M.cur),d=v/100-lv.h;lv.h=v/100;M.levels.forEach(l=>{if(l.z>lv.z)l.z+=d});commit()}return}
+ if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;if(v==='ab'&&M.pv==='neu')say('Als Abbruch markiert. Im Neuzustand ist es ausgeblendet; «Phase: Umbau» zeigt es gelb.')}
  if(k==='sw')el.w=Math.max(.6,v/100);if(k==='sg')el.g=Math.max(.2,Math.min(.35,v/100));
  if(k==='name'||k==='nutz'||k==='mat'||k==='lage'||k==='hinge'||k==='swing'||k==='txt')el[k]=v;
  if(k==='type'){el.type=v}
  if(k==='len'){const I=info(el),nb=add(el.a,mul(I.u,v/100));M.walls.forEach(o=>{if(o===el||o.lv!==el.lv)return;if(near(o.a,el.b))o.a=[...nb];if(near(o.b,el.b))o.b=[...nb]});el.b=nb}
  if(k==='tpl'){const T=(el.kind==='fenster'?FTPL:TTPL).find(t=>t.id===v);Object.assign(el,{tpl:v,w:T.w,h:T.h,sill:T.sill||0})}
- if(k==='w'||k==='h'||k==='sill'){const old=el[k];el[k]=Math.max(0,v/100);if(k==='w'){const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;say(f.err)}else el.t=f.t}}
+ if(k==='w'||k==='h'||k==='sill'){const old=el[k];el.tpl='frei';el[k]=Math.max(0,v/100);if(k==='w'){const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;say(f.err)}else el.t=f.t}}
  if(k==='pos'){const w=M.walls.find(x=>x.id===el.wall),[lo]=clear(w),f=fitOpening(w,lo+v/100+el.w/2,el.w,el);if(f.err)say(f.err);else el.t=f.t}
  commit()});
-$('#props').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;if(a==='del'){del(sel);sel=null;commit()}if(a==='turn'){const st=findAny(sel),c=stairCalc(st);st.a=add(st.a,mul(st.dir,c.L));st.dir=mul(st.dir,-1);commit()}if(a==='flip'){const w=findAny(sel);[w.a,w.b]=[w.b,w.a];M.open.filter(o=>o.wall===w.id).forEach(o=>o.t=len(sub(w.b,w.a))-o.t);commit()}});
+$('#props').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;if(a==='tl'||a==='fl'){const k=a==='tl'?'tuer':'fenster';numberAll(k);commit();showList(k);return}if(a==='del'){del(sel);sel=null;commit()}if(a==='turn'){const st=findAny(sel),c=stairCalc(st);st.a=add(st.a,mul(st.dir,c.L));st.dir=mul(st.dir,-1);commit()}if(a==='flip'){const w=findAny(sel);[w.a,w.b]=[w.b,w.a];M.open.filter(o=>o.wall===w.id).forEach(o=>o.t=len(sub(w.b,w.a))-o.t);commit()}});
 
 let CHK=[];
 function checks(){
@@ -820,8 +903,8 @@ function checks(){
  for(const r of M.rooms){const A=Math.abs(polyArea(r.poly));const ws=windowsOfRoom(r),f=ws.filter(o=>o.kind==='fenster'),fa=f.reduce((s,o)=>s+o.w*o.h,0),lv=lvOf(r.lv).id;
   if(['Wohnen','Schlafen','Kochen'].includes(r.nutz)){if(!f.length)out.push(['f',`${lv} · ${r.name}: kein Fenster.`,r.id]);else if(fa<A/10)out.push(['w',`${lv} · ${r.name}: Fensterfläche ${fm(fa)} m² unter 1/10 der Bodenfläche (Richtwert ${fm(A/10)} m²).`,r.id])}
   if(!ws.some(o=>o.kind==='tuer'))out.push(['i',`${lv} · ${r.name}: keine Tür.`,r.id]);}
- for(const o of M.open){if(o.kind==='tuer'&&o.w<0.8)out.push(['i',`Tür ${o.id}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
-  const w=M.walls.find(x=>x.id===o.wall);if(!w){out.push(['f',`${o.id} hat keine Wand.`,o.id]);continue}const [lo,hi]=clear(w);if(o.t-o.w/2<lo-0.005||o.t+o.w/2>hi+0.005)out.push(['f',`${o.id} ragt über die Wand hinaus.`,o.id])}
+ for(const o of M.open){if(o.kind==='tuer'&&o.w<0.8)out.push(['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
+  const w=M.walls.find(x=>x.id===o.wall);if(!w){out.push(['f',`${on(o)} hat keine Wand.`,o.id]);continue}const [lo,hi]=clear(w);if(o.t-o.w/2<lo-0.005||o.t+o.w/2>hi+0.005)out.push(['f',`${on(o)} ragt über die Wand hinaus.`,o.id])}
  for(const st of M.stairs){const c=stairCalc(st),sm=2*c.r+c.g;if(sm<0.59||sm>0.65)out.push(['w',`Treppe ${st.id}: Schrittmass ${(sm*100).toFixed(1)} cm ausserhalb 59–65 cm (2 h + a).`,st.id]);if(st.w<0.9)out.push(['i',`Treppe ${st.id}: Breite ${cm(st.w)} cm.`,st.id])}
  for(const a of absatz)out.push(['w',`Mauerabsatz bei ${a.w}/${a.o}: ${(a.dt*100).toFixed(1)} cm Unterschied der Wandstärke.`,a.w]);
  CHK=out;
@@ -836,22 +919,33 @@ function kennz(){
 }
 
 /* ---------- Gesamtes Neuzeichnen ---------- */
-function levelsUI(){$('#lsel').innerHTML=M.levels.slice().reverse().map(l=>`<button data-l="${l.id}" class="${l.id===M.cur?'on':''}" title="${esc(l.name)}">${esc(l.id)}</button>`).join('')}
+function varUI(){$('#phsel').value=M.pv;$('#vsel2').innerHTML=M.variants.map(v=>`<option value="${esc(v)}" ${v===M.av?'selected':''}>${v==='Basis'?'Basis':'Variante '+esc(v)}</option>`).join('')+'<option value="+">+ Neue Variante</option>'+(M.av!=='Basis'?'<option value="!">Variante in Basis übernehmen</option><option value="x">Variante löschen</option>':'')}
+function levelsUI(){varUI();$('#lsel').innerHTML=M.levels.slice().reverse().map(l=>`<button data-l="${l.id}" class="${l.id===M.cur?'on':''}" title="${esc(l.name)}">${esc(l.id)}</button>`).join('')}
 function refresh(rebuild=true){joints();levelsUI();renderPlan();renderProps();checks();kennz();if(rebuild)build3()}
 let fitted3=false;function setView(v){viewMode=v;$('#view').className=v;document.querySelectorAll('#vsel button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));requestAnimationFrame(()=>{size3();renderPlan();if(v!=='plan'&&!fitted3){fitted3=true;fit3()}})}
 function setLevel(id){if(!lvOf(id))return false;M.cur=id;sel=null;drawPts=[];refresh();return true}
 function setScale(s){scale=s;document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));renderPlan()}
+$('#phsel').addEventListener('change',e=>e.target.blur());$('#vsel2').addEventListener('change',e=>e.target.blur());$('#proj').addEventListener('change',e=>e.target.blur());
+$('#phsel').onchange=e=>{syncView();M.pv=e.target.value;sel=null;buildView();lastSnap=snap();save();refresh();say(M.pv==='bestand'?'Phase Bestand: neue Bauteile werden als Bestand erfasst.':M.pv==='umbau'?'Umbau: Bestand schwarz, Abbruch gelb, Neu rot. Neue Bauteile sind Neu.':'Neuzustand: Abbruch ausgeblendet.')};
+$('#vsel2').onchange=e=>{const v=e.target.value;syncView();
+ if(v==='+'){let n=1;while(M.variants.includes('V'+n))n++;const name='V'+n;M.variants.push(name);M.av=name;say('Variante '+name+' angelegt. Was du jetzt zeichnest oder änderst, gilt nur in '+name+'; die Basis bleibt.')}
+ else if(v==='!'){const a=M.av;KINDS.forEach(k=>{M.store[k]=M.store[k].filter(e=>!(e.hide||[]).includes(a)||e.var);M.store[k].forEach(e=>{if(e.var===a)delete e.var;if(e.hide)e.hide=e.hide.filter(x=>x!==a)})});M.variants=M.variants.filter(x=>x!==a);M.av='Basis';say('Variante '+a+' ist jetzt die Basis.')}
+ else if(v==='x'){const a=M.av;KINDS.forEach(k=>{M.store[k]=M.store[k].filter(e=>e.var!==a);M.store[k].forEach(e=>{if(e.hide)e.hide=e.hide.filter(x=>x!==a)})});M.variants=M.variants.filter(x=>x!==a);M.av='Basis';say('Variante '+a+' gelöscht.')}
+ else M.av=v;
+ sel=null;buildView();commit()};
 $('#vsel').onclick=e=>{const v=e.target.dataset.v;if(v)setView(v)};
 $('#lsel').onclick=e=>{const l=e.target.dataset.l;if(l)setLevel(l)};
 $('#ssel').onclick=e=>{const s=e.target.dataset.s;if(s)setScale(+s)};
 $('#tools').onclick=e=>{const b=e.target.closest('.tool');if(b)setTool(b.dataset.t)};
 $('#undo').onclick=undo;$('#redo').onclick=redo;
 $('#cut').onclick=()=>{cutTop=!cutTop;$('#cut').classList.toggle('on',cutTop);$('#cut').style.background=cutTop?'var(--akz2)':'';build3()};
-$('#fit3').onclick=fit3;
+$('#fit3').onclick=fit3;let noIso=false;$('#iso').onclick=()=>{noIso=!noIso;$('#iso').style.background=noIso?'var(--akz2)':'';build3()};
 $('#addlv').onclick=()=>{const top=M.levels[M.levels.length-1],n=M.levels.length,id=n===1?'OG':n+'.OG'===' '?'':(n)+'.OG';const nid2=M.levels.some(l=>l.id===id)?'G'+n:id;M.levels.push({id:nid2,name:n===1?'Obergeschoss':n+'. Obergeschoss',z:top.z+top.h,h:top.h});
  M.walls.filter(w=>w.lv===top.id&&w.type.startsWith('AW')).forEach(w=>M.walls.push({id:nid('W'),lv:nid2,a:[...w.a],b:[...w.b],type:w.type}));M.cur=nid2;commit();say('Neues Geschoss '+nid2+' mit den Aussenwänden von '+top.id+'.')};
-$('#proj').onchange=e=>{M=e.target.value==='leer'?blank():sample();if(!M.stairs)M.stairs=[];sel=null;hl.clear();commit();fitPlan();renderPlan();fit3()};
+$('#proj').onchange=e=>{setModel(e.target.value==='leer'?blank():sample());sel=null;hl.clear();commit();fitPlan();renderPlan();fit3()};
 {const set=v=>{$('#tools').classList.toggle('nolbl',v);try{localStorage.setItem('bzcad-nolbl',v?'1':'')}catch(e){}};let v0=false;try{v0=!!localStorage.getItem('bzcad-nolbl')}catch(e){}set(v0);$('#lbl').onclick=()=>set(!$('#tools').classList.contains('nolbl'))}
+$('#lclose').onclick=()=>$('#list').classList.remove('on');$('#list').onclick=e=>{if(e.target.id==='list')$('#list').classList.remove('on')};
+$('#lcopy').onclick=()=>{const t=LIST.map(r=>r.join('\t')).join('\n');navigator.clipboard.writeText(t).then(()=>say('Liste kopiert – in Excel einfügen.'),()=>say('Kopieren ging nicht.'))};
 $('#hbtn').onclick=()=>$('#help').classList.add('on');$('#hclose').onclick=()=>$('#help').classList.remove('on');
 $('#help').onclick=e=>{if(e.target.id==='help')$('#help').classList.remove('on')};
 new ResizeObserver(()=>{size3();renderPlan()}).observe($('#view'));
@@ -890,11 +984,17 @@ function local(q){
  if(/^(beide|geteilt|nebeneinander)$/.test(s)){setView('beide');return 'Grundriss und 3D.'}
  if(/^1\s*:\s*(50|100)$/.test(s)){setScale(+s.match(/(50|100)/)[1]);return 'Massstab 1:'+scale+'.'}
  const lvm=s.match(/^(?:zeig(?:e)?\s+)?(?:das\s+)?(eg|og|erdgeschoss|obergeschoss|\d\.?\s*og)$/);if(lvm){const id=lvm[1].startsWith('e')?'EG':lvm[1]==='og'||lvm[1]==='obergeschoss'?'OG':lvm[1].replace(/\s/g,'').toUpperCase();return setLevel(id)?lvOf(id).name+'.':'Geschoss '+id+' gibt es nicht.'}
+ if(/^(tür|türen|fenster)(liste|nummer\w*)|^(nummerier\w*)\s+(die\s+)?(türen|fenster)|^liste\s+(der\s+)?(türen|fenster)/.test(s)){const k=/tür/.test(s)?'tuer':'fenster';const n=numberAll(k);commit();showList(k);return `${n} ${k==='tuer'?'Türen':'Fenster'} im Uhrzeigersinn nummeriert.`}
+ const mv=s.match(/^(?:verschieb\w*|schieb\w*|beweg\w*)\s+(?:es\s+|das\s+\w+\s+|die\s+\w+\s+)?(?:um\s+)?(-?\d+(?:[.,]\d+)?)\s*(m|cm)?\s*(?:nach\s+)?(links|rechts|oben|unten|nord\w*|süd\w*|ost\w*|west\w*)?$/);
+ if(mv){if(!sel)return 'Zuerst ein Bauteil anklicken, dann «verschieb um 1.20 nach rechts».';let v=numv(mv[1]);if(mv[2]==='cm'||(!mv[2]&&Math.abs(v)>=10))v/=100;const dw=mv[3]||'';const d=/^(rechts|ost)/.test(dw)?[1,0]:/^(links|west)/.test(dw)?[-1,0]:/^(oben|nord)/.test(dw)?[0,1]:/^(unten|süd)/.test(dw)?[0,-1]:null;return moveSel(v,d)}
+ if(/^(abbruch|abbrechen|als abbruch\w*|abreissen)$/.test(s)){if(!sel)return 'Zuerst ein Bauteil anklicken.';const el=findAny(sel);el.ab=true;el.ph='b';if(M.pv==='neu')M.pv='umbau';commit();return 'Als Abbruch markiert (gelb).'}
+ if(/^(phase\s+)?(bestand|umbau|neuzustand)$/.test(s)){const v=s.includes('bestand')?'bestand':s.includes('umbau')?'umbau':'neu';$('#phsel').value=v;$('#phsel').onchange({target:{value:v}});return 'Phase '+v+'.'}
+ if(/^(neue\s+)?variante$/.test(s)){$('#vsel2').value='+';$('#vsel2').onchange({target:{value:'+'}});return 'Neue Variante '+M.av+'.'}
  if(/^(rückgängig|zurück|undo)$/.test(s)){undo();return 'Rückgängig gemacht.'}
  if(/^(lösch(e|en)?|entfernen)$/.test(s)){if(!sel)return 'Zuerst ein Bauteil anklicken.';del(sel);sel=null;commit();return 'Gelöscht.'}
  if(/wandtyp|wandaufbau|aufbauten/.test(s)&&!/(änder|mach|setz|stell)/.test(s)){return 'Wandtypen:\n'+Object.values(WT).map(t=>`${t.kurz}: ${t.name} – `+t.layers.map(l=>MATNAME[l[0]]+' '+(l[1]*100).toFixed(1)).join(' / ')+' cm').join('\n')}
  const zf=s.match(/^(?:zeig|zeige|markier\w*|finde?)\s+(?:mir\s+)?(?:alle\s+)?(?:die\s+)?(holz-metall|holz|kunststoff|metall)?[- ]?(fenster|türen|tür)$/);
- if(zf){const kind=zf[2].startsWith('t')?'tuer':'fenster';const m=zf[1];const list=M.open.filter(o=>o.kind===kind&&(!m||o.mat.toLowerCase()===m));hl=new Set(list.map(o=>o.id));sel=null;refresh();return list.length?`${list.length} ${kind==='tuer'?'Türen':'Fenster'}${m?' '+m:''} markiert: `+list.map(o=>o.id+' '+cm(o.w)+'/'+cm(o.h)).join(', '):'Keine gefunden.'}
+ if(zf){const kind=zf[2].startsWith('t')?'tuer':'fenster';const m=zf[1];const list=M.open.filter(o=>o.kind===kind&&(!m||o.mat.toLowerCase()===m));hl=new Set(list.map(o=>o.id));sel=null;refresh();return list.length?`${list.length} ${kind==='tuer'?'Türen':'Fenster'}${m?' '+m:''} markiert: `+list.map(on).join(', '):'Keine gefunden.'}
  // Fenster / Tür
  const fo=s.match(/^(?:setz\w*\s+|mach\w*\s+|füge?\s+)?(?:(?:ein(?:e|en)?|noch\s+ein(?:e|en)?)\s+)?(fenster|fenstertür|tür|türe|haustür|innentür)\s*(\d+)\s*[\/x×]\s*(\d+)(.*)$/);
  if(fo){const kind=fo[1].startsWith('fenster')&&fo[1]!=='fenstertür'?'fenster':fo[1]==='fenstertür'?'fenster':'tuer';const w=+fo[2]/100,h=+fo[3]/100,rest=fo[4]||'';
@@ -902,9 +1002,9 @@ function local(q){
   const sm=rest.match(/(nord|süd|sued|ost|west)/),rm=rest.match(/(?:von|vom|im|in der|ins|des|der|bei)\s+(?:dem\s+|der\s+)?(.+)$/);
   const mat=(rest.match(/(holz-metall|kunststoff|holz|metall)/)||[])[1];const extra={w,h,sill,tpl:kind==='fenster'?'frei':'frei'};if(mat)extra.mat=FMAT.find(x=>x.toLowerCase()===mat);
   if(sm&&rm){const r=findRoom(rm[1].replace(/\b(nord|süd|sued|ost|west)\w*/g,'').trim());if(!r)return null;const side=sm[1]==='sued'?'süd':sm[1];const rs=roomSide(r,side);if(!rs)return `${r.name} hat keine ${side[0].toUpperCase()+side.slice(1)}wand.`;
-   if(r.lv!==M.cur)M.cur=r.lv;const res=placeOpening(rs.w,kind,'frei',rs.t,extra);if(res.err){const alt=[rs.t-1,rs.t+1,rs.t-1.8,rs.t+1.8].map(t=>fitOpening(rs.w,t,w)).find(f=>!f.err);if(!alt)return res.err;const r2=placeOpening(rs.w,kind,'frei',alt.t,extra);commit();select(r2.o.id);return `${r2.o.id} ${cm(w)}/${cm(h)} in die ${side[0].toUpperCase()+side.slice(1)}wand von ${r.name} gesetzt (neben der bestehenden Öffnung).`}
-   commit();select(res.o.id);return `${res.o.id} ${cm(w)}/${cm(h)} in die ${side[0].toUpperCase()+side.slice(1)}wand von ${r.name} gesetzt, Brüstung ${cm(sill)} cm.`}
-  if(sel&&kindOf(sel)==='wall'){const wl=findAny(sel),I=info(wl);const res=placeOpening(wl,kind,'frei',I.L/2,extra);if(res.err)return res.err;commit();select(res.o.id);return `${res.o.id} in die gewählte Wand gesetzt.`}
+   if(r.lv!==M.cur)M.cur=r.lv;const res=placeOpening(rs.w,kind,'frei',rs.t,extra);if(res.err){const alt=[rs.t-1,rs.t+1,rs.t-1.8,rs.t+1.8].map(t=>fitOpening(rs.w,t,w)).find(f=>!f.err);if(!alt)return res.err;const r2=placeOpening(rs.w,kind,'frei',alt.t,extra);commit();select(r2.o.id);return `${on(r2.o)} in die ${side[0].toUpperCase()+side.slice(1)}wand von ${r.name} gesetzt (neben der bestehenden Öffnung).`}
+   commit();select(res.o.id);return `${on(res.o)} in die ${side[0].toUpperCase()+side.slice(1)}wand von ${r.name} gesetzt, Brüstung ${cm(sill)} cm.`}
+  if(sel&&kindOf(sel)==='wall'){const wl=findAny(sel),I=info(wl);const res=placeOpening(wl,kind,'frei',I.L/2,extra);if(res.err)return res.err;commit();select(res.o.id);return `${on(res.o)} in die gewählte Wand gesetzt.`}
   // sonst als Vorlage zum Klicken
   const id='U'+cm(w)+'_'+cm(h),list=kind==='fenster'?FTPL:TTPL;if(!list.find(t=>t.id===id))list.push({id,name:(kind==='fenster'?'Fenster ':'Tür ')+cm(w)+'/'+cm(h),w,h,sill});if(kind==='fenster')ftpl=id;else ttpl=id;setTool(kind);return `Vorlage ${cm(w)}/${cm(h)} bereit – jetzt über eine Wand fahren und klicken.`}
  const ro=s.match(/^(?:leg\w*\s+|mach\w*\s+|zeichn\w*\s+)?(?:ein(?:en)?\s+)?(raum|zimmer|büro|bad|küche|reduit|wc)\s*(\d+(?:[.,]\d+)?)\s*(?:x|×|mal|auf)\s*(\d+(?:[.,]\d+)?)\s*(?:m\b)?\s*(.*)$/);
@@ -913,6 +1013,12 @@ function local(q){
   roomFix=[numv(ro[2]),numv(ro[3]),name,nutz];setTool('room');return `Raum ${fm(roomFix[0])} × ${fm(roomFix[1])} m bereit – klick, wo die linke untere Ecke hin soll.`}
  return null;
 }
+function moveSel(v,d){const el=findAny(sel),k=kindOf(sel);joints();
+ if(k==='open'){const w=M.walls.find(x=>x.id===el.wall),I=infC.get(w.id);const dt=d?Math.sign(dot(d,I.u)||1)*v:v;const f=fitOpening(w,el.t+dt,el.w,el);if(f.err)return f.err;el.t=f.t;commit();return on(el)+' um '+fm(Math.abs(dt))+' m verschoben.'}
+ if(k==='wall'){const I=infC.get(el.id);const off=d?Math.sign(dot(d,I.n)||1)*v:v;if(d&&Math.abs(dot(d,I.n))<0.5)return 'Eine Wand lässt sich nur quer verschieben.';const dr=wallDragStart(el,I.a);wallDragMove(dr,off);commit();return 'Wand um '+fm(Math.abs(off))+' m verschoben.'}
+ if(k==='stair'){const dd=d||el.dir;el.a=add(el.a,mul(dd,v));commit();return 'Treppe verschoben.'}
+ if(k==='dim'||k==='text'){const dd=d||[1,0];if(el.p)el.p=add(el.p,mul(dd,v));else{el.a=add(el.a,mul(dd,v));el.b=add(el.b,mul(dd,v))}commit();return 'Verschoben.'}
+ return 'Das lässt sich so nicht verschieben.'}
 let busy=false;
 async function run(){
  const q=$('#cmd').value.trim();if(!q||busy)return;$('#cmd').value='';
@@ -966,8 +1072,8 @@ Auftrag: ${q}`;
  mic.onclick=()=>{if(mic.classList.contains('live')){d.stop().catch(()=>{});return}base=$('#cmd').value;got='';d.start().catch(e=>{if(e&&e.code==='not_granted')mic.style.display='none'})}}catch(e){}})();
 
 /* ---------- Start ---------- */
-try{const s=localStorage.getItem('bzcad-proto-v2');M=s?JSON.parse(s):sample()}catch(e){M=sample()}
-if(!M||!M.levels)M=sample();if(!M.stairs)M.stairs=[];
+try{const s=localStorage.getItem('bzcad-proto-v3');setModel(s?JSON.parse(s):sample())}catch(e){setModel(sample())}
+if(!M||!M.levels)setModel(sample());
 lastSnap=snap();setTool('sel');size3();refresh();requestAnimationFrame(()=>{size3();fitPlan();renderPlan();fit3()});
 say('Willkommen. Zeichne mit den Werkzeugen links oder schreib hier, was du brauchst. «?» oben zeigt die Bedienung.');
 window.__cad={get M(){return M},refresh,local,setView,select,W2S,pv,renderPlan};
