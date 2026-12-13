@@ -195,7 +195,7 @@ for o in ops:
     dins=[(d0+d1)/2 for c,d0,d1 in g['lay'] if c=='daemm']
     _st=[(d0+d1)/2 for c,d0,d1 in g['lay'] if c in ('mauer','beton')]
     so=(1 if sum(dins)/len(dins)>sum(_st)/len(_st) else -1) if (dins and _st) else (-1 if (dins and dins[0]<dw) else 1)   # Richtung nach aussen
-    FRONT=o['cls']=='Window' and (o.get('h') or 0)>=2.3   # raumhohe Fensterfront: aussen Dämmung bündig
+    FRONT=False   # Option je Fenstertyp: aussen Dämmung bündig (Vorgabe: aussen Mauerwerk bündig mit Anschlag)
     if FRONT and dins: dw=(min(d0 for c,d0,d1 in g['lay'] if c=='daemm') if so<0 else max(d1 for c,d0,d1 in g['lay'] if c=='daemm'))
     UEB=0.04 if (o['cls']=='Window' and dins and not FRONT) else 0.0   # Anschlag: Dämmung überdeckt den Rahmen
     if UEB:
