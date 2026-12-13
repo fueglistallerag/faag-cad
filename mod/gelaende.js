@@ -8,6 +8,7 @@ const BNO={"4039_remetschwil_alt":{"g":"Remetschwil","s":"BNO 2002","z":{"DS":{"
 const $=s=>document.querySelector(s);
 const setView=v=>(C.setView||window.__cad.setView)(v);// setView steht (noch) nur in window.__cad
 const TN={gew:'gewachsen (heute)',urs:'ursprünglich gewachsen',neu:'neu'};
+const TNE={gew:'gewachsenes Terrain (heute)',urs:'ursprünglich gewachsenes Terrain',neu:'neues Terrain'};// mod:dtm statt «gewachsen (heute)es Terrain»
 const G0=()=>({ref:452.30,mass:'gew',tp:{gew:[],urs:[],neu:[]},parz:[],edges:[],nr:'',nb:[],str:[],geb:[],zuf:[],sk:[],koten:[],o:null,rot:0,bno:{gem:'',zone:'',gak:4,gag:8,str:4,gh:'',fh:''}});
 function G(){const M=C.M;if(!M.gel)M.gel=G0();const g=M.gel,d=G0();for(const k in d)if(g[k]===undefined)g[k]=d[k];for(const k in d.tp)if(!g.tp[k])g.tp[k]=[];for(const k in d.bno)if(g.bno[k]===undefined)g.bno[k]=d.bno[k];return g}
 const f2=v=>(+v).toFixed(2);
@@ -27,9 +28,16 @@ function delaunay(P){const n=P.length;if(n<3)return[];let x0=1e9,y0=1e9,x1=-1e9,
   const E=new Map();for(const t of bad)for(const [a,b] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){const k=a<b?a+','+b:b+','+a;E.has(k)?E.delete(k):E.set(k,[a,b])}
   T=keep;for(const [a,b] of E.values())T.push(cc(a,b,i))}
  return T.filter(t=>t[0]<n&&t[1]<n&&t[2]<n).map(t=>[t[0],t[1],t[2]])}
-function tinOf(kind){const P=G().tp[kind]||[];const key=JSON.stringify(P);let c=TINC.get(kind);if(c&&c.key===key)return c;c={key,P,T:delaunay(P)};TINC.set(kind,c);return c}
+// mod:dtm Schlüssel ohne JSON (bei Tausenden DTM-Punkten zu langsam) und Raster der Dreiecke für schnelles hAt
+function tinKey(P){let h=P.length|0;for(const q of P)for(let i=0;i<3;i++)h=(Math.imul(h,31)+Math.round((q[i]||0)*1000))|0;return P.length+':'+h}
+function tinGrid(c){const P=c.P,T=c.T;if(T.length<64)return;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+ const n=Math.ceil(Math.sqrt(T.length/2)),sx=(x1-x0)/n||1,sy=(y1-y0)/n||1,cells=Array.from({length:n*n},()=>[]),ci=(v,a,s)=>Math.max(0,Math.min(n-1,Math.floor((v-a)/s)));
+ T.forEach((t,k)=>{const xs=t.map(i=>P[i][0]),ys=t.map(i=>P[i][1]);for(let j=ci(Math.min(...ys),y0,sy);j<=ci(Math.max(...ys),y0,sy);j++)for(let i=ci(Math.min(...xs),x0,sx);i<=ci(Math.max(...xs),x0,sx);i++)cells[j*n+i].push(k)});
+ c.B={x0,y0,x1,y1,sx,sy,n,cells,ci}}
+function tinOf(kind){const P=G().tp[kind]||[];const key=tinKey(P);let c=TINC.get(kind);if(c&&c.key===key&&c.P===P)return c;c={key,P,T:delaunay(P)};tinGrid(c);TINC.set(kind,c);return c}
 function hAt(kind,p){const t=tinOf(kind),P=t.P;if(!P.length)return null;if(P.length===1)return P[0][2];
- for(const [i,j,k] of t.T){const a=P[i],b=P[j],c=P[k],D=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(D)<1e-12)continue;
+ const B=t.B,TT=B?(p[0]<B.x0||p[0]>B.x1||p[1]<B.y0||p[1]>B.y1?[]:B.cells[B.ci(p[1],B.y0,B.sy)*B.n+B.ci(p[0],B.x0,B.sx)].map(k=>t.T[k])):t.T;// mod:dtm
+ for(const [i,j,k] of TT){const a=P[i],b=P[j],c=P[k],D=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(D)<1e-12)continue;
   const l1=((b[1]-c[1])*(p[0]-c[0])+(c[0]-b[0])*(p[1]-c[1]))/D,l2=((c[1]-a[1])*(p[0]-c[0])+(a[0]-c[0])*(p[1]-c[1]))/D,l3=1-l1-l2;
   if(l1>=-1e-9&&l2>=-1e-9&&l3>=-1e-9)return l1*a[2]+l2*b[2]+l3*c[2]}
  // ausserhalb der Punkte: inverse Distanz
@@ -124,7 +132,8 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  // Grenzabstände
  if(g.parz.length>2)for(const r of grenz()){if(r.d>40)continue;const col=r.ok?'#111':'#d00';o+=dimLine(r.f,r.v,C.fm(r.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col)}
  // Höhenpunkte
- for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
+ for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length)return;// mod:dtm DTM-Raster nur als Höhenlinien
+ const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
   o+=`<g data-stp="${k}:${i}"><path d="M${q[0]-r} ${q[1]}h${2*r}M${q[0]} ${q[1]-r}v${2*r}" stroke="${c}" stroke-width="${LW(.25)}"/>${vp?'':`<circle cx="${q[0]}" cy="${q[1]}" r="${r+3}" fill="transparent" class="grip"/>`}<text x="${k==='neu'?q[0]-r-1:q[0]+r+1}" y="${q[1]+(k==='urs'?Fs(1.6)+1:-2)}" text-anchor="${k==='neu'?'end':'start'}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${(k==='neu'?'n ':k==='urs'?'u ':'')+f2(p[2])}</text></g>`});
  // Koten: OK FB EG am Gebäude automatisch, eigene Koten aus dem Terrain
  const H=footHull();if(H.length){const c=cen(H);o+=koteSit(c,'OK FB EG ±0.00 = '+f2(g.ref),false,null)}
@@ -156,7 +165,7 @@ function koteElev(u,z,txt,sel,id){const c=C.W2S([u,z]),s=Math.max(5,C.T(1.4)),fs
 function ekZ(k,Q){if(k.src==='t'){const s=showKind();if(s)return hAt(s,Q.P(k.u))-G().ref}if(k.src==='lv'){const l=C.lvOf(k.lv);if(l)return l.z}return k.z}
 function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o='';const fs=Math.max(9,C.T(1.8)),lu=Q.u0-2.6;let nl=0;
  const lab=(kind,t,col,dn)=>{const z=hAt(kind,Q.P(lu))-g.ref,p=C.W2S([lu,z]);nl++;return`<text x="${p[0]}" y="${p[1]+fs*1.15*nl}" font-size="${fs}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${t}</text>`};
- if(k){const pr=prof(k,Q,a,b);if(!D.E.cut){const zb=Math.min(...pr.map(q=>q[1]))-0.8;o+=earth(pr,zb)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}o+=lab(k,k==='neu'?'neues Terrain':TN[k]+'es Terrain','#111')}
+ if(k){const pr=prof(k,Q,a,b);if(!D.E.cut){const zb=Math.min(...pr.map(q=>q[1]))-0.8;o+=earth(pr,zb)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}o+=lab(k,k==='neu'?'neues Terrain':TNE[k],'#111')}
  if(has('gew')&&k!=='gew'){const pr=prof('gew',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#444" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(2)} ${C.T(1)}"/>`+lab('gew','gewachsenes Terrain','#444',1)}
  if(has('urs')){const pr=prof('urs',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#7a5a2a" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3)} ${C.T(.8)} ${C.T(.4)} ${C.T(.8)}"/>`+lab('urs','urspr. gewachsenes Terrain','#7a5a2a',1)}
  // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
@@ -165,7 +174,7 @@ function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o
   let tf=null;if(!D.E.cut||!sat||across){const fh=zR(Q.P(Q.b0+0.05));tf=tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,Q.b0,tf)+hl(uF,Q.b0,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
   let ur=Q.b0,zt=RG?RG.zF:top.z+top.h;if(across){const rp=RG.X?[(RG.s0+RG.s1)/2,RG.cm]:[RG.cm,(RG.s0+RG.s1)/2];ur=Q.U(rp)}
   const tg=tMass(Q.P(ur)),vg=zt-tg;o+=hl(uG,ur,tg)+hl(uG,ur,zt)+vDim(uG,tg,zt,'GH '+C.fm(vg)+(mx.gh!=null?' (max '+C.fm(mx.gh)+')':''),mx.gh!=null&&vg>mx.gh+0.005?'#d00':'#0a5a8a',-1);
-  const t=C.W2S([uG,zt+0.35]);o+=`<text x="${t[0]}" y="${t[1]}" font-size="${Math.max(9,C.T(1.6))}" font-family="${C.FONT}" fill="#0a5a8a">IVHB gegen ${src?TN[src]+'es Terrain':'Annahme Terrain −0.22'}</text>`}
+  const t=C.W2S([uG,zt+0.35]);o+=`<text x="${t[0]}" y="${t[1]}" font-size="${Math.max(9,C.T(1.6))}" font-family="${C.FONT}" fill="#0a5a8a">IVHB gegen ${src?TNE[src]:'Annahme Terrain −0.22'}</text>`}
  // Höhenkoten
  const vk=evKey();for(const kk of g.koten.filter(x=>x.v===vk)){const z=ekZ(kk,Q);o+=koteElev(kk.u,z,rel(z)+' / '+f2(z+g.ref),KSEL===kk.id,kk.id)}
  if(EKMODE)o+=`<text class="hint" x="${C.svg.clientWidth/2}" y="60" text-anchor="middle" font-size="14" fill="#0a84ff" font-family="${C.FONT}">Kote setzen: auf die Höhe klicken (rastet auf Geschoss, Traufe, First, Terrain) · Esc beendet</text>`;
@@ -358,4 +367,4 @@ C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){
  if(/^(swissalti|swissalti3d|höhen holen)$/.test(s)){alti();return 'Frage swissALTI3D ab …'}});
 C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
-C.GEL={G,hAt,tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+C.GEL={G,hAt,tinOf,/* mod:dtm */tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};

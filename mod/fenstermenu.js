@@ -61,7 +61,7 @@ function body(){const o=Q.o,F=o.kind==='fenster';let h=`<div class="hd"><span>${
   if(!o.art||o.art==='schiebe')h+=B('hinge',o.art==='schiebe'?'Läuft nach':'Anschlag',[['l','links'],['r','rechts']],o.hinge||'l');
   if(!o.art)h+=B('swing','Aufgehen',[['in','innen'],['out','aussen']],o.swing||'in')}
  return h+`<div class="ft"><span>Enter übernimmt · Esc bricht ab</span><button type="button" data-ok="1">OK</button></div>`}
-function place(){const d=Q.box,s=screenOf(Q.o);if(!s)return;const r=d.getBoundingClientRect(),W=window.innerWidth,Hh=window.innerHeight;
+function place(){const d=Q.box,s=Q.xy||screenOf(Q.o);/* mod:bearbeiten Q.xy: Lage aus Fassade/3D */if(!s)return;const r=d.getBoundingClientRect(),W=window.innerWidth,Hh=window.innerHeight;
  let x=s[0]+18,y=s[1]+18;if(x+r.width>W-6)x=s[0]-r.width-18;if(y+r.height>Hh-6)y=s[1]-r.height-18;d.style.left=Math.max(4,x)+'px';d.style.top=Math.max(4,y)+'px'}
 function draw(focus){const vals={};Q.box.querySelectorAll('input[data-f]').forEach(i=>vals[i.dataset.f]=i.value);const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.f:null;
  Q.box.innerHTML=body();for(const k in vals){const i=Q.box.querySelector(`input[data-f="${k}"]`);if(i)i.value=vals[k]}
@@ -102,6 +102,8 @@ document.addEventListener('pointerdown',e=>{if(e.button!==0||e.shiftKey||!C.svg|
 let PEND=null;
 document.addEventListener('pointerup',e=>{const q=PEND;PEND=null;if(!q||e.button!==0)return;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>4)return;if(!C.M.open.includes(q.o))return;setTimeout(()=>openQuick(q.o),0)},true);
 H.dbl.unshift(e=>{if(Q)return true;const o=openHit(e);if(!o)return false;openQuick(o);return true});
+// mod:bearbeiten – Schnellfeld auch aus Fassade, Schnitt und 3D (xy = Bildschirmpunkt)
+C.fmQuick=(o,xy)=>{openQuick(o);if(Q&&xy){Q.xy=xy;place()}};
 H.refresh.push(()=>{if(Q){if(!C.M.open.includes(Q.o)){Q.box.remove();Q=null}else place()}});
 
 /* ---------- 3. Fassade: Öffnungssymbol nach SIA 400 ---------- */
