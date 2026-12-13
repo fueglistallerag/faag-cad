@@ -19,7 +19,13 @@ def mclass(n):
 SZ=[s['z'] for s in M['storeys'] if s['name']==STOREY][0]; CUT=SZ+1.0
 inz=lambda e: e.get('z') and e['z'][0]<=CUT<=e['z'][1]
 HAUS=STOREY[:5]
-walls=[w for w in M['walls'] if w['layers'] and inz(w) and (w['storey'] or '').startswith(HAUS)]
+own=[w for w in M['walls'] if w['layers'] and inz(w) and (w['storey'] or '').startswith(HAUS)]
+_xs=[q[0] for w in own for q in w['p']]; _ys=[q[1] for w in own for q in w['p']]
+BB=(min(_xs)-0.8,min(_ys)-0.8,max(_xs)+0.8,max(_ys)+0.8)
+def inbb(w): return all(BB[0]<=q[0]<=BB[2] and BB[1]<=q[1]<=BB[3] for q in w['p'])
+# auch Wände anderer Gebäudeteile, die auf dieser Schnitthöhe angeschnitten sind (Split-Level)
+_ownl=unary_union([LineString([tuple(q[:2]) for q in w['p']]) for w in own]).buffer(0.6)
+walls=own+[w for w in M['walls'] if w['layers'] and inz(w) and w not in own and inbb(w) and LineString([tuple(q[:2]) for q in w['p']]).intersects(_ownl)]
 ops=[o for o in M['openings'] if o.get('z') and o['z'][0]<=CUT+1.2 and o['z'][1]>=CUT and (o['storey'] or '').startswith(HAUS)]
 # --- Wände mit Gehrung und T-Stössen ---
 def norm(v):
@@ -262,7 +268,7 @@ def symlines(s):
         so=s['so']; RT=0.07; di=dw-so*RT   # Rahmen aussen Mauerwerk bündig, 7 cm tief
         for dd in (dw,di): L.append(('F',P(t0,dd),P(t1,dd)))
         L.append(('F',P(t0,dw),P(t0,di))); L.append(('F',P(t1,dw),P(t1,di)))
-        L.append(('G',P(t0,(dw+di)/2),P(t1,(dw+di)/2)))
+        if SCALE<=50: L.append(('G',P(t0,(dw+di)/2),P(t1,(dw+di)/2)))
         outer=s['dmin'] if so<0 else s['dmax']; u=s['ueb']
         L.append(('S',P(t0+u,outer),P(t1-u,outer)))
     else:
@@ -274,7 +280,9 @@ for s in syms:
     L,A=symlines(s)
     for k,a_,b_ in L:
         a1=T(*a_); b1=T(*b_)
-        col={'F':'#000','G':'#06c','S':'#000','T':'#000'}[k]; wdt={'F':lw*0.5,'G':lw*0.6,'S':lw*0.4,'T':lw*0.7}[k]
+        col={'F':'#000','G':('#06c' if SCALE<=50 else None),'S':'#000','T':'#000'}[k]
+        if col is None: continue
+        wdt={'F':lw*0.5,'G':lw*0.6,'S':lw*0.4,'T':lw*0.7}[k]
         svg.append(f'<line x1="{a1[0]:.2f}" y1="{a1[1]:.2f}" x2="{b1[0]:.2f}" y2="{b1[1]:.2f}" stroke="{col}" stroke-width="{wdt}"/>')
     for c_,r_,tip,end in A:
         t_=T(*tip); e_=T(*end); rr=r_*mm

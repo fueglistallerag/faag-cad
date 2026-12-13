@@ -1,5 +1,5 @@
 {
- "_hinweis": "Darstellung je Schicht-Material. Je Massstab: grund = Füllfarbe, muster = linie | zickzack | voll | leer, winkel, abstand (mm auf dem Plan), strich (Farbe), staerke (mm).",
+ "_hinweis": "Darstellung je Schicht-Material. Je Massstab: grund = Füllfarbe, muster = linie | zickzack | voll | leer, winkel, abstand (mm auf dem Plan), strich (Farbe), staerke (mm). Baueingabe 1:100: ganze Wanddicke schwarz (bei Umbau neu rot). Fenster 1:100: zwei Linien, keine Farbe.",
  "beton": {
   "50": {
    "grund": "#cfcfcf",
@@ -10,7 +10,7 @@
    "staerke": 0.25
   },
   "100": {
-   "grund": "#333",
+   "grund": "#000",
    "muster": "voll"
   }
  },
@@ -24,7 +24,7 @@
    "staerke": 0.25
   },
   "100": {
-   "grund": "#333",
+   "grund": "#000",
    "muster": "voll"
   }
  },
@@ -37,11 +37,8 @@
    "staerke": 0.15
   },
   "100": {
-   "grund": "#fff8d0",
-   "muster": "zickzack",
-   "abstand": 2.0,
-   "strich": "#999",
-   "staerke": 0.12
+   "grund": "#000",
+   "muster": "voll"
   }
  },
  "holz": {
@@ -50,7 +47,7 @@
    "muster": "voll"
   },
   "100": {
-   "grund": "#999",
+   "grund": "#000",
    "muster": "voll"
   }
  },
@@ -60,7 +57,7 @@
    "muster": "voll"
   },
   "100": {
-   "grund": "#333",
+   "grund": "#000",
    "muster": "voll"
   }
  },
@@ -78,7 +75,7 @@
    "muster": "voll"
   },
   "100": {
-   "grund": "#d6ecf7",
+   "grund": "#000",
    "muster": "voll"
   }
  },
@@ -88,7 +85,7 @@
    "muster": "voll"
   },
   "100": {
-   "grund": "#666",
+   "grund": "#000",
    "muster": "voll"
   }
  },
@@ -102,7 +99,7 @@
    "staerke": 0.12
   },
   "100": {
-   "grund": "#bbb",
+   "grund": "#000",
    "muster": "voll"
   }
  }
