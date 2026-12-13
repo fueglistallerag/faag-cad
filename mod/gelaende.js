@@ -1,0 +1,355 @@
+// Gelände und Situation (mod:gelaende)
+// Terrain gewachsen (heute), ursprünglich gewachsen (Geometer) und neu als Höhenpunkte -> TIN, Höhenlinien, Terrainlinie in Schnitt/Fassade, Geländefläche im 3D.
+// Bezug ±0.00 = OK FB EG in m ü. M. Höhenkoten im Grundriss, Schnitt, Fassade. Fassaden- und Gesamthöhe nach IVHB (BauV AG) gegen das massgebende Terrain.
+// Situation 1:500 als eigene Ansicht: Parzelle, Nachbarn, Strasse, Zufahrt, Gebäude aus dem Modell, Grenzabstände mit Prüfung gegen BNO-Werte, Nordpfeil, Koten.
+const C=window.CAD;
+// BNO-Regeltabellen (aus «BNO-Regeltabellen (Remetschwil, Berikon, Widen, Rudolfstetten).json», Stand 13.12.2026; Werte im Original prüfen)
+const BNO={"4039_remetschwil_alt":{"g":"Remetschwil","s":"BNO 2002","z":{"DS":{"n":"Dorfzone Sennhof","vg":2,"gbh":6.5,"fih":11.0,"gak":4,"gag":8}}},"4039_remetschwil_neu":{"g":"Remetschwil","s":"Revidierte BNO, öffentliche Auflage 18.02.–20.03.2026","z":{"D":{"n":"Dorfzone","vg":2,"gh":14.0,"gak":4},"L":{"n":"Wohnzone locker","vg":2,"gh":10.5,"gak":4,"gag":8},"W2":{"n":"Wohnzone 2","vg":2,"gh":10.5,"gak":4,"gag":8},"W3":{"n":"Wohnzone 3","vg":3,"gh":14.0,"gak":4,"gag":10},"WA3":{"n":"Wohn- und Arbeitszone 3","vg":3,"gh":14.0,"gak":4,"gag":10},"A":{"n":"Arbeitszone","vg":3,"gh":14.0,"gak":4},"OeBA":{"n":"Zone für öffentliche Bauten und Anlagen","vg":3,"gh":14.0,"gak":4}}},"4062_berikon":{"g":"Berikon","s":"BNO, Gemeindeversammlung 07.05.2015, genehmigt 04.11.2015","z":{"D":{"n":"Dorfzone","vg":2,"gh":14.7,"gak":5,"gag":5},"L":{"n":"Wohnzone locker","vg":2,"gh":10.0,"gak":4,"gag":8},"W2":{"n":"Wohnzone 2","vg":2,"gh":10.0,"gak":4,"gag":8},"W3":{"n":"Wohnzone 3","vg":3,"gh":14.0,"gak":5,"gag":10},"WG":{"n":"Wohn- und Gewerbezone","vg":3,"gh":14.0,"gak":5,"gag":10},"K":{"n":"Kernzone","vg":4,"gh":17.0,"gak":4},"OeBA":{"n":"Zone für öffentliche Bauten und Anlagen"}}},"4081_widen":{"g":"Widen","s":"BNO beschlossen GV 27.09.2012, genehmigt RR 26.02.2014; Teiländerung § 8 beschlo","z":{"D":{"n":"Dorfkernzone","vg":2,"gak":5},"Z":{"n":"Zentrumszone","vg":3,"gak":5},"W1":{"n":"Wohnzone 1","vg":1,"gak":5},"W2":{"n":"Wohnzone 2","vg":2,"gak":5},"W3":{"n":"Wohnzone 3","vg":3,"gak":7},"WS":{"n":"Wohnzone Schachenfeld"},"WG2":{"n":"Wohn- und Gewerbezone 2","vg":2,"gak":5},"G":{"n":"Gewerbezone","gak":5},"OeB":{"n":"Zone für öffentliche Bauten"},"SZ":{"n":"Sportanlage Schachenfeld"},"SPE":{"n":"Spezialzone Erlenmatt"},"GR":{"n":"Grünzone"}}},"4075_rudolfstetten_friedlisberg":{"g":"Rudolfstetten-Friedlisberg","s":"Neue BNO, Gemeindeversammlung 07.11.2025, Änderung § 16 am 28.05.2026; Genehmigu","z":{"Z":{"n":"Zentrumszone","vg":4,"gh":17.5,"fh":14.0,"gak":5},"E2":{"n":"Einfamilienhauszone 2","vg":2,"gh":12.0,"fh":8.0,"gak":5},"M3":{"n":"Mehrfamilienhauszone 3","vg":3,"gh":16.0,"fh":11.0,"gak":6},"M5":{"n":"Mehrfamilienhauszone 5","vg":5,"gh":19.2,"gak":8},"KF":{"n":"Kernzone Friedlisberg","vg":2,"gh":12.8,"fh":7.4,"gak":5},"ZM":{"n":"Zentrum Mutschellen","vg":8,"gh":27.0},"GA":{"n":"Gewerbe/Arbeit","gh":18.0,"gak":5}}}};
+const $=s=>document.querySelector(s);
+const setView=v=>(C.setView||window.__cad.setView)(v);// setView steht (noch) nur in window.__cad
+const TN={gew:'gewachsen (heute)',urs:'ursprünglich gewachsen',neu:'neu'};
+const G0=()=>({ref:452.30,mass:'gew',tp:{gew:[],urs:[],neu:[]},parz:[],edges:[],nr:'',nb:[],str:[],geb:[],zuf:[],sk:[],koten:[],o:null,rot:0,bno:{gem:'',zone:'',gak:4,gag:8,str:4,gh:'',fh:''}});
+function G(){const M=C.M;if(!M.gel)M.gel=G0();const g=M.gel,d=G0();for(const k in d)if(g[k]===undefined)g[k]=d[k];for(const k in d.tp)if(!g.tp[k])g.tp[k]=[];for(const k in d.bno)if(g.bno[k]===undefined)g.bno[k]=d.bno[k];return g}
+const f2=v=>(+v).toFixed(2);
+const rel=z=>(Math.abs(z)<0.005?'±0.00':(z>0?'+':'−')+Math.abs(z).toFixed(2));
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
+const inPoly=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const segFoot=(p,a,b)=>{const v=sub(b,a),L2=dot(v,v)||1e-9,t=Math.max(0,Math.min(1,dot(sub(p,a),v)/L2));return add(a,mul(v,t))};
+const area=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
+
+/* ---------- Geländemodell: TIN (Delaunay) und Interpolation ---------- */
+const TINC=new Map();
+function delaunay(P){const n=P.length;if(n<3)return[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
+ const d=Math.max(x1-x0,y1-y0)*20+10,mx=(x0+x1)/2,my=(y0+y1)/2,V=P.map(p=>[p[0],p[1]]).concat([[mx-d,my-d],[mx+d,my-d],[mx,my+d]]);
+ const cc=(i,j,k)=>{const [ax,ay]=V[i],[bx,by]=V[j],[cx,cy]=V[k],D=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));if(Math.abs(D)<1e-12)return[i,j,k,0,0,Infinity];const a2=ax*ax+ay*ay,b2=bx*bx+by*by,c2=cx*cx+cy*cy,ux=(a2*(by-cy)+b2*(cy-ay)+c2*(ay-by))/D,uy=(a2*(cx-bx)+b2*(ax-cx)+c2*(bx-ax))/D;return[i,j,k,ux,uy,(ax-ux)**2+(ay-uy)**2]};
+ let T=[cc(n,n+1,n+2)];
+ for(let i=0;i<n;i++){const [px,py]=V[i],bad=[],keep=[];for(const t of T)((px-t[3])**2+(py-t[4])**2<t[5]-1e-9?bad:keep).push(t);
+  const E=new Map();for(const t of bad)for(const [a,b] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){const k=a<b?a+','+b:b+','+a;E.has(k)?E.delete(k):E.set(k,[a,b])}
+  T=keep;for(const [a,b] of E.values())T.push(cc(a,b,i))}
+ return T.filter(t=>t[0]<n&&t[1]<n&&t[2]<n).map(t=>[t[0],t[1],t[2]])}
+function tinOf(kind){const P=G().tp[kind]||[];const key=JSON.stringify(P);let c=TINC.get(kind);if(c&&c.key===key)return c;c={key,P,T:delaunay(P)};TINC.set(kind,c);return c}
+function hAt(kind,p){const t=tinOf(kind),P=t.P;if(!P.length)return null;if(P.length===1)return P[0][2];
+ for(const [i,j,k] of t.T){const a=P[i],b=P[j],c=P[k],D=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(D)<1e-12)continue;
+  const l1=((b[1]-c[1])*(p[0]-c[0])+(c[0]-b[0])*(p[1]-c[1]))/D,l2=((c[1]-a[1])*(p[0]-c[0])+(a[0]-c[0])*(p[1]-c[1]))/D,l3=1-l1-l2;
+  if(l1>=-1e-9&&l2>=-1e-9&&l3>=-1e-9)return l1*a[2]+l2*b[2]+l3*c[2]}
+ // ausserhalb der Punkte: inverse Distanz
+ let sw=0,sh=0;for(const q of P){const d2=(q[0]-p[0])**2+(q[1]-p[1])**2;if(d2<1e-8)return q[2];const w=1/d2;sw+=w;sh+=w*q[2]}return sh/sw}
+const has=k=>(G().tp[k]||[]).length>0;
+const massKind=()=>{const g=G();return g.mass==='urs'&&has('urs')?'urs':has('gew')?'gew':has('urs')?'urs':null};
+const showKind=()=>has('neu')?'neu':has('gew')?'gew':has('urs')?'urs':null;
+// massgebendes Terrain relativ zu ±0.00 (ohne Terrain: Annahme −0.22 wie die Grundlinie im Schnitt)
+function tMass(p){const k=massKind();return k?hAt(k,p)-G().ref:-0.22}
+function tShow(p){const k=showKind();return k?hAt(k,p)-G().ref:null}
+
+/* ---------- Gebäude aus dem Modell ---------- */
+function footPieces(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
+function footHull(){const pts=footPieces().flat();return pts.length>2?C.hull2(pts):[]}
+const cen=P=>{let x=0,y=0;P.forEach(p=>{x+=p[0];y+=p[1]});return P.length?[x/P.length,y/P.length]:[0,0]};
+
+/* ---------- Lage LV95 <-> Modell ---------- */
+// LV95 = o + R(rot) * lokal ; lokal in Metern wie das Modell (y nach Norden des Modells)
+const RT=(p,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[p[0]*c-p[1]*s,p[0]*s+p[1]*c]};
+const toLV=p=>{const g=G();return g.o?add(g.o,RT(p,g.rot||0)):null};
+const toLoc=E=>{const g=G();return RT(sub(E,g.o),-(g.rot||0))};
+function setOrigin(lvPts){const g=G();if(g.o)return;const b=footHull(),c=b.length?cen(b):[0,0],m=cen(lvPts);g.o=sub(m,RT(c,g.rot||0))}
+// alle Lagedaten verschieben/drehen (das Gebäude bleibt im Modell, die Umgebung wandert)
+function siteMap(fn){const g=G(),P=a=>a.map(q=>{const r=fn([q[0],q[1]]);return q.length>2?[r[0],r[1],...q.slice(2)]:r});
+ g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>g[k].forEach(o=>o.poly=P(o.poly)));for(const k in g.tp)g.tp[k]=P(g.tp[k]);g.sk.forEach(o=>o.p=fn(o.p))}
+function siteMove(d){const g=G();siteMap(p=>add(p,d));if(g.o)g.o=add(g.o,RT(mul(d,-1),g.rot||0))}
+function siteRot(deg){const g=G(),c=cen(footHull());const o0=g.o?toLV(c):null;siteMap(p=>add(c,RT(sub(p,c),deg)));g.rot=((g.rot||0)-deg)%360;if(o0)g.o=sub(o0,RT(c,g.rot))}
+
+/* ---------- Grenzabstände ---------- */
+function gaReq(i){const g=G(),e=g.edges[i]||{},b=g.bno;return e.t==='s'?+b.str||0:e.gross&&+b.gag?+b.gag:+b.gak||0}
+function grenz(){const g=G(),H=footHull(),P=g.parz,out=[];if(P.length<3||!H.length)return out;
+ for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];let best=null;for(const v of H){const f=segFoot(v,a,b),d=len(sub(v,f));if(!best||d<best.d)best={v,f,d}}
+  // auch die Ecken der Parzelle gegen die Fassaden (konkave Grenzen)
+  for(let j=0;j<H.length;j++){const f=segFoot(a,H[j],H[(j+1)%H.length]),d=len(sub(a,f));if(d<best.d)best={v:f,f:a,d}}
+  const req=gaReq(i),e=g.edges[i]||{};out.push({i,...best,req,t:e.t||'n',gross:!!e.gross,ok:best.d>=req-0.005})}
+ return out}
+const inside=()=>{const g=G(),H=footHull();return g.parz.length>2&&H.every(v=>inPoly(v,g.parz)||g.parz.some((a,i)=>len(sub(v,segFoot(v,a,g.parz[(i+1)%g.parz.length])))<0.01))};
+
+/* ---------- Höhen nach IVHB (BauV AG) ---------- */
+function hoehen(){const M=C.M,H=footHull();if(H.length<3)return null;const RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h;
+ let fh=null;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],u=sub(b,a),L=len(u);if(L<0.05)continue;
+  if(RG&&RG.typ==='sattel'){const par=RG.X?Math.abs(u[0])/L>0.9:Math.abs(u[1])/L>0.9;if(!par)continue}
+  for(let s=0;s<=L+1e-6;s+=Math.max(.25,L/40)){const p=add(a,mul(u,s/L)),z=zR(p),t=tMass(p);if(!fh||z-t>fh.h)fh={h:z-t,p,z,t}}}
+ let gh=null;const xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),st=Math.max(.25,Math.max(x1-x0,y1-y0)/60),zTop=RG?RG.zF:top.z+top.h;
+ const pts=[];if(RG&&RG.typ==='sattel'){const sa=RG.X?x0:y0,sb=RG.X?x1:y1;for(let t=sa;t<=sb+1e-6;t+=Math.max(.1,(sb-sa)/80))pts.push(RG.X?[t,RG.cm]:[RG.cm,t])}else for(let x=x0;x<=x1+1e-6;x+=st)for(let y=y0;y<=y1+1e-6;y+=st)if(inPoly([x,y],H))pts.push([x,y]);
+ for(const p of pts){const z=RG&&RG.typ==='sattel'?zTop:zR(p),t=tMass(p);if(!gh||z-t>gh.h)gh={h:z-t,p,z,t}}
+ return{fh,gh,src:massKind()}}
+function bnoMax(){const b=G().bno,z=(BNO[b.gem]||{}).z,Z=z&&z[b.zone]||{};return{gh:b.gh!==''&&b.gh!=null?+b.gh:Z.gh??Z.fih??null,fh:b.fh!==''&&b.fh!=null?+b.fh:Z.fh??Z.gbh??null,ghN:Z.gh!=null||b.gh!==''?'Gesamthöhe':'Firsthöhe',fhN:Z.fh!=null||b.fh!==''?'Fassadenhöhe':'Gebäudehöhe'}}
+
+/* ---------- Zeichnen: Situation ---------- */
+let SC=500,INVP=false,MODE='sel',DR=[],HOV=null,SSEL=null,DRAG=null,PAN=null,SAVED=null;
+const k1=()=>C.pv.s*SC/1000,Tm=mm=>mm*k1(),LW=mm=>Math.max(.5,mm*Math.min(k1(),3*SC)).toFixed(2),Fs=mm=>Math.max(9,Tm(mm));
+const W=p=>C.W2S(p),PS=ps=>ps.map(p=>W(p).map(v=>v.toFixed(1)).join(',')).join(' ');
+const tx=(p,s,mm,o='')=>{const q=W(p);return`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${Fs(mm).toFixed(1)}" font-family="${C.FONT}" ${o}>${C.esc(String(s))}</text>`};
+function sitBox(){const g=G(),P=[...g.parz,...footHull(),...g.zuf,...g.str.flatMap(o=>o.poly).slice(0,400)];if(!P.length)return C.extents(C.M.levels[0].id)||[0,0,10,8];
+ const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
+function fitSit(){const e=sitBox(),svg=C.svg,Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;C.pv.cx=(e[0]+e[2])/2;C.pv.cy=(e[1]+e[3])/2;const m=G().parz.length?14:40;C.pv.s=Math.min(Wd/(e[2]-e[0]+m),Hd/(e[3]-e[1]+m))}
+function contours(kind,step,col,dash){const t=tinOf(kind),P=t.P;if(t.T.length<1)return'';let d='',lab='';const seen=new Set();
+ let hmin=1e9,hmax=-1e9;P.forEach(p=>{hmin=Math.min(hmin,p[2]);hmax=Math.max(hmax,p[2])});
+ for(let L=Math.ceil(hmin/step)*step;L<=hmax;L+=step){let first=null;
+  for(const [i,j,k] of t.T){const q=[P[i],P[j],P[k]],cut=[];for(const [a,b] of [[0,1],[1,2],[2,0]]){const A=q[a],B=q[b];if((A[2]<L)!==(B[2]<L)){const s=(L-A[2])/(B[2]-A[2]);cut.push([A[0]+(B[0]-A[0])*s,A[1]+(B[1]-A[1])*s])}}
+   if(cut.length===2){const a=W(cut[0]),b=W(cut[1]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;if(!first||len(sub(cut[1],cut[0]))>first.l)first={l:len(sub(cut[1],cut[0])),p:mul(add(cut[0],cut[1]),.5)}}}
+  if(first&&!seen.has(L)){seen.add(L);const q=W(first.p);lab+=`<text x="${q[0].toFixed(1)}" y="${(q[1]-2).toFixed(1)}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle">${L.toFixed(step<1?1:0)}</text>`}}
+ return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${LW(.13)}"${dash?` stroke-dasharray="${dash}"`:''}/>`+lab}
+function dimLine(a,b,txt,col){const A=W(a),B=W(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<4)return'';const ux=dx/L,uy=dy/L,t=Tm(1.2);
+ let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];let nx=-uy,ny=ux;
+ const tk=[-uy,ux],tick=P=>`<line x1="${(P[0]-(ux+tk[0])*t*.7).toFixed(1)}" y1="${(P[1]-(uy+tk[1])*t*.7).toFixed(1)}" x2="${(P[0]+(ux+tk[0])*t*.7).toFixed(1)}" y2="${(P[1]+(uy+tk[1])*t*.7).toFixed(1)}" stroke="${col}" stroke-width="${LW(.35)}"/>`;
+ const fs=Fs(2),ar=ang*Math.PI/180,up=[Math.sin(ar),-Math.cos(ar)],off=fs*.35;nx=up[0];ny=up[1];{const tw=fs*.52*txt.length;if(tw>L-2*t){m[0]=A[0]-ux*(tw/2+fs*.5);m[1]=A[1]-uy*(tw/2+fs*.5)}}return`<g data-gadim="1"><line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${LW(.18)}"/>${tick(A)}${tick(B)}<text transform="translate(${(m[0]+nx*off).toFixed(1)} ${(m[1]+ny*off).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
+function koteSit(p,txt,sel,id){const q=W(p),r=Math.max(4,Tm(1.2));return`<g${id?` data-sk="${id}"`:''}><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${LW(.25)}"/><path d="M${q[0]} ${q[1]-r}A${r} ${r} 0 0 1 ${q[0]+r} ${q[1]}L${q[0]} ${q[1]}Z M${q[0]} ${q[1]+r}A${r} ${r} 0 0 1 ${q[0]-r} ${q[1]}L${q[0]} ${q[1]}Z" fill="${sel?'#0a84ff':'#111'}"/><text x="${(q[0]+r*1.5).toFixed(1)}" y="${(q[1]-r*.4).toFixed(1)}" font-size="${Fs(2).toFixed(1)}" font-family="${C.FONT}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
+function nordpfeil(at){const g=G(),q=W(at),r=Math.max(12,Tm(6)),a=-(g.rot||0);return`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${a})" data-nord="1"><circle r="${r}" fill="#fff" stroke="#111" stroke-width="${LW(.25)}"/><path d="M0 ${-r-r*.25}L${r*.32} ${r*.45}L0 ${r*.15}L${-r*.32} ${r*.45}Z" fill="#111"/><text y="${-r-r*.45}" text-anchor="middle" font-size="${(r*.55).toFixed(1)}" font-weight="700" font-family="${C.FONT}">N</text></g>`}
+// freie Stelle in der Parzelle für die Nummer (nicht unter dem Gebäude)
+function freePt(P,H){const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),sd=(p,Q)=>{let d=1e9;for(let i=0;i<Q.length;i++)d=Math.min(d,len(sub(p,segFoot(p,Q[i],Q[(i+1)%Q.length]))));return d};let best=C.labelPt(P),bd=-1;
+ for(let i=1;i<20;i++)for(let j=1;j<20;j++){const p=[Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*i/20,Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*j/20];if(!inPoly(p,P)||(H.length>2&&inPoly(p,H)))continue;const d=Math.min(sd(p,P),H.length>2?sd(p,H):1e9);if(d>bd){bd=d;best=p}}return best}
+function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,vp=INVP;INVP=false;const sc0=SC;if(vp)SC=C.scale;try{
+ let o=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;
+ // Strassen
+ for(const s of g.str)o+=`<polygon points="${PS(s.poly)}" fill="#ececec" stroke="#555" stroke-width="${LW(.18)}"/>`+(s.name?tx(cen(s.poly),s.name,2.2,'text-anchor="middle" font-style="italic" fill="#444"'):'');
+ // Nachbarparzellen und Nachbargebäude
+ g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.13)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(C.labelPt(n.poly),n.nr,2.4,'text-anchor="middle" fill="#333"'):'')});
+ for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;
+ // Höhenlinien: gewachsen gestrichelt, ursprünglich strichpunktiert, neu voll
+ const st=g.cstep||1;if(has('urs'))o+=contours('urs',st,'#9a7a4a',`${Tm(1.6)} ${Tm(.6)} ${Tm(.3)} ${Tm(.6)}`);if(has('gew'))o+=contours('gew',st,'#7a6a55',`${Tm(1.2)} ${Tm(.8)}`);if(has('neu'))o+=contours('neu',st,'#3d7a3d','');
+ // Zufahrt
+ if(g.zuf.length>1){const w=(g.zufB||3)*C.pv.s;o+=`<polyline points="${PS(g.zuf)}" fill="none" stroke="#d9d4c7" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="butt"/><polyline points="${PS(g.zuf)}" fill="none" stroke="#111" stroke-width="${LW(.18)}" stroke-dasharray="${Tm(1.5)} ${Tm(1)}"/>`;
+  const a=g.zuf[g.zuf.length-2],b=g.zuf[g.zuf.length-1],u=sub(b,a),L=len(u)||1,A=W(b),U=[u[0]/L,-u[1]/L],h=Tm(3);o+=`<path d="M${A[0]} ${A[1]}l${(-U[0]*h+U[1]*h*.4).toFixed(1)} ${(-U[1]*h-U[0]*h*.4).toFixed(1)}M${A[0]} ${A[1]}l${(-U[0]*h-U[1]*h*.4).toFixed(1)} ${(-U[1]*h+U[0]*h*.4).toFixed(1)}" stroke="#111" stroke-width="${LW(.25)}" fill="none"/>`+tx(g.zuf[0],'Zufahrt',2.2,'fill="#333"')}
+ // Bauparzelle
+ if(g.parz.length>2){o+=`<polygon points="${PS(g.parz)}" fill="none" stroke="#111" stroke-width="${LW(.5)}"/>`;
+  if(!vp)g.parz.forEach((a,i)=>{const b=g.parz[(i+1)%g.parz.length],e=g.edges[i]||{},on=SSEL&&SSEL.k==='e'&&SSEL.i===i;o+=`<line class="grip" data-se="${i}" x1="${W(a)[0]}" y1="${W(a)[1]}" x2="${W(b)[0]}" y2="${W(b)[1]}" stroke="${on?'#0a84ff':e.t==='s'?'#8a8a8a':'transparent'}" stroke-opacity="${on?1:.35}" stroke-width="${on?4:10}" style="cursor:pointer"/>`});
+  if(g.nr)o+=tx(freePt(g.parz,footHull()),g.nr,3.5,'text-anchor="middle" font-weight="700"')}
+ // Gebäude aus dem Modell (Neubau rot), Umriss über alle Geschosse
+ const pcs=footPieces();if(pcs.length){o+=`<g stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#e10600" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}
+ // Grenzabstände
+ if(g.parz.length>2)for(const r of grenz()){if(r.d>40)continue;const col=r.ok?'#111':'#d00';o+=dimLine(r.f,r.v,C.fm(r.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col)}
+ // Höhenpunkte
+ for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
+  o+=`<g data-stp="${k}:${i}"><path d="M${q[0]-r} ${q[1]}h${2*r}M${q[0]} ${q[1]-r}v${2*r}" stroke="${c}" stroke-width="${LW(.25)}"/>${vp?'':`<circle cx="${q[0]}" cy="${q[1]}" r="${r+3}" fill="transparent" class="grip"/>`}<text x="${k==='neu'?q[0]-r-1:q[0]+r+1}" y="${q[1]+(k==='urs'?Fs(1.6)+1:-2)}" text-anchor="${k==='neu'?'end':'start'}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${(k==='neu'?'n ':k==='urs'?'u ':'')+f2(p[2])}</text></g>`});
+ // Koten: OK FB EG am Gebäude automatisch, eigene Koten aus dem Terrain
+ const H=footHull();if(H.length){const c=cen(H);o+=koteSit(c,'OK FB EG ±0.00 = '+f2(g.ref),false,null)}
+ g.sk.forEach((s,i)=>{const t=tShow(s.p);o+=koteSit(s.p,t==null?'kein Terrain':f2(t+g.ref)+' m ü. M.',SSEL&&SSEL.k==='sk'&&SSEL.i===i,String(i))});
+ // Nordpfeil und Titel
+ const e=sitBox();o+=nordpfeil([e[2]+Math.max(4,6*SC/500),e[3]]);
+ if(!vp&&!g.parz.length)o+=`<text class="hint" x="${Wd/2}" y="40" text-anchor="middle" font-family="${C.FONT}" font-size="14" fill="#555">Rechts «Parzelle zeichnen» wählen oder LV95-Koordinaten einfügen.</text>`;
+ // Entwurf beim Zeichnen
+ if(DR.length&&!vp){const pts=HOV?DR.concat([HOV]):DR;o+=`<polyline class="grip" points="${PS(pts)}" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="6 4"/>`+DR.map(p=>{const q=W(p);return`<circle class="grip" cx="${q[0]}" cy="${q[1]}" r="4" fill="#fff" stroke="#0a84ff" stroke-width="2"/>`}).join('')}
+ if(!vp&&g.parz.length&&SSEL&&SSEL.k==='e')g.parz.forEach((p,i)=>{const q=W(p);o+=`<circle class="grip" data-sv="${i}" cx="${q[0]}" cy="${q[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2.5" style="cursor:move"/>`});
+ svg.innerHTML=o;$('#plbl').textContent='Situation · 1:'+SC+(g.o?' · LV95':'')}finally{SC=sc0}}
+
+/* ---------- Schnitt und Fassade: Terrainlinien, Höhen nach IVHB, Koten ---------- */
+const evKey=()=>C.viewMode==='schnitt'?'s':'a:'+(C.M.ans||'sued');
+function evGeo(D){const E=D.E,U=q=>dot(sub(q,E.O),E.u);let d0=0;if(!E.cut){const ds=D.items.filter(i=>i.t==='f').map(i=>i.d);d0=ds.length?Math.min(...ds):60}
+ let u0=1e9,u1=-1e9,b0=1e9,b1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0===undefined)return;u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1);if(i.z0!==undefined&&i.z0<0.3&&i.z1>-0.6){b0=Math.min(b0,i.u0);b1=Math.max(b1,i.u1)}});
+ if(b0>b1){b0=u0;b1=u1}const P=u=>add(add(E.O,mul(E.u,u)),mul(E.v,d0));return{E,U,P,u0,u1,b0,b1}}
+function prof(kind,Q,a,b){const st=Math.max(.1,(b-a)/240),out=[];for(let u=a;u<=b+1e-6;u+=st)out.push([u,hAt(kind,Q.P(u))-G().ref]);return out}
+const PZ=ps=>ps.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
+function earth(pr){if(pr.length<2)return'';return`<polygon points="${PZ([...pr,...pr.slice().reverse().map(q=>[q[0],q[1]-0.5])])}" fill="#eef1e8" stroke="none"/>`}
+// vor dem Gebäude (nur Schnitt): Erdreich und neues Terrain ausserhalb des Gebäudes
+function elevGround(D){const k=showKind();if(!k)return'';if(!D.E.cut)return'<g data-terr="spaeter"/>';const Q=evGeo(D),a=Q.u0-4,b=Q.u1+4,pr=prof(k,Q,a,b),zb=Math.min(...pr.map(q=>q[1]))-0.8;
+ const L=pr.filter(q=>q[0]<=Q.b0+1e-6),R=pr.filter(q=>q[0]>=Q.b1-1e-6);if(L.length)L.push([Q.b0,hAt(k,Q.P(Q.b0))-G().ref]);if(R.length)R.unshift([Q.b1,hAt(k,Q.P(Q.b1))-G().ref]);
+ return[L,R].map(s=>earth(s,zb)+(s.length>1?`<polyline points="${PZ(s)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`:'')).join('')}
+function vDim(u,z0,z1,txt,col,side){const A=C.W2S([u,z0]),B=C.W2S([u,z1]),t=C.T(1.2),fs=Math.max(10,C.T(2.2));
+ return`<g data-ivhb="1"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${col}" stroke-width="${C.lw(.18)}"/>`+[A,B].map(P=>`<line x1="${P[0]-t}" y1="${P[1]+t}" x2="${P[0]+t}" y2="${P[1]-t}" stroke="${col}" stroke-width="${C.lw(.35)}"/><line x1="${P[0]-2*t}" y1="${P[1]}" x2="${P[0]+2*t}" y2="${P[1]}" stroke="${col}" stroke-width="${C.lw(.13)}"/>`).join('')+
+ `<text transform="translate(${A[0]+side*fs*.9} ${(A[1]+B[1])/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${C.esc(txt)}</text></g>`}
+function koteElev(u,z,txt,sel,id){const c=C.W2S([u,z]),s=Math.max(5,C.T(1.4)),fs=Math.max(10,C.T(2.2));return`<g data-ek="${id}" style="cursor:pointer"><path d="M${c[0]-s} ${c[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="${sel?'#0a84ff':'#111'}"/><line x1="${c[0]-s*1.5}" y1="${c[1]}" x2="${c[0]+s*6}" y2="${c[1]}" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}"/><text x="${c[0]+s*1.4}" y="${c[1]-s*.5}" font-size="${fs}" font-family="${C.FONT}" fill="${sel?'#0a84ff':'#111'}">${C.esc(txt)}</text></g>`}
+function ekZ(k,Q){if(k.src==='t'){const s=showKind();if(s)return hAt(s,Q.P(k.u))-G().ref}if(k.src==='lv'){const l=C.lvOf(k.lv);if(l)return l.z}return k.z}
+function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o='';const fs=Math.max(9,C.T(1.8)),lu=Q.u0-2.6;let nl=0;
+ const lab=(kind,t,col,dn)=>{const z=hAt(kind,Q.P(lu))-g.ref,p=C.W2S([lu,z]);nl++;return`<text x="${p[0]}" y="${p[1]+fs*1.15*nl}" font-size="${fs}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${t}</text>`};
+ if(k){const pr=prof(k,Q,a,b);if(!D.E.cut){const zb=Math.min(...pr.map(q=>q[1]))-0.8;o+=earth(pr,zb)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}o+=lab(k,k==='neu'?'neues Terrain':TN[k]+'es Terrain','#111')}
+ if(has('gew')&&k!=='gew'){const pr=prof('gew',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#444" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(2)} ${C.T(1)}"/>`+lab('gew','gewachsenes Terrain','#444',1)}
+ if(has('urs')){const pr=prof('urs',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#7a5a2a" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3)} ${C.T(.8)} ${C.T(.4)} ${C.T(.8)}"/>`+lab('urs','urspr. gewachsenes Terrain','#7a5a2a',1)}
+ // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
+ const RG=C.roofGeo(),M=C.M,top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,mx=bnoMax(),src=massKind();
+ if(Q.b1>Q.b0){const sat=RG&&RG.typ==='sattel',across=sat&&Math.abs(dot(Q.E.u,RG.X?[0,1]:[1,0]))>0.7,uF=Q.u0-1.95,uG=Q.u0-2.45,hl=(u0,u1,z)=>{const A=C.W2S([u0,z]),B=C.W2S([u1,z]);return`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#0a5a8a" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(.8)} ${C.T(.8)}"/>`};
+  let tf=null;if(!D.E.cut||!sat||across){const fh=zR(Q.P(Q.b0+0.05));tf=tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,Q.b0,tf)+hl(uF,Q.b0,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
+  let ur=Q.b0,zt=RG?RG.zF:top.z+top.h;if(across){const rp=RG.X?[(RG.s0+RG.s1)/2,RG.cm]:[RG.cm,(RG.s0+RG.s1)/2];ur=Q.U(rp)}
+  const tg=tMass(Q.P(ur)),vg=zt-tg;o+=hl(uG,ur,tg)+hl(uG,ur,zt)+vDim(uG,tg,zt,'GH '+C.fm(vg)+(mx.gh!=null?' (max '+C.fm(mx.gh)+')':''),mx.gh!=null&&vg>mx.gh+0.005?'#d00':'#0a5a8a',-1);
+  const t=C.W2S([uG,zt+0.35]);o+=`<text x="${t[0]}" y="${t[1]}" font-size="${Math.max(9,C.T(1.6))}" font-family="${C.FONT}" fill="#0a5a8a">IVHB gegen ${src?TN[src]+'es Terrain':'Annahme Terrain −0.22'}</text>`}
+ // Höhenkoten
+ const vk=evKey();for(const kk of g.koten.filter(x=>x.v===vk)){const z=ekZ(kk,Q);o+=koteElev(kk.u,z,rel(z)+' / '+f2(z+g.ref),KSEL===kk.id,kk.id)}
+ if(EKMODE)o+=`<text class="hint" x="${C.svg.clientWidth/2}" y="60" text-anchor="middle" font-size="14" fill="#0a84ff" font-family="${C.FONT}">Kote setzen: auf die Höhe klicken (rastet auf Geschoss, Traufe, First, Terrain) · Esc beendet</text>`;
+ return o}
+
+/* ---------- Grundriss: Höhenkoten ---------- */
+let KSEL=null,EKMODE=false;
+function kVal(k){const lv=C.lvOf(k.lv)||C.M.levels[0];if(C.M.rooms.some(r=>r.lv===k.lv&&inPoly(k.p,r.poly)))return{z:lv.z,t:'OK FB'};const t=tShow(k.p);if(t!=null)return{z:t,t:'Terrain'};return{z:lv.z,t:'OK FB'}}
+function planDraw(lv){const g=G();let o='';for(const k of g.koten.filter(x=>x.lv===lv&&x.p)){const v=kVal(k),q=C.W2S(k.p),r=Math.max(5,C.T(1.3)),on=KSEL===k.id,col=on?'#0a84ff':'#111',fs=Math.max(10,C.T(2.2));
+  o+=`<g data-hk="${k.id}" style="cursor:pointer"><circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/><path d="M${q[0]} ${q[1]-r}A${r} ${r} 0 0 1 ${q[0]+r} ${q[1]}L${q[0]} ${q[1]}Z M${q[0]} ${q[1]+r}A${r} ${r} 0 0 1 ${q[0]-r} ${q[1]}L${q[0]} ${q[1]}Z" fill="${col}"/><text x="${q[0]+r*1.5}" y="${q[1]-r*.3}" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${rel(v.z)}</text><text x="${q[0]+r*1.5}" y="${q[1]+fs*.9}" font-size="${fs*.8}" font-family="${C.FONT}" fill="#555">${v.t} ${f2(v.z+g.ref)}</text></g>`}
+ return o}
+
+/* ---------- 3D: Geländefläche statt flacher Bodenscheibe ---------- */
+let TG=null;
+function build3(){const T=C.THREE,sc=C.scene;if(TG){sc.remove(TG);TG.traverse(o=>{if(o.geometry)o.geometry.dispose()});TG=null}const k=showKind();C.ground.visible=!k;if(!k)return;
+ const g=G(),P=[...g.parz,...g.tp[k].map(p=>[p[0],p[1]]),...footHull()];const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs)-4,x1=Math.max(...xs)+4,y0=Math.min(...ys)-4,y1=Math.max(...ys)+4;
+ const st=Math.max(.5,Math.max(x1-x0,y1-y0)/60),nx=Math.ceil((x1-x0)/st),ny=Math.ceil((y1-y0)/st),H=footHull(),Z=[];
+ for(let j=0;j<=ny;j++){Z[j]=[];for(let i=0;i<=nx;i++)Z[j][i]=hAt(k,[x0+i*st,y0+j*st])-g.ref}
+ const pos=[],uv=[],v=(i,j)=>{const x=x0+i*st,y=y0+j*st,q=C.T3(x,y,Z[j][i]);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=[[x0+i*st,y0+j*st],[x0+(i+1)*st,y0+j*st],[x0+(i+1)*st,y0+(j+1)*st],[x0+i*st,y0+(j+1)*st]];if(H.length&&c.every(q=>inPoly(q,H)))continue;v(i,j);v(i+1,j);v(i+1,j+1);v(i,j);v(i+1,j+1);v(i,j+1)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+ let m;if(C.viz){try{m=new T.MeshStandardMaterial({map:C.vizTex().gras,roughness:1,side:T.DoubleSide})}catch(e){}}if(!m)m=new T.MeshLambertMaterial({color:0xdfe8d2,side:T.DoubleSide});
+ TG=new T.Group();TG.name='gelaende';const mesh=new T.Mesh(geo,m);mesh.receiveShadow=true;TG.add(mesh);
+ // Parzellengrenze als Linie auf dem Terrain
+ if(g.parz.length>2){const lp=[];g.parz.concat([g.parz[0]]).forEach((p,i,a)=>{if(!i)return;const q0=a[i-1],L=len(sub(p,q0)),n=Math.max(1,Math.ceil(L/1));for(let s=0;s<n;s++){const A=add(q0,mul(sub(p,q0),s/n)),B=add(q0,mul(sub(p,q0),(s+1)/n));for(const Q of [A,B]){const q=C.T3(Q[0],Q[1],hAt(k,Q)-g.ref+0.03);lp.push(q.x,q.y,q.z)}}});
+  const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));TG.add(new T.LineSegments(lg,new T.LineBasicMaterial({color:0xb03020})))}
+ sc.add(TG)}
+
+/* ---------- Eingaben: Höhe am Ort eintippen ---------- */
+function askH(px,py,val,cb){let b=$('#gelin');if(!b){b=document.createElement('div');b.id='gelin';b.style.cssText='position:absolute;z-index:20;background:#fff;border:1px solid #0a84ff;border-radius:8px;padding:4px 6px;box-shadow:0 4px 14px #0002;font-size:12px';$('#view').appendChild(b)}
+ const r=C.svg.getBoundingClientRect(),v=$('#view').getBoundingClientRect();b.style.left=(r.left-v.left+px+10)+'px';b.style.top=(r.top-v.top+py-10)+'px';b.style.display='block';
+ b.innerHTML=`Höhe m ü. M. <input id="gelinp" type="text" value="${val}" style="width:80px;border:1px solid #ccc;border-radius:5px;padding:2px 4px">`;const i=$('#gelinp');i.focus();i.select();
+ const done=ok=>{b.style.display='none';if(ok){const h=parseFloat(String(i.value).replace(',','.').replace(/[’']/g,''));if(isFinite(h))cb(h);else C.say('Keine gültige Höhe.')}};
+ i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};i.onblur=()=>{if(b.style.display!=='none')done(true)}}
+
+/* ---------- Situation: Bedienung ---------- */
+const SM={sel:'Wählen',parz:'Parzelle zeichnen',nb:'Nachbarparzelle',str:'Strasse',zuf:'Zufahrt',gew:'Höhenpunkt gewachsen',urs:'Höhenpunkt ursprünglich',neu:'Höhenpunkt neu',sk:'Kote'};
+const SMH={sel:'Grenze anklicken = Typ und Abstand · Punkt ziehen · Gebäude ziehen = Lage auf der Parzelle · leere Fläche ziehen = verschieben',parz:'Ecken der Parzelle anklicken · Enter oder Doppelklick schliesst · Esc bricht ab',nb:'Ecken der Nachbarparzelle anklicken · Enter schliesst',str:'Umriss der Strasse anklicken · Enter schliesst',zuf:'Achse der Zufahrt anklicken (von der Strasse zum Haus) · Enter beendet',gew:'Punkt anklicken, Höhe eintippen, Enter',urs:'Punkt anklicken, Höhe eintippen (Geometer, ursprünglich), Enter',neu:'Punkt anklicken, Höhe des neuen Terrains eintippen, Enter',sk:'Punkt anklicken: Kote aus dem Terrain'};
+function setMode(m){MODE=m;DR=[];HOV=null;C.say(SM[m]+': '+SMH[m]);C.renderProps();C.renderPlan()}
+function snapS(p){const g=G(),tol=8/C.pv.s;let best=null,bd=tol;const cand=[...g.parz,...g.nb.flatMap(n=>n.poly),...g.str.flatMap(n=>n.poly),...footHull(),...DR];for(const q of cand){const d=len(sub(q,p));if(d<bd){bd=d;best=q}}if(best)return[best[0],best[1]];const s=C.gs();return[Math.round(p[0]/s)*s,Math.round(p[1]/s)*s]}
+function finishDR(){const g=G();if(MODE==='zuf'){if(DR.length<2)return C.say('Mindestens zwei Punkte.');g.zuf=DR.slice();DR=[];C.commit();C.say('Zufahrt gezeichnet.');return}
+ if(DR.length<3)return C.say('Mindestens drei Ecken.');const P=area(DR)<0?DR.slice().reverse():DR.slice();
+ if(MODE==='parz'){g.parz=P;g.edges=P.map(()=>({t:'n'}));DR=[];C.commit();C.say('Parzelle gezeichnet ('+C.fm(Math.abs(area(P)))+' m²). Grenze anklicken: Nachbar oder Strasse, grosser Abstand. Die Grenzabstände prüft das Programm laufend.');setMode('sel')}
+ else if(MODE==='nb'){g.nb.push({poly:P,nr:''});DR=[];C.commit();C.say('Nachbarparzelle erfasst. Nummer rechts eintragen.');SSEL={k:'nb',i:g.nb.length-1};C.renderProps()}
+ else if(MODE==='str'){g.str.push({poly:P,name:'Strasse'});DR=[];C.commit();C.say('Strasse erfasst.')}}
+function hitS(e){const t=document.elementFromPoint(e.clientX,e.clientY);if(!t||!t.closest)return null;const q=s=>t.closest('['+s+']');
+ let x;if((x=q('data-sv')))return{k:'v',i:+x.dataset.sv};if((x=q('data-stp'))){const [k,i]=x.dataset.stp.split(':');return{k:'tp',t:k,i:+i}}if((x=q('data-sk'))&&x.dataset.sk!=='')return{k:'sk',i:+x.dataset.sk};if((x=q('data-se')))return{k:'e',i:+x.dataset.se};if((x=q('data-sgeb')))return{k:'geb'};if((x=q('data-snb')))return{k:'nb',i:+x.dataset.snb};return null}
+function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.id!=='gelinp')ae.blur();C.svg.setPointerCapture(e.pointerId);if(e.button===1||e.button===2){PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true}
+ if(['parz','nb','str','zuf'].includes(MODE)){const s=snapS(p);if(DR.length>2&&MODE!=='zuf'&&len(sub(s,DR[0]))<1e-6){finishDR();return true}DR.push(s);C.renderPlan();return true}
+ if(['gew','urs','neu'].includes(MODE)){const s=snapS(p),r=C.svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,pre=hAt(MODE,s)??hAt(showKind()||'gew',s);const m=MODE;ASK=()=>askH(x,y,pre!=null?f2(pre):f2(g.ref-0.2),h=>{g.tp[m].push([s[0],s[1],h]);C.commit();C.say('Höhenpunkt '+TN[m]+' '+f2(h)+' m ü. M. gesetzt.')});return true}
+ if(MODE==='sk'){g.sk.push({p:snapS(p)});C.commit();return true}
+ const h=hitS(e);
+ if(h&&h.k==='v'){DRAG={k:'v',i:h.i};return true}
+ if(h&&h.k==='tp'){SSEL=h;DRAG={k:'tp',t:h.t,i:h.i};C.renderProps();C.renderPlan();return true}
+ if(h&&h.k==='sk'){SSEL=h;DRAG={k:'sk',i:h.i};C.renderProps();C.renderPlan();return true}
+ if(h&&h.k==='e'){SSEL=h;C.renderProps();C.renderPlan();return true}
+ if(h&&h.k==='nb'){SSEL=h;C.renderProps();C.renderPlan();return true}
+ if(h&&h.k==='geb'&&(g.parz.length||g.nb.length)){DRAG={k:'geb',p0:p,last:[0,0]};return true}
+ SSEL=null;PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy,click:true};C.renderProps();return true}
+function sitMove(e,p){const g=G();if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan();return true}
+ if(DRAG){const s=C.gs(),sn=q=>[Math.round(q[0]/s)*s,Math.round(q[1]/s)*s];if(DRAG.k==='v')g.parz[DRAG.i]=snapS(p);if(DRAG.k==='tp'){const q=g.tp[DRAG.t][DRAG.i],r=sn(p);q[0]=r[0];q[1]=r[1]}if(DRAG.k==='sk')g.sk[DRAG.i].p=sn(p);
+  if(DRAG.k==='geb'){const d=sn(sub(p,DRAG.p0)),dd=sub(d,DRAG.last);if(len(dd)>0){siteMove(mul(dd,-1));DRAG.last=d}}DRAG.moved=true;C.renderPlan();return true}
+ if(DR.length){HOV=snapS(p);C.renderPlan()}return true}
+let ASK=null;
+function sitUp(){if(ASK){const f=ASK;ASK=null;setTimeout(f,0)}if(DRAG&&DRAG.moved){C.commit()}DRAG=null;PAN=null;return true}
+function sitKey(e,k){if(k==='enter'&&DR.length){finishDR();return true}if(k==='escape'){if(DR.length){DR=[];HOV=null;C.renderPlan()}else if(MODE!=='sel')setMode('sel');else{SSEL=null;C.renderProps();C.renderPlan()}return true}
+ if((k==='delete'||k==='backspace')&&SSEL){const g=G();if(SSEL.k==='tp')g.tp[SSEL.t].splice(SSEL.i,1);else if(SSEL.k==='sk')g.sk.splice(SSEL.i,1);else if(SSEL.k==='nb')g.nb.splice(SSEL.i,1);else return true;SSEL=null;C.commit();return true}
+ return false}
+
+/* ---------- Tabellen, LV95, DXF, swissALTI3D ---------- */
+function nums(t){return String(t).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const v=l.replace(/[’']/g,'').replace(/(\d),(\d{1,3})(?!\d)/g,(m,a,b)=>l.includes('\t')||l.includes(';')||/\s/.test(l)?a+'.'+b:m).split(/[\s;\t,]+/).map(Number).filter(x=>isFinite(x));return v}).filter(v=>v.length>=2)}
+// Spalten: [Nr] E N [H]  (LV95 ab 2'000'000 / 1'000'000) oder x y [h] lokal
+function rowsToPts(rows){const out=[];let lv=false;for(let v of rows){if(v.length>=4||(v.length===3&&v[0]<1e5&&v[1]>1e6))v=v.slice(v.length===3?1:1);const [a,b,h]=v;if(a>1e6&&b>1e6){lv=true;out.push({E:[a,b],h})}else out.push({L:[a,b],h})}return{out,lv}}
+function pasteParz(txt){const {out,lv}=rowsToPts(nums(txt));if(out.length<3)return'Mindestens drei Punkte (je Zeile E N, z. B. 2668164.30 1251134.35).';const g=G();
+ if(lv){setOrigin(out.map(q=>q.E));g.parz=out.map(q=>toLoc(q.E))}else g.parz=out.map(q=>q.L);if(area(g.parz)<0)g.parz.reverse();g.edges=g.parz.map(()=>({t:'n'}));C.commit();fitSit();C.renderPlan();return'Parzelle mit '+g.parz.length+' Ecken eingefügt ('+C.fm(Math.abs(area(g.parz)))+' m²)'+(lv?', Lage LV95.':'.')}
+function pasteH(txt,kind){const {out}=rowsToPts(nums(txt));const g=G();const pts=out.filter(q=>q.h!=null&&isFinite(q.h));if(!pts.length)return'Keine Höhen gefunden (je Zeile E N H oder x y h).';
+ if(pts.some(q=>q.E)){if(!g.o)setOrigin(pts.filter(q=>q.E).map(q=>q.E))}pts.forEach(q=>{const L=q.E?toLoc(q.E):q.L;g.tp[kind].push([L[0],L[1],q.h])});C.commit();return pts.length+' Höhenpunkte '+TN[kind]+' eingefügt.'}
+function dxfParse(t){const L=t.split(/\r?\n/),pr=[];for(let i=0;i+1<L.length;i+=2)pr.push([L[i].trim(),L[i+1].replace(/\s+$/,'')]);const ents=[];let cur=null,inE=false,poly=null;
+ for(const [c,v] of pr){if(c==='2'&&v==='ENTITIES')inE=true;if(!inE)continue;if(c==='0'){if(cur&&cur.t!=='VERTEX')ents.push(cur);if(v==='VERTEX'&&poly){cur={t:'VERTEX'};poly.pts.push(cur);continue}if(v==='SEQEND'){poly=null;cur=null;continue}if(v==='ENDSEC'){cur=null;break}cur={t:v,pts:[],layer:'',closed:false,txt:''};if(v==='POLYLINE')poly=cur;continue}
+  if(!cur)continue;if(c==='8'&&cur.t!=='VERTEX')cur.layer=v;if(c==='70'&&cur.t!=='VERTEX')cur.closed=(+v&1)===1;if(c==='1')cur.txt=v;
+  if(c==='10'){if(cur.t==='VERTEX'){cur.x=+v}else cur.pts.push([+v,0])}if(c==='20'){if(cur.t==='VERTEX')cur.y=+v;else if(cur.pts.length)cur.pts[cur.pts.length-1][1]=+v}}
+ if(cur&&cur.t!=='VERTEX')ents.push(cur);ents.forEach(e=>{if(e.t==='POLYLINE')e.pts=e.pts.map(q=>[q.x,q.y])});return ents}
+function importDXF(t){const ents=dxfParse(t),g=G();const pl=ents.filter(e=>(e.t==='LWPOLYLINE'||e.t==='POLYLINE')&&e.pts.length>=3);if(!pl.length)return'Keine geschlossenen Polylinien in der DXF gefunden.';
+ const lvc=pl.some(e=>e.pts[0][0]>1e6);const all=pl.flatMap(e=>e.pts);const isG=e=>/GEB|BB_?GEB|HAUS|BUILD|BOFLAECHE_GEB/.test(e.layer.toUpperCase()),isS=e=>/STR|WEG|BAHN/.test(e.layer.toUpperCase());
+ // Lage: das Gebäude des Modells kommt in die Mitte der Parzelle, die in der Mitte der DXF liegt (danach im Plan ziehen)
+ if(lvc&&!g.o){const xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),m=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2],ps=pl.filter(e=>!isG(e)&&!isS(e));let best=ps.find(e=>inPoly(m,e.pts));if(!best&&ps.length)best=ps.slice().sort((a,b)=>len(sub(cen(a.pts),m))-len(sub(cen(b.pts),m)))[0];setOrigin([best?C.labelPt(best.pts):m])}
+ const tr=q=>lvc?toLoc(q):q;let np=0,ng=0,ns=0;const parz=[];
+ for(const e of pl){const P=e.pts.map(tr);if(area(P)<0)P.reverse();if(isG(e)){g.geb.push({poly:P});ng++}else if(isS(e)){g.str.push({poly:P,name:''});ns++}else{const o={poly:P,nr:''};g.nb.push(o);parz.push(o);np++}}
+ ents.filter(e=>(e.t==='TEXT'||e.t==='MTEXT')&&e.pts.length&&e.txt).forEach(e=>{const p=tr(e.pts[0]),o=parz.find(o=>inPoly(p,o.poly));if(o&&!o.nr)o.nr=e.txt.replace(/\\P/g,' ').replace(/\{|\}/g,'').trim()});
+ // Bauparzelle: die Parzelle unter dem Gebäude
+ const c=cen(footHull());const own=parz.find(o=>inPoly(c,o.poly));if(own&&!g.parz.length){g.parz=own.poly;g.nr=own.nr;g.edges=own.poly.map(()=>({t:'n'}));g.nb.splice(g.nb.indexOf(own),1)}
+ C.commit();fitSit();C.renderPlan();return`AV-DXF eingelesen: ${np} Parzellen, ${ng} Gebäude, ${ns} Strassen${lvc?' (LV95)':''}.`+(g.parz.length?'':' Bauparzelle anklicken und «Als Bauparzelle» wählen.')}
+async function alti(){const g=G();if(!g.o||g.parz.length<3)return C.say('swissALTI3D braucht die Lage in LV95: zuerst Parzelle mit LV95-Koordinaten einfügen oder AV-DXF einlesen.');
+ const P=g.parz,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),pts=[...P];for(let i=1;i<4;i++)for(let j=1;j<4;j++){const q=[Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*i/4,Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*j/4];if(inPoly(q,P))pts.push(q)}
+ C.say('swissALTI3D: frage '+pts.length+' Höhen bei geo.admin.ch ab …');const got=[];
+ try{for(const q of pts){const E=toLV(q),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000);const r=await fetch(`https://api3.geo.admin.ch/rest/services/height?easting=${E[0].toFixed(2)}&northing=${E[1].toFixed(2)}&sr=2056`,{signal:ac.signal});clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const h=parseFloat(j.height);if(!isFinite(h))throw new Error('keine Höhe');got.push([q[0],q[1],h])}}
+ catch(e){C.say('swissALTI3D ist von hier aus nicht erreichbar ('+(e.name==='AbortError'?'Zeitüberschreitung':e.message||'gesperrt')+'). Höhen bitte im Situationsplan anklicken oder als Tabelle (E N H) einfügen.');return}
+ g.tp.gew=got;C.commit();C.say(got.length+' Höhen aus swissALTI3D als gewachsenes Terrain (heute) übernommen. Das ursprünglich gewachsene Terrain (Geometer) bitte separat einfügen.')}
+
+/* ---------- Eigenschaften rechts ---------- */
+const row=(l,h)=>`<div class="row"><label>${l}</label>${h}</div>`;
+const inp=(k,v,ph='')=>`<input data-gk="${k}" value="${C.esc(v==null?'':String(v))}" placeholder="${ph}">`;
+const sel=(k,v,arr)=>`<select data-gk="${k}">${arr.map(([a,b])=>`<option value="${C.esc(a)}" ${String(a)===String(v)?'selected':''}>${C.esc(b)}</option>`).join('')}</select>`;
+const btn=(a,t,on)=>`<button class="ib${on?' on':''}" data-ga="${a}">${t}</button>`;
+function hoehenHtml(){const h=hoehen(),mx=bnoMax();if(!h)return'<p class="sub">Noch kein Gebäude.</p>';const c=(v,m)=>m!=null&&v>m+0.005?'style="color:#d00;font-weight:700"':'';
+ return`<div class="layers"><div><span>Fassadenhöhe (traufseitig)</span><b ${c(h.fh&&h.fh.h,mx.fh)}>${h.fh?C.fm(h.fh.h):'–'}${mx.fh!=null?' / max '+C.fm(mx.fh):''}</b></div><div><span>Gesamthöhe</span><b ${c(h.gh&&h.gh.h,mx.gh)}>${h.gh?C.fm(h.gh.h):'–'}${mx.gh!=null?' / max '+C.fm(mx.gh):''}</b></div></div><p class="sub">IVHB / BauV AG, gemessen gegen ${h.src?'das '+TN[h.src]+'e Terrain':'die Annahme Terrain −0.22 (noch keine Höhenpunkte)'}.</p>`}
+function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z):[];let h=`<p class="ttl">Situation 1:500</p><p class="sub">Parzelle, Nachbarn, Strasse und Gelände. Das Gebäude kommt aus dem Modell.</p>`;
+ h+=`<div class="btns">${Object.entries(SM).map(([k,t])=>btn('m:'+k,t,MODE===k)).join('')}</div><p class="sub">${SMH[MODE]}</p>`;
+ if(SSEL&&SSEL.k==='e'){const e=g.edges[SSEL.i]||(g.edges[SSEL.i]={t:'n'}),r=grenz().find(x=>x.i===SSEL.i);h+=`<p class="sub" style="margin-top:8px"><b>Grenze ${SSEL.i+1}</b>${r?' · Abstand '+C.fm(r.d)+' m, nötig '+C.fm(r.req)+' m':''}</p>`+row('Grenze zu',sel('et',e.t||'n',[['n','Nachbar'],['s','Strasse']]))+(e.t!=='s'?`<label style="display:flex;gap:6px;font-size:12px;align-items:center"><input type="checkbox" style="width:auto" data-gk="eg" ${e.gross?'checked':''}> grosser Grenzabstand (Hauptwohnseite)</label>`:'')}
+ if(SSEL&&SSEL.k==='nb'){const n=g.nb[SSEL.i];if(n)h+=`<p class="sub" style="margin-top:8px"><b>Nachbarparzelle</b> ${C.fm(Math.abs(area(n.poly)))} m²</p>`+row('Parzellen-Nr.',inp('nbnr',n.nr))+`<div class="btns">${btn('nbown','Als Bauparzelle')}${btn('nbdel','Löschen')}</div>`}
+ if(SSEL&&SSEL.k==='tp'){const p=g.tp[SSEL.t][SSEL.i];if(p)h+=`<p class="sub" style="margin-top:8px"><b>Höhenpunkt ${TN[SSEL.t]}</b></p>`+row('Höhe m ü. M.',inp('tph',f2(p[2])))+`<div class="btns">${btn('tpdel','Löschen')}</div>`}
+ h+=`<p class="sub" style="margin-top:10px"><b>Parzelle</b> ${g.parz.length>2?C.fm(Math.abs(area(g.parz)))+' m²':'noch keine'}</p>`+row('Parzellen-Nr.',inp('nr',g.nr,'z. B. 1234'))+
+  `<textarea data-gk="lvtxt" rows="3" style="width:100%;font-size:12px" placeholder="LV95-Koordinaten oder Tabelle einfügen&#10;2668164.30 1251134.35 [Höhe]"></textarea><div class="btns">${btn('lvparz','Als Parzelle')}${btn('lvh:gew','Als Höhen gewachsen')}${btn('lvh:urs','Als Höhen ursprünglich')}${btn('lvh:neu','Als Höhen neu')}${g.parz.length?'':btn('rect','Parzelle um Gebäude')}</div>`+
+  `<div class="btns"><label class="ib" style="cursor:pointer">AV-DXF einlesen<input id="geldxf" type="file" accept=".dxf" style="display:none"></label>${btn('alti','Höhen aus swissALTI3D')}</div>`;
+ h+=`<p class="sub" style="margin-top:10px"><b>Gelände</b> ${['gew','urs','neu'].map(k=>g.tp[k].length+' '+(k==='gew'?'gewachsen':k==='urs'?'ursprünglich':'neu')).join(' · ')}</p>`+
+  row('±0.00 = OK FB EG',`<input data-gk="ref" type="number" step="0.01" value="${f2(g.ref)}">`)+row('Massgebend',sel('mass',g.mass,[['gew','gewachsen (heute)'],['urs','ursprünglich (Geometer)']]))+row('Höhenlinien alle',sel('cstep',g.cstep||1,[[.5,'0.50 m'],[1,'1.00 m'],[2,'2.00 m'],[5,'5.00 m']]))+row('Zufahrt Breite',`<input data-gk="zufB" type="number" step="0.1" value="${g.zufB||3}">`);
+ h+=`<p class="sub" style="margin-top:10px"><b>Bau- und Nutzungsordnung</b></p>`+row('Gemeinde',sel('gem',b.gem,[['','– eigene Werte –'],...Object.entries(BNO).map(([k,v])=>[k,v.g+' · '+v.s.slice(0,28)])]))+(gm?row('Zone',sel('zone',b.zone,[['','– wählen –'],...zs.map(([k,v])=>[k,k+' '+v.n])])):'')+
+  row('Grenzabst. klein',`<input data-gk="gak" type="number" step="0.5" value="${b.gak}">`)+row('Grenzabst. gross',`<input data-gk="gag" type="number" step="0.5" value="${b.gag}">`)+row('Strassenabstand',`<input data-gk="str" type="number" step="0.5" value="${b.str}">`)+
+  row('Gesamthöhe max',`<input data-gk="gh" type="number" step="0.1" value="${b.gh}" placeholder="${bnoMax().gh??'–'}">`)+row('Fassadenhöhe max',`<input data-gk="fh" type="number" step="0.1" value="${b.fh}" placeholder="${bnoMax().fh??'–'}">`)+
+  `<p class="sub">Werte aus den BNO-Regeltabellen, im Original prüfen. Strassenabstand Gemeindestrasse 4 m (BauG AG § 111), Kantonsstrasse 6 m.</p>`;
+ const gr=grenz();if(gr.length)h+=`<p class="sub" style="margin-top:10px"><b>Grenzabstände</b></p><div class="layers">${gr.map(r=>`<div><span>Grenze ${r.i+1} ${r.t==='s'?'Strasse':r.gross?'Nachbar gross':'Nachbar'}</span><b style="color:${r.ok?'inherit':'#d00'}">${C.fm(r.d)} / ${C.fm(r.req)}</b></div>`).join('')}</div>`;
+ h+=`<p class="sub" style="margin-top:10px"><b>Höhen</b></p>`+hoehenHtml()+row('Lage drehen °',`<input data-gk="rot" type="number" step="1" value="0" placeholder="0">`)+`<p class="sub">Dreht Parzelle und Gelände um das Gebäude (Nordpfeil dreht mit). Gebäude im Plan ziehen = verschieben. ${g.o?'Ursprung LV95 '+g.o.map(v=>v.toFixed(2)).join(' / '):''}</p>`;
+ return h}
+function kProps(k){const g=G();if(k.p){const v=kVal(k);return`<p class="ttl">Höhenkote</p><p class="sub">${v.t}, automatisch aus ${v.t==='Terrain'?'dem Geländemodell':'dem Geschoss'}</p>`+row('relativ',`<output>${rel(v.z)}</output>`)+row('m ü. M.',`<output>${f2(v.z+g.ref)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
+ return`<p class="ttl">Höhenkote</p>`+row('Höhe',`<output>${rel(k.z||0)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
+C.HOOKS.props.push((el)=>{if(C.viewMode==='sit')return sitProps();if(KSEL){const k=G().koten.find(x=>x.id===KSEL);if(k&&!C.sel)return kProps(k)}});
+function elevPanel(){if(!['schnitt','ansicht'].includes(C.viewMode)||C.sel||KSEL)return;const p=$('#props');if(!p||p.querySelector('[data-gel]'))return;const d=document.createElement('div');d.dataset.gel='1';
+ d.innerHTML=`<p class="sub" style="margin-top:12px"><b>Gelände und Höhen</b></p>`+hoehenHtml()+`<div class="btns">${btn('ek','Höhenkote setzen (H)',EKMODE)}${btn('gsit','Situation / Gelände')}</div>`;p.appendChild(d)}
+$('#props').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const g=G(),v=e.target.value,b=g.bno;
+ if(k==='lvtxt')return;
+ if(k==='et'){g.edges[SSEL.i].t=v}else if(k==='eg'){g.edges[SSEL.i].gross=e.target.checked}else if(k==='nbnr'){g.nb[SSEL.i].nr=v}else if(k==='tph'){const h=parseFloat(v.replace(',','.'));if(isFinite(h))g.tp[SSEL.t][SSEL.i][2]=h}
+ else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h))g.ref=h}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
+ else if(k==='gem'){b.gem=v;b.zone=''}else if(k==='zone'){b.zone=v;const Z=(BNO[b.gem]||{}).z[v]||{};if(Z.gak!=null)b.gak=Z.gak;b.gag=Z.gag!=null?Z.gag:b.gak;b.gh='';b.fh=''}
+ else if(['gak','gag','str','gh','fh'].includes(k))b[k]=v===''?'':+v;else if(k==='rot'){const d=+v;if(d)siteRot(d)}
+ C.commit()});
+$('#props').addEventListener('click',e=>{const t=e.target.closest('[data-ga]');if(!t)return;const a=t.dataset.ga,g=G();
+ if(a.startsWith('m:'))return setMode(a.slice(2));
+ if(a==='lvparz'){const tx=$('[data-gk="lvtxt"]');return C.say(pasteParz(tx?tx.value:''))}
+ if(a.startsWith('lvh:')){const tx=$('[data-gk="lvtxt"]');return C.say(pasteH(tx?tx.value:'',a.slice(4)))}
+ if(a==='rect'){const H=footHull();if(!H.length)return C.say('Noch kein Gebäude.');const xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),m=6;g.parz=[[Math.min(...xs)-m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.max(...ys)+m],[Math.min(...xs)-m,Math.max(...ys)+m]];g.edges=g.parz.map(()=>({t:'n'}));C.commit();fitSit();C.renderPlan();return C.say('Parzelle 6 m um das Gebäude angelegt. Ecken ziehen oder Koordinaten einfügen.')}
+ if(a==='alti')return alti();
+ if(a==='nbown'){const n=g.nb[SSEL.i];if(g.parz.length>2)g.nb.push({poly:g.parz,nr:g.nr});g.parz=n.poly;g.nr=n.nr;g.edges=n.poly.map(()=>({t:'n'}));g.nb.splice(g.nb.indexOf(n),1);SSEL=null;C.commit();return C.say('Bauparzelle gesetzt.')}
+ if(a==='nbdel'){g.nb.splice(SSEL.i,1);SSEL=null;return C.commit()}
+ if(a==='tpdel'){g.tp[SSEL.t].splice(SSEL.i,1);SSEL=null;return C.commit()}
+ if(a==='kdel'){g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;return C.commit()}
+ if(a==='ek'){EKMODE=!EKMODE;C.renderPlan();C.say(EKMODE?'Auf die gewünschte Höhe klicken.':'Kote setzen beendet.');return}
+ if(a==='gsit')return openSit()});
+document.addEventListener('change',e=>{if(e.target.id!=='geldxf')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>C.say(importDXF(t)))});
+
+/* ---------- Ansicht «Situation» ---------- */
+function openSit(){KSEL=null;setView('sit');requestAnimationFrame(()=>{fitSit();C.renderPlan();C.renderProps()});C.say('Situation 1:500: Parzelle, Nachbarn, Strasse, Gelände. Rechts die Werkzeuge, Grenzabstände werden laufend geprüft.')}
+C.HOOKS.view=C.HOOKS.view||[];C.HOOKS.view.push(vm=>{if(vm!=='sit')return false;drawSit();return true});
+C.HOOKS.elevGround=C.HOOKS.elevGround||[];C.HOOKS.elevGround.push(elevGround);
+C.HOOKS.vpx=C.HOOKS.vpx||[];C.HOOKS.vpx.push({k:'sit',sc:500,list:()=>[['sit:A','Situation']],title:()=>'Situation',setup:()=>{C.viewMode='sit';const e=sitBox();C.pv.cx=(e[0]+e[2])/2;C.pv.cy=(e[1]+e[3])/2;INVP=true}});
+C.HOOKS.pb.push(({li,g,vm})=>g('sit','Situation',li('sit:A','Situation 1:500',vm==='sit')));
+C.HOOKS.pbClick.push((k)=>{if(k!=='sit')return false;openSit();return true});
+C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
+C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
+C.TOOLS.push(['kote','Kote','H','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();
+const nidK=()=>{let n=1;const ids=new Set(G().koten.map(k=>k.id));while(ids.has('HK'+n))n++;return'HK'+n};
+C.HOOKS.down.push((e,p)=>{const vm=C.viewMode;if(vm==='sit')return sitDown(e,p);
+ if(vm==='plan'){const t=e.target.closest&&e.target.closest('[data-hk]');if(e.button===0&&C.tool==='kote'){if(t){KSEL=t.dataset.hk;C.sel=null;C.refresh(false);return true}const s=C.snapPoint(p,{faces:true}).p;const k={id:nidK(),lv:C.M.cur,p:s};G().koten.push(k);KSEL=k.id;C.commit();const v=kVal(k);C.say('Kote '+rel(v.z)+' ('+v.t+', '+f2(v.z+G().ref)+' m ü. M.)');return true}
+  if(t&&e.button===0&&C.tool==='sel'){KSEL=t.dataset.hk;C.sel=null;C.hl.clear();C.refresh(false);C.svg.setPointerCapture(e.pointerId);KDRAG={id:KSEL,moved:false};return true}if(KSEL&&e.button===0){KSEL=null}return false}
+ if(vm==='schnitt'||vm==='ansicht'){const t=e.target.closest&&e.target.closest('[data-ek]');if(t&&e.button===0){KSEL=t.dataset.ek;C.sel=null;C.refresh(false);return true}
+  if(EKMODE&&e.button===0){const D=C.elevData(),Q=evGeo(D),g=G();let u=p[0],z=p[1];const RG=C.roofGeo(),cand=[];C.M.levels.forEach(l=>cand.push([l.z,'lv',l.id]));if(RG){cand.push([RG.zE,'m']);cand.push([RG.zF,'m'])}const sk=showKind();if(sk)cand.push([hAt(sk,Q.P(u))-g.ref,'t']);
+   let best=null,bd=12/C.pv.s;for(const c of cand){const d=Math.abs(c[0]-z);if(d<bd){bd=d;best=c}}const k={id:nidK(),v:evKey(),u,z:best?best[0]:Math.round(z*100)/100,src:best?best[1]:'m',lv:best&&best[2]};g.koten.push(k);KSEL=k.id;C.commit();return true}
+  if(KSEL&&e.button===0){KSEL=null;C.refresh(false)}}
+ return false});
+let KDRAG=null;
+C.HOOKS.move.push((e,p)=>{if(C.viewMode==='sit')return sitMove(e,p);if(KDRAG&&C.viewMode==='plan'){const k=G().koten.find(x=>x.id===KDRAG.id);if(k){k.p=C.snapPoint(p,{faces:true}).p;KDRAG.moved=true;C.renderPlan()}return true}return false});
+C.HOOKS.up.push((e,p)=>{if(C.viewMode==='sit')return sitUp(e,p);if(KDRAG){const m=KDRAG.moved;KDRAG=null;if(m)C.commit();else C.refresh(false);return true}return false});
+C.HOOKS.dbl.push((e,p)=>{if(C.viewMode==='sit'){if(DR.length){if(DR.length>1&&len(sub(DR[DR.length-1],DR[DR.length-2]))<1e-6)DR.pop();finishDR()}return true}return false});
+C.HOOKS.keys.push((e,k)=>{if(C.viewMode==='sit')return sitKey(e,k);
+ if((C.viewMode==='schnitt'||C.viewMode==='ansicht')&&k==='h'){EKMODE=!EKMODE;C.renderPlan();C.renderProps();C.say(EKMODE?'Kote setzen: auf die Höhe klicken.':'Kote setzen beendet.');return true}
+ if(k==='escape'&&EKMODE){EKMODE=false;C.renderPlan();return true}
+ if((k==='delete'||k==='backspace')&&KSEL&&!C.sel){const g=G();g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;C.commit();return true}return false});
+C.HOOKS.checks.push(()=>{const out=[],g=G();if(g.parz.length>2&&footHull().length){if(!inside())out.push(['f','Gebäude ragt über die Parzellengrenze.',null]);
+  for(const r of grenz())if(!r.ok)out.push(['f',`Grenzabstand Grenze ${r.i+1}: ${C.fm(r.d)} m statt ${C.fm(r.req)} m (${r.t==='s'?'Strassenabstand':r.gross?'grosser GA':'kleiner GA'}).`,null])}
+ const h=hoehen(),mx=bnoMax();if(h){if(h.fh&&mx.fh!=null&&h.fh.h>mx.fh+0.005)out.push(['f',`${mx.fhN} ${C.fm(h.fh.h)} m > ${C.fm(mx.fh)} m (BNO).`,null]);if(h.gh&&mx.gh!=null&&h.gh.h>mx.gh+0.005)out.push(['f',`${mx.ghN} ${C.fm(h.gh.h)} m > ${C.fm(mx.gh)} m (BNO).`,null])}
+ if(g.mass==='urs'&&!has('urs')&&(has('gew')))out.push(['w','Massgebend ist das ursprünglich gewachsene Terrain, es fehlen aber Höhenpunkte dazu. Gemessen wird gegen das gewachsene.',null]);return out});
+C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){openSit();return 'Situation 1:500 geöffnet.'}
+ let m=s.match(/^(?:bezug|±0\.00|nullpunkt|höhe ok fb eg)\s*=?\s*([0-9]+(?:[.,][0-9]+)?)/);if(m){G().ref=parseFloat(m[1].replace(',','.'));C.commit();return '±0.00 = OK FB EG = '+f2(G().ref)+' m ü. M.'}
+ if(/^(höhen|fassadenhöhe|gesamthöhe|höhe prüfen)$/.test(s)){const h=hoehen();return h?`Fassadenhöhe ${h.fh?C.fm(h.fh.h):'–'} m, Gesamthöhe ${h.gh?C.fm(h.gh.h):'–'} m (IVHB, gegen ${h.src?TN[h.src]+'es Terrain':'Annahme −0.22'}).`:'Noch kein Gebäude.'}
+ if(/^(swissalti|swissalti3d|höhen holen)$/.test(s)){alti();return 'Frage swissALTI3D ab …'}});
+C.HOOKS.start.push(()=>{G()});
+// Zugriff für Tests und andere Erweiterungen
+C.GEL={G,hAt,tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};

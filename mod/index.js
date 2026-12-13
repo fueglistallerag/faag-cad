@@ -8,3 +8,4 @@ import './austausch.js';
 import './pruefung.js';
 import './team.js';
 import './planausgabe.js';
+import './gelaende.js';
