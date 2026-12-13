@@ -39,3 +39,4 @@ import './brandschutz2.js';
 import './mengen.js';
 import './import2.js';
 import './nachweise.js';
+import './logo.js';
