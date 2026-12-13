@@ -53,6 +53,7 @@ function parseDXF(t){const L=t.split(/\r?\n/),X=[],Y=[],Z=[];const P=(x,y,z)=>{i
   if(ent)g[code]=val}
  return{X,Y,Z,fmt:'DXF ('+Object.entries(cnt).map(([k,v])=>v+' '+k).join(', ')+')'}}
 function lesen(text,name){const ext=(name||'').toLowerCase().split('.').pop();
+ for(const f of C.DTMFMT||[])if(f.text&&f.test(name,text)){const r=f.text(text,name);if(r)return r}// mod:import2 (LandXML)
  if(/^(tif|tiff|geotiff)$/.test(ext))throw new Error('GeoTIFF wird hier nicht gelesen. Bitte als XYZ exportieren (swisstopo bietet swissALTI3D auch als XYZ an; QGIS: Raster › Konvertieren › «Raster nach XYZ») oder als ESRI ASCII Grid (.asc).');
  if(/^\s*0\s*\r?\n\s*SECTION/.test(text.slice(0,200))||ext==='dxf')return parseDXF(text);
  if(ext==='asc'||/^\s*ncols\s/i.test(text.slice(0,100)))return parseASC(text);
@@ -72,21 +73,22 @@ function vorbereiten(R){const g=GEL().G();let {X,Y,Z}=R;const n0=X.length;if(n0<
  const loc=lv?(x,y)=>RT([x-o[0],y-o[1]],-rot):(x,y)=>[x,y];
  // Ausschnitt: Parzelle und Gebäude + 30 m
  const ref=[...g.parz,...H];let cut=null;if(ref.length){const b=bbox(ref.map(q=>q[0]),ref.map(q=>q[1]));cut=[b[0]-RAND,b[1]-RAND,b[2]+RAND,b[3]+RAND]}
- let L=[];for(let i=0;i<X.length;i++){const q=loc(X[i],Y[i]);if(!cut||(q[0]>=cut[0]&&q[0]<=cut[2]&&q[1]>=cut[1]&&q[1]<=cut[3]))L.push([q[0],q[1],Z[i]])}
+ let L=[];for(let i=0;i<X.length;i++){const q=loc(X[i],Y[i]);if(!cut||(q[0]>=cut[0]&&q[0]<=cut[2]&&q[1]>=cut[1]&&q[1]<=cut[3]))L.push([q[0],q[1],Z[i],i])}
  let shift=null;if(L.length<3&&cut){// Daten liegen nicht beim Gebäude: lokal → Mitte auf das Gebäude schieben
   if(lv&&!neuO&&g.o)throw new Error('Das DTM liegt nicht bei der Parzelle (LV95 '+Math.round(med(X))+' / '+Math.round(med(Y))+'). Richtiges Gebiet gewählt?');
-  const dc=[(eb[0]+eb[2])/2,(eb[1]+eb[3])/2];shift=[bc[0]-dc[0],bc[1]-dc[1]];L=[];for(let i=0;i<X.length;i++){const x=X[i]+shift[0],y=Y[i]+shift[1];if(x>=cut[0]&&x<=cut[2]&&y>=cut[1]&&y<=cut[3])L.push([x,y,Z[i]])}
+  const dc=[(eb[0]+eb[2])/2,(eb[1]+eb[3])/2];shift=[bc[0]-dc[0],bc[1]-dc[1]];L=[];for(let i=0;i<X.length;i++){const x=X[i]+shift[0],y=Y[i]+shift[1];if(x>=cut[0]&&x<=cut[2]&&y>=cut[1]&&y<=cut[3])L.push([x,y,Z[i],i])}
   note+='Lokale Koordinaten ohne Bezug: Mitte der Daten auf das Gebäude gelegt. '}
  const nCut=L.length;if(nCut<3)throw new Error('Im Ausschnitt um Parzelle/Gebäude liegen keine Punkte.');
  // Ausdünnen: Raster, Mittelwert je Zelle (gleiche Punkte fallen dabei zusammen)
  const lb=bbox(L.map(q=>q[0]),L.map(q=>q[1])),A=Math.max(1,(lb[2]-lb[0])*(lb[3]-lb[1]));let s=nCut>LIMIT?Math.sqrt(A/LIMIT):0.02,P;
- for(let it=0;it<12;it++){const M=new Map();for(const q of L){const k=Math.floor((q[0]-lb[0])/s)+'|'+Math.floor((q[1]-lb[1])/s);let m=M.get(k);if(!m)M.set(k,m=[0,0,0,0]);m[0]+=q[0];m[1]+=q[1];m[2]+=q[2];m[3]++}
-  P=[...M.values()].map(m=>[m[0]/m[3],m[1]/m[3],m[2]/m[3]]);if(P.length<=LIMIT*1.05)break;s*=1.15}
+ for(let it=0;it<12;it++){const M=new Map();for(const q of L){const k=Math.floor((q[0]-lb[0])/s)+'|'+Math.floor((q[1]-lb[1])/s);let m=M.get(k);if(!m)M.set(k,m=[0,0,0,0,q[3]]);m[0]+=q[0];m[1]+=q[1];m[2]+=q[2];m[3]++}
+  P=[...M.values()].map(m=>[m[0]/m[3],m[1]/m[3],m[2]/m[3],m[3]===1?m[4]:-1]);/* mod:import2 4. Wert = Index des Originalpunkts */if(P.length<=LIMIT*1.05)break;s*=1.15}
  // Raster leicht entzerren (gleichmässige Gitter sind für die Triangulation entartet), ±1 mm
+ const IX=P.map(q=>q[3]);// mod:import2
  P=P.map((q,i)=>[+(q[0]+((i*7919)%97/97-.5)*.002).toFixed(3),+(q[1]+((i*104729)%89/89-.5)*.002).toFixed(3),+q[2].toFixed(3)]);
  // Höhe am Gebäude (Vorschlag für ±0.00): Mittel der nächsten Punkte, gewichtet
  const nn=P.map(q=>[Math.hypot(q[0]-bc[0],q[1]-bc[1]),q[2]]).sort((a,b)=>a[0]-b[0]).slice(0,6);let sw=0,sh=0;for(const [d,z] of nn){const w=1/Math.max(d,.01)**2;sw+=w;sh+=w*z}
- return{P,n0,nCut,s:nCut>LIMIT?s:0,sys,lv,o,neuO,note,ext:[eb[2]-eb[0],eb[3]-eb[1]],zr:[zs[0],zs[2]],hBau:sh/sw,cut:!!cut,fmt:R.fmt,shift}}
+ return{P,n0,nCut,s:nCut>LIMIT?s:0,sys,lv,o,neuO,note,ext:[eb[2]-eb[0],eb[3]-eb[1]],zr:[zs[0],zs[2]],hBau:sh/sw,cut:!!cut,fmt:R.fmt,shift,IX/* mod:import2 */}}
 
 /* ---------- Dialog ---------- */
 let box=null,CUR=null;
@@ -97,12 +99,12 @@ function dlg(h){if(!box){box=document.createElement('div');box.id='dtmx';documen
   document.head.appendChild(st);box.addEventListener('click',klick)}
  box.innerHTML=`<div>${h}</div>`;box.style.display='flex'}
 const zu=()=>{if(box)box.style.display='none'};
-function eingabe(){let i=$('#dtmfile');if(!i){i=document.createElement('input');i.type='file';i.id='dtmfile';i.accept='.xyz,.txt,.csv,.asc,.dxf,.tif,.tiff';i.style.display='none';document.body.appendChild(i);
+function eingabe(){let i=$('#dtmfile');if(!i){i=document.createElement('input');i.type='file';i.id='dtmfile';i.accept='.xyz,.txt,.csv,.asc,.dxf,.tif,.tiff,.xml,.landxml,.dwg';/* mod:import2 */i.style.display='none';document.body.appendChild(i);
   i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.value='';if(f)oeffnen(f)})}return i}
 function waehlen(){eingabe().click()}
 async function oeffnen(file){C.say('Lese DTM «'+esc(file.name)+'» …');dlg(`<h3>DTM laden</h3><p>Lese «${esc(file.name)}» (${(file.size/1048576).toFixed(1)} MB) …</p>`);
  await new Promise(r=>setTimeout(r,20));
- try{const txt=await file.text();CUR=Object.assign(vorbereiten(lesen(txt,file.name)),{name:file.name});vorschau()}
+ try{const fx=(C.DTMFMT||[]).find(f=>f.datei&&f.test(file.name,''));const R=fx?await fx.datei(file):lesen(await file.text(),file.name);CUR=Object.assign(vorbereiten(R),{name:file.name,R});vorschau()}// mod:import2 R (Dreiecke), DWG
  catch(e){CUR=null;dlg(`<h3>DTM laden</h3><p class="warn">${esc(e&&e.message||e)}</p><div class="btns"><button class="ib" data-dtm="zu">Schliessen</button></div>`);C.say('DTM: '+esc(e&&e.message||e))}}
 function vorschau(){const X=CUR,g=GEL().G(),def=Math.abs(g.ref-452.30)<1e-6,ref=def?X.hBau:g.ref;
  const rows=[['Datei',esc(X.name)+' · '+esc(X.fmt)],['Punkte',X.n0.toLocaleString('de-CH')+' gelesen'+(X.cut?', '+X.nCut.toLocaleString('de-CH')+' im Ausschnitt (Parzelle/Gebäude + '+RAND+' m)':'')+', übernommen '+X.P.length.toLocaleString('de-CH')+(X.s?' (ausgedünnt, Raster ≈ '+f1(X.s)+' m)':'')],
@@ -120,11 +122,12 @@ function klick(e){const b=e.target.closest('[data-dtm]');if(!b){if(e.target===bo
 function uebernehmen(X,{kind='gew',ref,hl=true}={}){if(!X)return'Kein DTM gelesen.';const g=GEL().G();
  if(X.lv&&X.neuO&&!g.o)g.o=X.o;
  g.tp[kind]=X.P.map(q=>q.slice());if(isFinite(ref))g.ref=Math.round(ref*100)/100;
+ for(const f of C.HOOKS.dtmUebernehmen||[])f(X,g,kind);// mod:import2 (Dreiecke aus LandXML)
  g.dtm={name:X.name,fmt:X.fmt,kind,n0:X.n0,n:X.P.length,ext:X.ext,zr:X.zr,sys:X.sys,hl:!!hl,am:new Date().toISOString().slice(0,10)};
  C.commit();
  return'DTM übernommen als '+TN[kind]+': '+X.P.length.toLocaleString('de-CH')+' Punkte (von '+X.n0.toLocaleString('de-CH')+'), Ausdehnung '+f1(X.ext[0])+' × '+f1(X.ext[1])+' m, Höhen '+f2(X.zr[0])+'–'+f2(X.zr[1])+' m ü. M., ±0.00 = '+f2(g.ref)+'. Fassade, Schnitt und 3D zeigen das Terrain.'}
 // ohne Datei (Befehl, KI, Test): Text direkt
-function ausText(text,name,opt){return uebernehmen(Object.assign(vorbereiten(lesen(text,name||'dtm.xyz')),{name:name||'dtm.xyz'}),opt)}
+function ausText(text,name,opt){const R=lesen(text,name||'dtm.xyz');return uebernehmen(Object.assign(vorbereiten(R),{name:name||'dtm.xyz',R}),opt)}// mod:import2 R
 
 /* ---------- Höhenlinien im Grundriss (Erdgeschoss), unter den Bauteilen ---------- */
 function hlKind(){const g=GEL().G(),d=g.dtm;if(!d||!d.hl)return null;for(const k of ['neu','gew','urs'])if((g.tp[k]||[]).length>2)return k;return null}
