@@ -1,0 +1,271 @@
+// 2D-Zeichnen im Grundriss (Linie, Polylinie, Bogen, Kreis, Rechteck, Schraffur, Text mit Hinweislinie)
+// und Symbol-Bibliothek (Sanitär, Küche, Möbel, Elektro, Parkplätze). Je Geschoss, in Metern,
+// mit Phasen und Varianten über C.KINDS/C.XK. Werkzeuge «Zeichnen» (L) und «Symbol» (Y).
+const C=window.CAD;
+const KZ='zeich',KS='symb';
+C.KINDS.push(KZ,KS);
+C.XK.push({k:KZ,pre:'ZE',name:'2D-Zeichnung'},{k:KS,pre:'ZS',name:'Symbol'});
+C.HOOKS.dxf=C.HOOKS.dxf||[];
+// Gespeicherte Modelle ohne die neuen Listen ergänzen (der Kern baut die Ansicht vor HOOKS.start)
+try{const s=localStorage.getItem('bzcad-proto-v4');if(s){const m=JSON.parse(s);if(m&&m.store&&(!m.store[KZ]||!m.store[KS])){m.store[KZ]=m.store[KZ]||[];m.store[KS]=m.store[KS]||[];localStorage.setItem('bzcad-proto-v4',JSON.stringify(m))}}}catch(e){}
+C.HOOKS.start.push(()=>{const M=C.M;if(M.store){M.store[KZ]=M.store[KZ]||[];M.store[KS]=M.store[KS]||[]}M[KZ]=M[KZ]||[];M[KS]=M[KS]||[]});
+
+/* ---------- Grundlagen ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=v=>Math.hypot(v[0],v[1]);
+const esc=s=>C.esc(s),fm=x=>C.fm(x),$=s=>document.querySelector(s);
+const SW=[.13,.18,.25,.35,.5,.7];// SIA 400 Strichstärken mm
+const LA=[['voll','voll'],['strich','gestrichelt'],['strichpunkt','strichpunktiert']];
+const SUB=[['linie','Linie','2 Punkte'],['pline','Polylinie','Punkte, Doppelklick/Enter = fertig'],['bogen','Bogen','Anfang, Punkt auf dem Bogen, Ende'],['kreis','Kreis','Mitte, dann Radius'],['rechteck','Rechteck','2 Ecken'],['schraff','Schraffur','Fläche umfahren, Enter = fertig'],['text','Text mit Hinweislinie','Pfeilspitze, Knick, Text']];
+const SCH=[['beton','Beton'],['mauer','Backstein'],['daemm','Wärmedämmung'],['holz','Holz'],['glas','Glas'],['ub','Unterlagsboden'],['diag','Schraffur 45°'],['kreuz','Kreuzschraffur'],['punkte','Punkte (Kies/Sand)'],['grau','Grau voll'],['leer','ohne Füllung']];
+const st={zt:'linie',la:'voll',sw:.25,sch:'diag',sym:'wc',rot:0,mir:false,pts:[],cur:null,snap:null,drag:null};
+
+/* ---------- Geometrie der Zeichenelemente ---------- */
+function circ3(a,b,c){const d=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]));if(Math.abs(d)<1e-9)return null;
+ const A=a[0]**2+a[1]**2,B=b[0]**2+b[1]**2,Cc=c[0]**2+c[1]**2;const ux=(A*(b[1]-c[1])+B*(c[1]-a[1])+Cc*(a[1]-b[1]))/d,uy=(A*(c[0]-b[0])+B*(a[0]-c[0])+Cc*(b[0]-a[0]))/d;return[[ux,uy],len(sub(a,[ux,uy]))]}
+function arcPts(a,m,b,n=48){const cc=circ3(a,m,b);if(!cc)return[a,b];const [c,r]=cc,an=p=>Math.atan2(p[1]-c[1],p[0]-c[0]);const a0=an(a),am=an(m),a1=an(b);const TP=2*Math.PI,norm=x=>((x%TP)+TP)%TP;
+ let sw=norm(a1-a0);if(norm(am-a0)>sw)sw=sw-TP;const o=[];for(let i=0;i<=n;i++){const t=a0+sw*i/n;o.push([c[0]+r*Math.cos(t),c[1]+r*Math.sin(t)])}return o}
+function circPts(c,r,n=64){const o=[];for(let i=0;i<n;i++){const t=i/n*2*Math.PI;o.push([c[0]+r*Math.cos(t),c[1]+r*Math.sin(t)])}return o}
+// Liste von [Punkte, geschlossen]
+function geoZ(e){const p=e.pts;
+ if(e.t==='linie')return[[p,false]];
+ if(e.t==='pline')return[[p,!!e.zu]];
+ if(e.t==='bogen')return[[arcPts(p[0],p[1],p[2]),false]];
+ if(e.t==='kreis')return[[circPts(p[0],len(sub(p[1],p[0]))),true]];
+ if(e.t==='rechteck'){const [a,c]=p;return[[[a,[c[0],a[1]],c,[a[0],c[1]]],true]]}
+ if(e.t==='schraff')return[[p,true]];
+ if(e.t==='text')return[[p,false]];
+ return[]}
+
+/* ---------- Symbole (lokal: x nach rechts, y von der Wand weg in den Raum) ---------- */
+const WE=0xfafafa,KU=0xeeeeec,HO=0xc8a27a,TX=0x8a9bb0,BW=0xf4f1ea;
+const R=(x,y,w,h,thin,rr)=>['r',x,y,w,h,thin,rr||0],L=(pts,zu,thin)=>['l',pts,zu,thin],E=(cx,cy,rx,ry,thin)=>['e',cx,cy,rx,ry,thin],Tt=(x,y,s,h)=>['t',x,y,s,h],F=pts=>['f',pts];
+const BX=(x0,y0,x1,y1,z0,z1,c)=>['b',x0,y0,x1,y1,z0,z1,c],EX=(cx,cy,rx,ry,z0,z1,c)=>['e',cx,cy,rx,ry,z0,z1,c];
+function bett(w){const pil=w<1.2?[R(.1,.07,w-.2,.32,1,.06)]:[R(.08,.07,w/2-.12,.32,1,.06),R(w/2+.04,.07,w/2-.12,.32,1,.06)];return[R(0,0,w,2),...pil,L([[0,.55],[w,.55]],0,1),L([[w,.55],[w-.3,.8]],0,1)]}
+function bett3(w){return[BX(0,0,w,2,0,.42,HO),BX(.03,.03,w-.03,1.97,.42,.5,BW),...(w<1.2?[BX(.1,.07,w-.1,.39,.5,.58,WE)]:[BX(.08,.07,w/2-.04,.39,.5,.58,WE),BX(w/2+.04,.07,w-.08,.39,.5,.58,WE)])]}
+function tisch(tw,td,n){const cd=.4,g=.02,d=cd+g+td+g+cd,o=[],o3=[],cw=.42,sp=tw/n;
+ for(let i=0;i<n;i++){const x=sp*i+(sp-cw)/2;o.push(R(x,0,cw,cd,1,.04),R(x,d-cd,cw,cd,1,.04));o3.push(BX(x,.02,x+cw,cd,.42,.46,HO),BX(x,0,x+cw,.05,.46,.85,HO),BX(x,d-cd,x+cw,d-.02,.42,.46,HO),BX(x,d-.05,x+cw,d,.46,.85,HO))}
+ o.push(R(0,cd+g,tw,td));const y0=cd+g,y1=cd+g+td;o3.push(BX(0,y0,tw,y1,.72,.76,HO));for(const [x,y] of [[.05,y0+.05],[tw-.1,y0+.05],[.05,y1-.1],[tw-.1,y1-.1]])o3.push(BX(x,y,x+.05,y+.05,0,.72,HO));
+ return{w:tw,d,draw:()=>o,b3:()=>o3}}
+const t4=tisch(1.2,.8,2),t6=tisch(1.8,.9,3);
+const SYM={
+ wc:{g:'Sanitär',n:'WC (wandhängend)',w:.38,d:.56,draw:()=>[R(.04,0,.3,.12),E(.19,.34,.18,.22),E(.19,.36,.12,.15,1)],b3:()=>[BX(.04,0,.34,.12,.2,.82,WE),EX(.19,.34,.18,.22,.22,.42,WE)]},
+ lavabo:{g:'Sanitär',n:'Lavabo 60',w:.6,d:.48,draw:()=>[R(0,0,.6,.48,0,.06),E(.3,.27,.22,.15,1),['c',.3,.07,.025,1]],b3:()=>[BX(0,0,.6,.48,.7,.85,WE)]},
+ dusche:{g:'Sanitär',n:'Dusche 90/90',w:.9,d:.9,draw:()=>[R(0,0,.9,.9),L([[0,0],[.9,.9]],0,1),L([[.9,0],[0,.9]],0,1),['c',.45,.45,.04,1]],b3:()=>[BX(0,0,.9,.9,0,.04,WE)]},
+ wanne:{g:'Sanitär',n:'Badewanne 170/75',w:1.7,d:.75,draw:()=>[R(0,0,1.7,.75),R(.07,.07,1.56,.61,1,.2),['c',.22,.375,.03,1]],b3:()=>[BX(0,0,1.7,.75,0,.58,WE)]},
+ wm:{g:'Sanitär',n:'Waschmaschine',w:.6,d:.6,draw:()=>[R(0,0,.6,.6),['c',.3,.32,.2,1],Tt(.3,.32,'WM',.11)],b3:()=>[BX(0,0,.6,.6,0,.85,WE)]},
+ tu:{g:'Sanitär',n:'Tumbler',w:.6,d:.6,draw:()=>[R(0,0,.6,.6),['c',.3,.32,.2,1],Tt(.3,.32,'TU',.11)],b3:()=>[BX(0,0,.6,.6,0,.85,WE)]},
+ kueche:{g:'Küche',n:'Küchenkombination',w:2.4,d:.6,vw:1,draw:(w)=>{const o=[R(0,0,w,.6),L([[0,.56],[w,.56]],0,1)];if(w>=1.2)o.push(R(.65,.08,.5,.4,1,.05),['c',.9,.04,.02,1]);if(w>=1.8){const x=w-.6;o.push(R(x+.03,.05,.54,.48,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(['c',x+.03+a,.05+b-.02,r,1])}return o},b3:(w)=>[BX(0,.05,w,.6,0,.86,KU),BX(0,0,w,.6,.86,.9,0x9a9a96)]},
+ ks:{g:'Küche',n:'Kühlschrank (hoch)',w:.6,d:.6,draw:()=>[R(0,0,.6,.6),Tt(.3,.3,'KS',.13)],b3:()=>[BX(0,0,.6,.6,0,2.1,KU)]},
+ hs:{g:'Küche',n:'Hochschrank',w:.6,d:.6,draw:()=>[R(0,0,.6,.6),L([[0,0],[.6,.6]],0,1),L([[.6,0],[0,.6]],0,1)],b3:()=>[BX(0,0,.6,.6,0,2.1,KU)]},
+ bett90:{g:'Möbel',n:'Bett 90/200',w:.9,d:2,draw:()=>bett(.9),b3:()=>bett3(.9)},
+ bett160:{g:'Möbel',n:'Bett 160/200',w:1.6,d:2,draw:()=>bett(1.6),b3:()=>bett3(1.6)},
+ bett180:{g:'Möbel',n:'Bett 180/200',w:1.8,d:2,draw:()=>bett(1.8),b3:()=>bett3(1.8)},
+ tisch4:{g:'Möbel',n:'Tisch 120/80, 4 Stühle',w:t4.w,d:t4.d,draw:t4.draw,b3:t4.b3},
+ tisch6:{g:'Möbel',n:'Tisch 180/90, 6 Stühle',w:t6.w,d:t6.d,draw:t6.draw,b3:t6.b3},
+ sofa:{g:'Möbel',n:'Sofa 220',w:2.2,d:.9,draw:()=>[R(0,0,2.2,.9,0,.04),L([[.2,.2],[2,.2]],0,1),L([[.2,.2],[.2,.9]],0,1),L([[2,.2],[2,.9]],0,1),L([[1.1,.2],[1.1,.9]],0,1)],b3:()=>[BX(.2,.2,2,.9,0,.42,TX),BX(0,0,2.2,.2,0,.8,TX),BX(0,.2,.2,.9,0,.6,TX),BX(2,.2,2.2,.9,0,.6,TX)]},
+ schrank:{g:'Möbel',n:'Schrank',w:1.2,d:.6,vw:1,draw:(w)=>[R(0,0,w,.6),L([[0,.6],[w,0]],0,1)],b3:(w)=>[BX(0,0,w,.6,0,2.2,0xf2f0ec)]},
+ steckdose:{g:'Elektro',n:'Steckdose',el:1,draw:(s)=>{const r=s*.3,cy=s*.35,a=[];for(let i=0;i<=16;i++){const t=Math.PI*i/16;a.push([s/2+r*Math.cos(t),cy+r*Math.sin(t)])}return[L([[s/2,0],[s/2,cy]],0),L(a,1)]}},
+ schalter:{g:'Elektro',n:'Schalter',el:1,draw:(s)=>[['c',s/2,s*.6,s*.18,0],L([[s/2+s*.13,s*.47],[s*.9,s*.08]],0)]},
+ lampe:{g:'Elektro',n:'Leuchte (Decke)',el:1,draw:(s)=>{const c=s/2,r=s*.4,k=r*.707;return[['c',c,c,r,0],L([[c-k,c-k],[c+k,c+k]],0),L([[c+k,c-k],[c-k,c+k]],0)]}},
+ verteiler:{g:'Elektro',n:'Elektroverteilung',el:1,draw:(s)=>[R(0,0,s*1.4,s*.5),F([[0,0],[s*1.4,0],[0,s*.5]])]},
+ pp:{g:'Parkplätze',n:'Parkplatz Auto 2.50×5.00 (VSS)',w:2.5,d:5,draw:()=>[R(0,0,2.5,5),R(.35,.3,1.8,4.4,1,.4),L([[.45,1.5],[2.05,1.5]],0,1),L([[.45,3.7],[2.05,3.7]],0,1)]},
+ velo:{g:'Parkplätze',n:'Veloabstellplatz 0.60×1.80',w:.6,d:1.8,draw:()=>[R(0,0,.6,1.8,1),['c',.3,.38,.3,1],['c',.3,1.42,.3,1],L([[.3,.38],[.3,1.0],[.3,1.42]],0,1)]}
+};
+const symSize=e=>{const S=SYM[e.s];if(!S)return[.5,.5];if(S.el){const s=Math.max(.12,C.pm(4));return[S.n.startsWith('Elektroverteilung')?s*1.4:s,S.n.startsWith('Elektroverteilung')?s*.5:s]}return[S.vw&&e.w?e.w:S.w,S.d]};
+function symXf(e){const [w,d]=symSize(e),a=(e.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1;
+ return q=>{const x=m*(q[0]-w/2),y=d/2-q[1];return[e.p[0]+c*x-s*y,e.p[1]+s*x+c*y]}}
+function rrect(x,y,w,h,r){if(!r)return[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];r=Math.min(r,w/2,h/2);const o=[];const cs=[[x+w-r,y+r,-90],[x+w-r,y+h-r,0],[x+r,y+h-r,90],[x+r,y+r,180]];
+ for(const [cx,cy,a0] of cs)for(let i=0;i<=4;i++){const t=(a0+i*22.5)*Math.PI/180;o.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return o}
+function ell(cx,cy,rx,ry,n=40){const o=[];for(let i=0;i<n;i++){const t=i/n*2*Math.PI;o.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)])}return o}
+// Symbol in Weltkoordinaten: [{pts,zu,thin,fill}] und Texte
+function geoS(e){const S=SYM[e.s];if(!S)return{L:[],T:[]};const [w,d]=symSize(e),X=symXf(e),o=[],tx=[];
+ for(const q of S.draw(S.el?w:w,d)){
+  if(q[0]==='r')o.push({pts:rrect(q[1],q[2],q[3],q[4],q[6]).map(X),zu:1,thin:q[5]});
+  else if(q[0]==='l')o.push({pts:q[1].map(X),zu:!!q[2],thin:q[3]});
+  else if(q[0]==='e')o.push({pts:ell(q[1],q[2],q[3],q[4]).map(X),zu:1,thin:q[5]});
+  else if(q[0]==='c')o.push({pts:ell(q[1],q[2],q[3],q[3],32).map(X),zu:1,thin:q[4]});
+  else if(q[0]==='f')o.push({pts:q[1].map(X),zu:1,fill:1});
+  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4]})}
+ return{L:o,T:tx,box:[[0,0],[w,0],[w,d],[0,d]].map(X)}}
+
+/* ---------- Zeichnen ---------- */
+function dash(la){const T=C.T;return la==='strich'?` stroke-dasharray="${T(3).toFixed(2)} ${T(1.5).toFixed(2)}"`:la==='strichpunkt'?` stroke-dasharray="${T(6).toFixed(2)} ${T(1).toFixed(2)} ${T(.4).toFixed(2)} ${T(1).toFixed(2)}"`:''}
+function patDefs(){const k=C.ppmm(),H=C.HATCH;let s='';
+ const lin=(id,a,ang,col,w,cross,bg)=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${ang})"><rect width="${a}" height="${a}" fill="${bg||'#fff'}"/><line x1="0" y1="0" x2="0" y2="${a}" stroke="${col}" stroke-width="${w}"/>${cross?`<line x1="0" y1="0" x2="${a}" y2="0" stroke="${col}" stroke-width="${w}"/>`:''}</pattern>`;
+ for(const [m] of SCH){const h=H[m];const id='zh_'+m;
+  if(h){const a=Math.max(3,h.a?h.a*k:3),w=Math.max(.5,(h.st||.13)*k);if(h.m==='kreuz')s+=lin(id,a,h.w||45,h.s,w,1,h.g);else if(h.m==='linie')s+=lin(id,a,h.w||45,h.s,w,0,h.g);else if(h.m==='quer')s+=lin(id,a,0,h.s,w,0,h.g)}
+  else if(m==='diag')s+=lin(id,Math.max(3,1.5*k),45,'#111',Math.max(.5,.13*k));
+  else if(m==='kreuz')s+=lin(id,Math.max(3,1.8*k),45,'#111',Math.max(.5,.13*k),1);
+  else if(m==='punkte'){const a=Math.max(3,1.2*k),r=Math.max(.5,.15*k);s+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${a}" height="${a}"><rect width="${a}" height="${a}" fill="#fff"/><circle cx="${a/4}" cy="${a/4}" r="${r}" fill="#111"/><circle cx="${a*3/4}" cy="${a*3/4}" r="${r*.8}" fill="#111"/></pattern>`}}
+ return'<defs>'+s+'</defs>'}
+function fillOf(m){const h=C.HATCH[m];if(m==='leer')return'none';if(m==='grau')return'#c8c8c8';if(h&&h.m==='voll')return h.g;return`url(#zh_${m})`}
+const colOf=(e,isS)=>isS?'#0a84ff':(C.phCol(e)||'#111');
+const D=pts=>pts.map((q,i)=>(i?'L':'M')+C.P(q)).join('');
+function textSvg(e,col){const p=e.pts,fs=C.T(e.h||2.5);let o='';const ar=C.pm(2.2);
+ if(p.length>=2){o+=`<path d="${D(p)}" fill="none" stroke="${col}" stroke-width="${C.lw(e.sw||.18)}"/>`;
+  const u=sub(p[0],p[1]),L0=len(u);if(L0>1e-6){const v=mul(u,1/L0),n=[-v[1],v[0]],b=sub(p[0],mul(v,ar));o+=`<polygon points="${C.PL([p[0],add(b,mul(n,ar*.3)),sub(b,mul(n,ar*.3))])}" fill="${col}"/>`}}
+ const tp=p[p.length-1],q=C.W2S(tp),right=p.length<2||tp[0]>=p[p.length-2][0];
+ o+=`<text x="${(q[0]+(right?1:-1)*C.T(.8)).toFixed(2)}" y="${(q[1]+fs*.35).toFixed(2)}" font-size="${fs.toFixed(2)}" font-family="${C.FONT}" fill="${col}" text-anchor="${right?'start':'end'}">${esc(e.txt||'')}</text>`;return o}
+function drawZ(e,isS){const col=colOf(e,isS);let o='';
+ if(e.t==='text')o+=textSvg(e,col);
+ else for(const [pts,zu] of geoZ(e)){const d=D(pts)+(zu?'Z':'');
+  if(e.t==='schraff')o+=`<path d="${d}" fill="${fillOf(e.sch||'diag')}" stroke="none"/>`;
+  if(e.t!=='schraff'||(e.rand!==false))o+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${C.lw(e.sw||.25)}"${dash(e.la)} stroke-linejoin="round"/>`}
+ // Trefferfläche
+ const hit=e.t==='schraff'?`<path data-id="${e.id}" d="${D(e.pts)}Z" fill="transparent" stroke="transparent" stroke-width="10"/>`:geoZ(e).map(([pts,zu])=>`<path data-id="${e.id}" d="${D(pts)}${zu?'Z':''}" fill="none" stroke="transparent" stroke-width="10" pointer-events="stroke"/>`).join('');
+ let tb='';if(e.t==='text'){const q=C.W2S(e.pts[e.pts.length-1]),fs=C.T(e.h||2.5),w=Math.max(20,(e.txt||'').length*fs*.55),right=e.pts.length<2||e.pts[e.pts.length-1][0]>=e.pts[e.pts.length-2][0];tb=`<rect data-id="${e.id}" x="${right?q[0]:q[0]-w}" y="${q[1]-fs}" width="${w}" height="${fs*1.4}" fill="transparent"/>`}
+ return o+hit+tb}
+function drawS(e,isS){const G=geoS(e),col=colOf(e,isS);let o=`<g data-sym="${e.s}">`;
+ o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
+ for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
+  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${col}" stroke-width="${C.lw(l.thin?.13:.25)}" stroke-linejoin="round" pointer-events="none"/>`}
+ for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}
+ return o+'</g>'}
+const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
+const isMine=id=>id&&(id.startsWith('ZE')||id.startsWith('ZS'));
+function preview(){if(!st.cur||!((C.tool==='zeichnen')||(C.tool==='symbol')))return'';let o='<g class="grip hint" pointer-events="none">';const cur=st.cur;
+ if(st.snap&&st.snap.kind){const c=C.W2S(cur);o+=`<rect x="${c[0]-5}" y="${c[1]-5}" width="10" height="10" fill="none" stroke="#e5484d" stroke-width="1.5"/>`}
+ if(C.tool==='symbol'){o+=drawS({id:'_',s:st.sym,p:cur,rot:st.rot,mir:st.mir,w:SYM[st.sym]&&SYM[st.sym].w},false).replace(/data-id="_"/,'');return o+'</g>'}
+ const p=st.pts.concat([cur]);if(st.pts.length){const t=st.zt;let e={t,pts:p,la:st.la,sw:st.sw,sch:st.sch,txt:'Text',h:2.5};
+  if(t==='bogen'&&p.length===2)e={t:'linie',pts:p,la:st.la,sw:st.sw};if(t==='text')e.pts=p;
+  o+=drawZ(Object.assign({id:'_'},e),true).replace(/data-id="_"/g,'')}
+ return o+'</g>'}
+C.HOOKS.planDraw.push(lv=>{const M=C.M;let o=patDefs();
+ for(const e of (M[KZ]||[]).filter(e=>e.lv===lv&&e.t==='schraff'))o+=drawZ(e,C.sel===e.id||C.hl.has(e.id));
+ for(const e of (M[KS]||[]).filter(e=>e.lv===lv))o+=drawS(e,C.sel===e.id||C.hl.has(e.id));
+ for(const e of (M[KZ]||[]).filter(e=>e.lv===lv&&e.t!=='schraff'))o+=drawZ(e,C.sel===e.id||C.hl.has(e.id));
+ const s=C.sel&&C.findAny(C.sel);
+ if(s&&isMine(C.sel)&&s.lv===lv){if(s.pts)o+=s.pts.map((q,i)=>grip(q,i)).join('');else if(s.p)o+=grip(s.p,'m',1)}
+ return o+preview()});
+
+/* ---------- Fang ---------- */
+function mySnap(p,e,ignore){const tol=10/C.pv.s;let best=null,bd=tol;const lv=C.M.cur;
+ for(const z of C.M[KZ]||[]){if(z.lv!==lv||z===ignore)continue;const c=z.t==='kreis'?[z.pts[0]]:z.pts.slice();if(z.t==='rechteck'){const [a,b]=z.pts;c.push([a[0],b[1]],[b[0],a[1]])}for(const q of c){const d=len(sub(q,p));if(d<bd){bd=d;best=q}}}
+ for(const s of C.M[KS]||[]){if(s.lv!==lv||s===ignore)continue;for(const q of geoS(s).box){const d=len(sub(q,p));if(d<bd){bd=d;best=q}}}
+ if(best)return{p:[...best],kind:'pt'};
+ const sn=C.snapPoint(p,{faces:true,ends:true});let q=sn.p;
+ const prev=st.drag&&st.drag.fix?st.drag.fix:st.pts[st.pts.length-1];
+ if(prev&&!sn.kind&&!(e&&e.altKey)&&C.tool!=='symbol'){const d=sub(q,prev),an=Math.atan2(d[1],d[0]),s=Math.PI/4,r=Math.round(an/s)*s;if(Math.abs(an-r)<.12){const Ln=Math.round(len(d)/C.gs())*C.gs();q=add(prev,[Math.cos(r)*Ln,Math.sin(r)*Ln])}}
+ return{p:q,kind:sn.kind}}
+
+/* ---------- Werkzeuge ---------- */
+C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol','Symbol','Y','<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
+let lastTool=null;
+function hint(t){const h=$('#hint');if(!h)return;h.textContent=t;h.style.opacity=1;clearTimeout(hint.tm);hint.tm=setTimeout(()=>{h.style.opacity=0},9000)}
+function zHint(){if(C.tool==='zeichnen'){const s=SUB.find(x=>x[0]===st.zt);hint(s[1]+': '+(st.pts.length?st.pts.length+' Punkt(e) · ':'')+s[2]+' · Esc bricht ab · Alt = freier Winkel')}
+ else if(C.tool==='symbol')hint((SYM[st.sym]?SYM[st.sym].n:'Symbol')+': klicken = setzen · Leertaste oder R = drehen 90° · rechts anderes Symbol wählen')}
+C.HOOKS.toolOpt.push(tool=>{if(tool!==lastTool){st.pts=[];st.cur=null;st.snap=null;lastTool=tool;setTimeout(()=>{if(tool==='zeichnen'||tool==='symbol')zHint();if(!C.sel)C.renderProps()},0)}
+ if(tool==='zeichnen'){let h='<div class="zsub">'+SUB.map(s=>`<button class="tpl ${s[0]===st.zt?'on':''}" data-zt="${s[0]}" title="${s[1]}: ${s[2]}">${s[0]==='text'?'Text':s[1]}</button>`).join('')+'</div>';
+  h+=`<div class="zrow"><select data-zo="la" title="Linienart">${LA.map(l=>`<option value="${l[0]}" ${l[0]===st.la?'selected':''}>${l[1]}</option>`).join('')}</select><select data-zo="sw" title="Strichstärke SIA 400">${SW.map(w=>`<option value="${w}" ${w===st.sw?'selected':''}>${w.toFixed(2)} mm</option>`).join('')}</select></div>`;
+  if(st.zt==='schraff')h+=`<div class="zrow"><select data-zo="sch" title="Schraffur">${SCH.map(s=>`<option value="${s[0]}" ${s[0]===st.sch?'selected':''}>${s[1]}</option>`).join('')}</select></div>`;
+  return h}
+ if(tool==='symbol')return`<h4>Symbol</h4><p class="sub">${esc(SYM[st.sym].n)}${st.rot?' · '+st.rot+'°':''}${st.mir?' · gespiegelt':''}</p><div class="seg"><button data-zr="1">Drehen 90°</button><button data-zm="1">Spiegeln</button></div><p class="sub">Auswahl rechts in der Palette.</p>`;
+});
+$('#topt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.zt){st.zt=b.dataset.zt;st.pts=[];C.toolOpt();zHint();C.renderPlan()}
+ if(b.dataset.zr){st.rot=(st.rot+90)%360;C.toolOpt();C.renderPlan()}
+ if(b.dataset.zm){st.mir=!st.mir;C.toolOpt();C.renderPlan()}});
+$('#topt').addEventListener('change',e=>{const k=e.target.dataset.zo;if(!k)return;st[k]=k==='sw'?+e.target.value:e.target.value;e.target.blur();C.toolOpt();
+ const s=C.sel&&isMine(C.sel)&&C.findAny(C.sel);if(s&&s.t){if(k==='sch'&&s.t!=='schraff'){}else{s[k]=st[k];C.commit()}}});
+
+function mk(o){const e=Object.assign({id:C.nid('ZE'),lv:C.M.cur},o);C.M[KZ].push(e);C.commit();return e}
+function finish(){const t=st.zt,p=st.pts;
+ if((t==='pline'&&p.length>=2)||(t==='schraff'&&p.length>=3)){const e=mk({t,pts:p.slice(),la:st.la,sw:t==='schraff'?Math.min(st.sw,.25):st.sw,...(t==='schraff'?{sch:st.sch}:{})});st.pts=[];zHint();C.say((t==='schraff'?'Schraffur':'Polylinie')+' gezeichnet. Mit Wählen anklicken = ändern.');return e}
+ st.pts=[];C.renderPlan();zHint()}
+function clickZ(q,e){const t=st.zt,p=st.pts;
+ if(p.length&&len(sub(q,p[p.length-1]))<1e-4&&!(t==='pline'||t==='schraff'))return;
+ if((t==='pline'||t==='schraff')&&p.length>=2&&len(sub(q,p[0]))<8/C.pv.s){if(t==='pline'){const el=mk({t,pts:p.slice(),zu:true,la:st.la,sw:st.sw});st.pts=[];return}return finish()}
+ if((t==='pline'||t==='schraff')&&p.length&&len(sub(q,p[p.length-1]))<1e-4)return finish();
+ p.push(q);const need={linie:2,bogen:3,kreis:2,rechteck:2,text:3}[t];
+ if(need&&p.length>=need){const pts=p.slice();st.pts=[];
+  if(t==='kreis'&&len(sub(pts[1],pts[0]))<.005)return;
+  if(t==='rechteck'&&(Math.abs(pts[0][0]-pts[1][0])<.005||Math.abs(pts[0][1]-pts[1][1])<.005))return;
+  if(t==='bogen'&&!circ3(...pts)){C.say('Die drei Punkte liegen auf einer Geraden.');return}
+  const el=mk(t==='text'?{t,pts,txt:'Text',h:2.5,sw:.18}:{t,pts,la:st.la,sw:st.sw});
+  if(t==='text'){C.setTool('sel');C.select(el.id);setTimeout(()=>{const i=$('#props [data-zk="txt"]');if(i){i.focus();i.select()}},30)}}
+ zHint();C.renderPlan()}
+function setSym(q){const S=SYM[st.sym];const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:q,rot:st.rot,mir:st.mir};if(S.vw)e.w=S.w;C.M[KS].push(e);C.commit();C.say(S.n+' gesetzt. Mit Wählen anklicken = drehen, spiegeln, verschieben.')}
+
+C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
+ const g=e.target.closest&&e.target.closest('[data-zg]');
+ if(g&&e.button===0&&C.sel&&isMine(C.sel)){const el=C.findAny(C.sel);const i=g.dataset.zg;C.svg.setPointerCapture(e.pointerId);
+  st.drag={el,i,p0:p,o:JSON.parse(JSON.stringify(el)),fix:i==='m'||!el.pts?null:(el.pts[(+i)-1]||null),moved:false};return true}
+ if(C.tool==='sel'&&e.button===0&&!e.shiftKey){const id=C.hitId(e);if(isMine(id)&&!(C.hl.size>1&&C.hl.has(id))){const el=C.findAny(id);C.select(id);C.svg.setPointerCapture(e.pointerId);st.drag={el,i:'all',p0:p,o:JSON.parse(JSON.stringify(el)),moved:false};return true}return false}
+ if(C.tool!=='zeichnen'&&C.tool!=='symbol')return false;
+ if(e.button!==0)return false;
+ const s=mySnap(p,e);if(C.tool==='symbol'){setSym(s.p);return true}
+ clickZ(s.p,e);return true});
+C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
+ if(st.drag){const d=st.drag,el=d.el;let q;
+  if(d.i==='all'||d.i==='m'){let v=sub(p,d.p0);v=[Math.round(v[0]/C.gs())*C.gs(),Math.round(v[1]/C.gs())*C.gs()];if(len(v)<1e-6&&!d.moved)return true;
+   if(d.o.pts)el.pts=d.o.pts.map(x=>add(x,v));if(d.o.p)el.p=add(d.o.p,v);d.moved=true}
+  else{q=mySnap(p,e,el).p;const i=+d.i;if(el.t==='kreis'&&i===0){const v=sub(q,d.o.pts[0]);el.pts=d.o.pts.map(x=>add(x,v))}else el.pts[i]=q;d.moved=true}
+  C.renderPlan();return true}
+ if(C.tool!=='zeichnen'&&C.tool!=='symbol')return false;
+ const s=mySnap(p,e);st.cur=s.p;st.snap=s;C.renderPlan();return true});
+C.HOOKS.up.push((e,p)=>{if(!st.drag)return false;const d=st.drag;st.drag=null;if(d.moved)C.commit();else C.refresh();return true});
+C.HOOKS.dbl.push((e,p)=>{if(C.tool!=='zeichnen')return false;if(st.zt==='pline'||st.zt==='schraff'){// Doppelklick setzt zwei Punkte am selben Ort
+ while(st.pts.length>1&&len(sub(st.pts[st.pts.length-1],st.pts[st.pts.length-2]))<1e-4)st.pts.pop();finish()}return true});
+C.HOOKS.keys.push((e,k)=>{
+ if(C.tool==='zeichnen'){if(k==='enter'){finish();return true}if(k==='escape'&&st.pts.length){if((st.zt==='pline'&&st.pts.length>=2)||(st.zt==='schraff'&&st.pts.length>=3))finish();else{st.pts=[];C.renderPlan();zHint()}return true}}
+ const s=C.sel&&isMine(C.sel)&&C.findAny(C.sel);
+ if((k===' '||k==='r')&&(C.tool==='symbol'||(s&&s.s))){e.preventDefault();if(C.tool==='symbol'){st.rot=(st.rot+90)%360;C.toolOpt();C.renderPlan()}else{s.rot=((s.rot||0)+90)%360;C.commit()}return true}
+ return false});
+
+/* ---------- Eigenschaften und Palette rechts ---------- */
+const row=(l,h)=>C.row(l,h),sel=(k,v,arr)=>`<select data-zk="${k}">${arr.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+const numI=(k,v,step=1)=>`<input type="number" data-zk="${k}" value="${v}" step="${step}">`;
+const phase=e=>row('Status',sel('ph',e.ph==='b'?'b':'n',[['b','Bestand'],['n','Neu']]))+(e.var?row('Variante',`<output>${esc(e.var)}</output>`):'');
+function palette(){const gs={};for(const [k,S] of Object.entries(SYM))(gs[S.g]=gs[S.g]||[]).push([k,S]);
+ return`<p class="ttl">Symbole</p><p class="sub">Massstäblich, Plandarstellung. Wählen, dann im Plan klicken. Leertaste dreht.</p>`+Object.entries(gs).map(([g,l])=>`<h4 style="margin:8px 0 2px">${esc(g)}</h4><div class="zpal">`+l.map(([k,S])=>`<button class="tpl ${k===st.sym?'on':''}" data-zsym="${k}" title="${esc(S.n)}">${symIcon(k)}<span>${esc(S.n)}</span></button>`).join('')+'</div>').join('')}
+function symIcon(k){const S=SYM[k],w=S.el?1:S.w,d=S.el?1:S.d,sc=26/Math.max(w,d),o=[];const tx=q=>[(q[0]*sc+(30-w*sc)/2).toFixed(1),(q[1]*sc+(30-d*sc)/2).toFixed(1)].join(',');
+ for(const q of S.draw(w,d)){let pts=null,zu=1;if(q[0]==='r')pts=rrect(q[1],q[2],q[3],q[4],q[6]);else if(q[0]==='l'){pts=q[1];zu=0}else if(q[0]==='e')pts=ell(q[1],q[2],q[3],q[4],20);else if(q[0]==='c')pts=ell(q[1],q[2],q[3],q[3],16);else if(q[0]==='f'){o.push(`<polygon points="${q[1].map(tx).join(' ')}" fill="#333"/>`);continue}
+  if(pts)o.push(`<${zu?'polygon':'polyline'} points="${pts.map(tx).join(' ')}" fill="none" stroke="#333" stroke-width="${q[0]==='r'&&!q[5]?1.1:.6}"/>`)}
+ return`<svg viewBox="0 0 30 30" width="30" height="30" style="flex:none;background:#fff;border-radius:4px">${o.join('')}</svg>`}
+C.HOOKS.props.push((el,id)=>{
+ if(!el&&C.tool==='symbol')return palette();
+ if(!el||!isMine(id))return null;
+ if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+row('Drehung °',numI('rot',el.rot||0,15))+(S.vw?row('Breite cm',numI('w',Math.round((el.w||S.w)*100))):'')+phase(el)+
+  `<div class="btns"><button class="ib" data-za="rot">Drehen 90°</button><button class="ib" data-za="mir">Spiegeln</button><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Ziehen verschiebt. Leertaste dreht.</p>`;return h}
+ const nm=(SUB.find(s=>s[0]===el.t)||[0,el.t])[1];let h=`<p class="ttl">${esc(nm)}</p><p class="sub">2D-Zeichnung, nur im Grundriss</p>`;
+ if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));
+ else{h+=row('Linienart',sel('la',el.la||'voll',LA))+row('Strichstärke',sel('sw',el.sw||.25,SW.map(w=>[w,w.toFixed(2)+' mm'])))}
+ if(el.t==='schraff')h+=row('Schraffur',sel('sch',el.sch||'diag',SCH))+row('Fläche',`<output>${fm(Math.abs(C.polyArea(el.pts)))} m²</output>`);
+ if(el.t==='linie')h+=row('Länge cm',numI('len',Math.round(len(sub(el.pts[1],el.pts[0]))*1000)/10,.5));
+ if(el.t==='kreis')h+=row('Radius cm',numI('rad',Math.round(len(sub(el.pts[1],el.pts[0]))*1000)/10,.5));
+ if(el.t==='rechteck')h+=row('Breite cm',numI('rb',Math.round(Math.abs(el.pts[1][0]-el.pts[0][0])*1000)/10,.5))+row('Tiefe cm',numI('rh',Math.round(Math.abs(el.pts[1][1]-el.pts[0][1])*1000)/10,.5));
+ h+=phase(el)+`<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Ziehen verschiebt, Griffe ändern die Punkte. Entf löscht, Ctrl+Z zurück.</p>`;return h});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-zsym],[data-za]');if(!b)return;
+ if(b.dataset.zsym){st.sym=b.dataset.zsym;C.renderProps();C.toolOpt();zHint();return}
+ const el=C.sel&&C.findAny(C.sel);if(!el)return;const a=b.dataset.za;
+ if(a==='del'){C.del(C.sel);C.sel=null;C.commit();return}
+ if(a==='rot'){el.rot=((el.rot||0)+90)%360;C.commit()}if(a==='mir'){el.mir=!el.mir;C.commit()}});
+$('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)return;const el=C.sel&&C.findAny(C.sel);if(!el||!isMine(C.sel))return;const v=e.target.value,n=parseFloat(String(v).replace(',','.'));
+ if(k==='txt')el.txt=v;else if(k==='la'||k==='sch')el[k]=v;else if(k==='sw'||k==='h')el[k]=+v;else if(k==='ph')el.ph=v;
+ else if(k==='rot'&&isFinite(n))el.rot=((n%360)+360)%360;else if(k==='w'&&n>0)el.w=n/100;
+ else if(k==='len'&&n>0){const u=sub(el.pts[1],el.pts[0]),L0=len(u)||1;el.pts[1]=add(el.pts[0],mul(u,n/100/L0))}
+ else if(k==='rad'&&n>0){const u=sub(el.pts[1],el.pts[0]),L0=len(u)||1;el.pts[1]=add(el.pts[0],mul(u,n/100/L0))}
+ else if((k==='rb'||k==='rh')&&n>0){const ax=k==='rb'?0:1,sg=Math.sign(el.pts[1][ax]-el.pts[0][ax])||1;el.pts[1][ax]=el.pts[0][ax]+sg*n/100}
+ else return;C.commit()});
+// Palette-Stil
+{const s=document.createElement('style');s.textContent='.zpal{display:grid;grid-template-columns:1fr 1fr;gap:4px}.zpal .tpl{display:flex;gap:6px;align-items:center;margin:0;padding:4px;font-size:11px;line-height:1.15}.zsub{display:grid;grid-template-columns:repeat(4,auto);gap:3px}.zsub .tpl{margin:0;padding:3px 5px;font-size:11px;text-align:center}.zrow{display:flex;gap:3px;margin-top:4px}.zrow select{flex:1;min-width:0;font-size:11px}';document.head.appendChild(s)}
+
+const MAT=new Map();
+/* ---------- 3D: einfache Körper für Sanitär, Küche, Möbel ---------- */
+C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
+ for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w]=symSize(e);
+  for(const q of S.b3(w)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
+   const poly=q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
+ for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
+  const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===WE?.35:.8,metalness:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,'sym'+col);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;model3.add(m);pick.push(m)}});
+
+/* ---------- DXF ---------- */
+C.HOOKS.dxf.push((lv,{LN,TX,O,pre})=>{const M=C.M,pl=(l,pts,zu)=>{for(let i=0;i<pts.length-(zu?0:1);i++)LN(l,O(pts[i]),O(pts[(i+1)%pts.length]))};
+ for(const e of (M[KZ]||[]).filter(e=>e.lv===lv.id)){const l=pre+(e.t==='schraff'?'SCHRAFFUR':e.t==='text'?'TEXT':'ZEICHNUNG');
+  for(const [pts,zu] of geoZ(e))pl(l,pts,zu);if(e.t==='text')TX(l,O(e.pts[e.pts.length-1]),(e.h||2.5)/1000*C.scale,e.txt||'')}
+ for(const s of (M[KS]||[]).filter(e=>e.lv===lv.id)){const G=geoS(s);for(const x of G.L)pl(pre+'SYMBOL',x.pts,x.zu||x.fill);for(const t of G.T)TX(pre+'SYMBOL',O(t.p),t.h,t.s)}});
+
+/* ---------- Befehlszeile ---------- */
+C.HOOKS.commands.push(s=>{if(/^(zeichnen|2d|linie)$/.test(s)){C.setTool('zeichnen');return'Zeichnen: oben links Linie, Bogen, Kreis, Rechteck, Schraffur oder Text wählen.'}
+ if(/^(symbol|symbole|möbel)$/.test(s)){C.setTool('symbol');C.renderProps();return'Symbol wählen (rechts), dann im Plan klicken.'}});
+C.HOOKS.refresh.push(()=>{});

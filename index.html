@@ -195,6 +195,7 @@ footer{padding:5px 8px}
 <table>
 <tr><td>Raum <b>R</b></td><td>Zwei Ecken anklicken (Nettomass). Die Wand rundherum entsteht von selbst; wo schon eine Wand steht, wird keine zweite gesetzt.</td></tr>
 <tr><td>Wand <b>W</b></td><td>Punkt für Punkt klicken, Doppelklick oder Esc beendet. Rechtwinklig rastet ein, mit Alt frei. Länge tippen und Enter setzt die Strecke genau.</td></tr>
+<tr><td>Raumform, Bogenwand <b>B</b></td><td>Raum: links «Rechteck», «Vieleck» (Ecken klicken, Länge tippen, Doppelklick schliesst) oder «L-Form» (Rechteck, dann innere Ecke). Doppelklick in eine umschlossene Fläche = Raum, auch schräg. Bogenwand: Anfang, Ende, Punkt auf dem Bogen. Wandstösse nach Schichten: gleiches Material läuft durch, Mauerecken rechtwinklig gestossen, Dämmung rundum.</td></tr>
 <tr><td>Fenster <b>F</b>, Tür <b>T</b></td><td>Vorlage wählen, über eine Wand fahren (Abstände werden angezeigt), klicken. Danach ziehen zum Verschieben.</td></tr>
 <tr><td>Treppe <b>S</b></td><td>Antritt klicken, dann in Laufrichtung klicken. Steigungen kommen aus der Geschosshöhe, die Decke darüber wird ausgespart.</td></tr>
 <tr><td>Wand verschieben</td><td>Mit Auswählen eine Wand ziehen: angeschlossene Wände, Fenster und Räume wandern mit.</td></tr>
@@ -358,6 +359,7 @@ function joints(){
     const oe=near(P,O.a)?0:near(P,O.b)?1:-1;
     const nearSide=dot(ib,O.n)>0?1:-1;// W-Körper auf linker (+) Seite von O?
     if(oe>=0){
+     if(w.bg&&w.bg===o.bg&&e!==oe){const md=nrm(add(I.n,O.n));I.ly.forEach((l,i)=>{E.lay[i]=[sHit(I,I.d[i],P,md)??pe,sHit(I,I.d[i+1],P,md)??pe]});E.kind='cont';E.stroke='none';break}// mod:waende Bogenwand: Segmente auf Gehrung, ohne Linie
      if(Math.abs(cr(I.u,O.u))<0.03){E.kind='cont';E.stroke='none';if(Math.abs(I.T-O.T)>0.004&&wi<oi)absatz.push({p:P,w:w.id,o:o.id,dt:Math.abs(I.T-O.T)});break}
      const through=I.T>O.T+1e-6||(Math.abs(I.T-O.T)<1e-6&&wi<oi);
      const cons=e!==oe;
@@ -392,6 +394,13 @@ function joints(){
   }
   J.set(w.id,ends);
  }
+ // mod:waende Kreuz-Stoss: die schwächere Wand (dünner, sonst später gezeichnet) wird an der stärkeren unterbrochen
+ for(const ws of Object.values(lvW))for(let x=0;x<ws.length;x++)for(let y=x+1;y<ws.length;y++){const [w,wi]=ws[x],[o,oi]=ws[y],I=infC.get(w.id),O=infC.get(o.id),den=cr(I.u,O.u);if(Math.abs(den)<0.03)continue;
+  const d=sub(O.a,I.a),s=cr(d,O.u)/den,t=cr(d,I.u)/den;if(s<.02||s>I.L-.02||t<.02||t>O.L-.02)continue;
+  const thr=I.T>O.T+1e-6||(Math.abs(I.T-O.T)<1e-6&&wi<oi),[lw2,hw]=thr?[o,w]:[w,o],L2=infC.get(lw2.id),H=infC.get(hw.id),Pc=add(I.a,mul(I.u,s));
+  const f=sg=>L2.ly.map((l,i)=>[sHit(L2,L2.d[i],add(Pc,mul(H.n,sg*H.T/2)),H.u),sHit(L2,L2.d[i+1],add(Pc,mul(H.n,sg*H.T/2)),H.u)]),fa=f(1),fb=f(-1),sm=dot(sub(Pc,L2.a),L2.u);
+  if(fa.flat().some(v=>v===null))continue;const [lo,hi,sgl]=fa[0][0]<fb[0][0]?[fa,fb,1]:[fb,fa,-1];
+  const E=J.get(lw2.id);(E.x=E.x||[]).push({s:sm,lo,hi,sgl,o:hw.id,slo:Math.min(...lo.flat()),shi:Math.max(...hi.flat())})}
 }
 // freie Länge (Innenkante zu Innenkante) eines Wandstücks
 function clear(w){const E=J.get(w.id),I=infC.get(w.id);let lo=-1e9,hi=1e9;E[0].lay.forEach(x=>{lo=Math.max(lo,x[0],x[1])});E[1].lay.forEach(x=>{hi=Math.min(hi,x[0],x[1])});return[lo,hi,I]}
@@ -399,13 +408,15 @@ const opsOf=w=>M.open.filter(o=>o.wall===w.id).sort((a,b)=>a.t-b.t);
 // Polygone je Schicht und Stück; cb(i, pts, meta)
 function wallPieces(w,cb,opts={}){
  const I=infC.get(w.id),E=J.get(w.id),ops=opsOf(w);
- const cuts=[{s:null}];ops.forEach(o=>{cuts.push({s:o.t-o.w/2,o},{s:o.t+o.w/2,o})});cuts.push({s:null});
+ const cuts=[{s:null}];ops.forEach(o=>{cuts.push({s:o.t-o.w/2,o},{s:o.t+o.w/2,o})});
+ if(E.x){const iv=ops.map(o=>[o.t-o.w/2,o.t+o.w/2]);for(const x of E.x)if(!iv.some(v=>v[0]<x.shi&&v[1]>x.slo))cuts.push({s:x.slo,x:x.lo,k:x},{s:x.shi,x:x.hi,k:x});const c1=cuts.slice(1);c1.sort((a,b)=>a.s-b.s);cuts.length=1;cuts.push(...c1)}// mod:waende Kreuz-Stoss
+ cuts.push({s:null});
  for(let k=0;k<cuts.length;k+=2){
   const A=cuts[k],B=cuts[k+1];
   I.ly.forEach((l,i)=>{
    const lap=(c,sg)=>c.o&&c.o.kind==='fenster'&&c.o.lage!=='innen'&&i>I.core&&opts.lap?0.08*sg:0;
-   const s0L=A.s===null?E[0].lay[i][0]:A.s-lap(A,1),s0R=A.s===null?E[0].lay[i][1]:A.s-lap(A,1);
-   const s1L=B.s===null?E[1].lay[i][0]:B.s+lap(B,1),s1R=B.s===null?E[1].lay[i][1]:B.s+lap(B,1);
+   const s0L=A.s===null?E[0].lay[i][0]:A.x?A.x[i][0]:A.s-lap(A,1),s0R=A.s===null?E[0].lay[i][1]:A.x?A.x[i][1]:A.s-lap(A,1);// mod:waende A.x/B.x Kreuz-Stoss je Schicht
+   const s1L=B.s===null?E[1].lay[i][0]:B.x?B.x[i][0]:B.s+lap(B,1),s1R=B.s===null?E[1].lay[i][1]:B.x?B.x[i][1]:B.s+lap(B,1);
    cb(i,[pt(I,s0L,I.d[i]),pt(I,s1L,I.d[i]),pt(I,s1R,I.d[i+1]),pt(I,s0R,I.d[i+1])],{A,B,I,E,l,s:[s0L,s1L,s1R,s0R]});
   });
  }
@@ -488,6 +499,8 @@ function addRoom(lv,poly,name,nutz,type){
  const T=WT[type].layers.reduce((s,l)=>s+l[1],0);
  const r={id:nid('R'),lv,name:name||nextName(),nutz:nutz||'Wohnen',poly:poly.map(p=>[...p])};
  const N=poly.length,newW=[];
+ // mod:waende Verlängerung der Wandachse an der Ecke: (T/2)·tan(Drehwinkel/2), aussen +, einspringend −
+ const cExt=(k,Tt)=>{const a=poly[(k-1+N)%N],b=poly[k],c=poly[(k+1)%N],u1=nrm(sub(b,a)),u2=nrm(sub(c,b)),ph=Math.atan2(cr(u1,u2),dot(u1,u2));return Math.max(-3*Tt,Math.min(3*Tt,Tt/2*Math.tan(ph/2)))};
  for(let i=0;i<N;i++){
   const p0=poly[i],p1=poly[(i+1)%N],u=nrm(sub(p1,p0)),out=[u[1],-u[0]],L=len(sub(p1,p0));
   // bereits abgedeckte Abschnitte
@@ -503,7 +516,7 @@ function addRoom(lv,poly,name,nutz,type){
    let segs=[[f0[0],f0[1],type]];if(auto){segs=[];const st=.1;for(let s=f0[0];s<f0[1]-1e-6;s+=st){const s1=Math.min(f0[1],s+st),q=add(add(p0,mul(u,(s+s1)/2)),mul(out,.6)),ty=M.rooms.some(x=>x.lv===lv&&inPoly(q,x.poly))?'IW15':'AW36',l=segs[segs.length-1];if(l&&l[2]===ty)l[1]=s1;else segs.push([s,s1,ty])}
     for(let k=1;k<segs.length-1;k++)if(segs[k][1]-segs[k][0]<.3){segs[k-1][1]=segs[k][1];segs.splice(k,1);k--}}
    for(const f of segs){const ty=f[2],Tt=WT[ty].layers.reduce((s,l)=>s+l[1],0);
-    const ext0=f[0]<0.001?Tt/2:0,ext1=f[1]>L-0.001?Tt/2:0;
+    const ext0=f[0]<0.001?cExt(i,Tt):0,ext1=f[1]>L-0.001?cExt((i+1)%N,Tt):0;// mod:waende Ecke bei beliebigem Winkel
     const a=add(add(p0,mul(u,f[0]-ext0)),mul(out,Tt/2)),b=add(add(p0,mul(u,f[1]+ext1)),mul(out,Tt/2));
     newW.push([a,b,ty])}}
  }
@@ -1108,7 +1121,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
   const RGt=li===M.levels.length-1?roofGeo():null,zOb=li===0?z0-FA-.25:z0-FA,zOt=RGt&&RGt.typ==='sattel'?RGt.sTop+.16:lv.z+lv.h;
   for(const w of M.store.walls.filter(w=>w.lv===lv.id&&M.walls.includes(w))){const I=infC.get(w.id),grp=new Map(),ex=hasD(w);
    wallPieces(w,(i,p,m)=>{if(!grp.has(m.A))grp.set(m.A,[]);const L={mat:m.l[0],p};if(ex&&i>I.core){L.zb=zOb;L.zt=zOt}grp.get(m.A).push(L)},{lap:true});
-   for(const ls of grp.values())prism(ls,z0-FA,top);
+   {const n0=items.length;for(const ls of grp.values())prism(ls,z0-FA,top);if(w.bg)for(let k=n0;k<items.length;k++)items[k].bg=w.bg}// mod:waende Bogenwand-Stücke merken
    for(const o of opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2,mk=(zb,zt)=>I.ly.map((l,k)=>{const L={mat:l[0],p:[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])]};if(ex&&k>I.core){if(zb!==undefined)L.zb=zb;if(zt!==undefined)L.zt=zt}return L});
     const isF=o.kind==='fenster',lapF=isF&&ex&&o.lage!=='innen'?.08:0;
     if(o.sill>0.01)prism(mk(zOb,isF?z0+o.sill-.05:undefined),z0-FA,z0+o.sill);if(z0+o.sill+o.h<top-0.01)prism(mk(undefined,zOt),z0+o.sill+o.h,top);
@@ -1151,6 +1164,7 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
  for(const K of M.kamine||[]){const r=kaminReq(K,RG),ok=kOK(K),q=kRect(K),ds=q.map(Dp),us=q.map(U);zT=Math.max(zT,ok);
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:M.levels[0].z-slabT,z1:ok,mat:'andere'})}
   else if(!(E.cut&&Math.max(...ds)<=0))items.push({t:'k',d:-50,u0:Math.min(...us),u1:Math.max(...us),z0:r?r.zl-0.05:ok-1,z1:ok})}
+ {const g=new Map();for(const it of items){if(!it.bg||it.t!=='f')continue;const k=it.bg+'|'+it.z0.toFixed(3)+'|'+it.z1.toFixed(3);const h=g.get(k);if(!h){g.set(k,it);continue}h.u0=Math.min(h.u0,it.u0);h.u1=Math.max(h.u1,it.u1);h.d=Math.min(h.d,it.d);it.weg=1}for(let k=items.length-1;k>=0;k--)if(items[k].weg)items.splice(k,1)}// mod:waende Bogenwand in der Ansicht ohne Stücklinien
  return{E,items,cuts,zTop:zT,RG}}
 function fitElev(){const D=elevData();let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1){u0=0;u1=10}
  const Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;pv.cx=(u0+u1)/2;pv.cy=D.zTop/2;pv.s=Math.min(Wd/(u1-u0+5),Hd/(D.zTop+3.5))}
