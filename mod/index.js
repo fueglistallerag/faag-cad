@@ -26,3 +26,4 @@ import './symbole.js';
 import './raster.js';
 import './importe.js';
 import './oberflaeche.js';
+import './vergleich.js';
