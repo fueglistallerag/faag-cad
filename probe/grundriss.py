@@ -1,6 +1,8 @@
 import json, sys, math
 from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
+from shapely.validation import make_valid
+import shapely
 from shapely import affinity
 M=json.load(open('/tmp/e0/modell.json'))
 STOREY=sys.argv[1]; SCALE=int(sys.argv[2]); OUT=sys.argv[3]
@@ -102,19 +104,24 @@ for i in range(len(ids)):
         if eg is not None and eh is not None and simil:
             ug=g['u'] if eg==0 else (-g['u'][0],-g['u'][1])
             uh=h['u'] if eh==0 else (-h['u'][0],-h['u'][1])
-            b=norm((ug[0]+uh[0],ug[1]+uh[1]))
-            def face(gg,d): return dict(a=(gg['a'][0]+gg['n'][0]*d,gg['a'][1]+gg['n'][1]*d),u=gg['u'])
-            gl=(min(d for _,d,_ in g['lay']),max(d for _,_,d in g['lay'])); hl=(min(d for _,d,_ in h['lay']),max(d for _,_,d in h['lay']))
-            C={(i,j):inter(face(g,gl[i]),face(h,hl[j]))[0] for i in (0,1) for j in (0,1)}
-            best=None
-            for d1,d2 in (((0,0),(1,1)),((0,1),(1,0))):
-                v=(C[d2][0]-C[d1][0],C[d2][1]-C[d1][1]); l=math.hypot(*v)
-                if l<1e-6: continue
-                sc=abs(v[0]*b[0]+v[1]*b[1])/l
-                if best is None or sc>best[0]: best=(sc,C[d1],(v[0]/l,v[1]/l))
-            _,X0,bd=best
-            for gg,e,uu,tt in ((g,eg,ug,tg),(h,eh,uh,th)):
-                gg['cut'][e]=halfplane(X0,bd,uu); gg['ext'][e]=max(gg['ext'][e], (abs(tt) if e==0 else abs(tt-gg['L']))+gg['tot']+0.3)
+            # rechtwinkliger Stoss: die längere Wand läuft durch, die andere stösst an, je Schicht
+            A,ea,ua,B,eb,ub=(g,eg,ug,h,eh,uh) if g['L']>=h['L'] else (h,eh,uh,g,eg,ug)
+            def line(W,d): return (W['a'][0]+W['n'][0]*d,W['a'][1]+W['n'][1]*d)
+            sA=ub[0]*A['n'][0]+ub[1]*A['n'][1]   # wo liegt B von A aus
+            sB=ua[0]*B['n'][0]+ua[1]*B['n'][1]   # wo liegt A von B aus
+            Bfar_all=min(d for _,d,_ in B['lay']) if sB>0 else max(d for _,_,d in B['lay'])
+            Anear_all=max(d for _,_,d in A['lay']) if sA>0 else min(d for _,d,_ in A['lay'])
+            A.setdefault('lcut',[{}, {}]); B.setdefault('lcut',[{}, {}])
+            for i_,(c,d0,d1) in enumerate(A['lay']):
+                m=[(x0,x1) for cc,x0,x1 in B['lay'] if cc==c]
+                f=(min(x0 for x0,_ in m) if sB>0 else max(x1 for _,x1 in m)) if m else Bfar_all
+                A['lcut'][ea][i_]=halfplane(line(B,f),B['u'],ua)
+            for i_,(c,d0,d1) in enumerate(B['lay']):
+                m=[(x0,x1) for cc,x0,x1 in A['lay'] if cc==c]
+                f=(max(x1 for _,x1 in m) if sA>0 else min(x0 for x0,_ in m)) if m else Anear_all
+                B['lcut'][eb][i_]=halfplane(line(A,f),A['u'],ub)
+            for W,e,tt in ((A,ea,tg if A is g else th),(B,eb,th if B is h else tg)):
+                W['ext'][e]=max(W['ext'][e],(abs(tt) if e==0 else abs(tt-W['L']))+max(A['tot'],B['tot'])+0.3)
         elif eg is not None and eh is not None:
             th_,tn_=(g,h) if g['tot']>=h['tot'] else (h,g)
             e_th=eg if th_ is g else eh; e_tn=eh if th_ is g else eg
@@ -129,9 +136,11 @@ def layerpolys(g):
     u,n=g['u'],g['n']
     a=(g['a'][0]-u[0]*g['ext'][0],g['a'][1]-u[1]*g['ext'][0]); b=(g['b'][0]+u[0]*g['ext'][1],g['b'][1]+u[1]*g['ext'][1])
     out=[]
-    for c,d0,d1 in g['lay']:
+    for i_,(c,d0,d1) in enumerate(g['lay']):
         p=Polygon([(a[0]+n[0]*d0,a[1]+n[1]*d0),(b[0]+n[0]*d0,b[1]+n[1]*d0),(b[0]+n[0]*d1,b[1]+n[1]*d1),(a[0]+n[0]*d1,a[1]+n[1]*d1)])
-        for hp in g['cut']:
+        for e_,hp in enumerate(g['cut']):
+            lc=g.get('lcut',[{},{}])[e_].get(i_)
+            if lc is not None: hp=lc
             if hp is not None: p=p.intersection(hp)
         out.append((c,p))
     return out
@@ -144,7 +153,8 @@ for k,g in G.items():
     for c,p in LP[k]:
         other=[q for cc,q in hostlay if cc!=c]
         if other: p=p.difference(unary_union(other))
-        pieces.append((c,p,k))
+        p=shapely.set_precision(make_valid(p),0.0005).buffer(0)
+        if not p.is_empty: pieces.append((c,p,k))
 # --- Öffnungen in der Wandachse ---
 cuts=[]; syms=[]
 wallby={w['id']:w for w in walls}
@@ -160,12 +170,20 @@ for o in ops:
     t0,t1=sorted((t,t+sgn*o['w']))
     dmin=min(d0 for _,d0,_ in g['lay']); dmax=max(d1 for _,_,d1 in g['lay'])
     def P(tt,dd,g=g): return (g['a'][0]+g['u'][0]*tt+g['n'][0]*dd, g['a'][1]+g['u'][1]*tt+g['n'][1]*dd)
-    cuts.append(Polygon([P(t0,dmin-0.01),P(t1,dmin-0.01),P(t1,dmax+0.01),P(t0,dmax+0.01)]))
+    _cutfull=Polygon([P(t0,dmin-0.01),P(t1,dmin-0.01),P(t1,dmax+0.01),P(t0,dmax+0.01)])
     # Lage Fensterrahmen: Grenze Dämmung/Mauer, sonst Mitte
     dw=(dmin+dmax)/2
     for (c1,a1,b1),(c2,a2,b2) in zip(g['lay'],g['lay'][1:]):
         if {c1,c2}&{'daemm'} and ({c1,c2}&{'mauer','beton'}): dw=b1
-    syms.append(dict(o=o,g=g,t0=t0,t1=t1,dmin=dmin,dmax=dmax,dw=dw,P=P))
+    dins=[(d0+d1)/2 for c,d0,d1 in g['lay'] if c=='daemm']
+    so=-1 if (dins and dins[0]<dw) else 1   # Richtung nach aussen
+    UEB=0.04 if (o['cls']=='Window' and dins) else 0.0   # Anschlag: Dämmung überdeckt den Rahmen
+    if UEB:
+        din=dmax+0.01 if so<0 else dmin-0.01; dout=dmin-0.01 if so<0 else dmax+0.01
+        cuts.append(Polygon([P(t0,dw),P(t1,dw),P(t1,din),P(t0,din)]))
+        cuts.append(Polygon([P(t0+UEB,dw-so*0.001),P(t1-UEB,dw-so*0.001),P(t1-UEB,dout),P(t0+UEB,dout)]))
+    else: cuts.append(_cutfull)
+    syms.append(dict(o=o,g=g,t0=t0,t1=t1,dmin=dmin,dmax=dmax,dw=dw,P=P,so=so,ueb=UEB))
 cut=unary_union(cuts) if cuts else None
 
 full=[(c,p,i) for c,p,i in pieces]
@@ -184,7 +202,7 @@ pieces=[(c,affinity.rotate(p,ROT,origin=O),i) for c,p,i in pieces]
 def R(x,y):
     a=math.radians(ROT); x-=O[0]; y-=O[1]
     return (O[0]+x*math.cos(a)-y*math.sin(a), O[1]+x*math.sin(a)+y*math.cos(a))
-allp=unary_union([p for _,p,_ in pieces])
+allp=shapely.union_all([p for _,p,_ in pieces],grid_size=0.0005)
 bar=[Polygon([s['P'](s['t0'],s['dmin']),s['P'](s['t1'],s['dmin']),s['P'](s['t1'],s['dmax']),s['P'](s['t0'],s['dmax'])]) for s in syms]
 bar+=[LineString([tuple(q[:2]) for q in w['p']]).buffer(0.05) for w in M['walls'] if not w['layers'] and inz(w) and (w['storey'] or '').startswith(HAUS)]
 fullp=unary_union([affinity.rotate(p,ROT,origin=O) for p in [p for _,p,_ in full]+bar]).buffer(0.005)
@@ -233,7 +251,7 @@ svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W*mm:.0f}mm" height="{H*m
 '<defs>'+''.join(pdefs)+'</defs>',
 '<rect width="100%" height="100%" fill="white"/>']
 for c in st:
-    u=unary_union([q for cc,q,_ in pieces if cc==c])
+    u=unary_union([q.buffer(0.002,join_style=2) for cc,q,_ in pieces if cc==c]).buffer(-0.002,join_style=2)
     d=path(u)
     if d: svg.append(f'<path d="{d}" {st[c]} stroke="#000" stroke-width="{lw*0.25}"/>')
 svg.append(f'<path d="{path(allp)}" fill="none" stroke="#000" stroke-width="{lw}"/>')
@@ -241,12 +259,12 @@ def symlines(s):
     o,g,P=s['o'],s['g'],s['P']; t0,t1,dw=s['t0'],s['t1'],s['dw']
     L=[]; A=[]
     if o['cls']=='Window':
-        dins=[ (d0+d1)/2 for c,d0,d1 in g['lay'] if c=='daemm']
-        outer=s['dmin'] if (dins and dins[0]<dw) else s['dmax']
-        for dd in (dw-0.035,dw+0.035): L.append(('F',P(t0,dd),P(t1,dd)))
-        L.append(('F',P(t0,dw-0.035),P(t0,dw+0.035))); L.append(('F',P(t1,dw-0.035),P(t1,dw+0.035)))
-        L.append(('G',P(t0,dw),P(t1,dw)))
-        L.append(('S',P(t0,outer),P(t1,outer)))
+        so=s['so']; RT=0.07; di=dw-so*RT   # Rahmen aussen Mauerwerk bündig, 7 cm tief
+        for dd in (dw,di): L.append(('F',P(t0,dd),P(t1,dd)))
+        L.append(('F',P(t0,dw),P(t0,di))); L.append(('F',P(t1,dw),P(t1,di)))
+        L.append(('G',P(t0,(dw+di)/2),P(t1,(dw+di)/2)))
+        outer=s['dmin'] if so<0 else s['dmax']; u=s['ueb']
+        L.append(('S',P(t0+u,outer),P(t1-u,outer)))
     else:
         face=s['dmax']; w=t1-t0
         hinge=P(t0,face); tip=(hinge[0]+g['n'][0]*w,hinge[1]+g['n'][1]*w)
