@@ -241,6 +241,7 @@ footer{padding:5px 8px}
 <tr><td>Prüfung</td><td>Rechts unter «Prüfung»: «Grundlagen» wählt Gemeinde, Zone, Parzelle und Terrain; geprüft werden laufend BNO (AZ, Geschosse, Höhen, Grenzabstand, Länge), BauV AG (UG, Kniestock, Dachneigung), VKF-Brandschutz, SIA 500 und Wohnhygiene – je mit Quelle. Fehler/Warnung/Hinweis blenden ein und aus, Klick führt zum Bauteil, «Bericht» druckt den Prüfbericht (PDF).</td></tr>
 <tr><td>Verlauf / Team</td><td>Rechts «Verlauf»: wer wann was geändert hat (Name einmal eingeben). Eintrag anklicken: zu diesem Stand zurück oder als Variante abzweigen. Oben «Projekt ▾»: als Datei (.bzcad) speichern, öffnen, Datei einer anderen Person zusammenführen (Konflikte rot, wählen), Live-Abgleich zwischen Tabs, Schnittstelle (API/MCP, IFC).</td></tr>
 <tr><td>Aufnahme / Sonderformen</td><td>Links «Aufnahme &amp; Sonderformen»: Punktwolke (.xyz/.ply) als Unterlage im Grundriss und 3D, Aufmass für Tablet (Masse tippen oder diktieren, Fotos), Freiform <b>J</b>, Vorhangfassade (Wandtyp VF), Tragwerk des Ingenieurs, Bauablauf 4D (im 3D «4D» und Zeitregler).</td></tr>
+<tr><td>Wand verschieben</td><td>Wand anklicken und quer ziehen: anstossende Wände werden länger oder kürzer, Fenster und Türen in anderen Wänden bleiben stehen. An einer Ecke gleitet die Wand der Aussenwand entlang, die Ecke bleibt. <b>Alt</b> beim Anfassen = alles mitziehen. Liegt der Anschluss näher als 10 cm an einer Leibung, kommt eine Warnung. Fenster und Türen (auch Hebeschiebetür) bleiben immer in der Wand: zu breit = auf den Platz begrenzt.</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -728,7 +729,7 @@ function renderPlan(){
   if(sel===w.id){const I=infC.get(w.id);for(const k of ['a','b']){const c=W2S(w[k]);gr+=`<circle data-grip="${k}" cx="${c[0]}" cy="${c[1]}" r="7" fill="#fff" stroke="#0a84ff" stroke-width="2.5" style="cursor:move"/>`}}
   if(isS){const I=infC.get(w.id);ws+=`<line x1="${W2S(I.a)[0]}" y1="${W2S(I.a)[1]}" x2="${W2S(I.b)[0]}" y2="${W2S(I.b)[1]}" stroke="var(--sel)" stroke-width="3" stroke-dasharray="6 4"/>`}
  }
- o+=`<defs>${cl}</defs><g${scale>=100?' stroke="#111" stroke-width=".6" stroke-linejoin="miter"':''}>${wf}</g><g pointer-events="none">${zz}</g><g stroke="#111" stroke-linecap="square" pointer-events="none">${ws}</g>`;// Umrisslinien fangen keine Klicks, die Wandfläche darunter wird gewählt
+ o+=`<defs>${cl}</defs><g${scale>=100?' stroke="#111" stroke-width=".6" stroke-linejoin="miter"':''}>${wf}</g><g pointer-events="none">${zz}</g><g stroke="#111" stroke-linecap="square" pointer-events="none">${(HOOKS.ws100||[]).reduce((s,f)=>f(s,lv)||s,ws)}</g>`;// mod:waende2 1:100 ohne überstehende Linien// Umrisslinien fangen keine Klicks, die Wandfläche darunter wird gewählt
  // Öffnungen
  let op='';
  for(const x of M.open){const w=M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;const gO=VX.gx('open',x);if(gO&&gO.hide||(VX.gx('walls',w)||{}).hide)continue;op+=VX.col(openSym(x,w,sel===x.id||hl.has(x.id)),gO)}// mod:ansichten
@@ -945,7 +946,7 @@ function edValue(key){if(key.startsWith('lvh:'))return lvOf(key.slice(4)).h;if(k
  if(key==='sl')return stairCalc(el).L;return 0}
 function edApply(key,v){if(key.startsWith('lvh:'))return setLvH(key.slice(4),v);if(key.startsWith('lvz:')){const i=M.levels.findIndex(l=>l.id===key.slice(4));if(i<=0)return say('Die Kote des untersten Geschosses bleibt ±0.00.');return setLvH(M.levels[i-1].id,v-M.levels[i-1].z)}const el=findAny(sel);joints();
  if(key==='ol'||key==='or'){const D=oDist(el);const t=key==='ol'?D.left+v+el.w/2:D.right-v-el.w/2;const f=fitOpening(D.w,t,el.w,el);if(f.err||Math.abs(f.t-t)>0.001)return say(f.err||'So viel Platz hat es nicht.');el.t=f.t}
- else if(key==='ow'){const old=el.w;el.w=v;el.tpl='frei';const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;return say(f.err)}el.t=f.t}
+ else if(key==='ow'){const old=el.w;el.w=v;el.tpl='frei';const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){if((HOOKS.openFit||[]).length)HOOKS.openFit.forEach(g=>g(el));else{el.w=old;return say(f.err)}}else el.t=f.t}// mod:waende2
  else if(key.startsWith('wg')){const sg=key==='wgp'?1:-1,d=wDist(el).find(x=>x.sg===sg);if(!d)return;const dr=wallDragStart(el,el.a);wallDragMove(dr,sg*(d.gap-v))}
  else if(key==='wl'){const I=infC.get(el.id),nb=add(el.a,mul(I.u,v));M.walls.forEach(o=>{if(o===el||o.lv!==el.lv)return;if(near(o.a,el.b))o.a=[...nb];if(near(o.b,el.b))o.b=[...nb]});el.b=nb}
  else if(key==='rx'||key==='ry'){resizeRoom(el,key==='rx'?0:1,v)}
@@ -1034,7 +1035,7 @@ svg.addEventListener('pointerdown',e=>{
  if(tool==='sel'){const id=hitId(e);
   if(e.shiftKey){drag={box:1,p0:p,moved:false,tog:id,x0:e.clientX,y0:e.clientY};return}
   if(id&&hl.size>1&&hl.has(id)){drag={grp:grpStart(),p0:p,moved:false};return}
-  if(id){select(id);const km=(M.kamine||[]).find(x=>x.id===id);if(km){drag={km,p0:p,a0:[km.x,km.y],moved:false};return}const o=M.open.find(x=>x.id===id);if(o){const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id);drag={o,g:o.t-dot(sub(p,I.a),I.u),x0:e.clientX,y0:e.clientY,moved:false}}const dm=M.dims.find(x=>x.id===id);if(dm){chainNorm(dm);drag={dim:dm,p0:p,base0:[...dm.base],moved:false}};const wl=M.walls.find(x=>x.id===id);if(wl)drag=wallDragStart(wl,p);const st=M.stairs.find(x=>x.id===id);if(st)drag={st,p0:p,a0:[...st.a],moved:false};return}
+  if(id){select(id);const km=(M.kamine||[]).find(x=>x.id===id);if(km){drag={km,p0:p,a0:[km.x,km.y],moved:false};return}const o=M.open.find(x=>x.id===id);if(o){const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id);drag={o,g:o.t-dot(sub(p,I.a),I.u),x0:e.clientX,y0:e.clientY,moved:false}}const dm=M.dims.find(x=>x.id===id);if(dm){chainNorm(dm);drag={dim:dm,p0:p,base0:[...dm.base],moved:false}};const wl=M.walls.find(x=>x.id===id);if(wl)drag=wallDragStart(wl,p,e.altKey);/* mod:waende2 Alt */const st=M.stairs.find(x=>x.id===id);if(st)drag={st,p0:p,a0:[...st.a],moved:false};return}
   select(null);panSt={x:e.clientX,y:e.clientY,cx:pv.cx,cy:pv.cy};return}
  if(tool==='room'){
   const sp=snapPoint(p,{faces:true}).p;
@@ -1066,17 +1067,30 @@ function dimMove(p){if(!dimPlace)return;const D=dimPlace;if(!D.fixed){const xs=D
   const dx=p[0]<bx[0]?bx[0]-p[0]:p[0]>bx[1]?p[0]-bx[1]:0,dy=p[1]<by[0]?by[0]-p[1]:p[1]>by[1]?p[1]-by[1]:0;D.dir=dy>=dx?[1,0]:[0,1]}
  const n=[-D.dir[1],D.dir[0]],o=Math.round(dot(p,n)/gs())*gs();D.base=mul(n,o);preview={type:'chain'}}
 // Wand quer verschieben: angeschlossene Wandenden, Öffnungen und Raumecken wandern mit
-function wallDragStart(w,p){joints();const I=infC.get(w.id);
- const ends=[];for(const o of M.walls){if(o===w||o.lv!==w.lv)continue;for(const k of ['a','b']){const q=o[k],rel=sub(q,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<0.012&&al>-0.012&&al<I.L+0.012)ends.push({o,k,q0:[...q],t0:M.open.filter(x=>x.wall===o.id).map(x=>[x,x.t])})}}
+// mod:waende2 – Öffnungen in anderen Wänden bleiben (nur mit Alt wandern sie mit); an Ecken/Anschlüssen gleitet die Wand der anderen Wand entlang, statt sie mitzuziehen
+const isAW=w=>/^AW/.test(w.type)||(WT[w.type]&&WT[w.type].layers.some(l=>l[0]==='daemm'));// mod:waende2
+function wallDragStart(w,p,all){joints();const I=infC.get(w.id);
+ const ends=[],at={a:[],b:[]};for(const o of M.walls){if(o===w||o.lv!==w.lv)continue;for(const k of ['a','b']){const q=o[k],rel=sub(q,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<0.012&&al>-0.012&&al<I.L+0.012){const e={o,k,q0:[...q],t0:M.open.filter(x=>x.wall===o.id).map(x=>[x,x.t])};if(al<0.012)at.a.push(e);else if(al>I.L-0.012)at.b.push(e);else ends.push(e)}}}
+ // mod:waende2 Ecke: andere Wand zieht nur mit bei einfacher Ecke gleicher Art (aussen/innen) oder in Verlängerung, sonst gleitet diese Wand
+ const slide={a:[],b:[]};
+ for(const k of ['a','b']){const L=at[k];const fol=all||(L.length===1&&(isAW(L[0].o)===isAW(w)||Math.abs(cr(I.u,infC.get(L[0].o.id).u))<0.1));if(fol)ends.push(...L);
+  for(const x of M.walls){if(x===w||x.lv!==w.lv)continue;if(fol&&L.some(e=>e.o===x))continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.1)continue;const P=w[k],rel=sub(P,X.a),al=dot(rel,X.u),off=cr(X.u,rel);if(Math.abs(off)>X.T/2+0.02||al<-0.02||al>X.L+0.02)continue;
+   const dirs=[];if(al>0.02)dirs.push(mul(X.u,-1));if(al<X.L-0.02)dirs.push(X.u);slide[k].push({X,w:x,off,dirs})}}
  const faces=[I.T/2,-I.T/2],rv=[];for(const r of M.rooms){if(r.lv!==w.lv)continue;r.poly.forEach((q,i)=>{const rel=sub(q,I.a),al=dot(rel,I.u),d=cr(I.u,rel);if(al>-I.T-0.02&&al<I.L+I.T+0.02&&faces.some(f=>Math.abs(d-f)<0.02))rv.push({r,i,q0:[...q]})})}
- // Fenster/Türen in Wänden, an die diese Wand stösst und die ihr im Weg stehen, wandern mit
- const hostOps=[];for(const x of M.walls){if(x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;
+ // Fenster/Türen in Wänden, an die diese Wand stösst und die ihr im Weg stehen, wandern mit – mod:waende2 nur noch mit Alt
+ const hostOps=[];if(all)for(const x of M.walls){if(x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;
   for(const P of [w.a,w.b]){const rel=sub(P,X.a),al=dot(rel,X.u);if(Math.abs(cr(X.u,rel))>X.T/2+0.02||al<0||al>X.L)continue;const sg=dot(I.n,X.u);
    for(const o of M.open.filter(q=>q.wall===x.id)){const gap=Math.min(Math.abs(o.t-o.w/2-al),Math.abs(o.t+o.w/2-al))-I.T/2;if(gap<0.6)hostOps.push([o,o.t,sg])}}}
- return{wall:w,p0:p,n:I.n,a0:[...w.a],b0:[...w.b],ends,rv,hostOps,moved:false};}
+ return{wall:w,p0:p,n:I.n,u:I.u,a0:[...w.a],b0:[...w.b],ends,rv,hostOps,slide,own:opsOf(w).map(o=>[o,o.t]),moved:false};}
 function wallDragMove(d,off){const m=mul(d.n,off);d.wall.a=add(d.a0,m);d.wall.b=add(d.b0,m);
  if(d.hostOps)d.hostOps.forEach(([o,t,sg])=>{o.t=t+sg*off});
  for(const e of d.ends){e.o[e.k]=add(e.q0,m);if(e.k==='a'){const u=nrm(sub(e.o.b,e.o.a));e.t0.forEach(([x,t])=>{x.t=t-dot(m,u)})}}
+ // mod:waende2 Wandende gleitet der Wand entlang, an die es stösst
+ if(d.slide&&Math.abs(off)>1e-6){const dm=mul(d.n,Math.sign(off));for(const k of ['a','b']){let best=null,bv=0.05;for(const c of d.slide[k])for(const dr of c.dirs){const v=dot(dr,dm);if(v>bv){bv=v;best=c}}
+  if(!best)continue;const X=best.X,A=add(X.a,mul(X.n,best.off)),den=cr(d.u,X.u);if(Math.abs(den)<1e-6)continue;const s=cr(sub(A,d.wall[k]),X.u)/den;if(Math.abs(s)>5)continue;let P=add(d.wall[k],mul(d.u,s));
+  const al=dot(sub(P,X.a),X.u);if(al<-0.002||al>X.L+0.002){const E=al<0?X.a:X.b;let Q=E;for(const y of M.walls){if(y===d.wall||y===best.w||y.lv!==d.wall.lv||!(near(y.a,E,0.012)||near(y.b,E,0.012)))continue;const Y=infC.get(y.id),dn=cr(d.u,Y.u);if(Math.abs(dn)<0.1)continue;const s2=cr(sub(Y.a,d.wall[k]),Y.u)/dn,P2=add(d.wall[k],mul(d.u,s2)),a2=dot(sub(P2,Y.a),Y.u);if(a2>-0.002&&a2<Y.L+0.002){Q=P2;break}}P=add(d.wall[k],mul(d.u,dot(sub(Q,d.wall[k]),d.u)))}// über das Ende der Anschlusswand hinaus: nächste Wand an der Ecke
+  d.wall[k]=P}}
+ if(d.own){const da=dot(sub(d.wall.a,add(d.a0,m)),d.u);d.own.forEach(([o,t])=>{o.t=t-da})}
  for(const v of d.rv)v.r.poly[v.i]=add(v.q0,m);}
 function wallSnap(p,e){
  for(const f of HOOKS.wsnap||[]){const r=f(p,e);if(r){snapInfo=r;return r.p}}// mod:fang
@@ -1492,8 +1506,8 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)retur
  if(k==='rtyp')el.typ=v;if(k==='rneig')el.neig=Math.max(5,Math.min(60,+v||35));if(k==='rfirst')el.first=v;if(k==='rvor')el.vor=Math.max(0,v/100);if(k==='rknie')el.knie=Math.max(0,v/100);if(k==='rdicke')el.dicke=Math.max(.1,v/100);
  if(k==='kb')el.b=Math.max(.2,v/100);if(k==='kt')el.t=Math.max(.2,v/100);if(k==='kok')el.ok=v===''?null:+v;
  if(k==='len'){const I=info(el),nb=add(el.a,mul(I.u,v/100));M.walls.forEach(o=>{if(o===el||o.lv!==el.lv)return;if(near(o.a,el.b))o.a=[...nb];if(near(o.b,el.b))o.b=[...nb]});el.b=nb}
- if(k==='tpl'){const T=(el.kind==='fenster'?FTPL:TTPL).find(t=>t.id===v);Object.assign(el,{tpl:v,w:T.w,h:T.h,sill:T.sill||0,art:undefined,oa:undefined,lauf:undefined,tief:undefined},T.x||{})}// mod:bauteile T.x
- if(k==='w'||k==='h'||k==='sill'){const old=el[k];el.tpl='frei';el[k]=Math.max(0,v/100);if(k==='w'){const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){el.w=old;say(f.err)}else el.t=f.t}}
+ if(k==='tpl'){const T=(el.kind==='fenster'?FTPL:TTPL).find(t=>t.id===v);Object.assign(el,{tpl:v,w:T.w,h:T.h,sill:T.sill||0,art:undefined,oa:undefined,lauf:undefined,tief:undefined},T.x||{});(HOOKS.openFit||[]).forEach(g=>g(el))}// mod:bauteile T.x mod:waende2 bleibt in der Wand
+ if(k==='w'||k==='h'||k==='sill'){const old=el[k];el.tpl='frei';el[k]=Math.max(0,v/100);if(k==='w'){const f=fitOpening(M.walls.find(x=>x.id===el.wall),el.t,el.w,el);if(f.err){if((HOOKS.openFit||[]).length)HOOKS.openFit.forEach(g=>g(el));else{el.w=old;say(f.err)}}else el.t=f.t}}// mod:waende2
  if(k==='pos'){const w=M.walls.find(x=>x.id===el.wall),[lo]=clear(w),f=fitOpening(w,lo+v/100+el.w/2,el.w,el);if(f.err)say(f.err);else el.t=f.t}
  commit()});
 $('#props').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;if(a==='dfs'||a==='dfn'){const R=M.roof;R.df=R.df||[];const sd=R.first==='y'?(a==='dfs'?1:-1):(a==='dfs'?-1:1);const n=R.df.filter(f=>f.side===sd).length;R.df.push({side:sd,s:Math.min(.85,.3+n*.2)});commit();return}if(a==='dfx'){M.roof.df=[];commit();return}
