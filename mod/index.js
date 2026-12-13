@@ -40,3 +40,4 @@ import './mengen.js';
 import './import2.js';
 import './nachweise.js';
 import './logo.js';
+import './sanitas.js';
