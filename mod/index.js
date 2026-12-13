@@ -10,3 +10,4 @@ import './team.js';
 import './planausgabe.js';
 import './gelaende.js';
 import './details.js';
+import './waende.js';
