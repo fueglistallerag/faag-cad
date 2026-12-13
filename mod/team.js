@@ -32,6 +32,7 @@ let PANEL=null;// eigene Ansicht rechts, wenn nichts gewählt ist: 'verlauf'|'ko
 const showPanel=p=>{PANEL=p;C.sel=null;C.hl.clear();C.refresh(false)};
 
 /* ---------- Wandtyp Vorhangfassade, Freiformen ---------- */
+// mod:vorhang – neue Vorhangfassaden (vor der Wand, mit Art/Raster) in mod/vorhang.js; Wandtyp VF bleibt für bestehende Modelle
 C.WT.VF={name:'Vorhangfassade Pfosten-Riegel 15',kurz:'VF 15',layers:[['glas',.15]],vf:{ax:1.25,rz:[1.1]}};
 const isVF=w=>w&&C.WT[w.type]&&C.WT[w.type].vf;
 C.KINDS.push('forms');C.XK.push({k:'forms',pre:'FF',name:'Freiformen'});
