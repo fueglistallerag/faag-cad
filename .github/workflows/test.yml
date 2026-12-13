@@ -14,6 +14,13 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      # Schrift wie in der Entwicklung (Inter); sonst rechnet der Browser mit breiterer Schrift und die Leiste bricht anders um
+      - run: |
+          sudo apt-get install -y fonts-inter
+          printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">' '<fontconfig>' \
+            '<alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias>' \
+            '<alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>' '</fontconfig>' | sudo tee /etc/fonts/conf.d/56-prefer-inter.conf
+          fc-cache -f && fc-match system-ui && fc-match sans-serif
       - run: npm test
         env:
           NODE_PATH: ${{ github.workspace }}/node_modules
