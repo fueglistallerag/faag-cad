@@ -40,7 +40,7 @@ C.HOOKS.holes.push(id=>list('aussp').filter(a=>a.lv===id).map(a=>bbox(a.poly)));
 /* ---------- Werkzeug ---------- */
 let bm='stuetze',pts=[],cur=null,drag=null,dfSel=-1;
 C.TOOLS.push(['bauteil','Bauteil','B','<rect x="9" y="3" width="6" height="18"/><path d="M3 5h18M3 19h18" opacity=".6"/>']);C.toolsUI();
-const MODES=[['stuetze','Stütze','Klick setzt die Stütze (Mitte). Grösse und Material rechts ändern.'],['unterzug','Unterzug','Anfang und Ende anklicken. Liegt unter der Decke, im Grundriss gestrichelt.'],['aussp','Aussparung','Zwei Ecken anklicken: Loch in der Decke über diesem Geschoss (Schacht). Treppenlöcher entstehen von selbst.'],['dachfenster','Dachfenster','Im obersten Geschoss auf die Dachfläche klicken.']];
+const MODES=[['stuetze','Stütze','Klick setzt die Stütze (Mitte), dann Grösse eintippen (30×30, Ø 30). Material rechts.'],['unterzug','Unterzug','Anfang und Ende anklicken. Liegt unter der Decke, im Grundriss gestrichelt.'],['aussp','Aussparung','Zwei Ecken anklicken: Loch in der Decke über diesem Geschoss (Schacht). Treppenlöcher entstehen von selbst.'],['dachfenster','Dachfenster','Im obersten Geschoss auf die Dachfläche klicken.']];
 C.HOOKS.toolOpt.push(t=>{if(t!=='bauteil')return'';return '<h4>Bauteil</h4>'+MODES.map(m=>`<button class="tpl ${m[0]===bm?'on':''}" data-bm="${m[0]}">${m[1]}<small>${m[2]}</small></button>`).join('')+'<p class="sub">Decke und Bodenplatte: nichts wählen, rechts den Deckentyp einstellen. Die Decke endet aussen am Mauerwerk, die Dämmung läuft durch.</p>'});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bm]');if(!b)return;bm=b.dataset.bm;pts=[];C.toolOpt();C.renderPlan()});
 const snapP=p=>{try{return C.snapPoint(p,{faces:true}).p}catch(_){return p}};
@@ -74,23 +74,23 @@ C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&C.tool==='bauteil'&&pts.length){pts=[
 
 /* ---------- Grundriss ---------- */
 const colOf=(el,isS)=>isS?'#0a84ff':(C.phCol(el)||'#111');
-const txt=(c,s,fs,ang=0,col='#111',anchor='middle')=>`<text transform="translate(${c[0].toFixed(1)},${c[1].toFixed(1)}) rotate(${ang})" font-size="${fs}" font-family="${C.FONT}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" pointer-events="none">${s}</text>`;
+const txt=(c,s,fs,ang=0,col='#111',anchor='middle',tx='')=>`<text${tx?` data-tx="${tx}"`:''} transform="translate(${c[0].toFixed(1)},${c[1].toFixed(1)}) rotate(${ang})" font-size="${fs}" font-family="${C.FONT}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" pointer-events="none">${s}</text>`;
 const angOf=u=>{let a=Math.atan2(-u[1],u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
 function cross(P,col,wd,da){const q=P.map(C.W2S);return `<path d="M${q[0]}L${q[2]}M${q[1]}L${q[3]}" stroke="${col}" stroke-width="${wd}" fill="none"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`}
 C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,fs=T(1.8),da=`${T(2)} ${T(1)}`;
  // Aussparungen: in diesem Geschoss gestrichelt (Decke darüber), im Geschoss darüber ausgezogen (Loch im Boden)
  const li=lvIdx(lv),below=li>0?M.levels[li-1].id:null;
  for(const a of list('aussp')){const own=a.lv===lv,up=a.lv===below;if(!own&&!up)continue;const isS=C.sel===a.id||C.hl.has(a.id),col=colOf(a,isS),b=bbox(a.poly);
-  o+=`<g data-id="${a.id}"><polygon points="${C.PL(a.poly)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${own?.01:1}" stroke="${col}" stroke-width="${lw(own?.25:.35)}"${own?` stroke-dasharray="${da}"`:''}/>${cross(a.poly,col,lw(.18),own?da:'')}</g>`;
-  if(fs>=5){const c=C.W2S([(b[0]+b[2])/2,b[3]]);o+=txt([c[0],c[1]-T(1.6)],(own?'AS Decke ':'Öffnung ')+cmv(b[2]-b[0])+'/'+cmv(b[3]-b[1])+(a.name?' '+C.esc(a.name):''),fs,0,isS?'#0a84ff':'#333')}}
+  o+=`<g data-id="${a.id}"><polygon points="${C.PL(a.poly)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${own?.01:1}" stroke="${col}" stroke-width="${lw(own?.25:.35)}"${own?` stroke-dasharray="${da}"`:''}/>${a.poly.length===4?cross(a.poly,col,lw(.18),own?da:''):a.form==='rund'&&a.poly.length>=24?cross([3,9,15,21].map(i=>a.poly[Math.round(i*a.poly.length/24)]),col,lw(.18),own?da:''):''/* mod:inline Kreis/Polygon */}</g>`;
+  if(fs>=5){const c=C.W2S([(b[0]+b[2])/2,b[3]]);o+=txt([c[0],c[1]-T(1.6)],own?C.btLabel(a):'Öffnung '+C.btSize(a,'/'),fs,0,isS?'#0a84ff':'#333','middle','bt:'+a.id+':size')}}// mod:inline Beschriftung
  // Unterzüge über der Schnittebene: gestrichelt
  for(const u of list('unterzuege').filter(u=>u.lv===lv)){const isS=C.sel===u.id||C.hl.has(u.id),col=colOf(u,isS),P=uzPoly(u);
   o+=`<g data-id="${u.id}"><polygon points="${C.PL(P)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="${col}" stroke-width="${lw(.25)}" stroke-dasharray="${da}"/></g>`;
-  if(fs>=5){const m=C.W2S(mul(add(u.a,u.b),.5));o+=txt(m,'UZ '+cmv(u.bw)+'/'+cmv(u.h),fs,angOf(nrm(sub(u.b,u.a))),isS?'#0a84ff':'#333')}}
+  if(fs>=5){const m=C.W2S(mul(add(u.a,u.b),.5));o+=txt(m,C.btLabel(u),fs,angOf(nrm(sub(u.b,u.a))),isS?'#0a84ff':'#333','middle','bt:'+u.id+':size')}}// mod:inline
  // Stützen: geschnitten, 1:50 Schraffur, 1:100 schwarz
  for(const s of list('stuetzen').filter(s=>s.lv===lv)){const isS=C.sel===s.id||C.hl.has(s.id),col=colOf(s,isS),P=colPoly(s);
   o+=`<g data-id="${s.id}"><polygon points="${C.PL(P)}" fill="${isS&&sc===100?'#0a84ff':C.fillOf(s.mat)}" stroke="${col}" stroke-width="${lw(.5)}" stroke-linejoin="miter"/></g>`;
-  if(fs>=5&&sc===50){const c=C.W2S([s.p[0]+s.b/2,s.p[1]+(s.t||s.b)/2]);o+=txt([c[0]+T(1.2),c[1]-T(1.2)],(s.form==='rund'?'Ø '+cmv(s.b):cmv(s.b)+'/'+cmv(s.t||s.b))+' '+(s.mat==='stahl'?'Stahl':'Beton'),fs,0,isS?'#0a84ff':'#333','start')}}
+  if(fs>=5){const c=C.W2S([s.p[0]+s.b/2,s.p[1]+(s.t||s.b)/2]);o+=txt([c[0]+T(1.2),c[1]-T(1.2)],C.btLabel(s),fs,0,isS?'#0a84ff':'#333','start','bt:'+s.id+':size')}}// mod:inline «Stütze 25×25» / «ST 25/25»
  // Dachfenster im obersten Geschoss
  const top=M.levels[M.levels.length-1],RG=lv===top.id?C.roofGeo():null;
  if(RG&&RG.typ==='sattel')(M.roof.df||[]).forEach((f,i)=>{const P=dfRect(f,RG),isS=C.sel==='DACH'&&dfSel===i,col=isS?'#0a84ff':'#333';

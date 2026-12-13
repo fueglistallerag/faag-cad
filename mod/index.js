@@ -21,3 +21,4 @@ import './schnitt50.js';
 import './huelle.js';
 import './plankopf.js';
 import './kontext.js';
+import './inline.js';
