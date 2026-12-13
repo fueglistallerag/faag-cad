@@ -7,7 +7,7 @@ await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,
  C.setModel(M);C.M.roof={...C.ROOFDEF,typ:'flach'};
  const rect=(lv,x0,y0,x1,y1)=>{C.addWall(lv,[x0,y0],[x1,y0],'AW36');C.addWall(lv,[x1,y0],[x1,y1],'AW36');C.addWall(lv,[x1,y1],[x0,y1],'AW36');C.addWall(lv,[x0,y1],[x0,y0],'AW36')};
  rect('EG',0,0,20,12);rect('OG',0,0,20,12);rect('AT',3,0,13.5,8);
- C.addRoom('EG',[[.2,.2],[17.8,.2],[17.8,11.8],[.2,11.8]],'Wohnen','Wohnen','IW15');C.addRoom('EG',[[18,.2],[19.8,.2],[19.8,2.2],[18,2.2]],'Technik','Technik','IW15');
+ C.addRoom('EG',[[.2,.2],[17.8,.2],[17.8,11.8],[.2,11.8]],'Wohnen','Wohnen','IW15');C.addRoom('OG',[[2,12.4],[6,12.4],[6,14.2],[2,14.2]],'Loggia','Wohnen','IW15');C.addRoom('OG',[[.2,.2],[8,.2],[8,6],[.2,6]],'Zimmer 1','Schlafen','IW15');C.addRoom('OG',[[8.2,.2],[12,.2],[12,3],[8.2,3]],'Keller/Reduit','Abstellen','IW15');C.addRoom('EG',[[18,.2],[19.8,.2],[19.8,2.2],[18,2.2]],'Technik','Technik','IW15');
  C.M.stairs.push(C.mkStair('EG',[16,6],[12,6],1.2));
  C.M.pruef={gem:'rudolfstetten',zone:'M3',typ:'mfh'};
  const g=C.GEL.G();g.ref=450;g.mass='gew';g.nr='999';g.parz=[[-5,-8],[25,-8],[25,18],[-5,18]];g.tp.gew=[];
@@ -18,7 +18,7 @@ await p.waitForTimeout(500);
 // 1) Rechnungen
 let r=await ev(()=>{const N=CAD.NW,A=N.azCalc(),T=N.atCalc(),K=N.kubCalc(),H=N.hangCalc(),B=N.bgCalc();
  return{rows:A.rows.map(x=>[x.l.id,x.g.kind,x.zaehlt,+x.g.agf.toFixed(2),+x.g.GF.toFixed(2)]),sum:A.sum,zul:A.zul,zmin:A.zmin,status:A.status,
-  at:T&&{gf:T.at.GF,max:T.max,ok:T.ok,rv:T.rv,rvOk:T.rvOk},kub:K.rows.map(x=>[x.l.id,+x.h.toFixed(2)]),V:K.V,hang:{n:H.lines.length,m:H.mittel,red:H.red,meth:H.meth,geb:H.geb&&+H.geb.p.toFixed(2),lin:H.lin},
+  at:T&&{gf:T.at.GF,lo:T.lo,max:T.max,ok:T.ok,rv:T.rv,rvOk:T.rvOk},kub:K.rows.map(x=>[x.l.id,+x.h.toFixed(2)]),V:K.V,hang:{n:H.lines.length,m:H.mittel,red:H.red,meth:H.meth,geb:H.geb&&+H.geb.p.toFixed(2),lin:H.lin},
   bg:B.pts.map(x=>x.art),bgH:B.pts.map(x=>x.hT)}});
 console.log(JSON.stringify(r));
 ok(r.rows.find(x=>x[0]==='AT')[1]==='AT'&&!r.rows.find(x=>x[0]==='AT')[2],'Attika zählt nicht zur AZ (BNO Rudolfstetten 4.1)');
@@ -28,6 +28,7 @@ ok(Math.abs(r.zul-780*.7)<.01,'zulässig 780 m² × 0.70 = 546 m² ('+r.zul+')')
 ok(r.zmin&&Math.abs(r.zmin-780*.47)<.01,'Mindestausnützung 0.47 gerechnet');
 ok(r.at&&r.at.ok&&r.at.gf<=r.at.max,'Attika unter 60 % ('+(r.at&&r.at.gf.toFixed(2))+' ≤ '+(r.at&&r.at.max.toFixed(2))+')');
 ok(r.at&&r.at.rvOk&&r.at.rv>=3,'Attika um mehr als ihre Höhe zurückversetzt ('+(r.at&&r.at.rv.toFixed(2))+' m)');
+ok(r.at&&r.at.lo>6&&r.at.lo<10&&Math.abs(r.at.max-(250.83+r.at.lo)*.6)<.05,'Loggia zählt zum Vollgeschoss unter der Attika ('+(r.at&&r.at.lo.toFixed(2))+' m²)');
 ok(r.kub[0][1]===3.3&&r.kub[2][1]>3&&r.kub[2][1]<3.5,'Kubisch: EG ab UK Bodenplatte 3.30 m, Attika bis OK Dach');
 ok(r.hang.n===4&&Math.abs(r.hang.lin-12)<.3,'Hangneigung 4 Linien, Mittel ~12 %');
 ok(r.hang.meth==='geb'&&Math.abs(r.hang.geb-12)<.3&&r.hang.red===.5,'massgebend höchster/tiefster Punkt beim Gebäude: '+r.hang.geb+' % → Gesamthöhe − 0.50 m');
@@ -68,6 +69,22 @@ ok(Math.abs(r.zul-(780+r.z)*.7*1.1)<.01,'zulässig = (Parzelle + Zukauf) × AZ �
 await p.click('[data-pb="nwall:"]');await p.waitForTimeout(800);
 r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='az');return{v:S.vps.map(v=>v.v),t:document.querySelector('#svg [data-nwblatt]').textContent}});
 await p.screenshot({path:'/tmp/nw-az2.png'});ok(r.v[0]==='nw:azsit.A'&&/\+ Zukauf Strassenabschnitt (59|60)\.\d\d m²/.test(r.t),'AZ-Blatt mit Situation und Rechnung «Parzelle + Zukauf»');
+await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
+// Prüfliste «Baueingabe vollständig?»: Werte eintragen (echte Eingabe), Status, von Hand abhaken
+await p.click('[data-pb="nwchk:"]');await p.waitForTimeout(500);
+const fill=async(k,v)=>{await p.fill(`#props [data-nwf="${k}"]`,v);await p.press(`#props [data-nwf="${k}"]`,'Tab');await p.waitForTimeout(250)};
+await fill('be.velo','1');await fill('be.whg','2');await fill('be.gruen','400');await fill('be.spiel','80');
+r=await ev(()=>{const L=CAD.NW.bePruef(),g=k=>(L.find(x=>x.k===k)||{}).st;return{velo:g('velo'),neben:g('neben'),gruen:g('gruen'),spiel:g('spiel'),sit:g('sit'),az:g('nw:az'),zi:CAD.NW.zimmer().n,st:document.querySelector('#props [data-nwst="velo"]').textContent,
+ chk:CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).map(x=>x[1]).filter(t=>/Baueingabe/.test(t))}});console.log(JSON.stringify(r));
+await p.screenshot({path:'/tmp/nw-be.png'});ok(r.zi===2&&r.velo===false&&r.st==='✗','Velo: 2 Zimmer gezählt, 1 Platz geplant → ✗ (VSS 640 065)');
+ok(r.neben===false,'Nebenräume: 2 Wohnungen × 8 m² > Keller/Reduit im Modell → nicht erfüllt');
+ok(r.gruen!==null&&r.spiel===true,'Grünfläche und Spielfläche gerechnet');
+ok(r.az===true&&r.sit===false,'Pläne: AZ-Blatt vorhanden, Situationsplan fehlt');
+ok(r.chk.some(t=>/Fehlt für die Baueingabe: Situationsplan/.test(t))&&r.chk.some(t=>/Veloplätze.*nicht erfüllt/.test(t)),'Prüfung meldet fehlende Pläne und nicht erfüllte Nachweise');
+await fill('be.velo','2');ok(await ev(()=>document.querySelector('#props [data-nwst="velo"]').textContent)==='✓','Velo 2 Plätze → ✓');
+await p.click('#props [data-nwc="sicht"]');await p.waitForTimeout(250);ok(await ev(()=>CAD.M.nw.be.ok.sicht===true),'Sichtzone von Hand abgehakt');
+r=await ev(()=>{const B=CAD.NW.bgCalc();return{e:B.ecken.length,E:B.ecken[0]&&B.ecken[0].E,n:B.menge.n,lfm:B.menge.lfm}});
+ok(r.e===4&&r.n===8&&r.lfm>40,'Baugespann: 4 Eckpunkte unterstes Geschoss, 8 Stangen, '+r.lfm.toFixed(1)+' m für die Offerte');
 await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
 // Aussenwand dicker als 35 cm: nur 35 cm angerechnet, Marke «35»
 await ev(()=>{CAD.WT.AW50={name:'AW 50',kurz:'AW 50',layers:[['mauer',.2],['daemm',.3]],putz:[.015,.01]};CAD.M.walls.filter(w=>w.lv==='EG'&&w.type==='AW36').forEach(w=>w.type='AW50');CAD.commit()});await p.waitForTimeout(300);
