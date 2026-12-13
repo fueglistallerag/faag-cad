@@ -32,3 +32,4 @@ import './fenstermenu.js';
 import './vergleich.js';
 import './dtm.js';
 import './einbau.js';
+import './bearbeiten.js';
