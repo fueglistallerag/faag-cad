@@ -65,8 +65,28 @@ function ws100(ws,lv){if(C.scale<100||C.viewMode!=='plan'&&C.viewMode!=='layout'
    if(!hits(add(p,mul(u,-tp)),.2))p=add(p,mul(u,-hw));if(!hits(add(q,mul(u,tp)),.2))q=add(q,mul(u,hw));
    return `<line x1="${p[0].toFixed(2)}" y1="${p[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}" stroke-width="${sw}" stroke-linecap="butt"${rest}/>`}).join('')})}
 C.HOOKS.ws100=C.HOOKS.ws100||[];C.HOOKS.ws100.push(ws100);
+/* 1:50 und feiner: gleiche Schicht an Ecken/Stössen durchlaufend (Christian 13.12.2026: «dort sollte es keine Querlinie haben,
+   wo die gleiche Backsteinwand abtrennt, sondern das sollte eine Wand durchlaufend sein»). Ein Linienstück fällt weg, wenn
+   auf beiden Seiten dasselbe Material liegt (Schichtflächen aller Wände des Geschosses). */
+function layersOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{C.wallPieces(w,(i,p,m)=>{const q=p.map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,mat:m&&m.l?m.l[0]:null,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
+function ws50(ws,lv){if(C.scale>=100||C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;
+ const ps=layersOf(lv);if(ps.length<2)return ws;
+ const matAt=p=>{for(const P of ps)if(p[0]>P.bb[0]-.5&&p[0]<P.bb[2]+.5&&p[1]>P.bb[1]-.5&&p[1]<P.bb[3]+.5&&deep(p,P.q,.05))return P.mat||'?';return null};
+ return ws.replace(/<line x1="([-\d.e]+)" y1="([-\d.e]+)" x2="([-\d.e]+)" y2="([-\d.e]+)" stroke-width="([\d.]+)"([^>]*)\/>/g,(m,x1,y1,x2,y2,sw,rest)=>{
+  if(rest.includes('var(--sel)')||rest.includes('dasharray'))return m;const a=[+x1,+y1],b=[+x2,+y2],v=sub(b,a),L=len(v);if(L<1e-6)return m;
+  const u=mul(v,1/L),nv=[-u[1],u[0]],off=Math.max(+sw,1)*.5+1.2;
+  const ts=[0,1];for(const P of ps){if(Math.max(a[0],b[0])<P.bb[0]-1||Math.min(a[0],b[0])>P.bb[2]+1||Math.max(a[1],b[1])<P.bb[1]-1||Math.min(a[1],b[1])>P.bb[3]+1)continue;
+   for(let i=0,j=P.q.length-1;i<P.q.length;j=i++){const c=P.q[j],e=sub(P.q[i],c),den=cr(v,e);if(Math.abs(den)<1e-9)continue;const t=cr(sub(c,a),e)/den,s2=cr(sub(c,a),v)/den;if(t>1e-6&&t<1-1e-6&&s2>=-1e-6&&s2<=1+1e-6)ts.push(t)}}
+  ts.sort((x,y)=>x-y);let cut=false;const keep=[];
+  for(let i=0;i<ts.length-1;i++){const t0=ts[i],t1=ts[i+1];if((t1-t0)*L<.01)continue;const mid=add(a,mul(v,(t0+t1)/2));
+   const m1=matAt(add(mid,mul(nv,off))),m2=matAt(add(mid,mul(nv,-off)));
+   if(m1&&m2&&m1===m2&&m1!=='?'){cut=true;continue}
+   const l=keep[keep.length-1];if(l&&Math.abs(l[1]-t0)<1e-6)l[1]=t1;else keep.push([t0,t1])}
+  if(!cut)return m;
+  return keep.map(([t0,t1])=>{const p=add(a,mul(v,t0)),q=add(a,mul(v,t1));return `<line x1="${p[0].toFixed(2)}" y1="${p[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}" stroke-width="${sw}"${rest}/>`}).join('')})}
+C.HOOKS.ws100.push(ws50);
 
 /* ---------- Hilfe in der Befehlszeile ---------- */
 C.HOOKS.commands.push(s=>{if(/^(wand verschieben|hilfe wand verschieben)$/.test(s))return 'Wand anklicken und quer ziehen: angeschlossene Wände werden länger oder kürzer, Fenster in anderen Wänden bleiben. An einer Ecke gleitet die Wand der anderen entlang. **Alt** beim Anfassen = alles mitziehen (auch Ecken und Fenster).'});
 
-C.waende2={fitIn,nearOps,ws100};
+C.waende2={fitIn,nearOps,ws100,ws50};

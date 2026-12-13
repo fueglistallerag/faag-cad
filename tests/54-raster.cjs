@@ -79,8 +79,8 @@ await p.screenshot({path:'/tmp/cadtest-raster6.png',clip:{x:1170,y:300,width:270
 
 /* 4) Details: genau das gewählte öffnen */
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
-await p.click('[data-t="detail"]');await ziehen([-.6,2.55],[.75,3.3]);
-await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await p.click('[data-t="detail"]');await ziehen([6,-.6],[7.4,.6]);
+await p.click('[data-t="detail"]');await p.waitForTimeout(400);await p.evaluate(()=>{CAD.pv.cx-=3;CAD.renderPlan()});/* Werkzeug-Optionen liegen oben links über dem Plan */await ziehen([-.6,2.55],[.75,3.3]);
+await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await p.click('[data-t="detail"]');await p.waitForTimeout(400);await ziehen([6,-.6],[7.4,.6]);
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
 for(const k of [1,0,1]){const g=p.locator('#svg [data-detref]').nth(k),id=await g.getAttribute('data-detref');const b2=await g.locator('circle').boundingBox();await p.mouse.click(b2.x+b2.width/2,b2.y+b2.height/2);await p.waitForTimeout(300);
  const nr=await p.evaluate(id=>CAD.M.details.find(d=>d.id===id).nr,id);ok(await p.evaluate(nr=>document.querySelector('#plbl').textContent.startsWith('Detail '+nr+' '),nr),'Marke öffnet Detail '+nr);await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300)}

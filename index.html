@@ -1300,7 +1300,11 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.localClippingEnabled=t
 host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf1f8);scene.fog=new THREE.Fog(0xeaf1f8,60,140);
 const cam=new THREE.PerspectiveCamera(40,1,.1,500);cam.position.set(-9,13,-16);
-const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(5,1.5,-4);ctl.maxPolarAngle=Math.PI*.495;
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(5,1.5,-4);ctl.maxPolarAngle=Math.PI*.495;ctl.zoomToCursor=true;ctl.minDistance=.3;ctl.maxDistance=400;// 3D: Mausrad zoomt zum Punkt unter der Maus (Christian 13.12.2026)
+// Drehpunkt in der Tiefe dessen, was unter der Maus liegt: Ziel rückt auf der Blickachse auf diese Entfernung (Bild springt nicht)
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;try{const r=renderer.domElement.getBoundingClientRect(),rc=new THREE.Raycaster();
+ rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);const h=rc.intersectObjects(scene.children,true).find(x=>x.object.isMesh&&x.object.visible);if(!h)return;
+ const dir=new THREE.Vector3();cam.getWorldDirection(dir);const d=h.point.clone().sub(cam.position).dot(dir);if(d>.2)ctl.target.copy(cam.position).addScaledVector(dir,d)}catch(_){}},{capture:true});
 const hemi=new THREE.HemisphereLight(0xffffff,0xc9d2c0,.75);scene.add(hemi);
 const pmrem=new THREE.PMREMGenerator(renderer);const envTex=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environment=envTex;scene.environmentIntensity=.45;
 const sun=new THREE.DirectionalLight(0xfff1dc,3.0);sun.position.set(-12,22,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.shadow.bias=-0.0004;scene.add(sun);scene.add(sun.target);

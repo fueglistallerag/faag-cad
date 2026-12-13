@@ -22,8 +22,8 @@ function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan|
   '#bdxh{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;display:none}'+
   '#bdxh>i{position:absolute;display:block;background:rgba(22,24,29,.55)}'+
   '#bdxh>.h{left:0;right:0;height:1px;top:0}#bdxh>.v{top:0;bottom:0;width:1px;left:0}'+
-  '#bdxh>.b{width:9px;height:9px;background:none;border:1px solid #16181d;left:0;top:0}'+
-  '#bdxh>.b.f{border:2px solid '+ORANGE+';width:11px;height:11px}'+
+  '#bdxh>.b{box-sizing:border-box;width:11px;height:11px;background:none;border:1px solid #16181d;left:0;top:0}'+
+  '#bdxh>.b.f{border:2px solid '+ORANGE+';width:15px;height:15px}'+/* Kreuz genau durch die Quadratmitte (Christian 13.12.2026) */
   'body.bdxh #svg,body.bdxh #svg *{cursor:none!important}'+
   '#bdlv{position:absolute;z-index:60;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;min-width:250px}'+
   '#bdlv label{display:block;margin:4px 0;cursor:pointer}#bdlv .r{display:flex;gap:6px;align-items:center;margin-top:8px}#bdlv input[type=number]{width:54px}'+
@@ -50,7 +50,7 @@ function xhMove(e){if(!XW)return;if(!xhOn()||C.panSt){xhHide();return}
  LASTXY=[x,y,f];
  XW.style.cssText=`display:block;left:${r.left-pr.left}px;top:${r.top-pr.top}px;width:${r.width}px;height:${r.height}px`;
  XH.style.transform=`translateY(${Math.round(y)}px)`;XV.style.transform=`translateX(${Math.round(x)}px)`;
- const b=f?6:5;XB.style.transform=`translate(${Math.round(x)-b}px,${Math.round(y)-b}px)`;XB.className='b'+(f?' f':'');
+ const b=f?7:5;XB.style.transform=`translate(${Math.round(x)-b}px,${Math.round(y)-b}px)`;XB.className='b'+(f?' f':'');
  document.body.classList.add('bdxh')}
 
 /* ---------- 2. Fang beim Vermassen ---------- */

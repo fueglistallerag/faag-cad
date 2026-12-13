@@ -241,7 +241,7 @@ function head(){const P=pk(),n=$('#pjname');if(n){const t=(P.projekt||'Projekt o
  else{t='gespeichert im Browser'+(PJ.saved?', '+zeit(PJ.saved):'');c='ok';if(PJ.file){const alt=PJ.fileVer!==C.VER;t+=' · Datei '+PJ.file+(alt?' (nicht aktuell)':'');if(alt)c='alt'}}
  s.textContent=t;s.className='pjst '+c;s.title=t+'. Jede Änderung wird sofort im Browser gesichert; Datei › Speichern unter legt eine Projektdatei (.bzcad) ab.'}
 let VER0=-1;
-function checkSaved(){if(C.VER===VER0&&PJ.saved)return;VER0=C.VER;let ok=true;try{const s=localStorage.getItem('bzcad-proto-v4');ok=!!s&&s.length===C.snap().length}catch(e){ok=false}PJ.ok=ok;if(ok)PJ.saved=Date.now();head()}
+function checkSaved(){if(C.VER===VER0&&PJ.saved)return;VER0=C.VER;let ok=true;try{const cur=C.snap(),s=localStorage.getItem('bzcad-proto-v4');if(!s||s.length!==cur.length){localStorage.setItem('bzcad-proto-v4',cur)}ok=localStorage.getItem('bzcad-proto-v4').length===cur.length}catch(e){ok=false}/* Erweiterungen ändern das Modell teils im refresh nach save(): nachspeichern statt falsch «voll» melden */PJ.ok=ok;if(ok)PJ.saved=Date.now();head()}
 // Projekte im Browser (für «Zuletzt geöffnet»)
 const LKEY='bzcad-projekte';
 const plist=()=>{try{return JSON.parse(localStorage.getItem(LKEY))||[]}catch(e){return []}};
