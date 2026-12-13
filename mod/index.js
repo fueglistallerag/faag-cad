@@ -22,3 +22,4 @@ import './huelle.js';
 import './plankopf.js';
 import './kontext.js';
 import './inline.js';
+import './symbole.js';
