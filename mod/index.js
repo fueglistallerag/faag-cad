@@ -17,3 +17,4 @@ import './treppedach.js';
 import './ansichten.js';
 import './bedienung.js';
 import './waende2.js';
+import './schnitt50.js';
