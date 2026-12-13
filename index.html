@@ -180,7 +180,7 @@ const cm=x=>Math.round(x*100);
 const near=(a,b,t=0.01)=>len(sub(a,b))<t;
 
 /* ---------- Bürostandards: Wandtypen, Schraffuren, Vorlagen ---------- */
-const HATCH={beton:{g:'#cfcfcf',m:'linie',w:45,a:2,s:'#555',st:.25},mauer:{g:'#f2c9b8',m:'linie',w:45,a:1.5,s:'#a33',st:.25},daemm:{g:'#fffbea',m:'zickzack',a:3,s:'#999',st:.15},holz:{g:'#e8cfa0',m:'voll'},putz:{g:'#ddd',m:'voll'},andere:{g:'#bbb',m:'voll'},install:{g:'#eeeeee',m:'linie',w:-45,a:2.5,s:'#bbb',st:.12}};
+const HATCH={beton:{g:'#fff',m:'kreuz',w:45,a:2.4,s:'#19b23b',st:.18},mauer:{g:'#fff',m:'linie',w:45,a:2.4,s:'#e3261f',st:.18},daemm:{g:'#fff',m:'quer',a:1.1,s:'#c8b400',st:.15},holz:{g:'#e8cfa0',m:'voll'},putz:{g:'#ddd',m:'voll'},andere:{g:'#bbb',m:'voll'},install:{g:'#eeeeee',m:'linie',w:-45,a:2.5,s:'#bbb',st:.12}};
 const MATNAME={putz:'Putz',mauer:'Backstein',beton:'Beton',daemm:'Wärmedämmung',andere:'Gipsplatte',install:'Ständer / Installation',holz:'Holz'};
 const COL3={putz:0xf6f3ee,mauer:0xd8a48e,beton:0xbfc1c3,daemm:0xf3efe6,andere:0xe6e6e6,install:0xeeeeee,holz:0xd9b98a};
 const WT={
@@ -495,11 +495,13 @@ const lw=mm=>Math.max(.6,mm*ppmm()).toFixed(2);
 function patDefs(){
  let s='';const k=ppmm();
  for(const [m,h] of Object.entries(HATCH)){
+  if(h.m==='kreuz'){const a=Math.max(4,h.a*k),sw=Math.max(.5,h.st*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="0" y2="${a}" stroke="${h.s}" stroke-width="${sw}"/><line x1="0" y1="0" x2="${a}" y2="0" stroke="${h.s}" stroke-width="${sw}"/></pattern>`}
+  if(h.m==='quer'){const a=Math.max(3,h.a*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="${a}" y2="0" stroke="${h.s}" stroke-width="${Math.max(.5,h.st*k)}"/></pattern>`}
   if(h.m==='linie'){const a=Math.max(3,h.a*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="0" y2="${a}" stroke="${h.s}" stroke-width="${Math.max(.5,h.st*k)}"/></pattern>`}
  }
  return s;
 }
-const fillOf=m=>scale===100?'#111':HATCH[m].m==='linie'?`url(#h_${m})`:HATCH[m].g;
+const fillOf=m=>scale===100?'#111':['linie','kreuz','quer'].includes(HATCH[m].m)?`url(#h_${m})`:HATCH[m].g;
 function renderPlan(){
  if(viewMode==='d3')return;
  if(viewMode==='schnitt'||viewMode==='ansicht')return renderElev();
@@ -523,11 +525,11 @@ function renderPlan(){
   const isS=sel===w.id||hl.has(w.id);
   wallPieces(w,(i,p,m)=>{
    const mat=m.l[0],I=m.I,n=I.ly.length;
-   const pc=phCol(w);wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale===100?'#0a84ff':pc&&(scale===100||w.ab)?pc:fillOf(mat)}"/>`;if(pc&&scale===50&&!w.ab)wf+=`<polygon points="${PL(p)}" fill="${pc}" fill-opacity=".35" pointer-events="none"/>`;
+   const pc=phCol(w);wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale===100?'#0a84ff':pc&&(scale===100||w.ab)?pc:mat==='daemm'?HATCH.daemm.g:fillOf(mat)}"/>`;if(pc&&scale===50&&!w.ab)wf+=`<polygon points="${PL(p)}" fill="${pc}" fill-opacity=".35" pointer-events="none"/>`;
    if(scale===50&&mat==='daemm'){const id='c'+(ci++);cl+=`<clipPath id="${id}"><polygon points="${PL(p)}"/></clipPath>`;
-    const s0=Math.min(m.s[0],m.s[3])-.2,s1=Math.max(m.s[1],m.s[2])+.2,th=I.d[i]-I.d[i+1],h=Math.max(.03,th*.5);let up=0;const A=I.d[i]-th*.06,Bq=I.d[i+1]+th*.06;
-    let dd=`M${P(pt(I,s0,A))}`;for(let q=s0;q<s1;q+=h){const d0=up?Bq:A,d1=up?A:Bq;dd+=`C${P(pt(I,q,d1))} ${P(pt(I,q+h,d0))} ${P(pt(I,q+h,d1))}`;up^=1}
-    zz+=`<path clip-path="url(#${id})" d="${dd}" fill="none" stroke="#8a8a8a" stroke-width="${lw(.13)}"/>`}
+    const s0=Math.min(...m.s)-.05,s1=Math.max(...m.s)+.05,st=HATCH.daemm.a*scale/1000;let dd='';
+    for(let q=Math.ceil(s0/st)*st;q<s1;q+=st)dd+=`M${P(pt(I,q,I.d[i]))}L${P(pt(I,q,I.d[i+1]))}`;
+    zz+=`<path clip-path="url(#${id})" d="${dd}" fill="none" stroke="${HATCH.daemm.s}" stroke-width="${lw(HATCH.daemm.st)}"/>`}
    const outer=b=>b===0||b===n;
    if(scale===50||outer(i))ws+=`<line x1="${W2S(p[0])[0]}" y1="${W2S(p[0])[1]}" x2="${W2S(p[1])[0]}" y2="${W2S(p[1])[1]}" stroke-width="${outer(i)?lw(.5):lw(.13)}"/>`;
    if(scale===50||outer(i+1))ws+=`<line x1="${W2S(p[3])[0]}" y1="${W2S(p[3])[1]}" x2="${W2S(p[2])[0]}" y2="${W2S(p[2])[1]}" stroke-width="${outer(i+1)?lw(.5):lw(.13)}"/>`;
@@ -633,13 +635,13 @@ function wDist(w){const I=infC.get(w.id),res=[];for(const sg of [1,-1]){let best
 function edLab(p,txt,key){const c=W2S(p),wd=txt.length*7.4+12;return `<g data-ed="${key}" style="cursor:text"><rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="#0a84ff" stroke-width="1.5"/><text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="#0a84ff">${esc(txt)}</text></g>`}
 function edDim(a,b,key,off=0){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),p=W2S(A),q=W2S(B),pa=W2S(a),pb=W2S(b);const c='#0a84ff';
  return `<g pointer-events="none"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/></g>`+edLab(mul(add(A,B),.5),fm(len(sub(b,a))),key)}
-function tempDims(){if(!sel||drag)return'';const el=findAny(sel),k=kindOf(sel);let s='';
- if(k==='open'&&el.kind==='tuer'){const D=oDist(el);if(D){const sg=el.swing==='in'?1:-1,c=W2S(add(pt(D.I,el.t,0),mul(D.I.n,sg*(D.I.T/2+el.w*0.55))));s+=`<g data-door="1" style="cursor:pointer"><title>Aufgehrichtung wechseln</title><circle cx="${c[0]}" cy="${c[1]}" r="15" fill="#0a84ff"/><path d="M${c[0]-6} ${c[1]-2}a6 6 0 1 1 1 6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M${c[0]-9} ${c[1]-5}l3 4 4-3" fill="none" stroke="#fff" stroke-width="2.2"/></g>`}}
+function tempDims(){if(!sel||drag)return'';const el=findAny(sel),k=kindOf(sel);let s='',s2='';
  if(k==='open'){const D=oDist(el);if(!D)return'';const {I}=D,f=I.d[0];if(D.lo-D.left>0.005)s+=edDim(pt(I,D.left,f),pt(I,D.lo,f),'ol',.45);if(D.right-D.hi>0.005)s+=edDim(pt(I,D.hi,f),pt(I,D.right,f),'or',.45);s+=edDim(pt(I,D.lo,I.d[I.ly.length]),pt(I,D.hi,I.d[I.ly.length]),'ow',-.45)}
  if(k==='wall'){const I=infC.get(el.id);for(const d of wDist(el)){const a=pt(I,d.m,d.sg*I.T/2);s+=edDim(a,add(a,mul(I.n,d.sg*d.gap)),'wg'+(d.sg>0?'p':'m'))}const [lo,hi]=clear(el);const nn=I.ly.length;s+=edDim(pt(I,0,0),pt(I,I.L,0),'wl',0)}
  if(k==='room'){const xs=el.poly.map(q=>q[0]),ys=el.poly.map(q=>q[1]);if(el.poly.length===4){const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);s+=edDim([x0,y0+.35],[x1,y0+.35],'rx')+edDim([x0+.35,y1],[x0+.35,y0],'ry')}}
  if(k==='stair'){const G=stairGeo(el);s+=edDim(G.P(0,G.h),G.P(G.c.L,G.h),'sl',.3)}
- return s}
+ if(k==='open'&&el.kind==='tuer'){const D=oDist(el);if(D){const c=W2S(pt(D.I,el.t,0));s2+=`<g data-door="1" style="cursor:pointer"><title>Aufgehrichtung wechseln</title><circle cx="${c[0]}" cy="${c[1]}" r="13" fill="#0a84ff" stroke="#fff" stroke-width="2"/><path d="M${c[0]-6} ${c[1]-2}a6 6 0 1 1 1 6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M${c[0]-9} ${c[1]-5}l3 4 4-3" fill="none" stroke="#fff" stroke-width="2.2"/></g>`}}
+ return s+s2}
 function edValue(key){const el=findAny(sel);if(!el)return 0;joints();
  if(key==='ol'){const D=oDist(el);return D.lo-D.left}if(key==='or'){const D=oDist(el);return D.right-D.hi}if(key==='ow')return el.w;
  if(key.startsWith('wg')){const d=wDist(el).find(x=>x.sg===(key==='wgp'?1:-1));return d?d.gap:0}if(key==='wl')return infC.get(el.id).L;
@@ -810,22 +812,27 @@ function elevSetup(){const e=extents(M.levels[0].id)||[0,0,10,8];
 function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v),items=[],cuts=[],slabT=.22;
  const ivCut=p=>{const us=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null};
  const prism=(layers,z0,z1,face=true)=>{const full=[layers[0].p[0],layers[0].p[1],layers[layers.length-1].p[2],layers[layers.length-1].p[3]],ds=full.map(Dp),dmin=Math.min(...ds),dmax=Math.max(...ds);
-  if(E.cut&&dmin<0&&dmax>0){for(const l of layers){const iv=ivCut(l.p);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat:l.mat})}return}
-  if(E.cut&&dmax<=0)return;if(!face)return;const us=full.map(U);items.push({t:'f',d:dmin,u0:Math.min(...us),u1:Math.max(...us),z0,z1})};
+  if(E.cut&&dmin<0&&dmax>0){for(const l of layers){const iv=ivCut(l.p);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0:l.zb??z0,z1:l.zt??z1,mat:l.mat})}return}
+  if(E.cut&&dmax<=0)return;if(!face)return;const us=full.map(U);
+  // Ansicht: Fläche der äussersten Schicht bis über die Decke, Rest wie das Geschoss
+  const zb=Math.min(z0,...layers.map(l=>l.zb??z0)),zt=Math.max(z1,...layers.map(l=>l.zt??z1));items.push({t:'f',d:dmin,u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt})};
+ const hasD=w=>WT[w.type].layers.some(l=>l[0]==='daemm');
  const maxZ=[];
  M.levels.forEach((lv,li)=>{const z0=lv.z,top=lv.z+lv.h-slabT;maxZ.push(lv.z+lv.h);
-  for(const w of M.store.walls.filter(w=>w.lv===lv.id&&M.walls.includes(w))){const I=infC.get(w.id),grp=new Map();
-   wallPieces(w,(i,p,m)=>{if(!grp.has(m.A))grp.set(m.A,[]);grp.get(m.A).push({mat:m.l[0],p})},{lap:true});
+  const zOb=li===0?z0-slabT:z0,zOt=lv.z+lv.h;
+  for(const w of M.store.walls.filter(w=>w.lv===lv.id&&M.walls.includes(w))){const I=infC.get(w.id),grp=new Map(),ex=hasD(w);
+   wallPieces(w,(i,p,m)=>{if(!grp.has(m.A))grp.set(m.A,[]);const L={mat:m.l[0],p};if(ex&&i>I.core){L.zb=zOb;L.zt=zOt}grp.get(m.A).push(L)},{lap:true});
    for(const ls of grp.values())prism(ls,z0,top);
-   for(const o of opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2,ls=I.ly.map((l,k)=>({mat:l[0],p:[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])]}));
-    if(o.sill>0.01)prism(ls,z0,z0+o.sill);if(z0+o.sill+o.h<top-0.01)prism(ls,z0+o.sill+o.h,top);
+   for(const o of opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2,mk=(zb,zt)=>I.ly.map((l,k)=>{const L={mat:l[0],p:[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])]};if(ex&&k>I.core){if(zb!==undefined)L.zb=zb;if(zt!==undefined)L.zt=zt}return L});
+    if(o.sill>0.01)prism(mk(zOb,undefined),z0,z0+o.sill);if(z0+o.sill+o.h<top-0.01)prism(mk(undefined,zOt),z0+o.sill+o.h,top);
     const n=I.ly.length;let f0;if(o.kind!=='fenster')f0=I.d[I.core]-.06;else if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=I.d[I.core+1];
     const fp=[pt(I,lo,f0),pt(I,hi,f0),pt(I,hi,f0+.07),pt(I,lo,f0+.07)],ds=fp.map(Dp),us=fp.map(U),zb=z0+o.sill,zt=zb+o.h;
     if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(fp);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zb,z1:zt,mat:'frame'})}
-    else if(!(E.cut&&Math.max(...ds)<=0)&&Math.max(...us)-Math.min(...us)>0.2)items.push({t:o.kind==='fenster'?'w':'d',d:Math.min(...ds)-0.001,u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt,o})}}
+    else if(!(E.cut&&Math.max(...ds)<=0)&&Math.max(...us)-Math.min(...us)>0.2){const box=[pt(I,lo,I.d[0]),pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),pt(I,lo,I.d[n])].map(Dp),aus=dot(I.n,E.v)>0,lap=aus&&ex&&o.kind==='fenster'&&o.lage!=='innen'?.08:0;
+     items.push({t:o.kind==='fenster'?'w':'d',d:Math.min(...box)-0.002,u0:Math.min(...us)+lap,u1:Math.max(...us)-lap,z0:zb,z1:zt-lap,o,aus,bank:aus&&o.kind==='fenster'&&o.sill>0.05,lap})}}}
   // Decke und Boden
-  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>wallPieces(w,(k,p)=>fp.push(p)));
-  M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
+  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core))fp.push(p)})});
+  M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=hasD(w)?I.core+1:I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).map(st=>{const ps=stairGeo(st).poly,xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
   const slab=(z0s,z1s)=>{const ivs=[];let face=null;for(const q of fp){const ds=q.map(Dp);if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)ivs.push(iv)}else if(!E.cut||Math.max(...ds)>0){const us=q.map(U);const d=Math.min(...ds);if(!face)face={u0:1e9,u1:-1e9,d:1e9};face.u0=Math.min(face.u0,...us);face.u1=Math.max(face.u1,...us);face.d=Math.min(face.d,d)}}
@@ -834,7 +841,8 @@ function elevData(){joints();const E=elevSetup(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>
   if(li===0)slab(z0-slabT,z0);slab(top,lv.z+lv.h);
   // Treppen
   for(const st of M.stairs.filter(x=>x.lv===lv.id)){const G=stairGeo(st),c=G.c;if(Math.abs(dot(st.dir,E.u))<0.7)continue;const ds=[Dp(G.P(0,G.h)),Dp(G.P(0,-G.h))];if(E.cut&&Math.max(...ds)<=0)continue;
-   const pts=[[U(G.P(0,0)),z0]];for(let k=1;k<c.n;k++){const sA=(k-1)*c.g;pts.push([U(G.P(sA,0)),z0+k*c.r],[U(G.P(sA+c.g,0)),z0+k*c.r])}pts.push([U(G.P(c.L,0)),z0+(c.n-1)*c.r-.18],[U(G.P(.25,0)),z0]);
+   const Uq=s=>U(G.P(s,0)),zT=z0+c.n*c.r,cs=c.g/Math.hypot(c.g,c.r),dz=c.r+0.15/cs,zs=zT-Math.max(dz,slabT),sB=Math.max(0.05,c.L-(zs-z0)*c.g/c.r);
+   const pts=[[Uq(0),z0]];for(let k=1;k<c.n;k++){const sA=(k-1)*c.g;pts.push([Uq(sA),z0+k*c.r],[Uq(sA+c.g),z0+k*c.r])}pts.push([Uq(c.L),zT],[Uq(c.L),zs],[Uq(sB),z0]);
    const isCut=E.cut&&Math.min(...ds)<0;items.push({t:'s',d:isCut?-1:Math.min(...ds),pts,cut:isCut})}});
  return{E,items,cuts,zTop:Math.max(...maxZ)}}
 function fitElev(){const D=elevData();let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1){u0=0;u1=10}
@@ -846,18 +854,20 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
  const g0=W2S([u0-3,-0.22]),g1=W2S([u1+3,-0.22]);o+=`<rect x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${0.5*pv.s}" fill="#eef1e8"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${lw(.5)}"/>`;
  D.items.sort((a,b)=>b.d-a.d);
  // gleiche Ebene zusammenfassen: erst Umriss, dann Fläche darüber – so verschwinden die Fugen zwischen Stücken
- let gi=0;const flush=(arr)=>{if(!arr.length)return;o+=arr.map(i=>`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.36)}"/>`).join('')+arr.map(i=>`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff"/>`).join('')};
+ let gi=0;const flush=(arr)=>{if(!arr.length)return;o+=arr.map(i=>`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.36)}"/>`).join('')+arr.map(i=>`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#fff" stroke-width=".9"/>`).join('')};
  let grp=[],gd=null;
  for(const i of D.items){
   if(i.t==='f'){if(gd!==null&&Math.abs(i.d-gd)>0.04){flush(grp);grp=[]}gd=gd===null||!grp.length?i.d:gd;grp.push(i);continue}
   flush(grp);grp=[];gd=null;
-  if(i.t==='w'){const fr=.07;o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/><rect ${RC(i.u0+fr,i.u1-fr,i.z0+fr,i.z1-fr)} fill="#dcebf6" stroke="#333" stroke-width="${lw(.13)}"/>`;
-   if(i.u1-i.u0>1.6){const m=(i.u0+i.u1)/2;o+=`<rect ${RC(m-.03,m+.03,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.13)}"/>`}}
-  if(i.t==='d')o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#f0e2c8" stroke="#333" stroke-width="${lw(.25)}"/>`;
+  if(i.t==='w'){const fr=.06,zb=i.z0+(i.lap?0:0);// Rahmen rundum sichtbar, dann Glas; breite Fenster mit Mittelpfosten
+   o+=`<rect ${RC(i.u0,i.u1,zb,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/>`;
+   const nf=i.u1-i.u0>1.6?2:1,wf=(i.u1-i.u0)/nf;for(let f=0;f<nf;f++){const a=i.u0+f*wf,b=a+wf;o+=`<rect ${RC(a+fr,b-fr,zb+fr,i.z1-fr)} fill="#dcebf6" stroke="#333" stroke-width="${lw(.13)}"/>`}
+   if(i.bank)o+=`<rect ${RC(i.u0-.03-i.lap,i.u1+.03+i.lap,i.z0-.04,i.z0)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/>`}
+  if(i.t==='d'){const fr=.05;o+=`<rect ${RC(i.u0,i.u1,i.z0,i.z1)} fill="#fff" stroke="#333" stroke-width="${lw(.25)}"/><rect ${RC(i.u0+fr,i.u1-fr,i.z0,i.z1-fr)} fill="#efe3cc" stroke="#333" stroke-width="${lw(.13)}"/>`}
   if(i.t==='s'&&!i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="#fff" stroke="#555" stroke-width="${lw(.18)}"/>`}
  flush(grp);
  for(const c of D.cuts){const f=c.mat==='frame'?'#fff':fillOf(c.mat);o+=`<rect ${RC(c.u0,c.u1,c.z0,c.z1)} fill="${f}" stroke="#111" stroke-width="${c.mat==='frame'?lw(.25):lw(scale===100?.35:.13)}"/>`}
- for(const i of D.items)if(i.t==='s'&&i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${scale===100?'#111':'#cfcfcf'}" stroke="#111" stroke-width="${lw(.35)}"/>`;
+ for(const i of D.items)if(i.t==='s'&&i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fillOf('beton')}" stroke="#111" stroke-width="${lw(.35)}"/>`;
  // Koten
  const ku=u0-1.2;M.levels.forEach(lv=>{const c=W2S([ku,lv.z]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><line x1="${c[0]-6}" y1="${c[1]}" x2="${c[0]+30}" y2="${c[1]}" stroke="#111" stroke-width=".8"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">${lv.z===0?'±0.00':(lv.z>0?'+':'')+fm(lv.z)}</text><text x="${c[0]-10}" y="${c[1]-4}" font-size="11" text-anchor="end" fill="#555">${esc(lv.id)}</text>`});
  {const c=W2S([ku,D.zTop]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">+${fm(D.zTop)}</text>`}
