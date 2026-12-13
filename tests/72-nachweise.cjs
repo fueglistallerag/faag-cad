@@ -1,0 +1,82 @@
+// Nachweispläne Baugesuch (mod/nachweise.js): AZ, GF Attika, kubische Berechnung, Hangneigung, Baugespann – gerechnet und als Planblätter.
+// Modell: MFH 20 × 12 m, EG + 1. OG + Attika (10.5 × 8 m), Flachdach, Parzelle 30 × 26 m, Terrain 12 % Gefälle nach Süden.
+const {oeffnen}=require('./hilfe.cjs');
+const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
+(async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);
+await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:3},{id:'OG',name:'1. Obergeschoss',z:3,h:3},{id:'AT',name:'Attikageschoss',z:6,h:3}];M.cur='EG';
+ C.setModel(M);C.M.roof={...C.ROOFDEF,typ:'flach'};
+ const rect=(lv,x0,y0,x1,y1)=>{C.addWall(lv,[x0,y0],[x1,y0],'AW36');C.addWall(lv,[x1,y0],[x1,y1],'AW36');C.addWall(lv,[x1,y1],[x0,y1],'AW36');C.addWall(lv,[x0,y1],[x0,y0],'AW36')};
+ rect('EG',0,0,20,12);rect('OG',0,0,20,12);rect('AT',3,0,13.5,8);
+ C.addRoom('EG',[[.2,.2],[17.8,.2],[17.8,11.8],[.2,11.8]],'Wohnen','Wohnen','IW15');C.addRoom('EG',[[18,.2],[19.8,.2],[19.8,2.2],[18,2.2]],'Technik','Technik','IW15');
+ C.M.stairs.push(C.mkStair('EG',[16,6],[12,6],1.2));
+ C.M.pruef={gem:'rudolfstetten',zone:'M3',typ:'mfh'};
+ const g=C.GEL.G();g.ref=450;g.mass='gew';g.nr='999';g.parz=[[-5,-8],[25,-8],[25,18],[-5,18]];g.tp.gew=[];
+ for(let x=-10;x<=30;x+=5)for(let y=-12;y<=22;y+=4)g.tp.gew.push([x,y,449.5+.12*y]);
+ C.commit()});
+await p.waitForTimeout(500);
+
+// 1) Rechnungen
+let r=await ev(()=>{const N=CAD.NW,A=N.azCalc(),T=N.atCalc(),K=N.kubCalc(),H=N.hangCalc(),B=N.bgCalc();
+ return{rows:A.rows.map(x=>[x.l.id,x.g.kind,x.zaehlt,+x.g.agf.toFixed(2),+x.g.GF.toFixed(2)]),sum:A.sum,zul:A.zul,zmin:A.zmin,status:A.status,
+  at:T&&{gf:T.at.GF,max:T.max,ok:T.ok,rv:T.rv,rvOk:T.rvOk},kub:K.rows.map(x=>[x.l.id,+x.h.toFixed(2)]),V:K.V,hang:{n:H.lines.length,m:H.mittel,red:H.red,meth:H.meth,geb:H.geb&&+H.geb.p.toFixed(2),lin:H.lin},
+  bg:B.pts.map(x=>x.art),bgH:B.pts.map(x=>x.hT)}});
+console.log(JSON.stringify(r));
+ok(r.rows.find(x=>x[0]==='AT')[1]==='AT'&&!r.rows.find(x=>x[0]==='AT')[2],'Attika zählt nicht zur AZ (BNO Rudolfstetten 4.1)');
+const eg=r.rows.find(x=>x[0]==='EG');ok(Math.abs(eg[4]-20.335*12.335)<.05,'Geschossfläche EG aussen = 20.335 × 12.335 m ('+eg[4]+')');
+ok(eg[3]<eg[4]-8&&eg[3]>eg[4]-10.5,'aGF EG ohne Technik und Treppe ('+eg[3]+')');
+ok(Math.abs(r.zul-780*.7)<.01,'zulässig 780 m² × 0.70 = 546 m² ('+r.zul+')');
+ok(r.zmin&&Math.abs(r.zmin-780*.47)<.01,'Mindestausnützung 0.47 gerechnet');
+ok(r.at&&r.at.ok&&r.at.gf<=r.at.max,'Attika unter 60 % ('+(r.at&&r.at.gf.toFixed(2))+' ≤ '+(r.at&&r.at.max.toFixed(2))+')');
+ok(r.at&&r.at.rvOk&&r.at.rv>=3,'Attika um mehr als ihre Höhe zurückversetzt ('+(r.at&&r.at.rv.toFixed(2))+' m)');
+ok(r.kub[0][1]===3.3&&r.kub[2][1]>3&&r.kub[2][1]<3.5,'Kubisch: EG ab UK Bodenplatte 3.30 m, Attika bis OK Dach');
+ok(r.hang.n===4&&Math.abs(r.hang.lin-12)<.3,'Hangneigung 4 Linien, Mittel ~12 %');
+ok(r.hang.meth==='geb'&&Math.abs(r.hang.geb-12)<.3&&r.hang.red===.5,'massgebend höchster/tiefster Punkt beim Gebäude: '+r.hang.geb+' % → Gesamthöhe − 0.50 m');
+ok(r.bg.filter(a=>a==='Dach').length===4&&r.bg.filter(a=>a==='Belag').length>=4,'Baugespann: 4 Punkte Dach (Attika), Terrassen als Belag');
+ok(r.bgH.every(h=>h!=null&&h>2),'Profilhöhen ab Terrain gerechnet');
+
+// 2) Nachweispläne per Klick erzeugen
+await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1500);
+r=await ev(()=>CAD.sheets().map(s=>({nr:s.nr,name:s.name,fmt:s.fmt,nw:s.nw,n:s.vps.length})));console.log(JSON.stringify(r));
+ok(['az','ga','kub','hang','bg'].every(k=>r.some(s=>s.nw===k)),'fünf Nachweispläne: AZ, GF, Kubisch, Hangneigung, Baugespann');
+ok(r.find(s=>s.nw==='hang').n===5,'Hangneigung: Situation + 4 Profile');
+r=await ev(()=>document.querySelector('#svg [data-nwblatt]').textContent);
+ok(/AZ Berechnung/.test(r)&&/Gesamt/.test(r)&&/Restfläche/.test(r)&&/BauV § 33/.test(r),'AZ-Blatt: Tabelle, Restfläche, Quelle');
+await p.screenshot({path:'/tmp/nw-az.png'});
+// alle Blätter zeichnen ohne Fehler, Inhalte vorhanden
+for(const k of ['ga','kub','hang','bg']){await ev(k=>{const S=CAD.sheets().find(s=>s.nw===k);CAD.M.curSheet=S.id;CAD.LPV.fit=false;CAD.renderPlan()},k);await p.waitForTimeout(300);await p.screenshot({path:'/tmp/nw-'+k+'.png'})}
+r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='kub');CAD.M.curSheet=S.id;CAD.renderPlan();return{t:document.querySelector('#svg [data-nwblatt]').textContent,band:document.querySelectorAll('#svg [data-nw="kubs"] rect').length,fl:document.querySelectorAll('#svg [data-nw="kub-fl"]').length}});
+ok(/Total/.test(r.t)&&/m³/.test(r.t),'Kubisch: Tabelle mit Total m³');ok(r.band>=3&&r.fl===3,'Kubisch: Geschossflächen farbig, Schnitt mit '+r.band+' Volumen');
+r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='hang');CAD.M.curSheet=S.id;CAD.renderPlan();return{t:document.querySelector('#svg [data-nwblatt]').textContent,l:document.querySelectorAll('#svg [data-nwhang]').length,pr:document.querySelectorAll('#svg [data-nwprof]').length,g:document.querySelectorAll('#svg [data-nwgeb]').length}});
+ok(/Reduktion der Gesamthöhe um 0.50 m/.test(r.t)&&/höchster Punkt/.test(r.t)&&r.l===4&&r.pr===4&&r.g===1,'Hangneigung-Blatt: 4 Linien, 4 Profile, Schluss «Reduktion 0.50 m»');
+r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='bg');CAD.M.curSheet=S.id;CAD.renderPlan();return{p:document.querySelectorAll('#svg [data-nwpkt]').length,st:document.querySelectorAll('#svg [data-nwstange]').length,t:document.querySelector('#svg [data-nwblatt]').textContent}});
+ok(r.p>=8&&r.st>=r.p*2&&/Profilpunkte Baugespann/.test(r.t),'Baugespann: Punkte im Grundriss, Stangen in den Fassaden, Liste');
+
+// 3) Nachweis öffnen, Bonus anklicken → zulässige Fläche steigt
+await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(600);
+ok(await ev(()=>CAD.viewMode==='nw'&&!!document.querySelector('#svg [data-nw="az"]')),'AZ-Nachweis Erdgeschoss offen (farbige Fläche, violetter Umriss)');
+const z0=await ev(()=>CAD.NW.azCalc().zul);await p.click('[data-nwk="boni.minergie"]');await p.waitForTimeout(400);const z1=await ev(()=>CAD.NW.azCalc().zul);
+ok(Math.abs(z1-z0*1.1)<.01&&Math.abs(z0-546)<.01,'MINERGIE-Bonus angeklickt: +10 % ('+z0+' → '+z1+')');
+// Zukauf Strassenabschnitt: Fläche im Plan zeichnen (Klicks), zählt zur Grundstücksfläche
+await p.click('[data-nwa="zuk"]');await p.waitForTimeout(500);
+const bx=await p.locator('#svg').boundingBox();
+for(const w of [[0,-8],[20,-8],[20,-11]]){const q=await ev(w=>CAD.W2S(w),w);await p.mouse.click(bx.x+q[0],bx.y+q[1]);await p.waitForTimeout(120)}
+{const q=await ev(()=>CAD.W2S([0,-11]));await p.mouse.click(bx.x+q[0],bx.y+q[1]);await p.waitForTimeout(120)}
+await p.keyboard.press('Enter');await p.waitForTimeout(400);
+r=await ev(()=>({A:CAD.M.nw.zuk.p&&CAD.M.nw.zuk.p.length,zul:CAD.NW.azCalc().zul,z:CAD.NW.azCalc().pa.z,el:document.querySelectorAll('#svg [data-nwzuk]').length,t:document.querySelector('#svg').textContent}));
+ok(r.A===4&&Math.abs(r.z-60)<.6&&r.el===1&&/Zukauf Strassenabschnitt (59|60)\.\d\d/.test(r.t),'Zukauf 20 × 3 m gezeichnet, grün beschriftet ('+r.z+' m²)');
+ok(Math.abs(r.zul-(780+r.z)*.7*1.1)<.01,'zulässig = (Parzelle + Zukauf) × AZ × Bonus ('+r.zul+')');
+await p.click('[data-pb="nwall:"]');await p.waitForTimeout(800);
+r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='az');return{v:S.vps.map(v=>v.v),t:document.querySelector('#svg [data-nwblatt]').textContent}});
+await p.screenshot({path:'/tmp/nw-az2.png'});ok(r.v[0]==='nw:azsit.A'&&/\+ Zukauf Strassenabschnitt (59|60)\.\d\d m²/.test(r.t),'AZ-Blatt mit Situation und Rechnung «Parzelle + Zukauf»');
+await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
+// Aussenwand dicker als 35 cm: nur 35 cm angerechnet, Marke «35»
+await ev(()=>{CAD.WT.AW50={name:'AW 50',kurz:'AW 50',layers:[['mauer',.2],['daemm',.3]],putz:[.015,.01]};CAD.M.walls.filter(w=>w.lv==='EG'&&w.type==='AW36').forEach(w=>w.type='AW50');CAD.commit()});await p.waitForTimeout(300);
+r=await ev(()=>{const g=CAD.NW.levelGeo('EG');return{GF:g.GF,AG:g.AG,cap:g.cap.length,m:document.querySelectorAll('#svg [data-nw35]').length}});
+ok(r.cap===4&&r.AG<r.GF-5&&r.m===4,'Aussenwand 50 cm: AZ-Umriss bei 35 cm, 4 Marken «35» ('+r.AG.toFixed(2)+' < '+r.GF.toFixed(2)+')');
+// Prüfliste zeigt die Nachweise
+r=await ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).map(x=>x[1]).join(' | '));
+ok(/Nachweis AZ/.test(r)&&/Hangneigung/.test(r),'Prüfung: Ergebnis AZ und Hangneigung');
+// CSV der Profilpunkte
+const [dl]=await Promise.all([p.waitForEvent('download',{timeout:5000}).catch(()=>null),p.click('[data-pb="nwcsv:"]')]);
+ok(dl&&/Profilpunkte/.test(dl.suggestedFilename()),'Profilpunkte als CSV heruntergeladen');
+console.log(fehler.length?'FEHLER: '+fehler.join(' / '):'errs '+JSON.stringify(errs));await zu()})();
