@@ -67,7 +67,7 @@ function ifcText(opt={}){
  const storeys=[];
  M.levels.forEach((lv,li)=>{
   const spl=plc(bldPl,0,0,lv.z),st=X(`IFCBUILDINGSTOREY(${G('GESCHOSS:'+lv.id)},$,${S(lv.name)},$,$,${spl},$,${S(lv.id)},.ELEMENT.,${R(lv.z)})`);storeys.push(st);
-  const inS=[],spaces=[],hw=lv.h-SLAB;
+  const inS=[],spaces=[],hw=lv.h-SLAB;let spOf=null;// mod:mengen
   for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC.get(w.id),E=C.J.get(w.id);if(!I||!E)continue;
    const loc=p=>[dot(sub(p,I.a),I.u),dot(sub(p,I.a),I.n)];
    const items=I.ly.map((l,i)=>{const pts=[[E[0].lay[i][0],I.d[i]],[E[1].lay[i][0],I.d[i]],[E[1].lay[i][1],I.d[i+1]],[E[0].lay[i][1],I.d[i+1]]];const ex=i>I.core,z0=ex&&li===0?-SLAB:0,z1=ex?lv.h:hw;return ext(pts,z0,z1-z0)});
@@ -90,7 +90,7 @@ function ifcText(opt={}){
   if(parts.length){const sl=X(`IFCSLAB(${G('DECKE:'+lv.id)},$,${S('Decke über '+lv.name)},$,$,${plc(spl,0,0,0)},${shape(parts.map(p=>ext(p,hw,SLAB)))},$,.FLOOR.)`);inS.push(sl);rel(beton,sl)}
   // Räume
   for(const r of M.rooms.filter(r=>r.lv===lv.id)){const A=area(r.poly);
-   const sp=X(`IFCSPACE(${G(r.id)},$,${S(r.nr||r.id)},$,${S(r.nutz||'')},${plc(spl,0,0,0)},${shape([ext(r.poly,0,hw)])},${S(r.name)},.ELEMENT.,.INTERNAL.,$)`);spaces.push(sp);
+   const sp=X(`IFCSPACE(${G(r.id)},$,${S(r.nr||r.id)},$,${S(r.nutz||'')},${plc(spl,0,0,0)},${shape([ext(r.poly,0,hw)])},${S(r.name)},.ELEMENT.,.INTERNAL.,$)`);spaces.push(sp);(spOf||(spOf={}))[r.id]=sp;// mod:mengen
    const q=X(`IFCQUANTITYAREA('NetFloorArea',$,$,${R(A)},$)`),eq=X(`IFCELEMENTQUANTITY(${G('QTO:'+r.id)},$,'Qto_SpaceBaseQuantities',$,$,(${q}))`);X(`IFCRELDEFINESBYPROPERTIES(${G('QREL:'+r.id)},$,$,$,(${sp}),${eq})`);
    const pv=X(`IFCPROPERTYSINGLEVALUE('Nutzung SIA 416',$,IFCLABEL(${S(C.NUTZ[r.nutz]||'')}),$)`),pn=X(`IFCPROPERTYSINGLEVALUE('Raumnutzung',$,IFCLABEL(${S(r.nutz||'')}),$)`),ps=X(`IFCPROPERTYSET(${G('PSR:'+r.id)},$,'CH_Raum',$,(${pv},${pn}))`);X(`IFCRELDEFINESBYPROPERTIES(${G('PSRR:'+r.id)},$,$,$,(${sp}),${ps})`)}
   // Treppen
@@ -104,6 +104,7 @@ function ifcText(opt={}){
      const face=ps=>X(`IFCFACE((${X(`IFCFACEOUTERBOUND(${X(`IFCPOLYLOOP((${ps.join(',')}))`)},.T.)`)}))`);const fs=[face([b[3],b[2],b[1],b[0]]),face([t[0],t[1],t[2],t[3]])];for(let i=0;i<4;i++){const j=(i+1)%4;fs.push(face([b[i],b[j],t[j],t[i]]))}
      items.push(X(`IFCFACETEDBREP(${X(`IFCCLOSEDSHELL((${fs.join(',')}))`)})`))}
     if(items.length){const rf=X(`IFCROOF(${G('DACH')},$,'Dach',$,$,${plc(spl,0,0,0)},${shape(items,'Brep')},'DACH',${RG.typ==='flach'?'.FLAT_ROOF.':'.GABLE_ROOF.'})`);inS.push(rf)}}}
+  for(const f of C.HOOKS.ifcLevel||[])f({X,S,G,R,P2,P3,ext,shape,plc,spl,lv,li,hw,inS,matOf,rel,spOf:spOf||{}});// mod:mengen Raumoberflächen als IfcCovering
   if(inS.length)X(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G('CONT:'+lv.id)},$,$,$,(${inS.join(',')}),${st})`);
   if(spaces.length)X(`IFCRELAGGREGATES(${G('AGGR:'+lv.id)},$,$,$,${st},(${spaces.join(',')}))`);
  });
