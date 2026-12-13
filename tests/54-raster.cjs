@@ -34,7 +34,7 @@ await p.fill('#rgin','4.00');await p.press('#rgin','Enter');await p.waitForTimeo
 st=await p.evaluate(()=>({xs:CAD.M.raster[0].xs,x2:CAD.M.axes.find(a=>a.name==='2').a[0],x5:CAD.M.axes.find(a=>a.name==='5').a[0]}));
 ok(near(st.xs[0],4)&&near(st.x2-e[0],4),'Abstand 1–2 = 4.00, Achse 2 gewandert '+JSON.stringify(st));
 // einzelne Achse ziehen (Achse 3 um 0.5 m nach rechts): nur Nachbarabstände ändern sich
-const x3=await p.evaluate(()=>CAD.M.axes.find(a=>a.name==='3').a[0]),ym=(e[1]+e[3])/2+1;
+const x3=await p.evaluate(()=>CAD.M.axes.find(a=>a.name==='3').a[0]),ym=(e[1]+e[3])/2+2;// mod:praezis – nicht neben dem Kamin loslassen (dessen Kantenmitte ist jetzt fangbar)
 await ziehen([x3,ym],[x3+.5,ym]);
 st=await p.evaluate(()=>CAD.M.raster[0].xs);ok(near(st[1],2.7)&&near(st[2],1.7)&&near(st[3],2.2),'Achse 3 gezogen: '+st.join(' '));
 ok(await p.evaluate(()=>CAD.sel&&CAD.findAny(CAD.sel).name==='3'),'Achse 3 gewählt');

@@ -11,6 +11,7 @@ let CUR=null,CURA=null,VPK=null,VPA=null,ZIEH=false,DR=null,PAN=null,ADD=null,PI
 const dets=()=>C.M.details||(C.M.details=[]),abws=()=>C.M.abw||(C.M.abw=[]);
 const detOf=id=>dets().find(d=>d.id===id),abwOf=id=>abws().find(a=>a.id===id);
 H.start.push(()=>{dets();abws()});
+C.abwApp=()=>APP;C.abwWalls=a=>abwWalls(a);C.abwOf=id=>abwOf(id);C.abwCur=()=>CURA;H.abwGeo=H.abwGeo||[];// mod:mengen Plattenflächen in der Abwicklung
 
 /* ---------- Büro-Detailarchiv (aus /mnt/project-files/cad/detailbibliothek, Bilder bleiben dort) ---------- */
 const KAT={S:'Sockel und Erdreich',W:'Schwelle, Hebeschiebetür, Eingang',F:'Fensterbank und Fensterbrüstung',T:'Sturz und Storen',B:'Balkon und Kragplatte',G:'Brüstung und Geländer',A:'Flachdachrand und Attika',D:'Schrägdach: Traufe, First, Ortgang',L:'Lukarne und Dacheinschnitt',X:'Decke und Wand (Auflager, Deckenstirn)',E:'Garage, Einstellhalle, unbeheizt',H:'Holzbau-Anbau am Bestand'};
@@ -324,13 +325,14 @@ function abwAuto(a){const W=abwWalls(a);if(!W)return[];const kue=W.r.nutz==='Koc
  if(sc[1]){const w1=sc[1].i;A.push({typ:'wc',w:w1,x:Math.min(.25,W.ws[w1].L-.4)})}if(sc[2]&&sc[2].s>0)A.push({typ:'du',w:sc[2].i,x:0});return A}
 function geoAbw(a){const W=abwWalls(a),g=B();if(!W)return g;const gap=.9,pu=a.pu??(W.r.nutz==='Kochen'?.9:0),po=a.po??(W.r.nutz==='Kochen'?1.5:2.0),rb=a.rb||.3,rh=a.rh||.6;let X=0;
  W.ws.forEach((w,i)=>{const L=w.L,Hh=W.H;g.R(X,0,X+L,Hh,'frame',{w:.35});
-  if(po>pu){g.R(X,pu,X+L,Math.min(po,Hh),'frame',{fill:'#e3eef6',w:.13});for(let x=X+rb;x<X+L-1e-3;x+=rb)g.L([[x,pu],[x,Math.min(po,Hh)]],.1);for(let z=pu+rh;z<Math.min(po,Hh)-1e-3;z+=rh)g.L([[X,z],[X+L,z]],.1)}
+  if(po>pu&&!(W.r.pl&&W.r.pl.length)/* mod:mengen eigene Plattenflächen */){g.R(X,pu,X+L,Math.min(po,Hh),'frame',{fill:'#e3eef6',w:.13});for(let x=X+rb;x<X+L-1e-3;x+=rb)g.L([[x,pu],[x,Math.min(po,Hh)]],.1);for(let z=pu+rh;z<Math.min(po,Hh)-1e-3;z+=rh)g.L([[X,z],[X+L,z]],.1)}
   for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
   for(const p of (a.app||[]).filter(q=>q.w===i)){const T=APP[p.typ];if(!T)continue;const b=p.b||T.b,x0=X+Math.max(0,Math.min(L-b,p.x||0));g.R(x0,T.z0,x0+b,T.z1,'frame',{fill:'#fff',w:.25});g.txt.push({p:[x0+b/2,(T.z0+T.z1)/2-.04],t:T.n,a:'middle'})}
   const xs=[0,L,...w.ops.flatMap(o=>[o.x0,o.x1])].map(v=>+v.toFixed(3)),ux=[...new Set(xs)].sort((p,q)=>p-q);g.DH(ux.map(v=>X+v),-.3);
   const zs=[0,Hh,...(po>pu?[pu,Math.min(po,Hh)]:[]),...w.ops.filter(o=>o.kind==='fenster').flatMap(o=>[o.z0,o.z1])].filter(z=>z<=Hh+1e-6).map(v=>+v.toFixed(3));g.DV([...new Set(zs)].sort((p,q)=>p-q),X+L+.3);
   g.txt.push({p:[X,-.75],t:w.name+'  ·  '+C.fm(L)+' m'});X+=L+gap});
- g.txt.push({p:[0,W.H+.25],t:W.r.name+' '+C.roomNr(W.r)+' · '+(C.lvOf(W.r.lv)||{}).name+' · Platten '+cmT(rb)+'/'+cmT(rh)+(po>pu?' von '+C.kote(pu).replace('+','+')+' bis '+C.kote(po):' –')+' · lichte Höhe '+C.fm(W.H)+' m'});return g}
+ for(const f of H.abwGeo)f(g,W,a,gap);// mod:mengen
+ g.txt.push({p:[0,W.H+.25],t:W.r.name+' '+C.roomNr(W.r)+' · '+(C.lvOf(W.r.lv)||{}).name+(W.r.pl&&W.r.pl.length?''/* mod:mengen */:' · Platten '+cmT(rb)+'/'+cmT(rh)+(po>pu?' von '+C.kote(pu).replace('+','+')+' bis '+C.kote(po):' –'))+' · lichte Höhe '+C.fm(W.H)+' m'});return g}
 const cmT=x=>String(Math.round(x*100));
 XV.abw={sc:50,title:a=>{const x=abwOf(a),r=x&&C.M.rooms.find(q=>q.id===x.room);return'Abwicklung '+(r?r.name:'')},hdr:()=>XV.abw.title(CURA),list:()=>[],
  prep:a=>{VPA=a;const x=abwOf(a);if(x){const b=gBox(geoAbw(x));C.pv.cx=(b[0]+b[2])/2;C.pv.cy=(b[1]+b[3])/2}},open:a=>openAbw(a),
@@ -363,7 +365,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
  for(const it of D.items)if((it.t==='d'||it.t==='w')&&it.u0!==undefined){const a=W([it.u0,it.z1]),b=W([it.u1,it.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}
  for(const c of D.cuts)if(!c.poly&&c.z1-c.z0>1&&c.u1-c.u0<1){const a=W([c.u0,c.z1]),b=W([c.u1,c.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}// Wände im Schnitt
  const lvS=l=>String(l.id).length<=5?l.id:l.name,rng=ls=>ls.length===1?lvS(ls[0]):lvS(ls[0])+' bis '+lvS(ls[ls.length-1]);
- const blk=(X,L,tx,ty,anc,head,zr)=>{const P=X.map(W),all=head?[head,...L]:L,n=all.length,w=Math.max(...all.map(t=>t.length))*fs*.56+T(2.4),q0=W([tx,ty]);let q=q0;
+ const blk=(X,L,tx,ty,anc,head,zr,kz)=>{const P=X.map(W),all=kz&&C.aufTab&&C.aufTab()?[kz]/* mod:mengen nur Kürzel */:head?[head,...L]:L,n=all.length,w=Math.max(...all.map(t=>t.length))*fs*.56+T(2.4),q0=W([tx,ty]);let q=q0;
   // freie Stelle suchen: zuerst frei von Texten und Öffnungen, dann nur von Texten; senkrecht im Geschoss, dann seitlich
   const box=c=>[anc==='end'?c[0]-w:c[0],c[1]-(n-1)*lh-lh*.5,anc==='end'?c[0]:c[0]+w,c[1]+lh*.85],lim=zr?[W([0,zr[1]])[1]+(n-1)*lh+lh*.5,W([0,zr[0]])[1]-lh*.85]:null,C2=[];
   for(const dx of [0,1,2,3].map(k=>(anc==='end'?-k:k)*T(12)))for(let k=0;k<16;k++){const dy=(k%2?1:-1)*Math.ceil(k/2)*lh,c=[q0[0]+dx,q0[1]+dy];if(lim&&(c[1]<lim[0]||c[1]>lim[1])&&k)continue;C2.push(c)}
@@ -380,7 +382,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
  for(const [type,arr] of byT)for(const run of runs(arr.map(x=>x.li))){const mid=run[Math.floor((run.length-1)/2)],cand=arr.filter(x=>x.li===mid).sort((a,b)=>space(b)-space(a)),x=cand[0];if(!x)continue;
   const lv=LV[mid],wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn);const hb=7*lh/C.pv.s,zUK=lv.z+lv.h-FA-DB;let zc=zUK-.12-hb/2;if(x.op){const o2=x.op,h0=lv.z+o2.sill,h1=h0+o2.h;if(zc>h0-.05&&zc<h1+.05)zc=h1<zUK-.12?(h1+zUK)/2:Math.max(lv.z+.2,h0/2+lv.z/2)}
   const X=[],L=[];let u=x.uIn-sg*pz[0];X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]));u=x.uIn;for(const [m,t] of wt.layers){X.push([u+sg*t/2,zc]);L.push(matN(m)+' '+mm(t));u+=sg*t}X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]));
-  L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05])}
+  L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05],C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();
  LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
@@ -388,12 +390,12 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
   const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
  for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
   const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAUF){X.push([u,z-t/2]);z-=t}const st=mid===0?.25:DB;X.push([u,z-st/2]);if(mid>0)X.push([u,z-st-.005]);
-  o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05])}
+  o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05],C.aufKz&&C.aufKz('B:'+L.join('|')))}
  // Dach
  const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],cs=Math.cos(RG.a);
    for(const c of rp){const hits=[];const P=c.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-u)*(b[0]-u)<0){const t=(u-a[0])/(b[0]-a[0]);hits.push(a[1]+(b[1]-a[1])*t)}}if(hits.length>=2){const z0=Math.min(...hits),z1=Math.max(...hits);X.push([u,(z0+z1)/2,(z1-z0)*cs,c.mat,c.nm/* mod:schnitt50 */])}}
    X.sort((a,b)=>b[1]-a[1]);const nm={ziegel:'Ziegel/Lattung',luft:'Konterlattung',holz:'Unterdach',daemm:'Sparren/Dämmung',andere:'Lattung/Gips'};const XX=X.filter(q=>q[4]||nm[q[3]]);
-   if(XX.length){o+=blk(XX.map(q=>[q[0],q[1]]),XX.map(q=>(q[4]||nm[q[3]])+' '+mm(q[2])),u+.4,XX[XX.length-1][1]-.35,'start','Dach:')}}}
+   if(XX.length){o+=blk(XX.map(q=>[q[0],q[1]]),XX.map(q=>(q[4]||nm[q[3]])+' '+mm(q[2])),u+.4,XX[XX.length-1][1]-.35,'start','Dach:',null,C.aufKz&&C.aufKz('DA'))}}}
  return o}
 
 /* ---------- Bedienung: Projektbrowser, Werkzeug, Maus ---------- */
