@@ -106,6 +106,7 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
   <button class="ib" id="addlv" title="Neues Geschoss oben, Aussenwände werden übernommen">+ Geschoss</button>
   <select class="ib" id="phsel" title="Phase: was gezeigt wird und als was neue Bauteile entstehen"><option value="bestand">Bestand</option><option value="umbau">Umbau</option><option value="neu">Neuzustand</option></select>
   <select class="ib" id="vsel2" title="Variante"></select>
+  <button class="ib" id="chn" title="Massketten aussen automatisch">Massketten</button>
   <div class="seg" id="ssel"><button data-s="100">1:100</button><button data-s="50" class="on">1:50</button></div>
   <div class="sp"></div>
   <button class="ib" id="undo" title="Rückgängig (Ctrl+Z)">↶ Zurück</button>
@@ -118,7 +119,7 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 <main id="view" class="plan">
   <div id="plan"><svg id="svg"></svg><div id="topt"></div><div id="hint"></div><span class="vlabel" id="plbl">Grundriss</span><input id="txtin"></div>
   <div id="three"><span class="vlabel">3D · ziehen = drehen · rechte Maus = verschieben · Rad = zoomen</span>
-    <div id="d3bar"><button class="ib" id="cut" title="Geschosse über dem gewählten ausblenden">Oben offen</button><button class="ib" id="iso" title="Dämmung und Aussenputz ausblenden">Dämmung aus</button><button class="ib" id="fit3">Ganzes Haus</button></div>
+    <div id="d3bar"><button class="ib" id="cut" title="Geschosse über dem gewählten ausblenden">Oben offen</button><button class="ib" id="iso" title="Dämmung und Aussenputz ausblenden">Dämmung aus</button><button class="ib" id="sec" title="Haus aufschneiden">Schnitt</button><input type="range" id="secr" min="0" max="1000" value="500" style="display:none;width:160px" aria-label="Schnittlage"><button class="ib" id="fit3">Ganzes Haus</button></div>
   </div>
 </main>
 <aside id="side">
@@ -149,6 +150,10 @@ footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--rand)
 <tr><td>Auswählen <b>V</b></td><td>Bauteil anklicken, rechts ändern. Entf löscht. Leere Fläche ziehen verschiebt den Plan.</td></tr>
 <tr><td>Ansicht</td><td>Rad = zoomen, rechte Maus = verschieben. Im 3D: ziehen = drehen.</td></tr>
 <tr><td>Befehlszeile <b>/</b></td><td>«Fenster 100/140 in die Westwand von Küche», «Raum 4 x 3.5 Büro», «zeig alle Holz-Metall-Fenster», «Wandtypen», «3D», «OG», «1:100». Was die Zeile nicht kennt, beantwortet Claude. Taste 3 oder Tab schaltet Grundriss/3D um.</td></tr>
+<tr><td>Masse eintippen</td><td>Gewähltes Bauteil zeigt blaue Masse (Abstand, lichtes Mass, Breite). Zahl anklicken, neuen Wert tippen, Enter – die Wände passen sich an.</td></tr>
+<tr><td>Wandende</td><td>Gewählte Wand hat runde Griffe an den Enden: ziehen verlängert oder kürzt, angeschlossene Wände folgen.</td></tr>
+<tr><td>Phase / Variante</td><td>Oben: Bestand, Umbau (schwarz/gelb/rot), Neuzustand. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
+<tr><td>Kopieren</td><td>Ctrl+C / Ctrl+V für Fenster, Türen, Räume, Treppen und Wände.</td></tr>
 <tr><td>Zurück</td><td>Ctrl+Z, wiederholen Ctrl+Y.</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
@@ -466,7 +471,7 @@ $('#topt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.ft)ftpl=b.dataset.ft;if(b.dataset.tt)ttpl=b.dataset.tt;if(b.dataset.rt)rtype=b.dataset.rt;if(b.dataset.wt)wtype=b.dataset.wt;if(b.dataset.mm)mmode=b.dataset.mm;toolOpt();hint()});
 function hint(){
  const m={sel:'Bauteil anklicken zum Ändern · Wand, Fenster oder Treppe ziehen = verschieben · leere Fläche ziehen = Plan verschieben',
-  room:roomFix?'Klick setzt den Raum ab (linke untere Ecke) · Esc bricht ab':drawPts.length?'Zweite Ecke anklicken (Nettomass innen)':'Erste Ecke des Raums anklicken – die Wand rundherum entsteht von selbst',
+  room:roomFix?'Klick setzt den Raum ab (linke untere Ecke) · Esc bricht ab':drawPts.length?'Zweite Ecke anklicken (Nettomass innen)':'Erste Ecke anklicken – die Wand rundherum entsteht von selbst · Doppelklick zwischen bestehende Wände = Raum automatisch',
   wall:drawPts.length?'Nächster Punkt · Länge tippen + Enter · Doppelklick oder Esc beendet · Alt = freier Winkel':'Startpunkt der Wand anklicken (Linie = Wandachse)',
   fenster:'Über eine Wand fahren und klicken · '+FTPL.find(t=>t.id===ftpl).name,
   tuer:'Über eine Wand fahren und klicken · '+TTPL.find(t=>t.id===ttpl).name+' · Taste A wechselt den Anschlag',
@@ -507,7 +512,7 @@ function renderPlan(){
  for(const r of M.rooms.filter(r=>r.lv===lv)){const isS=sel===r.id,isH=hl.has(r.id);
   o+=`<polygon data-id="${r.id}" points="${PL(r.poly)}" fill="${isS?'#dbeafe':isH?'#fff3c4':ROOMCOL[NUTZ[r.nutz]]||'#fafafa'}" stroke="${isS?'var(--sel)':'none'}" stroke-width="2"/>`}
  // Wände
- let wf='',ws='',wt='',zz='',cl='';let ci=0;
+ let wf='',ws='',wt='',zz='',cl='',gr='';let ci=0;
  for(const w of M.walls.filter(w=>w.lv===lv)){
   const isS=sel===w.id||hl.has(w.id);
   wallPieces(w,(i,p,m)=>{
@@ -526,6 +531,7 @@ function renderPlan(){
     else{const E=c===m.A?m.E[0]:m.E[1];if(E.stroke==='all')endLine(a,b,lw(.5));else if(E.stroke==='core'&&i===I.core&&scale===50)endLine(a,b,lw(.25))}
    }
   },{lap:scale===50});
+  if(sel===w.id){const I=infC.get(w.id);for(const k of ['a','b']){const c=W2S(w[k]);gr+=`<circle data-grip="${k}" cx="${c[0]}" cy="${c[1]}" r="7" fill="#fff" stroke="#0a84ff" stroke-width="2.5" style="cursor:move"/>`}}
   if(isS){const I=infC.get(w.id);ws+=`<line x1="${W2S(I.a)[0]}" y1="${W2S(I.a)[1]}" x2="${W2S(I.b)[0]}" y2="${W2S(I.b)[1]}" stroke="var(--sel)" stroke-width="3" stroke-dasharray="6 4"/>`}
  }
  o+=`<defs>${cl}</defs><g>${wf}</g>${zz}<g stroke="#111">${ws}</g>`;
@@ -543,7 +549,7 @@ function renderPlan(){
  o+=autoDims(lv);
  for(const d of M.dims.filter(d=>d.lv===lv))o+=dimSvg(d.a,d.b,d.off||0,sel===d.id,d.id);
  for(const t of M.texts.filter(t=>t.lv===lv)){const c=W2S(t.p);o+=`<text data-id="${t.id}" x="${c[0]}" y="${c[1]}" font-size="${Math.max(11,pv.s*.25)}" fill="${sel===t.id?'#0a84ff':'#222'}">${esc(t.txt)}</text>`}
- o+=tempDims();
+ o+=tempDims();o+=gr;
  o+=previewSvg();
  svg.innerHTML=o;
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+(scale===100?' (Baueingabe)':' (Werkplan)');
@@ -599,7 +605,12 @@ function dimSvg(a,b,off,isS,id){
  return `<g ${id?`data-id="${id}"`:''}><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".6"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".6"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".9"/>${tk(p)}${tk(q)}<text transform="translate(${m[0]},${m[1]}) rotate(${ang})" y="-4" text-anchor="middle" font-size="${Math.max(10,Math.min(14,pv.s*.2))}" fill="${c}">${fm(t)}</text>${id?`<line data-id="${id}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="transparent" stroke-width="10"/>`:''}</g>`;
 }
 function extents(lv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,p)=>p.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])})));return x0<x1?[x0,y0,x1,y1]:null}
-function autoDims(lv){const e=extents(lv);if(!e)return'';return dimSvg([e[0],e[1]],[e[2],e[1]],-1.0,false)+dimSvg([e[0],e[3]],[e[0],e[1]],-1.0,false)}
+let chains=true;
+function autoDims(lv){const e=extents(lv);if(!e)return'';let s=dimSvg([e[0],e[1]],[e[2],e[1]],-(chains?1.5:1.0),false)+dimSvg([e[0],e[3]],[e[0],e[1]],-(chains?1.5:1.0),false);
+ if(chains)for(const w of M.walls){if(w.lv!==lv||!WT[w.type].layers.some(l=>l[0]==='daemm'))continue;const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length,d=I.d[n];
+  const ts=[E[0].lay[n-1][1]];opsOf(w).forEach(o=>ts.push(o.t-o.w/2,o.t+o.w/2));ts.push(E[1].lay[n-1][1]);
+  for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.005)continue;s+=dimSvg(pt(I,ts[i+1],d),pt(I,ts[i],d),0.75,false)}}
+ return s}
 
 /* Temporäre Masse am gewählten Bauteil: Zahl anklicken, eintippen, Enter */
 function oDist(o){const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=infC.get(w.id),[c0,c1]=clear(w);let left=c0,right=c1;opsOf(w).forEach(q=>{if(q===o)return;if(q.t<o.t)left=Math.max(left,q.t+q.w/2);else right=Math.min(right,q.t-q.w/2)});
@@ -653,7 +664,7 @@ function previewSvg(){
   s+=`<polygon points="${PL(outer)}" fill="#1f4e7914" stroke="#1f4e79" stroke-width="1" stroke-dasharray="5 4"/><polygon points="${PL(poly)}" fill="#dbeafe88" stroke="#0a84ff" stroke-width="2"/>`;
   const dx=Math.abs(b[0]-a[0]),dy=Math.abs(b[1]-a[1]);s+=lab(mul(add(a,b),.5),`${fm(dx)} × ${fm(dy)} = ${fm(dx*dy)} m²`)}
  if(preview.type==='wall'){const T=tw({type:wtype}),[a,b]=preview.pts;if(len(sub(b,a))>0.01){const u=nrm(sub(b,a)),n=[-u[1],u[0]];
-  s+=`<polygon points="${PL([add(a,mul(n,T/2)),add(b,mul(n,T/2)),add(b,mul(n,-T/2)),add(a,mul(n,-T/2))])}" fill="#0a84ff33" stroke="#0a84ff" stroke-width="1.5"/>`;
+  if(!preview.ghost)s+=`<polygon points="${PL([add(a,mul(n,T/2)),add(b,mul(n,T/2)),add(b,mul(n,-T/2)),add(a,mul(n,-T/2))])}" fill="#0a84ff33" stroke="#0a84ff" stroke-width="1.5"/>`;
   s+=lab(add(mul(add(a,b),.5),mul(n,T/2+.4)),fm(len(sub(b,a)))+' m')}
   for(let i=1;i<drawPts.length;i++){}}
  if(preview.type==='dim'){s+=dimSvg(preview.pts[0],preview.pts[1],preview.off||0,true)}
@@ -692,6 +703,8 @@ svg.addEventListener('contextmenu',e=>e.preventDefault());
 svg.addEventListener('wheel',e=>{e.preventDefault();const p=evW(e),f=Math.exp(-e.deltaY*.0015);pv.s=Math.max(4,Math.min(600,pv.s*f));const q=evW(e);pv.cx+=p[0]-q[0];pv.cy+=p[1]-q[1];renderPlan()},{passive:false});
 svg.addEventListener('pointerdown',e=>{
  const edg=e.target.closest&&e.target.closest('[data-ed]');if(edg&&e.button===0){e.preventDefault();openEd(edg.dataset.ed,edg);return}
+ const grp=e.target.closest&&e.target.closest('[data-grip]');if(grp&&e.button===0&&sel){const w=findAny(sel),k=grp.dataset.grip,P0=[...w[k]];svg.setPointerCapture(e.pointerId);
+  drag={grip:k,gw:w,P0,fix:k==='a'?[...w.b]:[...w.a],others:M.walls.filter(o=>o!==w&&o.lv===w.lv).flatMap(o=>['a','b'].filter(q=>near(o[q],P0)).map(q=>[o,q])),t0:opsOf(w).map(o=>[o,o.t]),moved:false};return}
  if(document.activeElement&&document.activeElement!==document.body&&document.activeElement.id!=='txtin')document.activeElement.blur();
  svg.setPointerCapture(e.pointerId);const p=evW(e);
  if(e.button===1||e.button===2){panSt={x:e.clientX,y:e.clientY,cx:pv.cx,cy:pv.cy};return}
@@ -702,7 +715,7 @@ svg.addEventListener('pointerdown',e=>{
   const sp=snapPoint(p,{faces:true}).p;
   if(roomFix){addRoom(M.cur,[sp,[sp[0]+roomFix[0],sp[1]],[sp[0]+roomFix[0],sp[1]+roomFix[1]],[sp[0],sp[1]+roomFix[1]]],roomFix[2],roomFix[3],rtype);roomFix=null;commit();toolOpt();hint();return}
   if(!drawPts.length){drawPts=[sp];hint();return}
-  const a=drawPts[0];if(Math.abs(sp[0]-a[0])<.3||Math.abs(sp[1]-a[1])<.3){say('Der Raum ist zu schmal.');return}
+  const a=drawPts[0];if(len(sub(sp,a))<0.3)return;if(Math.abs(sp[0]-a[0])<.3||Math.abs(sp[1]-a[1])<.3){say('Der Raum ist zu schmal.');return}
   const r=addRoom(M.cur,[a,[sp[0],a[1]],sp,[a[0],sp[1]]],null,'Wohnen',rtype);drawPts=[];preview=null;commit();if(r)select(r.id);hint();return}
  if(tool==='wall'){const sp=wallSnap(p,e);if(drawPts.length){const a=drawPts[drawPts.length-1];if(len(sub(sp,a))>0.05){addWall(M.cur,a,sp,wtype);commit()}}drawPts.push(sp);hint();return}
  if(tool==='fenster'||tool==='tuer'){if(preview&&preview.type==='open'&&!preview.bad){const r=placeOpening(preview.w,tool,tool==='fenster'?ftpl:ttpl,preview.t,tool==='tuer'?{hinge:doorHinge}:{});if(r.err)say(r.err);else{commit();select(r.o.id)}}else if(preview&&preview.bad)say(preview.bad);return}
@@ -733,6 +746,8 @@ svg.addEventListener('pointermove',e=>{
  if(panSt){pv.cx=panSt.cx-(e.clientX-panSt.x)/pv.s;pv.cy=panSt.cy+(e.clientY-panSt.y)/pv.s;renderPlan();return}
  if(drag&&drag.wall){const off=Math.round(dot(sub(p,drag.p0),drag.n)/.01)*.01;wallDragMove(drag,off);drag.moved=Math.abs(off)>0.005;joints();preview={type:'wmove',drag,off};renderPlan();return}
  if(drag&&drag.st){let d=sub(p,drag.p0);d=[Math.round(d[0]/.05)*.05,Math.round(d[1]/.05)*.05];drag.st.a=add(drag.a0,d);drag.moved=len(d)>0.01;renderPlan();return}
+ if(drag&&drag.grip){const d=drag;let sp=snapPoint(p,{ends:true}).p;if(!e.altKey){const v=sub(sp,d.fix),an=Math.atan2(v[1],v[0]),r=Math.round(an/(Math.PI/2))*(Math.PI/2);if(Math.abs(an-r)<.14){const L=Math.round(len(v)/.05)*.05;sp=add(d.fix,[Math.cos(r)*L,Math.sin(r)*L])}}
+  d.gw[d.grip]=sp;d.others.forEach(([o,q])=>o[q]=[...sp]);if(d.grip==='a'){const u=nrm(sub(d.gw.b,d.gw.a)),m=sub(sp,d.P0);d.t0.forEach(([o,t])=>o.t=t-dot(m,u))}d.moved=true;joints();preview={type:'wall',pts:d.grip==='a'?[sp,d.fix]:[d.fix,sp],ghost:true};renderPlan();return}
  if(drag&&drag.dim){const u=nrm(sub(drag.dim.b,drag.dim.a)),n=[-u[1],u[0]];drag.dim.off=Math.round((drag.off0+dot(sub(p,drag.p0),n))/.05)*.05;drag.moved=true;renderPlan();return}
  if(drag){if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<4)return;const w=M.walls.find(x=>x.id===drag.o.wall),I=infC.get(w.id);const D=oDist(drag.o);let t=dot(sub(p,I.a),I.u)+drag.g;t=D.left+Math.round((t-drag.o.w/2-D.left)/.05)*.05+drag.o.w/2;const f=fitOpening(w,t,drag.o.w,drag.o);if(f.t!==undefined&&!f.err){drag.o.t=f.t;drag.moved=true}preview={type:'open',w,t:drag.o.t,wd:drag.o.w,ref:drag.o};renderPlan();return}
  snapInfo=null;preview=null;
@@ -744,7 +759,15 @@ svg.addEventListener('pointermove',e=>{
  renderPlan();
 });
 svg.addEventListener('pointerup',e=>{if(drag){const d=drag;drag=null;preview=null;if(d.moved)commit();else refresh()}panSt=null});
-svg.addEventListener('dblclick',()=>{if(tool==='wall'){drawPts=[];preview=null;hint();renderPlan()}});
+svg.addEventListener('dblclick',e=>{if(tool==='wall'){drawPts=[];preview=null;hint();renderPlan()}
+ if(tool==='room'){drawPts=[];preview=null;const r=magicRoom(evW(e));if(r){commit();select(r.id);say('Raum '+r.name+' aus den Wänden ringsum angelegt ('+fm(Math.abs(polyArea(r.poly)))+' m²).')}else say('Hier ist keine geschlossene Fläche zwischen vier Wänden.');hint()}});
+// Zauberstab: Raum aus den nächsten Wandflächen in alle vier Richtungen
+function magicRoom(p){joints();if(M.rooms.some(r=>r.lv===M.cur&&inPoly(p,r.poly)))return null;const hit=[1e9,1e9,1e9,1e9],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(const w of M.walls){if(w.lv!==M.cur)continue;const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length;
+  for(const [b,li,side] of [[0,0,0],[n,n-1,1]]){const s0=E[0].lay[li][side],s1=E[1].lay[li][side],A=pt(I,s0,I.d[b]),B=pt(I,s1,I.d[b]),seg=sub(B,A);
+   dirs.forEach((d,i)=>{const den=cr(d,seg);if(Math.abs(den)<1e-9)return;const t=cr(sub(A,p),seg)/den,u=cr(sub(A,p),d)/den;if(t>0.01&&u>=-1e-6&&u<=1+1e-6&&t<hit[i])hit[i]=t})}}
+ if(hit.some(h=>h>50))return null;const x0=p[0]-hit[1],x1=p[0]+hit[0],y0=p[1]-hit[3],y1=p[1]+hit[2];
+ return addRoom(M.cur,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],null,'Wohnen',rtype)}
 function textAt(p,e){const r=$('#plan').getBoundingClientRect(),inp=$('#txtin');inp.style.left=(e.clientX-r.left)+'px';inp.style.top=(e.clientY-r.top-16)+'px';inp.style.display='block';inp.value='';inp.focus();
  inp.onkeydown=ev=>{if(ev.key==='Enter'){if(inp.value.trim()){M.texts.push({id:nid('TX'),lv:M.cur,p,txt:inp.value.trim()});commit()}inp.style.display='none'}if(ev.key==='Escape')inp.style.display='none';ev.stopPropagation()};inp.onblur=()=>{inp.style.display='none'}}
 
@@ -754,7 +777,7 @@ function fitPlan(){const e=extents(M.cur)||[0,0,10,8];const Wd=svg.clientWidth||
 const host=$('#three');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.localClippingEnabled=true;renderer.toneMappingExposure=1.05;
 host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf1f8);scene.fog=new THREE.Fog(0xeaf1f8,60,140);
 const cam=new THREE.PerspectiveCamera(40,1,.1,500);cam.position.set(-9,13,-16);
@@ -831,10 +854,11 @@ function build3(){
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':NUTZ[r.nutz]==='NNF'?'tile':'floor');let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
  });
  const MC={abbr:mat(0xf2c200,{transparent:true,opacity:.45}),sel:mat(0x7fb6ff),frame:mat(0x3b4048,{roughness:.5}),glass:mat(0xa9d3f0,{transparent:true,opacity:.35,roughness:.05,metalness:.1}),door:mat(0xc9a274),stair:mat(0xd9c3a0),slab:mat(0xe9e6e1),roof:mat(0xdedad3),floor:mat(0xdcc29b),tile:mat(0xe4e8ea),roomsel:mat(0x9cc6ff)};
+ const lmat=new THREE.LineBasicMaterial({color:0x5a6270,transparent:true,opacity:.35});
  for(const [k,b] of Object.entries(buckets)){
   if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const m=new THREE.Mesh(g,MC[k]||mat(COL3[k]||0xdddddd));m.castShadow=k!=='glass';m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);if(k!=='glass')pick.push(m);
-  if(!['glass','floor','tile','roomsel','slab','roof'].includes(k)){const eg=new THREE.EdgesGeometry(g,25);const l=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0x5a6270,transparent:true,opacity:.35}));model3.add(l)}
+  if(!['glass','floor','tile','roomsel','slab','roof'].includes(k)){const eg=new THREE.EdgesGeometry(g,25);const l=new THREE.LineSegments(eg,lmat);model3.add(l)}
  }
 }
 function rectCut(q,h){
@@ -921,7 +945,7 @@ function kennz(){
 /* ---------- Gesamtes Neuzeichnen ---------- */
 function varUI(){$('#phsel').value=M.pv;$('#vsel2').innerHTML=M.variants.map(v=>`<option value="${esc(v)}" ${v===M.av?'selected':''}>${v==='Basis'?'Basis':'Variante '+esc(v)}</option>`).join('')+'<option value="+">+ Neue Variante</option>'+(M.av!=='Basis'?'<option value="!">Variante in Basis übernehmen</option><option value="x">Variante löschen</option>':'')}
 function levelsUI(){varUI();$('#lsel').innerHTML=M.levels.slice().reverse().map(l=>`<button data-l="${l.id}" class="${l.id===M.cur?'on':''}" title="${esc(l.name)}">${esc(l.id)}</button>`).join('')}
-function refresh(rebuild=true){joints();levelsUI();renderPlan();renderProps();checks();kennz();if(rebuild)build3()}
+function refresh(rebuild=true){joints();levelsUI();renderPlan();renderProps();checks();kennz();if(rebuild){build3();applyClip()}}
 let fitted3=false;function setView(v){viewMode=v;$('#view').className=v;document.querySelectorAll('#vsel button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));requestAnimationFrame(()=>{size3();renderPlan();if(v!=='plan'&&!fitted3){fitted3=true;fit3()}})}
 function setLevel(id){if(!lvOf(id))return false;M.cur=id;sel=null;drawPts=[];refresh();return true}
 function setScale(s){scale=s;document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));renderPlan()}
@@ -938,8 +962,12 @@ $('#lsel').onclick=e=>{const l=e.target.dataset.l;if(l)setLevel(l)};
 $('#ssel').onclick=e=>{const s=e.target.dataset.s;if(s)setScale(+s)};
 $('#tools').onclick=e=>{const b=e.target.closest('.tool');if(b)setTool(b.dataset.t)};
 $('#undo').onclick=undo;$('#redo').onclick=redo;
-$('#cut').onclick=()=>{cutTop=!cutTop;$('#cut').classList.toggle('on',cutTop);$('#cut').style.background=cutTop?'var(--akz2)':'';build3()};
-$('#fit3').onclick=fit3;let noIso=false;$('#iso').onclick=()=>{noIso=!noIso;$('#iso').style.background=noIso?'var(--akz2)':'';build3()};
+$('#cut').onclick=()=>{cutTop=!cutTop;$('#cut').classList.toggle('on',cutTop);$('#cut').style.background=cutTop?'var(--akz2)':'';build3();applyClip()};
+$('#fit3').onclick=fit3;
+const clip=new THREE.Plane(new THREE.Vector3(0,0,-1),0);let secOn=false;
+function secUpd(){const e=extents(M.cur)||[0,0,10,8];const y=e[1]+(e[3]-e[1])*$('#secr').value/1000;clip.constant=-y;applyClip()}
+function applyClip(){model3.traverse(o=>{if(o.material){o.material.clippingPlanes=secOn?[clip]:null;o.material.needsUpdate=true}})}
+$('#sec').onclick=()=>{secOn=!secOn;$('#sec').style.background=secOn?'var(--akz2)':'';$('#secr').style.display=secOn?'inline-block':'none';secUpd()};$('#secr').oninput=secUpd;$('#chn').onclick=()=>{chains=!chains;$('#chn').style.background=chains?'var(--akz2)':'';renderPlan()};$('#chn').style.background='var(--akz2)';let noIso=false;$('#iso').onclick=()=>{noIso=!noIso;$('#iso').style.background=noIso?'var(--akz2)':'';build3();applyClip()};
 $('#addlv').onclick=()=>{const top=M.levels[M.levels.length-1],n=M.levels.length,id=n===1?'OG':n+'.OG'===' '?'':(n)+'.OG';const nid2=M.levels.some(l=>l.id===id)?'G'+n:id;M.levels.push({id:nid2,name:n===1?'Obergeschoss':n+'. Obergeschoss',z:top.z+top.h,h:top.h});
  M.walls.filter(w=>w.lv===top.id&&w.type.startsWith('AW')).forEach(w=>M.walls.push({id:nid('W'),lv:nid2,a:[...w.a],b:[...w.b],type:w.type}));M.cur=nid2;commit();say('Neues Geschoss '+nid2+' mit den Aussenwänden von '+top.id+'.')};
 $('#proj').onchange=e=>{setModel(e.target.value==='leer'?blank():sample());sel=null;hl.clear();commit();fitPlan();renderPlan();fit3()};
@@ -957,6 +985,8 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
+ if((e.ctrlKey||e.metaKey)&&k==='c'&&sel){CLIP=JSON.parse(JSON.stringify(findAny(sel)));CLIP._k=kindOf(sel);say('Kopiert. Ctrl+V zum Einfügen.');return}
+ if((e.ctrlKey||e.metaKey)&&k==='v'&&CLIP){e.preventDefault();paste();return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(tool==='wall'&&drawPts.length&&/^[0-9.,]$/.test(e.key)){const c=$('#cmd');c.focus();c.value=e.key;e.preventDefault();return}
  const map={v:'sel',r:'room',w:'wall',f:'fenster',t:'tuer',m:'mass',s:'treppe'};
@@ -1019,6 +1049,13 @@ function moveSel(v,d){const el=findAny(sel),k=kindOf(sel);joints();
  if(k==='stair'){const dd=d||el.dir;el.a=add(el.a,mul(dd,v));commit();return 'Treppe verschoben.'}
  if(k==='dim'||k==='text'){const dd=d||[1,0];if(el.p)el.p=add(el.p,mul(dd,v));else{el.a=add(el.a,mul(dd,v));el.b=add(el.b,mul(dd,v))}commit();return 'Verschoben.'}
  return 'Das lässt sich so nicht verschieben.'}
+let CLIP=null;
+function paste(){const c=CLIP;
+ if(c._k==='open'){const id='K'+cm(c.w)+'_'+cm(c.h),list=c.kind==='fenster'?FTPL:TTPL;if(!list.find(t=>t.id===id))list.push({id,name:(c.kind==='fenster'?'Fenster ':'Tür ')+cm(c.w)+'/'+cm(c.h)+' (Kopie)',w:c.w,h:c.h,sill:c.sill});if(c.kind==='fenster')ftpl=id;else ttpl=id;setTool(c.kind);say('Kopie bereit – über eine Wand fahren und klicken.');return}
+ if(c._k==='room'){const xs=c.poly.map(q=>q[0]),ys=c.poly.map(q=>q[1]);roomFix=[Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),c.name+' Kopie',c.nutz];setTool('room');say('Raum-Kopie bereit – klick für die linke untere Ecke.');return}
+ if(c._k==='stair'){const st=mkStair(M.cur,add(c.a,cursor?sub(cursor,c.a):[1,1]),add(add(c.a,cursor?sub(cursor,c.a):[1,1]),c.dir),c.w);st.g=c.g;M.stairs.push(st);commit();select(st.id);return}
+ if(c._k==='wall'){const off=[0.5,0.5];addWall(M.cur,add(c.a,off),add(c.b,off),c.type);commit();say('Wand kopiert (50 cm versetzt). Ziehen oder Abstand anklicken zum Ausrichten.');return}
+ say('Das lässt sich nicht kopieren.')}
 let busy=false;
 async function run(){
  const q=$('#cmd').value.trim();if(!q||busy)return;$('#cmd').value='';
