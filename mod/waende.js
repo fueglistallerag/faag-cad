@@ -12,7 +12,7 @@ let ARC=[];             // Bogenwand: Anfang, Ende
 const busy=()=>PTS.length>0;
 
 /* ---------- Werkzeug Bogenwand ---------- */
-C.TOOLS.push(['bogen','Bogenwand','B','<path d="M4 19a9.5 9.5 0 0 1 16 0"/><path d="M7.5 19a6 6 0 0 1 9 0" opacity=".5"/>']);
+C.TOOLS.push(['bogen','Bogenwand','O','<path d="M4 19a9.5 9.5 0 0 1 16 0"/><path d="M7.5 19a6 6 0 0 1 9 0" opacity=".5"/>']);
 C.toolsUI();
 
 /* ---------- Hilfe-Zeile ---------- */

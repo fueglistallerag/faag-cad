@@ -31,7 +31,7 @@ ok(r.p===6&&Math.abs(r.A-(48-3*2.5))<.3,'L-Raum 6 Ecken, '+r.A);ok(r.w===6&&r.fr
 await p.screenshot({path:'/tmp/cadtest-w4.png'});
 // 4) Bogenwand: Anfang, Ende, Bogenpunkt
 await p.evaluate(()=>{const C=window.CAD;C.sel=null;C.M=C.blank();C.setModel(C.M);C.commit()});await view(3,2,60);
-await p.keyboard.press('Escape');await p.keyboard.press('b');
+await p.keyboard.press('Escape');await p.keyboard.press('o');
 await p.mouse.click(...await S(0,0));await p.mouse.click(...await S(6,0));await p.mouse.move(...await S(3,-2));await p.screenshot({path:'/tmp/cadtest-w5.png'});await p.mouse.click(...await S(3,-2));
 r=await p.evaluate(()=>{const C=window.CAD;C.joints();const ws=C.M.walls;return{n:ws.length,bg:new Set(ws.map(w=>w.bg)).size,cont:ws.filter(w=>C.J.get(w.id).filter(e=>e.kind==='cont').length).length,f:ws[0].arc&&ws[0].arc.f}});
 ok(r.n>=8&&r.bg===1&&Math.abs(r.f+2)<.05,'Bogenwand '+r.n+' Stücke, Stich '+r.f);

@@ -324,7 +324,7 @@ C.HOOKS.pb.push(({li,g,vm})=>g('sit','Situation',li('sit:A','Situation 1:500',vm
 C.HOOKS.pbClick.push((k)=>{if(k!=='sit')return false;openSit();return true});
 C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
 C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
-C.TOOLS.push(['kote','Kote','H','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();
+C.TOOLS.push(['kote','Kote','K','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();
 const nidK=()=>{let n=1;const ids=new Set(G().koten.map(k=>k.id));while(ids.has('HK'+n))n++;return'HK'+n};
 C.HOOKS.down.push((e,p)=>{const vm=C.viewMode;if(vm==='sit')return sitDown(e,p);
  if(vm==='plan'){const t=e.target.closest&&e.target.closest('[data-hk]');if(e.button===0&&C.tool==='kote'){if(t){KSEL=t.dataset.hk;C.sel=null;C.refresh(false);return true}const s=C.snapPoint(p,{faces:true}).p;const k={id:nidK(),lv:C.M.cur,p:s};G().koten.push(k);KSEL=k.id;C.commit();const v=kVal(k);C.say('Kote '+rel(v.z)+' ('+v.t+', '+f2(v.z+G().ref)+' m ü. M.)');return true}
@@ -339,7 +339,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode==='sit')return sitMove(e,p);if(KDRAG&&C.
 C.HOOKS.up.push((e,p)=>{if(C.viewMode==='sit')return sitUp(e,p);if(KDRAG){const m=KDRAG.moved;KDRAG=null;if(m)C.commit();else C.refresh(false);return true}return false});
 C.HOOKS.dbl.push((e,p)=>{if(C.viewMode==='sit'){if(DR.length){if(DR.length>1&&len(sub(DR[DR.length-1],DR[DR.length-2]))<1e-6)DR.pop();finishDR()}return true}return false});
 C.HOOKS.keys.push((e,k)=>{if(C.viewMode==='sit')return sitKey(e,k);
- if((C.viewMode==='schnitt'||C.viewMode==='ansicht')&&k==='h'){EKMODE=!EKMODE;C.renderPlan();C.renderProps();C.say(EKMODE?'Kote setzen: auf die Höhe klicken.':'Kote setzen beendet.');return true}
+ if((C.viewMode==='schnitt'||C.viewMode==='ansicht')&&k==='k'){EKMODE=!EKMODE;C.renderPlan();C.renderProps();C.say(EKMODE?'Kote setzen: auf die Höhe klicken.':'Kote setzen beendet.');return true}
  if(k==='escape'&&EKMODE){EKMODE=false;C.renderPlan();return true}
  if((k==='delete'||k==='backspace')&&KSEL&&!C.sel){const g=G();g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;C.commit();return true}return false});
 C.HOOKS.checks.push(()=>{const out=[],g=G();if(g.parz.length>2&&footHull().length){if(!inside())out.push(['f','Gebäude ragt über die Parzellengrenze.',null]);

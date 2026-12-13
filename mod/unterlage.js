@@ -428,7 +428,7 @@ function commands(s){
 C.TOOLS.push(['unterlage','Unterlage','U','<path d="M4 6h12v12H4z" opacity=".45"/><path d="M8 3h12v12" /><path d="M7 14l3-4 2 2 3-4"/>']);
 C.HOOKS.planUnder.push(lv=>underSvg(lv));
 C.HOOKS.planDraw.push(lv=>overSvg(lv));
-C.HOOKS.snap.push((p,tol)=>{if(C.tool==='unterlage')return[];const s=ulSnap(p,tol);return s?[s.p]:[]});
+C.HOOKS.snapPts.push((p,tol)=>{if(C.tool==='unterlage')return[];const s=ulSnap(p,tol);return s?[s.p]:[]});
 C.HOOKS.down.push(down);C.HOOKS.move.push(move);C.HOOKS.up.push(up);C.HOOKS.keys.push(keys);
 C.HOOKS.toolOpt.push(()=>{panel();return ''});
 C.HOOKS.refresh.push(()=>{if(box&&(C.tool==='unterlage'||box.style.display!=='none'))panel()});

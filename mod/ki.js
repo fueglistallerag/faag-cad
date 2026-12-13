@@ -138,14 +138,16 @@ function finish(q,st0,r,ctext,calls){
  const P={q,d,steps:steps(d),label:labelOf(d),afterSnap,afterCur,after,before:st0,r,ctext,calls};
  DRY++;try{restore(st0)}finally{DRY--}
  PEND=P;
- if(!OPT.preview){execPend();return}
+ const nCh=(d.add||[]).length+(d.chg||[]).length+(d.del||[]).length;
+ const nW=(String(q).match(/[A-Za-zÄÖÜäöüé]{2,}/g)||[]).length;
+ if(!OPT.preview||(!calls&&!ctext&&nCh<5&&nW<=3)){execPend();return}// kurze, klare Befehle (z. B. «L 2 W 30», «dreh 90») sofort; Sätze, Claude-Aufträge und grössere Änderungen mit Vorschau
  if(C.M.levels.some(l=>l.id===afterCur))C.M.cur=afterCur;
  const ids=new Set();d.chg.concat(d.del).forEach(it=>ids.add(it[1].id));C.hl=ids;C.sel=null;
  if(C.viewMode==='schnitt'||C.viewMode==='ansicht'||C.viewMode==='layout')C.setView('plan');
  DRY++;try{C.refresh(true)}finally{DRY--}
  panelUI();C.say((ctext?ctext+'\n\n':'')+'**Vorschau:** '+P.label.slice(4)+'. «Ausführen» oder Enter übernimmt, Esc bricht ab.',ctext?'Claude':'BAUZENTRO')}
 function execPend(){const P=PEND;if(!P)return;PEND=null;panelUI();
- C.setModel(JSON.parse(P.afterSnap));C.undoS.push(P.before.last);if(C.undoS.length>100)C.undoS.shift();C.redoS=[];C.lastSnap=C.snap();C.VER=C.VER+1;C.save();C.hl=new Set();C.sel=null;
+ C.setModel(JSON.parse(P.afterSnap));C.undoS.push(P.before.last);if(C.undoS.length>100)C.undoS.shift();C.redoS=[];C.lastSnap=C.snap();C.VER=C.VER+1;C.save();C.hl=new Set();{const k=P.before&&P.before.sel;C.sel=k&&C.findAny(k)?k:null}// Auswahl bleibt, wenn das Bauteil noch da ist
  HIST.unshift({label:P.label,q:P.q,steps:P.steps,pos:C.undoS.length,ref:C.undoS[C.undoS.length-1],t:new Date()});
  C.refresh(true);C.say('Ausgeführt – '+P.label+'.'+(P.r&&!/^Vorschau/.test(P.r)?' '+P.r:'')+' Rückgängig: Ctrl+Z oder rechts im KI-Verlauf.')}
 function cancelPend(silent){if(!PEND)return;PEND=null;C.hl=new Set();panelUI();C.refresh(false);if(!silent)C.say('Abgebrochen – nichts geändert.')}

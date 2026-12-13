@@ -37,13 +37,13 @@ const h=await p.evaluate(()=>{const h=CAD.GEL.hoehen();return[h.fh&&+h.fh.h.toFi
 await p.click('[data-pb="s:A"]');await p.waitForTimeout(700);
 ok(await p.evaluate(()=>document.querySelectorAll('#plan svg [data-ivhb]').length>=1),'Schnitt zeigt Höhe nach IVHB');
 ok(await p.evaluate(()=>[...document.querySelectorAll('#plan svg text')].some(t=>/gewachsenes Terrain/.test(t.textContent))),'Schnitt: gewachsenes Terrain beschriftet');
-await p.keyboard.press('h');const b=await p.evaluate(()=>{const r=CAD.svg.getBoundingClientRect(),q=CAD.W2S([5,2.8]);return[r.left+q[0],r.top+q[1]]});await p.mouse.click(b[0],b[1]);await p.waitForTimeout(300);await p.keyboard.press('Escape');
+await p.keyboard.press('k');const b=await p.evaluate(()=>{const r=CAD.svg.getBoundingClientRect(),q=CAD.W2S([5,2.8]);return[r.left+q[0],r.top+q[1]]});await p.mouse.click(b[0],b[1]);await p.waitForTimeout(300);await p.keyboard.press('Escape');
 ok(await p.evaluate(()=>CAD.GEL.G().koten.some(k=>k.v==='s')),'Kote im Schnitt gesetzt');
 await p.mouse.click(b[0]-300,b[1]+20);await p.waitForTimeout(300);ok(await p.evaluate(()=>!!document.querySelector('#props [data-gel]')&&/Gesamthöhe/.test(document.querySelector('#props').textContent)),'Schnitt: rechts Gelände und Höhen');
 await p.screenshot({path:'/tmp/gel-schnitt.png'});
 await p.click('[data-pb="a:sued"]');await p.waitForTimeout(600);ok(await p.evaluate(()=>document.querySelectorAll('#plan svg [data-ivhb]').length===2),'Fassade zeigt FH und GH');await p.screenshot({path:'/tmp/gel-fassade.png'});
 // Grundriss: Werkzeug Kote im Raum und im Garten
-await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);await p.keyboard.press('h');await p.waitForTimeout(200);
+await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);await p.keyboard.press('k');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>CAD.tool==='kote'),'Werkzeug Kote');
 const rm=await p.evaluate(()=>{const r=CAD.M.rooms.find(r=>r.lv==='EG');return CAD.labelPt(r.poly)});await clickW([rm[0]+.4,rm[1]+.4]);await clickW([x0-2,y0-1.5]);
 const kv=await p.evaluate(()=>[...document.querySelectorAll('[data-hk]')].map(g=>g.textContent));console.log('Koten',kv);ok(kv.length===2&&/±0.00/.test(kv[0])&&/Terrain/.test(kv[1]),'Koten im Grundriss: OK FB und Terrain');

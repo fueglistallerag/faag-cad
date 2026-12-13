@@ -24,7 +24,7 @@ b=await box();await ziehe(b.x+b.width*.45,b.y+b.height*.3,b.x+b.width*.6,b.y+b.h
 r=await ev(()=>CAD.M.sheets.map(s=>s.idx));ok(r[0]==='a'&&r[1]==='a','Index Schnitt-Blatt a');
 await p.screenshot({path:'/tmp/pa-2-schnitt.png'});
 // 3) Wolke direkt auf dem Blatt 1 (Taste Q)
-await p.click(`[data-pb="p:${ids[0]}"]`);await p.waitForTimeout(500);await p.keyboard.press('Escape');await p.keyboard.press('q');await p.waitForTimeout(200);
+await p.click(`[data-pb="p:${ids[0]}"]`);await p.waitForTimeout(500);await p.keyboard.press('Escape');await p.keyboard.press('c');await p.waitForTimeout(200);
 ok(await ev(()=>CAD.tool==='wolke'&&CAD.viewMode==='layout'),'Wolke auf dem Blatt aktiv');
 b=await box();await ziehe(b.x+b.width*.25,b.y+b.height*.25,b.x+b.width*.4,b.y+b.height*.4);await formular('Plankopf ergänzt','Korrektur');
 r=await ev(()=>({idx:CAD.M.sheets.map(s=>s.idx),pk:document.querySelector('#svg').innerHTML.includes('Plankopf ergänzt (Korrektur)'),w:document.querySelectorAll('#svg .pa-wolke').length}));

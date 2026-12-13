@@ -18,7 +18,7 @@ await p.click('[data-pb="s:A"]');await p.waitForTimeout(600);
 ok(await p.evaluate(()=>document.querySelectorAll('#svg [data-aufbau]').length>=3&&document.querySelector('#svg').innerHTML.includes('Unterlagsboden 60')),'Aufbauten im Schnitt beschriftet');
 await p.screenshot({path:'/tmp/cadtest-det3.png'});
 await p.click('#detbar [data-db="rect"]');await p.waitForTimeout(200);
-const u=await p.evaluate(()=>{const S=__cad.M.sec;return Math.min(S.a[0],S.b[0])});const uw=-u;// Westwand-Aussenkante bei u≈1.5
+const u=await p.evaluate(()=>{const S=CAD.secGet();return Math.min(S.a[0],S.b[0])});const uw=-u;// Westwand-Aussenkante bei u≈1.5
 await ziehen([1.5-.6,.5],[1.5+.8,-.6]);
 st=await p.evaluate(()=>({n:__cad.M.details.length,d:__cad.M.details[1]}));ok(st.n===2&&st.d.auto==='sockel','Detail Sockel im Schnitt erkannt '+(st.d&&st.d.auto));
 await p.screenshot({path:'/tmp/cadtest-det4.png'});

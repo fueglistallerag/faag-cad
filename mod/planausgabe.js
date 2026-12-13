@@ -39,7 +39,7 @@ function drawWorld(v){const k=C.ppmm();let o='';for(const w of wolken())if(w.v==
 
 // ---------- Zeichnen mit dem Werkzeug ----------
 let DR=null;
-C.TOOLS.push(['wolke','Wolke','Q','<path d="M5 15a3 3 0 0 1 1-5 4 4 0 0 1 7-2 3.5 3.5 0 0 1 6 3 3 3 0 0 1-1 5.5H7A3 3 0 0 1 5 15z"/><path d="M15 3l2 3h-4z"/>']);C.toolsUI();
+C.TOOLS.push(['wolke','Wolke','C','<path d="M5 15a3 3 0 0 1 1-5 4 4 0 0 1 7-2 3.5 3.5 0 0 1 6 3 3 3 0 0 1-1 5.5H7A3 3 0 0 1 5 15z"/><path d="M15 3l2 3h-4z"/>']);C.toolsUI();
 C.HOOKS.toolOpt.push(t=>t==='wolke'?'<h4>Änderungswolke</h4><p class="sub">Rahmen um die Änderung aufziehen (Grundriss, Schnitt, Fassade oder direkt auf dem Blatt). Danach Datum, Text und Grund eingeben: die Blätter mit dieser Ansicht bekommen den nächsten Index.</p>':'');
 function wolkeTool(){C.tool='wolke';C.drawPts=[];C.preview=null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t==='wolke'));C.toolOpt();C.renderPlan()}
 // Im Schnitt/in der Fassade würde der Kern auf den Grundriss wechseln: dort direkt einschalten
@@ -138,7 +138,7 @@ function drawList(){const o=$('#paList');if(!o)return;const S0=shs();for(const i
   body+=`<div class="btns" style="margin-top:10px"><button class="ib" data-plx="csv">CSV herunterladen</button><button class="ib" data-plx="pdf">PDF (gewählte Blätter)</button><button class="ib" data-plx="print">Drucken (gewählte)</button><button class="ib" data-plx="zip">SVG als ZIP</button></div><p class="sub">Blätter ankreuzen, dann PDF, Drucken oder ZIP: jedes Blatt eine Seite in seinem Format.</p>`}
  else{const W=wolken();body=W.length?`<table style="border-collapse:collapse;width:100%;font-size:13px"><tr>${['Index','Datum','Blätter','Ansicht','Änderung','Grund','Aufgabe',''].map(th).join('')}</tr>`+
    W.map(w=>`<tr>${td(esc(w.i||'–'),'font-weight:700;color:'+ROT)}${td(esc(w.d))}${td(esc((w.sh||[]).map(id=>{const S=S0.find(q=>q.id===id);return S?S.nr:''}).filter(Boolean).join(', ')||'–'))}${td(esc(viewName(w.v)))}${td(esc(w.t))}${td(esc(w.g||''))}${td(w.aufg?`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-wdone="${w.id}" ${w.done?'checked':''}>${w.done?'erledigt':'offen'}</label>`:'–')}${td(`<button class="ib" data-wdel="${w.id}" title="Wolke entfernen (Index bleibt)">✕</button>`)}</tr>`).join('')+'</table>'
-   :'<p class="sub">Noch keine Änderung. Werkzeug «Wolke» (Q) wählen und einen Rahmen um die Änderung aufziehen.</p>'}
+   :'<p class="sub">Noch keine Änderung. Werkzeug «Wolke» (C) wählen und einen Rahmen um die Änderung aufziehen.</p>'}
  o.innerHTML=`<div class="pa-box" style="width:min(860px,94vw);max-height:86vh;overflow:auto"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><div class="seg"><button data-pltab="liste" class="${TAB==='liste'?'on':''}">Planliste</button><button data-pltab="aend" class="${TAB==='aend'?'on':''}">Änderungen</button></div><div style="flex:1"></div><button class="ib" data-plx="zu">Schliessen</button></div>${body}</div>`}
 async function onListClick(e){const o=$('#paList');if(e.target===o){o.style.display='none';return}
  const tb=e.target.closest('[data-pltab]');if(tb){TAB=tb.dataset.pltab;drawList();return}

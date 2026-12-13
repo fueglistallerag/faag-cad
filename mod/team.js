@@ -35,7 +35,7 @@ const showPanel=p=>{PANEL=p;C.sel=null;C.hl.clear();C.refresh(false)};
 C.WT.VF={name:'Vorhangfassade Pfosten-Riegel 15',kurz:'VF 15',layers:[['glas',.15]],vf:{ax:1.25,rz:[1.1]}};
 const isVF=w=>w&&C.WT[w.type]&&C.WT[w.type].vf;
 C.KINDS.push('forms');C.XK.push({k:'forms',pre:'FF',name:'Freiformen'});
-C.TOOLS.push(['ff','Freiform','G','<path d="M5 19l2-11 6-4 6 6-3 9z"/><path d="M7 8l9 11" opacity=".4"/>']);
+C.TOOLS.push(['ff','Freiform','J','<path d="M5 19l2-11 6-4 6 6-3 9z"/><path d="M7 8l9 11" opacity=".4"/>']);
 C.toolsUI();
 
 /* ---------- Stil, Menü, Bereiche ---------- */
