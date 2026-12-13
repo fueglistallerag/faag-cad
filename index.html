@@ -211,6 +211,10 @@ footer{padding:5px 8px}
 <tr><td>Phase / Variante</td><td>Links im Projektbrowser: Bestand, Umbau (schwarz/gelb/rot), Neuzustand. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
 <tr><td>Tür</td><td>Tür wählen, runden Pfeil im Plan anklicken: wechselt Anschlag links/rechts und innen/aussen. Taste A tut dasselbe.</td></tr>
 <tr><td>Abbruch <b>X</b></td><td>Werkzeug «Abbruch» links: Wand, Fenster, Tür oder Treppe anklicken = wird gelb (Abbruch), nochmals klicken = zurück. Neu Gezeichnetes ist im Umbau rot.</td></tr>
+<tr><td>Abbruch-Abschnitt</td><td>Im Werkzeug «Abbruch» wird nur das Wandstück zwischen den nächsten Anschlüssen gelb, nicht die ganze Wand. «Zwei Punkte»: Anfang und Ende anklicken (rastet an Anschlüssen und Ecken), die Wand wird dort geteilt. «Ganzes Bauteil» wie bisher.</td></tr>
+<tr><td>Fang</td><td>Symbol am Mauszeiger: □ Endpunkt, △ Mitte, ✕ Schnittpunkt, ⊥ Lot, ◇ Kante/Achse, gestrichelt = Spur (Verlängerung, waagrecht/senkrecht). Wand schräg: Winkelfang 15°/45°/90°/frei links unter «Wand», Alt = frei. Befehlszeile beim Wandzeichnen: «4.20<30» oder «L 4.20 W 30» (Länge, Winkel ab Osten gegen den Uhrzeigersinn), «30<» hält den Winkel.</td></tr>
+<tr><td>Achsraster <b>G</b>, Hilfslinie <b>H</b></td><td>Achse: zwei Punkte klicken, Name automatisch (senkrecht 1, 2, 3 · waagrecht A, B, C). Befehl «Achsraster 4 3 5.00». Hilfslinie: zwei Punkte klicken oder ziehen; nur am Bildschirm, nicht im Druck. Beide sind fangbar, anklicken + Entf löscht. «Hilfslinien löschen».</td></tr>
+<tr><td>Bearbeiten</td><td>Bauteile wählen, rechts «Bearbeiten»: Drehen (Drehpunkt klicken), Spiegeln (zwei Punkte der Achse), Versatz (Seite klicken), Stutzen/Verlängern (Zielwand klicken), Teilen (Punkt klicken), Reihe (Richtung klicken), Ausrichten (Flucht der Zielwand klicken). Befehle «dreh 90», «spiegeln», «teilen», «versatz 1.20», «reihe 4 2.50», «stutzen», «ausrichten». Fenster und Türen wandern mit, Räume ziehen nach, Ctrl+Z macht rückgängig.</td></tr>
 <tr><td>Pläne</td><td>Links unter «Pläne» «+ Planblatt»: Blatt A4–A0 mit Plankopf nach Bürovorlage. Grundrisse, Schnitt und Fassaden aus der Liste aufs Blatt ziehen (oder rechts «Auf Blatt setzen»), dort verschieben, Massstab je Ansicht wählen. Rechts ankreuzen, was in den Plankopf kommt, «Als Bürovorlage speichern». Export druckt genau dieses Blatt.</td></tr>
 <tr><td>Geschosshöhe</td><td>Im Schnitt die blaue Höhe rechts anklicken und neu tippen: gilt nur für dieses Geschoss, die oberen wandern mit.</td></tr>
 <tr><td>Treppe</td><td>Treppe wählen, rechts «Handlauf links» oder «rechts».</td></tr>
@@ -601,10 +605,10 @@ $('#topt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function hint(){
  const m={sel:'Bauteil anklicken zum Ändern · Wand, Fenster oder Treppe ziehen = verschieben · leere Fläche ziehen = Plan verschieben',
   room:roomFix?'Klick setzt den Raum ab (linke untere Ecke) · Esc bricht ab':drawPts.length?'Zweite Ecke anklicken (Nettomass innen)':'Erste Ecke anklicken – die Wand rundherum entsteht von selbst · Doppelklick zwischen bestehende Wände = Raum automatisch',
-  wall:drawPts.length?'Nächster Punkt · Länge tippen + Enter · Doppelklick oder Esc beendet · Alt = freier Winkel':'Startpunkt der Wand anklicken (Linie = Wandachse)',
+  wall:drawPts.length?'Nächster Punkt · Länge tippen + Enter · Doppelklick oder Esc beendet · Winkel: «4.20<30» tippen · Alt = frei'/* mod:fang */:'Startpunkt der Wand anklicken (Linie = Wandachse)',
   fenster:'Über eine Wand fahren und klicken · '+FTPL.find(t=>t.id===ftpl).name,
   tuer:'Über eine Wand fahren und klicken · '+TTPL.find(t=>t.id===ttpl).name+' · Taste A wechselt den Anschlag',
-  abbr:'Bestehendes Bauteil anklicken = Abbruch (gelb) · nochmals anklicken = bleibt bestehen · neue Bauteile zeichnest du in der Phase Umbau rot',
+  abbr:'Wand anklicken = nur das Stück bis zu den nächsten Anschlüssen wird Abbruch (gelb) · Fenster, Tür, Treppe anklicken = Abbruch · nochmals anklicken = bleibt bestehen · neue Bauteile zeichnest du in der Phase Umbau rot',/* mod:fang */
   treppe:drawPts.length?'In Laufrichtung klicken (Richtung bergauf) · Steigungen werden aus der Geschosshöhe berechnet':'Antritt der Treppe anklicken (Mitte der untersten Stufe)',
   mass:mmode==='text'?'Klick, wo der Text hin soll':dimPlace?'Maus bewegen = Lage und Richtung der Masslinie, klicken = setzen':drawPts.length?drawPts.length+' Punkte · weitere Punkte anklicken, Enter oder Doppelklick = fertig':'Punkte nacheinander anklicken (Ecken, Fenster) oder eine Wand anklicken = ganze Wand vermassen'};
  {const t=m[tool]||'',h=$('#hint');if(h.textContent!==t){h.textContent=t;h.style.opacity=1;clearTimeout(hint.tm);hint.tm=setTimeout(()=>{h.style.opacity=0},tool==='sel'?3500:9000)}}
@@ -915,7 +919,7 @@ function previewSvg(){
  if(snapInfo){const c=W2S(snapInfo.p);
   for(const g of snapInfo.guides||[]){const a=W2S(g[0]),b=W2S(g[1]);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e5484d" stroke-width="1" stroke-dasharray="3 3"/>`}
   if(snapInfo.kind==='below'||snapInfo.kind==='belowedge')s+=`<g pointer-events="none"><circle cx="${c[0]}" cy="${c[1]}" r="9" fill="rgba(10,132,255,.12)" stroke="#0a84ff" stroke-width="2"/><path d="M${c[0]-13} ${c[1]}h26M${c[0]} ${c[1]-13}v26" stroke="#0a84ff" stroke-width="1.2"/><text x="${c[0]+12}" y="${c[1]-12}" font-size="11" fill="#0a84ff" font-family="${FONT}">${snapInfo.kind==='below'?'Ecke Wand darunter':'Achse Wand darunter'}</text></g>`;
-  else if(snapInfo.kind)s+=`<rect x="${c[0]-5}" y="${c[1]-5}" width="10" height="10" fill="none" stroke="#e5484d" stroke-width="1.5"/>`;}
+  else if(snapInfo.kind&&!snapInfo.fang)s+=`<rect x="${c[0]-5}" y="${c[1]-5}" width="10" height="10" fill="none" stroke="#e5484d" stroke-width="1.5"/>`;}// mod:fang
  if(!preview)return s;
  const lab=(p,t)=>{const c=W2S(p);return `<g pointer-events="none"><rect x="${c[0]-t.length*3.8-6}" y="${c[1]-11}" width="${t.length*7.6+12}" height="22" rx="6" fill="#16181d"/><text x="${c[0]}" y="${c[1]+5}" text-anchor="middle" font-size="13" fill="#fff">${esc(t)}</text></g>`};
  if(preview.type==='room'){const [a,b]=preview.pts,poly=[a,[b[0],a[1]],b,[a[0],b[1]]],T=tw({type:rtype==="auto"?"IW15":rtype});
@@ -943,6 +947,7 @@ function previewSvg(){
 
 /* Fang */
 function snapPoint(p,opts={}){
+ if(!opts._nf)for(const f of HOOKS.snap||[]){const r=f(p,opts);if(r)return r}// mod:fang
  const tol=10/pv.s;let best=null,bd=tol;const lv=M.cur;const cands=[];
  if(opts.faces){M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,q,m)=>{if(i===0)cands.push(q[0],q[1]);if(i===m.I.ly.length-1)cands.push(q[2],q[3])}));M.rooms.filter(r=>r.lv===lv).forEach(r=>cands.push(...r.poly))}
  if(opts.faces)M.open.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lv)return;const I=infC.get(w.id),n=I.ly.length;for(const t of [o.t-o.w/2,o.t+o.w/2])cands.push(pt(I,t,I.d[0]),pt(I,t,I.d[n]))});
@@ -1027,6 +1032,7 @@ function wallDragMove(d,off){const m=mul(d.n,off);d.wall.a=add(d.a0,m);d.wall.b=
  for(const e of d.ends){e.o[e.k]=add(e.q0,m);if(e.k==='a'){const u=nrm(sub(e.o.b,e.o.a));e.t0.forEach(([x,t])=>{x.t=t-dot(m,u)})}}
  for(const v of d.rv)v.r.poly[v.i]=add(v.q0,m);}
 function wallSnap(p,e){
+ for(const f of HOOKS.wsnap||[]){const r=f(p,e);if(r){snapInfo=r;return r.p}}// mod:fang
  let sp=snapPoint(p,{ends:true,faces:false});
  if(drawPts.length&&!e.altKey&&!sp.kind){const a=drawPts[drawPts.length-1],d=sub(sp.p,a),an=Math.atan2(d[1],d[0]),st=Math.PI/2,r=Math.round(an/st)*st;if(Math.abs(an-r)<.14){const L=Math.round(len(d)/gs())*gs();sp={p:add(a,[Math.cos(r)*L,Math.sin(r)*L]),guides:[]}}}
  snapInfo=sp;return sp.p;
