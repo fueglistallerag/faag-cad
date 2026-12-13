@@ -219,6 +219,7 @@ footer{padding:5px 8px}
 <tr><td>Schnitt</td><td>Links «Schnitt A». Die Schnittlinie A steht im Grundriss und lässt sich dort ziehen; «Längs / quer» und «Blickrichtung drehen» oben links.</td></tr>
 <tr><td>Fassade</td><td>Links unter «Fassaden» Nord, Ost, Süd oder West. Alles wird aus dem Modell gezeichnet.</td></tr>
 <tr><td>Kopieren</td><td>Ctrl+C / Ctrl+V für Fenster, Türen, Räume, Treppen und Wände.</td></tr>
+<tr><td>Zeichnen <b>L</b>, Symbol <b>Y</b></td><td>Zeichnen: oben links Linie, Polylinie, Bogen, Kreis, Rechteck, Schraffur oder Text mit Hinweislinie wählen, Linienart und Strichstärke (SIA 400). Symbol: rechts aus der Palette (Sanitär, Küche, Möbel, Elektro, Parkplätze) wählen, klicken setzt, Leertaste dreht. Gewählt: ziehen verschiebt, Griffe ändern, rechts drehen/spiegeln.</td></tr>
 <tr><td>Zurück</td><td>Ctrl+Z, wiederholen Ctrl+Y.</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
@@ -1696,6 +1697,7 @@ function dxfText(){joints();const out=[],P=(...a)=>out.push(...a.map(String)),u=
   M.stairs.filter(s=>s.lv===lv.id).forEach(s=>PG(pre+'TREPPE',stairGeo(s).poly.map(O)));
   M.dims.filter(d=>d.lv===lv.id).forEach(d=>{const G=chainGeo(d);LN(pre+'MASS',O(G.on(G.ts[0])),O(G.on(G.ts[G.ts.length-1])));G.ts.forEach((t,i)=>{const q=G.on(t);LN(pre+'MASS',O(add(q,mul(add(G.u,G.n),.06))),O(sub(q,mul(add(G.u,G.n),.06))));if(i)TX(pre+'MASS',O(add(G.on((t+G.ts[i-1])/2),mul(G.n,.08))),.12,fmD(t-G.ts[i-1]))})});
   (M.kamine||[]).forEach(K=>PG(pre+'KAMIN',kRect(K).map(O)));
+  (HOOKS.dxf||[]).forEach(f=>f(lv,{LN,TX,PG,O,pre}));// mod:zeichnen2d
   if(RG&&lv===M.levels[M.levels.length-1]){const W=(s,c)=>O(RG.X?[s,c]:[c,s]);PG(pre+'DACH',[W(RG.s0,RG.ce0),W(RG.s1,RG.ce0),W(RG.s1,RG.ce1),W(RG.s0,RG.ce1)]);if(RG.typ==='sattel')LN(pre+'DACH',W(RG.s0,RG.cm),W(RG.s1,RG.cm))}
   dx+=(e[2]-e[0])+6});
  P('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','6','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70',lay.size);
