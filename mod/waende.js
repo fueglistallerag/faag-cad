@@ -218,7 +218,7 @@ C.HOOKS.refresh.push(()=>{if(C.tool!=='room'&&PTS.length){PTS=[];CUR=null}if(C.t
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.tool');if(t&&(t.dataset.t==='bogen'||t.dataset.t==='room'))setTimeout(hintW,0)},true);
 
 // für Tests und Claude
-C.waende={get RF(){return RF},set RF(x){RF=x;PTS=[]},get PTS(){return PTS},faceAt,magic,arcGeo,arcRebuild,makeArc};
+C.waende={get RF(){return RF},set RF(x){RF=x;PTS=[]},get PTS(){return PTS},faceAt,magic,arcGeo,arcRebuild,makeArc,arcBuild,arcBreaks,arcOf};// mod:kontext arcBuild/arcBreaks/arcOf
 C.TOOLDEFS.push({name:'raum_vieleck',description:'Legt einen Raum mit beliebigem Grundriss (Vieleck, auch L-Form oder schräg) an. Ecken als Nettomass innen in Metern, im Gegenuhrzeigersinn oder Uhrzeigersinn. Die Wand rundherum entsteht automatisch.',
  inputSchema:{type:'object',properties:{ecken:{type:'array',items:{type:'array',items:{type:'number'}}},name:{type:'string'},geschoss:{type:'string'}},required:['ecken']},
  execute(a){const lv=a.geschoss&&C.lvOf(a.geschoss)?a.geschoss:C.M.cur;const r=C.addRoom(lv,cleanPoly(a.ecken),a.name||null,'Wohnen',C.rtype);if(!r)throw new Error('Raum ging nicht');C.commit();return 'Raum '+r.name+' '+C.fm(Math.abs(C.polyArea(r.poly)))+' m²'}});

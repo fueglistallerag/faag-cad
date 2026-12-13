@@ -195,7 +195,7 @@ footer{padding:5px 8px}
 <table>
 <tr><td>Raum <b>R</b></td><td>Zwei Ecken anklicken (Nettomass). Die Wand rundherum entsteht von selbst; wo schon eine Wand steht, wird keine zweite gesetzt.</td></tr>
 <tr><td>Wand <b>W</b></td><td>Punkt für Punkt klicken, Doppelklick oder Esc beendet. Rechtwinklig rastet ein, mit Alt frei. Länge tippen und Enter setzt die Strecke genau.</td></tr>
-<tr><td>Raumform, Bogenwand <b>O</b></td><td>Raum: links «Rechteck», «Vieleck» (Ecken klicken, Länge tippen, Doppelklick schliesst) oder «L-Form» (Rechteck, dann innere Ecke). Doppelklick in eine umschlossene Fläche = Raum, auch schräg. Bogenwand: Anfang, Ende, Punkt auf dem Bogen. Wandstösse nach Schichten: gleiches Material läuft durch, Mauerecken rechtwinklig gestossen, Dämmung rundum.</td></tr>
+<tr><td>Raumform, Bogenwand</td><td>Raum: links «Rechteck», «Vieleck» (Ecken klicken, Länge tippen, Doppelklick schliesst) oder «L-Form» (Rechteck, dann innere Ecke). Doppelklick in eine umschlossene Fläche = Raum, auch schräg. Bogenwand: gerade Wand zeichnen, Rechtsklick › «Bogen erstellen», Wandmitte ziehen, klicken (Stich tippen geht auch); Griff in der Mitte ändert den Stich, Rechtsklick › «Gerade machen» zurück. Wandstösse nach Schichten: gleiches Material läuft durch, Mauerecken rechtwinklig gestossen, Dämmung rundum.</td></tr>
 <tr><td>Fenster <b>F</b>, Tür <b>T</b></td><td>Vorlage wählen, über eine Wand fahren (Abstände werden angezeigt), klicken. Danach ziehen zum Verschieben.</td></tr>
 <tr><td>Bauteil <b>B</b></td><td>Stütze (klicken), Unterzug (zwei Punkte, gestrichelt), Aussparung in der Decke (zwei Ecken), Dachfenster (auf die Dachfläche klicken). Deckentyp und Bodenplatte: nichts wählen, rechts einstellen. Durchbruch, Nische und Schiebetür bei den Tür-Vorlagen, Storenkasten und Öffnungsart beim Fenster rechts.</td></tr>
 <tr><td>Treppe <b>S</b></td><td>Antritt klicken, dann in Laufrichtung klicken. Steigungen kommen aus der Geschosshöhe, die Decke darüber wird ausgespart.</td></tr>
@@ -213,6 +213,7 @@ footer{padding:5px 8px}
 <tr><td>Wandende</td><td>Gewählte Wand hat runde Griffe an den Enden: ziehen verlängert oder kürzt, angeschlossene Wände folgen.</td></tr>
 <tr><td>Situation / Gelände</td><td>Projektbrowser «Situation»: Parzelle zeichnen oder LV95-Koordinaten einfügen, AV-DXF einlesen, Nachbarn, Strasse, Zufahrt. Höhenpunkte gewachsen, ursprünglich (Geometer) und neu anklicken oder als Tabelle einfügen. Grenzabstände werden gegen die BNO geprüft. Werkzeug Kote (K): Höhenkote im Grundriss; im Schnitt/Fassade Taste K. Fassaden- und Gesamthöhe nach IVHB stehen im Schnitt und in der Fassade.</td></tr>
 <tr><td>Phase / Variante</td><td>Links im Projektbrowser: Bestand, Umbau (schwarz/gelb/rot), Neuzustand. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
+<tr><td>Rechtsklick / Entf</td><td>Rechtsklick auf ein Bauteil: Verschieben, Kopieren (Ctrl+D), Drehen 90° oder frei, Spiegeln, Phase, Eigenschaften, Löschen; bei Wänden Bogen erstellen, Wand teilen, Abbruch (Stück); bei Fenster/Tür Aufgehrichtung, Anschlag, Vorlage. Leere Fläche: Einfügen, Alles wählen, Ganzes Blatt. Entf löscht bei allen Arten die Auswahl (Fenster löschen lässt die Wand stehen), Shift-Klick und Shift-Rahmen wählen alle Arten. Fenster/Tür ziehen = der Wand entlang mit Abstand zum nächsten Bezug, über eine andere Wand = dorthin.</td></tr>
 <tr><td>Tür</td><td>Tür wählen, runden Pfeil im Plan anklicken: wechselt Anschlag links/rechts und innen/aussen. Taste A tut dasselbe.</td></tr>
 <tr><td>Abbruch <b>X</b></td><td>Werkzeug «Abbruch» links: Wand, Fenster, Tür oder Treppe anklicken = wird gelb (Abbruch), nochmals klicken = zurück. Neu Gezeichnetes ist im Umbau rot.</td></tr>
 <tr><td>Abbruch-Abschnitt</td><td>Im Werkzeug «Abbruch» wird nur das Wandstück zwischen den nächsten Anschlüssen gelb, nicht die ganze Wand. «Zwei Punkte»: Anfang und Ende anklicken (rastet an Anschlüssen und Ecken), die Wand wird dort geteilt. «Ganzes Bauteil» wie bisher.</td></tr>
@@ -335,7 +336,7 @@ function sample(){
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
 const STX={};// mod:treppedach Treppenformen und Dachformen (mod/treppedach.js füllt STX)
-const HOOKS={planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[]};// Haken der Erweiterungen (mod/README.md)
+const HOOKS={planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
 const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
@@ -902,7 +903,7 @@ function idsInBox(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Ma
  M.walls.filter(w=>w.lv===lv&&In(w.a)&&In(w.b)).forEach(w=>out.push(w.id));M.rooms.filter(r=>r.lv===lv&&r.poly.every(In)).forEach(r=>out.push(r.id));
  M.open.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(w&&w.lv===lv&&In(pt(infC.get(w.id),o.t,0)))out.push(o.id)});
  M.stairs.filter(s=>s.lv===lv&&In(s.a)).forEach(s=>out.push(s.id));M.dims.filter(d=>d.lv===lv).forEach(d=>{chainNorm(d);if(d.pts.every(In))out.push(d.id)});
- M.texts.filter(t=>t.lv===lv&&In(t.p)).forEach(t=>out.push(t.id));(M.kamine||[]).filter(k=>In([k.x,k.y])).forEach(k=>out.push(k.id));return out}
+ M.texts.filter(t=>t.lv===lv&&In(t.p)).forEach(t=>out.push(t.id));(M.kamine||[]).filter(k=>In([k.x,k.y])).forEach(k=>out.push(k.id));for(const f of HOOKS.boxIds)f(In,lv,out);/* mod:kontext */return out}
 function grpStart(){return[...hl].map(id=>{const e=findAny(id);return e?[e,JSON.parse(JSON.stringify(e))]:null}).filter(Boolean)}
 function grpMove(g,d){const A=p=>[p[0]+d[0],p[1]+d[1]];for(const [e,o] of g){if(o.a&&o.b&&!o.dir){e.a=A(o.a);e.b=A(o.b)}else if(o.dir&&o.a)e.a=A(o.a);if(o.poly)e.poly=o.poly.map(A);if(o.pts)e.pts=o.pts.map(A);if(o.base)e.base=A(o.base);if(o.p)e.p=A(o.p);if(o.x!==undefined&&o.b!==undefined&&o.t!==undefined&&e.id[0]==='K'){e.x=o.x+d[0];e.y=o.y+d[1]}}}
 function extents(lv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,p)=>p.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])})));return x0<x1?[x0,y0,x1,y1]:null}
@@ -910,7 +911,7 @@ let chains=true,fbs=true;
 function autoDims(lv){const e=extents(lv);if(!e)return'';let s='';
  const sides=[{n:[0,-1],ax:0,pos:e[1]},{n:[0,1],ax:0,pos:e[3]},{n:[-1,0],ax:1,pos:e[0]},{n:[1,0],ax:1,pos:e[2]}];
  for(const S of sides){const t1=[],t2=[],hs=new Map();
-  for(const w of M.walls){if(w.lv!==lv||!WT[w.type].layers.some(l=>l[0]==='daemm'))continue;const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length;
+  for(const w of M.walls){if(w.lv!==lv||w.bg/* mod:kontext Bogenstücke nicht einzeln vermassen */||!WT[w.type].layers.some(l=>l[0]==='daemm'))continue;const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length;
    if(dot(mul(I.n,-1),S.n)<0.99)continue;const f=I.d[n],ax=q=>q[S.ax];const A=pt(I,E[0].lay[n-1][1],f),B=pt(I,E[1].lay[n-1][1],f);
    t2.push(ax(A),ax(B));t1.push(ax(A),ax(B));
    const fm2=I.d[I.core+1];for(const o of opsOf(w)){const a=ax(pt(I,o.t-o.w/2,fm2)),b=ax(pt(I,o.t+o.w/2,fm2));t1.push(a,b);hs.set(Math.round((a+b)*500),o)}}
