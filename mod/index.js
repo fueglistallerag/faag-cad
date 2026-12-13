@@ -27,3 +27,4 @@ import './raster.js';
 import './importe.js';
 import './oberflaeche.js';
 import './fenstermenu.js';
+import './vergleich.js';
