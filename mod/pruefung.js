@@ -191,11 +191,79 @@ function settings(force){const d=panel(),p=P();if(!force&&d.contains(document.ac
  if(open)d.classList.add('open')}
 function countAll(){const n={f:0,w:0,i:0};(C.CHK||[]).forEach(c=>n[c[0]]=(n[c[0]]||0)+1);return n}
 const ORD={f:0,w:1,i:2};
-function draw(){const ch=document.getElementById('checks');if(!ch)return;settings();const L=(C.CHK||[]).map((c,i)=>[c,i]).filter(([c])=>FL[c[0]]).sort((a,b)=>ORD[a[0][0]]-ORD[b[0][0]]||a[1]-b[1]);
- ch.innerHTML=L.length?L.map(([c,i])=>`<div class="chk ${c[0]}" data-i="${i}"><b>${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}:</b> ${C.esc(c[1])}<small>${C.esc(srcOf(c))}</small></div>`).join(''):`<div class="chk ok">${(C.CHK||[]).length?'Alle Meldungen ausgeblendet.':'Keine Meldungen.'}</div>`}
-// Klick auf Geschoss-Meldungen (lv:…) – Bauteile wählt der Kern selbst
-function wire(){document.getElementById('checks').addEventListener('click',e=>{const d=e.target.closest('.chk');if(!d)return;const c=(C.CHK||[])[d.dataset.i];if(!c||!c[2])return;
- if(String(c[2]).startsWith('lv:')){C.M.cur=c[2].slice(3);C.select(null);return}if(e.target!==d)C.select(c[2])})}
+// mod:raster – Prüfliste zum Abarbeiten: Kopf mit Erklärung und Zähler, nach Thema gruppiert, Vorschlag je Eintrag,
+// Klick zeigt das Bauteil (Geschoss/Ansicht wechseln, hinzoomen, blinken), «erledigt» abhaken (bleibt gespeichert), «ausblenden».
+const THEMA=[['Brandschutz',/VKF|BSV|Brand|Flucht|Kamin|Heizraum|LRV/i],['Hindernisfrei (SIA 500)',/SIA 500|hindernisfrei|Bewegungsfläche|Schwelle|Lift/i],
+ ['Baurecht (BNO, BauV)',/BNO|BauV|IVHB|Vollgeschoss|Untergeschoss|Grenzabstand|Ausnützung|AZ |Gemeinde|Gesamthöhe|Fassadenhöhe|Firsthöhe|Gebäudehöhe|Gebäudelänge|Kniestock|Dachneigung|Terrain|Parzelle/i],
+ ['Belichtung und Raumhöhe',/Fenster(fläche)?.*Boden|kein Fenster|lichte Höhe|Wohnhygiene/i],['Treppen',/Treppe|Schrittmass/i],
+ ['Pläne und Details',/Detail|Plan(blatt)?\b|Blatt/i],['Bauteile und Geometrie',/./]];
+const themaOf=c=>{const t=c[1]+' '+srcOf(c);return(THEMA.find(([,r])=>r.test(t))||THEMA[THEMA.length-1])[0]};
+const VOR=[[/Gemeinde und Zone fehlen/,'Oben «Grundlagen» öffnen und Gemeinde und Zone wählen.'],[/Kein Terrain erfasst|Terrain fehlt/,'Oben «Grundlagen» öffnen und «Terrain mittel» eintragen (oder Situation › Höhenpunkte).'],
+ [/Parzellenfläche fehlt|keine Parzelle/,'Parzelle in der Situation zeichnen oder die Fläche in den Grundlagen eintragen.'],
+ [/kein Fenster/,'Fenster einsetzen: Werkzeug Fenster (F), dann auf die Aussenwand klicken.'],[/unter 1\/10 der Bodenfläche/,'Fenster vergrössern (Breite/Höhe rechts) oder ein zweites Fenster einsetzen.'],
+ [/keine Tür/,'Tür einsetzen: Werkzeug Tür (T) und auf die Wand zum Gang klicken.'],[/Anschlag nur/,'Tür an der Wand entlang ziehen, bis neben dem Band 10 cm Wand bleiben.'],
+ [/ragt über die Wand/,'Öffnung schmaler machen oder an der Wand entlang verschieben.'],[/hat keine Wand/,'Öffnung löschen und neu in eine Wand setzen.'],
+ [/Wand stösst in/,'Die anstossende Wand oder die Öffnung verschieben, damit die Wand neben der Öffnung anschliesst.'],[/Mauerabsatz/,'Bei beiden Wänden denselben Wandtyp wählen oder die Flucht ausrichten.'],
+ [/Schrittmass/,'Treppe anklicken und Steigung oder Auftritt ändern (Regel 2 h + a = 59–65 cm).'],[/Laufbreite|Treppe .*Breite/,'Treppe anklicken und die Laufbreite erhöhen.'],
+ [/lichte Breite/,'Tür anklicken und eine breitere Tür wählen.'],[/Bewegungsfläche/,'Möblierung oder Tür so verschieben, dass ein Quadrat 1.40 × 1.40 m frei bleibt.'],
+ [/Fluchtweg .* max\./,'Zweite Treppe/Ausgang vorsehen oder Raum näher an die Treppe legen.'],[/Korridor/,'Korridor auf mindestens 1.20 m verbreitern (Wand verschieben).'],
+ [/Kamin .*unter der Mindesthöhe/,'Kamin anklicken und die Höhe über Dach erhöhen.'],[/lichte Höhe .* mind\./,'Geschosshöhe erhöhen (Schnitt: Höhe anklicken) oder Bodenaufbau verringern.'],
+ [/Vollgeschosse, zulässig/,'Ein Geschoss als Dach- oder Untergeschoss ausbilden oder streichen.'],[/Grenzabstand .* mind\.|ragt über die Parzellengrenze/,'Gebäude von der Grenze weg verschieben (alles wählen, ziehen).'],
+ [/über .*Gesamthöhe|Gesamthöhe .* über|Fassadenhöhe .* über|Firsthöhe .* über/,'Dachneigung oder Geschosshöhen verringern.'],[/Dachneigung/,'Dach anklicken und die Neigung anpassen.'],[/Kniestock .* über/,'Kniestock im Dach verringern.'],
+ [/^AZ .* über/,'Geschossfläche verkleinern oder ein Geschoss als Dachgeschoss ausbilden.'],[/Gebäudelänge .* über/,'Gebäude kürzen oder in zwei Baukörper teilen.'],
+ [/noch auf keinem Planblatt/,'Detail im Projektbrowser öffnen und rechts «Auf Blatt setzen».']];
+const vorschlag=c=>{if(c[0]==='i'&&!/fehlt|fehlen|nicht geprüft|keinem Planblatt|keine Tür/.test(c[1]))return'';const v=VOR.find(([r])=>r.test(c[1]));return v?v[1]:''};
+const keyOf=c=>c[0]+'|'+c[1];
+const OKS=()=>C.M.pruefOk||(C.M.pruefOk={});// {Schlüssel: 'ok'|'aus'}
+let ZEIG=false;// ausgeblendete zeigen
+const css2=document.createElement('style');css2.textContent=`
+#pq .pqk{font-size:11px;color:#555;line-height:1.35;margin:2px 0 4px}
+#checks .pqg{font-size:11px;font-weight:700;color:#444;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
+#checks .chk{position:relative;padding-right:52px}#checks .chk.erl{opacity:.5;filter:grayscale(1)}#checks .chk.erl .ct{text-decoration:line-through}
+#checks .chk .vs{display:block;color:#1d5fa8;font-size:11px;margin-top:2px;pointer-events:none}
+#checks .chk .ab{position:absolute;right:4px;top:4px;display:flex;gap:2px}#checks .chk .ab button{font:inherit;font-size:11px;line-height:1;border:1px solid #bbb;background:#fff;border-radius:6px;padding:2px 5px;cursor:pointer}
+#checks .chk .ab button:hover{border-color:var(--akzent);color:var(--akzent)}#checks .pqm{font-size:11px;color:#666;margin:6px 0}#checks .pqm button{font:inherit;font-size:11px;border:0;background:none;color:var(--akzent);cursor:pointer;padding:0}
+@keyframes pqblink{0%,100%{opacity:1}50%{opacity:.1}}#svg .pqblink{animation:pqblink .5s ease-in-out 6}`;
+document.head.appendChild(css2);
+function draw(){const ch=document.getElementById('checks');if(!ch)return;settings();const ok=OKS(),all=(C.CHK||[]).map((c,i)=>[c,i]);
+ const st=c=>ok[keyOf(c)]||'',offen=all.filter(([c])=>!st(c)),n={f:0,w:0,i:0};offen.forEach(([c])=>n[c[0]]++);const nErl=all.filter(([c])=>st(c)==='ok').length,nAus=all.filter(([c])=>st(c)==='aus').length;
+ const d=panel();let k=d.querySelector('.pqk');if(!k){k=document.createElement('div');k.className='pqk';d.appendChild(k)}
+ k.innerHTML=`Automatische Kontrolle des Modells. <b>Offen:</b> ${n.f} Fehler, ${n.w} Warnungen, ${n.i} Hinweise${nErl?' · '+nErl+' erledigt':''}. Eintrag anklicken zeigt das Bauteil; <b>✓</b> = erledigt/geprüft, <b>×</b> = ausblenden.`;
+ d.querySelectorAll('[data-pf]').forEach(b=>{const t=b.dataset.pf;b.textContent={f:'Fehler',w:'Warnung',i:'Hinweis'}[t]+' '+n[t]});
+ const L=all.filter(([c])=>FL[c[0]]&&(ZEIG||st(c)!=='aus'));const G=new Map();
+ for(const x of L){const t=themaOf(x[0]);if(!G.has(t))G.set(t,[]);G.get(t).push(x)}
+ const rank=arr=>Math.min(...arr.map(([c])=>st(c)?9:ORD[c[0]]));const gs=[...G.entries()].sort((a,b)=>rank(a[1])-rank(b[1])||THEMA.findIndex(t=>t[0]===a[0])-THEMA.findIndex(t=>t[0]===b[0]));
+ let h='';for(const [t,arr] of gs){arr.sort((a,b)=>(st(a[0])?1:0)-(st(b[0])?1:0)||ORD[a[0][0]]-ORD[b[0][0]]||a[1]-b[1]);const no=arr.filter(([c])=>!st(c)).length;
+  h+=`<div class="pqg">${C.esc(t)} <span style="font-weight:400;text-transform:none">(${no} offen)</span></div>`;
+  for(const [c,i] of arr){const s2=st(c),v=vorschlag(c);h+=`<div class="chk ${c[0]}${s2?' erl':''}" data-i="${i}" title="${c[2]?'Anklicken: Bauteil im Plan zeigen':'Betrifft das ganze Projekt'}"><b>${s2==='ok'?'✓ erledigt':c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}:</b> <span class="ct">${C.esc(c[1])}</span>${v?`<span class="vs">Vorschlag: ${C.esc(v)}</span>`:''}<small>${C.esc(srcOf(c))}</small>`+
+   `<span class="ab">${s2?`<button data-pqa="zu" title="wieder offen">↺</button>`:`<button data-pqa="ok" title="erledigt / geprüft">✓</button><button data-pqa="aus" title="ausblenden">×</button>`}</span></div>`}}
+ if(!h)h=`<div class="chk ok">${(C.CHK||[]).length?'Alles erledigt oder ausgeblendet.':'Keine Meldungen.'}</div>`;
+ if(nAus)h+=`<div class="pqm">${nAus} ausgeblendet · <button data-pqa="zeig">${ZEIG?'verbergen':'zeigen'}</button></div>`;
+ ch.innerHTML=h}
+// Bauteil zeigen: Geschoss/Ansicht wechseln, hinzoomen, blinken
+let BL=null;
+function bboxOf(id){const el=C.findAny(id),k=C.kindOf(id);if(!el)return null;let P=[],lv=el.lv;
+ if(k==='wall')P=[el.a,el.b];else if(k==='room')P=el.poly;else if(k==='open'){const w=C.M.walls.find(x=>x.id===el.wall);if(!w)return null;lv=w.lv;const I=C.info(w);P=[C.pt(I,el.t-el.w/2,I.d[0]),C.pt(I,el.t+el.w/2,I.d[I.ly.length])]}
+ else if(k==='stair')P=C.stairGeo(el).poly;else if(k==='kamin')P=[[el.x-(el.b||.4)/2,el.y-(el.t||.4)/2],[el.x+(el.b||.4)/2,el.y+(el.t||.4)/2]];
+ else{for(const f of ['a','b','p'])if(Array.isArray(el[f]))P.push(el[f]);if(Array.isArray(el.poly))P.push(...el.poly);if(el.x!=null&&el.y!=null)P.push([el.x,el.y])}
+ if(!P.length)return null;const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return{lv,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}}
+function zeige(c){const id=c[2];if(!id){C.say('Diese Meldung betrifft das ganze Projekt, kein einzelnes Bauteil.');return}
+ const sv=window.__cad.setView;
+ if(String(id).startsWith('lv:')){if(C.viewMode!=='plan')sv('plan');C.setLevel(id.slice(3));C.say('Geschoss '+id.slice(3)+'.');return}
+ if(id==='DACH'){if(C.viewMode!=='schnitt')sv('schnitt');C.select('DACH');C.say('Dach im Schnitt.');return}
+ const B=bboxOf(id);if(!B){C.select(id);return}
+ if(C.viewMode!=='plan')sv('plan');if(B.lv&&B.lv!==C.M.cur)C.setLevel(B.lv);C.select(id);
+ const b=B.b,Wd=C.svg.clientWidth||800,Hd=C.svg.clientHeight||600,w=Math.max(b[2]-b[0],1.5)+3,hh=Math.max(b[3]-b[1],1.5)+3;C.pv.cx=(b[0]+b[2])/2;C.pv.cy=(b[1]+b[3])/2;C.pv.s=Math.min(Wd/w,Hd/hh);
+ BL={lv:B.lv||C.M.cur,b,t:Date.now()+3200,id};C.renderPlan();setTimeout(()=>{if(BL&&Date.now()>=BL.t){BL=null;C.renderPlan()}},3300);
+ const lv=C.lvOf(B.lv||C.M.cur);C.say((lv?lv.name+': ':'')+c[1]+(vorschlag(c)?' – '+vorschlag(c):''))}
+C.HOOKS.planDraw.push(lv=>{if(!BL||BL.lv!==lv||Date.now()>BL.t)return'';const p=.35,a=C.W2S([BL.b[0]-p,BL.b[3]+p]),b=C.W2S([BL.b[2]+p,BL.b[1]-p]);
+ return`<rect class="hint pqblink" data-pqblink="${C.esc(BL.id)}" pointer-events="none" x="${a[0].toFixed(1)}" y="${a[1].toFixed(1)}" width="${(b[0]-a[0]).toFixed(1)}" height="${(b[1]-a[1]).toFixed(1)}" rx="6" fill="rgba(232,89,12,.12)" stroke="#e8590c" stroke-width="3"/>`});
+function wire(){document.addEventListener('click',e=>{const ch=document.getElementById('checks');if(!ch||!ch.contains(e.target))return;e.stopPropagation();// ersetzt den Klick des Kerns
+ const b=e.target.closest('[data-pqa]'),d=e.target.closest('.chk');
+ if(b&&b.dataset.pqa==='zeig'){ZEIG=!ZEIG;draw();return}
+ const c=d&&(C.CHK||[])[d.dataset.i];if(!c)return;
+ if(b){const k=keyOf(c),ok=OKS();if(b.dataset.pqa==='zu')delete ok[k];else ok[k]=b.dataset.pqa;C.save();draw();C.say(b.dataset.pqa==='ok'?'Als erledigt abgehakt (bleibt gespeichert).':b.dataset.pqa==='aus'?'Ausgeblendet. Unten «zeigen» holt sie zurück.':'Wieder offen.');return}
+ zeige(c)},true)}
 
 function bericht(){const M=C.M,p=P(),Z=zoneOf(p),L=(C.CHK||[]).slice().sort((a,b)=>ORD[a[0]]-ORD[b[0]]),n=countAll(),E=C.esc,d=new Date().toLocaleDateString('de-CH');
  const pk=(C.pkGet&&C.pkGet())||{},proj=pk.projekt||pk.proj||pk.titel||'Projekt';

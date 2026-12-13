@@ -23,6 +23,8 @@ await ziehen([1.5-.6,.5],[1.5+.8,-.6]);
 st=await p.evaluate(()=>({n:__cad.M.details.length,d:__cad.M.details[1]}));ok(st.n===2&&st.d.auto==='sockel','Detail Sockel im Schnitt erkannt '+(st.d&&st.d.auto));
 await p.screenshot({path:'/tmp/cadtest-det4.png'});
 // Masse ändern: Dämmung 20 cm
+ok(await p.evaluate(()=>__cad.M.details[1].vorlage==='modell'),'Neues Detail zeigt die markierte Stelle (Ausschnitt aus Modell)');
+await p.click('[data-da="tdauto"]');await p.waitForTimeout(300);// mod:raster Typdetail auf Wunsch
 await p.fill('[data-dp="td"]','20');await p.press('[data-dp="td"]','Enter');await p.waitForTimeout(400);
 ok(await p.evaluate(()=>document.querySelector('#svg').innerHTML.includes('Wärmedämmung 200')),'Parameter Dämmung wirkt');
 // Traufe
