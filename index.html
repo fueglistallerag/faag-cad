@@ -198,6 +198,7 @@ footer{padding:5px 8px}
 <tr><td>Wand <b>W</b></td><td>Punkt für Punkt klicken, Doppelklick oder Esc beendet. Rechtwinklig rastet ein, mit Alt frei. Länge tippen und Enter setzt die Strecke genau.</td></tr>
 <tr><td>Raumform, Bogenwand</td><td>Raum: links «Rechteck», «Vieleck» (Ecken klicken, Länge tippen, Doppelklick schliesst) oder «L-Form» (Rechteck, dann innere Ecke). Doppelklick in eine umschlossene Fläche = Raum, auch schräg. Bogenwand: gerade Wand zeichnen, Rechtsklick › «Bogen erstellen», Wandmitte ziehen, klicken (Stich tippen geht auch); Griff in der Mitte ändert den Stich, Rechtsklick › «Gerade machen» zurück. Wandstösse nach Schichten: gleiches Material läuft durch, Mauerecken rechtwinklig gestossen, Dämmung rundum.</td></tr>
 <tr><td>Fenster <b>F</b>, Tür <b>T</b></td><td>Vorlage wählen, über eine Wand fahren (Abstände werden angezeigt), klicken. Danach ziehen zum Verschieben.</td></tr>
+<tr><td>Fenster/Tür einstellen</td><td>Rechtsklick auf Fenster: Öffnungsart (Dreh-Kipp, Dreh, Kipp, Fest, Schiebe), Anschlag wechseln, Flügel 1/2/3, Lage aussen/innen bündig. Rechtsklick auf Tür: Anschlag, Aufgehrichtung, Türart. Doppelklick auf Fenster/Tür: Schnellfeld mit Breite, Höhe, Brüstung und Öffnungsart; Enter übernimmt, Esc bricht ab. Grundriss und Fassade (Öffnungsdreieck, Spitze zur Scharnierseite) ändern sofort.</td></tr>
 <tr><td>Bauteil <b>B</b></td><td>Stütze (klicken), Unterzug (zwei Punkte, gestrichelt), Aussparung in der Decke (zwei Ecken), Dachfenster (auf die Dachfläche klicken). Deckentyp und Bodenplatte: nichts wählen, rechts einstellen. Durchbruch, Nische und Schiebetür bei den Tür-Vorlagen, Storenkasten und Öffnungsart beim Fenster rechts.</td></tr>
 <tr><td>Treppe <b>S</b></td><td>Antritt klicken, dann in Laufrichtung klicken. Steigungen kommen aus der Geschosshöhe, die Decke darüber wird ausgespart.</td></tr>
 <tr><td>Unterlage <b>U</b></td><td>Alten Plan als DXF, PDF oder Bild laden (Knopf oder Datei auf den Plan ziehen). Massstab über zwei Punkte und bekannte Länge, verschieben, an einer Linie ausrichten, sperren. «Wände erkennen» zeigt erkannte Wände farbig, «Übernehmen» macht echte Wände, Öffnungen und Räume daraus.</td></tr>
@@ -795,8 +796,8 @@ function openSym(x,w,isS){
   if(scale<=50){s+=L(pt(I,lo+.12,(f0+f1)/2),pt(I,hi-.12,(f0+f1)/2),lw(.13));s+=L(pt(I,lo+.12,f0),pt(I,lo+.12,f1),lw(.13));s+=L(pt(I,hi-.12,f0),pt(I,hi-.12,f1),lw(.13));
    if(x.tpl==='HS300'||x.oa==='s'){s+=L(pt(I,x.t-.05,f0+.02),pt(I,hi-.06,f0+.02),lw(.13))}else if(x.oa==='fest'||x.oa==='k'){}// mod:bauteile Öffnungsart
    // Öffnungsart innen: Flügel 90° offen und Aufschlag-Bogen, Scharnierseite sichtbar
-   else{const sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=x.w>1.6?2:1,wf=(x.w-2*fr)/nf;
-    for(let f=0;f<nf;f++){const a=lo+fr+f*wf,b=a+wf,hl=nf===2?(f===0?'l':'r'):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=pt(I,ot,f0);
+   else{const sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=Math.max(1,Math.min(3,+x.fl||(x.w>1.6?2:1))),wf=(x.w-2*fr)/nf;// mod:fenstermenu Flügelzahl
+    for(let f=0;f<nf;f++){const a=lo+fr+f*wf,b=a+wf,hl=nf>=2?(f===0?'l':f===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=pt(I,ot,f0);
      s+=L(h0,le,lw(.13),col,`${T(1.2)} ${T(.8)}`);const A=W2S(le),B=W2S(o0),r=wf*pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;s+=`<path d="M${A[0]} ${A[1]}A${r} ${r} 0 0 ${sw} ${B[0]} ${B[1]}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${T(1.2)} ${T(.8)}"/>`;
      /* mod:bedienung – Flügel und Bogen gestrichelt, ohne Scharnierpunkt (Christian 12.2026) */}}}
   // Fensterbeschriftung wie im Werkplan: braun, ausserhalb parallel zur Fassade
@@ -1261,9 +1262,10 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
   if(i.t==='w'){// Leibung: Dämmung überdeckt den Blendrahmen, sichtbar bleiben Flügelrahmen und Glas; Öffnungsart als Strichlinien (SIA 400)
    const fr=.055,zb=i.z0+(i.bank?0:0),hs=i.o.tpl==='HS300',ft=i.o.sill<0.05;
    o+=`<rect ${RC(i.u0,i.u1,zb,i.z1)} fill="#fff" stroke="#222" stroke-width="${lw(.25)}"/>`;
-   const nf=i.u1-i.u0>1.6?2:1,wf=(i.u1-i.u0)/nf;
+   const nf=Math.max(1,Math.min(3,+i.o.fl||(i.u1-i.u0>1.6?2:1))),wf=(i.u1-i.u0)/nf;// mod:fenstermenu Flügelzahl
    for(let f=0;f<nf;f++){const a=i.u0+f*wf,b=a+wf,g0=a+fr,g1=b-fr,h0=zb+fr*(ft?1.4:1),h1=i.z1-fr;o+=`<rect ${RC(g0,g1,h0,h1)} fill="#e3eef7" stroke="#222" stroke-width="${lw(.13)}"/>`;
-    if(scale<=50){const P2=(u,z)=>W2S([u,z]).map(v=>v.toFixed(1)).join(','),da=`stroke-dasharray="${T(1.2)} ${T(.8)}"`,hl2=(nf===2?(f===0?'l':'r'):(i.o.hinge||'l'));
+    const wx=(HOOKS.winElev||[]).map(g=>g(i,{f,nf,g0,g1,h0,h1,ft,hs})).find(r=>r!=null);if(wx!=null)o+=wx;// mod:fenstermenu Öffnungssymbol aus Erweiterung
+    else if(scale<=50){const P2=(u,z)=>W2S([u,z]).map(v=>v.toFixed(1)).join(','),da=`stroke-dasharray="${T(1.2)} ${T(.8)}"`,hl2=(nf===2?(f===0?'l':'r'):(i.o.hinge||'l'));
      if(hs||i.o.oa==='s'){if(f===nf-1){/* mod:bauteile oa */const m=(h0+h1)/2;o+=`<path d="M${P2(g0+.1,m)}L${P2(g1-.1,m)}M${P2(g1-.25,m+.1)}L${P2(g1-.1,m)}L${P2(g1-.25,m-.1)}" fill="none" stroke="#222" stroke-width="${lw(.13)}"/>`}}
      else if(i.o.oa!=='fest'){const hx=hl2==='l'?g0:g1,ox=hl2==='l'?g1:g0;if(i.o.oa!=='k')o+=`<path d="M${P2(hx,h0)}L${P2(ox,(h0+h1)/2)}L${P2(hx,h1)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`;/* mod:bauteile oa */
       if(!ft&&i.o.oa!=='d')o+=`<path d="M${P2(g0,h0)}L${P2((g0+g1)/2,h1)}L${P2(g1,h0)}" fill="none" stroke="#222" stroke-width="${lw(.13)}" ${da}/>`}}}

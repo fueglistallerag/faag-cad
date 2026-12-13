@@ -277,8 +277,8 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
  const extra=[];for(const f of H.ctx){try{const r2=f(el,id,p);if(r2&&r2.length)extra.push(...r2)}catch(err){console.warn(err)}}if(extra.length)L.push('-',...extra);
  L.push('-',it('Eigenschaften',()=>showProps()),it('Löschen',()=>{delIds(ids);C.say((multi?ids.length+' Elemente':hd)+' gelöscht. Ctrl+Z holt zurück.')},'Entf','rot'));
  return{hd,L,id,ids}}
-function renderMenu(m,x,y,sub){const d=MENU||document.createElement('div');d.id='kxMenu';
- const rows=sub?[{hd:1},...sub]:m.L;let h=`<div class="hd">${esc(sub?'Vorlage · '+m.hd:m.hd)}</div>`;
+function renderMenu(m,x,y,sub,st){const d=MENU||document.createElement('div');d.id='kxMenu';// st: Titel des Untermenüs (mod:fenstermenu)
+ const rows=sub?[{hd:1},...sub]:m.L;let h=`<div class="hd">${esc(sub?(st||'Vorlage')+' · '+m.hd:m.hd)}</div>`;
  const acts=[];
  for(const r of rows){if(r.hd){h+=`<div class="it" data-kx="back">‹ Zurück</div><div class="sep"></div>`;continue}
   if(r==='-'){if(!h.endsWith('<div class="sep"></div>')&&!h.endsWith('</div>'+'')||true)h+='<div class="sep"></div>';continue}
@@ -291,6 +291,7 @@ function renderMenu(m,x,y,sub){const d=MENU||document.createElement('div');d.id=
   if(b.dataset.kxph){closeMenu();setPhase(m.ids||[m.id],b.dataset.kxph);return}
   if(b.dataset.kx==='back'){renderMenu(m,x,y);return}
   const a=acts[+b.dataset.kx];if(!a)return;
+  if(a.sub){renderMenu(m,x,y,a.sub(),a.t);return}// mod:fenstermenu – Untermenü aus HOOKS.ctx: {t,sub:()=>[items],key:'›'}
   if(a.cls==='sub'){const o=C.findAny(m.id),list=o.kind==='fenster'?C.FTPL:C.TTPL;renderMenu(m,x,y,list.map(T=>it(T.name+(o.tpl===T.id?' ✓':''),()=>applyTpl(o,T.id))));return}
   closeMenu();if(a.f)a.f()};
  const W=window.innerWidth,Hh=window.innerHeight,r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,W-r.width-6))+'px';d.style.top=Math.max(4,Math.min(y,Hh-r.height-6))+'px'}
