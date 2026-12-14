@@ -30,7 +30,7 @@ let AC=null;
 function aufbauten(){if(AC&&AC.v===C.VER&&AC.n===C.M.rooms.length+'/'+C.M.walls.length)return AC;
  const W=[],B=[],D=[],kz=new Map(),room=new Map();const used=new Set(C.M.walls.map(w=>w.type));let a=0,i=0;
  for(const [k,t] of Object.entries(C.WT)){if(!used.has(k))continue;const aw=isAW(k),pz=t.putz||[0,0],L=[];
-  if(pz[0])L.push([aw?'Innenputz':'Putz',pz[0]]);for(const l of t.layers)L.push([C.MATNAME[l[0]]||l[0],l[1]]);if(pz[1])L.push([aw?'Aussenputz':'Putz',pz[1]]);
+  if(pz[0])L.push([aw?'Innenputz':'Putz',pz[0]]);for(const l of t.layers)L.push([l[2]||C.MATNAME[l[0]]||l[0],l[1]]);/* mod:typen Schichtbezeichnung */if(pz[1])L.push([aw?'Aussenputz':'Putz',pz[1]]);
   const x={kz:aw?'AW'+(++a):'IW'+(++i),art:'Wand',name:t.name,L};W.push(x);kz.set('W:'+k,x.kz)}
  const LV=C.M.levels;
  LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){

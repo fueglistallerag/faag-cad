@@ -183,7 +183,7 @@ function geoSec(d){const D=secData(),R=regPoly(d),bx=bboxP(R),g=B(),m=.6;
  const zc=(bx[1]+bx[3])/2,uc=(bx[0]+bx[2])/2;
  for(const x of secWalls()){const lo=Math.min(x.uIn,x.uOut),hi=Math.max(x.uIn,x.uOut);if(hi<bx[0]||lo>bx[2])continue;const lv=C.lvOf(x.w.lv);if(zc<lv.z-.4||zc>lv.z+lv.h)continue;
   const wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn),X=[],L=[];let u=x.uIn-sg*pz[0];X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]));u=x.uIn;
-  for(const [m,t] of wt.layers){X.push([u+sg*t/2,zc]);L.push(matN(m)+' '+mm(t));u+=sg*t}if(x.ext){X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]))}
+  for(const [m,t,n] of wt.layers){X.push([u+sg*t/2,zc]);L.push((n||matN(m))+' '+mm(t));u+=sg*t}/* mod:typen */if(x.ext){X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]))}
   const cl=X.filter(p=>C.inPoly(p,R));if(cl.length){g.A(X.filter(p=>C.inPoly(p,R)),L.filter((_,i)=>C.inPoly(X[i],R)));const us=[x.uIn];u=x.uIn;for(const [,t] of wt.layers){u+=sg*t;us.push(u)}g.DH(us.sort((a,b)=>a-b),bx[1]-.06)}}
  const E=secAxes(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
  C.M.levels.forEach((lv,li)=>{if(lv.z<bx[1]-.05||lv.z>bx[3]+.05)return;for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]<bx[0]||iv[0]>bx[2])continue;
@@ -380,16 +380,16 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
  for(const x of ws){const li=LV.indexOf(C.lvOf(x.w.lv));if(li<0)continue;if(!byT.has(x.w.type))byT.set(x.w.type,[]);byT.get(x.w.type).push({...x,li})}
  const space=x=>{const sg=Math.sign(x.uOut-x.uIn);let d=1e9;for(const y of ws){if(y===x||y.w.lv!==x.w.lv)continue;for(const u of [y.uIn,y.uOut]){const dd=(x.uIn-u)*sg;if(dd>.01)d=Math.min(d,dd)}}return d};
  for(const [type,arr] of byT)for(const run of runs(arr.map(x=>x.li))){const mid=run[Math.floor((run.length-1)/2)],cand=arr.filter(x=>x.li===mid).sort((a,b)=>space(b)-space(a)),x=cand[0];if(!x)continue;
-  const lv=LV[mid],wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn);const hb=7*lh/C.pv.s,zUK=lv.z+lv.h-FA-DB;let zc=zUK-.12-hb/2;if(x.op){const o2=x.op,h0=lv.z+o2.sill,h1=h0+o2.h;if(zc>h0-.05&&zc<h1+.05)zc=h1<zUK-.12?(h1+zUK)/2:Math.max(lv.z+.2,h0/2+lv.z/2)}
-  const X=[],L=[];let u=x.uIn-sg*pz[0];X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]));u=x.uIn;for(const [m,t] of wt.layers){X.push([u+sg*t/2,zc]);L.push(matN(m)+' '+mm(t));u+=sg*t}X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]));
+  const lv=LV[mid],wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn);const hb=7*lh/C.pv.s,zUK=lv.z+lv.h-FA-DB-(C.typen?C.typen.tiefe(lv):0)/* mod:typen unter Schichtex/Untersicht */;let zc=zUK-.12-hb/2;if(x.op){const o2=x.op,h0=lv.z+o2.sill,h1=h0+o2.h;if(zc>h0-.05&&zc<h1+.05)zc=h1<zUK-.12?(h1+zUK)/2:Math.max(lv.z+.2,h0/2+lv.z/2)}
+  const X=[],L=[];let u=x.uIn-sg*pz[0];X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]));u=x.uIn;for(const [m,t,n] of wt.layers){X.push([u+sg*t/2,zc]);L.push((n||matN(m))+' '+mm(t));u+=sg*t}/* mod:typen */X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]));
   L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05],C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();
  LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
-  for(const [m,t,n] of FAUF)L.push((n==='Belag'?C.bwd(r)[0]:n)+' '+mm(t));const st=li===0?.25:DB;L.push((li===0?'Bodenplatte Beton ':'Betondecke ')+mm(st));if(li>0)L.push('Weissputz 10');
+  for(const [m,t,n] of FAUF)L.push((n==='Belag'?C.bwd(r)[0]:n)+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)L.push(n+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
   const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
  for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
-  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAUF){X.push([u,z-t/2]);z-=t}const st=mid===0?.25:DB;X.push([u,z-st/2]);if(mid>0)X.push([u,z-st-.005]);
+  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAUF){X.push([u,z-t/2]);z-=t}const FL=C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]];for(const [,t] of FL){X.push([u,z-t/2]);z-=t}if(mid>0&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
   o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05],C.aufKz&&C.aufKz('B:'+L.join('|')))}
  // Dach
  const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],cs=Math.cos(RG.a);
