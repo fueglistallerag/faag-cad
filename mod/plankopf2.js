@@ -23,7 +23,7 @@ const DEG=Math.PI/180;
 const FMTS=['A4','A3','A2','A1','A0'];
 const TECH=['projnr','plannr','format','gez','planart','index','legende','phasen','aend','ort','balken'];
 const VORL={
- faag:{name:'FAAG offizieller Plankopf',info:'A0–A4 hoch oder quer, alle Felder, Änderungsliste',fmt:null,off:[]},
+ faag:{name:'FAAG offizieller Plankopf',info:'A0–A4 hoch oder quer, wie die Büropläne (Logo, Projekt/Bauherr/Planname, Legende, Nordpfeil, Massstabsbalken, OK FB, Polygonpunkt, Unterschriften, Änderungsliste)',fmt:null,off:['legende']}/* mod:plankopf3 */,
  a3h:{name:'FAAG A3 hoch',info:'A3 hochformatig',fmt:'A3',hoch:true,off:[]},
  a4:{name:'FAAG nur A4',info:'A4 hoch, Legende über dem Plankopf',fmt:'A4',hoch:true,off:[]},
  praes:{name:'Präsentation A0–A4',info:'ohne Technik: nur Büro, Projekt, Planinhalt, Massstab, Datum',fmt:null,off:TECH}};
@@ -59,7 +59,7 @@ function praesKopf(S,X0,Y0){const P=C.pkGet(),F=C.FONT,v=k=>S.pk[k]!==false,ms=[
  if(v('bauherr')&&P.bauherr)o+=t(X0,Y0+23,P.bauherr,2.2,'fill="#555"');
  return o+'</g>'}
 // Änderungsliste über dem Plankopf (SIA 400: Index, Datum, Kürzel, Beschreibung)
-H.paper.push((S,exp,W,Hh,X0,Y0)=>{if(!S.pk.aend||vorlOf(S)==='praes')return'';const L=aendOf(S).map(x=>x[0]).slice(-5);
+H.paper.push((S,exp,W,Hh,X0,Y0)=>{if(!S.pk.aend||vorlOf(S)==='praes'||C.pk3&&C.pk3.aktiv(S))return'';// mod:plankopf3 zeichnet die Änderungsliste selbstconst L=aendOf(S).map(x=>x[0]).slice(-5);
  const F=C.FONT,t=(x,y,s,h,o='')=>`<text x="${x}" y="${y}" font-size="${h}" font-family="${F}" ${o}>${esc(s)}</text>`,ln=(a,b,c,d,w=.18)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#111" stroke-width="${w}"/>`;
  const bw=W<300?115:180,rh=4.2,yb=Y0-(S.pk.balken!==false&&S.vps.length?15:5),hgt=9+Math.max(1,L.length)*rh,y0=yb-hgt,cx=[0,12,34,48];
  let o=`<g data-pk2aend="1">`+t(X0,y0+3,'Änderungen',2.4,'font-weight="700"')+ln(X0,y0+4.5,X0+bw,y0+4.5,.35)+

@@ -23,7 +23,7 @@ ok(/CF/.test(r.pk),'Gezeichnet = Initialen CF');
 ok(!r.old&&r.info,'Projektfelder nicht mehr je Blatt, Projektdaten-Übersicht da');
 // Nordpfeil beim Plankopf (nicht mehr oben rechts)
 r=await ev(()=>{const n=document.querySelector('#svg [data-pknord]'),k=document.querySelector('#svg [data-pk] rect');if(!n||!k)return null;const a=n.getBoundingClientRect(),b=k.getBoundingClientRect();return{dx:b.left-a.right,dy:Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2),bh:b.height}});
-ok(r&&r.dx>0&&r.dx<b2(r)&&r.dy<r.bh,'Nordpfeil links neben dem Plankopf '+JSON.stringify(r));
+ok(r&&r.dx>0&&r.dx<b2(r)&&r.dy<r.bh||r&&await ev(()=>{const n=document.querySelector('#svg [data-pknord]'),k=document.querySelector('#svg [data-pk3feld]');if(!n||!k)return false;const a=n.getBoundingClientRect(),b=k.getBoundingClientRect();return a.right<b.right&&a.bottom<=b.top+2&&a.left>b.left-10}),'Nordpfeil beim Plankopf (mod:plankopf3: über der Projektzeile wie im Büroplan) '+JSON.stringify(r));
 function b2(r){return r.bh*2}
 // Drehung aus der Situation
 await ev(()=>{CAD.M.gel=CAD.M.gel||{};CAD.M.gel.rot=-30;CAD.commit()});await p.waitForTimeout(200);
@@ -42,7 +42,7 @@ await p.fill('[data-pkf="projekt"]','Neubau MFH Musterstrasse');await p.fill('[d
 await p.screenshot({path:'/tmp/pk-dialog.png'});
 await p.click('#pkOk');await p.waitForTimeout(300);
 r=await ev(()=>document.querySelector('#svg [data-pk]').textContent+'|'+(document.querySelector('#svg [data-pkort]')||{}).textContent);
-ok(/Neubau MFH Musterstrasse/.test(r)&&/Musterhausen · Parz\. 999/.test(r),'Projektdaten im Plankopf: '+r.slice(0,80));
+ok(/Neubau MFH Musterstrasse/.test(r)&&(/Musterhausen · Parz\. 999/.test(r)||/\| Musterstrasse 5 \| 1234 Musterhausen/.test(r)),/* mod:plankopf3 Projektzeile wie im Büroplan */'Projektdaten im Plankopf: '+r.slice(0,80));
 // BAUZENTRO: postMessage-Schnittstelle
 r=await ev(()=>new Promise(res=>{window.addEventListener('message',e=>{if(e.data&&e.data.typ==='bzcad-antwort'&&e.data.id==='t1')res(e.data)});window.postMessage({typ:'bzcad',id:'t1',befehl:'set_project',args:{projekt:'Umbau EFH',bauherrschaft:'Bauherrschaft Muster',projektnummer:'2026-17'}},location.origin)}));
 ok(r.ok&&r.ergebnis.projnr==='2026-17',"set_project per postMessage");

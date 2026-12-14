@@ -48,6 +48,7 @@ function inhaltAuto(S){const seen=new Set(),G={};for(const vp of S.vps){if(seen.
  for(const k of Object.keys(G))if(!['sit','l','s','a','det','abw'].includes(k))for(const a of G[k]){try{out.push(C.vpTitle({v:k+':'+a}))}catch(e){}}
  return [...new Set(out)].join(', ')}
 const inhalt=S=>String(S.inhalt||'').trim()||inhaltAuto(S)||S.name;
+C.pkInhalt=inhalt;// mod:plankopf3
 
 /* ================= Nordpfeil ================= */
 // Winkel im Uhrzeigersinn (SVG), um den Norden gegenüber «oben im Plan» gedreht ist.
