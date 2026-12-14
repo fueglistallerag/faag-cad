@@ -15,6 +15,8 @@ async function oeffnen(opts={}){
  // (vorher: mkdir -p /tmp/cdn/<paket>@<version> && cd $_ && npm pack <paket>@<version> && tar xzf *.tgz)
  await p.route(u=>u.href.startsWith('https://cdn.jsdelivr.net/npm/')&&!u.href.includes('three@0.170.0/'),r=>{const m=r.request().url().replace('https://cdn.jsdelivr.net/npm/','').match(/^((?:@[^/]+\/)?[^/@]+@[^/]+)\/(.*)$/);const f=m&&path.join('/tmp/cdn',m[1],'package',m[2].split('?')[0]);if(f&&fs.existsSync(f))return r.fulfill({path:f,contentType:TYP[path.extname(f)]||'application/octet-stream'});r.continue()});
  await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+ // mod:georef – geo.admin.ch ohne Netz: leere Antworten (ein eigenes page.route im Test geht vor)
+ await p.route('https://api3.geo.admin.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"results":[]}'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
  await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);

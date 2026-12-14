@@ -1,7 +1,7 @@
 // mod:logo – Name und Logo «BAUZENTRO CAD» (Christian 12.2026: «für so ein richtiges Programm braucht es das Logo,
 // Bauzentro-Logo sicher, vielleicht CAD hinten anhängen, BZ CAD oder so»).
 // Zeichen aus BAUZENTRO (faag-automate src/app/icon.svg): vier dunkle Winkel um ein goldenes Quadrat.
-// Drei Wortmarken zum Vergleichen: «BAUZENTRO CAD» (Vorgabe), «BZ CAD», «BAUZENTRO | CAD».
+// Drei Wortmarken: «BAUZENTRO | CAD» (Vorgabe, Christian 14.12.2026), «BAUZENTRO CAD», «BZ CAD».
 // Umschalten: Datei › Einstellungen: Logo, oder Befehl «logo bz» / «logo bauzentro» / «logo strich».
 // Kopfzeile, Tab-Titel, Favicon, Hilfe und dezent auf jedem Planblatt («erstellt mit BAUZENTRO CAD»).
 const C=window.CAD;const H=C.HOOKS;
@@ -16,7 +16,8 @@ const VAR={
  bz:{name:'BZ CAD',teile:[['BZ',0],[' ',0],['CAD',1]]},
  strich:{name:'BAUZENTRO | CAD',teile:[['BAUZENTRO',0],['|',2],['CAD',1]]}};
 const KEY='bzcad-logo';
-let ART='voll';try{const s=localStorage.getItem(KEY);if(VAR[s])ART=s}catch(_){}
+// Christian 14.12.2026: «logo mit trennstrich» → Vorgabe «BAUZENTRO | CAD»; die anderen bleiben wählbar
+let ART='strich';try{const s=localStorage.getItem(KEY);if(VAR[s])ART=s}catch(_){}
 const name=()=>VAR[ART].name;
 
 // Wortmarke als HTML (Kopfzeile, Hilfe)

@@ -5,7 +5,7 @@ const ok=(c,m)=>{if(!c){console.log('FEHLER',m);process.exitCode=1}else console.
 let r=await ev(()=>{const b=document.querySelector('header .brand');return{svg:!!b.querySelector('svg rect[fill="#B19C0F"]'),paths:b.querySelectorAll('svg path').length,txt:b.textContent,title:document.title,fav:(document.querySelector('link[rel="icon"]')||{}).href||''}});
 ok(r.svg&&r.paths===4,'Kopfzeile zeigt Logo-SVG (4 Winkel, goldenes Quadrat)');
 ok(/BAUZENTRO\s*CAD/.test(r.txt),'Kopfzeile zeigt Namen: '+r.txt);
-ok(r.title==='BAUZENTRO CAD','Tab-Titel: '+r.title);
+ok(r.title==='BAUZENTRO | CAD','Tab-Titel (Vorgabe mit Trennstrich): '+r.title);
 ok(r.fav.startsWith('data:image/svg+xml')&&decodeURIComponent(r.fav).includes('#B19C0F'),'Favicon als SVG gesetzt');
 await p.locator('header').screenshot({path:'/tmp/logo-kopf-voll.png'});
 // Datei › Einstellungen: Logo › BZ CAD (echte Klicks)
@@ -25,7 +25,7 @@ r=await ev(()=>({txt:document.querySelector('header .brand').textContent,strich:
 ok(r.strich&&/BAUZENTRO/.test(r.txt)&&/BAUZENTRO \| CAD/.test(r.ans),'Befehl «logo strich»: '+r.ans);
 await p.locator('header').screenshot({path:'/tmp/logo-kopf-strich.png'});
 await p.fill('#cmd','logo bauzentro');await p.press('#cmd','Enter');await p.waitForTimeout(400);
-ok(await ev(()=>document.title==='BAUZENTRO CAD'),'Befehl «logo bauzentro» = Vorgabe');
+ok(await ev(()=>document.title==='BAUZENTRO CAD'),'Befehl «logo bauzentro» = Variante ohne Strich');
 // Hilfe
 await p.click('#hbtn');await p.waitForTimeout(200);
 ok(await ev(()=>{const k=document.querySelector('#help .lghd');return !!k&&!!k.querySelector('svg')&&/Logo \/ Name/.test(document.querySelector('#help').textContent)}),'Hilfe mit Logo und Zeile «Logo / Name»');

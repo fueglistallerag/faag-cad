@@ -43,3 +43,5 @@ import './nachweise.js';
 import './logo.js';
 import './sanitas.js';
 import './detail50.js';
+import './georef.js';
+import './sennhof.js';
