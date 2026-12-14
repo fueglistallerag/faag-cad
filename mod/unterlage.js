@@ -129,13 +129,14 @@ async function loadFile(file){
    C.say(`DXF «${esc(name)}» als Unterlage im ${C.M.cur}: ${d.ents.length} Elemente, ${Object.keys(d.layers).length} Layer`+(u.r?`, um ${(u.r*180/Math.PI).toFixed(1)}° gedreht (rechtwinklig ausgerichtet)`:'')+'. Jetzt «Wände erkennen» oder darüber zeichnen.');}
   else if(ext==='pdf'){step='PDF-Leser laden';busy(`Lade PDF-Leser für «${esc(name)}» …`);const buf=await file.arrayBuffer();const lib=await pdfLib();
    step='PDF öffnen';busy(`Öffne PDF «${esc(name)}» (${KB(file.size)}) …`);const doc=await withTO(lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,60000,'PDF öffnet nicht');
-   const u={...base,kind:'img',page:1,pages:doc.numPages,msst:100,cal:true};pdfDoc[u.id]=doc;
+   const u={...base,kind:'img',page:1,pages:doc.numPages,msst:100,cal:true,calSrc:''};pdfDoc[u.id]=doc;
    step='Seite zeichnen';busy(`Lädt PDF Seite 1 von ${doc.numPages} …`);await withTO(pdfPage(u,1),90000,'Seite lässt sich nicht zeichnen');place(u);busy();add1(u);
-   C.say(`PDF «${esc(name)}» Seite 1 von ${doc.numPages} als Unterlage (Massstab 1:100 angenommen – links anpassen oder über zwei Punkte setzen).`)}
-  else if(/^(png|jpe?g|gif|webp|bmp)$/.test(ext)||(file.type||'').startsWith('image/')){step='Bild lesen';busy(`Lese Bild «${esc(name)}» (${KB(file.size)}) …`);const src=await shrink(await readURL(file));const im=await imgOf(src);
-   const u={...base,kind:'img',img:{src,w:im.naturalWidth,h:im.naturalHeight},cal:false};
+   C.say(`PDF «${esc(name)}» Seite 1 von ${doc.numPages} als Unterlage (`+(u.calSrc==='text'?`Massstab 1:${u.msst} aus dem Plan gelesen`:'Massstab 1:100 angenommen – «Wände erkennen» prüft ihn an den Wandstärken')+'). Auf den Plan zoomen, dann «Wände erkennen».')}
+  else if(/^(png|jpe?g|gif|webp|bmp)$/.test(ext)||(file.type||'').startsWith('image/')){step='Bild lesen';busy(`Lese Bild «${esc(name)}» (${KB(file.size)}) …`);let dpi=null;try{dpi=dpiOf(new Uint8Array(await file.slice(0,65536).arrayBuffer()))}catch(e){}
+   const src0=await readURL(file),w0=(await imgOf(src0)).naturalWidth,src=await shrink(src0);const im=await imgOf(src);
+   const u={...base,kind:'img',img:{src,w:im.naturalWidth,h:im.naturalHeight},cal:false};if(dpi)u.dpi=dpi*im.naturalWidth/w0;
    const e=C.extents(C.M.cur);u.s=e?Math.max(e[2]-e[0],e[3]-e[1])*1.3/Math.max(u.img.w,u.img.h):20/Math.max(u.img.w,u.img.h);place(u);busy();add1(u);
-   C.say(`Bild «${esc(name)}» als Unterlage. Zuerst den Massstab setzen: «Massstab» anklicken, zwei Punkte mit bekannter Länge wählen.`)}
+   C.say(`Bild «${esc(name)}» als Unterlage. «Wände erkennen» liest den Massstab aus den Wandstärken${u.dpi?"":" (ohne Scanauflösung nur geschätzt)"} – oder «Massstab» über zwei Punkte setzen.`)}
   else{busy();C.say(`Das Format «.${esc(ext)}» kenne ich nicht. Möglich sind DXF, PDF, PNG und JPG (DWG bitte als DXF exportieren).`)}
  }catch(e){console.warn(e);busy();const m=String(e&&e.message||e||'');
   C.say(`Die Datei «${esc(name)}» liess sich nicht laden (${esc(step||'lesen')}${m?': '+esc(m.slice(0,120)):''}).`+(ext==='pdf'?' Tipp: PDF als PNG speichern und das Bild laden.':''))}
@@ -143,6 +144,11 @@ async function loadFile(file){
 function add1(u){prep(u);list(u.lv).push(u);act=u.id;det=null;mode=null;pts=[];save();fitTo(u);panel();C.renderPlan()}
 function place(u){u.t=[0,0];const b=modelBox(u),e=C.extents(C.M.cur);
  if(e)u.t=[(e[0]+e[2])/2-(b[0]+b[2])/2,(e[1]+e[3])/2-(b[1]+b[3])/2];else u.t=[-b[0],-b[1]]}
+// Scanauflösung aus dem Dateikopf (JPEG: JFIF, PNG: pHYs) – damit lässt sich der Normmassstab einrasten
+function dpiOf(b){if(b[0]===0xFF&&b[1]===0xD8){for(let i=2;i+18<b.length;){if(b[i]!==0xFF)break;const m=b[i+1],L=b[i+2]*256+b[i+3];
+  if(m===0xE0&&b[i+4]===0x4A&&b[i+5]===0x46&&b[i+6]===0x49&&b[i+7]===0x46){const un=b[i+11],x=b[i+12]*256+b[i+13];return un===1&&x>=50?x:un===2&&x>=20?Math.round(x*2.54):null}i+=2+L}return null}
+ if(b[0]===0x89&&b[1]===0x50){for(let i=8;i+12<b.length;){const L=((b[i]<<24)|(b[i+1]<<16)|(b[i+2]<<8)|b[i+3])>>>0,t=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
+  if(t==='pHYs'){const x=((b[i+8]<<24)|(b[i+9]<<16)|(b[i+10]<<8)|b[i+11])>>>0;return b[i+16]===1&&x>1000?Math.round(x*.0254):null}if(t==='IDAT')break;i+=12+L}}return null}
 const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 const imgOf=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 async function shrink(src,max=4000){const im=await imgOf(src);const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));if(k>=1)return src;const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}
@@ -164,7 +170,11 @@ function pdfLib(){if(PDFL)return PDFL;return PDFL=(async()=>{const m=await withT
 const PT=.0254/72;// 1 pt in Metern auf Papier
 async function pdfPage(u,n){const doc=pdfDoc[u.id];if(!doc)return false;const pg=await doc.getPage(n);const v0=pg.getViewport({scale:1});const k=Math.min(4,3000/Math.max(v0.width,v0.height));const vp=pg.getViewport({scale:k});
  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
- const src=c.toDataURL('image/png');if(u._url&&u._url.startsWith('blob:'))URL.revokeObjectURL(u._url);u._url=null;u.img={src,w:c.width,h:c.height};u.page=n;u.pk=k;u.s=PT*(u.msst||100)/k;prep(u);return true}
+ const src=c.toDataURL('image/png');if(u._url&&u._url.startsWith('blob:'))URL.revokeObjectURL(u._url);u._url=null;u.img={src,w:c.width,h:c.height};u.page=n;u.pk=k;
+ // Texte der Seite: Massstab («M 1:100») und Raumnamen für die Erkennung
+ u._texts=[];if(u.calSrc!=='hand')u.calSrc='';try{const tc=await pg.getTextContent();u._texts=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.str.trim(),ip:vp.convertToViewportPoint(i.transform[4],i.transform[5])}));
+  const m=globalThis.BZERK&&BZERK.massstabAusText(tc.items.map(i=>i.str).join(' '));if(m&&u.calSrc!=='hand'){u.msst=m;u.calSrc='text'}}catch(e){}
+ if(!u.calSrc)u.calSrc='annahme';u.s=PT*(u.msst||100)/k;prep(u);return true}
 
 /* ---------- Zeichnen ---------- */
 function underSvg(lv){
@@ -183,10 +193,13 @@ function overSvg(lv){
  let o='';
  if(det&&det.lv===lv){
   det.walls.forEach((w,i)=>{const u=nrm(sub(w.b,w.a)),n=[-u[1],u[0]],h=WTof(w).T/2,q=[add(w.a,mul(n,h)),add(w.b,mul(n,h)),add(w.b,mul(n,-h)),add(w.a,mul(n,-h))].map(C.W2S);
-   o+=`<polygon data-det="${i}" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="${TCOL[w.type.slice(0,2)]||'#e8590c'}" fill-opacity=".55" stroke="${TCOL[w.type.slice(0,2)]||'#e8590c'}" stroke-width="1.5" pointer-events="none"/>`});
+   const col=w.src==='bild'?(w.ext?TCOL.AW:TCOL.IW):TCOL[w.type.slice(0,2)]||'#e8590c',un=!!w.pruef;
+   o+=`<polygon data-det="${i}" ${un?'data-un="1"':''} points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="${col}" fill-opacity="${un?.3:.55}" stroke="${un?'#e03131':col}" stroke-width="${un?2:1.5}" ${un?'stroke-dasharray="5 3"':''} pointer-events="none"/>`});
+  for(const s of det.stairs||[]){const q=s.p.map(C.W2S);o+=`<polygon data-dst="1" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#15aabf" fill-opacity=".15" stroke="#15aabf" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`}
   for(const p of det.open){const w=det.walls[p.wi];if(!w)continue;const u=nrm(sub(w.b,w.a)),n=[-u[1],u[0]],h=WTof(w).T/2+.05,c=add(w.a,mul(u,p.t)),a=add(c,mul(u,-p.wd/2)),b=add(c,mul(u,p.wd/2));
-   const q=[add(a,mul(n,h)),add(b,mul(n,h)),add(b,mul(n,-h)),add(a,mul(n,-h))].map(C.W2S);o+=`<polygon data-dop="${p.kind}" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#fff" stroke="#2f9e44" stroke-width="2" pointer-events="none"/>`;
-   const s=C.W2S(c);o+=`<text x="${s[0].toFixed(1)}" y="${(s[1]+4).toFixed(1)}" font-size="11" text-anchor="middle" fill="#2f9e44" font-weight="600" pointer-events="none">${p.kind==='tuer'?'T':'F'}</text>`}
+   const q=[add(a,mul(n,h)),add(b,mul(n,h)),add(b,mul(n,-h)),add(a,mul(n,-h))].map(C.W2S);const oc=p.pruef?'#e03131':'#2f9e44';o+=`<polygon data-dop="${p.kind}" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#fff" stroke="${oc}" stroke-width="2" ${p.pruef?'stroke-dasharray="4 3"':''} pointer-events="none"/>`;
+   if(p.hp&&!p.dbl){const hs=C.W2S(p.hp),ss=C.W2S(p.sp);o+=`<line x1="${hs[0].toFixed(1)}" y1="${hs[1].toFixed(1)}" x2="${ss[0].toFixed(1)}" y2="${ss[1].toFixed(1)}" stroke="${oc}" stroke-width="1.2" pointer-events="none"/>`}
+   const s=C.W2S(c);o+=`<text x="${s[0].toFixed(1)}" y="${(s[1]+4).toFixed(1)}" font-size="11" text-anchor="middle" fill="${oc}" font-weight="600" pointer-events="none">${p.art==='durchbruch'?'D':p.kind==='tuer'?'T':'F'}${p.pruef?'?':''}</text>`}
  }
  if(C.tool==='unterlage'&&mode){const u=cur();
   const ps=pts.slice();if(mpos&&ps.length<2)ps.push(mpos);
@@ -259,11 +272,12 @@ function panel(){
   if(mode==='rot')h+=`<small>Zwei Punkte auf einer Linie der Unterlage anklicken – die Linie wird waagrecht bzw. senkrecht.</small>`;
   if(u.kind==='dxf'){h+=`<div style="margin-top:4px"><b>Layer</b> <small>(Häkchen = sichtbar)</small></div><div class="ly">`+Object.entries(u.dxf.layers).sort().map(([k,l])=>`<label><input type="checkbox" data-lay="${esc(k)}" ${l.on?'checked':''}> ${esc(k)} <small>${l.n}</small></label>`).join('')+'</div>'}
   h+=`<div class="r" style="margin-top:8px"><button data-u="erk" class="go">Wände erkennen</button><button data-u="ki" title="Erkennung von Claude prüfen und ergänzen lassen (nur in claude.ai)">Mit KI</button></div><label><input type="checkbox" id="ul_rooms" ${OPT.rooms?'checked':''}> Räume anlegen (Zauberstab)</label>`;
-  if(det){const c=cnt();h+=`<div class="det"><b>Erkannt:</b> ${c.w} Wände (${c.aw} Aussen, ${c.iw} Innen), ${c.o} Öffnungen (${c.f} Fenster, ${c.t} Türen)`+(det.ki?' <small>· mit KI</small>':'')+`<div class="r">Aussenwände <select id="ul_aw">${Object.keys(C.WT).filter(k=>k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.aw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.aw?'selected':''}>nach Stärke</option></select></div><div class="r">Innenwände <select id="ul_iw">${Object.keys(C.WT).filter(k=>!k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.iw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.iw?'selected':''}>nach Stärke</option></select></div><div class="r"><button data-u="ok" class="go">Übernehmen</button><button data-u="weg">Verwerfen</button></div><small>Orange = Aussenwand, blau = Innenwand, grün = Öffnung.</small></div>`}
+  if(det){const c=cnt();h+=`<div class="det"><b>Erkannt:</b> ${c.w} Wände (${c.aw} Aussen, ${c.iw} Innen), ${c.o} Öffnungen (${c.f} Fenster, ${c.t} Türen)${c.s?', '+c.s+' Treppen':''}`+(det.ki?' <small>· mit KI</small>':'')+
+   (det.src==='bild'?`<div id="ul_info"><small>${(det.info||[]).map(esc).join('. ')}${c.un?`<br><span class="warn">${c.un} unsicher (rot gestrichelt) – nach dem Übernehmen mit «?» markiert.</span>`:''}</small></div><div class="r"><small>Massstab falsch?</small>${[20,50,100,200].map(m=>`<button data-u="msst" data-m="${m}" class="${u.msst===m&&u.cal?'on':''}">1:${m}</button>`).join('')}</div>`:'')+`<div class="r">Aussenwände <select id="ul_aw">${Object.keys(C.WT).filter(k=>k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.aw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.aw?'selected':''}>nach Stärke</option></select></div><div class="r">Innenwände <select id="ul_iw">${Object.keys(C.WT).filter(k=>!k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.iw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.iw?'selected':''}>nach Stärke</option></select></div><div class="r"><button data-u="ok" class="go">Übernehmen</button><button data-u="weg">Verwerfen</button></div><small>Orange = Aussenwand, blau = Innenwand, grün = Öffnung.</small></div>`}
  }
  if(box._h!==h){box.innerHTML=h;box._h=h}// nur neu aufbauen, wenn sich etwas ändert (sonst geht ein Klick verloren)
 }
-function cnt(){const w=det.walls;return{w:w.length,aw:w.filter(x=>x.type.startsWith('AW')).length,iw:w.filter(x=>!x.type.startsWith('AW')).length,o:det.open.length,f:det.open.filter(x=>x.kind==='fenster').length,t:det.open.filter(x=>x.kind==='tuer').length}}
+function cnt(){const w=det.walls;return{w:w.length,aw:w.filter(x=>x.ext).length,iw:w.filter(x=>!x.ext).length,un:w.filter(x=>x.pruef).length+det.open.filter(x=>x.pruef).length,s:(det.stairs||[]).length,o:det.open.length,f:det.open.filter(x=>x.kind==='fenster').length,t:det.open.filter(x=>x.kind==='tuer').length}}
 function onClick(e){const b=e.target.closest('[data-u]');if(!b||b.disabled)return;const k=b.dataset.u,u=cur();
  if(k==='laden'){document.querySelector('#ul_file').click();return}
  if(k==='wahl'){act=b.dataset.id;mode=null;pts=[];const w=cur();if(w&&w.vis)fitTo(w);/* mod:importe: gewählte Unterlage zeigen */panel();C.renderPlan();return}
@@ -274,6 +288,9 @@ function onClick(e){const b=e.target.closest('[data-u]');if(!b||b.disabled)retur
  if(k==='mass'||k==='move'||k==='rot'){mode=mode===k?null:k;pts=[];if(mode&&!u.vis)u.vis=true}
  if(k==='len'){applyLen();return}
  if(k==='erk'){erkennen(u).then(r=>{if(r)C.say(r)});return}
+ if(k==='msst'){const m=+b.dataset.m,c=modelBox(u),ctr=[(c[0]+c[2])/2,(c[1]+c[3])/2];
+  const s=u.pk?PT*m/u.pk:u.msst&&u.cal?u.s*m/u.msst:null;if(!s){C.say('Für dieses Bild zuerst «Massstab» über zwei Punkte setzen.');return}
+  setS(u,s,ctr);u.msst=m;u.cal=true;u.calSrc='hand';save();erkennen(u).then(r=>{if(r)C.say(r)});return}
  if(k==='ki'){mitKI(u);return}
  if(k==='ok'){uebernehmen();return}
  if(k==='weg'){det=null;C.say('Erkennung verworfen.')}
@@ -281,22 +298,25 @@ function onClick(e){const b=e.target.closest('[data-u]');if(!b||b.disabled)retur
 function onChange(e){const t=e.target,u=cur();if(!u)return;
  if(t.dataset.lay!==undefined){u.dxf.layers[t.dataset.lay].on=t.checked;save();C.renderPlan();return}
  if(t.id==='ul_pg'){pdfPage(u,+t.value).then(ok=>{if(!ok)C.say('Die PDF-Datei ist nach dem Neuladen nicht mehr im Speicher – bitte nochmals laden.');save();panel();C.renderPlan()});return}
- if(t.id==='ul_ms'){const c=modelBox(u),m=[(c[0]+c[2])/2,(c[1]+c[3])/2],f=M2F(u,m);u.msst=+t.value;u.s=PT*u.msst/(u.pk||1);u.cal=true;const m2=F2M(u,f);u.t=add(u.t,sub(m,m2));save();C.renderPlan();return}
+ if(t.id==='ul_ms'){const c=modelBox(u),m=[(c[0]+c[2])/2,(c[1]+c[3])/2],f=M2F(u,m);u.msst=+t.value;u.s=PT*u.msst/(u.pk||1);u.cal=true;u.calSrc='hand';const m2=F2M(u,f);u.t=add(u.t,sub(m,m2));save();C.renderPlan();return}
  if(t.id==='ul_rooms'){OPT.rooms=t.checked;return}
  if(t.id==='ul_aw'||t.id==='ul_iw'){OPT[t.id.slice(3)]=t.value||null;if(det)retype();panel();C.renderPlan()}}
 function onInput(e){const t=e.target,u=cur();if(u&&t.id==='ul_op'){u.op=+t.value/100;save();C.renderPlan()}}
 function applyLen(){const u=cur(),i=document.querySelector('#ul_len');if(!u||pts.length<2||!i)return;const L=parseFloat(String(i.value).replace(',','.'));const d=len(sub(pts[1],pts[0]));
  if(!(L>0)||d<1e-6){C.say('Bitte eine Länge in Metern eingeben.');return}
- const f=L/d,c=pts[0];u.s*=f;u.t=add(c,mul(sub(u.t,c),f));u.cal=true;mode=null;pts=[];save();panel();C.renderPlan();C.say(`Massstab gesetzt: die Strecke misst jetzt ${C.fm(L)} m.`)}
+ const f=L/d,c=pts[0];u.s*=f;u.t=add(c,mul(sub(u.t,c),f));u.cal=true;u.calSrc='hand';if(u.msst&&u.pk)u.msst=Math.round(u.s*u.pk/PT);mode=null;pts=[];save();panel();C.renderPlan();C.say(`Massstab gesetzt: die Strecke misst jetzt ${C.fm(L)} m.`)}
 
 /* ---------- Erkennung ---------- */
 const SKIP=/PUTZ|GLAS|FENSTER|WINDOW|T(U|UE|Ü)R|DOOR|TEXT|MASS|DIM|BEMASS|RAUM|ROOM|SCHRAFF|HATCH|MOEB|MÖB|FURN|ACHS|AXIS|RASTER|GRID/i;
 const DOORL=/T(U|UE|Ü)R|DOOR/i,WINL=/FENSTER|WINDOW|GLAS/i;
 const TMIN=.07,TMAX=.6;
 // Stärke -> Wandtyp
-function typeFor(t,ext,mat){if(ext)return OPT.aw||(mat==='beton'?'AW38':'AW36');return OPT.iw||(t<.11?'LW10':(mat==='beton'||t>=.16)?'IW20':'IW15')}
+function typeFor(t,ext,mat,src){if(ext)return OPT.aw||(src==='bild'?bTyp(t,true):mat==='beton'?'AW38':'AW36');return OPT.iw||(src==='bild'?bTyp(t,false):t<.11?'LW10':(mat==='beton'||t>=.16)?'IW20':'IW15')}
+// Bestand aus Scan/PDF: Wand in der gemessenen Stärke (Rohmass auf den cm), Aussenwand als solche markiert (Vermassung)
+function bTyp(t,ext){const cm=Math.max(6,Math.round(t*100)),k='B'+(ext?'A':'I')+cm;
+ if(!C.WT[k])C.WT[k]={name:`Bestand ${ext?'Aussenwand':'Wand'} ${cm} cm (aus Plan erkannt)`,kurz:`${ext?'AW':'W'} ${cm} Bestand`,layers:[['mauer',cm/100]],putz:[0,0],aw:!!ext,bestand:1};return k}
 function WTof(w){const T=C.WT[w.type];return{T:T?T.layers.reduce((s,l)=>s+l[1],0):w.t}}
-function retype(){for(const w of det.walls)w.type=typeFor(w.t,w.ext,w.mat)}
+function retype(){for(const w of det.walls)w.type=typeFor(w.t,w.ext,w.mat,w.src)}
 // Rechteck-Darstellung einer Wand: Richtung u, Lage o (Ursprung), along [s0,s1], across [c0,c1] (in u/n-Koordinaten)
 function band(a,b,c0,c1,info={}){const u=nrm(sub(b,a)),n=[-u[1],u[0]];return{u,n,o:a,s0:0,s1:len(sub(b,a)),c0,c1,...info}}
 function rel(B,A){// B in Koordinaten von A
@@ -392,8 +412,69 @@ function refine(R){
  return{walls,open}}
 const r3=x=>Math.round(x*1000)/1000;
 
+/* ---------- Scan, Bild, PDF: neue Erkennung (mod/erkennung.js) ----------
+   Christian 14.12.2026: «Pläne einlesen. Wände, Türen, Fenster etc. erkennen und zeichnen, vermassen und dann allenfalls
+   noch durch uns korrigieren.» Gelesen wird der sichtbare Ausschnitt (bei PDF neu in hoher Auflösung gezeichnet), der
+   Massstab kommt aus dem PDF-Text («M 1:100»), sonst aus den Wandstärken; Unsicheres wird zum Prüfen markiert. */
+const UNSICHER=.7;
+// sichtbarer Ausschnitt der Unterlage in Punkten des gespeicherten Bilds [x0,y0,x1,y1]
+function sichtBox(u){const sv=C.svg,W=sv.clientWidth||800,H=sv.clientHeight||600,P=box&&box.style.display!=='none'?290:0;
+ const q=[[P,0],[W,0],[W,H],[P,H]].map(s=>{const f=M2F(u,C.S2W(s[0],s[1]));return[f[0],-f[1]]});
+ let b=[Math.max(0,Math.min(...q.map(p=>p[0]))),Math.max(0,Math.min(...q.map(p=>p[1]))),Math.min(u.img.w,Math.max(...q.map(p=>p[0]))),Math.min(u.img.h,Math.max(...q.map(p=>p[1])))];
+ if(b[2]-b[0]<60||b[3]-b[1]<60)b=[0,0,u.img.w,u.img.h];return b.map(Math.round)}
+const canvasOf=(W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);return{c,g}};
+async function raster(u){const b=sichtBox(u),doc=pdfDoc[u.id];
+ if(doc&&u.pk){const pg=await doc.getPage(u.page||1),bw=(b[2]-b[0])/u.pk,bh=(b[3]-b[1])/u.pk;// Ausschnitt in pt
+  const msst=u.calSrc!=='annahme'?u.msst:null;// Ziel ~9 mm je Punkt, höchstens 5000 Punkte und 22 Mio. Punkte
+  let ks=msst?PT*msst/.009:4;ks=Math.max(Math.min(ks,8,5000/Math.max(bw,bh),Math.sqrt(2.2e7/(bw*bh))),Math.min(u.pk,5000/Math.max(bw,bh)));
+  const W=Math.max(1,Math.round(bw*ks)),H=Math.max(1,Math.round(bh*ks)),{c,g}=canvasOf(W,H);
+  const vp=pg.getViewport({scale:ks,offsetX:-b[0]/u.pk*ks,offsetY:-b[1]/u.pk*ks});await pg.render({canvasContext:g,viewport:vp}).promise;
+  return{px:g.getImageData(0,0,W,H).data,w:W,h:H,b,r:ks/u.pk,dpi:72*ks}}
+ const im=await imgOf(u._url||u.img.src),W=b[2]-b[0],H=b[3]-b[1],{g}=canvasOf(W,H);g.drawImage(im,b[0],b[1],W,H,0,0,W,H);
+ return{px:g.getImageData(0,0,W,H).data,w:W,h:H,b,r:1,dpi:u.dpi||null}}
+// Massstab der Unterlage ändern, Bildmitte bleibt am Ort
+function setS(u,s,c){const f=M2F(u,c);u.s=s;u.t=add(u.t,sub(c,F2M(u,f)))}
+// liegt auf einer Seite der Wand keine Wand mehr (Gebäudehülle)?
+function hullOf(W,w){const u=nrm(sub(w.b,w.a)),n=[-u[1],u[0]],m=mul(add(w.a,w.b),.5);return[n,mul(n,-1)].some(d=>!W.some(v=>{if(v===w)return false;const s=sub(v.b,v.a),den=cr(d,s);if(Math.abs(den)<1e-9)return false;const t=cr(sub(v.a,m),s)/den,q=cr(sub(v.a,m),d)/den;return t>w.t/2&&q>=0&&q<=1}))}
+async function erkennenBild(u){const t0=Date.now();
+ busy('Lese den Plan …');await new Promise(r=>setTimeout(r,30));
+ let R,ras;try{ras=await raster(u)}catch(e){busy();return 'Der Plan liess sich nicht lesen ('+esc(String(e&&e.message||e).slice(0,80))+').'}
+ const known=u.cal&&u.calSrc!=='annahme';let mpp=known?u.s/ras.r:null;
+ busy(`Erkenne Wände, Türen und Fenster (${ras.w}×${ras.h} Punkte) …`);await new Promise(r=>setTimeout(r,30));
+ R=BZERK.ausBild(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp,dpi:ras.dpi});
+ // PDF ohne Massstabstext: die angenommenen 1:100 nur nehmen, wenn die Wandstärken keinen Normmassstab ergeben
+ if(!R.mpp&&u.calSrc==='annahme'){mpp=u.s/ras.r;R=BZERK.ausBild(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp,dpi:ras.dpi});R.msg.push('Massstab 1:'+u.msst+' angenommen.')}
+ busy();
+ if(!R.mpp){return R.msg.join(' ')}
+ const c0=F2M(u,[(ras.b[0]+ras.b[2])/2,-(ras.b[1]+ras.b[3])/2]);
+ let msInfo='';
+ if(R.scale){setS(u,R.scale.mpp*ras.r,c0);u.cal=true;u.calSrc=R.scale.msst?'auto':'schaetz';if(R.scale.msst){u.msst=R.scale.msst;u.kopie=R.scale.kopie}save();
+  msInfo=R.scale.msst?`Massstab 1:${R.scale.msst}${R.scale.kopie!==1?' (Kopie '+Math.round(R.scale.kopie*100)+' %)':''} aus den Wandstärken erkannt`:'Massstab nur geschätzt – bitte mit «Massstab» an einem bekannten Mass prüfen'}
+ else if(u.calSrc==='text')msInfo=`Massstab 1:${u.msst} aus dem Plan gelesen`;
+ const mp=u.s/ras.r;// Meter je Rasterpunkt
+ const toM=p=>F2M(u,[ras.b[0]+p[0]/ras.r,-(ras.b[1]+p[1]/ras.r)]);
+ // nur den Plan in der Mitte des Ausschnitts (ein Blatt hat oft mehrere Pläne, Plankopf, Legende)
+ const cx=ras.w/2,cy=ras.h/2,G=R.groups||[];let grp=G.find(g=>cx>=g.bb[0]&&cx<=g.bb[2]&&cy>=g.bb[1]&&cy<=g.bb[3])||G[0]||null;
+ const mg=.4/mp,inG=p=>!grp||(p[0]>=grp.bb[0]-mg&&p[0]<=grp.bb[2]+mg&&p[1]>=grp.bb[1]-mg&&p[1]<=grp.bb[3]+mg);
+ const idx=new Map(),walls=[];
+ R.walls.forEach((w,i)=>{if(!inG(w.a)||!inG(w.b))return;const a=toM(w.a),b=toM(w.b),t=w.t*mp;if(len(sub(b,a))<Math.max(.3,t))return;idx.set(i,walls.length);
+  walls.push({a:a.map(r3),b:b.map(r3),t:Math.round(t*1000)/1000,mat:'',src:'bild',conf:w.conf,art:w.art,lays:[],pruef:w.conf<UNSICHER?'Wand unsicher erkannt (Stärke, Lage)':''})});
+ for(const w of walls){w.ext=w.t>=.27||(w.t>=.18&&hullOf(walls,w));w.type=typeFor(w.t,w.ext,w.mat,'bild')}
+ const open=[];for(const o of R.open){const wi=idx.get(o.wi);if(wi===undefined)continue;const W=walls[wi];
+  const q={wi,t:Math.round(o.t*mp*100)/100,wd:Math.round(o.wd*mp*100)/100,kind:o.kind,conf:o.conf};if(o.art)q.art=o.art;
+  if(o.hp){q.hp=toM(o.hp);q.sp=toM(o.sp);q.dbl=o.dbl}
+  q.pruef=o.art==='durchbruch'?'Durchbruch oder Tür ohne Bogen – prüfen':o.conf<UNSICHER?(o.kind==='fenster'?'Fenster unsicher erkannt':'Tür unsicher erkannt'):'';
+  if(q.t>0&&q.t<len(sub(W.b,W.a)))open.push(q)}
+ const stairs=(R.stairs||[]).filter(s=>s.p.every(inG)).map(s=>({p:s.p.map(toM),g:s.g*mp,n:s.n,conf:s.conf}));
+ const texts=(u._texts||[]).map(t=>({x:t.x,p:F2M(u,[t.ip[0],-t.ip[1]])}));
+ det={lv:u.lv,uid:u.id,walls,open,stairs,texts,src:'bild',info:[msInfo,...R.msg.filter(m=>!/^Massstab/.test(m))].filter(Boolean),ms:Date.now()-t0,mehr:Math.max(0,G.length-1)};
+ panel();C.renderPlan();
+ const c=cnt();if(!c.w)return 'Keine Wände gefunden. Ist der Plan im Bild (hinzoomen) und der Massstab richtig?';
+ return `Erkannt: ${c.w} Wände (${c.aw} Aussen-, ${c.iw} Innenwände), ${c.t} Türen, ${c.f} Fenster${c.s?', '+c.s+' Treppen':''}. ${msInfo?msInfo+'. ':''}`+(c.un?`${c.un} Stellen sind rot gestrichelt (unsicher). `:'')+(det.mehr?`Auf dem Blatt sind noch ${det.mehr} weitere Pläne – hinzoomen und nochmals erkennen. `:'')+'Prüfen, dann «Übernehmen».'}
+
 async function erkennen(u){
  if(!u)return 'Zuerst eine Unterlage laden.';
+ if(u.kind==='img'&&globalThis.BZERK)return erkennenBild(u);
  if(!u.cal&&u.kind==='img')return 'Zuerst den Massstab setzen («Massstab», zwei Punkte, Länge) – sonst stimmen die Wandstärken nicht.';
  C.say('Suche Wände …');
  const R=u.kind==='dxf'?fromDXF(u):await fromImg(u);
@@ -403,15 +484,25 @@ async function erkennen(u){
 
 function uebernehmen(){
  if(!det)return 'Noch nichts erkannt.';
- const lv=det.lv;if(C.M.cur!==lv)C.setLevel(lv);const made=[];
- for(const w of det.walls){const x=C.addWall(lv,w.a,w.b,w.type);made.push(x)}
- let no=0;for(const o of det.open){const w=made[o.wi];if(!w)continue;const d=det.walls[o.wi];const u=nrm(sub(d.b,d.a)),c=add(d.a,mul(u,o.t)),t=dot(sub(c,w.a),nrm(sub(w.b,w.a)));
+ const lv=det.lv;if(C.M.cur!==lv)C.setLevel(lv);const made=[],B=det.src==='bild';
+ // Bestand: eigene Wandtypen im Modell ablegen (bleiben nach dem Neuladen), Bauteile als Bestand, Unsicheres markiert
+ if(B){const M=C.M;M.wtImport=M.wtImport||{};for(const w of det.walls)if(/^B[AI]\d/.test(w.type))M.wtImport[w.type]=C.WT[w.type]}
+ for(const w of det.walls){const x=C.addWall(lv,w.a,w.b,w.type);if(x&&B){x.ph='b';if(w.pruef)x.pruef=w.pruef}made.push(x)}
+ let no=0;for(const o of det.open){const w=made[o.wi];if(!w)continue;const d=det.walls[o.wi];const u=nrm(sub(d.b,d.a)),c=add(d.a,mul(u,o.t)),uw=nrm(sub(w.b,w.a)),t=dot(sub(c,w.a),uw);
   const L=o.kind==='fenster'?C.FTPL:C.TTPL;const tp=L.reduce((a,b)=>Math.abs(b.w-o.wd)<Math.abs(a.w-o.wd)?b:a);
   const ex={w:o.wd};if(o.kind==='fenster'&&o.wd>=2.4){ex.h=2.3;ex.sill=0}if(o.kind==='tuer'){ex.h=tp.h}
+  if(o.art==='durchbruch'){ex.art='durchbruch';ex.h=2.1}
+  // Anschlag und Aufschlag aus dem erkannten Türbogen: Drehpunkt-Seite entlang der Wand, Blatt auf der Seite des Bogens
+  if(o.hp&&!o.dbl){ex.hinge=dot(sub(o.hp,c),uw)<0?'l':'r';ex.swing=dot(sub(o.sp,c),[-uw[1],uw[0]])>0?'in':'out'}
+  if(B)ex.ph='b';if(o.pruef)ex.pruef=o.pruef;
   let r=C.placeOpening(w,o.kind,tp.id,t,ex);if(r.err&&o.wd>.6){ex.w=Math.round((o.wd-.22)*100)/100;r=C.placeOpening(w,o.kind,tp.id,t,ex)}if(!r.err)no++}// direkt aneinander: etwas schmaler, damit ein Pfosten bleibt
+ let ns=0;for(const s of det.stairs||[]){const e1=sub(s.p[1],s.p[0]),e2=sub(s.p[2],s.p[1]),lg=len(e1)>=len(e2);const a=lg?mul(add(s.p[0],s.p[3]),.5):mul(add(s.p[0],s.p[1]),.5),b=lg?mul(add(s.p[1],s.p[2]),.5):mul(add(s.p[3],s.p[2]),.5);
+  const st=C.mkStair(lv,a,b,Math.round((lg?len(e2):len(e1))*100)/100);if(s.g>=.2&&s.g<=.35)st.g=Math.round(s.g*100)/100;st.ph='b';st.pruef='Treppe erkannt – Laufrichtung und Steigungen prüfen';C.M.stairs.push(st);ns++}
  let nr=0;if(OPT.rooms)nr=rooms(lv,det.texts||[]);
- const nw=made.filter(Boolean).length;det=null;C.commit();panel();
- const m=`${nw} Wände, ${no} Öffnungen${OPT.rooms?' und '+nr+' Räume':''} übernommen. Alles normal bearbeitbar, Ctrl+Z macht es rückgängig.`;C.say(m);return m}
+ if(B&&nr)C.innenmasse(lv);// Innenmasse je Raum; die Aussenmasse (Ketten) kommen von selbst an den Aussenwänden
+ if(B){const e=C.extents(lv);if(e){const sv=C.svg,P=290,W=Math.max(200,(sv.clientWidth||800)-P),H=sv.clientHeight||600;C.pv.s=Math.min(W/(e[2]-e[0]+3),H/(e[3]-e[1]+3));C.pv.cx=(e[0]+e[2])/2-P/2/C.pv.s;C.pv.cy=(e[1]+e[3])/2}}
+ const nw=made.filter(Boolean).length,np=B?C.M.walls.concat(C.M.open,C.M.stairs).filter(e=>e.pruef).length:0;det=null;C.commit();panel();
+ const m=`${nw} Wände, ${no} Öffnungen${ns?', '+ns+' Treppen':''}${OPT.rooms?' und '+nr+' Räume':''} übernommen`+(B?' (als Bestand, mit Vermassung)':'')+'. '+(np?`${np} Stellen sind mit «?» zum Prüfen markiert (auch unter Prüfung). `:'')+'Alles normal bearbeitbar, Ctrl+Z macht es rückgängig.';C.say(m);return m}
 // Räume per Zauberstab: Rechteck zwischen den nächsten Wandflächen, ohne neue Wände
 function rooms(lv,texts){C.joints();const M=C.M,e=C.extents(lv);if(!e)return 0;let n=0;const st=.35;
  for(let x=e[0]+st/2;x<e[2];x+=st)for(let y=e[1]+st/2;y<e[3];y+=st){const p=[x,y];if(M.rooms.some(r=>r.lv===lv&&C.inPoly(p,r.poly)))continue;if(C.wallAt(p,.03))continue;
@@ -467,7 +558,16 @@ function commands(s){
 /* ---------- Anmelden beim Kern ---------- */
 C.TOOLS.push(['unterlage','Unterlage','U','<path d="M4 6h12v12H4z" opacity=".45"/><path d="M8 3h12v12" /><path d="M7 14l3-4 2 2 3-4"/>']);
 C.HOOKS.planUnder.push(lv=>underSvg(lv));
-C.HOOKS.planDraw.push(lv=>overSvg(lv));
+C.HOOKS.planDraw.push(lv=>overSvg(lv)+pruefSvg(lv));
+// «?» an Bauteilen, die aus einem Plan erkannt und noch nicht bestätigt sind
+function pruefOrt(e){const M=C.M;if(e.kind){const w=M.walls.find(x=>x.id===e.wall);if(!w)return null;return add(w.a,mul(nrm(sub(w.b,w.a)),e.t))}if(e.dir)return e.a;return mul(add(e.a,e.b),.5)}
+function pruefe(lv){const M=C.M,wl=new Set(M.walls.filter(w=>w.lv===lv).map(w=>w.id));return M.walls.filter(w=>w.lv===lv&&w.pruef).concat(M.open.filter(o=>o.pruef&&wl.has(o.wall)),(M.stairs||[]).filter(s=>s.lv===lv&&s.pruef))}
+function pruefSvg(lv){let o='';for(const e of pruefe(lv)){const p=pruefOrt(e);if(!p)continue;const s=C.W2S(p);
+  o+=`<g data-pruef="${e.id}" pointer-events="none"><circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="9" fill="#fff" fill-opacity=".85" stroke="#e03131" stroke-width="1.6" stroke-dasharray="3 2"/><text x="${s[0].toFixed(1)}" y="${(s[1]+4).toFixed(1)}" font-size="12" font-weight="700" text-anchor="middle" fill="#e03131">?</text></g>`}return o}
+C.HOOKS.checks.push(()=>pruefe(C.M.cur).map(e=>['w',`Aus Plan erkannt, bitte prüfen: ${e.pruef}`,e.id]));
+C.HOOKS.propsAdd.push((el,id)=>el&&el.pruef?`<div class="pruefbox" style="margin:8px 0;padding:7px 8px;border:1px dashed #e03131;border-radius:8px;background:#fff5f5;font-size:12px">Aus Plan erkannt – bitte prüfen: ${esc(el.pruef)}<div style="margin-top:5px"><button data-pruefok="${id}" style="font:inherit;padding:3px 8px;border:1px solid #e03131;border-radius:6px;background:#fff;cursor:pointer">Stimmt so</button> <button data-pruefall="1" style="font:inherit;padding:3px 8px;border:1px solid #ccd;border-radius:6px;background:#fff;cursor:pointer">Alle im Geschoss bestätigen</button></div></div>`:'');
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pruefok],[data-pruefall]');if(!b)return;
+ const L=b.dataset.pruefall?pruefe(C.M.cur):[C.findAny(b.dataset.pruefok)].filter(Boolean);for(const x of L)delete x.pruef;C.commit();C.refresh();C.say(L.length>1?`${L.length} Stellen bestätigt.`:'Bestätigt.')});
 C.HOOKS.snapPts.push((p,tol)=>{if(C.tool==='unterlage')return[];const s=ulSnap(p,tol);return s?[s.p]:[]});
 C.HOOKS.down.push(down);C.HOOKS.move.push(move);C.HOOKS.up.push(up);C.HOOKS.keys.push(keys);
 C.HOOKS.toolOpt.push(()=>{panel();return ''});
@@ -485,4 +585,4 @@ C.TOOLDEFS.push({name:'unterlage',description:'Unterlage (alter Plan als DXF/PDF
   if(a.aktion==='erkennen')return ok(await erkennen(u));if(a.aktion==='uebernehmen'){if(!det)await erkennen(u);return ok(uebernehmen())}
   return ok(commands({aus:'unterlage aus',ein:'unterlage ein',sperren:'unterlage sperren',loeschen:'unterlage löschen'}[a.aktion])||'ok')}});
 // für Tests und andere Erweiterungen
-window.UNTERLAGE={get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf};
+window.UNTERLAGE={_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf};
