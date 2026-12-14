@@ -28,7 +28,7 @@ ok(t.includes('1 : '+sc)&&/Format/.test(t)&&/A3/.test(t)&&t.includes(heute)&&/Ze
 ok(t.includes('Neubau MFH | Musterstrasse 5 | 1234 Musterhausen'),'Projekt mit Adresse');
 ok(t.includes('Muster AG | Musterstrasse 5 | 1234 Musterhausen')&&/Grundriss Erdgeschoss/.test(t),'Bauherr und Planname aus den Ansichten');
 ok(t.includes('OK FB = ± 0.00 = 478.87 m ü. M.')&&t.includes('Polygonpunkt Nr.7 = 472.646 m ü. M.'),'OK FB aus der Georeferenz, Polygonpunkt aus dem Feld');
-ok(/FÜGLISTALLER/.test(t.replace(/ /g,''))&&/Herrenbergstrasse 7/.test(t)&&/www\.fueglistallerag\.ch/.test(t),'Logo-Schrift und Büroadresse');
+ok(await ev(()=>{const i=document.querySelector('#svg [data-pk3logo] image');return !!i&&/^data:image\/jpeg/.test(i.getAttribute('href'))&&+i.getAttribute('width')>40})&&/Herrenbergstrasse 7/.test(t)&&/www\.fueglistallerag\.ch/.test(t),'Original-Logo (Bild) und Büroadresse');
 ok(/Bestand/.test(t)&&/Abbruch/.test(t)&&/Neu/.test(t)&&/Werkplan/.test(t),'Legende Bestand/Abbruch/Neu, Planart');
 ok(/Bauherrschaft \/ Grundeigentümer/.test(t)&&/Architekt/.test(t)&&/Musterhausen, Datum/.test(t),'Unterschriften mit Ort');
 ok(/Index/.test(t)&&/Kürzel/.test(t)&&/Beschreibung/.test(t),'Änderungsliste-Zeile');

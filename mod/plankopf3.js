@@ -57,7 +57,11 @@ const T=(x,y,s,sz,o='')=>`<text transform="matrix(.8 0 0 1 ${n(x)} ${n(y)})" x="
 const L=(a,b,c,d,w=.13)=>`<line x1="${n(a)}" y1="${n(b)}" x2="${n(c)}" y2="${n(d)}" stroke="#111" stroke-width="${w}"/>`;
 const R=(x,y,w,h,fill='none',sw=.1)=>`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${fill}" stroke="#111" stroke-width="${sw}"/>`;
 // Logo-Schrift: feste Zeichenteilung wie die Bildmarke (1.545 mm je Zeichen, Unterzeile 1.08 mm)
-function logoSvg(b){const g=G.logo,mono=`font-family="'Liberation Mono',Consolas,'Courier New',monospace"`;let o=`<g data-pk3logo="1">`;
+function logoSvg(b){/* mod:plankopf3 Original-Logo (Christian 14.12.2026), solange die Bürodaten FAAG sind */
+ const LG=C.FAAG_LOGO;if(LG&&String(b.n1||'')===BUERO0.n1&&String(b.n2||'')===BUERO0.n2&&String(b.n3||'')===BUERO0.n3){const g=G.logo,w=g.w,h=w*LG.h/LG.w;
+  return `<g data-pk3logo="1"><image href="${LG.src}" x="${n(g.x)}" y="${n(g.y)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMinYMin meet"/></g>`}
+ return logoSvgText(b)}
+function logoSvgText(b){const g=G.logo,mono=`font-family="'Liberation Mono',Consolas,'Courier New',monospace"`;let o=`<g data-pk3logo="1">`;
  const zeile=(s,x0,y,p,sz,col)=>[...s].map((c,i)=>c===' '?'':`<text transform="matrix(.74 0 0 1 ${n(x0+(i+.5)*p)} ${n(y)})" x="0" y="0" text-anchor="middle" font-size="${sz}" ${mono} fill="${col}">${esc(c)}</text>`).join('');
  const a=String(b.n1||''),z=String(b.n2||''),p=1.545,x2=g.x+(a.length+1)*p;
  o+=`<rect x="${n(x2-.15)}" y="${n(g.y)}" width="${n(Math.max(p*z.length,4))}" height="${g.bt}" fill="${GOLD}"/>`;

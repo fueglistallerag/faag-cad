@@ -27,9 +27,10 @@ const CAT=[
  {id:'kb',grp:'Lüftung und Durchbrüche',name:'Kernbohrung rund',kind:'einbau',ea:'kernbohrung',w:.15,h:.15,sill:.5,x:{}},
  {id:'ni',grp:'Lüftung und Durchbrüche',name:'Nische',tpl:'NI60'},
  {id:'db',grp:'Lüftung und Durchbrüche',name:'Wanddurchbruch',tpl:'DBW100'},
- {id:'gb',grp:'Glas',name:'Glasbausteinfeld',kind:'einbau',ea:'glasbaustein',w:.95,h:.95,sill:.9,x:{}},
- {id:'st_e',grp:'Stützen',name:'Stütze eckig',link:['bauteil','stuetze']},
- {id:'st_r',grp:'Stützen',name:'Stütze rund',link:['bauteil','stuetze_r']}];
+ {id:'gb',grp:'Glas',name:'Glasbausteinfeld',kind:'einbau',ea:'glasbaustein',w:.95,h:.95,sill:.9,x:{}}];
+// mod:bedien2 – Stützen gehören zu «Bauteil» (Rohbau: Stütze, Unterzug, Aussparung), nicht in den Einbauteile-Katalog (Christian 14.12.2026: doppelt).
+// Für alte Aufrufe (Befehle, Knöpfe «Stütze eckig/rund») bleiben die Einträge über cat() erreichbar.
+const CAT_LINK=[{id:'st_e',grp:'Stützen',name:'Stütze eckig',link:['bauteil','stuetze']},{id:'st_r',grp:'Stützen',name:'Stütze rund',link:['bauteil','stuetze_r']}];
 const NAME={garage:'Garagentor',haustuer:'Haustür mit Seitenteil',briefkasten:'Briefkastenanlage',kellerfenster:'Kellerfenster',gitter:'Lüftungsgitter',kernbohrung:'Kernbohrung',glasbaustein:'Glasbausteinfeld'};
 const GTYP={sek:'Sektionaltor',kipp:'Kipptor',roll:'Rolltor'};
 // Vorschaubilder (Fassade, 48×36)
@@ -51,7 +52,7 @@ const TH={
  st_r:'<ellipse cx="24" cy="6" rx="6" ry="2"/><path d="M18 6v26M30 6v26"/><path d="M18 32a6 2 0 0 0 12 0"/>'};
 const thumb=id=>`<svg viewBox="0 0 48 36" width="48" height="36" fill="#fff" stroke="#222" stroke-width="1.2">${TH[id]||''}</svg>`;
 let CUR='gt_sek',SIZE={};// SIZE[id] = {w,h,n,d} zuletzt verwendet / getippt
-const cat=id=>CAT.find(c=>c.id===id);
+const cat=id=>CAT.find(c=>c.id===id)||CAT_LINK.find(c=>c.id===id);
 const isEa=o=>!!(o&&o.ea&&NAME[o.ea]);
 
 /* ================= Daten ================= */
@@ -118,9 +119,11 @@ C.HOOKS.move.push((e,p)=>{if(C.tool!=='einbau'||C.viewMode!=='plan')return false
  const sp=c.tpl?(C.TTPL.find(x=>x.id===c.tpl)||{w:1}):specOf(c),tt=Math.round(h.al/C.gs())*C.gs(),f=C.fitOpening(h.w,tt,sp.w);
  C.preview={type:'open',w:h.w,t:f.t??tt,wd:sp.w,bad:f.err};C.renderPlan();return true});
 C.HOOKS.down.push((e,p)=>{if(C.tool!=='einbau'||C.viewMode!=='plan'||e.button!==0)return false;const c=cat(CUR);
- if(c.frei){let q=p;try{q=C.snapPoint(p,{faces:true}).p}catch(_){}const el=bkFrei(q,(SIZE[c.id]||{}).n||c.x.n);C.commit();C.select(el.id);C.say('Briefkastenanlage freistehend, '+el.n+' Fächer gesetzt. Ziehen verschiebt, rechts drehen.');return true}
+ if(c.frei){let q=p;try{q=C.snapPoint(p,{faces:true}).p}catch(_){}const el=bkFrei(q,(SIZE[c.id]||{}).n||c.x.n);C.commit();if(!e.shiftKey){PV=null;C.setTool('sel')}/* mod:bedien2 */C.select(el.id);C.say('Briefkastenanlage freistehend, '+el.n+' Fächer gesetzt. Ziehen verschiebt, rechts drehen.');return true}
  const pr=C.preview;if(!pr||pr.type!=='open'){C.say('Über eine Wand fahren und klicken.');return true}if(pr.bad){C.say(pr.bad);return true}
- const r=placeIn(pr.w,c,pr.t);if(r.err){C.say(r.err);return true}C.preview=null;C.commit();C.select(r.o.id);C.say((c.tpl?c.name:labTxt(r.o))+' gesetzt. Grösse am Text anklicken.');return true});
+ const r=placeIn(pr.w,c,pr.t);if(r.err){C.say(r.err);return true}C.preview=null;C.commit();
+ /* mod:bedien2 nach dem Setzen zurück zum Auswählen (Christian 14.12.2026: «muss ich nicht dort bleiben»); Shift = weiter setzen */
+ if(!e.shiftKey){PV=null;C.setTool('sel')}C.select(r.o.id);C.say((c.tpl?c.name:labTxt(r.o))+' gesetzt. Grösse am Text anklicken.'+(e.shiftKey?'':' Mit Shift-Klick setzt du mehrere.'));return true});
 C.HOOKS.planDraw.push(()=>{if(C.tool!=='einbau'||!PV||C.viewMode!=='plan')return'';const c=cat(CUR);if(!c.frei)return'';const s=bkSize((SIZE[c.id]||{}).n||c.x.n);
  return `<polygon points="${C.PL([[PV[0]-s.w/2,PV[1]-.2],[PV[0]+s.w/2,PV[1]-.2],[PV[0]+s.w/2,PV[1]+.2],[PV[0]-s.w/2,PV[1]+.2]])}" fill="rgba(10,132,255,.08)" stroke="#0a84ff" stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`});
 

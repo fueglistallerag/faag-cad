@@ -319,7 +319,7 @@ H.ctx.push((el,id)=>{if(!el||C.kindOf(id)!=='open'||el.art||el.ea||!['fenster','
 
 // Werkzeug Fenster/Tür: Hinweis und Knopf zu den Typen
 H.toolOpt.push(t=>t==='fenster'||t==='tuer'?`<p class="sub">Vorlagen «FE …»/«Stahlzarge …» sind parametrische Typen (wie Revit-Familien). <button class="ib" data-ftb="edit">Typen bearbeiten …</button></p>`:'');
-C.RB&&C.RB.extra&&C.RB.extra.push(()=>({tab:'Zeichnen',group:'Öffnungen',icon:'<rect x="4" y="3" width="16" height="18"/><path d="M12 3v18M4 12h16" opacity=".6"/><path d="M15 21a3 3 0 0 0-3-3" stroke-dasharray="1.5 1.5"/>',label:'Fenster-/Türtypen',title:'Fenster- und Türtypen bearbeiten, duplizieren, zuweisen',run(){openDlg(C.sel&&(C.M.open.find(o=>o.id===C.sel)||{}).ft)},on:()=>!!DLG}));
+C.RB&&C.RB.extra&&C.RB.extra.push(()=>({tab:'Zeichnen',group:'Öffnungen',icon:'<rect x="4" y="3" width="16" height="18"/><path d="M12 3v18M4 12h16" opacity=".6"/><path d="M15 21a3 3 0 0 0-3-3" stroke-dasharray="1.5 1.5"/>',label:'Fenster/Tür',title:'Fenster- und Türtypen bearbeiten, duplizieren, zuweisen',run(){openDlg(C.sel&&(C.M.open.find(o=>o.id===C.sel)||{}).ft)},on:()=>!!DLG}));
 H.commands.push(s=>{if(/^(fenstertypen|türtypen|tuertypen|typen fenster|typen türen|fenster- ?und türtypen)$/.test(s)){openDlg();return 'Fenster- und Türtypen geöffnet.'}
  let m;if((m=s.match(/^typ (dks|hs2|stz108|stz88|u\d+)$/))){const o=C.M.open.find(x=>x.id===C.sel);const T=typ(m[1].toUpperCase());if(!o||!T||o.kind!==T.kind)return 'Zuerst ein passendes Fenster bzw. eine Tür wählen.';applyType(o,T);C.commit();return C.on(o)+': Typ «'+T.name+'».'}});
 H.refresh.push(()=>{if(DLG&&!document.body.contains(DLG.box))DLG=null});
