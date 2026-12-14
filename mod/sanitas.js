@@ -10,6 +10,7 @@
 //    Dateinamen oder IFC. Ausdehnung → Masse, Umriss von oben → Symbol, 3D-Körper (vereinfacht) statt Platzhalter.
 //    Die 3D-Körper liegen getrennt vom Modell im Browser (localStorage «bzcad-sanitas-cad»), damit Rückgängig schlank bleibt.
 // 4. Liste «Apparate» (Ausgabe): Raum, Typ, Art.-Nr., Bezeichnung, Preis, Summe; CSV; JSON für BAUZENTRO (BKP 251), auch in «Kosten nach BKP».
+import {ausOfferte,mszSeiten,istOfferte,istMsz,linkSauber,ziffern} from './sennhof-offerte.js';// mod:sennhof
 const C=window.CAD,H=C.HOOKS;
 const esc=s=>C.esc(String(s??'')),$=s=>document.querySelector(s);
 const WIFC='https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/';
@@ -29,30 +30,42 @@ const TYP={
  dusche:{n:'Dusche',k:'DU',keys:['dusche','dusche120'],base:'dusche',haupt:1},
  wanne:{n:'Badewanne',k:'BW',keys:['wanne'],base:'wanne',haupt:1},
  urinal:{n:'Urinal',k:'UR',keys:['urinal'],base:'urinal',haupt:1},
+ trog:{n:'Waschtrog',k:'WTR',keys:['trog'],base:'trog',haupt:1},// mod:sennhof
+ spuele:{n:'Küchenspüle',k:'SPÜ',keys:['spuele'],base:'spuele',haupt:1},
+ aussenhahn:{n:'Gartenventil',k:'AH',keys:['ah'],base:'ah',haupt:1},
+ trennwand:{n:'Duschtrennwand',k:'DTW',host:['dusche','wanne']},
  showerpipe:{n:'Showerpipe',k:'SP',host:['dusche','wanne'],chrom:1},
  armatur:{n:'Armatur',k:'AR',host:['lavabo','wanne','dusche'],chrom:1},
  spiegel:{n:'Spiegel',k:'SPI',host:['lavabo']},
  moebel:{n:'Waschtischmöbel',k:'WTM',host:['lavabo']},
  wczub:{n:'WC-Zubehör',k:'WCZ',host:['wc']},
  accessoire:{n:'Accessoire',k:'ACC',host:null,chrom:1},
+ zubehoer:{n:'Zubehör',k:'',host:null,zub:1},// mod:sennhof: Sifon, Ventile, Garnituren … nur Liste/Kosten, am Hauptapparat
+ set:{n:'Set (Kopf)',k:'',host:null,zub:1},
  sonst:{n:'Übriges',k:'',host:null}};
 const TYPRE=[// Reihenfolge zählt: Zubehör vor dem Apparat
+ ['aussenhahn',/gartenventil|aussenhahn|aussenwasserhahn|aussenarmatur/],// mod:sennhof
+ ['zubehoer',/si(?:f|ph)on|verschraubung|anschlussstutzen|garnitur|schallschutz|iso-?set|einbaukosten|pauschale|massaufnahme|ablaufgeh[aä]use|befestigungssatz|wannentr[aä]ger|dichtband|montageschaum|brauseschlauch|ab- und [uü]berlauf|[uü]berlauf-?set|ablaufventil|eckventil|regulierventil|doppelventil|absperrventil|vorabsperr|spuelrohr|sp[uü]lrohr|montagerahmen|rosette/],
+ ['trennwand',/seitenwand|duschtrennwand|trennwand|duschwand|duschabtrennung|pendelt[uü]r|walk-?in|glaswand/],
+ ['trog',/waschtrog|ausgussbecken|ausguss|trog\b/],
+ ['spuele',/sp[uü]le\b|sp[uü]lbecken|sp[uü]ltisch(?!mischer|batterie|armatur)|einbausp[uü]le|k[uü]chenbecken/],
  ['showerpipe',/showerpipe|duschsystem|duschs[aä]ule|duschpaneel|brausesystem/],
  ['accessoire',/papier(rollen)?halter|reserverollenhalter|b[uü]rstengarnitur|wc-b[uü]rste/],
- ['wczub',/wc-?sitz|sitz mit deckel|klosettsitz|bet[aä]tigungsplatte|dr[uü]ckerplatte|sp[uü]lkasten|installationselement|montageelement|wc-element/],
+ ['wczub',/wc-?sitz|sitz mit deckel|klosettsitz|bet[aä]tigungsplatte|dr[uü]ckerplatte|sp[uü]lkasten|installationselement|montageelement|wc-element|klosettelement|duofix/],
  ['spiegel',/spiegel/],
  ['moebel',/unterbau|waschtischm[oö]bel|m[oö]belwaschtisch.*unterschrank|unterschrank|hochschrank|seitenschrank/],
+ ['spiegel',/spiegelschrank|lichtspiegel/],
  ['armatur',/mischer|armatur|batterie|thermostat|ablaufgarnitur|siphon|ablaufventil|eckventil|brausegarnitur|handbrause|kopfbrause|regenbrause|brausestange|wandauslauf/],
- ['dusche',/duschwanne|duschfl[aä]che|duschrinne|duschtasse|duschboden|duschelement|duschabtrennung|duschwand|walk-?in/],
+ ['dusche',/duschwanne|duschfl[aä]che|duschrinne|duschtasse|duschboden|duschelement|rinne\b/],
  ['wanne',/badewanne|\bwanne\b|einbauwanne|freistehende wanne/],
  ['urinal',/urinal/],
  ['wc',/\bwc\b|wand-?wc|tiefsp[uü]l|klosett|closet|toilette/],
  ['lavabo',/lavabo|waschtisch|waschbecken|handwaschbecken|aufsatzbecken|waschschale/],
  ['accessoire',/halter|haken|seifen|ablage|griff|b[uü]rstengarnitur|papierrollen|handtuch|glas|becher|stange|korb/]];
 function typOf(title,text){const t=norm(title),a=norm(text);for(const [k,re] of TYPRE)if(re.test(t))return k;for(const [k,re] of TYPRE)if(re.test(a))return k;return'sonst'}
-function armHost(P){const t=norm(P.bez+' '+P.text);if(/waschtisch|lavabo|waschbecken/.test(t))return['lavabo'];if(/wanne/.test(t))return['wanne','dusche'];if(/brause|dusch/.test(t))return['dusche','wanne'];return['lavabo','wanne','dusche']}
+function armHost(P){const t=norm(P.bez+' '+P.text);if(/waschtisch|lavabo|waschbecken/.test(t))return['lavabo'];if(/wanne/.test(t))return['wanne','dusche'];if(/brause|dusch/.test(t))return['dusche','wanne'];if(/sp[uü]lt|k[uü]che/.test(t))return['spuele','lavabo'];return['lavabo','trog','spuele','wanne','dusche']}// mod:sennhof: Wandbatterie auch am Waschtrog
 const hostOf=P=>P.typ==='armatur'?armHost(P):(TYP[P.typ]||{}).host||null;
-const HERST=['Hansgrohe','Axor','Geberit','Laufen','Duravit','Villeroy & Boch','Villeroy+Boch','Keramag','Grohe','KWC','Similor','Kaldewei','Bette','Franke','Dornbracht','Keuco','Ideal Standard','Alape','Talsee','Burgbad','Kludi','Hansa','Emco','Decor Walther','Saniswiss','Inda','Schell','Viega','TECE','Repabad','Duscholux','Koralle','Kermi','Hüppe','Antonio Lupi','Arwa','Pressalit','Sanitas Troesch','Hatria','Catalano','Geberit Sigma'];
+const HERST=['Alterna','Romay','Schaco','Hafner','Nussbaum','Duscholux','Hansgrohe','Axor','Geberit','Laufen','Duravit','Villeroy & Boch','Villeroy+Boch','Keramag','Grohe','KWC','Similor','Kaldewei','Bette','Franke','Dornbracht','Keuco','Ideal Standard','Alape','Talsee','Burgbad','Kludi','Hansa','Emco','Decor Walther','Saniswiss','Inda','Schell','Viega','TECE','Repabad','Duscholux','Koralle','Kermi','Hüppe','Antonio Lupi','Arwa','Pressalit','Sanitas Troesch','Hatria','Catalano','Geberit Sigma'];
 
 /* ================= Liste lesen ================= */
 const ARTRE=/^(?:pos\.?\s*\d+\s+)?(\d{4}\s?\d{3}\.\d{3}\.\d{3}|\d{3}\.\d{3}\.\d{3}|\d{6,10})(?=\s|$)/i;
@@ -60,13 +73,13 @@ const PREISRE=/(?:^|\s)(?:chf\s*)?((?:\d{1,3}(?:['’]\d{3})+|\d+)\.\d{2})(?=\s|
 const MENGRE=/(?:^|\s)(\d+(?:\.\d+)?)\s*(st|stk\.?|st[uü]ck|pce|pcs)(?=\s|$)/i;
 const ROOMRE=/\b(bad|badezimmer|dusche|du\/wc|dusche\/wc|bad\/wc|wc|g[aä]ste-?wc|k[uü]che|waschk[uü]che|wk|reduit|keller|garage|aussen|garten|zimmer|eltern|kinder|ug|eg|og|dg|attika|geschoss|wohnung|whg|raum|bereich|lavaboraum|nasszelle)\b/i;
 const preisN=s=>+String(s).replace(/['’]/g,'');
-function masse(t){const o={};let m=t.match(/(\d{2,4}(?:[.,]\d)?)\s*[x×\/]\s*(\d{2,4}(?:[.,]\d)?)(?:\s*[x×\/]\s*(\d{2,4}(?:[.,]\d)?))?\s*(mm|cm)\b/i);
+function masse(t){const o={};let m=t.match(/(?<![\d.,]|[Øø]\s?)(\d{2,4}(?:[.,]\d)?)\s*[x×\/]\s*(\d{2,4}(?:[.,]\d)?)(?:\s*[x×\/]\s*(\d{2,4}(?:[.,]\d)?))?\s*(mm|cm)\b/i);// mod:sennhof: «Ø 50 / 56 mm» ist kein Grundmass
  const u=v=>+String(v).replace(',','.')/(m&&/mm/i.test(m[4])?1000:100);
  if(m){o.w=u(m[1]);o.d=u(m[2]);if(m[3])o.h=u(m[3])}
  const one=(re)=>{const q=t.match(re);return q?+q[1].replace(',','.')/(/mm/i.test(q[2])?1000:100):null};
  const h=one(/h[oö]he\s*(?:ca\.?\s*)?(\d{2,4}(?:[.,]\d)?)\s*(mm|cm)\b/i);if(h)o.h=h;
  const b=one(/breite\s*(\d{2,4}(?:[.,]\d)?)\s*(mm|cm)\b/i);if(b)o.w=b;
- const d=one(/(?:tiefe|ausladung)\s*(\d{2,4}(?:[.,]\d)?)\s*(mm|cm)\b/i);if(d)o.d=d;
+ const d=one(/(?:tiefe|ausladung)\s*(\d{2,4}(?:[.,]\d)?)\s*(mm|cm)\b/i);if(d&&!(m&&o.d))o.d=d;// mod:sennhof: «180 x 80 cm, Tiefe 41 cm» (Wanne) – Tiefe ist dort die Wannentiefe
  for(const k of ['w','d','h'])if(o[k]!=null&&!(o[k]>.02&&o[k]<4))delete o[k];return o}
 function hersteller(t){const a=norm(t);for(const h of HERST)if(new RegExp('\\b'+norm(h).replace(/[+&]/g,'\\$&')+'\\b').test(a))return h.replace('Villeroy+Boch','Villeroy & Boch');return''}
 const roomNames=()=>new Set((C.M.rooms||[]).map(r=>norm(r.name)));
@@ -87,10 +100,11 @@ function ausZeilen(lines){const rn=roomNames(),out=[];let cur=null,raum='';
   if(s)cur.lines.push(s)}
  return out.map(fertig)}
 function fertig(q){const l=q.lines;let bez=q.bez||l[0]||'';if(!q.bez&&l[1]&&l[1].length<40&&!/\d+\s*(mm|cm|l\/min)|\d+\/\d+"|½/.test(l[1])&&!ROOMRE.test(l[1]))bez+=' '+l[1];
- const text=q.text||l.join(' ');const P={raum:q.raum||'',artnr:q.artnr||'',bez:bez.trim(),text,link:q.link||'',hs:q.hs||hersteller(bez+' '+text)};
+ const text=q.text||l.join(' ');const P={raum:q.raum||'',artnr:q.artnr||'',bez:bez.trim(),text,link:linkSauber(q.link||''),hs:q.hs||hersteller(bez+' '+text)};
+ for(const k of ['pos','gs','haus','set','setKopf','sub','einheit','seite'])if(q[k]!=null&&q[k]!=='')P[k]=q[k];// mod:sennhof: Offerte Sanitas Troesch
  const pr=q.preise||[];P.preis=q.preis!=null?q.preis:pr.length?pr[0]:null;P.total=q.total!=null?q.total:pr.length>1?pr[pr.length-1]:null;
  P.menge=q.menge||(P.preis&&P.total?Math.max(1,Math.round(P.total/P.preis)):1);if(P.total==null&&P.preis!=null)P.total=Math.round(P.preis*P.menge*100)/100;
- P.typ=q.typ&&TYP[q.typ]?q.typ:typOf(bez,text);Object.assign(P,masse(text),q.w?{w:q.w}:{},q.d?{d:q.d}:{},q.h?{h:q.h}:{});
+ P.typ=q.typ&&TYP[q.typ]?q.typ:q.setKopf?'set':typOf(bez,text);Object.assign(P,masse(text),q.w?{w:q.w}:{},q.d?{d:q.d}:{},q.h?{h:q.h}:{});
  if(P.typ==='spiegel'&&P.d&&!P.h){P.h=P.d;delete P.d}// Spiegel: Breite × Höhe
  return P}
 // CSV / Tabelle
@@ -113,16 +127,32 @@ function ausTabelle(rows){rows=rows.filter(r=>r.some(x=>x!==''));let hi=-1,map=n
 // PDF: Zeilen nach Höhe, Links aus den Annotationen
 let PDFL=null;
 async function pdfLib(){if(PDFL)return PDFL;return PDFL=(async()=>{const m=await imp(PDFJS+'pdf.min.mjs');if(!m.GlobalWorkerOptions.workerPort&&!m.GlobalWorkerOptions.workerSrc&&!globalThis.pdfjsWorker)globalThis.pdfjsWorker=await imp(PDFJS+'pdf.worker.min.mjs');return m})().catch(e=>{PDFL=null;throw e})}
-async function pdfZeilen(buf){const lib=await pdfLib(),doc=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,lines=[];
- for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),an=await pg.getAnnotations();const L=[];
-  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const x=it.transform[4],y=it.transform[5];let l=L.find(l=>Math.abs(l.y-y)<2.5);if(!l){l={y,it:[]};L.push(l)}l.it.push({x,s:it.str,w:it.width||0})}
+// mod:sennhof: Seiten mit Textstücken (x, y), Link- und Notiz-Annotationen
+async function pdfSeiten(buf){const lib=await pdfLib(),doc=await lib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise,P=[];
+ for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),an=await pg.getAnnotations();
+  P.push({n,h:pg.view[3],items:tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({x:it.transform[4],y:it.transform[5],s:it.str,w:it.width||0})),
+   links:an.filter(a=>a.subtype==='Link'&&(a.url||a.unsafeUrl)).map(a=>({u:a.url||a.unsafeUrl,r:a.rect})),
+   notes:an.filter(a=>a.subtype==='FreeText'||a.subtype==='Text').map(a=>({s:(a.contentsObj&&a.contentsObj.str)||a.contents||'',r:a.rect}))})}
+ try{doc.destroy()}catch(e){}return P}
+function pdfZeilen(P){const lines=[];
+ for(const pg of P){const L=[];
+  for(const it of pg.items){let l=L.find(l=>Math.abs(l.y-it.y)<2.5);if(!l){l={y:it.y,it:[]};L.push(l)}l.it.push(it)}
   L.sort((a,b)=>b.y-a.y);
-  const links=an.filter(a=>a.subtype==='Link'&&(a.url||a.unsafeUrl)).map(a=>({u:a.url||a.unsafeUrl,r:a.rect}));
   for(const l of L){l.it.sort((a,b)=>a.x-b.x);let t='',ex=null;for(const i of l.it){t+=(ex!=null&&i.x-ex>1.5?' ':'')+i.s;ex=i.x+i.w}
-   const k=links.find(a=>l.y>=a.r[1]-2&&l.y<=a.r[3]+2&&l.it.some(i=>i.x>=a.r[0]-2&&i.x<=a.r[2]+2));lines.push({t,link:k?k.u:''})}}
+   const k=pg.links.find(a=>l.y>=a.r[1]-2&&l.y<=a.r[3]+2&&l.it.some(i=>i.x>=a.r[0]-2&&i.x<=a.r[2]+2));lines.push({t,link:k?k.u:''})}}
  return lines}
+// Zubehör (Sifon, Ventile, Garnituren …) gehört zum Hauptapparat: im selben Set, sonst im selben Raum davor bzw. danach
+function zubehoerZu(L){const sek=P=>(P.haus||'')+'|'+(P.gs||'')+'|'+(P.raum||'');
+ L.forEach((P,i)=>{if(!TYP[P.typ].zub||P.typ==='set')return;let h=-1;
+  if(P.set!=null)h=L.findIndex(Q=>Q.set===P.set&&TYP[Q.typ].haupt);
+  if(h<0)for(let j=i-1;j>=0&&sek(L[j])===sek(P);j--)if(TYP[L[j].typ].haupt){h=j;break}
+  if(h<0)for(let j=i+1;j<L.length&&sek(L[j])===sek(P);j++)if(TYP[L[j].typ].haupt){h=j;break}
+  if(h>=0)P.zuI=h});return L}
 async function listeLesen(file){const n=file.name||'',ext=n.toLowerCase().split('.').pop();
- if(ext==='pdf')return{items:ausZeilen(await pdfZeilen(await file.arrayBuffer())),fmt:'PDF'};
+ if(ext==='pdf'){const buf=await file.arrayBuffer(),P=await pdfSeiten(buf);// mod:sennhof
+  if(istMsz(P))return{msz:mszSeiten(P),buf,fmt:'Masszeichnungen',seiten:P.length};
+  if(istOfferte(P)){const R=ausOfferte(P);return{items:zubehoerZu(R.items.map(fertig)),fmt:'Offerte Sanitas Troesch',bauseits:R.bauseits,notizen:R.notizen,summe:R.summe}}
+  return{items:ausZeilen(pdfZeilen(P)),fmt:'PDF'}}
  if(ext==='xlsx'||ext==='xls'){const X=await import(XLSXU),wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array'}),rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});return{items:ausTabelle(rows.map(r=>r.map(x=>String(x)))),fmt:'Excel'}}
  const t=await file.text();return textLesen(t,ext==='csv'?'CSV':'Text')}
 function textLesen(t,fmt){const rows=csvZeilen(t);const tab=rows.filter(r=>r.length>=3).length>=Math.max(2,rows.length*.5);return tab?{items:ausTabelle(rows),fmt:fmt==='Text'?'Tabelle':fmt}:{items:ausZeilen(t.split(/\r?\n/).map(t=>({t}))),fmt}}
@@ -131,7 +161,7 @@ function textLesen(t,fmt){const rows=csvZeilen(t);const tab=rows.filter(r=>r.len
 const items=()=>{const M=C.M;if(!M.apparate)M.apparate={items:[]};return M.apparate.items};
 const prod=id=>(C.M.apparate&&C.M.apparate.items||[]).find(p=>p.id===id);
 const kurz=P=>{if(P.kurz)return P.kurz;let s=P.bez||'';if(P.hs)s=s.replace(new RegExp(P.hs.replace(/[.*+?^${}()|[\]\\&]/g,'\\$&'),'i'),'');
- for(const [k,re] of TYPRE)if(k===P.typ)s=s.replace(new RegExp(re.source.replace(/\\b/g,''),'i'),'');s=s.replace(/\s+/g,' ').replace(/^[\s,\-–]+|[\s,\-–]+$/g,'').trim();if(!s)s=TYP[P.typ].n;if(s.length<=18)return s;const w=s.split(' ');let o='';for(const x of w){if((o+' '+x).trim().length>18)break;o=(o+' '+x).trim()}return(o||s.slice(0,17))+'…'};
+ for(const [k,re] of TYPRE)if(k===P.typ)s=s.replace(new RegExp(re.source.replace(/\\b/g,''),'i'),'');s=s.replace(/(^|\s)[a-zäöü]+-(?=\s|$)/gi,' ').replace(/\s+/g,' ').replace(/^[\s,\-–]+|[\s,\-–]+$/g,'').trim();if(!s)s=TYP[P.typ].n;/* mod:sennhof: «Wand-» ohne «Klosett» */if(s.length<=18)return s;const w=s.split(' ');let o='';for(const x of w){if((o+' '+x).trim().length>18)break;o=(o+' '+x).trim()}return(o||s.slice(0,17))+'…'};
 const label=P=>(TYP[P.typ].k?TYP[P.typ].k+' ':'')+kurz(P);
 function ukDef(P){const g=P.cad&&geoMeta(P.cad),h=(g&&g.h)||P.h||0;
  switch(P.typ){case'showerpipe':return g&&P.h&&g.h>P.h?+(1.10-(g.h-P.h)).toFixed(3):1.10;case'wc':return g&&h<.6?Math.max(0,+(.42-h).toFixed(3)):0;case'lavabo':return h?Math.max(0,+(0.85-h).toFixed(3)):0.70;case'spiegel':return 1.10;case'armatur':return .85;case'accessoire':return 1.0;case'moebel':return h?Math.max(0,+(0.85-h).toFixed(3)):.30;default:return 0}}
@@ -144,7 +174,7 @@ const scP=(q,kx,ky)=>{switch(q[0]){case'r':return['r',q[1]*kx,q[2]*ky,q[3]*kx,q[
 const sc3=(q,kx,ky)=>q[0]==='b'?['b',q[1]*kx,q[2]*ky,q[3]*kx,q[4]*ky,q[5],q[6],q[7]]:['e',q[1]*kx,q[2]*ky,q[3]*kx,q[4]*ky,q[5],q[6],q[7]];
 function prims(P,w,d){const T=TYP[P.typ],g=P.cad&&geoMeta(P.cad);
  if(g&&g.ol&&g.ol.length){const kx=w/g.w,ky=d/g.d;return g.ol.map(l=>['l',l.map(p=>[p[0]*kx,p[1]*ky]),1,0])}
- const B=T.base&&C.SYMB.SYM[T.base];if(B)return B.draw(B.w,B.d).map(q=>scP(q,w/B.w,d/B.d));
+ const B=T.base&&C.SYMB.SYM[T.base];if(B)return B.pd?B.draw(w,d):B.draw(B.w,B.d).map(q=>scP(q,w/B.w,d/B.d));// mod:sennhof: parametrische Symbole mit echten Massen
  if(P.typ==='showerpipe'){const r=Math.min(.12,w/2,d/3);return[['r',w/2-.02,0,.04,.04,0,0],['l',[[w/2,.04],[w/2,d-r]],0,1],['e',w/2,d-r,r,r,1]]}
  if(P.typ==='spiegel')return[['r',0,0,w,Math.min(d,.03),1,0]];
  return[['r',0,0,w,d,1,0]]}
@@ -159,45 +189,54 @@ function ensureSym(P){const SYM=C.SYMB&&C.SYMB.SYM;if(!SYM)return;const key='ap_
  if(SYM[key])return;SYM[key]={g:'Apparateliste',wand:1,get sy(){const B=TYP[cur().typ].base&&SYM[TYP[cur().typ].base];return B?!!B.sy:1},
   get n(){const q=cur();return label(q)+(q.artnr?' · '+q.artnr:'')},get w(){return grund(cur()).w},get d(){return grund(cur()).d},
   draw:(w,d)=>prims(cur(),w,d),b3:(w)=>{const q=cur();return q.cad&&geoMeta(q.cad)?[]:prims3(q,w)},ap:id}}
-const syncSyms=()=>{for(const P of (C.M&&C.M.apparate&&C.M.apparate.items)||[])ensureSym(P)};
+const syncSyms=()=>{const U=new Set(((C.M&&C.M.symb)||[]).map(e=>e.ap).filter(Boolean));for(const P of (C.M&&C.M.apparate&&C.M.apparate.items)||[])if(!TYP[P.typ].zub||U.has(P.id))ensureSym(P)};// mod:sennhof: Zubehör nicht in der Palette
 H.start.push(syncSyms);
 const symsAll=()=>(C.M.symb||[]);
 const roomOf=e=>(C.M.rooms||[]).find(r=>r.lv===e.lv&&inPoly(e.p,r.poly));
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 const lvName=id=>{const l=C.lvOf(id);return l?l.id:id};
 const ortTxt=e=>{const r=e.lv?roomOf(e):null;return(e.lv?lvName(e.lv)+' · ':'')+(r?r.name:'ohne Raum')};
-function raumPunkte(r,raum){if(!raum)return 0;const a=norm(raum),n=norm(r.name);let s=0;if(a===n)s+=4;else if(a.includes(n)||n.includes(a.replace(/\s+(ug|eg|og|dg|\d\.?\s?og)$/,'')))s+=2;
- else{const ta=a.split(/[\s\/,\-]+/).filter(x=>x.length>1),tn=n.split(/[\s\/,\-]+/).filter(x=>x.length>1);if(ta.some(x=>tn.includes(x)))s+=1}
- const lv=C.lvOf(r.lv);if(lv&&(new RegExp('\\b'+norm(lv.id)+'\\b').test(a)||a.includes(norm(lv.name))))s+=1.5;return s}
+const GSN={UG:'untergeschoss',EG:'erdgeschoss',OG:'obergeschoss',DG:'dachgeschoss',AT:'attika'};
+function gsPasst(lv,gs){const a=norm(lv.id).replace(/[\s.]/g,''),g=norm(gs).replace(/[\s.]/g,''),n=norm(lv.name);return a===g||(GSN[gs]&&n.startsWith(GSN[gs]))||(/^\d+og$/.test(g)&&(a===g||n.startsWith(g[0]+'. obergeschoss')))}
+// mod:sennhof: Raumname der Liste («Dusche - WC», «Bad - WC») ↔ Raum im Plan («Dusche/WC», «Bad»); Geschoss der Liste (gs) muss passen
+function raumPunkte(r,raum,gs){if(!raum&&!gs)return 0;const a=norm(raum),n=norm(r.name),ca=a.replace(/[^a-z0-9]/g,''),cn=n.replace(/[^a-z0-9]/g,'');let s=0;
+ if(raum){if(a===n||(ca&&ca===cn))s+=4;else if(ca&&cn&&(a.includes(n)||n.includes(a.replace(/\s+(ug|eg|og|dg|\d\.?\s?og)$/,''))||ca.includes(cn)||cn.includes(ca)))s+=2;
+  else{const ta=a.split(/[\s\/,\-]+/).filter(x=>x.length>1),tn=n.split(/[\s\/,\-]+/).filter(x=>x.length>1);if(ta.some(x=>tn.includes(x)))s+=1}
+  if(!s)return 0}
+ const lv=C.lvOf(r.lv);if(gs&&lv)return gsPasst(lv,gs)?s+1.5:0;
+ if(lv&&raum&&(new RegExp('\\b'+norm(lv.id)+'\\b').test(a)||a.includes(norm(lv.name))))s+=1.5;return s}
 const symTyp=e=>{if(e.ap){const P=prod(e.ap);if(P)return P.typ}for(const [k,T] of Object.entries(TYP))if(T.keys&&T.keys.includes(e.s0||e.s))return k;return null};
 const symName=e=>{const S=C.SYMB.SYM[e.s];return e.ap&&prod(e.ap)?label(prod(e.ap)):(S?S.n:e.s)};
 
 /* ================= Zuordnung ================= */
 let DLG=null;// {items,fmt,quelle,rows:[{i,k,on,zu,typ}]}
 function vorschlag(D){const used=new Set(),rows=[];
- D.items.forEach((P,i)=>{const n=TYP[P.typ].haupt?Math.min(8,Math.max(1,Math.round(P.menge||1))):1;for(let k=0;k<n;k++)rows.push({i,k,on:true,zu:'',typ:P.typ})});
- const main=rows.filter(r=>TYP[r.typ].haupt),rest=rows.filter(r=>!TYP[r.typ].haupt),planned=new Map();
+ D.items.forEach((P,i)=>{const n=TYP[P.typ].haupt?Math.min(8,Math.max(1,Math.round(P.menge||1))):1;for(let k=0;k<n;k++)rows.push({i,k,on:P.typ!=='set',zu:'',typ:P.typ})});
+ const main=rows.filter(r=>TYP[r.typ].haupt),rest=rows.filter(r=>!TYP[r.typ].haupt&&!TYP[r.typ].zub&&r.typ!=='accessoire'),planned=new Map();// mod:sennhof: Zubehör/Accessoires nur Liste
  for(const r of main){const P=D.items[r.i],c=kandidaten(P,r.typ).filter(c=>!used.has(c.e.id));c.sort((a,b)=>b.sc-a.sc);
   if(c.length&&!falscherRaum(P,c[0].e)){r.zu='sym:'+c[0].e.id;used.add(c[0].e.id);planned.set(c[0].e.id,r.typ)}else r.zu=raumVorschlag(P)}
  for(const r of rest){const P=Object.assign({},D.items[r.i],{typ:r.typ}),c=hosts(P,planned);c.sort((a,b)=>b.sc-a.sc);r.zu=c.length&&!falscherRaum(P,c[0].e)?'an:'+c[0].e.id:raumVorschlag(P)}
  return rows}
 // Raum in der Liste genannt, der Platzhalter steht aber in einem anderen Raum, und es gibt einen passenden Raum → dort platzieren
-function falscherRaum(P,e){if(!P.raum)return false;const r=roomOf(e);if(r&&raumPunkte(r,P.raum)>0)return false;return(C.M.rooms||[]).some(x=>raumPunkte(x,P.raum)>=2)}
-function kandidaten(P,typ){const T=TYP[typ];if(!T.haupt)return[];return symsAll().filter(e=>T.keys.includes(e.s0||e.s)||(e.ap&&prod(e.ap)&&prod(e.ap).typ===typ)).map(e=>{const r=roomOf(e);return{e,sc:(r?raumPunkte(r,P.raum)*10:0)+(e.ap?-3:0)+(r&&/bad|wc|dusch/i.test(r.nutz+' '+r.name)?1:0)}})}
-function hosts(P,planned){const hs=hostOf(P);if(!hs)return[];return symsAll().filter(e=>{const t=planned&&planned.get(e.id)||symTyp(e);return hs.includes(t)}).map(e=>{const r=roomOf(e),t=planned&&planned.get(e.id)||symTyp(e);return{e,sc:(r?raumPunkte(r,P.raum)*10:0)+(hs.length-hs.indexOf(t))-((e.app||[]).length?.5:0)}})}
-function raumVorschlag(P){const rs=(C.M.rooms||[]).map(r=>({r,sc:raumPunkte(r,P.raum)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);return rs.length?'raum:'+rs[0].r.id:''}
-function optionen(P,typ,zu){const T=TYP[typ],o=[['','– nicht übernehmen –']];
+function falscherRaum(P,e){if(!P.raum&&!P.gs)return false;const r=roomOf(e);if(r&&raumPunkte(r,P.raum,P.gs)>0)return false;return(C.M.rooms||[]).some(x=>raumPunkte(x,P.raum,P.gs)>=2)}
+function kandidaten(P,typ){const T=TYP[typ];if(!T.haupt)return[];return symsAll().filter(e=>T.keys.includes(e.s0||e.s)||(e.ap&&prod(e.ap)&&prod(e.ap).typ===typ)).map(e=>{const r=roomOf(e);return{e,sc:(r?raumPunkte(r,P.raum,P.gs)*10:0)+(e.ap?-3:0)+(r&&/bad|wc|dusch/i.test(r.nutz+' '+r.name)?1:0)}})}
+function hosts(P,planned){const hs=hostOf(P);if(!hs)return[];return symsAll().filter(e=>{const t=planned&&planned.get(e.id)||symTyp(e);return hs.includes(t)}).map(e=>{const r=roomOf(e),t=planned&&planned.get(e.id)||symTyp(e);return{e,sc:(r?raumPunkte(r,P.raum,P.gs)*10:0)+(hs.length-hs.indexOf(t))-((e.app||[]).length?.5:0)}})}
+function raumVorschlag(P){const rs=(C.M.rooms||[]).map(r=>({r,sc:raumPunkte(r,P.raum,P.gs)})).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);return rs.length?'raum:'+rs[0].r.id:''}
+function optionen(P,typ,zu){const T=TYP[typ],o=[['',T.zub||typ==='accessoire'?'nur Liste/Kosten':'– nicht übernehmen –']];if(T.zub)return o;
+ if(T.haupt||typ==='accessoire'||!T.host)o.push(['klick:','per Klick in den Plan setzen']);// mod:sennhof
  if(T.haupt)for(const c of kandidaten(P,typ))o.push(['sym:'+c.e.id,'ersetzt '+symName(c.e)+' · '+ortTxt(c.e)]);
  else for(const c of hosts(Object.assign({},P,{typ}),null))o.push(['an:'+c.e.id,'an '+symName(c.e)+' · '+ortTxt(c.e)]);
  for(const r of C.M.rooms||[])o.push(['raum:'+r.id,'im Raum platzieren: '+lvName(r.lv)+' · '+r.name]);
  if(zu&&!o.some(x=>x[0]===zu))o.push([zu,zu]);return o}
-function mergeItems(neu){const L=items(),ids=[];let n=0;for(const q of neu){let P=q.artnr&&L.find(p=>p.artnr&&p.artnr.replace(/\D/g,'')===q.artnr.replace(/\D/g,''));
-  if(P){const keep={id:P.id,cad:P.cad,uk:P.uk,kurz:P.kurz};Object.assign(P,q,keep);if(P.cad){const g=geoMeta(P.cad);if(g){P.w=g.w;P.d=g.d}}}else{P=Object.assign({id:nextId()},q);L.push(P);n++}ensureSym(P);ids.push(P.id)}return ids}
+function mergeItems(neu){const L=items(),ids=[];let n=0;for(const q of neu){// mod:sennhof: in einer Offerte gleiche Art.-Nr. in mehreren Räumen → je Position ein Produkt
+  let P=q.artnr&&L.find(p=>p.artnr&&p.artnr.replace(/\D/g,'')===q.artnr.replace(/\D/g,'')&&(q.pos==null||p.pos===q.pos)&&!ids.includes(p.id));
+  if(P){const keep={id:P.id,cad:P.cad,uk:P.uk,kurz:P.kurz};Object.assign(P,q,keep);if(P.cad){const g=geoMeta(P.cad);if(g){P.w=g.w;P.d=g.d}}}else{P=Object.assign({id:nextId()},q);L.push(P);n++}if(!TYP[P.typ].zub)ensureSym(P);ids.push(P.id)}return ids}
 function nextId(){let m=0;for(const p of items())m=Math.max(m,+String(p.id).replace(/\D/g,'')||0);return'AP'+(m+1)}
 // Symbol durch Produkt ersetzen: Wandseite bleibt, Tiefe wächst in den Raum
 function keepWall(es,f){const Z=C.SYMB;es=[].concat(es);const W=es.map(e=>{const [,d0]=Z.symSize(e),a=(e.rot||0)*Math.PI/180;return[Math.sin(a),Math.cos(a),d0]}).map(([s,c,d0],i)=>[s,c,[es[i].p[0]-s*d0/2,es[i].p[1]+c*d0/2]]);f();
  es.forEach((e,i)=>{const [s,c,wp]=W[i],[,d1]=Z.symSize(e);e.p=[+(wp[0]+s*d1/2).toFixed(4),+(wp[1]-c*d1/2).toFixed(4)]})}
-function ersetzen(e,P){ensureSym(P);keepWall(e,()=>{if(!e.s0&&!String(e.s).startsWith('ap_'))e.s0=e.s;e.s='ap_'+P.id;e.ap=P.id;delete e.w})}
+function ersetzen(e,P){ensureSym(P);if(TYP[P.typ].haupt&&(!P.w||!P.d)){const [w0,d0]=C.SYMB.symSize(e);if(!P.w)P.w=+w0.toFixed(3);if(!P.d)P.d=+d0.toFixed(3)}// mod:sennhof: ohne Masse in der Liste (Duschrinne, WC) gilt das Mass des Platzhalters
+ keepWall(e,()=>{if(!e.s0&&!String(e.s).startsWith('ap_'))e.s0=e.s;e.s='ap_'+P.id;e.ap=P.id;delete e.w})}
 function zurueck(e){if(!e.ap)return;keepWall(e,()=>{e.s=e.s0||TYP[(prod(e.ap)||{}).typ||'lavabo'].base||'lavabo';delete e.ap;delete e.s0})}
 function platzieren(P,r){ensureSym(P);const Z=C.SYMB,key='ap_'+P.id,poly=r.poly,taken=symsAll().filter(e=>e.lv===r.lv).map(e=>e.p);const cen=poly.reduce((s,q)=>[s[0]+q[0]/poly.length,s[1]+q[1]/poly.length],[0,0]);
  const ed=poly.map((q,i)=>[q,poly[(i+1)%poly.length]]).sort((A,B)=>Math.hypot(B[1][0]-B[0][0],B[1][1]-B[0][1])-Math.hypot(A[1][0]-A[0][0],A[1][1]-A[0][1]));
@@ -206,14 +245,17 @@ function platzieren(P,r){ensureSym(P);const Z=C.SYMB,key='ap_'+P.id,poly=r.poly,
     const pl=Z.symPlace(q,{s:key,rot:0});if(!inPoly(pl.p,poly))continue;if(taken.some(p=>Math.hypot(p[0]-pl.p[0],p[1]-pl.p[1])<.7))continue;best=pl;break}if(best)break}}finally{C.M.cur=cur}
  if(!best)best={p:cen,rot:0};const e={id:C.nid('ZS'),lv:r.lv,s:key,ap:P.id,p:best.p,rot:best.rot||0,mir:false};C.M.symb.push(e);return e}
 function uebernehmen(){const D=DLG;if(!D)return;const ids=mergeItems(D.items);let nE=0,nA=0,nP=0;const by=id=>symsAll().find(e=>e.id===id);
- D.items.forEach((q,i)=>{const P=prod(ids[i]);const rs=D.rows.filter(r=>r.i===i);if(rs.length)P.typ=rs[0].typ});
+ D.items.forEach((q,i)=>{const P=prod(ids[i]);const rs=D.rows.filter(r=>r.i===i);if(rs.length)P.typ=rs[0].typ;delete P.zuI;delete P.zu});
+ D.items.forEach((q,i)=>{const P=prod(ids[i]);if(TYP[P.typ].zub&&q.zuI!=null&&ids[q.zuI]&&TYP[prod(ids[q.zuI]).typ].haupt)P.zu=ids[q.zuI]});// mod:sennhof: Zubehör am Hauptapparat
+ const klickQ=[];
  for(const r of D.rows){if(!r.on||!r.zu)continue;const P=prod(ids[r.i]);const [k,v]=[r.zu.slice(0,r.zu.indexOf(':')),r.zu.slice(r.zu.indexOf(':')+1)];
   if(k==='sym'){const e=by(v);if(e){ersetzen(e,P);nE++}}
   else if(k==='an'){const e=by(v);if(e){e.app=e.app||[];if(!e.app.includes(P.id))e.app.push(P.id);nA++}}
-  else if(k==='raum'){const rm=(C.M.rooms||[]).find(x=>x.id===v);if(rm){platzieren(P,rm);nP++}}}
- C.M.apparate.quelle=D.quelle;C.M.apparate.am=new Date().toISOString().slice(0,10);
+  else if(k==='raum'){const rm=(C.M.rooms||[]).find(x=>x.id===v);if(rm){platzieren(P,rm);nP++}}
+  else if(k==='klick')klickQ.push(P.id)}
+ C.M.apparate.quelle=D.quelle;if(D.summe!=null)C.M.apparate.summe=D.summe;if(D.bauseits)C.M.apparate.bauseits=D.bauseits;C.M.apparate.am=new Date().toISOString().slice(0,10);
  C.commit();zu();const t=[nE&&nE+' Platzhalter ersetzt',nA&&nA+' am Apparat (Armatur/Zubehör)',nP&&nP+' im Raum platziert'].filter(Boolean).join(', ');
- C.say('Apparateliste übernommen: '+(t||'nur in die Liste')+'. CAD-Dateien: Ausgabe › Apparate oder Datei hineinziehen.');}
+ C.say('Apparateliste übernommen: '+(t||'nur in die Liste')+'. CAD-Dateien: Ausgabe › Apparate oder Datei hineinziehen.');if(klickQ.length)setTimeout(()=>setzenStart(klickQ),0)}
 
 /* ================= Dialog ================= */
 let box=null;
@@ -226,43 +268,66 @@ function css(){if($('#apcss'))return;const s=document.createElement('style');s.i
 .apdrop{border:2px dashed #b9c4d0;border-radius:10px;padding:10px;text-align:center;color:#555;margin:8px 0;background:#f8fafc}.apdrop.on{border-color:#0a84ff;background:#eef5ff}
 #apl{position:absolute;top:10px;right:10px;bottom:10px;width:min(760px,calc(100% - 20px));background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:6;display:flex;flex-direction:column;font-size:13px}
 #apl .aph{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--rand,#ddd)}#apl .aph button{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer}#apl .apb{overflow:auto;padding:10px 12px;flex:1}
-#apl tr.tot td{font-weight:700;border-top:2px solid #333}#apl tr[data-apsel]{cursor:pointer}#apl tr[data-apsel]:hover{background:#f3f7fc}#apl .cadok{color:#1b7f3b}`;document.head.appendChild(s)}
+#apl tr.tot td{font-weight:700;border-top:2px solid #333}#apl tr[data-apsel]{cursor:pointer}#apl tr[data-apsel]:hover{background:#f3f7fc}#apl .cadok{color:#1b7f3b}
+#apd tr.sek td{background:#f3f6f9;font-weight:600;border-bottom:1px solid #dde3ea;padding-top:6px}#apd tr.zub td{color:#666;font-size:12px;border-bottom:1px solid #eee;padding-top:0}#apd tr.aus td{color:#999}#apd details{margin-top:10px}#apd summary{cursor:pointer;font-weight:600}
+#apd td.pos,#apl td.pos{color:#777;font-size:12px;white-space:nowrap}#apmz{position:fixed;inset:0;background:#0005;display:flex;align-items:center;justify-content:center;z-index:63}#apmz>div{background:#fff;border-radius:12px;box-shadow:0 10px 40px #0004;padding:12px 14px;max-width:min(980px,96vw);max-height:92vh;overflow:auto;font-size:13px}
+#apmz img{display:block;max-width:100%;border:1px solid #e3e3e3;margin-top:8px}#apmz h3{margin:0 0 4px;font-size:15px}#apmz .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}a.ib{text-decoration:none;display:inline-flex;align-items:center}`;document.head.appendChild(s)}// mod:sennhof
 function dlg(h){css();if(!box){box=document.createElement('div');box.id='apd';document.body.appendChild(box);box.addEventListener('click',klick);box.addEventListener('change',aendern);dropZone(box,dropDlg)}
  box.innerHTML=`<div>${h}</div>`;box.style.display='flex'}
 const zu=()=>{if(box)box.style.display='none';DLG=null};
-function oeffnen(){DLG=null;dlg(`<h3>Apparateliste laden</h3><p class="sub">Liste aus der Ausstellung (Sanitas Troesch o. a.): PDF, CSV oder Excel wählen bzw. hierher ziehen – oder den Text der Liste unten einfügen. Gelesen werden Raum, Artikelnummer, Bezeichnung, Hersteller, Masse, Preis und der Link zur Produktseite.</p>
- <div class="apdrop">Datei hierher ziehen</div>
- <div class="btns"><button class="ib go" data-apd="datei">Datei wählen …</button><span class="sub">PDF, CSV, XLSX, TXT</span></div>
+function oeffnen(){DLG=null;dlg(`<h3>Apparateliste laden</h3><p class="sub">Liste aus der Ausstellung (Sanitas Troesch o. a.): PDF, CSV oder Excel wählen bzw. hierher ziehen – oder den Text der Liste unten einfügen. Gelesen werden Raum, Artikelnummer, Bezeichnung, Hersteller, Masse, Preis und der Link zum Profishop. Das PDF «Masszeichnungen» kann gleich mit (beide zusammen hierher ziehen).</p>
+ <div class="apdrop">Offerte und Masszeichnungen hierher ziehen</div>
+ <div class="btns"><button class="ib go" data-apd="datei">Datei wählen …</button><span class="sub">PDF (Offerte, Masszeichnungen), CSV, XLSX, TXT – auch mehrere</span></div>
  <p style="margin:10px 0 4px">oder Text einfügen:</p><textarea data-aptxt placeholder="Bad OG&#10;6410 556.501.000  Showerpipe Hansgrohe  556.00  556.00&#10;Crometta S 240&#10;Höhe 1201 mm …"></textarea>
  <div class="btns"><button class="ib" data-apd="text">Text lesen</button><button class="ib" data-apd="zu">Abbrechen</button></div>`)}
 function waehlen(acc,cb){const i=document.createElement('input');i.type='file';i.accept=acc;i.multiple=true;i.style.display='none';document.body.appendChild(i);i.addEventListener('change',()=>{const fs=[...(i.files||[])];i.remove();if(fs.length)cb(fs)});i.click()}
-async function lesenDatei(f){dlg(`<h3>Apparateliste laden</h3><p>Lese «${esc(f.name)}» …</p>`);try{const R=await listeLesen(f);zeigen(R,f.name)}catch(e){fehler(e)}}
+// mod:sennhof: mehrere Dateien (Offerte + Masszeichnungen) auf einmal
+async function lesenDateien(fs){const L=fs.filter(f=>!/\.(ifc|zip)$/i.test(f.name));if(!L.length)return;const keep=DLG;dlg(`<h3>Apparateliste laden</h3><p>Lese ${L.map(f=>'«'+esc(f.name)+'»').join(', ')} …</p>`);
+ let liste=null,mz=null;try{for(const f of L){const R=await listeLesen(f);if(R.msz){await mszSpeichern(R,f.name);mz=R}else if(!liste)liste={R,f}}}catch(e){return fehler(e)}
+ if(liste)return zeigen(liste.R,liste.f.name);
+ if(keep){DLG=keep;return tabelle()}
+ if(mz){const n=mz.msz.length,m=items().filter(P=>mszOf(P)).length;C.commit();dlg(`<h3>Masszeichnungen geladen</h3><p>${n} Artikel mit Masszeichnung${items().length?`, davon ${m} Produkte aus der Apparateliste`:''}. Im Plan: Apparat rechts anklicken › «Masszeichnung ansehen».</p><div class="btns"><button class="ib go" data-apd="neu">Apparateliste laden …</button><button class="ib" data-apd="zu">Schliessen</button></div>`);renderListe()}}
+const lesenDatei=f=>lesenDateien([f]);
 function fehler(e){dlg(`<h3>Apparateliste laden</h3><p class="warn">${esc(e&&e.message||e)}</p><div class="btns"><button class="ib" data-apd="neu">Zurück</button><button class="ib" data-apd="zu">Schliessen</button></div>`)}
 function zeigen(R,quelle){if(!R.items.length)return fehler(new Error('In der Liste wurden keine Positionen gefunden (je Position eine Artikelnummer am Zeilenanfang, oder eine Tabelle mit Spalten wie «Art.-Nr.» und «Bezeichnung»).'));
- DLG={items:R.items,fmt:R.fmt,quelle};DLG.rows=vorschlag(DLG);tabelle()}
-function tabelle(){const D=DLG,sum=D.items.reduce((s,p)=>s+(p.total||0),0);let h='';
- for(const [j,r] of D.rows.entries()){const P=D.items[r.i],ms=[P.w&&P.d?cm(P.w)+'×'+cm(P.d):'',P.h?'H '+cm(P.h):''].filter(Boolean).join(' ');
-  h+=`<tr data-apr="${j}"><td><input type="checkbox" data-apc="${j}" ${r.on?'checked':''}></td><td>${esc(P.raum)}</td><td><select class="t" data-apt="${j}">${Object.entries(TYP).map(([k,T])=>`<option value="${k}" ${k===r.typ?'selected':''}>${esc(T.n)}</option>`).join('')}</select></td>
-   <td class="a">${P.link?`<a href="${esc(P.link)}" target="_blank" rel="noopener">${esc(P.artnr||'Link')}</a>`:esc(P.artnr)}</td><td>${esc(P.bez)}${r.k?` <span class="sub">(${r.k+1}.)</span>`:''}${P.hs?`<br><span class="sub">${esc(P.hs)}</span>`:''}</td><td>${esc(ms)}</td><td class="n">${r.k?'':chf(P.total!=null?P.total:P.preis)}</td>
-   <td><select data-apz="${j}">${optionen(P,r.typ,r.zu).map(([v,t])=>`<option value="${esc(v)}" ${v===r.zu?'selected':''}>${esc(t)}</option>`).join('')}</select></td></tr>`}
- const n=D.rows.filter(r=>r.on&&r.zu).length;
- dlg(`<h3>Apparateliste: ${D.items.length} Positionen</h3><p class="sub">${esc(D.quelle||'')} · ${esc(D.fmt)} · Summe CHF ${chf(sum)}. Vorschlag: Produkt ↔ Platzhalter im passenden Raum. Häkchen und Auswahl prüfen, dann «Übernehmen».</p>
- <table><tr><th></th><th>Raum (Liste)</th><th>Typ</th><th>Art.-Nr.</th><th>Bezeichnung</th><th>Masse cm</th><th class="n">CHF</th><th>Zuordnung im Plan</th></tr>${h}</table>
- <div class="btns"><button class="ib go" data-apd="ok">Übernehmen (${n})</button><button class="ib" data-apd="neu">Andere Liste</button><button class="ib" data-apd="zu">Abbrechen</button></div>
- <p class="sub">Ersetzt: das Symbol bekommt die echten Masse, Artikelnummer, Bezeichnung, Hersteller, Preis und Link (Wandseite bleibt). Armaturen, Showerpipe und Spiegel hängen am Apparat. CAD-Dateien danach unter Ausgabe › Apparate oder hier hineinziehen.</p>`)}
+ DLG={items:R.items,fmt:R.fmt,quelle,bauseits:R.bauseits||null,notizen:R.notizen||null,summe:R.summe!=null?R.summe:null};DLG.rows=vorschlag(DLG);tabelle()}
+const sekOf=P=>[P.gs,P.raum].filter(Boolean).join(' · ');
+function tabelle(){const D=DLG,sum=D.items.reduce((s,p)=>s+(p.total||0),0);let h='',sek=null,nz=0;
+ const zubOf=new Map(),zubRows=[];D.rows.forEach((r,j)=>{if(!TYP[r.typ].zub)return;zubRows.push(j);const P=D.items[r.i];if(P.zuI!=null){if(!zubOf.has(P.zuI))zubOf.set(P.zuI,[]);zubOf.get(P.zuI).push(P)}});
+ const tsel=(j,r)=>`<select class="t" data-apt="${j}">${Object.entries(TYP).map(([k,T])=>`<option value="${k}" ${k===r.typ?'selected':''}>${esc(T.n)}</option>`).join('')}</select>`;
+ const art=P=>P.link?`<a href="${esc(P.link)}" target="_blank" rel="noopener" title="Im Profishop öffnen">${esc(P.artnr||'Link')}</a>`:esc(P.artnr);
+ for(const [j,r] of D.rows.entries()){if(TYP[r.typ].zub)continue;const P=D.items[r.i],ms=[P.w&&P.d?cm(P.w)+'×'+cm(P.d):'',P.h?'H '+cm(P.h):''].filter(Boolean).join(' ');
+  const sk=sekOf(P);if(sk!==sek){sek=sk;const bs=(D.bauseits||[]).filter(b=>sekOf(b)===sk).map(b=>b.text);h+=`<tr class="sek"><td colspan="8">${esc(P.haus?P.haus+' · ':'')}${esc(sk||'ohne Raum')}${bs.length?` <span class="sub">· bauseits: ${esc(bs.join(', '))}</span>`:''}</td></tr>`}
+  const mz=mszOf(P);
+  h+=`<tr data-apr="${j}" class="${r.on?'':'aus'}"><td><input type="checkbox" data-apc="${j}" ${r.on?'checked':''}></td><td class="pos">${P.pos!=null?esc(P.pos):''}</td><td>${tsel(j,r)}</td>
+   <td class="a">${art(P)}</td><td>${esc(P.bez)}${r.k?` <span class="sub">(${r.k+1}.)</span>`:''}${P.hs?`<br><span class="sub">${esc(P.hs)}</span>`:''}${mz?` <span class="sub" title="Masszeichnung Seite ${mz.seite}">· MZ</span>`:''}</td><td>${esc(ms)}</td><td class="n">${r.k?'':chf(P.total!=null?P.total:P.preis)}</td>
+   <td><select data-apz="${j}">${optionen(P,r.typ,r.zu).map(([v,t])=>`<option value="${esc(v)}" ${v===r.zu?'selected':''}>${esc(t)}</option>`).join('')}</select></td></tr>`;
+  const zb=!r.k&&zubOf.get(r.i);if(zb&&zb.length){nz+=zb.length;h+=`<tr class="zub"><td></td><td></td><td colspan="6">+ Zubehör (nur Liste/Kosten): ${zb.map(Z=>esc(Z.bez)+' '+chf(Z.total!=null?Z.total:Z.preis)).join(' · ')}</td></tr>`}}
+ const n=D.rows.filter(r=>r.on&&r.zu).length,zr=zubRows.length;
+ const zt=zr?`<details><summary>Zubehör, Ventile, Sets: ${zr} Positionen (nur Liste/Kosten)</summary><table>${zubRows.map(j=>{const r=D.rows[j],P=D.items[r.i],H2=P.zuI!=null?D.items[P.zuI]:null;
+  return`<tr data-apr="${j}"><td class="pos">${P.pos!=null?esc(P.pos):''}</td><td>${tsel(j,r)}</td><td class="a">${art(P)}</td><td>${esc(P.bez)}<br><span class="sub">${esc(sekOf(P))}${H2?' · zu '+esc(H2.bez):''}</span></td><td class="n">${chf(P.total!=null?P.total:P.preis)}</td></tr>`}).join('')}</table></details>`:'';
+ const MZ=C.M.apparate&&C.M.apparate.msz,mzt=MZ?`Masszeichnungen: ${MZ.list.length} Artikel («${esc(MZ.datei)}»)`:'<button class="ib" data-apd="msz">Masszeichnungen-PDF dazu laden …</button>';
+ const sumT=D.summe!=null?` · Total Offerte CHF ${chf(D.summe)}${Math.abs(D.summe-sum)>.05?` <span class="warn">(Positionen CHF ${chf(sum)})</span>`:''}`:` · Summe CHF ${chf(sum)}`;
+ dlg(`<h3>Apparateliste: ${D.items.length} Positionen</h3><p class="sub">${esc(D.quelle||'')} · ${esc(D.fmt)}${sumT}. Vorschlag: Produkt ↔ Platzhalter nach Raum und Typ. Häkchen und Auswahl prüfen, dann «Übernehmen».</p>
+ <table><tr><th></th><th>Pos.</th><th>Typ</th><th>Art.-Nr.</th><th>Bezeichnung</th><th>Masse cm</th><th class="n">CHF</th><th>Zuordnung im Plan</th></tr>${h}</table>${zt}
+ ${D.notizen&&D.notizen.length?`<p class="sub">Bemerkungen in der Offerte: ${D.notizen.map(x=>'S. '+x.seite+': «'+esc(x.text)+'»').join(' · ')}</p>`:''}
+ <div class="btns"><button class="ib go" data-apd="ok">Übernehmen (${n})</button><button class="ib" data-apd="neu">Andere Liste</button><span class="sub">${mzt}</span><button class="ib" data-apd="zu">Abbrechen</button></div>
+ <p class="sub">Ersetzt: das Symbol bekommt die echten Masse, Artikelnummer, Bezeichnung, Preis und Link (Wandseite bleibt). Armaturen, Showerpipe, Spiegel, Möbel und Trennwand hängen am Apparat; Zubehör (Sifon, Ventile, Garnituren) steht nur in Liste und Kosten. «per Klick in den Plan setzen»: nach «Übernehmen» in den Plan klicken.</p>`)}
 async function klick(e){const b=e.target.closest('[data-apd]');if(!b){if(e.target===box)zu();return}const a=b.dataset.apd;
- if(a==='zu')return zu();if(a==='neu')return oeffnen();if(a==='datei')return waehlen('.pdf,.csv,.txt,.xlsx,.xls,.tsv',fs=>lesenDatei(fs[0]));
+ if(a==='zu')return zu();if(a==='neu')return oeffnen();if(a==='datei')return waehlen('.pdf,.csv,.txt,.xlsx,.xls,.tsv',lesenDateien);
+ if(a==='msz')return waehlen('.pdf',lesenDateien);
  if(a==='text'){const t=box.querySelector('[data-aptxt]').value;if(!t.trim())return C.say('Zuerst den Text der Liste einfügen.');try{zeigen(textLesen(t,'Text'),'eingefügter Text')}catch(err){fehler(err)}}
  if(a==='ok')uebernehmen()}
 function aendern(e){const t=e.target,D=DLG;if(!D)return;
  if(t.dataset.apc!=null){D.rows[+t.dataset.apc].on=t.checked;tabelle()}
  else if(t.dataset.apz!=null){D.rows[+t.dataset.apz].zu=t.value;tabelle()}
  else if(t.dataset.apt!=null){const j=+t.dataset.apt,r=D.rows[j],P=D.items[r.i];r.typ=t.value;const tmp=Object.assign({},P,{typ:r.typ});
-  if(TYP[r.typ].haupt){const used=new Set(D.rows.filter(x=>x!==r&&x.zu.startsWith('sym:')).map(x=>x.zu.slice(4))),c=kandidaten(tmp,r.typ).filter(c=>!used.has(c.e.id)).sort((a,b)=>b.sc-a.sc);r.zu=c.length?'sym:'+c[0].e.id:raumVorschlag(tmp)}
+  if(TYP[r.typ].zub)r.zu='';
+  else if(TYP[r.typ].haupt){const used=new Set(D.rows.filter(x=>x!==r&&x.zu.startsWith('sym:')).map(x=>x.zu.slice(4))),c=kandidaten(tmp,r.typ).filter(c=>!used.has(c.e.id)).sort((a,b)=>b.sc-a.sc);r.zu=c.length?'sym:'+c[0].e.id:raumVorschlag(tmp)}
   else{const c=hosts(tmp,null).sort((a,b)=>b.sc-a.sc);r.zu=c.length?'an:'+c[0].e.id:raumVorschlag(tmp)}tabelle()}}
 function dropZone(el,cb){el.addEventListener('dragover',e=>{e.preventDefault();const z=el.querySelector('.apdrop');if(z)z.classList.add('on')});el.addEventListener('dragleave',()=>{const z=el.querySelector('.apdrop');if(z)z.classList.remove('on')});
  el.addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(fs.length)cb(fs)})}
-function dropDlg(fs){const cad=fs.filter(f=>/\.(ifc|zip)$/i.test(f.name));if(cad.length&&(DLG||items().length)){if(DLG)uebernehmen();return cadDateien(cad)}lesenDatei(fs[0])}
+function dropDlg(fs){const cad=fs.filter(f=>/\.(ifc|zip)$/i.test(f.name));if(cad.length&&(DLG||items().length)){if(DLG)uebernehmen();return cadDateien(cad)}lesenDateien(fs)}
 
 /* ================= CAD (IFC, Zip) ================= */
 const CADK='bzcad-sanitas-cad';let CADS=null;const GEO=new Map();
@@ -394,12 +459,14 @@ H.build3.push((model3,{li,pick})=>{const M=C.M;if(!M.symb||!C.SYMB)return;
 
 /* ================= Eigenschaften ================= */
 H.propsAdd.push((el,id)=>{if(!el||!/^ZS/.test(id)||!(el.ap||(el.app&&el.app.length)))return'';const P=el.ap&&prod(el.ap);let h='<div data-approps="1">';
- if(P){const G=grund(P),g=P.cad&&geoMeta(P.cad);h+=`<p class="ttl" style="margin-top:10px">Produkt (Apparateliste)</p><p class="sub">${esc(TYP[P.typ].n)}${P.hs?' · '+esc(P.hs):''}${P.link?` · <a href="${esc(P.link)}" target="_blank" rel="noopener">Produktseite</a>`:''}</p>`+
+ if(P){const G=grund(P),g=P.cad&&geoMeta(P.cad);h+=`<p class="ttl" style="margin-top:10px">Produkt (Apparateliste)</p><p class="sub">${esc(TYP[P.typ].n)}${P.hs?' · '+esc(P.hs):''}${P.pos!=null?' · Pos. '+esc(P.pos):''}</p>`+
+  `<div class="btns" style="margin:4px 0 6px">${profi(P)?`<a class="ib" href="${esc(profi(P))}" target="_blank" rel="noopener" data-approfi>Im Profishop öffnen</a>`:''}<button class="ib" data-apa="msz">${mszOf(P)?'Masszeichnung ansehen':'Masszeichnung …'}</button></div>`+
   C.row('Art.-Nr.',`<input data-apk="artnr" value="${esc(P.artnr)}">`)+C.row('Bezeichnung',`<input data-apk="bez" value="${esc(P.bez)}">`)+C.row('Beschriftung',`<input data-apk="kurz" value="${esc(P.kurz||'')}" placeholder="${esc(kurz(Object.assign({},P,{kurz:''})))}">`)+
   C.row('Breite cm',`<input type="number" data-apk="w" value="${cm(G.w)}">`)+C.row('Tiefe cm',`<input type="number" data-apk="d" value="${cm(G.d)}">`)+(P.h?C.row('Höhe (Liste)',`<output>${cm(P.h)} cm</output>`):'')+
   C.row('Preis CHF',`<input type="number" step="0.05" data-apk="preis" value="${P.preis??''}">`)+
   C.row('CAD',g?`<output class="cadok">${esc(g.datei)} · ${cm(g.w)}×${cm(g.d)}×${cm(g.h)} cm</output>`:'<output>keins</output>')+
   `<div class="btns"><button class="ib" data-apa="cad">CAD/IFC laden</button>${P.link?'<button class="ib" data-apa="web">Seite abrufen</button>':''}<button class="ib" data-apa="zurueck">Platzhalter zurück</button></div>`}
+ if(P){const Z=items().filter(Q=>Q.zu===P.id);if(Z.length)h+=`<p class="sub" style="margin:6px 0 0"><b>Zubehör</b> (Liste/Kosten): ${Z.map(Q=>esc(Q.bez)+(Q.menge>1?' '+Q.menge+'×':'')+' '+chf(Q.total!=null?Q.total:Q.preis)).join(' · ')}</p>`}// mod:sennhof
  for(const A of (el.app||[]).map(prod).filter(Boolean))h+=`<p class="sub" style="margin:6px 0 0">+ ${esc(TYP[A.typ].n)}: ${esc(label(A))} ${A.artnr?'· '+esc(A.artnr):''} ${A.preis!=null?'· CHF '+chf(A.preis):''} ${A.cad?'· CAD ✓':''} <button class="ib" data-apa="ab:${esc(A.id)}" title="vom Apparat lösen">✕</button></p>`+
   (A.typ==='showerpipe'||A.typ==='spiegel'?C.row('UK über Boden cm',`<input type="number" data-apuk="${esc(A.id)}" value="${cm(uk(A))}">`):'');
  return h+'</div>'});
@@ -412,14 +479,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-apa]');if(
  if(a==='zurueck'){zurueck(el);C.commit();C.say('Platzhalter wiederhergestellt; das Produkt bleibt in der Liste.')}
  else if(a.startsWith('ab:')){el.app=(el.app||[]).filter(x=>x!==a.slice(3));if(!el.app.length)delete el.app;C.commit()}
  else if(a==='cad'&&P)waehlen('.ifc,.zip',async fs=>{await cadDateien(fs);const j=CADQ.findIndex(q=>!q.pid||q.pid===P.id);if(j>=0){CADQ[j].pid=P.id;cadZuordnen(j)}})
- else if(a==='web'&&P)seiteAbrufen(P)});
+ else if(a==='web'&&P)seiteAbrufen(P)
+ else if(a==='msz'&&P){if(mszOf(P))mszZeigen(P);else waehlen('.pdf',async fs=>{try{const R=await listeLesen(fs[0]);if(!R.msz)return C.say('«'+fs[0].name+'» ist kein PDF mit Masszeichnungen.');await mszSpeichern(R,fs[0].name);C.commit();mszZeigen(P)}catch(err){C.say(String(err&&err.message||err))}})}});// mod:sennhof
 
 /* ================= Liste «Apparate» ================= */
 let LOPEN=false;
-function zeilen(){const R=[],used=new Set();const lvi=id=>C.M.levels.findIndex(l=>l.id===id);
+function zeilen(){const R=[],used=new Set(),uz=new Set();const lvi=id=>C.M.levels.findIndex(l=>l.id===id);
  for(const e of symsAll()){const r=roomOf(e),ort=[lvName(e.lv),r?r.name:''];const put=(P,haupt)=>{used.add(P.id);R.push({e,P,lv:ort[0],raum:ort[1],typ:TYP[P.typ].n,artnr:P.artnr,bez:P.bez,hs:P.hs||'',menge:1,preis:P.preis,total:P.preis!=null?P.preis:null,link:P.link||'',cad:!!P.cad,li:lvi(e.lv)})};
-  if(e.ap&&prod(e.ap))put(prod(e.ap));for(const A of (e.app||[]).map(prod).filter(Boolean))put(A)}
- R.sort((a,b)=>a.li-b.li||a.raum.localeCompare(b.raum,'de')||a.typ.localeCompare(b.typ,'de'));return{R,offen:items().filter(P=>!used.has(P.id))}}
+  if(e.ap&&prod(e.ap)){const M=prod(e.ap);put(M);if(!uz.has(M.id)){uz.add(M.id);for(const Z of items().filter(Q=>Q.zu===M.id)){put(Z);const r=R[R.length-1];r.menge=Z.menge||1;r.total=Z.total!=null?Z.total:Z.preis!=null?Z.preis*(Z.menge||1):null}}}// mod:sennhof: Zubehör mit dem Apparat
+  for(const A of (e.app||[]).map(prod).filter(Boolean))put(A)}
+ R.sort((a,b)=>a.li-b.li||a.raum.localeCompare(b.raum,'de')||a.typ.localeCompare(b.typ,'de'));return{R,offen:items().filter(P=>!used.has(P.id)&&P.typ!=='set')}}
 function renderListe(){const p=$('#apl');if(!p)return;const {R,offen}=zeilen(),sum=R.reduce((s,r)=>s+(r.total||0),0),so=offen.reduce((s,P)=>s+(P.total||P.preis||0),0);
  let h=R.map(r=>`<tr data-apsel="${r.e.id}"><td>${esc(r.lv)} · ${esc(r.raum)}</td><td>${esc(r.typ)}</td><td class="a">${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.artnr||'Link')}</a>`:esc(r.artnr)}</td><td>${esc(r.bez)}${r.hs?' <span class="sub">'+esc(r.hs)+'</span>':''}${r.cad?' <span class="cadok" title="CAD übernommen">CAD ✓</span>':''}</td><td class="n">${r.menge}</td><td class="n">${chf(r.preis)}</td><td class="n">${chf(r.total)}</td></tr>`).join('');
  h+=`<tr class="tot"><td colspan="6">Summe im Plan (BKP 251 Sanitärapparate)</td><td class="n" data-apsum>${chf(sum)}</td></tr>`;
@@ -428,11 +497,15 @@ function renderListe(){const p=$('#apl');if(!p)return;const {R,offen}=zeilen(),s
   <div class="apdrop">CAD-Zip oder IFC hierher ziehen – Zuordnung über Artikelnummer bzw. Namen im Dateinamen</div>${CADMSG?`<p class="warn">${esc(CADMSG)}</p>`:''}${q}
   <p class="sub">${C.M.apparate&&C.M.apparate.quelle?'Liste: '+esc(C.M.apparate.quelle)+(C.M.apparate.am?' ('+esc(C.M.apparate.am)+')':'')+'. ':''}Live aus dem Plan. Zeile anklicken markiert den Apparat.</p>
   <table><tr><th>Geschoss · Raum</th><th>Typ</th><th>Art.-Nr.</th><th>Bezeichnung</th><th class="n">Menge</th><th class="n">Preis</th><th class="n">Total</th></tr>${R.length?h:'<tr><td colspan="7">Noch keine Apparate aus einer Liste im Plan.</td></tr>'}</table>
-  ${offen.length?`<p style="margin:12px 0 4px"><b>Noch nicht im Plan</b> <span class="sub">(CHF ${chf(so)})</span></p><table>${offen.map(P=>`<tr><td>${esc(P.raum)}</td><td>${esc(TYP[P.typ].n)}</td><td>${esc(P.artnr)}</td><td>${esc(P.bez)}</td><td class="n">${P.menge||1}</td><td class="n">${chf(P.total!=null?P.total:P.preis)}</td><td>${(C.M.rooms||[]).length?`<select data-apput="${esc(P.id)}"><option value="">im Raum platzieren …</option>${C.M.rooms.map(r=>`<option value="${r.id}">${esc(lvName(r.lv)+' · '+r.name)}</option>`).join('')}</select>`:''}</td></tr>`).join('')}</table>`:''}`}
+  ${offen.length?`<p style="margin:12px 0 4px"><b>Noch nicht im Plan</b> <span class="sub">(CHF ${chf(so)})</span></p>${offTab(offen.filter(P=>!TYP[P.typ].zub))}${offen.some(P=>TYP[P.typ].zub)?`<details style="margin-top:6px"><summary class="sub">Zubehör ohne Apparat im Plan: ${offen.filter(P=>TYP[P.typ].zub).length} Positionen</summary>${offTab(offen.filter(P=>TYP[P.typ].zub))}</details>`:''}`:''}`}
+// mod:sennhof: Hauptapparate per Klick setzen, Masszeichnung, Profishop
+function offTab(L){return`<table>${L.map(P=>`<tr><td class="pos">${P.pos!=null?esc(P.pos):''}</td><td>${esc([P.gs,P.raum].filter(Boolean).join(' · '))}</td><td>${esc(TYP[P.typ].n)}</td><td class="a">${profi(P)?`<a href="${esc(profi(P))}" target="_blank" rel="noopener">${esc(P.artnr||'Link')}</a>`:esc(P.artnr)}</td><td>${esc(P.bez)}${mszOf(P)?` <a href="#" data-apl="mz:${esc(P.id)}" class="sub">Masszeichnung</a>`:''}</td><td class="n">${P.menge||1}</td><td class="n">${chf(P.total!=null?P.total:P.preis)}</td>
+ <td>${TYP[P.typ].zub?'':`<button class="ib" data-apl="setz:${esc(P.id)}" title="Danach in den Plan klicken">Setzen</button>`}${!TYP[P.typ].zub&&(C.M.rooms||[]).length?`<select data-apput="${esc(P.id)}"><option value="">im Raum platzieren …</option>${C.M.rooms.map(r=>`<option value="${r.id}">${esc(lvName(r.lv)+' · '+r.name)}</option>`).join('')}</select>`:''}</td></tr>`).join('')}</table>`}
 function listeOeffnen(nurAuf){css();let p=$('#apl');if(p){if(nurAuf)return;p.remove();LOPEN=false;C.RB&&C.RB.render&&C.RB.render();return}LOPEN=true;p=document.createElement('div');p.id='apl';p.innerHTML='<div class="aph"><b>Apparate</b><button data-apl="x" title="Schliessen">×</button></div><div class="apb"></div>';($('#view')||document.body).appendChild(p);
  dropZone(p,fs=>cadDateien(fs));
  p.addEventListener('click',e=>{const b=e.target.closest('[data-apl]');if(b){const a=b.dataset.apl;if(a==='x'){p.remove();LOPEN=false;C.RB&&C.RB.render&&C.RB.render();return}
    if(a==='csv')return exportCsv();if(a==='bz')return exportBz();if(a==='laden')return oeffnen();if(a==='cad')return waehlen('.ifc,.zip',cadDateien);
+   if(a.startsWith('setz:')){e.preventDefault();return setzenStart([a.slice(5)])}if(a.startsWith('mz:')){e.preventDefault();return mszZeigen(prod(a.slice(3)))}// mod:sennhof
    if(a.startsWith('cadok:'))return cadZuordnen(+a.slice(6));if(a.startsWith('cadx:')){CADQ.splice(+a.slice(5),1);renderListe();return}}
   if(e.target.closest('a,select,button'))return;const tr=e.target.closest('[data-apsel]');if(tr){const el=C.findAny(tr.dataset.apsel);if(el){if(el.lv!==C.M.cur){C.M.cur=el.lv}C.select(el.id);C.refresh(false)}}});
  p.addEventListener('change',e=>{const t=e.target;if(t.dataset.apqp!=null){CADQ[+t.dataset.apqp].pid=t.value;return}
@@ -446,7 +519,48 @@ function bzJson(){const {R}=zeilen(),PK=C.pkGet?C.pkGet():{};const pos=R.map(r=>
  return JSON.stringify({format:'bauzentro-kv-1',quelle:'BAUZENTRO CAD – Apparateliste'+(C.M.apparate&&C.M.apparate.quelle?' ('+C.M.apparate.quelle+')':''),projekt:PK.projekt,projnr:PK.projnr,datum:new Date().toISOString().slice(0,10),waehrung:'CHF',mwst:'gemäss Liste',positionen:pos,total:Math.round(pos.reduce((s,p)=>s+(p.betrag||0),0)*100)/100},null,1)}
 async function exportBz(){if(await C.dl(fname('json').replace('.json','_bkp251.json'),bzJson(),'application/json'))C.say('Apparate für BAUZENTRO gespeichert (BKP 251, Format bauzentro-kv-1). Erscheinen auch unter «Kosten nach BKP».')}
 // Kosten nach BKP (mod:austausch): je Produkt eine Zeile BKP 251
-H.kostenZeilen=H.kostenZeilen||[];H.kostenZeilen.push(put=>{const {R}=zeilen();for(const r of R)put('AP:'+r.P.id,'251',('Sanitärapparat '+r.typ+' '+(r.artnr?r.artnr+' ':'')+label(r.P)).trim(),'Stk',r.preis||0,1,[r.e.id])});
+H.kostenZeilen=H.kostenZeilen||[];H.kostenZeilen.push(put=>{const {R}=zeilen();for(const r of R)put('AP:'+r.P.id+':'+r.e.id,'251',('Sanitärapparat '+r.typ+' '+(r.artnr?r.artnr+' ':'')+label(r.P)).trim(),'Stk',r.preis||0,r.menge||1,[r.e.id])});
+
+/* ================= mod:sennhof – Masszeichnungen, Profishop, per Klick setzen ================= */
+// Masszeichnungen-PDF: Zuordnung im Modell (Art.-Nr. → Seite/Ausschnitt), das PDF selbst im Browser (IndexedDB), nicht im Modell
+let MZBUF=null,MZDOC=null;
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('bzcad-sanitas',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdf');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+async function idbPut(k,v){try{const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('pdf','readwrite');t.objectStore('pdf').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch(e){}}
+async function idbGet(k){try{const db=await idb();return await new Promise((ok,no)=>{const q=db.transaction('pdf').objectStore('pdf').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return null}}
+async function mszSpeichern(R,datei){const M=C.M;if(!M.apparate)M.apparate={items:[]};M.apparate.msz={datei,am:new Date().toISOString().slice(0,10),list:R.msz};
+ MZBUF=R.buf.slice(0);MZDOC=null;await idbPut('msz',{datei,buf:R.buf.slice(0)});
+ for(const P of items()){const m=mszOf(P);if(m&&!P.link&&m.link)P.link=m.link}}
+function mszOf(P){const L=C.M&&C.M.apparate&&C.M.apparate.msz&&C.M.apparate.msz.list;if(!L||!P||!P.artnr)return null;const z=ziffern(P.artnr);return z.length>=8?L.find(m=>ziffern(m.artnr)===z)||null:null}
+async function mszDoc(){if(MZDOC)return MZDOC;if(!MZBUF){const o=await idbGet('msz');if(o&&o.buf&&(!C.M.apparate.msz||o.datei===C.M.apparate.msz.datei))MZBUF=o.buf}if(!MZBUF)return null;
+ const lib=await pdfLib();MZDOC=await lib.getDocument({data:new Uint8Array(MZBUF.slice(0)),isEvalSupported:false,standardFontDataUrl:PDFJS.replace(/build\/$/,'standard_fonts/')}).promise;return MZDOC}
+async function mszBild(m){const doc=await mszDoc();if(!doc)return null;const pg=await doc.getPage(m.seite),sc=2.2,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+ const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:g,viewport:vp}).promise;
+ const H=pg.view[3],y0=Math.max(0,(H-m.y0)*sc),y1=Math.min(cv.height,(H-m.y1)*sc),x0=30*sc,x1=cv.width-25*sc,o=document.createElement('canvas');o.width=Math.round(x1-x0);o.height=Math.max(10,Math.round(y1-y0));
+ o.getContext('2d').drawImage(cv,-x0,-y0);return o.toDataURL('image/png')}
+const profi=P=>P?(P.link||(mszOf(P)||{}).link||(/^\d{4} \d{3}\.\d{3}\.\d{3}$/.test(P.artnr||'')?'https://profishop.sanitastroesch.ch/business/search?q='+ziffern(P.artnr):'')):'';
+function profiOeffnen(P){const u=profi(P);if(!u)return C.say('Für «'+label(P)+'» ist kein Link vorhanden.');window.open(u,'_blank','noopener');C.say('Profishop: '+u)}
+async function mszZeigen(P){const m=mszOf(P);css();let o=$('#apmz');if(o)o.remove();
+ if(!m){C.say(C.M.apparate&&C.M.apparate.msz?'Für «'+label(P)+'» steht keine Masszeichnung im geladenen PDF.':'Noch keine Masszeichnungen geladen: Einfügen › Apparateliste laden und das PDF «Masszeichnungen» wählen oder hineinziehen.');return}
+ o=document.createElement('div');o.id='apmz';const u=profi(P);
+ o.innerHTML=`<div><h3>Masszeichnung ${esc(m.artnr)} · ${esc(m.name||P.bez)}</h3><p class="sub" style="margin:0">${esc(C.M.apparate.msz.datei)}, Seite ${m.seite}${P.w&&P.d?' · Grundmass im Plan '+cm(grund(P).w)+'×'+cm(grund(P).d)+' cm':''}</p><div data-mzimg><p>Lade Masszeichnung …</p></div>
+ <div class="btns">${u?`<a class="ib" href="${esc(u)}" target="_blank" rel="noopener" data-approfi>Im Profishop öffnen</a>`:''}<button class="ib" data-mzx>Schliessen</button></div></div>`;document.body.appendChild(o);
+ o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-mzx]'))o.remove()});
+ try{const src=await mszBild(m);const box2=o.querySelector('[data-mzimg]');if(!box2)return;box2.innerHTML=src?`<img src="${src}" alt="Masszeichnung ${esc(m.artnr)}" data-mzok>`:`<p class="warn">Das PDF «${esc(C.M.apparate.msz.datei)}» ist in diesem Browser nicht mehr gespeichert – bitte erneut laden (Einfügen › Apparateliste laden).</p>`}
+ catch(e){const b2=o.querySelector('[data-mzimg]');if(b2)b2.innerHTML=`<p class="warn">Masszeichnung nicht darstellbar: ${esc(e&&e.message||e)}</p>`}}
+// Rechtsklick auf einen Apparat
+H.ctx=H.ctx||[];H.ctx.push((el,id)=>{const e=typeof el==='string'?C.findAny(el):el;if(!e||!/^ZS/.test(e.id||id||''))return[];const P=e.ap&&prod(e.ap);if(!P)return[];
+ const o=[{t:'Masszeichnung ansehen',f:()=>mszZeigen(P)}];if(profi(P))o.push({t:'Im Profishop öffnen',f:()=>profiOeffnen(P)});return o});
+// Hauptapparate per Klick setzen (aus dem Dialog «per Klick in den Plan setzen» oder der Liste «Noch nicht im Plan»)
+let SETZ=null,SETZP=null;
+function setzenStart(ids){ids=ids.filter(id=>prod(id));if(!ids.length)return;SETZ={q:ids};SETZP=null;if(C.viewMode!=='plan'&&C.setView)try{C.setView('plan')}catch(e){}
+ C.say('In den Plan klicken: «'+label(prod(ids[0]))+'» setzen (an der Wand richtet es sich aus).'+(ids.length>1?' Danach '+(ids.length-1)+' weitere.':'')+' Esc bricht ab.')}
+H.down.push((e,p)=>{if(!SETZ||C.viewMode!=='plan'||(e&&e.button>0))return false;const P=prod(SETZ.q[0]);if(!P){SETZ=null;return false}ensureSym(P);
+ const pl=C.SYMB.symPlace(p,{s:'ap_'+P.id,rot:0}),el={id:C.nid('ZS'),lv:C.M.cur,s:'ap_'+P.id,ap:P.id,p:pl.p,rot:pl.rot||0,mir:false};C.M.symb.push(el);SETZ.q.shift();
+ const next=SETZ.q.length?prod(SETZ.q[0]):null;if(!next){SETZ=null;SETZP=null}C.commit();C.select(el.id);C.say(label(P)+' gesetzt.'+(next?' Jetzt «'+label(next)+'» setzen (Esc = fertig).':' Ziehen verschiebt, Leertaste dreht.'));return true});
+H.move.push((e,p)=>{if(!SETZ||C.viewMode!=='plan'||!p)return false;SETZP=p;C.renderPlan();return false});
+H.keys.push((e,k)=>{if(SETZ&&(k==='escape'||e.key==='Escape')){SETZ=null;SETZP=null;C.renderPlan();C.say('Setzen beendet.');return true}return false});
+H.planDraw.push(lv=>{if(!SETZ||!SETZP||!C.SYMB)return'';const P=prod(SETZ.q[0]);if(!P)return'';const pl=C.SYMB.symPlace(SETZP,{s:'ap_'+P.id,rot:0}),G=C.SYMB.geoS({s:'ap_'+P.id,p:pl.p,rot:pl.rot||0,mir:false});
+ return'<g pointer-events="none" data-apsetz="1">'+G.L.map(l=>`<path d="${l.pts.map((q,i)=>(i?'L':'M')+C.P(q)).join('')}${l.zu?'Z':''}" fill="none" stroke="#0a84ff" stroke-width="${C.lw(l.thin?.13:.25)}"/>`).join('')+'</g>'});
 
 /* ================= Anmeldung ================= */
 const IC='<path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 15h5"/><circle cx="17.5" cy="17.5" r="3" fill="#fff"/><path d="M16 17.5h3M17.5 16v3"/>';

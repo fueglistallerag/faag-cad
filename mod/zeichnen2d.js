@@ -183,7 +183,7 @@ function drawZ(e,isS){const col=colOf(e,isS);let o='';
 function drawS(e,isS){const G=geoS(e),col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */let o=`<g data-sym="${e.s}">`;
  o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
  for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
-  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${col}" stroke-width="${C.lw(l.thin?.13:.25)}"${da} stroke-linejoin="round" pointer-events="none"/>`}
+  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${col}" stroke-width="${C.lw(l.thin?.13:.25)}"${da||(l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
  for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}
  return o+'</g>'}
 const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
