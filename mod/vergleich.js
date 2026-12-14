@@ -158,7 +158,7 @@ function wire(){
   bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up)});
  // 2D: Rad = Zoom zur Maus, ziehen = verschieben, Klick = aktiv
  svg2.addEventListener('wheel',e=>{e.preventDefault();const r=svg2.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,W=r.width,H=r.height;
-  const p=pvB(),f=Math.exp(-e.deltaY*.0015),x=p.cx+(mx-W/2)/p.s,y=p.cy-(my-H/2)/p.s;p.s=Math.max(4,Math.min(200000,p.s*f));p.cx=x-(mx-W/2)/p.s;p.cy=y+(my-H/2)/p.s;moved()},{passive:false});
+  const p=pvB(),f=(window.__wheelF?window.__wheelF(e):Math.exp(-e.deltaY*.0015)),x=p.cx+(mx-W/2)/p.s,y=p.cy-(my-H/2)/p.s;p.s=Math.max(4,Math.min(200000,p.s*f));p.cx=x-(mx-W/2)/p.s;p.cy=y+(my-H/2)/p.s;moved()},{passive:false});
  let dn=null;
  pane.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,b:e.button,m:false};if(V.b.v!=='d3'&&(e.button===0||e.button===1)){pane.setPointerCapture(e.pointerId);const p=pvB();dn.cx=p.cx;dn.cy=p.cy;dn.s=p.s}});
  pane.addEventListener('pointermove',e=>{if(!dn)return;if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>4)dn.m=true;if(V.b.v==='d3'||dn.cx===undefined||!dn.m)return;

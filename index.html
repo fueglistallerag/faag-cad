@@ -1048,7 +1048,9 @@ function hitId(e){const el=document.elementFromPoint(e.clientX,e.clientY);const 
 let panSt=null;
 const evW=e=>{const r=svg.getBoundingClientRect();return S2W(e.clientX-r.left,e.clientY-r.top)};
 svg.addEventListener('contextmenu',e=>e.preventDefault());
-svg.addEventListener('wheel',e=>{e.preventDefault();const p=evW(e),f=Math.exp(-e.deltaY*.0015);pv.s=Math.max(4,Math.min(200000,pv.s*f));const q=evW(e);pv.cx+=p[0]-q[0];pv.cy+=p[1]-q[1];renderPlan()},{passive:false});
+// mod:zoom Mausrad normalisieren: Zeilen-/Seitenmodus (Firefox, manche Büromäuse) und kleine Schritte; je Raste mind. ~12 %
+const wheelF=e=>{let d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(!d)return 1;if(Math.abs(d)<80&&!e.ctrlKey&&Number.isInteger(e.deltaY)&&e.deltaMode!==0)d=Math.sign(d)*80;d=Math.max(-600,Math.min(600,d));return Math.exp(-d*.0015)};window.__wheelF=wheelF;
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=evW(e),f=wheelF(e);pv.s=Math.max(4,Math.min(200000,pv.s*f));const q=evW(e);pv.cx+=p[0]-q[0];pv.cy+=p[1]-q[1];renderPlan()},{passive:false});
 svg.addEventListener('pointerdown',e=>{
  if(viewMode!=='layout'&&HOOKS.down.some(f=>f(e,evW(e))))return;
  const edg=e.target.closest&&e.target.closest('[data-ed]');if(edg&&e.button===0){e.preventDefault();openEd(edg.dataset.ed,edg);return}
@@ -1793,7 +1795,7 @@ svg.addEventListener('pointermove',e=>{if(viewMode!=='layout')return;e.stopImmed
  else{LPV.ox=LD.o0[0]+e.clientX-LD.c0[0];LPV.oy=LD.o0[1]+e.clientY-LD.c0[1];renderPlan()}},true);
 svg.addEventListener('pointerup',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();if(LD&&LD.vp&&LD.moved){commit()}LD=null},true);
 svg.addEventListener('dblclick',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();const S=shCur(),tg=e.target.closest&&e.target.closest('[data-vp]');if(S&&tg)openVP(S.vps[+tg.dataset.vp])},true);
-svg.addEventListener('wheel',e=>{if(viewMode!=='layout')return;e.preventDefault();e.stopImmediatePropagation();const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,p=lmm(e),f=Math.exp(-e.deltaY*.0015);LPV.s=Math.max(.2,Math.min(60,LPV.s*f));LPV.ox=mx-p[0]*LPV.s;LPV.oy=my-p[1]*LPV.s;renderPlan()},{capture:true,passive:false});
+svg.addEventListener('wheel',e=>{if(viewMode!=='layout')return;e.preventDefault();e.stopImmediatePropagation();const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,p=lmm(e),f=wheelF(e);LPV.s=Math.max(.2,Math.min(60,LPV.s*f));LPV.ox=mx-p[0]*LPV.s;LPV.oy=my-p[1]*LPV.s;renderPlan()},{capture:true,passive:false});
 svg.addEventListener('dragover',e=>{if(viewMode==='layout'){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
 svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^([lsa]|sit|det|abw):/.test(v))return;/* mod:gelaende */if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
 /* ---------- Export ---------- */
