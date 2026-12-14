@@ -50,7 +50,7 @@ ok(/Total/.test(r.t)&&/m³/.test(r.t),'Kubisch: Tabelle mit Total m³');ok(r.ban
 r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='hang');CAD.M.curSheet=S.id;CAD.renderPlan();return{t:document.querySelector('#svg [data-nwblatt]').textContent,l:document.querySelectorAll('#svg [data-nwhang]').length,pr:document.querySelectorAll('#svg [data-nwprof]').length,g:document.querySelectorAll('#svg [data-nwgeb]').length}});
 ok(/Reduktion der Gesamthöhe um 0.50 m/.test(r.t)&&/höchster Punkt/.test(r.t)&&r.l===4&&r.pr===4&&r.g===1,'Hangneigung-Blatt: 4 Linien, 4 Profile, Schluss «Reduktion 0.50 m»');
 r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='bg');CAD.M.curSheet=S.id;CAD.renderPlan();return{p:document.querySelectorAll('#svg [data-nwpkt]').length,st:document.querySelectorAll('#svg [data-nwstange]').length,t:document.querySelector('#svg [data-nwblatt]').textContent}});
-ok(r.p>=8&&r.st>=r.p*2&&/Profilpunkte Baugespann/.test(r.t),'Baugespann: Punkte im Grundriss, Stangen in den Fassaden, Liste');
+ok(r.p>=8&&r.st>=8&&/Profilpunkte Baugespann/.test(r.t),'Baugespann: Punkte im Grundriss, Stangen in den Fassaden, Liste');
 
 // 3) Nachweis öffnen, Bonus anklicken → zulässige Fläche steigt
 await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(600);
@@ -90,6 +90,17 @@ await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
 await ev(()=>{CAD.WT.AW50={name:'AW 50',kurz:'AW 50',layers:[['mauer',.2],['daemm',.3]],putz:[.015,.01]};CAD.M.walls.filter(w=>w.lv==='EG'&&w.type==='AW36').forEach(w=>w.type='AW50');CAD.commit()});await p.waitForTimeout(300);
 r=await ev(()=>{const g=CAD.NW.levelGeo('EG');return{GF:g.GF,AG:g.AG,cap:g.cap.length,m:document.querySelectorAll('#svg [data-nw35]').length}});
 ok(r.cap===4&&r.AG<r.GF-5&&r.m===4,'Aussenwand 50 cm: AZ-Umriss bei 35 cm, 4 Marken «35» ('+r.AG.toFixed(2)+' < '+r.GF.toFixed(2)+')');
+// AZ-Fläche liegt über Wänden und Raumstempeln (zuletzt gezeichnet)
+r=await ev(()=>{CAD.NW.openNW('az.EG');return new Promise(res=>setTimeout(()=>{const k=[...document.querySelectorAll('#svg > *')],i=k.findIndex(n=>n.matches('[data-nw="az"]'));res({i,n:k.length,fl:!!document.querySelector('#svg [data-nw="az"] [data-nw="az-fl"]')})},400))});
+ok(r.i>=r.n-3&&r.fl,'AZ-Fläche über allem (Wände, Raumstempel) '+JSON.stringify(r));
+// Satteldach: Dachgeschoss bis Dachhaut in der kubischen Berechnung, im Schnitt als Profil
+r=await ev(()=>{CAD.M.roof={...CAD.ROOFDEF,typ:'sattel',neig:35,first:'x'};CAD.commit();const K=CAD.NW.kubCalc(),d=K.rows.find(x=>x.l.id==='DACH');return d&&{V:d.V,h:d.h,GF:d.g.GF}});console.log(JSON.stringify(r));
+ok(r&&r.V>50&&r.h>1&&r.h<4,'Dachgeschoss mit ganzer Schräge gerechnet: '+(r&&r.V.toFixed(1))+' m³');
+await p.click('[data-pb="nwv:kubs.A"]');await p.waitForTimeout(600);ok(await ev(()=>document.querySelectorAll('#svg [data-nwdach]').length===1),'Schnitt: Dachgeschoss als Dachprofil');
+await p.click('[data-pb="nwv:bga.nord"]');await p.waitForTimeout(600);
+r=await ev(()=>{const L=[...document.querySelectorAll('#svg [data-nwlab]')].map(n=>n.getBoundingClientRect());let ov=0;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)ov++}return{n:L.length,ov,t:[...document.querySelectorAll('#svg [data-nwlab]')].map(n=>n.textContent)}});console.log(JSON.stringify(r));
+ok(r.n>=2&&r.ov===0&&r.t.some(t=>/\//.test(t)),'Baugespann Fassade: Stangen am gleichen Ort zusammengefasst, Beschriftungen ohne Überlappung');
+await p.screenshot({path:'/tmp/nw-bga.png'});
 // Prüfliste zeigt die Nachweise
 r=await ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).map(x=>x[1]).join(' | '));
 ok(/Nachweis AZ/.test(r)&&/Hangneigung/.test(r),'Prüfung: Ergebnis AZ und Hangneigung');

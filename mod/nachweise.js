@@ -77,10 +77,12 @@ function atCalc(){const L=lvs(),i=L.findIndex(l=>levelKind(l)==='AT');if(i<1)ret
  // Rückversetzung (§ 25 Abs. 1bis): je Kante des Geschosses darunter der kleinste Abstand der Attika; eine Längs- oder Breitseite mind. Attikahöhe
  let best=0,bk=-1;const P=vg.gf||[];for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length],u=sub(b,a),Lk=len(u);if(Lk<2)continue;const n=[-u[1]/Lk,u[0]/Lk];const ds=(at.gf||[]).map(q=>Math.abs(dot(sub(q,a),n)));const d=ds.length?Math.min(...ds):0;if(d>best){best=d;bk=k}}
  const h=L[i].h;return{at,vg,lo,vgA,lAt:L[i],lVg:L[i-1],max,ok:at.GF<=max+1e-6,rv:best,rvOk:best>=h-.005,h,kante:bk}}
+// Volumen unter der Dachhaut über z0 (Raster 20 cm über die Geschossfläche aussen)
+function dachVol(P,z0,RG){if(!P||P.length<3)return null;const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),st=.2;let V=0,zMax=z0;for(let x=Math.min(...xs)+st/2;x<Math.max(...xs);x+=st)for(let y=Math.min(...ys)+st/2;y<Math.max(...ys);y+=st){if(!C.inPoly([x,y],P))continue;const z=RG.zAt(x,y);if(z!=null&&z>z0){V+=(z-z0)*st*st;if(z>zMax)zMax=z}}return{V,zMax}}
 function kubCalc(){const s=S(),L=lvs(),RG=C.roofGeo(),out=[];L.forEach((l,i)=>{const g=levelGeo(l.id);let z0=l.z,z1=l.z+l.h,notiz='OK FB bis OK FB';
   if(i===0){z0=l.z-(+s.bp||0);notiz='UK Bodenplatte bis OK FB'}if(i===L.length-1){if(RG&&RG.typ==='flach'&&RG.zTop!=null){z1=RG.zTop;notiz=(i===0?'UK Bodenplatte':'OK FB')+' bis OK Dach'}else{z1=l.z+l.h;notiz=(i===0?'UK Bodenplatte':'OK FB')+' bis OK Decke'}}
   out.push({l,g,h:z1-z0,z0,z1,V:g.GF*(z1-z0),notiz})});
- if(RG&&RG.typ==='sattel'){const top=L[L.length-1],g=levelGeo(top.id),zF=RG.zF!=null?RG.zF:top.z+top.h,hR=(RG.zTop||zF)-zF;if(hR>0)out.push({l:{id:'DACH',name:'Dachraum'},g,h:hR/2,z0:zF,z1:RG.zTop,V:g.GF*hR/2,notiz:'Satteldach: Fläche × halbe Firsthöhe'})}
+ if(RG&&RG.typ!=='flach'&&RG.zAt){const top=L[L.length-1],g=levelGeo(top.id),z0=top.z+top.h,d=dachVol(g.gf,z0,RG);if(d&&d.V>.01)out.push({l:{id:'DACH',name:'Dachgeschoss'},g,h:d.V/g.GF,z0,z1:d.zMax,V:d.V,dach:true,notiz:'OK Decke bis Dachhaut, ganze Schräge (SIA 416), h = mittlere Höhe'})}
  return{rows:out,V:out.reduce((a,r)=>a+r.V,0)}}
 // Hangneigung: Linien in Fallrichtung über die Parzelle, Terrain vereinfacht von Grenze zu Grenze (Vorlage 822 BP 008)
 function hangKind(){const g=gel();if(g.mass&&g.tp&&g.tp[g.mass]&&g.tp[g.mass].length>2)return g.mass;for(const k of ['urs','gew','neu'])if(g.tp&&g.tp[k]&&g.tp[k].length>2)return k;return null}
@@ -129,27 +131,36 @@ const fs=mm=>Math.max(8,C.T(mm));
 const txt=(p,s,h,o='')=>`<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs(h)}" font-family="${C.FONT}" ${o}>${esc(s)}</text>`;
 function kubCol(l){const k=levelKind(l);if(k==='UG')return FARB_KUB.UG;const vg=lvs().filter(x=>levelKind(x)!=='UG'),i=vg.indexOf(l);return FARB_KUB[Math.min(5,Math.max(0,i))]}
 function azCol(l){const vg=lvs().filter(x=>levelKind(x)!=='UG'),i=Math.max(0,vg.indexOf(l));return FARB_AZ[i%FARB_AZ.length]}
-C.HOOKS.planUnder.push(lv=>{if(!NWR||NWR.lv!==lv)return'';const l=C.lvOf(lv),g=levelGeo(lv);
- if(NWR.art==='az'){const A=azCalc(),r=A.rows.find(x=>x.l.id===lv),col=r&&r.zaehlt?azCol(l):'#e6e6e6';let o=g.agfP?`<polygon points="${PLs(g.agfP)}" fill="${col}"/>`:'';g.abz.forEach(a=>{o+=`<polygon points="${PLs(a.poly)}" fill="#fff"/>`});return`<g data-nw="az-fl">${o}</g>`}
- if(NWR.art==='ga'||NWR.art==='kub'){const col=NWR.art==='ga'?'#7a1046':kubCol(l);return g.gf?`<g data-nw="${NWR.art}-fl"><polygon points="${PLs(g.gf)}" fill="${col}" fill-opacity="${NWR.art==='ga'?.85:.75}"/></g>`:''}
- return''});
-C.HOOKS.planDraw.push(lv=>{if(!NWR||NWR.lv!==lv)return'';const l=C.lvOf(lv),g=levelGeo(lv),sw=C.lw(.5);let o='';
- if(NWR.art==='az'){const A=azCalc(),r=A.rows.find(x=>x.l.id===lv);if(g.agfP)o+=`<polygon points="${PLs(g.agfP)}" fill="none" stroke="${VIOL}" stroke-width="${sw}"/>`;g.abz.forEach(a=>{o+=`<polygon points="${PLs(a.poly)}" fill="none" stroke="${VIOL}" stroke-width="${C.lw(.35)}"/>`});
-  g.cap.forEach(c=>{o+=txt(C.W2S(c.p),'35',1.8,`fill="${GRUEN}" text-anchor="middle" data-nw35="1"`)});
-  const c=labelAt(g.agfP||g.gf);if(c){o+=txt(c,l.name,3.2,'text-anchor="middle"')+txt([c[0],c[1]+fs(3)],r&&r.zaehlt?m2(g.agf):'zählt nicht zur Ausnützung',2.2,'text-anchor="middle"')}
+// Fläche über allem (Christian 14.12.2026: violette Fläche über Wände und Raumstempel, keine weissen Aussparungen)
+function nwOver(lv){const l=C.lvOf(lv),g=levelGeo(lv),sw=C.lw(.5);let o='';
+ if(NWR.art==='az'){const A=azCalc(),r=A.rows.find(x=>x.l.id===lv),col=r&&r.zaehlt?azCol(l):'#cfcfcf';
+  if(g.agfP)o+=`<g data-nw="az-fl"><polygon points="${PLs(g.agfP)}" fill="${col}" fill-opacity=".55" stroke="none"/></g>`;
+  if(g.agfP)o+=`<polygon points="${PLs(g.agfP)}" fill="none" stroke="${VIOL}" stroke-width="${sw}"/>`;
+  g.abz.forEach(a=>{const c=labelAt(a.poly);o+=`<polygon points="${PLs(a.poly)}" fill="#fff" fill-opacity=".8" stroke="${VIOL}" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"/>`;if(c&&a.A>2)o+=txt([c[0],c[1]+fs(4)],(a.name||'')+' – nicht angerechnet',1.8,'text-anchor="middle" fill="#555"')});
+  g.cap.forEach(c=>{o+=txt(C.W2S(c.p),'35',1.8,`fill="${GRUEN}" text-anchor="middle" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="2" data-nw35="1"`)});
+  const c=labelAt(g.agfP||g.gf);if(c){const ps='paint-order="stroke" stroke="#fff" stroke-width="3"';o+=txt([c[0],c[1]-fs(5)],l.name,3.2,'text-anchor="middle" font-weight="700" '+ps)+txt([c[0],c[1]-fs(1.8)],r&&r.zaehlt?'aGF '+m2(g.agf)+' (Wände bis 35 cm)':'zählt nicht zur Ausnützung',2.2,'text-anchor="middle" '+ps)}
   return`<g data-nw="az">${o}</g>`}
- if(NWR.art==='ga'||NWR.art==='kub'){if(g.gf)o+=`<polygon points="${PLs(g.gf)}" fill="none" stroke="${VIOL}" stroke-width="${sw}"/>`;const c=labelAt(g.gf);if(c)o+=txt(c,(NWR.art==='ga'?'Geschossfläche ':'Fläche ')+l.name,3.2,'text-anchor="middle" fill="#fff" paint-order="stroke" stroke="#000" stroke-width="2"')+txt([c[0],c[1]+fs(3)],m2(g.GF),2.4,'text-anchor="middle" fill="#fff" paint-order="stroke" stroke="#000" stroke-width="2"');return`<g data-nw="${NWR.art}">${o}</g>`}
- return''});
+ if(NWR.art==='ga'||NWR.art==='kub'){const col=NWR.art==='ga'?'#7a1046':kubCol(l);if(!g.gf)return'';o+=`<g data-nw="${NWR.art}-fl"><polygon points="${PLs(g.gf)}" fill="${col}" fill-opacity="${NWR.art==='ga'?.55:.5}" stroke="${VIOL}" stroke-width="${sw}"/></g>`;
+  const c=labelAt(g.gf);if(c)o+=txt(c,(NWR.art==='ga'?'Geschossfläche ':'Fläche ')+l.name,3.2,'text-anchor="middle" fill="#fff" paint-order="stroke" stroke="#000" stroke-width="2"')+txt([c[0],c[1]+fs(3)],m2(g.GF),2.4,'text-anchor="middle" fill="#fff" paint-order="stroke" stroke="#000" stroke-width="2"');return`<g data-nw="${NWR.art}">${o}</g>`}
+ return''}
+C.HOOKS.planPost=C.HOOKS.planPost||[];C.HOOKS.planPost.push(lv=>{if(!NWR||!['az','ga','kub'].includes(NWR.art))return;try{const o=nwOver(NWR.lv);if(o)C.svg.insertAdjacentHTML('beforeend',o)}catch(e){console.warn(e)}});
 function labelAt(P){if(!P||P.length<3)return null;const x=P.map(q=>q[0]),y=P.map(q=>q[1]);let c=[(Math.min(...x)+Math.max(...x))/2,(Math.min(...y)+Math.max(...y))/2];if(!C.inPoly(c,P))c=P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);return C.W2S(c)}
 // Schnitt/Fassade: Volumen je Geschoss (kubisch) oder Profilstangen (Baugespann)
 C.HOOKS.elevDraw.push(D=>{if(!NWR||!D||!D.E)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
  if(NWR.art==='kubs'){const K=kubCalc();K.rows.forEach(r=>{if(!r.g.gf)return;let us;if(E.cut){us=[];const P=r.g.gf;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}}else us=r.g.gf.map(U);if(us.length<2)return;
   const u0=Math.min(...us),u1=Math.max(...us),A=C.W2S([u0,r.z1]),B=C.W2S([u1,r.z0]),col=r.l.id==='DACH'?'#8fd14f':kubCol(r.l);
+  if(r.dach){const RG=C.roofGeo(),n=60,pr=[];for(let k=0;k<=n;k++){const u=u0+(u1-u0)*k/n,q=add(E.O,mul(E.u,u)),z=RG.zAt(q[0],q[1]);pr.push([u,Math.max(r.z0,z!=null?z:r.z0)])}
+   const pts=[[u0,r.z0],...pr,[u1,r.z0]].map(q=>C.W2S(q)),c=C.W2S([(u0+u1)/2,r.z0+(Math.max(...pr.map(q=>q[1]))-r.z0)/3]);o+=`<polygon points="${pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="${col}" fill-opacity=".55" stroke="${VIOL}" stroke-width="${C.lw(.35)}" data-nwdach="1"/>`+txt(c,'Fläche '+r.l.name+' · '+m3(r.V),2.2,'text-anchor="middle"');return}
   o+=`<rect x="${A[0].toFixed(1)}" y="${A[1].toFixed(1)}" width="${(B[0]-A[0]).toFixed(1)}" height="${(B[1]-A[1]).toFixed(1)}" fill="${col}" fill-opacity=".55" stroke="${VIOL}" stroke-width="${C.lw(.35)}"/>`+txt([(A[0]+B[0])/2,(A[1]+B[1])/2],'Fläche '+r.l.name+' · h '+f2(r.h),2.2,'text-anchor="middle"')});return`<g data-nw="kubs">${o}</g>`}
- if(NWR.art==='bga'){const B=bgCalc();B.pts.forEach(x=>{const u=U(x.p),z0=x.ter!=null?x.ter:Math.min(0,x.z-.0),A=C.W2S([u,z0]),T=C.W2S([u,x.z]);
-  o+=`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${T[0].toFixed(1)}" y2="${T[1].toFixed(1)}" stroke="${GRUEN}" stroke-width="${C.lw(.5)}" data-nwstange="${x.nr}"/>`+txt([T[0]-fs(.6),T[1]-fs(2.4)],x.art,1.6,`fill="${GRUEN}"`)+txt([T[0]-fs(.6),T[1]-fs(.6)],x.nr,1.6,`fill="${GRUEN}"`);
-  if(x.hT!=null)o+=`<text transform="translate(${(A[0]+fs(1.4)).toFixed(1)} ${((A[1]+T[1])/2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="${fs(1.8)}" font-family="${C.FONT}" fill="${GRUEN}">${f2(x.hT)}</text>`});
-  const top=B.pts.reduce((a,x)=>x.z>a.z?x:a,{z:-1e9});if(top.p){const T=C.W2S([U(top.p),top.z]);o+=txt([T[0],T[1]-fs(4.5)],f2(top.abs),2.6,`text-anchor="middle" fill="${GRUEN}"`)}return`<g data-nw="bga">${o}</g>`}
+ if(NWR.art==='bga'){const B=bgCalc(),grp=[];B.pts.forEach(x=>{const u=U(x.p);let g=grp.find(q=>Math.abs(q.u-u)<.05);if(!g){g={u,xs:[]};grp.push(g)}g.xs.push(x)});
+  grp.forEach(gr=>{const x=gr.xs.reduce((a,q)=>q.z>a.z?q:a),u=gr.u,z0=x.ter!=null?x.ter:Math.min(0,x.z),A=C.W2S([u,z0]),T=C.W2S([u,x.z]);
+  // eine Stange je Lage in der Fassade, Nummern der verdeckten dahinter mit «/»; tiefere Punkte als Marke an derselben Stange
+  const lab=[...new Set(gr.xs.filter(q=>Math.abs(q.z-x.z)<.01).map(q=>q.art))].join('/')+' '+gr.xs.filter(q=>Math.abs(q.z-x.z)<.01).map(q=>q.nr).join('/');
+  o+=`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${T[0].toFixed(1)}" y2="${T[1].toFixed(1)}" stroke="${GRUEN}" stroke-width="${C.lw(.5)}" data-nwstange="${x.nr}"/>`+
+   `<text transform="translate(${(T[0]-fs(.8)).toFixed(1)} ${(T[1]+fs(1)).toFixed(1)}) rotate(-90)" text-anchor="end" font-size="${fs(1.7)}" font-family="${C.FONT}" fill="${GRUEN}" paint-order="stroke" stroke="#fff" stroke-width="2.5" data-nwlab="1">${esc(lab)}</text>`;
+  gr.xs.filter(q=>q.z<x.z-.01).forEach(q=>{const M=C.W2S([u,q.z]);o+=`<line x1="${(M[0]-fs(1)).toFixed(1)}" y1="${M[1].toFixed(1)}" x2="${(M[0]+fs(1)).toFixed(1)}" y2="${M[1].toFixed(1)}" stroke="${GRUEN}" stroke-width="${C.lw(.35)}"/>`+txt([M[0]+fs(1.3),M[1]-fs(.4)],q.art+' '+q.nr,1.5,`fill="${GRUEN}" paint-order="stroke" stroke="#fff" stroke-width="2.5"`)});
+  if(x.hT!=null)o+=`<text transform="translate(${(A[0]+fs(1.4)).toFixed(1)} ${((A[1]+T[1])/2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="${fs(1.8)}" font-family="${C.FONT}" fill="${GRUEN}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${f2(x.hT)}</text>`});
+  const top=B.pts.reduce((a,x)=>x.z>a.z?x:a,{z:-1e9});if(top.p){const T=C.W2S([U(top.p),top.z]);o+=txt([T[0]+fs(1.5),T[1]-fs(1)],f2(top.abs)+' m ü. M.',2.2,`fill="${GRUEN}" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3"`)}return`<g data-nw="bga">${o}</g>`}
  return''});
 
 // AZ Situation: Parzelle, Zukauf grün schraffiert und beschriftet, Gebäude
