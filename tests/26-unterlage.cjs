@@ -77,7 +77,7 @@ await p.waitForSelector('image[data-ul]');if(!await p.isVisible('#ulp .warn'))fa
 {const a=await ev(()=>{const u=UNTERLAGE.cur();return [UNTERLAGE.F2M(u,[262,-326]),UNTERLAGE.F2M(u,[262,-1755])]});await p.click('[data-u="mass"]');for(const q of a){const s=await scr(q);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(80)}
  await p.fill('#ul_len','10.96');await p.click('[data-u="len"]')}
 await p.click('[data-u="erk"]');await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:15000});
-const di=await ev(()=>({w:UNTERLAGE.det.walls.length,aw:UNTERLAGE.det.walls.filter(w=>w.type.startsWith('AW')).length,o:UNTERLAGE.det.open.length,t:UNTERLAGE.det.walls.map(w=>Math.round(w.t*100))}));
+const di=await ev(()=>({w:UNTERLAGE.det.walls.length,aw:UNTERLAGE.det.walls.filter(w=>w.ext).length,o:UNTERLAGE.det.open.length,t:UNTERLAGE.det.walls.map(w=>Math.round(w.t*100))}));
 console.log('erkannt Bild',JSON.stringify(di));if(process.env.DBG)console.log(await ev(()=>JSON.stringify(UNTERLAGE.det.walls.map(w=>[w.a.map(x=>+x.toFixed(2)),w.b.map(x=>+x.toFixed(2)),w.t,w.type]))));if(di.w<8||di.aw<3||di.o<3)fail('Bild: zu wenig erkannt');
 await p.screenshot({path:'/tmp/cadtest-unterlage-3.png'});
 await p.click('[data-u="ok"]');await p.waitForTimeout(300);const n2=await W();console.log('Bild übernommen',n2);if(n2[0]<8)fail('Bild übernehmen');

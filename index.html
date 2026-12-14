@@ -933,7 +933,7 @@ let chains=true,fbs=true;
 function autoDims(lv){const e=extents(lv);if(!e)return'';let s='';
  const sides=[{n:[0,-1],ax:0,pos:e[1]},{n:[0,1],ax:0,pos:e[3]},{n:[-1,0],ax:1,pos:e[0]},{n:[1,0],ax:1,pos:e[2]}];
  for(const S of sides){const t1=[],t2=[],hs=new Map();
-  for(const w of M.walls){if(w.lv!==lv||w.bg/* mod:kontext Bogenstücke nicht einzeln vermassen */||!WT[w.type].layers.some(l=>l[0]==='daemm'))continue;const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length;
+  for(const w of M.walls){if(w.lv!==lv||w.bg/* mod:kontext Bogenstücke nicht einzeln vermassen */||!(WT[w.type].aw/* Bestand aus Plan */||WT[w.type].layers.some(l=>l[0]==='daemm')))continue;const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length;
    if(dot(mul(I.n,-1),S.n)<0.99)continue;const f=I.d[n],ax=q=>q[S.ax];const A=pt(I,E[0].lay[n-1][1],f),B=pt(I,E[1].lay[n-1][1],f);
    t2.push(ax(A),ax(B));t1.push(ax(A),ax(B));
    const fm2=I.d[I.core+1];for(const o of opsOf(w)){const a=ax(pt(I,o.t-o.w/2,fm2)),b=ax(pt(I,o.t+o.w/2,fm2));t1.push(a,b);hs.set(Math.round((a+b)*500),o)}}
@@ -1095,7 +1095,7 @@ function dimMove(p){if(!dimPlace)return;const D=dimPlace;if(!D.fixed){const xs=D
  const n=[-D.dir[1],D.dir[0]],o=Math.round(dot(p,n)/gs())*gs();D.base=mul(n,o);preview={type:'chain'}}
 // Wand quer verschieben: angeschlossene Wandenden, Öffnungen und Raumecken wandern mit
 // mod:waende2 – Öffnungen in anderen Wänden bleiben (nur mit Alt wandern sie mit); an Ecken/Anschlüssen gleitet die Wand der anderen Wand entlang, statt sie mitzuziehen
-const isAW=w=>/^AW/.test(w.type)||(WT[w.type]&&WT[w.type].layers.some(l=>l[0]==='daemm'));// mod:waende2
+const isAW=w=>/^AW/.test(w.type)||(WT[w.type]&&(WT[w.type].aw||WT[w.type].layers.some(l=>l[0]==='daemm')));// mod:waende2
 function wallDragStart(w,p,all){joints();const I=infC.get(w.id);
  const ends=[],at={a:[],b:[]};for(const o of M.walls){if(o===w||o.lv!==w.lv)continue;for(const k of ['a','b']){const q=o[k],rel=sub(q,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<0.012&&al>-0.012&&al<I.L+0.012){const e={o,k,q0:[...q],t0:M.open.filter(x=>x.wall===o.id).map(x=>[x,x.t])};if(al<0.012)at.a.push(e);else if(al>I.L-0.012)at.b.push(e);else ends.push(e)}}}
  // mod:waende2 Ecke: andere Wand zieht nur mit bei einfacher Ecke gleicher Art (aussen/innen) oder in Verlängerung, sonst gleitet diese Wand
