@@ -1323,7 +1323,7 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
  const t=W2S([(u0+u1)/2,-1.2]);o+=`<text class="hint" x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
  o+=sheetSvg([(u0+u1)/2,D.zTop/2],u1-u0+4,D.zTop+3,D.E.title.replace('–','-'),false);
  for(const f of HOOKS.elevDraw)o+=f(D)||'';
- svg.innerHTML=o;$('#plbl').textContent=D.E.title+' · 1:'+scale+(M.av!=='Basis'?' · Variante '+M.av:'')}
+ svg.innerHTML=o;for(const f of HOOKS.elevAfter||[])try{f(D)}catch(e){console.warn(e)}/* mod:koten Nachbearbeitung: Texte entflechten */$('#plbl').textContent=D.E.title+' · 1:'+scale+(M.av!=='Basis'?' · Variante '+M.av:'')}
 function fitPlan(){const e=extents(M.cur)||[0,0,10,8];for(const x of M.axes||[])for(const q of [x.a,x.b]){e[0]=Math.min(e[0],q[0]-.8);e[1]=Math.min(e[1],q[1]-.8);e[2]=Math.max(e[2],q[0]+.8);e[3]=Math.max(e[3],q[1]+.8)}/* mod:raster Achsraster mit Kreisen und Masskette ins Bild */const Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;pv.cx=(e[0]+e[2])/2;pv.cy=(e[1]+e[3])/2;pv.s=Math.min(Wd/(e[2]-e[0]+3.5),Hd/(e[3]-e[1]+3.5))}
 
 /* ---------- 3D ---------- */
