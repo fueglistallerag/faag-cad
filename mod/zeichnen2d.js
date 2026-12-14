@@ -150,17 +150,19 @@ function symGrips(s){const S=SYM[s.s];if(!S)return'';const [w,d]=symSize(s),X=sy
  const g1=C.W2S(add(X([w/2,d]),mul(fr,k)));let o=`<g class="grip" data-zg="rot" style="cursor:grab"><title>Klick = 90° drehen, ziehen = frei drehen (15°-Schritte, Alt = frei)</title><circle cx="${g1[0]}" cy="${g1[1]}" r="9" fill="#fff" stroke="#0a84ff" stroke-width="2"/><path d="M${g1[0]-4.5} ${g1[1]+1.5}A4.8 4.8 0 1 1 ${g1[0]+1.5} ${g1[1]+4.6}" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/><path d="M${g1[0]+1.5} ${g1[1]+1.6}l0 3.2 3 .2" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/></g>`;
  if(!S.sy&&!S.el){const g2=C.W2S(add(X([w,d/2]),mul(ri,k)));o+=`<g class="grip" data-zg="mir" style="cursor:pointer"><title>Spiegeln (links/rechts)</title><circle cx="${g2[0]}" cy="${g2[1]}" r="9" fill="#fff" stroke="#0a84ff" stroke-width="2"/><path d="M${g2[0]} ${g2[1]-6}v12M${g2[0]-2} ${g2[1]-4}l-4 4 4 4zM${g2[0]+2} ${g2[1]-4}l4 4-4 4z" fill="#0a84ff" stroke="#0a84ff" stroke-width="1" pointer-events="none"/></g>`}
  return o}
+C.Z2LIB={LA,SCH};// mod:plankopf2 Linienstile/Füllmuster erweiterbar
 C.SYMB={SYM,geoS,symSize,symXf,symPlace,symCol,get symMir(){return symMir}};// mod:symbole – für mod/symbole.js
 const symMir=el=>{const S=SYM[el.s]||{};if(S.sy){C.say((S.n||'Symbol')+' ist symmetrisch – Spiegeln ändert nichts. Drehen: Pfeil am Symbol.');return false}el.mir=!el.mir;return true};
 
 /* ---------- Zeichnen ---------- */
-function dash(la){const T=C.T;return la==='strich'?` stroke-dasharray="${T(3).toFixed(2)} ${T(1.5).toFixed(2)}"`:la==='strichpunkt'?` stroke-dasharray="${T(6).toFixed(2)} ${T(1).toFixed(2)} ${T(.4).toFixed(2)} ${T(1).toFixed(2)}"`:''}
+function dash(la){const T=C.T;return la==='strich'?` stroke-dasharray="${T(3).toFixed(2)} ${T(1.5).toFixed(2)}"`:la==='strichpunkt'?` stroke-dasharray="${T(6).toFixed(2)} ${T(1).toFixed(2)} ${T(.4).toFixed(2)} ${T(1).toFixed(2)}"`:C.lstilDash?C.lstilDash(la):''}// mod:plankopf2 eigene Linienstile
 function patDefs(){const k=C.ppmm(),H=C.HATCH;let s='';
  const lin=(id,a,ang,col,w,cross,bg)=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${ang})"><rect width="${a}" height="${a}" fill="${bg||'#fff'}"/><line x1="0" y1="0" x2="0" y2="${a}" stroke="${col}" stroke-width="${w}"/>${cross?`<line x1="0" y1="0" x2="${a}" y2="0" stroke="${col}" stroke-width="${w}"/>`:''}</pattern>`;
  for(const [m] of SCH){const h=H[m];const id='zh_'+m;
   if(h){const a=Math.max(3,h.a?h.a*k:3),w=Math.max(.5,(h.st||.13)*k);if(h.m==='kreuz')s+=lin(id,a,h.w||45,h.s,w,1,h.g);else if(h.m==='linie')s+=lin(id,a,h.w||45,h.s,w,0,h.g);else if(h.m==='quer')s+=lin(id,a,0,h.s,w,0,h.g)}
   else if(m==='diag')s+=lin(id,Math.max(3,1.5*k),45,'#111',Math.max(.5,.13*k));
   else if(m==='kreuz')s+=lin(id,Math.max(3,1.8*k),45,'#111',Math.max(.5,.13*k),1);
+  else if(C.fmDef&&C.fmDef(m)){s+=C.fmDef(m,id,k)}// mod:plankopf2 eigene Füllmuster
   else if(m==='punkte'){const a=Math.max(3,1.2*k),r=Math.max(.5,.15*k);s+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${a}" height="${a}"><rect width="${a}" height="${a}" fill="#fff"/><circle cx="${a/4}" cy="${a/4}" r="${r}" fill="#111"/><circle cx="${a*3/4}" cy="${a*3/4}" r="${r*.8}" fill="#111"/></pattern>`}}
  return'<defs>'+s+'</defs>'}
 function fillOf(m){const h=C.HATCH[m];if(m==='leer')return'none';if(m==='grau')return'#c8c8c8';if(h&&h.m==='voll')return h.g;return`url(#zh_${m})`}

@@ -48,3 +48,4 @@ import './sennhof.js';
 import './typen.js';
 import './fenstertueren.js';
 import './listen.js';
+import './plankopf2.js';

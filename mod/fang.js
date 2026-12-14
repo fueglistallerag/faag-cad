@@ -34,6 +34,7 @@ function fangLines(lv){const L=[],M=C.M;
   L.push({a:f0[0],b:f0[1],k:'kante',w},{a:f1[0],b:f1[1],k:'kante',w})}
  for(const x of axes())L.push({a:x.a,b:x.b,k:'raster',x});
  for(const h of hlines())if(h.lv===lv)L.push({a:h.a,b:h.b,k:'hilfs',inf:true,x:h});
+ for(const f of H.fangLines||[])f(lv,L);// mod:plankopf2 Referenzlinien
  return L}
 // nächster Punkt auf Linie; t = Parameter
 function foot(p,l){const d=sub(l.b,l.a),dd=dot(d,d)||1e-12;let t=dot(sub(p,l.a),d)/dd;if(!l.inf)t=Math.max(0,Math.min(1,t));return{q:add(l.a,mul(d,t)),t}}
@@ -50,7 +51,8 @@ function fang(p,opts){
  const pts=[];
  for(const l of lines){if(l.k==='achse'){pts.push([l.a,'end',1],[l.b,'end',1],[mul(add(l.a,l.b),.5),'mid',1.25])}
   else if(l.k==='kante'){pts.push([l.a,'ecke',1],[l.b,'ecke',1],[mul(add(l.a,l.b),.5),'mid',1.25])}
-  else if(l.k==='raster'){pts.push([l.a,'end',1.1],[l.b,'end',1.1])}}
+  else if(l.k==='raster'){pts.push([l.a,'end',1.1],[l.b,'end',1.1])}
+  if(l.pts)for(const q of l.pts)pts.push(q)}// mod:plankopf2 Endpunkte der Referenzlinien
  const near=lines.filter(l=>dist(foot(p,l).q,p)<tol*1.5);
  for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){if(near[i].w&&near[i].w===near[j].w)continue;const X=xLine(near[i],near[j]);if(X)pts.push([X,'int',1.02])}
  let best=null,bd=tol;
@@ -75,8 +77,8 @@ function fang(p,opts){
   for(const [c,s] of [[l.b,1],[l.a,-1]]){const r=sub(p,c),al=dot(r,u)*s,pp=Math.abs(cr(u,r));if(al>tol*1.5&&al<25&&pp<tol)tr.push({c,u,d:pp})}}
  tr.sort((a,b)=>a.d-b.d);
  const tline=t=>({a:t.c,b:add(t.c,t.u),inf:true});
- if(ed&&tr.length){const X=xLine(tline(tr[0]),{...ed.l});if(X&&dist(X,p)<tol*1.5)return{p:X,kind:null,fang:true,fk:'spur',lab:'Spur · '+LAB[ed.l.k],track:[[tr[0].c,X]]}}
- if(ed)return{p:ed.q,kind:null,fang:true,fk:ed.l.k,lab:LAB[ed.l.k],edge:ed.l};
+ if(ed&&tr.length){const X=xLine(tline(tr[0]),{...ed.l});if(X&&dist(X,p)<tol*1.5)return{p:X,kind:null,fang:true,fk:'spur',lab:'Spur · '+(ed.l.lab||LAB[ed.l.k]),/* mod:plankopf2 */track:[[tr[0].c,X]]}}
+ if(ed)return{p:ed.q,kind:null,fang:true,fk:ed.l.k,lab:ed.l.lab||LAB[ed.l.k],edge:ed.l};// mod:plankopf2 eigene Bezeichnung
  if(tr.length>=2){for(let j=1;j<tr.length;j++){if(Math.abs(cr(tr[0].u,tr[j].u))<.2)continue;const X=xLine(tline(tr[0]),tline(tr[j]));if(X&&dist(X,p)<tol*1.5)return{p:X,kind:null,fang:true,fk:'spur',lab:'Spur',track:[[tr[0].c,X],[tr[j].c,X]]}}}
  if(tr.length){const t=tr[0],q=add(t.c,mul(t.u,dot(sub(p,t.c),t.u)));const g=C.gs();const s=Math.round(dot(sub(q,t.c),t.u)/g)*g;const q2=add(t.c,mul(t.u,s));return{p:q2,kind:null,fang:true,fk:'spur',lab:'Spur '+fm(Math.abs(s)),track:[[t.c,q2]]}}
  return base;
@@ -104,7 +106,7 @@ H.wsnap.push((p,e)=>{
 const fmA=d=>{let x=((d%360)+360)%360;return (Math.round(x*10)/10)+'°'};
 
 /* ---------- Zeichnen ---------- */
-function sym(c,k){const [x,y]=c,s=6;
+function sym(c,k){const [x,y]=c,s=8;// mod:plankopf2 Fangsymbole grösser (vorher 6)
  if(k==='end'||k==='ecke')return `<rect x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" fill="none"/>`;
  if(k==='mid')return `<path d="M${x} ${y-s-1}L${x+s+1} ${y+s}H${x-s-1}Z" fill="none"/>`;
  if(k==='int')return `<path d="M${x-s} ${y-s}L${x+s} ${y+s}M${x+s} ${y-s}L${x-s} ${y+s}" fill="none"/>`;
@@ -152,7 +154,8 @@ H.planDraw.push(lv=>{let o='';const M=C.M;
   for(const [a,b] of sp.track||[])o+=dash(a,b,'#e5484d','3 3');
   if(sp.polar){const [A,B]=infLine(sp.polar[0],sp.polar[1]),P0=C.W2S(sp.polar[0]),dd=nrm(sub(C.W2S(sp.polar[1]),P0));if(len(sub(C.W2S(sp.polar[1]),P0))>1){const E=add(C.W2S(sp.polar[1]),mul(dd,60));o+=`<line x1="${P0[0]}" y1="${P0[1]}" x2="${E[0]}" y2="${E[1]}" stroke="${ORANGE}" stroke-width="1" stroke-dasharray="2 3"/>`}}
   if(sp.from)o+=dash(sp.from,sp.p,ORANGE,'2 3');
-  o+=`<g stroke="#fff" stroke-width="4" opacity=".9">${sym(c,sp.fk)}</g><g stroke="${ORANGE}" stroke-width="2">${sym(c,sp.fk)}</g>`;
+  if(sp.edge){const [A,B]=sp.edge.inf?infLine(sp.edge.a,sp.edge.b):[C.W2S(sp.edge.a),C.W2S(sp.edge.b)];o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${ORANGE}" stroke-width="1.5" opacity=".55"/>`}// mod:plankopf2 Fanglinie hervorheben
+  o+=`<g stroke="#fff" stroke-width="5.5" opacity=".95">${sym(c,sp.fk)}</g><g stroke="${ORANGE}" stroke-width="2.6">${sym(c,sp.fk)}</g><circle cx="${c[0]}" cy="${c[1]}" r="2" fill="${ORANGE}" stroke="none"/>`;// mod:plankopf2 deutlicher
   if(sp.lab)o+=tip(c,sp.lab);
   o+='</g>'}
  return o});
