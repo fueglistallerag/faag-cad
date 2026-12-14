@@ -274,7 +274,9 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
  if(geo){L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'),it('Drehen 90°',()=>doRot(ids,90)),it('Drehen frei …',()=>startRot(ids,p)),it('Spiegeln ↔',()=>doMirror(ids,90)),it('Spiegeln ↕',()=>doMirror(ids,0)))}
  else if(plan&&k==='open'&&!multi)L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'));
  if(el&&typeof el==='object'&&['wall','open','stair','kamin','room'].includes(k)||(el&&xk(id)&&!FIXED.includes(xk(id).pre)))L.push({ph:multi?'':phOf(el)});
- const extra=[];for(const f of H.ctx){try{const r2=f(el,id,p);if(r2&&r2.length)extra.push(...r2)}catch(err){console.warn(err)}}if(extra.length)L.push('-',...extra);
+ const extra=[];for(const f of H.ctx){try{const r2=f(el,id,p);if(r2&&r2.length)extra.push(...r2)}catch(err){console.warn(err)}}// Doppelte Einträge (z.B. «Drehen 90°» bei Symbolen) nur einmal: der Eintrag des Moduls ersetzt den allgemeinen
+ {const ex=[];for(const e of extra){const i=e&&e.t?L.findIndex(q=>q&&q.t===e.t):-1;if(i>=0)L[i]={...L[i],...e};else ex.push(e)}extra.length=0;extra.push(...ex)}
+ if(extra.length)L.push('-',...extra);
  L.push('-',it('Eigenschaften',()=>showProps()),it('Löschen',()=>{delIds(ids);C.say((multi?ids.length+' Elemente':hd)+' gelöscht. Ctrl+Z holt zurück.')},'Entf','rot'));
  return{hd,L,id,ids}}
 function renderMenu(m,x,y,sub,st){const d=MENU||document.createElement('div');d.id='kxMenu';// st: Titel des Untermenüs (mod:fenstermenu)

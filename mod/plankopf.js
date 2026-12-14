@@ -51,7 +51,7 @@ const inhalt=S=>String(S.inhalt||'').trim()||inhaltAuto(S)||S.name;
 
 /* ================= Nordpfeil ================= */
 // Winkel im Uhrzeigersinn (SVG), um den Norden gegenüber «oben im Plan» gedreht ist.
-function nordWinkel(){const M=C.M,g=M.gel,r=M.render;if(g&&+g.rot)return -(+g.rot);if(r&&+r.nord)return +r.nord;return +(P().nord||0)}
+function nordWinkel(){const M=C.M,g=M.gel,r=M.render;if(g&&+g.rot)return +g.rot;/* gleiche Richtung wie gelaende nordpfeil */if(r&&+r.nord)return +r.nord;return +(P().nord||0)}
 function nordQuelle(){const M=C.M;if(M.gel&&+M.gel.rot)return'aus der Situation («Lage drehen»)';if(M.render&&+M.render.nord)return'aus «Sonne › Nord»';return'von Hand'}
 function nordSvg(cx,cy,r){const a=nordWinkel(),F=C.FONT;
  return`<g data-pknord="1" transform="translate(${cx} ${cy}) rotate(${(+a).toFixed(1)})"><circle r="${r}" fill="#fff" stroke="#111" stroke-width=".35"/><line x1="0" y1="${r}" x2="0" y2="${-r}" stroke="#111" stroke-width=".18"/>`+

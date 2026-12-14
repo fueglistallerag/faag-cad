@@ -27,7 +27,7 @@ ok(r&&r.dx>0&&r.dx<b2(r)&&r.dy<r.bh,'Nordpfeil links neben dem Plankopf '+JSON.s
 function b2(r){return r.bh*2}
 // Drehung aus der Situation
 await ev(()=>{CAD.M.gel=CAD.M.gel||{};CAD.M.gel.rot=-30;CAD.commit()});await p.waitForTimeout(200);
-ok(await ev(()=>/rotate\(30/.test(document.querySelector('#svg [data-pknord]').getAttribute('transform'))),'Nordpfeil um 30° gedreht (Situation)');
+ok(await ev(()=>/rotate\(-30/.test(document.querySelector('#svg [data-pknord]').getAttribute('transform'))),'Nordpfeil folgt der Drehung (rot -30 → Pfeil 30° gegen den Uhrzeiger)');
 await ev(()=>{CAD.M.gel.rot=0;CAD.commit()});
 
 // 2) Planinhalt überschreiben

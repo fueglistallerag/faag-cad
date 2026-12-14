@@ -389,7 +389,7 @@ C.HOOKS.down.push((e,p)=>{if(C.tool!=='sperr'||e.button!==0)return false;const s
  if(Math.abs(sp[0]-zsP0[0])<.05||Math.abs(sp[1]-zsP0[1])<.05){C.say('Zu schmal – zweite Ecke diagonal anklicken.');return true}
  const z=zsAdd(zsP0,sp);zsP0=null;zsCur=null;C.setTool('sel');C.commit();C.select(z.id);C.say((z.art==='traeger'?'Träger':'Sperrzone')+' gesetzt. Höhen rechts anpassen, dann Kollisionsprüfung.');return true});
 C.HOOKS.move.push((e,p)=>{if(C.tool!=='sperr'||!zsP0)return false;zsCur=C.snapPoint(p,{faces:true}).p;C.renderPlan();return false});
-C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&zsP0){zsP0=null;C.renderPlan();return true}if((k==='delete'||k==='backspace')&&C.sel&&/^ZS\d/.test(C.sel)){C.M.sperr=zsList().filter(z=>z.id!==C.sel);C.sel=null;C.commit();return true}return false});
+C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&zsP0){zsP0=null;C.renderPlan();return true}if((k==='delete'||k==='backspace')&&C.sel&&/^ZS\d/.test(C.sel)&&zsList().some(z=>z.id===C.sel)){/* nur Sperrflächen; Symbole (auch ZS…) löscht ihr eigenes Modul */C.M.sperr=zsList().filter(z=>z.id!==C.sel);C.sel=null;C.commit();return true}return false});
 C.HOOKS.planDraw.push(lv=>{let o='';const sw=C.lw(.35);
  for(const z of zsList().filter(z=>z.lv===lv)){const r=[[z.a[0],z.a[1]],[z.b[0],z.a[1]],[z.b[0],z.b[1]],[z.a[0],z.b[1]]],on=C.sel===z.id,col=on?'#0a84ff':z.art==='traeger'?'#555':'#e3261f',c=C.W2S([(z.a[0]+z.b[0])/2,(z.a[1]+z.b[1])/2]);
   o+=`<g data-id="${z.id}"><polygon points="${C.PL(r)}" fill="${z.art==='traeger'?'rgba(120,120,120,.10)':'rgba(227,38,31,.07)'}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${z.art==='traeger'?'8 3 2 3':'6 4'}"/>`+
