@@ -46,3 +46,4 @@ import './detail50.js';
 import './georef.js';
 import './sennhof.js';
 import './typen.js';
+import './fenstertueren.js';
