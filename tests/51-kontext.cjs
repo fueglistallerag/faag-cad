@@ -25,7 +25,7 @@ try{
  await p.mouse.move(f0[0]+60,f0[1],{steps:3});await p.mouse.up();await p.waitForTimeout(150);
  ok(live>=2,'Live-Masse beim Ziehen ('+live+')');
  ok(await p.evaluate(()=>Math.abs(CAD.M.open.find(o=>o.id==='F1').t-4)<.06&&CAD.M.open.find(o=>o.id==='F1').wall==='W1'),'Fenster der Wand entlang gezogen');
- await p.keyboard.press('Delete');await p.waitForTimeout(150);
+ await p.keyboard.press('Delete');await p.waitForTimeout(150);/* Beispielhaus = Bestand im Umbau: Rückfrage, «Ganz weg» (16.12.2026) */ok(await p.evaluate(()=>!!document.querySelector('#kxDel')),'Entf auf Bestand fragt nach');await p.click('#kxDel [data-d="weg"]');await p.waitForTimeout(150);
  let n1=await p.evaluate(()=>({w:CAD.M.walls.length,o:CAD.M.open.length,W1:CAD.M.walls.some(w=>w.id==='W1'),F2:CAD.M.open.some(o=>o.id==='F2')}));
  ok(n1.w===n0.w&&n1.o===n0.o-1&&n1.W1&&n1.F2,'Entf löscht nur das Fenster, Wand und andere Fenster bleiben');
  // Rechtsklick auf ein Fenster › Löschen: ebenso
