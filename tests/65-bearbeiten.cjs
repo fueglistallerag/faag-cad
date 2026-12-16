@@ -54,7 +54,7 @@ try{
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);ok(Math.abs(await p.evaluate(()=>CAD.lvOf('EG').h)-h0)<1e-6,'Ctrl+Z: Geschosshöhe zurück');
  // Entf löscht das gewählte Fenster in der Fassade
  r=await rectOf('F7');await p.mouse.click(r.x+r.w/2,r.y+r.h/2);await p.waitForTimeout(150);ok(await p.evaluate(()=>CAD.sel==='F7'),'F7 gewählt');
- await p.keyboard.press('Delete');await p.waitForTimeout(200);ok(await p.evaluate(()=>!CAD.M.open.some(o=>o.id==='F7')),'Entf löscht F7');
+ await p.keyboard.press('Delete');await p.waitForTimeout(200);/* Beispielhaus ist Bestand im Umbau: Rückfrage Abbruch / ganz weg (16.12.2026) */ok(await p.evaluate(()=>!!document.querySelector('#kxDel')),'Entf fragt: Abbruch oder ganz weg');await p.click('#kxDel [data-d="weg"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>!CAD.M.open.some(o=>o.id==='F7')),'Entf löscht F7');
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);ok(await p.evaluate(()=>CAD.M.open.some(o=>o.id==='F7')),'Ctrl+Z: F7 wieder da');
  // Schnitt: Trefferflächen vorhanden
  await p.click('[data-pb="s:A"]');await p.waitForTimeout(500);

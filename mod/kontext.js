@@ -77,7 +77,27 @@ function delIds(ids){let n=0;const all=expand(ids);
   if(C.kindOf(id)==='open'){const k=C.M.open.length;C.M.open=C.M.open.filter(o=>o.id!==id);if(C.M.open.length!==k)n++;continue}// nur die Öffnung, nie die Wand
   if(C.del(id))n++}
  C.sel=null;C.hl.clear();C.commit();return n}
-function delSel(){const ids=selIds();if(!ids.length)return false;const nm=ids.length===1?nameOf(ids[0]):null,n=delIds(ids);C.say(n?(nm?nm+' gelöscht.':n+' Elemente gelöscht.')+' Ctrl+Z holt zurück.':'Nichts gelöscht.');return true}
+/* Löschen im Umbau (Christian 16.12.2026): Bestand löschen heisst meist Abbruch (gelb), manchmal ist es ein Fehler und kommt ganz weg → wählen */
+const PHK=['wall','open','stair','kamin'];
+function bestOf(ids){if(C.M.pv==='bestand')return[];const st=C.M.store||C.M;if(!(st.walls||[]).some(w=>w.ph==='b'))return[];
+ return expand(ids).filter(id=>{if(isSperr(id))return false;const e=C.findAny(id);if(!e||typeof e!=='object')return false;const k=C.kindOf(id),x=xk(id);if(!(PHK.includes(k)||(x&&!FIXED.includes(x.pre))))return false;return e.ph==='b'&&!e.ab})}
+function abbrIds(ids){const b=bestOf(ids),bs=new Set(b),rest=expand(ids).filter(id=>!bs.has(id));
+ for(const id of b){const e=C.findAny(id);e.ph='b';e.ab=true}
+ let n=0;if(rest.length){C.sel=null;C.hl.clear();for(const id of rest){if(isSperr(id)){C.M.sperr=C.M.sperr.filter(z=>z.id!==id);n++;continue}if(C.kindOf(id)==='open'){const k=C.M.open.length;C.M.open=C.M.open.filter(o=>o.id!==id);if(C.M.open.length!==k)n++;continue}if(C.del(id))n++}}
+ if(C.M.pv==='neu')C.M.pv='umbau';C.sel=null;C.hl.clear();C.commit();if(C.varUI)C.varUI();
+ C.say(b.length+(b.length===1?' Bauteil':' Bauteile')+' als Abbruch (gelb) markiert'+(n?', '+n+' neue gelöscht':'')+'. Ctrl+Z holt zurück.');return b.length}
+let DELBOX=null,MXY=[innerWidth/2,innerHeight/2];
+document.addEventListener('pointermove',e=>{MXY=[e.clientX,e.clientY]},true);
+function delBoxClose(){if(DELBOX){DELBOX.remove();DELBOX=null}}
+function delAsk(ids,nm){delBoxClose();const b=bestOf(ids),d=document.createElement('div');d.id='kxDel';
+ d.innerHTML=`<div class="hd">${esc(nm||(b.length+' Bestand-Bauteile'))} löschen</div><div class="tx">Ist Bestand. Was soll damit geschehen?</div>`+
+  `<button data-d="ab" class="ab"><b>Abbruch</b> (gelb markiert)<kbd>Enter</kbd></button><button data-d="weg"><b>Ganz weg</b> (Fehler / Korrektur)<kbd>Shift+Entf</kbd></button><button data-d="x">Abbrechen<kbd>Esc</kbd></button>`;
+ document.body.appendChild(d);DELBOX=d;DELBOX.ids=ids;DELBOX.nm=nm;
+ const r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(MXY[0]+12,innerWidth-r.width-6))+'px';d.style.top=Math.max(4,Math.min(MXY[1]+12,innerHeight-r.height-6))+'px';
+ d.onpointerdown=ev=>ev.stopPropagation();d.querySelector('[data-d="ab"]').focus();
+ d.onclick=ev=>{const x=ev.target.closest('[data-d]');if(!x)return;ev.stopPropagation();delPick(x.dataset.d)};C.say('Bestand löschen: Abbruch (gelb) oder ganz weg?')}
+function delPick(v){if(!DELBOX)return;const {ids,nm}=DELBOX;delBoxClose();if(v==='ab')abbrIds(ids);else if(v==='weg'){const n=delIds(ids);C.say((nm?nm:n+' Elemente')+' ganz gelöscht (nicht als Abbruch). Ctrl+Z holt zurück.')}else C.say('Nichts gelöscht.')}
+function delSel(hart){const ids=selIds();if(!ids.length)return false;if(!hart&&bestOf(ids).length){delAsk(ids,ids.length===1?nameOf(ids[0]):null);return true}const nm=ids.length===1?nameOf(ids[0]):null,n=delIds(ids);C.say(n?(nm?nm+' gelöscht.':n+' Elemente gelöscht.')+' Ctrl+Z holt zurück.':'Nichts gelöscht.');return true}
 
 /* ---------- Zustand ---------- */
 let MENU=null,RC=null,MODE=null,OD=null,GD=null;
@@ -215,10 +235,11 @@ H.boxIds.push((In,lv,out)=>{for(const x of C.XK){if(FIXED.includes(x.pre))contin
 
 /* ---------- Tasten ---------- */
 H.keys.unshift((e,k)=>{
+ if(DELBOX){if(k==='escape'){delPick('x');return true}if(k==='enter'){delPick('ab');return true}if(k==='delete'&&e.shiftKey){delPick('weg');return true}if(k==='delete'||k==='backspace')return true}
  if(k==='escape'){if(MENU){closeMenu();return true}if(MODE){modeCancel();return true}if(OD){openCancel();return true}return false}
  if(MENU&&k==='enter')return false;
  if(k==='delete'||k==='backspace'){if(!['plan','schnitt','ansicht','d3'].includes(C.viewMode))return false;if(MODE||OD||GD)return true;
-  if(k==='backspace'&&C.tool!=='sel')return false;if(C.drawPts&&C.drawPts.length)return false;if(!C.sel&&!C.hl.size)return false;closeMenu();return delSel()}
+  if(k==='backspace'&&C.tool!=='sel')return false;if(C.drawPts&&C.drawPts.length)return false;if(!C.sel&&!C.hl.size)return false;closeMenu();return delSel(e.shiftKey)}
  return false});
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.key.toLowerCase()!=='d')return;if(e.target&&e.target.matches&&e.target.matches('input,select,textarea'))return;
  if(C.viewMode!=='plan'||!selIds().length)return;e.preventDefault();e.stopPropagation();doCopy(C.cursor||center(selIds()))},true);
@@ -229,7 +250,8 @@ H.commands.unshift((s,q)=>{if(!MODE&&!(OD&&OD.click))return null;const t=(q||s).
  return null});
 
 /* ---------- Menü ---------- */
-const CSS=`#kxMenu{position:fixed;z-index:2000;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:5px;min-width:230px;font-size:13px;user-select:none}
+const CSS=`#kxDel{position:fixed;z-index:2100;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:8px;width:270px;font-size:13px}#kxDel .hd{font-weight:600;margin:0 2px 2px}#kxDel .tx{color:#667;margin:0 2px 6px;font-size:12px}#kxDel button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:7px;padding:7px 8px;cursor:pointer;font:inherit}#kxDel button:hover,#kxDel button:focus{background:#f1f4f7;outline:none}#kxDel button.ab{border-color:#f2c200;background:#fff8d6}#kxDel kbd{margin-left:auto;font-size:11px;color:#889;font-family:inherit}
+#kxMenu{position:fixed;z-index:2000;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:5px;min-width:230px;font-size:13px;user-select:none}
 #kxMenu .hd{padding:4px 10px 6px;color:#6b7280;font-size:11.5px;border-bottom:1px solid #eef0f3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
 #kxMenu .it{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
 #kxMenu .it:hover,#kxMenu .it.f{background:#eaf2ff}#kxMenu .it.rot{color:#c0392b}#kxMenu .it.dis{color:#aab;pointer-events:none}
@@ -277,7 +299,8 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
  const extra=[];for(const f of H.ctx){try{const r2=f(el,id,p);if(r2&&r2.length)extra.push(...r2)}catch(err){console.warn(err)}}// Doppelte Einträge (z.B. «Drehen 90°» bei Symbolen) nur einmal: der Eintrag des Moduls ersetzt den allgemeinen
  {const ex=[];for(const e of extra){const i=e&&e.t?L.findIndex(q=>q&&q.t===e.t):-1;if(i>=0)L[i]={...L[i],...e};else ex.push(e)}extra.length=0;extra.push(...ex)}
  if(extra.length)L.push('-',...extra);
- L.push('-',it('Eigenschaften',()=>showProps()),it('Löschen',()=>{delIds(ids);C.say((multi?ids.length+' Elemente':hd)+' gelöscht. Ctrl+Z holt zurück.')},'Entf','rot'));
+ if(bestOf(ids).length)L.push('-',it('Eigenschaften',()=>showProps()),it('Abbruch (gelb)',()=>abbrIds(ids),'Entf'),it('Ganz löschen (Fehler/Korrektur)',()=>{delIds(ids);C.say((multi?ids.length+' Elemente':hd)+' ganz gelöscht. Ctrl+Z holt zurück.')},'Shift+Entf','rot'));
+ else L.push('-',it('Eigenschaften',()=>showProps()),it('Löschen',()=>{delIds(ids);C.say((multi?ids.length+' Elemente':hd)+' gelöscht. Ctrl+Z holt zurück.')},'Entf','rot'));
  return{hd,L,id,ids}}
 function renderMenu(m,x,y,sub,st){const d=MENU||document.createElement('div');d.id='kxMenu';// st: Titel des Untermenüs (mod:fenstermenu)
  const rows=sub?[{hd:1},...sub]:m.L;let h=`<div class="hd">${esc(sub?(st||'Vorlage')+' · '+m.hd:m.hd)}</div>`;
@@ -350,4 +373,4 @@ H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const
   C.row('Verschieben x',`<input id="mdx" type="number" placeholder="cm">`)+C.row('Verschieben y',`<input id="mdy" type="number" placeholder="cm">`)+`<div class="btns"><button class="ib" data-act="mmove">Verschieben</button><button class="ib rot" data-act="mdel">Alle löschen</button><button class="ib" data-act="mclr">Auswahl aufheben</button></div><p class="sub">Shift-Klick fügt hinzu oder entfernt, Shift-Ziehen wählt mit Rahmen, Ctrl+A wählt alles. Ziehen verschiebt alle, Entf löscht, Rechtsklick = Befehle.</p>`});
 
 // für Tests und andere Erweiterungen
-C.kontext={get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,toArc,toLine,bendStart,startMove,startRot,doRot,doMirror,doCopy,setPhase,itemsFor};
+C.kontext={get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,doRot,doMirror,doCopy,setPhase,itemsFor};
