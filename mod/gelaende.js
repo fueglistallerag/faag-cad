@@ -132,7 +132,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  // Grenzabstände
  if(g.parz.length>2)for(const r of grenz()){if(r.d>40)continue;const col=r.ok?'#111':'#d00';o+=dimLine(r.f,r.v,C.fm(r.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col)}
  // Höhenpunkte
- for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length)return;// mod:dtm DTM-Raster nur als Höhenlinien
+ for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length||g.geoImp&&g.geoImp[k]&&g.geoImp[k].n===g.tp[k].length)return;// mod:dtm DTM-Raster nur als Höhenlinien; mod:geometer beide importierten Terrains
  const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
   o+=`<g data-stp="${k}:${i}"><path d="M${q[0]-r} ${q[1]}h${2*r}M${q[0]} ${q[1]-r}v${2*r}" stroke="${c}" stroke-width="${LW(.25)}"/>${vp?'':`<circle cx="${q[0]}" cy="${q[1]}" r="${r+3}" fill="transparent" class="grip"/>`}<text x="${k==='neu'?q[0]-r-1:q[0]+r+1}" y="${q[1]+(k==='urs'?Fs(1.6)+1:-2)}" text-anchor="${k==='neu'?'end':'start'}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${(k==='neu'?'n ':k==='urs'?'u ':'')+f2(p[2])}</text></g>`});
  // Koten: OK FB EG am Gebäude automatisch, eigene Koten aus dem Terrain

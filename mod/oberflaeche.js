@@ -11,7 +11,7 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ---------- Register und Gruppen ---------- */
-const TABS=['Zeichnen','Ändern','Beschriften','Ansicht','Einfügen','Ausgabe','Zusammenarbeit mit Externen'];
+const TABS=['Zeichnen','Ändern','Beschriften','Ansicht','Einfügen','Ausgabe','Zusammenarbeit mit Externen','Gelände'];// mod:geometer Register Gelände (hinten, damit die Nummern der übrigen bleiben)
 const EXT='Zusammenarbeit mit Externen';
 const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
  'Beschriften':['Bemassung','Raster','Planinhalt','Darstellung'],'Ansicht':['Ansichten','Erzeugen','Geschoss','Darstellung'],
