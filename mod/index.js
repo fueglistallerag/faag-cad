@@ -52,3 +52,4 @@ import './plankopf2.js';
 import './faag-logo.js';
 import './plankopf3.js';
 import './koten.js';
+import './hintergrund.js';
