@@ -122,6 +122,7 @@ async function loadFile(file){
  const base={id:'U'+Date.now().toString(36)+Math.floor(Math.random()*1e4),lv:C.M.cur,name,vis:true,lock:false,op:.5,s:1,r:0,t:[0,0]};
  let step='';
  try{
+  if((ext==='dxf'||ext==='dwg')&&C.DWGIMP)return C.DWGIMP.laden(file,base);// mod:dwgimport – DXF/DWG fremder Büros: Plan übernehmen
   if(ext==='dwg')return busy(),C.say(`«${esc(name)}» ist eine DWG-Datei. DWG kann der Browser nicht lesen – bitte im CAD als **DXF** (oder als PDF) exportieren und dann laden.`);
   if(['rvt','rfa','pln','pla','tpl','ifc','ifczip'].includes(ext)){busy();if(ext==='ifc'&&C.importe&&C.importe.oeffnen)return C.importe.oeffnen(file);return C.say(C.importe&&C.importe.hinweis?C.importe.hinweis(ext):'Revit/Archicad: bitte als IFC exportieren und über «IFC übernehmen» laden.')}
   if(ext==='dxf'){step='DXF lesen';busy(`Lese DXF «${esc(name)}» (${KB(file.size)}) …`);const d=parseDXF(await file.text());if(!d)return busy(),C.say('In dieser DXF-Datei habe ich keine Linien gefunden.');
@@ -270,10 +271,10 @@ function panel(){
   if(mode==='mass')h+=pts.length<2?`<small>Zwei Punkte mit bekannter Länge anklicken (${pts.length}/2). Fängt auf Endpunkte und Linien.</small>`:`<div class="r">Länge <input type="number" id="ul_len" step="0.01" value="${r2(len(sub(pts[1],pts[0])))}"> m <button data-u="len" class="go">OK</button></div>`;
   if(mode==='move')h+=`<small>${pts.length?'Zielpunkt im Plan anklicken (fängt auf Wände).':'Bezugspunkt auf der Unterlage anklicken.'} Oder ohne Knopf einfach ziehen.</small>`;
   if(mode==='rot')h+=`<small>Zwei Punkte auf einer Linie der Unterlage anklicken – die Linie wird waagrecht bzw. senkrecht.</small>`;
-  if(u.kind==='dxf'){h+=`<div style="margin-top:4px"><b>Layer</b> <small>(Häkchen = sichtbar)</small></div><div class="ly">`+Object.entries(u.dxf.layers).sort().map(([k,l])=>`<label><input type="checkbox" data-lay="${esc(k)}" ${l.on?'checked':''}> ${esc(k)} <small>${l.n}</small></label>`).join('')+'</div>'}
+  if(u.kind==='dxf'&&u.dwg&&C.DWGIMP)h+=C.DWGIMP.panel(u);/* mod:dwgimport */else if(u.kind==='dxf'){h+=`<div style="margin-top:4px"><b>Layer</b> <small>(Häkchen = sichtbar)</small></div><div class="ly">`+Object.entries(u.dxf.layers).sort().map(([k,l])=>`<label><input type="checkbox" data-lay="${esc(k)}" ${l.on?'checked':''}> ${esc(k)} <small>${l.n}</small></label>`).join('')+'</div>'}
   h+=`<div class="r" style="margin-top:8px"><button data-u="erk" class="go">Wände erkennen</button><button data-u="ki" title="Erkennung von Claude prüfen und ergänzen lassen (nur in claude.ai)">Mit KI</button></div><label><input type="checkbox" id="ul_rooms" ${OPT.rooms?'checked':''}> Räume anlegen (Zauberstab)</label>`;
   if(det){const c=cnt();h+=`<div class="det"><b>Erkannt:</b> ${c.w} Wände (${c.aw} Aussen, ${c.iw} Innen), ${c.o} Öffnungen (${c.f} Fenster, ${c.t} Türen)${c.s?', '+c.s+' Treppen':''}`+(det.ki?' <small>· mit KI</small>':'')+
-   (det.src==='bild'?`<div id="ul_info"><small>${(det.info||[]).map(esc).join('. ')}${c.un?`<br><span class="warn">${c.un} unsicher (rot gestrichelt) – nach dem Übernehmen mit «?» markiert.</span>`:''}</small></div><div class="r"><small>Massstab falsch?</small>${[20,50,100,200].map(m=>`<button data-u="msst" data-m="${m}" class="${u.msst===m&&u.cal?'on':''}">1:${m}</button>`).join('')}</div>`:'')+`<div class="r">Aussenwände <select id="ul_aw">${Object.keys(C.WT).filter(k=>k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.aw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.aw?'selected':''}>nach Stärke</option></select></div><div class="r">Innenwände <select id="ul_iw">${Object.keys(C.WT).filter(k=>!k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.iw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.iw?'selected':''}>nach Stärke</option></select></div><div class="r"><button data-u="ok" class="go">Übernehmen</button><button data-u="weg">Verwerfen</button></div><small>Orange = Aussenwand, blau = Innenwand, grün = Öffnung.</small></div>`}
+   (det.src==='bild'?`<div id="ul_info"><small>${(det.info||[]).map(esc).join('. ')}${c.un?`<br><span class="warn">${c.un} unsicher (rot gestrichelt) – nach dem Übernehmen mit «?» markiert.</span>`:''}</small></div><div class="r"><small>Massstab falsch?</small>${[20,50,100,200].map(m=>`<button data-u="msst" data-m="${m}" class="${u.msst===m&&u.cal?'on':''}">1:${m}</button>`).join('')}</div>`:det.dwg&&C.DWGIMP?C.DWGIMP.detHtml(det):/* mod:dwgimport */'')+`<div class="r">Aussenwände <select id="ul_aw">${Object.keys(C.WT).filter(k=>k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.aw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.aw?'selected':''}>nach Stärke</option></select></div><div class="r">Innenwände <select id="ul_iw">${Object.keys(C.WT).filter(k=>!k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.iw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.iw?'selected':''}>nach Stärke</option></select></div><div class="r"><button data-u="ok" class="go">Übernehmen</button><button data-u="weg">Verwerfen</button></div><small>Orange = Aussenwand, blau = Innenwand, grün = Öffnung.</small></div>`}
  }
  if(box._h!==h){box.innerHTML=h;box._h=h}// nur neu aufbauen, wenn sich etwas ändert (sonst geht ein Klick verloren)
 }
@@ -474,6 +475,7 @@ async function erkennenBild(u){const t0=Date.now();
 
 async function erkennen(u){
  if(!u)return 'Zuerst eine Unterlage laden.';
+ if(u.dwg&&C.DWGIMP)return C.DWGIMP.erkennen(u);// mod:dwgimport
  if(u.kind==='img'&&globalThis.BZERK)return erkennenBild(u);
  if(!u.cal&&u.kind==='img')return 'Zuerst den Massstab setzen («Massstab», zwei Punkte, Länge) – sonst stimmen die Wandstärken nicht.';
  C.say('Suche Wände …');
@@ -484,6 +486,7 @@ async function erkennen(u){
 
 function uebernehmen(){
  if(!det)return 'Noch nichts erkannt.';
+ if(det.dwg&&C.DWGIMP){const d=det;det=null;const m=C.DWGIMP.uebernehmen(d);panel();return m}// mod:dwgimport
  const lv=det.lv;if(C.M.cur!==lv)C.setLevel(lv);const made=[],B=det.src==='bild';
  // Bestand: eigene Wandtypen im Modell ablegen (bleiben nach dem Neuladen), Bauteile als Bestand, Unsicheres markiert
  if(B){const M=C.M;M.wtImport=M.wtImport||{};for(const w of det.walls)if(/^B[AI]\d/.test(w.type))M.wtImport[w.type]=C.WT[w.type]}
@@ -585,4 +588,4 @@ C.TOOLDEFS.push({name:'unterlage',description:'Unterlage (alter Plan als DXF/PDF
   if(a.aktion==='erkennen')return ok(await erkennen(u));if(a.aktion==='uebernehmen'){if(!det)await erkennen(u);return ok(uebernehmen())}
   return ok(commands({aus:'unterlage aus',ein:'unterlage ein',sperren:'unterlage sperren',loeschen:'unterlage löschen'}[a.aktion])||'ok')}});
 // für Tests und andere Erweiterungen
-window.UNTERLAGE={_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf};
+window.UNTERLAGE={_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf,/* mod:dwgimport */add:u=>{place(u);add1(u)},setDet:d=>{det=d;panel();C.renderPlan()},panel:()=>panel(),busy,refine,band,stack,rectAt,rooms,fitTo};

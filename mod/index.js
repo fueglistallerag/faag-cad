@@ -55,3 +55,4 @@ import './koten.js';
 import './freeze.js';
 import './hintergrund.js';
 import './geometer.js';
+import './dwgimport.js';
