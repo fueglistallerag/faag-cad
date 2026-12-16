@@ -56,3 +56,4 @@ import './freeze.js';
 import './hintergrund.js';
 import './geometer.js';
 import './dwgimport.js';
+import './suchfeld.js';
