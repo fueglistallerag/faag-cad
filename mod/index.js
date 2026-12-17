@@ -58,3 +58,5 @@ import './geometer.js';
 import './dwgimport.js';
 import './suchfeld.js';
 import './varvergleich.js';
+import './biblio.js';
+import './formate3d.js';

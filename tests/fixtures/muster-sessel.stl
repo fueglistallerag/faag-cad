@@ -1,0 +1,674 @@
+solid Muster_AG_Sessel
+ facet normal 0 0 -1
+  outer loop
+   vertex 20 20 0
+   vertex 80 80 0
+   vertex 80 20 0
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 20 20 0
+   vertex 20 80 0
+   vertex 80 80 0
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 20 20 150
+   vertex 80 20 150
+   vertex 80 80 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 20 20 150
+   vertex 80 80 150
+   vertex 20 80 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 20 20 0
+   vertex 80 20 0
+   vertex 80 20 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 20 20 0
+   vertex 80 20 150
+   vertex 20 20 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 80 20 0
+   vertex 80 80 0
+   vertex 80 80 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 80 20 0
+   vertex 80 80 150
+   vertex 80 20 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 80 80 0
+   vertex 20 80 0
+   vertex 20 80 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 80 80 0
+   vertex 20 80 150
+   vertex 80 80 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 20 80 0
+   vertex 20 20 0
+   vertex 20 20 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 20 80 0
+   vertex 20 20 150
+   vertex 20 80 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 720 20 0
+   vertex 780 80 0
+   vertex 780 20 0
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 720 20 0
+   vertex 720 80 0
+   vertex 780 80 0
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 720 20 150
+   vertex 780 20 150
+   vertex 780 80 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 720 20 150
+   vertex 780 80 150
+   vertex 720 80 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 720 20 0
+   vertex 780 20 0
+   vertex 780 20 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 720 20 0
+   vertex 780 20 150
+   vertex 720 20 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 780 20 0
+   vertex 780 80 0
+   vertex 780 80 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 780 20 0
+   vertex 780 80 150
+   vertex 780 20 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 780 80 0
+   vertex 720 80 0
+   vertex 720 80 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 780 80 0
+   vertex 720 80 150
+   vertex 780 80 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 720 80 0
+   vertex 720 20 0
+   vertex 720 20 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 720 80 0
+   vertex 720 20 150
+   vertex 720 80 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 20 770 0
+   vertex 80 830 0
+   vertex 80 770 0
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 20 770 0
+   vertex 20 830 0
+   vertex 80 830 0
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 20 770 150
+   vertex 80 770 150
+   vertex 80 830 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 20 770 150
+   vertex 80 830 150
+   vertex 20 830 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 20 770 0
+   vertex 80 770 0
+   vertex 80 770 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 20 770 0
+   vertex 80 770 150
+   vertex 20 770 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 80 770 0
+   vertex 80 830 0
+   vertex 80 830 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 80 770 0
+   vertex 80 830 150
+   vertex 80 770 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 80 830 0
+   vertex 20 830 0
+   vertex 20 830 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 80 830 0
+   vertex 20 830 150
+   vertex 80 830 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 20 830 0
+   vertex 20 770 0
+   vertex 20 770 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 20 830 0
+   vertex 20 770 150
+   vertex 20 830 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 720 770 0
+   vertex 780 830 0
+   vertex 780 770 0
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 720 770 0
+   vertex 720 830 0
+   vertex 780 830 0
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 720 770 150
+   vertex 780 770 150
+   vertex 780 830 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 720 770 150
+   vertex 780 830 150
+   vertex 720 830 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 720 770 0
+   vertex 780 770 0
+   vertex 780 770 150
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 720 770 0
+   vertex 780 770 150
+   vertex 720 770 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 780 770 0
+   vertex 780 830 0
+   vertex 780 830 150
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 780 770 0
+   vertex 780 830 150
+   vertex 780 770 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 780 830 0
+   vertex 720 830 0
+   vertex 720 830 150
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 780 830 0
+   vertex 720 830 150
+   vertex 780 830 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 720 830 0
+   vertex 720 770 0
+   vertex 720 770 150
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 720 830 0
+   vertex 720 770 150
+   vertex 720 830 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 120 50 150
+   vertex 680 700 150
+   vertex 680 50 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 120 50 150
+   vertex 120 700 150
+   vertex 680 700 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 120 50 450
+   vertex 680 50 450
+   vertex 680 700 450
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 120 50 450
+   vertex 680 700 450
+   vertex 120 700 450
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 120 50 150
+   vertex 680 50 150
+   vertex 680 50 450
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 120 50 150
+   vertex 680 50 450
+   vertex 120 50 450
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 680 50 150
+   vertex 680 700 150
+   vertex 680 700 450
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 680 50 150
+   vertex 680 700 450
+   vertex 680 50 450
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 680 700 150
+   vertex 120 700 150
+   vertex 120 700 450
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 680 700 150
+   vertex 120 700 450
+   vertex 680 700 450
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 120 700 150
+   vertex 120 50 150
+   vertex 120 50 450
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 120 700 150
+   vertex 120 50 450
+   vertex 120 700 450
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 0 0 150
+   vertex 120 850 150
+   vertex 120 0 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 0 0 150
+   vertex 0 850 150
+   vertex 120 850 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 0 0 620
+   vertex 120 0 620
+   vertex 120 850 620
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 0 0 620
+   vertex 120 850 620
+   vertex 0 850 620
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 0 0 150
+   vertex 120 0 150
+   vertex 120 0 620
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 0 0 150
+   vertex 120 0 620
+   vertex 0 0 620
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 120 0 150
+   vertex 120 850 150
+   vertex 120 850 620
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 120 0 150
+   vertex 120 850 620
+   vertex 120 0 620
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 120 850 150
+   vertex 0 850 150
+   vertex 0 850 620
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 120 850 150
+   vertex 0 850 620
+   vertex 120 850 620
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 0 850 150
+   vertex 0 0 150
+   vertex 0 0 620
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 0 850 150
+   vertex 0 0 620
+   vertex 0 850 620
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 680 0 150
+   vertex 800 850 150
+   vertex 800 0 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 680 0 150
+   vertex 680 850 150
+   vertex 800 850 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 680 0 620
+   vertex 800 0 620
+   vertex 800 850 620
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 680 0 620
+   vertex 800 850 620
+   vertex 680 850 620
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 680 0 150
+   vertex 800 0 150
+   vertex 800 0 620
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 680 0 150
+   vertex 800 0 620
+   vertex 680 0 620
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 800 0 150
+   vertex 800 850 150
+   vertex 800 850 620
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 800 0 150
+   vertex 800 850 620
+   vertex 800 0 620
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 800 850 150
+   vertex 680 850 150
+   vertex 680 850 620
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 800 850 150
+   vertex 680 850 620
+   vertex 800 850 620
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 680 850 150
+   vertex 680 0 150
+   vertex 680 0 620
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 680 850 150
+   vertex 680 0 620
+   vertex 680 850 620
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 120 700 150
+   vertex 680 850 150
+   vertex 680 700 150
+  endloop
+ endfacet
+ facet normal 0 0 -1
+  outer loop
+   vertex 120 700 150
+   vertex 120 850 150
+   vertex 680 850 150
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 120 700 780
+   vertex 680 700 780
+   vertex 680 850 780
+  endloop
+ endfacet
+ facet normal 0 0 1
+  outer loop
+   vertex 120 700 780
+   vertex 680 850 780
+   vertex 120 850 780
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 120 700 150
+   vertex 680 700 150
+   vertex 680 700 780
+  endloop
+ endfacet
+ facet normal 0 -1 0
+  outer loop
+   vertex 120 700 150
+   vertex 680 700 780
+   vertex 120 700 780
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 680 700 150
+   vertex 680 850 150
+   vertex 680 850 780
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 680 700 150
+   vertex 680 850 780
+   vertex 680 700 780
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 680 850 150
+   vertex 120 850 150
+   vertex 120 850 780
+  endloop
+ endfacet
+ facet normal 0 1 0
+  outer loop
+   vertex 680 850 150
+   vertex 120 850 780
+   vertex 680 850 780
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 120 850 150
+   vertex 120 700 150
+   vertex 120 700 780
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex 120 850 150
+   vertex 120 700 780
+   vertex 120 850 780
+  endloop
+ endfacet
+endsolid Muster_AG_Sessel
