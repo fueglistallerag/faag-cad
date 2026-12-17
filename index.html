@@ -158,7 +158,7 @@ footer{padding:5px 8px}
   <div class="sp"></div>
   <button class="ib" id="undo" title="Rückgängig (Ctrl+Z)">↶</button>
   <button class="ib" id="redo" title="Wiederholen (Ctrl+Y)">↷</button>
-  <button class="ib" id="blatt" title="Planblatt mit Plankopf, Legende und Nordpfeil">Blatt</button>
+  <button class="ib" id="blatt" title="Planblatt: aktuelle Ansicht auf ein Blatt mit FAAG-Plankopf">Planblatt</button>
   <button class="ib" id="exp" title="Drucken / PDF, DXF">Export ▾</button>
   <div id="expm"><button data-ex="print">Drucken / PDF<small>Planblatt mit Plankopf</small></button><button data-ex="svg">SVG herunterladen<small>aktuelle Ansicht als Blatt</small></button><button data-ex="png">Bild (PNG)<small>Plan als Blatt bzw. 3D-Ansicht/Visualisierung</small></button><button data-ex="dxf">DXF herunterladen<small>alle Geschosse, Layer je Material, Meter</small></button></div>
   <button class="ib" id="lbl" title="Text unter den Werkzeugen ein/aus">Aa</button>
@@ -213,7 +213,7 @@ footer{padding:5px 8px}
 <tr><td>Vermassen</td><td>Befehl «vermassen»: aussen drei Ketten nach SIA 400, innen lichte Raummasse. «Innenmasse», «Wand vermassen», «Masse löschen».</td></tr>
 <tr><td>Mehrfachauswahl</td><td>Shift-Klick fügt hinzu, Shift-Ziehen = Rahmen, Ctrl+A = alles im Geschoss. Dann ziehen, Entf, oder rechts Phase/Verschieben.</td></tr>
 <tr><td>Dach / Kamin</td><td>Links unter «Bauteile»: Dach (Satteldach, Flachdach, Neigung, First, Vorsprung, Kniestock). Kamin setzen und ziehen; Höhe wird geprüft (1.00 m über Dachfläche VKF, 0.50 m über First LRV). Befehle «Dach 30°», «Flachdach», «Kamin», «Kamin prüfen».</td></tr>
-<tr><td>Blatt / Export</td><td>«Blatt» zeigt das Planblatt mit Plankopf, Legende, Massstabsbalken und Nordpfeil (Format A3–A0 automatisch). Plankopf anklicken zum Ausfüllen. «Export»: Drucken/PDF, SVG, DXF (alle Geschosse, Layer je Material, Meter).</td></tr>
+<tr><td>Planblatt / Export</td><td>«Planblatt» (oben rechts oder Ausgabe › Pläne) legt die aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf (Format A3–A0 automatisch, Liste links unter «Pläne»); liegt sie schon auf einem Blatt, öffnet es dieses. Im Planblatt selbst gibt es ein neues leeres Blatt. Faltmarken am Blattrand (alle 21 cm ab rechts, alle 29.7 cm ab unten, Plankopf bleibt nach dem Falten vorne). Ansichten auf dem Blatt ziehen: sie rasten an anderen Ansichten ein (gleiche Achse/Wandkante bei Grundrissen gleichen Massstabs, gleiche Höhe bei Schnitten/Fassaden, Kanten und Mitte der Rahmen), dünne Linie zeigt woran; Alt oder Shift = frei. «Export»: Drucken/PDF, SVG, DXF (alle Geschosse, Layer je Material, Meter).</td></tr>
 <tr><td>Auswählen <b>V</b></td><td>Bauteil anklicken, rechts ändern. Entf löscht. Leere Fläche ziehen verschiebt den Plan.</td></tr>
 <tr><td>Ansicht</td><td>Rad = zoomen (bis auf den Millimeter, der Fang wird dabei feiner), rechte Maus = verschieben. Im 3D: ziehen = drehen.</td></tr>
 <tr><td>Befehlszeile <b>/</b></td><td>«Fenster 100/140 in die Westwand von Küche», «Raum 4 x 3.5 Büro», «zeig alle Holz-Metall-Fenster», «Wandtypen», «3D», «OG», «1:100». Was die Zeile nicht kennt, beantwortet Claude. Taste 3 oder Tab schaltet Grundriss/3D um.</td></tr>
@@ -381,7 +381,7 @@ function sample(){
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
 const STX={};// mod:treppedach Treppenformen und Dachformen (mod/treppedach.js füllt STX)
-const HOOKS={planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[],dimPos:[],dimSet:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
+const HOOKS={planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[],dimPos:[],dimSet:[],blattKopf:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
 const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
@@ -1737,25 +1737,12 @@ function wandMass(w,auto){joints();const I=infC.get(w.id),E=J.get(w.id),n=I.ly.l
 let blatt=false,SHEET=null;const FMTS=[['A3',420,297],['A2',594,420],['A1',841,594],['A0',1189,841]];
 function pkGet(){M.plankopf=Object.assign({buero:'FÜGLISTALLER ARCHITEKTEN AG',projekt:'Musterprojekt Neubau EFH',bauherr:'Bauherrschaft Muster',projnr:'000',plannr:'',gez:'',index:'–'},M.plankopf||{});return M.plankopf}
 const pkx=(S,c)=>Object.assign({},...HOOKS.pkVals.map(f=>f(S,c)||{}));// mod:plankopf Planinhalt, Initialen, Nordpfeil beim Plankopf
-function sheetSvg(c,wm,hm,title,nord){SHEET=null;if(!blatt)return'';const P=pkGet(),need=[wm*1000/scale+50,hm*1000/scale+95],f=FMTS.find(f=>f[1]>=need[0]&&f[2]>=need[1])||FMTS[3];
- const W=T(f[1]),H=T(f[2]),cc=W2S(c),x=cc[0]-W/2,y=cc[1]-H/2+T(22);SHEET={x,y,w:W,h:H,fmt:f};const t=(xx,yy,s,h,o='')=>`<text x="${(x+T(xx)).toFixed(1)}" y="${(y+T(yy)).toFixed(1)}" font-size="${T(h)}" font-family="${FONT}" ${o}>${esc(s)}</text>`,L=(a,b,c2,d,w=.18)=>`<line x1="${(x+T(a)).toFixed(1)}" y1="${(y+T(b)).toFixed(1)}" x2="${(x+T(c2)).toFixed(1)}" y2="${(y+T(d)).toFixed(1)}" stroke="#111" stroke-width="${lw(w)}"/>`;
+function sheetSvg(c,wm,hm,title,nord){SHEET=null;if(!blatt)return'';const need=[wm*1000/scale+50,hm*1000/scale+95],f=FMTS.find(f=>f[1]>=need[0]&&f[2]>=need[1])||FMTS[3];
+ const W=T(f[1]),H=T(f[2]),cc=W2S(c),x=cc[0]-W/2,y=cc[1]-H/2+T(22);SHEET={x,y,w:W,h:H,fmt:f};
  let o=`<path class="blmask" d="M-9999 -9999H99999V99999H-9999Z M${x} ${y}v${H}h${W}v${-H}Z" fill="#dfe3e8" fill-rule="evenodd"/>`;
- o+=`<g class="sheet"><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="none" stroke="#999" stroke-width=".5"/><rect x="${x+T(20)}" y="${y+T(10)}" width="${W-T(30)}" height="${H-T(20)}" fill="none" stroke="#111" stroke-width="${lw(.5)}"/>`;
- // Plankopf unten rechts 180 x 60
- const X0=f[1]-10-180,Y0=f[2]-10-60,today=new Date().toLocaleDateString('de-CH'),PX=pkx(null,{W:f[1],H:f[2],X0,Y0,nord,title});if(PX.inhalt)title=PX.inhalt;// mod:plankopf
- o+=`<g data-id="PK" style="cursor:pointer"><rect x="${x+T(X0)}" y="${y+T(Y0)}" width="${T(180)}" height="${T(60)}" fill="#fff" stroke="#111" stroke-width="${lw(.5)}"/>`+
-  L(X0,Y0+13,X0+180,Y0+13,.35)+L(X0,Y0+25,X0+180,Y0+25)+L(X0,Y0+37,X0+180,Y0+37)+L(X0,Y0+48.5,X0+180,Y0+48.5)+L(X0+90,Y0+13,X0+90,Y0+25)+[45,90,135].map(v=>L(X0+v,Y0+37,X0+v,Y0+60)).join('')+
-  t(X0+4,Y0+8.5,P.buero,4.2,'font-weight="700" letter-spacing=".3" data-tx="pk::buero"')+// mod:inline data-tx
-  [[0,13,'Projekt',P.projekt,'projekt'],[90,13,'Bauherrschaft',P.bauherr,'bauherr'],[0,25,'Planinhalt',title,'inhalt']].map(([a,b,l,v,k])=>t(X0+a+2,Y0+b+3.4,l,1.8,'fill="#666"')+t(X0+a+2,Y0+b+9,v,3.2,`font-weight="600" data-tx="pk::${k}"`)).join('')+
-  [[0,37,'Projekt-Nr.',P.projnr,'projnr'],[45,37,'Plan-Nr.',P.plannr||'–','plannr'],[90,37,'Massstab','1:'+scale,'massstab'],[135,37,'Format',f[0],'format'],[0,48.5,'Datum',today,'datum'],[45,48.5,'Gezeichnet',PX.gez||P.gez||'–','gez'],[90,48.5,'Planart',scale>=100?'Baueingabe':'Werkplan','planart'],[135,48.5,'Index',P.index,'index']].map(([a,b,l,v,k])=>t(X0+a+2,Y0+b+3.2,l,1.7,'fill="#666"')+t(X0+a+2,Y0+b+8.6,v,2.8,`data-tx="pk::${k}"`)).join('')+'</g>';
- // Legende links vom Plankopf
- const LX=X0-62;o+=t(LX,Y0+3,'Legende',2.2,'font-weight="700"');[['mauer','Backstein'],['beton','Beton'],['daemm','Wärmedämmung']].forEach(([m,n],i)=>{const yy=Y0+6+i*7;o+=`<rect x="${x+T(LX)}" y="${y+T(yy)}" width="${T(10)}" height="${T(5)}" fill="${fillOf(m)}" stroke="#111" stroke-width="${lw(.18)}"/>`+t(LX+13,yy+4,n,2.2)});
- if(hasB()&&M.pv==='umbau'){[['#111','Bestand'],['#e3261f','Neu'],['#f2c200','Abbruch']].forEach(([c2,n],i)=>{const yy=Y0+28+i*6;o+=`<rect x="${x+T(LX)}" y="${y+T(yy)}" width="${T(10)}" height="${T(4)}" fill="${c2}"/>`+t(LX+13,yy+3.5,n,2.2)})}
- // Massstabsbalken
- const sb=[0,1,2,5],sx=X0,sy=Y0-8;o+=sb.map((v,i)=>i?`<rect x="${x+T(sx+sb[i-1]*1000/scale)}" y="${y+T(sy)}" width="${T((v-sb[i-1])*1000/scale)}" height="${T(1.5)}" fill="${i%2?'#111':'#fff'}" stroke="#111" stroke-width="${lw(.18)}"/>`:'').join('')+sb.map(v=>t(sx+v*1000/scale-.8,sy-1.2,v+(v===5?' m':''),2)).join('');
- // Nordpfeil oben rechts
- if(PX.svg)o+=`<g pointer-events="none" transform="translate(${x} ${y}) scale(${T(1)})">${PX.svg}</g>`;// mod:plankopf
- if(nord&&PX.nord!==false){const nx=f[1]-30,ny=30,r=9;o+=`<circle cx="${x+T(nx)}" cy="${y+T(ny)}" r="${T(r)}" fill="#fff" stroke="#111" stroke-width="${lw(.35)}"/><path d="M${x+T(nx)} ${y+T(ny-r-2)}L${x+T(nx+3)} ${y+T(ny+r*.4)}L${x+T(nx)} ${y+T(ny)}L${x+T(nx-3)} ${y+T(ny+r*.4)}Z" fill="#111"/>`+t(nx-1.6,ny-r-3.5,'N',4,'font-weight="700"')}
+ // mod:planblatt Plankopf, Rahmen und Faltmarken wie auf den Planblättern (FAAG-Plankopf, mod/planblatt.js), in mm ab Blattecke
+ const BK=Object.assign({},...HOOKS.blattKopf.map(h=>h({W:f[1],H:f[2],fmt:f[0],scale,title,nord,vm:viewMode})||{}));
+ o+=`<g class="sheet"><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="none" stroke="#999" stroke-width=".5"/><g transform="translate(${x} ${y}) scale(${T(1)})">${BK.rahmen!=null?BK.rahmen:`<rect x="20" y="10" width="${f[1]-30}" height="${f[2]-20}" fill="none" stroke="#111" stroke-width=".5"/>`}<g data-id="PK" style="cursor:pointer">${BK.kopf||''}</g>${BK.svg||''}</g>`;
  return o+'</g>'}
 function blattFit(){if(!SHEET)return;const Wd=svg.clientWidth,Hd=svg.clientHeight,c=S2W(SHEET.x+SHEET.w/2,SHEET.y+SHEET.h/2),f=SHEET.fmt;pv.cx=c[0];pv.cy=c[1];pv.s=Math.min(Wd/(f[1]*scale/1000*1.06),Hd/(f[2]*scale/1000*1.06));renderPlan()}
 function setBlatt(v){blatt=v;$('#blatt').style.background=v?'var(--akz2)':'';if(viewMode==='d3')setView('plan');renderPlan();if(v)blattFit();else{viewMode==='plan'?fitPlan():fitElev();renderPlan()}}

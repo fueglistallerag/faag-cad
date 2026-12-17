@@ -44,11 +44,11 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(await p.evaluate(()=>document.querySelectorAll('#svg [data-hgm]').length)===0,'Klick auf den Zähler blendet die Marken aus');
  await p.click('#hgz');await p.waitForTimeout(200);
  ok(await p.evaluate(()=>document.querySelectorAll('#svg [data-hgm]').length)>0,'nochmals Klick blendet sie ein');
- await p.click('#blatt');await p.waitForTimeout(400);
+ await p.evaluate(()=>CAD.setBlatt(!CAD.blatt));/* mod:planblatt «Planblatt» legt jetzt ein Blatt an, Blattansicht direkt */await p.waitForTimeout(400);
  ok(await p.evaluate(()=>CAD.blatt&&document.querySelectorAll('#svg [data-hgm]').length===0),'Blattansicht ohne Marken');
  const pdf=await p.evaluate(()=>{const C=CAD,m=C.sheetMarkup()||'';const vp=C.renderVP({id:'hgtest',v:'l:'+C.M.cur,sc:50});return{len:m.length,blatt:/hgm/.test(m),vp:/hgm/.test(vp.inner)}});
  ok(pdf.len>1000&&!pdf.blatt,'PDF/SVG-Blatt ohne Marken');ok(!pdf.vp,'Ansicht auf dem Planblatt ohne Marken');
- await p.click('#blatt');await p.waitForTimeout(400);
+ await p.evaluate(()=>CAD.setBlatt(!CAD.blatt));/* mod:planblatt «Planblatt» legt jetzt ein Blatt an, Blattansicht direkt */await p.waitForTimeout(400);
  ok(await p.evaluate(()=>!CAD.blatt&&document.querySelectorAll('#svg [data-hgm]').length>0),'zurück im Grundriss: Marken wieder da');
  await p.waitForTimeout(300);
 
