@@ -65,3 +65,4 @@ import './fehler.js';
 import './artif.js';
 import './planblatt.js';
 import './btypen.js';
+import './status.js';

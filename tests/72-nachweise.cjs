@@ -60,6 +60,8 @@ ok(Math.abs(z1-z0*1.1)<.01&&Math.abs(z0-546)<.01,'MINERGIE-Bonus angeklickt: +10
 // Zukauf Strassenabschnitt: Fläche im Plan zeichnen (Klicks), zählt zur Grundstücksfläche
 await p.click('[data-nwa="zuk"]');await p.waitForTimeout(500);
 const bx=await p.locator('#svg').boundingBox();
+// mod:status – Klicks auf ganze Bildpunkte legen (Massstab 16 px/m, Ecke genau auf einem Pixel), sonst rundet der Browser je nach Planhöhe
+{const q=await ev(()=>{CAD.pv.s=16;CAD.renderPlan();return CAD.W2S([0,-8])});const fx=(bx.x+q[0])%1,fy=(bx.y+q[1])%1;await ev(([fx,fy])=>{CAD.pv.cx+=fx/16;CAD.pv.cy-=fy/16;CAD.renderPlan()},[fx,fy]);await p.waitForTimeout(100)}
 for(const w of [[0,-8],[20,-8],[20,-11]]){const q=await ev(w=>CAD.W2S(w),w);await p.mouse.click(bx.x+q[0],bx.y+q[1]);await p.waitForTimeout(120)}
 {const q=await ev(()=>CAD.W2S([0,-11]));await p.mouse.click(bx.x+q[0],bx.y+q[1]);await p.waitForTimeout(120)}
 await p.keyboard.press('Enter');await p.waitForTimeout(400);

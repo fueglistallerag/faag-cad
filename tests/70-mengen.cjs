@@ -56,7 +56,7 @@ await p.click('#mgp [data-mgx="x"]');
 
 // 5) Aufbauten als Tabelle: Grundriss mit Kürzeln, Tabelle daneben
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
-await p.click('.rbb[title^="Aufbauten im Plan nur"]');await p.waitForTimeout(400);
+await p.click('#stbar [data-st="tab"]');await p.waitForTimeout(400);
 st=await p.evaluate(()=>({tab:!!document.querySelector('#mgTab'),t:(document.querySelector('#mgTab')||{}).textContent||'',k:[...document.querySelectorAll('#svg [data-aufk]')].map(g=>g.textContent),b1:[...document.querySelectorAll('#svg text')].some(t=>/^B\d$/.test(t.textContent))}));
 ok(st.tab&&/AW1/.test(st.t)&&/Wärmedämmung/.test(st.t)&&st.k.includes('AW1')&&st.k.includes('IW1')&&st.b1,'Tabellenmodus Grundriss '+JSON.stringify({k:st.k.length,b1:st.b1}));
 await p.screenshot({path:'/tmp/mg-plan-tab.png'});
@@ -68,7 +68,7 @@ await p.screenshot({path:'/tmp/mg-schnitt-tab.png'});
 {const g=await p.locator('#svg [data-aufbau] text').first().boundingBox();await p.mouse.click(g.x+g.width/2,g.y+g.height/2,{button:'right'});await p.waitForTimeout(200)}
 ok(await p.isVisible('#mgMenu'),'Menü an der Aufbaubeschriftung');await p.click('#mgMenu .it:has-text("im Plan beschriften")');await p.waitForTimeout(400);
 st=await p.evaluate(()=>[...document.querySelectorAll('#svg [data-aufbau] text')].map(t=>t.textContent).join('|')+(document.querySelector('#mgTab')?'#TAB':''));ok(/Wärmedämmung/.test(st)&&!/#TAB/.test(st),'wieder ausgeschrieben');
-await p.click('.rbb[title^="Aufbauten im Plan nur"]');await p.waitForTimeout(300);
+await p.click('#stbar [data-st="tab"]');await p.waitForTimeout(300);
 // Planblatt mit Grundriss: Tabelle auf dem Blatt
 await p.click('[data-pb="p+:"]');await p.waitForTimeout(500);await p.selectOption('#lvadd','l:EG');await p.click('[data-la="vadd"]');await p.waitForTimeout(600);
 st=await p.evaluate(()=>{const g=document.querySelector('#svg [data-auftab]');return g?g.textContent:''});ok(/Aufbauten/.test(st)&&/AW1/.test(st)&&/D1/.test(st),'Tabelle auf dem Planblatt');

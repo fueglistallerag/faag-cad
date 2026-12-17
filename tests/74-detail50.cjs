@@ -58,14 +58,14 @@ const fa=await p.evaluate(()=>({k:[...document.querySelectorAll('#svg [data-d50=
 ok(fa.k.length>=4&&fa.k.some(x=>/UK\.F\.ST \+2\.30/.test(x)&&/OK\.F\.FB \+0\.90/.test(x)),'Fassade: UK.F.ST / OK.F.FB je Fenster ('+fa.k.length+')');
 ok(fa.n.length>=4&&fa.n.every(f=>f==='#9a5b13'),'Fassade: Fensternummern braun');
 await p.screenshot({path:'/tmp/cadtest-d50-fassade.png'});
-// 10 Ein/Aus über die Leiste (Ansicht › Darstellung › Werkplan 1:50)
+// 10 Ein/Aus über die Statusleiste unten (Werkplan)
 await p.click('[data-pb="l:EG"]').catch(()=>{});await befehl('erdgeschoss');await W(300);
 await p.evaluate(()=>{if(CAD.viewMode!=='plan'){CAD.M.cur='EG'}});
 const n0=await p.evaluate(()=>document.querySelectorAll('#svg [data-d50]').length);
-await p.click('[data-rbx][title^="Türen, Fenster, Treppen"]');await W(400);
+await p.click('#stbar [data-st="wp"]');await W(400);
 const n1=await p.evaluate(()=>document.querySelectorAll('#svg [data-d50]').length);
-ok(n0>10&&n1===0,`Leiste «Werkplan 1:50» schaltet aus (${n0} → ${n1})`);
-await p.click('[data-rbx][title^="Türen, Fenster, Treppen"]');await W(400);
+ok(n0>10&&n1===0,`Statusleiste «Werkplan» schaltet aus (${n0} → ${n1})`);
+await p.click('#stbar [data-st="wp"]');await W(400);
 ok(await p.evaluate(()=>document.querySelectorAll('#svg [data-d50]').length)>10,'und wieder ein');
 // 11 1:100 unverändert
 await p.click('#ssel [data-s="100"]');await W(400);
