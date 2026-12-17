@@ -194,8 +194,8 @@ function items(){const L=[];const add=(tab,group,html)=>L.push({tab,group,html})
   P('Ansicht','Ansichten',ic,lab,lab+' zeigen',()=>{const b=$(`#vsel [data-v="${v}"]`);if(b)b.click();else setView(v)},vm===v);
  if($('#viz'))P('Ansicht','Darstellung','viz','Visuali­sierung','Helle Kundenvisualisierung in 3D',()=>{if(C.viewMode!=='d3')setView('d3');setTimeout(()=>$('#viz').click(),80)},!!C.viz);
  if(C.M&&C.M.levels)for(const l of C.M.levels.slice().reverse())P('Ansicht','Geschoss','lv',l.id,l.name+' zeigen',()=>{if(C.viewMode!=='plan')setView('plan');C.setLevel(l.id)},vm==='plan'&&C.M.cur===l.id);
- P('Ausgabe','Pläne','blatt','Blatt','Planblatt mit Plankopf, Legende und Nordpfeil um die aktuelle Ansicht',()=>$('#blatt').click(),!!C.blatt);
- P('Ausgabe','Pläne','blattneu','Neues Planblatt','Neues Planblatt nach Bürovorlage',()=>pbRun('p+:'));
+ // mod:planblatt «Blatt» und «Neues Planblatt» zusammengelegt: ein Knopf «Planblatt» (mod/planblatt.js)
+ P('Ausgabe','Pläne','blatt','Planblatt','Aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf (im Planblatt: neues leeres Blatt)',()=>C.planblatt?C.planblatt():pbRun('p+:'),vm==='layout');
  for(const b of document.querySelectorAll('#expm>button')){const sm=b.querySelector('small'),lab=[...b.childNodes].filter(n=>n!==sm).map(n=>n.textContent).join('').trim().replace(/\s*…$/,'');
   const k=b.dataset.ex||b.dataset.axe||b.dataset.pkx||'';const ic=/print/.test(k)?'print':/pdf/.test(k)?'pdf':/png/.test(k)?'bild':/laden/.test(k)?'laden':/ifc/.test(k)?'ifc':/bcf/.test(k)?'bcf':/csv/.test(k)?'kosten':'dl';
   P(/laden/.test(k)?'Einfügen':'Ausgabe',/laden/.test(k)?'Modelle':'Export',ic,lab.replace(/ herunterladen$/,'').replace(/^(\S+) \(für DWG-Programme\)$/,'$1'),lab+(sm?' – '+sm.textContent:''),()=>b.click())}

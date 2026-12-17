@@ -29,20 +29,21 @@ await p.evaluate(()=>{CAD.TOOLS.splice(CAD.TOOLS.findIndex(t=>t[0]==='probe'),1)
 // Freiform aus «Zeichnen» (gleicher Knopf wie früher tm:ff)
 ok(await p.evaluate(()=>document.querySelectorAll('#rb [data-t="ff"]').length===1&&!!document.querySelector('#rb [data-t="ff"][data-pb="tm:ff"]')),'Freiform nur einmal');
 // 3. Neues Planblatt über Register Ausgabe
-await p.click('#rb [data-rbtab="5"]');await p.click('#rb [data-rbp="5"] .rbb:has-text("Neues")');await p.waitForTimeout(300);
+await p.click('#rb [data-rbtab="5"]');await p.click('#rb [data-rbp="5"] .rbb:has-text("Planblatt")');await p.waitForTimeout(300);// mod:planblatt ein Knopf «Planblatt» (legt die aktuelle Ansicht aufs Blatt)
 ok(await p.evaluate(()=>CAD.M.sheets.length===1&&CAD.viewMode==='layout'),'Neues Planblatt');
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
 // Rechtsklick: Erdgeschoss auf Planblatt
 await p.click('#pbtree [data-pb="l:EG"]',{button:'right'});ok(await vis('#rbctx'),'Kontextmenü offen');
 await p.screenshot({path:'/tmp/cadtest-ob-ctx.png'});
+const nvp=await p.evaluate(()=>CAD.M.sheets[0].vps.length);
 await p.click('#rbctx [data-cx="blatt"]');await p.click('#rbctx [data-cx="bl"]');await p.waitForTimeout(200);
-ok(await p.evaluate(()=>CAD.M.sheets[0].vps.length===1&&CAD.M.sheets[0].vps[0].v==='l:EG'),'Auf Planblatt eingefügt');
+ok(await p.evaluate(n=>CAD.M.sheets[0].vps.length===n+1&&CAD.M.sheets[0].vps[n].v==='l:EG',nvp),'Auf Planblatt eingefügt');
 // Plan umbenennen, duplizieren, löschen mit Rückfrage
 const pid=await p.evaluate(()=>CAD.M.sheets[0].id);
 await p.click(`#pbtree [data-pb="p:${pid}"]`,{button:'right'});await p.click('#rbctx [data-cx="ren"]');await p.fill('#rbren','Grundrisse EG');await p.keyboard.press('Enter');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>CAD.M.sheets[0].name)==='Grundrisse EG','Plan umbenannt');
 await p.click(`#pbtree [data-pb="p:${pid}"]`,{button:'right'});await p.click('#rbctx [data-cx="dup"]');await p.waitForTimeout(100);
-ok(await p.evaluate(()=>CAD.M.sheets.length===2&&CAD.M.sheets[1].vps.length===1),'Plan dupliziert');
+ok(await p.evaluate(()=>CAD.M.sheets.length===2&&CAD.M.sheets[1].vps.length===CAD.M.sheets[0].vps.length),'Plan dupliziert');
 const pid2=await p.evaluate(()=>CAD.M.sheets[1].id);
 await p.click(`#pbtree [data-pb="p:${pid2}"]`,{button:'right'});await p.click('#rbctx [data-cx="del"]');ok(await p.evaluate(()=>CAD.M.sheets.length===2),'Löschen fragt zuerst');
 await p.click('#rbctx [data-cx="delok"]');await p.waitForTimeout(100);ok(await p.evaluate(()=>CAD.M.sheets.length===1),'Plan gelöscht');
