@@ -46,12 +46,14 @@ Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Tas
 Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderung an mod/oberflaeche.js:
 - **Werkzeuge** (`C.TOOLS`): Register über ein Feld am Eintrag, z.B. `const t=['raster','Achsraster','G','<path…>'];t.tab='Beschriften';t.group='Raster';C.TOOLS.push(t)`
   (oder als 5. Element `{tab,group}`). Ohne Angabe: bekannte Ids nach `C.RB.tools`, sonst nach Name (Mass/Text/Raster → Beschriften,
-  Import/Punktwolke → Einfügen, Export/Liste → Ausgabe, Schnitt/Ansicht → Ansicht, BCF/Team → Zusammenarbeit mit Externen), sonst «Zeichnen».
-  Register: Zeichnen, Ändern, Beschriften, Ansicht, Einfügen, Ausgabe, Zusammenarbeit mit Externen. Der Knopf trägt `class="tool" data-t="<id>"`.
+  Import/Punktwolke → Import, Export → Export, Schnitt/Ansicht → Ansicht, BCF/Team → Zusammenarbeit mit Externen), sonst «Zeichnen».
+  Register: Zeichnen, Ändern, Beschriften, Ansicht, Import, Export, Zusammenarbeit mit Externen, Gelände (alte Namen «Einfügen»/«Ausgabe» werden umgedeutet). Der Knopf trägt `class="tool" data-t="<id>"`.
 - **Funktionseinträge über `HOOKS.pb`**: Gruppen, die keine Ansichten sind, wandern aus dem Projektbrowser in die Leiste (gleiches `data-pb`,
   Klick läuft wie bisher über `HOOKS.pbClick`). Einordnung: `C.RB.pb['k:v']=['Register','Gruppe']` (oder `'k:'` für alle), sonst Gruppentitel/Name.
   Links bleiben nur Pläne und Ansichten: Gruppen `gr sn fa d3 pl sit dt`, solche mit ziehbaren Einträgen (Ansicht fürs Blatt) und `C.RB.keep.add('id')`.
-- **Export-Menü** `#expm`: jeder Knopf erscheint auch im Register Ausgabe › Export (bzw. «… laden» unter Einfügen).
+- **Export-Menü** `#expm`: jeder Knopf erscheint auch im Register Export › Export.
+- Ort, Name und Titel einzelner Knöpfe: `ORT`/`LBL`/`TTL` in mod/oberflaeche.js, Schlüssel `t:<id>`, `pb:<k:v>`, `x:<Register>/<Name>` (RB.extra), `ex:<k>` (#expm); `ORT[k]=0` blendet aus (Weg bleibt über Befehl/Dialog).
+- mod/register.js: «IFC importieren» mit Rückfrage Referenz/eigene Bauteile, Dialog «Listen» mit Reitern (`C.listenDialog`), Knopf «Beschriftung» je Ansicht/Blatt (`C.beschriftung`, `C.M.beschr`), angemeldeter Benutzer `C.benutzer` {name,kuerzel}, `C.einstellungen()`.
 - Eigene Knöpfe ohne Werkzeug: `C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<svg-pfad>',label:'Name',run(){…},on:()=>bool}))`.
 - Rechtsklick im Projektbrowser: eigene Einträge mit `C.RB.ctx['k']=v=>({name,ren(neu){},dup(){},del(){},blatt:true})`.
 - Rechte Spalte (`#side`): erscheint, wenn etwas gewählt ist, im Planblatt oder wenn `HOOKS.props` etwas liefert; sonst schmaler Streifen.

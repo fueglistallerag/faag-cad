@@ -27,22 +27,22 @@ const T0=Date.now();(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:
  ok(cnt('IFCBUILDINGSTOREY')===2&&cnt('IFCWALL')===16&&cnt('IFCMATERIALLAYERSETUSAGE')>=2&&cnt('IFCOPENINGELEMENT')===22&&cnt('IFCWINDOW')===14&&cnt('IFCDOOR')===8&&cnt('IFCSPACE')===10&&cnt('IFCSLAB')===3&&cnt('IFCSTAIR')===1&&cnt('IFCROOF')===1,'IFC enthält Geschosse, Wände mit Schichten, Öffnungen, Fenster, Türen, Räume, Decken, Treppe, Dach');
  ok(/IFCQUANTITYAREA\('NetFloorArea'/.test(ifc),'Räume mit Fläche');
  // 2. Kosten
- await p.click('[data-pb="xa:kosten"]');await p.waitForSelector('#axp #axsum');
+ await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#axp #axsum');
  const sum=async()=>+(await p.textContent('#axsum')).replace(/[’' ]/g,'');const s0=await sum();ok(s0>100000,'Kostenliste nach BKP, Total CHF '+s0);
  const rows=await p.$$eval('#axp tr[data-key]',r=>r.map(x=>x.dataset.key));ok(rows.includes('F:Kunststoff')&&rows.includes('F:Holz-Metall')&&rows.some(k=>k.startsWith('W:mauer'))&&rows.includes('B:Parkett')&&rows.includes('DEC'),'Zeilen Wände, Fenster je Material, Decken, Bodenbeläge');
  await p.screenshot({path:'/tmp/cadtest-ax-kosten.png'});
  // Fenster Kunststoff anklicken und auf Holz-Metall umstellen -> Preis ändert sofort
  const fk=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.mat==='Kunststoff'&&o.kind==='fenster');CAD.M.cur=CAD.M.walls.find(w=>w.id===o.wall).lv;CAD.refresh();const w=CAD.M.walls.find(w=>w.id===o.wall),I=CAD.infC.get(w.id),c=CAD.pt(I,o.t,0),r=document.querySelector('#svg').getBoundingClientRect(),s=CAD.W2S(c);return{id:o.id,x:r.left+s[0],y:r.top+s[1]}});
- await p.click('[data-pb="xa:kosten"]');await p.waitForTimeout(200);// Fenster schliessen, damit der Plan frei ist
+ await p.click('#rb .rbb[title^="Listen –"]');await p.waitForTimeout(200);// Fenster schliessen, damit der Plan frei ist
  await p.mouse.click(fk.x,fk.y);await p.waitForTimeout(300);ok(await p.evaluate(()=>CAD.sel),'Fenster angeklickt: '+fk.id);
- await p.click('[data-pb="xa:kosten"]');await p.waitForSelector('#axp #axsum');const s1=await sum();
+ await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#axp #axsum');const s1=await sum();
  await p.selectOption('#props select[data-k="mat"]','Holz-Metall');await p.waitForTimeout(400);const s2=await sum();ok(s2>s1,`Material Kunststoff → Holz-Metall: Total ${s1} → ${s2}`);
  // Kennwert ändern
  const inp=p.locator('#axp input[data-kp="F:Holz-Metall"]');await inp.fill('1200');await inp.press('Enter');await p.waitForTimeout(400);ok(await sum()>s2,'Kennwert Fenster geändert, Total steigt');
  const csv=(await down(()=>p.click('#axp [data-ax="kcsv"]'))).toString();ok(csv.replace('﻿','').startsWith('bkp;text;menge;einheit;preis;betrag;bauteilIds')&&csv.includes('221.2;Fenster Holz-Metall'),'CSV für BAUZENTRO-KV');
  const js=JSON.parse((await down(()=>p.click('#axp [data-ax="kjson"]'))).toString());ok(js.positionen.length>8&&js.positionen[0].bkp&&Array.isArray(js.positionen[0].bauteilIds)&&js.total>0,'JSON mit positionen[bkp,text,menge,einheit,preis,betrag,bauteilIds]');
  // 3. Kollision: Sperrzone zeichnen, Fachplaner-IFC laden, prüfen
- await p.click('#axp [data-tab="koll"]');await p.click('#axp [data-ax="zs"]');await p.waitForTimeout(200);
+ await p.click('[data-pb="xa:koll"]');await p.click('#axp [data-ax="zs"]');await p.waitForTimeout(200);
  await p.evaluate(()=>{CAD.M.cur='EG';CAD.refresh()});
  const sp=await p.evaluate(()=>{const r=document.querySelector('#svg').getBoundingClientRect();return [[4.4,5.8],[5.4,6.8]].map(q=>{const s=CAD.W2S(q);return[r.left+s[0],r.top+s[1]]})});
  await p.mouse.click(...sp[0]);await p.waitForTimeout(150);await p.mouse.move(sp[1][0],sp[1][1],{steps:4});await p.mouse.click(...sp[1]);await p.waitForTimeout(300);
@@ -71,8 +71,8 @@ const T0=Date.now();(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:
  await p.click('#axp [data-bt] >> nth=1');await p.waitForTimeout(600);ok(await p.evaluate(()=>CAD.viewMode==='d3'),'Thema anklicken zeigt die 3D-Kamera');await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
  // 5. IFC laden als Referenz und Wände übernehmen (leeres Projekt)
  await p.evaluate(()=>{CAD.setModel(CAD.blank());CAD.M.levels.push({id:'OG',name:'Obergeschoss',z:2.8,h:2.8});CAD.commit()});
- await p.click('[data-pb="xa:ifc"]');await p.waitForSelector('#axp [data-ax="larch"]');
- await choose('#axp [data-ax="larch"]',path.join(tmp,'modell.ifc'));await p.waitForFunction(()=>CAD.austausch.REFS.length===2,null,{timeout:60000});
+ await choose('[data-pb="ein:ifc"]',path.join(tmp,'modell.ifc'));await p.click('#ifcQ [data-ifcq="ref"]');await p.waitForFunction(()=>CAD.austausch.REFS.length===2,null,{timeout:60000});// mod:register Import › IFC importieren › Referenz
+ await p.click('[data-pb="xa:ifc"]');await p.waitForSelector('#axp [data-refsum="REF2"]');
  ok((await p.textContent('#axp [data-refsum="REF2"]')).includes('16 Wände'),'Referenz: '+(await p.textContent('#axp [data-refsum="REF2"]')));
  await p.click('#axp [data-ax="ruse"][data-r="REF2"]');await p.waitForTimeout(500);
  const m=await p.evaluate(()=>({w:CAD.M.walls.length,o:CAD.M.open.length,r:CAD.M.rooms.length,eg:CAD.M.walls.filter(w=>w.lv==='EG').length,t:[...new Set(CAD.M.walls.map(w=>w.type))].join()}));console.log(JSON.stringify(m));

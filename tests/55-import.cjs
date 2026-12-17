@@ -18,7 +18,7 @@ const T0=Date.now();
  const ans=()=>p.textContent('#ans');
  /* ---------- 1. Bestandesplan laden ---------- */
  await p.selectOption('#proj','leer');await p.waitForTimeout(200);
- await p.click('[data-pb="ein:ul"]');await p.waitForTimeout(200);ok(await p.isVisible('#ulp'),'Einfügen › Bestandesplan öffnet das Feld Unterlage');
+ await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);ok(await p.isVisible('#ulp'),'Import › Bestand / Unterlage öffnet das Feld Unterlage');// mod:register ein Knopf
  // PDF
  const pdf=fs.existsSync(CAD_DIR)&&fs.readdirSync(CAD_DIR).find(f=>/\.pdf$/i.test(f))?path.join(CAD_DIR,fs.readdirSync(CAD_DIR).find(f=>/\.pdf$/i.test(f))):FX('probe-plan.pdf');
  await choose('[data-u="laden"]',copy(pdf,'plan.pdf'));
@@ -60,7 +60,7 @@ const T0=Date.now();
  await choose('[data-pb="ein:ifc"]',rvt);await p.waitForSelector('#impx h3');ok(/Exportieren › IFC/.test(await p.textContent('#impx')),'.rvt: Hinweis, wie man in Revit IFC exportiert');
  await p.click('#impx [data-ix="zu"]');
  const pln=path.join(tmp,'haus.pln');fs.writeFileSync(pln,'x');await choose('[data-pb="ein:ifc"]',pln);await p.waitForSelector('#impx h3');ok(/Speichern unter › IFC/.test(await p.textContent('#impx')),'.pln: Hinweis für Archicad');await p.click('#impx [data-ix="zu"]');
- await choose('[data-pb="ein:ifc"]',own);await p.waitForSelector('#impx #ixsum',{timeout:30000});
+ await choose('[data-pb="ein:ifc"]',own);await p.click('#ifcQ [data-ifcq="own"]');/* mod:register Frage */await p.waitForSelector('#impx #ixsum',{timeout:30000});
  const sum=await p.textContent('#impx #ixsum');console.log('   ',sum);ok(new RegExp(ref0.w+' Wände').test(sum)&&/2 Geschosse/.test(sum),'Vorschau: Zusammenfassung');
  ok(await p.locator('#ixsk polygon').count()>4,'Vorschau: Grundriss-Skizze');
  await p.screenshot({path:'/tmp/cadtest-imp-vorschau.png'});
@@ -75,7 +75,7 @@ const T0=Date.now();
  const wsel=await p.evaluate(()=>{const w=CAD.M.walls.find(w=>w.lv==='EG');const I=CAD.info(w),c=CAD.pt(I,I.L/2,0),s=CAD.W2S(c),r=CAD.svg.getBoundingClientRect();return{id:w.id,x:r.left+s[0],y:r.top+s[1]}});
  await p.click('[data-t="sel"]').catch(()=>{});await p.mouse.click(wsel.x,wsel.y);await p.waitForTimeout(300);ok(await p.evaluate(()=>!!CAD.sel&&CAD.sel.startsWith('W')),'übernommene Wand lässt sich anwählen: '+await p.evaluate(()=>CAD.sel));
  /* ---------- 3. Revit-IFC2X3 (Fixture) ---------- */
- await choose('[data-pb="ein:ifc"]',FX('revit-ifc2x3.ifc'));await p.waitForSelector('#impx #ixsum',{timeout:30000});
+ await choose('[data-pb="ein:ifc"]',FX('revit-ifc2x3.ifc'));await p.click('#ifcQ [data-ifcq="own"]');/* mod:register Frage */await p.waitForSelector('#impx #ixsum',{timeout:30000});
  const s2=await p.textContent('#impx');ok(/5 Wände \(1 Schichtwand zusammengeführt\)/.test(s2)&&/2 Fenster/.test(s2)&&/1 Tür(?!en)/.test(s2)&&/Räume werden aus den Wänden erkannt/.test(s2),'Revit-Vorschau: Schichtwände zusammengeführt, Fenster, Türen');
  ok(/Landeskoordinaten/.test(s2)&&/10\.0°/.test(s2)&&/±0\.00/.test(s2),'LV95 verschoben, Drehung 10° erkannt, Höhe auf ±0.00');
  await p.screenshot({path:'/tmp/cadtest-imp-revit-vorschau.png'});
@@ -97,9 +97,9 @@ const T0=Date.now();
  await p.click('#undo');await p.waitForTimeout(400);ok(await p.evaluate(n=>CAD.M.walls.length===n,m1.w),'Rückgängig: vorheriges Modell wieder da');
  // Nur als Referenz
  const nref=await p.evaluate(()=>CAD.austausch.REFS.length);
- await choose('[data-pb="ein:ifc"]',FX('revit-ifc2x3.ifc'));await p.waitForSelector('#impx #ixsum');await p.click('#impx [data-ix="ref"]');await p.waitForTimeout(300);
+ await choose('[data-pb="ein:ifc"]',FX('revit-ifc2x3.ifc'));await p.click('#ifcQ [data-ifcq="ref"]');await p.waitForFunction(n=>CAD.austausch.REFS.length===n+1,nref,{timeout:60000});// mod:register Frage › Referenz
  ok(await p.evaluate(n=>CAD.austausch.REFS.length===n+1&&CAD.austausch.REFS[n].objs.length>=10,nref),'Nur als Referenz: alle Körper im 3D');
  // Befehl
  const [fc]=await Promise.all([p.waitForEvent('filechooser'),(async()=>{await p.fill('#cmd','ifc übernehmen');await p.press('#cmd','Enter')})()]);ok(!!fc,'Befehl «ifc übernehmen» öffnet die Dateiwahl');
  const real=errs.filter(e=>!/Content Security Policy|Refused to connect|Fetch API cannot load|ERR_BLOCKED/.test(e));errs.length=0;errs.push(...real);
- console.log('errs',errs);await zu()})();
+ {while(errs.some(e=>/wasm|falling back to ArrayBuffer/i.test(e)&&!/FEHLER/.test(e)))errs.splice(errs.findIndex(e=>/wasm|falling back to ArrayBuffer/i.test(e)&&!/FEHLER/.test(e)),1)}/* mod:register CSP wie im Artifact sperrt das WASM von web-ifc → Referenz über den eigenen STEP-Leser */console.log('errs',errs);await zu()})();

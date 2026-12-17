@@ -59,7 +59,7 @@ const lab=await p.evaluate(()=>[...document.querySelectorAll('#svg [data-aplab]'
 await p.evaluate(()=>{const C=CAD;C.pv.s=125;C.renderPlan()});ok(lab.some(t=>/^WT Pro S/.test(t))&&lab.some(t=>/\+ SP Crometta S 240/.test(t)),'Beschriftung kurz im Plan (WT …, + SP Crometta S 240)');
 await p.screenshot({path:'/tmp/ap-plan.png'});
 /* ---------- 3. Liste «Apparate», CAD hineinladen ---------- */
-const ak=await knopf(/^Apparate$/);ok(!!ak,'Knopf «Apparate» (Ausgabe)');await p.click(ak);await p.waitForSelector('#apl [data-apsum]');
+const ak=await knopf(/^Listen$/);ok(!!ak,'Knopf «Listen» (Beschriften)');await p.click(ak);await p.waitForSelector('#lstTabs');if(!await p.$('#apl'))await p.click('#lstTabs [data-lst="apparate"]');/* mod:register Listen-Dialog */await p.waitForSelector('#apl [data-apsum]');
 ok(await p.evaluate(()=>document.querySelector('#apl [data-apsum]').textContent)==='1602.50','Summe im Plan CHF 1602.50 (4 Apparate)');
 [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#apl [data-apl="cad"]')]);await fc.setFiles(path.join(__dirname,'fixtures','crometta_s_240_1jet_showerpipe_27267000_ifc.ifc'));
 await p.waitForSelector('#apl [data-apq]',{timeout:60000});
@@ -82,12 +82,12 @@ ok(m3&&Math.abs(m3.y0-(2.8+.852))<.02&&Math.abs(m3.y1-(2.8+2.301))<.02,'3D: im O
 await p.waitForTimeout(800);await p.screenshot({path:'/tmp/ap-3d.png'});
 /* ---------- 5. Export, BAUZENTRO, Produktseite ---------- */
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);
-if(!await p.$('#apl'))await p.click(await knopf(/^Apparate$/));
+if(!await p.$('#apl')){await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');await p.click('#lstTabs [data-lst="apparate"]')}
 let [d]=await Promise.all([p.waitForEvent('download'),p.click('#apl [data-apl="csv"]')]);const csv=fs.readFileSync(await d.path(),'utf8');console.log(csv.split('\n').slice(0,3).join('\n'));
 ok(/^﻿?BKP;Geschoss;Raum;Typ/.test(csv)&&/251;OG;Bad;Showerpipe;6410 556\.501\.000/.test(csv),'CSV: BKP 251, Raum, Typ, Art.-Nr.');
 [d]=await Promise.all([p.waitForEvent('download'),p.click('#apl [data-apl="bz"]')]);const js=JSON.parse(fs.readFileSync(await d.path(),'utf8'));
 ok(js.format==='bauzentro-kv-1'&&js.positionen.length===4&&js.total===1602.5&&js.positionen.every(x=>x.bkp==='251'),'BAUZENTRO: 4 Positionen BKP 251, Total 1602.50');
-const kz=await p.evaluate(()=>{const b=document.querySelector('[data-pb="xa:kosten"]');return !!b});if(kz){await p.click('[data-pb="xa:kosten"]');await p.waitForTimeout(500);const kt=await p.evaluate(()=>(document.querySelector('#axp')||{}).textContent||'');ok(/251/.test(kt)&&/Sanitärapparat/.test(kt),'Kosten nach BKP enthalten die Apparate (BKP 251)');const x=await p.$('#axp .x');if(x)await x.click()}
+const kz=true;if(kz){if(!await p.$('#lstTabs:visible'))await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');/* mod:register Listen offen → Reiter wechseln */await p.click('#lstTabs [data-lst="kosten"]');await p.waitForTimeout(500);const kt=await p.evaluate(()=>(document.querySelector('#axp')||{}).textContent||'');ok(/251/.test(kt)&&/Sanitärapparat/.test(kt),'Kosten nach BKP enthalten die Apparate (BKP 251)');const x=await p.$('#axp [data-ax="close"]');if(x)await x.click()}
 // Produktseite: im Test gesperrt → klare Meldung
 await p.evaluate(()=>{const C=CAD,e=C.M.symb.find(e=>e.ap&&C.sanitas.prod(e.ap).typ==='lavabo');C.select(e.id)});await p.waitForTimeout(200);
 const nE=errs.length;await p.click('[data-apa="web"]');await p.waitForFunction(()=>/nicht abrufen/.test(document.querySelector('#ans').textContent),null,{timeout:15000});await p.waitForTimeout(300);

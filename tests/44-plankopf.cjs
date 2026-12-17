@@ -37,7 +37,7 @@ await p.fill('[data-pkin]','');await p.press('[data-pkin]','Tab');await p.waitFo
 ok(await ev(()=>/Grundrisse, Schnitt/.test(document.querySelector('#svg [data-pk]').textContent)),'leer = wieder automatisch');
 
 // 3) Projektdaten im Fenster
-await p.click('[data-pkd="open"]');await p.waitForSelector('#pkDlg',{state:'visible'});
+await p.click('[data-pkd="open"]');await p.waitForSelector('#pkDlg',{state:'visible'});await p.click('#pkDlg [data-pkedit]');await p.waitForSelector('#pkDlg [data-pkf="projekt"]');// mod:register Projektdaten nur anzeigen, im Prototyp bearbeiten
 await p.fill('[data-pkf="projekt"]','Neubau MFH Musterstrasse');await p.fill('[data-pkf="adresse"]','Musterstrasse 5');await p.fill('[data-pkf="gemeinde"]','1234 Musterhausen');await p.fill('[data-pkf="parzelle"]','999');
 await p.screenshot({path:'/tmp/pk-dialog.png'});
 await p.click('#pkOk');await p.waitForTimeout(300);

@@ -37,7 +37,7 @@ await p.click('[data-tma="cok"]');ok(await p.evaluate(()=>CAD.team.CONF.length)=
 await p.evaluate(()=>{const f=document.createElement('iframe');f.id='tab2';f.src='index.html';f.style.cssText='position:fixed;right:0;bottom:0;width:900px;height:600px;z-index:99;background:#fff';document.body.appendChild(f)});
 await p.waitForFunction(()=>{const w=document.querySelector('#tab2').contentWindow;return w.CAD&&w.CAD.M&&w.CAD.M.levels&&w.CAD.team});await p.waitForTimeout(800);
 const p2=p.frames().find(f=>f!==p.mainFrame());
-await p2.click('#tmProj');await p2.click('[data-tm="live"]');await p.evaluate(()=>CAD.team.setLive(false));await p.evaluate(()=>document.querySelector('#tmProj').click());await p.click('[data-tm="live"]');await p.waitForTimeout(500);
+await p2.click('#tmProj');await p2.click('[data-tm="live"]');await p.evaluate(()=>CAD.team.setLive(false));await p.evaluate(()=>document.querySelector('#tmProj').click());await p.evaluate(()=>document.querySelector('[data-tm="live"]').click());/* mod:register Knopf Team steht weiter rechts (Referenzmodelle davor) → Menü unter dem iframe */await p.waitForTimeout(500);
 await p2.evaluate(()=>{CAD.team.setLive(false);CAD.team.setLive(true)});await p.waitForTimeout(600);
 ok(await p2.evaluate(()=>CAD.M.rooms.some(r=>r.id==='R90')),'Live: Stand übernommen');
 await p.evaluate(()=>CAD.api.add_room({x0:40,y0:0,breite:3,tiefe:3,name:'Live-Raum'}));await p.waitForTimeout(400);

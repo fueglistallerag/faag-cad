@@ -44,7 +44,7 @@ ok(st.n===4&&Math.abs(st.a-soll)<.01&&st.svg,'raumhoch '+JSON.stringify(st)+' so
 await p.screenshot({path:'/tmp/mg-abw2.png'});
 
 // 4) Mengenliste
-await p.click('.rbb[title^="Mengenliste"]');await p.waitForTimeout(400);
+await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');await p.click('#lstTabs [data-lst="mengen"]');/* mod:register Listen-Dialog */await p.waitForTimeout(400);
 st=await p.evaluate(()=>{const t=[...document.querySelectorAll('#mgp tr')].map(r=>r.textContent);return{pl:t.find(x=>/^282\.4Wandbelag Platten 30×60/.test(x))||'',det:t.filter(x=>/Dusche\/WC/.test(x)),fe:t.find(x=>/^221\.0/.test(x))||'',grp:t.filter(x=>/^28[12]/.test(x)).length}});
 ok(st.pl.includes(f2(soll)),'Mengen: Platten '+f2(soll)+' m² · '+st.pl);ok(st.fe.includes('Stk'),'Fenster in Stück · '+st.fe);
 await p.screenshot({path:'/tmp/mg-mengen.png'});

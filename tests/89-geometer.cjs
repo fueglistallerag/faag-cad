@@ -6,7 +6,7 @@ const FX=n=>path.join(__dirname,'fixtures',n);
 // Register Gelände › Geometer-Daten
 await p.click('#rb [data-rbtab="7"]');await p.waitForTimeout(150);
 ok(await p.evaluate(()=>document.querySelector('#rb [data-rbtab="7"]').textContent==='Gelände'),'Register Gelände');
-await p.click('#rb .rbp.on .rbb:has-text("Geometer")');await p.waitForTimeout(200);
+await p.click('#rb [data-rbtab="4"]');await p.click('#rb .rbp.on .rbb:has-text("Geometer")');/* mod:register Geometer-Daten unter Import */await p.waitForTimeout(200);
 ok(await p.evaluate(()=>getComputedStyle(document.querySelector('#geox')).display==='flex'&&/hierher ziehen/.test(document.querySelector('#geox').textContent)),'Dialog mit Ablagefeld');
 // 1. CSV gewachsen heute
 await p.setInputFiles('#geofile',FX('geometer-punkte.csv'));await p.waitForSelector('#geox [data-geon]');
@@ -31,7 +31,7 @@ const fa=await p.evaluate(()=>{const pl=[...document.querySelectorAll('#plan svg
 console.log('Fassade',JSON.stringify(fa));ok(fa.n>=1&&fa.np>20&&fa.dy>0.5,'Fassade: Terrainlinie aus der Fläche');ok(fa.k.length===2,'Fassade: Koten an beiden Gebäudeecken');ok(/gewachsenes Terrain \(heute\)/.test(fa.ivhb[0]||''),'Höhen IVHB gegen Terrain heute');
 await p.screenshot({path:'/tmp/geo-fassade1.png'});
 // 2. DXF als ursprünglich gewachsen
-await p.click('#rb [data-rbtab="7"]');await p.click('#rb .rbp.on .rbb:has-text("Geometer")');await p.waitForTimeout(200);
+await p.click('#rb [data-rbtab="4"]');await p.click('#rb .rbp.on .rbb:has-text("Geometer")');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>/gewachsenes Terrain heute/.test(document.querySelector('#geox').textContent)),'Dialog listet Terrain heute');
 await p.setInputFiles('#geofile',FX('geometer-urspruenglich.dxf'));await p.waitForSelector('#geox [data-geon]');
 const v2=await p.evaluate(()=>({n:+document.querySelector('#geox [data-geon]').dataset.geon,k:+(document.querySelector('#geox [data-geok]')||{dataset:{}}).dataset.geok,t:document.querySelector('#geox').textContent,urs:document.querySelector('#geox [name="geokind"][value="urs"]').checked}));
@@ -50,7 +50,7 @@ const s3=await p.evaluate(()=>({mass:CAD.GEL.G().mass,src:CAD.GEL.hoehen().src,g
 console.log('massgebend',s3.mass,s3.gh.toFixed(2),h0.toFixed(2),s3.ivhb);ok(s3.mass==='urs'&&s3.src==='urs'&&/ursprünglich/.test(s3.ivhb||''),'Massgebend: ursprünglich, Fassade misst dagegen');ok(s3.gh>h0+0.1,'Gesamthöhe ab ursprünglichem (tieferem) Terrain grösser');ok(/Massgebend: ursprünglich/.test(s3.lbl),'Knopf zeigt massgebend ursprünglich');
 await p.screenshot({path:'/tmp/geo-fassade2.png'});
 // und im Dialog zurück auf heute
-await p.click('#rb .rbp.on .rbb:has-text("Geometer")');await p.waitForTimeout(200);await p.click('#geox [data-geom="gew"]');await p.waitForTimeout(300);
+await p.click('#rb [data-rbtab="4"]');await p.click('#rb .rbp.on .rbb:has-text("Geometer")');await p.waitForTimeout(200);await p.click('#geox [data-geom="gew"]');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>CAD.GEL.G().mass==='gew'),'Im Dialog massgebend wieder heute');await p.click('#geox [data-geo="zu"]');
 // Rückgängig: ein Schritt je Import
 const u=await p.evaluate(()=>{CAD.undo();CAD.undo();const a=CAD.GEL.G().tp.urs.length;CAD.undo();return[a,CAD.GEL.G().tp.urs.length,CAD.GEL.G().tp.gew.length]});ok(u[0]>0&&u[1]===0&&u[2]>0,'Rückgängig: zweimal Umschalten, dann der ganze DXF-Import in einem Schritt');
