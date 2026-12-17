@@ -25,7 +25,7 @@ const cache=new Map();
 function shape(st){const lv=C.lvOf(st.lv)||{h:2.8,z:0},c=C.stairCalc(st),fx=fxOf(st),key=JSON.stringify([st.a,st.dir,st.w,st.g,lv.h,lv.z,fx,st.loch]);
  if(cache.has(key))return cache.get(key);if(cache.size>200)cache.clear();
  const n=c.n,r=c.r,g=c.g,w=st.w,h=w/2,f=fx.form,t=fx.dr==='r'?-1:1,e=Math.max(.02,fx.au??.20),u=st.dir,nv=[-u[1],u[0]];
- const Wp=q=>add(add(st.a,mul(u,q[0])),mul(nv,t*q[1]));
+ const a0=[...st.a],Wp=q=>add(add(a0,mul(u,q[0])),mul(nv,t*q[1]));// mod:treppe: Antritt festhalten (Cache wird über den Wert geteilt, z.B. nach Rückgängig)
  let P=[],ivs=null,n1=0;
  if(f==='L'||f==='U'){n1=Math.max(2,Math.min(n-2,Math.round(fx.n1||n/2)));const L1=(n1-1)*g,L2=(n-1-n1)*g;
   if(f==='L'){const Cp=[L1,h];P=[Str([0,0],[1,0],L1),Trn(Cp,0,h,-Math.PI/2,0,d=>rayBox(Cp,d,{ymin:-h,xmax:L1+w}),true,[[L1+w,-h]]),Str([L1+h,h],[0,1],L2)]}

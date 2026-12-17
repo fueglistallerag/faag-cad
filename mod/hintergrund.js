@@ -91,6 +91,7 @@ const FIX=[
  [/Anschlag nur/,'Tür verschieben',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const D=C.oDist(o);if(!D)return null;const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi,need=.10-g+.005,t=o.t+(o.hinge==='l'?need:-need),w=M.walls.find(x=>x.id===o.wall),f=C.fitOpening(w,t,o.w,o);
   if(f.err||Math.abs(f.t-t)>.002)return 'Geht nicht: zu wenig Platz in der Wand.';o.t=f.t;return `${C.on(o)} um ${Math.round(need*100)} cm verschoben (Anschlag 10 cm).`}]];
 const fixOf=c=>FIX.find(([r])=>r.test(c[1]));
+C.hgFix=FIX;// mod:treppe – andere Module hängen eigene «Beheben» an
 function quelle(c){return c[3]||(C.pruefInfo?C.pruefInfo.srcOf(c):'')}
 function vorschlag(c){return C.pruefInfo?C.pruefInfo.vorschlag(c):''}
 function pop(id,anchorEl){let d=$('#hgpop');if(!d){d=document.createElement('div');d.id='hgpop';$('#plan').appendChild(d);
