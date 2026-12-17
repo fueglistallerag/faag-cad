@@ -177,6 +177,7 @@ H.commands.push((s,q)=>{const P=parse(q);if(!P.find)return;if(!P.hits.length){if
 /* ---------- Vorschläge ---------- */
 const CMDS=[['Schnitt durch die Treppe','schnitt durch die treppe'],['Vermassen nach SIA 400','vermassen'],['Innenmasse setzen','innenmasse'],['Türliste','türliste'],['Fensterliste','fensterliste'],
  ['Planblatt mit Plankopf','blatt'],['Drucken / PDF','drucken'],['Neue Variante','neue variante'],['Brandschutz prüfen','brandschutz'],['Bauteiltypen','typen'],['Rückgängig','rückgängig'],['Alles wählen','alles wählen']];
+C.SF_CMDS=CMDS;// mod:leiste – weitere Einträge (aus der Leiste genommene Knöpfe bleiben über das Suchfeld erreichbar)
 const BULK=[['Alle auf Kunststoff','alle auf kunststoff'],['Alle auf Holz-Metall','alle auf holz-metall'],['Alle auf EI30','alle auf ei30'],['Breite 1.20','breite 1.20'],['Alle löschen','alle löschen'],['So drucken','so drucken']];
 const VIEWK=/^(l|s|a|3|p|sit|dt|nwv|abw|det)$/;
 let ITEMS=[],AI=-1,HELP=null;
