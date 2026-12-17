@@ -1,0 +1,5 @@
+# Muster AG Sessel
+newmtl Stoff
+Kd 0.55 0.45 0.35
+Ka 0 0 0
+d 1

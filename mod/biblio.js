@@ -39,7 +39,7 @@ function katVon(cls,t){t=String(t||'').toLowerCase();cls=String(cls||'').toUpper
  if(/^IFCTRANSPORTELEMENT/.test(cls)||/\blift|aufzug|elevator/.test(t))return'Lift';
  if(/küche|kueche|kochfeld|backofen|steamer|kühl|geschirrspül|dunstabzug|kitchen|oven/.test(t))return'Küche';
  if(/^IFC(SANITARYTERMINAL|FLOWTERMINAL)/.test(cls)||/waschtisch|lavabo|\bwc\b|klosett|dusch|badewanne|wanne|urinal|bidet|armatur|sanitär/.test(t))return'Sanitär';
- if(/^IFCFURNI/.test(cls)||/tisch|stuhl|bett|schrank|sofa|regal|möbel|chair|table/.test(t))return'Möbel';
+ if(/^IFCFURNI/.test(cls)||/tisch|stuhl|bett|schrank|sofa|sessel|fauteuil|couch|regal|möbel|chair|table|armchair/.test(t))return'Möbel';
  if(/detail|anschluss|schnitt/.test(t))return'Detail';
  return'Diverses'}
 // Kennwerte als Liste [[Name, Wert]]
@@ -117,21 +117,27 @@ function dxfObjekt(text,datei,fmt){if(!C.import2||!C.import2.dxfGeo)throw new Er
 
 /* ================= Datei lesen ================= */
 const NICHT=/^(rfa|rvt|rte|rft)$/;
+const SKP='SketchUp-Dateien (.skp) kann der Browser nicht lesen. In SketchUp als DAE, OBJ oder 3DS exportieren (Datei › Exportieren › 3D-Modell) oder beim Hersteller als IFC herunterladen.';
 async function lesen(file){const n=file.name,ext=n.toLowerCase().split('.').pop();
  if(ext==='ifc')return ifcObjekt(await file.arrayBuffer(),n);
  if(ext==='dxf')return dxfObjekt(await file.text(),n,'DXF');
  if(ext==='dwg'){if(!C.import2)throw new Error('DWG-Leser fehlt. Bitte als DXF speichern.');return dxfObjekt(await C.import2.dwgZuDxf(await file.arrayBuffer()),n,'DWG')}
  if(ext==='zip')return zipObjekt(new Uint8Array(await file.arrayBuffer()),n);
+ if(C.formate3d&&C.formate3d.kann(ext))return C.formate3d.lesen(n,new Uint8Array(await file.arrayBuffer()));// mod:biblio (formate3d)
  if(NICHT.test(ext))throw new Error('Revit-Familien (.'+ext+') kann der Browser nicht lesen. Bitte beim Hersteller als IFC oder DWG herunterladen.');
- if(/^(gsm|skp|3ds|max|pln|stp|step|obj|fbx)$/.test(ext))throw new Error('Format «.'+ext+'» kann der Browser nicht lesen. Bitte als IFC oder DWG herunterladen.');
+ if(ext==='skp')throw new Error(SKP);
+ if(/^(gsm|max|pln)$/.test(ext))throw new Error('Format «.'+ext+'» kann der Browser nicht lesen. Bitte als IFC, DWG, GLB, OBJ oder 3DS herunterladen.');
  if(ext==='pdf')throw new Error('Ein PDF-Datenblatt zuerst an ein Objekt hängen: CAD-Datei laden, dann im Dialog «PDF-Datenblatt …».');
- throw new Error('Format «.'+ext+'» unbekannt. Möglich: IFC, DWG, DXF, ZIP (BIMobject, CADENAS).')}
+ throw new Error('Format «.'+ext+'» unbekannt. Möglich: IFC, DWG, DXF, STEP, GLB/glTF, FBX, OBJ, 3DS, DAE, STL, PLY, 3MF, WRL, ZIP (BIMobject, CADENAS).')}
+// ZIP: beste Datei (IFC > STEP > GLB/glTF > FBX > OBJ > 3DS > DAE > DWG > DXF > übrige 3D)
+const ZORD=['ifc','stp','step','glb','gltf','fbx','obj','3ds','dae','dwg','dxf','3mf','stl','ply','wrl','igs','iges'].filter(e=>/^(ifc|dwg|dxf)$/.test(e)||!C.formate3d||C.formate3d.kann(e));
 async function zipObjekt(u8,datei){const F=await import(FFLATE),z=F.unzipSync(u8),L=Object.entries(z).filter(([k,v])=>v&&v.length&&!/\/$/.test(k)&&!/__MACOSX/.test(k));
- const ex=k=>k.toLowerCase().split('.').pop(),best=['ifc','dwg','dxf'].map(e=>L.find(([k])=>ex(k)===e)).find(Boolean);
+ const ex=k=>k.toLowerCase().split('.').pop(),best=ZORD.map(e=>L.find(([k])=>ex(k)===e)).find(Boolean);
  const alle=[...new Set(L.map(([k])=>ex(k).toUpperCase()))].join(', ');
- if(!best){if(L.some(([k])=>NICHT.test(ex(k))))throw new Error('Im ZIP «'+datei+'» steht nur eine Revit-Familie (RFA). Bitte beim Hersteller als IFC oder DWG herunterladen.');throw new Error('Im ZIP «'+datei+'» ist keine IFC-, DWG- oder DXF-Datei ('+alle+').')}
+ if(!best){if(L.some(([k])=>NICHT.test(ex(k))))throw new Error('Im ZIP «'+datei+'» steht nur eine Revit-Familie (RFA). Bitte beim Hersteller als IFC oder DWG herunterladen.');if(L.some(([k])=>ex(k)==='skp'))throw new Error('Im ZIP «'+datei+'» steht nur eine SketchUp-Datei. '+SKP);throw new Error('Im ZIP «'+datei+'» ist keine lesbare CAD-Datei ('+alle+').')}
  const [k,u]=best,buf=u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength),nm=k.split('/').pop(),e=ex(k);
- const A=e==='ifc'?await ifcObjekt(buf,nm):e==='dxf'?dxfObjekt(new TextDecoder().decode(u),nm,'DXF'):dxfObjekt(await C.import2.dwgZuDxf(buf),nm,'DWG');
+ // mod:biblio (formate3d): 3D-Formate mit den übrigen Dateien des ZIP (MTL, .bin, Texturen)
+ const A=e==='ifc'?await ifcObjekt(buf,nm):e==='dxf'?dxfObjekt(new TextDecoder().decode(u),nm,'DXF'):e==='dwg'?dxfObjekt(await C.import2.dwgZuDxf(buf),nm,'DWG'):await C.formate3d.lesen(nm,u,new Map(L.map(([kk,v])=>[kk.split('/').pop().toLowerCase(),v])));
  A.zip='aus ZIP «'+datei+'»: '+e.toUpperCase()+' gewählt (enthält '+alle+')';A.quelle=A.quelle||quelleVon(datei+' '+L.map(q=>q[0]).join(' '));
  const pdf=L.find(([kk])=>ex(kk)==='pdf');if(pdf)try{await pdfAnhaengen(A,pdf[1],pdf[0].split('/').pop())}catch(_){}
  return A}
@@ -147,7 +153,9 @@ async function pdfAnhaengen(A,u8,name){let text='';try{const lib=await pdfLib(),
  A.pdf={name,n:neu.length};if(u8.length<3e6){let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));A.pdf.data='data:application/pdf;base64,'+btoa(s)}return neu}
 
 /* ================= Vorschaubild ================= */
+const FVOK=/^(?:<path d="[MLZ0-9., -]+" fill="rgb\(\d+,\d+,\d+\)" stroke="rgb\(\d+,\d+,\d+\)" stroke-width="[0-9.]+"\/>)*$/;// nur eigene Vorschau (aus .bzlib)
 function thumb(o,W=96,Hh=72){const box=(w,h)=>{const k=Math.min((W-8)/Math.max(w,1e-6),(Hh-8)/Math.max(h,1e-6));return{k,x:(W-w*k)/2,y:(Hh-h*k)/2}};
+ if(o.fv&&o.fv.s&&FVOK.test(o.fv.s)){const b=box(o.fv.w,o.fv.h);return`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}"><g transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})">${o.fv.s}</g></svg>`}// mod:biblio (formate3d): schattierte Ansicht
  if(o.fv&&o.fv.d&&!o.sym){const b=box(o.fv.w,o.fv.h);return`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}"><path transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})" d="${o.fv.d}" fill="#b9c6d4" stroke="#b9c6d4" stroke-width="${(.6/b.k).toFixed(2)}" stroke-linejoin="round"/></svg>`}
  const w=o.w||1,d=o.d||.5,b=box(w,d),P=(x,y)=>(b.x+x*b.k).toFixed(1)+' '+(b.y+y*b.k).toFixed(1);let s='';
  if(o.sym&&o.sym.length){let p='';for(let i=0;i+3<o.sym.length;i+=4)p+=`M${P(o.sym[i],o.sym[i+1])}L${P(o.sym[i+2],o.sym[i+3])}`;s=`<path d="${p}" fill="none" stroke="#222" stroke-width="1"/>`}
@@ -181,12 +189,12 @@ function panel(){css();if(!box){box=document.createElement('div');box.id='bibp';
 const zuP=()=>{if(box)box.classList.remove('on')};
 function treffer(){const q=FILT.trim().toLowerCase().split(/\s+/).filter(Boolean);return LIB.filter(o=>(!KAT||o.kat===KAT)&&q.every(w=>[o.kat,o.hs,o.prod,o.name,o.datei,o.quelle,kwText(o.kw)].join(' ').toLowerCase().includes(w)))}
 function liste(){if(!box)return;const L=treffer(),el=box.querySelector('[data-bibl]');box.querySelector('[data-bibn]').textContent=LIB.length+(LIB.length===1?' Objekt':' Objekte');
- if(!LIB.length){el.innerHTML='<div class="drop">Noch keine Objekte. Herstellerdatei hierher ziehen (IFC, DWG, DXF oder ZIP von BIMobject/CADENAS) oder «Datei laden …».</div>';return}
+ if(!LIB.length){el.innerHTML='<div class="drop">Noch keine Objekte. Herstellerdatei hierher ziehen (IFC, DWG, DXF, STEP, GLB, FBX, OBJ, 3DS, DAE, STL oder ZIP von BIMobject/CADENAS) oder «Datei laden …».</div>';return}
  el.innerHTML=(L.length?'':'<p class="sub">Nichts gefunden.</p>')+`<div class="gr">`+L.map(o=>`<div class="it" data-bibo="${o.id}"><button class="th" data-bibset="${o.id}" title="In den Plan setzen">${thumb(o)}</button><div class="tx"><b>${esc(o.prod||o.name)}</b>
   <small>${esc(o.hs||'Hersteller ?')} · ${esc(o.kat)}</small><small>${esc(masse(o))}${o.kw&&o.kw.length?' · '+esc(kwText(o.kw)):''}</small><small title="${esc(o.datei)}">${esc([o.quelle,o.fmt,o.datei].filter(Boolean).join(' · '))}${o.pdf?' · PDF':''}</small>
   <div class="bt"><button class="ib go" data-bibset="${o.id}">Einsetzen</button>${o.pdf&&o.pdf.data?`<button class="ib" data-bibpdf="${o.id}">Datenblatt</button>`:''}<button class="ib" data-bibdel="${o.id}" title="Aus der Bibliothek löschen">Löschen</button></div></div></div>`).join('')+'</div><div class="drop">Weitere Dateien hierher ziehen.</div>'}
 function wahl(accept,cb,multi){const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multi;i.style.display='none';document.body.appendChild(i);i.addEventListener('change',()=>{const f=[...(i.files||[])];i.remove();if(f.length)cb(f)});i.click()}
-const ACC='.ifc,.dxf,.dwg,.zip,.rfa,.rvt,.pdf';
+const ACC='.ifc,.dxf,.dwg,.zip,.rfa,.rvt,.pdf,.skp,.stp,.step,.igs,.iges,.glb,.gltf,.fbx,.obj,.3ds,.dae,.stl,.ply,.3mf,.wrl';
 async function klick(e){const t=e.target.closest('[data-bib],[data-bibk],[data-bibset],[data-bibdel],[data-bibpdf]');if(!t){if(e.target===box)zuP();return}
  if(t.dataset.bibk!=null){KAT=t.dataset.bibk;panel();return}
  if(t.dataset.bibset){const o=libOf(t.dataset.bibset);if(o){zuP();starten(o)}return}
@@ -211,7 +219,7 @@ function darst(A){const op=!!OEFF[A.kat];if(op)return'Öffnung in der Wand'+(A.g
  return(A.sym?'Grundrisssymbol aus '+A.fmt:A.ol&&A.ol.length?'Grundriss: Umriss des 3D-Körpers':'Grundriss: Rechteck')+(A.geo?', 3D-Körper aus der Datei.':', 3D als Quader.')}
 function form(){const A=DLG,op=!!OEFF[A.kat];
  dialog(`<h3>Objekt in die Bibliothek</h3><p class="sub">${esc(A.datei)} · ${esc(A.fmt)}${A.zip?' · '+esc(A.zip):''}${A.einheit?' · Masse '+esc(A.einheit):''}${A.geoErr?' · <span class="warn">'+esc(A.geoErr)+'</span>':''}</p>
- <div class="vw">${thumb(A,220,130)}</div>
+ <div class="vw">${thumb(A,220,130)}</div>${A.raw3&&C.formate3d?C.formate3d.dlg(A):''}
  <div class="r"><span>Kategorie</span><select data-bibf="kat">${KATS.map(k=>`<option${k===A.kat?' selected':''}>${k}</option>`).join('')}</select></div>
  <div class="r"><span>Hersteller</span><input type="text" data-bibf="hs" value="${esc(A.hs)}" placeholder="z. B. Muster AG"></div>
  <div class="r"><span>Produkt</span><input type="text" data-bibf="prod" value="${esc(A.prod)}"></div>
@@ -350,8 +358,9 @@ H.start.push(()=>{const LS=C.listen&&C.listen.LISTS;if(!LS||LS.__bib)return;LS._
 const ICON='<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>';
 H.pb.push(({li,g})=>g('bib','Bibliothek',li('bib:','Büro-Bibliothek ('+LIB.length+')',!!(box&&box.classList.contains('on')))));
 H.pbClick.push(k=>{if(k!=='bib')return false;READY.then(panel);return true});
-if(C.RB){C.RB.keep&&C.RB.keep.add('bib');C.RB.extra.push(()=>({tab:'Einfügen',group:'Bibliothek',icon:ICON,label:'Bibliothek',title:'Büro-Bibliothek: Herstellerobjekte (IFC, DWG, DXF, ZIP von BIMobject/CADENAS) laden und einsetzen',run:()=>READY.then(panel)}))}
-C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:biblio',name:'Büro-Bibliothek …',info:'Herstellerobjekte: IFC, DWG, DXF, ZIP',run:()=>READY.then(panel)}]);
+if(C.RB){C.RB.keep&&C.RB.keep.add('bib');C.RB.extra.push(()=>({tab:'Einfügen',group:'Bibliothek',icon:ICON,label:'Bibliothek',title:'Büro-Bibliothek: Herstellerobjekte (IFC, DWG, DXF, STEP, GLB, FBX, OBJ, 3DS, DAE, STL, ZIP von BIMobject/CADENAS) laden und einsetzen',run:()=>READY.then(panel)}))}
+C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:biblio',name:'Büro-Bibliothek …',info:'Herstellerobjekte: IFC, DWG, DXF, STEP, GLB, FBX, OBJ, 3DS, ZIP',run:()=>READY.then(panel)}]);
 H.commands.push(s=>{if(/^(bibliothek|büro-?bibliothek|buero-?bibliothek|herstellerobjekte?)$/.test(s)){READY.then(panel);return'Büro-Bibliothek geöffnet.'}return null});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(dbox&&dbox.classList.contains('on')){DLG=null;zuD();e.stopPropagation()}else if(box&&box.classList.contains('on')){zuP();e.stopPropagation()}},true);
-C.biblio={lesen,ifcText,dxfObjekt,kwAusText,katVon,panel,starten,speichern,exportieren,importieren,get LIB(){return LIB},READY,get PLACE(){return PLACE}};
+C.biblio={lesen,ifcText,dxfObjekt,kwAusText,katVon,panel,starten,speichern,exportieren,importieren,get LIB(){return LIB},READY,get PLACE(){return PLACE},
+ form,frontView,hsTeilen,stamm,quelleVon,get DLG(){return DLG}};// mod:biblio (formate3d)
