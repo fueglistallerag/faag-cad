@@ -21,12 +21,12 @@ try{
  // Flügel 2 über Menü
  await p.mouse.click(...await S(8,-.15),{button:'right'});await p.waitForTimeout(150);await pick('Flügel');await p.locator('#kxMenu .it',{hasText:'2 Flügel'}).click();await p.waitForTimeout(150);
  ok((await F()).fl===2,'Flügelzahl 2');
- // Fassade Süd: Kipp-Dreieck mit Spitze unten
+ // Fassade Süd: Kipp-Dreieck mit Spitze oben (Büro-Konvention 17.12.2026)
  await p.click('[data-pb="a:sued"]');await p.waitForTimeout(500);
  const el=await p.evaluate(()=>{CAD.setScale(100);CAD.renderPlan();const k=[...document.querySelectorAll('#svg path[data-fm="k"]')],d=document.querySelectorAll('#svg path[data-fm="d"]').length;
-  // Spitze (mittlerer Punkt) liegt tiefer (grösseres y) als die Enden
-  const pts=k.map(e=>e.getAttribute('d').match(/-?[\d.]+/g).map(Number));return{k:k.length,d,unten:pts.length>0&&pts.every(q=>q[3]>q[1]&&q[3]>q[5])}});
- ok(el.k>=2&&el.unten,'Fassade 1:100: Kipp-Dreieck je Flügel, Spitze unten ('+el.k+')');
+  // Spitze (mittlerer Punkt) liegt höher (kleineres y) als die Enden
+  const pts=k.map(e=>e.getAttribute('d').match(/-?[\d.]+/g).map(Number));return{k:k.length,d,unten:pts.length>0&&pts.every(q=>q[3]<q[1]&&q[3]<q[5])}});
+ ok(el.k>=2&&el.unten,'Fassade 1:100: Kipp-Dreieck je Flügel, Spitze oben ('+el.k+')');
  await p.screenshot({path:'/tmp/fm/fassade-kipp.png'});
  // Rechtsklick in der Fassade auf ein Fenster › Dreh: Spitze zur Scharnierseite
  await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F2');o.oa='d';o.fl=1;o.hinge='l';CAD.commit()});

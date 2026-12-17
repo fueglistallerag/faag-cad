@@ -3,7 +3,7 @@
 // 1. Rechtsklick auf Fenster: Öffnungsart, Flügel, Lage (dazu «Anschlag links/rechts» aus mod/kontext.js).
 //    Rechtsklick auf Tür: Türart (Anschlag und Aufgehrichtung kommen aus mod/kontext.js).
 // 2. Doppelklick auf Fenster/Tür: Schnellfeld beim Element mit Breite, Höhe, Brüstung und Knöpfen; Enter übernimmt, Esc bricht ab.
-// 3. Fassade: Öffnungsdreieck nach SIA 400 – Spitze zur Scharnierseite, Kipp = Spitze unten; 1:50 und 1:100 (HOOKS.winElev).
+// 3. Fassade: Öffnungsdreieck wie in den Büroplänen (Christian 17.12.2026: «Drehfunktion ist andersrum»): Spitze zur Griffseite, Kipp = Spitze oben; 1:50 und 1:100 (HOOKS.winElev).
 //    Grundriss 1:100: gewähltes Fenster zeigt Flügel und Aufschlag gestrichelt (1:50 zeichnet der Kern immer).
 const C=window.CAD;const H=C.HOOKS;
 H.ctx=H.ctx||[];H.winElev=H.winElev||[];
@@ -107,8 +107,8 @@ C.fmQuick=(o,xy)=>{openQuick(o);if(Q&&xy){Q.xy=xy;place()}};
 H.refresh.push(()=>{if(Q){if(!C.M.open.includes(Q.o)){Q.box.remove();Q=null}else place()}});
 
 /* ---------- 3. Fassade: Öffnungssymbol nach SIA 400 ---------- */
-// Dreh: Linien von den Ecken der Öffnungsseite zur Mitte der Scharnierseite (Spitze zur Scharnierseite).
-// Kipp: Linien von den oberen Ecken zur Mitte unten (Spitze unten). Fest: kein Symbol. Schiebe: Pfeil in Laufrichtung.
+// Dreh: Linien von den Ecken der Scharnierseite zur Mitte der Griffseite (Spitze zur Griffseite, wie FAAG-Revit).
+// Kipp: Linien von den unteren Ecken (Kippachse) zur Mitte oben (Spitze oben). Fest: kein Symbol. Schiebe: Pfeil in Laufrichtung.
 H.winElev.push((i,{f,nf,g0,g1,h0,h1,ft})=>{const o=i.o;if(!o)return null;if(C.scale>100)return '';
  const w=C.M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id);let flip=false;try{const E=C.elevSetup();flip=I?dot(I.u,E.u)<0:false}catch(_){}
  const oa=oaOf(o),P=(u,z)=>C.W2S([u,z]).map(v=>v.toFixed(1)).join(','),lw=C.lw(.13),da=`stroke-dasharray="${C.T(1.2)} ${C.T(.8)}"`,hg=o.hinge||'l';
@@ -116,9 +116,9 @@ H.winElev.push((i,{f,nf,g0,g1,h0,h1,ft})=>{const o=i.o;if(!o)return null;if(C.sc
  if(oa==='fest')return '';
  if(oa==='s'){const toLow=(hg==='l')!==flip,mov=toLow?nf-1:0;if(f!==mov)return '';const d=toLow?-1:1,a=mu-d*(g1-g0)*.32,b=mu+d*(g1-g0)*.32,k=Math.min(.12,(g1-g0)*.12);
   return `<path data-fm="s" d="M${P(a,mz)}L${P(b,mz)}M${P(b-d*k,mz+k*.7)}L${P(b,mz)}L${P(b-d*k,mz-k*.7)}" fill="none" stroke="#222" stroke-width="${C.lw(.18)}" pointer-events="none"/>`}
- if(oa==='d'||oa==='dk')s+=`<path data-fm="d" d="M${P(ox,h0)}L${P(hx,mz)}L${P(ox,h1)}" fill="none" stroke="#222" stroke-width="${lw}" ${da} pointer-events="none"/>`;
+ if(oa==='d'||oa==='dk')s+=`<path data-fm="d" d="M${P(hx,h0)}L${P(ox,mz)}L${P(hx,h1)}" fill="none" stroke="#222" stroke-width="${lw}" pointer-events="none"/>`;
  const kip=oa==='k'||(oa==='dk'&&(!ft||o.oa==='dk')&&(nf===1||tf===(hg==='l'?nf-1:0)));
- if(kip)s+=`<path data-fm="k" d="M${P(g0,h1)}L${P(mu,h0)}L${P(g1,h1)}" fill="none" stroke="#222" stroke-width="${lw}" ${da} pointer-events="none"/>`;
+ if(kip)s+=`<path data-fm="k" d="M${P(g0,h0)}L${P(mu,h1)}L${P(g1,h0)}" fill="none" stroke="#222" stroke-width="${lw}" pointer-events="none"/>`;
  return s});
 
 /* ---------- Grundriss 1:100: gewähltes Fenster zeigt Flügel ---------- */

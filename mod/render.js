@@ -81,6 +81,8 @@ let PTGLASS=null;const ptGlass=()=>PTGLASS||(PTGLASS=new THREE.MeshPhysicalMater
 
 /* ---------- Pathtracer laden ---------- */
 async function loadPT(){if(R.mod)return R.mod;
+ /* mod:render 17.12.2026: zuerst direkt als Modul (Importmap kennt three-mesh-bvh und three/examples/jsm). Im Artifact ist fetch() auf das CDN gesperrt («keine Verbindung»), Modul-Import nicht. */
+ try{R.mod=await import(PT_URL);return R.mod}catch(e){console.warn('Pathtracer direkt:',e)}
  const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.text()};
  const blob=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
  const bvh=blob(await get(BVH_URL));
