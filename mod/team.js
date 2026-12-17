@@ -85,7 +85,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#tmMenu,#tmProj'))$(
 $('#tmMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#tmMenu').classList.remove('on');const a=b.dataset.tm;
  if(a==='save')saveFile();else if(a==='open')$('#tmFile').click();else if(a==='merge')$('#tmMergeF').click();else if(a==='live')setLive(!LIVE);else if(a==='verlauf')showPanel('verlauf');else if(a==='api')showPanel('api')};
 const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)});
-function download(name,text,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function download(name,text,type='application/json'){return C.dl(name,text,type)}// mod:artif – über dl() (Artifact: ZIP bei nicht erlaubter Endung)
 
 /* ---------- Verlauf ---------- */
 let H={entries:[]},lastRec=null,pendingLabel=null,applying=false;

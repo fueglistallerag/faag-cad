@@ -84,5 +84,5 @@ ok(await ev(()=>CAD.M.cur==='EG'),'zweites Diktat «EG» ausgeführt');
 // ohne Diktat-Schnittstelle: Grund sichtbar
 await ev(()=>{window.claude={use:async()=>null};return CAD.diktat.init()});await p.waitForTimeout(100);
 await p.click('#mic');await p.waitForTimeout(200);
-ok(await ev(()=>CAD.diktat.st==='aus'&&/nicht verfügbar/.test(document.querySelector('#micSt').textContent)),'nicht verfügbar mit Grund');
+ok(await ev(()=>CAD.diktat.st==='aus'&&/nicht verfügbar/.test(document.querySelector('#mic').title)&&/Diktat hier nicht verfügbar/.test(document.querySelector('#cmd').placeholder)&&!document.querySelector('#micSt').textContent),'nicht verfügbar: Grund im title und Platzhalter, keine Einblendung');// mod:artif
 console.log('errs',errs);await zu()})();

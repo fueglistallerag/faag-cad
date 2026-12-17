@@ -282,7 +282,7 @@ function onChange(e){const t=e.target,f=t.dataset.f;if(!f||!CUR)return;const x=m
  if(f==='hang'&&isFinite(num))x.hang=Math.max(0,num/100);if(f==='raster'&&isFinite(num))x.raster=Math.max(0,num);
  changed()}
 function exportJSON(){const A=all(),data={format:'faag-typen',version:1,datum:new Date().toISOString().slice(0,10),typen:Object.values(A)};
- const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='bauteiltypen.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);C.say(data.typen.length+' Bauteiltypen exportiert (bauteiltypen.json).')}
+ C.dl('bauteiltypen.json',JSON.stringify(data,null,1),'application/json').then(ok=>{if(ok)C.say(data.typen.length+' Bauteiltypen exportiert (bauteiltypen.json).')})}// mod:artif – über dl()
 function importJSON(txt){let d;try{d=JSON.parse(txt)}catch(e){return C.say('Datei ist kein gültiges JSON.')}
  const L=Array.isArray(d)?d:d&&Array.isArray(d.typen)?d.typen:null;if(!L)return C.say('Keine Bauteiltypen in der Datei (erwartet {format:"faag-typen", typen:[…]}).');
  const o=office();let n=0;for(const x of L){if(!x||!x.k||!CAT[x.cat]||!Array.isArray(x.ly)||!x.ly.length)continue;if(!x.ly.every(l=>Array.isArray(l)&&C.HATCH[l[0]]&&+l[1]>0))continue;

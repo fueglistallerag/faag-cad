@@ -283,7 +283,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
 function projektdaten(){if(H.pbClick.some(f=>{try{return f('pkd','open',null)}catch(e){return false}}))return;
- const n=prompt('Projektname:',pk().projekt||'');if(n){pk().projekt=n;C.commit()}}
+ C.frage('Projektname:',{wert:pk().projekt||'',ok:'Übernehmen'}).then(n=>{if(n){pk().projekt=n;C.commit()}})}// mod:artif
 $('#pjname').onclick=projektdaten;
 RB.datei={speichern,speichernUnter,neu,zuletzt,oeffnenDatei,get file(){return PJ.file},list:plist};
 

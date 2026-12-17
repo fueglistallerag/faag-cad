@@ -127,12 +127,12 @@ function oeffnen(id){css();if(id)CUR=id;let p=$('#lsP');if(!p){p=document.create
  OPEN=true;render();C.RB&&C.RB.render&&C.RB.render()}
 let FT=null;
 function schliessen(){const p=$('#lsP');if(p)p.remove();OPEN=false;C.RB&&C.RB.render&&C.RB.render()}
-function klick(e){const b=e.target.closest('[data-ls]'),th=e.target.closest('[data-lsort]'),mv=e.target.closest('[data-lsmv]'),tr=e.target.closest('[data-lsrow]');
+async function klick(e){const b=e.target.closest('[data-ls]'),th=e.target.closest('[data-lsort]'),mv=e.target.closest('[data-lsmv]'),tr=e.target.closest('[data-lsrow]');
  if(b){const a=b.dataset.ls,st=stOf(CUR);
   if(a==='x')return schliessen();if(a==='spalten'){SPALT=!SPALT;return render()}
   if(a==='std'){delete store().st[CUR];if(eigen(CUR)){const e=eigen(CUR);store().st[CUR]=JSON.parse(JSON.stringify(e.vorlage||stOf(e.base)))}C.save&&C.save();return render()}
   if(a==='nr'){const k=(defOf(CUR).base||CUR)==='tuer'?'tuer':'fenster';const n=C.numberAll(k);C.commit();C.say(n+(k==='tuer'?' Türen':' Fenster')+' nummeriert.');return render()}if(a==='csv')return exportCsv();if(a==='xlsx')return exportXlsx();if(a==='blatt')return aufsBlatt($('#lsP [data-lsblatt]').value);
-  if(a==='eigen'){const d=defOf(CUR),n=prompt('Name der eigenen Liste:',d.name.replace(/ \(.*\)$/,'')+' '+(store().eigene.length+1));if(!n)return;const id='E'+Date.now().toString(36);
+  if(a==='eigen'){const d=defOf(CUR),n=await C.frage('Name der eigenen Liste:',{wert:d.name.replace(/ \(.*\)$/,'')+' '+(store().eigene.length+1),ok:'Anlegen'});/* mod:artif */if(!n)return;const id='E'+Date.now().toString(36);
    const base=d.eigen?d.base:CUR;store().eigene.push({id,name:n.trim(),base,vorlage:JSON.parse(JSON.stringify(st))});store().st[id]=JSON.parse(JSON.stringify(st));CUR=id;C.commit();render();C.say('Eigene Liste «'+n.trim()+'» gespeichert (Spalten, Sortierung, Filter). Sie steht im Projekt und in der Auswahl oben.');return}
   if(a==='edel'){const e=eigen(CUR);if(!e)return;store().eigene=store().eigene.filter(x=>x!==e);delete store().st[CUR];for(const S of shs())if(S.ltabs)S.ltabs=S.ltabs.filter(t=>t.l!==e.id);CUR=e.base;C.commit();render();C.say('Eigene Liste «'+e.name+'» gelöscht.');return}
   return}

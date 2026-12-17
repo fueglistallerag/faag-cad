@@ -32,7 +32,7 @@ h=await heads();ok(!h.includes('Glas'),'Glas ausgeblendet');
 await p.click('#lsP [data-lsmv="raum:-1"]');await p.waitForTimeout(150);h=await heads();ok(h.indexOf('Raum')<h.indexOf('Geschoss'),'Raum vor Geschoss verschoben '+h.slice(0,4).join(','));
 
 // 4) Eigene Liste speichern
-await p.click('#lsP [data-ls="eigen"]');await p.waitForTimeout(300);
+await p.click('#lsP [data-ls="eigen"]');await p.waitForSelector('#cfFrage input');await p.fill('#cfFrage input','Fenster EG kurz');await p.click('#cfFrage [data-f="ok"]');await p.waitForTimeout(300);// mod:artif – eigener Dialog
 let st=await p.evaluate(()=>({e:__cad.M.listen.eigene.map(x=>x.name),cur:CAD.listen.cur,sel:document.querySelector('#lsP [data-lssel]').selectedOptions[0].textContent}));
 ok(st.e.includes('Fenster EG kurz')&&st.sel==='Fenster EG kurz','eigene Liste '+JSON.stringify(st));
 h=await heads();ok(!h.includes('Glas'),'eigene Liste übernimmt Spalten');

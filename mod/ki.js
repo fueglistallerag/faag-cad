@@ -401,7 +401,7 @@ document.addEventListener('change',e=>{if(e.target.id==='kiSkA')skEdit();if(e.ta
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
  const li=t.closest('#kiSk [data-sk]');if(li){if(li.dataset.sk==='+'){const s={id:skId(),titel:'Neuer Standard',bereich:'Allgemein',text:''};SKILLS.push(s);SKSEL=s.id;skSave();skUI();const ti=$('#kiSkT');ti.focus();ti.select()}else{SKSEL=li.dataset.sk;skUI()}return}
  const id=t.id;
- if(id==='kiSkDel'){const s=SKILLS.find(x=>x.id===SKSEL);if(s&&confirm('Standard «'+s.titel+'» löschen?')){SKILLS=SKILLS.filter(x=>x!==s);SKSEL=SKILLS[0]&&SKILLS[0].id;skSave();skUI()}return}
+ if(id==='kiSkDel'){const s=SKILLS.find(x=>x.id===SKSEL);if(s&&await C.frage('Standard «'+s.titel+'» löschen?',{ok:'Löschen',gefahr:true})){/* mod:artif */SKILLS=SKILLS.filter(x=>x!==s);SKSEL=SKILLS[0]&&SKILLS[0].id;skSave();skUI()}return}
  if(id==='kiSkJ'){const ok=await C.dl('buerostandards.json',JSON.stringify({art:'BAUZENTRO Bürostandards',version:1,skills:SKILLS.map(({titel,bereich,text})=>({titel,bereich,text}))},null,1),'application/json');$('#kiSkS').textContent=ok?'Als JSON gespeichert.':'Speichern nicht möglich.';return}
  if(id==='kiSkM'){const ok=await C.dl('buerostandards.md',skMd(),'text/markdown');$('#kiSkS').textContent=ok?'Als Markdown gespeichert.':'Speichern nicht möglich.';return}
  if(id==='kiSkI'){$('#kiSkF').click();return}
