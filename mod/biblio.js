@@ -16,6 +16,7 @@ const KATS=['Fenster','Tür','Tor','Storen','Sanitär','Küche','Möbel','Lift',
 const OEFF={Fenster:'fenster','Tür':'tuer',Tor:'tuer'};
 const HDEF={Fenster:1.4,'Tür':2.1,Tor:2.125,Storen:.3,'Sanitär':.85,'Küche':.9,'Möbel':.75,Lift:2.3,Kragplatte:.2,Detail:0,Diverses:1};
 const UNIT={1:.0254,2:.3048,4:.001,5:.01,6:1};
+const KATF=[...KATS,'Material','Farbe'];// mod:fotobib Filter mit Materialien und Farben aus Fotos
 
 /* ================= Speicher (IndexedDB, Rückfall localStorage) ================= */
 const DBN='bzcad-biblio';let LIB=[],DB=null;
@@ -154,7 +155,8 @@ async function pdfAnhaengen(A,u8,name){let text='';try{const lib=await pdfLib(),
 
 /* ================= Vorschaubild ================= */
 const FVOK=/^(?:<path d="[MLZ0-9., -]+" fill="rgb\(\d+,\d+,\d+\)" stroke="rgb\(\d+,\d+,\d+\)" stroke-width="[0-9.]+"\/>)*$/;// nur eigene Vorschau (aus .bzlib)
-function thumb(o,W=96,Hh=72){const box=(w,h)=>{const k=Math.min((W-8)/Math.max(w,1e-6),(Hh-8)/Math.max(h,1e-6));return{k,x:(W-w*k)/2,y:(Hh-h*k)/2}};
+function thumb(o,W=96,Hh=72){if(o.typ)return fbThumb(o,W,Hh);// mod:fotobib
+const box=(w,h)=>{const k=Math.min((W-8)/Math.max(w,1e-6),(Hh-8)/Math.max(h,1e-6));return{k,x:(W-w*k)/2,y:(Hh-h*k)/2}};
  if(o.fv&&o.fv.s&&FVOK.test(o.fv.s)){const b=box(o.fv.w,o.fv.h);return`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}"><g transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})">${o.fv.s}</g></svg>`}// mod:biblio (formate3d): schattierte Ansicht
  if(o.fv&&o.fv.d&&!o.sym){const b=box(o.fv.w,o.fv.h);return`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}"><path transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${b.k.toFixed(3)})" d="${o.fv.d}" fill="#b9c6d4" stroke="#b9c6d4" stroke-width="${(.6/b.k).toFixed(2)}" stroke-linejoin="round"/></svg>`}
  const w=o.w||1,d=o.d||.5,b=box(w,d),P=(x,y)=>(b.x+x*b.k).toFixed(1)+' '+(b.y+y*b.k).toFixed(1);let s='';
@@ -162,7 +164,7 @@ function thumb(o,W=96,Hh=72){const box=(w,h)=>{const k=Math.min((W-8)/Math.max(w
  else if(o.ol&&o.ol.length)s=o.ol.map(L=>`<path d="${L.map((q,i)=>(i?'L':'M')+P(q[0],q[1])).join('')}Z" fill="#eef2f6" stroke="#222" stroke-width="1"/>`).join('');
  else s=`<rect x="${P(0,0).split(' ')[0]}" y="${P(0,0).split(' ')[1]}" width="${(w*b.k).toFixed(1)}" height="${(d*b.k).toFixed(1)}" fill="#eef2f6" stroke="#222"/>`;
  return`<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}">${s}</svg>`}
-const masse=o=>OEFF[o.kat]?cm(o.w)+'/'+cm(o.h)+' cm':cm(o.w)+'×'+cm(o.d)+(o.h?'×'+cm(o.h):'')+' cm';
+const masse=o=>o.typ==='material'?'Kachel '+cm(o.gr||.6)+' cm'+(o.format?' · Format '+o.format:'')+' · '+o.hex:o.typ==='farbe'?o.hex+(o.ral?' · '+o.ral:''):OEFF[o.kat]?cm(o.w)+'/'+cm(o.h)+' cm':cm(o.w)+'×'+cm(o.d)+(o.h?'×'+cm(o.h):'')+' cm';
 
 /* ================= Oberfläche: Bibliothek ================= */
 let box=null,FILT='',KAT='',DLG=null;
@@ -182,28 +184,30 @@ function panel(){css();if(!box){box=document.createElement('div');box.id='bibp';
   box.addEventListener('dragover',e=>{e.preventDefault();box.firstChild&&box.firstChild.classList.add('on')});box.addEventListener('dragleave',e=>{if(e.target===box)box.firstChild&&box.firstChild.classList.remove('on')});
   box.addEventListener('drop',e=>{e.preventDefault();box.firstChild&&box.firstChild.classList.remove('on');const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])];if(fs.length)dateien(fs)})}
  box.innerHTML=`<div><div class="hd"><h3>Büro-Bibliothek</h3><span class="sub" data-bibn></span><button class="ib" data-bib="zu" title="Schliessen">×</button></div>
- <div class="tb"><input type="search" data-bibq placeholder="Suchen: Hersteller, Produkt, Kennwert …" value="${esc(FILT)}"><button class="ib go" data-bib="laden">Datei laden …</button><button class="ib" data-bib="export">Exportieren</button><button class="ib" data-bib="import">Bibliothek laden …</button></div>
- <div class="kt">${['',...KATS].map(k=>`<button data-bibk="${esc(k)}" class="${k===KAT?'on':''}">${k||'Alle'}</button>`).join('')}</div><div data-bibl></div>
+ <div class="tb"><input type="search" data-bibq placeholder="Suchen: Hersteller, Produkt, Kennwert …" value="${esc(FILT)}"><button class="ib go" data-bib="laden">Datei laden …</button><button class="ib go" data-bib="foto" title="Foto machen oder laden: Material, Farbe oder Objekt (Möbel, Bauelement) in die Bibliothek">Aus Foto …</button><button class="ib" data-bib="export">Exportieren</button><button class="ib" data-bib="import">Bibliothek laden …</button></div>
+ <div class="kt">${['',...KATF].map(k=>`<button data-bibk="${esc(k)}" class="${k===KAT?'on':''}">${k||'Alle'}</button>`).join('')}</div><div data-bibl></div>
  <p class="note">Herstellerdaten (BIMobject, CADENAS, Herstellerseiten) gelten für eigene Projekte des Büros; die Bibliothek nicht an Dritte weitergeben. Gespeichert in diesem Browser; «Exportieren» gibt eine .bzlib-Datei für die Kolleginnen und Kollegen im Büro.</p></div>`;
  box.classList.add('on');liste()}
 const zuP=()=>{if(box)box.classList.remove('on')};
-function treffer(){const q=FILT.trim().toLowerCase().split(/\s+/).filter(Boolean);return LIB.filter(o=>(!KAT||o.kat===KAT)&&q.every(w=>[o.kat,o.hs,o.prod,o.name,o.datei,o.quelle,kwText(o.kw)].join(' ').toLowerCase().includes(w)))}
+function treffer(){const q=FILT.trim().toLowerCase().split(/\s+/).filter(Boolean);return LIB.filter(o=>(!KAT||o.kat===KAT)&&q.every(w=>[o.kat,o.hs,o.prod,o.name,o.datei,o.quelle,kwText(o.kw),o.hex,o.ral,o.format].join(' ').toLowerCase().includes(w)))}
 function liste(){if(!box)return;const L=treffer(),el=box.querySelector('[data-bibl]');box.querySelector('[data-bibn]').textContent=LIB.length+(LIB.length===1?' Objekt':' Objekte');
  if(!LIB.length){el.innerHTML='<div class="drop">Noch keine Objekte. Herstellerdatei hierher ziehen (IFC, DWG, DXF, STEP, GLB, FBX, OBJ, 3DS, DAE, STL oder ZIP von BIMobject/CADENAS) oder «Datei laden …».</div>';return}
  el.innerHTML=(L.length?'':'<p class="sub">Nichts gefunden.</p>')+`<div class="gr">`+L.map(o=>`<div class="it" data-bibo="${o.id}"><button class="th" data-bibset="${o.id}" title="In den Plan setzen">${thumb(o)}</button><div class="tx"><b>${esc(o.prod||o.name)}</b>
-  <small>${esc(o.hs||'Hersteller ?')} · ${esc(o.kat)}</small><small>${esc(masse(o))}${o.kw&&o.kw.length?' · '+esc(kwText(o.kw)):''}</small><small title="${esc(o.datei)}">${esc([o.quelle,o.fmt,o.datei].filter(Boolean).join(' · '))}${o.pdf?' · PDF':''}</small>
-  <div class="bt"><button class="ib go" data-bibset="${o.id}">Einsetzen</button>${o.pdf&&o.pdf.data?`<button class="ib" data-bibpdf="${o.id}">Datenblatt</button>`:''}<button class="ib" data-bibdel="${o.id}" title="Aus der Bibliothek löschen">Löschen</button></div></div></div>`).join('')+'</div><div class="drop">Weitere Dateien hierher ziehen.</div>'}
+  <small>${esc(o.typ?(o.hs||'aus Foto'):(o.hs||'Hersteller ?'))} · ${esc(o.kat)}</small><small>${esc(masse(o))}${o.kw&&o.kw.length?' · '+esc(kwText(o.kw)):''}</small><small title="${esc(o.datei)}">${esc([o.quelle,o.fmt,o.datei].filter(Boolean).join(' · '))}${o.pdf?' · PDF':''}</small>
+  <div class="bt">${FLAECHE(o)?'<small>Wählbar beim Raum (Boden/Wand)</small>':`<button class="ib go" data-bibset="${o.id}">Einsetzen</button>`}${o.pdf&&o.pdf.data?`<button class="ib" data-bibpdf="${o.id}">Datenblatt</button>`:''}<button class="ib" data-bibdel="${o.id}" title="Aus der Bibliothek löschen">Löschen</button></div></div></div>`).join('')+'</div><div class="drop">Weitere Dateien hierher ziehen.</div>'}
 function wahl(accept,cb,multi){const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multi;i.style.display='none';document.body.appendChild(i);i.addEventListener('change',()=>{const f=[...(i.files||[])];i.remove();if(f.length)cb(f)});i.click()}
 const ACC='.ifc,.dxf,.dwg,.zip,.rfa,.rvt,.pdf,.skp,.stp,.step,.igs,.iges,.glb,.gltf,.fbx,.obj,.3ds,.dae,.stl,.ply,.3mf,.wrl';
 async function klick(e){const t=e.target.closest('[data-bib],[data-bibk],[data-bibset],[data-bibdel],[data-bibpdf]');if(!t){if(e.target===box)zuP();return}
  if(t.dataset.bibk!=null){KAT=t.dataset.bibk;panel();return}
- if(t.dataset.bibset){const o=libOf(t.dataset.bibset);if(o){zuP();starten(o)}return}
+ if(t.dataset.bibset){const o=libOf(t.dataset.bibset);if(o&&FLAECHE(o)){C.say('«'+esc(o.prod)+'»: Raum wählen, dann rechts unter «Belag aus Bibliothek» als Boden oder Wand wählen.');return}/* mod:fotobib */if(o){zuP();starten(o)}return}
  if(t.dataset.bibpdf){const o=libOf(t.dataset.bibpdf);if(o&&o.pdf&&o.pdf.data){const w=window.open();if(w)w.document.write(`<iframe src="${o.pdf.data}" style="border:0;width:100%;height:100%"></iframe>`)}return}
  if(t.dataset.bibdel){const o=libOf(t.dataset.bibdel);if(o&&await C.frage('«'+(o.prod||o.name)+'» aus der Büro-Bibliothek löschen? Gesetzte Objekte bleiben im Plan.',{ok:'Löschen',gefahr:true})){/* mod:artif */await libDel(o.id);liste();C.say('«'+esc(o.prod||o.name)+'» aus der Bibliothek gelöscht.')}return}
- const a=t.dataset.bib;if(a==='zu')return zuP();if(a==='laden')return wahl(ACC,dateien,true);if(a==='export')return exportieren();if(a==='import')return wahl('.bzlib,.json',f=>importieren(f[0]))}
+ const a=t.dataset.bib;if(a==='zu')return zuP();if(a==='laden')return wahl(ACC,dateien,true);if(a==='foto')return fotoWahl();// mod:fotobib
+if(a==='export')return exportieren();if(a==='import')return wahl('.bzlib,.json',f=>importieren(f[0]))}
 async function dateien(fs){const L=[...fs];const pdf=L.filter(f=>/\.pdf$/i.test(f.name)),cad=L.filter(f=>!/\.pdf$/i.test(f.name));
  if(!cad.length&&pdf.length&&DLG){return pdfDazu(pdf[0])}
  if(/\.bzlib$/i.test((cad[0]||{}).name||''))return importieren(cad[0]);
+ if(/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test((cad[0]||{}).name||''))/* nicht nach MIME: .dxf ist image/vnd.dxf */return fotoLaden(cad[0]);// mod:fotobib
  const f=cad[0]||pdf[0];dialog(`<h3>Objekt importieren</h3><p>Lese «${esc(f.name)}» …</p>`);C.say('Lese «'+esc(f.name)+'» …');
  try{const A=await lesen(f);if(pdf.length)await pdfAnhaengen(A,new Uint8Array(await pdf[0].arrayBuffer()),pdf[0].name);DLG=A;form()}
  catch(e){DLG=null;const m=e&&e.message||String(e);dialog(`<h3>Objekt importieren</h3><p class="warn" data-bibwarn>${esc(m)}</p><div class="btns"><button class="ib" data-bibd="zu">Schliessen</button></div>`);C.say(esc(m))}}
@@ -267,7 +271,7 @@ function pose(o,p){const d=o.d||.3,h=C.wallAt(p,Math.max(.4,d+.2));if(h&&o.kat!=
  return{c,rot:PLACE?PLACE.rot:0}}
 const xf=e=>{const r=(+e.rot||0)*Math.PI/180,s=e.mir?-1:1,ex=[Math.cos(r)*s,Math.sin(r)*s],ey=[Math.sin(r),-Math.cos(r)],w=e.w||1,d=e.d||.3;return q=>add(e.p,add(mul(ex,q[0]-w/2),mul(ey,q[1]-d/2)))};
 function neuObj(o,ps){const lv=C.lvOf(C.M.cur);const e={id:C.nid('BB'),lv:C.M.cur,p:[r3(ps.c[0]),r3(ps.c[1])],rot:+(((ps.rot%360)+360)%360).toFixed(2),mir:!!(PLACE&&PLACE.mir),
-  w:o.w||1,d:o.d||.3,h:o.h||HDEF[o.kat]||1,uk:o.kat==='Storen'?Math.max(0,((lv&&lv.h)||2.8)-.45):0,bib:bibInfo(o)};if(o.sym)e.sym=o.sym;else if(o.ol)e.ol=o.ol;
+  w:o.w||1,d:o.d||.3,h:o.h||HDEF[o.kat]||1,uk:o.kat==='Storen'?Math.max(0,((lv&&lv.h)||2.8)-.45):0,bib:bibInfo(o)};if(o.foto)e.kreuz=1;/* mod:fotobib */if(o.sym)e.sym=o.sym;else if(o.ol)e.ol=o.ol;
  if(!C.M.bib){C.M.store.bib=C.M.store.bib||[];C.M.bib=C.M.store.bib}C.M.bib.push(e);return e}
 function oeffnungSetzen(o,pr){const kind=OEFF[o.kat],x={w:r3(o.w),h:r3(o.h),sill:kind==='fenster'?(o.sill??.9):0,tpl:'frei',typName:o.prod,bib:bibInfo(o)};
  const uw=kwZahl(o.kw,'Uw');if(uw!=null)x.uw=uw;if(kind==='fenster')x.mat=x.mat||'Holz-Metall';
@@ -294,6 +298,7 @@ function geomSvg(e,col,wd,ghost){const X=xf(e),w=e.w||1,d=e.d||.3,box=[[0,0],[w,
  if(e.sym&&e.sym.length){let p='';for(let i=0;i+3<e.sym.length;i+=4){const a=C.W2S(X([e.sym[i],e.sym[i+1]])),b=C.W2S(X([e.sym[i+2],e.sym[i+3]]));p+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}s+=`<path d="${p}" fill="none" stroke="${col}" stroke-width="${wd}" stroke-linecap="round"/>`}
  else if(e.ol&&e.ol.length)s+=e.ol.map(L=>`<polygon points="${C.PL(L.map(X))}" fill="none" stroke="${col}" stroke-width="${wd}"/>`).join('');
  else s+=`<polygon points="${C.PL(box)}" fill="none" stroke="${col}" stroke-width="${wd}"/>`;
+ if(e.kreuz)s+=`<path d="M${C.PL([box[0],box[2]])}M${C.PL([box[1],box[3]])}" fill="none" stroke="${col}" stroke-width="${(wd*.5).toFixed(2)}" pointer-events="none"/>`;// mod:fotobib Kreuz
  return s}
 H.planDraw.push(lv=>{const M=C.M;let o='';const T=C.T,fs=T(C.scale<=50?1.8:1.6);
  for(const e of bibs()){if(e.lv!==lv)continue;const isS=C.sel===e.id||(C.hl&&C.hl.has(e.id)),col=isS?'#0a84ff':(C.phCol&&C.phCol(e))||'#111',X=xf(e),w=e.w||1,d=e.d||.3;
@@ -332,7 +337,7 @@ H.refresh.push(()=>{const fx=document.getElementById('fxbar');if(!fx)return;cons
 
 /* ================= 3D ================= */
 const GEO=new Map();
-function geoOf(lib){const o=libOf(lib);if(!o||!o.geo)return null;if(GEO.has(lib))return GEO.get(lib);const g={v:unb64(o.geo.v,Int16Array),ix:unb64(o.geo.i,o.geo.i32?Uint32Array:Uint16Array),m:o.geo};GEO.set(lib,g);return g}
+function geoOf(lib){const o=libOf(lib);if(!o||!o.geo||!o.geo.v)return null;/* mod:fotobib geo:{format:'billboard'|'glb'} ohne Netz */if(GEO.has(lib))return GEO.get(lib);const g={v:unb64(o.geo.v,Int16Array),ix:unb64(o.geo.i,o.geo.i32?Uint32Array:Uint16Array),m:o.geo};GEO.set(lib,g);return g}
 // Dreiecke in einen Eimer des Kerns: map(x,y,z lokal in m) → [x,y,z] Welt
 function triIn(bk,id,g,map){const v=g.v,ix=g.ix;for(let k=0;k+2<ix.length;k+=3){for(let q=0;q<3;q++){const j=ix[k+q]*3,P=map(v[j]/1000,v[j+1]/1000,v[j+2]/1000),V=C.T3(P[0],P[1],P[2]);bk.a.push(V.x,V.y,V.z)}bk.ids.push(id)}}
 function oeff3(o,{I,lo,hi,z0,B,isO}){if(!o.bib)return false;const g=geoOf(o.bib.lib);if(!g)return false;const m=g.m,n=I.ly.length,kx=o.w/(m.w||1),kz=o.h/(m.h||1);
@@ -341,7 +346,7 @@ function oeff3(o,{I,lo,hi,z0,B,isO}){if(!o.bib)return false;const g=geoOf(o.bib.
 H.open3=H.open3||[];H.open3.push(oeff3);
 H.fenster3=H.fenster3||[];H.fenster3.push(oeff3);
 H.build3.push((model3,{li,pick})=>{const M=C.M,THREE=C.THREE;if(!M.bib||!M.bib.length)return;const a=[],ids=[];
- for(const e of M.bib){const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z+(+e.uk||0),X=xf(e),g=e.bib&&geoOf(e.bib.lib);
+ for(const e of M.bib){const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z+(+e.uk||0),X=xf(e),g=e.bib&&geoOf(e.bib.lib);if(e.bib&&FOTO3(e.bib.lib))continue;// mod:fotobib Kiste mit Foto in eigenem Haken
   if(g){const m=g.m,kx=e.w/(m.w||1),ky=e.d/(m.d||1),kz=e.h/(m.h||1);triIn({a,ids},e.id,g,(x,y,zz)=>{const q=X([x*kx,y*ky]);return[q[0],q[1],z+zz*kz]})}
   else if(e.h>0){const w=e.w||1,d=e.d||.3;C.prism(a,ids,e.id,[[0,0],[w,0],[w,d],[0,d]].map(X),z,z+e.h)}}
  if(!a.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));geo.computeVertexNormals();
@@ -364,3 +369,187 @@ H.commands.push(s=>{if(/^(bibliothek|büro-?bibliothek|buero-?bibliothek|herstel
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(dbox&&dbox.classList.contains('on')){DLG=null;zuD();e.stopPropagation()}else if(box&&box.classList.contains('on')){zuP();e.stopPropagation()}},true);
 C.biblio={lesen,ifcText,dxfObjekt,kwAusText,katVon,panel,starten,speichern,exportieren,importieren,get LIB(){return LIB},READY,get PLACE(){return PLACE},
  form,frontView,hsTeilen,stamm,quelleVon,get DLG(){return DLG}};// mod:biblio (formate3d)
+
+/* ================= Aus Foto (mod:fotobib) =================
+   Christian 17.12.2026: «wenn ich ein Foto mache und dann das auflade … gibt es ein Bibliothekselement. Müsste halt auch 3D dann gerade sein.»
+   Material: Ausschnitt ziehen → kachelbare Textur 512 px (Ränder überblendet), mittlere Farbe, ca. RAL; im Raum als Boden-/Wandbelag, 3D mit Textur.
+   Farbe: Pipette (Mittel 9×9 px). Objekt: Masse (oder Referenzmass im Foto), 3D als Kiste mit dem Foto vorne (freigestellt),
+   Grundriss Rechteck mit Kreuz und Name. Später ersetzt ein glTF vom BAUZENTRO-Server die Kiste: o.geo={format:'glb',…}. */
+const FLAECHE=o=>!!o&&(o.typ==='material'||o.typ==='farbe');
+const FOTO3=lib=>{const o=libOf(lib);return!!(o&&o.foto&&!(o.geo&&o.geo.v))};
+const OKATS=['Möbel','Küche','Sanitär','Storen','Lift','Diverses'];
+const RAL=[['9010','Reinweiss',[241,236,225]],['9016','Verkehrsweiss',[241,240,234]],['9001','Cremeweiss',[233,224,210]],['1013','Perlweiss',[227,217,198]],['1015','Hellelfenbein',[230,210,181]],
+ ['1001','Beige',[208,176,132]],['1019','Graubeige',[162,148,128]],['7035','Lichtgrau',[203,208,204]],['7040','Fenstergrau',[157,161,170]],['7037','Staubgrau',[125,127,125]],['7016','Anthrazitgrau',[56,62,66]],
+ ['7021','Schwarzgrau',[47,50,52]],['7022','Umbragrau',[75,76,70]],['9005','Tiefschwarz',[14,14,16]],['9006','Weissaluminium',[161,161,160]],['9007','Graualuminium',[135,133,129]],['3000','Feuerrot',[171,43,32]],
+ ['3009','Oxidrot',[100,36,36]],['5010','Enzianblau',[19,68,123]],['5015','Himmelblau',[34,113,179]],['6005','Moosgrün',[15,67,54]],['6011','Resedagrün',[88,114,70]],['8017','Schokoladenbraun',[68,47,41]],['8019','Graubraun',[61,54,53]],['8003','Lehmbraun',[126,75,38]]];
+const hexOf=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const dist=(a,b)=>{const r=(a[0]+b[0])/2,d=[a[0]-b[0],a[1]-b[1],a[2]-b[2]];return Math.sqrt((2+r/256)*d[0]*d[0]+4*d[1]*d[1]+(2+(255-r)/256)*d[2]*d[2])};
+function ralVon(c){let b=null,bd=1e9;for(const q of RAL){const d=dist(c,q[2]);if(d<bd){bd=d;b=q}}return b&&bd<45?'ca. RAL '+b[0]+' '+b[1]:''}
+function fbThumb(o,W,Hh){const st=`width:${W}px;height:${Hh}px;display:block;border-radius:5px`;
+ if(o.typ==='farbe')return`<span data-fbsw style="${st};background:${esc(o.hex)}"></span>`;
+ if(o.typ==='material'&&o.tex)return`<span style="${st};background:url(${o.tex}) 0 0/${Math.round(Hh/1.5)}px ${Math.round(Hh/1.5)}px repeat"></span>`;
+ if(o.foto)return`<span style="${st};background:#eef2f6 url(${o.foto}) center/contain no-repeat"></span>`;return''}
+/* ---------- Bild laden ---------- */
+let FB=null;
+function fotoWahl(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.style.display='none';i.dataset.fbfile='1';document.body.appendChild(i);
+ i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.remove();if(f)fotoLaden(f)});i.click()}
+async function fotoLaden(f){css();dialog(`<h3>Aus Foto</h3><p>Lese «${esc(f.name)}» …</p>`);
+ try{const url=URL.createObjectURL(f),img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('Bild nicht lesbar'));img.src=url});
+  const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.naturalWidth*k));cv.height=Math.max(1,Math.round(img.naturalHeight*k));
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  FB={src:cv,datei:f.name,art:null,rect:null,pick:null,ref:[],mode:'rect',name:'',gr:60,format:'',kat:'Möbel',w:0,d:0,h:0,frei:true,refCm:0,ki:''};artDlg()}
+ catch(e){FB=null;dialog(`<h3>Aus Foto</h3><p class="warn">${esc(e.message||e)} – JPG, PNG oder WebP wählen.</p><div class="btns"><button class="ib" data-bibd="zu">Schliessen</button></div>`)}}
+const klein=(cv,mx)=>{const k=Math.min(1,mx/Math.max(cv.width,cv.height)),c=document.createElement('canvas');c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c};
+function artDlg(){dialog(`<h3>Aus Foto: was zeigt es?</h3><div class="vw"><img src="${klein(FB.src,400).toDataURL('image/jpeg',.8)}" style="max-width:100%;max-height:220px"></div>
+ <div class="btns"><button class="ib go" data-fb="art:material" title="Ausschnitt wählen, daraus wird eine nahtlose Textur (Bodenbelag, Wandbelag)">Material</button><button class="ib go" data-fb="art:farbe" title="Ins Foto klicken nimmt die Farbe">Farbe</button>
+ <button class="ib go" data-fb="art:objekt" title="Möbel, Bauelement: Masse eingeben, im 3D als Kiste mit dem Foto">Objekt (Möbel, Bauelement)</button><button class="ib" data-bibd="zu">Abbrechen</button></div>`)}
+/* ---------- Bildbearbeitung ---------- */
+const fullRect=()=>[0,0,FB.src.width,FB.src.height];
+const normR=r=>r?[Math.min(r[0],r[2]),Math.min(r[1],r[3]),Math.max(r[0],r[2]),Math.max(r[1],r[3])]:null;
+function rectOf(){const r=normR(FB.rect);return r&&r[2]-r[0]>=4&&r[3]-r[1]>=4?r:fullRect()}
+function mittel(cv,r){const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.drawImage(cv,r[0],r[1],r[2]-r[0],r[3]-r[1],0,0,32,32);const D=g.getImageData(0,0,32,32).data;let s=[0,0,0],n=0;
+ for(let i=0;i<D.length;i+=4){if(D[i+3]<128)continue;s[0]+=D[i];s[1]+=D[i+1];s[2]+=D[i+2];n++}return n?s.map(v=>v/n):[200,200,200]}
+function pipette(x,y){const g=FB.src.getContext('2d'),x0=Math.max(0,Math.round(x)-4),y0=Math.max(0,Math.round(y)-4),D=g.getImageData(x0,y0,Math.min(9,FB.src.width-x0),Math.min(9,FB.src.height-y0)).data;
+ let s=[0,0,0],n=0;for(let i=0;i<D.length;i+=4){s[0]+=D[i];s[1]+=D[i+1];s[2]+=D[i+2];n++}return s.map(v=>v/Math.max(1,n))}
+// nahtlose Kachel: Ausschnitt auf 512 px, je Richtung mit der um die halbe Breite verschobenen Kopie überblendet (Ränder = Bildmitte)
+function kachel(r){const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.drawImage(FB.src,r[0],r[1],r[2]-r[0],r[3]-r[1],0,0,N,N);
+ const id=g.getImageData(0,0,N,N);let A=id.data;const w=t=>{const d=Math.abs((t+.5)/N-.5)*2;return Math.min(1,Math.max(0,(1-d)*2))};
+ for(const ax of [0,1]){const O=new Uint8ClampedArray(A.length);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const sx=ax?x:(x+N/2)%N,sy=ax?(y+N/2)%N:y,s=(sy*N+sx)*4,t=(y*N+x)*4,k=w(ax?y:x);
+  O[t]=A[t]*k+A[s]*(1-k);O[t+1]=A[t+1]*k+A[s+1]*(1-k);O[t+2]=A[t+2]*k+A[s+2]*(1-k);O[t+3]=255}A=O}
+ id.data.set(A);g.putImageData(id,0,0);return c}
+// Objekt: Ausschnitt, Hintergrund vom Rand her freistellen (Farbe ähnlich dem Rand), höchstens 512 px
+function objBild(r,frei){const k=Math.min(1,512/Math.max(r[2]-r[0],r[3]-r[1])),W=Math.max(1,Math.round((r[2]-r[0])*k)),Hh=Math.max(1,Math.round((r[3]-r[1])*k)),c=document.createElement('canvas');c.width=W;c.height=Hh;
+ const g=c.getContext('2d');g.drawImage(FB.src,r[0],r[1],r[2]-r[0],r[3]-r[1],0,0,W,Hh);if(!frei)return c;const id=g.getImageData(0,0,W,Hh),D=id.data;
+ let rb=[0,0,0],n=0;const add_=i=>{rb[0]+=D[i];rb[1]+=D[i+1];rb[2]+=D[i+2];n++};for(let x=0;x<W;x++){add_(x*4);add_(((Hh-1)*W+x)*4)}for(let y=0;y<Hh;y++){add_(y*W*4);add_((y*W+W-1)*4)}rb=rb.map(v=>v/n);
+ const tol=60,seen=new Uint8Array(W*Hh),st=[];const ok=j=>dist([D[j*4],D[j*4+1],D[j*4+2]],rb)<tol*3;
+ for(let x=0;x<W;x++)st.push(x,(Hh-1)*W+x);for(let y=0;y<Hh;y++)st.push(y*W,y*W+W-1);let weg=0;
+ while(st.length){const j=st.pop();if(seen[j])continue;seen[j]=1;if(!ok(j))continue;D[j*4+3]=0;weg++;const x=j%W,y=(j-x)/W;if(x>0)st.push(j-1);if(x<W-1)st.push(j+1);if(y>0)st.push(j-W);if(y<Hh-1)st.push(j+W)}
+ if(weg>W*Hh*.92)return objBild(r,false);// fast alles weg: Freistellen taugt nicht, ganzes Bild
+ g.putImageData(id,0,0);return c}
+/* ---------- Dialog je Art ---------- */
+const CVW=520,CVH=320;
+function cvK(){return Math.min(CVW/FB.src.width,CVH/FB.src.height)}
+function artForm(){const a=FB.art,k=cvK(),W=Math.round(FB.src.width*k),Hh=Math.round(FB.src.height*k);
+ const tip=a==='material'?'Rechteck über eine typische Stelle ziehen (z. B. 1–4 Platten mit Fugen).':a==='farbe'?'Ins Foto klicken: nimmt die Farbe (Mittel aus 9×9 Bildpunkten).':
+  FB.mode==='ref'?'Referenz: Anfang und Ende einer bekannten Länge anklicken, dann die Länge eintippen.':'Rechteck um das Objekt ziehen (sonst gilt das ganze Foto).';
+ let f='';
+ if(a==='material')f=`<div class="r"><span>Name</span><input type="text" data-fbf="name" value="${esc(FB.name)}" placeholder="z. B. Feinsteinzeug grau"></div>
+  <div class="r"><span>Ausschnitt = cm</span><input type="number" data-fbf="gr" value="${FB.gr}" title="So gross ist der gewählte Ausschnitt in Wirklichkeit (Seitenlänge der Kachel)"><span class="sub">Seitenlänge in Wirklichkeit</span></div>
+  <div class="r"><span>Format</span><input type="text" data-fbf="format" value="${esc(FB.format)}" placeholder="optional, z. B. 60×60"></div>`;
+ else if(a==='farbe')f=`<div class="r"><span>Name</span><input type="text" data-fbf="name" value="${esc(FB.name)}" placeholder="z. B. Wand Wohnen"></div>`;
+ else f=`<div class="btns" style="margin-top:0"><button class="ib${FB.mode==='rect'?' go':''}" data-fb="mode:rect">Ausschnitt ziehen</button><button class="ib${FB.mode==='ref'?' go':''}" data-fb="mode:ref" title="Zwei Punkte im Foto und die bekannte Länge: Breite und Höhe ergeben sich">Referenzmass</button>
+  <label class="sub"><input type="checkbox" data-fbf="frei" ${FB.frei?'checked':''}> Hintergrund freistellen</label></div>
+  ${FB.mode==='ref'?`<div class="r"><span>Länge Referenz cm</span><input type="number" data-fbf="refCm" value="${FB.refCm||''}" placeholder="z. B. 90"><span class="sub" data-fbref>${FB.ref.length}/2 Punkte</span></div>`:''}
+  <div class="r"><span>Kategorie</span><select data-fbf="kat">${OKATS.map(q=>`<option${q===FB.kat?' selected':''}>${q}</option>`).join('')}</select></div>
+  <div class="r"><span>Name</span><input type="text" data-fbf="name" value="${esc(FB.name)}" placeholder="z. B. Sofa 3-plätzig"></div>
+  <div class="r"><span>B × T × H cm</span><input type="number" data-fbf="w" value="${FB.w||''}"> × <input type="number" data-fbf="d" value="${FB.d||''}"> × <input type="number" data-fbf="h" value="${FB.h||''}"></div>
+  <p class="sub" data-fbki>${esc(FB.ki)}</p>
+  <p class="sub">Echtes 3D-Modell aus Foto kommt mit dem BAUZENTRO-Server (Bild-zu-3D-Dienst). Bis dahin: Kiste in den Massen, vorne das Foto; im Grundriss Rechteck mit Kreuz und Name.</p>`;
+ dialog(`<h3>Aus Foto: ${a==='material'?'Material':a==='farbe'?'Farbe':'Objekt'}</h3><p class="sub">${esc(FB.datei)} · ${esc(tip)}</p>
+ <div class="vw"><canvas data-fbcv width="${W}" height="${Hh}" style="cursor:crosshair;touch-action:none;max-width:100%"></canvas></div>
+ <div data-fbprev style="display:flex;gap:10px;align-items:center;min-height:40px"></div>${f}
+ <div class="btns"><button class="ib go" data-fb="ok">In Bibliothek speichern</button>${a==='objekt'?'<button class="ib" data-fb="okset">Speichern und einsetzen</button>':''}<button class="ib" data-fb="zurueck">Zurück</button><button class="ib" data-bibd="zu">Abbrechen</button></div>`);
+ const cv=dbox.querySelector('[data-fbcv]');let dn=null;const im=e=>{const b=cv.getBoundingClientRect(),s=cv.width/b.width;return[(e.clientX-b.left)*s/k,(e.clientY-b.top)*s/k]};
+ cv.addEventListener('pointerdown',e=>{const q=im(e);if(FB.art==='farbe'){FB.pick=q;malen();prev();return}if(FB.art==='objekt'&&FB.mode==='ref'){if(FB.ref.length>=2)FB.ref=[];FB.ref.push(q);malen();refRechnen();prev();return}
+  dn=q;FB.rect=[q[0],q[1],q[0],q[1]];try{cv.setPointerCapture(e.pointerId)}catch(_){}malen()});
+ cv.addEventListener('pointermove',e=>{if(!dn)return;const q=im(e);FB.rect=[dn[0],dn[1],q[0],q[1]];malen()});
+ cv.addEventListener('pointerup',e=>{if(!dn)return;dn=null;FB.rect=normR(FB.rect).map((v,i)=>Math.max(0,Math.min(i%2?FB.src.height:FB.src.width,v)));malen();if(FB.art==='objekt')refRechnen();prev()});
+ malen();prev()}
+function malen(){const cv=dbox&&dbox.querySelector('[data-fbcv]');if(!cv)return;const g=cv.getContext('2d'),k=cvK();g.drawImage(FB.src,0,0,cv.width,cv.height);
+ const r=normR(FB.rect);if(r&&FB.art!=='farbe'){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,cv.width,r[1]*k);g.fillRect(0,r[3]*k,cv.width,cv.height-r[3]*k);g.fillRect(0,r[1]*k,r[0]*k,(r[3]-r[1])*k);g.fillRect(r[2]*k,r[1]*k,cv.width-r[2]*k,(r[3]-r[1])*k);
+  g.strokeStyle='#0a84ff';g.lineWidth=2;g.strokeRect(r[0]*k,r[1]*k,(r[2]-r[0])*k,(r[3]-r[1])*k)}
+ if(FB.pick&&FB.art==='farbe'){const [x,y]=FB.pick.map(v=>v*k);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(x-7,y-7,14,14);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x-7,y-7,14,14)}
+ if(FB.art==='objekt'&&FB.ref.length){g.strokeStyle='#e8625a';g.fillStyle='#e8625a';g.lineWidth=2;g.beginPath();FB.ref.forEach((p,i)=>{const x=p[0]*k,y=p[1]*k;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();for(const p of FB.ref){g.beginPath();g.arc(p[0]*k,p[1]*k,4,0,7);g.fill()}}}
+function refRechnen(){const el=dbox.querySelector('[data-fbref]');if(el)el.textContent=FB.ref.length+'/2 Punkte';if(FB.ref.length<2||!(FB.refCm>0))return;
+ const px=Math.hypot(FB.ref[1][0]-FB.ref[0][0],FB.ref[1][1]-FB.ref[0][1]);if(px<3)return;const m=FB.refCm/px,r=rectOf();FB.w=Math.round((r[2]-r[0])*m);FB.h=Math.round((r[3]-r[1])*m);
+ for(const k of ['w','h']){const i=dbox.querySelector(`[data-fbf="${k}"]`);if(i)i.value=FB[k]}
+ const ki=dbox.querySelector('[data-fbki]');if(ki)ki.textContent='Aus dem Referenzmass: Breite '+FB.w+' cm, Höhe '+FB.h+' cm. Tiefe eintippen.'}
+// Vorschau unter dem Foto: Kachel 2×2, Farbe, freigestelltes Objekt
+function prev(){const el=dbox&&dbox.querySelector('[data-fbprev]');if(!el)return;const a=FB.art;let h='';
+ if(a==='material'){const r=rectOf(),t=kachel(r),c=mittel(FB.src,r);FB.tex=t;FB.rgb=c;const u=t.toDataURL('image/jpeg',.85);FB.texUrl=u;
+  h=`<span title="Kachel 2×2 (nahtlos)" style="width:96px;height:96px;display:block;border:1px solid #ccc;background:url(${u}) 0 0/48px 48px repeat" data-fbtile></span><span style="width:40px;height:40px;display:block;border:1px solid #ccc;background:${hexOf(c)}"></span><span class="sub">Mittlere Farbe <b data-fbhex>${hexOf(c)}</b> · RGB ${c.map(Math.round).join(' ')}${ralVon(c)?' · '+ralVon(c):''}<br>Kachel 512 px, Ränder überblendet (nahtlos).</span>`}
+ else if(a==='farbe'){if(!FB.pick)h='<span class="sub">Noch keine Farbe: ins Foto klicken.</span>';else{const c=pipette(...FB.pick);FB.rgb=c;
+  h=`<span data-fbsw style="width:56px;height:40px;display:block;border:1px solid #ccc;background:${hexOf(c)}"></span><span class="sub"><b data-fbhex>${hexOf(c)}</b> · RGB ${c.map(Math.round).join(' ')}${ralVon(c)?' · '+ralVon(c):''}</span>`}}
+ else{const b=objBild(rectOf(),FB.frei);FB.obj=b;h=`<span style="width:110px;height:80px;display:block;border:1px solid #ccc;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px"><img src="${b.toDataURL('image/png')}" style="width:100%;height:100%;object-fit:contain"></span><span class="sub">Vorderseite der Kiste${FB.frei?' (freigestellt)':''}.</span>`}
+ el.innerHTML=h}
+/* ---------- Vorschlag von Claude (nur in claude.ai) ---------- */
+async function kiVorschlag(){const set=t=>{FB.ki=t;const e=dbox&&dbox.querySelector('[data-fbki]');if(e)e.innerHTML=t};let sm=null;
+ try{sm=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){sm=null}
+ if(!sm){set(esc('Ohne Claude (nur in claude.ai): Name und Masse selbst eintippen.'));return}
+ set('Claude schaut das Foto an …');const r=rectOf(),b=klein(objBild(r,false),384),data=b.toDataURL('image/jpeg',.8).split(',')[1],c=mittel(FB.src,r);
+ const q=`Du bist Architekt in einem Schweizer Architekturbüro. Das Foto zeigt ein Möbel oder Bauelement für die CAD-Bibliothek. Antworte NUR mit JSON {"kat":"Möbel|Küche|Sanitär|Storen|Lift|Diverses","name":"kurzer deutscher Name (Schweiz, ss statt ß)","b_cm":Zahl,"t_cm":Zahl,"h_cm":Zahl} mit typischen Massen.`;
+ let t='';try{const x=await sm(q,{modelTier:'default',cache:false,images:[{type:'base64',media_type:'image/jpeg',data}]});t=(x&&x.text)||''}catch(e){
+  try{const x=await sm(q+` Das Bild lässt sich nicht übertragen: Seitenverhältnis Breite:Höhe ${((r[2]-r[0])/(r[3]-r[1])).toFixed(2)}, mittlere Farbe ${hexOf(c)}, Dateiname «${FB.datei}».`,{modelTier:'default',cache:false});t=(x&&x.text)||''}catch(_){}}
+ try{const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));FB.vor={kat:OKATS.includes(j.kat)?j.kat:'Diverses',name:String(j.name||'').slice(0,60),w:+j.b_cm||0,d:+j.t_cm||0,h:+j.h_cm||0};
+  set(`Vorschlag von Claude: <b>${esc(FB.vor.name)}</b> (${esc(FB.vor.kat)}), ${FB.vor.w}×${FB.vor.d}×${FB.vor.h} cm <button class="ib" data-fb="kiok">Übernehmen</button>`)}
+ catch(e){set(esc('Claude hat keinen brauchbaren Vorschlag gegeben – Name und Masse selbst eintippen.'))}}
+/* ---------- Klicks und Eingaben ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-fb]');if(!b||!FB)return;const a=b.dataset.fb;
+ if(a.startsWith('art:')){FB.art=a.slice(4);FB.rect=null;FB.mode='rect';FB.name=FB.art==='objekt'?'':FB.name;artForm();if(FB.art==='objekt')kiVorschlag();return}
+ if(a.startsWith('mode:')){FB.mode=a.slice(5);if(FB.mode==='ref')FB.ref=[];artForm();return}
+ if(a==='zurueck'){artDlg();return}
+ if(a==='kiok'&&FB.vor){Object.assign(FB,{kat:FB.vor.kat,name:FB.vor.name,w:FB.vor.w||FB.w,d:FB.vor.d||FB.d,h:FB.vor.h||FB.h});FB.ki='Vorschlag übernommen – bitte prüfen.';artForm();return}
+ if(a==='ok'||a==='okset'){const o=await fbSpeichern();if(!o)return;FB=null;DLG=null;zuD();if(a==='okset'){zuP();starten(o)}else panel()}});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.fbf;if(!k||!FB)return;const t=e.target;
+ if(k==='frei'){FB.frei=t.checked;prev();return}if(k==='kat'||k==='name'||k==='format'){FB[k]=t.value;return}
+ const v=parseFloat(String(t.value).replace(',','.'));FB[k]=v>0?v:0;if(k==='refCm')refRechnen()});
+async function fbSpeichern(){const a=FB.art,name=(FB.name||'').trim(),id='BL'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),datum=new Date().toISOString().slice(0,10);
+ const base={id,hs:'',kw:[],quelle:'Foto',datei:FB.datei,fmt:'Foto',datum};let o;
+ if(a==='material'){if(!FB.texUrl)prev();const gr=(FB.gr>0?FB.gr:60)/100;o={...base,typ:'material',kat:'Material',prod:name||'Material '+hexOf(FB.rgb),name,w:r3(gr),d:r3(gr),h:0,gr:r3(gr),format:(FB.format||'').trim(),tex:FB.texUrl,rgb:FB.rgb.map(Math.round),hex:hexOf(FB.rgb),ral:ralVon(FB.rgb)}}
+ else if(a==='farbe'){if(!FB.rgb){C.say('Zuerst ins Foto klicken: die Pipette nimmt die Farbe.');return null}const ral=ralVon(FB.rgb);o={...base,typ:'farbe',kat:'Farbe',prod:name||(ral?ral.replace(/^ca\. /,''):'Farbe '+hexOf(FB.rgb)),name,w:0,d:0,h:0,rgb:FB.rgb.map(Math.round),hex:hexOf(FB.rgb),ral}}
+ else{const w=FB.w/100,d=FB.d/100,h=FB.h/100;if(!(w>0&&d>0&&h>0)){C.say('Breite, Tiefe und Höhe eintippen (oder Referenzmass im Foto, dann Tiefe).');const i=dbox.querySelector('[data-fbf="'+(w>0?d>0?'h':'d':'w')+'"]');if(i)i.focus();return null}
+  if(!FB.obj)prev();const c=mittel(FB.obj,[0,0,FB.obj.width,FB.obj.height]);
+  o={...base,typ:'objekt',kat:FB.kat||'Möbel',prod:name||'Objekt aus Foto',name,w:r3(w),d:r3(d),h:r3(h),foto:FB.obj.toDataURL('image/png'),rgb:c.map(Math.round),hex:hexOf(c),
+   geo:{format:'billboard',hinweis:'Echtes 3D-Modell aus Foto kommt mit dem BAUZENTRO-Server (Bild-zu-3D-Dienst); dann geo:{format:"glb",…}'}}}
+ const ok=await libPut(o);C.say('«'+esc(o.prod)+'» ('+o.kat+') aus dem Foto in der Büro-Bibliothek gespeichert.'+(ok?'':' Achtung: Speicher des Browsers voll.'));return o}
+/* ---------- Raum: Belag aus der Bibliothek ---------- */
+const flOf=(r,f)=>{const id=f==='b'?r.bibB:r.bibW;if(!id)return null;const o=libOf(id);if(!o||!FLAECHE(o))return null;const [b,w]=C.bwd(r);return(f==='b'?b:w)===o.prod?o:null};
+H.propsAdd.push((el,id)=>{if(!el||C.kindOf(id)!=='room'||C.viewMode==='abw')return'';const M=LIB.filter(o=>o.typ==='material'),F=LIB.filter(o=>o.typ==='farbe');
+ const opt=(L,v)=>L.map(o=>`<option value="${o.id}"${o.id===v?' selected':''}>${esc(o.prod)}</option>`).join('');const B=flOf(el,'b'),W=flOf(el,'w');
+ return`<div data-fbraum="1"><p class="sub" style="margin-top:8px"><b>Belag aus Bibliothek</b>${M.length||F.length?'':' – noch nichts: Bibliothek › «Aus Foto …»'}</p>`+
+  C.row('Boden',`<select data-fbr="b"><option value="">– Katalog –</option>${opt(M,B&&B.id)}</select>`)+
+  C.row('Wand',`<select data-fbr="w"><option value="">– Katalog –</option>${M.length?`<optgroup label="Materialien">${opt(M,W&&W.id)}</optgroup>`:''}${F.length?`<optgroup label="Farben">${opt(F,W&&W.id)}</optgroup>`:''}</select>`)+'</div>'});
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.fbr;if(!f)return;const r=C.M.rooms.find(x=>x.id===C.sel);if(!r)return;const o=libOf(e.target.value);
+ if(f==='b'){if(o){r.bibB=o.id;r.fb=o.prod;r.belag=/platte|stein|fliese|keramik/i.test(o.prod+' '+o.format)||o.format?'Platten':'Hart'}else{delete r.bibB;delete r.fb;delete r.belag}}
+ else{if(o){r.bibW=o.id;r.fw=o.prod}else{delete r.bibW;delete r.fw}}
+ C.commit();C.say(o?'«'+esc(o.prod)+'» als '+(f==='b'?'Bodenbelag':'Wandbelag')+' für '+esc(r.name)+'. Im 3D und in der Visualisierung sichtbar.':'Belag wieder aus dem Katalog.')});
+// Auswahl «Oberflächen» (mod:mengen) kennt den Namen aus der Bibliothek nicht: als Eintrag ergänzen, damit die Anzeige stimmt
+H.refresh.push(()=>{const r=C.sel&&C.M.rooms.find(x=>x.id===C.sel);if(!r)return;for(const [f,k] of [['b','fb'],['w','fw']]){const s=document.querySelector(`#props select[data-mgr="${f}"]`);if(!s||!r[k]||!flOf(r,f))continue;
+ if(![...s.options].some(o=>o.value===r[k]||o.textContent===r[k])){const op=document.createElement('option');op.textContent=r[k];s.appendChild(op)}s.value=r[k]}});
+/* ---------- 3D: Texturen, Beläge, Kisten mit Foto ---------- */
+const TEX=new Map(),MATS=new Map();
+function texOf(id,url,rep){const THREE=C.THREE;let t=TEX.get(id);if(!t){t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=rep?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.anisotropy=8;TEX.set(id,t)}return t}
+function belagMat(o){const THREE=C.THREE,k='m'+o.id;if(MATS.has(k))return MATS.get(k);const m=o.typ==='material'?new THREE.MeshStandardMaterial({map:texOf(o.id,o.tex,true),roughness:.6,metalness:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+  :new THREE.MeshStandardMaterial({color:new THREE.Color(o.hex),roughness:.85,metalness:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});MATS.set(k,m);return m}
+function fotoMats(o){const THREE=C.THREE,k='f'+o.id;if(MATS.has(k))return MATS.get(k);const col=new THREE.Color(o.hex||'#cccccc'),seite=new THREE.MeshStandardMaterial({color:col,roughness:.8});
+ // Vorderseite: Foto über der mittleren Farbe (freigestellte Teile zeigen den Körper)
+ const c=document.createElement('canvas'),img=new Image();c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=o.hex||'#ccc';g.fillRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ img.onload=()=>{g.drawImage(img,0,0,512,512);t.needsUpdate=true};img.src=o.foto;
+ const vorne=new THREE.MeshStandardMaterial({map:t,roughness:.8});const L=[seite,seite,seite,seite,vorne,seite];MATS.set(k,L);return L}
+// Belag einer Fläche: Dreiecke + UV in Metern / Kachelgrösse
+function flMesh(pos,uv,o,rid,model3,pick){const THREE=C.THREE,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+ const m=belagMat(o),ms=new THREE.Mesh(g,m);ms.userData.std=m;ms.userData.ids=new Array(pos.length/9).fill(rid);ms.userData.fotobib=o.id;ms.receiveShadow=true;ms.name='belag_'+rid;model3.add(ms);pick.push(ms)}
+function quad(pos,uv,a,b,z0,z1,n,gr,s0){const T3=C.T3,P=[[a,z0],[b,z0],[b,z1],[a,z1]].map(([p,z])=>{const v=T3(p[0]+n[0]*.004,p[1]+n[1]*.004,z);return[v.x,v.y,v.z]}),L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ const U=[[s0,z0],[s0+L,z0],[s0+L,z1],[s0,z1]].map(q=>[q[0]/gr,q[1]/gr]);for(const i of [0,1,2,0,2,3]){pos.push(...P[i]);uv.push(...U[i])}}
+H.build3.push((model3,{li,pick})=>{const M=C.M,THREE=C.THREE;
+ for(const r of M.rooms||[]){const i=M.levels.findIndex(l=>l.id===r.lv);if(i<0||(C.cutTop&&i>li)||!r.poly||r.poly.length<3)continue;const lv=M.levels[i],z0=lv.z;
+  const ob=flOf(r,'b');if(ob){const gr=ob.gr||.6,pos=[],uv=[],tri=THREE.ShapeUtils.triangulateShape(r.poly.map(p=>new THREE.Vector2(p[0],p[1])),[]);
+   for(const t of tri)for(const j of t){const p=r.poly[j],v=C.T3(p[0],p[1],z0+.013);pos.push(v.x,v.y,v.z);uv.push(p[0]/gr,p[1]/gr)}flMesh(pos,uv,ob,r.id,model3,pick)}
+  const ow=flOf(r,'w');if(ow){const gr=ow.gr||1,pos=[],uv=[],P=r.poly,n=P.length;let A=0;for(let k=0;k<n;k++){const a=P[k],b=P[(k+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1,zt=z0+Math.max(2,lv.h-.22),zb=z0+.013;
+   const OP=(M.open||[]).map(o=>{const w=M.walls.find(v=>v.id===o.wall);if(!w||w.lv!==r.lv)return null;const I=C.infC.get(w.id);return I?{o,I,c:C.pt(I,o.t,0)}:null}).filter(Boolean);
+   for(let k=0;k<n;k++){const a=P[k],b=P[(k+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],nn=[-u[1]*sg,u[0]*sg];
+    // Öffnungen in dieser Raumseite aussparen
+    const cut=[];for(const {o,I,c} of OP){if(Math.abs(u[0]*I.u[1]-u[1]*I.u[0])>.05)continue;const s=(c[0]-a[0])*u[0]+(c[1]-a[1])*u[1],dd=Math.abs((c[0]-a[0])*nn[0]+(c[1]-a[1])*nn[1]);if(dd>(I.T||.4)/2+.15||s<-o.w/2||s>L+o.w/2)continue;
+     const zs=z0+(o.kind==='fenster'?(+o.sill||0):0);cut.push([Math.max(0,s-o.w/2),Math.min(L,s+o.w/2),zs,zs+(+o.h||2)])}
+    const xs=[0,L,...cut.flatMap(q=>[q[0],q[1]])].sort((p,q)=>p-q);
+    for(let j=0;j+1<xs.length;j++){const s0=xs[j],s1=xs[j+1];if(s1-s0<1e-4)continue;const m=(s0+s1)/2,pa=[a[0]+u[0]*s0,a[1]+u[1]*s0],pb=[a[0]+u[0]*s1,a[1]+u[1]*s1],h=cut.find(q=>m>q[0]&&m<q[1]);
+     if(!h)quad(pos,uv,pa,pb,zb,zt,nn,gr,s0);else{if(h[2]>zb+.01)quad(pos,uv,pa,pb,zb,Math.min(h[2],zt),nn,gr,s0);if(h[3]<zt-.01)quad(pos,uv,pa,pb,Math.max(h[3],zb),zt,nn,gr,s0)}}}
+   if(pos.length)flMesh(pos,uv,ow,r.id,model3,pick)}}
+ // Objekte aus Foto: Kiste in den Massen, Vorderseite (lokal y = d, weg von der Wand) mit dem Foto
+ for(const e of M.bib||[]){if(!e.bib||!FOTO3(e.bib.lib))continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const o=libOf(e.bib.lib),w=e.w||1,d=e.d||.3,h=e.h||1;
+  const X=xf(e),c=X([w/2,d/2]),ex=sub(X([w,d/2]),c),ey=sub(X([w/2,d]),c),z=M.levels[i].z+(+e.uk||0),T3=C.T3;
+  const gx=T3(ex[0]*2/w,ex[1]*2/w,0),gz=T3(ey[0]*2/d,ey[1]*2/d,0),geo=new THREE.BoxGeometry(w,h,d),ms=new THREE.Mesh(geo,fotoMats(o));
+  const m4=new THREE.Matrix4().makeBasis(gx,new THREE.Vector3(0,1,0),gz),cc=T3(c[0],c[1],z+h/2);m4.setPosition(cc);ms.matrixAutoUpdate=false;ms.matrix.copy(m4);
+  ms.userData.std=ms.material;ms.userData.ids=new Array(12).fill(e.id);ms.userData.fotobib=o.id;ms.castShadow=true;ms.receiveShadow=true;ms.name='fotobib_'+e.id;model3.add(ms);pick.push(ms)}});
+H.commands.push(s=>{if(/^(aus foto|foto (laden|aufnehmen)|bibliothek aus foto)$/.test(s)){READY.then(()=>{panel();fotoWahl()});return'Foto wählen: Material, Farbe oder Objekt.'}return null});
+C.fotobib={kachel:()=>FB&&kachel(rectOf()),get FB(){return FB},fotoLaden,ralVon,flOf};
