@@ -69,8 +69,8 @@ C.HOOKS.planDraw.push(()=>{if(C.tool!=='schnitt'||!SP.length||!SCUR)return'';
 C.HOOKS.dbl.push(e=>{const g=e.target&&e.target.closest&&e.target.closest('[data-sec]');if(!g||C.viewMode!=='plan')return false;C.M.secA=g.dataset.sec;C.save();C.setView('schnitt');return true});
 C.HOOKS.pbClick.push(k=>{if(k!=='s+')return false;if(C.viewMode!=='plan')C.setView('plan');C.setTool('schnitt');SP=[];C.say('Neuer Schnitt: Anfang der Schnittlinie im Grundriss klicken.');return true});
 VX.etb=b=>(C.secGet(),C.M.secs.length>1)?b('sdel','Schnitt '+esc(C.secGet().id)+' löschen'):'';
-$('#etb').addEventListener('click',e=>{if(e.target.dataset.e!=='sdel')return;const id=C.secGet().id;if(!confirm('Schnitt '+id+' löschen?'))return;
- C.M.secs=C.M.secs.filter(s=>s.id!==id);C.M.secA=C.M.secs[0].id;(C.M.sheets||[]).forEach(S=>{S.vps=S.vps.filter(v=>v.v!=='s:'+id)});C.commit();C.etbUI();C.fitElev();C.renderPlan();C.say('Schnitt '+id+' gelöscht.')});
+$('#etb').addEventListener('click',e=>{if(e.target.dataset.e!=='sdel')return;const id=C.secGet().id;C.frage({titel:'Schnitt '+id+' löschen?',ok:'Löschen',gefahr:true}).then(ok=>{if(!ok)return;// mod:fehler confirm() ist im Artifact gesperrt
+ C.M.secs=C.M.secs.filter(s=>s.id!==id);C.M.secA=C.M.secs[0].id;(C.M.sheets||[]).forEach(S=>{S.vps=S.vps.filter(v=>v.v!=='s:'+id)});C.commit();C.etbUI();C.fitElev();C.renderPlan();C.say('Schnitt '+id+' gelöscht.')})});
 
 /* ---------- Darstellungen (Ansichtsvorlagen) und Filterregeln ---------- */
 const KIND={walls:'Wände',open:'Fenster/Türen',rooms:'Räume',stairs:'Treppen',dims:'Masse'};
@@ -119,8 +119,8 @@ function apply(id){const t=tplOf(id);C.M.vt=t?t.id:undefined;TV++;
  s.addEventListener('change',()=>{const v=s.value;s.blur();if(v==='!e'){sync();return dlg()}if(v==='!s'){sync();return saveCur()}if(v==='!l'){sync();return lwDlg()}apply(v)})}
 function sync(){const s=$('#vtpl');if(!s)return;s.innerHTML=`<option value="">Darstellung: Standard</option>`+tpls().map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')+`<option disabled>──────</option><option value="!e">Darstellungen bearbeiten…</option><option value="!s">Aktuelle Ansicht als Darstellung speichern…</option><option value="!l">Strichstärken…</option>`;s.value=C.M&&C.M.vt&&tplOf(C.M.vt)?C.M.vt:''}
 C.HOOKS.start.push(sync);C.HOOKS.refresh.push(sync);
-function saveCur(){const n=prompt('Name der Darstellung:','Meine Darstellung');if(!n)return;const cur=tplOf(C.M.vt);
- const t={id:'u'+Date.now().toString(36),name:n.trim(),sc:C.scale,chains:!!C.chains,fbs:!!C.fbs,pv:C.M.pv,rules:cur?JSON.parse(JSON.stringify(cur.rules)):[]};tpls().push(t);tplSave();apply(t.id)}
+function saveCur(){C.frage({titel:'Name der Darstellung',wert:'Meine Darstellung',ok:'Speichern'}).then(n=>{if(!n)return;const cur=tplOf(C.M.vt);// mod:fehler prompt() ist im Artifact gesperrt
+ const t={id:'u'+Date.now().toString(36),name:n.trim(),sc:C.scale,chains:!!C.chains,fbs:!!C.fbs,pv:C.M.pv,rules:cur?JSON.parse(JSON.stringify(cur.rules)):[]};tpls().push(t);tplSave();apply(t.id)})}
 
 /* Dialog: Darstellungen mit Regeln */
 function box(html,w=760){let d=$('#vxdlg');if(!d){d=document.createElement('div');d.id='vxdlg';document.body.appendChild(d)}
@@ -156,8 +156,8 @@ function dlg(id){const L=tpls();ED=ED&&L.find(t=>t.id===ED.id)||tplOf(id)||tplOf
   if(y==='ex2')t.rules.push({k:'walls',p:'ph',v:'b',a:'grau'});
   if(y==='ex3')t.rules.push({k:'walls',p:'bauart',v:'leicht',a:'aus'});
   if(y==='rdel'){t.rules.splice(+e.target.closest('[data-r]').dataset.r,1)}
-  if(y==='tdel'){if(!confirm('Darstellung «'+t.name+'» löschen?'))return;TPL=tpls().filter(q=>q!==t);if(C.M.vt===t.id)C.M.vt=undefined;ED=null;tplSave();sync();C.renderPlan();if(!TPL.length){TPL=null}return dlg()}
-  if(y==='reset'){if(!confirm('Alle Darstellungen auf den Standard zurücksetzen?'))return;TPL=JSON.parse(JSON.stringify(BUILTIN));ED=null;tplSave();sync();return dlg()}
+  if(y==='tdel'){C.frage({titel:'Darstellung «'+t.name+'» löschen?',ok:'Löschen',gefahr:true}).then(ok=>{if(!ok)return;TPL=tpls().filter(q=>q!==t);if(C.M.vt===t.id)C.M.vt=undefined;ED=null;tplSave();sync();C.renderPlan();if(!TPL.length){TPL=null}dlg()});return}// mod:fehler
+  if(y==='reset'){C.frage({titel:'Alle Darstellungen auf den Standard zurücksetzen?',ok:'Zurücksetzen',gefahr:true}).then(ok=>{if(!ok)return;TPL=JSON.parse(JSON.stringify(BUILTIN));ED=null;tplSave();sync();dlg()});return}// mod:fehler
   if(y==='use'){close();apply(t.id);return}
   tplSave();if(C.M.vt===t.id)C.renderPlan();dlg()}}
 

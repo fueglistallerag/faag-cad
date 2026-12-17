@@ -94,8 +94,7 @@ await p.click('#bibd [data-bibd="zu"]');
 /* ---------- 6. Export / Import ---------- */
 const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bibp [data-bib="export"]')]);await dl.saveAs('/tmp/bib-export.bzlib');
 const ex=JSON.parse(fs.readFileSync('/tmp/bib-export.bzlib','utf8'));ok(ex.format==='bzlib'&&ex.objekte.length===2&&ex.objekte.some(o=>o.geo),'Export: .bzlib mit 2 Objekten (inkl. 3D-Körper)');
-p.on('dialog',dg=>dg.accept());
-for(let i=0;i<2;i++){await p.click('#bibp [data-bibdel]');await p.waitForTimeout(250)}
+for(let i=0;i<2;i++){await p.click('#bibp [data-bibdel]');await p.waitForTimeout(250);await p.click('#fhDlg [data-fh="ok"]');await p.waitForTimeout(250)}// mod:fehler eigene Rückfrage statt confirm()
 ok(await p.evaluate(()=>CAD.biblio.LIB.length===0&&/Noch keine Objekte/.test(document.querySelector('#bibp').textContent)),'beide gelöscht');
 ok(await p.evaluate(()=>(CAD.M.bib||[]).length===2),'gesetzte Objekte bleiben im Plan');
 const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#bibp [data-bib="import"]')]);await fc.setFiles('/tmp/bib-export.bzlib');await p.waitForTimeout(500);

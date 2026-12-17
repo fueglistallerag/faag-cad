@@ -210,7 +210,7 @@ function stDlg(tab){STAB=tab||STAB;const s=sti(),th=a=>`<th>${a}</th>`;let b='';
     s.ls.push({id:'ls_'+Date.now().toString(36),n,d:dd,eigen:true});stSave();C.say('Linienstil «'+n+'» angelegt: beim Zeichnen unter «Linienart».');return stDlg()}
    if(a==='fmadd'){const n=$('#pk2fmn').value.trim();if(!n){C.say('Füllmuster: Namen eingeben.');return}
     s.fm.push({id:'fm_u'+Date.now().toString(36),n,typ:$('#pk2fmt').value,w:+$('#pk2fmw').value||0,a:+$('#pk2fma').value||2,col:$('#pk2fmc').value,eigen:true});stSave();C.say('Füllmuster «'+n+'» angelegt: beim Zeichnen unter «Schraffur».');return stDlg()}
-   if(a==='streset'){if(!confirm('Stifte und Zuordnung auf den Bürostandard zurücksetzen? Eigene Linienstile und Füllmuster bleiben.'))return;s.pens=PEN0.map(p=>p.slice());s.mat=Object.assign({},MATPEN0);s.matU={};stSave();return stDlg()}});
+   if(a==='streset'){C.frage({titel:'Stifte und Zuordnung auf den Bürostandard zurücksetzen?',text:'Eigene Linienstile und Füllmuster bleiben.',ok:'Zurücksetzen',gefahr:true}).then(ok=>{if(!ok)return;s.pens=PEN0.map(p=>p.slice());s.mat=Object.assign({},MATPEN0);s.matU={};stSave();stDlg()});return}/* mod:fehler */});
   d.addEventListener('change',e=>{const s=sti(),t=e.target;
    if(t.dataset.pen){const [i,j]=t.dataset.pen.split(':').map(Number),v=+t.value;if(v>0){s.pens[i][j]=r2(v);stSave()}}
    if(t.dataset.matpen){s.mat[t.dataset.matpen]=s.matU[t.dataset.matpen]=+t.value||0;stSave();stDlg()}})}}

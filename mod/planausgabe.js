@@ -31,10 +31,10 @@ function cloudPath(x0,y0,x1,y1,st){const xa=Math.min(x0,x1),xb=Math.max(x0,x1),y
   for(let j=1;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n;d+=`A${r} ${r} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`}}
  return d+'Z'}
 // k = Pixel bzw. Einheiten je Papier-mm
-function cloudSvg(x0,y0,x1,y1,k,idx,prev){const st=Math.max(4,6*k),sw=Math.max(.6,.5*k);let o=`<g class="pa-wolke"><path d="${cloudPath(x0,y0,x1,y1,st)}" fill="none" stroke="${ROT}" stroke-width="${sw.toFixed(2)}"${prev?` stroke-dasharray="${(2*k).toFixed(1)} ${(1.5*k).toFixed(1)}"`:''}/>`;
+function cloudSvg(x0,y0,x1,y1,k,idx,prev){const st=Math.max(4,6*k),sw=Math.max(.6,.5*k);let o=`<g class="pa-wolke" pointer-events="none"><path d="${cloudPath(x0,y0,x1,y1,st)}" fill="none" stroke="${ROT}" stroke-width="${sw.toFixed(2)}"${prev?` stroke-dasharray="${(2*k).toFixed(1)} ${(1.5*k).toFixed(1)}"`:''}/>`;
  if(idx&&!prev){const tx=Math.max(x0,x1)+st*.4,ty=Math.min(y0,y1)-st*.4,s=3.4*k;o+=`<path d="M${tx} ${ty-s}L${tx+s} ${ty+s*.75}L${tx-s} ${ty+s*.75}Z" fill="#fff" stroke="${ROT}" stroke-width="${sw.toFixed(2)}"/><text x="${tx}" y="${ty+s*.55}" text-anchor="middle" font-size="${(2.6*k).toFixed(2)}" font-family="${C.FONT}" font-weight="700" fill="${ROT}">${esc(idx)}</text>`}
  return o+'</g>'}
-function drawWorld(v){const k=C.ppmm();let o='';for(const w of wolken())if(w.v===v){const a=C.W2S(w.a),b=C.W2S(w.b);o+=cloudSvg(a[0],a[1],b[0],b[1],k,w.i||'')}
+function drawWorld(v){const k=C.ppmm();let o='';for(const w of wolken())if(w.v===v){const a=C.W2S(w.a),b=C.W2S(w.b);o+=cloudSvg(a[0],a[1],b[0],b[1],k,w.i||'');if(w.id===WS)o+=wSelSvg(a,b,1,k)/* mod:fehler */}
  if(DR&&DR.v===v){const a=C.W2S(DR.a),b=C.W2S(DR.b);o+=cloudSvg(a[0],a[1],b[0],b[1],k,'',true)}return o}
 
 // ---------- Zeichnen mit dem Werkzeug ----------
@@ -59,29 +59,85 @@ function finishDrag(){const d=DR;const lay=d.v.startsWith('p:');const dx=Math.ab
  const min=lay?5:.05*C.scale/50;if(dx<min||dy<min){DR=null;C.renderPlan();C.say('Wolke: einen Rahmen um die Änderung aufziehen (Maus gedrückt halten).');return}
  C.renderPlan();openForm(d)}
 
+// ---------- mod:fehler – Wolke wählen wie andere Elemente (Christian 17.12.2026: «ich kann sie gar nicht mehr anklicken») ----------
+// Klick auf den Wolkenrand, aufs Index-Dreieck oder ins Innere (wo kein Bauteil ausser einem Raum liegt) wählt sie.
+// Eckgriffe = Grösse, ziehen = verschieben, Doppelklick = Datum/Text/Grund, Entf = löschen (Änderungsliste und Index nachgeführt).
+let WS=null,WD=null,WLAST={t:0,id:null,x:0,y:0};
+const isLay=v=>!!v&&v.startsWith('p:');
+const wScr=(w,q)=>{if(isLay(w.v)){const L=C.LPV;return[L.ox+q[0]*L.s,L.oy+q[1]*L.s]}return C.W2S(q)};
+const wFrom=(w,x,y)=>{if(isLay(w.v)){const L=C.LPV;return[(x-L.ox)/L.s,(y-L.oy)/L.s]}return C.S2W(x,y)};
+function wRect(w){const a=wScr(w,w.a),b=wScr(w,w.b);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]}
+// u = Zeichnungseinheiten je Pixel (Grundriss 1, Blatt 1/LPV.s), k = Einheiten je Papier-mm
+function wSelSvg(a,b,u,k){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),g=5*u,m=Math.max(4,6*k)*.7;
+ let o=`<g data-wsel="1" pointer-events="none"><rect x="${(x0-m).toFixed(2)}" y="${(y0-m).toFixed(2)}" width="${(x1-x0+2*m).toFixed(2)}" height="${(y1-y0+2*m).toFixed(2)}" fill="#0a84ff" fill-opacity=".05" stroke="#0a84ff" stroke-width="${(1*u).toFixed(3)}" stroke-dasharray="${(5*u).toFixed(2)} ${(3*u).toFixed(2)}"/>`;
+ for(const [x,y] of [[x0,y0],[x1,y0],[x1,y1],[x0,y1]])o+=`<rect x="${(x-g).toFixed(2)}" y="${(y-g).toFixed(2)}" width="${(2*g).toFixed(2)}" height="${(2*g).toFixed(2)}" fill="#fff" stroke="#0a84ff" stroke-width="${(1.5*u).toFixed(3)}"/>`;
+ return o+'</g>'}
+function wHit(e){const v=viewKey();if(!v)return null;const r=C.svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;
+ const sel=wolken().find(w=>w.id===WS&&w.v===v);
+ if(sel){const R=wRect(sel),G=[[R[0],R[1]],[R[2],R[1]],[R[2],R[3]],[R[0],R[3]]];for(let i=0;i<4;i++)if(Math.abs(x-G[i][0])<9&&Math.abs(y-G[i][1])<9)return{w:sel,h:'g'+i}}
+ for(const w of wolken()){if(w.v!==v)continue;const R=wRect(w),k=isLay(v)?C.LPV.s:C.ppmm(),st=Math.max(4,6*k);
+  const tx=R[2]+st*.4,ty=R[1]-st*.4,s=3.4*k;if(w.i&&x>tx-s-4&&x<tx+s+4&&y>ty-s-4&&y<ty+s*.75+4)return{w,h:'idx'};
+  const po=Math.max(7,st*.7),pi=7,inO=x>R[0]-po&&x<R[2]+po&&y>R[1]-po&&y<R[3]+po,inI=x>R[0]+pi&&x<R[2]-pi&&y>R[1]+pi&&y<R[3]-pi;
+  if(inO&&!inI)return{w,h:'rand'};if(inI&&!best)best={w,h:'innen'}}
+ if(best){const id=C.hitId(e);if(id&&C.kindOf(id)!=='room')return null}
+ return best}
+function wDown(e,p){if(C.tool!=='sel'||e.button!==0||e.shiftKey)return false;const h=wHit(e);
+ if(!h){if(WS){WS=null;C.renderPlan()}return false}
+ const now=Date.now(),dbl=WLAST.id===h.w.id&&now-WLAST.t<450&&Math.hypot(e.clientX-WLAST.x,e.clientY-WLAST.y)<6;WLAST={t:dbl?0:now,id:h.w.id,x:e.clientX,y:e.clientY};
+ const neu=WS!==h.w.id;if(C.sel||C.hl.size){C.hl.clear();C.select(null)}WS=h.w.id;
+ if(dbl){WD=null;C.renderPlan();openForm({v:h.w.v,a:h.w.a,b:h.w.b},h.w);return true}
+ WD={w:h.w,h:h.h,R0:wRect(h.w),moved:false,x0:e.clientX,y0:e.clientY};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}
+ C.renderPlan();if(neu)C.say('Wolke «'+(h.w.t||'')+'» gewählt: Ecken ziehen = Grösse, Wolke ziehen = verschieben, Doppelklick = ändern, Entf = löschen.');return true}
+function wMove(e){if(!WD)return false;const dx=e.clientX-WD.x0,dy=e.clientY-WD.y0;if(!WD.moved&&Math.hypot(dx,dy)<4)return true;
+ const R=WD.R0.slice(),w=WD.w;
+ if(WD.h[0]==='g'){const i=+WD.h[1];if(i===0||i===3)R[0]=Math.min(R[2]-12,R[0]+dx);else R[2]=Math.max(R[0]+12,R[2]+dx);if(i<2)R[1]=Math.min(R[3]-12,R[1]+dy);else R[3]=Math.max(R[1]+12,R[3]+dy)}
+ else{R[0]+=dx;R[2]+=dx;R[1]+=dy;R[3]+=dy}
+ w.a=wFrom(w,R[0],R[1]);w.b=wFrom(w,R[2],R[3]);WD.moved=true;C.renderPlan();return true}
+function wUp(){if(!WD)return false;const d=WD;WD=null;if(d.moved){C.commit();C.say(d.h[0]==='g'?'Wolke angepasst.':'Wolke verschoben.')}return true}
+function wDel(id){const w=wolken().find(q=>q.id===id);if(!w)return'';C.M.wolken=wolken().filter(q=>q!==w);if(WS===id)WS=null;
+ const n0=(C.M.aend||[]).length;if(C.M.aend)C.M.aend=C.M.aend.filter(a=>a.w!==id);const nA=n0-(C.M.aend||[]).length,ix=[];
+ for(const S of shs()){if(!(w.sh||[]).includes(S.id))continue;if((C.M.aend||[]).some(a=>a.sh&&a.sh.includes(S.id)&&a.i===S.idx))continue;// Index noch von anderer Änderung belegt
+  let v=w.i0&&w.i0.hasOwnProperty(S.id)?w.i0[S.id]:undefined;if(v===undefined){const L=(C.M.aend||[]).filter(a=>a.sh&&a.sh.includes(S.id));v=L.length?L[L.length-1].i:null}
+  if(v)S.idx=v;else delete S.idx;ix.push('Plan '+S.nr+' → '+idxOf(S))}
+ C.commit();return'Wolke «'+(w.t||'')+'» gelöscht'+(nA?', Eintrag aus der Änderungsliste entfernt':'')+(ix.length?', Index '+ix.join(', '):'')+'. Rückgängig mit Ctrl+Z.'}
+C.HOOKS.down.push((e,p)=>wDown(e,p));
+C.HOOKS.move.push(e=>wMove(e));
+C.HOOKS.up.push(()=>wUp());
+C.HOOKS.keys.push((e,k)=>{if(!WS)return false;if(k==='delete'||k==='backspace'){e.preventDefault();C.say(wDel(WS));return true}if(k==='escape'){WS=null;C.renderPlan();return true}return false});
+C.HOOKS.refresh.push(()=>{if(WS&&(C.sel||C.tool!=='sel'||!wolken().some(w=>w.id===WS)))WS=null});
+{const host=$('#plan');// Blatt (Layout): vor dem Kern
+ host.addEventListener('pointerdown',e=>{if(C.viewMode!=='layout'||!C.shCur())return;if(wDown(e,null)){e.stopPropagation();e.preventDefault()}},true);
+ host.addEventListener('pointermove',e=>{if(!WD||C.viewMode!=='layout')return;e.stopPropagation();wMove(e)},true);
+ host.addEventListener('pointerup',e=>{if(!WD||C.viewMode!=='layout')return;e.stopPropagation();wUp()},true);}
+
 // ---------- Eingabe Datum / Text / Grund ----------
-function openForm(d){let f=$('#paForm');if(!f){f=document.createElement('div');f.id='paForm';document.body.appendChild(f)}
- const bl=sheetsFor(d.v);
- f.innerHTML=`<div class="pa-box" style="width:380px"><p class="ttl" style="margin:0 0 4px;font-weight:700">Änderung erfassen</p><p class="sub" style="margin:0 0 8px">${esc(viewName(d.v))} · ${bl.length?'Index für '+bl.map(S=>'Plan '+esc(S.nr)+' → '+esc(nextIdx(idxOf(S)))).join(', '):'liegt noch auf keinem Blatt (kein Index)'}</p>
- <label>Datum<input type="date" id="paD" value="${isoHeute()}"></label><label>Text<input id="paT" placeholder="z.B. Fenster Küche 120 statt 100 breit"></label>
- <label>Grund<select id="paG">${GRUENDE.map(g=>`<option>${g}</option>`).join('')}</select></label>
- <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="paA" checked style="width:auto">Als Aufgabe erfassen (offen bis erledigt)</label>
- <div class="btns"><button class="ib" id="paOk">Speichern</button><button class="ib" id="paNo">Abbrechen</button></div></div>`;
+// mod:fehler – mit w: bestehende Wolke bearbeiten (Doppelklick auf die Wolke), mit «Löschen»
+function openForm(d,w){let f=$('#paForm');if(!f){f=document.createElement('div');f.id='paForm';document.body.appendChild(f)}
+ const bl=w?shs().filter(S=>(w.sh||[]).includes(S.id)):sheetsFor(d.v),gr=w&&w.g&&!GRUENDE.includes(w.g)?GRUENDE.concat([w.g]):GRUENDE;
+ const iso=w?(/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(w.d||'')||[]).slice(1).reverse().join('-')||isoHeute():isoHeute();
+ f.innerHTML=`<div class="pa-box" style="width:380px"><p class="ttl" style="margin:0 0 4px;font-weight:700">${w?'Änderung bearbeiten':'Änderung erfassen'}</p><p class="sub" style="margin:0 0 8px">${esc(viewName(d.v))} · ${w?(w.i?'Index '+esc(w.i)+(bl.length?' auf '+bl.map(S=>'Plan '+esc(S.nr)).join(', '):''):'kein Index'):bl.length?'Index für '+bl.map(S=>'Plan '+esc(S.nr)+' → '+esc(nextIdx(idxOf(S)))).join(', '):'liegt noch auf keinem Blatt (kein Index)'}</p>
+ <label>Datum<input type="date" id="paD" value="${iso}"></label><label>Text<input id="paT" placeholder="z.B. Fenster Küche 120 statt 100 breit" value="${w?esc(w.t||''):''}"></label>
+ <label>Grund<select id="paG">${gr.map(g=>`<option${w&&w.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label>
+ <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="paA" ${!w||w.aufg?'checked':''} style="width:auto">Als Aufgabe erfassen (offen bis erledigt)</label>
+ <div class="btns"><button class="ib" id="paOk">Speichern</button>${w?'<button class="ib rot" id="paDel">Löschen</button>':''}<button class="ib" id="paNo">Abbrechen</button></div></div>`;
  f.style.display='flex';setTimeout(()=>$('#paT').focus(),30);
  const zu=()=>{f.style.display='none';DR=null;C.renderPlan()};
- $('#paNo').onclick=zu;$('#paT').onkeydown=e=>{if(e.key==='Enter')$('#paOk').click();if(e.key==='Escape')zu()};
+ $('#paNo').onclick=zu;$('#paT').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#paOk').click();if(e.key==='Escape')zu()};
+ if(w)$('#paDel').onclick=()=>{zu();C.say(wDel(w.id))};
  $('#paOk').onclick=()=>{const t=$('#paT').value.trim();if(!t){$('#paT').focus();$('#paT').style.borderColor=ROT;return}
-  const r=addWolke(d,{d:isoCh($('#paD').value),t,g:$('#paG').value,aufg:$('#paA').checked});zu();C.say(r)}}
-function addWolke(d,{d:dat,t,g,aufg}){const id='WK'+Date.now().toString(36);const bl=sheetsFor(d.v),notes=[];
- for(const S of bl){S.idx=nextIdx(idxOf(S));S.adat=dat;S.pk.aend=true;S.pk.index=true;if(S.status==='frei'){S.status='';notes.push('Plan '+S.nr+' ist wieder Entwurf')}
+  const o={d:isoCh($('#paD').value),t,g:$('#paG').value,aufg:$('#paA').checked};
+  if(w){Object.assign(w,o);(C.M.aend||[]).forEach(a=>{if(a.w===w.id){a.t=t+(o.g?' ('+o.g+')':'');a.d=o.d}});C.commit();zu();C.say('Änderung «'+t+'» angepasst, Änderungsliste nachgeführt.');return}
+  const r=addWolke(d,o);zu();C.say(r)}}
+function addWolke(d,{d:dat,t,g,aufg}){const id='WK'+Date.now().toString(36);const bl=sheetsFor(d.v),notes=[],i0={};
+ for(const S of bl){i0[S.id]=S.idx??null;/* mod:fehler */S.idx=nextIdx(idxOf(S));S.adat=dat;S.pk.aend=true;S.pk.index=true;if(S.status==='frei'){S.status='';notes.push('Plan '+S.nr+' ist wieder Entwurf')}
   if(!C.M.aend)C.M.aend=[];C.M.aend.push({i:S.idx,d:dat,t:t+(g?' ('+g+')':''),sh:[S.id],w:id})}
- const w={id,v:d.v,a:[...d.a],b:[...d.b],d:dat,t,g,i:bl.length?bl[0].idx:'',sh:bl.map(S=>S.id),aufg:!!aufg,done:false};wolken().push(w);C.commit();
+ const w={id,v:d.v,a:[...d.a],b:[...d.b],d:dat,t,g,i:bl.length?bl[0].idx:'',sh:bl.map(S=>S.id),aufg:!!aufg,done:false,i0};/* mod:fehler i0: Index vorher, fürs Löschen */wolken().push(w);C.commit();
  return bl.length?`Änderung erfasst: Index ${bl.map(S=>'Plan '+S.nr+' → '+S.idx).join(', ')}. Änderungsliste im Plankopf nachgeführt${aufg?', Aufgabe offen':''}.${notes.length?' '+notes.join(', ')+' (neu freigeben).':''}`
   :'Wolke gesetzt. Diese Ansicht liegt noch auf keinem Blatt, darum kein Index.'}
 
 // ---------- Plankopf-Ergänzungen und Planliste auf dem Blatt ----------
 C.HOOKS.paper.push((S,exp,W,H,X0,Y0)=>{const F=C.FONT,t=(x,y,s,h,o='')=>`<text x="${x}" y="${y}" font-size="${h}" font-family="${F}" ${o}>${esc(s)}</text>`,L=(a,b,c,d,w=.18)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#111" stroke-width="${w}"/>`;
- let o='';for(const w of wolken())if(w.v==='p:'+S.id)o+=cloudSvg(w.a[0],w.a[1],w.b[0],w.b[1],1,w.i||'');
+ let o='';for(const w of wolken())if(w.v==='p:'+S.id){o+=cloudSvg(w.a[0],w.a[1],w.b[0],w.b[1],1,w.i||'');if(w.id===WS&&!exp)o+=wSelSvg(w.a,w.b,1/C.LPV.s,1)/* mod:fehler */}
  if(DR&&DR.v==='p:'+S.id&&!exp)o+=cloudSvg(DR.a[0],DR.a[1],DR.b[0],DR.b[1],1,'',true);
  // Status über dem Plankopf
  o+=`<g data-pastat="1">`+t(X0+180,Y0-1.5,S.status==='frei'?'FREIGEGEBEN '+(S.fdat||''):'ENTWURF',2.4,`text-anchor="end" font-weight="700" fill="${S.status==='frei'?'#111':'#888'}"`)+'</g>';
@@ -200,4 +256,4 @@ async function zip(L){const R=render(L);const files=R.map(r=>({name:fname(r.S.nr
 @media print{#paForm,#paList{display:none!important}}`;document.head.appendChild(st)}
 
 // Für Tests und andere Erweiterungen
-C.planausgabe={pruefen,freigeben,addWolke,nextIdx,openList,zipBlob,crc32,cloudPath};
+C.planausgabe={wDel,get WS(){return WS},set WS(x){WS=x},pruefen,freigeben,addWolke,nextIdx,openList,zipBlob,crc32,cloudPath};

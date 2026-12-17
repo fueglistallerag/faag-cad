@@ -207,7 +207,9 @@ footer{padding:5px 8px}
 <tr><td>Plan übernehmen: Revit-Export (Umbau)</td><td>Bei Revit-DWG (Wände als Schraffur, Fenster/Türen als Blöcke) werden die Wände aus den unterbrochenen Schraffuren durchgehend gelegt, Ecken verbunden, Öffnungen mit Breite/Höhe aus dem Blocknamen gesetzt, Raumstempel als Räume übernommen (nur der Name, BF als Kontrollfläche), Plankopf, Koten und Notizen nicht. Phase aus der Farbe: gelb = Abbruch, rot = Neu, schwarz = Bestand (in Phase Umbau). Layer ohne sprechenden Namen bekommen einen Vorschlag aus dem Inhalt (Markierung «Inhalt» in der Layerliste).</td></tr><!-- mod:dwgimport -->
 <tr><td>IFC aus Revit / Archicad</td><td>Links «Einfügen › IFC (Revit/Archicad) übernehmen», Export-Menü oder Befehl «ifc übernehmen». In Revit «Datei › Exportieren › IFC», in Archicad «Speichern unter › IFC». Vorschau zeigt Geschosse, Wände mit Aufbau, Fenster, Türen; dann «Bearbeitbar übernehmen» (Wände mit Schichten, Öffnungen, Räume, Treppen, Stützen; Dach als 3D-Referenz; LV95 verschoben, rechtwinklig ausgerichtet) oder «Nur als Referenz». .rvt/.pln direkt geht nicht.</td></tr>
 <tr><td>Wand verschieben</td><td>Mit Auswählen eine Wand ziehen: angeschlossene Wände, Fenster und Räume wandern mit.</td></tr>
-<tr><td>Mass/Text <b>M</b></td><td>Punkte nacheinander anklicken, Enter oder letzten Punkt nochmals: Kettenmass, dann mit der Maus Lage wählen und klicken. Wand direkt anklicken = ganze Wand mit Öffnungen, rechtwinklig zur Wand. Mass ziehen verschiebt die Masslinie. Mit «Text» oben links: Klick und schreiben.</td></tr>
+<tr><td>Mass <b>M</b></td><td>Punkte nacheinander anklicken, Enter oder letzten Punkt nochmals: Kettenmass, dann mit der Maus Lage wählen und klicken. Wand direkt anklicken = ganze Wand mit Öffnungen, rechtwinklig zur Wand. Mass ziehen verschiebt die Masslinie. In die Nähe einer parallelen Masslinie: rastet auf derselben Linie ein (blaue Fanglinie); berühren sich die beiden, werden sie eine Kette.</td></tr>
+<tr><td>Text <b>N</b></td><td>Beschriften › «Text»: in den Plan klicken, tippen, Enter (Esc bricht ab). Text anklicken = wählen, ziehen = verschieben, Doppelklick = ändern, Entf = löschen.</td></tr>
+<tr><td>Änderungswolke <b>C</b></td><td>Rahmen aufziehen, Datum/Text/Grund eingeben. Mit «Wählen» Wolke anklicken (Rand, Innenfläche oder Index-Dreieck): Griffe an den Ecken ändern die Grösse, ziehen verschiebt, Doppelklick ändert Datum/Text/Grund, Entf löscht sie samt Eintrag in der Änderungsliste.</td></tr>
 <tr><td>Vermassen</td><td>Befehl «vermassen»: aussen drei Ketten nach SIA 400, innen lichte Raummasse. «Innenmasse», «Wand vermassen», «Masse löschen».</td></tr>
 <tr><td>Mehrfachauswahl</td><td>Shift-Klick fügt hinzu, Shift-Ziehen = Rahmen, Ctrl+A = alles im Geschoss. Dann ziehen, Entf, oder rechts Phase/Verschieben.</td></tr>
 <tr><td>Dach / Kamin</td><td>Links unter «Bauteile»: Dach (Satteldach, Flachdach, Neigung, First, Vorsprung, Kniestock). Kamin setzen und ziehen; Höhe wird geprüft (1.00 m über Dachfläche VKF, 0.50 m über First LRV). Befehle «Dach 30°», «Flachdach», «Kamin», «Kamin prüfen».</td></tr>
@@ -378,7 +380,7 @@ function sample(){
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
 const STX={};// mod:treppedach Treppenformen und Dachformen (mod/treppedach.js füllt STX)
-const HOOKS={planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
+const HOOKS={planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[],dimPos:[],dimSet:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
 const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
@@ -691,7 +693,8 @@ const TOOLS=[
  ['tuer','Tür','T','<path d="M5 20V4h9v16"/><path d="M14 4a11 11 0 0 1 5 9" stroke-dasharray="2 2"/><circle cx="11" cy="12" r=".8"/>'],
  ['treppe','Treppe','S','<path d="M4 20h4v-4h4v-4h4V8h4"/><path d="M4 20V8" opacity=".4"/>'],
  ['abbr','Abbruch','X','<path d="M4 4l16 16M20 4L4 20"/><rect x="3" y="8" width="18" height="8" opacity=".5"/>'],
- ['mass','Mass/Text','M','<path d="M3 16h18M3 12v8M21 12v8"/><path d="M8 8h8M12 4v4"/>']];
+ ['mass','Mass','M','<path d="M3 16h18M3 12v8M21 12v8"/><path d="M8 8h8M12 4v4"/>'],
+ ['text','Text','N','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>']];// mod:fehler Text eigenes Werkzeug (vorher Umschalter im Mass-Werkzeug)
 function toolsUI(){$('#tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg viewBox="0 0 24 24">${t[3]}</svg><span class="tl">${t[1]}</span><kbd>${t[2]}</kbd></button>`).join('')}toolsUI();
 function setTool(t){if(t!=='sel'&&(viewMode==='schnitt'||viewMode==='ansicht'))setView('plan');tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3')setView('plan');toolOpt();hint();renderPlan()}
 function toolOpt(){
@@ -701,7 +704,7 @@ function toolOpt(){
  if(tool==='room')h='<h4>Neue Wände rund um den Raum</h4>'+`<button class="tpl ${rtype==='auto'?'on':''}" data-rt="auto">Automatisch<small>aussen AW 36, zwischen Räumen IW 14.5</small></button>`+Object.entries(WT).map(([k,t])=>`<button class="tpl ${k===rtype?'on':''}" data-rt="${k}">${t.kurz}<small>${t.name}</small></button>`).join('')+(roomFix?`<p class="sub">Fixe Grösse ${fm(roomFix[0])} × ${fm(roomFix[1])} m – klick zum Absetzen</p>`:'');
  if(tool==='treppe')h='<h4>Treppe</h4><p class="sub">Gerade Treppe, Breite '+fm(stW)+' m. Steigung und Anzahl aus der Geschosshöhe. Ändern rechts nach dem Setzen.</p>';
  if(tool==='wall')h='<h4>Wandtyp</h4>'+Object.entries(WT).map(([k,t])=>`<button class="tpl ${k===wtype?'on':''}" data-wt="${k}">${t.kurz}<small>${t.name}</small></button>`).join('');
- if(tool==='mass')h='<h4>Mass oder Text</h4><div class="seg"><button data-mm="mass" class="'+(mmode==='mass'?'on':'')+'">Mass</button><button data-mm="text" class="'+(mmode==='text'?'on':'')+'">Text</button></div>';
+ // mod:fehler kein Umschalter Mass/Text mehr (Text ist ein eigenes Werkzeug, ohne Zwischenfenster; Hinweis unten)
  for(const f of HOOKS.toolOpt){const x=f(tool);if(x)h+=x}
  o.innerHTML=h;
 }
@@ -715,7 +718,8 @@ function hint(){
   tuer:'Über eine Wand fahren und klicken · '+TTPL.find(t=>t.id===ttpl).name+' · Taste A wechselt den Anschlag',
   abbr:'Wand anklicken = nur das Stück bis zu den nächsten Anschlüssen wird Abbruch (gelb) · Fenster, Tür, Treppe anklicken = Abbruch · nochmals anklicken = bleibt bestehen · neue Bauteile zeichnest du in der Phase Umbau rot',/* mod:fang */
   treppe:drawPts.length?'In Laufrichtung klicken (Richtung bergauf) · Steigungen werden aus der Geschosshöhe berechnet':'Antritt der Treppe anklicken (Mitte der untersten Stufe)',
-  mass:mmode==='text'?'Klick, wo der Text hin soll':dimPlace?'Maus bewegen = Lage und Richtung der Masslinie, klicken = setzen':drawPts.length?drawPts.length+' Punkte · weitere Punkte anklicken, Enter oder Doppelklick = fertig':'Punkte nacheinander anklicken (Ecken, Fenster) oder eine Wand anklicken = ganze Wand vermassen'};
+  text:'In den Plan klicken, wo der Text hin soll, tippen, Enter',/* mod:fehler */
+  mass:dimPlace?'Maus bewegen = Lage und Richtung der Masslinie, klicken = setzen':drawPts.length?drawPts.length+' Punkte · weitere Punkte anklicken, Enter oder Doppelklick = fertig':'Punkte nacheinander anklicken (Ecken, Fenster) oder eine Wand anklicken = ganze Wand vermassen'};
  {const t=m[tool]||'',h=$('#hint');if(h.textContent!==t){h.textContent=t;h.style.opacity=1;clearTimeout(hint.tm);hint.tm=setTimeout(()=>{h.style.opacity=0},tool==='sel'?3500:9000)}}
 }
 
@@ -1123,9 +1127,9 @@ svg.addEventListener('pointerdown',e=>{
   const a=drawPts[0];if(len(sub(sp,a))<0.3)return;let d=sub(sp,a);const an=Math.round(Math.atan2(d[1],d[0])/(Math.PI/2))*(Math.PI/2);const st=mkStair(M.cur,a,add(a,[Math.cos(an),Math.sin(an)]),stW);M.stairs.push(st);drawPts=[];preview=null;commit();select(st.id);hint();return}
  if(tool==='abbr'){const id=hitId(e),el=id&&findAny(id),k=id&&kindOf(id);if(!el||!['wall','open','stair','kamin'].includes(k)){say('Wand, Fenster, Tür oder Treppe anklicken.');return}
   if(el.ab){delete el.ab;say('Bleibt bestehen.')}else{el.ab=true;el.ph='b';say('Abbruch (gelb).')}if(M.pv!=='umbau')M.pv='umbau';commit();return}
+ if(tool==='text'){e.preventDefault();textAt(p,e);return}// mod:fehler
  if(tool==='mass'){const sp=snapPoint(p,{faces:true}).p;
-  if(mmode==='text'){textAt(sp,e);return}
-  if(dimPlace){M.dims.push({id:nid('D'),lv:M.cur,pts:dimPlace.pts,dir:dimPlace.dir,base:dimPlace.base});dimPlace=null;drawPts=[];preview=null;commit();hint();return}
+  if(dimPlace){const nd={id:nid('D'),lv:M.cur,pts:dimPlace.pts,dir:dimPlace.dir,base:dimPlace.base};M.dims.push(nd);HOOKS.dimSet.forEach(f=>f(nd));/* mod:fehler */dimPlace=null;drawPts=[];preview=null;commit();hint();return}
   const sn=snapPoint(p,{faces:true});
   // Wand angeklickt (kein Fangpunkt in der Nähe): ganze Wand mit Öffnungen vermassen, rechtwinklig zur Wand
   if(!drawPts.length&&!sn.kind){const hid=hitId(e);const w=hid&&M.walls.find(x=>x.id===hid);if(w){joints();const I=infC.get(w.id),E=J.get(w.id),n=I.ly.length;const side=dot(sub(p,I.a),I.n)>0?0:n,li=side?n-1:0,sd=side?1:0;
@@ -1139,7 +1143,7 @@ let doorHinge='l',stW=1.0,dimPlace=null;
 function dimFinish(p){if(drawPts.length<2){say('Mindestens zwei Punkte anklicken.');return}dimPlace={pts:drawPts.slice(),dir:null,fixed:false,base:p};dimMove(p);hint();renderPlan()}
 function dimMove(p){if(!dimPlace)return;const D=dimPlace;if(!D.fixed){const xs=D.pts.map(q=>q[0]),ys=D.pts.map(q=>q[1]),bx=[Math.min(...xs),Math.max(...xs)],by=[Math.min(...ys),Math.max(...ys)];
   const dx=p[0]<bx[0]?bx[0]-p[0]:p[0]>bx[1]?p[0]-bx[1]:0,dy=p[1]<by[0]?by[0]-p[1]:p[1]>by[1]?p[1]-by[1]:0;D.dir=dy>=dx?[1,0]:[0,1]}
- const n=[-D.dir[1],D.dir[0]],o=Math.round(dot(p,n)/gs())*gs();D.base=mul(n,o);preview={type:'chain'}}
+ const n=[-D.dir[1],D.dir[0]],o=Math.round(dot(p,n)/gs())*gs();D.base=mul(n,o);HOOKS.dimPos.forEach(f=>f(D,null,p));/* mod:fehler */preview={type:'chain'}}
 // Wand quer verschieben: angeschlossene Wandenden, Öffnungen und Raumecken wandern mit
 // mod:waende2 – Öffnungen in anderen Wänden bleiben (nur mit Alt wandern sie mit); an Ecken/Anschlüssen gleitet die Wand der anderen Wand entlang, statt sie mitzuziehen
 const isAW=w=>/^AW/.test(w.type)||(WT[w.type]&&(WT[w.type].aw||WT[w.type].layers.some(l=>l[0]==='daemm')));// mod:waende2
@@ -1183,7 +1187,7 @@ let lastP=null;svg.addEventListener('pointermove',e=>{try{lastP=evW(e)}catch(_){
  if(drag&&drag.box){if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5)return;preview={type:'box',a:drag.p0,b:p};drag.moved=true;renderPlan();return}
  if(drag&&drag.grp){let d=sub(p,drag.p0);d=[Math.round(d[0]/gs())*gs(),Math.round(d[1]/gs())*gs()];grpMove(drag.grp,d);drag.moved=len(d)>0.01;joints();renderPlan();return}
  if(drag&&drag.km){let d=sub(p,drag.p0);d=[Math.round(d[0]/gs())*gs(),Math.round(d[1]/gs())*gs()];drag.km.x=drag.a0[0]+d[0];drag.km.y=drag.a0[1]+d[1];drag.moved=len(d)>0.01;renderPlan();return}
- if(drag&&drag.dim){const u=drag.dim.dir,n=[-u[1],u[0]];drag.dim.base=add(drag.base0,mul(n,Math.round(dot(sub(p,drag.p0),n)/gs())*gs()));drag.moved=true;renderPlan();return}
+ if(drag&&drag.dim){const u=drag.dim.dir,n=[-u[1],u[0]];drag.dim.base=add(drag.base0,mul(n,Math.round(dot(sub(p,drag.p0),n)/gs())*gs()));HOOKS.dimPos.forEach(f=>f(drag.dim,drag.dim,p));/* mod:fehler */drag.moved=true;renderPlan();return}
  if(drag){if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<4)return;const w=M.walls.find(x=>x.id===drag.o.wall),I=infC.get(w.id);const D=oDist(drag.o);let t=dot(sub(p,I.a),I.u)+drag.g;t=D.left+Math.round((t-drag.o.w/2-D.left)/gs())*gs()+drag.o.w/2;const f=fitOpening(w,t,drag.o.w,drag.o);if(f.t!==undefined&&!f.err){drag.o.t=f.t;drag.moved=true}preview={type:'open',w,t:drag.o.t,wd:drag.o.w,ref:drag.o};renderPlan();return}
  snapInfo=null;preview=null;
  if(tool==='room'){const s=snapPoint(p,{faces:true});snapInfo=s;if(roomFix)preview={type:'room',pts:[s.p,[s.p[0]+roomFix[0],s.p[1]+roomFix[1]]]};else if(drawPts.length)preview={type:'room',pts:[drawPts[0],s.p]}}
@@ -1193,7 +1197,7 @@ let lastP=null;svg.addEventListener('pointermove',e=>{try{lastP=evW(e)}catch(_){
  else if(tool==='fenster'||tool==='tuer'){const h=wallAt(p,.4);if(h){const T=(tool==='fenster'?FTPL:TTPL).find(x=>x.id===(tool==='fenster'?ftpl:ttpl));const t=Math.round(h.al/gs())*gs();const f=fitOpening(h.w,t,T.w);preview={type:'open',w:h.w,t:f.t??t,wd:T.w,bad:f.err}}}
  renderPlan();
 });
-svg.addEventListener('pointerup',e=>{if(viewMode!=='layout'&&HOOKS.up.some(f=>f(e,evW(e))))return;if(drag&&drag.box){const d=drag;drag=null;preview=null;if(d.moved){hl=new Set(idsInBox(d.p0,evW(e)));sel=null;refresh();say(hl.size?hl.size+' Elemente gewählt. Ziehen verschiebt alle, Entf löscht.':'Nichts im Rahmen.')}else if(d.tog){const id=d.tog;if(sel&&!hl.size)hl.add(sel);hl.has(id)?hl.delete(id):hl.add(id);sel=null;refresh()}else renderPlan();panSt=null;return}if(drag){const d=drag;drag=null;preview=null;if(d.moved)commit();else refresh()}panSt=null});
+svg.addEventListener('pointerup',e=>{if(viewMode!=='layout'&&HOOKS.up.some(f=>f(e,evW(e))))return;if(drag&&drag.box){const d=drag;drag=null;preview=null;if(d.moved){hl=new Set(idsInBox(d.p0,evW(e)));sel=null;refresh();say(hl.size?hl.size+' Elemente gewählt. Ziehen verschiebt alle, Entf löscht.':'Nichts im Rahmen.')}else if(d.tog){const id=d.tog;if(sel&&!hl.size)hl.add(sel);hl.has(id)?hl.delete(id):hl.add(id);sel=null;refresh()}else renderPlan();panSt=null;return}if(drag){const d=drag;drag=null;preview=null;if(d.moved&&d.dim)HOOKS.dimSet.forEach(f=>f(d.dim));/* mod:fehler */if(d.moved)commit();else refresh()}panSt=null});
 svg.addEventListener('dblclick',e=>{if(viewMode!=='layout'&&HOOKS.dbl.some(f=>f(e,evW(e))))return;if(tool==='mass'&&mmode==='mass'&&!dimPlace&&drawPts.length>=2){dimFinish(evW(e));return}if(tool==='wall'){drawPts=[];preview=null;hint();renderPlan()}
  if(tool==='room'){drawPts=[];preview=null;const r=magicRoom(evW(e));if(r){commit();select(r.id);say('Raum '+r.name+' aus den Wänden ringsum angelegt ('+fm(Math.abs(polyArea(r.poly)))+' m²).')}else say('Hier ist keine geschlossene Fläche zwischen vier Wänden.');hint()}});
 // Zauberstab: Raum aus den nächsten Wandflächen in alle vier Richtungen
@@ -1210,8 +1214,11 @@ function magicRoom(p){joints();if(M.rooms.some(r=>r.lv===M.cur&&inPoly(p,r.poly)
    dirs.forEach((d,i)=>{const den=cr(d,seg);if(Math.abs(den)<1e-9)return;const t=cr(sub(A,p),seg)/den,u=cr(sub(A,p),d)/den;if(t>0.01&&u>=-1e-6&&u<=1+1e-6&&t<hit[i])hit[i]=t})}}
  if(hit.some(h=>h>50))return null;const x0=p[0]-hit[1],x1=p[0]+hit[0],y0=p[1]-hit[3],y1=p[1]+hit[2];
  return addRoom(M.cur,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],null,'Wohnen',rtype)}
-function textAt(p,e){const r=$('#plan').getBoundingClientRect(),inp=$('#txtin');inp.style.left=(e.clientX-r.left)+'px';inp.style.top=(e.clientY-r.top-16)+'px';inp.style.display='block';inp.value='';inp.focus();
- inp.onkeydown=ev=>{if(ev.key==='Enter'){if(inp.value.trim()){M.texts.push({id:nid('TX'),lv:M.cur,p,txt:inp.value.trim()});commit()}inp.style.display='none'}if(ev.key==='Escape')inp.style.display='none';ev.stopPropagation()};inp.onblur=()=>{inp.style.display='none'}}
+// mod:fehler – Fokus erst nach dem Klick: sonst nahm der Mausklick dem Feld den Fokus gleich wieder weg (blur = zu), «es passiert nichts»
+function textAt(p,e){const r=$('#plan').getBoundingClientRect(),inp=$('#txtin');inp.style.left=(e.clientX-r.left)+'px';inp.style.top=(e.clientY-r.top-16)+'px';inp.style.width='';inp.style.display='block';inp.value='';inp.placeholder='Text …';inp.dataset.neu='1';
+ let done=false;const fertig=ok=>{if(done)return;done=true;const t=inp.value.trim();inp.style.display='none';delete inp.dataset.neu;inp.placeholder='';if(ok&&t){const x={id:nid('TX'),lv:M.cur,p,txt:t};M.texts.push(x);commit();select(x.id);say('Text gesetzt. Ziehen verschiebt, Doppelklick ändert.')}};
+ inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();fertig(true)}if(ev.key==='Escape'){ev.preventDefault();fertig(false)}ev.stopPropagation()};inp.onblur=()=>fertig(true);
+ setTimeout(()=>{if(!done)inp.focus()},0)}
 
 /* ---------- Schnitt und Fassade (2D, aus dem Modell) ---------- */
 // mod:ansichten – beliebig viele Schnitte: M.secs=[{id:'A',a,b}], aktiver Schnitt M.secA (früher nur M.sec)
@@ -1987,7 +1994,7 @@ const TOOLDEFS=[
   execute(a){let K=a.id&&(M.kamine||[]).find(k=>k.id===a.id);if(!K)K=addKamin(a.x!=null?[a.x,a.y]:null);if(a.x!=null){K.x=a.x;K.y=a.y}if(a.breite_cm)K.b=a.breite_cm/100;if(a.tiefe_cm)K.t=a.tiefe_cm/100;if(a.ok_m!=null)K.ok=a.ok_m;commit();const r=kaminReq(K);return ok(K.id+' OK +'+fm(kOK(K))+(r?', Mindesthöhe +'+fm(r.req)+' ('+r.txt+')':''))}},
  {name:'auswahl',description:'Mehrfachauswahl: wählt Bauteile per ids; optional gemeinsam verschieben (dx_m, dy_m), phase setzen (neu|bestand|abbruch) oder loeschen.',inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'}},dx_m:{type:'number'},dy_m:{type:'number'},phase:{enum:['neu','bestand','abbruch']},loeschen:{type:'boolean'}},required:['ids']},
   execute(a){hl=new Set(a.ids);sel=null;if(a.loeschen){a.ids.forEach(del);hl.clear();commit();return ok('gelöscht')}if(a.dx_m||a.dy_m)grpMove(grpStart(),[a.dx_m||0,a.dy_m||0]);if(a.phase)a.ids.forEach(id=>{const x=findAny(id);if(x){x.ph=a.phase==='neu'?'n':'b';x.ab=a.phase==='abbruch'||undefined}});commit();return ok(a.ids.length+' gewählt')}},
- {name:'werkzeug',description:'Wählt ein Werkzeug, damit die Person weiterzeichnen kann: waehlen, raum, wand, fenster, tuer, treppe, mass.',inputSchema:{type:'object',properties:{werkzeug:{enum:['waehlen','raum','wand','fenster','tuer','treppe','mass']}},required:['werkzeug']},execute(a){setTool({waehlen:'sel',raum:'room',wand:'wall',fenster:'fenster',tuer:'tuer',treppe:'treppe',mass:'mass'}[a.werkzeug]);return ok('ok')}},
+ {name:'werkzeug',description:'Wählt ein Werkzeug, damit die Person weiterzeichnen kann: waehlen, raum, wand, fenster, tuer, treppe, mass.',inputSchema:{type:'object',properties:{werkzeug:{enum:['waehlen','raum','wand','fenster','tuer','treppe','mass','text']}},required:['werkzeug']},execute(a){setTool({waehlen:'sel',raum:'room',wand:'wall',fenster:'fenster',tuer:'tuer',treppe:'treppe',mass:'mass',text:'text'/* mod:fehler */}[a.werkzeug]);return ok('ok')}},
  {name:'export',description:'Planblatt und Export: blatt (Plankopf zeigen), drucken (PDF), svg, dxf. Plankopf-Felder projekt, bauherr, projnr, plannr, gez optional setzen.',inputSchema:{type:'object',properties:{art:{enum:['blatt','drucken','svg','dxf']},projekt:{type:'string'},bauherr:{type:'string'},projnr:{type:'string'},plannr:{type:'string'},gez:{type:'string'}},required:['art']},
   execute(a){const P=pkGet();['projekt','bauherr','projnr','plannr','gez'].forEach(k=>{if(a[k])P[k]=a[k]});save();if(a.art==='blatt')setBlatt(true);else doExport(a.art==='drucken'?'print':a.art).then(r=>r&&say(r));return ok('ok')}},
  {name:'ansicht',description:'Wechselt Ansicht (grundriss, 3d, schnitt, fassade_nord/ost/sued/west), Geschoss oder Massstab.',inputSchema:{type:'object',properties:{ansicht:{enum:['grundriss','3d','schnitt','fassade_nord','fassade_ost','fassade_sued','fassade_west']},geschoss:{type:'string'},massstab:{enum:[50,100]}}},execute(a){if(a.ansicht&&a.ansicht.startsWith('fassade_')){M.ans=a.ansicht.slice(8);setView('ansicht');etbUI();fitElev();renderPlan()}else if(a.ansicht)setView({grundriss:'plan','3d':'d3',schnitt:'schnitt'}[a.ansicht]);if(a.geschoss)setLevel(a.geschoss);if(a.massstab)setScale(a.massstab);return ok('ok')}}

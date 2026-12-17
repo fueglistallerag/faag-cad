@@ -128,7 +128,7 @@ let LASTD={t:0,x:0,y:0};
 document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(ED&&!ED.keep&&!ED.live){edDone()}
  const now=Date.now(),dbl=now-LASTD.t<450&&Math.hypot(e.clientX-LASTD.x,e.clientY-LASTD.y)<6;LASTD={t:dbl?0:now,x:e.clientX,y:e.clientY};
  if(!(C.viewMode==='plan'&&C.tool==='sel')&&!(dbl&&C.viewMode==='layout'))return;const el=hitTx(e.clientX,e.clientY);if(!el)return;
- if(!dbl&&(!C.sel||ownerOf(el.dataset.tx)!==C.sel))return;
+ if(!dbl&&(!C.sel||ownerOf(el.dataset.tx)!==C.sel||/^t:/.test(el.dataset.tx)))return;// mod:fehler freier Text: Einzelklick wählt/zieht, erst Doppelklick ändert
  if(txOpen(el)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 /* ================= 2./3. Bauteile mit Grösse ================= */

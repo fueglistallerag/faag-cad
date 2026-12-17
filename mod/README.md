@@ -36,6 +36,8 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `checks` | `()` Prüfung | Liste `[['f'|'w'|'i', text, id]]` |
 | `refresh` | `()` nach jedem Neuzeichnen | – |
 | `start` | `()` nach dem Laden des Modells | – |
+| `dimPos` | `(kette, gezogeneKette\|null, punkt)` nach dem Berechnen der Lage einer neuen/gezogenen Masskette (mod/fehler.js: Fang) | – (darf `kette.base` ändern) |
+| `dimSet` | `(kette)` nach dem Setzen/Verschieben einer Masskette, vor `commit` (mod/fehler.js: Ketten verschmelzen) | – |
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
@@ -56,6 +58,7 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
 - Kopfzeile: Projektname (`pkGet().projekt`, Klick = Projektdaten), Speicherstand, Menü Datei (`C.RB.datei`: speichern, speichernUnter, neu, zuletzt).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
+Rückfrage ohne Browser-Dialog (prompt/confirm/alert sind im Artifact gesperrt): `C.frage({titel,text,wert,ok,abbr,gefahr})` → Promise (Text bzw. true/false, `null` = abgebrochen).
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
 Export-Menü: Knopf in `#expm` einfügen.
 

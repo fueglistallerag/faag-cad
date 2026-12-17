@@ -200,7 +200,7 @@ function pts(s){const out=[];const re=/\(?\s*(-?\d+(?:[.,]\d+)?)\s*[\/;|]\s*(-?\
 function wtFromText(s){const k=s.match(/\b(aw\s?3[68]|iw\s?1[25]|iw\s?20|lw\s?10)\b/);if(k){const x=k[1].replace(/\s/g,'').toUpperCase();return x==='IW12'?'IW15':x}
  if(/aussenwand|aussen/.test(s))return /beton/.test(s)?'AW38':'AW36';if(/leichtbau/.test(s))return 'LW10';if(/innenwand|innen/.test(s))return /beton/.test(s)?'IW20':'IW15';return null}
 function drawWalls(lv,P,type){let n=0;for(let i=0;i<P.length-1;i++)if(C.addWall(lv,P[i],P[i+1],type))n++;return n}
-function toolBy(name){const t=name.toLowerCase().trim();const syn={wählen:'sel',waehlen:'sel',auswahl:'sel',auswählen:'sel',tür:'tuer',türe:'tuer',text:'mass',bemassung:'mass',vermassung:'mass'};if(syn[t])return syn[t];
+function toolBy(name){const t=name.toLowerCase().trim();const syn={wählen:'sel',waehlen:'sel',auswahl:'sel',auswählen:'sel',tür:'tuer',türe:'tuer',text:'text'/* mod:fehler */,bemassung:'mass',vermassung:'mass'};if(syn[t])return syn[t];
  const x=C.TOOLS.find(x=>x[0]===t||x[1].toLowerCase()===t||x[1].toLowerCase().startsWith(t)||x[1].toLowerCase().split('/')[0]===t);return x?x[0]:null}
 function befehle(){return `**Befehle** (tippen oder sagen):
 - Bauteile: «Wand von 0/0 bis 6/0 bis 6/4 AW36», «Raum 4 x 3.5 Büro», «Raum Polygon 0/0 5/0 5/3 2/4 0/4 Wohnen», «Fenster 120/140 in die Südwand von Zimmer 1», «Treppe bei 2/3 nach Norden Breite 110», «Kamin», «Dach 30°», «Flachdach», «First Nord»
@@ -401,7 +401,7 @@ document.addEventListener('change',e=>{if(e.target.id==='kiSkA')skEdit();if(e.ta
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
  const li=t.closest('#kiSk [data-sk]');if(li){if(li.dataset.sk==='+'){const s={id:skId(),titel:'Neuer Standard',bereich:'Allgemein',text:''};SKILLS.push(s);SKSEL=s.id;skSave();skUI();const ti=$('#kiSkT');ti.focus();ti.select()}else{SKSEL=li.dataset.sk;skUI()}return}
  const id=t.id;
- if(id==='kiSkDel'){const s=SKILLS.find(x=>x.id===SKSEL);if(s&&confirm('Standard «'+s.titel+'» löschen?')){SKILLS=SKILLS.filter(x=>x!==s);SKSEL=SKILLS[0]&&SKILLS[0].id;skSave();skUI()}return}
+ if(id==='kiSkDel'){const s=SKILLS.find(x=>x.id===SKSEL);if(s)C.frage({titel:'Standard «'+s.titel+'» löschen?',ok:'Löschen',gefahr:true}).then(ok=>{if(!ok)return;SKILLS=SKILLS.filter(x=>x!==s);SKSEL=SKILLS[0]&&SKILLS[0].id;skSave();skUI()});return}// mod:fehler
  if(id==='kiSkJ'){const ok=await C.dl('buerostandards.json',JSON.stringify({art:'BAUZENTRO Bürostandards',version:1,skills:SKILLS.map(({titel,bereich,text})=>({titel,bereich,text}))},null,1),'application/json');$('#kiSkS').textContent=ok?'Als JSON gespeichert.':'Speichern nicht möglich.';return}
  if(id==='kiSkM'){const ok=await C.dl('buerostandards.md',skMd(),'text/markdown');$('#kiSkS').textContent=ok?'Als Markdown gespeichert.':'Speichern nicht möglich.';return}
  if(id==='kiSkI'){$('#kiSkF').click();return}
