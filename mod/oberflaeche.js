@@ -11,32 +11,51 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ---------- Register und Gruppen ---------- */
-const TABS=['Zeichnen','Ändern','Beschriften','Ansicht','Einfügen','Ausgabe','Zusammenarbeit mit Externen','Gelände'];// mod:geometer Register Gelände (hinten, damit die Nummern der übrigen bleiben)
+const TABS=['Zeichnen','Ändern','Beschriften','Ansicht','Import','Export','Zusammenarbeit mit Externen','Gelände'];// mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
+const TABN={'Einfügen':'Import','Ausgabe':'Export'};// mod:register alte Registernamen der Erweiterungen
+const nt=t=>TABN[t]||t;// mod:geometer Register Gelände (hinten, damit die Nummern der übrigen bleiben)
 const EXT='Zusammenarbeit mit Externen';
 const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
- 'Beschriften':['Bemassung','Raster','Planinhalt','Darstellung'],'Ansicht':['Ansichten','Erzeugen','Geschoss','Darstellung'],
- 'Einfügen':['Unterlagen','Aufnahme','Modelle'],'Ausgabe':['Pläne','Export','Listen','Projekt'],[EXT]:['Koordination','Tragwerk','Team']};
+ 'Beschriften':['Bemassung','Raster','Planinhalt','Revision','Darstellung','Listen'],'Ansicht':['Ansichten','Erzeugen','Geschoss','Darstellung'],
+ 'Import':['Modelle','Unterlagen','Aufnahme','Gelände','Hersteller'],'Export':['Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen']};// mod:register
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
 const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Räume'],bogen:['Zeichnen','Wände und Räume'],ff:['Zeichnen','Wände und Räume'],
  fenster:['Zeichnen','Öffnungen'],tuer:['Zeichnen','Öffnungen'],treppe:['Zeichnen','Bauteile'],bauteil:['Zeichnen','Bauteile'],
  zeichnen:['Zeichnen','2D'],symbol:['Zeichnen','2D'],abbr:['Ändern','Bearbeiten'],mass:['Beschriften','Bemassung'],kote:['Beschriften','Bemassung'],
- achse:['Beschriften','Raster'],hilfsl:['Beschriften','Raster'],wolke:['Beschriften','Planinhalt'],schnitt:['Ansicht','Erzeugen'],detail:['Ansicht','Erzeugen'],
- unterlage:['Einfügen','Unterlagen'],sperr:[EXT,'Koordination']};
+ achse:['Beschriften','Raster'],hilfsl:['Beschriften','Raster'],wolke:['Beschriften','Revision'],text:['Beschriften','Planinhalt'],schnitt:['Ansicht','Erzeugen'],detail:['Ansicht','Erzeugen'],
+ unterlage:['Import','Unterlagen'],sperr:[EXT,'Koordination']};
 // Funktionseinträge aus dem Projektbrowser (data-pb="k:v") → [Register, Gruppe]
-const PM={'xa:kosten':['Ausgabe','Listen'],'xa:bcf':[EXT,'Koordination'],'xa:koll':[EXT,'Koordination'],'xa:ifc':['Einfügen','Modelle'],
- 'tm:pc':['Einfügen','Aufnahme'],'tm:auf':['Einfügen','Aufnahme'],'tm:ff':['Zeichnen','Wände und Räume'],'tm:vf':['Zeichnen','Wände und Räume'],
- 'tm:4d':['Ansicht','Darstellung'],'tm:tw':[EXT,'Tragwerk'],'pal:liste':['Ausgabe','Pläne'],'pal:aend':['Ausgabe','Pläne'],'pkd:open':['Ausgabe','Projekt'],
+const PM={'xa:bcf':[EXT,'Koordination'],'xa:koll':[EXT,'Koordination'],'xa:ifc':[EXT,'Koordination'],
+ 'tm:pc':['Import','Aufnahme'],'tm:auf':['Import','Aufnahme'],'tm:ff':['Zeichnen','Wände und Räume'],'tm:vf':['Zeichnen','Wände und Räume'],
+ 'tm:4d':['Ansicht','Darstellung'],'tm:tw':[EXT,'Tragwerk'],'pal:liste':['Export','Pläne'],'pal:aend':['Beschriften','Revision'],
  'ki:gr':['Ändern','KI'],'ki:sk':['Ändern','KI'],'r:':['Zeichnen','Dach'],'k:':['Zeichnen','Dach'],'k+:':['Zeichnen','Dach']};
 const ALIAS={'tm:ff':'ff'};// gleiche Funktion: ein Knopf mit beiden Merkmalen
+// mod:register – jede Funktion an genau einem Ort (Christian 17.12.2026: «das haben wir zweimal drin oder dreimal»).
+// Schlüssel: 't:<Werkzeug>', 'pb:<k:v>', 'x:<Register>/<Name>' (C.RB.extra), 'ex:<Art>' (Export-Menü). 0 = nicht in der Leiste,
+// weil es einen anderen Ort hat (Listen-Dialog, Datei › Projektdaten, Import › IFC importieren …); Befehle und Suchfeld bleiben.
+const ORT={'pb:xa:kosten':0,'pb:ein:ul':0,'pb:pkd:open':0,'pb:ein:ifc':['Import','Modelle'],
+ 'pb:geo:dlg':['Gelände','Lage'],'pb:geo:pick':['Gelände','Lage'],'pb:geo:abst':['Export','Vermessung'],'pb:geo:dxf':['Export','Vermessung'],
+ 'x:Ausgabe/Mengen':0,'x:Ausgabe/Apparate':0,'x:Ausgabe/Listen':0,'x:Einfügen/DTM laden':0,
+ 'x:Gelände/Geometer-Daten':['Import','Gelände'],'x:Gelände/DTM laden':['Import','Gelände'],
+ 'x:Einfügen/Bibliothek':['Import','Hersteller'],'x:Einfügen/Briefkasten (Hersteller)':['Import','Hersteller'],'x:Einfügen/Apparateliste laden':['Import','Hersteller'],
+ 'x:Ausgabe/Freeze':['Beschriften','Revision'],'x:Ausgabe/Alter Stand':['Beschriften','Revision'],
+ 'ex:bcf':0,'ex:kcsv':0,'ex:laden':0,'ex:imp':0};
+const LBL={'pb:ein:ifc':'IFC importieren','pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
+const TTL={'pb:ein:ifc':'IFC-Datei wählen, danach: als Referenz einblenden oder als eigene Bauteile übernehmen',
+ 'pb:xa:bcf':'BCF-Themen = Rückfragen/Mängel mit Ansicht und Bauteil, Austauschformat zwischen Planern',
+ 'pb:xa:ifc':'Geladene Referenzmodelle (Fachplaner, Ingenieur): im 3D zeigen, Bauteile übernehmen, entfernen',
+ 't:unterlage':'Bestandesplan, Scan oder Fremdplan (DXF, DWG, PDF, Bild) als Unterlage einlesen, ausrichten, nachzeichnen',
+ 'ex:dxf':'DXF – öffnet jedes DWG-Programm (DWG kann der Browser nicht schreiben)','ex:ifc':'IFC-Datei erzeugen: Geschosse, Wände mit Schichten, Öffnungen, Decken, Räume, Treppen, Dach',
+ 'pb:pal:liste':'Planliste: Blätter wählen, als PDF, Druck oder ZIP ausgeben','pb:pal:aend':'Änderungsliste der Wolken (Index, Datum, Grund)'};
 // Gruppen, die links bleiben (Pläne und Ansichten). Weitere: C.RB.keep.add('id') oder Einträge mit draggable (Ansichten fürs Blatt).
 const KEEP=new Set(['gr','sn','fa','d3','pl','sit','dt']);
-const RB={tab:null,keep:KEEP,pb:PM,tools:TT,groups:GROUPS,ctx:{},extra:[]};
+const RB={tab:null,keep:KEEP,pb:PM,tools:TT,groups:GROUPS,ctx:{},extra:[],ort:ORT,lbl:LBL};// mod:register ort/lbl
 C.RB=RB;
 const tabOfName=(n,def)=>{n=String(n||'');
  if(/zusammen|extern|bcf|kollision|team|fachplan|koordin/i.test(n))return EXT;
  if(/mass|kote|text|beschrift|wolke|raster|achs|hilfsl|legende|stempel/i.test(n))return 'Beschriften';
- if(/import|unterlage|punktwolke|aufmass|laden|einfüg|ifc|dxf|scan/i.test(n))return 'Einfügen';
- if(/export|pdf|druck|planliste|ausgabe|liste/i.test(n))return 'Ausgabe';
+ if(/import|unterlage|punktwolke|aufmass|laden|einfüg|ifc|dxf|scan/i.test(n))return 'Import';
+ if(/export|pdf|druck|planliste|ausgabe|liste/i.test(n))return 'Export';
  if(/ansicht|schnitt|fassade|3d|visual|rendering|detail|kamera/i.test(n))return 'Ansicht';
  if(/änder|verschieb|kopier|spiegel|dreh|abbruch|ki\b/i.test(n))return 'Ändern';
  return def||'Zeichnen'};
@@ -176,17 +195,17 @@ const MOVED={};// in die Leiste umgehängte Knöpfe (bleiben beim Neuaufbau erha
 const mv=id=>MOVED[id]||(MOVED[id]=document.getElementById(id));
 function px(fn){PX.push(fn);return PX.length-1}
 function toolPlace(t){const o=t.tab?t:(t[4]&&typeof t[4]==='object'?t[4]:{});
- if(o.tab)return [TABS.includes(o.tab)?o.tab:tabOfName(o.tab),o.group||'Weitere'];if(TT[t[0]])return TT[t[0]];return [tabOfName(t[1]+' '+t[0]),'Weitere']}
+ if(o.tab)return [TABS.includes(nt(o.tab))?nt(o.tab):tabOfName(o.tab),o.group||'Weitere'];if(TT[t[0]])return TT[t[0]];return [tabOfName(t[1]+' '+t[0]),'Weitere']}
 function pbPlace(e){const k=e.key.split(':')[0]+':';const m=PM[e.key]||PM[k]||(RB.pb!==PM&&(RB.pb[e.key]||RB.pb[k]));if(m)return m;
  return [tabOfName(e.gt+' '+e.label),e.gt||'Weitere']}
-function items(){const L=[];const add=(tab,group,html)=>L.push({tab,group,html});
+function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&&key in ORT){const o=ORT[key];if(!o)return;[tab,group]=o}L.push({tab,group,html})};// mod:register Ort je Schlüssel
  const tl=t=>`title="${esc(t[1])} (${esc(t[2])})"`;
  const aliasOf={};for(const e of PBX)if(ALIAS[e.key])aliasOf[ALIAS[e.key]]=e;
- for(const t of C.TOOLS){if(t[0]==='sel')continue;const [tab,g]=toolPlace(t);const a=aliasOf[t[0]];
-  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${tl(t)}>${svgI(t[3])}<span>${esc(SHY(t[1]))}</span></button>`)}
+ for(const t of C.TOOLS){if(t[0]==='sel')continue;const [tab,g]=toolPlace(t);const a=aliasOf[t[0]],kk='t:'+t[0];
+  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(t[3])}<span>${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
  for(const e of PBX){if(ALIAS[e.key]&&C.TOOLS.some(t=>t[0]===ALIAS[e.key]))continue;const [tab,g]=pbPlace(e);const lab=e.label.replace(/^\+\s*/,'').replace(/\s*…$/,'');
-  add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span>${esc(SHY(lab))}</span></button>`)}
- const P=(tab,g,ic,lab,title,fn,on)=>add(tab,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}" title="${esc(title)}">${svgI(IC[ic]||ic)}<span>${esc(SHY(lab))}</span></button>`);
+  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span>${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
+ const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}" title="${esc(title)}">${svgI(IC[ic]||ic)}<span>${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());
  const vm=C.viewMode;
@@ -197,11 +216,11 @@ function items(){const L=[];const add=(tab,group,html)=>L.push({tab,group,html})
  // mod:planblatt «Blatt» und «Neues Planblatt» zusammengelegt: ein Knopf «Planblatt» (mod/planblatt.js)
  P('Ausgabe','Pläne','blatt','Planblatt','Aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf (im Planblatt: neues leeres Blatt)',()=>C.planblatt?C.planblatt():pbRun('p+:'),vm==='layout');
  for(const b of document.querySelectorAll('#expm>button')){const sm=b.querySelector('small'),lab=[...b.childNodes].filter(n=>n!==sm).map(n=>n.textContent).join('').trim().replace(/\s*…$/,'');
-  const k=b.dataset.ex||b.dataset.axe||b.dataset.pkx||'';const ic=/print/.test(k)?'print':/pdf/.test(k)?'pdf':/png/.test(k)?'bild':/laden/.test(k)?'laden':/ifc/.test(k)?'ifc':/bcf/.test(k)?'bcf':/csv/.test(k)?'kosten':'dl';
-  P(/laden/.test(k)?'Einfügen':'Ausgabe',/laden/.test(k)?'Modelle':'Export',ic,lab.replace(/ herunterladen$/,'').replace(/^(\S+) \(für DWG-Programme\)$/,'$1'),lab+(sm?' – '+sm.textContent:''),()=>b.click())}
- add('Beschriften','Darstellung','<span data-rbslot="chn"></span><span data-rbslot="fbs"></span>');
+  const k=b.dataset.ex||b.dataset.axe||b.dataset.pkx||(b.dataset.imp?'imp':'');const ic=/print/.test(k)?'print':/pdf/.test(k)?'pdf':/png/.test(k)?'bild':/laden/.test(k)?'laden':/ifc/.test(k)?'ifc':/bcf/.test(k)?'bcf':/csv/.test(k)?'kosten':'dl';
+  P(/laden/.test(k)?'Einfügen':'Ausgabe',/laden/.test(k)?'Modelle':'Export',ic,lab.replace(/ herunterladen$/,'').replace(/^(\S+) \(für DWG-Programme\)$/,'$1'),lab+(sm?' – '+sm.textContent:''),()=>b.click(),false,'ex:'+k)}
+ // mod:register Massketten/Fensterbeschr. → ein Knopf «Beschriftung» (mod/register.js); #chn/#fbs bleiben unsichtbar für den Kern
  if(mv('tmProj'))add(EXT,'Team','<span data-rbslot="tmProj"></span>');
- for(const x of RB.extra){try{const r=typeof x==='function'?x():x;for(const it of [].concat(r||[]))P(it.tab||'Zeichnen',it.group||'Weitere',it.icon||'std',it.label,it.title||it.label,it.run,it.on&&it.on())}catch(e){}}
+ for(const x of RB.extra){try{const r=typeof x==='function'?x():x;for(const it of [].concat(r||[]))P(it.tab||'Zeichnen',it.group||'Weitere',it.icon||'std',it.label,it.title||it.label,it.run,it.on&&it.on(),'x:'+(it.tab||'Zeichnen')+'/'+String(it.label).replace(/­/g,''))}catch(e){}}
  return L}
 let LAST='';
 function render(){if(!C.TOOLS)return;PX.length=0;const L=items();
@@ -235,7 +254,7 @@ const PJ={saved:0,ok:true,file:null,fileVer:null,auch:false};
 try{PJ.auch=localStorage.getItem('bzcad-dateiauch')==='1'}catch(e){}
 const zeit=t=>new Date(t).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
 const pk=()=>C.pkGet?C.pkGet():{};
-function head(){const P=pk(),n=$('#pjname');if(n){const t=(P.projekt||'Projekt ohne Namen');n.innerHTML=esc(t)+(P.projnr&&P.projnr!=='000'?`<small>${esc(P.projnr)}</small>`:'');n.title='Projektdaten: '+t+(P.bauherr?' · '+P.bauherr:'')+' – klicken zum Ändern'}
+function head(){const P=pk(),n=$('#pjname');if(n){const t=(P.projekt||'Projekt ohne Namen');n.innerHTML=esc(t)+(P.projnr&&P.projnr!=='000'?`<small>${esc(P.projnr)}</small>`:'');n.title='Projektdaten: '+t+(P.bauherr?' · '+P.bauherr:'')+' – klicken zum Anzeigen (kommen aus BAUZENTRO)'}// mod:register
  const s=$('#pjst');if(!s)return;let t,c;
  if(!PJ.ok){t='nicht gespeichert – Browser-Speicher voll? Datei › Speichern unter';c='warn'}
  else{t='gespeichert im Browser'+(PJ.saved?', '+zeit(PJ.saved):'');c='ok';if(PJ.file){const alt=PJ.fileVer!==C.VER;t+=' · Datei '+PJ.file+(alt?' (nicht aktuell)':'');if(alt)c='alt'}}
@@ -271,14 +290,15 @@ function menuDatei(){const m=$('#dmenuL');const L=plist();
 <button data-dm="save">Speichern<kbd>Ctrl+S</kbd></button>
 <button data-dm="saveas">Speichern unter …<small>Projektdatei .bzcad herunterladen</small></button>
 <label><input type="checkbox" id="dmauch" ${PJ.auch?'checked':''}> Beim Speichern auch Datei herunterladen</label>
-<button data-dm="pk">Projektdaten …<small>Name, Bauherrschaft, Nummer</small></button>`+
+<button data-dm="pk">Projektdaten …<small>aus BAUZENTRO, nur anzeigen</small></button>
+<button data-dm="einst">Einstellungen …<small>angemeldeter Benutzer, Kürzel</small></button>`+// mod:register
  (L.length?`<hr><h5>Zuletzt geöffnet</h5>`+L.map(x=>`<button data-dmz="${esc(x.id)}" title="${esc(x.datei?'Datei '+x.datei:'im Browser')}">${esc(x.name)}${x.nr?' '+esc(x.nr):''}<kbd>${new Date(x.zeit).toLocaleDateString('de-CH')} ${zeit(x.zeit)}</kbd></button>`).join(''):'');
  const r=$('#dmenu').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';m.classList.add('on')}
 $('#dmenu').onclick=e=>{e.stopPropagation();const m=$('#dmenuL');if(m.classList.contains('on'))m.classList.remove('on');else menuDatei()};
 $('#dmenuL').addEventListener('click',e=>{if(e.target.id==='dmauch'){PJ.auch=e.target.checked;try{localStorage.setItem('bzcad-dateiauch',PJ.auch?'1':'')}catch(_){}return}
  const b=e.target.closest('button');if(!b)return;const m=$('#dmenuL');m.classList.remove('on');const a=b.dataset.dm;
  if(b.dataset.dmz)return zuletzt(b.dataset.dmz);
- if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter();else if(a==='pk')projektdaten()});
+ if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter();else if(a==='pk')projektdaten();else if(a==='einst'&&C.einstellungen)C.einstellungen()});// mod:register
 document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('#dmenuL').classList.remove('on');if(!e.target.closest('#rbctx,#rbren'))ctxZu()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
@@ -355,7 +375,9 @@ document.body.classList.add('rbzu');
 H.start.push(()=>{const fix=$('#rbfix'),vb=$('#vbar');
  // Projektvorlage in die Kopfzeile, Phase/Variante/Darstellung/Massstab/+ Geschoss in die feste Leiste
  const pj=$('#proj');if(pj){pj.title='Projekt aus Vorlage laden (ersetzt das aktuelle Modell)';$('#pjst').after(pj)}
- for(const id of ['chn','fbs']){const b=mv(id);if(b){const lab=b.textContent.trim();b.classList.remove('ib');b.classList.add('rbb');b.innerHTML=svgI(IC[id])+`<span>${esc(SHY(lab==='Fensterbeschr.'?'Fenster­beschr.':lab))}</span>`;b.type='button'}}
+ // mod:register Massketten/Fensterbeschr. nicht mehr als eigene Knöpfe (ein Knopf «Beschriftung»): unsichtbar ablegen, der Kern braucht sie
+ {let hid=$('#rbhid');if(!hid){hid=document.createElement('div');hid.id='rbhid';hid.hidden=true;document.body.appendChild(hid)}for(const id of ['chn','fbs']){const b=mv(id);if(b)hid.appendChild(b)}}
+ if(GROUPS['Gelände'])GROUPS['Gelände']=['Lage','Terrain','Höhen'];// mod:register Geometer/DTM → Import
  const tp=mv('tmProj');if(tp){tp.classList.remove('ib');tp.classList.add('rbb');tp.innerHTML=svgI(IC.team)+'<span>Team, Verlauf</span>';tp.title='Projekt mit anderen: Zusammenführen, Live-Abgleich, Verlauf, Schnittstelle';
   tp.addEventListener('click',()=>{const m=$('#tmMenu');if(!m)return;const r=tp.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-260)+'px';m.style.right='auto';m.style.top=(r.bottom+4)+'px'})}
  if(vb&&fix){for(const el of [...vb.children])fix.appendChild(el);vb.remove();fix.id='vbar';}

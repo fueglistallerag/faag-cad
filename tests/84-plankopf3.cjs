@@ -13,7 +13,7 @@ await p.selectOption('#lvadd','l:EG');await p.click('[data-la="vadd"]');await p.
 ok(await ev(()=>!!document.querySelector('#svg [data-pk3]')&&CAD.pk3.aktiv(CAD.shCur())),'neues Blatt trägt den FAAG-Plankopf');
 
 // Projektdaten im Fenster, Höhen und Plan-Nr. rechts
-await p.click('[data-pkd="open"]');await p.waitForSelector('#pkDlg',{state:'visible'});
+await p.click('[data-pkd="open"]');await p.waitForSelector('#pkDlg',{state:'visible'});await p.click('#pkDlg [data-pkedit]');await p.waitForSelector('#pkDlg [data-pkf="projekt"]');// mod:register Projektdaten nur anzeigen, im Prototyp bearbeiten
 for(const [k,v] of [['projekt','Neubau MFH'],['bauherr','Muster AG | Musterstrasse 5 | 1234 Musterhausen'],['projnr','822'],['adresse','Musterstrasse 5'],['gemeinde','1234 Musterhausen']])await p.fill(`[data-pkf="${k}"]`,v);
 await p.click('#pkOk');await p.waitForTimeout(300);
 await ev(()=>{CAD.GEL.G().ref=478.87;CAD.commit()});// ±0.00 aus der Georeferenz

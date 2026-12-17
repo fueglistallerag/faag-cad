@@ -8,7 +8,8 @@ const S=async(x,y)=>p.evaluate(([x,y])=>{const r=CAD.svg.getBoundingClientRect()
 const fehlt=await p.evaluate(()=>{const C=CAD,out=[];const keys=[];const li=(a,t)=>{keys.push([a,t]);return ''},g=(id,t,i)=>i;
  for(const f of C.HOOKS.pb)try{f({li,g,vm:C.viewMode})}catch(e){}
  for(const t of C.TOOLS)if(!document.querySelector(`#rb [data-t="${t[0]}"]`))out.push('Werkzeug '+t[0]);
- for(const [a,t] of keys)if(!document.querySelector(`#rb [data-pb="${CSS.escape(a)}"],#pbtree [data-pb="${CSS.escape(a)}"]`))out.push('Eintrag '+a+' '+t);
+ const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]'};// mod:register an anderer Stelle
+ for(const [a,t] of keys)if(!document.querySelector(`#rb [data-pb="${CSS.escape(a)}"],#pbtree [data-pb="${CSS.escape(a)}"]`)&&!(ERS[a]&&document.querySelector(ERS[a])))out.push('Eintrag '+a+' '+t);
  const nEx=document.querySelectorAll('#expm>button').length,nRb=[...document.querySelectorAll('#rb [data-rbp="5"] .rbb, #rb [data-rbp="4"] .rbb')].length;if(nRb<nEx)out.push('Export');return out});
 ok(!fehlt.length,'alle bisherigen Funktionen in der Leiste oder links: '+fehlt.join(', '));
 // links nur Pläne/Ansichten
@@ -91,6 +92,6 @@ await p.screenshot({path:'/tmp/cadtest-ob-1440.png'});
 await p.setViewportSize({width:1100,height:900});await p.waitForTimeout(300);
 for(let i=0;i<7;i++){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
  ok(!c.length,'1100 Register '+i+': nichts verdeckt '+c);if(i===0||i===6)await p.screenshot({path:`/tmp/cadtest-ob-1100-${i}.png`})}
-ok(await p.evaluate(()=>!!document.querySelector('#rb #tmProj')&&!!document.querySelector('#rb #chn')&&!!document.querySelector('#rb #fbs')),'Team, Massketten, Fensterbeschr. bleiben in der Leiste');
+ok(await p.evaluate(()=>!!document.querySelector('#rb #tmProj')&&!!document.querySelector('#rb .rbb[title^="Beschriftung ein"]')&&!document.querySelector('#rb #chn')),'Team und «Beschriftung» (statt Massketten/Fensterbeschr.) in der Leiste');// mod:register
 if(fail.length)errs.push('Fehler: '+fail.join('; '));
 console.log('errs',errs);await zu()})();

@@ -85,7 +85,7 @@ ok(await p.evaluate(id=>CAD.findAny(id).mir===true,id('dusche')),'Spiegeln am Pr
 await p.keyboard.press('Control+z');await p.waitForTimeout(150);
 /* ---------- Liste «Apparate»: Zubehör in der Summe, Accessoire setzen ---------- */
 await p.keyboard.press('Escape');
-await p.click(await knopf(/^Apparate$/));await p.waitForSelector('#apl [data-apsum]');
+await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');await p.click('#lstTabs [data-lst="apparate"]');/* mod:register Listen-Dialog */await p.waitForSelector('#apl [data-apsum]');
 const sum=await p.evaluate(()=>document.querySelector('#apl [data-apsum]').textContent);console.log('Summe',sum);
 ok(sum==='3602.00','Summe im Plan mit Zubehör CHF 3602.00 (Papierhalter noch nicht im Plan)');
 const pid=await p.evaluate(()=>CAD.sanitas.items().find(P=>P.pos===170).id);

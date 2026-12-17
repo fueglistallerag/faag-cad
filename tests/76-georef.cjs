@@ -13,7 +13,7 @@ await p.route('https://api3.geo.admin.ch/**',r=>{const u=new URL(r.request().url
 // 1) ohne Lage: Kopfzeile «LV95 fehlt»
 ok(await ev(()=>/fehlt/.test(document.querySelector('#geohd').textContent)),'Kopfzeile: LV95 fehlt');
 // 2) Adresse in den Projektdaten eintragen (echt im Fenster)
-await p.click('#pjname');await p.waitForSelector('#pkDlg',{state:'visible'});
+await p.click('#pjname');await p.waitForSelector('#pkDlg',{state:'visible'});await p.click('#pkDlg [data-pkedit]');await p.waitForSelector('#pkDlg [data-pkf="projekt"]');// mod:register Projektdaten nur anzeigen, im Prototyp bearbeiten
 await p.fill('[data-pkf="adresse"]','Musterstrasse 5');await p.fill('[data-pkf="gemeinde"]','');await p.fill('[data-pkf="parzelle"]','');
 await p.click('#pkOk');await p.waitForFunction(()=>CAD.geo.ok&&!CAD.geo.busy,null,{timeout:8000});await p.waitForTimeout(300);
 const g=await ev(()=>({E:CAD.geo.E,N:CAD.geo.N,H:CAD.geo.H,rot:CAD.geo.rot,pk:CAD.pkGet(),parz:CAD.GEL.G().parz.length,nr:CAD.GEL.G().nr,hd:document.querySelector('#geohd').textContent,lv95:CAD.M.lv95}));

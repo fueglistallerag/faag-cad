@@ -8,7 +8,7 @@ const col=k=>p.evaluate(k=>{const h=[...document.querySelectorAll('#lsP thead th
 p.on('dialog',d=>d.accept('Fenster EG kurz'));
 
 // 1) Öffnen über Ausgabe › Listen, Türliste
-await p.click('.rbb[title^="Tür-, Fenster-, Raum-"]');await p.waitForTimeout(400);
+await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');await p.click('#lstTabs [data-lst="tuer"]');/* mod:register Listen-Dialog */await p.waitForTimeout(400);
 ok(await p.isVisible('#lsP'),'Listenfenster offen');
 let h=await heads();ok(h.includes('Bandseite')&&h.includes('Brandschutz')&&h.includes('MLM B cm'),'Türliste Spalten '+h.join(','));
 let n=await p.locator('#lsP tbody tr').count();ok(n>=2,'Türliste '+n+' Zeilen');

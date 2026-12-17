@@ -33,7 +33,7 @@ C.projektDaten=projektDaten;
 // Initialen aus dem Benutzernamen («Christian Füglistaller» → CF, «Marc» → MA)
 const user=()=>{try{return localStorage.getItem('bzcad-user')||''}catch(e){return''}};
 function initialen(n){const w=String(n||'').trim().split(/[\s\-_.]+/).filter(Boolean);if(!w.length)return'';if(w.length===1)return w[0].slice(0,2).toUpperCase();return w.slice(0,3).map(x=>x[0].toUpperCase()).join('')}
-const gez=()=>String(P().gez||'').trim()||initialen(user());
+const gez=()=>C.benutzer?C.benutzer.kuerzel:String(P().gez||'').trim()||initialen(user());// mod:register Kürzel = angemeldeter Benutzer
 
 /* ================= Planinhalt ================= */
 const FASN={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
@@ -86,20 +86,29 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 C.HOOKS.propsAdd.push((el,id)=>id==='PK'?`<div class="btns"><button class="ib" data-pkd="open">Projektdaten …</button></div><p class="sub">Initialen «${esc(gez()||'–')}» automatisch aus deinem Namen.</p>`:'');
 
 /* ================= Fenster Projektdaten ================= */
-function dlgOpen(){let d=$('#pkDlg');if(!d){d=document.createElement('div');d.id='pkDlg';document.body.appendChild(d);
-  d.addEventListener('click',e=>{if(e.target===d||e.target.id==='pkNo')d.style.display='none';if(e.target.id==='pkOk')dlgSave()});
+// mod:register – Projektdaten nur anzeigen (Christian 17.12.2026: «wenn ich dort etwas ändere, dann ändert es mir es auch im
+// Bauzentrum … komisch, dass man dort etwas ändern kann»). Sie kommen aus BAUZENTRO; Norden ergibt sich aus der Georeferenz
+// (Parzelle oben = Norden), das Kürzel aus dem angemeldeten Benutzer. Im Prototyp ohne BAUZENTRO: Link «im Prototyp bearbeiten».
+function dlgOpen(edit){let d=$('#pkDlg');if(!d){d=document.createElement('div');d.id='pkDlg';document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d||e.target.id==='pkNo')d.style.display='none';if(e.target.id==='pkOk')dlgSave();if(e.target.closest('[data-pkedit]')){e.preventDefault();dlgOpen(true)}});
   d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();dlgSave()}if(e.key==='Escape')d.style.display='none'})}
- const p=P(),u=user(),nw=nordWinkel(),nq=nordQuelle();
- d.innerHTML=`<div class="pk-box"><p style="margin:0 0 2px;font-weight:700;font-size:15px">Projektdaten</p><p class="sub" style="margin:0 0 8px">Einmal erfassen, alle Pläne übernehmen sie. Ist das CAD in BAUZENTRO eingebettet, kommen sie von dort${p.quelle?' (zuletzt '+esc(p.quelle)+(p.qdat?', '+esc(p.qdat):'')+')':''}.</p>
- <div class="pk-grid">${PF.map(([k,n])=>`<label>${n}<input data-pkf="${k}" value="${esc(p[k]||'')}"></label>`).join('')}
- <label>Gezeichnet<input data-pkf="gez" value="${esc(p.gez||'')}" placeholder="${esc(initialen(u)||'Initialen')}"></label>
- <label>Dein Name (für die Initialen)<input id="pkUser" value="${esc(u)}" placeholder="Vorname Nachname"></label>
- <label>Nordrichtung (°, im Uhrzeigersinn)<input data-pkf="nord" type="number" step="1" value="${esc(p.nord||0)}"${nq!=='von Hand'?' disabled title="kommt '+esc(nq)+'"':''}></label>
- <div class="sub" style="align-self:end">Nordpfeil ${esc(Math.round(nw))}° ${esc(nq)}</div></div>
+ const p=P(),nw=Math.round(nordWinkel()),B=C.benutzer||{name:user(),kuerzel:gez()};
+ const nord='Parzelle oben = Norden (aus der Georeferenz)'+(nw?' · Plan gedreht um '+nw+'° (Situation › «Lage drehen»), Nordpfeil folgt':'');
+ const quelle=p.quelle?' · zuletzt '+esc(p.quelle)+(p.qdat?', '+esc(p.qdat):''):'';
+ if(!edit){d.innerHTML=`<div class="pk-box pk-view"><p style="margin:0 0 2px;font-weight:700;font-size:15px">Projektdaten</p>
+ <p class="pk-bz">Projektdaten kommen aus BAUZENTRO – dort ändern.</p>
+ <table class="pk-tab">${PF.map(([k,n])=>`<tr><th>${n}</th><td data-pkv="${k}">${esc(p[k]||'–')}</td></tr>`).join('')}
+ <tr><th>Gezeichnet</th><td data-pkv="gez">${esc(B.kuerzel||'–')}<span class="sub"> · angemeldet: ${esc(B.name||'–')}</span></td></tr>
+ <tr><th>Norden</th><td data-pkv="nord">${esc(nord)}</td></tr></table>
+ <div class="btns" style="margin-top:10px;align-items:center"><button class="ib pri" id="pkNo">Schliessen</button><a href="#" class="pk-proto" data-pkedit="1" title="Nur im Prototyp ohne BAUZENTRO: Projektdaten hier im Browser ändern">im Prototyp bearbeiten</a><span class="sub">${quelle}</span></div></div>`;
+  d.style.display='flex';setTimeout(()=>{const b=d.querySelector('#pkNo');if(b)b.focus()},30);return}
+ d.innerHTML=`<div class="pk-box"><p style="margin:0 0 2px;font-weight:700;font-size:15px">Projektdaten <span class="pk-tag">Prototyp</span></p><p class="sub" style="margin:0 0 8px">Nur im Prototyp ohne BAUZENTRO: Änderungen gelten hier im Browser. Im Büro kommen die Daten aus BAUZENTRO${quelle}.</p>
+ <div class="pk-grid">${PF.map(([k,n])=>`<label>${n}<input data-pkf="${k}" value="${esc(p[k]||'')}"></label>`).join('')}</div>
+ <p class="sub" style="margin:8px 0 0">Gezeichnet: ${esc(B.kuerzel||'–')} (angemeldeter Benutzer, Datei › Einstellungen) · Norden: ${esc(nord)}</p>
  <div class="btns" style="margin-top:10px"><button class="ib pri" id="pkOk">Speichern</button><button class="ib" id="pkNo">Abbrechen</button></div></div>`;
  d.style.display='flex';setTimeout(()=>{const i=d.querySelector('[data-pkf="projekt"]');if(i)i.focus()},30)}
 function dlgSave(){const d=$('#pkDlg'),p=P();d.querySelectorAll('[data-pkf]').forEach(i=>{const k=i.dataset.pkf;if(i.disabled)return;p[k]=k==='nord'?(+i.value||0):i.value.trim()});
- const u=$('#pkUser').value.trim();if(u&&u!==user()){if(C.team&&C.team.setName)C.team.setName(u);else try{localStorage.setItem('bzcad-user',u)}catch(e){}}
+ const ui=$('#pkUser'),u=ui?ui.value.trim():'';if(u&&u!==user()){if(C.team&&C.team.setName)C.team.setName(u);else try{localStorage.setItem('bzcad-user',u)}catch(e){}}
  p.quelle=p.quelle&&p.quelle!=='von Hand'?p.quelle+' (angepasst)':'von Hand';p.qdat=heute();
  d.style.display='none';C.commit();C.renderProps();C.say('Projektdaten gespeichert – alle Pläne zeigen sie im Plankopf.')}
 
@@ -238,4 +247,7 @@ C.diktat={get st(){return MIC.st},get why(){return MIC.why},init:micInit};
 #micSt.on{display:block}#micSt.hoert{color:var(--rot);border-color:var(--rot)}#micSt.verarbeitet{color:var(--akzent)}#micSt.aus{color:#777}
 #mic.busy{border-color:var(--akzent);animation:pkpuls 1s infinite}#mic.off{opacity:.45}#mic.off svg{stroke:#777}
 @keyframes pkpuls{50%{box-shadow:0 0 0 4px #1f4e7933}}
-@media print{#pkDlg,#micSt{display:none!important}}`;document.head.appendChild(st)}
+#pkDlg .pk-bz{margin:4px 0 10px;padding:6px 10px;background:#eef5ff;border:1px solid #c9dcf3;border-radius:8px;font-size:12.5px;color:#1f4d80}
+#pkDlg .pk-tab{border-collapse:collapse;width:100%;font-size:13px}#pkDlg .pk-tab th{text-align:left;font-weight:500;color:#667;padding:4px 12px 4px 0;white-space:nowrap;vertical-align:top;width:120px}#pkDlg .pk-tab td{padding:4px 0;border-bottom:1px solid #eef1f4}
+#pkDlg .pk-proto{font-size:11.5px;color:#8a6d00;text-decoration:underline dotted;margin-left:6px}#pkDlg .pk-tag{font-size:10.5px;font-weight:600;background:#fff3c4;color:#7a5d00;border:1px solid #e8d48a;border-radius:4px;padding:1px 5px;vertical-align:middle}
+@media print{#pkDlg,#micSt{display:none!important}}`;document.head.appendChild(st)}// mod:register Anzeige
