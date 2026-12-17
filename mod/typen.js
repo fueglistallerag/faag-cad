@@ -207,14 +207,16 @@ let DLG=null,CUR=null,CCAT='wand';
 const CSS=`#tyDlg{position:fixed;inset:6vh 8vw;z-index:2000;background:#fff;border:1px solid #c9ced6;border-radius:12px;box-shadow:0 18px 50px #0003;display:flex;flex-direction:column;font:12.5px/1.35 system-ui,sans-serif;color:#0a2540}
 #tyDlg .tyh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e3e6ea}#tyDlg .tyh b{font-size:15px;margin-right:auto}
 #tyDlg .tyb{display:flex;flex:1;min-height:0}#tyDlg .tyl{width:300px;overflow:auto;border-right:1px solid #e3e6ea;padding:6px 8px}#tyDlg .tye{flex:1;overflow:auto;padding:10px 14px}
-#tyDlg .tyc{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#tyDlg .tyc button{flex:1 1 40%}#tyDlg button{font:inherit;padding:4px 8px;border:1px solid #c9ced6;background:#f7f8fa;border-radius:6px;cursor:pointer}#tyDlg button.on{background:#0a84ff;color:#fff;border-color:#0a84ff}
-#tyDlg .tyg{margin:8px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#667}#tyDlg .tyi{padding:3px 6px;border-radius:5px;cursor:pointer;display:flex;gap:6px}#tyDlg .tyi:hover{background:#eef4ff}#tyDlg .tyi.on{background:#dceaff}#tyDlg .tyi b{white-space:nowrap}#tyDlg .tyi small{color:#667;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tyDlg .tyc{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid #e3e6ea;background:#fafbfc}#tyDlg button{font:inherit;padding:4px 8px;border:1px solid #c9ced6;background:#f7f8fa;border-radius:6px;cursor:pointer}#tyDlg button.on{background:#0a84ff;color:#fff;border-color:#0a84ff}
+#tyDlg .tyc button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 18px 6px;color:#445;font-weight:600}#tyDlg .tyc button:hover{color:#0a2540;background:#eef1f5}#tyDlg .tyc button.on{color:#0a84ff;border-bottom-color:#0a84ff;background:none}#tyDlg .tyc small{font-weight:400;color:#889;margin-left:5px}/* mod:btypen Register-Reihe */
+#tyDlg .tyg{margin:8px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#667}#tyDlg .tyi{padding:4px 6px;border-radius:5px;cursor:pointer;display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:8px;align-items:center}#tyDlg .tyi svg{grid-row:1/3;display:block}#tyDlg .tyi b{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.25}#tyDlg .tyi small{display:block;min-width:0;font-size:11px;line-height:1.25}/* mod:btypen zweizeilig mit Schichtbild */#tyDlg .tyi:hover{background:#eef4ff}#tyDlg .tyi.on{background:#dceaff}#tyDlg .tyi b{white-space:nowrap}#tyDlg .tyi small{color:#667;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#tyDlg .tyro{font-size:11.5px;color:#8a5a00;background:#fff7e0;border:1px solid #f0dca0;border-radius:6px;padding:3px 8px}
 #tyDlg table{border-collapse:collapse;width:100%;margin:6px 0}#tyDlg td,#tyDlg th{border-bottom:1px solid #eef0f3;padding:3px 4px;text-align:left}#tyDlg th{font-size:11px;color:#667;font-weight:600}
 #tyDlg input,#tyDlg select{font:inherit;padding:3px 4px;border:1px solid #c9ced6;border-radius:5px}#tyDlg input.n{width:62px;text-align:right}#tyDlg .sw{display:inline-block;width:22px;height:12px;border:1px solid #111;vertical-align:middle}
 #topt .tyscr{max-height:230px;overflow:auto;margin-right:-4px;padding-right:4px}.tygr{margin:6px 0 1px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#667}
-#tyDlg .tyf{display:grid;grid-template-columns:110px 1fr;gap:4px 8px;align-items:center;max-width:620px}#tyDlg .tyx{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#tyDlg .tym{color:#556;font-size:12px}
+#tyDlg .tyf{display:grid;grid-template-columns:130px 1fr;gap:4px 8px;align-items:center;max-width:620px}#tyDlg .tyx{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#tyDlg .tym{color:#556;font-size:12px}
 `;
 {const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s)}
+const admin=()=>C.rolle!=='zeichner';// mod:btypen – Rolle aus mod/btypen.js (Vorgabe admin)
 function openEd(k){if(k&&!get(k)&&C.WT[k])k=null;CUR=k&&get(k)?k:CUR;if(CUR&&get(CUR))CCAT=get(CUR).cat;
  if(!DLG){DLG=document.createElement('div');DLG.id='tyDlg';document.body.appendChild(DLG);DLG.addEventListener('click',onClick);DLG.addEventListener('change',onChange);DLG.addEventListener('pointerdown',e=>e.stopPropagation());DLG.addEventListener('keydown',e=>e.stopPropagation())}
  drawDlg();return 'Bauteiltypen geöffnet.'}
@@ -223,9 +225,11 @@ const srcOf=k=>(C.M.typen||{})[k]?(BKEY.has(k)||office()[k]?'Projekt (geändert)
 const used=k=>{const M=C.M;return M.walls.filter(w=>w.type===k).length+M.levels.filter(l=>l.dt===k).length+(M.bp&&M.bp.dt===k?1:0)+(M.roof&&M.roof.dt===k?1:0)+M.rooms.filter(r=>r.us===k).length};
 function drawDlg(){if(!DLG)return;const A=all(),ds=Object.values(A).filter(d=>d.cat===CCAT);if(!CUR||!A[CUR]||A[CUR].cat!==CCAT)CUR=ds[0]&&ds[0].k;const d=CUR&&A[CUR];
  const act=document.activeElement&&DLG.contains(document.activeElement)?document.activeElement.dataset.f:null;
- let h=`<div class="tyh"><b>Bauteiltypen</b><button data-ta="exp" title="Alle Typen als JSON-Datei (Bürovorgaben)">Bürovorgaben exportieren</button><button data-ta="imp">Bürovorgaben importieren …</button><input type="file" accept=".json,application/json" id="tyFile" style="display:none"><button data-ta="zu">Schliessen</button></div><div class="tyb"><div class="tyl"><div class="tyc">`+
-  Object.entries(CAT).map(([c,n])=>`<button data-tc="${c}" class="${c===CCAT?'on':''}">${n}</button>`).join('')+'</div>';
- for(const g of GRS[CCAT]){const gs=ds.filter(x=>x.gr===g);if(!gs.length)continue;h+=`<div class="tyg">${GR[g]}</div>`+gs.map(x=>`<div class="tyi${x.k===CUR?' on':''}" data-tk="${esc(x.k)}"><b>${esc(x.kurz)}</b><small>${esc(x.name)}</small></div>`).join('')}
+ // mod:btypen – Kategorien als Register-Reihe über die ganze Breite, Liste zweizeilig mit Schichtbild; Bürovorgaben nur für die Administration
+ const adm=admin(),nC=c=>Object.values(A).filter(x=>x.cat===c).length;
+ let h=`<div class="tyh"><b>Bauteiltypen</b>${adm?`<button data-ta="exp" title="Alle Typen als JSON-Datei (Bürovorgaben)">Bürovorgaben exportieren</button><button data-ta="imp">Bürovorgaben importieren …</button><input type="file" accept=".json,application/json" id="tyFile" style="display:none">`:'<span class="tyro" title="Rolle unter Datei › Einstellungen">Bürovorgaben: nur lesen (Rolle Zeichner)</span>'}<button data-ta="zu">Schliessen</button></div><div class="tyc" role="tablist">`+
+  Object.entries(CAT).map(([c,n])=>`<button role="tab" data-tc="${c}" class="${c===CCAT?'on':''}">${n}<small>${nC(c)}</small></button>`).join('')+`</div><div class="tyb"><div class="tyl"><svg width="0" height="0" style="position:absolute"><defs>${pdefs('tys_',.7)}</defs></svg>`;
+ for(const g of GRS[CCAT]){const gs=ds.filter(x=>x.gr===g);if(!gs.length)continue;h+=`<div class="tyg">${GR[g]}</div>`+gs.map(x=>`<div class="tyi${x.k===CUR?' on':''}" data-tk="${esc(x.k)}" title="${esc(x.kurz+' – '+x.name+' ('+cm1(sumT(x))+' cm)')}">${strip(x)}<b>${esc(x.kurz)}</b><small>${esc(x.name)}</small></div>`).join('')}
  h+=`<div class="tyx"><button data-ta="neu">Neuer Typ</button></div></div><div class="tye">`;
  if(d){const T=sumT(d),n=used(d.k),wand=d.cat==='wand',mg=mengen().filter(x=>x.k===d.k);
   h+=`<div class="tyf"><label>Name</label><input data-f="name" value="${esc(d.name)}"><label>Kürzel</label><input data-f="kurz" value="${esc(d.kurz)}" style="width:140px"><label>Gruppe</label><select data-f="gr">${GRS[d.cat].map(g=>`<option value="${g}" ${g===d.gr?'selected':''}>${GR[g]}</option>`).join('')}</select>`+
@@ -239,17 +243,23 @@ function drawDlg(){if(!DLG)return;const A=all(),ds=Object.values(A).filter(d=>d.
    <td><select data-f="lw">${Object.keys(LWN).map(a=>`<option ${a===lwOf(l)?'selected':''}>${a}</option>`).join('')}</select></td>
    <td style="white-space:nowrap"><button data-la="up" title="nach oben" ${i?'':'disabled'}>↑</button><button data-la="dn" title="nach unten" ${i<d.ly.length-1?'':'disabled'}>↓</button><button data-la="del" title="Schicht entfernen" ${d.ly.length>1?'':'disabled'}>✕</button></td></tr>`}).join('')+
    `<tr><td></td><td colspan="2"><button data-ta="lyadd">+ Schicht</button></td><td><b>${cm1(T)}</b></td><td colspan="3" class="tym">${wand?'Rohmass, von innen nach aussen':'von oben nach unten'}</td></tr></table>`;
-  h+=`<div class="tyx"><button data-ta="dup">Duplizieren</button>${(C.M.typen||{})[d.k]&&(BKEY.has(d.k)||office()[d.k])?'<button data-ta="reset">Auf Vorgabe zurücksetzen</button>':''}${!BKEY.has(d.k)&&!office()[d.k]&&!n?'<button data-ta="del">Typ löschen</button>':''}<button data-ta="buero" title="Diesen Typ für alle Projekte in diesem Browser speichern">Als Bürovorgabe speichern</button>${wand&&C.sel&&C.kindOf(C.sel)==='wall'?'<button data-ta="setw">Der gewählten Wand zuweisen</button>':''}</div>`;
+  h+=`<div class="tyx"><button data-ta="dup">Duplizieren</button>${(C.M.typen||{})[d.k]&&(BKEY.has(d.k)||office()[d.k])?'<button data-ta="reset">Auf Vorgabe zurücksetzen</button>':''}${!BKEY.has(d.k)&&!office()[d.k]&&!n?'<button data-ta="del">Typ löschen</button>':''}${adm?'<button data-ta="buero" title="Diesen Typ für alle Projekte in diesem Browser speichern">Als Bürovorgabe speichern</button>':''}${wand&&C.sel&&C.kindOf(C.sel)==='wall'?'<button data-ta="setw">Der gewählten Wand zuweisen</button>':''}</div>`;
   if(mg.length)h+='<p class="tym" data-tymg="1">'+mg.map(x=>`${esc(x.art)}: <b>${C.fm(x.m2)} m²</b> (${esc(x.wo.join(', '))})`).join('<br>')+'</p>';
   h+=`<svg width="420" height="${wand?70:Math.max(60,T*260+20)}" data-typrev="1">${prev(d)}</svg>`}
  h+='</div></div>';DLG.innerHTML=h;
  if(act){const f=DLG.querySelector(`[data-f="${act}"]`);if(f)f.focus()}}
 // kleine Vorschau des Aufbaus (Schraffur)
+const patOf=(m,pre)=>{const h=C.HATCH[m]||{g:'#ccc'};if(!h.m||h.m==='voll')return h.g;return`url(#${pre}${m})`};
+function pdefs(pre,f){return MATS.map(m=>{const h=C.HATCH[m];if(!h||!h.m||h.m==='voll')return'';const a=Math.max(2,(h.a||2)*2.2*f),sw=(.7*Math.max(f,.6)).toFixed(2);
+  return`<pattern id="${pre}${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w||0})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="${h.m==='quer'?a:0}" y2="${h.m==='quer'?0:a}" stroke="${h.s}" stroke-width="${sw}"/>${h.m==='kreuz'?`<line x1="0" y1="0" x2="${a}" y2="0" stroke="${h.s}" stroke-width="${sw}"/>`:''}</pattern>`}).join('')}
+// mod:btypen – kleines Schichtbild je Typ in der Liste (Wand: Schichten nebeneinander, innen links; Decke/Dach: übereinander)
+function strip(d){const W=46,Hh=d.cat==='wand'?16:24,T=sumT(d)||.1,wand=d.cat==='wand';let o=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" data-tystrip="${esc(d.k)}" aria-hidden="true">`,x=.5;
+ const L=wand?W-1:Hh-1,min=1.2,ts=d.ly.map(l=>Math.max(min,(+l[1]||0)/T*L)),sc=L/ts.reduce((s,t)=>s+t,0);
+ d.ly.forEach((l,i)=>{const t=ts[i]*sc;o+=wand?`<rect x="${x.toFixed(2)}" y=".5" width="${t.toFixed(2)}" height="${Hh-1}" fill="${patOf(l[0],'tys_')}" stroke="#222" stroke-width="${lwOf(l)==='dick'?.9:.45}"/>`:`<rect x=".5" y="${x.toFixed(2)}" width="${W-1}" height="${t.toFixed(2)}" fill="${patOf(l[0],'tys_')}" stroke="#222" stroke-width="${lwOf(l)==='dick'?.9:.45}"/>`;x+=t});
+ return o+'</svg>'}
 function prev(d){const wand=d.cat==='wand',T=sumT(d),k=Math.min(wand?380/Math.max(T,.1):260,wand?900:400);let o='',x=10;
- const pat=m=>{const h=C.HATCH[m]||{g:'#ccc'};if(!h.m||h.m==='voll')return h.g;return`url(#typ_${m})`};
- const defs=MATS.map(m=>{const h=C.HATCH[m];if(!h||!h.m||h.m==='voll')return'';const a=Math.max(3,(h.a||2)*2.2);
-  return`<pattern id="typ_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w||0})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="${h.m==='quer'?a:0}" y2="${h.m==='quer'?0:a}" stroke="${h.s}" stroke-width=".7"/>${h.m==='kreuz'?`<line x1="0" y1="0" x2="${a}" y2="0" stroke="${h.s}" stroke-width=".7"/>`:''}</pattern>`}).join('');
- o+=`<defs>${defs}</defs>`;
+ const pat=m=>patOf(m,'typ_');
+ o+=`<defs>${pdefs('typ_',1)}</defs>`;
  for(const l of d.ly){const t=Math.max(+l[1]*k,.8),sw=LWN[lwOf(l)]*2.4;o+=wand?`<rect x="${x.toFixed(1)}" y="8" width="${t.toFixed(1)}" height="50" fill="${pat(l[0])}" stroke="#111" stroke-width="${sw}"/>`:`<rect x="10" y="${x.toFixed(1)}" width="300" height="${t.toFixed(1)}" fill="${pat(l[0])}" stroke="#111" stroke-width="${sw}"/>`;x+=t}
  return o}
 const mutable=k=>{const p=proj();if(!p[k])p[k]=clone(get(k));return p[k]};
@@ -260,6 +270,7 @@ function onClick(e){const b=e.target.closest('button,[data-tk]');if(!b)return;co
  if(b.dataset.tk){CUR=b.dataset.tk;drawDlg();return}
  const a=b.dataset.ta,la=b.dataset.la;
  if(a==='zu')return closeEd();
+ if((a==='exp'||a==='imp'||a==='buero')&&!admin())return C.say('Bürovorgaben ändert nur die Administration (Datei › Einstellungen).');// mod:btypen
  if(a==='exp')return exportJSON();
  if(a==='imp'){const f=DLG.querySelector('#tyFile');f.onchange=()=>{const fi=f.files[0];if(fi)fi.text().then(importJSON)};f.click();return}
  if(a==='neu'){const k=newKey(CCAT),g=GRS[CCAT][0];const ly=CCAT==='wand'?[['mauer',.15,'Backstein']]:CCAT==='unter'?[['andere',.025,'Gipskarton']]:[...clone(A12),['beton',.25,'Stahlbeton']];
@@ -283,7 +294,8 @@ function onChange(e){const t=e.target,f=t.dataset.f;if(!f||!CUR)return;const x=m
  changed()}
 function exportJSON(){const A=all(),data={format:'faag-typen',version:1,datum:new Date().toISOString().slice(0,10),typen:Object.values(A)};
  C.dl('bauteiltypen.json',JSON.stringify(data,null,1),'application/json').then(ok=>{if(ok)C.say(data.typen.length+' Bauteiltypen exportiert (bauteiltypen.json).')})}// mod:artif – über dl()
-function importJSON(txt){let d;try{d=JSON.parse(txt)}catch(e){return C.say('Datei ist kein gültiges JSON.')}
+function importJSON(txt){if(!admin()){C.say('Bürovorgaben importieren: nur für Administratoren.');return 0}let d;// mod:btypen
+ try{d=JSON.parse(txt)}catch(e){return C.say('Datei ist kein gültiges JSON.')}
  const L=Array.isArray(d)?d:d&&Array.isArray(d.typen)?d.typen:null;if(!L)return C.say('Keine Bauteiltypen in der Datei (erwartet {format:"faag-typen", typen:[…]}).');
  const o=office();let n=0;for(const x of L){if(!x||!x.k||!CAT[x.cat]||!Array.isArray(x.ly)||!x.ly.length)continue;if(!x.ly.every(l=>Array.isArray(l)&&C.HATCH[l[0]]&&+l[1]>0))continue;
   const B=BUILTIN.find(q=>q.k===x.k);if(B&&JSON.stringify(B)===JSON.stringify(x))continue;o[x.k]=clone(x);n++}

@@ -64,3 +64,4 @@ import './treppe.js';
 import './fehler.js';
 import './artif.js';
 import './planblatt.js';
+import './btypen.js';
