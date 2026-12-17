@@ -66,3 +66,4 @@ import './artif.js';
 import './planblatt.js';
 import './btypen.js';
 import './register.js';// mod:register Register aufräumen (Import/Export, Listen, Beschriftung, IFC importieren)
+import './leiste.js';

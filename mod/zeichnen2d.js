@@ -152,6 +152,7 @@ function symGrips(s){const S=SYM[s.s];if(!S)return'';const [w,d]=symSize(s),X=sy
  return o}
 C.Z2LIB={LA,SCH};// mod:plankopf2 Linienstile/Füllmuster erweiterbar
 C.SYMB={SYM,geoS,symSize,symXf,symPlace,symCol,get symMir(){return symMir}};// mod:symbole – für mod/symbole.js
+C.SYMB.icon=k=>symIcon(k);C.SYMB.pick=k=>{if(st.sym!==k){st.rot=0;st.mir=false}st.sym=k;if(C.tool!=='symbol')C.setTool('symbol');C.renderProps();C.toolOpt();zHint()};// mod:leiste – Galerie «Symbol» in der Leiste
 const symMir=el=>{const S=SYM[el.s]||{};if(S.sy){C.say((S.n||'Symbol')+' ist symmetrisch – Spiegeln ändert nichts. Drehen: Pfeil am Symbol.');return false}el.mir=!el.mir;return true};
 
 /* ---------- Zeichnen ---------- */
