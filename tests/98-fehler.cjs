@@ -139,6 +139,6 @@ ok(await ev(()=>CAD.M.wolken.length===1),'Rückgängig holt die Wolke zurück');
 
 /* ---------- Rückfragen ohne Browser-Dialog ---------- */
 const q=ev(()=>CAD.frage({titel:'Name',wert:'A'}).then(v=>window.__fq=v));await p.waitForTimeout(100);
-await p.fill('#fhIn','Testname');await p.click('#fhDlg [data-fh="ok"]');await q;
+await p.waitForSelector('#cfFrage input');await p.fill('#cfFrage input','Testname');await p.click('#cfFrage [data-f="ok"]');await q;
 ok(await ev(()=>window.__fq==='Testname'),'eigene Rückfrage statt prompt()');
 console.log('errs',errs);await zu()})();

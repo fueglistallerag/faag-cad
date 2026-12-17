@@ -19,7 +19,7 @@ const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
 const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Räume'],bogen:['Zeichnen','Wände und Räume'],ff:['Zeichnen','Wände und Räume'],
  fenster:['Zeichnen','Öffnungen'],tuer:['Zeichnen','Öffnungen'],treppe:['Zeichnen','Bauteile'],bauteil:['Zeichnen','Bauteile'],
- zeichnen:['Zeichnen','2D'],symbol:['Zeichnen','2D'],abbr:['Ändern','Bearbeiten'],mass:['Beschriften','Bemassung'],text:['Beschriften','Bemassung']/* mod:fehler */,kote:['Beschriften','Bemassung'],
+ zeichnen:['Zeichnen','2D'],symbol:['Zeichnen','2D'],abbr:['Ändern','Bearbeiten'],mass:['Beschriften','Bemassung'],kote:['Beschriften','Bemassung'],
  achse:['Beschriften','Raster'],hilfsl:['Beschriften','Raster'],wolke:['Beschriften','Planinhalt'],schnitt:['Ansicht','Erzeugen'],detail:['Ansicht','Erzeugen'],
  unterlage:['Einfügen','Unterlagen'],sperr:[EXT,'Koordination']};
 // Funktionseinträge aus dem Projektbrowser (data-pb="k:v") → [Register, Gruppe]
@@ -283,7 +283,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
 function projektdaten(){if(H.pbClick.some(f=>{try{return f('pkd','open',null)}catch(e){return false}}))return;
- C.frage({titel:'Projektname',wert:pk().projekt||'',ok:'Übernehmen'}).then(n=>{if(n){pk().projekt=n;C.commit()}})}// mod:fehler prompt() im Artifact gesperrt
+ C.frage('Projektname:',{wert:pk().projekt||'',ok:'Übernehmen'}).then(n=>{if(n){pk().projekt=n;C.commit()}})}// mod:artif
 $('#pjname').onclick=projektdaten;
 RB.datei={speichern,speichernUnter,neu,zuletzt,oeffnenDatei,get file(){return PJ.file},list:plist};
 

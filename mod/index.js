@@ -62,3 +62,4 @@ import './biblio.js';
 import './formate3d.js';
 import './treppe.js';
 import './fehler.js';
+import './artif.js';

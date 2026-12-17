@@ -10,7 +10,8 @@ const esc=s=>C.esc(String(s==null?'':s));
 
 /* ---------------------------------------------------------------- 1. Rückfrage im Fenster */
 let FQ=null;
-C.frage=function(o={}){return new Promise(res=>{
+const frageAlt=function(o={}){// ersetzt durch C.frage aus mod/artif.js (gleiche Aufgabe)
+return new Promise(res=>{
  let d=document.getElementById('fhDlg');if(!d){d=document.createElement('div');d.id='fhDlg';document.body.appendChild(d)}
  if(FQ)FQ(null);// offene Rückfrage abbrechen
  const mitWert=o.wert!==undefined;

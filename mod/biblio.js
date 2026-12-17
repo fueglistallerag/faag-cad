@@ -199,7 +199,7 @@ async function klick(e){const t=e.target.closest('[data-bib],[data-bibk],[data-b
  if(t.dataset.bibk!=null){KAT=t.dataset.bibk;panel();return}
  if(t.dataset.bibset){const o=libOf(t.dataset.bibset);if(o){zuP();starten(o)}return}
  if(t.dataset.bibpdf){const o=libOf(t.dataset.bibpdf);if(o&&o.pdf&&o.pdf.data){const w=window.open();if(w)w.document.write(`<iframe src="${o.pdf.data}" style="border:0;width:100%;height:100%"></iframe>`)}return}
- if(t.dataset.bibdel){const o=libOf(t.dataset.bibdel);if(o&&await C.frage({titel:'«'+(o.prod||o.name)+'» aus der Büro-Bibliothek löschen?',text:'Gesetzte Objekte bleiben im Plan.',ok:'Löschen',gefahr:true})){/* mod:fehler confirm() im Artifact gesperrt */await libDel(o.id);liste();C.say('«'+esc(o.prod||o.name)+'» aus der Bibliothek gelöscht.')}return}
+ if(t.dataset.bibdel){const o=libOf(t.dataset.bibdel);if(o&&await C.frage('«'+(o.prod||o.name)+'» aus der Büro-Bibliothek löschen? Gesetzte Objekte bleiben im Plan.',{ok:'Löschen',gefahr:true})){/* mod:artif */await libDel(o.id);liste();C.say('«'+esc(o.prod||o.name)+'» aus der Bibliothek gelöscht.')}return}
  const a=t.dataset.bib;if(a==='zu')return zuP();if(a==='laden')return wahl(ACC,dateien,true);if(a==='export')return exportieren();if(a==='import')return wahl('.bzlib,.json',f=>importieren(f[0]))}
 async function dateien(fs){const L=[...fs];const pdf=L.filter(f=>/\.pdf$/i.test(f.name)),cad=L.filter(f=>!/\.pdf$/i.test(f.name));
  if(!cad.length&&pdf.length&&DLG){return pdfDazu(pdf[0])}

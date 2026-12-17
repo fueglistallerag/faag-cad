@@ -295,7 +295,7 @@ C.HOOKS.pb.push(({li,g,vm})=>g('nw','Nachweise Baugesuch',li('nwall:','+ Nachwei
 if(C.RB&&C.RB.keep)C.RB.keep.add('nw');
 C.HOOKS.pbClick.push((k,v)=>{if(k==='nwv'){openNW(v);return true}if(k==='nwall'){makeAll();return true}if(k==='nwchk'){openNW(CUR||'az.'+C.M.cur);setTimeout(()=>{const e=document.querySelector('#props [data-nwbe]');if(e)e.scrollIntoView({block:'center'})},120);return true}if(k==='nwcsv'){csv();return true}return false});
 function csv(){const B=bgCalc(),rows=[['Nr','Art','E','N','x lokal','y lokal','m ü. M.','ab Terrain']].concat(B.pts.concat(B.ecken||[]).map(x=>[x.nr,x.art,x.E!=null?x.E.toFixed(3):'',x.N!=null?x.N.toFixed(3):'',x.p[0].toFixed(3),x.p[1].toFixed(3),f2(x.abs),x.hT!=null?f2(x.hT):'']));
- const s=rows.map(r=>r.join(';')).join('\r\n'),b=new Blob(['﻿'+s],{type:'text/csv'});if(C.dl)C.dl('Baugespann Profilpunkte.csv',b,'text/csv');else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Baugespann Profilpunkte.csv';a.click()}C.say(B.pts.length+' Profilpunkte als CSV.');return s}
+ const s=rows.map(r=>r.join(';')).join('\r\n'),b=new Blob(['﻿'+s],{type:'text/csv'});C.dl('Baugespann Profilpunkte.csv',b,'text/csv');/* mod:artif */C.say(B.pts.length+' Profilpunkte als CSV.');return s}
 // Eigenschaften rechts in der Nachweis-Ansicht: Grundlagen, Ergebnis, Knöpfe
 C.HOOKS.props.push(()=>{if(C.viewMode!=='nw')return;const s=S(),A=azCalc(),T=atCalc(),K=kubCalc(),Hc=hangCalc(),B=bgCalc(),ck=(k,on,l)=>`<label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" data-nwk="${k}" ${on?'checked':''}>${esc(l)}</label>`;
  const res=(ok,t)=>`<p style="margin:4px 0;font-size:12px;color:${ok===true?'#1a7f37':ok===false?'#d00':'#555'}" data-nwres="1">${esc(t)}</p>`;

@@ -181,9 +181,13 @@ const join=(...a)=>a.map(s=>String(s||'').trim()).filter(Boolean).join(' ');
 function micUI(st,info){MIC.st=st;const m=$('#mic');if(!m)return;let l=$('#micSt');if(!l){m.insertAdjacentHTML('afterend','<span id="micSt" role="status" aria-live="polite"></span>');l=$('#micSt')}
  m.classList.toggle('live',st==='hoert');m.classList.toggle('busy',st==='verarbeitet');m.classList.toggle('off',st==='aus');m.style.display='flex';
  const T={hoert:'hört zu …',verarbeitet:'verarbeitet …',aus:'nicht verfügbar',bereit:'',init:'',fertig:''};
- const s=info||T[st]||'';l.textContent=s;l.className=s?'on '+st:'';m.title=st==='aus'?'Diktat nicht verfügbar: '+MIC.why:st==='hoert'?'Zuhören beenden':'Sprechen (Befehl diktieren)';
+ const s=st==='aus'||st==='init'?'':info||T[st]||'';l.textContent=s;/* mod:artif – «nicht verfügbar» nicht mehr einblenden (überdeckte die Leiste), nur title und Platzhalter */l.className=s?'on '+st:'';m.title=st==='aus'?'Diktat nicht verfügbar: '+MIC.why:st==='hoert'?'Zuhören beenden':'Sprechen (Befehl diktieren)';
  clearTimeout(micUI.t);if(st==='fertig'||st==='bereit')micUI.t=setTimeout(()=>{if(MIC.st===st){l.textContent='';l.className=''}},5000)}
-function aus(why){MIC.why=why;micUI('aus','nicht verfügbar: '+why)}
+function aus(why){MIC.why=why;micUI('aus','nicht verfügbar: '+why);micPh()}
+// mod:artif – Hinweis im Platzhalter des Befehlsfelds (mod/suchfeld.js setzt ihn beim Start; darum auch bei refresh nachziehen)
+const MICPH=' (Diktat hier nicht verfügbar)';
+function micPh(){if(MIC.st!=='aus')return;const c=$('#cmd');if(c&&!c.placeholder.includes(MICPH))c.placeholder=(c.placeholder||'Befehl tippen …').replace(/\s*\(Ctrl\+K\)$/,'')+MICPH}
+C.HOOKS.refresh.push(micPh);
 async function micInit(){const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
  if(window.claude&&window.claude.use){micUI('init','Mikrofon wird vorbereitet …');
   try{const d=await window.claude.use('dictation');if(d){MIC.d=d;wire(d);micUI('bereit');return}aus('Diktat gibt es nur in Chrome/Edge oder in der Claude-App.');return}
