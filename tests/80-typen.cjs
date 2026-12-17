@@ -4,7 +4,7 @@ const {oeffnen}=require('./hilfe.cjs');const fs=require('fs');
 const ok=(c,t)=>{if(!c)throw new Error('FEHLT: '+t);console.log('ok',t)};
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
 try{
- const box=await p.locator('#svg').boundingBox();
+ let box=await p.locator('#svg').boundingBox();
  const view=async(x,y,s)=>{await p.evaluate(([x,y,s])=>{__cad.pv.cx=x;__cad.pv.cy=y;__cad.pv.s=s;__cad.renderPlan()},[x,y,s]);await p.waitForTimeout(100)};
  const S=async(x,y)=>{const q=await p.evaluate(([x,y])=>__cad.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
  const pick=async t=>{await p.locator('#kxMenu .it',{hasText:t}).first().click();await p.waitForTimeout(150)};
@@ -55,6 +55,7 @@ try{
  await p.click('#tyDlg [data-ta="zu"]');ok(await p.locator('#tyDlg').count()===0,'Editor geschlossen');
 
  // 4) Wand im Plan auf den neuen Typ, Eigenschaften gruppiert
+ box=await p.locator('#svg').boundingBox();// mod:btypen: Register «Ändern» ist ohne KI-Gruppe niedriger, der Plan rückt hoch – Lage neu messen
  await p.mouse.click(...await S(5.2,0));await p.waitForTimeout(150);
  ok(await p.evaluate(()=>CAD.sel==='W1'),'Wand gewählt');
  ok(await p.evaluate(()=>document.querySelectorAll('#props select[data-k="type"] optgroup').length===4),'Wandtyp-Auswahl nach Aussen/Innen/Leicht/Holz');

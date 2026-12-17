@@ -21,16 +21,20 @@ const saveOpt=()=>{try{localStorage.setItem(OK_,JSON.stringify(OPT))}catch(e){}}
 /* ================= Büro-Skills ================= */
 const BEREICHE=['Allgemein','Wände','Fenster','Türen','Vermassung','Darstellung','Plan','Raum','Grundriss'];
 const START=[
- {titel:'Mauerecken',bereich:'Wände',text:'Mauerecken rechtwinklig gestossen. Die Dämmung läuft durchgehend um die Ecke, keine Wärmebrücke.'},
  {titel:'Fensterlage',bereich:'Fenster',text:'Fenster aussen Mauerwerk bündig mit 8–10 cm Anschlag, die Dämmung überdeckt den Rahmen.\nFensterlage = aussen Mauerwerk bündig\nAnschlag = 8 cm'},
- {titel:'Baueingabe',bereich:'Darstellung',text:'Baueingabe 1:100: bestehende Wände schwarz, neue rot, Abbruch gelb.'},
- {titel:'Vermassung',bereich:'Vermassung',text:'Vermasst wird im Rohmass nach SIA 400 (Backstein 12.5, nicht 14.5). Der Putz ist erst im Detail 1:20 sichtbar. Aussen drei Massketten (Öffnungen, Vorsprünge, Gesamt), innen lichte Masse.'},
  {titel:'Bodenaufbau',bereich:'Raum',text:'Bodenaufbau 12 cm (Parkett 10 / UB 60 / TSD 20 / WD 20 mm) gehört zum Raum und endet an jeder Wand.\nBodenaufbau = 12 cm'},
  {titel:'Fensterbeschriftung',bereich:'Plan',text:'Fensterbeschriftung je Fassade auf einer Linie.'},
- {titel:'Nummerierung',bereich:'Türen',text:'Tür- und Fensternummern im Uhrzeigersinn ab Norden, je Geschoss.'},
- {titel:'Grundriss-Regeln',bereich:'Grundriss',text:'Nasszellen übereinander oder an einem gemeinsamen Schacht. Jedes Zimmer mit Fenster, Fensterfläche mindestens 1/10 der Bodenfläche. Zimmer über den Gang erschlossen.\nGangbreite = 120 cm\nZimmer min = 10 m2\nFensterfläche = 1/10'}];
+ {titel:'Nummerierung',bereich:'Türen',text:'Tür- und Fensternummern im Uhrzeigersinn ab Norden, je Geschoss.'}];
+// mod:btypen (Christian 17.12.2026: «das ist Basics, das muss auch das Programm können, das muss nicht ein Bürostandard sein»):
+// Grundregeln gelten fest im Programm und stehen nicht mehr in den Bürostandards. Unveränderte alte Einträge werden beim Laden entfernt.
+const GRUND={'Mauerecken':'Mauerecken rechtwinklig gestossen. Die Dämmung läuft durchgehend um die Ecke, keine Wärmebrücke.',
+ 'Baueingabe':'Baueingabe 1:100: bestehende Wände schwarz, neue rot, Abbruch gelb.',
+ 'Vermassung':'Vermasst wird im Rohmass nach SIA 400 (Backstein 12.5, nicht 14.5). Der Putz ist erst im Detail 1:20 sichtbar. Aussen drei Massketten (Öffnungen, Vorsprünge, Gesamt), innen lichte Masse.',
+ 'Grundriss-Regeln':'Nasszellen übereinander oder an einem gemeinsamen Schacht. Jedes Zimmer mit Fenster, Fensterfläche mindestens 1/10 der Bodenfläche. Zimmer über den Gang erschlossen.\nGangbreite = 120 cm\nZimmer min = 10 m2\nFensterfläche = 1/10'};
+const GRUNDREGELN=['Mauerecken rechtwinklig gestossen, die Dämmung läuft durchgehend um die Ecke (keine Wärmebrücke)','Rohmass nach SIA 400: Putz erst ab 1:20 gezeichnet','Baueingabe-Farben nach SIA 400: Bestand schwarz, Neu rot, Abbruch gelb'];
+C.GRUNDREGELN=GRUNDREGELN;
 let SKILLS=[];
-function skLoad(){try{const s=JSON.parse(localStorage.getItem(SK_)||'null');if(Array.isArray(s)){SKILLS=s;return}}catch(e){}SKILLS=START.map((s,i)=>({id:'SK'+(i+1),...s}))}
+function skLoad(){try{const s=JSON.parse(localStorage.getItem(SK_)||'null');if(Array.isArray(s)){SKILLS=s.filter(x=>!(x&&GRUND[x.titel]!=null&&String(x.text).trim()===GRUND[x.titel]));if(SKILLS.length!==s.length)try{localStorage.setItem(SK_,JSON.stringify(SKILLS))}catch(e){}return}}catch(e){}/* mod:btypen */SKILLS=START.map((s,i)=>({id:'SK'+(i+1),...s}))}
 function skSave(){try{localStorage.setItem(SK_,JSON.stringify(SKILLS))}catch(e){}skApply()}
 const skId=()=>{let n=1;while(SKILLS.some(s=>s.id==='SK'+n))n++;return 'SK'+n};
 
@@ -155,7 +159,7 @@ function addHist(label,q,stepsL){HIST.unshift({label,q,steps:stepsL||[],pos:C.un
 const hState=h=>C.undoS.length>=h.pos&&C.undoS[h.pos-1]===h.ref?(C.undoS.length===h.pos?'top':'ok'):'undone';
 function histUI(){const el=$('#kiHist');if(!el)return;
  el.innerHTML=(HIST.length?'<ol class="kih">'+HIST.slice(0,12).map((h,i)=>{const st=hState(h);return `<li class="${st==='undone'?'zu':''}" title="${esc(h.q)}${h.steps.length?'\n'+esc(h.steps.join('\n')):''}"><span>${esc(h.label)}</span><small>${String(h.t.getHours()).padStart(2,'0')}:${String(h.t.getMinutes()).padStart(2,'0')}${st==='undone'?' · rückgängig gemacht':''}</small>${st==='top'?`<button class="ib" data-kiu="${i}">↶ Rückgängig</button>`:''}</li>`}).join('')+'</ol>':'<p class="sub">Noch keine KI-Schritte. Aufträge unten in die Befehlszeile schreiben.</p>')+
- `<label class="kiopt"><input type="checkbox" id="kiPv" ${OPT.preview?'checked':''}> Vorschau vor dem Ausführen</label><div class="btns"><button class="ib" id="kiSkB">Bürostandards</button><button class="ib" id="kiGrB">Grundriss-Vorschläge</button></div>`}
+ `<label class="kiopt"><input type="checkbox" id="kiPv" ${OPT.preview?'checked':''}> Vorschau vor dem Ausführen</label>`}// mod:btypen – Bürostandards nur unter Datei › Einstellungen, Grundriss-Vorschläge entfernt
 function panelUI(){let el=$('#kiPrev');if(!el){el=document.createElement('div');el.id='kiPrev';$('#plan').appendChild(el)}
  if(!PEND){el.style.display='none';el.innerHTML='';return}
  const P=PEND;el.style.display='block';
@@ -208,12 +212,12 @@ function befehle(){return `**Befehle** (tippen oder sagen):
 - Masse: «vermassen», «Innenmasse», «Wand vermassen», «Masse löschen», «Türnummern»
 - Werkzeuge: ${C.TOOLS.map(t=>'«Werkzeug '+t[1]+'»').join(', ')}
 - Ansichten: «Grundriss», «3D», «Schnitt», «Fassade Süd», «OG», «1:100», «Blatt», «neues Planblatt A3», «Variante», «Variante Basis», «Phase Umbau»
-- KI: «Bürostandards», «Grundriss Vorschläge 4.5 Zimmer, 2 Bäder, offene Küche»
+- Einstellungen: «Bürostandards» (Datei › Einstellungen)
 Ändert ein Befehl das Modell, zeige ich zuerst die Vorschau.`}
 C.HOOKS.commands.push((s,q)=>{
  if(/^(befehle|was kannst du|ki hilfe|hilfe ki|liste der befehle)$/.test(s))return befehle();
  if(/^(bürostandards?|buerostandards?|skills?|standards|büro-skills)( bearbeiten| öffnen)?$/.test(s)){skOpen();return 'Bürostandards geöffnet.'}
- {const m=s.match(/^grundriss[- ]?(?:vorschl\w*|varianten?|vorschlag)\s*(.*)$/);if(m){grOpen(m[1]&&q.slice(q.toLowerCase().indexOf(m[1])),true);return 'Grundriss-Vorschläge geöffnet.'}}
+ // mod:btypen – Grundriss-Vorschläge stillgelegt (Christian 17.12.2026, siehe IDEEN.md); Code bleibt, ist aber nicht mehr erreichbar
  {const m=s.match(/^(?:zeichn\w*\s+)?(?:eine?\s+)?wand\s+(?:von\s+)?(.+)$/);if(m){const P=pts(m[1]);if(P.length>=2){const ty=wtFromText(m[1].replace(/-?\d+(?:[.,]\d+)?\s*[\/;|]\s*-?\d+(?:[.,]\d+)?/g,' '))||C.wtype;const n=drawWalls(C.M.cur,P,ty);if(!n)return 'Die Punkte liegen zu nah beieinander.';C.commit();return `${n===1?'Wand':n+' Wände'} ${C.WT[ty].kurz} gezeichnet.`}}}
  {const m=s.match(/^(?:leg\w*\s+|zeichn\w*\s+)?(?:einen\s+)?raum\s+(?:polygon\s+|mit\s+(?:den\s+)?(?:ecken|punkten)\s+)?(.+)$/);if(m){const P=pts(m[1]);if(P.length>=3){
    const rest=q.replace(/^.*?raum\s+/i,'').replace(/polygon|mit (den )?(ecken|punkten)/ig,'').replace(/\(?\s*-?\d+(?:[.,]\d+)?\s*[\/;|]\s*-?\d+(?:[.,]\d+)?\s*\)?/g,' ').replace(/^\s*(namens|name|als)\s+/i,'').trim();
@@ -239,8 +243,9 @@ function addToolDefs(){if(C.TOOLDEFS.some(t=>t.name==='wand_zeichnen'))return;co
   execute(a){const sel=$('#vsel2');const v=a.aktion==='neu'?'+':a.name;if(a.aktion!=='neu'&&!C.M.variants.includes(v))throw new Error('Variante unbekannt');sel.value=v;sel.onchange({target:{value:v}});return okR('Variante '+C.M.av)}},
  {name:'werkzeug_waehlen',description:'Wählt ein Zeichenwerkzeug für die Person: '+C.TOOLS.map(t=>t[0]+' ('+t[1]+')').join(', ')+'.',inputSchema:{type:'object',properties:{werkzeug:{enum:C.TOOLS.map(t=>t[0])}},required:['werkzeug']},
   execute(a){C.setTool(a.werkzeug);return okR('ok')}},
- {name:'grundriss_vorschlaege',description:'Öffnet die Grundriss-Vorschläge: aus dem Fussabdruck des aktuellen Geschosses (oder Rechteck breite_m × tiefe_m aussen) und dem Raumprogramm entstehen 3–5 Varianten zur Auswahl. Ändert das Modell nicht.',inputSchema:{type:'object',properties:{programm:{type:'string'},breite_m:{type:'number'},tiefe_m:{type:'number'}},required:['programm']},
-  execute(a){grOpen(a.programm,true,a.breite_m&&a.tiefe_m?[a.breite_m,a.tiefe_m]:null);return okR(GR.list.length+' Varianten gezeigt: '+GR.list.map(L=>L.name).join('; '))}})}
+ false&&{name:'grundriss_vorschlaege',description:'Öffnet die Grundriss-Vorschläge: aus dem Fussabdruck des aktuellen Geschosses (oder Rechteck breite_m × tiefe_m aussen) und dem Raumprogramm entstehen 3–5 Varianten zur Auswahl. Ändert das Modell nicht.',inputSchema:{type:'object',properties:{programm:{type:'string'},breite_m:{type:'number'},tiefe_m:{type:'number'}},required:['programm']},
+  execute(a){grOpen(a.programm,true,a.breite_m&&a.tiefe_m?[a.breite_m,a.tiefe_m]:null);return okR(GR.list.length+' Varianten gezeigt: '+GR.list.map(L=>L.name).join('; '))}});
+ for(let i=C.TOOLDEFS.length-1;i>=0;i--)if(!C.TOOLDEFS[i])C.TOOLDEFS.splice(i,1)}// mod:btypen
 
 /* ================= Grundriss-Vorschläge ================= */
 function parseProg(t){t=String(t||'').toLowerCase();const zm=t.match(/(\d+(?:[.,]5)?)\s*-?\s*(?:zimmer|zi\b|zi\.)/);const zi=zm?num(zm[1]):4.5;
@@ -386,14 +391,16 @@ function grTake(i){const L=GR.list[i],F=GR.F,src=GR.src;if(!L)return;const M=C.M
 /* ================= Bürostandards-Editor ================= */
 let SKSEL=null;
 function skOpen(){let el=$('#kiSk');if(!el){el=document.createElement('div');el.id='kiSk';el.className='kimodal';document.body.appendChild(el)}if(!SKSEL||!SKILLS.some(s=>s.id===SKSEL))SKSEL=SKILLS[0]&&SKILLS[0].id;el.classList.add('on');skUI()}
-function skUI(){const el=$('#kiSk'),s=SKILLS.find(x=>x.id===SKSEL);
- el.innerHTML=`<div><h2>Bürostandards</h2><p class="sub">Klartext, wie im Büro gezeichnet wird. Claude bekommt alle Standards mit. Zeilen «Name = Wert» (z.B. «Anschlag = 8 cm», «Gangbreite = 120 cm», «Fensterlage = innen bündig») gelten zusätzlich als Voreinstellung.</p>
- <div class="kisk"><ul class="kisl">${SKILLS.map(x=>`<li data-sk="${x.id}" class="${x.id===SKSEL?'on':''}"><span>${esc(x.titel)}</span><small>${esc(x.bereich)}</small></li>`).join('')}<li data-sk="+" class="neu">+ Neuer Standard</li></ul>
- <div class="kise">${s?`<label>Titel<input id="kiSkT" value="${esc(s.titel)}"></label><label>Bereich<select id="kiSkA">${BEREICHE.concat(BEREICHE.includes(s.bereich)?[]:[s.bereich]).map(b=>`<option ${b===s.bereich?'selected':''}>${esc(b)}</option>`).join('')}</select></label>
- <label>Text<textarea id="kiSkX" rows="7">${esc(s.text)}</textarea></label><div id="kiSkP">${skPar(s)}</div><div class="btns"><button class="ib" id="kiSkDel">Löschen</button></div>`:'<p>Kein Standard gewählt.</p>'}</div></div>
- <div class="btns"><button class="ib" id="kiSkJ">Export JSON</button><button class="ib" id="kiSkM">Export Markdown</button><button class="ib" id="kiSkI">Import …</button><input type="file" id="kiSkF" accept=".json,.md,.txt,application/json,text/markdown" style="display:none"><button class="ib" id="kiSkR">Startbestand ergänzen</button><span style="flex:1"></span><button class="ib" id="kiSkC">Schliessen</button></div><p class="sub" id="kiSkS"></p></div>`}
+function skUI(){const el=$('#kiSk'),s=SKILLS.find(x=>x.id===SKSEL),ro=C.rolle==='zeichner',RO=ro?' disabled':'';// mod:btypen – Zeichner: nur lesen
+ el.innerHTML=`<div><h2>Bürostandards</h2><p class="sub">Was je Büro verschieden ist (Fensterlage, Bodenaufbau, Beschriftung, Nummerierung …). Claude bekommt alle Standards mit. Zeilen «Name = Wert» (z.B. «Anschlag = 8 cm», «Fensterlage = innen bündig») gelten zusätzlich als Voreinstellung.</p>
+ ${ro?'<p class="kiro" data-skro="1">Nur lesen – Bürostandards ändert die Administration. Im Büro kommt die Rolle aus BAUZENTRO.</p>':''}
+ <details class="kigrund"><summary>Fest im Programm (keine Einstellung)</summary><ul>${GRUNDREGELN.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>
+ <div class="kisk"><ul class="kisl">${SKILLS.map(x=>`<li data-sk="${x.id}" class="${x.id===SKSEL?'on':''}"><span>${esc(x.titel)}</span><small>${esc(x.bereich)}</small></li>`).join('')}${ro?'':'<li data-sk="+" class="neu">+ Neuer Standard</li>'}</ul>
+ <div class="kise">${s?`<label>Titel<input id="kiSkT" value="${esc(s.titel)}"${RO}></label><label>Bereich<select id="kiSkA"${RO}>${BEREICHE.concat(BEREICHE.includes(s.bereich)?[]:[s.bereich]).map(b=>`<option ${b===s.bereich?'selected':''}>${esc(b)}</option>`).join('')}</select></label>
+ <label>Text<textarea id="kiSkX" rows="7"${RO}>${esc(s.text)}</textarea></label><div id="kiSkP">${skPar(s)}</div>${ro?'':'<div class="btns"><button class="ib" id="kiSkDel">Löschen</button></div>'}`:'<p>Kein Standard gewählt.</p>'}</div></div>
+ <div class="btns">${ro?'':`<button class="ib" id="kiSkJ">Export JSON</button><button class="ib" id="kiSkM">Export Markdown</button><button class="ib" id="kiSkI">Import …</button><input type="file" id="kiSkF" accept=".json,.md,.txt,application/json,text/markdown" style="display:none"><button class="ib" id="kiSkR">Startbestand ergänzen</button>`}<span style="flex:1"></span><button class="ib" id="kiSkC">Schliessen</button></div><p class="sub" id="kiSkS"></p></div>`}
 function skPar(s){const ps=params(s.text);if(!ps.length)return '<p class="sub">Keine Parameter-Zeile – nur als Text für Claude.</p>';return '<table class="kipt">'+ps.map(p=>{const [t,a]=applyParam(p.k,p.v,true);return `<tr><td>${esc(p.k)} = ${esc(p.v)}</td><td class="${a?'ok':'leise'}">${a?'✓ ':''}${esc(t)}</td></tr>`}).join('')+'</table>'}
-let skT=null;function skEdit(){const s=SKILLS.find(x=>x.id===SKSEL);if(!s)return;s.titel=$('#kiSkT').value;s.bereich=$('#kiSkA').value;s.text=$('#kiSkX').value;
+let skT=null;function skEdit(){const s=SKILLS.find(x=>x.id===SKSEL);if(!s||C.rolle==='zeichner')return;s.titel=$('#kiSkT').value;s.bereich=$('#kiSkA').value;s.text=$('#kiSkX').value;
  const li=document.querySelector(`#kiSk [data-sk="${s.id}"]`);if(li)li.innerHTML=`<span>${esc(s.titel)}</span><small>${esc(s.bereich)}</small>`;$('#kiSkP').innerHTML=skPar(s);clearTimeout(skT);skT=setTimeout(()=>{skSave();$('#kiSkS').textContent='Gespeichert.'},250)}
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#kiSk .kise'))skEdit()});
 document.addEventListener('change',e=>{if(e.target.id==='kiSkA')skEdit();if(e.target.id==='kiPv'){OPT.preview=e.target.checked;saveOpt();C.say(OPT.preview?'Vorschau ein: Aufträge, die das Modell ändern, zeige ich zuerst.':'Vorschau aus: Aufträge werden sofort ausgeführt (je ein Rückgängig-Schritt).')}
@@ -410,7 +417,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)retur
  if(id==='kiGrX'||t===$('#kiGr')){$('#kiGr').classList.remove('on');return}
  if(id==='kiGrGo'){grGen();return}
  if(t.dataset&&t.dataset.gtake!=null){grTake(+t.dataset.gtake);return}
- if(id==='kiSkB'){skOpen();return}if(id==='kiGrB'){grOpen('',true);return}
+ if(id==='kiSkB'){skOpen();return}
  if(id==='kiGo'){execPend();return}if(id==='kiNo'){cancelPend();return}
  if(t.dataset&&t.dataset.kiu!=null){const h=HIST[+t.dataset.kiu];if(h&&hState(h)==='top'){C.undo();C.say('Rückgängig: '+h.label+'.')}return}});
 // Enter (leere Zeile) = Ausführen, Esc = Abbrechen
@@ -422,8 +429,9 @@ document.addEventListener('keydown',e=>{
 /* ================= Einhängen ================= */
 C.HOOKS.run=C.HOOKS.run||[];C.HOOKS.run.push(hookRun);
 C.HOOKS.planDraw.push(lv=>ghost(lv));
-C.HOOKS.pb.push(({li,g})=>g('ki','KI',li('ki:sk','Bürostandards',!!($('#kiSk')&&$('#kiSk').classList.contains('on')))+li('ki:gr','Grundriss-Vorschläge',false)));
-C.HOOKS.pbClick.push((k,v)=>{if(k!=='ki')return false;if(v==='sk')skOpen();else grOpen('',true);return true});
+// mod:btypen – Bürostandards stehen unter Datei › Einstellungen (mod/btypen.js), nicht mehr im Register; «Grundriss-Vorschläge» entfernt (IDEEN.md)
+C.HOOKS.pbClick.push((k,v)=>{if(k!=='ki')return false;if(v==='sk')skOpen();return true});
+C.kiSk={open:skOpen,get list(){return SKILLS}};
 let SEEN=null;
 C.HOOKS.refresh.push(()=>{
  if(PEND&&!DRY&&C.lastSnap!==PEND.before.last){PEND=null;C.hl=new Set();panelUI();C.say('Vorschau verworfen – das Modell wurde inzwischen geändert.')}
@@ -446,6 +454,7 @@ ol.kih{margin:0;padding-left:18px}ol.kih li{margin:0 0 5px}ol.kih li span{displa
 #kiSk>div{max-width:820px}.kisk{display:flex;gap:14px;margin-top:8px}.kisl{list-style:none;margin:0;padding:0;width:230px;flex:none;max-height:52vh;overflow:auto;border:1px solid var(--rand);border-radius:10px}
 .kisl li{padding:7px 10px;border-bottom:1px solid #eef1f4;cursor:pointer}.kisl li small{display:block;color:var(--leise)}.kisl li.on{background:var(--akz2);font-weight:600}.kisl li.neu{color:var(--akzent)}
 .kise{flex:1;display:flex;flex-direction:column;gap:8px}.kise label{display:flex;flex-direction:column;font-size:12px;color:var(--leise);gap:3px}.kise input,.kise select,.kise textarea{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--rand);border-radius:8px;padding:6px 8px}
+.kiro{background:#fff7e0;border:1px solid #f0dca0;color:#7a5200;border-radius:8px;padding:6px 10px;font-size:13px;margin:6px 0}.kigrund{font-size:12.5px;color:var(--leise);margin:4px 0}.kigrund summary{cursor:pointer}.kigrund ul{margin:4px 0 0;padding-left:18px}
 .kipt{border-collapse:collapse;font-size:12px;width:100%}.kipt td{border-top:1px solid #eef1f4;padding:3px 5px}.kipt .ok{color:var(--ok)}.kipt .leise{color:var(--leise)}
 .kigrf{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}.kigrf label{display:block;font-size:13px;margin:3px 0}.kigrf b{display:block;font-size:13px;margin-bottom:3px}.kigrf input[type=text],.kigrf #kiGrP{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--rand);border-radius:8px}.kigrf input[size]{padding:3px 5px;border:1px solid var(--rand);border-radius:6px}
 .kigrl{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.kigrc{border:1px solid var(--rand);border-radius:12px;padding:8px;width:232px;display:flex;flex-direction:column;gap:2px}.kigrc:hover{border-color:var(--akzent)}.kigrc small{font-size:11px;color:var(--leise)}.kigrc small.ok{color:var(--ok)}.kigrc small.wa{color:var(--warn)}.kigrc b{font-size:13px}.kigrc .ib{margin-top:6px;align-self:flex-start}.kith{background:#fafbfc;border-radius:6px}`;
