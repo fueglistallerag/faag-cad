@@ -38,6 +38,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `start` | `()` nach dem Laden des Modells | – |
 | `dimPos` | `(kette, gezogeneKette\|null, punkt)` nach dem Berechnen der Lage einer neuen/gezogenen Masskette (mod/fehler.js: Fang) | – (darf `kette.base` ändern) |
 | `dimSet` | `(kette)` nach dem Setzen/Verschieben einer Masskette, vor `commit` (mod/fehler.js: Ketten verschmelzen) | – |
+| `ctxLeer` | `(punkt)` Rechtsklick in den leeren Plan (mod/kontext.js; mod:aufr «Plan drehen …») | Liste `[{t:'Name',f(){…}}]` |
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
@@ -47,11 +48,11 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
 - **Werkzeuge** (`C.TOOLS`): Register über ein Feld am Eintrag, z.B. `const t=['raster','Achsraster','G','<path…>'];t.tab='Beschriften';t.group='Raster';C.TOOLS.push(t)`
   (oder als 5. Element `{tab,group}`). Ohne Angabe: bekannte Ids nach `C.RB.tools`, sonst nach Name (Mass/Text/Raster → Beschriften,
   Import/Punktwolke → Import, Export → Export, Schnitt/Ansicht → Ansicht, BCF/Team → Zusammenarbeit mit Externen), sonst «Zeichnen».
-  Register: Zeichnen, Ändern, Beschriften, Ansicht, Import, Export, Zusammenarbeit mit Externen, Gelände (alte Namen «Einfügen»/«Ausgabe» werden umgedeutet). Der Knopf trägt `class="tool" data-t="<id>"`.
+  Register: Zeichnen, Ändern, Beschriften, Import, Export, Zusammenarbeit mit Externen, Gelände (alte Namen «Einfügen»/«Ausgabe»/«Ansicht» werden umgedeutet; «Ansicht» → Beschriften, mod:aufr). Der Knopf trägt `class="tool" data-t="<id>"`.
 - **Funktionseinträge über `HOOKS.pb`**: Gruppen, die keine Ansichten sind, wandern aus dem Projektbrowser in die Leiste (gleiches `data-pb`,
   Klick läuft wie bisher über `HOOKS.pbClick`). Einordnung: `C.RB.pb['k:v']=['Register','Gruppe']` (oder `'k:'` für alle), sonst Gruppentitel/Name.
   Links bleiben nur Pläne und Ansichten: Gruppen `gr sn fa d3 pl sit dt`, solche mit ziehbaren Einträgen (Ansicht fürs Blatt) und `C.RB.keep.add('id')`.
-- **Export-Menü** `#expm`: jeder Knopf erscheint auch im Register Export › Export.
+- **Export-Menü** `#expm`: jeder Knopf erscheint im Register Export › Export (mod:aufr: die Kopfzeile hat kein «Export ▾» mehr, `#expm` bleibt unsichtbar als Quelle). Ersatzknöpfe tragen `data-rbk="<Schlüssel>"`, z.B. `#rb [data-rbk="ex:svg"]`.
 - Ort, Name und Titel einzelner Knöpfe: `ORT`/`LBL`/`TTL` in mod/oberflaeche.js, Schlüssel `t:<id>`, `pb:<k:v>`, `x:<Register>/<Name>` (RB.extra), `ex:<k>` (#expm); `ORT[k]=0` blendet aus (Weg bleibt über Befehl/Dialog).
 - mod/register.js: «IFC importieren» mit Rückfrage Referenz/eigene Bauteile, Dialog «Listen» mit Reitern (`C.listenDialog`), Knopf «Beschriftung» je Ansicht/Blatt (`C.beschriftung`, `C.M.beschr`), angemeldeter Benutzer `C.benutzer` {name,kuerzel}, `C.einstellungen()`.
 - Eigene Knöpfe ohne Werkzeug: `C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<svg-pfad>',label:'Name',run(){…},on:()=>bool}))`.
@@ -60,6 +61,7 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
 - Kopfzeile: Projektname (`pkGet().projekt`, Klick = Projektdaten), Speicherstand, Menü Datei (`C.RB.datei`: speichern, speichernUnter, neu, zuletzt).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
+Plan drehen (mod:aufr, mod/plankopf2.js): `C.planDrehen(grad)`, `C.planRot`; nur die Bildschirmansicht des Grundrisses, Nordpfeil und Würfel folgen.
 Rückfrage ohne Browser-Dialog (prompt/confirm/alert sind im Artifact gesperrt): `C.frage({titel,text,wert,ok,abbr,gefahr})` → Promise (Text bzw. true/false, `null` = abgebrochen).
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
 Export-Menü: Knopf in `#expm` einfügen.

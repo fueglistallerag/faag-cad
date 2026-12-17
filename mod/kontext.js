@@ -278,6 +278,7 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
   L.push(it('Ganzes Blatt zeigen',()=>{if(C.viewMode==='plan'){C.fitPlan();C.renderPlan()}else if(C.fitElev){C.fitElev();C.renderPlan()}}));
   L.push(it('Rückgängig',()=>C.undo(),'Ctrl+Z'));
   if(C.sel||C.hl.size)L.push(it('Auswahl aufheben',()=>C.select(null),'Esc'));
+  {const ex=[];for(const f of (H.ctxLeer||[])){try{const r2=f(p);if(r2&&r2.length)ex.push(...r2)}catch(err){console.warn(err)}}if(ex.length)L.push('-',...ex.map(e=>it(e.t,e.f,e.key,e.cls)))}// mod:aufr HOOKS.ctxLeer: Einträge im leeren Plan (z.B. «Plan drehen …»)
   return{hd:C.viewMode==='plan'?C.lvOf(C.M.cur).name:'Ansicht',L,id:null}}
  if(!(C.sel===id||C.hl.has(id)))C.select(id);
  const ids=selIds(),multi=ids.length>1,k=C.kindOf(id),el=isSperr(id)?null:C.findAny(id),plan=C.viewMode==='plan';

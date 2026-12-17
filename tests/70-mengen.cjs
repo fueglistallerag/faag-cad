@@ -52,7 +52,7 @@ const [d1]=await Promise.all([p.waitForEvent('download'),p.click('#mgp [data-mgx
 ok(/282\.4;Wandbeläge, Wandbekleidungen;Wandbelag Platten 30×60;EG · Dusche\/WC;/.test(csv),'CSV mit Platten');
 const [d2]=await Promise.all([p.waitForEvent('download'),p.click('#mgp [data-mgx="xlsx"]')]);const xb=fs.readFileSync(await d2.path());
 ok(xb.slice(0,2).toString()==='PK'&&d2.suggestedFilename().endsWith('.xlsx'),'Excel-Datei '+d2.suggestedFilename()+' '+xb.length);
-await p.click('#mgp [data-mgx="x"]');
+await p.click('#lstTabs .x');/* mod:aufr eine Kopfzeile */
 
 // 5) Aufbauten als Tabelle: Grundriss mit Kürzeln, Tabelle daneben
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);

@@ -65,7 +65,7 @@ ok(await ev(()=>/\r\nA_Mauer|A_Wand_Mauerwerk/.test(CAD.exportProfil.dxfText())&
 await p.click('#pk2Ex [data-pk2x="zu"]');
 
 // ---------- c) Stifte, Linienstile, Füllmuster ----------
-await p.click('#rb button[title="Stifte und Muster"]');await p.waitForSelector('#pk2St',{state:'visible'});
+await p.click('#dmenu');await p.click('#dmenuL [data-bset="st"]');/* mod:aufr Stifte und Muster unter Datei › Einstellungen: Büro */await p.waitForSelector('#pk2St',{state:'visible'});
 r=await ev(()=>{const v=(i,j)=>+document.querySelector(`[data-pen="${i}:${j}"]`).value;return{s3_100:v(2,1),s3_50:v(2,2),n:document.querySelectorAll('[data-pen]').length/4}});
 ok(r.s3_100===.25&&r.s3_50===.35&&r.n===9,'Stift 3 = 0.25 (1:100) / 0.35 (1:50), 9 Stifte');
 await p.fill('[data-pen="3:1"]','0.4');await p.press('[data-pen="3:1"]','Tab');await p.waitForTimeout(150);
@@ -109,17 +109,17 @@ ok(await ev(()=>CAD.revitKuerzel.length>=25&&/WA/.test(document.getElementById('
 
 // ---------- e) Projektnorden / geografischer Norden ----------
 await ev(()=>{CAD.geo.set({rot:30})});await p.waitForTimeout(200);
-await p.click('#rb button[title="Geografischer Norden"]');await p.waitForTimeout(300);
+await p.fill('#cmd','geografischer norden');await p.press('#cmd','Enter');await p.waitForTimeout(300);/* mod:aufr kein Schalter mehr: Plan drehen um die Drehung der Georeferenz */
 r=await p.evaluate(id=>{const w=CAD.M.walls.find(x=>x.id===id),A=CAD.W2S(w.a),B=CAD.W2S(w.b),W=CAD.S2W(A[0],A[1]);const ang=Math.atan2(-(B[1]-A[1]),B[0]-A[0])*180/Math.PI,ang0=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;
- return{v:CAD.VROT,geo:CAD.M.nordGeo,d:((ang-ang0)%360+360)%360,back:Math.hypot(W[0]-w.a[0],W[1]-w.a[1]),lab:(document.querySelector('#svg [data-pk2nord]')||{}).textContent}},wid);
+ return{v:CAD.VROT,geo:CAD.M.planRot===30,d:((ang-ang0)%360+360)%360,back:Math.hypot(W[0]-w.a[0],W[1]-w.a[1]),lab:(document.querySelector('#svg [data-pk2nord]')||{}).textContent}},wid);
 ok(r.v===30&&r.geo&&Math.abs(r.d-30)<.01&&r.back<1e-9,'Geografischer Norden: Grundriss 30° gedreht, Maus rechnet zurück '+JSON.stringify(r));
-ok(/Geogr/.test(r.lab),'Kompass zeigt «Geogr. Norden»');
+ok(/Plan 30°/.test(r.lab),'Nordpfeil zeigt «Plan 30°»');
 await p.screenshot({path:'/tmp/pk2-geo.png'});
 // Planblatt bleibt im Projektnorden
 ok(await ev(()=>{const S=CAD.sheets()[0];const v=CAD.VROT;const s=CAD.paperSvg(S,true);CAD.renderPlan();return CAD.VROT===v&&s.length>100}),'Planblatt-Export ändert die Drehung nicht');
 const kp=await ev(()=>{const b=document.querySelector('#svg [data-pk2nord] circle').getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]});
 await p.mouse.click(kp[0],kp[1]);await p.waitForTimeout(300);
-ok(await ev(()=>CAD.VROT===0&&!CAD.M.nordGeo),'Kompass anklicken = zurück zum Projektnorden');
+ok(await ev(()=>CAD.VROT===0&&!CAD.M.planRot),'Nordpfeil anklicken = Plan wieder gerade');
 
 // ---------- f) Referenzlinien ----------
 await p.keyboard.press('Escape');await p.keyboard.press('r');await p.keyboard.press('p');await p.waitForTimeout(100);

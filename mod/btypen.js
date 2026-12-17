@@ -23,7 +23,7 @@ body.rolle-zeichner #pk2fmw,body.rolle-zeichner #pk2fma,body.rolle-zeichner #pk2
 body.rolle-zeichner #pk2St input,body.rolle-zeichner #pk2St select{pointer-events:none;opacity:.65}`;document.head.appendChild(s)}
 
 // Datei-Menü: Abschnitt «Einstellungen: Büro» (das Menü baut sich bei jedem Öffnen neu)
-function stifteOeffnen(){const x=(C.RB&&C.RB.extra||[]).map(f=>{try{return f()}catch(e){return null}}).find(o=>o&&o.label==='Stifte und Muster');if(x){x.run();return true}C.say('Stifte und Muster: Register Ansicht › Darstellung.');return false}
+function stifteOeffnen(){if(C.stifteDlg){C.stifteDlg();return true}/* mod:aufr nur noch hier, nicht mehr im Register Ansicht */const x=(C.RB&&C.RB.extra||[]).map(f=>{try{return f()}catch(e){return null}}).find(o=>o&&o.label==='Stifte und Muster');if(x){x.run();return true}C.say('Stifte und Muster: Register Ansicht › Darstellung.');return false}
 function menuErg(){const m=document.getElementById('dmenuL');if(!m||m.querySelector('[data-bset]'))return;const z=ROLLE==='zeichner',lies=z?'<small>nur lesen</small>':'';
  const h=`<hr data-bshr="1"><h5>Einstellungen: Büro</h5><div class="bsrol" role="group" aria-label="Rolle">${Object.entries(ROLLEN).map(([k,n])=>`<button data-bset="rolle:${k}" class="${k===ROLLE?'on':''}" title="Rolle ${n}">${n}</button>`).join('')}</div>`+
   `<span class="bshin">Rolle: ${ROLLEN[ROLLE]}. Im Büro kommt die Rolle aus BAUZENTRO.</span>`+

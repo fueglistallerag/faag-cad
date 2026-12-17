@@ -192,4 +192,4 @@ C.HOOKS.commands.push((s,orig)=>{
 const ICON='<rect x="3" y="4" width="8" height="12" rx="1"/><rect x="13" y="4" width="8" height="12" rx="1"/><path d="M3 19h18M7 19v2M17 19v2"/><path d="M15 8h4M15 11h3" stroke="#14953a"/>';
 if(C.RB){C.RB.extra.push(()=>({tab:'Ansicht',group:'Ansichten',icon:ICON,label:'Varianten vergleichen',title:'Basis und Variante nebeneinander: Plan, Flächen, Kosten (Annahme) und Prüfung, Unterschiede farbig',run(){VV.on?close():open()},on:()=>VV.on}));
  C.RB.extra.push(()=>({tab:'Ansicht',group:'Ansichten',icon:'<path d="M6 3v12"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M18 8.5c0 6-12 3-12 7"/>',label:'Variante aus diesem Stand',title:'Aktuellen Stand als neue Variante abzweigen (Name-Vorschlag «B»)',run(){const r=branch(suggest());if(r&&VV.on){VV.b=r;calc()}}}))}
-C.varvergleich={open,close,branch,calc,get st(){return VV}};
+C.varvergleich={open,close,branch,calc,vorschlag:suggest,get st(){return VV}};// mod:aufr vorschlag (Statusleiste «+ Variante …»)

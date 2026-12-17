@@ -54,7 +54,7 @@ const T0=Date.now();
  await p.evaluate(()=>{for(const u of Object.values(UNTERLAGE.UL).flat())u.vis=false});
  /* ---------- 2. IFC: eigener IFC4-Export wieder einlesen ---------- */
  await p.selectOption('#proj','bsp');await p.waitForTimeout(400);
- await p.click('#exp');const [d]=await Promise.all([p.waitForEvent('download'),p.click('#expm [data-axe="ifc"]')]);const own=path.join(tmp,'eigen.ifc');fs.copyFileSync(await d.path(),own);
+ const [d]=await Promise.all([p.waitForEvent('download'),p.click('#rb [data-rbk="ex:ifc"]')/* mod:aufr */]);const own=path.join(tmp,'eigen.ifc');fs.copyFileSync(await d.path(),own);
  const ref0=await p.evaluate(()=>({w:CAD.M.walls.length,o:CAD.M.open.length,r:CAD.M.rooms.length,t:CAD.M.walls.map(w=>w.type).sort().join()}));
  const rvt=path.join(tmp,'haus.rvt');fs.writeFileSync(rvt,'x');
  await choose('[data-pb="ein:ifc"]',rvt);await p.waitForSelector('#impx h3');ok(/Exportieren › IFC/.test(await p.textContent('#impx')),'.rvt: Hinweis, wie man in Revit IFC exportiert');

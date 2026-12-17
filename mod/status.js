@@ -9,8 +9,9 @@
 //    Visualisierung, Foto, Mengen/Kosten (Klappfeld von mod/hintergrund bleibt darüber frei).
 // 3. Doppelungen weg: Phase/Variante/Massstab/Darstellung/+ Geschoss oben rechts und im Register «Ansicht» die Knöpfe
 //    Grundriss/Schnitt/Fassade/3D, Geschosse, Nebeneinander, Varianten vergleichen, Haarlinien, Aufbauten-Tabelle, Werkplan,
-//    Visualisierung. Im Register «Ansicht» bleiben: Erzeugen (Detail, Schnitt), Darstellung (Bauablauf 4D, Stifte und Muster,
-//    Geografischer Norden), Varianten (Variante aus diesem Stand). Dieselben <select>/Knöpfe (#phsel, #vsel2, #ssel, #vtpl, #addlv,
+//    Visualisierung. mod:aufr: Register «Ansicht» ganz aufgelöst – Schnittlinie/Detail → Beschriften › Erzeugen, Stifte und Muster →
+//    Datei › Einstellungen: Büro, Geografischer Norden → «Plan drehen» (Rechtsklick), Bauablauf 4D → hier bei Visualisierung,
+//    «Variante aus diesem Stand» → hier im Feld Variante als «+ Variante …». Dieselben <select>/Knöpfe (#phsel, #vsel2, #ssel, #vtpl, #addlv,
 //    #hgmb) werden nur umgehängt; alles bleibt über Suchfeld (data-pb="st:…") und Tasten (3/Tab, I, Bild auf/ab) erreichbar.
 const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
 const setView=v=>(C.setView||window.__cad.setView)(v);
@@ -23,7 +24,7 @@ const EXL={neben:/^Neben.?einander$/,varv:/^Varianten vergleichen$/,haar:/^Haarl
 if(C.RB&&C.RB.extra){C.RB.extra=C.RB.extra.filter(f=>{let r=null;try{r=typeof f==='function'?f():f}catch(e){return true}
   if(!r||Array.isArray(r))return true;const lab=String(r.label||'').replace(/\u00ad/g,'');
   for(const k in EXL)if(EXL[k].test(lab)){EX[k]=f;return false}return true});
- // «Variante aus diesem Stand» bleibt im Register Ansicht, eigene Gruppe
+ // «Variante aus diesem Stand»: mod:aufr – jetzt «+ Variante …» im Feld Variante (unten), nicht mehr in der Leiste
  C.RB.extra=C.RB.extra.map(f=>{let r=null;try{r=typeof f==='function'?f():null}catch(e){}if(r&&!Array.isArray(r)&&/Variante aus diesem Stand/.test(r.label||''))return ()=>({...f(),group:'Varianten'});return f})}
 const ex=k=>{const f=EX[k];if(!f)return null;try{return typeof f==='function'?f():f}catch(e){return null}};
 const exOn=k=>{const r=ex(k);try{return !!(r&&r.on&&r.on())}catch(e){return false}};
@@ -131,7 +132,8 @@ const IC={
  tab:'<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v16"/>',
  wp:'<rect x="4" y="4" width="16" height="16"/><path d="M4 9h5v11M20 9h-4"/><path d="M9 9a7 7 0 0 1 7 7" stroke-dasharray="2 2"/>',
  viz:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
- foto:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
+ foto:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ '4d':'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};// mod:aufr Bauablauf 4D
 const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const SB=(k,lab,title,txt)=>`<button type="button" class="stb" data-st="${k}" data-pb="st:${k}" title="${esc(title)}">${svgI(IC[k])}${txt?`<span>${esc(lab)}</span>`:`<span style="display:none">${esc(lab)}</span>`}</button>`;
 let BAR=null,LAST2D='plan';
@@ -142,7 +144,7 @@ function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stba
   `<div class="stg" data-stg="sc"><span data-stslot="ssel"></span></div>`+
   `<div class="stg" data-stg="ph"><span data-stslot="phsel"></span><span data-stslot="vsel2"></span><span data-stslot="vtpl"></span></div>`+
   `<div class="stg" data-stg="ds">${SB('haar','Haarlinien','Alle Linien dünn zum genauen Prüfen (Taste I). Druck bleibt normal.',1)}${SB('tab','Tabelle','Aufbauten im Plan nur mit Kürzel (AW1, IW1, B1, D1) und als Tabelle daneben bzw. auf dem Planblatt',1)}${SB('wp','Werkplan','Werkplan 1:50: Türen, Fenster, Treppen und Koten wie die Büropläne (Zarge, Rahmen, Bruchmass, Beschriftung braun)',1)}</div>`+
-  `<div class="stg" data-stg="3d">${SB('viz','Visualisierung','Helle Kundenvisualisierung in 3D',1)}${SB('foto','Foto','Fotorealistisches Bild mit Licht und Schatten (3D)',1)}</div>`+
+  `<div class="stg" data-stg="3d">${SB('viz','Visualisierung','Helle Kundenvisualisierung in 3D',1)}${SB('foto','Foto','Fotorealistisches Bild mit Licht und Schatten (3D)',1)}${SB('4d','4D','Bauablauf 4D: Etappen und Termine, Baufortschritt im 3D mit Zeitregler',1)}</div>`+
   `<span class="sp"></span><div class="stg" data-stg="xy"></div><div class="stg" data-stg="mk"><span data-stslot="hgmb"></span></div>`;
  $('#view').appendChild(BAR);
  BAR.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;e.stopPropagation();act(b.dataset.st);setTimeout(barSync,40);setTimeout(barSync,400)});
@@ -159,12 +161,23 @@ function act(k){const vm=C.viewMode,vg=C.vergleich,vv=C.varvergleich,ls=layoutSt
  if(k==='varv'){if(ls==='varv'){vv.close();return}blattZu();vgZu();if(vg)vg.dir='h';exRun('varv');return}// Variantenvergleich immer nebeneinander
  if(k==='blatt'){if(vm==='layout')return;vvZu();vgZu();if(C.planblatt)C.planblatt();else C.RB&&C.RB.pbRun&&C.RB.pbRun('p+:');return}
  if(k==='haar'||k==='tab'||k==='wp'){exRun(k);return}
+ if(k==='4d'){if(C.RB&&C.RB.pbRun)C.RB.pbRun('tm:4d');else C.local&&C.say(C.local('bauablauf'));return}// mod:aufr
  if(k==='viz'){const go=()=>{const b=$('#viz');if(b)b.click()};if(C.viewMode!=='d3'&&C.viewMode!=='beide'){setView('d3');setTimeout(go,80)}else go();return}
  if(k==='foto'){const go=()=>{const b=$('#rd_foto');if(b)b.click();else C.say('Foto nicht verfügbar.')};if(C.viewMode!=='d3'&&C.viewMode!=='beide'){setView('d3');setTimeout(go,120)}else go();return}}
 function barSync(){if(!BAR||!C.M)return;const s=$('#stlv');if(s){const h=lvOpts();if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h}s.value=C.M.cur}
- const ls=layoutState(),on={einz:ls==='einz',neben:ls==='neben',ueber:ls==='ueber',varv:ls==='varv',blatt:ls==='blatt',haar:exOn('haar'),tab:exOn('tab'),wp:exOn('wp'),viz:!!C.viz&&(C.viewMode==='d3'||C.viewMode==='beide'),foto:!!(window.__render&&window.__render.on)};
+ const ls=layoutState(),on={einz:ls==='einz',neben:ls==='neben',ueber:ls==='ueber',varv:ls==='varv',blatt:ls==='blatt',haar:exOn('haar'),tab:exOn('tab'),wp:exOn('wp'),viz:!!C.viz&&(C.viewMode==='d3'||C.viewMode==='beide'),foto:!!(window.__render&&window.__render.on),'4d':!!(C.team&&C.team.A4&&C.team.A4.on)};
  for(const b of BAR.querySelectorAll('[data-st]')){const v=!!on[b.dataset.st];if(b.classList.contains('on')!==v)b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
  const hb=$('#hgmb');if(hb&&hb.parentNode!==BAR.querySelector('[data-stg="mk"]'))slots();fitBar()}
+
+/* ---------- mod:aufr «+ Variante …» im Feld Variante ---------- */
+// Der Kern bietet «+ Neue Variante» (leer ab Basis). Statt eines eigenen Knopfs «Variante aus diesem Stand» im Register: derselbe
+// Eintrag heisst «+ Variante …», zweigt den aktuellen Stand ab (mod/varvergleich) und fragt nach dem Namen (Vorschlag B, C …).
+// Programmaufrufe (sel.onchange({target:{value:'+'}}), Befehl «neue variante») laufen weiter über den Kern.
+function varOpt(){const o=document.querySelector('#vsel2 option[value="+"]');if(o&&o.textContent!=='+ Variante …'){o.textContent='+ Variante …';o.title='Aktuellen Stand als neue Variante abzweigen'}}
+document.addEventListener('change',async e=>{const s=e.target;if(!s||s.id!=='vsel2'||s.value!=='+')return;const vv=C.varvergleich;if(!vv||!vv.branch)return;
+ e.stopImmediatePropagation();e.stopPropagation();s.value=C.M.av;s.blur();
+ const nm=await C.frage('Neue Variante aus dem aktuellen Stand ('+(C.M.av==='Basis'?'Basis':'Variante '+C.M.av)+'). Name:',{wert:(vv.vorschlag&&vv.vorschlag())||'',ok:'Anlegen'});
+ if(nm==null){varOpt();return}const r=vv.branch(nm);if(r&&vv.st&&vv.st.on){vv.st.b=r;vv.calc()}varOpt();barSync()},true);
 
 /* ---------- Schnitt: Doppelklick auf die Schnittlinie ---------- */
 // mod/ansichten kennt den Doppelklick (HOOKS.dbl), er kommt aber nie an: beim Drücken wird die Schnittlinie zum Ziehen erfasst
@@ -196,7 +209,7 @@ H.start.push(()=>{barBuild();
  {const ro=new ResizeObserver(()=>cubePos());for(const id of ['plan','three'])if($('#'+id))ro.observe($('#'+id))}
  new MutationObserver(()=>{const vm=C.viewMode;if(['plan','schnitt','ansicht','d3'].includes(vm))LAST2D=vm;cubeDraw();barSync()}).observe($('#view'),{attributes:true,attributeFilter:['class']});
  if(C.RB&&C.RB.render)C.RB.render()});
-H.refresh.push(()=>{cubeDraw();barSync()});
+H.refresh.push(()=>{cubeDraw();barSync();varOpt()});
 // Mauskoordinaten (mod/georef, entsteht beim ersten Bewegen im Plan) gehören in die Statusleiste wie bei AutoCAD – im Plan verdeckten sie Klicks
 function xyHer(){const e=document.getElementById('geoxy'),g=BAR&&BAR.querySelector('[data-stg="xy"]');if(e&&g&&e.parentNode!==g){g.appendChild(e);fitBar()}}
 new MutationObserver(xyHer).observe($('#plan'),{childList:true});
@@ -204,3 +217,5 @@ new MutationObserver(xyHer).observe($('#plan'),{childList:true});
 setTimeout(()=>{slots();barSync()},0);
 // Testhilfe: verdeckte Ziele gibt es in der Statusleiste nicht; C.rbReveal bleibt unverändert.
 C.status={act,cube:cubeAct,sync:barSync,get layout(){return layoutState()}};
+// mod:aufr – was aus Leiste/Kopfzeile genommen wurde, bleibt über das Suchfeld (Ctrl+K) erreichbar
+if(C.SF_CMDS)C.SF_CMDS.push(['Plan drehen','plan drehen'],['Plan gerade','plan gerade'],['Stifte und Muster','stifte'],['Bauablauf 4D','bauablauf'],['Variante aus diesem Stand','variante aus diesem stand']);

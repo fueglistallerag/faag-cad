@@ -11,23 +11,25 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ---------- Register und Gruppen ---------- */
-const TABS=['Zeichnen','Ändern','Beschriften','Ansicht','Import','Export','Zusammenarbeit mit Externen','Gelände'];// mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
-const TABN={'Einfügen':'Import','Ausgabe':'Export'};// mod:register alte Registernamen der Erweiterungen
+const TABS=['Zeichnen','Ändern','Beschriften','Import','Export','Zusammenarbeit mit Externen','Gelände'];// mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
+const TABN={'Einfügen':'Import','Ausgabe':'Export','Ansicht':'Beschriften'};// mod:aufr Register «Ansicht» aufgelöst (Ansichten: Würfel/Statusleiste; Schnittlinie, Detail → Beschriften)
+// mod:register alte Registernamen der Erweiterungen
 const nt=t=>TABN[t]||t;// mod:geometer Register Gelände (hinten, damit die Nummern der übrigen bleiben)
 const EXT='Zusammenarbeit mit Externen';
 const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
- 'Beschriften':['Bemassung','Raster','Planinhalt','Revision','Darstellung','Listen'],'Ansicht':['Ansichten','Erzeugen','Geschoss','Darstellung'],
+ 'Beschriften':['Bemassung','Raster','Planinhalt','Erzeugen','Revision','Darstellung','Listen'],// mod:aufr Erzeugen (Schnittlinie, Detail) aus dem Register Ansicht
+ 
  'Import':['Modelle','Unterlagen','Aufnahme','Gelände','Hersteller'],'Export':['Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen']};// mod:register
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
 const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Räume'],bogen:['Zeichnen','Wände und Räume'],ff:['Zeichnen','Wände und Räume'],
  fenster:['Zeichnen','Öffnungen'],tuer:['Zeichnen','Öffnungen'],treppe:['Zeichnen','Bauteile'],bauteil:['Zeichnen','Bauteile'],
  zeichnen:['Zeichnen','2D'],symbol:['Zeichnen','2D'],abbr:['Ändern','Bearbeiten'],mass:['Beschriften','Bemassung'],kote:['Beschriften','Bemassung'],
- achse:['Beschriften','Raster'],hilfsl:['Beschriften','Raster'],wolke:['Beschriften','Revision'],text:['Beschriften','Planinhalt'],schnitt:['Ansicht','Erzeugen'],detail:['Ansicht','Erzeugen'],
+ achse:['Beschriften','Raster'],hilfsl:['Beschriften','Raster'],wolke:['Beschriften','Revision'],text:['Beschriften','Planinhalt'],schnitt:['Beschriften','Erzeugen'],detail:['Beschriften','Erzeugen'],/* mod:aufr */
  unterlage:['Import','Unterlagen'],sperr:[EXT,'Koordination']};
 // Funktionseinträge aus dem Projektbrowser (data-pb="k:v") → [Register, Gruppe]
 const PM={'xa:bcf':[EXT,'Koordination'],'xa:koll':[EXT,'Koordination'],'xa:ifc':[EXT,'Koordination'],
  'tm:pc':['Import','Aufnahme'],'tm:auf':['Import','Aufnahme'],'tm:ff':['Zeichnen','Wände und Räume'],'tm:vf':['Zeichnen','Wände und Räume'],
- 'tm:4d':['Ansicht','Darstellung'],'tm:tw':[EXT,'Tragwerk'],'pal:liste':['Export','Pläne'],'pal:aend':['Beschriften','Revision'],
+ 'tm:4d':['Beschriften','Darstellung'],'tm:tw':[EXT,'Tragwerk'],'pal:liste':['Export','Pläne'],'pal:aend':['Beschriften','Revision'],
  'ki:gr':['Ändern','KI'],'ki:sk':['Ändern','KI'],'r:':['Zeichnen','Dach'],'k:':['Zeichnen','Dach'],'k+:':['Zeichnen','Dach']};
 const ALIAS={'tm:ff':'ff'};// gleiche Funktion: ein Knopf mit beiden Merkmalen
 // mod:register – jede Funktion an genau einem Ort (Christian 17.12.2026: «das haben wir zweimal drin oder dreimal»).
@@ -39,8 +41,10 @@ const ORT={'pb:xa:kosten':0,'pb:ein:ul':0,'pb:pkd:open':0,'pb:ein:ifc':['Import'
  'x:Gelände/Geometer-Daten':['Import','Gelände'],'x:Gelände/DTM laden':['Import','Gelände'],
  'x:Einfügen/Bibliothek':['Import','Hersteller'],'x:Einfügen/Briefkasten (Hersteller)':['Import','Hersteller'],'x:Einfügen/Apparateliste laden':['Import','Hersteller'],
  'x:Ausgabe/Freeze':['Beschriften','Revision'],'x:Ausgabe/Alter Stand':['Beschriften','Revision'],
- 'ex:bcf':0,'ex:kcsv':0,'ex:laden':0,'ex:imp':0};
-const LBL={'pb:ein:ifc':'IFC importieren','pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
+ 'ex:bcf':0,'ex:kcsv':0,'ex:laden':0,'ex:imp':0,
+ // mod:aufr – Bauablauf 4D und «+ Variante …» in der Statusleiste (mod/status.js), Stifte und Muster unter Datei › Einstellungen: Büro (mod/btypen.js)
+ 'pb:tm:4d':0,'x:Ansicht/Variante aus diesem Stand':0,'x:Ansicht/Stifte und Muster':0,'x:Ansicht/Geografischer Norden':0};
+const LBL={'t:schnitt':'Schnittlinie','pb:ein:ifc':'IFC importieren',/* mod:aufr */'pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
 const TTL={'pb:ein:ifc':'IFC-Datei wählen, danach: als Referenz einblenden oder als eigene Bauteile übernehmen',
  'pb:xa:bcf':'BCF-Themen = Rückfragen/Mängel mit Ansicht und Bauteil, Austauschformat zwischen Planern',
  'pb:xa:ifc':'Geladene Referenzmodelle (Fachplaner, Ingenieur): im 3D zeigen, Bauteile übernehmen, entfernen',
@@ -56,7 +60,7 @@ const tabOfName=(n,def)=>{n=String(n||'');
  if(/mass|kote|text|beschrift|wolke|raster|achs|hilfsl|legende|stempel/i.test(n))return 'Beschriften';
  if(/import|unterlage|punktwolke|aufmass|laden|einfüg|ifc|dxf|scan/i.test(n))return 'Import';
  if(/export|pdf|druck|planliste|ausgabe|liste/i.test(n))return 'Export';
- if(/ansicht|schnitt|fassade|3d|visual|rendering|detail|kamera/i.test(n))return 'Ansicht';
+ if(/ansicht|schnitt|fassade|3d|visual|rendering|detail|kamera/i.test(n))return 'Beschriften';// mod:aufr kein Register Ansicht mehr
  if(/änder|verschieb|kopier|spiegel|dreh|abbruch|ki\b/i.test(n))return 'Ändern';
  return def||'Zeichnen'};
 const SHY=s=>String(s).replace(/Vorhangfassade/,'Vorhang­fassade').replace(/Kollisionsprüfung/,'Kollisions­prüfung').replace(/Bürostandards/,'Büro­standards')
@@ -205,13 +209,13 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
   add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(t[3])}<span>${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
  for(const e of PBX){if(ALIAS[e.key]&&C.TOOLS.some(t=>t[0]===ALIAS[e.key]))continue;const [tab,g]=pbPlace(e);const lab=e.label.replace(/^\+\s*/,'').replace(/\s*…$/,'');
   const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span>${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
- const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}" title="${esc(title)}">${svgI(IC[ic]||ic)}<span>${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
+ const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span>${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());
  const vm=C.viewMode;
  // mod:status – Grundriss/Schnitt/Fassade/3D, Visualisierung und Geschoss-Knöpfe: Ansichtswürfel und Statusleiste (mod/status.js)
  // mod:planblatt «Blatt» und «Neues Planblatt» zusammengelegt: ein Knopf «Planblatt» (mod/planblatt.js)
- P('Ausgabe','Pläne','blatt','Planblatt','Aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf (im Planblatt: neues leeres Blatt)',()=>C.planblatt?C.planblatt():pbRun('p+:'),vm==='layout');
+ // mod:aufr «Planblatt» nur noch in der Kopfzeile (#blatt) und in der Statusleiste, nicht mehr unter Export › Pläne
  for(const b of document.querySelectorAll('#expm>button')){const sm=b.querySelector('small'),lab=[...b.childNodes].filter(n=>n!==sm).map(n=>n.textContent).join('').trim().replace(/\s*…$/,'');
   const k=b.dataset.ex||b.dataset.axe||b.dataset.pkx||(b.dataset.imp?'imp':'');const ic=/print/.test(k)?'print':/pdf/.test(k)?'pdf':/png/.test(k)?'bild':/laden/.test(k)?'laden':/ifc/.test(k)?'ifc':/bcf/.test(k)?'bcf':/csv/.test(k)?'kosten':'dl';
   P(/laden/.test(k)?'Einfügen':'Ausgabe',/laden/.test(k)?'Modelle':'Export',ic,lab.replace(/ herunterladen$/,'').replace(/^(\S+) \(für DWG-Programme\)$/,'$1'),lab+(sm?' – '+sm.textContent:''),()=>b.click(),false,'ex:'+k)}

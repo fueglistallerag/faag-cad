@@ -20,8 +20,8 @@ const T0=Date.now();(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:
  const down=async(fn)=>{const [d]=await Promise.all([p.waitForEvent('download'),fn()]);return fs.readFileSync(await d.path())};
  const choose=async(sel,file)=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(sel)]);await fc.setFiles(file)};
  // 1. Export-Menü: DXF für DWG, IFC4
- await p.click('#exp');ok((await p.textContent('#expm [data-ex="dxf"]')).includes('DWG'),'DXF heisst «für DWG-Programme»');
- const ifc=(await down(()=>p.click('#expm [data-axe="ifc"]'))).toString();fs.writeFileSync(path.join(tmp,'modell.ifc'),ifc);
+ ok((await p.textContent('#expm [data-ex="dxf"]')).includes('DWG')&&/DWG/.test(await p.getAttribute('#rb [data-rbk="ex:dxf"]','title'))/* mod:aufr */,'DXF heisst «für DWG-Programme»');
+ const ifc=(await down(()=>p.click('#rb [data-rbk="ex:ifc"]')/* mod:aufr */)).toString();fs.writeFileSync(path.join(tmp,'modell.ifc'),ifc);
  const cnt=k=>(ifc.match(new RegExp('='+k+'\\(','g'))||[]).length;
  ok(ifc.startsWith('ISO-10303-21;')&&ifc.includes("FILE_SCHEMA(('IFC4'))"),'IFC4 STEP-Kopf');
  ok(cnt('IFCBUILDINGSTOREY')===2&&cnt('IFCWALL')===16&&cnt('IFCMATERIALLAYERSETUSAGE')>=2&&cnt('IFCOPENINGELEMENT')===22&&cnt('IFCWINDOW')===14&&cnt('IFCDOOR')===8&&cnt('IFCSPACE')===10&&cnt('IFCSLAB')===3&&cnt('IFCSTAIR')===1&&cnt('IFCROOF')===1,'IFC enthält Geschosse, Wände mit Schichten, Öffnungen, Fenster, Türen, Räume, Decken, Treppe, Dach');

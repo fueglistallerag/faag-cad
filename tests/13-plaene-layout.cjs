@@ -14,5 +14,5 @@ await p.selectOption('[data-lk="sc"]','100');await p.waitForTimeout(400);
 await p.screenshot({path:'/tmp/cadtest-l2.png'});
 await p.mouse.click(300,700);await p.waitForTimeout(200);
 await p.selectOption('[data-lk="fmt"]','A0');await p.uncheck('[data-pkk="legende"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-l3.png'});
-const [d]=await Promise.all([p.waitForEvent('download'),(async()=>{await p.click('#exp');await p.click('[data-ex=svg]')})()]);const fs=require('fs');const pth=await d.path();const s=fs.readFileSync(pth,'utf8');fs.writeFileSync('/tmp/cadtest-l.svg',s);console.log('svg',s.length,s.slice(0,160));
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('#rb [data-rbk="ex:svg"]')/* mod:aufr */]);const fs=require('fs');const pth=await d.path();const s=fs.readFileSync(pth,'utf8');fs.writeFileSync('/tmp/cadtest-l.svg',s);console.log('svg',s.length,s.slice(0,160));
 console.log('errs',errs);await zu()})();

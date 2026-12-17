@@ -8,14 +8,14 @@ const S=async(x,y)=>p.evaluate(([x,y])=>{const r=CAD.svg.getBoundingClientRect()
 const fehlt=await p.evaluate(()=>{const C=CAD,out=[];const keys=[];const li=(a,t)=>{keys.push([a,t]);return ''},g=(id,t,i)=>i;
  for(const f of C.HOOKS.pb)try{f({li,g,vm:C.viewMode})}catch(e){}
  for(const t of C.TOOLS)if(!document.querySelector(`#rb [data-t="${t[0]}"]`))out.push('Werkzeug '+t[0]);
- const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]'};// mod:register an anderer Stelle
+ const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]','tm:4d':'#stbar [data-st="4d"]'/* mod:aufr */};// mod:register an anderer Stelle
  for(const [a,t] of keys)if(!document.querySelector(`#rb [data-pb="${CSS.escape(a)}"],#pbtree [data-pb="${CSS.escape(a)}"]`)&&!(ERS[a]&&document.querySelector(ERS[a])))out.push('Eintrag '+a+' '+t);
- const nEx=document.querySelectorAll('#expm>button').length,nRb=[...document.querySelectorAll('#rb [data-rbp="5"] .rbb, #rb [data-rbp="4"] .rbb')].length;if(nRb<nEx)out.push('Export');return out});
+ const nEx=document.querySelectorAll('#expm>button').length,nRb=[...document.querySelectorAll('#rb [data-rbp="4"] .rbb, #rb [data-rbp="3"] .rbb')].length;if(nRb<nEx)out.push('Export');return out});
 ok(!fehlt.length,'alle bisherigen Funktionen in der Leiste oder links: '+fehlt.join(', '));
 // links nur Pläne/Ansichten
 const tree=await p.textContent('#pbtree');ok(!/Punktwolke|Aufmass|Kollision|BCF|Freiform|Vorhangfassade|Projektdaten|Planliste/.test(tree)&&/Grundrisse/.test(tree)&&/Pläne/.test(tree),'Projektbrowser nur mit Plänen und Ansichten');
 // 2. Register: BCF und Kollisionsprüfung zusammen in «Zusammenarbeit mit Externen»
-await p.click('#rb [data-rbtab="6"]');await p.waitForTimeout(100);
+await p.click('#rb [data-rbtab="5"]');/* mod:aufr ohne Register Ansicht */await p.waitForTimeout(100);
 ok(await vis('#rb [data-pb="xa:bcf"]')&&await vis('#rb [data-pb="xa:koll"]'),'BCF und Kollision sichtbar im Register Zusammenarbeit');
 ok(await p.evaluate(()=>document.querySelector('#rb [data-pb="xa:bcf"]').closest('.rbg')===document.querySelector('#rb [data-pb="xa:koll"]').closest('.rbg')),'BCF und Kollision in derselben Gruppe');
 ok(!(await vis('#rb [data-t="wall"]')),'Wand liegt im anderen Register (verdeckt)');
@@ -30,7 +30,7 @@ await p.evaluate(()=>{CAD.TOOLS.splice(CAD.TOOLS.findIndex(t=>t[0]==='probe'),1)
 // Freiform aus «Zeichnen» (gleicher Knopf wie früher tm:ff)
 ok(await p.evaluate(()=>document.querySelectorAll('#rb [data-t="ff"]').length===1&&!!document.querySelector('#rb [data-t="ff"][data-pb="tm:ff"]')),'Freiform nur einmal');
 // 3. Neues Planblatt über Register Ausgabe
-await p.click('#rb [data-rbtab="5"]');await p.click('#rb [data-rbp="5"] .rbb:has-text("Planblatt")');await p.waitForTimeout(300);// mod:planblatt ein Knopf «Planblatt» (legt die aktuelle Ansicht aufs Blatt)
+await p.click('#blatt');/* mod:aufr Planblatt nur in der Kopfzeile */await p.waitForTimeout(300);// mod:planblatt ein Knopf «Planblatt» (legt die aktuelle Ansicht aufs Blatt)
 ok(await p.evaluate(()=>CAD.M.sheets.length===1&&CAD.viewMode==='layout'),'Neues Planblatt');
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
 // Rechtsklick: Erdgeschoss auf Planblatt

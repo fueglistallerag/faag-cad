@@ -84,11 +84,11 @@ await p.click('#stbar [data-st="viz"]');await W(300);await klick('top');
 // 13. Oben rechts keine Dropdowns mehr, Register Ansicht ohne die Doppelungen
 r=await ev(()=>{const t=document.querySelector('#rb .rbt');return{sel:[...t.querySelectorAll('select')].filter(e=>e.offsetParent).length,ssel:!!t.querySelector('#ssel')}});
 ok(r.sel===0&&!r.ssel,'oben rechts keine Dropdowns/Massstab '+JSON.stringify(r));
-await p.click('#rb [data-rbtab="3"]');await W(200);
-r=await ev(()=>[...document.querySelectorAll('#rb .rbp.on .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()));
+ok(await ev(()=>![...document.querySelectorAll('#rb [data-rbtab]')].some(b=>b.textContent==='Ansicht')),'kein Register Ansicht mehr (mod:aufr)');
+r=await ev(()=>[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()));
 const weg=['Grundriss','Fassade','3D','OG','EG','Nebeneinander','Varianten vergleichen','Haarlinien','Aufbauten als Tabelle','Werkplan 1:50','Visualisierung'];
-ok(!r.some(t=>weg.includes(t)),'Register Ansicht ohne Grundriss/Fassade/3D/Geschoss/Nebeneinander/Haarlinien/Werkplan/Tabelle: '+r.join(', '));
-ok(r.includes('Stifte und Muster')&&r.includes('Detail'),'Register Ansicht: Stifte und Muster, Detail bleiben');
+ok(!r.some(t=>weg.includes(t)),'Leiste ohne Grundriss/Fassade/3D/Geschoss/Nebeneinander/Haarlinien/Werkplan/Tabelle: '+r.join(', '));
+ok(r.includes('Detail')&&r.includes('Schnittlinie'),'Detail und Schnittlinie bleiben (Beschriften › Erzeugen)');
 await p.screenshot({path:'/tmp/st104-register.png',clip:{x:0,y:30,width:1440,height:130}});
 
 // 14. Suchfeld findet die Funktionen der Statusleiste
@@ -97,9 +97,9 @@ ok(await ev(()=>[...document.querySelectorAll('#sfDrop .sfi')].some(e=>/Haarlini
 await p.keyboard.press('Escape');
 
 // 15. Würfel gedreht mit geografischem Norden
-await ev(()=>{CAD.geo={rot:30};CAD.M.nordGeo=true;CAD.refresh()});await W(300);
-ok(await ev(()=>/rotate\(-30\)/.test(document.querySelector('#vcube svg g').getAttribute('transform'))),'Würfel dreht mit dem Grundriss (geografischer Norden)');
-await ev(()=>{CAD.M.nordGeo=false;CAD.geo={rot:0};CAD.refresh()});await W(300);
+await ev(()=>{CAD.planDrehen(30)});await W(300);/* mod:aufr «Plan drehen» statt geografischem Norden */
+ok(await ev(()=>/rotate\(-30\)/.test(document.querySelector('#vcube svg g').getAttribute('transform'))),'Würfel dreht mit dem Grundriss (Plan drehen)');
+await ev(()=>{CAD.planDrehen(0)});await W(300);
 await p.screenshot({path:'/tmp/st104-plan.png'});
 
 console.log(fehler.length?'FEHLER '+fehler.length:'alles ok');

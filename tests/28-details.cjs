@@ -47,7 +47,7 @@ await p.click('[data-pb^="det:D1"]');await p.waitForTimeout(300);await p.click('
 await p.mouse.click(300,700);await p.waitForTimeout(200);
 await p.selectOption('#lvadd','l:EG');await p.click('[data-la="vadd"]');await p.waitForTimeout(500);
 await p.screenshot({path:'/tmp/cadtest-det7.png'});
-const [d]=await Promise.all([p.waitForEvent('download'),(async()=>{await p.click('#exp');await p.click('[data-ex=svg]')})()]);const s=fs.readFileSync(await d.path(),'utf8');fs.writeFileSync('/tmp/cadtest-det.svg',s);
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('#rb [data-rbk="ex:svg"]')/* mod:aufr */]);const s=fs.readFileSync(await d.path(),'utf8');fs.writeFileSync('/tmp/cadtest-det.svg',s);
 ok(/<a href="[^"]+\.svg" data-detlink/.test(s)&&s.includes('data-detref'),'Detailverweis im SVG als Link');
 // Verweis im Grundriss anklicken öffnet Detail
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(500);const ref=p.locator('#svg [data-detref] circle').first();const rb=await ref.boundingBox();await p.mouse.click(rb.x+rb.width/2,rb.y+rb.height/2);await p.waitForTimeout(400);

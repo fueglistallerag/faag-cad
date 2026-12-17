@@ -75,7 +75,7 @@ await p.selectOption('#lsP [data-lssel]','raum');await p.waitForTimeout(150);
 await p.selectOption('#lsP [data-lsblatt]','+');await p.click('#lsP [data-ls="blatt"]');await p.waitForTimeout(500);
 st=await p.evaluate(()=>({vm:CAD.viewMode,t:[...document.querySelectorAll('#svg [data-lstab]')].length,x:CAD.shCur().ltabs[0].x}));
 ok(st.vm==='layout'&&st.t===1,'Tabelle auf dem Blatt '+JSON.stringify(st));
-await p.click('#lsP [data-ls="x"]');await p.waitForTimeout(200);
+await p.click('#lstTabs .x');/* mod:aufr */await p.waitForTimeout(200);
 const bb=await p.locator('#svg [data-lstab] rect').first().boundingBox();
 await p.mouse.move(bb.x+20,bb.y+8);await p.mouse.down();await p.mouse.move(bb.x+120,bb.y+90,{steps:6});await p.mouse.up();await p.waitForTimeout(300);
 const st2=await p.evaluate(()=>CAD.shCur().ltabs[0]);ok(st2.x>st.x+5,'Tabelle verschoben '+st.x+' → '+st2.x+'/'+st2.y);
@@ -92,7 +92,7 @@ await p.locator('#lsP tbody tr').first().click();await p.waitForTimeout(300);ok(
 await p.fill('#cmd','materialliste decken');await p.press('#cmd','Enter');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>CAD.listen.cur==='md'),'Befehl materialliste decken');
 // Entfernen vom Blatt
-await p.click('#lsP [data-ls="x"]');await p.click('#props [data-lsp="del:0"]');await p.waitForTimeout(300);
+await p.click('#lstTabs .x');/* mod:aufr */await p.click('#props [data-lsp="del:0"]');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>!document.querySelector('#svg [data-lstab]')),'vom Blatt genommen');
 // eigene Liste bleibt nach Neuladen (localStorage)
 await p.reload();await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels);await p.waitForTimeout(600);

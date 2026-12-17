@@ -3,8 +3,9 @@ const {oeffnen}=require('./hilfe.cjs');const fs=require('fs'),path=require('path
 const ok=(c,t)=>{if(!c)throw new Error('FEHLER: '+t);console.log('ok',t)};
 (async()=>{const {p,errs,zu}=await oeffnen();
 try{
-// 1. Name eingeben
-await p.click('#tmName');await p.keyboard.type('Christian');await p.click('[data-tmv="setname"]');
+// 1. Name = angemeldeter Benutzer (mod:aufr: keine eigene Abfrage im Verlauf; Prototyp: Datei › Einstellungen)
+ok(!(await p.$('#tmName')),'keine Namensabfrage im Verlauf');
+await p.click('#dmenu');await p.click('#dmenuL [data-dm="einst"]');await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Christian');await p.click('#einstDlg [data-es="ok"]');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>document.querySelector('#tmVu').innerText.includes('Christian')),'Name gesetzt');
 // 2. Raum zeichnen (zwei Klicks)
 await p.keyboard.press('r');await p.mouse.click(1070,200);await p.mouse.click(1150,300);await p.waitForTimeout(300);await p.keyboard.press('Escape');

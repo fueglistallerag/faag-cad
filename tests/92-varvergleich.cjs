@@ -5,8 +5,8 @@ const fail=m=>{errs.push(m);console.log('FEHLER',m)};const ok=(c,m)=>c?console.l
 p.on('pageerror',e=>console.log('STACK',e.stack));
 const knopf=async re=>{const id=await p.evaluate(src=>{const re=new RegExp(src);const b=[...document.querySelectorAll('button')].find(x=>re.test(x.textContent.replace(/­/g,'')));if(!b)return null;b.id=b.id||('k'+Math.random().toString(36).slice(2,8));return '#'+b.id},re.source);if(!id){fail('Knopf fehlt: '+re);return}await p.click(id);await p.waitForTimeout(400)};
 const S=async(x,y)=>{const box=await p.locator('#svg').boundingBox();const q=await p.evaluate(([x,y])=>CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
-// 1) Variante aus diesem Stand (Register Ansicht)
-await knopf(/^Variante aus diesem Stand$/);
+// 1) Variante aus diesem Stand (mod:aufr: Statusleiste › Feld Variante › «+ Variante …», Name-Vorschlag B)
+await p.selectOption('#vsel2','+');await p.waitForSelector('#cfFrage input');await p.click('#cfFrage [data-f="ok"]');await p.waitForTimeout(400);
 let r=await p.evaluate(()=>({av:CAD.M.av,vars:CAD.M.variants}));console.log('Variante',r);ok(r.av==='B'&&r.vars.includes('B'),'Variante B angelegt und aktiv');
 // 2) in B die Ostwand W2 um 1 m nach aussen ziehen (echt mit der Maus)
 await p.keyboard.press('Escape');await p.evaluate(()=>{CAD.pv.cx=6;CAD.pv.cy=3;CAD.pv.s=55;CAD.renderPlan()});

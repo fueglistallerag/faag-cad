@@ -12,7 +12,7 @@ await ev(()=>{const OK=/\.(gif|png|jpe?g|webp|mp4|webm|mov|txt|json|md|docx|pptx
  window.claude={use:async k=>k==='downloads'?{save:async({filename,data})=>{if(window.__mode==='declined')throw {code:'declined'};if(!OK.test(filename))throw {code:'rejected_extension'};
   const bytes=typeof data==='string'?Array.from(new TextEncoder().encode(data)):Array.from(new Uint8Array(await (data.arrayBuffer?data.arrayBuffer():new Blob([data]).arrayBuffer())));window.__saved.push({filename,bytes});return true}}:null}});
 // 1) DXF über das Export-Menü (echte Klicks)
-await p.click('#exp');await p.click('#expm [data-ex="dxf"]');await p.waitForFunction(()=>window.__saved.length>0,null,{timeout:8000});await p.waitForTimeout(100);
+await p.click('#rb [data-rbk="ex:dxf"]');/* mod:aufr */await p.waitForFunction(()=>window.__saved.length>0,null,{timeout:8000});await p.waitForTimeout(100);
 let s=await ev(()=>({f:window.__saved.map(x=>x.filename),b:window.__saved[0].bytes,ans:document.querySelector('#ans').textContent}));
 console.log(JSON.stringify({f:s.f,ans:s.ans}));
 ok(s.f.length===1&&/_grundrisse\.dxf\.zip$/.test(s.f[0]),'DXF als .dxf.zip gespeichert: '+s.f[0]);
@@ -21,7 +21,7 @@ ok(z&&/_grundrisse\.dxf$/.test(z.name)&&z.meth===0&&z.eocd,'ZIP enthält die DXF
 ok(z&&/^0\r\nSECTION/.test(z.data.toString('latin1'))&&/EOF$/.test(z.data.toString('latin1').trim()),'DXF-Inhalt im ZIP vollständig ('+(z&&z.data.length)+' Bytes)');
 ok(/DXF gespeichert/.test(s.ans)&&/Als ZIP gespeichert/.test(s.ans)&&/im ZIP/.test(s.ans),'Hinweis «als ZIP gespeichert (… im ZIP)»');
 // 2) Bild (PNG) aus dem Grundriss: früher nur ein Hinweis, jetzt ein Bild des Blatts
-await ev(()=>{window.__saved=[]});await p.click('#exp');await p.click('#expm [data-ex="png"]');await p.waitForFunction(()=>window.__saved.length>0,null,{timeout:15000});
+await ev(()=>{window.__saved=[]});await p.click('#rb [data-rbk="ex:png"]');await p.waitForFunction(()=>window.__saved.length>0,null,{timeout:15000});
 s=await ev(()=>({f:window.__saved[0].filename,h:window.__saved[0].bytes.slice(0,8),n:window.__saved[0].bytes.length,ans:document.querySelector('#ans').textContent}));
 ok(/\.png$/.test(s.f)&&s.h[0]===0x89&&s.h[1]===0x50&&s.n>5000,'Bild (PNG) aus dem Plan gespeichert: '+s.f+', '+s.n+' Bytes');
 fs.writeFileSync('/tmp/artif-bild.png',Buffer.from(await ev(()=>window.__saved[0].bytes)));

@@ -21,7 +21,7 @@ r=await ev(()=>{const S=CAD.shCur();return{vm:CAD.viewMode,n:CAD.sheets().length
 ok(r.vm==='layout'&&r.n===1&&r.v.join()==='l:EG'&&r.faag,'Planblatt aus dem Grundriss: Blatt mit EG und FAAG-Plankopf '+JSON.stringify(r));
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await p.click('#blatt');await p.waitForTimeout(500);
 ok(await ev(()=>CAD.sheets().length===1&&CAD.viewMode==='layout'),'nochmals aus dem EG: dasselbe Blatt geöffnet, kein zweites');
-await p.click('#rb [data-rbtab="5"]');await p.click('#rb [data-rbp="5"] .rbb:has-text("Planblatt")');await p.waitForTimeout(400);
+await p.click('#blatt');/* mod:aufr */await p.waitForTimeout(400);
 ok(await ev(()=>CAD.sheets().length===2&&CAD.shCur().vps.length===0&&!!document.querySelector('#svg [data-pk3logo]')),'im Planblatt: neues leeres Blatt mit FAAG-Plankopf');
 await ev(()=>{const L=CAD.sheets();CAD.M.sheets=[L[0]];CAD.M.curSheet=L[0].id;CAD.commit();CAD.pbUI()});await p.waitForTimeout(300);
 

@@ -250,7 +250,7 @@ const RK=[['WA','Wand',()=>tool('wall')],['DR','Tür',()=>tool('tuer')],['WN','F
  ['RP','Referenzlinie',()=>tool('refl')],['CM','Bauteil',()=>tool('bauteil')],['GR','Raster',()=>tool('achse')],['LL','Geschoss (Ebene)',()=>{const b=$('#addlv');if(b)b.click()}],
  ['ST','Treppe',()=>tool('treppe')],['EL','Höhenkote',()=>tool('kote')],['DL','Detaillinie',()=>tool('zeichnen')],['SE','Fang einstellen',()=>tool('hilfsl')],['DE','Löschen',()=>{const ids=selIds();if(!ids.length)return C.say('Nichts gewählt.');ids.forEach(C.del);C.sel=null;C.hl.clear();C.commit()}],
  ['SC','Schnitt',()=>tool('schnitt')],['KS','Kurzbefehle',()=>C.say(kurzText())]];
-function vis(){const s=$('#vtpl');if(s){s.value='!e';s.dispatchEvent(new Event('change',{bubbles:true}))}else C.say('Darstellungen: Leiste «Ansicht».')}
+function vis(){const s=$('#vtpl');if(s){s.value='!e';s.dispatchEvent(new Event('change',{bubbles:true}))}else C.say('Darstellungen: Statusleiste unten › «Darstellung».')}/* mod:aufr */
 function zoomAll(){if(C.viewMode==='layout'){C.LPV.fit=false;C.renderPlan()}else{C.fitPlan();C.renderPlan()}}
 const kurzText=()=>'Revit-Kürzel (zwei Tasten kurz nacheinander): '+RK.filter((x,i)=>RK.findIndex(y=>y[1]===x[1])===i).map(x=>x[0]+' '+x[1]).join(' · ');
 C.revitKuerzel=RK.map(x=>[x[0],x[1]]);
@@ -262,20 +262,33 @@ H.keys.unshift((e,k)=>{if(!/^[a-z]$/.test(k)||e.repeat){KB={k:'',t:0};return fal
 document.addEventListener('pointerdown',()=>{KB={k:'',t:0}},true);// Klick dazwischen = keine Folge
 function kbTip(t){let d=$('#pk2kb');if(!d){d=document.createElement('div');d.id='pk2kb';document.body.appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(kbTip.t);kbTip.t=setTimeout(()=>{d.style.display='none'},1400)}
 
-/* =================================================================== e) Projektnorden / geografischer Norden */
+/* =================================================================== e) Plan drehen (mod:aufr) */
+// Christian 17.12.2026: «Es ist einfach klar, wo Norden ist, weil wir Parzellen haben und die Parzelle ist immer oben … Man kann
+// höchstens den Plan kehren.» → kein Schalter «Geografischer Norden» mehr. «Plan drehen» (Rechtsklick in den leeren Plan oder Befehl
+// «plan drehen 20») dreht nur die Bildschirmansicht des Grundrisses (C.M.planRot, Grad, Gegenuhrzeigersinn); Nordpfeil unten rechts
+// und Ansichtswürfel folgen. Planblätter bleiben gerade. Die alte Funktion (Grundriss wie LV95) = «Plan drehen» um die Drehung der
+// Georeferenz: Befehl «geografischer norden» bzw. Klick auf den Nordpfeil, wenn der Plan gerade ist.
 const geoRot=()=>{try{return +(C.geo&&C.geo.rot)||0}catch(e){return 0}};
-function nordSet(geo,quiet){C.M.nordGeo=!!geo;C.VROT=geo?geoRot():0;C.commit();
- if(!quiet)C.say(geo?(geoRot()?'Geografischer Norden: Grundriss gedreht wie LV95 ('+r2(geoRot())+'°). Planblätter bleiben im Projektnorden.':'Projekt ist nicht gedreht (Lage 0°): geografischer Norden = Projektnorden.'):'Projektnorden: Grundriss gerade.')}
-H.refresh.push(()=>{const want=C.M&&C.M.nordGeo?geoRot():0;if(want!==C.VROT){C.VROT=want;if(C.viewMode==='plan')C.renderPlan()}});
-H.start.push(()=>{C.VROT=C.M.nordGeo?geoRot():0});
-H.planDraw.push(lv=>{const r=geoRot();if(!r&&!C.M.nordGeo)return'';const W=C.svg.clientWidth,Hd=C.svg.clientHeight,cx=W-44,cy=Hd-92,R=15;
- // Richtung geografisch Nord am Bildschirm
+const rotNorm=a=>{a=((+a||0)%360+360)%360;if(a>180)a-=360;return Math.round(a*100)/100};
+const planRot=()=>+(C.M&&C.M.planRot)||0;
+function altNord(){const M=C.M;if(M&&M.nordGeo!==undefined){if(M.nordGeo&&M.planRot===undefined)M.planRot=rotNorm(geoRot());delete M.nordGeo}}
+function planDrehen(a,quiet){a=rotNorm(a);C.M.planRot=a||undefined;if(!a)delete C.M.planRot;C.VROT=a;C.commit();
+ const t=a?'Plan gedreht um '+r2(a)+'° (nur die Ansicht; Nordpfeil und Würfel folgen, Planblätter bleiben gerade). «plan gerade» stellt zurück.':'Plan gerade (Parzelle oben = Norden).';if(!quiet)C.say(t);return t}
+async function planDrehenFrage(){const v=await C.frage('Plan drehen um … Grad (Gegenuhrzeigersinn, 0 = gerade, Parzelle oben = Norden):',{wert:String(r2(planRot())),ok:'Drehen'});
+ if(v==null)return;const n=parseFloat(String(v).replace(',','.').replace(/[^\d.\-]/g,''));if(!isFinite(n))return C.say('Bitte eine Zahl in Grad eingeben, z.B. 20.');planDrehen(n)}
+C.planDrehen=planDrehen;C.planDrehenFrage=planDrehenFrage;Object.defineProperty(C,'planRot',{get:planRot,configurable:true});
+H.refresh.push(()=>{altNord();const want=planRot();if(want!==C.VROT){C.VROT=want;if(C.viewMode==='plan')C.renderPlan()}});
+H.start.push(()=>{altNord();C.VROT=planRot()});
+// Rechtsklick in den leeren Plan (mod/kontext.js, HOOKS.ctxLeer)
+(H.ctxLeer=H.ctxLeer||[]).push(()=>C.viewMode!=='plan'?[]:[{t:'Plan drehen …',f:planDrehenFrage},...(planRot()?[{t:'Plan gerade',f:()=>planDrehen(0)}]:[])]);
+H.planDraw.push(lv=>{const r=geoRot(),pr=planRot();if(!r&&!pr)return'';const W=C.svg.clientWidth,Hd=C.svg.clientHeight,cx=W-44,cy=Hd-92,R=15;
+ // Richtung Norden am Bildschirm (Georeferenz und Drehung des Plans)
  const a=C.W2S([0,0]),b=C.W2S([Math.sin(r*DEG),Math.cos(r*DEG)]),u=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(u[0],u[1])||1,d=[u[0]/l,u[1]/l];
- const tip=[cx+d[0]*R,cy+d[1]*R],n=[-d[1],d[0]];
- return`<g class="hint" data-pk2nord="1" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="${R+5}" fill="#fff" fill-opacity=".9" stroke="#8a96a3" stroke-width="1"/>`+
+ const tip=[cx+d[0]*R,cy+d[1]*R],n=[-d[1],d[0]],ang=Math.round(Math.atan2(d[0],-d[1])/DEG*100)/100;
+ return`<g class="hint" data-pk2nord="1" data-nordwinkel="${ang}" style="cursor:pointer"><title>${pr?'Plan gedreht um '+r2(pr)+'° – klicken: Plan gerade':'Norden – klicken: Plan nach Norden drehen'}</title><circle cx="${cx}" cy="${cy}" r="${R+5}" fill="#fff" fill-opacity=".9" stroke="#8a96a3" stroke-width="1"/>`+
   `<path d="M${tip[0]} ${tip[1]}L${cx+n[0]*5-d[0]*8} ${cy+n[1]*5-d[1]*8}L${cx-d[0]*3} ${cy-d[1]*3}L${cx-n[0]*5-d[0]*8} ${cy-n[1]*5-d[1]*8}Z" fill="#c0392b"/>`+
-  `<text x="${cx}" y="${cy+R+17}" text-anchor="middle" font-size="10" font-family="${C.FONT}" fill="#333">${C.M.nordGeo?'Geogr. Norden':'Projektnorden'}</text></g>`});
-H.down.unshift((e)=>{const t=e.target&&e.target.closest&&e.target.closest('[data-pk2nord]');if(!t||e.button!==0)return false;nordSet(!C.M.nordGeo);return true});
+  `<text x="${cx}" y="${cy+R+17}" text-anchor="middle" font-size="10" font-family="${C.FONT}" fill="#333">${pr?'Plan '+r2(pr)+'°':'Norden'}</text></g>`});
+H.down.unshift((e)=>{const t=e.target&&e.target.closest&&e.target.closest('[data-pk2nord]');if(!t||e.button!==0)return false;planDrehen(planRot()?0:geoRot());return true});
 
 /* =================================================================== f) Referenzlinien */
 C.XK.push({k:'refl',pre:'RL',name:'Referenzlinien'});
@@ -310,15 +323,16 @@ $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-pk2rdel
 
 /* =================================================================== Leiste, Befehle, Projektbrowser */
 C.RB.extra.push(()=>({tab:'Ausgabe',group:'Export',icon:'<path d="M5 3h10l4 4v14H5z"/><path d="M8 12h8M8 16h8M8 8h4"/>',label:'Exportprofile AP/BP/VP',run(){exDlg()}}));
-C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<path d="M4 20L20 4"/><path d="M4 14l6 6M9 9l6 6" stroke-width="2.5"/>',label:'Stifte und Muster',run(){stDlg()}}));
-C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<circle cx="12" cy="12" r="9"/><path d="M12 4l3 9h-6z" fill="currentColor"/>',label:'Geografischer Norden',run(){nordSet(!C.M.nordGeo)},on:()=>!!(C.M&&C.M.nordGeo)}));
+C.stifteDlg=stDlg;// mod:aufr Stifte und Muster: Datei › Einstellungen: Büro (mod/btypen.js), Befehl «stifte»; Schalter «Geografischer Norden» → «Plan drehen»
 H.commands.push(s=>{let m;
  if(/^(stifte|stifttabelle|linienstile|füllmuster|muster)$/.test(s)){stDlg(/linien/.test(s)?'linien':/muster/.test(s)?'muster':'stifte');return'Stifte und Muster geöffnet.'}
  if(/^(export ?profile?|exportprofile)$/.test(s)){exDlg();return'Exportprofile geöffnet.'}
  if((m=s.match(/^(?:pdf\s+)?(ap|bp|vp)(?:\s+(alle))?$/))){const id=m[1].toUpperCase();profPdf(id,m[2]?'alle':C.viewMode==='layout'?'blatt':'ansicht').then(r=>C.say(r));return'PDF '+id+' wird erstellt …'}
  if(/^(dxf|dwg) (mumz|pror|mumz pror)$/.test(s)||/^mumz( pror)?$/.test(s)){dxfExport().then(r=>C.say(r));return'DXF MuMZ ProR wird erstellt …'}
- if(/^(geo(grafisch(er)?)? ?nord(en)?|nord geo)$/.test(s)){nordSet(true,true);return geoRot()?'Geografischer Norden ('+r2(geoRot())+'°).':'Projekt ist nicht gedreht: geografischer Norden = Projektnorden.'}
- if(/^(projekt ?nord(en)?|nord projekt)$/.test(s)){nordSet(false,true);return'Projektnorden: Grundriss gerade.'}
+ // mod:aufr Plan drehen
+ if((m=s.match(/^(?:plan|grundriss|ansicht) (?:drehen|kehren)(?: um)?(?:\s+(-?\d+(?:[.,]\d+)?)\s*°?)?$/))){if(m[1]==null){setTimeout(planDrehenFrage,0);return'Plan drehen: Winkel eingeben.'}return planDrehen(parseFloat(m[1].replace(',','.')),true)}
+ if(/^(plan (gerade|zurück|nicht drehen)|projekt ?nord(en)?|nord projekt)$/.test(s))return planDrehen(0,true);
+ if(/^(geo(grafisch(er)?)? ?nord(en)?|nord geo|plan nach norden)$/.test(s))return geoRot()?planDrehen(geoRot(),true):'Die Georeferenz ist nicht gedreht: Parzelle oben = Norden, der Plan steht schon richtig.';
  if(/^(kurzbefehle|tastenkürzel|revit kürzel|kürzel)$/.test(s))return kurzText();
  if(/^(neuer index|index neu)$/.test(s)){const S=C.viewMode==='layout'&&C.shCur();if(!S)return'Zuerst ein Planblatt öffnen.';const i=neuerIndex(S,'');C.renderProps();return'Index '+i+' am '+heute()+'.'}
  if((m=s.match(/^(?:plankopf|vorlage) (faag|a3 hoch|a4|nur a4|präsentation)$/))){const S=C.viewMode==='layout'&&C.shCur();if(!S)return'Zuerst ein Planblatt öffnen.';applyVorl(S,{faag:'faag','a3 hoch':'a3h',a4:'a4','nur a4':'a4','präsentation':'praes'}[m[1]]);return'Vorlage gesetzt.'}

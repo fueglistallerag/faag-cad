@@ -70,7 +70,7 @@ ok(q.G.ntri<=6000&&q.G.ol>=1&&q.G.sku==='27267000','IFC: vereinfacht, Umriss von
 await p.click('#apl [data-apl="cadok:0"]');await p.waitForTimeout(400);
 const sp=await p.evaluate(()=>{const P=CAD.sanitas.items().find(x=>x.typ==='showerpipe');return{cad:!!P.cad,w:P.w,d:P.d,uk:CAD.sanitas.uk(P),hs:P.hs}});console.log(JSON.stringify(sp));
 ok(sp.cad&&Math.abs(sp.uk-.852)<.01,'Showerpipe: CAD übernommen, Thermostat auf 1.10 m (UK '+sp.uk+')');
-await p.click('#apl [data-apl="x"]');await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);await p.evaluate(()=>{const C=CAD;C.pv.cx=4.95;C.pv.cy=6.25;C.pv.s=125;C.renderPlan()});
+await p.click('#lstTabs .x');/* mod:aufr */await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);await p.evaluate(()=>{const C=CAD;C.pv.cx=4.95;C.pv.cy=6.25;C.pv.s=125;C.renderPlan()});
 ok(await p.evaluate(()=>document.querySelectorAll('#svg [data-apatt]').length)>=1,'Umriss der Showerpipe im Plan (gestrichelt, über der Schnitthöhe)');
 await p.screenshot({path:'/tmp/ap-plan2.png'});
 /* ---------- 4. 3D ---------- */
@@ -87,7 +87,7 @@ let [d]=await Promise.all([p.waitForEvent('download'),p.click('#apl [data-apl="c
 ok(/^﻿?BKP;Geschoss;Raum;Typ/.test(csv)&&/251;OG;Bad;Showerpipe;6410 556\.501\.000/.test(csv),'CSV: BKP 251, Raum, Typ, Art.-Nr.');
 [d]=await Promise.all([p.waitForEvent('download'),p.click('#apl [data-apl="bz"]')]);const js=JSON.parse(fs.readFileSync(await d.path(),'utf8'));
 ok(js.format==='bauzentro-kv-1'&&js.positionen.length===4&&js.total===1602.5&&js.positionen.every(x=>x.bkp==='251'),'BAUZENTRO: 4 Positionen BKP 251, Total 1602.50');
-const kz=true;if(kz){if(!await p.$('#lstTabs:visible'))await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');/* mod:register Listen offen → Reiter wechseln */await p.click('#lstTabs [data-lst="kosten"]');await p.waitForTimeout(500);const kt=await p.evaluate(()=>(document.querySelector('#axp')||{}).textContent||'');ok(/251/.test(kt)&&/Sanitärapparat/.test(kt),'Kosten nach BKP enthalten die Apparate (BKP 251)');const x=await p.$('#axp [data-ax="close"]');if(x)await x.click()}
+const kz=true;if(kz){if(!await p.$('#lstTabs:visible'))await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');/* mod:register Listen offen → Reiter wechseln */await p.click('#lstTabs [data-lst="kosten"]');await p.waitForTimeout(500);const kt=await p.evaluate(()=>(document.querySelector('#axp')||{}).textContent||'');ok(/251/.test(kt)&&/Sanitärapparat/.test(kt),'Kosten nach BKP enthalten die Apparate (BKP 251)');if(await p.isVisible('#lstTabs'))await p.click('#lstTabs .x')/* mod:aufr eine Kopfzeile */}
 // Produktseite: im Test gesperrt → klare Meldung
 await p.evaluate(()=>{const C=CAD,e=C.M.symb.find(e=>e.ap&&C.sanitas.prod(e.ap).typ==='lavabo');C.select(e.id)});await p.waitForTimeout(200);
 const nE=errs.length;await p.click('[data-apa="web"]');await p.waitForFunction(()=>/nicht abrufen/.test(document.querySelector('#ans').textContent),null,{timeout:15000});await p.waitForTimeout(300);

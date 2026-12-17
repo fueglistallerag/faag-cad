@@ -38,6 +38,11 @@ body.lstOn #lsP,body.lstOn #mgp,body.lstOn #apl,body.lstOn #axp:has(.axh [data-t
 #impx [data-ix="ref"]{display:none}
 /* Export-Menü der Kopfzeile: nur was rausgeht (Laden → Import, Kosten-CSV → Listen, BCF → Zusammenarbeit mit Externen) */
 #expm [data-axe="kcsv"],#expm [data-axe="laden"],#expm [data-axe="bcf"],#expm [data-imp]{display:none!important}
+/* mod:aufr Kopfzeile ohne «Export ▾»: Register Export ist der einzige Ort (das Menü #expm bleibt unsichtbar als Quelle der Knöpfe) */
+header #exp{display:none!important}#expm.on{display:none!important}
+/* mod:aufr Listen: nur die Registerleiste oben (mit ×), nicht noch die eigene Kopfzeile jeder Liste darunter */
+body.lstOn #lsP,body.lstOn #mgp,body.lstOn #apl,body.lstOn #axp:has(.axh [data-tab="kosten"].on){bottom:38px!important}/* Statusleiste frei */
+body.lstOn #lsP>.lsh,body.lstOn #mgp>.mgh,body.lstOn #apl>.aph,body.lstOn #axp:has(.axh [data-tab="kosten"].on)>.axh{display:none!important}
 /* Beschriftung */
 #bsxMenu{min-width:250px}#bsxMenu label{color:var(--ink,#111);font-size:12.5px;justify-content:flex-start}#bsxMenu label em{margin-left:auto;font-style:normal;font-size:10.5px;color:#8a96a3}
 #bsxMenu label.hand em{color:#b06d00}#bsxMenu .bsxk{padding:2px 10px 4px;font-size:11px;color:var(--leise,#667)}
@@ -184,3 +189,5 @@ C.beschriftung={KAT,isOn,auto,offen:menuAuf,zu:menuZu,set(k,v){const M=C.M,key=v
 H.commands.push(s=>{const m=s.match(/^(massketten|masse|fensterbeschriftung|raumnamen?|raumstempel|baubeschrieb|koten|texte|achsen|wolken) (aus|ein)(blenden)?$/);if(!m)return null;
  const k={massketten:'mass',masse:'mass',fensterbeschriftung:'oeff',raumname:'rname',raumnamen:'rname',raumstempel:'rstempel',baubeschrieb:'bb',koten:'koten',texte:'texte',achsen:'achsen',wolken:'wolken'}[m[1]];
  C.beschriftung.set(k,m[2]==='ein');return (KAT.find(x=>x[0]===k)||[,k])[1]+' '+(m[2]==='ein'?'eingeblendet':'ausgeblendet')+' ('+ortName()+'). Beschriften › Beschriftung › «Automatisch» setzt zurück.'});
+// mod:aufr Ctrl+P = Drucken / PDF (wie bisher über Export › Drucken; die Kopfzeile hat kein «Export ▾» mehr)
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='p'){const b=document.querySelector('#expm [data-ex="print"]');if(!b)return;e.preventDefault();e.stopPropagation();b.click()}},true);

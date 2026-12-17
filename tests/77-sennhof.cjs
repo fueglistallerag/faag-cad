@@ -90,7 +90,7 @@ const sum=await p.evaluate(()=>document.querySelector('#apl [data-apsum]').textC
 ok(sum==='3602.00','Summe im Plan mit Zubehör CHF 3602.00 (Papierhalter noch nicht im Plan)');
 const pid=await p.evaluate(()=>CAD.sanitas.items().find(P=>P.pos===170).id);
 ok(await p.locator(`#apl [data-apl="setz:${pid}"]`).count()===1,'Papierhalter: Knopf «Setzen» unter «Noch nicht im Plan»');
-await p.click(`#apl [data-apl="setz:${pid}"]`);await p.click('#apl [data-apl="x"]');await zoom(4.95,6.25,150);await klick([5.85,7.3]);
+await p.click(`#apl [data-apl="setz:${pid}"]`);await p.click('#lstTabs .x');/* mod:aufr */await zoom(4.95,6.25,150);await klick([5.85,7.3]);
 ok(await p.evaluate(pid=>CAD.M.symb.some(e=>e.ap===pid),pid),'Papierhalter per Klick gesetzt');
 await p.evaluate(()=>CAD.select(null));await p.waitForTimeout(150);await p.screenshot({path:'/tmp/sennhof-plan-eg2.png'});
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);await zoom(4.95,6.25,150);await p.screenshot({path:'/tmp/sennhof-plan-og.png'});

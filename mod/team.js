@@ -89,7 +89,9 @@ function download(name,text,type='application/json'){return C.dl(name,text,type)
 
 /* ---------- Verlauf ---------- */
 let H={entries:[]},lastRec=null,pendingLabel=null,applying=false;
-let USER='';try{USER=localStorage.getItem('bzcad-user')||''}catch(e){}
+let USER0='';try{USER0=localStorage.getItem('bzcad-user')||''}catch(e){}
+// mod:aufr Name für Verlauf/Team = angemeldeter Benutzer (C.benutzer, aus BAUZENTRO; Prototyp: Datei › Einstellungen) – keine eigene Abfrage mehr
+const who=()=>{try{const b=C.benutzer;if(b&&b.name)return b.name}catch(e){}return USER0};
 try{H=JSON.parse(localStorage.getItem('bzcad-verlauf'))||{entries:[]}}catch(e){H={entries:[]}}
 let FOTOS={};try{FOTOS=JSON.parse(localStorage.getItem('bzcad-fotos'))||{}}catch(e){}
 const MAXE=40,MAXS=25;
@@ -132,22 +134,20 @@ function diffText(items,meta){const parts=[],grp=new Map();
  for(const m of meta)parts.push((METAN[m]||'Einstellungen')+' geändert');
  const u=[...new Set(parts)];return u.length>3?u.slice(0,3).join(', ')+' …':u.join(', ')}
 function record(){const s=C.lastSnap;if(!s||(s===lastRec&&!pendingLabel))return;const prev=lastRec;lastRec=s;
- if(prev===null){if(!H.entries.length||H.entries[H.entries.length-1].snap!==s){H.entries.push({id:rid(),t:Date.now(),user:USER||'Unbekannt',desc:H.entries.length?'Stand beim Öffnen':'Projekt geöffnet',snap:s});saveH()}renderVl();return}
+ if(prev===null){if(!H.entries.length||H.entries[H.entries.length-1].snap!==s){H.entries.push({id:rid(),t:Date.now(),user:(who()||'Unbekannt'),desc:H.entries.length?'Stand beim Öffnen':'Projekt geöffnet',snap:s});saveH()}renderVl();return}
  let A,B;try{A=JSON.parse(prev);B=JSON.parse(s)}catch(e){return}
  const d=diff(A,B);const label=pendingLabel;pendingLabel=null;
  if(!d.items.length&&!d.meta.length&&!label){const L=H.entries[H.entries.length-1];if(L){L.snap=s;saveH()}return}
- const e={id:rid(),t:Date.now(),user:USER||'Unbekannt',desc:label||d.text||'geändert',snap:s};H.entries.push(e);saveH();renderVl();
+ const e={id:rid(),t:Date.now(),user:(who()||'Unbekannt'),desc:label||d.text||'geändert',snap:s};H.entries.push(e);saveH();renderVl();
  if(LIVE)liveSend(d,B,e)}
 function renderVl(){const u=$('#tmVu'),l=$('#tmVl');if(!u||!l)return;
- u.innerHTML=USER?`<div class="sub" style="font-size:11px;color:var(--leise)">Du arbeitest als <b>${esc(USER)}</b> · <a href="#" data-tmv="name">ändern</a>${LIVE?' · <b style="color:var(--ok)">Live</b>'+(PEERS.size?' mit '+esc([...PEERS.values()].join(', ')):''):''}</div>`:`<div class="tmuser"><input id="tmName" placeholder="Dein Name (für den Verlauf)"><button class="ib" data-tmv="setname">OK</button></div>`;
+ const USER=who();u.innerHTML=USER?`<div class="sub" style="font-size:11px;color:var(--leise)" title="Angemeldeter Benutzer aus BAUZENTRO (Prototyp: Datei › Einstellungen)">Du arbeitest als <b>${esc(USER)}</b>${LIVE?' · <b style="color:var(--ok)">Live</b>'+(PEERS.size?' mit '+esc([...PEERS.values()].join(', ')):''):''}</div>`:`<div class="sub" style="font-size:11px;color:var(--leise)">Nicht angemeldet – Name kommt aus BAUZENTRO (Prototyp: <a href="#" data-tmv="einst">Datei › Einstellungen</a>)${LIVE?' · <b style="color:var(--ok)">Live</b>':''}</div>`;
  l.innerHTML=H.entries.slice().reverse().map(e=>`<div class="e${VSEL===e.id?' on':''}" data-tme="${e.id}" title="${esc(datum(e.t))}"><span>${zeit(e.t)}</span><div><b>${esc(e.user)}</b> ${esc(e.desc)}</div></div>`).join('')||'<div class="e"><span></span><div>Noch keine Änderungen.</div></div>'}
 let VSEL=null;
 $('#side').addEventListener('click',e=>{const t=e.target.closest('[data-tmv],[data-tme]');if(!t)return;e.preventDefault();
  if(t.dataset.tme){VSEL=t.dataset.tme;showPanel('verlauf');renderVl();return}
- const a=t.dataset.tmv;if(a==='name'){USER='';renderVl();setTimeout(()=>$('#tmName')&&$('#tmName').focus(),0)}
- if(a==='setname')setName($('#tmName').value)});
-$('#side').addEventListener('keydown',e=>{if(e.target.id==='tmName'&&e.key==='Enter'){e.preventDefault();e.stopPropagation();setName(e.target.value)}});
-function setName(v){v=String(v||'').trim();if(!v)return;USER=v.slice(0,40);try{localStorage.setItem('bzcad-user',USER)}catch(e){}renderVl();C.say('Verlauf: Änderungen werden ab jetzt mit «'+USER+'» vermerkt.')}
+ const a=t.dataset.tmv;if(a==='einst'&&C.einstellungen)C.einstellungen()});// mod:aufr
+function setName(v){v=String(v||'').trim();if(!v)return;USER0=v.slice(0,40);try{localStorage.setItem('bzcad-user',USER0)}catch(e){}renderVl();C.say('Verlauf: Änderungen werden ab jetzt mit «'+USER0+'» vermerkt.')}
 function entryById(id){return H.entries.find(e=>e.id===id)}
 function gotoEntry(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein Abbild mehr gespeichert (nur die letzten '+MAXS+').');
  C.setModel(JSON.parse(e.snap));C.sel=null;pendingLabel='Zurück auf Stand '+zeit(e.t)+' ('+e.desc+')';C.commit();C.say('Stand von '+datum(e.t)+' wiederhergestellt. Ctrl+Z holt den vorherigen Stand zurück.')}
@@ -170,7 +170,7 @@ function verlaufPanel(){const e=VSEL&&entryById(VSEL);
 
 /* ---------- Datei, Zusammenführen ---------- */
 function usedFotos(m){const r={};for(const k of C.KINDS)for(const e of ((m.store||{})[k]||[]))for(const f of e.fotos||[])if(FOTOS[f.id])r[f.id]=FOTOS[f.id];return r}
-function fileData(){const m=JSON.parse(C.snap());return {format:'bzcad',version:1,gespeichert:new Date().toISOString(),von:USER||'Unbekannt',model:m,verlauf:H.entries,fotos:usedFotos(m)}}
+function fileData(){const m=JSON.parse(C.snap());return {format:'bzcad',version:1,gespeichert:new Date().toISOString(),von:(who()||'Unbekannt'),model:m,verlauf:H.entries,fotos:usedFotos(m)}}
 function saveFile(){const P=C.pkGet?C.pkGet():{};const nm=((P.projnr||P.projekt||'projekt')+'').replace(/[^\wäöüÄÖÜ.-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.bzcad';
  download(nm,JSON.stringify(fileData()));C.say('Projekt gespeichert: '+nm+' (mit Verlauf und Fotos). Weitergeben und später mit «Zusammenführen» wieder übernehmen.');return nm}
 function parseFile(txt){const d=JSON.parse(txt);if(d&&d.format==='bzcad'&&d.model)return d;if(d&&d.levels)return {format:'bzcad',model:d,verlauf:[],von:'?'};throw new Error('Keine BAUZENTRO-CAD-Datei.')}
@@ -212,13 +212,13 @@ function confChoose(i,w){const c=CONF[i];if(!c||c.w===w)return;c.w=w;const x=w==
 /* ---------- Live-Abgleich zwischen Tabs ---------- */
 let LIVE=false,BC=null,WAIT=false;const TAB=rid(),PEERS=new Map();
 function setLive(on){LIVE=on;$('#tmLiveSt').textContent=on?'ein':'aus';
- if(on){if(typeof BroadcastChannel==='undefined'){LIVE=false;return C.say('Dieser Browser kann keinen Live-Abgleich zwischen Tabs.')}BC=new BroadcastChannel('bzcad-live');BC.onmessage=ev=>liveRecv(ev.data);WAIT=true;BC.postMessage({typ:'hallo',from:TAB,user:USER||'Unbekannt'});setTimeout(()=>{WAIT=false},1500);C.say('Live-Abgleich ein: Änderungen gehen sofort an andere Tabs mit Live-Abgleich (nur geänderte Bauteile). Mit Server später auch zwischen Computern.')}
+ if(on){if(typeof BroadcastChannel==='undefined'){LIVE=false;return C.say('Dieser Browser kann keinen Live-Abgleich zwischen Tabs.')}BC=new BroadcastChannel('bzcad-live');BC.onmessage=ev=>liveRecv(ev.data);WAIT=true;BC.postMessage({typ:'hallo',from:TAB,user:(who()||'Unbekannt')});setTimeout(()=>{WAIT=false},1500);C.say('Live-Abgleich ein: Änderungen gehen sofort an andere Tabs mit Live-Abgleich (nur geänderte Bauteile). Mit Server später auch zwischen Computern.')}
  else{if(BC){BC.postMessage({typ:'tschuess',from:TAB});BC.close()}BC=null;PEERS.clear();C.say('Live-Abgleich aus.')}
  renderVl();if(PANEL==='verlauf')C.refresh(false)}
 function liveSend(d,B,e){if(!BC)return;const ops=d.items.map(i=>({k:i.k,key:i.key,el:i.op==='weg'?null:i.el}));const meta=d.meta.map(k=>B[k]===undefined?{k,del:1}:{k,v:B[k]});
- BC.postMessage({typ:'ops',from:TAB,user:USER||'Unbekannt',desc:e.desc,ops,meta})}
+ BC.postMessage({typ:'ops',from:TAB,user:(who()||'Unbekannt'),desc:e.desc,ops,meta})}
 function liveRecv(m){if(!m||m.from===TAB)return;
- if(m.typ==='hallo'){PEERS.set(m.from,m.user);BC.postMessage({typ:'stand',from:TAB,to:m.from,user:USER||'Unbekannt',snap:C.snap()});renderVl();C.say(m.user+' arbeitet jetzt live mit.');return}
+ if(m.typ==='hallo'){PEERS.set(m.from,m.user);BC.postMessage({typ:'stand',from:TAB,to:m.from,user:(who()||'Unbekannt'),snap:C.snap()});renderVl();C.say(m.user+' arbeitet jetzt live mit.');return}
  if(m.typ==='tschuess'){PEERS.delete(m.from);renderVl();return}
  if(m.typ==='stand'){PEERS.set(m.from,m.user);if(m.to===TAB&&WAIT){WAIT=false;C.undoS.push(C.lastSnap);C.setModel(JSON.parse(m.snap));C.sel=null;C.lastSnap=C.snap();pendingLabel='Live-Stand von '+m.user+' übernommen';H.entries.push({id:rid(),t:Date.now(),user:m.user,desc:pendingLabel,snap:C.lastSnap});pendingLabel=null;lastRec=C.lastSnap;saveH();C.save();C.refresh(true)}renderVl();return}
  if(m.typ==='ops'){PEERS.set(m.from,m.user);const M=C.M;
@@ -255,7 +255,7 @@ function ifcText(){if(typeof C.ifcText==='function')return C.ifcText();// liefer
   if(els.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${st})`);if(sp.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${st},(${sp.join(',')}))`)}
  if(sts.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${bld},(${sts.join(',')}))`);
  const now=new Date().toISOString().slice(0,19);
- const txt=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('modell.ifc','${now}',(${S(USER||'')}),(''),'BAUZENTRO CAD','BAUZENTRO CAD Prototyp','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+ const txt=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('modell.ifc','${now}',(${S(who()||'')}),(''),'BAUZENTRO CAD','BAUZENTRO CAD Prototyp','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
  ifcText.last={waende:nW,raeume:nR,freiformen:nF};return txt}
 
 /* ---------- Schnittstelle window.CAD.api ---------- */
@@ -375,17 +375,17 @@ function aufMake(){const N=AUF.neu,L=N.l.map(parseMass);if(L.some(v=>v==null||v<
  else{if(L.length<3)return aufMsg('Mindestens zwei Masse (Rechteck) oder drei Wände.');let p=[0,0],a=0;poly=[[0,0]];for(let i=0;i<L.length;i++){if(i)a+=N.d[i]==='l'?Math.PI/2:-Math.PI/2;p=[p[0]+Math.round(Math.cos(a))*L[i],p[1]+Math.round(Math.sin(a))*L[i]];poly.push(p)}
   const gap=Math.hypot(p[0],p[1]);if(gap>.05)return aufMsg('Der Raum schliesst nicht (Lücke '+Math.round(gap*100)+' cm). Masse oder Richtungen prüfen; die letzte Wand führt zurück zum Anfang.');poly.pop()}
  const lv=C.M.cur,e=C.extents(lv),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=e?e[2]+1.5:0,y1=e?e[3]:6;poly=poly.map(q=>[+(q[0]-Math.min(...xs)+x0).toFixed(4),+(q[1]-Math.max(...ys)+y1).toFixed(4)]);
- const r=C.addRoom(lv,poly,N.name||C.nextName(lv),N.nutz,'auto');if(!r)return aufMsg('Raum zu klein.');r.aufmass={t:Date.now(),user:USER||'Unbekannt',werte:poly.map((p,i)=>+Math.hypot(poly[(i+1)%poly.length][0]-p[0],poly[(i+1)%poly.length][1]-p[1]).toFixed(3))};
+ const r=C.addRoom(lv,poly,N.name||C.nextName(lv),N.nutz,'auto');if(!r)return aufMsg('Raum zu klein.');r.aufmass={t:Date.now(),user:(who()||'Unbekannt'),werte:poly.map((p,i)=>+Math.hypot(poly[(i+1)%poly.length][0]-p[0],poly[(i+1)%poly.length][1]-p[1]).toFixed(3))};
  pendingLabel='Raum '+(r.name||r.id)+' aus Aufmass erzeugt';C.commit();AUF={step:'mess',rid:r.id};renderAuf();aufMsg('Raum «'+(r.name||r.id)+'» erzeugt, rechts neben dem Haus. Im Grundriss an den richtigen Ort ziehen.')}
 function aufSave(fit){const r=C.M.rooms.find(x=>x.id===AUF.rid);if(!r)return;const E=roomEdges(r),v=AUF.werte.map(parseMass);if(v.every(x=>x==null))return aufMsg('Noch keine Masse eingegeben.');
- r.aufmass={t:Date.now(),user:USER||'Unbekannt',werte:v.map(x=>x==null?null:+x.toFixed(3))};let t='Masse für '+(r.name||r.id)+' gespeichert.';
+ r.aufmass={t:Date.now(),user:(who()||'Unbekannt'),werte:v.map(x=>x==null?null:+x.toFixed(3))};let t='Masse für '+(r.name||r.id)+' gespeichert.';
  if(fit){const ax=[[],[]];E.forEach((e,i)=>{if(v[i]!=null)ax[e.ax].push(v[i])});let n=0;for(const a of [0,1])if(ax[a].length){C.resizeRoom(r,a,ax[a].reduce((s,x)=>s+x,0)/ax[a].length);n++}if(n){C.refitRooms=true;t='Plan von '+(r.name||r.id)+' auf die Messwerte angepasst (Mittel gegenüberliegender Wände); die Wände sind mitgewandert.'}}
  pendingLabel=(fit?'Raum '+(r.name||r.id)+' auf Aufmass angepasst':'Raum '+(r.name||r.id)+' aufgemessen');C.commit();AUF.werte=null;renderAuf();aufMsg(t)}
 function saveFotos(){try{localStorage.setItem('bzcad-fotos',JSON.stringify(FOTOS));return true}catch(e){return false}}
 function addFoto(file,wand){const r=C.M.rooms.find(x=>x.id===AUF.rid);if(!r||!file)return;const img=new Image(),u=URL.createObjectURL(file);
  img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
   const id='P'+rid();FOTOS[id]=c.toDataURL('image/jpeg',.72);if(!saveFotos()){delete FOTOS[id];return aufMsg('Browser-Speicher voll – Projekt speichern und ältere Fotos entfernen.')}
-  r.fotos=(r.fotos||[]).concat({id,wand:wand==='r'?null:+wand,t:Date.now(),user:USER||'Unbekannt'});pendingLabel='Foto an '+(r.name||r.id)+(wand==='r'?'':' Wand '+(+wand+1))+' angehängt';C.commit();renderAuf();aufMsg('Foto angehängt.')};
+  r.fotos=(r.fotos||[]).concat({id,wand:wand==='r'?null:+wand,t:Date.now(),user:(who()||'Unbekannt')});pendingLabel='Foto an '+(r.name||r.id)+(wand==='r'?'':' Wand '+(+wand+1))+' angehängt';C.commit();renderAuf();aufMsg('Foto angehängt.')};
  img.onerror=()=>aufMsg('Bild nicht lesbar.');img.src=u}
 $('#tmAuf').addEventListener('click',e=>{const b=e.target.closest('[data-au]');if(!b)return;const a=b.dataset.au;
  if(a==='zu')return aufClose();if(a==='back'){AUF={step:'raum'};return renderAuf()}

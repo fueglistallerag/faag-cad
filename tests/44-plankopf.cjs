@@ -54,7 +54,7 @@ fs.writeFileSync('/tmp/pk-blatt.svg',await ev(()=>`<svg xmlns="http://www.w3.org
 
 // 4) PDF über Export-Menü, ohne Druckdialog
 await ev(()=>{window.print=()=>{window.__gedruckt=1}});
-let [d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),(async()=>{await p.click('#exp');await p.click('[data-pkx="pdf"]')})()]);
+let [d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click('#rb [data-rbk="ex:pdf"]')/* mod:aufr */]);
 let pd=fs.readFileSync(await d.path());fs.writeFileSync('/tmp/pk-blatt.pdf',pd);
 ok(pd.slice(0,4).toString()==='%PDF'&&!(await ev(()=>window.__gedruckt)),'Blatt-PDF ohne Druckdialog ('+pd.length+' B, '+d.suggestedFilename()+')');
 // Schraffuren: Pattern ersetzt durch Linien mit Clip
@@ -62,7 +62,7 @@ r=await ev(()=>{const b=document.createElement('div');b.style.cssText='position:
 ok(r.vor>0&&r.n>0&&r.nach===0&&r.cl===r.n,'Schraffuren umgewandelt '+JSON.stringify(r));
 // Grundriss ohne Blatt
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);await ev(()=>{CAD.sel=CAD.M.walls[0].id;CAD.renderPlan()});
-[d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),(async()=>{await p.click('#exp');await p.click('[data-pkx="pdf"]')})()]);
+[d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click('#rb [data-rbk="ex:pdf"]')/* mod:aufr */]);
 pd=fs.readFileSync(await d.path());fs.writeFileSync('/tmp/pk-grundriss.pdf',pd);
 ok(pd.slice(0,4).toString()==='%PDF'&&/Grundriss_Erdgeschoss/.test(d.suggestedFilename()),'Grundriss-PDF ohne Blatt: '+d.suggestedFilename());
 ok(await ev(()=>!!document.querySelector('#svg [data-pknord]')&&/Grundriss Erdgeschoss/.test(document.querySelector('#svg [data-id="PK"]').textContent)),'Ansichtsblatt: Nordpfeil beim Plankopf, Planinhalt «Grundriss Erdgeschoss»');
