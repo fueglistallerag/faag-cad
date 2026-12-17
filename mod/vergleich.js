@@ -60,6 +60,12 @@ function headers(){if(!V.on)return;const M=C.M,a=mainCfg(),b=V.b;fixCfg(b);
  const k=pane.querySelector('.vglk');if(k)k.textContent=name(b.v)+(showV&&b.av!==a.av?' · '+(b.av==='Basis'?'Basis':'Variante '+b.av):'')+' · Klick = hier arbeiten'}
 
 function layout(){const vw=$('#view'),L=V.side==='l',r=Math.max(.15,Math.min(.85,V.r));
+ // mod:status – übereinander (V.dir 'v'): Zeilen statt Spalten
+ const els=[$('#plan'),$('#three'),hA,hB,bar,pane];
+ if(V.dir==='v'){vw.style.gridTemplateColumns='minmax(0,1fr)';vw.style.setProperty('grid-template-rows',`32px minmax(0,${r}fr) 6px 32px minmax(0,${1-r}fr)`,'important');
+  const rw=(e,n)=>{e.style.setProperty('grid-row',String(n),'important');e.style.setProperty('grid-column','1','important')};
+  for(const e of [$('#plan'),$('#three')])rw(e,L?2:5);rw(hA,L?1:4);rw(hB,L?4:1);rw(pane,L?5:2);rw(bar,3);bar.style.cursor='row-resize';return}
+ vw.style.removeProperty('grid-template-rows');bar.style.cursor='';for(const e of els){e.style.removeProperty('grid-row');e.style.removeProperty('grid-column')}
  vw.style.gridTemplateColumns=`minmax(0,${r}fr) 6px minmax(0,${1-r}fr)`;
  const cm=L?'1':'3',cb=L?'3':'1';for(const e of [$('#plan'),$('#three'),hA])e.style.gridColumn=cm;bar.style.gridColumn='2';hB.style.gridColumn=cb;pane.style.gridColumn=cb}
 
@@ -80,7 +86,8 @@ function open(){if(V.on){headers();return}css();const vw=$('#view');
   headers();if(coupled()&&recs.some(r=>r.target===C.svg))sched()})}
  mo.observe(vw,{attributes:true,attributeFilter:['class']});mo.observe(C.svg,{childList:true});mo.observe($('#plbl'),{childList:true,characterData:true,subtree:true});
  C.say&&C.say('Zwei Ansichten nebeneinander: links wird gearbeitet, rechts oben Ansicht, Variante und Phase wählen. Klick in die rechte Hälfte = dort arbeiten.')}
-function close(){if(!V.on)return;V.on=false;const vw=$('#view');vw.classList.remove('vgl');vw.style.gridTemplateColumns='';
+function close(){if(!V.on)return;V.on=false;const vw=$('#view');vw.classList.remove('vgl');vw.style.gridTemplateColumns='';vw.style.removeProperty('grid-template-rows');// mod:status
+ for(const e of [$('#plan'),$('#three'),hA,hB,bar,pane]){e.style.removeProperty('grid-row');e.style.removeProperty('grid-column')}// mod:status
  for(const e of [$('#plan'),$('#three')])e.style.gridColumn='';for(const e of [hA,hB,bar,pane])e.remove();
  if(ro)ro.disconnect();if(mo)mo.disconnect();dropAlt();requestAnimationFrame(()=>{C.size3();C.renderPlan()})}
 
@@ -153,7 +160,7 @@ function wire(){
  hB.addEventListener('click',e=>{const t=e.target.closest('[data-vg="zu"]');if(t)close()});
  // Trennbalken
  bar.addEventListener('pointerdown',e=>{e.preventDefault();bar.setPointerCapture(e.pointerId);const vr=$('#view').getBoundingClientRect();
-  const mv=ev=>{const x=(ev.clientX-vr.left)/vr.width;V.r=Math.max(.15,Math.min(.85,x));layout()};
+  const mv=ev=>{const x=V.dir==='v'?(ev.clientY-vr.top)/vr.height:(ev.clientX-vr.left)/vr.width;V.r=Math.max(.15,Math.min(.85,x));layout()};// mod:status übereinander
   const up=()=>{bar.removeEventListener('pointermove',mv);bar.removeEventListener('pointerup',up);C.size3();C.renderPlan();sched()};
   bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up)});
  // 2D: Rad = Zoom zur Maus, ziehen = verschieben, Klick = aktiv
@@ -186,4 +193,5 @@ C.HOOKS.commands.push(s=>{
   dirty3=true;headers();sched();return 'Rechts: '+name(V.b.v)+(V.b.av!=='Basis'?', Variante '+V.b.av:'')+'.'}});
 const ICON='<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><path d="M6 9h3M15 9h3M6 12h2"/>';
 if(C.RB)C.RB.extra.push(()=>({tab:'Ansicht',group:'Ansichten',icon:ICON,label:'Neben­einander',title:'Zwei Ansichten nebeneinander (Vergleich): z.B. Grundriss und 3D, Variante A und B',run(){V.on?close():open()},on:()=>V.on}));
-C.vergleich={open,close,swap,get on(){return V.on},get cfg(){return V.b},get side(){return V.side},draw:()=>{raf=0;draw()}};
+C.vergleich={open,close,swap,get on(){return V.on},get dir(){return V.dir||'h'},set dir(d){V.dir=d==='v'?'v':'h';if(V.on){layout();requestAnimationFrame(()=>{C.size3();C.renderPlan();sched()})}},// mod:status übereinander
+ get cfg(){return V.b},get side(){return V.side},draw:()=>{raf=0;draw()}};

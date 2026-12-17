@@ -209,10 +209,7 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());
  const vm=C.viewMode;
- for(const [v,ic,lab] of [['plan','grund','Grundriss'],['schnitt','schn','Schnitt'],['ansicht','fass','Fassade'],['d3','d3','3D']])
-  P('Ansicht','Ansichten',ic,lab,lab+' zeigen',()=>{const b=$(`#vsel [data-v="${v}"]`);if(b)b.click();else setView(v)},vm===v);
- if($('#viz'))P('Ansicht','Darstellung','viz','Visuali­sierung','Helle Kundenvisualisierung in 3D',()=>{if(C.viewMode!=='d3')setView('d3');setTimeout(()=>$('#viz').click(),80)},!!C.viz);
- if(C.M&&C.M.levels)for(const l of C.M.levels.slice().reverse())P('Ansicht','Geschoss','lv',l.id,l.name+' zeigen',()=>{if(C.viewMode!=='plan')setView('plan');C.setLevel(l.id)},vm==='plan'&&C.M.cur===l.id);
+ // mod:status – Grundriss/Schnitt/Fassade/3D, Visualisierung und Geschoss-Knöpfe: Ansichtswürfel und Statusleiste (mod/status.js)
  // mod:planblatt «Blatt» und «Neues Planblatt» zusammengelegt: ein Knopf «Planblatt» (mod/planblatt.js)
  P('Ausgabe','Pläne','blatt','Planblatt','Aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf (im Planblatt: neues leeres Blatt)',()=>C.planblatt?C.planblatt():pbRun('p+:'),vm==='layout');
  for(const b of document.querySelectorAll('#expm>button')){const sm=b.querySelector('small'),lab=[...b.childNodes].filter(n=>n!==sm).map(n=>n.textContent).join('').trim().replace(/\s*…$/,'');

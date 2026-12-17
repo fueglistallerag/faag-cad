@@ -39,7 +39,7 @@ try{
  await p.screenshot({path:'/tmp/cadtest-pz2.png'});
  await p.keyboard.press('Escape');await p.keyboard.press('v');await p.waitForTimeout(100);
  // Haarlinien an/aus
- await p.mouse.click(box.x+box.width-40,box.y+box.height-40);await p.keyboard.press('i');await p.waitForTimeout(150);
+ {const b2=await p.locator('#svg').boundingBox();await p.mouse.click(b2.x+b2.width-40,b2.y+b2.height-40)}/* mod:status Plan ist um die Statusleiste kürzer: aktuelle Lage des Plans */await p.keyboard.press('i');await p.waitForTimeout(150);
  const hw=await p.evaluate(()=>{const s=CAD.svg,w=[...s.querySelectorAll('[stroke-width]')].find(e=>!e.closest('.hint,defs')&&parseFloat(e.getAttribute('stroke-width'))>1.2);return{cls:s.classList.contains('pzHaar'),sw:w?getComputedStyle(w).strokeWidth:null}});
  ok(hw.cls&&hw.sw==='0.5px','Haarlinien an ('+hw.sw+')');
  await p.screenshot({path:'/tmp/cadtest-pz3.png'});
