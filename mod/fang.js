@@ -333,7 +333,7 @@ H.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
 /* ---------- Befehlszeile ---------- */
 const N='(-?\\d+(?:[.,]\\d+)?)',nv=s=>C.numv(s);
 function wallBy(L,an){const dp=C.drawPts;if(C.tool!=='wall'||!dp.length)return 'Zuerst mit dem Werkzeug Wand den Startpunkt anklicken.';const a=dp[dp.length-1],b=add(a,[Math.cos(an*DEG)*L,Math.sin(an*DEG)*L]).map(r2x);
- C.addWall(C.M.cur,a,b,C.wtype);dp.push(b);C.commit();return 'Wand '+fm(L)+' m unter '+fmA(an)+' gesetzt.'}
+ const w=C.addWall(C.M.cur,a,b,C.wtype);if(C.splitRoomsByWall)C.splitRoomsByWall(w);/* mod:raumfl */dp.push(b);C.commit();return 'Wand '+fm(L)+' m unter '+fmA(an)+' gesetzt.'}
 H.commands.push((s,q)=>{
  let m;
  // Wandzeichnen: Länge und Winkel
