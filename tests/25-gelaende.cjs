@@ -14,7 +14,7 @@ ok(await p.evaluate(()=>CAD.GEL.G().parz.length===4),'Parzelle mit 4 Ecken');
 await p.selectOption('[data-gk="gem"]','4062_berikon');await p.waitForTimeout(200);await p.selectOption('[data-gk="zone"]','W2');await p.waitForTimeout(200);
 const gr=await p.evaluate(()=>CAD.GEL.grenz().map(r=>[r.i,+r.d.toFixed(2),r.req,r.ok]));console.log('GA',JSON.stringify(gr));
 ok(gr.length===4&&gr[0][2]===4&&gr[0][3]===false&&gr[1][3]===true,'Grenzabstand Süd 3 m < 4 m erkannt, Ost ok');
-ok(await p.evaluate(()=>[...document.querySelectorAll('#checks *')].some(e=>/Grenzabstand Grenze 1/.test(e.textContent))),'Prüfung meldet Grenzabstand');
+ok(await p.waitForFunction(()=>[...document.querySelectorAll('#checks *')].some(e=>/Grenzabstand Grenze 1/.test(e.textContent)),null,{timeout:8000}).then(()=>true,()=>false),'Prüfung meldet Grenzabstand');// Prüfung läuft im Leerlauf, auf langsamen Rechnern später
 // Nordgrenze anklicken -> Strasse
 await clickW([(x0+x1)/2,y1+8.5]);await p.waitForTimeout(200);ok(await p.evaluate(()=>!!document.querySelector('[data-gk="et"]')),'Grenze gewählt');
 await p.selectOption('[data-gk="et"]','s');await p.waitForTimeout(200);ok(await p.evaluate(()=>CAD.GEL.G().edges[2].t==='s'),'Grenze 3 ist Strasse');
