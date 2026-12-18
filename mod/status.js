@@ -198,7 +198,8 @@ const IC={
  viz:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
  foto:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  haus:'<path d="M4 11l8-6 8 6v9H4z"/><path d="M4 14h16" stroke-dasharray="2 2"/>',// mod:sketch
- '4d':'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};// mod:aufr Bauablauf 4D
+ '4d':'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+ ar:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 12.5l4-3 4 3v3.5H8z"/>'};// mod:ar// mod:aufr Bauablauf 4D
 const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const SB=(k,lab,title,txt)=>`<button type="button" class="stb" data-st="${k}" data-pb="st:${k}" title="${esc(title)}">${svgI(IC[k])}${txt?`<span>${esc(lab)}</span>`:`<span style="display:none">${esc(lab)}</span>`}</button>`;
 let BAR=null,LAST2D='plan';
@@ -208,8 +209,8 @@ function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stba
   `<div class="stg" data-stg="lv"><select id="stlv" title="Geschoss (Bild auf/ab)" aria-label="Geschoss"></select><span data-stslot="addlv"></span>${SB('haus','Ganzes Haus','3D: ganzes Haus zeigen statt über dem Geschoss abschneiden (Schnitt 1.20 m über OK Rohdecke)',1)}</div>`+
   `<div class="stg" data-stg="sc"><span data-stslot="ssel"></span></div>`+
   `<div class="stg" data-stg="ph"><span data-stslot="phsel"></span><span data-stslot="vsel2"></span><span data-stslot="vtpl"></span></div>`+
-  `<div class="stg" data-stg="ds">${SB('haar','Haarlinien','Alle Linien dünn zum genauen Prüfen (Taste I). Druck bleibt normal.',1)}${SB('tab','Tabelle','Aufbauten im Plan nur mit Kürzel (AW1, IW1, B1, D1) und als Tabelle daneben bzw. auf dem Planblatt',1)}</div>`+
-  `<div class="stg" data-stg="3d">${SB('viz','Visualisierung','Helle Kundenvisualisierung in 3D',1)}${SB('foto','Foto','Fotorealistisches Bild mit Licht und Schatten (3D)',1)}${SB('4d','4D','Bauablauf 4D: Etappen und Termine, Baufortschritt im 3D mit Zeitregler',1)}</div>`+
+ `<div class="stg" data-stg="ds">${SB('haar','Haarlinien','Alle Linien dünn zum genauen Prüfen (Taste I). Druck bleibt normal.',1)}${SB('tab','Tabelle','Aufbauten im Plan nur mit Kürzel (AW1, IW1, B1, D1) und als Tabelle daneben bzw. auf dem Planblatt',1)}</div>`+
+  `<div class="stg" data-stg="3d">${SB('viz','Visualisierung','Helle Kundenvisualisierung in 3D',1)}${SB('foto','Foto','Fotorealistisches Bild mit Licht und Schatten (3D)',1)}${SB('4d','4D','Bauablauf 4D: Etappen und Termine, Baufortschritt im 3D mit Zeitregler',1)}${SB('ar','AR','Haus in AR zeigen (Tablet/Handy): auf dem Tisch als Modell oder vor Ort 1:1 an zwei Punkten ausgerichtet',1)}</div>`+
   `<span class="sp"></span><div class="stg" data-stg="xy"></div><div class="stg" data-stg="mk"><span data-stslot="hgmb"></span></div>`;
  $('#view').appendChild(BAR);
  BAR.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;e.stopPropagation();act(b.dataset.st);setTimeout(barSync,40);setTimeout(barSync,400)});
@@ -227,6 +228,7 @@ function act(k){const vm=C.viewMode,vg=C.vergleich,vv=C.varvergleich,ls=layoutSt
  if(k==='blatt'){if(vm==='layout')return;vvZu();vgZu();if(C.planblatt)C.planblatt();else C.RB&&C.RB.pbRun&&C.RB.pbRun('p+:');return}
  if(k==='haar'||k==='tab'||k==='wp'){exRun(k);return}
  if(k==='haus'){const S=C.sketch;if(S){S.cut(!S.CUT.on,C.M.cur);C.say(S.CUT.on?'Über dem Geschoss abgeschnitten.':'Ganzes Haus.')}return}// mod:sketch
+ if(k==='ar'){if(C.ar)C.ar.open();else C.say('AR nicht verfügbar.');return}// mod:ar
  if(k==='4d'){if(C.RB&&C.RB.pbRun)C.RB.pbRun('tm:4d');else C.local&&C.say(C.local('bauablauf'));return}// mod:aufr
  if(k==='viz'){const go=()=>{const b=$('#viz');if(b)b.click()};if(C.viewMode!=='d3'&&C.viewMode!=='beide'){setView('d3');setTimeout(go,80)}else go();return}
  if(k==='foto'){const go=()=>{const b=$('#rd_foto');if(b)b.click();else C.say('Foto nicht verfügbar.')};if(C.viewMode!=='d3'&&C.viewMode!=='beide'){setView('d3');setTimeout(go,120)}else go();return}}
