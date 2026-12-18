@@ -208,7 +208,7 @@ function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stba
   `<div class="stg" data-stg="lv"><select id="stlv" title="Geschoss (Bild auf/ab)" aria-label="Geschoss"></select><span data-stslot="addlv"></span>${SB('haus','Ganzes Haus','3D: ganzes Haus zeigen statt über dem Geschoss abschneiden (Schnitt 1.20 m über OK Rohdecke)',1)}</div>`+
   `<div class="stg" data-stg="sc"><span data-stslot="ssel"></span></div>`+
   `<div class="stg" data-stg="ph"><span data-stslot="phsel"></span><span data-stslot="vsel2"></span><span data-stslot="vtpl"></span></div>`+
-  `<div class="stg" data-stg="ds">${SB('haar','Haarlinien','Alle Linien dünn zum genauen Prüfen (Taste I). Druck bleibt normal.',1)}${SB('tab','Tabelle','Aufbauten im Plan nur mit Kürzel (AW1, IW1, B1, D1) und als Tabelle daneben bzw. auf dem Planblatt',1)}${SB('wp','Werkplan','Werkplan 1:50: Türen, Fenster, Treppen und Koten wie die Büropläne (Zarge, Rahmen, Bruchmass, Beschriftung braun)',1)}</div>`+
+  `<div class="stg" data-stg="ds">${SB('haar','Haarlinien','Alle Linien dünn zum genauen Prüfen (Taste I). Druck bleibt normal.',1)}${SB('tab','Tabelle','Aufbauten im Plan nur mit Kürzel (AW1, IW1, B1, D1) und als Tabelle daneben bzw. auf dem Planblatt',1)}</div>`+
   `<div class="stg" data-stg="3d">${SB('viz','Visualisierung','Helle Kundenvisualisierung in 3D',1)}${SB('foto','Foto','Fotorealistisches Bild mit Licht und Schatten (3D)',1)}${SB('4d','4D','Bauablauf 4D: Etappen und Termine, Baufortschritt im 3D mit Zeitregler',1)}</div>`+
   `<span class="sp"></span><div class="stg" data-stg="xy"></div><div class="stg" data-stg="mk"><span data-stslot="hgmb"></span></div>`;
  $('#view').appendChild(BAR);
