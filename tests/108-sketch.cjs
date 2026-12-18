@@ -111,11 +111,10 @@ const scr=q=>ev(q=>{const C=CAD,z=C.zeichnen3d.zW(),r=C.renderer.domElement.getB
 {await ev(()=>{CAD.cam.position.set(CAD.ctl.target.x+1,CAD.ctl.target.y+1,CAD.ctl.target.z+1);CAD.ctl.update()});const d0=await ev(()=>CAD.cam.position.distanceTo(CAD.ctl.target));
  await p.mouse.click(mx,my,{button:'middle',clickCount:2});await W(1800);const d1=await ev(()=>CAD.cam.position.distanceTo(CAD.ctl.target));
  ok(d1>d0*3,'Doppelklick Rad: alles zeigen ('+d0.toFixed(1)+' → '+d1.toFixed(1)+')')}
-// Neu laden mit zweitem Versuch: in GitHub Actions brach reload einmal mit ERR_ABORTED ab (Navigation noch unterwegs)
-const neuLaden=async()=>{await p.waitForTimeout(300);try{await p.reload({waitUntil:'load'})}catch(e){/* abgebrochene Navigation: Seite lädt trotzdem neu */await p.waitForLoadState('load').catch(()=>{})}await p.waitForTimeout(500)};
-// 11. Neu laden: öffnet wieder im 3D, nach Wahl Plan im Plan
-await ev(()=>localStorage.setItem('bzcad-modus','plan'));await neuLaden();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await W(800);
-ok(await ev(()=>CAD.viewMode==='plan'),'gemerkte Wahl Plan: Start im Plan');
-await ev(()=>localStorage.setItem('bzcad-modus','3d'));await neuLaden();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await W(1200);
-ok(await ev(()=>CAD.viewMode==='d3'),'gemerkte Wahl 3D: Start im 3D');await p.screenshot({path:'/tmp/sk108-neu.png'});
-console.log('Fehler:',fehler.length);console.log('errs',errs);await zu()})();
+// 11. Gemerkte Wahl beim Start: je ein frischer Browser (Neuladen derselben Seite nach langem 3D-Test brach in GitHub Actions
+//     ab: «Target page closed», Software-WebGL). oeffnen() legt die Wahl in localStorage und lädt neu, wie beim echten Start.
+await zu();
+for(const [m,soll,txt] of [['plan','plan','gemerkte Wahl Plan: Start im Plan'],['3d','d3','gemerkte Wahl 3D: Start im 3D']]){
+ const o=await oeffnen({modus:m});await o.p.waitForTimeout(1200);ok(await o.p.evaluate(()=>CAD.viewMode)===soll,txt);
+ if(m==='3d')await o.p.screenshot({path:'/tmp/sk108-neu.png'});errs.push(...o.errs);await o.zu()}
+console.log('Fehler:',fehler.length);console.log('errs',errs)})();
