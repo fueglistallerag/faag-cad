@@ -40,6 +40,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `dimSet` | `(kette)` nach dem Setzen/Verschieben einer Masskette, vor `commit` (mod/fehler.js: Ketten verschmelzen) | – |
 | `ctxLeer` | `(punkt)` Rechtsklick in den leeren Plan (mod/kontext.js; mod:aufr «Plan drehen …») | Liste `[{t:'Name',f(){…}}]` |
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
+| `rdpExtra` | `(panel)` Feld Visualisierung/Foto im 3D (`#rdp`, mod/render.js; mod:studie Prompt «Wie soll es aussehen?») | HTML |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 
@@ -61,6 +62,7 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
 - Kopfzeile: Projektname (`pkGet().projekt`, Klick = Projektdaten), Speicherstand, Menü Datei (`C.RB.datei`: speichern, speichernUnter, neu, zuletzt).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
+Visualisierung/Foto (mod/render.js): `C.render.panel('viz'|'foto'|'sonne'|'')`, `C.render.sun()`, `C.render.savePic()`. Studie (mod/studie.js): `C.M.studie` (Volumen `{id,c,b,t,rot,h,gh,dach,dn}`), `C.studie.analyse(v)`.
 Plan drehen (mod:aufr, mod/plankopf2.js): `C.planDrehen(grad)`, `C.planRot`; nur die Bildschirmansicht des Grundrisses, Nordpfeil und Würfel folgen.
 Rückfrage ohne Browser-Dialog (prompt/confirm/alert sind im Artifact gesperrt): `C.frage({titel,text,wert,ok,abbr,gefahr})` → Promise (Text bzw. true/false, `null` = abgebrochen).
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
