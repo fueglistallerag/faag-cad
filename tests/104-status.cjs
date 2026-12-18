@@ -28,7 +28,10 @@ ok(r.vm==='d3'&&r.dx<0&&r.dz>0&&r.on==='csw'&&await p.isVisible('#vcube'),'Würf
 await p.screenshot({path:'/tmp/st104-3d.png'});
 
 // 4. Oberseite → Grundriss
-await klick('top');ok(await ev(()=>CAD.viewMode==='plan'&&document.querySelector('#vcube').dataset.on==='top'),'Würfel Oberseite → Grundriss');
+// mod:sketch: im 3D ist der Würfel ein 3D-Würfel, Oben = Draufsicht im 3D; Grundriss über den Knopf «Plan» darunter
+{const pt=await ev(()=>{for(const el of document.querySelectorAll('#vcube [data-vc="top"]')){const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(r.width>2&&document.elementFromPoint(x,y)===el)return[x,y]}return null});
+ if(pt){await p.mouse.click(pt[0],pt[1]);await W(900)}ok(pt&&await ev(()=>CAD.viewMode==='d3'&&CAD.sketch.top),'3D-Würfel Oben → Draufsicht im 3D')}
+await p.click('#vcmode [data-m="plan"]');await W(500);ok(await ev(()=>CAD.viewMode==='plan'&&document.querySelector('#vcube').dataset.on==='top'),'Knopf «Plan» → Grundriss');
 
 // 5. Schnitt: Doppelklick auf die Schnittlinie öffnet den Schnitt
 {const g=await p.locator('#svg [data-sec] line').first().boundingBox();await p.mouse.dblclick(g.x+g.width*.3,g.y+g.height/2);await W(500);
@@ -79,7 +82,7 @@ await p.screenshot({path:'/tmp/st104-mk.png'});await p.click('#hgmb');await W(20
 
 // 12. Visualisierung → 3D hell
 await p.click('#stbar [data-st="viz"]');await W(900);ok(await ev(()=>CAD.viewMode==='d3'&&!!CAD.viz),'Visualisierung über die Statusleiste');
-await p.click('#stbar [data-st="viz"]');await W(300);await klick('top');
+await p.click('#stbar [data-st="viz"]');await W(300);await p.click('#vcmode [data-m="plan"]');await W(400);// mod:sketch: Plan-Knopf unter dem 3D-Würfel
 
 // 13. Oben rechts keine Dropdowns mehr, Register Ansicht ohne die Doppelungen
 r=await ev(()=>{const t=document.querySelector('#rb .rbt');return{sel:[...t.querySelectorAll('select')].filter(e=>e.offsetParent).length,ssel:!!t.querySelector('#ssel')}});

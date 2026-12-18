@@ -1,4 +1,4 @@
-// Test 105 (mod:zeichnen3d): im 3D Wände zeichnen, Länge tippen, Fang an Wandecke, Fenster setzen, Rückgängig, Drehen mit rechter Taste.
+// Test 105 (mod:zeichnen3d): im 3D Wände zeichnen, Länge tippen, Fang an Wandecke, Fenster setzen, Rückgängig, Drehen mit gedrücktem Rad (mod:sketch).
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
 const F=m=>{console.log('FEHLER',m)};
@@ -68,9 +68,9 @@ console.log('nach rückgängig',JSON.stringify(s));
 // Drehen mit rechter Taste bei aktivem Werkzeug zeichnet nicht
 await p.click('#pbtree >> text=3D-Ansicht');await p.waitForTimeout(800);await p.mouse.move(700,420);await p.keyboard.press('w');await p.waitForTimeout(150);
 const c0=await p.evaluate(()=>window.CAD.cam.position.toArray());
-await p.mouse.move(700,420);await p.mouse.down({button:'right'});for(let i=1;i<=10;i++){await p.mouse.move(700+i*15,420+i*3);await p.waitForTimeout(20)}await p.mouse.up({button:'right'});await p.waitForTimeout(400);
+await p.mouse.move(700,420);await p.mouse.down({button:'middle'});for(let i=1;i<=10;i++){await p.mouse.move(700+i*15,420+i*3);await p.waitForTimeout(20)}await p.mouse.up({button:'middle'});await p.waitForTimeout(400);// mod:sketch: Rad gedrückt dreht
 const c1=await p.evaluate(()=>window.CAD.cam.position.toArray());const moved=Math.hypot(c1[0]-c0[0],c1[1]-c0[1],c1[2]-c0[2]);console.log('drehen',moved.toFixed(2));
-if(moved<.3)F('rechte Taste dreht nicht');s=await info();if(s.n!==n0.n||s.dp)F('Drehen hat gezeichnet');
+if(moved<.3)F('Rad gedrückt dreht nicht');s=await info();if(s.n!==n0.n||s.dp)F('Drehen hat gezeichnet');
 // Wählen im 3D mit Werkzeug «Wählen»
 await p.keyboard.press('Escape');await p.waitForTimeout(150);
 console.log('errs',errs);await zu()})();

@@ -85,7 +85,7 @@ try{
  ok(await p.evaluate(t=>Math.abs(CAD.M.open.find(o=>o.id==='F2').t-t)<1e-9,t7),'Grundriss zeigt die neue Lage');
  // Orbit ohne gewähltes Bauteil funktioniert weiter
  await p.click('[data-pb="3:"]');await p.waitForTimeout(500);await p.evaluate(()=>CAD.select(null));
- const c0=await p.evaluate(()=>CAD.cam.position.toArray());await drag([300,400],[420,420],10);await p.waitForTimeout(300);
- const c1=await p.evaluate(()=>CAD.cam.position.toArray());ok(c0.some((v,i)=>Math.abs(v-c1[i])>1e-3),'3D: Ziehen ins Leere dreht die Ansicht');
+ const c0=await p.evaluate(()=>CAD.cam.position.toArray());await p.keyboard.down('Alt');await drag([300,400],[420,420],10);await p.keyboard.up('Alt');await p.waitForTimeout(300);// mod:sketch: links wählt/zeichnet, Alt+links (bzw. Rad gedrückt) dreht
+ const c1=await p.evaluate(()=>CAD.cam.position.toArray());ok(c0.some((v,i)=>Math.abs(v-c1[i])>1e-3),'3D: Alt+Ziehen ins Leere dreht die Ansicht');
 }catch(e){console.log(e.message);errs.push(e.message)}
 console.log('errs',JSON.stringify(errs));await zu()})();

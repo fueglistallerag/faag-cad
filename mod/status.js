@@ -56,7 +56,21 @@ const css=document.createElement('style');css.id='stcss';css.textContent=`
 #vcube text{font:600 6.6px system-ui,Arial,sans-serif;fill:#3b4350;pointer-events:none;text-anchor:middle;dominant-baseline:central}
 #vcube text.on{fill:#fff}#vcube text.vct{font-size:6.2px}#vcube svg{filter:drop-shadow(0 1px 2px #0002)}#vcube .vcn{fill:#b3261e;font-size:6px}
 #vcube.drag{cursor:grabbing}
-#plan #mgTab{top:146px}
+#plan #mgTab{top:172px}
+/* mod:sketch – mitdrehender 3D-Würfel im 3D, Knopf Plan/3D darunter */
+#vcube .c3{position:absolute;inset:0;perspective:none}#vcube .c3r{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+#vcube .c3f{position:absolute;left:-29px;top:-29px;width:58px;height:58px;display:grid;grid-template-columns:13px 32px 13px;grid-template-rows:13px 32px 13px;backface-visibility:hidden;box-sizing:border-box;border:1px solid #8592a1;background:#eceff3}
+#vcube .c3f.unten{pointer-events:none;background:#d6dbe1}
+#vcube .c3f>i{display:block;font-style:normal;cursor:pointer;transition:background .1s}#vcube .c3f>i:hover,#vcube .c3f>i.hv{background:#c8dbef}
+#vcube .c3f>i.mid{display:flex;align-items:center;justify-content:center;font:600 8.5px system-ui,Arial,sans-serif;color:#3b4350;text-transform:none}
+#vcube .c3f.oben{background:#fbfcfd}#vcube .c3f>i.on{background:var(--akzent,#1f4e79);color:#fff}
+#vcube .c3n{position:absolute;left:50%;top:4px;transform:translateX(-50%);font:700 8px system-ui,sans-serif;color:#b3261e;pointer-events:none}
+#vcmode{position:absolute;z-index:4;display:flex;gap:1px;user-select:none}
+#vcmode button{height:20px;border:1px solid #c3ccd7;background:#fff;border-radius:4px;font:600 11px system-ui,sans-serif;color:var(--ink);padding:0 7px;cursor:pointer}
+#vcmode button:hover{background:var(--akz2)}#vcmode button[data-m="menu"]{padding:0 4px}
+#vcmenu{position:absolute;z-index:8;background:#fff;border:1px solid #c3ccd7;border-radius:6px;box-shadow:0 6px 18px #0002;padding:3px;display:flex;flex-direction:column;min-width:120px}
+#vcmenu button{border:0;background:none;text-align:left;padding:4px 8px;font:12px system-ui,sans-serif;border-radius:4px;cursor:pointer;color:var(--ink)}#vcmenu button:hover{background:var(--akz2)}
+#view:not(.d3) #stbar [data-st="haus"]{display:none}
 /* Plan ist um die Statusleiste kürzer: lange Werkzeug-Optionen scrollen in sich statt den Plan zu verschieben */
 #topt{max-height:calc(100% - 20px);overflow-y:auto;box-sizing:border-box}
 #stbar #geoxy{position:static;border:0;background:none;padding:0 4px;font-size:11px;line-height:22px;min-width:118px;box-sizing:border-box;text-align:right}#stbar [data-stg="xy"]:empty{display:none}#view:not(.plan):not(.sit) #stbar [data-stg="xy"]{display:none}`;
@@ -96,9 +110,54 @@ function cubeDraw(force){const vm=C.viewMode,show=['plan','schnitt','ansicht','d
  if(!CUBE){CUBE=document.createElement('div');CUBE.id='vcube';CUBE.title='Ansicht wechseln: Oberseite = Grundriss, Seite = Fassade, Ecke = 3D, ziehen = 3D drehen';wire()}
  // Würfel hängt an #view (nicht im Plan-SVG-Behälter), steht aber oben rechts über der aktiven Ansicht (Plan bzw. 3D)
  const host=vm==='d3'?$('#three'):$('#plan'),vw=$('#view');
- if(!show||!host||!vw){CUBE.style.display='none';return}
- if(CUBE.parentNode!==vw)vw.appendChild(CUBE);CUBE.style.display='';cubePos(host,vw);
- const st=cubeState(),k=cubeKey(st);if(k===CK&&!force)return;CK=k;CROT=st.rot;CUBE.innerHTML=cubeSVG(st);CUBE.dataset.on=st.on}
+ if(!show||!host||!vw){CUBE.style.display='none';modeDraw(false);return}
+ if(CUBE.parentNode!==vw)vw.appendChild(CUBE);CUBE.style.display='';cubePos(host,vw);modeDraw(true);
+ const st=cubeState();
+ if(vm==='d3'){if(CK!=='3d'||force){CK='3d';CUBE.innerHTML=cube3HTML();CUBE.title='Ansicht drehen: Fläche, Kante oder Ecke anklicken (Oben = Draufsicht), ziehen = drehen'}CUBE.dataset.on=st.on;cube3Rot();return}// mod:sketch
+ CUBE.title='Ansicht wechseln: Oberseite = Grundriss, Seite = Fassade, Ecke = 3D, ziehen = 3D drehen';
+ const k=cubeKey(st);if(k===CK&&!force)return;CK=k;CROT=st.rot;CUBE.innerHTML=cubeSVG(st);CUBE.dataset.on=st.on}
+/* ---------- mod:sketch – mitdrehender 3D-Würfel (CSS-3D) im 3D ---------- */
+// Jede Fläche hat 3×3 Felder: Mitte = Fläche, Rand = Kante, Ecke = Ecke. Feld → Blickrichtung (Welt: Ost, Nord, oben).
+const D2R=Math.PI/180,rY=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0]*c+v[2]*s,v[1],-v[0]*s+v[2]*c]},rX=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0],v[1]*c-v[2]*s,v[1]*s+v[2]*c]};
+const F3=[['sued','','Süd'],['nord','rotateY(180deg)','Nord'],['ost','rotateY(90deg)','Ost'],['west','rotateY(-90deg)','West'],['oben','rotateX(90deg)','Oben'],['unten','rotateX(-90deg)','']];
+const frot=(f,v)=>f==='nord'?rY(v,180*D2R):f==='ost'?rY(v,90*D2R):f==='west'?rY(v,-90*D2R):f==='oben'?rX(v,90*D2R):f==='unten'?rX(v,-90*D2R):v;
+const css2w=v=>[v[0],-v[2],-v[1]];// CSS (x rechts, y unten, z zum Betrachter) → Welt (Ost, Nord, oben)
+function vcKey(d){const [e,n,u]=d;if(!e&&!n)return u>0?'top':'';if(!u)return !e?(n>0?'nord':'sued'):!n?(e>0?'ost':'west'):'h'+(n>0?'n':'s')+(e>0?'e':'w');
+ if(e&&n)return 'c'+(n>0?'n':'s')+(e>0?'e':'w');return 'k'+(n>0?'n':n<0?'s':'')+(e>0?'e':e<0?'w':'')}
+function vcName(d){const [e,n,u]=d;const ns=n>0?'Nord':n<0?'Süd':'',ew=e>0?'Ost':e<0?'West':'';let h=ns&&ew?ns+ew.toLowerCase():ns||ew;
+ return !h?'Oben (Draufsicht)':u>0?h+' von oben':h}
+function cube3HTML(){let o='<div class="c3"><div class="c3r">';
+ for(const [f,rot,lab] of F3){const n=frot(f,[0,0,1]),r=frot(f,[1,0,0]),dn=frot(f,[0,1,0]);o+=`<div class="c3f ${f}" style="transform:${rot} translateZ(29px)">`;
+  for(let j=0;j<3;j++)for(let i=0;i<3;i++){const c=[0,1,2].map(q=>n[q]+(i-1)*r[q]+(j-1)*dn[q]);const w=css2w(c).map(x=>Math.round(x));if(w[2]<0)w[2]=0;
+   const k=vcKey(w),mid=i===1&&j===1;o+=f==='unten'?'<i></i>':`<i data-vc="${k}" data-d="${w.join(',')}"${mid?' class="mid"':''} title="${esc(vcName(w))}">${mid?esc(lab):''}</i>`}
+  o+='</div>'}
+ return o+'</div></div>'}
+let C3M='';
+// Blick auf den Würfel wie die Kamera (Richtung), die Neigung aber zwischen 20° und 70°: so sind Oberseite und Seiten immer anklickbar
+function cube3Rot(){const r=CUBE&&CUBE.querySelector('.c3r'),T=C.THREE,c=C.cam,t=C.ctl&&C.ctl.target;if(!r||!T||!c||!t)return;
+ const o=c.position.clone().sub(t).normalize(),h=Math.hypot(o.x,o.z),el=Math.max(20*D2R,Math.min(70*D2R,Math.atan2(o.y,h))),az=h>1e-6?Math.atan2(o.x,o.z):0;
+ const eye=new T.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
+ const m=new T.Matrix4().lookAt(eye,new T.Vector3(),new T.Vector3(0,1,0)).transpose().elements.slice();
+ for(let i=0;i<16;i++){const col=i>>2,row=i&3;if((row===1)!==(col===1))m[i]=-m[i]}// S·R⁻¹·S mit S = y spiegeln (CSS y nach unten)
+ const tf='matrix3d('+m.map(v=>Math.abs(v)<1e-9?0:+v.toFixed(5)).join(',')+')';if(tf!==C3M||r.style.transform!==tf){C3M=tf;r.style.transform=tf}}
+// Knopf unter dem Würfel: im 3D «Plan ▾», im Plan «3D»
+let MODE=null;
+function modeDraw(show){const vw=$('#view');if(!vw)return;if(!MODE){MODE=document.createElement('div');MODE.id='vcmode';
+  MODE.addEventListener('pointerdown',e=>e.stopPropagation());
+  MODE.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const m=b.dataset.m,S=C.sketch;
+   if(m==='plan'){menuZu();if(S)S.zuPlan();else zuGrundriss()}else if(m==='3d'){menuZu();if(S)S.zu3d();else setView('d3')}else if(m==='menu')menuAuf();setTimeout(()=>{cubeDraw(true);barSync()},40)})}
+ const vm=C.viewMode,on=show&&['plan','schnitt','ansicht','d3'].includes(vm);if(!on){MODE.style.display='none';menuZu();return}
+ if(MODE.parentNode!==vw)vw.appendChild(MODE);MODE.style.display='';
+ const h=vm==='d3'?'<button type="button" data-m="plan" title="Exakter Plan mit Massen, Stempeln, Druck (Tab)">Plan</button><button type="button" data-m="menu" title="Plan wählen: Grundriss oder Fassade" aria-label="Plan wählen">▾</button>':'<button type="button" data-m="3d" title="Zurück ins 3D – dort zeichnen (Tab)">3D</button>';
+ if(MODE.dataset.h!==h){MODE.innerHTML=h;MODE.dataset.h=h}
+ if(CUBE){const r=parseFloat(CUBE.style.right)||10,t=parseFloat(CUBE.style.top)||30;MODE.style.right=(r+4)+'px';MODE.style.top=(t+110)+'px';MODE.style.left='auto'}}
+let MENU=null;function menuZu(){if(MENU){MENU.remove();MENU=null}}
+function menuAuf(){if(MENU){menuZu();return}const vw=$('#view');MENU=document.createElement('div');MENU.id='vcmenu';
+ const lv=C.lvOf(C.M.cur)||{};MENU.innerHTML=`<button data-p="l">Grundriss ${esc(lv.name||'')}</button>`+Object.keys(FAS).map(k=>`<button data-p="${k}">Fassade ${FAS[k]}</button>`).join('');
+ MENU.style.right=MODE.style.right;MENU.style.top=(parseFloat(MODE.style.top)+24)+'px';vw.appendChild(MENU);
+ MENU.addEventListener('pointerdown',e=>e.stopPropagation());
+ MENU.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const k=b.dataset.p;menuZu();if(C.sketch)C.sketch.zuPlan(k==='l'?null:k);else if(k==='l')zuGrundriss();else zuFassade(k);setTimeout(()=>{cubeDraw(true);barSync()},40)})}
+document.addEventListener('pointerdown',e=>{if(MENU&&!MENU.contains(e.target)&&!(MODE&&MODE.contains(e.target)))menuZu()},true);
 function cubePos(host,vw){host=host||(C.viewMode==='d3'?$('#three'):$('#plan'));vw=vw||$('#view');if(!host||!vw||!CUBE)return;
  const hr=host.getBoundingClientRect(),vr=vw.getBoundingClientRect();if(!hr.width)return;
  const r=Math.round(vr.right-hr.right+10)+'px',t=Math.round(hr.top-vr.top+30)+'px';if(CUBE.style.right!==r)CUBE.style.right=r;if(CUBE.style.top!==t)CUBE.style.top=t}
@@ -108,18 +167,23 @@ function zu3D(k){const go=()=>{const c=C.cam,t=C.ctl&&C.ctl.target;if(!c||!t)ret
   const dist=Math.max(8,c.position.distanceTo(t)),el=32*Math.PI/180,h=Math.cos(el)*dist;
   c.position.set(t.x+d[0]/l*h,t.y+Math.sin(el)*dist,t.z-d[1]/l*h);c.lookAt(t);C.ctl.update();cubeDraw()};
  if(C.viewMode!=='d3'){setView('d3');requestAnimationFrame(()=>requestAnimationFrame(go))}else go()}
-function cubeAct(k){if(!k)return;if(k==='top')zuGrundriss();else if(FAS[k])zuFassade(k);else if(CDIR[k])zu3D(k);setTimeout(()=>{cubeDraw(true);barSync()},30)}
-function orbit(dx,dy){const T=C.THREE,c=C.cam,t=C.ctl&&C.ctl.target;if(!c||!t||!T)return;const o=c.position.clone().sub(t),s=new T.Spherical().setFromVector3(o);
+function cubeAct(k,dd){if(!k)return;if(C.viewMode==='d3'&&dd&&C.sketch){C.sketch.blick(dd.split(',').map(Number));try{localStorage.setItem('bzcad-modus','3d')}catch(_){}setTimeout(barSync,30);return}// mod:sketch
+ if(CDIR[k])try{localStorage.setItem('bzcad-modus','3d')}catch(_){}
+ if(k==='top')zuGrundriss();else if(FAS[k])zuFassade(k);else if(CDIR[k])zu3D(k);setTimeout(()=>{cubeDraw(true);barSync()},30)}
+function orbit(dx,dy){const T=C.THREE,c=C.cam,t=C.ctl&&C.ctl.target;if(!c||!t||!T)return;if(C.sketch&&C.sketch.top&&C.sketch.orbitAt){C.sketch.orbitAt(t.clone(),dx,dy);return}/* mod:sketch */const o=c.position.clone().sub(t),s=new T.Spherical().setFromVector3(o);
  s.theta-=dx*.012;s.phi=Math.max(.08,Math.min((C.ctl.maxPolarAngle||Math.PI/2)-.01,s.phi-dy*.012));o.setFromSpherical(s);c.position.copy(t).add(o);c.lookAt(t);C.ctl.update();cubeDraw()}
 function wire(){let dn=null;
  CUBE.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();CUBE.setPointerCapture(e.pointerId);
-  const t=e.target.closest&&e.target.closest('[data-vc]');dn={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,k:t?t.dataset.vc:'',m:false}});
+  const t=e.target.closest&&e.target.closest('[data-vc]');dn={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,k:t?t.dataset.vc:'',dd:t?t.dataset.d||'':'',m:false}});
  CUBE.addEventListener('pointermove',e=>{if(!dn)return;if(!dn.m&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>5){dn.m=true;CUBE.classList.add('drag');if(C.viewMode!=='d3')setView('d3')}
   if(dn.m){orbit(e.clientX-dn.lx,e.clientY-dn.ly);dn.lx=e.clientX;dn.ly=e.clientY}});
- const up=e=>{const d=dn;dn=null;CUBE.classList.remove('drag');if(d&&!d.m)cubeAct(d.k)};
+ const up=e=>{const d=dn;dn=null;CUBE.classList.remove('drag');if(d&&!d.m)cubeAct(d.k,d.dd)};
+ // mod:sketch – Feld unter der Maus samt gleichbedeutenden Feldern der Nachbarflächen hervorheben (Kante/Ecke)
+ CUBE.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('i[data-vc]');for(const x of CUBE.querySelectorAll('i.hv'))x.classList.remove('hv');if(t)for(const x of CUBE.querySelectorAll(`i[data-vc="${t.dataset.vc}"]`))x.classList.add('hv')});
+ CUBE.addEventListener('mouseleave',()=>{for(const x of CUBE.querySelectorAll('i.hv'))x.classList.remove('hv')});
  CUBE.addEventListener('pointerup',up);CUBE.addEventListener('pointercancel',()=>{dn=null;CUBE.classList.remove('drag')});
  for(const ev of ['wheel','dblclick','contextmenu'])CUBE.addEventListener(ev,e=>{e.stopPropagation();if(ev!=='wheel')e.preventDefault()})}
-H.frame3.unshift(()=>{if(CUBE&&CUBE.parentNode&&C.viewMode==='d3'){const st=cubeState();if(cubeKey(st)!==CK)cubeDraw()}return false});
+H.frame3.unshift(()=>{if(CUBE&&CUBE.parentNode&&C.viewMode==='d3'){if(CK!=='3d')cubeDraw();else{cube3Rot();const st=cubeState();if(CUBE.dataset.on!==st.on)CUBE.dataset.on=st.on}}return false});// mod:sketch Würfel dreht je Bild mit (nur transform)
 
 /* ---------- Statusleiste ---------- */
 const IC={
@@ -133,6 +197,7 @@ const IC={
  wp:'<rect x="4" y="4" width="16" height="16"/><path d="M4 9h5v11M20 9h-4"/><path d="M9 9a7 7 0 0 1 7 7" stroke-dasharray="2 2"/>',
  viz:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
  foto:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ haus:'<path d="M4 11l8-6 8 6v9H4z"/><path d="M4 14h16" stroke-dasharray="2 2"/>',// mod:sketch
  '4d':'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};// mod:aufr Bauablauf 4D
 const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const SB=(k,lab,title,txt)=>`<button type="button" class="stb" data-st="${k}" data-pb="st:${k}" title="${esc(title)}">${svgI(IC[k])}${txt?`<span>${esc(lab)}</span>`:`<span style="display:none">${esc(lab)}</span>`}</button>`;
@@ -140,7 +205,7 @@ let BAR=null,LAST2D='plan';
 function lvOpts(){const M=C.M;return M.levels.slice().sort((a,b)=>b.z-a.z).map(l=>`<option value="${esc(l.id)}"${l.id===M.cur?' selected':''}>${esc(l.name||l.id)}</option>`).join('')}
 function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stbar';BAR.setAttribute('role','toolbar');BAR.setAttribute('aria-label','Statusleiste: Ansicht schnell wechseln');
  BAR.innerHTML=`<div class="stg" data-stg="lay">${SB('einz','Einzeln','Eine Ansicht',0)}${SB('neben','Nebeneinander','Zwei Ansichten nebeneinander (z.B. Grundriss und 3D)',0)}${SB('ueber','Übereinander','Zwei Ansichten übereinander',0)}${SB('varv','Varianten vergleichen','Basis und Variante nebeneinander: Plan, Flächen, Kosten, Unterschiede farbig',0)}${SB('blatt','Planblatt','Aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf',0)}</div>`+
-  `<div class="stg" data-stg="lv"><select id="stlv" title="Geschoss (Bild auf/ab)" aria-label="Geschoss"></select><span data-stslot="addlv"></span></div>`+
+  `<div class="stg" data-stg="lv"><select id="stlv" title="Geschoss (Bild auf/ab)" aria-label="Geschoss"></select><span data-stslot="addlv"></span>${SB('haus','Ganzes Haus','3D: ganzes Haus zeigen statt über dem Geschoss abschneiden (Schnitt 1.20 m über OK Rohdecke)',1)}</div>`+
   `<div class="stg" data-stg="sc"><span data-stslot="ssel"></span></div>`+
   `<div class="stg" data-stg="ph"><span data-stslot="phsel"></span><span data-stslot="vsel2"></span><span data-stslot="vtpl"></span></div>`+
   `<div class="stg" data-stg="ds">${SB('haar','Haarlinien','Alle Linien dünn zum genauen Prüfen (Taste I). Druck bleibt normal.',1)}${SB('tab','Tabelle','Aufbauten im Plan nur mit Kürzel (AW1, IW1, B1, D1) und als Tabelle daneben bzw. auf dem Planblatt',1)}${SB('wp','Werkplan','Werkplan 1:50: Türen, Fenster, Treppen und Koten wie die Büropläne (Zarge, Rahmen, Bruchmass, Beschriftung braun)',1)}</div>`+
@@ -148,7 +213,7 @@ function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stba
   `<span class="sp"></span><div class="stg" data-stg="xy"></div><div class="stg" data-stg="mk"><span data-stslot="hgmb"></span></div>`;
  $('#view').appendChild(BAR);
  BAR.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;e.stopPropagation();act(b.dataset.st);setTimeout(barSync,40);setTimeout(barSync,400)});
- BAR.addEventListener('change',e=>{if(e.target.id==='stlv'){const id=e.target.value;e.target.blur();if(C.viewMode!=='plan'&&C.viewMode!=='beide')setView('plan');C.setLevel(id);barSync()}});
+ BAR.addEventListener('change',e=>{if(e.target.id==='stlv'){const id=e.target.value;e.target.blur();if(C.viewMode==='d3'&&C.sketch){C.sketch.lv3(id);barSync();return}/* mod:sketch Geschoss im 3D */if(C.viewMode!=='plan'&&C.viewMode!=='beide')setView('plan');C.setLevel(id);barSync()}});
  new ResizeObserver(fitBar).observe(BAR)}
 function slots(){if(!BAR)return;for(const s of BAR.querySelectorAll('[data-stslot]')){const el=document.getElementById(s.dataset.stslot);if(el){if(el.id==='addlv'){el.textContent='+';el.title='Neues Geschoss oben (Aussenwände werden übernommen)';el.classList.remove('ib')}
    if(el.id==='hgmb')el.classList.remove('ib');if(el.tagName==='SELECT')el.classList.remove('ib');s.replaceWith(el)}}}
@@ -161,11 +226,12 @@ function act(k){const vm=C.viewMode,vg=C.vergleich,vv=C.varvergleich,ls=layoutSt
  if(k==='varv'){if(ls==='varv'){vv.close();return}blattZu();vgZu();if(vg)vg.dir='h';exRun('varv');return}// Variantenvergleich immer nebeneinander
  if(k==='blatt'){if(vm==='layout')return;vvZu();vgZu();if(C.planblatt)C.planblatt();else C.RB&&C.RB.pbRun&&C.RB.pbRun('p+:');return}
  if(k==='haar'||k==='tab'||k==='wp'){exRun(k);return}
+ if(k==='haus'){const S=C.sketch;if(S){S.cut(!S.CUT.on,C.M.cur);C.say(S.CUT.on?'Über dem Geschoss abgeschnitten.':'Ganzes Haus.')}return}// mod:sketch
  if(k==='4d'){if(C.RB&&C.RB.pbRun)C.RB.pbRun('tm:4d');else C.local&&C.say(C.local('bauablauf'));return}// mod:aufr
  if(k==='viz'){const go=()=>{const b=$('#viz');if(b)b.click()};if(C.viewMode!=='d3'&&C.viewMode!=='beide'){setView('d3');setTimeout(go,80)}else go();return}
  if(k==='foto'){const go=()=>{const b=$('#rd_foto');if(b)b.click();else C.say('Foto nicht verfügbar.')};if(C.viewMode!=='d3'&&C.viewMode!=='beide'){setView('d3');setTimeout(go,120)}else go();return}}
 function barSync(){if(!BAR||!C.M)return;const s=$('#stlv');if(s){const h=lvOpts();if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h}s.value=C.M.cur}
- const ls=layoutState(),on={einz:ls==='einz',neben:ls==='neben',ueber:ls==='ueber',varv:ls==='varv',blatt:ls==='blatt',haar:exOn('haar'),tab:exOn('tab'),wp:exOn('wp'),viz:!!C.viz&&(C.viewMode==='d3'||C.viewMode==='beide'),foto:!!(window.__render&&window.__render.on),'4d':!!(C.team&&C.team.A4&&C.team.A4.on)};
+ const ls=layoutState(),on={einz:ls==='einz',neben:ls==='neben',ueber:ls==='ueber',varv:ls==='varv',blatt:ls==='blatt',haar:exOn('haar'),tab:exOn('tab'),wp:exOn('wp'),viz:!!C.viz&&(C.viewMode==='d3'||C.viewMode==='beide'),foto:!!(window.__render&&window.__render.on),'4d':!!(C.team&&C.team.A4&&C.team.A4.on),haus:!!(C.sketch&&!C.sketch.CUT.on)};
  for(const b of BAR.querySelectorAll('[data-st]')){const v=!!on[b.dataset.st];if(b.classList.contains('on')!==v)b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
  const hb=$('#hgmb');if(hb&&hb.parentNode!==BAR.querySelector('[data-stg="mk"]'))slots();fitBar()}
 
@@ -190,7 +256,7 @@ H.down.unshift(e=>{if(C.viewMode!=='plan'||C.tool!=='sel'||e.button!==0)return f
 
 /* ---------- Bild auf / Bild ab: Geschoss wechseln ---------- */
 H.keys.push((e,k)=>{if(k!=='pageup'&&k!=='pagedown')return false;const L=C.M.levels.slice().sort((a,b)=>a.z-b.z),i=L.findIndex(l=>l.id===C.M.cur);
- const j=Math.max(0,Math.min(L.length-1,i+(k==='pageup'?1:-1)));e.preventDefault();if(j!==i){C.setLevel(L[j].id);C.say((L[j].name||L[j].id)+'.')}barSync();return true});
+ const j=Math.max(0,Math.min(L.length-1,i+(k==='pageup'?1:-1)));e.preventDefault();if(j!==i){if(C.viewMode==='d3'&&C.sketch)C.sketch.lv3(L[j].id);/* mod:sketch */else{C.setLevel(L[j].id);C.say((L[j].name||L[j].id)+'.')}}barSync();return true});
 
 /* ---------- Befehle ---------- */
 H.commands.push(s=>{

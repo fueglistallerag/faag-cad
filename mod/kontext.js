@@ -374,4 +374,6 @@ H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const
   C.row('Verschieben x',`<input id="mdx" type="number" placeholder="cm">`)+C.row('Verschieben y',`<input id="mdy" type="number" placeholder="cm">`)+`<div class="btns"><button class="ib" data-act="mmove">Verschieben</button><button class="ib rot" data-act="mdel">Alle löschen</button><button class="ib" data-act="mclr">Auswahl aufheben</button></div><p class="sub">Shift-Klick fügt hinzu oder entfernt, Shift-Ziehen wählt mit Rahmen, Ctrl+A wählt alles. Ziehen verschiebt alle, Entf löscht, Rechtsklick = Befehle.</p>`});
 
 // für Tests und andere Erweiterungen
-C.kontext={get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,doRot,doMirror,doCopy,setPhase,itemsFor};
+// mod:sketch – Rechtsklick im 3D: Element → dieselben Einträge wie im Grundriss, leer → Einträge des 3D (leer=[{t,f,key}])
+function menu3(r,x,y,leer){closeMenu();const m=r.id&&(exists(r.id)||isSperr(r.id))?itemsFor(r):{hd:'3D',L:(leer||[]).map(e=>it(e.t,e.f,e.key)),id:null};if(m.L.length)renderMenu(m,x,y)}
+C.kontext={menu3,get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,doRot,doMirror,doCopy,setPhase,itemsFor};

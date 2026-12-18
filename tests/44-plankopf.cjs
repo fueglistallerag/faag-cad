@@ -10,7 +10,7 @@ await p.addInitScript(()=>{const cb={};window.__dikt={starts:0};
    setTimeout(()=>{cb.f({text:t});cb.s({state:'idle'})},320);return Promise.resolve()},
   stop(){cb.s({state:'idle'});return Promise.resolve()}};
  window.claude={use:async k=>k==='dictation'?d:null}});
-await p.evaluate(()=>{localStorage.clear();localStorage.setItem('bzcad-user','Christian Füglistaller')});await p.reload();
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('bzcad-modus','plan');localStorage.setItem('bzcad-user','Christian Füglistaller')});await p.reload();
 await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);
 
 // 1) Blatt mit zwei Grundrissen und einem Schnitt

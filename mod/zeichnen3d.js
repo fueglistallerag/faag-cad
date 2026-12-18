@@ -6,7 +6,7 @@
 // Grundriss eingetippt (Befehlszeile). Während des Ziehens wächst die Wand als halbtransparenter Körper in Typ-Dicke und
 // Geschosshöhe, das Mass steht daneben. Gespeichert wird mit denselben Kernfunktionen (addWall, addRoom, placeOpening, mkStair),
 // Grundriss/Schnitt/Fassade folgen von selbst, Ctrl+Z holt zurück.
-// Kamera: linke Taste zeichnet, rechte/mittlere Taste oder Alt+Ziehen dreht (Shift+rechts verschiebt), Mausrad zoomt zur Maus.
+// Kamera (mod:sketch): linke Taste zeichnet/wählt, Rad gedrückt oder Alt+Ziehen dreht, Shift+Rad verschiebt, Mausrad zoomt zur Maus.
 // Shift+Klick auf eine Bodenfläche eines anderen Geschosses setzt die Arbeitsebene dorthin.
 // Pro Mausbewegung ändert sich nur das Vorschau-Mesh; das Modell wird erst nach dem Klick neu aufgebaut.
 const C=window.CAD;const H=C.HOOKS;
@@ -91,7 +91,7 @@ function hide(){if(G){WM.visible=OM.visible=RM.visible=MK.visible=GR.visible=fal
 const NAMEN={wall:'Wand',room:'Raum',fenster:'Fenster',tuer:'Tür',treppe:'Treppe'};
 function head(){const lv=lvc();if(!lv)return;addDom();const z=lv.z,kt=Math.abs(z)<.005?'±0.00':C.kote(z);
  const was={wall:(C.drawPts||[]).length?'nächster Punkt · Länge tippen + Enter · Doppelklick/Esc beendet':'Startpunkt anklicken',room:(C.drawPts||[]).length?'zweite Ecke anklicken':'erste Ecke anklicken',fenster:'in eine Wand klicken',tuer:'in eine Wand klicken',treppe:(C.drawPts||[]).length?'in Laufrichtung klicken':'Antritt anklicken'}[C.tool]||'';
- HEAD.innerHTML=`<b>Arbeitsebene: OK Rohdecke ${C.esc(lv.name)} ${kt}</b> · ${NAMEN[C.tool]||''}: ${was}<br><span style="color:#6b7280">Rechte Maustaste oder Alt+Ziehen dreht · Shift+Klick auf einen Boden wählt die Ebene</span>`;HEAD.style.display='block'}
+ HEAD.innerHTML=`<b>Arbeitsebene: OK Rohdecke ${C.esc(lv.name)} ${kt}</b> · ${NAMEN[C.tool]||''}: ${was}<br><span style="color:#6b7280">Rad gedrückt = drehen · Shift+Rad = verschieben · Shift+Klick auf einen Boden wählt die Ebene</span>`;HEAD.style.display='block'}
 
 /* ---------- Klicks ---------- */
 function click(e){const tool=C.tool,M=C.M;
@@ -115,8 +115,9 @@ let RAF=0,LE=null;
 function sched(e){LE=e;if(RAF)return;RAF=requestAnimationFrame(()=>{RAF=0;if(!act()){hide();return}track(LE);show()})}
 const isCv=e=>C.renderer&&e.target===C.renderer.domElement;
 let ROT=null;
+// mod:sketch – im 3D dreht/verschiebt nur noch mod:sketch (Rad gedrückt, Alt+links); OrbitControls behält nur das Mausrad (Zoom zur Maus)
 function buttons(){const T=C.THREE,ctl=C.ctl;if(!ctl||!T)return;if(!ROT)ROT={...ctl.mouseButtons};
- if(act())ctl.mouseButtons={LEFT:T.MOUSE.ROTATE,MIDDLE:T.MOUSE.ROTATE,RIGHT:T.MOUSE.ROTATE};else ctl.mouseButtons={...ROT}}
+ if(on3())ctl.mouseButtons={LEFT:-1,MIDDLE:-1,RIGHT:-1};else ctl.mouseButtons={...ROT}}
 function hook(){if(hook.done||!C.renderer)return;hook.done=1;
  window.addEventListener('pointerdown',e=>{if(!isCv(e))return;buttons();if(!act())return;if(e.button!==0||e.altKey)return;
   e.stopPropagation();e.preventDefault();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();click(e);sched(e)},true);
@@ -127,10 +128,132 @@ function hook(){if(hook.done||!C.renderer)return;hook.done=1;
  C.renderer.domElement.addEventListener('pointerleave',()=>{TIP.style.display='none';if(MK)MK.visible=false})}
 H.start.push(hook);
 // Jedes Bild: Zustand abgleichen (Werkzeug gewechselt, Esc), Label mitführen beim Drehen – keine Geometrie
-let lastAct=false,lastN=-1;
-let VL0=null;function vlabel(a){const v=document.querySelector('#three .vlabel');if(!v)return;if(VL0==null)VL0=v.textContent;v.textContent=a?'3D · Zeichnen: rechte Maus = drehen · Shift+rechts = verschieben · Rad = zoomen':VL0}
-H.frame3.push(()=>{const a=act();if(a!==lastAct){lastAct=a;buttons();vlabel(a);if(a){mk();show()}else hide()}
+let lastAct=false,lastN=-1,lastOn3=null;
+let VL0=null;function vlabel(a){const v=document.querySelector('#three .vlabel');if(!v)return;if(VL0==null)VL0=v.textContent;v.textContent=a?'3D · Zeichnen: Rad gedrückt = drehen · Shift+Rad = verschieben · Rad = zoomen':'3D · Rad gedrückt = drehen · Shift+Rad = verschieben · Rad = zoomen · Tab = Plan'}// mod:sketch
+H.frame3.push(()=>{const a=act();if(a!==lastAct||on3()!==lastOn3){lastAct=a;lastOn3=on3();buttons();vlabel(a);if(a){mk();show()}else hide()}
  if(a){const n=(C.drawPts||[]).length;if(n!==lastN){lastN=n;if(!n&&WM){WM.visible=RM.visible=false;LAB.style.display='none'}head()}placeLab()}return false});
 // Nach dem Neuaufbau (Klick, Rückgängig) die Vorschau wieder anhängen
 H.refresh.push(()=>{if(G&&C.scene&&!G.parent)C.scene.add(G)});
 C.zeichnen3d={track,show,get S(){return S},act,zW};
+
+/* ================= mod:sketch – 3D als Arbeitsmodus wie SketchUp =================
+ Christian 18.12.2026: «mit dem Rädchen reinscrollen, rausscrollen und drehen, wenn man es drückt … die einzelnen Grundrisse so
+ wechseln kann, aber eigentlich immer im 3D zeichnet».
+ - Navigation: Rad = Zoom zur Maus (OrbitControls), Rad gedrückt + ziehen = drehen um den Punkt unter der Maus, Shift + Rad gedrückt =
+   verschieben, Doppelklick mit dem Rad = alles zeigen, Alt + linke Taste = drehen (Touchpad). Linke Taste wählt/zeichnet,
+   rechte Taste öffnet das Kontextmenü (mod/kontext).
+ - Geschoss im 3D (Statusleiste, Bild auf/ab): Arbeitsebene = OK Rohdecke, alles über OK + 1.20 m wird per
+   clippingPlane abgeschnitten (Schnittflächen in Schnittfarbe über die cap-Materialien des Kerns), Kamera hebt sich mit.
+   «Ganzes Haus» (Statusleiste) hebt den Schnitt auf. Kein Neuaufbau beim Drehen: nur Kamera und Plane.constant.
+ - Tab: 3D ⇄ Plan (Geschoss und Mitte bleiben). Start im 3D, letzte Wahl in localStorage bzcad-modus ('3d'|'plan').
+ - Draufsicht «Oben» im 3D: schmaler Öffnungswinkel (5°) aus grosser Entfernung = praktisch orthografisch. */
+const setV=v=>(C.setView||window.__cad.setView)(v);
+const LSG=k=>{try{return localStorage.getItem(k)}catch(_){return null}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+const modus=v=>LSS('bzcad-modus',v);
+const CUT={on:false,lv:null,h:1.2,plane:null,model:null,applied:false};
+const cutZ=()=>{const l=C.lvOf(CUT.lv)||lvc();return(l?l.z:0)+CUT.h};
+const cutNow=()=>CUT.on&&on3();
+function plane(){if(!CUT.plane)CUT.plane=new C.THREE.Plane(new C.THREE.Vector3(0,-1,0),0);return CUT.plane}
+// Unsichtbares (abgeschnittenes) ist nicht anklickbar: Treffer über der Schnitthöhe verwerfen
+function wrapRc(o){if(o.__skRc)return;o.__skRc=1;const f=o.raycast;o.raycast=function(rc,out){if(!cutNow())return f.call(this,rc,out);const t=[];f.call(this,rc,t);const y=cutZ()+.002;for(const h of t)if(h.point.y<=y)out.push(h)}}
+// Schnitt auf die Materialien legen (einmal je Neuaufbau/Umschalten, nicht je Bild)
+function cutApply(){const m3=C.model3;if(!m3)return;CUT.model=m3;plane().constant=cutZ();const want=cutNow();
+ if(!want&&!CUT.applied)return;
+ if(C.applyClip)C.applyClip();// Kernzustand (Schnitt A-A, cap/std) herstellen
+ CUT.applied=want;if(!want)return;const mats=new Set();
+ m3.traverse(o=>{if(!o.isMesh)return;wrapRc(o);if(o.userData.cap)o.material=o.userData.cap;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m)mats.add(m)});
+ for(const m of mats){m.clippingPlanes=(m.clippingPlanes||[]).filter(p=>p!==CUT.plane).concat(CUT.plane);m.clipShadows=true;m.needsUpdate=true}}
+function cutOk(){const m3=C.model3;if(!m3)return true;if(m3!==CUT.model){if(!cutNow()&&!CUT.applied){CUT.model=m3;return true}return false}if(!cutNow())return !CUT.applied;const s=(C.pick||[])[0];if(!s||!s.material)return true;const has=!!(s.material.clippingPlanes&&s.material.clippingPlanes.includes(CUT.plane));return has===cutNow()}
+function cutSet(on,lv){CUT.on=!!on;if(lv)CUT.lv=lv;if(!CUT.lv)CUT.lv=C.M.cur;cutApply();if(C.status&&C.status.sync)C.status.sync()}
+// Geschoss im 3D wechseln: Arbeitsebene, Schnitt, Kamera hebt sich um den Höhenunterschied (Drehung bleibt)
+function lv3(id){const a=lvc(),b=C.lvOf(id);if(!b)return false;const dz=a?b.z-a.z:0;
+ if(on3()&&Math.abs(dz)>1e-6){C.cam.position.y+=dz;C.ctl.target.y+=dz;C.ctl.update()}
+ CUT.lv=id;CUT.on=on3()?true:CUT.on;C.drawPts=[];C.setLevel(id);cutApply();if(act())head();
+ if(on3())C.say('Arbeitsebene: OK Rohdecke '+(b.name||b.id)+' '+(Math.abs(b.z)<.005?'±0.00':C.kote(b.z))+'. Darüber abgeschnitten – «Ganzes Haus» unten zeigt alles.');
+ if(C.status&&C.status.sync)C.status.sync();return true}
+
+/* ---------- Kamera: weich fahren, Draufsicht ---------- */
+const TOP={on:false};
+function topOn(){if(TOP.on)return;const cam=C.cam,t=C.ctl.target,o=cam.position.clone().sub(t),d=o.length(),V=2*d*Math.tan(cam.fov*Math.PI/360);
+ Object.assign(TOP,{on:true,fov:cam.fov,far:cam.far,near:cam.near,fog:C.scene.fog,max:C.ctl.maxDistance});cam.fov=5;const d1=V/(2*Math.tan(2.5*Math.PI/180));
+ cam.position.copy(t).addScaledVector(o.normalize(),d1);cam.far=Math.max(TOP.far,d1*4);C.ctl.maxDistance=Math.max(TOP.max,d1*3);C.scene.fog=null;cam.near=Math.max(.1,d1*.2);cam.updateProjectionMatrix();C.ctl.update()}
+function topOff(){if(!TOP.on)return;const cam=C.cam,t=C.ctl.target,o=cam.position.clone().sub(t),d=o.length(),V=2*d*Math.tan(cam.fov*Math.PI/360);
+ TOP.on=false;cam.fov=TOP.fov||40;cam.far=TOP.far;cam.near=TOP.near;C.scene.fog=TOP.fog;C.ctl.maxDistance=TOP.max;const d0=V/(2*Math.tan(cam.fov*Math.PI/360));
+ cam.position.copy(t).addScaledVector(o.normalize(),d0);cam.updateProjectionMatrix();C.ctl.update()}
+let FLY=null;
+// Blick aus Richtung dir (Welt: [Ost, Nord, oben]); Ziel bleibt, Abstand bleibt
+function blick(dir,ms=380){const T=C.THREE,t=C.ctl.target.clone(),cam=C.cam;const isTop=Math.abs(dir[0])<1e-6&&Math.abs(dir[1])<1e-6&&dir[2]>0;
+ if(!isTop)topOff();const o0=cam.position.clone().sub(t),dist=o0.length();
+ let d1=new T.Vector3(dir[0],Math.max(0,dir[2]),-dir[1]);if(isTop)d1.set(0,1,.0015);if(d1.lengthSq()<1e-9)return;d1.normalize();
+ const mx=(C.ctl.maxPolarAngle||Math.PI/2)-.01;{const ph=Math.acos(Math.max(-1,Math.min(1,d1.y)));if(ph>mx){const h=Math.hypot(d1.x,d1.z)||1;d1.set(d1.x/h*Math.sin(mx),Math.cos(mx),d1.z/h*Math.sin(mx))}}
+ const a=o0.clone().normalize();if(a.dot(d1)<-.98)a.add(new T.Vector3(0,.3,0)).normalize();
+ FLY={a,b:d1,t,dist,t0:performance.now(),ms,top:isTop};if(!ms)flyStep(FLY.t0)}
+function flyStep(now){const f=FLY;if(!f)return;let u=Math.min(1,(now-f.t0)/f.ms);if(!(f.ms>0))u=1;const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+ const d=f.a.clone().lerp(f.b,e).normalize();C.cam.position.copy(f.t).addScaledVector(d,f.dist);C.cam.lookAt(f.t);
+ if(u>=1){FLY=null;if(f.top)topOn();C.ctl.update()}}
+// Zoom auf alles (Richtung bleibt)
+function alles(){const T=C.THREE,b=new T.Box3();for(const o of C.pick||[])if(o.visible)b.expandByObject(o);if(b.isEmpty()&&C.model3)b.setFromObject(C.model3);if(b.isEmpty())return;
+ const c=b.getCenter(new T.Vector3()),R=Math.max(1,b.getSize(new T.Vector3()).length()/2),cam=C.cam,dir=cam.position.clone().sub(C.ctl.target).normalize();
+ const fv=cam.fov*Math.PI/360,fh=Math.atan(Math.tan(fv)*cam.aspect),d=R/Math.sin(Math.min(fv,fh))*1.02;FLY=null;
+ const p0=cam.position.clone(),t0=C.ctl.target.clone(),p1=c.clone().addScaledVector(dir,d),st=performance.now();
+ (function an(){const u=Math.min(1,(performance.now()-st)/300),e=1-Math.pow(1-u,3);cam.position.lerpVectors(p0,p1,e);C.ctl.target.lerpVectors(t0,c,e);cam.lookAt(C.ctl.target);if(u<1)requestAnimationFrame(an);else C.ctl.update()})();
+ C.say('Alles im Bild.')}
+// Drehen um P (Punkt unter der Maus beim Drücken): Kamera und Ziel drehen starr mit, P bleibt am Bildschirm stehen
+function orbitAt(P,dx,dy){const T=C.THREE,cam=C.cam,t=C.ctl.target,Y=new T.Vector3(0,1,0);topOff();FLY=null;
+ const rot=(v,q)=>v.sub(P).applyQuaternion(q).add(P);const qy=new T.Quaternion().setFromAxisAngle(Y,-dx*.008);rot(cam.position,qy);rot(t,qy);
+ const off=cam.position.clone().sub(t),ph=Math.acos(Math.max(-1,Math.min(1,off.y/off.length()))),mx=(C.ctl.maxPolarAngle||Math.PI/2)-.01;
+ const ph2=Math.max(.02,Math.min(mx,ph-dy*.008)),th=ph-ph2;const ax=new T.Vector3().crossVectors(off,Y);
+ if(Math.abs(th)>1e-7&&ax.lengthSq()>1e-8){ax.normalize();const q=new T.Quaternion().setFromAxisAngle(ax,th);rot(cam.position,q);rot(t,q)}cam.lookAt(t)}
+function panAt(P,dx,dy){const T=C.THREE,cam=C.cam,r=C.renderer.domElement.getBoundingClientRect(),dir=new T.Vector3();cam.getWorldDirection(dir);FLY=null;
+ const d=Math.max(.5,P.clone().sub(cam.position).dot(dir)),k=2*d*Math.tan(cam.fov*Math.PI/360)/Math.max(1,r.height);cam.updateMatrixWorld();
+ const rx=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,0),uy=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+ const m=rx.multiplyScalar(-dx*k).add(uy.multiplyScalar(dy*k));cam.position.add(m);C.ctl.target.add(m)}
+function pivot(e){try{const h=ray(e).intersectObjects(C.pick||[])[0];if(h)return h.point.clone()}catch(_){}const P=onPlane(e);if(P)return P;return C.ctl.target.clone()}
+function hitId3(e){try{const h=ray(e).intersectObjects(C.pick||[])[0];return h&&h.object.userData.ids?h.object.userData.ids[h.faceIndex]:null}catch(_){return null}}
+
+/* ---------- Maus im 3D ---------- */
+let NAV=null,RC3=null,MID=null,MID2=0;
+function navHook(){if(navHook.done||!C.renderer)return;navHook.done=1;const cv=C.renderer.domElement;
+ cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});// kein Auto-Scroll des Browsers
+ cv.addEventListener('auxclick',e=>{if(e.button===1&&e.detail===2&&on3()&&performance.now()-MID2>600){MID=null;MID2=performance.now();alles()}});// Doppelklick mit dem Rad (Zählung des Systems)
+ cv.addEventListener('contextmenu',e=>{if(on3())e.preventDefault()});
+ window.addEventListener('pointerdown',e=>{if(!isCv(e)||!on3())return;
+  if(e.button===1||(e.button===0&&e.altKey)){e.preventDefault();e.stopPropagation();const now=performance.now();
+   if(e.button===1&&MID&&now-MID.t<500&&Math.hypot(e.clientX-MID.x,e.clientY-MID.y)<6){MID=null;MID2=now;alles();return}
+   if(e.button===1)MID={t:now,x:e.clientX,y:e.clientY};
+   NAV={id:e.pointerId,pan:e.shiftKey,P:pivot(e),lx:e.clientX,ly:e.clientY,x0:e.clientX,y0:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor=NAV.pan?'move':'grabbing';return}
+  if(e.button===2){e.preventDefault();e.stopPropagation();RC3={x:e.clientX,y:e.clientY,e}}},true);
+ window.addEventListener('pointermove',e=>{if(!NAV||e.pointerId!==NAV.id)return;e.stopPropagation();const dx=e.clientX-NAV.lx,dy=e.clientY-NAV.ly;NAV.lx=e.clientX;NAV.ly=e.clientY;
+  if(Math.hypot(e.clientX-NAV.x0,e.clientY-NAV.y0)>3)MID=null;if(NAV.pan||e.shiftKey)panAt(NAV.P,dx,dy);else orbitAt(NAV.P,dx,dy)},true);
+ const end=e=>{if(NAV&&e.pointerId===NAV.id){e.stopPropagation();NAV=null;cv.style.cursor='';C.ctl.update();return true}return false};
+ window.addEventListener('pointerup',e=>{if(end(e))return;if(e.button===2&&RC3&&isCv(e)){const r=RC3;RC3=null;e.stopPropagation();if(Math.hypot(e.clientX-r.x,e.clientY-r.y)<6)menu3(e)}},true);
+ window.addEventListener('pointercancel',end,true)}
+function menu3(e){const K=C.kontext;if(!K||!K.menu3)return;const id=hitId3(e),P=onPlane(e);
+ const leer=[{t:'Alles zeigen',f:alles,key:'Rad 2×'},{t:CUT.on?'Ganzes Haus zeigen':'Über dem Geschoss abschneiden',f:()=>cutSet(!CUT.on,C.M.cur)},{t:'Draufsicht',f:()=>blick([0,0,1])},{t:'Plan',f:()=>zuPlan(),key:'Tab'},{t:'Rückgängig',f:()=>C.undo(),key:'Ctrl+Z'}];
+ K.menu3({id,p:P?[P.x,-P.z]:null,x:e.clientX,y:e.clientY},e.clientX+2,e.clientY+2,leer)}
+
+/* ---------- 3D ⇄ Plan ---------- */
+function zuPlan(art){const vm=C.viewMode,cam=C.cam,t=C.ctl.target;let mid=null,s=null;
+ if(vm==='d3'){mid=[t.x,-t.z];const d=cam.position.distanceTo(t),V=2*d*Math.tan(cam.fov*Math.PI/360),h=(C.svg&&C.svg.clientHeight)||600;s=h/Math.max(1,V)}
+ modus('plan');
+ if(art&&art!=='l'){if(C.RB&&C.RB.pbRun)C.RB.pbRun('a:'+art);return}
+ if(CUT.on&&CUT.lv&&CUT.lv!==C.M.cur&&C.lvOf(CUT.lv))C.M.cur=CUT.lv;// Geschoss = das gezeigte
+ setV('plan');if(mid){C.pv.cx=mid[0];C.pv.cy=mid[1];if(s)C.pv.s=Math.max(2,Math.min(800,s));C.renderPlan()}}
+function zu3d(){const vm=C.viewMode,pv=C.pv,mid=vm==='plan'?[pv.cx,pv.cy]:null,s=vm==='plan'?pv.s:null;modus('3d');
+ if(CUT.on)CUT.lv=C.M.cur;setV('d3');
+ if(mid)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!on3())return;const cam=C.cam,t=C.ctl.target,o=cam.position.clone().sub(t);
+  t.set(mid[0],t.y,-mid[1]);const h=(C.renderer.domElement.clientHeight)||600,V=h/Math.max(1,s),d=Math.max(3,Math.min(300,V/(2*Math.tan(cam.fov*Math.PI/360))));
+  cam.position.copy(t).addScaledVector(o.normalize(),d);C.ctl.update()}))}
+H.keys.push((e,k)=>{if(k!=='tab'||e.shiftKey)return false;const vm=C.viewMode;if(vm!=='d3'&&vm!=='plan')return false;e.preventDefault();if(vm==='d3')zuPlan();else zu3d();
+ C.say(C.viewMode==='d3'?'3D – zeichnen wie im Plan. Tab = Plan.':'Plan '+((C.lvOf(C.M.cur)||{}).name||'')+'. Tab = zurück ins 3D.');return true});
+// Werkzeuge, die es im 3D noch nicht gibt: Hinweis, Plan (wie bisher), Tab führt zurück
+H.tool3.push(t=>{if(C.viewMode==='d3'&&!TL.has(t)&&t!=='sel'){const n=((C.TOOLS||[]).find(x=>x[0]===t)||[])[1]||t;setTimeout(()=>C.say('«'+n+'» gibt es nur im Plan – darum Plan. Tab = zurück ins 3D.'),20)}return false});
+// Linke Liste «Grundrisse › Geschoss» öffnet weiterhin den Plan (bestehende Abläufe); im 3D wechseln Statusleiste und Bild auf/ab das Geschoss.
+
+/* ---------- Start, je Bild ---------- */
+H.start.push(()=>{navHook();if(LSG('bzcad-modus')!=='plan')setV('d3')});
+H.frame3.push(()=>{if(FLY)flyStep(performance.now());
+ if(TOP.on){const d=C.cam.position.distanceTo(C.ctl.target),n=Math.max(.1,d*.2);if(Math.abs(n-C.cam.near)>n*.1){C.cam.near=n;C.cam.updateProjectionMatrix()}}
+ if(CUT.plane&&cutNow())CUT.plane.constant=cutZ();
+ if(!cutOk())cutApply();return false});
+C.sketch={get fliegt(){return !!FLY},get CUT(){return CUT},cut:cutSet,lv3,blick,alles,zuPlan,zu3d,orbitAt,panAt,get top(){return TOP.on},cutZ};

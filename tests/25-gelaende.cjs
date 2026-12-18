@@ -58,7 +58,7 @@ const vps=await p.evaluate(()=>CAD.M.sheets[0].vps.map(v=>[v.v,v.sc]));console.l
 ok(await p.evaluate(()=>[...document.querySelectorAll('#plan svg text')].some(t=>t.textContent==='Situation')),'Titel Situation auf dem Blatt');
 await p.screenshot({path:'/tmp/gel-blatt.png'});
 // Neu: AV-DXF in LV95, swissALTI3D
-await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await p.waitForTimeout(600);
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('bzcad-modus','plan')});await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await p.waitForTimeout(600);
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(400);
 await p.click('[data-ga="alti"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>/LV95/.test(document.querySelector('#ans').textContent)),'swissALTI3D ohne Lage: klare Meldung');
 const E=2668150,N=1251120;const poly=(ly,pts,closed=1)=>`0\nLWPOLYLINE\n8\n${ly}\n90\n${pts.length}\n70\n${closed}\n`+pts.map(q=>`10\n${q[0].toFixed(3)}\n20\n${q[1].toFixed(3)}\n`).join('');

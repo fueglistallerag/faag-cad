@@ -2,7 +2,7 @@
 const {oeffnen}=require('./hilfe.cjs');const fs=require('fs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=f=>p.evaluate(f);
-await ev(()=>{localStorage.clear();localStorage.setItem('bzcad-user','Marc Muster')});await p.reload();
+await ev(()=>{localStorage.clear();localStorage.setItem('bzcad-modus','plan');localStorage.setItem('bzcad-user','Marc Muster')});await p.reload();
 await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);
 const heute=await ev(()=>new Date().toLocaleDateString('de-CH'));
 
