@@ -178,8 +178,10 @@ function sunHtml(){const r=cfg(),s=sunNow();const d=[['03-21','21.3.'],['06-21',
 function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_sonne').classList.toggle('on',R.sunOn);$('#rd_foto')&&$('#rd_foto').classList.toggle('on',R.on);
  if(!PNL){p.classList.remove('on');return}p.classList.add('on');
  if(PNL==='sonne'){p.innerHTML=`<h4>Sonne / Schattenstudie<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${sunHtml()}`;return}
+ const XH=k=>(C.HOOKS.rdpExtra||[]).map(f=>f(k)||'').join('');// mod:studie Prompt «Wie soll es aussehen?» im Visualisierungs-/Foto-Feld
+ if(PNL==='viz'){p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${XH('viz')}<div class="r"><button class="ib" data-rd="png">Bild speichern (PNG)</button><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>`;return}// mod:studie
  p.innerHTML=`<h4>Foto (fotorealistisch)<button class="x" data-rd="zu" title="Foto beenden">×</button></h4>
- <div id="rd_st">${R.on?'':'Bereit.'}</div><div class="bar"><i id="rd_bar"></i></div>
+ ${XH('foto')}<div id="rd_st">${R.on?'':'Bereit.'}</div><div class="bar"><i id="rd_bar"></i></div>
  <div class="r">${R.on?`<button class="ib" data-rd="stop">${R.stop?'Weiter':'Stopp'}</button>`:`<button class="ib" data-rd="neu">Neu rechnen</button>`}<button class="ib" data-rd="png">Bild speichern</button></div>
  <div class="r"><label>Auflösung</label><select id="rd_res">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${r.res===k?' selected':''}>${v[0]}</option>`).join('')}</select><label style="min-width:0">Qualität</label><select id="rd_q">${Object.entries(QUAL).map(([k,v])=>`<option value="${k}"${r.q===k?' selected':''}>${v[0]}</option>`).join('')}</select></div>
  <div class="r"><label>Standpunkt</label><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>
@@ -189,7 +191,7 @@ function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_
  <details style="margin-top:6px"><summary>Sonnenstand</summary>${sunHtml()}</details>`}
 function sunChanged(){const r=cfg();if(R.on){R.dirty=true}else{R.sunOn=true;applySun()}const s=$('#rd_sun');if(s){const q=sunNow();s.textContent=q.alt>0?`Sonne: Richtung ${Math.round(q.az)}°, Höhe ${Math.round(q.alt)}° (${q.off===2?'Sommerzeit':'Winterzeit'})`:'Sonne unter dem Horizont'}const h=$('#rd_hh');if(h)h.textContent=hhmm(r.std);save()}
 function onClick(e){const b=e.target.closest('[data-rd]');if(!b)return;const [k,v]=b.dataset.rd.split(':'),r=cfg();
- if(k==='zu'){if(PNL==='foto')fotoEnd();else{R.sunOn=false;if(R.play){clearInterval(R.play);R.play=null}sunDefault()}PNL='';ui();return}
+ if(k==='zu'){if(PNL==='foto')fotoEnd();else if(PNL!=='viz'/* mod:studie Licht der Visualisierung bleibt */){R.sunOn=false;if(R.play){clearInterval(R.play);R.play=null}sunDefault()}PNL='';ui();return}
  if(k==='dat'){r.datum=v;sunChanged();ui()}
  if(k==='play'){if(R.play){clearInterval(R.play);R.play=null}else{r.std=6;R.play=setInterval(()=>{r.std+=1;if(r.std>20){clearInterval(R.play);R.play=null;r.std=20;ui()}const s=$('#rd_std');if(s)s.value=r.std;sunChanged()},900);sunChanged()}ui()}
  if(k==='stop'){R.stop=!R.stop;ui();status(R.stop?`Angehalten bei ${Math.floor(R.pt?R.pt.samples:0)} Durchgängen`:'Weiter …',R.pt?R.pt.samples/qN():0)}
@@ -226,3 +228,4 @@ C.HOOKS.refresh.push(()=>{if(R.on&&C.viewMode!=='d3'&&C.viewMode!=='beide'){foto
 C.HOOKS.commands.push(s=>{if(/^(foto|fotorealistisch|rendern?)$/.test(s)){fotoStart();return 'Foto wird gerechnet.'}
  const m=s.match(/^(?:sonne|schatten)\s*(\d{1,2})\.(\d{1,2})\.?\s*(\d{1,2})(?::(\d\d))?/);if(m){const r=cfg();r.datum=String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');r.std=+m[3]+(+m[4]||0)/60;if(C.viewMode!=='d3'&&C.viewMode!=='beide')C.setView('d3');PNL='sonne';R.sunOn=true;sunChanged();ui();return 'Sonne am '+m[1]+'.'+m[2]+'. um '+hhmm(r.std)+'.'}});
 window.__render=R;
+C.render={panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic};// mod:studie Zugriff für den Prompt der Visualisierung

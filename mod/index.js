@@ -69,3 +69,4 @@ import './register.js';// mod:register Register aufräumen (Import/Export, Liste
 import './leiste.js';
 import './status.js';
 import './zeichnen3d.js';// mod:zeichnen3d Zeichnen direkt im 3D
+import './studie.js';// mod:studie Machbarkeitsstudie im Lageplan-3D, Visualisierung per Prompt
