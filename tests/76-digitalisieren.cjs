@@ -33,9 +33,11 @@ if(m.w<6||!m.b)fail('Wände nicht als Bestand');if(!m.typ.every(t=>/^B[AI]\d+$/.
 if(m.o<5||!m.ob)fail('Öffnungen');if(m.r<3)fail('Räume '+m.r);if(!m.dims)fail('Innenmasse fehlen');if(m.aw<4||m.chain<200)fail('Aussenmasse fehlen');
 await p.screenshot({path:'/tmp/cadtest-digital-2.png'});
 // «?» markieren, auswählen, «Stimmt so»
-const id=await ev(()=>{const w=CAD.M.walls[0];w.pruef='Test';CAD.renderPlan();return w.id});
-if(!await ev(()=>document.querySelectorAll('[data-pruef]').length))fail('Markierung fehlt');
-await ev(new Function(`CAD.select(${JSON.stringify(id)})`));await p.waitForTimeout(200);
+const id=await ev(()=>{const w=CAD.M.walls[0];w.pruef='Test';CAD.commit();return w.id});await p.waitForTimeout(900);
+// mod:plausi «?» erscheint erst am angewählten Bauteil (ruhige Marken)
+if(await ev(()=>document.querySelectorAll('#svg [data-pruef]').length))fail('Markierung ohne Anwählen');
+await ev(new Function(`CAD.select(${JSON.stringify(id)})`));await p.waitForTimeout(400);
+if(!await ev(()=>document.querySelectorAll('#svg [data-pruef]').length))fail('Markierung fehlt');
 await p.click('[data-pruefok]');await p.waitForTimeout(200);
 if(await ev(new Function(`return !!CAD.M.walls.find(w=>w.id===${JSON.stringify(id)}).pruef`)))fail('Stimmt so wirkt nicht');
 // rückgängig: alles weg

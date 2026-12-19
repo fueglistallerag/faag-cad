@@ -19,7 +19,9 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(r1===r0,'direkt nach der Änderung noch keine Prüfung (entprellt)');
  await p.waitForTimeout(900);
  ok(await p.evaluate(()=>CAD.hg.runs)>r0,'nach kurzer Pause geprüft');
- ok(await has(cand.r),'Marke am Raum erscheint');
+ ok(!(await has(cand.r)),'Warnung am Raum: im Plan erst nach dem Anwählen (mod:plausi ruhige Marken)');
+ {const i=await p.evaluate(id=>CAD.CHK.findIndex(c=>c[2]===id&&/Fensterfläche/.test(c[1])),cand.r);ok(i>=0,'Warnung in der Prüfliste');await p.click(`#checks .chk[data-i="${i}"]`);await p.waitForTimeout(400)}
+ ok(await has(cand.r),'Klick in der Prüfliste: Marke am Raum erscheint');
  const col=await p.evaluate(id=>document.querySelector(`#svg [data-hgm="${id}"]`).dataset.s,cand.r);ok(col==='w','orange Marke (Warnung)');
  const zt=await p.textContent('#hgz');ok(/⚠ \d+/.test(zt),'Zähler in der Kopfzeile: '+zt);
  // Klick auf die Marke
@@ -37,6 +39,7 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(!(await has(cand.r)),'Marke nach dem Beheben weg');
  // wieder kleiner machen (für die nächsten Schritte), über Rückgängig
  await p.click('#undo');await p.waitForTimeout(900);
+ await p.evaluate(id=>CAD.select(id),cand.r);await p.waitForTimeout(300);// mod:plausi Warnung nur am gewählten Bauteil
  ok(await has(cand.r),'Rückgängig: Marke wieder da');
 
  // 3. ein-/ausblenden, nicht auf Blatt/PDF
