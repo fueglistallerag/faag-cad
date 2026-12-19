@@ -19,9 +19,9 @@ const cm1=v=>String(Math.round(v*1000)/10);
 const KERN={
  beton:{n:'Beton',c:'BE',lang:'Beton'},
  mauer:{n:'Backstein',c:'BA',lang:'Backstein'},
- ks:{n:'Kalksandstein',c:'KS',lang:'Kalksandstein'},
- holz:{n:'Holzrahmen',c:'HR',lang:'Holzrahmen'},
- gips:{n:'Leichtbau',c:'GK',lang:'Gipsständer'}};
+ ks:{n:'KS',c:'KS',lang:'Kalksandstein'},
+ holz:{n:'Holz',c:'HR',lang:'Holzrahmen'},
+ gips:{n:'Gips',c:'GK',lang:'Gipsständer'}};// Knopf kurz, Name im Typ lang
 const DS=[.125,.15,.175,.2,.25];
 const SK='bzcad-bk-stand',RK='bzcad-bk-zuletzt';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -110,42 +110,43 @@ function hints(b){const out=[],L=layers(b);
 
 /* ---------- Oberfläche ---------- */
 {const s=document.createElement('style');s.textContent=`
-#topt:has(.bk){max-width:300px;width:300px;max-height:calc(100% - 24px);overflow:auto}
-.bk .bkr{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 5px;align-items:center}.bk .bkl{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#667;margin:6px 0 1px}
-.bk button.bkb{border:1px solid var(--rand,#d5dbe2);background:#fff;border-radius:6px;padding:3px 7px;font-size:12px;cursor:pointer;color:#0a2540;line-height:1.25}
+#topt:has(.bk){max-width:256px;width:256px;max-height:calc(100% - 24px);overflow:auto}
+.bk h4{margin:0 0 2px}.bk .bkr{display:flex;flex-wrap:wrap;gap:3px;margin:1px 0 3px;align-items:center}.bk .bkl{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#667;margin:3px 0 0}
+.bk button.bkb{border:1px solid var(--rand,#d5dbe2);background:#fff;border-radius:6px;padding:2px 5px;font-size:11.5px;cursor:pointer;color:#0a2540;line-height:1.25}
 .bk button.bkb.on{background:var(--akzent,#0a84ff);border-color:var(--akzent,#0a84ff);color:#fff}.bk button.bkb:hover:not(.on){background:#eef4ff}
 .bk input{font:12px system-ui,sans-serif;border:1px solid #c9d2dc;border-radius:5px;padding:3px 5px;color:#0a2540}.bk input:focus{outline:none;border-color:#0a84ff;box-shadow:0 0 0 2px #0a84ff33}
-.bk input.bkn{width:46px;text-align:right}.bk input.bktx{width:100%;box-sizing:border-box}
-.bk .bkres{border:1.5px solid var(--akzent,#0a84ff);background:var(--akz2,#eef4ff);border-radius:8px;padding:5px 7px;margin:6px 0 4px}.bk .bkres b{font-size:13px}.bk .bkres small{display:block;color:#445;font-size:11px}
+.bk input.bkn{width:36px;text-align:right;padding:2px 4px}.bk input.bktx{width:100%;box-sizing:border-box}
+.bk .bkres{border:1.5px solid var(--akzent,#0a84ff);background:var(--akz2,#eef4ff);border-radius:8px;padding:4px 6px;margin:3px 0}.bk .bkres b{font-size:13px}.bk .bkres small{display:block;color:#445;font-size:11px}
 .bk .bkly{display:flex;height:9px;border:1px solid #333;margin-top:4px}.bk .bkly span{display:block;height:100%}
-.bk .bkh{font-size:11px;margin:1px 0;color:#445}.bk .bkh.w{color:#a15c00}.bk .bkmsg{font-size:11px;color:#667;min-height:14px}.bk .bkmsg.err{color:#c0392b}
-.bk .bkz{display:flex;flex-wrap:wrap;gap:3px}.bk .bkz button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk .bkh{font-size:10.5px;margin:2px 0 0;color:#445;line-height:1.25}.bk .bkh.w{color:#a15c00}.bk .bkmsg{font-size:10.5px;color:#667}.bk .bkmsg:empty{display:none}.bk .bkmsg.err{color:#c0392b}
+.bk .bkz{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:2px 0 3px}.bk .bkz .bkl{margin:0 2px 0 0}.bk .bku{font-size:11px;color:#667}.bk .bkz button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk .bkli{max-height:150px;overflow:auto;border:1px solid #e3e6ea;border-radius:6px;margin-top:3px}
 .bk .bkli button{display:flex;gap:6px;width:100%;border:0;border-bottom:1px solid #f0f2f5;background:#fff;padding:2px 6px;font-size:11.5px;cursor:pointer;text-align:left;white-space:nowrap;color:#0a2540}
 .bk .bkli button b{flex:0 0 auto;min-width:74px}.bk .bkli button span{overflow:hidden;text-overflow:ellipsis;color:#556}.bk .bkli button.on{background:var(--akz2,#eef4ff);font-weight:600}.bk .bkli button:hover{background:#f3f7ff}
+#topt .bk .bkli.tyscr{display:none;max-height:170px;}#topt .bk .bkli.tyscr.open{display:block;margin-right:0;padding-right:0}#topt .bk .bkli button.tpl{display:flex;margin:0;padding:2px 6px;border:0;border-bottom:1px solid #f0f2f5;border-radius:0;font-weight:400;width:100%}#topt .bk .bkli button.tpl.on{font-weight:600;background:var(--akz2,#eef4ff)}#topt .bk .bkli button.tpl>svg{display:block;width:26px;height:14px;flex:0 0 26px;align-self:center}
 .bk .bkli i{display:block;font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#889;padding:3px 6px 1px;background:#fafbfc}`;document.head.appendChild(s)}
 const COLM={beton:'#cfe9d4',mauer:'#f3c6c2',daemm:'#f3eaa0',install:'#e4e4e4',andere:'#c4c4c4',holzw:'#e3c79a',luft:'#ffffff',holz:'#e8cfa0'};
 function lyBar(t){if(!t||!t.layers)return'';const T=sum(t.layers)||1;return '<div class="bkly" title="Schichten innen → aussen">'+t.layers.map(l=>`<span style="width:${(l[1]/T*100).toFixed(1)}%;background:${(C.HATCH[l[0]]&&C.HATCH[l[0]].m!=='voll'?COLM[l[0]]:(C.HATCH[l[0]]||{}).g)||COLM[l[0]]||'#ddd'};${l===t.layers[0]?'':'border-left:1px solid #333'}" title="${esc(l[2]||C.MATNAME[l[0]]||l[0])} ${cm1(l[1])} cm"></span>`).join('')+'</div>'}
 const GRN={aussen:'Aussen',innen:'Innen',leicht:'Leicht',holz:'Holz'};
 function grOfWT(k){const t=C.WT[k];if(!t)return'innen';if(t.gr)return t.gr;if(t.layers.some(l=>l[0]==='daemm')||t.aw)return'aussen';if(t.layers.some(l=>l[0]==='install'))return'leicht';return'innen'}
 function zuletzt(){return lsGet(RK,[]).filter(z=>z&&z.k&&(C.WT[z.k]||z.def))}
-let FIND='',LASTB=null;
+let FIND='',LASTB=null,LOPEN=false;
 function box(tool){const cur=tool==='room'?C.rtype:C.wtype,t=C.WT[cur],b=t&&(t.bk||fromWT(cur)),same=!!b;LASTB=b;
  if(b)Object.assign(BK,b);
  const on=(c)=>c?' on':'',B=BK;
  let h=`<div class="bk"><h4>${tool==='room'?'Wände rund um den Raum':'Wand zusammenstellen'}</h4>`;
- h+=`<div class="bkl">Kern</div><div class="bkr">`+Object.entries(KERN).map(([k,x])=>`<button type="button" class="bkb${on(same&&B.k===k)}" data-bkk="${k}" title="${x.lang}">${x.n}</button>`).join('')+'</div>';
- h+=`<div class="bkl">Stärke Kern (cm)</div><div class="bkr">`+DS.map(d=>`<button type="button" class="bkb${on(same&&Math.abs(B.d-d)<1e-4)}" data-bkd="${d}">${cm1(d)}</button>`).join('')+`<input class="bkn" data-bkf="d" value="${cm1(B.d)}" title="Stärke eintippen, Enter"></div>`;
- h+=`<div class="bkl">Zusätze</div><div class="bkr"><button type="button" class="bkb${on(same&&B.wd>0)}" data-bkz="wd">Dämmung aussen</button><input class="bkn" data-bkf="wd" value="${cm1(B.wd>0?B.wd:WDL)}" title="Dämmstärke cm"></div>`+
+ h+=`<div class="bkr" title="Kern (tragende Schicht)">`+Object.entries(KERN).map(([k,x])=>`<button type="button" class="bkb${on(same&&B.k===k)}" data-bkk="${k}" title="${x.lang}">${x.n}</button>`).join('')+'</div>';
+ h+=`<div class="bkr" title="Stärke Kern in cm (Rohmass)">`+DS.map(d=>`<button type="button" class="bkb${on(same&&Math.abs(B.d-d)<1e-4)}" data-bkd="${d}">${cm1(d)}</button>`).join('')+`<input class="bkn" data-bkf="d" value="${cm1(B.d)}" title="Stärke Kern in cm eintippen, Enter"><span class="bku">cm</span></div>`;
+ h+=`<div class="bkr"><button type="button" class="bkb${on(same&&B.wd>0)}" data-bkz="wd" title="Wärmedämmung aussen, Stärke rechts (cm)">Dämmung aussen</button><input class="bkn" data-bkf="wd" value="${cm1(B.wd>0?B.wd:WDL)}" title="Dämmstärke cm"></div>`+
   `<div class="bkr">`+[['pa','Putz aussen'],['pi','Putz innen'],['inst','Installation'],['vs',B.wd>0?'Vormauerung':'Vorsatzschale']].map(([k,n])=>`<button type="button" class="bkb${on(same&&B[k])}" data-bkz="${k}" title="${k==='vs'?(B.wd>0?'Luftschicht 4 + Backstein 12.5 aussen':'Gipsplatte auf Ständer 5 cm innen'):k==='inst'?'Installationsschicht 6 cm innen (Ständer + Gipsplatte)':'Putz: Rohmass bleibt, sichtbar ab 1:20'}">${n}</button>`).join('')+'</div>';
  h+=`<input class="bktx" data-bkf="tx" placeholder="oder tippen: BA 17.5 + WD 16" title="Kern: BA, BE, KS, HR, GK · Zusätze: WD 16, PA, PI, INST, VS"><div class="bkmsg${/nicht|fehlt|Kern/.test(MSG)?' err':''}">${esc(MSG)}</div>`;
- if(t)h+=`<div class="bkres" data-bkres="${esc(cur)}"><b>${esc(t.kurz||cur)}</b><small>${esc(t.name||'')}</small>${lyBar(t)}</div>`;
- if(t&&b)for(const [k,x] of hints(b))h+=`<div class="bkh ${k}">${k==='w'?'⚠ ':''}${esc(x)}</div>`;
- const Z=zuletzt();if(Z.length)h+=`<div class="bkl">Zuletzt benutzt</div><div class="bkz">`+Z.map(z=>{const tt=C.WT[z.k]||{kurz:z.def.kurz,name:z.def.name};return `<button type="button" class="bkb${on(z.k===cur)}" data-bkt="${esc(z.k)}" title="${esc(tt.name)}">${esc(tt.kurz||z.k)}</button>`}).join('')+'</div>';
+ if(t)h+=`<div class="bkres" data-bkres="${esc(cur)}"><b>${esc(t.kurz||cur)}</b><small>${esc(t.name||'')}</small>${lyBar(t)}`+(b?hints(b).map(([k,x])=>`<div class="bkh ${k}">${k==='w'?'⚠ ':''}${esc(x)}</div>`).join(''):'')+'</div>';
+ const Z=zuletzt();if(Z.length)h+=`<div class="bkz"><span class="bkl">Zuletzt</span>`+Z.map(z=>{const tt=C.WT[z.k]||{kurz:z.def.kurz,name:z.def.name};return `<button type="button" class="bkb${on(z.k===cur)}" data-bkt="${esc(z.k)}" title="${esc(tt.name)}">${esc(tt.kurz||z.k)}</button>`}).join('')+'</div>';
  const ks=Object.keys(C.WT).filter(k=>!k.startsWith('BK_')&&C.WT[k]&&!C.WT[k].bestand);
- h+=`<div class="bkl">Büroliste</div><input class="bktx" data-bkf="find" placeholder="Suchen: AW, Beton, 17.5 …" value="${esc(FIND)}"><div class="bkli">`+
+ h+=`<input class="bktx" data-bkf="find" placeholder="Büroliste: suchen oder anklicken ▾" value="${esc(FIND)}"><div class="bkli tyscr${FIND||LOPEN?' open':''}">`+// tyscr: mod/typen.js gruppiert nicht nochmals; data-wt/data-rt + .tpl: alte Klickwege bleiben gültig
+
   ['aussen','innen','leicht','holz'].map(g=>{const q=FIND.toLowerCase().trim().split(/\s+/).filter(Boolean),hit=k=>{const s=((C.WT[k].kurz||k)+(C.WT[k].name||'')).toLowerCase();return q.every(w=>s.includes(w))};
-   const m=ks.filter(k=>grOfWT(k)===g);const nv=m.filter(hit).length;return m.length?`<i${nv?'':' style="display:none"'}>${GRN[g]}</i>`+m.map(k=>`<button type="button" data-bkt="${esc(k)}" class="${k===cur?'on':''}"${hit(k)?'':' style="display:none"'} title="${esc(C.WT[k].name)}"><b>${esc(C.WT[k].kurz||k)}</b><span>${esc(C.WT[k].name)}</span></button>`).join(''):''}).join('')+'</div>';
+   const m=ks.filter(k=>grOfWT(k)===g);const nv=m.filter(hit).length;return m.length?`<i${nv?'':' style="display:none"'}>${GRN[g]}</i>`+m.map(k=>`<button type="button" data-bkt="${esc(k)}" data-${tool==='room'?'rt':'wt'}="${esc(k)}" class="tpl${k===cur?' on':''}"${hit(k)?'':' style="display:none"'} title="${esc(C.WT[k].name)}"><b>${esc(C.WT[k].kurz||k)}</b><span>${esc(C.WT[k].name)}</span></button>`).join(''):''}).join('')+'</div>';
  return h+'</div>'}
 function filterList(root){const q=FIND.toLowerCase().trim().split(/\s+/).filter(Boolean);
  root.querySelectorAll('.bkli button').forEach(b=>{const s=b.textContent.toLowerCase();b.style.display=q.every(w=>s.includes(w))?'':'none'});
@@ -155,7 +156,7 @@ H.wtBox.push(tool=>{if(tool!=='room'&&tool!=='wall')return'';if(!C.WT[tool==='ro
 const topt=$('#topt');
 function refocus(sel,val){const i=topt.querySelector(sel);if(!i)return;if(val!=null)i.value=val;i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}
 topt.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk button');if(!b)return;e.stopPropagation();const d=b.dataset;
- if(d.bkt){const k=d.bkt;if(!C.WT[k]){const z=zuletzt().find(x=>x.k===k);if(z&&z.def)ensure(z.def)}if(!C.WT[k])return;const bb=C.WT[k].bk||fromWT(k);if(bb)Object.assign(BK,bb);MSG='';choose(k);C.toolOpt();return}
+ if(d.bkt){const k=d.bkt;if(b.closest('.bkli'))LOPEN=false;if(!C.WT[k]){const z=zuletzt().find(x=>x.k===k);if(z&&z.def)ensure(z.def)}if(!C.WT[k])return;const bb=C.WT[k].bk||fromWT(k);if(bb)Object.assign(BK,bb);MSG='';choose(k);C.toolOpt();return}
  if(d.bkk){BK.k=d.bkk;if(BK.k==='gips'&&BK.d>.3)BK.d=.1;
   if(!LASTB){const mas=!['gips','holz'].includes(BK.k);Object.assign(BK,{inst:false,vs:false,pa:mas,pi:mas,wd:grOfWT(C.wtype)==='aussen'?(WDL||.16):0})}}// Bürotyp ohne Baukasten-Aufbau: frisch beginnen
  if(d.bkd)BK.d=+d.bkd;
@@ -167,7 +168,9 @@ topt.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('
   else if(f==='wd'){if(v>0){BK.wd=WDL=v>=1?v/100:v;MSG='';pickBK()}else{BK.wd=0;pickBK()}}
   else if(f==='tx'){const r=parse(i.value);if(r&&r.b){Object.assign(BK,r.b);if(BK.wd>0)WDL=BK.wd;MSG='Erkannt: '+kurzOf(BK);pickBK()}else{MSG=r?r.err:'';C.toolOpt();refocus('[data-bkf="tx"]',i.value)}}
   else if(f==='find'){const vis=[...topt.querySelectorAll('.bkli button')].find(x=>x.style.display!=='none');if(vis)vis.click()}}
- else if(e.key==='Escape'){i.blur()}},true);
+ else if(e.key==='Escape'){if(i.dataset.bkf==='find'){FIND='';LOPEN=false;i.value='';const l=topt.querySelector('.bk .bkli');if(l)l.classList.remove('open');filterList(topt)}i.blur()}},true);
+topt.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.bk [data-bkf="find"]')){LOPEN=true;const l=topt.querySelector('.bk .bkli');if(l)l.classList.add('open')}});
+document.addEventListener('pointerdown',e=>{if(!LOPEN||FIND)return;if(e.target.closest&&e.target.closest('.bk .bkli,.bk [data-bkf="find"]'))return;LOPEN=false;const l=topt.querySelector('.bk .bkli');if(l)l.classList.remove('open')},true);
 topt.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('.bk input');if(!i)return;
  if(i.dataset.bkf==='find'){FIND=i.value;filterList(topt);return}
  if(i.dataset.bkf==='tx'){const r=parse(i.value),m=topt.querySelector('.bkmsg');if(!m)return;// sofort erkannt: Rückmeldung beim Tippen, Enter übernimmt
@@ -199,3 +202,6 @@ H.refresh.push(()=>{const M=C.M;if(!M||!M.walls)return;if(!KNOWN){KNOWN=new Set(
 H.commands.push((s,orig)=>{const m=s.match(/^(?:wand|wandtyp|baukasten)\s+(.+)$/);if(!m||!KW.some(([r])=>m[1].split(/[\s+\/;]+/).some(w=>r.test(w))))return;const r=parse(m[1]);if(!r||!r.b)return;
  Object.assign(BK,r.b);if(BK.wd>0)WDL=BK.wd;pickBK(false);if(C.tool!=='wall'&&C.tool!=='room')C.setTool('wall');else C.toolOpt();return 'Wandtyp '+C.WT[C.wtype].kurz+' – '+C.WT[C.wtype].name+'. Punkte anklicken.'});
 C.baukasten={parse,layers,kurzOf,nameOf,keyOf,defOf,sameAs,fromWT,hints,get BK(){return BK}};
+// Testhilfe (tests/hilfe.cjs): Ziel in der zugeklappten Büroliste → zuerst das Suchfeld anklicken, wie ein Mensch
+H.start.push(()=>{const prev=C.rbReveal;if(prev&&prev.bk)return;const f=sel=>{let el=null;try{el=document.querySelector(sel)}catch(e){}
+ if(el&&el.closest&&el.closest('#topt .bk .bkli:not(.open)'))return '#topt .bk [data-bkf="find"]';return prev?prev(sel):null};f.bk=1;C.rbReveal=f});

@@ -13,13 +13,13 @@ try{
  // 1) Werkzeug Wand: Baukasten statt Scrollliste
  await p.click('[data-t="wall"]');await p.waitForTimeout(250);
  ok(await p.locator('#topt .bk').isVisible(),'Wand: Baukasten sichtbar');
- ok(await p.evaluate(()=>!document.querySelector('#topt button[data-wt]')),'keine alte Wandtyp-Liste mehr');
+ ok(await p.evaluate(()=>![...document.querySelectorAll('#topt button[data-wt]')].some(b=>!b.closest('.bk .bkli'))),'keine alte Wandtyp-Liste mehr (nur noch Büroliste im Baukasten)');
  // Beton, 20, Putz → gleich wie Bürotyp «AW 36 Beton»
  await knopf('#topt [data-bkk]','Beton');await knopf('#topt [data-bkd]','20');
  ok(await wt()==='AW38','Beton 20 + Dämmung 16 + Putz = Bürotyp AW 36 Beton ('+await wt()+')');
  ok(/AW 36 Beton/.test(await p.locator('#topt .bkres').innerText()),'Ergebnis zeigt den Typ');
  // Kalksandstein 15, ohne Dämmung → neuer Typ IW 15 KS
- await knopf('#topt [data-bkk]','Kalksandstein');await knopf('#topt [data-bkd]','15');await knopf('#topt [data-bkz="wd"]','Dämmung');
+ await knopf('#topt [data-bkk="ks"]','KS');await knopf('#topt [data-bkd]','15');await knopf('#topt [data-bkz="wd"]','Dämmung');
  let k=await wt();ok(/^BK_ks150/.test(k),'neuer Typ aus dem Baukasten: '+k);
  ok(await p.evaluate(k=>CAD.WT[k].kurz==='IW 15 KS'&&/Innenwand Kalksandstein 15/.test(CAD.WT[k].name),k),'Typ benennt sich selbst: IW 15 KS');
  // Installation dazu: Gesamtstärke wächst, Name nennt es
@@ -59,6 +59,9 @@ try{
  ok(await p.evaluate(()=>CAD.WT[CAD.wtype].kurz)==='AW 45 BE','Befehl «wand BE 25 + WD 20» → AW 45 BE ('+await p.evaluate(()=>CAD.WT[CAD.wtype].kurz)+')');
  if(await p.evaluate(()=>CAD.tool)!=='wall'){await p.click('[data-t="wall"]');await p.waitForTimeout(200)}
  // 3) Büroliste: Suche, Klick
+ ok(!(await p.locator('#topt .bkli').isVisible()),'Büroliste zugeklappt (Panel bleibt kurz)');
+ await p.locator('#topt [data-bkf="find"]').click();await p.waitForTimeout(100);
+ ok(await p.locator('#topt .bkli').isVisible()&&await p.evaluate(()=>[...document.querySelectorAll('#topt .bkli button')].filter(b=>b.offsetParent).length)>10,'Klick ins Suchfeld klappt die Büroliste auf');
  await p.fill('#topt [data-bkf="find"]','GSW 24');await p.waitForTimeout(150);
  const vis=await p.evaluate(()=>[...document.querySelectorAll('#topt .bkli button')].filter(b=>b.style.display!=='none').map(b=>b.dataset.bkt));
  ok(vis.length===1&&vis[0]==='GS24','Suche findet GSW 24 ('+vis+')');
