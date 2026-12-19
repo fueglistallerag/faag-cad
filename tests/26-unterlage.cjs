@@ -92,9 +92,9 @@ await p.screenshot({path:'/tmp/cadtest-unterlage-4.png'});
 // PDF mit zwei Seiten: Seite 2 wählen, 1:100, erkennen
 await p.click('[data-u="del"]');await p.selectOption('#proj','leer');await p.waitForTimeout(300);await p.click('[data-t="unterlage"]');
 {const [f2]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-u="laden"]')]);await f2.setFiles(FX('probe-plan.pdf'))}
-await p.waitForSelector('#ul_pg',{timeout:20000});await p.selectOption('#ul_pg','2');await p.waitForFunction(()=>UNTERLAGE.cur().page===2);
+await p.waitForSelector('#ul_pg',{timeout:20000});await p.evaluate(()=>{window.__det0=UNTERLAGE.det});await p.selectOption('#ul_pg','2');await p.waitForFunction(()=>UNTERLAGE.cur().page===2);
 await p.screenshot({path:'/tmp/cadtest-unterlage-5a.png'});
-await p.waitForFunction(/* mod:unterlage2 neue Seite wird gleich erkannt */()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:15000});
+await p.waitForFunction(/* mod:unterlage2 neue Seite wird gleich erkannt */()=>UNTERLAGE.det&&UNTERLAGE.det!==window.__det0&&UNTERLAGE.det.walls.length,null,{timeout:20000});await p.waitForTimeout(300);
 const dp=await ev(()=>({w:UNTERLAGE.det.walls.map(w=>[w.type,Math.round(Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])*100)]),o:UNTERLAGE.det.open.map(o=>[o.kind,Math.round(o.wd*100)])}));
 console.log('erkannt PDF',JSON.stringify(dp));if(dp.w.length<5||!dp.o.length)fail('PDF: zu wenig erkannt');
 await p.screenshot({path:'/tmp/cadtest-unterlage-5.png'});
