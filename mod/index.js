@@ -75,3 +75,4 @@ import './waendezu.js';// mod:waendezu Wände immer geschlossen (Ecken jeder Win
 import './bedienung2.js';// mod:bedienung2 Zeichnen und Bearbeiten wie Revit/Archicad (Auswahlfenster, Länge|Winkel, Bezugslinie, Hilfsmasse, Messen, Fang beim Verschieben, fixe Masse)
 import './baukasten.js';// mod:baukasten Wand-Baukasten (Wand/Raum), Festverglasung ohne Pfosten
 import './treppe2.js';// mod:treppe2 Treppe ändern, Treppenloch automatisch, Unterzug Auflager zu Auflager
+import './plausi.js';// mod:plausi Plausibilität (Tor/Tür/Fenster über Terrain, Absturzsicherung, Treppe ins Leere)

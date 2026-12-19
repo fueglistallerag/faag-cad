@@ -67,15 +67,24 @@ function anchor(id){const M=C.M,el=C.findAny(id);if(!el)return null;const k=C.ki
  if(Array.isArray(el.a)&&Array.isArray(el.b)&&el.a.length===2){const c=S([(el.a[0]+el.b[0])/2,(el.a[1]+el.b[1])/2]);return[c[0]+14,c[1]-16]}// mod:treppe2 Unterzug/Linienbauteil: Marke in der Mitte
  if(el.x!=null&&el.y!=null){const c=S([el.x,el.y]);return[c[0]+14,c[1]-14]}
  if(el.p){const c=S(el.p);return[c[0]+12,c[1]-12]}return null}
+// mod:plausi – ruhigere Marken (Christian 19.12.2026: Flut von «!»/«?» deckt den Plan zu): im Plan nur Fehler (rot) und nur,
+// wenn es nicht zu viele sind (höchstens MAXF Bauteile je Geschoss); Warnungen/Hinweise und unsichere Stellen aus der
+// Plan-Erkennung («?») erst am angewählten Bauteil (Anwählen im Plan oder Eintrag in der Prüfliste anklicken).
+// Mehrere Meldungen am selben Bauteil = eine Marke mit Zahl.
+const MAXF=6;
+const erk=c=>/^Aus Plan erkannt/.test(c[1]);
 function marken(lv){if(!UI.marks||C.viewMode!=='plan'||C.blatt)return[];// Blattansicht = wie gedruckt: ohne Marken
-const G=new Map();
- for(const c of origGet()||[]){if((c[0]!=='f'&&c[0]!=='w')||!c[2]||String(c[2]).startsWith('lv:'))continue;if(!G.has(c[2]))G.set(c[2],[]);G.get(c[2]).push(c)}
- const out=[];for(const [id,L] of G){if(lvOfEl(id)!==lv)continue;const p=anchor(id);if(!p)continue;
+const G=new Map(),selS=new Set([C.sel,...(C.hl||[])].filter(Boolean));
+ for(const c of origGet()||[]){if(!c[2]||String(c[2]).startsWith('lv:'))continue;if(!G.has(c[2]))G.set(c[2],[]);G.get(c[2]).push(c)}
+ const cand=[];for(const [id,L0] of G){if(lvOfEl(id)!==lv)continue;const on=selS.has(id),L=on?L0:L0.filter(c=>c[0]==='f');if(!L.length)continue;cand.push({id,L,on})}
+ const nf=cand.filter(m=>!m.on).length;ST.voll=nf>MAXF?nf:0;
+ const out=[];for(const m of cand){if(!m.on&&ST.voll)continue;const p=anchor(m.id);if(!p)continue;
   for(const q of out)if(Math.hypot(q.p[0]-p[0],q.p[1]-p[1])<18){p[0]+=19}
-  out.push({id,p,L,s:L.some(c=>c[0]==='f')?'f':'w'})}return out}
-const mkey=ms=>ms.map(m=>m.id+m.s+m.L.length).join(',');
-H.planDraw.push(lv=>{const ms=marken(lv);ST.mkey=mkey(ms);if(!ms.length)return'';
- return `<g class="hint hgmarks">`+ms.map(m=>`<g class="hint hgm" data-hgm="${esc(m.id)}" data-s="${m.s}" style="cursor:pointer"><title>${esc(m.L.map(c=>c[1]).join('\n'))}</title><circle cx="${m.p[0].toFixed(1)}" cy="${m.p[1].toFixed(1)}" r="8.5" fill="${m.s==='f'?'#d0021b':'#f08c00'}" stroke="#fff" stroke-width="1.6"/><text x="${m.p[0].toFixed(1)}" y="${(m.p[1]+4.2).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" font-family="Arial,sans-serif" fill="#fff" pointer-events="none">!</text>${m.L.length>1?`<text x="${(m.p[0]+9).toFixed(1)}" y="${(m.p[1]-6).toFixed(1)}" font-size="9" font-weight="700" font-family="Arial,sans-serif" fill="#333" pointer-events="none">${m.L.length}</text>`:''}</g>`).join('')+'</g>'});
+  const s=m.L.some(c=>c[0]==='f')?'f':m.L.some(c=>c[0]==='w')?'w':'i';
+  out.push({id:m.id,p,L:m.L,s,q:m.L.every(erk),pq:m.L.some(erk)})}return out}
+const mkey=ms=>ms.map(m=>m.id+m.s+m.L.length).join(',')+'|'+(ST.voll||0);
+H.planDraw.push(lv=>{const v0=ST.voll,ms=marken(lv);ST.mkey=mkey(ms);if(ST.voll!==v0)zaehler();/* mod:plausi */if(!ms.length)return'';
+ return `<g class="hint hgmarks">`+ms.map(m=>`<g class="hint hgm" data-hgm="${esc(m.id)}" data-s="${m.s}"${m.pq?` data-pruef="${esc(m.id)}"`:''} style="cursor:pointer"><title>${esc(m.L.map(c=>c[1]).join('\n'))}</title><circle cx="${m.p[0].toFixed(1)}" cy="${m.p[1].toFixed(1)}" r="8.5" fill="${m.q?'#fff':m.s==='f'?'#d0021b':m.s==='w'?'#f08c00':'#3b7dd8'}" stroke="${m.q?'#e03131':'#fff'}" stroke-width="1.6"${m.q?' stroke-dasharray="3 2"':''}/><text x="${m.p[0].toFixed(1)}" y="${(m.p[1]+4.2).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" font-family="Arial,sans-serif" fill="${m.q?'#e03131':'#fff'}" pointer-events="none">${m.q?'?':m.s==='i'?'i':'!'}</text>${m.L.length>1?`<text x="${(m.p[0]+9).toFixed(1)}" y="${(m.p[1]-6).toFixed(1)}" font-size="9" font-weight="700" font-family="Arial,sans-serif" fill="#333" pointer-events="none">${m.L.length}</text>`:''}</g>`).join('')+'</g>'});
 // Klick auf eine Marke: vor dem Kern abfangen (kein Anwählen/Ziehen)
 let onMark=false;
 C.svg.addEventListener('pointerdown',e=>{const m=e.target.closest&&e.target.closest('[data-hgm]');if(!m){onMark=false;return}onMark=true;e.stopPropagation();e.preventDefault();ST.down=false;pop(m.dataset.hgm,m)},true);
@@ -92,15 +101,17 @@ const FIX=[
  [/Anschlag nur/,'Tür verschieben',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const D=C.oDist(o);if(!D)return null;const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi,need=.10-g+.005,t=o.t+(o.hinge==='l'?need:-need),w=M.walls.find(x=>x.id===o.wall),f=C.fitOpening(w,t,o.w,o);
   if(f.err||Math.abs(f.t-t)>.002)return 'Geht nicht: zu wenig Platz in der Wand.';o.t=f.t;return `${C.on(o)} um ${Math.round(need*100)} cm verschoben (Anschlag 10 cm).`}]];
 const fixOf=c=>FIX.find(([r])=>r.test(c[1]));
+const fixesOf=c=>FIX.filter(([r])=>r.test(c[1]));// mod:plausi mehrere Schnellkorrekturen je Meldung
+const popL=id=>(origGet()||[]).filter(c=>c[2]===id).sort((a,b)=>'fwi'.indexOf(a[0])-'fwi'.indexOf(b[0]));// mod:plausi auch Hinweise
 C.hgFix=FIX;// mod:treppe – andere Module hängen eigene «Beheben» an
 function quelle(c){return c[3]||(C.pruefInfo?C.pruefInfo.srcOf(c):'')}
 function vorschlag(c){return C.pruefInfo?C.pruefInfo.vorschlag(c):''}
 function pop(id,anchorEl){let d=$('#hgpop');if(!d){d=document.createElement('div');d.id='hgpop';$('#plan').appendChild(d);
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!=null){d.remove();return}
    if(b.dataset.zeig){const el=C.findAny(b.dataset.zeig);d.remove();if(el)C.select(b.dataset.zeig);return}
-   if(b.dataset.fix!=null){const c=(origGet()||[]).filter(c=>c[2]===d.dataset.id&&(c[0]==='f'||c[0]==='w'))[+b.dataset.fix];const F=c&&fixOf(c);if(!F)return;const r=F[2](c);d.remove();if(r==null)return C.say('Nicht automatisch behebbar.');C.commit();C.say(r)}})}
- const L=(origGet()||[]).filter(c=>c[2]===id&&(c[0]==='f'||c[0]==='w'));d.dataset.id=id;
- d.innerHTML=`<div class="hgph"><b>Prüfung</b><span>${esc(id)}</span><button data-x title="Schliessen">×</button></div>`+L.map((c,i)=>{const F=fixOf(c),v=vorschlag(c);return`<div class="hgpi ${c[0]}"><div class="hgpt">${c[0]==='f'?'Fehler':'Warnung'}</div><div class="hgpb">${esc(c[1])}</div><div class="hgpq"><span>Regel</span> ${esc(quelle(c)||'–')}</div>${v?`<div class="hgpv"><span>Vorschlag</span> ${esc(v)}</div>`:''}${F?`<button class="hgfix" data-fix="${i}">Beheben: ${esc(F[1])}</button>`:''}</div>`}).join('')+`<div class="hgpf"><button data-zeig="${esc(id)}">Bauteil anwählen</button></div>`;
+   if(b.dataset.fix!=null){const [fi,fk]=String(b.dataset.fix).split(':').map(Number),c=popL(d.dataset.id)[fi];const F=c&&fixesOf(c)[fk||0];/* mod:plausi */if(!F)return;const r=F[2](c);d.remove();if(r==null)return C.say('Nicht automatisch behebbar.');C.commit();C.say(r)}})}
+ const L=popL(id);d.dataset.id=id;/* mod:plausi */
+ d.innerHTML=`<div class="hgph"><b>Prüfung</b><span>${esc(id)}</span><button data-x title="Schliessen">×</button></div>`+L.map((c,i)=>{const FF=fixesOf(c),v=vorschlag(c);/* mod:plausi */return`<div class="hgpi ${c[0]}"><div class="hgpt">${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}</div><div class="hgpb">${esc(c[1])}</div><div class="hgpq"><span>Regel</span> ${esc(quelle(c)||'–')}</div>${v?`<div class="hgpv"><span>Vorschlag</span> ${esc(v)}</div>`:''}${FF.map((F,k)=>`<button class="hgfix" data-fix="${i}:${k}">${FF.length>1?'':'Beheben: '}${esc(F[1])}</button> `).join('')}</div>`}).join('')+`<div class="hgpf"><button data-zeig="${esc(id)}">Bauteil anwählen</button></div>`;
  const pr=$('#plan').getBoundingClientRect(),ar=anchorEl.getBoundingClientRect();let x=ar.right-pr.left+8,y=ar.top-pr.top-8;
  d.style.left='0px';d.style.top='0px';const w=d.offsetWidth,h=d.offsetHeight;if(x+w>pr.width-8)x=ar.left-pr.left-w-8;if(y+h>pr.height-8)y=pr.height-h-8;d.style.left=Math.max(8,x)+'px';d.style.top=Math.max(8,y)+'px'}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=$('#hgpop');if(d)d.remove()}});
@@ -112,7 +123,7 @@ function kopf(){if($('#hgz'))return;const u=$('#undo');if(!u)return;
  $('#hgmb').onclick=()=>{UI.mk=!UI.mk;saveUI();mkShow()}}
 function zaehler(){const b=$('#hgz');if(!b)return;const L=origGet()||[],f=L.filter(c=>c[0]==='f').length,w=L.filter(c=>c[0]==='w').length;
  b.textContent=(f+w?'⚠ ':'✓ ')+(f+w);b.className='ib'+(f?' hgf':w?' hgw':' hgok')+(UI.marks?'':' hgoff');
- b.title=`Live-Prüfung: ${f} Fehler, ${w} Warnungen. Klick: Marken im Grundriss ${UI.marks?'ausblenden':'einblenden'}. Liste rechts unter «Prüfung».`}
+ b.title=`Live-Prüfung: ${f} Fehler, ${w} Warnungen. Klick: Marken im Grundriss ${UI.marks?'ausblenden':'einblenden'}. Liste rechts unter «Prüfung».`+(ST.voll?` Im Plan nur am angewählten Bauteil: zu viele Fehler (${ST.voll}).`:' Im Plan stehen nur Fehler; Warnungen am angewählten Bauteil.')/* mod:plausi */}
 
 /* ---------- Mengen und Kosten ---------- */
 // Kennwerte CHF je Einheit, ohne MWST, Richtwerte Wohnbau Massivbau (Annahme Büro, Stand 2026) – Projektwert (M.kw) bzw. Typwert (kw) gehen vor
@@ -153,6 +164,7 @@ const css=document.createElement('style');css.textContent=`
 #hgpop{position:absolute;z-index:6;width:300px;max-width:calc(100% - 16px);background:#fff;border:1px solid var(--rand,#ccc);border-radius:10px;box-shadow:0 6px 24px #0003;font-size:12px;line-height:1.35;padding:8px 10px}
 #hgpop .hgph{display:flex;gap:6px;align-items:center;margin-bottom:4px}#hgpop .hgph span{color:#777;flex:1}#hgpop .hgph button{border:0;background:none;font-size:16px;cursor:pointer;line-height:1}
 #hgpop .hgpi{border-left:3px solid #f08c00;padding:4px 0 6px 8px;margin:4px 0}#hgpop .hgpi.f{border-color:#d0021b}
+#hgpop .hgpi.i{border-color:#3b7dd8}#hgpop .hgpi.i .hgpt{color:#3b7dd8!important}/* mod:plausi */
 #hgpop .hgpt{font-weight:700;font-size:11px;text-transform:uppercase;color:#f08c00}#hgpop .hgpi.f .hgpt{color:#d0021b}
 #hgpop .hgpq span,#hgpop .hgpv span{font-weight:700;color:#555}#hgpop .hgpq{color:#555;margin-top:2px}#hgpop .hgpv{color:#1d5fa8;margin-top:2px}
 #hgpop button.hgfix,#hgpop .hgpf button{font:inherit;font-size:12px;margin-top:5px;border:1px solid var(--akzent,#0a84ff);color:var(--akzent,#0a84ff);background:#fff;border-radius:7px;padding:3px 8px;cursor:pointer}
