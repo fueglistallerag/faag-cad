@@ -272,7 +272,7 @@ function panel(){
   if(mode==='move')h+=`<small>${pts.length?'Zielpunkt im Plan anklicken (fängt auf Wände).':'Bezugspunkt auf der Unterlage anklicken.'} Oder ohne Knopf einfach ziehen.</small>`;
   if(mode==='rot')h+=`<small>Zwei Punkte auf einer Linie der Unterlage anklicken – die Linie wird waagrecht bzw. senkrecht.</small>`;
   if(u.kind==='dxf'&&u.dwg&&C.DWGIMP)h+=C.DWGIMP.panel(u);/* mod:dwgimport */else if(u.kind==='dxf'){h+=`<div style="margin-top:4px"><b>Layer</b> <small>(Häkchen = sichtbar)</small></div><div class="ly">`+Object.entries(u.dxf.layers).sort().map(([k,l])=>`<label><input type="checkbox" data-lay="${esc(k)}" ${l.on?'checked':''}> ${esc(k)} <small>${l.n}</small></label>`).join('')+'</div>'}
-  h+=`<div class="r" style="margin-top:8px"><button data-u="erk" class="go">Wände erkennen</button><button data-u="ki" title="Erkennung von Claude prüfen und ergänzen lassen (nur in claude.ai)">Mit KI</button></div><label><input type="checkbox" id="ul_rooms" ${OPT.rooms?'checked':''}> Räume anlegen (Zauberstab)</label>`;
+  h+=`<div class="r" style="margin-top:8px"><button data-u="erk" class="go" title="Erkennt Wände, Türen und Fenster. Unsichere Stellen prüft Claude danach von selbst (in claude.ai).">Wände erkennen</button></div><label><input type="checkbox" id="ul_rooms" ${OPT.rooms?'checked':''}> Räume anlegen (Zauberstab)</label>`;
   if(det){const c=cnt();h+=`<div class="det"><b>Erkannt:</b> ${c.w} Wände (${c.aw} Aussen, ${c.iw} Innen), ${c.o} Öffnungen (${c.f} Fenster, ${c.t} Türen)${c.s?', '+c.s+' Treppen':''}`+(det.ki?' <small>· mit KI</small>':'')+
    (det.src==='bild'?`<div id="ul_info"><small>${(det.info||[]).map(esc).join('. ')}${c.un?`<br><span class="warn">${c.un} unsicher (rot gestrichelt) – nach dem Übernehmen mit «?» markiert.</span>`:''}</small></div><div class="r"><small>Massstab falsch?</small>${[20,50,100,200].map(m=>`<button data-u="msst" data-m="${m}" class="${u.msst===m&&u.cal?'on':''}">1:${m}</button>`).join('')}</div>`:det.dwg&&C.DWGIMP?C.DWGIMP.detHtml(det):/* mod:dwgimport */'')+`<div class="r">Aussenwände <select id="ul_aw">${Object.keys(C.WT).filter(k=>k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.aw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.aw?'selected':''}>nach Stärke</option></select></div><div class="r">Innenwände <select id="ul_iw">${Object.keys(C.WT).filter(k=>!k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.iw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.iw?'selected':''}>nach Stärke</option></select></div><div class="r"><button data-u="ok" class="go">Übernehmen</button><button data-u="weg">Verwerfen</button></div><small>Orange = Aussenwand, blau = Innenwand, grün = Öffnung.</small></div>`}
  }
@@ -288,7 +288,7 @@ function onClick(e){const b=e.target.closest('[data-u]');if(!b||b.disabled)retur
  if(k==='del'){const L=list(u.lv);L.splice(L.indexOf(u),1);delete pdfDoc[u.id];idbDo('readwrite',st=>st.delete(u.id)).catch(()=>{});/* mod:importe */act=null;det=null;mode=null;pts=[];save();C.say('Unterlage gelöscht. Erkannte und übernommene Wände bleiben.')}
  if(k==='mass'||k==='move'||k==='rot'){mode=mode===k?null:k;pts=[];if(mode&&!u.vis)u.vis=true}
  if(k==='len'){applyLen();return}
- if(k==='erk'){erkennen(u).then(r=>{if(r)C.say(r)});return}
+ if(k==='erk'){erkennen(u).then(r=>{if(r)C.say(r);if(det&&cnt().un)mitKI(u,true)});return}/* ein Knopf: KI zieht sich bei unsicheren Stellen selbst zu (Christian 19.12.2026) */
  if(k==='msst'){const m=+b.dataset.m,c=modelBox(u),ctr=[(c[0]+c[2])/2,(c[1]+c[3])/2];
   const s=u.pk?PT*m/u.pk:u.msst&&u.cal?u.s*m/u.msst:null;if(!s){C.say('Für dieses Bild zuerst «Massstab» über zwei Punkte setzen.');return}
   setS(u,s,ctr);u.msst=m;u.cal=true;u.calSrc='hand';save();erkennen(u).then(r=>{if(r)C.say(r)});return}
@@ -521,12 +521,13 @@ function rectAt(p,lv){const hit=[1e9,1e9,1e9,1e9],dirs=[[1,0],[-1,0],[0,1],[0,-1
  if(hit.some(h=>h>40))return null;return[p[0]-hit[1],p[1]-hit[3],p[0]+hit[0],p[1]+hit[2]]}
 
 /* ---------- mit KI (nur in claude.ai: window.claude.use('sample')) ---------- */
-async function mitKI(u){
+async function mitKI(u,auto){
  if(!u)return;
  let sm=null;try{sm=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){sm=null}
  if(!det){const r=await erkennen(u);if(r)C.say(r)}
+ if(!sm&&auto)return;
  if(!sm){C.say('Die KI-Prüfung geht nur, wenn die Seite in claude.ai offen ist. Die Erkennung ohne KI ist gemacht – farbig im Plan.');return}
- C.say('Claude prüft die erkannten Wände …','Claude');
+ C.say(auto?'Einige Stellen sind unsicher – Claude prüft sie …':'Claude prüft die erkannten Wände …','Claude');
  // Die Schnittstelle nimmt Text: wir schicken die vermessene Erkennung (Achsen, Stärken, Lücken, Texte), kein Bild.
  const data={massstab:'Meter, Norden +y',waende:det.walls.map(w=>({a:w.a.map(r2),b:w.b.map(r2),dicke_cm:Math.round(w.t*100),aussen:w.ext})),
   oeffnungen:det.open.map(o=>({wand:o.wi,mitte_m:r2(o.t),breite_cm:Math.round(o.wd*100),art:o.kind})),texte:(det.texts||[]).slice(0,60).map(t=>({t:t.x,p:t.p.map(r2)})),

@@ -4,8 +4,8 @@ const {oeffnen}=require('./hilfe.cjs');const path=require('path');
 const FX=n=>path.join(__dirname,'fixtures',n);
 (async()=>{const {p,errs,zu}=await oeffnen();const ok=(c,t)=>{if(!c)errs.push('FEHLER: '+t);console.log((c?'ok  ':'XX  ')+t)};
 // Register Gelände › Geometer-Daten
-await p.click('#rb [data-rbtab="6"]');await p.waitForTimeout(150);
-ok(await p.evaluate(()=>document.querySelector('#rb [data-rbtab="6"]').textContent==='Gelände'),'Register Gelände');
+await p.click('#rb [data-rbtab="5"]');await p.waitForTimeout(150);
+ok(await p.evaluate(()=>document.querySelector('#rb [data-rbtab="5"]').textContent==='Gelände'),'Register Gelände');
 await p.click('#rb [data-rbtab="3"]');await p.click('#rb .rbp.on .rbb:has-text("Geometer")');/* mod:register Geometer-Daten unter Import */await p.waitForTimeout(200);
 ok(await p.evaluate(()=>getComputedStyle(document.querySelector('#geox')).display==='flex'&&/hierher ziehen/.test(document.querySelector('#geox').textContent)),'Dialog mit Ablagefeld');
 // 1. CSV gewachsen heute
@@ -45,7 +45,7 @@ const h0=await p.evaluate(()=>CAD.GEL.hoehen().gh.h);
 const fb=await p.evaluate(()=>[...document.querySelectorAll('#plan svg polyline')].filter(e=>e.getAttribute('points').split(' ').length>20).map(e=>e.getAttribute('stroke-dasharray')||'voll'));console.log('Linien',fb);
 ok(fb.includes('voll')&&fb.some(d=>d!=='voll'&&d.split(' ').length===4),'Fassade: Terrain heute ausgezogen, ursprünglich strichpunktiert');
 // massgebend umschalten über die Leiste
-await p.click('#rb [data-rbtab="6"]');await p.click('#rb .rbp.on .rbb:has-text("Massgebend")');await p.waitForTimeout(500);
+await p.click('#rb [data-rbtab="5"]');await p.click('#rb .rbp.on .rbb:has-text("Massgebend")');await p.waitForTimeout(500);
 const s3=await p.evaluate(()=>({mass:CAD.GEL.G().mass,src:CAD.GEL.hoehen().src,gh:CAD.GEL.hoehen().gh.h,ivhb:[...document.querySelectorAll('#plan svg text')].map(t=>t.textContent).find(t=>/IVHB gegen/.test(t)),lbl:document.querySelector('#rb .rbp.on').textContent}));
 console.log('massgebend',s3.mass,s3.gh.toFixed(2),h0.toFixed(2),s3.ivhb);ok(s3.mass==='urs'&&s3.src==='urs'&&/ursprünglich/.test(s3.ivhb||''),'Massgebend: ursprünglich, Fassade misst dagegen');ok(s3.gh>h0+0.1,'Gesamthöhe ab ursprünglichem (tieferem) Terrain grösser');ok(/Massgebend: ursprünglich/.test(s3.lbl),'Knopf zeigt massgebend ursprünglich');
 await p.screenshot({path:'/tmp/geo-fassade2.png'});
@@ -58,7 +58,7 @@ const u=await p.evaluate(()=>{CAD.undo();CAD.undo();const a=CAD.GEL.G().tp.urs.l
 await p.evaluate(()=>CAD.geometer.start());await p.setInputFiles('#geofile',FX('geometer-urspruenglich.xml'));await p.waitForSelector('#geox [data-geon]');
 ok(await p.evaluate(()=>+document.querySelector('#geox [data-geon]').dataset.geon===81),'LandXML: 81 Punkte');await p.click('#geox [data-geo="zu"]');
 // Situation ohne Kreuze der importierten Punkte
-await p.click('#rb [data-rbtab="6"]');await p.click('#rb .rbp.on .rbb:has-text("Situation")');await p.waitForTimeout(600);
+await p.click('#rb [data-rbtab="5"]');await p.click('#rb .rbp.on .rbb:has-text("Situation")');await p.waitForTimeout(600);
 ok(await p.evaluate(()=>CAD.viewMode==='sit'&&document.querySelectorAll('#plan svg [data-stp]').length===0),'Situation: importierte Punkte nur als Höhenkurven');
 await p.screenshot({path:'/tmp/geo-sit.png'});
 console.log('errs',errs);await zu();})();

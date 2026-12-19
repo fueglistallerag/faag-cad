@@ -91,7 +91,14 @@ await p.click('[data-u="erk"]');await p.waitForFunction(()=>UNTERLAGE.det&&UNTER
 const dp=await ev(()=>({w:UNTERLAGE.det.walls.map(w=>[w.type,Math.round(Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])*100)]),o:UNTERLAGE.det.open.map(o=>[o.kind,Math.round(o.wd*100)])}));
 console.log('erkannt PDF',JSON.stringify(dp));if(dp.w.length<5||!dp.o.length)fail('PDF: zu wenig erkannt');
 await p.screenshot({path:'/tmp/cadtest-unterlage-5.png'});
-// KI ohne claude.ai: klare Meldung
-await p.click('[data-u="ki"]');await p.waitForTimeout(300);if(!/claude\.ai/.test(await p.textContent('#ans')))fail('KI-Meldung');
+// Nur ein Knopf «Wände erkennen»; ohne claude.ai keine KI-Meldung, mit Claude prüft es unsichere Stellen von selbst (Christian 19.12.2026)
+if(await p.$('[data-u="ki"]'))fail('Knopf «Mit KI» sollte weg sein');
+if(/claude\.ai/.test(await p.textContent('#ans')))fail('ohne claude.ai keine KI-Meldung erwartet');
+await ev(()=>{window.__kiN=0;window.claude={use:async()=>async()=>{window.__kiN++;const d=UNTERLAGE.det;return{text:JSON.stringify({waende:d.walls.map(w=>({a:w.a,b:w.b,dicke_cm:Math.round(w.t*100),aussen:!!w.ext})),oeffnungen:[],raeume:[]})}}}});
+const un=await ev(()=>UNTERLAGE.det.walls.filter(w=>w.pruef).length+UNTERLAGE.det.open.filter(o=>o.pruef).length);
+await p.click('[data-u="erk"]');
+if(un){await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.ki,null,{timeout:15000}).catch(()=>fail('KI nicht von selbst zugezogen ('+un+' unsicher)'));console.log('ok KI von selbst bei',un,'unsicheren Stellen')}
+else{await p.waitForTimeout(800);if(await ev(()=>window.__kiN))fail('KI ohne unsichere Stellen gerufen')}
+await ev(()=>{delete window.claude});
 }catch(e){errs.push(e.message)}
 console.log('errs',errs);await zu()})();

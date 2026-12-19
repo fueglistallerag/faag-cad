@@ -15,7 +15,7 @@ ok(r.blatt,'Knopf «Planblatt» bleibt in der Kopfzeile');ok(!r.mk&&r.mkBar,'Men
 await p.screenshot({path:'/tmp/aufr-kopf.png',clip:{x:0,y:0,width:1440,height:160}});
 // ---------- 2. Register ----------
 const tabs=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b=>b.textContent));
-ok(!tabs.includes('Ansicht')&&tabs.includes('Beschriften')&&tabs.includes('Export'),'kein Register «Ansicht»: '+tabs.join(', '));
+ok(!tabs.includes('Ansicht')&&tabs.includes('Beschriften')&&tabs.includes('Import/Export'),'kein Register «Ansicht»: '+tabs.join(', '));
 const alle=await ev(()=>[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()));
 ok(!alle.some(t=>/Geografischer Norden/.test(t)),'kein Schalter «Geografischer Norden»');
 ok(!alle.includes('Stifte und Muster'),'«Stifte und Muster» nicht in der Leiste');
@@ -23,7 +23,7 @@ ok(alle.filter(t=>/^Schnitt/.test(t)).length===1&&alle.includes('Schnittlinie'),
 ok(!alle.includes('Variante aus diesem Stand')&&!alle.includes('Bauablauf 4D'),'Variante aus diesem Stand und Bauablauf 4D nicht mehr in der Leiste');
 const ib=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Beschriften').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
 ok(ib.includes('Schnittlinie')&&ib.includes('Detail'),'Schnittlinie und Detail unter Beschriften');
-const ix=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Export').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
+const ix=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Import/Export').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
 ok(!ix.includes('Planblatt')&&ix.includes('PDF')&&ix.includes('Drucken'),'Export ohne «Planblatt», mit PDF/Drucken: '+ix.join(' | '));
 // Export über das Register (echter Klick)
 const [d]=await Promise.all([p.waitForEvent('download'),p.click('#rb [data-rbk="ex:svg"]')]);ok(/\.svg$/.test(d.suggestedFilename()),'Register Export › SVG lädt herunter');

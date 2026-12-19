@@ -2,7 +2,7 @@ const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
 const d=await p.evaluate(()=>window.__cad.dxfText());require('fs').writeFileSync('/tmp/cadtest-out.dxf',d);
 const s=await p.evaluate(()=>window.__cad.sheetMarkup());require('fs').writeFileSync('/tmp/cadtest-out.svg',s);
-await p.click('#rb [data-rbtab="4"]');/* mod:aufr Export nur im Register */await p.waitForTimeout(200);await p.screenshot({path:'/tmp/cadtest-n1.png'});
+await p.click('#rb [data-rbtab="3"]');/* mod:aufr Export nur im Register */await p.waitForTimeout(200);await p.screenshot({path:'/tmp/cadtest-n1.png'});
 const [dlw]=await Promise.all([p.waitForEvent('download',{timeout:3000}).catch(()=>null),p.click('#rb [data-rbk="ex:dxf"]')]);console.log('download',dlw&&dlw.suggestedFilename(),await p.textContent('#ans'));
 await p.click('[data-pb="a:sued"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-n2.png'});
 // Plankopf anklicken

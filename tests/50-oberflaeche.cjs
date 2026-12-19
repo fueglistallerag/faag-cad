@@ -15,7 +15,7 @@ ok(!fehlt.length,'alle bisherigen Funktionen in der Leiste oder links: '+fehlt.j
 // links nur Pläne/Ansichten
 const tree=await p.textContent('#pbtree');ok(!/Punktwolke|Aufmass|Kollision|BCF|Freiform|Vorhangfassade|Projektdaten|Planliste/.test(tree)&&/Grundrisse/.test(tree)&&/Pläne/.test(tree),'Projektbrowser nur mit Plänen und Ansichten');
 // 2. Register: BCF und Kollisionsprüfung zusammen in «Zusammenarbeit mit Externen»
-await p.click('#rb [data-rbtab="5"]');/* mod:aufr ohne Register Ansicht */await p.waitForTimeout(100);
+await p.click('#rb [data-rbtab="4"]');/* mod:aufr ohne Register Ansicht */await p.waitForTimeout(100);
 ok(await vis('#rb [data-pb="xa:bcf"]')&&await vis('#rb [data-pb="xa:koll"]'),'BCF und Kollision sichtbar im Register Zusammenarbeit');
 ok(await p.evaluate(()=>document.querySelector('#rb [data-pb="xa:bcf"]').closest('.rbg')===document.querySelector('#rb [data-pb="xa:koll"]').closest('.rbg')),'BCF und Kollision in derselben Gruppe');
 ok(!(await vis('#rb [data-t="wall"]')),'Wand liegt im anderen Register (verdeckt)');
@@ -90,8 +90,8 @@ const cov=await p.evaluate(()=>[...document.querySelectorAll('header button,head
 ok(!cov.length,'1440: nichts verdeckt '+cov);
 await p.screenshot({path:'/tmp/cadtest-ob-1440.png'});
 await p.setViewportSize({width:1100,height:900});await p.waitForTimeout(300);
-for(let i=0;i<7;i++){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
- ok(!c.length,'1100 Register '+i+': nichts verdeckt '+c);if(i===0||i===6)await p.screenshot({path:`/tmp/cadtest-ob-1100-${i}.png`})}
+for(let i=0;i<6;i++){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
+ ok(!c.length,'1100 Register '+i+': nichts verdeckt '+c);if(i===0||i===3)await p.screenshot({path:`/tmp/cadtest-ob-1100-${i}.png`})}
 ok(await p.evaluate(()=>!!document.querySelector('#rb #tmProj')&&!!document.querySelector('#rb .rbb[title^="Beschriftung ein"]')&&!document.querySelector('#rb #chn')),'Team und «Beschriftung» (statt Massketten/Fensterbeschr.) in der Leiste');// mod:register
 if(fail.length)errs.push('Fehler: '+fail.join('; '));
 console.log('errs',errs);await zu()})();

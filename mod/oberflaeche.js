@@ -11,15 +11,16 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ---------- Register und Gruppen ---------- */
-const TABS=['Zeichnen','Ändern','Beschriften','Import','Export','Zusammenarbeit mit Externen','Gelände'];// mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
-const TABN={'Einfügen':'Import','Ausgabe':'Export','Ansicht':'Beschriften'};// mod:aufr Register «Ansicht» aufgelöst (Ansichten: Würfel/Statusleiste; Schnittlinie, Detail → Beschriften)
+const TABS=['Zeichnen','Ändern','Beschriften','Import/Export','Zusammenarbeit mit Externen','Gelände'];// Import und Export ein Register (Christian 19.12.2026)
+// mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
+const TABN={'Einfügen':'Import/Export','Ausgabe':'Import/Export','Import':'Import/Export','Export':'Import/Export','Ansicht':'Beschriften'};// mod:aufr Register «Ansicht» aufgelöst (Ansichten: Würfel/Statusleiste; Schnittlinie, Detail → Beschriften)
 // mod:register alte Registernamen der Erweiterungen
 const nt=t=>TABN[t]||t;// mod:geometer Register Gelände (hinten, damit die Nummern der übrigen bleiben)
 const EXT='Zusammenarbeit mit Externen';
 const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
  'Beschriften':['Bemassung','Raster','Planinhalt','Erzeugen','Revision','Darstellung','Listen'],// mod:aufr Erzeugen (Schnittlinie, Detail) aus dem Register Ansicht
  
- 'Import':['Modelle','Unterlagen','Aufnahme','Gelände','Hersteller'],'Export':['Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen']};// mod:register
+ 'Import/Export':['Unterlagen','Modelle','Aufnahme','Gelände','Hersteller','Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen']};// mod:register
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
 const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Räume'],bogen:['Zeichnen','Wände und Räume'],ff:['Zeichnen','Wände und Räume'],
  fenster:['Zeichnen','Öffnungen'],tuer:['Zeichnen','Öffnungen'],treppe:['Zeichnen','Bauteile'],bauteil:['Zeichnen','Bauteile'],
@@ -125,6 +126,7 @@ footer{grid-row:4}
 #rb #vbar{margin-left:auto;flex:none}#rb #vbar select{max-width:112px;padding:3px 4px}#rb #vbar .seg button{padding:3px 7px}
 .rbw{display:flex;align-items:stretch;gap:0;padding:4px 6px 2px;min-height:70px;overflow:hidden}
 .rbp{display:none;align-items:stretch;gap:0;min-width:0}.rbp.on{display:flex}
+.rbp.eng .rbb{min-width:40px;max-width:60px;font-size:10px;padding:4px 1px 3px}.rbp.eng .rbg{padding:0 3px}.rbp.eng2 .rbb>span{display:none}.rbp.eng2 .rbb{min-width:34px;padding:10px 1px 12px}
 .rbg{display:flex;flex-direction:column;align-items:stretch;padding:0 6px;border-right:1px solid #e6e9ee}
 .rbg:last-child{border-right:0}
 .rbg>div{display:flex;gap:1px;align-items:flex-start;flex:1}
@@ -179,8 +181,11 @@ const rb=document.createElement('div');rb.id='rb';
 rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div></div><div class="rbw"><div class="rbsel"><div><button type="button" class="tool rbb" data-t="sel" title="Wählen (V)">${svgI('<path d="M5 3l14 8-6 2-3 6z"/>')}<span>Wählen</span></button></div></div><div id="rbps" style="display:contents"></div></div>`;
 $('header').after(rb);// vor #tools: so trifft '[data-t=…]' zuerst den sichtbaren Knopf der Leiste
 let TAB=0;try{const t=+localStorage.getItem('bzcad-rbtab');if(t>=0&&t<TABS.length)TAB=t}catch(e){}
-function setTab(i){TAB=i;try{localStorage.setItem('bzcad-rbtab',String(i))}catch(e){}rb.querySelectorAll('[data-rbtab]').forEach(b=>{const on=+b.dataset.rbtab===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rb.querySelectorAll('.rbp').forEach(p=>p.classList.toggle('on',+p.dataset.rbp===i))}
-Object.defineProperty(RB,'tab',{get:()=>TABS[TAB],set:v=>{const i=TABS.indexOf(v);if(i>=0)setTab(i)}});
+function setTab(i){TAB=i;try{localStorage.setItem('bzcad-rbtab',String(i))}catch(e){}rb.querySelectorAll('[data-rbtab]').forEach(b=>{const on=+b.dataset.rbtab===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rb.querySelectorAll('.rbp').forEach(p=>p.classList.toggle('on',+p.dataset.rbp===i));requestAnimationFrame(eng)}
+// Zu wenig Platz (z.B. Register Import/Export auf kleinem Bildschirm): zuerst enger, dann nur Symbole mit Titel
+function eng(){const p=rb.querySelector('.rbp.on'),w=rb.querySelector('.rbw');if(!p||!w)return;p.classList.remove('eng','eng2');const zu=()=>p.scrollWidth>w.clientWidth-8||[...p.querySelectorAll('.rbb')].some(b=>b.scrollWidth>b.clientWidth+1);if(zu()){p.classList.add('eng');if(zu())p.classList.add('eng2')}}
+addEventListener('resize',()=>requestAnimationFrame(eng));
+Object.defineProperty(RB,'tab',{get:()=>TABS[TAB],set:v=>{const i=TABS.indexOf(nt(v));if(i>=0)setTab(i)}});
 
 /* ---------- Funktionseinträge aus dem Projektbrowser ---------- */
 let PBX=[];// {key,label,title,on,gid,gt}
@@ -202,7 +207,7 @@ function toolPlace(t){const o=t.tab?t:(t[4]&&typeof t[4]==='object'?t[4]:{});
  if(o.tab)return [TABS.includes(nt(o.tab))?nt(o.tab):tabOfName(o.tab),o.group||'Weitere'];if(TT[t[0]])return TT[t[0]];return [tabOfName(t[1]+' '+t[0]),'Weitere']}
 function pbPlace(e){const k=e.key.split(':')[0]+':';const m=PM[e.key]||PM[k]||(RB.pb!==PM&&(RB.pb[e.key]||RB.pb[k]));if(m)return m;
  return [tabOfName(e.gt+' '+e.label),e.gt||'Weitere']}
-function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&&key in ORT){const o=ORT[key];if(!o)return;[tab,group]=o}L.push({tab,group,html})};// mod:register Ort je Schlüssel
+function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&&key in ORT){const o=ORT[key];if(!o)return;[tab,group]=o}L.push({tab:nt(tab),group,html})};// mod:register Ort je Schlüssel
  const tl=t=>`title="${esc(t[1])} (${esc(t[2])})"`;
  const aliasOf={};for(const e of PBX)if(ALIAS[e.key])aliasOf[ALIAS[e.key]]=e;
  for(const t of C.TOOLS){if(t[0]==='sel')continue;const [tab,g]=toolPlace(t);const a=aliasOf[t[0]],kk='t:'+t[0];
@@ -224,7 +229,7 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
  for(const x of RB.extra){try{const r=typeof x==='function'?x():x;for(const it of [].concat(r||[]))P(it.tab||'Zeichnen',it.group||'Weitere',it.icon||'std',it.label,it.title||it.label,it.run,it.on&&it.on(),'x:'+(it.tab||'Zeichnen')+'/'+String(it.label).replace(/­/g,''))}catch(e){}}
  return L}
 let LAST='';
-function render(){if(!C.TOOLS)return;PX.length=0;const L=items();
+function render(){if(!C.TOOLS)return;requestAnimationFrame(eng);PX.length=0;const L=items();
  const html=TABS.map((tab,i)=>{const its=L.filter(x=>x.tab===tab);const order=[...(GROUPS[tab]||[])];for(const x of its)if(!order.includes(x.group))order.push(x.group);
   return `<div class="rbp${i===TAB?' on':''}" data-rbp="${i}" role="tabpanel">`+order.map(g=>{const h=its.filter(x=>x.group===g).map(x=>x.html).join('');return h?`<div class="rbg"><div>${h}</div><small>${esc(g)}</small></div>`:''}).join('')+'</div>'}).join('');
  if(html===LAST){syncOn();return}LAST=html;$('#rbps').innerHTML=html;
