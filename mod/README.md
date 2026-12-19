@@ -41,6 +41,8 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `ctxLeer` | `(punkt)` Rechtsklick in den leeren Plan (mod/kontext.js; mod:aufr «Plan drehen …») | Liste `[{t:'Name',f(){…}}]` |
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 | `rdpExtra` | `(panel)` Feld Visualisierung/Foto im 3D (`#rdp`, mod/render.js; mod:studie Prompt «Wie soll es aussehen?») | HTML |
+| `jointsNach` | `()` am Ende von `joints()` (mod/waendezu.js: Ecken jeder Winkel, T mit Toleranz, mehrere Wände an einem Punkt; nicht in HOOKS vorbelegt) | – (ändert `C.J`) |
+| `wzPiece` | eine Funktion (kein Array): `(cb,i,I,E,A,B,l,s0L,s1L,s1R,s0R)` aus `wallPieces`, nur wenn `J.get(id).zx` gesetzt ist (Aussparung `E.xl`, Knick `E[e].sp`) | `true` = Schicht selbst ausgegeben |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 
