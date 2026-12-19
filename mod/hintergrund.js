@@ -64,6 +64,7 @@ function anchor(id){const M=C.M,el=C.findAny(id);if(!el)return null;const k=C.ki
  if(k==='wall'){const I=C.infC.get(el.id);if(!I)return null;return offN(I,I.L/2,I.T*C.pv.s/2+14)}
  if(el.poly&&el.poly.length>2){const c=S(C.labelPt?C.labelPt(el.poly):C.centroid(el.poly));return[c[0]-34,c[1]-24]}
  if(el.a&&el.dir){const c=S(el.a);return[c[0]+12,c[1]-12]}
+ if(Array.isArray(el.a)&&Array.isArray(el.b)&&el.a.length===2){const c=S([(el.a[0]+el.b[0])/2,(el.a[1]+el.b[1])/2]);return[c[0]+14,c[1]-16]}// mod:treppe2 Unterzug/Linienbauteil: Marke in der Mitte
  if(el.x!=null&&el.y!=null){const c=S([el.x,el.y]);return[c[0]+14,c[1]-14]}
  if(el.p){const c=S(el.p);return[c[0]+12,c[1]-12]}return null}
 function marken(lv){if(!UI.marks||C.viewMode!=='plan'||C.blatt)return[];// Blattansicht = wie gedruckt: ohne Marken
