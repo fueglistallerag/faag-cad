@@ -77,3 +77,4 @@ import './baukasten.js';// mod:baukasten Wand-Baukasten (Wand/Raum), Festverglas
 import './treppe2.js';// mod:treppe2 Treppe ändern, Treppenloch automatisch, Unterzug Auflager zu Auflager
 import './plausi.js';// mod:plausi Plausibilität (Tor/Tür/Fenster über Terrain, Absturzsicherung, Treppe ins Leere)
 import './dach3d.js';// mod:dach3d Dach im 3D, Dachgeschoss automatisch, Wandanschluss Flachdach
+import './unterlage2.js';// mod:unterlage2 Unterlage einfacher: gesperrt, erkannt, Rechtsklick-Korrekturen, Raumnamen aus dem PDF

@@ -1,6 +1,6 @@
 // Import: Bestandesplan (PDF, Bild, DXF) unter Artifact-Bedingungen (strenge CSP: kein fetch zum CDN, kein Worker,
 // keine blob:-Bilder) und IFC aus Revit/Archicad bearbeitbar übernehmen (eigener Export IFC4, Revit-IFC2X3-Fixture).
-const {oeffnen}=require('./hilfe.cjs');const fs=require('fs'),os=require('os'),path=require('path');
+const {oeffnen}=require('./hilfe.cjs');const {ulMenu}=require('./ul-hilfe.cjs');const fs=require('fs'),os=require('os'),path=require('path');
 const FX=f=>path.join(__dirname,'fixtures',f);
 const CAD_DIR='/mnt/project-files/cad/';
 const CSP="default-src 'self' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; worker-src 'none'; connect-src 'self'; font-src * data:";
@@ -34,7 +34,7 @@ const T0=Date.now();
  const sc=async m=>p.evaluate(m=>{const s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return[r.left+s[0],r.top+s[1]]},m);
  const box=await p.evaluate(()=>{const u=UNTERLAGE.cur();const b=document.querySelector('#svg image[data-ul="'+u.id+'"]').getBoundingClientRect();return[b.left,b.top,b.width,b.height]});
  const s0=await p.evaluate(()=>UNTERLAGE.cur().s);
- await p.click('[data-u="mass"]');const A=[box[0]+box[2]*.3,box[1]+box[3]*.5],B=[box[0]+box[2]*.7,box[1]+box[3]*.5];
+ await ulMenu(p,'Massstab korrigieren');/* mod:unterlage2 Korrektur über Rechtsklick */const A=[box[0]+box[2]*.3,box[1]+box[3]*.5],B=[box[0]+box[2]*.7,box[1]+box[3]*.5];
  await p.mouse.click(...A);await p.waitForTimeout(80);await p.mouse.click(...B);await p.waitForTimeout(150);
  const d0=await p.evaluate(()=>Math.hypot(UNTERLAGE.pts[1][0]-UNTERLAGE.pts[0][0],UNTERLAGE.pts[1][1]-UNTERLAGE.pts[0][1]));
  await p.fill('#ul_len',(d0*2).toFixed(3));await p.keyboard.press('Enter');await p.waitForTimeout(150);

@@ -1,6 +1,6 @@
 // Pläne digitalisieren (Christian 14.12.2026): Scan laden, Massstab automatisch (Scanauflösung + Wandstärken),
 // schraffierte Wände, Türen mit Bogen, Fenster erkennen, als Bestand mit echter Stärke übernehmen, vermassen, «?» bestätigen
-const {oeffnen}=require('./hilfe.cjs');const path=require('path');
+const {oeffnen}=require('./hilfe.cjs');const {ulMenu}=require('./ul-hilfe.cjs');const path=require('path');
 const FX=f=>path.join(__dirname,'fixtures',f);
 const fail=m=>{throw new Error(m)};
 (async()=>{const {p,errs,zu}=await oeffnen();
@@ -11,8 +11,8 @@ await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);
 {const [f]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-u="laden"]')]);await f.setFiles(FX('scan-bestand-50.png'))}
 await p.waitForSelector('image[data-ul]');
 const u0=await ev(()=>({dpi:UNTERLAGE.cur().dpi,cal:UNTERLAGE.cur().cal}));if(u0.dpi!==200)fail('Scanauflösung nicht gelesen '+u0.dpi);
-// ohne Massstab erkennen: 1:50 aus Wandstärken + 200 dpi
-await p.click('[data-u="erk"]');await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:60000});
+// ohne Massstab erkennen: 1:50 aus Wandstärken + 200 dpi – mod:unterlage2: gleich beim Laden, gesperrt
+await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:60000});
 const d=await ev(()=>{const D=UNTERLAGE.det,u=UNTERLAGE.cur();return{msst:u.msst,src:u.calSrc,w:D.walls.length,ext:D.walls.filter(w=>w.ext).length,
  t:D.walls.map(w=>Math.round(w.t*100)),tu:D.open.filter(o=>o.kind==='tuer'&&!o.art).length,fe:D.open.filter(o=>o.kind==='fenster').length,hp:D.open.filter(o=>o.hp).length,
  L:D.walls.map(w=>Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])).reduce((a,b)=>Math.max(a,b),0)}});
@@ -46,7 +46,7 @@ if(await ev(()=>CAD.M.walls.length))fail('rückgängig');
 // Massstab-Knöpfe: 1:100 → Unterlage doppelt so gross, neu erkannt
 await p.click('[data-u="erk"]');await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:60000});
 const s50=await ev(()=>UNTERLAGE.cur().s);
-await p.click('[data-u="msst"][data-m="100"]');await p.waitForFunction(()=>UNTERLAGE.cur().msst===100,null,{timeout:60000});await p.waitForTimeout(1500);
+await ulMenu(p,'Massstab 1:','1:100');/* mod:unterlage2 Massstab im Rechtsklick */await p.waitForFunction(()=>UNTERLAGE.cur().msst===100,null,{timeout:60000});await p.waitForTimeout(1500);
 const s100=await ev(()=>UNTERLAGE.cur().s);if(Math.abs(s100/s50-2)>.01)fail('Massstab-Knopf '+s50+' '+s100);
 if(await ev(()=>UNTERLAGE.cur().calSrc)!=='hand')fail('Massstab von Hand nicht gemerkt');
 }catch(e){errs.push(e.message)}
