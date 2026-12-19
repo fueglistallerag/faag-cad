@@ -1,6 +1,10 @@
 name: Tests
 on:
+  # Geprüft wird auf dem Arbeitszweig, bevor etwas auf main kommt (Christian 19.12.2026: auf main nur, was auf
+  # einem Zweig grün war; lange Tests nicht bei jedem Push). main selbst läuft nicht nochmals: dorthin kommt nur
+  # ein Zweig, dessen Lauf grün war. Von Hand jederzeit: Actions › Tests › Run workflow.
   push:
+    branches-ignore: [main, gh-pages]
   pull_request:
   workflow_dispatch:
 jobs:

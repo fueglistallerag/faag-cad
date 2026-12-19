@@ -26,3 +26,15 @@ node tests/22-waende.cjs   ein einzelner Test (letzte Zeile «errs []» = OK)
 Regeln: Schweizer Normen und Recht (SIA, BauG/BauV AG, VKF). Leitbild und
 Entscheide des Inhabers stehen im Projekt «CAD» (Projektgedächtnis). Arbeit
 zuerst auf einem eigenen Zweig, `main` = geprüfter Stand, alle Tests grün.
+
+### Auf main bringen (Christian 19.12.2026)
+
+1. Lokal die betroffenen Tests grün, Geändertes im Browser angeschaut.
+2. Auf den eigenen Zweig pushen (z. B. `claude/…`). Dort läuft die GitHub-Prüfung (3 Teile parallel, rund 20 Min.).
+3. Erst wenn dieser Lauf grün ist: neuesten `main` hereinmergen und auf `main` pushen. Auf `main` läuft keine
+   Prüfung mehr; jeder rote Lauf dort schickt dem Inhaber eine Mail.
+
+Tests nie auf Zeit bauen («kurz warten, dann prüfen»): auf GitHub ist der Rechner langsamer (Software-3D).
+Immer auf das Ergebnis warten (`waitForFunction` auf den neuen Zustand, nicht auf irgendeinen). Die roten
+Läufe vom 19.12.2026 waren genau das: Leiste erst im nächsten Bild berechnet (Test 50), automatische
+Erkennung statt der angeforderten gelesen (Test 26), ein überlanger 3D-Test brachte den Browser zum Absturz (109).
