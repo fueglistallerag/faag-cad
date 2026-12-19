@@ -196,7 +196,7 @@ function overSvg(lv){
   det.walls.forEach((w,i)=>{const u=nrm(sub(w.b,w.a)),n=[-u[1],u[0]],h=WTof(w).T/2,q=[add(w.a,mul(n,h)),add(w.b,mul(n,h)),add(w.b,mul(n,-h)),add(w.a,mul(n,-h))].map(C.W2S);
    const col=w.src==='bild'?(w.ext?TCOL.AW:TCOL.IW):TCOL[w.type.slice(0,2)]||'#e8590c',un=!!w.pruef;
    o+=`<polygon data-det="${i}" ${un?'data-un="1"':''} points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="${col}" fill-opacity="${un?.3:.55}" stroke="${un?'#e03131':col}" stroke-width="${un?2:1.5}" ${un?'stroke-dasharray="5 3"':''} pointer-events="none"/>`});
-  for(const s of det.stairs||[]){const q=s.p.map(C.W2S);o+=`<polygon data-dst="1" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#15aabf" fill-opacity=".15" stroke="#15aabf" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`}
+  for(const s of det.stairs||[]){for(const r of s.runs||[]){const q=r.map(C.W2S);o+=`<polygon data-dst="lauf" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#15aabf" fill-opacity=".18" stroke="#0b7285" stroke-width="1.5" pointer-events="none"/>`}const q=s.p.map(C.W2S);o+=`<polygon data-dst="1" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#15aabf" fill-opacity=".15" stroke="#15aabf" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`}
   for(const p of det.open){const w=det.walls[p.wi];if(!w)continue;const u=nrm(sub(w.b,w.a)),n=[-u[1],u[0]],h=WTof(w).T/2+.05,c=add(w.a,mul(u,p.t)),a=add(c,mul(u,-p.wd/2)),b=add(c,mul(u,p.wd/2));
    const q=[add(a,mul(n,h)),add(b,mul(n,h)),add(b,mul(n,-h)),add(a,mul(n,-h))].map(C.W2S);const oc=p.pruef?'#e03131':'#2f9e44';o+=`<polygon data-dop="${p.kind}" points="${q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="#fff" stroke="${oc}" stroke-width="2" ${p.pruef?'stroke-dasharray="4 3"':''} pointer-events="none"/>`;
    if(p.hp&&!p.dbl){const hs=C.W2S(p.hp),ss=C.W2S(p.sp);o+=`<line x1="${hs[0].toFixed(1)}" y1="${hs[1].toFixed(1)}" x2="${ss[0].toFixed(1)}" y2="${ss[1].toFixed(1)}" stroke="${oc}" stroke-width="1.2" pointer-events="none"/>`}
@@ -464,14 +464,16 @@ async function erkennenBild(u){const t0=Date.now();
  const open=[];for(const o of R.open){const wi=idx.get(o.wi);if(wi===undefined)continue;const W=walls[wi];
   const q={wi,t:Math.round(o.t*mp*100)/100,wd:Math.round(o.wd*mp*100)/100,kind:o.kind,conf:o.conf};if(o.art)q.art=o.art;
   if(o.hp){q.hp=toM(o.hp);q.sp=toM(o.sp);q.dbl=o.dbl}
+  if(o.front)q.front=1;// mod:erkennung Feld einer Fensterfront
   q.pruef=o.art==='durchbruch'?'Durchbruch oder Tür ohne Bogen – prüfen':o.conf<UNSICHER?(o.kind==='fenster'?'Fenster unsicher erkannt':'Tür unsicher erkannt'):'';
   if(q.t>0&&q.t<len(sub(W.b,W.a)))open.push(q)}
- const stairs=(R.stairs||[]).filter(s=>s.p.every(inG)).map(s=>({p:s.p.map(toM),g:s.g*mp,n:s.n,conf:s.conf}));
+ const stairs=(R.stairs||[]).filter(s=>s.p.every(inG)).map(s=>{const q={p:s.p.map(toM),g:s.g*mp,n:s.n,conf:s.conf,typ:s.typ||'gerade'};if(s.runs){q.runs=s.runs.map(r=>r.map(toM));q.rn=s.rn;q.pod=s.pod}return q});// mod:erkennung zweiläufig
  const texts=(u._texts||[]).map(t=>({x:t.x,p:F2M(u,[t.ip[0],-t.ip[1]])}));
  det={lv:u.lv,uid:u.id,walls,open,stairs,texts,src:'bild',info:[msInfo,...R.msg.filter(m=>!/^Massstab/.test(m))].filter(Boolean),ms:Date.now()-t0,mehr:Math.max(0,G.length-1)};
  panel();C.renderPlan();
  const c=cnt();if(!c.w)return 'Keine Wände gefunden. Ist der Plan im Bild (hinzoomen) und der Massstab richtig?';
- return `Erkannt: ${c.w} Wände (${c.aw} Aussen-, ${c.iw} Innenwände), ${c.t} Türen, ${c.f} Fenster${c.s?', '+c.s+' Treppen':''}. ${msInfo?msInfo+'. ':''}`+(c.un?`${c.un} Stellen sind rot gestrichelt (unsicher). `:'')+(det.mehr?`Auf dem Blatt sind noch ${det.mehr} weitere Pläne – hinzoomen und nochmals erkennen. `:'')+'Prüfen, dann «Übernehmen».'}
+ const nU=stairs.filter(x=>x.typ==='U').length;
+ return `Erkannt: ${c.w} Wände (${c.aw} Aussen-, ${c.iw} Innenwände), ${c.t} Türen, ${c.f} Fenster${c.s?', '+c.s+(c.s>1?' Treppen':' Treppe')+(nU?' ('+(nU>1?nU+' ':'')+'zweiläufig)':''):''}. ${msInfo?msInfo+'. ':''}`+(c.un?`${c.un} Stellen sind rot gestrichelt (unsicher). `:'')+(det.mehr?`Auf dem Blatt sind noch ${det.mehr} weitere Pläne – hinzoomen und nochmals erkennen. `:'')+'Prüfen, dann «Übernehmen».'}
 
 async function erkennen(u){
  if(!u)return 'Zuerst eine Unterlage laden.';
@@ -499,13 +501,24 @@ function uebernehmen(){
   if(o.hp&&!o.dbl){ex.hinge=dot(sub(o.hp,c),uw)<0?'l':'r';ex.swing=dot(sub(o.sp,c),[-uw[1],uw[0]])>0?'in':'out'}
   if(B)ex.ph='b';if(o.pruef)ex.pruef=o.pruef;
   let r=C.placeOpening(w,o.kind,tp.id,t,ex);if(r.err&&o.wd>.6){ex.w=Math.round((o.wd-.22)*100)/100;r=C.placeOpening(w,o.kind,tp.id,t,ex)}if(!r.err)no++}// direkt aneinander: etwas schmaler, damit ein Pfosten bleibt
- let ns=0;for(const s of det.stairs||[]){const e1=sub(s.p[1],s.p[0]),e2=sub(s.p[2],s.p[1]),lg=len(e1)>=len(e2);const a=lg?mul(add(s.p[0],s.p[3]),.5):mul(add(s.p[0],s.p[1]),.5),b=lg?mul(add(s.p[1],s.p[2]),.5):mul(add(s.p[3],s.p[2]),.5);
+ let ns=0;for(const s of det.stairs||[]){if(s.typ==='U'&&s.runs){const st=stairU(lv,s);if(st){if(B)st.ph='b';C.M.stairs.push(st);ns++}continue}const e1=sub(s.p[1],s.p[0]),e2=sub(s.p[2],s.p[1]),lg=len(e1)>=len(e2);const a=lg?mul(add(s.p[0],s.p[3]),.5):mul(add(s.p[0],s.p[1]),.5),b=lg?mul(add(s.p[1],s.p[2]),.5):mul(add(s.p[3],s.p[2]),.5);
   const st=C.mkStair(lv,a,b,Math.round((lg?len(e2):len(e1))*100)/100);if(s.g>=.2&&s.g<=.35)st.g=Math.round(s.g*100)/100;st.ph='b';st.pruef='Treppe erkannt – Laufrichtung und Steigungen prüfen';C.M.stairs.push(st);ns++}
  let nr=0;if(OPT.rooms)nr=rooms(lv,det.texts||[]);
  if(B&&nr)C.innenmasse(lv);// Innenmasse je Raum; die Aussenmasse (Ketten) kommen von selbst an den Aussenwänden
  if(B){const e=C.extents(lv);if(e){const sv=C.svg,P=290,W=Math.max(200,(sv.clientWidth||800)-P),H=sv.clientHeight||600;C.pv.s=Math.min(W/(e[2]-e[0]+3),H/(e[3]-e[1]+3));C.pv.cx=(e[0]+e[2])/2-P/2/C.pv.s;C.pv.cy=(e[1]+e[3])/2}}
  const nw=made.filter(Boolean).length,np=B?C.M.walls.concat(C.M.open,C.M.stairs).filter(e=>e.pruef).length:0;det=null;C.commit();panel();
  const m=`${nw} Wände, ${no} Öffnungen${ns?', '+ns+' Treppen':''}${OPT.rooms?' und '+nr+' Räume':''} übernommen`+(B?' (als Bestand, mit Vermassung)':'')+'. '+(np?`${np} Stellen sind mit «?» zum Prüfen markiert (auch unter Prüfung). `:'')+'Alles normal bearbeitbar, Ctrl+Z macht es rückgängig.';C.say(m);return m}
+// mod:erkennung – zweiläufige Treppe (Christian 19.12.2026: «Der Plan hat zum Beispiel eine zweiläufige Stege»): zwei Läufe
+// nebeneinander mit Podest (180°-Wendung) als Treppe «Podest U» (mod/treppedach.js). Antritt am Ende ohne Podest; ob es dort
+// hinauf oder hinunter geht, sieht man im Plan nicht sicher – darum zum Prüfen markiert.
+function stairU(lv,s){const [L,R]=s.runs,m=(a,b)=>mul(add(a,b),.5),pod=s.pod?1:0;
+ const near=pod?m(L[3],L[2]):m(L[0],L[1]),far=pod?m(L[0],L[1]):m(L[3],L[2]);// near = Podestseite
+ const L1=len(sub(near,far));if(L1<.5)return null;const dir=nrm(sub(near,far)),nv=[-dir[1],dir[0]];
+ const wL=len(sub(L[1],L[0])),wR=len(sub(R[1],R[0])),cL=m(L[0],L[2]),cR=m(R[0],R[2]),d=dot(sub(cR,cL),nv);
+ const w=Math.round((wL+wR)/2*100)/100,au=Math.max(.02,Math.round((Math.abs(d)-(wL+wR)/2)*100)/100);
+ const st=C.mkStair(lv,far,add(far,dir),w);if(s.g>=.2&&s.g<=.35)st.g=Math.round(s.g*100)/100;
+ st.fx={form:'U',dr:d>0?'l':'r',au,n1:Math.max(2,(s.rn&&s.rn[0])||Math.round(s.n/2))};
+ st.pruef='Zweiläufige Treppe erkannt – Laufrichtung (hinauf/hinunter) und Stufenzahl prüfen';return st}
 // Räume per Zauberstab: Rechteck zwischen den nächsten Wandflächen, ohne neue Wände
 function rooms(lv,texts){C.joints();const M=C.M,e=C.extents(lv);if(!e)return 0;let n=0;const st=.35;
  for(let x=e[0]+st/2;x<e[2];x+=st)for(let y=e[1]+st/2;y<e[3];y+=st){const p=[x,y];if(M.rooms.some(r=>r.lv===lv&&C.inPoly(p,r.poly)))continue;if(C.wallAt(p,.03))continue;
