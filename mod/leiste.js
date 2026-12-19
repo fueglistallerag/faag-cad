@@ -15,7 +15,7 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const KEY='bzcad-leiste';
 
 /* ---------- Standard der Leiste ---------- */
-const DEF=['t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol','t:refl'];
+const DEF=['t:messen','t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol','t:refl'];// mod:bedienung2 Messen vorne
 const DEFHID=['pb:tm:vf','t:einbau','x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
 const GAL={'t:wall':'wand','t:fenster':'fenster','t:tuer':'tuer','t:bauteil':'bauteil','pb:r:':'dach','t:symbol':'symbol'};
 let CFG=null;// {o:[Schlüssel in Reihenfolge], h:[ausgeblendet]}
