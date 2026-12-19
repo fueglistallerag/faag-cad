@@ -43,6 +43,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `rdpExtra` | `(panel)` Feld Visualisierung/Foto im 3D (`#rdp`, mod/render.js; mod:studie Prompt «Wie soll es aussehen?») | HTML |
 | `jointsNach` | `()` am Ende von `joints()` (mod/waendezu.js: Ecken jeder Winkel, T mit Toleranz, mehrere Wände an einem Punkt; nicht in HOOKS vorbelegt) | – (ändert `C.J`) |
 | `wzPiece` | eine Funktion (kein Array): `(cb,i,I,E,A,B,l,s0L,s1L,s1R,s0R)` aus `wallPieces`, nur wenn `J.get(id).zx` gesetzt ist (Aussparung `E.xl`, Knick `E[e].sp`) | `true` = Schicht selbst ausgegeben |
+| `wtBox` | `(tool)` Werkzeug Wand/Raum: ersetzt die Typenliste in `#topt` (mod/baukasten.js, nicht in HOOKS vorbelegt: `C.HOOKS.wtBox=C.HOOKS.wtBox\|\|[]`) | HTML oder nichts |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 

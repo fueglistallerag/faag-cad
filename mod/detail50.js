@@ -67,7 +67,7 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
  const sgo=Math.sign(f0-I.d[n])||1;// von aussen nach innen
  let e='';
  // Rahmen: innen abdecken, Blendrahmen und Flügel mit Anschlag, Glas grau, Stulp
- if(x.w>.3){const fm=(f0+f1_)/2,a0=f0+.012,a1=f1_-.008,nf=Math.max(1,Math.min(3,+x.fl||(x.w>1.6?2:1))),fest=x.oa==='fest';
+ if(x.w>.3){const fm=(f0+f1_)/2,a0=f0+.012,a1=f1_-.008,fest=x.oa==='fest',nf=fest&&!x.teil?1:Math.max(1,Math.min(3,+x.fl||(x.w>1.6?2:1)));// mod:baukasten
   e+=poly([[lo+.05,f0+.002],[hi-.05,f0+.002],[hi-.05,f1_-.002],[lo+.05,f1_-.002]].map(q=>Q(q[0],q[1])),'#fff','0',col,' stroke="none"');
   for(const [t0,k] of [[lo,1],[hi,-1]]){e+=poly([[t0,f0],[t0+k*.055,f0],[t0+k*.055,fm],[t0+k*.04,fm],[t0+k*.04,f1_],[t0,f1_]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="rahmen"');
    if(!fest)e+=poly([[t0+k*.04,fm],[t0+k*.055,fm],[t0+k*.055,a0],[t0+k*.1,a0],[t0+k*.1,a1],[t0+k*.04,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)}

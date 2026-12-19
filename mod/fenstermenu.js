@@ -14,10 +14,11 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=
 const oaOf=o=>o.oa||(o.tpl==='HS300'?'s':'dk');
 const OA=o=>[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['fest','Fest'],['s',o.sill<.05?'Hebeschiebe':'Schiebe']];
 const OAK={dk:'DK',d:'D',k:'K',fest:'Fest',s:'S'};
-const flOf=o=>Math.max(1,Math.min(3,+o.fl||(o.w>1.6?2:1)));
+const flOf=o=>o.oa==='fest'&&!o.teil?1:Math.max(1,Math.min(3,+o.fl||(o.w>1.6?2:1)));// mod:baukasten Festverglasung: Teilung nur wenn gewählt
 const LAGEN=[['mw','aussen bündig (Mauerwerk)'],['daemm','aussen bündig (Dämmung)'],['innen','innen bündig']];
 const ARTEN=[['','Tür (Drehflügel)'],['schiebe','Schiebetür'],['durchbruch','Durchbruch'],['nische','Nische']];
-function setOa(o,v){o.oa=v;if(o.tpl==='HS300'&&v!=='s')o.tpl='frei'}
+function setOa(o,v){if(v==='fest'&&o.oa!=='fest'){o.fl=1;delete o.teil}/* mod:baukasten Fest = ohne Teilung */o.oa=v;if(o.tpl==='HS300'&&v!=='s')o.tpl='frei'}
+const setFl=(x,n)=>{x.fl=n;if(n>1)x.teil=1;else delete x.teil};// mod:baukasten Teilung gewählt
 function setArt(o,v){o.art=v||undefined;o.tpl='frei';// wie mod/bauteile.js beim Feld «Art»
  if(v==='nische'){o.tief=o.tief||.15;o.sill=o.sill||1;if(o.h>1.2)o.h=.8}else if(v==='schiebe')o.lauf=o.lauf||'wand';else if(v==='')o.sill=0}
 // Ziel: alle gewählten Öffnungen derselben Art (Rechtsklick auf eine von mehreren gewählten wirkt auf alle)
@@ -29,7 +30,7 @@ const it=(t,f,key)=>({t,f,key});
 H.ctx.push((el,id)=>{if(!el||C.kindOf(id)!=='open')return null;const o=el,L=[];
  if(o.kind==='fenster'){const cur=oaOf(o);
   L.push({t:'Öffnungsart: '+OA(o).find(q=>q[0]===cur)[1],key:'›',sub:()=>OA(o).map(([v,n])=>it(n+(cur===v?' ✓':''),()=>apply(o,x=>setOa(x,v),n)))});
-  const fl=flOf(o);L.push({t:'Flügel: '+fl,key:'›',sub:()=>[1,2,3].map(n=>it(n+(n===1?' Flügel':' Flügel')+(fl===n?' ✓':''),()=>apply(o,x=>{x.fl=n},n+'-flüglig')))});
+  const fl=flOf(o),fe=oaOf(o)==='fest';L.push({t:(fe?'Teilung: ':'Flügel: ')+(fe&&fl===1?'keine':fl),key:'›',sub:()=>[1,2,3].map(n=>it((fe?(n===1?'keine Teilung':n+' Felder'):n+' Flügel')+(fl===n?' ✓':''),()=>apply(o,x=>setFl(x,n),fe?(n===1?'ohne Teilung':n+' Felder'):n+'-flüglig')))});// mod:baukasten
   const lg=o.lage||'mw';L.push({t:'Lage: '+(lg==='innen'?'innen bündig':'aussen bündig'),key:'›',sub:()=>LAGEN.map(([v,n])=>it(n+(lg===v?' ✓':''),()=>apply(o,x=>{x.lage=v},n)))});
  }else{const a=o.art||'';
   L.push({t:'Türart: '+ARTEN.find(q=>q[0]===a)[1],key:'›',sub:()=>ARTEN.map(([v,n])=>it(n+(a===v?' ✓':''),()=>apply(o,x=>setArt(x,v),n)))})}
@@ -56,7 +57,7 @@ function body(){const o=Q.o,F=o.kind==='fenster';let h=`<div class="hd"><span>${
  const B=(k,lbl,list,cur)=>{list.lbl=lbl;return btns(k,list,cur)};
  if(F){h+=B('oa','Öffnung',OA(o).map(([v,n])=>[v,v==='s'?n:OAK[v]]),oaOf(o));
   const oa=oaOf(o);if(oa!=='fest')h+=B('hinge',oa==='s'?'Läuft nach':'Anschlag',[['l','links'],['r','rechts']],o.hinge||'l');
-  h+=B('fl','Flügel',[[1,'1'],[2,'2'],[3,'3']],flOf(o))}
+  h+=oa==='fest'?B('fl','Teilung',[[1,'keine'],[2,'2'],[3,'3']],flOf(o)):B('fl','Flügel',[[1,'1'],[2,'2'],[3,'3']],flOf(o))}// mod:baukasten
  else{h+=B('art','Art',[['','Tür'],['schiebe','Schiebe'],['durchbruch','Durchbr.'],['nische','Nische']],o.art||'');
   if(!o.art||o.art==='schiebe')h+=B('hinge',o.art==='schiebe'?'Läuft nach':'Anschlag',[['l','links'],['r','rechts']],o.hinge||'l');
   if(!o.art)h+=B('swing','Aufgehen',[['in','innen'],['out','aussen']],o.swing||'in')}
@@ -72,7 +73,7 @@ function openQuick(o){closeQuick(false);if(!o)return;if(C.sel!==o.id)C.select(o.
  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();quickOk()}else if(e.key==='Escape'){e.preventDefault();closeQuick(true)}});
  d.addEventListener('click',e=>{const ok=e.target.closest('[data-ok]');if(ok){quickOk();return}const b=e.target.closest('button[data-v]');if(!b)return;const g=b.parentNode.dataset.g,v=b.dataset.v,x=Q.o;
   // Knöpfe wirken sofort als Vorschau; Esc stellt alles zurück
-  if(g==='oa')setOa(x,v);else if(g==='fl')x.fl=+v;else if(g==='art')setArt(x,v);else x[g]=v;
+  if(g==='oa')setOa(x,v);else if(g==='fl')setFl(x,+v);/* mod:baukasten */else if(g==='art')setArt(x,v);else x[g]=v;
   C.renderPlan();draw();place()});
  C.say(C.on(o)+': Masse eintippen, Öffnung wählen. Enter übernimmt, Esc bricht ab.')}
 function readNum(v){const s=String(v).trim();if(!s)return null;let n=C.numv(s);if(isNaN(n))return NaN;if(n>=20||!/[.,]/.test(s)&&n>=5)n/=100;return n}// «140» = cm, «1.40» = m

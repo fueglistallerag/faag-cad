@@ -73,3 +73,4 @@ import './ar.js';// mod:ar Haus in AR zeigen (Tisch, vor Ort 1:1)
 import './studie.js';// mod:studie Machbarkeitsstudie im Lageplan-3D, Visualisierung per Prompt
 import './waendezu.js';// mod:waendezu Wände immer geschlossen (Ecken jeder Winkel, T, Kreuz, mehrere Wände, doppelte Dämmung)
 import './bedienung2.js';// mod:bedienung2 Zeichnen und Bearbeiten wie Revit/Archicad (Auswahlfenster, Länge|Winkel, Bezugslinie, Hilfsmasse, Messen, Fang beim Verschieben, fixe Masse)
+import './baukasten.js';// mod:baukasten Wand-Baukasten (Wand/Raum), Festverglasung ohne Pfosten
