@@ -12,7 +12,7 @@ await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);
 {const [f]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-u="laden"]')]);await f.setFiles(FX('scan-erkennung2.png'))}
 await p.waitForSelector('image[data-ul]');
-await p.click('[data-u="erk"]');await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:90000});
+await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length,null,{timeout:90000});// mod:unterlage2 erkannt gleich beim Laden
 const d=await ev(()=>{const D=UNTERLAGE.det,u=UNTERLAGE.cur(),T=D.open.filter(o=>o.kind==='tuer'&&!o.art),F=D.open.filter(o=>o.kind==='fenster');
  return{msst:u.msst,src:u.calSrc,w:D.walls.length,tu:T.length,dbl:T.filter(o=>o.dbl&&o.hp).length,hp:T.filter(o=>o.hp).length,
   fe:F.filter(o=>!o.front).length,ff:F.filter(o=>o.front).map(o=>o.wd),fft:D.open.filter(o=>o.front&&o.kind==='tuer').length,
