@@ -71,3 +71,4 @@ import './status.js';
 import './zeichnen3d.js';// mod:zeichnen3d Zeichnen direkt im 3D
 import './ar.js';// mod:ar Haus in AR zeigen (Tisch, vor Ort 1:1)
 import './studie.js';// mod:studie Machbarkeitsstudie im Lageplan-3D, Visualisierung per Prompt
+import './treppe2.js';// mod:treppe2 Treppe ändern, Treppenloch automatisch, Unterzug Auflager zu Auflager

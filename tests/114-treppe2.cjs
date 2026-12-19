@@ -1,0 +1,161 @@
+// mod:treppe2 – Treppe nachträglich ändern (drehen, spiegeln, umdrehen, Form, Fang an der Wand mit Fuge, Podest-Griff,
+// Stufen je Lauf), Innenecke eckig, Treppenloch automatisch (Meldung nur bei Handkürzung, Beheben), Unterzug von Auflager zu Auflager.
+const {oeffnen}=require('./hilfe.cjs');
+(async()=>{const {p,errs,zu}=await oeffnen();
+ const ok=(c,t)=>console.log((c?'ok   ':'FEHLER ')+t);
+ const W=(ms=250)=>p.waitForTimeout(ms);
+ const S=w=>p.evaluate(w=>{const s=CAD.W2S(w),b=CAD.svg.getBoundingClientRect();return[b.left+s[0],b.top+s[1]]},w);
+ const ev=(f,a)=>p.evaluate(f,a);
+ const box=sel=>ev(s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},sel);
+ const auf=id=>ev(id=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id),G=C.STX.shape(st),b=C.svg.getBoundingClientRect();
+  for(const f of [.5,.4,.6,.3,.7,.2,.8])for(const t of [.5,.3,.7]){const q=G.at(G.tot*f),w=[q.l[0]+(q.r[0]-q.l[0])*t,q.l[1]+(q.r[1]-q.l[1])*t],s=C.W2S(w),e=document.elementFromPoint(b.left+s[0],b.top+s[1]),h=e&&e.closest('[data-id]');if(h&&h.dataset.id===id)return[b.left+s[0],b.top+s[1]]}return null},id);
+ const menu=async(id,txt)=>{const q=await auf(id);await p.mouse.click(q[0],q[1],{button:'right'});await W(200);const m=await ev(()=>((document.querySelector('#kxMenu')||{}).innerText||''));if(txt)await p.locator('#kxMenu .it',{hasText:txt}).first().click();await W(300);return m};
+ const typeIn=async v=>{await p.keyboard.press('Control+a');await p.keyboard.type(String(v));await p.keyboard.press('Enter');await W(300)};
+ try{
+ await W(900);
+ // Raum 6 × 4 m mit Innenwänden, gerade Treppe frei im Raum
+ const sid=await ev(()=>{const C=CAD,M=C.M,Wl=(a,b)=>M.walls.push({id:C.nid('W'),lv:'EG',a,b,type:'IW15'});
+  Wl([20,0],[26,0]);Wl([26,0],[26,4]);Wl([26,4],[20,4]);Wl([20,4],[20,0]);
+  M.rooms.push({id:C.nid('R'),lv:'EG',name:'Treppe',nutz:'Verkehr',poly:[[20.075,.075],[25.925,.075],[25.925,3.925],[20.075,3.925]]});
+  const st=C.mkStair('EG',[22,1.7],[24,1.7],1.0);M.stairs.push(st);C.commit();C.pv.cx=23;C.pv.cy=2;C.pv.s=110;C.renderPlan();return st.id});
+ await W(500);
+ // 1. Anwählen: Drehgriff da
+ let q=await auf(sid);await p.mouse.click(q[0],q[1]);await W(300);
+ ok(await ev(id=>CAD.sel===id,sid)&&!!await box('#svg [data-tr2="rot"]'),'Treppe gewählt, Drehgriff sichtbar');
+ // 2. Ziehen an die untere Wand: rastet mit 2 cm Fuge ein
+ const gap0=await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st);return Math.min(...G.outline.map(p=>p[1]))-CAD.tw(CAD.M.walls.find(w=>w.a[0]===20&&w.a[1]===0))/2},sid);
+ q=await auf(sid);const dy=(gap0-.06)*110;await p.mouse.move(q[0],q[1]);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(q[0],q[1]+dy*i/8);await W(30)}
+ ok(!!await box('#svg [data-tr2ed^="fg:"]'),'beim Ziehen: Mass «Fuge» zur Wand sichtbar');
+ await p.mouse.up();await W(300);
+ const g1=await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st);return Math.min(...G.outline.map(p=>p[1]))-CAD.tw(CAD.M.walls.find(w=>w.a[0]===20&&w.a[1]===0))/2},sid);
+ ok(Math.abs(g1-.02)<1e-4,'an der Wandoberfläche eingerastet, Fuge 2 cm ('+(g1*100).toFixed(2)+' cm)');
+ await p.screenshot({path:'/tmp/114-fuge.png'});
+ // 3. Fuge antippen, 5 eintippen
+ const fg=await ev(()=>{const e=[...document.querySelectorAll('#svg [data-tr2ed^="fg:"]')].find(g=>/2 cm/.test(g.textContent));if(!e)return null;const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]});
+ ok(!!fg,'Mass «2 cm» zur Wand');await p.mouse.click(fg[0],fg[1]);await W(150);await typeIn(5);
+ const g2=await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st);return[Math.min(...G.outline.map(p=>p[1]))-CAD.tw(CAD.M.walls.find(w=>w.a[0]===20&&w.a[1]===0))/2,st.fuge]},sid);
+ ok(Math.abs(g2[0]-.05)<1e-4&&Math.abs(g2[1]-.05)<1e-6,'Fuge 5 cm eingetippt: Treppe rückt ab ('+(g2[0]*100).toFixed(2)+' cm)');
+ // 4. Drehgriff: Klick = 90°
+ const d0=await ev(id=>CAD.M.stairs.find(s=>s.id===id).dir.map(v=>Math.round(v)),sid);
+ let rg=await box('#svg [data-tr2="rot"]');await p.mouse.click(rg[0],rg[1]);await W(300);
+ const d1=await ev(id=>CAD.M.stairs.find(s=>s.id===id).dir.map(v=>Math.round(v)),sid);
+ ok(d0.join()==='1,0'&&d1.join()==='0,1','Klick auf Drehgriff: 90° gedreht ('+d0+' → '+d1+')');
+ // ziehen mit Shift: 15°-Schritte
+ rg=await box('#svg [data-tr2="rot"]');const cc=await S(await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),P=CAD.STX.shape(st).outline,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]},sid));
+ {const r=Math.hypot(rg[0]-cc[0],rg[1]-cc[1]),a0=Math.atan2(rg[1]-cc[1],rg[0]-cc[0]);await p.keyboard.down('Shift');await p.mouse.move(rg[0],rg[1]);await p.mouse.down();
+  for(let i=1;i<=6;i++){const a=a0-i*(31/6)*Math.PI/180;await p.mouse.move(cc[0]+r*Math.cos(a),cc[1]+r*Math.sin(a));await W(30)}await p.mouse.up();await p.keyboard.up('Shift');await W(300)}
+ const an=await ev(id=>{const d=CAD.M.stairs.find(s=>s.id===id).dir;return Math.round(Math.atan2(d[1],d[0])*180/Math.PI)},sid);
+ ok(an===120,'Drehgriff mit Shift ziehen: 15°-Schritte (jetzt '+an+'°)');
+ await p.click('#undo');await W(400);
+ // 5. Rechtsklick: Form › L-Treppe
+ let m=await menu(sid);
+ ok(/Spiegeln links\/rechts/.test(m)&&/Form/.test(m)&&/Wandabstand/.test(m)&&/Drehen 90/.test(m),'Rechtsklick: Drehen, Spiegeln, Form, Wandabstand: '+m.replace(/\n/g,' | ').slice(0,200));
+ await p.locator('#kxMenu .it',{hasText:'Form'}).first().click();await W(200);
+ await p.locator('#kxMenu .it',{hasText:'L-Treppe mit Podest'}).first().click();await W(400);
+ ok(await ev(id=>CAD.M.stairs.find(s=>s.id===id).fx.form==='L',sid),'Form gewechselt: L-Treppe');
+ // Treppe an einen freien Platz in der Mitte legen, wählen
+ await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id);st.a=[21,.8];st.dir=[1,0];CAD.commit();CAD.select(id)},sid);await W(400);
+ // 6. Stufen je Lauf und Podest-Griff
+ const r0=await ev(id=>{const R=CAD.treppe2.runInfo(CAD.M.stairs.find(s=>s.id===id));return[R.a,R.b]},sid);
+ const la=await box('#svg [data-tr2ed="ra"]'),lb=await box('#svg [data-tr2ed="rb"]');
+ ok(!!la&&!!lb&&await ev(()=>/\d+ Stufen/.test(document.querySelector('#svg [data-tr2ed="ra"]').textContent)),'Stufenzahl je Lauf im Plan ('+r0.join(' + ')+')');
+ await p.screenshot({path:'/tmp/114-L.png'});await p.screenshot({path:'/tmp/treppe2-ergebnis.png'});
+ await p.mouse.click(la[0],la[1]);await W(150);await typeIn(6);
+ const r1=await ev(id=>{const R=CAD.treppe2.runInfo(CAD.M.stairs.find(s=>s.id===id));return[R.a,R.b]},sid);
+ ok(r1[0]===6&&r1[0]+r1[1]===r0[0]+r0[1],'1. Lauf «6» eingetippt: '+r1.join(' + '));
+ const pg=await box('#svg [data-tr2="pod"]');ok(!!pg,'Podest-Griff sichtbar');
+ await p.mouse.move(pg[0],pg[1]);await p.mouse.down();for(let i=1;i<=6;i++){await p.mouse.move(pg[0]+i*9,pg[1]);await W(30)}await p.mouse.up();await W(300);
+ const r2=await ev(id=>{const R=CAD.treppe2.runInfo(CAD.M.stairs.find(s=>s.id===id));return[R.a,R.b]},sid);
+ ok(r2[0]>r1[0]&&r2[0]+r2[1]===r0[0]+r0[1],'Podest gezogen: Stufen springen um ('+r1.join('+')+' → '+r2.join('+')+')');
+ // 7. Gewendelte Ecke: Innenecke eckig, «Auge rund» als Option
+ await menu(sid,'Gewendelte Ecke statt Podest');
+ ok(await ev(id=>CAD.M.stairs.find(s=>s.id===id).fx.form==='v4',sid),'Podest → gewendelte Ecke (viertelgewendelt)');
+ const ecke=()=>ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st),o=G.P[0].len,T=G.P[1],m=G.at(o+T.len/2).l;
+  // Innenecke = Schnitt der Innenkanten von Lauf 1 und Lauf 2
+  const A=G.at(o).l,B=G.at(o+T.len).l,u=st.dir,cx=A[0]+u[0]*(B[0]-A[0])*Math.abs(u[0])+0,Q=Math.abs(u[0])>.5?[B[0],A[1]]:[A[0],B[1]];return Math.hypot(m[0]-Q[0],m[1]-Q[1])},sid);
+ const e0=await ecke();ok(e0<.002,'Innenecke eckig (Wangenlinie mit Ecke, Abstand '+(e0*100).toFixed(1)+' cm)');
+ await p.screenshot({path:'/tmp/114-v4.png'});
+ m=await menu(sid,'Auge rund');const e1=await ecke();ok(/Auge rund/.test(m)&&e1>.02,'Rechtsklick «Auge rund»: Innenecke gerundet ('+(e1*100).toFixed(1)+' cm)');
+ await menu(sid,'Auge eckig');ok((await ecke())<.002,'«Auge eckig» zurück');
+ // halbgewendelt ebenfalls eckig
+ await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id);st.fx={form:'v2',dr:'l'};st.a=[21,.8];CAD.commit();CAD.select(id)},sid);await W(300);
+ {const r=await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st),o=G.P[0].len,T=G.P[1];const q1=G.at(o+T.len*.25).l,q2=G.at(o+T.len*.75).l,A=G.at(o).l,B=G.at(o+T.len).l;
+  // eckiges Auge: Ecken liegen auf der Höhe der Innenkanten (± ri), nicht auf dem Kreis
+  return[Math.abs(q1[1]-A[1]),Math.abs(q2[1]-B[1])]},sid);ok(r[0]<.002&&r[1]<.002,'halbgewendelt: Treppenauge eckig ('+r.map(v=>(v*100).toFixed(1)).join('/')+' cm)')}
+ await p.screenshot({path:'/tmp/114-v2.png'});
+ // 8. Treppe umdrehen (gewendelt): Antritt ans andere Ende, Grundfläche bleibt
+ const vor=await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st);return{A:G.at(0).c,E:G.at(G.tot).c,n:G.outline.length}},sid);
+ await menu(sid,'Treppe umdrehen');
+ const nach=await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),G=CAD.STX.shape(st);return{A:G.at(0).c,E:G.at(G.tot).c,dr:st.fx.dr}},sid);
+ const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ ok(dd(nach.A,vor.E)<.002&&dd(nach.E,vor.A)<.002&&nach.dr==='r','Treppe umgedreht: Antritt am alten Austritt, Austritt am alten Antritt');
+ // 9. Spiegeln links/rechts
+ await menu(sid,'Spiegeln links/rechts');ok(await ev(id=>CAD.M.stairs.find(s=>s.id===id).fx.dr==='l',sid),'Spiegeln links/rechts: dreht jetzt nach links');
+ await ev(id=>{CAD.select(null);CAD.M.stairs=CAD.M.stairs.filter(s=>s.id!==id);CAD.commit()},sid);await W(300);
+
+ // B. Treppenloch automatisch (Beispielhaus S1, EG → OG)
+ const L0=await ev(()=>{const st=CAD.M.stairs.find(s=>s.id==='S1');return[st.loch,!!st.lochHand,CAD.STX.info(st).dh]});
+ ok(L0[0]>1&&!L0[1]&&L0[2]>=2.099,'Treppenloch automatisch ab Stufe '+L0[0]+', Kopfhöhe '+L0[2].toFixed(2)+' m');
+ ok(await ev(()=>!CAD.CHK.some(c=>/Kopf/.test(c[1]))),'keine Meldung zur Kopfhöhe');
+ await ev(()=>{CAD.fitPlan();CAD.renderPlan()});await W(300);
+ q=await auf('S1');await p.mouse.click(q[0],q[1]);await W(300);
+ ok(await ev(()=>/Treppenloch automatisch ab Stufe \d+/.test(document.querySelector('#props').textContent)),'rechts: «Treppenloch automatisch ab Stufe …»');
+ // Treppe länger machen (Auftritt 30): Loch wächst mit
+ const gl=await ev(()=>{const st=CAD.M.stairs.find(s=>s.id==='S1');const b=CAD.STX.holes(st)[0];return b[2]-b[0]});
+ await p.fill('[data-k="sg"]','30');await p.press('[data-k="sg"]','Enter');await W(400);
+ const gl2=await ev(()=>{const st=CAD.M.stairs.find(s=>s.id==='S1');const b=CAD.STX.holes(st)[0];return[b[2]-b[0],CAD.STX.info(st).dh]});
+ ok(gl2[0]>gl+.05&&gl2[1]>=2.099,'Treppe länger: Treppenloch wächst mit ('+gl.toFixed(2)+' → '+gl2[0].toFixed(2)+' m), Kopfhöhe bleibt');
+ // von Hand verkleinern → Meldung in Alltagssprache, Markierung, Beheben
+ await p.fill('[data-tx="stloch"]','12');await p.press('[data-tx="stloch"]','Enter');await W(500);
+ const msg=await ev(()=>(CAD.CHK.find(c=>c[2]==='S1'&&/Kopf/.test(c[1]))||[])[1]||'');
+ ok(/^Treppe S1: Über Stufe \d+ stösst man den Kopf an der Decke an .*Treppenloch zu kurz\.$/.test(msg),'Meldung: '+msg);
+ ok(await ev(()=>/Kopf stösst an/.test(document.querySelector('#svg').innerHTML)),'Markierung im Plan: Stufe rot «Kopf stösst an»');
+ await ev(()=>CAD.select(null));await W(400);
+ await p.screenshot({path:'/tmp/114-loch.png'});
+ const mk=await box('#svg [data-hgm="S1"] circle');await p.mouse.click(mk[0],mk[1]);await W(250);
+ ok(await ev(()=>/Beheben: Treppenloch anpassen/.test((document.querySelector('#hgpop')||{}).textContent||'')),'Marke: «Beheben: Treppenloch anpassen»');
+ await p.locator('#hgpop button.hgfix',{hasText:'Treppenloch'}).first().click();await W(500);
+ ok(await ev(()=>{const st=CAD.M.stairs.find(s=>s.id==='S1');return !st.lochHand&&!CAD.CHK.some(c=>/Kopf/.test(c[1]))&&CAD.STX.info(st).dh>=2.099}),'Beheben: Treppenloch passt sich an, Meldung weg');
+ // Obergeschoss zeigt das Loch
+ await p.click('[data-pb="l:OG"]');await W(400);await p.screenshot({path:'/tmp/114-og.png'});await p.click('[data-pb="l:EG"]');await W(300);
+
+ // C. Unterzug: Wand → Gegenwand, Wand → Stütze, frei, Shift
+ await ev(()=>{const C=CAD,M=C.M,Wl=(a,b)=>M.walls.push({id:C.nid('W'),lv:'EG',a,b,type:'IW15'});
+  Wl([30,0],[36,0]);Wl([36,0],[36,5]);Wl([36,5],[30,5]);Wl([30,5],[30,0]);M.stuetzen.push({id:C.nid('BS'),lv:'EG',p:[33,3.5],form:'rund',b:.3,rot:0,mat:'beton'});
+  C.commit();C.select(null);C.pv.cx=33;C.pv.cy=2.5;C.pv.s=95;C.renderPlan()});await W(300);
+ await p.keyboard.press('b');await p.click('[data-bm="unterzug"]');await W(200);
+ const nU=()=>ev(()=>CAD.M.unterzuege.length);const lastU=()=>ev(()=>JSON.parse(JSON.stringify(CAD.M.unterzuege[CAD.M.unterzuege.length-1])));
+ await p.mouse.click(...await S([30.02,1.2]));await W(150);await p.mouse.move(...await S([34,1.9]),{steps:4});await W(150);
+ {const pv=await ev(()=>((document.querySelector('#svg').innerHTML.match(/>(Spannweite[^<]*|Ende frei[^<]*)</)||[])[1]||'-'));ok(/Spannweite 5\.8\d m/.test(pv),'Vorschau rechtwinklig zur Startwand: '+pv)}
+ await p.mouse.click(...await S([35.98,2.1]));await W(300);await p.keyboard.press('Escape');await W(150);
+ let u=await lastU();
+ ok(Math.abs(u.a[0]-30)<.002&&Math.abs(u.b[0]-36)<.002&&Math.abs(u.a[1]-1.2)<.002&&Math.abs(u.b[1]-1.2)<.002&&u.aufA&&u.aufB,'Wand → Gegenwand: rechtwinklig, Enden in Wandmitte eingebunden ('+u.a.map(v=>v.toFixed(2))+' → '+u.b.map(v=>v.toFixed(2))+')');
+ ok(await ev(id=>!CAD.CHK.some(c=>c[2]===id),u.id),'keine Prüfmeldung (beidseitig aufgelegt)');
+ // Einbindung übersteuern: 5 cm
+ await ev(id=>CAD.select(id),u.id);await W(200);
+ await p.fill('[data-tr2p="ein"]','5');await p.locator('[data-tr2p="ein"]').dispatchEvent('change');await W(300);
+ u=await lastU();ok(Math.abs(u.a[0]-(30.0625-.05))<.002&&Math.abs(u.b[0]-(35.9375+.05))<.002,'Einbindung 5 cm: Enden 5 cm in der Wand ('+u.a[0].toFixed(3)+' / '+u.b[0].toFixed(3)+')');
+ // Wand → Stütze
+ await p.keyboard.press('b');await p.click('[data-bm="unterzug"]');await W(150);
+ await p.mouse.click(...await S([33.3,.03]));await W(150);await p.mouse.click(...await S([33.05,3.45]));await W(300);await p.keyboard.press('Escape');await W(150);
+ u=await lastU();ok(u.aufB&&u.aufB.k==='s'&&Math.hypot(u.b[0]-33,u.b[1]-3.5)<.002&&Math.abs(u.a[1])<.002,'Wand → Stütze: Ende auf der Stützenmitte ('+u.b.map(v=>v.toFixed(2))+')');
+ // frei endend → Meldung, Markierung, Beheben
+ await p.keyboard.press('b');await p.click('[data-bm="unterzug"]');await W(150);
+ await p.mouse.click(...await S([31.5,4.4]));await W(150);await p.mouse.click(...await S([32.5,4.4]));await W(300);await p.keyboard.press('Escape');await W(150);
+ u=await lastU();const fm=await ev(id=>(CAD.CHK.find(c=>c[2]===id)||[])[1]||'',u.id);
+ ok(/^Unterzug \S+: Beide Enden liegen frei/.test(fm),'freie Enden: '+fm);
+ ok(await ev(()=>/liegt frei/.test(document.querySelector('#svg').innerHTML)),'Markierung «liegt frei» im Plan');
+ await p.keyboard.press('v');await ev(()=>CAD.select(null));await W(400);await p.screenshot({path:'/tmp/114-uz.png'});
+ const mk2=await box(`#svg [data-hgm="${u.id}"] circle`);await p.mouse.click(mk2[0],mk2[1]);await W(250);
+ await p.locator('#hgpop button.hgfix',{hasText:'Auflager'}).first().click();await W(400);
+ u=await lastU();ok(Math.abs(u.b[0]-36)<.002&&Math.abs(u.a[0]-30)<.002&&!(await ev(id=>CAD.CHK.some(c=>c[2]===id),u.id)),'Beheben: bis zu den Wänden verlängert ('+u.a[0].toFixed(2)+' / '+u.b[0].toFixed(2)+'), Meldung weg');
+ // Shift: freier Winkel
+ await p.keyboard.press('b');await p.click('[data-bm="unterzug"]');await W(150);
+ await p.mouse.click(...await S([31,.03]));await W(150);await p.keyboard.down('Shift');await p.mouse.move(...await S([34,2.2]),{steps:3});await p.mouse.click(...await S([35.97,3.3]));await p.keyboard.up('Shift');await W(300);await p.keyboard.press('Escape');
+ u=await lastU();const ang=Math.atan2(u.b[1]-u.a[1],u.b[0]-u.a[0])*180/Math.PI;
+ ok(ang>20&&ang<70&&u.aufB&&u.aufB.k==='w'&&Math.abs(u.b[0]-36)<.03,'Shift: freier Winkel ('+ang.toFixed(0)+'°), Ende an der Gegenwand');
+ // Werkplan-Bild zur Kontrolle
+ await p.keyboard.press('v');await ev(()=>{CAD.select(null);CAD.pv.cx=33;CAD.pv.cy=2.5;CAD.renderPlan()});await W(300);
+ await p.screenshot({path:'/tmp/114-uz2.png'});
+ }catch(e){console.log('FEHLER '+e.stack)}
+ console.log('errs',JSON.stringify(errs));await zu()})();

@@ -17,8 +17,8 @@ function rayBox(Cp,d,bx){let t=1e9;if(bx.xmax!=null&&d[0]>1e-9)t=Math.min(t,(bx.
  if(bx.ymax!=null&&d[1]>1e-9)t=Math.min(t,(bx.ymax-Cp[1])/d[1]);if(bx.ymin!=null&&d[1]<-1e-9)t=Math.min(t,(bx.ymin-Cp[1])/d[1]);return add(Cp,mul(d,t))}
 // Teilstücke im lokalen System (Lauf 1 in +x, Drehung nach links = +y)
 function Str(p,d,L){const ln=[-d[1],d[0]];return{k:'s',len:Math.max(0,L),at:(s,h)=>{const c=add(p,mul(d,s));return{c,l:add(c,mul(ln,h)),r:add(c,mul(ln,-h)),d}},brk:()=>[]}}
-function Trn(Cp,ri,rl,th0,th1,outer,podest,corners){return{k:'t',podest,len:(th1-th0)*rl,th0,rl,
- at:s=>{const th=th0+s/rl,d=[Math.cos(th),Math.sin(th)];return{c:add(Cp,mul(d,rl)),l:add(Cp,mul(d,ri)),r:outer(d),d:[-d[1],d[0]]}},
+function Trn(Cp,ri,rl,th0,th1,outer,podest,corners,inner){return{k:'t',podest,len:(th1-th0)*rl,th0,rl,// mod:treppe2 inner: Innenrand eckig (Treppenauge)
+ at:s=>{const th=th0+s/rl,d=[Math.cos(th),Math.sin(th)];return{c:add(Cp,mul(d,rl)),l:inner?inner(d):add(Cp,mul(d,ri)),r:outer(d),d:[-d[1],d[0]]}},
  // Knickstellen des Aussenrands (Ecken des Kastens) als Laufposition
  brk:()=>(corners||[]).map(q=>{let th=Math.atan2(q[1]-Cp[1],q[0]-Cp[0]);while(th<th0-1e-9)th+=2*Math.PI;return(th-th0)*rl}).filter(s=>s>1e-6&&s<(th1-th0)*rl-1e-6),arc:true}}
 const cache=new Map();
@@ -32,9 +32,11 @@ function shape(st){const lv=C.lvOf(st.lv)||{h:2.8,z:0},c=C.stairCalc(st),fx=fxOf
   else{const Cp=[L1,h+e/2];P=[Str([0,0],[1,0],L1),Trn(Cp,0,e/2+h,-Math.PI/2,Math.PI/2,d=>rayBox(Cp,d,{ymin:-h,xmax:L1+w,ymax:h+e+w}),true,[[L1+w,-h],[L1+w,h+e+w]]),Str([L1,w+e],[-1,0],L2)]}
   ivs=[];for(let i=0;i<n1-1;i++)ivs.push([i*g,(i+1)*g]);const pa=L1,pb=L1+P[1].len;ivs.push([pa,pb]);for(let j=0;j<n-1-n1;j++)ivs.push([pb+j*g,pb+(j+1)*g])}
  else if(f==='v4'||f==='v2'){const ri=f==='v4'?Math.max(.05,fx.au??.12):e/2,rl=ri+h,A=(f==='v4'?Math.PI/2:Math.PI)*rl,Wt=(n-1)*g;
-  n1=Math.max(0,Math.round(fx.n1!=null?fx.n1:Math.max(0,(Wt-A)/2/g)));let L1=Math.min(n1*g,Math.max(0,Wt-A)),L2=Math.max(0,Wt-A-L1);
-  const Cp=[L1,h+ri];if(f==='v4')P=[Str([0,0],[1,0],L1),Trn(Cp,ri,rl,-Math.PI/2,0,d=>rayBox(Cp,d,{ymin:-h,xmax:Cp[0]+ri+w}),false,[[Cp[0]+ri+w,-h]]),Str([Cp[0]+rl,Cp[1]],[0,1],L2)];
-  else P=[Str([0,0],[1,0],L1),Trn(Cp,ri,rl,-Math.PI/2,Math.PI/2,d=>rayBox(Cp,d,{ymin:-h,xmax:Cp[0]+ri+w,ymax:Cp[1]+ri+w}),false,[[Cp[0]+ri+w,-h],[Cp[0]+ri+w,Cp[1]+ri+w]]),Str([L1,Cp[1]+rl],[-1,0],L2)]}
+  n1=Math.max(0,Math.round(fx.n1!=null?fx.n1:Math.max(0,(Wt-A)/2/g)));let L1=Math.min(fx.l1!=null?Math.max(0,+fx.l1):n1*g,Math.max(0,Wt-A)),L2=Math.max(0,Wt-A-L1);// mod:treppe2 fx.l1: genaue Länge Lauf 1 (Treppe umdrehen)
+  const Cp=[L1,h+ri],eck=!fx.rund,/* mod:treppe2 Innenecke/Treppenauge eckig (Standard), rund nur auf Wunsch */
+   inV4=eck?d=>rayBox(Cp,d,{ymin:Cp[1]-ri,xmax:Cp[0]+ri}):null,inV2=eck?d=>rayBox(Cp,d,{ymin:Cp[1]-ri,xmax:Cp[0]+ri,ymax:Cp[1]+ri}):null;
+  if(f==='v4')P=[Str([0,0],[1,0],L1),Trn(Cp,ri,rl,-Math.PI/2,0,d=>rayBox(Cp,d,{ymin:-h,xmax:Cp[0]+ri+w}),false,[[Cp[0]+ri+w,-h]].concat(eck?[[Cp[0]+ri,Cp[1]-ri]]:[]),inV4),Str([Cp[0]+rl,Cp[1]],[0,1],L2)];
+  else P=[Str([0,0],[1,0],L1),Trn(Cp,ri,rl,-Math.PI/2,Math.PI/2,d=>rayBox(Cp,d,{ymin:-h,xmax:Cp[0]+ri+w,ymax:Cp[1]+ri+w}),false,[[Cp[0]+ri+w,-h],[Cp[0]+ri+w,Cp[1]+ri+w]].concat(eck?[[Cp[0]+ri,Cp[1]-ri],[Cp[0]+ri,Cp[1]+ri]]:[]),inV2),Str([L1,Cp[1]+rl],[-1,0],L2)]}
  else if(f==='wendel'){const r0=Math.max(.05,(fx.sp??.20)/2),rl=r0+h,R=r0+w,Cp=[0,rl],sw=(n-1)*g/rl;P=[Trn(Cp,r0,rl,-Math.PI/2,-Math.PI/2+sw,d=>add(Cp,mul(d,R)),false,[])];P[0].spindel={C:Cp,r0,R}}
  else P=[Str([0,0],[1,0],(n-1)*g)];
  const offs=[];let tot=0;for(const p of P){offs.push(tot);tot+=p.len}
@@ -253,16 +255,17 @@ STX.chk=true;
 // Decke/Dach über einem Punkt einer Treppe (Unterkante)
 function ceilAt(st,p){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return Infinity;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),inH=holes.some(b=>p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);
  let z=Infinity;const last=li===M.levels.length-1,R=M.roof,RG=last?C.roofGeo():null,dg=last&&R&&R.dg&&RG&&RG.a>0;
- if(!inH&&!dg)z=lv.z+lv.h-C.FA-DB;if(RG&&RG.a>0&&(dg||inH))z=Math.min(z,roofUnder(RG,p[0],p[1]));return z}
-function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st);let dh=Infinity,at=0;
- for(const Tq of G.treads){const pts=[G.at(Tq.s0+.02).c,G.at((Tq.s0+Tq.s1)/2).c,G.at(Tq.s0+.02).l,G.at(Tq.s0+.02).r];for(const p of pts){const z=ceilAt(st,p)-(lv.z+Tq.z);if(z<dh){dh=z;at=Tq.i+1}}}
+ CEILR=false;if(!inH&&!dg)z=lv.z+lv.h-C.FA-DB;if(RG&&RG.a>0&&(dg||inH)){const zr=roofUnder(RG,p[0],p[1]);if(zr<z){z=zr;CEILR=true}}return z}let CEILR=false;// mod:treppe2 CEILR: Dach begrenzt
+function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st);let dh=Infinity,at=0,dach=false;
+ for(const Tq of G.treads){const pts=[G.at(Tq.s0+.02).c,G.at((Tq.s0+Tq.s1)/2).c,G.at(Tq.s0+.02).l,G.at(Tq.s0+.02).r];for(const p of pts){const z=ceilAt(st,p)-(lv.z+Tq.z);if(z<dh){dh=z;at=Tq.i+1;dach=CEILR}}}
  let inner=Infinity;if(G.f==='v4'||G.f==='v2'||G.f==='wendel')for(const Tq of G.treads){const a=G.at(Tq.s0).l,b=G.at(Tq.s1).l;inner=Math.min(inner,len(sub(b,a)))}
- return{G,c,sm:2*c.r+c.g,dh,at,inner}}
+ return{G,c,sm:2*c.r+c.g,dh,at,inner,dach}}
+STX.info=stairInfo;// mod:treppe2
 C.HOOKS.checks.push(()=>{const out=[];for(const st of C.M.stairs){const I=stairInfo(st),c=I.c,f=FNAME[fxOf(st).form]||'Treppe';
  if(I.sm<0.62-1e-4||I.sm>0.64+1e-4)out.push(['w',`Treppe ${st.id}: Schrittmass ${(I.sm*100).toFixed(1)} cm ausserhalb 62–64 cm (2 h + a) – Auftritt anpassen.`,st.id]);
  if(c.r>0.19)out.push(['w',`Treppe ${st.id}: Steigung ${(c.r*100).toFixed(1)} cm zu steil (höchstens 19 cm).`,st.id]);
  if(st.w<0.9)out.push(['w',`Treppe ${st.id}: Breite ${C.cm(st.w)} cm unter 90 cm.`,st.id]);
- if(I.dh<2.1-1e-3)out.push(['f',`Treppe ${st.id}: Durchgangshöhe ${C.fm(I.dh)} m bei Stufe ${I.at} unter 2.10 m – Treppenloch verlängern${C.M.roof&&C.M.roof.dg?' oder Dach anheben':''}.`,st.id]);
+ if(I.dh<2.1-1e-3)out.push(['f',`Treppe ${st.id}: Über Stufe ${I.at} stösst man den Kopf an ${I.dach?'der Dachschräge':'der Decke'} an (Durchgangshöhe ${C.fm(I.dh)} m statt 2.10 m) – ${I.dach?'Dach anheben oder Treppe anders legen':'Treppenloch zu kurz'}.`,st.id]);// mod:treppe2 Alltagssprache
  if(fxOf(st).form==='wendel'&&I.G.tot/(I.G.h+Math.max(.05,(fxOf(st).sp??.2)/2))>2*Math.PI-.05)out.push(['w',`Treppe ${st.id}: Wendeltreppe dreht mehr als einmal – Breite oder Spindel vergrössern, sonst stösst man oben an.`,st.id]);
  if(I.inner<0.10)out.push(['w',`Treppe ${st.id}: ${f}, schmalste Stelle der Stufen ${(I.inner*100).toFixed(0)} cm (mind. 10 cm) – Treppenauge vergrössern.`,st.id])}
  const R=C.M.roof,RG=R&&R.dg?C.roofGeo():null;if(RG&&RG.a>0){const top=C.M.levels[C.M.levels.length-1],Z=hoehenZone(RG,1.5);for(const r of C.M.rooms.filter(r=>r.lv===top.id)){const A=Math.abs(C.polyArea(r.poly)),Ah=areaHigh(r,Z);
