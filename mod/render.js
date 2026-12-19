@@ -54,17 +54,17 @@ function nrmTex(px,hf,meters,str=2){const H=new Float32Array(px*px);for(let y=0;
  return tex(px,(g)=>{const im=g.createImageData(px,px);for(let y=0;y<px;y++)for(let x=0;x<px;x++){const h=(a,b)=>H[((b+px)%px)*px+(a+px)%px];
   let nx=(h(x-1,y)-h(x+1,y))*str,ny=(h(x,y-1)-h(x,y+1))*str,nz=1;const l=Math.hypot(nx,ny,nz);const k=(y*px+x)*4;
   im.data[k]=(nx/l*.5+.5)*255;im.data[k+1]=(ny/l*.5+.5)*255;im.data[k+2]=(nz/l*.5+.5)*255;im.data[k+3]=255}g.putImageData(im,0,0)},meters,false)}
-let PB=null;
+let PB=null;const LITE=!!C.TOUCH;// Tablet: kleinere Texturen, schneller beim Laden (Christian 19.12.2026)
 function pbr(){if(PB)return PB;const N=n=>{const a=new Float32Array(n*n);for(let i=0;i<a.length;i++)a[i]=rnd();return a};
  const nz=N(256),sm=(x,y,p)=>{let s=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)s+=nz[((y+b+p)%p)*p+(x+a+p)%p];return s/9};
  PB={
-  putz:tex(256,(g,p)=>{g.fillStyle='#f6f3ec';g.fillRect(0,0,p,p);for(let i=0;i<6000;i++){const v=(rnd()-.5)*.07;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(60,50,40,${-v})`;g.fillRect(rnd()*p,rnd()*p,1+rnd()*2,1+rnd()*2)}},1.2),
+  putz:tex(256,(g,p)=>{g.fillStyle='#f6f3ec';g.fillRect(0,0,p,p);for(let i=0;i<(LITE?1500:6000);i++){const v=(rnd()-.5)*.07;g.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(60,50,40,${-v})`;g.fillRect(rnd()*p,rnd()*p,1+rnd()*2,1+rnd()*2)}},1.2),
   putzN:nrmTex(256,sm,1.2,1.6),
   ziegel:tex(256,(g,p)=>{g.fillStyle='#4a1e14';g.fillRect(0,0,p,p);const rows=4,cols=4;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=(c+(r%2)*.5)*p/cols,y=r*p/rows,l=(rnd()-.5)*30;const f=`rgb(${158+l},${72+l*.6},${48+l*.4})`;for(const dx of [0,-p]){g.fillStyle=f;g.fillRect(x+dx+1,y+1,p/cols-2,p/rows-5);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+dx,y+p/rows-6,p/cols,5)}}},1),
   ziegelN:nrmTex(256,(x,y,p)=>{const r=Math.floor(y/(p/4));const yy=y%(p/4);return (yy>p/4-6?0:1)+((x+(r%2)*p/8)%(p/4)<2?-.4:0)},1,3),
-  holz:tex(512,(g,p)=>{const n=9;for(let i=0;i<n;i++){const l=(rnd()-.5)*26;g.fillStyle=`rgb(${190+l},${148+l*.8},${102+l*.6})`;g.fillRect(0,i*p/n,p,p/n);for(let k=0;k<60;k++){g.fillStyle='rgba(110,70,35,.10)';g.fillRect(rnd()*p,i*p/n+rnd()*p/n,60+rnd()*160,1)}g.fillStyle='rgba(70,45,20,.4)';g.fillRect(0,i*p/n,p,1.5)}},1.8),
+  holz:tex(LITE?256:512,(g,p)=>{const n=9;for(let i=0;i<n;i++){const l=(rnd()-.5)*26;g.fillStyle=`rgb(${190+l},${148+l*.8},${102+l*.6})`;g.fillRect(0,i*p/n,p,p/n);for(let k=0;k<60;k++){g.fillStyle='rgba(110,70,35,.10)';g.fillRect(rnd()*p,i*p/n+rnd()*p/n,60+rnd()*160,1)}g.fillStyle='rgba(70,45,20,.4)';g.fillRect(0,i*p/n,p,1.5)}},1.8),
   holzN:nrmTex(256,(x,y,p)=>(y%(p/9|0)<1?-1:0)+nz[(y*p+x)%nz.length]*.1,1.8,2),
-  gras:tex(512,(g,p)=>{g.fillStyle='#6d8a4c';g.fillRect(0,0,p,p);for(let i=0;i<60000;i++){const l=(rnd()-.5)*40;g.fillStyle=`rgba(${100+l},${135+l},${70+l*.6},.5)`;g.fillRect(rnd()*p,rnd()*p,1,2+rnd()*3)}},2.5),
+  gras:tex(LITE?256:512,(g,p)=>{g.fillStyle='#6d8a4c';g.fillRect(0,0,p,p);for(let i=0;i<(LITE?12000:60000);i++){const l=(rnd()-.5)*40;g.fillStyle=`rgba(${100+l},${135+l},${70+l*.6},.5)`;g.fillRect(rnd()*p,rnd()*p,1,2+rnd()*3)}},2.5),
   platte:tex(256,(g,p)=>{g.fillStyle='#e3e5e4';g.fillRect(0,0,p,p);for(let i=0;i<2500;i++){g.fillStyle=`rgba(0,0,0,${rnd()*.04})`;g.fillRect(rnd()*p,rnd()*p,2,2)}g.fillStyle='rgba(0,0,0,.2)';g.fillRect(0,0,p,2);g.fillRect(0,0,2,p)},.6)};
  return PB}
 function mats(){const t=pbr(),S=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.9,metalness:0},o));
