@@ -41,6 +41,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `ctxLeer` | `(punkt)` Rechtsklick in den leeren Plan (mod/kontext.js; mod:aufr «Plan drehen …») | Liste `[{t:'Name',f(){…}}]` |
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 | `rdpExtra` | `(panel)` Feld Visualisierung/Foto im 3D (`#rdp`, mod/render.js; mod:studie Prompt «Wie soll es aussehen?») | HTML |
+| `wtBox` | `(tool)` Werkzeug Wand/Raum: ersetzt die Typenliste in `#topt` (mod/baukasten.js, nicht in HOOKS vorbelegt: `C.HOOKS.wtBox=C.HOOKS.wtBox\|\|[]`) | HTML oder nichts |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 

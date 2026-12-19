@@ -81,7 +81,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  const L=(a,b,wd,da='')=>{const p=C.W2S(Q(a[0],a[1])),q=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${col}" stroke-width="${wd}"${da?` stroke-dasharray="${da}"`:''}/>`};
  const R=(t0,t1,d0,d1)=>[[t0,d0],[t1,d0],[t1,d1],[t0,d1]];
  let s=`<polygon data-id="${x.id}" points="${C.PL(R(lo,hi,din,dout).map(q=>Q(q[0],q[1])))}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
- const hs=T.art==='hs'||x.oa==='s',oa=x.oa||T.oa,nf=Math.max(1,Math.min(3,+x.fl||T.fl||1)),fest=oa==='fest',da=`${T_(1.2)} ${T_(.8)}`,rt=Math.abs(fi-f0);
+ const hs=T.art==='hs'||x.oa==='s',oa=x.oa||T.oa,fest=oa==='fest',nf=fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(3,+x.fl||T.fl||1)),da=`${T_(1.2)} ${T_(.8)}`,rt=Math.abs(fi-f0);// mod:baukasten Festverglasung ohne Teilung
  let e='';
  if(!big){// 1:100: zwei Linien (Rahmen aussen und innen), Enden geschlossen
   e+=L([lo,f0],[hi,f0],lw(.25))+L([lo,fi],[hi,fi],lw(.25))+L([lo,f0],[lo,fi],lw(.13))+L([hi,f0],[hi,fi],lw(.13));
@@ -201,7 +201,7 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1];
  for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;
   if(i.t==='w'&&T.kind==='fenster'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,hs=T.art==='hs'||x.oa==='s',ft=(x.sill||0)<.05,oa=x.oa||T.oa,fest=oa==='fest';
-   const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:Math.max(1,Math.min(3,+x.fl||T.fl||1)),stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;
+   const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(3,+x.fl||T.fl||1)),stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;// mod:baukasten
    o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}">`;
    if(i.bank&&T.fbaMat&&T.fbaMat!=='keine'){const lp=i.lap||0,th=T.fbaMat==='Stein'?.05:.03;o+=R(u0-lp-.02,u1+lp+.02,z0-th,z0,'#fff',.25,' data-ft="fba"');if(T.fbaTropf)o+=Ln(u0-lp-.02,z0-th+.012,u1+lp+.02,z0-th+.012,.1)}
    o+=R(u0,u1,z0,z1,'#fff',.25);if(hs)o+=Ln(u0,zr,u1,zr,.18);
