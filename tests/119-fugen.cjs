@@ -1,6 +1,8 @@
 // Fugenplan Unterlagsboden (mod/fugen.js): Beispielhaus EG + Anbau Ost (L-Raum) + Anbau Nord (Halle 9.7 m lang), Dusche bodeneben.
-// Prüft: Fuge in jeder Türöffnung, L-Raum geteilt, langer Raum geteilt, alle Felder in den Grenzen (Zement mit Bodenheizung),
-// Aussparung Dusche, Rechtsklick «Anhydrit» ändert die Teilung, Fuge ziehen bleibt erhalten, Ctrl+Z.
+// Prüft: Fuge in jeder Türöffnung, L-Raum geteilt, langer Raum geteilt, alle Felder in den Grenzen (Standard Anhydrit mit Bodenheizung
+// 40 m², 8 m, 1:1.5), Aussparung Dusche, Rechtsklick «Zement» ändert die Teilung (30 m², 6 m), Fuge ziehen bleibt erhalten, Ctrl+Z.
+// Ausbau (Christian 19.12.2026): Raum mit schrägen Wänden (Trapez, 45°-Ecke, einspringende Ecke an schräger Kante) geteilt ohne Zwickel,
+// Fuge hinzufügen/ziehen dort; Randstreifen um Stütze und Schacht; Badewanne Aussparung ↔ UB durchlaufend (Wannenträger).
 const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);const warte=(f,a)=>p.waitForFunction(f,a,{timeout:15000});
@@ -27,24 +29,26 @@ let r=await ev(()=>{const C=CAD,P=C.FU.levelPlan('EG'),R=n=>P.R.find(x=>x.r.name
  return{doors,dj:[...document.querySelectorAll('#svg [data-fudoor]')].map(e=>e.dataset.fudoor),L:R('Atelier').FF.F.length,Lc:R('Atelier').cuts,H:R('Halle').FF.F.length,
   all,du:document.querySelectorAll('#svg [data-fuauss="dusche"]').length,duR:R('Dusche/WC').ax.length,nF:P.nF,leg:!!document.querySelector('#svg [data-fulegende]'),
   legT:(document.querySelector('#svg [data-fulegende]')||{}).textContent,rand:document.querySelectorAll('#svg [data-furand]').length,fL:P.fugL,rL:P.randL}});
-console.log(JSON.stringify({doors:r.doors,dj:r.dj,L:r.L,H:r.H,nF:r.nF,fL:r.fL,rL:r.rL}));
+console.log(JSON.stringify({doors:r.doors,dj:r.dj,L:r.L,H:r.H,nF:r.nF,fL:r.fL,rL:r.rL}));const r0nF=r.nF;
 ok(r.doors.length>=5&&r.doors.every(d=>r.dj.includes(d)),'Fuge in jeder Türöffnung ('+r.dj.length+' von '+r.doors.length+')');
-ok(r.L>=2&&r.Lc.some(c=>c.a==='y'),'L-Raum an der einspringenden Ecke geteilt ('+r.L+' Felder)');
+ok(r.L>=2&&r.Lc.length>=1,'L-Raum an der einspringenden Ecke geteilt ('+r.L+' Felder)');
 ok(r.H>=2,'Halle 9.7 m lang geteilt ('+r.H+' Felder)');
-const zuviel=r.all.filter(f=>f.A>30.005||Math.max(f.w,f.h)>6.005||(Math.min(f.w,f.h)>=.6&&Math.max(f.w,f.h)/Math.min(f.w,f.h)>1.505)||!f.rect);
-ok(r.all.length>=10&&!zuviel.length,'alle '+r.all.length+' Felder ≤ 30 m², ≤ 6 m, ≤ 1:1.5, rechteckig '+JSON.stringify(zuviel));
+const zuviel=r.all.filter(f=>f.A>40.005||Math.max(f.w,f.h)>8.005||(Math.min(f.w,f.h)>=.6&&Math.max(f.w,f.h)/Math.min(f.w,f.h)>1.505)||!f.rect);
+ok(r.all.length>=8&&!zuviel.length,'Anhydrit: alle '+r.all.length+' Felder ≤ 40 m², ≤ 8 m, ≤ 1:1.5, rechteckig '+JSON.stringify(zuviel));
 ok(r.du===1&&r.duR===1,'Dusche bodeneben: Aussparung schraffiert');
-ok(r.leg&&/SIA 251:2008/.test(r.legT)&&/Zement-UB mit Bodenheizung/.test(r.legT)&&/Randdämmstreifen min. 8 mm/.test(r.legT)&&r.rand>20,'Legende (Fugen, Randstreifen, Aussparung, Grundlage) und Randstreifen');
+ok(r.leg&&/SIA 251:2008/.test(r.legT)&&/Anhydrit-UB \(Calciumsulfat\) mit Bodenheizung/.test(r.legT)&&/Feld max. 40 m², Seite max. 8 m, Seitenverhältnis max. 1:1.5/.test(r.legT)&&/Randdämmstreifen min. 8 mm/.test(r.legT)&&r.rand>20,'Legende (Fugen, Randstreifen, Aussparung, Grundlage) und Randstreifen');
 ok(await ev(()=>!!document.querySelector('[data-fuprops]')&&/Bewegungsfugen/.test(document.querySelector('[data-fuprops]').textContent)),'rechts Übersicht mit Laufmetern');
-// Rechtsklick in den Plan › «Unterlagsboden: Anhydrit»
+ok(await ev(()=>CAD.M.fugen.ub==='a'&&/Anhydrit/.test(document.querySelector('[data-fuprops]').textContent)),'Standard Anhydrit (auch rechts in der Übersicht)');
+// Rechtsklick in den Plan › «Unterlagsboden: Zement»
 const bx=await p.locator('#svg').boundingBox();
 const scr=async w=>{const q=await ev(w=>CAD.W2S(w),w);return[bx.x+q[0],bx.y+q[1]]};
 let q=await scr([12,2]);await p.mouse.click(q[0],q[1],{button:'right'});
 await warte(()=>!!document.querySelector('#fuMenu'));
-await p.click('#fuMenu .it:has-text("Anhydrit")');
-await warte(()=>CAD.M.fugen&&CAD.M.fugen.ub==='a'&&/Anhydrit/.test((document.querySelector('#svg [data-fulegende]')||{}).textContent||''));
-r=await ev(()=>{const P=CAD.FU.levelPlan('EG');return{nF:P.nF,L:P.R.find(x=>x.r.name==='Atelier').FF.F.length}});
-ok(r.L<3&&r.nF>0,'Anhydrit: Teilung geändert (Atelier '+r.L+' Felder, total '+r.nF+')');
+await p.click('#fuMenu .it:has-text("Unterlagsboden: Zement")');
+await warte(()=>CAD.M.fugen&&CAD.M.fugen.ub==='z'&&/Zement-UB mit Bodenheizung/.test((document.querySelector('#svg [data-fulegende]')||{}).textContent||''));
+r=await ev(()=>{const P=CAD.FU.levelPlan('EG'),all=P.R.filter(x=>!x.ohne&&!x.sl).flatMap(x=>x.FF.F);return{nF:P.nF,L:P.R.find(x=>x.r.name==='Atelier').FF.F.length,
+ bad:all.filter(f=>f.A>30.005||Math.max(f.w,f.h)>6.005||(Math.min(f.w,f.h)>=.6&&Math.max(f.w,f.h)/Math.min(f.w,f.h)>1.505)).length}});
+ok(r.L>=3&&r.nF>r0nF&&r.bad===0,'Zement: Teilung feiner (Atelier '+r.L+' Felder, total '+r.nF+' statt '+r0nF+'), alle ≤ 30 m², ≤ 6 m');
 // Fuge in der Halle ziehen (0.5 m nach Osten)
 const H0=await ev(()=>{const x=CAD.FU.levelPlan('EG').R.find(x=>x.r.name==='Halle');const i=x.cuts.findIndex(c=>c.a==='x');return{id:x.r.id,i,c:x.cuts[i].c,s:CAD.pv.s}});
 const el=p.locator(`#svg [data-fucut="${H0.id}:${H0.i}"]`);const bb=await el.boundingBox();
