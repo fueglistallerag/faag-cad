@@ -94,7 +94,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  const RG=C.roofGeo(),R=M.roof,top=lvs[lvs.length-1];
  if(RG&&RG.typ==='sattel'){const ng=+R.neig||35;if(ng>45)add_('f',`Dachneigung ${ng}° über 45° – Dachraum zählt nicht mehr als Dachgeschoss.`,'DACH',Q.DG);
   if(Z&&Z.z.dach){if(ng<Z.z.dach.min||ng>Z.z.dach.max)add_('f',`Dachneigung ${ng}°, BNO verlangt ${Z.z.dach.min}–${Z.z.dach.max}° (${zn}).`,'DACH',bq)}
-  const e=RG.e,fz=RG.X?RG.zAt(e[0],e[1]):RG.zAt(e[0],e[1]),kn=fz-(top.z+top.h),km=Z&&Z.z.kniestock_max!=null?Z.z.kniestock_max:1.2,kq=Z&&Z.z.kniestock_max!=null?bq+'; '+Q.DG:Q.DG;
+  const e=RG.e,fz=RG.X?RG.zAt(e[0],e[1]):RG.zAt(e[0],e[1]),kn=fz-(R.dg?top.z:top.z+top.h)/* mod:dach3d Dachgeschoss: ab OK Boden */,km=Z&&Z.z.kniestock_max!=null?Z.z.kniestock_max:1.2,kq=Z&&Z.z.kniestock_max!=null?bq+'; '+Q.DG:Q.DG;
   if(kn>km+0.005)add_('f',`Kniestock ${f2(kn)} m über ${f2(km)} m (OK Dachgeschossboden bis Fassadenflucht/OK Dach).`,'DACH',kq);else add_('i',`Kniestock ${f2(kn)} m (max. ${f2(km)} m).`,'DACH',kq)}
  // Höhen
  const zTop=RG?RG.zTop:(top?top.z+top.h:0),zF=RG?(RG.typ==='flach'?RG.zTop:RG.zAt(RG.e[0],RG.e[1])):zTop;

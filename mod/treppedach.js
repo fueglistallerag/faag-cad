@@ -339,9 +339,9 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
   if(st){h+=C.row('Neigung °',C.num('rneig',R.neig));if(R.typ==='sattel')h+=C.row('First',C.opt('rfirst',R.first,[['x','Ost–West'],['y','Nord–Süd']]));
    if(R.typ==='pult')h+=C.row('Hohe Seite',sel_('rhoch',(R.first==='y'?'y':'x')+(R.hoch===-1?'-':'+'),[['x+','Nord'],['x-','Süd'],['y+','Ost'],['y-','West']]));
    if(R.typ==='walm')h+=`<p class="sub">First automatisch längs, Walme gleich geneigt.</p>`;
-   h+=C.row('Vorsprung',C.num('rvor',C.cm(R.vor)))+C.row('Kniestock',C.num('rknie',C.cm(R.knie||0)))}
+   h+=C.row('Vorsprung',C.num('rvor',C.cm(R.vor)))+C.row('Kniestock',C.dach3d&&C.dach3d.kniestock()!=null?`<input type="number" data-tx="d3knie" value="${Math.round(C.dach3d.kniestock()*100)}" step="1" title="OK Dachgeschossboden bis Fassadenflucht / OK Dach (wie die Prüfung)">`/* mod:dach3d gemessen */:C.num('rknie',C.cm(R.knie||0)))}
   h+=C.row('Dachstärke',C.num('rdicke',C.cm(R.dicke)));
-  if(st){h+=`<div class="btns"><button class="ib${R.dg?' on':''}" data-txa="rdg">Dachgeschoss unter Schräge</button></div><p class="sub">${R.dg?'Das Dach liegt auf dem Boden von «'+C.esc(top.name)+'» (mit Kniestock). Wände gehen bis unter das Dach, Linie 1.50 m und Flächen im Grundriss.':'Ein: oberstes Geschoss ist das Dachgeschoss, ohne Decke.'}</p>`;
+  if(st){h+=`<div class="btns"><button class="ib${R.dg?' on':''}" data-txa="rdg">Dachgeschoss unter Schräge</button></div><p class="sub">${R.dg?'Das Dach liegt auf dem Boden von «'+C.esc(top.name)+'» (mit Kniestock). Wände gehen bis unter das Dach, Linie 1.50 m und Flächen im Grundriss.':(C.dach3d?'Ein: neues Geschoss «Dachgeschoss» mit Kniestock- und Giebelwänden (Typ der Aussenwände darunter). Aus: Kaltdach, Wände trotzdem bis unters Dach.'/* mod:dach3d */:'Ein: oberstes Geschoss ist das Dachgeschoss, ohne Decke.')}</p>`;
    if(R.typ!=='walm')h+=`<div class="btns"><button class="ib" data-act="dfs">+ Dachfenster Süd</button><button class="ib" data-act="dfn">+ Dachfenster Nord</button>${(R.df||[]).length?`<button class="ib rot" data-act="dfx">Dachfenster entfernen</button>`:''}</div>`;
    h+=`<div class="btns"><button class="ib" data-txa="gb+:schlepp">+ Schleppgaube</button><button class="ib" data-txa="gb+:giebel">+ Giebelgaube</button></div>`;
    const sides=R.typ==='pult'?[]:(RG&&RG.X!==false?[[-1,'Süd'],[1,'Nord']]:[[-1,'West'],[1,'Ost']]);
@@ -363,7 +363,7 @@ props.addEventListener('change',e=>{const k=e.target.dataset.tx;if(!k)return;con
 props.addEventListener('change',e=>{if(e.target.dataset.k!=='rtyp')return;const R=C.M.roof;if(R.typ==='pult'&&(+R.neig||35)>20){R.neig=12;C.commit()}});
 props.addEventListener('click',e=>{const b=e.target.closest('[data-txa],[data-act="turn"]');if(!b)return;const a=b.dataset.txa,el=C.sel&&C.findAny(C.sel);if(!el)return;
  if(a==='mir'){el.fx.dr=el.fx.dr==='r'?'l':'r';C.commit();C.say('Treppe gespiegelt.');return}
- if(a==='rdg'){el.dg=!el.dg;if(el.dg&&!(+el.knie))el.knie=.9;C.commit();C.say(el.dg?'Dachgeschoss: Dach auf dem Boden des obersten Geschosses, Kniestock '+C.cm(el.knie)+' cm.':'Dachgeschoss aus: Decke über dem obersten Geschoss.');return}
+ if(a==='rdg'){if(C.dach3d){el.kalt=el.dg?1:0;C.dach3d.dg(!el.dg);return}/* mod:dach3d eigenes Geschoss «Dachgeschoss» */el.dg=!el.dg;if(el.dg&&!(+el.knie))el.knie=.9;C.commit();C.say(el.dg?'Dachgeschoss: Dach auf dem Boden des obersten Geschosses, Kniestock '+C.cm(el.knie)+' cm.':'Dachgeschoss aus: Decke über dem obersten Geschoss.');return}
  if(a&&a.startsWith('gb+:')){addGaube(a.slice(4));return}
  if(a&&a.startsWith('gbx:')){el.gb.splice(+a.slice(4),1);C.commit();return}});
 function addGaube(typ){const R=C.M.roof;if(R.typ==='flach'||R.typ==='kein'){R.typ='sattel'}R.gb=R.gb||[];const n=R.gb.length;R.gb.push({typ,side:-1,s:Math.min(.85,.3+n*.25),w:typ==='giebel'?1.4:2.0,h:1.3});C.commit();C.say((typ==='giebel'?'Giebelgaube':'Schleppgaube')+' gesetzt – rechts Lage, Breite und Höhe anpassen.');return R.gb[n]}
@@ -376,7 +376,7 @@ document.getElementById('topt').addEventListener('click',e=>{const b=e.target.cl
 // Befehle
 C.HOOKS.commands.push((s)=>{const R=C.M.roof;
  let m=s.match(/^(walmdach|pultdach)(?:\s+(\d{1,2})\s*°?)?$/);if(m){R.typ=m[1]==='walmdach'?'walm':'pult';if(m[2])R.neig=+m[2];else if(R.typ==='pult'&&(+R.neig||35)>20)R.neig=12;C.commit();return (R.typ==='walm'?'Walmdach ':'Pultdach ')+R.neig+'°.'}
- if(/^dachgeschoss( ein| aus)?$/.test(s)){R.dg=!/aus$/.test(s);if(R.typ==='flach'||R.typ==='kein')R.typ='sattel';if(R.dg&&!(+R.knie))R.knie=.9;C.commit();return R.dg?'Dachgeschoss unter Schräge, Kniestock '+C.cm(R.knie)+' cm.':'Dachgeschoss aus.'}
+ if(/^dachgeschoss( ein| aus)?$/.test(s)&&!C.dach3d){/* mod:dach3d übernimmt */R.dg=!/aus$/.test(s);if(R.typ==='flach'||R.typ==='kein')R.typ='sattel';if(R.dg&&!(+R.knie))R.knie=.9;C.commit();return R.dg?'Dachgeschoss unter Schräge, Kniestock '+C.cm(R.knie)+' cm.':'Dachgeschoss aus.'}
  if(/^(schleppgaube|giebelgaube)$/.test(s)){addGaube(s.startsWith('giebel')?'giebel':'schlepp');return 'Gaube gesetzt.'}
  m=s.match(/^(gerade treppe|podesttreppe l|podesttreppe u|l-treppe|u-treppe|viertelgewendelt\w*|halbgewendelt\w*|wendeltreppe)$/);if(m){const k=/^gerade/.test(s)?'gerade':/l$/.test(s)||/^l-/.test(s)?'L':/u$/.test(s)||/^u-/.test(s)?'U':/^viertel/.test(s)?'v4':/^halb/.test(s)?'v2':'wendel';CUR.form=k;C.setTool('treppe');C.toolOpt();return 'Treppe: '+FNAME[k]+' – Antritt klicken, dann Laufrichtung.'}
  if(/^treppe\w* prüf\w*$/.test(s)){return C.M.stairs.map(st=>{const I=stairInfo(st);return `${st.id}: ${FNAME[fxOf(st).form]}, Schrittmass ${(I.sm*100).toFixed(1)} cm, Durchgangshöhe ${isFinite(I.dh)?C.fm(I.dh)+' m':'frei'}`}).join(' · ')||'Keine Treppe.'}

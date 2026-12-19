@@ -62,7 +62,7 @@ await p.click('[data-pb="a:sued"]');await p.waitForTimeout(400);await p.screensh
 // Dachgeschoss unter Schräge
 await p.click('[data-pb="r:"]');await p.waitForTimeout(300);await p.click('[data-txa="rdg"]');await p.waitForTimeout(400);
 if(!await p.evaluate(()=>CAD.M.roof.dg))fail('Dachgeschoss nicht eingeschaltet');
-await p.click('[data-pb="l:OG"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-td12.png'});
+await p.click('[data-pb="l:DG"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-td12.png'});// mod:dach3d Dachgeschoss = eigenes Geschoss
 const t150=await p.evaluate(()=>[...document.querySelectorAll('#svg text')].map(t=>t.textContent).filter(t=>/1\.50/.test(t)));console.log('1.50',t150.slice(0,4));if(!t150.length)fail('Linie 1.50 fehlt');
 const ch2=await p.evaluate(()=>{const o=[];for(const f of CAD.HOOKS.checks)(f()||[]).forEach(c=>o.push(c[1]));return o.filter(t=>/lichter Höhe|Kamin|Durchgang/.test(t)).join(' | ')});console.log('DG',ch2.slice(0,400));
 console.log(await cmd('kamin prüfen'));
