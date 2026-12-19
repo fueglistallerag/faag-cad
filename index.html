@@ -1391,7 +1391,7 @@ const host=$('#three');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 // Tablet/Handy (Christian 19.12.2026: «brutal langsam … muss 1000-mal schneller sein»): weniger Bildpunkte, einfachere Schatten
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
-renderer.setPixelRatio(Math.min(TOUCH?1.25:2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=TOUCH?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(TOUCH?1.25:1.5,devicePixelRatio));/* Bildschirm: höchstens 1.5-fach, Bildexport rechnet eigene Grösse */renderer.shadowMap.enabled=true;renderer.shadowMap.type=TOUCH?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.localClippingEnabled=true;renderer.toneMappingExposure=1.05;
 host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf1f8);scene.fog=new THREE.Fog(0xeaf1f8,60,140);
@@ -1560,20 +1560,20 @@ const K3=new Float32Array(40);let N3=0,T3n=0,IN3=0,M3o=null,N3o=-1;
 for(const t of ['pointerdown','pointermove','pointerup','wheel','keydown','keyup','touchstart','touchmove','touchend','click','input','change','resize'])addEventListener(t,()=>{IN3=performance.now()},{capture:true,passive:true});
 const wake3=()=>{IN3=performance.now()};
 function need3(){cam.updateMatrixWorld();const e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements,v=[...e,...p,sun.position.x,sun.position.y,sun.position.z,sun.intensity,viz?1:0,scene.children.length,model3.children.length,secOn?1:0];let ch=false;
- for(let i=0;i<v.length;i++)if(K3[i]!==v[i]){ch=true;K3[i]=v[i]}if(model3!==M3o){M3o=model3;ch=true}
+ for(let i=0;i<v.length;i++)if(K3[i]!==v[i]){ch=true;if(i>=32)SH3=true;K3[i]=v[i]}if(model3!==M3o){M3o=model3;ch=true;SH3=true}
  const now=performance.now();if(ch||now-IN3<700||now-T3n>1000){T3n=now;return true}return false}
-// Drehen flüssig (Christian 19.12.2026, Windows-PC «stockt»): solange sich die Kamera bewegt, ohne Umgebungsverdeckung,
-// ohne neue Schattenkarte (Licht und Haus stehen still) und mit Auflösung 1; 250 ms nach dem Loslassen ein Bild in voller Qualität.
-const PR3=()=>Math.min(TOUCH?1.25:2,devicePixelRatio);let MOV3=0,LQ3=false;const CK3=new Float32Array(16);
+// Drehen und Klicken flüssig (Christian 19.12.2026, Windows-PC «stockt», Video: alle 1–2 s ein Hänger von 0.2–0.7 s):
+// Die Hänger kamen vom Wechsel auf volle Qualität (Umgebungsverdeckung GTAO = 7 Durchgänge, neue Bildpuffer beim Wechsel
+// der Auflösung). Darum: im Arbeits-3D nie GTAO (nur «Visualisierung», Foto und Bildexport), Auflösung fest,
+// Schattenkarte nur neu, wenn sich das Haus oder die Sonne ändert, nicht beim Drehen.
+let MOV3=0,SH3=true;const CK3=new Float32Array(16);
 function camMoved(){const e=cam.matrixWorld.elements;let m=false;for(let i=0;i<16;i++)if(Math.abs(CK3[i]-e[i])>(i>=12?2e-3:2e-5)){m=true;break}if(m)for(let i=0;i<16;i++)CK3[i]=e[i];return m}// Nachlauf der Dämpfung unter 2 mm zählt nicht als Bewegung
-renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;const shadow3=()=>{SH3=true};
 (function loop(){requestAnimationFrame(loop);if(viewMode!=='d3'&&viewMode!=='beide')return;// mod:gelaende 3D nur zeichnen, wenn sichtbar
  ctl.update();for(const f of HOOKS.frame3)if(f())return; // mod:render
- const now=performance.now();if(!need3()&&!(LQ3&&now-MOV3>250))return;N3++;
- const mv=camMoved();if(mv)MOV3=now;const lq=now-MOV3<250&&!viz;
- if(lq!==LQ3){LQ3=lq;renderer.setPixelRatio(lq?1:PR3());size3();if(composer&&composer.setPixelRatio)composer.setPixelRatio(renderer.getPixelRatio())}
- if(lq){renderer.render(scene,cam);return}
- renderer.shadowMap.needsUpdate=true;if(composer)composer.render();else renderer.render(scene,cam)})();
+ if(!need3())return;N3++;if(camMoved())MOV3=performance.now();
+ if(SH3){renderer.shadowMap.needsUpdate=true;SH3=false}
+ if(composer&&viz)composer.render();else renderer.render(scene,cam)})();
 // Klick im 3D wählt aus
 let dn3=null;renderer.domElement.addEventListener('pointerdown',e=>{dn3=[e.clientX,e.clientY]});
 renderer.domElement.addEventListener('pointerup',e=>{if(!dn3||Math.hypot(e.clientX-dn3[0],e.clientY-dn3[1])>4||e.button!==0)return;const r=renderer.domElement.getBoundingClientRect();

@@ -72,12 +72,12 @@ try{
  await p.mouse.click(...await S(8,-.15));await p.waitForTimeout(200);
  await p.screenshot({path:'/tmp/vs/wandzuwand.png'});
 
- // 6) Mengen: Laufmeter je Raum (BKP 276)
+ // 6) Mengen: Laufmeter je Raum (BKP 271 Gipser)
  await p.mouse.click(box.x+5,box.y+5);await p.keyboard.press('Escape');
  await p.click('#rb .rbb[title^="Listen –"]');await p.waitForSelector('#lstTabs');await p.click('#lstTabs [data-lst="mengen"]');await p.waitForTimeout(400);
  const mg=await p.evaluate(()=>[...document.querySelectorAll('#mgp tr')].map(r=>r.textContent));
  const L=(10-.335/2)-(6.2+.0625),lm=(2*L).toFixed(2);
- ok(mg.some(x=>/^276\.0Vorhangschiene 2-läufig/.test(x)&&x.includes(lm))&&mg.some(x=>/Küche/.test(x)&&x.includes(lm)),'Mengen: 276.0 Vorhangschiene 2-läufig '+lm+' m, Küche');
+ ok(mg.some(x=>/^271\.0Vorhangschiene 2-läufig/.test(x)&&x.includes(lm))&&mg.some(x=>/Küche/.test(x)&&x.includes(lm)),'Mengen: 271.0 Vorhangschiene 2-läufig '+lm+' m, Küche');
  // Liste «Vorhänge»
  await p.click('#lstTabs [data-lst="vs"]');await p.waitForTimeout(400);
  const ls=await p.evaluate(()=>document.querySelector('#lsP')?document.querySelector('#lsP').innerText:'');

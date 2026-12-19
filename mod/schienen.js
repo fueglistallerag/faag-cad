@@ -9,7 +9,7 @@
 //   Gewähltes Fenster: Abstand Wand, Schiene zu Schiene und Überstand seitlich antippen und eintippen.
 //   Überstand links/rechts einzeln (o.vs.ul/ur, sonst ue), Länge immer beschriftet («VS L=1.70») und gewählt antippbar:
 //   eingetippte Länge verteilt sich gleich auf beide Seiten (Christian 19.12.2026: «wie eine Masslinie … vermasst, wie lange»).
-// - 3D: dünnes Profil unter der Decke. Mengen (BKP 276, Laufmeter je Raum, Haken mengenRows) und Liste «Vorhangschienen».
+// - 3D: dünnes Profil unter der Decke. Mengen (BKP 271 Gipser (Christian 19.12.2026), Laufmeter je Raum, Haken mengenRows) und Liste «Vorhangschienen».
 const C=window.CAD,H=C.HOOKS;
 H.ctx=H.ctx||[];H.fmQuickAdd=H.fmQuickAdd||[];H.mengenRows=H.mengenRows||[];
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
@@ -133,7 +133,7 @@ H.build3.push((model3,{li,pick})=>{const T=C.THREE,a=[],ids=[];const LV=C.M.leve
 
 /* ---------- Mengen und Liste ---------- */
 function alle(){const out=[];C.joints();for(const o of C.M.open){if(!o.vs||!isF(o)||o.ab)continue;const g=geo(o);if(!g)continue;const r=roomOf(o,g);out.push({o,g,r,lm:g.L*g.v.n})}return out}
-H.mengenRows.push(put=>{for(const x of alle()){const lv=x.g.lv;put('276.0','Vorhangschiene '+(x.g.v.n>1?'2-läufig':'1-läufig')+' (Laufmeter)',lv+' · '+(x.r?x.r.name:C.on(x.o)),x.lm,'m',[x.o.id],lv)}});
+H.mengenRows.push(put=>{for(const x of alle()){const lv=x.g.lv;put('271.0','Vorhangschiene '+(x.g.v.n>1?'2-läufig':'1-läufig')+' (Laufmeter)',lv+' · '+(x.r?x.r.name:C.on(x.o)),x.lm,'m',[x.o.id],lv)}});
 if(C.listen&&C.listen.LISTS){const lvName=id=>{const l=C.lvOf(id);return l?l.name:id||''};
  C.listen.LISTS.vs={name:'Vorhangschienen',sort:'gs',cols:[{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'fen',n:'Fenster'},{k:'art',n:'Ausführung'},{k:'ab',n:'ab Wand cm',z:1},{k:'ue',n:'seitlich cm'},{k:'L',n:'Länge m',z:1,d:2},{k:'lm',n:'Laufmeter m',z:1,s:1,d:2}],
   rows:()=>alle().map(x=>({id:x.o.id,ids:[x.o.id],lv:x.g.lv,v:{gs:lvName(x.g.lv),raum:x.r?x.r.name:'',fen:(x.o.nr||x.o.id)+' '+cmv(x.o.w)+'/'+cmv(x.o.h),art:x.g.v.n>1?'2-läufig':'1-läufig',ab:cmv(x.g.v.a)+(x.g.v.n>1?' + '+cmv(x.g.v.a2):''),ue:x.g.v.ww?'Wand zu Wand':x.g.uL===x.g.uR?String(cmv(x.g.uL)):cmv(x.g.uL)+' / '+cmv(x.g.uR),L:r2(x.g.L),lm:r2(x.lm)}}))}}
