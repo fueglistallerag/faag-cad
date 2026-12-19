@@ -6,7 +6,13 @@ on:
 jobs:
   klicktests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # Drei Teile parallel, je rund 20 Min.; ein Lauf soll nie über eine Stunde dauern (Christian 19.12.2026)
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3]
+    name: Klicktests Teil ${{ matrix.teil }}/3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,3 +30,5 @@ jobs:
       - run: npm test
         env:
           NODE_PATH: ${{ github.workspace }}/node_modules
+          TEIL: ${{ matrix.teil }}
+          TEILE: 3
