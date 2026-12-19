@@ -61,6 +61,7 @@ function body(){const o=Q.o,F=o.kind==='fenster';let h=`<div class="hd"><span>${
  else{h+=B('art','Art',[['','Tür'],['schiebe','Schiebe'],['durchbruch','Durchbr.'],['nische','Nische']],o.art||'');
   if(!o.art||o.art==='schiebe')h+=B('hinge',o.art==='schiebe'?'Läuft nach':'Anschlag',[['l','links'],['r','rechts']],o.hinge||'l');
   if(!o.art)h+=B('swing','Aufgehen',[['in','innen'],['out','aussen']],o.swing||'in')}
+ h+=(H.fmQuickAdd||[]).map(f=>{try{return f(o)||''}catch(_){return ''}}).join('');// mod:schienen Zusatz im Schnellfeld (Vorhangschiene)
  return h+`<div class="ft"><span>Enter übernimmt · Esc bricht ab</span><button type="button" data-ok="1">OK</button></div>`}
 function place(){const d=Q.box,s=Q.xy||screenOf(Q.o);/* mod:bearbeiten Q.xy: Lage aus Fassade/3D */if(!s)return;const r=d.getBoundingClientRect(),W=window.innerWidth,Hh=window.innerHeight;
  let x=s[0]+18,y=s[1]+18;if(x+r.width>W-6)x=s[0]-r.width-18;if(y+r.height>Hh-6)y=s[1]-r.height-18;d.style.left=Math.max(4,x)+'px';d.style.top=Math.max(4,y)+'px'}
