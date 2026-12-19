@@ -79,3 +79,4 @@ import './plausi.js';// mod:plausi Plausibilität (Tor/Tür/Fenster über Terrai
 import './dach3d.js';// mod:dach3d Dach im 3D, Dachgeschoss automatisch, Wandanschluss Flachdach
 import './schienen.js';// mod:schienen Vorhangschienen am Fenster (Rechtsklick, Schnellfeld, Grundriss, 3D, Mengen)
 import './unterlage2.js';// mod:unterlage2 Unterlage einfacher: gesperrt, erkannt, Rechtsklick-Korrekturen, Raumnamen aus dem PDF
+import './fugen.js';// mod:fugen Fugenplan Unterlagsboden je Geschoss (SIA 251), Aussparungen Dusche/Wanne
