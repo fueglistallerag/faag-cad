@@ -300,6 +300,7 @@ footer{padding:5px 8px}
 <tr><td>Jede Funktion an einem Ort</td><td>Export nur im Register Export (Kopfzeile ohne «Export ▾»), Planblatt oben rechts, Mengen/Kosten unten in der Statusleiste, Fassaden über den Würfel, Stifte und Muster unter Datei › Einstellungen. Alles bleibt über das Suchfeld (Ctrl+K) und die Befehle erreichbar.</td></tr>
 <tr><td>Zeichnen im 3D</td><td>Im 3D Wand (W), Raum (R), Fenster (F), Tür (T) oder Treppe (S) wählen und direkt im Modell zeichnen: Arbeitsebene ist OK Rohdecke des aktiven Geschosses (Hinweis unten links). Fang wie im Grundriss (Endpunkt, Ecke, Kante, Winkel), Länge tippen + Enter. Die Wand wächst beim Ziehen in Typ-Dicke und Geschosshöhe mit Mass. Fenster/Tür: in eine bestehende Wand klicken. Linke Taste zeichnet, Rad gedrückt oder Alt+Ziehen dreht, Rad zoomt. Shift+Klick auf einen Boden wählt dieses Geschoss als Ebene. Esc = Wählen (Klick wählt im 3D), Ctrl+Z holt zurück.</td></tr>
 <tr><td>3D als Arbeitsmodus</td><td>Start im 3D (letzte Wahl wird gemerkt). Mausrad = Zoom zur Maus, Rad gedrückt + ziehen = drehen um den Punkt unter der Maus, Shift + Rad gedrückt = verschieben, Doppelklick mit dem Rad = alles zeigen, Alt + linke Taste = drehen (Touchpad). Rechte Taste = Kontextmenü. Geschoss wechseln im 3D (Statusleiste, Bild auf/ab): Arbeitsebene dort, darüber 1.20 m über OK abgeschnitten; «Ganzes Haus» unten zeigt alles. Würfel oben rechts dreht mit: Fläche, Kante oder Ecke anklicken, Oben = Draufsicht. Knopf «Plan» bzw. Tab = exakter Plan (▾: Grundriss oder Fassade), Tab = zurück ins 3D.</td></tr>
+<tr><td>Wände immer geschlossen</td><td>Ecken bei jedem Winkel, T-Stösse, Kreuz und mehrere Wände an einem Punkt schliessen von selbst – auch wenn das Wandende bis 6 cm neben oder in der anderen Wand liegt. Gleiche Schicht läuft ohne Querlinie durch, die Dämmung läuft aussen um die Ecke, der Kern der stärkeren Wand geht durch, die andere Wand stösst an ihren Kern. Liegt eine Wand flächig an einer anderen (Garage am Haus) und die Dämmungen liegen übereinander, bleibt nur eine (Meldung mit «rückgängig?»); sonst steht es in der Prüfung mit «Eine weglassen».</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -484,6 +485,7 @@ function joints(){
   const f=sg=>L2.ly.map((l,i)=>[sHit(L2,L2.d[i],add(Pc,mul(H.n,sg*H.T/2)),H.u),sHit(L2,L2.d[i+1],add(Pc,mul(H.n,sg*H.T/2)),H.u)]),fa=f(1),fb=f(-1),sm=dot(sub(Pc,L2.a),L2.u);
   if(fa.flat().some(v=>v===null))continue;const [lo,hi,sgl]=fa[0][0]<fb[0][0]?[fa,fb,1]:[fb,fa,-1];
   const E=J.get(lw2.id);(E.x=E.x||[]).push({s:sm,lo,hi,sgl,o:hw.id,slo:Math.min(...lo.flat()),shi:Math.max(...hi.flat())})}
+ for(const f of HOOKS.jointsNach||[])f();// mod:waendezu Ecken/Stösse bei jedem Winkel, mehrere Wände an einem Punkt
 }
 // freie Länge (Innenkante zu Innenkante) eines Wandstücks
 function clear(w){const E=J.get(w.id),I=infC.get(w.id);let lo=-1e9,hi=1e9;E[0].lay.forEach(x=>{lo=Math.max(lo,x[0],x[1])});E[1].lay.forEach(x=>{hi=Math.min(hi,x[0],x[1])});return[lo,hi,I]}
@@ -500,6 +502,7 @@ function wallPieces(w,cb,opts={}){
    const lap=(c,sg)=>c.o&&c.o.kind==='fenster'&&c.o.lage!=='innen'&&i>I.core&&opts.lap?0.08*sg:0;
    const s0L=A.s===null?E[0].lay[i][0]:A.x?A.x[i][0]:A.s-lap(A,1),s0R=A.s===null?E[0].lay[i][1]:A.x?A.x[i][1]:A.s-lap(A,1);// mod:waende A.x/B.x Kreuz-Stoss je Schicht
    const s1L=B.s===null?E[1].lay[i][0]:B.x?B.x[i][0]:B.s+lap(B,1),s1R=B.s===null?E[1].lay[i][1]:B.x?B.x[i][1]:B.s+lap(B,1);
+   if(E.zx&&HOOKS.wzPiece&&HOOKS.wzPiece(cb,i,I,E,A,B,l,s0L,s1L,s1R,s0R))return;// mod:waendezu Schicht teilen (Aussparung, Knick an der Ecke)
    cb(i,[pt(I,s0L,I.d[i]),pt(I,s1L,I.d[i]),pt(I,s1R,I.d[i+1]),pt(I,s0R,I.d[i+1])],{A,B,I,E,l,s:[s0L,s1L,s1R,s0R]});
   });
  }
@@ -794,7 +797,7 @@ function renderPlan(){
   const isS=sel===w.id||hl.has(w.id);const gX=VX.gx('walls',w);if(gX&&gX.hide)continue;// mod:ansichten
   wallPieces(w,(i,p,m)=>{
    const mat=m.l[0],I=m.I,n=I.ly.length;
-   const pc=phCol(w),lc=gX&&gX.col?gX.col:pc&&(scale<=50||w.ab)?(w.ab?'#c9a000':pc):null;/* mod:bedienung: Abbruch auch 1:100 gestrichelt */wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale>=100?'#0a84ff':gX&&gX.fill?gX.fill:pc&&scale>=100?pc:mat==='daemm'?HATCH.daemm.g:fillOf(mat)}"${gX&&gX.col?` stroke="${gX.col}"`:pc&&scale>=100?` stroke="${pc}"`:''}/>`;if(w.ab&&scale<=50)wf+=`<polygon points="${PL(p)}" fill="#f2c200" fill-opacity=".45" pointer-events="none"/>`;
+   const pc=phCol(w),lc=gX&&gX.col?gX.col:pc&&(scale<=50||w.ab)?(w.ab?'#c9a000':pc):null;/* mod:bedienung: Abbruch auch 1:100 gestrichelt */wf+=`<polygon data-id="${w.id}" points="${PL(p)}" fill="${isS&&scale>=100?'#0a84ff':gX&&gX.fill?gX.fill:pc&&scale>=100?pc:mat==='daemm'?HATCH.daemm.g:fillOf(mat)}"${gX&&gX.col?` stroke="${gX.col}"`:pc&&scale>=100?` stroke="${pc}"`:scale>=100&&mat==='daemm'&&!isS?' stroke="#fff"'/* mod:waendezu 1:100 keine Fuge zwischen Dämmungen */:''}/>`;if(w.ab&&scale<=50)wf+=`<polygon points="${PL(p)}" fill="#f2c200" fill-opacity=".45" pointer-events="none"/>`;
    if(scale<=50&&mat==='daemm'&&!(gX&&gX.fill)){const id='c'+(ci++);cl+=`<clipPath id="${id}"><polygon points="${PL(p)}"/></clipPath>`;
     const s0=Math.min(...m.s)-.05,s1=Math.max(...m.s)+.05,st=HATCH.daemm.a*scale/1000;let dd='';
     for(let q=Math.ceil(s0/st)*st;q<s1;q+=st)dd+=`M${P(pt(I,q,I.d[i]))}L${P(pt(I,q,I.d[i+1]))}`;
