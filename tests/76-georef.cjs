@@ -22,7 +22,7 @@ ok(g.E>2.6e6&&g.E<2.7e6&&g.N>1.2e6&&g.N<1.3e6,'C.geo gesetzt aus Adresse');
 ok(g.pk.parzelle==='4711'&&g.pk.egrid==='CH000000000001'&&g.pk.bfs==='4082'&&/5610 Wohlen/.test(g.pk.gemeinde),'Parzelle, EGRID, BFS, Gemeinde übernommen');
 ok(Math.abs(g.H-437.8)<1e-6,'±0.00 aus swissALTI3D vorgeschlagen (Vorgabe ersetzt)');
 ok(g.parz===4&&g.nr==='4711','Parzellengrenze in der Situation');
-ok(/LV95 2'668'/.test(g.hd)&&/437\.80/.test(g.hd),'Kopfzeile zeigt LV95 und ±0.00: '+g.hd);
+ok(/LV95 E 2'668'/.test(g.hd)&&/437\.80/.test(g.hd),'Kopfzeile zeigt LV95 und ±0.00: '+g.hd);
 ok(g.lv95&&Math.abs(g.lv95.e-g.E)<1e-6,'M.lv95 gespiegelt (eine Quelle)');
 // Gebäudemitte liegt am Adresspunkt
 ok(await ev(()=>{const H=CAD.GEL.footHull(),c=H.reduce((s,q)=>[s[0]+q[0]/H.length,s[1]+q[1]/H.length],[0,0]),L=CAD.geo.toLV(c);return Math.hypot(L[0]-2668150.40,L[1]-1245870.60)<0.01}),'Gebäudemitte = Adresspunkt');

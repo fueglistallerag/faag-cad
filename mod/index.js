@@ -87,4 +87,5 @@ import './zoomhoehe.js';// mod:zoomhoehe Alles zeigen (Pos1, Rad 2×, Knopf «Al
 import './bzserver.js';// mod:bzserver im BAUZENTRO unter /cad: KI-Bild, Plan-Erkennung über BAUZENTRO, Projektdaten und Benutzer aus der Anmeldung
 import './treppe3.js';// mod:treppe3 Vorschau am Fadenkreuz (Treppe, Stütze), Treppe in die Raumecke, Drehen mit Drehpunkt/Bezug/Ziel, An Wand ausrichten, Treppenloch = Umriss des Laufs
 import './masse2.js';// mod:masse2 Hilfsmasse Rohbau/Achse/aussen, Öffnungen in der Wand halten, gesperrte Masse, Plan-Mass treibt Wand, Tür an schräger Wand, Fang Geschoss darunter, warm/kalt-Dämmung, Hebeschiebefenster
+import './eingabe.js';// mod:eingabe Zahlen nie als Kürzel, Einheit m/cm, mm-genau, Winkel messen, Menüs als Liste, Befehlszeile ehrlich
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

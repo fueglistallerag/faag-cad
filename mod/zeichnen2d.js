@@ -310,16 +310,19 @@ C.HOOKS.props.push((el,id)=>{
  if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));
  else{h+=row('Linienart',sel('la',el.la||'voll',LA))+row('Strichstärke',sel('sw',el.sw||.25,SW.map(w=>[w,w.toFixed(2)+' mm'])))}
  if(el.t==='schraff')h+=row('Schraffur',sel('sch',el.sch||'diag',SCH))+row('Fläche',`<output>${fm(Math.abs(C.polyArea(el.pts)))} m²</output>`);
- if(el.t==='linie')h+=row('Länge cm',numI('len',Math.round(len(sub(el.pts[1],el.pts[0]))*1000)/10,.5));
- if(el.t==='kreis')h+=row('Radius cm',numI('rad',Math.round(len(sub(el.pts[1],el.pts[0]))*1000)/10,.5));
- if(el.t==='rechteck')h+=row('Breite cm',numI('rb',Math.round(Math.abs(el.pts[1][0]-el.pts[0][0])*1000)/10,.5))+row('Tiefe cm',numI('rh',Math.round(Math.abs(el.pts[1][1]-el.pts[0][1])*1000)/10,.5));
+ // mod:eingabe Längen in der Büro-Einheit (m oder cm), mm-genau, tolerant («923cm», «9.23m», «9,23»)
+ const EH=C.einheit?C.einheit():'cm',lenI=(k,v)=>C.lenIn?`<input data-zk="${k}" inputmode="decimal" autocomplete="off" value="${C.lenIn(v)}">`:numI(k,Math.round(v*1000)/10,.5);
+ if(el.t==='linie')h+=row('Länge '+EH,lenI('len',len(sub(el.pts[1],el.pts[0]))));
+ if(el.t==='kreis')h+=row('Radius '+EH,lenI('rad',len(sub(el.pts[1],el.pts[0]))));
+ if(el.t==='rechteck')h+=row('Breite '+EH,lenI('rb',Math.abs(el.pts[1][0]-el.pts[0][0])))+row('Tiefe '+EH,lenI('rh',Math.abs(el.pts[1][1]-el.pts[0][1])));
  h+=phase(el)+`<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Ziehen verschiebt, Griffe ändern die Punkte. Entf löscht, Ctrl+Z zurück.</p>`;return h});
 $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-zsym],[data-za]');if(!b)return;
  if(b.dataset.zsym){if(st.sym!==b.dataset.zsym){st.rot=0;st.mir=false}/* mod:symbole */st.sym=b.dataset.zsym;C.renderProps();C.toolOpt();zHint();return}
  const el=C.sel&&C.findAny(C.sel);if(!el)return;const a=b.dataset.za;
  if(a==='del'){C.del(C.sel);C.sel=null;C.commit();return}
  if(a==='rot'){el.rot=((el.rot||0)+90)%360;C.commit()}if(a==='mir'){if(symMir(el))C.commit()}});
-$('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)return;const el=C.sel&&C.findAny(C.sel);if(!el||!isMine(C.sel))return;const v=e.target.value,n=parseFloat(String(v).replace(',','.'));
+$('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)return;const el=C.sel&&C.findAny(C.sel);if(!el||!isMine(C.sel))return;const v=e.target.value;let n=parseFloat(String(v).replace(',','.'));
+ if(['len','rad','rb','rh'].includes(k)&&C.lenEin){const m=C.lenEin(v);if(m==null){C.say('Mass nicht erkannt – z. B. 9.23, 923cm oder 9,23 m.');C.renderProps();return}n=m*100}// mod:eingabe (n in cm wie bisher)
  if(k==='txt')el.txt=v;else if(k==='la'||k==='sch')el[k]=v;else if(k==='sw'||k==='h')el[k]=+v;else if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;// mod:symbole Abbruch, Ansicht so stellen, dass man die Farbe sieht
   const pv=C.M.pv,ps=document.getElementById('phsel');if((v==='n'&&pv==='bestand')||(v==='ab'&&pv!=='umbau')){const id=el.id;C.commit();if(ps){ps.value='umbau';ps.onchange({target:{value:'umbau'}})}else{C.M.pv='umbau';C.refresh()}C.select(id);C.say(v==='ab'?'Abbruch: Ansicht auf Umbau gestellt, damit du es gelb siehst.':'Neu: Ansicht auf Umbau gestellt, damit du es rot siehst.');return}}
  else if(k==='nr')el.nr=v.trim();
@@ -350,3 +353,4 @@ C.HOOKS.dxf.push((lv,{LN,TX,O,pre})=>{const M=C.M,pl=(l,pts,zu)=>{for(let i=0;i<
 C.HOOKS.commands.push(s=>{if(/^(zeichnen|2d|linie)$/.test(s)){C.setTool('zeichnen');return'Zeichnen: oben links Linie, Bogen, Kreis, Rechteck, Schraffur oder Text wählen.'}
  if(/^(symbol|symbole|möbel)$/.test(s)){C.setTool('symbol');C.renderProps();return'Symbol wählen (rechts), dann im Plan klicken.'}});
 C.HOOKS.refresh.push(()=>{});
+C.zeichnen2d={st,clickZ,finish,zHint:()=>zHint()};// mod:eingabe Zahleneingabe beim Zeichnen (mod/eingabe.js)
