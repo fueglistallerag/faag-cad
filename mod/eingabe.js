@@ -91,7 +91,7 @@ let LETZTZ=0;// Zeit der letzten geschluckten Ziffer: «9.23 m» – das m danac
 function zahlTaste(e,k){if(/^[mc]$/i.test(e.key)&&C.tool&&C.tool!=='sel'&&performance.now()-LETZTZ<1500){e.preventDefault();return true}
  if(!NUMK.test(e.key))return false;
  const K=C.kontext;
- if(K&&K.MODE){const c=$('#cmd');if(c){c.focus();c.value=e.key;e.preventDefault()}return true}// Verschieben/Drehen: Zahl in die Befehlszeile (Enter)
+ if((K&&K.MODE)||(C.treppe3&&(C.treppe3.RT||C.treppe3.AL))){const c=$('#cmd');if(c){c.focus();c.value=e.key;e.preventDefault()}return true}// Verschieben/Drehen: Zahl in die Befehlszeile (Enter)
  if(C.tool==='sel'||!C.tool)return false;
  if(C.tool==='zeichnen'&&Z()){const st=Z().st;if(st.zt==='text')return schlucken(e);
   if(!st.pts.length)return schlucken(e,'Zuerst den '+(st.zt==='kreis'?'Mittelpunkt':'Anfangspunkt')+' klicken, dann die Zahl tippen.');
