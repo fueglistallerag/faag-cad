@@ -23,6 +23,12 @@ async function oeffnen(opts={}){
  // mod:oberflaeche – liegt das Ziel in einem verdeckten Register der Leiste oder in der eingeklappten rechten Spalte,
  // zuerst (echt) das Register bzw. den Streifen anklicken, wie es ein Mensch täte.
  for(const m of ['click','dblclick','fill','check','uncheck','selectOption','hover','setInputFiles']){const o=p[m].bind(p);p[m]=async(sel,...a)=>{if(typeof sel==='string'){try{const t=await p.evaluate(s=>window.CAD&&CAD.rbReveal?CAD.rbReveal(s):null,sel);if(t){await p.click(t);await p.waitForTimeout(60)}}catch(e){}}return o(sel,...a)}}
+ // mod:kuerzel – eine getippte Einzeltaste, die Anfang eines Revit-Kürzels ist (W → WA), wartet auf die zweite Taste. Wie ein Mensch,
+ // der kurz innehält: vor jedem Nachsehen/Klicken/Warten wird die wartende Taste aufgelöst (CAD.kuerzel.aufloesen), ohne echte 600 ms.
+ {let offen=false;const kb=p.keyboard,ev0=p.evaluate.bind(p);const lauf=async()=>{if(!offen)return;offen=false;try{await ev0(()=>window.CAD&&CAD.kuerzel&&CAD.kuerzel.aufloesen())}catch(e){}};
+  for(const m of ['press','down','type']){const o=kb[m].bind(kb);kb[m]=async(k,...a)=>{const r=await o(k,...a);if(m==='type'?/[a-z]/i.test(k):/^[a-z]$/i.test(k))offen=true;return r}}
+  for(const m of ['evaluate','waitForFunction','waitForTimeout','screenshot','click','dblclick','fill','hover','evaluateHandle']){const o=p[m].bind(p);p[m]=async(...a)=>{await lauf();return o(...a)}}
+  for(const m of ['move','click','dblclick','down','up','wheel']){const o=p.mouse[m].bind(p.mouse);p.mouse[m]=async(...a)=>{await lauf();return o(...a)}}}
  const zu=async()=>{await b.close();s.close()};
  return {b,p,errs,zu,url};
 }

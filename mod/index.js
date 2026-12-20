@@ -1,5 +1,6 @@
 // Lädt alle Erweiterungen. Jede Erweiterung ist eine eigene Datei in mod/ und trägt sich hier mit einer Zeile ein.
 // (Statische Importe, damit sie vor CAD.start() fertig sind.)
+import './kuerzel.js';// mod:kuerzel Revit-Kürzel (zuerst geladen: Tasten vor allen anderen Haken), Kontextleiste links
 import './zeichnen2d.js';
 import './erkennung.js';
 import './unterlage.js';
