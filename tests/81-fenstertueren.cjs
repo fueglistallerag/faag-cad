@@ -41,7 +41,7 @@ try{
  await p.mouse.click(...await S(8,-.15),{button:'right'});await p.waitForTimeout(200);
  ok(/Typ: ohne/.test(await menu()),'Rechtsklick zeigt «Typ: ohne»');
  await p.locator('#kxMenu .it',{hasText:'Typ: ohne'}).click();await p.waitForTimeout(150);
- ok(/FE 2tlg DrehKipp mit Stulp/.test(await menu())&&/Hebe-Schiebe/.test(await menu())&&!/Stahlzarge/.test(await menu()),'Untermenü: Fenstertypen');
+ ok(/FE 2tlg DrehKipp mit Stulp/.test(await menu())&&/Hebeschiebefenster/.test(await menu())&&!/Stahlzarge/.test(await menu()),'Untermenü: Fenstertypen');
  await p.locator('#kxMenu .it',{hasText:'FE 2tlg DrehKipp mit Stulp'}).click();await p.waitForTimeout(200);
  let f=await O('F2');ok(f.ft==='DKS'&&Math.abs(f.w-2)<1e-6&&Math.abs(f.h-1.4)<1e-6&&f.fl===2,'F2 ist jetzt Typ DKS 200/140, 2 Flügel');
  // 1:100 zwei Linien, kein Profil; 1:50 Rahmen, Flügel, Stulp, Glas, Fensterbänke, gestrichelte Öffnung
@@ -55,7 +55,7 @@ try{
  ok(/FE 2tlg DrehKipp mit Stulp/.test(r50.lbl),'Beschriftung mit Typname');
  await p.screenshot({path:'/tmp/ft/fenster50.png'});
 
- // 4) HS300 (F1): Eigenschaften › Typ «FE TÜR 2tlg Hebe-Schiebe»
+ // 4) HS300 (F1): Eigenschaften › Typ «FE 2tlg Hebeschiebefenster»
  await p.evaluate(()=>CAD.select('F1'));await p.waitForTimeout(200);
  await p.selectOption('[data-ftk="typ"]','HS2');await p.waitForTimeout(250);
  f=await O('F1');ok(f.ft==='HS2'&&f.sill===0&&f.oa==='s','F1 ist Hebe-Schiebe, Höhe ab FBOK 0');

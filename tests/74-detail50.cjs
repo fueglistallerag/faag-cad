@@ -28,7 +28,7 @@ ok(fe&&fe.r===2&&fe.gl>=1,'Fenster mit Blendrahmen (2) und Glas');
 ok(fe&&fe.t.some(x=>/^\d+\s+Fenster 1 tlg - DrehKipp$/.test(x.t)&&x.f==='#9a5b13'),'Fensterbeschriftung braun mit Nummer: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
 ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.30')&&fe.t.some(x=>x.t==='OK.F.FB. +0.90'),'UK.F.ST. und OK.F.FB. auf zwei Zeilen');
 const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-id="F1"] [data-d50="fbs"] text')].map(t=>t.textContent));
-ok(ft.some(t=>/^OK\.F\.SW\. /.test(t))&&ft.some(t=>/Hebeschiebetür/.test(t)),'Hebeschiebetür: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));
+ok(ft.some(t=>/^OK\.F\.SW\. /.test(t))&&ft.some(t=>/Hebeschiebefenster/.test(t)),'Hebeschiebefenster: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));
 // gleiche Fenster gleiche Nummer
 const nr=await p.evaluate(()=>[CAD.d50.posNr(CAD.M.open.find(o=>o.id==='F2')),CAD.d50.posNr(CAD.M.open.find(o=>o.id==='F3')),CAD.d50.posNr(CAD.M.open.find(o=>o.id==='F5'))]);
 ok(nr[0]&&nr[0]===nr[1]&&nr[2]!==nr[0],'Fensternummern je Typ: '+nr.join(','));
