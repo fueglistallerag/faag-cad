@@ -144,7 +144,7 @@ function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.
    let bv=null,bl=tol;for(const c of box)for(const [a,b] of ed){const u=sub(b,a),L2=dot2(u,u)||1e-9,t=Math.max(0,Math.min(1,dot2(sub(c,a),u)/L2)),q=add(a,mul(u,t)),v=sub(q,c),dl=len(v);if(dl<bl){bl=dl;bv=v}}
    if(bv){e.p=add(e.p,bv);lab='Kante'}
    else{const g=C.gs();e.p=[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]}}}
- return{p:e.p,rot:e.rot,lab,wall:!!wall}}
+ const res={p:e.p,rot:e.rot,lab,wall:!!wall};for(const f of C.HOOKS.symPlaceNach||[])f(p,o,res,wall&&wall.f);return res}// mod:raumname WC in die Wand schieben
 // Griffe am gewählten Symbol: Drehpfeil vor der Vorderkante, Spiegelgriff rechts (nur bei nicht symmetrischen)
 function symGrips(s){const S=SYM[s.s];if(!S)return'';const [w,d]=symSize(s),X=symXf(s),a=(s.rot||0)*DEGR,fr=[Math.sin(a),-Math.cos(a)],ri=[Math.cos(a)*(s.mir?-1:1),Math.sin(a)*(s.mir?-1:1)],k=18/C.pv.s;
  const g1=C.W2S(add(X([w/2,d]),mul(fr,k)));let o=`<g class="grip" data-zg="rot" style="cursor:grab"><title>Klick = 90° drehen, ziehen = frei drehen (15°-Schritte, Alt = frei)</title><circle cx="${g1[0]}" cy="${g1[1]}" r="9" fill="#fff" stroke="#0a84ff" stroke-width="2"/><path d="M${g1[0]-4.5} ${g1[1]+1.5}A4.8 4.8 0 1 1 ${g1[0]+1.5} ${g1[1]+4.6}" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/><path d="M${g1[0]+1.5} ${g1[1]+1.6}l0 3.2 3 .2" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/></g>`;

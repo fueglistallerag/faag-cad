@@ -97,3 +97,4 @@ import './schnitt2.js';// mod:schnitt2 Schnitt wie Werkplan: Verdeckung, Sichtti
 import './dach4.js';// mod:dach4 Dach bearbeitbar: Umriss = Aussenkante (auch schräg), Vorsprung alle/je Kante, Griffe, Optionen in der Kontextleiste
 import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb von Terrasse/Vordach, Gesamtkette x/y
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './raumname.js';// mod:raumname Raumname aus dem Inhalt (Dusche, Bad, WC, Zimmer, Wohnen/Essen/Küche …), WC in die Wand schieben
