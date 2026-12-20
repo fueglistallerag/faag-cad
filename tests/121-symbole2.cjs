@@ -79,7 +79,7 @@ await p.click('[data-s="50"]').catch(()=>{});await p.waitForTimeout(150);
 const all=await p.evaluate(()=>Object.entries(CAD.SYMB.SYM).filter(([k,s])=>!k.startsWith('ap_')&&!['pp','velo','leg_el'].includes(k)).map(([k,s])=>[k,s.el?.3:s.w,s.el?.3:s.d]));
 const X0=30,Y0=-20;let x=X0,y=Y0,rowH=0;const pos={};
 for(const [k,ww,dd] of all){if(x+ww>X0+11){x=X0;y-=rowH+.6;rowH=0}pos[k]=[x+ww/2,y-dd/2];x+=ww+.45;rowH=Math.max(rowH,dd)}
-await zoom(X0+3.8,(Y0+y-rowH)/2,62);
+await zoom(X0+3.8,(Y0+y-rowH)/2,Math.min(62,540/(Y0-(y-rowH))));// mod:moebel mehr Symbole (Möbel): Massstab so, dass alle Reihen Platz haben
 for(const [k] of all){await pal(k).first().click();const n0=(await sym(k)).length;await klick(pos[k],true);if((await sym(k)).length===n0){await p.waitForTimeout(200);await klick(pos[k],true)}}
 const placed=await p.evaluate(ks=>ks.filter(k=>CAD.M.symb.some(s=>s.s===k&&s.p[0]>=29&&s.p[1]<-19)),all.map(a=>a[0]));
 ok(placed.length===all.length,'alle Symbole gesetzt '+placed.length+'/'+all.length+' fehlt: '+all.map(a=>a[0]).filter(k=>!placed.includes(k)));
