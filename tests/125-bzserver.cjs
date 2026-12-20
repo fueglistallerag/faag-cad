@@ -41,7 +41,13 @@ if(!/KI-Bild gibt es im BAUZENTRO unter CAD/.test(ohne.hinweis)||ohne.knopf)F('o
 await vizAus();
 // ---- mit BAUZENTRO-Attrappe neu laden
 const geo=[];p.on('request',r=>{const u=r.url();if(/api3\.geo\.admin\.ch\/rest\/services\/api\/SearchServer/.test(u))geo.push(decodeURIComponent(u))});
+// Im BAUZENTRO kommen die Erweiterungen über den Server und brauchen beim ersten Mal länger als das Sicherheitsnetz (1.5 s):
+// mod/index.js hier 2.5 s verzögert – das CAD darf trotzdem erst mit allen Erweiterungen starten (sonst fehlen ihre Bauteilarten)
+const langsam=u=>u.pathname.endsWith('/mod/index.js');await p.route(langsam,async r=>{await new Promise(t=>setTimeout(t,2500));r.continue()});
 await p.addInitScript(ATTRAPPE);await p.reload();await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await W(1500);
+await p.unroute(langsam);
+const arten=await ev(()=>CAD.KINDS.filter(k=>!Array.isArray(CAD.M[k])||!(CAD.M.store&&Array.isArray(CAD.M.store[k]))));
+console.log('Start mit langsamem Server, fehlende Bauteilarten',JSON.stringify(arten));if(arten.length)F('CAD startete vor den Erweiterungen: '+arten.join(', '));
 // ---- 1) Projektdaten und Benutzer
 await p.waitForFunction(()=>window.CAD.pkGet().projekt==='Musterhaus',null,{timeout:8000}).catch(()=>F('Projektname nicht aus BAUZENTRO'));
 const pk=await ev(()=>{const P=CAD.pkGet();return{projekt:P.projekt,projnr:P.projnr,bauherr:P.bauherr,adresse:P.adresse,gemeinde:P.gemeinde,parzelle:P.parzelle,quelle:P.quelle,b:CAD.benutzer,brucke:!!CAD.bauzentro,bz:CAD.bzserver.aktiv()}});
