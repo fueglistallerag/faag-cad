@@ -11,7 +11,7 @@ const zoom=(cx,cy,s)=>p.evaluate(([cx,cy,s])=>{CAD.pv.cx=cx;CAD.pv.cy=cy;CAD.pv.
 await p.click('header .brand').catch(()=>{});await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
 await zoom(4.95,6.25,140);
 // Neue Symbole in der Palette, Aussenhahn auch unter Sanitär/Umgebung
-for(const k of ['wc','lavabo','lavabo2','dusche','dusche120','wanne','urinal','wm','tu','spuele','herd','kuehl','pp','velo'])ok(await p.locator(`#props [data-zsym="${k}"]`).count()===1,'Palette '+k);
+for(const k of ['wc','wcsk','lavabo','lavabo2','dusche','wanne','urinal','wm','tu','spuele','herd','kuehl','pp','velo'])ok(await p.locator(`#props [data-zsym="${k}"]`).count()===1,'Palette '+k);
 ok(await p.locator('#props [data-zsym="ah"]').count()===3,'Aussenhahn in drei Gruppen');
 // WC an die Ostwand: dreht sich selbst, Rückseite an der Wandkante
 await p.click('#props [data-zsym="wc"]');await klick([5.7,6.1]);

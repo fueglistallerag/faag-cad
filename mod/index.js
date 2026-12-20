@@ -81,3 +81,4 @@ import './schienen.js';// mod:schienen Vorhangschienen am Fenster (Rechtsklick, 
 import './unterlage2.js';// mod:unterlage2 Unterlage einfacher: gesperrt, erkannt, Rechtsklick-Korrekturen, Raumnamen aus dem PDF
 import './fugen.js';// mod:fugen Fugenplan Unterlagsboden je Geschoss (SIA 251), Aussparungen Dusche/Wanne
 import './spitz.js';// mod:spitz spitze Wandecken ohne Überstand der Linien (Messung C.spitz.ueberstand)
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

@@ -26,7 +26,7 @@ C.HOOKS.refresh.push(()=>{const fx=document.getElementById('fxbar');if(!fx||!onl
 function act(id,a){const el=C.findAny(id);if(!el||!el.s)return 'Zuerst ein Symbol wählen.';
  if(a==='rot'){el.rot=(Math.round((el.rot||0)/90)*90+90)%360;C.commit();return 'Um 90° gedreht.'}
  if(a==='mir'){if(C.SYMB.symMir(el)){C.commit();return 'Gespiegelt.'}return 'Symmetrisch – Spiegeln ändert nichts.'}
- if(a==='wand'){const pl=C.SYMB.symPlace(el.p,{s:el.s,rot:el.rot,mir:el.mir,w:el.w,ign:el});if(!pl.wall)return 'Keine Wand in der Nähe.';el.p=pl.p;el.rot=pl.rot;C.commit();return 'An der Wand ausgerichtet.'}}
+ if(a==='wand'){const pl=C.SYMB.symPlace(el.p,{s:el.s,rot:el.rot,mir:el.mir,w:el.w,d:el.d/* mod:symbole2 */,ign:el});if(!pl.wall)return 'Keine Wand in der Nähe.';el.p=pl.p;el.rot=pl.rot;C.commit();return 'An der Wand ausgerichtet.'}}
 // Rechtsklick-Menü (mod:kontext), falls vorhanden: Einträge {t:Text, f:Funktion}
 C.HOOKS.ctx=C.HOOKS.ctx||[];
 C.HOOKS.ctx.push((x)=>{const id=typeof x==='string'?x:(x&&x.id)||C.sel;if(!isSym(id))return[];const S=C.SYMB&&C.SYMB.SYM[(C.findAny(id)||{}).s]||{};

@@ -82,7 +82,7 @@ inp.addEventListener('pointerdown',e=>e.stopPropagation());
 const split=key=>{const i=key.indexOf(':'),j=key.indexOf(':',i+1);return[key.slice(0,i),key.slice(i+1,j),key.slice(j+1)]};
 const today=()=>new Date().toLocaleDateString('de-CH');
 const AUTO={massstab:'Der Massstab kommt aus den Ansichten auf dem Blatt.',format:'Das Format stellst du beim Blatt ein (rechts).'};
-function txGet(key){const [k,id,f]=split(key),M=C.M;
+function txGet(key){const [k,id,f]=split(key),M=C.M;if(C.TXX&&C.TXX[k])return C.TXX[k].get(id,f);/* mod:symbole2 eigene Felder (C.TXX[art]={get,set}) */
  if(k==='r'){const r=M.rooms.find(x=>x.id===id);if(!r)return null;if(f==='name')return r.name;if(f==='nr')return C.roomNr(r);const i='bwd'.indexOf(f);return i>=0?C.bwd(r)[i]:null}
  if(k==='t'){const t=M.texts.find(x=>x.id===id);return t?t.txt:null}
  if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return null;if(f==='nr')return o.nr||'';if(f==='w')return C.fmD(o.w).replace(/<[^>]+>/g,'');if(f==='h')return C.fmD(o.h).replace(/<[^>]+>/g,'');/* mod:einbau ohne Hochzahl-Markup */return null}
@@ -92,7 +92,7 @@ function txGet(key){const [k,id,f]=split(key),M=C.M;
   if(id==='S'){const S=C.shCur();if(!S)return null;if(f==='inhalt')return S.inhalt||'';if(f==='plannr')return S.nr||'';if(f==='datum')return S.datum||today();if(f==='planart')return S.planart||'Werkplan';if(f==='index')return S.idx||P.index||'';return P[f]||''}
   if(['inhalt','datum','planart'].includes(f))return null;return P[f]||''}
  return null}
-function txSet(key,v){const [k,id,f]=split(key),M=C.M,t=String(v).trim();
+function txSet(key,v){const [k,id,f]=split(key),M=C.M,t=String(v).trim();if(C.TXX&&C.TXX[k])return C.TXX[k].set(id,f,t);/* mod:symbole2 */
  if(k==='r'){const r=M.rooms.find(x=>x.id===id);if(!r)return;if(f==='name'){if(!t)return C.say('Der Raum braucht einen Namen.');r.name=t}else if(f==='nr')r.nr=t||undefined;else{const i='bwd'.indexOf(f);r['f'+'bwd'[i]]=t||undefined}C.commit();return C.say('Raum '+r.name+' geändert.')}
  if(k==='t'){const x=M.texts.find(q=>q.id===id);if(!x)return;if(!t){M.texts=M.texts.filter(q=>q!==x);C.commit();return C.say('Text gelöscht.')}x.txt=t;C.commit();return}
  if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return;if(f==='nr'){o.nr=t||undefined;C.commit();return}

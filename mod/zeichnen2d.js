@@ -94,7 +94,7 @@ const SYM={
  is:{g:'Haustechnik (SIA 400)',n:'Installationsschacht (IS)',w:.4,d:.4,vw:1,draw:(w)=>[R(0,0,w,.4),L([[0,0],[w,.4]],0,1),L([[w,0],[0,.4]],0,1),Tt(w/2,.55,'IS',.09)]}
 };
 SYM.ah.g2=['Sanitär','Umgebung'];SYM.ah.wand=1;// mod:symbole – Aussenwasserhahn auch dort
-const symSize=e=>{const S=SYM[e.s];if(!S)return[.5,.5];if(S.el){const s=Math.max(.12,C.pm(4));return[S.n.startsWith('Elektroverteilung')?s*1.4:s,S.n.startsWith('Elektroverteilung')?s*.5:s]}return[S.vw&&e.w?e.w:S.w,S.d]};
+const symSize=e=>{const S=SYM[e.s];if(!S)return[.5,.5];if(S.size)return S.size(e);/* mod:symbole2 eigene Grösse (Legende) */if(S.el){const s=Math.max(.12,C.pm(4));return[S.n.startsWith('Elektroverteilung')?s*1.4:s*(S.ew||1),S.n.startsWith('Elektroverteilung')?s*.5:s*(S.ed||1)]}return[S.vw&&e.w?e.w:S.w,S.vd&&e.d?e.d:S.d]};// mod:symbole2 ew/ed, vd = Tiefe eintippbar
 function symXf(e){const [w,d]=symSize(e),a=(e.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1;
  return q=>{const x=m*(q[0]-w/2),y=d/2-q[1];return[e.p[0]+c*x-s*y,e.p[1]+s*x+c*y]}}
 function rrect(x,y,w,h,r){if(!r)return[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];r=Math.min(r,w/2,h/2);const o=[];const cs=[[x+w-r,y+r,-90],[x+w-r,y+h-r,0],[x+r,y+h-r,90],[x+r,y+r,180]];
@@ -108,7 +108,7 @@ function geoS(e){const S=SYM[e.s];if(!S)return{L:[],T:[]};const [w,d]=symSize(e)
   else if(q[0]==='e')o.push({pts:ell(q[1],q[2],q[3],q[4]).map(X),zu:1,thin:q[5]});
   else if(q[0]==='c')o.push({pts:ell(q[1],q[2],q[3],q[3],32).map(X),zu:1,thin:q[4]});
   else if(q[0]==='f')o.push({pts:q[1].map(X),zu:1,fill:1});
-  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4]})}
+  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4],a:q[5]})}/* mod:symbole2 a = Textausrichtung */
  return{L:o,T:tx,box:[[0,0],[w,0],[w,d],[0,d]].map(X)}}
 
 /* ---------- mod:symbole – Farbe nach Phase, Fang, Ausrichten an der Wand, Griffe ---------- */
@@ -125,7 +125,7 @@ function xLn(f,g){const den=f.u[0]*g.u[1]-f.u[1]*g.u[0];if(Math.abs(den)<1e-6)re
 function symPts(lv,ign){const o=[];for(const s of C.M[KS]||[]){if(s.lv!==lv||s===ign||s.id===(ign&&ign.id))continue;const b=geoS(s).box;if(!b)continue;
  for(let i=0;i<4;i++){o.push(b[i],mul(add(b[i],b[(i+1)%4]),.5))}}return o}
 // Symbol an der Stelle p setzen: an Wand ausrichten (Rückseite an die Wandkante) und mit Ecken/Kanten fangen
-function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.M.cur,tol=10/C.pv.s;let e={s:o.s,p:[...p],rot:o.rot||0,mir:!!o.mir,w:o.w};const [w,d]=symSize(e);let lab='',wall=null;
+function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.M.cur,tol=10/C.pv.s;let e={s:o.s,p:[...p],rot:o.rot||0,mir:!!o.mir,w:o.w,d:o.d};/* mod:symbole2 d */const [w,d]=symSize(e);let lab='',wall=null;
  const F=faces(lv);
  if(S.wand&&!o.free){let bd=Infinity;for(const f of F){const r=sub(p,f.a),t=dot2(r,f.u),h=dot2(r,f.n);if(t<-.05||t>f.L+.05||h<=-.02)continue;if(h<d/2+.45&&h<bd){bd=h;wall={f,t}}}}
  if(wall){const f=wall.f;e.rot=Math.round(((Math.atan2(f.n[0],-f.n[1])/DEGR)%360+360)%360*100)/100;const foot=add(f.a,mul(f.u,wall.t));e.p=add(foot,mul(f.n,d/2));lab='an Wand';
@@ -183,11 +183,11 @@ function drawZ(e,isS){const col=colOf(e,isS);let o='';
  const hit=e.t==='schraff'?`<path data-id="${e.id}" d="${D(e.pts)}Z" fill="transparent" stroke="transparent" stroke-width="10"/>`:geoZ(e).map(([pts,zu])=>`<path data-id="${e.id}" d="${D(pts)}${zu?'Z':''}" fill="none" stroke="transparent" stroke-width="10" pointer-events="stroke"/>`).join('');
  let tb='';if(e.t==='text'){const q=C.W2S(e.pts[e.pts.length-1]),fs=C.T(e.h||2.5),w=Math.max(20,(e.txt||'').length*fs*.55),right=e.pts.length<2||e.pts[e.pts.length-1][0]>=e.pts[e.pts.length-2][0];tb=`<rect data-id="${e.id}" x="${right?q[0]:q[0]-w}" y="${q[1]-fs}" width="${w}" height="${fs*1.4}" fill="transparent"/>`}
  return o+hit+tb}
-function drawS(e,isS){const G=geoS(e),col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */let o=`<g data-sym="${e.s}">`;
+function drawS(e,isS){const G=geoS(e);if(!G.box)return'';/* mod:symbole2 unbekanntes Symbol */const col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */let o=`<g data-sym="${e.s}">`;
  o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
  for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
   o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${col}" stroke-width="${C.lw(l.thin?.13:.25)}"${da||(l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
- for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="middle" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}
+ for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="${t.a||'middle'}" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}/* mod:symbole2 */
  return o+'</g>'}
 const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
 const isMine=id=>id&&(id.startsWith('ZE')||id.startsWith('ZS'));
@@ -269,7 +269,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
  if(st.drag){const d=st.drag,el=d.el;let q;
   if(d.i==='mir')return true;
   if(d.i==='rot'){if(!d.moved&&len(sub(p,d.p0))*C.pv.s<5)return true;const v=sub(p,el.p);let a=Math.atan2(v[1],v[0])/DEGR+90;if(!e.altKey)a=Math.round(a/15)*15;el.rot=Math.round(((a%360)+360)%360*100)/100;d.moved=true;C.say('Drehung '+el.rot+'°');C.renderPlan();return true}
-  if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:el.w,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;el.p=pl.p;el.rot=pl.rot;d.moved=true;C.renderPlan();return true}// mod:symbole
+  if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:el.w,d:el.d/* mod:symbole2 */,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;el.p=pl.p;el.rot=pl.rot;d.moved=true;C.renderPlan();return true}// mod:symbole
   if(d.i==='all'||d.i==='m'){let v=sub(p,d.p0);v=[Math.round(v[0]/C.gs())*C.gs(),Math.round(v[1]/C.gs())*C.gs()];if(len(v)<1e-6&&!d.moved)return true;
    if(d.o.pts)el.pts=d.o.pts.map(x=>add(x,v));if(d.o.p)el.p=add(d.o.p,v);d.moved=true}
   else{q=mySnap(p,e,el).p;const i=+d.i;if(el.t==='kreis'&&i===0){const v=sub(q,d.o.pts[0]);el.pts=d.o.pts.map(x=>add(x,v))}else el.pts[i]=q;d.moved=true}
@@ -304,7 +304,7 @@ C.HOOKS.props.push((el,id)=>{
  if(!el&&C.tool==='symbol')return palette();
  if(!el||!isMine(id))return null;
  if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// mod:symbole: Drehen/Spiegeln nur hier (eine Zeile), im Plan über die Griffe
-  row('Drehung °',`<span class="zrot">${numI('rot',el.rot||0,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row('Breite cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
+  row('Drehung °',`<span class="zrot">${numI('rot',el.rot||0,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row('Breite cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*100))):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
   `<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Im Plan: Pfeil anklicken = 90°, ziehen = frei drehen${S.sy?'':', ⇋ = spiegeln'}. Symbol ziehen verschiebt (fängt an Wand, Ecken, Kanten).</p>`;return h}
  const nm=(SUB.find(s=>s[0]===el.t)||[0,el.t])[1];let h=`<p class="ttl">${esc(nm)}</p><p class="sub">2D-Zeichnung, nur im Grundriss</p>`;
  if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));
@@ -323,7 +323,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)retu
  if(k==='txt')el.txt=v;else if(k==='la'||k==='sch')el[k]=v;else if(k==='sw'||k==='h')el[k]=+v;else if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;// mod:symbole Abbruch, Ansicht so stellen, dass man die Farbe sieht
   const pv=C.M.pv,ps=document.getElementById('phsel');if((v==='n'&&pv==='bestand')||(v==='ab'&&pv!=='umbau')){const id=el.id;C.commit();if(ps){ps.value='umbau';ps.onchange({target:{value:'umbau'}})}else{C.M.pv='umbau';C.refresh()}C.select(id);C.say(v==='ab'?'Abbruch: Ansicht auf Umbau gestellt, damit du es gelb siehst.':'Neu: Ansicht auf Umbau gestellt, damit du es rot siehst.');return}}
  else if(k==='nr')el.nr=v.trim();
- else if(k==='rot'&&isFinite(n))el.rot=((n%360)+360)%360;else if(k==='w'&&n>0)el.w=n/100;
+ else if(k==='rot'&&isFinite(n))el.rot=((n%360)+360)%360;else if(k==='w'&&n>0)el.w=n/100;else if(k==='d'&&n>0)el.d=n/100;/* mod:symbole2 */
  else if(k==='len'&&n>0){const u=sub(el.pts[1],el.pts[0]),L0=len(u)||1;el.pts[1]=add(el.pts[0],mul(u,n/100/L0))}
  else if(k==='rad'&&n>0){const u=sub(el.pts[1],el.pts[0]),L0=len(u)||1;el.pts[1]=add(el.pts[0],mul(u,n/100/L0))}
  else if((k==='rb'||k==='rh')&&n>0){const ax=k==='rb'?0:1,sg=Math.sign(el.pts[1][ax]-el.pts[0][ax])||1;el.pts[1][ax]=el.pts[0][ax]+sg*n/100}
@@ -334,8 +334,8 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)retu
 const MAT=new Map();
 /* ---------- 3D: einfache Körper für Sanitär, Küche, Möbel ---------- */
 C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
- for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w]=symSize(e);
-  for(const q of S.b3(w)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
+ for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
+  for(const q of S.b3(w,dd)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
    const poly=q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===WE?.35:.8,metalness:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,'sym'+col);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;model3.add(m);pick.push(m)}});
