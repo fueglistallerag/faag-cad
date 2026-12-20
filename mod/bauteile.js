@@ -175,7 +175,7 @@ C.HOOKS.elevDraw.push(D=>{let o='';for(const i of D.items){if(i.t!=='d'||!i.o||i
 let MCC=null;const mats=()=>MCC||(MCC=((S)=>({sel:S({color:0x7fb6ff}),stahl:S({color:0x555a60,metalness:.5,roughness:.5}),holz:S({color:0xc9a06a,roughness:.8})/* mod:einbau */,putz:S({color:0xf3f1ec})}))(o=>new C.THREE.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0},o))));
 C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,grp={};const G=k=>grp[k]=grp[k]||{a:[],ids:[]};
  M.levels.forEach((lv,i)=>{if(C.cutTop&&i>li)return;const top=lv.z+lv.h-DK(lv)-.02;
-  for(const s of list('stuetzen').filter(s=>s.lv===lv.id)){const b=G(C.sel===s.id||C.hl.has(s.id)?'sel':s.mat==='stahl'?'stahl':s.mat==='holz'?'holz':'putz');C.prism(b.a,b.ids,s.id,colPoly(s),lv.z,top)}/* mod:einbau holz */
+  for(const s of list('stuetzen').filter(s=>s.lv===lv.id)){const b=G(C.sel===s.id||C.hl.has(s.id)?'sel':s.mat==='stahl'?'stahl':s.mat==='holz'?'holz':'putz');C.prism(b.a,b.ids,s.id,colPoly(s),lv.z,C.stTop?C.stTop(s,lv,top):top)}/* mod:gelaender Stütze bis UK Terrassenplatte *//* mod:einbau holz */
   for(const u of list('unterzuege').filter(u=>u.lv===lv.id)){const b=G(C.sel===u.id||C.hl.has(u.id)?'sel':u.mat==='stahl'?'stahl':'putz');C.prism(b.a,b.ids,u.id,uzPoly(u),top-u.h,top)}});
  const MC=mats();
  for(const [k,b] of Object.entries(grp)){if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();try{C.boxUV(g)}catch(_){}

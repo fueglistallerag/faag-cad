@@ -143,11 +143,11 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
  const hidden=()=>L(pt(I,lo,I.d[0]),pt(I,lo,I.d[n]),lw(.18),da)+L(pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),lw(.18),da);
  let lc=null,la=angOf(I.u);// Ort der Beschriftung
  const fs=T(big?2.0:1.8),outLab=k=>C.W2S(pt(I,x.t,dOut-sgIn*C.pm(k))),inLab=d=>C.W2S(pt(I,x.t,dIn+sgIn*d));
- if(x.ea==='garage'){const typ=x.typ||'sek',dep=typ==='roll'?.38:typ==='kipp'?x.h*.8:x.h+.05;
+ if(x.ea==='garage'){const typ=x.typ||'sek',dep=typ==='roll'?.38:typ==='kipp'?x.h*.8:(C.torET?C.torET(x):x.h+.75);/* mod:gelaender Einbautiefe = RM + 750 */
   // Leibung, Torblatt geschlossen (innen am Mauerwerk), offen gestrichelt nach innen (unter der Decke)
   s+=Poly(Q(lo,hi,dIn,dIn+sgIn*.05),'#fff',col,lw(big?.35:.25));
   s+=Poly(Q(lo+.02,hi-.02,dIn+sgIn*.06,dIn+sgIn*dep),'none',col,lw(.18),da);
-  if(typ!=='roll'&&big){s+=L(pt(I,lo-.04,dIn),pt(I,lo-.04,dIn+sgIn*dep),lw(.13),da)+L(pt(I,hi+.04,dIn),pt(I,hi+.04,dIn+sgIn*dep),lw(.13),da)}// Laufschienen
+  if(typ!=='roll'){/* mod:gelaender Laufschienen immer */s+=L(pt(I,lo-.04,dIn),pt(I,lo-.04,dIn+sgIn*dep),lw(.13),da)+L(pt(I,hi+.04,dIn),pt(I,hi+.04,dIn+sgIn*dep),lw(.13),da)}// Laufschienen
   if(typ==='kipp'){const a=C.W2S(pt(I,lo+.3,dIn)),b=C.W2S(pt(I,lo+.3,dIn+sgIn*dep*.5));s+=`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${b[0].toFixed(1)} ${a[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/>`}
   lc=inLab(Math.min(dep,1.2)/2+.06)}
  else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),stR=(x.sts||'r')==='r',dLo=stR?lo:lo+st,dHi=stR?hi-st:hi,sLo=stR?hi-st:lo,sHi=stR?hi:lo+st,wd=dHi-dLo;
