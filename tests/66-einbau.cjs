@@ -6,7 +6,7 @@ const ok=(c,t)=>{if(!c)throw new Error('FEHLT: '+t);console.log('ok',t)};
 try{
  // Südwand im EG (unterste Aussenwand in x-Richtung)
  const W=await p.evaluate(()=>{const C=CAD;C.joints();const ws=C.M.walls.filter(w=>w.lv===C.M.cur&&w.type.startsWith('AW')).map(w=>({w,I:C.infC.get(w.id)})).filter(x=>Math.abs(x.I.u[1])<.01).sort((a,b)=>Math.min(a.w.a[1],a.w.b[1])-Math.min(b.w.a[1],b.w.b[1]));
-  const x=ws[0];C.pv.cx=(x.w.a[0]+x.w.b[0])/2;C.pv.cy=x.w.a[1]+2;C.pv.s=55;C.renderPlan();return{id:x.w.id,L:x.I.L,a:x.w.a,b:x.w.b,ops:C.opsOf(x.w).map(o=>[o.t,o.w])}});
+  const x=ws[0];/* mod:masse2 Öffnungen bleiben zwischen anstossenden Wänden: grosses Fenster entfernen, damit das Tor vor der Innenwand Platz hat */{const o=C.opsOf(x.w).find(o=>o.w>=2.9);if(o){C.M.open.splice(C.M.open.indexOf(o),1);C.commit()}}C.pv.cx=(x.w.a[0]+x.w.b[0])/2;C.pv.cy=x.w.a[1]+2;C.pv.s=55;C.renderPlan();return{id:x.w.id,L:x.I.L,a:x.w.a,b:x.w.b,ops:C.opsOf(x.w).map(o=>[o.t,o.w])}});
  console.log('Wand',JSON.stringify(W));
  const box=await p.locator('#svg').boundingBox();
  const onWall=async t=>{const q=await p.evaluate(([id,t])=>{const C=CAD,I=C.infC.get(id);return C.W2S(C.pt(I,t,0))},[W.id,t]);return[box.x+q[0],box.y+q[1]]};
