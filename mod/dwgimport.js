@@ -176,6 +176,7 @@ async function laden(file,base){
    const buf=await file.arrayBuffer(),kopf=String.fromCharCode(...new Uint8Array(buf.slice(0,6)));
    try{if(buf.byteLength<2000||!/^AC10[1-3]\d$/.test(kopf))throw new Error('kein DWG');text=await C.import2.dwgZuDxf(buf)}catch(e){UL.busy();C.say(`«${esc(name)}»: DWG liess sich nicht lesen. DWG bitte im anderen Programm als **DXF** speichern (Datei › Speichern unter › DXF) und die DXF-Datei laden.`);return}}
   else{UL.busy(`Lese DXF «${name}» …`);text=await file.text()}
+  if(C.ul3&&C.ul3.istLV95(text)){UL.busy();return C.ul3.laden(file,base,text)}// mod:unterlage3 Geometerplan (LV95) in Stücken, lagerichtig
   await new Promise(r=>setTimeout(r,20));
   const R=lesen(text);if(!R.E.length){UL.busy();C.say('In dieser Datei habe ich keine Linien gefunden.');return}
   const E=einheit(R),X=unterlageAus(R,E.f);if(!X){UL.busy();C.say('In dieser Datei habe ich keine Linien gefunden.');return}
