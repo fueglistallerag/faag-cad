@@ -5,8 +5,8 @@
 //    weitere nach Auswahl. Masse nach Herstellertabelle (Fall B, beidseitiger Maueranschlag): Rohmass Breite = Licht + B,
 //    Rohmass Höhe = Licht + A, Bodeneinstand 40 mm, Zargentiefe ZT = Wandstärke + 30 mm. Typwechsel hält das Licht, das
 //    Rohmass (Öffnung in der Wand) wächst mit.
-// 2. Durchklicken: liegen Elemente übereinander (Stütze in der Wand, Stütze unter der Terrasse, Symbol auf dem Raum), wird
-//    zuerst das kleinste gewählt; nochmals an dieselbe Stelle klicken oder Tab schaltet zum nächsten (Kern: hitId fragt
+// 2. Durchklicken: liegen Elemente übereinander (Stütze in der Wand, Stütze unter der Terrasse, Symbol auf dem Raum), tritt
+//    eine Fläche (Raum, Terrasse, Dach, Freiform) hinter die kleinen Elemente darin zurück; nochmals an dieselbe Stelle klicken oder Tab schaltet zum nächsten (Kern: hitId fragt
 //    HOOKS.hitPick).
 // 3. Terrassenname: Klick auf den Namen (Terrasse gewählt) oder Doppelklick macht ihn eintippbar, gespeichert an der Terrasse
 //    (C.M.terrasse, Feld zk). Ohne Eintrag ordnet die Geometrie ein: überdeckt und dreiseitig umschlossen = Loggia,
@@ -105,7 +105,9 @@ function nameOf(id){const k=C.kindOf(id),el=C.findAny(id);if(!el)return id;
 // Kandidaten an einem Bildschirmpunkt: kleine zuerst (liegt ein Element ganz in einem anderen, kommt es davor)
 function stack(cx,cy){if(!C.svg)return[];const els=document.elementsFromPoint(cx,cy),ids=[],box=new Map();
  for(const e of els){if(!C.svg.contains(e))continue;const g=e.closest('[data-id]');if(!g)continue;const id=g.dataset.id;if(!id||ids.includes(id))continue;if(!C.findAny(id))continue;ids.push(id);box.set(id,g.getBoundingClientRect())}
- const inside=(a,b)=>{const A=box.get(a),B=box.get(b);return A.left>=B.left-1&&A.right<=B.right+1&&A.top>=B.top-1&&A.bottom<=B.bottom+1&&A.width*A.height<B.width*B.height*.8};
+ // nur Flächen (Raum, Terrasse, Dach, Freiform, 2D-Fläche, Aussparung) treten zurück – Masse, Achsen, Wände bleiben in ihrer Reihenfolge
+ const flaeche=id=>{const k=C.kindOf(id);return k==='room'||k==='terrasse'||id==='DACH'||/^(FF|ZE|BA)/.test(id)};
+ const inside=(a,b)=>{if(!flaeche(b)||flaeche(a))return false;const A=box.get(a),B=box.get(b);return A.left>=B.left-1&&A.right<=B.right+1&&A.top>=B.top-1&&A.bottom<=B.bottom+1&&A.width*2<=B.width&&A.height*2<=B.height};
  const out=[];for(const id of ids){let i=out.findIndex(r=>inside(id,r));if(i<0)out.push(id);else out.splice(i,0,id)}return out}
 const GRIP='[data-door],[data-grip],[data-ed],[data-sec],[data-hgm],[data-zkk],[data-zknue],.grip,[data-b2ed],[data-bdf],[data-zg],[data-kxbg]';// Griffe gehen vor
 let LAST={x:-99,y:-99,ids:[],tUp:0},PEND=null;const MEMO=new WeakMap();
