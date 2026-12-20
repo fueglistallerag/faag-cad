@@ -127,7 +127,7 @@ function kopf(){if($('#hgz'))return;const u=$('#undo');if(!u)return;
   requestAnimationFrame(()=>{(h.previousElementSibling||h).scrollIntoView({block:'start',behavior:'smooth'});ch.classList.remove('hgblink');void ch.offsetWidth;ch.classList.add('hgblink')});
   const L=origGet()||[],f=L.filter(c=>c[0]==='f').length,w=L.filter(c=>c[0]==='w').length;C.say(`Prüfung: ${f} Fehler, ${w} Warnungen – Liste rechts. Eintrag anklicken zeigt das Bauteil.`)};
  $('#hgmb').onclick=()=>{UI.mk=!UI.mk;saveUI();mkShow()}}
-function mkBtn(){let b=$('#hgmk');const ch=$('#checks');if(!ch)return;if(!b){b=document.createElement('button');b.type='button';b.id='hgmk';b.className='ib';b.onclick=()=>{C.hgMarks();mkBtn()};const h=ch.parentNode.querySelector('#pq')||ch;h.parentNode.insertBefore(b,h)}
+function mkBtn(){let b=$('#hgmarken');const ch=$('#checks');if(!ch)return;if(!b){b=document.createElement('button');b.type='button';b.id='hgmarken';b.className='ib';b.onclick=()=>{C.hgMarks();mkBtn()};const h=ch.parentNode.querySelector('#pq')||ch;h.parentNode.insertBefore(b,h)}
  b.textContent=UI.marks?'Marken im Plan ausblenden':'Marken im Plan einblenden'}
 function zaehler(){const b=$('#hgz');if(!b)return;const L=origGet()||[],f=L.filter(c=>c[0]==='f').length,w=L.filter(c=>c[0]==='w').length;
  b.textContent=(f+w?'⚠ ':'✓ ')+(f+w);b.className='ib'+(f?' hgf':w?' hgw':' hgok')+(UI.marks?'':' hgoff');
@@ -167,7 +167,7 @@ function calcMK(){const M=C.M;C.joints();const DB=.20;
  const sum=rows.reduce((s,r)=>s+r.betrag,0);
  return{F,T,az,rows,G:[...G.values()],sum,ver:C.VER}}
 const css=document.createElement('style');css.textContent=`
-#hgmk{font-size:11px;margin:2px 0 6px}#checks.hgblink{animation:hgbl .5s ease-in-out 3}@keyframes hgbl{0%,100%{background:none}50%{background:#ffe9a8}}#hgz.hgf{color:#fff;background:#d0021b;border-color:#d0021b}#hgz.hgw{color:#fff;background:#f08c00;border-color:#f08c00}#hgz.hgok{color:#2f7d32}#hgz.hgoff{opacity:.55;text-decoration:line-through}
+#hgmarken{font-size:11px;margin:2px 0 6px}#checks.hgblink{animation:hgbl .5s ease-in-out 3}@keyframes hgbl{0%,100%{background:none}50%{background:#ffe9a8}}#hgz.hgf{color:#fff;background:#d0021b;border-color:#d0021b}#hgz.hgw{color:#fff;background:#f08c00;border-color:#f08c00}#hgz.hgok{color:#2f7d32}#hgz.hgoff{opacity:.55;text-decoration:line-through}
 #hgmb.on{background:var(--akz2,#e8f0fe);color:var(--ink,#111);border-color:var(--akzent,#0a84ff)}
 #hgpop{position:absolute;z-index:6;width:300px;max-width:calc(100% - 16px);background:#fff;border:1px solid var(--rand,#ccc);border-radius:10px;box-shadow:0 6px 24px #0003;font-size:12px;line-height:1.35;padding:8px 10px}
 #hgpop .hgph{display:flex;gap:6px;align-items:center;margin-bottom:4px}#hgpop .hgph span{color:#777;flex:1}#hgpop .hgph button{border:0;background:none;font-size:16px;cursor:pointer;line-height:1}

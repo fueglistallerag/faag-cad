@@ -43,11 +43,11 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(await has(cand.r),'Rückgängig: Marke wieder da');
 
  // 3. ein-/ausblenden, nicht auf Blatt/PDF
- await p.click('#hgz');await p.waitForSelector('#hgmk:visible');
+ await p.click('#hgz');await p.waitForSelector('#hgmarken:visible');
  ok(await p.evaluate(()=>!document.body.classList.contains('rbzu')&&document.querySelectorAll('#checks .chk').length>0),'Klick auf den Zähler öffnet die Liste der Meldungen (Christian 20.12.2026)');
- await p.click('#hgmk');await p.waitForFunction(()=>document.querySelectorAll('#svg [data-hgm]').length===0);
+ await p.click('#hgmarken');await p.waitForFunction(()=>document.querySelectorAll('#svg [data-hgm]').length===0);
  ok(true,'Knopf über der Liste blendet die Marken aus');
- await p.click('#hgmk');await p.waitForFunction(()=>document.querySelectorAll('#svg [data-hgm]').length>0);
+ await p.click('#hgmarken');await p.waitForFunction(()=>document.querySelectorAll('#svg [data-hgm]').length>0);
  ok(true,'nochmals blendet sie ein');
  await p.click('#hgz',{modifiers:['Shift']});await p.waitForFunction(()=>document.querySelectorAll('#svg [data-hgm]').length===0);
  await p.click('#hgz',{modifiers:['Shift']});await p.waitForFunction(()=>document.querySelectorAll('#svg [data-hgm]').length>0);ok(true,'Shift+Klick schaltet die Marken');
@@ -60,9 +60,9 @@ const {oeffnen}=require('./hilfe.cjs');
  await p.waitForTimeout(300);
 
  // 4. Mengen/Kosten
- ok(!(await p.evaluate(()=>!!document.querySelector('#hgmk'))),'Feld Mengen/Kosten standardmässig zu');
+ ok(!(await p.evaluate(()=>!!document.querySelector('#hgmarken'))),'Feld Mengen/Kosten standardmässig zu');
  await p.click('#hgmb');await p.waitForTimeout(400);
- const v1=await p.evaluate(()=>({sum:document.querySelector('#hgmk [data-mk="sum"]').textContent,gf:document.querySelector('#hgmk [data-mk="gft"]').textContent,rows:document.querySelectorAll('#hgmk tr[data-key]').length,txt:document.querySelector('#hgmk').textContent}));
+ const v1=await p.evaluate(()=>({sum:document.querySelector('#hgmarken [data-mk="sum"]').textContent,gf:document.querySelector('#hgmarken [data-mk="gft"]').textContent,rows:document.querySelectorAll('#hgmarken tr[data-key]').length,txt:document.querySelector('#hgmarken').textContent}));
  ok(/CHF [\d’']+/.test(v1.sum)&&v1.rows>5,'aufgeklappt: Zahlen da ('+v1.sum+', GF '+v1.gf+' m², '+v1.rows+' Positionen)');
  ok(/HNF/.test(v1.txt)&&/NGF/.test(v1.txt)&&/211/.test(v1.txt)&&/221/.test(v1.txt)&&/Annahme/.test(v1.txt),'SIA 416, BKP und Quelle «Annahme» stehen da');
  await p.screenshot({path:'/tmp/88-mengen.png'});
@@ -74,25 +74,25 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(await p.evaluate(id=>CAD.sel===id,wid.id),'Wand angeklickt');
  const lenSel='#props input[data-k="len"]';const L0=+(await p.inputValue(lenSel));
  await p.fill(lenSel,String(Math.round(L0+50)));await p.press(lenSel,'Enter');
- const v2=await p.evaluate(()=>document.querySelector('#hgmk [data-mk="sum"]').textContent);
+ const v2=await p.evaluate(()=>document.querySelector('#hgmarken [data-mk="sum"]').textContent);
  ok(v2===v1.sum,'direkt danach noch der alte Wert');
  await p.waitForTimeout(1000);
- const v3=await p.evaluate(()=>document.querySelector('#hgmk [data-mk="sum"]').textContent);
+ const v3=await p.evaluate(()=>document.querySelector('#hgmarken [data-mk="sum"]').textContent);
  ok(v3!==v1.sum,'Wand verlängert: nach kurzer Pause neuer Wert: '+v1.sum+' → '+v3);
  // Preis ändern (Projektwert)
- await p.click('#hgmk tr[data-key^="273.0"] td.p');await p.fill('#hgmk tr[data-key^="273.0"] td.p input','2000');await p.press('#hgmk tr[data-key^="273.0"] td.p input','Enter');await p.waitForTimeout(900);
- ok(await p.evaluate(()=>{const t=document.querySelector('#hgmk tr[data-key^="273.0"]');return t&&/Projekt/.test(t.textContent)&&/2’000|2'000/.test(t.textContent)}),'Preis anklicken setzt Projektwert');
+ await p.click('#hgmarken tr[data-key^="273.0"] td.p');await p.fill('#hgmarken tr[data-key^="273.0"] td.p input','2000');await p.press('#hgmarken tr[data-key^="273.0"] td.p input','Enter');await p.waitForTimeout(900);
+ ok(await p.evaluate(()=>{const t=document.querySelector('#hgmarken tr[data-key^="273.0"]');return t&&/Projekt/.test(t.textContent)&&/2’000|2'000/.test(t.textContent)}),'Preis anklicken setzt Projektwert');
  // Export
- const [d1]=await Promise.all([p.waitForEvent('download'),p.click('#hgmk [data-mk="kv"]')]);
+ const [d1]=await Promise.all([p.waitForEvent('download'),p.click('#hgmarken [data-mk="kv"]')]);
  const kv=JSON.parse(require('fs').readFileSync(await d1.path(),'utf8'));
  ok(Array.isArray(kv)&&kv.length>5&&['bkp','text','menge','einheit','preis','betrag'].every(k=>k in kv[0]),'Ins BAUZENTRO-KV: JSON im KV-Format ('+kv.length+' Positionen)');
- const [d2]=await Promise.all([p.waitForEvent('download'),p.click('#hgmk [data-mk="csv"]')]);
+ const [d2]=await Promise.all([p.waitForEvent('download'),p.click('#hgmarken [data-mk="csv"]')]);
  const cs=require('fs').readFileSync(await d2.path(),'utf8');ok(/BKP;Text/.test(cs)&&/HNF/.test(cs),'CSV mit Flächen und BKP');
  // Zustand gemerkt
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('bzcad-hintergrund')).mk===true),'offen gemerkt');
 
  // 5. Ziehen einer Wand: keine Neuberechnung während des Ziehens
- await p.click('#hgmk [data-mk="x"]');await p.waitForTimeout(900);
+ await p.click('#hgmarken [data-mk="x"]');await p.waitForTimeout(900);
  const runs0=await p.evaluate(()=>[CAD.hg.runs,CAD.hg.mruns]);
  const wc=await p.evaluate(({id,t:tt})=>{const wid={t:tt};const C=CAD,I=C.infC.get(id);return C.pt(I,Math.min(I.L-.2,wid.t),0)},{id:wid.id,t:wid.t});
  const a=await S(wc);await p.mouse.move(a[0],a[1]);await p.mouse.down();

@@ -230,7 +230,7 @@ function galDef(n){const S=[];const it=(k,name,sub,svg,pick,edit,on)=>({k,name,s
   S.push({h:'Dachaufbau',items:[['kamin','Kamin'],['lueftung','Lüftung über Dach'],['schacht','Schacht über Dach']].map(([a,l])=>it('da:'+a,l,'',icBt(a),()=>daPick(a))).concat([it('bm:dachfenster','Dachfenster','78/118',icBt('dachfenster'),()=>bmPick('dachfenster'))])});
   return {t:'Dach',S,foot:'Dachform: Klick übernimmt. Dachaufbau/Dachfenster: Klick wählt, dann in den Plan klicken.',btn:[]}}
  if(n==='symbol'){const Y=C.SYMB&&C.SYMB.SYM||{};const gs={};for(const [k,s] of Object.entries(Y))(gs[s.g||'Weitere']=gs[s.g||'Weitere']||[]).push([k,s]);
-  for(const [g,L] of Object.entries(gs))S.push({h:g,items:L.map(([k,s])=>it('sy:'+k,s.n,'',icSym(k),()=>{toPlan();if(C.SYMB.pick)C.SYMB.pick(k);else C.setTool('symbol');C.say(s.n+': in den Plan klicken.')},null,C.tool==='symbol'))});
+  for(const [g,L] of Object.entries(gs))S.push({h:g,items:L.map(([k,s])=>it('sy:'+k,s.n,'',icSym(k),()=>{toPlan();if(C.SYMB.pick)C.SYMB.pick(k);else C.setTool('symbol');C.say(s.n+': in den Plan klicken.')},null,C.tool==='symbol'&&C.zeichnen2d&&C.zeichnen2d.st&&C.zeichnen2d.st.sym===k))});/* nur das gewählte Symbol blau (Christian 20.12.2026) */
   return {t:'Symbol',S,foot:'Klick wählt, dann in den Plan klicken. An der Wand richtet sich das Symbol von selbst aus.',btn:[]}}
  return null}
 function galOpen(n,anchor){const D=galDef(n);if(!D)return;GN=n;GEL=anchor||null;GIT=[];
