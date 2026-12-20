@@ -86,9 +86,10 @@ function vorbereiten(R){const g=GEL().G();let {X,Y,Z}=R;const n0=X.length;if(n0<
  // Raster leicht entzerren (gleichmässige Gitter sind für die Triangulation entartet), ±1 mm
  const IX=P.map(q=>q[3]);// mod:import2
  P=P.map((q,i)=>[+(q[0]+((i*7919)%97/97-.5)*.002).toFixed(3),+(q[1]+((i*104729)%89/89-.5)*.002).toFixed(3),+q[2].toFixed(3)]);
+ let weg=null;for(const f of C.HOOKS.dtmFilter||[]){const r=f(P,IX,R);if(r){P=r.P;if(r.IX)IX.splice(0,IX.length,...r.IX);weg=r.txt;note+=r.txt+' '}}// mod:zoomhoehe Gebäude/Mauern/Ausreisser weg
  // Höhe am Gebäude (Vorschlag für ±0.00): Mittel der nächsten Punkte, gewichtet
  const nn=P.map(q=>[Math.hypot(q[0]-bc[0],q[1]-bc[1]),q[2]]).sort((a,b)=>a[0]-b[0]).slice(0,6);let sw=0,sh=0;for(const [d,z] of nn){const w=1/Math.max(d,.01)**2;sw+=w;sh+=w*z}
- return{P,n0,nCut,s:nCut>LIMIT?s:0,sys,lv,o,neuO,note,ext:[eb[2]-eb[0],eb[3]-eb[1]],zr:[zs[0],zs[2]],hBau:sh/sw,cut:!!cut,fmt:R.fmt,shift,IX/* mod:import2 */}}
+ return{P,n0,nCut,s:nCut>LIMIT?s:0,sys,lv,o,neuO,note,ext:[eb[2]-eb[0],eb[3]-eb[1]],zr:[zs[0],zs[2]],hBau:sh/sw,cut:!!cut,fmt:R.fmt,shift,IX/* mod:import2 */,weg/* mod:zoomhoehe */}}
 
 /* ---------- Dialog ---------- */
 let box=null,CUR=null;
@@ -125,7 +126,7 @@ function uebernehmen(X,{kind='gew',ref,hl=true}={}){if(!X)return'Kein DTM gelese
  for(const f of C.HOOKS.dtmUebernehmen||[])f(X,g,kind);// mod:import2 (Dreiecke aus LandXML)
  g.dtm={name:X.name,fmt:X.fmt,kind,n0:X.n0,n:X.P.length,ext:X.ext,zr:X.zr,sys:X.sys,hl:!!hl,am:new Date().toISOString().slice(0,10)};
  C.commit();
- return'DTM übernommen als '+TN[kind]+': '+X.P.length.toLocaleString('de-CH')+' Punkte (von '+X.n0.toLocaleString('de-CH')+'), Ausdehnung '+f1(X.ext[0])+' × '+f1(X.ext[1])+' m, Höhen '+f2(X.zr[0])+'–'+f2(X.zr[1])+' m ü. M., ±0.00 = '+f2(g.ref)+'. Fassade, Schnitt und 3D zeigen das Terrain.'}
+ return'DTM übernommen als '+TN[kind]+': '+X.P.length.toLocaleString('de-CH')+' Punkte (von '+X.n0.toLocaleString('de-CH')+'), Ausdehnung '+f1(X.ext[0])+' × '+f1(X.ext[1])+' m, Höhen '+f2(X.zr[0])+'–'+f2(X.zr[1])+' m ü. M., ±0.00 = '+f2(g.ref)+'. Fassade, Schnitt und 3D zeigen das Terrain.'+(X.weg?' '+X.weg:'')/* mod:zoomhoehe */}
 // ohne Datei (Befehl, KI, Test): Text direkt
 function ausText(text,name,opt){const R=lesen(text,name||'dtm.xyz');return uebernehmen(Object.assign(vorbereiten(R),{name:name||'dtm.xyz',R}),opt)}// mod:import2 R
 
@@ -135,11 +136,11 @@ function grundLv(){const L=C.M.levels;let b=L[0];for(const l of L)if(Math.abs(l.
 let HLC=null;
 function hoehenlinien(lv){if(C.viewMode!=='plan'||lv!==grundLv())return'';const k=hlKind();if(!k)return'';const t=GEL().tinOf(k),P=t.P,g=GEL().G();if(!t.T.length)return'';
  // Linien in Metern zwischenspeichern, nur Bildschirm neu rechnen
- const H=GEL().footHull(),IN=C.huelleIn?q=>C.huelleIn(q):null,key=t.key+'|'+H.map(q=>q.join(',')).join(';');
+ const H=GEL().footHull(),IN=C.huelleIn?q=>C.huelleIn(q):null,key=t.key+'|'+H.map(q=>q.join(',')).join(';')+(C.zoomhoehe?'|'+C.zoomhoehe.fuesse().length+':'+C.VER:'')/* mod:zoomhoehe */;
  if(!HLC||HLC.key!==key){const seg=[],lab=[];let z0=1e9,z1=-1e9;for(const q of P){z0=Math.min(z0,q[2]);z1=Math.max(z1,q[2])}
   const inH=q=>IN?IN(q):(H.length>2&&inPoly(q,H));
   for(let L=Math.ceil(z0);L<=z1;L+=1){let best=null;for(const [i,j,kk] of t.T){const q=[P[i],P[j],P[kk]],c=[];for(const [a,b] of [[0,1],[1,2],[2,0]]){const A=q[a],B=q[b];if((A[2]<L)!==(B[2]<L)){const s=(L-A[2])/(B[2]-A[2]);c.push([A[0]+(B[0]-A[0])*s,A[1]+(B[1]-A[1])*s])}}
-    if(c.length!==2)continue;const m=[(c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2];if(inH(m))continue;seg.push([c[0],c[1],L%5===0]);const l=Math.hypot(c[1][0]-c[0][0],c[1][1]-c[0][1]);if(!best||l>best.l)best={l,m,L}}
+    if(c.length!==2)continue;for(const [c0,c1] of (C.zhClip?C.zhClip(c[0],c[1]):[c])){/* mod:zoomhoehe an Fassaden abschneiden */const m=[(c0[0]+c1[0])/2,(c0[1]+c1[1])/2];if(!C.zhClip&&inH(m))continue;seg.push([c0,c1,L%5===0]);const l=Math.hypot(c1[0]-c0[0],c1[1]-c0[1]);if(!best||l>best.l)best={l,m,L}}}
    if(best)lab.push(best)}
   HLC={key,seg,lab}}
  const W=C.W2S,fx=v=>v.toFixed(1);let d='',d5='';for(const [a,b,f] of HLC.seg){const A=W(a),B=W(b),s=`M${fx(A[0])} ${fx(A[1])}L${fx(B[0])} ${fx(B[1])}`;if(f)d5+=s;else d+=s}

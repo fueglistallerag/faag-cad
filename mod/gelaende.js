@@ -34,7 +34,7 @@ function tinGrid(c){const P=c.P,T=c.T;if(T.length<64)return;let x0=1e18,y0=1e18,
  const n=Math.ceil(Math.sqrt(T.length/2)),sx=(x1-x0)/n||1,sy=(y1-y0)/n||1,cells=Array.from({length:n*n},()=>[]),ci=(v,a,s)=>Math.max(0,Math.min(n-1,Math.floor((v-a)/s)));
  T.forEach((t,k)=>{const xs=t.map(i=>P[i][0]),ys=t.map(i=>P[i][1]);for(let j=ci(Math.min(...ys),y0,sy);j<=ci(Math.max(...ys),y0,sy);j++)for(let i=ci(Math.min(...xs),x0,sx);i<=ci(Math.max(...xs),x0,sx);i++)cells[j*n+i].push(k)});
  c.B={x0,y0,x1,y1,sx,sy,n,cells,ci}}
-function tinOf(kind){const P=G().tp[kind]||[];const key=tinKey(P);let c=TINC.get(kind);if(c&&c.key===key&&c.P===P)return c;const tr=G().tri;c={key,P,T:tr&&tr.kind===kind&&tr.key===key&&tr.T.length?tr.T:delaunay(P)};/* mod:import2 Dreiecke aus LandXML übernehmen */tinGrid(c);TINC.set(kind,c);return c}
+function tinOf(kind){const P0=G().tp[kind]||[],P=C.terrPts?C.terrPts(kind,P0):P0;/* mod:zoomhoehe ohne Punkte in Gebäuden */const key=tinKey(P);let c=TINC.get(kind);if(c&&c.key===key&&c.P===P)return c;const tr=G().tri;c={key,P,T:tr&&tr.kind===kind&&tr.key===key&&tr.T.length?tr.T:delaunay(P)};/* mod:import2 Dreiecke aus LandXML übernehmen */tinGrid(c);TINC.set(kind,c);return c}
 function hAt(kind,p){const t=tinOf(kind),P=t.P;if(!P.length)return null;if(P.length===1)return P[0][2];
  const B=t.B,TT=B?(p[0]<B.x0||p[0]>B.x1||p[1]<B.y0||p[1]>B.y1?[]:B.cells[B.ci(p[1],B.y0,B.sy)*B.n+B.ci(p[0],B.x0,B.sx)].map(k=>t.T[k])):t.T;// mod:dtm
  for(const [i,j,k] of TT){const a=P[i],b=P[j],c=P[k],D=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(D)<1e-12)continue;
@@ -113,7 +113,7 @@ function contours(kind,step,col,dash){const t=tinOf(kind),P=t.P;if(t.T.length<1)
  let hmin=1e9,hmax=-1e9;P.forEach(p=>{hmin=Math.min(hmin,p[2]);hmax=Math.max(hmax,p[2])});
  for(let L=Math.ceil(hmin/step)*step;L<=hmax;L+=step){let first=null;
   for(const [i,j,k] of t.T){const q=[P[i],P[j],P[k]],cut=[];for(const [a,b] of [[0,1],[1,2],[2,0]]){const A=q[a],B=q[b];if((A[2]<L)!==(B[2]<L)){const s=(L-A[2])/(B[2]-A[2]);cut.push([A[0]+(B[0]-A[0])*s,A[1]+(B[1]-A[1])*s])}}
-   if(cut.length===2){const a=W(cut[0]),b=W(cut[1]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;if(!first||len(sub(cut[1],cut[0]))>first.l)first={l:len(sub(cut[1],cut[0])),p:mul(add(cut[0],cut[1]),.5)}}}
+   if(cut.length===2)for(const [c0,c1] of (C.zhClip?C.zhClip(cut[0],cut[1]):[cut])){/* mod:zoomhoehe an Fassaden abschneiden */const a=W(c0),b=W(c1);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;if(!first||len(sub(c1,c0))>first.l)first={l:len(sub(c1,c0)),p:mul(add(c0,c1),.5)}}}
   if(first&&!seen.has(L)){seen.add(L);const q=W(first.p);lab+=`<text x="${q[0].toFixed(1)}" y="${(q[1]-2).toFixed(1)}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle">${L.toFixed(step<1?1:0)}</text>`}}
  return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${LW(.13)}"${dash?` stroke-dasharray="${dash}"`:''}/>`+lab}
 function dimLine(a,b,txt,col,gi){const A=W(a),B=W(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<4)return'';const ux=dx/L,uy=dy/L,t=Tm(1.2);
@@ -147,7 +147,8 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  // Grenzabstände
  if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
  // Höhenpunkte
- for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length||g.geoImp&&g.geoImp[k]&&g.geoImp[k].n===g.tp[k].length)return;// mod:dtm DTM-Raster nur als Höhenlinien; mod:geometer beide importierten Terrains
+ for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length||g.geoImp&&g.geoImp[k]&&g.geoImp[k].n===g.tp[k].length)return;if(k!=='neu'&&C.zhIn&&C.zhIn(p))return;// mod:zoomhoehe keine Höhenpunkte in Gebäuden
+// mod:dtm DTM-Raster nur als Höhenlinien; mod:geometer beide importierten Terrains
  const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
   o+=`<g data-stp="${k}:${i}"><path d="M${q[0]-r} ${q[1]}h${2*r}M${q[0]} ${q[1]-r}v${2*r}" stroke="${c}" stroke-width="${LW(.25)}"/>${vp?'':`<circle cx="${q[0]}" cy="${q[1]}" r="${r+3}" fill="transparent" class="grip"/>`}<text x="${k==='neu'?q[0]-r-1:q[0]+r+1}" y="${q[1]+(k==='urs'?Fs(1.6)+1:-2)}" text-anchor="${k==='neu'?'end':'start'}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${(k==='neu'?'n ':k==='urs'?'u ':'')+f2(p[2])}</text></g>`});
  // Koten: OK FB EG am Gebäude automatisch, eigene Koten aus dem Terrain

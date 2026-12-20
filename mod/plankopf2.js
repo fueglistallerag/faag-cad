@@ -251,7 +251,7 @@ const RK=[['WA','Wand',()=>tool('wall')],['DR','Tür',()=>tool('tuer')],['WN','F
  ['ST','Treppe',()=>tool('treppe')],['EL','Höhenkote',()=>tool('kote')],['DL','Detaillinie',()=>tool('zeichnen')],['SE','Fang einstellen',()=>tool('hilfsl')],['DE','Löschen',()=>{const ids=selIds();if(!ids.length)return C.say('Nichts gewählt.');ids.forEach(C.del);C.sel=null;C.hl.clear();C.commit()}],
  ['SC','Schnitt',()=>tool('schnitt')],['KS','Kurzbefehle',()=>C.say(kurzText())]];
 function vis(){const s=$('#vtpl');if(s){s.value='!e';s.dispatchEvent(new Event('change',{bubbles:true}))}else C.say('Darstellungen: Statusleiste unten › «Darstellung».')}/* mod:aufr */
-function zoomAll(){if(C.viewMode==='layout'){C.LPV.fit=false;C.renderPlan()}else{C.fitPlan();C.renderPlan()}}
+function zoomAll(){if(C.allesZeigen)return C.allesZeigen();/* mod:zoomhoehe */if(C.viewMode==='layout'){C.LPV.fit=false;C.renderPlan()}else{C.fitPlan();C.renderPlan()}}
 const kurzText=()=>'Revit-Kürzel (zwei Tasten kurz nacheinander): '+RK.filter((x,i)=>RK.findIndex(y=>y[1]===x[1])===i).map(x=>x[0]+' '+x[1]).join(' · ');
 C.revitKuerzel=RK.map(x=>[x[0],x[1]]);
 let KB={k:'',t:0};
