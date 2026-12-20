@@ -105,18 +105,18 @@ C.allesZeigen=allesZeigen;
 // Doppelklick mit dem Mausrad im 2D (im 3D: mod:zeichnen3d)
 let MID=null;
 window.addEventListener('pointerdown',e=>{if(e.button!==1||!C.svg||!C.svg.contains(e.target))return;const now=performance.now();
- if(MID&&now-MID.t<500&&Math.hypot(e.clientX-MID.x,e.clientY-MID.y)<6){MID=null;e.preventDefault();e.stopImmediatePropagation();C.panSt=null;allesZeigen();return}
+ if(MID&&now-MID.t<500&&Math.hypot(e.clientX-MID.x,e.clientY-MID.y)<6){MID=null;e.preventDefault();e.stopImmediatePropagation();C.panSt=null;(C.allesZeigen||allesZeigen)();/* mod:unterlage3 mit Unterlagen */return}
  MID={t:now,x:e.clientX,y:e.clientY}},true);
 window.addEventListener('mousedown',e=>{if(e.button===1&&C.svg&&C.svg.contains(e.target))e.preventDefault()},true);// kein Auto-Scroll
 // Pos1 (Home)
-H.keys.push((e,k)=>{if(k!=='home'||e.ctrlKey||e.metaKey||e.altKey)return false;const t=e.target;if(t&&(t.isContentEditable||(t.matches&&t.matches('input,select,textarea'))))return false;e.preventDefault();allesZeigen();return true});
+H.keys.push((e,k)=>{if(k!=='home'||e.ctrlKey||e.metaKey||e.altKey)return false;const t=e.target;if(t&&(t.isContentEditable||(t.matches&&t.matches('input,select,textarea'))))return false;e.preventDefault();(C.allesZeigen||allesZeigen)();/* mod:unterlage3 */return true});
 // Knopf «Alles» in der Statusleiste neben dem Massstab
 const IC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>';
 function knopf(){const g=document.querySelector('#stbar [data-stg="sc"]');if(!g||g.querySelector('#zhAlles'))return;const b=document.createElement('button');b.type='button';b.id='zhAlles';b.className='stb';
  b.title='Alles zeigen: ganzes Modell ins Bild (Pos1 oder Doppelklick aufs Mausrad)';b.innerHTML=IC+'<span>Alles</span>';
- b.addEventListener('click',e=>{e.stopPropagation();allesZeigen()});g.appendChild(b)}
+ b.addEventListener('click',e=>{e.stopPropagation();(C.allesZeigen||allesZeigen)()/* mod:unterlage3 */});g.appendChild(b)}
 H.refresh.push(knopf);H.start.push(()=>setTimeout(knopf,0));
-H.commands.push(s=>{if(/^(alles zeigen|zoom (alles|grenzen|extents?)|ganzes modell( zeigen)?|alles ins bild)$/.test(s)){setTimeout(allesZeigen,0);return'Alles zeigen.'}return null});
+H.commands.push(s=>{if(/^(alles zeigen|zoom (alles|grenzen|extents?)|ganzes modell( zeigen)?|alles ins bild)$/.test(s)){setTimeout(()=>(C.allesZeigen||allesZeigen)(),0);/* mod:unterlage3 */return'Alles zeigen.'}return null});
 
 /* =================================================================== Schnittstelle */
 C.zoomhoehe={fuesse,imGebaeude,clip,terrPts,importFilter,allesZeigen};

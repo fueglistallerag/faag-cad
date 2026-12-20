@@ -37,7 +37,9 @@ function load(){try{const s=localStorage.getItem(KEY);if(s)UL=JSON.parse(s)||{}}
  for(const k in UL)for(const u of UL[k]){if(u.kind==='img'&&u.img&&String(u.img.src).startsWith('idb:')){u.img.src=null;
    idbDo('readonly',st=>st.get(u.id)).then(v=>{if(!v)return;u.img.src=v;u._idb=imgKey(u);prep(u);C.renderPlan()}).catch(()=>{})}
   else prep(u)}}
-function prep(u){if(u.kind==='img'&&u.img&&u.img.src&&!u._url){if(BLOBIMG===false){u._url=u.img.src;return}try{const b=dataBlob(u.img.src);u._url=URL.createObjectURL(b)}catch(e){u._url=u.img.src}
+function prep(u){if(u.kind==='img'&&u.img&&u.img.src&&!u._url){if(BLOBIMG===false){u._url=u.img.src;return}
+ if(u.img.src.length>3e5){if(u._pend)return;u._pend=1;const s0=u.img.src;fetch(s0).then(r=>r.blob()).then(b=>{u._pend=0;if(u.img.src!==s0)return;u._url=URL.createObjectURL(b);if(BLOBIMG===null)blobCheck(u._url);C.renderPlan()}).catch(()=>{u._pend=0;u._url=u.img.src;C.renderPlan()});return}// mod:unterlage3 grosses Bild ohne Hänger (atob blockierte beim Start)
+ try{const b=dataBlob(u.img.src);u._url=URL.createObjectURL(b)}catch(e){u._url=u.img.src}
  if(BLOBIMG===null&&u._url.startsWith('blob:'))blobCheck(u._url)}}
 // mod:importe – zeigt der Browser blob:-Bilder nicht (Artifact-Sandbox, CSP img-src), data:-Adressen nehmen
 let BLOBIMG=null,BLOBT=null;
@@ -122,6 +124,7 @@ async function loadFile(file){
  const base={id:'U'+Date.now().toString(36)+Math.floor(Math.random()*1e4),lv:C.M.cur,name,vis:true,lock:false,op:.5,s:1,r:0,t:[0,0]};
  let step='';
  try{
+  if(ext==='dxf'&&C.ul3&&await C.ul3.nimmt(file,ext))return busy(),C.ul3.laden(file,base);// mod:unterlage3 Geometerplan (LV95) und grosse DXF: in Stücken lesen
   if((ext==='dxf'||ext==='dwg')&&C.DWGIMP)return C.DWGIMP.laden(file,base);// mod:dwgimport – DXF/DWG fremder Büros: Plan übernehmen
   if(ext==='dwg')return busy(),C.say(`«${esc(name)}» ist eine DWG-Datei. DWG kann der Browser nicht lesen – bitte im CAD als **DXF** (oder als PDF) exportieren und dann laden.`);
   if(['rvt','rfa','pln','pla','tpl','ifc','ifczip'].includes(ext)){busy();if(ext==='ifc'&&C.importe&&C.importe.oeffnen)return C.importe.oeffnen(file);return C.say(C.importe&&C.importe.hinweis?C.importe.hinweis(ext):'Revit/Archicad: bitte als IFC exportieren und über «IFC übernehmen» laden.')}
@@ -212,7 +215,7 @@ function pdfLib(){if(PDFL)return PDFL;return PDFL=(async()=>{const m=await withT
 const PT=.0254/72;// 1 pt in Metern auf Papier
 async function pdfPage(u,n){const doc=pdfDoc[u.id];if(!doc)return false;const pg=await doc.getPage(n);const v0=pg.getViewport({scale:1});const k=Math.min(4,3000/Math.max(v0.width,v0.height));const vp=pg.getViewport({scale:k});
  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
- const src=c.toDataURL('image/png');if(u._url&&u._url.startsWith('blob:'))URL.revokeObjectURL(u._url);u._url=null;u.img={src,w:c.width,h:c.height};u.page=n;u.pk=k;
+ const blob=await new Promise(r=>c.toBlob?c.toBlob(r,'image/png'):r(null));/* mod:unterlage3 toBlob kodiert im Hintergrund (toDataURL blockierte bei A0 > 300 ms) */const src=blob?await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(blob)}):c.toDataURL('image/png');if(u._url&&u._url.startsWith('blob:'))URL.revokeObjectURL(u._url);u._url=blob&&BLOBIMG!==false?URL.createObjectURL(blob):null;u.img={src,w:c.width,h:c.height};if(u._url&&BLOBIMG===null)blobCheck(u._url);u.page=n;u.pk=k;
  // Texte der Seite: Massstab («M 1:100») und Raumnamen für die Erkennung
  u._texts=[];if(u.calSrc!=='hand')u.calSrc='';try{const tc=await pg.getTextContent();u._texts=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.str.trim(),ip:vp.convertToViewportPoint(i.transform[4],i.transform[5])}));
   const m=globalThis.BZERK&&BZERK.massstabAusText(tc.items.map(i=>i.str).join(' '));if(m&&u.calSrc!=='hand'){u.msst=m;u.calSrc='text'}u._stamps=C.ul2?C.ul2.stempelAusPdf(tc.items,vp):null/* mod:unterlage2 Raumnamen und Flächen */}catch(e){}
@@ -222,7 +225,7 @@ async function pdfPage(u,n){const doc=pdfDoc[u.id];if(!doc)return false;const pg
 function underSvg(lv){
  let o='';
  for(const u of UL[lv]||[]){if(!u.vis)continue;const m=scrMatrix(u).map(x=>+x.toFixed(4)).join(' ');
-  if(u.kind==='img'&&u.img&&(u._url||u.img.src))o+=`<image data-ul="${u.id}" href="${u._url||u.img.src}" width="${u.img.w}" height="${u.img.h}" preserveAspectRatio="none" transform="matrix(${m})" opacity="${u.op}" pointer-events="none"/>`;
+  if(u.kind==='img'&&u.img&&(u._url||(u.img.src&&(u.img.src.length<3e5||BLOBIMG===false))))/* mod:unterlage3 grosse data:-Adresse nicht bei jedem Zeichnen */o+=`<image data-ul="${u.id}" href="${u._url||u.img.src}" width="${u.img.w}" height="${u.img.h}" preserveAspectRatio="none" transform="matrix(${m})" opacity="${u.op}" pointer-events="none"/>`;
   else if(u.kind==='dxf'){const by={};for(const e of u.dxf.ents){if(e.x||!u.dxf.layers[e.l]||!u.dxf.layers[e.l].on)continue;let d='M'+e.p.map(p=>p[0].toFixed(3)+' '+p[1].toFixed(3)).join('L');if(e.c)d+='Z';by[e.l]=(by[e.l]||'')+d}
    o+=`<g data-ul="${u.id}" transform="matrix(${m})" fill="none" stroke="${act===u.id&&C.tool==='unterlage'?'#3b6fb6':'#5a6b80'}" stroke-width="1" opacity="${Math.min(1,u.op+.25)}" pointer-events="none">`+Object.entries(by).map(([l,d])=>`<path data-lay="${esc(l)}" d="${d}" vector-effect="non-scaling-stroke"/>`).join('')+'</g>';
    for(const e of u.dxf.ents){if(!e.x||!u.dxf.layers[e.l]||!u.dxf.layers[e.l].on)continue;const fs=e.h*u.s*C.pv.s;if(fs<3)continue;const c=C.W2S(F2M(u,e.p[0]));
@@ -312,10 +315,10 @@ function panel(){
   if(mode==='mass')h+=pts.length<2?`<div class="det"><b>Massstab korrigieren</b><br><small>Zwei Punkte mit bekannter Länge anklicken (${pts.length}/2). Esc bricht ab.</small></div>`:`<div class="det"><b>Massstab korrigieren</b><div class="r">Länge <input type="number" id="ul_len" step="0.01" value="${r2(len(sub(pts[1],pts[0])))}"> m <button data-u="len" class="go">OK</button></div></div>`;
   if(mode==='move')h+=`<div class="det"><b>Verschieben</b><br><small>${pts.length?'Zielpunkt im Plan anklicken (fängt auf Wände).':'Bezugspunkt auf der Unterlage anklicken.'} Esc bricht ab.</small></div>`;
   if(mode==='rot')h+=`<div class="det"><b>Ausrichten</b><br><small>Zwei Punkte auf einer Linie der Unterlage anklicken – die Linie wird waagrecht bzw. senkrecht. Esc bricht ab.</small></div>`;
-  if(u.kind==='dxf'&&u.dwg&&C.DWGIMP)h+=C.DWGIMP.panel(u);/* mod:dwgimport */else if(u.kind==='dxf'){h+=`<details style="margin-top:4px"><summary>Layer</summary><div class="ly">`+Object.entries(u.dxf.layers).sort().map(([k,l])=>`<label><input type="checkbox" data-lay="${esc(k)}" ${l.on?'checked':''}> ${esc(k)} <small>${l.n}</small></label>`).join('')+'</div></details>'}
+  if(u.g3&&C.ul3)h+=C.ul3.panel(u);/* mod:unterlage3 */else if(u.kind==='dxf'&&u.dwg&&C.DWGIMP)h+=C.DWGIMP.panel(u);/* mod:dwgimport */else if(u.kind==='dxf'){h+=`<details style="margin-top:4px"><summary>Layer</summary><div class="ly">`+Object.entries(u.dxf.layers).sort().map(([k,l])=>`<label><input type="checkbox" data-lay="${esc(k)}" ${l.on?'checked':''}> ${esc(k)} <small>${l.n}</small></label>`).join('')+'</div></details>'}
   if(det&&det.uid===u.id){const c=cnt(),nr=(det.stamps||[]).filter(t=>t.fl).length;h+=`<div class="det"><b>Erkannt:</b> ${c.w} Wände (${c.aw} Aussen, ${c.iw} Innen), ${c.o} Öffnungen (${c.f} Fenster, ${c.t} Türen)${c.s?', '+c.s+' Treppen':''}${nr?`, ${nr} Raumnamen aus dem Plan`:''}`+(det.ki?' <small>· mit KI</small>':'')+
    (det.src==='bild'?`<div id="ul_info"><small>${(det.info||[]).map(esc).join('. ')}${c.un?`<br><span class="warn">${c.un} unsicher (rot gestrichelt) – nach dem Übernehmen mit «?» markiert.</span>`:''}</small></div>`:(det.dwg&&C.DWGIMP?C.DWGIMP.detHtml(det):/* mod:dwgimport */'')+`<div class="r">Aussenwände <select id="ul_aw">${Object.keys(C.WT).filter(k=>k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.aw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.aw?'selected':''}>nach Stärke</option></select></div><div class="r">Innenwände <select id="ul_iw">${Object.keys(C.WT).filter(k=>!k.startsWith('AW')).map(k=>`<option value="${k}" ${OPT.iw===k?'selected':''}>${C.WT[k].kurz}</option>`).join('')}<option value="" ${!OPT.iw?'selected':''}>nach Stärke</option></select></div>`)+`<div class="r"><button data-u="ok" class="go">Übernehmen</button><button data-u="weg">Verwerfen</button></div><small>Orange = Aussenwand, blau = Innenwand, grün = Öffnung. Korrekturen: Rechtsklick auf den Plan.</small></div>`}
-  h+=`<div class="r" style="margin-top:6px"><button data-u="erk" class="kl" title="Erkennt Wände, Türen und Fenster nochmals (z.B. nach dem Hinzoomen auf einen anderen Plan des Blatts).">${det&&det.uid===u.id?'Nochmals erkennen':'Wände erkennen'}</button></div>`;
+  if(!u.g3)/* mod:unterlage3 Geometerplan: keine Wanderkennung */h+=`<div class="r" style="margin-top:6px"><button data-u="erk" class="kl" title="Erkennt Wände, Türen und Fenster nochmals (z.B. nach dem Hinzoomen auf einen anderen Plan des Blatts).">${det&&det.uid===u.id?'Nochmals erkennen':'Wände erkennen'}</button></div>`;
  }
  if(box._h!==h){box.innerHTML=h;box._h=h}// nur neu aufbauen, wenn sich etwas ändert (sonst geht ein Klick verloren)
 }
@@ -482,9 +485,9 @@ async function erkennenBild(u){const t0=Date.now();
  let R,ras;try{ras=await raster(u)}catch(e){busy();return 'Der Plan liess sich nicht lesen ('+esc(String(e&&e.message||e).slice(0,80))+').'}
  const known=u.cal&&u.calSrc!=='annahme';let mpp=known?u.s/ras.r:null;
  busy(`Erkenne Wände, Türen und Fenster (${ras.w}×${ras.h} Punkte) …`);await new Promise(r=>setTimeout(r,30));
- R=BZERK.ausBild(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp,dpi:ras.dpi});
+ const AB=C.ul3&&C.ul3.ausBild||((...a)=>BZERK.ausBild(...a));/* mod:unterlage3 Erkennung im Worker, Seite bleibt bedienbar */R=await AB(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp,dpi:ras.dpi});
  // PDF ohne Massstabstext: die angenommenen 1:100 nur nehmen, wenn die Wandstärken keinen Normmassstab ergeben
- if(!R.mpp&&u.calSrc==='annahme'){mpp=u.s/ras.r;R=BZERK.ausBild(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp,dpi:ras.dpi});R.msg.push('Massstab 1:'+u.msst+' angenommen.')}
+ if(!R.mpp&&u.calSrc==='annahme'){mpp=u.s/ras.r;R=await AB(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp,dpi:ras.dpi});R.msg.push('Massstab 1:'+u.msst+' angenommen.')}
  busy();
  if(!R.mpp){return R.msg.join(' ')}
  const c0=F2M(u,[(ras.b[0]+ras.b[2])/2,-(ras.b[1]+ras.b[3])/2]);
@@ -648,4 +651,4 @@ C.TOOLDEFS.push({name:'unterlage',description:'Unterlage (alter Plan als DXF/PDF
   if(a.aktion==='erkennen')return ok(await erkennen(u));if(a.aktion==='uebernehmen'){if(!det)await erkennen(u);return ok(uebernehmen())}
   return ok(commands({aus:'unterlage aus',ein:'unterlage ein',sperren:'unterlage sperren',loeschen:'unterlage löschen'}[a.aktion])||'ok')}});
 // für Tests und andere Erweiterungen
-window.UNTERLAGE={_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf,/* mod:dwgimport */add:u=>{place(u);add1(u)},modelBox,korr,sperren,msst,neu,shiftDet,versatz,set mode(v){mode=v;pts=[]},setDet:d=>{det=d;panel();C.renderPlan()},panel:()=>panel(),busy,refine,band,stack,rectAt,rooms,fitTo};
+window.UNTERLAGE={save,laden:f=>loadFile(f),/* mod:unterlage3 */_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf,/* mod:dwgimport */add:u=>{place(u);add1(u)},modelBox,korr,sperren,msst,neu,shiftDet,versatz,set mode(v){mode=v;pts=[]},setDet:d=>{det=d;panel();C.renderPlan()},panel:()=>panel(),busy,refine,band,stack,rectAt,rooms,fitTo};

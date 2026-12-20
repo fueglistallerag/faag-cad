@@ -86,3 +86,4 @@ import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzelle
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './zoomhoehe.js';// mod:zoomhoehe Alles zeigen (Pos1, Rad 2×, Knopf «Alles»), Höhenlinien ohne Gebäude (Clip, TIN ohne Gebäudepunkte, Import-Filter)
 import './bzserver.js';// mod:bzserver im BAUZENTRO unter /cad: KI-Bild, Plan-Erkennung über BAUZENTRO, Projektdaten und Benutzer aus der Anmeldung
+import './unterlage3.js';// mod:unterlage3 Geometerplan als Basis (LV95 lagerichtig, AV-Layer), grosse Unterlagen ohne Hänger, Zoom/Alles zeigen mit Unterlagen, an Linie ausrichten, 2-Punkt-Einpassen, Baulinie, Start-Hinweis

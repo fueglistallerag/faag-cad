@@ -77,3 +77,6 @@ Export-Menü: Knopf in `#expm` einfügen.
 - Deutsch (Schweiz), «ss», Schweizer Normen (SIA, BauG/BauV AG, VKF). Bedienung ohne Schulung verständlich.
 - Kern nur ändern, wo ein Haken nicht reicht; dann klein und mit Kommentar `// mod:<name>`.
 - Tests: `tests/NN-name.cjs` mit `tests/hilfe.cjs`, alle: `sh tests/alle.sh`.
+Geometerplan/grosse Unterlagen (mod/unterlage3.js): `C.ul3` – `laden(file,base)` (DXF in Stücken, LV95 lagerichtig über `C.geo`), `avKat(layer)` (GEOBAU-DXF 01ttg → Art),
+`ausrichten(winkelLinie,winkelZiel)` (Unterlagen/Umgebung drehen, `M.gel.rot`), `fitAnwenden(u,a1,b1,a2,b2)`, `baulPruef()` (`M.baul` Baulinien/Abstandslinien), `ausBild` (Wanderkennung im Worker),
+`gesamtBox()`/`zMin()` (Zoom-Grenzen; `C.allesZeigen` nimmt sichtbare Unterlagen mit). Unterlage mit `u.g3` = Geometerplan (Daten kompakt in IndexedDB `bzcad-unterlage3`, Bild in Bildschirmauflösung).
