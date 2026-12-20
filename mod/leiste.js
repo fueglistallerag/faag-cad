@@ -16,7 +16,7 @@ const KEY='bzcad-leiste';
 
 /* ---------- Standard der Leiste ---------- */
 const DEF=['t:messen','t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol','t:refl'];// mod:bedienung2 Messen vorne
-const DEFHID=['pb:tm:vf','t:einbau','x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
+const DEFHID=['pb:tm:vf','t:einbau','t:gelaender'/* mod:gelaender unter Bauteil ▾ */,'x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
 const GAL={'t:wall':'wand','t:fenster':'fenster','t:tuer':'tuer','t:bauteil':'bauteil','pb:r:':'dach','t:symbol':'symbol'};
 let CFG=null;// {o:[Schlüssel in Reihenfolge], h:[ausgeblendet]}
 function cfgLoad(){try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&Array.isArray(c.o)&&Array.isArray(c.h))return c}catch(e){}return{o:DEF.concat(DEFHID),h:DEFHID.slice()}}
@@ -219,6 +219,7 @@ function galDef(n){const S=[];const it=(k,name,sub,svg,pick,edit,on)=>({k,name,s
   return {t:'Wand',S,foot:'Klick wählt den Wandtyp. Doppelklick oder ✎: Aufbau im Dialog Bauteiltypen.',btn:[['Bauteiltypen …',()=>C.typen&&C.typen.open&&C.typen.open(C.wtype)]]}}
  if(n==='bauteil'){const B=[['stuetze','Stütze eckig','25/25'],['stuetze_r','Stütze rund','Ø 30'],['unterzug','Unterzug','25/40'],['aussp','Aussparung','Schacht'],['sonder','Sonderbauteil','Körper'],['kamin','Dachaufbau','Kamin, Lüftung'],['dachfenster','Dachfenster','78/118']];
   S.push({h:'Rohbau',items:B.map(([m,nm,sb])=>it('bm:'+m,nm,sb,icBt(m),()=>bmPick(m),null,false))});
+  S.push({h:'Absturzsicherung',items:[it('t:gelaender','Geländer','Staketen / Glas, SIA 358',SV('<path d="M6 14h52M6 38h52"/><path d="M8 14v24M56 14v24" stroke-width="2"/><path d="M14 16v22M20 16v22M26 16v22M32 16v22M38 16v22M44 16v22M50 16v22" stroke-width=".8"/>'),()=>{toPlan();C.setTool('gelaender')},null,C.tool==='gelaender')]});// mod:gelaender
   const E=EA().CAT||[];const ea=(id,name,sub)=>it('ea:'+id,name,sub,icEa(id),()=>eaPick(id),null,false);
   const nm=id=>(E.find(c=>c.id===id)||{}).name||id;
   S.push({h:'Einbauteile',items:[['bk_wand','Briefkasten eingelassen'],['bk_frei','Briefkasten freistehend'],['gt_sek','Garagentor'],['ht_st','Haustür mit Seitenteil'],['kf_ls','Kellerfenster'],['lg','Lüftungsgitter'],['kb','Kernbohrung'],['ni',null],['db',null],['gb','Glasbausteine']].filter(([id])=>E.some(c=>c.id===id)).map(([id,l])=>ea(id,l||nm(id),''))});
