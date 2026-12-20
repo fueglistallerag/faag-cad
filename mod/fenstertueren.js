@@ -142,13 +142,13 @@ function doorSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const n=I
  let s=`<polygon data-id="${x.id}" points="${C.PL([Q(lo,I.d[0]),Q(hi,I.d[0]),Q(hi,I.d[n]),Q(lo,I.d[n])])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
  const g=x.swing==='out'?-1:1,f=g>0?I.d[0]:I.d[n],fo=g>0?I.d[n]:I.d[0],zf=Math.min(+T.zf,x.w/4),bl=+T.blatt||.04,hs=x.hinge==='r'?hi:lo,os=x.hinge==='r'?lo:hi,k=x.hinge==='r'?-1:1;
  s+=L([lo,I.d[0]],[lo,I.d[n]],lw(.25))+L([hi,I.d[0]],[hi,I.d[n]],lw(.25));
- const wl=Math.max(.2,x.w-2*zf+(big?.024:0)),ht=hs+k*(big?zf-.012:zf),d0=big?f+g*.012:f;
+ const wl=Math.max(.2,big?x.w-.028:x.w-2*zf),ht=hs+k*(big?.012:zf),d0=big?f+g*.012:f;// mod:zargeklick Türblatt im Falz (Aufschlagseite)
  if(big){// Stahlzarge (Umfassungszarge): Spiegel auf beiden Wandseiten, Falz für das flächenbündige Türblatt
-  for(const [t0,kk] of [[lo,1],[hi,-1]])s+=P([[t0-kk*.025,f+g*.012],[t0+kk*zf,f+g*.012],[t0+kk*zf,f-g*(bl+.004)],[t0+kk*.012,f-g*(bl+.004)],[t0+kk*.012,fo-g*.012],[t0-kk*.025,fo-g*.012],[t0-kk*.025,fo],[t0,fo],[t0,f],[t0-kk*.025,f]],'#fff',lw(.18),' data-ft="zarge"');
+  for(const [t0,kk] of [[lo,1],[hi,-1]])s+=P([[t0-kk*.025,f+g*.012],[t0+kk*.012,f+g*.012],[t0+kk*.012,f-g*(bl+.004)],[t0+kk*zf,f-g*(bl+.004)],[t0+kk*zf,fo-g*.012],/* mod:zargeklick Falz (schmale Seite) auf der Aufschlagseite */[t0-kk*.025,fo-g*.012],[t0-kk*.025,fo],[t0,fo],[t0,f],[t0-kk*.025,f]],'#fff',lw(.18),' data-ft="zarge"');
   s+=P([[ht,d0],[ht+k*bl,d0],[ht+k*bl,d0+g*wl],[ht,d0+g*wl]],'#fff',lw(.25),' data-ft="blatt"');
   s+=L([lo+zf,f],[hi-zf,f],lw(.13))}
  else s+=L([ht,d0],[ht,d0+g*wl],lw(.35));
- const h0=Q(ht,d0),leaf=Q(ht,d0+g*wl),o0=Q(os-k*(big?zf-.012:zf),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
+ const h0=Q(ht,d0),leaf=Q(ht,d0+g*wl),o0=Q(os-k*(big?.012:zf),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
  s+=`<path data-ft="bogen" d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
  // Mass als Bruch auf der Aufschlagseite: Mauerlicht (ML) oder lichter Durchgang (LD)
  const fs=C.T(2.0);if(fs>=5){const mb=x.mb||T.mb,L2=mb==='ld'?ld(x,T):{w:x.w,h:x.h},c=C.W2S(Q(x.t,f+g*C.pm(big?5.4:4.5)));
