@@ -47,23 +47,23 @@ try{
 
  /* ---------- 2. Fenster: Flügel aus der Breite ---------- */
  await p.click('[data-pb="l:EG"]');await W(300);
- // längste Wand mit einem Fenster: Fenster F… mit Platz für 3.60 m
+ // längste Wand mit einem Fenster: Fenster F… mit Platz für 3.30 m
  const fid=await ev(()=>{CAD.joints();let best=null;for(const o of CAD.M.open){if(o.kind!=='fenster'||o.oa==='s'||o.tpl==='HS300'||o.oa==='fest')continue;const w=CAD.M.walls.find(w=>w.id===o.wall);if(!w||w.lv!=='EG')continue;const L=CAD.info(w).L;if(!best||L>best.L)best={id:o.id,L}}return best.id});
  const Fo=()=>ev(id=>JSON.parse(JSON.stringify(CAD.M.open.find(o=>o.id===id))),fid);
  const fpos=async()=>{const q=await ev(id=>{const o=CAD.M.open.find(o=>o.id===id),w=CAD.M.walls.find(w=>w.id===o.wall);CAD.joints();const I=CAD.infC.get(w.id),c=CAD.pt(I,o.t,0);CAD.pv.cx=c[0];CAD.pv.cy=c[1];CAD.pv.s=55;CAD.renderPlan();const pp=CAD.pt(I,o.t,(I.d[0]+I.d[I.ly.length])/2);return pp},fid);return S(...q)};
  await p.mouse.click(box.x+4,box.y+box.height-4);await p.keyboard.press('Escape');
  const setW=async cm=>{await p.mouse.dblclick(...await fpos());await W(200);await p.fill('#fmQuick input[data-f="w"]',String(cm));await p.keyboard.press('Enter');await W(200)};
  await setW(240);let f=await Fo();ok(Math.abs(f.w-2.4)<1e-6&&f.fl===2&&!f.flFix,'Breite 2.40 m → 2 Flügel (auto)');
- await setW(360);f=await Fo();ok(Math.abs(f.w-3.6)<1e-6&&f.fl===3,'Breite 3.60 m → 3 Flügel');
+ await setW(330);f=await Fo();ok(Math.abs(f.w-3.3)<1e-6&&f.fl===3,'Breite 3.30 m → 3 Flügel (Fenster bleibt zwischen den Wänden, mod:masse2)');
  await setW(110);f=await Fo();ok(f.fl===1,'Breite 1.10 m → 1 Flügel');
- await setW(360);
+ await setW(330);
  // von Hand 4 im Schnellfeld → fix
  await p.mouse.dblclick(...await fpos());await W(200);
  ok(await p.locator('#fmQuick [data-g="rff"] button',{hasText:/^4$/}).isVisible(),'Schnellfeld: Flügel auto/1/2/3/4');
  await p.locator('#fmQuick [data-g="rff"] button',{hasText:/^4$/}).click();await W(100);await p.keyboard.press('Enter');await W(200);
  f=await Fo();ok(f.fl===4&&f.flFix===1,'von Hand 4 Flügel (fix)');
  await setW(240);f=await Fo();ok(f.fl===4,'fix: Breite 2.40 m lässt 4 Flügel');
- await setW(360);
+ await setW(330);
  // Rechtsklick › Flügel › Festteil links
  await p.mouse.click(...await fpos(),{button:'right'});await W(200);
  ok(/Flügel: 4/.test(await ev(()=>document.querySelector('#kxMenu').innerText)),'Rechtsklick zeigt «Flügel: 4»');
@@ -72,7 +72,7 @@ try{
  f=await Fo();ok(f.fest==='l'&&f.fl===4,'Festteil links');
  // Rechtsklick › automatisch
  await p.mouse.click(...await fpos(),{button:'right'});await W(200);await p.locator('#kxMenu .it',{hasText:'Flügel'}).first().click();await W(150);
- await p.locator('#kxMenu .it',{hasText:'automatisch'}).click();await W(200);f=await Fo();ok(f.fl===3&&!f.flFix,'Rechtsklick «automatisch»: wieder 3 Flügel aus 3.60 m');
+ await p.locator('#kxMenu .it',{hasText:'automatisch'}).click();await W(200);f=await Fo();ok(f.fl===3&&!f.flFix,'Rechtsklick «automatisch»: wieder 3 Flügel aus 3.30 m');
  // Darstellung: Grundriss 1:50 (Aufschlag je Flügel ohne Festteil), Fassade, 3D-Pfosten, Fensterliste
  await ev(id=>{const o=CAD.M.open.find(o=>o.id===id);o.fl=4;o.flFix=1;o.fest='r';o.oa='dk';CAD.commit()},fid);
  const sym=await ev(id=>{CAD.setScale(50);CAD.renderPlan();return CAD.fenstermenu.flOf(CAD.M.open.find(o=>o.id===id))},fid);ok(sym===4,'Grundriss: 4 Flügel');

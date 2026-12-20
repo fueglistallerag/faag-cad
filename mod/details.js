@@ -14,7 +14,7 @@ H.start.push(()=>{dets();abws()});
 C.abwApp=()=>APP;C.abwWalls=a=>abwWalls(a);C.abwOf=id=>abwOf(id);C.abwCur=()=>CURA;H.abwGeo=H.abwGeo||[];// mod:mengen Plattenflächen in der Abwicklung
 
 /* ---------- Büro-Detailarchiv (aus /mnt/project-files/cad/detailbibliothek, Bilder bleiben dort) ---------- */
-const KAT={S:'Sockel und Erdreich',W:'Schwelle, Hebeschiebetür, Eingang',F:'Fensterbank und Fensterbrüstung',T:'Sturz und Storen',B:'Balkon und Kragplatte',G:'Brüstung und Geländer',A:'Flachdachrand und Attika',D:'Schrägdach: Traufe, First, Ortgang',L:'Lukarne und Dacheinschnitt',X:'Decke und Wand (Auflager, Deckenstirn)',E:'Garage, Einstellhalle, unbeheizt',H:'Holzbau-Anbau am Bestand'};
+const KAT={S:'Sockel und Erdreich',W:'Schwelle, Hebeschiebefenster, Eingang',F:'Fensterbank und Fensterbrüstung',T:'Sturz und Storen',B:'Balkon und Kragplatte',G:'Brüstung und Geländer',A:'Flachdachrand und Attika',D:'Schrägdach: Traufe, First, Ortgang',L:'Lukarne und Dacheinschnitt',X:'Decke und Wand (Auflager, Deckenstirn)',E:'Garage, Einstellhalle, unbeheizt',H:'Holzbau-Anbau am Bestand'};
 const ARCH={S:['Sockel Eingang überdacht, XPS 30','Sockel Eingang mit Treppe, Kapillarschnitt','Fundament Doppelgarage, Kiesstreifen 30','Sockel Veloraum','Sockel Geräteraum','Fundament Geräteraum','Sockel Treppe, Erdreich','Sockel Keller','Sockel Keller, hinterlüftet','Sockel Technik, Bodenplatte mit Versatz','Fundament UG im Erdreich','Sockel Garage, Kiesstreifen 30, XPS 30','Sockel verputzt Wohnen / Essen'],
  T:['Sturz mit Raffstoren VS57','Sturz Treppe, Raffstoren','Sturz unter Terrasse, Kragplatte','Fensteranschlagschale, Vordersturz','Sturz Estrich, Raffstoren VR90','Sturz Essen / Balkon unter Dach'],
  F:['Fensterbank EG am Sockel, Kiesstreifen','Fensterbank mit Glasgeländer, Sims MDF','Fensterbank Technik am Sockel','Fassadenschnitt Zimmer (Bank bis Sturz)','Fensterbank, Wandlager mit Mörtelbett','Fensterbank Elternzimmer, Wandlager'],
@@ -22,7 +22,7 @@ const ARCH={S:['Sockel Eingang überdacht, XPS 30','Sockel Eingang mit Treppe, K
  A:['Dachrand Garage (begrünt)','Dachrand Garage, Kiesschutzleiste','Flachdachrand Hauptdach mit Storen','Flachdachrand Hauptdach','Flachdachrand über Terrasse'],
  X:['Deckenauflager innen, Pronouvo-Lager','Deckenrand Estrich / Essen'],
  B:['Kragplatte Balkon OG','Kragplatte Balkon, Sturz mit Raffstoren','Balkonrand, Holzstütze, Notüberlauf','Balkon mit Kragplatte'],
- W:['Schwelle Terrasse / Küche, Rahmenverbreiterung','Schwelle Balkon OG, Hebeschiebetür, Rinne','Schwelle Attika-Terrasse, Kragplatte','Schwelle Balkon, Kragplatte','Schwelle UG Wohnen, Rinne gelocht'],
+ W:['Schwelle Terrasse / Küche, Rahmenverbreiterung','Schwelle Balkon OG, Hebeschiebefenster, Rinne','Schwelle Attika-Terrasse, Kragplatte','Schwelle Balkon, Kragplatte','Schwelle UG Wohnen, Rinne gelocht'],
  G:['Attika-Terrasse: VSG-Glasbrüstung','Balkonbrüstung VSG-Glas über Fenster','Terrassenbrüstung, Kragplattenanschluss','Balkonbrüstung Beton, Kragplattenanschluss'],
  L:['Dacheinschnitt Balkon','Aussenlukarne, Längsschnitt','Lukarne quer'],E:['Garagentor unten, Rinne','Deckenrand Zimmer über Garage','Boden gegen unbeheizt'],H:['Dachrand Anbau mit Storen','Anschluss Anbau an Bestand','Schwelle HS-Fenster, Fundament']};
 const ARCHN=159;// Anzahl Details im Archiv (Werkpläne 597, 617, 620, 778, 802)

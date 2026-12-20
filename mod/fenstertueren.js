@@ -1,5 +1,5 @@
 // mod:fenstertueren – Fenster und Türen als parametrische Typen wie die Revit-Familien des Büros (Marc, Mail 14.12.2026).
-// Drei Standardtypen: «FE 2tlg DrehKipp mit Stulp» 2000×1400 (3-fach-IV), «FE TÜR 2tlg Hebe-Schiebe» (Schienen, fester und
+// Drei Standardtypen: «FE 2tlg DrehKipp mit Stulp» 2000×1400 (3-fach-IV), «FE 2tlg Hebeschiebefenster» (Schienen, fester und
 // HS-Flügel, Höhe ab FBOK, Schwelle/Dichtung), «Stahlzarge Innentür flächenbündig» ML 1080×2140 und 880×2140 (EI 30, Grösse
 // über Mauerlichtmass oder lichten Durchgang, Bandseite, DIN-Richtung).
 // - Typ = Parametersatz (Einbau, Rahmen, Flügel/Stulp, Glas, Griff, Leibung, Fensterbank innen/aussen, Storen, Material,
@@ -27,7 +27,7 @@ const DEF={
  stz:{kind:'tuer',art:'stz',w:1.08,h:2.14,zf:.04,zfo:.035,blatt:.04,ei:'EI 30',besch:'Drückergarnitur Edelstahl, Bänder 3D verstellbar',mb:'ml',mat:'Stahl'}};
 const STD=[
  {id:'DKS',art:'fe',name:'FE 2tlg DrehKipp mit Stulp',w:2.0,h:1.4,sill:.9,fl:2,stulp:true,oa:'dk'},
- {id:'HS2',art:'hs',name:'FE TÜR 2tlg Hebe-Schiebe'},
+ {id:'HS2',art:'hs',name:'FE 2tlg Hebeschiebefenster'},
  {id:'STZ108',art:'stz',name:'Stahlzarge Innentür flächenbündig ML 1080×2140',w:1.08,h:2.14},
  {id:'STZ88',art:'stz',name:'Stahlzarge Innentür flächenbündig ML 880×2140',w:.88,h:2.14}];
 const userT=()=>(C.M&&Array.isArray(C.M.ftypen))?C.M.ftypen:[];
@@ -227,7 +227,7 @@ const FIELDS=[// [Schlüssel, Bezeichnung, Art, Auswahl, für Arten, Gruppe]
  ['rb','Rahmenbreite cm','cm',null,'fe hs','Rahmen und Flügel'],['rt','Rahmentiefe cm','cm',null,'fe hs','Rahmen und Flügel'],['fb','Flügelrahmen cm','cm',null,'fe hs','Rahmen und Flügel'],
  ['fl','Flügel','sel',[[1,'1'],[2,'2'],[3,'3']],'fe','Rahmen und Flügel'],['stulp','mit Stulp (ohne Pfosten)','bool',null,'fe','Rahmen und Flügel'],
  ['oa','Öffnungsart','sel',[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['fest','Fest']],'fe','Rahmen und Flügel'],
- ['sch','Schienen','sel',[[1,'1'],[2,'2'],[3,'3']],'hs','Hebe-Schiebe'],['schw','Schwelle ab FBOK cm','cm',null,'hs','Hebe-Schiebe'],['dicht','Dichtung','txt',null,'hs','Hebe-Schiebe'],
+ ['sch','Schienen','sel',[[1,'1'],[2,'2'],[3,'3']],'hs','Hebeschiebefenster'],['schw','Schwelle ab FBOK cm','cm',null,'hs','Hebeschiebefenster'],['dicht','Dichtung','txt',null,'hs','Hebeschiebefenster'],
  ['glas','Glasaufbau','txt',null,'fe hs','Glas und Griff'],['griff','Griff','txt',null,'fe hs','Glas und Griff'],
  ['fbiMat','Fensterbank innen','sel',[['keine','keine'],['Stein','Stein'],['Holz','Holz'],['Metall','Metall']],'fe hs','Fensterbank'],['fbiUe','Überstand innen cm','cm',null,'fe hs','Fensterbank'],
  ['fbaMat','Fensterbank aussen','sel',[['keine','keine'],['Metall','Metall'],['Stein','Stein']],'fe hs','Fensterbank'],['fbaUe','Überstand aussen cm (3–4)','cm',null,'fe hs','Fensterbank'],

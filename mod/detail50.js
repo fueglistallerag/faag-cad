@@ -29,7 +29,7 @@ function posNr(x){if(!x)return'';if(x.nr)return String(x.nr);const M=C.M;
    if(!key.has(kk)){do{k++}while(used.has(String(k)));key.set(kk,String(k))}map.set(o.id,key.get(kk))}
   NC={M,v:C.VER,n:M.open.length,map}}
  return NC.map.get(x.id)||''}
-const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebetür':x.sill<0.05?((+x.fl||(x.w>1.6?2:1))>=2?'Tür 2 tlg - DrehKipp':'Tür 1 tlg - DrehKipp'):(+x.fl||(x.w>1.6?2:1))>=2?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
+const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebefenster':x.sill<0.05?((+x.fl||(x.w>1.6?2:1))>=2?'Tür 2 tlg - DrehKipp':'Tür 1 tlg - DrehKipp'):(+x.fl||(x.w>1.6?2:1))>=2?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
 const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.F.FB. ')+C.kote(lz+(x.sill||0));
 
 /* ---------- Grundriss: Tür und Fenster (Haken openSym, umhüllt die Kerndarstellung) ---------- */

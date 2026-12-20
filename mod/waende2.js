@@ -7,7 +7,7 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k
 const cmS=v=>String(Math.round(v*100));
 const MIN_LEIB=0.10;// Innenwand-Anschluss: mind. 10 cm neben der Fenster-/Türleibung
 const wallOf=o=>C.M.walls.find(x=>x.id===o.wall);
-const oName=o=>{if(o.tpl==='HS300')return 'Hebeschiebetür';try{return C.on(o)}catch(_){return o.kind==='fenster'?'Fenster':'Tür'}};
+const oName=o=>{if(o.tpl==='HS300')return 'Hebeschiebefenster';try{return C.on(o)}catch(_){return o.kind==='fenster'?'Fenster':'Tür'}};
 
 /* ---------- Öffnung bleibt in der Wand ---------- */
 // Grenzen links/rechts: Wandende (Stoss), Nachbaröffnungen (+10 cm), anstossende Wände
