@@ -27,6 +27,7 @@ function siteMap(fn){const g=G(),P=a=>(a||[]).map(q=>{const r=fn([q[0],q[1]]);re
  g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>(g[k]||[]).forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));/* mod:umgebung */for(const k in g.tp)g.tp[k]=P(g.tp[k]);(g.sk||[]).forEach(o=>o.p=fn(o.p))}
 const hasSite=()=>{const g=G();return g.parz.length||g.nb.length||g.str.length||g.geb.length||Object.values(g.tp).some(a=>a.length)};
 function setGeo(o,keep=true){const g=G();
+ if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)&&!inCH(+o.E,+o.N)){const f=paar(+o.E,+o.N);if(f)o=Object.assign({},o,{E:f[0],N:f[1]})}// mod:eingabe vertauscht/LV03 → LV95
  if(o.rot!=null&&isFinite(+o.rot)&&+o.rot!==(g.rot||0)){const r0=g.rot||0,r1=+o.rot;if(g.o&&keep)siteMap(p=>RT(p,r0-r1));g.rot=r1}
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)){const n=[+o.E,+o.N];if(g.o&&Math.hypot(n[0]-g.o[0],n[1]-g.o[1])>200)keep=false;/* grosser Sprung = ganzes Projekt samt Umgebung verlegen */if(g.o&&keep&&hasSite()){const d=[n[0]-g.o[0],n[1]-g.o[1]],l=RT(d,-(g.rot||0));siteMap(p=>[p[0]-l[0],p[1]-l[1]])}g.o=n}
  if(o.H!=null&&isFinite(+o.H))g.ref=Math.round(+o.H*100)/100;
@@ -38,9 +39,10 @@ Object.defineProperty(C,'geo',{get:()=>GEO,set:v=>GEO.set(v),configurable:true})
 function text(){const g=G();return g.o?`LV95 ${fLV(g.o[0])} / ${fLV(g.o[1])}, ±0.00 = ${f2(g.ref)} m ü. M.`+(+g.rot?`, Drehung ${+g.rot}°`:''):'Nicht georeferenziert'}
 // M.lv95 (Import/Export IFC, mod/importe.js, mod/austausch.js) spiegelt M.gel.o; eine Änderung dort wird übernommen
 let LASTLV=null;
-function sync(){const M=C.M;if(!M||!M.levels)return;const g=G(),L=M.lv95,lk=L&&num(L.e)>1e5&&num(L.n)>1e5?[num(L.e),num(L.n)]:null;
+function sync(){const M=C.M;if(!M||!M.levels)return;const g=G(),L=M.lv95,lk=L&&num(L.e)>1e5&&num(L.n)>1e5?paar(num(L.e),num(L.n)):null;// mod:eingabe nur gültiges LV95 übernehmen (vertauscht/LV03 umgerechnet, sonst nicht)
+ if(g.o&&!inCH(g.o[0],g.o[1])){const f=paar(g.o[0],g.o[1]);if(f)g.o=f}
  if(lk&&(!g.o||(LASTLV&&(lk[0]!==LASTLV[0]||lk[1]!==LASTLV[1]))&&(lk[0]!==g.o?.[0]||lk[1]!==g.o?.[1]))){if(!g.o)g.o=lk;else{const d=[lk[0]-g.o[0],lk[1]-g.o[1]],l=RT(d,-(g.rot||0));if(hasSite())siteMap(p=>[p[0]-l[0],p[1]-l[1]]);g.o=lk}}
- if(g.o&&(!L||num(L.e)!==g.o[0]||num(L.n)!==g.o[1]))M.lv95=Object.assign({},L||{},{e:g.o[0],n:g.o[1]});
+ if(g.o&&inCH(g.o[0],g.o[1])/* mod:eingabe */&&(!L||num(L.e)!==g.o[0]||num(L.n)!==g.o[1]))M.lv95=Object.assign({},L||{},{e:g.o[0],n:g.o[1]});
  LASTLV=g.o?[g.o[0],g.o[1]]:null}
 
 /* ---------- geo.admin.ch ---------- */
@@ -123,7 +125,8 @@ function rotVor(){const g=G();if(!g.o||(g.parz||[]).length<3)return null;const P
  let r=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;r=((r%90)+90)%90;if(r>45)r-=90;return{r:Math.round(r*10)/10,t:best.s?'Strassengrenze':'längste Grenze'}}
 /* ---------- Kopfzeile ---------- */
 function head(){let b=$('#geohd');if(!b){const at=$('#pjst')||$('header .brand');if(!at)return;at.insertAdjacentHTML('afterend','<button type="button" class="ib" id="geohd"></button>');b=$('#geohd');b.onclick=dlgOpen}
- const g=G();b.textContent=ST.busy?'LV95 … sucht':g.o?`LV95 ${fLV(g.o[0])} / ${fLV(g.o[1])} · ±0.00 = ${f2(g.ref)}`:'LV95 fehlt';b.classList.toggle('warn',!g.o&&!ST.busy);
+ const g=G();const gut=g.o&&inCH(g.o[0],g.o[1]);// mod:eingabe E 2'xxx'xxx / N 1'xxx'xxx, ungültige Werte nicht als LV95 zeigen
+ b.textContent=ST.busy?'LV95 … sucht':gut?`LV95 E ${fLV(g.o[0])} / N ${fLV(g.o[1])} · ±0.00 = ${f2(g.ref)}`:g.o?'LV95 ungültig – prüfen':'LV95 fehlt';b.classList.toggle('warn',!gut&&!ST.busy);b.title=gut?'Georeferenz: Projektnullpunkt (Modell 0/0) in LV95, EPSG:2056':g.o?`Gespeicherte Lage ${fLV(g.o[0])} / ${fLV(g.o[1])} ist kein LV95 (E 2'480'000–2'840'000, N 1'070'000–1'300'000). Klicken und neu setzen.`:'';
  b.title='Georeferenz: '+text()+(ST.q.length?' – '+ST.q.length+' offene Frage(n)':'')+' – klicken zum Ändern'}
 
 /* ---------- Fenster Georeferenz ---------- */

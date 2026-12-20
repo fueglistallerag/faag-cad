@@ -55,7 +55,7 @@ await p.click('#geoDlg [data-geo="link"]');await p.waitForTimeout(200);
 const g2=await ev(()=>{const H=CAD.GEL.footHull(),c=H.reduce((s,q)=>[s[0]+q[0]/H.length,s[1]+q[1]/H.length],[0,0]),L=CAD.geo.toLV(c);return{L,hd:document.querySelector('#geohd').textContent,msg:document.querySelector('#geoMsg').textContent}});
 console.log(JSON.stringify(g2));
 ok(g2.L&&Math.abs(g2.L[0]-2668000.5)<0.01&&Math.abs(g2.L[1]-1245000.25)<0.01,'eingefügter map.geo.admin.ch-Link setzt die Koordinate (Gebäudemitte)');
-ok(/LV95 2'66/.test(g2.hd)&&/übernommen/.test(g2.msg),'Kopfzeile LV95 und Meldung');
+ok(/LV95 E 2'66/.test(g2.hd)&&/übernommen/.test(g2.msg),'Kopfzeile LV95 und Meldung');
 const la=await ev(()=>[CAD.geo.lageAus("2'668'000 / 1'245'000"),CAD.geo.lageAus('https://map.geo.admin.ch/?E=2600000&N=1200000&zoom=8'),CAD.geo.lageAus('https://map.geo.admin.ch/?Y=668000&X=245000'),
  CAD.geo.lageAus('https://www.swisstopo.admin.ch/?lat=46.95108&lon=7.43864'),CAD.geo.lageAus('hallo')]);
 console.log(JSON.stringify(la));
