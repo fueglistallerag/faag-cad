@@ -1,0 +1,147 @@
+// mod:bzserver – das CAD im BAUZENTRO (Christian 20.12.2026: «wenn wir es auf einen Server laden müssen, dann laden wir es
+// auf den Server wie Bauzentro und verbinden es»). Läuft das CAD unter https://<bauzentro>/cad/, setzt BAUZENTRO
+// window.BZ_SERVER {projekt, benutzer:{kuerzel,name}, bueroName, ki} und die Brücke CAD.bauzentro
+// {erkennen, bild, mangel, projekt}. Dann:
+// 1. KI-Bild (Visualisierung): aktuelle 3D-Ansicht als PNG + Satz → Bildmaschine des Büros (Einstellungen › KI › Bilder),
+//    Fenster mit Vorher/Nachher-Schieber, Speichern als PNG, «Nochmals» mit geändertem Satz. Vorlagen Aussenansicht,
+//    Innenraum, Draufsicht möbliert (Verkaufsplan), Weissmodell. Ohne BAUZENTRO: Hinweis.
+// 2. Plan-Erkennung: «Wände erkennen» lässt unsichere Stellen von der KI des Büros prüfen (statt claude.ai) – Bild und
+//    Pixel-Erkennung gehen an /api/plan-erkennung, das Ergebnis (Schema docs/PLAN-ERKENNUNG.md im BAUZENTRO) wird
+//    Vorschau wie die Pixel-Erkennung, «Übernehmen» legt Bestand an. Aufruf aus mod/unterlage.js (mitKI, // mod:bzserver).
+// 3. Projektdaten aus BAUZENTRO (Plankopf, Adresse → Georeferenz startet von selbst), Initialen/Name aus der Anmeldung.
+const C=window.CAD,H=C.HOOKS;
+const $=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
+const bz=()=>C.bauzentro||window.BZ_BRUECKE||null;
+const aktiv=()=>!!(window.BZ_SERVER||bz());
+const setView=v=>(C.setView||window.__cad.setView)(v);
+
+/* ================= Projektdaten und Benutzer ================= */
+let PROJ=null;
+async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
+ try{PROJ=await b.projekt()}catch(e){C.say('Projektdaten aus BAUZENTRO nicht geladen: '+(e&&e.message||e));return null}
+ if(!PROJ)return null;
+ const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',adresse:PROJ.adresse||'',
+  gemeinde:[PROJ.plz,PROJ.ort].filter(Boolean).join(' ')||PROJ.gemeinde||'',parzelle:PROJ.parzelle||'',quelle:'BAUZENTRO'};
+ const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
+ if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
+ if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
+ return PROJ}
+function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.name)return;
+ const b=C.benutzer||{};if(b.name!==s.benutzer.name||(s.benutzer.kuerzel&&b.kuerzel!==s.benutzer.kuerzel))C.benutzer={name:s.benutzer.name,kuerzel:s.benutzer.kuerzel||''}}
+
+/* ================= KI-Bild ================= */
+const ARTEN=[['aussen','Aussenansicht'],['innen','Innenraum'],['draufsicht','Draufsicht möbliert (Verkaufsplan)'],['weiss','Weissmodell']];
+const KI={art:'aussen',vorher:null,nachher:null,blob:null,laeuft:false,satz:''};
+async function ansichtPng(max=1536){const rd=C.renderer;if(!rd)throw new Error('Keine 3D-Ansicht.');
+ if(C.composer)C.composer.render();else rd.render(C.scene,C.cam);
+ const src=rd.domElement,w=src.width,h=src.height,k=Math.min(1,max/Math.max(w,h));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+ const bl=await new Promise(q=>c.toBlob(q,'image/png'));if(!bl)throw new Error('Die Ansicht liess sich nicht als Bild lesen.');return bl}
+function satz(){const i=$('#st_vp');return i?i.value.trim():KI.satz}
+async function kiBild(neuSatz){if(KI.laeuft)return;const b=bz();
+ if(!b||!b.bild){C.say('KI-Bild gibt es im BAUZENTRO unter CAD (Projekt › Pläne › «CAD (Test)»).');return}
+ if(window.BZ_SERVER&&window.BZ_SERVER.ki===false){C.say('Das Modul «Sprachmodell» ist in BAUZENTRO ausgeschaltet – damit auch das KI-Bild.');return}
+ if(C.viewMode!=='d3'&&C.viewMode!=='beide')setView('d3');
+ KI.laeuft=true;if(neuSatz!=null)KI.satz=neuSatz;else KI.satz=satz();dlg();stat('KI-Bild wird erstellt … (meist 20–60 Sekunden)');
+ try{if(neuSatz==null||!KI.vorher){const v=await ansichtPng();KI.vorherBlob=v;if(KI.vorher)URL.revokeObjectURL(KI.vorher);KI.vorher=URL.createObjectURL(v)}
+  dlg();const r=await b.bild(KI.vorherBlob,{prompt:KI.satz,art:KI.art});
+  KI.blob=r.blob;if(KI.nachher)URL.revokeObjectURL(KI.nachher);KI.nachher=URL.createObjectURL(r.blob);
+  KI.info=`${r.anbieter==='GEMINI'?'Google Gemini':'OpenAI'}${r.modell?' · '+r.modell:''}${r.kosten!=null?' · ca. CHF '+Number(r.kosten).toFixed(2):''}`;
+  KI.laeuft=false;dlg();stat('Fertig. Schieber ziehen: links Modell, rechts KI-Bild.');C.say('KI-Bild erstellt ('+KI.info+').')}
+ catch(e){KI.laeuft=false;const t=String(e&&e.message||e);dlg();stat(t,true);C.say('KI-Bild: '+t)}}
+function stat(t,err){const s=$('#bzKiSt');if(s){s.textContent=t;s.style.color=err?'#b00020':'#444'}}
+function dlg(){let d=$('#bzKiDlg');
+ if(!d){d=document.createElement('div');d.id='bzKiDlg';d.style.cssText='position:fixed;inset:0;background:rgba(20,20,20,.55);z-index:9000;display:flex;align-items:center;justify-content:center';
+  d.innerHTML=`<div style="background:#fff;border-radius:8px;max-width:min(1100px,96vw);width:96vw;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px/1.4 inherit">
+   <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #ddd"><b style="flex:1">KI-Bild</b><button class="ib" data-bzk="zu" title="Schliessen (Esc)">Schliessen</button></div>
+   <div id="bzKiBox" style="position:relative;flex:none;min-height:200px;background:#eee;overflow:hidden;user-select:none"></div>
+   <div style="padding:8px 12px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #ddd">
+    <input type="range" id="bzKiSl" min="0" max="100" value="50" aria-label="Vorher/Nachher">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="bzKiArt">${ARTEN.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
+     <input type="text" id="bzKiSatz" placeholder="Was anders sein soll, z. B. Holzfassade, Abendlicht, Herbst" style="flex:1;min-width:200px">
+     <button class="ib" data-bzk="nochmals">Nochmals</button><button class="ib" data-bzk="neu" title="Ansicht neu aufnehmen (nach dem Drehen im 3D)">Neue Ansicht</button><button class="ib" data-bzk="png">Speichern (PNG)</button></div>
+    <div id="bzKiSt" style="color:#444"></div></div></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d){zu();return}const k=e.target.closest('[data-bzk]');if(!k)return;const a=k.dataset.bzk;
+   if(a==='zu')zu();else if(a==='nochmals')kiBild($('#bzKiSatz').value);else if(a==='neu'){zu();KI.vorher=null;kiBild($('#bzKiSatz').value)}else if(a==='png')speichern()});
+  d.addEventListener('input',e=>{if(e.target.id==='bzKiSl')schieber()});
+  d.addEventListener('change',e=>{if(e.target.id==='bzKiArt')KI.art=e.target.value});
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bzKiSatz'){e.preventDefault();kiBild(e.target.value)}if(e.key==='Escape')zu()})}
+ d.style.display='flex';$('#bzKiArt').value=KI.art;const st=$('#bzKiSatz');if(document.activeElement!==st)st.value=KI.satz||'';
+ for(const k of d.querySelectorAll('[data-bzk="nochmals"],[data-bzk="neu"],#bzKiArt'))k.disabled=KI.laeuft;d.querySelector('[data-bzk="png"]').disabled=KI.laeuft||!KI.blob;
+ const box=$('#bzKiBox'),img=(u,id,extra='')=>u?`<img id="${id}" src="${u}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;${extra}">`:'';
+ box.innerHTML=img(KI.vorher,'bzKiV')+img(KI.nachher,'bzKiN','clip-path:inset(0 0 0 50%)')+(KI.nachher?'<div id="bzKiStrich" style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 3px #000;pointer-events:none"></div>':'')+
+  (KI.laeuft?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55);font-weight:600">KI-Bild wird erstellt …</div>':'');
+ box.style.height=Math.round(Math.min(window.innerHeight*.66,900))+'px';
+ const sl=$('#bzKiSl');sl.disabled=!KI.nachher;schieber()}
+function schieber(){const v=+($('#bzKiSl')||{value:50}).value,n=$('#bzKiN'),s=$('#bzKiStrich');if(n)n.style.clipPath=`inset(0 0 0 ${v}%)`;if(s)s.style.left=v+'%'}
+function zu(){const d=$('#bzKiDlg');if(d)d.style.display='none'}
+async function speichern(){if(!KI.blob)return;const nm=(C.pkGet().projnr||'projekt')+'_ki-bild_'+KI.art+'.png';
+ if(await C.dl(nm,KI.blob,'image/png'))C.say('KI-Bild gespeichert: '+esc(nm));else C.say('KI-Bild konnte nicht gespeichert werden.')}
+
+// Zeile im Feld Visualisierung/Foto (mod/render.js, Haken rdpExtra) – statt «kommt mit dem BAUZENTRO-Server»
+H.rdpExtra=H.rdpExtra||[];
+H.rdpExtra.push(k=>{if(k!=='viz'&&k!=='foto')return'';
+ if(!aktiv())return`<div class="r" data-bzki="aus" style="color:#8a6100">KI-Bild gibt es im BAUZENTRO unter CAD.</div>`;
+ return`<div class="r" style="gap:4px;flex-wrap:wrap" data-bzki="zeile"><label style="min-width:0"><b>KI-Bild</b></label>
+  <select id="bz_kiart" title="Vorlage">${ARTEN.map(([v,n])=>`<option value="${v}"${KI.art===v?' selected':''}>${n}</option>`).join('')}</select>
+  <button class="ib" data-bzki="go" title="Aktuelle 3D-Ansicht als Bild, Text aus «Wie soll es aussehen?»">KI-Bild erstellen</button></div>`});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzki="go"]');if(!b)return;const s=$('#bz_kiart');if(s)KI.art=s.value;KI.vorher=null;kiBild()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='bz_kiart')KI.art=e.target.value});
+
+/* ================= Plan-Erkennung über BAUZENTRO ================= */
+// x: Kontext aus mod/unterlage.js {raster, F2M, getDet, setDet, typeFor, erkennen, busy, cnt}
+let ERK=false;// läuft schon ein Auftrag (Laden + Knopf kurz nacheinander), nicht doppelt senden
+async function erkennenUL(u,x,auto){const b=bz();if(!b||!b.erkennen)return false;
+ if(!globalThis.BZERK)return false;
+ if(ERK){C.say('Die KI von BAUZENTRO liest den Plan schon – das Ergebnis kommt hier an.');return true}
+ ERK=true;try{return await erkennenBZ(u,x,auto,b)}finally{ERK=false}}
+async function erkennenBZ(u,x,auto,b){
+ if(!x.getDet()){const r=await x.erkennen(u);if(r)C.say(r)}
+ const d0=x.getDet();if(!d0||d0.uid!==u.id)return true;
+ let ras;try{ras=await x.raster(u)}catch(e){C.say('Der Plan liess sich nicht lesen: '+esc(e&&e.message||e));return true}
+ const mp=u.s/ras.r;// Meter je Rasterpunkt (aus dem gesetzten Massstab)
+ const R=BZERK.ausBild(null,ras.w,ras.h,{rgba:ras.px,ch:4,mpp:mp,dpi:ras.dpi});
+ const c=document.createElement('canvas');c.width=ras.w;c.height=ras.h;c.getContext('2d').putImageData(new ImageData(ras.px instanceof Uint8ClampedArray?ras.px:new Uint8ClampedArray(ras.px),ras.w,ras.h),0,0);
+ const png=await new Promise(q=>c.toBlob(q,'image/png'));if(!png){C.say('Der Plan liess sich nicht als Bild senden.');return true}
+ const vorschlag={walls:R.walls||[],open:R.open||[],stairs:R.stairs||[],mpp:R.mpp||mp};
+ const pn=C.pkGet().projnr,name=(pn&&pn!=='000'?pn+' ':'')+(u.name||'Plan')+(C.M.levels.find(l=>l.id===u.lv)?' '+C.M.levels.find(l=>l.id===u.lv).name:'');
+ x.busy(auto?'Einige Stellen sind unsicher – die KI von BAUZENTRO liest den Plan …':'Die KI von BAUZENTRO liest den Plan …');
+ let E;try{E=await b.erkennen(png,{mpp:mp,dpi:ras.dpi?Math.round(ras.dpi):undefined,massstab:u.msst||undefined,vorschlag,name:name.slice(0,120),
+   fortschritt:f=>x.busy('KI liest den Plan'+(f.schritt?' – '+f.schritt:f.status==='WARTET'?' – wartet':'')+' …')})}
+ catch(e){x.busy();C.say('BAUZENTRO: '+esc(e&&e.message||e)+' Die Erkennung ohne KI bleibt.');return true}
+ x.busy();
+ const det=ausErgebnis(E,u,ras,mp,x,d0);if(!det){C.say('BAUZENTRO hat keine Wände zurückgegeben – die Erkennung ohne KI bleibt.');return true}
+ x.setDet(det);const n=x.cnt(),un=(E.unsicherheiten||[]).length,vw=(E.verworfen||[]).length;
+ C.say(`KI (BAUZENTRO): ${n.w} Wände (${n.aw} Aussen-, ${n.iw} Innenwände), ${n.t} Türen, ${n.f} Fenster${det.texts.length?', '+det.texts.length+' Räume':''}`+
+  `${E.massstab&&E.massstab.wert?', Massstab 1:'+E.massstab.wert:''}${E.statistik&&E.statistik.kosten!=null?', ca. CHF '+Number(E.statistik.kosten).toFixed(2):''}. `+
+  (un?un+' Stellen unsicher (rot gestrichelt). ':'')+(vw?vw+' Funde verworfen. ':'')+'Prüfen, dann «Übernehmen».','BAUZENTRO');
+ return true}
+// Ergebnis (Meter, Ursprung unten links, y oben) → Rasterpunkte → Modell, wie die Pixel-Erkennung (det)
+function ausErgebnis(E,u,ras,mp,x,d0){if(!E||!Array.isArray(E.waende)||!E.waende.length)return null;
+ const K=E.koordinaten||{},ms=+K.mpp||mp,Hh=+K.bildHoehe||ras.h;
+ const px=p=>[p[0]/ms,Hh-p[1]/ms],toM=p=>{const q=px(p);return x.F2M(u,[ras.b[0]+q[0]/ras.r,-(ras.b[1]+q[1]/ras.r)])};
+ const k=mp/ms;// Meter des Ergebnisses → Meter im Modell (gleiche Bildpunkte)
+ const r3=v=>Math.round(v*1000)/1000,r2=v=>Math.round(v*100)/100,nrm=a=>{const l=Math.hypot(a[0],a[1])||1;return[a[0]/l,a[1]/l]};
+ const walls=E.waende.map(w=>{const t=r3((+w.staerke||.15)*k),ext=w.art==='aussen',s=+w.sicherheit;
+  return{a:toM(w.a).map(r3),b:toM(w.b).map(r3),t,ext,mat:'',src:'bild',conf:s,lays:[],type:x.typeFor(t,ext,'','bild'),
+   pruef:s<.6?(w.quelle==='ki'?'Wand nur von der KI gesehen – Lage prüfen':'Wand unsicher erkannt'):''}});
+ const FEN=new Set(['fenster','fenstertuer','fensterfront']);
+ const open=[];for(const o of E.oeffnungen||[]){const W=walls[o.wand];if(!W)continue;const L=Math.hypot(W.b[0]-W.a[0],W.b[1]-W.a[1]);
+  const q={wi:o.wand,t:r2((+o.lage||0)*k),wd:r2((+o.breite||.9)*k),kind:FEN.has(o.art)?'fenster':'tuer',conf:+o.sicherheit};
+  if(o.art==='durchgang')q.art='durchbruch';if(o.art==='fensterfront')q.front=1;if(o.art==='doppeltuer')q.dbl=1;
+  if(q.kind==='tuer'&&(o.drehpunkt==='a'||o.drehpunkt==='b')&&o.art!=='doppeltuer'&&o.art!=='schiebetuer'&&o.art!=='durchgang'){
+   const uw=nrm([W.b[0]-W.a[0],W.b[1]-W.a[1]]),c=[W.a[0]+uw[0]*q.t,W.a[1]+uw[1]*q.t],sg=o.drehpunkt==='a'?-1:1,nl=[-uw[1],uw[0]],ss=o.aufschlag==='rechts'?-1:1;
+   q.hp=[c[0]+uw[0]*sg*q.wd/2,c[1]+uw[1]*sg*q.wd/2];q.sp=[c[0]+nl[0]*ss*.5,c[1]+nl[1]*ss*.5]}
+  q.pruef=o.sicherheit<.6?(q.kind==='fenster'?'Fenster unsicher erkannt':'Tür unsicher erkannt'):'';
+  if(q.t>0&&q.t<L)open.push(q)}
+ const texts=(E.raeume||[]).filter(r=>r.name&&Array.isArray(r.punkt)).map(r=>({x:String(r.name).slice(0,30),p:toM(r.punkt)}));
+ const info=(E.unsicherheiten||[]).slice(0,30).map(z=>z.text).filter(Boolean);
+ return{...d0,walls,open,texts:texts.length?texts:(d0.texts||[]),stamps:texts.length?null:d0.stamps,ki:true,bz:{massstab:E.massstab,verworfen:E.verworfen||[],geschoss:E.geschoss||null},info:[...(d0.info||[]).slice(0,1),...info]}}
+
+/* ================= Start ================= */
+H.start.push(()=>{if(!aktiv())return;benutzer();setTimeout(()=>{projektHolen()},0)});
+H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'KI-Bild wird erstellt …':'KI-Bild gibt es im BAUZENTRO unter CAD.'}
+ if(/^(projekt aus bauzentro|projektdaten aus bauzentro)$/.test(s)){if(!aktiv())return 'Nur im BAUZENTRO unter CAD.';projektHolen();return 'Hole die Projektdaten aus BAUZENTRO …'}});
+C.bzserver={aktiv,kiBild,erkennenUL,ausErgebnis,projektHolen,get KI(){return KI},dlg,zu};
