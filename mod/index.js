@@ -85,3 +85,4 @@ import './raumfenster.js';// mod:raumfenster Raum bleibt beim Löschen des Namen
 import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzellen, -gebäude (Situation, 3D), Strassen, Gelände swissALTI3D, Gebäude ins Baufeld
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './zoomhoehe.js';// mod:zoomhoehe Alles zeigen (Pos1, Rad 2×, Knopf «Alles»), Höhenlinien ohne Gebäude (Clip, TIN ohne Gebäudepunkte, Import-Filter)
+import './bzserver.js';// mod:bzserver im BAUZENTRO unter /cad: KI-Bild, Plan-Erkennung über BAUZENTRO, Projektdaten und Benutzer aus der Anmeldung

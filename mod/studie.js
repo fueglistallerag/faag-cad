@@ -248,7 +248,7 @@ async function vizPrompt(txt){txt=String(txt||'').trim();if(!txt)return;const st
 H.rdpExtra=H.rdpExtra||[];H.rdpExtra.push(k=>{const L=look();return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Wie soll es aussehen?</b></label>
  <div style="display:flex;gap:4px"><input type="text" id="st_vp" data-stv="1" value="${C.esc(L.prompt||'')}" placeholder="z. B. rote Klinkerfassade, Abendlicht, Herbst" style="flex:1"><button class="ib" data-stv="go">Anwenden</button></div>
  <span id="st_vst" style="color:#555">${k==='foto'?'Gilt für das nächste Foto (Neu rechnen).':'Material, Licht und Jahreszeit aus dem Text, Bild aus genau dieser Blickrichtung.'}</span>
- <span style="color:#8a6100">Fotorealistisches KI-Bild kommt mit dem BAUZENTRO-Server.</span></div>`});
+ </div>`});// mod:bzserver Zeile «KI-Bild» kommt aus mod/bzserver.js (im BAUZENTRO: Knopf, sonst Hinweis)
 function wireRdp(){const p=$('#rdp');if(!p||p.dataset.stw)return;p.dataset.stw=1;
  p.addEventListener('click',e=>{if(e.target.closest('[data-stv="go"]')){const i=$('#st_vp');vizPrompt(i?i.value:'')}});
  p.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='st_vp'){e.preventDefault();vizPrompt(e.target.value)}},true)}

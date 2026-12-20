@@ -330,7 +330,7 @@ function onClick(e){const b=e.target.closest('[data-u]');if(!b||b.disabled)retur
  if(k==='del'){const L=list(u.lv);L.splice(L.indexOf(u),1);delete pdfDoc[u.id];idbDo('readwrite',st=>st.delete(u.id)).catch(()=>{});/* mod:importe */act=null;det=null;mode=null;pts=[];save();C.say('Unterlage gelöscht. Erkannte und übernommene Wände bleiben.')}
  if(k==='mass'||k==='move'||k==='rot'){mode=mode===k?null:k;pts=[];if(mode&&!u.vis)u.vis=true}
  if(k==='len'){applyLen();return}
- if(k==='erk'){erkennen(u).then(r=>{if(r)C.say(r);if(det&&cnt().un)mitKI(u,true)});return}/* ein Knopf: KI zieht sich bei unsicheren Stellen selbst zu (Christian 19.12.2026) */
+ if(k==='erk'){erkennen(u).then(r=>{if(r)C.say(r);if(det&&(cnt().un||C.bzserver&&C.bzserver.aktiv()))mitKI(u,true)});return}/* mod:bzserver im BAUZENTRO liest die KI des Büros immer mit (Raumnamen, Türen) *//* ein Knopf: KI zieht sich bei unsicheren Stellen selbst zu (Christian 19.12.2026) */
  if(k==='msst'){msst(u,+b.dataset.m);return}
  if(k==='ki'){mitKI(u);return}
  if(k==='ok'){uebernehmen();return}
@@ -580,6 +580,8 @@ function rectAt(p,lv){const hit=[1e9,1e9,1e9,1e9],dirs=[[1,0],[-1,0],[0,1],[0,-1
 /* ---------- mit KI (nur in claude.ai: window.claude.use('sample')) ---------- */
 async function mitKI(u,auto){
  if(!u)return;
+ // mod:bzserver im BAUZENTRO (/cad): die KI des Büros über /api/plan-erkennung statt claude.ai
+ if(u.kind==='img'&&C.bzserver&&C.bzserver.aktiv()&&await C.bzserver.erkennenUL(u,{raster,F2M,typeFor,erkennen,busy,cnt,getDet:()=>det,setDet:d=>{det=d;panel();C.renderPlan()}},auto))return;
  let sm=null;try{sm=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){sm=null}
  if(!det){const r=await erkennen(u);if(r)C.say(r)}
  if(!sm&&auto)return;
