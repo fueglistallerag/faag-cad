@@ -1,0 +1,457 @@
+{
+ "E0": 2650000,
+ "N0": 1250000,
+ "hoehe": 451.2,
+ "adresse": "Musterstrasse 5",
+ "label": "Musterstrasse 5 <b>1234 Musterhausen</b>",
+ "gemeinde": {
+  "layerBodId": "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill",
+  "attributes": {
+   "gemname": "Musterhausen"
+  },
+  "geometry": null
+ },
+ "parzelle": {
+  "layerBodId": "ch.kantone.cadastralwebmap-farbe",
+  "attributes": {
+   "number": "1001",
+   "egris_egrid": "CH000000001001",
+   "ak": "AG"
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      2649998.7,
+      1249987.7
+     ],
+     [
+      2650029.4,
+      1249992.01
+     ],
+     [
+      2650026.89,
+      1250009.84
+     ],
+     [
+      2650026.42,
+      1250011.98
+     ],
+     [
+      2650025.61,
+      1250014.03
+     ],
+     [
+      2650024.5,
+      1250015.92
+     ],
+     [
+      2650023.1,
+      1250017.62
+     ],
+     [
+      2650021.45,
+      1250019.07
+     ],
+     [
+      2650019.6,
+      1250020.25
+     ],
+     [
+      2650017.59,
+      1250021.13
+     ],
+     [
+      2650015.46,
+      1250021.68
+     ],
+     [
+      2650013.27,
+      1250021.89
+     ],
+     [
+      2650011.08,
+      1250021.75
+     ],
+     [
+      2649994.25,
+      1250019.39
+     ],
+     [
+      2649998.7,
+      1249987.7
+     ]
+    ]
+   ]
+  }
+ },
+ "parzellen": [
+  {
+   "layerBodId": "ch.kantone.cadastralwebmap-farbe",
+   "attributes": {
+    "number": "1001",
+    "egris_egrid": "CH000000001001"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2649998.7,
+       1249987.7
+      ],
+      [
+       2650029.4,
+       1249992.01
+      ],
+      [
+       2650026.89,
+       1250009.84
+      ],
+      [
+       2650026.42,
+       1250011.98
+      ],
+      [
+       2650025.61,
+       1250014.03
+      ],
+      [
+       2650024.5,
+       1250015.92
+      ],
+      [
+       2650023.1,
+       1250017.62
+      ],
+      [
+       2650021.45,
+       1250019.07
+      ],
+      [
+       2650019.6,
+       1250020.25
+      ],
+      [
+       2650017.59,
+       1250021.13
+      ],
+      [
+       2650015.46,
+       1250021.68
+      ],
+      [
+       2650013.27,
+       1250021.89
+      ],
+      [
+       2650011.08,
+       1250021.75
+      ],
+      [
+       2649994.25,
+       1250019.39
+      ],
+      [
+       2649998.7,
+       1249987.7
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.kantone.cadastralwebmap-farbe",
+   "attributes": {
+    "number": "1002",
+    "egris_egrid": "CH000000001002"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2649976.91,
+       1249984.64
+      ],
+      [
+       2649998.7,
+       1249987.7
+      ],
+      [
+       2649994.25,
+       1250019.39
+      ],
+      [
+       2649972.46,
+       1250016.33
+      ],
+      [
+       2649976.91,
+       1249984.64
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.kantone.cadastralwebmap-farbe",
+   "attributes": {
+    "number": "1003",
+    "egris_egrid": "CH000000001003"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2650029.4,
+       1249992.01
+      ],
+      [
+       2650051.18,
+       1249995.08
+      ],
+      [
+       2650048.68,
+       1250012.9
+      ],
+      [
+       2650026.89,
+       1250009.84
+      ],
+      [
+       2650029.4,
+       1249992.01
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.kantone.cadastralwebmap-farbe",
+   "attributes": {
+    "number": "1100",
+    "egris_egrid": "CH000000001100"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2649978.03,
+       1249976.72
+      ],
+      [
+       2650052.3,
+       1249987.15
+      ],
+      [
+       2650051.18,
+       1249995.08
+      ],
+      [
+       2649976.91,
+       1249984.64
+      ],
+      [
+       2649978.03,
+       1249976.72
+      ]
+     ]
+    ]
+   }
+  }
+ ],
+ "gebaeude": [
+  {
+   "layerBodId": "ch.swisstopo.swissbuildings3d_3_0",
+   "attributes": {
+    "gesamthoehe": 8.5
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2649980.89,
+       1249992.27
+      ],
+      [
+       2649990.79,
+       1249993.66
+      ],
+      [
+       2649989.4,
+       1250003.56
+      ],
+      [
+       2649979.5,
+       1250002.17
+      ],
+      [
+       2649980.89,
+       1249992.27
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.swisstopo.swissbuildings3d_3_0",
+   "attributes": {},
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2650033.79,
+       1249996.67
+      ],
+      [
+       2650045.68,
+       1249998.34
+      ],
+      [
+       2650044.28,
+       1250008.24
+      ],
+      [
+       2650032.4,
+       1250006.57
+      ],
+      [
+       2650033.79,
+       1249996.67
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.swisstopo.swissbuildings3d_3_0",
+   "attributes": {
+    "gesamthoehe": 7.2
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2649996.46,
+       1249996.47
+      ],
+      [
+       2650004.38,
+       1249997.59
+      ],
+      [
+       2650003.54,
+       1250003.53
+      ],
+      [
+       2649995.62,
+       1250002.41
+      ],
+      [
+       2649996.46,
+       1249996.47
+      ]
+     ]
+    ]
+   }
+  }
+ ],
+ "gwr": [
+  {
+   "layerBodId": "ch.bfs.gebaeude_wohnungs_register",
+   "attributes": {
+    "egid": 9001,
+    "gastw": 3,
+    "garea": 120
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     2650039.04,
+     1250002.46
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.bfs.gebaeude_wohnungs_register",
+   "attributes": {
+    "egid": 9002,
+    "gastw": 2,
+    "garea": 64
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     2649983.2,
+     1250011.78
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.bfs.gebaeude_wohnungs_register",
+   "attributes": {
+    "egid": 9003,
+    "gastw": 2,
+    "garea": 90
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     2650000,
+     1250000
+    ]
+   }
+  }
+ ],
+ "strassen": [
+  {
+   "layerBodId": "ch.swisstopo.swisstlm3d-strassen",
+   "attributes": {
+    "objektart": "6m Strasse"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      2649962.62,
+      1249978.59
+     ],
+     [
+      2650012.13,
+      1249985.55
+     ],
+     [
+      2650061.64,
+      1249992.51
+     ]
+    ]
+   }
+  },
+  {
+   "layerBodId": "ch.swisstopo.swisstlm3d-strassen",
+   "attributes": {
+    "objektart": "2m Weg"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      2649988.36,
+      1249982.21
+     ],
+     [
+      2649990.31,
+      1249968.34
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -62,17 +62,31 @@ const toLoc=E=>{const g=G();return RT(sub(E,g.o),-(g.rot||0))};
 function setOrigin(lvPts){const g=G();if(g.o)return;const b=footHull(),c=b.length?cen(b):[0,0],m=cen(lvPts);g.o=sub(m,RT(c,g.rot||0))}
 // alle Lagedaten verschieben/drehen (das Gebäude bleibt im Modell, die Umgebung wandert)
 function siteMap(fn){const g=G(),P=a=>a.map(q=>{const r=fn([q[0],q[1]]);return q.length>2?[r[0],r[1],...q.slice(2)]:r});
- g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>g[k].forEach(o=>o.poly=P(o.poly)));for(const k in g.tp)g.tp[k]=P(g.tp[k]);g.sk.forEach(o=>o.p=fn(o.p))}
+ g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>g[k].forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));/* mod:umgebung Strassenachsen */for(const k in g.tp)g.tp[k]=P(g.tp[k]);g.sk.forEach(o=>o.p=fn(o.p))}
 function siteMove(d){const g=G();siteMap(p=>add(p,d));if(g.o)g.o=add(g.o,RT(mul(d,-1),g.rot||0))}
 function siteRot(deg){const g=G(),c=cen(footHull());const o0=g.o?toLV(c):null;siteMap(p=>add(c,RT(sub(p,c),deg)));g.rot=((g.rot||0)-deg)%360;if(o0)g.o=sub(o0,RT(c,g.rot))}
 
 /* ---------- Grenzabstände ---------- */
 function gaReq(i){const g=G(),e=g.edges[i]||{},b=g.bno;return e.t==='s'?+b.str||0:e.gross&&+b.gag?+b.gag:+b.gak||0}
-function grenz(){const g=G(),H=footHull(),P=g.parz,out=[];if(P.length<3||!H.length)return out;
- for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];let best=null;for(const v of H){const f=segFoot(v,a,b),d=len(sub(v,f));if(!best||d<best.d)best={v,f,d}}
-  // auch die Ecken der Parzelle gegen die Fassaden (konkave Grenzen)
-  for(let j=0;j<H.length;j++){const f=segFoot(a,H[j],H[(j+1)%H.length]),d=len(sub(a,f));if(d<best.d)best={v:f,f:a,d}}
-  const req=gaReq(i),e=g.edges[i]||{};out.push({i,...best,req,t:e.t||'n',gross:!!e.gross,ok:best.d>=req-0.005})}
+// mod:umgebung – je Grenze nur das massgebende (kürzeste) Mass: Parzellenkanten in fast gleicher Richtung (amtliche Parzellen
+// haben viele kurze Stücke, Christian 20.12.2026 «die 1000 Vermassungen») bilden eine Grenze. Messart je Grenze in g.gaOpt[key]:
+// m 'kurz' (Vorgabe) | 'ecke' (Gebäudeecke → Grenze) | 'fass' (Grenzpunkt → Fassade), aus = ausgeblendet (geprüft wird immer).
+function gaGroups(P){const n=P.length,g=G(),dir=i=>{const a=P[i],b=P[(i+1)%n];return Math.atan2(b[1]-a[1],b[0]-a[0])},L=i=>len(sub(P[(i+1)%n],P[i])),dA=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d},ty=i=>((g.edges[i]||{}).t||'n')+((g.edges[i]||{}).gross?'g':'');
+ if(n<3)return[];const brk=i=>{const j=(i+n-1)%n;return ty(i)!==ty(j)||(L(i)>=1.5&&L(j)>=1.5&&dA(dir(i),dir(j))>25*Math.PI/180)};
+ let s0=0;for(let i=0;i<n;i++)if(brk(i)){s0=i;break}
+ const out=[];let cur=null,ref=null;for(let k=0;k<n;k++){const i=(s0+k)%n,long=L(i)>=1.5;
+  if(!cur||(ty(i)!==ty(cur[cur.length-1]))||(long&&ref!=null&&dA(dir(i),ref)>45*Math.PI/180)){cur=[i];out.push(cur);ref=long?dir(i):null}else{cur.push(i);if(ref==null&&long)ref=dir(i)}}
+ // letzte Gruppe hängt am Anfang, wenn ohne Knick
+ if(out.length>1){const a=out[out.length-1],b=out[0];if(!brk(b[0])){out.pop();out[0]=a.concat(b)}}
+ return out}
+function grenz(){const g=G(),H=footHull(),P=g.parz,out=[];if(P.length<3||!H.length)return out;const O=g.gaOpt||{};
+ gaGroups(P).forEach((ed,gi)=>{let ek=null,fa=null;// ek: Gebäudeecke → Grenze, fa: Grenzpunkt → Fassade
+  for(const i of ed){const a=P[i],b=P[(i+1)%P.length];for(const v of H){const f=segFoot(v,a,b),d=len(sub(v,f));if(!ek||d<ek.d)ek={v,f,d,i}}
+   for(const q of [a,b])for(let j=0;j<H.length;j++){const f=segFoot(q,H[j],H[(j+1)%H.length]),d=len(sub(q,f));if(!fa||d<fa.d)fa={v:f,f:q,d,i}}}
+  const best=fa&&fa.d<ek.d?fa:ek,key='g'+ed[0],o=O[key]||{},m=o.m==='ecke'?ek:o.m==='fass'?fa||ek:best;
+  const req=gaReq(best.i),e=g.edges[best.i]||{};out.push({i:best.i,gi,key,ed,v:best.v,f:best.f,d:best.d,req,t:e.t||'n',gross:!!e.gross,ok:best.d>=req-0.005,show:m,m:o.m||'kurz',aus:!!o.aus})});
+ // gleiche Gebäudeecke, fast gleiche Richtung, gleicher Mindestabstand (Bogen an der Grenze): nur das kürzere zeichnen
+ for(const r of out)for(const q of out){if(q===r||q.req!==r.req||len(sub(q.v,r.v))>0.05)continue;const a=sub(r.f,r.v),b=sub(q.f,q.v),c=(a[0]*b[0]+a[1]*b[1])/((len(a)*len(b))||1);if(c>Math.cos(25*Math.PI/180)&&(q.d<r.d-1e-6||(Math.abs(q.d-r.d)<1e-6&&q.gi<r.gi)))r.dup=true}
  return out}
 const inside=()=>{const g=G(),H=footHull();return g.parz.length>2&&H.every(v=>inPoly(v,g.parz)||g.parz.some((a,i)=>len(sub(v,segFoot(v,a,g.parz[(i+1)%g.parz.length])))<0.01))};
 
@@ -102,10 +116,10 @@ function contours(kind,step,col,dash){const t=tinOf(kind),P=t.P;if(t.T.length<1)
    if(cut.length===2){const a=W(cut[0]),b=W(cut[1]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;if(!first||len(sub(cut[1],cut[0]))>first.l)first={l:len(sub(cut[1],cut[0])),p:mul(add(cut[0],cut[1]),.5)}}}
   if(first&&!seen.has(L)){seen.add(L);const q=W(first.p);lab+=`<text x="${q[0].toFixed(1)}" y="${(q[1]-2).toFixed(1)}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle">${L.toFixed(step<1?1:0)}</text>`}}
  return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${LW(.13)}"${dash?` stroke-dasharray="${dash}"`:''}/>`+lab}
-function dimLine(a,b,txt,col){const A=W(a),B=W(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<4)return'';const ux=dx/L,uy=dy/L,t=Tm(1.2);
+function dimLine(a,b,txt,col,gi){const A=W(a),B=W(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<4)return'';const ux=dx/L,uy=dy/L,t=Tm(1.2);
  let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];let nx=-uy,ny=ux;
  const tk=[-uy,ux],tick=P=>`<line x1="${(P[0]-(ux+tk[0])*t*.7).toFixed(1)}" y1="${(P[1]-(uy+tk[1])*t*.7).toFixed(1)}" x2="${(P[0]+(ux+tk[0])*t*.7).toFixed(1)}" y2="${(P[1]+(uy+tk[1])*t*.7).toFixed(1)}" stroke="${col}" stroke-width="${LW(.35)}"/>`;
- const fs=Fs(2),ar=ang*Math.PI/180,up=[Math.sin(ar),-Math.cos(ar)],off=fs*.35;nx=up[0];ny=up[1];{const tw=fs*.52*txt.length;if(tw>L-2*t){m[0]=A[0]-ux*(tw/2+fs*.5);m[1]=A[1]-uy*(tw/2+fs*.5)}}return`<g data-gadim="1"><line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${LW(.18)}"/>${tick(A)}${tick(B)}<text transform="translate(${(m[0]+nx*off).toFixed(1)} ${(m[1]+ny*off).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
+ const fs=Fs(2),ar=ang*Math.PI/180,up=[Math.sin(ar),-Math.cos(ar)],off=fs*.35;nx=up[0];ny=up[1];{const tw=fs*.52*txt.length;if(tw>L-2*t){m[0]=A[0]-ux*(tw/2+fs*.5);m[1]=A[1]-uy*(tw/2+fs*.5)}}return`<g data-gadim="1"${gi!=null?` data-gaix="${gi}" style="cursor:pointer"`:''}>${gi!=null?`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10"/>`:''}<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${LW(.18)}"/>${tick(A)}${tick(B)}<text transform="translate(${(m[0]+nx*off).toFixed(1)} ${(m[1]+ny*off).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
 function koteSit(p,txt,sel,id){const q=W(p),r=Math.max(4,Tm(1.2));return`<g${id?` data-sk="${id}"`:''}><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${LW(.25)}"/><path d="M${q[0]} ${q[1]-r}A${r} ${r} 0 0 1 ${q[0]+r} ${q[1]}L${q[0]} ${q[1]}Z M${q[0]} ${q[1]+r}A${r} ${r} 0 0 1 ${q[0]-r} ${q[1]}L${q[0]} ${q[1]}Z" fill="${sel?'#0a84ff':'#111'}"/><text x="${(q[0]+r*1.5).toFixed(1)}" y="${(q[1]-r*.4).toFixed(1)}" font-size="${Fs(2).toFixed(1)}" font-family="${C.FONT}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
 function nordpfeil(at){const g=G(),q=W(at),r=Math.max(12,Tm(6)),a=(g.rot||0);/* Nord lokal = R(-rot)·(0,1): am Bildschirm um +rot im Uhrzeigersinn */return`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${a})" data-nord="1"><circle r="${r}" fill="#fff" stroke="#111" stroke-width="${LW(.25)}"/><path d="M0 ${-r-r*.25}L${r*.32} ${r*.45}L0 ${r*.15}L${-r*.32} ${r*.45}Z" fill="#111"/><text y="${-r-r*.45}" text-anchor="middle" font-size="${(r*.55).toFixed(1)}" font-weight="700" font-family="${C.FONT}">N</text></g>`}
 // freie Stelle in der Parzelle für die Nummer (nicht unter dem Gebäude)
@@ -115,6 +129,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  let o=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;
  // Strassen
  for(const s of g.str)o+=`<polygon points="${PS(s.poly)}" fill="#ececec" stroke="#555" stroke-width="${LW(.18)}"/>`+(s.name?tx(cen(s.poly),s.name,2.2,'text-anchor="middle" font-style="italic" fill="#444"'):'');
+ for(const f of C.HOOKS.sitUnter||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';// mod:umgebung Strassen (Achsen mit Breite) unter den Parzellen
  // Nachbarparzellen und Nachbargebäude
  g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.13)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(C.labelPt(n.poly),n.nr,2.4,'text-anchor="middle" fill="#333"'):'')});
  for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;
@@ -130,7 +145,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  // Gebäude aus dem Modell (Neubau rot), Umriss über alle Geschosse
  const pcs=footPieces();if(pcs.length){o+=`<g stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#e10600" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}
  // Grenzabstände
- if(g.parz.length>2)for(const r of grenz()){if(r.d>40)continue;const col=r.ok?'#111':'#d00';o+=dimLine(r.f,r.v,C.fm(r.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col)}
+ if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
  // Höhenpunkte
  for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length||g.geoImp&&g.geoImp[k]&&g.geoImp[k].n===g.tp[k].length)return;// mod:dtm DTM-Raster nur als Höhenlinien; mod:geometer beide importierten Terrains
  const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
@@ -227,8 +242,8 @@ function finishDR(){const g=G();if(MODE==='zuf'){if(DR.length<2)return C.say('Mi
  else if(MODE==='nb'){g.nb.push({poly:P,nr:''});DR=[];C.commit();C.say('Nachbarparzelle erfasst. Nummer rechts eintragen.');SSEL={k:'nb',i:g.nb.length-1};C.renderProps()}
  else if(MODE==='str'){g.str.push({poly:P,name:'Strasse'});DR=[];C.commit();C.say('Strasse erfasst.')}}
 function hitS(e){const t=document.elementFromPoint(e.clientX,e.clientY);if(!t||!t.closest)return null;const q=s=>t.closest('['+s+']');
- let x;if((x=q('data-sv')))return{k:'v',i:+x.dataset.sv};if((x=q('data-stp'))){const [k,i]=x.dataset.stp.split(':');return{k:'tp',t:k,i:+i}}if((x=q('data-sk'))&&x.dataset.sk!=='')return{k:'sk',i:+x.dataset.sk};if((x=q('data-se')))return{k:'e',i:+x.dataset.se};if((x=q('data-sgeb')))return{k:'geb'};if((x=q('data-snb')))return{k:'nb',i:+x.dataset.snb};return null}
-function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.id!=='gelinp')ae.blur();C.svg.setPointerCapture(e.pointerId);if(e.button===1||e.button===2){PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true}
+ let x;if((x=q('data-sv')))return{k:'v',i:+x.dataset.sv};if((x=q('data-stp'))){const [k,i]=x.dataset.stp.split(':');return{k:'tp',t:k,i:+i}}if((x=q('data-sk'))&&x.dataset.sk!=='')return{k:'sk',i:+x.dataset.sk};if((x=q('data-gaix')))return{k:'ga',gi:+x.dataset.gaix};/* mod:umgebung */if((x=q('data-se')))return{k:'e',i:+x.dataset.se};if((x=q('data-sgeb')))return{k:'geb'};if((x=q('data-snb')))return{k:'nb',i:+x.dataset.snb};return null}
+function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.id!=='gelinp')ae.blur();C.svg.setPointerCapture(e.pointerId);if(e.button===2&&e.target.closest&&e.target.closest('[data-gaix]'))return true;/* mod:umgebung Rechtsklick auf Grenzabstand = Menü */if(e.button===1||e.button===2){PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true}
  if(['parz','nb','str','zuf'].includes(MODE)){const s=snapS(p);if(DR.length>2&&MODE!=='zuf'&&len(sub(s,DR[0]))<1e-6){finishDR();return true}DR.push(s);C.renderPlan();return true}
  if(['gew','urs','neu'].includes(MODE)){const s=snapS(p),r=C.svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,pre=hAt(MODE,s)??hAt(showKind()||'gew',s);const m=MODE;ASK=()=>askH(x,y,pre!=null?f2(pre):f2(g.ref-0.2),h=>{g.tp[m].push([s[0],s[1],h]);C.commit();C.say('Höhenpunkt '+TN[m]+' '+f2(h)+' m ü. M. gesetzt.')});return true}
  if(MODE==='sk'){g.sk.push({p:snapS(p)});C.commit();return true}
@@ -237,9 +252,10 @@ function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==do
  if(h&&h.k==='tp'){SSEL=h;DRAG={k:'tp',t:h.t,i:h.i};C.renderProps();C.renderPlan();return true}
  if(h&&h.k==='sk'){SSEL=h;DRAG={k:'sk',i:h.i};C.renderProps();C.renderPlan();return true}
  if(h&&h.k==='e'){SSEL=h;C.renderProps();C.renderPlan();return true}
+ if(h&&h.k==='ga'){SSEL=h;C.renderProps();C.renderPlan();const r=grenz().find(x=>x.gi===h.gi);if(r)C.say(gaText(r)+' Rechtsklick: an Fassade oder Ecke messen, ausblenden.');return true}// mod:umgebung
  if(h&&h.k==='nb'){SSEL=h;C.renderProps();C.renderPlan();return true}
  if(h&&h.k==='geb'&&(g.parz.length||g.nb.length)){DRAG={k:'geb',p0:p,last:[0,0]};return true}
- SSEL=null;PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy,click:true};C.renderProps();return true}
+ const had=SSEL;SSEL=null;PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy,click:true};C.renderProps();if(had)C.renderPlan();/* mod:umgebung Auswahl weg auch im Plan */return true}
 function sitMove(e,p){const g=G();if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan();return true}
  if(DRAG){const s=C.gs(),sn=q=>[Math.round(q[0]/s)*s,Math.round(q[1]/s)*s];if(DRAG.k==='v')g.parz[DRAG.i]=snapS(p);if(DRAG.k==='tp'){const q=g.tp[DRAG.t][DRAG.i],r=sn(p);q[0]=r[0];q[1]=r[1]}if(DRAG.k==='sk')g.sk[DRAG.i].p=sn(p);
   if(DRAG.k==='geb'){const d=sn(sub(p,DRAG.p0)),dd=sub(d,DRAG.last);if(len(dd)>0){siteMove(mul(dd,-1));DRAG.last=d}}DRAG.moved=true;C.renderPlan();return true}
@@ -247,6 +263,7 @@ function sitMove(e,p){const g=G();if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.
 let ASK=null;
 function sitUp(){if(ASK){const f=ASK;ASK=null;setTimeout(f,0)}if(DRAG&&DRAG.moved){C.commit()}DRAG=null;PAN=null;return true}
 function sitKey(e,k){if(k==='enter'&&DR.length){finishDR();return true}if(k==='escape'){if(DR.length){DR=[];HOV=null;C.renderPlan()}else if(MODE!=='sel')setMode('sel');else{SSEL=null;C.renderProps();C.renderPlan()}return true}
+ if((k==='delete'||k==='backspace')&&SSEL&&SSEL.k==='ga'){gaSet(SSEL.gi,{aus:true});return true}// mod:umgebung
  if((k==='delete'||k==='backspace')&&SSEL){const g=G();if(SSEL.k==='tp')g.tp[SSEL.t].splice(SSEL.i,1);else if(SSEL.k==='sk')g.sk.splice(SSEL.i,1);else if(SSEL.k==='nb')g.nb.splice(SSEL.i,1);else return true;SSEL=null;C.commit();return true}
  return false}
 
@@ -280,6 +297,26 @@ async function alti(){const g=G();if(!g.o||g.parz.length<3)return C.say('swissAL
  catch(e){C.say('swissALTI3D ist von hier aus nicht erreichbar ('+(e.name==='AbortError'?'Zeitüberschreitung':e.message||'gesperrt')+'). Höhen bitte im Situationsplan anklicken oder als Tabelle (E N H) einfügen.');return}
  g.tp.gew=got;C.commit();C.say(got.length+' Höhen aus swissALTI3D als gewachsenes Terrain (heute) übernommen. Das ursprünglich gewachsene Terrain (Geometer) bitte separat einfügen.')}
 
+/* ---------- mod:umgebung Grenzabstand: Messart, ausblenden, Rechtsklick ---------- */
+const GAM={kurz:'kürzestes Mass',fass:'an der Fassade gemessen',ecke:'an der Gebäudeecke gemessen'};
+function gaText(r){return`Grenze ${r.gi+1}: ${C.fm(r.d)} m, nötig ${C.fm(r.req)} m${r.ok?'':' – zu nah!'}`+(r.m!=='kurz'?` (angezeigt ${GAM[r.m]}: ${C.fm(r.show.d)} m)`:'')+(r.aus?' · ausgeblendet':'')}
+function gaSet(gi,o){const r=grenz().find(x=>x.gi===gi);if(!r)return;const g=G();g.gaOpt=g.gaOpt||{};const c=g.gaOpt[r.key]=Object.assign({},g.gaOpt[r.key]);
+ if(o.m)c.m=o.m==='kurz'?undefined:o.m;if(o.aus!==undefined)c.aus=o.aus==='tog'?!c.aus:o.aus;if(!c.m&&!c.aus)delete g.gaOpt[r.key];if(o.alle){for(const k in g.gaOpt)delete g.gaOpt[k].aus}
+ C.commit();const r2=grenz().find(x=>x.gi===gi);C.say(r2?gaText(r2):'');C.renderProps()}
+let GAMENU=null;
+function gaMenuZu(){if(GAMENU){GAMENU.remove();GAMENU=null}}
+function gaMenu(gi,x,y){gaMenuZu();const r=grenz().find(q=>q.gi===gi);if(!r)return;SSEL={k:'ga',gi};C.renderProps();C.renderPlan();const g=G(),nAus=Object.values(g.gaOpt||{}).filter(o=>o.aus).length;
+ const it=[['kurz','Kürzestes Mass (massgebend)'],['fass','An Fassade messen'],['ecke','An Ecke messen']].map(([k,t])=>`<div class="it" data-gam="${k}"><span>${t}</span>${r.m===k?'<kbd>✓</kbd>':''}</div>`).join('');
+ const d=document.createElement('div');d.id='gaMenu';d.innerHTML=`<div class="hd">Grenzabstand Grenze ${r.gi+1} · ${C.fm(r.d)} m</div>${it}<div class="sep"></div><div class="it" data-gam="aus"><span>${r.aus?'Einblenden':'Ausblenden'}</span><kbd>Entf</kbd></div>${nAus?`<div class="it" data-gam="alle"><span>Alle ausgeblendeten zeigen (${nAus})</span></div>`:''}`;
+ document.body.appendChild(d);GAMENU=d;const W=window.innerWidth,Hh=window.innerHeight,b=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,W-b.width-6))+'px';d.style.top=Math.max(4,Math.min(y,Hh-b.height-6))+'px';
+ d.onpointerdown=e=>e.stopPropagation();d.oncontextmenu=e=>e.preventDefault();
+ d.onclick=e=>{const t=e.target.closest('[data-gam]');if(!t)return;const a=t.dataset.gam;gaMenuZu();if(a==='aus')gaSet(gi,{aus:'tog'});else if(a==='alle')gaSet(gi,{alle:true});else gaSet(gi,{m:a})}}
+{const st=document.createElement('style');st.textContent=`#gaMenu{position:fixed;z-index:80;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 8px 24px #0002;padding:4px;font-size:13px;min-width:210px}
+#gaMenu .hd{padding:4px 10px 6px;color:#6b7280;font-size:11.5px;border-bottom:1px solid #eef0f3;margin-bottom:3px;white-space:nowrap}#gaMenu .it{display:flex;justify-content:space-between;gap:18px;padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+#gaMenu .it:hover{background:#eaf2ff}#gaMenu kbd{font:11px/1 inherit;color:#8a93a0;background:none;border:0}#gaMenu .sep{height:1px;background:#eef0f3;margin:4px 2px}`;document.head.appendChild(st)}
+C.svg.addEventListener('contextmenu',e=>{if(C.viewMode!=='sit')return;const h=document.elementFromPoint(e.clientX,e.clientY),t=h&&h.closest&&h.closest('[data-gaix]');/* Zeiger ist eingefangen: Ziel unter der Maus */if(!t)return;e.preventDefault();gaMenu(+t.dataset.gaix,e.clientX+2,e.clientY+2)});
+document.addEventListener('pointerdown',e=>{if(GAMENU&&!GAMENU.contains(e.target))gaMenuZu()},true);
+
 /* ---------- Eigenschaften rechts ---------- */
 const row=(l,h)=>`<div class="row"><label>${l}</label>${h}</div>`;
 const inp=(k,v,ph='')=>`<input data-gk="${k}" value="${C.esc(v==null?'':String(v))}" placeholder="${ph}">`;
@@ -290,6 +327,7 @@ function hoehenHtml(){const h=hoehen(),mx=bnoMax();if(!h)return'<p class="sub">N
 function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z):[];let h=`<p class="ttl">Situation 1:500</p><p class="sub">Parzelle, Nachbarn, Strasse und Gelände. Das Gebäude kommt aus dem Modell.</p>`;
  h+=`<div class="btns">${Object.entries(SM).map(([k,t])=>btn('m:'+k,t,MODE===k)).join('')}</div><p class="sub">${SMH[MODE]}</p>`;
  if(SSEL&&SSEL.k==='e'){const e=g.edges[SSEL.i]||(g.edges[SSEL.i]={t:'n'}),r=grenz().find(x=>x.i===SSEL.i);h+=`<p class="sub" style="margin-top:8px"><b>Grenze ${SSEL.i+1}</b>${r?' · Abstand '+C.fm(r.d)+' m, nötig '+C.fm(r.req)+' m':''}</p>`+row('Grenze zu',sel('et',e.t||'n',[['n','Nachbar'],['s','Strasse']]))+(e.t!=='s'?`<label style="display:flex;gap:6px;font-size:12px;align-items:center"><input type="checkbox" style="width:auto" data-gk="eg" ${e.gross?'checked':''}> grosser Grenzabstand (Hauptwohnseite)</label>`:'')}
+ if(SSEL&&SSEL.k==='ga'){const r=grenz().find(x=>x.gi===SSEL.gi);if(r)h+=`<p class="sub" style="margin-top:8px"><b>Grenzabstand Grenze ${r.gi+1}</b> · ${r.t==='s'?'Strasse':r.gross?'Nachbar, gross':'Nachbar'}</p><p class="sub">${C.esc(gaText(r))}</p><div class="btns" data-gamode="1">${btn('gam:kurz','kürzestes',r.m==='kurz')}${btn('gam:fass','an Fassade',r.m==='fass')}${btn('gam:ecke','an Ecke',r.m==='ecke')}${btn('gaaus',r.aus?'einblenden':'ausblenden',r.aus)}</div><p class="sub">Geprüft wird immer das kürzeste Mass. Rechtsklick auf das Mass: dasselbe als Menü.</p>`}// mod:umgebung
  if(SSEL&&SSEL.k==='nb'){const n=g.nb[SSEL.i];if(n)h+=`<p class="sub" style="margin-top:8px"><b>Nachbarparzelle</b> ${C.fm(Math.abs(area(n.poly)))} m²</p>`+row('Parzellen-Nr.',inp('nbnr',n.nr))+`<div class="btns">${btn('nbown','Als Bauparzelle')}${btn('nbdel','Löschen')}</div>`}
  if(SSEL&&SSEL.k==='tp'){const p=g.tp[SSEL.t][SSEL.i];if(p)h+=`<p class="sub" style="margin-top:8px"><b>Höhenpunkt ${TN[SSEL.t]}</b></p>`+row('Höhe m ü. M.',inp('tph',f2(p[2])))+`<div class="btns">${btn('tpdel','Löschen')}</div>`}
  h+=`<p class="sub" style="margin-top:10px"><b>Parzelle</b> ${g.parz.length>2?C.fm(Math.abs(area(g.parz)))+' m²':'noch keine'}</p>`+row('Parzellen-Nr.',inp('nr',g.nr,'z. B. 1234'))+
@@ -323,6 +361,7 @@ $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-ga]');i
  if(a==='rect'){const H=footHull();if(!H.length)return C.say('Noch kein Gebäude.');const xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),m=6;g.parz=[[Math.min(...xs)-m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.max(...ys)+m],[Math.min(...xs)-m,Math.max(...ys)+m]];g.edges=g.parz.map(()=>({t:'n'}));C.commit();fitSit();C.renderPlan();return C.say('Parzelle 6 m um das Gebäude angelegt. Ecken ziehen oder Koordinaten einfügen.')}
  if(a==='alti')return alti();
  if(a==='nbown'){const n=g.nb[SSEL.i];if(g.parz.length>2)g.nb.push({poly:g.parz,nr:g.nr});g.parz=n.poly;g.nr=n.nr;g.edges=n.poly.map(()=>({t:'n'}));g.nb.splice(g.nb.indexOf(n),1);SSEL=null;C.commit();return C.say('Bauparzelle gesetzt.')}
+ if(a.startsWith('gam:')||a==='gaaus'){gaSet(SSEL&&SSEL.gi,a==='gaaus'?{aus:'tog'}:{m:a.slice(4)});return}// mod:umgebung
  if(a==='nbdel'){g.nb.splice(SSEL.i,1);SSEL=null;return C.commit()}
  if(a==='tpdel'){g.tp[SSEL.t].splice(SSEL.i,1);SSEL=null;return C.commit()}
  if(a==='kdel'){g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;return C.commit()}
@@ -367,4 +406,4 @@ C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){
  if(/^(swissalti|swissalti3d|höhen holen)$/.test(s)){alti();return 'Frage swissALTI3D ab …'}});
 C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
-C.GEL={G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+C.GEL={siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};

@@ -24,7 +24,7 @@ const ST={busy:false,msg:'',q:[],hvor:null,pick:false,xy:(()=>{try{return localS
 /* ---------- Lage setzen (eine Quelle: M.gel) ---------- */
 // Umgebungsdaten (Parzelle, Nachbarn, Höhenpunkte …) liegen lokal; sie sollen in LV95 an ihrem Ort bleiben.
 function siteMap(fn){const g=G(),P=a=>(a||[]).map(q=>{const r=fn([q[0],q[1]]);return q.length>2?[r[0],r[1],...q.slice(2)]:r});
- g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>(g[k]||[]).forEach(o=>o.poly=P(o.poly)));for(const k in g.tp)g.tp[k]=P(g.tp[k]);(g.sk||[]).forEach(o=>o.p=fn(o.p))}
+ g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>(g[k]||[]).forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));/* mod:umgebung */for(const k in g.tp)g.tp[k]=P(g.tp[k]);(g.sk||[]).forEach(o=>o.p=fn(o.p))}
 const hasSite=()=>{const g=G();return g.parz.length||g.nb.length||g.str.length||g.geb.length||Object.values(g.tp).some(a=>a.length)};
 function setGeo(o,keep=true){const g=G();
  if(o.rot!=null&&isFinite(+o.rot)&&+o.rot!==(g.rot||0)){const r0=g.rot||0,r1=+o.rot;if(g.o&&keep)siteMap(p=>RT(p,r0-r1));g.rot=r1}
@@ -79,6 +79,8 @@ function parseParz(j){const rs=(j&&j.results)||[];for(const r of rs){const a=r.a
   let ring=null;const gm=r.geometry;if(gm){if(gm.type==='Polygon')ring=gm.coordinates[0];else if(gm.type==='MultiPolygon')ring=gm.coordinates[0][0];else if(gm.rings)ring=gm.rings[0]}
   if(nr||egrid)return{nr:String(nr).trim(),egrid:String(egrid).trim(),bfs:String(bfs).trim(),gem:String(gem).trim(),ring:ring&&ring.length>3?ring.map(q=>[+q[0],+q[1]]):null}}
  return null}
+// mod:umgebung Gemeinde (swissBOUNDARIES3D): BFS-Nr. = featureId, Name = gemname; nur Treffer dieser Ebene
+function parseGem(j){for(const r of (j&&j.results)||[]){if(r.layerBodId&&!/gemeinde/.test(r.layerBodId))continue;const a=r.attributes||r.properties||{},b=a.bfs_nummer??a.gde_nr??a.bfsnr??r.featureId??r.id;if(b!=null&&/^\d{1,4}$/.test(String(b).trim()))return{bfs:String(b).trim(),gem:String(a.gemname??a.name??'').trim()}}return null}
 const keyOf=p=>{const a=String(p.adresse||'').trim();return a?(a+'|'+String(p.gemeinde||'').trim()).toLowerCase():''};
 function fail(t){ST.busy=false;ST.msg=t;head();dlgDraw();C.say(t);return t}
 async function suchen(auto){const p=C.pkGet(),q=[p.adresse,p.gemeinde].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
@@ -91,6 +93,7 @@ async function suchen(auto){const p=C.pkGet(),q=[p.adresse,p.gemeinde].map(x=>St
  if(E==null||!inCH(E,N))return fail('Die gefundene Lage liegt nicht in der Schweiz (LV95). Bitte E/N von Hand eingeben.');
  const label=strip(a.label);let par=null,perr='',h=null;
  try{par=parseParz(await getJ(`${API}/all/MapServer/identify?geometry=${E.toFixed(2)},${N.toFixed(2)}&geometryType=esriGeometryPoint&layers=all:ch.kantone.cadastralwebmap-farbe&mapExtent=${(E-100).toFixed(0)},${(N-100).toFixed(0)},${(E+100).toFixed(0)},${(N+100).toFixed(0)}&imageDisplay=200,200,96&tolerance=0&sr=2056&returnGeometry=true&geometryFormat=geojson&lang=de`))}catch(e){perr=e.message}
+ try{const gj=await getJ(`${API}/all/MapServer/identify?geometry=${E.toFixed(2)},${N.toFixed(2)}&geometryType=esriGeometryPoint&layers=all:ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill&mapExtent=${(E-100).toFixed(0)},${(N-100).toFixed(0)},${(E+100).toFixed(0)},${(N+100).toFixed(0)}&imageDisplay=200,200,96&tolerance=0&sr=2056&returnGeometry=false&lang=de`);const gm=parseGem(gj);if(gm){if(!par)par={nr:'',egrid:'',bfs:'',gem:'',ring:null};if(!par.bfs)par.bfs=gm.bfs;if(!par.gem)par.gem=gm.gem}}catch(e){}// mod:umgebung BFS-Nr. aus den Gemeindegrenzen
  try{const hj=await getJ(`${API}/height?easting=${E.toFixed(2)}&northing=${N.toFixed(2)}&sr=2056`);h=parseFloat(hj.height);if(!isFinite(h))h=null}catch(e){}
  ST.busy=false;return anwenden({E,N,label,par,perr,h,auto})}
 function anwenden({E,N,label,par,perr,h}){const g=G(),p=C.pkGet(),Q=[],done=[];
@@ -105,10 +108,19 @@ function anwenden({E,N,label,par,perr,h}){const g=G(),p=C.pkGet(),Q=[],done=[];
  for(const [k,n,v] of F){if(!v)continue;const old=String(p[k]||'').trim();if(!old){p[k]=String(v);done.push(n+' '+v)}else if(old.toLowerCase()!==String(v).toLowerCase()&&!(k==='gemeinde'&&String(v).toLowerCase().includes(old.toLowerCase())))Q.push({k,t:`${n}: im Projekt «${old}», gefunden «${v}». Übernehmen?`,run:()=>{C.pkGet()[k]=String(v)}})}
  if(par&&par.nr&&!g.nr)g.nr=par.nr;
  if(par&&par.ring&&g.parz.length<3&&g.o){let P=par.ring.slice();if(Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<1e-6)P.pop();P=P.map(toLoc);if(C.polyArea(P)<0)P.reverse();g.parz=P;g.edges=P.map(()=>({t:'n'}));done.push('Parzellengrenze ('+Math.round(Math.abs(C.polyArea(P)))+' m²)')}
+ const parzNeu=done.some(t=>/^Parzellengrenze/.test(t));// mod:umgebung
+ g.adrLV=[E,N];// mod:umgebung Adresspunkt (das Gebäude dort ist das Projekt selbst)
  p.geoAdr=label;p.geoDat=heute();sync();C.commit();ST.q=Q;
  ST.msg=`Adresse gefunden: ${label}. `+(done.length?'Übernommen: '+done.join(', ')+'.':'Nichts Neues übernommen.')+(par?'':' Parzelle nicht abfragbar'+(perr?' ('+perr+')':'')+'.')+(Q.length?' Bitte '+Q.length+' Abweichung'+(Q.length>1?'en':'')+' entscheiden.':'');
- head();C.say(ST.msg+' · '+text());if(Q.length)dlgOpen();else dlgDraw();return ST.msg}
+ for(const f of C.HOOKS.geoGefunden||[])try{const t=f({E,N,parzNeu});if(t)ST.msg+=' '+t}catch(e){console.warn(e)}// mod:umgebung Gebäude ins Baufeld, Umgebung laden
+ head();C.say(ST.msg+' · '+text());if(Q.length)dlgOpen();else dlgDraw(true);return ST.msg}
 
+// mod:umgebung ±0.00 gilt als gesetzt, wenn bestätigt, aus der Adresse/DTM gekommen oder nicht mehr die Vorgabe
+function refGesetzt(){const g=G();return !!g.refOk||Math.abs(g.ref-DEF_REF)>1e-6}
+// Drehung gegen Nord aus der Parzelle: Strassengrenze (längste), sonst längste Grenze; Modellachsen parallel dazu (−45…45°)
+function rotVor(){const g=G();if(!g.o||(g.parz||[]).length<3)return null;const P=g.parz,E=(g.edges||[]);let best=null;
+ for(let i=0;i<P.length;i++){const a=toLV(P[i]),b=toLV(P[(i+1)%P.length]),L=Math.hypot(b[0]-a[0],b[1]-a[1]),s=(E[i]||{}).t==='s';const sc=L+(s?1e4:0);if(!best||sc>best.sc)best={sc,a,b,s}}
+ let r=Math.atan2(best.b[1]-best.a[1],best.b[0]-best.a[0])*180/Math.PI;r=((r%90)+90)%90;if(r>45)r-=90;return{r:Math.round(r*10)/10,t:best.s?'Strassengrenze':'längste Grenze'}}
 /* ---------- Kopfzeile ---------- */
 function head(){let b=$('#geohd');if(!b){const at=$('#pjst')||$('header .brand');if(!at)return;at.insertAdjacentHTML('afterend','<button type="button" class="ib" id="geohd"></button>');b=$('#geohd');b.onclick=dlgOpen}
  const g=G();b.textContent=ST.busy?'LV95 … sucht':g.o?`LV95 ${fLV(g.o[0])} / ${fLV(g.o[1])} · ±0.00 = ${f2(g.ref)}`:'LV95 fehlt';b.classList.toggle('warn',!g.o&&!ST.busy);
@@ -120,15 +132,16 @@ const CSS=`#geohd{font-size:11.5px;padding:4px 8px;flex:0 1 auto;min-width:0;ove
 #geoDlg .gb{background:#fff;border-radius:12px;padding:14px 16px;width:min(560px,94vw);max-height:90vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:13px}
 #geoDlg .gg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}#geoDlg label{display:flex;flex-direction:column;font-size:12px;color:#555}#geoDlg input{font-size:13px;padding:4px 6px;border:1px solid #cfd6de;border-radius:6px}
 #geoDlg .geolk{display:flex;gap:6px;margin-top:6px}#geoDlg .geolk input{flex:1;min-width:0}#geoDlg .geolk.alt input{border-color:var(--akzent,#1f4e79)}#geoDlg a.ib{display:inline-flex;align-items:center;color:inherit}
-#geoDlg .gq{background:#fef6e0;border-left:4px solid #d4a017;padding:5px 8px;margin:4px 0;border-radius:6px}#geoDlg .gm{color:#555;margin:6px 0;min-height:16px}
+#geoDlg input::placeholder{color:#a3aab3;font-style:italic}/* mod:umgebung */#geoDlg .gq{background:#fef6e0;border-left:4px solid #d4a017;padding:5px 8px;margin:4px 0;border-radius:6px}#geoDlg .gm{color:#555;margin:6px 0;min-height:16px}
 #geoxy{position:absolute;right:10px;bottom:10px;font:12px/1.3 ui-monospace,Menlo,monospace;background:#ffffffe0;border:1px solid #d5dbe2;border-radius:6px;padding:2px 7px;color:#333;cursor:pointer;z-index:3;user-select:none;display:none}`;
 document.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);
 function dlgOpen(){let d=$('#geoDlg');if(!d){d=document.createElement('div');d.id='geoDlg';document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d)return d.style.display='none';const b=e.target.closest('[data-geo]');if(b)dlgAct(b.dataset.geo,b)});
+  d.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.gi)e.target.dataset.dirty='1'});// mod:umgebung
   d.addEventListener('keydown',e=>{if(e.key==='Escape')d.style.display='none';if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();dlgAct(e.target.dataset.gi==='link'?'link':'save')}})}
  d.style.display='flex';dlgDraw(true)}
-function dlgDraw(full){const d=$('#geoDlg');if(!d||d.style.display!=='flex')return;const g=G(),p=C.pkGet();
- const keep={};if(!full)d.querySelectorAll('[data-gi]').forEach(i=>keep[i.dataset.gi]=i.value);
+function dlgDraw(full){const d=$('#geoDlg');if(!d||d.style.display!=='flex')return;const g=G(),p=C.pkGet();const fo=d.contains(document.activeElement)&&document.activeElement.dataset?document.activeElement.dataset.gi:null;// mod:umgebung Fokus behalten
+ const keep={};if(!full)d.querySelectorAll('[data-gi]').forEach(i=>{if(i.dataset.dirty)keep[i.dataset.gi]=i.value});// mod:umgebung nur Getipptes behalten (sonst blieben leere Felder nach der Suche leer)
  const v=(k,x)=>esc(keep[k]!==undefined?keep[k]:x);
  d.innerHTML=`<div class="gb"><p style="margin:0 0 2px;font-weight:700;font-size:15px">Georeferenz (LV95, EPSG:2056)</p>
  <p class="sub" style="margin:0 0 8px">Alles, was gezeichnet wird, hat damit Landeskoordinaten: Situation, IFC, DXF, Absteckpunkte. Die Adresse wird bei geo.admin.ch gesucht.</p>
@@ -138,15 +151,16 @@ function dlgDraw(full){const d=$('#geoDlg');if(!d||d.style.display!=='flex')retu
  <div class="gm" id="geoMsg">${esc(ST.msg)}</div>${ST.alt&&!/github\.io$/.test(location.hostname)?`<p class="gm" data-geopages="1">Im Vorschaufenster von claude.ai sperrt der Browser geo.admin.ch. In der GitHub-Fassung kommen Lage, Parzelle, EGRID und Höhe von selbst: <a href="https://fueglistallerag.github.io/faag-cad/" target="_blank" rel="noopener">fueglistallerag.github.io/faag-cad</a> (Projekt vorher über Datei › Speichern sichern und dort öffnen).</p>`:''}<!-- Christian 20.12.2026 «geo.admin geht nicht?» -->
  ${ST.q.map((q,i)=>`<div class="gq">${esc(q.t)} <button class="ib" data-geo="qok:${i}">Übernehmen</button> <button class="ib" data-geo="qno:${i}">Behalten</button></div>`).join('')}
  <p style="margin:8px 0 4px;font-weight:600">Projektnullpunkt (Modell 0/0)</p>
- <div class="gg"><label>E (Ost)<input data-gi="E" value="${v('E',g.o?g.o[0].toFixed(3):'')}" placeholder="2'600'000.000"></label><label>N (Nord)<input data-gi="N" value="${v('N',g.o?g.o[1].toFixed(3):'')}" placeholder="1'200'000.000"></label>
- <label>±0.00 = OK FB EG (m ü. M.)<input data-gi="H" value="${v('H',f2(g.ref))}"></label><label>Drehung Modell gegen Nord (°)<input data-gi="rot" value="${v('rot',+g.rot||0)}" title="0 = Plan-Nord ist Nord"></label></div>
- ${ST.hvor!=null&&Math.abs(ST.hvor-g.ref)>0.004?`<p class="sub">Terrain am Adresspunkt (swissALTI3D): ${f2(ST.hvor)} m ü. M. <button class="ib" data-geo="hvor">als ±0.00 übernehmen</button></p>`:''}
+ <div class="gg"><label>E (Ost)<input data-gi="E" value="${v('E',g.o?g.o[0].toFixed(3):'')}" placeholder="kommt aus der Adresse"></label><label>N (Nord)<input data-gi="N" value="${v('N',g.o?g.o[1].toFixed(3):'')}" placeholder="kommt aus der Adresse"></label>
+ <label>±0.00 = OK FB EG (m ü. M.)<input data-gi="H" value="${v('H',refGesetzt()?f2(g.ref):'')}" placeholder="Terrain am Gebäude, aus der Adresse"></label><label>Drehung Modell gegen Nord (°)<input data-gi="rot" value="${v('rot',+g.rot||0)}" title="0 = Plan-Nord ist Nord"></label></div>
+ ${(()=>{const rv=rotVor();return rv&&Math.abs(rv.r-(+g.rot||0))>0.05?`<p class="sub" data-georot="1">Vorschlag aus der Parzelle (${rv.t}): ${rv.r.toFixed(1)}° <button class="ib" data-geo="rotvor">übernehmen</button></p>`:''})()}
+ ${ST.hvor!=null&&Math.abs(ST.hvor-g.ref)>0.004?`<p class="sub">Terrain am Gebäude (swissALTI3D): ${f2(ST.hvor)} m ü. M. <button class="ib" data-geo="hvor">als ±0.00 übernehmen</button></p>`:''}
  <p class="sub" style="margin:4px 0">${esc(text())}</p>
  <p style="margin:8px 0 4px;font-weight:600">Grundstück</p>
  <p class="sub" style="margin:0">Parzelle ${esc(p.parzelle||'–')} · EGRID ${esc(p.egrid||'–')} · Gemeinde ${esc(p.gemeinde||'–')} · BFS-Nr. ${esc(p.bfs||'–')}${p.geoAdr?' · Quelle geo.admin.ch, '+esc(p.geoDat||''):''}</p>
  <p style="margin:8px 0 4px;font-weight:600">Ausgabe</p>
  <div class="btns" style="margin-top:0"><button class="ib" data-geo="abst">Absteckpunkte (CSV)</button><button class="ib" data-geo="dxf">DXF in LV95</button><button class="ib" data-geo="pick">Koordinate abgreifen</button><button class="ib" data-geo="xy">Maus: ${ST.xy==='lv'?'LV95':'lokal'}</button></div>
- <div class="btns" style="margin-top:10px"><button class="ib pri" data-geo="save">Speichern</button><button class="ib" data-geo="zu">Schliessen</button></div></div>`}
+ <div class="btns" style="margin-top:10px"><button class="ib pri" data-geo="save">Speichern</button><button class="ib" data-geo="zu">Schliessen</button></div></div>`;if(fo){const i=d.querySelector(`[data-gi="${fo}"]`);if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}}}
 function dlgAct(a,b){const d=$('#geoDlg'),val=k=>{const i=d.querySelector(`[data-gi="${k}"]`);return i?i.value.trim():''};
  if(a==='zu'){d.style.display='none';return}
  if(a==='link'){if(lageSetzen(val('link'))){const i=d.querySelector('[data-gi="link"]');if(i)i.value=''}return}// mod:artif
@@ -155,6 +169,7 @@ function dlgAct(a,b){const d=$('#geoDlg'),val=k=>{const i=d.querySelector(`[data
    const g=G();if(H!=null&&Math.abs(H-g.ref)>1e-6)g.refOk=true;setGeo({E,N,H,rot:r});C.commit();head();ST.msg='Gespeichert. '+text();C.say(ST.msg);if(!chg||!ad){d.style.display='none';return}}
   C.commit();suchen(false);return}
  if(a.startsWith('qok:')||a.startsWith('qno:')){const i=+a.slice(4),q=ST.q[i];if(!q)return;if(a.startsWith('qok:')){q.run();C.commit()}ST.q.splice(i,1);head();dlgDraw(true);return}
+ if(a==='rotvor'){const rv=rotVor();if(rv){setGeo({rot:rv.r});const t=C.umgebung&&C.umgebung.mittig?C.umgebung.mittig(true,true):'';C.commit();head();ST.msg='Drehung '+rv.r.toFixed(1)+'° aus der Parzelle übernommen.'+(t?' '+t:'');C.say(ST.msg);dlgDraw(true)}return}// mod:umgebung
  if(a==='hvor'){const g=G();g.ref=ST.hvor;g.refOk=true;C.commit();head();dlgDraw(true);return}
  if(a==='abst'){C.say(absteckpunkte(true));return}
  if(a==='dxf'){dxfLV95(true).then(t=>C.say(t));return}
@@ -219,6 +234,7 @@ function dxfLV95Text(){const g=G();if(!g.o||!C.dxfText)return null;const M=C.M,d
 async function dxfLV95(save){const t=dxfLV95Text();if(!t)return'DXF in LV95 braucht die Lage: Adresse in den Projektdaten eintragen oder E/N unter Georeferenz.';ST.dxf=t;
  if(save)await C.dl((C.pkGet().projnr||'plan')+'_grundrisse_lv95.dxf',t,'application/dxf');return'DXF in LV95 gespeichert: alle Geschosse übereinander an ihrem Ort, Z = Höhe ü. M., Einheit Meter.'}
 GEO.dxfText=()=>dxfLV95Text();
+GEO.getJ=getJ;GEO.setHvor=v=>{ST.hvor=v};GEO.dlgDraw=()=>dlgDraw();GEO.gesperrt=()=>NOFETCH;GEO.refGesetzt=refGesetzt;GEO.rotVor=rotVor;// mod:umgebung
 
 /* ---------- IFC: IfcSite RefLatitude/RefLongitude/RefElevation, IfcMapConversion EPSG:2056 ---------- */
 // LV95 → WGS84 (Näherungsformeln swisstopo, Genauigkeit ~1 m)
