@@ -219,7 +219,13 @@ function zuLinien(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws
     if(h>ho)ext[e.i][e.k]=Math.max(ext[e.i][e.k],ho);else ext[eo.i][eo.k]=Math.max(ext[eo.i][eo.k],h);continue}
    const sg=sn>0?-1:1,o1=mul([-dir[1],dir[0]],sg),o2=mul([-d2[1],d2[0]],sg),P=e.p,A1=add(P,mul(o1,h)),A2=add(P,mul(o2,ho));
    const Mp=xLine({q:A1,v:dir},{q:A2,v:d2});let pts;
-   if(Mp&&len(sub(Mp,P))<=4*Math.max(h,ho))pts=[P,A1,Mp,A2];else pts=[P,A1,A2];
+   // mod:spitz Gehrungskeil höchstens √2 × halbe Strichbreite über den Eckpunkt hinaus (90° bleibt scharf, spitze Ecken ohne Zacke)
+   const hm=Math.max(h,ho),D=Math.SQRT2*hm;
+   if(Mp&&len(sub(Mp,P))<=D+1e-9)pts=[P,A1,Mp,A2];
+   else if(Mp){const bm=nrm(sub(Mp,P)),c1=dot(dir,bm),c2=dot(d2,bm);
+    if(c1>.02&&c2<-.02){const X1=add(A1,mul(dir,(D-dot(sub(A1,P),bm))/c1)),X2=add(A2,mul(d2,(D-dot(sub(A2,P),bm))/c2));pts=[P,A1,X1,X2,A2]}else pts=[P,A1,A2]}
+   else pts=[P,A1,A2];
+   if(Mp){const bm=nrm(sub(Mp,P));pts[0]=sub(P,mul(bm,.5*Math.min(h,ho)))}// mod:spitz Keil greift in die Striche hinein: keine helle Fuge an der Spitze
    wed+=`<polygon points="${pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${colOf(l.rest)}" stroke="none"/>`}});
  const out=L.map((l,i)=>{const v=nrm(sub(l.b,l.a)),a=sub(l.a,mul(v,ext[i][0])),b=add(l.b,mul(v,ext[i][1]));
   return `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="${l.sw}" stroke-linecap="butt"${l.rest}/>`}).join('');

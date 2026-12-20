@@ -81,6 +81,7 @@ function ws50(ws,lv){if(C.scale>=100||C.viewMode!=='plan'&&C.viewMode!=='layout'
   for(let i=0;i<ts.length-1;i++){const t0=ts[i],t1=ts[i+1];if((t1-t0)*L<.01)continue;const mid=add(a,mul(v,(t0+t1)/2));
    const m1=matAt(add(mid,mul(nv,off))),m2=matAt(add(mid,mul(nv,-off)));
    if(m1&&m2&&m1===m2&&m1!=='?'){cut=true;continue}
+   {const n1=matAt(add(mid,mul(nv,.25))),n2=matAt(add(mid,mul(nv,-.25)));if(n1&&n2&&n1===n2&&n1!=='?'){cut=true;continue}}// mod:spitz dünne Schicht auf Gehrung (spitze Ecke): knapp neben der Linie prüfen
    const l=keep[keep.length-1];if(l&&Math.abs(l[1]-t0)<1e-6)l[1]=t1;else keep.push([t0,t1])}
   if(!cut)return m;
   return keep.map(([t0,t1])=>{const p=add(a,mul(v,t0)),q=add(a,mul(v,t1));return `<line x1="${p[0].toFixed(2)}" y1="${p[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}" stroke-width="${sw}"${rest}/>`}).join('')})}
