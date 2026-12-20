@@ -67,7 +67,13 @@ const tabOfName=(n,def)=>{n=String(n||'');
 const SHY=s=>String(s).replace(/Vorhangfassade/,'Vorhang­fassade').replace(/Kollisionsprüfung/,'Kollisions­prüfung').replace(/Bürostandards/,'Büro­standards')
  .replace(/Referenzmodelle/,'Referenz­modelle').replace(/Achsraster/,'Achs­raster').replace(/Hilfslinie/,'Hilfs­linie').replace(/Sperrzone/,'Sperr­zone')
  .replace(/Bogenwand/,'Bogen­wand').replace(/Punktwolke/,'Punkt­wolke').replace(/Visualisierung/,'Visuali­sierung').replace(/Massketten/,'Mass­ketten')
- .replace(/Projektdaten/,'Projekt­daten').replace(/Planblatt/,'Plan­blatt').replace(/Schnittlinie/,'Schnitt­linie');
+ .replace(/Projektdaten/,'Projekt­daten').replace(/Apparateliste/,'Apparate­liste').replace(/^Bibliothek$/,'Biblio­thek').replace(/Exportprofile/,'Export­profile').replace(/Absteckpunkte/,'Absteck­punkte').replace(/Koordinate /,'Koordi­nate ')/* mod:raumfenster Trennstellen statt ausblenden */.replace(/Planblatt/,'Plan­blatt').replace(/Schnittlinie/,'Schnitt­linie');
+// mod:raumfenster – Kurztext unter dem Symbol, wenn es eng wird (Christian 20.12.2026: «Bezeichnungen kommt man nicht raus»): nie ganz weg, nur kürzer.
+// Ganzer Name bleibt im Knopf (Tests, Vorlesen) und im Tooltip; sichtbar ist data-k (CSS .rbp.eng2).
+const KURZ={'t:unterlage':'Unterlage','x:Einfügen/Plan übernehmen (DXF/DWG)':'DWG/DXF','pb:ein:ifc':'IFC laden','pb:tm:pc':'Punkt­wolke','x:Gelände/Geometer-Daten':'Geometer',
+ 'x:Einfügen/Briefkasten (Hersteller)':'Brief­kasten','x:Einfügen/Apparateliste laden':'Apparate','ex:png':'PNG','x:Ausgabe/Exportprofile AP/BP/VP':'Profile','pb:geo:abst':'Absteck­punkte','pb:geo:dxf':'DXF LV95',
+ 'pb:geo:pick':'Koordi­nate','x:Gelände/Massgebend: heute':'Massgebend','x:Gelände/Koten am Gebäude':'Koten','x:Gelände/Höhen BauV AG':'Höhen','t:lsGear':'Leiste','pb:tm:vf':'Vorhang­fassade','x:Zeichnen/Fenster/Tür':'Typen'};
+const KZ=(key,lab)=>{lab=String(lab||'').replace(/\u00ad/g,'');if(key&&KURZ[key])return KURZ[key];let k=lab.replace(/\s*\([^)]*\)/g,'').replace(/\s+(laden|importieren|übernehmen|bearbeiten|abgreifen)$/i,'').replace(/^\+\s*/,'').trim();return SHY(k||lab)};
 
 /* ---------- Symbole ---------- */
 const IC={
@@ -104,9 +110,22 @@ const IC={
  chn:'<path d="M3 8h18M3 5v6M9 5v6M15 5v6M21 5v6"/><path d="M5 17h14" opacity=".5"/>',
  fbs:'<rect x="4" y="9" width="10" height="11"/><path d="M9 9v11M4 14.5h10"/><path d="M16 5h5M16 9h5M16 13h3"/>',
  sit:'<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>',
- std:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>'};
-const PIC={'xa:kosten':'kosten','xa:bcf':'bcf','xa:koll':'koll','xa:ifc':'ifc','tm:pc':'pc','tm:auf':'auf','tm:vf':'vf','tm:4d':'d4','tm:tw':'tw',
- 'pal:liste':'liste','pal:aend':'aend','pkd:open':'pk','ki:gr':'ki','ki:sk':'sk','r:':'dach','k:':'kamin','k+:':'kamin'};
+ std:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>',
+ /* mod:raumfenster eigene Symbole statt doppelter Plus-/Download-Bilder */
+ ifcin:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M12 10v7M9 14l3 3 3-3"/>',
+ ref:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" stroke-dasharray="3 2"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+ abst:'<path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+ lv95:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17l3-6 3 6M12 11v-2"/>',
+ geo:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',
+ pick:'<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="3"/>',
+ dwg:'<rect x="3" y="4" width="18" height="14" rx="1"/><path d="M6 14l4-5 3 3 5-5"/><path d="M12 21v-6M9 18l3 3 3-3" opacity=".7"/>',
+ dtm:'<path d="M3 18l5-7 4 4 3-5 6 8z"/><path d="M12 3v6M9 6l3 3 3-3"/>',
+ bkh:'<rect x="4" y="8" width="16" height="11"/><path d="M12 8v11M4 13.5h16"/><path d="M12 2v4M10 4l2 2 2-2"/>',
+ svg:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 16c2-6 5-6 7 0"/><circle cx="9" cy="16" r=".9"/><circle cx="16" cy="16" r=".9"/>',
+ dxf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 17V11h4M9 14h3"/>'};
+const ICK={'ex:svg':'svg','ex:dxf':'dxf','x:Einfügen/Plan übernehmen (DXF/DWG)':'dwg','x:Gelände/DTM laden':'dtm','x:Einfügen/Briefkasten (Hersteller)':'bkh'};// mod:raumfenster Symbol je Schlüssel
+const PIC={'xa:kosten':'kosten','xa:bcf':'bcf','xa:koll':'koll','xa:ifc':'ref',/* mod:raumfenster Referenzmodelle eigenes Symbol (IFC-Export hat das Blatt) */'tm:pc':'pc','tm:auf':'auf','tm:vf':'vf','tm:4d':'d4','tm:tw':'tw',
+ 'pal:liste':'liste','pal:aend':'aend','ein:ifc':'ifcin','geo:abst':'abst','geo:dxf':'lv95','geo:dlg':'geo','geo:pick':'pick',/* mod:raumfenster */'pkd:open':'pk','ki:gr':'ki','ki:sk':'sk','r:':'dach','k:':'kamin','k+:':'kamin'};
 const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 
 /* ---------- Gerüst ---------- */
@@ -126,7 +145,7 @@ footer{grid-row:4}
 #rb #vbar{margin-left:auto;flex:none}#rb #vbar select{max-width:112px;padding:3px 4px}#rb #vbar .seg button{padding:3px 7px}
 .rbw{display:flex;align-items:stretch;gap:0;padding:4px 6px 2px;min-height:70px;overflow:hidden}
 .rbp{display:none;align-items:stretch;gap:0;min-width:0}.rbp.on{display:flex}
-.rbp.eng .rbb{min-width:40px;max-width:60px;font-size:10px;padding:4px 1px 3px}.rbp.eng .rbg{padding:0 3px}.rbp.eng2 .rbb>span{display:none}.rbp.eng2 .rbb{min-width:34px;padding:10px 1px 12px}
+.rbp.eng .rbb{min-width:40px;max-width:60px;font-size:10px;padding:4px 1px 3px}.rbp.eng .rbg{padding:0 3px}.rbp.eng2 .rbb{min-width:36px;max-width:54px;font-size:9.5px;padding:3px 1px 2px;line-height:1.05}.rbp.eng2 .rbb svg{width:20px;height:20px}.rbp.eng2 .rbb>span[data-k]{font-size:0;line-height:0}.rbp.eng2 .rbb>span[data-k]::after{content:attr(data-k);font-size:9.5px;line-height:1.05;display:block}.rbp.eng2 .rbg{padding:0 2px}/* mod:raumfenster Texte unter den Symbolen nie weg (Christian 20.12.2026), nur kleiner */
 .rbg{display:flex;flex-direction:column;align-items:stretch;padding:0 6px;border-right:1px solid #e6e9ee}
 .rbg:last-child{border-right:0}
 .rbg>div{display:flex;gap:1px;align-items:flex-start;flex:1}
@@ -211,10 +230,10 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
  const tl=t=>`title="${esc(t[1])} (${esc(t[2])})"`;
  const aliasOf={};for(const e of PBX)if(ALIAS[e.key])aliasOf[ALIAS[e.key]]=e;
  for(const t of C.TOOLS){if(t[0]==='sel')continue;const [tab,g]=toolPlace(t);const a=aliasOf[t[0]],kk='t:'+t[0];
-  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(t[3])}<span>${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
+  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(t[3])}<span data-k="${esc(KZ(kk,LBL[kk]||t[1]))}">${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
  for(const e of PBX){if(ALIAS[e.key]&&C.TOOLS.some(t=>t[0]===ALIAS[e.key]))continue;const [tab,g]=pbPlace(e);const lab=e.label.replace(/^\+\s*/,'').replace(/\s*…$/,'');
-  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span>${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
- const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span>${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
+  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span data-k="${esc(KZ(kk,LBL[kk]||lab))}">${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
+ const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&ICK[key])ic=ICK[key];/* mod:raumfenster */if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span data-k="${esc(KZ(key,lab))}">${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());
  const vm=C.viewMode;

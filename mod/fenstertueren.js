@@ -81,7 +81,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  const L=(a,b,wd,da='')=>{const p=C.W2S(Q(a[0],a[1])),q=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${col}" stroke-width="${wd}"${da?` stroke-dasharray="${da}"`:''}/>`};
  const R=(t0,t1,d0,d1)=>[[t0,d0],[t1,d0],[t1,d1],[t0,d1]];
  let s=`<polygon data-id="${x.id}" points="${C.PL(R(lo,hi,din,dout).map(q=>Q(q[0],q[1])))}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
- const hs=T.art==='hs'||x.oa==='s',oa=x.oa||T.oa,fest=oa==='fest',nf=fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(3,+x.fl||T.fl||1)),da=`${T_(1.2)} ${T_(.8)}`,rt=Math.abs(fi-f0);// mod:baukasten Festverglasung ohne Teilung
+ const hs=T.art==='hs'||x.oa==='s',oa=x.oa||T.oa,fest=oa==='fest',nf=fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(6,+x.fl||T.fl||1))/* mod:raumfenster bis 6 */,da=`${T_(1.2)} ${T_(.8)}`,rt=Math.abs(fi-f0);// mod:baukasten Festverglasung ohne Teilung
  let e='';
  if(!big){// 1:100: zwei Linien (Rahmen aussen und innen), Enden geschlossen
   e+=L([lo,f0],[hi,f0],lw(.25))+L([lo,fi],[hi,fi],lw(.25))+L([lo,f0],[lo,fi],lw(.13))+L([hi,f0],[hi,fi],lw(.13));
@@ -111,7 +111,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
    for(const [a,b] of edges)if(b-a>.02){e+=P(R(a,b,gm-si*gd,gm+si*gd),'#8e959c',lw(.1),' data-ft="glas"');if(gd>.015)e+=L([a,gm],[b,gm],lw(.07)).replace(col,'#fff')}
    // Öffnungsart: Flügel 90° geöffnet und Bogen gestrichelt (nur Dreh/Dreh-Kipp)
    if(oa==='dk'||oa==='d'){const inD=mul(I.n,si);
-    for(let j=0;j<nf;j++){const a=lo+rb*.55+j*(ww+mull),b=a+ww,hl=nf>=2?(j===0?'l':j===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=Q(ht,din),le=add(h0,mul(inD,ww)),o0=Q(ot,din);
+    for(let j=0;j<nf;j++){if(nf>1&&((x.fest==='l'&&j===0)||(x.fest==='r'&&j===nf-1)))continue;/* mod:raumfenster Festteil */const a=lo+rb*.55+j*(ww+mull),b=a+ww,hl=nf>=2?(j===0?'l':j===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=Q(ht,din),le=add(h0,mul(inD,ww)),o0=Q(ot,din);
      const A=C.W2S(h0),B=C.W2S(le),O=C.W2S(o0),r=ww*C.pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;
      e+=`<line data-ft="aufschlag" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/><path d="M${f1(B[0])} ${f1(B[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(O[0])} ${f1(O[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/>`}}
   }else{// Hebe-Schiebe: Blendrahmen, fester Flügel aussen, HS-Flügel innen, Pfeil in Laufrichtung
@@ -201,7 +201,7 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1];
  for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;
   if(i.t==='w'&&T.kind==='fenster'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,hs=T.art==='hs'||x.oa==='s',ft=(x.sill||0)<.05,oa=x.oa||T.oa,fest=oa==='fest';
-   const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(3,+x.fl||T.fl||1)),stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;// mod:baukasten
+   const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(6,+x.fl||T.fl||1))/* mod:raumfenster bis 6 */,stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;// mod:baukasten
    o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}">`;
    if(i.bank&&T.fbaMat&&T.fbaMat!=='keine'){const lp=i.lap||0,th=T.fbaMat==='Stein'?.05:.03;o+=R(u0-lp-.02,u1+lp+.02,z0-th,z0,'#fff',.25,' data-ft="fba"');if(T.fbaTropf)o+=Ln(u0-lp-.02,z0-th+.012,u1+lp+.02,z0-th+.012,.1)}
    o+=R(u0,u1,z0,z1,'#fff',.25);if(hs)o+=Ln(u0,zr,u1,zr,.18);

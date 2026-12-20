@@ -14,11 +14,11 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=
 const oaOf=o=>o.oa||(o.tpl==='HS300'?'s':'dk');
 const OA=o=>[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['fest','Fest'],['s',o.sill<.05?'Hebeschiebe':'Schiebe']];
 const OAK={dk:'DK',d:'D',k:'K',fest:'Fest',s:'S'};
-const flOf=o=>o.oa==='fest'&&!o.teil?1:Math.max(1,Math.min(3,+o.fl||(o.w>1.6?2:1)));// mod:baukasten Festverglasung: Teilung nur wenn gewählt
+const flOf=o=>o.oa==='fest'&&!o.teil?1:Math.max(1,Math.min(6,+o.fl||(o.w>1.6?2:1)));// mod:raumfenster bis 6; mod:baukasten Festverglasung: Teilung nur wenn gewählt
 const LAGEN=[['mw','aussen bündig (Mauerwerk)'],['daemm','aussen bündig (Dämmung)'],['innen','innen bündig']];
 const ARTEN=[['','Tür (Drehflügel)'],['schiebe','Schiebetür'],['durchbruch','Durchbruch'],['nische','Nische']];
 function setOa(o,v){if(v==='fest'&&o.oa!=='fest'){o.fl=1;delete o.teil}/* mod:baukasten Fest = ohne Teilung */o.oa=v;if(o.tpl==='HS300'&&v!=='s')o.tpl='frei'}
-const setFl=(x,n)=>{x.fl=n;if(n>1)x.teil=1;else delete x.teil};// mod:baukasten Teilung gewählt
+const setFl=(x,n)=>{x.fl=n;x.flFix=1;/* mod:raumfenster von Hand = fix */if(n>1)x.teil=1;else{delete x.teil;delete x.fest}};// mod:baukasten Teilung gewählt
 function setArt(o,v){o.art=v||undefined;o.tpl='frei';// wie mod/bauteile.js beim Feld «Art»
  if(v==='nische'){o.tief=o.tief||.15;o.sill=o.sill||1;if(o.h>1.2)o.h=.8}else if(v==='schiebe')o.lauf=o.lauf||'wand';else if(v==='')o.sill=0}
 // Ziel: alle gewählten Öffnungen derselben Art (Rechtsklick auf eine von mehreren gewählten wirkt auf alle)
@@ -30,7 +30,7 @@ const it=(t,f,key)=>({t,f,key});
 H.ctx.push((el,id)=>{if(!el||C.kindOf(id)!=='open')return null;const o=el,L=[];
  if(o.kind==='fenster'){const cur=oaOf(o);
   L.push({t:'Öffnungsart: '+OA(o).find(q=>q[0]===cur)[1],key:'›',sub:()=>OA(o).map(([v,n])=>it(n+(cur===v?' ✓':''),()=>apply(o,x=>setOa(x,v),n)))});
-  const fl=flOf(o),fe=oaOf(o)==='fest';L.push({t:(fe?'Teilung: ':'Flügel: ')+(fe&&fl===1?'keine':fl),key:'›',sub:()=>[1,2,3].map(n=>it((fe?(n===1?'keine Teilung':n+' Felder'):n+' Flügel')+(fl===n?' ✓':''),()=>apply(o,x=>setFl(x,n),fe?(n===1?'ohne Teilung':n+' Felder'):n+'-flüglig')))});// mod:baukasten
+  const fl=flOf(o),fe=oaOf(o)==='fest',rf=!fe&&C.raumfenster&&C.raumfenster.ctxFl(o);if(rf)L.push(rf);/* mod:raumfenster Flügel auto/1–4, Festteil */else L.push({t:(fe?'Teilung: ':'Flügel: ')+(fe&&fl===1?'keine':fl),key:'›',sub:()=>[1,2,3].map(n=>it((fe?(n===1?'keine Teilung':n+' Felder'):n+' Flügel')+(fl===n?' ✓':''),()=>apply(o,x=>setFl(x,n),fe?(n===1?'ohne Teilung':n+' Felder'):n+'-flüglig')))});// mod:baukasten
   const lg=o.lage||'mw';L.push({t:'Lage: '+(lg==='innen'?'innen bündig':'aussen bündig'),key:'›',sub:()=>LAGEN.map(([v,n])=>it(n+(lg===v?' ✓':''),()=>apply(o,x=>{x.lage=v},n)))});
  }else{const a=o.art||'';
   L.push({t:'Türart: '+ARTEN.find(q=>q[0]===a)[1],key:'›',sub:()=>ARTEN.map(([v,n])=>it(n+(a===v?' ✓':''),()=>apply(o,x=>setArt(x,v),n)))})}
@@ -57,7 +57,7 @@ function body(){const o=Q.o,F=o.kind==='fenster';let h=`<div class="hd"><span>${
  const B=(k,lbl,list,cur)=>{list.lbl=lbl;return btns(k,list,cur)};
  if(F){h+=B('oa','Öffnung',OA(o).map(([v,n])=>[v,v==='s'?n:OAK[v]]),oaOf(o));
   const oa=oaOf(o);if(oa!=='fest')h+=B('hinge',oa==='s'?'Läuft nach':'Anschlag',[['l','links'],['r','rechts']],o.hinge||'l');
-  h+=oa==='fest'?B('fl','Teilung',[[1,'keine'],[2,'2'],[3,'3']],flOf(o)):B('fl','Flügel',[[1,'1'],[2,'2'],[3,'3']],flOf(o))}// mod:baukasten
+  h+=oa==='fest'?B('fl','Teilung',[[1,'keine'],[2,'2'],[3,'3']],flOf(o)):oa!=='s'&&C.raumfenster?C.raumfenster.quickHtml(o)/* mod:raumfenster */:B('fl','Flügel',[[1,'1'],[2,'2'],[3,'3']],flOf(o))}// mod:baukasten
  else{h+=B('art','Art',[['','Tür'],['schiebe','Schiebe'],['durchbruch','Durchbr.'],['nische','Nische']],o.art||'');
   if(!o.art||o.art==='schiebe')h+=B('hinge',o.art==='schiebe'?'Läuft nach':'Anschlag',[['l','links'],['r','rechts']],o.hinge||'l');
   if(!o.art)h+=B('swing','Aufgehen',[['in','innen'],['out','aussen']],o.swing||'in')}
@@ -74,7 +74,7 @@ function openQuick(o){closeQuick(false);if(!o)return;if(C.sel!==o.id)C.select(o.
  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();quickOk()}else if(e.key==='Escape'){e.preventDefault();closeQuick(true)}});
  d.addEventListener('click',e=>{const ok=e.target.closest('[data-ok]');if(ok){quickOk();return}const b=e.target.closest('button[data-v]');if(!b)return;const g=b.parentNode.dataset.g,v=b.dataset.v,x=Q.o;
   // Knöpfe wirken sofort als Vorschau; Esc stellt alles zurück
-  if(g==='oa')setOa(x,v);else if(g==='fl')setFl(x,+v);/* mod:baukasten */else if(g==='art')setArt(x,v);else x[g]=v;
+  if(g==='oa')setOa(x,v);else if(g==='rff')C.raumfenster.quick(x,v);/* mod:raumfenster */else if(g==='fl')setFl(x,+v);/* mod:baukasten */else if(g==='art')setArt(x,v);else x[g]=v;
   C.renderPlan();draw();place()});
  C.say(C.on(o)+': Masse eintippen, Öffnung wählen. Enter übernimmt, Esc bricht ab.')}
 function readNum(v){const s=String(v).trim();if(!s)return null;let n=C.numv(s);if(isNaN(n))return NaN;if(n>=20||!/[.,]/.test(s)&&n>=5)n/=100;return n}// «140» = cm, «1.40» = m
@@ -128,7 +128,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||lv!==C.M.cur||C.scale<=50)return ''
  for(const x of C.M.open){if(!ids.has(x.id)||x.kind!=='fenster')continue;const oa=oaOf(x);if(oa==='fest'||oa==='k'||oa==='s')continue;const w=C.M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;C.joints();const I=C.infC.get(w.id);if(!I)continue;
   const n=I.ly.length,f0=x.lage==='innen'?I.d[I.core]-.07:x.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[I.core+1];
   const lo=x.t-x.w/2,sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=flOf(x),wf=(x.w-2*fr)/nf,col='#0a84ff',da=`stroke-dasharray="4 3"`;
-  for(let f=0;f<nf;f++){const a=lo+fr+f*wf,b=a+wf,hl=nf>=2?(f===0?'l':f===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=C.pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=C.pt(I,ot,f0);
+  for(let f=0;f<nf;f++){if(nf>1&&((x.fest==='l'&&f===0)||(x.fest==='r'&&f===nf-1)))continue;/* mod:raumfenster Festteil */const a=lo+fr+f*wf,b=a+wf,hl=nf>=2?(f===0?'l':f===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=C.pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=C.pt(I,ot,f0);
    const A=C.W2S(h0),Bq=C.W2S(le),O=C.W2S(o0),r=wf*C.pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;
    s+=`<line data-fm="w100" x1="${A[0]}" y1="${A[1]}" x2="${Bq[0]}" y2="${Bq[1]}" stroke="${col}" stroke-width="1" ${da}/><path d="M${Bq[0]} ${Bq[1]}A${r} ${r} 0 0 ${sw} ${O[0]} ${O[1]}" fill="none" stroke="${col}" stroke-width="1" ${da}/><circle cx="${A[0]}" cy="${A[1]}" r="2.2" fill="${col}"/>`}}
  return s?`<g pointer-events="none">${s}</g>`:''});
