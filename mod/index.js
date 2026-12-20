@@ -89,5 +89,6 @@ import './treppe3.js';// mod:treppe3 Vorschau am Fadenkreuz (Treppe, Stütze), T
 import './masse2.js';// mod:masse2 Hilfsmasse Rohbau/Achse/aussen, Öffnungen in der Wand halten, gesperrte Masse, Plan-Mass treibt Wand, Tür an schräger Wand, Fang Geschoss darunter, warm/kalt-Dämmung, Hebeschiebefenster
 import './eingabe.js';// mod:eingabe Zahlen nie als Kürzel, Einheit m/cm, mm-genau, Winkel messen, Menüs als Liste, Befehlszeile ehrlich
 import './unterlage3.js';// mod:unterlage3 Geometerplan als Basis (LV95 lagerichtig, AV-Layer), grosse Unterlagen ohne Hänger, Zoom/Alles zeigen mit Unterlagen, an Linie ausrichten, 2-Punkt-Einpassen, Baulinie, Start-Hinweis
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './moebel.js';// mod:moebel Möbel (Sofa, Ecksofa, Tisch, Stuhl, TV, Sideboard), Küche aus Modulen, Symbolsuche, Fensterliste ohne Doppel, Phase neuer Elemente
+import './zargeklick.js';// mod:zargeklick Normzarge bis 1:50 (Falz Aufschlagseite), Zarge im 1:20 mit Typ, Durchklicken (Klick/Tab), Terrassenname/Loggia/Balkon, NÜ-Griff, Terrasse an der Kante ziehen
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

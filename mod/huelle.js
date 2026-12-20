@@ -21,6 +21,7 @@ function parts(id){const out=[],M=C.M;
   C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}));const n=I.ly.length;
   for(const o of C.opsOf(w))out.push({p:[C.pt(I,o.t-o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[n]),C.pt(I,o.t-o.w/2,I.d[n])],t:ex,w})}
  for(const r of M.rooms.filter(r=>r.lv===id))out.push({p:r.poly,t:1});
+ for(const r of (C.zkExt?C.zkExt(id):[]))out.push({p:[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]],t:1});// mod:zargeklick Terrasse gezogen
  out.forEach(o=>o.b=C.bbox(o.p));return out}
 function axis(vals){const a=[...new Set(vals.map(r4))].sort((x,y)=>x-y),u=[];for(const v of a)if(!u.length||v-u[u.length-1]>.003)u.push(v);
  if(!u.length)return u;const o=[u[0]-.3];for(let i=0;i<u.length;i++){if(i){const g=u[i]-u[i-1],n=Math.ceil(g/.1-1e-9);for(let k=1;k<n;k++)o.push(u[i-1]+g*k/n)}o.push(u[i])}o.push(u[u.length-1]+.3);return o}
@@ -30,7 +31,7 @@ let CACHE={sig:null,A:null};
 function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+M.open.length+'|'+M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
  for(const w of M.walls)h+=w.a[0]*1.3+w.a[1]*1.7+w.b[0]*2.9+w.b[1]*3.1+w.type.length+(w.lv.length*7);for(const r of M.rooms)for(const q of r.poly)h+=q[0]*.7+q[1]*1.1;for(const o of M.open)h+=o.t*5+o.w*3;
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
- return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief]))}
+ return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
  const P=M.levels.map(l=>parts(l.id)),all=P.flat();if(!all.length){CACHE={sig:sg,A:null};return null}
  const xs=axis(all.flatMap(o=>o.p.map(q=>q[0]))),ys=axis(all.flatMap(o=>o.p.map(q=>q[1]))),nx=xs.length-1,ny=ys.length-1,N=nx*ny;
@@ -146,6 +147,7 @@ function arrow(a,b,col){const A=W2S(a),B=W2S(b),u=nrm(sub(B,A)),h=Math.max(5,C.T
 function daSym(p,col){const r=.15,q=W2S(p),R=r*C.pv.s,c=.08*C.pv.s;return`<rect x="${(q[0]-R).toFixed(1)}" y="${(q[1]-R).toFixed(1)}" width="${(2*R).toFixed(1)}" height="${(2*R).toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${c.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${C.lw(.18)}"/><path d="M${q[0]-c*.7} ${q[1]-c*.7}L${q[0]+c*.7} ${q[1]+c*.7}M${q[0]+c*.7} ${q[1]-c*.7}L${q[0]-c*.7} ${q[1]+c*.7}" stroke="${col}" stroke-width="${C.lw(.13)}"/>`}
 function terrPlan(lv){let o='';const A=ana();if(!A)return'';
  for(const t of A.terr.filter(t=>t.hi.id===lv)){const el=(C.M.terrasse||[]).find(e=>e.lv===lv),id=el?el.id:'',isS=C.sel===id||C.hl.has(id),col=isS?'#0a84ff':'#111',cid=`hucl_${lv}_${t.ci}`;
+  if(!('nue0' in t))t.nue0=t.nue;t.nue=(C.zkNue&&C.zkNue(t))||t.nue0;// mod:zargeklick Notüberlauf verschoben
   const bx=t.bx;o+=`<defs><clipPath id="${cid}">${t.deckR.map(r=>`<polygon points="${PS(rectPts(r))}"/>`).join('')}</clipPath></defs>`;
   o+=`<g clip-path="url(#${cid})" pointer-events="none"><rect x="-1e5" y="-1e5" width="2e5" height="2e5" fill="${t.s.belag==='gruen'?'#eef5e6':t.s.belag==='kies'?'#f4f2ec':'#f7f7f5'}"/>`;
   if(t.s.belag==='platten'){let d='';for(let x=Math.ceil(bx[0]/.5)*.5;x<bx[2];x+=.5){const a=W2S([x,bx[1]]),b=W2S([x,bx[3]]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}V${b[1].toFixed(1)}`}for(let y=Math.ceil(bx[1]/.5)*.5;y<bx[3];y+=.5){const a=W2S([bx[0],y]),b=W2S([bx[2],y]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}H${b[0].toFixed(1)}`}o+=`<path d="${d}" stroke="#9a9a9a" stroke-width="${C.lw(.1)}" fill="none"/>`}
@@ -165,13 +167,14 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
    let L=Math.min(3,.6*Math.max(w,h));while(L>.6){const q=add(t.da,mul(dir,L)),k=A.at(q);if(k>=0&&t.deck[k])break;L-=.2}
    if(L>.6&&far.length){const st=add(t.da,mul(dir,L)),en=add(t.da,mul(dir,.3));o+=arrow(st,en,col);const m=mul(add(st,en),.5),nn=[-dir[1],dir[0]];o+=txt(add(m,mul(nn,.12)),`${fm(+t.s.gef||1.5).replace(/0$/,'')} %`,1.8,`fill="${col}" text-anchor="middle"`)}
    t.arrowLine=L>.6?[add(t.da,mul(dir,L)),t.da]:null}
-  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,.18)),add(add(a,mul(v,-.06)),mul(n,.18))];o+=`<polygon points="${PS(q)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.18)}"/>`+arrow(add(a,mul(n,-.2)),add(a,mul(n,.3)),col)+txt(add(add(a,mul(n,.42)),mul(v,-.05)),'NÜ',1.8,`fill="${col}"`)}
+  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,.18)),add(add(a,mul(v,-.06)),mul(n,.18))];o+=`<polygon points="${PS(q)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.18)}"/>`+arrow(add(a,mul(n,-.2)),add(a,mul(n,.3)),col)+txt(add(add(a,mul(n,.42)),mul(v,-.05)),'NÜ',2.2,`fill="${col}"`)}
   o+='</g>';
   // Beschriftung: Name, Fläche, Kote
   {let big=t.deckR[0];for(const r of t.deckR)if((r[2]-r[0])*(r[3]-r[1])>(big[2]-big[0])*(big[3]-big[1]))big=r;let c=[(big[0]+big[2])/2,(big[1]+big[3])/2];
    if(t.arrowLine){const [a,b]=t.arrowLine,u=sub(b,a),L=len(u),v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(c,a),v))),q=add(a,mul(v,s));if(len(sub(c,q))<.9){const n=[-v[1],v[0]],sg=dot(sub(c,q),n)>=0?1:-1,c2=add(q,mul(n,sg*1.0));c=[Math.max(big[0]+.6,Math.min(big[2]-.6,c2[0])),Math.max(big[1]+.4,Math.min(big[3]-.4,c2[1]))]}}
-   const nm=t.s.belag==='platten'?'Terrasse':t.s.belag==='kies'?'Flachdach Kies':'Flachdach begrünt',fs=C.T(3.2),f2=C.T(2.2),q=W2S(c);
-   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(t.ok)}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text></g>`}}
+   t.lblC=c;// mod:zargeklick
+   const nm=esc((C.zkName&&C.zkName(t))||(t.s.belag==='platten'?'Terrasse':t.s.belag==='kies'?'Flachdach Kies':'Flachdach begrünt'))/* mod:zargeklick Name eintippbar, Loggia/Balkon */,fs=C.T(3.2),f2=C.T(2.2),q=W2S(c);
+   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700" data-tx="tn:${id}:${t.ci}">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(t.ok)}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text></g>`}}
  return o}
 function pipePlan(lv){const L=C.lvOf(lv);if(!L)return'';let o='';
  for(const {e,g} of pipes()){if(g.zTop<L.z+.05||g.zBot>L.z+L.h-.05)continue;const isS=C.sel===e.id||C.hl.has(e.id),col=isS?'#0a84ff':'#111',q=W2S(g.p),r=Math.max(1.5,.05*C.pv.s),n=g.n||[0,-1];
@@ -211,6 +214,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
   if(!(cutTop&&i>=li)){const dk=+lv.db||.20,top=i===M.levels.length-1,bb=b(top?'slab':'slab');R.forEach(r=>box(bb.a,bb.ids,'',r,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}});
  // Terrassen
  for(const t of A.terr){if(cutTop&&t.li>=li)continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id),id=el?el.id:'',isS=C.sel===id;
+  if(!('nue0' in t))t.nue0=t.nue;t.nue=(C.zkNue&&C.zkNue(t))||t.nue0;// mod:zargeklick
   const sb=b(isS?'sel':'slab'),tb=b(isS?'sel':t.s.belag==='platten'?'tile':t.s.belag),pb=b(isS?'sel':'putz'),fb=b('blech'),gb=b('frame');
   for(const r of t.deckR){box(sb.a,sb.ids,id,r,t.zu,t.ok-.04);box(tb.a,tb.ids,id,r,t.ok-.04,t.ok)}
   for(const r of t.parR){box(pb.a,pb.ids,id,r,t.zOG-.02,t.zp);box(fb.a,fb.ids,id,[r[0]-.02,r[1]-.02,r[2]+.02,r[3]+.02],t.zp,t.zp+.025)}

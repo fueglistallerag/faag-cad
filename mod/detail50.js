@@ -46,14 +46,16 @@ function door(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,pc=C.phCo
  const g=x.swing==='in'?1:-1,f=g>0?I.d[0]:I.d[n],T=Math.abs(I.d[n]-I.d[0]),zd=Math.min(T,.12);
  // Leibungen
  s+=line(Q(lo,I.d[0]),Q(lo,I.d[n]),lw(.25),col)+line(Q(hi,I.d[0]),Q(hi,I.d[n]),lw(.25),col);
- // Zarge mit Anschlag (Falz) an beiden Leibungen, auf der Aufschlagseite
- for(const [t0,k] of [[lo,1],[hi,-1]])s+=poly([[t0-k*.02,f+g*.012],[t0+k*.035,f+g*.012],[t0+k*.035,f-g*.03],[t0+k*.015,f-g*.03],[t0+k*.015,f-g*zd],[t0,f-g*zd],[t0,f],[t0-k*.02,f]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="zarge"');
- // Türblatt 4 cm, 90° offen, Aufschlag dünn
- const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-.07),ht=hs+k*.035,d0=f+g*.012;
- s+=poly([[ht,d0],[ht+k*.04,d0],[ht+k*.04,d0+g*wl],[ht,d0+g*wl]].map(q=>Q(q[0],q[1])),'#fff',lw(.25),col,' data-d50="blatt"');
- const h0=Q(ht,d0),leaf=Q(ht,d0+g*wl),o0=Q(os-k*.035,d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
+ // mod:zargeklick Normzarge UD (Umfassungszarge): Spiegel auf beiden Wandseiten, Falz (schmale Seite) auf der Aufschlagseite,
+ // Anschlag 4 cm (B 80 = Rohmass − Licht), Falz 1.5 cm × 4 cm; vorher stand die Zarge verkehrt (breite Seite auf der Aufschlagseite)
+ const sg=Math.sign(f-(g>0?I.d[n]:I.d[0]))||g,ZA=Math.min(.04,x.w/4),ZF=.015;
+ for(const [t0,k] of [[lo,1],[hi,-1]])s+=poly([[t0-k*.02,f+sg*.012],[t0+k*(ZA-ZF),f+sg*.012],[t0+k*(ZA-ZF),f-sg*.04],[t0+k*ZA,f-sg*.04],[t0+k*ZA,f-sg*(T+.012)],[t0-k*.02,f-sg*(T+.012)],[t0-k*.02,f-sg*T],[t0,f-sg*T],[t0,f],[t0-k*.02,f]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="zarge"');
+ // Türblatt 4 cm im Falz, 90° offen, Aufschlag dünn
+ const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-2*(ZA-ZF)-.004),ht=hs+k*(ZA-ZF),d0=f+sg*.012;
+ s+=poly([[ht,d0],[ht+k*.04,d0],[ht+k*.04,d0+sg*wl],[ht,d0+sg*wl]].map(q=>Q(q[0],q[1])),'#fff',lw(.25),col,' data-d50="blatt"');
+ const h0=Q(ht,d0),leaf=Q(ht,d0+sg*wl),o0=Q(os-k*(ZA-ZF),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
  s+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
- s+=line(Q(lo+.035,f),Q(hi-.035,f),lw(.13),col);
+ s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);
  // Mass als Bruch Breite/Höhe in der Öffnung, Aufschlagseite
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+g*C.pm(5.4))),ang=angOf(I);
   s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
