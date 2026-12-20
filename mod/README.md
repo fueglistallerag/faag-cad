@@ -47,6 +47,8 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `raumDel` | `(raum)` in `del(id)` vor dem Löschen eines Raums (mod/raumfenster.js: Raum zwischen Wänden bleibt, nur Name weg; `C.del(id,true)` löscht wirklich; nicht in HOOKS vorbelegt) | `true` = erledigt, nicht löschen |
 | `vorCommit` | `()` am Anfang von `commit()`, vor Speichern und Rückgängig-Stand (mod/raumfenster.js: Flügelzahl aus der Breite; nicht in HOOKS vorbelegt) | – |
 | `hitPick` | `(event)` in `hitId(e)` vor `elementFromPoint` (mod/zargeklick.js: Durchklicken, kleine Elemente zuerst; nicht in HOOKS vorbelegt) | Id oder `undefined` = Kern entscheidet |
+| `secSetup` | `(E, S)` in `elevSetup()` für den Schnitt S (mod/schnitt2.js: `E.tief` Sichttiefe, abgesetzter Schnitt `E.teile`/`E.Dp`/`E.knicke`; nicht in HOOKS vorbelegt) | – (ändert `E`) |
+| `elevTeile` | eine Funktion (kein Array): `(E, run)` in `elevData()`, wenn `E.teile` gesetzt ist; `run(T)` rechnet ein gerades Teilstück (mod/schnitt2.js: zuschneiden und zusammensetzen) | `D` wie `elevData()` |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 

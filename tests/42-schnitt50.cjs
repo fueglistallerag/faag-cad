@@ -6,6 +6,7 @@ const ok=(c,m)=>{if(!c){errs.push('FEHLT: '+m);console.log('FEHLT',m)}else conso
 const D=()=>p.evaluate(()=>{const D=CAD.elevData();return{cuts:D.cuts.map(c=>({m:c.mat,s:c.s50,t:c.thin,r:c.rds,u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1,p:!!c.poly})),items:D.items.filter(i=>i.s50).map(i=>i.s50)}});
 await p.click('[data-pb="s:A"]');await p.waitForTimeout(600);
 await p.click('#etb [data-e="rot"]');await p.waitForTimeout(500);// Querschnitt
+await p.evaluate(()=>{CAD.secGet().t=30;CAD.commit()});await p.waitForTimeout(300);// mod:schnitt2 Sichttiefe (Standard 1 m) gross, damit das Fallrohr an der Fassade sichtbar ist
 let d=await D();
 ok(d.cuts.some(c=>c.s==='frost'&&c.z0<=-.79),'Frostriegel 80 cm unter Terrain');
 ok(d.cuts.filter(c=>c.m==='beton'&&!c.p&&Math.abs(c.z0-2.48)<.01&&Math.abs(c.z1-2.68)<.01).length<=2,'Decke über EG ohne Fuge zur Wand');

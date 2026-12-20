@@ -22,7 +22,7 @@ const BL='#0a84ff';
 const lvOfOpen=o=>{const w=C.M.walls.find(x=>x.id===o.wall);return w?C.lvOf(w.lv):null};
 
 /* ---------- Geometrie in der Ansicht ---------- */
-function geo(E){return{U:q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp:q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1]}}
+function geo(E){return{U:q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp:E.Dp||(q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1])/* mod:schnitt2 */}}
 function ivCut(P,U,Dp){const us=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null}
 // Trefferflächen: {id,d,u0,u1,z0,z1} oder {id,d,pts}; d = Tiefe (klein = vorne)
 function hits(D){const E=D.E,{U,Dp}=geo(E),out=[];C.joints();
@@ -30,7 +30,7 @@ function hits(D){const E=D.E,{U,Dp}=geo(E),out=[];C.joints();
  for(const w of C.M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length;
   const P=[C.pt(I,0,I.d[0]),C.pt(I,I.L,I.d[0]),C.pt(I,I.L,I.d[n]),C.pt(I,0,I.d[n])],ds=P.map(Dp),z0=lv.z,z1=lv.z+lv.h;
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(P,U,Dp);if(iv)out.push({id:w.id,d:-1,u0:iv[0],u1:iv[1],z0,z1,wall:w});continue}
-  if(E.cut&&Math.max(...ds)<=0)continue;const us=P.map(U);if(Math.max(...us)-Math.min(...us)<.02)continue;
+  if(E.cut&&Math.max(...ds)<=0)continue;if(E.cut&&E.tief>0&&Math.min(...ds)>E.tief)continue;/* mod:schnitt2 hinter der Sichttiefe nicht anklickbar */const us=P.map(U);if(Math.max(...us)-Math.min(...us)<.02)continue;
   out.push({id:w.id,d:Math.min(...ds),u0:Math.min(...us),u1:Math.max(...us),z0,z1,wall:w})}
  for(const i of D.items)if(i.t==='p'&&i.dach)out.push({id:'DACH',d:i.d,pts:i.pts});
  const L0=C.M.levels[0];

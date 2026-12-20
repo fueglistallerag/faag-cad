@@ -168,7 +168,7 @@ H.build3.unshift(()=>syncAll());
 H.holes.push(id=>{const k=li(id);if(k<0)return[];const out=[];for(const f of forms()){if(f.art!=='schacht'||!f.poly||f.poly.length<3)continue;const [a,b]=span(f);if(k>=a&&(k<b||(k===b&&f.offen)))out.push(bbox(f.poly))}return out});
 
 /* ---------- Schnitt ---------- */
-H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut)return '';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1];let o='';
+H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut)return '';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=E.Dp||(q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1])/* mod:schnitt2 */;let o='';
  for(const f of forms().filter(mine)){const P=f.poly,us=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}
   if(us.length<2)continue;const u0=Math.min(...us),u1=Math.max(...us);const [a,b]=span(f),L=LV();const z0=L[a].z+(f.z0||0),z1=f.lv1?L[b].z+L[b].h+(f.offen&&f.art==='schacht'?.3:0):z0+(f.h||1);
   const A=C.W2S([u0,z1]),B=C.W2S([u1,z0]),x=Math.min(A[0],B[0]),y=Math.min(A[1],B[1]),w=Math.abs(B[0]-A[0]),h=Math.abs(B[1]-A[1]),on=C.sel===f.id||C.hl.has(f.id),col=on?'#0a84ff':'#111';
