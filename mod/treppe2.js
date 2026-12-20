@@ -141,7 +141,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
  // Treppenloch zu kurz (von Hand): Stufe rot, nötiges Loch gestrichelt
  for(const st of C.M.stairs){let I=null;try{I=lochZuKurz(st)}catch(_){}if(!I)continue;const li=C.M.levels.findIndex(l=>l.id===st.lv),up=C.M.levels[li+1];
   if(st.lv===lv){const T=I.G.treads[I.at-1];if(T){o+=`<polygon points="${T.poly.map(SP).join(' ')}" fill="${RED}" fill-opacity=".18" stroke="${RED}" stroke-width="1.6" pointer-events="none"/>`;const c=SP(bboxC(T.poly));o+=`<text x="${c[0]}" y="${c[1]-12}" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="${RED}" pointer-events="none">Kopf stösst an</text>`}}
-  if(up&&up.id===lv){const hs=H0({...st,loch:autoK(st)});for(const b of hs){const q=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(SP).join(' ');o+=`<polygon points="${q}" fill="none" stroke="${RED}" stroke-width="1.2" stroke-dasharray="6 3" pointer-events="none"/>`}}}
+  if(up&&up.id===lv){const hs=H0({...st,loch:autoK(st)});for(const b of hs){const q=(b.poly||[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]).map(SP).join(' ');/* mod:treppe3 */o+=`<polygon points="${q}" fill="none" stroke="${RED}" stroke-width="1.2" stroke-dasharray="6 3" pointer-events="none"/>`}}}
  // Unterzug: freie Enden
  for(const u of C.M.unterzuege||[]){if(u.lv!==lv)continue;for(const e of freeEnds(u)){const c=SP(e.p);o+=`<g pointer-events="none"><circle cx="${c[0]}" cy="${c[1]}" r="7" fill="none" stroke="${RED}" stroke-width="1.8"/><path d="M${c[0]-4} ${c[1]-4}l8 8M${c[0]+4} ${c[1]-4}l-8 8" stroke="${RED}" stroke-width="1.6"/><text x="${c[0]+10}" y="${c[1]-8}" font-size="11" font-family="Arial,sans-serif" fill="${RED}">liegt frei</text></g>`}}
  if(PU&&lv===C.M.cur)o+=uzPreview();

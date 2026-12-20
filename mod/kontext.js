@@ -376,4 +376,4 @@ H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const
 // für Tests und andere Erweiterungen
 // mod:sketch – Rechtsklick im 3D: Element → dieselben Einträge wie im Grundriss, leer → Einträge des 3D (leer=[{t,f,key}])
 function menu3(r,x,y,leer){closeMenu();const m=r.id&&(exists(r.id)||isSperr(r.id))?itemsFor(r):{hd:'3D',L:(leer||[]).map(e=>it(e.t,e.f,e.key)),id:null};if(m.L.length)renderMenu(m,x,y)}
-C.kontext={menu3,get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,doRot,doMirror,doCopy,setPhase,itemsFor};
+C.kontext={menu3,get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel

@@ -64,7 +64,7 @@ STX.geo=st=>{const G=shape(st),c=C.stairCalc(st);return{c:{...c,L:G.tot},u:st.di
 STX.holes=st=>{const G=shape(st),k0=Math.max(0,Math.min(G.treads.length-1,(+st.loch||1)-1)),grp=new Map();
  const offs=[];let t=0;for(const p of G.P){offs.push(t);t+=p.len}
  for(const T of G.treads.slice(k0)){const m=(T.s0+T.s1)/2;let i=G.P.length-1;while(i>0&&m<offs[i])i--;if(G.f==='wendel')i=0;if(!grp.has(i))grp.set(i,[]);grp.get(i).push(...T.poly)}
- return[...grp.values()].map(ps=>{const xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})};
+ return[...grp.values()].map(ps=>{if(STX.holeBox)return STX.holeBox(ps,st);/* mod:treppe3 Loch = Umriss des Laufs (.poly) */const xs=ps.map(q=>q[0]),ys=ps.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})};
 
 /* ================= Treppen: Grundriss (SIA 400) ================= */
 const S2=p=>C.W2S(p).map(v=>v.toFixed(1)).join(',');
@@ -92,7 +92,7 @@ STX.svg=(st,isS,above)=>{const G=shape(st),T=C.T,lw=C.lw,col=isS?'#0a84ff':'#111
   G.treads.forEach(Tq=>{if(Tq.s1>sC)s+=pl([eL(Tq.s1),eR(Tq.s1)],lw(.13))});
   for(const [E,side] of [[G.edgeL,eL],[G.edgeR,eR]])s+=pl(seg(E,side,sC,G.tot),lw(.18));
   {const a=G.at(sC-.12),b=G.at(sC+.12);s+=pl([a.l,b.r],lw(.18))}
-  s+=holeOutline(STX.holes(st),lw(.35),'#111');
+  s+=STX.holeSvg?STX.holeSvg(STX.holes(st),lw(.35),'#111'):holeOutline(STX.holes(st),lw(.35),'#111');// mod:treppe3
  }
  // Lauflinie mit Pfeil, Kreis am Antritt
  {const L0=G.line.length?G.line:[G.at(0).c],pts=[];for(let k=0;k<=60;k++){const x=G.tot*k/60;pts.push([x,G.at(x).c])}
@@ -253,7 +253,7 @@ STX.elevPost=D=>{const R=C.M.roof;if(!R||!D.RG||!D.RG.mine)return;
 /* ================= Haken ================= */
 STX.chk=true;
 // Decke/Dach über einem Punkt einer Treppe (Unterkante)
-function ceilAt(st,p){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return Infinity;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),inH=holes.some(b=>p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);
+function ceilAt(st,p){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return Infinity;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),inH=holes.some(b=>STX.inHole?STX.inHole(b,p):p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);// mod:treppe3
  let z=Infinity;const last=li===M.levels.length-1,R=M.roof,RG=last?C.roofGeo():null,dg=last&&R&&R.dg&&RG&&RG.a>0;
  CEILR=false;if(!inH&&!dg)z=lv.z+lv.h-C.FA-DB;if(RG&&RG.a>0&&(dg||inH)){const zr=roofUnder(RG,p[0],p[1]);if(zr<z){z=zr;CEILR=true}}return z}let CEILR=false;// mod:treppe2 CEILR: Dach begrenzt
 function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st);let dh=Infinity,at=0,dach=false;
@@ -370,7 +370,7 @@ function addGaube(typ){const R=C.M.roof;if(R.typ==='flach'||R.typ==='kein'){R.ty
 
 // Werkzeug Treppe: Form wählen
 C.HOOKS.toolOpt.push(t=>{if(t!=='treppe')return'';return '<h4>Treppenform</h4>'+FORMS.map(([k,n])=>`<button class="tpl ${CUR.form===k?'on':''}" data-stfx="${k}">${n}</button>`).join('')+
- (CUR.form!=='gerade'?`<div class="seg"><button data-stdr="l" class="${CUR.dr==='l'?'on':''}">Drehung links</button><button data-stdr="r" class="${CUR.dr==='r'?'on':''}">rechts</button></div>`:'')+'<p class="sub">Antritt klicken, dann Richtung des ersten Laufs.</p>'});
+ (CUR.form!=='gerade'?`<div class="seg"><button data-stdr="l" class="${CUR.dr==='l'?'on':''}">Drehung links</button><button data-stdr="r" class="${CUR.dr==='r'?'on':''}">rechts</button></div>`:'')+(C.treppe3?'':'<p class="sub">Antritt klicken, dann Richtung des ersten Laufs.</p>')});// mod:treppe3 eigener Hinweis
 document.getElementById('topt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.stfx){CUR.form=b.dataset.stfx;C.toolOpt()}if(b.dataset.stdr){CUR.dr=b.dataset.stdr;C.toolOpt()}});
 
 // Befehle

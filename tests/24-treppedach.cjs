@@ -23,9 +23,9 @@ console.log('Stufennummern',nums);if(nums<10)fail('Stufennummern fehlen');
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);await p.screenshot({path:'/tmp/cadtest-td2.png'});
 // 2) Werkzeug Treppe: U-Treppe und Wendeltreppe setzen (OG, Zimmer 2)
 await p.keyboard.press('s');await p.waitForTimeout(200);await p.click('[data-stfx="U"]');await p.waitForTimeout(150);
-let a=await S(1.0,0.9),d=await S(2.5,0.9);await p.mouse.click(...a);await p.mouse.move(...d);await p.waitForTimeout(150);await p.mouse.click(...d);await p.waitForTimeout(300);
+let a=await S(1.0,0.9),d=await S(2.5,0.9);await p.mouse.move(...a);await p.waitForTimeout(150);await p.mouse.click(...a);await p.waitForTimeout(300);// mod:treppe3 Vorschau am Fadenkreuz: ein Klick setzt
 let last=await p.evaluate(()=>{const s=CAD.M.stairs[CAD.M.stairs.length-1];return s.lv+' '+(s.fx&&s.fx.form)});console.log('neu',last);if(!/OG U/.test(last))fail('U-Treppe nicht gesetzt');
-await p.keyboard.press('s');await p.click('[data-stfx="wendel"]');a=await S(7.5,1.5);d=await S(8.5,1.5);await p.mouse.click(...a);await p.mouse.move(...d);await p.mouse.click(...d);await p.waitForTimeout(300);
+await p.keyboard.press('s');await p.click('[data-stfx="wendel"]');a=await S(7.5,1.5);d=await S(8.5,1.5);await p.mouse.move(...a);await p.mouse.click(...a);await p.waitForTimeout(300);// mod:treppe3
 last=await p.evaluate(()=>{const s=CAD.M.stairs[CAD.M.stairs.length-1];return s.fx&&s.fx.form});if(last!=='wendel')fail('Wendeltreppe nicht gesetzt');
 await p.selectOption('[data-tx="stdr"]','r').catch(()=>{});await p.waitForTimeout(200);
 await p.keyboard.press('Escape');await p.screenshot({path:'/tmp/cadtest-td3.png'});
