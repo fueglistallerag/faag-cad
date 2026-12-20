@@ -72,7 +72,7 @@ function center(ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const id of expand(id
  return x0<=x1?[(x0+x1)/2,(y0+y1)/2]:null}
 
 /* ---------- Löschen (überall gleich) ---------- */
-function delIds(ids){let n=0;const all=expand(ids);
+function delIds(ids){let n=0;const all=expand(ids).sort((a,b)=>(/^R\d+$/.test(a)?1:0)-(/^R\d+$/.test(b)?1:0));/* mod:raumfenster Räume zuletzt: mit den Wänden weg, sonst bleibt der Raum (nur Name weg) */
  for(const id of all){if(isSperr(id)){C.M.sperr=C.M.sperr.filter(z=>z.id!==id);n++;continue}
   if(C.kindOf(id)==='open'){const k=C.M.open.length;C.M.open=C.M.open.filter(o=>o.id!==id);if(C.M.open.length!==k)n++;continue}// nur die Öffnung, nie die Wand
   if(C.del(id))n++}
@@ -139,7 +139,7 @@ function modeDone(){const m=MODE;MODE=null;LIVE.txt='';if(!m)return;
  C.refitRooms=true;C.commit();setSel(m.ids);
  C.say(m.k==='rot'?'Um '+fmA(m.an)+' gedreht.':(m.copy?'Kopie':'Verschoben')+': '+fm(m.d[0])+' / '+fm(m.d[1])+' m.')}
 function modeCancel(){const m=MODE;MODE=null;LIVE.txt='';if(!m)return;
- if(m.k!=='bend'){restore(m.S);if(m.copy){const ids=new Set(m.ids);for(const id of m.ids){C.M.open=C.M.open.filter(o=>!ids.has(o.wall));C.del(id)}C.sel=null;C.hl.clear()}}
+ if(m.k!=='bend'){restore(m.S);if(m.copy){const ids=new Set(m.ids);for(const id of m.ids){C.M.open=C.M.open.filter(o=>!ids.has(o.wall));C.del(id,true)/* mod:raumfenster Kopie ganz weg */}C.sel=null;C.hl.clear()}}
  C.joints();C.refresh();C.say('Abgebrochen.')}
 
 /* ---------- Bogen aus gerader Wand ---------- */

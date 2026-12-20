@@ -200,6 +200,7 @@ footer{padding:5px 8px}
 <tr><td>Raumform, Bogenwand</td><td>Raum: links «Rechteck», «Vieleck» (Ecken klicken, Länge tippen, Doppelklick schliesst) oder «L-Form» (Rechteck, dann innere Ecke). Doppelklick in eine umschlossene Fläche = Raum, auch schräg. Bogenwand: gerade Wand zeichnen, Rechtsklick › «Bogen erstellen», Wandmitte ziehen, klicken (Stich tippen geht auch); Griff in der Mitte ändert den Stich, Rechtsklick › «Gerade machen» zurück. Wandstösse nach Schichten: gleiches Material läuft durch, Mauerecken rechtwinklig gestossen, Dämmung rundum.</td></tr>
 <tr><td>Fenster <b>F</b>, Tür <b>T</b></td><td>Vorlage wählen, über eine Wand fahren (Abstände werden angezeigt), klicken. Danach ziehen zum Verschieben.</td></tr>
 <tr><td>Fenster/Tür einstellen</td><td>Rechtsklick auf Fenster: Öffnungsart (Dreh-Kipp, Dreh, Kipp, Fest, Schiebe), Anschlag wechseln, Flügel 1/2/3, Lage aussen/innen bündig. Rechtsklick auf Tür: Anschlag, Aufgehrichtung, Türart. Doppelklick auf Fenster/Tür: Schnellfeld mit Breite, Höhe, Brüstung und Öffnungsart; Enter übernimmt, Esc bricht ab. Grundriss und Fassade (Öffnungsdreieck, Spitze zur Scharnierseite) ändern sofort.</td></tr>
+<tr><td>Raum bleibt, Flügel aus Breite</td><td>Entf auf einen Raum zwischen Wänden löscht nur den Namen: der Raum bleibt mit Fläche und heisst «Raum ?» (Namen antippen und eintippen). Flächen zwischen Wänden ohne Raum bekommen beim Laden wieder einen Raum. Fenster: Flügelzahl von selbst aus der Breite (höchstens 1.20 m je Flügel, Hebe-Schiebe und Festverglasung eigen); Rechtsklick oder Doppelklick «Flügel» auto/1–4 (von Hand = fix) und «Festteil links/rechts». 3D: Hilfetext rückt bei wenig Platz nach unten. AR im eingebetteten Fenster: «Im Browser öffnen».</td></tr>
 <tr><td>Vorhangschiene</td><td>Rechtsklick aufs Fenster › «Vorhangschiene»: 1-läufig, 2-läufig, Wand zu Wand (bis zu den Querwänden). Oder Doppelklick aufs Fenster › Zeile «Vorhang». Bürostandard: 8 cm ab Wand, zweite Schiene weitere 8 cm, seitlich je 25 cm über die Leibung (20–30 üblich). Im Grundriss gestrichelt an der Decke (1:100 eine Linie, 1:50 jede Schiene), «VS»; Fenster wählen und die blauen Masse antippen zum Ändern. Im 3D unter der Decke, in Mengen (BKP 276, Laufmeter je Raum) und Liste «Vorhangschienen». Befehl «vs», «vs 2-läufig», «vs wand zu wand», «vs weg».</td></tr>
 <tr><td>Bauteil <b>B</b></td><td>Stütze (klicken), Unterzug (zwei Punkte, gestrichelt), Aussparung in der Decke (zwei Ecken), Dachfenster (auf die Dachfläche klicken). Deckentyp und Bodenplatte: nichts wählen, rechts einstellen. Durchbruch, Nische und Schiebetür bei den Tür-Vorlagen, Storenkasten und Öffnungsart beim Fenster rechts.</td></tr>
 <tr><td>Treppe <b>S</b></td><td>Antritt klicken, dann in Laufrichtung klicken. Steigungen kommen aus der Geschosshöhe, die Decke darüber wird ausgespart.</td></tr>
@@ -420,7 +421,8 @@ function syncView(){if(!VS)return;
 function setModel(m){M=m;if(M.roof===undefined)M.roof={...ROOFDEF};if(!M.kamine)M.kamine=[];if(!M.stairs)M.stairs=[];if(M.store&&!M.store.stairs)M.store.stairs=[];buildView()}
 const snap=()=>JSON.stringify(M,function(k,v){return this===M&&KINDS.includes(k)?undefined:v});
 let VER=0;
-function commit(){VER++;if(refitRooms){refitRooms=false;refitAll()}syncView();buildView();undoS.push(lastSnap);if(undoS.length>100)undoS.shift();redoS=[];lastSnap=snap();save();refresh(true)}
+function commit(){VER++;for(const f of HOOKS.vorCommit||[])f();// mod:raumfenster vor Speichern (Flügel aus Breite)
+ if(refitRooms){refitRooms=false;refitAll()}syncView();buildView();undoS.push(lastSnap);if(undoS.length>100)undoS.shift();redoS=[];lastSnap=snap();save();refresh(true)}
 let lastSnap;
 function undo(){if(!undoS.length)return say('Nichts mehr rückgängig zu machen.');redoS.push(snap());setModel(JSON.parse(undoS.pop()));lastSnap=snap();sel=null;save();refresh(true)}
 function redo(){if(!redoS.length)return;undoS.push(snap());setModel(JSON.parse(redoS.pop()));lastSnap=snap();save();refresh(true)}
@@ -661,8 +663,9 @@ function placeOpening(w,kind,tpl,t,extra={}){
  const o=Object.assign({id:nid(kind==='fenster'?'F':'T'),kind,wall:w.id,tpl,t:f.t,w:T.w,h:T.h,sill:kind==='fenster'?T.sill:0,mat:'Holz-Metall',lage:'mw',hinge:'l',swing:'in'},T.x||{},extra);// mod:bauteile T.x
  M.open.push(o);return{o};
 }
-function del(id){
+function del(id,hart){
  if(id==='PK')return false;
+ if(!hart&&/^R\d+$/.test(id||'')){const r=M.rooms.find(x=>x.id===id);if(r&&(HOOKS.raumDel||[]).some(f=>f(r)))return true}// mod:raumfenster Raum bleibt (nur Name weg), hart = wirklich löschen
  {const x=XK.find(x=>id&&id.startsWith(x.pre));if(x){const n=(M[x.k]||[]).length;M[x.k]=(M[x.k]||[]).filter(e=>e.id!==id);return n!==M[x.k].length}}
  if(id==='DACH'){M.roof.typ='kein';return true}if(id&&id[0]==='K'){const n=(M.kamine||[]).length;M.kamine=(M.kamine||[]).filter(k=>k.id!==id);return n!==M.kamine.length}
  const before=M.walls.length+M.rooms.length+M.open.length+M.dims.length+M.texts.length+M.stairs.length;
@@ -881,8 +884,8 @@ function openSym(x,w,isS){
   if(scale<=50){s+=L(pt(I,lo+.12,(f0+f1)/2),pt(I,hi-.12,(f0+f1)/2),lw(.13));s+=L(pt(I,lo+.12,f0),pt(I,lo+.12,f1),lw(.13));s+=L(pt(I,hi-.12,f0),pt(I,hi-.12,f1),lw(.13));
    if(x.tpl==='HS300'||x.oa==='s'){s+=L(pt(I,x.t-.05,f0+.02),pt(I,hi-.06,f0+.02),lw(.13))}else if(x.oa==='fest'||x.oa==='k'){}// mod:bauteile Öffnungsart
    // Öffnungsart innen: Flügel 90° offen und Aufschlag-Bogen, Scharnierseite sichtbar
-   else{const sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=Math.max(1,Math.min(3,+x.fl||(x.w>1.6?2:1))),wf=(x.w-2*fr)/nf;// mod:fenstermenu Flügelzahl
-    for(let f=0;f<nf;f++){const a=lo+fr+f*wf,b=a+wf,hl=nf>=2?(f===0?'l':f===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=pt(I,ot,f0);
+   else{const sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=Math.max(1,Math.min(6,+x.fl||(x.w>1.6?2:1))),wf=(x.w-2*fr)/nf;// mod:fenstermenu Flügelzahl; mod:raumfenster bis 6
+    for(let f=0;f<nf;f++){if(nf>1&&((x.fest==='l'&&f===0)||(x.fest==='r'&&f===nf-1)))continue;/* mod:raumfenster Festteil ohne Aufschlag */const a=lo+fr+f*wf,b=a+wf,hl=nf>=2?(f===0?'l':f===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=pt(I,ot,f0);
      s+=L(h0,le,lw(.13),col,`${T(1.2)} ${T(.8)}`);const A=W2S(le),B=W2S(o0),r=wf*pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;s+=`<path d="M${A[0]} ${A[1]}A${r} ${r} 0 0 ${sw} ${B[0]} ${B[1]}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${T(1.2)} ${T(.8)}"/>`;
      /* mod:bedienung – Flügel und Bogen gestrichelt, ohne Scharnierpunkt (Christian 12.2026) */}}}
   // Fensterbeschriftung wie im Werkplan: braun, ausserhalb parallel zur Fassade
@@ -1353,7 +1356,7 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
   if(i.t==='w'){// Leibung: Dämmung überdeckt den Blendrahmen, sichtbar bleiben Flügelrahmen und Glas; Öffnungsart als Strichlinien (SIA 400)
    const fr=.055,zb=i.z0+(i.bank?0:0),hs=i.o.tpl==='HS300',ft=i.o.sill<0.05;
    o+=`<rect ${RC(i.u0,i.u1,zb,i.z1)} fill="#fff" stroke="#222" stroke-width="${lw(.25)}"/>`;
-   const nf=i.o.oa==='fest'&&!i.o.teil?1:Math.max(1,Math.min(3,+i.o.fl||(i.u1-i.u0>1.6?2:1))),wf=(i.u1-i.u0)/nf;// mod:fenstermenu Flügelzahl; mod:baukasten Festverglasung ohne Teilung = 1 Feld
+   const nf=i.o.oa==='fest'&&!i.o.teil?1:Math.max(1,Math.min(6,+i.o.fl||(i.u1-i.u0>1.6?2:1))),wf=(i.u1-i.u0)/nf;// mod:fenstermenu Flügelzahl; mod:raumfenster bis 6; mod:baukasten Festverglasung ohne Teilung = 1 Feld
    for(let f=0;f<nf;f++){const a=i.u0+f*wf,b=a+wf,g0=a+fr,g1=b-fr,h0=zb+fr*(ft?1.4:1),h1=i.z1-fr;o+=`<rect ${RC(g0,g1,h0,h1)} fill="#e3eef7" stroke="#222" stroke-width="${lw(.13)}"/>`;
     const wx=(HOOKS.winElev||[]).map(g=>g(i,{f,nf,g0,g1,h0,h1,ft,hs})).find(r=>r!=null);if(wx!=null)o+=wx;// mod:fenstermenu Öffnungssymbol aus Erweiterung
     else if(scale<=50){const P2=(u,z)=>W2S([u,z]).map(v=>v.toFixed(1)).join(','),da=`stroke-dasharray="${T(1.2)} ${T(.8)}"`,hl2=(nf===2?(f===0?'l':'r'):(i.o.hinge||'l'));
@@ -1496,7 +1499,7 @@ function build3(){
      const R=(s0,s1,a0,a1)=>[pt(I,s0,a0),pt(I,s1,a0),pt(I,s1,a1),pt(I,s0,a1)];
      const fd=.07;prism(fb.a,fb.ids,o.id,R(lo,hi,f0,f0+fd),zb,zb+fr);prism(fb.a,fb.ids,o.id,R(lo,hi,f0,f0+fd),zt-fr,zt);
      prism(fb.a,fb.ids,o.id,R(lo,lo+fr,f0,f0+fd),zb,zt);prism(fb.a,fb.ids,o.id,R(hi-fr,hi,f0,f0+fd),zb,zt);
-     if(o.oa==='fest'?(o.teil&&+o.fl>1):o.w>1.6){prism(fb.a,fb.ids,o.id,R(o.t-fr/2,o.t+fr/2,f0,f0+fd),zb,zt)}/* mod:baukasten Festverglasung: Pfosten nur mit Teilung */
+     {const n3=o.oa==='fest'?(o.teil?Math.max(1,Math.min(6,+o.fl||1)):1):o.oa==='s'||o.tpl==='HS300'?2:Math.max(1,Math.min(6,+o.fl||(o.w>1.6?2:1)));for(let k=1;k<n3;k++){const tm=lo+(hi-lo)*k/n3;prism(fb.a,fb.ids,o.id,R(tm-fr/2,tm+fr/2,f0,f0+fd),zb,zt)}}/* mod:raumfenster Pfosten je Flügel *//* mod:baukasten Festverglasung: Pfosten nur mit Teilung */
      prism(gb.a,gb.ids,o.id,R(lo+fr,hi-fr,f0+.03,f0+.04),zb+fr,zt-fr);
      // Fensterbank aussen
      prism(fb.a,fb.ids,o.id,R(lo,hi,I.d[n]-.04,f0),zb-.03,zb);

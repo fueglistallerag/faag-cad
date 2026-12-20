@@ -16,7 +16,7 @@ const lvSort=id=>{const i=C.M.levels.findIndex(l=>l.id===id);return i<0?99:i};
 /* ---------- Werte der Öffnungen ---------- */
 const OAN={dk:'Dreh-Kipp',d:'Dreh',k:'Kipp',fest:'Fest',s:'Schiebe'};
 function tplName(o){const L=o.kind==='fenster'?C.FTPL:C.TTPL,t=(L||[]).find(q=>q.id===o.tpl);return o.typName||o.fam||(t?t.name.replace(/\s*\d+\/\d+$/,''):o.kind==='fenster'?'Fenster':'Tür')}
-function oaOf(o){if(o.kind==='fenster'){const a=o.oa||(o.tpl==='HS300'?'s':'dk');if(a==='fest')return 'Fest'+(o.teil&&+o.fl>1?', '+o.fl+' Felder':'');/* mod:baukasten */return(a==='s'&&o.sill<.05?'Hebeschiebe':OAN[a]||a)+((+o.fl||(o.w>1.6?2:1))>1?' '+(+o.fl||2)+'-flg.':'')}
+function oaOf(o){if(o.kind==='fenster'){const a=o.oa||(o.tpl==='HS300'?'s':'dk');if(a==='fest')return 'Fest'+(o.teil&&+o.fl>1?', '+o.fl+' Felder':'');/* mod:baukasten */return(a==='s'&&o.sill<.05?'Hebeschiebe':OAN[a]||a)+((+o.fl||(o.w>1.6?2:1))>1?' '+(+o.fl||2)+'-flg.'+(o.fest?', Festteil '+(o.fest==='l'?'links':'rechts'):''):'')}/* mod:raumfenster Festteil */
  return({schiebe:'Schiebetür',durchbruch:'Durchbruch',nische:'Nische'})[o.art]||('Drehflügel'+(o.swing==='aus'?', nach aussen':''))}
 const bandOf=o=>o.kind==='fenster'&&!o.hinge?'':o.hinge==='l'?'links':o.hinge==='r'?'rechts':o.kind==='tuer'?'rechts':'';
 const bsOf=o=>o.bsk?String(o.bsk).replace(/^EI(\d)/,'EI $1').replace(/^E(\d)/,'E $1'):'';

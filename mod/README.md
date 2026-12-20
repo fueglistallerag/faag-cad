@@ -44,6 +44,8 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `jointsNach` | `()` am Ende von `joints()` (mod/waendezu.js: Ecken jeder Winkel, T mit Toleranz, mehrere Wände an einem Punkt; nicht in HOOKS vorbelegt) | – (ändert `C.J`) |
 | `wzPiece` | eine Funktion (kein Array): `(cb,i,I,E,A,B,l,s0L,s1L,s1R,s0R)` aus `wallPieces`, nur wenn `J.get(id).zx` gesetzt ist (Aussparung `E.xl`, Knick `E[e].sp`) | `true` = Schicht selbst ausgegeben |
 | `wtBox` | `(tool)` Werkzeug Wand/Raum: ersetzt die Typenliste in `#topt` (mod/baukasten.js, nicht in HOOKS vorbelegt: `C.HOOKS.wtBox=C.HOOKS.wtBox\|\|[]`) | HTML oder nichts |
+| `raumDel` | `(raum)` in `del(id)` vor dem Löschen eines Raums (mod/raumfenster.js: Raum zwischen Wänden bleibt, nur Name weg; `C.del(id,true)` löscht wirklich; nicht in HOOKS vorbelegt) | `true` = erledigt, nicht löschen |
+| `vorCommit` | `()` am Anfang von `commit()`, vor Speichern und Rückgängig-Stand (mod/raumfenster.js: Flügelzahl aus der Breite; nicht in HOOKS vorbelegt) | – |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 
