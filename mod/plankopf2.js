@@ -255,7 +255,7 @@ function zoomAll(){if(C.allesZeigen)return C.allesZeigen();/* mod:zoomhoehe */if
 const kurzText=()=>'Revit-Kürzel (zwei Tasten kurz nacheinander): '+RK.filter((x,i)=>RK.findIndex(y=>y[1]===x[1])===i).map(x=>x[0]+' '+x[1]).join(' · ');
 C.revitKuerzel=RK.map(x=>[x[0],x[1]]);
 let KB={k:'',t:0};
-H.keys.unshift((e,k)=>{if(!/^[a-z]$/.test(k)||e.repeat){KB={k:'',t:0};return false}const now=e.timeStamp||performance.now();// Zeit des Tastendrucks (nicht der Verarbeitung)
+H.keys.unshift((e,k)=>{if(C.kuerzel)return false;/* mod:kuerzel – Zweitasten-Kürzel jetzt in mod/kuerzel.js */if(!/^[a-z]$/.test(k)||e.repeat){KB={k:'',t:0};return false}const now=e.timeStamp||performance.now();// Zeit des Tastendrucks (nicht der Verarbeitung)
  if(KB.k&&now-KB.t<900){const code=(KB.k+k).toUpperCase(),r=RK.find(x=>x[0]===code);
   if(r){const s0=KB;KB={k:'',t:0};if(s0.tool&&C.tool!==s0.tool)C.setTool(s0.tool);/* Werkzeug der ersten Taste zurücknehmen */C.sel=s0.sel;C.hl=s0.hl;try{r[2]()}catch(err){console.warn(err)}kbTip(code+' '+r[1]);return true}}
  KB={k,t:now,sel:C.sel,hl:new Set(C.hl),tool:C.tool};return false});

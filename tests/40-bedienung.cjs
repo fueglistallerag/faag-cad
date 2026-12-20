@@ -95,7 +95,7 @@ await p.click('text=1:100');await p.waitForTimeout(150);
 let html=await p.evaluate(()=>document.getElementById('svg').innerHTML);
 ok(/stroke="#c9a000" stroke-dasharray/.test(html),'1:100: Abbruch gelb gestrichelt sichtbar');
 await p.screenshot({path:'/tmp/cadtest-bed-abbr1.png'});
-await p.click('text=1:50');await p.waitForTimeout(150);
+await p.click('text="1:50"');/* mod:kuerzel genau «1:50» (nicht «Situation 1:500» in der Pläne-Liste, die beim Werkzeug weggleitet) */await p.waitForTimeout(150);
 html=await p.evaluate(()=>document.getElementById('svg').innerHTML);ok(/stroke="#c9a000" stroke-dasharray/.test(html),'1:50: Abbruch gelb gestrichelt');
 await p.screenshot({path:'/tmp/cadtest-bed-abbr2.png'});
 await p.selectOption('#phsel','neu');await p.waitForTimeout(150);
