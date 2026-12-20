@@ -1,0 +1,243 @@
+// mod:moebel – Möbel, Küche aus Modulen, Symbolsuche, Fensterliste ohne Doppel (Christian 20.12.2026: «Ein Symbol … wenn ich das
+// schreibe», «Stühle fliegen», «Küchenkombination hat noch kein Waschbecken, kein Kochherd», «Hochschrank … ganze Element verschieben»).
+// 1. Suchfeld oben in jeder Galerie (#lsGal, mod/leiste.js): Fokus beim Öffnen, tippen filtert sofort, auch Synonyme
+//    («Kochherd» → Kochfeld, «Abwasch» → Spüle, «Couch» → Sofa, «Fernseher» → TV), Enter setzt den ersten Treffer.
+// 2. Möbel (2D schlicht nach SIA 400, 3D einfache Körper): Sofa 2-/3-Plätzer, Ecksofa (Griff ⇋ = Ecke links/rechts), Tisch eckig/rund (Grösse
+//    eintippen: blaue Masse am gewählten Tisch), Stuhl, TV-Möbel, Sideboard. Setzen wie jedes Symbol (Vorschau am Fadenkreuz,
+//    Leertaste dreht 90°, an der Wand richtet es sich aus). Stühle in 3D mit vier Beinen, Lehne vom Tisch weg; Tische mit Beinen.
+// 3. Phase: jedes neu gesetzte Element bekommt die Phase der Ansicht (Bestand → Bestand, Umbau/Neu → Neu), auch wenn es nicht über
+//    syncView kommt (Apparate, Importe, Kopien ohne Phase).
+// 4. Küchenzeile aus Modulen im 60er-Raster (Symbol «kueche», alte Küchenkombinationen werden beim Laden umgewandelt):
+//    Unterschrank, Spüle mit Becken, Kochfeld mit 4 Platten, Geschirrspüler, Hochschrank, Kühlschrank hoch, Backofen hoch, Passstück.
+//    Länge eintippen (blaues Mass, Rechtsklick «Grösse ändern …», Befehl «grösse 360») → Module verteilen sich; Rechtsklick auf ein
+//    Modul → «Modul tauschen ›»; die ganze Küche ist ein Element (ziehen, Leertaste/Pfeil dreht). 2D: Arbeitsfläche 60 cm,
+//    Oberschränke gestrichelt, Spüle und Kochfeld als Symbol; 3D: Sockel, Fronten, Abdeckung, Becken, Kochfeld, Oberschränke.
+// 5. Fenster-/Türgalerie: gleiche Art und gleiche Masse nur einmal, mit Anzahl im Projekt, nach Art gruppiert; Revit-Namen
+//    («FE TÜR 2tlg …») sind nur noch Suchbegriff, angezeigt wird ein lesbarer Name.
+const C=window.CAD,H=C.HOOKS,Z=C.SYMB;
+const esc=s=>C.esc(String(s==null?'':s));
+H.vorCommit=H.vorCommit||[];H.ctx=H.ctx||[];
+
+if(Z&&Z.SYM){const SYM=Z.SYM;
+const R=(x,y,w,h,thin,rr)=>['r',x,y,w,h,thin,rr||0],L=(pts,zu,thin)=>['l',pts,zu,thin],K=(cx,cy,r,thin=1)=>['c',cx,cy,r,thin],Tt=(x,y,s,h,a)=>['t',x,y,s,h,a];
+const BX=(x0,y0,x1,y1,z0,z1,c)=>['b',Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1),z0,z1,c],EX=(cx,cy,rx,ry,z0,z1,c)=>['e',cx,cy,rx,ry,z0,z1,c];
+const HO=0xc8a27a,HOD=0x8f6c4c,ST=0x8a9bb0,STD=0x6f7f93,WE=0xfafafa,KU=0xeeeeec,AB=0x6f6a64,SO=0x55524e,NI=0xb8bcc0,NID=0x8a8f94,GLS=0x1d1d1f,PL=0x4a4a4e,TVC=0x232326,SB=0xe9e4dc;
+const mn=Math.min,mx=Math.max;
+const put=(k,ex)=>{if(SYM[k])Object.assign(SYM[k],ex);else SYM[k]=ex};
+// Spiegeln einer Zeichenliste an x = w/2 (für «links»-Varianten)
+const mirD=(q,w)=>{const X=x=>w-x;if(q[0]==='r')return['r',w-q[1]-q[3],q[2],q[3],q[4],q[5],q[6]];if(q[0]==='l')return['l',q[1].map(p=>[X(p[0]),p[1]]),q[2],q[3]];if(q[0]==='c')return['c',X(q[1]),q[2],q[3],q[4]];if(q[0]==='t')return['t',X(q[1]),q[2],q[3],q[4],q[5]];return q};
+const mirB=(q,w)=>q[0]==='b'?['b',w-q[3],q[2],w-q[1],q[4],q[5],q[6],q[7]]:q[0]==='e'?['e',w-q[1],q[2],q[3],q[4],q[5],q[6],q[7]]:q;
+
+/* ---------- Stuhl: 4 Beine, Sitz, Lehne. lehne = 'y0' (Lehne bei kleinem y) oder 'y1' ---------- */
+function stuhl3(x0,y0,w,d,lehne,c=HO){const t=.035,zs=.44,o=[],yb=lehne==='y0'?y0:y0+d-t,yf=lehne==='y0'?y0+d-t:y0;
+ // Beine (hinten bis zur Lehne hoch)
+ o.push(BX(x0+.01,yf,x0+.01+t,yf+t,0,zs,c),BX(x0+w-.01-t,yf,x0+w-.01,yf+t,0,zs,c));
+ o.push(BX(x0+.01,yb,x0+.01+t,yb+t,0,.86,c),BX(x0+w-.01-t,yb,x0+w-.01,yb+t,0,.86,c));
+ o.push(BX(x0,y0,x0+w,y0+d,zs,zs+.035,c));// Sitz
+ o.push(BX(x0+.01,yb,x0+w-.01,yb+t*.8,.56,.86,c));// Lehne
+ return o}
+function stuhl2(x0,y0,w,d,lehne){const o=[R(x0,y0,w,d,1,.03)],bt=.06;o.push(R(x0+.015,lehne==='y0'?y0:y0+d-bt,w-.03,bt,0,.02));return o}
+/* ---------- Tisch mit Stühlen (überschreibt Tisch 120/80 und 180/90 aus mod/zeichnen2d.js) ---------- */
+function tischStuehle(tw,td,n){const cd=.4,g=.02,d=cd+g+td+g+cd,cw=.42,sp=tw/n,y0=cd+g,y1=cd+g+td;
+ const draw=()=>{const o=[];for(let i=0;i<n;i++){const x=sp*i+(sp-cw)/2;o.push(...stuhl2(x,0,cw,cd,'y0'),...stuhl2(x,d-cd,cw,cd,'y1'))}o.push(R(0,y0,tw,td));return o};
+ const b3=()=>{const o=[];for(let i=0;i<n;i++){const x=sp*i+(sp-cw)/2;o.push(...stuhl3(x,0,cw,cd,'y0'),...stuhl3(x,d-cd,cw,cd,'y1'))}
+  o.push(BX(0,y0,tw,y1,.72,.76,HO));for(const [x,y] of [[.04,y0+.04],[tw-.1,y0+.04],[.04,y1-.1],[tw-.1,y1-.1]])o.push(BX(x,y,x+.06,y+.06,0,.72,HOD));return o};
+ return{w:tw,d,draw,b3}}
+for(const [k,tw,td,n] of [['tisch4',1.2,.8,2],['tisch6',1.8,.9,3]])if(SYM[k]){const t=tischStuehle(tw,td,n);put(k,{w:t.w,d:t.d,draw:t.draw,b3:t.b3})}
+
+/* ---------- Sofa ---------- */
+function sofa2(w,d,n){const a=.2,b=.2,o=[R(0,0,w,d,0,.04),L([[a,b],[w-a,b]],0,1),L([[a,b],[a,d]],0,1),L([[w-a,b],[w-a,d]],0,1)];
+ for(let i=1;i<n;i++){const x=a+(w-2*a)*i/n;o.push(L([[x,b],[x,d]],0,1))}return o}
+function sofa3(w,d){return[BX(.2,.2,w-.2,d,0,.42,ST),BX(0,0,w,.2,0,.8,STD),BX(0,.2,.2,d,0,.6,STD),BX(w-.2,.2,w,d,0,.6,STD)]}
+// Ecksofa: Rücken oben und rechts, Liegeteil rechts bis Tiefe d
+function eck2(w,d){const a=.2,b=.2,t=.9,o=[L([[0,0],[w,0],[w,d],[w-t,d],[w-t,t],[0,t]],1,0)];
+ o.push(L([[a,b],[w-b,b],[w-b,d]],0,1),L([[a,b],[a,t]],0,1),L([[w-t,t],[w-b,t]],0,1),L([[(a+w-t)/2,b],[(a+w-t)/2,t]],0,1),L([[w-t,b],[w-t,t]],0,1));return o}
+function eck3(w,d){const t=.9;return[BX(.2,.2,w-.2,t,0,.42,ST),BX(w-t,t,w-.2,d,0,.42,ST),BX(0,0,w,.2,0,.8,STD),BX(w-.2,.2,w,d,0,.8,STD),BX(0,.2,.2,t,0,.6,STD)]}
+put('sofa2',{g:'Möbel',n:'Sofa 2-Plätzer 170/90',w:1.7,d:.9,wand:1,sy:1,kw:'couch polstergruppe',draw:(w,d)=>sofa2(w,d,2),b3:(w,d)=>sofa3(w,d)});
+if(SYM.sofa)put('sofa',{n:'Sofa 3-Plätzer 220/90',wand:1,sy:1,kw:'couch polstergruppe',draw:(w,d)=>sofa2(w,d,3),b3:(w,d)=>sofa3(w,d)});
+put('ecksofa',{g:'Möbel',n:'Ecksofa 260/180 (⇋ Ecke links/rechts)',w:2.6,d:1.8,wand:1,kw:'couch eckcouch wohnlandschaft ecke links rechts',draw:(w,d)=>eck2(w,d),b3:(w,d)=>eck3(w,d)});
+/* ---------- Tische ---------- */
+const beine=(w,d,i=.04,s=.06)=>[[i,i],[w-i-s,i],[i,d-i-s],[w-i-s,d-i-s]].map(([x,y])=>BX(x,y,x+s,y+s,0,.72,HOD));
+put('tisch_e',{g:'Möbel',n:'Tisch eckig (Grösse eintippen)',w:1.6,d:.9,vw:1,vd:1,sy:1,kw:'esstisch esszimmertisch schreibtisch',draw:(w,d)=>[R(0,0,w,d)],b3:(w,d)=>[BX(0,0,w,d,.72,.76,HO),...beine(w,d)]});
+put('tisch_r',{g:'Möbel',n:'Tisch rund (Ø eintippen)',w:1.1,d:1.1,vw:1,sy:1,kw:'esstisch rundtisch',size:e=>{const w=e&&e.w||1.1;return[w,w]},draw:(w)=>[K(w/2,w/2,w/2,0)],
+ b3:(w)=>[EX(w/2,w/2,w/2,w/2,.72,.76,HO),EX(w/2,w/2,.05,.05,.03,.72,HOD),EX(w/2,w/2,mn(.3,w*.3),mn(.3,w*.3),0,.03,HOD)]});
+put('stuhl',{g:'Möbel',n:'Stuhl 45/50',w:.45,d:.5,sy:1,kw:'sessel sitz',draw:(w,d)=>stuhl2(0,0,w,d,'y0'),b3:(w,d)=>stuhl3(0,0,w,d,'y0')});
+/* ---------- TV-Möbel, Sideboard ---------- */
+put('tvm',{g:'Möbel',n:'TV-Möbel mit Fernseher',w:1.8,d:.45,vw:1,wand:1,sy:1,kw:'tv fernseher lowboard tv-möbel medienmöbel',
+ draw:(w,d)=>{const tw=mn(1.4,w*.75);return[R(0,0,w,d),R((w-tw)/2,.06,tw,.05,0),Tt(w/2,d*.68,'TV',.1)]},
+ b3:(w,d)=>{const tw=mn(1.4,w*.75);return[BX(0,0,w,d,.06,.5,SB),BX(.05,.02,w-.05,d-.02,0,.06,SO),BX((w-tw)/2,.06,(w+tw)/2,.11,.56,1.36,TVC),BX(w/2-.15,.04,w/2+.15,.2,.5,.52,TVC),BX(w/2-.03,.07,w/2+.03,.1,.52,.58,TVC)]}});
+put('sideboard',{g:'Möbel',n:'Sideboard (Länge eintippen)',w:1.8,d:.45,vw:1,wand:1,sy:1,kw:'kommode anrichte buffet',
+ draw:(w,d)=>{const o=[R(0,0,w,d)],n=mx(2,Math.round(w/.6));for(let i=1;i<n;i++){const x=w*i/n;o.push(L([[x,d-.06],[x,d]],0,1))}return o},
+ b3:(w,d)=>[BX(.03,.03,w-.03,d-.03,0,.1,SO),BX(0,0,w,d,.1,.8,SB)]});
+
+// Palette: neue Möbel gleich bei den übrigen Möbeln (nach dem Schrank), nicht am Ende hinter Elektro/Haustechnik
+{const neu=['sofa2','ecksofa','tisch_e','tisch_r','stuhl','tvm','sideboard'],e=Object.entries(SYM),mv=e.filter(x=>neu.includes(x[0])),rest=e.filter(x=>!neu.includes(x[0]));
+ let j=rest.findIndex(x=>x[0]==='schrank');if(j<0)j=rest.map(x=>x[1].g).lastIndexOf('Möbel');if(j>=0){rest.splice(j+1,0,...mv);for(const [k] of e)delete SYM[k];for(const [k,v] of rest)SYM[k]=v}}
+/* ---------- Küchenzeile aus Modulen ---------- */
+const MW=.6;
+const MODS={u:{n:'Unterschrank',k:'U'},s:{n:'Spüle mit Becken',k:'S'},k:{n:'Kochfeld 4 Platten, Backofen unten',k:'K'},g:{n:'Geschirrspüler',k:'GS'},
+ h:{n:'Hochschrank',hoch:1},kh:{n:'Kühlschrank hoch',hoch:1,k:'KS'},bh:{n:'Backofen hoch',hoch:1,k:'BO'}};
+const MOD_ORD=['u','s','k','g','h','kh','bh'];
+function defMods(n){if(n<=0)return[];if(n===1)return['s'];if(n===2)return['s','k'];if(n===3)return['s','u','k'];if(n===4)return['s','g','u','k'];if(n===5)return['kh','s','g','u','k'];
+ const o=['kh','s','g','u','k','u'];if(n>=7)o.splice(1,0,'bh');while(o.length<n)o.splice(o.indexOf('k'),0,'u');return o}
+// Module an eine neue Länge anpassen: Reihenfolge bleibt, zuerst Unterschränke weg/dazu
+function fitMods(mods,Lg){const n=Math.floor(Lg/MW+1e-6);if(!Array.isArray(mods)||!mods.length)return defMods(n);const o=mods.filter(m=>MODS[m]);
+ while(o.length>n){const i=o.lastIndexOf('u');o.splice(i>=0?i:o.length-1,1)}
+ while(o.length<n){const i=o.indexOf('k');o.splice(i>=0?i:o.length,0,'u')}return o}
+const kLen=e=>e&&e.w||SYM.kueche.w||2.4;
+const modsOf=(e,w)=>{w=w||kLen(e);const m=e&&Array.isArray(e.mods)?e.mods:null;return m&&m.length===Math.floor(w/MW+1e-6)?m:fitMods(m,w)};
+// Abschnitte: [{m,x0,x1}] inkl. Passstück am Ende
+function kSeg(e,w){const ms=modsOf(e,w),o=[];let x=0;for(const m of ms){if(x+MW>w+1e-6)break;o.push({m,x0:x,x1:x+MW});x+=MW}if(w-x>.005)o.push({m:'p',x0:x,x1:w});return o}
+function kDraw(w,d,e){const D=.6,S=kSeg(e,w),o=[R(0,0,w,D)];
+ for(const s of S){const {x0,x1}=s,cx=(x0+x1)/2,M_=MODS[s.m];
+  if(M_&&M_.hoch){o.push(L([[x0,0],[x0,D]],0,0),L([[x1,0],[x1,D]],0,0),L([[x0,0],[x1,D]],0,1),L([[x1,0],[x0,D]],0,1));if(M_.k)o.push(Tt(cx,D*.5,M_.k,.09))}
+  else if(s.m==='s'){o.push(R(x0+.06,.08,.48,.42,0,.05),K(cx,.3,.02),K(cx,.04,.022,0),R(cx-.011,.055,.022,.07,0,.01))}
+  else if(s.m==='k'){o.push(R(x0+.03,.04,.54,.5,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(K(x0+.03+a,.04+b-.01,r))}
+  else if(s.m==='g'){o.push(Tt(cx,D*.62,'GS',.09))}
+  else if(s.m==='p'){o.push(L([[x0,0],[x0,D]],0,1))}}
+ // Oberschränke gestrichelt (Tiefe 35 cm) über den Läufen ohne Hochschrank
+ if(!(e&&e.os===false)){let a=null;const runs=[];for(const s of S){const hoch=MODS[s.m]&&MODS[s.m].hoch;if(!hoch){if(a===null)a=s.x0}else if(a!==null){runs.push([a,s.x0]);a=null}}if(a!==null)runs.push([a,w]);
+  for(const [a0,a1] of osRuns(e,runs))if(a1-a0>.1)o.push(L([[a0,0],[a0,.35],[a1,.35],[a1,0]],0,2))}
+ return o}
+// Oberschränke nicht vor Fenstern und Türen in der Wand hinter der Küche (lokal: Wand bei y ≤ 0)
+function osFrei(e){const M=C.M;if(!e||!e.p||!M||!M.open)return[];const lv=e.lv||M.cur,o=[];
+ for(const op of M.open){if((op.sill||0)>=2.1)continue;const w=M.walls.find(x=>x.id===op.wall);if(!w||w.lv!==lv)continue;const I=C.infC.get(w.id)||C.info(w);
+  const a=lokal(e,C.pt(I,op.t-op.w/2,0)),b=lokal(e,C.pt(I,op.t+op.w/2,0));if(a[1]>.15||b[1]>.15||a[1]<-.7||b[1]<-.7)continue;o.push([Math.min(a[0],b[0]),Math.max(a[0],b[0])])}return o}
+function osRuns(e,runs){const B=osFrei(e);if(!B.length)return runs;let R=runs.slice();for(const [b0,b1] of B){const N=[];for(const [a0,a1] of R){if(b1<=a0||b0>=a1){N.push([a0,a1]);continue}if(b0>a0)N.push([a0,b0]);if(b1<a1)N.push([b1,a1])}R=N}return R}
+put('kueche',{g:'Küche',n:'Küchenzeile aus Modulen (Länge eintippen)',w:2.4,d:.6,vw:1,wand:1,kz:1,kw:'küchenkombination küchenblock einbauküche',draw:(w,d,e)=>kDraw(w,d,e)});
+delete SYM.kueche.b3;// 3D eigen (braucht die Module)
+// 3D-Körper der Küche in lokalen Koordinaten
+function k3(e,w){const S=kSeg(e,w),o=[],gp=.003;let a=null;const runs=[];
+ for(const s of S){const {x0,x1}=s,cx=(x0+x1)/2,M_=MODS[s.m];
+  if(M_&&M_.hoch){o.push(BX(x0+gp,0,x1-gp,.58,.1,2.1,KU),BX(x0+gp,0,x1-gp,.54,0,.1,SO));if(s.m==='bh')o.push(BX(x0+.04,.58,x1-.04,.585,.9,1.5,GLS));if(a!==null){runs.push([a,x0]);a=null}continue}
+  if(a===null)a=x0;
+  o.push(BX(x0+gp,0,x1-gp,.58,.1,.86,s.m==='g'?0xe4e4e2:KU),BX(x0,0,x1,.54,0,.1,SO));
+  if(s.m==='s'){o.push(BX(x0+.05,.07,x1-.05,.51,.9,.902,NI),BX(x0+.09,.1,x1-.09,.48,.902,.903,NID),EX(cx,.05,.016,.016,.9,1.16,NI),BX(cx-.012,.05,cx+.012,.21,1.13,1.155,NI))}
+  if(s.m==='k'){o.push(BX(x0+.03,.04,x1-.03,.54,.9,.905,GLS));for(const [ax,by,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(EX(x0+.03+ax,.04+by-.01,r,r,.905,.906,PL));o.push(BX(x0+.04,.58,x1-.04,.585,.18,.78,GLS))}}
+ if(a!==null)runs.push([a,w]);
+ for(const [a0,a1] of runs)o.push(BX(a0,0,a1,.6,.86,.9,AB));
+ if(!(e&&e.os===false))for(const [a0,a1] of osRuns(e,runs))if(a1-a0>.1)o.push(BX(a0+gp,0,a1-gp,.35,1.45,2.1,KU));
+ return o}
+
+/* ---------- Grundriss-Schnittstelle: welches Modul liegt unter einem Punkt ---------- */
+function lokal(e,p){const [w,d]=Z.symSize(e),a=(e.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1,vx=p[0]-e.p[0],vy=p[1]-e.p[1];
+ const x=c*vx+s*vy,y=-s*vx+c*vy;return[x/m+w/2,d/2-y]}
+function modAt(e,p){const [w]=Z.symSize(e),q=lokal(e,p),S=kSeg(e,w);return S.findIndex(s=>s.m!=='p'&&q[0]>=s.x0-1e-6&&q[0]<=s.x1+1e-6)}
+function setMod(e,i,m){const [w]=Z.symSize(e);const ms=modsOf(e,w).slice();if(i<0||i>=ms.length)return;ms[i]=m;e.mods=ms;e.kl=w;C.commit();C.say('Modul '+(i+1)+': '+MODS[m].n+'. Ctrl+Z holt zurück.')}
+H.ctx.push((el,id,p)=>{if(!el||el.s!=='kueche'||!String(id||el.id).startsWith('ZS'))return[];const [w]=Z.symSize(el),ms=modsOf(el,w),o=[];
+ const i=p?modAt(el,p):-1;
+ if(i>=0)o.push({t:'Modul '+(i+1)+' tauschen: '+MODS[ms[i]].n,key:'›',sub:()=>MOD_ORD.map(m=>({t:MODS[m].n+(ms[i]===m?' ✓':''),f:()=>setMod(el,i,m)}))});
+ o.push({t:el.os===false?'Oberschränke einblenden':'Oberschränke ausblenden',f:()=>{el.os=el.os===false?undefined:false;C.commit();C.say(el.os===false?'Ohne Oberschränke (z. B. unter dem Fenster).':'Oberschränke gestrichelt (35 cm tief).')}});
+ o.push({t:'Module neu verteilen',f:()=>{el.mods=defMods(Math.floor(w/MW+1e-6));el.kl=w;C.commit();C.say('Module neu verteilt: '+el.mods.map(m=>MODS[m].n).join(', ')+'.')}});
+ return o});
+// Eigenschaften: Modulliste (Auswahl je Modul) unter dem Symbolfeld
+H.propsAdd.push((el,id)=>{if(!el||!id||!String(id).startsWith('ZS')||el.s!=='kueche')return '';const [w]=Z.symSize(el),ms=modsOf(el,w),rest=w-ms.length*MW;
+ return`<div class="mbk"><p class="sub" style="margin:6px 0 2px"><b>Module</b> (60 cm${rest>.005?', Passstück '+Math.round(rest*100)+' cm':''}) – im Plan Rechtsklick auf ein Modul tauscht es.</p>`+
+  ms.map((m,i)=>`<div class="mbkr"><span>${i+1}</span><select data-mbmod="${i}">${MOD_ORD.map(k=>`<option value="${k}" ${k===m?'selected':''}>${esc(MODS[k].n)}</option>`).join('')}</select></div>`).join('')+
+  `<label class="mbkr"><input type="checkbox" data-mbos="1" ${el.os===false?'':'checked'}> Oberschränke</label></div>`});
+document.getElementById('props').addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||(!t.dataset.mbmod&&!t.dataset.mbos))return;const el=C.sel&&C.findAny(C.sel);if(!el||el.s!=='kueche')return;ev.stopPropagation();
+ if(t.dataset.mbos){el.os=t.checked?undefined:false;C.commit();return}setMod(el,+t.dataset.mbmod,t.value)},true);
+document.head.insertAdjacentHTML('beforeend','<style id="mbcss">.mbk .mbkr{display:flex;gap:6px;align-items:center;margin:2px 0;font-size:12px}.mbk .mbkr span{width:16px;color:var(--leise);text-align:right}.mbk .mbkr select{flex:1;min-width:0;font-size:12px}'+
+ '#lsGal .mbsuch{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid #eef1f4}#lsGal .mbsuch input{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #cfd6de;border-radius:6px}#lsGal .mbsuch input:focus{outline:2px solid var(--akzent,#0a84ff);outline-offset:-1px}#lsGal .mbsuch small{color:var(--leise);white-space:nowrap}#lsGal .mbleer{padding:14px 10px;color:var(--leise);font-size:12px}#lsGal .lsgi .mbn{position:absolute;top:3px;left:4px;font-size:10px;color:#fff;background:#6b7b8e;border-radius:7px;padding:0 5px;line-height:14px}</style>');
+
+/* ---------- alte Küchenkombinationen umwandeln (Module eintragen) ---------- */
+function kAlle(f){const M=C.M;if(!M)return;const seen=new Set(),run=a=>{for(const e of a||[])if(e&&e.s==='kueche'&&!seen.has(e)){seen.add(e);f(e)}};run(M.symb);if(M.store)run(M.store.symb);for(const v of Object.values(M.vars||{}))if(v&&typeof v==='object'){run(v.symb);if(v.store)run(v.store.symb)}}
+function kFit(e){const w=kLen(e);if(!Array.isArray(e.mods)||e.kl!==w||e.mods.length!==Math.floor(w/MW+1e-6)){e.mods=fitMods(e.mods,w);e.kl=w;return true}return false}
+H.start.push(()=>kAlle(kFit));
+H.vorCommit.push(()=>kAlle(kFit));
+
+/* ---------- 3D: Küche (Module) ---------- */
+const MAT=new Map();
+H.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
+ const ell=(cx,cy,rx,ry,n=24)=>{const o=[];for(let i=0;i<n;i++){const t=i/n*2*Math.PI;o.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)])}return o};
+ for(const e of M.symb||[]){if(e.s!=='kueche')continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=Z.symXf(e),[w]=Z.symSize(e);
+  for(const q of k3(e,w)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
+   const poly=q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4]).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
+ for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
+  const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===NI||col===GLS?.3:.75,metalness:col===NI?.4:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat?C.capMat(base,'mbk'+col):base;m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;m.userData.moebel='kueche';model3.add(m);pick.push(m)}});
+
+C.moebel={MODS,defMods,fitMods,modsOf,kSeg,modAt,setMod,stuhl3,k3};
+}
+
+/* ================= Phase neuer Elemente ================= */
+// Neu gesetzte Elemente ohne Phase bekommen die Phase der Ansicht (syncView tut das nur für Elemente, die über die Ansicht kommen).
+const PHK=['symb','bib','ebk','zeich'];
+// Bekannte Elemente merken: ältere Elemente ohne Phase bleiben, wie sie sind (gelten als Neu), nur wirklich neue bekommen die Phase.
+let KNOWN=new WeakSet();
+const merke=()=>{const M=C.M;if(!M||!M.store)return;for(const k of PHK)for(const a of [M[k],M.store[k]])for(const e of a||[])if(e&&typeof e==='object')KNOWN.add(e)};
+H.start.push(()=>{KNOWN=new WeakSet();merke()});
+H.vorCommit.push(()=>{const M=C.M;if(!M||!M.store)return;const ph=M.pv==='bestand'?'b':'n';for(const k of PHK){for(const a of [M[k],M.store[k]])for(const e of a||[])if(e&&typeof e==='object'&&!KNOWN.has(e)&&e.ph===undefined)e.ph=ph}});
+H.refresh.push(merke);
+
+/* ================= Galerie: Suchfeld und Fensterliste ohne Doppel ================= */
+const norm=s=>String(s||'').toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9/×. -]/g,' ');
+// Gruppen gleichbedeutender Wörter (alles klein, ohne Umlaute nach norm)
+const SYN=[['kochfeld','kochherd','herd','kochstelle','induktion','ceran','kochen','kochplatte'],['spule','spulbecken','abwasch','abwaschtrog','spultrog','becken','spuele'],
+ ['kuhlschrank','kuhl','kuehl','kuhlgerat','frigo','gefrier'],['sofa','couch','polster','sitzgruppe','ecksofa','wohnlandschaft'],['tv','fernseher','television','lowboard','medien'],
+ ['geschirrspuler','gs','abwaschmaschine','spulmaschine'],['backofen','ofen','steamer','bo'],['hochschrank','schrank','einbauschrank','garderobe'],['kuche','kuchenzeile','kuchenkombination','kuchenblock','einbaukuche'],
+ ['tisch','esstisch','schreibtisch','rundtisch'],['stuhl','sessel','sitz'],['wc','toilette','klo','klosett'],['lavabo','waschtisch','waschbecken','handwaschbecken'],['dusche','brause'],['badewanne','wanne'],
+ ['bett','doppelbett','einzelbett'],['waschmaschine','wm'],['tumbler','trockner','tu'],['steckdose','dose','t13'],['leuchte','lampe','licht'],['sideboard','kommode','anrichte','buffet'],
+ ['hebeschiebe','hs','hebe-schiebe','schiebefenster'],['fenstertur','balkontur','terrassentur'],['tur','ture','turen'],['fenster','fe']];
+const SYNN=SYN.map(g=>g.map(norm));
+function alts(q){const o=new Set([q]);if(q.length<2)return[...o];for(const g of SYNN)if(g.some(w=>w===q||(q.length>=3&&w.startsWith(q))||(w.length>=4&&q.startsWith(w))))for(const w of g)o.add(w);return[...o]}
+// kurze Synonyme (KS, GS, TV …) nur als ganzes Wort, sonst trifft «KS» auch «links»
+const hat=(t,a,q)=>a===q||a.length>3?t.includes(a):new RegExp('(^|[^a-z0-9])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)').test(t);
+function treffer(text,query){const t=norm(text),ws=norm(query).split(/\s+/).filter(Boolean);return ws.every(q=>alts(q).some(a=>hat(t,a,q)))}
+C.moebelSuche={treffer,alts};
+const gal=document.getElementById('lsGal');
+// Suchbegriffe je Kachel: Name, Untertitel, Gruppe, Stichworte des Symbols
+function kwSym(name){const Y=C.SYMB&&C.SYMB.SYM||{};for(const [k,s] of Object.entries(Y))if(s.n===name)return k+' '+(s.kw||'')+' '+(s.g||'')+' '+(s.g2||[]).join(' ');return''}
+// Fenster/Tür: Art bestimmen, lesbarer Name, Doppel zusammenfassen
+const isRevit=n=>/^(FE|TU|TÜ|FT)\b/i.test(String(n||'').trim());
+function lesbar(t,kind){let n=String(t.name||'').trim();if(!isRevit(n))return n;
+ n=n.replace(/^FE\s+T[ÜU]R\b/i,'Fenstertür').replace(/^FE\b/i,'Fenster').replace(/^T[ÜU]\b/i,'Tür').replace(/^FT\b/i,'Fenstertür').replace(/(\d)\s*tlg\b/gi,'$1-flügelig').replace(/\bDrehKipp\b/g,'Drehkipp').replace(/Hebe-?Schiebe\w*/gi,'Hebeschiebe').replace(/\s+-\s+.*$/,'').trim();
+ if(!/\d{2,3}\s*\/\s*\d{2,3}|\d{3,4}\s*[×x]\s*\d{3,4}/.test(n))n+=' '+Math.round(t.w*100)+'/'+Math.round(t.h*100);return n}
+function artOf(t,kind){const x=t.x||{},T=String(t.id).startsWith('FT_')&&C.ftypen?C.ftypen.typ(String(t.id).slice(3)):null,nm=String(t.name||'');
+ if(kind==='fenster'){if(t.id==='HS300'||x.oa==='s'||(T&&T.art==='hs')||/hebe|schiebe/i.test(nm))return'Hebeschiebe';if(x.oa==='fest'||(T&&T.oa==='fest')||/fest/i.test(nm))return'Festverglasung';
+  if((t.sill||0)<.05&&t.h>=1.9)return'Fenstertüren';return'Fenster'}
+ if(x.art==='schiebe')return'Schiebetüren';if(x.art==='durchbruch'||x.art==='nische')return'Durchbrüche und Nischen';if(/haus/i.test(nm))return'Haustüren';return'Drehtüren'}
+function anzahl(t,kind,art){const M=C.M;if(!M)return 0;const all=(M.store&&M.store.open)||M.open||[];let n=0;
+ for(const o of all){if(o.kind!==kind||Math.abs(o.w-t.w)>.006||Math.abs(o.h-t.h)>.006)continue;if(kind==='fenster'&&Math.abs((o.sill||0)-(t.sill||0))>.006)continue;
+  const L=kind==='fenster'?C.FTPL:C.TTPL,ot=L.find(q=>q.id===o.tpl)||{id:o.tpl,name:'',w:o.w,h:o.h,sill:o.sill,x:{oa:o.oa,art:o.art}};if(artOf(ot,kind)!==art)continue;n++}return n}
+function ftListe(kind){const body=gal.querySelector('.lsgb');if(!body)return;const L=kind==='fenster'?C.FTPL:C.TTPL;
+ const secs=[...body.querySelectorAll('h5')];const keep=[],reorder=[];
+ for(const h of secs){const grid=h.nextElementSibling;if(!grid)continue;const txt=h.textContent;
+  if(/^(Typen|Vorlagen|Türen und Durchbrüche)/.test(txt))for(const b of grid.querySelectorAll('.lsgi')){const nm=(b.querySelector('span')||{}).textContent||'';const t=L.find(q=>String(q.name).replace(/^FE /,'FE ')===nm);reorder.push({b,t,edit:!!b.querySelector('.lsed')})}
+  else keep.push(h,grid)}
+ const groups=new Map();
+ for(const r of reorder){if(!r.t){continue}const art=artOf(r.t,kind),key=art+'|'+((r.t.x||{}).sk||'')+'|'+Math.round(r.t.w*100)+'|'+Math.round(r.t.h*100)+'|'+Math.round((r.t.sill||0)*100);
+  if(!groups.has(art))groups.set(art,new Map());const G=groups.get(art);const cur=G.get(key);
+  if(!cur){G.set(key,{...r,art,namen:[r.t.name]});continue}cur.namen.push(r.t.name);
+  // einstellbarer Typ geht vor; der andere wird Suchbegriff
+  if(r.edit&&!cur.edit){r.b.dataset.mbkw=(cur.b.dataset.mbkw||'');cur.b.remove();G.set(key,{...r,art,namen:cur.namen})}else r.b.remove()}
+ const ORD=kind==='fenster'?['Fenster','Fenstertüren','Hebeschiebe','Festverglasung']:['Drehtüren','Haustüren','Schiebetüren','Durchbrüche und Nischen'];
+ const frag=document.createDocumentFragment();
+ for(const art of [...ORD,...[...groups.keys()].filter(a=>!ORD.includes(a))]){const G=groups.get(art);if(!G||!G.size)continue;
+  const h=document.createElement('h5');h.textContent=art;const grid=document.createElement('div');grid.className='lsgg';
+  for(const g of G.values()){const b=g.b,sp=b.querySelector('span'),nr=g.namen.find(x=>!isRevit(x)),nm=nr||lesbar(g.t,kind);if(sp)sp.textContent=nm;
+   b.dataset.mbkw=[...new Set(g.namen)].join(' ')+' '+art+' '+Math.round(g.t.w*100)+'/'+Math.round(g.t.h*100);b.title=nm+([...new Set(g.namen)].some(isRevit)?' – Revit: '+[...new Set(g.namen)].filter(isRevit).join(', '):'')+(g.edit?' – Doppelklick: Typ einstellen':'');
+   const n=anzahl(g.t,kind,art),sm=b.querySelector('small');if(n){const s=sm||b.appendChild(document.createElement('small'));s.textContent=(sm?sm.textContent.replace(/ · \d+× im Projekt$/,'')+' · ':'')+n+'× im Projekt'}
+   grid.appendChild(b)}
+  frag.appendChild(h);frag.appendChild(grid)}
+ body.innerHTML='';body.appendChild(frag);for(const x of keep)body.appendChild(x)}
+// Suchfeld
+function suchAnwenden(){const inp=gal.querySelector('.mbsuch input');if(!inp)return;const q=inp.value.trim(),body=gal.querySelector('.lsgb');if(!body)return;let n=0;
+ for(const b of body.querySelectorAll('.lsgi')){const t=(b.title||'')+' '+b.textContent+' '+(b.dataset.mbkw||'')+' '+(b.dataset.mbsec||'');const ok=!q||treffer(t,q);b.style.display=ok?'':'none';if(ok)n++}
+ for(const h of body.querySelectorAll('h5')){const g=h.nextElementSibling;const any=g&&[...g.querySelectorAll('.lsgi')].some(b=>b.style.display!=='none');h.style.display=any?'':'none';if(g)g.style.display=any?'':'none'}
+ let le=body.querySelector('.mbleer');if(!n&&q){if(!le){le=document.createElement('div');le.className='mbleer';body.appendChild(le)}le.textContent='Nichts gefunden für «'+q+'». Anders schreiben, z. B. «Spüle», «Sofa», «Fenster 120».'}else if(le)le.remove();
+ const c=gal.querySelector('.mbsuch small');if(c)c.textContent=q?n+' Treffer · Enter = erster':'Enter = erster Treffer'}
+// erster Treffer: Name enthält das Getippte direkt vor Treffer über Synonyme
+function erster(q){const L=[...gal.querySelectorAll('.lsgb .lsgi')].filter(x=>x.style.display!=='none');const nq=norm(q).trim();if(!nq||!L.length)return L[0];
+ const ws=nq.split(/\s+/),am=(t,w)=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t);
+ const sc=b=>{const t=norm((b.querySelector('span')||{}).textContent);return ws.every(w=>am(t,w))?3:t.includes(nq)?2:1};
+ let best=L[0],bs=0;for(const b of L){const s=sc(b);if(s>bs){bs=s;best=b}}return best}
+function galPrep(){if(!gal.classList.contains('on')||gal.querySelector('.mbsuch'))return;const hd=gal.querySelector('.lsgh');if(!hd)return;const ttl=(hd.querySelector('b')||{}).textContent||'';
+ if(ttl==='Fenster')ftListe('fenster');else if(ttl==='Tür')ftListe('tuer');
+ for(const h of gal.querySelectorAll('.lsgb h5')){const g=h.nextElementSibling;if(g)for(const b of g.querySelectorAll('.lsgi')){b.dataset.mbsec=h.textContent;if(ttl==='Symbol'){const nm=(b.querySelector('span')||{}).textContent||'';b.dataset.mbkw=((b.dataset.mbkw||'')+' '+kwSym(nm)).trim()}}}
+ const d=document.createElement('div');d.className='mbsuch';d.innerHTML=`<input type="search" placeholder="${ttl==='Symbol'?'z. B. Kochherd, Sofa':ttl==='Fenster'?'z. B. 120, Hebeschiebe':'Suchen …'}" aria-label="${esc(ttl)} suchen" autocomplete="off"><small>Enter = erster Treffer</small>`;
+ hd.after(d);const inp=d.querySelector('input');
+ inp.addEventListener('input',suchAnwenden);
+ inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const b=erster(inp.value);if(b){b.click()}else C.say('Kein Treffer.')}
+  else if(ev.key==='ArrowDown'){ev.preventDefault();const b=[...gal.querySelectorAll('.lsgb .lsgi')].find(x=>x.style.display!=='none');if(b)b.focus()}});
+ setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){}},0)}
+if(gal){new MutationObserver(()=>{if(gal.classList.contains('on'))galPrep()}).observe(gal,{childList:true,attributes:true,attributeFilter:['class']})}
