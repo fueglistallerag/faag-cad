@@ -60,7 +60,7 @@ const BUILTIN=[
  D('DUG','decke','DE UG-EG','Decke UG–EG Schichtex 10 / BE 55 / Aufbau 24',[['holz',.02,'Bodenbelag','aufbau'],['ub',.08,'Unterlagsboden','aufbau'],['daemm',.04,'Trittschalldämmung','aufbau'],['daemm',.10,'Wärmedämmung','aufbau'],['beton',.55,'Stahlbeton'],['daemm',.10,'Schichtex (unten)']]),
  ...[.20,.22,.25,.30].map(t=>D('B'+Math.round(t*100),'decke','DE '+Math.round(t*100+12),'Decke Beton '+Math.round(t*100)+' / Bodenaufbau 12',[...A11,['beton',t,'Stahlbeton']])),
  D('DBK','balkon','BK 28','Balkonplatte Beton 28',[['beton',.28,'Stahlbeton']]),
- D('BP25','boden','BP 25','Bodenplatte Beton 25 / Dämmung nach Energienachweis (Bürostandard)',[['beton',.25,'Bodenplatte Beton'],['daemm',.12,'XPS unten (nach Energienachweis)']]),
+ D('BP25','boden','BP 25','Bodenplatte Beton 25 / Bodenaufbau 12 / Dämmung nach Energienachweis (Bürostandard)',[...A11,['beton',.25,'Bodenplatte Beton'],['daemm',.12,'XPS unten (nach Energienachweis)']]),
  D('DFU','boden','BP 48','Fundament XPS 20 / BE 25 / ZU 3',[['ub',.03,'Zementüberzug (ZU)','aufbau'],['beton',.25,'Bodenplatte Beton'],['daemm',.20,'XPS (unten)']]),
  // Dächer (von oben nach unten)
  {k:'DAG',cat:'dach',gr:'flach',kurz:'FD 78.5','name':'Flachdach Beton 35 / PIR 30 / ext. Begrünung 12',ly:[['substrat',.12,'Extensive Begrünung','aufbau'],['abd',.01,'Abdichtung 2-lagig'],['daemm',.30,'PIR'],['abd',.005,'Dampfsperre'],['beton',.35,'Stahlbeton']]},
@@ -102,6 +102,9 @@ function sync(){const M=C.M,A=all();
  if(rd){const p=parts(rd);if(rd.gr==='flach'){const top=M.levels[M.levels.length-1];if(top){top.db=+p.trag[1];top.dt=undefined}R.dicke=Math.round(p.oben.reduce((s,l)=>s+(+l[1]),0)*1000)/1000}
   else R.dicke=Math.round(sumT(rd)*1000)/1000}
  apply()}
+/* Bodenaufbau je Geschoss = obere Schichten des Deckentyps darunter (EG: Bodenplattentyp), nur wenn er total FA ergibt */
+(H.fauf=H.fauf||[]).push(lvId=>{const M=C.M;if(!M)return null;const li=M.levels.findIndex(l=>l.id===lvId);if(li<0)return null;const k=li===0?M.bp&&M.bp.dt:M.levels[li-1].dt,d=k&&get(k);if(!d)return null;
+ const o=parts(d).oben.filter(l=>+l[1]>0);if(!o.length||Math.abs(o.reduce((a,l)=>a+ +l[1],0)-C.FA)>.002)return null;return o.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]])});
 H.start.push(()=>{PKEYS=new Set();apply();for(const w of C.M.walls)if(!C.WT[w.type]&&WT0.IW15){C.WT[w.type]=clone(WT0.IW15);C.WT[w.type].name='Unbekannter Typ '+w.type}});
 H.refresh.push(()=>{if(!C.M)return;const s=JSON.stringify(C.M.typen||{})+'|'+(C.M.roof&&C.M.roof.dt||'');if(s!==SIG){apply();setTimeout(()=>C.renderPlan(),0)}});
 
@@ -132,14 +135,27 @@ for(const sel of ['#props','#topt']){const el=$(sel);if(el)new MutationObserver(
 const optT=(attr,cur,ds,none)=>`<select data-ty="${attr}">${none?`<option value="">${none}</option>`:''}${ds.map(d=>`<option value="${esc(d.k)}" ${d.k===cur?'selected':''}>${esc(d.kurz+' – '+d.name)}</option>`).join('')}</select>`;
 const ofCat=(cat,grs)=>Object.values(all()).filter(d=>d.cat===cat&&(!grs||grs.includes(d.gr)));
 const lyTxt=d=>d.ly.map(l=>`${esc(l[2]||C.MATNAME[l[0]])} ${cm1(+l[1])}`).join(' / ');
+/* Schichten direkt ändern (Christian 21.12.2026: «Boden und Dachaufbau … im Schnitt anwählen … Aufbau anpassen»): Änderung gilt für den ganzen Typ im Projekt */
+const lyShort=n=>String(n).replace(/\s*\(.*?\)\s*/g,' ').trim();
+const lyEd=(k,set)=>{const d=k&&get(k);if(!d||!d.ly)return'';const mats=Object.keys(C.MATNAME||{});
+ return`<table class="lyed" style="width:100%;border-collapse:collapse;font-size:12px" data-lyk="${esc(k)}"${set?` data-lyset="${set}"`:''}><tr><th>Schicht</th><th>cm</th></tr>${d.ly.map((l,i)=>`<tr title="${esc(l[2]||'')}"><td style="padding:1px 4px 1px 0"><select data-lyi="${i}" data-lyf="m" style="width:100%">${(mats.includes(l[0])?mats:[l[0],...mats]).map(m=>`<option value="${esc(m)}" ${m===l[0]?'selected':''}>${esc(m===l[0]&&l[2]?lyShort(l[2]):C.MATNAME[m]||m)}</option>`).join('')}</select></td><td style="width:4.8em"><input type="number" step="0.5" min="0" data-lyi="${i}" data-lyf="t" value="${+(+l[1]*100).toFixed(1)}" style="width:4.5em"></td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${cm1(d.ly.reduce((a,l)=>a+ +l[1],0))}</b></td></tr></table><p class="sub">Gilt für ${esc(d.kurz)} im ganzen Projekt.</p>`};
+/* ohne gewählten Typ: Bürostandard passend zur Stärke (wird beim Ändern zugewiesen) */
+const defDt=lv=>{const t=Math.round((+lv.db||.28)*100);return t===28?'D28':t===35?'D35':get('B'+t)?'B'+t:null};
+const defBp=()=>{const b=C.M.bp||{};return Math.abs((+b.d||.25)-.25)<.001&&Math.abs((b.xps==null?.12:+b.xps)-.12)<.001?'BP25':null};
+const lySet=(k,i,f,v)=>{let MSG='';const d=get(k);if(!d)return;const P=proj(),n=JSON.parse(JSON.stringify(d));const l=n.ly[i];if(!l)return;
+ if(f==='t'){const x=parseFloat(String(v).replace(',','.'));if(!isFinite(x)||x<0)return;l[1]=Math.round(x*10)/1000;
+  const ti=tragI(n);if(i<ti&&n.cat==='decke'){/* Bodenaufbau bleibt total FA (Grundlagen): die Wärmedämmung gleicht aus */const ob=n.ly.slice(0,ti),j=ob.map((q,m)=>m).filter(m=>m!==i&&ob[m][0]==='daemm').pop();const diff=ob.reduce((a,q)=>a+ +q[1],0)-C.FA;
+   if(Math.abs(diff)>.0005){if(j==null||+ob[j][1]-diff<-1e-6){C.say('Bodenaufbau muss total '+cm1(C.FA)+' cm bleiben (Grundlagen). So nicht möglich.');C.renderProps&&C.renderProps();return}ob[j][1]=Math.round((+ob[j][1]-diff)*1e4)/1e4;MSG=((ob[j][2]||'Wärmedämmung')+' gleicht aus: '+cm1(+ob[j][1])+' cm, Bodenaufbau bleibt '+cm1(C.FA)+' cm.')}}}else{l[0]=v;if(l[2]&&!String(l[2]).includes(C.MATNAME[v]||'§'))l[2]=undefined}
+ P[k]=n;sync();C.commit();C.say(n.kurz+': Schicht geändert, gilt im ganzen Projekt.'+(MSG?' '+MSG:''))};
 H.propsAdd.push((el,id)=>{const M=C.M;
  if(!el){if(!id)return'';/* mod:grundlagen */const lv=C.lvOf(M.cur),li=M.levels.indexOf(lv);if(!lv)return'';const top=li===M.levels.length-1&&M.roof&&M.roof.dt&&(get(M.roof.dt)||{}).gr==='flach';
+  if(id==='SDK:BP'){const bp=M.bp||{};return`<h4 class="bt-h">Aufbau Bodenplatte</h4>`+C.row('Bodenplattentyp',optT('bp',bp.dt||'',ofCat('decke',['boden']),'– Beton/XPS von Hand –'))+(bp.dt?lyEd(bp.dt):lyEd(defBp(),'bp'))+`<div class="btns"><button class="ib" data-tyed="${esc(bp.dt||'')}">Bauteiltypen …</button></div>`}
   let h=`<h4 class="bt-h">Aufbau Decke über ${esc(lv.name)}</h4>`+(top?`<p class="sub">Oberstes Geschoss: die Decke gehört zum Flachdach (${esc(get(M.roof.dt).kurz)}).</p>`:C.row('Deckentyp',optT('dt',lv.dt||'',ofCat('decke',['decke','balkon']),'– nur Betonstärke –'))+(lv.dt&&get(lv.dt)?`<p class="sub" data-tyly="dt">${lyTxt(get(lv.dt))} cm</p>`:''));
-  if(li===0){const bp=M.bp||{};h+=C.row('Bodenplatte',optT('bp',bp.dt||'',ofCat('decke',['boden']),'– Beton/XPS von Hand –'))}
+  h+=top?lyEd(M.roof.dt):lv.dt?lyEd(lv.dt):lyEd(defDt(lv),'dt');
   return h+`<div class="btns"><button class="ib" data-tyed="${esc(lv.dt||'')}">Bauteiltypen …</button></div>`}
  const k=C.kindOf(id);
  if(k==='roof'){const R=M.roof;if(!R||R.typ==='kein')return'';const gr=R.typ==='flach'?['flach']:['steil'];
-  return`<h4 class="bt-h">Dachaufbau</h4>`+C.row('Dachtyp',optT('rt',R.dt||'',ofCat('dach',gr),'– Stärke von Hand –'))+(R.dt&&get(R.dt)?`<p class="sub" data-tyly="rt">${lyTxt(get(R.dt))} cm</p>`:'')}
+  return`<h4 class="bt-h">Dachaufbau</h4>`+C.row('Dachtyp',optT('rt',R.dt||'',ofCat('dach',gr),'– Stärke von Hand –'))+(R.dt&&get(R.dt)?`<p class="sub" data-tyly="rt">${lyTxt(get(R.dt))} cm</p>`:'')+lyEd(R.dt)}
  if(k==='room'){const u=el.us&&get(el.us);return`<h4 class="bt-h">Untersicht</h4>`+C.row('Untersicht',optT('us',el.us||'',ofCat('unter'),'keine'))+(u?C.row('Abhängung cm',`<input type="number" data-ty="ush" value="${Math.round((el.ush!=null?+el.ush:u.hang||.1)*100)}">`)+`<p class="sub">UK Untersicht ${C.fm(ukUnter(el))} m ab OK FB. Im Grundriss gestrichelt${u.raster?', Raster '+u.raster+'×'+u.raster+' m':''}.</p>`:'')+`<p class="sub">Bodenaufbau gehört zum Raum: ${C.fm(area(el.poly))} m² Nettofläche, endet an den Wänden.</p>`}
  if(k==='wall'){return`<div class="btns"><button class="ib" data-tyed="${esc(el.type)}">Typ bearbeiten …</button></div>`}
  return''});
@@ -148,6 +164,7 @@ pp.addEventListener('change',e=>{const t=e.target,M=C.M;
  if(t.dataset.bk==='db'){const lv=C.lvOf(M.cur);if(lv&&lv.dt){lv.dt=undefined;C.save&&C.save()}return}// Betonstärke von Hand: Katalogtyp gilt nicht mehr
  if(t.dataset.bk==='bpd'||t.dataset.bk==='xps'){if(M.bp)M.bp.dt=undefined;return}
  if(t.dataset.k==='rdicke'&&M.roof){M.roof.dt=undefined;return}
+ if(t.dataset.lyf){const tb=t.closest('[data-lyk]');if(tb&&tb.dataset.lyset==='dt'){const lv=C.lvOf(M.cur);if(lv)lv.dt=tb.dataset.lyk}if(tb&&tb.dataset.lyset==='bp'){M.bp=Object.assign({d:.25,xps:.12},M.bp||{});M.bp.dt=tb.dataset.lyk}if(tb)lySet(tb.dataset.lyk,+t.dataset.lyi,t.dataset.lyf,t.value);return}
  const a=t.dataset.ty;if(!a)return;const v=t.value;
  if(a==='dt'){const lv=C.lvOf(M.cur);lv.dt=v||undefined;sync();C.commit();if(v)C.say('Decke über '+lv.name+': '+get(v).name+'.');return}
  if(a==='bp'){M.bp=Object.assign({d:.25,xps:.12},M.bp||{});M.bp.dt=v||undefined;sync();C.commit();if(v)C.say('Bodenplatte: '+get(v).name+'.');return}

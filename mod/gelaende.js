@@ -12,7 +12,8 @@ const TNE={gew:'gewachsenes Terrain (heute)',urs:'ursprünglich gewachsenes Terr
 const G0=()=>({ref:452.30,mass:'gew',tp:{gew:[],urs:[],neu:[]},parz:[],edges:[],nr:'',nb:[],str:[],geb:[],zuf:[],sk:[],koten:[],o:null,rot:0,bno:{gem:'',zone:'',gak:4,gag:8,str:4,gh:'',fh:''}});
 function G(){const M=C.M;if(!M.gel)M.gel=G0();const g=M.gel,d=G0();for(const k in d)if(g[k]===undefined)g[k]=d[k];for(const k in d.tp)if(!g.tp[k])g.tp[k]=[];for(const k in d.bno)if(g.bno[k]===undefined)g.bno[k]=d.bno[k];return g}
 const f2=v=>(+v).toFixed(2);
-const rel=z=>(Math.abs(z)<0.005?'±0.00':(z>0?'+':'−')+Math.abs(z).toFixed(2));
+const Z0=()=>C.kz0?C.kz0():0;/* mod:grundlagen ±0.00 = OK FB EG */
+const rel=z=>{z-=Z0();return Math.abs(z)<0.005?'±0.00':(z>0?'+':'−')+Math.abs(z).toFixed(2)};
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
 const inPoly=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const segFoot=(p,a,b)=>{const v=sub(b,a),L2=dot(v,v)||1e-9,t=Math.max(0,Math.min(1,dot(sub(p,a),v)/L2));return add(a,mul(v,t))};
@@ -152,7 +153,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  const q=W(p),on=SSEL&&SSEL.k==='tp'&&SSEL.t===k&&SSEL.i===i,c=on?'#0a84ff':k==='neu'?'#2d6a2d':k==='urs'?'#9a7a4a':'#555',r=Math.max(3,Tm(.8));
   o+=`<g data-stp="${k}:${i}"><path d="M${q[0]-r} ${q[1]}h${2*r}M${q[0]} ${q[1]-r}v${2*r}" stroke="${c}" stroke-width="${LW(.25)}"/>${vp?'':`<circle cx="${q[0]}" cy="${q[1]}" r="${r+3}" fill="transparent" class="grip"/>`}<text x="${k==='neu'?q[0]-r-1:q[0]+r+1}" y="${q[1]+(k==='urs'?Fs(1.6)+1:-2)}" text-anchor="${k==='neu'?'end':'start'}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${(k==='neu'?'n ':k==='urs'?'u ':'')+f2(p[2])}</text></g>`});
  // Koten: OK FB EG am Gebäude automatisch, eigene Koten aus dem Terrain
- const H=footHull();if(H.length){const c=cen(H);o+=koteSit(c,'OK FB EG ±0.00 = '+f2(g.ref),false,null)}
+ const H=footHull();if(H.length){const c=cen(H);o+=koteSit(c,'OK FB EG ±0.00 = '+f2(g.ref+Z0()),false,null)}
  g.sk.forEach((s,i)=>{const t=tShow(s.p);o+=koteSit(s.p,t==null?'kein Terrain':f2(t+g.ref)+' m ü. M.',SSEL&&SSEL.k==='sk'&&SSEL.i===i,String(i))});
  // Nordpfeil und Titel
  const e=sitBox();o+=nordpfeil([e[2]+Math.max(4,6*SC/500),e[3]]);
@@ -335,7 +336,7 @@ function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z)
   `<textarea data-gk="lvtxt" rows="3" style="width:100%;font-size:12px" placeholder="LV95-Koordinaten oder Tabelle einfügen&#10;2668164.30 1251134.35 [Höhe]"></textarea><div class="btns">${btn('lvparz','Als Parzelle')}${btn('lvh:gew','Als Höhen gewachsen')}${btn('lvh:urs','Als Höhen ursprünglich')}${btn('lvh:neu','Als Höhen neu')}${g.parz.length?'':btn('rect','Parzelle um Gebäude')}</div>`+
   `<div class="btns"><label class="ib" style="cursor:pointer">AV-DXF einlesen<input id="geldxf" type="file" accept=".dxf" style="display:none"></label>${btn('alti','Höhen aus swissALTI3D')}</div>`;
  h+=`<p class="sub" style="margin-top:10px"><b>Gelände</b> ${['gew','urs','neu'].map(k=>g.tp[k].length+' '+(k==='gew'?'gewachsen':k==='urs'?'ursprünglich':'neu')).join(' · ')}</p>`+
-  row('±0.00 = OK FB EG',`<input data-gk="ref" type="number" step="0.01" value="${f2(g.ref)}">`)+row('Massgebend',sel('mass',g.mass,[['gew','gewachsen (heute)'],['urs','ursprünglich (Geometer)']]))+row('Höhenlinien alle',sel('cstep',g.cstep||1,[[.5,'0.50 m'],[1,'1.00 m'],[2,'2.00 m'],[5,'5.00 m']]))+row('Zufahrt Breite',`<input data-gk="zufB" type="number" step="0.1" value="${g.zufB||3}">`);
+  row('±0.00 = OK FB EG',`<input data-gk="ref" type="number" step="0.01" value="${f2(g.ref+Z0())}">`)+row('Massgebend',sel('mass',g.mass,[['gew','gewachsen (heute)'],['urs','ursprünglich (Geometer)']]))+row('Höhenlinien alle',sel('cstep',g.cstep||1,[[.5,'0.50 m'],[1,'1.00 m'],[2,'2.00 m'],[5,'5.00 m']]))+row('Zufahrt Breite',`<input data-gk="zufB" type="number" step="0.1" value="${g.zufB||3}">`);
  h+=`<p class="sub" style="margin-top:10px"><b>Bau- und Nutzungsordnung</b></p>`+row('Gemeinde',sel('gem',b.gem,[['','– eigene Werte –'],...Object.entries(BNO).map(([k,v])=>[k,v.g+' · '+v.s.slice(0,28)])]))+(gm?row('Zone',sel('zone',b.zone,[['','– wählen –'],...zs.map(([k,v])=>[k,k+' '+v.n])])):'')+
   row('Grenzabst. klein',`<input data-gk="gak" type="number" step="0.5" value="${b.gak}">`)+row('Grenzabst. gross',`<input data-gk="gag" type="number" step="0.5" value="${b.gag}">`)+row('Strassenabstand',`<input data-gk="str" type="number" step="0.5" value="${b.str}">`)+
   row('Gesamthöhe max',`<input data-gk="gh" type="number" step="0.1" value="${b.gh}" placeholder="${bnoMax().gh??'–'}">`)+row('Fassadenhöhe max',`<input data-gk="fh" type="number" step="0.1" value="${b.fh}" placeholder="${bnoMax().fh??'–'}">`)+
@@ -351,7 +352,7 @@ function elevPanel(){if(!['schnitt','ansicht'].includes(C.viewMode)||C.sel||KSEL
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const g=G(),v=e.target.value,b=g.bno;
  if(k==='lvtxt')return;
  if(k==='et'){g.edges[SSEL.i].t=v}else if(k==='eg'){g.edges[SSEL.i].gross=e.target.checked}else if(k==='nbnr'){g.nb[SSEL.i].nr=v}else if(k==='tph'){const h=parseFloat(v.replace(',','.'));if(isFinite(h))g.tp[SSEL.t][SSEL.i][2]=h}
- else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h))g.ref=h}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
+ else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h))g.ref=Math.round((h-Z0())*1e4)/1e4}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
  else if(k==='gem'){b.gem=v;b.zone=''}else if(k==='zone'){b.zone=v;const Z=(BNO[b.gem]||{}).z[v]||{};if(Z.gak!=null)b.gak=Z.gak;b.gag=Z.gag!=null?Z.gag:b.gak;b.gh='';b.fh=''}
  else if(['gak','gag','str','gh','fh'].includes(k))b[k]=v===''?'':+v;else if(k==='rot'){const d=+v;if(d)siteRot(d)}
  C.commit()});

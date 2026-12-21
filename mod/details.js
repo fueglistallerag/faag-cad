@@ -3,7 +3,8 @@
 // Wandabwicklungen (Bad/Küche). Zusatzansichten über C.HOOKS.views (Kern: renderPlan/renderVP/openVP).
 const C=window.CAD,H=C.HOOKS,XV=H.views;
 const $=s=>document.querySelector(s),esc=C.esc;
-const DB=.28,FA=C.FA,FAUF=C.FAUF,RAUF=C.RAUF;// Decke 20 cm wie im Kern (DB ist dort nicht exportiert)
+const DB=.28,FA=C.FA,FAUF=C.FAUF,RAUF=C.RAUF;
+const FAU=lv=>C.faufOf?C.faufOf(lv.id):FAUF,BEL=n=>/^(Boden)?[Bb]elag/.test(n||'');// Bodenaufbau je Geschoss aus dem Deckentyp darunter// Decke 20 cm wie im Kern (DB ist dort nicht exportiert)
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
 const setView=v=>(C.setView||window.__cad.setView)(v);
 const mm=x=>String(Math.round(x*1000));
@@ -187,7 +188,7 @@ function geoSec(d){const D=secData(),R=regPoly(d),bx=bboxP(R),g=B(),m=.6;
   const cl=X.filter(p=>C.inPoly(p,R));if(cl.length){g.A(X.filter(p=>C.inPoly(p,R)),L.filter((_,i)=>C.inPoly(X[i],R)));const us=[x.uIn];u=x.uIn;for(const [,t] of wt.layers){u+=sg*t;us.push(u)}g.DH(us.sort((a,b)=>a-b),bx[1]-.06)}}
  const E=secAxes(),U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
  C.M.levels.forEach((lv,li)=>{if(lv.z<bx[1]-.05||lv.z>bx[3]+.05)return;for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]<bx[0]||iv[0]>bx[2])continue;
-  const u=Math.max(iv[0]+.15,Math.min(iv[1]-.15,uc+.12)),X=[],L=[];let z=lv.z;for(const [m,t,n] of FAUF){X.push([u,z-t/2]);L.push((n==='Belag'?C.bwd(r)[0]:n)+' '+mm(t));z-=t}
+  const u=Math.max(iv[0]+.15,Math.min(iv[1]-.15,uc+.12)),X=[],L=[];let z=lv.z;for(const [m,t,n] of FAU(lv)){X.push([u,z-t/2]);L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));z-=t}
   const st=li===0?.25:DB;X.push([u,z-st/2]);L.push((li===0?'Bodenplatte ':'Betondecke ')+mm(st));if(li>0){X.push([u,z-st-.005]);L.push('Weissputz 10')}
   const k=X.map(p=>C.inPoly(p,R));if(k.some(Boolean)){g.A(X.filter((_,i)=>k[i]),L.filter((_,i)=>k[i]));g.DV([lv.z-FA-st,lv.z-FA,lv.z].filter(z=>z>bx[1]-.01&&z<bx[3]+.01),bx[2]+.08)}break}});
  return clipG(g,R)}
@@ -360,9 +361,13 @@ H.elevDraw.push(D=>{queueMicrotask(bar);if(!D.E.cut)return'';let o=aufbauSvg(D);
 /* ---------- Aufbauten im Schnitt automatisch beschriften ---------- */
 // mod:raster – gleiche Aufbauten über mehrere Geschosse nur einmal beschriften («EG bis OG: …»), nur auf einer Seite,
 // Abweichungen separat; Texte weichen einander, Türen/Fenstern und Koten aus (verschieben, Hinweislinie folgt).
+// Schichtname ohne angehängte Stärke («Wärmedämmung 16» + 160 mm → «Wärmedämmung 160»)
+const lyN=(n,t)=>{const m=String(n).match(/^(.*\D)\s+(\d+(?:[.,]\d+)?)\s*(cm)?$/);if(m&&Math.abs(parseFloat(m[2].replace(',','.'))-t*100)<.06)return m[1].trim();return n};
 function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,T=C.T,fs=Math.max(8,T(2)),lh=fs*1.2,f1=v=>v.toFixed(1),lw=C.lw(.13),E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
  const occ=[],soft=[],ov=(b,A)=>A.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
  for(const it of D.items)if((it.t==='d'||it.t==='w')&&it.u0!==undefined){const a=W([it.u0,it.z1]),b=W([it.u1,it.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}
+ // mod:grundlagen Treppen samt Raum darunter freihalten (dort steht «Treppenverhältnis», Christian 21.12.2026: Texte übereinander)
+ for(const it of D.items)if(it.t==='s'&&it.pts&&it.pts.length){const us=it.pts.map(q=>q[0]),zs=it.pts.map(q=>q[1]),lv=C.M.levels.filter(l=>l.z<=Math.min(...zs)+.3).pop(),z0=lv?lv.z:Math.min(...zs);const a=W([Math.min(...us)-.3,Math.max(...zs)]),b=W([Math.max(...us)+.3,z0]);occ.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}
  for(const c of D.cuts)if(!c.poly&&c.z1-c.z0>1&&c.u1-c.u0<1){const a=W([c.u0,c.z1]),b=W([c.u1,c.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}// Wände im Schnitt
  const lvS=l=>String(l.id).length<=5?l.id:l.name,rng=ls=>ls.length===1?lvS(ls[0]):lvS(ls[0])+' bis '+lvS(ls[ls.length-1]);
  const blk=(X,L,tx,ty,anc,head,zr,kz)=>{const P=X.map(W),all=kz&&C.aufTab&&C.aufTab()?[kz]/* mod:mengen nur Kürzel */:head?[head,...L]:L,n=all.length,w=Math.max(...all.map(t=>t.length))*fs*.56+T(2.4),q0=W([tx,ty]);let q=q0;
@@ -381,15 +386,15 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
  const space=x=>{const sg=Math.sign(x.uOut-x.uIn);let d=1e9;for(const y of ws){if(y===x||y.w.lv!==x.w.lv)continue;for(const u of [y.uIn,y.uOut]){const dd=(x.uIn-u)*sg;if(dd>.01)d=Math.min(d,dd)}}return d};
  for(const [type,arr] of byT)for(const run of runs(arr.map(x=>x.li))){const mid=run[Math.floor((run.length-1)/2)],cand=arr.filter(x=>x.li===mid).sort((a,b)=>space(b)-space(a)),x=cand[0];if(!x)continue;
   const lv=LV[mid],wt=C.WT[x.w.type],pz=wt.putz||[.01,.01],sg=Math.sign(x.uOut-x.uIn);const hb=7*lh/C.pv.s,zUK=lv.z+lv.h-FA-DB-(C.typen?C.typen.tiefe(lv):0)/* mod:typen unter Schichtex/Untersicht */;let zc=zUK-.12-hb/2;if(x.op){const o2=x.op,h0=lv.z+o2.sill,h1=h0+o2.h;if(zc>h0-.05&&zc<h1+.05)zc=h1<zUK-.12?(h1+zUK)/2:Math.max(lv.z+.2,h0/2+lv.z/2)}
-  const X=[],L=[];let u=x.uIn-sg*pz[0];X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]));u=x.uIn;for(const [m,t,n] of wt.layers){X.push([u+sg*t/2,zc]);L.push((n||matN(m))+' '+mm(t));u+=sg*t}/* mod:typen */X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]));
+  const X=[],L=[];let u=x.uIn-sg*pz[0];if(pz[0]>1e-4){X.push([u+sg*pz[0]/2,zc]);L.push('Innenputz '+mm(pz[0]))}u=x.uIn;for(const [m,t,n] of wt.layers){if(!(t>1e-4))continue;X.push([u+sg*t/2,zc]);L.push(lyN(n||matN(m),t)+' '+mm(t));u+=sg*t}/* mod:typen; mod:grundlagen keine 0-mm-Schicht, Stärke nicht doppelt */if(pz[1]>1e-4){X.push([u+sg*pz[1]/2,zc]);L.push('Aussenputz '+mm(pz[1]))}
   L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05],C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();
  LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
-  for(const [m,t,n] of FAUF)L.push((n==='Belag'?C.bwd(r)[0]:n)+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)L.push(n+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
+  for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
   const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
  for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
-  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAUF){X.push([u,z-t/2]);z-=t}const FL=C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]];for(const [,t] of FL){X.push([u,z-t/2]);z-=t}if(mid>0&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
+  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAU(lv)){X.push([u,z-t/2]);z-=t}const FL=C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]];for(const [,t] of FL){if(!(t>1e-4))continue;X.push([u,z-t/2]);z-=t}if(mid>0&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
   o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05],C.aufKz&&C.aufKz('B:'+L.join('|')))}
  // Dach
  const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],cs=Math.cos(RG.a);

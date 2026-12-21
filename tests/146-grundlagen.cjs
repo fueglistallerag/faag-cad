@@ -27,7 +27,7 @@ L=await ev(()=>CAD.M.levels.map(l=>[l.id,l.z,l.h]));
 ok(Math.abs(L[0][2]-3.2)<1e-9&&Math.abs(L[1][1]-3.2)<1e-9&&Math.abs(L[1][2]-h1)<1e-9,'Kote OG +3.20: EG 3.20 hoch, OG verschoben '+JSON.stringify(L));
 // Wände des OG wandern mit (3D/Schnitt rechnet aus der Kote)
 ok(await ev(()=>{const D=(window.__cad.setView('schnitt'),CAD.elevData());window.__cad.setView('plan');return D.cuts.some(c=>c.z0>3.1&&c.z0<3.2)}),'Schnitt: OG beginnt über +3.10');
-ok(await ev(()=>document.querySelector('#grP [data-gr="z:EG"]').disabled),'OK FB Erdgeschoss bleibt ±0.00');
+ok(await ev(()=>document.querySelector('#grP [data-gr="z:EG"]').value==='±0.00'),'OK FB Erdgeschoss zeigt ±0.00 (verschieben: Test 151)');
 // Decke über EG: Typ über Tiefgarage
 await p.selectOption('#grP select[data-gr="dt:EG"]','D35');await W(150);
 ok(await ev(()=>{const l=CAD.lvOf('EG');return l.dt==='D35'&&Math.abs(l.db-.35)<1e-9&&document.querySelector('#grP [data-gr="db:EG"]').value==='35'}),'Decke über EG: DE 46 TG, Beton 35');

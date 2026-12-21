@@ -124,6 +124,19 @@ H.elevData.push(({E,cuts,ivCut})=>{if(!E||!E.cut)return;const M=C.M;
     neu.push(Object.assign({},orig,{u0,u1,z1:zO-x.db,dfeld:1}));c.weg=1;break}}
   for(let i=cuts.length-1;i>=0;i--)if(cuts[i].weg)cuts.splice(i,1);cuts.push(...neu)}});
 
+/* ---------- Decke unter dem ganzen Geschoss (Christian 21.12.2026: «OG Beton fehlt») ----------
+   Bisher entstand die Decke nur unter gezeichneten Räumen und Wänden. Neu: alle Zellen im Umriss des Geschosses,
+   die keine Wand und keine Terrasse sind (die Terrasse hat ihre eigene, tiefere Decke). */
+let FOOTC={k:'',v:null};
+(H.slabFoot=H.slabFoot||[]).push(lvId=>{if(!C.huelle||!C.huelle.ana)return[];const A=C.huelle.ana();if(!A)return[];const li=C.M.levels.findIndex(l=>l.id===lvId);if(li<0||!A.IN[li])return[];
+ const key=C.VER+'|'+lvId+'|'+A.N;if(FOOTC.k===key)return FOOTC.v;
+ const terr=new Uint8Array(A.N);for(const t of A.terr)if(t.li===li)t.cells.forEach(k=>terr[k]=1);
+ const f=k=>A.IN[li][k]&&A.T[li][k]<2&&!terr[k],used=new Uint8Array(A.N),o=[];
+ for(let j=0;j<A.ny;j++)for(let i=0;i<A.nx;i++){const k=A.K(i,j);if(!f(k)||used[k])continue;let i1=i;while(i1+1<A.nx&&f(A.K(i1+1,j))&&!used[A.K(i1+1,j)])i1++;let j1=j;
+  for(;;){if(j1+1>=A.ny)break;let okk=true;for(let a=i;a<=i1;a++){const q=A.K(a,j1+1);if(!f(q)||used[q]){okk=false;break}}if(!okk)break;j1++}
+  for(let b=j;b<=j1;b++)for(let a=i;a<=i1;a++)used[A.K(a,b)]=1;const x0=A.xs[i],y0=A.ys[j],x1=A.xs[i1+1],y1=A.ys[j1+1];o.push([[x0,y0],[x1,y0],[x1,y1],[x0,y1]])}
+ FOOTC={k:key,v:o};return o});
+
 /* ---------- Statusleiste: Knopf «Decken» ---------- */
 const ICD='<path d="M3 7h18v4H3z"/><path d="M3 7l18 4" stroke-width="1"/><path d="M6 11v8M18 11v8"/>';
 function knopf(){const g=document.querySelector('#stbar [data-stg="ds"]');if(!g||g.querySelector('[data-stdk]'))return;

@@ -49,10 +49,17 @@ function typOpt(attr,cur,cat,grs,none){const L=Object.values(ty().all()).filter(
 function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.FAUF||[],fa=FAUF.reduce((s,l)=>s+(+l[1]),0);
  let h='';
  if(START)h+=`<div class="grstart"><b>Projektstart.</b> Parzelle übernommen. Die Grundlagen sind mit den Bürowerten vorausgefüllt – prüfen, anpassen, «Übernehmen». Später jederzeit hier im Register Grundlagen.</div>`;
+ {const g=GG(),z0=C.kz0?C.kz0():0,eg=M.levels.find(istEG),hv=C.georef&&C.georef.hvor;
+  if(FRAGE&&eg&&Math.abs(eg.z-(FRAGE.old+FRAGE.d))>1e-4)FRAGE=null;/* Rückgängig */
+  h+=`<h4 data-grsec="nn">Höhenbezug</h4><div class="grrow"><label>±0.00 = OK FB EG</label><input data-gr="nn" value="${g?(g.ref+z0).toFixed(2):''}" style="width:84px"><small class="sub">m ü. M.</small></div>`;
+  if(hv!=null&&g&&Math.abs(hv-(g.ref+z0))>.004)h+=`<p class="sub">Terrain am Gebäude (swissALTI3D / AV): ${hv.toFixed(2)} m ü. M. <button class="ib" data-grb="hvor">als ±0.00 übernehmen</button></p>`;
+  if(FRAGE&&eg)h+=`<div class="grstart" data-grfrage="1"><b>Erdgeschoss um ${FRAGE.d>0?'+':'−'}${Math.abs(FRAGE.d).toFixed(2)} m verschoben.</b> ±0.00 mitverschieben?<div class="btns"><button class="ib pri" data-grb="nnmit">Ja: EG bleibt ±0.00 (${g?(g.ref+eg.z).toFixed(2):''} m ü. M.)</button><button class="ib" data-grb="nnbleibt">Nein: ±0.00 bleibt, EG auf ${(FRAGE.d>0?'+':'−')+Math.abs(FRAGE.d).toFixed(2)}</button></div></div>`;
+  else if(eg&&M.grund&&isFinite(M.grund.z0)&&Math.abs(eg.z-z0)>.004)h+=`<p class="sub">Das Erdgeschoss liegt auf ${kote(eg.z)} (±0.00 wurde nicht mitverschoben). <button class="ib" data-grb="nnmit">±0.00 auf OK FB EG setzen</button></p>`;
+  h+=`<p class="sub">Alle Koten beziehen sich auf ±0.00. Die Kote am EG im Schnitt lässt sich auch direkt anklicken.</p>`}
  h+=`<h4 data-grsec="geschosse">Geschosse und Decken</h4><table><tr><th>Geschoss</th><th>Kote OK FB</th><th>Geschosshöhe cm</th><th>Decke darüber</th><th>Beton cm</th><th>UK roh</th></tr>`;
  for(const lv of L){const fl=topFlach(lv),ukr=lv.z+lv.h-C.FA-DK(lv),eg=istEG(lv);
   h+=`<tr data-grlv="${esc(lv.id)}"><td class="n">${esc(lv.name)}</td>`+
-   `<td><input data-gr="z:${esc(lv.id)}" value="${eg?'±0.00':lv.z.toFixed(2)}" ${eg?'disabled title="OK FB Erdgeschoss = ±0.00 (Höhenbezug)"':'title="Kote ändern: das Geschoss verschiebt sich, das Geschoss darunter wird höher bzw. tiefer, alles darüber wandert mit"'}></td>`+
+   `<td><input data-gr="z:${esc(lv.id)}" value="${Math.abs(lv.z-(C.kz0?C.kz0():0))<.005?'±0.00':kote(lv.z)}" title="${eg?'Kote OK FB EG ändern: das EG und alles darüber verschiebt sich, danach die Frage, ob ±0.00 mitgeht':'Kote ändern: das Geschoss verschiebt sich, das Geschoss darunter wird höher bzw. tiefer, alles darüber wandert mit'}"></td>`+
    `<td><input data-gr="h:${esc(lv.id)}" value="${cm(lv.h)}" title="Geschosshöhe OK FB bis OK FB; darüber liegende Geschosse werden verschoben"></td>`+
    (fl?`<td colspan="2" class="sub">gehört zum Flachdach (${esc(fl.kurz)})</td>`:`<td>${typOpt('dt:'+lv.id,lv.dt||'','decke',['decke','balkon'],'– nur Betonstärke –')}</td><td><input data-gr="db:${esc(lv.id)}" value="${cm(DK(lv))}"></td>`)+
    `<td>${kote(ukr)}</td></tr>`}
@@ -74,16 +81,33 @@ function oeffnen(sec,start){START=!!start;let p=$('#grP');
   p.innerHTML='<div class="grh"><b>Grundlagen</b><span class="sub">Geschosse, Decken, Bodenplatte, Fundation – für das ganze Projekt</span><button class="x" data-grb="x" title="Schliessen">×</button></div><div class="grb"></div><div class="grft"></div>';
   ($('#view')||document.body).appendChild(p);
   p.addEventListener('change',onChange);p.addEventListener('click',onClick);
-  p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')schliessen();if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();onChange({target:e.target})}})}
+  p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')schliessen();if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}/* Enter löst «change» aus – nur einmal anwenden */})}
  OPEN=true;draw();if(sec){const s=p.querySelector(`[data-grsec="${sec}"]`);if(s)s.scrollIntoView({block:'start'})}}
 function schliessen(){const p=$('#grP');if(p)p.remove();OPEN=false;START=false}
 function bestaetigen(){const M=C.M;M.grund=Object.assign({},M.grund||{},{ok:1,am:new Date().toISOString().slice(0,10)});C.commit();schliessen();C.say('Grundlagen übernommen. Anpassen jederzeit im Register Grundlagen.')}
+
+/* ---------- Höhenbezug ±0.00 (Christian 21.12.2026: «Wo stelle ich ein, welcher Punkt 0.00 ist») ---------- */
+// g.ref = m ü. M. von Modell-z 0; ±0.00 liegt auf C.kz0() (= OK FB EG, ausser «±0.00 bleibt»: M.grund.z0).
+let FRAGE=null;const GG=()=>C.GEL&&C.GEL.G&&C.GEL.G();
+function setNN(v){const g=GG();if(!g||!isFinite(v))return;if(v<200||v>4700)return C.say('±0.00 in m ü. M. eingeben (z. B. 443.65).');g.ref=Math.round((v-(C.kz0?C.kz0():0))*1e4)/1e4;g.refOk=true;C.commit();C.say(`±0.00 = OK FB EG = ${v.toFixed(2)} m ü. M.`)}
+function nnMit(){const M=C.M;if(M.grund)delete M.grund.z0;FRAGE=null;C.commit();const g=GG(),eg=M.levels.find(istEG);C.say(`±0.00 = OK FB EG${g&&eg?' = '+(g.ref+eg.z).toFixed(2)+' m ü. M.':''}.`)}
+function nnBleibt(){const M=C.M;if(!FRAGE)return;M.grund=Object.assign({},M.grund||{},{z0:FRAGE.old});FRAGE=null;C.commit();const eg=M.levels.find(istEG);C.say(`±0.00 bleibt, das Erdgeschoss liegt auf ${kote(eg.z)}.`)}
+C.TXX.nn={get:()=>{const g=GG();return g?(g.ref+(C.kz0?C.kz0():0)).toFixed(2):''},set:(id,f,v)=>{const n=num(v);if(isFinite(n))setNN(n);C.renderPlan()}};
+// EG auf anderem Weg verschoben (Schnitt, 3D …): darüber liegende Geschosse nachziehen, wenn sie sonst überlappen, und fragen
+H.refresh.push(()=>{const M=C.M;if(!M||!M.levels)return;const i=M.levels.findIndex(istEG);if(i<0)return;const eg=M.levels[i];
+ if(!M.grund||!isFinite(M.grund.egz)){M.grund=Object.assign({},M.grund||{},{egz:eg.z});return}
+ const d=Math.round((eg.z-M.grund.egz)*1e4)/1e4;if(Math.abs(d)<1e-4)return;const old=M.grund.egz;M.grund.egz=eg.z;
+ setTimeout(()=>{const nx=M.levels[i+1];if(nx&&nx.z<eg.z+eg.h-1e-4)for(let j=i+1;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4;
+  FRAGE={d,old};C.commit();oeffnen('nn')},0)});
 
 /* ---------- Ändern ---------- */
 // Kote OK FB eines Geschosses: das Geschoss darunter wird um die Differenz höher/tiefer, alle Geschosse ab diesem wandern mit
 // (ihre Höhen bleiben). Unterstes Geschoss: es bekommt die neue Kote, seine Höhe ändert sich so, dass das Geschoss darüber bleibt.
 function setKote(id,z){const M=C.M,i=M.levels.findIndex(l=>l.id===id);if(i<0||!isFinite(z))return;const lv=M.levels[i];
- if(istEG(lv))return C.say('OK FB Erdgeschoss ist der Höhenbezug ±0.00 und bleibt.');
+ if(istEG(lv)){const d=Math.round((z-lv.z)*1e4)/1e4;if(Math.abs(d)<1e-5)return;
+  if(i>0){const lo=M.levels[i-1],nh=lo.h+d;if(nh<2-1e-6||nh>6+1e-6)return C.say(`${lo.name} würde ${C.fm(nh)} m hoch – Geschosshöhe zwischen 2.00 und 6.00 m.`);lo.h=Math.round(nh*1e4)/1e4}
+  const old=lv.z;for(let j=i;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4;
+  FRAGE={d,old};M.grund=Object.assign({},M.grund||{},{egz:lv.z});C.commit();C.say(`Erdgeschoss um ${C.fm(d)} m verschoben, alles darüber mit. ±0.00 mitverschieben? (Register Grundlagen)`);return}
  const d=Math.round((z-lv.z)*1e4)/1e4;if(Math.abs(d)<1e-5)return;
  if(i>0){const lo=M.levels[i-1],nh=lo.h+d;if(nh<2-1e-6||nh>6+1e-6)return C.say(`${lo.name} würde ${C.fm(nh)} m hoch – Geschosshöhe zwischen 2.00 und 6.00 m.`);
   lo.h=Math.round(nh*1e4)/1e4;for(let j=i;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4}
@@ -91,7 +115,8 @@ function setKote(id,z){const M=C.M,i=M.levels.findIndex(l=>l.id===id);if(i<0||!i
   lv.z=Math.round(z*1e4)/1e4;if(M.levels.length>1)lv.h=Math.round(nh*1e4)/1e4}
  C.commit();C.say(`${lv.name}: OK FB ${kote(lv.z)}${i>0?', '+M.levels[i-1].name+' '+C.fm(M.levels[i-1].h)+' m hoch, darüber verschoben':''}.`)}
 function onChange(e){const t=e.target,a=t.dataset&&t.dataset.gr;if(!a)return;const M=C.M,[k,id]=a.split(':'),v=t.value,n=num(v),lv=id&&C.lvOf(id);
- if(k==='z'){setKote(id,n);return draw()}
+ if(k==='z'){const s0=String(v).trim();if(/^±?0([.,]0*)?$/.test(s0))setKote(id,C.kz0?C.kz0():0);else if(isFinite(n))setKote(id,n+(C.kz0?C.kz0():0));return draw()}
+ if(k==='nn'){setNN(n);return draw()}
  if(k==='h'){if(isFinite(n)&&lv)C.setLvH(id,n>20?n/100:n);return draw()}
  if(k==='dt'&&lv){lv.dt=v||undefined;ty().sync();C.commit();if(v)C.say('Decke über '+lv.name+': '+ty().get(v).name+'.');return draw()}
  if(k==='db'&&lv){if(!isFinite(n)||n<10||n>80){C.say('Betonstärke 10 bis 80 cm.');return draw()}lv.db=n/100;lv.dt=undefined;C.commit();C.say('Decke über '+lv.name+': Beton '+cm(lv.db)+' cm.');return draw()}
@@ -101,7 +126,7 @@ function onChange(e){const t=e.target,a=t.dataset&&t.dataset.gr;if(!a)return;con
  if(k==='fr'||k==='ter'){M.s50=Object.assign(s50(),M.s50||{});M.s50[k]=k==='fr'||isFinite(+v)?+v:v;C.commit();
   C.say(k==='fr'?(+v?'Frostriegel '+Math.round(+v*100)+' cm unter Terrain.':'Ohne Frostriegel.'):'Terrain aussen '+(v==='fb'?'gleich Boden innen.':'geändert.'));return draw()}}
 function onClick(e){const b=e.target.closest('[data-grb]');if(!b)return;const a=b.dataset.grb;
- if(a==='x')return schliessen();if(a==='ok')return bestaetigen();if(a==='typen'&&C.typen&&C.typen.open)return C.typen.open(null)}
+ if(a==='x')return schliessen();if(a==='nnmit'){nnMit();return draw()}if(a==='nnbleibt'){nnBleibt();return draw()}if(a==='hvor'){const hv=C.georef&&C.georef.hvor;if(hv!=null)setNN(hv);return draw()}if(a==='ok')return bestaetigen();if(a==='typen'&&C.typen&&C.typen.open)return C.typen.open(null)}
 
 /* ---------- Eigenschaften «nichts gewählt»: nur noch eine Zeile ---------- */
 function hinweis(lv){if(!lv)return'';const fl=topFlach(lv);

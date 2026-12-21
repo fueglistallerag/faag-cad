@@ -219,6 +219,11 @@ function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const
   if(c.poly||c.z1-c.z0>.45)continue;
   const lv=M.levels.find(l=>{const top=l.z+l.h-FA-DK(l);return c.z0>=top-.6&&c.z1<=l.z+l.h+.01&&c.z1>top+.05});if(lv)o.push(Object.assign(h,{id:'SDK:'+lv.id}))}
  for(const c of D.cuts)if(c.rg&&c.poly)o.push({pts:c.poly,id:'DACH'});
+ /* Bodenaufbau und Flachdachaufbau anklickbar (Christian 21.12.2026): Bodenschichten gehören zur Decke darunter (EG: Bodenplatte), Schichten über der obersten Decke zum Dach */
+ const LT=M.levels[M.levels.length-1],zD=LT?LT.z+LT.h:1e9,flach=M.roof&&M.roof.typ==='flach';
+ for(const c of D.cuts){if(c.poly||c.rg||c.mat==='beton'||c.u1-c.u0<.3||c.z1-c.z0>.6)continue;const h={u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1};
+  if(flach&&c.z0>=zD-FA-.011&&c.z1<=zD+1.2){o.push(Object.assign(h,{id:'DACH'}));continue}
+  const i=M.levels.findIndex(l=>c.z1<=l.z+.011&&c.z0>=l.z-FA-.011);if(i<0)continue;o.push(Object.assign(h,{id:i===0?'SDK:BP':'SDK:'+M.levels[i-1].id}))}
  // Unterzüge (mod/bauteile.js)
  const U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
  for(const z of M.unterzuege||[]){const lv=C.lvOf(z.lv);if(!lv||!z.a||!z.b)continue;const d=sub(z.b,z.a),l=len(d)||1,n=[-d[1]/l,d[0]/l],hb=(+z.bw||.25)/2;
