@@ -140,5 +140,9 @@ console.log(JSON.stringify(box),await ev(()=>[CAD.pv.s,CAD.blatt,CAD.viewMode,do
  await p.waitForTimeout(1500);const ls=await lang();console.log('Start',tStart,'ms, längster Block danach',ls);
  ok(ls<200,'Nachladen des grossen Plans nach dem Start ohne Hänger (längster Block '+ls+' ms)');
  ok(await ev(()=>Math.abs(CAD.geo.rot-25)<.01&&CAD.M.baul.length===1),'Projektnorden und Abstandslinie gespeichert');
- }catch(e){errs.push('FEHLER Ausnahme: '+e.message);console.log(e)}
+  // Unterlagen gehören zum Projekt: im leeren Blatt ist der Geometerplan weg, Rückgängig bringt ihn mit dem Projekt zurück
+ {const n0=await ev(()=>Object.values(UNTERLAGE.UL).flat().length);await p.selectOption('#proj','leer');await p.waitForTimeout(200);
+  const n1=await ev(()=>Object.values(UNTERLAGE.UL).flat().length);ok(n0>0&&n1===0,'neues leeres Blatt ohne die Unterlage des anderen Projekts ('+n0+' → '+n1+')');
+  await p.keyboard.press('Control+z');await p.waitForTimeout(200);const n2=await ev(()=>Object.values(UNTERLAGE.UL).flat().length);ok(n2===n0,'Ctrl+Z: Projekt mit seiner Unterlage zurück ('+n2+')')}
+}catch(e){errs.push('FEHLER Ausnahme: '+e.message);console.log(e)}
  console.log('errs',errs);await zu();process.exit(errs.length?1:0)})();

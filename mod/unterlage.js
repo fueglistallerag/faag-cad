@@ -30,10 +30,15 @@ const imgKey=u=>u.img.src.length+'|'+(u.page||0);
 function save(){const out={},put=[];
  for(const k in UL)out[k]=UL[k].map(u=>{const o={};for(const q in u)if(!q.startsWith('_'))o[q]=u[q];
   if(u.kind==='img'&&u.img&&u.img.src&&IDBOK!==false){o.img={...u.img,src:'idb:'+u.id};if(u._idb!==imgKey(u))put.push(u)}return o});
- try{localStorage.setItem(KEY,JSON.stringify(out))}catch(e){C.say('Die Unterlage ist zu gross zum Speichern im Browser – sie bleibt bis zum Neuladen sichtbar.')}
+ try{localStorage.setItem(ukey(),JSON.stringify(out))}catch(e){C.say('Die Unterlage ist zu gross zum Speichern im Browser – sie bleibt bis zum Neuladen sichtbar.')}
  if(put.length)Promise.all(put.map(u=>{const key=imgKey(u);return idbDo('readwrite',st=>st.put(u.img.src,u.id)).then(()=>{u._idb=key;IDBOK=true})}))
   .catch(()=>{IDBOK=false;save()})}
-function load(){try{const s=localStorage.getItem(KEY);if(s)UL=JSON.parse(s)||{}}catch(e){UL={}}
+// Unterlagen je Projekt (Christian 21.12.2026: «neues Blatt, leeres Blatt, neues Projekt, die Situation bleibt immer»).
+// Schlüssel = M.ulKey (aus blank()); fehlt er (Rückgängig auf alten Stand, ältere Projekte), bleibt das laufende Projekt.
+let ULK=null;
+function ukey(){const M=C.M;if(M&&!M.ulKey)M.ulKey=ULK||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));return KEY+':'+M.ulKey}
+function projWechsel(){const M=C.M;if(!M)return false;if(!M.ulKey&&ULK)M.ulKey=ULK;if(M.ulKey===ULK)return false;ULK=null;load();return true}
+function load(){const k=ukey();ULK=C.M.ulKey;UL={};try{let s=localStorage.getItem(k);if(s==null&&localStorage.getItem(KEY)!=null){s=localStorage.getItem(KEY);localStorage.setItem(k,s);localStorage.removeItem(KEY)}/* alte Unterlagen gehören zum ersten Projekt */if(s)UL=JSON.parse(s)||{}}catch(e){UL={}}
  for(const k in UL)for(const u of UL[k]){if(u.kind==='img'&&u.img&&String(u.img.src).startsWith('idb:')){u.img.src=null;
    idbDo('readonly',st=>st.get(u.id)).then(v=>{if(!v)return;u.img.src=v;u._idb=imgKey(u);prep(u);C.renderPlan()}).catch(()=>{})}
   else prep(u)}}
@@ -639,6 +644,7 @@ C.HOOKS.down.push(down);C.HOOKS.move.push(move);C.HOOKS.up.push(up);C.HOOKS.keys
 C.HOOKS.toolOpt.push(()=>{panel();return ''});
 C.HOOKS.refresh.push(()=>{if(box&&(C.tool==='unterlage'||box.style.display!=='none'))panel()});
 C.HOOKS.commands.push(commands);
+C.HOOKS.refresh.push(()=>{if(ULK!==null&&projWechsel())C.renderPlan()});
 C.HOOKS.start.push(()=>{load();
  const pl=document.querySelector('#plan');
  pl.addEventListener('dragover',e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});

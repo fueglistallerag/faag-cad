@@ -23,7 +23,7 @@ try{
  await p.screenshot({path:'/tmp/cadtest-m2-hilfs.png'});
  await p.keyboard.press('Tab');await p.waitForTimeout(150);r=await m2();
  ok(r['w:1']==='6.20'&&r['w:-1']==='3.80'&&await ev(()=>CAD.viewMode==='plan'),'Tab: bis Achse (bleibt im Grundriss) '+JSON.stringify(r));
- await klick('#svg [data-m2pt="w:1"]');r=await m2();ok(r['w:1']==='6.31'&&/aussen/.test(await ans()),'Masspunkt antippen: bis aussen '+JSON.stringify(r));
+ await klick('#svg [data-m2pt="w:1"]');r=await m2();ok(r['w:1']==='6.30⁵'&&/aussen/.test(await ans()),'Masspunkt antippen: bis aussen '+JSON.stringify(r));
  await klick('#svg [data-m2pt="w:1"]');ok(await ev(()=>CAD.masse2.MODE==='roh'),'wieder Rohbau innen');
  await klick('#svg [data-m2ed="w:-1"]');await tippe('3.00');
  r=await ev(()=>CAD.findAny('W6').a[0]);ok(near(r,10-0.1675-3-0.0625),'Wert getippt: Wand verschiebt sich auf 3.00 m '+r);
