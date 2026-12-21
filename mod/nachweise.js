@@ -17,7 +17,9 @@ const GEL=()=>C.GEL;
 // Ergänzungen zu den BNO-Werten der Prüfung (mod/pruefung.js): Mindestausnützung, Hang-Reduktion, Ausnahmen der AZ, Boni.
 const GEM={
  rudolfstetten:{q:'BNO Rudolfstetten-Friedlisberg',azMin:{Z:.6,M3:.47,M5:.6},azOhne:['UG','DG','AT'],azOhneQ:'BNO Ziff. 4.1 Abs. 1',
-  hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 17 Abs. 5',boniQ:'BNO Ziff. 4.1 Nutzungsboni',boniMax:.2,spiel:.15,spielQ:'BNO Ziff. 5.3',gruen:.5,gruenQ:'BNO Umgebungsgestaltung Abs. 2'}};
+  hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 17 Abs. 5',boniQ:'BNO Ziff. 4.1 Nutzungsboni',boniMax:.2,spiel:.15,spielQ:'BNO Ziff. 5.3',spielBez:'aGF',spielMFH:1,gruen:.5,gruenQ:'BNO Umgebungsgestaltung Abs. 2',gruenBez:'frei'}};
+// mod:velo3 – Spiel-/Grünfläche nur, wenn die BNO der Projektgemeinde sie regelt: spiel (Anteil), spielBez 'aGF', spielMFH (nur Mehrfamilienhaus), spielAb (ab n Wohnungen, sonst MFH);
+//   gruen (Anteil), gruenBez 'frei' (nicht überbaute Fläche) oder 'parz' (Parzelle), gruenZ (nur in diesen Zonen). Nicht geregelt → kein Hinweis.
 const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:.30,hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}}};
 function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));return o}
 function zone(){const p=Object.assign({gem:'',zone:''},C.M.pruef||{}),g=BNO[p.gem],z=g&&g.zonen[p.zone];return{p,g,z,x:GEM[p.gem]||{},name:g&&z?g.gemeinde+' · '+z.name+' ('+p.zone+')':''}}
@@ -306,7 +308,7 @@ C.HOOKS.props.push(()=>{if(C.viewMode!=='nw')return;const s=S(),A=azCalc(),T=atC
  `<h4>Kubisch</h4>`+C.row('Bodenplatte [m]',`<input data-nwf="bp" type="number" step="0.01" value="${s.bp}">`)+res(null,'Gebäudevolumen '+m3(K.V))+
  `<h4>Hangneigung</h4>`+C.row('Massgebend',`<select data-nwf="hangM"><option value="geb" ${s.hangM!=='linien'?'selected':''}>höchster/tiefster Punkt Gebäude</option><option value="linien" ${s.hangM==='linien'?'selected':''}>Mittel der Linien</option></select>`)+C.row('Linien',`<input data-nwf="hangN" type="number" min="1" max="8" value="${s.hangN}">`)+res(Hc.mittel==null?null:true,Hc.mittel!=null?(Hc.meth==='geb'?'Gebäude ':'Mittel ')+pct(Hc.mittel)+(Hc.R?' → Gesamthöhe − '+f2(Hc.red)+' m':''):'kein Terrain oder keine Parzelle')+
  `<h4>Baugespann</h4>`+res(null,B.pts.length+' Profilpunkte')+
- `<h4>Baueingabe vollständig?</h4>`+C.row('Grünfläche [m²]',`<input data-nwf="be.gruen" type="number" step="0.01" value="${esc(s.be.gruen)}">`)+C.row('Spielfläche [m²]',`<input data-nwf="be.spiel" type="number" step="0.01" value="${esc(s.be.spiel)}">`)+C.row('Veloplätze',`<input data-nwf="be.velo" type="number" value="${esc(s.be.velo)}">`)+C.row('Zimmer',`<input data-nwf="be.zimmer" type="number" value="${esc(s.be.zimmer)}" placeholder="${zimmer().n}">`)+C.row('Wohnungen',`<input data-nwf="be.whg" type="number" value="${esc(s.be.whg)}">`)+C.row('davon 1–2 Zi.',`<input data-nwf="be.klein" type="number" value="${esc(s.be.klein)}">`)+ck('be.ews',s.be.ews,'mit Erdwärmesonde')+
+ `<h4>Baueingabe vollständig?</h4>`+C.row('Grünfläche [m²]',`<input data-nwf="be.gruen" type="number" step="0.01" value="${esc(s.be.gruen)}" placeholder="${(()=>{try{const G=GEL(),F=G&&G.footHull?G.footHull():[],pa=parzA();return pa&&F.length>2?f2(Math.max(0,pa.A-Math.abs(area(F))-hartFl().A)):''}catch(e){return''}})()}" title="leer = aus dem Modell: Parzelle − Gebäude − Hartflächen">`)+C.row('Spielfläche [m²]',`<input data-nwf="be.spiel" type="number" step="0.01" value="${esc(s.be.spiel)}">`)+C.row('Veloplätze',`<input data-nwf="be.velo" type="number" value="${esc(s.be.velo)}" placeholder="${C.velo3?C.velo3.count().n||'':''}" title="leer = aus dem Modell (Veloabstellplätze)">`)+C.row('Zimmer',`<input data-nwf="be.zimmer" type="number" value="${esc(s.be.zimmer)}" placeholder="${zimmer().n}">`)+C.row('Wohnungen',`<input data-nwf="be.whg" type="number" value="${esc(s.be.whg)}">`)+C.row('davon 1–2 Zi.',`<input data-nwf="be.klein" type="number" value="${esc(s.be.klein)}">`)+ck('be.ews',s.be.ews,'mit Erdwärmesonde')+
  `<div data-nwbe>${bePruef().map(x=>`<label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:2px 0" title="${esc(x.q)}">${x.auto?`<span data-nwst="${x.k}" style="width:14px;color:${x.st===true?'#1a7f37':x.st===false?'#c0392b':'#999'}">${x.st===true?'✓':x.st===false?'✗':'○'}</span>`:`<input type="checkbox" data-nwc="${esc(x.k)}" ${x.st?'checked':''}>`}<span>${esc(x.t)}</span></label>`).join('')}</div>`+
  `<div class="btns"><button class="ib" data-nwa="all">Nachweispläne erzeugen</button><button class="ib" data-nwa="csv">Profilpunkte CSV</button></div>`});
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#props'))return;const s=S();
@@ -318,6 +320,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* ---------- Prüfliste «Baueingabe vollständig?» (Pläne + häufige Nachforderungen der Gemeinde) ---------- */
 const num=v=>{const x=parseFloat(String(v==null?'':v).replace(/'/g,''));return isFinite(x)?x:null};
 function zimmer(){const v=num(S().be.zimmer);if(v!=null)return{n:v,q:'von Hand'};const n=C.M.rooms.filter(r=>(r.nutz==='Wohnen'||r.nutz==='Schlafen')&&Math.abs(area(r.poly))>=6&&!/küche|bad|wc|dusche|reduit|keller|abstell|korridor|gang|entr|treppe|loggia|balkon|technik/i.test(r.name||'')).length;return{n,q:'Räume Wohnen/Schlafen im Modell'}}
+// mod:velo3 Mehrfamilienhaus? Prüfung › Grundlagen (Gebäude), sonst Wohnungen (eingetippt oder Küchen im Modell), sonst Projektdaten (BAUZENTRO)
+function mfh(){const pr=C.M.pruef||{},w0=num(S().be.whg),kue=C.M.rooms.filter(r=>/küche|kochen/i.test(r.name||'')).length,pk=C.pkGet?C.pkGet():{},tx=[pk.art,pk.gebaeudeart,pk.projekt].filter(Boolean).join(' ');
+ const whg=w0!=null?w0:(kue||null);
+ if(pr.typ)return{ja:pr.typ==='mfh',whg,q:pr.typ==='mfh'?'Mehrfamilienhaus':'kein MFH'};
+ if(w0!=null)return{ja:w0>=3,whg,q:w0+' Wohnungen'};
+ if(/\bMFH\b|mehrfamilien/i.test(tx))return{ja:true,whg,q:'MFH (Projektdaten)'};
+ if(/\b(EFH|DEFH)\b|einfamilien|doppel/i.test(tx))return{ja:false,whg,q:'EFH (Projektdaten)'};
+ return{ja:kue>=3,whg,q:kue+' Wohnungen im Modell'}}
+// mod:velo3 Hartflächen im Modell: Parkplätze, Veloabstellplätze, Schraffuren (Belag) und Terrassen ausserhalb der Räume im untersten Geschoss mit Terrain
+function hartFl(){const M=C.M,inR=(q,lv)=>M.rooms.some(r=>r.lv===lv&&C.inPoly&&C.inPoly(q,r.poly)),cen=P=>[P.reduce((a,q)=>a+q[0],0)/P.length,P.reduce((a,q)=>a+q[1],0)/P.length];let A=0,n=0;
+ for(const e of M.symb||[]){if(e.ab||!(e.s==='pp'||e.s==='velo'))continue;const G=C.SYMB&&C.SYMB.geoS(e);if(!G||!G.box||inR(cen(G.box),e.lv))continue;A+=Math.abs(area(G.box));n++}
+ for(const e of M.zeich||[]){if(e.ab||e.t!=='schraff'||e.sch==='leer'||!e.pts||e.pts.length<3||inR(cen(e.pts),e.lv))continue;A+=Math.abs(area(e.pts));n++}
+ return{A,n}}
+function spielM(){return C.M.rooms.filter(r=>/spiel|aufenthalt/i.test(r.name||'')).reduce((a,r)=>a+Math.abs(area(r.poly)),0)}
 function bePruef(){const s=S(),b=s.be,Z=zone(),A=azCalc(),T=atCalc(),G=GEL(),g=gel(),sh=C.sheets(),vs=sh.flatMap(q=>q.vps.map(v=>v.v)),L=C.M.levels,items=[];
  const it=(grp,k,t,st,q,auto=true)=>items.push({grp,k,t,st:auto?st:!!b.ok[k],q,auto});
  // Pläne vorhanden (BauV § 51)
@@ -329,10 +345,14 @@ function bePruef(){const s=S(),b=s.be,Z=zone(),A=azCalc(),T=atCalc(),G=GEL(),g=g
  it('Pläne','umg','Umgebungsplan',sh.some(q=>/umgebung/i.test(q.name||'')),'BauV § 51');
  Object.keys(BL).forEach(k=>{if(k==='ga'&&!T)return;if(k==='hang'&&!hangCalc().lines.length)return;it('Pläne','nw:'+k,BL[k].nr+' '+BL[k].name,sh.some(q=>q.nw===k),'BauV § 51')});
  // Nachweise mit Zahlen
- const pa=parzA(),F=G&&G.footHull?G.footHull():[],frei=pa&&F.length>2?pa.A-Math.abs(area(F)):null,gq=Z.x.gruen||.5,gr=num(b.gruen);
- it('Nachweise','gruen','Grünfläche mind. '+Math.round(gq*100)+' % der nicht überbauten Fläche'+(frei!=null?' (verlangt '+m2(frei*gq)+(gr!=null?', geplant '+m2(gr):'')+')':''),gr==null||frei==null?null:gr>=frei*gq-1e-6,Z.x.gruenQ||'BNO');
- const sq=Z.x.spiel||.15,sp=num(b.spiel);it('Nachweise','spiel','Spiel- und Aufenthaltsfläche mind. '+Math.round(sq*100)+' % aGF (verlangt '+m2(A.sum*sq)+(sp!=null?', geplant '+m2(sp):'')+')',sp==null?null:sp>=A.sum*sq-1e-6,Z.x.spielQ||'BNO');
- const zi=zimmer(),ve=num(b.velo);it('Nachweise','velo','Veloplätze: 1 je Zimmer, alle vollen Zimmer, nicht nur Schlafzimmer (verlangt '+zi.n+(ve!=null?', geplant '+ve:'')+')',ve==null?null:ve>=zi.n,'VSS 640 065');
+ // mod:velo3 Grünfläche aus dem Modell (Parzelle − Gebäude − Hartflächen), Eintippen übersteuert; nur wenn die BNO sie regelt
+ const pa=parzA(),F=G&&G.footHull?G.footHull():[],geb=F.length>2?Math.abs(area(F)):0,frei=pa&&F.length>2?pa.A-geb:null,HF=hartFl(),gr0=num(b.gruen);
+ if(Z.x.gruen&&(!Z.x.gruenZ||Z.x.gruenZ.includes(Z.p.zone))){const gq=Z.x.gruen,bz=Z.x.gruenBez==='parz'?(pa?pa.A:null):frei,gm=frei!=null?Math.max(0,frei-HF.A):null,gr=gr0!=null?gr0:gm;
+  it('Nachweise','gruen','Grünfläche mind. '+Math.round(gq*100)+' % der '+(Z.x.gruenBez==='parz'?'Parzelle':'nicht überbauten Fläche')+(bz!=null?' (verlangt '+m2(bz*gq)+(gr!=null?', '+(gr0!=null?'eingetippt '+m2(gr):'im Modell '+m2(gr)+' = Parzelle − Gebäude − Hartflächen '+m2(HF.A))+'':'')+')':' – Parzelle fehlt'),gr==null||bz==null?null:gr>=bz*gq-1e-6,Z.x.gruenQ||'BNO')}
+ // mod:velo3 Spiel- und Aufenthaltsfläche nur beim Mehrfamilienhaus (bzw. ab der Wohnungszahl der BNO)
+ const MF=mfh();if(Z.x.spiel&&(Z.x.spielAb?MF.whg!=null&&MF.whg>=Z.x.spielAb:MF.ja)){const sq=Z.x.spiel,sp0=num(b.spiel),spm=spielM(),sp=sp0!=null?sp0:(spm>0?spm:null);
+  it('Nachweise','spiel','Spiel- und Aufenthaltsfläche mind. '+Math.round(sq*100)+' % aGF, '+MF.q+' (verlangt '+m2(A.sum*sq)+(sp!=null?', '+(sp0!=null?'eingetippt ':'im Modell ')+m2(sp):'')+')',sp==null?null:sp>=A.sum*sq-1e-6,Z.x.spielQ||'BNO')}
+ const zi=zimmer(),vm=C.velo3?C.velo3.count().n:0,ve=num(b.velo)!=null?num(b.velo):(vm>0?vm:null);/* mod:velo3 Veloplätze aus dem Modell (Veloabstellplatz), Eintippen übersteuert */it('Nachweise','velo','Veloplätze: 1 je Zimmer, alle vollen Zimmer, nicht nur Schlafzimmer (verlangt '+zi.n+(ve!=null?', geplant '+ve:'')+')',ve==null?null:ve>=zi.n,'VSS 640 065');if(ve!=null&&num(b.velo)==null){const L=items[items.length-1];L.t=L.t.replace('geplant '+ve,'im Modell '+ve)}
  const wh=num(b.whg),kl=num(b.klein)||0,ne=C.M.rooms.filter(r=>/keller|reduit|abstell/i.test(r.name||'')||r.nutz==='Abstellen').reduce((a,r)=>a+Math.abs(area(r.poly)),0),nv=wh!=null?(wh-kl)*8+kl*5:null;
  it('Nachweise','neben','Nebenräume je Wohnung 8 m² (1–2 Zi. 5 m²), Keller und Reduit zusammen'+(nv!=null?' (verlangt '+m2(nv)+', im Modell '+m2(ne)+')':''),nv==null?null:ne>=nv-1e-6,'BauV § 36a Abs. 2');
  if(T)it('Nachweise','attika','Attika 60 % (Vollgeschoss inkl. Loggias, Balkone nur zweiseitig umschlossen nicht)',T.ok,'BauV § 25');
@@ -343,7 +363,7 @@ function bePruef(){const s=S(),b=s.be,Z=zone(),A=azCalc(),T=atCalc(),G=GEL(),g=g
  if(b.ews)it('Abstände','ews','Erdwärmesonde: Situation 1:500 mit vermassten Bohrungen, mind. 4.00 m zur Strasse, 0.50 m zum Nachbarn',null,'§ 18a ABauV',false);
  it('Abstände','profil','Bauprofile gestellt (Höhen, Umrisse, Dachneigung)',null,'BauV § 53',false);
  return items}
-C.HOOKS.checks.push(()=>{const out=[];try{for(const x of bePruef()){if(x.st===true)continue;if(x.grp==='Pläne')out.push(['w','Fehlt für die Baueingabe: '+x.t+'.',null,x.q]);else if(x.auto&&x.st===false)out.push(['f','Baueingabe: '+x.t+' nicht erfüllt.',null,x.q]);else if(x.auto)out.push(['i','Baueingabe: '+x.t+' – Wert rechts unter «Nachweise» eintragen.',null,x.q])}}catch(e){}return out});
+C.HOOKS.checks.push(()=>{const out=[];try{for(const x of bePruef()){if(x.st===true)continue;if(x.grp==='Pläne')out.push(['w','Fehlt für die Baueingabe: '+x.t+'.',null,x.q]);else if(x.auto&&x.st===false)out.push(['f','Baueingabe: '+x.t+' nicht erfüllt.',null,x.q]);else if(x.auto)out.push(['i','Baueingabe: '+x.t+(/Parzelle fehlt/.test(x.t)?' – Parzelle im Situationsplan zeichnen.':' – im Modell noch nichts gefunden; zeichnen oder rechts unter «Nachweise» eintippen.'),null,x.q])/* mod:velo3 */}}catch(e){}return out});
 C.HOOKS.checks.push(()=>{const out=[];try{const A=azCalc(),T=atCalc(),Hc=hangCalc();
  if(A.zul!=null)out.push([A.sum>A.zul+1e-6?'f':'i',`Nachweis AZ: ${m2(A.sum)} von ${m2(A.zul)}${A.bon?' (inkl. Bonus '+Math.round(A.bon*100)+' %)':''}.`,null,'BauV AG §§ 32, 33, 35']);
  if(A.zmin!=null&&A.sum<A.zmin-1e-6)out.push(['f',`Mindestausnützung nicht erreicht: ${m2(A.sum)} < ${m2(A.zmin)} (AZ min. ${A.azMin}).`,null,A.Z.x.q||'BNO']);
