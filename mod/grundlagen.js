@@ -55,7 +55,7 @@ function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.F
   if(hv!=null&&g&&Math.abs(hv-(g.ref+z0))>.004)h+=`<p class="sub">Terrain am Gebäude (swissALTI3D / AV): ${hv.toFixed(2)} m ü. M. <button class="ib" data-grb="hvor">als ±0.00 übernehmen</button></p>`;
   if(FRAGE&&eg)h+=`<div class="grstart" data-grfrage="1"><b>Erdgeschoss um ${FRAGE.d>0?'+':'−'}${Math.abs(FRAGE.d).toFixed(2)} m verschoben.</b> ±0.00 mitverschieben?<div class="btns"><button class="ib pri" data-grb="nnmit">Ja: EG bleibt ±0.00 (${g?(g.ref+eg.z).toFixed(2):''} m ü. M.)</button><button class="ib" data-grb="nnbleibt">Nein: ±0.00 bleibt, EG auf ${(FRAGE.d>0?'+':'−')+Math.abs(FRAGE.d).toFixed(2)}</button></div></div>`;
   else if(eg&&M.grund&&isFinite(M.grund.z0)&&Math.abs(eg.z-z0)>.004)h+=`<p class="sub">Das Erdgeschoss liegt auf ${kote(eg.z)} (±0.00 wurde nicht mitverschoben). <button class="ib" data-grb="nnmit">±0.00 auf OK FB EG setzen</button></p>`;
-  h+=`<p class="sub">Alle Koten beziehen sich auf ±0.00. Die Kote am EG im Schnitt lässt sich auch direkt anklicken.</p>`}
+  h+=`<p class="sub">±0.00 ist immer OK FB EG; Gebäude höher oder tiefer setzen = Meereshöhe hier ändern. Die Kote am EG im Schnitt lässt sich auch direkt anklicken.</p>`}
  h+=`<h4 data-grsec="geschosse">Geschosse und Decken</h4><table><tr><th>Geschoss</th><th>Kote OK FB</th><th>Geschosshöhe cm</th><th>Decke darüber</th><th>Beton cm</th><th>UK roh</th></tr>`;
  for(const lv of L){const fl=topFlach(lv),ukr=lv.z+lv.h-C.FA-DK(lv),eg=istEG(lv);
   h+=`<tr data-grlv="${esc(lv.id)}"><td class="n">${esc(lv.name)}</td>`+
@@ -88,7 +88,9 @@ function bestaetigen(){const M=C.M;M.grund=Object.assign({},M.grund||{},{ok:1,am
 
 /* ---------- Höhenbezug ±0.00 (Christian 21.12.2026: «Wo stelle ich ein, welcher Punkt 0.00 ist») ---------- */
 // g.ref = m ü. M. von Modell-z 0; ±0.00 liegt auf C.kz0() (= OK FB EG, ausser «±0.00 bleibt»: M.grund.z0).
-let FRAGE=null;const GG=()=>C.GEL&&C.GEL.G&&C.GEL.G();
+let FRAGE=null;
+/* EG verschoben (Christian 21.12.2026: «0.00 kann man auch die Höhe über Meer anpassen. Das wäre das einfachste»): ±0.00 bleibt immer OK FB EG, es ändert nur die Meereshöhe; keine Rückfrage */
+function egNN(d){const M=C.M;if(M.grund)delete M.grund.z0;FRAGE=null;C.commit();const g=GG(),eg=M.levels.find(istEG);C.say(`Erdgeschoss ${d>0?'+':'−'}${Math.abs(d).toFixed(2)} m, alles darüber mit. ±0.00 = OK FB EG${g&&eg?' = '+(g.ref+eg.z).toFixed(2)+' m ü. M.':''}.`)}const GG=()=>C.GEL&&C.GEL.G&&C.GEL.G();
 function setNN(v){const g=GG();if(!g||!isFinite(v))return;if(v<200||v>4700)return C.say('±0.00 in m ü. M. eingeben (z. B. 443.65).');g.ref=Math.round((v-(C.kz0?C.kz0():0))*1e4)/1e4;g.refOk=true;C.commit();C.say(`±0.00 = OK FB EG = ${v.toFixed(2)} m ü. M.`)}
 function nnMit(){const M=C.M;if(M.grund)delete M.grund.z0;FRAGE=null;C.commit();const g=GG(),eg=M.levels.find(istEG);C.say(`±0.00 = OK FB EG${g&&eg?' = '+(g.ref+eg.z).toFixed(2)+' m ü. M.':''}.`)}
 function nnBleibt(){const M=C.M;if(!FRAGE)return;M.grund=Object.assign({},M.grund||{},{z0:FRAGE.old});FRAGE=null;C.commit();const eg=M.levels.find(istEG);C.say(`±0.00 bleibt, das Erdgeschoss liegt auf ${kote(eg.z)}.`)}
@@ -98,7 +100,7 @@ H.refresh.push(()=>{const M=C.M;if(!M||!M.levels)return;const i=M.levels.findInd
  if(!M.grund||!isFinite(M.grund.egz)){M.grund=Object.assign({},M.grund||{},{egz:eg.z});return}
  const d=Math.round((eg.z-M.grund.egz)*1e4)/1e4;if(Math.abs(d)<1e-4)return;const old=M.grund.egz;M.grund.egz=eg.z;
  setTimeout(()=>{const nx=M.levels[i+1];if(nx&&nx.z<eg.z+eg.h-1e-4)for(let j=i+1;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4;
-  FRAGE={d,old};C.commit();oeffnen('nn')},0)});
+  egNN(d)},0)});
 
 /* ---------- Ändern ---------- */
 // Kote OK FB eines Geschosses: das Geschoss darunter wird um die Differenz höher/tiefer, alle Geschosse ab diesem wandern mit
@@ -107,7 +109,7 @@ function setKote(id,z){const M=C.M,i=M.levels.findIndex(l=>l.id===id);if(i<0||!i
  if(istEG(lv)){const d=Math.round((z-lv.z)*1e4)/1e4;if(Math.abs(d)<1e-5)return;
   if(i>0){const lo=M.levels[i-1],nh=lo.h+d;if(nh<2-1e-6||nh>6+1e-6)return C.say(`${lo.name} würde ${C.fm(nh)} m hoch – Geschosshöhe zwischen 2.00 und 6.00 m.`);lo.h=Math.round(nh*1e4)/1e4}
   const old=lv.z;for(let j=i;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4;
-  FRAGE={d,old};M.grund=Object.assign({},M.grund||{},{egz:lv.z});C.commit();C.say(`Erdgeschoss um ${C.fm(d)} m verschoben, alles darüber mit. ±0.00 mitverschieben? (Register Grundlagen)`);return}
+  M.grund=Object.assign({},M.grund||{},{egz:lv.z});egNN(d);return}
  const d=Math.round((z-lv.z)*1e4)/1e4;if(Math.abs(d)<1e-5)return;
  if(i>0){const lo=M.levels[i-1],nh=lo.h+d;if(nh<2-1e-6||nh>6+1e-6)return C.say(`${lo.name} würde ${C.fm(nh)} m hoch – Geschosshöhe zwischen 2.00 und 6.00 m.`);
   lo.h=Math.round(nh*1e4)/1e4;for(let j=i;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4}
