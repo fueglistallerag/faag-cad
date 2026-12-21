@@ -25,6 +25,7 @@ async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
  const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
  if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
+ if(PROJ.bfs&&!p.bfs)p.bfs=String(PROJ.bfs);// mod:parzelle BFS-Nr. für die Parzellensuche
  return PROJ}
 function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.name)return;
  const b=C.benutzer||{};if(b.name!==s.benutzer.name||(s.benutzer.kuerzel&&b.kuerzel!==s.benutzer.kuerzel))C.benutzer={name:s.benutzer.name,kuerzel:s.benutzer.kuerzel||''}}
