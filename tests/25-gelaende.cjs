@@ -7,7 +7,7 @@ await p.click('[data-pb="sit:A"]');await p.waitForTimeout(600);
 ok(await p.evaluate(()=>CAD.viewMode==='sit'),'Situation geöffnet');
 const H=await p.evaluate(()=>CAD.GEL.footHull());const xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);console.log('Gebäude',x0.toFixed(2),y0.toFixed(2),x1.toFixed(2),y1.toFixed(2));
 // Parzelle zeichnen: Süden 3 m (zu nah), sonst 6-9 m
-await p.click('[data-ga="m:parz"]');
+await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.click('[data-ga="m:parz"]');
 const P=[[x0-6,y0-3],[x1+7,y0-3],[x1+7,y1+9],[x0-6,y1+8]];for(const q of P)await clickW(q);await p.keyboard.press('Enter');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>CAD.GEL.G().parz.length===4),'Parzelle mit 4 Ecken');
 // BNO Berikon W2: GA klein 4 m
@@ -20,8 +20,8 @@ await clickW([(x0+x1)/2,y1+8.5]);await p.waitForTimeout(200);ok(await p.evaluate
 await p.selectOption('[data-gk="et"]','s');await p.waitForTimeout(200);ok(await p.evaluate(()=>CAD.GEL.G().edges[2].t==='s'),'Grenze 3 ist Strasse');
 // Höhen als Tabelle (gewachsen: Gefälle nach Süden), ursprünglich etwas tiefer
 const tab=[[x0-6,y0-3,451.2],[x1+7,y0-3,451.0],[x1+7,y1+9,454.1],[x0-6,y1+8,454.4],[(x0+x1)/2,(y0+y1)/2,452.6]].map(r=>r.map(v=>v.toFixed(2)).join('\t')).join('\n');
-await p.fill('[data-gk="lvtxt"]',tab);await p.click('[data-ga="lvh:gew"]');await p.waitForTimeout(300);
-await p.fill('[data-gk="lvtxt"]',tab.replace(/45(\d)\.(\d\d)/g,(m,a,b)=>'45'+a+'.'+b).split('\n').map(l=>{const v=l.split('\t');v[2]=(+v[2]-0.4).toFixed(2);return v.join('\t')}).join('\n'));await p.click('[data-ga="lvh:urs"]');await p.waitForTimeout(300);
+await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.fill('[data-gk="lvtxt"]',tab);await p.click('[data-ga="lvh:gew"]');await p.waitForTimeout(300);
+await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.fill('[data-gk="lvtxt"]',tab.replace(/45(\d)\.(\d\d)/g,(m,a,b)=>'45'+a+'.'+b).split('\n').map(l=>{const v=l.split('\t');v[2]=(+v[2]-0.4).toFixed(2);return v.join('\t')}).join('\n'));await p.click('[data-ga="lvh:urs"]');await p.waitForTimeout(300);
 ok(await p.evaluate(()=>CAD.GEL.G().tp.gew.length===5&&CAD.GEL.G().tp.urs.length===5),'Höhenpunkte aus Tabelle');
 // neuer Höhenpunkt im Plan anklicken und eintippen
 await p.click('[data-ga="m:neu"]');await clickW([x0-3,y0-1.5]);await p.waitForSelector('#gelinp');await p.fill('#gelinp','452.05');await p.keyboard.press('Enter');await p.waitForTimeout(200);
@@ -60,16 +60,16 @@ await p.screenshot({path:'/tmp/gel-blatt.png'});
 // Neu: AV-DXF in LV95, swissALTI3D
 await p.evaluate(()=>{localStorage.clear();localStorage.setItem('bzcad-modus','plan')});await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await p.waitForTimeout(600);
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(400);
-await p.click('[data-ga="alti"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>/LV95/.test(document.querySelector('#ans').textContent)),'swissALTI3D ohne Lage: klare Meldung');
+await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.click('[data-ga="alti"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>/LV95/.test(document.querySelector('#ans').textContent)),'swissALTI3D ohne Lage: klare Meldung');
 const E=2668150,N=1251120;const poly=(ly,pts,closed=1)=>`0\nLWPOLYLINE\n8\n${ly}\n90\n${pts.length}\n70\n${closed}\n`+pts.map(q=>`10\n${q[0].toFixed(3)}\n20\n${q[1].toFixed(3)}\n`).join('');
 const dxf=`0\nSECTION\n2\nENTITIES\n`+poly('LIEGENSCHAFTEN',[[E,N],[E+30,N],[E+30,N+28],[E,N+28]])+poly('LIEGENSCHAFTEN',[[E+30,N],[E+55,N],[E+55,N+28],[E+30,N+28]])+poly('BB_GEBAEUDE',[[E+36,N+8],[E+48,N+8],[E+48,N+18],[E+36,N+18]])+poly('STRASSE',[[E-5,N-8],[E+60,N-8],[E+60,N],[E-5,N]])+`0\nTEXT\n8\nLIEGENSCHAFTEN\n10\n${E+10}\n20\n${N+20}\n1\n1234\n0\nTEXT\n8\nLIEGENSCHAFTEN\n10\n${E+40}\n20\n${N+25}\n1\n1235\n0\nENDSEC\n0\nEOF\n`;
 await p.setInputFiles('#geldxf',{name:'av.dxf',mimeType:'text/plain',buffer:Buffer.from(dxf)});await p.waitForTimeout(600);
 const g=await p.evaluate(()=>{const g=CAD.GEL.G();return{parz:g.parz.length,nr:g.nr,nb:g.nb.length,geb:g.geb.length,str:g.str.length,o:g.o}});console.log(g);ok(g.parz===4&&g.nr==='1234'&&g.nb===1&&g.geb===1&&g.str===1&&g.o,'AV-DXF: Bauparzelle 1234, Nachbar, Gebäude, Strasse');
-await p.route('https://api3.geo.admin.ch/**',r=>r.abort());await p.click('[data-ga="alti"]');await p.waitForTimeout(800);
+await p.route('https://api3.geo.admin.ch/**',r=>r.abort());await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.click('[data-ga="alti"]');await p.waitForTimeout(800);
 ok(await p.evaluate(()=>/nicht erreichbar/.test(document.querySelector('#ans').textContent)),'swissALTI3D nicht erreichbar: Rückfall-Meldung');
 for(let i=errs.length-1;i>=0;i--)if(/Failed to load resource: net::ERR_FAILED/.test(errs[i]))errs.splice(i,1);// absichtlich gesperrt
 await p.unroute('https://api3.geo.admin.ch/**');await p.route('https://api3.geo.admin.ch/**',r=>{const u=new URL(r.request().url());r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({height:String((450+(+u.searchParams.get('northing')-N)*0.1).toFixed(1))})})});
-await p.click('[data-ga="alti"]');await p.waitForTimeout(1500);
+await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.click('[data-ga="alti"]');await p.waitForTimeout(1500);
 ok(await p.evaluate(()=>CAD.GEL.G().tp.gew.length>=4),'swissALTI3D: Höhen übernommen');
 await p.screenshot({path:'/tmp/gel-dxf.png'});
 console.log('errs',errs);await zu()})();

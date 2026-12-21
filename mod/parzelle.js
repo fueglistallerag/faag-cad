@@ -95,7 +95,7 @@ function uebernehmen(par,label,egw){const g=G(),R=par.ring.slice();if(area(R)<0)
  const vorher=g.parzQ,anders=vorher&&(vorher.nr!==par.nr||(vorher.egrid&&par.egrid&&vorher.egrid!==par.egrid));
  const fremd=!vorher&&g.parz.length>2&&g.o&&len(sub(toLV(mitte(g.parz)),cLV))>3;
  if(anders||fremd){// andere Parzelle: automatische Umgebung der alten Lage weg, sie kommt neu
-  g.nb=g.nb.filter(o=>!o.auto);g.geb=g.geb.filter(o=>!o.auto);g.strL=[];if(g.dtm&&g.dtm.auto){trennen();g.tp.gew=[];g.dtm=null}g.umg=null;g.parz=[];g.edges=[]}
+  g.nb=g.nb.filter(o=>!o.auto);g.geb=g.geb.filter(o=>!o.auto);g.gebT=[];g.strL=[];if(g.dtm&&g.dtm.auto){trennen();g.tp.gew=[];g.dtm=null}g.umg=null;g.parz=[];g.edges=[]}
  const Hh=C.GEL.footHull(),bc=Hh.length>2?cen(Hh):[0,0];let lage='';
  if(!g.o){g.o=sub(cLV,RT(bc,g.rot||0));lage=Hh.length>2?'Gebäudemitte = Parzellenmitte':'Projektnullpunkt = Parzellenmitte'}
  else{const d=len(sub(toLV(bc),cLV));if(d>25){const n=sub(cLV,RT(bc,g.rot||0));C.geo.set({E:n[0],N:n[1]});lage=`Projekt um ${Math.round(d)} m auf die Parzelle verlegt`}}

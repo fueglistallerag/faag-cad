@@ -113,7 +113,8 @@ async function ladeBaeume(k){if(k!==keyB())return;const b=k.split(',').map(Numbe
   const r=Math.max(.8,Math.min(9,Math.sqrt((A||Math.PI*4)/Math.PI)));L.push({p:toLoc(m).map(v=>+v.toFixed(2)),r:+r.toFixed(2),h:+h.toFixed(1),ev:/^ja$/i.test(String(a.evergreen_de||'')),t:String(a.typoch_de||'').replace(/^[\d.]+\s*/,''),b:/^6000\b|einzelbaum/i.test(String(a.typoch_de||''))})}
  const g=G();g.baeume={key:k,quelle:'BAFU Lebensraumkarte (Gehölze, Lidar)',L};try{C.save()}catch(x){}
  if(!L.length)return;if(C.viewMode==='sit')C.renderPlan();if(C.viewMode==='d3'||C.viewMode==='beide')C.refresh(true)}
-function baeumeSit(W){const g=G();if(!g||!g.baeume||!g.baeume.L.length)return'';const s=C.pv?C.pv.s:1;let o='';
+/* Situation: Bäume nur zusammen mit dem Luftbild (Christian 21.12.2026, Katasterplan als Vorbild: die Baugesuchs-Situation zeigt nur AV-Inhalt); im 3D immer */
+function baeumeSit(W){const g=G();if(!AN||!g||!g.baeume||!g.baeume.L.length)return'';const s=C.pv?C.pv.s:1;let o='';
  for(const t of g.baeume.L){const c=W(t.p);o+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${(t.r*s).toFixed(1)}" fill="${AN?'none':'#e3efd9'}" fill-opacity=".55" stroke="#4d7c3a" stroke-width="1"/><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="1.5" fill="#4d7c3a"/>`}
  return`<g class="hint" data-baeume="${g.baeume.L.length}" pointer-events="none">${o}</g>`}
 let BG=null;

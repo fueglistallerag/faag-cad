@@ -65,7 +65,7 @@ function setzen(u,D,warum){const g=G();if(!g||!g.o)return'';const pm=projMitte()
  const o=sub(ziel,RT(pm,g.rot||0));verlegen(o);
  const t=parzAusPlan();return`Projekt ${d>1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'} verschoben: auf Parzelle ${z.nr||''} (${q}).`+(t?' '+t:'')+' Rückgängig mit Ctrl+Z.'}
 function verlegen(o){const g=G(),weit=g.o&&len(sub(o,g.o))>200;
- if(weit){g.nb=g.nb.filter(x=>!x.auto);g.geb=g.geb.filter(x=>!x.auto);g.strL=[];g.umg=null}
+ if(weit){g.nb=g.nb.filter(x=>!x.auto);g.geb=g.geb.filter(x=>!x.auto);g.gebT=[];g.strL=[];g.umg=null}
  C.geo.set({E:o[0],N:o[1]});for(const x of geoUL())if(C.ul3.geoPlace)C.ul3.geoPlace(x);
  if(weit)for(const f of H.geoGefunden||[])try{f({E:o[0],N:o[1]})}catch(e){console.warn(e)}}
 H.ul3Lage=H.ul3Lage||[];

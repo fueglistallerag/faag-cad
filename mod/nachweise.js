@@ -31,7 +31,7 @@ function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.
 // Zukauf (Christian 13.12.2026): zugekaufter Strassenabschnitt zählt zur anrechenbaren Grundstücksfläche und wird im AZ-Plan grün gezeigt
 function parzA(){const b=parzA0(),z=zukA();if(!b)return z?{A:z,base:0,z,q:'Zukauf'}:null;return{...b,A:b.A+z,base:b.A,z}}
 function parzA0(){const s=S(),v=parseFloat(String(s.parz).replace(/'/g,''));if(v>0)return{A:v,q:'von Hand'};const pp=parseFloat(String((C.M.pruef||{}).parz||'').replace(/'/g,''));if(pp>0)return{A:pp,q:'Prüfung'};
- const P=gel().parz;if(P&&P.length>2)return{A:Math.abs(area(P)),q:'Parzelle (Situation)'};return null}
+ const F=GEL()&&GEL().parzFl?GEL().parzFl():null;if(F)return{A:F.A,q:F.q};const P=gel().parz;if(P&&P.length>2)return{A:Math.abs(area(P)),q:'Parzelle (Situation)'};return null}
 
 /* ---------- Geometrie: Wandflächen, Umriss je Geschoss ---------- */
 const isAW=w=>C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
@@ -54,7 +54,8 @@ function chain(segs){const tol=.03,used=new Array(segs.length).fill(false),rings
 function clean(R){const o=[];for(let i=0;i<R.length;i++){const a=R[(i+R.length-1)%R.length],b=R[i],c=R[(i+1)%R.length],u=sub(b,a),v=sub(c,b);if(Math.abs(u[0]*v[1]-u[1]*v[0])>1e-6*Math.max(1,len(u)*len(v))||dot(u,v)<0)o.push(b)}return o.length>=3?o:R}
 function hullOf(lv){const pts=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>p.forEach(q=>pts.push(q))));return pts.length>2?C.hull2(pts):null}
 // Geschoss: Umriss aussen (Geschossfläche SIA 416), Umriss für die AZ (Aussenwand höchstens 35 cm, BauV § 33), Abzüge (BauV § 32 Abs. 2)
-const NICHT=/treppenhaus|lift|aufzug|schacht|luftraum|keller|estrich|wasch|trock|velo|kinderwagen|einstell|garage|gemeinschaft|technik|heizung|elektro|lüftung|reduit.?keller/i;
+/* nicht angerechnet (BauV § 32 Abs. 2; Loggia: Christian 21.12.2026, wie Balkon/Sitzplatz) */
+const NICHT=/treppenhaus|lift|aufzug|schacht|luftraum|keller|estrich|wasch|trock|velo|kinderwagen|einstell|garage|carport|unterstand|autoabstell|parkier|^gar\.?$|gemeinschaft|technik|heizung|elektro|lüftung|reduit.?keller|loggia|balkon|sitzplatz|terrasse/i;
 function levelGeo(lv){C.joints();const aw=C.M.walls.filter(w=>w.lv===lv&&isAW(w)),Fs=aw.map(w=>[w,faces(w)]).filter(x=>x[1]);
  const out=chain(Fs.map(([w,F])=>faceSeg(F,F.d[F.outer]))),cap=[],caps=chain(Fs.map(([w,F])=>{const di=F.d[F.inner],dO=F.d[F.outer],T=Math.abs(dO-di);if(T>.35+.005){const off=di+Math.sign(dO-di)*.35,sg=faceSeg(F,off);cap.push({p:mul(add(sg[0],sg[1]),.5),T,w:w.id});return sg}return faceSeg(F,dO)}));
  const gf=out||hullOf(lv),agfP=caps||gf,kind=levelKind(C.lvOf(lv)),abz=[];
@@ -277,10 +278,10 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
  const lines=(arr,h=2.4)=>{let s='';arr.forEach(([a,b,bold])=>{s+=t(bx,y,a,h,bold?'font-weight="700"':'')+(b!=null?t(bx+52,y,b,h,bold?'font-weight="700"':''):'');y+=h*1.7});y+=3;return s};
  if(Sh.nw==='az'){const A=azCalc();o+=tab(['AZ Berechnung',['Nr.','Name','Fläche']],A.rows.filter(r=>r.zaehlt).map((r,i)=>[String(i),r.l.name,m2(r.g.agf)]),[12,60,30],['','Gesamt',m2(A.sum)]);
   const gr=[['Grundlagen'+(A.Z.name?' · '+A.Z.name:''),null,true],['AZ',A.az!=null?String(A.az):'– (Gemeinde/Zone in der Prüfung wählen)']];if(A.azMin)gr.push(['AZ Minimum',String(A.azMin)]);
-  if(S().boni.regen)gr.push(['AZ Bonus 5 %','Regenwassernutzung (Tank ≥ 5000 l, '+(A.Z.x.boniQ||'BNO')+')']);if(S().boni.minergie)gr.push(['AZ Bonus 10 %','MINERGIE-A/-P (BauV § 35)']);
+  if(S().boni.regen)gr.push(['AZ Bonus 5 %','Regenwassernutzung (Tank ≥ 5000 l, '+(A.Z.x.boniQ||'BNO')+')']);if(S().boni.minergie)gr.push(['AZ Bonus 10 %','MINERGIE-P (BauV § 35)'+(S().boniQ?' · '+S().boniQ:'')]);
   if(A.pa&&A.pa.z)gr.push(['Parzelle',m2(A.pa.base)+' + '+(S().zuk.txt||'Zukauf')+' '+m2(A.pa.z)+' = '+m2(A.pa.A)]);if(A.pa)gr.push(['Grundstücksfläche',m2(A.pa.A)+' × '+(A.az!=null?(A.az*(1+A.bon)).toFixed(3):'–')+' = '+(A.zul!=null?m2(A.zul):'–')]);
-  if(A.zul!=null)gr.push([f2(A.zul)+' − '+f2(A.sum),'= '+m2(A.rest)+(A.rest>=0?' Restfläche':' zu viel'),true]);if(A.zmin!=null)gr.push(['Minimum '+m2(A.zmin),A.sum>=A.zmin?'erfüllt':'nicht erfüllt']);
-  gr.push(['Nicht angerechnet',A.ohne.map(k=>KN[k]).join(', ')+' ('+(A.Z.x.azOhneQ||'Annahme')+')']);gr.push(['Aussenwand','max. 35 cm angerechnet (BauV § 33)']);o+=lines(gr,2.3)}
+  if(A.zul!=null)gr.push([f2(A.zul)+' − '+f2(A.sum),'= '+m2(Math.abs(A.rest))+(A.rest>=0?' Restfläche':' zu viel'),true]);if(A.zmin!=null)gr.push(['Minimum '+m2(A.zmin),A.sum>=A.zmin?'erfüllt':'nicht erfüllt']);
+  gr.push(['Nicht angerechnet',A.ohne.map(k=>KN[k]).join(', ')+' ('+(A.Z.x.azOhneQ||'Annahme')+')']);{const ab={};A.rows.filter(r=>r.zaehlt).forEach(r=>r.g.abz.forEach(x=>{const n=/garage|carport|einstell|parkier/i.test(x.name)?'Garage/Einstellraum':/loggia|balkon|sitzplatz|terrasse/i.test(x.name)?'Loggia/Balkon':/treppe/i.test(x.name)?'Treppe':/technik|heizung|elektro|lüftung/i.test(x.name)?'Technik':/keller|estrich|wasch|trock|reduit/i.test(x.name)?'Keller/Nebenraum':x.name;ab[n]=(ab[n]||0)+x.A}));for(const n in ab)gr.push(['  − '+n,m2(ab[n])+' nicht angerechnet (BauV § 32 Abs. 2)'])}gr.push(['Aussenwand','max. 35 cm angerechnet (BauV § 33)']);o+=lines(gr,2.3)}
  if(Sh.nw==='ga'){const T=atCalc();if(T){o+=tab(['GF Attika Berechnung',['Nr.','Name','Fläche','Ebene']],[['1','Geschossfläche '+T.lVg.name,m2(T.vg.GF),T.lVg.name]].concat(T.lo?[['1a','Loggias '+T.lVg.name,m2(T.lo),T.lVg.name]]:[]).concat([['2','Geschossfläche '+T.lAt.name,m2(T.at.GF),T.lAt.name]]),[10,60,30,35]);
   o+=lines([['Attika Berechnung',null,true],['Geschossfläche '+T.lVg.name+(T.lo?' inkl. Loggias':''),m2(T.vgA)+' × 0.60 = max. '+m2(T.max)],['Balkone','nur zweiseitig umschlossen: nicht angerechnet'],['Geschossfläche '+T.lAt.name,m2(T.at.GF)+(T.ok?' – erfüllt':' – überschritten'),true],['Rückversetzung',f2(T.rv)+' m'+(T.rvOk?' ≥ ':' < ')+'Attikahöhe '+f2(T.h)+' m (BauV § 25 Abs. 1bis)']],2.3)}}
  if(Sh.nw==='kub'){const K=kubCalc();o+=tab(['Kubische Berechnung',['Name','Ebene','Fläche','Höhe','Volumen']],K.rows.map(r=>['Fläche '+r.l.name,r.l.id,m2(r.g.GF),f2(r.h),m3(r.V)]),[42,22,28,14,30],['Total',String(K.rows.length),'','',m3(K.V)]);
