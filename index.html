@@ -1927,7 +1927,7 @@ function openVP(vp){const [k,a]=vp.v.split(':');if(XV[k])return XV[k].open(a);//
  scale=vp.sc;if(k==='l'){setView('plan');setLevel(a)}else if(k==='s'){M.secA=a;setView('schnitt')}else{M.ans=a;setView('ansicht');etbUI();fitElev()}document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===scale));renderPlan()}
 const lmm=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left-LPV.ox)/LPV.s,(e.clientY-r.top-LPV.oy)/LPV.s]};
 /* Doppelklick auf eine Ansicht: preventDefault beim pointerdown unterdrückt dblclick, darum aus zwei pointerdown erkennen */
-let VPDBL=null;window.addEventListener('pointerdown',e=>{if(viewMode!=='layout'||e.button!==0||!svg.contains(e.target))return;const tg=e.target.closest&&e.target.closest('[data-vp]');if(!tg){VPDBL=null;return}
+let VPDBL=null;window.addEventListener('pointerdown',e=>{if(viewMode!=='layout'||e.button!==0||!svg.contains(e.target))return;const tg=e.target.closest&&e.target.closest('[data-vp]');if(!tg||e.target.closest('[data-tx]')){VPDBL=null;return}/* Titel anklicken = Text ändern, nicht öffnen */
  const i=+tg.dataset.vp,t=performance.now();if(VPDBL&&VPDBL.i===i&&t-VPDBL.t<450&&Math.hypot(e.clientX-VPDBL.x,e.clientY-VPDBL.y)<6){VPDBL=null;const S=shCur();if(S&&S.vps[i]){e.stopImmediatePropagation();e.preventDefault();openVP(S.vps[i]);return}}
  VPDBL={i,t,x:e.clientX,y:e.clientY}},true);
 svg.addEventListener('pointerdown',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();e.preventDefault();const S=shCur();if(!S)return;const tg=e.target.closest&&e.target.closest('[data-vp]'),p=lmm(e);
