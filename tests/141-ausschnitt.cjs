@@ -40,7 +40,7 @@ ok(L.parz.length===4&&L.parz.every(q=>ZR.some(r=>Math.hypot(r[0]-q[0],r[1]-q[1])
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await ev(()=>CAD.allesZeigen());await p.waitForTimeout(400);
 const gb=await ev(()=>{const b=CAD.ul3.gesamtBox(true);return[b[2]-b[0],b[3]-b[1],CAD.pv.s]});console.log('box',gb);
 ok(gb[0]<135&&gb[1]<135&&gb[2]>3,'«Alles zeigen»: nur der Ausschnitt (130 m), nicht der ganze Plan');
-await p.mouse.move(5,5);await p.waitForTimeout(800);await p.screenshot({path:'/tmp/ausschnitt-plan.png'});
+await ev(()=>{CAD.allesZeigen();CAD.ul3.mitUnterlagen(true)});/* mod:fassade4: Pos1 zeigt nur das Gebäude, der Rahmen erst «mit Unterlagen» */await p.mouse.move(5,5);await p.waitForTimeout(800);await p.screenshot({path:'/tmp/ausschnitt-plan.png'});
 // Rahmen anklicken → Griffe, Ecke ziehen
 const sc=await ev(()=>{const u=Object.values(UNTERLAGE.UL).flat().find(x=>x.g3),c=u.g3.clip,r=CAD.svg.getBoundingClientRect(),m=f=>{const s=CAD.W2S(UNTERLAGE.F2M(u,f));return[s[0]+r.left,s[1]+r.top]};return{mid:m([(c[0]+c[2])/2,c[3]]),ne:m([c[2],c[3]]),c}});
 await p.mouse.click(sc.mid[0],sc.mid[1]);await p.waitForTimeout(250);
