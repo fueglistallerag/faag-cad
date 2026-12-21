@@ -59,8 +59,14 @@ function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints
    const deck=new Uint8Array(N),par=new Uint8Array(N),inL=IN[li],st2=[];let ad=0;
    const outAt=q=>{const k=A.at(q);return k<0||!inL[k]},D8=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
    const upAt=q=>{const k=A.at(q);return k>=0&&!!IN[li+1][k]};// mod:gelaender Dachrand nie entlang der Fassade darüber (Wand steht auf der Kante)
-   for(const k of cells){if(tl[k]!==2)continue;const c=[A.cx(k%nx),A.cy((k/nx)|0)];const ds=D8.filter(d=>{for(let r=.05;r<=.5;r+=.05)if(outAt(add(c,mul(d,r))))return true;return false});
-    if(ds.length&&!ds.some(d=>{for(let r=.05;r<=.55;r+=.05)if(upAt(add(c,mul(d,-r))))return true;return false}))par[k]=1}
+   // mod:terrasse3 Brüstung = Wandband am Aussenrand: je Achsrichtung nach aussen durch Wand ins Freie, nach innen nach höchstens Wanddicke auf die Fläche.
+   // Diagonalen zählen nicht mehr (sonst hörte die Brüstung 40 cm vor der Fassade darüber auf), Wandstummel unter der Terrasse sind kein «Nocken» mehr.
+   const D4=[[1,0],[-1,0],[0,1],[0,-1]],wallAt=q=>{const k=A.at(q);return k>=0&&tl[k]>=2};
+   const goOut=(c,d)=>{for(let r=.02;r<=.6;r+=.02){const q=add(c,mul(d,r));if(outAt(q))return r;if(!wallAt(q))return 9}return 9},goIn=(c,d)=>{for(let r=.02;r<=.8;r+=.02){const q=add(c,mul(d,r));if(outAt(q)||!wallAt(q))return r}return 9};
+   for(const k of cells){if(tl[k]!==2)continue;const c=[A.cx(k%nx),A.cy((k/nx)|0)];
+    const band=(q,d)=>{if(!wallAt(q))return 9;const ro=goOut(q,d);return ro>.6?9:ro+goIn(q,mul(d,-1))};
+    if(D4.some(d=>{const ro=goOut(c,d);if(ro>.6)return false;const pp=[-d[1],d[0]];let bd=band(c,d);for(const s of [.3,.6,-.3,-.6])bd=Math.min(bd,band(add(c,mul(pp,s)),d));if(bd>.8||ro>bd+.03)return false;
+     for(let r=.05;r<=.55;r+=.05)if(upAt(add(c,mul(d,-r))))return false;return true}))par[k]=1}
    for(const k of cells)if(!par[k]){deck[k]=1;ad+=A.area(k)}
    if(ad<.8)continue;
    A.terr.push(mkTerr(A,{lo,hi,li,ci:ci++,cells,set,deck,par,area:ad,bx}))}}
@@ -167,6 +173,7 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
    o+=`<path d="${d}" stroke="${col}" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3).toFixed(1)} ${C.T(1).toFixed(1)}" fill="none"/>`}
   o+='</g>';
   // Ablauf, Gefälle, Notüberlauf
+  if(C.t3)o+=C.t3.plan(t,A,col,id);else{// mod:terrasse3 Ablauf/Speier/NÜ und Gefällepfeil zeichnet mod/terrasse3.js (Griffe, Art umschaltbar)
   o+=`<g pointer-events="none">${daSym(t.da,col)}${txt(add(t.da,[.22,-.06]),'DA',1.8,`fill="${col}"`)}`;
   {const far=t.cells.filter(k=>t.deck[k]).map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]);const w=bx[2]-bx[0],h=bx[3]-bx[1],dir=w>=h?[Math.sign((bx[0]+bx[2])/2-t.da[0])||1,0]:[0,Math.sign((bx[1]+bx[3])/2-t.da[1])||1];
    let L=Math.min(3,.6*Math.max(w,h));while(L>.6){const q=add(t.da,mul(dir,L)),k=A.at(q);if(k>=0&&t.deck[k])break;L-=.2}
@@ -174,6 +181,7 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
    t.arrowLine=L>.6?[add(t.da,mul(dir,L)),t.da]:null}
   if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,-.35)),add(add(a,mul(v,.06)),mul(n,.18)),add(add(a,mul(v,-.06)),mul(n,.18))];o+=`<polygon points="${PS(q)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.18)}"/>`+arrow(add(a,mul(n,-.2)),add(a,mul(n,.3)),col)+txt(add(add(a,mul(n,.42)),mul(v,-.05)),'NÜ',2.2,`fill="${col}"`)}
   o+='</g>';
+  }
   // Beschriftung: Name, Fläche, Kote
   {let big=t.deckR[0];for(const r of t.deckR)if((r[2]-r[0])*(r[3]-r[1])>(big[2]-big[0])*(big[3]-big[1]))big=r;let c=[(big[0]+big[2])/2,(big[1]+big[3])/2];
    if(t.arrowLine){const [a,b]=t.arrowLine,u=sub(b,a),L=len(u),v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(c,a),v))),q=add(a,mul(v,s));if(len(sub(c,q))<.9){const n=[-v[1],v[0]],sg=dot(sub(c,q),n)>=0?1:-1,c2=add(q,mul(n,sg*1.0));c=[Math.max(big[0]+.6,Math.min(big[2]-.6,c2[0])),Math.max(big[1]+.4,Math.min(big[3]-.4,c2[1]))]}}

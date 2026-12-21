@@ -167,7 +167,7 @@ C.zkExt=lvId=>{const M=C.M,i=M.levels.findIndex(l=>l.id===lvId),hi=M.levels[i+1]
 const SP=p=>C.W2S(p);
 H.planDraw.push(lv=>{if(C.viewMode!=='plan')return'';const A=A_();if(!A)return'';let o='';
  for(const t of A.terr){if(t.hi.id!==lv)continue;const el=elOf(t);if(!el)continue;const isS=C.sel===el.id;
-  const N=t.nue;if(N){const c=SP(add(N.p,mul(N.n,.05)));o+=`<g data-zknue="${esc(lv)}|${t.ci}" style="cursor:move"><title>Notüberlauf (NÜ) – ziehen: dem Rand entlang verschieben</title><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${isS?6:9}" fill="${isS?'#fff':'transparent'}" stroke="${isS?BLUE:'none'}" stroke-width="1.5"/></g>`}
+  const N=C.t3?null/* mod:terrasse3 Griffe dort */:t.nue;if(N){const c=SP(add(N.p,mul(N.n,.05)));o+=`<g data-zknue="${esc(lv)}|${t.ci}" style="cursor:move"><title>Notüberlauf (NÜ) – ziehen: dem Rand entlang verschieben</title><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${isS?6:9}" fill="${isS?'#fff':'transparent'}" stroke="${isS?BLUE:'none'}" stroke-width="1.5"/></g>`}
   if(!isS||C.blatt)continue;
   const lng={};(t.deckB||[]).forEach((e,i)=>{const k=e.n.join(','),L=len(sub(e.b,e.a));if(!lng[k]||L>lng[k][1])lng[k]=[i,L]});// je Seite ein Mass (an der längsten Kante)
   (t.deckB||[]).forEach((e,i)=>{const L=len(sub(e.b,e.a));if(L<.6)return;const m=mul(add(e.a,e.b),.5),c=SP(m),hz=Math.abs(e.n[1])>.5,db=dbox(t),ext=hz?db[3]-db[1]:db[2]-db[0];

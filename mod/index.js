@@ -101,6 +101,7 @@ import './aussenmass.js';// mod:aussenmass Masse antippen treibt die Wand: Massk
 import './parzelle.js';// mod:parzelle Projektstart über die Parzelle (BAUZENTRO/Projektdaten → geo.admin.ch), Geometer-Höhen ins Gelände, Deckung prüfen
 import './fang2.js';
 import './wandbau2.js';// mod:wandbau2 Putz unabhängig, Haarlinien ohne Überstand/Keile, Öffnung schneidet auch darüberliegende Wände
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './phasen2.js';// mod:phasen2 Phasen: Abbruch macht nicht alles neu, Farben nur im Umbau, Vorlagen mit Symbol, Geschoss darunter/darüber in der Geschossliste
 import './kontext3.js';// mod:kontext3 Minileiste am Element (MV CO RO MM OF AR TR SL AL), kurzes Rechtsklick-Menü, Verschieben mit Abstand, Türwinkel-Griff, Blockrahmen Aussentür, Masse weichen Beschriftungen aus
+import './terrasse3.js';// mod:terrasse3 Brüstung bis Fassade, NÜ gestrichelt, Entwässerung Einlauf/Speier/NÜ (Rechtsklick), Gefällepfeil mit Griffen, Loggia/Terrasse, «AK Dach» frei
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
