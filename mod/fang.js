@@ -94,6 +94,7 @@ H.wsnap.push((p,e)=>{
  const a=dp[dp.length-1],g=C.gs();
  if(F.lock!=null){const u=[Math.cos(F.lock*DEG),Math.sin(F.lock*DEG)];let L=dot(sub(s.p,a),u);if(s.kind!=='pt')L=Math.round(L/g)*g;const q=add(a,mul(u,L));return{p:q,kind:null,fang:true,fk:'lock',lab:'Winkel '+fmA(F.lock)+' gehalten',polar:[a,q]}}
  if(s.kind==='pt')return s;
+ if(C.fang2){const r=C.fang2.richt(a,s,e,p);if(r)return r}// mod:fang2 Richtung bestehender Wände (∥/⟂) vor den festen Schritten
  if(e&&e.altKey||!F.step){return s.fang?s:{...s,fang:true,fk:'frei',lab:'frei'}}
  const {an}=polarDir(a,s.p),st=F.step*DEG;let r=Math.round(an/st)*st;
  if(F.step===90&&Math.abs(an-r)>.14)return s.fang?s:{...s,fang:true,fk:'frei',lab:'frei'};
@@ -367,4 +368,4 @@ H.commands.push((s,q)=>{
  if(/^ausrichten$/.test(s))return fxStart('ausrichten');
 });
 // für Tests und andere Erweiterungen
-C.fang={F,fang,stations,segAt,markRange,opDreh,opSpiegel,opVersatz,opReihe,opTeilen,opStutzen,opAusrichten,addAxis,addHline,get FX(){return FX}};
+C.fang={fxStart,/* mod:fang2 */F,fang,stations,segAt,markRange,opDreh,opSpiegel,opVersatz,opReihe,opTeilen,opStutzen,opAusrichten,addAxis,addHline,get FX(){return FX}};

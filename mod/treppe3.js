@@ -67,10 +67,10 @@ function layout(p){const lv=C.M.cur,tolC=Math.max(.7,px(55));
  const base=near?near.F.u:[1,0],dir=rotv(base,ROTK*Math.PI/2);
  const st=mk([0,0],dir),b=bbox(outl(st)),g=C.gs?C.gs():.01;st.a=sub(p,[(b[0]+b[2])/2,(b[1]+b[3])/2]);st.a=[Math.round(st.a[0]/g)*g,Math.round(st.a[1]/g)*g];
  const pick=snapF(st,Math.max(.3,px(25)));
- return{st,k:pick.length>1?'ecke':pick.length?'wand':'frei'}}
-function place(){if(!PV)return null;const s=PV.st,st=C.mkStair(C.M.cur,s.a,add(s.a,s.dir),s.w);st.a=[...s.a].map(v=>+v.toFixed(5));st.dir=[...s.dir];
+ const r={st,k:pick.length>1?'ecke':pick.length?'wand':'frei'};return C.fang2?C.fang2.trLayout(r,p,outl):r}// mod:fang2 zwischen zwei Wänden: Wandflucht, Breite = Lichtmass − 2 × Fuge
+function place(){if(!PV)return null;const s=PV.st,st=C.mkStair(C.M.cur,s.a,add(s.a,s.dir),s.w);st.a=[...s.a].map(v=>+v.toFixed(5));st.dir=[...s.dir];if(s.bm)st.bm={...s.bm};/* mod:fang2 */
  C.M.stairs.push(st);C.drawPts=[];C.commit();C.select(st.id);const c=C.stairCalc(st);
- C.say(`Treppe ${st.id} gesetzt${PV.k==='ecke'?' – in der Ecke, Fuge '+Math.round(FUGE*100)+' cm zu beiden Wänden':PV.k==='wand'?' – an der Wand, Fuge '+Math.round(FUGE*100)+' cm':''}: ${c.n} Steigungen à ${(c.r*100).toFixed(1)} cm. Nächste Treppe: klicken · Leertaste dreht · Esc beendet.`);return st}
+ C.say(`Treppe ${st.id} gesetzt${PV.k==='zwischen'&&s.bm?' – zwischen zwei Wänden, Breite '+C.fm(st.w)+' m = Lichtmass '+C.fm(s.bm.lm)+' m − 2 × 2 cm':''/* mod:fang2 */}${PV.k==='ecke'?' – in der Ecke, Fuge '+Math.round(FUGE*100)+' cm zu beiden Wänden':PV.k==='wand'?' – an der Wand, Fuge '+Math.round(FUGE*100)+' cm':''}: ${c.n} Steigungen à ${(c.r*100).toFixed(1)} cm. Nächste Treppe: klicken · Leertaste dreht · Esc beendet.`);return st}
 const trOn=()=>C.tool==='treppe'&&inPlan()&&!(C.drawPts&&C.drawPts.length);
 H.move.unshift((e,p)=>{LASTP=p;
  if(RT||AL){rtMove(e,p);return true}
@@ -170,7 +170,7 @@ H.planDraw.push(lv=>{if(!inPlan()||lv!==C.M.cur)return'';let o='';
  if(trOn()&&PV){let s='';try{s=STX.svg?STX.svg(PV.st,true,false):C.stairSvg(PV.st,true,false)}catch(_){s=''}
   s=s.replace(/ data-id="[^"]*"/g,'');const c=C.stairCalc(PV.st),O=outl(PV.st),b=bbox(O),q=SP([(b[0]+b[2])/2,b[3]]);
   o+=`<g data-t3pv="treppe" opacity=".8" pointer-events="none">${s}</g>`;
-  o+=`<g pointer-events="none">${pill([q[0]-60,q[1]-30],`${c.n} × ${(c.r*100).toFixed(1)} cm${PV.k==='ecke'?' · Ecke':PV.k==='wand'?' · an der Wand':''}`,PV.k==='frei'?'#555':BLUE)}</g>`;
+  o+=`<g pointer-events="none">${pill([q[0]-60,q[1]-30],`${c.n} × ${(c.r*100).toFixed(1)} cm${PV.k==='ecke'?' · Ecke':PV.k==='wand'?' · an der Wand':PV.k==='zwischen'?' · zwischen Wänden, b '+C.fm(PV.st.w)/* mod:fang2 */:''}`,PV.k==='frei'?'#555':BLUE)}</g>`;
   if(PV.K)o+=mark(PV.K.X,'')}
  if(C.tool==='bauteil')o+=stzSvg();
  if(RT){const m=RT;if(m.snap&&m.step<3)o+=mark(m.snap.p,m.snap.k);
