@@ -41,7 +41,7 @@ const ic=k=>`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke=
 const V={fx_w:'90',fx_d:'120',fx_n:'3',fx_a:'250',fx_k:false};
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#fxbar')&&t.id in V)V[t.id]=t.type==='checkbox'?t.checked:t.value},true);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.closest&&t.closest('#fxbar')&&t.id in V)V[t.id]=t.type==='checkbox'?t.checked:t.value},true);
-const K3CSS=`#fxbar.k3bar{position:fixed;z-index:1500;background:#fff;border:1px solid #cfd6de;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:3px 4px;display:flex;flex-direction:column;gap:2px;margin:0;user-select:none;width:max-content}
+const K3CSS=`#fxbar.k3bar{position:fixed;z-index:55;/* unter Dialogen (z 60) */background:#fff;border:1px solid #cfd6de;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:3px 4px;display:flex;flex-direction:column;gap:2px;margin:0;user-select:none;width:max-content}
 #fxbar.k3bar .k3r{display:flex;align-items:center;gap:1px}
 #fxbar.k3bar .k3c{display:inline-flex;align-items:center;gap:1px}
 #fxbar.k3bar .k3sep{width:1px;height:18px;background:#e3e6ea;margin:0 3px}

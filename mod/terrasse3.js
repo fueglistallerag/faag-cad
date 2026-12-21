@@ -122,6 +122,7 @@ H.vorCommit.push(()=>{const M=C.M;if(!M||!M.walls)return;const ends=new Map();co
    if(Math.abs(cr(ua,sub(Pb,Pa)))>.004)continue;// gleiche Achse
    const oa=A[ka==='a'?'b':'a'],ob=B[kb==='a'?'b':'a'];if(dot(sub(Pb,Pa),sub(Pa,oa))<=0||dot(sub(Pa,Pb),sub(Pb,ob))<=0)continue;// Lücke zwischen den Enden
    if((ends.get(B.lv+'|'+key(Pb))||0)>1)continue;// freies Ende wird verschoben
+   {const m=[(Pa[0]+Pb[0])/2,(Pa[1]+Pb[1])/2];if(M.walls.some(w=>w!==A&&w!==B&&w.lv===A.lv&&!w.bg&&(()=>{const I=C.infC&&C.infC.get(w.id)||C.info(w);if(!I)return false;const t=dot(sub(m,I.a),I.u),d=cr(I.u,sub(m,I.a));return t>-.01&&t<I.L+.01&&Math.abs(d)<I.T/2+.01})()))continue}// Lücke ist eine anstossende Wand (Ende an fremder Wand) – nicht verbinden
    B[kb]=[Pa[0],Pa[1]];n++}}
  if(n)setTimeout(()=>C.say(`${n===1?'Eine Wand':n+' Wände'} in der Flucht mit kleiner Lücke verbunden – Schichten laufen durch.`),0)});
 
