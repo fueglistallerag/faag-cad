@@ -48,22 +48,22 @@ function dpClosed(P,tol){const n=P.length;if(n<5)return P.slice();let c=[0,0];P.
  let i0=0,d0=-1;P.forEach((q,i)=>{const d=len(sub(q,c));if(d>d0){d0=d;i0=i}});const R=P.slice(i0).concat(P.slice(0,i0));let i1=1,d1=-1;R.forEach((q,i)=>{const d=len(sub(q,R[0]));if(d>d1){d1=d;i1=i}});
  const a=dp(R.slice(0,i1+1),tol),b=dp(R.slice(i1).concat([R[0]]),tol);return a.slice(0,-1).concat(b.slice(0,-1))}
 // Wandflächen (alle Schichtgrenzen) und Raumränder als Fanglinien
-function faceLines(lvIds){const o=[];for(const w of C.M.walls){if(!lvIds.includes(w.lv)||w.arc)continue;const I=C.infC.get(w.id);if(!I||!I.d)continue;for(const d of I.d)o.push({p:C.pt(I,0,d),u:I.u})}
+function faceLines(lvIds,oo){const o=[];for(const w of C.M.walls){if(!lvIds.includes(w.lv)||w.arc)continue;const I=C.infC.get(w.id);if(!I||!I.d)continue;for(const d of (oo?[I.d[0],I.d[I.d.length-1]]/* mod:terrasse3 Terrassenfläche nur an Wandoberflächen (endet an der Fassade, nie unter der Dämmung) */:I.d))o.push({p:C.pt(I,0,d),u:I.u})}
  for(const r of C.M.rooms){if(!lvIds.includes(r.lv))continue;const P=r.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=len(sub(b,a));if(L>.2)o.push({p:a,u:mul(sub(b,a),1/L)})}}return o}
 function isect(l0,l1){const c=cr(l0.u,l1.u);if(Math.abs(c)<.02)return null;const t=cr(sub(l1.p,l0.p),l1.u)/c;return add(l0.p,mul(l0.u,t))}
-function snapLoop(P,lines){const n=P.length;if(n<3)return P;const Ls=[];
+function snapLoop(P,lines,okQ){const n=P.length;if(n<3)return P;const Ls=[];
  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a)),u=mul(sub(b,a),1/(L||1));let best=null,bd=.3;
   if(L>=.15)for(const c of lines){if(Math.abs(cr(u,c.u))>.07)continue;const da=Math.abs(cr(c.u,sub(a,c.p))),db=Math.abs(cr(c.u,sub(b,c.p)));if(da<.15&&db<.15&&da+db<bd){bd=da+db;best=c}}
   Ls.push(best?{p:best.p,u:dot(best.u,u)<0?mul(best.u,-1):best.u}:{p:a,u})}
- const Q=[];for(let i=0;i<n;i++){const l0=Ls[(i-1+n)%n],l1=Ls[i];let x=isect(l0,l1);if(!x||len(sub(x,P[i]))>.35)x=Math.abs(cr(l0.u,l1.u))<.02?add(l1.p,mul(l1.u,dot(sub(P[i],l1.p),l1.u))):P[i];Q.push(x)}
+ const Q=[];for(let i=0;i<n;i++){const l0=Ls[(i-1+n)%n],l1=Ls[i];let x=isect(l0,l1);if(!x||len(sub(x,P[i]))>.35)x=Math.abs(cr(l0.u,l1.u))<.02?add(l1.p,mul(l1.u,dot(sub(P[i],l1.p),l1.u))):P[i];if(okQ&&!okQ(x)){const y=add(l0.p,mul(l0.u,dot(sub(P[i],l0.p),l0.u))),z=add(l1.p,mul(l1.u,dot(sub(P[i],l1.p),l1.u)));let y2=y;for(let r=0;r<.6&&!okQ(y2);r+=.02)y2=add(y,mul(l0.u,-r));x=okQ(y2)?y2:okQ(z)?z:P[i]}/* mod:terrasse3 keine Spitzen aus der Fläche */Q.push(x)}
  return dropColl(Q.filter((q,i)=>len(sub(q,Q[(i+1)%Q.length]))>.004))}
 const area=P=>C.polyArea(P);
 function offLoop(P,d){const n=P.length,sg=area(P)>0?1:-1,o=[];for(let i=0;i<n;i++){const a=P[(i-1+n)%n],b=P[i],c=P[(i+1)%n],u0=nrm(sub(b,a)),u1=nrm(sub(c,b)),n0=[u0[1]*sg,-u0[0]*sg],n1=[u1[1]*sg,-u1[0]*sg];
   let m=nrm(add(n0,n1));const k=dot(m,n0);o.push(add(b,mul(m,d/Math.max(.3,k))))}return o}
 // Polygone, freie Kanten und Absturzhöhen einer Terrasse (am Terrassenobjekt von mod/huelle.js zwischengespeichert)
 function tp(t){if(t._gp)return t._gp;const A=ana();if(!A)return{deck:[],par:[],set:[],free:[]};const lines=faceLines([t.lo.id,t.hi.id]);
- const sm=f=>traceLoops(A,f).map(L=>snapLoop(dpClosed(L,.12),lines)).filter(L=>L.length>=3&&Math.abs(area(L))>.01);
- const g={deck:sm(k=>t.deck[k]),par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,.02));t._gp=g;return g}
+ const linesO=faceLines([t.lo.id,t.hi.id],1),okS=q=>[[0,0],[.03,0],[-.03,0],[0,.03],[0,-.03]].some(d=>{const k=A.at(add(q,d));return k>=0&&t.set[k]}),sm=(f,ls)=>traceLoops(A,f).map(L=>snapLoop(dpClosed(L,.12),ls||lines,ls?okS:null)).filter(L=>L.length>=3&&Math.abs(area(L))>.01);
+ const g={deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,.02));t._gp=g;return g}
 C.gelP=tp;
 function terrain(q){try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g)for(const k of ['neu','gew','urs'])if(g.tp[k]&&g.tp[k].length){const h=C.GEL.hAt(k,q);if(h!=null&&isFinite(h))return h-g.ref}}catch(e){}
  const v=C.M.pruef&&+C.M.pruef.ter;if(v||v===0&&C.M.pruef.ter!=='')return isFinite(v)?v:0;return 0}

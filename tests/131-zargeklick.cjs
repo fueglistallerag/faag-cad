@@ -88,7 +88,7 @@ const {oeffnen}=require('./hilfe.cjs');
  /* ---------- 5. Notüberlauf: «NÜ», Griff verschiebt ihn auf dem Rand ---------- */
  ok(await p.evaluate(()=>/>NÜ<\/text>/.test(document.querySelector('#svg').innerHTML)),'Notüberlauf mit «NÜ» beschriftet');
  const nu0=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return t.nue.p});
- {const q=await ctr('#svg [data-zknue] circle');ok(!!q,'NÜ-Griff im Plan');
+ {const q=await ctr('#svg [data-zknue] circle,#svg [data-t3$="|nue"] circle');ok(!!q,'NÜ-Griff im Plan');/* mod:terrasse3 Griff dort */
   const t=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return{v:t.nue.v}});
   await p.mouse.move(q[0],q[1]);await p.mouse.down();await p.mouse.move(q[0]+t.v[0]*60+20,q[1]-t.v[1]*60+15,{steps:6});await p.mouse.up();await p.waitForTimeout(400)}
  const nu1=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return{p:t.nue.p,on:t.outer.some(e=>{const u=[e.b[0]-e.a[0],e.b[1]-e.a[1]],L=Math.hypot(...u),d=Math.abs(((t.nue.p[0]-e.a[0])*u[1]-(t.nue.p[1]-e.a[1])*u[0])/L),s=((t.nue.p[0]-e.a[0])*u[0]+(t.nue.p[1]-e.a[1])*u[1])/L;return d<.005&&s>-.01&&s<L+.01})}});
