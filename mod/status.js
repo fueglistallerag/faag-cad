@@ -148,7 +148,7 @@ function modeDraw(show){const vw=$('#view');if(!vw)return;if(!MODE){MODE=documen
    if(m==='plan'){menuZu();if(S)S.zuPlan();else zuGrundriss()}else if(m==='3d'){menuZu();if(S)S.zu3d();else setView('d3')}else if(m==='menu')menuAuf();setTimeout(()=>{cubeDraw(true);barSync()},40)})}
  const vm=C.viewMode,on=show&&['plan','schnitt','ansicht','d3'].includes(vm);if(!on){MODE.style.display='none';menuZu();return}
  if(MODE.parentNode!==vw)vw.appendChild(MODE);MODE.style.display='';
- const h=vm==='d3'?'<button type="button" data-m="plan" title="Exakter Plan mit Massen, Stempeln, Druck (Tab)">Plan</button><button type="button" data-m="menu" title="Plan wählen: Grundriss oder Fassade" aria-label="Plan wählen">▾</button>':'<button type="button" data-m="3d" title="Zurück ins 3D – dort zeichnen (Tab)">3D</button>';
+ const h=vm==='d3'?'<button type="button" data-m="plan" title="Exakter Plan mit Massen, Stempeln, Druck (Taste 3)">Plan</button><button type="button" data-m="menu" title="Plan wählen: Grundriss oder Fassade" aria-label="Plan wählen">▾</button>':'<button type="button" data-m="3d" title="Zurück ins 3D – dort zeichnen (Tab)">3D</button>';
  if(MODE.dataset.h!==h){MODE.innerHTML=h;MODE.dataset.h=h}
  if(CUBE){const r=parseFloat(CUBE.style.right)||10,t=parseFloat(CUBE.style.top)||30;MODE.style.right=(r+4)+'px';MODE.style.top=(t+110)+'px';MODE.style.left='auto'}}
 let MENU=null;function menuZu(){if(MENU){MENU.remove();MENU=null}}

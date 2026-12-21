@@ -234,8 +234,8 @@ H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut||C.viewMode!=='schnitt')return'';let h
  const hi=hs.filter(h=>on(h.id));if(hi.length)o+=`<g pointer-events="none" data-s2sel="1">`+hi.map(h=>shape(h,`fill="${BL}" fill-opacity=".12" stroke="${BL}" stroke-width="2"`)).join('')+'</g>';
  o+=buendigGriff(D);return o});
 H.props.push((el,id)=>{if(!id||typeof id!=='string'||!id.startsWith('SDK:'))return'';const M=C.M,k=id.slice(4);
- if(k==='BP'){if(M.cur!==M.levels[0].id)M.cur=M.levels[0].id;return`<p class="ttl">Bodenplatte</p><p class="sub">Stahlbeton ${Math.round(BPD()*100)} cm unter dem ganzen Gebäude, im Schnitt angewählt. Stärke und Dämmung unten:</p>`}
- const lv=C.lvOf(k);if(!lv)return'';if(M.cur!==lv.id)M.cur=lv.id;const top=lv.z+lv.h-C.FA-DK(lv);
+ if(k==='BP'){if(C.viewMode!=='plan'&&M.cur!==M.levels[0].id)M.cur=M.levels[0].id;/* mod:tab5 */return`<p class="ttl">Bodenplatte</p><p class="sub">Stahlbeton ${Math.round(BPD()*100)} cm unter dem ganzen Gebäude, im Schnitt angewählt. Stärke und Dämmung unten:</p>`}
+ const lv=C.lvOf(k);if(!lv)return'';if(C.viewMode!=='plan'&&M.cur!==lv.id)M.cur=lv.id;/* mod:tab5 im Grundriss angewählt: Geschoss bleibt */const top=lv.z+lv.h-C.FA-DK(lv);
  return`<p class="ttl">Decke über ${C.esc(lv.name)}</p><p class="sub">Stahlbeton ${Math.round(DK(lv)*100)} cm, ein Bauteil über das ganze Geschoss – die Wände darunter laufen an. UK ${C.kote?C.kote(top):f2(top)}, OK Rohdecke ${C.kote?C.kote(top+DK(lv)):f2(top+DK(lv))}.</p>`});
 
 /* ================= 7. Wand über Wand ================= */

@@ -49,6 +49,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `hitPick` | `(event)` in `hitId(e)` vor `elementFromPoint` (mod/zargeklick.js: Durchklicken, kleine Elemente zuerst; nicht in HOOKS vorbelegt) | Id oder `undefined` = Kern entscheidet |
 | `secSetup` | `(E, S)` in `elevSetup()` für den Schnitt S (mod/schnitt2.js: `E.tief` Sichttiefe, abgesetzter Schnitt `E.teile`/`E.Dp`/`E.knicke`; nicht in HOOKS vorbelegt) | – (ändert `E`) |
 | `elevTeile` | eine Funktion (kein Array): `(E, run)` in `elevData()`, wenn `E.teile` gesetzt ist; `run(T)` rechnet ein gerades Teilstück (mod/schnitt2.js: zuschneiden und zusammensetzen) | `D` wie `elevData()` |
+| `unterMaus` | `(liste, {cx,cy,p,vm})` in `C.unterMaus(clientX,clientY)`: Bauteile unter der Maus für Tab-Durchschalten (mod/tab5.js; nicht in HOOKS vorbelegt: `C.HOOKS.unterMaus=C.HOOKS.unterMaus\|\|[]`). Einträge `{id,name,umriss?()}` (umriss = SVG in Bildschirmkoordinaten, sonst werden die `[data-id]`-Formen nachgezeichnet) | – (Liste ändern: einfügen, umsortieren) |
 
 Werkzeug: `C.TOOLS.push([id,'Name','Taste','<svg-pfad>']); C.toolsUI();` – Taste wird automatisch belegt.
 

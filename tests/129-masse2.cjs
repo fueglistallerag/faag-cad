@@ -21,8 +21,8 @@ try{
  let r=await m2();ok(r['w:1']==='5.97'&&r['w:-1']==='3.57','Hilfsmasse beidseitig bis Rohbau innen der Nachbarwände '+JSON.stringify(r));
  ok(await ev(()=>!document.querySelector('#svg [data-ed="wgp"],#svg [data-ed="wgm"]')),'keine doppelten Masse des Kerns');
  await p.screenshot({path:'/tmp/cadtest-m2-hilfs.png'});
- await p.keyboard.press('Tab');await p.waitForTimeout(150);r=await m2();
- ok(r['w:1']==='6.20'&&r['w:-1']==='3.80'&&await ev(()=>CAD.viewMode==='plan'),'Tab: bis Achse (bleibt im Grundriss) '+JSON.stringify(r));
+ await klick('#svg [data-m2pt="w:1"]');r=await m2();// mod:tab5: Tab bei gewählter Wand = Kette, Bezug über den Masspunkt
+ ok(r['w:1']==='6.20'&&r['w:-1']==='3.80'&&await ev(()=>CAD.viewMode==='plan'),'Masspunkt antippen: bis Achse (bleibt im Grundriss) '+JSON.stringify(r));
  await klick('#svg [data-m2pt="w:1"]');r=await m2();ok(r['w:1']==='6.30⁵'&&/aussen/.test(await ans()),'Masspunkt antippen: bis aussen '+JSON.stringify(r));
  await klick('#svg [data-m2pt="w:1"]');ok(await ev(()=>CAD.masse2.MODE==='roh'),'wieder Rohbau innen');
  await klick('#svg [data-m2ed="w:-1"]');await tippe('3.00');

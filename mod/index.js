@@ -112,3 +112,4 @@ import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzell
 import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone
 import './fassade4.js';// mod:fassade4 Fassade nur sichtbare Aussenhülle (Verdeckung, Innenwände/Treppen weg), Alles zeigen nur Sichtbares
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './tab5.js';// mod:tab5 Tab wie Revit: Wandkette, Durchschalten übereinanderliegender Bauteile (C.unterMaus, HOOKS.unterMaus), Tab nicht mehr 3D

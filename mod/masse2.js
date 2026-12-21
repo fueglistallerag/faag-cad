@@ -41,7 +41,7 @@ document.addEventListener('pointerup',()=>{if(NACH){const t=NACH;NACH=null;setTi
 // Modus: roh = raumseitige Rohbau-Oberfläche (Fläche zum Element hin), achse, aussen = Fläche auf der anderen Seite
 const MODES=['roh','achse','aussen'],MN={roh:'Rohbau innen',achse:'Achse',aussen:'aussen'};
 let MODE='roh';
-function cycleMode(){MODE=MODES[(MODES.indexOf(MODE)+1)%3];C.renderPlan();C.say('Hilfsmasse bis: '+MN[MODE]+' (Tab oder Masspunkt antippen wechselt).')}
+function cycleMode(){MODE=MODES[(MODES.indexOf(MODE)+1)%3];C.renderPlan();C.say('Hilfsmasse bis: '+MN[MODE]+' (Masspunkt antippen wechselt).')}// mod:tab5 Tab bei Wand = Kette
 // Strecke einer Wandfläche (an den Ecken gestutzt)
 function faceSeg(w,side){const I=info(w),n=I.ly.length,E=C.J&&C.J.get(w.id);const li=side>0?0:n-1,sd=side>0?0:1,d=side>0?I.d[0]:I.d[n];
  let s0=0,s1=I.L;if(E&&E[0]&&E[0].lay&&E[1]&&E[1].lay&&E[0].lay[li]){s0=E[0].lay[li][sd];s1=E[1].lay[li][sd]}return{a:C.pt(I,s0,d),b:C.pt(I,s1,d),d,s0,s1}}
