@@ -8,7 +8,7 @@ const near=(a,b,e=2e-3)=>Math.abs(a-b)<e;
 try{
  const box=await p.locator('#svg').boundingBox();
  const ev=(f,a)=>p.evaluate(f,a);
- const S=async(x,y)=>{const q=await ev(([x,y])=>CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+ const S=async(x,y)=>{const q=await ev(([x,y])=>{const r=CAD.svg.getBoundingClientRect(),s=CAD.W2S([x,y]);return[r.left+s[0],r.top+s[1]]},[x,y]);return q};// mod:ug6 Lage der Zeichnung frisch (linke Spalte wird beim Werkzeug Wand breiter)
  const view=(cx,cy,s)=>ev(([cx,cy,s])=>{CAD.pv.cx=cx;CAD.pv.cy=cy;CAD.pv.s=s;CAD.renderPlan()},[cx,cy,s]);
  const klick=async sel=>{const b=await p.locator(sel).first().boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);await p.waitForTimeout(150)};
  const tippe=async v=>{await p.keyboard.press('Control+A');await p.keyboard.type(String(v));await p.keyboard.press('Enter');await p.waitForTimeout(250)};

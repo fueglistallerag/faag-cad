@@ -5,7 +5,7 @@ const ok=(c,t)=>{if(!c)throw new Error('FEHLT: '+t);console.log('ok',t)};
 try{
  const box=await p.locator('#svg').boundingBox();
  const view=async(x,y,s)=>{await p.evaluate(([x,y,s])=>{__cad.pv.cx=x;__cad.pv.cy=y;__cad.pv.s=s;__cad.renderPlan()},[x,y,s]);await p.waitForTimeout(100)};
- const S=async(x,y)=>{const q=await p.evaluate(([x,y])=>__cad.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+ const S=async(x,y)=>p.evaluate(([x,y])=>{const r=document.querySelector('#svg').getBoundingClientRect(),q=__cad.W2S([x,y]);return[r.left+q[0],r.top+q[1]]},[x,y]);// mod:ug6 Lage der Zeichnung frisch (linke Spalte wird beim Werkzeug Wand breiter)
  const menu=()=>p.evaluate(()=>{const m=document.querySelector('#kxMenu');return m?m.innerText:''});
  const pick=async t=>{await p.locator('#kxMenu .it',{hasText:t}).first().click();await p.waitForTimeout(150)};
  const rclick=async(x,y)=>{await p.mouse.click(...await S(x,y),{button:'right'});await p.waitForTimeout(150)};

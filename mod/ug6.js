@@ -10,7 +10,7 @@
 //    (Deckenstirn) wird als durchgezogene Linie gezeichnet. Die Terrassenprüfung (mod/gelaender.js) bekommt dieselben drei Knöpfe.
 // 5. Massketten: dieselbe automatische Kette nur einmal; eine automatische Kette, die eine eigene Kette (Mass-Werkzeug) wiederholt,
 //    fällt weg. (Teilmasse aus gerundeten Punkten, Gesamtmass ohne zweites fast gleiches: im Kern/mod/masse3.js.)
-// 6. Linkes Feld «Wand zusammenstellen» breiter (ohne Umbruch), legt sich etwas über den Planrand; Plan und Spalten bleiben, wo sie sind.
+// 6. Linke Spalte breiter, solange «Wand zusammenstellen» offen ist (ohne Umbruch); die Zeichnung bleibt dabei am Bildschirm stehen.
 const C=window.CAD,H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
@@ -21,11 +21,19 @@ H.planPost=H.planPost||[];H.planUnder=H.planUnder||[];
 /* ================= 6. Linke Spalte breiter (Wand zusammenstellen) ================= */
 {const st=document.createElement('style');st.textContent=
  /* nur solange «Wand zusammenstellen» offen ist (Werkzeug Wand oder Wand gewählt), sonst bleibt die Spalte schmal */
- /* nur solange «Wand zusammenstellen» offen ist: das Feld legt sich etwas über den Planrand (Plan und Spalten bleiben, nichts springt) */
- '#pb.kzon:has(#topt .bk){overflow:visible;z-index:7}#pb.kzon:has(#topt .bk) #kzCtx{position:relative;width:222px;box-sizing:border-box;background:var(--panel,#fff);padding:0 10px 8px 0;border-radius:0 0 10px 0;box-shadow:4px 3px 8px -4px rgba(0,0,0,.18)}'+
+ /* nur solange «Wand zusammenstellen» offen ist (Werkzeug Wand oder Wand gewählt); kein Menü über dem Plan (Test 133) */
+ 'html body.ug6breit #app{grid-template-columns:236px minmax(0,1fr) var(--sw,250px)!important}'+
  '#ug6bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #cfd6de;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:6px 8px 6px 12px;font-size:12.5px;color:#333;white-space:nowrap}'+
  '#ug6bar button{font:inherit;font-size:12.5px;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;background:var(--akzent,#0a84ff);color:#fff}#ug6bar button.sek{background:#fff;color:var(--akzent,#0a84ff);border:1px solid #cfd6de}';
  document.head.appendChild(st)}
+
+// Die Ansicht rückt im selben Augenblick nach (wie mod/oberflaeche.js bei der rechten Spalte): die Zeichnung bleibt am Bildschirm stehen
+function breit(){const on=!!document.querySelector('#pb.kzon #topt .bk'),B=document.body;if(B.classList.contains('ug6breit')===on)return;
+ const v=$('#view'),r0=v&&v.getBoundingClientRect();B.classList.toggle('ug6breit',on);const r1=v&&v.getBoundingClientRect();
+ const pv=C.pv;if(!r0||!r1||!pv||!pv.s||C.viewMode!=='plan')return;const dx=(r1.left-r0.left)+(r1.width-r0.width)/2;if(Math.abs(dx)<.5)return;
+ const A=[pv.cx,pv.cy],a=C.W2S(A),ex=C.W2S([A[0]+1,A[1]]),ey=C.W2S([A[0],A[1]+1]),j=[[ex[0]-a[0],ey[0]-a[0]],[ex[1]-a[1],ey[1]-a[1]]],det=j[0][0]*j[1][1]-j[0][1]*j[1][0];if(Math.abs(det)<1e-9)return;
+ pv.cx+=(j[1][1]*dx)/det;pv.cy+=(-j[1][0]*dx)/det;C.renderPlan()}
+H.start.push(()=>{const pb=$('#pb');if(pb)new MutationObserver(breit).observe(pb,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});breit()});
 
 /* ================= 1. Leeres Untergeschoss ================= */
 const wallsOf=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.bg);
