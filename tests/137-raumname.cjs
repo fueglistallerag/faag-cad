@@ -17,20 +17,20 @@ await setze('bett90',3,2);ok(await ev(()=>CAD.M.rooms.some(r=>r.lv==='EG'&&r.nam
 await p.keyboard.press('Escape');
 await p.click('#dmenu');await p.click('#dmenuL [data-dm="neu-leer"]');await W(400);
 await ev(s0=>{CAD.pv.cx=19;CAD.pv.cy=3.4;CAD.pv.s=s0;CAD.renderPlan()},s0);await W();
-// 1. Raum zeichnen, Dusche + Lavabo + WC → «Dusche»
+// 1. Raum zeichnen, Dusche + Lavabo + WC → «DU/WC»
 await zeichneRaum([14,0],[16.4,2.4]);
 let r=await raumBei(15.2,1.2);ok(r&&/^Zimmer \d+$|^Raum \?$/.test(r.name),'Raum gezeichnet: '+JSON.stringify(r));
 let e=await setze('dusche',14.5,.5);ok(e&&e.s==='dusche','Dusche gesetzt');
 r=await raumBei(15.2,1.2);ok(r.name==='Dusche'&&r.nutz==='Bad/WC','nur Dusche → «Dusche», Nutzung Bad/WC: '+r.name+' / '+r.nutz);
 e=await setze('lavabo',15.9,2.1);ok(e&&e.s==='lavabo','Lavabo gesetzt');
 const wc=await setze('wc',15.9,.5);ok(wc&&wc.s==='wc','WC gesetzt (an der Wand)');
-r=await raumBei(15.2,1.2);ok(r.name==='Dusche','Dusche + Lavabo + WC → «Dusche»: '+r.name);
-ok(await ev(id=>{const t=document.querySelector(`#svg [data-tx="r:${id}:name"]`);return t&&t.textContent},r.id)==='Dusche','Stempel zeigt «Dusche»');
+r=await raumBei(15.2,1.2);ok(r.name==='DU/WC','Dusche + Lavabo + WC → «DU/WC» (Christian 21.12.2026): '+r.name);
+ok(await ev(id=>{const t=document.querySelector(`#svg [data-tx="r:${id}:name"]`);return t&&t.textContent},r.id)==='DU/WC','Stempel zeigt «DU/WC»');
 ok(await ev(id=>CAD.bwd(CAD.findAny(id))[0],r.id)==='Platten','Bodenbelag folgt: Platten');
 // Wanne dazu → «Bad», wieder weg → «Dusche»
 const wa=await setze('wanne',14.9,2.0);r=await raumBei(15.2,1.2);ok(r.name==='Bad','mit Wanne → «Bad»: '+r.name);
 await ev(id=>{CAD.select(id)},wa.id);await p.keyboard.press('Shift+Delete');await W(300);
-r=await raumBei(15.2,1.2);ok(r.name==='Dusche','Wanne gelöscht → wieder «Dusche»: '+r.name);
+r=await raumBei(15.2,1.2);ok(r.name==='DU/WC','Wanne gelöscht → wieder «DU/WC»: '+r.name);
 
 // 2. WC in die Wand schieben: gegen die Wand ziehen
 await p.keyboard.press('Escape');await p.click('[data-t="sel"]').catch(()=>{});await W(100);
@@ -41,7 +41,7 @@ let t=await ev(id=>CAD.raumname.einTiefe(CAD.findAny(id)),wc.id);
 ok(Math.abs(t-.15)<.005,'WC gegen die Wand gezogen → Spülkasten 15 cm in der Wand: '+t);
 ok(await ev(id=>{const g=[...document.querySelectorAll('#svg [data-sym="wc"] path')];return g.filter(x=>x.getAttribute('stroke-dasharray')).length>=2},wc.id),'Teil in der Wand gestrichelt');
 await ev(id=>{CAD.sel=id;CAD.pv.cx=15.9;CAD.pv.cy=.6;CAD.pv.s=260;CAD.refresh()},wc.id);await W(300);await p.screenshot({path:'/tmp/raumname-wc.png'});
-r=await raumBei(15.2,1.2);ok(r.name==='Dusche','WC in der Wand zählt weiter zum Raum: '+r.name);
+r=await raumBei(15.2,1.2);ok(r.name==='DU/WC','WC in der Wand zählt weiter zum Raum: '+r.name);
 // Rechtsklick-Eintrag «Vor die Wand»
 const ct=await ev(id=>CAD.HOOKS.ctx.flatMap(f=>{try{return f(id)||[]}catch(e){return[]}}).map(x=>x.t),wc.id);
 ok(ct.includes('Vor die Wand'),'Rechtsklick bietet «Vor die Wand»');

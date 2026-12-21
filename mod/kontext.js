@@ -118,7 +118,8 @@ function cloneIds(ids){const out=[],bgMap={};
 
 /* ---------- Modi: Verschieben, Drehen, Bogen ---------- */
 function setSel(ids){C.hl=new Set(ids.filter(exists));C.sel=null;if(C.hl.size===1){C.sel=[...C.hl][0];C.hl.clear()}C.refresh()}
-function startMove(ids,p0,copy){if(C.tool!=='sel')C.setTool('sel');ids=expand(ids);
+function startMove(ids,p0,copy){if(C.schieben6&&C.schieben6.start(ids,p0,copy))return;// mod:schieben6 Basispunkt/Zielpunkt mit Fang, Anschlüsse bleiben
+ if(C.tool!=='sel')C.setTool('sel');ids=expand(ids);
  if(ids.length===1&&C.kindOf(ids[0])==='open'){const o=C.findAny(ids[0]);startOpenDrag(null,p0,o,false,true);C.say('Fenster/Tür der Wand entlang verschieben: klicken setzt, Esc bricht ab. Über eine andere Wand fahren = dorthin.');return}
  const sp=C.snapPoint(p0,{ends:true,faces:true}).p;MODE={k:'mov',ids,S:snapOf(ids),p0:sp,copy,d:[0,0]};LIVE.p=p0;LIVE.txt='';
  C.say((copy?'Kopie':'Verschieben')+': Richtung mit der Maus zeigen, Abstand tippen «1.20» + Enter (oder «x y»). Klick setzt ab, Esc bricht ab.'/* mod:kontext3 */);C.renderPlan()}

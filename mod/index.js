@@ -121,4 +121,5 @@ import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Boge
 import './tab5.js';// mod:tab5 Tab wie Revit: Wandkette, Durchschalten übereinanderliegender Bauteile (C.unterMaus, HOOKS.unterMaus), Tab nicht mehr 3D
 import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsklick Wand/Grenze «Als Projektnorden»: Modell, Parzelle, Unterlagen drehen gemeinsam, LV95 bleibt
 import './fensterplan.js';// mod:fensterplan Fensterplan automatisch: Ansicht je Typ, nur Fenster im 3D je Geschoss, Fensterliste nach Typ, fertiges Planblatt
+import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
