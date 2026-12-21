@@ -117,6 +117,11 @@ H.elevData.push(({E,cuts,ivCut})=>{if(!E||!E.cut)return;const M=C.M;
    segs.sort((a,b)=>a[0]-b[0]);let u=c.u0;const orig=Object.assign({},c);
    for(const [u0,u1,db] of segs){if(u0>u+1e-3)neu.push(Object.assign({},orig,{u0:u,u1:u0}));neu.push(Object.assign({},orig,{u0,u1,z0:zO-db,dfeld:1}));u=u1}
    if(u<orig.u1-1e-3)neu.push(Object.assign({},orig,{u0:u,u1:orig.u1}));c.u1=c.u0;c.z1=c.z0;c.weg=1}
+  // Wände enden unter der Rohdecke des Feldes darüber (dickeres Feld = Wand kürzer)
+  for(const c of cuts){if(c.weg||c.dfeld||Math.abs(c.z1-(zO-d0))>1e-3||c.z1-c.z0<.5)continue;
+   for(const x of ivs){if(Math.abs(x.db-d0)<1e-4)continue;const u0=Math.max(c.u0,x.iv[0]),u1=Math.min(c.u1,x.iv[1]);if(u1-u0<1e-3)continue;
+    const orig=Object.assign({},c);if(u0>c.u0+1e-3)neu.push(Object.assign({},orig,{u1:u0}));if(u1<c.u1-1e-3)neu.push(Object.assign({},orig,{u0:u1}));
+    neu.push(Object.assign({},orig,{u0,u1,z1:zO-x.db,dfeld:1}));c.weg=1;break}}
   for(let i=cuts.length-1;i>=0;i--)if(cuts[i].weg)cuts.splice(i,1);cuts.push(...neu)}});
 
 /* ---------- Statusleiste: Knopf «Decken» ---------- */

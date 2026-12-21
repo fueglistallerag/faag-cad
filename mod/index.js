@@ -109,3 +109,4 @@ import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Variante
 import './grundlagen.js';// mod:grundlagen Register Grundlagen: Geschosshöhen, Koten OK FB, Decke je Geschoss, Bodenplatte, Fundation; Bürostandards; Tür-/Fensterliste unter Import/Export
 import './buerotypen.js';// mod:buerotypen 22 Bürotypen aus 617/597 (Steildach PV, Flachdach, Terrasse, Balkon, Aussenwände, Bodenplatten), Schraffur nach Bürolegende
 import './decken.js';// mod:decken Geschossdecken wie Ingenieurplan: Statusleiste «Decken», Felder mit Stärke (eintippen), Begrenzung von Hand, Feld teilen, Schnitt je Feld
+import './handauto.js';// mod:handauto automatische Bauteile von Hand: Brüstungshöhe der Terrasse per Griff im Schnitt/in der Fassade, Rechtsklick zurück auf automatisch

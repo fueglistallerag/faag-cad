@@ -31,7 +31,7 @@ let CACHE={sig:null,A:null};
 function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+M.open.length+'|'+M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
  for(const w of M.walls)h+=w.a[0]*1.3+w.a[1]*1.7+w.b[0]*2.9+w.b[1]*3.1+w.type.length+(w.lv.length*7);for(const r of M.rooms)for(const q of r.poly)h+=q[0]*.7+q[1]*1.1;for(const o of M.open)h+=o.t*5+o.w*3;
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
- return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext]))}/* mod:zargeklick ext */
+ return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
  const P=M.levels.map(l=>parts(l.id)),all=P.flat();if(!all.length){CACHE={sig:sg,A:null};return null}
  const xs=axis(all.flatMap(o=>o.p.map(q=>q[0]))),ys=axis(all.flatMap(o=>o.p.map(q=>q[1]))),nx=xs.length-1,ny=ys.length-1,N=nx*ny;
@@ -88,7 +88,7 @@ function bnd(A,f){const {nx,ny,xs,ys,K}=A,H=new Map(),V=new Map(),put=(m,key,s0,
  return o}
 const TS=lvId=>Object.assign({},TD,(C.M.terrasse||[]).find(e=>e.lv===lvId)||{});
 function mkTerr(A,t){const s=TS(t.hi.id),dk=+t.lo.db||.28,zOG=t.hi.z;let ok,zd;if(s.tief){ok=zOG-(+s.abs||0);zd=ok-(+s.auf||.3)}else{zd=zOG-C.FA;ok=zd+(+s.auf||.3)}
- const zp=s.rand==='bruestung'?ok+1:ok+.15;Object.assign(t,{s,ok,zd,zu:zd-dk,zp,zg:ok+1,zOG});
+ const zp=ok+(s.hp!=null&&isFinite(+s.hp)?+s.hp:s.rand==='bruestung'?1:.15)/* mod:handauto Höhe von Hand */;Object.assign(t,{s,ok,zd,zu:zd-dk,zp,zg:ok+1,zOG});
  t.deckR=rects(A,k=>t.deck[k]);t.parR=rects(A,k=>t.par[k]);t.outer=bnd(A,k=>t.set[k]).filter(e=>{const m=mul(add(e.a,e.b),.5),q=A.at(add(m,mul(e.n,.02)));return q<0||!A.IN[t.li][q]});
  t.deckB=bnd(A,k=>t.deck[k]);
  // Dachwasserablauf: Deckzelle am weitesten weg vom oberen Geschoss, 35 cm von den Rändern

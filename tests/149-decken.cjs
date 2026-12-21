@@ -32,6 +32,7 @@ ok(await ev(id=>Math.abs(CAD.M.dfeld.find(f=>f.id===id).db-.25)<1e-9,rechts),'re
 await p.click('[data-pb="s:A"]');await W(400);
 const sc=await ev(()=>{const lv=CAD.lvOf('EG'),zO=lv.z+lv.h-CAD.FA;return CAD.elevData().cuts.filter(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zO)<1e-3).map(c=>Math.round((c.z1-c.z0)*100))});
 ok(sc.includes(25)&&sc.includes(32),'Schnitt: Decke je Feld 32 und 25 cm '+JSON.stringify([...new Set(sc)]));
+ok(await ev(()=>{const lv=CAD.lvOf('EG'),zO=lv.z+lv.h-CAD.FA;const w=CAD.elevData().cuts.filter(c=>c.mat!=='beton'||c.z1-c.z0>.5).filter(c=>c.z1-c.z0>.5&&c.z0<lv.z+.5&&c.z1>lv.z+2);return w.some(c=>Math.abs(c.z1-(zO-.25))<1e-3)&&w.some(c=>Math.abs(c.z1-(zO-.32))<1e-3)}),'Schnitt: Wände enden unter der Rohdecke ihres Feldes');
 await p.click('[data-pb="g:EG"]').catch(()=>ev(()=>window.__cad.setView('plan')));await W(300);
 // zurück auf automatisch
 await ev(id=>CAD.select(id),rechts);await W(100);await p.click('#props [data-dfa="auto"]');await W(200);
