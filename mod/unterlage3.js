@@ -396,7 +396,7 @@ function startNoetig(){if(STARTZWANG)return true;if(STARTWEG||!C.M||C.viewMode!=
 function startZeigen(){let d=$('#ul3start');if(!startNoetig()){if(d)d.remove();return}
  const p=C.pkGet?C.pkGet():{},adr=[p.adresse,p.gemeinde].filter(Boolean).join(' '),b=basis(),geo=geoOk();
  const h=`<div class="hd"><b>Basis für das Projekt</b><button type="button" data-ul3s="zu" title="Später (bleibt unter Gelände › Start)">×</button></div>
-<ol><li class="${geo?'ok':''}"><span>Lage / Adresse → amtliche Vermessung</span><div class="r"><input id="ul3adr" type="text" placeholder="Musterstrasse 5, 1234 Musterhausen" value="${esc(adr)}"><button type="button" data-ul3s="adr">Laden</button></div></li>
+<ol>${C.parzelle&&C.parzelle.startLi?C.parzelle.startLi(geo,adr)/* mod:parzelle Parzelle statt Adresse */:`<li class="${geo?'ok':''}"><span>Lage / Adresse → amtliche Vermessung</span><div class="r"><input id="ul3adr" type="text" placeholder="Musterstrasse 5, 1234 Musterhausen" value="${esc(adr)}"><button type="button" data-ul3s="adr">Laden</button></div></li>`}
 <li class="${alle().some(u=>u.g3)?'ok':''}"><button type="button" class="go" data-ul3s="geo">Geometerplan (DWG/DXF) laden</button></li>
 <li class="${C.M.ul3a?'ok':''}"><button type="button" data-ul3s="aus" ${b?'':'disabled'}>An Linie ausrichten</button> <small>Linie im Plan, dann Wand oder waagrecht</small></li></ol><small>Danach zeichnen.</small>`;
  if(!d){d=document.createElement('div');d.id='ul3start';($('#plan')||document.body).appendChild(d);d.addEventListener('pointerdown',e=>e.stopPropagation())}
