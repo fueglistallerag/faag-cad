@@ -11,7 +11,7 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ---------- Register und Gruppen ---------- */
-const TABS=['Zeichnen','Ändern','Beschriften','Import/Export','Zusammenarbeit mit Externen','Gelände'];// Import und Export ein Register (Christian 19.12.2026)
+const TABS=['Zeichnen','Ändern','Beschriften','Import/Export','Zusammenarbeit mit Externen','Gelände','Grundlagen'];// mod:grundlagen hinten angehängt (Nummern der übrigen bleiben)// Import und Export ein Register (Christian 19.12.2026)
 // mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
 const TABN={'Einfügen':'Import/Export','Ausgabe':'Import/Export','Import':'Import/Export','Export':'Import/Export','Ansicht':'Beschriften'};// mod:aufr Register «Ansicht» aufgelöst (Ansichten: Würfel/Statusleiste; Schnittlinie, Detail → Beschriften)
 // mod:register alte Registernamen der Erweiterungen
@@ -20,7 +20,7 @@ const EXT='Zusammenarbeit mit Externen';
 const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
  'Beschriften':['Bemassung','Raster','Planinhalt','Erzeugen','Revision','Darstellung','Listen'],// mod:aufr Erzeugen (Schnittlinie, Detail) aus dem Register Ansicht
  
- 'Import/Export':['Unterlagen','Modelle','Aufnahme','Gelände','Hersteller','Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen']};// mod:register
+ 'Import/Export':['Unterlagen','Modelle','Aufnahme','Gelände','Hersteller','Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen'],'Grundlagen':['Projekt','Bauteile']};// mod:register
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
 const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Räume'],bogen:['Zeichnen','Wände und Räume'],ff:['Zeichnen','Wände und Räume'],
  fenster:['Zeichnen','Öffnungen'],tuer:['Zeichnen','Öffnungen'],treppe:['Zeichnen','Bauteile'],bauteil:['Zeichnen','Bauteile'],

@@ -23,7 +23,8 @@ const LWN={fein:.13,mittel:.25,dick:.35};const lwOf=l=>l[4]||(fnOf(l)==='trag'?'
 const CAT={wand:'Wände',decke:'Decken',dach:'Dächer',unter:'Untersichten'};
 const GR={aussen:'Aussen',innen:'Innen',leicht:'Leicht',holz:'Holz',decke:'Geschossdecke',boden:'Bodenplatte / Fundament',balkon:'Balkon',flach:'Flachdach',steil:'Steildach',unter:'Untersicht'};
 const GRS={wand:['aussen','innen','leicht','holz'],decke:['decke','boden','balkon'],dach:['flach','steil'],unter:['unter']};
-const A12=[['holz',.02,'Bodenbelag','aufbau'],['ub',.06,'Unterlagsboden','aufbau'],['daemm',.02,'Trittschalldämmung','aufbau'],['daemm',.02,'Wärmedämmung','aufbau']];
+// Bodenaufbau Bürostandard (Christian 21.12.2026): 2 WD + 2 TS + 5.5 UB Anhydrit + 1.5 Platten/Parkett = 11 cm
+const A11=[['holz',.015,'Bodenbelag (Platten / Parkett)','aufbau'],['ub',.055,'Unterlagsboden Anhydrit','aufbau'],['daemm',.02,'Trittschalldämmung','aufbau'],['daemm',.02,'Wärmedämmung','aufbau']],A12=A11;
 const W=(k,gr,kurz,name,ly,putz)=>({k,cat:'wand',gr,kurz,name,ly,putz:putz||[.01,.01]});
 const D=(k,gr,kurz,name,ly)=>({k,cat:'decke',gr,kurz,name,ly});
 const BS=t=>W('IB'+String(t*1000).replace(/0$/,''),'innen','IW '+cm1(t),'Innenwand Backstein '+cm1(t),[['mauer',t,'Backstein']]);
@@ -51,12 +52,15 @@ const BUILTIN=[
  W('HIW12','holz','HIW 12','Holzinnenwand 12',[['andere',.015,'Gipsfaserplatte'],['install',.09,'Holzständer 9 / Dämmung'],['andere',.015,'Gipsfaserplatte']],[0,0]),
  W('HDS','holz','3S 2.7','Dreischichtplatte 2.7',[['holz',.027,'Dreischichtplatte','trag']],[0,0]),
  W('HWP','holz','HWP 5','Holzwerkstoffplatte 5',[['holzw',.05,'Holzwerkstoffplatte','trag']],[0,0]),
- // Decken (von oben nach unten); B20…B30 = bisherige Deckentypen (Beton 20–30 + Bodenaufbau 12)
- D('D28S','decke','DE 54','Decke Schichtex 14 / Beton 28 / Bodenaufbau 12',[...A12,['beton',.28,'Stahlbeton'],['daemm',.14,'Schichtex (unten)']]),
- D('D28','decke','DE 40','Decke Beton 28 / Bodenaufbau 12',[...A12,['beton',.28,'Stahlbeton']]),
+ // Decken (von oben nach unten). Bürostandard (Christian 21.12.2026): über normalen Geschossen Beton 28, über Tiefgarage 35,
+ // Bodenaufbau 11; Bodenplatte 25, Dämmung darunter nach Energienachweis. B20…B30 = bisherige Deckentypen (Schlüssel bleiben).
+ D('D28','decke','DE 39','Decke Beton 28 / Bodenaufbau 11 (Bürostandard)',[...A11,['beton',.28,'Stahlbeton']]),
+ D('D35','decke','DE 46 TG','Decke über Tiefgarage Beton 35 / Bodenaufbau 11 (Bürostandard)',[...A11,['beton',.35,'Stahlbeton']]),
+ D('D28S','decke','DE 53','Decke Schichtex 14 / Beton 28 / Bodenaufbau 11',[...A11,['beton',.28,'Stahlbeton'],['daemm',.14,'Schichtex (unten)']]),
  D('DUG','decke','DE UG-EG','Decke UG–EG Schichtex 10 / BE 55 / Aufbau 24',[['holz',.02,'Bodenbelag','aufbau'],['ub',.08,'Unterlagsboden','aufbau'],['daemm',.04,'Trittschalldämmung','aufbau'],['daemm',.10,'Wärmedämmung','aufbau'],['beton',.55,'Stahlbeton'],['daemm',.10,'Schichtex (unten)']]),
- ...[.20,.22,.25,.30].map(t=>D('B'+Math.round(t*100),'decke','DE '+Math.round(t*100+12),'Decke Beton '+Math.round(t*100)+' / Bodenaufbau 12',[...A12,['beton',t,'Stahlbeton']])),
+ ...[.20,.22,.25,.30].map(t=>D('B'+Math.round(t*100),'decke','DE '+Math.round(t*100+11),'Decke Beton '+Math.round(t*100)+' / Bodenaufbau 11',[...A11,['beton',t,'Stahlbeton']])),
  D('DBK','balkon','BK 28','Balkonplatte Beton 28',[['beton',.28,'Stahlbeton']]),
+ D('BP25','boden','BP 25','Bodenplatte Beton 25 / Dämmung nach Energienachweis (Bürostandard)',[['beton',.25,'Bodenplatte Beton'],['daemm',.12,'XPS unten (nach Energienachweis)']]),
  D('DFU','boden','BP 48','Fundament XPS 20 / BE 25 / ZU 3',[['ub',.03,'Zementüberzug (ZU)','aufbau'],['beton',.25,'Bodenplatte Beton'],['daemm',.20,'XPS (unten)']]),
  // Dächer (von oben nach unten)
  {k:'DAG',cat:'dach',gr:'flach',kurz:'FD 78.5','name':'Flachdach Beton 35 / PIR 30 / ext. Begrünung 12',ly:[['substrat',.12,'Extensive Begrünung','aufbau'],['abd',.01,'Abdichtung 2-lagig'],['daemm',.30,'PIR'],['abd',.005,'Dampfsperre'],['beton',.35,'Stahlbeton']]},
@@ -78,7 +82,7 @@ const get=k=>all()[k];
 const sumT=d=>d.ly.reduce((s,l)=>s+(+l[1]||0),0);
 const tragI=d=>{let i=d.ly.findIndex(l=>fnOf(l)==='trag');if(i<0){let b=-1;d.ly.forEach((l,j)=>{if(l[1]>b){b=l[1];i=j}})}return i};
 const parts=d=>{const i=tragI(d);return{oben:d.ly.slice(0,i),trag:d.ly[i]||['beton',.2],unten:d.ly.slice(i+1)}};
-const toWT=d=>({name:d.name,kurz:d.kurz,layers:d.ly.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]]]),putz:(d.putz||[0,0]).slice(),gr:d.gr,ty:1,...(d.ly.some(l=>l[0]==='daemm')||d.gr!=='aussen'?{}:{aw:true})});
+const toWT=d=>({name:d.name,kurz:d.kurz,layers:d.ly.map(l=>l[5]?[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]]:[l[0],+l[1],l[2]||C.MATNAME[l[0]]])/* mod:buerotypen l[5] = Schraffur der Bürolegende (xps, eps, pir …) */,putz:(d.putz||[0,0]).slice(),gr:d.gr,ty:1,...(d.ly.some(l=>l[0]==='daemm')||d.gr!=='aussen'?{}:{aw:true})});
 
 /* ---------- Anwenden ---------- */
 let SIG='',PKEYS=new Set();
@@ -129,7 +133,7 @@ const optT=(attr,cur,ds,none)=>`<select data-ty="${attr}">${none?`<option value=
 const ofCat=(cat,grs)=>Object.values(all()).filter(d=>d.cat===cat&&(!grs||grs.includes(d.gr)));
 const lyTxt=d=>d.ly.map(l=>`${esc(l[2]||C.MATNAME[l[0]])} ${cm1(+l[1])}`).join(' / ');
 H.propsAdd.push((el,id)=>{const M=C.M;
- if(!el){const lv=C.lvOf(M.cur),li=M.levels.indexOf(lv);if(!lv)return'';const top=li===M.levels.length-1&&M.roof&&M.roof.dt&&(get(M.roof.dt)||{}).gr==='flach';
+ if(!el){if(!id)return'';/* mod:grundlagen */const lv=C.lvOf(M.cur),li=M.levels.indexOf(lv);if(!lv)return'';const top=li===M.levels.length-1&&M.roof&&M.roof.dt&&(get(M.roof.dt)||{}).gr==='flach';
   let h=`<h4 class="bt-h">Aufbau Decke über ${esc(lv.name)}</h4>`+(top?`<p class="sub">Oberstes Geschoss: die Decke gehört zum Flachdach (${esc(get(M.roof.dt).kurz)}).</p>`:C.row('Deckentyp',optT('dt',lv.dt||'',ofCat('decke',['decke','balkon']),'– nur Betonstärke –'))+(lv.dt&&get(lv.dt)?`<p class="sub" data-tyly="dt">${lyTxt(get(lv.dt))} cm</p>`:''));
   if(li===0){const bp=M.bp||{};h+=C.row('Bodenplatte',optT('bp',bp.dt||'',ofCat('decke',['boden']),'– Beton/XPS von Hand –'))}
   return h+`<div class="btns"><button class="ib" data-tyed="${esc(lv.dt||'')}">Bauteiltypen …</button></div>`}
@@ -154,7 +158,7 @@ pp.addEventListener('change',e=>{const t=e.target,M=C.M;
 pp.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tyed]');if(b)openEd(b.dataset.tyed||null)});
 
 /* ---------- Untersicht: Höhe, Grundriss, Schnitt ---------- */
-const FA=()=>C.FA!=null?C.FA:.12,DK=lv=>(lv&&+lv.db)||.20;
+const FA=()=>C.FA!=null?C.FA:.11,DK=lv=>(lv&&+lv.db)||.28;
 function unterDeck(lv){const d=lv.dt&&get(lv.dt);return d?parts(d).unten.reduce((s,l)=>s+(+l[1]),0):0}
 function ukRoh(lv){return lv.h-FA()-DK(lv)-unterDeck(lv)}// relativ zu OK FB
 function ukUnter(r){const lv=C.lvOf(r.lv),u=get(r.us);if(!lv||!u)return 0;return ukRoh(lv)-(r.ush!=null?+r.ush:u.hang||.1)}
@@ -305,7 +309,7 @@ function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const 
  const lo=M.levels[li-1],d=lo.dt&&get(lo.dt);if(d){const p=parts(d);return[['Betondecke',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Betondecke',DK(lo)]]}
 // wie weit Schichten unter der Decke und Untersichten in das Geschoss reichen (für Beschriftungen)
 function tiefe(lv){let t=unterDeck(lv);for(const r of C.M.rooms)if(r.lv===lv.id&&r.us&&get(r.us))t=Math.max(t,ukRoh(lv)+unterDeck(lv)-ukUnter(r)-0);return t}
-C.typen={floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN};
+C.typen={floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN,BKEY,GR,GRS};
 
 /* ---------- Leiste, Befehle ---------- */
 C.RB&&C.RB.extra.push(()=>({tab:'Ändern',group:'Typen',icon:'<rect x="3" y="4" width="18" height="16"/><path d="M3 8h18M3 12h18M3 16h18M9 4v16" opacity=".6"/>',label:'Bauteiltypen',title:'Bauteiltypen: Wand-, Decken-, Dach- und Untersichtstypen bearbeiten',run(){openEd(C.sel&&C.kindOf(C.sel)==='wall'?(C.findAny(C.sel)||{}).type:null)},on:()=>!!DLG}));

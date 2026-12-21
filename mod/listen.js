@@ -8,7 +8,7 @@ const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,cmv=x=>Math.roun
 const area=P=>Math.abs(C.polyArea(P));
 const setView=v=>(C.setView||window.__cad.setView)(v);
 const XLSX='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.mjs';
-const DK=lv=>(lv&&+lv.db)||.20;
+const DK=lv=>(lv&&+lv.db)||.28;
 const isAW=w=>{const T=C.WT[w.type];return!!(T&&T.layers.some(l=>l[0]==='daemm'))};
 const lvName=id=>{const l=C.lvOf(id);return l?l.name:id||''};
 const lvSort=id=>{const i=C.M.levels.findIndex(l=>l.id===id);return i<0?99:i};
@@ -34,7 +34,7 @@ const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k
 const SIA={HNF:'HNF',NNF:'NNF',VF:'VF',FF:'FF'};
 function raeume(){return C.M.rooms.map(r=>{const lv=C.lvOf(r.lv),A=area(r.poly),u=C.NUTZ[r.nutz]||'HNF',[b,w,d]=C.bwd(r);
  const v={nr:C.roomNr?C.roomNr(r):'',name:r.name,gs:lvName(r.lv),nutz:r.nutz||'',sia:u,A:r2(A),hnf:u==='HNF'?r2(A):'',nnf:u==='NNF'?r2(A):'',vf:u==='VF'?r2(A):'',ff:u==='FF'?r2(A):'',
-  boden:b,wand:w,decke:d,hoehe:lv?r2(lv.h-(+C.FA||.12)-DK(lv)):'',umf:r2(r.poly.reduce((s,p,i)=>{const q=r.poly[(i+1)%r.poly.length];return s+Math.hypot(q[0]-p[0],q[1]-p[1])},0))};
+  boden:b,wand:w,decke:d,hoehe:lv?r2(lv.h-(+C.FA||.11)-DK(lv)):'',umf:r2(r.poly.reduce((s,p,i)=>{const q=r.poly[(i+1)%r.poly.length];return s+Math.hypot(q[0]-p[0],q[1]-p[1])},0))};
  return{id:r.id,lv:r.lv,v}})}
 const RCOLS=[{k:'nr',n:'Nr.'},{k:'name',n:'Name'},{k:'gs',n:'Geschoss'},{k:'nutz',n:'Nutzung',aus:true},{k:'sia',n:'SIA 416'},{k:'A',n:'Fläche m²',z:1,s:1,d:2},{k:'hnf',n:'HNF m²',z:1,s:1,d:2},{k:'nnf',n:'NNF m²',z:1,s:1,d:2},{k:'vf',n:'VF m²',z:1,s:1,d:2},{k:'ff',n:'FF m²',z:1,s:1,d:2},
  {k:'boden',n:'Bodenbelag'},{k:'wand',n:'Wand'},{k:'decke',n:'Decke'},{k:'hoehe',n:'Lichte Höhe m',z:1,d:2},{k:'umf',n:'Umfang m',z:1,d:2,aus:true}];

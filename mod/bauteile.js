@@ -2,7 +2,7 @@
 // Öffnungen (Durchbruch, Nische, Schiebetür, Öffnungsart Fenster, Storenkasten) und Dachfenster als Bauteil.
 const C=window.CAD;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
-const DB0=.20,FA=()=>C.FA,DK=lv=>(lv&&+lv.db)||DB0,UKD=lv=>lv.z+lv.h-FA()-DK(lv),bpOf=()=>({d:(C.M.bp&&+C.M.bp.d)||.25,xps:C.M.bp&&C.M.bp.xps!=null?+C.M.bp.xps:.12});
+const DB0=.28,FA=()=>C.FA,DK=lv=>(lv&&+lv.db)||DB0,UKD=lv=>lv.z+lv.h-FA()-DK(lv),bpOf=()=>({d:(C.M.bp&&+C.M.bp.d)||.25,xps:C.M.bp&&C.M.bp.xps!=null?+C.M.bp.xps:.12});
 const cmv=x=>Math.round(x*100);
 
 /* ---------- Bauteilarten ---------- */
@@ -188,9 +188,9 @@ C.HOOKS.props.push((el,id)=>{if(!isMine(id)||!el)return'';const lv=C.lvOf(el.lv)
  if(id.startsWith('BU')){const L=len(sub(el.b,el.a));h=`<p class="ttl">Unterzug ${el.id}</p><p class="sub">unter der Decke über ${C.esc(lv.name)}, im Grundriss gestrichelt</p>`+row('Breite cm',n2('bw',cmv(el.bw)))+row('Höhe cm',n2('h',cmv(el.h)))+row('Material',o2('mat',el.mat,[['beton','Beton'],['stahl','Stahl']]))+row('Länge',`<output>${C.fm(L)} m</output>`)+row('Lichte Höhe',`<output>${C.fm(UKD(lv)-el.h-lv.z)} m ab OK FB</output>`)}
  if(id.startsWith('BA')){const b=bbox(el.poly);h=`<p class="ttl">Aussparung ${el.id}</p><p class="sub">Loch in der Decke über ${C.esc(lv.name)}</p>`+row('Bezeichnung',`<input data-bk="name" value="${C.esc(el.name||'')}">`)+row('Breite cm',n2('ax',cmv(b[2]-b[0])))+row('Länge cm',n2('ay',cmv(b[3]-b[1])))+row('Fläche',`<output>${C.fm((b[2]-b[0])*(b[3]-b[1]))} m²</output>`)}
  return h+C.phRow(el)+`<p class="sub">Im Plan ziehen verschiebt.</p><div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`});
-const DTYP=[[.2,'Beton 20 cm'],[.22,'Beton 22 cm'],[.25,'Beton 25 cm'],[.28,'Beton 28 cm'],[.3,'Beton 30 cm']];
+const DTYP=[[.2,'Beton 20 cm'],[.22,'Beton 22 cm'],[.25,'Beton 25 cm'],[.28,'Beton 28 cm (Büro)'],[.3,'Beton 30 cm'],[.35,'Beton 35 cm (über TG)']];
 C.HOOKS.propsAdd.push((el,id)=>{const M=C.M;
- if(!el){const lv=C.lvOf(M.cur),li=lvIdx(M.cur);let h=`<h4 class="bt-h">Decke über ${C.esc(lv.name)}</h4>`+row('Deckentyp',o2('db',DK(lv),DTYP))+row('UK Decke',`<output>${C.fm(UKD(lv))}</output>`)+`<p class="sub">Bodenaufbau ${cmv(FA())} cm gehört zum Raum. Die Decke endet aussen am Mauerwerk, die Dämmung läuft durch.</p>`;
+ if(!el){if(!id)return'';/* mod:grundlagen nichts gewählt: Decken und Bodenplatte im Register Grundlagen; hier nur, wenn die Decke im Schnitt angewählt ist */const lv=C.lvOf(M.cur),li=lvIdx(M.cur);let h=`<h4 class="bt-h">Decke über ${C.esc(lv.name)}</h4>`+row('Deckentyp',o2('db',DK(lv),DTYP))+row('UK Decke',`<output>${C.fm(UKD(lv))}</output>`)+`<p class="sub">Bodenaufbau ${cmv(FA())} cm gehört zum Raum. Die Decke endet aussen am Mauerwerk, die Dämmung läuft durch.</p>`;
   if(li===0){const bp=bpOf();h+=`<h4 class="bt-h">Bodenplatte</h4>`+row('Beton',o2('bpd',bp.d,[[.2,'20 cm'],[.25,'25 cm'],[.3,'30 cm']]))+row('XPS unten',o2('xps',bp.xps,[[0,'keine'],[.08,'8 cm'],[.1,'10 cm'],[.12,'12 cm'],[.16,'16 cm'],[.2,'20 cm']]))}
   const nA=list('aussp').filter(a=>a.lv===M.cur).length;h+=`<p class="sub">${nA} Aussparung${nA===1?'':'en'} in dieser Decke. Werkzeug Bauteil (B) › Aussparung.</p>`;return h}
  if(C.kindOf(id)==='open'&&el.ea)return'';// mod:einbau eigene Eigenschaften

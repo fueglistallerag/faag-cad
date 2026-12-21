@@ -16,7 +16,7 @@ const KT=z=>Math.abs(z)<5e-4?'±0.00':C.kote(z);
 const terRel=()=>{const t=cfg().ter;return t==='fb'?0:t==='ann'?-.22:(isFinite(+t)?+t:0)};// Terrain aussen relativ zu ±0.00 (frei wählbar, Christian 13.12.2026)
 const terZ=()=>{const l0=C.M.levels[0];return(l0?l0.z:0)+terRel()};
 C.s50ter={get:terRel,set:v=>{const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50.ter=Math.abs(v)<1e-4?'fb':Math.round(v*1000)/1000;C.commit();C.say('Terrain aussen '+KT(terRel())+'. Das Gebäude steht darunter im Boden.')}};
-const DK=lv=>(lv&&+lv.db)||.20,BPD=()=>(C.M.bp&&+C.M.bp.d)||.25;
+const DK=lv=>(lv&&+lv.db)||.28,BPD=()=>(C.M.bp&&+C.M.bp.d)||.25;
 const bb=c=>{if(c.poly){const us=c.poly.map(p=>p[0]),zs=c.poly.map(p=>p[1]);c.u0=Math.min(...us);c.u1=Math.max(...us);c.z0=Math.min(...zs);c.z1=Math.max(...zs)}return c};
 const P=(poly,mat,x)=>bb(Object.assign({poly,mat},x||{}));
 // Polygon auf den Streifen a ≤ u ≤ b zuschneiden (Sutherland–Hodgman)
@@ -223,7 +223,7 @@ C.HOOKS.elevDraw.push(D=>{if(D.E.cut)return'';const others=(C.HOOKS.elevGround||
   `<g data-ed="ter" style="cursor:pointer"><path d="M${kx-s} ${g0[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="#111"/><text x="${kx+s*1.4}" y="${g0[1]-s*.4}" font-size="${fs}" font-family="${C.FONT}" fill="#111">Terrain ${KT(terRel())}</text></g>`});
 
 /* ---------- Eigenschaften: Fundation ---------- */
-C.HOOKS.propsAdd.push((el)=>{if(el)return'';const M=C.M;if(M.levels[0]&&M.cur!==M.levels[0].id)return'';const k=cfg(),o=(key,v,arr)=>`<select data-s50="${key}">${arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`;
+C.HOOKS.propsAdd.push((el,id)=>{if(el||!id)return'';/* mod:grundlagen nichts gewählt → Register Grundlagen */const M=C.M;if(M.levels[0]&&M.cur!==M.levels[0].id)return'';const k=cfg(),o=(key,v,arr)=>`<select data-s50="${key}">${arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`;
  return`<h4 class="bt-h">Fundation (Schnitt)</h4>`+C.row('Frostriegel',o('fr',k.fr,[[0,'keiner'],[.8,'80 cm unter Terrain'],[1,'100 cm unter Terrain'],[1.2,'120 cm unter Terrain']]))+C.row('Terrain aussen',o('ter',k.ter,[['fb','= Boden innen ±0.00'],[-.1,'−0.10'],['ann','−0.22'],[-.3,'−0.30'],[-.5,'−0.50']].concat(['fb','ann',-.1,-.3,-.5].some(x=>String(x)===String(k.ter))?[]:[[k.ter,KT(+k.ter)]])))+'<p class="sub">Frostriegel rundum unter den Aussenwänden, mit Perimeterdämmung.</p>'});
 document.querySelector('#props').addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.s50;if(!k)return;const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50[k]=k==='fr'||(k==='ter'&&isFinite(+t.value))?+t.value:t.value;C.commit();
  C.say(k==='fr'?(+t.value?'Frostriegel '+Math.round(+t.value*100)+' cm unter Terrain.':'Ohne Frostriegel.'):'Terrain aussen '+(t.value==='fb'?'gleich Boden innen.':KT(terRel())+'.'))});
