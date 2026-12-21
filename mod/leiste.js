@@ -263,6 +263,7 @@ if(rb)rb.addEventListener('click',e=>{const d=e.target.closest('.lsdd');if(d){e.
 /* ---------- Typenlisten mit Symbol ---------- */
 function deco(root){if(!root)return;for(const b of root.querySelectorAll('button.tpl:not(.lsic)')){let s='';const d=b.dataset;
   try{if(d.ft){const t=C.FTPL.find(x=>x.id===d.ft);if(t)s=tplIcon(t,'fenster')}else if(d.tt){const t=C.TTPL.find(x=>x.id===d.tt);if(t)s=tplIcon(t,'tuer')}
+   else if(d.kzft&&d.kzft[0]!=='!'){const f=C.FTPL.find(x=>x.id===d.kzft),t=f||C.TTPL.find(x=>x.id===d.kzft);if(t)s=tplIcon(t,f?'fenster':'tuer')}// mod:phasen2 gewähltes Fenster/Tür: Vorlagen mit Symbol wie beim Werkzeug
    else if(d.wt)s=icWall(d.wt);else if(d.rt&&d.rt!=='auto')s=icWall(d.rt);else if(d.bm)s=icBt(d.bm);else if(d.lsvf)s=icVorhang()}catch(e){}
   if(s){b.classList.add('lsic');b.insertAdjacentHTML('afterbegin',s)}}}
 const topt=$('#topt');if(topt)new MutationObserver(()=>deco(topt)).observe(topt,{childList:true});

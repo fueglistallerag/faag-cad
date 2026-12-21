@@ -227,6 +227,7 @@ footer{padding:5px 8px}
 <tr><td>Wandende</td><td>Gewählte Wand hat runde Griffe an den Enden: ziehen verlängert oder kürzt, angeschlossene Wände folgen.</td></tr>
 <tr><td>Situation / Gelände</td><td>Projektbrowser «Situation»: Parzelle zeichnen oder LV95-Koordinaten einfügen, AV-DXF einlesen, Nachbarn, Strasse, Zufahrt. Höhenpunkte gewachsen, ursprünglich (Geometer) und neu anklicken oder als Tabelle einfügen. Grenzabstände werden gegen die BNO geprüft. Werkzeug Kote (K): Höhenkote im Grundriss; im Schnitt/Fassade Taste K. Fassaden- und Gesamthöhe nach IVHB stehen im Schnitt und in der Fassade.</td></tr>
 <tr><td>Phase / Variante</td><td>Links im Projektbrowser: Bestand, Umbau (schwarz/gelb/rot), Neuzustand. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
+<tr><td>Umbau / Neubau, Geschoss darunter</td><td>Zuerst den Bestand zeichnen; wer danach etwas abbricht oder auf Umbau stellt, hat damit den Bestand: alles bisher Gezeichnete bleibt schwarz, nur das Abgebrochene wird gelb, erst danach Gezeichnetes rot. Ohne Bestand (Neubau) und im Neuzustand ist alles schwarz, ohne Feld «Status». Tür/Fenster anklicken: links die Vorlagen mit Symbol, Klick tauscht den Typ (Lage und Anschlag bleiben). Geschossliste links: «+ Geschoss darüber» und «+ Geschoss darunter» (Untergeschoss mit den Aussenwänden).</td></tr>
 <tr><td>Rechtsklick / Entf</td><td>Rechtsklick auf ein Bauteil: Verschieben, Kopieren (Ctrl+D), Drehen 90° oder frei, Spiegeln, Phase, Eigenschaften, Löschen; bei Wänden Bogen erstellen, Wand teilen, Abbruch (Stück); bei Fenster/Tür Aufgehrichtung, Anschlag, Vorlage. Leere Fläche: Einfügen, Alles wählen, Ganzes Blatt. Entf löscht bei allen Arten die Auswahl (Fenster löschen lässt die Wand stehen); im Umbau fragt Entf bei Bestand: Abbruch (gelb, Enter) oder ganz weg (Fehler/Korrektur), Shift+Entf löscht direkt ganz, Shift-Klick und Shift-Rahmen wählen alle Arten. Fenster/Tür ziehen = der Wand entlang mit Abstand zum nächsten Bezug, über eine andere Wand = dorthin.</td></tr>
 <tr><td>Tür</td><td>Tür wählen, runden Pfeil im Plan anklicken: wechselt Anschlag links/rechts und innen/aussen. Taste A tut dasselbe.</td></tr>
 <tr><td>Abbruch <b>X</b></td><td>Werkzeug «Abbruch» links: Wand, Fenster, Tür oder Treppe anklicken = wird gelb (Abbruch), nochmals klicken = zurück. Neu Gezeichnetes ist im Umbau rot.</td></tr>
@@ -885,7 +886,7 @@ function roomStamp(r,c){const f=T(2.2),F=T(3.2);
  rows.forEach((q,i)=>{const y=by+bh+f*(1.1+i*1.05);s+=`<text x="${x0}" y="${y}" font-size="${f*.85}">${q[0]}</text><text x="${x0+f*1.6}" y="${y}" font-size="${f*.85}"${i<3?` data-tx="r:${r.id}:${'bwd'[i]}"`:''}>${esc(q[1])}</text>`});// mod:inline data-tx
  return s+'</g>'}
 const hasB=()=>M.store&&M.store.walls.some(w=>w.ph==='b');
-const phCol=e=>M.pv==='bestand'||!hasB()?null:e.ab?'#f2c200':(e.ph||'n')==='n'?'#e10600':null;
+const phCol=e=>M.pv!=='umbau'||!hasB()?null:/* mod:phasen2 Farben nur im Umbau-Plan eines Projekts mit Bestand; Neuzustand und Neubau schwarz */e.ab?'#f2c200':(e.ph||'n')==='n'?'#e10600':null;
 function openSym(x,w,isS){
  for(const f of HOOKS.openSym){const r=f(x,w,isS);if(r)return r}// mod:bauteile
  const I=infC.get(w.id),lo=x.t-x.w/2,hi=x.t+x.w/2,n=I.ly.length,col=isS?'#0a84ff':(phCol(x)&&phCol(x)!==phCol(w))?phCol(x):'#111';let s='';
@@ -1501,7 +1502,7 @@ function build3(){
    const hasD=WT[w.type].layers.some(l=>l[0]==='daemm');
    wallPieces(w,(k,p,m)=>{
     if(noIso&&hasD&&k>m.I.core)return;
-    const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv!=='bestand'&&hasB()&&(w.ph||'n')==='n')?'neu':m.l[0],b=B(key);
+    const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&hasB()&&(w.ph||'n')==='n')?'neu':m.l[0]/* mod:phasen2 */,b=B(key);
     const ext=k>m.I.core;prism(b.a,b.ids,w.id,p,ext&&i===0?z0-slabT:z0,ext?lv.z+lv.h:top);
    },{lap:true});
    // Brüstung und Sturz
@@ -1608,7 +1609,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!dn3||Math.hypot(e.clien
 
 /* ---------- Eigenschaften, Prüfung, Kennzahlen ---------- */
 function select(id){sel=id;if(id)hl.clear();refresh()}
-function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';return row('Status',opt('ph',v,[['b','Bestand'],['ab','Abbruch'],['n','Neu']]))+(v==='b'?'<div class="btns"><button class="ib" data-act="abbr" style="border-color:#e0b000;background:#fff7d1">Abbrechen (gelb)</button></div>':'')+(el.var?row('Variante',`<output>${esc(el.var)}</output>`):'')}
+function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';if(!hasB()&&!el.ab&&el.ph!=='b')return el.var?row('Variante',`<output>${esc(el.var)}</output>`):'';/* mod:phasen2 Neubau: kein Feld Status */return row('Status',opt('ph',v,[['b','Bestand'],['ab','Abbruch'],['n','Neu']]))+(v==='b'?'<div class="btns"><button class="ib" data-act="abbr" style="border-color:#e0b000;background:#fff7d1">Abbrechen (gelb)</button></div>':'')+(el.var?row('Variante',`<output>${esc(el.var)}</output>`):'')}
 function row(l,inner){return `<div class="row"><label>${l}</label>${inner}</div>`}
 const num=(k,v,step=1)=>`<input type="number" data-k="${k}" value="${v}" step="${step}">`;
 const opt=(k,v,arr)=>`<select data-k="${k}">${arr.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
@@ -1699,7 +1700,7 @@ function kennz(){
 function varUI(){$('#phsel').value=M.pv;$('#vsel2').innerHTML=M.variants.map(v=>`<option value="${esc(v)}" ${v===M.av?'selected':''}>${v==='Basis'?'Basis':'Variante '+esc(v)}</option>`).join('')+'<option value="+">+ Neue Variante</option>'+(M.av!=='Basis'?'<option value="!">Variante in Basis übernehmen</option><option value="x">Variante löschen</option>':'')}
 function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" title="${esc(t)}"${/^([lsa]|sit|det|abw):/.test(a)?' draggable="true"':''}>${esc(t)}</li>`,g=(id,t,inner)=>`<div class="tg${PBZU.has(id)?' zu':''}" data-g="${id}"><div>${t}</div><ul>${inner}</ul></div>`;
  const vm=viewMode,ans=M.ans||'sued';
- $('#pbtree').innerHTML=g('gr','Grundrisse',M.levels.slice().reverse().map(l=>li('l:'+l.id,l.name,vm==='plan'&&M.cur===l.id)).join(''))+
+ $('#pbtree').innerHTML=g('gr','Grundrisse',M.levels.slice().reverse().map(l=>li('l:'+l.id,l.name,vm==='plan'&&M.cur===l.id)).join('')+li('l+:u','+ Geschoss darunter',false)/* mod:phasen2 */)+
   g('sn','Schnitte',(secGet(),M.secs).map(q=>li('s:'+q.id,'Schnitt '+q.id,vm==='schnitt'&&secGet().id===q.id)).join('')+li('s+:','+ Schnitt',false))+// mod:ansichten
   g('fa','Fassaden',[['nord','Nord'],['ost','Ost'],['sued','Süd'],['west','West']].map(q=>li('a:'+q[0],'Fassade '+q[1],vm==='ansicht'&&ans===q[0])).join(''))+
   g('d3','3D',li('3:','3D-Ansicht',vm==='d3'))+

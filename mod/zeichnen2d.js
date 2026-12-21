@@ -114,7 +114,8 @@ function geoS(e){const S=SYM[e.s];if(!S)return{L:[],T:[]};const [w,d]=symSize(e)
 /* ---------- mod:symbole – Farbe nach Phase, Fang, Ausrichten an der Wand, Griffe ---------- */
 // Neu rot, Abbruch gelb gestrichelt, Bestand schwarz (wie Wände im Umbau). Rot auch ohne Bestandswände, sobald Umbau gewählt oder ein Symbol Bestand ist.
 function symCol(e,isS){if(isS)return'#0a84ff';const pv=C.M.pv;if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
- const b=C.hasB()||(C.M[KS]||[]).some(x=>x.ph==='b');return(e.ph||'n')==='n'&&(b||pv==='umbau')?'#e10600':'#111'}
+ if(pv!=='umbau')return'#111';/* mod:phasen2 rot nur im Umbau eines Projekts mit Bestand, nie im Neubau/Neuzustand */return(e.ph||'n')==='n'&&umbP()?'#e10600':'#111'}
+const umbP=()=>C.hasB()||(C.M[KS]||[]).some(x=>x.ph==='b');// mod:phasen2 Projekt hat Bestand = Umbau
 const DEGR=Math.PI/180,dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];
 // Wandflächen (Innen- und Aussenkante) des Geschosses als Strecken mit Normalen nach aussen (weg vom Mauerwerk)
 function faces(lv){const o=[];for(const w of C.M.walls){if(w.lv!==lv)continue;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length;
@@ -293,7 +294,7 @@ C.HOOKS.keys.push((e,k)=>{
 /* ---------- Eigenschaften und Palette rechts ---------- */
 const row=(l,h)=>C.row(l,h),sel=(k,v,arr)=>`<select data-zk="${k}">${arr.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
 const numI=(k,v,step=1)=>`<input type="number" data-zk="${k}" value="${v}" step="${step}">`;
-const phase=e=>row('Status',sel('ph',e.ab?'ab':e.ph==='b'?'b':'n',[['b','Bestand'],['n','Neu (rot)'],['ab','Abbruch (gelb)']]))+(e.var?row('Variante',`<output>${esc(e.var)}</output>`):'');
+const phase=e=>(!umbP()&&!e.ab&&e.ph!=='b'?'':row('Status',sel('ph',e.ab?'ab':e.ph==='b'?'b':'n',[['b','Bestand'],['n','Neu (rot)'],['ab','Abbruch (gelb)']])))/* mod:phasen2 Neubau ohne Status */+(e.var?row('Variante',`<output>${esc(e.var)}</output>`):'');
 function palette(){const gs={};for(const [k,S] of Object.entries(SYM))for(const g of [S.g,...(S.g2||[])])(gs[g]=gs[g]||[]).push([k,S]);// mod:symbole g2
  return`<p class="ttl">Symbole</p><p class="sub">Massstäblich. Wählen, dann im Plan klicken: an der Wand richtet es sich von selbst aus, Ecken und Kanten fangen. Leertaste/Tab dreht, Alt = frei.</p>`+Object.entries(gs).map(([g,l])=>`<h4 style="margin:8px 0 2px">${esc(g)}</h4><div class="zpal">`+l.map(([k,S])=>`<button class="tpl ${k===st.sym?'on':''}" data-zsym="${k}" title="${esc(S.n)}">${symIcon(k)}<span>${esc(S.n)}</span></button>`).join('')+'</div>').join('')}
 function symIcon(k){const S=SYM[k],w=S.el?1:S.w,d=S.el?1:S.d,sc=26/Math.max(w,d),o=[];const tx=q=>[(q[0]*sc+(30-w*sc)/2).toFixed(1),(q[1]*sc+(30-d*sc)/2).toFixed(1)].join(',');

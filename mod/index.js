@@ -100,3 +100,4 @@ import './raumname.js';// mod:raumname Raumname aus dem Inhalt (Dusche, Bad, WC,
 import './aussenmass.js';// mod:aussenmass Masse antippen treibt die Wand: Massketten (Gesamt/Teil), Aussenmass der Wand, feste Seite mit Pin (F)
 import './parzelle.js';// mod:parzelle Projektstart über die Parzelle (BAUZENTRO/Projektdaten → geo.admin.ch), Geometer-Höhen ins Gelände, Deckung prüfen
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './phasen2.js';// mod:phasen2 Phasen: Abbruch macht nicht alles neu, Farben nur im Umbau, Vorlagen mit Symbol, Geschoss darunter/darüber in der Geschossliste
