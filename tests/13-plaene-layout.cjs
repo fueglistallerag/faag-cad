@@ -14,5 +14,9 @@ await p.selectOption('[data-lk="sc"]','100');await p.waitForTimeout(400);
 await p.screenshot({path:'/tmp/cadtest-l2.png'});
 await p.mouse.click(300,700);await p.waitForTimeout(200);
 await p.selectOption('[data-lk="fmt"]','A0');await p.uncheck('[data-pkk="legende"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-l3.png'});
+// Doppelklick auf eine Ansicht öffnet sie (echte Mausklicks; Hinweis Fensterplan-Thread 21.12.2026)
+{const g2=p.locator('[data-vp="0"] rect[fill="transparent"]');const b2=await g2.boundingBox();await p.mouse.dblclick(b2.x+b2.width/2,b2.y+b2.height/2);await p.waitForTimeout(500);
+ const vm=await p.evaluate(()=>window.CAD.viewMode);if(vm==='layout'){errs.push('FEHLER: Doppelklick auf die Ansicht öffnet sie nicht');console.log('FEHLER Doppelklick')}else console.log('Doppelklick öffnet',vm);
+ await p.click('[data-pb^="p:"]');await p.waitForTimeout(300)}
 const [d]=await Promise.all([p.waitForEvent('download'),p.click('#rb [data-rbk="ex:svg"]')/* mod:aufr */]);const fs=require('fs');const pth=await d.path();const s=fs.readFileSync(pth,'utf8');fs.writeFileSync('/tmp/cadtest-l.svg',s);console.log('svg',s.length,s.slice(0,160));
 console.log('errs',errs);await zu()})();

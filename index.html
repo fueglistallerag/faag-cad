@@ -1924,6 +1924,10 @@ $('#props').addEventListener('click',e=>{if(viewMode!=='layout')return;const a=e
 function openVP(vp){const [k,a]=vp.v.split(':');if(XV[k])return XV[k].open(a);// mod:details
  scale=vp.sc;if(k==='l'){setView('plan');setLevel(a)}else if(k==='s'){M.secA=a;setView('schnitt')}else{M.ans=a;setView('ansicht');etbUI();fitElev()}document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===scale));renderPlan()}
 const lmm=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left-LPV.ox)/LPV.s,(e.clientY-r.top-LPV.oy)/LPV.s]};
+/* Doppelklick auf eine Ansicht: preventDefault beim pointerdown unterdrückt dblclick, darum aus zwei pointerdown erkennen */
+let VPDBL=null;window.addEventListener('pointerdown',e=>{if(viewMode!=='layout'||e.button!==0||!svg.contains(e.target))return;const tg=e.target.closest&&e.target.closest('[data-vp]');if(!tg){VPDBL=null;return}
+ const i=+tg.dataset.vp,t=performance.now();if(VPDBL&&VPDBL.i===i&&t-VPDBL.t<450&&Math.hypot(e.clientX-VPDBL.x,e.clientY-VPDBL.y)<6){VPDBL=null;const S=shCur();if(S&&S.vps[i]){e.stopImmediatePropagation();e.preventDefault();openVP(S.vps[i]);return}}
+ VPDBL={i,t,x:e.clientX,y:e.clientY}},true);
 svg.addEventListener('pointerdown',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();e.preventDefault();const S=shCur();if(!S)return;const tg=e.target.closest&&e.target.closest('[data-vp]'),p=lmm(e);
  if(tg&&e.button===0){LSEL=+tg.dataset.vp;const vp=S.vps[LSEL];LD={vp,p0:p,x0:vp.x,y0:vp.y,moved:false}}else{if(e.button===0)LSEL=null;LD={pan:true,c0:[e.clientX,e.clientY],o0:[LPV.ox,LPV.oy]}}
  try{svg.setPointerCapture(e.pointerId)}catch(_){}renderPlan();renderProps()},true);
@@ -1931,7 +1935,7 @@ svg.addEventListener('pointermove',e=>{if(viewMode!=='layout')return;e.stopImmed
  if(LD.vp){const p=lmm(e);LD.vp.x=Math.round((LD.x0+p[0]-LD.p0[0])/5)*5;LD.vp.y=Math.round((LD.y0+p[1]-LD.p0[1])/5)*5;LD.moved=true;renderPlan()}
  else{LPV.ox=LD.o0[0]+e.clientX-LD.c0[0];LPV.oy=LD.o0[1]+e.clientY-LD.c0[1];renderPlan()}},true);
 svg.addEventListener('pointerup',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();if(LD&&LD.vp&&LD.moved){commit()}LD=null},true);
-svg.addEventListener('dblclick',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();const S=shCur(),tg=e.target.closest&&e.target.closest('[data-vp]');if(S&&tg)openVP(S.vps[+tg.dataset.vp])},true);
+svg.addEventListener('dblclick',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();const S=shCur();let tg=e.target.closest&&e.target.closest('[data-vp]');if(!tg){const el=document.elementFromPoint(e.clientX,e.clientY);tg=el&&el.closest&&el.closest('[data-vp]')}/* der erste Klick zeichnet das Blatt neu: das Ziel des Doppelklicks ist dann nicht mehr die Ansicht */const i=tg?+tg.dataset.vp:-1;if(S&&S.vps[i])openVP(S.vps[i])},true);
 svg.addEventListener('wheel',e=>{if(viewMode!=='layout')return;e.preventDefault();e.stopImmediatePropagation();const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,p=lmm(e),f=wheelF(e);LPV.s=Math.max(.2,Math.min(60,LPV.s*f));LPV.ox=mx-p[0]*LPV.s;LPV.oy=my-p[1]*LPV.s;renderPlan()},{capture:true,passive:false});
 svg.addEventListener('dragover',e=>{if(viewMode==='layout'){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
 svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^([lsa]|sit|det|abw):/.test(v))return;/* mod:gelaende */if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
