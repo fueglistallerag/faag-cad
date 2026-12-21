@@ -113,3 +113,4 @@ import './handauto.js';// mod:handauto automatische Bauteile von Hand: Brüstung
 import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzelle (geo.admin.ch oder Nummer im Plan), Ausschnitt Parzelle + 50 m mit Griffen, Rest ausgeblendet
 import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone
 import './luftbild.js';// mod:luftbild Luftbild swisstopo (SWISSIMAGE) unter Situation/Grundriss, Knopf in der Statusleiste; Bäume der Umgebung (BAFU Lebensraumkarte) im 3D und in der Situation
+import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsklick Wand/Grenze «Als Projektnorden»: Modell, Parzelle, Unterlagen drehen gemeinsam, LV95 bleibt

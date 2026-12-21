@@ -15,7 +15,7 @@ ok(await ev(()=>/fehlt/.test(document.querySelector('#geohd').textContent)),'Kop
 // 2) Adresse in den Projektdaten eintragen (echt im Fenster)
 await p.click('#pjname');await p.waitForSelector('#pkDlg',{state:'visible'});await p.click('#pkDlg [data-pkedit]');await p.waitForSelector('#pkDlg [data-pkf="projekt"]');// mod:register Projektdaten nur anzeigen, im Prototyp bearbeiten
 await p.fill('[data-pkf="adresse"]','Musterstrasse 5');await p.fill('[data-pkf="gemeinde"]','');await p.fill('[data-pkf="parzelle"]','');
-await p.click('#pkOk');await p.waitForFunction(()=>CAD.geo.ok&&!CAD.geo.busy,null,{timeout:8000});await p.waitForTimeout(300);
+await p.click('#pkOk');await p.waitForFunction(()=>CAD.geo.ok&&!CAD.geo.busy,null,{timeout:30000});await p.waitForTimeout(300);
 const g=await ev(()=>({E:CAD.geo.E,N:CAD.geo.N,H:CAD.geo.H,rot:CAD.geo.rot,pk:CAD.pkGet(),parz:CAD.GEL.G().parz.length,nr:CAD.GEL.G().nr,hd:document.querySelector('#geohd').textContent,lv95:CAD.M.lv95}));
 console.log(JSON.stringify({E:g.E,N:g.N,H:g.H,hd:g.hd,parz:g.pk.parzelle,egrid:g.pk.egrid,bfs:g.pk.bfs,gem:g.pk.gemeinde}));
 ok(g.E>2.6e6&&g.E<2.7e6&&g.N>1.2e6&&g.N<1.3e6,'C.geo gesetzt aus Adresse');
@@ -58,8 +58,9 @@ const g2=await ev(()=>({rot:CAD.geo.rot,H:CAD.geo.H,E:CAD.geo.E,dlg:document.que
 ok(g2.rot===12&&Math.abs(g2.H-438.15)<1e-6&&g2.dlg==='none','Drehung und ±0.00 von Hand gespeichert');
 ok(Math.hypot(g2.parzLV[0]-(2668150.40-15),g2.parzLV[1]-(1245870.60-14))<0.01,'Parzelle bleibt in LV95 am Ort nach Drehung');
 // 9) Abweichende Parzelle: nachfragen statt überschreiben
+// Wartezeit 30 s: die Suche macht bis zu 4 Anfragen nacheinander (je bis 7 s); unter Last (Tests parallel) reichten 8 s nicht immer
 await ev(()=>{CAD.pkGet().parzelle='999';CAD.commit()});await p.click('#geohd');await p.waitForSelector('#geoDlg',{state:'visible'});
-await p.click('[data-geo="suchen"]');await p.waitForFunction(()=>!CAD.geo.busy&&CAD.geo.q.length>0,null,{timeout:8000});
+await p.click('[data-geo="suchen"]');await p.waitForFunction(()=>!CAD.geo.busy&&CAD.geo.q.length>0,null,{timeout:30000});
 ok(await ev(()=>CAD.pkGet().parzelle==='999'&&/999/.test(document.querySelector('#geoDlg').textContent)),'abweichende Parzelle: Rückfrage');
 await p.screenshot({path:'/tmp/georef-dlg.png'});
 await p.click('[data-geo^="qok:"]');await p.waitForTimeout(150);ok(await ev(()=>CAD.pkGet().parzelle==='4711'),'Übernehmen setzt Parzelle 4711');
