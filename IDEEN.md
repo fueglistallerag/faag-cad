@@ -16,3 +16,8 @@ Was im Prototyp einmal da war oder gewünscht ist, aber zurzeit nicht in der Obe
 ### Sockeldämmung XPS bis 60 cm über Terrain (Christian 21.12.2026)
 - **Idee:** Aussenwand im Sockelbereich automatisch mit XPS statt Fassadendämmung, bis 60 cm über Terrain (Spritzwasser), im Schnitt und in den Mengen.
 - **Stand:** nicht gebaut, gehört dem Grundlagen-Strang.
+
+### Installationswand beidseitig (Christian 21.12.2026)
+- **Idee:** Im Baukasten (Wand zusammenstellen) ein Knopf «Installationswand beidseitig»: Mittelwand mit Installationsebene auf beiden Seiten (z. B. Bad an Bad), Vorwände und Apparate hängen beidseitig daran.
+- **Offen:** Stärke der Mittelwand bei Christian erfragen (Backstein 12.5 oder Beton 15/18? je Seite Installationsebene 10 oder 15 cm?).
+- **Stand:** nicht gebaut (mod:ug6 nur notiert).

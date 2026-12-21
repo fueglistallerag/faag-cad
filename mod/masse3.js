@@ -69,7 +69,7 @@ function slanted(lv,e){const groups=slantGroups(lv),P=obstacles(lv),o1=C.pm(14),
   const seen=new Set();let k=0;const rows=[];
   for(const [ts0,lab] of LL){const ts=uniq(ts0),key=ts.join(',');if(seen.has(key))continue;seen.add(key);const off=o1+ex+dd*k;k++;rows.push({off,ts});
    for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;const A=Pq(ts[i],off),B=Pq(ts[i+1],off),o=lab?G.hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
-    s+=C.dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',C.fmD(ts[i+1]-ts[i]),o?C.fmD(o.h):'');pts.push(A,B)}}
+    s+=C.dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',C.fmD(Math.round((ts[i+1]-ts[0])*200)/200-Math.round((ts[i]-ts[0])*200)/200)/* mod:ug6 Summe = Gesamtmass */,o?C.fmD(o.h):'');pts.push(A,B)}}
   info.push({walls:G.walls,n:G.n,ex,rows})}
  return{s,pts,info}}
 
@@ -91,7 +91,7 @@ function facadePts(lv){const q=[];for(const w of C.M.walls){if(w.lv!==lv||w.arc|
 function gesamt(lv,e,SL){let s='';const o1=C.pm(14),dd=C.pm(9),Q=facadePts(lv),done=[];if(!Q.length)return{s,done};
  const X=[0,1].map(a=>[Math.min(...Q.map(q=>q[a])),Math.max(...Q.map(q=>q[a]))]);
  for(const ax of [0,1]){const sides=SIDES.filter(S=>S.ax===ax),cs=sides.map(S=>coreSide(lv,S)),lo=X[ax][0],hi=X[ax][1];
-  if(cs.some(c=>c.k&&c.lo<=lo+0.002&&c.hi>=hi-0.002))continue;// rechtwinklige Gesamtkette gibt es schon
+  if(cs.some(c=>c.k&&c.lo<=lo+0.10&&c.hi>=hi-0.10))continue;// mod:ug6 fast gleiches Gesamtmass schon da (bis 10 cm): kein zweites, widersprüchliches// rechtwinklige Gesamtkette gibt es schon
   // Seite, an der die äussersten Punkte liegen
   let best=null;for(let i=0;i<2;i++){const S=sides[i];
    const posS=S.n[1-ax]>0?(ax===0?e[3]:e[2]):(ax===0?e[1]:e[0]);

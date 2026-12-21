@@ -6,7 +6,7 @@
 //  2. Zone der Parzelle (grösster Anteil) → BNO-Tabelle der Gemeinde (BFS-Nr. der Parzelle): mod/pruefung.js (M.pruef.gem/zone)
 //     und Situation (M.gel.bno: Grenzabstand klein/gross). Gemeinde ohne hinterlegte BNO: keine fremden Werte (früher galt für alle
 //     Berikon W2), Hinweis «BNO … noch nicht hinterlegt».
-//  3. Einzeichnen in Situation und Grundriss (Erdgeschoss): Grenzabstandslinie = alle Punkte mit dem verlangten Abstand zur Grenze
+//  3. Einzeichnen in Situation und Grundriss (Erdgeschoss; mod:ug6 Grenzabstand nur Situation): Grenzabstandslinie = alle Punkte mit dem verlangten Abstand zur Grenze
 //     (je Grenze klein/gross/Strasse, Ecken gerundet wie gemessen), Gewässerraum und Uferschutz (blau schraffiert, AGIS-Farben),
 //     Hochwassergefahrenzone (orange gestrichelt). Prüfung: Gebäude im Gewässerraum / in der Uferschutzzone.
 //  BNO Villmergen (BNO genehmigt 28.09.2022, Stand 26.06.2026, § 7): ein Grenzabstand je Zone (klein = gross), D/Z Gemeinderat bzw.
@@ -143,7 +143,7 @@ function gaTexte(){const g=G(),P=g.parz,r=reqs(),sg=area(P)>0?1:-1,out=[];
 
 /* ================= Zeichnen ================= */
 const COL={ga:'#c2410c',gw:'#1f78b4',uf:'#1f78b4',hw:'#e67e22'};
-function zeichnen(W,lw,fs,clipId){const g=G();let o='';const pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' ');
+function zeichnen(W,lw,fs,clipId,ohneGA){const g=G();let o='';const pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' ');
  if(g.npl&&g.o){const gw=gewaesser(),hw=hochwasser(),gl=gwLinien();
   if(gw.length||hw.length||gl.length){o+=`<defs><pattern id="${clipId}gw" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${COL.gw}" stroke-width="1.2" stroke-opacity=".7"/></pattern></defs>`;
    for(const z of gw){const L=z.R.map(toLoc);o+=`<polygon data-gewraum="1" points="${pp(L)}" fill="url(#${clipId}gw)" fill-opacity=".9" stroke="${COL.gw}" stroke-width="${lw(.25)}"><title>${esc(z.n)}</title></polygon>`}
@@ -151,7 +151,7 @@ function zeichnen(W,lw,fs,clipId){const g=G();let o='';const pp=R=>R.map(q=>{con
    for(const z of hw){const L=z.R.map(toLoc);o+=`<polygon data-hwzone="1" points="${pp(L)}" fill="${COL.hw}" fill-opacity=".08" stroke="${COL.hw}" stroke-width="${lw(.25)}" stroke-dasharray="6 3"><title>${esc(z.n)}</title></polygon>`}
    // Beschriftung: eine je Art, an der Stelle nahe der Parzelle
    const lab=new Set();for(const z of gw){if(lab.has(z.n))continue;lab.add(z.n);const L=z.R.map(toLoc),c=C.labelPt?C.labelPt(L):L[0],s=W(c);o+=`<text data-gewtxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.gw}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(kurz(z.n))}</text>`}}}
- if(g.parz.length>2){for(const l of gaLinie())o+=`<polyline data-galinie="1" points="${pp(l.p)}" fill="none" stroke="${COL.ga}" stroke-width="${lw(.25)}" stroke-dasharray="7 3"/>`;
+ if(g.parz.length>2&&!ohneGA/* mod:ug6 Grenzabstandslinie nur in der Situation, nie im Grundriss */){for(const l of gaLinie())o+=`<polyline data-galinie="1" points="${pp(l.p)}" fill="none" stroke="${COL.ga}" stroke-width="${lw(.25)}" stroke-dasharray="7 3"/>`;
   for(const t of gaTexte()){const s=W(t.m),a=W(add(t.m,RT([1,0],t.ang))),ang=Math.atan2(a[1]-s[1],a[0]-s[0])*180/Math.PI,an=ang>90?ang-180:ang<-90?ang+180:ang;
    o+=`<text data-gatxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" transform="rotate(${an.toFixed(1)} ${s[0].toFixed(1)} ${s[1].toFixed(1)})" font-size="${(fs*.9).toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.ga}" text-anchor="middle" dominant-baseline="middle">${esc(t.t)}</text>`}}
  return o?`<g data-bauzone="1" pointer-events="none">${o}</g>`:''}
@@ -159,7 +159,7 @@ const kurz=n=>String(n).replace(/\s*\((orientierend)\)/i,' (orientierend)').repl
 H.sitUnter=H.sitUnter||[];
 H.sitUnter.push(({W,LW,Fs})=>zeichnen(W,LW,Fs(1.8),'sit'));
 const grundLv=()=>{const L=C.M.levels.slice().sort((a,b)=>a.z-b.z);return(L.find(l=>Math.abs(l.z)<0.01)||L.find(l=>l.z+l.h>0.05)||L[0]||{}).id};
-H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(lv!==grundLv())return'';return zeichnen(C.W2S,C.lw,Math.max(8,C.T(1.8)),'pl')});
+H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(lv!==grundLv())return'';return zeichnen(C.W2S,C.lw,Math.max(8,C.T(1.8)),'pl',true)});
 
 /* ================= Prüfung ================= */
 H.checks.push(()=>{const out=[];try{const g=G();if(!g.npl||!g.o)return out;const Hh=C.GEL.footHull();if(Hh.length<3)return out;
