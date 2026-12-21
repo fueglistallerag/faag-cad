@@ -12,7 +12,7 @@ await p.click('header .brand').catch(()=>{});await p.keyboard.press('Escape');
 // ---------- 1. Veloabstellplatz ----------
 await p.click('#ssel [data-s="100"]');await p.keyboard.press('y');await p.waitForTimeout(200);
 await zoom(25,3,40);
-await p.click('#props [data-zsym="velo"]');await p.waitForTimeout(150);
+await p.click('#topt [data-zsym="velo"]');await p.waitForTimeout(150);
 ok(await p.locator('#props [data-vt]').count()===7,'Typwahl mit 7 Typen (Bildchen)');
 ok(await p.locator('#props [data-vt] svg').count()===7,'jeder Typ mit Bildchen');
 // Rack einseitig 90°: Reihe 3.00 m ziehen → (3.00 − 2×0.35)/0.45 + 1 = 6 Velo
