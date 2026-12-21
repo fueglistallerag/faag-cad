@@ -82,7 +82,7 @@ const get=k=>all()[k];
 const sumT=d=>d.ly.reduce((s,l)=>s+(+l[1]||0),0);
 const tragI=d=>{let i=d.ly.findIndex(l=>fnOf(l)==='trag');if(i<0){let b=-1;d.ly.forEach((l,j)=>{if(l[1]>b){b=l[1];i=j}})}return i};
 const parts=d=>{const i=tragI(d);return{oben:d.ly.slice(0,i),trag:d.ly[i]||['beton',.2],unten:d.ly.slice(i+1)}};
-const toWT=d=>({name:d.name,kurz:d.kurz,layers:d.ly.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]]]),putz:(d.putz||[0,0]).slice(),gr:d.gr,ty:1,...(d.ly.some(l=>l[0]==='daemm')||d.gr!=='aussen'?{}:{aw:true})});
+const toWT=d=>({name:d.name,kurz:d.kurz,layers:d.ly.map(l=>l[5]?[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]]:[l[0],+l[1],l[2]||C.MATNAME[l[0]]])/* mod:buerotypen l[5] = Schraffur der Bürolegende (xps, eps, pir …) */,putz:(d.putz||[0,0]).slice(),gr:d.gr,ty:1,...(d.ly.some(l=>l[0]==='daemm')||d.gr!=='aussen'?{}:{aw:true})});
 
 /* ---------- Anwenden ---------- */
 let SIG='',PKEYS=new Set();
@@ -309,7 +309,7 @@ function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const 
  const lo=M.levels[li-1],d=lo.dt&&get(lo.dt);if(d){const p=parts(d);return[['Betondecke',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Betondecke',DK(lo)]]}
 // wie weit Schichten unter der Decke und Untersichten in das Geschoss reichen (für Beschriftungen)
 function tiefe(lv){let t=unterDeck(lv);for(const r of C.M.rooms)if(r.lv===lv.id&&r.us&&get(r.us))t=Math.max(t,ukRoh(lv)+unterDeck(lv)-ukUnter(r)-0);return t}
-C.typen={floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN};
+C.typen={floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN,BKEY,GR,GRS};
 
 /* ---------- Leiste, Befehle ---------- */
 C.RB&&C.RB.extra.push(()=>({tab:'Ändern',group:'Typen',icon:'<rect x="3" y="4" width="18" height="16"/><path d="M3 8h18M3 12h18M3 16h18M9 4v16" opacity=".6"/>',label:'Bauteiltypen',title:'Bauteiltypen: Wand-, Decken-, Dach- und Untersichtstypen bearbeiten',run(){openEd(C.sel&&C.kindOf(C.sel)==='wall'?(C.findAny(C.sel)||{}).type:null)},on:()=>!!DLG}));

@@ -107,3 +107,4 @@ import './terrasse3.js';// mod:terrasse3 Brüstung bis Fassade, NÜ gestrichelt,
 import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe im Plan, Apparate rücken mit), Apparate an der Wandflucht, Küche: Hochschrank sichtbar, Module ziehen, Masskette quer, Winkelfang für Linie/Decke/Treppe
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './grundlagen.js';// mod:grundlagen Register Grundlagen: Geschosshöhen, Koten OK FB, Decke je Geschoss, Bodenplatte, Fundation; Bürostandards; Tür-/Fensterliste unter Import/Export
+import './buerotypen.js';// mod:buerotypen 22 Bürotypen aus 617/597 (Steildach PV, Flachdach, Terrasse, Balkon, Aussenwände, Bodenplatten), Schraffur nach Bürolegende
