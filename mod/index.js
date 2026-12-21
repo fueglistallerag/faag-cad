@@ -108,3 +108,4 @@ import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe i
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './grundlagen.js';// mod:grundlagen Register Grundlagen: Geschosshöhen, Koten OK FB, Decke je Geschoss, Bodenplatte, Fundation; Bürostandards; Tür-/Fensterliste unter Import/Export
 import './buerotypen.js';// mod:buerotypen 22 Bürotypen aus 617/597 (Steildach PV, Flachdach, Terrasse, Balkon, Aussenwände, Bodenplatten), Schraffur nach Bürolegende
+import './decken.js';// mod:decken Geschossdecken wie Ingenieurplan: Statusleiste «Decken», Felder mit Stärke (eintippen), Begrenzung von Hand, Feld teilen, Schnitt je Feld
