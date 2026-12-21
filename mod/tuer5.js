@@ -62,19 +62,25 @@ function patch(s,o,a){const G=geo(o);if(!G)return s;const NS='http://www.w3.org/
  const L=nrm(sub(P90,H0)),th=(Math.atan2(Pa[1]-H0[1],Pa[0]-H0[0])-Math.atan2(P90[1]-H0[1],P90[0]-H0[0]))/DEG;
  const rot=p=>{const r=th*DEG,v=sub(p,H0);return[H0[0]+v[0]*Math.cos(r)-v[1]*Math.sin(r),H0[1]+v[0]*Math.sin(r)+v[1]*Math.cos(r)]};
  const f=v=>(+v).toFixed(2);let nB=0,nA=0;
- for(const e of [...root.querySelectorAll('line,polygon,polyline,rect,circle,ellipse,path')]){if(e.closest('text'))continue;
-  const d=e.getAttribute('d');const m=e.tagName==='path'&&d&&d.match(ARC);
-  if(m){// Bogen: das Ende beim offenen Blatt (90°) wandert auf den Winkel a
-   const A=[+m[1],+m[2]],B=[+m[8],+m[9]],r=+m[3];if(Math.abs(r-Rpx)>Math.max(2,Rpx*.08))continue;
-   const tol=Math.max(1.5,Rpx*.08);if(Math.hypot(A[0]-H0[0],A[1]-H0[1])>Rpx*1.08)continue;
-   if(len(sub(A,P90))<tol){const q=rot(A);e.setAttribute('d',`M${f(q[0])} ${f(q[1])}A${m[3]} ${m[4]} ${m[5]} 0 ${m[7]} ${m[8]} ${m[9]}`);nA++}
-   else if(len(sub(B,P90))<tol){const q=rot(B);e.setAttribute('d',`M${m[1]} ${m[2]}A${m[3]} ${m[4]} ${m[5]} 0 ${m[7]} ${f(q[0])} ${f(q[1])}`);nA++}
-   continue}
+ // mod:ug6 Drehpunkt = Mittelpunkt des Bogens (Christian 21.12.2026 «Tür 80/2.00: Blatt senkrecht am Anschlag, Bogen beginnt woanders,
+ // schräge Linie Blatt→Bogen»): Türtypen mit Zarge (Fenster/Türtypen FT_…, 1:50 detail50) zeichnen das Blatt an der Zarge und den Bogen
+ // mit der lichten Breite – Bogen und Blatt drehen um diesen Punkt, nicht um die Rohbaukante.
+ let PIV=H0;const rotP=(p,c)=>{const r=th*DEG,v=sub(p,c);return[c[0]+v[0]*Math.cos(r)-v[1]*Math.sin(r),c[1]+v[0]*Math.sin(r)+v[1]*Math.cos(r)]};
+ const ctr=(A,B,r)=>{const m=mul(add(A,B),.5),h=len(sub(B,A))/2,u=nrm(sub(B,A)),n=[-u[1],u[0]],d=Math.sqrt(Math.max(0,r*r-h*h));const c1=add(m,mul(n,d)),c2=sub(m,mul(n,d));return len(sub(c1,H0))<=len(sub(c2,H0))?c1:c2};
+ const ELS=[...root.querySelectorAll('line,polygon,polyline,rect,circle,ellipse,path')];
+ for(const e of ELS){if(e.closest('text'))continue;const d=e.getAttribute('d');const m=e.tagName==='path'&&d&&d.match(ARC);if(!m)continue;
+  // Bogen: das Ende beim offenen Blatt (90°) wandert auf den Winkel a, um den Mittelpunkt des Bogens
+  const A=[+m[1],+m[2]],B=[+m[8],+m[9]],r=+m[3];if(r<Rpx*.6||r>Rpx*1.08+2)continue;const c=ctr(A,B,r);if(len(sub(c,H0))>Math.max(3,Rpx*.2))continue;
+  const tol=Math.max(1.5,r*.08),P90c=add(c,mul(L,r));
+  if(len(sub(A,P90c))<tol){const q=rotP(A,c);e.setAttribute('d',`M${f(q[0])} ${f(q[1])}A${m[3]} ${m[4]} ${m[5]} 0 ${m[7]} ${m[8]} ${m[9]}`);nA++;if(PIV===H0)PIV=c}
+  else if(len(sub(B,P90c))<tol){const q=rotP(B,c);e.setAttribute('d',`M${m[1]} ${m[2]}A${m[3]} ${m[4]} ${m[5]} 0 ${m[7]} ${f(q[0])} ${f(q[1])}`);nA++;if(PIV===H0)PIV=c}}
+ for(const e of ELS){if(e.closest('text'))continue;
+  const d=e.getAttribute('d');if(e.tagName==='path'&&d&&d.match(ARC))continue;
   if(e.hasAttribute('transform')||e.hasAttribute('data-id'))continue;
   const P=ptsOf(e);if(!P||!P.length)continue;
   const pr=P.map(p=>dot(sub(p,H0),L)),rd=P.map(p=>len(sub(p,H0)));
   // Blatt (Linie/Fläche, auch Griff): ganz vor der Wandfläche, reicht weit hinaus, nicht weiter als der Radius
-  if(Math.min(...pr)>=-.03*sc&&Math.max(...pr)>=.4*Rpx&&Math.max(...rd)<=Rpx*1.08+2){e.setAttribute('transform',`rotate(${f(th)} ${f(H0[0])} ${f(H0[1])})`);e.setAttribute('data-t5blatt','');nB++}}
+  if(Math.min(...pr)>=-.03*sc&&Math.max(...pr)>=.4*Rpx&&Math.max(...rd)<=Rpx*1.08+2){e.setAttribute('transform',`rotate(${f(th)} ${f(PIV[0])} ${f(PIV[1])})`);e.setAttribute('data-t5blatt','');nB++}}
  const ser=new XMLSerializer();let out='';for(const c of [...root.childNodes])out+=ser.serializeToString(c);
  out=out.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g,'');
  // Kennung wie früher mod/masse2 (data-m2door), Winkel für Tests

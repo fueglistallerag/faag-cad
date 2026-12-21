@@ -344,6 +344,7 @@ footer{padding:5px 8px}
 <tr><td>Symbole, Möbel, Prüfung abhaken, Geschoss als Unterlage</td><td>Werkzeug Symbol: links die ganze Liste mit Bildchen, oben suchen (Enter = erster Treffer). Gesetztes Symbol anklicken: dieselbe Liste, Klick tauscht es (Lage und Drehung bleiben). Lose Möbel (Bett, Tisch, Stuhl, Sofa, TV-Möbel, Schrank frei stehend) sind fein und gestrichelt, Einbauten normal. Betten und Schränke drehen sich beim Ziehen an die Wand, Tische auf die Wandflucht; Minileiste: Drehen, Spiegeln, An Wand ausrichten. Prüfung: ✓ oder × in der Liste oder «Abhaken» an der roten Marke – die Meldung verschwindet, bis sich das Bauteil ändert («n abgehakt · zeigen» holt sie zurück). Im leeren Geschoss oder im Untergeschoss (ohne Geschoss darunter) steht das Geschoss darüber grau als Unterlage (Fang); Rechtsklick auf die graue Wand: «Diese Wand / Aussenwände / Alle Wände übernehmen».</td></tr>
 <tr><td>Schnittlinie mit Absatz</td><td>Gerade Schnittlinie im Grundriss anklicken › an der Klickstelle «Absatz einfügen»: das Stück ab dort springt 50 cm in Blickrichtung, die Verbindung ist rechtwinklig. Jedes Teilstück hat einen grünen Rautengriff und lässt sich parallel verschieben; Rechtsklick auf den Knickgriff nimmt den Absatz weg. Der Schnitt rechnet mit dem Absatz. «Briefkasten vom Hersteller» steht unter Bauteil ▾ › Einbauteile (nicht mehr in Import/Export).</td></tr>
 <tr><td>Türaufschlag, Attikabrüstung</td><td>Schlägt eine Tür an eine Wand (auch schräg), geht sie von selbst nur so weit auf, dass Blatt und Bogen 5 cm vor der Wand aufhören; Blatt und Bogen haben immer denselben Winkel. Tür anklicken: blauer Griff am Blattende = Öffnungswinkel ziehen, Zahl daneben antippen = eintippen. Die Brüstung einer Terrasse/Loggia ist die Aussenwand darunter: rundum geschlossen bis an die Fassade, mit Beton, Dämmung und Blech.</td></tr>
+<tr><td>Untergeschoss, Loggia, Stempel, Massketten</td><td>«+ Geschoss darunter» legt das UG leer an: das EG erscheint grau, oben im Plan «Wände übernehmen» setzt die Aussenwände als UG-Wände in Beton (aussen bündig). Grenzabstandslinien nur in der Situation. Loggia/Balkon als Raum im OG: offene Kante ohne Brüstung = rote Marke (SIA 358), Marke antippen › «Brüstung massiv», «Glasgeländer» oder «Staketen»; die Vorderkante ist durchgezogen. Raumstempel weichen Türbögen, Apparaten und Möbeln aus; ein Raum pro Fläche. Automatische Massketten nur einmal, Teilmasse ergeben das Gesamtmass.</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -877,7 +878,7 @@ function renderPlan(){
   o+=roomStamp(r,c)}
  // Aussenmasse automatisch
  const gD=VX.gx('dims',null);if(!(gD&&gD.hide)){// mod:ansichten
- o+=autoDims(lv);
+ o+='<g data-autodim="1">'+autoDims(lv)+'</g>';// mod:ug6 automatische Ketten markiert (Doppelketten erkennen)
  for(const d of M.dims.filter(d=>d.lv===lv))o+=chainSvg(d,sel===d.id||(typeof msel!=='undefined'&&msel.has(d.id)))}
  o+=secSvg();
  for(const t of M.texts.filter(t=>t.lv===lv)){const c=W2S(t.p);o+=`<text data-id="${t.id}" data-tx="t:${t.id}:txt" x="${c[0]}" y="${c[1]}" font-size="${Math.max(11,pv.s*.25)}" fill="${sel===t.id?'#0a84ff':'#222'}">${esc(t.txt)}</text>`}
@@ -1052,9 +1053,10 @@ function autoDims(lv){const e=extents(lv);if(!e)return'';let s='';
    const fm2=I.d[I.core+1];for(const o of opsOf(w)){const a=ax(pt(I,o.t-o.w/2,fm2)),b=ax(pt(I,o.t+o.w/2,fm2));t1.push(a,b);hs.set(Math.round((a+b)*500),o)}}
   if(!t2.length)continue;
   const uniq=a=>[...new Set(a.map(x=>Math.round(x*1000)/1000))].sort((x,y)=>x-y);
+  const r5k=x=>Math.round(x*200)/200;// mod:ug6
   const Pq=(u,off)=>{const q=[0,0];q[S.ax]=u;q[1-S.ax]=S.pos;return add(q,mul(S.n,off))};
   const ch=(ts,off,lab)=>{ts=uniq(ts);for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;let A=Pq(ts[i],off),B=Pq(ts[i+1],off);const o=lab?hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
-    s+=dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',fmD(ts[i+1]-ts[i]),o?fmD(o.h):'')}};
+    s+=dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',fmD(r5k(ts[i+1]-ts[0])-r5k(ts[i]-ts[0]))/* mod:ug6 Teilmasse aus gerundeten Punkten: Summe = Gesamtmass */,o?fmD(o.h):'')}};
   const all=[Math.min(...t2),Math.max(...t2)],o1=pm(14)+(HOOKS.dimOff||[]).reduce((m,f)=>Math.max(m,f(lv,S,e)||0),0)/* mod:masse3 Ketten ausserhalb Terrasse/Vordach */,dd=pm(9),u2=uniq(t2);
   if(chains){const LL=[[t1,true]];if(u2.length>2)LL.push([t2,false]);LL.push([all,false]);const seen=new Set();let k=0;for(const [ts,lab] of LL){const key=uniq(ts).join(',');if(seen.has(key))continue;seen.add(key);ch(ts,o1+dd*k,lab);k++}}else ch(all,o1,false)}// mod:bedienung – Kette mit denselben Massen nur einmal
  for(const f of HOOKS.autoDimsX||[])s+=f(lv,e)||'';// mod:masse3 schräge Fassaden, Gesamtkette x/y

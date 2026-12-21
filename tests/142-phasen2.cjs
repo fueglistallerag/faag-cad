@@ -112,7 +112,7 @@ await p.screenshot({path:'/tmp/phasen2-geschosse.png'});
 const n0=await p.evaluate(()=>CAD.M.levels.length);
 await p.locator('#pbtree li[data-pb="l+:u"]').click();await W(300);
 const lv=await p.evaluate(()=>({n:CAD.M.levels.length,cur:CAD.M.cur,ug:CAD.M.levels.find(l=>l.id==='UG'),eg:CAD.M.levels.find(l=>l.id==='EG'),aw:CAD.M.walls.filter(w=>w.lv==='UG').length,list:[...document.querySelectorAll('#pbtree [data-g="gr"] li[data-pb^="l:"]')].map(l=>l.textContent)}));
-ok(lv.n===n0+1&&lv.cur==='UG'&&lv.ug&&Math.abs(lv.ug.z+lv.ug.h-lv.eg.z)<1e-6&&lv.aw>0,'Untergeschoss angelegt unter dem EG '+JSON.stringify(lv));
+ok(lv.n===n0+1&&lv.cur==='UG'&&lv.ug&&Math.abs(lv.ug.z+lv.ug.h-lv.eg.z)<1e-6&&lv.aw===0/* mod:ug6 UG leer, EG grau, «Wände übernehmen» (Test 157) */,'Untergeschoss leer angelegt unter dem EG '+JSON.stringify(lv));
 ok(lv.list[lv.list.length-1]==='Untergeschoss','UG zuunterst in der Liste');
 await p.screenshot({path:'/tmp/phasen2-ug.png'});
 await p.locator('#pbtree #addlv').click();await W(200);

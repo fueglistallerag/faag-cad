@@ -3,7 +3,7 @@
 // ein Raum über mehreren Feldern wurde nur auf das grösste Feld gekürzt → Flächen über Wänden, ausserhalb, Felder leer.
 // Jetzt: Feld = Loch in der Vereinigung aller Wandumrisse (Rohbau, mit Gehrung, auch schräg), mit polygon-clipping genau gerechnet.
 //  • Ein Polygon pro Raum, genau bis zur rohen Wandfläche; nie über einer Wand, nie ausserhalb.
-//  • Jedes geschlossene Feld hat genau einen Raum; Name/Werte bleiben beim Raum, der am meisten im Feld liegt.
+//  • Jedes geschlossene Feld hat genau einen Raum; Name/Werte bleiben beim Raum, der am meisten im Feld liegt (mod:ug6 auch mit eben gezeichnetem Raum).
 //  • Lücke < 5 cm zwischen Wänden (nicht ganz angeschlossen) gilt als geschlossen.
 //  • Läuft, wenn sich die Wände eines Geschosses ändern (HOOKS.vorCommit, gleicher Rückgängig-Schritt),
 //    und einmal beim Laden, wenn Räume über Wänden/ausserhalb liegen oder Felder leer sind (bereinigen).
@@ -64,10 +64,12 @@ function anpassen(lv,NEU){NEU=NEU||new Set();const fx=felder(lv);if(!fx||fx.err|
   // Name: der benannte Raum mit dem grössten Anteil im Feld; Teilstücke «Zimmer 2 b» zählen zum Grundnamen
   // eben neu gezeichneter Raum (Werkzeug Raum, KI) geht vor und verschwindet nie
   // (nur wenn er das Feld zur Hälfte füllt oder kein älterer benannter Raum drin ist; sonst bleibt er, wie er ist)
-  const N=H0.filter(r=>named(r)&&!NEU.has(r.id)).sort((a,b)=>ov.get(b)-ov.get(a)),nu=H0.filter(r=>NEU.has(r.id)&&(!N.length||ov.get(r)>=f.A*.5));
-  keep=nu.length?nu[nu.length-1]:N[0]||H0.filter(r=>!NEU.has(r.id)).sort((a,b)=>ov.get(b)-ov.get(a))[0];
+  // mod:ug6 nie zwei Räume (Stempel) in einem Feld (Christian 21.12.2026 «1.6 und 1.7 im selben Raum»): ein eben gezeichneter Raum mit Namen
+  // übernimmt das Feld, ein neuer «Raum ?» weicht dem benannten; alle übrigen Räume im Feld gehen im Raum auf
+  const N=H0.filter(r=>named(r)&&!NEU.has(r.id)).sort((a,b)=>ov.get(b)-ov.get(a)),nuA=H0.filter(r=>NEU.has(r.id)),nu=nuA.filter(r=>named(r)||!N.length);
+  keep=nu.length?nu[nu.length-1]:N[0]||H0.filter(r=>!NEU.has(r.id)).sort((a,b)=>ov.get(b)-ov.get(a))[0]||nuA[nuA.length-1];
   if(!keep)return;
-  for(const r of H0)if(r!==keep&&!NEU.has(r.id)){drop.add(r);if(named(r)&&named(keep))zus++}
+  for(const r of H0)if(r!==keep){drop.add(r);if(named(r)&&named(keep))zus++}
   if(keep.name&&keep.name.startsWith(RAUM0))keep.name=RAUM0;
   if(keep.name&&/ [b-z]$/.test(keep.name)&&!N.some(x=>x!==keep&&base(x.name)===base(keep.name))&&!M.rooms.some(x=>x!==keep&&!drop.has(x)&&x.lv===lv&&x.name===base(keep.name)))keep.name=base(keep.name);
   if(JSON.stringify(keep.poly)!==JSON.stringify(f.poly)){keep.poly=f.poly.map(q=>[...q]);form++;delete keep.vwBase;delete keep.vwPoly}});

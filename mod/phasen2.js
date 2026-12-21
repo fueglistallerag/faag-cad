@@ -28,9 +28,11 @@ H.start.push(()=>{if(umbauStart()){C.renderPlan&&C.renderPlan()}});
 function geschossUnten(){const M=C.M,lo=M.levels.reduce((a,l)=>l.z<a.z?l:a,M.levels[0]);
  const nU=M.levels.filter(l=>l.z<-0.01).length+1;let id=nU===1?'UG':nU+'.UG';if(M.levels.some(l=>l.id===id)){let i=M.levels.length;while(M.levels.some(l=>l.id==='G'+i))i++;id='G'+i}
  const h=lo.h||2.6,L={id,name:nU===1?'Untergeschoss':nU+'. Untergeschoss',z:+(lo.z-h).toFixed(4),h};M.levels.splice(M.levels.indexOf(lo),0,L);
- let n=0;for(const w of M.walls.filter(w=>w.lv===lo.id&&String(w.type).startsWith('AW'))){M.walls.push({id:C.nid('W'),lv:id,a:[...w.a],b:[...w.b],type:w.type});n++}
+ // mod:ug6 Untergeschoss leer anlegen (Christian 21.12.2026 «UG ist noch nichts»): das Geschoss darüber erscheint grau als Unterlage,
+ // «Wände übernehmen» setzt die Aussenwände als UG-Wände in Beton (mod/ug6.js). Vorher: Aussenwände 1:1 kopiert (gleicher Typ, gedämmtes Mauerwerk).
+ const n=0;
  M.cur=id;C.commit();C.levelsUI&&C.levelsUI();
- return 'Neues Geschoss «'+L.name+'» unter «'+lo.name+'»'+(n?' mit den Aussenwänden ('+n+')':'')+', Höhe '+C.fm(h)+' m. Rückgängig: Ctrl+Z.'}
+ return 'Neues Geschoss «'+L.name+'» unter «'+lo.name+'»'+(n?' mit den Aussenwänden ('+n+')':'')+', Höhe '+C.fm(h)+' m. Grau: «'+lo.name+'» als Unterlage – «Wände übernehmen» setzt die Aussenwände in Beton. Rückgängig: Ctrl+Z.'}
 C.geschossUnten=geschossUnten;
 H.pbClick.push((k,v)=>{if(k!=='l+')return;if(v==='u')C.say(geschossUnten());return true});
 H.commands.push(s=>/^(\+ ?)?(geschoss darunter|geschoss unten|untergeschoss( hinzufügen| anlegen)?|ug( hinzufügen| anlegen)?)$/.test(s)?geschossUnten():undefined);
