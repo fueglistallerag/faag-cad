@@ -212,9 +212,10 @@ function doorLimit(o,hinge,swing){const G=doorGeo(o,hinge,swing);if(!G)return 90
  const hitAt=a=>{const r=a*Math.PI/180,dir=add(mul(G.cd,Math.cos(r)),mul(G.ld,Math.sin(r))),p=add(G.h0,mul(dir,0.015));
   for(const [A,B,x] of F){const t=rayHit(p,dir,A,B);if(t!=null&&t>0&&t<G.R-0.015)return x}return null};
  for(let a=2;a<=90;a++){const x=hitAt(a);if(x){return Math.max(0,a-1)}}return 90}
-const doorLim=o=>{try{return isDreh(o)?doorLimit(o):90}catch(_){return 90}};
+const doorLim=o=>{try{return isDreh(o)?Math.min(doorLimit(o),o.ang>0?o.ang:90):90}catch(_){return 90}};// mod:kontext3 Winkel von Hand (o.ang)
+const angOk=o=>o.ang>0&&o.ang<=doorLimit(o)+.5;// mod:kontext3 bewusst gesetzter Winkel bis zum Anschlag: keine Warnung
 let DGUARD=false;
-H.openSym.unshift((x,w,isS)=>{if(DGUARD||!isDreh(x))return null;const a=doorLim(x);if(a>=89.5)return null;DGUARD=true;let s;try{s=C.openSym(x,w,isS)}finally{DGUARD=false}
+H.openSym.unshift((x,w,isS)=>{if(DGUARD||!isDreh(x)||(C.kontext3&&C.kontext3.blockOn(x,w)))return null;/* mod:kontext3 Blockrahmen zeichnet den Winkel selbst */const a=doorLim(x);if(a>=89.5)return null;DGUARD=true;let s;try{s=C.openSym(x,w,isS)}finally{DGUARD=false}
  if(!s)return null;try{return doorPatch(s,x,a)}catch(e){console.warn(e);return s}});
 function doorPatch(s,x,a){const G=doorGeo(x);if(!G)return s;const NS='http://www.w3.org/2000/svg';const doc=new DOMParser().parseFromString(`<svg xmlns="${NS}">${s}</svg>`,'image/svg+xml');const root=doc.documentElement;
  const sc=C.pv.s,H0=C.W2S(G.h0),Rpx=G.R*sc;
@@ -229,7 +230,7 @@ function doorPatch(s,x,a){const G=doorGeo(x);if(!G)return s;const NS='http://www
  const ser=new XMLSerializer();let out='';for(const c of [...root.childNodes])out+=ser.serializeToString(c);
  return out.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g,'')+extra}
 function doorFix(o){const other=o.hinge==='r'?'l':'r';const aH=doorLimit(o,other,o.swing),aS=doorLimit(o,o.hinge,o.swing==='out'?'in':'out');return{aH,aS,other}}
-function doorChecks(){const out=[];for(const o of C.M.open){if(!isDreh(o))continue;const a=doorLim(o);if(a>=89.5)continue;
+function doorChecks(){const out=[];for(const o of C.M.open){if(!isDreh(o))continue;let a;try{a=doorLimit(o)}catch(_){a=90}if(a>=89.5||angOk(o))continue;/* mod:kontext3 */
   const fx=doorFix(o);out.push(['w',`${C.on(o)}: Türblatt schlägt an die Wand an, geht nur ${a}° auf.`+(fx.aH>=89.5?' Schnellkorrektur: Anschlag wechseln.':''),o.id,'Büroregel (Tür mind. 90° offen)'])}return out}
 
 /* ================= 5. Fang aufs Geschoss darunter ================= */
@@ -271,7 +272,7 @@ H.checks.push(()=>{if(!C.M)return[];C.joints();return[...thermoChecks(),...doorC
 H.propsAdd.push((el,id)=>{if(!el||!id)return'';const k=C.kindOf(id);
  if(k==='wall'){const T=thermo(el);if(!T)return'';const b=T.art==='falsch'?'Aufbau umkehren':T.art==='ohne'?'Gedämmte Wand einsetzen':'Ungedämmte Innenwand';
   return `<div class="m2box" data-m2box="${esc(id)}"><b>${T.art==='unnoetig'?'Dämmung unnötig':'Dämmung warm / kalt'}</b>${esc(T.txt)}<div class="r"><button data-m2fix="therm">${esc(b)}</button></div></div>`}
- if(k==='open'&&isDreh(el)){const a=doorLim(el);if(a>=89.5)return'';const fx=doorFix(el);
+ if(k==='open'&&isDreh(el)){const a=doorLimit(el);if(a>=89.5||angOk(el))return'';const fx=doorFix(el);/* mod:kontext3 */
   return `<div class="m2box" data-m2box="${esc(id)}"><b>Tür schlägt an</b>Das Türblatt geht nur ${a}° auf.<div class="r">${fx.aH>=89.5?'<button data-m2fix="hinge">Anschlag wechseln</button>':''}${fx.aS>=89.5?'<button data-m2fix="swing">Aufgehrichtung wechseln</button>':''}</div></div>`}
  return''});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-m2fix]');if(!b)return;const box=b.closest('[data-m2box]'),id=box&&box.dataset.m2box,el=id&&C.findAny(id);if(!el)return;e.stopPropagation();
