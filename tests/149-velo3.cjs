@@ -47,7 +47,7 @@ const all=await p.evaluate(()=>Object.keys(CAD.velo3.VT).map(vt=>[vt,CAD.velo3.s
 const SOLL={r90:[.35*2+5*.45,1.9],r180:[.35*2+5*.45+.225,3.2],r45:[1.687+5*.55,1.4],etage:[.6+7*.45,4.4],kar:[4,4],haken:[.7+5*.35,1.1],ebox:[1.48,.45]};
 for(const [vt,s] of all)ok(near(s[0],SOLL[vt][0],.002)&&near(s[1],SOLL[vt][1],.002),'Grösse '+vt+' '+s.map(x=>x.toFixed(3)));
 // Nachweis: Veloplätze aus dem Modell
-const nv=await p.evaluate(()=>{const L=CAD.NW.bePruef();return(L.find(x=>x.k==='velo')||{}).t});
+const nv=await p.evaluate(()=>{CAD.M.pruef=Object.assign(CAD.M.pruef||{},{typ:'mfh'});/* Velos nur beim MFH (Christian 21.12.2026) */const L=CAD.NW.bePruef();return(L.find(x=>x.k==='velo')||{}).t});
 const cnt=await p.evaluate(()=>CAD.velo3.count().n);ok(cnt===10+3+12&&/im Modell 25/.test(nv),'Nachweis Veloplätze aus dem Modell: '+nv);
 // Bilder 1:100 und 1:50 mit allen Typen
 await p.evaluate(()=>{const M=CAD.M,VT=CAD.velo3.VT;let x=40;for(const vt of Object.keys(VT)){const n=VT[vt].def,s=CAD.velo3.size({vt,n});M.symb.push({id:'ZSV'+vt,lv:M.cur,s:'velo',p:[x+s[0]/2,0],rot:0,vt,n});x+=s[0]+1.5}CAD.commit();CAD.select(null)});
