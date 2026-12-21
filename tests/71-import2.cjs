@@ -51,8 +51,10 @@ ok(an&&an.n>40&&Math.abs(an.w/an.h-1.18/1.5)<.03&&Math.abs(an.w-1.18*k)<2,'Fassa
 await p.screenshot({path:'/tmp/i2-fassade.png'});
 /* ---------- 4. eingelassen in eine Wand ---------- */
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
-const bk=await knopf(/^Briefkasten \(Hersteller\)$/);ok(!!bk,'Leiste: Einfügen › «Briefkasten (Hersteller)»');
-[fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(bk)]);await fc.setFiles(path.join(__dirname,'fixtures','briefkasten.dxf'));
+// mod:schiene4: nicht mehr in Import/Export, sondern Bauteil ▾ › Einbauteile › «Briefkasten vom Hersteller»
+ok(!(await knopf(/^Briefkasten \(Hersteller\)$/)),'Import/Export ohne «Briefkasten (Hersteller)»');
+await p.click('#rb .lsdd[data-lsgal="bauteil"]');await p.waitForTimeout(300);
+[fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#lsGal .lsgi:has-text("Briefkasten vom Hersteller")')]);await fc.setFiles(path.join(__dirname,'fixtures','briefkasten.dxf'));
 await p.waitForSelector('#i2her [data-i2="setzen"]',{timeout:20000});
 await p.selectOption('#i2her [data-i2f="art"]','wand');await p.waitForTimeout(100);
 const sill=await p.evaluate(()=>+document.querySelector('#i2her [data-i2f="uk"]').value);ok(sill>=0&&sill<=20,'Brüstung vorgeschlagen '+sill+' cm');

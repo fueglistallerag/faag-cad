@@ -86,7 +86,7 @@ H.planDraw.push(()=>{if(C.viewMode!=='plan')return'';const S=SEL&&secById(SEL);i
   o+=`<g data-s2g="tz" data-s2sec="${C.esc(S.id)}" style="cursor:text"><title>Antippen und eintippen</title><rect x="${(c[0]+10).toFixed(1)}" y="${(c[1]-fs-2).toFixed(1)}" width="${w.toFixed(1)}" height="${fs+8}" rx="3" fill="#fff" stroke="${GR}"/><text x="${(c[0]+15).toFixed(1)}" y="${(c[1]+1).toFixed(1)}" font-size="${fs}" font-family="${C.FONT}" fill="${GR}">${txt}</text></g>`}
  // Enden, Mitte (Knick setzen), Knicke
  o+=grip(P(S,0,0),'a',S.id,'q','Ende ziehen')+grip(P(S,L,dLast(S)),'b',S.id,'q','Ende ziehen');
- sg.forEach(([t0,t1,d],i)=>{if(t1-t0<.2)return;o+=grip(P(S,(t0+t1)/2,d),i?'kd:'+i:'m',S.id,'d',i?'Ziehen: Abschnitt versetzen':'Ziehen: Knick setzen (abgesetzter Schnitt)')});
+ sg.forEach(([t0,t1,d],i)=>{if(t1-t0<.2)return;o+=grip(P(S,(t0+t1)/2,d),i?'kd:'+i:sg.length>1?'k0'/* mod:schiene4 erstes Teilstück parallel */:'m',S.id,'d',i||sg.length>1?'Ziehen: Teilstück parallel verschieben':'Ziehen: Knick setzen (abgesetzter Schnitt)')});
  for(let i=1;i<sg.length;i++){const t=sg[i][0];o+=grip(P(S,t,(sg[i-1][2]+sg[i][2])/2),'kt:'+i,S.id,'q','Knick entlang ziehen · Rechtsklick entfernt')}
  return o+'</g>'});
 
@@ -108,7 +108,8 @@ H.down.unshift((e,p)=>{if(C.viewMode!=='plan'||C.tool!=='sel')return false;const
  const sl=t.closest('#svg [data-sec]');
  if(sl){const S=secById(sl.dataset.sec);if(!S)return false;
   if(e.button===2){const {u,v}=base(S),tt=dot(sub(p,S.a),u),sg=segs(S),s=sg.find(q=>tt>=q[0]&&tt<=q[1])||sg[0];if(tt>s[0]+.1&&tt<s[1]-.1){knickNeu(S,tt,s[2]);SEL=S.id;C.commit();C.say('Knick gesetzt: den Abschnitt rechts davon am Rautengriff quer ziehen.')}return true}
-  if(e.button===0){if(SEL!==S.id){SEL=S.id;C.say('Schnitt '+S.id+': Linie ziehen = verschieben, Enden und Rautengriff ziehen, Dreieck = Blickrichtung, Sichttiefe am grünen Rahmen.')}return false}}
+  if(e.button===0){ABS={id:S.id,p,x:e.clientX,y:e.clientY};// mod:schiene4 Klick ohne Ziehen → «Absatz einfügen»
+   if(SEL!==S.id){SEL=S.id;C.say('Schnitt '+S.id+': Linie ziehen = verschieben, Enden und Rautengriff ziehen, Dreieck = Blickrichtung, Sichttiefe am grünen Rahmen.')}return false}}
  if(SEL&&e.button===0&&!t.closest('[data-s2]'))SEL=null;
  return false});
 H.move.push((e,p)=>{if(!DR)return false;const d=DR,S=d.S;if(!d.moved&&Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<3)return true;d.moved=true;
@@ -118,6 +119,7 @@ H.move.push((e,p)=>{if(!DR)return false;const d=DR,S=d.S;if(!d.moved&&Math.hypot
  else if(d.k==='b'){let q=snapP(p);q=ortho(S.a,q);if(len(sub(q,S.a))>.3){const dl=dLast(S),bb=base({a:S.a,b:q});S.b=sub(q,mul(bb.v,dl))}}
  else if(d.k==='tf'){const sg=segs(S),s=sg.find(q=>tt>=q[0]&&tt<=q[1])||sg[0];S.t=r3(Math.max(.1,snapG(dd-s[2])));if(Math.abs(S.t-TIEF0)<1e-6)delete S.t}
  else if(d.k==='m'){const sg=segs(S),tm=(sg[0][0]+sg[0][1])/2,del=snapG(dd-sg[0][2]);if(Math.abs(del)>1e-6){const K=ks(S).map(q=>({t:q.t,d:r3(q.d+del)}));K.push({t:r3(tm),d:r3(sg[0][2]+del)});S.k=K.sort((a,b)=>a.t-b.t)}}
+ else if(d.k==='k0'){const del=snapG(dd);if(Math.abs(del)>1e-6){S.a=add(S.a,mul(v,del));S.b=add(S.b,mul(v,del));S.k=ks(S).map(q=>({t:q.t,d:r3(q.d-del)}))}}// mod:schiene4 erstes Teilstück parallel, die übrigen bleiben
  else if(d.k.startsWith('kd:')){const i=+d.k.slice(3),sg=segs(S),t0=sg[i][0],nd=snapG(dd);S.k=ks(S).map(q=>Math.abs(q.t-t0)<1e-6?{t:q.t,d:r3(nd)}:q)}
  else if(d.k.startsWith('kt:')){const i=+d.k.slice(3),sg=segs(S),t0=sg[i][0],lo=sg[i-1][0]+.1,hi=sg[i][1]-.1,nt=Math.max(lo,Math.min(hi,snapG(tt)));S.k=ks(S).map(q=>Math.abs(q.t-t0)<1e-6?{t:r3(nt),d:q.d}:q)}
  C.renderPlan();return true});
@@ -127,6 +129,25 @@ H.up.push(()=>{if(!DR)return false;const d=DR;DR=null;if(d.moved){C.commit();con
 // Knöpfe oben im Schnitt: «Blickrichtung drehen» mit Knicken, «Längs / quer» ohne Knicke
 document.querySelector('#etb').addEventListener('click',e=>{const a=e.target&&e.target.dataset&&e.target.dataset.e;if(a!=='flip'&&a!=='rot')return;const S=C.secGet();if(!S||!ks(S).length)return;
  if(a==='rot'){delete S.k;return}e.stopImmediatePropagation();flip(S);C.save();C.etbUI();C.fitElev();C.renderPlan()},true);
+
+/* ================= mod:schiene4 Absatz einfügen (Christian 21.12.2026) ================= */
+// «Schnittlinie auch mit Absatz möglich, normale gerade Linie zeichnen und dann auf Linie klicken, Absatz einfügen. Beide Linien
+//  verschiebbar»: Klick auf die Linie (ohne Ziehen) zeigt an der Klickstelle «Absatz einfügen»; das Stück ab dort springt 50 cm in
+//  Blickrichtung, die Verbindung ist rechtwinklig. Jedes Teilstück hat einen Rautengriff und lässt sich parallel verschieben.
+let ABS=null;const ABSD=.5;
+function absZu(){const b=document.getElementById('s2abs');if(b)b.remove()}
+function absatz(S,tt){const sg=segs(S),s=sg.find(q=>tt>=q[0]&&tt<=q[1]);if(!s||tt<s[0]+.1||tt>s[1]-.1)return false;
+ knickNeu(S,tt,s[2]+ABSD);SEL=S.id;C.commit();// versetzt bis zum nächsten Knick (dessen Lage bleibt)
+ C.say('Schnitt '+S.id+': Absatz eingefügt. Beide Teilstücke am Rautengriff parallel verschieben, Rechtsklick auf den Knickgriff nimmt ihn weg.');return true}
+document.addEventListener('pointerup',e=>{const a=ABS;ABS=null;if(!a||e.button!==0||Math.hypot(e.clientX-a.x,e.clientY-a.y)>4)return;const S=secById(a.id);if(!S)return;
+ const {u}=base(S),tt=r3(snapG(dot(sub(a.p,S.a),u)));absZu();
+ const b=document.createElement('div');b.id='s2abs';b.innerHTML='<button type="button" data-s2abs="1">Absatz einfügen</button>';
+ Object.assign(b.style,{position:'fixed',left:(a.x+10)+'px',top:(a.y+10)+'px',zIndex:2100,background:'#fff',border:'1px solid #1a9a3a',borderRadius:'6px',padding:'3px',boxShadow:'0 2px 8px rgba(0,0,0,.18)'});
+ b.firstChild.style.cssText='border:0;background:#e9f7ee;color:#11692a;font:600 12px system-ui,sans-serif;padding:4px 9px;border-radius:4px;cursor:pointer';
+ b.firstChild.addEventListener('click',ev=>{ev.stopPropagation();absZu();const S2=secById(a.id);if(!S2)return;if(!absatz(S2,tt))C.say('Zu nahe am Ende oder an einem Knick – etwas weiter innen auf die Linie klicken.')});
+ document.body.appendChild(b)});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('#s2abs'))absZu()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')absZu()});
 
 /* ================= Schnitt/Fassade nachbearbeiten (zuletzt) ================= */
 H.elevPost.push(D=>{const E=D&&D.E;if(!E)return;
@@ -252,4 +273,4 @@ H.commands.push(s=>{const m=s.match(/^(?:sichttiefe|schnitttiefe|schnitt tiefe|t
  if(/^(bündig|wand bündig|bündig setzen)$/.test(s)){const r=C.sel?buendig(C.sel):null;if(r){C.commit();return r}return'Zuerst eine Wand im Obergeschoss anwählen, die nicht auf der Wand darunter steht.'}});
 
 // für Tests
-C.schnitt2={segs,flip,tiefOf,versaetze,versatzOf,buendig,sel:()=>SEL,setSel:id=>{SEL=id}};
+C.schnitt2={absatz,segs,flip,tiefOf,versaetze,versatzOf,buendig,sel:()=>SEL,setSel:id=>{SEL=id}};
