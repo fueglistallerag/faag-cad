@@ -15,6 +15,7 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k
 const r4=v=>Math.round(v*1e4)/1e4,fm=v=>C.fmMm?C.fmMm(v):C.fm(v),esc=s=>C.esc(String(s??''));
 const BLAU='#0a84ff',NS='http://www.w3.org/2000/svg';
 const inPlan=()=>C.viewMode==='plan'&&!C.blattLayout;
+const kxMode=()=>!!(C.kontext&&C.kontext.MODE);// Bogen/Verschieben/Drehen von mod:kontext läuft
 const info=w=>C.infC.get(w.id)||C.info(w);
 const wallsLv=lv=>C.M.walls.filter(w=>w.lv===(lv||C.M.cur));
 const isAW=w=>/^AW/.test(w.type||'')||!!(C.WT[w.type]&&(C.WT[w.type].aw||(C.WT[w.type].layers||[]).some(l=>l[0]==='daemm')));
@@ -134,7 +135,7 @@ function chainSeg(t){if(!t||t.tagName!=='text'||t.closest('[data-id]')||!C.svg.c
 const SEGKEYS=['wgp','wgm','rx','ry'];
 
 /* ================= Klicks ================= */
-H.down.unshift((e,p)=>{if(e.button!==0||!inPlan()||!e.target||!e.target.closest)return false;const t=e.target;
+H.down.unshift((e,p)=>{if(e.button!==0||!inPlan()||!e.target||!e.target.closest||(kxMode()&&!ED))return false;const t=e.target;
  // Pin: feste Seite wechseln
  if(t.closest('[data-ampin]')){e.preventDefault();e.stopPropagation();if(ED){ED.keep=true;flip()}return true}
  if(ED&&!t.closest('#txtin'))close();
@@ -151,7 +152,8 @@ H.down.unshift((e,p)=>{if(e.button!==0||!inPlan()||!e.target||!e.target.closest)
  if(ce){const key=ce.dataset.ed||ce.dataset.amhit.slice(3),lab=C.svg.querySelector(`[data-ed="${key}"]`);const S=lab&&edSeg(lab);if(S){e.preventDefault();
   const def=key.startsWith("wg")?0:null;const mi=pickEnd(S.A,S.B,ce.dataset.amhit?p:null,def);setTimeout(()=>open({art:'seg',key,A:S.A,B:S.B,mi,hilfs:key.startsWith('wg'),noOpen:true},lab),0);return true}}
  // automatische Masskette: Masszahl
- const tx=t.closest('text');if(tx&&!tx.closest('[data-id]')&&!tx.closest('.hint')){const S=chainSeg(tx);if(S&&dist(S.A,S.B)>0.01){e.preventDefault();
+ const busy=C.tool!=='sel'||kxMode()||C.preview||C.drag||(C.drawPts&&C.drawPts.length);// Zeichnen/Ziehen läuft (z.B. Bogen-Stich): Zahl nicht abfangen
+ const tx=!busy&&t.closest('text');if(tx&&!tx.closest('[data-id]')&&!tx.closest('.hint')){const S=chainSeg(tx);if(S&&dist(S.A,S.B)>0.01){e.preventDefault();
   const mi=pickEnd(S.A,S.B,p);setTimeout(()=>open({art:'seg',key:null,A:S.A,B:S.B,mi},tx),0);return true}}
  return false});
 // Rechtsklick geht wie bisher durch (mod:masse2 Massmenü)
@@ -159,7 +161,7 @@ H.keys.unshift((e,k)=>{if(k==='escape'&&ED){close();return true}return false});
 
 /* ================= Zeichnen ================= */
 // Zusatzmass aussen an der angewählten Aussenwand
-function aussenDim(){const id=C.sel;if(!id||C.hl.size>1||C.drag||!inPlan()||C.kindOf(id)!=='wall')return'';const w=C.findAny(id);if(!w||!isAW(w))return'';
+function aussenDim(){const id=C.sel;if(!id||C.hl.size>1||C.drag||kxMode()||!inPlan()||C.kindOf(id)!=='wall')return'';const w=C.findAny(id);if(!w||!isAW(w))return'';
  const os=outSide(w);if(!os)return'';C.joints();const I=info(w),f=faceSeg(w,os),L=f.L;if(L<0.05)return'';
  const t='aussen '+fm(L),wd=t.length*7+12,w1=fm(I.L).length*7.4+12;
  // Abstand so, dass die Zahl nicht auf dem blauen Wandmass (Mitte der Achse) liegt
