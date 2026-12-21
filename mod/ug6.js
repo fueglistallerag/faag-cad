@@ -10,7 +10,7 @@
 //    (Deckenstirn) wird als durchgezogene Linie gezeichnet. Die Terrassenprüfung (mod/gelaender.js) bekommt dieselben drei Knöpfe.
 // 5. Massketten: dieselbe automatische Kette nur einmal; eine automatische Kette, die eine eigene Kette (Mass-Werkzeug) wiederholt,
 //    fällt weg. (Teilmasse aus gerundeten Punkten, Gesamtmass ohne zweites fast gleiches: im Kern/mod/masse3.js.)
-// 6. Linke Spalte breiter (Wand zusammenstellen ohne Umbruch).
+// 6. Linkes Feld «Wand zusammenstellen» breiter (ohne Umbruch), legt sich etwas über den Planrand; Plan und Spalten bleiben, wo sie sind.
 const C=window.CAD,H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
@@ -18,9 +18,11 @@ const r4=v=>Math.round(v*1e5)/1e5,esc=s=>C.esc(String(s??'')),f2=v=>(+v).toFixed
 const $=s=>document.querySelector(s);
 H.planPost=H.planPost||[];H.planUnder=H.planUnder||[];
 
-/* ================= 6. Linke Spalte breiter ================= */
+/* ================= 6. Linke Spalte breiter (Wand zusammenstellen) ================= */
 {const st=document.createElement('style');st.textContent=
- 'html body #app{grid-template-columns:236px minmax(0,1fr) var(--sw,250px)!important}'+
+ /* nur solange «Wand zusammenstellen» offen ist (Werkzeug Wand oder Wand gewählt), sonst bleibt die Spalte schmal */
+ /* nur solange «Wand zusammenstellen» offen ist: das Feld legt sich etwas über den Planrand (Plan und Spalten bleiben, nichts springt) */
+ '#pb.kzon:has(#topt .bk){overflow:visible;z-index:7}#pb.kzon:has(#topt .bk) #kzCtx{position:relative;width:222px;box-sizing:border-box;background:var(--panel,#fff);padding:0 10px 8px 0;border-radius:0 0 10px 0;box-shadow:4px 3px 8px -4px rgba(0,0,0,.18)}'+
  '#ug6bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #cfd6de;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:6px 8px 6px 12px;font-size:12.5px;color:#333;white-space:nowrap}'+
  '#ug6bar button{font:inherit;font-size:12.5px;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;background:var(--akzent,#0a84ff);color:#fff}#ug6bar button.sek{background:#fff;color:var(--akzent,#0a84ff);border:1px solid #cfd6de}';
  document.head.appendChild(st)}
@@ -118,8 +120,9 @@ function doppelWeg(){if(!ugOk()||!C.svg)return 0;const S=autoSegs();if(!S.length
  return n}
 
 H.planPost.push(()=>{try{doppelWeg()}catch(e){console.warn('ug6 Ketten',e)}try{stempelFrei()}catch(e){console.warn('ug6 Stempel',e)}
- // Prüfmarken zuoberst (Trefferlinien von Dach/Griffen lagen darüber, die Marke liess sich nicht anklicken)
- try{const m=C.svg&&C.svg.querySelector(':scope>.hgmarks');if(m&&m!==C.svg.lastElementChild)C.svg.appendChild(m)}catch(e){}});
+ // Prüfmarken über den Trefferlinien des Dachs (lagen darüber, die Marke liess sich nicht anklicken)
+ // nur über die Trefferlinien des Dachs (mod/dach4.js) heben, Griffe anderer Module bleiben darüber
+ try{const m=C.svg&&C.svg.querySelector(':scope>.hgmarks'),h=[...C.svg.querySelectorAll(':scope>.d4hit')].pop();if(m&&h&&(m.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING))h.after(m)}catch(e){}});
 
 /* ================= 4. Loggia/Balkon als Raum: Absturzsicherung SIA 358 ================= */
 const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m auf massiver Brüstung ≥ 20 cm)';
