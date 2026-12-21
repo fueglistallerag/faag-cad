@@ -24,9 +24,11 @@ const DK=lv=>(lv&&+lv.db)||.20;
 function geo(o){const v=vsOf(o);if(!v)return null;const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;
  let I=C.infC.get(w.id);if(!I){C.joints();I=C.infC.get(w.id)}if(!I)return null;
  const c=C.pt(I,o.t,0);let sg=0;
- for(const s of [1,-1]){const q=add(c,mul(I.n,s*(I.T/2+.06)));if(C.M.rooms.some(r=>r.lv===w.lv&&C.inPoly(q,r.poly))){sg=s;break}}
+ // mod:schiene4 Wandfläche aus den Schichten (I.d), nicht T/2: Wand mit Bezugslinie an einer Seite liegt nicht mittig zur Achse
+ const nL=I.d&&I.d.length?I.d.length-1:0,dP=I.d&&I.d.length?Math.max(I.d[0],I.d[nL]):I.T/2,dM=I.d&&I.d.length?Math.min(I.d[0],I.d[nL]):-I.T/2;
+ for(const s of [1,-1]){const q=add(c,mul(I.n,(s>0?dP:dM)+s*.06));if(C.M.rooms.some(r=>r.lv===w.lv&&C.inPoly(q,r.poly))){sg=s;break}}
  if(!sg){const k=I.core>=0?(I.d[I.core]+I.d[I.core+1])/2:0;sg=k<0?-1:1}// ohne Raum: Seite der Tragschicht = innen
- const f=sg*I.T/2,offs=[f+sg*v.a];if(v.n>1)offs.push(f+sg*(v.a+v.a2));
+ const f=sg>0?dP:dM,offs=[f+sg*v.a];if(v.n>1)offs.push(f+sg*(v.a+v.a2));
  const off=offs[offs.length-1],o0=o.t-o.w/2,o1=o.t+o.w/2;let L0=null,L1=null;
  // Querwände: Schnitt der Schienenlinie mit den Wandflächen anderer Wände im selben Geschoss
  for(const x of C.M.walls){if(x===w||x.lv!==w.lv)continue;const O=C.infC.get(x.id)||C.info(x);if(Math.abs(cr(I.u,O.u))<.2)continue;
@@ -37,7 +39,7 @@ function geo(o){const v=vsOf(o);if(!v)return null;const w=C.M.walls.find(x=>x.id
  const uL=v.ul!=null?v.ul:v.ue,uR=v.ur!=null?v.ur:v.ue;let lo=o0-uL,hi=o1+uR,eng=false;
  if(v.ww){lo=L0;hi=L1}else{if(lo<L0-1e-6){lo=L0;eng=true}if(hi>L1+1e-6){hi=L1;eng=true}}
  return{v,uL,uR,w,I,sg,f,offs,lo,hi,L:Math.max(0,hi-lo),o0,o1,L0,L1,eng,lv:w.lv}}
-const roomOf=(o,g)=>{const q=add(C.pt(g.I,o.t,0),mul(g.I.n,g.sg*(g.I.T/2+.3)));return C.M.rooms.find(r=>r.lv===g.lv&&C.inPoly(q,r.poly))||null};
+const roomOf=(o,g)=>{const q=add(C.pt(g.I,o.t,0),mul(g.I.n,g.f+g.sg*.3));return C.M.rooms.find(r=>r.lv===g.lv&&C.inPoly(q,r.poly))||null};
 const name=v=>'VS'+(v.n>1?' 2-läufig':'');
 const desc=v=>(v.n>1?'2-läufig':'1-läufig')+(v.ww?', Wand zu Wand':(v.ul!=null||v.ur!=null)&&(v.ul!=null?v.ul:v.ue)!==(v.ur!=null?v.ur:v.ue)?', seitlich '+cmv(v.ul!=null?v.ul:v.ue)+' / '+cmv(v.ur!=null?v.ur:v.ue)+' cm':', seitlich je '+cmv(v.ue)+' cm')+', '+cmv(v.a)+' cm ab Wand';
 
@@ -91,15 +93,21 @@ document.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest
 const SEL=o=>C.sel===o.id||(C.hl&&C.hl.has&&C.hl.has(o.id))||(FQ()&&FQ().o===o);
 function lab(p,txt,key,id){const c=C.W2S(p),wd=txt.length*7+12;return `<g data-vsed="${key}" data-vsid="${id}" style="cursor:text"><title>Antippen und eintippen</title><rect x="${c[0]-wd/2}" y="${c[1]-9}" width="${wd}" height="18" rx="5" fill="#fff" stroke="#0a84ff" stroke-width="1.3"/><text x="${c[0]}" y="${c[1]+4}" text-anchor="middle" font-size="12" font-weight="600" fill="#0a84ff" font-family="${C.FONT}">${esc(txt)}</text></g>`}
 function dimL(a,b,col='#0a84ff'){const p=C.W2S(a),q=C.W2S(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="1.1"/><circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="${col}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.2" fill="${col}"/>`}
+// mod:schiene4 Lage der Beschriftung (Mitte, t entlang der Wand, d quer): neben dem Fenster, wo bis zur nächsten Wand Platz ist;
+// sonst über die ganze Breite, aber hinter dem Flügelaufschlag (Flügelbreite) – nie auf Schiene, Aufschlag oder Zarge
+function labPos(o,g,fs,txt){const s=C.pv.s||100,fm=fs/s,tw=txt.length*fs*.56/s,last=g.offs[g.offs.length-1],gap=.04,dT=last+g.sg*(.03+fm*.7);
+ const rR=g.L1-g.o1-gap,rL=g.o0-g.L0-gap,need=tw+gap;
+ if(rR>=need||rL>=need){if(rR>=need&&(rR>=rL||rL<need))return{t:g.o1+gap+tw/2,d:dT,seite:'r'};return{t:g.o0-gap-tw/2,d:dT,seite:'l'}}
+ const nf=o.oa==='fest'||C.scale>50?0:Math.max(1,Math.min(6,+o.fl||(o.w>1.6?2:1))),rad=nf?o.w/nf:0;// Flügelaufschlag nur bis 1:50 gezeichnet (mod/detail50.js)
+ return{t:(g.lo+g.hi)/2,d:g.f+g.sg*Math.max(Math.abs(last-g.f)+.03+fm*.7,rad+.05+fm*.7),seite:'m'}}
 H.planDraw.push(lv=>{if(C.viewMode!=='plan')return '';let s='',ed='';const sc=C.scale,da=`stroke-dasharray="${C.T(2).toFixed(1)} ${C.T(1).toFixed(1)}"`;
  for(const o of C.M.open){if(!o.vs||!isF(o))continue;const g=geo(o);if(!g||g.lv!==lv||g.L<.05)continue;const {I,sg}=g,isS=SEL(o),col=isS?'#0a84ff':'#222';
-  const offs=sc<=50?g.offs:[g.offs[0]];// 1:100 eine Linie, ab 1:50 jede Schiene
-  for(const off of offs){const A=C.W2S(C.pt(I,g.lo,off)),B=C.W2S(C.pt(I,g.hi,off));
-   s+=`<line data-vs="${o.id}" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.18)}" ${da} pointer-events="none"/>`;
-   if(sc<=50){const k=C.T(.8);for(const e of [g.lo,g.hi]){const P=C.W2S(C.pt(I,e,off-sg*.012)),Q=C.W2S(C.pt(I,e,off+sg*.012));const dx=Q[0]-P[0],dy=Q[1]-P[1],l=Math.hypot(dx,dy)||1;
-     s+=`<line x1="${(P[0]-dx/l*k).toFixed(1)}" y1="${(P[1]-dy/l*k).toFixed(1)}" x2="${(Q[0]+dx/l*k).toFixed(1)}" y2="${(Q[1]+dy/l*k).toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.18)}" pointer-events="none"/>`}}}
-  // Beschriftung klein, raumseitig neben der Schiene, lesbar gedreht
-  const last=g.offs[g.offs.length-1],fs=Math.max(7,C.T(1.5)),mid=Math.min(Math.max((g.lo+g.hi)/2,g.lo+.3),g.hi-.3),P=C.W2S(C.pt(I,(g.o1+g.hi)/2>g.o1+.25?(g.o1+g.hi)/2:mid,last+sg*(.03+fs/C.pv.s*.9)));
+  // mod:schiene4 (Christian 21.12.2026: «die Querstriche braucht es nicht, nur zwei gestrichelte Linien»): je Schiene eine
+  // gestrichelte Linie in jedem Massstab, keine Querstriche an den Enden
+  for(const off of g.offs){const A=C.W2S(C.pt(I,g.lo,off)),B=C.W2S(C.pt(I,g.hi,off));
+   s+=`<line data-vs="${o.id}" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.18)}" ${da} pointer-events="none"/>`}
+  // Beschriftung frei von Linien: raumseitig hinter der letzten Schiene, seitlich neben dem Fenster (dort schlägt kein Flügel auf)
+  const last=g.offs[g.offs.length-1],fs=Math.max(7,C.T(1.5)),LP=labPos(o,g,fs,name(g.v)+' L='+C.fm(g.L)),P=C.W2S(C.pt(I,LP.t,LP.d));
   const U=sub(C.W2S(C.pt(I,1,0)),C.W2S(C.pt(I,0,0)));let ang=Math.atan2(U[1],U[0])*180/Math.PI;if(ang>90.1)ang-=180;if(ang<-89.9)ang+=180;
   s+=`<text data-vslab="${o.id}" x="${P[0].toFixed(1)}" y="${P[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${ang.toFixed(1)} ${P[0].toFixed(1)} ${P[1].toFixed(1)})" pointer-events="none">${name(g.v)} L=${C.fm(g.L)}</text>`;
   // gewählt: Masse antippen
@@ -149,4 +157,4 @@ H.commands.push(s=>{const m=s.match(/^(vorhangschiene|vs)(\s+(2|zwei)[- ]?l(ä|a
  if(!isF(o))return'Zuerst ein Fenster wählen, dann «Vorhangschiene».';const v=Object.assign({},DEF,o.vs||{});const opt=(m[2]||'').trim();
  if(opt==='weg'){delete o.vs;C.commit();return C.on(o)+': Vorhangschiene entfernt.'}if(/^(2|zwei)/.test(opt))v.n=2;if(opt==='wand zu wand')v.ww=1;o.vs=v;C.commit();return C.on(o)+': Vorhangschiene '+desc(v)+'.'});
 
-C.schienen={geo,alle,DEF,readCm};
+C.schienen={geo,alle,DEF,readCm,labPos};

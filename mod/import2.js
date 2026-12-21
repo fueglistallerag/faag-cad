@@ -205,7 +205,8 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.i
 /* ---------- Anmeldung ---------- */
 const TH='<rect x="10" y="5" width="28" height="22"/><path d="M14 9h20M14 13h20M14 17h20" stroke-width=".6"/><path d="M30 24l6 6M36 24v6h-6" stroke="#0a84ff" stroke-width="1.4"/>';
 if(C.EA){C.EA.TH.bk_her=TH;const i=C.EA.CAT.findIndex(c=>c.id==='bk_frei');C.EA.CAT.splice(i+1,0,{id:'bk_her',grp:'Briefkästen',name:'Herstellerdatei laden …',sm:'DXF, DWG, IFC, Bild',run:waehlen})}
-if(C.RB)C.RB.extra.push(()=>({tab:'Einfügen',group:'Modelle',icon:'laden',label:'Briefkasten (Hersteller)',title:'Briefkasten aus dem Hersteller-Konfigurator (DXF, DWG, IFC oder Bild der Ansicht) laden',run:waehlen}));
+// mod:schiene4 (Christian 21.12.2026, Bild briefkasten): «Briefkasten (Hersteller)» nicht mehr in der Leiste Import/Export – gehört zum Bauteil:
+// Bauteil ▾ › Einbauteile › «Briefkasten vom Hersteller», Einbauteile-Katalog › Briefkästen › «Herstellerdatei laden …», Befehl «briefkasten hersteller».
 C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:bkher',name:'Briefkasten aus Herstellerdatei …',info:'DXF, DWG, IFC oder Bild (Ernst Schweizer AG u. a.)',run:waehlen}]);
 C.HOOKS.commands.push(s=>{if(/^(herstellerdatei|briefkasten (datei|hersteller|herstellerdatei|laden))$/.test(s)){setTimeout(waehlen,0);return'Herstellerdatei wählen (DXF, DWG, IFC oder Bild) …'}return null});
 C.import2={landXML,dwgZuDxf,dxfGeo,ansichtAusSeg,herLesen,oeffnen,starten,get HER(){return HER},get PLACE(){return PLACE}};
