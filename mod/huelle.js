@@ -230,14 +230,14 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
   if(!('nue0' in t))t.nue0=t.nue;t.nue=(C.zkNue&&C.zkNue(t))||t.nue0;// mod:zargeklick
   const sb=b(isS?'sel':'slab'),tb=b(isS?'sel':t.s.belag==='platten'?'tile':t.s.belag),pb=b(isS?'sel':'putz'),fb=b('blech'),gb=b('frame');
   const GP=C.gelP?C.gelP(t):null;/* mod:gelaender genaue Ränder */
-  if(GP&&GP.deck.length){for(const q of GP.deck){if(C.polyArea(q)<=0)continue;C.prism(sb.a,sb.ids,id,q,t.zu,t.ok-.04);C.prism(tb.a,tb.ids,id,q,t.ok-.04,t.ok)}for(const q of GP.par){if(C.polyArea(q)<=0)continue;C.prism(pb.a,pb.ids,id,q,t.zOG-.02,t.zp)}for(const q of GP.parX){if(C.polyArea(q)<=0)continue;C.prism(fb.a,fb.ids,id,q,t.zp,t.zp+.025)}}else{
-  for(const r of t.deckR){box(sb.a,sb.ids,id,r,t.zu,t.ok-.04);box(tb.a,tb.ids,id,r,t.ok-.04,t.ok)}
+  if(GP&&GP.deck.length){for(const q of GP.deck){if(C.polyArea(q)<=0)continue;if(C.gef6&&C.gef6.deck3(t,q,sb,tb,id))continue;/* mod:gefaelle6 */C.prism(sb.a,sb.ids,id,q,t.zu,t.ok-.04);C.prism(tb.a,tb.ids,id,q,t.ok-.04,t.ok)}for(const q of GP.par){if(C.polyArea(q)<=0)continue;C.prism(pb.a,pb.ids,id,q,t.zOG-.02,t.zp)}for(const q of GP.parX){if(C.polyArea(q)<=0)continue;C.prism(fb.a,fb.ids,id,q,t.zp,t.zp+.025)}}else{
+  for(const r of t.deckR){if(C.gef6&&C.gef6.deck3(t,rectPts(r),sb,tb,id))continue;/* mod:gefaelle6 */box(sb.a,sb.ids,id,r,t.zu,t.ok-.04);box(tb.a,tb.ids,id,r,t.ok-.04,t.ok)}
   for(const r of t.parR){box(pb.a,pb.ids,id,r,t.zOG-.02,t.zp);box(fb.a,fb.ids,id,[r[0]-.02,r[1]-.02,r[2]+.02,r[3]+.02],t.zp,t.zp+.025)}}
   if(false)for(const r of t.parR){/* mod:gelaender */const w=r[2]-r[0],h=r[3]-r[1];if(Math.max(w,h)<.4)continue;const X=w>=h,a=X?[r[0]+.05,(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]+.05],e=X?[r[2]-.05,(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[3]-.05],L=len(sub(e,a)),n=Math.max(1,Math.ceil(L/1.4));
    for(let k=0;k<=n;k++){const q=add(a,mul(sub(e,a),k/n));box(gb.a,gb.ids,id,[q[0]-.02,q[1]-.02,q[0]+.02,q[1]+.02],t.zp+.025,t.zg)}
    const R2=X?[a[0],a[1]-.025,e[0],a[1]+.025]:[a[0]-.025,a[1],a[0]+.025,e[1]];box(gb.a,gb.ids,id,R2,t.zg-.04,t.zg);box(gb.a,gb.ids,id,X?[a[0],a[1]-.008,e[0],a[1]+.008]:[a[0]-.008,a[1],a[0]+.008,e[1]],t.zp+.12,t.zp+.14)}
   // Ablauf und Notüberlauf
-  {const d=t.da;box(fb.a,fb.ids,id,[d[0]-.12,d[1]-.12,d[0]+.12,d[1]+.12],t.ok,t.ok+.008)}
+  {const d=t.da,zd=C.gef6?C.gef6.z(t,d):t.ok;/* mod:gefaelle6 Ablauf auf der Oberfläche */box(fb.a,fb.ids,id,[d[0]-.12,d[1]-.12,d[0]+.12,d[1]+.12],zd,zd+.008)}
   if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.4)),add(add(a,mul(v,.06)),mul(n,-.4)),add(add(a,mul(v,.06)),mul(n,.25)),add(add(a,mul(v,-.06)),mul(n,.25))];C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
  // Fallrohre
  for(const {e,g} of pipes()){const isS=C.sel===e.id||C.hl.has(e.id),zb=b(isS?'sel':'zink'),p=g.p,zb0=g.zBot,zt=g.o?g.zTop-.3:g.zTop;
@@ -286,7 +286,7 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
  const crosses=q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0};
  for(const t of A.terr){const dq=t.deckR.map(rectPts),pq=t.parR.map(rectPts);
   if(E.cut){const dv=merge(dq.filter(crosses).map(ivCut).filter(Boolean));
-   for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
+   for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;/* mod:gefaelle6 Oberfläche im Gefälle */for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
    for(const q of pq.filter(crosses)){const v=ivCut(q);if(!v)continue;
     // Brüstung je Schicht der Wand darunter
     const c=mul(add(q[0],q[2]),.5),w=M.walls.find(w=>{if(w.lv!==t.lo.id)return false;const I=C.infC.get(w.id);if(!I)return false;const s=dot(sub(c,I.a),I.u),d=dot(sub(c,I.a),I.n);return s>-I.T&&s<I.L+I.T&&d<=I.d[0]+.01&&d>=I.d[I.ly.length]-.01});
