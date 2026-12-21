@@ -214,6 +214,8 @@ function mySnap(p,e,ignore){const tol=10/C.pv.s;let best=null,bd=tol;const lv=C.
  if(best)return{p:[...best],kind:'pt'};
  const sn=C.snapPoint(p,{faces:true,ends:true});let q=sn.p;
  const prev=st.drag&&st.drag.fix?st.drag.fix:st.pts[st.pts.length-1];
+ if(prev&&!st.drag&&C.tool==='zeichnen'&&C.fang2&&len(sub(p,prev))*C.pv.s<5)return{p:[...prev],kind:null};// mod:bad3 Doppelklick am letzten Punkt bleibt genau dort (Fang darf ihn nicht versetzen)
+ if(prev&&!sn.kind&&!(e&&e.altKey)&&C.tool==='zeichnen'&&C.fang2&&len(sub(q,prev))>.08){const r=C.fang2.richt(prev,sn,e,p);if(r&&r.p){C.bad3F2=r;return{p:r.p,kind:null,f2:r.f2,lab:r.lab}}}C.bad3F2=null;// mod:bad3 Winkelfang ∥/⟂ an Wänden auch für Linie/Polylinie
  if(prev&&!sn.kind&&!(e&&e.altKey)&&C.tool!=='symbol'){const d=sub(q,prev),an=Math.atan2(d[1],d[0]),s=Math.PI/4,r=Math.round(an/s)*s;if(Math.abs(an-r)<.12){const Ln=Math.round(len(d)/C.gs())*C.gs();q=add(prev,[Math.cos(r)*Ln,Math.sin(r)*Ln])}}
  return{p:q,kind:sn.kind}}
 
