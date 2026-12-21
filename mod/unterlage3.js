@@ -175,16 +175,22 @@ function parzMitte(D){// Liegenschaft, die die Mitte der Datei enthält (sonst d
  return best||{m:c}}
 const inPoly=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 async function lv95Setzen(u,D){
- if(geoOk()){geoPlace(u);zeigeBox(gesamtBox(true));return`Lagerichtig über LV95 (Projektnullpunkt E ${grp(C.geo.E)} / N ${grp(C.geo.N)}).`}
+ const lage=()=>{let x='';for(const f of H.ul3Lage||[])try{const t=f(u,D);if(t)x+=' '+t}catch(e){console.warn(e)}return x};// mod:ausschnitt: Projekt auf die Parzelle, Ausschnitt
+ if(geoOk()){geoPlace(u);const x=lage();zeigeBox(gesamtBox(true));return`Lagerichtig über LV95 (Projektnullpunkt E ${grp(C.geo.E)} / N ${grp(C.geo.N)}).`+x}
+ // Parzelle aus den Projektdaten im Plan gefunden (mod:ausschnitt): ohne Rückfrage dorthin
+ const zf=(H.ul3Ziel||[]).map(f=>{try{return f(u,D)}catch(e){return null}}).find(Boolean);
+ if(zf){const E=add(u.g3.o,zf.m),o=zf.o?zf.o(E):sub(E,C.ausschnitt?C.ausschnitt.projMitte():[0,0]);
+  C.geo.set({E:o[0],N:o[1]});geoPlace(u);for(const x of alle())if(x!==u&&x.g3)geoPlace(x);const x=lage();zeigeBox(gesamtBox(true));
+  return`Parzelle ${zf.nr} im Geometerplan gefunden – Projekt daraufgesetzt (Projektnullpunkt E ${grp(o[0])} / N ${grp(o[1])}, Rückgängig mit Ctrl+Z).`+x}
  const pm=parzMitte(D),E=add(u.g3.o,pm.m),e=C.M.walls.length?C.extents(C.M.cur):null,mc=e?[(e[0]+e[2])/2,(e[1]+e[3])/2]:[0,0],o=sub(E,mc);
  const ok=await C.frage({titel:'Projektnullpunkt aus dem Geometerplan',text:`Noch keine Georeferenz. Vorschlag: ${pm.R?'Parzelle in der Mitte des Plans':'Mitte des Plans'} – E ${grp(E[0])} / N ${grp(E[1])}${pm.A?` (${Math.round(pm.A)} m²)`:''}. Das Gebäude kommt in die Mitte dieser Parzelle; Lage, Höhen und Umgebung rechnen damit.`,ok:'Übernehmen',abbr:'Nur anzeigen'});
- if(ok===true){C.geo.set({E:o[0],N:o[1]});geoPlace(u);for(const x of alle())if(x!==u&&x.g3)geoPlace(x);zeigeBox(gesamtBox(true));return`Projektnullpunkt gesetzt: E ${grp(o[0])} / N ${grp(o[1])} (Rückgängig mit Ctrl+Z). Liegt lagerichtig.`}
+ if(ok===true){C.geo.set({E:o[0],N:o[1]});geoPlace(u);for(const x of alle())if(x!==u&&x.g3)geoPlace(x);const x=lage();zeigeBox(gesamtBox(true));return`Projektnullpunkt gesetzt: E ${grp(o[0])} / N ${grp(o[1])} (Rückgängig mit Ctrl+Z). Liegt lagerichtig.`+x}
  u.s=1;u.r=0;u.t=sub(mc,pm.m);U().fitTo(u);return'Ohne Georeferenz angezeigt (Parzelle in der Mitte beim Gebäude).'}
 
 /* =================================================================== Zeichnen als Bild (in Stücken) */
 const RC={};let JOB=null,JT=null,BLOBOK=null;
 const scr3=()=>{const a=C.W2S([0,0]),b=C.W2S([1,0]),c=C.W2S([0,1]);return[b[0]-a[0],b[1]-a[1],c[0]-a[0],c[1]-a[1],a[0],a[1]]};
-function rKey(u){const L=u.dxf.layers;return scr3().map(v=>v.toFixed(3)).join(',')+'|'+(C.svg.clientWidth)+'x'+(C.svg.clientHeight)+'|'+u.s+'|'+u.r+'|'+u.t+'|'+Object.keys(L).map(k=>L[k].on?1:0).join('')+'|'+Object.keys(L).map(k=>L[k].kat).join(',')}
+function rKey(u){const L=u.dxf.layers;return scr3().map(v=>v.toFixed(3)).join(',')+'|'+(C.svg.clientWidth)+'x'+(C.svg.clientHeight)+'|'+u.s+'|'+u.r+'|'+u.t+'|'+Object.keys(L).map(k=>L[k].on?1:0).join('')+'|'+Object.keys(L).map(k=>L[k].kat).join(',')+'|'+(clipOf(u)||'')}
 const drawOk=()=>(C.viewMode==='plan'||C.viewMode==='beide')&&!C.blatt&&!C.printing;
 function under(lv){if(!drawOk())return'';let o='';
  for(const u of (U()&&U().UL[lv])||[]){if(!u.g3||!u.vis)continue;const D=DATA[u.id];
@@ -203,8 +209,11 @@ async function raster(job){const u=job.u,D=DATA[u.id];if(!D)return;
  const det=A[0]*A[3]-A[1]*A[2],sc=Math.sqrt(Math.abs(det));// px je Dateimeter
  // sichtbarer Bereich in Dateikoordinaten
  const inv=(px,py)=>{const x=px-B[0],y=py-B[1];return[(A[3]*x-A[2]*y)/det,(-A[1]*x+A[0]*y)/det]};const cs=[inv(0,0),inv(cw,0),inv(0,ch),inv(cw,ch)];
- const vx0=Math.min(...cs.map(q=>q[0])),vx1=Math.max(...cs.map(q=>q[0])),vy0=Math.min(...cs.map(q=>q[1])),vy1=Math.max(...cs.map(q=>q[1]));
+ let vx0=Math.min(...cs.map(q=>q[0])),vx1=Math.max(...cs.map(q=>q[0])),vy0=Math.min(...cs.map(q=>q[1])),vy1=Math.max(...cs.map(q=>q[1]));
  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');g.lineJoin='round';g.lineCap='round';
+ // Ausschnitt (mod:ausschnitt): nur innerhalb zeichnen, der Rest bleibt in den Daten
+ const kc=clipOf(u);if(kc){vx0=Math.max(vx0,kc[0]);vy0=Math.max(vy0,kc[1]);vx1=Math.min(vx1,kc[2]);vy1=Math.min(vy1,kc[3]);
+  g.beginPath();g.moveTo(X(kc[0],kc[1]),Y(kc[0],kc[1]));g.lineTo(X(kc[2],kc[1]),Y(kc[2],kc[1]));g.lineTo(X(kc[2],kc[3]),Y(kc[2],kc[3]));g.lineTo(X(kc[0],kc[3]),Y(kc[0],kc[3]));g.closePath();g.clip()}
  const L=u.dxf.layers,on=D.names.map(n=>!L[n]||L[n].on!==false),kat=D.names.map(n=>(L[n]&&L[n].kat)||avKat(n));
  const P=D.P,EB=D.EB,ES=D.ES,EN=D.EN,EC=D.EC,minPx=.6/sc;
  let t0=performance.now();const pause=async()=>{if(performance.now()-t0>10){await yieldF();t0=performance.now();return job.stop}return false};
@@ -253,7 +262,7 @@ async function ausBild(g,w,h,o){try{const W=await worker();const id=++WKN,o2={..
 /* =================================================================== Fang auf Geometer-Linien */
 function nahe(p,tol,nurU){let best=null;// nächste Strecke einer Unterlage (Geometerplan oder DXF), Modellkoordinaten
  for(const u of ((U()&&U().UL[C.M.cur])||[])){if(!u.vis||(nurU&&u!==nurU))continue;
-  if(u.g3){const D=DATA[u.id];if(!D)continue;const f=U().M2F(u,p),tf=tol/u.s,L=u.dxf.layers;
+  if(u.g3){const D=DATA[u.id];if(!D)continue;const f=U().M2F(u,p),tf=tol/u.s,L=u.dxf.layers,kc=clipOf(u);if(kc&&(f[0]<kc[0]-tf||f[0]>kc[2]+tf||f[1]<kc[1]-tf||f[1]>kc[3]+tf))continue;
    for(let e=0;e<D.ne;e++){if(D.EB[4*e]>f[0]+tf||D.EB[4*e+2]<f[0]-tf||D.EB[4*e+1]>f[1]+tf||D.EB[4*e+3]<f[1]-tf)continue;const ln=L[D.names[D.EL[e]]];if(ln&&ln.on===false)continue;
     const s=D.ES[e],n=D.EN[e];for(let k=0;k+1<n+(D.EC[e]?1:0);k++){const a=[D.P[2*(s+k)],D.P[2*(s+k)+1]],kb=(k+1)%n,b=[D.P[2*(s+kb)],D.P[2*(s+kb)+1]],r=segD(f,a,b);
      if(r.d<tf&&(!best||r.d*u.s<best.d))best={d:r.d*u.s,u,e,a:U().F2M(u,a),b:U().F2M(u,b),q:U().F2M(u,r.q),kat:D.kat[D.EL[e]]}}}}
@@ -265,7 +274,9 @@ function linieVon(h){// ganze Polylinie eines Geometer-Elements (Modellkoordinat
 H.snapPts.push((p,tol)=>{if(C.tool==='unterlage'||!(C.pv.s>3))return[];const h=nahe(p,tol);if(!h)return[];const o=[h.q];for(const q of [h.a,h.b])if(len(sub(q,p))<tol)o.unshift(q);return o});
 
 /* =================================================================== 2) Zoom-Grenzen, Alles zeigen */
-function boxOf(u){try{return U().modelBox(u)}catch(e){return null}}
+// Ausschnitt eines Geometerplans (Dateikoordinaten relativ zu u.g3.o): [x0,y0,x1,y1] oder null
+function clipOf(u){const c=u&&u.g3&&u.g3.clip;return c&&c.length===4&&c.every(isFinite)&&c[2]>c[0]&&c[3]>c[1]?c:null}
+function boxOf(u){try{const c=clipOf(u);if(c){const q=[[c[0],c[1]],[c[2],c[1]],[c[2],c[3]],[c[0],c[3]]].map(p=>U().F2M(u,p));return[Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))]}return U().modelBox(u)}catch(e){return null}}
 function gesamtBox(nurUL){let b=nurUL?null:C.extents(C.M.cur);const un=q=>{if(!q||!q.every(isFinite))return;b=b?[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])]:q.slice()};
  for(const u of (U()&&U().UL[C.M.cur])||[])if(u.vis&&u.op>0)un(boxOf(u));
  const g=G();if(!nurUL&&g){for(const P of [g.parz,...(g.nb||[]).map(o=>o.poly),...(g.geb||[]).map(o=>o.poly)])if(P&&P.length){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}un([x0,y0,x1,y1])}}
@@ -449,4 +460,4 @@ H.commands.push(s=>{
 if(C.RB){C.RB.extra.push(()=>({tab:'Gelände',group:'Basis',icon:'laden',label:'Geometerplan laden',title:'Geometerplan (DWG/DXF, LV95) als Basis laden – liegt von selbst am richtigen Ort',run:waehlen}));
  C.RB.extra.push(()=>({tab:'Gelände',group:'Basis',icon:'<path d="M4 18L20 6"/><path d="M4 18h9"/>',label:'An Linie ausrichten',title:'Linie im Geometerplan anklicken, dann eine Wand: Hintergrund und Norden drehen, Modell bleibt rechtwinklig',run:()=>{modus('linie',alle().find(x=>x.g3&&x.vis)||null)}}));
  C.RB.extra.push(()=>({tab:'Gelände',group:'Basis',icon:'<path d="M5 5h14v14H5z"/><path d="M9 12h6M12 9v6"/>',label:'Start',title:'Start-Hinweis zeigen: Lage, Geometerplan, ausrichten',run:()=>{STARTZWANG=true;STARTWEG=false;startZeigen()}}))}
-C.ul3={ausBild,nimmt,istLV95,laden,lesen,avKat,panel,DATA,RC,nahe,ausrichten,fitAnwenden,baulPruef,gesamtBox,zMin,geoPlace,startZeigen,get MODE(){return MODE},modus,waehlen};
+C.ul3={clipOf,boxOf,zeigeBox,alle,ausBild,nimmt,istLV95,laden,lesen,avKat,panel,DATA,RC,nahe,ausrichten,fitAnwenden,baulPruef,gesamtBox,zMin,geoPlace,startZeigen,get MODE(){return MODE},modus,waehlen};
