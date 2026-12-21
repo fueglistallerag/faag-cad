@@ -226,9 +226,9 @@ function zuLinien(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws
     if(c1>.02&&c2<-.02){const X1=add(A1,mul(dir,(D-dot(sub(A1,P),bm))/c1)),X2=add(A2,mul(d2,(D-dot(sub(A2,P),bm))/c2));pts=[P,A1,X1,X2,A2]}else pts=[P,A1,A2]}
    else pts=[P,A1,A2];
    if(Mp){const bm=nrm(sub(Mp,P));pts[0]=sub(P,mul(bm,.5*Math.min(h,ho)))}// mod:spitz Keil greift in die Striche hinein: keine helle Fuge an der Spitze
-   wed+=`<polygon points="${pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${colOf(l.rest)}" stroke="none"/>`}});
+   wed+=`<polygon data-zk="1" points="${pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${colOf(l.rest)}" stroke="none"/>`}});// mod:wandbau2 data-zk: Keil (in Haarlinien ausgeblendet)
  const out=L.map((l,i)=>{const v=nrm(sub(l.b,l.a)),a=sub(l.a,mul(v,ext[i][0])),b=add(l.b,mul(v,ext[i][1]));
-  return `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="${l.sw}" stroke-linecap="butt"${l.rest}/>`}).join('');
+  return `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke-width="${l.sw}" stroke-linecap="butt"${ext[i][0]||ext[i][1]?` data-zx="${f2(ext[i][0])},${f2(ext[i][1])}"`:''}${l.rest}/>`}).join('');// mod:wandbau2 data-zx: Verlängerung um die halbe Strichbreite (Haarlinien nehmen sie zurück)
  return rest0+out+wed}
 H.ws100=H.ws100||[];
 {const w2=C.waende2&&C.waende2.ws100,i=w2?H.ws100.indexOf(w2):-1;if(i>=0)H.ws100.splice(i,1)}// 1:100-Bereinigung hier (siehe oben)

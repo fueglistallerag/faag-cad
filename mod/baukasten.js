@@ -64,7 +64,12 @@ function defOf(b){return{k:keyOf(b),cat:'wand',gr:grOf(b),kurz:kurzOf(b),name:na
 function ensure(def){if(!C.WT[def.k]||C.WT[def.k].name!==def.name)C.WT[def.k]={name:def.name,kurz:def.kurz,layers:def.ly.map(l=>l.slice()),putz:def.putz.slice(),gr:def.gr,ty:1,bk:def.bk};return def.k}
 // zurück: Aufbau aus einem Typ lesen (Bürotyp oder Baukasten-Typ), sonst null
 const FMEMO=new Map();
-function fromWT(k){const t=C.WT[k];if(!t)return null;if(t.bk)return Object.assign({},t.bk);const sig=k+'|'+JSON.stringify([t.layers,t.putz,t.name]);if(FMEMO.has(sig)){const r=FMEMO.get(sig);return r&&Object.assign({},r)}const r=fromWT0(k);FMEMO.set(sig,r);return r&&Object.assign({},r)}
+// wandbau2: mod/typen.js baut C.WT aus M.typen ohne «bk» neu → Aufbau aus dem Projekt oder aus dem Schlüssel lesen
+// (sonst war nach dem ersten Zeichnen keine Taste mehr aktiv und Putz aussen/innen kippten gegenseitig, Christian 21.12.2026)
+function fromKey(k){const m=String(k).match(/^BK_(beton|mauer|ks|holz|gips)(\d+)(?:w(\d+))?(i?)(a?)(n?)(v?)$/);if(!m)return null;
+ return {k:m[1],d:+m[2]/1000,wd:m[3]?+m[3]/1000:0,pi:!!m[4],pa:!!m[5],inst:!!m[6],vs:!!m[7]}}
+function fromWT(k){const t=C.WT[k];if(!t)return null;if(t.bk)return Object.assign({},t.bk);
+ {const pt=C.M&&C.M.typen&&C.M.typen[k];const pb=pt&&pt.bk||fromKey(k);if(pb){t.bk=Object.assign({},pb);return Object.assign({},pb)}}const sig=k+'|'+JSON.stringify([t.layers,t.putz,t.name]);if(FMEMO.has(sig)){const r=FMEMO.get(sig);return r&&Object.assign({},r)}const r=fromWT0(k);FMEMO.set(sig,r);return r&&Object.assign({},r)}
 function fromWT0(k){
  for(const kk of Object.keys(KERN))for(const d of [...DS,.1,.12,.18,.22,.3])for(const wd of [0,.12,.14,.16,.18,.2,.22,.24])for(const pv of [[1,1],[1,0],[0,1],[0,0]]){
   const b={k:kk,d,wd,pi:!!pv[0],pa:!!pv[1],inst:false,vs:false};if(sameAs(b)===k)return b}
