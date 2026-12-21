@@ -8,8 +8,8 @@
 // 4. An der Wand ausrichten: Betten und Schränke drehen sich beim Ziehen an eine Wand auf die Wandrichtung (auch schräg, wie WC/Lavabo),
 //    Tische/Stühle drehen sich nahe einer Wand auf deren Flucht. Minileiste (mod/kontext3.js) auch für Symbole: Drehen, Spiegeln,
 //    «An Wand ausrichten».
-// 5. Nachbargeschoss als Unterlage: hat das Geschoss darunter keine Wände (z. B. Untergeschoss zuoberst gezeichnet oder zuunterst neu),
-//    erscheint das Geschoss darüber grau und fein; Wände rasten an ihm ein. Rechtsklick auf die graue Unterlage (auch auf die vom
+// 5. Nachbargeschoss als Unterlage: hat das Geschoss darunter keine Wände und ist das aktive Geschoss leer oder ein Untergeschoss
+//    (z. B. Untergeschoss nach dem EG gezeichnet), erscheint das Geschoss darüber grau und fein; Wände rasten an ihm ein. Rechtsklick auf die graue Unterlage (auch auf die vom
 //    Geschoss darunter): «Aussenwände übernehmen», «Alle Wände übernehmen», «Diese Wand übernehmen» – exakt ins aktive Geschoss.
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB;
 const $=s=>document.querySelector(s),esc=s=>C.esc(String(s??''));
@@ -166,7 +166,9 @@ H.start.push(()=>{const pl=$('#plan');if(pl)new MutationObserver(()=>{const d=$(
 const wallsOf=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.bg);
 // Geschoss, das der Kern nicht schon zeigt: darüber, wenn darunter keines (mit Wänden) ist
 function oben(lv){const M=C.M,i=M.levels.findIndex(l=>l.id===lv);if(i<0)return null;const below=i>0?M.levels[i-1]:null;if(below&&wallsOf(below.id).length)return null;
- const up=M.levels[i+1];return up&&wallsOf(up.id).length?up:null}
+ const up=M.levels[i+1];if(!up||!wallsOf(up.id).length)return null;
+ // nur im leeren Geschoss oder in einem Untergeschoss (unter Terrain): ein volles EG/OG bekommt keine zweite Unterlage, sein Fang bleibt ruhig
+ return !wallsOf(lv).length||(M.levels[i].z||0)<-0.01?up:null}
 // Quelle für «Wände übernehmen»: die sichtbare Unterlage (darüber oder darunter)
 function quelle(lv){const M=C.M,i=M.levels.findIndex(l=>l.id===lv);const o=oben(lv);if(o)return o;const below=i>0?M.levels[i-1]:null;return below&&wallsOf(below.id).length?below:null}
 S3.unterlage=lv=>{const q=quelle(lv||C.M.cur);return q&&q.id};
