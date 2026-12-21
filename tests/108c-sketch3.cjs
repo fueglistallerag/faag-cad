@@ -29,22 +29,22 @@ await p.mouse.move(mx,my);await p.mouse.down({button:'middle'});for(let i=1;i<=5
 ok(await ev(()=>!CAD.sketch.top&&CAD.cam.fov>30),'Drehen verlässt die Draufsicht (Perspektive zurück)');
 await klick('csw');
 
-// 6. Tab: 3D → Plan (Geschoss und Mitte bleiben), Tab → 3D
-{const t=await ev(()=>[CAD.ctl.target.x,-CAD.ctl.target.z]);await p.mouse.move(mx,my);await p.keyboard.press('Tab');await W(500);
+// 6. Taste 3 (früher Tab, mod:tab5): 3D → Plan (Geschoss und Mitte bleiben), Taste 3 → 3D
+{const t=await ev(()=>[CAD.ctl.target.x,-CAD.ctl.target.z]);await p.mouse.move(mx,my);await p.keyboard.press('3');await W(500);
  const r=await ev(()=>({vm:CAD.viewMode,cur:CAD.M.cur,cx:CAD.pv.cx,cy:CAD.pv.cy,m:localStorage.getItem('bzcad-modus')}));
- ok(r.vm==='plan'&&r.cur==='EG'&&Math.abs(r.cx-t[0])<.05&&Math.abs(r.cy-t[1])<.05&&r.m==='plan','Tab → Plan, Geschoss und Mitte bleiben '+JSON.stringify(r));
+ ok(r.vm==='plan'&&r.cur==='EG'&&Math.abs(r.cx-t[0])<.05&&Math.abs(r.cy-t[1])<.05&&r.m==='plan','Taste 3 → Plan, Geschoss und Mitte bleiben '+JSON.stringify(r));
  ok(await p.isVisible('#vcmode [data-m="3d"]'),'im Plan Knopf «3D» unter dem Würfel');
- await p.keyboard.press('Tab');await W(500);ok(await ev(()=>CAD.viewMode==='d3'&&localStorage.getItem('bzcad-modus')==='3d'),'Tab → 3D, Wahl gemerkt')}
+ await p.keyboard.press('3');await W(500);ok(await ev(()=>CAD.viewMode==='d3'&&localStorage.getItem('bzcad-modus')==='3d'),'Taste 3 → 3D, Wahl gemerkt')}
 // Knopf «Plan» und ▾ Fassade
 await p.click('#vcmode [data-m="plan"]');await W(400);ok(await ev(()=>CAD.viewMode==='plan'),'Knopf «Plan» → Grundriss');
 await p.click('#vcmode [data-m="3d"]');await W(400);ok(await ev(()=>CAD.viewMode==='d3'),'Knopf «3D» → 3D');
 await p.click('#vcmode [data-m="menu"]');await W(200);await p.click('#vcmenu [data-p="sued"]');await W(500);ok(await ev(()=>CAD.viewMode==='ansicht'&&CAD.M.ans==='sued'),'Plan ▾ Fassade Süd');
 await p.click('#vcmode [data-m="3d"]');await W(500);ok(await ev(()=>CAD.viewMode==='d3'),'zurück ins 3D');
 
-// 7. Werkzeug ohne 3D (Mass): Hinweis und Plan, Tab zurück
+// 7. Werkzeug ohne 3D (Mass): Hinweis und Plan, Taste 3 zurück
 await p.mouse.move(mx,my);await p.keyboard.press('m');await W(300);
 ok(await ev(()=>CAD.viewMode==='plan'&&CAD.tool==='mass'&&/nur im Plan/.test(document.querySelector('#ans').textContent)),'Mass: Hinweis und Plan');
-await p.keyboard.press('Escape');await p.keyboard.press('Tab');await W(500);ok(await ev(()=>CAD.viewMode==='d3'),'Tab zurück ins 3D');
+await p.keyboard.press('Escape');await p.keyboard.press('3');await W(500);ok(await ev(()=>CAD.viewMode==='d3'),'Taste 3 zurück ins 3D');
 
 // Teil 2 (Wand im 3D, Kontextmenü, Alles zeigen, gemerkte Wahl) in 108b-sketch2.cjs: ein langer WebGL-Lauf
 // liess auf GitHub den Browser abstürzen («Target page closed»), darum zwei kürzere Tests.

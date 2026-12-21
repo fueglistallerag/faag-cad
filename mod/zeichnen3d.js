@@ -129,7 +129,7 @@ function hook(){if(hook.done||!C.renderer)return;hook.done=1;
 H.start.push(hook);
 // Jedes Bild: Zustand abgleichen (Werkzeug gewechselt, Esc), Label mitführen beim Drehen – keine Geometrie
 let lastAct=false,lastN=-1,lastOn3=null;
-let VL0=null;function vlabel(a){const v=document.querySelector('#three .vlabel');if(!v)return;if(VL0==null)VL0=v.textContent;v.textContent=a?'3D · Zeichnen: Rad gedrückt = drehen · Shift+Rad = verschieben · Rad = zoomen':'3D · Rad gedrückt = drehen · Shift+Rad = verschieben · Rad = zoomen · Tab = Plan'}// mod:sketch
+let VL0=null;function vlabel(a){const v=document.querySelector('#three .vlabel');if(!v)return;if(VL0==null)VL0=v.textContent;v.textContent=a?'3D · Zeichnen: Rad gedrückt = drehen · Shift+Rad = verschieben · Rad = zoomen':'3D · Rad gedrückt = drehen · Shift+Rad = verschieben · Rad = zoomen · Taste 3 = Plan'}// mod:sketch
 H.frame3.push(()=>{const a=act();if(a!==lastAct||on3()!==lastOn3){lastAct=a;lastOn3=on3();buttons();vlabel(a);if(a){mk();show()}else hide()}
  if(a){const n=(C.drawPts||[]).length;if(n!==lastN){lastN=n;if(!n&&WM){WM.visible=RM.visible=false;LAB.style.display='none'}head()}placeLab()}return false});
 // Nach dem Neuaufbau (Klick, Rückgängig) die Vorschau wieder anhängen
@@ -145,7 +145,7 @@ C.zeichnen3d={track,show,get S(){return S},act,zW};
  - Geschoss im 3D (Statusleiste, Bild auf/ab): Arbeitsebene = OK Rohdecke, alles über OK + 1.20 m wird per
    clippingPlane abgeschnitten (Schnittflächen in Schnittfarbe über die cap-Materialien des Kerns), Kamera hebt sich mit.
    «Ganzes Haus» (Statusleiste) hebt den Schnitt auf. Kein Neuaufbau beim Drehen: nur Kamera und Plane.constant.
- - Tab: 3D ⇄ Plan (Geschoss und Mitte bleiben). Start im 3D, letzte Wahl in localStorage bzcad-modus ('3d'|'plan').
+ - Taste 3 (früher Tab, mod:tab5): 3D ⇄ Plan (Geschoss und Mitte bleiben). Start im 3D, letzte Wahl in localStorage bzcad-modus ('3d'|'plan').
  - Draufsicht «Oben» im 3D: schmaler Öffnungswinkel (5°) aus grosser Entfernung = praktisch orthografisch. */
 const setV=v=>(C.setView||window.__cad.setView)(v);
 const LSG=k=>{try{return localStorage.getItem(k)}catch(_){return null}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
@@ -229,7 +229,7 @@ function navHook(){if(navHook.done||!C.renderer)return;navHook.done=1;const cv=C
  window.addEventListener('pointerup',e=>{if(end(e))return;if(e.button===2&&RC3&&isCv(e)){const r=RC3;RC3=null;e.stopPropagation();if(Math.hypot(e.clientX-r.x,e.clientY-r.y)<6)menu3(e)}},true);
  window.addEventListener('pointercancel',end,true)}
 function menu3(e){const K=C.kontext;if(!K||!K.menu3)return;const id=hitId3(e),P=onPlane(e);
- const leer=[{t:'Alles zeigen',f:alles,key:'Rad 2×'},{t:CUT.on?'Ganzes Haus zeigen':'Über dem Geschoss abschneiden',f:()=>cutSet(!CUT.on,C.M.cur)},{t:'Draufsicht',f:()=>blick([0,0,1])},{t:'Plan',f:()=>zuPlan(),key:'Tab'},{t:'Rückgängig',f:()=>C.undo(),key:'Ctrl+Z'}];
+ const leer=[{t:'Alles zeigen',f:alles,key:'Rad 2×'},{t:CUT.on?'Ganzes Haus zeigen':'Über dem Geschoss abschneiden',f:()=>cutSet(!CUT.on,C.M.cur)},{t:'Draufsicht',f:()=>blick([0,0,1])},{t:'Plan',f:()=>zuPlan(),key:'3'},{t:'Rückgängig',f:()=>C.undo(),key:'Ctrl+Z'}];
  K.menu3({id,p:P?[P.x,-P.z]:null,x:e.clientX,y:e.clientY},e.clientX+2,e.clientY+2,leer)}
 
 /* ---------- 3D ⇄ Plan ---------- */
@@ -244,10 +244,11 @@ function zu3d(){const vm=C.viewMode,pv=C.pv,mid=vm==='plan'?[pv.cx,pv.cy]:null,s
  if(mid)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!on3())return;const cam=C.cam,t=C.ctl.target,o=cam.position.clone().sub(t);
   t.set(mid[0],t.y,-mid[1]);const h=(C.renderer.domElement.clientHeight)||600,V=h/Math.max(1,s),d=Math.max(3,Math.min(300,V/(2*Math.tan(cam.fov*Math.PI/360))));
   cam.position.copy(t).addScaledVector(o.normalize(),d);C.ctl.update()}))}
-H.keys.push((e,k)=>{if(k!=='tab'||e.shiftKey)return false;const vm=C.viewMode;if(vm!=='d3'&&vm!=='plan')return false;e.preventDefault();if(vm==='d3')zuPlan();else zu3d();
- C.say(C.viewMode==='d3'?'3D – zeichnen wie im Plan. Tab = Plan.':'Plan '+((C.lvOf(C.M.cur)||{}).name||'')+'. Tab = zurück ins 3D.');return true});
-// Werkzeuge, die es im 3D noch nicht gibt: Hinweis, Plan (wie bisher), Tab führt zurück
-H.tool3.push(t=>{if(C.viewMode==='d3'&&!TL.has(t)&&t!=='sel'){const n=((C.TOOLS||[]).find(x=>x[0]===t)||[])[1]||t;setTimeout(()=>C.say('«'+n+'» gibt es nur im Plan – darum Plan. Tab = zurück ins 3D.'),20)}return false});
+let K3=false;H.start.push(()=>setTimeout(()=>{if(K3)return;K3=true;H.keys.push((e,k)=>{if(k!=='3'||e.shiftKey||(C.drawPts&&C.drawPts.length))return false;// mod:tab5 Taste 3 statt Tab, als letzter Haken (Zahlen beim Zeichnen gehen vor)
+ const vm=C.viewMode;if(vm!=='d3'&&vm!=='plan')return false;if(vm==='plan'&&C.tool&&C.tool!=='sel')return false;/* mod:tab5 Zahlen im Werkzeug (mod/eingabe.js) */e.preventDefault();if(vm==='d3')zuPlan();else zu3d();
+ C.say(C.viewMode==='d3'?'3D – zeichnen wie im Plan. Taste 3 = Plan.':'Plan '+((C.lvOf(C.M.cur)||{}).name||'')+'. Taste 3 = zurück ins 3D.');return true})},0));
+// Werkzeuge, die es im 3D noch nicht gibt: Hinweis, Plan (wie bisher), Taste 3 führt zurück
+H.tool3.push(t=>{if(C.viewMode==='d3'&&!TL.has(t)&&t!=='sel'){const n=((C.TOOLS||[]).find(x=>x[0]===t)||[])[1]||t;setTimeout(()=>C.say('«'+n+'» gibt es nur im Plan – darum Plan. Taste 3 = zurück ins 3D.'),20)}return false});
 // Linke Liste «Grundrisse › Geschoss» öffnet weiterhin den Plan (bestehende Abläufe); im 3D wechseln Statusleiste und Bild auf/ab das Geschoss.
 
 /* ---------- Start, je Bild ---------- */

@@ -53,8 +53,8 @@ const {oeffnen}=require('./hilfe.cjs');
   await p.mouse.click(q[0],q[1]);await p.waitForTimeout(450);
   const s2=await p.evaluate(()=>CAD.sel);ok(s2&&s2!=='BS901'&&await p.evaluate(()=>CAD.kindOf(CAD.sel)==='wall'),'2. Klick an derselben Stelle: Wand ('+s2+')');
   ok(/Durchklicken 2\/\d/.test(await ansage()),'Meldung «Durchklicken 2/…»: '+(await ansage()).slice(0,80));
-  await p.keyboard.press('Tab');await p.waitForTimeout(300);
-  ok(await p.evaluate(()=>CAD.sel==='BS901'),'Tab: wieder die Stütze');
+  await p.keyboard.press('Shift+Tab');await p.waitForTimeout(300);// mod:tab5: Tab bei gewählter Wand = Kette
+  ok(await p.evaluate(()=>CAD.sel==='BS901'),'Shift+Tab: wieder die Stütze');
   // Doppelklick schaltet nicht weiter
   await p.mouse.dblclick(q[0],q[1]);await p.waitForTimeout(400);
   ok(await p.evaluate(()=>CAD.sel==='BS901'),'Doppelklick schaltet nicht weiter');
