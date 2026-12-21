@@ -23,7 +23,7 @@ ok(ids.pv==='neu'&&ids.ph.every(x=>x==='n'),'Neues Projekt: gezeichnet in Phase 
 // WC setzen (Werkzeug Symbol, Palette)
 await p.keyboard.press('Escape');await p.keyboard.press('y');await W(200);
 await zoom(2,1.8,60,50);
-await p.click('#props [data-zsym="wc"]');await klick([1,.6]);
+await p.click('#topt [data-zsym="wc"]');await klick([1,.6]);
 await p.keyboard.press('Escape');await W(100);
 let wc=await p.evaluate(()=>CAD.M.symb.find(s=>s.s==='wc'));
 ok(!!wc,'WC gesetzt');

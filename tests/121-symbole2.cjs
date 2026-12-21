@@ -9,7 +9,7 @@ const klick=async (q,alt)=>{const [x,y]=await S(q);await p.mouse.move(x-3,y-3);a
 const sym=k=>p.evaluate(k=>CAD.M.symb.filter(s=>s.s===k).map(s=>({p:s.p,rot:s.rot||0,w:s.w,d:s.d,id:s.id})),k);
 const near=(a,b,t=.01)=>Math.abs(a-b)<t;
 const zoom=(cx,cy,s)=>p.evaluate(([cx,cy,s])=>{CAD.pv.cx=cx;CAD.pv.cy=cy;CAD.pv.s=s;CAD.renderPlan()},[cx,cy,s]);
-const pal=k=>p.locator(`#props [data-zsym="${k}"]`);
+const pal=k=>p.locator(`#topt [data-zsym="${k}"]`);
 await p.click('header .brand').catch(()=>{});await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
 await zoom(4.95,6.25,140);
 // Palette: zweite WC-Variante, nur noch eine Dusche, Elektro nach Koordinationsplan, Legende

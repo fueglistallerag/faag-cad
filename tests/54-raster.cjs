@@ -70,11 +70,14 @@ ok(st.v==='plan'&&st.sel===cid&&st.bl,'Klick im Schnitt: zum Grundriss, Bauteil 
 await p.screenshot({path:'/tmp/cadtest-raster5.png'});
 const txt=await p.evaluate(i=>CAD.CHK[i][0]+'|'+CAD.CHK[i][1],idx);
 await p.click(`#checks .chk[data-i="${idx}"] [data-pqa="ok"]`);await p.waitForTimeout(300);
-ok(await p.evaluate(([i,t])=>document.querySelector(`#checks .chk[data-i="${i}"]`).classList.contains('erl')&&CAD.M.pruefOk[t]==='ok'&&localStorage.getItem('bzcad-proto-v4').includes('pruefOk'),[idx,txt]),'erledigt abgehakt, ausgegraut, gespeichert');
+// mod:symbole3 (Christian 21.12.2026): abgehakt = verschwindet, bis sich das Bauteil ändert; gespeichert in M.pruefQuitt
+await p.waitForTimeout(500);
+ok(await p.evaluate(t=>!CAD.CHK.some(c=>c[0]+'|'+c[1]===t)&&![...document.querySelectorAll('#checks .chk .ct')].some(x=>t.endsWith('|'+x.textContent))&&Object.keys(CAD.M.pruefQuitt||{}).length===1&&localStorage.getItem('bzcad-proto-v4').includes('pruefQuitt'),txt),'erledigt abgehakt: verschwindet, gespeichert');
 const n0=await p.evaluate(()=>document.querySelectorAll('#checks .chk').length);
-const j=await p.evaluate(()=>+document.querySelector('#checks .chk:not(.erl):not(.ok)').dataset.i);
+const j=await p.evaluate(()=>+document.querySelector('#checks .chk:not(.erl):not(.ok)[data-i]').dataset.i);
 await p.click(`#checks .chk[data-i="${j}"] [data-pqa="aus"]`);await p.waitForTimeout(300);
-ok(await p.evaluate(n0=>document.querySelectorAll('#checks .chk').length===n0-1&&/1 ausgeblendet/.test(document.querySelector('#checks .pqm').textContent),n0),'ausgeblendet');
+await p.waitForTimeout(500);
+ok(await p.evaluate(n0=>document.querySelectorAll('#checks .chk').length===n0-1&&/2 abgehakt/.test(document.querySelector('#checks .s3q').textContent),n0),'ausgeblendet (= abgehakt, «2 abgehakt · zeigen»)');
 await p.screenshot({path:'/tmp/cadtest-raster6.png',clip:{x:1170,y:300,width:270,height:560}});
 
 /* 4) Details: genau das gewählte öffnen */

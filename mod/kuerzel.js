@@ -151,7 +151,7 @@ function ctxEnsure(){let c=$('#kzCtx');if(c)return c;const pb=$('#pb');if(!pb)re
  return c}
 function ctxState(){const t=$('#topt');const vm=C.viewMode;if(!t||!t.innerHTML.trim())return null;
  if(C.tool&&C.tool!=='sel'){if(vm!=='plan'&&vm!=='d3')return null;const tt=C.TOOLS.find(x=>x[0]===C.tool);return{key:'t:'+C.tool,titel:tt?tt[1]:C.tool}}
- if(vm!=='plan')return null;const s=selEl();return s?{key:'e:'+s.id,titel:elTitel(s)}:{key:'t:sel',titel:'Optionen'}}
+ if(vm!=='plan')return null;if(C.symbole3&&/^ZS/.test(C.sel||'')&&!C.hl.size&&C.tool==='sel')return{key:'e:'+C.sel,titel:'Symbol'};/* mod:symbole3 Symbol tauschen */const s=selEl();return s?{key:'e:'+s.id,titel:elTitel(s)}:{key:'t:sel',titel:'Optionen'}}
 let ctxBusy=false;
 function ctxUpdate(){if(ctxBusy)return;const c=ctxEnsure();if(!c)return;const st=ctxState(),pb=$('#pb');
  if(!st||st.key!==CTXKEY){if(CTXOFF&&(!st||st.key!==CTXOFF))CTXOFF=null}

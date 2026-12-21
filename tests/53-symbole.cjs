@@ -11,19 +11,19 @@ const zoom=(cx,cy,s)=>p.evaluate(([cx,cy,s])=>{CAD.pv.cx=cx;CAD.pv.cy=cy;CAD.pv.
 await p.click('header .brand').catch(()=>{});await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
 await zoom(4.95,6.25,140);
 // Neue Symbole in der Palette, Aussenhahn auch unter Sanitär/Umgebung
-for(const k of ['wc','wcsk','lavabo','lavabo2','dusche','wanne','urinal','wm','tu','spuele','herd','kuehl','pp','velo'])ok(await p.locator(`#props [data-zsym="${k}"]`).count()===1,'Palette '+k);
-ok(await p.locator('#props [data-zsym="ah"]').count()===3,'Aussenhahn in drei Gruppen');
+for(const k of ['wc','wcsk','lavabo','lavabo2','dusche','wanne','urinal','wm','tu','spuele','herd','kuehl','pp','velo'])ok(await p.locator(`#topt [data-zsym="${k}"]`).count()===1,'Palette '+k);
+ok(await p.locator('#topt [data-zsym="ah"]').count()===3,'Aussenhahn in drei Gruppen');
 // WC an die Ostwand: dreht sich selbst, Rückseite an der Wandkante
-await p.click('#props [data-zsym="wc"]');await klick([5.7,6.1]);
+await p.click('#topt [data-zsym="wc"]');await klick([5.7,6.1]);
 let w=(await sym('wc'))[0];ok(w&&w.rot===270&&near(w.p[0],5.9275-.345),'WC an Ostwand ausgerichtet '+JSON.stringify(w));
 // Waschtisch an die Nordwand
-await p.click('#props [data-zsym="lavabo"]');await klick([4.6,7.6]);
+await p.click('#topt [data-zsym="lavabo"]');await klick([4.6,7.6]);
 w=(await sym('lavabo'))[0];ok(w&&w.rot===0&&near(w.p[1],7.8325-.23),'Waschtisch an Nordwand '+JSON.stringify(w));
 // Dusche an die Westwand, fängt die Raumecke unten
-await p.click('#props [data-zsym="dusche"]');await klick([4.2,5.1]);
+await p.click('#topt [data-zsym="dusche"]');await klick([4.2,5.1]);
 w=(await sym('dusche'))[0];ok(w&&w.rot===90&&near(w.p[0],3.9625+.45)&&near(w.p[1],4.6625+.45),'Dusche in der Ecke '+JSON.stringify(w));
 // Leertaste dreht vor dem Setzen (R bleibt Raum-Werkzeug)
-await p.click('#props [data-zsym="wm"]');await p.keyboard.press(' ');await p.keyboard.down('Alt');await klick([5.2,5.3]);await p.keyboard.up('Alt');
+await p.click('#topt [data-zsym="wm"]');await p.keyboard.press(' ');await p.keyboard.down('Alt');await klick([5.2,5.3]);await p.keyboard.up('Alt');
 ok((await sym('wm'))[0].rot===90,'Leertaste dreht, Alt = frei');
 // Farbe: Umbau, neu → rot
 ok(await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-sym="wc"] path')].some(x=>x.getAttribute('stroke')==='#e10600')),'Neu ist rot');
@@ -33,7 +33,7 @@ await p.keyboard.press('v');await p.waitForTimeout(100);
 const dId=(await sym('dusche'))[0].id;await klick([4.4,5.3]);ok(await p.evaluate(id=>CAD.sel===id,dId),'Dusche wählen');
 await p.waitForTimeout(150);
 ok(await p.locator('#props [data-za="rot"]').count()===1&&await p.locator('#props [data-za="mir"]').count()===1,'Drehen/Spiegeln einmal');
-ok(!(await p.locator('#fxbar [data-fx="dreh"]').isVisible().catch(()=>false))&&!(await p.locator('#fxbar [data-fx="spiegeln"]').isVisible().catch(()=>false)),'Bearbeiten-Drehen/Spiegeln ausgeblendet');
+ok(await p.locator('#fxbar [data-fx="dreh"]').isVisible().catch(()=>false)&&await p.locator('#fxbar [data-fx="spiegeln"]').isVisible().catch(()=>false),'Minileiste: Drehen/Spiegeln auch für Symbole (mod:symbole3)');
 ok(await p.locator('#fxbar [data-fx="reihe"]').isVisible(),'Reihe bleibt');
 // Spiegel-Griff: Dusche (Glaswand auf der anderen Seite)
 const g0=await p.evaluate(()=>document.querySelector('#svg g[data-sym="dusche"]').innerHTML);
@@ -70,13 +70,13 @@ await p.evaluate(()=>CAD.select(null));await p.keyboard.press('Escape');await zo
 await p.click('text=1:100');await p.waitForTimeout(200);await zoom(4.95,6.25,70);await p.screenshot({path:'/tmp/cadtest-sym-bad100.png'});
 // Parkplätze Kante an Kante, nummeriert; Velo
 await p.keyboard.press('y');await p.waitForTimeout(150);await zoom(16,3,40);
-await p.click('#props [data-zsym="pp"]');await klick([14,3]);await klick([16.42,3.08]);await klick([18.95,2.95]);
+await p.click('#topt [data-zsym="pp"]');await klick([14,3]);await klick([16.42,3.08]);await klick([18.95,2.95]);
 const pp=await sym('pp');ok(pp.length===3&&near(pp[1].p[0]-pp[0].p[0],2.5,.002)&&near(pp[2].p[0]-pp[1].p[0],2.5,.002)&&near(pp[1].p[1],pp[0].p[1],.002),'Parkplätze Kante an Kante '+JSON.stringify(pp.map(x=>x.p)));
 ok(pp.map(x=>x.nr).join()==='1,2,3','Parkplätze nummeriert');
-await p.click('#props [data-zsym="velo"]');await klick([21,3]);await klick([21.62,3.05]);
+await p.click('#topt [data-zsym="velo"]');await klick([21,3]);await klick([21.62,3.05]);
 const ve=await sym('velo');ok(ve.length===2&&near(ve[1].p[0]-ve[0].p[0],.6,.002),'Velo Reihe '+JSON.stringify(ve.map(x=>x.p)));
 await p.click('#props >> nth=0').catch(()=>{});
-await p.locator('#props [data-zsym="ah"]').nth(1).click();await klick([12,2]);ok((await sym('ah')).length===1,'Aussenhahn aus Gruppe Sanitär');
+await p.locator('#topt [data-zsym="ah"]').nth(1).click();await klick([12,2]);ok((await sym('ah')).length===1,'Aussenhahn aus Gruppe Sanitär');
 await p.evaluate(()=>CAD.select(null));await p.screenshot({path:'/tmp/cadtest-sym-pp.png'});
 // Speichern/Laden
 await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await p.waitForTimeout(600);

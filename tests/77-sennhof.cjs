@@ -13,10 +13,10 @@ const near=(a,b,t=.005)=>Math.abs(a-b)<t;
 /* ---------- Platzhalter: EG Dusche/WC (Dusche, Waschtisch, WC), OG Bad (Badewanne) ---------- */
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await zoom(4.95,6.25,140);
 await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
-ok(await p.locator('#props [data-zsym="lavabom"]').count()===1&&await p.locator('#props [data-zsym="trog"]').count()===1,'Palette: neu Waschtisch mit Möbel und Waschtrog');
-for(const [k,w] of [['dusche',[4.2,5.1]],['lavabo',[4.6,7.6]],['wc',[5.7,6.1]]]){await p.click(`#props [data-zsym="${k}"]`);await klick(w)}
+ok(await p.locator('#topt [data-zsym="lavabom"]').count()===1&&await p.locator('#topt [data-zsym="trog"]').count()===1,'Palette: neu Waschtisch mit Möbel und Waschtrog');
+for(const [k,w] of [['dusche',[4.2,5.1]],['lavabo',[4.6,7.6]],['wc',[5.7,6.1]]]){await p.click(`#topt [data-zsym="${k}"]`);await klick(w)}
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(300);await zoom(4.95,6.25,140);await p.keyboard.press('y');await p.waitForTimeout(150);
-await p.click('#props [data-zsym="wanne"]');await klick([4.95,7.55]);
+await p.click('#topt [data-zsym="wanne"]');await klick([4.95,7.55]);
 await p.keyboard.press('Escape');await p.keyboard.press('v');
 const S0=await p.evaluate(()=>CAD.M.symb.map(e=>({id:e.id,s:e.s,lv:e.lv,rot:e.rot,p:e.p})));console.log(JSON.stringify(S0));
 ok(S0.map(e=>e.s+'@'+e.lv).join()==='dusche@EG,lavabo@EG,wc@EG,wanne@OG','vier Platzhalter gesetzt');

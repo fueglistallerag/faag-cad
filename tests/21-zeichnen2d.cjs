@@ -32,15 +32,15 @@ ok(await p.evaluate(()=>CAD.M.zeich.some(e=>e.t==='text'&&e.txt==='Sichtbeton'))
 ok(await n('zeich')===7,'Anzahl Zeichnungen '+await n('zeich'));
 // Symbol: Taste Y, Palette rechts
 await p.click('header .brand').catch(()=>{});/* mod:bedienung: Kopfzeile neu verteilt, neutral klicken */await p.keyboard.press('Escape');await p.keyboard.press('y');await p.waitForTimeout(200);
-ok(await p.locator('#props [data-zsym="wc"]').count()===1,'Palette fehlt');
-await p.click('#props [data-zsym="lavabo"]');await klick([4.5,7.3]);
-await p.click('#props [data-zsym="bett160"]').catch(()=>{});await p.waitForTimeout(100);
-ok(await p.locator('#props [data-zsym="bett160"]').count()===1,'Palette bleibt nach Setzen');
-await p.keyboard.press(' ');await klick([2,5.8]);
-await p.click('#props [data-zsym="kueche"]');await klick([8,1]);
-await p.click('#props [data-zsym="tisch6"]');await klick([3,2.5]);
-await p.click('#props [data-zsym="steckdose"]');await klick([1,4.4]);
-await p.click('#props [data-zsym="pp"]');for(let i=0;i<3;i++)await p.keyboard.press(' ');await klick([11.2,4]);
+ok(await p.locator('#topt [data-zsym="wc"]').count()===1,'Palette fehlt');
+await p.click('#topt [data-zsym="lavabo"]');await klick([4.5,7.3]);
+await p.click('#topt [data-zsym="bett160"]').catch(()=>{});await p.waitForTimeout(100);
+ok(await p.locator('#topt [data-zsym="bett160"]').count()===1,'Palette bleibt nach Setzen');
+await p.keyboard.press(' ');await p.keyboard.down('Alt');await klick([2,5.8]);await p.keyboard.up('Alt');/* mod:symbole3 Bett richtet sich sonst an der Wand aus; Alt = frei */
+await p.click('#topt [data-zsym="kueche"]');await klick([8,1]);
+await p.click('#topt [data-zsym="tisch6"]');await klick([3,2.5]);
+await p.click('#topt [data-zsym="steckdose"]');await klick([1,4.4]);
+await p.click('#topt [data-zsym="pp"]');for(let i=0;i<3;i++)await p.keyboard.press(' ');await klick([11.2,4]);
 ok(await n('symb')===6,'Symbole '+await n('symb'));
 ok(await p.evaluate(()=>CAD.M.symb.find(s=>s.s==='bett160').rot===90),'Drehen vor dem Setzen');
 await p.screenshot({path:'/tmp/cadtest-z1.png'});
