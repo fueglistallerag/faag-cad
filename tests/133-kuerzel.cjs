@@ -149,5 +149,12 @@ try{
  await p.click('#cmd');await p.keyboard.type('wa');await W(80);
  ok(await tool()==='sel'&&await ev(()=>document.querySelector('#cmd').value)==='wa','im Eingabefeld sind W und A nur Buchstaben');
  await ev(()=>{document.querySelector('#cmd').value='';document.activeElement.blur()});
+ // Revit-Liste Christian 21.12.2026: EL Höhenkote, KS Kürzelliste, MI Spiegeln, EH/UN
+ await p.keyboard.press('Escape');{const bb=await p.locator('#svg').boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2)}
+ await p.keyboard.press('e');await p.keyboard.press('l');ok(await tool()==='kote','E dann L → Höhenkote');
+ await p.keyboard.press('Escape');await p.keyboard.press('Escape');
+ await p.keyboard.press('k');await p.keyboard.press('s');ok(await p.locator('#kzDlg').isVisible(),'K dann S → Liste der Kürzel');
+ ok(await ev(()=>['MI','EH','UN','EL','KS','RE'].every(k=>CAD.revitKuerzel.some(x=>x[0]===k))),'MI, EH, UN, EL, KS, RE in der Liste');
+ await p.keyboard.press('Escape');
 }catch(e){console.log('FEHLER',e.message);await p.screenshot({path:'/tmp/kz/fehler.png'});errs.push(e.message)}
 console.log('errs',errs);await zu()})();
