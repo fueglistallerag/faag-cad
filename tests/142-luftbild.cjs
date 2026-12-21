@@ -15,7 +15,7 @@ await p.route('https://api3.geo.admin.ch/**',r=>{const u=r.request().url();let r
 // Projekt an LV95 setzen, Parzelle 30 × 30 m um das Haus
 await ev(([E,N])=>{CAD.geo.set({E,N});const g=CAD.GEL.G(),Hh=CAD.GEL.footHull(),xs=Hh.map(q=>q[0]),ys=Hh.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
  g.parz=[[cx-15,cy-15],[cx+15,cy-15],[cx+15,cy+15],[cx-15,cy+15]];g.edges=g.parz.map(()=>({t:'n'}));CAD.commit()},[E,N]);
-await p.click('[data-pb="sit:A"]');await p.waitForFunction(()=>CAD.GEL.G().baeume&&CAD.GEL.G().baeume.L.length,null,{timeout:8000}).catch(()=>{});
+await p.waitForFunction(()=>CAD.GEL.G().baeume&&CAD.GEL.G().baeume.L.length,null,{timeout:8000}).catch(()=>{});
 const b0=await ev(()=>{const g=CAD.GEL.G();return g.baeume&&{n:g.baeume.L.length,ev:g.baeume.L.map(t=>t.ev),h:g.baeume.L.map(t=>t.h)}});
 ok(baum>=1&&b0&&b0.n===2&&b0.ev.join()==='false,true','Bäume von selbst geladen (2 Bäume, Gebüsch unter 1.5 m weggelassen, immergrün erkannt)');
 // Statusleiste: Knopf «Luftbild», aus
