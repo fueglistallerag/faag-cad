@@ -13,4 +13,10 @@ await ev(()=>{for(const w of CAD.M.walls.filter(w=>CAD.WT[w.type]&&CAD.WT[w.type
 const s=await ev(()=>[...document.querySelectorAll('#svg path[clip-path]')].map(e=>e.getAttribute('stroke')));
 ok(s.includes('#d6249f'),'XPS magenta (Bürolegende)');ok(s.includes('#c8b400'),'Steinwolle gelb');
 ok(await ev(()=>CAD.WT.FAW597.layers.some(l=>l[0]==='daemm')&&CAD.WT.FAW597.putz[1]>0),'Wandtyp hat Dämmung und Aussenputz');
+// Sockel: im Schnitt bis 60 cm über Terrain XPS, darüber Steinwolle
+await p.click('[data-pb="s:A"]');await p.waitForTimeout(400);
+const sk=await ev(()=>{const D=CAD.elevData(),zs=CAD.buerotypen.terrainZ()+.6,c=D.cuts.filter(c=>c.mat==='daemm'&&c.z1-c.z0>.5);return{x:c.filter(c=>c.art==='d_xps').every(c=>c.z1<=zs+1e-6)&&c.some(c=>c.art==='d_xps'),s:c.some(c=>c.art==='d_sw'&&Math.abs(c.z0-zs)<1e-6)}});
+ok(sk.x&&sk.s,'Schnitt: Sockel bis 60 cm über Terrain XPS, darüber Steinwolle '+JSON.stringify(sk));
+await ev(()=>CAD.s50ter.set(-.3));await p.waitForTimeout(200);
+ok(await ev(()=>CAD.elevData().cuts.some(c=>c.art==='d_xps'&&Math.abs(c.z1-.3)<1e-6)),'Terrain −0.30: Sockel-XPS bis +0.30');
 console.log('errs',JSON.stringify(errs.concat(fehler)));await zu()})();
