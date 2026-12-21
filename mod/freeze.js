@@ -162,7 +162,7 @@ function dlg(){let d=$('#frzDlg');if(!d){d=document.createElement('div');d.id='f
   (p?` Seit Freeze ${esc(p.i)}: ${n} Änderung${n===1?'':'en'}${n?`, ${mitG} mit Grund – sie kommen in die Änderungsliste des Plankopfs`:''}.`:'')+`</p>`+
   `<label class="sub">Anlass</label><input id="frzAnlass" placeholder="z. B. Baugesuch eingereicht" autocomplete="off"><div class="frzv">${ANLASS.map(a=>`<button class="ib" data-frzv="${esc(a)}">${esc(a)}</button>`).join('')}</div>`+
   `<p class="sub">Index <b>${esc(i)}</b> · ${esc(heute())} · Kürzel <b>${esc(kuerzel()||'–')}</b></p><div class="btns"><button class="ib pri" data-frzd="ok">Einfrieren</button><button class="ib" data-frzd="x">Abbrechen</button></div></div>`;
- d.style.display='flex';setTimeout(()=>$('#frzAnlass').focus(),20)}
+ d.style.display='flex';$('#frzAnlass').focus()}
 function zu(){const d=$('#frzDlg');if(d)d.style.display='none'}
 
 /* ---------------------------------------------------------------- Liste im Seitenrand */
