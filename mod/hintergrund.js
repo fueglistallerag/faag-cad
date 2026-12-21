@@ -141,7 +141,7 @@ const KW=[['211.5|Decke','Decken/Bodenplatten Beton',230,'m²'],['211.5','Wände
 const BKPN={'211':'Baumeisterarbeiten','271':'Gipserarbeiten','221':'Fenster, Aussentüren','273':'Schreinerarbeiten','281':'Bodenbeläge','282':'Wandbeläge','283':'Deckenbekleidungen','285':'Malerarbeiten'};
 const kwOf=(bkp,text)=>KW.find(([k])=>{const [b,t]=k.split('|');return bkp.startsWith(b)&&(!t||text.startsWith(t))})||null;
 const isNeu=e=>!UI.neu||(e.ph||'n')==='n';
-function calcMK(){const M=C.M;C.joints();const DB=.20;
+function calcMK(){const M=C.M;C.joints();const DB=.28;
  // SIA 416
  const F=M.levels.slice().sort((a,b)=>a.z-b.z).map(l=>{const u={HNF:0,NNF:0,VF:0,FF:0};let ngf=0;
   for(const r of M.rooms.filter(r=>r.lv===l.id)){const A=Math.abs(C.polyArea(r.poly)),k=C.NUTZ[r.nutz]||'HNF';u[k]=(u[k]||0)+A;ngf+=A}

@@ -14,7 +14,7 @@
 //     im Schnitt Griff «bündig» an der gewählten Wand. (Fang beim Zeichnen im OG: mod/masse2.js, «Aussen bündig».)
 const C=window.CAD,H=C.HOOKS,VX=C.VX;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
-const DK=lv=>(lv&&+lv.db)||.20,BPD=()=>(C.M.bp&&+C.M.bp.d)||.25;
+const DK=lv=>(lv&&+lv.db)||.28,BPD=()=>(C.M.bp&&+C.M.bp.d)||.25;
 const TIEF0=1;// Sichttiefe Standard (m)
 const GR='#1a9a3a',OR='#e8590c',BL='#0a84ff';
 const f2=v=>(Math.round(v*100)/100).toFixed(2);

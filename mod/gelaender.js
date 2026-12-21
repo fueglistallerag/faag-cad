@@ -245,11 +245,11 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],
 function kragplatten(G,li){const A=ana(),M=C.M;if(!A)return;const B=G('slab');
  for(let i=1;i<M.levels.length;i++){if(C.cutTop&&i>li)continue;const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)continue;
   const loops=kragLoops(i);
-  const dk=+lo.db||.20;for(const L of loops)C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
+  const dk=+lo.db||.28;for(const L of loops)C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
 function kragLoops(i){const A=ana(),M=C.M;if(!A||i<1)return[];const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)return[];
  return traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3&&area(L)>.05)}
 // Schnitt: Kragplatte geschnitten
-H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.20;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;const iv=ivCut(L);if(iv&&iv[1]-iv[0]>.01)cuts.push({u0:iv[0],u1:iv[1],z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
+H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;const iv=ivCut(L);if(iv&&iv[1]-iv[0]>.01)cuts.push({u0:iv[0],u1:iv[1],z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
 // Hinweis: auskragend über dem Terrain (Anbau schwebt?)
 H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i];for(const L of kragLoops(i)){let c=[0,0];L.forEach(q=>c=add(c,q));c=mul(c,1/L.length);const h=lv.z-terrain(c);
   if(h>.6)o.push(['i',`${lv.name}: ${f2(Math.abs(area(L)))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
@@ -266,7 +266,7 @@ C.torET=torET;C.torBH=torBH;
 function torG(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),L=C.lvOf(w.lv);if(!I||!L)return null;const n=I.ly.length,sgIn=Math.sign(I.d[0]-I.d[n])||1;
  const lo=o.t-o.w/2,hi=o.t+o.w/2,ET=torET(o),dIn=I.d[0];const P=(s,d)=>C.pt(I,s,d);
  const zone=[P(lo-.1,dIn),P(hi+.1,dIn),P(hi+.1,dIn+sgIn*ET),P(lo-.1,dIn+sgIn*ET)];
- const DK=+L.db||.20,ukd=L.z+L.h-DK,need=L.z+(+o.sill||0)+o.h+torBH(o);return{w,I,L,lo,hi,ET,dIn,sgIn,P,zone,ukd,need}}
+ const DK=+L.db||.28,ukd=L.z+L.h-DK,need=L.z+(+o.sill||0)+o.h+torBH(o);return{w,I,L,lo,hi,ET,dIn,sgIn,P,zone,ukd,need}}
 const inPoly=(p,P)=>C.inPoly(p,P);
 function polyHit(P,Q){for(const q of Q)if(inPoly(q,P))return true;for(const q of P)if(inPoly(q,Q))return true;
  for(let i=0;i<P.length;i++)for(let j=0;j<Q.length;j++){const a=P[i],b=P[(i+1)%P.length],c=Q[j],d=Q[(j+1)%Q.length],d1=cr(sub(b,a),sub(c,a)),d2=cr(sub(b,a),sub(d,a)),d3=cr(sub(d,c),sub(a,c)),d4=cr(sub(d,c),sub(b,c));if(d1*d2<0&&d3*d4<0)return true}return false}

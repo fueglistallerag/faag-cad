@@ -75,14 +75,14 @@ await p.evaluate(()=>{delete CAD.secGet().t;CAD.commit()});await p.click('[data-
 ok(await p.evaluate(()=>CAD.elevData().items.every(i=>!(i.d>1.001)||(i.t==='s'&&i.cut))),'Sichttiefe 1.00 m: nichts dahinter gezeichnet');
 
 // 7) Decke durchgehend: ein Umriss je Material, keine Querlinien
-const dk=await p.evaluate(()=>{const D=CAD.elevData();const sl=D.cuts.filter(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z0-2.48)<.01&&Math.abs(c.z1-2.68)<.01);
+const dk=await p.evaluate(()=>{const D=CAD.elevData();const sl=D.cuts.filter(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z0-2.41)<.01&&Math.abs(c.z1-2.69)<.01);
  const r=[...document.querySelectorAll('#svg rect')].filter(e=>e.getAttribute('stroke')==='none'&&/url\(#|#/.test(e.getAttribute('fill')||'')).length;return{n:sl.length,us:sl.every(c=>c.us),um:!!document.querySelector('#svg path[data-s2um="beton"]'),r}});
 ok(dk.n>=1&&dk.us&&dk.um,'Decke: Stücke ohne eigenen Strich, ein gemeinsamer Umriss '+JSON.stringify(dk));
 
 // 8) Decke und Bodenplatte im Schnitt anklicken
 await view(5,2,60);await W(200);
-const uDecke=await p.evaluate(()=>{const c=CAD.elevData().cuts.find(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z0-2.48)<.01&&c.u1-c.u0>1);return c?(c.u0+c.u1)/2:null});
-await p.mouse.click(...await S(uDecke,2.58));await W(300);
+const uDecke=await p.evaluate(()=>{const c=CAD.elevData().cuts.find(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z0-2.41)<.01&&c.u1-c.u0>1);return c?(c.u0+c.u1)/2:null});
+await p.mouse.click(...await S(uDecke,2.55));await W(300);
 ok(await p.evaluate(()=>CAD.sel)==='SDK:EG','Decke im Schnitt angeklickt: '+await p.evaluate(()=>CAD.sel));
 ok(/Decke über Erdgeschoss/.test(await p.textContent('#props'))&&!!(await p.$('#props select[data-bk="db"]')),'Eigenschaften rechts: Decke über Erdgeschoss mit Deckentyp');
 ok(await p.evaluate(()=>!!document.querySelector('#svg [data-s2sel]')),'Decke blau hervorgehoben');

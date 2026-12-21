@@ -3,7 +3,7 @@
 // Wandabwicklungen (Bad/Küche). Zusatzansichten über C.HOOKS.views (Kern: renderPlan/renderVP/openVP).
 const C=window.CAD,H=C.HOOKS,XV=H.views;
 const $=s=>document.querySelector(s),esc=C.esc;
-const DB=.20,FA=C.FA,FAUF=C.FAUF,RAUF=C.RAUF;// Decke 20 cm wie im Kern (DB ist dort nicht exportiert)
+const DB=.28,FA=C.FA,FAUF=C.FAUF,RAUF=C.RAUF;// Decke 20 cm wie im Kern (DB ist dort nicht exportiert)
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
 const setView=v=>(C.setView||window.__cad.setView)(v);
 const mm=x=>String(Math.round(x*1000));

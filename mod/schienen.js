@@ -17,7 +17,7 @@ const esc=s=>C.esc(String(s)),cmv=x=>Math.round(x*100),r2=v=>Math.round(v*100)/1
 const DEF={n:1,a:.08,a2:.08,ue:.25,ww:0};
 const isF=o=>o&&o.kind==='fenster';
 const vsOf=o=>o&&o.vs?Object.assign({},DEF,o.vs):null;
-const DK=lv=>(lv&&+lv.db)||.20;
+const DK=lv=>(lv&&+lv.db)||.28;
 
 /* ---------- Geometrie ---------- */
 // Lage der Schienen: Wandseite, Abstände, Anfang/Ende entlang der Wand (s), begrenzt durch die nächsten Querwände

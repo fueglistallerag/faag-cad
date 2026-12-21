@@ -31,9 +31,9 @@ try{
  ok(await p.evaluate(a=>CAD.M.stuetzen[0].p[0]>a[0]+.3,a0),'Stütze verschoben');
  // Deckentyp und Bodenplatte (nichts gewählt)
  await p.keyboard.press('Escape');await p.evaluate(()=>CAD.select(null));await p.waitForTimeout(150);
- await p.selectOption('[data-bk="db"]','0.25');await p.waitForTimeout(150);
+ await p.click('#rb [data-rbtab="6"]');await p.waitForSelector('#grP');await p.fill('#grP [data-gr="db:EG"]','25');await p.press('#grP [data-gr="db:EG"]','Enter');await p.waitForTimeout(150);// mod:grundlagen Register Grundlagen
  ok(await p.evaluate(()=>CAD.M.levels[0].db===.25),'Decke über EG Beton 25');
- await p.selectOption('[data-bk="xps"]','0.16');await p.waitForTimeout(150);
+ await p.fill('#grP [data-gr="xps"]','16');await p.press('#grP [data-gr="xps"]','Enter');await p.waitForTimeout(150);await p.click('#grP [data-grb="x"]');
  ok(await p.evaluate(()=>CAD.M.bp.xps===.16),'Bodenplatte XPS 16');
  // Schnitt: Decke 25, XPS, Stütze/Unterzug geschnitten
  const D=await p.evaluate(()=>{__cad.setView('schnitt');const D=CAD.elevData();return{xps:D.cuts.filter(c=>c.mat==='daemm'&&c.z1<-0.3).length,slab:D.cuts.filter(c=>c.mat==='beton'&&Math.abs(c.z1-c.z0-.25)<1e-6).length,stuetzen:D.cuts.filter(c=>c.mat==='beton'&&c.z1-c.z0>2).length,sturz:D.cuts.filter(c=>c.mat==='beton'&&Math.abs(c.z1-c.z0-.2)<1e-6).length}});

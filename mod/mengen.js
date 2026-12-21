@@ -8,7 +8,7 @@
 const C=window.CAD,H=C.HOOKS;
 const $=s=>document.querySelector(s),esc=s=>C.esc(String(s??''));
 const mm=x=>String(Math.round(x*1000)),f2=v=>(Math.round(v*100)/100).toFixed(2);
-const DB=.20;// Betondecke wie im Kern
+const DB=.28;// Betondecke wie im Kern
 H.stampRows=H.stampRows||[];H.ifcLevel=H.ifcLevel||[];H.abwGeo=H.abwGeo||[];H.ctx=H.ctx||[];
 
 /* ---------- Katalog ---------- */

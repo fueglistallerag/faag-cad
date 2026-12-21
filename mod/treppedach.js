@@ -2,7 +2,7 @@
 // Der Kern ruft über C.STX: Treppen-Grafik, -Geometrie, -Schnitt, Deckenaussparung; Dachgeometrie (roofGeo) und Nachbearbeitung Schnitt/Fassade.
 const C=window.CAD,STX=C.STX;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
-const DEG=Math.PI/180,DB=.20;
+const DEG=Math.PI/180,DB=.28;
 const FORMS=[['gerade','Gerade'],['L','Podest L (viertel)'],['U','Podest U (halb)'],['v4','Viertelgewendelt'],['v2','Halbgewendelt'],['wendel','Wendeltreppe']];
 const FNAME=Object.fromEntries(FORMS);
 const TURN=f=>f==='L'||f==='U'||f==='v4'||f==='v2';
