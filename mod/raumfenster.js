@@ -75,6 +75,20 @@ for(const k of ['blank','sample']){const f=C[k];if(typeof f==='function')C[k]=(.
 let LASTM=null;
 function nachLaden(){if(C.M===LASTM)return;LASTM=C.M;let n=0,nf=0;try{nf=flSync()}catch(e){}if(!C.M.rfOk){try{n=raeumeFuellen()}catch(e){console.warn('raumfenster',e)}C.M.rfOk=1}/* einmal je Projekt (alte Stände); Rückgängig/Wiederholen laden kein neues Projekt */if(n){C.commit();C.say(n+(n===1?' Fläche':' Flächen')+' zwischen Wänden ohne Raum: wieder als «'+RAUM0+'» eingesetzt. Namen antippen und eintippen.')}else if(nf&&C.viewMode)setTimeout(()=>C.refresh(),0)}
 
+// Räume entstehen von selbst (Christian 21.12.2026: «Wieso werden die Räume nicht mehr angezeigt? … keine Flächen und im Schnitt … keine Decke»):
+// Wände frei gezeichnet → umschlossene Fläche ohne Raum bekommt beim Speichern einen Raum «Raum ?» (gleicher Rückgängig-Schritt). Decke folgt aus dem Raum.
+let WSIG={};
+const wSig=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.bg).map(w=>w.id+':'+w.a.map(v=>v.toFixed(2))+':'+w.b.map(v=>v.toFixed(2))+':'+(w.type||'')).join('|');
+let WM=null;
+H.vorCommit.push(()=>{try{const M=C.M;if(!M||!M.walls)return;if(WM!==M){WM=M;WSIG={};for(const l of M.levels)WSIG[l.id]=wSig(l.id)}const lvs=[];for(const l of M.levels){const s=wSig(l.id);if(WSIG[l.id]!==s){lvs.push(l.id);WSIG[l.id]=s}}
+ if(lvs.length){teilen(lvs);const n=raeumeFuellen(lvs);if(n)setTimeout(()=>C.say(n+(n===1?' Raum':' Räume')+' aus den Wänden erkannt («Raum ?», Namen antippen).'),0)}}catch(e){console.warn('raumfenster auto',e)}});
+// Raum über mehrere umschlossene Flächen (neue Wand quer durch): Raum behält Name und Werte auf der grössten Fläche, die übrigen werden «Raum ?»
+function teilen(lvs){const M=C.M;for(const lv of lvs){let fs;try{fs=faces(lv)}catch(e){continue}fs=fs.filter(f=>f.A>=2);
+ for(const r of M.rooms.filter(r=>r.lv===lv)){const hit=[];for(const f of fs){let cov=0,tot=0;const step=Math.max(1,Math.floor(f.cells.length/300));
+   for(let m=0;m<f.cells.length;m+=step){tot++;if(C.inPoly(cellC(f,f.cells[m]),r.poly))cov++}if(tot&&cov/tot>.6)hit.push(f)}
+  if(hit.length<2)continue;hit.sort((x,y)=>y.A-x.A);const poly=outline(hit[0]);if(!poly)continue;if(C.polyArea(poly)<0)poly.reverse();r.poly=poly}}}
+C.raeumeFuellen=raeumeFuellen;
+
 /* ================= 2. Fenster: Flügel ================= */
 const FMAX=1.2;// Bürostandard: max. Flügelbreite
 const ftTyp=o=>{try{return o.ft&&C.ftypen?C.ftypen.typ(o.ft):null}catch(e){return null}};

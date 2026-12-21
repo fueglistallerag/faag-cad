@@ -143,7 +143,7 @@ const {oeffnen}=require('./hilfe.cjs');
  await p.screenshot({path:'/tmp/131-loggia.png'});
 
  /* ---------- 9. Treppe gedreht: Auswahl und Treppenloch drehen mit ---------- */
- await p.evaluate(()=>{const C=CAD,M=C.M;M.levels=M.levels.filter(l=>l.id!=='DG');M.walls=M.walls.filter(w=>w.lv!=='DG');const st=M.stairs[0],a=20*Math.PI/180;st.dir=[-Math.cos(a),-Math.sin(a)];C.commit();C.setLevel('EG');C.select(null);C.pv.cx=st.a[0]-1.5;C.pv.cy=st.a[1];C.pv.s=110;C.renderPlan()});
+ await p.evaluate(()=>{const C=CAD,M=C.M;M.levels=M.levels.filter(l=>l.id!=='DG');M.walls=M.walls.filter(w=>w.lv!=='DG');M.rooms=M.rooms.filter(r=>r.lv!=='DG');const st=M.stairs[0],a=20*Math.PI/180;st.dir=[-Math.cos(a),-Math.sin(a)];C.commit();C.setLevel('EG');C.select(null);C.pv.cx=st.a[0]-1.5;C.pv.cy=st.a[1];C.pv.s=110;C.renderPlan()});
  await p.waitForTimeout(500);
  {const q=await p.evaluate(()=>{const C=CAD,st=C.M.stairs[0],G=C.STX.shape(st),x=G.at(G.tot*.3),w=[(x.l[0]+x.r[0])/2,(x.l[1]+x.r[1])/2],s=C.W2S(w),b=C.svg.getBoundingClientRect();return[b.left+s[0],b.top+s[1]]});
   await p.mouse.click(q[0],q[1]);await p.waitForTimeout(400)}
