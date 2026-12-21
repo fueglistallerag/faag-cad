@@ -99,5 +99,6 @@ import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb 
 import './raumname.js';// mod:raumname Raumname aus dem Inhalt (Dusche, Bad, WC, Zimmer, Wohnen/Essen/Küche …), WC in die Wand schieben
 import './aussenmass.js';// mod:aussenmass Masse antippen treibt die Wand: Massketten (Gesamt/Teil), Aussenmass der Wand, feste Seite mit Pin (F)
 import './parzelle.js';// mod:parzelle Projektstart über die Parzelle (BAUZENTRO/Projektdaten → geo.admin.ch), Geometer-Höhen ins Gelände, Deckung prüfen
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './fang2.js';
+import './wandbau2.js';// mod:wandbau2 Putz unabhängig, Haarlinien ohne Überstand/Keile, Öffnung schneidet auch darüberliegende Wände
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

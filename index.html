@@ -330,6 +330,7 @@ footer{padding:5px 8px}
 <tr><td>Massketten aussen (schräg, Terrasse)</td><td>Knopf «Massketten»: an schrägen Fassaden laufen die Ketten parallel zur Wand (Öffnungen, Wandenden, Gesamt); fehlt rechtwinklig eine Gesamtkette über das ganze Gebäude, kommt sie dazu. Liegt eine Terrasse, ein Balkon, ein Vordach oder ein Geländer vor der Fassade, stehen die Ketten ausserhalb davon. Keine Doppelketten, Rohmass.</td></tr>
 <tr><td>Zarge, Durchklicken, Terrasse</td><td>Bis und mit 1:50 zeichnet jede Tür automatisch die Normzarge (Umfassungszarge UD, Falz auf der Aufschlagseite). Im 1:20 ist die Zarge ausgearbeitet und der Typ wählbar (rechts «Zarge» oder Rechtsklick › Zarge): Rohmass = Licht + B / + A nach Herstellertabelle, Bodeneinstand 40 mm, das Licht bleibt beim Typwechsel. Liegen Elemente übereinander (Stütze in der Wand oder unter der Terrasse), wählt der Klick zuerst das kleine; nochmals an dieselbe Stelle klicken oder Tab schaltet weiter. Terrasse: Name anklicken und eintippen (sonst Vorschlag Loggia/Balkon/Terrasse aus der Geometrie), «NÜ» am Griff dem Rand entlang ziehen, Kantengriffe vergrössern die Fläche (Fang an Wand und Geschoss darunter), Zahl am Griff eintippen.</td></tr>
 <tr><td>Fang an Wänden, Verbinden</td><td>Beim Wandzeichnen rasten die Richtungen der Wände in der Nähe ein: ∥ parallel und ⟂ rechtwinklig, mit gestrichelter Fluchtlinie (vor den 15°-Schritten, Alt = frei). Treppe zwischen zwei Wänden: folgt der Wandflucht, Breite = Lichtmass − 2 × 2 cm. Drehen/Spiegeln rechts wirken sofort an der Mitte (Winkel tippen + Enter), Wände schliessen danach wieder an; «Drehpunkt …» nur bei Bedarf. Zwei Wände nacheinander anklicken → «Verbinden» (Ecke/T, Radius = Bogenecke), auch TR/«verbinden 80».</td></tr>
+<tr><td>Wandbau: Putz, Haarlinien, Öffnungen</td><td>Putz aussen und Putz innen sind unabhängig (auch nach dem Zeichnen). Haarlinien (I): Linien enden genau am Bauteil, keine Punkte an den Wandenden, Schraffuren sichtbar, Schnittkanten kräftiger. Tür/Fenster schneidet die ganze Wand, auch eine zweite Wand, die darüber liegt. Hebeschiebefenster mit Rahmen, Festteil und Schiebeflügel mit Pfeil (1:100 und 1:50); Schiebeseite = Anschlag.</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -522,7 +523,7 @@ function clear(w){const E=J.get(w.id),I=infC.get(w.id);let lo=-1e9,hi=1e9;E[0].l
 const opsOf=w=>M.open.filter(o=>o.wall===w.id&&o.art!=='nische').sort((a,b)=>a.t-b.t);// mod:bauteile Nische schneidet die Wand nicht durch
 // Polygone je Schicht und Stück; cb(i, pts, meta)
 function wallPieces(w,cb,opts={}){
- const I=infC.get(w.id),E=J.get(w.id),ops=opsOf(w);
+ const I=infC.get(w.id),E=J.get(w.id),ops=(HOOKS.opsCut||[]).reduce((a,f)=>f(w,a)||a,opsOf(w));// mod:wandbau2 opsCut: Öffnung schneidet auch darüberliegende Wände
  const cuts=[{s:null}];ops.forEach(o=>{cuts.push({s:o.t-o.w/2,o},{s:o.t+o.w/2,o})});
  if(E.x){const iv=ops.map(o=>[o.t-o.w/2,o.t+o.w/2]);for(const x of E.x)if(!iv.some(v=>v[0]<x.shi&&v[1]>x.slo))cuts.push({s:x.slo,x:x.lo,k:x},{s:x.shi,x:x.hi,k:x});const c1=cuts.slice(1);c1.sort((a,b)=>a.s-b.s);cuts.length=1;cuts.push(...c1)}// mod:waende Kreuz-Stoss
  cuts.push({s:null});
@@ -794,9 +795,9 @@ function glassArea(r){return windowsOfRoom(r).filter(o=>o.kind==='fenster').redu
 function patDefs(){
  let s='';const k=ppmm();
  for(const [m,h] of Object.entries(HATCH)){
-  if(h.m==='kreuz'){const a=Math.max(4,h.a*k),sw=Math.max(.5,h.st*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="0" y2="${a}" stroke="${h.s}" stroke-width="${sw}"/><line x1="0" y1="0" x2="${a}" y2="0" stroke="${h.s}" stroke-width="${sw}"/></pattern>`}
-  if(h.m==='quer'){const a=Math.max(3,h.a*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="${a}" y2="0" stroke="${h.s}" stroke-width="${Math.max(.5,h.st*k)}"/></pattern>`}
-  if(h.m==='linie'){const a=Math.max(3,h.a*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="0" x2="0" y2="${a}" stroke="${h.s}" stroke-width="${Math.max(.5,h.st*k)}"/></pattern>`}
+  if(h.m==='kreuz'){const a=Math.max(4,h.a*k),sw=Math.max(.5,h.st*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="${a/2}" y1="0" x2="${a/2}" y2="${a}" stroke="${h.s}" stroke-width="${sw}"/><line x1="0" y1="${a/2}" x2="${a}" y2="${a/2}" stroke="${h.s}" stroke-width="${sw}"/></pattern>`}// mod:wandbau2 Kachelmitte
+  if(h.m==='quer'){const a=Math.max(3,h.a*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="0" y1="${a/2}" x2="${a}" y2="${a/2}" stroke="${h.s}" stroke-width="${Math.max(.5,h.st*k)}"/></pattern>`}// mod:wandbau2 Kachelmitte
+  if(h.m==='linie'){const a=Math.max(3,h.a*k);s+=`<pattern id="h_${m}" patternUnits="userSpaceOnUse" width="${a}" height="${a}" patternTransform="rotate(${h.w})"><rect width="${a}" height="${a}" fill="${h.g}"/><line x1="${a/2}" y1="0" x2="${a/2}" y2="${a}" stroke="${h.s}" stroke-width="${Math.max(.5,h.st*k)}"/></pattern>`}// mod:wandbau2 Strich in der Kachelmitte (am Rand halb abgeschnitten → Backstein unsauber, in Haarlinien unsichtbar)
  }
  return s;
 }
