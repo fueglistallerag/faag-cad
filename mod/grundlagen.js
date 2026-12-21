@@ -27,7 +27,7 @@ const topFlach=lv=>{const M=C.M,R=M.roof,d=R&&R.dt&&ty().get(R.dt);return lv===M
 
 /* ---------- Aussehen ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style id="grcss">
-#grP{position:absolute;top:10px;right:10px;bottom:10px;width:min(640px,calc(100% - 20px));background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:6;display:flex;flex-direction:column;font-size:13px}
+#grP{position:absolute;top:10px;right:10px;bottom:10px;width:min(640px,calc(100% - 20px));background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:5;display:flex;flex-direction:column;font-size:13px}
 #grP .grh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--rand,#ddd)}#grP .grh b{font-size:15px}
 #grP .grh .x{margin-left:auto;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#666;padding:2px 6px}
 #grP .grb{overflow:auto;padding:8px 14px 14px}#grP h4{margin:14px 0 4px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--leise,#667)}
@@ -123,7 +123,9 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 /* ---------- Projektstart: nach der Parzelle einmal öffnen ---------- */
 let PZ0=null;
 H.start.push(()=>{const g=C.GEL&&C.GEL.G&&C.GEL.G();PZ0=g&&g.parzQ?JSON.stringify(g.parzQ):null;if(OPEN)draw()});
+let VW0=null;// Startfeld: wer die Ansicht wechselt, will zuerst anderes – das Feld geht zu (später im Register Grundlagen)
 H.refresh.push(()=>{const M=C.M;if(!M)return;const g=C.GEL&&C.GEL.G&&C.GEL.G(),q=g&&g.parzQ?JSON.stringify(g.parzQ):null;
+ {const vw=C.viewMode+'|'+M.cur;if(START&&OPEN&&VW0&&vw!==VW0){schliessen();C.say('Grundlagen später im Register «Grundlagen» festlegen.')}VW0=vw}
  if(q&&q!==PZ0&&!(M.grund&&M.grund.ok)){PZ0=q;setTimeout(()=>oeffnen(null,true),0);return}PZ0=q;if(OPEN)draw()});
 
 /* ---------- Befehl ---------- */
