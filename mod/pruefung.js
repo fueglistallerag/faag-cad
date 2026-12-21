@@ -102,7 +102,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
   if(gh==null&&fh==null)add_('i',`${zn}: keine Höhen in der BNO – kantonale Regeln gelten.`,null,bq);
   else if(!t)add_('i',`Höhen nicht geprüft: Terrain fehlt (${gn} ${gh!=null?'max. '+f2(gh)+' m':''}${fh!=null?', '+fn+' max. '+f2(fh)+' m':''}).`,null,Q.H1);
   else{if(gh!=null){const h=zTop-t.z;add_(h>gh+0.005?'f':'i',`${gn} ${f2(h)} m${h>gh+0.005?' über ':', max. '}${f2(gh)} m.`,RG?'DACH':null,bq+'; '+Q.H1)}
-   if(fh!=null){const HG=(!RG||RG.typ==='flach')&&C.GEL&&C.GEL.hoehen?C.GEL.hoehen():null;/* Flachdach mit Attika: je Fassade (IVHB 5.2, BauV § 25), wie Situation */const h=HG&&HG.fh?HG.fh.h:zF-t.z;add_(h>fh+0.005?'f':'i',`${fn} (traufseitig) ${f2(h)} m${h>fh+0.005?' über ':', max. '}${f2(fh)} m.`,RG?'DACH':null,bq+'; '+Q.H2)}}}
+   if(fh!=null){const HG=(!RG||RG.typ==='flach')&&C.GEL&&C.GEL.hoehen?C.GEL.hoehen():null;/* Flachdach mit Attika: je Fassade (IVHB 5.2, BauV § 25), wie Situation */const h=HG&&HG.fh?HG.fh.h:zF-t.z;let fhA=fh;{const mm=HG&&HG.fh&&HG.fh.at&&C.GEL.bnoMax?C.GEL.bnoMax(HG):null;if(mm&&mm.fhAt)fhA=fh+mm.fhAt}/* BNO Villmergen § 7 Fussnote *: Attika an der Fassadenlinie +3 m */add_(h>fhA+0.005?'f':'i',`${fn} (traufseitig) ${f2(h)} m${h>fhA+0.005?' über ':', max. '}${f2(fhA)} m${fhA!==fh?' (Attika an der Fassadenlinie +3 m, BNO § 7)':''}.`,RG?'DACH':null,bq+'; '+Q.H2)}}}
  // Gebäudelänge
  const above=lvs.filter(l=>kind.get(l.id)!=='UG').map(l=>l.id),pts=outline(above);
  if(pts.length&&Z&&Z.z.gebaeudelaenge){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),L=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));

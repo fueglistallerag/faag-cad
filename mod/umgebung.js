@@ -65,7 +65,14 @@ const AVW='https://geodienste.ch/db/av_0/deu';
 const avUrl=(t,b)=>`${AVW}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:${t}&BBOX=${b.map(v=>v.toFixed(1)).join(',')},urn:ogc:def:crs:EPSG::2056&SRSNAME=urn:ogc:def:crs:EPSG::2056&OUTPUTFORMAT=geojson&COUNT=3000`;
 /* eigener Abruf (nicht über georef.getJ: dessen JSONP-Ausweichweg darf nicht wegen geodienste.ch umschalten) */
 async function avJ(url){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(tm)}}
-async function avLaden(env){const out={parz:[],geb:[],teil:[],q:''};const [jr,jl,js,jo]=await Promise.all(['RESF','LCSF','SOLI','SOSF'].map(t=>avJ(avUrl(t,env))));
+async function avLaden(env){const out={parz:[],geb:[],teil:[],txt:[],gp:[],lnr:{},q:''};const [jr,jl,js,jo,jn,jg,jh,jc,jb]=await Promise.all(['RESF','LCSF','SOLI','SOSF','OSNR','LCOBJ','HADR','LOCPOS','OSBP'].map(t=>avJ(avUrl(t,t==='LOCPOS'?[env[0]-120,env[1]-120,env[2]+120,env[3]+120]:env))));/* Strassennamen stehen nur alle 100–200 m: weiter suchen */
+ /* Beschriftung wie im Katasterplan: Liegenschaftsnummern an der amtlichen Stelle, Gebäudenummern, Hausnummern, Strassennamen, Grenzpunkte */
+ const pt=f=>f&&f.geometry&&f.geometry.type==='Point'?f.geometry.coordinates:null;
+ for(const f of (jn&&jn.features)||[]){const c=pt(f),n=String((f.properties||{}).Nummer||'').trim();if(c&&n&&!out.lnr[n])out.lnr[n]=toLoc([+c[0],+c[1]])}
+ for(const f of (jg&&jg.features)||[]){const a=f.properties||{},c=pt(f);if(c&&a.Text&&a.Typ==='Nummer')out.txt.push({p:toLoc([+c[0],+c[1]]),t:String(a.Text),k:'gnr',o:+a.Ori||0})}
+ for(const f of (jh&&jh.features)||[]){const a=f.properties||{},c=pt(f);if(c&&a.Hausnummer)out.txt.push({p:toLoc([+c[0],+c[1]]),t:String(a.Hausnummer),k:'hnr',o:+a.Ori||0})}
+ for(const f of (jc&&jc.features)||[]){const a=f.properties||{},c=pt(f);if(c&&a.Strassenname)out.txt.push({p:toLoc([+c[0],+c[1]]),t:String(a.Strassenname),k:'str',o:+a.Ori||0})}
+ for(const f of (jb&&jb.features)||[]){const c=pt(f);if(c)out.gp.push(toLoc([+c[0],+c[1]]))}
  const polys=geo=>!geo?[]:geo.type==='Polygon'?[geo.coordinates[0]]:geo.type==='MultiPolygon'?geo.coordinates.map(c=>c[0]):[];
  const lin=geo=>!geo?[]:geo.type==='LineString'?[geo.coordinates]:geo.type==='MultiLineString'?geo.coordinates:[];
  const loc=R=>{const P=R.map(c=>toLoc([+c[0],+c[1]]));if(P.length>2&&len(sub(P[0],P[P.length-1]))<1e-3)P.pop();return P};
@@ -124,7 +131,7 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
   const i=nbs.findIndex(x=>x===o);if(o&&i>=0)nbs.splice(i,1)}
  let parzNeu=false;if(g.parz.length<3&&own.length>2){const m=cen(own),eig=parz.find(o=>inPoly(m,o.poly));if(eig){g.parz=eig.poly;g.edges=eig.poly.map(()=>({t:'n'}));if(!g.nr)g.nr=eig.nr;parzNeu=true;const i=nbs.indexOf(eig);if(i>=0)nbs.splice(i,1)}}
  const vorher=JSON.stringify([g.nb.filter(o=>o.auto),g.geb.filter(o=>o.auto),g.strL||[],dtm?1:0]);
- if(parz.length||geb.length||str.length||dtm||(g.umg&&anz>fehl)){g.nb=g.nb.filter(o=>!o.auto).concat(nbs.map(o=>({...o,auto:true})));g.geb=g.geb.filter(o=>!o.auto).concat(geb.map(o=>({poly:o.poly,h:Math.round(o.h*10)/10,hsrc:o.hsrc||'',src:o.src,egid:String(o.egid||''),auto:true})));g.strL=str;g.gebT=av.teil}
+ if(parz.length||geb.length||str.length||dtm||(g.umg&&anz>fehl)){g.nb=g.nb.filter(o=>!o.auto).concat(nbs.map(o=>({...o,auto:true})));g.geb=g.geb.filter(o=>!o.auto).concat(geb.map(o=>({poly:o.poly,h:Math.round(o.h*10)/10,hsrc:o.hsrc||'',src:o.src,egid:String(o.egid||''),auto:true})));g.strL=str;g.gebT=av.teil;g.avTxt=av.txt;g.grpt=av.gp;g.nb.forEach(o=>{if(o.auto&&o.nr&&av.lnr[o.nr])o.lp=av.lnr[o.nr]});g.nrP=g.nr&&av.lnr[g.nr]?av.lnr[g.nr]:null}
  const dtmNeu=!!dtm&&JSON.stringify(g.tp.gew)!==JSON.stringify(dtm);
  if(dtm){g.tp.gew=dtm;const zs=dtm.map(q=>q[2]),b=box(RAND_DTM);g.dtm={name:'swissALTI3D (geo.admin.ch)',fmt:'Profil',kind:'gew',n0:dtm.length,n:dtm.length,ext:[b[2]-b[0],b[3]-b[1]],zr:[Math.min(...zs),Math.max(...zs)],sys:'LV95',hl:true,am:new Date().toISOString().slice(0,10),auto:true};
   if(g.geoKoten===undefined)g.geoKoten=true;if(own.length>2){const z=Math.round(C.GEL.hAt('gew',cen(own))*100)/100;if(isFinite(z)){if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);if(!g.refOk)g.ref=z}}}

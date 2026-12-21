@@ -7,7 +7,12 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
 const E=2600000,N=1200000,R=(x0,y0,x1,y1)=>[[[E+x0,N+y0],[E+x1,N+y0],[E+x1,N+y1],[E+x0,N+y1],[E+x0,N+y0]]];
 const F={RESF:[{properties:{Nummer:'1234',EGRIS_EGRID:'CH000000000001',Flaeche:600},geometry:{type:'Polygon',coordinates:R(-15,-12,15.003,8)}},{properties:{Nummer:'1235',EGRIS_EGRID:'CH000000000002',Flaeche:500},geometry:{type:'Polygon',coordinates:R(15.003,-12,40,8)}}],
  LCSF:[{properties:{Art:'Gebaeude',Qualitaet:'AV93',GWR_EGID:'1'},geometry:{type:'Polygon',coordinates:[[[E+20,N-5],[E+30,N-5],[E+30,N+2],[E+26,N+2],[E+26,N+4],[E+20,N+4],[E+20,N-5]]]}},{properties:{Art:'Gartenanlage'},geometry:{type:'Polygon',coordinates:R(16,-10,19,-8)}}],
- SOLI:[{properties:{Art:'uebriger_Gebaeudeteil'},geometry:{type:'LineString',coordinates:[[E+30,N-5],[E+32,N-5],[E+32,N-1]]}}],SOSF:[]};
+ SOLI:[{properties:{Art:'uebriger_Gebaeudeteil'},geometry:{type:'LineString',coordinates:[[E+30,N-5],[E+32,N-5],[E+32,N-1]]}}],SOSF:[],
+ OSNR:[{properties:{Nummer:'1234'},geometry:{type:'Point',coordinates:[E-10,N+5]}}],
+ LCOBJ:[{properties:{Typ:'Nummer',Text:'777',Ori:0},geometry:{type:'Point',coordinates:[E+25,N-1]}}],
+ HADR:[{properties:{Hausnummer:'5',Strassenname:'Musterstrasse',Ori:90},geometry:{type:'Point',coordinates:[E+22,N+3]}}],
+ LOCPOS:[{properties:{Strassenname:'Musterstrasse',Ori:0},geometry:{type:'Point',coordinates:[E,N-14]}}],
+ OSBP:[{properties:{Punktzeichen:'Stein'},geometry:{type:'Point',coordinates:[E-15,N-12]}},{properties:{Punktzeichen:'Stein'},geometry:{type:'Point',coordinates:[E+15.003,N+8]}}]};
 await p.unroute('https://geodienste.ch/**');
 await p.route('https://geodienste.ch/**',r=>{const u=r.request().url(),m=u.match(/TYPENAMES=ms:(\w+)/),t=m&&m[1];const body=/av_0/.test(u)&&F[t]?{type:'FeatureCollection',features:F[t].map(f=>({type:'Feature',...f}))}:{type:'FeatureCollection',features:[]};r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)})});
 await ev(([E,N])=>{CAD.geo.set({E,N});const g=CAD.GEL.G(),Hh=CAD.GEL.footHull(),cx=Hh.reduce((s,q)=>s+q[0],0)/Hh.length,cy=Hh.reduce((s,q)=>s+q[1],0)/Hh.length;
@@ -23,14 +28,20 @@ ok(s.edges.includes('s'),'Grenzart Strasse bleibt erhalten');
 ok(s.fl&&s.fl.A===600&&/Grundbuch/.test(s.fl.q),'Grundstücksfläche = Grundbuchfläche 600 m² (nicht gerechnet '+(s.fl&&s.fl.calc&&s.fl.calc.toFixed(2))+')');
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(500);
 ok(await p.locator('[data-gebt="teil"]').count()===1,'Situation: Vordach gestrichelt gezeichnet');
+{const t=await p.evaluate(()=>[...document.querySelectorAll('[data-avtxt]')].map(e=>e.dataset.avtxt+':'+e.textContent));
+ ok(t.includes('str:Musterstrasse'),'Situation: Strassenname aus der AV '+t.join(','));ok(t.includes('hnr:5'),'Situation: Hausnummer');ok(t.includes('gnr:777'),'Situation: Gebäudenummer');
+ ok(await p.locator('[data-grpt]').count()===2,'Situation: Grenzpunkte');
+ const nrp=await p.evaluate(()=>{const g=CAD.GEL.G();return g.nrP?[+g.nrP[0].toFixed(2),+g.nrP[1].toFixed(2)]:null});ok(!!nrp,'Parzellennummer an der amtlichen Stelle '+JSON.stringify(nrp))}
 const pr=await p.locator('#props').innerText();ok(/amtliche Vermessung/.test(pr)&&/600\.00 m²/.test(pr),'Panel: Quelle amtliche Vermessung, Fläche 600.00 m²');
 ok(await p.locator('#props [data-ga="m:parz"]').isVisible()===false,'Panel: «Parzelle zeichnen» eingeklappt');
 // Fassadenhöhe mit Attika
 const fh=await ev(()=>{const C=CAD;const mk=at=>{const M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:3},{id:'OG',name:'1. Obergeschoss',z:3,h:3},{id:'AT',name:'Attikageschoss',z:6,h:3}];M.cur='EG';
  C.setModel(M);C.M.roof={...C.ROOFDEF,typ:'flach'};const rect=(lv,x0,y0,x1,y1)=>{C.addWall(lv,[x0,y0],[x1,y0],'AW36');C.addWall(lv,[x1,y0],[x1,y1],'AW36');C.addWall(lv,[x1,y1],[x0,y1],'AW36');C.addWall(lv,[x0,y1],[x0,y0],'AW36')};
  rect('EG',0,0,20,12);rect('OG',0,0,20,12);rect('AT',...at);const g=C.GEL.G();g.ref=450;g.mass='gew';g.parz=[[-5,-8],[25,-8],[25,18],[-5,18]];g.tp.gew=[];for(let x=-10;x<=30;x+=5)for(let y=-12;y<=22;y+=4)g.tp.gew.push([x,y,450]);C.commit();
- const h=C.GEL.hoehen();return{fh:h.fh.h,gh:h.gh.h}};return{b:mk([3,0,13.5,8]),r:mk([4,4,14,8.5])}});
+ const h=C.GEL.hoehen();return{fh:h.fh.h,gh:h.gh.h}};const r=mk([4,4,14,8.5]);C.M.gelaender=C.M.gelaender||[];C.M.gelaender.push({id:'GL1',lv:'AT',a:[0.2,11.82],b:[19.8,11.82],art:'stak'});C.commit();const gl=C.GEL.hoehen().fh.h;const bb=mk([3,0,13.5,8]);const g=C.GEL.G();g.bno.gem='4080_villmergen';g.bno.zone='WI';g.bno.fh='';g.bno.gh='';C.commit();const mx=C.GEL.bnoMax(C.GEL.hoehen()).fh;return{b:bb,r,gl,mx}});
 ok(fh.r.fh<6.2&&fh.r.gh>9,'Attika ringsum zurückversetzt: Fassadenhöhe bis OG ('+fh.r.fh.toFixed(2)+'), Gesamthöhe mit Attika ('+fh.r.gh.toFixed(2)+')');
+ok(fh.gl>fh.r.fh+0.5,'Geländer auf der Terrasse am Fassadenrand: Fassadenhöhe bis OK Geländer ('+fh.gl.toFixed(2)+', BNR Rz 208)');
+ok(fh.mx===11.5,'Villmergen: Attika an der Fassadenlinie, Terrain flach → Fassadenhöhe max. 8.50 + 3 m = '+fh.mx+' (BNO § 7 Fussnote)');
 ok(Math.abs(fh.b.fh-fh.b.gh)<0.01,'Attika auf einer Seite bündig: dort zählt die Attika zur Fassadenhöhe ('+fh.b.fh.toFixed(2)+')');
 // AZ: Garage, Loggia nicht angerechnet; Minergie aus BAUZENTRO
 const az=await ev(()=>{const C=CAD;C.addRoom('EG',[[.2,.2],[6,.2],[6,6],[.2,6]],'Garage','Abstellen','IW15');C.addRoom('OG',[[.2,.2],[4,.2],[4,3],[.2,3]],'Loggia','Wohnen','IW15');C.commit();
@@ -39,4 +50,7 @@ ok(az.nm.includes('Garage')&&az.nm.includes('Loggia'),'AZ: Garage und Loggia als
 await ev(()=>{window.BZ_SERVER={benutzer:{name:'Test',kuerzel:'TP'}};window.BZ_BRUECKE={projekt:async()=>({name:'Muster',nummer:'999',ort:'Musterhausen',plz:'1234',parzelle:'',vorkalkulation:{minergieP:'ja',grundstueckflaeche:600,az:.45}})}});
 await p.fill('#cmd','projekt aus bauzentro');await p.click('#go');await p.waitForTimeout(800);
 const mi=await ev(()=>({m:CAD.NW.S().boni.minergie,q:CAD.NW.S().boniQ}));ok(mi.m===true&&/Vorkalkulation/.test(mi.q),'Minergie-P aus der BAUZENTRO-Vorkalkulation übernommen');
+await ev(()=>{const g=CAD.GEL.G();g.parzAV={fl:525};CAD.commit();CAD.M.pruef={gem:'villmergen',zone:'WI',typ:'efh'};CAD.NW.S().vkFl=524;CAD.NW.openNW('az.EG')});await p.waitForTimeout(500);
+const az2=await ev(()=>{const r=CAD.NW.azCalc();return{zul:r.zul,pa:r.pa&&r.pa.A,bon:r.bon,vk:!!document.querySelector('[data-vkfl]'),mi:!!document.querySelector('[data-minergie="bz"]')}});
+ok(az2.pa===525&&Math.abs(az2.bon-0.10)<1e-9&&az2.vk&&az2.mi,'AZ: Grundbuchfläche 525 m², Bonus 10 % ('+JSON.stringify(az2)+')');
 ok(!errs.length,'keine Fehler '+JSON.stringify(errs));console.log('errs',JSON.stringify(errs));await zu()})();
