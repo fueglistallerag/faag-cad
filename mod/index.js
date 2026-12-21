@@ -105,7 +105,6 @@ import './phasen2.js';// mod:phasen2 Phasen: Abbruch macht nicht alles neu, Farb
 import './kontext3.js';// mod:kontext3 Minileiste am Element (MV CO RO MM OF AR TR SL AL), kurzes Rechtsklick-Menü, Verschieben mit Abstand, Türwinkel-Griff, Blockrahmen Aussentür, Masse weichen Beschriftungen aus
 import './terrasse3.js';// mod:terrasse3 Brüstung bis Fassade, NÜ gestrichelt, Entwässerung Einlauf/Speier/NÜ (Rechtsklick), Gefällepfeil mit Griffen, Loggia/Terrasse, «AK Dach» frei
 import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe im Plan, Apparate rücken mit), Apparate an der Wandflucht, Küche: Hochschrank sichtbar, Module ziehen, Masskette quer, Winkelfang für Linie/Decke/Treppe
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './grundlagen.js';// mod:grundlagen Register Grundlagen: Geschosshöhen, Koten OK FB, Decke je Geschoss, Bodenplatte, Fundation; Bürostandards; Tür-/Fensterliste unter Import/Export
 import './buerotypen.js';// mod:buerotypen 22 Bürotypen aus 617/597 (Steildach PV, Flachdach, Terrasse, Balkon, Aussenwände, Bodenplatten), Schraffur nach Bürolegende
 import './decken.js';// mod:decken Geschossdecken wie Ingenieurplan: Statusleiste «Decken», Felder mit Stärke (eintippen), Begrenzung von Hand, Feld teilen, Schnitt je Feld
@@ -114,3 +113,5 @@ import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzell
 import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone
 import './luftbild.js';// mod:luftbild Luftbild swisstopo (SWISSIMAGE) unter Situation/Grundriss, Knopf in der Statusleiste; Bäume der Umgebung (BAFU Lebensraumkarte) im 3D und in der Situation
 import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsklick Wand/Grenze «Als Projektnorden»: Modell, Parzelle, Unterlagen drehen gemeinsam, LV95 bleibt
+import './fensterplan.js';// mod:fensterplan Fensterplan automatisch: Ansicht je Typ, nur Fenster im 3D je Geschoss, Fensterliste nach Typ, fertiges Planblatt
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
