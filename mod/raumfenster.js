@@ -80,7 +80,8 @@ function nachLaden(){if(C.M===LASTM)return;LASTM=C.M;let n=0,nf=0;try{nf=flSync(
 let WSIG={};
 const wSig=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.bg).map(w=>w.id+':'+w.a.map(v=>v.toFixed(2))+':'+w.b.map(v=>v.toFixed(2))+':'+(w.type||'')).join('|');
 let WM=null;
-H.vorCommit.push(()=>{try{const M=C.M;if(!M||!M.walls)return;if(WM!==M){WM=M;WSIG={};for(const l of M.levels)WSIG[l.id]=wSig(l.id)}const lvs=[];for(const l of M.levels){const s=wSig(l.id);if(WSIG[l.id]!==s){lvs.push(l.id);WSIG[l.id]=s}}
+H.vorCommit.push(()=>{try{const M=C.M;if(!M||!M.walls)return;if(C.raum5&&C.raum5.aktiv)return;// mod:raum5 rechnet die Räume genau (Polygone statt Raster)
+ if(WM!==M){WM=M;WSIG={};for(const l of M.levels)WSIG[l.id]=wSig(l.id)}const lvs=[];for(const l of M.levels){const s=wSig(l.id);if(WSIG[l.id]!==s){lvs.push(l.id);WSIG[l.id]=s}}
  if(lvs.length){teilen(lvs);const n=raeumeFuellen(lvs);if(n)setTimeout(()=>C.say(n+(n===1?' Raum':' Räume')+' aus den Wänden erkannt («Raum ?», Namen antippen).'),0)}}catch(e){console.warn('raumfenster auto',e)}});
 // Raum über mehrere umschlossene Flächen (neue Wand quer durch): Raum behält Name und Werte auf der grössten Fläche, die übrigen werden «Raum ?»
 function teilen(lvs){const M=C.M;for(const lv of lvs){let fs;try{fs=faces(lv)}catch(e){continue}fs=fs.filter(f=>f.A>=2);
