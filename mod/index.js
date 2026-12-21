@@ -105,5 +105,6 @@ import './phasen2.js';// mod:phasen2 Phasen: Abbruch macht nicht alles neu, Farb
 import './kontext3.js';// mod:kontext3 Minileiste am Element (MV CO RO MM OF AR TR SL AL), kurzes Rechtsklick-Menü, Verschieben mit Abstand, Türwinkel-Griff, Blockrahmen Aussentür, Masse weichen Beschriftungen aus
 import './terrasse3.js';// mod:terrasse3 Brüstung bis Fassade, NÜ gestrichelt, Entwässerung Einlauf/Speier/NÜ (Rechtsklick), Gefällepfeil mit Griffen, Loggia/Terrasse, «AK Dach» frei
 import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe im Plan, Apparate rücken mit), Apparate an der Wandflucht, Küche: Hochschrank sichtbar, Module ziehen, Masskette quer, Winkelfang für Linie/Decke/Treppe
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './symbole3.js';// mod:symbole3 Symbolliste links (auch Tauschen), Prüfung abhaken bleibt weg, Möbel fein/gestrichelt, Möbel an Wand, Nachbargeschoss als Unterlage
+import './velo3.js';// mod:velo3 Veloabstellplatz mit Typwahl (Rack 90°/doppelseitig/45°, Etage, Karussell, Haken, E-Boxen), Reihe per Ziehen, Anzahl im Nachweis; Zeichenraster nach Massstab
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

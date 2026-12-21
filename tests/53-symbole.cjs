@@ -73,8 +73,8 @@ await p.keyboard.press('y');await p.waitForTimeout(150);await zoom(16,3,40);
 await p.click('#topt [data-zsym="pp"]');await klick([14,3]);await klick([16.42,3.08]);await klick([18.95,2.95]);
 const pp=await sym('pp');ok(pp.length===3&&near(pp[1].p[0]-pp[0].p[0],2.5,.002)&&near(pp[2].p[0]-pp[1].p[0],2.5,.002)&&near(pp[1].p[1],pp[0].p[1],.002),'Parkplätze Kante an Kante '+JSON.stringify(pp.map(x=>x.p)));
 ok(pp.map(x=>x.nr).join()==='1,2,3','Parkplätze nummeriert');
-await p.click('#topt [data-zsym="velo"]');await klick([21,3]);await klick([21.62,3.05]);
-const ve=await sym('velo');ok(ve.length===2&&near(ve[1].p[0]-ve[0].p[0],.6,.002),'Velo Reihe '+JSON.stringify(ve.map(x=>x.p)));
+await p.click('#topt [data-zsym="velo"]');await klick([21,3]);const vw=await p.evaluate(()=>CAD.velo3.size(CAD.M.symb.filter(s=>s.s==='velo')[0])[0]);await klick([21+vw+.02,3.05]);// mod:velo3 Veloabstellplatz setzt eine Reihe (Rack 90°, 6 Velo)
+const ve=await sym('velo');ok(ve.length===2&&near(ve[1].p[0]-ve[0].p[0],vw,.002),'Velo Reihe '+JSON.stringify(ve.map(x=>x.p)));
 await p.click('#props >> nth=0').catch(()=>{});
 await p.locator('#topt [data-zsym="ah"]').nth(1).click();await klick([12,2]);ok((await sym('ah')).length===1,'Aussenhahn aus Gruppe Sanitär');
 await p.evaluate(()=>CAD.select(null));await p.screenshot({path:'/tmp/cadtest-sym-pp.png'});

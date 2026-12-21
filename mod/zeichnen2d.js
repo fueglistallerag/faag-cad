@@ -152,7 +152,7 @@ function symGrips(s){const S=SYM[s.s];if(!S)return'';const [w,d]=symSize(s),X=sy
  if(!S.sy&&!S.el){const g2=C.W2S(add(X([w,d/2]),mul(ri,k)));o+=`<g class="grip" data-zg="mir" style="cursor:pointer"><title>Spiegeln (links/rechts)</title><circle cx="${g2[0]}" cy="${g2[1]}" r="9" fill="#fff" stroke="#0a84ff" stroke-width="2"/><path d="M${g2[0]} ${g2[1]-6}v12M${g2[0]-2} ${g2[1]-4}l-4 4 4 4zM${g2[0]+2} ${g2[1]-4}l4 4-4 4z" fill="#0a84ff" stroke="#0a84ff" stroke-width="1" pointer-events="none"/></g>`}
  return o}
 C.Z2LIB={LA,SCH};// mod:plankopf2 Linienstile/Füllmuster erweiterbar
-C.SYMB={SYM,geoS,symSize,symXf,symPlace,symCol,get symMir(){return symMir}};// mod:symbole – für mod/symbole.js
+C.SYMB={SYM,geoS,symSize,symXf,symPlace,symCol,get symMir(){return symMir},get st(){return st}/* mod:velo3 Werkzeugzustand (Ziehen einer Velo-Reihe) */};// mod:symbole – für mod/symbole.js
 C.SYMB.icon=k=>symIcon(k);C.SYMB.pick=k=>{if(st.sym!==k){st.rot=0;st.mir=false}st.sym=k;if(C.tool!=='symbol')C.setTool('symbol');C.renderProps();C.toolOpt();zHint()};// mod:leiste – Galerie «Symbol» in der Leiste
 const symMir=el=>{const S=SYM[el.s]||{};if(S.sy){C.say((S.n||'Symbol')+' ist symmetrisch – Spiegeln ändert nichts. Drehen: Pfeil am Symbol.');return false}el.mir=!el.mir;return true};
 
