@@ -108,3 +108,4 @@ import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe i
 import './symbole3.js';// mod:symbole3 Symbolliste links (auch Tauschen), Prüfung abhaken bleibt weg, Möbel fein/gestrichelt, Möbel an Wand, Nachbargeschoss als Unterlage
 import './velo3.js';// mod:velo3 Veloabstellplatz mit Typwahl (Rack 90°/doppelseitig/45°, Etage, Karussell, Haken, E-Boxen), Reihe per Ziehen, Anzahl im Nachweis; Zeichenraster nach Massstab
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './fassade4.js';// mod:fassade4 Fassade nur sichtbare Aussenhülle (Verdeckung, Innenwände/Treppen weg), Alles zeigen nur Sichtbares
