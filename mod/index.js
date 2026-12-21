@@ -112,3 +112,4 @@ import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzell
 import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone
 import './fassade4.js';// mod:fassade4 Fassade nur sichtbare Aussenhülle (Verdeckung, Innenwände/Treppen weg), Alles zeigen nur Sichtbares
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Bogen gleicher Winkel, Griff gross; Attikabrüstung geschlossen
