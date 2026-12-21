@@ -8,7 +8,7 @@ async function oeffnen(opts={}){
  const {chromium}=require('playwright');
  const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  const p=await b.newPage({viewport:opts.viewport||{width:1440,height:860},acceptDownloads:true});
- const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ const errs=[];p.on('pageerror',e=>{errs.push(e.message);if(process.env.STAPEL)console.log('STAPEL',e.stack)});p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  const loc='/tmp/three/package';
  if(fs.existsSync(loc))await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>{const u=r.request().url().split('three@0.170.0/')[1];r.fulfill({path:path.join(loc,u),contentType:'application/javascript'})});
  // weitere Bibliotheken: https://cdn.jsdelivr.net/npm/<paket>@<version>/<pfad> -> /tmp/cdn/<paket>@<version>/package/<pfad>
@@ -17,6 +17,8 @@ async function oeffnen(opts={}){
  await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
  // mod:georef – geo.admin.ch ohne Netz: leere Antworten (ein eigenes page.route im Test geht vor)
  await p.route('https://api3.geo.admin.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"results":[]}'}));
+ // mod:bauzone – Nutzungsplanung (geodienste.ch) ohne Netz: leere Antworten
+ await p.route('https://geodienste.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
  await p.evaluate(m=>{localStorage.clear();if(m)localStorage.setItem('bzcad-modus',m)},opts.modus===undefined?'plan':opts.modus);await p.reload();// mod:sketch Start im Plan (Test 108: modus null = Start im 3D)await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);

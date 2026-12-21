@@ -17,7 +17,9 @@ const GEL=()=>C.GEL;
 // Ergänzungen zu den BNO-Werten der Prüfung (mod/pruefung.js): Mindestausnützung, Hang-Reduktion, Ausnahmen der AZ, Boni.
 const GEM={
  rudolfstetten:{q:'BNO Rudolfstetten-Friedlisberg',azMin:{Z:.6,M3:.47,M5:.6},azOhne:['UG','DG','AT'],azOhneQ:'BNO Ziff. 4.1 Abs. 1',
-  hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 17 Abs. 5',boniQ:'BNO Ziff. 4.1 Nutzungsboni',boniMax:.2,spiel:.15,spielQ:'BNO Ziff. 5.3',spielBez:'aGF',spielMFH:1,gruen:.5,gruenQ:'BNO Umgebungsgestaltung Abs. 2',gruenBez:'frei'}};
+  hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 17 Abs. 5',boniQ:'BNO Ziff. 4.1 Nutzungsboni',boniMax:.2,spiel:.15,spielQ:'BNO Ziff. 5.3',spielBez:'aGF',spielMFH:1,gruen:.5,gruenQ:'BNO Umgebungsgestaltung Abs. 2',gruenBez:'frei'},
+ // mod:bauzone – BNO Villmergen (genehmigt 28.09.2022, Stand 26.06.2026): keine Grünflächenziffer, Spielplätze nur MFH/Reihenhaus
+ villmergen:{q:'BNO Villmergen',azOhne:['UG','DG','AT'],azOhneQ:'BNO § 35',hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 7 (Gesamthöhe)',boniQ:'BNO § 36 (2/3 PP unterirdisch)',boniMax:.05,spiel:.15,spielQ:'BNO § 49',spielBez:'aGF',spielMFH:1}};
 // mod:velo3 – Spiel-/Grünfläche nur, wenn die BNO der Projektgemeinde sie regelt: spiel (Anteil), spielBez 'aGF', spielMFH (nur Mehrfamilienhaus), spielAb (ab n Wohnungen, sonst MFH);
 //   gruen (Anteil), gruenBez 'frei' (nicht überbaute Fläche) oder 'parz' (Parzelle), gruenZ (nur in diesen Zonen). Nicht geregelt → kein Hinweis.
 const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:.30,hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}}};
@@ -354,7 +356,7 @@ function bePruef(){const s=S(),b=s.be,Z=zone(),A=azCalc(),T=atCalc(),G=GEL(),g=g
   it('Nachweise','spiel','Spiel- und Aufenthaltsfläche mind. '+Math.round(sq*100)+' % aGF, '+MF.q+' (verlangt '+m2(A.sum*sq)+(sp!=null?', '+(sp0!=null?'eingetippt ':'im Modell ')+m2(sp):'')+')',sp==null?null:sp>=A.sum*sq-1e-6,Z.x.spielQ||'BNO')}
  const zi=zimmer(),vm=C.velo3?C.velo3.count().n:0,ve=num(b.velo)!=null?num(b.velo):(vm>0?vm:null);/* mod:velo3 Veloplätze aus dem Modell (Veloabstellplatz), Eintippen übersteuert */it('Nachweise','velo','Veloplätze: 1 je Zimmer, alle vollen Zimmer, nicht nur Schlafzimmer (verlangt '+zi.n+(ve!=null?', geplant '+ve:'')+')',ve==null?null:ve>=zi.n,'VSS 640 065');if(ve!=null&&num(b.velo)==null){const L=items[items.length-1];L.t=L.t.replace('geplant '+ve,'im Modell '+ve)}
  const wh=num(b.whg),kl=num(b.klein)||0,ne=C.M.rooms.filter(r=>/keller|reduit|abstell/i.test(r.name||'')||r.nutz==='Abstellen').reduce((a,r)=>a+Math.abs(area(r.poly)),0),nv=wh!=null?(wh-kl)*8+kl*5:null;
- it('Nachweise','neben','Nebenräume je Wohnung 8 m² (1–2 Zi. 5 m²), Keller und Reduit zusammen'+(nv!=null?' (verlangt '+m2(nv)+', im Modell '+m2(ne)+')':''),nv==null?null:ne>=nv-1e-6,'BauV § 36a Abs. 2');
+ if(mfh().ja)it('Nachweise','neben','Nebenräume je Wohnung 8 m² (1–2 Zi. 5 m²), Keller und Reduit zusammen'+(nv!=null?' (verlangt '+m2(nv)+', im Modell '+m2(ne)+')':''),nv==null?null:ne>=nv-1e-6,'BauV § 36a Abs. 2');
  if(T)it('Nachweise','attika','Attika 60 % (Vollgeschoss inkl. Loggias, Balkone nur zweiseitig umschlossen nicht)',T.ok,'BauV § 25');
  // von Hand abhaken
  it('Abstände','pp','Parkfelder mind. 2.0 m von der Gemeindestrasse, sonst versetzen oder Ausnahmegesuch',null,'BauG § 111',false);

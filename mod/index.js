@@ -109,3 +109,5 @@ import './symbole3.js';// mod:symbole3 Symbolliste links (auch Tauschen), Prüfu
 import './velo3.js';// mod:velo3 Veloabstellplatz mit Typwahl (Rack 90°/doppelseitig/45°, Etage, Karussell, Haken, E-Boxen), Reihe per Ziehen, Anzahl im Nachweis; Zeichenraster nach Massstab
 import './version.js';// Stand unten in der Statusleiste
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzelle (geo.admin.ch oder Nummer im Plan), Ausschnitt Parzelle + 50 m mit Griffen, Rest ausgeblendet
+import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone

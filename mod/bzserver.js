@@ -22,6 +22,7 @@ async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
  if(!PROJ)return null;
  const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',adresse:PROJ.adresse||'',
   gemeinde:[PROJ.plz,PROJ.ort].filter(Boolean).join(' ')||PROJ.gemeinde||'',parzelle:PROJ.parzelle||'',quelle:'BAUZENTRO'};
+ {const q=C.pkGet();if(PROJ.egrid&&!q.egrid)q.egrid=String(PROJ.egrid).trim();if(PROJ.bfs&&!q.bfs)q.bfs=String(PROJ.bfs)}// vor der Parzellensuche (mod:parzelle prüft Nummer ↔ EGRID)
  const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
  if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
