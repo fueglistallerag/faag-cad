@@ -14,7 +14,7 @@ C.freiform=true;// mod/team.js blendet damit seinen alten Werkzeughinweis aus
 const $=s=>document.querySelector(s);
 const esc=s=>C.esc(String(s??''));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]);
-const r4=v=>+v.toFixed(4),cmv=x=>Math.round(x*100);
+const r4=v=>+v.toFixed(5)/* mod:genau 0.01 mm */,cmv=x=>Math.round(x*100);
 const bbox=P=>{const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
 const rectP=(a,b)=>[[Math.min(a[0],b[0]),Math.min(a[1],b[1])],[Math.max(a[0],b[0]),Math.min(a[1],b[1])],[Math.max(a[0],b[0]),Math.max(a[1],b[1])],[Math.min(a[0],b[0]),Math.max(a[1],b[1])]];
 const circP=(c,d,n=32)=>{const P=[];for(let i=0;i<n;i++){const a=i/n*2*Math.PI;P.push([r4(c[0]+d/2*Math.cos(a)),r4(c[1]+d/2*Math.sin(a))])}return P};

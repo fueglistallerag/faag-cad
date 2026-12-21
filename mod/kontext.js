@@ -7,7 +7,7 @@ const C=window.CAD;const H=C.HOOKS;
 H.ctx=H.ctx||[];H.boxIds=H.boxIds||[];
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
-const DEG=Math.PI/180,r6=v=>Math.round(v*1e6)/1e6,fm=v=>C.fm(v),esc=s=>C.esc(String(s));
+const DEG=Math.PI/180,r6=v=>Math.round(v*1e9)/1e9/* mod:genau 0.01 mm: Drehen/Spiegeln nur Rechenrauschen weg */,fm=v=>C.fm(v),esc=s=>C.esc(String(s));
 const isPt=q=>Array.isArray(q)&&q.length===2&&typeof q[0]==='number'&&typeof q[1]==='number';
 const isPts=q=>Array.isArray(q)&&q.length>0&&q.every(isPt);
 const $=s=>document.querySelector(s);
@@ -62,7 +62,7 @@ function xfEl(e,id,fp,fv,an,mir){const k=C.kindOf(id);
  if(typeof e.rot==='number'||/^(ZS|BS)/.test(id)){const r=+e.rot||0;if(mir!=null){e.rot=((2*mir-r)%360+360)%360;if('mir' in e||id.startsWith('ZS'))e.mir=!e.mir}else if(an)e.rot=((r+an)%360+360)%360}
  if(mir!=null&&Array.isArray(e.poly)&&e.poly.length>2)e.poly.reverse()}
 function xform(S,fp,fv,an,mir){for(const [e,,id] of S){if(id!==e.id&&!isSperr(id))continue;if(C.kindOf(id)==='open'&&S.some(x=>x[0].id===e.wall))continue;xfEl(e,id,fp,fv,an,mir)}}
-const movF=d=>({fp:q=>[r6(q[0]+d[0]),r6(q[1]+d[1])],fv:v=>v});
+const movF=d=>({fp:q=>[q[0]+d[0],q[1]+d[1]],fv:v=>v});// mod:genau nur der Verschiebevektor rastet, Endpunkte nie einzeln (sonst kippt eine schräge Wand)
 const rotF=(c,an)=>{const co=Math.cos(an*DEG),si=Math.sin(an*DEG),R=v=>[v[0]*co-v[1]*si,v[0]*si+v[1]*co];return{fp:q=>{const r=R(sub(q,c));return[r6(c[0]+r[0]),r6(c[1]+r[1])]},fv:R}};
 const mirF=(c,ax)=>{const u=[Math.cos(ax*DEG),Math.sin(ax*DEG)],M2=v=>{const d=dot(v,u);return[2*d*u[0]-v[0],2*d*u[1]-v[1]]};return{fp:q=>{const r=M2(sub(q,c));return[r6(c[0]+r[0]),r6(c[1]+r[1])]},fv:M2}};
 function ptsOf(e,id){const k=C.kindOf(id);if(k==='open'){const w=C.M.walls.find(x=>x.id===e.wall);return w?[C.pt(C.info(w),e.t,0)]:[]}

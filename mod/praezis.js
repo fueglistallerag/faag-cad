@@ -14,7 +14,7 @@ const C=window.CAD;const H=C.HOOKS;
 H.planPost=H.planPost||[];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const r4=v=>Math.round(v*1e4)/1e4,fm=v=>C.fm(v),esc=s=>C.esc(String(s??''));
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,fm=v=>C.fm(v),esc=s=>C.esc(String(s??''));
 const ORANGE='#e8590c';
 
 /* ================= 1. Haarlinien ================= */

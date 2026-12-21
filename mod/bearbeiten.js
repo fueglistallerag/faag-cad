@@ -16,7 +16,7 @@ const isElev=()=>C.viewMode==='schnitt'||C.viewMode==='ansicht';
 const is3=()=>C.viewMode==='d3'||C.viewMode==='beide';
 const STEP=e=>e&&e.exact?1e-4:e&&e.shiftKey?.01:.05;// getippte Werte genau
 const snapV=(v,s)=>Math.round(v/s)*s;
-const r4=v=>Math.round(v*1e4)/1e4;
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const f2=v=>(Math.round(v*100)/100).toFixed(2);
 const BL='#0a84ff';
 const lvOfOpen=o=>{const w=C.M.walls.find(x=>x.id===o.wall);return w?C.lvOf(w.lv):null};

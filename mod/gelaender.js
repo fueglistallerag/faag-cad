@@ -103,7 +103,7 @@ function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1]
   const P=s=>add(a,mul(u,s));if(lo<0&&hi>L){const g2=Object.assign({},g,{id:nidGL(),a:P(L).map(r4),b:P(hi).map(r4)});g.a=P(lo).map(r4);g.b=P(0).map(r4);M.gelaender.push(g2)}
   else if(lo<0){g.a=P(lo).map(r4);g.b=P(0).map(r4)}else{g.a=P(L).map(r4);g.b=P(hi).map(r4)}}
  el.id=nidGL();M.gelaender.push(el);return el}
-const r4=v=>Math.round(v*1e4)/1e4;
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 function nidGL(){let m=0;for(const arr of [C.M.gelaender||[],(C.M.store&&C.M.store.gelaender)||[]])for(const g of arr){const v=+String(g.id).slice(2);if(v>m)m=v}return 'GL'+(m+1)}
 // ungeschützte Abschnitte einer freien Kante
 function covered(e,lv){const iv=[];for(const g of C.M.gelaender||[]){if(g.lv!==lv)continue;const v=nrm(sub(g.b,g.a));if(Math.abs(cr(e.u,v))>.08)continue;const m=mul(add(g.a,g.b),.5);if(Math.abs(cr(e.u,sub(m,e.a)))>.6)continue;

@@ -10,7 +10,7 @@
 const C=window.CAD,H=C.HOOKS;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]),
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
-const f1=v=>(+v).toFixed(1),r4=v=>Math.round(v*1e4)/1e4,esc=s=>C.esc(String(s??'')),BLUE='#0a84ff';
+const f1=v=>(+v).toFixed(1),r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,esc=s=>C.esc(String(s??'')),BLUE='#0a84ff';
 const ART={einlauf:'Einlauf (Dachwasser)',speier:'Speier',nue:'Notüberlauf (NÜ)'};
 const ana=()=>{try{return C.huelle&&C.huelle.ana()}catch(e){return null}};
 const elOf=t=>(C.M.terrasse||[]).find(e=>e.lv===t.hi.id);

@@ -18,7 +18,7 @@
 const C=window.CAD;const H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const r4=v=>Math.round(v*1e4)/1e4,fm=v=>C.fm(v),esc=s=>C.esc(String(s??''));
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,fm=v=>C.fm(v),esc=s=>C.esc(String(s??''));
 const DEG=Math.PI/180,BLAU='#0a84ff',GRUEN='#1a7f37',ORANGE='#e8590c';
 const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
 const inPlan=()=>C.viewMode==='plan'&&!C.blattLayout;
@@ -122,8 +122,8 @@ const lineX=(a1,b1,a2,b2)=>{const d1=sub(b1,a1),d2=sub(b2,a2),den=cr(d1,d2);if(M
 function placeSeg(b){const dp=C.drawPts,a=dp[dp.length-1];if(dist(a,b)<0.05){return null}
  let [A,B]=axisSeg(a,b);const pw=CHAIN&&CHAIN.w&&C.M.walls.includes(CHAIN.w)?CHAIN.w:null;
  if(pw&&dist(pw.b,CHAIN.end)<1e-6){const X=lineX(pw.a,pw.b,A,B);
-  if(X&&dist(X,A)<1.5){pw.b=[r4(X[0]),r4(X[1])];A=pw.b.slice()}else if(!X&&dist(pw.b,A)<1.5)A=pw.b.slice()}
- A=[r4(A[0]),r4(A[1])];B=[r4(B[0]),r4(B[1])];
+  if(X&&dist(X,A)<1.5){pw.b=[X[0],X[1]];/* mod:genau */A=pw.b.slice()}else if(!X&&dist(pw.b,A)<1.5)A=pw.b.slice()}
+ /* mod:genau Enden nicht einzeln runden: eingetippter Winkel bleibt exakt */
  const w=C.addWall(C.M.cur,A,B,C.wtype);if(!w)return null;try{C.splitRoomsByWall(w)}catch(_){}
  CHAIN={w,end:w.b.slice()};dp.push(b);C.commit();return w}
 // Ziel aus getippter Länge/Winkel und Cursor
@@ -233,7 +233,7 @@ function gaps(P){const B=bb(P),c=[(B[0]+B[2])/2,(B[1]+B[3])/2],F=faces(),out={};
 function moveBy(id,d){if(Math.abs(d[0])<1e-9&&Math.abs(d[1])<1e-9)return;
  if(id==='DACH'){const RG=C.roofGeo(),f=C.M.roof.df[DFI];if(!RG||!f)return;const sA=RG.X?[1,0]:[0,1],cA=RG.X?[0,1]:[1,0],sd=f.side||-1,ce=sd<0?RG.ce0:RG.ce1,L=Math.abs(ce-RG.cm)||1,sg=Math.sign(ce-RG.cm)||1;
   f.s=Math.max(0,Math.min(1,(f.s??.5)+dot(d,sA)/(RG.s1-RG.s0)));f.c=Math.max(.05,Math.min(1,(f.c??.5)+dot(d,cA)*sg/L));return}
- const el=C.findAny(id),k=C.kindOf(id);if(!el)return;const P=q=>[r4(q[0]+d[0]),r4(q[1]+d[1])];
+ const el=C.findAny(id),k=C.kindOf(id);if(!el)return;const P=q=>[q[0]+d[0],q[1]+d[1]];/* mod:genau nur der Verschiebevektor rastet */
  if(k==='kamin'||(typeof el.x==='number'&&typeof el.y==='number'&&!el.p)){el.x=r4(el.x+d[0]);el.y=r4(el.y+d[1]);return}
  const isPt=v=>Array.isArray(v)&&v.length===2&&typeof v[0]==='number'&&typeof v[1]==='number';
  for(const key of ['p','a','b','c'])if(isPt(el[key]))el[key]=P(el[key]);
@@ -278,7 +278,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target||e.target.
  if(key==='wl'&&C.kindOf(sel)==='wall'){// Wandlänge: wächst zur freien Seite
   const m=v>=20?v/100:v;const a=ends(el);if(a.a&&!a.b)return;// Kern: Ende B wandert (frei) – passt
   if(a.a&&a.b){setTimeout(()=>C.say('Beide Wandenden sind angeschlossen: Ende B ist gewandert, die angeschlossene Wand mit. Ctrl+Z holt zurück.'),0);return}
-  if(!a.a&&a.b){e.preventDefault();e.stopImmediatePropagation();e.target.style.display='none';const I=C.info(el),na=sub(el.b,mul(I.u,m)),da=dot(sub(na,el.a),I.u);el.a=[r4(na[0]),r4(na[1])];C.M.open.forEach(o=>{if(o.wall===el.id)o.t=r4(o.t-da)});C.commit();C.say('Wandlänge '+fm(m)+' m: Ende B ist angeschlossen und bleibt, Ende A ist gewandert.')}}
+  if(!a.a&&a.b){e.preventDefault();e.stopImmediatePropagation();e.target.style.display='none';const I=C.info(el),na=sub(el.b,mul(I.u,m)),da=dot(sub(na,el.a),I.u);el.a=[na[0],na[1]];/* mod:genau Richtung exakt */C.M.open.forEach(o=>{if(o.wall===el.id)o.t=r4(o.t-da)});C.commit();C.say('Wandlänge '+fm(m)+' m: Ende B ist angeschlossen und bleibt, Ende A ist gewandert.')}}
 },true);
 function ends(w){const r={a:false,b:false};for(const o of wallsLv(w.lv)){if(o===w)continue;const I=C.infC.get(o.id)||C.info(o);for(const k of ['a','b']){const P=w[k];if(C.near(o.a,P,0.02)||C.near(o.b,P,0.02)){r[k]=true;continue}const rel=sub(P,I.a),al=dot(rel,I.u);if(al>-0.02&&al<I.L+0.02&&Math.abs(cr(I.u,rel))<=I.T/2+0.02)r[k]=true}}return r}
 let OC=null,BC=null,UNDO0=0,BUSY=false;
@@ -331,13 +331,14 @@ H.move.unshift((e,p)=>{const d=C.drag;if(!d||!inPlan()||C.panSt)return false;
  if(d.wall&&d.p0&&d.n){C.refitRooms=true;const off=e.altKey?Math.round(dot(sub(p,d.p0),d.n)/.01)*.01:wallMoveSnap(d,p);if(e.altKey)WSNAP=null;C.wallDragMove(d,off);d.moved=Math.abs(off)>0.005;C.joints();C.preview={type:'wmove',drag:d,off};C.renderPlan();return true}
  if(d.grip&&d.gw){C.refitRooms=true;const all=C.M.walls,skip=new Set([d.gw.id,...d.others.map(x=>x[0].id)]);let sp;const dp0=C.drawPts;
   let s=null;try{C.M.walls=all.filter(w=>!skip.has(w.id));C.drawPts=[d.fix];s=C.snapPoint(p,{ends:true,faces:true})}finally{C.M.walls=all;C.drawPts=dp0}
-  WSNAP=null;const PT=new Set(['end','ecke','mid','int','perp']);const v0=sub(s.p,d.fix),an=Math.atan2(v0[1],v0[0]),r=Math.round(an/(Math.PI/4))*(Math.PI/4),u=[Math.cos(r),Math.sin(r)];
+  WSNAP=null;const PT=new Set(['end','ecke','mid','int','perp']);const v0=sub(s.p,d.fix),an=Math.atan2(v0[1],v0[0]);let r=Math.round(an/(Math.PI/4))*(Math.PI/4),u=[Math.cos(r),Math.sin(r)],own=false;
+  {const o=sub(d.P0,d.fix),lo=len(o);if(lo>1e-6){const ro=Math.atan2(o[1],o[0]),df=Math.abs(Math.atan2(Math.sin(an-ro),Math.cos(an-ro)));if(df<.14&&df<=Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))){r=ro;u=[o[0]/lo,o[1]/lo];own=!e.altKey}}}// mod:genau Wandende ziehen hält die eigene Richtung (schräge Wand kippt nicht aufs Raster)
   if(s.kind==='pt'||(s.fang&&PT.has(s.fk))){sp=s.p;C.snapInfo={...s,fang:true,lab:s.lab||'Endpunkt',fk:s.fk||'end'}}
-  else if(s.fang&&(s.edge||s.track)&&!e.altKey&&Math.abs(an-r)<.14){const ln=s.edge?s.edge:{a:s.track[0][0],b:s.track[0][1]};const X=lineX(d.fix,add(d.fix,u),ln.a,ln.b);
+  else if(s.fang&&(s.edge||s.track)&&!e.altKey&&Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))<.14){const ln=s.edge?s.edge:{a:s.track[0][0],b:s.track[0][1]};const X=lineX(d.fix,add(d.fix,u),ln.a,ln.b);
    if(X&&dist(X,s.p)<30/C.pv.s){sp=X;C.snapInfo={p:X,kind:null,fang:true,fk:s.fk,lab:(s.lab||'Kante')+' · '+fmA(((r/DEG)+360)%360),polar:[d.fix,X],track:s.track}}else{sp=s.p;C.snapInfo=s}}
-  else if(s.fang){sp=s.p;C.snapInfo=s}
-  else{const L=Math.round(len(v0)/.01)*.01;sp=!e.altKey&&Math.abs(an-r)<.14?add(d.fix,mul(u,L)):s.p;C.snapInfo=null}
-  sp=[r4(sp[0]),r4(sp[1])];d.gw[d.grip]=sp;d.others.forEach(([o,q])=>o[q]=[...sp]);if(d.grip==='a'){const u=nrm(sub(d.gw.b,d.gw.a)),m=sub(sp,d.P0);d.t0.forEach(([o,t])=>o.t=t-dot(m,u))}
+  else if(s.fang&&!own){sp=s.p;C.snapInfo=s}
+  else{const L=Math.round(len(v0)/.01)*.01;sp=!e.altKey&&Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))<.14?add(d.fix,mul(u,L)):s.p;C.snapInfo=null}
+  /* mod:genau keine Rundung je Endpunkt */d.gw[d.grip]=sp;d.others.forEach(([o,q])=>o[q]=[...sp]);if(d.grip==='a'){const u=nrm(sub(d.gw.b,d.gw.a)),m=sub(sp,d.P0);d.t0.forEach(([o,t])=>o.t=t-dot(m,u))}
   d.moved=true;C.joints();C.preview={type:'wall',pts:d.grip==='a'?[sp,d.fix]:[d.fix,sp],ghost:true};C.renderPlan();return true}
  return false});
 H.up.unshift(()=>{if(C.drag&&(C.drag.wall||C.drag.grip)){WSNAP=null;setTimeout(()=>{if(!C.drag)C.snapInfo=null},0)}return false});

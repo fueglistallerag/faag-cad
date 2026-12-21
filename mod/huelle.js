@@ -12,7 +12,7 @@ C.XK.push({k:'terrasse',pre:'GT',name:'Terrasse'},{k:'fallrohr',pre:'GR',name:'F
 C.HOOKS.start.push(()=>{const M=C.M;for(const k of ['terrasse','fallrohr']){if(M.store)M.store[k]=M.store[k]||[];M[k]=M[k]||[]}if(!M.huelle)M.huelle={done:[]}});
 
 /* ---------- Umriss je Geschoss: Zellraster aus allen Ecken, Füllung von aussen ---------- */
-const r4=v=>Math.round(v*1e4)/1e4;
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const TD={belag:'platten',rand:'dachrand',/* mod:gelaender nie automatisch ein Geländer (Christian 20.12.2026) */auf:.30,abs:.03,tief:1,gef:1.5};
 const BELAG={platten:'Platten auf Stelzlager (begehbar)',kies:'Kies (nicht begehbar)',gruen:'extensiv begrünt'};
 const RAND={dachrand:'Dachrand (Blende)',gelaender:'Dachrand + Geländer',bruestung:'Brüstung massiv'/* mod:gelaender Geländer = eigene Bauteile (mod/gelaender.js) */};

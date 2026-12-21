@@ -243,7 +243,7 @@ function selIds(){return C.kontext&&C.kontext.selIds?C.kontext.selIds():(C.sel?[
 function cur(){const c=C.cursor;if(Array.isArray(c))return c;const e=C.extents(C.M.cur)||[0,0,10,8];return[(e[0]+e[2])/2,(e[1]+e[3])/2]}
 const needSel=f=>()=>{const ids=selIds();if(!ids.length){C.say('Zuerst Bauteile wählen, dann das Kürzel.');return}f(ids)};
 const RK=[['WA','Wand',()=>tool('wall')],['DR','Tür',()=>tool('tuer')],['WN','Fenster',()=>tool('fenster')],['RM','Raum',()=>tool('room')],['DI','Mass',()=>tool('mass')],
- ['AL','Ausrichten',()=>cmd('ausrichten')],['MV','Verschieben',needSel(ids=>C.kontext.startMove(ids,cur(),false))],['CO','Kopieren',needSel(ids=>C.kontext.startMove(ids,cur(),true))],['CC','Kopieren',needSel(ids=>C.kontext.startMove(ids,cur(),true))],
+ ['AL','Ausrichten',()=>cmd('ausrichten')],['MV','Verschieben',needSel(ids=>C.kontext.startMove(ids,cur(),false))],['CO','Kopieren',needSel(()=>C.kontext.doCopy(cur()))/* mod:genau wirklich kopieren */],['CC','Kopieren',needSel(()=>C.kontext.doCopy(cur()))/* mod:genau wirklich kopieren */],
  ['RO','Drehen',needSel(ids=>C.kontext.startRot(ids,cur()))],['MM','Spiegeln',()=>cmd('spiegeln')],['TR','Stutzen/Verlängern',()=>cmd('stutzen')],['SL','Teilen',()=>cmd('teilen')],['OF','Versatz',()=>cmd('versatz')],
  ['AR','Reihe',()=>cmd('reihe')],['TX','Text',()=>{tool('zeichnen');setTimeout(()=>{const b=document.querySelector('[data-zt="text"]');if(b)b.click()},0)}],['TG','Beschriften (Nummern)',()=>cmd('nummeriere fenster')],
  ['VV','Sichtbarkeit / Darstellung',()=>vis()],['VG','Sichtbarkeit / Darstellung',()=>vis()],['ZA','Alles zoomen',()=>zoomAll()],['ZE','Alles zoomen',()=>zoomAll()],['ZF','Alles zoomen',()=>zoomAll()],
@@ -295,7 +295,7 @@ C.XK.push({k:'refl',pre:'RL',name:'Referenzlinien'});
 H.start.push(()=>{if(!C.M.refl)C.M.refl=[]});
 const refl=()=>C.M.refl||(C.M.refl=[]);
 function addRef(a,b,name){if(Math.hypot(b[0]-a[0],b[1]-a[1])<.05)return null;let m=0;for(const x of refl()){const n=+String(x.id).slice(2);if(n>m)m=n}
- const x={id:'RL'+(m+1),a:[r2(a[0]),r2(a[1])],b:[r2(b[0]),r2(b[1])],name:name||('Ref '+(m+1))};refl().push(x);return x}
+ const r5=v=>Math.round(v*1e5)/1e5;/* mod:genau Referenzlinie auf 0.01 mm */const x={id:'RL'+(m+1),a:[r5(a[0]),r5(a[1])],b:[r5(b[0]),r5(b[1])],name:name||('Ref '+(m+1))};refl().push(x);return x}
 C.referenz={add:addRef,list:refl};
 {const t=['refl','Referenzlinie','P','<path d="M3 19L21 5" stroke-dasharray="6 2 1 2"/><path d="M3 19l3-1M21 5l-3 1"/><text x="13" y="20" font-size="7" stroke="none" fill="currentColor">R</text>'];t.tab='Zeichnen';t.group='Arbeitsebene';C.TOOLS.push(t);C.toolsUI()}
 H.toolOpt.push(t=>t==='refl'?'<h4>Referenzlinie</h4><p class="sub">Zwei Punkte klicken. Gilt in allen Geschossen, wird nicht gedruckt, Wände und Bauteile fangen daran (Kante, Endpunkte, Schnittpunkte). Anklicken: Name ändern, Entf löscht. Revit-Kürzel RP.</p>':'');

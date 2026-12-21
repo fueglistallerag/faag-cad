@@ -18,7 +18,7 @@ const C=window.CAD,H=C.HOOKS;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  len=a=>Math.hypot(a[0],a[1]),cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
 const f1=v=>(+v).toFixed(1),esc=s=>C.esc(String(s??'')),BLUE='#0a84ff';
-const r4=v=>Math.round(v*1e4)/1e4;
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const cm=v=>String(Math.round(v*100));
 
 /* ================= 1. Zargen ================= */

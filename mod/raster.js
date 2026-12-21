@@ -6,7 +6,7 @@ const C=window.CAD,H=C.HOOKS;
 const $=s=>document.querySelector(s),esc=s=>C.esc(String(s));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
-const r3=v=>Math.round(v*1000)/1000,f2=v=>(Math.round(v*100)/100).toFixed(2),f1=v=>v.toFixed(1);
+const r3=v=>Math.round(v*1e5)/1e5/* mod:genau Achsen auf 0.01 mm */,f2=v=>(Math.round(v*100)/100).toFixed(2),f1=v=>v.toFixed(1);
 const BLAU='#0a84ff';
 C.raster=true;// mod/fang.js zeigt dann seine Werkzeug-Hilfe für «achse» nicht mehr
 

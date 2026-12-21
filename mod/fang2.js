@@ -14,7 +14,7 @@ const C=window.CAD,H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
 const DEG=Math.PI/180,ORANGE='#e8590c',BLAU='#0a84ff',FUGE=.02;
-const esc=s=>C.esc(String(s)),fm=v=>C.fm(v),r6=v=>Math.round(v*1e6)/1e6;
+const esc=s=>C.esc(String(s)),fm=v=>C.fm(v),r6=v=>Math.round(v*1e9)/1e9/* mod:genau */;
 const normA=a=>((a%360)+540)%360-180;
 const fmA=d=>{let x=((d%360)+360)%360;x=Math.round(x*10)/10;if(x>=360)x=0;return x+'°'};
 const inPlan=()=>C.viewMode==='plan'&&!C.blatt;

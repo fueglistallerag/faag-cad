@@ -121,7 +121,7 @@ const R=(id,codes,name,grp,run,o={})=>Object.assign({id,codes,name,grp,run},o);
 const CMDS=[
  R('align',['AL'],'Ausrichten','Ändern',cmd('ausrichten'),{rv:['ID_ALIGN','Align','Ausrichten']}),
  R('move',['MV'],'Verschieben','Ändern',needSel(ids=>C.kontext.startMove(ids,cur(),false),'MV'),{rv:['ID_EDIT_MOVE','Move','Verschieben']}),
- R('copy',['CO','CC'],'Kopieren','Ändern',needSel(ids=>C.kontext.startMove(ids,cur(),true),'CO'),{rv:['ID_EDIT_COPY','Copy','Kopieren']}),
+ R('copy',['CO','CC'],'Kopieren','Ändern',needSel(()=>C.kontext.doCopy(cur()),'CO')/* mod:genau: vorher wurde das Original verschoben (Esc löschte es) */,{rv:['ID_EDIT_COPY','Copy','Kopieren']}),
  R('rotate',['RO'],'Drehen','Ändern',needSel(ids=>C.kontext.startRot(ids,cur()),'RO'),{rv:['ID_EDIT_ROTATE','Rotate','Drehen']}),
  R('mirrorpick',['MM','MI'],'Spiegeln (Achse wählen)','Ändern',needSel(()=>{MODE={k:'mm'};C.say('Spiegeln: Wand oder Linie als Achse anklicken (Esc bricht ab).')},'MM'),{rv:['ID_EDIT_MIRROR','Mirror - Pick Axis','Spiegeln - Achse wählen']}),
  R('mirrordraw',['DM'],'Spiegeln (Achse zeichnen)','Ändern',cmd('spiegeln'),{rv:['ID_EDIT_MIRROR_LINE','Mirror - Draw Axis','Spiegeln - Achse zeichnen']}),

@@ -146,7 +146,7 @@ H.commands.unshift((s,q)=>{const K=C.kontext,m=K&&K.MODE;if(!m||m.k!=='mov')retu
  let d=+r[1];if(r[2]==='cm'||(!r[2]&&C.einheit&&C.einheit()==='cm'))d/=100;
  let u;if(r[3]!=null){const a=+r[3]*DEG;u=[Math.cos(a),Math.sin(a)]}
  else{if(len(m.d)<1e-3)return 'Zuerst mit der Maus die Richtung zeigen, dann den Abstand tippen.';const a=Math.round(Math.atan2(m.d[1],m.d[0])/(15*DEG))*15*DEG;u=[Math.cos(a),Math.sin(a)]}
- const v=mul(u,d);m.d=v;K.restore(m.S);K.xform(m.S,p=>[Math.round((p[0]+v[0])*1e6)/1e6,Math.round((p[1]+v[1])*1e6)/1e6],x=>x,0,null);
+ const v=mul(u,d);m.d=v;K.restore(m.S);K.xform(m.S,p=>[p[0]+v[0],p[1]+v[1]],x=>x,0,null);/* mod:genau ohne Rundung je Punkt */
  if(K.modeDone)K.modeDone();return (m.copy?'Kopie':'Verschoben')+' um '+fm(Math.abs(d))+' m ('+Math.round(Math.atan2(u[1],u[0])/DEG)+'°).'});
 function reiheOpen(n,a,_z){const ids=selIds();const o=ids.length===1&&C.findAny(ids[0]);if(!o||C.kindOf(o.id)!=='open')return 'Ein Fenster oder eine Tür wählen.';
  if(!(n>=1&&n<=50))return 'Anzahl 1 bis 50.';if(!a||Math.abs(a)<o.w+.02)return 'Abstand grösser als die Breite ('+fm(o.w)+' m) wählen.';

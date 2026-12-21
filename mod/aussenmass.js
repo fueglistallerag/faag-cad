@@ -12,7 +12,7 @@ const C=window.CAD,H=C.HOOKS;
 H.planPost=H.planPost||[];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const r4=v=>Math.round(v*1e4)/1e4,fm=v=>C.fmMm?C.fmMm(v):C.fm(v),esc=s=>C.esc(String(s??''));
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,fm=v=>C.fmMm?C.fmMm(v):C.fm(v),esc=s=>C.esc(String(s??''));
 const BLAU='#0a84ff',NS='http://www.w3.org/2000/svg';
 const inPlan=()=>C.viewMode==='plan'&&!C.blattLayout;
 const kxMode=()=>!!(C.kontext&&C.kontext.MODE);// Bogen/Verschieben/Drehen von mod:kontext läuft
@@ -105,7 +105,7 @@ function applyWl(E,v){const w=C.findAny(E.id);if(!w)return;C.joints();const k=E.
     const rest=dd-moved;w[k]=add(w[k],mul(uo,rest));if(k==='a')C.M.open.forEach(o=>{if(o.wall===w.id)o.t=r4(o.t+rest)})}
    msg='Wand '+at.o.id+' verschoben, Ecken bleiben geschlossen'}
   else{w[k]=add(w[k],mul(uo,dd));if(k==='a')C.M.open.forEach(o=>{if(o.wall===w.id)o.t=r4(o.t+dd)});msg='freies Wandende verschoben'}}
- w.a=[r4(w.a[0]),r4(w.a[1])];w.b=[r4(w.b[0]),r4(w.b[1])];
+ // mod:genau Wandenden nicht runden (Richtung bleibt exakt)
  C.refitRooms=true;C.commit();const I=info(w);
  C.say('Wandlänge '+MN[E.mode]+' '+fm(v)+' m: '+msg+'. Fest: '+sideName(E.mi?I.a:I.b,E.mi?I.b:I.a)+'. Ctrl+Z holt zurück.')}
 function applySeg(E,v){const P=E.mi?E.B:E.A,Q=E.mi?E.A:E.B,away=nrm(sub(P,Q)),cur=dist(E.A,E.B),dd=v-cur;if(Math.abs(dd)<1e-5)return;

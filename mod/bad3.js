@@ -15,7 +15,7 @@
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const DEG=Math.PI/180,BLAU='#0a84ff',r4=v=>Math.round(v*1e4)/1e4;
+const DEG=Math.PI/180,BLAU='#0a84ff',r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const esc=s=>C.esc(String(s??''));
 const inPlan=()=>C.viewMode==='plan'&&!C.blatt;
 const winfo=w=>C.infC.get(w.id)||C.info(w);

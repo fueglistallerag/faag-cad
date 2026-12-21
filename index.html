@@ -335,6 +335,7 @@ footer{padding:5px 8px}
 <tr><td>Wandbau: Putz, Haarlinien, Öffnungen</td><td>Putz aussen und Putz innen sind unabhängig (auch nach dem Zeichnen). Haarlinien (I): Linien enden genau am Bauteil, keine Punkte an den Wandenden, Schraffuren sichtbar, Schnittkanten kräftiger. Tür/Fenster schneidet die ganze Wand, auch eine zweite Wand, die darüber liegt. Hebeschiebefenster mit Rahmen, Festteil und Schiebeflügel mit Pfeil (1:100 und 1:50); Schiebeseite = Anschlag.</td></tr>
 <tr><td>Räume von selbst</td><td>Frei gezeichnete Wände, die eine Fläche umschliessen, ergeben beim Speichern von selbst einen Raum «Raum ?» mit Fläche und Decke (auch schräg). Eine neue Wand quer durch teilt den Raum. Name antippen und eintippen.</td></tr>
 <tr><td>Vorwand, Apparate, Küche, Masskette quer</td><td>Rechtsklick auf eine Wand im Bad › «Vorwand anstellen»: Gipsständer-Vorwand 15 cm über die Länge der Apparate (nahe der Ecke bis in die Ecke), WC-Spülkasten steckt darin, Apparate hängen daran, Raumfläche wird nachgeführt. Tiefe: Vorwand wählen, Zahl antippen und eintippen – die Apparate rücken mit. Apparate an einer Wand stehen immer parallel zur Wand (auch schräg); Drehpfeil: Klick +90°, Ziehen rastet auf die Wandflucht. Küche wählen, Modul anfassen und ziehen: die anderen rücken nach; Hochschrank mit Kreuz. Masskette mit zwei Punkten quer durchs Gebäude ziehen: alle Wände und Öffnungen dazwischen werden bemasst; schräge Gebäudeteile: Rechtsklick auf die schräge Wand › «Masskette quer durchs Gebäude» oder Befehl «masskette quer». Linie zeichnen rastet ∥/⟂ an Wänden.</td></tr>
+<tr><td>Genauigkeit 0.01 mm</td><td>Gerechnet und gespeichert wird ohne Rundung gröber als 0.01 mm. Kopieren, Verschieben, Drehen und Spiegeln bewegen das Element als Ganzes: nur der Verschiebeweg rastet (Fang, Raster), die Enden springen nie einzeln. Eine schräge Wand bleibt dabei exakt parallel. Wandende ziehen hält die Richtung der Wand. Kürzel CO kopiert (das Original bleibt).</td></tr>
 </table>
 <p class="sub">Prototyp zum Ausprobieren. Gespeichert wird nur in diesem Browser.</p>
 <div class="btns"><button class="ib" id="hclose">Schliessen</button></div>
@@ -589,7 +590,7 @@ function trimWallsIn(lv,R){for(const w of M.walls.slice()){if(w.lv!==lv)continue
   if(keepB){if(keepA){const w2={id:nid('W'),lv,a:add(w.a,mul(u,sb)),b:b0,type:w.type};if(w.ph)w2.ph=w.ph;M.walls.push(w2);for(const o of M.open)if(o.wall===w.id&&o.t>sb){o.wall=w2.id;o.t-=sb}}
    else{const a0=add(w.a,mul(u,sb));for(const o of M.open)if(o.wall===w.id)o.t-=sb;w.a=a0}}}}
 // orthogonales Polygon minus Rechteck (Zellraster, Rand wieder zu Polygonen verkettet)
-function orthoDiff(poly,R){const xs=[...new Set(poly.map(q=>q[0]).concat([R[0],R[2]]).map(v=>Math.round(v*1e4)/1e4))].sort((a,b)=>a-b),ys=[...new Set(poly.map(q=>q[1]).concat([R[1],R[3]]).map(v=>Math.round(v*1e4)/1e4))].sort((a,b)=>a-b);
+function orthoDiff(poly,R){const xs=[...new Set(poly.map(q=>q[0]).concat([R[0],R[2]]).map(v=>Math.round(v*1e5)/1e5))].sort((a,b)=>a-b),ys=[...new Set(poly.map(q=>q[1]).concat([R[1],R[3]]).map(v=>Math.round(v*1e5)/1e5))]/* mod:genau 0.01 mm */.sort((a,b)=>a-b);
  const nx=xs.length-1,ny=ys.length-1,F=[];for(let i=0;i<nx;i++){F[i]=[];for(let j=0;j<ny;j++){const c=[(xs[i]+xs[i+1])/2,(ys[j]+ys[j+1])/2];F[i][j]=inPoly(c,poly)&&!(c[0]>R[0]&&c[0]<R[2]&&c[1]>R[1]&&c[1]<R[3])}}
  const f=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&F[i][j],E=new Map(),key=p=>p[0]+','+p[1];
  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){if(!F[i][j])continue;const A=[xs[i],ys[j]],B=[xs[i+1],ys[j]],C=[xs[i+1],ys[j+1]],D=[xs[i],ys[j+1]];
@@ -2021,7 +2022,7 @@ function paste(){const c=CLIP;
  if(c._k==='open'){const id='K'+cm(c.w)+'_'+cm(c.h),list=c.kind==='fenster'?FTPL:TTPL;if(!list.find(t=>t.id===id))list.push({id,name:(c.kind==='fenster'?'Fenster ':'Tür ')+cm(c.w)+'/'+cm(c.h)+' (Kopie)',w:c.w,h:c.h,sill:c.sill});if(c.kind==='fenster')ftpl=id;else ttpl=id;setTool(c.kind);say('Kopie bereit – über eine Wand fahren und klicken.');return}
  if(c._k==='room'){const xs=c.poly.map(q=>q[0]),ys=c.poly.map(q=>q[1]);roomFix=[Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),c.name+' Kopie',c.nutz];setTool('room');say('Raum-Kopie bereit – klick für die linke untere Ecke.');return}
  if(c._k==='stair'){const st=mkStair(M.cur,add(c.a,cursor?sub(cursor,c.a):[1,1]),add(add(c.a,cursor?sub(cursor,c.a):[1,1]),c.dir),c.w);st.g=c.g;st.fx=c.fx?JSON.parse(JSON.stringify(c.fx)):undefined;/* mod:treppedach */M.stairs.push(st);commit();select(st.id);return}
- if(c._k==='wall'){const off=[0.5,0.5];addWall(M.cur,add(c.a,off),add(c.b,off),c.type);commit();say('Wand kopiert (50 cm versetzt). Ziehen oder Abstand anklicken zum Ausrichten.');return}
+ if(c._k==='wall'){const off=[0.5,0.5],w={id:nid('W'),lv:M.cur,a:add(c.a,off),b:add(c.b,off),type:c.type};M.walls.push(w);/* mod:genau Kopie ohne addWall: Enden springen nicht einzeln auf fremde Wandenden, Richtung bleibt exakt */commit();select(w.id);say('Wand kopiert (50 cm versetzt). Ziehen oder Abstand anklicken zum Ausrichten.');return}
  say('Das lässt sich nicht kopieren.')}
 let busy=false;
 async function run(){

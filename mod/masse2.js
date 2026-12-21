@@ -19,7 +19,7 @@ const C=window.CAD,H=C.HOOKS;
 H.vorCommit=H.vorCommit||[];H.planPost=H.planPost||[];H.ctx=H.ctx||[];H.fangLines=H.fangLines||[];H.fitLim=H.fitLim||[];H.propsAdd=H.propsAdd||[];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const r4=v=>Math.round(v*1e4)/1e4,fm=v=>C.fmMm?C.fmMm(v):C.fm(v)/* halbe cm hochgestellt (Christian 21.12.2026: 17.575 statt 17.58) */,esc=s=>C.esc(String(s??''));
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,fm=v=>C.fmMm?C.fmMm(v):C.fm(v)/* halbe cm hochgestellt (Christian 21.12.2026: 17.575 statt 17.58) */,esc=s=>C.esc(String(s??''));
 const BLAU='#0a84ff',ROT='#c0392b',MIN_ECKE=0.10;
 const onm=o=>o.ea==='garage'?'Garagentor':C.on(o);
 const inPlan=()=>C.viewMode==='plan'&&!C.blattLayout;

@@ -266,9 +266,9 @@ function apply(id,fp,fv,mir){const el=C.findAny(id),k=C.kindOf(id);if(!el)return
  else if(k==='dim'){C.chainNorm(el);el.pts=el.pts.map(fp);el.base=fp(el.base);el.dir=nrm(fv(el.dir))}
  else if(k==='kamin'){const q=fp([el.x,el.y]);el.x=q[0];el.y=q[1];const v=fv([1,0]);if(Math.abs(v[1])>.7)[el.b,el.t]=[el.t,el.b]}}
 const rotF=(c,an)=>{const co=Math.cos(an),si=Math.sin(an),R=v=>[v[0]*co-v[1]*si,v[0]*si+v[1]*co];return{fp:q=>{const r=R(sub(q,c));return[r2x(c[0]+r[0]),r2x(c[1]+r[1])]},fv:R}};
-const r2x=v=>Math.round(v*1e6)/1e6;
+const r2x=v=>Math.round(v*1e9)/1e9;// mod:genau (0.01 mm: nur Rechenrauschen weg)
 const mirF=(a,b)=>{const u=nrm(sub(b,a)),M2=v=>{const d=dot(v,u);return[2*d*u[0]-v[0],2*d*u[1]-v[1]]};return{fp:q=>{const r=M2(sub(q,a));return[r2x(a[0]+r[0]),r2x(a[1]+r[1])]},fv:M2}};
-const movF=d=>({fp:q=>[r2x(q[0]+d[0]),r2x(q[1]+d[1])],fv:v=>v});
+const movF=d=>({fp:q=>[q[0]+d[0],q[1]+d[1]],fv:v=>v});// mod:genau Endpunkte nie einzeln runden
 function done(msg,ids){C.refitRooms=true;C.commit();if(ids){C.hl=new Set(ids.filter(id=>C.findAny(id)));C.sel=null;if(C.hl.size===1){C.sel=[...C.hl][0];C.hl.clear()}C.refresh()}return msg}
 const movable=ids=>ids.filter(id=>C.kindOf(id)!=='open');
 function opDreh(an,c){const ids=movable(selIds());if(!ids.length)return 'Zuerst Bauteile wählen (Fenster und Türen wandern mit ihrer Wand).';c=c||center(ids);const T=rotF(c,an*DEG);ids.forEach(id=>apply(id,T.fp,T.fv,false));return done('Um '+fmA(an)+' gedreht (Drehpunkt '+fm(c[0])+' / '+fm(c[1])+').',ids)}
@@ -333,7 +333,7 @@ H.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
 
 /* ---------- Befehlszeile ---------- */
 const N='(-?\\d+(?:[.,]\\d+)?)',nv=s=>C.numv(s);
-function wallBy(L,an){const dp=C.drawPts;if(C.tool!=='wall'||!dp.length)return 'Zuerst mit dem Werkzeug Wand den Startpunkt anklicken.';const a=dp[dp.length-1],b=add(a,[Math.cos(an*DEG)*L,Math.sin(an*DEG)*L]).map(r2x);
+function wallBy(L,an){const dp=C.drawPts;if(C.tool!=='wall'||!dp.length)return 'Zuerst mit dem Werkzeug Wand den Startpunkt anklicken.';const a=dp[dp.length-1],b=add(a,[Math.cos(an*DEG)*L,Math.sin(an*DEG)*L]);/* mod:genau Länge und Winkel exakt */
  const w=C.addWall(C.M.cur,a,b,C.wtype);if(C.splitRoomsByWall)C.splitRoomsByWall(w);/* mod:raumfl */dp.push(b);C.commit();return 'Wand '+fm(L)+' m unter '+fmA(an)+' gesetzt.'}
 H.commands.push((s,q)=>{
  let m;

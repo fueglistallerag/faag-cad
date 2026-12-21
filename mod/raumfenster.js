@@ -17,7 +17,7 @@ function segD(p,a,b){const v=sub(b,a),l2=dot(v,v)||1e-12,t=Math.max(0,Math.min(1
 // Umriss einer Wand ohne Öffnungen (wie magicRoom im Kern: äussere Schichtkanten mit Gehrung)
 function wallOutline(w){const I=C.infC.get(w.id),E=C.J&&C.J.get(w.id);if(!I||!E||!E[0]||!E[1])return null;const n=I.ly.length;
  try{return[C.pt(I,E[0].lay[0][0],I.d[0]),C.pt(I,E[1].lay[0][0],I.d[0]),C.pt(I,E[1].lay[n-1][1],I.d[n]),C.pt(I,E[0].lay[n-1][1],I.d[n])]}catch(e){return null}}
-const r4=v=>Math.round(v*1e4)/1e4;
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 // Flächen, die rundum von Wänden umschlossen sind: Zellraster (Linien an den Wandkanten, sonst ≤ 10 cm), von aussen fluten
 const FC=new Map();
 function faces(lv){C.joints();const ws=C.M.walls.filter(w=>w.lv===lv);const sig=ws.map(w=>w.id+w.a+w.b+w.type).join('|');const c=FC.get(lv);if(c&&c.sig===sig)return c.res;
