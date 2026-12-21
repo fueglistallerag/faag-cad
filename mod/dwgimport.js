@@ -165,7 +165,20 @@ function unterlageAus(R,f){
  const ins=R.INS.map(i=>({id:i.id,n:i.n,l:i.l,p:P(i.p),r:i.r}));
  // Schraffuren und Masse getrennt: die Unterlage zeichnet und fängt nur Linien (wie bisher), diese zeichnet dwgimport selbst
  const lin=ents.filter(e=>e.k!=='h'&&e.k!=='d'),x=ents.filter(e=>e.k==='h'||e.k==='d');
- return{lg:LG,dxf:{ents:lin,layers,bb:[0,0,r3((x1-x0)*f),r3((y1-y0)*f)],unit:f},ins,x}}
+ return{lg:LG,dxf:{ents:lin,layers,bb:[0,0,r3((x1-x0)*f),r3((y1-y0)*f)],unit:f},ins,x,o:[x0*f,y0*f]}}
+// Georeferenz fremder Pläne (Christian 21.12.2026, Vorbild Geolokalisierungsassistent): liegt der Plan in LV95 (oder LV03),
+// kommt er ohne Einpassen an seine Lage unter dem Projekt; geprüft wird, ob die Koordinaten wirklich in die Nähe passen.
+const inLV95=(E,N)=>E>2.4e6&&E<2.9e6&&N>1.05e6&&N<1.35e6,inLV03=(E,N)=>E>4.0e5&&E<9.0e5&&N>5.0e4&&N<3.5e5;
+const grpZ=v=>Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"'");
+function georef(u,o){if(!o)return'';const bb=u.dxf.bb,m=[o[0]+bb[2]/2,o[1]+bb[3]/2];let O=o,q='LV95';
+ if(!inLV95(m[0],m[1])){if(inLV03(m[0],m[1])){O=[o[0]+2e6,o[1]+1e6];q='LV03'}else{u.geo={art:'lokal'};return'Nicht georeferenziert (lokale Koordinaten) – mit «Einpassen 2 Punkte» oder «An Linie ausrichten» setzen.'}}
+ const M=[O[0]+bb[2]/2,O[1]+bb[3]/2],g=C.GEL&&C.GEL.G(),geoOk=g&&g.o&&isFinite(g.o[0]);
+ u.geo={art:q,o:O.map(r3)};
+ if(!geoOk)return`Plan liegt in ${q} (Mitte E ${grpZ(M[0])} / N ${grpZ(M[1])}); das Projekt hat noch keine Lage – zuerst die Parzelle laden.`;
+ const d=Math.hypot(M[0]-g.o[0],M[1]-g.o[1]),wo=d>1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m';
+ if(d>2000){u.geo.weit=Math.round(d);return`Achtung: Der Plan hat ${q}-Koordinaten, liegt aber ${wo} vom Projekt entfernt – Nullpunkt im Plan prüfen (falsch georeferenziert?). Nicht an die Lage gesetzt.`}
+ const r=-(g.rot||0)*Math.PI/180,dx=O[0]-g.o[0],dy=O[1]-g.o[1];u.s=1;u.r=r;u.t=[dx*Math.cos(r)-dy*Math.sin(r),dx*Math.sin(r)+dy*Math.cos(r)];u.cal=true;u.geo.lage=1;
+ return q==='LV95'?`Georeferenziert (LV95): lagerichtig unter das Projekt gesetzt (${wo} vom Projektnullpunkt).`:`Koordinaten in LV03: auf LV95 umgerechnet (+2'000'000 / +1'000'000, Genauigkeit ±1–2 m, Lage prüfen) und unter das Projekt gesetzt.`}
 // Hauptrichtung (Winkel mod 90°) aus den Wandlinien
 function hauptwinkel(ents){let x=0,y=0;for(const e of ents){if(e.x||e.a||e.k||!WALLB.has(bedOf(e.l)))continue;for(let i=0;i+1<e.p.length;i++){const d=sub(e.p[i+1],e.p[i]),l=len(d);if(l<.2)continue;const a=Math.atan2(d[1],d[0])*4;x+=l*Math.cos(a);y+=l*Math.sin(a)}}return Math.atan2(y,x)/4}
 async function laden(file,base){
@@ -182,9 +195,9 @@ async function laden(file,base){
   const E=einheit(R),X=unterlageAus(R,E.f);if(!X){UL.busy();C.say('In dieser Datei habe ich keine Linien gefunden.');return}
   const u={...base,kind:'dxf',dxf:X.dxf,cal:true,op:.55,dwg:{lg:X.lg,ins:X.ins,x:X.x,f:E.f,fsrc:E.src,fmt:ext.toUpperCase(),rahmen:null,wahl:null}};
   const a=hauptwinkel(u.dxf.ents);u.r=Math.abs(a)>.003?-a:0;
-  UL.busy();UL.add(u);
+  UL.busy();UL.add(u);const gl=georef(u,X.o);if(u.geo&&u.geo.lage){UL.save&&UL.save();C.renderPlan()}// Fachplaner-Pläne in LV95: lagerichtig (nach place())
   const m=await erkennen(u);
-  C.say(`${ext.toUpperCase()} «${esc(name)}»: ${Object.keys(u.dxf.layers).length} Layer, Einheit ${UNAME[E.f]||E.f+' m'} (${E.src}). `+m);
+  C.say(`${ext.toUpperCase()} «${esc(name)}»: ${Object.keys(u.dxf.layers).length} Layer, Einheit ${UNAME[E.f]||E.f+' m'} (${E.src}). `+(gl?gl+' ':'')+m);
  }catch(e){console.warn(e);UL.busy();C.say(`Die Datei «${esc(name)}» liess sich nicht lesen (${esc(String(e&&e.message||e).slice(0,140))}).`)}}
 
 /* ================= Erkennung ================= */
@@ -587,4 +600,4 @@ C.HOOKS.commands.unshift((s)=>{
 /* ================= Anmelden ================= */
 if(C.RB)C.RB.extra.push(()=>({tab:'Einfügen',group:'Unterlagen',icon:'laden',label:'Plan übernehmen (DXF/DWG)',title:'Plan eines anderen Büros (DXF oder DWG) laden: Wände, Fenster, Türen, Treppen und Räume werden erkannt und als Bauteile übernommen',run:waehlen}));
 C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:dwg',name:'Plan übernehmen (DXF/DWG) …',info:'fremder Grundriss → Wände, Öffnungen, Treppen, Räume',run:waehlen}]);
-C.DWGIMP={laden,erkennen,uebernehmen,panel,detHtml,lesen,einheit,raten,bedOf,typ,get MODE(){return MODE}};
+C.DWGIMP={georef,laden,erkennen,uebernehmen,panel,detHtml,lesen,einheit,raten,bedOf,typ,get MODE(){return MODE}};

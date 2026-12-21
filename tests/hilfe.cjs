@@ -18,6 +18,8 @@ async function oeffnen(opts={}){
  // mod:georef – geo.admin.ch ohne Netz: leere Antworten (ein eigenes page.route im Test geht vor)
  await p.route('https://api3.geo.admin.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"results":[]}'}));
  // mod:bauzone – Nutzungsplanung (geodienste.ch) ohne Netz: leere Antworten
+ // Luftbild (mod:luftbild): kleines graues Bild statt swisstopo
+ await p.route('https://wms.geo.admin.ch/**',r=>r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+7dfwAJBgPnGFpPhwAAAABJRU5ErkJggg==','base64')}));
  await p.route('https://geodienste.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
