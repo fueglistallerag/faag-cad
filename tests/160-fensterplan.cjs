@@ -47,7 +47,7 @@ ok(q[1]===2&&q[2],'Umbau: '+q[1]+' neue von '+q[0]);
 q=await p.evaluate(()=>CAD.listen.csvText('fensterpos').split('\r\n')[0]);ok(/Anzahl;Geschoss;Kennzeichen;Typ;Breite \(m\);Höhe \(m\)/.test(q),'CSV '+q);
 {const b=await p.locator('#plan [data-vp]').last().boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);await p.click('#props [data-la="open"]');await p.waitForFunction(()=>CAD.viewMode==='plan');ok(true,'«Ansicht öffnen» am 3D → Grundriss')}
 // 8) Fürs Devis: Knopf speichert die Datei; Stück, Masse, Nummern wie im Plan, je Typ eine Ansicht im Massstab 1:50
-await p.click('#rb .rbt:has-text("Ausgabe")').catch(()=>{});
+await p.click('#rb .rbt:has-text("Beschriften")').catch(()=>{});
 {const [d]=await Promise.all([p.waitForEvent('download'),p.click('#rb .rbb[title^="Fenster fürs Devis"]')]),D=JSON.parse(require('fs').readFileSync(await d.path(),'utf8'));
  if(process.env.FENSTERDATEI)require('fs').writeFileSync(process.env.FENSTERDATEI,JSON.stringify(D));
  const soll=await p.evaluate(()=>CAD.fensterplan.positionen().map(q=>[q.nr,q.L.length,q.d.o.w,q.d.o.h,q.d.sill]));
