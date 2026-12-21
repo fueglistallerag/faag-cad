@@ -120,3 +120,4 @@ import './raum5.js';// mod:raum5 Raumflächen genau aus den Wänden (auch schrä
 import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Bogen gleicher Winkel, Griff gross; Attikabrüstung geschlossen
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './tab5.js';// mod:tab5 Tab wie Revit: Wandkette, Durchschalten übereinanderliegender Bauteile (C.unterMaus, HOOKS.unterMaus), Tab nicht mehr 3D
+import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster

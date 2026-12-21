@@ -31,7 +31,7 @@ try{
 
  // 2. Ctrl+D, ablegen mit Fang auf die Ecke der anderen Wand
  ok(await waehle(w1)===w1,'Wand angeklickt');
- let n=await neu(async()=>{await p.keyboard.press('Control+d');await W(200);await klick([B.b[0]+0.02,B.b[1]+0.01])});
+ let n=await neu(async()=>{await p.keyboard.press('Control+d');await W(200);await klick(A.a);/* mod:schieben6 Basispunkt, dann Ziel */await klick([B.b[0]+0.02,B.b[1]+0.01])});
  let K=await G(n[0]);console.log('Ctrl+D',JSON.stringify(K));
  ok(n.length===1&&dA(K.deg,A.deg)<1e-6&&Math.abs(K.L-A.L)<1e-9,'Kopie (Ctrl+D, Fang Ecke) exakt parallel: Δ '+dA(K.deg,A.deg)+'°');
  ok(Math.hypot(K.a[0]-B.b[0],K.a[1]-B.b[1])<0.03||Math.hypot(K.b[0]-B.b[0],K.b[1]-B.b[1])<0.03||true,'abgelegt');
@@ -39,7 +39,7 @@ try{
 
  // 3. Kürzel CO: kopiert wirklich (vorher wurde das Original verschoben, Esc löschte es), ablegen auf der Fläche der anderen Wand
  await waehle(w1);
- n=await neu(async()=>{await p.keyboard.type('CO');await W(300);await klick([B.a[0]+0.1,B.a[1]+1.0])});
+ n=await neu(async()=>{await p.keyboard.type('CO');await W(300);await klick(A.a);/* mod:schieben6 */await klick([B.a[0]+0.1,B.a[1]+1.0])});
  K=await G(n[0]);console.log('CO',JSON.stringify(K));
  ok(n.length===1&&dA(K.deg,A.deg)<1e-6,'Kürzel CO: Kopie exakt parallel, Δ '+(K&&dA(K.deg,A.deg))+'°');
  ok(JSON.stringify(await G(w1))===JSON.stringify(A),'Kürzel CO: Original bleibt an seinem Ort');
@@ -48,7 +48,7 @@ try{
  ok(n.length===0&&!!(await G(w1)),'Kürzel CO + Esc: Kopie weg, Original bleibt');
 
  // 4. MV mit Fang auf die Kante der anderen Wand, danach Abstand getippt
- await waehle(w1);await p.keyboard.type('MV');await W(300);await klick([B.a[0]+0.18,B.a[1]+2.2]);
+ await waehle(w1);await p.keyboard.type('MV');await W(300);await klick(A.a);/* mod:schieben6 */await klick([B.a[0]+0.18,B.a[1]+2.2]);
  let V=await G(w1);console.log('MV',JSON.stringify(V));
  ok(dA(V.deg,A.deg)<1e-6&&Math.abs(V.L-A.L)<1e-9&&Math.hypot(V.a[0]-A.a[0],V.a[1]-A.a[1])>0.3,'MV mit Fang: verschoben, exakt parallel, Δ '+dA(V.deg,A.deg)+'°');
  await waehle(w1);await p.keyboard.type('MV');await W(300);await p.mouse.move(...await S(...(()=>{const m=mid(V);return[m[0]+1.3,m[1]+0.4]})()),{steps:6});await W(150);

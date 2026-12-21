@@ -17,7 +17,7 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],add=(a,b)=
 const ZIM=/^Zimmer \d+$/;
 
 /* ================= 1. Raumname aus dem Inhalt ================= */
-const NUTZ_VON={Dusche:'Bad/WC',Bad:'Bad/WC',WC:'Bad/WC','Wohnen/Essen/Küche':'Wohnen','Wohnen/Küche':'Wohnen','Wohnen/Essen':'Wohnen',Wohnen:'Wohnen',Essen:'Wohnen',
+const NUTZ_VON={'DU/WC':'Bad/WC'/* mod:schieben6 */,Dusche:'Bad/WC',Bad:'Bad/WC',WC:'Bad/WC','Wohnen/Essen/Küche':'Wohnen','Wohnen/Küche':'Wohnen','Wohnen/Essen':'Wohnen',Wohnen:'Wohnen',Essen:'Wohnen',
  'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik'};
 function art(e){const s=e.s||'',S=Z&&Z.SYM[s];let n='';if(/^ap_/.test(s)&&S){try{n=String(S.n||'')}catch(x){}}
  if(/^(wc|wcsk|urinal)$/.test(s)||n&&/\bWC\b|klosett|tiefspül|urinal/i.test(n))return'wc';
@@ -38,7 +38,7 @@ function tueren(r){let n=0;for(const o of C.M.open||[]){if(o.kind!=='tuer')conti
 // Name aus dem Inhalt (oder null)
 function ausInhalt(k){const wc=k.has('wc'),du=k.has('du'),wa=k.has('wa'),lv=k.has('lv');
  if(k.has('be'))return'Zimmer';
- if(wa)return'Bad';if(du)return'Dusche';if(wc)return'WC';
+ if(wa)return'Bad';if(du)return wc?'DU/WC':'Dusche';if(wc)return'WC';// mod:schieben6 Dusche + WC = «DU/WC» (Christian 21.12.2026)
  const ku=k.has('ku'),ti=k.has('ti'),so=k.has('so');
  if(ku&&ti&&so)return'Wohnen/Essen/Küche';if(ku&&ti)return'Küche/Essen';if(ku&&so)return'Wohnen/Küche';if(ku)return'Küche';
  if(ti&&so)return'Wohnen/Essen';if(so)return'Wohnen';if(ti)return'Essen';

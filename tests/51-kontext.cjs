@@ -102,7 +102,7 @@ try{
  await p.evaluate(()=>{CAD.M.forms.push({id:'FF2',lv:'EG',poly:[[12,4],[15,4],[15,5],[12,5]],z0:0,h:1,top:1,mat:'beton',name:'Sockel'});CAD.commit()});await view(16,4,55);
  await rclick(13,4.5);let m=await menu();ok(/Drehen 90°/.test(m)&&/Spiegeln/.test(m)&&/Kopieren/.test(m)&&/Phase/.test(m)&&/Löschen\s*Entf/.test(m),'Menü Sonderbauteil mit Befehlen und Tastenkürzel');
  await pick('Drehen 90°');ok(await p.evaluate(()=>{const P=CAD.M.forms.find(f=>f.id==='FF2').poly,xs=P.map(q=>q[0]);return Math.abs(Math.max(...xs)-Math.min(...xs)-1)<1e-6}),'Drehen 90° per Rechtsklick');
- await rclick(13.5,4.5);await pick('Kopieren');await p.mouse.move(...await S(16,4.5),{steps:4});await p.mouse.click(...await S(17,4.5));await p.waitForTimeout(100);
+ await rclick(13.5,4.5);await pick('Kopieren');await p.mouse.click(...await S(13.5,4.5));/* mod:schieben6 Basispunkt */await p.mouse.move(...await S(16,4.5),{steps:4});await p.mouse.click(...await S(17,4.5));await p.waitForTimeout(100);
  ok(await p.evaluate(()=>CAD.M.forms.length===2&&CAD.M.forms.some(f=>f.id!=='FF2'&&Math.min(...f.poly.map(q=>q[0]))>15.5)),'Kopieren: Kopie hängt an der Maus, Klick setzt');
  await rclick(13.5,4.5);await p.locator('#kxMenu [data-kxph="ab"]').click();await p.waitForTimeout(100);ok(await p.evaluate(()=>CAD.M.forms.find(f=>f.id==='FF2').ab===true),'Phase Abbruch per Rechtsklick');
  const y0=await p.evaluate(()=>Math.min(...CAD.M.forms.find(f=>f.id==='FF2').poly.map(q=>q[1])));await rclick(13.5,4.5);await pick('Verschieben');await p.mouse.move(...await S(13.5,6.5),{steps:4});await p.keyboard.press('Escape');
@@ -110,8 +110,8 @@ try{
  await rclick(13.5,4.5);await pick('Drehen frei');await p.fill('#cmd','30');await p.press('#cmd','Enter');await p.waitForTimeout(200);
  ok(await p.evaluate(()=>{const P=CAD.M.forms.find(f=>f.id==='FF2').poly;return Math.abs(Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])*180/Math.PI%90)>1}),'Drehen frei mit getipptem Winkel');
  // Ctrl+D = Kopieren
- await p.mouse.click(...await S(13.5,4.5));const nf=await p.evaluate(()=>CAD.M.forms.length);await p.mouse.move(...await S(13.5,4.5));await p.keyboard.press('Control+d');await p.mouse.move(...await S(13.5,7),{steps:3});await p.mouse.click(...await S(13.5,7));
- ok(await p.evaluate(n=>CAD.M.forms.length===n+1,nf),'Ctrl+D kopiert');
+ await p.mouse.click(...await S(13.5,4.5));const nf=await p.evaluate(()=>CAD.M.forms.length);await p.mouse.move(...await S(13.5,4.5));await p.keyboard.press('Control+d');await p.mouse.click(...await S(13.5,4.5));/* mod:schieben6 Basispunkt */await p.mouse.move(...await S(13.5,7),{steps:3});await p.mouse.click(...await S(13.5,7));
+ ok(await p.evaluate(n=>CAD.M.forms.length===n+1&&!CAD.schieben6.MV,nf),'Ctrl+D kopiert');
  // leerer Bereich
  await rclick(22,9);m=await menu();ok(/Ganzes Blatt zeigen/.test(m)&&/Alles wählen/.test(m),'Menü im leeren Bereich');await pick('Ganzes Blatt zeigen');
  // Wand-Menü: teilen
