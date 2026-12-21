@@ -108,3 +108,4 @@ import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe i
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzelle (geo.admin.ch oder Nummer im Plan), Ausschnitt Parzelle + 50 m mit Griffen, Rest ausgeblendet
 import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone
+import './luftbild.js';// mod:luftbild Luftbild swisstopo (SWISSIMAGE) unter Situation/Grundriss, Knopf in der Statusleiste; Bäume der Umgebung (BAFU Lebensraumkarte) im 3D und in der Situation
