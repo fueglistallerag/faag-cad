@@ -287,14 +287,15 @@ window.addEventListener('wheel',e=>{if(!C.svg||!C.svg.contains(e.target)||e.defa
  const f=window.__wheelF?window.__wheelF(e):Math.exp(-e.deltaY*.0015),ns=C.pv.s*f;if(ns>=4&&C.pv.s>=4)return;// der Kern rechnet wie bisher
  e.preventDefault();e.stopImmediatePropagation();const r=C.svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,p=C.S2W(x,y);
  C.pv.s=Math.max(zMin(),Math.min(200000,ns));const q=C.S2W(x,y);C.pv.cx+=p[0]-q[0];C.pv.cy+=p[1]-q[1];C.renderPlan()},{capture:true,passive:false});
-function mitUnterlagen(){// nach dem «Alles zeigen» des Kerns: sichtbare Unterlagen und Umgebung dazunehmen
- if(!drawOk())return;const sv=C.svg,W=sv.clientWidth||800,Hh=sv.clientHeight||600,a=C.S2W(0,0),b=C.S2W(W,Hh),c=C.S2W(W,0),d=C.S2W(0,Hh);
+function mitUnterlagen(mit){// nach dem «Alles zeigen» des Kerns: sichtbare Unterlagen und Umgebung dazunehmen
+ if(!drawOk())return;if(!mit&&C.extents(C.M.cur))return;// mod:fassade4 Gebäude im Geschoss: nur es zeigen (unsichtbare Geometer-Nachbarparzellen/-gebäude zoomten weit heraus)
+ const sv=C.svg,W=sv.clientWidth||800,Hh=sv.clientHeight||600,a=C.S2W(0,0),b=C.S2W(W,Hh),c=C.S2W(W,0),d=C.S2W(0,Hh);
  const R=[Math.min(a[0],b[0],c[0],d[0]),Math.min(a[1],b[1],c[1],d[1]),Math.max(a[0],b[0],c[0],d[0]),Math.max(a[1],b[1],c[1],d[1])];
- const B=gesamtBox();if(!B)return;if(B[0]>=R[0]&&B[1]>=R[1]&&B[2]<=R[2]&&B[3]<=R[3])return;
+ const B=gesamtBox(!mit);/* mod:fassade4 leeres Geschoss: nur sichtbare Unterlagen, Umgebung ist im Grundriss nicht gezeichnet */if(!B)return;if(B[0]>=R[0]&&B[1]>=R[1]&&B[2]<=R[2]&&B[3]<=R[3])return;
  zeigeBox([Math.min(B[0],R[0]+(R[2]-R[0])*.05),Math.min(B[1],R[1]+(R[3]-R[1])*.05),Math.max(B[2],R[2]-(R[2]-R[0])*.05),Math.max(B[3],R[3]-(R[3]-R[1])*.05)])}
 function wrapAlles(){const o=C.allesZeigen;if(!o||o._ul3)return;const w=function(){const r=o.apply(this,arguments);try{mitUnterlagen()}catch(e){console.warn(e)}return r};w._ul3=1;C.allesZeigen=w;if(C.zoomhoehe)C.zoomhoehe.allesZeigen=w}
 wrapAlles();H.start.push(wrapAlles);
-H.ctxLeer=H.ctxLeer||[];H.ctxLeer.push(p=>C.viewMode==='plan'?[{t:'Alles zeigen (mit Unterlagen)',key:'Pos1',f:()=>C.allesZeigen&&C.allesZeigen()}]:[]);
+H.ctxLeer=H.ctxLeer||[];H.ctxLeer.push(p=>C.viewMode==='plan'?[{t:'Alles zeigen (mit Unterlagen)',f:()=>{C.allesZeigen&&C.allesZeigen();try{mitUnterlagen(true)}catch(e){console.warn(e)}}/* mod:fassade4 Pos1 zeigt nur das Gebäude */}]:[]);
 
 /* =================================================================== 4) Einpassen mit 2 Punkten, Koordinaten, Massstab */
 let MODE=null;// {k:'fit'|'linie'|'baul'|'koord', u, pts:[], ...}
