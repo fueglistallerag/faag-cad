@@ -9,8 +9,8 @@ await p.click('#etb [data-e="rot"]');await p.waitForTimeout(500);// Querschnitt
 await p.evaluate(()=>{CAD.secGet().t=30;CAD.commit()});await p.waitForTimeout(300);// mod:schnitt2 Sichttiefe (Standard 1 m) gross, damit das Fallrohr an der Fassade sichtbar ist
 let d=await D();
 ok(d.cuts.some(c=>c.s==='frost'&&c.z0<=-.79),'Frostriegel 80 cm unter Terrain');
-ok(d.cuts.filter(c=>c.m==='beton'&&!c.p&&Math.abs(c.z0-2.41)<.01&&Math.abs(c.z1-2.69)<.01).length<=2,'Decke über EG ohne Fuge zur Wand');
-ok(d.cuts.some(c=>c.r&&c.z1-c.z0>.105),'Randdämmstreifen im Bodenaufbau');
+ok(d.cuts.filter(c=>c.m==='beton'&&!c.p&&Math.abs(c.z0-2.40)<.01&&Math.abs(c.z1-2.68)<.01).length<=2,'Decke über EG ohne Fuge zur Wand');
+ok(d.cuts.some(c=>c.r&&c.z1-c.z0>.115),'Randdämmstreifen im Bodenaufbau');
 ok(d.cuts.filter(c=>c.s==='fen').length>=4&&d.cuts.some(c=>c.s==='fen'&&c.m==='glas'),'Fenster mit Blendrahmen und Flügel');
 ok(d.cuts.some(c=>c.s==='rinne')&&d.items.includes('rohr')&&d.items.includes('schelle'),'Rinne, Bogen, Fallrohr mit Schellen');
 ok(d.cuts.some(c=>c.s==='stirn')&&d.cuts.some(c=>c.s==='keil'),'Stirnbrett und Keil über der Pfette');

@@ -121,7 +121,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
   else{const az=sum/pz;add_(az>Z.z.az+1e-4?'f':'i',`AZ ${az.toFixed(3)} (${f2(sum)} m² / ${f2(pz)} m²)${az>Z.z.az+1e-4?' über ':', zulässig '}${Z.z.az} – ${rows.map(r=>r[0].id+' '+f2(r[1].A)).join(', ')} m².`,null,aq)}
   rows.forEach(([l,a])=>{if(a.schacht)add_('i',`${l.name}: Schächte ${f2(a.schacht)} m² abgezogen (je nach Grösse anrechenbar, von Hand prüfen).`,anyId(l.id),aq)})}
  // Wohnhygiene: lichte Raumhöhe
- const FA=C.FA!=null?C.FA:.11,DB=.28,lmin=Z&&Z.g.lichte?Z.g.lichte:2.4;
+ const FA=C.FA!=null?C.FA:.12,DB=.28,lmin=Z&&Z.g.lichte?Z.g.lichte:2.4;
  for(const r of M.rooms){if(!['Wohnen','Schlafen','Kochen'].includes(r.nutz))continue;const l=C.lvOf(r.lv);if(!l||kind.get(l.id)==='UG')continue;const lh=l.h-FA-DB;if(lh<lmin-0.005)add_('f',`${l.id} · ${r.name}: lichte Höhe ${f2(lh)} m, Wohnräume mind. ${f2(lmin)} m.`,r.id,Z&&Z.g.lichte?bq:Q.RH)}
  // VKF Brandschutz
  if(!mfh){add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, Treppen- und Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg])}

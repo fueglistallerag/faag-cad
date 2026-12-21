@@ -1,12 +1,12 @@
 // Register «Grundlagen» (mod:grundlagen): Geschosshöhe, Kote OK FB (Geschoss verschiebt sich, darüber wandert mit), Decke je
-// Geschoss mit Typ (Bürostandard 28 cm, über Tiefgarage 35 cm), Bodenaufbau 11 cm, Bodenplatte 25 cm / Dämmung, Frostriegel;
+// Geschoss mit Typ (Bürostandard 28 cm, über Tiefgarage 35 cm), Bodenaufbau 12 cm, Bodenplatte 25 cm / Dämmung, Frostriegel;
 // Eigenschaften «nichts gewählt» nur noch Hinweis; Tür-/Fensterliste unter Import/Export; Projektstart nach der Parzelle.
 const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a),W=t=>p.waitForTimeout(t);
 // Bürostandards im Kern
 const k=await ev(()=>({fa:CAD.FA,fauf:CAD.FAUF.map(l=>l[1]),db:CAD.typen.get('D28').ly.map(l=>l[1]),tg:CAD.typen.get('D35'),bp:CAD.typen.get('BP25')}));
-ok(Math.abs(k.fa-.11)<1e-9&&Math.abs(k.fauf.reduce((s,x)=>s+x,0)-.11)<1e-9,'Bodenaufbau 11 cm: '+k.fauf.join(' / '));
+ok(Math.abs(k.fa-.12)<1e-9&&Math.abs(k.fauf.reduce((s,x)=>s+x,0)-.12)<1e-9,'Bodenaufbau 12 cm: '+k.fauf.join(' / '));
 ok(k.tg&&k.tg.ly.some(l=>l[0]==='beton'&&Math.abs(l[1]-.35)<1e-9),'Decke über Tiefgarage 35 cm als Typ');
 ok(k.bp&&k.bp.ly.some(l=>l[0]==='beton'&&Math.abs(l[1]-.25)<1e-9),'Bodenplatte 25 cm als Typ');
 // Nichts gewählt: nur Hinweis, keine Felder

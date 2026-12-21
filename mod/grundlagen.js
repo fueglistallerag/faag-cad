@@ -7,8 +7,8 @@
 //     öffnet das Feld «Grundlagen» über dem Plan (wie Listen). Eigenschaften «nichts gewählt» zeigen nur noch eine Zeile dazu.
 //  2. Je Geschoss: Kote OK FB (Geschoss verschieben: Geschoss darunter wird höher/tiefer, alle darüber wandern mit, ihre Höhe
 //     bleibt), Geschosshöhe (darüber verschoben), Decke darüber als Typ (Basis aus dem Bürokatalog DE …) oder nur Betonstärke.
-//  3. Bürostandards (Christian 21.12.2026): Decke 28 cm, über Tiefgarage 35 cm (Typ «DE 46 TG»), Bodenaufbau 2 WD + 2 TS + 5.5 UB
-//     Anhydrit + 1.5 Belag = 11 cm, Bodenplatte 25 cm (Typ «BP 25»), Dämmung unter der Bodenplatte nach Energienachweis,
+//  3. Bürostandards (Christian 21.12.2026): Decke 28 cm, über Tiefgarage 35 cm (Typ «DE 47 TG»), Bodenaufbau 2 WD + 2 TS + 6.5 UB
+//     Anhydrit + 1.5 Belag = 12 cm, Bodenplatte 25 cm (Typ «BP 25»), Dämmung unter der Bodenplatte nach Energienachweis,
 //     Frostriegel 80 cm, wenn die Bodenplatte unter dem EG liegt (kein Keller). Mit Untergeschoss kein Frostriegel.
 //  4. Projektstart: sobald die Parzelle übernommen ist (mod/parzelle.js), öffnet sich das Feld einmal mit «Projektstart» und
 //     den Bürowerten; «Übernehmen» bestätigt (M.grund.ok).
@@ -56,7 +56,7 @@ function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.F
    `<td><input data-gr="h:${esc(lv.id)}" value="${cm(lv.h)}" title="Geschosshöhe OK FB bis OK FB; darüber liegende Geschosse werden verschoben"></td>`+
    (fl?`<td colspan="2" class="sub">gehört zum Flachdach (${esc(fl.kurz)})</td>`:`<td>${typOpt('dt:'+lv.id,lv.dt||'','decke',['decke','balkon'],'– nur Betonstärke –')}</td><td><input data-gr="db:${esc(lv.id)}" value="${cm(DK(lv))}"></td>`)+
    `<td>${kote(ukr)}</td></tr>`}
- h+=`</table><p class="sub">Bürostandard: Decke 28 cm, über Tiefgarage 35 cm («DE 46 TG»). Im Schnitt lassen sich Geschosshöhe und Kote auch direkt anklicken.</p>`;
+ h+=`</table><p class="sub">Bürostandard: Decke 28 cm, über Tiefgarage 35 cm («DE 47 TG»). Im Schnitt lassen sich Geschosshöhe und Kote auch direkt anklicken.</p>`;
  h+=`<h4>Bodenaufbau (gehört zum Raum)</h4><div class="grly">${FAUF.map(l=>`<div><span>${cm(+l[1])} cm</span>${esc(l[2]==='Unterlagsboden'?'Unterlagsboden Anhydrit':l[2]==='Belag'?'Belag (Platten / Parkett)':l[2])}</div>`).join('')}<div><span><b>${cm(fa)} cm</b></span><b>Total</b> (Bürostandard)</div></div>`;
  h+=`<h4 data-grsec="bp">Bodenplatte und Fundation</h4>`+
   `<div class="grrow"><label>Typ</label>${typOpt('bp',b.dt||'','decke',['boden'],'– Beton/Dämmung von Hand –')}</div>`+

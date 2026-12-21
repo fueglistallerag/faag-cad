@@ -22,7 +22,7 @@ const saveOpt=()=>{try{localStorage.setItem(OK_,JSON.stringify(OPT))}catch(e){}}
 const BEREICHE=['Allgemein','Wände','Fenster','Türen','Vermassung','Darstellung','Plan','Raum','Grundriss'];
 const START=[
  {titel:'Fensterlage',bereich:'Fenster',text:'Fenster aussen Mauerwerk bündig mit 8–10 cm Anschlag, die Dämmung überdeckt den Rahmen.\nFensterlage = aussen Mauerwerk bündig\nAnschlag = 8 cm'},
- {titel:'Bodenaufbau',bereich:'Raum',text:'Bodenaufbau 11 cm (Platten/Parkett 15 / UB Anhydrit 55 / TS 20 / WD 20 mm) gehört zum Raum und endet an jeder Wand.\nBodenaufbau = 11 cm'},
+ {titel:'Bodenaufbau',bereich:'Raum',text:'Bodenaufbau 12 cm (Platten/Parkett 15 / UB Anhydrit 65 / TS 20 / WD 20 mm) gehört zum Raum und endet an jeder Wand.\nBodenaufbau = 11 cm'},
  {titel:'Fensterbeschriftung',bereich:'Plan',text:'Fensterbeschriftung je Fassade auf einer Linie.'},
  {titel:'Nummerierung',bereich:'Türen',text:'Tür- und Fensternummern im Uhrzeigersinn ab Norden, je Geschoss.'}];
 // mod:btypen (Christian 17.12.2026: «das ist Basics, das muss auch das Programm können, das muss nicht ein Bürostandard sein»):
@@ -60,7 +60,7 @@ function applyParam(k,v,dry){const key=k.toLowerCase();let x;
  if(/zimmer/.test(key)){x=num(v);if(!(x>0))return['Wert nicht erkannt',false];if(!dry)GEN.minZ=x;return['Grundriss-Vorschläge: Zimmer mind. '+x+' m²',true]}
  if(/fensterfläche|fensterflaeche|belichtung/.test(key)){const f=v.match(/(\d+)\s*\/\s*(\d+)/);x=f?+f[1]/+f[2]:/%/.test(v)?num(v)/100:num(v);if(!(x>0&&x<1))return['Wert nicht erkannt (z.B. 1/10)',false];if(!dry)GEN.ratio=x;return['Grundriss-Vorschläge: Fenster ≥ '+Math.round(x*100)+' % der Bodenfläche',true]}
  if(/massstab/.test(key)){x=+(v.match(/(50|100)/)||[])[1];if(!x)return['nur 1:50 oder 1:100',false];if(!dry)C.setScale(x);return['Massstab 1:'+x,true]}
- if(/bodenaufbau/.test(key)){x=valCm(v);return x!=null&&Math.abs(x-(C.FA||.11)*100)<0.6?['stimmt mit dem Kern überein ('+Math.round((C.FA||.11)*1000)/10+' cm)',true]:['Hinweis: der Kern rechnet '+Math.round((C.FA||.11)*1000)/10+' cm, Wert nur für Claude',false]}
+ if(/bodenaufbau/.test(key)){x=valCm(v);return x!=null&&Math.abs(x-(C.FA||.12)*100)<0.6?['stimmt mit dem Kern überein ('+Math.round((C.FA||.12)*1000)/10+' cm)',true]:['Hinweis: der Kern rechnet '+Math.round((C.FA||.12)*1000)/10+' cm, Wert nur für Claude',false]}
  return['nur für Claude (keine feste Voreinstellung)',false]}
 function skApply(){if(!ORIG)return;GEN={...GEN0};DEF.lage=null;DEF.mat=null;C.FTPL.forEach((t,i)=>t.sill=ORIG.sill[i]);
  for(const s of SKILLS)for(const p of params(s.text))try{applyParam(p.k,p.v,false)}catch(e){console.error(e)}}

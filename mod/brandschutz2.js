@@ -75,7 +75,7 @@ export function pruefen(){const M=C.M,p=P(),s=S(),reg=p.reg==='2026'?'2026':'201
  if(!mfh&&M.rooms.length){const F=fluchtFrei(),q=Q.FWE[reg];
   if(!F.nEx)add_('i','Keine Aussentür im Modell: Fluchtweg bis ins Freie nicht geprüft',null,q);
   else for(const r of F.res){if(r.d>=1e8)add_('w',`${r.l.name}: kein Weg über eine Treppe ins Freie`,r.r.id,q);else if(r.d>35+1e-6)add_('f',`${r.l.id} · ${r.r.name}: Fluchtweg bis ins Freie ${f2(r.d)} m (Luftlinie, über Treppe), max. 35 m`,r.r.id,q)}}
- if(mfh){const tu=Q.TU[reg],tmin=reg==='2026'?.8:.9,FA=C.FA!=null?C.FA:.11;
+ if(mfh){const tu=Q.TU[reg],tmin=reg==='2026'?.8:.9,FA=C.FA!=null?C.FA:.12;
   // Treppenhäuser ab 900 m² Geschossfläche
   for(const l of lvs){const A=M.rooms.filter(r=>r.lv===l.id).reduce((a,r)=>a+Math.abs(C.polyArea(r.poly)),0);const i=lvs.indexOf(l),n=M.stairs.filter(st=>st.lv===l.id||(i>0&&st.lv===lvs[i-1].id)).length;
    if(A>900&&n<2)add_('w',`${l.name}: ${Math.round(A)} m² Geschossfläche mit ${n} Treppe – ab 900 m² zwei Treppenhäuser`,M.rooms.find(r=>r.lv===l.id).id,Q.TH[reg])}

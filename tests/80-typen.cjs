@@ -80,8 +80,8 @@ try{
  await p.click('[data-pb="s:A"]');await p.waitForTimeout(500);
  await p.evaluate(()=>{const S=CAD.secGet();S.a=[2,-1.5];S.b=[2,9.5];CAD.renderPlan()});await p.waitForTimeout(300);
  const D=await p.evaluate(()=>CAD.elevData().cuts.map(c=>({m:c.mat,ty:c.ty,z0:c.z0,z1:c.z1,u0:c.u0,u1:c.u1,th:c.thin})));
- const un=D.filter(c=>c.ty==='unten');ok(un.length&&un.every(c=>c.m==='daemm'&&Math.abs(c.z1-c.z0-.14)<1e-3&&Math.abs(c.z1-2.41)<.01),'Schichtex 14 unter der Decke (UK 2.41)');
- const ad=D.filter(c=>c.ty==='unter');ok(ad.length===1&&Math.abs(ad[0].z0-(2.27-.2))<.01&&Math.abs(ad[0].z1-ad[0].z0-.05)<1e-3,'abgehängte Decke 5 cm, 20 cm abgehängt');
+ const un=D.filter(c=>c.ty==='unten');ok(un.length&&un.every(c=>c.m==='daemm'&&Math.abs(c.z1-c.z0-.14)<1e-3&&Math.abs(c.z1-2.40)<.01),'Schichtex 14 unter der Decke (UK 2.40)');
+ const ad=D.filter(c=>c.ty==='unter');ok(ad.length===1&&Math.abs(ad[0].z0-(2.26-.2))<.01&&Math.abs(ad[0].z1-ad[0].z0-.05)<1e-3,'abgehängte Decke 5 cm, 20 cm abgehängt');
  const fa=D.filter(c=>c.th&&c.z1>2.7&&c.z1<2.81);ok(fa.length&&fa.every(c=>c.u0>.15),'Bodenaufbau endet an den Wänden');
  await p.evaluate(()=>{const c=CAD.elevData().cuts.find(c=>c.ty==='unter');CAD.pv.cx=(c.u0+c.u1)/2;CAD.pv.cy=2.4;CAD.pv.s=160;CAD.renderPlan()});await p.waitForTimeout(150);await p.screenshot({path:'/tmp/cadtest-typen-3.png'});
  ok(await p.evaluate(()=>/Schichtex/.test(document.querySelector('#svg').textContent)),'Beschriftung Boden OG nennt Schichtex');
