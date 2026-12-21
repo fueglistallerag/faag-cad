@@ -1,0 +1,147 @@
+// mod:tuer5 – Türaufschlag und Attikabrüstung (Christian 21.12.2026)
+// A «Türe habe ich keine Griff gesehen und der eine Bogen geht bis zur Wand, dort müssten 5cm Luft noch sein …
+//   der Türflügel gezeichnet ist immer noch 90° offen und läuft in die Wand»
+//   1. Schlägt das Türblatt an eine Wand (auch schräg), geht die Tür nur so weit auf, dass Blatt und Bogen 5 cm vor der
+//      Wandfläche aufhören (lim5). Gilt für den Griff (mod/kontext3.js), «Winkel übernehmen» und die Darstellung.
+//   2. Türblatt und Bogen haben immer denselben Winkel, egal welches Modul die Tür zeichnet (Kern, detail50, Typen,
+//      Zarge 1:20): die Darstellung wird bei 90° gezeichnet, dann werden Blatt (Fläche/Linie) gedreht und Bogen verkürzt.
+//   3. Griff am Blattende: gross, blau, oben auf (mod/kontext3.js zeichnet ihn, hier nur nach oben geholt).
+// B Attikabrüstung der Loggia: siehe Teil B unten.
+const C=window.CAD,H=C.HOOKS;
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
+ cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
+const DEG=Math.PI/180,LUFT=.05;
+const isDreh=o=>!!o&&o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
+
+/* ---------------- Geometrie ---------------- */
+function geo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{w,I,h0:C.pt(I,hs,face),o0:C.pt(I,os,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w}}
+const dirA=(G,a)=>add(mul(G.cd,Math.cos(a*DEG)),mul(G.ld,Math.sin(a*DEG)));
+function dPS(p,a,b){const v=sub(b,a),l2=dot(v,v);let t=l2?dot(sub(p,a),v)/l2:0;t=Math.max(0,Math.min(1,t));return len(sub(p,add(a,mul(v,t))))}
+function dSS(a,b,c,d){const d1=cr(sub(b,a),sub(c,a)),d2=cr(sub(b,a),sub(d,a)),d3=cr(sub(d,c),sub(a,c)),d4=cr(sub(d,c),sub(b,c));
+ if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return 0;return Math.min(dPS(a,c,d),dPS(b,c,d),dPS(c,a,b),dPS(d,a,b))}
+// Wandflächen (wie mod/masse2 faceSeg, mit den Eckanschlüssen)
+function faces(x){const I=C.infC.get(x.id)||C.info(x),n=I.ly.length,E=C.J&&C.J.get(x.id),out=[];
+ for(const side of [1,-1]){const li=side>0?0:n-1,sd=side>0?0:1,d=side>0?I.d[0]:I.d[n];let s0=0,s1=I.L;
+  if(E&&E[0]&&E[0].lay&&E[1]&&E[1].lay&&E[0].lay[li]&&E[1].lay[li]){s0=E[0].lay[li][sd];s1=E[1].lay[li][sd]}out.push([C.pt(I,s0,d),C.pt(I,s1,d)])}
+ // Stirnseiten freier Wandenden
+ out.push([C.pt(I,0,I.d[0]),C.pt(I,0,I.d[n])],[C.pt(I,I.L,I.d[0]),C.pt(I,I.L,I.d[n])]);return out}
+// Strecke auf die Halbebene vor der Tür (≥ 1 cm vor der Wandfläche) beschneiden
+function clip(A,B,h0,ld){const e=.01,pa=dot(sub(A,h0),ld)-e,pb=dot(sub(B,h0),ld)-e;if(pa<0&&pb<0)return null;if(pa>=0&&pb>=0)return[A,B];
+ const t=pa/(pa-pb),M=add(A,mul(sub(B,A),t));return pa>=0?[A,M]:[M,B]}
+let CACHE=new Map(),SIGS=new Map(),tick=false;
+function lvSig(lv){if(SIGS.has(lv))return SIGS.get(lv);let s='';for(const w of C.M.walls)if(w.lv===lv)s+=w.id+(w.ab?'x':'')+w.type+w.a[0].toFixed(4)+','+w.a[1].toFixed(4)+','+w.b[0].toFixed(4)+','+w.b[1].toFixed(4)+';';
+ SIGS.set(lv,s);if(!tick){tick=true;queueMicrotask(()=>{SIGS.clear();tick=false})}return s}
+// Grösster Öffnungswinkel, bei dem Blatt und Bogen LUFT (5 cm) vor jeder Wandfläche bleiben
+function lim5(o,hinge,swing){const oo=hinge||swing?Object.assign({},o,hinge?{hinge}:{},swing?{swing}:{}):o;const G=geo(oo);if(!G)return 90;
+ const key=[o.id,o.wall,o.t,o.w,oo.hinge,oo.swing,lvSig(G.w.lv)].join('|');if(CACHE.has(key))return CACHE.get(key);
+ const F=[];for(const x of C.M.walls){if(x===G.w||x.lv!==G.w.lv||x.ab)continue;
+  const I=C.infC.get(x.id)||C.info(x);if(dPS(G.h0,I.a,I.b)>G.R+I.T+.2)continue;
+  for(const [A,B] of faces(x)){const s=clip(A,B,G.h0,G.ld);if(s&&dSS(G.h0,add(G.h0,mul(G.ld,G.R)),s[0],s[1])<2*G.R)F.push(s)}}
+ const blatt=a=>[G.h0,add(G.h0,mul(dirA(G,a),G.R))];
+ let L=90;for(const [A,B] of F){const d=a=>{const b=blatt(a);return dSS(b[0],b[1],A,B)};if(d(10)<LUFT)continue;// Wand neben der Öffnung: hält die Tür nicht auf
+  let a0=10,a1=null;for(let a=11;a<=Math.min(90,L);a++){if(d(a)<LUFT){a1=a;break}a0=a}if(a1==null)continue;
+  for(let k=0;k<14;k++){const m=(a0+a1)/2;if(d(m)<LUFT)a1=m;else a0=m}L=Math.min(L,a0)}
+ L=L>=90?90:Math.floor(L*10)/10;if(CACHE.size>400)CACHE.clear();CACHE.set(key,L);return L}
+function effAng(o){const K=C.kontext3,DG=K&&K.DG;if(DG&&DG.o===o)return DG.a;const L=lim5(o);return Math.min(L,o.ang>0?o.ang:90)}
+
+/* ---------------- Darstellung: Blatt drehen, Bogen verkürzen ---------------- */
+let BUSY=false;
+const NUM=/-?\d*\.?\d+(?:e-?\d+)?/gi;
+function ptsOf(e){const t=e.tagName.toLowerCase(),g=k=>+e.getAttribute(k)||0;
+ if(t==='line')return[[g('x1'),g('y1')],[g('x2'),g('y2')]];
+ if(t==='polygon'||t==='polyline'){const v=(e.getAttribute('points')||'').match(NUM)||[],P=[];for(let i=0;i+1<v.length;i+=2)P.push([+v[i],+v[i+1]]);return P}
+ if(t==='rect'){const x=g('x'),y=g('y'),w=g('width'),h=g('height');return[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]}
+ if(t==='circle'||t==='ellipse')return[[g('cx'),g('cy')]];
+ if(t==='path'){const d=e.getAttribute('d')||'';if(/[aAhHvVcCsSqQtT]|[a-z]/.test(d.replace(/[eE]/g,'')))return null;const v=d.match(NUM)||[],P=[];for(let i=0;i+1<v.length;i+=2)P.push([+v[i],+v[i+1]]);return P}
+ return null}
+const ARC=/^\s*M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*A\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+([01])[\s,]*([01])[\s,]*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*$/;
+function patch(s,o,a){const G=geo(o);if(!G)return s;const NS='http://www.w3.org/2000/svg';
+ const doc=new DOMParser().parseFromString(`<svg xmlns="${NS}">${s}</svg>`,'image/svg+xml');const root=doc.documentElement;if(root.querySelector('parsererror'))return s;
+ const sc=C.pv.s,H0=C.W2S(G.h0),P90=C.W2S(add(G.h0,mul(G.ld,G.R))),Pa=C.W2S(add(G.h0,mul(dirA(G,a),G.R))),Rpx=G.R*sc;
+ const L=nrm(sub(P90,H0)),th=(Math.atan2(Pa[1]-H0[1],Pa[0]-H0[0])-Math.atan2(P90[1]-H0[1],P90[0]-H0[0]))/DEG;
+ const rot=p=>{const r=th*DEG,v=sub(p,H0);return[H0[0]+v[0]*Math.cos(r)-v[1]*Math.sin(r),H0[1]+v[0]*Math.sin(r)+v[1]*Math.cos(r)]};
+ const f=v=>(+v).toFixed(2);let nB=0,nA=0;
+ for(const e of [...root.querySelectorAll('line,polygon,polyline,rect,circle,ellipse,path')]){if(e.closest('text'))continue;
+  const d=e.getAttribute('d');const m=e.tagName==='path'&&d&&d.match(ARC);
+  if(m){// Bogen: das Ende beim offenen Blatt (90°) wandert auf den Winkel a
+   const A=[+m[1],+m[2]],B=[+m[8],+m[9]],r=+m[3];if(Math.abs(r-Rpx)>Math.max(2,Rpx*.08))continue;
+   const tol=Math.max(1.5,Rpx*.08);if(Math.hypot(A[0]-H0[0],A[1]-H0[1])>Rpx*1.08)continue;
+   if(len(sub(A,P90))<tol){const q=rot(A);e.setAttribute('d',`M${f(q[0])} ${f(q[1])}A${m[3]} ${m[4]} ${m[5]} 0 ${m[7]} ${m[8]} ${m[9]}`);nA++}
+   else if(len(sub(B,P90))<tol){const q=rot(B);e.setAttribute('d',`M${m[1]} ${m[2]}A${m[3]} ${m[4]} ${m[5]} 0 ${m[7]} ${f(q[0])} ${f(q[1])}`);nA++}
+   continue}
+  if(e.hasAttribute('transform')||e.hasAttribute('data-id'))continue;
+  const P=ptsOf(e);if(!P||!P.length)continue;
+  const pr=P.map(p=>dot(sub(p,H0),L)),rd=P.map(p=>len(sub(p,H0)));
+  // Blatt (Linie/Fläche, auch Griff): ganz vor der Wandfläche, reicht weit hinaus, nicht weiter als der Radius
+  if(Math.min(...pr)>=-.03*sc&&Math.max(...pr)>=.4*Rpx&&Math.max(...rd)<=Rpx*1.08+2){e.setAttribute('transform',`rotate(${f(th)} ${f(H0[0])} ${f(H0[1])})`);e.setAttribute('data-t5blatt','');nB++}}
+ const ser=new XMLSerializer();let out='';for(const c of [...root.childNodes])out+=ser.serializeToString(c);
+ out=out.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g,'');
+ // Kennung wie früher mod/masse2 (data-m2door), Winkel für Tests
+ const mk=`<g data-m2door="${a}" data-t5ang="${a}" data-t5n="${nB},${nA}" pointer-events="none"></g>`;
+ return out+mk}
+function hook(x,w,isS){if(BUSY||!isDreh(x))return null;if(C.kontext3&&C.kontext3.blockOn&&C.kontext3.blockOn(x,w))return null;
+ const a=effAng(x);if(!(a<89.95))return null;BUSY=true;let s;try{s=C.openSym(x,w,isS)}finally{BUSY=false}if(!s)return null;
+ try{return patch(s,x,a)}catch(e){console.warn(e);return s}}
+H.start.push(()=>{const L=H.openSym;const i=L.indexOf(hook);if(i>0)L.splice(i,1);if(L[0]!==hook)L.unshift(hook);
+ // Anschlag mit 5 cm Luft: Griff/Eintippen/Winkel übernehmen (mod/kontext3 fragt C.masse2.doorLimit) und doorLim
+ const m2=C.masse2;if(m2&&!m2.t5){m2.t5={doorLimit:m2.doorLimit,doorLim:m2.doorLim};m2.doorLimit=(o,h,s)=>lim5(o,h,s);m2.doorLim=o=>isDreh(o)?effAng(o):90}});
+
+/* ---------------- Griff nach oben holen ---------------- */
+H.refresh.push(()=>{const g=document.querySelectorAll('#svg [data-k3ang], #svg [data-k3angt]');for(const e of g)if(e.parentNode)e.parentNode.appendChild(e)});
+
+
+
+/* ================= B Attikabrüstung geschlossen, mit Aufbau =================
+ Christian 21.12.2026 «Attikabrüstung offen»: oben schräg ohne Anschluss, unten Lücke, Nocken, nur dünne Linie.
+ Die Brüstung ist die Aussenwand des Geschosses darunter, soweit sie nicht unter dem Geschoss darüber liegt:
+ Schichten der Aussenwände (genau, mit Eckanschlüssen, ohne Fensterlücken) minus Grundriss des Geschosses darüber.
+ So schliesst sie immer an die Fassade an, ist rundum geschlossen und hat keine Zacke. Kern = Ortbeton (grün Kreuz),
+ Dämmung farbig, Blechabdeckung beidseitig 2 cm. Fehlt polygon-clipping (offline), bleibt die bisherige Darstellung. */
+let PC=null;(async()=>{try{const t=await (await fetch('https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js')).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);
+ PC=m.exports&&m.exports.difference?m.exports:null;if(PC&&C.M&&C.viewMode==='plan')C.renderPlan()}catch(e){PC=null}})();
+const BLECH=.02;
+function layerPolys(w){const I=C.infC.get(w.id)||C.info(w),E=C.J&&C.J.get(w.id),n=I.ly.length,out=[];
+ for(let i=0;i<n;i++){let a0=0,a1=0,b0=I.L,b1=I.L;if(E&&E[0]&&E[0].lay&&E[1]&&E[1].lay&&E[0].lay[i]&&E[1].lay[i]){a0=E[0].lay[i][0];a1=E[0].lay[i][1];b0=E[1].lay[i][0];b1=E[1].lay[i][1]}
+  out.push({i,m:I.ly[i][0],d0:I.d[i],d1:I.d[i+1],a0,a1,b0,b1,p:[C.pt(I,a0,I.d[i]),C.pt(I,b0,I.d[i]),C.pt(I,b1,I.d[i+1]),C.pt(I,a1,I.d[i+1])]})}
+ return{I,L:out}}
+const ring=P=>{const r=P.map(q=>[q[0],q[1]]);r.push([P[0][0],P[0][1]]);return r};
+const isAWall=w=>{const T=C.WT[w.type]||{};return /^AW/.test(w.type||'')||!!T.aw||(T.layers||[]).some(l=>l[0]==='daemm')};
+function pArea(R){let a=0;for(let i=0;i<R.length-1;i++)a+=R[i][0]*R[i+1][1]-R[i+1][0]*R[i][1];return a/2}
+// Spitzen/Kerben aus Rundung weg (Dreieck < 0.2 cm²), Ring bleibt geschlossen
+function clean(R){let P=R.slice(0,-1),ch=true;while(ch&&P.length>3){ch=false;for(let i=0;i<P.length;i++){const a=P[(i-1+P.length)%P.length],b=P[i],c=P[(i+1)%P.length];
+ if(Math.abs(cr(sub(b,a),sub(c,a)))<4e-5&&(len(sub(b,a))<.06||len(sub(c,b))<.06||dot(sub(b,a),sub(c,b))>0)){P.splice(i,1);ch=true;break}}}P.push(P[0]);return P}
+function pPer(R){let s=0;for(let i=0;i<R.length-1;i++)s+=Math.hypot(R[i+1][0]-R[i][0],R[i+1][1]-R[i][1]);return s}
+// Grundriss des Geschosses darüber (Wände ohne Öffnungslücken + Räume), nur Aussenringe
+function footprint(lvId){const G=[];for(const w of C.M.walls){if(w.lv!==lvId||w.ab||w.arc)continue;for(const x of layerPolys(w).L)if(Math.abs(pArea(ring(x.p)))>1e-7)G.push([ring(x.p)])}
+ for(const r of C.M.rooms)if(r.lv===lvId&&r.poly&&r.poly.length>=3)G.push([ring(r.poly)]);if(!G.length)return[];
+ const U=PC.union(...G);return U.map(P=>[P[0]])}
+function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;let res=null;
+ try{const A=C.huelle&&C.huelle.ana(),U=footprint(t.hi.id),bx=t.bx,inB=q=>q[0]>bx[0]-.8&&q[0]<bx[2]+.8&&q[1]>bx[1]-.8&&q[1]<bx[3]+.8;const pieces=[];
+  for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w.arc||!isAWall(w))continue;const {I,L}=layerPolys(w);if(!L.length)continue;
+   if(!inB(I.a)&&!inB(I.b)&&!inB(mul(add(I.a,I.b),.5)))continue;
+   // nur Aussenwände am Rand des Geschosses (eine Seite im Freien); Wandstummel unter der Terrasse sind keine Brüstung
+   if(A){let out=0,nn=0;for(const f of [.15,.3,.5,.7,.85])for(const sd of [1,-1]){const q=C.pt(I,I.L*f,sd*(I.T/2+.06)),k=A.at(q);nn++;if(k<0||!A.IN[t.li][k])out++}if(!out)continue}
+   const n=L.length,core=I.core,mine=[];
+   const cut=(P,lim)=>{if(Math.abs(pArea(ring(P)))<1e-7)return[];let G=[[ring(P)]];if(lim){const R=[C.pt(I,lim[0],-5),C.pt(I,lim[1],-5),C.pt(I,lim[1],5),C.pt(I,lim[0],5)];G=PC.intersection(G,[ring(R)])}
+    const D=U.length?PC.difference(G,...U):G,o=[];for(const Q of D){const R=Q[0],ar=Math.abs(pArea(R));if(ar<2e-4||2*ar/pPer(R)<.012)continue;/* Splitter längs der Fassade */if(!R.some(inB))continue;o.push(Q)}return o};
+   L.forEach((x,k)=>{for(const Q of cut(x.p))mine.push({m:k===core||x.m==='mauer'||x.m==='install'?'beton':x.m,P:Q})});
+   if(!mine.length)continue;pieces.push(...mine);
+   // Blechabdeckung: 2 cm über beide Flächen hinaus (Gehrung verlängert); wo das Geschoss darüber die Wand abschneidet, endet sie dort
+   const sOf=q=>dot(sub(q,I.a),I.u);let s0=1e9,s1=-1e9,f0=1e9,f1=-1e9;for(const x of mine)for(const q of x.P[0]){const v=sOf(q);s0=Math.min(s0,v);s1=Math.max(s1,v)}
+   for(const x of L)for(const q of x.p){const v=sOf(q);f0=Math.min(f0,v);f1=Math.max(f1,v)}
+   const lim=[s0>f0+.01?s0:-1e3,s1<f1-.01?s1:1e3];
+   const bl=(x,dS,dd,sA,sB)=>{const k=(dd-x.d0)/((x.d1-x.d0)||1),sa=x.a0+(x.a1-x.a0)*k,sb=x.b0+(x.b1-x.b0)*k;for(const Q of cut([C.pt(I,sA,dS),C.pt(I,sB,dS),C.pt(I,sb,dd),C.pt(I,sa,dd)],lim))pieces.push({m:'blech',P:Q})};
+   bl(L[0],L[0].d0,L[0].d0+BLECH,L[0].a0,L[0].b0);bl(L[n-1],L[n-1].d1,L[n-1].d1-BLECH,L[n-1].a1,L[n-1].b1)}
+  if(pieces.length){const O=PC.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
+ t._t5bru=res;return res}
+const PSs=R=>R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
+function bruPlan(t,col){if(!t||!t.s||t.s.rand!=='bruestung')return null;const g=bruGeo(t);if(!g)return null;const isS=col!=='#111';let o='<g data-t5bru="1" pointer-events="none">';
+ for(const x of g.pieces){const f=x.m==='blech'?'#fff':C.fillOf(x.m),d=x.P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');
+  o+=`<path d="${d}" fill="${f}" fill-rule="evenodd" stroke="${x.m==='blech'?col:'none'}" stroke-width="${C.lw(.13)}"/>`}
+ // Schichtgrenzen dünn, Umriss kräftig (geschnitten wie eine Wand)
+ for(const x of g.pieces)if(x.m!=='blech'){const d=x.P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');o+=`<path d="${d}" fill="none" stroke="${isS?col:'#111'}" stroke-width="${C.lw(.1)}" stroke-opacity=".6"/>`}
+ for(const P of g.outline){const d=P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');o+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${C.lw(.35)}" stroke-linejoin="miter" data-t5bru="umriss"/>`}
+ return o+'</g>'}
+
+C.tuer5={get busy(){return BUSY},lim5,effAng,geo,patch,bruGeo,bruPlan,get PC(){return PC}};

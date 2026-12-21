@@ -117,5 +117,6 @@ import './decken.js';// mod:decken Geschossdecken wie Ingenieurplan: Statusleist
 import './handauto.js';// mod:handauto automatische Bauteile von Hand: Brüstungshöhe der Terrasse per Griff im Schnitt/in der Fassade, Rechtsklick zurück auf automatisch
 import './luftbild.js';// mod:luftbild Luftbild swisstopo (SWISSIMAGE) unter Situation/Grundriss, Knopf in der Statusleiste; Bäume der Umgebung (BAFU Lebensraumkarte) im 3D und in der Situation
 import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsklick Wand/Grenze «Als Projektnorden»: Modell, Parzelle, Unterlagen drehen gemeinsam, LV95 bleibt
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './raum5.js';// mod:raum5 Raumflächen genau aus den Wänden (auch schräg, T-Stösse, Lücke < 5 cm), ein Raum je Feld, Namen bleiben, verrissene Räume beim Laden bereinigt
+import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Bogen gleicher Winkel, Griff gross; Attikabrüstung geschlossen
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

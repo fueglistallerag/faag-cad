@@ -215,7 +215,7 @@ function doorLimit(o,hinge,swing){const G=doorGeo(o,hinge,swing);if(!G)return 90
 const doorLim=o=>{try{return isDreh(o)?Math.min(doorLimit(o),o.ang>0?o.ang:90):90}catch(_){return 90}};// mod:kontext3 Winkel von Hand (o.ang)
 const angOk=o=>o.ang>0&&o.ang<=doorLimit(o)+.5;// mod:kontext3 bewusst gesetzter Winkel bis zum Anschlag: keine Warnung
 let DGUARD=false;
-H.openSym.unshift((x,w,isS)=>{if(DGUARD||!isDreh(x)||(C.kontext3&&C.kontext3.blockOn(x,w)))return null;/* mod:kontext3 Blockrahmen zeichnet den Winkel selbst */const a=doorLim(x);if(a>=89.5)return null;DGUARD=true;let s;try{s=C.openSym(x,w,isS)}finally{DGUARD=false}
+H.openSym.unshift((x,w,isS)=>{if(DGUARD||(C.tuer5&&C.tuer5.busy)/* mod:tuer5 zeichnet Blatt und Bogen selbst */||!isDreh(x)||(C.kontext3&&C.kontext3.blockOn(x,w)))return null;/* mod:kontext3 Blockrahmen zeichnet den Winkel selbst */const a=doorLim(x);if(a>=89.5)return null;DGUARD=true;let s;try{s=C.openSym(x,w,isS)}finally{DGUARD=false}
  if(!s)return null;try{return doorPatch(s,x,a)}catch(e){console.warn(e);return s}});
 function doorPatch(s,x,a){const G=doorGeo(x);if(!G)return s;const NS='http://www.w3.org/2000/svg';const doc=new DOMParser().parseFromString(`<svg xmlns="${NS}">${s}</svg>`,'image/svg+xml');const root=doc.documentElement;
  const sc=C.pv.s,H0=C.W2S(G.h0),Rpx=G.R*sc;
