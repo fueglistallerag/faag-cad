@@ -106,3 +106,5 @@ import './kontext3.js';// mod:kontext3 Minileiste am Element (MV CO RO MM OF AR 
 import './terrasse3.js';// mod:terrasse3 Brüstung bis Fassade, NÜ gestrichelt, Entwässerung Einlauf/Speier/NÜ (Rechtsklick), Gefällepfeil mit Griffen, Loggia/Terrasse, «AK Dach» frei
 import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe im Plan, Apparate rücken mit), Apparate an der Wandflucht, Küche: Hochschrank sichtbar, Module ziehen, Masskette quer, Winkelfang für Linie/Decke/Treppe
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './ausschnitt.js';// mod:ausschnitt Geometerplan: Projekt auf die Parzelle (geo.admin.ch oder Nummer im Plan), Ausschnitt Parzelle + 50 m mit Griffen, Rest ausgeblendet
+import './bauzone.js';// mod:bauzone Zone der Parzelle aus der Nutzungsplanung AG (geodienste.ch) → BNO je Gemeinde (Villmergen neu), Grenzabstandslinie, Gewässerraum/Uferschutz, Hochwasserzone

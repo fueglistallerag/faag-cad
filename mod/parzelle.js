@@ -62,7 +62,7 @@ function parzAus(j){const out=[];for(const r of (j&&j.results)||[]){if(r.layerBo
   out.push({nr:String(a.number??a.nummer??a.parcel_number??a.label??'').trim(),egrid:String(a.egris_egrid??a.egrid??'').trim().toUpperCase(),bfs:String(a.bfsnr??a.bfs_nr??a.bfs??'').trim(),gem:String(a.gemeinde??a.municipality??a.gemname??'').trim(),ring:ringOf(r.geometry)})}
  return out.filter(o=>o.ring)}
 const tok=(s,t)=>new RegExp('(^|[^0-9a-z])'+String(t).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^0-9a-z])').test(String(s).toLowerCase());
-async function finden(p){const nr=nrOf(p),eg=egOf(p),gem=gemName(p.gemeinde),bfs=String(p.bfs||'').trim(),V=[];
+async function finden(p){const nr=nrOf(p),eg=egOf(p),gem=gemName(p.gemeinde),bfs=String(p.bfs||'').trim(),V=[];let egAnders='';
  if(eg)V.push({q:eg,eg:true});if(nr)V.push({q:(gem?gem+' ':'')+nr});let gefunden=false;
  for(const v of V){const j=await getJ(`${API}/api/SearchServer?searchText=${encodeURIComponent(v.q)}&type=locations&origins=parcel&sr=2056&limit=10&lang=de`);
   const R=((j&&j.results)||[]).map(r=>r.attrs||{}).filter(a=>!a.origin||a.origin==='parcel').map(a=>{const lab=strip(a.label),det=String(a.detail||'');let s=0;
@@ -71,10 +71,10 @@ async function finden(p){const nr=nrOf(p),eg=egOf(p),gem=gemName(p.gemeinde),bfs
   for(const c of R.slice(0,4)){let E=num(c.a.y),N=num(c.a.x);if(E==null||N==null)continue;if(E<N)[E,N]=[N,E];if(!inCH(E,N))continue;gefunden=true;
    const L=parzAus(await getJ(ptUrl('ch.kantone.cadastralwebmap-farbe',E,N,true)));
    const par=L.find(o=>v.eg?(!o.egrid||o.egrid===eg):(!o.nr||o.nr===nr))||null;if(!par)continue;
-   if(v.eg&&nr&&par.nr&&par.nr!==nr)continue;// EGRID gehört zu einer anderen Nummer: Nummer gilt
+   if(v.eg&&nr&&par.nr&&par.nr!==nr){egAnders=par.nr;continue}// EGRID gehört zu einer anderen Nummer: Nummer gilt, Hinweis
    if(!par.nr)par.nr=nr;if(!par.egrid&&v.eg)par.egrid=eg;if(!par.gem)par.gem=gem;if(!par.bfs)par.bfs=bfs;
-   return{par,label:c.lab}}}
- return{par:null,gefunden}}
+   return{par,label:c.lab,egAnders}}}
+ return{par:null,gefunden,egAnders}}
 function fail(t){ST.busy=false;ST.fehl=true;ST.msg=t;C.say(t);props();if(C.ul3&&C.ul3.startZeigen)C.ul3.startZeigen();return t}
 async function suchen(auto){const p=pk();ausServer();const nr=nrOf(p),eg=egOf(p);
  if(!nr&&!eg)return fail('Parzellennummer fehlt – sie kommt aus BAUZENTRO (im Prototyp: Projektdaten › «im Prototyp bearbeiten»).');
@@ -88,10 +88,10 @@ async function suchen(auto){const p=pk();ausServer();const nr=nrOf(p),eg=egOf(p)
   for(const x of (gj&&gj.results)||[]){if(x.layerBodId&&!/gemeinde/.test(x.layerBodId))continue;const a=x.attributes||x.properties||{},b=a.bfs_nummer??a.gde_nr??a.bfsnr??x.featureId??x.id;if(b!=null&&/^\d{1,4}$/.test(String(b).trim())){bfsNeu=String(b).trim();gemNeu=String(a.gemname??a.name??'').trim();break}}}catch(e){}
  if(lauf!==ST.lauf)return'';ST.busy=false;
  if(!r.par.bfs)r.par.bfs=bfsNeu;if(!r.par.gem)r.par.gem=gemNeu;
- return uebernehmen(r.par,r.label)}
+ return uebernehmen(r.par,r.label,r.egAnders?{eg,nr:r.egAnders}:null)}
 
 /* ================= Übernehmen: Parzelle = Basis ================= */
-function uebernehmen(par,label){const g=G(),R=par.ring.slice();if(area(R)<0)R.reverse();const cLV=mitte(R),fl=Math.abs(area(R));
+function uebernehmen(par,label,egw){const g=G(),R=par.ring.slice();if(area(R)<0)R.reverse();const cLV=mitte(R),fl=Math.abs(area(R));
  const vorher=g.parzQ,anders=vorher&&(vorher.nr!==par.nr||(vorher.egrid&&par.egrid&&vorher.egrid!==par.egrid));
  const fremd=!vorher&&g.parz.length>2&&g.o&&len(sub(toLV(mitte(g.parz)),cLV))>3;
  if(anders||fremd){// andere Parzelle: automatische Umgebung der alten Lage weg, sie kommt neu
@@ -101,12 +101,12 @@ function uebernehmen(par,label){const g=G(),R=par.ring.slice();if(area(R)<0)R.re
  else{const d=len(sub(toLV(bc),cLV));if(d>25){const n=sub(cLV,RT(bc,g.rot||0));C.geo.set({E:n[0],N:n[1]});lage=`Projekt um ${Math.round(d)} m auf die Parzelle verlegt`}}
  const p=pk();// erst nach C.geo.set: pkGet() legt M.plankopf neu an
  const P=R.map(toLoc);const same=g.parz.length===P.length;g.parz=P;if(!same||!g.edges||g.edges.length!==P.length)g.edges=P.map(()=>({t:'n'}));
- g.nr=par.nr;g.parzLV=R.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)]);g.parzQ={nr:par.nr,egrid:par.egrid,bfs:par.bfs,gem:par.gem,fl:Math.round(fl),am:heute(),label:label||''};
+ g.nr=par.nr;g.parzLV=R.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)]);g.parzQ={nr:par.nr,egrid:par.egrid,bfs:par.bfs,gem:par.gem,fl:Math.round(fl),am:heute(),label:label||''};if(egw)g.parzQ.egw=egw;// EGRID der Projektdaten gehört zu einer anderen Parzelle
  for(const [k,v] of [['parzelle',par.nr],['egrid',par.egrid],['bfs',par.bfs],['gemeinde',par.gem]]){if(v&&!String(p[k]||'').trim())p[k]=String(v)}
  for(const [k,v] of [['egrid',par.egrid],['bfs',par.bfs]])if(v&&String(p[k]||'').trim().toUpperCase()!==String(v).toUpperCase())p[k]=String(v);// gefunden über Gemeinde + Nummer: EGRID/BFS der Fundstelle gelten
  p.parzq=keyOf(p);const ak=adrKey(p);if(ak)p.geoq=ak;// Adresse nur noch Suchhilfe
  C.commit();
- let t=`Parzelle ${par.nr}${par.gem?' '+par.gem:''} aus der amtlichen Vermessung (geo.admin.ch): ${Math.round(fl)} m²${par.egrid?', EGRID '+par.egrid:''}${par.bfs?', BFS '+par.bfs:''}.`+(lage?' '+lage+'.':'');
+ let t=`Parzelle ${par.nr}${par.gem?' '+par.gem:''} aus der amtlichen Vermessung (geo.admin.ch): ${Math.round(fl)} m²${par.egrid?', EGRID '+par.egrid:''}${par.bfs?', BFS '+par.bfs:''}.`+(lage?' '+lage+'.':'')+(egw?` Achtung: das EGRID der Projektdaten (${egw.eg}) gehört zu Parzelle ${egw.nr} – Parzellennummer und EGRID in BAUZENTRO prüfen.`:'');
  for(const f of H.geoGefunden||[])try{const x=f({E:cLV[0],N:cLV[1],parzNeu:true});if(x)t+=' '+x}catch(e){console.warn(e)}// mod:umgebung: Gebäude ins Baufeld, Umgebung laden
  ST.msg=t+' Umgebung und Gelände werden geladen.';C.say(ST.msg);props();if(C.georef&&C.georef.dlgDraw)C.georef.dlgDraw();if(C.ul3&&C.ul3.startZeigen)C.ul3.startZeigen();return ST.msg}
 
@@ -222,7 +222,7 @@ function boxHtml(){if(C.viewMode!=='sit')return'';const g=G(),p=pk(),q=g.parzQ,n
  const kopf=q?`Parzelle ${esc(q.nr)}${q.gem?' · '+esc(q.gem):''}${q.bfs?' (BFS '+esc(q.bfs)+')':''} · ${esc(q.fl)} m²${q.egrid?' · EGRID '+esc(q.egrid):''} · geo.admin.ch, ${esc(q.am)}`:
   nr?`Parzelle ${esc(nr)}${gemName(p.gemeinde)?' · '+esc(gemName(p.gemeinde)):''} – ${ST.busy?'wird gesucht …':'noch nicht geladen'}`:'Parzellennummer fehlt – sie kommt aus BAUZENTRO (im Prototyp: Projektdaten).';
  return`<div data-pzbox="1"><p class="ttl" style="margin-top:10px">Parzelle (amtliche Vermessung)</p><p class="sub" data-pzkopf="1">${kopf}</p>${ST.msg&&!ST.busy?`<p class="sub" data-pzmsg="1">${esc(ST.msg)}</p>`:''}
- ${q?`<p class="sub" data-pzfehlt="1">${esc(FEHLT)}</p>`:''}${d?`<p class="sub" data-pzdeck="1" style="color:${d.warn||d.weit?'#b45309':'#2f7a3a'}">${esc(d.t)}</p>`:''}
+ ${q&&q.egw?`<p class="sub" data-pzegw="1" style="color:#b45309">Das EGRID aus den Projektdaten (${esc(q.egw.eg)}) gehört zu Parzelle ${esc(q.egw.nr)}, nicht zu ${esc(q.nr)}. In BAUZENTRO prüfen, welche gilt.</p>`:''}${q?`<p class="sub" data-pzfehlt="1">${esc(FEHLT)}</p>`:''}${d?`<p class="sub" data-pzdeck="1" style="color:${d.warn||d.weit?'#b45309':'#2f7a3a'}">${esc(d.t)}</p>`:''}
  ${X?`<label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pz="hoehen" ${X.on?'checked':''}> Geometer-Höhen: ${X.pts.length} Punkte${X.nk?', '+X.nk+' Höhenlinien':''} aus «${esc(X.src)}»</label>`:''}
  <div class="btns">${nr||egOf(p)?`<button class="ib" data-pz="suchen"${ST.busy?' disabled':''}>${q?'Parzelle neu laden':'Parzelle laden'}</button>`:'<button class="ib" data-pz="pk">Projektdaten</button>'}<button class="ib" data-pz="geometer" title="Geometerplan (DXF/DWG in LV95): Bodenbedeckung, Einzelobjekte, Höhenkoten">Geometerplan laden</button></div></div>`}
 function props(){if(C.viewMode!=='sit')return;const b=$('[data-pzbox]');if(b)b.outerHTML=boxHtml();else C.renderProps&&C.renderProps()}
@@ -238,7 +238,7 @@ function startLi(geo,adr){const p=pk(),nr=nrOf(p),q=G().parzQ,gem=gemName(p.geme
 <small>Ohne Parzellennummer: Lage / Adresse als Suchhilfe</small><div class="r"><input id="ul3adr" type="text" placeholder="Musterstrasse 5, 1234 Musterhausen" value="${esc(adr)}"><button type="button" data-ul3s="adr">Laden</button></div></li>`}
 
 /* ================= Prüfung, Register, Befehle ================= */
-H.checks.push(()=>{const out=[],d=deckung(),g=G();if(d&&d.warn)out.push(['w',`Die Parzelle aus geo.admin.ch und der Geometerplan liegen bis ${f2(d.mx)} m auseinander. Geometerplan prüfen (Massstab, Koordinatensystem) – sonst stimmen Grenzabstände nicht.`,null]);
+H.checks.push(()=>{const out=[],d=deckung(),g=G();if(g.parzQ&&g.parzQ.egw)out.push(['w',`Projektdaten: Parzelle ${g.parzQ.nr}, aber das EGRID ${g.parzQ.egw.eg} gehört zu Parzelle ${g.parzQ.egw.nr}. In BAUZENTRO prüfen.`,null,'geo.admin.ch']);if(d&&d.warn)out.push(['w',`Die Parzelle aus geo.admin.ch und der Geometerplan liegen bis ${f2(d.mx)} m auseinander. Geometerplan prüfen (Massstab, Koordinatensystem) – sonst stimmen Grenzabstände nicht.`,null]);
  if(d&&d.weit)out.push(['w','Der Geometerplan zeigt nicht die Parzelle aus den Projektdaten (anderer Ausschnitt oder anderes Koordinatensystem).',null]);
  if(g.geoPkt&&g.geoPkt.on&&g.geoPkt.dz!=null&&g.geoPkt.dz>1)out.push(['w',`Die Höhen im Geometerplan liegen im Mittel ${f2(g.geoPkt.dz)} m neben dem Geländemodell swissALTI3D – Höhensystem prüfen (LN02/LHN95).`,null]);
  const p=pk();if(!g.parzQ&&nrOf(p)&&ST.fehl)out.push(['i',`Parzelle ${nrOf(p)} wurde bei geo.admin.ch nicht gefunden – Gemeinde und Nummer in den Projektdaten prüfen.`,null]);return out});
