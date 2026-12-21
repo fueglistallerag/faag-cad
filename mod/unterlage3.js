@@ -434,7 +434,11 @@ const CSS=`#ul3prog{position:absolute;left:calc(50% - 230px);top:14px;width:460p
 document.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);
 H.planUnder.push(under);
 let SZQ=false;H.planDraw.push(()=>{if(!SZQ){SZQ=true;queueMicrotask(()=>{SZQ=false;startZeigen()})}return baulSvg()+modeSvg()});
-H.refresh.push(()=>{startZeigen();if(MODE)hint()});
+H.refresh.push(()=>{startZeigen();if(MODE)hint();geoNach()});
+// Georeferenz geändert (Adresse, Nullpunkt, Drehung): Geometerpläne in LV95 wandern mit (Christian 21.12.2026: «Ortsangabe und Geometerplan decken sich nicht»)
+let GEOSIG=null;function geoNach(){if(!geoOk())return;const g=G();if(!g||!g.o)return;const sg=g.o[0].toFixed(3)+'|'+g.o[1].toFixed(3)+'|'+(g.rot||0);if(sg===GEOSIG)return;const erst=GEOSIG===null;GEOSIG=sg;
+ let n=0;for(const x of alle())if(x.g3&&x.g3.lv95){const t0=x.t&&x.t.slice(),r0=x.r;geoPlace(x);if(!t0||Math.abs(t0[0]-x.t[0])>1e-4||Math.abs(t0[1]-x.t[1])>1e-4||Math.abs(r0-x.r)>1e-9)n++}
+ if(n&&!erst){C.say('Geometerplan an die neue Georeferenz angepasst.');C.renderPlan&&C.renderPlan()}else if(n&&C.renderPlan)C.renderPlan()}
 H.start.push(()=>{setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,200)))(()=>nachladen())},150);setTimeout(startZeigen,0)});
 H.commands.push(s=>{
  if(/^(an linie ausrichten|ausrichten an linie|projekt ausrichten|norden ausrichten)$/.test(s)){const u=alle().find(x=>x.g3&&x.vis)||null;modus('linie',u);return MT.linie[0]+'.'}

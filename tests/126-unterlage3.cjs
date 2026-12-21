@@ -31,6 +31,10 @@ const FX=f=>path.join(__dirname,'fixtures',f);
  // Parzellenmitte liegt im Modell bei 0/0, Ecke der Parzelle lagerichtig
  const ecke=await ev(c=>{const u=UNTERLAGE.cur(),E=[c[0]+15*Math.cos(c[2])+12*Math.sin(c[2]),c[1]+15*Math.sin(c[2])-12*Math.cos(c[2])],f=[E[0]-u.g3.o[0],E[1]-u.g3.o[1]];return{m:UNTERLAGE.F2M(u,f),loc:CAD.geo.toLoc(E)}},[GEN.C0[0],GEN.C0[1],GEN.A]);
  ok(Math.hypot(ecke.m[0]-ecke.loc[0],ecke.m[1]-ecke.loc[1])<.01,'Grenzpunkt liegt genau auf seiner LV95-Koordinate');
+ // Georeferenz nachträglich ändern (z. B. Adresse): Geometerplan wandert mit
+ const ecke2=await ev(c=>{CAD.geo.set({E:CAD.geo.E+37.5,N:CAD.geo.N-12.25});CAD.refresh();const u=UNTERLAGE.cur(),E=[c[0]+15*Math.cos(c[2])+12*Math.sin(c[2]),c[1]+15*Math.sin(c[2])-12*Math.cos(c[2])],f=[E[0]-u.g3.o[0],E[1]-u.g3.o[1]];return{m:UNTERLAGE.F2M(u,f),loc:CAD.geo.toLoc(E)}},[GEN.C0[0],GEN.C0[1],GEN.A]);
+ ok(Math.hypot(ecke2.m[0]-ecke2.loc[0],ecke2.m[1]-ecke2.loc[1])<.01,'nach Änderung der Georeferenz liegt der Grenzpunkt wieder auf seiner Koordinate');
+ await ev(()=>{CAD.geo.set({E:CAD.geo.E-37.5,N:CAD.geo.N+12.25});CAD.refresh()});
  await p.waitForFunction(()=>!!document.querySelector('#svg image[data-ul3]'),null,{timeout:10000});ok(await bildDa(),'Geometerplan gezeichnet (Bild in Bildschirmauflösung)');
  ok(/Geometerplan/.test(await p.textContent('#ulp'))&&/Gebäude/.test(await p.textContent('#ulp'))&&/Parzellengrenze/.test(await p.textContent('#ulp')),'Feld links: Geometerplan mit Arten statt «nicht zugeordnet»');
  ok(!await p.$('#ulp [data-u="erk"]'),'kein «Wände erkennen» beim Geometerplan');
