@@ -8,6 +8,7 @@
 // 3. Liste «Fensterpositionen» (C.listen.LISTS.fensterpos): Tabelle auf dem Blatt; als CSV/Excel mit Spaltennamen, die
 //    BAUZENTRO › Ausmass › «Bauteilliste einlesen» kennt.
 // 4. Knopf «Fensterplan», Befehl «fensterplan»: legt das Blatt an, wählt das Format, setzt Liste und Ansichten. Alles bleibt live.
+// 5. Knopf «Fenster fürs Devis»: Datei mit Typen und Ansichten für BAUZENTRO (je Typ eine Position in Stück mit Bild).
 // Gezeichnet wird nur, was im Modell steht: im Umbau nur die neuen Fenster, kein Abbruch, keine Annahme bei leeren Feldern.
 const C=window.CAD,H=C.HOOKS;
 H.vpx=H.vpx||[];H.view=H.view||[];
@@ -79,7 +80,8 @@ function raster(br){const Z=positionen().map(p=>{const z=zeilen(p),k=kopfZeilen(
  for(const c of Z){if(!r||r.b+c.b>mm(br)){r={L:[],b:0};R.push(r)}r.L.push(c);r.b+=c.b}
  let y=0;for(const r of R){r.o=Math.max(...r.L.map(c=>c.p.d.sill+c.p.d.o.h+c.p.d.skh+mm(5+c.k.length*4)));r.u=mm(9+Math.max(...r.L.map(c=>c.z.length))*3.1);y-=r.o;r.y=y;y-=r.u+mm(5);let x=0;for(const c of r.L){c.x=x;x+=c.b}}
  return{R,b:Math.max(1,...R.map(r=>r.b)),h:Math.max(1,-y)}}
-function mass(a,b,t,quer){const A=C.W2S(a),B=C.W2S(b),k=C.T(.9),st=q=>line([[q[0]-k,q[1]+k],[q[0]+k,q[1]-k]],.25),c=[(A[0]+B[0])/2,(A[1]+B[1])/2],o=C.T(.8);
+function mass(a,b,t,quer){return massS(C.W2S(a),C.W2S(b),t,quer)}
+function massS(A,B,t,quer){const k=C.T(.9),st=q=>line([[q[0]-k,q[1]+k],[q[0]+k,q[1]-k]],.25),c=[(A[0]+B[0])/2,(A[1]+B[1])/2],o=C.T(.8);
  const tx=quer?`<text transform="translate(${f1(c[0]-o)},${f1(c[1])}) rotate(-90)" text-anchor="middle" font-size="${f1(C.T(2))}" font-family="${C.FONT}">${t}</text>`:txt([c[0],c[1]-o],t,2,' text-anchor="middle"');
  return line([A,B],.13)+st(A)+st(B)+tx}
 function drawTyp(br){const G=raster(br);let s='';
@@ -160,6 +162,35 @@ function plan(){if(!fenster().length)return'Im Modell sind noch keine Fenster.';
  C.M.curSheet=S.id;C.LSEL=null;C.commit();if(C.LPV)C.LPV.fit=false;setView('layout');C.renderProps();C.pbUI&&C.pbUI();
  const n=fenster().length,m=positionen().length;
  return`Fensterplan ${S.nr} ${S.fmt}: ${n} Fenster in ${m} Typen, mit Liste, Ansichten und 3D je Geschoss.`+(nurBestand()?'':C.M.open.some(o=>brauchbar(o)&&o.ph==='b')?' Bestehende Fenster sind nicht drauf, nur die neuen.':'')+(gross?' Es hat nicht alles auf A0 Platz: Geschosse auf ein zweites Blatt ziehen.':hand?' Deine Anordnung bleibt.':' Alles lässt sich verschieben und bleibt mit dem Modell verbunden.')}
-C.fensterplan={plan:()=>C.say(plan()),positionen,fenster,felder,liste:zeilenListe};
+/* ================= 5. Fürs Devis: Datei für BAUZENTRO ================= */
+// Je Typ eine Position in Stück mit Bild (Christian 21.12.2026). Gegenstück: BAUZENTRO src/lib/cad-fenster.ts (Format 1),
+// Ausschreibung Fenster › «Fenster aus CAD». Leere Angaben bleiben leer. Das Bild ist 1:50 bei 300 dpi, die Auflösung steht im PNG.
+const DPI=300;
+function ansichtSvg(p){const alt=C.scale;C.scale=50;try{const d=p.d,k=C.T(1)*1000/50,B=d.o.w,Hh=d.o.h,sk=d.sk?d.skh:0,l=C.T(8),r=C.T(2),o=C.T(2),u=C.T(7),W=B*k+l+r,Z=(Hh+sk)*k+o+u,P=(a,z)=>[l+a*k,Z-u-z*k];
+ let s=bild(d,P,.35);if(sk)s+=poly([P(0,Hh),P(B,Hh),P(B,Hh+sk),P(0,Hh+sk)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
+ const y=C.T(4);s+=massS([l-y,Z-u],[l-y,Z-u-Hh*k],C.fmD(Hh),true)+massS([l,Z-u+C.T(5)],[l+B*k,Z-u+C.T(5)],C.fmD(B));
+ const px=q=>Math.max(1,Math.round(q/C.T(1)/25.4*DPI)),w=px(W),h=px(Z);
+ return{w,h,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${f1(W)} ${f1(Z)}"><rect width="100%" height="100%" fill="#fff"/>${s}</svg>`}}finally{C.scale=alt}}
+const crc=b=>{let c=~0;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c>>>1^(c&1?0xEDB88320:0)}return~c>>>0};
+// Auflösung ins PNG (pHYs nach IHDR), damit die Ansicht im Devis im Massstab steht
+function mitDpi(b){const c=new Uint8Array(21),v=new DataView(c.buffer),m=Math.round(DPI/.0254);v.setUint32(0,9);c.set([112,72,89,115],4);v.setUint32(8,m);v.setUint32(12,m);c[16]=1;v.setUint32(17,crc(c.subarray(4,17)));
+ const o=new Uint8Array(b.length+21);o.set(b.subarray(0,33));o.set(c,33);o.set(b.subarray(33),54);return o}
+async function ansichtPngTyp(p){const {w,h,svg}=ansichtSvg(p),im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
+ const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+ const bl=await new Promise(q=>c.toBlob(q,'image/png'));if(!bl)throw new Error('Die Ansicht liess sich nicht zeichnen.');
+ const b=mitDpi(new Uint8Array(await bl.arrayBuffer()));let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return'data:image/png;base64,'+btoa(t)}
+async function devisDaten(){const g=C.pkGet(),typen=[];
+ for(const p of positionen()){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.get(x.lv)||0)+1);
+  typen.push({nr:p.nr,typ:artText(d),anzahl:p.L.length,breite:r3(d.o.w),hoehe:r3(d.o.h),bruestung:r3(d.sill),material:String(d.mat||''),glas:String(d.glas||''),sonnenschutz:d.sk?(d.sk==='roll'?'Rollladen':'Raffstoren')+', Kasten '+Math.round(d.skh*100)+' cm':'',absturz:String(d.o.bsk||''),uw:String(d.o.uw??''),
+   geschosse:[...by].map(([lv,anzahl])=>({name:lvN(lv),anzahl})),bild:await ansichtPngTyp(p)})}
+ return{format:'bauzentro-fenster',version:1,projekt:{nummer:String(g.projnr||''),name:String(g.projekt||'')},typen}}
+async function devis(){if(!fenster().length){C.say('Im Modell sind noch keine Fenster.');return}
+ try{const D=await devisDaten(),nr=D.projekt.nummer.replace(/[^\w-]+/g,'_');
+  if(await C.dl((nr?nr+'_':'')+'fenster-devis.json',JSON.stringify(D),'application/json'))C.say(`${D.typen.reduce((s,t)=>s+t.anzahl,0)} Fenster in ${D.typen.length} Typen gespeichert. In BAUZENTRO bei der Ausschreibung Fenster (BKP 221) auf «Fenster aus CAD» klicken und die Datei wählen.`)}
+ catch(e){C.say('Fenster fürs Devis: '+esc(e&&e.message||e))}}
+
+C.fensterplan={plan:()=>C.say(plan()),positionen,fenster,felder,liste:zeilenListe,devis,devisDaten};
+H.commands.unshift(s=>/^(fenster (fürs|ins|für das) devis|fensterdevis)$/.test(s)?(devis(),'Fenster fürs Devis werden gezeichnet …'):null);
+if(C.RB)C.RB.extra.push(()=>({tab:'Ausgabe',group:'Pläne',icon:'<rect x="3" y="4" width="10" height="9"/><path d="M8 4v9M16 6h5M16 10h5M3 17h18M3 20h12"/>',label:'Fenster fürs Devis',title:'Fenster fürs Devis: je Fenstertyp Masse, Nummern, Stückzahl und Ansicht als Datei für BAUZENTRO',run(){devis()}}));
 H.commands.unshift(s=>/^(fenster ?plan|fensterplan (erstellen|machen))$/.test(s)?plan():null);
 if(C.RB)C.RB.extra.push(()=>({tab:'Ausgabe',group:'Pläne',icon:'<rect x="3" y="4" width="18" height="16"/><path d="M6 7h5v6H6zM8.5 7v6M14 7h4v6h-4zM6 16h7"/>',label:'Fensterplan',title:'Fensterplan für den Fensterbauer: Liste, Ansicht je Typ und nur die Fenster im 3D, fertig auf einem Planblatt',run(){C.say(plan())},on:()=>{const S=C.viewMode==='layout'&&C.shCur&&C.shCur();return!!(S&&S.fenplan)}}));
