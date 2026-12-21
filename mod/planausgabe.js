@@ -120,7 +120,7 @@ function openForm(d,w){let f=$('#paForm');if(!f){f=document.createElement('div')
  <label>Grund<select id="paG">${gr.map(g=>`<option${w&&w.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label>
  <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="paA" ${!w||w.aufg?'checked':''} style="width:auto">Als Aufgabe erfassen (offen bis erledigt)</label>
  <div class="btns"><button class="ib" id="paOk">Speichern</button>${w?'<button class="ib rot" id="paDel">Löschen</button>':''}<button class="ib" id="paNo">Abbrechen</button></div></div>`;
- f.style.display='flex';setTimeout(()=>$('#paT').focus(),30);
+ f.style.display='flex';$('#paT').focus();
  const zu=()=>{f.style.display='none';DR=null;C.renderPlan()};
  $('#paNo').onclick=zu;$('#paT').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('#paOk').click();if(e.key==='Escape')zu()};
  if(w)$('#paDel').onclick=()=>{zu();C.say(wDel(w.id))};

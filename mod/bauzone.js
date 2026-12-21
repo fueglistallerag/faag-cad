@@ -37,7 +37,7 @@ BNO.villmergen={gemeinde:'Villmergen',bfs:4080,par:'BNO Villmergen § 7',azpar:'
  WAI:{name:'Wohn- und Arbeitszone I',az:.5,fassadenhoehe:8.5,gesamthoehe:11.5,ga_klein:4},
  WAII:{name:'Wohn- und Arbeitszone II',az:.8,fassadenhoehe:11.5,gesamthoehe:14.5,ga_klein:5}}};
 const GBNO_V={g:'Villmergen',s:'BNO genehmigt 28.09.2022, Stand 26.06.2026 (§ 7)',z:{D:{n:'Dorfzone',gak:5,gag:5},Z:{n:'Zentrumszone',fh:12,gh:15,gak:5,gag:5},
- WI:{n:'Wohnzone I',fh:8.5,gh:11.5,gak:4,gag:4},WII:{n:'Wohnzone II',fh:11.5,gh:14.5,gak:5,gag:5},WAI:{n:'Wohn- und Arbeitszone I',fh:8.5,gh:11.5,gak:4,gag:4},WAII:{n:'Wohn- und Arbeitszone II',fh:11.5,gh:14.5,gak:5,gag:5}}};
+ WI:{n:'Wohnzone I',fh:8.5,fhAt:3,fhAtQ:'BNO Villmergen § 7 Fussnote *',gh:11.5,gak:4,gag:4},WII:{n:'Wohnzone II',fh:11.5,fhAt:3,fhAtQ:'BNO Villmergen § 7 Fussnote *',gh:14.5,gak:5,gag:5},WAI:{n:'Wohn- und Arbeitszone I',fh:8.5,fhAt:3,fhAtQ:'BNO Villmergen § 7 Fussnote *',gh:11.5,gak:4,gag:4},WAII:{n:'Wohn- und Arbeitszone II',fh:11.5,fhAt:3,fhAtQ:'BNO Villmergen § 7 Fussnote *',gh:14.5,gak:5,gag:5}}};
 function gbno(){const B=C.GEL&&C.GEL.BNO;if(B&&!B['4080_villmergen'])B['4080_villmergen']=GBNO_V;return B||{}}
 gbno();H.start.push(gbno);
 const PK={4039:'remetschwil_neu',4062:'berikon',4075:'rudolfstetten',4080:'villmergen',4081:'widen'};

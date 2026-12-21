@@ -61,6 +61,27 @@ function envLV(b){const C4=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map
 // (ohne footHull: läuft nach jedem Neuzeichnen und darf nichts kosten)
 function lageKey(){const g=G();if(!g.o)return null;const c=toLV(g.parz.length>2?cen(g.parz):[0,0]);return Math.round(c[0]/20)+'|'+Math.round(c[1]/20)}
 
+const AVW='https://geodienste.ch/db/av_0/deu';
+const avUrl=(t,b)=>`${AVW}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms:${t}&BBOX=${b.map(v=>v.toFixed(1)).join(',')},urn:ogc:def:crs:EPSG::2056&SRSNAME=urn:ogc:def:crs:EPSG::2056&OUTPUTFORMAT=geojson&COUNT=3000`;
+/* eigener Abruf (nicht über georef.getJ: dessen JSONP-Ausweichweg darf nicht wegen geodienste.ch umschalten) */
+async function avJ(url){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(tm)}}
+async function avLaden(env){const out={parz:[],geb:[],teil:[],txt:[],gp:[],lnr:{},q:''};const [jr,jl,js,jo,jn,jg,jh,jc,jb]=await Promise.all(['RESF','LCSF','SOLI','SOSF','OSNR','LCOBJ','HADR','LOCPOS','OSBP'].map(t=>avJ(avUrl(t,t==='LOCPOS'?[env[0]-120,env[1]-120,env[2]+120,env[3]+120]:env))));/* Strassennamen stehen nur alle 100–200 m: weiter suchen */
+ /* Beschriftung wie im Katasterplan: Liegenschaftsnummern an der amtlichen Stelle, Gebäudenummern, Hausnummern, Strassennamen, Grenzpunkte */
+ const pt=f=>f&&f.geometry&&f.geometry.type==='Point'?f.geometry.coordinates:null;
+ for(const f of (jn&&jn.features)||[]){const c=pt(f),n=String((f.properties||{}).Nummer||'').trim();if(c&&n&&!out.lnr[n])out.lnr[n]=toLoc([+c[0],+c[1]])}
+ for(const f of (jg&&jg.features)||[]){const a=f.properties||{},c=pt(f);if(c&&a.Text&&a.Typ==='Nummer')out.txt.push({p:toLoc([+c[0],+c[1]]),t:String(a.Text),k:'gnr',o:+a.Ori||0})}
+ for(const f of (jh&&jh.features)||[]){const a=f.properties||{},c=pt(f);if(c&&a.Hausnummer)out.txt.push({p:toLoc([+c[0],+c[1]]),t:String(a.Hausnummer),k:'hnr',o:+a.Ori||0})}
+ for(const f of (jc&&jc.features)||[]){const a=f.properties||{},c=pt(f);if(c&&a.Strassenname)out.txt.push({p:toLoc([+c[0],+c[1]]),t:String(a.Strassenname),k:'str',o:+a.Ori||0})}
+ for(const f of (jb&&jb.features)||[]){const c=pt(f);if(c)out.gp.push(toLoc([+c[0],+c[1]]))}
+ const polys=geo=>!geo?[]:geo.type==='Polygon'?[geo.coordinates[0]]:geo.type==='MultiPolygon'?geo.coordinates.map(c=>c[0]):[];
+ const lin=geo=>!geo?[]:geo.type==='LineString'?[geo.coordinates]:geo.type==='MultiLineString'?geo.coordinates:[];
+ const loc=R=>{const P=R.map(c=>toLoc([+c[0],+c[1]]));if(P.length>2&&len(sub(P[0],P[P.length-1]))<1e-3)P.pop();return P};
+ const qs=new Set();
+ for(const f of (jr&&jr.features)||[]){const a=f.properties||{};for(const R of polys(f.geometry)){const P=loc(R);if(P.length<3)continue;if(area(P)<0)P.reverse();out.parz.push({poly:P,nr:String(a.Nummer||'').trim(),egrid:String(a.EGRIS_EGRID||'').trim(),fl:+a.Flaeche||null,src:'AV'})}}
+ for(const f of (jl&&jl.features)||[]){const a=f.properties||{};if(a.Art!=='Gebaeude')continue;if(a.Qualitaet)qs.add(a.Qualitaet);for(const R of polys(f.geometry)){const P=loc(R);if(P.length<3||Math.abs(area(P))<2)continue;if(area(P)<0)P.reverse();out.geb.push({poly:P,h:null,src:'AV Bodenbedeckung',egid:a.GWR_EGID||''})}}
+ for(const f of (js&&js.features)||[])for(const L of lin(f.geometry)){const P=L.map(c=>toLoc([+c[0],+c[1]]));if(P.length>1)out.teil.push({p:P,art:'teil'})}
+ for(const f of (jo&&jo.features)||[]){const a=(f.properties||{}).Art;if(!/Unterstand|unterirdisches_Gebaeude/.test(a||''))continue;for(const R of polys(f.geometry)){const P=loc(R);if(P.length>2)out.teil.push({p:P.concat([P[0]]),art:/unterirdisch/.test(a)?'u':'s'})}}
+ out.q=[...qs].join(', ');return out}
 async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die Lage setzen – Adresse unter Georeferenz (Kopfzeile «LV95») eintragen.';C.say(t);return t}
  if(ST.busy)return'Umgebung wird schon geladen …';ST.busy=true;ST.msg='Lade Umgebung bei geo.admin.ch …';ST.lauf++;const lauf=ST.lauf;ST.key=lageKey();if(!opt.still)C.say(ST.msg);props();
  const env=envLV(box(RAND)),own=C.GEL.footHull(),p=C.pkGet();let fehl=0,anz=0;const note=[];
@@ -68,8 +89,12 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  // 1) Parzellen
  const jp=await q(idUrl('ch.kantone.cadastralwebmap-farbe',env));
  const parz=[];for(const r of res(jp,'ch.kantone.cadastralwebmap-farbe')){const a=attr(r);for(const rg of rings(r.geometry)){const P0=ring(rg);if(!P0)continue;const P=P0.map(toLoc);if(area(P)<0)P.reverse();parz.push({poly:P,nr:String(a.number??a.nummer??a.label??'').trim(),egrid:String(a.egris_egrid??a.egrid??'').trim()})}}
+ // 1b) Amtliche Vermessung (geodienste.ch av_0, GeoJSON, CORS offen; Christian 21.12.2026: «muss genau sein, die Häuser richtig gestellt»):
+ //     Parzellen RESF, Gebäude = Bodenbedeckung «Gebaeude» (echter Grundriss), übrige Gebäudeteile (Vordach, Pergola) SOLI, Unterstand/
+ //     unterirdisch SOSF → gestrichelt. Geht vor den generalisierten Grundrissen der Landeskarte und den GWR-Quadraten.
+ const av=await avLaden(env);if(av.parz.length){parz.length=0;parz.push(...av.parz)}
  // 2) Gebäude: Grundrisse (erste Ebene mit Treffern), GWR-Punkte
- let geb=[],gsrc='';for(const L of ['ch.swisstopo.swissbuildings3d_3_0','ch.swisstopo.vec25-gebaeude']){const j=await q(idUrl(L,env));const R=res(j,L);
+ let geb=av.geb.slice(),gsrc=av.geb.length?'AV (geodienste.ch)':'';if(!geb.length)for(const L of ['ch.swisstopo.swissbuildings3d_3_0','ch.swisstopo.vec25-gebaeude']){const j=await q(idUrl(L,env));const R=res(j,L);
   for(const r of R){const a=attr(r);for(const rg of rings(r.geometry)){const P0=ring(rg);if(!P0)continue;const P=P0.map(toLoc);if(area(P)<0)P.reverse();if(Math.abs(area(P))<4)continue;geb.push({poly:P,h:hoeheAus(a),src:L.includes('buildings3d')?'swissBUILDINGS3D':'Landeskarte'})}}
   if(geb.length){gsrc=L;break}}
  const jw=await q(idUrl('ch.bfs.gebaeude_wohnungs_register',env));const gwr=[];
@@ -80,7 +105,7 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  const weg=geb.filter(b=>ueber(b.poly));geb=geb.filter(b=>!ueber(b.poly));
  for(const w of gwr){if(own.length>2&&inPoly(w.p,own))continue;if(adr&&len(sub(w.p,adr))<4)continue;if(weg.some(b=>inPoly(w.p,b.poly)))continue;const b=geb.find(b=>inPoly(w.p,b.poly));
   if(b){if(b.h==null&&w.gs>0){b.h=w.gs*3;b.hsrc='GWR '+w.gs+' Geschosse'}if(!b.egid)b.egid=w.egid;continue}
-  if(w.fl>0||w.gs>0){const s=Math.sqrt(w.fl>0?w.fl:100)/2,P=[[-s,-s],[s,-s],[s,s],[-s,s]].map(d=>add(w.p,d));if(!ueber(P))geb.push({poly:P,h:w.gs>0?w.gs*3:null,hsrc:w.gs>0?'GWR '+w.gs+' Geschosse':'',src:'GWR (Grundriss angenähert)',egid:w.egid})}}
+  if(!av.geb.length&&(w.fl>0||w.gs>0)){const s=Math.sqrt(w.fl>0?w.fl:100)/2,P=[[-s,-s],[s,-s],[s,s],[-s,s]].map(d=>add(w.p,d));if(!ueber(P))geb.push({poly:P,h:w.gs>0?w.gs*3:null,hsrc:w.gs>0?'GWR '+w.gs+' Geschosse':'',src:'GWR (Grundriss angenähert)',egid:w.egid})}}
  geb.forEach(b=>{if(b.h==null){b.h=7;b.hsrc='angenommen 7 m'}});
  // 3) Strassen
  const js=await q(idUrl('ch.swisstopo.swisstlm3d-strassen',env));const str=[];
@@ -99,15 +124,20 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  if(ST.gesperrt){ST.msg=C.georef&&C.georef.gesperrt&&C.georef.gesperrt()?'Umgebung: geo.admin.ch ist im Vorschaufenster von claude.ai gesperrt. In der GitHub-Fassung kommen Nachbargebäude, Strassen und Gelände von selbst.':'Umgebung: geo.admin.ch ist von hier aus nicht erreichbar (kein Netz?). Später nochmals «Umgebung laden».';props();if(!opt.still)C.say(ST.msg);return ST.msg}
  // Übernehmen: frühere automatische Daten ersetzen, Eigenes bleibt
  const nbs=parz.filter(o=>!((p.egrid&&o.egrid===p.egrid)||(g.nr&&o.nr===g.nr&&g.parz.length>2)||(g.parz.length>2&&inPoly(C.labelPt?C.labelPt(o.poly):cen(o.poly),g.parz))));
+ /* eigene Parzelle aus der AV (geo.admin liefert sie vereinfacht, bei 911 bis 6 cm daneben): gleiche Nr./EGRID, Grenzarten der nächsten alten Kante übernehmen */
+ let parzAV=false;{const o=av.parz.find(x=>(p.egrid&&x.egrid===p.egrid)||(g.nr&&x.nr===g.nr));if(o&&g.parz.length>2&&JSON.stringify(o.poly)!==JSON.stringify(g.parz)){const mid=(P,i)=>mul(add(P[i],P[(i+1)%P.length]),.5),old=g.parz,E=g.edges||[];
+  const ne=o.poly.map((q,i)=>{const m=mid(o.poly,i);let bi=0,bd=1e9;old.forEach((r,j)=>{const d=segD(m,old[j],old[(j+1)%old.length]);if(d<bd){bd=d;bi=j}});const e=E[bi]||{t:'n'};return{...e}});
+  const dev=Math.max(...o.poly.map(q=>Math.min(...old.map((r,j)=>segD(q,old[j],old[(j+1)%old.length])))));if(dev<2){g.parz=o.poly;g.edges=ne;g.parzAV={am:new Date().toISOString().slice(0,10),dev:Math.round(dev*1000)/1000,fl:o.fl};parzAV=true}else if(o&&o.fl&&(!g.parzAV||g.parzAV.fl!==o.fl)){g.parzAV={...(g.parzAV||{am:new Date().toISOString().slice(0,10)}),fl:o.fl};parzAV=true}}
+  const i=nbs.findIndex(x=>x===o);if(o&&i>=0)nbs.splice(i,1)}
  let parzNeu=false;if(g.parz.length<3&&own.length>2){const m=cen(own),eig=parz.find(o=>inPoly(m,o.poly));if(eig){g.parz=eig.poly;g.edges=eig.poly.map(()=>({t:'n'}));if(!g.nr)g.nr=eig.nr;parzNeu=true;const i=nbs.indexOf(eig);if(i>=0)nbs.splice(i,1)}}
  const vorher=JSON.stringify([g.nb.filter(o=>o.auto),g.geb.filter(o=>o.auto),g.strL||[],dtm?1:0]);
- if(parz.length||geb.length||str.length||dtm||(g.umg&&anz>fehl)){g.nb=g.nb.filter(o=>!o.auto).concat(nbs.map(o=>({...o,auto:true})));g.geb=g.geb.filter(o=>!o.auto).concat(geb.map(o=>({poly:o.poly,h:Math.round(o.h*10)/10,hsrc:o.hsrc||'',src:o.src,egid:String(o.egid||''),auto:true})));g.strL=str}
+ if(parz.length||geb.length||str.length||dtm||(g.umg&&anz>fehl)){g.nb=g.nb.filter(o=>!o.auto).concat(nbs.map(o=>({...o,auto:true})));g.geb=g.geb.filter(o=>!o.auto).concat(geb.map(o=>({poly:o.poly,h:Math.round(o.h*10)/10,hsrc:o.hsrc||'',src:o.src,egid:String(o.egid||''),auto:true})));g.strL=str;g.gebT=av.teil;g.avTxt=av.txt;g.grpt=av.gp;g.nb.forEach(o=>{if(o.auto&&o.nr&&av.lnr[o.nr])o.lp=av.lnr[o.nr]});g.nrP=g.nr&&av.lnr[g.nr]?av.lnr[g.nr]:null}
  const dtmNeu=!!dtm&&JSON.stringify(g.tp.gew)!==JSON.stringify(dtm);
  if(dtm){g.tp.gew=dtm;const zs=dtm.map(q=>q[2]),b=box(RAND_DTM);g.dtm={name:'swissALTI3D (geo.admin.ch)',fmt:'Profil',kind:'gew',n0:dtm.length,n:dtm.length,ext:[b[2]-b[0],b[3]-b[1]],zr:[Math.min(...zs),Math.max(...zs)],sys:'LV95',hl:true,am:new Date().toISOString().slice(0,10),auto:true};
   if(g.geoKoten===undefined)g.geoKoten=true;if(own.length>2){const z=Math.round(C.GEL.hAt('gew',cen(own))*100)/100;if(isFinite(z)){if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);if(!g.refOk)g.ref=z}}}
- const geaendert=parzNeu||vorher!==JSON.stringify([g.nb.filter(o=>o.auto),g.geb.filter(o=>o.auto),g.strL||[],dtm?1:0]);
+ const geaendert=parzNeu||parzAV||vorher!==JSON.stringify([g.nb.filter(o=>o.auto),g.geb.filter(o=>o.auto),g.strL||[],dtm?1:0]);
  let mt='';if(parzNeu)mt=mittig(false,true);
- ST.key=lageKey();g.umg={am:new Date().toISOString().slice(0,10),key:ST.key,nb:nbs.length,geb:geb.length,str:str.length,dtm:dtm?dtm.length:0,gsrc,teil:fehl>0};
+ ST.key=lageKey();g.umg={am:new Date().toISOString().slice(0,10),key:ST.key,nb:nbs.length,geb:geb.length,str:str.length,dtm:dtm?dtm.length:0,gsrc,teil:fehl>0,av:av.parz.length||av.geb.length?{am:new Date().toISOString().slice(0,10),q:av.q}:null};
  if(geaendert||dtmNeu)C.commit();
  const T=[];if(nbs.length)T.push(nbs.length+' Nachbarparzellen');if(geb.length)T.push(geb.length+' Nachbargebäude');if(str.length)T.push(str.length+' Strassenstücke');if(dtm)T.push('Gelände swissALTI3D ('+dtm.length+' Punkte, '+f2(g.dtm.zr[0])+'–'+f2(g.dtm.zr[1])+' m ü. M.)');
  ST.msg=T.length?'Umgebung geladen: '+T.join(', ')+'.'+(fehl?' Ein Teil kam nicht ('+fehl+' von '+anz+' Abfragen).':'')+(mt?' '+mt:''):'Umgebung: geo.admin.ch hat hier nichts geliefert.';

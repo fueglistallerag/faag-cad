@@ -22,8 +22,15 @@ async function oeffnen(opts={}){
  await p.route('https://wms.geo.admin.ch/**',r=>r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+7dfwAJBgPnGFpPhwAAAABJRU5ErkJggg==','base64')}));
  await p.route('https://geodienste.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
- await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:20000});
- await p.evaluate(m=>{localStorage.clear();if(m)localStorage.setItem('bzcad-modus',m)},opts.modus===undefined?'plan':opts.modus);await p.reload();// mod:sketch Start im Plan (Test 108: modus null = Start im 3D)await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await p.waitForTimeout(800);
+ await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:60000});
+ await p.evaluate(m=>{localStorage.clear();if(m)localStorage.setItem('bzcad-modus',m)},opts.modus===undefined?'plan':opts.modus);await p.reload();// mod:sketch Start im Plan (Test 108: modus null = Start im 3D)
+ await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:60000});
+ // GitHub rechnet langsamer als die Entwicklung (Software-3D, geteilte Kerne). Zwei Regeln für alle Tests, ohne an einer Prüfung etwas zu ändern:
+ // 1) Wer auf ein Ergebnis wartet, wartet mindestens 30 s (kürzere Angaben im Test gelten nicht); kommt es früher, geht es sofort weiter.
+ // 2) Nach einer festen Pause zeichnet die Seite zuerst fertig (zwei Bilder), bevor der Test nachschaut.
+ {const MIND=30000,fn=p.waitForFunction.bind(p),sel=p.waitForSelector.bind(p),pause=p.waitForTimeout.bind(p),ev=p.evaluate.bind(p);const mind=o=>o&&o.timeout>0&&o.timeout<MIND?{...o,timeout:MIND}:o;
+  p.waitForFunction=(f,a,o)=>fn(f,a,mind(o));p.waitForSelector=(q,o)=>sel(q,mind(o));
+  p.waitForTimeout=async ms=>{await pause(ms);let t;await Promise.race([ev(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))).catch(()=>{}),new Promise(r=>{t=setTimeout(r,10000)})]);clearTimeout(t)}}
  // mod:oberflaeche – liegt das Ziel in einem verdeckten Register der Leiste oder in der eingeklappten rechten Spalte,
  // zuerst (echt) das Register bzw. den Streifen anklicken, wie es ein Mensch täte.
  for(const m of ['click','dblclick','fill','check','uncheck','selectOption','hover','setInputFiles']){const o=p[m].bind(p);p[m]=async(sel,...a)=>{if(typeof sel==='string'){try{const t=await p.evaluate(s=>window.CAD&&CAD.rbReveal?CAD.rbReveal(s):null,sel);if(t){await p.click(t);await p.waitForTimeout(60)}}catch(e){}}return o(sel,...a)}}

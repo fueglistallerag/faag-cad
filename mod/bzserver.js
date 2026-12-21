@@ -26,6 +26,9 @@ async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
  const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
  if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
+ /* Vorkalkulation (Christian 21.12.2026: Minergie-P «ist in der Vorkalkulation in BAUZENTRO drin»): Bonus nur dort pflegen, CAD übernimmt */
+ {const v=PROJ.vorkalkulation;if(v&&C.NW&&C.NW.S){const s=C.NW.S(),ja=v.minergieP==='ja'||v.minergieP===true;if(!!s.boni.minergie!==ja||s.boniQ!=='aus der BAUZENTRO-Vorkalkulation'){s.boni.minergie=ja;s.boniQ='aus der BAUZENTRO-Vorkalkulation';if(C.commit)C.commit()}
+  if(ja&&+v.minergiePProzent>0)s.miProz=+v.minergiePProzent;if(+v.grundstueckflaeche>0)s.vkFl=+v.grundstueckflaeche;if(+v.az>0)s.vkAz=+v.az}}
  if(PROJ.bfs&&!p.bfs)p.bfs=String(PROJ.bfs);// mod:parzelle BFS-Nr. für die Parzellensuche
  return PROJ}
 function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.name)return;

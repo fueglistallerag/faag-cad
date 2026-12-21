@@ -24,7 +24,7 @@ const ST={busy:false,msg:'',q:[],hvor:null,pick:false,xy:(()=>{try{return localS
 /* ---------- Lage setzen (eine Quelle: M.gel) ---------- */
 // Umgebungsdaten (Parzelle, Nachbarn, Höhenpunkte …) liegen lokal; sie sollen in LV95 an ihrem Ort bleiben.
 function siteMap(fn){const g=G(),P=a=>(a||[]).map(q=>{const r=fn([q[0],q[1]]);return q.length>2?[r[0],r[1],...q.slice(2)]:r});
- g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>(g[k]||[]).forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));/* mod:umgebung */for(const k in g.tp)g.tp[k]=P(g.tp[k]);(g.sk||[]).forEach(o=>o.p=fn(o.p))}
+ g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>(g[k]||[]).forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));/* mod:umgebung */(g.gebT||[]).forEach(o=>o.p=P(o.p));(g.avTxt||[]).forEach(o=>o.p=fn(o.p));if(g.grpt)g.grpt=P(g.grpt);(g.nb||[]).forEach(o=>{if(o.lp)o.lp=fn(o.lp)});if(g.nrP)g.nrP=fn(g.nrP);for(const k in g.tp)g.tp[k]=P(g.tp[k]);(g.sk||[]).forEach(o=>o.p=fn(o.p))}
 const hasSite=()=>{const g=G();return g.parz.length||g.nb.length||g.str.length||g.geb.length||Object.values(g.tp).some(a=>a.length)};
 function setGeo(o,keep=true){const g=G();
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)&&!inCH(+o.E,+o.N)){const f=paar(+o.E,+o.N);if(f)o=Object.assign({},o,{E:f[0],N:f[1]})}// mod:eingabe vertauscht/LV03 → LV95

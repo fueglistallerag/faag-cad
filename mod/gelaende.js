@@ -63,7 +63,35 @@ const toLoc=E=>{const g=G();return RT(sub(E,g.o),-(g.rot||0))};
 function setOrigin(lvPts){const g=G();if(g.o)return;const b=footHull(),c=b.length?cen(b):[0,0],m=cen(lvPts);g.o=sub(m,RT(c,g.rot||0))}
 // alle Lagedaten verschieben/drehen (das Gebäude bleibt im Modell, die Umgebung wandert)
 function siteMap(fn){const g=G(),P=a=>a.map(q=>{const r=fn([q[0],q[1]]);return q.length>2?[r[0],r[1],...q.slice(2)]:r});
- g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>g[k].forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));/* mod:umgebung Strassenachsen */for(const k in g.tp)g.tp[k]=P(g.tp[k]);g.sk.forEach(o=>o.p=fn(o.p))}
+ g.parz=P(g.parz);g.zuf=P(g.zuf);['nb','str','geb'].forEach(k=>g[k].forEach(o=>o.poly=P(o.poly)));(g.strL||[]).forEach(o=>o.p=P(o.p));(g.gebT||[]).forEach(o=>o.p=P(o.p));/* AV Gebäudeteile */(g.avTxt||[]).forEach(o=>o.p=fn(o.p));if(g.grpt)g.grpt=P(g.grpt);g.nb.forEach(o=>{if(o.lp)o.lp=fn(o.lp)});if(g.nrP)g.nrP=fn(g.nrP);/* mod:umgebung Strassenachsen */for(const k in g.tp)g.tp[k]=P(g.tp[k]);g.sk.forEach(o=>o.p=fn(o.p))}
+/* «Lage drehen» absolut (Christian 21.12.2026: Gradzahl eintippen, dann fein rauf/runter): Wert = −g.rot, -180…180 */
+function lageW(){let w=-(G().rot||0)%360;if(w>180)w-=360;if(w<=-180)w+=360;return Math.abs(w)<1e-9?0:w}
+function lageSetzen(v,fokus){const n=parseFloat(String(v).replace(',','.'));if(!isFinite(n))return;const d=n-lageW();if(Math.abs(d)>1e-9){siteRot(d);C.commit()}
+ if(fokus)setTimeout(()=>{const f=document.querySelector('#props [data-gk="rot"]');if(f){f.value=lageW().toFixed(2);f.focus();f.select()}},0)}
+/* Gebäude genau setzen (Christian 21.12.2026 «genau schieben … auf einen Punkt … mit den Pfeilen der Tastatur»):
+   gebSchieben(m) verschiebt das Gebäude gegenüber Parzelle/Gelände um m (Modellkoordinaten), LV95 der Parzelle bleibt;
+   gaSetzen(gi,soll) rückt es rechtwinklig zur Grenze, bis der Grenzabstand stimmt (Panel «Grenzabstände» oder Doppelklick aufs Mass im Plan). */
+function gebSchieben(m){if(!len(m))return;siteMove(mul(m,-1))}
+function gaSetzen(gi,soll){const w=parseFloat(String(soll).replace(',','.'));if(!isFinite(w)||w<0)return 'Abstand in m eintippen, z.B. 4.50';
+ let r=grenz().find(x=>x.gi===gi);if(!r)return 'Grenze nicht gefunden.';const r0=r.d;
+ for(let k=0;k<4&&r&&Math.abs(r.d-w)>0.0005;k++){const v=sub(r.f,r.v),l=len(v);if(l<1e-9)break;gebSchieben(mul(v,(r.d-w)/l));r=grenz().find(x=>x.gi===gi)}
+ C.commit();const all=grenz(),bad=all.filter(x=>!x.ok);
+ return`Grenze ${gi+1}: ${C.fm(r0)} → ${C.fm(r?r.d:w)} m. `+(bad.length?`Zu knapp: ${bad.map(x=>'Grenze '+(x.gi+1)+' '+C.fm(x.d)+' m (min '+C.fm(x.req)+')').join(', ')}.`:'Alle Grenzabstände eingehalten.')}
+C.TXX=C.TXX||{};C.TXX.ga={get:(id)=>{const r=grenz().find(x=>x.gi===+id);return r?C.fm(r.d):null},set:(id,f,t)=>C.say(gaSetzen(+id,t))};
+/* Pfeiltasten in der Situation: Gebäude 1 cm je Druck, Shift 10 cm, in Bildschirmrichtung */
+document.addEventListener('keydown',e=>{if(C.viewMode!=='sit'||C.tool!=='sel'||e.ctrlKey||e.metaKey||e.altKey)return;if(!/^Arrow(Up|Down|Left|Right)$/.test(e.key))return;
+ const a=document.activeElement;if(a&&a!==document.body&&(a.matches('input,textarea,select,[contenteditable]')||a.closest('#props')))return;const g=G();if(!g.parz.length&&!g.nb.length)return;
+ e.preventDefault();e.stopPropagation();const st=e.shiftKey?0.10:0.01,dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,dy=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;
+ const o=C.S2W(0,0),q=C.S2W(dx*10,dy*10),v=sub(q,o),l=len(v);if(l<1e-12)return;gebSchieben(mul(v,st/l));C.commit();
+ C.say('Gebäude '+(st*100).toFixed(0)+' cm verschoben. Grenzabstände: '+grenz().map(r=>'G'+(r.gi+1)+' '+C.fm(r.d)+(r.ok?'':' (min '+C.fm(r.req)+')')).join(' · '))},true);
+/* Grundstücksfläche, ein Wert für Situation, AZ und Prüfung: Grundbuchfläche der amtlichen Vermessung (RESF «Flaeche»), sonst aus der Grenze gerechnet */
+function parzFl(){const g=G();const gb=(g.parzAV&&+g.parzAV.fl)||(g.parzQ&&g.parzQ.nr===g.nr&&+g.parzQ.fl)||0;if(gb>0)return{A:gb,q:'Grundbuch, amtliche Vermessung',calc:g.parz.length>2?Math.abs(area(g.parz)):null};return g.parz.length>2?{A:Math.abs(area(g.parz)),q:'aus der Grenze gerechnet'}:null}
+/* AV-Beschriftung (Katasterplan): Ori = Winkel in Grad gegen Osten (LV95), am Bildschirm gedreht, immer lesbar */
+function avBeschr(g){let o='';const scr=(p,ori)=>{const a=ori*Math.PI/180,q=add(p,RT([Math.cos(a),Math.sin(a)],-(g.rot||0))),A=W(p),B=W(q);let w=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;if(w>90)w-=180;if(w<-90)w+=180;return{A,w}};
+ for(const t of g.avTxt||[]){const {A,w}=scr(t.p,t.o),mm=t.k==='str'?2.6:t.k==='hnr'?1.8:1.6,st=t.k==='hnr'?'':' font-style="italic"';
+  o+=`<text data-avtxt="${t.k}" transform="translate(${A[0].toFixed(1)} ${A[1].toFixed(1)}) rotate(${w.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-size="${Fs(mm).toFixed(1)}" font-family="${C.FONT}"${st} fill="#111">${C.esc(t.t)}</text>`}
+ const r=Math.max(1.2,Tm(.35));for(const p of g.grpt||[]){const q=W(p);o+=`<circle data-grpt="1" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="#111" stroke-width="${LW(.13)}"/>`}
+ return o}
 function siteMove(d){const g=G();siteMap(p=>add(p,d));if(g.o)g.o=add(g.o,RT(mul(d,-1),g.rot||0))}
 function siteRot(deg){const g=G(),c=cen(footHull());const o0=g.o?toLV(c):null;siteMap(p=>add(c,RT(sub(p,c),deg)));g.rot=((g.rot||0)-deg)%360;if(o0)g.o=sub(o0,RT(c,g.rot))}
 
@@ -92,15 +120,35 @@ function grenz(){const g=G(),H=footHull(),P=g.parz,out=[];if(P.length<3||!H.leng
 const inside=()=>{const g=G(),H=footHull();return g.parz.length>2&&H.every(v=>inPoly(v,g.parz)||g.parz.some((a,i)=>len(sub(v,segFoot(v,a,g.parz[(i+1)%g.parz.length])))<0.01))};
 
 /* ---------- Höhen nach IVHB (BauV AG) ---------- */
-function hoehen(){const M=C.M,H=footHull();if(H.length<3)return null;const RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h;
+/* Flachdach mit Attika: Fassadenhöhe je Fassadenpunkt bis OK des obersten Geschosses, dessen Fassade dort weniger als um seine Höhe
+   zurückversetzt ist (IVHB 5.2; BauV AG § 25 Abs. 1bis; BVURA.19.138: nur Attikafassaden, die um ihre Höhe zurückversetzt sind,
+   haben keine Fassadenhöhe einzuhalten; bündig oder weniger zurück → zählt). Geneigte Dächer wie bisher über die Dachfläche. */
+function lvHulls(){const M=C.M,out=[];C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;const P=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,q)=>q.forEach(x=>P.push([x[0],x[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>r.poly.forEach(x=>P.push([x[0],x[1]])));if(P.length>2)out.push({lv,H:C.hull2(P)})}return out}
+function polyDist(p,P){if(inPoly(p,P))return 0;let d=1e9;for(let i=0;i<P.length;i++){const f=segFoot(p,P[i],P[(i+1)%P.length]);d=Math.min(d,len(sub(p,f)))}return d}
+function fhZ(){const M=C.M,RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR0=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h;
+ const flach=!RG||RG.typ==='flach',LH=flach?lvHulls().sort((a,b)=>(b.lv.z+b.lv.h)-(a.lv.z+a.lv.h)):[];
+ const Hf=footHull(),cc=cen(Hf);
+ /* Flachdach mit Terrasse: bis OK Brüstung bzw. Geländer (BNR-Erläuterungen AG Rz 208 zu IVHB 5.2: auch durchbrochene Abschlüsse
+    wie Geländer zählen, ausser um ein von der Gemeinde festgelegtes Mass zurückversetzt). Nur was gezeichnet ist, nichts erfunden. */
+ const brTop=(p,lv)=>{let z=-1e9;const li=M.levels.findIndex(l=>l.id===lv.id),hi=M.levels[li+1];if(!hi)return z;const v=sub(cc,p),l=len(v),q=l>1e-6?add(p,mul(v,Math.min(.4,l)/l)):p;
+  try{const A=C.huelle&&C.huelle.ana();if(A){const k=A.at(q);for(const t of (C.huelle.terr(hi.id)||[]))if(t.lo&&t.lo.id===lv.id&&k>=0&&(t.set[k]||(t.par&&t.par[k])))z=Math.max(z,t.zp)}}catch(e){}
+  for(const el of M.gelaender||[]){if(el.lv!==hi.id||!el.a||!el.b)continue;if(len(sub(p,segFoot(p,el.a,el.b)))>0.6)continue;try{const g=C.gelGeo&&C.gelGeo(el);if(g&&isFinite(g.top))z=Math.max(z,g.top)}catch(e){}}
+  return z};
+ const isAt=LH.length>1&&/attika/i.test((LH[0].lv.id||'')+' '+(LH[0].lv.name||''));
+ const f=p=>{f.at=false;if(!flach||LH.length<2)return zR0(p);for(let k=0;k<LH.length;k++){const {lv,H:Hl}=LH[k];if(polyDist(p,Hl)<lv.h-0.005){if(k===0){f.at=isAt;return zR0(p)}return Math.max(lv.z+lv.h,brTop(p,lv))}}return zR0(p)};return f}
+function hoehen(){const M=C.M,H=footHull();if(H.length<3)return null;const RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR0=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,zF=fhZ();
  let fh=null;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],u=sub(b,a),L=len(u);if(L<0.05)continue;
   if(RG&&RG.typ==='sattel'){const par=RG.X?Math.abs(u[0])/L>0.9:Math.abs(u[1])/L>0.9;if(!par)continue}
-  for(let s=0;s<=L+1e-6;s+=Math.max(.25,L/40)){const p=add(a,mul(u,s/L)),z=zR(p),t=tMass(p);if(!fh||z-t>fh.h)fh={h:z-t,p,z,t}}}
+  for(let s=0;s<=L+1e-6;s+=Math.max(.25,L/40)){const p=add(a,mul(u,s/L)),z=zF(p),at=zF.at,t=tMass(p);if(!fh||z-t>fh.h)fh={h:z-t,p,z,t,at}}}
  let gh=null;const xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),st=Math.max(.25,Math.max(x1-x0,y1-y0)/60),zTop=RG?RG.zF:top.z+top.h;
  const pts=[];if(RG&&RG.typ==='sattel'){const sa=RG.X?x0:y0,sb=RG.X?x1:y1;for(let t=sa;t<=sb+1e-6;t+=Math.max(.1,(sb-sa)/80))pts.push(RG.X?[t,RG.cm]:[RG.cm,t])}else for(let x=x0;x<=x1+1e-6;x+=st)for(let y=y0;y<=y1+1e-6;y+=st)if(inPoly([x,y],H))pts.push([x,y]);
- for(const p of pts){const z=RG&&RG.typ==='sattel'?zTop:zR(p),t=tMass(p);if(!gh||z-t>gh.h)gh={h:z-t,p,z,t}}
+ for(const p of pts){const z=RG&&RG.typ==='sattel'?zTop:zR0(p),t=tMass(p);if(!gh||z-t>gh.h)gh={h:z-t,p,z,t}}
  return{fh,gh,src:massKind()}}
-function bnoMax(){const b=G().bno,z=(BNO[b.gem]||{}).z,Z=z&&z[b.zone]||{};return{gh:b.gh!==''&&b.gh!=null?+b.gh:Z.gh??Z.fih??null,fh:b.fh!==''&&b.fh!=null?+b.fh:Z.fh??Z.gbh??null,ghN:Z.gh!=null||b.gh!==''?'Gesamthöhe':'Firsthöhe',fhN:Z.fh!=null||b.fh!==''?'Fassadenhöhe':'Gebäudehöhe'}}
+function bnoMax0(){const b=G().bno,z=(BNO[b.gem]||{}).z,Z=z&&z[b.zone]||{};return{gh:b.gh!==''&&b.gh!=null?+b.gh:Z.gh??Z.fih??null,fh:b.fh!==''&&b.fh!=null?+b.fh:Z.fh??Z.gbh??null,ghN:Z.gh!=null||b.gh!==''?'Gesamthöhe':'Firsthöhe',fhN:Z.fh!=null||b.fh!==''?'Fassadenhöhe':'Gebäudehöhe'}}
+/* BNO Villmergen § 7 Fussnote *: «Für Flachdächer mit an der Fassadenlinie hochgezogenem Attikageschoss erhöht sich die Fassadenhöhe um 3 m,
+   wenn massgebendes Terrain flacher als 10% und wenn das oberste Geschoss als Attika ausgebildet ist.» */
+function bnoMax(h){const m=bnoMax0(),Z=((BNO[G().bno.gem]||{}).z||{})[G().bno.zone]||{};if(m.fh==null||!Z.fhAt)return m;const hh=h===undefined?null:h;const fh=hh&&hh.fh;if(!fh||!fh.at)return m;
+ let steil=null;try{const r=C.NW&&C.NW.hangCalc&&C.NW.hangCalc();if(r&&r.mittel!=null)steil=r.mittel>=10}catch(e){}if(steil)return m;return{...m,fh:m.fh+Z.fhAt,fhAt:Z.fhAt,fhAtQ:Z.fhAtQ,fhAtOffen:steil==null}}
 
 /* ---------- Zeichnen: Situation ---------- */
 let SC=500,INVP=false,MODE='sel',DR=[],HOV=null,SSEL=null,DRAG=null,PAN=null,SAVED=null;
@@ -120,9 +168,9 @@ function contours(kind,step,col,dash){const t=tinOf(kind),P=t.P;if(t.T.length<1)
 function dimLine(a,b,txt,col,gi){const A=W(a),B=W(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<4)return'';const ux=dx/L,uy=dy/L,t=Tm(1.2);
  let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];let nx=-uy,ny=ux;
  const tk=[-uy,ux],tick=P=>`<line x1="${(P[0]-(ux+tk[0])*t*.7).toFixed(1)}" y1="${(P[1]-(uy+tk[1])*t*.7).toFixed(1)}" x2="${(P[0]+(ux+tk[0])*t*.7).toFixed(1)}" y2="${(P[1]+(uy+tk[1])*t*.7).toFixed(1)}" stroke="${col}" stroke-width="${LW(.35)}"/>`;
- const fs=Fs(2),ar=ang*Math.PI/180,up=[Math.sin(ar),-Math.cos(ar)],off=fs*.35;nx=up[0];ny=up[1];{const tw=fs*.52*txt.length;if(tw>L-2*t){m[0]=A[0]-ux*(tw/2+fs*.5);m[1]=A[1]-uy*(tw/2+fs*.5)}}return`<g data-gadim="1"${gi!=null?` data-gaix="${gi}" style="cursor:pointer"`:''}>${gi!=null?`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10"/>`:''}<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${LW(.18)}"/>${tick(A)}${tick(B)}<text transform="translate(${(m[0]+nx*off).toFixed(1)} ${(m[1]+ny*off).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
+ const fs=Fs(2),ar=ang*Math.PI/180,up=[Math.sin(ar),-Math.cos(ar)],off=fs*.35;nx=up[0];ny=up[1];{const tw=fs*.52*txt.length;if(tw>L-2*t){m[0]=A[0]-ux*(tw/2+fs*.5);m[1]=A[1]-uy*(tw/2+fs*.5)}}return`<g data-gadim="1"${gi!=null?` data-gaix="${gi}" style="cursor:pointer"`:''}>${gi!=null?`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10"/>`:''}<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${col}" stroke-width="${LW(.18)}"/>${tick(A)}${tick(B)}<text${gi!=null?` data-tx="ga:${gi}:d"`:''} transform="translate(${(m[0]+nx*off).toFixed(1)} ${(m[1]+ny*off).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
 function koteSit(p,txt,sel,id){const q=W(p),r=Math.max(4,Tm(1.2));return`<g${id?` data-sk="${id}"`:''}><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${LW(.25)}"/><path d="M${q[0]} ${q[1]-r}A${r} ${r} 0 0 1 ${q[0]+r} ${q[1]}L${q[0]} ${q[1]}Z M${q[0]} ${q[1]+r}A${r} ${r} 0 0 1 ${q[0]-r} ${q[1]}L${q[0]} ${q[1]}Z" fill="${sel?'#0a84ff':'#111'}"/><text x="${(q[0]+r*1.5).toFixed(1)}" y="${(q[1]-r*.4).toFixed(1)}" font-size="${Fs(2).toFixed(1)}" font-family="${C.FONT}" paint-order="stroke" stroke="#fff" stroke-width="3">${C.esc(txt)}</text></g>`}
-function nordpfeil(at){const g=G(),q=W(at),r=Math.max(12,Tm(6)),a=(g.rot||0);/* Nord lokal = R(-rot)·(0,1): am Bildschirm um +rot im Uhrzeigersinn */return`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${a})" data-nord="1"><circle r="${r}" fill="#fff" stroke="#111" stroke-width="${LW(.25)}"/><path d="M0 ${-r-r*.25}L${r*.32} ${r*.45}L0 ${r*.15}L${-r*.32} ${r*.45}Z" fill="#111"/><text y="${-r-r*.45}" text-anchor="middle" font-size="${(r*.55).toFixed(1)}" font-weight="700" font-family="${C.FONT}">N</text></g>`}
+function nordpfeil(at){const g=G(),q=W(at),r=Math.max(12,Tm(6)),a=(g.rot||0)-(C.viewMode==='sit'?(C.SROT||0):0);/* Nord lokal = R(-rot)·(0,1): am Bildschirm um +rot im Uhrzeigersinn */return`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${a})" data-nord="1"><circle r="${r}" fill="#fff" stroke="#111" stroke-width="${LW(.25)}"/><path d="M0 ${-r-r*.25}L${r*.32} ${r*.45}L0 ${r*.15}L${-r*.32} ${r*.45}Z" fill="#111"/><text y="${-r-r*.45}" text-anchor="middle" font-size="${(r*.55).toFixed(1)}" font-weight="700" font-family="${C.FONT}">N</text></g>`}
 // freie Stelle in der Parzelle für die Nummer (nicht unter dem Gebäude)
 function freePt(P,H){const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),sd=(p,Q)=>{let d=1e9;for(let i=0;i<Q.length;i++)d=Math.min(d,len(sub(p,segFoot(p,Q[i],Q[(i+1)%Q.length]))));return d};let best=C.labelPt(P),bd=-1;
  for(let i=1;i<20;i++)for(let j=1;j<20;j++){const p=[Math.min(...xs)+(Math.max(...xs)-Math.min(...xs))*i/20,Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*j/20];if(!inPoly(p,P)||(H.length>2&&inPoly(p,H)))continue;const d=Math.min(sd(p,P),H.length>2?sd(p,H):1e9);if(d>bd){bd=d;best=p}}return best}
@@ -132,8 +180,8 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  for(const s of g.str)o+=`<polygon points="${PS(s.poly)}" fill="#ececec" stroke="#555" stroke-width="${LW(.18)}"/>`+(s.name?tx(cen(s.poly),s.name,2.2,'text-anchor="middle" font-style="italic" fill="#444"'):'');
  for(const f of C.HOOKS.sitUnter||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';// mod:umgebung Strassen (Achsen mit Breite) unter den Parzellen
  // Nachbarparzellen und Nachbargebäude
- g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.13)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(C.labelPt(n.poly),n.nr,2.4,'text-anchor="middle" fill="#333"'):'')});
- for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;
+ g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.13)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(n.lp||C.labelPt(n.poly),n.nr,2.4,'text-anchor="middle" fill="#333"'):'')});
+ for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;o+=avBeschr(g);/* AV: übrige Gebäudeteile (Vordach, Pergola), Unterstand, unterirdisch: gestrichelt wie im Katasterplan */for(const t of g.gebT||[])o+=`<polyline data-gebt="${t.art}" points="${PS(t.p)}" fill="${t.art==='u'?'rgba(0,0,0,.06)':'none'}" stroke="#111" stroke-width="${LW(.13)}" stroke-dasharray="${(Tm(1)).toFixed(1)} ${(Tm(.6)).toFixed(1)}"/>`;
  // Höhenlinien: gewachsen gestrichelt, ursprünglich strichpunktiert, neu voll
  const st=g.cstep||1;if(has('urs'))o+=contours('urs',st,'#9a7a4a',`${Tm(1.6)} ${Tm(.6)} ${Tm(.3)} ${Tm(.6)}`);if(has('gew'))o+=contours('gew',st,'#7a6a55',`${Tm(1.2)} ${Tm(.8)}`);if(has('neu'))o+=contours('neu',st,'#3d7a3d','');
  // Zufahrt
@@ -142,7 +190,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  // Bauparzelle
  if(g.parz.length>2){o+=`<polygon points="${PS(g.parz)}" fill="none" stroke="#111" stroke-width="${LW(.5)}"/>`;
   if(!vp)g.parz.forEach((a,i)=>{const b=g.parz[(i+1)%g.parz.length],e=g.edges[i]||{},on=SSEL&&SSEL.k==='e'&&SSEL.i===i;o+=`<line class="grip" data-se="${i}" x1="${W(a)[0]}" y1="${W(a)[1]}" x2="${W(b)[0]}" y2="${W(b)[1]}" stroke="${on?'#0a84ff':e.t==='s'?'#8a8a8a':'transparent'}" stroke-opacity="${on?1:.35}" stroke-width="${on?4:10}" style="cursor:pointer"/>`});
-  if(g.nr)o+=tx(freePt(g.parz,footHull()),g.nr,3.5,'text-anchor="middle" font-weight="700"')}
+  if(g.nr)o+=tx(g.nrP&&!inPoly(g.nrP,footHull())?g.nrP:freePt(g.parz,footHull()),g.nr,3.5,'text-anchor="middle" font-weight="700"')}
  // Gebäude aus dem Modell (Neubau rot), Umriss über alle Geschosse
  const pcs=footPieces();if(pcs.length){o+=`<g stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#e10600" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}
  // Grenzabstände
@@ -186,9 +234,9 @@ function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o
  if(has('gew')&&k!=='gew'){const pr=prof('gew',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#444" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(2)} ${C.T(1)}"/>`+lab('gew','gewachsenes Terrain','#444',1)}
  if(has('urs')){const pr=prof('urs',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#7a5a2a" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3)} ${C.T(.8)} ${C.T(.4)} ${C.T(.8)}"/>`+lab('urs','urspr. gewachsenes Terrain','#7a5a2a',1)}
  // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
- const RG=C.roofGeo(),M=C.M,top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,mx=bnoMax(),src=massKind();
+ const RG=C.roofGeo(),M=C.M,top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,mx=bnoMax(hoehen()),src=massKind();
  if(Q.b1>Q.b0){const sat=RG&&RG.typ==='sattel',across=sat&&Math.abs(dot(Q.E.u,RG.X?[0,1]:[1,0]))>0.7,uF=Q.u0-1.95,uG=Q.u0-2.45,hl=(u0,u1,z)=>{const A=C.W2S([u0,z]),B=C.W2S([u1,z]);return`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#0a5a8a" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(.8)} ${C.T(.8)}"/>`};
-  let tf=null;if(!D.E.cut||!sat||across){const fh=zR(Q.P(Q.b0+0.05));tf=tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,Q.b0,tf)+hl(uF,Q.b0,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
+  let tf=null;if(!D.E.cut||!sat||across){const fh=fhZ()(Q.P(Q.b0+0.05));tf=tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,Q.b0,tf)+hl(uF,Q.b0,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
   let ur=Q.b0,zt=RG?RG.zF:top.z+top.h;if(across){const rp=RG.X?[(RG.s0+RG.s1)/2,RG.cm]:[RG.cm,(RG.s0+RG.s1)/2];ur=Q.U(rp)}
   const tg=tMass(Q.P(ur)),vg=zt-tg;o+=hl(uG,ur,tg)+hl(uG,ur,zt)+vDim(uG,tg,zt,'GH '+C.fm(vg)+(mx.gh!=null?' (max '+C.fm(mx.gh)+')':''),mx.gh!=null&&vg>mx.gh+0.005?'#d00':'#0a5a8a',-1);
   const t=C.W2S([uG,zt+0.35]);o+=`<text x="${t[0]}" y="${t[1]}" font-size="${Math.max(9,C.T(1.6))}" font-family="${C.FONT}" fill="#0a5a8a">IVHB gegen ${src?TNE[src]:'Annahme Terrain −0.22'}</text>`}
@@ -245,7 +293,9 @@ function finishDR(){const g=G();if(MODE==='zuf'){if(DR.length<2)return C.say('Mi
  else if(MODE==='str'){g.str.push({poly:P,name:'Strasse'});DR=[];C.commit();C.say('Strasse erfasst.')}}
 function hitS(e){const t=document.elementFromPoint(e.clientX,e.clientY);if(!t||!t.closest)return null;const q=s=>t.closest('['+s+']');
  let x;if((x=q('data-sv')))return{k:'v',i:+x.dataset.sv};if((x=q('data-stp'))){const [k,i]=x.dataset.stp.split(':');return{k:'tp',t:k,i:+i}}if((x=q('data-sk'))&&x.dataset.sk!=='')return{k:'sk',i:+x.dataset.sk};if((x=q('data-gaix')))return{k:'ga',gi:+x.dataset.gaix};/* mod:umgebung */if((x=q('data-se')))return{k:'e',i:+x.dataset.se};if((x=q('data-sgeb')))return{k:'geb'};if((x=q('data-snb')))return{k:'nb',i:+x.dataset.snb};return null}
-function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.id!=='gelinp')ae.blur();C.svg.setPointerCapture(e.pointerId);if(e.button===2&&e.target.closest&&e.target.closest('[data-gaix]'))return true;/* mod:umgebung Rechtsklick auf Grenzabstand = Menü */if(e.button===1||e.button===2){PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true}
+let GADBL=null;
+function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.id!=='gelinp')ae.blur();C.svg.setPointerCapture(e.pointerId);if(e.button===2&&e.target.closest&&e.target.closest('[data-gaix]'))return true;{const gx=e.button===0&&e.target.closest&&e.target.closest('[data-gaix]');/* Doppelklick aufs Grenzabstandsmass: Abstand eintippen (der erste Klick zeichnet neu, darum eigene Erkennung) */
+ if(gx){const now=Date.now(),k=gx.dataset.gaix;if(GADBL&&GADBL.k===k&&now-GADBL.t<450){GADBL=null;setTimeout(()=>C.inlineEdit&&C.inlineEdit('ga:'+k+':d'),30);return true}GADBL={k,t:now}}}/* mod:umgebung Rechtsklick auf Grenzabstand = Menü */if(e.button===1||e.button===2){PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true}
  if(['parz','nb','str','zuf'].includes(MODE)){const s=snapS(p);if(DR.length>2&&MODE!=='zuf'&&len(sub(s,DR[0]))<1e-6){finishDR();return true}DR.push(s);C.renderPlan();return true}
  if(['gew','urs','neu'].includes(MODE)){const s=snapS(p),r=C.svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,pre=hAt(MODE,s)??hAt(showKind()||'gew',s);const m=MODE;ASK=()=>askH(x,y,pre!=null?f2(pre):f2(g.ref-0.2),h=>{g.tp[m].push([s[0],s[1],h]);C.commit();C.say('Höhenpunkt '+TN[m]+' '+f2(h)+' m ü. M. gesetzt.')});return true}
  if(MODE==='sk'){g.sk.push({p:snapS(p)});C.commit();return true}
@@ -256,14 +306,23 @@ function sitDown(e,p){const g=G();const ae=document.activeElement;if(ae&&ae!==do
  if(h&&h.k==='e'){SSEL=h;C.renderProps();C.renderPlan();return true}
  if(h&&h.k==='ga'){SSEL=h;C.renderProps();C.renderPlan();const r=grenz().find(x=>x.gi===h.gi);if(r)C.say(gaText(r)+' Rechtsklick: an Fassade oder Ecke messen, ausblenden.');return true}// mod:umgebung
  if(h&&h.k==='nb'){SSEL=h;C.renderProps();C.renderPlan();return true}
- if(h&&h.k==='geb'&&(g.parz.length||g.nb.length)){DRAG={k:'geb',p0:p,last:[0,0]};return true}
+ if(h&&h.k==='geb'&&(g.parz.length||g.nb.length)){DRAG={k:'geb',p0:p,last:[0,0],H0:footHull().map(q=>q.slice()),P0:g.parz.map(q=>q.slice()),ga:+((g.bno||{}).gak)||0};return true}
  const had=SSEL;SSEL=null;PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy,click:true};C.renderProps();if(had)C.renderPlan();/* mod:umgebung Auswahl weg auch im Plan */return true}
-function sitMove(e,p){const g=G();if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan();return true}
+// mod:projektnord Projekt einsetzen (Christian 21.12.2026): Gebäude ziehen fängt mit einer Ecke an Grenzpunkt, Grenzlinie oder
+// Grenzabstandslinie (kleiner Grenzabstand der Zone, nach innen); Shift = ohne Fang. Grenzabstände werden dabei laufend gemessen.
+function fangGeb(d,D,e){D.fang=null;if(e&&e.shiftKey)return d;const P=D.P0,Hh=D.H0;if(!P||P.length<3||!Hh||!Hh.length)return d;const tol=10/C.pv.s;
+ let best=null;const nimm=(k,v,t)=>{const l=len(v);if(l<tol&&(!best||l<best.l-1e-9||(Math.abs(l-best.l)<1e-9&&k<best.k)))best={k,l,v,t}};
+ for(const h of Hh){const q=add(h,d);for(const pp of P)nimm(0,sub(pp,q),'Grenzpunkt')}
+ if(!best){const ccw=(()=>{let A=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1]}return A>0})();
+  for(const h of Hh){const q=add(h,d);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],v=sub(b,a),L=len(v);if(L<.5)continue;const u=[v[0]/L,v[1]/L],n=ccw?[-u[1],u[0]]:[u[1],-u[0]];
+   for(const [off,t] of [[0,'Grenzlinie'],...(D.ga>0?[[D.ga,'Grenzabstand '+D.ga.toFixed(2)+' m']]:[])]){const a2=add(a,mul(n,off)),w=sub(q,a2),s0=w[0]*u[0]+w[1]*u[1];if(s0<-tol||s0>L+tol)continue;const dn=w[0]*n[0]+w[1]*n[1];nimm(off?2:1,mul(n,-dn),t)}}}}
+ if(!best)return d;D.fang=best.t;return add(d,best.v)}
+function sitMove(e,p){const g=G();if(PAN){const dx=-(e.clientX-PAN.x)/C.pv.s,dy=(e.clientY-PAN.y)/C.pv.s,q=C.SROT?RT([dx,dy],-C.SROT):[dx,dy];/* mod:projektnord Situation nach Norden gedreht */C.pv.cx=PAN.cx+q[0];C.pv.cy=PAN.cy+q[1];C.renderPlan();return true}
  if(DRAG){const s=C.gs(),sn=q=>[Math.round(q[0]/s)*s,Math.round(q[1]/s)*s];if(DRAG.k==='v')g.parz[DRAG.i]=snapS(p);if(DRAG.k==='tp'){const q=g.tp[DRAG.t][DRAG.i],r=sn(p);q[0]=r[0];q[1]=r[1]}if(DRAG.k==='sk')g.sk[DRAG.i].p=sn(p);
-  if(DRAG.k==='geb'){const d=sn(sub(p,DRAG.p0)),dd=sub(d,DRAG.last);if(len(dd)>0){siteMove(mul(dd,-1));DRAG.last=d}}DRAG.moved=true;C.renderPlan();return true}
+  if(DRAG.k==='geb'){const d=fangGeb(sn(sub(p,DRAG.p0)),DRAG,e),dd=sub(d,DRAG.last);if(len(dd)>0){siteMove(mul(dd,-1));DRAG.last=d;C.say('Grenzabstände: '+grenz().map(r=>'G'+(r.gi+1)+' '+C.fm(r.d)+(r.ok?'':' (min '+C.fm(r.req)+')')).join(' · '))}}DRAG.moved=true;C.renderPlan();return true}
  if(DR.length){HOV=snapS(p);C.renderPlan()}return true}
 let ASK=null;
-function sitUp(){if(ASK){const f=ASK;ASK=null;setTimeout(f,0)}if(DRAG&&DRAG.moved){C.commit()}DRAG=null;PAN=null;return true}
+function sitUp(){if(ASK){const f=ASK;ASK=null;setTimeout(f,0)}if(DRAG&&DRAG.moved){C.commit();if(DRAG.k==='geb'){const r=grenz(),bad=r.filter(x=>!x.ok);C.say((DRAG.fang?'Gebäude an '+DRAG.fang+' gefangen. ':'')+(r.length?(bad.length?`Grenzabstand zu knapp: ${bad.length} von ${r.length} Grenzen (rot).`:`Alle Grenzabstände eingehalten (${r.length} Grenzen).`):''))}}DRAG=null;PAN=null;return true}
 function sitKey(e,k){if(k==='enter'&&DR.length){finishDR();return true}if(k==='escape'){if(DR.length){DR=[];HOV=null;C.renderPlan()}else if(MODE!=='sel')setMode('sel');else{SSEL=null;C.renderProps();C.renderPlan()}return true}
  if((k==='delete'||k==='backspace')&&SSEL&&SSEL.k==='ga'){gaSet(SSEL.gi,{aus:true});return true}// mod:umgebung
  if((k==='delete'||k==='backspace')&&SSEL){const g=G();if(SSEL.k==='tp')g.tp[SSEL.t].splice(SSEL.i,1);else if(SSEL.k==='sk')g.sk.splice(SSEL.i,1);else if(SSEL.k==='nb')g.nb.splice(SSEL.i,1);else return true;SSEL=null;C.commit();return true}
@@ -324,37 +383,50 @@ const row=(l,h)=>`<div class="row"><label>${l}</label>${h}</div>`;
 const inp=(k,v,ph='')=>`<input data-gk="${k}" value="${C.esc(v==null?'':String(v))}" placeholder="${ph}">`;
 const sel=(k,v,arr)=>`<select data-gk="${k}">${arr.map(([a,b])=>`<option value="${C.esc(a)}" ${String(a)===String(v)?'selected':''}>${C.esc(b)}</option>`).join('')}</select>`;
 const btn=(a,t,on)=>`<button class="ib${on?' on':''}" data-ga="${a}">${t}</button>`;
-function hoehenHtml(){const h=hoehen(),mx=bnoMax();if(!h)return'<p class="sub">Noch kein Gebäude.</p>';const c=(v,m)=>m!=null&&v>m+0.005?'style="color:#d00;font-weight:700"':'';
+function hoehenHtml(){const h=hoehen(),mx=bnoMax(h);if(!h)return'<p class="sub">Noch kein Gebäude.</p>';const c=(v,m)=>m!=null&&v>m+0.005?'style="color:#d00;font-weight:700"':'';
  return`<div class="layers"><div><span>Fassadenhöhe (traufseitig)</span><b ${c(h.fh&&h.fh.h,mx.fh)}>${h.fh?C.fm(h.fh.h):'–'}${mx.fh!=null?' / max '+C.fm(mx.fh):''}</b></div><div><span>Gesamthöhe</span><b ${c(h.gh&&h.gh.h,mx.gh)}>${h.gh?C.fm(h.gh.h):'–'}${mx.gh!=null?' / max '+C.fm(mx.gh):''}</b></div></div><p class="sub">IVHB / BauV AG, gemessen gegen ${h.src?'das '+TN[h.src]+'e Terrain':'die Annahme Terrain −0.22 (noch keine Höhenpunkte)'}.</p>`}
 function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z):[];let h=`<p class="ttl">Situation 1:500</p><p class="sub">Parzelle, Nachbarn, Strasse und Gelände. Das Gebäude kommt aus dem Modell.</p>`;
- h+=`<div class="btns">${Object.entries(SM).map(([k,t])=>btn('m:'+k,t,MODE===k)).join('')}</div><p class="sub">${SMH[MODE]}</p>`;
+ /* schlank (Christian 21.12.2026: «Parzelle zeichne ich nicht selbst … Höhenpunkte kommen aus dem Geometerplan … Koordinaten brauche ich nicht»):
+    sichtbar nur Wählen, Terrain neu, Kote; Zeichnen von Hand eingeklappt, falls Vermessung fehlt */
+ const VIS=['sel','neu','sk'],HAND=Object.keys(SM).filter(k=>!VIS.includes(k)),handOffen=HAND.includes(MODE);
+ h+=`<div class="btns">${VIS.map(k=>btn('m:'+k,k==='neu'?'Terrain neu (Höhenpunkt)':SM[k],MODE===k)).join('')}</div><p class="sub">${SMH[MODE]} · Pfeiltasten: Gebäude 1 cm (Shift 10 cm) · Grenzabstand rechts eintippen</p>`;
  if(SSEL&&SSEL.k==='e'){const e=g.edges[SSEL.i]||(g.edges[SSEL.i]={t:'n'}),r=grenz().find(x=>x.i===SSEL.i);h+=`<p class="sub" style="margin-top:8px"><b>Grenze ${SSEL.i+1}</b>${r?' · Abstand '+C.fm(r.d)+' m, nötig '+C.fm(r.req)+' m':''}</p>`+row('Grenze zu',sel('et',e.t||'n',[['n','Nachbar'],['s','Strasse']]))+(e.t!=='s'?`<label style="display:flex;gap:6px;font-size:12px;align-items:center"><input type="checkbox" style="width:auto" data-gk="eg" ${e.gross?'checked':''}> grosser Grenzabstand (Hauptwohnseite)</label>`:'')}
  if(SSEL&&SSEL.k==='ga'){const r=grenz().find(x=>x.gi===SSEL.gi);if(r)h+=`<p class="sub" style="margin-top:8px"><b>Grenzabstand Grenze ${r.gi+1}</b> · ${r.t==='s'?'Strasse':r.gross?'Nachbar, gross':'Nachbar'}</p><p class="sub">${C.esc(gaText(r))}</p><div class="btns" data-gamode="1">${btn('gam:kurz','kürzestes',r.m==='kurz')}${btn('gam:fass','an Fassade',r.m==='fass')}${btn('gam:ecke','an Ecke',r.m==='ecke')}${btn('gaaus',r.aus?'einblenden':'ausblenden',r.aus)}</div><p class="sub">Geprüft wird immer das kürzeste Mass. Rechtsklick auf das Mass: dasselbe als Menü.</p>`}// mod:umgebung
  if(SSEL&&SSEL.k==='nb'){const n=g.nb[SSEL.i];if(n)h+=`<p class="sub" style="margin-top:8px"><b>Nachbarparzelle</b> ${C.fm(Math.abs(area(n.poly)))} m²</p>`+row('Parzellen-Nr.',inp('nbnr',n.nr))+`<div class="btns">${btn('nbown','Als Bauparzelle')}${btn('nbdel','Löschen')}</div>`}
  if(SSEL&&SSEL.k==='tp'){const p=g.tp[SSEL.t][SSEL.i];if(p)h+=`<p class="sub" style="margin-top:8px"><b>Höhenpunkt ${TN[SSEL.t]}</b></p>`+row('Höhe m ü. M.',inp('tph',f2(p[2])))+`<div class="btns">${btn('tpdel','Löschen')}</div>`}
- h+=`<p class="sub" style="margin-top:10px"><b>Parzelle</b> ${g.parz.length>2?C.fm(Math.abs(area(g.parz)))+' m²':'noch keine'}</p>`+row('Parzellen-Nr.',inp('nr',g.nr,'z. B. 1234'))+
+ {const F=parzFl(),pk=C.pkGet?C.pkGet():{},ausBZ=pk.quelle==='BAUZENTRO'&&pk.parzelle&&String(pk.parzelle)===String(g.nr),u=g.umg||{};
+  h+=`<p class="sub" style="margin-top:10px"><b>Parzelle ${C.esc(g.nr||'')}</b> ${F?C.fm(F.A)+' m²':'noch keine'}</p>`+(ausBZ?`<p class="sub" data-quelle="nr">Nummer aus BAUZENTRO</p>`:row('Parzellen-Nr.',inp('nr',g.nr,'z. B. 1234')))+
+  `<p class="sub" data-quelle="av">Quelle: ${u.av?'amtliche Vermessung (geodienste.ch'+(u.av.q?', Qualität '+C.esc(u.av.q):'')+'), Stand '+C.esc(u.av.am):u.gsrc?C.esc(u.gsrc)+', Stand '+C.esc(u.am||''):'noch nicht geladen'}${F?' · Fläche '+C.esc(F.q):''}${g.parzAV&&g.parzAV.dev?' · Grenze auf die Vermessung gesetzt (vorher bis '+C.fm(g.parzAV.dev)+' m daneben)':''}</p>`+
+  `<div class="btns"><button class="ib" data-gelact="geom">Geometerplan laden (Höhen, DXF/DWG/LandXML)</button></div>`+
+  `<details style="margin-top:6px"${handOffen?' open':''}><summary class="sub" style="cursor:pointer">Von Hand ergänzen (nur wenn die Vermessung fehlt)</summary>`+
+  `<div class="btns">${HAND.map(k=>btn('m:'+k,SM[k],MODE===k)).join('')}</div>`+
   `<textarea data-gk="lvtxt" rows="3" style="width:100%;font-size:12px" placeholder="LV95-Koordinaten oder Tabelle einfügen&#10;2668164.30 1251134.35 [Höhe]"></textarea><div class="btns">${btn('lvparz','Als Parzelle')}${btn('lvh:gew','Als Höhen gewachsen')}${btn('lvh:urs','Als Höhen ursprünglich')}${btn('lvh:neu','Als Höhen neu')}${g.parz.length?'':btn('rect','Parzelle um Gebäude')}</div>`+
-  `<div class="btns"><label class="ib" style="cursor:pointer">AV-DXF einlesen<input id="geldxf" type="file" accept=".dxf" style="display:none"></label>${btn('alti','Höhen aus swissALTI3D')}</div>`;
+  `<div class="btns"><label class="ib" style="cursor:pointer">AV-DXF einlesen<input id="geldxf" type="file" accept=".dxf" style="display:none"></label>${btn('alti','Höhen aus swissALTI3D')}</div></details>`}
  h+=`<p class="sub" style="margin-top:10px"><b>Gelände</b> ${['gew','urs','neu'].map(k=>g.tp[k].length+' '+(k==='gew'?'gewachsen':k==='urs'?'ursprünglich':'neu')).join(' · ')}</p>`+
   row('±0.00 = OK FB EG',`<input data-gk="ref" type="number" step="0.01" value="${f2(g.ref+Z0())}">`)+row('Massgebend',sel('mass',g.mass,[['gew','gewachsen (heute)'],['urs','ursprünglich (Geometer)']]))+row('Höhenlinien alle',sel('cstep',g.cstep||1,[[.5,'0.50 m'],[1,'1.00 m'],[2,'2.00 m'],[5,'5.00 m']]))+row('Zufahrt Breite',`<input data-gk="zufB" type="number" step="0.1" value="${g.zufB||3}">`);
  h+=`<p class="sub" style="margin-top:10px"><b>Bau- und Nutzungsordnung</b></p>`+row('Gemeinde',sel('gem',b.gem,[['','– eigene Werte –'],...Object.entries(BNO).map(([k,v])=>[k,v.g+' · '+v.s.slice(0,28)])]))+(gm?row('Zone',sel('zone',b.zone,[['','– wählen –'],...zs.map(([k,v])=>[k,k+' '+v.n])])):'')+
   row('Grenzabst. klein',`<input data-gk="gak" type="number" step="0.5" value="${b.gak}">`)+row('Grenzabst. gross',`<input data-gk="gag" type="number" step="0.5" value="${b.gag}">`)+row('Strassenabstand',`<input data-gk="str" type="number" step="0.5" value="${b.str}">`)+
   row('Gesamthöhe max',`<input data-gk="gh" type="number" step="0.1" value="${b.gh}" placeholder="${bnoMax().gh??'–'}">`)+row('Fassadenhöhe max',`<input data-gk="fh" type="number" step="0.1" value="${b.fh}" placeholder="${bnoMax().fh??'–'}">`)+
   `<p class="sub">Werte aus den BNO-Regeltabellen, im Original prüfen. Strassenabstand Gemeindestrasse 4 m (BauG AG § 111), Kantonsstrasse 6 m.</p>`;
- const gr=grenz();if(gr.length)h+=`<p class="sub" style="margin-top:10px"><b>Grenzabstände</b></p><div class="layers">${gr.map(r=>`<div><span>Grenze ${r.i+1} ${r.t==='s'?'Strasse':r.gross?'Nachbar gross':'Nachbar'}</span><b style="color:${r.ok?'inherit':'#d00'}">${C.fm(r.d)} / ${C.fm(r.req)}</b></div>`).join('')}</div>`;
- h+=`<p class="sub" style="margin-top:10px"><b>Höhen</b></p>`+hoehenHtml()+row('Lage drehen °',`<input data-gk="rot" type="number" step="1" value="0" placeholder="0">`)+`<p class="sub">Dreht Parzelle und Gelände um das Gebäude (Nordpfeil dreht mit). Gebäude im Plan ziehen = verschieben. ${g.o?'Ursprung LV95 '+g.o.map(v=>v.toFixed(2)).join(' / '):''}</p>`;
+ const gr=grenz();if(gr.length)h+=`<p class="sub" style="margin-top:10px"><b>Grenzabstände</b></p><div class="layers">${gr.map(r=>`<div><span>Grenze ${r.i+1} ${r.t==='s'?'Strasse':r.gross?'Nachbar gross':'Nachbar'}</span><b style="color:${r.ok?'inherit':'#d00'};white-space:nowrap"><input data-gk="gaw:${r.gi}" type="number" step="0.01" value="${C.fm(r.d)}" title="Abstand eintippen + Enter: Gebäude rückt rechtwinklig zur Grenze" style="width:64px;text-align:right;font:inherit;color:inherit;border:1px solid #ddd;border-radius:3px;padding:0 3px"> / ${C.fm(r.req)}</b></div>`).join('')}</div>`;
+ h+=`<p class="sub" style="margin-top:10px"><b>Höhen</b></p>`+hoehenHtml()+row('Lage drehen °',`<input data-gk="rot" type="number" step="0.1" value="${lageW().toFixed(2)}" title="Zahl eintippen (auch 12.35) + Enter. Pfeil hoch/runter 0.1°, mit Shift 1°, mit Alt 0.01°">`)+`<p class="sub">Drehung des Gebäudes gegenüber der Parzelle, absolut. Eintippen + Enter, dann mit den Pfeiltasten fein weiter (0.1°, Shift 1°, Alt 0.01°). Nordpfeil dreht mit. Gebäude im Plan ziehen = verschieben. ${g.o?'Ursprung LV95 '+g.o.map(v=>v.toFixed(2)).join(' / '):''}</p>`;
  return h}
 function kProps(k){const g=G();if(k.p){const v=kVal(k);return`<p class="ttl">Höhenkote</p><p class="sub">${v.t}, automatisch aus ${v.t==='Terrain'?'dem Geländemodell':'dem Geschoss'}</p>`+row('relativ',`<output>${rel(v.z)}</output>`)+row('m ü. M.',`<output>${f2(v.z+g.ref)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
  return`<p class="ttl">Höhenkote</p>`+row('Höhe',`<output>${rel(k.z||0)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
 C.HOOKS.props.push((el)=>{if(C.viewMode==='sit')return sitProps();if(KSEL){const k=G().koten.find(x=>x.id===KSEL);if(k&&!C.sel)return kProps(k)}});
 function elevPanel(){if(!['schnitt','ansicht'].includes(C.viewMode)||C.sel||KSEL)return;const p=$('#props');if(!p||p.querySelector('[data-gel]'))return;const d=document.createElement('div');d.dataset.gel='1';
  d.innerHTML=`<p class="sub" style="margin-top:12px"><b>Gelände und Höhen</b></p>`+hoehenHtml()+`<div class="btns">${btn('ek','Höhenkote setzen (H)',EKMODE)}${btn('gsit','Situation / Gelände')}</div>`;p.appendChild(d)}
+$('#props').addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||t.dataset.gk!=='rot')return;
+ if(e.key==='Enter'){e.preventDefault();e.stopPropagation();lageSetzen(t.value,true);return}
+ if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();e.stopPropagation();
+ const st=e.shiftKey?1:e.altKey?0.01:0.1,cur=parseFloat(String(t.value).replace(',','.'));
+ lageSetzen(Math.round(((isFinite(cur)?cur:lageW())+(e.key==='ArrowUp'?st:-st))*100)/100,true)},true);
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const g=G(),v=e.target.value,b=g.bno;
  if(k==='lvtxt')return;
  if(k==='et'){g.edges[SSEL.i].t=v}else if(k==='eg'){g.edges[SSEL.i].gross=e.target.checked}else if(k==='nbnr'){g.nb[SSEL.i].nr=v}else if(k==='tph'){const h=parseFloat(v.replace(',','.'));if(isFinite(h))g.tp[SSEL.t][SSEL.i][2]=h}
  else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h))g.ref=Math.round((h-Z0())*1e4)/1e4}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
  else if(k==='gem'){b.gem=v;b.zone=''}else if(k==='zone'){b.zone=v;const Z=(BNO[b.gem]||{}).z[v]||{};if(Z.gak!=null)b.gak=Z.gak;b.gag=Z.gag!=null?Z.gag:b.gak;b.gh='';b.fh=''}
- else if(['gak','gag','str','gh','fh'].includes(k))b[k]=v===''?'':+v;else if(k==='rot'){const d=+v;if(d)siteRot(d)}
+ else if(['gak','gag','str','gh','fh'].includes(k))b[k]=v===''?'':+v;else if(k==='rot'){lageSetzen(v);return}else if(k.startsWith('gaw:')){C.say(gaSetzen(+k.slice(4),v));return}
  C.commit()});
 $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-ga]');if(!t)return;const a=t.dataset.ga,g=G();
  if(a.startsWith('m:'))return setMode(a.slice(2));
@@ -369,6 +441,7 @@ $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-ga]');i
  if(a==='kdel'){g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;return C.commit()}
  if(a==='ek'){EKMODE=!EKMODE;C.renderPlan();C.say(EKMODE?'Auf die gewünschte Höhe klicken.':'Kote setzen beendet.');return}
  if(a==='gsit')return openSit()});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-gelact="geom"]');if(!t)return;if(C.geometer&&C.geometer.start)C.geometer.start();else C.say('Geometer-Import fehlt.')});
 document.addEventListener('change',e=>{if(e.target.id!=='geldxf')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>C.say(importDXF(t)))});
 
 /* ---------- Ansicht «Situation» ---------- */
@@ -400,7 +473,7 @@ C.HOOKS.keys.push((e,k)=>{if(C.viewMode==='sit')return sitKey(e,k);
  if((k==='delete'||k==='backspace')&&KSEL&&!C.sel){const g=G();g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;C.commit();return true}return false});
 C.HOOKS.checks.push(()=>{const out=[],g=G();if(g.parz.length>2&&footHull().length){if(!inside())out.push(['f','Gebäude ragt über die Parzellengrenze.',null]);
   for(const r of grenz())if(!r.ok)out.push(['f',`Grenzabstand Grenze ${r.i+1}: ${C.fm(r.d)} m statt ${C.fm(r.req)} m (${r.t==='s'?'Strassenabstand':r.gross?'grosser GA':'kleiner GA'}).`,null])}
- const h=hoehen(),mx=bnoMax();if(h){if(h.fh&&mx.fh!=null&&h.fh.h>mx.fh+0.005)out.push(['f',`${mx.fhN} ${C.fm(h.fh.h)} m > ${C.fm(mx.fh)} m (BNO).`,null]);if(h.gh&&mx.gh!=null&&h.gh.h>mx.gh+0.005)out.push(['f',`${mx.ghN} ${C.fm(h.gh.h)} m > ${C.fm(mx.gh)} m (BNO).`,null])}
+ const h=hoehen(),mx=bnoMax(h);if(h){if(h.fh&&mx.fh!=null&&h.fh.h>mx.fh+0.005)out.push(['f',`${mx.fhN} ${C.fm(h.fh.h)} m > ${C.fm(mx.fh)} m (BNO).`,null]);if(h.gh&&mx.gh!=null&&h.gh.h>mx.gh+0.005)out.push(['f',`${mx.ghN} ${C.fm(h.gh.h)} m > ${C.fm(mx.gh)} m (BNO).`,null])}
  if(g.mass==='urs'&&!has('urs')&&(has('gew')))out.push(['w','Massgebend ist das ursprünglich gewachsene Terrain, es fehlen aber Höhenpunkte dazu. Gemessen wird gegen das gewachsene.',null]);return out});
 C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){openSit();return 'Situation 1:500 geöffnet.'}
  let m=s.match(/^(?:bezug|±0\.00|nullpunkt|höhe ok fb eg)\s*=?\s*([0-9]+(?:[.,][0-9]+)?)/);if(m){G().ref=parseFloat(m[1].replace(',','.'));C.commit();return '±0.00 = OK FB EG = '+f2(G().ref)+' m ü. M.'}
@@ -408,4 +481,4 @@ C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){
  if(/^(swissalti|swissalti3d|höhen holen)$/.test(s)){alti();return 'Frage swissALTI3D ab …'}});
 C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
-C.GEL={siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+C.GEL={parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};

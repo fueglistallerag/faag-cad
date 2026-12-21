@@ -15,20 +15,21 @@ await p.route('https://api3.geo.admin.ch/**',r=>{const u=r.request().url();let r
 // Projekt an LV95 setzen, Parzelle 30 × 30 m um das Haus
 await ev(([E,N])=>{CAD.geo.set({E,N});const g=CAD.GEL.G(),Hh=CAD.GEL.footHull(),xs=Hh.map(q=>q[0]),ys=Hh.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
  g.parz=[[cx-15,cy-15],[cx+15,cy-15],[cx+15,cy+15],[cx-15,cy+15]];g.edges=g.parz.map(()=>({t:'n'}));CAD.commit()},[E,N]);
-await p.waitForFunction(()=>CAD.GEL.G().baeume&&CAD.GEL.G().baeume.L.length,null,{timeout:8000}).catch(()=>{});
+await p.click('[data-pb="sit:A"]');await p.waitForFunction(()=>CAD.GEL.G().baeume&&CAD.GEL.G().baeume.L.length,null,{timeout:8000}).catch(()=>{});
 const b0=await ev(()=>{const g=CAD.GEL.G();return g.baeume&&{n:g.baeume.L.length,ev:g.baeume.L.map(t=>t.ev),h:g.baeume.L.map(t=>t.h)}});
 ok(baum>=1&&b0&&b0.n===2&&b0.ev.join()==='false,true','Bäume von selbst geladen (2 Bäume, Gebüsch unter 1.5 m weggelassen, immergrün erkannt)');
 // Statusleiste: Knopf «Luftbild», aus
 ok(await p.locator('#stbar [data-luft]').count()===1,'Knopf «Luftbild» in der Statusleiste');
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(500);
 let s=await ev(()=>({lb:document.querySelectorAll('[data-luftbild]').length,bm:(document.querySelector('[data-baeume]')||{}).dataset}));
-ok(s.lb===0&&s.bm&&s.bm.baeume==='2','Situation ohne Luftbild, Bäume als Kronenkreise');
+ok(s.lb===0&&!s.bm,'Situation ohne Luftbild: keine Bäume (nur AV-Inhalt wie der Katasterplan)');
 await p.click('#stbar [data-luft]');await p.waitForTimeout(600);
 s=await ev(()=>{const i=document.querySelector('[data-luftbild="sit"]');return i&&{href:i.getAttribute('href'),tr:i.getAttribute('transform'),cl:i.getAttribute('class'),on:document.querySelector('#stbar [data-luft]').classList.contains('on'),ls:localStorage.getItem('bzcad-luftbild')}});
 const bb=s&&(new URL(s.href)).searchParams.get('BBOX').split(',').map(Number);
 ok(s&&s.on&&s.ls==='1'&&/LAYERS=ch\.swisstopo\.swissimage/.test(s.href)&&/CRS=EPSG:2056/.test(s.href),'Klick: Luftbild SWISSIMAGE in LV95 eingeblendet, Knopf an, gemerkt');
 ok(bb&&bb[0]<E-100&&bb[2]>E+100&&bb[1]<N-100&&bb[3]>N+100&&bb.every(v=>v%10===0)&&bb[2]-bb[0]<260,'Ausschnitt Parzelle + 100 m, auf 10 m gerundet: '+bb);
 ok(s&&s.cl==='hint'&&wms.length>=1,'Luftbild nur am Bildschirm (Klasse hint), Bild angefragt');
+ok(await ev(()=>{const b=document.querySelector('[data-baeume]');return b&&b.dataset.baeume==='2'}),'Mit Luftbild: Bäume als Kronenkreise in der Situation');
 // Lage: Ecke links oben des Bildes = LV95 (BBOX E0/N1) am Bildschirm
 const lg=await ev(bb=>{const i=document.querySelector('[data-luftbild="sit"]'),m=i.getAttribute('transform').match(/-?[\d.]+/g).map(Number),g=CAD.GEL.G(),a=(g.rot||0)*Math.PI/180,
   loc=[(bb[0]-g.o[0])*Math.cos(-a)-(bb[3]-g.o[1])*Math.sin(-a),(bb[0]-g.o[0])*Math.sin(-a)+(bb[3]-g.o[1])*Math.cos(-a)],w=CAD.W2S(loc);return[m[4]-w[0],m[5]-w[1]]},bb);

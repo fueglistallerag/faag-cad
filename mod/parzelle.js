@@ -95,7 +95,7 @@ function uebernehmen(par,label,egw){const g=G(),R=par.ring.slice();if(area(R)<0)
  const vorher=g.parzQ,anders=vorher&&(vorher.nr!==par.nr||(vorher.egrid&&par.egrid&&vorher.egrid!==par.egrid));
  const fremd=!vorher&&g.parz.length>2&&g.o&&len(sub(toLV(mitte(g.parz)),cLV))>3;
  if(anders||fremd){// andere Parzelle: automatische Umgebung der alten Lage weg, sie kommt neu
-  g.nb=g.nb.filter(o=>!o.auto);g.geb=g.geb.filter(o=>!o.auto);g.strL=[];if(g.dtm&&g.dtm.auto){trennen();g.tp.gew=[];g.dtm=null}g.umg=null;g.parz=[];g.edges=[]}
+  g.nb=g.nb.filter(o=>!o.auto);g.geb=g.geb.filter(o=>!o.auto);g.gebT=[];g.avTxt=[];g.grpt=[];g.nrP=null;g.strL=[];if(g.dtm&&g.dtm.auto){trennen();g.tp.gew=[];g.dtm=null}g.umg=null;g.parz=[];g.edges=[]}
  const Hh=C.GEL.footHull(),bc=Hh.length>2?cen(Hh):[0,0];let lage='';
  if(!g.o){g.o=sub(cLV,RT(bc,g.rot||0));lage=Hh.length>2?'Gebäudemitte = Parzellenmitte':'Projektnullpunkt = Parzellenmitte'}
  else{const d=len(sub(toLV(bc),cLV));if(d>25){const n=sub(cLV,RT(bc,g.rot||0));C.geo.set({E:n[0],N:n[1]});lage=`Projekt um ${Math.round(d)} m auf die Parzelle verlegt`}}
@@ -106,7 +106,7 @@ function uebernehmen(par,label,egw){const g=G(),R=par.ring.slice();if(area(R)<0)
  for(const [k,v] of [['egrid',par.egrid],['bfs',par.bfs]])if(v&&String(p[k]||'').trim().toUpperCase()!==String(v).toUpperCase())p[k]=String(v);// gefunden über Gemeinde + Nummer: EGRID/BFS der Fundstelle gelten
  p.parzq=keyOf(p);const ak=adrKey(p);if(ak)p.geoq=ak;// Adresse nur noch Suchhilfe
  C.commit();
- let t=`Parzelle ${par.nr}${par.gem?' '+par.gem:''} aus der amtlichen Vermessung (geo.admin.ch): ${Math.round(fl)} m²${par.egrid?', EGRID '+par.egrid:''}${par.bfs?', BFS '+par.bfs:''}.`+(lage?' '+lage+'.':'')+(egw?` Hinweis: das EGRID der Projektdaten (${egw.eg}) gehört zu Parzelle ${egw.nr} – wohl die Stammparzelle vor einer Abparzellierung. Es gilt die Parzellennummer ${par.nr}; EGRID in BAUZENTRO nachführen. Zeigt die Vermessung noch die alte Grenze: Grenzpunkte ziehen oder Koordinaten aus dem Mutationsplan rechts einfügen › «Als Parzelle».`:'');
+ let t=`Parzelle ${par.nr}${par.gem?' '+par.gem:''} aus der amtlichen Vermessung (geo.admin.ch): ${Math.round(fl)} m²${par.egrid?', EGRID '+par.egrid:''}${par.bfs?', BFS '+par.bfs:''}.`+(lage?' '+lage+'.':'');
  for(const f of H.geoGefunden||[])try{const x=f({E:cLV[0],N:cLV[1],parzNeu:true});if(x)t+=' '+x}catch(e){console.warn(e)}// mod:umgebung: Gebäude ins Baufeld, Umgebung laden
  ST.msg=t+' Umgebung und Gelände werden geladen.';C.say(ST.msg);props();if(C.georef&&C.georef.dlgDraw)C.georef.dlgDraw();if(C.ul3&&C.ul3.startZeigen)C.ul3.startZeigen();return ST.msg}
 
@@ -222,7 +222,7 @@ function boxHtml(){if(C.viewMode!=='sit')return'';const g=G(),p=pk(),q=g.parzQ,n
  const kopf=q?`Parzelle ${esc(q.nr)}${q.gem?' · '+esc(q.gem):''}${q.bfs?' (BFS '+esc(q.bfs)+')':''} · ${esc(q.fl)} m²${q.egrid?' · EGRID '+esc(q.egrid):''} · geo.admin.ch, ${esc(q.am)}`:
   nr?`Parzelle ${esc(nr)}${gemName(p.gemeinde)?' · '+esc(gemName(p.gemeinde)):''} – ${ST.busy?'wird gesucht …':'noch nicht geladen'}`:'Parzellennummer fehlt – sie kommt aus BAUZENTRO (im Prototyp: Projektdaten).';
  return`<div data-pzbox="1"><p class="ttl" style="margin-top:10px">Parzelle (amtliche Vermessung)</p><p class="sub" data-pzkopf="1">${kopf}</p>${ST.msg&&!ST.busy?`<p class="sub" data-pzmsg="1">${esc(ST.msg)}</p>`:''}
- ${q&&q.egw?`<p class="sub" data-pzegw="1" style="color:#b45309">Das EGRID aus den Projektdaten (${esc(q.egw.eg)}) gehört zu Parzelle ${esc(q.egw.nr)} (vermutlich Stammparzelle vor der Abparzellierung). Es gilt Parzelle ${esc(q.nr)}; EGRID in BAUZENTRO nachführen. Alte Grenze in der Vermessung? Punkte ziehen oder Koordinaten des Mutationsplans unten einfügen › «Als Parzelle».</p>`:''}${q?`<p class="sub" data-pzfehlt="1">${esc(FEHLT)}</p>`:''}${d?`<p class="sub" data-pzdeck="1" style="color:${d.warn||d.weit?'#b45309':'#2f7a3a'}">${esc(d.t)}</p>`:''}
+ ${q?`<p class="sub" data-pzfehlt="1">${esc(FEHLT)}</p>`:''}${d?`<p class="sub" data-pzdeck="1" style="color:${d.warn||d.weit?'#b45309':'#2f7a3a'}">${esc(d.t)}</p>`:''}
  ${X?`<label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pz="hoehen" ${X.on?'checked':''}> Geometer-Höhen: ${X.pts.length} Punkte${X.nk?', '+X.nk+' Höhenlinien':''} aus «${esc(X.src)}»</label>`:''}
  <div class="btns">${nr||egOf(p)?`<button class="ib" data-pz="suchen"${ST.busy?' disabled':''}>${q?'Parzelle neu laden':'Parzelle laden'}</button>`:'<button class="ib" data-pz="pk">Projektdaten</button>'}<button class="ib" data-pz="geometer" title="Geometerplan (DXF/DWG in LV95): Bodenbedeckung, Einzelobjekte, Höhenkoten">Geometerplan laden</button></div></div>`}
 function props(){if(C.viewMode!=='sit')return;const b=$('[data-pzbox]');if(b)b.outerHTML=boxHtml();else C.renderProps&&C.renderProps()}
@@ -238,7 +238,7 @@ function startLi(geo,adr){const p=pk(),nr=nrOf(p),q=G().parzQ,gem=gemName(p.geme
 <small>Ohne Parzellennummer: Lage / Adresse als Suchhilfe</small><div class="r"><input id="ul3adr" type="text" placeholder="Musterstrasse 5, 1234 Musterhausen" value="${esc(adr)}"><button type="button" data-ul3s="adr">Laden</button></div></li>`}
 
 /* ================= Prüfung, Register, Befehle ================= */
-H.checks.push(()=>{const out=[],d=deckung(),g=G();if(g.parzQ&&g.parzQ.egw)out.push(['w',`Projektdaten: Parzelle ${g.parzQ.nr}, das EGRID ${g.parzQ.egw.eg} gehört zu Parzelle ${g.parzQ.egw.nr} (Stammparzelle vor Abparzellierung?). Es gilt ${g.parzQ.nr}; EGRID in BAUZENTRO nachführen.`,null,'geo.admin.ch']);if(d&&d.warn)out.push(['w',`Die Parzelle aus geo.admin.ch und der Geometerplan liegen bis ${f2(d.mx)} m auseinander. Geometerplan prüfen (Massstab, Koordinatensystem) – sonst stimmen Grenzabstände nicht.`,null]);
+H.checks.push(()=>{const out=[],d=deckung(),g=G();/* abweichendes EGRID: still ignoriert, es gilt die Parzellennummer (Christian 21.12.2026: «es nimmt ja alles von der Parzellennummer») */if(d&&d.warn)out.push(['w',`Die Parzelle aus geo.admin.ch und der Geometerplan liegen bis ${f2(d.mx)} m auseinander. Geometerplan prüfen (Massstab, Koordinatensystem) – sonst stimmen Grenzabstände nicht.`,null]);
  if(d&&d.weit)out.push(['w','Der Geometerplan zeigt nicht die Parzelle aus den Projektdaten (anderer Ausschnitt oder anderes Koordinatensystem).',null]);
  if(g.geoPkt&&g.geoPkt.on&&g.geoPkt.dz!=null&&g.geoPkt.dz>1)out.push(['w',`Die Höhen im Geometerplan liegen im Mittel ${f2(g.geoPkt.dz)} m neben dem Geländemodell swissALTI3D – Höhensystem prüfen (LN02/LHN95).`,null]);
  const p=pk();if(!g.parzQ&&nrOf(p)&&ST.fehl)out.push(['i',`Parzelle ${nrOf(p)} wurde bei geo.admin.ch nicht gefunden – Gemeinde und Nummer in den Projektdaten prüfen.`,null]);return out});
