@@ -242,9 +242,7 @@ H.checks.push(()=>{const out=[],d=deckung(),g=G();if(d&&d.warn)out.push(['w',`Di
  if(d&&d.weit)out.push(['w','Der Geometerplan zeigt nicht die Parzelle aus den Projektdaten (anderer Ausschnitt oder anderes Koordinatensystem).',null]);
  if(g.geoPkt&&g.geoPkt.on&&g.geoPkt.dz!=null&&g.geoPkt.dz>1)out.push(['w',`Die Höhen im Geometerplan liegen im Mittel ${f2(g.geoPkt.dz)} m neben dem Geländemodell swissALTI3D – Höhensystem prüfen (LN02/LHN95).`,null]);
  const p=pk();if(!g.parzQ&&nrOf(p)&&ST.fehl)out.push(['i',`Parzelle ${nrOf(p)} wurde bei geo.admin.ch nicht gefunden – Gemeinde und Nummer in den Projektdaten prüfen.`,null]);return out});
-if(C.RB){if(C.RB.groups){const L=C.RB.groups['Gelände']||(C.RB.groups['Gelände']=['Geometer','Terrain','Höhen']);if(!L.includes('Parzelle'))L.splice(0,0,'Parzelle')}
- C.RB.extra.push(()=>({tab:'Gelände',group:'Parzelle',icon:'<path d="M4 7l7-3 9 4-2 11-12 1z"/><circle cx="4" cy="7" r="1.3"/><circle cx="11" cy="4" r="1.3"/><circle cx="20" cy="8" r="1.3"/><circle cx="18" cy="19" r="1.3"/><circle cx="6" cy="20" r="1.3"/>',label:'Parzelle laden',
-  title:'Parzelle aus den Projektdaten (BAUZENTRO: Gemeinde + Parzellennummer bzw. EGRID) bei geo.admin.ch: Georeferenz, Grenzpunkte, Umgebung – kommt von selbst',run:()=>{pk().parzq='';suchen(false)},on:()=>!!(C.M&&C.M.gel&&C.M.gel.parzQ)}));
+if(C.RB){if(C.RB.groups){const L=C.RB.groups['Gelände']||(C.RB.groups['Gelände']=['Geometer','Terrain','Höhen']);/* Parzelle: kommt von selbst; neu laden in der Situation rechts, im Start-Hinweis oder Befehl «parzelle» (Leiste bei 1024 px voll) */}
  C.RB.extra.push(()=>({tab:'Gelände',group:'Geometer',icon:'<path d="M4 12h16M12 4v16"/><path d="M3 20c4-6 8-6 18-2" />',label:'Geometer-Höhen',
   title:'Höhenkoten und Höhenlinien aus dem Geometerplan im Gelände ein/aus (Höhenlinien, Schnitt, Fassade, 3D)',run:()=>umschalten(),on:()=>!!(C.M&&C.M.gel&&C.M.gel.geoPkt&&C.M.gel.geoPkt.on)}))}
 H.commands.push(s=>{if(/^(parzelle|parzelle laden|parzelle suchen|amtliche vermessung)$/.test(s)){pk().parzq='';suchen(false);return'Suche die Parzelle bei geo.admin.ch …'}
