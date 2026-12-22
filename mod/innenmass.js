@@ -68,7 +68,7 @@ function hindernisse(lv){const out=[],svg=C.svg;for(const q of C.M.secs||[])if(q
 
 /* ---------- Anordnen ---------- */
 const HCACHE=new Map();
-function sig(lv,HI){const M=C.M,L=x=>x.lv===lv;return JSON.stringify([C.scale,lv,M.pv,M.av,M.walls.filter(L).map(w=>[w.id,w.type,w.a,w.b,w.ab,w.bg]),M.rooms.filter(L).map(r=>[r.id,r.poly,r.name,r.lp]),
+function sig(lv,HI){const M=C.M,L=x=>x.lv===lv;return JSON.stringify([C.scale,C.massAbst().wand,lv,M.pv,M.av,M.walls.filter(L).map(w=>[w.id,w.type,w.a,w.b,w.ab,w.bg]),M.rooms.filter(L).map(r=>[r.id,r.poly,r.name,r.lp]),
  M.open.map(o=>[o.id,o.wall,o.t,o.w,o.h,o.swing,o.hinge,o.kind]),M.dims.filter(L).map(d=>[d.pts,d.dir,d.base,d.ia]),(M.angs||[]).filter(L).map(a=>[a.r,a.L,a.s]),M.innenAus,HI.map(h=>[Math.round(h.c[0]*10),Math.round(h.c[1]*10),Math.round(h.a*10),Math.round(h.b*10),h.oid])])}
 function layout(lv,ohneCache){const HI=hindernisse(lv),s=sig(lv,HI),z=HCACHE.get(lv+'|'+C.scale);if(z&&z.s===s&&z.M===C.M&&!ohneCache)return z.L;C.joints();let L=[];try{L=rechnen(lv,HI)}catch(e){console.warn('innenmass',e)}
  HCACHE.set(lv+'|'+C.scale,{s,L,M:C.M});return L}
@@ -79,7 +79,8 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
  const tueren=[];for(const w of W){const I=infOf(w);for(const o of C.opsOf(w))if(o.kind==='tuer'&&!o.ab)tueren.push({o,w,I,...schwenk(o,I)})}
  const inKette=new Set();
  const kostenText=b0=>{const b=box(b0.c,b0.u,b0.a+LUFT(),b0.b+LUFT());let k=0;for(const t of texte)if(treffen(t,b))k+=6;for(const l of linien)if(treffen(l,b))k+=1.2;for(const h of HI)if(treffen(h,b))k+=h.oid&&inKette.has(h.oid)?0:{stempel:8,bruch:6,schnitt:4,text:5}[h.art]||2.5;for(const t of tueren)if(treffen(t.b,b))k+=1.2;return k};
- const kostenLinie=l=>{let k=0;for(const t of texte)if(treffen(t,l))k+=1.2;for(const h of HI)if(treffen(h,l))k+=h.oid&&inKette.has(h.oid)?0:{stempel:7,bruch:4,schnitt:0,text:1.5}[h.art]??.8;return k};
+ const eng=pm(5.5);// zwei gleichlaufende Masslinien nie dicht aufeinander
+ const kostenLinie=l=>{let k=0;for(const m of linien)if(Math.abs(cr(m.u,l.u))<SENK&&Math.abs(cr(l.u,sub(m.c,l.c)))<eng&&Math.abs(dot(l.u,sub(m.c,l.c)))<m.a+l.a-.05)k+=6;for(const t of texte)if(treffen(t,l))k+=1.2;for(const h of HI)if(treffen(h,l))k+=h.oid&&inKette.has(h.oid)?0:{stempel:7,bruch:4,schnitt:0,text:1.5}[h.art]??.8;return k};
  const manuell=C.M.dims.filter(d=>d.lv===lv).map(d=>({d,G:C.chainGeo(d)}));
  const handSeg=(u,t0,t1,v0,v1)=>manuell.some(({G})=>{if(Math.abs(cr(G.u,u))>SENK)return false;const s=dot(G.u,u)>0?1:-1,ts=G.ts.map(t=>t*s),v=dot(G.on(0),[-u[1],u[0]]);
   return v>v0-.3&&v<v1+.3&&ts.some((t,i)=>i&&Math.abs(Math.min(t,ts[i-1])-t0)<.004&&Math.abs(Math.max(t,ts[i-1])-t1)<.004)});
@@ -93,7 +94,7 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
    for(const R of RR)for(const e of R.E){if(e.w!==w||e.bg)continue;const s0=dot(sub(e.a,I.a),I.u),s1=dot(sub(e.b,I.a),I.u),lo=Math.min(s0,s1),hi=Math.max(s0,s1);
     const D=[...offen].filter(o=>o.t-o.w/2>lo-.01&&o.t+o.w/2<hi+.01);if(!D.length)continue;const vz=dot(e.n,I.n)>0?1:-1;
     const flgl=D.filter(o=>o.kind==='tuer'&&(o.swing==='out'?-1:1)===vz).length;const alle=C.opsOf(w).filter(o=>!o.ab&&o.t-o.w/2>lo-.01&&o.t+o.w/2<hi+.01).sort((a,b)=>a.t-b.t);
-    for(const mm of [6,8,10,13]){const dd=pm(mm),v=(dist2=>add(dist2,mul(e.n,dd)));const P=s=>v(add(e.a,mul(I.u,s-s0)));
+    for(const mm of [6,8,10,13]){const dd=pm(mm*C.massAbst().wand/15)/* Bürostandard: innen im Verhältnis näher als aussen */,v=(dist2=>add(dist2,mul(e.n,dd)));const P=s=>v(add(e.a,mul(I.u,s-s0)));
      let k=(mm-6)*.12+flgl*1.6-D.length*3;const ts=[lo,...alle.flatMap(o=>[o.t-o.w/2,o.t+o.w/2]),hi];k+=kostenLinie(linie(P(lo),P(hi)));
      for(let i=0;i+1<ts.length;i++)if(ts[i+1]-ts[i]>.004)k+=kostenText(box(add(P((ts[i]+ts[i+1])/2),mul(oben(I.u),fs*.7)),I.u,Math.min(breite(C.fmD(ts[i+1]-ts[i])),ts[i+1]-ts[i])/2,fs/2));
      if(!best||k<best.k)best={k,e,R,ts,P,D,alle,lo,hi}}}
@@ -107,7 +108,7 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
    let S=lichte(R,u);if(!gross&&S.length>1){const g=Math.max(...S.map(s=>(s.t1-s.t0)*(s.v1-s.v0)));S=S.filter(s=>(s.t1-s.t0)*(s.v1-s.v0)>=g*.34)}
    need.push(...S)}
   need=need.filter(s=>!aus.has(s.key)&&!handSeg(u,s.t0,s.t1,s.v0,s.v1)&&(gross||breite(C.fmD(s.t1-s.t0))<s.t1-s.t0));
-  while(need.length){let best=null;const V=new Set();const rand=pm(gross?5:3.5);
+  while(need.length){let best=null;const V=new Set();const rand=pm((gross?5:3.5)*C.massAbst().wand/15);
    for(const s of need){const r=Math.min(rand,(s.v1-s.v0)/2);for(let v=s.v0+r;v<=s.v1-r+1e-9;v+=.1)V.add(Math.round(v*200)/200);V.add(Math.round((s.v0+s.v1)*100)/200)}
    for(const c of V){const Z=need.filter(s=>{const r=Math.min(rand,(s.v1-s.v0)/2)-.003;return c>s.v0+r-.003&&c<s.v1-r+.003}).sort((a,b)=>a.t0-b.t0);if(!Z.length)continue;
     let G=[[Z[0]]];for(const s of Z.slice(1)){const l=G[G.length-1],x=l[l.length-1];const d=s.t0-x.t1;if(d>-.003&&d<=WANDMAX)l.push(s);else if(d>-.003)G.push([s])}
@@ -116,7 +117,8 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
      if(!best||k<best.k-1e-9)best={k,g,c,P,voll:k>-g.length*3+4}}}
    if(!best)break;
    // gleiches Mass zwischen denselben Wänden steht schon im Nachbarraum und hier ist kein freier Platz: einmal genügt
-   if(best.voll){const dop=best.g.filter(s=>gesetzt.some(z=>Math.abs(z.t0-s.t0)<.004&&Math.abs(z.t1-s.t1)<.004));if(dop.length){need=need.filter(s=>!dop.includes(s));continue}}
+   if(best.voll){const tk=out.filter(K=>K.tuer&&Math.abs(cr(K.u,u))<SENK).map(K=>{const a=dot(K.a,u),b=dot(K.b,u);return{t0:Math.min(a,b),t1:Math.max(a,b),v:dot(K.a,n)}});// oder die Türkette misst den Raum schon von Wand zu Wand
+    const dop=best.g.filter(s=>gesetzt.some(z=>Math.abs(z.t0-s.t0)<.004&&Math.abs(z.t1-s.t1)<.004)||tk.some(z=>Math.abs(z.t0-s.t0)<.004&&Math.abs(z.t1-s.t1)<.004&&z.v>s.v0-.01&&z.v<s.v1+.01));if(dop.length){need=need.filter(s=>!dop.includes(s));continue}}
    gesetzt.push(...best.g);const g=best.g,seg=[];g.forEach((s,i)=>{if(gross&&i&&s.t0-g[i-1].t1>.004)seg.push({a:best.P(g[i-1].t1),b:best.P(s.t0),art:'dicke'});seg.push({a:best.P(s.t0),b:best.P(s.t1),art:'raum'})});
    setzen({art:'kette',keys:g.map(s=>s.key),u,seg,pts:g.flatMap(s=>[best.P(s.t0),best.P(s.t1)])});need=need.filter(s=>!g.includes(s))}}
 
@@ -169,14 +171,14 @@ function einreihen(g,au){const L=[...C.svg.children];au.after(g);
  let nach=g;for(const e of L)if((e.matches(OBEN)||e.querySelector(OBEN))&&(e.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)){nach.after(e);nach=e}}
 // Wem gilt der Klick? Zahl unter der breiten Trefferlinie des Schnitts: der Zahl. Masslinie über einer Marke oder einem Griff: der Marke. Rechtsklick auf eine Masslinie: dem Bauteil darunter.
 const MARKE='[data-ka],[data-detref],[data-grip],[data-ed],[data-door],[data-zg],'+OBEN;
-H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
- if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen]')));
- else if(e.button===0&&inn&&t.closest('[data-iahit]'))ziel(da().find(x=>!x.closest('[data-innen]')&&x.closest(MARKE)));
+H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen],[data-akhit]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
+ if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')));
+ else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&x.closest(MARKE)));
  else if(e.button===0&&t.closest('[data-sec]')&&t.tagName!=='text')ziel(da().find(x=>x.tagName==='text'&&x.closest('[data-innen]')));
  return false}));
 // Rechtsklick und Darüberfahren meinen das Bauteil unter dem Mass
-(H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan()||(e.button===0&&/down$/.test(e.type||'')))return undefined;const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen]'))return undefined;
- const x=L.find(y=>!y.closest('[data-innen]')),g=x&&x.closest('[data-id]');return g?g.dataset.id:null});
+(H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan()||(e.button===0&&/down$/.test(e.type||'')))return undefined;const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen],[data-akhit]'))return undefined;
+ const x=L.find(y=>!y.closest('[data-innen],[data-akhit]')),g=x&&x.closest('[data-id]');return g?g.dataset.id:null});
 let VOR=null;// Ketten mit übernommenen Massen beim letzten Zeichnen (gelöscht → bleiben weg)
 function merken(){const m=new Map();for(const x of [...C.M.dims,...(C.M.angs||[])])if(x.ia)m.set(x.id,x.ia);VOR={M:C.M,m}}
 H.planPost.push(lv=>{try{lv=lv||C.M.cur;if(C.M.dims.some(d=>d.auto))C.M.dims=C.M.dims.filter(d=>!d.auto);// frühere feste Innenmasse: ersetzt durch die laufenden

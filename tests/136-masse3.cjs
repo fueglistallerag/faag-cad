@@ -1,5 +1,5 @@
 // Automatische Vermassung aussen (mod/masse3.js, Christian 20.12.2026): Ketten parallel zur schrägen Fassade
-// (Öffnungen, Wandenden, Gesamt), rechtwinklige Gesamtkette x/y, Ketten ausserhalb von Terrasse/Vordach, keine Doppelketten.
+// (Öffnungen, Wandenden, Gesamt), rechtwinklige Gesamtkette x/y, Ketten nahe an der Fassade auch über der Terrasse, Abstände als Bürostandard, einzelne Kette ziehen.
 const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,t)=>{if(!c)throw new Error('FEHLER: '+t);console.log('ok',t)};
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
@@ -37,7 +37,7 @@ try{
  await ev(()=>{CAD.chains=true;CAD.renderPlan()});
  // Massstab unten auf 1:100: Abstände in Papier-mm bleiben (Kette rückt in Metern weiter weg)
  await p.getByText('1:100',{exact:true}).first().click();await p.waitForTimeout(300);L=await last();
- ok(await ev(()=>CAD.scale===100)&&Math.abs(L.schraeg.find(g=>g.walls.includes('W3')).rows[0].off-1.4)<1e-6,'1:100: erste Kette 14 mm neben der Fassade');
+ ok(await ev(()=>CAD.scale===100)&&Math.abs(L.schraeg.find(g=>g.walls.includes('W3')).rows[0].off-1.5)<1e-6,'1:100: erste Kette 15 mm neben der Fassade');
  await p.getByText('1:50',{exact:true}).first().click();await p.waitForTimeout(300);await view(5,4,40);
  // Rechtsklick auf eine Masszahl der schrägen Kette: Menü «Mass …» (mod/masse2.js)
  const tb=await ev(()=>{const t=[...document.querySelectorAll('#svg [data-m3] text')].find(t=>t.textContent==='10.45');const r=t.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});
@@ -53,15 +53,29 @@ try{
   CAD.refitRooms=true;CAD.commit()});
  await view(5,4,38);await p.waitForTimeout(300);
  const T=await ev(()=>CAD.huelle.terr('OG').map(t=>t.bx));const tS=T.find(b=>b[1]<0);ok(tS,'Terrasse im Süden erkannt '+JSON.stringify(T));
- const sued=(await texte()).filter(t=>t.w[1]<1.8&&t.w[0]>0&&t.w[0]<10);
- ok(sued.length>=5&&sued.every(t=>t.w[1]<tS[1]),'alle Massketten im Süden ausserhalb (unterhalb) der Terrasse '+sued.length);
- const yMax=Math.max(...sued.map(t=>t.w[1]));ok(tS[1]-yMax>0.2,'Abstand Terrassenrand – erste Kette '+(tS[1]-yMax).toFixed(2)+' m');
- L=await last();const gO=L.schraeg.find(g=>g.walls.includes('W11'));
- ok(gO&&gO.ex>0.1&&gO.rows.every(r=>r.off>gO.ex),'schräge Kette ausserhalb der Terrasse/des Vordachs davor ('+(gO&&gO.ex.toFixed(2))+' m)');
+ // Christian 22.12.2026: Ketten nahe an der Fassade des Geschosses, auch über der Terrasse, ringsum gleicher Abstand
+ const lage=()=>ev(()=>{const pm=CAD.pm(1);return CAD.autoDims.L.map(k=>({k:k.key,mm:Math.round(((k.A[0]*k.n[0]+k.A[1]*k.n[1])-k.base)/pm*10)/10}))});
+ let G=await lage();const erste=G.filter(k=>/:0$/.test(k.k));ok(erste.length>=3&&erste.every(k=>k.mm===15),'erste Kette überall 15 mm vor der Fassade '+JSON.stringify(G));
+ ok(G.filter(k=>/^a:/.test(k.k)&&!/:0$/.test(k.k)).every(k=>k.mm===25||k.mm===35),'10 mm zwischen den Linien');
+ // Terrassenstempel weicht den Ketten aus
+ await view(5,3,85);await p.waitForTimeout(200);
+ const kol=()=>ev(()=>{const T=[...document.querySelectorAll('#svg [data-tx^="tn:"]')].map(t=>t.parentNode.getBoundingClientRect()),Z=[...document.querySelectorAll('#svg [data-autodim] text')].map(t=>t.getBoundingClientRect());return T.filter(a=>Z.some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)).length});
+ ok(await kol()===0,'Terrassenstempel liegt auf keiner Masszahl');
+ // Einzelne Kette ziehen: bleibt dort, Ctrl+Z holt zurück
+ const hit=k=>ev(k=>{const l=document.querySelector(`#svg [data-akhit="${k}"]`),r=CAD.svg.getBoundingClientRect(),x1=+l.getAttribute('x1'),y1=+l.getAttribute('y1'),x2=+l.getAttribute('x2'),y2=+l.getAttribute('y2');
+  for(let i=5;i<96;i+=3){const f=i/100,x=r.left+x1+(x2-x1)*f,y=r.top+y1+(y2-y1)*f,e=document.elementFromPoint(x,y);if(e===l)return[x,y]}return null},k);
+ const h=await hit('a:s:2');ok(h,'Kette ist anfassbar');const px=await ev(()=>CAD.pm(8)*CAD.pv.s);
+ await p.mouse.move(...h);await p.mouse.down();await p.mouse.move(h[0],h[1]+px/2,{steps:3});await p.mouse.move(h[0],h[1]+px,{steps:3});await p.mouse.up();await p.waitForTimeout(200);
+ const vor=G.find(k=>k.k==='a:s:2').mm;let N=(await lage()).find(k=>k.k==='a:s:2').mm;ok(Math.abs(N-vor-8)<=1,'Kette gezogen: '+vor+' → '+N+' mm');
+ /* ---------- 3. Abstände in den Einstellungen (Bürostandard) ---------- */
+ await ev(()=>CAD.einstellungen());await p.fill('[data-mabst="massWand"]','20');await p.press('[data-mabst="massWand"]','Tab');await p.fill('[data-mabst="massLinie"]','8');await p.press('[data-mabst="massLinie"]','Tab');
+ await p.click('#einstDlg [data-es="zu"]');await p.waitForTimeout(200);G=await lage();
+ ok(G.filter(k=>/:0$/.test(k.k)).every(k=>k.mm===20)&&G.some(k=>k.mm===28),'Einstellungen: 20 mm zur Wand, 8 mm zwischen den Linien '+JSON.stringify(G));
+ ok(G.find(k=>k.k==='a:s:2').mm===N,'von Hand gezogene Kette behält ihre Lage');
+ ok(await ev(()=>{const b=JSON.parse(localStorage.getItem('bzcad-buero'));return b.massWand===20&&b.massLinie===8}),'im Bürostandard gespeichert');
+ await p.keyboard.press('Control+z');await p.waitForTimeout(200);ok(await ev(()=>!CAD.M.kettenLage),'Ctrl+Z: Kette wieder an der normalen Lage');
+ L=await last();
  ok(L.gesamt.length===0,'Gesamtmasse rechtwinklig schon vorhanden: keine zusätzliche Kette (keine Doppelkette)');
- // Ostseite: Ketten neben der Terrasse liegen ausserhalb der Terrasse (Osten)
- const ost=(await texte()).filter(t=>t.w[0]>10.2&&t.w[1]>2&&t.w[1]<6.5);
- const xT=Math.max(...T.map(b=>b[2]));ok(ost.length&&ost.every(t=>t.w[0]>xT),'Ketten im Osten ausserhalb der Terrasse');
  await p.screenshot({path:'/tmp/masse3-ergebnis.png'});
  console.log('errs',errs);
 }catch(e){console.log(e.message);console.log('errs',errs.concat(['FEHLER '+e.message]))}

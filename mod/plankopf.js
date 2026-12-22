@@ -136,6 +136,8 @@ const NS='http://www.w3.org/2000/svg';
 const fillRef=el=>{const f=(el.getAttribute('fill')||'')+' '+(el.style&&el.style.fill||'');const m=f.match(/url\(["']?#([^"')]+)["']?\)/);return m?m[1]:null};
 // Pattern-Füllungen in echte Linien mit Clip umwandeln (svg2pdf zeigt Pattern oft nicht); Bedienelemente entfernen.
 function pdfFlatten(root){root.querySelectorAll('.hint,.grip,[data-hit],.blmask,[data-ed],#pkDlg').forEach(n=>n.remove());
+ // svg2pdf kennt paint-order nicht: weisser Hof als eigener Text darunter, sonst deckt er die Zahl zu
+ root.querySelectorAll('text[paint-order="stroke"][stroke]').forEach(t=>{const h=t.cloneNode(true);h.setAttribute('fill',t.getAttribute('stroke'));h.removeAttribute('paint-order');t.before(h);for(const a of ['stroke','stroke-width','stroke-linejoin','paint-order'])t.removeAttribute(a)});
  // svg2pdf kennt nur normal/bold: 500–900 → bold (sonst Ersatzschrift Times)
  root.querySelectorAll('[font-weight]').forEach(t=>{const w=+t.getAttribute('font-weight');if(w)t.setAttribute('font-weight',w>=600?'bold':'normal')});
  const pats=new Map();root.querySelectorAll('pattern').forEach(p=>pats.set(p.id,p));if(!pats.size)return 0;let n=0,uid=0,budget=60000;
