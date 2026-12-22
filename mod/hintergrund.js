@@ -98,8 +98,9 @@ const FIX=[
   return fa>=need-1e-6?`Fenster vergrössert: ${f2(fa)} m² ≥ ${f2(need)} m².`:'Fenster so weit vergrössert, wie die Wand es zulässt ('+f2(fa)+' m²) – zweites Fenster nötig.'}],
  [/lichte Breite \d+ cm/,'Tür verbreitern',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const m=c[1].match(/mind\. (\d+) cm/),soll=m?+m[1]/100:.8;const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;
   const f=C.fitOpening(w,o.t,soll,o);if(f.err)return 'Geht nicht: '+f.err;o.w=soll;o.t=f.t;return `${C.on(o)} auf ${Math.round(soll*100)} cm verbreitert.`}],
- [/Anschlag nur/,'Tür verschieben',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const D=C.oDist(o);if(!D)return null;const g=o.hinge==='l'?D.lo-D.left:D.right-D.hi,need=.10-g+.005,t=o.t+(o.hinge==='l'?need:-need),w=M.walls.find(x=>x.id===o.wall),f=C.fitOpening(w,t,o.w,o);
-  if(f.err||Math.abs(f.t-t)>.002)return 'Geht nicht: zu wenig Platz in der Wand.';o.t=f.t;return `${C.on(o)} um ${Math.round(need*100)} cm verschoben (Anschlag 10 cm).`}]];
+ [/Anschlag nur/,'Tür verschieben',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o||!C.anschlag)return null;const w=M.walls.find(x=>x.id===o.wall),t0=o.t;/* mod:pruef7 Aufschlagseite wie die Prüfung, schrittweise (schräge Wand: Abstand wächst nicht 1:1) */
+  for(let k=0;k<60;k++){const g=C.anschlag(o);if(g>=.0995)return `${C.on(o)} um ${Math.round(Math.abs(o.t-t0)*100)} cm verschoben (Anschlag ${Math.round(g*100)} cm).`;const sg=o.hinge!=='r'?1:-1,t=o.t+sg*Math.max(.02,.10-g+.005),f=C.fitOpening(w,t,o.w,o);if(f.err||f.t===undefined||(f.t-o.t)*sg<1e-4)break;o.t=f.t}
+  o.t=t0;return 'Geht nicht: zu wenig Platz in der Wand.'}],];
 const fixOf=c=>FIX.find(([r])=>r.test(c[1]));
 const fixesOf=c=>FIX.filter(([r])=>r.test(c[1]));// mod:plausi mehrere Schnellkorrekturen je Meldung
 const popL=id=>(origGet()||[]).filter(c=>c[2]===id).sort((a,b)=>'fwi'.indexOf(a[0])-'fwi'.indexOf(b[0]));// mod:plausi auch Hinweise
