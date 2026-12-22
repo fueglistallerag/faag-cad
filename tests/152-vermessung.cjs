@@ -6,8 +6,8 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);
 const E=2600000,N=1200000,R=(x0,y0,x1,y1)=>[[[E+x0,N+y0],[E+x1,N+y0],[E+x1,N+y1],[E+x0,N+y1],[E+x0,N+y0]]];
 const F={RESF:[{properties:{Nummer:'1234',EGRIS_EGRID:'CH000000000001',Flaeche:600},geometry:{type:'Polygon',coordinates:R(-15,-12,15.003,8)}},{properties:{Nummer:'1235',EGRIS_EGRID:'CH000000000002',Flaeche:500},geometry:{type:'Polygon',coordinates:R(15.003,-12,40,8)}}],
- LCSF:[{properties:{Art:'Gebaeude',Qualitaet:'AV93',GWR_EGID:'1'},geometry:{type:'Polygon',coordinates:[[[E+20,N-5],[E+30,N-5],[E+30,N+2],[E+26,N+2],[E+26,N+4],[E+20,N+4],[E+20,N-5]]]}},{properties:{Art:'Gartenanlage'},geometry:{type:'Polygon',coordinates:R(16,-10,19,-8)}}],
- SOLI:[{properties:{Art:'uebriger_Gebaeudeteil'},geometry:{type:'LineString',coordinates:[[E+30,N-5],[E+32,N-5],[E+32,N-1]]}}],SOSF:[],
+ LCSF:[{properties:{Art:'Gebaeude',Qualitaet:'AV93',GWR_EGID:'1'},geometry:{type:'Polygon',coordinates:[[[E+20,N-5],[E+30,N-5],[E+30,N+2],[E+26,N+2],[E+26,N+4],[E+20,N+4],[E+20,N-5]]]}},{properties:{Art:'Gartenanlage'},geometry:{type:'Polygon',coordinates:R(16,-10,19,-8)}},{properties:{Art:'Wasserbecken'},geometry:{type:'Polygon',coordinates:R(5,-10,9,-7)}}],
+ SOLI:[{properties:{Art:'uebriger_Gebaeudeteil'},geometry:{type:'LineString',coordinates:[[E+30,N-5],[E+32,N-5],[E+32,N-1]]}}],SOSF:[{properties:{Art:'Mauer'},geometry:{type:'Polygon',coordinates:R(-14,-11,-6,-10.7)}}],
  OSNR:[{properties:{Nummer:'1234'},geometry:{type:'Point',coordinates:[E-10,N+5]}}],
  LCOBJ:[{properties:{Typ:'Nummer',Text:'777',Ori:0},geometry:{type:'Point',coordinates:[E+25,N-1]}}],
  HADR:[{properties:{Hausnummer:'5',Strassenname:'Musterstrasse',Ori:90},geometry:{type:'Point',coordinates:[E+22,N+3]}}],
@@ -19,10 +19,12 @@ await ev(([E,N])=>{CAD.geo.set({E,N});const g=CAD.GEL.G(),Hh=CAD.GEL.footHull(),
  g.nr='1234';const a=-(g.rot||0)*Math.PI/180,L=q=>{const d=[q[0]-g.o[0],q[1]-g.o[1]];return[d[0]*Math.cos(a)-d[1]*Math.sin(a),d[0]*Math.sin(a)+d[1]*Math.cos(a)]};g.parz=[[E-15,N-12],[E+15,N-12],[E+15,N+8],[E-15,N+8]].map(L);g.edges=g.parz.map(()=>({t:'n'}));g.edges[1].t='s';CAD.commit()},[E,N]);
 await ev(()=>CAD.umgebung.laden({still:true}));await p.waitForTimeout(300);
 const s=await ev(()=>{const g=CAD.GEL.G(),a=(g.rot||0)*Math.PI/180,T=q=>[g.o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a),g.o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)];
- const b=g.geb.find(x=>x.src==='AV Bodenbedeckung');return{nGeb:g.geb.length,b:b&&b.poly.map(T),teil:(g.gebT||[]).length,parz:g.parz.map(T),edges:g.edges.map(e=>e.t),fl:CAD.GEL.parzFl(),src:g.umg&&g.umg.gsrc,av:g.umg&&g.umg.av}});
+ const b=g.geb.find(x=>x.src==='AV Bodenbedeckung');return{nGeb:g.geb.length,b:b&&b.poly.map(T),teil:(g.gebT||[]).filter(t=>t.art==='teil').length,arts:(g.gebT||[]).map(t=>t.art).sort().join(','),parz:g.parz.map(T),edges:g.edges.map(e=>e.t),fl:CAD.GEL.parzFl(),src:g.umg&&g.umg.gsrc,av:g.umg&&g.umg.av}});
 ok(s.b&&s.b.length===6&&Math.abs(s.b[3][0]-2600026)<1e-6,'Nachbargebäude aus der AV mit echtem Grundriss (6 Ecken, Versatz), nicht als Quadrat');
 ok(s.src==='AV (geodienste.ch)'&&s.av&&s.av.q==='AV93','Quelle AV mit Qualität');
 ok(s.teil===1,'Übriger Gebäudeteil (Vordach) übernommen');
+ok(s.arts==='bb,m,teil,wb','Bodenbedeckung, Pool (Wasserbecken) und Mauer aus der AV übernommen ('+s.arts+')');
+ok(await ev(()=>{CAD.renderPlan();const q=s=>!!document.querySelector(s);return q('[data-gebt="wb"],[data-plgebt="wb"]')&&q('[data-gebt="m"],[data-plgebt="m"]')}),'Plan zeigt Pool und Mauer');
 ok(Math.max(...s.parz.map(q=>Math.min(Math.abs(q[0]-2599985),Math.abs(q[0]-2600015.003))))<1e-6,'Eigene Parzelle auf die AV-Grenze gesetzt (3 mm korrigiert)');
 ok(s.edges.includes('s'),'Grenzart Strasse bleibt erhalten');
 ok(s.fl&&s.fl.A===600&&/Grundbuch/.test(s.fl.q),'Grundstücksfläche = Grundbuchfläche 600 m² (nicht gerechnet '+(s.fl&&s.fl.calc&&s.fl.calc.toFixed(2))+')');
@@ -40,6 +42,15 @@ ok(await p.locator('[data-gebt="teil"]').count()===1,'Situation: Vordach gestric
  ok(r.a.parz===1&&r.a.nr===1&&r.a.geb>0&&r.a.ga>0,'Grundriss EG: Parzelle mit Nummer, Gebäude und Grenzabstand wie in der Situation '+JSON.stringify(r.a));
  ok(r.b.parz===1&&r.b.geb===0&&r.b.ga===0,'Planblatt Werkplan EG: nur die Parzellengrenze '+JSON.stringify(r.b));
  ok(r.d!=null&&r.d<0.005,'Fang auf der Parzellengrenze im Grundriss ('+r.d+')');
+ // Mass Haus–Grenze eintippen: Grenze bleibt fest, das ganze Haus verschiebt sich (auch wenn der Pin an der Grenze das bewegliche Ende zeigt)
+ const mg=await ev(()=>{const C=CAD,g=C.GEL.G(),P=g.parz;C.joints();const H=C.GEL.footHull();let best=null;
+  for(const v of H)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],u=[b[0]-a[0],b[1]-a[1]],L2=u[0]*u[0]+u[1]*u[1],t=Math.max(0,Math.min(1,((v[0]-a[0])*u[0]+(v[1]-a[1])*u[1])/L2)),f=[a[0]+u[0]*t,a[1]+u[1]*t],d=Math.hypot(v[0]-f[0],v[1]-f[1]);if(!best||d<best.d)best={v,f,d,i}}
+  // Wandpunkt: Mitte der Aussenwand an dieser Ecke gibt es nicht immer – Hilfsmass von der Wandfläche: Punkt auf der Hülle
+  const w=C.M.walls.find(w=>w.lv===C.M.cur&&C.aussenmass.wallAtPt?C.aussenmass.wallAtPt(best.v,[best.f[0]-best.v[0],best.f[1]-best.v[1]].map(x=>x/(best.d||1)),C.M.cur):false);
+  const o0=[...g.o],d0=best.d,E={art:'seg',A:best.v,B:best.f,mi:1,noOpen:true};C.aussenmass.apply(E,d0+1);
+  const P2=g.parz,a=P2[best.i],b=P2[(best.i+1)%P2.length],u=[b[0]-a[0],b[1]-a[1]],v=best.v,d1=Math.abs(u[0]*(v[1]-a[1])-u[1]*(v[0]-a[0]))/Math.hypot(u[0],u[1]);
+  const ans=document.querySelector('#ans').textContent;C.undo();return{w:!!w,d0,d1,ans,lv:Math.hypot(g.o[0]-o0[0],g.o[1]-o0[1])}});console.log('MassGrenze',JSON.stringify(mg));
+ ok(Math.abs(mg.d1-(mg.d0+1))<0.01&&/Haus ist verschoben/.test(mg.ans),'Mass Haus–Grenze eingetippt: Haus verschoben, Grenze fest ('+mg.d0.toFixed(2)+' → '+mg.d1.toFixed(2)+')');
  await p.click('[data-pb="sit:A"]');await p.waitForTimeout(500)}
 
 const pr=await p.locator('#props').innerText();ok(/amtliche Vermessung/.test(pr)&&/600\.00 m²/.test(pr),'Panel: Quelle amtliche Vermessung, Fläche 600.00 m²');

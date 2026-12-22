@@ -88,6 +88,10 @@ function lageSetzen(v,fokus){const n=parseFloat(String(v).replace(',','.'));if(!
    gebSchieben(m) verschiebt das Gebäude gegenüber Parzelle/Gelände um m (Modellkoordinaten), LV95 der Parzelle bleibt;
    gaSetzen(gi,soll) rückt es rechtwinklig zur Grenze, bis der Grenzabstand stimmt (Panel «Grenzabstände» oder Doppelklick aufs Mass im Plan). */
 function gebSchieben(m){if(!len(m))return;siteMove(mul(m,-1))}
+// Punkt liegt auf einer Linie des Katasters (eigene/fremde Parzellengrenze, Nachbargebäude, AV-Objekte): Bezug für Masse Haus–Grenze
+function aufGrenze(p,tol=0.03){const g=G(),onR=(R,zu)=>{for(let i=0;i<R.length-(zu?0:1);i++){const a=R[i],b=R[(i+1)%R.length];if(len(sub(p,segFoot(p,a,b)))<tol)return true}return false};
+ if(g.parz&&g.parz.length>2&&onR(g.parz,true))return 'parz';for(const n of g.nb||[])if(n.poly&&onR(n.poly,true))return 'nb';for(const b of g.geb||[])if(b.poly&&onR(b.poly,true))return 'geb';
+ for(const t of g.gebT||[])if(t.p&&onR(t.p,false))return 'av';return null}
 function gaSetzen(gi,soll){const w=parseFloat(String(soll).replace(',','.'));if(!isFinite(w)||w<0)return 'Abstand in m eintippen, z.B. 4.50';
  let r=grenz().find(x=>x.gi===gi);if(!r)return 'Grenze nicht gefunden.';const r0=r.d;
  for(let k=0;k<4&&r&&Math.abs(r.d-w)>0.0005;k++){const v=sub(r.f,r.v),l=len(v);if(l<1e-9)break;gebSchieben(mul(v,(r.d-w)/l));r=grenz().find(x=>x.gi===gi)}
@@ -124,6 +128,12 @@ function gaGroups(P){const n=P.length,g=G(),dir=i=>{const a=P[i],b=P[(i+1)%n];re
  // letzte Gruppe hängt am Anfang, wenn ohne Knick
  if(out.length>1){const a=out[out.length-1],b=out[0];if(!brk(b[0])){out.pop();out[0]=a.concat(b)}}
  return out}
+/* AV-Einzelobjekte und Bodenbedeckung wie im Plan für das Grundbuch (Geoportal AG) */
+function avTeil(t,PS,LW,Tm){const d=(a,b)=>` stroke-dasharray="${Tm(a).toFixed(1)} ${Tm(b).toFixed(1)}"`,S={
+ teil:['none','#111',.13,d(1,.6)],u:['rgba(0,0,0,.06)','#111',.13,d(1,.6)],s:['none','#111',.13,d(1,.6)],
+ bb:['none','#555',.09,''],wb:['#d7ecf8','#333',.13,''],m:['#6b6b6b','#333',.09,''],ml:['none','#333',.25,''],tr:['none','#333',.13,''],
+ hs:['none','#555',.13,` stroke-dasharray="${Tm(3).toFixed(1)} ${Tm(.8).toFixed(1)} ${Tm(.3).toFixed(1)} ${Tm(.8).toFixed(1)}"`]}[t.art]||['none','#111',.13,''];
+ return`<polyline data-gebt="${t.art}" points="${PS(t.p)}" fill="${S[0]}" stroke="${S[1]}" stroke-width="${LW(S[2])}"${S[3]}/>`}
 function grenz(){const g=G(),H=gaHull().H,P=g.parz,out=[];if(P.length<3||!H.length)return out;const O=g.gaOpt||{};
  gaGroups(P).forEach((ed,gi)=>{let ek=null,fa=null;// ek: Gebäudeecke → Grenze, fa: Grenzpunkt → Fassade
   for(const i of ed){const a=P[i],b=P[(i+1)%P.length];for(const v of H){const f=segFoot(v,a,b),d=len(sub(v,f));if(!ek||d<ek.d)ek={v,f,d,i}}
@@ -174,13 +184,34 @@ const tx=(p,s,mm,o='')=>{const q=W(p);return`<text x="${q[0].toFixed(1)}" y="${q
 function sitBox(){const g=G(),P=[...g.parz,...footHull(),...g.zuf,...g.str.flatMap(o=>o.poly).slice(0,400)];if(!P.length)return C.extents(C.M.levels[0].id)||[0,0,10,8];
  const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
 function fitSit(){const e=sitBox(),svg=C.svg,Wd=svg.clientWidth||600,Hd=svg.clientHeight||400;C.pv.cx=(e[0]+e[2])/2;C.pv.cy=(e[1]+e[3])/2;const m=G().parz.length?14:40;C.pv.s=Math.min(Wd/(e[2]-e[0]+m),Hd/(e[3]-e[1]+m))}
-function contours(kind,step,col,dash){const t=tinOf(kind),P=t.P;if(t.T.length<1)return'';let d='',lab='';const seen=new Set();
+/* Höhenlinien (Christian 22.12.2026: «feiner und geschmeidiger, wie im Geoportal Aargau»): Schnittstücke je Höhe zu Linien verketten
+   und mit Chaikin zweimal runden. Die Rundung weicht höchstens um einen Viertel der Rasterweite (swissALTI3D 2 m) von der linearen
+   Interpolation ab, also innerhalb der Genauigkeit des Modells; die Höhe der Linie bleibt die echte. */
+const HLK=new Map();
+function hlKetten(t,L){const k=t.key+'|'+L;let c=HLK.get(k);if(c&&c.t===t)return c.l;const P=t.P,S=[];
+ for(const [i,j,kk] of t.T){const q=[P[i],P[j],P[kk]],cut=[];for(const [a,b] of [[0,1],[1,2],[2,0]]){const A=q[a],B=q[b];if((A[2]<L)!==(B[2]<L)){const lo=A[2]<B[2]?A:B,hi=lo===A?B:A,s=(L-lo[2])/(hi[2]-lo[2]);cut.push([lo[0]+(hi[0]-lo[0])*s,lo[1]+(hi[1]-lo[1])*s])}}if(cut.length===2)S.push(cut)}
+ const K=p=>Math.round(p[0]*1000)+','+Math.round(p[1]*1000),ad=new Map();S.forEach((sg,i)=>sg.forEach((p,e)=>{const kk=K(p);let a=ad.get(kk);if(!a)ad.set(kk,a=[]);a.push([i,e])}));
+ const used=new Uint8Array(S.length),out=[];
+ for(let i=0;i<S.length;i++){if(used[i])continue;used[i]=1;const l=[S[i][0],S[i][1]];
+  for(const tail of [true,false])for(;;){const end=tail?l[l.length-1]:l[0],nx=(ad.get(K(end))||[]).find(([j])=>!used[j]);if(!nx)break;used[nx[0]]=1;const p=S[nx[0]][1-nx[1]];if(tail)l.push(p);else l.unshift(p)}
+  out.push(glatt(l))}
+ if(HLK.size>400)HLK.clear();HLK.set(k,{t,l:out});return out}
+function glatt(l){if(l.length<3)return l;const zu=Math.abs(l[0][0]-l[l.length-1][0])<1e-3&&Math.abs(l[0][1]-l[l.length-1][1])<1e-3;let p=zu?l.slice(0,-1):l;
+ /* zuerst gleitendes Mittel über 5 Punkte: nimmt die Treppen aus der 10-cm-Rundung der Höhenwerte (Verschiebung < 0.5 m) */
+ for(let it=0;it<2;it++){const n=p.length,q=p.map((v,i)=>{if(!zu&&(i<2||i>n-3))return v;let x=0,y=0;for(let k=-2;k<=2;k++){const w=p[(i+k+n)%n];x+=w[0];y+=w[1]}return[x/5,y/5]});p=q}
+ for(let it=0;it<3;it++){const q=[];const n=p.length;if(!zu)q.push(p[0]);for(let i=0;i<(zu?n:n-1);i++){const a=p[i],b=p[(i+1)%n];q.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]])}if(!zu)q.push(p[n-1]);p=q}
+ /* dichte Punkte ausdünnen (unter 30 cm), Zeichnen bleibt schnell */const r=[p[0]];for(let i=1;i<p.length-1;i++){const a=r[r.length-1];if(Math.hypot(p[i][0]-a[0],p[i][1]-a[1])>=0.3)r.push(p[i])}r.push(p[p.length-1]);p=r;
+ return zu?p.concat([p[0]]):p}
+function contours(kind,step,col,dash){const t=tinOf(kind),P=t.P;if(t.T.length<1)return'';let d='',lab='';
  let hmin=1e9,hmax=-1e9;P.forEach(p=>{hmin=Math.min(hmin,p[2]);hmax=Math.max(hmax,p[2])});
- for(let L=Math.ceil(hmin/step)*step;L<=hmax;L+=step){let first=null;
-  for(const [i,j,k] of t.T){const q=[P[i],P[j],P[k]],cut=[];for(const [a,b] of [[0,1],[1,2],[2,0]]){const A=q[a],B=q[b];if((A[2]<L)!==(B[2]<L)){const s=(L-A[2])/(B[2]-A[2]);cut.push([A[0]+(B[0]-A[0])*s,A[1]+(B[1]-A[1])*s])}}
-   if(cut.length===2)for(const [c0,c1] of (C.zhClip?C.zhClip(cut[0],cut[1]):[cut])){/* mod:zoomhoehe an Fassaden abschneiden */const a=W(c0),b=W(c1);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;if(!first||len(sub(c1,c0))>first.l)first={l:len(sub(c1,c0)),p:mul(add(c0,c1),.5)}}}
-  if(first&&!seen.has(L)){seen.add(L);const q=W(first.p);lab+=`<text x="${q[0].toFixed(1)}" y="${(q[1]-2).toFixed(1)}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle">${L.toFixed(step<1?1:0)}</text>`}}
- return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${LW(.13)}"${dash?` stroke-dasharray="${dash}"`:''}/>`+lab}
+ const f=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
+ for(let L=Math.ceil(hmin/step)*step;L<=hmax;L+=step){let first=null;L=+L.toFixed(3);
+  for(const l of hlKetten(t,L)){let lg=0;
+   if(C.zhClip){for(let i=0;i<l.length-1;i++)for(const [c0,c1] of C.zhClip(l[i],l[i+1]))d+='M'+f(W(c0))+'L'+f(W(c1))}/* mod:zoomhoehe an Fassaden abschneiden */
+   else d+='M'+l.map(q=>f(W(q))).join('L');
+   for(let i=0;i<l.length-1;i++)lg+=len(sub(l[i+1],l[i]));if(!first||lg>first.l)first={l:lg,p:l[Math.floor(l.length/2)]}}
+  if(first){const q=W(first.p);lab+=`<text x="${q[0].toFixed(1)}" y="${(q[1]-2).toFixed(1)}" font-size="${Fs(1.6).toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="2">${L.toFixed(step<1?1:0)}</text>`}}
+ return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${LW(.13)}" stroke-linejoin="round"${dash?` stroke-dasharray="${dash}"`:''}/>`+lab}
 function dimLine(a,b,txt,col,gi){const A=W(a),B=W(b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<4)return'';const ux=dx/L,uy=dy/L,t=Tm(1.2);
  let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];let nx=-uy,ny=ux;
  const tk=[-uy,ux],tick=P=>`<line x1="${(P[0]-(ux+tk[0])*t*.7).toFixed(1)}" y1="${(P[1]-(uy+tk[1])*t*.7).toFixed(1)}" x2="${(P[0]+(ux+tk[0])*t*.7).toFixed(1)}" y2="${(P[1]+(uy+tk[1])*t*.7).toFixed(1)}" stroke="${col}" stroke-width="${LW(.35)}"/>`;
@@ -197,7 +228,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  for(const f of C.HOOKS.sitUnter||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';// mod:umgebung Strassen (Achsen mit Breite) unter den Parzellen
  // Nachbarparzellen und Nachbargebäude
  g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.13)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(n.lp||C.labelPt(n.poly),n.nr,2.4,'text-anchor="middle" fill="#333"'):'')});
- for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;o+=avBeschr(g);/* AV: übrige Gebäudeteile (Vordach, Pergola), Unterstand, unterirdisch: gestrichelt wie im Katasterplan */for(const t of g.gebT||[])o+=`<polyline data-gebt="${t.art}" points="${PS(t.p)}" fill="${t.art==='u'?'rgba(0,0,0,.06)':'none'}" stroke="#111" stroke-width="${LW(.13)}" stroke-dasharray="${(Tm(1)).toFixed(1)} ${(Tm(.6)).toFixed(1)}"/>`;
+ for(const t of g.gebT||[])if(t.art==='bb'||t.art==='wb')o+=avTeil(t,PS,LW,Tm);for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;o+=avBeschr(g);/* AV: übrige Gebäudeteile (Vordach, Pergola), Unterstand, unterirdisch: gestrichelt wie im Katasterplan; Mauern, Treppen, Leitungen */for(const t of g.gebT||[])if(t.art!=='bb'&&t.art!=='wb')o+=avTeil(t,PS,LW,Tm);
  // Höhenlinien: gewachsen gestrichelt, ursprünglich strichpunktiert, neu voll
  const st=g.cstep||1;if(has('urs'))o+=contours('urs',st,'#9a7a4a',`${Tm(1.6)} ${Tm(.6)} ${Tm(.3)} ${Tm(.6)}`);if(has('gew'))o+=contours('gew',st,'#7a6a55',`${Tm(1.2)} ${Tm(.8)}`);if(has('neu'))o+=contours('neu',st,'#3d7a3d','');
  // Zufahrt
@@ -270,10 +301,13 @@ function planDraw(lv){const g=G();let o='';for(const k of g.koten.filter(x=>x.lv
 
 /* ---------- 3D: Geländefläche statt flacher Bodenscheibe ---------- */
 let TG=null;
+let ZC=null;
 function build3(){const T=C.THREE,sc=C.scene;if(TG){sc.remove(TG);TG.traverse(o=>{if(o.geometry)o.geometry.dispose()});TG=null}const k=showKind();C.ground.visible=!k;if(!k)return;
  const g=G(),P=[...g.parz,...g.tp[k].map(p=>[p[0],p[1]]),...footHull()];const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs)-4,x1=Math.max(...xs)+4,y0=Math.min(...ys)-4,y1=Math.max(...ys)+4;
  const st=Math.max(.5,Math.max(x1-x0,y1-y0)/60),nx=Math.ceil((x1-x0)/st),ny=Math.ceil((y1-y0)/st),H=footHull(),Z=[];
- for(let j=0;j<=ny;j++){Z[j]=[];for(let i=0;i<=nx;i++)Z[j][i]=hAt(k,[x0+i*st,y0+j*st])-g.ref}
+ /* Höhenraster zwischenspeichern: ändert sich nur mit dem Gelände, nicht beim Zeichnen (Christian 22.12.2026: «dauert recht lange») */
+ const zk=tinOf(k).key+'|'+k+'|'+[x0,y0,st,nx,ny,g.ref].map(v=>(+v).toFixed(3)).join(',');
+ if(ZC&&ZC.k===zk){for(let j=0;j<=ny;j++)Z[j]=ZC.Z[j]}else{for(let j=0;j<=ny;j++){Z[j]=[];for(let i=0;i<=nx;i++)Z[j][i]=hAt(k,[x0+i*st,y0+j*st])-g.ref}ZC={k:zk,Z}}
  const pos=[],uv=[],v=(i,j)=>{const x=x0+i*st,y=y0+j*st,q=C.T3(x,y,Z[j][i]);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
  // mod:huelle Gebäude genau aussparen (auch Innenecken), Randzellen fein unterteilt
  const IN=C.huelleIn?q=>C.huelleIn(q):q=>H.length&&inPoly(q,H),vz=(x,y,z)=>{const q=C.T3(x,y,z);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
@@ -479,8 +513,9 @@ function sitImPlan(lv){if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(
  const W=C.W2S,pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' '),lw=C.lw,fs=Math.max(8,C.T(2));let o='';
  if(!vp){for(const s of g.strL||[])if(s.p&&s.p.length>1)o+=`<polyline points="${pp(s.p)}" fill="none" stroke="#e4e4e4" stroke-width="${Math.max(1,C.T((s.b||4)*10)).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
  for(const n of g.nb||[])if(n.poly&&n.poly.length>2){o+=`<polygon data-plnb="1" points="${pp(n.poly)}" fill="none" stroke="#9a9a9a" stroke-width="${lw(.13)}"/>`;if(n.nr){const q=W(n.lp||C.labelPt(n.poly));o+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${(fs*.9).toFixed(1)}" font-family="${C.FONT}" fill="#9a9a9a" text-anchor="middle">${C.esc(String(n.nr))}</text>`}}
+ for(const t of g.gebT||[])if(t.p&&(t.art==='bb'||t.art==='wb'))o+=`<polyline data-plgebt="${t.art}" points="${pp(t.p)}" fill="${t.art==='wb'?'#e3f1fa':'none'}" stroke="#b5b5b5" stroke-width="${lw(.1)}"/>`;
  for(const b of g.geb||[])if(b.poly&&b.poly.length>2)o+=`<polygon data-plgeb="1" points="${pp(b.poly)}" fill="#e2e2e2" fill-opacity=".8" stroke="#a5a5a5" stroke-width="${lw(.13)}"/>`;
- for(const t of g.gebT||[])if(t.p&&t.p.length>1)o+=`<polyline points="${pp(t.p)}" fill="none" stroke="#a5a5a5" stroke-width="${lw(.13)}" stroke-dasharray="4 3"/>`;}
+ for(const t of g.gebT||[])if(t.p&&t.p.length>1&&t.art!=='bb'&&t.art!=='wb'){const st=t.art==='m'?'fill="#bdbdbd" stroke="#a5a5a5"':t.art==='tr'||t.art==='ml'?'fill="none" stroke="#a5a5a5"':`fill="none" stroke="#a5a5a5" stroke-dasharray="4 3"`;o+=`<polyline data-plgebt="${t.art}" points="${pp(t.p)}" ${st} stroke-width="${lw(.13)}"/>`}}
  o+=`<polygon data-plparz="1" points="${pp(g.parz)}" fill="none" stroke="#333" stroke-width="${lw(.35)}" stroke-dasharray="12 3 2 3"/>`;
  if(g.nr){const q=W(g.nrP&&!inPoly(g.nrP,footHull())?g.nrP:freePt(g.parz,footHull()));o+=`<text data-plparznr="1" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${(fs*1.3).toFixed(1)}" font-family="${C.FONT}" font-weight="700" fill="#555" text-anchor="middle">${C.esc(String(g.nr))}</text>`}
  return`<g data-sitplan="1" pointer-events="none" opacity=".9">${o}</g>`}
@@ -523,4 +558,4 @@ C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
 (C.HOOKS.vpNote=C.HOOKS.vpNote||[]).push((vp,x,y,t)=>{if(!/^sit:/.test(vp.v||''))return'';const g=G();if(g.parz.length<3||!footHull().length)return'';
  return t(x,y,'Grenzabstände rechtwinklig ab Fassadenlinie (fertige Fassade, IVHB 7.1).',2.4,'data-gabezug="1"')+t(x,y+3.6,'Vorspringende Gebäudeteile bis 1.50 m nach BauV § 21 nicht angerechnet.',2.4,'data-gabezug="1"')});
-C.GEL={gaHull,parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+C.GEL={gaHull,hlKetten,aufGrenze,gebSchieben,parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
