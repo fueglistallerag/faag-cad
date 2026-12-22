@@ -24,8 +24,9 @@ ok(r.gruen,'Bauparzelle am Bildschirm hellgrün');
 ok(r.nr.length>=2&&r.nr.every(n=>n[1]===r.nr[0][1]&&n[2]==='700'),'Parzellennummern gleich gross und fett');
 ok(r.str==='#fff','Strassen weiss');
 // Druck: kein Grün
-const dr=await ev(()=>{CAD.PRINTING=true;CAD.renderPlan();const g=!!document.querySelector('#svg [data-parzgruen]');CAD.PRINTING=false;CAD.renderPlan();return g});
-ok(!dr,'im Druck ohne Grün');
+const vor=await ev(()=>!!document.querySelector('#svg [data-galinie]'));
+const dr=await ev(()=>{CAD.PRINTING=true;CAD.renderPlan();const S=document.querySelector('#svg'),r={g:!!S.querySelector('[data-parzgruen]'),ga:!!S.querySelector('[data-galinie]'),hl:[...S.querySelectorAll('path')].some(e=>['#7a6a55','#9a7a4a','#3d7a3d'].includes(e.getAttribute('stroke')))};CAD.PRINTING=false;CAD.renderPlan();return r});
+ok(!dr.g,'im Druck ohne Grün');ok(vor&&!dr.ga,'Grenzabstandslinie am Bildschirm, im Druck nicht');ok(!dr.hl,'Höhenlinien im Druck nicht');
 // Attika: oberstes Geschoss kleiner → gestrichelt
 const at=await ev(()=>{const M=CAD.M,L=M.levels.filter(l=>l.z+l.h>=0.05).sort((a,b)=>a.z-b.z),top=L[L.length-1];
  const H=CAD.GEL.footHull(),xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys);const wt=M.walls[0].type;
