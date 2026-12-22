@@ -1,7 +1,7 @@
 // Test 125 (mod:bzserver): das CAD im BAUZENTRO unter /cad – mit einer Attrappe von BZ_SERVER und CAD.bauzentro
 // (page.addInitScript, wie die Brücke von BAUZENTRO: hängt sich an, sobald das CAD window.CAD setzt).
 // 1) Projektdaten und Benutzer aus BAUZENTRO (Plankopf, Adresse → geo.admin-Suche startet von selbst, Kürzel)
-// 2) KI-Bild: Visualisierung › «KI-Bild erstellen», Fenster mit Vorher/Nachher-Schieber, «Nochmals» mit neuem Satz, Speichern
+// 2) KI-Bild: Visualisierung › «Stimmungsbild (KI)» › «Stimmungsbild erstellen», Fenster mit Vorher/Nachher-Schieber, «Nochmals» mit neuem Satz, Speichern
 // 3) Plan-Erkennung: Bild laden, «Wände erkennen» → CAD.bauzentro.erkennen, Ergebnis als Vorschau, «Übernehmen» = Bestand
 // 4) ohne BAUZENTRO: Hinweis statt Knopf. Alles erfunden (Musterhaus, Musterstrasse 5, 1234 Musterhausen).
 const {oeffnen}=require('./hilfe.cjs');
@@ -34,10 +34,10 @@ const vizAn=async()=>{if(!await ev(()=>CAD.viewMode==='d3'&&!!CAD.viz)){await p.
 const vizAus=async()=>{if(await ev(()=>!!CAD.viz)){await p.click('#viz');await W(300)}if(await ev(()=>CAD.viewMode!=='plan')){await p.click('#vcmode [data-m="plan"]');await W(400)}};
 try{
 // ---- 4) ohne BAUZENTRO: Hinweis statt Knopf
-await vizAn();
+await vizAn();await p.click('#rdp [data-rd="art:ki"]');await W(200);
 const ohne=await ev(()=>({hinweis:(document.querySelector('#rdp [data-bzki="aus"]')||{}).textContent||'',knopf:!!document.querySelector('#rdp [data-bzki="go"]'),alt:/kommt mit dem BAUZENTRO-Server/.test(document.querySelector('#rdp').textContent)}));
 console.log('ohne BAUZENTRO',JSON.stringify(ohne));
-if(!/KI-Bild gibt es im BAUZENTRO unter CAD/.test(ohne.hinweis)||ohne.knopf)F('ohne BAUZENTRO: Hinweis fehlt oder Knopf da');if(ohne.alt)F('alter Satz «kommt mit dem BAUZENTRO-Server» steht noch');
+if(!/Stimmungsbilder gibt es im BAUZENTRO unter CAD/.test(ohne.hinweis)||ohne.knopf)F('ohne BAUZENTRO: Hinweis fehlt oder Knopf da');if(ohne.alt)F('alter Satz «kommt mit dem BAUZENTRO-Server» steht noch');
 await vizAus();
 // ---- mit BAUZENTRO-Attrappe neu laden
 const geo=[];p.on('request',r=>{const u=r.url();if(/api3\.geo\.admin\.ch\/rest\/services\/api\/SearchServer/.test(u))geo.push(decodeURIComponent(u))});
@@ -57,8 +57,8 @@ if(!pk.brucke||!pk.bz)F('Brücke nicht erkannt');if(!pk.b||pk.b.kuerzel!=='EM'||
 await W(1500);console.log('geo.admin-Suche',JSON.stringify(geo.slice(0,1)));
 if(!geo.some(u=>/Musterstrasse 5 1234 Musterhausen/.test(u)))F('Georeferenz hat die Adresse nicht von selbst gesucht');
 // ---- 2) KI-Bild
-await vizAn();
-if(!await p.isVisible('#rdp [data-bzki="go"]'))F('Knopf «KI-Bild erstellen» fehlt');
+await vizAn();if(await p.isVisible('#rdp [data-bzki="go"]'))F('Knopf auch bei «Exakt»');await p.click('#rdp [data-rd="art:ki"]');await W(200);
+if(!await p.isVisible('#rdp [data-bzki="go"]'))F('Knopf «Stimmungsbild erstellen» fehlt');
 await p.fill('#st_vp','Holzfassade, Abendlicht');
 await p.selectOption('#bz_kiart','innen');
 await p.click('#rdp [data-bzki="go"]');

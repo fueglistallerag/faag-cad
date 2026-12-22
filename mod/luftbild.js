@@ -118,16 +118,19 @@ function baeumeSit(W){const g=G();if(!AN||!g||!g.baeume||!g.baeume.L.length)retu
  for(const t of g.baeume.L){const c=W(t.p);o+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${(t.r*s).toFixed(1)}" fill="${AN?'none':'#e3efd9'}" fill-opacity=".55" stroke="#4d7c3a" stroke-width="1"/><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="1.5" fill="#4d7c3a"/>`}
  return`<g class="hint" data-baeume="${g.baeume.L.length}" pointer-events="none">${o}</g>`}
 let BG=null;
-H.build3.push(()=>{const T=C.THREE,sc=C.scene;if(!T||!sc)return;setTimeout(planeBaeume,0);if(BG){sc.remove(BG);BG.traverse(o=>{if(o.geometry)o.geometry.dispose()});BG=null}
+// Krone unregelmässig statt glatter Kugel (Christian 22.12.2026, KI-Bild): vier Formen, Grösse und Höhe bleiben aus Lidar
+const KRONE=[];function krone(i){if(KRONE[i])return KRONE[i];const T=C.THREE,g=new T.SphereGeometry(1,40,28),p=g.attributes.position,v=new T.Vector3(),f=(x,y,z,k)=>Math.sin(x*k+i*1.7)*Math.sin(y*k*1.1+i*2.3+1)*Math.sin(z*k*.9+i*.7+2);
+ for(let n=0;n<p.count;n++){v.fromBufferAttribute(p,n);const r=1-.16+.2*f(v.x,v.y,v.z,3.1)+.12*f(v.y,v.z,v.x,6.7)+.07*f(v.z,v.x,v.y,14);v.multiplyScalar(Math.min(1.05,r));p.setXYZ(n,v.x,v.y,v.z)}g.computeVertexNormals();g.userData.fest=1;return KRONE[i]=g}
+H.build3.push(()=>{const T=C.THREE,sc=C.scene;if(!T||!sc)return;setTimeout(planeBaeume,0);if(BG){sc.remove(BG);BG.traverse(o=>{if(o.geometry&&!o.geometry.userData.fest)o.geometry.dispose()});BG=null}
  const g=G();if(!g||!g.baeume||!g.baeume.L.length)return;BG=new T.Group();BG.name='baeume';
- const mS=new T.MeshLambertMaterial({color:0x6b4f36}),mL=new T.MeshLambertMaterial({color:0x5e8f3e}),mN=new T.MeshLambertMaterial({color:0x2f5d34});
+ const mS=new T.MeshLambertMaterial({color:0x6b4f36}),mL=new T.MeshLambertMaterial({color:0x6b8f4e}),mN=new T.MeshLambertMaterial({color:0x2f5d34});
  const tz=p=>{try{return C.GEL.tMass(p)}catch(e){return 0}};
  for(const t of g.baeume.L){const z0=tz(t.p),baum=t.b!==false;
   // Form: Einzelbaum = Stamm + Krone (Krone nie flacher als 0.7 × Radius, Stamm mind. 1 m); Gebüsch/Hecke = Busch am Boden, ohne Stamm
   let r=t.r,a,hs;if(baum){r=Math.min(r,.45*t.h+1);if(t.ev){a=Math.max(t.h*.75,1)/2;hs=t.h-2*a}else{a=Math.min(Math.max((t.h*.6)/2,.7*r),(t.h-1)/2);hs=t.h-2*a}}else{a=Math.min(t.h/2,r);hs=0;r=Math.min(r,4)}
   hs=Math.max(hs,0);const hk=2*a,A=C.T3(t.p[0],t.p[1],z0),B=C.T3(t.p[0],t.p[1],z0+Math.max(hs,.01)),K=C.T3(t.p[0],t.p[1],z0+hs+a);
   const st=new T.Mesh(new T.CylinderGeometry(.12,.18,Math.max(hs,.01),6),mS);st.position.set((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2);st.visible=hs>.2;
-  const kr=t.ev?new T.Mesh(new T.ConeGeometry(r,hk,10),mN):new T.Mesh(new T.SphereGeometry(1,12,8),mL);
+  const kr=t.ev?new T.Mesh(new T.ConeGeometry(r,hk,10),mN):new T.Mesh(krone(Math.abs(Math.round(t.p[0]*7+t.p[1]*3))%4),mL);
   if(!t.ev)kr.scale.set(r,a,r);kr.position.set(K.x,K.y,K.z);
   // Achse «oben» der Szene (T3 rechnet z = Höhe in die Szenen-Achse um)
   const up=new T.Vector3(B.x-A.x,B.y-A.y,B.z-A.z).normalize();if(up.lengthSq()>0){const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up);st.quaternion.copy(q);kr.quaternion.copy(q)}

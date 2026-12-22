@@ -116,6 +116,9 @@ import './buerotypen.js';// mod:buerotypen 22 Bürotypen aus 617/597 (Steildach 
 import './decken.js';// mod:decken Geschossdecken wie Ingenieurplan: Statusleiste «Decken», Felder mit Stärke (eintippen), Begrenzung von Hand, Feld teilen, Schnitt je Feld
 import './handauto.js';// mod:handauto automatische Bauteile von Hand: Brüstungshöhe der Terrasse per Griff im Schnitt/in der Fassade, Rechtsklick zurück auf automatisch
 import './luftbild.js';// mod:luftbild Luftbild swisstopo (SWISSIMAGE) unter Situation/Grundriss, Knopf in der Statusleiste; Bäume der Umgebung (BAFU Lebensraumkarte) im 3D und in der Situation
+import './umwelt3d.js';// mod:umwelt3d Nachbarhäuser mit echter Dachform (swissBUILDINGS3D-Kacheln), Gelände 200 m mit Luftbild
+import './viz8.js';// mod:viz8 ein Fenster «Visualisierung»: Exakt (Modell) / Stimmungsbild (KI), Vergleich KI-Bild ↔ Modell
+import './fotoab.js';// mod:fotoab eigenes Foto: an Hausecken ausrichten, nur unser Haus einsetzen
 import './raum5.js';// mod:raum5 Raumflächen genau aus den Wänden (auch schräg, T-Stösse, Lücke < 5 cm), ein Raum je Feld, Namen bleiben, verrissene Räume beim Laden bereinigt
 import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Bogen gleicher Winkel, Griff gross; Attikabrüstung geschlossen
 import './tab5.js';// mod:tab5 Tab wie Revit: Wandkette, Durchschalten übereinanderliegender Bauteile (C.unterMaus, HOOKS.unterMaus), Tab nicht mehr 3D

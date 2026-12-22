@@ -18,6 +18,7 @@ const route=async r=>{const u=new URL(r.request().url()),pa=u.pathname;let b={re
   else if(/swissbuildings3d_3_0/.test(L))b={results:FX.gebaeude};
   else if(/gebaeude_wohnungs_register/.test(L))b={results:FX.gwr};
   else if(/swisstlm3d-strassen/.test(L))b={results:FX.strassen};}
+ else if(/profile/.test(pa)&&!u.searchParams.get('geom'))b=[];// POST von mod:umwelt3d (Gelände der Umgebung), Test 167
  else if(/profile/.test(pa)){const g=JSON.parse(u.searchParams.get('geom')),n=+u.searchParams.get('nb_points')||20,[A,B]=g.coordinates;b=[];
   for(let i=0;i<n;i++){const t=i/(n-1),E=A[0]+(B[0]-A[0])*t,N=A[1]+(B[1]-A[1])*t;b.push({dist:t,alts:{DTM2:+Z(E,N).toFixed(2),COMB:+Z(E,N).toFixed(2)},easting:E,northing:N})}}
  else if(/height/.test(pa))b={height:String(FX.hoehe)};

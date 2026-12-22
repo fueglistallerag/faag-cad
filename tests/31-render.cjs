@@ -1,4 +1,4 @@
-// Foto (Pathtracing) und Sonne (Schattenstudie) in der 3D-Ansicht
+// Visualisierung «Mit echtem Licht rechnen» (Pathtracing) und Sonne (Schattenstudie) in der 3D-Ansicht
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1200,height:700}});
 const fs=require('fs');const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t)};
@@ -15,11 +15,11 @@ const s2=await p.evaluate(()=>document.querySelector('#rd_sun').textContent);con
 await p.click('[data-rd="zu"]');
 // Rückfall ohne Pathtracer (Bibliothek nicht erreichbar)
 await p.route('**/three-gpu-pathtracer@*/**',r=>r.abort());
-await p.click('#rd_foto');await p.waitForTimeout(3000);
+await p.click('#viz');await p.waitForSelector('[data-rd="neu"]');await p.click('[data-rd="neu"]');await p.waitForTimeout(3000);
 const fb=await p.evaluate(()=>[document.querySelector('#rd_st').textContent,__render.on]);console.log('rueckfall',fb);ok(/Nur Rasterdarstellung/.test(fb[0])&&!fb[1],'Rückfall');
 errs.splice(0,errs.length,...errs.filter(e=>!/ERR_FAILED/.test(e)));await p.click('[data-rd="zu"]');await p.unroute('**/three-gpu-pathtracer@*/**');
 // Foto mit Pathtracer
-await p.click('#rd_foto');
+await p.click('#viz');if(!await p.isVisible('[data-rd="neu"]'))await p.click('#viz');await p.click('[data-rd="neu"]');await p.waitForSelector('#rd_mehr');await p.evaluate(()=>{document.querySelector('#rd_mehr').open=true});
 await p.selectOption('#rd_q','entwurf');
 await p.waitForFunction(()=>window.__render.on&&window.__render.pt&&window.__render.pt.samples>=3,null,{timeout:150000});
 const st=await p.evaluate(()=>[document.querySelector('#rd_st').textContent,__render.pt.samples]);console.log('foto',st);

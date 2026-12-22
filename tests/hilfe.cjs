@@ -20,6 +20,8 @@ async function oeffnen(opts={}){
  // mod:bauzone – Nutzungsplanung (geodienste.ch) ohne Netz: leere Antworten
  // Luftbild (mod:luftbild): kleines graues Bild statt swisstopo
  await p.route('https://wms.geo.admin.ch/**',r=>r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+7dfwAJBgPnGFpPhwAAAABJRU5ErkJggg==','base64')}));
+ // Nachbarhäuser (mod:umwelt3d): leere Kachelliste
+ await p.route('https://3d.geo.admin.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"asset":{"version":"1.1"},"geometricError":0,"root":{"boundingVolume":{"sphere":[0,0,0,1]},"geometricError":0}}'}));
  await p.route('https://geodienste.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:60000});
