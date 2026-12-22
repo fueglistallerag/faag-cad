@@ -148,7 +148,7 @@ footer{padding:5px 8px}
   <span id="hdrv" class="hdrv"></span>
   <div id="vbar">
    <select class="ib" id="proj" title="Projekt"><option value="bsp">Beispielhaus</option><option value="leer">Leeres Blatt</option></select>
-   <select class="ib" id="phsel" title="Phase: was gezeigt wird und als was neue Bauteile entstehen"><option value="bestand">Bestand</option><option value="umbau">Umbau</option><option value="neu">Neuzustand</option></select>
+   <select class="ib" id="phsel" title="Phase: was gezeigt wird und als was neue Bauteile entstehen"><option value="bestand">Bestand</option><option value="umbau">Umbau</option><option value="neu">Neu</option></select>
    <select class="ib" id="vsel2" title="Variante"></select>
    <div class="seg" id="ssel" title="Massstab"><button data-s="200">1:200</button><button data-s="100">1:100</button><button data-s="50" class="on">1:50</button><button data-s="20">1:20</button></div>
    <button class="ib" id="chn" title="Massketten aussen automatisch">Massketten</button>
@@ -228,7 +228,7 @@ footer{padding:5px 8px}
 <tr><td>Masse eintippen</td><td>Gewähltes Bauteil zeigt blaue Masse (Abstand, lichtes Mass, Breite). Zahl anklicken, neuen Wert tippen, Enter – die Wände passen sich an.</td></tr>
 <tr><td>Wandende</td><td>Gewählte Wand hat runde Griffe an den Enden: ziehen verlängert oder kürzt, angeschlossene Wände folgen.</td></tr>
 <tr><td>Situation / Gelände</td><td>Projektbrowser «Situation»: Parzelle zeichnen oder LV95-Koordinaten einfügen, AV-DXF einlesen, Nachbarn, Strasse, Zufahrt. Höhenpunkte gewachsen, ursprünglich (Geometer) und neu anklicken oder als Tabelle einfügen. Grenzabstände werden gegen die BNO geprüft. Werkzeug Kote (K): Höhenkote im Grundriss; im Schnitt/Fassade Taste K. Fassaden- und Gesamthöhe nach IVHB stehen im Schnitt und in der Fassade.</td></tr>
-<tr><td>Phase / Variante</td><td>Links im Projektbrowser: Bestand, Umbau (schwarz/gelb/rot), Neuzustand. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
+<tr><td>Phase / Variante</td><td>Links im Projektbrowser: Neubau ohne Phasen; Umbau nach «Bestand abschliessen»: Bestand, Umbau (schwarz/gelb/rot), Neu. Variante: neue anlegen, darin ändern, umschalten, in Basis übernehmen.</td></tr>
 <tr><td>Umbau / Neubau, Geschoss darunter</td><td>Zuerst den Bestand zeichnen; wer danach etwas abbricht oder auf Umbau stellt, hat damit den Bestand: alles bisher Gezeichnete bleibt schwarz, nur das Abgebrochene wird gelb, erst danach Gezeichnetes rot. Ohne Bestand (Neubau) und im Neuzustand ist alles schwarz, ohne Feld «Status». Tür/Fenster anklicken: links die Vorlagen mit Symbol, Klick tauscht den Typ (Lage und Anschlag bleiben). Geschossliste links: «+ Geschoss darüber» und «+ Geschoss darunter» (Untergeschoss mit den Aussenwänden).</td></tr>
 <tr><td>Rechtsklick / Entf</td><td>Rechtsklick auf ein Bauteil: Verschieben, Kopieren (Ctrl+D), Drehen 90° oder frei, Spiegeln, Phase, Eigenschaften, Löschen; bei Wänden Bogen erstellen, Wand teilen, Abbruch (Stück); bei Fenster/Tür Aufgehrichtung, Anschlag, Vorlage. Leere Fläche: Einfügen, Alles wählen, Ganzes Blatt. Entf löscht bei allen Arten die Auswahl (Fenster löschen lässt die Wand stehen); im Umbau fragt Entf bei Bestand: Abbruch (gelb, Enter) oder ganz weg (Fehler/Korrektur), Shift+Entf löscht direkt ganz, Shift-Klick und Shift-Rahmen wählen alle Arten. Fenster/Tür ziehen = der Wand entlang mit Abstand zum nächsten Bezug, über eine andere Wand = dorthin.</td></tr>
 <tr><td>Tür</td><td>Tür wählen, runden Pfeil im Plan anklicken: wechselt Anschlag links/rechts und innen/aussen. Taste A tut dasselbe.</td></tr>
@@ -1753,7 +1753,7 @@ function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" tit
   g('pl','Pläne',sheets().map(S=>li('p:'+S.id,S.nr+' '+S.name+' ('+S.fmt+')',vm==='layout'&&shCur()===S)).join('')+li('p+:','+ Planblatt',false))+
   HOOKS.pb.map(f=>f({li,g,vm})||'').join('')+
   g('bt','Bauteile',li('r:','Dach',sel==='DACH')+li('k+:','Dachaufbau',false));
- $('#hdrv').textContent=(XV[vm]?XV[vm].hdr():vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt '+secGet().id:vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):vm==='sit'?'Situation':'3D')+' · '+(M.pv==='bestand'?'Bestand':M.pv==='umbau'?'Umbau':'Neuzustand')+(M.av!=='Basis'?' · Variante '+M.av:'')}
+ $('#hdrv').textContent=(XV[vm]?XV[vm].hdr():vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt '+secGet().id:vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):vm==='sit'?'Situation':'3D')/* mod:bestand7 Phase als Knöpfe neben dem Titel, Neubau ohne Phase */+(M.av!=='Basis'?' · Variante '+M.av:'')}
 const PBZU=new Set();
 $('#pbtree').onclick=e=>{const gh=e.target.closest('.tg>div');if(gh){const id=gh.parentNode.dataset.g;PBZU.has(id)?PBZU.delete(id):PBZU.add(id);pbUI();return}
  const it=e.target.closest('[data-pb]');if(!it)return;const [k,v]=it.dataset.pb.split(':');
@@ -1770,7 +1770,7 @@ const PVS={};let fitted3=false;function setView(v){const was=viewMode;setTimeout
 function setLevel(id){if(!lvOf(id))return false;M.cur=id;sel=null;drawPts=[];refresh();return true}
 function setScale(s){scale=s;document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));renderPlan()}
 $('#phsel').addEventListener('change',e=>e.target.blur());$('#vsel2').addEventListener('change',e=>e.target.blur());$('#proj').addEventListener('change',e=>e.target.blur());
-$('#phsel').onchange=e=>{syncView();M.pv=e.target.value;sel=null;buildView();lastSnap=snap();save();refresh();say(M.pv==='bestand'?'Phase Bestand: neue Bauteile werden als Bestand erfasst.':M.pv==='umbau'?'Umbau: Bestand schwarz, Abbruch gelb, Neu rot. Neue Bauteile sind Neu.':'Neuzustand: Abbruch ausgeblendet.')};
+$('#phsel').onchange=e=>{syncView();M.pv=e.target.value;sel=null;buildView();lastSnap=snap();save();refresh();say(M.pv==='bestand'?'Phase Bestand: neue Bauteile werden als Bestand erfasst.':M.pv==='umbau'?'Umbau: Bestand schwarz, Abbruch gelb, Neu rot. Neue Bauteile sind Neu.':'Neu: so wird es, Abbruch ausgeblendet.')};
 $('#vsel2').onchange=e=>{const v=e.target.value;syncView();
  if(v==='+'){let n=1;while(M.variants.includes('V'+n))n++;const name='V'+n;M.variants.push(name);M.av=name;say('Variante '+name+' angelegt. Was du jetzt zeichnest oder änderst, gilt nur in '+name+'; die Basis bleibt.')}
  else if(v==='!'){const a=M.av;KINDS.forEach(k=>{M.store[k]=M.store[k].filter(e=>!(e.hide||[]).includes(a)||e.var);M.store[k].forEach(e=>{if(e.var===a)delete e.var;if(e.hide)e.hide=e.hide.filter(x=>x!==a)})});M.variants=M.variants.filter(x=>x!==a);M.av='Basis';say('Variante '+a+' ist jetzt die Basis.')}
@@ -2028,7 +2028,7 @@ function local(q){
  const mv=s.match(/^(?:verschieb\w*|schieb\w*|beweg\w*)\s+(?:es\s+|das\s+\w+\s+|die\s+\w+\s+)?(?:um\s+)?(-?\d+(?:[.,]\d+)?)\s*(m|cm)?\s*(?:nach\s+)?(links|rechts|oben|unten|nord\w*|süd\w*|ost\w*|west\w*)?$/);
  if(mv){if(!sel)return 'Zuerst ein Bauteil anklicken, dann «verschieb um 1.20 nach rechts».';let v=numv(mv[1]);if(mv[2]==='cm'||(!mv[2]&&Math.abs(v)>=10))v/=100;const dw=mv[3]||'';const d=/^(rechts|ost)/.test(dw)?[1,0]:/^(links|west)/.test(dw)?[-1,0]:/^(oben|nord)/.test(dw)?[0,1]:/^(unten|süd)/.test(dw)?[0,-1]:null;return moveSel(v,d)}
  if(/^(abbruch|abbrechen|als abbruch\w*|abreissen)$/.test(s)){if(!sel)return 'Zuerst ein Bauteil anklicken.';const el=findAny(sel);el.ab=true;el.ph='b';if(M.pv==='neu')M.pv='umbau';commit();return 'Als Abbruch markiert (gelb).'}
- if(/^(phase\s+)?(bestand|umbau|neuzustand)$/.test(s)){const v=s.includes('bestand')?'bestand':s.includes('umbau')?'umbau':'neu';$('#phsel').value=v;$('#phsel').onchange({target:{value:v}});return 'Phase '+v+'.'}
+ if(/^(phase\s+)?(bestand|umbau|neuzustand)$|^phase\s+neu$/.test(s)){const v=s.includes('bestand')?'bestand':s.includes('umbau')?'umbau':'neu';$('#phsel').value=v;$('#phsel').onchange({target:{value:v}});return 'Phase '+v+'.'}
  if(/^(neue\s+)?variante$/.test(s)){$('#vsel2').value='+';$('#vsel2').onchange({target:{value:'+'}});return 'Neue Variante '+M.av+'.'}
  if(/^(rückgängig|zurück|undo)$/.test(s)){undo();return 'Rückgängig gemacht.'}
  if(/^(lösch(e|en)?|entfernen)$/.test(s)){if(!sel)return 'Zuerst ein Bauteil anklicken.';del(sel);sel=null;commit();return 'Gelöscht.'}

@@ -102,6 +102,7 @@ import './parzelle.js';// mod:parzelle Projektstart über die Parzelle (BAUZENTR
 import './fang2.js';
 import './wandbau2.js';// mod:wandbau2 Putz unabhängig, Haarlinien ohne Überstand/Keile, Öffnung schneidet auch darüberliegende Wände
 import './phasen2.js';// mod:phasen2 Phasen: Abbruch macht nicht alles neu, Farben nur im Umbau, Vorlagen mit Symbol, Geschoss darunter/darüber in der Geschossliste
+import './bestand7.js';// mod:bestand7 Neubau ohne Rot, «Bestand abschliessen», danach Neu/Abbruch von selbst, Phase als Knöpfe im Kopf
 import './kontext3.js';// mod:kontext3 Minileiste am Element (MV CO RO MM OF AR TR SL AL), kurzes Rechtsklick-Menü, Verschieben mit Abstand, Türwinkel-Griff, Blockrahmen Aussentür, Masse weichen Beschriftungen aus
 import './terrasse3.js';// mod:terrasse3 Brüstung bis Fassade, NÜ gestrichelt, Entwässerung Einlauf/Speier/NÜ (Rechtsklick), Gefällepfeil mit Griffen, Loggia/Terrasse, «AK Dach» frei
 import './bad3.js';// mod:bad3 Vorwand im Bad (Rechtsklick auf die Wand, Tiefe im Plan, Apparate rücken mit), Apparate an der Wandflucht, Küche: Hochschrank sichtbar, Module ziehen, Masskette quer, Winkelfang für Linie/Decke/Treppe

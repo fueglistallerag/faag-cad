@@ -37,7 +37,7 @@ function opts(cur){const M=C.M;let o='';
  o+=op('d3','3D',cur);if(!/^(l|s|a):|^d3$/.test(cur))o+=op('','(andere Ansicht)',cur);return o}
 const op=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
 function varOpts(cur){return C.M.variants.map(v=>op(v,v==='Basis'?'Basis':'Variante '+v,cur)).join('')}
-const PH=[['bestand','Bestand'],['umbau','Umbau'],['neu','Neuzustand']];
+const PH=[['bestand','Bestand'],['umbau','Umbau'],['neu','Neu']];
 const phOpts=cur=>PH.map(([v,t])=>op(v,t,cur)).join('');
 function mainCfg(){const M=C.M,vm=C.viewMode;
  const v=vm==='plan'?'l:'+M.cur:vm==='schnitt'?'s:'+(M.secA||C.secGet().id):vm==='ansicht'?'a:'+(M.ans||'sued'):vm==='d3'?'d3':'';
