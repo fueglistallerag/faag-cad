@@ -92,6 +92,20 @@ function arcBreaks(S){const G=arcGeo(S),mx=Math.min(6*Math.PI/180,.6/G.R),fx=(S.
 function arcBuild(S,lv,type,keep={}){const {G,br}=arcBreaks(S),id=S.id,out=[];
  for(let k=0;k<br.length-1;k++){const a=G.P(br[k]),b=G.P(br[k+1]);const w={id:C.nid('W'),lv,a:k===0?[...S.a]:a,b:k===br.length-2?[...S.b]:b,type,bg:id,arc:{a:S.a,b:S.b,f:S.f,fix:S.fix||[]}};Object.assign(w,keep);C.M.walls.push(w);out.push(w)}
  return out}
+// Zeichnen: die Stücke sind Sehnen, auf dem Plan ist der Bogen rund (Christian 22.12.2026: «jede Linie exakt, nie gezackt»).
+// rund(w) → {poly(p), kante(a,b), G} oder null. Stücke mit Fenster/Tür bleiben gerade. kante: Punkte a…b auf dem Kreis um das Zentrum.
+function kreis(G,a,b){const va=sub(a,G.Z),vb=sub(b,G.Z),ra=len(va),rb=len(vb),wa=Math.atan2(va[1],va[0]);let d=Math.atan2(vb[1],vb[0])-wa;d=Math.atan2(Math.sin(d),Math.cos(d));
+ const n=Math.max(1,Math.ceil(Math.abs(d)/Math.min(Math.PI/180,Math.sqrt(8e-4/Math.max(ra,.1))))),o=[a];for(let i=1;i<n;i++){const t=wa+d*i/n,r=ra+(rb-ra)*i/n;o.push([G.Z[0]+r*Math.cos(t),G.Z[1]+r*Math.sin(t)])}o.push(b);return o}
+function rund(w){if(!w||!w.bg||!w.arc||C.M.open.some(o=>o.wall===w.id))return null;const G=arcGeo(w.arc),am=p=>Math.abs(len(sub(p,G.Z))-G.R)<.002;if(!am(w.a)||!am(w.b))return null;
+ const kante=(a,b)=>kreis(G,a,b);const strahlen=(p,st)=>{const T=p.map(G.T),t0=Math.min(...T),t1=Math.max(...T),r=p.map(q=>len(sub(q,G.Z))),ri=(r[0]+r[1])/2,ra=(r[2]+r[3])/2,dt=st/((ri+ra)/2),o=[];
+  for(let k=Math.ceil(t0/dt-1e-6);k*dt<t1-1e-6;k++){const v=nrm(sub(G.P(k*dt),G.Z));o.push([add(G.Z,mul(v,ri)),add(G.Z,mul(v,ra))])}return o};
+ return{G,kante,strahlen,poly:p=>p.length===4?kante(p[0],p[1]).concat(kante(p[2],p[3])):p}}
+// Raumfläche: Kanten entlang einer Bogenwand ebenso rund
+function rundPoly(lv,poly){const B=C.M.walls.filter(w=>w.lv===lv&&w.bg).map(w=>({w,r:rund(w)})).filter(x=>x.r);if(!B.length)return poly;const o=[];
+ for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];let hit=null;const m=mul(add(a,b),.5);
+  for(const {w,r} of B){const I=C.infC.get(w.id)||C.info(w),v=sub(m,I.a),s=dot(v,I.u),q=Math.abs(cr(I.u,v));if(s<0||s>I.L||q>I.T/2+.01||Math.abs(cr(I.u,nrm(sub(b,a))))>.01)continue;
+   if(len(sub(b,a))<I.L+I.T*.2){hit=r;break}}
+  const k=hit?hit.kante(a,b):[a,b];k.pop();o.push(...k)}return o}
 function arcOf(w){return w&&w.bg?C.M.walls.filter(x=>x.bg===w.bg):[]}
 function arcRebuild(w,S){const segs=arcOf(w);if(!segs.length)return null;C.joints();const G0=arcGeo({...segs[0].arc,id:w.bg});
  const ops=C.M.open.filter(o=>segs.some(s=>s.id===o.wall)).map(o=>{const s=segs.find(x=>x.id===o.wall),I=C.infC.get(s.id);return{o,t:G0.T(C.pt(I,o.t,0))}});
@@ -218,7 +232,7 @@ C.HOOKS.refresh.push(()=>{if(C.tool!=='room'&&PTS.length){PTS=[];CUR=null}if(C.t
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.tool');if(t&&(t.dataset.t==='bogen'||t.dataset.t==='room'))setTimeout(hintW,0)},true);
 
 // für Tests und Claude
-C.waende={get RF(){return RF},set RF(x){RF=x;PTS=[]},get PTS(){return PTS},faceAt,magic,arcGeo,arcRebuild,makeArc,arcBuild,arcBreaks,arcOf};// mod:kontext arcBuild/arcBreaks/arcOf
+C.waende={get RF(){return RF},set RF(x){RF=x;PTS=[]},get PTS(){return PTS},faceAt,magic,arcGeo,arcRebuild,makeArc,arcBuild,arcBreaks,arcOf,rund,rundPoly};// mod:kontext arcBuild/arcBreaks/arcOf
 C.TOOLDEFS.push({name:'raum_vieleck',description:'Legt einen Raum mit beliebigem Grundriss (Vieleck, auch L-Form oder schräg) an. Ecken als Nettomass innen in Metern, im Gegenuhrzeigersinn oder Uhrzeigersinn. Die Wand rundherum entsteht automatisch.',
  inputSchema:{type:'object',properties:{ecken:{type:'array',items:{type:'array',items:{type:'number'}}},name:{type:'string'},geschoss:{type:'string'}},required:['ecken']},
  execute(a){const lv=a.geschoss&&C.lvOf(a.geschoss)?a.geschoss:C.M.cur;const r=C.addRoom(lv,cleanPoly(a.ecken),a.name||null,'Wohnen',C.rtype);if(!r)throw new Error('Raum ging nicht');C.commit();return 'Raum '+r.name+' '+C.fm(Math.abs(C.polyArea(r.poly)))+' m²'}});

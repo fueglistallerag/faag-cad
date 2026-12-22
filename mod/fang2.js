@@ -174,13 +174,7 @@ function verbinden(ids,rad){ids=ids||paarAktuell();if(!ids||ids.length!==2)retur
  if(A1.innen&&A2.innen)return 'Die Wände kreuzen sich schon.';
  if(dist(X,w1.a)>60)return 'Der Schnittpunkt liegt zu weit weg.';
  if(rad>0){if(A1.innen||A2.innen)return 'Bogenecke geht nur bei einer Ecke (zwei Wandenden).';
-  // Wände von der Ecke weg: Richtung zum anderen Ende
-  const e1=nrm(sub(w1[A1.k==='a'?'b':'a'],X)),e2=nrm(sub(w2[A2.k==='a'?'b':'a'],X)),th=Math.acos(Math.max(-1,Math.min(1,dot(e1,e2))));
-  const dd=rad/Math.tan(th/2);if(dd>dist(X,w1[A1.k==='a'?'b':'a'])-.1||dd>dist(X,w2[A2.k==='a'?'b':'a'])-.1)return 'Radius zu gross für diese Wände.';
-  const T1=add(X,mul(e1,dd)),T2=add(X,mul(e2,dd));setEnd(w1,A1.k,T1);setEnd(w2,A2.k,T2);
-  const sw=Math.PI-th,f0=rad*(1-Math.cos(sw/2)),m=mul(add(T1,T2),.5),u=nrm(sub(T2,T1)),n=[-u[1],u[0]],f=dot(sub(X,m),n)>0?-f0:f0;// Stich: Vorzeichen wie mod/waende arcGeo (empirisch geprüft)
-  if(C.waende&&C.waende.arcBuild){const id='BG'+Date.now().toString(36)+Math.floor(Math.random()*1e3);C.waende.arcBuild({id,a:[r6(T1[0]),r6(T1[1])],b:[r6(T2[0]),r6(T2[1])],f:+f.toFixed(5),fix:[]},w1.lv,w1.type)}
-  PAIR=null;C.refitRooms=true;C.commit();return 'Bogenecke R '+Math.round(rad*100)+' cm gesetzt, beide Wände angeschlossen.'}
+  const r=C.abrunden.runden(w1,null,w2,null,rad);if(!r.err)PAIR=null;return r.err||r.txt}// mod:abrunden (tangential, Dämmung auf der richtigen Seite)
  let n=0;if(!A1.innen){setEnd(w1,A1.k,X);n++}if(!A2.innen){setEnd(w2,A2.k,X);n++}
  for(const w of [w1,w2]){const L=dist(w.a,w.b);C.M.open=C.M.open.filter(o=>o.wall!==w.id||(o.t-o.w/2>-.001&&o.t+o.w/2<L+.001))}
  PAIR=null;C.refitRooms=true;C.commit();return n===2?'Wände zur Ecke verbunden (geschlossen).':'T-Anschluss: Wand bis an die andere geführt (geschlossen).'}
@@ -196,6 +190,6 @@ function verbBox(){const P=document.getElementById('props');if(!P||P.querySelect
 // TR/«stutzen» mit zwei gewählten Wänden = verbinden; Befehl «verbinden [radius]»
 H.commands.unshift((s)=>{let m;
  if(/^(stutzen|verlängern|stutzen\/verlängern|tr)$/.test(s)){const ids=paarAktuell();if(ids)return verbinden(ids,0);return}
- if((m=s.match(/^(verbinden|abrunden)(?:\s+(?:r\s*)?(\d+(?:[.,]\d+)?)\s*(cm|m)?)?$/))){let r=m[2]?C.numv(m[2]):0;if(m[3]!=='m'&&r)r=r/100;return verbinden(null,r)}});
+ if((m=s.match(/^(verbinden|abrunden)(?:\s+(?:r\s*)?(\d+(?:[.,]\d+)?)\s*(cm|m)?)?$/))){let r=m[2]?C.numv(m[2]):0;if(m[3]!=='m'&&r)r=r/100;if(m[1]==='abrunden'&&!paarAktuell()){C.abrunden.start('runden',m[2]?r:null);return 'Abrunden: zwei Wände anklicken, Radius '+C.fmMm(C.abrunden.R)+' m.'}return verbinden(null,m[1]==='abrunden'&&!m[2]?C.abrunden.R:r)}});
 
 C.fang2={richt,richtungen,trLayout,dreh,spiegel,verbinden,anschluesse,schliessen,mitte,get PAIR(){return PAIR},get LAST(){return LAST}};
