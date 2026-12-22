@@ -1,4 +1,4 @@
-// Test 190 (mod:gelbau, mod:geldlg): Geländer-Baukasten. Füllungen (Glas mit Pfosten, Streckmetall, Drahtgeflecht …), eigenes Muster mit echten
+// Test 191 (mod:gelbau, mod:geldlg): Geländer-Baukasten. Füllungen (Glas mit Pfosten, Streckmetall, Drahtgeflecht …), eigenes Muster mit echten
 // Klicks zeichnen und einpassen, Prüfung SIA 358 mit Schnellkorrektur und begründeter Abweichung, Projekt- und Bürotyp, Grundriss, Ansicht,
 // Schnitt, 3D und Mengen aus derselben Geometrie, Befehle.
 const {oeffnen}=require('./hilfe.cjs');
