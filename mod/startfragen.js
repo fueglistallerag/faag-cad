@@ -23,7 +23,7 @@ const FR=[
 // rausschauen darf»). eingeben = fest; «noch nicht bekannt» = aus dem Terrain, provisorisch; «aus UG berechnen» = höchste Kote, bei der das
 // UG noch Untergeschoss ist: BauV AG § 23 Abs. 1 (IVHB Ziff. 6.2): Untergeschosse dürfen im Mittel nicht mehr als 0.80 m über die
 // Fassadenlinie hinausragen → OK FB EG höchstens mittleres massgebendes Terrain an der Fassadenlinie + 0.80 m. Die BNO kann Abgrabungen
-// anders regeln (§ 23 Abs. 2), das prüft der Benutzer. Provisorisch (g.refProv) steht überall dabei, bis «Bestätigen».
+// anders regeln (§ 23 Abs. 2): mod:bnoregeln zeigt und prüft sie. Provisorisch (g.refProv) steht überall dabei, bis «Bestätigen».
 const UGMASS=0.80;
 /* Eigene Fragen des Büros (Christian 22.12.2026: «Wenn ich noch eine Frage habe und ich finde doch, die muss ergänzt werden, dann soll die
    überall dann vorkommen»): liegen in BAUZENTRO unter den Bürovorgaben (Schlüssel startfragen, BZ_SERVER.buero, Brücke buero.sichern),
@@ -71,7 +71,7 @@ function egAusUG(){const t=terrMittel();if(!t)return null;return{z:Math.floor((t
 function koteZeile(){const g=C.GEL.G(),v=A.eg,ug=egAusUG(),prov=!!g.refProv,fest=(g.refHand||g.refOk)&&!prov;
  return`<div class="sfr"><label>OK FB EG (±0.00) m ü. M.</label><div><button type="button" data-sf="eg:wert" class="${v==='wert'?'on':''}">eintippen</button><button type="button" data-sf="eg:offen" class="${v==='offen'?'on':''}">noch nicht bekannt</button><button type="button" data-sf="eg:ug" class="${v==='ug'?'on':''}">aus UG berechnen</button>`+
  (v==='wert'?`<div class="sfin"><input id="sfEg" type="number" step="0.01" placeholder="z. B. 443.70" value="${fest?(+g.ref).toFixed(2):''}"> m ü. M.</div>`:'')+
- (v==='ug'?`<div class="sfin">${ug?`Vorschlag <b>${ug.z.toFixed(2)}</b> m ü. M. = Terrain an der Fassadenlinie im Mittel ${ug.t.toFixed(2)} + 0.80 m (BauV AG § 23 Abs. 1, IVHB 6.2). BNO der Gemeinde prüfen (Abgrabungen § 23 Abs. 2).`:'Dafür fehlen Terrain oder Gebäudeumriss.'}</div>`:'')+
+ (v==='ug'?`<div class="sfin">${ug?`Vorschlag <b>${ug.z.toFixed(2)}</b> m ü. M. = Terrain an der Fassadenlinie im Mittel ${ug.t.toFixed(2)} + 0.80 m (BauV AG § 23 Abs. 1, IVHB 6.2). ${C.bnor?esc(C.bnor.text()):'BNO der Gemeinde prüfen (Abgrabungen § 23 Abs. 2).'}`:'Dafür fehlen Terrain oder Gebäudeumriss.'}</div>`:'')+
  (v==='offen'?`<div class="sfin">±0.00 bleibt provisorisch aus dem Terrain und steht überall so angeschrieben, bis es bestätigt ist.</div>`:'')+
  (prov?`<div class="sfin">Jetzt provisorisch: ${(+g.ref).toFixed(2)} m ü. M. <button type="button" data-sfbest="1">Bestätigen</button></div>`:'')+`</div></div>`}
 function draw(){let P=$('#sfP');if(!OPEN){if(P)P.remove();return}const host=$('#plan')||document.body;

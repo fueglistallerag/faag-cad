@@ -201,6 +201,8 @@ H.commands.push(s=>/^(zone|zone laden|nutzungsplan|bauzone)$/.test(s)?(laden(fal
 const canon=c=>String(c||'').toUpperCase().replace(/[\s\-–.]/g,'').replace(/(III|II|I)$/,m=>({I:'1',II:'2',III:'3'})[m]);
 const NAMEN=[[/^WG(\d)/,'Wohn- und Gewerbezone '],[/^WA(\d)/,'Wohn- und Arbeitszone '],[/^W(\d)/,'Wohnzone '],[/^K(\d)/,'Kernzone '],[/^D(\d)?$/,'Dorfzone '],[/^Z(\d)?$/,'Zentrumszone ']];
 const nameAus=c=>{const k=canon(c);for(const [re,t] of NAMEN){const m=k.match(re);if(m)return(t+(m[1]||'')).trim()}return c};
+// Akquise führt Zonen auch mit vollem Namen («Wohnzone I», «Wohn- / Arbeitszone WA II», «Wohnzone W1»): gleiche Zone wie das Kürzel, sonst gälten weiter die Werte im CAD
+const knapp=t=>norm(t).trim().replace(/^(wa|wg|w) (?=\1)/,'').replace(/\s/g,'');
 let BZ=null;
 function bzZonen(D,bfs){if(!D||!Array.isArray(D.zonen)||!D.zonen.length)return false;bfs=String(bfs||(G().parzQ&&G().parzQ.bfs)||'').trim();if(!bfs)return false;
  const gem=PK[bfs]||('bz_'+bfs),gk=GK[bfs]||('bz_'+bfs),B=gbno(),q=`BAUZENTRO, Einstellungen › Akquise${D.stand?' ('+D.stand+')':''}`;
@@ -208,11 +210,11 @@ function bzZonen(D,bfs){if(!D||!Array.isArray(D.zonen)||!D.zonen.length)return f
  T.quelle=q;L.s=q;PK[bfs]=gem;GK[bfs]=gk;
  const v=x=>x===undefined?null:x;
  for(const z of D.zonen){const c=canon(z.code);if(!c)continue;
-  const k=Object.keys(T.zonen).find(x=>canon(x)===c)||z.code,o=T.zonen[k]||{name:nameAus(z.code)};
-  Object.assign(o,{az:v(z.az),fassadenhoehe:v(z.fh),gesamthoehe:v(z.gh),gebaeudehoehe:v(z.geb),firsthoehe:v(z.fi),ga_klein:v(z.gk??z.ga),ga_gross:v(z.gg??z.gk??z.ga),gebaeudelaenge:v(z.gl),vg:v(z.vg),es:z.es||o.es||null,quelle:q});
+  const k=Object.keys(T.zonen).find(x=>canon(x)===c)||Object.keys(T.zonen).find(x=>knapp(T.zonen[x].name)===knapp(z.code))||z.code,o=T.zonen[k]||{name:nameAus(z.code)};
+  Object.assign(o,{az:v(z.az),fassadenhoehe:v(z.fh),gesamthoehe:v(z.gh),gesamthoehe_flach:v(z.ghf),gebaeudehoehe:v(z.geb),firsthoehe:v(z.fi),ga_klein:v(z.gk??z.ga),ga_gross:v(z.gg??z.gk??z.ga),gebaeudelaenge:v(z.gl),vg:v(z.vg),es:z.es||o.es||null,quelle:q});
   if(z.hinweis)o.hinweisBZ=z.hinweis;T.zonen[k]=o;
   const lk=Object.keys(L.z).find(x=>canon(x)===c)||k,lo=L.z[lk]||{n:o.name};
-  Object.assign(lo,{fh:v(z.fh),gh:v(z.gh),gbh:v(z.geb),fih:v(z.fi),gak:v(z.gk??z.ga),gag:v(z.gg??z.gk??z.ga),vg:v(z.vg)});L.z[lk]=lo}
+  Object.assign(lo,{fh:v(z.fh),gh:v(z.gh),ghf:v(z.ghf),gbh:v(z.geb),fih:v(z.fi),gak:v(z.gk??z.ga),gag:v(z.gg??z.gk??z.ga),vg:v(z.vg)});L.z[lk]=lo}
  BZ={bfs,gem:D.gemeinde,n:D.zonen.length,q};
  const M=C.M;if(M&&M.pruef)M.pruef.gemBfs='';const g=G();if(g.npl&&g.npl.zone)ST.msg=anwenden()
  return true}
