@@ -339,27 +339,7 @@ function dimLine(a,b,off,lab){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n
 function odDims(){if(!OD)return'';const D=C.oDist(OD.o);if(!D)return'';const {I}=D,f=I.d[0];let s='';
  if(D.lo-D.left>.004)s+=dimLine(C.pt(I,D.left,f),C.pt(I,D.lo,f),.45,fm(D.lo-D.left));if(D.right-D.hi>.004)s+=dimLine(C.pt(I,D.hi,f),C.pt(I,D.right,f),.45,fm(D.right-D.hi));return s}
 function arcPath(G,t0,t1,r){const n=Math.max(2,Math.ceil(Math.abs(t1-t0)/(1.5*DEG)));let s='';for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,v=nrm(sub(G.P(t),G.Z)),q=C.W2S(add(G.Z,mul(v,r)));s+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s}
-// Bogenwand 1:100 als ein Stück zeichnen: dieselben Stücke, aber ohne Fugenlinien dazwischen (1:50 zeichnet der Kern schon fugenlos)
-function arcSmooth(lv){if(!C.waende||!C.waende.arcBreaks||C.scale<100)return'';let o='';const seen=new Set();C.joints();
- for(const w of C.M.walls){if(w.lv!==lv||!w.bg||seen.has(w.bg)||!w.arc)continue;seen.add(w.bg);let B;try{B=C.waende.arcBreaks({...w.arc})}catch(_){continue}const {G,br,fixed}=B,n=br.length-1;
-  const segs=C.M.walls.filter(x=>x.bg===w.bg).map(x=>{const I=C.infC.get(x.id);return I?{x,I,t:G.T(add(I.a,mul(I.u,I.L/2)))}:null});if(segs.some(q=>!q)||segs.length!==n||n<2)continue;
-  segs.sort((p,q)=>p.t-q.t);const fx=new Set(fixed);
-  // Läufe zwischen Öffnungsstücken; am Anfang/Ende ab Mitte des ersten/letzten Stücks (Anschlüsse bleiben vom Kern)
-  const runs=[];let cur=[];segs.forEach((q,k)=>{if(fx.has(k)){if(cur.length)runs.push(cur);cur=[];return}cur.push({...q,k})});if(cur.length)runs.push(cur);
-  const isS=segs.some(q=>C.sel===q.x.id||C.hl.has(q.x.id)),pc=C.phCol(w),ab=!!w.ab,lc=ab?'#c9a000':'#111',da=ab?` stroke-dasharray="${C.T(2)} ${C.T(1)}"`:'',nL=segs[0].I.ly.length;
-  for(const run of runs){const L=[];for(let i=0;i<nL;i++)L.push({a:[],b:[]});
-   run.forEach((q,j)=>{const P=[];C.wallPieces(q.x,(i,p)=>{P[i]=p});if(P.length!==nL)return;const fwd=G.T(q.x.b)>G.T(q.x.a);
-    for(let i=0;i<nL;i++){let p=P[i];if(!p)continue;let A=p[0],Bp=p[1],D=p[3],Cp=p[2];if(!fwd){[A,Bp]=[Bp,A];[D,Cp]=[Cp,D]}
-     const first=j===0&&q.k===0,last=j===run.length-1&&q.k===n-1;if(first){A=mul(add(A,Bp),.5);D=mul(add(D,Cp),.5)}if(last){Bp=mul(add(A,Bp),.5);Cp=mul(add(D,Cp),.5)}
-     L[i].a.push(A,Bp);L[i].b.push(D,Cp)}});
-   if(!L[0].a.length)continue;
-   for(let i=0;i<nL;i++){const mat=segs[0].I.ly[i][0],fill=isS?'#0a84ff':pc?pc:mat==='daemm'?C.HATCH.daemm.g:C.fillOf(mat);
-    o+=`<polygon points="${C.PL(L[i].a.concat(L[i].b.slice().reverse()))}" fill="${fill}" stroke="${fill}" stroke-width="1.2" stroke-linejoin="round" pointer-events="none"/>`}
-   const line=(pts,wd,col)=>`<polyline points="${C.PL(pts)}" fill="none" stroke="${col}" stroke-width="${wd}"${da} stroke-linejoin="miter" pointer-events="none"/>`;
-   for(let i=1;i<nL;i++)o+=line(L[i].a,.6,isS?'#0a84ff':pc||'#111');// wie Kern 1:100: Schichtfuge in Phasenfarbe
-   o+=line(L[0].a,C.lw(.5),lc)+line(L[nL-1].b,C.lw(.5),lc)}}
- return o}
-H.planDraw.push(lv=>{let o='';if(C.viewMode==='plan'||C.viewMode==='layout')o+=arcSmooth(lv);if(lv!==C.M.cur||C.viewMode!=='plan')return o;
+H.planDraw.push(lv=>{let o='';if(lv!==C.M.cur||C.viewMode!=='plan')return o;
  // Griff in der Mitte der gewählten Bogenwand
  const w=C.sel&&C.M.walls.find(x=>x.id===C.sel);if(w&&w.bg&&w.arc&&!MODE&&C.tool==='sel'){const G=C.waende.arcGeo(w.arc),q=C.W2S(G.P(G.sw/2));o+=`<g data-kxbg="1" style="cursor:move"><title>Ziehen = Stich ändern</title><circle cx="${q[0]}" cy="${q[1]}" r="8" fill="#fff" stroke="#0a84ff" stroke-width="2.5"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="#0a84ff"/></g>`}
  if(MODE&&MODE.k==='bend'){const m=MODE,T=C.tw({type:m.type}),col='#0a84ff';

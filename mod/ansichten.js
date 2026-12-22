@@ -21,8 +21,10 @@ VX.scName=s=>s>=200?'Übersicht':s>=100?'Baueingabe':s>=50?'Werkplan':'Detail';
 C.HOOKS.planUnder.push(lv=>{
  if(C.scale>20)return'';let a='',f='';
  for(const w of C.M.walls){if(w.lv!==lv)continue;const P=C.WT[w.type]&&C.WT[w.type].putz;if(!P)continue;const g=VX.gx('walls',w);if(g&&g.hide)continue;
+  const RD=w.bg&&C.waende?C.waende.rund(w):null;
   C.wallPieces(w,(i,p,m)=>{const I=m.I,n=I.ly.length;
-   const strip=(s0,s1,d,t,sg)=>{const q=[C.pt(I,s0,d),C.pt(I,s1,d),C.pt(I,s1,d+sg*t),C.pt(I,s0,d+sg*t)];return C.PL(q)};
+   const strip=(s0,s1,d,t,sg)=>{if(RD){const [a,b]=sg>0?[p[0],p[1]]:[p[3],p[2]],Z=RD.G.Z,off=q=>{const v=[q[0]-Z[0],q[1]-Z[1]],r=Math.hypot(v[0],v[1]),o=(v[0]*I.n[0]+v[1]*I.n[1]>0?1:-1)*sg*t;return[Z[0]+v[0]*(r+o)/r,Z[1]+v[1]*(r+o)/r]};return C.PL(RD.kante(a,b).concat(RD.kante(off(b),off(a))))}// Bogenwand rund
+    const q=[C.pt(I,s0,d),C.pt(I,s1,d),C.pt(I,s1,d+sg*t),C.pt(I,s0,d+sg*t)];return C.PL(q)};
    if(i===0&&P[0]>0){const t=P[0];const pp=strip(m.s[0]-(m.A.s===null?t:0),m.s[1]+(m.B.s===null?t:0),I.d[0],t,1);a+=`<polygon points="${pp}"/>`;f+=`<polygon points="${pp}"/>`}
    if(i===n-1&&P[1]>0){const t=P[1];const pp=strip(m.s[3]-(m.A.s===null?t:0),m.s[2]+(m.B.s===null?t:0),I.d[n],t,-1);a+=`<polygon points="${pp}"/>`;f+=`<polygon points="${pp}"/>`}
   });

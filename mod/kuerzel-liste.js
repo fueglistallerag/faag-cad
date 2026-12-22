@@ -125,7 +125,8 @@ const CMDS=[
  R('rotate',['RO'],'Drehen','Ändern',needSel(ids=>C.kontext.startRot(ids,cur()),'RO'),{rv:['ID_EDIT_ROTATE','Rotate','Drehen']}),
  R('mirrorpick',['MM','MI'],'Spiegeln (Achse wählen)','Ändern',needSel(()=>{MODE={k:'mm'};C.say('Spiegeln: Wand oder Linie als Achse anklicken (Esc bricht ab).')},'MM'),{rv:['ID_EDIT_MIRROR','Mirror - Pick Axis','Spiegeln - Achse wählen']}),
  R('mirrordraw',['DM'],'Spiegeln (Achse zeichnen)','Ändern',cmd('spiegeln'),{rv:['ID_EDIT_MIRROR_LINE','Mirror - Draw Axis','Spiegeln - Achse zeichnen']}),
- R('trim',['TR'],'Stutzen/Dehnen für Ecke','Ändern',cmd('stutzen'),{rv:['ID_TRIM_EXTEND_CORNER','Trim/Extend to Corner','Stutzen/Dehnen für Ecke']}),
+ R('trim',['TR'],'Stutzen/Dehnen für Ecke','Ändern',cmd('stutzen'),{tool:'stutzen',rv:['ID_TRIM_EXTEND_CORNER','Trim/Extend to Corner','Stutzen/Dehnen für Ecke']}),
+ R('fillet',['AB'],'Abrunden (zwei Wände)','Ändern',()=>C.abrunden.start('runden'),{tool:'runden',info:'Radius tippen, 0 = Ecke'}),// mod:abrunden
  R('split',['SL'],'Element teilen','Ändern',cmd('teilen'),{rv:['ID_SPLIT','Split Element','Element teilen']}),
  R('offset',['OF'],'Versatz','Ändern',cmd('versatz'),{rv:['ID_OFFSET','Offset','Versatz']}),
  R('array',['AR'],'Reihe','Ändern',cmd('reihe'),{rv:['ID_EDIT_CREATE_PATTERN','Array','Reihe']}),
