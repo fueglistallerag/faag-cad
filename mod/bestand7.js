@@ -25,19 +25,24 @@ C.bestand7={abschliessen,korrigieren,hasB};
 
 /* ---------- Kopf: Phase als Knöpfe ---------- */
 const css=document.createElement('style');css.textContent=
- '#b7ph{display:inline-flex;gap:0;margin:0 4px;vertical-align:middle;flex:none;font:600 12px Arial,sans-serif}#b7ph button{all:unset;cursor:pointer;padding:3px 9px;border:1px solid #c9ced6;background:#fff;color:#333;line-height:16px}'+
- '#b7ph button+button{border-left:none}#b7ph button:first-child{border-radius:5px 0 0 5px}#b7ph button:last-child{border-radius:0 5px 5px 0}#b7ph button:only-child{border-radius:5px}'+
- '#b7ph button.on[data-b7="bestand"]{background:#111;color:#fff;border-color:#111}#b7ph button.on[data-b7="umbau"]{background:linear-gradient(90deg,#e10600 50%,#f2c200 50%);color:#fff;border-color:#e10600;text-shadow:0 0 2px #000}'+
- '#b7ph button.on[data-b7="neu"]{background:#e10600;color:#fff;border-color:#e10600}#b7ph button[data-b7="ab"]{color:#0a84ff;border-color:#0a84ff}#b7ph button:hover{filter:brightness(.95)}'+
- '#phsel{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}'/* doppelt zum Kopf: unsichtbar, bleibt für Befehle */;
+ '#b7ph{position:relative;display:inline-flex;margin:0 3px;vertical-align:middle;flex:none;font:600 11.5px Arial,sans-serif}#b7ph button{all:unset;cursor:pointer;padding:2px 7px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#333;line-height:16px;white-space:nowrap}'+
+ '#b7ph>button[data-pv="bestand"]{background:#111;color:#fff;border-color:#111}#b7ph>button[data-pv="umbau"]{background:linear-gradient(90deg,#e10600 50%,#f2c200 50%);color:#fff;border-color:#e10600;text-shadow:0 0 2px #000}'+
+ '#b7ph>button[data-pv="neu"]{background:#e10600;color:#fff;border-color:#e10600}#b7ph button[data-b7="ab"]{color:#0a84ff;border-color:#0a84ff}#b7ph button:hover{filter:brightness(.95)}'+
+ '#b7pop{display:none;position:fixed;z-index:80;background:#fff;border:1px solid #c9ced6;border-radius:7px;box-shadow:0 4px 14px #0003;padding:4px;flex-direction:column;gap:2px;width:260px}#b7ph.auf #b7pop{display:flex}'+
+ '#b7pop button{display:block;border:0;border-radius:5px;padding:4px 8px;white-space:normal}#b7pop button b{display:block}#b7pop button small{display:block;font-weight:400;color:#666;font-size:11px}#b7pop button.on{background:#eef4ff}'+
+ '#phsel{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}'/* doppelt: unsichtbar, bleibt für Befehle */;
+document.addEventListener('pointerdown',e=>{const d=$('#b7ph');if(d&&d.classList.contains('auf')&&!d.contains(e.target))d.classList.remove('auf')},true);
 document.head.appendChild(css);
 function kopf(){const h=$('#phsel');if(!h||!C.M)return;let d=$('#b7ph');
  if(!d||d.previousElementSibling!==h){if(!d){d=document.createElement('span');d.id='b7ph'}h.insertAdjacentElement('afterend',d);/* an Stelle des bisherigen Phasen-Schalters (Statusleiste); im Plan deckte es Griffe zu */
   d.addEventListener('click',e=>{const b=e.target.closest('[data-b7]');if(!b)return;e.stopPropagation();const v=b.dataset.b7;
+   if(v==='menu'){d.classList.toggle('auf');const pp=$('#b7pop');if(pp&&d.classList.contains('auf')){const r=b.getBoundingClientRect();pp.style.left=r.left+'px';pp.style.top='';pp.style.bottom=(innerHeight-r.top+4)+'px'}return}d.classList.remove('auf');
    if(v==='ab'){C.say(abschliessen());return}if(v==='bestand'){C.say(korrigieren());return}setPv(v);b.blur()})}
  const vm=C.viewMode,zeig=vm!=='layout';let html='';
- if(zeig){if(hasB()){const pv=C.M.pv||'neu';html=[['bestand','Bestand','Bestand korrigieren: Fehler im Bestandesplan beheben, zählt nicht als Umbau'],['umbau','Umbau','Bestand schwarz, Abbruch gelb, Neu rot'],['neu','Neu','So wird es: Abbruch ausgeblendet']]
-   .map(([v,t,ti])=>`<button data-b7="${v}" class="${pv===v?'on':''}" title="${ti}">${t}</button>`).join('')}
+ const NM={bestand:'Bestand',umbau:'Umbau',neu:'Neu'};
+ if(zeig){if(hasB()){const pv=C.M.pv||'neu';
+   html=`<button data-b7="menu" data-pv="${pv}" class="on" title="Phase: was gezeigt wird (Bestand · Umbau · Neu)">${NM[pv]} ▴</button><span id="b7pop">`+[['bestand','Bestand','Bestand korrigieren: Fehler im Bestandesplan beheben, zählt nicht als Umbau'],['umbau','Umbau','Bestand schwarz, Abbruch gelb, Neu rot'],['neu','Neu','So wird es: Abbruch ausgeblendet']]
+   .map(([v,t,ti])=>`<button data-b7="${v}" class="${pv===v?'on':''}" title="${ti}"><b>${t}</b><small>${ti}</small></button>`).join('')+'</span>'}
   else if(C.M.walls&&C.M.walls.length)html='<button data-b7="ab" title="Das Gezeichnete ist der Bestandesplan: alles wird Bestand (schwarz). Danach wird Neues rot und Abbruch gelb markiert – von selbst.">Bestand abschliessen</button>'}
  if(d.innerHTML!==html)d.innerHTML=html;d.style.display=html?'':'none'}
 addEventListener('resize',()=>kopf());

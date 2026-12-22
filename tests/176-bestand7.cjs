@@ -15,8 +15,9 @@ ok(!/Neuzustand/.test(await ev(()=>document.body.innerText)),'nirgends «Neuzust
 // 2. Bestand abschliessen (Klick im Kopf)
 await p.click('#b7ph [data-b7="ab"]');await W(400);
 ok(await ev(()=>CAD.M.walls.every(w=>w.ph==='b')&&CAD.M.pv==='umbau'),'alles Bestand, Ansicht Umbau');
-const seg=await ev(()=>[...document.querySelectorAll('#b7ph button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join(' '));
-ok(seg==='Bestand Umbau* Neu','Kopf Umbau: '+seg);ok(!(await red()),'Bestand schwarz, noch nichts rot');
+const seg=await ev(()=>document.querySelector('#b7ph [data-b7="menu"]').textContent+' | '+document.querySelector('#hdrv').textContent);
+ok(/^Umbau/.test(seg)&&/Erdgeschoss · Umbau/.test(seg),'Umbau: Knopf «Umbau» unten, Kopf «Erdgeschoss · Umbau»: '+seg);
+await p.click('#b7ph [data-b7="menu"]');await W(150);const opt=await ev(()=>[...document.querySelectorAll('#b7pop button b')].map(b=>b.textContent).join(' '));ok(opt==='Bestand Umbau Neu','Auswahl Bestand · Umbau · Neu: '+opt);await p.keyboard.press('Escape');await p.mouse.click(5,300);await W(100);ok(!(await red()),'Bestand schwarz, noch nichts rot');
 // 3. neue Wand = Neu (rot)
 await ev(()=>{CAD.addWall('EG',[0,4],[5,4],CAD.M.walls[0].type);CAD.commit()});await W(200);
 ok(await ev(()=>CAD.M.walls[CAD.M.walls.length-1].ph==='n'),'neue Wand = Neu');ok(await red(),'Neu rot im Plan');
@@ -36,9 +37,9 @@ await ev(id=>{const w=CAD.findAny(id);CAD.M.open.push({id:CAD.nid('F'),kind:'fen
 ok(await ev(()=>!!document.querySelector('#svg [data-b7aus]')),'neue Öffnung in Bestandeswand gelb hinterlegt (Ausbruch)');
 await p.screenshot({path:'/tmp/t174-umbau.png'});
 // 7. Kopf: «Neu» anklicken = Abbruch weg, «Bestand» = korrigieren
-await p.click('#b7ph [data-b7="neu"]');await W(300);ok(await ev(()=>CAD.M.pv==='neu'&&!CAD.M.walls.some(w=>w.ab)),'Neu: Abbruch ausgeblendet');
-await p.click('#b7ph [data-b7="bestand"]');await W(300);ok(await ev(()=>CAD.M.pv==='bestand'),'Bestand korrigieren');
+await p.click('#b7ph [data-b7="menu"]');await W(100);await p.click('#b7ph [data-b7="neu"]');await W(300);ok(await ev(()=>CAD.M.pv==='neu'&&!CAD.M.walls.some(w=>w.ab)),'Neu: Abbruch ausgeblendet');
+await p.click('#b7ph [data-b7="menu"]');await W(100);await p.click('#b7ph [data-b7="bestand"]');await W(300);ok(await ev(()=>CAD.M.pv==='bestand'),'Bestand korrigieren');
 const n1=await ev(()=>CAD.M.walls.length);await ev(()=>{CAD.addWall('EG',[7,0],[7,8],CAD.M.walls[0].type);CAD.commit()});
 ok(await ev(()=>CAD.M.walls[CAD.M.walls.length-1].ph==='b'),'im Bestand korrigieren: neue Wand ist Bestand');
-await p.click('#b7ph [data-b7="umbau"]');await W(300);ok(await ev(()=>CAD.M.pv==='umbau'),'zurück zu Umbau');
+await p.click('#b7ph [data-b7="menu"]');await W(100);await p.click('#b7ph [data-b7="umbau"]');await W(300);ok(await ev(()=>CAD.M.pv==='umbau'),'zurück zu Umbau');
 ok(!errs.length,'keine Fehler '+JSON.stringify(errs));console.log('errs',JSON.stringify(errs));await zu()})();

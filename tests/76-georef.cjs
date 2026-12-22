@@ -32,7 +32,7 @@ let xy=await ev(()=>document.querySelector('#geoxy').textContent);ok(/^x /.test(
 await p.click('#geoxy');await p.mouse.move(box.x+box.width/2+20,box.y+box.height/2+10);await p.waitForTimeout(100);
 xy=await ev(()=>document.querySelector('#geoxy').textContent);ok(/E 2'6\d\d'\d{3}\.\d\d\s+N 1'2\d\d'\d{3}/.test(xy),'Mausposition LV95: '+xy);
 // 4) Koordinate abgreifen: Klick in den Plan
-await p.click('[data-pb="geo:pick"]');await p.waitForTimeout(100);
+await p.locator('#rb [data-rbtab]',{hasText:'Gelände'}).first().click();await p.waitForTimeout(200);await p.click('#rb [data-rbk="x:Gelände/Koordinaten"]');await p.waitForTimeout(150);await p.click('#koMenu [data-ko="pick"]');await p.waitForTimeout(100);/* Gelände › Koordinaten ▾ (mod:aushub) */
 await p.mouse.click(box.x+box.width/2,box.y+box.height/2);await p.waitForTimeout(200);
 const last=await ev(()=>CAD.geo.last);ok(last&&last.E>2.6e6&&last.N>1.2e6&&/LV95/.test(await ev(()=>document.querySelector('#ans').textContent)),'Koordinate abgegriffen: '+(last&&last.t));
 // 5) Absteckpunkte per Befehl
