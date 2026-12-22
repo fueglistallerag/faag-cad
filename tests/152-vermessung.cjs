@@ -53,4 +53,13 @@ const mi=await ev(()=>({m:CAD.NW.S().boni.minergie,q:CAD.NW.S().boniQ}));ok(mi.m
 await ev(()=>{const g=CAD.GEL.G();g.parzAV={fl:525};CAD.commit();CAD.M.pruef={gem:'villmergen',zone:'WI',typ:'efh'};CAD.NW.S().vkFl=524;CAD.NW.openNW('az.EG')});await p.waitForTimeout(500);
 const az2=await ev(()=>{const r=CAD.NW.azCalc();return{zul:r.zul,pa:r.pa&&r.pa.A,bon:r.bon,vk:!!document.querySelector('[data-vkfl]'),mi:!!document.querySelector('[data-minergie="bz"]')}});
 ok(az2.pa===525&&Math.abs(az2.bon-0.10)<1e-9&&az2.vk&&az2.mi,'AZ: Grundbuchfläche 525 m², Bonus 10 % ('+JSON.stringify(az2)+')');
+{const bz=await ev(()=>{const C=CAD;const r1=C.bzZonen({gemeinde:'Villmergen',stand:'BNO 2022',zonen:[{code:'W1',az:0.5,fh:9,gh:12,gk:4.5,gg:null,ga:null,es:'II'},{code:'W3',az:0.9,fh:14,gh:17,gk:6,gg:8,es:'II'}]},'4080');
+ C.M.pruef={gem:'villmergen',zone:'WI',typ:'efh'};const a=C.NW.azCalc();const L=C.GEL.BNO['4080_villmergen'];
+ const r2=C.bzZonen({gemeinde:'Musterhausen',zonen:[{code:'W2',az:0.6,fh:10,gh:13,gk:5,gg:7}]},'9999');const T=C.GEL.BNO['bz_9999'];
+ return{r1,az:a.az,wi:L.z.WI,at:L.z.WI.fhAt,neu:!!L.z.W3,n3:L.z.W3&&L.z.W3.n,r2,t:T&&T.z.W2,src:C.bauzone.bz&&C.bauzone.bz.q}});
+ ok(bz.r1&&bz.az===0.5,'Zonenwerte aus BAUZENTRO: AZ WI 0.50 statt 0.45 ('+bz.az+')');
+ ok(bz.wi.fh===9&&bz.wi.gh===12&&bz.wi.gak===4.5&&bz.wi.gag===4.5,'Zonenwerte aus BAUZENTRO: FH/GH/Grenzabstand übernommen '+JSON.stringify(bz.wi));
+ ok(bz.at===3,'Zusatz der CAD-Tabelle bleibt (Villmergen § 7 Fussnote)');
+ ok(bz.neu&&bz.n3==='Wohnzone 3','neue Zone aus BAUZENTRO ergänzt ('+bz.n3+')');
+ ok(bz.r2&&bz.t&&bz.t.gak===5&&bz.t.gag===7,'Gemeinde ohne CAD-Tabelle kommt aus BAUZENTRO');ok(/Akquise/.test(bz.src||''),'Quelle angegeben: '+bz.src)}
 ok(!errs.length,'keine Fehler '+JSON.stringify(errs));console.log('errs',JSON.stringify(errs));await zu()})();

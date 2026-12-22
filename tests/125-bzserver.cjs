@@ -6,7 +6,7 @@
 // 4) ohne BAUZENTRO: Hinweis statt Knopf. Alles erfunden (Musterhaus, Musterstrasse 5, 1234 Musterhausen).
 const {oeffnen}=require('./hilfe.cjs');
 const ATTRAPPE=()=>{
- window.BZ_SERVER={projekt:{id:'00000000-0000-4000-8000-000000000125',nummer:'901',name:'Musterhaus'},benutzer:{kuerzel:'EM',name:'Erika Muster'},bueroName:'Musterbüro AG',ki:true};
+ window.BZ_SERVER={projekt:{id:new URLSearchParams(location.search).get('projekt')||'00000000-0000-4000-8000-000000000125',nummer:'901',name:'Musterhaus'},projekte:[{id:'00000000-0000-4000-8000-000000000125',nummer:'901',name:'Musterhaus',ort:'Musterhausen'},{id:'00000000-0000-4000-8000-000000000126',nummer:'902',name:'Musterscheune',ort:null}],benutzer:{kuerzel:'EM',name:'Erika Muster'},bueroName:'Musterbüro AG',ki:true};
  const log=window.__bz={bild:[],erk:[],projekt:0,fort:[]};
  const png=async(farbe,w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=farbe;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(w*.3,h*.3,w*.4,h*.4);return new Promise(q=>c.toBlob(q,'image/png'))};
  const api={version:1,server:window.BZ_SERVER,
@@ -56,6 +56,20 @@ if(pk.projnr!=='901'||pk.bauherr!=='Erika Muster'||pk.adresse!=='Musterstrasse 5
 if(!pk.brucke||!pk.bz)F('Brücke nicht erkannt');if(!pk.b||pk.b.kuerzel!=='EM'||pk.b.name!=='Erika Muster')F('Benutzer nicht aus BAUZENTRO: '+JSON.stringify(pk.b));
 await W(1500);console.log('geo.admin-Suche',JSON.stringify(geo.slice(0,1)));
 if(!geo.some(u=>/Musterstrasse 5 1234 Musterhausen/.test(u)))F('Georeferenz hat die Adresse nicht von selbst gesucht');
+// ---- 1b) ein Stand je Projekt, Projektliste oben (Christian 22.12.2026)
+{const r=await ev(()=>({w:CAD.M.walls.length,bz:CAD.M.bzId,view:CAD.viewMode,opt:[...document.querySelectorAll('#bzProj option')].map(o=>o.textContent),sel:document.querySelector('#bzProj')&&document.querySelector('#bzProj').value,proj:getComputedStyle(document.querySelector('#proj')).display,ls:!!localStorage.getItem('bzcad-bz-00000000-0000-4000-8000-000000000125')}));
+ console.log('Projekt aus BAUZENTRO',JSON.stringify(r));
+ if(r.w!==0)F('Projekt aus BAUZENTRO startet mit dem Beispielhaus statt leer');if(r.view!=='sit')F('leeres Projekt nicht in der Situation');
+ if(r.opt.length!==2||!/901 Musterhaus · Musterhausen/.test(r.opt[0])||!/902 Musterscheune$/.test(r.opt[1]))F('Projektliste oben fehlt oder falsch');
+ if(!r.ls)F('Stand des Projekts nicht im Browser gesichert');if(r.proj!=='none')F('Beispielhaus/Leeres Blatt steht noch neben der Projektliste');
+ await ev(()=>{CAD.M.levels[0].name='EG 901';CAD.commit()});await W(800);
+ await p.selectOption('#bzProj','00000000-0000-4000-8000-000000000126');await p.waitForURL(/projekt=00000000-0000-4000-8000-000000000126/);await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await W(1500);
+ const r2=await ev(()=>({w:CAD.M.walls.length,n:CAD.M.levels[0].name,bz:CAD.M.bzId,sel:document.querySelector('#bzProj').value}));
+ if(r2.w!==0||r2.n==='EG 901'||r2.bz!=='00000000-0000-4000-8000-000000000126'||r2.sel!==r2.bz)F('Projektwechsel: anderes Projekt nicht leer/gewählt '+JSON.stringify(r2));
+ await p.selectOption('#bzProj','00000000-0000-4000-8000-000000000125');await p.waitForURL(/projekt=00000000-0000-4000-8000-000000000125/);await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels,null,{timeout:20000});await W(1500);
+ const r3=await ev(()=>({n:CAD.M.levels[0].name,bz:CAD.M.bzId}));if(r3.n!=='EG 901')F('Projektwechsel zurück: Stand von 901 verloren '+JSON.stringify(r3));
+ else console.log('Projektwechsel: 902 leer, zurück zu 901 mit eigenem Stand');
+ await ev(()=>{CAD.M.levels[0].name='Erdgeschoss';CAD.commit()});}
 // ---- 2) KI-Bild
 await vizAn();
 if(!await p.isVisible('#rdp [data-bzki="go"]'))F('Knopf «KI-Bild erstellen» fehlt');
@@ -81,7 +95,7 @@ if(!d.length||!/^901_ki-bild_innen\.png$/.test(d[0].n)||d[0].t!=='image/png'||d[
 await p.click('#bzKiDlg [data-bzk="zu"]');await W(150);if(await p.isVisible('#bzKiDlg'))F('Fenster schliesst nicht');
 await vizAus();
 // ---- 3) Plan-Erkennung über BAUZENTRO
-await p.selectOption('#proj','leer');await W(300);await p.click('[data-t="unterlage"]');await W(200);
+await ev(()=>{const s=document.querySelector('#proj');s.value='leer';s.dispatchEvent(new Event('change'))});/* im BAUZENTRO ist die Auswahl ausgeblendet (Projektliste) */await W(300);await p.click('[data-t="unterlage"]');await W(200);
 await ev(async()=>{const b=await (await fetch('/tests/fixtures/probe-eg-100.png')).blob();const dt=new DataTransfer();dt.items.add(new File([b],'probe-eg-100.png',{type:'image/png'}));
  const pl=document.querySelector('#plan'),r=pl.getBoundingClientRect();for(const t of ['dragenter','dragover','drop'])pl.dispatchEvent(new DragEvent(t,{dataTransfer:dt,bubbles:true,cancelable:true,clientX:r.left+400,clientY:r.top+300}))});
 await p.waitForSelector('image[data-ul]');await p.waitForFunction(()=>!document.querySelector('#ul_busy'),null,{timeout:30000});await W(500);

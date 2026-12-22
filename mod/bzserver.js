@@ -27,6 +27,7 @@ async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
  if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
  /* Vorkalkulation (Christian 21.12.2026: Minergie-P «ist in der Vorkalkulation in BAUZENTRO drin»): Bonus nur dort pflegen, CAD übernimmt */
+ if(PROJ.zonen&&C.bzZonen)try{C.bzZonen(PROJ.zonen,PROJ.bfs)}catch(e){console.warn('Zonenwerte BAUZENTRO',e)}// Einstellungen › Akquise = Quelle (22.12.2026)
  {const v=PROJ.vorkalkulation;if(v&&C.NW&&C.NW.S){const s=C.NW.S(),ja=v.minergieP==='ja'||v.minergieP===true;if(!!s.boni.minergie!==ja||s.boniQ!=='aus der BAUZENTRO-Vorkalkulation'){s.boni.minergie=ja;s.boniQ='aus der BAUZENTRO-Vorkalkulation';if(C.commit)C.commit()}
   if(ja&&+v.minergiePProzent>0)s.miProz=+v.minergiePProzent;if(+v.grundstueckflaeche>0)s.vkFl=+v.grundstueckflaeche;if(+v.az>0)s.vkAz=+v.az}}
  if(PROJ.bfs&&!p.bfs)p.bfs=String(PROJ.bfs);// mod:parzelle BFS-Nr. für die Parzellensuche
@@ -146,7 +147,28 @@ function ausErgebnis(E,u,ras,mp,x,d0){if(!E||!Array.isArray(E.waende)||!E.waende
  return{...d0,walls,open,texts:texts.length?texts:(d0.texts||[]),stamps:texts.length?null:d0.stamps,ki:true,bz:{massstab:E.massstab,verworfen:E.verworfen||[],geschoss:E.geschoss||null},info:[...(d0.info||[]).slice(0,1),...info]}}
 
 /* ================= Start ================= */
-H.start.push(()=>{if(!aktiv())return;benutzer();setTimeout(()=>{projektHolen()},0)});
+/* ================= Ein Stand je BAUZENTRO-Projekt, Projektliste oben =================
+   Christian 22.12.2026: «wenn ich von Bauzentrum aus CAD aufmache, möchte ich dann in diesem Projekt arbeiten …
+   oben die gleiche Liste …, dass ich auch im CAD kann zwischen Projekten wechseln». Jedes Projekt hat seinen eigenen
+   Stand im Browser (bzcad-bz-<id>, fällt nie aus «Zuletzt geöffnet» heraus); ohne Stand beginnt es leer in der
+   Situation (Parzelle und Umgebung aus BAUZENTRO), nie mit dem Beispielhaus. «Neu» bleibt fürs freie Zeichnen. */
+const BKEY=id=>'bzcad-bz-'+id;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function bzSichern(){const id=C.M&&C.M.bzId;if(!id)return;try{localStorage.setItem(BKEY(id),C.snap())}catch(e){}}
+let SV=0;H.refresh.push(()=>{if(!C.M||!C.M.bzId)return;clearTimeout(SV);SV=setTimeout(bzSichern,400)});
+window.addEventListener('beforeunload',bzSichern);
+function projektModell(){const S=window.BZ_SERVER,P=S&&S.projekt;if(!P||!P.id)return false;if(C.M&&C.M.bzId===P.id)return false;
+ bzSichern();// gehört das offene Modell einem anderen BAUZENTRO-Projekt: dort sichern
+ const s=lsGet(BKEY(P.id));let m=null;if(s)try{m=JSON.parse(s)}catch(e){m=null}
+ C.setModel(m||C.blank());if(!m){const k=C.pkGet();k.projekt=P.name||'';k.projnr=P.nummer||'';k.adresse='';k.bauherr='';k.parzelle=P.parzelle||'';k.gemeinde=''}C.M.bzId=P.id;C.M.projId='BZ'+P.id;C.sel=null;if(C.hl)C.hl.clear();C.commit();bzSichern();
+ if(!(C.M.walls||[]).length)try{setView('sit')}catch(e){}
+ try{window.__cad.fitPlan();C.renderPlan()}catch(e){}return true}
+function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArray(L)||!L.length||$('#bzProj'))return;
+ const cur=S.projekt&&S.projekt.id,sel=document.createElement('select');sel.id='bzProj';sel.className='ib';sel.title='Projekt aus BAUZENTRO wechseln – jedes Projekt behält seinen eigenen Stand';
+ sel.innerHTML=(cur?'':'<option value="">Projekt wählen …</option>')+L.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.nummer+' '+p.name+(p.ort?' · '+p.ort:''))}</option>`).join('');
+ sel.onchange=()=>{const id=sel.value;if(!id||id===cur)return;bzSichern();const u=new URL(location.href);u.searchParams.set('projekt',id);location.href=u.toString()};
+ const pj=$('#proj');if(pj){pj.style.display='none';pj.after(sel)}else{const n=$('#pjst');if(n)n.after(sel)}}
+H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0)});
 H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'KI-Bild wird erstellt …':'KI-Bild gibt es im BAUZENTRO unter CAD.'}
  if(/^(projekt aus bauzentro|projektdaten aus bauzentro)$/.test(s)){if(!aktiv())return 'Nur im BAUZENTRO unter CAD.';projektHolen();return 'Hole die Projektdaten aus BAUZENTRO …'}});
 C.bzserver={aktiv,kiBild,erkennenUL,ausErgebnis,projektHolen,get KI(){return KI},dlg,zu};
