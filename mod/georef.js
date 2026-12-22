@@ -33,7 +33,7 @@ function setGeo(o,keep=true){const g=G();
  if(o.H!=null&&isFinite(+o.H)){g.ref=Math.round(+o.H*100)/100;g.refHand=true}
  sync()}
 const GEO={get E(){const g=G();return g.o?g.o[0]:null},get N(){const g=G();return g.o?g.o[1]:null},get H(){return G().ref},get rot(){return G().rot||0},
- get ok(){return !!G().o},set(o,keep){setGeo(o||{},keep);C.commit();head();return GEO},toLV,toLoc,text,suchen,lageAus,lageSetzen,absteckpunkte,absteckplan,plan:()=>ST.plan,csv:()=>ST.csv,dxfLV95,ifcPatch,wgs,
+ get ok(){return !!G().o},set(o,keep){setGeo(o||{},keep);C.commit();head();return GEO},toLV,toLoc,text,suchen,ecken,lageAus,lageSetzen,absteckpunkte,absteckplan,plan:()=>ST.plan,csv:()=>ST.csv,dxfLV95,ifcPatch,wgs,
  get last(){return ST.last},get q(){return ST.q},get msg(){return ST.msg},get busy(){return ST.busy},get hvor(){return ST.hvor}};
 Object.defineProperty(C,'geo',{get:()=>GEO,set:v=>GEO.set(v),configurable:true});
 function text(){const g=G();return g.o?`LV95 ${fLV(g.o[0])} / ${fLV(g.o[1])}, ±0.00 = ${f2(g.ref)} m ü. M.`+(+g.rot?`, Drehung ${+g.rot}°`:''):'Nicht georeferenziert'}
