@@ -214,13 +214,15 @@ const VOR=[[/Gemeinde und Zone fehlen/,'Oben «Grundlagen» öffnen und Gemeinde
  [/noch auf keinem Planblatt/,'Detail im Projektbrowser öffnen und rechts «Auf Blatt setzen».']];
 const vorschlag=c=>{if(c[0]==='i'&&!/fehlt|fehlen|nicht geprüft|keinem Planblatt|keine Tür/.test(c[1]))return'';const v=VOR.find(([r])=>r.test(c[1]));return v?v[1]:''};
 const keyOf=c=>c[0]+'|'+c[1];
+// mod:pruef7 «Beheben» direkt in der Liste (dieselben Schnellkorrekturen wie an der Marke im Plan, C.hgFix)
+const fixL=c=>(C.hgFix||[]).filter(F=>F[0].test(c[1]));
 const OKS=()=>C.M.pruefOk||(C.M.pruefOk={});// {Schlüssel: 'ok'|'aus'}
 let ZEIG=false;// ausgeblendete zeigen
 const css2=document.createElement('style');css2.textContent=`
 #pq .pqk{font-size:11px;color:#555;line-height:1.35;margin:2px 0 4px}
 #checks .pqg{font-size:11px;font-weight:700;color:#444;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.03em}
 #checks .chk{position:relative;padding-right:52px}#checks .chk.erl{opacity:.5;filter:grayscale(1)}#checks .chk.erl .ct{text-decoration:line-through}
-#checks .chk .vs{display:block;color:#1d5fa8;font-size:11px;margin-top:2px;pointer-events:none}
+#checks .chk .vs{display:block;color:#1d5fa8;font-size:11px;margin-top:2px;pointer-events:none}#checks .chk .pqfx{display:inline-block;margin:3px 4px 0 0;font:inherit;font-size:11px;border:1px solid var(--akzent,#1d5fa8);color:var(--akzent,#1d5fa8);background:#fff;border-radius:6px;padding:2px 7px;cursor:pointer}
 #checks .chk .ab{position:absolute;right:4px;top:4px;display:flex;gap:2px}#checks .chk .ab button{font:inherit;font-size:11px;line-height:1;border:1px solid #bbb;background:#fff;border-radius:6px;padding:2px 5px;cursor:pointer}
 #checks .chk .ab button:hover{border-color:var(--akzent);color:var(--akzent)}#checks .pqm{font-size:11px;color:#666;margin:6px 0}#checks .pqm button{font:inherit;font-size:11px;border:0;background:none;color:var(--akzent);cursor:pointer;padding:0}
 @keyframes pqblink{0%,100%{opacity:1}50%{opacity:.1}}#svg .pqblink{animation:pqblink .5s ease-in-out 6}`;
@@ -235,7 +237,7 @@ function draw(){const ch=document.getElementById('checks');if(!ch)return;setting
  const rank=arr=>Math.min(...arr.map(([c])=>st(c)?9:ORD[c[0]]));const gs=[...G.entries()].sort((a,b)=>rank(a[1])-rank(b[1])||THEMA.findIndex(t=>t[0]===a[0])-THEMA.findIndex(t=>t[0]===b[0]));
  let h='';for(const [t,arr] of gs){arr.sort((a,b)=>(st(a[0])?1:0)-(st(b[0])?1:0)||ORD[a[0][0]]-ORD[b[0][0]]||a[1]-b[1]);const no=arr.filter(([c])=>!st(c)).length;
   h+=`<div class="pqg">${C.esc(t)} <span style="font-weight:400;text-transform:none">(${no} offen)</span></div>`;
-  for(const [c,i] of arr){const s2=st(c),v=vorschlag(c);h+=`<div class="chk ${c[0]}${s2?' erl':''}" data-i="${i}" title="${c[2]?'Anklicken: Bauteil im Plan zeigen':'Betrifft das ganze Projekt'}"><b>${s2==='ok'?'✓ erledigt':c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}:</b> <span class="ct">${C.esc(c[1])}</span>${v?`<span class="vs">Vorschlag: ${C.esc(v)}</span>`:''}<small>${C.esc(srcOf(c))}</small>`+
+  for(const [c,i] of arr){const s2=st(c),v=vorschlag(c);h+=`<div class="chk ${c[0]}${s2?' erl':''}" data-i="${i}" title="${c[2]?'Anklicken: Bauteil im Plan zeigen':'Betrifft das ganze Projekt'}"><b>${s2==='ok'?'✓ erledigt':c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}:</b> <span class="ct">${C.esc(c[1])}</span>${v?`<span class="vs">Vorschlag: ${C.esc(v)}</span>`:''}${s2?'':fixL(c).map((F,k)=>`<button class="pqfx" data-pqfix="${k}" title="automatisch beheben (Ctrl+Z holt zurück)">Beheben: ${C.esc(F[1])}</button>`).join('')}<small>${C.esc(srcOf(c))}</small>`+
    `<span class="ab">${s2?`<button data-pqa="zu" title="wieder offen">↺</button>`:`<button data-pqa="ok" title="erledigt / geprüft">✓</button><button data-pqa="aus" title="ausblenden">×</button>`}</span></div>`}}
  if(!h)h=`<div class="chk ok">${(C.CHK||[]).length?'Alles erledigt oder ausgeblendet.':'Keine Meldungen.'}</div>`;
  if(nAus)h+=`<div class="pqm">${nAus} ausgeblendet · <button data-pqa="zeig">${ZEIG?'verbergen':'zeigen'}</button></div>`;
@@ -252,6 +254,8 @@ function zeige(c){const id=c[2];if(!id){C.say('Diese Meldung betrifft das ganze 
  if(String(id).startsWith('lv:')){if(C.viewMode!=='plan')sv('plan');C.setLevel(id.slice(3));C.say('Geschoss '+id.slice(3)+'.');return}
  if(id==='DACH'){if(C.viewMode!=='schnitt')sv('schnitt');C.select('DACH');C.say('Dach im Schnitt.');return}
  const B=bboxOf(id);if(!B){C.select(id);return}
+ const fu=C.viewMode==='fu'&&/^Fugenplan /.test(c[1]);// mod:pruef7 Fugenplan-Meldung: im Fugenplan bleiben, dort zeigen
+ if(fu){const b=B.b,Wd=C.svg.clientWidth||800,Hd=C.svg.clientHeight||600;C.pv.cx=(b[0]+b[2])/2;C.pv.cy=(b[1]+b[3])/2;C.pv.s=Math.min(Wd/(b[2]-b[0]+3),Hd/(b[3]-b[1]+3));BL={lv:B.lv||C.M.cur,b,t:Date.now()+3200,id};C.renderPlan();setTimeout(()=>{if(BL&&Date.now()>=BL.t){BL=null;C.renderPlan()}},3300);C.say(c[1]);return}
  if(C.viewMode!=='plan')sv('plan');if(B.lv&&B.lv!==C.M.cur)C.setLevel(B.lv);C.select(id);
  const b=B.b,Wd=C.svg.clientWidth||800,Hd=C.svg.clientHeight||600,w=Math.max(b[2]-b[0],1.5)+3,hh=Math.max(b[3]-b[1],1.5)+3;C.pv.cx=(b[0]+b[2])/2;C.pv.cy=(b[1]+b[3])/2;C.pv.s=Math.min(Wd/w,Hd/hh);
  BL={lv:B.lv||C.M.cur,b,t:Date.now()+3200,id};C.renderPlan();setTimeout(()=>{if(BL&&Date.now()>=BL.t){BL=null;C.renderPlan()}},3300);
@@ -262,6 +266,7 @@ function wire(){document.addEventListener('click',e=>{const ch=document.getEleme
  const b=e.target.closest('[data-pqa]'),d=e.target.closest('.chk');
  if(b&&b.dataset.pqa==='zeig'){ZEIG=!ZEIG;draw();return}
  const c=d&&(C.CHK||[])[d.dataset.i];if(!c)return;
+ const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;let r=null;try{r=F[2](c)}catch(err){console.warn(err)}if(r==null){C.say('Nicht automatisch behebbar – Vorschlag beachten.');return}C.commit();C.say(r+' Ctrl+Z holt zurück.');return}// mod:pruef7
  if(b){const k=keyOf(c),ok=OKS();if(b.dataset.pqa==='zu')delete ok[k];else ok[k]=b.dataset.pqa;C.save();draw();C.say(b.dataset.pqa==='ok'?'Als erledigt abgehakt (bleibt gespeichert).':b.dataset.pqa==='aus'?'Ausgeblendet. Unten «zeigen» holt sie zurück.':'Wieder offen.');return}
  zeige(c)},true)}
 

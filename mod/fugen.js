@@ -146,6 +146,24 @@ function probs(f,g,sl){const o=[];if(sl?!f.konvex:!f.rect)o.push(sl?'einspringen
  if(!g)return o;const mx=Math.max(f.w,f.h),mn=Math.min(f.w,f.h);
  if(f.A>g.A+.005)o.push(f1(f.A)+' m² > '+g.A+' m²');if(mx>g.L+.005)o.push('Seite '+f2(mx)+' m > '+g.L+' m');if(mn>=.6&&mx/mn>g.R+.005)o.push('Seitenverhältnis 1:'+(mx/mn).toFixed(2)+' > 1:'+g.R);return o}
 const CACHE=new Map();
+// mod:pruef7 Feldflächen genau (Christian 21.12.2026 «Zickzack … die Fehler sind ein Witz»): polygon-clipping wie mod/raum5.js.
+// Jedes Feld = eine Fläche (Zellen vereinigt und mit dem Raum geschnitten), nie Treppchen. Ist der Raum selbst noch ein
+// Zellraster-Umriss (alte Räume, Zickzack an schrägen Wänden), gilt für den Unterlagsboden die genaue Fläche zwischen den Wänden.
+let PC=null;const PCU='https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js';
+const pcLaden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}
+ CACHE.clear();EXC.clear();if(PC&&C.viewMode==='fu'){try{C.renderPlan();C.renderProps()}catch(e){}}return PC})();
+const ring=P=>{const Q=P.map(q=>[Math.round(q[0]*1e6)/1e6,Math.round(q[1]*1e6)/1e6]);return Q.concat([Q[0]])};
+const mpA=mp=>{let t=0;for(const pg of mp){t+=Math.abs(area(pg[0].slice(0,-1)));for(const h of pg.slice(1))t-=Math.abs(area(h.slice(0,-1)))}return t};
+const EXC=new Map();
+function exactPoly(r){if(!PC||!C.raum5||!C.raum5.felder)return r.poly;let fx=null;try{fx=C.raum5.felder(r.lv)}catch(e){}if(!fx||fx.err||!fx.F||!fx.F.length)return r.poly;
+ const k=r.lv+'|'+JSON.stringify(r.poly);if(EXC.has(k)&&EXC.get(k).fx===fx){const e=EXC.get(k);return e.p||r.poly}
+ let out=r.poly;try{const P=area(r.poly)<0?r.poly.slice().reverse():r.poly,g=[[ring(P)]],A0=Math.abs(area(P)),b=bbox(P);let best=null,bA=0;
+  for(const f of fx.F){if(f.bb[0]>b[2]||f.bb[2]<b[0]||f.bb[1]>b[3]||f.bb[3]<b[1])continue;const a=mpA(PC.intersection(g,f.geo));if(a>bA){bA=a;best=f}}
+  // gleiche Fläche (≥ 80 % gegenseitig), aber anderer Umriss: die genaue Fläche zwischen den Wänden
+  if(best&&bA>=.8*A0&&bA>=.8*best.A&&(A0+best.A-2*bA)>.01)out=best.poly}catch(e){out=r.poly}
+ if(EXC.size>200)EXC.clear();EXC.set(k,{fx,p:out===r.poly?null:out});return out}
+// Feld als eine Fläche in Weltkoordinaten: [[aussen, löcher…], …] (MultiPolygon), null ohne polygon-clipping
+function fieldGeo(f,W,Pw){if(!PC)return null;try{let g=PC.union(...f.polys.map(Q=>[ring(Q.map(W))]));g=PC.intersection(g,[[ring(Pw)]]);return g.length?g:null}catch(e){return null}}
 function roomPlan(r,A,HL){const P=area(r.poly)<0?r.poly.slice().reverse():r.poly,F=frame(P),L=P.map(F.toL).map(q=>q.map(v=>Math.round(v*1000)/1000)),g=limOf(r);
  const rect=L.every((q,i)=>{const n=L[(i+1)%L.length];return Math.abs(n[0]-q[0])<.005||Math.abs(n[1]-q[1])<.005}),sl=!rect,box=bbox(L);
  const snap=lb=>{lb=[Math.max(lb[0],box[0]),Math.max(lb[1],box[1]),Math.min(lb[2],box[2]),Math.min(lb[3],box[3])];
@@ -161,6 +179,7 @@ function roomPlan(r,A,HL){const P=area(r.poly)<0?r.poly.slice().reverse():r.poly
  // kleine Stützen/Kamine: Fläche vom Feld abziehen, Teilung bleibt
  for(const h of holes){if(h.big)continue;const c=F.toL(h.c),f=FF.F.find(f=>f.polys.some(Q=>C.inPoly(c,Q)));if(f)f.A=Math.max(0,f.A-Math.abs(area(h.lp)))}
  FF.F.forEach(f=>f.bad=probs(f,g,sl));
+ FF.F.forEach(f=>{f.geo=fieldGeo(f,F.toW,P)});// mod:pruef7 Feld = eine genaue Fläche
  const out={F,L,rect,sl,ax,cuts,FF,g,sig,man,holes,wt};if(CACHE.size>300)CACHE.clear();CACHE.set(key,out);return{...out,r}}
 // Türöffnungen: Fuge in Wandmitte quer durch die Öffnung, Leibungen mit Randstreifen
 function doorJ(lv,R){const o=[],ub=R.filter(x=>!x.ohne);for(const op of C.M.open){if(op.ph==='ab'||op.ab)continue;if(!(op.kind==='tuer'||(op.kind!=='fenster'&&(op.sill||0)<.03)))continue;
@@ -180,8 +199,24 @@ function randOf(x,D,off){const P=area(x.r.poly)<0?x.r.poly.slice().reverse():x.r
  return segs}
 
 /* ---------- Geschoss ---------- */
+// mod:pruef7 Meldungen je Raum zusammengefasst, in Alltagssprache: was ist das Problem, was tun
+function ursachen(f,g){const o=[],mx=Math.max(f.w,f.h),mn=Math.min(f.w,f.h);
+ if(f.bad.some(b=>/einspringende Ecke|nicht rechteckig/.test(b)))o.push('Ecke ohne Fuge (bei einer einspringenden Ecke braucht es eine Fuge)');
+ if(f.bad.some(b=>/^Zwickel/.test(b)))o.push('schmale Spitze unter 50 cm');
+ if(f.bad.some(b=>/spitzer Zwickel/.test(b)))o.push('Ecke spitzer als 45°');
+ if(g&&f.A>g.A+.005)o.push('Feld grösser als '+g.A+' m²');if(g&&mx>g.L+.005)o.push('Feldseite länger als '+g.L+' m');if(g&&mn>=.6&&mx/mn>g.R+.005)o.push('Feld zu lang und schmal (mehr als 1:'+g.R+')');
+ return o}
+function roomWarn(lv,R){const l=C.M.levels.find(q=>q.id===lv),out=[];
+ for(const x of R){if(x.ohne)continue;const fs=x.FF.F.filter(f=>f.bad.length),zz=!!x.r._r;if(!fs.length&&!zz)continue;const U=[];for(const f of fs)for(const u of ursachen(f,x.g))if(!U.includes(u))U.push(u);
+  const n=fs.length,nr=fs.map(f=>'F'+f.nr).join(', '),rn=x.r.name||'Raum';
+  // Raum noch als Treppchen-Umriss (altes Zellraster): Fugenplan rechnet mit der Fläche zwischen den Wänden, «Beheben» passt den Raum an
+  const t='Fugenplan '+(l?l.name:lv)+', '+rn+': '+(zz?'Raumfläche folgt nicht genau den Wänden (Treppchen) – der Fugenplan rechnet mit der Fläche zwischen den Wänden. ':'')+
+   (n?(n===1?'Feld '+nr+' reisst':n+' Felder ('+nr+') reissen')+' leicht – '+(U.join(', ')||'Feldform')+'. ':'')+
+   (zz?'«Beheben» passt den Raum an die Wände an.':x.man?'«Beheben» teilt den Raum wieder automatisch ein.':'Fuge im Fugenplan ziehen oder mit Rechtsklick eine Fuge hinzufügen.');
+  out.push({x,fs,t,man:x.man,zz})}
+ return out}
 function levelPlan(lv){if(!C.infC.size)C.joints();const A=ausspOf(lv),HL=lochOf(lv),rooms=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2&&!r.ab&&r.ph!=='ab');
- const R=rooms.map(r=>hatUB(r)?roomPlan(r,A.filter(a=>C.inPoly(a.c,r.poly)),HL.filter(h=>C.inPoly(h.c,r.poly))):{r,ohne:true});
+ const R=rooms.map(r=>{const p=hatUB(r)?exactPoly(r):r.poly;return p===r.poly?r:{...r,poly:p,_r:r}}/* mod:pruef7 */).map(r=>hatUB(r)?roomPlan(r,A.filter(a=>C.inPoly(a.c,r.poly)),HL.filter(h=>C.inPoly(h.c,r.poly))):{r,ohne:true});
  R.sort((a,b)=>{const ca=bbox(a.r.poly),cb=bbox(b.r.poly);return(cb[3]-ca[3])||(ca[0]-cb[0])});
  let n=0;R.forEach(x=>{if(!x.ohne)x.FF.F.forEach(f=>f.nr=++n)});const D=doorJ(lv,R),off=.02;
  const rand=R.filter(x=>!x.ohne).flatMap(x=>randOf(x,D,off)),jamb=D.flatMap(d=>{const t=d.op.t,h=d.op.w/2-off,n2=d.I.d.length-1;return[[C.pt(d.I,t-h,d.I.d[0]),C.pt(d.I,t-h,d.I.d[n2])],[C.pt(d.I,t+h,d.I.d[0]),C.pt(d.I,t+h,d.I.d[n2])]]});
@@ -191,7 +226,8 @@ function levelPlan(lv){if(!C.infC.size)C.joints();const A=ausspOf(lv),HL=lochOf(
  const loch=R.filter(x=>!x.ohne).flatMap(x=>x.holes.flatMap(h=>{const Q=offPoly(h.poly,-off),o=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];for(const [t0,t1] of segIv(a,b,x.r.poly))o.push([add(a,mul(sub(b,a),t0)),add(a,mul(sub(b,a),t1)),h.id])}return o}));
  const randL=rand.reduce((s,q)=>s+len(sub(q[1],q[0])),0)+jamb.reduce((s,q)=>s+len(sub(q[1],q[0])),0)+axL+loch.reduce((s,q)=>s+len(sub(q[1],q[0])),0);
  const warn=[];R.forEach(x=>{if(x.ohne)return;x.FF.F.forEach(f=>{if(f.bad.length)warn.push({x,f,t:'Feld '+f.nr+' ('+(x.r.name||'Raum')+'): '+f.bad.join(', ')})})});
- return{lv,R,D,rand,jamb,loch,fugL:cutL+doorL,randL,warn,nF:n,nA:R.reduce((s,x)=>s+(x.ax?x.ax.filter(a=>a.art!=='loch').length:0),0),nL:R.reduce((s,x)=>s+(x.holes?x.holes.length:0),0),nW:R.reduce((s,x)=>s+(x.wt?x.wt.length:0),0)}}
+ const rw=roomWarn(lv,R);// mod:pruef7 eine Meldung je Raum
+ return{lv,R,D,rand,jamb,loch,fugL:cutL+doorL,randL,warn,rw,nF:n,nA:R.reduce((s,x)=>s+(x.ax?x.ax.filter(a=>a.art!=='loch').length:0),0),nL:R.reduce((s,x)=>s+(x.holes?x.holes.length:0),0),nW:R.reduce((s,x)=>s+(x.wt?x.wt.length:0),0)}}
 
 /* ---------- Darstellung ---------- */
 let FUR=null,CUR=null,VPK=null;
@@ -208,7 +244,7 @@ function overlay(lv){const P=levelPlan(lv),e=C.extents(lv)||[0,0,10,8],sw=C.lw(.
  o+=`<defs><pattern id="${hid}" patternUnits="userSpaceOnUse" width="${Math.max(4,C.T(1.5)).toFixed(1)}" height="${Math.max(4,C.T(1.5)).toFixed(1)}" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${Math.max(4,C.T(1.5)).toFixed(1)}" stroke="#333" stroke-width="${C.lw(.18)}"/></pattern></defs>`;
  for(const x of P.R){if(x.ohne){o+=`<polygon points="${PLs(x.r.poly)}" fill="#ececec" fill-opacity=".7" stroke="none" pointer-events="none" data-fuohne="${x.r.id}"/>`;const c=bbox(x.r.poly);o+=txt(C.W2S([(c[0]+c[2])/2,(c[1]+c[3])/2]),'ohne Unterlagsboden',1.8,'text-anchor="middle" fill="#666" pointer-events="none" '+HALO);continue}
   const W=q=>x.F.toW(q);
-  for(const f of x.FF.F){const bad=f.bad.length>0;for(const Q of f.polys)o+=`<polygon points="${PLs(Q.map(W))}" fill="${bad?'#ffd9d9':'#fbf3df'}" fill-opacity="${bad?.85:.55}" stroke="none" pointer-events="none"${bad?' data-fubad="'+f.nr+'"':''}/>`}
+  for(const f of x.FF.F){const bad=f.bad.length>0;if(f.geo){/* mod:pruef7 eine genaue Fläche je Feld */const d=f.geo.map(pg=>pg.map(R=>'M'+R.slice(0,-1).map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z').join('')).join('');o+=`<path d="${d}" fill-rule="evenodd" fill="${bad?'#ffd9d9':'#fbf3df'}" fill-opacity="${bad?.85:.55}" stroke="none" pointer-events="none" data-fufl="${f.nr}"${bad?' data-fubad="'+f.nr+'"':''}/>`;continue}for(const Q of f.polys)o+=`<polygon points="${PLs(Q.map(W))}" fill="${bad?'#ffd9d9':'#fbf3df'}" fill-opacity="${bad?.85:.55}" stroke="none" pointer-events="none"${bad?' data-fubad="'+f.nr+'"':''}/>`}
   for(const a of x.ax){if(a.art==='loch')continue;const R4=[[a.lb[0],a.lb[1]],[a.lb[2],a.lb[1]],[a.lb[2],a.lb[3]],[a.lb[0],a.lb[3]]].map(W);
    o+=`<polygon points="${PLs(R4)}" fill="#fff" stroke="none" pointer-events="none"/><polygon points="${PLs(R4)}" fill="url(#${hid})" stroke="#111" stroke-width="${C.lw(.35)}" pointer-events="none" data-fuauss="${a.art}"/>`;
    const ro=[[a.lb[0]-.02,a.lb[1]-.02],[a.lb[2]+.02,a.lb[1]-.02],[a.lb[2]+.02,a.lb[3]+.02],[a.lb[0]-.02,a.lb[3]+.02]].map(W);o+=`<polygon points="${PLs(ro)}" fill="none" stroke="${BLUE}" stroke-width="${sw}" pointer-events="none"/>`;
@@ -322,10 +358,19 @@ document.addEventListener('keydown',e=>{if(MENU&&e.key==='Escape')closeMenu()},t
 H.props.push(()=>{if(C.viewMode!=='fu')return;const P=planFor(CUR||C.M.cur),s=S(),g=GR[s.ub][s.bh?1:0],row=(l,v)=>`<tr><td style="color:#667;padding:2px 10px 2px 0">${esc(l)}</td><td>${esc(v)}</td></tr>`;
  return`<div data-fuprops="1"><p class="sub"><b>${esc(title(P.lv))}</b></p><table style="font-size:12px;border-collapse:collapse">`+row('Unterlagsboden',UBN[s.ub])+row('Bodenheizung',s.bh?'ja':'nein')+row('Feld max.',g?g.A+' m² · '+g.L+' m · 1:'+g.R:'ohne Begrenzung')+
   row('Felder',String(P.nF))+row('Bewegungsfugen',f1(P.fugL)+' m')+row('Randdämmstreifen',f1(P.randL)+' m')+row('Aussparungen',String(P.nA))+(P.nL?row('Stützen, Schächte, Kamine',String(P.nL)):'')+(P.nW?row('Wannen auf Wannenträger',String(P.nW)):'')+`</table>`+
-  (P.warn.length?`<p class="sub" style="color:${RED};margin-top:8px"><b>Zu prüfen</b></p>`+P.warn.map(w=>`<p class="sub" style="color:${w.info?'#555':RED}">${esc(w.t)}</p>`).join('')+`<div class="btns"><button class="ib go" data-fua="auto">Automatisch neu einteilen</button></div>`:`<p class="sub" style="color:#1d7a2c;margin-top:8px">Alle Felder innerhalb der Grenzen (SIA 251).</p>`)+
+  (P.rw.length?`<p class="sub" style="color:${RED};margin-top:8px"><b>Zu prüfen</b></p>`+P.rw.map(w=>`<p class="sub" style="color:${RED}" data-furw="${esc(w.x.r.id)}">${esc(w.t.replace(/^Fugenplan [^,]*, /,''))}</p>`).join('')+`<div class="btns"><button class="ib go" data-fua="auto">Beheben (neu einteilen)</button></div>`:`<p class="sub" style="color:#1d7a2c;margin-top:8px">Alle Felder innerhalb der Grenzen (SIA 251).</p>`)+
   `<p class="sub" style="margin-top:8px">Fuge ziehen verschiebt sie. Rechtsklick: Fuge löschen/hinzufügen, Wanne Aussparung/durchlaufend, Unterlagsboden, Bodenheizung, Raum ohne Bodenheizung.</p></div>`});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fua]');if(!b||C.viewMode!=='fu')return;if(b.dataset.fua==='auto'){const P=planFor(CUR);P.warn.forEach(w=>delete S().rooms[w.x.r.id]);C.commit();C.renderProps();C.say('Betroffene Räume automatisch neu eingeteilt.')}});
-H.checks.push(()=>{const out=[];try{if(!C.M.fugen)return out;for(const l of C.M.levels){const P=levelPlan(l.id);for(const w of P.warn)if(!w.info)out.push(['w','Fugenplan '+l.name+': '+w.t+'. Im Fugenplan Rechtsklick › «Raum automatisch neu einteilen».',w.x.r.id])}}catch(e){}return out});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fua]');if(!b||C.viewMode!=='fu')return;if(b.dataset.fua==='auto'){const P=planFor(CUR);if(P.rw.some(w=>w.zz)&&C.raum5)C.raum5.anpassen(CUR);P.rw.forEach(w=>delete S().rooms[w.x.r.id]);/* mod:pruef7 */C.commit();C.renderProps();C.say('Betroffene Räume automatisch neu eingeteilt.')}});
+// mod:pruef7 Fugenplan-Meldungen nur, solange der Fugenplan offen ist (Christian 21.12.2026: «Dutzende Warnungen … bringen gar nichts»), eine je Raum
+const FUQ='SIA 251:2008 Schwimmende Estriche (Fugenplan)';
+H.checks.push(()=>{const out=[];try{if(!C.M.fugen)return out;for(const l of C.M.levels){const P=levelPlan(l.id);for(const w of P.rw)out.push(['w',w.t,w.x.r.id,FUQ,l.id])}}catch(e){}return out});
+// gezeigt wird erst beim Zusammenstellen der Liste: nur der offene Fugenplan (die Prüfung im Hintergrund kann vor dem Umschalten gerechnet haben)
+(H.chkFilter=H.chkFilter||[]).push(L=>L.filter(c=>c[3]!==FUQ||((C.viewMode==='fu'||(FUR&&!FUR.vp))&&c[4]===CUR)));// FUR: während der Fugenplan zeichnet, steht viewMode kurz auf 'plan'
+// Prüfliste neu rechnen, wenn der Fugenplan auf- oder zugeht (die Prüfung im Hintergrund rechnet sonst nur bei Modelländerungen)
+{let VM0=null;const vmCheck=()=>{if(FUR)return;const k=C.viewMode==='fu'?'fu:'+CUR:'';if(k===VM0)return;VM0=k;if(k)S();setTimeout(()=>{try{C.checks();for(const f of H.chkDone||[])f()}catch(e){}},0)};
+ H.refresh.push(vmCheck);H.planPost.push(vmCheck);H.pb.push(()=>{setTimeout(vmCheck,0);return''})}// Ansicht wechseln ruft kein refresh, aber immer pbUI
+// «Beheben»: Raum wieder automatisch einteilen (Prüfliste und Marke)
+if(C.hgFix)C.hgFix.push([/^Fugenplan .*«Beheben» passt den Raum an die Wände an/,'Raum an die Wände anpassen',c=>{const r=C.M.rooms.find(q=>q.id===c[2]);if(!r||!C.raum5)return null;const s=C.raum5.anpassen(r.lv);if(!s)return null;delete S().rooms[r.id];return'Raumfläche an die Wände angepasst ('+(r.name||'Raum')+').'}],[/^Fugenplan .*«Beheben» teilt den Raum/,'Raum neu einteilen',c=>{if(!c[2])return null;delete S().rooms[c[2]];const r=C.M.rooms.find(q=>q.id===c[2]);return'Fugenplan: '+((r&&r.name)||'Raum')+' wieder automatisch eingeteilt.'}]);
 H.mengenRows=H.mengenRows||[];
 H.mengenRows.push(put=>{for(const l of C.M.levels){const P=levelPlan(l.id);if(!P.nF)continue;put('281.0','Unterlagsboden: Bewegungsfugen (Laufmeter)',l.name+' · Fugenplan',Math.round(P.fugL*10)/10,'m',[],l.id);put('281.0','Unterlagsboden: Randdämmstreifen min. 8 mm (Laufmeter)',l.name+' · Fugenplan',Math.round(P.randL*10)/10,'m',[],l.id)}});
 C.FU={levelPlan,openFU,S,GR,autoCuts,divide,testRoom:r=>roomPlan(r,[],[]),get cur(){return CUR}};

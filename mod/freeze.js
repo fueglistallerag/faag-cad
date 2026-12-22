@@ -84,6 +84,9 @@ function diff(){const F=last();if(!F)return[];const key=C.VER+'|'+F.ts+'|'+FZ().
    items.push({id,art:'geaendert',k:x.k,lv:L?L[0]:L0&&L0[0],b:b||(L0&&L0[1]),was:nameOf(o.k,o.e)+' '+wasOf(x.k,o.e,x.e),h:j})}}
  for(const [id,o] of old)if(!cur.has(id)){const L=lageOf(o.k,o.e,old);items.push({id,art:'weg',k:o.k,lv:L&&L[0],b:L&&L[1],was:nameOf(o.k,o.e)+' gelöscht',h:'weg'})}
  if(sj(C.M.levels||[])!==F.stand.lv)items.push({id:'LV',art:'geaendert',k:'levels',lv:null,b:null,was:'Geschosse (Höhen/Koten) geändert',h:sj(C.M.levels||[])});
+ // mod:pruef7 Raum nur umbenannt/anders beschriftet (Umriss gleich): Wolke nur um den Raumstempel, nicht um den ganzen Raum
+ for(const q of items){if(q.k!=='rooms'||q.art!=='geaendert')continue;const o=old.get(q.id),n=cur.get(q.id);if(!o||!n||sj(o.e.poly)!==sj(n.e.poly)||!n.e.poly)continue;
+  let c=null;try{c=n.e.lp&&C.inPoly(n.e.lp,n.e.poly)?n.e.lp:C.labelPt(n.e.poly)}catch(e){}if(c){q.st=1;q.b=[c[0]-.3,c[1]-.3,c[0]+.3,c[1]+.3]}}
  // Folgen zusammenfassen: Öffnungen einer gelöschten Wand, Räume, die sich nur wegen einer Wand mitbewegen
  const byId=new Map(items.map(q=>[q.id,q]));
  for(const q of items.slice()){if(q.art==='weg'&&q.k==='open'){const o=old.get(q.id),w=o&&byId.get(o.e.wall);if(w&&w.art==='weg'){(w.sub=w.sub||[]).push(q.id);q.drop=1}}
@@ -109,9 +112,10 @@ function cloudPath(x0,y0,x1,y1,st){const xa=Math.min(x0,x1),xb=Math.max(x0,x1),y
   for(let j=1;j<=n;j++)d+=`A${r} ${r} 0 0 1 ${(a[0]+(b[0]-a[0])*j/n).toFixed(2)} ${(a[1]+(b[1]-a[1])*j/n).toFixed(2)}`}
  return d+'Z'}
 function wolke(q,idx){const k=C.ppmm(),bb=q.b.slice(),mn=.9;for(const i of [0,1]){const d=mn-(bb[i+2]-bb[i]);if(d>0){bb[i]-=d/2;bb[i+2]+=d/2}}// schmale Bauteile: Wolke mind. 0.90 m
- const A=C.W2S([bb[0],bb[3]]),B=C.W2S([bb[2],bb[1]]);const x0=Math.min(A[0],B[0]),x1=Math.max(A[0],B[0]),y0=Math.min(A[1],B[1]),y1=Math.max(A[1],B[1]);
+ const A=C.W2S([bb[0],bb[3]]),B=C.W2S([bb[2],bb[1]]);return wolkeR(q.id,q.art,idx,Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.max(A[0],B[0]),Math.max(A[1],B[1]),q.st)}
+function wolkeR(id,art,idx,x0,y0,x1,y1,nurSt){const k=C.ppmm();// mod:pruef7 Wolke aus einem Bildschirm-Rechteck
  const st=Math.max(3,Math.min(4.5*k,Math.min(x1-x0,y1-y0)/2.5)),sw=Math.max(.8,.35*k),s=Math.max(5,2.6*k),tx=x1+s*.5,ty=y0-s*.3;
- return`<g data-freeze-wolke="${esc(q.id)}" data-frz-art="${q.art}" pointer-events="none"><path d="${cloudPath(x0,y0,x1,y1,st)}" fill="none" stroke="${FC}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round"/>`+
+ return`<g data-freeze-wolke="${esc(id)}" data-frz-art="${art}" data-frz-idx="${esc(idx)}"${nurSt?' data-frz-st="1"':''} data-frz-r="${[x0,y0,x1,y1].map(v=>v.toFixed(1)).join(',')}" pointer-events="none"><path d="${cloudPath(x0,y0,x1,y1,st)}" fill="none" stroke="${FC}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round"/>`+
   `<path d="M${tx.toFixed(1)} ${(ty-s).toFixed(1)}L${(tx+s).toFixed(1)} ${(ty+s*.75).toFixed(1)}L${(tx-s).toFixed(1)} ${(ty+s*.75).toFixed(1)}Z" fill="#fff" stroke="${FC}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round"/>`+
   `<text x="${tx.toFixed(1)}" y="${(ty+s*.55).toFixed(1)}" text-anchor="middle" font-size="${(s*.95).toFixed(1)}" font-family="${C.FONT}" font-weight="700" fill="${FC}">${esc(idx)}</text></g>`}
 // alter Stand eines Bauteils als graue Fläche (Wände als Band, sonst Umriss)
@@ -130,6 +134,18 @@ H.planUnder.push(lv=>{if(!OVL||INVP||C.viewMode!=='plan')return'';const F=last()
 H.planDraw.push(lv=>{const F=last();if(!F)return'';const it=diff();if(!it.length)return'';const idx=idxNeu(),old=oldMap(F);let o='';
  for(const q of it){if(!q.b||(q.lv&&q.lv!==lv))continue;if(q.art==='weg'&&!INVP){const x=old.get(q.id);if(x)o+=`<g pointer-events="none" opacity=".7">${altSvg(x.k,x.e,old,'#9aa3ad',.25)}</g>`}o+=wolke(q,idx)}
  return o});
+// mod:pruef7 Wolke um die ganze Änderung (Christian 21.12.2026 «es zeigt vieles nicht in der Wolke an»: geänderter Text lag ausserhalb).
+// Nach dem Zeichnen (auch auf dem Blatt) wird gemessen, was zum Bauteil gezeichnet ist: alle Elemente mit seiner data-id und seine
+// Beschriftungen (data-tx «k:id:…», beim Raumstempel der ganze Stempel). Ragt etwas aus der Wolke, wird sie darum herum neu gezogen.
+function umfang(sv,id,I,st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=el=>{if(!el||el.closest('[data-freeze-wolke],.hint'))return;let b,m;try{b=el.getBBox();m=el.getScreenCTM()}catch(e){return}if(!b||!m||(!b.width&&!b.height))return;const T=I.multiply(m);
+  for(const [x,y] of [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]){const X=T.a*x+T.c*y+T.e,Y=T.b*x+T.d*y+T.f;x0=Math.min(x0,X);y0=Math.min(y0,Y);x1=Math.max(x1,X);y1=Math.max(y1,Y)}};
+ const q=CSS.escape(id);if(!st)sv.querySelectorAll(`[data-id="${q}"]`).forEach(add);
+ sv.querySelectorAll(`[data-tx*=":${q}:"]`).forEach(el=>{if(el.dataset.tx.split(':')[1]!==id)return;const g=el.parentNode;add(g&&g!==sv&&g.tagName==='g'&&!g.dataset.id&&!g.querySelector('[data-id]')&&g.querySelectorAll('[data-tx]').length<=12?g:el)});
+ return x1>x0?[x0,y0,x1,y1]:null}
+H.planPost=H.planPost||[];H.planPost.push(()=>{const sv=C.svg,gs=sv&&sv.querySelectorAll('[data-freeze-wolke]');if(!gs||!gs.length)return;let M0=null;try{M0=sv.getScreenCTM()}catch(e){}if(!M0)return;const I=M0.inverse(),pad=Math.max(4,1.6*C.ppmm());
+ for(const g of gs){const id=g.dataset.freezeWolke,r=(g.dataset.frzR||'').split(',').map(Number);if(!id||r.length!==4)continue;const st=g.dataset.frzSt==='1',u=umfang(sv,id,I,st);if(!u)continue;
+  const n=[Math.min(r[0],u[0]-pad),Math.min(r[1],u[1]-pad),Math.max(r[2],u[2]+pad),Math.max(r[3],u[3]+pad)];if(n.every((v,i)=>Math.abs(v-r[i])<.5))continue;
+  g.outerHTML=wolkeR(id,g.dataset.frzArt,g.dataset.frzIdx||idxNeu(),n[0],n[1],n[2],n[3],st)}});
 // Blätter: Wolken kommen über planDraw mit; Overlay und Bildschirm-Hinweise nicht
 {const VX=C.VX,i0=VX.vpIn,o0=VX.vpOut;VX.vpIn=vp=>{INVP=true;if(i0)i0(vp)};VX.vpOut=()=>{if(o0)o0();INVP=false}}
 H.paper.push((S,exp,W)=>{if(exp||!S.frz)return'';const b=betroffen().includes(S);if(!b)return'';const n=diff().length;
