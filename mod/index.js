@@ -95,6 +95,7 @@ import './unterlage3.js';// mod:unterlage3 Geometerplan als Basis (LV95 lagerich
 import './moebel.js';// mod:moebel Möbel (Sofa, Ecksofa, Tisch, Stuhl, TV, Sideboard), Küche aus Modulen, Symbolsuche, Fensterliste ohne Doppel, Phase neuer Elemente
 import './zargeklick.js';// mod:zargeklick Normzarge bis 1:50 (Falz Aufschlagseite), Zarge im 1:20 mit Typ, Durchklicken (Klick/Tab), Terrassenname/Loggia/Balkon, NÜ-Griff, Terrasse an der Kante ziehen
 import './gelaender.js';// mod:gelaender Geländer als Bauteil (nie automatisch, SIA 358), Dachrand nur an freien Kanten, Terrasse ohne Abtreppung, Sektionaltor, Stütze/Kragplatte 3D
+import './geldlg.js';// mod:geldlg Geländer-Baukasten: Auswahl rechts, eigenes Muster zeichnen, Bürotypen, Prüfung SIA 358/BFU, Mengen
 import './schnitt2.js';// mod:schnitt2 Schnitt wie Werkplan: Verdeckung, Sichttiefe, Schnittlinie mit Griffen/Knick/Blickrichtung, Decke durchgehend, Decke/Dach/Unterzug anwählbar, keine doppelte Decke, Wand über Wand bündig
 import './dach4.js';// mod:dach4 Dach bearbeitbar: Umriss = Aussenkante (auch schräg), Vorsprung alle/je Kante, Griffe, Optionen in der Kontextleiste
 import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb von Terrasse/Vordach, Gesamtkette x/y
