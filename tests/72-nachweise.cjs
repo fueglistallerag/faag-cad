@@ -70,7 +70,7 @@ ok(r.A===4&&Math.abs(r.z-60)<.6&&r.el===1&&/Zukauf Strassenabschnitt (59|60)\.\d
 ok(Math.abs(r.zul-(780+r.z)*.7*1.1)<.01,'zulässig = (Parzelle + Zukauf) × AZ × Bonus ('+r.zul+')');
 await p.click('[data-pb="nwall:"]');await p.waitForTimeout(800);
 r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='az');return{v:S.vps.map(v=>v.v),t:document.querySelector('#svg [data-nwblatt]').textContent}});
-await p.screenshot({path:'/tmp/nw-az2.png'});ok(r.v[0]==='nw:azsit.A'&&/\+ Zukauf Strassenabschnitt (59|60)\.\d\d m²/.test(r.t),'AZ-Blatt mit Situation und Rechnung «Parzelle + Zukauf»');
+await p.screenshot({path:'/tmp/nw-az2.png'});ok(r.v.includes('nw:azsit.A')/* mod:blatt7 Reihenfolge: Geschosse zuerst (Massstab im Plankopf) */&&/\+ Zukauf Strassenabschnitt (59|60)\.\d\d m²/.test(r.t),'AZ-Blatt mit Situation und Rechnung «Parzelle + Zukauf»');
 await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
 // Prüfliste «Baueingabe vollständig?»: Werte eintragen (echte Eingabe), Status, von Hand abhaken
 await p.click('[data-pb="nwchk:"]');await p.waitForTimeout(500);
