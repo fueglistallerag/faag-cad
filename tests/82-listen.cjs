@@ -55,11 +55,11 @@ await p.screenshot({path:'/tmp/ls-raum.png'});
 await p.locator('#lsP tbody tr').nth(1).click();await p.waitForTimeout(200);ok(await p.evaluate(()=>CAD.kindOf(CAD.sel||'x')==='room'),'Zeile → Raum gewählt');
 
 // 7) übrige Listen haben Zeilen
-for(const k of ['az','gf','mw','md','mt']){await p.selectOption('#lsP [data-lssel]',k);await p.waitForTimeout(250);n=await p.locator('#lsP tbody tr:not(:has(.leer))').count();ok(n>0,k+': '+n+' Zeilen')}
+for(const k of ['az','gf','mat']){/* mod:listen8 eine Materialliste (Wände, Decken, Teile) */await p.selectOption('#lsP [data-lssel]',k);await p.waitForTimeout(250);n=await p.locator('#lsP tbody tr:not(:has(.leer))').count();ok(n>0,k+': '+n+' Zeilen')}
 st=await p.evaluate(()=>{const T=CAD.listen.tabelle('mw'),h=T[0],iA=h.indexOf('Fläche m²'),iV=h.indexOf('Volumen m³'),iS=h.indexOf('Stärke cm'),R=T.slice(1,-1);return R.every(r=>Math.abs(r[iA]*r[iS]/100-r[iV])<.01*Math.max(1,r[iV]))&&R.length>3});
 ok(st,'Material Wände: Volumen = Fläche × Stärke');
 st=await p.evaluate(()=>{const T=CAD.listen.tabelle('gf');return T.slice(1,-1).every(r=>Math.abs(r[5]+r[6]-r[7])<.02)});ok(st,'GF = NGF + KF');
-await p.selectOption('#lsP [data-lssel]','mw');await p.waitForTimeout(200);
+await p.selectOption('#lsP [data-lssel]','mat');await p.waitForTimeout(200);
 await p.locator('#lsP tbody tr').first().click();await p.waitForTimeout(200);ok(await p.evaluate(()=>CAD.hl.size>0),'Materialzeile markiert Wände');
 await p.screenshot({path:'/tmp/ls-mw.png'});
 

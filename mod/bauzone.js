@@ -89,7 +89,7 @@ function anwenden(){const g=G(),N=g.npl,z=N&&N.zone,bfs=String((g.parzQ&&g.parzQ
  t=`Zone ${z.n}${z.anteil<100?' ('+z.anteil+' % der Parzelle)':''}`;
  if(!gem)t+=` – BNO ${gemName||'dieser Gemeinde'} ist im CAD noch nicht hinterlegt: Grenzabstände und Höhen rechts von Hand eintragen.`;
  else if(!zk)t+=` – in der BNO-Tabelle ${BNO[gem].gemeinde} nicht gefunden, Werte von Hand.`;
- else{const Z=BNO[gem].zonen[zk];t+=` → ${BNO[gem].par}: `+[Z.az!=null?'AZ '+Z.az:'',Z.fassadenhoehe!=null?'Fassadenhöhe '+f2(Z.fassadenhoehe)+' m':'',Z.gesamthoehe!=null?'Gesamthöhe '+f2(Z.gesamthoehe)+' m':'',Z.ga_klein!=null?'Grenzabstand '+f2(Z.ga_klein)+(Z.ga_gross&&Z.ga_gross!==Z.ga_klein?' / '+f2(Z.ga_gross):'')+' m':''].filter(Boolean).join(', ')+'.'}
+ else{const Z=BNO[gem].zonen[zk];t+=` → ${BNO[gem].par}: `+[Z.az!=null?'AZ '+Z.az:'',Z.fassadenhoehe!=null?'Fassadenhöhe '+f2(Z.fassadenhoehe)+' m':'',Z.gesamthoehe!=null?'Gesamthöhe '+f2(Z.gesamthoehe)+' m':'',Z.ga_klein!=null?'Grenzabstand '+f2(Z.ga_klein)+(Z.ga_gross&&Z.ga_gross!==Z.ga_klein?' / '+f2(Z.ga_gross):'')+' m':''].filter(Boolean).join(', ')+'.'+(BNO[gem].quelle?' Werte aus '+BNO[gem].quelle+'.':'')}
  const gw=gewaesser();if(gw.length)t+=' Gewässerraum/Uferschutz in der Nähe eingezeichnet.';
  return t}
 // Gemeinde aus der Parzelle (BFS): BNO-Tabelle sofort wählen, auch wenn die Nutzungsplanung nicht antwortet; fremde Gemeinde → keine
@@ -185,4 +185,26 @@ function props(){if(C.viewMode!=='sit')return;const b=$('[data-bzbox]');if(b)b.o
 H.propsAdd.push(()=>boxHtml());
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bz]');if(!t)return;if(t.dataset.bz==='laden'){const g=G();if(g.npl)g.npl.key='';laden(false)}});
 H.commands.push(s=>/^(zone|zone laden|nutzungsplan|bauzone)$/.test(s)?(laden(false),'Nutzungsplanung wird geladen …'):null);
-C.bauzone={laden,anwenden,zoneKey,gaLinie,gewaesser,hochwasser,get busy(){return ST.busy},get msg(){return ST.msg}};
+/* ================= Zonenwerte aus BAUZENTRO (Einstellungen › Akquise) =================
+   Christian 22.12.2026: «Ja, BAUZENTRO ist die Quelle». Führt das Büro die Gemeinde dort, gelten deren Werte
+   (leer = gibt es dort nicht); die Tabellen im CAD bleiben nur Ersatz und liefern Zusätze (z. B. Villmergen § 7 Fussnote). */
+const canon=c=>String(c||'').toUpperCase().replace(/[\s\-–.]/g,'').replace(/(III|II|I)$/,m=>({I:'1',II:'2',III:'3'})[m]);
+const NAMEN=[[/^WG(\d)/,'Wohn- und Gewerbezone '],[/^WA(\d)/,'Wohn- und Arbeitszone '],[/^W(\d)/,'Wohnzone '],[/^K(\d)/,'Kernzone '],[/^D(\d)?$/,'Dorfzone '],[/^Z(\d)?$/,'Zentrumszone ']];
+const nameAus=c=>{const k=canon(c);for(const [re,t] of NAMEN){const m=k.match(re);if(m)return(t+(m[1]||'')).trim()}return c};
+let BZ=null;
+function bzZonen(D,bfs){if(!D||!Array.isArray(D.zonen)||!D.zonen.length)return false;bfs=String(bfs||(G().parzQ&&G().parzQ.bfs)||'').trim();if(!bfs)return false;
+ const gem=PK[bfs]||('bz_'+bfs),gk=GK[bfs]||('bz_'+bfs),B=gbno(),q=`BAUZENTRO, Einstellungen › Akquise${D.stand?' ('+D.stand+')':''}`;
+ const T=BNO[gem]||(BNO[gem]={gemeinde:D.gemeinde,bfs:+bfs,par:'BNO '+D.gemeinde,zonen:{}}),L=B[gk]||(B[gk]={g:D.gemeinde,s:'',z:{}});
+ T.quelle=q;L.s=q;PK[bfs]=gem;GK[bfs]=gk;
+ const v=x=>x===undefined?null:x;
+ for(const z of D.zonen){const c=canon(z.code);if(!c)continue;
+  const k=Object.keys(T.zonen).find(x=>canon(x)===c)||z.code,o=T.zonen[k]||{name:nameAus(z.code)};
+  Object.assign(o,{az:v(z.az),fassadenhoehe:v(z.fh),gesamthoehe:v(z.gh),gebaeudehoehe:v(z.geb),firsthoehe:v(z.fi),ga_klein:v(z.gk??z.ga),ga_gross:v(z.gg??z.gk??z.ga),gebaeudelaenge:v(z.gl),vg:v(z.vg),es:z.es||o.es||null,quelle:q});
+  if(z.hinweis)o.hinweisBZ=z.hinweis;T.zonen[k]=o;
+  const lk=Object.keys(L.z).find(x=>canon(x)===c)||k,lo=L.z[lk]||{n:o.name};
+  Object.assign(lo,{fh:v(z.fh),gh:v(z.gh),gbh:v(z.geb),fih:v(z.fi),gak:v(z.gk??z.ga),gag:v(z.gg??z.gk??z.ga),vg:v(z.vg)});L.z[lk]=lo}
+ BZ={bfs,gem:D.gemeinde,n:D.zonen.length,q};
+ const M=C.M;if(M&&M.pruef)M.pruef.gemBfs='';const g=G();if(g.npl&&g.npl.zone)ST.msg=anwenden()
+ return true}
+C.bzZonen=bzZonen;
+C.bauzone={bzZonen,get bz(){return BZ},laden,anwenden,zoneKey,gaLinie,gewaesser,hochwasser,get busy(){return ST.busy},get msg(){return ST.msg}};

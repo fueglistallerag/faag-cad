@@ -267,7 +267,7 @@ function build3(){const T=C.THREE,sc=C.scene;if(TG){sc.remove(TG);TG.traverse(o=
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){const A0=a/n,A1=(a+1)/n,B0=b/n,B1=(b+1)/n,X=t=>x0+(i+t)*st,Y=t=>y0+(j+t)*st;if(IN([X((A0+A1)/2),Y((B0+B1)/2)]))continue;
    vz(X(A0),Y(B0),zb(A0,B0));vz(X(A1),Y(B0),zb(A1,B0));vz(X(A1),Y(B1),zb(A1,B1));vz(X(A0),Y(B0),zb(A0,B0));vz(X(A1),Y(B1),zb(A1,B1));vz(X(A0),Y(B1),zb(A0,B1))}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
- let m;if(C.viz){try{m=new T.MeshStandardMaterial({map:C.vizTex().gras,roughness:1,side:T.DoubleSide})}catch(e){}}if(!m)m=new T.MeshLambertMaterial({color:0xdfe8d2,side:T.DoubleSide});
+ let m;if(C.viz){try{m=new T.MeshStandardMaterial({map:C.vizTex().gras,roughness:1,side:T.DoubleSide})}catch(e){}}if(!m)m=new T.MeshLambertMaterial({color:0xc9d8ad,side:T.DoubleSide});/* kräftiger: Gelände in der Übersicht lesbar */
  TG=new T.Group();TG.name='gelaende';const mesh=new T.Mesh(geo,m);mesh.receiveShadow=true;TG.add(mesh);
  // Parzellengrenze als Linie auf dem Terrain
  if(g.parz.length>2){const lp=[];g.parz.concat([g.parz[0]]).forEach((p,i,a)=>{if(!i)return;const q0=a[i-1],L=len(sub(p,q0)),n=Math.max(1,Math.ceil(L/1));for(let s=0;s<n;s++){const A=add(q0,mul(sub(p,q0),s/n)),B=add(q0,mul(sub(p,q0),(s+1)/n));for(const Q of [A,B]){const q=C.T3(Q[0],Q[1],hAt(k,Q)-g.ref+0.03);lp.push(q.x,q.y,q.z)}}});
@@ -481,4 +481,4 @@ C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){
  if(/^(swissalti|swissalti3d|höhen holen)$/.test(s)){alti();return 'Frage swissALTI3D ab …'}});
 C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
-C.GEL={parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+C.GEL={parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};

@@ -131,7 +131,7 @@ function draw2(){const M=C.M,b=V.b,[k,a]=b.v.split(':'),W=pane.clientWidth,H=pan
   if(st.vm!=='d3')C.renderPlan();if(mo)mo.takeRecords();busy=false}}
 
 async function ensureCam(){if(cam2)return;const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
- cam2=C.cam.clone();ctl2=new OrbitControls(cam2,cv);ctl2.target.copy(C.ctl.target);ctl2.maxPolarAngle=Math.PI*.495;ctl2.zoomToCursor=true;ctl2.minDistance=.3;ctl2.maxDistance=400;ctl2.update();
+ cam2=C.cam.clone();ctl2=new OrbitControls(cam2,cv);ctl2.target.copy(C.ctl.target);ctl2.maxPolarAngle=Math.PI*.495;ctl2.zoomToCursor=true;ctl2.minDistance=.3;ctl2.maxDistance=1500;ctl2.update();
  ctl2.addEventListener('change',()=>sched());
  if(!C.model3||!C.model3.children.length)return;const T=C.THREE,bx=new T.Box3().setFromObject(C.model3);if(bx.isEmpty())return;
  const c=bx.getCenter(new T.Vector3()),r=bx.getSize(new T.Vector3()).length();ctl2.target.copy(c);cam2.position.copy(c).add(new T.Vector3(-.55,.55,.85).normalize().multiplyScalar(r*1.4));ctl2.update()}

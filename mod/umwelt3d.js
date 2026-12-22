@@ -102,11 +102,11 @@ function bau(){const T=C.THREE,sc=C.scene;if(!T||!sc)return;{const d=sc.getObjec
   const pos=[],uv=[],ix=[],inn=[];for(let j=0;j<t.n;j++)for(let i=0;i<t.n;i++){const E=[t.m[0]-R+i*STEP,t.m[1]-R+j*STEP],q=toLoc(E),I=ins(q),p=C.T3(q[0],q[1],t.Z[j*t.n+i]-g.ref-(I?.6:.05));inn.push(I);pos.push(p.x,p.y,p.z);uv.push(...uvLV(E))}
   for(let j=0;j<t.n-1;j++)for(let i=0;i<t.n-1;i++){const a=j*t.n+i,b=a+1,c=a+t.n,d=c+1;if(inn[a]&&inn[b]&&inn[c]&&inn[d])continue;ix.push(a,b,d,a,d,c)}
   const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setIndex(ix);ge.computeVertexNormals();
-  const m=new T.Mesh(ge,mm('boden',tx?{map:tx}:{color:0xdfe8d2}));m.name='umw-boden';m.receiveShadow=true;UW.add(m);
+  const m=new T.Mesh(ge,mm('boden',tx?{map:tx}:{color:0xc9d8ad}));m.name='umw-boden';m.receiveShadow=true;UW.add(m);
   // Gelände der Parzelle (mod:gelaende) mit demselben Luftbild, die Strassenbänder darüber braucht es dann nicht
   if(tx){const TG=sc.getObjectByName('gelaende'),st=sc.getObjectByName('strassen');if(st)st.visible=false;if(TG&&TG.children[0]&&TG.children[0].geometry){const gg=TG.children[0].geometry,pp=gg.attributes.position,u=new Float32Array(pp.count*2);for(let i=0;i<pp.count;i++){const q=uvLV(toLV([pp.getX(i),-pp.getZ(i)]));u[2*i]=q[0];u[2*i+1]=q[1]}gg.setAttribute('uv',new T.BufferAttribute(u,2));TG.children[0].material=mm('boden',{map:tx})}}}
- // echte Umgebung da: erfundene Zierbäume und Kiesweg der Visualisierung weg, Dunst erst in der Ferne
- const deko=sc.getObjectByName('deko');if(deko)deko.visible=false;if(sc.fog){sc.fog.near=180;sc.fog.far=700}
+ // echte Umgebung da: erfundene Zierbäume und Kiesweg der Visualisierung weg
+ const deko=sc.getObjectByName('deko');if(deko)deko.visible=false;
  sc.add(UW);if(C.shadow3)C.shadow3()}
 H.build3.push(bau);
 // laden, sobald das 3D offen ist und das Projekt eine Lage hat (Lage gewechselt: neu)
