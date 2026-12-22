@@ -172,7 +172,7 @@ C.HOOKS.elevDraw.push(D=>{if(!NWR||!D||!D.E)return'';const E=D.E,U=q=>dot(sub(q,
    `<text transform="translate(${(T[0]-fs(.8)).toFixed(1)} ${(T[1]+fs(1)).toFixed(1)}) rotate(-90)" text-anchor="end" font-size="${fs(1.7)}" font-family="${C.FONT}" fill="${GRUEN}" paint-order="stroke" stroke="#fff" stroke-width="2.5" data-nwlab="1">${esc(lab)}</text>`;
   gr.xs.filter(q=>q.z<x.z-.01).forEach(q=>{const M=C.W2S([u,q.z]);o+=`<line x1="${(M[0]-fs(1)).toFixed(1)}" y1="${M[1].toFixed(1)}" x2="${(M[0]+fs(1)).toFixed(1)}" y2="${M[1].toFixed(1)}" stroke="${GRUEN}" stroke-width="${C.lw(.35)}"/>`+txt([M[0]+fs(1.3),M[1]-fs(.4)],q.nr,1.5,`fill="${GRUEN}" paint-order="stroke" stroke="#fff" stroke-width="2.5"`)});
   if(x.lang!=null)o+=`<text transform="translate(${(A[0]+fs(1.4)).toFixed(1)} ${((A[1]+T[1])/2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="${fs(1.8)}" font-family="${C.FONT}" fill="${GRUEN}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${f2(x.lang)}</text>`});
-  const top=B.pts.reduce((a,x)=>x.z>a.z?x:a,{z:-1e9});if(top.p){const T=C.W2S([U(top.p),top.z]);o+=txt([T[0]+fs(1.5),T[1]-fs(1)],f2(top.abs)+' m ü. M.',2.2,`fill="${GRUEN}" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3"`)}return`<g data-nw="bga">${o}</g>`}
+  const top=B.pts.reduce((a,x)=>x.z>a.z?x:a,{z:-1e9});if(top.p){const T=C.W2S([U(top.p),top.z]);o+=txt([T[0]+fs(1.5),T[1]-fs(1)],f2(top.abs)+' m ü. M.'+(gel().refProv?' prov.':''),2.2,`fill="${GRUEN}" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3"`)}return`<g data-nw="bga">${o}</g>`}
  return''});
 
 // AZ Situation: Parzelle, Zukauf grün schraffiert und beschriftet, Gebäude
@@ -301,7 +301,7 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
  // mod:blatt7 – zeigt der Plankopf (mod/plankopf3.js) Unterschriften bzw. OK FB schon, nicht doppelt darüberschreiben
  const pkV=k=>!!(C.pk3&&Sh.pk&&Sh.pk[k]!==false&&Sh.pk[k]!==undefined);
  const uy=Y0-48;if(!pkV('unterschr'))o+=t(X0,uy,'Bauherrschaft / Grundeigentümer',2.2)+t(X0+62,uy,ort+', ……………………………………………',2.2)+t(X0,uy+12,'Architekt',2.2)+t(X0+62,uy+12,ort+', ……………………………………………',2.2);
- const hb=Y0-22,refT='OK FB = ± 0.00 = '+f2(g.ref||0)+' m ü. M.';if(!pkV('okfb'))o+=`<rect x="${X0}" y="${hb}" width="62" height="6" fill="none" stroke="#111" stroke-width=".25"/>`+t(X0+1.5,hb+4.2,refT,2);
+ const hb=Y0-22,refT='OK FB = ± 0.00 = '+f2(g.ref||0)+' m ü. M.'+(g.refProv?' PROVISORISCH':'');if(!pkV('okfb'))o+=`<rect x="${X0}" y="${hb}" width="62" height="6" fill="none" stroke="#111" stroke-width=".25"/>`+t(X0+1.5,hb+4.2,refT,2);
  if(Sh.nw==='hang'||Sh.nw==='bg'){}return o+'</g>'});
 
 /* ---------- Bedienung ---------- */
