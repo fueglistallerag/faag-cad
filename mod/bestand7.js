@@ -25,22 +25,21 @@ C.bestand7={abschliessen,korrigieren,hasB};
 
 /* ---------- Kopf: Phase als Knöpfe ---------- */
 const css=document.createElement('style');css.textContent=
- '#b7ph{position:absolute;z-index:4;display:inline-flex;gap:0;font:600 12px Arial,sans-serif}#b7ph button{all:unset;cursor:pointer;padding:3px 9px;border:1px solid #c9ced6;background:#fff;color:#333;line-height:16px}'+
+ '#b7ph{display:inline-flex;gap:0;margin:0 4px;vertical-align:middle;flex:none;font:600 12px Arial,sans-serif}#b7ph button{all:unset;cursor:pointer;padding:3px 9px;border:1px solid #c9ced6;background:#fff;color:#333;line-height:16px}'+
  '#b7ph button+button{border-left:none}#b7ph button:first-child{border-radius:5px 0 0 5px}#b7ph button:last-child{border-radius:0 5px 5px 0}#b7ph button:only-child{border-radius:5px}'+
  '#b7ph button.on[data-b7="bestand"]{background:#111;color:#fff;border-color:#111}#b7ph button.on[data-b7="umbau"]{background:linear-gradient(90deg,#e10600 50%,#f2c200 50%);color:#fff;border-color:#e10600;text-shadow:0 0 2px #000}'+
  '#b7ph button.on[data-b7="neu"]{background:#e10600;color:#fff;border-color:#e10600}#b7ph button[data-b7="ab"]{color:#0a84ff;border-color:#0a84ff}#b7ph button:hover{filter:brightness(.95)}'+
  '#phsel{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}'/* doppelt zum Kopf: unsichtbar, bleibt für Befehle */;
 document.head.appendChild(css);
-function kopf(){const h=$('#plbl'),pl=$('#plan');if(!h||!pl||!C.M)return;let d=$('#b7ph');
- if(!d){d=document.createElement('span');d.id='b7ph';pl.appendChild(d);/* im Plan neben dem Titel «Erdgeschoss · 1:50», die Kopfzeile ist voll */
+function kopf(){const h=$('#phsel');if(!h||!C.M)return;let d=$('#b7ph');
+ if(!d||d.previousElementSibling!==h){if(!d){d=document.createElement('span');d.id='b7ph'}h.insertAdjacentElement('afterend',d);/* an Stelle des bisherigen Phasen-Schalters (Statusleiste); im Plan deckte es Griffe zu */
   d.addEventListener('click',e=>{const b=e.target.closest('[data-b7]');if(!b)return;e.stopPropagation();const v=b.dataset.b7;
    if(v==='ab'){C.say(abschliessen());return}if(v==='bestand'){C.say(korrigieren());return}setPv(v);b.blur()})}
  const vm=C.viewMode,zeig=vm!=='layout';let html='';
  if(zeig){if(hasB()){const pv=C.M.pv||'neu';html=[['bestand','Bestand','Bestand korrigieren: Fehler im Bestandesplan beheben, zählt nicht als Umbau'],['umbau','Umbau','Bestand schwarz, Abbruch gelb, Neu rot'],['neu','Neu','So wird es: Abbruch ausgeblendet']]
    .map(([v,t,ti])=>`<button data-b7="${v}" class="${pv===v?'on':''}" title="${ti}">${t}</button>`).join('')}
   else if(C.M.walls&&C.M.walls.length)html='<button data-b7="ab" title="Das Gezeichnete ist der Bestandesplan: alles wird Bestand (schwarz). Danach wird Neues rot und Abbruch gelb markiert – von selbst.">Bestand abschliessen</button>'}
- if(d.innerHTML!==html)d.innerHTML=html;
- const r=h.getBoundingClientRect(),q=pl.getBoundingClientRect();d.style.display=html&&r.width?'':'none';if(r.width){d.style.top=(r.top-q.top-1)+'px';d.style.right=(q.right-r.left+8)+'px'/* links neben dem Titel, der Würfel rechts bleibt frei */}}
+ if(d.innerHTML!==html)d.innerHTML=html;d.style.display=html?'':'none'}
 addEventListener('resize',()=>kopf());
 let KR=0;const kopfBald=()=>{if(!KR)KR=requestAnimationFrame(()=>{KR=0;kopf()})};
 H.refresh.push(kopf);H.start.push(()=>setTimeout(kopf,0));H.planDraw.push(()=>{kopfBald();return''});

@@ -1753,7 +1753,7 @@ function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" tit
   g('pl','Pläne',sheets().map(S=>li('p:'+S.id,S.nr+' '+S.name+' ('+S.fmt+')',vm==='layout'&&shCur()===S)).join('')+li('p+:','+ Planblatt',false))+
   HOOKS.pb.map(f=>f({li,g,vm})||'').join('')+
   g('bt','Bauteile',li('r:','Dach',sel==='DACH')+li('k+:','Dachaufbau',false));
- $('#hdrv').textContent=(XV[vm]?XV[vm].hdr():vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt '+secGet().id:vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):vm==='sit'?'Situation':'3D')/* mod:bestand7 Phase als Knöpfe neben dem Titel, Neubau ohne Phase */+(M.av!=='Basis'?' · Variante '+M.av:'')}
+ $('#hdrv').textContent=(XV[vm]?XV[vm].hdr():vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt '+secGet().id:vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):vm==='sit'?'Situation':'3D')+(hasB()?' · '+(M.pv==='bestand'?'Bestand':M.pv==='umbau'?'Umbau':'Neu'):'')/* mod:bestand7 Neubau: nur das Geschoss; Umbau: was gerade gezeigt wird */+(M.av!=='Basis'?' · Variante '+M.av:'')}
 const PBZU=new Set();
 $('#pbtree').onclick=e=>{const gh=e.target.closest('.tg>div');if(gh){const id=gh.parentNode.dataset.g;PBZU.has(id)?PBZU.delete(id):PBZU.add(id);pbUI();return}
  const it=e.target.closest('[data-pb]');if(!it)return;const [k,v]=it.dataset.pb.split(':');
