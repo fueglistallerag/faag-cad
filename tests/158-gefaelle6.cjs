@@ -162,7 +162,7 @@ es=await p.evaluate(id=>{const e=CAD.findAny(id);return{rt:e.rt,seg:CAD.einbau6.
 ok(es.seg.some(s=>s===(erw==='h'?'rb':'rh')),'Abschluss umgestellt auf '+anders);
 // Modul ziehen: letztes Element (Abschluss) an den Anfang
 await p.evaluate(id=>{CAD.select(id);CAD.renderPlan()},esId);await W(200);
-{const e=await p.evaluate(id=>{const e=CAD.findAny(id),S=CAD.einbau6.seg(e),X=CAD.SYMB.symXf(e),r=S[S.length-1];return{a:X([(r.x0+r.x1)/2,.3]),b:X([.1,.3])}},esId);await zieh(e.a,e.b)}
+{const e=await p.evaluate(id=>{const e=CAD.findAny(id),S=CAD.einbau6.seg(e),X=CAD.SYMB.symXf(e),r=S[S.length-1];return{a:X([(r.x0+r.x1)/2,.3]),b:X([.1,.3])}},esId);{const q=await p.evaluate(a=>{const r=document.querySelector('#svg').getBoundingClientRect(),s=CAD.W2S(a);return[r.left+s[0],r.top+s[1]]},e.a);await p.mouse.click(q[0],q[1]);await W(450)}/* mod:reihe Element zuerst anklicken */await zieh(e.a,e.b)}
 es=await p.evaluate(id=>{const e=CAD.findAny(id);return{seq:e.seq,seg:CAD.einbau6.seg(e).map(s=>s.k)}},esId);
 ok(es.seg[0]==='r','Abschluss nach vorne gezogen, die Elemente sind nachgerückt ('+es.seg.join('')+')');
 // frei endend: ab der Westwand 2.00 m ziehen → 3 ganze Elemente (1.80 m)

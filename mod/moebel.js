@@ -83,52 +83,50 @@ function defMods(n){if(n<=0)return[];if(n===1)return['s'];if(n===2)return['s','k
 // Module an eine neue Länge anpassen: Reihenfolge bleibt, zuerst Unterschränke weg/dazu
 function fitMods(mods,Lg){const n=Math.floor(Lg/MW+1e-6);if(!Array.isArray(mods)||!mods.length)return defMods(n);const o=mods.filter(m=>MODS[m]);
  while(o.length>n){const i=o.lastIndexOf('u');o.splice(i>=0?i:o.length-1,1)}
- while(o.length<n){const i=o.indexOf('k');o.splice(i>=0?i:o.length,0,'u')}return o}
+ while(o.length<n)o.push('u');return o}// mod:reihe neue Module ans Ende: Kochfeld und Spüle bleiben, wo sie sind
 const kLen=e=>e&&e.w||SYM.kueche.w||2.4;
-const modsOf=(e,w)=>{w=w||kLen(e);const m=e&&Array.isArray(e.mods)?e.mods:null;return m&&m.length===Math.floor(w/MW+1e-6)?m:fitMods(m,w)};
-// Abschnitte: [{m,x0,x1}] inkl. Passstück am Ende
-function kSeg(e,w){const ms=modsOf(e,w),o=[];let x=0;for(const m of ms){if(x+MW>w+1e-6)break;o.push({m,x0:x,x1:x+MW});x+=MW}if(w-x>.005)o.push({m:'p',x0:x,x1:w});return o}
-function kDraw(w,d,e){const D=.6,S=kSeg(e,w),o=[R(0,0,w,D)];
- for(const s of S){const {x0,x1}=s,cx=(x0+x1)/2,M_=MODS[s.m];
-  if(M_&&M_.hoch){o.push(L([[x0,0],[x0,D]],0,0),L([[x1,0],[x1,D]],0,0),L([[x0,0],[x1,D]],0,1),L([[x1,0],[x0,D]],0,1));if(M_.k)o.push(Tt(cx,D*.5,M_.k,.09))}
-  else if(s.m==='s'){o.push(R(x0+.06,.08,.48,.42,0,.05),K(cx,.3,.02),K(cx,.04,.022,0),R(cx-.011,.055,.022,.07,0,.01))}
-  else if(s.m==='k'){o.push(R(x0+.03,.04,.54,.5,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(K(x0+.03+a,.04+b-.01,r))}
-  else if(s.m==='g'){o.push(Tt(cx,D*.62,'GS',.09))}
-  else if(s.m==='p'){o.push(L([[x0,0],[x0,D]],0,1))}}
- // Oberschränke gestrichelt (Tiefe 35 cm) über den Läufen ohne Hochschrank
- if(!(e&&e.os===false)){let a=null;const runs=[];for(const s of S){const hoch=MODS[s.m]&&MODS[s.m].hoch;if(!hoch){if(a===null)a=s.x0}else if(a!==null){runs.push([a,s.x0]);a=null}}if(a!==null)runs.push([a,w]);
-  for(const [a0,a1] of osRuns(e,runs))if(a1-a0>.1)o.push(L([[a0,0],[a0,.35],[a1,.35],[a1,0]],0,2))}
- return o}
+// mod:reihe e.pl = Passstück am Anfang (die Reihe wurde links bis an die Wand gezogen)
+const plOf=e=>e&&e.pl>0?e.pl:0,nMod=(e,w)=>Math.max(0,Math.floor((w-plOf(e))/MW+1e-6));
+const modsOf=(e,w)=>{w=w||kLen(e);const m=e&&Array.isArray(e.mods)?e.mods:null;return m&&m.length===nMod(e,w)?m:fitMods(m,nMod(e,w)*MW)};
+// Abschnitte: [{m,i,x0,x1}] inkl. Passstücke am Anfang/Ende; i = Nummer des Moduls (Passstück -1)
+function kSeg(e,w){const ms=modsOf(e,w),o=[];let x=plOf(e);if(x>.005)o.push({m:'p',i:-1,x0:0,x1:x});ms.forEach((m,i)=>{if(x+MW>w+1e-6)return;o.push({m,i,x0:x,x1:x+MW});x+=MW});if(w-x>.005)o.push({m:'p',i:-1,x0:x,x1:w});return o}
+// mod:reihe schräge Wand am Ende: Überstand der Platte über den letzten Schrank hinaus in der Tiefe y (e.xa links, e.xb rechts: {b hinten, f vorne})
+const ueb=(e,k,y)=>{const x=e&&e[k];return x?Math.max(0,x.b+(x.f-x.b)*y/.6):0};
+// Läufe mit Arbeitsplatte (ohne Hochschränke): [x0,x1]; ein Passstück neben einem Hochschrank bekommt keine Platte
+function laeufe(S){const o=[];let a=null,b=0;const hoch=s=>!!(s&&MODS[s.m]&&MODS[s.m].hoch);S.forEach((s,i)=>{const ohne=hoch(s)||(s.m==='p'&&(hoch(S[i-1])||hoch(S[i+1])));if(ohne){if(a!==null)o.push([a,b]);a=null}else{if(a===null)a=s.x0;b=s.x1}});if(a!==null)o.push([a,b]);return o}
 // Oberschränke nicht vor Fenstern und Türen in der Wand hinter der Küche (lokal: Wand bei y ≤ 0)
 function osFrei(e){const M=C.M;if(!e||!e.p||!M||!M.open)return[];const lv=e.lv||M.cur,o=[];
  for(const op of M.open){if((op.sill||0)>=2.1)continue;const w=M.walls.find(x=>x.id===op.wall);if(!w||w.lv!==lv)continue;const I=C.infC.get(w.id)||C.info(w);
   const a=lokal(e,C.pt(I,op.t-op.w/2,0)),b=lokal(e,C.pt(I,op.t+op.w/2,0));if(a[1]>.15||b[1]>.15||a[1]<-.7||b[1]<-.7)continue;o.push([Math.min(a[0],b[0]),Math.max(a[0],b[0])])}return o}
 function osRuns(e,runs){const B=osFrei(e);if(!B.length)return runs;let R=runs.slice();for(const [b0,b1] of B){const N=[];for(const [a0,a1] of R){if(b1<=a0||b0>=a1){N.push([a0,a1]);continue}if(b0>a0)N.push([a0,b0]);if(b1<a1)N.push([b1,a1])}R=N}return R}
-put('kueche',{g:'Küche',n:'Küchenzeile aus Modulen (Länge eintippen)',w:2.4,d:.6,vw:1,wand:1,kz:1,kw:'küchenkombination küchenblock einbauküche',draw:(w,d,e)=>kDraw(w,d,e)});
+put('kueche',{g:'Küche',n:'Küchenzeile aus Modulen (Länge eintippen)',w:2.4,d:.6,vw:1,wand:1,kz:1,kw:'küchenkombination küchenblock einbauküche',draw:(w,d)=>[R(0,0,w,d)]});// Zeichnung nach Modulen: mod/bad3.js
 delete SYM.kueche.b3;// 3D eigen (braucht die Module)
 // 3D-Körper der Küche in lokalen Koordinaten
-function k3(e,w){const S=kSeg(e,w),o=[],gp=.003;let a=null;const runs=[];
- for(const s of S){const {x0,x1}=s,cx=(x0+x1)/2,M_=MODS[s.m];
-  if(M_&&M_.hoch){o.push(BX(x0+gp,0,x1-gp,.58,.1,2.1,KU),BX(x0+gp,0,x1-gp,.54,0,.1,SO));if(s.m==='bh')o.push(BX(x0+.04,.58,x1-.04,.585,.9,1.5,GLS));if(a!==null){runs.push([a,x0]);a=null}continue}
-  if(a===null)a=x0;
+function k3(e,w){const S=kSeg(e,w),o=[],gp=.003,V=(pts,z0,z1,c)=>['v',pts,0,0,0,z0,z1,c];
+ const hoch=s=>!!(s&&MODS[s.m]&&MODS[s.m].hoch),zOb=S.map((s,i)=>hoch(s)||(s.m==='p'&&(hoch(S[i-1])||hoch(S[i+1])))?2.1:.86);
+ S.forEach((s,i)=>{const {x0,x1}=s,cx=(x0+x1)/2;
+  if(zOb[i]>1){o.push(BX(x0+gp,0,x1-gp,.58,.1,2.1,KU),BX(x0+gp,0,x1-gp,.54,0,.1,SO));if(s.m==='bh')o.push(BX(x0+.04,.58,x1-.04,.585,.9,1.5,GLS));return}
   o.push(BX(x0+gp,0,x1-gp,.58,.1,.86,s.m==='g'?0xe4e4e2:KU),BX(x0,0,x1,.54,0,.1,SO));
   if(s.m==='s'){o.push(BX(x0+.05,.07,x1-.05,.51,.9,.902,NI),BX(x0+.09,.1,x1-.09,.48,.902,.903,NID),EX(cx,.05,.016,.016,.9,1.16,NI),BX(cx-.012,.05,cx+.012,.21,1.13,1.155,NI))}
-  if(s.m==='k'){o.push(BX(x0+.03,.04,x1-.03,.54,.9,.905,GLS));for(const [ax,by,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(EX(x0+.03+ax,.04+by-.01,r,r,.905,.906,PL));o.push(BX(x0+.04,.58,x1-.04,.585,.18,.78,GLS))}}
- if(a!==null)runs.push([a,w]);
- for(const [a0,a1] of runs)o.push(BX(a0,0,a1,.6,.86,.9,AB));
- if(!(e&&e.os===false))for(const [a0,a1] of osRuns(e,runs))if(a1-a0>.1)o.push(BX(a0+gp,0,a1-gp,.35,1.45,2.1,KU));
+  if(s.m==='k'){o.push(BX(x0+.03,.04,x1-.03,.54,.9,.905,GLS));for(const [ax,by,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(EX(x0+.03+ax,.04+by-.01,r,r,.905,.906,PL));o.push(BX(x0+.04,.58,x1-.04,.585,.18,.78,GLS))}});
+ const L=laeufe(S);
+ // Platte: am Ende an der schrägen Wand genau bis zur Wand
+ for(const [a0,a1] of L){const l=a0<1e-6,r=a1>w-1e-6;o.push(V([[a0-(l?ueb(e,'xa',0):0),0],[a1+(r?ueb(e,'xb',0):0),0],[a1+(r?ueb(e,'xb',.6):0),.6],[a0-(l?ueb(e,'xa',.6):0),.6]],.86,.9,AB))}
+ // Blende zwischen rechtwinkligem Schrank und schräger Wand (in der Front), mit Sockel
+ for(const [k,x,sg,i] of [['xa',0,-1,0],['xb',w,1,S.length-1]])if(S.length&&ueb(e,k,.58)>.003){const F=(y0,y1)=>[[x,y0],[x+sg*ueb(e,k,y0),y0],[x+sg*ueb(e,k,y1),y1],[x,y1]];o.push(V(F(.56,.58),.1,zOb[i],KU),V(F(.52,.54),0,.1,SO))}
+ if(!(e&&e.os===false))for(const [a0,a1] of osRuns(e,L))if(a1-a0>.1)o.push(BX(a0+gp,0,a1-gp,.35,1.45,2.1,KU));
  return o}
 
 /* ---------- Grundriss-Schnittstelle: welches Modul liegt unter einem Punkt ---------- */
 function lokal(e,p){const [w,d]=Z.symSize(e),a=(e.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1,vx=p[0]-e.p[0],vy=p[1]-e.p[1];
  const x=c*vx+s*vy,y=-s*vx+c*vy;return[x/m+w/2,d/2-y]}
-function modAt(e,p){const [w]=Z.symSize(e),q=lokal(e,p),S=kSeg(e,w);return S.findIndex(s=>s.m!=='p'&&q[0]>=s.x0-1e-6&&q[0]<=s.x1+1e-6)}
+function modAt(e,p){const [w]=Z.symSize(e),q=lokal(e,p),S=kSeg(e,w);const s=S.find(s=>s.m!=='p'&&q[0]>=s.x0-1e-6&&q[0]<=s.x1+1e-6);return s?s.i:-1}
 function setMod(e,i,m){const [w]=Z.symSize(e);const ms=modsOf(e,w).slice();if(i<0||i>=ms.length)return;ms[i]=m;e.mods=ms;e.kl=w;C.commit();C.say('Modul '+(i+1)+': '+MODS[m].n+'. Ctrl+Z holt zurück.')}
 H.ctx.push((el,id,p)=>{if(!el||el.s!=='kueche'||!String(id||el.id).startsWith('ZS'))return[];const [w]=Z.symSize(el),ms=modsOf(el,w),o=[];
  const i=p?modAt(el,p):-1;
  if(i>=0)o.push({t:'Modul '+(i+1)+' tauschen: '+MODS[ms[i]].n,key:'›',sub:()=>MOD_ORD.map(m=>({t:MODS[m].n+(ms[i]===m?' ✓':''),f:()=>setMod(el,i,m)}))});
  o.push({t:el.os===false?'Oberschränke einblenden':'Oberschränke ausblenden',f:()=>{el.os=el.os===false?undefined:false;C.commit();C.say(el.os===false?'Ohne Oberschränke (z. B. unter dem Fenster).':'Oberschränke gestrichelt (35 cm tief).')}});
- o.push({t:'Module neu verteilen',f:()=>{el.mods=defMods(Math.floor(w/MW+1e-6));el.kl=w;C.commit();C.say('Module neu verteilt: '+el.mods.map(m=>MODS[m].n).join(', ')+'.')}});
+ o.push({t:'Module neu verteilen',f:()=>{el.mods=defMods(nMod(el,w));el.kl=w;C.commit();C.say('Module neu verteilt: '+el.mods.map(m=>MODS[m].n).join(', ')+'.')}});
  return o});
 // Eigenschaften: Modulliste (Auswahl je Modul) unter dem Symbolfeld
 H.propsAdd.push((el,id)=>{if(!el||!id||!String(id).startsWith('ZS')||el.s!=='kueche')return '';const [w]=Z.symSize(el),ms=modsOf(el,w),rest=w-ms.length*MW;
@@ -142,7 +140,7 @@ document.head.insertAdjacentHTML('beforeend','<style id="mbcss">.mbk .mbkr{displ
 
 /* ---------- alte Küchenkombinationen umwandeln (Module eintragen) ---------- */
 function kAlle(f){const M=C.M;if(!M)return;const seen=new Set(),run=a=>{for(const e of a||[])if(e&&e.s==='kueche'&&!seen.has(e)){seen.add(e);f(e)}};run(M.symb);if(M.store)run(M.store.symb);for(const v of Object.values(M.vars||{}))if(v&&typeof v==='object'){run(v.symb);if(v.store)run(v.store.symb)}}
-function kFit(e){const w=kLen(e);if(!Array.isArray(e.mods)||e.kl!==w||e.mods.length!==Math.floor(w/MW+1e-6)){e.mods=fitMods(e.mods,w);e.kl=w;return true}return false}
+function kFit(e){const w=kLen(e);if(!Array.isArray(e.mods)||e.kl!==w||e.mods.length!==nMod(e,w)){e.mods=fitMods(e.mods,nMod(e,w)*MW);e.kl=w;return true}return false}
 H.start.push(()=>kAlle(kFit));
 H.vorCommit.push(()=>kAlle(kFit));
 
@@ -152,11 +150,11 @@ H.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
  const ell=(cx,cy,rx,ry,n=24)=>{const o=[];for(let i=0;i<n;i++){const t=i/n*2*Math.PI;o.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)])}return o};
  for(const e of M.symb||[]){if(e.s!=='kueche')continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=Z.symXf(e),[w]=Z.symSize(e);
   for(const q of k3(e,w)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
-   const poly=q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4]).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
+   const poly=q[0]==='v'?q[1].map(X):q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4]).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===NI||col===GLS?.3:.75,metalness:col===NI?.4:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat?C.capMat(base,'mbk'+col):base;m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;m.userData.moebel='kueche';model3.add(m);pick.push(m)}});
 
-C.moebel={MODS,defMods,fitMods,modsOf,kSeg,modAt,setMod,stuhl3,k3};
+C.moebel={MW,MODS,defMods,fitMods,modsOf,nMod,kSeg,modAt,setMod,stuhl3,k3,lokal,ueb,laeufe,osRuns};
 }
 
 /* ================= Phase neuer Elemente ================= */
