@@ -168,7 +168,7 @@ const OBEN='[data-b2ed],[data-m2ed],[data-amed],[data-k3ang]';
 function einreihen(g,au){const L=[...C.svg.children];au.after(g);
  let nach=g;for(const e of L)if((e.matches(OBEN)||e.querySelector(OBEN))&&(e.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)){nach.after(e);nach=e}}
 // Wem gilt der Klick? Zahl unter der breiten Trefferlinie des Schnitts: der Zahl. Masslinie über einer Marke oder einem Griff: der Marke. Rechtsklick auf eine Masslinie: dem Bauteil darunter.
-const MARKE='[data-detref],[data-grip],[data-ed],[data-door],[data-zg],'+OBEN;
+const MARKE='[data-ka],[data-detref],[data-grip],[data-ed],[data-door],[data-zg],'+OBEN;
 H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
  if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen]')));
  else if(e.button===0&&inn&&t.closest('[data-iahit]'))ziel(da().find(x=>!x.closest('[data-innen]')&&x.closest(MARKE)));
