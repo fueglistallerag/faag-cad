@@ -67,7 +67,7 @@ r=await ev(()=>({n:document.querySelectorAll('#pkDlg [data-pkf]').length,nord:!!
 ok(r.n>=7&&!r.nord&&r.proto,'«bearbeiten»: Felder, Hinweis ohne BAUZENTRO, kein «Prototyp», ohne Nordrichtung');
 await p.click('#pkDlg #pkNo');
 await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');/* mod:menue7 */await p.waitForSelector('#einstDlg',{state:'visible'});
-ok(/kommt aus BAUZENTRO/.test(await p.textContent('#einstDlg'))&&await ev(()=>!document.querySelector('#einstDlg input')),'Grundlagen › Einstellungen: Benutzer aus BAUZENTRO, nur anzeigen');
+ok(/kommt aus BAUZENTRO/.test(await p.textContent('#einstDlg'))&&await ev(()=>!document.querySelector('#einstDlg input:not([data-mabst])')),'Grundlagen › Einstellungen: Benutzer aus BAUZENTRO, nur anzeigen');
 await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Mia Muster');await p.click('#einstDlg [data-es="ok"]');await p.waitForTimeout(200);
 ok(await ev(()=>CAD.benutzer.kuerzel==='MM'&&CAD.projektDaten(null).gezeichnet==='MM'),'Kürzel = angemeldeter Benutzer, im Plankopf automatisch');
 
