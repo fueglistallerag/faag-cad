@@ -90,7 +90,7 @@ H.start.push(()=>setTimeout(pruefen,800));H.refresh.push(()=>setTimeout(pruefen,
 H.commands.push(s=>{s=String(s).trim();if(/^(startfragen|projektstart fragen|checkfragen)$/i.test(s)){oeffnen();return'Startfragen: antippen, was zutrifft.'}if(/^(±0\.00|0\.00|eg-?kote|kote eg)\s+bestätigen$/i.test(s))return bestaetigen();return null});
 try{if(C.RB)C.RB.extra.push({tab:'Grundlagen',group:'Projekt',icon:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l1.5 1.5L13 7M9 13l1.5 1.5L13 12M15 8h1M15 13h1M9 18h6"/>',label:'Startfragen',title:'Startfragen: Neubau/Umbau, Dach, Geschosse, Untergeschoss, Bauweise',run:()=>oeffnen()})}catch(e){}
 document.head.insertAdjacentHTML('beforeend',`<style>
-#sfP{position:absolute;top:10px;left:10px;width:min(470px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:6;padding:10px 12px;font-size:13px}
+#sfP{position:absolute;top:10px;left:10px;width:min(470px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:3;/* unter Feldern wie Unterlage (z 4), die man danach öffnet */padding:10px 12px;font-size:13px}
 #sfP .sfk b{font-size:15px;display:block}#sfP .sfk span{color:#6b7280;font-size:12px}
 #sfP .sfr,#sfP .sfb{display:grid;grid-template-columns:150px 1fr;gap:6px;align-items:center;margin-top:8px}#sfP label{color:#374151}
 #sfP .sfr button{border:1px solid #cfd5dd;background:#fff;border-radius:16px;padding:3px 10px;margin:2px 4px 2px 0;font-size:12px;cursor:pointer}
