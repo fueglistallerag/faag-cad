@@ -109,6 +109,7 @@ ok((calls['search:parcel']||0)>n0&&await ev(()=>CAD.GEL.G().parzQ.nr==='2046'),'
  ok(L.nr==='2044'&&L.pk.parzelle==='2044'&&L.pk.egrid==='CH000000002044'&&L.parzLV.every(q=>R44.some(r=>Math.hypot(r[0]-q[0],r[1]-q[1])<0.002)),'«Übernehmen»: Parzelle 2044 mit Nummer und EGRID');
  ok(L.haus.every(q=>inPoly(q,R44))&&!L.nb.includes('2044')&&L.nb.includes('2046'),'«Übernehmen»: Gebäude auf 2044, Nachbarn neu – kein Gemisch '+JSON.stringify(L.nb));
  {const r=await ev(()=>{const g=CAD.GEL.G();return{ref:g.ref,zr:g.dtm&&g.dtm.zr,msg:CAD.umgebung.msg}});ok(r.ref<600&&/passt nicht zum Gelände/.test(r.msg),'±0.00 vom alten Ort (902.80) neu aus dem Terrain, mit Hinweis '+JSON.stringify(r))}
+ await p.click('#geoDlg [data-geo="zu"]').catch(()=>{});
  await p.unroute(u=>/SearchServer/.test(u.href)&&/origins=address/.test(u.href)).catch(()=>{})}
 // 9) ohne Netz: klare Meldung
 await p.unroute('https://api3.geo.admin.ch/**');await p.route('https://api3.geo.admin.ch/**',r=>r.abort());

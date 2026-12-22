@@ -32,6 +32,16 @@ ok(await p.locator('[data-gebt="teil"]').count()===1,'Situation: Vordach gestric
  ok(t.includes('str:Musterstrasse'),'Situation: Strassenname aus der AV '+t.join(','));ok(t.includes('hnr:5'),'Situation: Hausnummer');ok(t.includes('gnr:777'),'Situation: Gebäudenummer');
  ok(await p.locator('[data-grpt]').count()===2,'Situation: Grenzpunkte');
  const nrp=await p.evaluate(()=>{const g=CAD.GEL.G();return g.nrP?[+g.nrP[0].toFixed(2),+g.nrP[1].toFixed(2)]:null});ok(!!nrp,'Parzellennummer an der amtlichen Stelle '+JSON.stringify(nrp))}
+{await p.click('[data-pb="l:EG"]');await p.waitForTimeout(500);
+  const r=await ev(()=>{const C=CAD,g=C.GEL.G();const q=s=>document.querySelectorAll(s).length;const a={parz:q('[data-plparz]'),nr:q('[data-plparznr]'),geb:q('[data-plgeb]'),ga:q('[data-galinie]')};
+  const P=g.parz,m=[(P[0][0]+P[1][0])/2+0.05,(P[0][1]+P[1][1])/2+0.05];const sp=C.snapPoint(m,{ends:true,faces:true});
+  C.inVP=true;const sc=C.scale;C.scale=50;C.renderPlan();const b={parz:q('[data-plparz]'),geb:q('[data-plgeb]'),ga:q('[data-galinie]')};C.inVP=false;C.scale=sc;C.renderPlan();
+  const d=sp&&sp.p?Math.abs((P[1][0]-P[0][0])*(sp.p[1]-P[0][1])-(P[1][1]-P[0][1])*(sp.p[0]-P[0][0]))/Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]):null;return{a,b,d}});
+ ok(r.a.parz===1&&r.a.nr===1&&r.a.geb>0&&r.a.ga>0,'Grundriss EG: Parzelle mit Nummer, Gebäude und Grenzabstand wie in der Situation '+JSON.stringify(r.a));
+ ok(r.b.parz===1&&r.b.geb===0&&r.b.ga===0,'Planblatt Werkplan EG: nur die Parzellengrenze '+JSON.stringify(r.b));
+ ok(r.d!=null&&r.d<0.005,'Fang auf der Parzellengrenze im Grundriss ('+r.d+')');
+ await p.click('[data-pb="sit:A"]');await p.waitForTimeout(500)}
+
 const pr=await p.locator('#props').innerText();ok(/amtliche Vermessung/.test(pr)&&/600\.00 m²/.test(pr),'Panel: Quelle amtliche Vermessung, Fläche 600.00 m²');
 ok(await p.locator('#props [data-ga="m:parz"]').isVisible()===false,'Panel: «Parzelle zeichnen» eingeklappt');
 // Fassadenhöhe mit Attika

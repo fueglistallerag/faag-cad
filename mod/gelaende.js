@@ -451,6 +451,29 @@ C.HOOKS.elevGround=C.HOOKS.elevGround||[];C.HOOKS.elevGround.push(elevGround);
 C.HOOKS.vpx=C.HOOKS.vpx||[];C.HOOKS.vpx.push({k:'sit',sc:500,list:()=>[['sit:A','Situation']],title:()=>'Situation',setup:()=>{C.viewMode='sit';const e=sitBox();C.pv.cx=(e[0]+e[2])/2;C.pv.cy=(e[1]+e[3])/2;INVP=true}});
 C.HOOKS.pb.push(({li,g,vm})=>g('sit','Situation',li('sit:A','Situation 1:500',vm==='sit')));
 C.HOOKS.pbClick.push((k)=>{if(k!=='sit')return false;openSit();return true});
+/* Christian 22.12.2026: «in der Situation kann ich nichts zeichnen … Dann müsste ich aber im Grundriss die gleichen Angaben haben,
+   Parzelle, Grenzabstände etc.» – im Grundriss des Erdgeschosses dezent: Parzelle mit Nummer, Nachbarparzellen, bestehende Gebäude,
+   Strassen. Gleiche Quelle und Lage wie die Situation, nur am Bildschirm (Planblätter zeichnen ihre eigene Darstellung). */
+function grundLv(){const L=C.M.levels.slice().sort((a,b)=>a.z-b.z);return(L.find(l=>Math.abs(l.z)<0.01)||L.find(l=>l.z+l.h>0.05)||L[0]||{}).id}
+/* Christian 22.12.2026: «im Grundriss zumindest im EG … die Parzellengrenze …, da wir dies auch dort vermassen müssen»: auf dem
+   Planblatt (Ansichtsfenster) zeigt das EG nur die Parzellengrenze mit Nummer, am Bildschirm zusätzlich Nachbarn, Gebäude, Strassen */
+C.HOOKS.start.push(()=>{const VX=C.VX;if(VX&&!VX.__gelVP){VX.__gelVP=1;const i0=VX.vpIn,o0=VX.vpOut;VX.vpIn=vp=>{C.inVP=true;C.vpArt=String(vp&&vp.v||'');if(i0)i0(vp)};VX.vpOut=()=>{if(o0)o0();C.inVP=false;C.vpArt=''}}});// erst nach allen Erweiterungen (ansichten.js setzt vpIn neu)
+function sitImPlan(lv){if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(lv!==grundLv())return'';const g=G();if(!g.o||(g.parz||[]).length<3)return'';
+ const vp=!!C.inVP;if(vp&&C.vpArt&&!/^l:/.test(C.vpArt))return'';// Nachweisblätter (AZ, Kubisch …) ohne Kataster
+ const W=C.W2S,pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' '),lw=C.lw,fs=Math.max(8,C.T(2));let o='';
+ if(!vp){for(const s of g.strL||[])if(s.p&&s.p.length>1)o+=`<polyline points="${pp(s.p)}" fill="none" stroke="#e4e4e4" stroke-width="${Math.max(1,C.T((s.b||4)*10)).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ for(const n of g.nb||[])if(n.poly&&n.poly.length>2){o+=`<polygon data-plnb="1" points="${pp(n.poly)}" fill="none" stroke="#9a9a9a" stroke-width="${lw(.13)}"/>`;if(n.nr){const q=W(n.lp||C.labelPt(n.poly));o+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${(fs*.9).toFixed(1)}" font-family="${C.FONT}" fill="#9a9a9a" text-anchor="middle">${C.esc(String(n.nr))}</text>`}}
+ for(const b of g.geb||[])if(b.poly&&b.poly.length>2)o+=`<polygon data-plgeb="1" points="${pp(b.poly)}" fill="#e2e2e2" fill-opacity=".8" stroke="#a5a5a5" stroke-width="${lw(.13)}"/>`;
+ for(const t of g.gebT||[])if(t.p&&t.p.length>1)o+=`<polyline points="${pp(t.p)}" fill="none" stroke="#a5a5a5" stroke-width="${lw(.13)}" stroke-dasharray="4 3"/>`;}
+ o+=`<polygon data-plparz="1" points="${pp(g.parz)}" fill="none" stroke="#333" stroke-width="${lw(.35)}" stroke-dasharray="12 3 2 3"/>`;
+ if(g.nr){const q=W(g.nrP&&!inPoly(g.nrP,footHull())?g.nrP:freePt(g.parz,footHull()));o+=`<text data-plparznr="1" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${(fs*1.3).toFixed(1)}" font-family="${C.FONT}" font-weight="700" fill="#555" text-anchor="middle">${C.esc(String(g.nr))}</text>`}
+ return`<g data-sitplan="1" pointer-events="none" opacity=".9">${o}</g>`}
+C.HOOKS.planUnder.push(sitImPlan);// unter den Bauteilen
+/* Fang auf Parzellengrenze und Grenzpunkte im Grundriss EG (zum Vermassen der Grenzabstände) */
+C.HOOKS.snapPts.push((p,tol)=>{if(C.viewMode!=='plan'||!C.M||C.M.cur!==grundLv())return[];const g=G(),P=g.parz||[];if(!g.o||P.length<3)return[];const out=[];
+ for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if(Math.hypot(a[0]-p[0],a[1]-p[1])<tol*3)out.push(a.slice());const v=[b[0]-a[0],b[1]-a[1]],L2=v[0]*v[0]+v[1]*v[1];if(L2<1e-9)continue;
+  const t=((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/L2;if(t<=0||t>=1)continue;const f=[a[0]+v[0]*t,a[1]+v[1]*t];if(Math.hypot(f[0]-p[0],f[1]-p[1])<tol)out.push(f)}
+ return out});
 C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
 C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
 C.TOOLS.push(['kote','Kote','K','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();

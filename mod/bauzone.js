@@ -159,7 +159,7 @@ const kurz=n=>String(n).replace(/\s*\((orientierend)\)/i,' (orientierend)').repl
 H.sitUnter=H.sitUnter||[];
 H.sitUnter.push(({W,LW,Fs})=>zeichnen(W,LW,Fs(1.8),'sit'));
 const grundLv=()=>{const L=C.M.levels.slice().sort((a,b)=>a.z-b.z);return(L.find(l=>Math.abs(l.z)<0.01)||L.find(l=>l.z+l.h>0.05)||L[0]||{}).id};
-H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(lv!==grundLv())return'';return zeichnen(C.W2S,C.lw,Math.max(8,C.T(1.8)),'pl',true)});
+H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(lv!==grundLv())return'';return zeichnen(C.W2S,C.lw,Math.max(8,C.T(1.8)),'pl',!!C.inVP&&C.scale<100)});// Christian 22.12.2026: beim Zeichnen im Grundriss dieselben Angaben wie in der Situation (Planblatt: Grenzabstand nur im Baugesuchsplan ab 1:100, nicht im Werkplan)
 
 /* ================= Prüfung ================= */
 H.checks.push(()=>{const out=[];try{const g=G();if(!g.npl||!g.o)return out;const Hh=C.GEL.footHull();if(Hh.length<3)return out;
