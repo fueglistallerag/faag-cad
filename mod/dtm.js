@@ -139,8 +139,8 @@ function hoehenlinien(lv){if(C.viewMode!=='plan'||lv!==grundLv())return'';const 
  const H=GEL().footHull(),IN=C.huelleIn?q=>C.huelleIn(q):null,key=t.key+'|'+H.map(q=>q.join(',')).join(';')+(C.zoomhoehe?'|'+C.zoomhoehe.fuesse().length+':'+C.VER:'')/* mod:zoomhoehe */;
  if(!HLC||HLC.key!==key){const seg=[],lab=[];let z0=1e9,z1=-1e9;for(const q of P){z0=Math.min(z0,q[2]);z1=Math.max(z1,q[2])}
   const inH=q=>IN?IN(q):(H.length>2&&inPoly(q,H));
-  for(let L=Math.ceil(z0);L<=z1;L+=1){let best=null;for(const [i,j,kk] of t.T){const q=[P[i],P[j],P[kk]],c=[];for(const [a,b] of [[0,1],[1,2],[2,0]]){const A=q[a],B=q[b];if((A[2]<L)!==(B[2]<L)){const s=(L-A[2])/(B[2]-A[2]);c.push([A[0]+(B[0]-A[0])*s,A[1]+(B[1]-A[1])*s])}}
-    if(c.length!==2)continue;for(const [c0,c1] of (C.zhClip?C.zhClip(c[0],c[1]):[c])){/* mod:zoomhoehe an Fassaden abschneiden */const m=[(c0[0]+c1[0])/2,(c0[1]+c1[1])/2];if(!C.zhClip&&inH(m))continue;seg.push([c0,c1,L%5===0]);const l=Math.hypot(c1[0]-c0[0],c1[1]-c0[1]);if(!best||l>best.l)best={l,m,L}}}
+  for(let L=Math.ceil(z0);L<=z1;L+=1){let best=null;for(const l of GEL().hlKetten(t,L))for(let ii=0;ii<l.length-1;ii++){const c=[l[ii],l[ii+1]];/* verkettet und gerundet wie in der Situation */
+    for(const [c0,c1] of (C.zhClip?C.zhClip(c[0],c[1]):[c])){/* mod:zoomhoehe an Fassaden abschneiden */const m=[(c0[0]+c1[0])/2,(c0[1]+c1[1])/2];if(!C.zhClip&&inH(m))continue;seg.push([c0,c1,L%5===0]);const l=Math.hypot(c1[0]-c0[0],c1[1]-c0[1]);if(!best||l>best.l)best={l,m,L}}}
    if(best)lab.push(best)}
   HLC={key,seg,lab}}
  const W=C.W2S,fx=v=>v.toFixed(1);let d='',d5='';for(const [a,b,f] of HLC.seg){const A=W(a),B=W(b),s=`M${fx(A[0])} ${fx(A[1])}L${fx(B[0])} ${fx(B[1])}`;if(f)d5+=s;else d+=s}

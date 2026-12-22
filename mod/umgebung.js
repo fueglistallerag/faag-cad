@@ -6,7 +6,7 @@
 //  · Nachbargebäude: Grundriss aus swissBUILDINGS3D bzw. Gebäude der Landeskarte, Höhe aus den Attributen, sonst GWR
 //    (ch.bfs.gebaeude_wohnungs_register: Geschosse × 3 m); ohne Grundriss ein Quadrat aus der Gebäudefläche des GWR → g.geb
 //  · Strassen (swissTLM3D, Achse mit Breite aus der Objektart) → g.strL {p,b}
-//  · Geländemodell swissALTI3D über profile.json (Raster ca. 3 m, höchstens 41 × 41) → g.tp.gew + g.dtm (auto) →
+//  · Geländemodell swissALTI3D über profile.json (Raster 2 m, höchstens 71 × 71) → g.tp.gew + g.dtm (auto) →
 //    Höhenlinien in der Situation, Terrain in Schnitt/Fassade/3D, Koten an den Gebäudeecken (mod:geometer).
 // Beim Laden der echten Parzelle setzt es das Gebäude mittig ins Baufeld, wenn es über der Grenze oder zu nah liegt (Rückgängig).
 // Im Vorschaufenster von claude.ai sperrt der Browser geo.admin.ch → Hinweis mit Link auf die GitHub-Fassung.
@@ -79,8 +79,10 @@ async function avLaden(env){const out={parz:[],geb:[],teil:[],txt:[],gp:[],lnr:{
  const qs=new Set();
  for(const f of (jr&&jr.features)||[]){const a=f.properties||{};for(const R of polys(f.geometry)){const P=loc(R);if(P.length<3)continue;if(area(P)<0)P.reverse();out.parz.push({poly:P,nr:String(a.Nummer||'').trim(),egrid:String(a.EGRIS_EGRID||'').trim(),fl:+a.Flaeche||null,src:'AV'})}}
  for(const f of (jl&&jl.features)||[]){const a=f.properties||{};if(a.Art!=='Gebaeude')continue;if(a.Qualitaet)qs.add(a.Qualitaet);for(const R of polys(f.geometry)){const P=loc(R);if(P.length<3||Math.abs(area(P))<2)continue;if(area(P)<0)P.reverse();out.geb.push({poly:P,h:null,src:'AV Bodenbedeckung',egid:a.GWR_EGID||''})}}
- for(const f of (js&&js.features)||[])for(const L of lin(f.geometry)){const P=L.map(c=>toLoc([+c[0],+c[1]]));if(P.length>1)out.teil.push({p:P,art:'teil'})}
- for(const f of (jo&&jo.features)||[]){const a=(f.properties||{}).Art;if(!/Unterstand|unterirdisches_Gebaeude/.test(a||''))continue;for(const R of polys(f.geometry)){const P=loc(R);if(P.length>2)out.teil.push({p:P.concat([P[0]]),art:/unterirdisch/.test(a)?'u':'s'})}}
+/* übrige Bodenbedeckung wie im Plan für das Grundbuch (Christian 22.12.2026: «Der Pool wird in CAD nicht angezeigt»): Grenzen fein, Wasserbecken (Pool) hellblau */
+ for(const f of (jl&&jl.features)||[]){const a=(f.properties||{}).Art||'';if(a==='Gebaeude')continue;for(const R of polys(f.geometry)){const P=loc(R);if(P.length>2&&Math.abs(area(P))>=0.5)out.teil.push({p:P.concat([P[0]]),art:a==='Wasserbecken'?'wb':'bb',a})}}
+ for(const f of (js&&js.features)||[]){const a=(f.properties||{}).Art||'';if(/Mast|Antenne/.test(a))continue;for(const L of lin(f.geometry)){const P=L.map(c=>toLoc([+c[0],+c[1]]));if(P.length>1)out.teil.push({p:P,art:/Treppe/.test(a)?'tr':/Mauer/.test(a)?'ml':/Hochspannung|Leitung/.test(a)?'hs':'teil',a})}}
+ for(const f of (jo&&jo.features)||[]){const a=(f.properties||{}).Art||'';const k=/unterirdisch/.test(a)?'u':/Unterstand/.test(a)?'s':/Mauer/.test(a)?'m':/Treppe/.test(a)?'tr':/Sockel|Bruecke|Passerelle|Uferverbauung|Rampe/.test(a)?'bb':null;if(!k)continue;for(const R of polys(f.geometry)){const P=loc(R);if(P.length>2)out.teil.push({p:P.concat([P[0]]),art:k,a})}}
  out.q=[...qs].join(', ');return out}
 async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die Lage setzen – Adresse unter Georeferenz (Kopfzeile «LV95») eintragen.';C.say(t);return t}
  if(ST.busy)return'Umgebung wird schon geladen …';ST.busy=true;ST.msg='Lade Umgebung bei geo.admin.ch …';ST.lauf++;const lauf=ST.lauf;ST.key=lageKey();if(!opt.still)C.say(ST.msg);props();
@@ -113,7 +115,7 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  for(const r of res(js,'ch.swisstopo.swisstlm3d-strassen')){const a=attr(r),b=breite(a);if(!b)continue;for(const l of lines(r.geometry)){const P=l.map(q=>toLoc([+q[0],+q[1]])).filter(q=>isFinite(q[0]));if(P.length>1)str.push({p:P,b,name:String(a.name??a.strassenname??'').trim(),auto:true})}}
  // 4) Geländemodell swissALTI3D (nur wenn noch kein eigenes DTM/Geometer-Terrain da ist)
  let dtm=null;const eigen=(g.tp.gew||[]).length&&!(g.dtm&&g.dtm.auto);
- if(!eigen){const b=box(RAND_DTM),n=Math.max(15,Math.min(41,Math.ceil(Math.max(b[2]-b[0],b[3]-b[1])/3)+1)),rows=[];for(let j=0;j<n;j++){const y=b[1]+(b[3]-b[1])*j/(n-1);rows.push([toLV([b[0],y]),toLV([b[2],y])])}
+ if(!eigen){const b=box(RAND_DTM),n=Math.max(15,Math.min(71,Math.ceil(Math.max(b[2]-b[0],b[3]-b[1])/2)+1))/* Raster 2 m = Auflösung swissALTI3D DTM2 (vorher 3 m: eckige Höhenlinien) */,rows=[];for(let j=0;j<n;j++){const y=b[1]+(b[3]-b[1])*j/(n-1);rows.push([toLV([b[0],y]),toLV([b[2],y])])}
   const out=await pool(rows,6,async(r)=>{const geom=JSON.stringify({type:'LineString',coordinates:[r[0].map(v=>+v.toFixed(2)),r[1].map(v=>+v.toFixed(2))]});anz++;
    let j;try{j=await getJ(`${API}/profile.json?geom=${encodeURIComponent(geom)}&sr=2056&nb_points=${n}&distinct_points=true`)}catch(e){fehl++;return null}
    return Array.isArray(j)?j:null});
@@ -170,8 +172,12 @@ function refPruefen(own){const g=G(),P=(g.tp&&g.tp.gew)||[];if(P.length<3)return
  g.ref=z;g.refOk=false;if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);C.commit();return t}
 /* ---------- 3D: Nachbargebäude als Körper, Strassen als Band auf dem Gelände ---------- */
 let UG=null;
-function build3(){const T=C.THREE,sc=C.scene;if(UG){sc.remove(UG);UG.traverse(o=>{if(o.geometry)o.geometry.dispose()});UG=null}
- const g=G(),B=g.geb||[],S=g.strL||[];if(!B.length&&!S.length)return;const tz=p=>{const z=C.GEL.tShow?C.GEL.tShow(p):null;return z==null?C.GEL.tMass(p):z};/* auf dem gezeichneten Gelände (Christian 22.12.2026) */UG=new T.Group();UG.name='umgebung';
+function build3(){const T=C.THREE,sc=C.scene;const g=G(),B=g.geb||[],S=g.strL||[];
+ /* unverändert (Nachbarn, Strassen, Gelände gleich) → bestehende 3D-Gruppe behalten: Zeichnen darf nie ruckeln (Christian 22.12.2026) */
+ let k='';try{const tk=['neu','gew','urs'].map(x=>(g.tp[x]||[]).length?C.GEL.tinOf(x).key:'').join('|');k=JSON.stringify([B.length,B.map(b=>b.poly&&b.poly[0]).slice(0,40),B.map(b=>b.h).join(','),S.length,S[0]&&S[0].p&&S[0].p[0],g.ref,g.rot,g.mass,tk])}catch(e){k=''}
+ if(UG&&k&&UG.userData.k===k&&UG.parent===sc)return;
+ if(UG){sc.remove(UG);UG.traverse(o=>{if(o.geometry)o.geometry.dispose()});UG=null}
+ if(!B.length&&!S.length)return;const tz=p=>{const z=C.GEL.tShow?C.GEL.tShow(p):null;return z==null?C.GEL.tMass(p):z};/* auf dem gezeichneten Gelände (Christian 22.12.2026) */UG=new T.Group();UG.name='umgebung';UG.userData.k=k;
  if(B.length){const pos=[],ln=[],push=(a)=>pos.push(a.x,a.y,a.z);
   for(const b of B){const P=b.poly;if(!P||P.length<3||(C.umwelt&&C.umwelt.deckt(P)))continue;/* mod:umwelt3d echtes Haus statt Klotz */const z0=Math.min(...P.map(tz))-0.05,z1=z0+0.05+(+b.h||7);
    for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],A0=C.T3(a[0],a[1],z0),A1=C.T3(a[0],a[1],z1),C0=C.T3(c[0],c[1],z0),C1=C.T3(c[0],c[1],z1);push(A0);push(C0);push(C1);push(A0);push(C1);push(A1);ln.push(A1.x,A1.y,A1.z,C1.x,C1.y,C1.z,A0.x,A0.y,A0.z,A1.x,A1.y,A1.z)}

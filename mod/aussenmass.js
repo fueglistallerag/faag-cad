@@ -110,10 +110,16 @@ function applyWl(E,v){const w=C.findAny(E.id);if(!w)return;C.joints();const k=E.
  C.say('Wandlänge '+MN[E.mode]+' '+fm(v)+' m: '+msg+'. Fest: '+sideName(E.mi?I.a:I.b,E.mi?I.b:I.a)+'. Ctrl+Z holt zurück.')}
 function applySeg(E,v){const P=E.mi?E.B:E.A,Q=E.mi?E.A:E.B,away=nrm(sub(P,Q)),cur=dist(E.A,E.B),dd=v-cur;if(Math.abs(dd)<1e-5)return;
  const lv=C.M.cur,u=nrm(sub(E.B,E.A));C.joints();
+ /* Mass Haus–Grenze (Christian 22.12.2026: «kann zwar ein Mass eingeben, es übernimmt es aber nicht»): die Grenze bleibt immer fest,
+    das ganze Haus verschiebt sich längs des Masses (wie der Grenzabstand in der Situation), egal welche Seite der Pin zeigt */
+ const site=C.GEL&&C.GEL.aufGrenze;if(site){const gP=site(P),gQ=site(Q),wP=wallAtPt(P,u,lv),wQ=wallAtPt(Q,u,lv);
+  if((gP&&!gQ&&wQ)||(gQ&&!gP&&wP)){const Gr=gP&&!gQ?P:Q,Hs=Gr===P?Q:P,dir=nrm(sub(Hs,Gr));C.GEL.gebSchieben(mul(dir,v-cur));C.commit();
+   const nm={parz:'Parzellengrenze',nb:'Nachbarparzelle',geb:'Nachbargebäude',av:'Objekt der Vermessung'}[gP&&!gQ?gP:gQ];
+   C.say('Mass '+fm(v)+' m: das Haus ist verschoben, die '+nm+' bleibt fest. Ctrl+Z holt zurück.');return}}
  const op=E.noOpen?null:openAtPt(P,u,lv);
  if(op){const nt=op.o.t+dd*dot(away,op.I.u),f=C.fitOpening(op.w,nt,op.o.w,op.o);if(f.err||Math.abs(f.t-nt)>0.001){C.say((f.err||'So viel Platz hat es nicht')+' – '+C.on(op.o)+' bleibt.');return}
   op.o.t=r4(f.t);C.commit();C.say('Mass '+fm(v)+' m: '+C.on(op.o)+' verschoben, die andere Seite bleibt fest.');return}
- const W=wallAtPt(P,u,lv);if(!W){if((E.key==='rx'||E.key==='ry')&&C.edApply)return C.edApply(E.key,v);/* Raum ohne Wände: wie bisher */C.say('Kein Wandbezug am Masspunkt – nichts verschoben.');return}
+ const W=wallAtPt(P,u,lv);if(!W){if((E.key==='rx'||E.key==='ry')&&C.edApply)return C.edApply(E.key,v);/* Raum ohne Wände: wie bisher */C.say('Nicht übernommen: am beweglichen Ende liegt keine Wand und keine Grenze. Mit F die andere Seite bewegen.');if(C.meldung)C.meldung('Mass nicht übernommen: am beweglichen Ende liegt keine Wand.');return}
  moveWall(W.w,dd*dot(away,W.I.n));C.refitRooms=true;C.commit();
  C.say('Mass '+fm(v)+' m: Wand '+W.w.id+' verschoben ('+sideName(P,Q)+'), '+sideName(Q,P)+' bleibt fest. Ctrl+Z holt zurück.')}
 
@@ -197,4 +203,4 @@ H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
 // Auswahl gewechselt → Eingabe schliessen
 H.refresh.push(()=>{if(ED&&ED.art==='wl'&&C.sel!==ED.id)close();else if(ED&&ED.sel&&C.sel!==ED.sel)close()});
 
-C.aussenmass={get ED(){return ED},faceSeg,outSide,wlSeg,wlVal,wallAtPt,wallAtEnd,pickEnd,flip,close};
+C.aussenmass={get ED(){return ED},apply,faceSeg,outSide,wlSeg,wlVal,wallAtPt,wallAtEnd,pickEnd,flip,close};
