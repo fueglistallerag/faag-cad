@@ -25,6 +25,36 @@ const FR=[
 // Fassadenlinie hinausragen → OK FB EG höchstens mittleres massgebendes Terrain an der Fassadenlinie + 0.80 m. Die BNO kann Abgrabungen
 // anders regeln (§ 23 Abs. 2), das prüft der Benutzer. Provisorisch (g.refProv) steht überall dabei, bis «Bestätigen».
 const UGMASS=0.80;
+/* Eigene Fragen des Büros (Christian 22.12.2026: «Wenn ich noch eine Frage habe und ich finde doch, die muss ergänzt werden, dann soll die
+   überall dann vorkommen»): liegen in BAUZENTRO unter den Bürovorgaben (Schlüssel startfragen, BZ_SERVER.buero, Brücke buero.sichern),
+   ohne BAUZENTRO im Browser. Die Antworten bleiben je Projekt in M.start.a['b_'+id]. Eigene Fragen lösen im CAD nichts aus, sie halten fest. */
+const LKEY='bzcad-startfragen-buero';
+let EIG=null,EV=0,NEU=false,WEG=null;
+const bruecke=()=>{const b=window.BZ_BRUECKE||(C.bauzentro);return b&&b.buero&&window.BZ_SERVER?b.buero:null};
+function eigene(){if(EIG)return EIG;try{const w=window.BZ_SERVER&&window.BZ_SERVER.buero&&window.BZ_SERVER.buero.startfragen;if(w&&w.wert&&Array.isArray(w.wert.fragen)){EIG=w.wert.fragen;EV=w.version||0;return EIG}}catch(e){}
+ if(!bruecke()){try{const j=JSON.parse(localStorage.getItem(LKEY)||'null');if(j&&Array.isArray(j.fragen)){EIG=j.fragen;return EIG}}catch(e){}}
+ EIG=[];return EIG}
+async function eigeneSichern(L,neu){const b=bruecke();
+ if(!b){EIG=L;try{localStorage.setItem(LKEY,JSON.stringify({fragen:L}))}catch(e){}return'im Browser gespeichert (ohne BAUZENTRO)'}
+ try{const st=await b.sichern('startfragen',{fragen:L},EV);EV=st.version;EIG=L;return'für das ganze Büro gespeichert'}
+ catch(e){if(e&&e.status===409&&e.aktuell){const akt=(e.aktuell.wert&&e.aktuell.wert.fragen)||[];EV=e.aktuell.version||0;
+   const M2=neu?akt.filter(f=>f.id!==neu.id).concat([neu]):L.filter(f=>akt.some(x=>x.id===f.id));// neu anfügen bzw. entfernen auf dem neuesten Stand
+   try{const st=await b.sichern('startfragen',{fragen:M2},EV);EV=st.version;EIG=M2;return'für das ganze Büro gespeichert (zusammen mit einer Änderung von '+(e.aktuell.von||'jemand anderem')+')'}catch(e2){EIG=akt;return'nicht gespeichert: '+((e2&&e2.message)||'BAUZENTRO antwortet nicht')}}
+  return'nicht gespeichert: '+((e&&e.message)||'BAUZENTRO antwortet nicht')}}
+function eigeneZeilen(){const L=eigene();return L.map(f=>{const k='b_'+f.id,v=A[k];
+ return`<div class="sfr sfe"><label>${esc(f.frage)} <button type="button" class="sfx" data-sfweg="${esc(f.id)}" title="Frage für alle Projekte entfernen">${WEG===f.id?'wirklich entfernen?':'×'}</button></label><div>`+
+  (f.art==='wahl'?f.optionen.map((o,i)=>`<button type="button" data-sfe="${esc(f.id)}" data-i="${i}" class="${v===o?'on':''}">${esc(o)}</button>`).join(''):`<input class="sftxt" data-sft="${esc(f.id)}" value="${esc(v||'')}" placeholder="Antwort">`)+`</div></div>`}).join('')+
+ (NEU?`<div class="sfneu"><b>Frage fürs ganze Büro</b><input id="sfNF" placeholder="z. B. Lift gewünscht?"><input id="sfNA" placeholder="Antworten mit Komma, z. B. ja, nein (leer = Text eintippen)"><div><button type="button" class="pri" data-sfneu="ok">Für alle Projekte speichern</button><button type="button" data-sfneu="zu">Abbrechen</button></div></div>`:
+  `<div class="sfplus"><button type="button" data-sfneu="auf">+ Frage fürs ganze Büro ergänzen</button></div>`)}
+function texteLesen(){document.querySelectorAll('#sfP [data-sft]').forEach(i=>{const v=i.value.trim();A['b_'+i.dataset.sft]=v||undefined})}
+async function neuSpeichern(){const f=($('#sfNF')||{}).value||'',o=(($('#sfNA')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const frage=f.replace(/\s+/g,' ').trim();if(!frage){C.say('Bitte zuerst die Frage eintippen.');return}
+ if(o.length===1){C.say('Zum Anklicken braucht es mindestens zwei Antworten (mit Komma getrennt), oder das Feld leer lassen.');return}
+ const id=(frage.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'frage')+'-'+Date.now().toString(36).slice(-4);
+ const neu={id,frage:frage.slice(0,200),art:o.length?'wahl':'text',optionen:o.slice(0,10)};texteLesen();
+ const L=eigene().concat([neu]);NEU=false;const m=await eigeneSichern(L,neu);draw();C.say('Frage «'+neu.frage+'» '+m+'.')}
+async function wegSpeichern(id){texteLesen();const L=eigene().filter(f=>f.id!==id);WEG=null;const m=await eigeneSichern(L,null);draw();C.say('Frage entfernt, '+m+'. Antworten in bestehenden Projekten bleiben gespeichert.')}
+const offeneEigene=()=>{const a=(C.M&&C.M.start&&C.M.start.a)||{};return eigene().filter(f=>a['b_'+f.id]==null)};
 let OPEN=false,A={},AUTO=false;
 const leer=()=>{const M=C.M;return !!M&&!(M.walls||[]).length&&!(M.rooms||[]).length&&!(M.stairs||[]).length};
 function bekannt(){const o=[],g=C.GEL&&C.GEL.G&&C.GEL.G(),pk=(C.pkGet&&C.pkGet())||{},M=C.M;
@@ -49,15 +79,19 @@ function draw(){let P=$('#sfP');if(!OPEN){if(P)P.remove();return}const host=$('#
  const B=bekannt(),L=leer();
  P.innerHTML=`<div class="sfk"><b>Startfragen</b><span>Antippen, was zutrifft. Alles überspringbar, später unter Grundlagen › «Startfragen».</span></div>`+
   koteZeile()+FR.map(([k,t,opt])=>`<div class="sfr"><label>${esc(t)}</label><div>${opt.map(([v,l])=>`<button type="button" data-sf="${k}:${v}" class="${A[k]===v?'on':''}">${esc(l)}</button>`).join('')}</div></div>`).join('')+
+  eigeneZeilen()+
   (B.length?`<div class="sfb"><label>Schon bekannt</label><div>${B.map(([a,b])=>`<span><i>${esc(a)}</i> ${esc(b)}</span>`).join('')}</div></div>`:'')+
   (L?'':`<p class="sfh">Es ist schon etwas gezeichnet: Geschosse und Dach bleiben, wie sie sind. Die Antworten gelten als Vorgabe für Neues.</p>`)+
   `<div class="sff"><button type="button" class="pri" data-sfok="1">Übernehmen</button><button type="button" data-sfzu="1">Später</button></div>`}
 function klick(e){const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sfe){const f=eigene().find(x=>x.id===b.dataset.sfe);if(f){texteLesen();const k='b_'+f.id,o=f.optionen[+b.dataset.i];A[k]=A[k]===o?undefined:o;draw()}return}
+ if(b.dataset.sfneu){texteLesen();if(b.dataset.sfneu==='auf'){NEU=true;draw();setTimeout(()=>{const i=$('#sfNF');if(i)i.focus()},0)}else if(b.dataset.sfneu==='zu'){NEU=false;draw()}else neuSpeichern();return}
+ if(b.dataset.sfweg){if(WEG===b.dataset.sfweg)wegSpeichern(WEG);else{texteLesen();WEG=b.dataset.sfweg;draw()}return}
  if(b.dataset.sf){const [k,v]=b.dataset.sf.split(':');A[k]=A[k]===v?undefined:v;if(k==='dach'&&v==='flach'&&A.oben==='dg')A.oben=undefined;draw();if(k==='eg'&&v==='wert')setTimeout(()=>{const i=$('#sfEg');if(i)i.focus()},0);return}
  if(b.dataset.sfbest){C.say(bestaetigen());draw();return}
  if(b.dataset.sfzu){schliessen();C.say('Startfragen später unter Grundlagen › «Startfragen».');return}
  if(b.dataset.sfok)C.say(anwenden())}
-function oeffnen(auto){AUTO=auto===true;const M=C.M;A=Object.assign({},(M&&M.start&&M.start.a)||{});OPEN=true;draw()}
+function oeffnen(auto){AUTO=auto===true;NEU=false;WEG=null;const M=C.M;A=Object.assign({},(M&&M.start&&M.start.a)||{});OPEN=true;draw()}
 function schliessen(){OPEN=false;draw();const M=C.M;if(M&&!M.start){M.start={a:{},spaeter:true}}}
 // Geschosse für ein leeres Projekt: EG bleibt, darüber og Vollgeschosse und Attika/DG, darunter UG
 function geschosse(a){const M=C.M,eg=M.levels.find(l=>Math.abs(l.z)<1e-6)||M.levels[0];if(!eg)return'';const h=eg.h||2.8,L=[];
@@ -72,12 +106,13 @@ function kote(a,done){const g=C.GEL.G();if(!a.eg)return;
  if(a.eg==='wert'){const i=$('#sfEg'),v=i?parseFloat(String(i.value).replace(',','.')):NaN;if(isFinite(v)&&v>200&&v<4700){g.ref=Math.round(v*100)/100;g.refHand=true;g.refOk=true;g.refProv=false;done.push('±0.00 = '+g.ref.toFixed(2)+' m ü. M.')}else{a.eg='offen'}}
  if(a.eg==='ug'){const u=egAusUG();if(u){g.ref=u.z;g.refHand=true;g.refProv=true;done.push('±0.00 aus UG: '+u.z.toFixed(2)+' m ü. M. (provisorisch, bitte bestätigen)')}else a.eg='offen'}
  if(a.eg==='offen'){g.refProv=true;g.refHand=false;done.push('±0.00 provisorisch aus dem Terrain'+(g.o?' ('+(+g.ref).toFixed(2)+')':'')+', später bestätigen')}}
-function anwenden(){const M=C.M;if(!M)return'';const a={};for(const k in A)if(A[k]!=null)a[k]=A[k];const L=leer(),done=[],nicht=[];kote(a,done);
+function anwenden(){const M=C.M;if(!M)return'';if(OPEN)texteLesen();const a={};for(const k in A)if(A[k]!=null)a[k]=A[k];const L=leer(),done=[],nicht=[];kote(a,done);
  M.start={a,am:new Date().toISOString().slice(0,10)};
  if(a.art){if(L){M.pv=a.art==='umbau'?'bestand':'neu';done.push(a.art==='umbau'?'Umbau: zuerst Bestand zeichnen, dann «Bestand abschliessen»':'Neubau')}else nicht.push('Phase')}
  if(a.dach){if(L||!M.roof||M.roof.auto!==false){if(L){M.roof=Object.assign({},M.roof||{},{typ:a.dach});done.push({flach:'Flachdach',sattel:'Satteldach',walm:'Walmdach',pult:'Pultdach'}[a.dach])}else nicht.push('Dach')}}
  if(a.og!=null||a.oben||a.ug){if(L){const t=geschosse(a);if(t)done.push('Geschosse '+t+(a.ug==='tg'?' (Decke über TG 35 cm)':''))}else nicht.push('Geschosse')}
  if(a.bau){if(a.bau==='holz'){const k=holzTyp();if(k){C.wtype=k;done.push('Wände: Holzbau')}else done.push('Holzbau vorgemerkt (kein Holz-Wandtyp im Katalog)')}else{C.wtype='AW36';done.push('Wände: Massivbau')}}
+ {const n=eigene().filter(f=>a['b_'+f.id]!=null).length;if(n)done.push(n+(n===1?' eigene Frage':' eigene Fragen')+' beantwortet')}
  if(a.hz)done.push('Heizung vorgemerkt: '+{wpl:'Wärmepumpe Luft',wps:'Erdsonde',fw:'Fernwärme',holz:'Holz / Pellets',andere:'andere'}[a.hz]);
  OPEN=false;draw();C.commit();try{C.renderPlan();C.renderProps&&C.renderProps()}catch(e){}
  return'Startfragen übernommen'+(done.length?': '+done.join(' · '):'')+'.'+(nicht.length?' Nicht geändert, weil schon gezeichnet: '+nicht.join(', ')+' (von Hand anpassen).':'')}
@@ -98,6 +133,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #sfP .sfb span{display:inline-block;background:#f3f4f6;border-radius:6px;padding:2px 6px;margin:2px 4px 2px 0;font-size:12px}#sfP .sfb i{color:#6b7280;font-style:normal}
 #sfP .sfin{flex-basis:100%;font-size:12px;color:#374151;margin:4px 0}#sfP .sfin input{width:100px;padding:2px 4px;border:1px solid #cfd5dd;border-radius:4px}#sfP .sfin button{border:1px solid #1f5fbf;color:#1f5fbf;background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer;margin-left:6px}
 #sfP .sfh{color:#92400e;background:#fffbeb;border-radius:6px;padding:6px 8px;font-size:12px;margin:8px 0 0}
+#sfP .sfr button.sfx{border:0;background:none;color:#9ca3af;cursor:pointer;font-size:11px;padding:0 2px;margin:0}#sfP .sfr button.sfx:hover{color:#b91c1c}
+#sfP .sftxt{width:100%;padding:3px 6px;border:1px solid #cfd5dd;border-radius:6px;font-size:12px}
+#sfP .sfplus button{border:0;background:none;color:#1f5fbf;cursor:pointer;padding:6px 0 0;font-size:12px}
+#sfP .sfneu{margin-top:10px;padding:8px;border:1px dashed #9fb7e0;border-radius:8px;display:grid;gap:6px}#sfP .sfneu input{padding:4px 6px;border:1px solid #cfd5dd;border-radius:6px;font-size:12px}#sfP .sfneu button{border:1px solid #cfd5dd;background:#fff;border-radius:6px;padding:4px 10px;margin-right:6px;cursor:pointer}#sfP .sfneu .pri{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
 #sfP .sff{display:flex;gap:8px;margin-top:10px}#sfP .sff button{border:1px solid #cfd5dd;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}#sfP .sff .pri{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
 </style>`);
-C.startfragen={bestaetigen,egAusUG,oeffnen,schliessen,anwenden,get offen(){return OPEN},get antworten(){return A}};
+C.startfragen={bestaetigen,egAusUG,oeffnen,schliessen,anwenden,eigene,offeneEigene,get offen(){return OPEN},get antworten(){return A}};
