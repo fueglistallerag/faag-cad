@@ -2142,7 +2142,7 @@ Object.defineProperty(window.CAD,'VROT',{get:()=>VROT,set:x=>{VROT=+x||0},config
 setTimeout(start,window.BZ_SERVER?20000:1500);// Sicherheitsnetz, falls eine Erweiterung nicht lädt; im BAUZENTRO kommen die Dateien über den Server und brauchen beim ersten Mal länger (mod:bzserver), ein Ladefehler startet gleich (onerror unten)
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
-<script type="module" src="mod/index.js?v=20261222-0815" onerror="window.CAD&&window.CAD.start()"></script>
+<script type="module" src="mod/index.js?v=20261222-0900" onerror="window.CAD&&window.CAD.start()"></script>
 <script type="module">window.CAD&&window.CAD.start()</script>
 </body>
 </html>
