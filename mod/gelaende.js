@@ -194,8 +194,19 @@ function hlKetten(t,L){const k=t.key+'|'+L;let c=HLK.get(k);if(c&&c.t===t)return
  const used=new Uint8Array(S.length),out=[];
  for(let i=0;i<S.length;i++){if(used[i])continue;used[i]=1;const l=[S[i][0],S[i][1]];
   for(const tail of [true,false])for(;;){const end=tail?l[l.length-1]:l[0],nx=(ad.get(K(end))||[]).find(([j])=>!used[j]);if(!nx)break;used[nx[0]]=1;const p=S[nx[0]][1-nx[1]];if(tail)l.push(p);else l.unshift(p)}
-  out.push(glatt(l))}
+  out.push(aufHoehe(glatt(l),t,L,l))}
  if(HLK.size>400)HLK.clear();HLK.set(k,{t,l:out});return out}
+/* gerundete Linie zurück auf die echte Höhe: jeden Punkt längs des Gefälles verschieben, bis das Gelände dort genau L hat
+   (Christian 22.12.2026: genau auf 0.1 m; die Rundung darf die Höhe nicht verschieben). Wo das nicht gelingt (Kante, Rand), bleibt der lineare Schnitt. */
+function aufHoehe(l,t,L,roh){let kind=null;for(const [k,v] of TINC)if(v===t)kind=k;if(!kind)return l;const e=0.05;
+ /* gelingt es nicht: nächster Punkt auf dem linearen Schnitt (der liegt exakt auf L) */const zurueck=q=>{if(!roh||roh.length<2)return q;let b=null,bd=1e9;for(let i=0;i<roh.length-1;i++){const f=segFoot(q,roh[i],roh[i+1]),d=len(sub(q,f));if(d<bd){bd=d;b=f}}return b||q};
+ return l.map(q0=>{const q=q0;let p=q;const ok=(()=>{for(let it=0;it<4;it++){const h=hAt(kind,p);if(h==null)return null;const d=h-L;if(Math.abs(d)<0.05)return p;/* 5 cm Spielraum: die Linie bleibt rund und weicht höchstens 5 cm von der Höhe ab */const hx=hAt(kind,[p[0]+e,p[1]]),hy=hAt(kind,[p[0],p[1]+e]);if(hx==null||hy==null)return null;
+  const gx=(hx-h)/e,gy=(hy-h)/e,g2=gx*gx+gy*gy;if(g2<1e-6)return null;const np=[p[0]-d*gx/g2,p[1]-d*gy/g2];if(Math.hypot(np[0]-q[0],np[1]-q[1])>1.5)return null;p=np}const h=hAt(kind,p);return h!=null&&Math.abs(h-L)<0.06?p:null})();return ok||zurueck(q)})}
+/* Quelle der Höhen (Christian 22.12.2026: genau auf 0.1 m; Coordinator: Quelle anzeigen, Geometer hat Vorrang) */
+function hQuelle(g){const d=g.dtm;if(!g.tp.gew.length&&!g.tp.urs.length)return'';
+ const t=d&&d.auto?'swissALTI3D von swisstopo, Raster 2 m, Werte auf 0.1 m gerundet; Genauigkeit laut swisstopo ±0.3 m (LiDAR) bis ±0.5 m (1σ). Für 0.1 m echte Genauigkeit: Höhenpunkte vom Geometer laden (Register Gelände › Geometer-Daten), sie haben dann Vorrang.'
+  :d?('eigene Daten: '+d.name+(d.am?' ('+d.am+')':'')+'. Sie haben Vorrang, swissALTI3D wird nicht geladen.'):'eingegebene Höhenpunkte (Geometer oder von Hand). Sie haben Vorrang, swissALTI3D wird nicht geladen.';
+ return`<p class="sub" data-hquelle="1" style="font-size:11px;color:#667">Quelle der Höhen: ${C.esc(t)}</p>`}
 function glatt(l){if(l.length<3)return l;const zu=Math.abs(l[0][0]-l[l.length-1][0])<1e-3&&Math.abs(l[0][1]-l[l.length-1][1])<1e-3;let p=zu?l.slice(0,-1):l;
  /* zuerst gleitendes Mittel über 5 Punkte: nimmt die Treppen aus der 10-cm-Rundung der Höhenwerte (Verschiebung < 0.5 m) */
  for(let it=0;it<2;it++){const n=p.length,q=p.map((v,i)=>{if(!zu&&(i<2||i>n-3))return v;let x=0,y=0;for(let k=-2;k<=2;k++){const w=p[(i+k+n)%n];x+=w[0];y+=w[1]}return[x/5,y/5]});p=q}
@@ -406,7 +417,7 @@ async function alti(){const g=G();if(!g.o||g.parz.length<3)return C.say('swissAL
  C.say('swissALTI3D: frage '+pts.length+' Höhen bei geo.admin.ch ab …');const got=[];
  try{for(const q of pts){const E=toLV(q),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),5000);const r=await fetch(`https://api3.geo.admin.ch/rest/services/height?easting=${E[0].toFixed(2)}&northing=${E[1].toFixed(2)}&sr=2056`,{signal:ac.signal});clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const h=parseFloat(j.height);if(!isFinite(h))throw new Error('keine Höhe');got.push([q[0],q[1],h])}}
  catch(e){C.say('swissALTI3D ist von hier aus nicht erreichbar ('+(e.name==='AbortError'?'Zeitüberschreitung':e.message||'gesperrt')+'). Höhen bitte im Situationsplan anklicken oder als Tabelle (E N H) einfügen.');return}
- g.tp.gew=got;C.commit();C.say(got.length+' Höhen aus swissALTI3D als gewachsenes Terrain (heute) übernommen. Das ursprünglich gewachsene Terrain (Geometer) bitte separat einfügen.')}
+ g.tp.gew=got;{const zs=got.map(q=>q[2]);g.dtm={name:'swissALTI3D (geo.admin.ch)',fmt:'Punkte',kind:'gew',n0:got.length,n:got.length,zr:[Math.min(...zs),Math.max(...zs)],sys:'LV95',am:new Date().toISOString().slice(0,10),auto:true}}C.commit();C.say(got.length+' Höhen aus swissALTI3D als gewachsenes Terrain (heute) übernommen. Das ursprünglich gewachsene Terrain (Geometer) bitte separat einfügen.')}
 
 /* ---------- mod:umgebung Grenzabstand: Messart, ausblenden, Rechtsklick ---------- */
 const GAM={kurz:'kürzestes Mass',fass:'an der Fassade gemessen',ecke:'an der Gebäudeecke gemessen'};
@@ -452,7 +463,7 @@ function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z)
   `<div class="btns">${HAND.map(k=>btn('m:'+k,SM[k],MODE===k)).join('')}</div>`+
   `<textarea data-gk="lvtxt" rows="3" style="width:100%;font-size:12px" placeholder="LV95-Koordinaten oder Tabelle einfügen&#10;2668164.30 1251134.35 [Höhe]"></textarea><div class="btns">${btn('lvparz','Als Parzelle')}${btn('lvh:gew','Als Höhen gewachsen')}${btn('lvh:urs','Als Höhen ursprünglich')}${btn('lvh:neu','Als Höhen neu')}${g.parz.length?'':btn('rect','Parzelle um Gebäude')}</div>`+
   `<div class="btns"><label class="ib" style="cursor:pointer">AV-DXF einlesen<input id="geldxf" type="file" accept=".dxf" style="display:none"></label>${btn('alti','Höhen aus swissALTI3D')}</div></details>`}
- h+=`<p class="sub" style="margin-top:10px"><b>Gelände</b> ${['gew','urs','neu'].map(k=>g.tp[k].length+' '+(k==='gew'?'gewachsen':k==='urs'?'ursprünglich':'neu')).join(' · ')}</p>`+
+ h+=`<p class="sub" style="margin-top:10px"><b>Gelände</b> ${['gew','urs','neu'].map(k=>g.tp[k].length+' '+(k==='gew'?'gewachsen':k==='urs'?'ursprünglich':'neu')).join(' · ')}</p>`+hQuelle(g)+
   row('±0.00 = OK FB EG',`<input data-gk="ref" type="number" step="0.01" value="${f2(g.ref+Z0())}">`)+row('Massgebend',sel('mass',g.mass,[['gew','gewachsen (heute)'],['urs','ursprünglich (Geometer)']]))+row('Höhenlinien alle',sel('cstep',g.cstep||1,[[.5,'0.50 m'],[1,'1.00 m'],[2,'2.00 m'],[5,'5.00 m']]))+row('Zufahrt Breite',`<input data-gk="zufB" type="number" step="0.1" value="${g.zufB||3}">`);
  h+=`<p class="sub" style="margin-top:10px"><b>Bau- und Nutzungsordnung</b></p>`+row('Gemeinde',sel('gem',b.gem,[['','– eigene Werte –'],...Object.entries(BNO).map(([k,v])=>[k,v.g+' · '+v.s.slice(0,28)])]))+(gm?row('Zone',sel('zone',b.zone,[['','– wählen –'],...zs.map(([k,v])=>[k,k+' '+v.n])])):'')+
   row('Grenzabst. klein',`<input data-gk="gak" type="number" step="0.5" value="${b.gak}">`)+row('Grenzabst. gross',`<input data-gk="gag" type="number" step="0.5" value="${b.gag}">`)+row('Strassenabstand',`<input data-gk="str" type="number" step="0.5" value="${b.str}">`)+

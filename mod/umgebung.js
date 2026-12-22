@@ -6,7 +6,7 @@
 //  · Nachbargebäude: Grundriss aus swissBUILDINGS3D bzw. Gebäude der Landeskarte, Höhe aus den Attributen, sonst GWR
 //    (ch.bfs.gebaeude_wohnungs_register: Geschosse × 3 m); ohne Grundriss ein Quadrat aus der Gebäudefläche des GWR → g.geb
 //  · Strassen (swissTLM3D, Achse mit Breite aus der Objektart) → g.strL {p,b}
-//  · Geländemodell swissALTI3D über profile.json (Raster 2 m, höchstens 71 × 71) → g.tp.gew + g.dtm (auto) →
+//  · Geländemodell swissALTI3D über profile.json (Zellmitten des 2-m-Rasters, höchstens 91 × 91) → g.tp.gew + g.dtm (auto) →
 //    Höhenlinien in der Situation, Terrain in Schnitt/Fassade/3D, Koten an den Gebäudeecken (mod:geometer).
 // Beim Laden der echten Parzelle setzt es das Gebäude mittig ins Baufeld, wenn es über der Grenze oder zu nah liegt (Rückgängig).
 // Im Vorschaufenster von claude.ai sperrt der Browser geo.admin.ch → Hinweis mit Link auf die GitHub-Fassung.
@@ -115,11 +115,17 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  for(const r of res(js,'ch.swisstopo.swisstlm3d-strassen')){const a=attr(r),b=breite(a);if(!b)continue;for(const l of lines(r.geometry)){const P=l.map(q=>toLoc([+q[0],+q[1]])).filter(q=>isFinite(q[0]));if(P.length>1)str.push({p:P,b,name:String(a.name??a.strassenname??'').trim(),auto:true})}}
  // 4) Geländemodell swissALTI3D (nur wenn noch kein eigenes DTM/Geometer-Terrain da ist)
  let dtm=null;const eigen=(g.tp.gew||[]).length&&!(g.dtm&&g.dtm.auto);
- if(!eigen){const b=box(RAND_DTM),n=Math.max(15,Math.min(71,Math.ceil(Math.max(b[2]-b[0],b[3]-b[1])/2)+1))/* Raster 2 m = Auflösung swissALTI3D DTM2 (vorher 3 m: eckige Höhenlinien) */,rows=[];for(let j=0;j<n;j++){const y=b[1]+(b[3]-b[1])*j/(n-1);rows.push([toLV([b[0],y]),toLV([b[2],y])])}
-  const out=await pool(rows,6,async(r)=>{const geom=JSON.stringify({type:'LineString',coordinates:[r[0].map(v=>+v.toFixed(2)),r[1].map(v=>+v.toFixed(2))]});anz++;
+ if(!eigen){/* swissALTI3D liefert über geo.admin.ch Zellen von 2 × 2 m (Zelle ab gerader LV95-Koordinate, Wert auf 0.1 m gerundet).
+   Abgefragt wird genau in den Zellmitten (ungerade Koordinaten) und der Wert dort hingesetzt: so stimmt das Gelände an jeder Zelle
+   mit swisstopo überein (Christian 22.12.2026: «0,1 Meter wäre super»). Vorher lagen die Abfragepunkte irgendwo in der Zelle → bis 0.3 m daneben. */
+  const b=box(RAND_DTM),C4=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(toLV),mi=v=>Math.floor((v-1)/2)*2+1,ma=v=>Math.ceil((v-1)/2)*2+1;
+  let E0=mi(Math.min(...C4.map(q=>q[0]))),E1=ma(Math.max(...C4.map(q=>q[0]))),N0=mi(Math.min(...C4.map(q=>q[1]))),N1=ma(Math.max(...C4.map(q=>q[1])));
+  const kap=v=>Math.min(v,180);/* höchstens 91 × 91 Zellen (180 m) */{const m=(E0+E1)/2;E0=mi(m-kap(E1-E0)/2);E1=E0+Math.round(kap(E1-E0)/2)*2}{const m=(N0+N1)/2;N0=mi(m-kap(N1-N0)/2);N1=N0+Math.round(kap(N1-N0)/2)*2}
+  const n=Math.round((E1-E0)/2)+1,rows=[];for(let y=N0;y<=N1;y+=2)rows.push([[E0,y],[E1,y]]);
+  const out=await pool(rows,6,async(r)=>{const geom=JSON.stringify({type:'LineString',coordinates:[r[0],r[1]]});anz++;
    let j;try{j=await getJ(`${API}/profile.json?geom=${encodeURIComponent(geom)}&sr=2056&nb_points=${n}&distinct_points=true`)}catch(e){fehl++;return null}
    return Array.isArray(j)?j:null});
-  const P=[];out.forEach(a=>(a||[]).forEach(o=>{const al=o.alts||{},z=parseFloat(al.DTM2??al.COMB??al.DTM25??o.height),E=+o.easting,N=+o.northing;if(isFinite(z)&&isFinite(E)&&isFinite(N)&&z>-100&&z<5000)P.push([...toLoc([E,N]),z])}));
+  const P=[];out.forEach(a=>(a||[]).forEach(o=>{const al=o.alts||{},z=parseFloat(al.COMB??al.DTM2??al.DTM25??o.height),E=Math.floor(+o.easting/2)*2+1,N=Math.floor(+o.northing/2)*2+1;if(isFinite(z)&&isFinite(E)&&isFinite(N)&&z>-100&&z<5000)P.push([...toLoc([E,N]),z])}));
   if(P.length>=9){// Raster leicht entzerren (regelmässige Gitter sind für die Triangulation entartet), ±1 mm
    dtm=P.map((q,i)=>[+(q[0]+((i*7919)%97/97-.5)*.002).toFixed(3),+(q[1]+((i*104729)%89/89-.5)*.002).toFixed(3),+q[2].toFixed(2)])}}
  if(lauf!==ST.lauf){ST.busy=false;return''}
