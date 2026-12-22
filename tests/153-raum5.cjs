@@ -21,7 +21,7 @@ try{
  const S=async(x,y)=>p.evaluate(([x,y])=>{const r=CAD.svg.getBoundingClientRect(),q=CAD.W2S([x,y]);return[r.left+q[0],r.top+q[1]]},[x,y]);
  const klick=async q=>{await p.mouse.move(...await S(...q),{steps:5});await W(80);await p.mouse.click(...await S(...q));await W(180)};
  const tipp=async t=>{const mm=t.match(/^@(-?[\d.]+),(-?[\d.]+)$/);if(mm){const dx=+mm[1],dy=+mm[2];let an=Math.atan2(dy,dx)*180/Math.PI;if(an<0)an+=360;t='@'+Math.hypot(dx,dy).toFixed(6)+'<'+an.toFixed(9)}const n=await p.evaluate(()=>CAD.M.walls.length);await p.fill('#cmd',t);await p.press('#cmd','Enter');await p.waitForFunction(n=>CAD.M.walls.length>n,n,{timeout:5000});await W(150)};
- const fertig=async()=>{await p.keyboard.press('Escape');await W(80);await p.keyboard.press('Escape');await W(80);await p.click('[data-t="sel"]');await W(120)};
+ const fertig=async()=>{await p.keyboard.press('Escape');await W(80);await p.keyboard.press('Escape');await W(80);await p.waehlen();await W(120)};
  const typ=async t=>{if(await p.$('[data-wt="'+t+'"]')){await p.click('[data-wt="'+t+'"]');await W(100)}};
  // 1. Aussenwände: Süd, Ost per Klick, schräge Nordwand getippt, West zurück zum Anfang
  await p.click('[data-t="wall"]');await W(150);await typ('AW36');

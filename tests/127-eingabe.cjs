@@ -59,7 +59,7 @@ try{
  ok(near(await ev(id=>{const z=CAD.findAny(id);return Math.hypot(z.pts[1][0]-z.pts[0][0],z.pts[1][1]-z.pts[0][1])},kid),10.56),'Eigenschaften: «1056cm» → 10.56 m');
  await reset();
  /* ---------- Einheit cm über Datei › Einstellungen ---------- */
- await p.click('#dmenu');await W(150);await p.click('[data-dm="einst"]');await W(200);
+ await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');await p.evaluate(()=>{if(CAD.grundlagen&&CAD.grundlagen.offen)CAD.grundlagen.schliessen()});/* mod:menue7 Feld Grundlagen (öffnet mit dem Register) zu */await W(200);
  ok(await ev(()=>!!document.querySelector('#einstDlg [data-egeh]')),'Einstellungen: Masseinheit');
  await p.selectOption('#einstDlg [data-egeh]','cm');await W(100);ok(await ev(()=>CAD.einheit()==='cm'),'Einheit jetzt cm');
  await ev(()=>{document.querySelector('#einstDlg').style.display='none'});

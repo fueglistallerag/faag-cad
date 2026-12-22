@@ -37,7 +37,7 @@ const FX=f=>path.join(__dirname,'fixtures',f);
  ok(await ev(()=>[...document.querySelectorAll('#svg text[data-tx$=":name"]')].map(t=>t.textContent).includes('Büro')),'Stempel «Büro» im Plan');
  await p.screenshot({path:'/tmp/unterlage2-ergebnis.png'});
  // Schnellkorrektur «Stimmt so» an Wohnen
- const wo=R.find(r=>r.n==='Wohnen');await p.click('[data-t="sel"]');await p.waitForTimeout(150);
+ const wo=R.find(r=>r.n==='Wohnen');await p.waehlen();await p.waitForTimeout(150);
  {const s=await ev(id=>{const r=CAD.M.rooms.find(x=>x.id===id),b=CAD.bbox(r.poly),q=CAD.svg.getBoundingClientRect();for(let i=1;i<10;i++)for(let j=1;j<10;j++){const c=CAD.W2S([b[0]+(b[2]-b[0])*i/10,b[1]+(b[3]-b[1])*j/10]),x=q.left+c[0],y=q.top+c[1],e=document.elementFromPoint(x,y),h=e&&e.closest('[data-id]');if(h&&h.dataset.id===id)return[x,y]}return null},wo.id);
   if(s){await p.mouse.click(s[0],s[1]);await p.waitForTimeout(250)}}
  ok(await ev(()=>CAD.sel)===wo.id,'Raum Wohnen angeklickt');

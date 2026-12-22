@@ -40,6 +40,11 @@ async function oeffnen(opts={}){
   for(const m of ['press','down','type']){const o=kb[m].bind(kb);kb[m]=async(k,...a)=>{const r=await o(k,...a);if(m==='type'?/[a-z]/i.test(k):/^[a-z]$/i.test(k))offen=true;return r}}
   for(const m of ['evaluate','waitForFunction','waitForTimeout','screenshot','click','dblclick','fill','hover','evaluateHandle']){const o=p[m].bind(p);p[m]=async(...a)=>{await lauf();return o(...a)}}
   for(const m of ['move','click','dblclick','down','up','wheel']){const o=p.mouse[m].bind(p.mouse);p.mouse[m]=async(...a)=>{await lauf();return o(...a)}}}
+ // mod:menue7 – kein Knopf «Wählen» mehr (Christian 21.12.2026): wie ein Mensch das aktive Werkzeug nochmals anklicken, sonst Esc
+ p.waehlen=async()=>{const t=await p.evaluate(()=>{const C=window.CAD;if(!C||C.tool==='sel')return null;return document.querySelector(`#rb .tool[data-t="${CSS.escape(C.tool)}"]`)?C.tool:''});
+  if(t===null)return;if(t){await p.click(`#rb .tool[data-t="${t}"]`);return}await p.evaluate(()=>{const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur()});await p.keyboard.press('Escape')};
+ // mod:menue7 – Werkzeug (neu) beginnen: ist es schon aktiv, beendet der erste Klick es (Christian 21.12.2026), der zweite beginnt neu
+ p.werkzeug=async(t,q)=>{q=q||`[data-t="${t}"]`;if(await p.evaluate(t=>window.CAD&&CAD.tool===t,t)){await p.click(q);await p.waitForTimeout(60)}await p.click(q)};
  const zu=async()=>{await b.close();s.close()};
  return {b,p,errs,zu,url};
 }

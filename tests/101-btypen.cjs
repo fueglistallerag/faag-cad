@@ -1,5 +1,5 @@
 // mod:btypen – Bauteiltypen-Dialog (Register-Reihe statt Kacheln, Liste ohne Überlappung, Schichtbild je Typ),
-// Rolle Administrator/Zeichner unter Datei › Einstellungen, Bürostandards ohne Grundregeln, «Grundriss-Vorschläge» entfernt
+// Rolle Administrator/Zeichner (mod:menue7: Befehl, im Büro aus BAUZENTRO), Bürostandards im Register Grundlagen, Bürostandards ohne Grundregeln, «Grundriss-Vorschläge» entfernt
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1500,height:900}});const fail=[];
 const ok=(c,m)=>{if(!c){fail.push(m);console.log('FEHLER',m)}else console.log('ok',m)};const ev=f=>p.evaluate(f);
@@ -31,11 +31,9 @@ try{
  ok(await p.isVisible('#tyDlg [data-ta="buero"]')&&await p.isVisible('#tyDlg [data-ta="exp"]'),'Administrator: Bürovorgabe speichern und Export sichtbar');
  await p.click('#tyDlg [data-ta="zu"]');
 
- // 2) Rolle Zeichner über Datei › Einstellungen
- await p.click('#dmenu');await p.waitForSelector('#dmenuL [data-bset="rolle:zeichner"]',{state:'visible'});
- ok(/im Büro kommt die Rolle aus BAUZENTRO/i.test(await p.textContent('#dmenuL')),'Hinweis: Rolle kommt aus BAUZENTRO');
- await p.screenshot({path:'/tmp/cadtest-btypen-menu.png',clip:{x:0,y:0,width:520,height:820}});
- await p.click('#dmenuL [data-bset="rolle:zeichner"]');await p.waitForTimeout(200);
+ // 2) Rolle Zeichner (mod:menue7: nicht mehr im Datei-Menü, im Büro aus BAUZENTRO; zum Ausprobieren per Befehl)
+ await p.fill('#cmd','rolle zeichner');await p.press('#cmd','Enter');await p.waitForTimeout(300);
+ ok(/im Büro kommt die Rolle aus BAUZENTRO/i.test(await p.textContent('#ans')),'Hinweis: Rolle kommt aus BAUZENTRO');
  ok(await ev(()=>CAD.rolle==='zeichner'&&localStorage.getItem('bzcad-rolle')==='zeichner'&&document.body.classList.contains('rolle-zeichner')),'Rolle Zeichner gesetzt');
  await p.click('.rbb[title^="Bauteiltypen"]');await p.waitForTimeout(250);
  ok(await p.locator('#tyDlg [data-ta="buero"]').count()===0,'Zeichner: «Als Bürovorgabe speichern» ausgeblendet');
@@ -45,7 +43,7 @@ try{
  await p.locator('#tyDlg').screenshot({path:'/tmp/cadtest-btypen-3.png'});
  await p.click('#tyDlg [data-ta="zu"]');
  // Bürostandards: nur lesen
- await p.click('#dmenu');await p.click('#dmenuL [data-bset="sk"]');await p.waitForTimeout(250);ok(await p.isVisible('#kiSk'),'Bürostandards aus Datei › Einstellungen');
+ await p.click('[data-rbk="x:Grundlagen/Bürostandards"]');await p.waitForTimeout(250);ok(await p.isVisible('#kiSk'),'Bürostandards aus Register Grundlagen › Büro');
  r=await ev(()=>({ro:!!document.querySelector('#kiSk [data-skro]'),dis:document.querySelector('#kiSkT').disabled&&document.querySelector('#kiSkX').disabled,imp:!!document.querySelector('#kiSkI'),neu:!!document.querySelector('#kiSk [data-sk="+"]'),
   t:[...document.querySelectorAll('#kiSk .kisl li span')].map(e=>e.textContent),grund:document.querySelector('#kiSk .kigrund').textContent}));
  ok(r.ro&&r.dis&&!r.imp&&!r.neu,'Zeichner: Bürostandards nur lesend');
@@ -54,7 +52,7 @@ try{
  await p.screenshot({path:'/tmp/cadtest-btypen-4.png'});
  await p.click('#kiSkC');
  // zurück auf Administrator
- await p.click('#dmenu');await p.click('#dmenuL [data-bset="rolle:admin"]');await p.waitForTimeout(200);
+ await p.fill('#cmd','rolle admin');await p.press('#cmd','Enter');await p.waitForTimeout(300);
  ok(await ev(()=>CAD.rolle==='admin'&&!document.body.classList.contains('rolle-zeichner')),'zurück auf Administrator');
 
  // 3) «Vorschläge» nicht mehr sichtbar

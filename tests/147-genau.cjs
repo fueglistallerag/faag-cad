@@ -18,7 +18,7 @@ try{
  const waehle=async id=>{const w=await G(id);await p.keyboard.press('Escape');await W(80);const q=[w.a[0]*.7+w.b[0]*.3,w.a[1]*.7+w.b[1]*.3];await p.mouse.click(...await S(...q));await W(200);return p.evaluate(()=>CAD.sel)};// nicht in der Mitte: dort liegt das Längenmass zum Antippen
  const wand=async(x,y,q)=>neu(async()=>{await p.click('[data-t="wall"]');await W(150);await p.mouse.click(...await S(x,y));await W(150);
   const n=await p.evaluate(()=>CAD.M.walls.length);await p.fill('#cmd',q);await p.press('#cmd','Enter');await p.waitForFunction(n=>CAD.M.walls.length>n,n,{timeout:5000});
-  await W(100);await p.keyboard.press('Escape');await W(80);await p.keyboard.press('Escape');await W(80);await p.click('[data-t="sel"]');await W(120)});
+  await W(100);await p.keyboard.press('Escape');await W(80);await p.keyboard.press('Escape');await W(80);await p.waehlen();await W(120)});
  // freie Fläche östlich vom Beispielhaus
  const e=await p.evaluate(()=>CAD.extents(CAD.M.cur));const X0=e[2]+3,Y0=e[1]+1;
  await p.evaluate(([x,y])=>{CAD.pv.cx=x+3;CAD.pv.cy=y+3;CAD.pv.s=60;CAD.renderPlan()},[X0,Y0]);await W(200);

@@ -176,6 +176,8 @@ header .pjst.warn{color:var(--rot);font-weight:600}header .pjst.ok:before{conten
 .rbmenu small{display:block;color:var(--leise);font-size:11px}
 .rbmenu hr,#rbctx hr{border:0;border-top:1px solid #eef1f4;margin:4px 2px}
 .rbmenu h5,#rbctx h5{margin:4px 10px 2px;font-size:11px;color:var(--leise);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+#dmenuL .dmsub{display:none;position:absolute;left:100%;top:auto;margin:-36px 0 0 2px;background:#fff;border:1px solid #d5dbe2;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.12);min-width:280px;max-width:420px;padding:4px}/* mod:menue7 */
+#dmenuL .dmzul:hover+.dmsub,#dmenuL .dmsub:hover,#dmenuL.zulon .dmsub{display:block}#dmenuL .dmsub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dmenuL{min-width:200px}
 .rbmenu label{display:flex;gap:6px;align-items:center;padding:5px 10px;font-size:12px;color:var(--leise);cursor:pointer}
 #rbctx .rot{color:var(--rot)}#rbctx .frage{padding:6px 10px;font-size:12.5px}
 #rbren{position:fixed;z-index:71;border:2px solid var(--akzent);border-radius:5px;padding:2px 5px;font:inherit;font-size:12px;background:#fff}
@@ -197,7 +199,7 @@ header .pjname{flex:0 0 auto}header #hdrv{flex:1 1 0;min-width:0}header .pjst{fl
 @media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)!important}#view{grid-column:1!important}}
 </style>`);
 const rb=document.createElement('div');rb.id='rb';
-rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div></div><div class="rbw"><div class="rbsel"><div><button type="button" class="tool rbb" data-t="sel" title="Wählen (V)">${svgI('<path d="M5 3l14 8-6 2-3 6z"/>')}<span>Wählen</span></button></div></div><div id="rbps" style="display:contents"></div></div>`;
+rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div></div><div class="rbw"><div id="rbps" style="display:contents"></div></div>`;// mod:menue7 kein Knopf «Wählen» mehr (Christian 21.12.2026): Esc oder erneuter Klick auf das aktive Werkzeug
 $('header').after(rb);// vor #tools: so trifft '[data-t=…]' zuerst den sichtbaren Knopf der Leiste
 let TAB=0;try{const t=+localStorage.getItem('bzcad-rbtab');if(t>=0&&t<TABS.length)TAB=t}catch(e){}
 function setTab(i){TAB=i;try{localStorage.setItem('bzcad-rbtab',String(i))}catch(e){}rb.querySelectorAll('[data-rbtab]').forEach(b=>{const on=+b.dataset.rbtab===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rb.querySelectorAll('.rbp').forEach(p=>p.classList.toggle('on',+p.dataset.rbp===i));eng();requestAnimationFrame(eng)}
@@ -261,6 +263,7 @@ function syncOn(){rb.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.to
 rb.addEventListener('click',e=>{const tb=e.target.closest('[data-rbtab]');if(tb){setTab(+tb.dataset.rbtab);return}
  const b=e.target.closest('button');if(!b||!rb.contains(b))return;
  if(b.dataset.pb){pbRun(b);return}
+ if(b.dataset.t&&b.dataset.t!=='sel'&&b.dataset.t===C.tool){C.setTool('sel');C.say('Werkzeug beendet – zurück zur Auswahl.');return}// mod:menue7 erneuter Klick = beenden
  if(b.dataset.t){const o=document.querySelector(`#tools .tool[data-t="${CSS.escape(b.dataset.t)}"]`);if(o)o.click();else C.setTool(b.dataset.t);return}
  if(b.dataset.rbx!=null){const f=PX[+b.dataset.rbx];if(f)f();setTimeout(render,0)}});
 // Werkzeug per Taste gewählt: Register mit dem Werkzeug zeigen
@@ -295,36 +298,46 @@ function storeCur(){const id=pid(),P=pk();let ok=true;try{localStorage.setItem('
  while(L.length>8){const x=L.pop();try{localStorage.removeItem('bzcad-projekt-'+x.id)}catch(e){}}try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){ok=false}return ok}
 function speichern(){C.save();const ok=storeCur();C.save();VER0=-1;checkSaved();
  if(!ok||!PJ.ok){C.say('Speichern im Browser ging nicht (Speicher voll). Bitte Datei › Speichern unter.');return false}
- if(PJ.auch)speichernUnter();else C.say('Gespeichert im Browser ('+zeit(Date.now())+'). Als Datei: Datei › Speichern unter.');return true}
+ if(PJ.handle){const nm=PJ.file;inHandle(PJ.handle,dateiText()).then(()=>{PJ.fileVer=C.VER;head();C.say('Gespeichert im Browser und in '+nm+' ('+zeit(Date.now())+').')}).catch(()=>{PJ.handle=null;C.say('In die Datei '+nm+' ging nicht mehr – Datei › Speichern unter.')});return true}// mod:menue7
+ C.say('Gespeichert im Browser ('+zeit(Date.now())+'). Als Datei: Datei › Speichern unter.');return true}
 function fname(){const P=pk();return ((P.projnr&&P.projnr!=='000'?P.projnr+'_':'')+(P.projekt||'projekt')).replace(/[^\wäöüÄÖÜ.-]+/g,'_').replace(/_+/g,'_').slice(0,60)+'.bzcad'}
-async function speichernUnter(){storeCur();const d=C.team&&C.team.fileData?C.team.fileData():{format:'bzcad',version:1,gespeichert:new Date().toISOString(),model:JSON.parse(C.snap())};
- d.name=pk().projekt||'';const nm=fname();if(await C.dl(nm,JSON.stringify(d),'application/json')){PJ.file=nm;PJ.fileVer=C.VER;storeCur();head();C.say('Projektdatei gespeichert: '+nm+'. Öffnen mit Datei › Öffnen.');return nm}return null}
+function dateiText(){const d=C.team&&C.team.fileData?C.team.fileData():{format:'bzcad',version:1,gespeichert:new Date().toISOString(),model:JSON.parse(C.snap())};d.name=pk().projekt||'';return JSON.stringify(d)}
+// mod:menue7 – «Speichern unter» fragt nach dem Ort: showSaveFilePicker (Chrome/Edge am Rechner), sonst eigener Dialog für den Dateinamen und Download
+async function inHandle(h,txt){const w=await h.createWritable();await w.write(new Blob([txt],{type:'application/json'}));await w.close()}
+async function speichernUnter(){storeCur();const txt=dateiText();let nm=fname();
+ if(typeof window.showSaveFilePicker==='function'){try{const h=await window.showSaveFilePicker({suggestedName:nm,types:[{description:'BAUZENTRO-CAD-Projekt',accept:{'application/json':['.bzcad']}}]});
+   await inHandle(h,txt);PJ.handle=h;nm=h.name||nm;PJ.file=nm;PJ.fileVer=C.VER;storeCur();head();C.say('Projektdatei gespeichert: '+nm+'. Ctrl+S speichert ab jetzt auch in diese Datei.');return nm}
+  catch(e){if(e&&e.name==='AbortError'){C.say('Speichern unter abgebrochen.');return null}/* im Artifact (Rahmen) gesperrt: Dialog unten */}}
+ const n=await C.frage({titel:'Speichern unter',text:'Dateiname der Projektdatei. Der Browser legt sie im Download-Ordner ab (oder fragt nach dem Ort, wenn so eingestellt).',wert:nm,ok:'Speichern'});
+ if(!n){C.say('Speichern unter abgebrochen.');return null}nm=n.trim().replace(/[\\/:*?"<>|]+/g,'_');if(!/\.bzcad$/i.test(nm))nm+='.bzcad';PJ.handle=null;
+ if(await C.dl(nm,txt,'application/json')){PJ.file=nm;PJ.fileVer=C.VER;storeCur();head();C.say('Projektdatei gespeichert: '+nm+'. Öffnen mit Datei › Öffnen.');return nm}return null}
 function oeffnenDatei(f){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const D=d&&d.format==='bzcad'&&d.model?d:d&&d.levels?{format:'bzcad',model:d,verlauf:[]}:null;if(!D)throw new Error('Keine BAUZENTRO-CAD-Datei (.bzcad).');
   if(C.M&&C.M.projId)storeCur();
   if(C.team&&C.team.openData)C.team.openData(D,f.name);else{C.setModel(D.model);C.sel=null;C.hl.clear();C.commit();window.__cad.fitPlan();C.renderPlan();C.say('Projekt geöffnet: '+f.name)}
-  PJ.file=f.name;PJ.fileVer=C.VER;storeCur();VER0=-1;checkSaved()}catch(e){C.say('Datei nicht lesbar: '+e.message)}};r.readAsText(f)}
+  PJ.file=f.name;PJ.handle=null;PJ.fileVer=C.VER;storeCur();VER0=-1;checkSaved()}catch(e){C.say('Datei nicht lesbar: '+e.message)}};r.readAsText(f)}
 $('#rbfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)oeffnenDatei(f)};
 function neu(art){if(C.M&&C.M.projId)storeCur();const s=$('#proj');if(s){s.value=art;s.dispatchEvent(new Event('change'))}else{C.setModel(art==='leer'?C.blank():C.sample());C.commit()}
- C.M.projId='PJ'+Date.now().toString(36);if(art==='leer'){pk().projekt='Neues Projekt';pk().projnr=''}PJ.file=null;PJ.fileVer=null;C.save();VER0=-1;checkSaved();
+ C.M.projId='PJ'+Date.now().toString(36);if(art==='leer'){pk().projekt='Neues Projekt';pk().projnr=''}PJ.file=null;PJ.handle=null;PJ.fileVer=null;C.save();VER0=-1;checkSaved();
  C.say(art==='leer'?'Neues, leeres Projekt. Name und Nummer: oben auf den Projektnamen klicken.':'Beispielhaus geladen.')}
 function zuletzt(id){const s=(()=>{try{return localStorage.getItem('bzcad-projekt-'+id)}catch(e){return null}})();if(!s)return C.say('Dieses Projekt ist nicht mehr im Browser gespeichert.');
- if(C.M&&C.M.projId&&C.M.projId!==id)storeCur();C.setModel(JSON.parse(s));C.sel=null;C.hl.clear();const e=plist().find(x=>x.id===id);PJ.file=e&&e.datei||null;PJ.fileVer=null;C.commit();storeCur();window.__cad.fitPlan();C.renderPlan();if(C.fit3)C.fit3();VER0=-1;checkSaved();C.say('Projekt geöffnet: '+(pk().projekt||id)+'.')}
+ if(C.M&&C.M.projId&&C.M.projId!==id)storeCur();C.setModel(JSON.parse(s));C.sel=null;C.hl.clear();const e=plist().find(x=>x.id===id);PJ.file=e&&e.datei||null;PJ.handle=null;PJ.fileVer=null;C.commit();storeCur();window.__cad.fitPlan();C.renderPlan();if(C.fit3)C.fit3();VER0=-1;checkSaved();C.say('Projekt geöffnet: '+(pk().projekt||id)+'.')}
+// mod:menue7 – Datei nur noch: Neu, Öffnen, Speichern unter, Zuletzt geöffnet (Christian 21.12.2026). Speichern = Ctrl+S (Browser,
+// und in die gewählte Datei, falls «Speichern unter» einen Ort bekommen hat). Projektdaten: Klick auf den Projektnamen; Einstellungen,
+// Bürostandards, Bauteiltypen, Stifte: Register Grundlagen (mod/menue7.js); Logo fest «BAUZENTRO | CAD».
 function menuDatei(){const m=$('#dmenuL');const L=plist();
- m.innerHTML=`<h5>Neu</h5><button data-dm="neu-leer">Leeres Projekt</button><button data-dm="neu-bsp">Beispielhaus</button><hr>
-<button data-dm="open">Öffnen …<small>Projektdatei .bzcad</small></button>
-<button data-dm="save">Speichern<kbd>Ctrl+S</kbd></button>
-<button data-dm="saveas">Speichern unter …<small>Projektdatei .bzcad herunterladen</small></button>
-<label><input type="checkbox" id="dmauch" ${PJ.auch?'checked':''}> Beim Speichern auch Datei herunterladen</label>
-<button data-dm="pk">Projektdaten …<small>aus BAUZENTRO, nur anzeigen</small></button>
-<button data-dm="einst">Einstellungen …<small>angemeldeter Benutzer, Kürzel</small></button>`+// mod:register
- (L.length?`<hr><h5>Zuletzt geöffnet</h5>`+L.map(x=>`<button data-dmz="${esc(x.id)}" title="${esc(x.datei?'Datei '+x.datei:'im Browser')}">${esc(x.name)}${x.nr?' '+esc(x.nr):''}<kbd>${new Date(x.zeit).toLocaleDateString('de-CH')} ${zeit(x.zeit)}</kbd></button>`).join(''):'');
+ m.innerHTML=`<button data-dm="neu-leer" title="Neues, leeres Projekt (das aktuelle bleibt unter «Zuletzt geöffnet»)">Neu</button>
+<button data-dm="open" title="Projektdatei .bzcad öffnen">Öffnen …</button>
+<button data-dm="saveas" title="Projektdatei .bzcad an einem Ort deiner Wahl speichern">Speichern unter …</button>
+<button data-dm="zul" class="dmzul"${L.length?'':' disabled'} title="${L.length?'Zuletzt geöffnete Projekte':'Noch keine Projekte'}">Zuletzt geöffnet<kbd>▸</kbd></button>`+
+ (L.length?`<div class="dmsub" role="menu">`+L.map(x=>`<button data-dmz="${esc(x.id)}" title="${esc(x.datei?'Datei '+x.datei:'im Browser')}"><span>${x.nr?`<b>${esc(x.nr)}</b> `:''}${esc(x.name)}</span><kbd>${new Date(x.zeit).toLocaleDateString('de-CH')} ${zeit(x.zeit)}</kbd></button>`).join('')+'</div>':'');
  const r=$('#dmenu').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';m.classList.add('on')}
 $('#dmenu').onclick=e=>{e.stopPropagation();const m=$('#dmenuL');if(m.classList.contains('on'))m.classList.remove('on');else menuDatei()};
-$('#dmenuL').addEventListener('click',e=>{if(e.target.id==='dmauch'){PJ.auch=e.target.checked;try{localStorage.setItem('bzcad-dateiauch',PJ.auch?'1':'')}catch(_){}return}
- const b=e.target.closest('button');if(!b)return;const m=$('#dmenuL');m.classList.remove('on');const a=b.dataset.dm;
+$('#dmenuL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=$('#dmenuL');
+ if(b.dataset.dm==='zul'){e.stopPropagation();m.classList.toggle('zulon');return}// mod:menue7 Untermenü
+ m.classList.remove('on','zulon');const a=b.dataset.dm;
  if(b.dataset.dmz)return zuletzt(b.dataset.dmz);
- if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter();else if(a==='pk')projektdaten();else if(a==='einst'&&C.einstellungen)C.einstellungen()});// mod:register
-document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('#dmenuL').classList.remove('on');if(!e.target.closest('#rbctx,#rbren'))ctxZu()});
+ if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
+document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('#dmenuL').classList.remove('on','zulon');if(!e.target.closest('#rbctx,#rbren'))ctxZu()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
 function projektdaten(){if(H.pbClick.some(f=>{try{return f('pkd','open',null)}catch(e){return false}}))return;

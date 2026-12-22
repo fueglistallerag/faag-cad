@@ -51,8 +51,8 @@ const xyz=[];for(let x=Math.floor(L.e[0])-24;x<=L.e[2]+34;x+=2)for(let y=Math.fl
 // Import zusätzlich mit einer Mauer (eine Rasterreihe +2 m, ausserhalb der Gebäude): Ausreisser
 const mx0=Math.floor(L.e[0])-10,xyzM=xyz.map(l=>{const v=l.split(' ').map(Number);return v[0]===mx0&&v[1]>=L.e[1]&&v[1]<=L.e[1]+10?v[0].toFixed(2)+' '+v[1].toFixed(2)+' '+(v[2]+2).toFixed(3):l});
 const FX='/tmp/zoomhoehe-dtm.xyz';fs.writeFileSync(FX,'x y z\n'+xyzM.join('\n'));
-const btn=await ev(()=>{const b=[...document.querySelectorAll('button')].find(x=>/^DTM laden$/.test(x.textContent.replace(/­/g,'').trim()));if(!b)return null;b.id=b.id||'dtmknopf';return '#'+b.id});
-const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(btn)]);await fc.setFiles(FX);
+const btn=await ev(()=>{const b=[...document.querySelectorAll('button')].find(x=>/DTM laden$/.test(x.textContent.replace(/­/g,'').trim()));if(!b)return null;b.id=b.id||'dtmknopf';return '#'+b.id});
+await p.click(btn);await p.setInputFiles('#geofile',FX);/* mod:menue7 ein Knopf «Geometer / DTM laden» */
 await p.waitForSelector('#dtmx [data-dtm="ok"]',{timeout:20000});const dt=await ev(()=>document.querySelector('#dtmx').textContent);
 const m=dt.match(/([\d’']+) Punkte auf Gebäuden\/Mauern weggelassen/);ok(!!m&&/Sprünge > 1\.5 m\)/.test(dt),'Vorschau: «… Punkte auf Gebäuden/Mauern weggelassen», Mauer als Sprung erkannt ('+(dt.match(/[\d’']+ Punkte auf Geb[^.]*\./)||[''])[0]+')');
 await p.click('#dtmx [data-dtm="ok"]');await p.waitForTimeout(500);

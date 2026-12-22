@@ -5,12 +5,12 @@ const {oeffnen}=require('./hilfe.cjs');const path=require('path'),fs=require('fs
 try{
 const knopf=async re=>p.evaluate(src=>{const re=new RegExp(src);const b=[...document.querySelectorAll('button')].find(x=>re.test(x.textContent.replace(/­/g,'').trim()));if(!b)return null;b.id=b.id||('k'+Math.random().toString(36).slice(2));return '#'+b.id},re.source);
 /* ---------- 1. LandXML ---------- */
-const dtm=await knopf(/^DTM laden$/);ok(!!dtm,'Knopf «DTM laden»');
-let [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(dtm)]);await fc.setFiles(path.join(__dirname,'fixtures','dgm.xml'));
-await p.waitForSelector('#dtmx [data-dtm="ok"]',{timeout:20000});
-const txt=await p.evaluate(()=>document.querySelector('#dtmx').textContent);console.log(txt.slice(0,300));
+const dtm=await knopf(/DTM laden$/);ok(!!dtm,'Knopf «Geometer / DTM laden»');let fc;/* mod:menue7 ein Knopf, Art wird erkannt */
+await p.click(dtm);await p.setInputFiles('#geofile',path.join(__dirname,'fixtures','dgm.xml'));
+await p.waitForSelector('#geox [data-geo="ok"]',{timeout:20000});/* mod:menue7 LandXML über den Geometer-Import (gleiche Dreiecke) */
+const txt=await p.evaluate(()=>document.querySelector('#geox').textContent);console.log(txt.slice(0,300));
 ok(/LandXML \(121 Punkte, 200 Dreiecke, 1 Bruchkante\)/.test(txt)&&/LV95/.test(txt),'Vorschau: LandXML mit Punkten, Dreiecken, Bruchkante, LV95');
-await p.click('#dtmx [data-dtm="ok"]');await p.waitForTimeout(500);
+await p.click('#geox [data-geo="ok"]');await p.waitForTimeout(500);
 const g=await p.evaluate(()=>{const g=CAD.GEL.G(),t=CAD.GEL.tinOf('gew');return{n:g.tp.gew.length,tri:g.tri&&g.tri.T.length,same:!!(g.tri&&t.T===g.tri.T)}});console.log(JSON.stringify(g));
 ok(g.n===132&&g.tri===200&&g.same,'Dreiecke des Geometers übernommen (200), Terrain daraus');
 const dz=await p.evaluate(()=>{const H=CAD.GEL.footHull(),ys=H.map(q=>q[1]),xs=H.map(q=>q[0]),cx=(Math.min(...xs)+Math.max(...xs))/2;return CAD.GEL.hAt('gew',[cx,Math.max(...ys)+3])-CAD.GEL.hAt('gew',[cx,Math.min(...ys)-3])});
@@ -18,10 +18,10 @@ ok(dz>0.8,'Gefälle: Nord höher als Süd ('+dz.toFixed(2)+' m)');
 await p.click('[data-pb="a:ost"]');await p.waitForTimeout(700);await p.screenshot({path:'/tmp/i2-dgm-ost.png'});
 /* ---------- 2. DWG ohne gültigen Inhalt → klare Meldung ---------- */
 fs.writeFileSync('/tmp/i2-kaputt.dwg','AC1032 kein echter Inhalt');await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
-[fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(await knopf(/^DTM laden$/))]);await fc.setFiles('/tmp/i2-kaputt.dwg');
-await p.waitForFunction(()=>/DXF/.test((document.querySelector('#dtmx .warn')||{}).textContent||''),null,{timeout:60000});
-ok(true,'DWG nicht lesbar: «'+await p.evaluate(()=>document.querySelector('#dtmx .warn').textContent)+'»');
-await p.click('#dtmx [data-dtm="zu"]');
+await p.click(await knopf(/DTM laden$/));await p.setInputFiles('#geofile','/tmp/i2-kaputt.dwg');/* mod:menue7 DWG → Geometer-Import (gleicher DWG-Leser) */
+await p.waitForFunction(()=>/DXF/.test((document.querySelector('#geox .warn')||{}).textContent||''),null,{timeout:60000});
+ok(true,'DWG nicht lesbar: «'+await p.evaluate(()=>document.querySelector('#geox .warn').textContent)+'»');
+await p.click('#geox [data-geo="zu"]');
 /* ---------- 3. Briefkasten aus Herstellerdatei, freistehend ---------- */
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
 await p.mouse.click(300,300);await p.keyboard.press('Escape');

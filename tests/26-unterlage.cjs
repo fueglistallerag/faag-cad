@@ -9,7 +9,7 @@ const scr=async m=>ev(new Function('return (()=>{const s=CAD.W2S('+JSON.stringif
 const W=()=>ev(()=>[CAD.M.walls.length,CAD.M.open.length,CAD.M.rooms.length]);
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 // Werkzeug wählen, Datei über den Knopf laden
-await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);
+await p.werkzeug('unterlage');/* mod:menue7 */await p.waitForTimeout(200);
 if(!await p.isVisible('#ulp'))fail('Feld Unterlage fehlt');
 const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-u="laden"]')]);await fc.setFiles(FX('probe-eg.dxf'));
 await p.waitForSelector('[data-ul] path');const nl=await ev(()=>document.querySelectorAll('#ulp [data-lay]').length);if(nl<5)fail('Layer fehlen '+nl);
@@ -52,7 +52,7 @@ await ulMenu(p,'Sperren');if(!await ev(()=>UNTERLAGE.cur().lock))fail('Sperren')
 // Fang beim Wandzeichnen auf DXF-Endpunkte
 await p.click('[data-t="wall"]');{const q=sg[0];const qq=await ev(()=>{const u=UNTERLAGE.cur(),P=UNTERLAGE.segsOf(u).P;return P[5]});const s=await scr(qq);await p.mouse.click(s[0]+4,s[1]-3);
  const dp=await ev(()=>CAD.drawPts[0]);if(!dp||Math.hypot(dp[0]-qq[0],dp[1]-qq[1])>1e-6)fail('kein Fang auf DXF '+JSON.stringify([dp,qq]));await p.keyboard.press('Escape')}
-await p.click('[data-t="unterlage"]');
+await p.werkzeug('unterlage');/* mod:menue7 */
 // Wände erkennen -> Vorschau -> Übernehmen
 await p.click('[data-u="erk"]');await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.walls.length);
 const d=await ev(()=>({w:UNTERLAGE.det.walls.length,aw:UNTERLAGE.det.walls.filter(w=>w.type.startsWith('AW')).length,o:UNTERLAGE.det.open.length}));
@@ -75,7 +75,7 @@ await p.click('[data-u="weg"]');
 await p.locator('#ul_op').fill('0');await p.waitForTimeout(100);if(await ev(()=>UNTERLAGE.cur().vis))fail('Deckkraft 0 blendet nicht aus');if(await ev(()=>document.querySelectorAll('[data-ul]').length))fail('ausblenden');
 await p.click('[data-u="del"]');if(await ev(()=>UNTERLAGE.UL.EG.length))fail('löschen');
 // Bild auf den Plan ziehen
-await p.selectOption('#proj','leer');await p.waitForTimeout(300);await p.click('[data-t="unterlage"]');
+await p.selectOption('#proj','leer');await p.waitForTimeout(300);await p.werkzeug('unterlage');/* mod:menue7 */
 await ev(async()=>{const b=await (await fetch('/tests/fixtures/probe-eg-100.png')).blob();const dt=new DataTransfer();dt.items.add(new File([b],'probe-eg-100.png',{type:'image/png'}));
  const pl=document.querySelector('#plan'),r=pl.getBoundingClientRect();for(const t of ['dragenter','dragover','drop'])pl.dispatchEvent(new DragEvent(t,{dataTransfer:dt,bubbles:true,cancelable:true,clientX:r.left+400,clientY:r.top+300}))});
 await p.waitForSelector('image[data-ul]');await p.waitForFunction(()=>!document.querySelector('#ul_busy'),null,{timeout:30000});
@@ -91,7 +91,7 @@ await p.screenshot({path:'/tmp/cadtest-unterlage-3.png'});
 await p.click('[data-u="ok"]');await p.waitForTimeout(300);const n2=await W();console.log('Bild übernommen',n2);if(n2[0]<8)fail('Bild übernehmen');
 await p.screenshot({path:'/tmp/cadtest-unterlage-4.png'});
 // PDF mit zwei Seiten: Seite 2 wählen, 1:100, erkennen
-await p.click('[data-u="del"]');await p.selectOption('#proj','leer');await p.waitForTimeout(300);await p.click('[data-t="unterlage"]');
+await p.click('[data-u="del"]');await p.selectOption('#proj','leer');await p.waitForTimeout(300);await p.werkzeug('unterlage');/* mod:menue7 */
 {const [f2]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-u="laden"]')]);await f2.setFiles(FX('probe-plan.pdf'))}
 await p.waitForSelector('#ul_pg',{timeout:20000});await p.evaluate(()=>{window.__det0=UNTERLAGE.det});await p.selectOption('#ul_pg','2');await p.waitForFunction(()=>UNTERLAGE.cur().page===2);
 await p.screenshot({path:'/tmp/cadtest-unterlage-5a.png'});

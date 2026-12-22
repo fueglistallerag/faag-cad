@@ -104,7 +104,7 @@ console.log(JSON.stringify(box),await ev(()=>[CAD.pv.s,CAD.blatt,CAD.viewMode,do
  // Einpassen mit 2 Punkten: zwei Punkte der Unterlage auf zwei Punkte im Modell
  const pdfU=await ev(()=>UNTERLAGE.cur().id),s0pdf=await ev(()=>UNTERLAGE.cur().s);
  await ev(()=>{CAD.pv.s=1.5;CAD.pv.cx=UNTERLAGE.modelBox(UNTERLAGE.cur())[0]+300;CAD.pv.cy=UNTERLAGE.modelBox(UNTERLAGE.cur())[1]+300;CAD.renderPlan()});
- await p.click('[data-t="sel"]');await p.waitForTimeout(150);
+ await p.waehlen();await p.waitForTimeout(150);
  await ulMenu(p,'Einpassen mit 2 Punkten');
  ok(await p.isVisible('#ul3hint')&&/Punkt in der Unterlage/.test(await p.textContent('#ul3hint')),'Einpassen: Hinweis Schritt 1');
  const A1=await ev(()=>{const b=UNTERLAGE.modelBox(UNTERLAGE.cur());return[b[0]+250,b[1]+250]}),B1=[A1[0]+40,A1[1]-30],A2=[A1[0]+100,A1[1]+60],B2=[B1[0]+50,B1[1]+80];

@@ -65,7 +65,7 @@ ok(await ev(()=>/\r\nA_Mauer|A_Wand_Mauerwerk/.test(CAD.exportProfil.dxfText())&
 await p.click('#pk2Ex [data-pk2x="zu"]');
 
 // ---------- c) Stifte, Linienstile, Füllmuster ----------
-await p.click('#dmenu');await p.click('#dmenuL [data-bset="st"]');/* mod:aufr Stifte und Muster unter Datei › Einstellungen: Büro */await p.waitForSelector('#pk2St',{state:'visible'});
+await p.click('[data-rbk="x:Grundlagen/Stifte und Muster"]');await p.evaluate(()=>{if(CAD.grundlagen&&CAD.grundlagen.offen)CAD.grundlagen.schliessen()});/* mod:menue7 Feld Grundlagen (öffnet mit dem Register) zu *//* mod:aufr Stifte und Muster unter Datei › Einstellungen: Büro */await p.waitForSelector('#pk2St',{state:'visible'});
 r=await ev(()=>{const v=(i,j)=>+document.querySelector(`[data-pen="${i}:${j}"]`).value;return{s3_100:v(2,1),s3_50:v(2,2),n:document.querySelectorAll('[data-pen]').length/4}});
 ok(r.s3_100===.25&&r.s3_50===.35&&r.n===9,'Stift 3 = 0.25 (1:100) / 0.35 (1:50), 9 Stifte');
 await p.fill('[data-pen="3:1"]','0.4');await p.press('[data-pen="3:1"]','Tab');await p.waitForTimeout(150);

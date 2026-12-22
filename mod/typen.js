@@ -248,7 +248,7 @@ function drawDlg(){if(!DLG)return;const A=all(),ds=Object.values(A).filter(d=>d.
  const act=document.activeElement&&DLG.contains(document.activeElement)?document.activeElement.dataset.f:null;
  // mod:btypen – Kategorien als Register-Reihe über die ganze Breite, Liste zweizeilig mit Schichtbild; Bürovorgaben nur für die Administration
  const adm=admin(),nC=c=>Object.values(A).filter(x=>x.cat===c).length;
- let h=`<div class="tyh"><b>Bauteiltypen</b>${adm?`<button data-ta="exp" title="Alle Typen als JSON-Datei (Bürovorgaben)">Bürovorgaben exportieren</button><button data-ta="imp">Bürovorgaben importieren …</button><input type="file" accept=".json,application/json" id="tyFile" style="display:none">`:'<span class="tyro" title="Rolle unter Datei › Einstellungen">Bürovorgaben: nur lesen (Rolle Zeichner)</span>'}<button data-ta="zu">Schliessen</button></div><div class="tyc" role="tablist">`+
+ let h=`<div class="tyh"><b>Bauteiltypen</b>${adm?`<button data-ta="exp" title="Alle Typen als JSON-Datei (Bürovorgaben)">Bürovorgaben exportieren</button><button data-ta="imp">Bürovorgaben importieren …</button><input type="file" accept=".json,application/json" id="tyFile" style="display:none">`:'<span class="tyro" title="Rolle aus BAUZENTRO">Bürovorgaben: nur lesen (Rolle Zeichner)</span>'}<button data-ta="zu">Schliessen</button></div><div class="tyc" role="tablist">`+
   Object.entries(CAT).map(([c,n])=>`<button role="tab" data-tc="${c}" class="${c===CCAT?'on':''}">${n}<small>${nC(c)}</small></button>`).join('')+`</div><div class="tyb"><div class="tyl"><svg width="0" height="0" style="position:absolute"><defs>${pdefs('tys_',.7)}</defs></svg>`;
  for(const g of GRS[CCAT]){const gs=ds.filter(x=>x.gr===g);if(!gs.length)continue;h+=`<div class="tyg">${GR[g]}</div>`+gs.map(x=>`<div class="tyi${x.k===CUR?' on':''}" data-tk="${esc(x.k)}" title="${esc(x.kurz+' – '+x.name+' ('+cm1(sumT(x))+' cm)')}">${strip(x)}<b>${esc(x.kurz)}</b><small>${esc(x.name)}</small></div>`).join('')}
  h+=`<div class="tyx"><button data-ta="neu">Neuer Typ</button></div></div><div class="tye">`;
@@ -291,7 +291,7 @@ function onClick(e){const b=e.target.closest('button,[data-tk]');if(!b)return;co
  if(b.dataset.tk){CUR=b.dataset.tk;drawDlg();return}
  const a=b.dataset.ta,la=b.dataset.la;
  if(a==='zu')return closeEd();
- if((a==='exp'||a==='imp'||a==='buero')&&!admin())return C.say('Bürovorgaben ändert nur die Administration (Datei › Einstellungen).');// mod:btypen
+ if((a==='exp'||a==='imp'||a==='buero')&&!admin())return C.say('Bürovorgaben ändert nur die Administration.');// mod:btypen
  if(a==='exp')return exportJSON();
  if(a==='imp'){const f=DLG.querySelector('#tyFile');f.onchange=()=>{const fi=f.files[0];if(fi)fi.text().then(importJSON)};f.click();return}
  if(a==='neu'){const k=newKey(CCAT),g=GRS[CCAT][0];const ly=CCAT==='wand'?[['mauer',.15,'Backstein']]:CCAT==='unter'?[['andere',.025,'Gipskarton']]:[...clone(A12),['beton',.25,'Stahlbeton']];

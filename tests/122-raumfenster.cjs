@@ -38,7 +38,7 @@ try{
  const nR=await ev(()=>CAD.M.rooms.length);
  await ev(id=>{CAD.del(id,true);delete CAD.M.rfOk;/* Stand von vor dieser Funktion */CAD.commit()},rid);
  ok(await ev(n=>CAD.M.rooms.length===n-1,nR),'Raum hart gelöscht (alter Stand: weisse Fläche)');
- await p.click('#dmenu');const [d]=await Promise.all([p.waitForEvent('download'),p.click('#dmenuL [data-dm="saveas"]')]);fs.copyFileSync(await d.path(),'/tmp/rf/alt.bzcad');
+ await ev(()=>{window.showSaveFilePicker=undefined});await p.click('#dmenu');await p.click('#dmenuL [data-dm="saveas"]');/* mod:menue7 Dateiname im eigenen Dialog */const [d]=await Promise.all([p.waitForEvent('download'),p.click('#cfFrage [data-f="ok"]')]);fs.copyFileSync(await d.path(),'/tmp/rf/alt.bzcad');
  await p.click('#dmenu');await p.click('#dmenuL [data-dm="neu-leer"]');await W(300);
  await p.click('#dmenu');const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#dmenuL [data-dm="open"]')]);await fc.setFiles('/tmp/rf/alt.bzcad');await W(800);
  const back=await ev(()=>CAD.M.rooms.filter(r=>r.lv==='OG'&&r.name==='Raum ?').map(r=>Math.abs(CAD.polyArea(r.poly))));

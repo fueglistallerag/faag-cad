@@ -43,9 +43,9 @@ await p.selectOption('#grP select[data-gr="fr"]','1');await W(150);
 ok(await ev(()=>CAD.M.s50.fr===1),'Frostriegel 100 cm');
 await p.screenshot({path:'/tmp/cadtest-grundlagen-1.png'});
 await p.click('#grP [data-grb="x"]');ok(!(await p.$('#grP')),'Feld geschlossen');
-// Import/Export: Türliste
-await p.click('[data-rbk="x:Import/Export/Türliste"]');await W(300);
-ok(await ev(()=>CAD.M.open.filter(o=>o.kind==='tuer').every(o=>o.nr)&&!!document.querySelector('#lsP')),'Import/Export › Türliste: nummeriert und Liste offen');
+// Türliste: links unter «Listen» (mod:menue7, vorher Import/Export)
+await p.click('#pbtree [data-pb="lst:tuer"]');await W(300);
+ok(await ev(()=>CAD.M.open.filter(o=>o.kind==='tuer').every(o=>o.nr)&&!!document.querySelector('#lsP')),'Listen › Türliste: nummeriert und Liste offen');
 await ev(()=>{const x=document.querySelector('#lsP [data-ls="x"]');if(x)x.click()});
 // Projektstart: Parzelle übernommen → Feld öffnet sich einmal, «Übernehmen» bestätigt
 await ev(()=>{CAD.GEL.G().parzQ={nr:'123',gem:'Musterhausen',fl:600};CAD.commit()});await p.waitForSelector('#grP .grstart');

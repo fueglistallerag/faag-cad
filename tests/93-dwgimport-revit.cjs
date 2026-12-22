@@ -50,7 +50,7 @@ if(m.w!==d.w||m.ab<1||m.n<1)fail('Wände übernommen '+JSON.stringify(m));
 if(m.oab<1||m.on<1||m.o<7)fail('Öffnungen übernommen '+JSON.stringify(m));
 if(!m.tu.includes(87)||!m.tu.includes(90))fail('Türbreite im Modell '+m.tu);
 for(const n of ['Wohnen','Küche','Bad'])if(!m.r.includes(n))fail('Raum im Modell fehlt '+n+' '+m.r);
-await p.click('[data-t="sel"]').catch(()=>{});await p.waitForTimeout(300);
+await p.waehlen().catch(()=>{});await p.waitForTimeout(300);
 await p.screenshot({path:'/tmp/cadtest-dwg93-2.png'});
 }catch(e){errs.push(e.message)}
 console.log('errs',errs);await zu()})();

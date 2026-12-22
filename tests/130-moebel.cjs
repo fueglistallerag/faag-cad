@@ -34,7 +34,7 @@ await p.evaluate(()=>CAD.SYMB.pick('ecksofa'));await setzen(2.5,4.1);await p.mou
 ok(e.s==='ecksofa'&&e.ph==='b'&&Math.round(e.rot)===0&&Math.abs(e.p[1]+.9-4.54)<.02,'Ecksofa an der Nordwand ausgerichtet, Bestand '+JSON.stringify([e.rot,e.p,e.ph]));
 // auch direkt in die Liste geschriebene Elemente (Apparate, Importe) bekommen die Phase
 // Ecke links: Spiegeln (Griff ⇋ am gewählten Ecksofa)
-await p.keyboard.press('Escape');await W(100);await p.click('[data-t="sel"]').catch(()=>{});await p.mouse.click(...(await S(e.p[0]-.5,e.p[1]+.5)));await W(250);
+await p.keyboard.press('Escape');await W(100);await p.waehlen().catch(()=>{});await p.mouse.click(...(await S(e.p[0]-.5,e.p[1]+.5)));await W(250);
 {const g=await p.locator('#svg [data-zg="mir"] circle').boundingBox();ok(!!g,'Spiegelgriff am Ecksofa');if(g){await p.mouse.click(g.x+g.width/2,g.y+g.height/2);await W(300)}}
 ok(await ev(id=>CAD.findAny(id).mir===true,e.id),'Ecksofa gespiegelt: Ecke links');
 await ev(()=>{CAD.M.symb.push({id:CAD.nid('ZS'),lv:CAD.M.cur,s:'wm',p:[1,1],rot:0});CAD.commit()});ok((await letztes()).ph==='b','direkt eingetragenes Symbol: Bestand');
@@ -47,7 +47,7 @@ await p.keyboard.press('Escape');await W(100);
 // 3. Tisch mit Stühlen, eckiger Tisch: Grösse eintippen
 await galerie('Tisch 120');await p.keyboard.press('Enter');await W(200);await setzen(3.2,1.3);await p.mouse.click(...(await S(3.2,1.3)));await W(300);const tisch=await letztes();ok(tisch.s==='tisch4','Tisch 120/80 mit 4 Stühlen gesetzt');
 await galerie('Tisch eckig');await p.keyboard.press('Enter');await W(200);await setzen(5,3);await p.mouse.click(...(await S(5,3)));await W(300);let te=await letztes();ok(te.s==='tisch_e','Tisch eckig gesetzt');
-await p.keyboard.press('Escape');await W(100);await p.click('[data-t="sel"]').catch(()=>{});await W(100);
+await p.keyboard.press('Escape');await W(100);await p.waehlen().catch(()=>{});await W(100);
 await p.mouse.click(...(await S(5,3)));await W(300);
 {const t=await p.locator(`#svg [data-tx="zs:${te.id}:w"]`).boundingBox();ok(!!t,'blaues Mass am Tisch');if(t){await p.mouse.click(t.x+t.width/2,t.y+t.height/2);await W(200);await p.keyboard.press('Control+A');await p.keyboard.type('200');await p.keyboard.press('Enter');await W(300)}}
 te=await ev(id=>CAD.findAny(id),te.id);ok(Math.abs(te.w-2)<1e-6,'Tisch auf 200 cm eingetippt: '+te.w);
@@ -56,7 +56,7 @@ te=await ev(id=>CAD.findAny(id),te.id);ok(Math.abs(te.w-2)<1e-6,'Tisch auf 200 c
 await p.keyboard.press('Escape');await galerie('Küchenkombination');v=await sichtbar();ok(/Küchenzeile/.test(v[0]||''),'«Küchenkombination» findet die Küchenzeile');
 await p.keyboard.press('Enter');await W(200);await setzen(7.6,.5);await p.mouse.click(...(await S(7.6,.5)));await W(300);let k=await letztes();
 ok(k.s==='kueche'&&Array.isArray(k.mods)&&k.mods.length===4&&Math.round(k.rot)===180,'Küche 2.40 an der Südwand: 4 Module '+JSON.stringify([k.mods,k.rot,k.p]));
-await p.keyboard.press('Escape');await W(100);await p.click('[data-t="sel"]').catch(()=>{});
+await p.keyboard.press('Escape');await W(100);await p.waehlen().catch(()=>{});
 {const c=await ev(id=>{const e=CAD.findAny(id);return CAD.SYMB.symXf(e)([1.2,.3])},k.id);await p.mouse.click(...(await S(c[0],c[1])));await W(300)}
 ok(await ev(id=>CAD.sel===id,k.id),'Küche angeklickt');
 {const t=await p.locator(`#svg [data-tx="zs:${k.id}:w"]`).boundingBox();if(t){await p.mouse.click(t.x+t.width/2,t.y+t.height/2);await W(200);await p.keyboard.press('Control+A');await p.keyboard.type('360');await p.keyboard.press('Enter');await W(300)}}

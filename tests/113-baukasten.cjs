@@ -83,7 +83,7 @@ try{
  await knopf('#topt [data-bkk]','Backstein');await knopf('#topt [data-bkd]','12.5');
  ok(await rt()==='IW15','Raum: Backstein 12.5 → IW 12.5 ('+await rt()+')');
  await p.screenshot({path:'/tmp/baukasten-ergebnis.png'});
- await p.click('[data-t="sel"]').catch(()=>p.keyboard.press('v'));await p.waitForTimeout(150);
+ await p.waehlen().catch(()=>p.keyboard.press('v'));await p.waitForTimeout(150);
 
  // 5) Festverglasung: Rechtsklick › Öffnungsart › Fest → keine Teilung, kein Pfosten; Teilung 2 wählen → Pfosten
  // wie Christians Bild: Typ «FE 2tlg DrehKipp mit Stulp» 2000×1400, danach Öffnungsart Fest

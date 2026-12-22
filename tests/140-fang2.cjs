@@ -66,7 +66,7 @@ try{
  await ev(([x,y])=>{CAD.pv.cx=x;CAD.pv.cy=y;CAD.pv.s=110;CAD.renderPlan()},P(2.5,dy/2));await p.waitForTimeout(200);
  await p.screenshot({path:'/tmp/fang2-treppe.png'});
  await ev(([x,y])=>{CAD.pv.cx=x;CAD.pv.cy=y;CAD.pv.s=70;CAD.renderPlan()},c);
- await p.keyboard.press('Escape');await p.click('.tool[data-t="sel"]');await p.waitForTimeout(100);
+ await p.keyboard.press('Escape');await p.waehlen();await p.waitForTimeout(100);
 
  /* ---------- 3. Drehen sofort um die Mitte, Anschluss bleibt ---------- */
  // die rechtwinklige Wand (W letzte) hängt an der parallelen: Ende gemeinsam

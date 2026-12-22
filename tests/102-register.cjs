@@ -18,10 +18,10 @@ ok(!ex.some(x=>/Kosten nach BKP|BCF|Projektdaten|^Listen$|^Mengen$|^Apparate$/.t
 await p.click('#rb [data-rbtab="3"]');await p.waitForTimeout(150);
 const im=await knoepfe(3);console.log('Import:',im.map(x=>x.t).join(' | '));
 
-ok(['Geometer-Daten','DTM laden','Bibliothek','Bestand / Unterlage'].every(n=>im.some(x=>x.t===n)),'Import: Geometer, DTM, Bibliothek, Bestand/Unterlage');
+ok(['Geometer / DTM laden','Bibliothek','Bestand / Unterlage'].every(n=>im.some(x=>x.t===n)),'Import: Geometer / DTM (ein Knopf, mod:menue7), Bibliothek, Bestand/Unterlage');
 const alle=await ev(()=>[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent+' '+b.title).join(' '));
 ok(!/Revit|Archicad/.test(alle),'keine Fremdprogramm-Namen in der Leiste');
-const dtm=await ev(()=>[...document.querySelectorAll('#rb .rbb')].filter(b=>/^DTM laden$/.test(b.textContent.replace(/\u00ad/g,'').trim())).length);ok(dtm===1,'DTM laden nur einmal ('+dtm+')');
+const dtm=await ev(()=>[...document.querySelectorAll('#rb .rbb')].filter(b=>/DTM laden$/.test(b.textContent.replace(/\u00ad/g,'').trim())).length);ok(dtm===1,'DTM laden nur einmal ('+dtm+')');
 const bcf=await ev(()=>{const b=document.querySelector('#rb [data-pb="xa:bcf"]');return b&&b.title});ok(/Rückfragen\/Mängel mit Ansicht und Bauteil/.test(bcf||''),'BCF bei Zusammenarbeit mit Externen, mit Erklärung');
 
 // ---------- 2. IFC importieren: Frage, beide Wege ----------
@@ -66,8 +66,8 @@ await p.click('#pkDlg [data-pkedit]');await p.waitForSelector('#pkDlg [data-pkf=
 r=await ev(()=>({n:document.querySelectorAll('#pkDlg [data-pkf]').length,nord:!!document.querySelector('#pkDlg [data-pkf="nord"]'),proto:/Prototyp/.test(document.querySelector('#pkDlg').textContent)}));
 ok(r.n>=7&&!r.nord&&r.proto,'«im Prototyp bearbeiten»: Felder, als Prototyp gekennzeichnet, ohne Nordrichtung');
 await p.click('#pkDlg #pkNo');
-await p.click('#dmenu');await p.click('#dmenuL [data-dm="einst"]');await p.waitForSelector('#einstDlg',{state:'visible'});
-ok(/kommt aus BAUZENTRO/.test(await p.textContent('#einstDlg'))&&await ev(()=>!document.querySelector('#einstDlg input')),'Datei › Einstellungen: Benutzer aus BAUZENTRO, nur anzeigen');
+await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');/* mod:menue7 */await p.waitForSelector('#einstDlg',{state:'visible'});
+ok(/kommt aus BAUZENTRO/.test(await p.textContent('#einstDlg'))&&await ev(()=>!document.querySelector('#einstDlg input')),'Grundlagen › Einstellungen: Benutzer aus BAUZENTRO, nur anzeigen');
 await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Mia Muster');await p.click('#einstDlg [data-es="ok"]');await p.waitForTimeout(200);
 ok(await ev(()=>CAD.benutzer.kuerzel==='MM'&&CAD.projektDaten(null).gezeichnet==='MM'),'Kürzel = angemeldeter Benutzer, im Plankopf automatisch');
 

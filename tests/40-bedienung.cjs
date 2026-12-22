@@ -26,7 +26,7 @@ const nTxt=await p.evaluate(()=>(CAD.autoDims(CAD.M.cur).match(/<text/g)||[]).le
 ok(nTxt===4,'Rechteck ohne Öffnungen: je Seite nur eine Kette ('+nTxt+' Masszahlen)');
 
 /* 1. Fadenkreuz */
-await p.click('[data-t="sel"]');
+await p.waehlen();
 await p.mouse.move(...await S(3,3));await p.waitForTimeout(80);
 let xh=await p.evaluate(()=>({d:getComputedStyle(document.getElementById('bdxh')).display,c:document.body.classList.contains('bdxh'),cur:getComputedStyle(document.getElementById('svg')).cursor,xy:CAD.bedienung.xy}));
 const m33=await p.evaluate(()=>CAD.W2S([3,3]));
@@ -103,7 +103,7 @@ html=await p.evaluate(()=>document.getElementById('svg').innerHTML);ok(!/stroke=
 await p.selectOption('#phsel','umbau');await p.waitForTimeout(150);
 
 /* 5. Geschoss kopieren */
-await p.keyboard.press('Escape');await p.click('[data-t="sel"]');
+await p.keyboard.press('Escape');await p.waehlen();
 await p.selectOption('#proj','bsp');await p.waitForTimeout(400);
 const cnt=lv=>p.evaluate(lv=>{const M=CAD.M,ws=M.walls.filter(w=>w.lv===lv);return{lv:M.levels.length,w:ws.length,r:M.rooms.filter(r=>r.lv===lv).length,o:M.open.filter(o=>ws.some(w=>w.id===o.wall)).length,s:M.stairs.filter(s=>s.lv===lv).length}},lv);
 const L0=await p.evaluate(()=>CAD.M.levels.map(l=>l.id));
