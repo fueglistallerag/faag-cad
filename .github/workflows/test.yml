@@ -12,9 +12,6 @@ jobs:
   klicktests:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[pruefen]')
     runs-on: ubuntu-24.04
-    # Rote Tests lassen den Lauf nicht scheitern: so geht keine Mail an Christian (22.12.2026). ACHTUNG: Der Lauf im Ganzen ist darum
-    # IMMER «success». Was gilt, sagt nur «sh tests/auf-main.sh nur-pruefen»: es liest das Ergebnis jedes der acht Teile.
-    continue-on-error: true
     # Acht Teile parallel, nach Dauer verteilt (tests/dauer.txt), je rund 8 Min. Tests (Christian 21.12.2026)
     timeout-minutes: 40
     strategy:

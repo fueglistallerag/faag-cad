@@ -32,8 +32,6 @@ zuerst auf einem eigenen Zweig, `main` = geprüfter Stand, alle Tests grün.
 1. Neuesten `main` hereinmergen. Lokal die betroffenen Tests grün (`sh tests/alle.sh 22 41`), Geändertes im Browser angeschaut.
 2. Auf den eigenen Zweig pushen. Zwischenstände lösen keine Prüfung aus. Ist die Runde fertig, steht im letzten Commit
    `[pruefen]`: dann läuft die ganze Reihe einmal auf GitHub (8 Teile parallel).
-   Der Lauf im Ganzen steht auf GitHub immer auf «success», auch mit roten Tests, damit keine Mail an Christian geht
-   (22.12.2026). Das Ergebnis zeigt nur `sh tests/auf-main.sh nur-pruefen`: grün, oder ROT mit den Namen der roten Tests.
 3. `sh tests/auf-main.sh` bringt den Stand auf `main`, aber nur, wenn genau dieser Commit auf GitHub grün war und den
    neuesten `main` enthält. Nie von Hand auf `main` pushen.
 
@@ -47,4 +45,3 @@ Test 108/109 «Browser abgestürzt» war in Wahrheit unsere Grenze von 240 s je 
 `tests/hilfe.cjs` wartet für alle Tests mindestens 30 s auf ein Ergebnis und lässt die Seite nach einer Pause fertig zeichnen.
 Wird ein Test nur manchmal rot, zuerst einen Fehler im CAD suchen, nicht die Wartezeit verlängern: Test 76 war ein echter
 Fehler (Cursor sprang in den Projektdaten ins falsche Feld). Neue Bibliotheken vom CDN auch in `tests/cdn-holen.sh` eintragen.
-Ein Test ist nur grün mit letzter Zeile «errs []» und Exit 0 (`process.exitCode=1` zählt als rot).
