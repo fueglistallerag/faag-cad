@@ -17,7 +17,7 @@ function abschliessen(){const M=C.M;if(!M)return'Kein Projekt.';C.syncView&&C.sy
  let n=0;for(const k of PK)for(const e of els(k)){if(e.ab)continue;if(e.ph!=='b'){e.ph='b';n++}}
  for(const e of M.kamine||[])if(e.ph!=='b'){e.ph='b';n++}
  if(!n&&!hasB())return'Noch nichts gezeichnet: zuerst den Bestand zeichnen oder einlesen, dann «Bestand abschliessen».';
- M.phUmbau=1;M.pv='umbau';C.sel=null;C.hl&&C.hl.clear();C.commit();setPv('umbau');
+ M.phUmbau=1;M.bestandFertig=1;M.pv='umbau';C.sel=null;C.hl&&C.hl.clear();C.commit();setPv('umbau');
  return n+' Bauteile sind jetzt Bestand (schwarz). Ab jetzt: neu Gezeichnetes wird rot, Gelöschtes vom Bestand gelb (Abbruch). Fehler im Bestand: oben «Bestand» = Bestand korrigieren.'}
 function korrigieren(){if(!hasB())return'Es gibt noch keinen Bestand: das Projekt ist ein Neubau.';setPv('bestand');
  return'Bestand korrigieren: Änderungen gelten als Bestand, Löschen löscht ganz. Fertig: oben «Umbau».'}
@@ -48,13 +48,15 @@ H.refresh.push(kopf);H.start.push(()=>setTimeout(kopf,0));H.planDraw.push(()=>{k
 /* ---------- Befehle ---------- */
 H.commands.push(s=>/^(bestand abschliessen|bestandesplan fertig|bestand fertig|umbau starten)$/.test(s)?abschliessen():/^(bestand korrigieren|bestand bearbeiten)$/.test(s)?korrigieren():undefined);
 
-/* ---------- Bestandeswand verschoben: alte Lage Abbruch, neue Lage Neu ---------- */
+/* ---------- Bestandeswand verschoben: alte Lage Abbruch, neue Lage Neu (erst nach «Bestand abschliessen», M.bestandFertig) ---------- */
 let PREV=null;// Lage der Bestandeswände seit dem letzten Speichern, je Wandobjekt (neues Modell/Rückgängig = neue Objekte, kein Vergleich)
 const lage=w=>JSON.stringify([w.a,w.b,w.lv,w.type]);
 function merk(){PREV=new WeakMap();for(const w of (C.M&&C.M.walls)||[])if(w.ph==='b'&&!w.ab)PREV.set(w,{l:lage(w),o:JSON.parse(JSON.stringify(w))})}
 H.vorCommit=H.vorCommit||[];
-H.vorCommit.push(()=>{const M=C.M;if(!M||M.pv!=='umbau'||!PREV||!hasB())return;
- for(const w of [...M.walls]){if(w.ph!=='b'||w.ab)continue;const p=PREV.get(w);if(!p||p.l===lage(w))continue;
+H.vorCommit.push(()=>{const M=C.M;if(!M||M.pv!=='umbau'||!M.bestandFertig||!PREV||!hasB())return;// nur nach «Bestand abschliessen»
+ const B=M.walls.filter(w=>w.ph==='b'&&!w.ab),mv=B.filter(w=>{const p=PREV.get(w);return p&&p.l!==lage(w)});
+ if(!mv.length||mv.length===B.length)return;// ganzes Gebäude gedreht/verschoben (Projektnorden, Lage): keine Abbrüche
+ for(const w of mv){const p=PREV.get(w);
   if(p.o.lv!==w.lv)continue;// Geschoss gewechselt: keine Kopie
   const L=q=>Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1]);if(Math.abs(L(p.o)-L(w))>.001||p.o.type!==w.type)continue;// nur echtes Verschieben/Drehen, nicht Teilen, Kürzen, Typwechsel
   const alt=Object.assign(JSON.parse(JSON.stringify(p.o)),{id:C.nid('W'),ph:'b',ab:true});delete alt.var;delete alt.hide;M.walls.push(alt);w.ph='n';

@@ -17,7 +17,7 @@ const TD={belag:'platten',rand:'dachrand',/* mod:gelaender nie automatisch ein G
 const BELAG={platten:'Platten auf Stelzlager (begehbar)',kies:'Kies (nicht begehbar)',gruen:'extensiv begrünt'};
 const RAND={dachrand:'Dachrand (Blende)',gelaender:'Dachrand + Geländer',bruestung:'Brüstung massiv'/* mod:gelaender Geländer = eigene Bauteile (mod/gelaender.js) */};
 function parts(id){const out=[],M=C.M;
- for(const w of M.walls.filter(w=>w.lv===id)){const I=C.infC.get(w.id);if(!I)continue;const ex=C.WT[w.type].layers.some(l=>l[0]==='daemm')?2:3;
+ for(const w of M.walls.filter(w=>w.lv===id&&!w.ab/* Abbruch zählt nicht zum neuen Gebäude (mod:bestand7) */)){const I=C.infC.get(w.id);if(!I)continue;const ex=C.WT[w.type].layers.some(l=>l[0]==='daemm')?2:3;
   C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}));const n=I.ly.length;
   for(const o of C.opsOf(w))out.push({p:[C.pt(I,o.t-o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[n]),C.pt(I,o.t-o.w/2,I.d[n])],t:ex,w})}
  for(const r of M.rooms.filter(r=>r.lv===id))out.push({p:r.poly,t:1});
@@ -29,7 +29,7 @@ const lo_=(a,v)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m]<v)l=m+1
 const RANK=[0,1,3,2];// 0 leer, 1 Raum, 3 Innenwand, 2 Aussenwand
 let CACHE={sig:null,A:null};
 function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+M.open.length+'|'+M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
- for(const w of M.walls)h+=w.a[0]*1.3+w.a[1]*1.7+w.b[0]*2.9+w.b[1]*3.1+w.type.length+(w.lv.length*7);for(const r of M.rooms)for(const q of r.poly)h+=q[0]*.7+q[1]*1.1;for(const o of M.open)h+=o.t*5+o.w*3;
+ for(const w of M.walls)h+=w.a[0]*1.3+w.a[1]*1.7+w.b[0]*2.9+w.b[1]*3.1+w.type.length+(w.lv.length*7)+(w.ab?11:0);for(const r of M.rooms)for(const q of r.poly)h+=q[0]*.7+q[1]*1.1;for(const o of M.open)h+=o.t*5+o.w*3;
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
  return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
