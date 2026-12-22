@@ -152,3 +152,4 @@ import './stummel.js';// mod:stummel Wand endet an der Aussenwand statt darüber
 import './pfeil.js';// mod:pfeil Pfeiltasten im Grundriss, Apparate entlang der Wand (Christian 22.12.2026)
 import './enteresc.js';// mod:enteresc Enter/Esc wie Revit: Enter und Esc beenden den Zug, Werkzeug bleibt; zweites Esc verlässt es (Christian 22.12.2026)
 import './zuletzt.js';// mod:zuletzt aus BAUZENTRO dort öffnen, wo zuletzt gearbeitet wurde (Ansicht, Geschoss, Ausschnitt je Projekt), neues Projekt in der Situation (Christian 22.12.2026)
+import './neustand.js';// mod:neustand offenes CAD meldet einen neuen Stand: «Speichern und neu laden» (22.12.2026)
