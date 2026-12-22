@@ -216,6 +216,8 @@ H.start.push(()=>{
 });
 
 /* ---------- Zeiger-Haken ---------- */
+// Bearbeiten-Befehl läuft (Spiegeln, Ausrichten, Stutzen …): der Klick gehört ihm, nicht der Auswahl (sonst wählte er z. B. eine Achse)
+H.start.push(()=>H.down.unshift((e,p)=>{if(!FX||C.viewMode!=='plan'||e.button!==0)return false;fxClick(e,p);return true}));// nach allen Modulen: zuvorderst
 H.down.push((e,p)=>{if(C.viewMode!=='plan'||e.button!==0)return false;
  if(FX){fxClick(e,p);return true}
  if(C.tool==='achse'||C.tool==='hilfsl'){const q=snapAt(p);if(!PEND){PEND=q;C.drawPts=[q];DOWN={x:e.clientX,y:e.clientY}}else{C.drawPts=[];finishLine(q)}C.renderPlan();return true}

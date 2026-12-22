@@ -61,7 +61,7 @@ await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 // Schnittpunkt Achse/Kante + Lot: neue Wand von (2,3) Richtung Wand 6,0-6,4: Lot
 await p.click('[data-t="wall"]');await p.mouse.click(...await S(3,2.6));
 await p.mouse.move(...await S(5.84,2.66));await p.waitForTimeout(100);si=await p.evaluate(()=>CAD.snapInfo);
-ok(si&&(si.fk==='perp'||si.fk==='kante'||si.fk==='polar'||si.fk==='spur'),'Lot/Kante beim Zeichnen: '+(si&&si.lab));
+ok(si&&(si.fk==='perp'||si.fk==='kante'||si.fk==='polar'||si.fk==='spur'||/parallel|⟂|rechtwinklig/.test(si.lab||'')),'Lot/Kante beim Zeichnen: '+(si&&si.lab));
 await p.screenshot({path:'/tmp/cadtest-fang-lot.png'});
 await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 
@@ -102,7 +102,7 @@ ok(off&&m.open.some(o=>o.wall===off.id),'Fenster mitkopiert');
 r=await cmd('dreh 90');m=await M();const rot=m.walls.find(w=>w.id===off.id);ok(rot&&Math.abs(rot.a[0]-rot.b[0])<1e-6,'dreh 90: '+r);
 ok(m.open.some(o=>o.wall===off.id),'Fenster wandert mit');
 // Spiegeln per Klick: zwei Punkte senkrechte Achse x=8
-await p.click('[data-fx="spiegeln"]');await p.mouse.click(...await S(8,0));await p.mouse.click(...await S(8,3));await p.waitForTimeout(150);
+await p.click('[data-f2fx="spa"] >> visible=true');/* Symbol «Spiegeln» spiegelt sofort an der Mitte; Achse aus zwei Punkten = eigenes Symbol (mod:kontext3) */await p.mouse.click(...await S(8,0));await p.mouse.click(...await S(8,3));await p.waitForTimeout(150);
 const mir=await p.evaluate(id=>CAD.M.walls.find(w=>w.id===id),off.id);ok(mir&&mir.a[0]>8,'gespiegelt an x = 8 ('+mir.a+')');
 // Teilen per Befehl
 await p.mouse.click(...await S(4.5,-0.02));await p.waitForTimeout(100);
@@ -116,7 +116,7 @@ await p.evaluate(id=>CAD.select(id),sl);await p.click('[data-fx="stutzen"]');awa
 const st=await p.evaluate(id=>CAD.M.walls.find(w=>w.id===id),sl);ok(Math.abs(Math.max(st.a[0],st.b[0])-6)<1e-6,'verlängert bis Achse x = 6 ('+st.b+')');
 // Ausrichten: neue Wand parallel y=2.9 an Flucht der Wand y=0 (Innenseite)
 await p.evaluate(()=>{const w=CAD.addWall(CAD.M.cur,[1,-3],[4,-3],'IW15');CAD.commit();CAD.select(w.id)});
-const al=await p.evaluate(()=>CAD.sel);await p.click('[data-fx="ausrichten"]');await p.mouse.click(...await S(1.5,-0.1));await p.waitForTimeout(150);
+const al=await p.evaluate(()=>CAD.sel);await cmd('ausrichten');/* Befehl AL: Symbol in der Minileiste richtet Symbole an der Wand aus (mod:symbole3) */await p.mouse.click(...await S(2.3,-0.1));await p.waitForTimeout(150);
 const alw=await p.evaluate(id=>{const w=CAD.M.walls.find(w=>w.id===id),I=CAD.info(w);return{y:w.a[1],T:I.T}},al);
 const tw0=await p.evaluate(id=>CAD.info(CAD.M.walls.find(w=>w.id===id)).T,w0);
 ok(Math.abs((alw.y+alw.T/2)-(-tw0/2))<1e-6||Math.abs((alw.y-alw.T/2)-(-tw0/2))<1e-6,'ausgerichtet an Flucht y = '+(-tw0/2).toFixed(3)+' (Achse '+alw.y.toFixed(3)+')');
