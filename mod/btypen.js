@@ -37,9 +37,10 @@ function menuInit(){const m=document.getElementById('dmenuL');if(!m)return false
  m.addEventListener('click',e=>{const b=e.target.closest('[data-bset]');if(!b)return;const a=b.dataset.bset;
   if(a.startsWith('rolle:')){const r=setRolle(a.slice(6));C.say('Rolle: '+ROLLEN[r]+(r==='zeichner'?' – Bürovorgaben nur lesen.':' – Bürovorgaben bearbeitbar.')+' Im Büro kommt die Rolle aus BAUZENTRO.');return}
   if(a==='sk'&&C.kiSk)C.kiSk.open();if(a==='ty'&&C.typen)C.typen.open(null);if(a==='st')stifteOeffnen()});return true}
-if(!menuInit())H.start.push(menuInit);
+// mod:menue7 nicht mehr im Datei-Menü (Christian 21.12.2026): Bürostandards, Bauteiltypen, Stifte im Register Grundlagen (mod/menue7.js), Rolle per Befehl «rolle zeichner|admin»
+C.btypen={menuErg,menuInit,stifteOeffnen,setRolle,ROLLEN};
 H.start.push(()=>document.body.classList.toggle('rolle-zeichner',ROLLE==='zeichner'));
 
 H.commands.push(s=>{const m=s.match(/^rolle(?:\s+(admin\w*|zeichner\w*))?$/);if(!m)return;
- if(!m[1])return 'Rolle: '+ROLLEN[ROLLE]+'. Umschalten unter Datei › Einstellungen (im Büro kommt die Rolle aus BAUZENTRO).';
- return 'Rolle umschalten nur unter Datei › Einstellungen.'});
+ if(!m[1])return 'Rolle: '+ROLLEN[ROLLE]+'. Umschalten: «rolle zeichner» oder «rolle admin» (im Büro kommt die Rolle aus BAUZENTRO).';// mod:menue7
+ {const r=setRolle(/^z/.test(m[1])?'zeichner':'admin');return 'Rolle: '+ROLLEN[r]+(r==='zeichner'?' – Bürovorgaben nur lesen.':' – Bürovorgaben bearbeitbar.')+' Im Büro kommt die Rolle aus BAUZENTRO.'}});// mod:menue7

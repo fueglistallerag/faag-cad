@@ -17,7 +17,7 @@ const VAR={
  strich:{name:'BAUZENTRO | CAD',teile:[['BAUZENTRO',0],['|',2],['CAD',1]]}};
 const KEY='bzcad-logo';
 // Christian 14.12.2026: «logo mit trennstrich» → Vorgabe «BAUZENTRO | CAD»; die anderen bleiben wählbar
-let ART='strich';try{const s=localStorage.getItem(KEY);if(VAR[s])ART=s}catch(_){}
+let ART='strich';// mod:menue7 Logo fest «BAUZENTRO | CAD» (Christian 21.12.2026), keine Auswahl mehr im Datei-Menü
 const name=()=>VAR[ART].name;
 
 // Wortmarke als HTML (Kopfzeile, Hilfe)
@@ -58,9 +58,9 @@ function menuErg(){const m=document.getElementById('dmenuL');if(!m||m.querySelec
 function menuInit(){const m=document.getElementById('dmenuL');if(!m)return false;
  new MutationObserver(()=>{if(m.classList.contains('on'))menuErg()}).observe(m,{attributes:true,attributeFilter:['class'],childList:true});
  m.addEventListener('click',e=>{const b=e.target.closest('[data-logo]');if(!b)return;const n=setzen(b.dataset.logo);if(n)C.say('Name und Logo: «'+n+'».')});return true}
-if(!menuInit())H.start.push(menuInit);
+// mod:menue7 kein Abschnitt «Einstellungen: Logo» mehr im Datei-Menü (menuErg/menuInit bleiben ungenutzt)
 
-H.commands.push(s=>{const m=s.match(/^(?:logo|name)(?:\s+(.+))?$/);if(!m)return;const w=(m[1]||'').replace(/[«»"]/g,'').trim();
+H.commands.push(s=>{const m=s.match(/^(?:logo|name)(?:\s+(.+))?$/);if(!m)return;return 'Name und Logo sind fest: «'+name()+'».';/* mod:menue7 */const w=(m[1]||'').replace(/[«»"]/g,'').trim();
  const k=!w?null:/^(bz|bz ?cad|kurz)$/.test(w)?'bz':/^(strich|\||bauzentro ?\| ?cad)$/.test(w)?'strich':/^(voll|bauzentro|bauzentro ?cad|standard)$/.test(w)?'voll':null;
  if(!k)return 'Logo jetzt «'+name()+'». Umschalten: «logo bauzentro», «logo bz» oder «logo strich» (auch Datei › Einstellungen: Logo).';
  return 'Name und Logo: «'+setzen(k)+'».'});

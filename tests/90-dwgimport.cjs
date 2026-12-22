@@ -61,7 +61,7 @@ console.log('übernommen',JSON.stringify(m));
 if(m.w!==d.w||!m.b)fail('Wände nicht als Bestand übernommen');if(m.t.filter(t=>t===36.5).length!==4||m.t.filter(t=>t===12.5).length<2)fail('Dicken im Modell '+m.t);
 if(m.o.filter(o=>o==='fenster1.2').length!==2||m.o.filter(o=>o.startsWith('tuer')).length!==1||!m.ob)fail('Öffnungen '+m.o);if(m.st!==1)fail('Treppe');
 if(!m.r.includes('Wohnen:Wohnen')||!m.r.includes('Küche:Kochen')||!m.r.includes('Bad:Bad/WC')||m.r.length<4)fail('Räume '+m.r);if(!m.imp.length)fail('Wandtypen nicht im Modell');if(m.det)fail('Vorschau nicht weg');await cmd('unterlage aus');if(await ev(()=>UNTERLAGE.UL[CAD.M.cur].find(u=>u.name==='fremd-grundriss.dxf').vis||document.querySelector('[data-dwh],[data-dwd]')))fail('Originalzeichnung nicht ausgeblendet');
-await p.click('[data-t="sel"]').catch(()=>{});await p.waitForTimeout(300);
+await p.waehlen().catch(()=>{});await p.waitForTimeout(300);
 await p.screenshot({path:'/tmp/cadtest-dwg-2.png'});
 for(let i=0;i<3&&await ev(()=>CAD.M.walls.length);i++){await p.keyboard.press('Control+z');await p.waitForTimeout(250)}
 if(await ev(()=>CAD.M.walls.length))fail('rückgängig');

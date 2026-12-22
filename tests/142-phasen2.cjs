@@ -30,7 +30,7 @@ ok(!!wc,'WC gesetzt');
 ok(await p.evaluate(()=>CAD.SYMB.symCol(CAD.M.symb.find(s=>s.s==='wc'),false))==='#111','Neubau: WC schwarz');
 // Neubau: Status bei der Wand ausgeblendet
 await zoom(4.5,3.5,60,100);
-await p.click('.tool[data-t="sel"]');await klick([6,.02]);
+await p.waehlen();await klick([6,.02]);
 ok(await p.evaluate(()=>!!CAD.sel),'Wand gewählt');
 ok(await p.locator('#props select[data-k="ph"],#props [data-k="ph"]').count()===0,'Neubau: kein Feld Status');
 await p.screenshot({path:'/tmp/phasen2-neubau.png'});
@@ -81,7 +81,7 @@ await W(200);
 ok(await p.evaluate(()=>CAD.M.symb?CAD.M.symb.every(s=>CAD.SYMB.symCol(s,false)!=='#c9a000'):true),'Beispielhaus geladen');
 const T0=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.kind==='tuer'&&o.tpl==='T80'&&o.lv!=='x');const w=CAD.findAny(o.wall);const I=CAD.info(w);const P=CAD.pt?CAD.pt(I,o.t,0):null;return{id:o.id,t:o.t,hinge:o.hinge,swing:o.swing,wall:o.wall,lv:w.lv,P:[w.a[0]+(w.b[0]-w.a[0])*o.t/I.L,w.a[1]+(w.b[1]-w.a[1])*o.t/I.L]}});
 await p.evaluate(lv=>{if(CAD.M.cur!==lv)CAD.setLevel(lv)},T0.lv);
-await p.keyboard.press('Escape');await p.click('.tool[data-t="sel"]');
+await p.keyboard.press('Escape');await p.waehlen();
 await zoom(T0.P[0],T0.P[1],90,50);await klick(T0.P);await W(200);
 ok(await p.evaluate(()=>CAD.sel),'Tür gewählt');
 const ic=await p.evaluate(()=>[...document.querySelectorAll('#topt button.tpl[data-kzft]')].map(b=>({id:b.dataset.kzft,svg:!!b.querySelector('svg')})));

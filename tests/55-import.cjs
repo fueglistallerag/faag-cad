@@ -73,7 +73,7 @@ const T0=Date.now();
  await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await p.screenshot({path:'/tmp/cadtest-imp-eigen.png'});
  // Bearbeitbar: Wand anklicken und rechts ändern
  const wsel=await p.evaluate(()=>{const w=CAD.M.walls.find(w=>w.lv==='EG');const I=CAD.info(w),c=CAD.pt(I,I.L/2,0),s=CAD.W2S(c),r=CAD.svg.getBoundingClientRect();return{id:w.id,x:r.left+s[0],y:r.top+s[1]}});
- await p.click('[data-t="sel"]').catch(()=>{});await p.mouse.click(wsel.x,wsel.y);await p.waitForTimeout(300);ok(await p.evaluate(()=>!!CAD.sel&&CAD.sel.startsWith('W')),'übernommene Wand lässt sich anwählen: '+await p.evaluate(()=>CAD.sel));
+ await p.waehlen().catch(()=>{});await p.mouse.click(wsel.x,wsel.y);await p.waitForTimeout(300);ok(await p.evaluate(()=>!!CAD.sel&&CAD.sel.startsWith('W')),'übernommene Wand lässt sich anwählen: '+await p.evaluate(()=>CAD.sel));
  /* ---------- 3. Revit-IFC2X3 (Fixture) ---------- */
  await choose('[data-pb="ein:ifc"]',FX('revit-ifc2x3.ifc'));await p.click('#ifcQ [data-ifcq="own"]');/* mod:register Frage */await p.waitForSelector('#impx #ixsum',{timeout:30000});
  const s2=await p.textContent('#impx');ok(/5 Wände \(1 Schichtwand zusammengeführt\)/.test(s2)&&/2 Fenster/.test(s2)&&/1 Tür(?!en)/.test(s2)&&/Räume werden aus den Wänden erkannt/.test(s2),'Revit-Vorschau: Schichtwände zusammengeführt, Fenster, Türen');

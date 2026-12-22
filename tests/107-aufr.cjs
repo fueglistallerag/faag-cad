@@ -18,7 +18,7 @@ const tabs=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b
 ok(!tabs.includes('Ansicht')&&tabs.includes('Beschriften')&&tabs.includes('Import/Export'),'kein Register «Ansicht»: '+tabs.join(', '));
 const alle=await ev(()=>[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()));
 ok(!alle.some(t=>/Geografischer Norden/.test(t)),'kein Schalter «Geografischer Norden»');
-ok(!alle.includes('Stifte und Muster'),'«Stifte und Muster» nicht in der Leiste');
+{const st=await ev(()=>[...document.querySelectorAll('#rb .rbb')].filter(b=>b.textContent.replace(/\u00ad/g,'').trim()==='Stifte und Muster').map(b=>b.closest('.rbp').dataset.rbp));ok(st.length===1&&st[0]==='6','«Stifte und Muster» nur im Register Grundlagen (mod:menue7) '+st.join())}
 ok(alle.filter(t=>/^Schnitt/.test(t)).length===1&&alle.includes('Schnittlinie'),'Schnitt genau einmal: «Schnittlinie» ('+alle.filter(t=>/Schnitt/.test(t)).join('|')+')');
 ok(!alle.includes('Variante aus diesem Stand')&&!alle.includes('Bauablauf 4D'),'Variante aus diesem Stand und Bauablauf 4D nicht mehr in der Leiste');
 const ib=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Beschriften').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
@@ -63,10 +63,8 @@ for(const t of ['kosten','mengen','apparate','tuer','raum']){await p.click(`#lst
  ok(h.kopf===0&&h.x===1,'Liste '+t+': nur die Reiterleiste, genau ein × '+JSON.stringify(h))}
 await p.screenshot({path:'/tmp/aufr-listen.png'});
 await p.click('#lstTabs .x');await W(200);ok(!(await p.isVisible('#lstTabs'))&&!(await p.$('#lsP')),'× schliesst die Listen');
-// ---------- 6. Stifte und Muster unter Datei › Einstellungen ----------
-await p.click('#dmenu');await p.waitForSelector('#dmenuL.on');
-ok(/Einstellungen: Büro/.test(await p.textContent('#dmenuL')),'Datei › Einstellungen: Büro');
-await p.click('#dmenuL [data-bset="st"]');await p.waitForSelector('#pk2St',{state:'visible'});ok(true,'Stifte und Muster öffnen aus Datei › Einstellungen');
+// ---------- 6. Stifte und Muster im Register Grundlagen › Büro (mod:menue7) ----------
+await p.click('[data-rbk="x:Grundlagen/Stifte und Muster"]');await p.waitForSelector('#pk2St',{state:'visible'});ok(true,'Stifte und Muster öffnen aus Grundlagen › Büro');
 await p.screenshot({path:'/tmp/aufr-stifte.png'});await p.keyboard.press('Escape');await W(150);
 await ev(()=>{const d=document.querySelector('#pk2St');if(d&&d.offsetParent)d.style.display='none'});
 a=await cmd('stifte');ok(/Stifte und Muster/.test(a),'Befehl «stifte» bleibt');await ev(()=>{const d=document.querySelector('#pk2St');if(d)d.style.display='none'});
@@ -78,7 +76,7 @@ await p.selectOption('#vsel2','+');await p.waitForSelector('#cfFrage input');ok(
 await p.click('#cfFrage [data-f="ok"]');await W(300);ok(await ev(()=>CAD.M.av==='B'&&CAD.M.variants.includes('B')&&document.querySelector('#vsel2').value==='B'),'«+ Variante …» zweigt Variante B ab');
 await p.selectOption('#vsel2','x');await W(300);ok(await ev(()=>CAD.M.av==='Basis'),'Variante B wieder gelöscht');
 // ---------- 8. Verlauf ohne Namensabfrage ----------
-await p.click('#dmenu');await p.click('#dmenuL [data-dm="einst"]');await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Christian Füglistaller');await p.click('#einstDlg [data-es="ok"]');await W(200);
+await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');await p.evaluate(()=>{if(CAD.grundlagen&&CAD.grundlagen.offen)CAD.grundlagen.schliessen()});/* mod:menue7 Feld Grundlagen (öffnet mit dem Register) zu */await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Christian Füglistaller');await p.click('#einstDlg [data-es="ok"]');await W(200);
 await ev(()=>{CAD.fitPlan();CAD.renderPlan()});const b2=await p.locator('#svg').boundingBox();await p.mouse.click(b2.x+30,b2.y+320);/* Fokus aus dem Befehlsfeld */
 await p.click('#rb .tool[data-t="room"]');await p.mouse.click(b2.x+b2.width-140,b2.y+b2.height*.55);await p.mouse.click(b2.x+b2.width-60,b2.y+b2.height*.55+80);await W(600);await p.keyboard.press('Escape');
 await p.screenshot({path:'/tmp/aufr-raum.png'});const last=await ev(()=>CAD.team.H.entries.at(-1));ok(last&&last.user==='Christian Füglistaller','Verlauf: Name = angemeldeter Benutzer ('+(last&&last.user)+')');

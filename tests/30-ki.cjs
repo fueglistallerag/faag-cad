@@ -26,7 +26,7 @@ a=await cmd('Werkzeug Abbruch');ok(await p.evaluate(()=>CAD.tool==='abbr'),'Werk
 a=await cmd('Befehle');ok(a.includes('Raum Polygon'),'Befehlsliste');
 ok(await p.evaluate(()=>['wand_zeichnen','raum_polygon','planblatt_neu','variante','werkzeug_waehlen'].every(n=>CAD.TOOLDEFS.some(t=>t.name===n))&&!CAD.TOOLDEFS.some(t=>t&&t.name==='grundriss_vorschlaege')),'TOOLDEFS');
 // 3) Bürostandards
-await p.click('#dmenu');await p.click('#dmenuL [data-bset="sk"]');await p.waitForTimeout(300);ok(await p.isVisible('#kiSk'),'Editor offen');
+await p.click('[data-rbk="x:Grundlagen/Bürostandards"]');await p.evaluate(()=>{if(CAD.grundlagen&&CAD.grundlagen.offen)CAD.grundlagen.schliessen()});/* mod:menue7 Feld Grundlagen (öffnet mit dem Register) zu */await p.waitForTimeout(300);ok(await p.isVisible('#kiSk'),'Editor offen');
 ok(await p.evaluate(()=>document.querySelectorAll('#kiSk .kisl li').length>=5),'Startbestand');
 ok(await p.evaluate(()=>![...document.querySelectorAll('#kiSk .kisl li span')].some(e=>/Mauerecken/.test(e.textContent))),'Mauerecken nicht mehr Bürostandard');
 await p.click('#kiSk [data-sk="+"]');await p.fill('#kiSkT','Fenster innen');await p.selectOption('#kiSkA','Fenster');await p.click('#kiSkX');await p.keyboard.type('Testweise innen bündig.\nFensterlage = innen bündig\nGangbreite = 130 cm');await p.waitForTimeout(500);

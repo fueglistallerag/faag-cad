@@ -5,7 +5,7 @@ const ok=(c,t)=>{if(!c)throw new Error('FEHLER: '+t);console.log('ok',t)};
 try{
 // 1. Name = angemeldeter Benutzer (mod:aufr: keine eigene Abfrage im Verlauf; Prototyp: Datei › Einstellungen)
 ok(!(await p.$('#tmName')),'keine Namensabfrage im Verlauf');
-await p.click('#dmenu');await p.click('#dmenuL [data-dm="einst"]');await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Christian');await p.click('#einstDlg [data-es="ok"]');await p.waitForTimeout(200);
+await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');await p.evaluate(()=>{if(CAD.grundlagen&&CAD.grundlagen.offen)CAD.grundlagen.schliessen()});/* mod:menue7 Feld Grundlagen (öffnet mit dem Register) zu */await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Christian');await p.click('#einstDlg [data-es="ok"]');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>document.querySelector('#tmVu').innerText.includes('Christian')),'Name gesetzt');
 // 2. Raum zeichnen (zwei Klicks)
 await p.keyboard.press('r');await p.mouse.click(1070,200);await p.mouse.click(1150,300);await p.waitForTimeout(300);await p.keyboard.press('Escape');

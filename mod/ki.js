@@ -212,7 +212,7 @@ function befehle(){return `**Befehle** (tippen oder sagen):
 - Masse: «vermassen», «Innenmasse», «Wand vermassen», «Masse löschen», «Türnummern»
 - Werkzeuge: ${C.TOOLS.map(t=>'«Werkzeug '+t[1]+'»').join(', ')}
 - Ansichten: «Grundriss», «3D», «Schnitt», «Fassade Süd», «OG», «1:100», «Blatt», «neues Planblatt A3», «Variante», «Variante Basis», «Phase Umbau»
-- Einstellungen: «Bürostandards» (Datei › Einstellungen)
+- Einstellungen: «Bürostandards» (Register Grundlagen › Büro)
 Ändert ein Befehl das Modell, zeige ich zuerst die Vorschau.`}
 C.HOOKS.commands.push((s,q)=>{
  if(/^(befehle|was kannst du|ki hilfe|hilfe ki|liste der befehle)$/.test(s))return befehle();

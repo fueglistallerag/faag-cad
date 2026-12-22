@@ -33,7 +33,7 @@ await ev(id=>{CAD.select(id)},wa.id);await p.keyboard.press('Shift+Delete');awai
 r=await raumBei(15.2,1.2);ok(r.name==='DU/WC','Wanne gelöscht → wieder «DU/WC»: '+r.name);
 
 // 2. WC in die Wand schieben: gegen die Wand ziehen
-await p.keyboard.press('Escape');await p.click('[data-t="sel"]').catch(()=>{});await W(100);
+await p.keyboard.press('Escape');await p.waehlen().catch(()=>{});await W(100);
 const g=await ev(id=>{const e=CAD.findAny(id),Z=CAD.SYMB,[w,d]=Z.symSize(e),X=Z.symXf(e),B=X([w/2,0]),F=X([w/2,d]),l=Math.hypot(F[0]-B[0],F[1]-B[1]);return{c:X([w/2,d*.75]),u:[(B[0]-F[0])/l,(B[1]-F[1])/l],p:e.p,t:CAD.raumname.einTiefe(e)}},wc.id);
 ok(g.t===0,'WC zuerst an der Wandkante (nicht in der Wand)');
 {const a=await S(...g.c),b=await S(g.c[0]+g.u[0]*.2,g.c[1]+g.u[1]*.2);await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(a[0]+(b[0]-a[0])*.5,a[1]+(b[1]-a[1])*.5,{steps:4});await p.mouse.move(...b,{steps:4});await W(150);await p.mouse.up();await W(300)}
@@ -56,7 +56,7 @@ e=await setze('bett160',16,5);ok(e&&e.s==='bett160','Bett gesetzt');
 r=await raumBei(16,5);ok(r.name==='Zimmer 1'&&r.nutz==='Schlafen','Bett → «Zimmer 1», Nutzung Schlafen: '+r.name+' / '+r.nutz);
 
 // 4. Name von Hand → bleibt nach weiterem Symbol
-await p.keyboard.press('Escape');await p.click('[data-t="sel"]').catch(()=>{});await W(150);
+await p.keyboard.press('Escape');await p.waehlen().catch(()=>{});await W(150);
 {const b=await p.locator(`#svg [data-tx="r:${r.id}:name"]`).first().boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await W(250)}
 await p.keyboard.press('Control+a');await p.keyboard.type('Gästezimmer');await p.keyboard.press('Enter');await W(300);
 r=await raumBei(16,5);ok(r.name==='Gästezimmer'&&r.fix,'Name eingetippt: «Gästezimmer», fix');

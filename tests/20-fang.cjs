@@ -77,7 +77,7 @@ ok(si&&si.fk==='int'&&Math.abs(si.p[0]-1.5)<0.01&&Math.abs(si.p[1]-ay)<1e-6,'Sch
 await p.screenshot({path:'/tmp/cadtest-fang-raster.png'});
 await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 // Hilfslinie anklicken + Entf
-await p.click('[data-t="sel"]');await p.mouse.click(...await S(1.5,5.5));await p.waitForTimeout(100);
+await p.waehlen();await p.mouse.click(...await S(1.5,5.5));await p.waitForTimeout(100);
 ok(await p.evaluate(()=>CAD.sel&&CAD.sel.startsWith('HLN')),'Hilfslinie gewählt');await p.keyboard.press('Delete');await p.waitForTimeout(100);
 ok((await M()).hl===0,'Hilfslinie gelöscht');
 // Druck enthält Achsen, keine Hilfslinien
@@ -86,7 +86,7 @@ ok(/AXS1/.test(sm)&&!/HLN/.test(sm),'Blatt mit Achsen, ohne Hilfslinien');
 await p.evaluate(()=>{CAD.setBlatt(false)});await cmd('Hilfslinien löschen');
 
 /* 4. Bearbeiten */
-await p.click('[data-t="sel"]');await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=0;CAD.pv.s=50;CAD.renderPlan()});
+await p.waehlen();await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=0;CAD.pv.s=50;CAD.renderPlan()});
 // Fenster in die Wand 0,0-6,0
 await p.evaluate(()=>{const w=CAD.M.walls.find(w=>Math.abs(w.a[1])<1e-6&&Math.abs(w.b[1])<1e-6);CAD.placeOpening(w,'fenster',CAD.FTPL[0].id,2);CAD.commit()});
 const w0=await p.evaluate(()=>CAD.M.walls.find(w=>Math.abs(w.a[1])<1e-6&&Math.abs(w.b[1])<1e-6).id);

@@ -3,9 +3,9 @@ const {oeffnen}=require('./hilfe.cjs');const path=require('path');
 (async()=>{const {p,errs,zu}=await oeffnen();const ok=(c,t)=>{if(!c)errs.push('FEHLT: '+t);console.log((c?'ok  ':'XX  ')+t)};
 const FX=path.join(__dirname,'fixtures','dtm.xyz');
 // Knopf in der Leiste (Einfügen › Modelle)
-const btn=await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/^DTM laden$/.test(x.textContent.replace(/­/g,'').trim()));if(!b)return null;b.id=b.id||'dtmknopf';return '#'+b.id});
-ok(!!btn,'Knopf «DTM laden» in der Leiste');
-const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(btn)]);await fc.setFiles(FX);
+const btn=await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/DTM laden$/.test(x.textContent.replace(/­/g,'').trim()));if(!b)return null;b.id=b.id||'dtmknopf';return '#'+b.id});
+ok(!!btn,'Knopf «Geometer / DTM laden» in der Leiste (mod:menue7)');
+await p.click(btn);await p.setInputFiles('#geofile',FX);/* mod:menue7 ein Knopf, Art wird erkannt */
 await p.waitForSelector('#dtmx [data-dtm="ok"]',{timeout:20000});
 const txt=await p.evaluate(()=>document.querySelector('#dtmx').textContent);console.log(txt.slice(0,400));
 ok(/3[’']?721 gelesen/.test(txt)&&/LV95/.test(txt)&&/120\.0 × 120\.0 m/.test(txt),'Vorschau: Punkte, LV95, Ausdehnung');

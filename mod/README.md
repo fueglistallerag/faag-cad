@@ -69,6 +69,9 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
 - Rechtsklick im Projektbrowser: eigene Einträge mit `C.RB.ctx['k']=v=>({name,ren(neu){},dup(){},del(){},blatt:true})`.
 - Rechte Spalte (`#side`): erscheint, wenn etwas gewählt ist, im Planblatt oder wenn `HOOKS.props` etwas liefert; sonst schmaler Streifen.
 - Kopfzeile: Projektname (`pkGet().projekt`, Klick = Projektdaten), Speicherstand, Menü Datei (`C.RB.datei`: speichern, speichernUnter, neu, zuletzt).
+- mod/menue7.js (Christian 21.12.2026): Datei nur Neu, Öffnen, Speichern unter (showSaveFilePicker, sonst Dateiname in `C.frage`), Zuletzt geöffnet (Untermenü, Nummer + Name);
+  Bürostandards/Bauteiltypen/Stifte/Einstellungen im Register Grundlagen › Büro; Gruppe «Listen» links (`data-pb="lst:<liste>"`, ziehbar aufs Blatt → `S.ltabs`);
+  kein Knopf «Wählen» (Esc oder aktives Werkzeug nochmals anklicken; Tests: `p.waehlen()` aus tests/hilfe.cjs); ein Knopf «Geometer / DTM laden» (`C.menue7.route(file)`).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
 Visualisierung/Foto (mod/render.js): `C.render.panel('viz'|'foto'|'sonne'|'')`, `C.render.sun()`, `C.render.savePic()`. Studie (mod/studie.js): `C.M.studie` (Volumen `{id,c,b,t,rot,h,gh,dach,dn}`), `C.studie.analyse(v)`.

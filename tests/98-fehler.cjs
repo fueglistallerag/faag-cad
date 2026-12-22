@@ -35,7 +35,7 @@ ok(r.length===1,'Enter übernimmt den Text '+JSON.stringify(r));const tid=r[0]&&
 const T1=[E[0]+5,E[1]-1.5];s=await scr(T1);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(250);await p.keyboard.type('weg damit');await p.keyboard.press('Escape');await p.waitForTimeout(200);
 ok(await ev(()=>!CAD.M.texts.some(t=>t.txt==='weg damit')&&getComputedStyle(document.getElementById('txtin')).display==='none'),'Esc bricht ab');
 // wählen und ziehen
-await p.click('.tool[data-t="sel"]');await p.waitForTimeout(200);
+await p.waehlen();await p.waitForTimeout(200);
 let bb=await p.locator(`#svg text[data-id="${tid}"]`).boundingBox();
 await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2);await p.waitForTimeout(250);
 ok(await ev(id=>CAD.sel===id,tid),'Text anklicken wählt ihn');await p.waitForTimeout(500);// sonst zählt das Drücken als Doppelklick
@@ -75,7 +75,7 @@ r=await ev(n0=>CAD.M.dims.slice(n0).map(d=>({n:d.pts.length,y:d.base[1],ts:CAD.c
 ok(r.length===1&&r[0].ts===3,'berührende Masslinien auf derselben Linie: eine Kette mit 2 Massen '+JSON.stringify(r));
 // dritte Kette weiter rechts, tiefer gesetzt, dann auf die Linie ziehen
 await mass(X+6,X+8,Y-2.5);a=await scr([X+7,Y-2.5]);await p.mouse.click(a[0],a[1]);await p.waitForTimeout(300);
-await p.click('.tool[data-t="sel"]');await p.waitForTimeout(150);
+await p.waehlen();await p.waitForTimeout(150);
 const d3=await ev(n0=>CAD.M.dims.slice(n0).find(d=>Math.abs(d.base[1]-(CAD.M.dims[n0].base[1]))>0.5).id,n0);
 a=await scr([X+7,Y-2.5]);const b2=await scr([X+7,Y-1]);
 await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move(a[0],(a[1]+b2[1])/2,{steps:4});await p.mouse.move(b2[0],b2[1]+3,{steps:4});await p.waitForTimeout(100);
@@ -100,7 +100,7 @@ const z=async(x0,y0,x1,y1)=>{await p.mouse.move(x0,y0);await p.mouse.down();awai
 await z(B.x+B.width*.4,B.y+B.height*.35,B.x+B.width*.55,B.y+B.height*.55);
 await p.waitForSelector('#paForm',{state:'visible'});await p.fill('#paT','Fenster Zimmer 3 breiter');await p.click('#paOk');await p.waitForTimeout(400);
 r=await ev(()=>({w:CAD.M.wolken.length,idx:CAD.M.sheets[0].idx,aend:(CAD.M.aend||[]).filter(a=>a.w).length}));ok(r.w===1&&r.idx==='a'&&r.aend===1,'Wolke gesetzt, Index a, Eintrag in der Änderungsliste '+JSON.stringify(r));
-await p.click('.tool[data-t="sel"]');await p.waitForTimeout(200);
+await p.waehlen();await p.waitForTimeout(200);
 const rect=async()=>ev(()=>{const w=CAD.M.wolken[0],r=CAD.svg.getBoundingClientRect(),a=CAD.W2S(w.a),b=CAD.W2S(w.b);return[r.left+Math.min(a[0],b[0]),r.top+Math.min(a[1],b[1]),r.left+Math.max(a[0],b[0]),r.top+Math.max(a[1],b[1])]});
 let R=await rect();
 // Klick auf den Wolkenrand

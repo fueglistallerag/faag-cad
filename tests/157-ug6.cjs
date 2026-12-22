@@ -16,7 +16,7 @@ const {oeffnen}=require('./hilfe.cjs');
   const rows=b.map(x=>{const r0=x.getBoundingClientRect(),n=x.nextElementSibling;return !n||Math.abs(n.getBoundingClientRect().top-r0.top)<8||n.getBoundingClientRect().left>r0.left});return{w:r.width,rows,h:b.map(x=>x.textContent)}});
  ok(lw.w>=210&&lw.rows.length&&lw.rows.every(Boolean),'linke Spalte breiter ('+Math.round(lw.w)+' px), «Dämmung aussen 16» und «Installation / Vormauerung» je auf einer Zeile');
  await p.screenshot({path:'/tmp/ug6-wandfeld.png'});
- await p.keyboard.press('Escape');await p.click('[data-t="sel"]');await W(200);
+ await p.keyboard.press('Escape');await p.waehlen();await W(200);
 
  // ---------- 1. UG: leer, EG grau, «Wände übernehmen» ----------
  await p.click('[data-pb="l+:u"]');await W(600);
@@ -63,7 +63,7 @@ const {oeffnen}=require('./hilfe.cjs');
  await p.click('[data-t="room"]');await W(250);const a=await S(z1.a),b=await S(z1.b);await p.mouse.click(a[0],a[1]);await W(150);await p.mouse.click(b[0],b[1]);await W(700);await p.keyboard.press('Escape');await W(200);
  const one=await ev(P=>{const C=CAD,c=C.labelPt(P);return C.M.rooms.filter(r=>r.lv==='EG'&&C.inPoly(c,r.poly)).map(r=>r.name)},z1.poly);
  ok(one.length===1,'Raum in ein Feld gezeichnet: nur ein Raum im Feld ('+one.join(', ')+')');
- await p.click('[data-t="sel"]');await W(200);
+ await p.waehlen();await W(200);
 
  // ---------- 5. Massketten: Summe = Gesamtmass, keine Doppelketten ----------
  const sum=await ev(()=>{const v=t=>{const s=t.replace(/\s/g,'');const m=s.match(/^(\d+)(?:\.(\d+))?(5)?$/);return null};

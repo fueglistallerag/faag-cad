@@ -7,13 +7,13 @@ const S=async(x,y)=>p.evaluate(([x,y])=>{const r=CAD.svg.getBoundingClientRect()
 // 1. Nichts verloren: jedes Werkzeug und jeder Funktionseintrag der alten linken Leiste ist erreichbar
 const fehlt=await p.evaluate(()=>{const C=CAD,out=[];const keys=[];const li=(a,t)=>{keys.push([a,t]);return ''},g=(id,t,i)=>i;
  for(const f of C.HOOKS.pb)try{f({li,g,vm:C.viewMode})}catch(e){}
- for(const t of C.TOOLS)if(!document.querySelector(`#rb [data-t="${t[0]}"]`))out.push('Werkzeug '+t[0]);
- const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]','tm:4d':'#stbar [data-st="4d"]'/* mod:aufr */};// mod:register an anderer Stelle
+ for(const t of C.TOOLS)if(t[0]!=='sel'/* mod:menue7 Wählen = Esc / Werkzeug nochmals anklicken */&&!document.querySelector(`#rb [data-t="${t[0]}"]`))out.push('Werkzeug '+t[0]);
+ const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]','tm:4d':'#stbar [data-st="4d"]'/* mod:aufr */,'pal:liste':'#pbtree [data-pb="lst:plan"]'/* mod:menue7 */};// mod:register an anderer Stelle
  for(const [a,t] of keys)if(!document.querySelector(`#rb [data-pb="${CSS.escape(a)}"],#pbtree [data-pb="${CSS.escape(a)}"]`)&&!(ERS[a]&&document.querySelector(ERS[a])))out.push('Eintrag '+a+' '+t);
  const nEx=document.querySelectorAll('#expm>button').length,nRb=[...document.querySelectorAll('#rb [data-rbp="4"] .rbb, #rb [data-rbp="3"] .rbb')].length;if(nRb<nEx)out.push('Export');return out});
 ok(!fehlt.length,'alle bisherigen Funktionen in der Leiste oder links: '+fehlt.join(', '));
 // links nur Pläne/Ansichten
-const tree=await p.textContent('#pbtree');ok(!/Punktwolke|Aufmass|Kollision|BCF|Freiform|Vorhangfassade|Projektdaten|Planliste/.test(tree)&&/Grundrisse/.test(tree)&&/Pläne/.test(tree),'Projektbrowser nur mit Plänen und Ansichten');
+const tree=await p.textContent('#pbtree');ok(!/Punktwolke|Aufmass|Kollision|BCF|Freiform|Vorhangfassade|Projektdaten/.test(tree)&&/Grundrisse/.test(tree)&&/Pläne/.test(tree)&&/Listen/.test(tree),'Projektbrowser nur mit Plänen, Ansichten und Listen (mod:menue7)');
 // 2. Register: BCF und Kollisionsprüfung zusammen in «Zusammenarbeit mit Externen»
 await p.click('#rb [data-rbtab="4"]');/* mod:aufr ohne Register Ansicht */await p.waitForTimeout(100);
 ok(await vis('#rb [data-pb="xa:bcf"]')&&await vis('#rb [data-pb="xa:koll"]'),'BCF und Kollision sichtbar im Register Zusammenarbeit');
@@ -22,7 +22,7 @@ ok(!(await vis('#rb [data-t="wall"]')),'Wand liegt im anderen Register (verdeckt
 await p.click('#rb [data-rbtab="2"]');await p.click('#rb [data-t="mass"]');ok(await p.evaluate(()=>CAD.tool)==='mass','Mass über Register Beschriften');
 await p.keyboard.press('Escape');await p.keyboard.press('w');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>CAD.tool==='wall'&&document.querySelector('#rb [data-rbtab="0"]').classList.contains('on')),'Taste W zeigt Register Zeichnen');
-await p.keyboard.press('Escape');await p.click('#rb [data-t="sel"]');
+await p.keyboard.press('Escape');await p.waehlen();// mod:menue7 kein Knopf «Wählen»
 // Werkzeuge anderer Teams: neuer Eintrag mit tab erscheint ohne Codeänderung
 await p.evaluate(()=>{const t=['probe','Probe','','<circle cx="12" cy="12" r="6"/>'];t.tab='Beschriften';CAD.TOOLS.push(t);CAD.toolsUI()});await p.waitForTimeout(50);
 ok(await p.evaluate(()=>!!document.querySelector('#rb [data-rbp="2"] [data-t="probe"]')),'neues Werkzeug mit tab:Beschriften erscheint dort');
@@ -62,8 +62,10 @@ await p.evaluate(()=>{const d=document.querySelector('#pkDlg');if(d){d.style.dis
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(200);
 await p.keyboard.press('Control+s');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>CAD.RB.datei.list().length===1),'Ctrl+S speichert ins Projektverzeichnis des Browsers');
-await p.click('#dmenu');ok(await vis('#dmenuL [data-dmz]'),'Zuletzt geöffnet im Menü');
-const [d]=await Promise.all([p.waitForEvent('download'),p.click('#dmenuL [data-dm="saveas"]')]);const nm=d.suggestedFilename();const f=await d.path();
+await p.click('#dmenu');await p.click('#dmenuL [data-dm="zul"]');ok(await vis('#dmenuL [data-dmz]'),'Zuletzt geöffnet im Menü');await p.keyboard.press('Escape');
+await p.evaluate(()=>{window.showSaveFilePicker=undefined});// mod:menue7 ohne Speicherort-Dialog des Browsers: eigener Dialog mit Dateiname
+await p.click('#dmenu');await p.click('#dmenuL [data-dm="saveas"]');await p.waitForSelector('#cfFrage input',{state:'visible'});
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('#cfFrage [data-f="ok"]')]);const nm=d.suggestedFilename();const f=await d.path();
 ok(/\.bzcad$/.test(nm),'Speichern unter: '+nm);fs.copyFileSync(f,'/tmp/cadtest-ob.bzcad');
 ok((await p.textContent('#pjst')).includes(nm),'Status nennt die Datei');
 const nW=await p.evaluate(()=>CAD.M.walls.length);
@@ -72,8 +74,8 @@ ok(await p.evaluate(()=>CAD.M.walls.length===0&&CAD.pkGet().projekt==='Neues Pro
 await p.click('#dmenu');const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#dmenuL [data-dm="open"]')]);await fc.setFiles('/tmp/cadtest-ob.bzcad');await p.waitForTimeout(600);
 ok(await p.evaluate(n=>CAD.M.walls.length===n,nW),'Öffnen: Projektdatei geladen');
 await p.click('#dmenu');ok(await p.locator('#dmenuL [data-dmz]').count()===2,'zwei Projekte unter Zuletzt geöffnet');
-await p.click('#dmenuL [data-dmz] >> nth=1');await p.waitForTimeout(300);ok(await p.evaluate(()=>CAD.pkGet().projekt==='Neues Projekt'),'Zuletzt geöffnet öffnet das andere Projekt');
-await p.click('#dmenu');await p.click('#dmenuL [data-dmz]:has-text("Musterprojekt")');await p.waitForTimeout(300);ok(await p.evaluate(n=>CAD.M.walls.length===n,nW),'zurück zum Musterprojekt');
+await p.click('#dmenuL [data-dm="zul"]');await p.click('#dmenuL [data-dmz] >> nth=1');await p.waitForTimeout(300);ok(await p.evaluate(()=>CAD.pkGet().projekt==='Neues Projekt'),'Zuletzt geöffnet öffnet das andere Projekt');
+await p.click('#dmenu');await p.click('#dmenuL [data-dm="zul"]');await p.click('#dmenuL [data-dmz]:has-text("Musterprojekt")');await p.waitForTimeout(300);ok(await p.evaluate(n=>CAD.M.walls.length===n,nW),'zurück zum Musterprojekt');
 // 5. rechte Spalte nur bei Bedarf, Plan springt nicht
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(200);await p.evaluate(()=>{CAD.sel=null;CAD.hl.clear();CAD.refresh(false)});await p.waitForTimeout(100);
 ok(await p.evaluate(()=>document.body.classList.contains('rbzu')),'ohne Auswahl: Spalte eingeklappt');
