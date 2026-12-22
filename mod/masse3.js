@@ -23,7 +23,7 @@ function obstacles(lv){const M=C.M;
    if(g&&g.set&&g.set.length)for(const L of g.set)P.push({p:L,z:1});else if(t.bx){const b=t.bx;P.push({p:[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]],z:1})}}}catch(e){}
  for(const g of (M.gelaender||[]))if(g.lv===lv&&g.a&&g.b)P.push({p:[g.a,g.b],z:0});
  try{const top=M.levels[M.levels.length-1];if(top&&top.id===lv){const RG=C.roofGeo();if(RG&&RG.s0!=null){const X=RG.X,W=(s,c)=>X?[s,c]:[c,s];
-   P.push({p:[W(RG.s0,RG.ce0),W(RG.s1,RG.ce0),W(RG.s1,RG.ce1),W(RG.s0,RG.ce1)],z:1})}}}catch(e){}
+   P.push({p:[W(RG.s0,RG.ce0),W(RG.s1,RG.ce0),W(RG.s1,RG.ce1),W(RG.s0,RG.ce1)],z:1,dach:1})}}}catch(e){}
  OC={k:key,v:P};return P}
 // wie weit ragen Linienzüge (in Richtung n) über base hinaus, nur im Streifen lo..hi entlang u
 function protrude(P,u,n,lo,hi,base){let m=-1e9;
@@ -61,7 +61,7 @@ function slantGroups(lv){const out=new Map();
   for(const o of C.opsOf(w)){const a=dot(C.pt(I,o.t-o.w/2,fm2),u),b=dot(C.pt(I,o.t+o.w/2,fm2),u);G.ops.push(a,b);G.hs.set(Math.round((a+b)*500),o)}}
  return[...out.values()]}
 let LAST=null;// für Tests: zuletzt gezeichnete Ketten
-function slanted(lv,e){const groups=slantGroups(lv),P=obstacles(lv),o1=C.pm(14),dd=C.pm(9),pts=[],info=[];let s='';
+function slanted(lv,e){const groups=slantGroups(lv),P=obstacles(lv).filter(o=>!o.dach)/* Dach ist achsparallel: an schrägen Fassaden kein Bezug (Christian 22.12.2026: Ketten weit weg) */,o1=C.pm(14),dd=C.pm(9),pts=[],info=[];let s='';
  for(const G of groups){const ends=uniq(G.ends),lo=ends[0],hi=ends[ends.length-1];if(hi-lo<0.05)continue;
   const pr=protrude(P,G.u,G.n,lo,hi,G.c),ex=pr>MIN?pr:0;
   const Pq=(t,off)=>add(add(mul(G.u,t),mul(G.n,G.c)),mul(G.n,off));
@@ -88,7 +88,10 @@ function facadePts(lv){const q=[];for(const w of C.M.walls){if(w.lv!==lv||w.arc|
   const nl=I.ly.length,n0=mul(I.n,-1),sd=Math.max(Math.abs(n0[0]),Math.abs(n0[1]))>=0.99?1:outSide(w,I,lv);
   if(sd>0){const f=I.d[nl];q.push(C.pt(I,E[0].lay[nl-1][1],f),C.pt(I,E[1].lay[nl-1][1],f))}else{const f=I.d[0];q.push(C.pt(I,E[0].lay[0][0],f),C.pt(I,E[1].lay[0][0],f))}}
  return q}
-function gesamt(lv,e,SL){let s='';const o1=C.pm(14),dd=C.pm(9),Q=facadePts(lv),done=[];if(!Q.length)return{s,done};
+// Gesamtkette x/y nur, wenn das Gebäude mindestens eine achsparallele Fassade hat; bei einem ganz gedrehten Haus sagen
+// waagrechte/senkrechte Gesamtmasse nichts aus (Christian 22.12.2026: «20.60 / 14.66»)
+function achsFassade(lv){return C.M.walls.some(w=>{if(w.lv!==lv||w.arc||!aussen(w))return false;const I=C.infC.get(w.id);return I&&Math.max(Math.abs(I.n[0]),Math.abs(I.n[1]))>=0.99})}
+function gesamt(lv,e,SL){let s='';const o1=C.pm(14),dd=C.pm(9),Q=facadePts(lv),done=[];if(!Q.length||!achsFassade(lv))return{s,done};
  const X=[0,1].map(a=>[Math.min(...Q.map(q=>q[a])),Math.max(...Q.map(q=>q[a]))]);
  for(const ax of [0,1]){const sides=SIDES.filter(S=>S.ax===ax),cs=sides.map(S=>coreSide(lv,S)),lo=X[ax][0],hi=X[ax][1];
   if(cs.some(c=>c.k&&c.lo<=lo+0.10&&c.hi>=hi-0.10))continue;// mod:ug6 fast gleiches Gesamtmass schon da (bis 10 cm): kein zweites, widersprüchliches// rechtwinklige Gesamtkette gibt es schon

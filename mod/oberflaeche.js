@@ -37,7 +37,7 @@ const ALIAS={'tm:ff':'ff'};// gleiche Funktion: ein Knopf mit beiden Merkmalen
 // Schlüssel: 't:<Werkzeug>', 'pb:<k:v>', 'x:<Register>/<Name>' (C.RB.extra), 'ex:<Art>' (Export-Menü). 0 = nicht in der Leiste,
 // weil es einen anderen Ort hat (Listen-Dialog, Datei › Projektdaten, Import › IFC importieren …); Befehle und Suchfeld bleiben.
 const ORT={'pb:xa:kosten':0,'pb:ein:ul':0,'pb:pkd:open':0,'pb:ein:ifc':['Import','Modelle'],
- 'pb:geo:dlg':['Gelände','Lage'],'pb:geo:pick':['Gelände','Lage'],'pb:geo:abst':['Export','Vermessung'],'pb:geo:dxf':['Export','Vermessung'],
+ 'pb:geo:dlg':['Gelände','Lage'],'pb:geo:pick':['Gelände','Lage'],'pb:geo:abst':['Export','Vermessung'],'pb:geo:aplan':['Gelände','Lage']/* Import/Export ist voll (Test 122) */,'pb:geo:dxf':['Export','Vermessung'],
  'x:Ausgabe/Mengen':0,'x:Ausgabe/Apparate':0,'x:Ausgabe/Listen':0,'x:Einfügen/DTM laden':0,
  'x:Gelände/Geometer-Daten':['Import','Gelände'],'x:Gelände/DTM laden':['Import','Gelände'],
  'x:Einfügen/Bibliothek':['Import','Hersteller'],'x:Einfügen/Briefkasten (Hersteller)':['Import','Hersteller'],'x:Einfügen/Apparateliste laden':['Import','Hersteller'],
@@ -71,7 +71,7 @@ const SHY=s=>String(s).replace(/Vorhangfassade/,'Vorhang­fassade').replace(/Kol
 // mod:raumfenster – Kurztext unter dem Symbol, wenn es eng wird (Christian 20.12.2026: «Bezeichnungen kommt man nicht raus»): nie ganz weg, nur kürzer.
 // Ganzer Name bleibt im Knopf (Tests, Vorlesen) und im Tooltip; sichtbar ist data-k (CSS .rbp.eng2).
 const KURZ={'t:unterlage':'Unterlage','x:Einfügen/Plan übernehmen (DXF/DWG)':'DWG/DXF','pb:ein:ifc':'IFC laden','pb:tm:pc':'Punkt­wolke','x:Gelände/Geometer-Daten':'Geometer',
- 'x:Einfügen/Briefkasten (Hersteller)':'Brief­kasten','x:Einfügen/Apparateliste laden':'Apparate','ex:png':'PNG','x:Ausgabe/Exportprofile AP/BP/VP':'Profile','pb:geo:abst':'Absteck­punkte','pb:geo:dxf':'DXF LV95',
+ 'x:Einfügen/Briefkasten (Hersteller)':'Brief­kasten','x:Einfügen/Apparateliste laden':'Apparate','ex:png':'PNG','x:Ausgabe/Exportprofile AP/BP/VP':'Profile','pb:geo:abst':'Absteck­punkte','pb:geo:aplan':'Absteck­plan','pb:geo:dxf':'DXF LV95',
  'pb:geo:pick':'Koordi­nate','x:Gelände/Massgebend: heute':'Massgebend','x:Gelände/Koten am Gebäude':'Koten','x:Gelände/Höhen BauV AG':'Höhen','t:lsGear':'Leiste','pb:tm:vf':'Vorhang­fassade','x:Zeichnen/Fenster/Tür':'Typen'};
 const KZ=(key,lab)=>{lab=String(lab||'').replace(/\u00ad/g,'');if(key&&KURZ[key])return KURZ[key];let k=lab.replace(/\s*\([^)]*\)/g,'').replace(/\s+(laden|importieren|übernehmen|bearbeiten|abgreifen)$/i,'').replace(/^\+\s*/,'').trim();return SHY(k||lab)};
 
