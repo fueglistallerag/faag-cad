@@ -22,7 +22,7 @@ function innenwand(A,w){const key=w.id+'|'+w.a+'|'+w.b+'|'+w.type+'|'+A.N;if(INN
   for(let k=0;k<N;k++){const s=I.L*(.12+.76*k/(N-1));if(aussen(A,li,C.pt(I,s,I.d[0]+s0*.15)))a++;if(aussen(A,li,C.pt(I,s,I.d[n]-s0*.15)))b++}
   r=Math.max(a,b)<=N*.3}
  if(INNEN.size>2000)INNEN.clear();INNEN.set(key,r);return r}
-const box=i=>{if(i.pts){const us=i.pts.map(q=>q[0]),zs=i.pts.map(q=>q[1]);return[Math.min(...us),Math.max(...us),Math.min(...zs),Math.max(...zs)]}
+const box=i=>{if(i.pts){const us=i.pts.map(q=>q[0]),zs=i.pts.map(q=>q[1]);const e=i.offen?.001:0;return[Math.min(...us)-e,Math.max(...us)+e,Math.min(...zs)-e,Math.max(...zs)+e]}// offene Linie: auch waagrecht/senkrecht eine Fläche
  return i.u0===undefined?null:[i.u0,i.u1,i.z0,i.z1]};
 // ist das Rechteck r ganz von den Rechtecken R bedeckt?
 function bedeckt(r,R){if(!R.length)return false;const [u0,u1,z0,z1]=r;if(!(u1>u0&&z1>z0))return false;
