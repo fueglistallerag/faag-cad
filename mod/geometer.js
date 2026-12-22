@@ -138,7 +138,15 @@ function massUm(){const g=G(),has=k=>(g.tp[k]||[]).length>0;if(!(has('gew')&&has
 /* ---------- Koten an den Gebäudeecken ---------- */
 function terrK(){const g=G();if(g.geoKoten===false)return null;return massK()}
 function grundLv(){const L=C.M.levels;let b=L[0];for(const l of L)if(Math.abs(l.z)<Math.abs(b.z))b=l;return b&&b.id}
-function ecken(){const H=GEL().footHull();if(H.length<3)return[];const out=[];for(let i=0;i<H.length;i++){const a=H[(i+H.length-1)%H.length],p=H[i],b=H[(i+1)%H.length];
+// Hüllpunkte, die näher als 0.6 m beieinander liegen (Schichtenden an einer Ecke), zu einer Ecke zusammenfassen:
+// Schnitt der beiden langen Kanten (Christian 22.12.2026: «T 443.33» zweimal an derselben Hausecke)
+function eckZus(H){const n=H.length;if(n<4)return H;const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let s=0;for(let i=0;i<n;i++)if(d(H[i],H[(i+n-1)%n])>=.6){s=i;break}
+ const R=[...H.slice(s),...H.slice(0,s)],G=[];for(const p of R){const g=G[G.length-1];if(g&&d(g[g.length-1],p)<.6)g.push(p);else G.push([p])}
+ if(G.length>2&&d(G[G.length-1][G[G.length-1].length-1],G[0][0])<.6){G[0]=G.pop().concat(G[0])}if(G.length<3)return H;
+ const X=(a1,a2,b1,b2)=>{const u=[a2[0]-a1[0],a2[1]-a1[1]],v=[b2[0]-b1[0],b2[1]-b1[1]],den=u[0]*v[1]-u[1]*v[0];if(Math.abs(den)<1e-9)return null;const t=((b1[0]-a1[0])*v[1]-(b1[1]-a1[1])*v[0])/den;return[a1[0]+u[0]*t,a1[1]+u[1]*t]};
+ return G.map((g,i)=>{if(g.length===1)return g[0];const pv=G[(i+G.length-1)%G.length],nx=G[(i+1)%G.length];const q=X(pv[pv.length-1],g[0],g[g.length-1],nx[0]);
+  return q&&d(q,g[0])<1.2?q:[g.reduce((s,p)=>s+p[0],0)/g.length,g.reduce((s,p)=>s+p[1],0)/g.length]})}
+function ecken(){const H=eckZus(GEL().footHull());if(H.length<3)return[];const out=[];for(let i=0;i<H.length;i++){const a=H[(i+H.length-1)%H.length],p=H[i],b=H[(i+1)%H.length];
   const u=[p[0]-a[0],p[1]-a[1]],v=[b[0]-p[0],b[1]-p[1]],lu=Math.hypot(...u),lv=Math.hypot(...v);if(lu<.3||lv<.3)continue;if(Math.abs((u[0]*v[1]-u[1]*v[0])/(lu*lv))<.2)continue;// nur echte Ecken
   const n1=[u[1]/lu,-u[0]/lu],n2=[v[1]/lv,-v[0]/lv],d=[n1[0]+n2[0],n1[1]+n2[1]],ld=Math.hypot(...d)||1;out.push({p,d:[d[0]/ld,d[1]/ld]})}
  // Hülle gegen den Uhrzeigersinn → Normale (u.y,−u.x) zeigt nach aussen; sonst umkehren
