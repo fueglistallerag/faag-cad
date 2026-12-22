@@ -132,8 +132,15 @@ function hoehen(e,w){const S=C.einbau6.seg(e,w),u=e&&e.ut?utLage({...e,w:w||W(e)
 function sichtX(e){const u=utLage({...e,w:W(e)});return u?[u.s2x(u.G.sCut),u.dir]:null}
 
 /* ================= Setzen und Verschieben ================= */
+// Steht eine Wand quer in der Reihe: Weg bis davor (Seite, auf der die Mitte der Reihe liegt)
+function quer(e){const X=Z.symXf(e),w=W(e),D2=D(e)/2,a=X([0,D2]),b=X([w,D2]),u=mul(sub(b,a),1/w);
+ for(const wa of C.M.walls){if(wa.lv!==e.lv||wa.arc)continue;const I=C.infC.get(wa.id)||C.info(wa);if(!I||!I.d)continue;const c=dot(u,I.n);if(Math.abs(c)<.35)continue;
+  const t=[Math.min(...I.d),Math.max(...I.d)].map(h=>(h-dot(sub(a,I.a),I.n))/c).sort((x,y)=>x-y),m=(t[0]+t[1])/2,q=dot(sub(add(a,mul(u,m)),I.a),I.u);
+  if(q<-.02||q>I.L+.02||t[1]<.01||t[0]>w-.01)continue;return mul(u,m>w/2?t[0]-w+.02:t[1]-.02)}// 2 cm in der Wand: das Anlegen rückt danach genau an die Fläche
+ return null}
 H.symPlaceNach.push((p,o,res)=>{if(o.free||!ist(o))return;const lv=C.M.cur;
  if(o.s==='schrank_e'){const u=utFind(lv,p);if(u){const e={s:o.s,lv,w:o.w||1.2,d:o.d,p,ut:o.ign&&o.ign.ut};if(!o.ign||!o.ign.ut)e.d=undefined;utEin(e,u,p);const F=add(e.p,mul(utLage(e).n,D(e)/2)),d=o.d||.6;res.p=sub(F,mul(utLage(e).n,d/2)).map(r9);res.rot=e.rot;res.lab='unter der Treppe';return}}
+ if(!o._quer){const v=quer({s:o.s,lv,p:res.p,rot:res.rot,mir:!!o.mir,w:o.w,d:o.d,mods:o.ign&&o.ign.mods});if(v){Object.assign(res,Z.symPlace(add(res.p,v),{...o,_quer:1}));return}}
  if(!res.wall)return;const e={s:o.s,lv,p:res.p,rot:res.rot,mir:!!o.mir,w:o.w,d:o.d,mods:o.ign&&o.ign.mods},w=W(e);// Enden: nie in die Wand, nahe an der Wand genau anlegen
  const A=wandEnde(e,'a'),B=wandEnde(e,'b'),a=A?A.x:-1e9,b=B?B.x-w:1e9,tol=Math.max(.08,10/C.pv.s);let v=null;
  if(b-a<-.004)return;/* kein Platz zwischen den Wänden */if(a>-tol&&Math.abs(a)<=Math.abs(b))v=a;else if(b<tol)v=b;if(v==null||Math.abs(v)<1e-9)return;const X=Z.symXf(e);res.p=add(res.p,sub(X([v,0]),X([0,0]))).map(r9);res.lab='an Wand · Ende'});

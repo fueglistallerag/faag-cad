@@ -30,7 +30,7 @@ await ev(()=>{const e=CAD.findAny('ZSK');CAD.reihe.laenge(e,'b',3.6);delete e.wb
 k0=await K();const m=await ev(()=>{const e=CAD.findAny('ZSK');return CAD.W2S(CAD.SYMB.symXf(e)([.3,.3]))});let A=[box.x+m[0],box.y+m[1]];const v=await S([0,0]),v1=await S([0,1]);
 await zug(A,[A[0]+(v1[0]-v[0]),A[1]+(v1[1]-v[1])]);k=await K();const dq=await ev(([a,b])=>{const u=R([0,1]);const d=[b[0]-a[0],b[1]-a[1]];return[d[0]*u[0]+d[1]*u[1],d[0]*u[1]-d[1]*u[0]]},[k0.p,k.p]);
 chk(Math.abs(dq[0]-1)<.12&&Math.abs(dq[1])<.002&&k.w===2.4&&k.mods==='sguk','ganze Küche 1 m entlang der Wand geschoben, Module bleiben '+JSON.stringify(dq.map(x=>+x.toFixed(3)))+' '+JSON.stringify(k));
-{const m=await ev(()=>{const e=CAD.findAny('ZSK');return CAD.W2S(CAD.SYMB.symXf(e)([.3,.3]))});A=[box.x+m[0],box.y+m[1]];await zug(A,[A[0]+6*(v[0]-v1[0]),A[1]+6*(v[1]-v1[1])].map((x,i)=>i?Math.min(x,box.y+box.height-60):x));k=await K();chk(k.L[1]>-.004,'in die Ecke geschoben: nie in der Wand (Abstand '+(+k.L[1]).toFixed(4)+')')}
+{const m=await ev(()=>{const e=CAD.findAny('ZSK');return CAD.W2S(CAD.SYMB.symXf(e)([.3,.3]))});A=[box.x+m[0],box.y+m[1]];await zug(A,[A[0]+3.5*(v[0]-v1[0]),A[1]+3.5*(v[1]-v1[1])]);k=await K();chk(Math.abs(k.L[1])<1e-6&&k.w===2.4,'zu weit in die schräge Ecke geschoben: steht genau an der Wand (Abstand '+(+k.L[1]).toFixed(4)+')');await p.screenshot({path:'/tmp/193-ecke.png'})}
 // Schränke unter der Treppe
 await ev(()=>{CAD.select(null);CAD.SYMB.pick('schrank_e')});await zug(await S([1,4.7]),await S([1,5.7]));await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 const id=await ev(()=>{const e=CAD.M.symb.find(s=>s.s==='schrank_e');CAD.setTool('sel');CAD.select(e.id);CAD.renderPlan();return e.id});
