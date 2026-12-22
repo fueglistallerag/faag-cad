@@ -109,7 +109,7 @@ function rundPoly(lv,poly){const B=C.M.walls.filter(w=>w.lv===lv&&w.bg).map(w=>(
 function arcOf(w){return w&&w.bg?C.M.walls.filter(x=>x.bg===w.bg):[]}
 function arcRebuild(w,S){const segs=arcOf(w);if(!segs.length)return null;C.joints();const G0=arcGeo({...segs[0].arc,id:w.bg});
  const ops=C.M.open.filter(o=>segs.some(s=>s.id===o.wall)).map(o=>{const s=segs.find(x=>x.id===o.wall),I=C.infC.get(s.id);return{o,t:G0.T(C.pt(I,o.t,0))}});
- const keep={};for(const k of ['ph','ab','var'])if(segs[0][k]!==undefined)keep[k]=segs[0][k];
+ const keep={};for(const k of ['ph','ab','var','h'])if(segs[0][k]!==undefined)keep[k]=segs[0][k];
  if(segs.some(x=>x.id===C.sel))C.sel=null;C.M.walls=C.M.walls.filter(x=>x.bg!==w.bg);const sp={...segs[0].arc,...S,id:w.bg},G1=arcGeo(sp);
  // Öffnungen halten ihren Winkelanteil
  if(sp.f!==segs[0].arc.f){ops.forEach(x=>{x.t=x.t/G0.sw*G1.sw});sp.fix=(sp.fix||[]).map(x=>({...x,t:x.t/G0.sw*G1.sw}))}
@@ -197,7 +197,7 @@ C.HOOKS.planDraw.push(lv=>{const w=C.sel&&C.M.walls.find(x=>x.id===C.sel);if(!w|
 
 /* ---------- Gleiches Material läuft durch (T- und Kreuz-Stoss) ---------- */
 function patches(lv){let o='';const sc=C.scale,lwF=+C.lw(.5),hw=(lwF/2+.8)/C.pv.s;
- const one=(w,I,sl,O,sg)=>{if(C.phCol(w)!==C.phCol(O.w)||w.ab||O.w.ab)return;const nO=O.I.ly.length,mO=O.I.ly[sg>0?0:nO-1][0],n=I.ly.length;
+ const one=(w,I,sl,O,sg)=>{if(C.phCol(w)!==C.phCol(O.w)||w.ab||O.w.ab)return;if(C.wandhoehe&&(C.wandhoehe.inAnsicht(w)||C.wandhoehe.inAnsicht(O.w)))return;/* mod:wandhoehe Kante zur Brüstung bleibt */const nO=O.I.ly.length,mO=O.I.ly[sg>0?0:nO-1][0],n=I.ly.length;
   for(let i=0;i<n;i++){if(I.ly[i][0]!==mO)continue;const a=C.pt(I,sl[i][0],I.d[i]),b=C.pt(I,sl[i][1],I.d[i+1]),u=nrm(sub(b,a)),ins=i===0||i===n-1?(lwF/2+.3)/C.pv.s:0;
    const a2=add(a,mul(u,i===0?ins:0)),b2=sub(b,mul(u,i===n-1?ins:0)),nn=mul(O.I.n,hw);if(len(sub(b2,a2))<1e-4||dot(sub(b2,a2),u)<=0)continue;
    const pc=C.phCol(w),fill=sc===100?(pc||'#111'):C.fillOf(mO);

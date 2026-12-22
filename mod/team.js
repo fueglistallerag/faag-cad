@@ -249,7 +249,7 @@ function ifcText(){if(typeof C.ifcText==='function')return C.ifcText();// liefer
  for(const lv of C.M.levels){const sPl=LP(bPl,0,0,lv.z),st=E(`IFCBUILDINGSTOREY(${G()},$,${S(lv.name)},$,$,${sPl},$,$,.ELEMENT.,${F(lv.z)})`);sts.push(st);const els=[],sp=[];
   for(const w of C.M.walls.filter(w=>w.lv===lv.id)){const I=C.infC.get(w.id)||C.info(w);const pl=LP(sPl,w.a[0],w.a[1],0,I.u[0],I.u[1]);
    const prof=E(`IFCRECTANGLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${P2(I.L/2,(I.d[0]+I.d[I.d.length-1])/2)},$)`)},${F(I.L)},${F(I.T)})`);
-   els.push(E(`${isVF(w)?'IFCCURTAINWALL':'IFCWALL'}(${G()},$,${S(C.WT[w.type].name)},$,$,${pl},${shape(extr(prof,lv.h))},${S(w.id)},${isVF(w)?'.NOTDEFINED.':'.STANDARD.'})`));nW++}
+   els.push(E(`${isVF(w)?'IFCCURTAINWALL':'IFCWALL'}(${G()},$,${S(C.WT[w.type].name)},$,$,${pl},${shape(extr(prof,C.wandTief(w)?w.h:lv.h))},${S(w.id)},${isVF(w)?'.NOTDEFINED.':'.STANDARD.'})`));nW++}
   for(const f of (C.M.forms||[]).filter(x=>x.lv===lv.id&&x.poly&&x.poly.length>2)){els.push(E(`IFCBUILDINGELEMENTPROXY(${G()},$,${S(f.name||'Freiform')},$,$,${LP(sPl,0,0,f.z0||0)},${shape(extr(poly(f.poly),f.h||1))},${S(f.id)},.NOTDEFINED.)`));nF++}
   for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){sp.push(E(`IFCSPACE(${G()},$,${S(r.name||r.id)},$,$,${LP(sPl,0,0,0)},${shape(extr(poly(r.poly),lv.h))},${S(r.nutz||'')},.ELEMENT.,.SPACE.,$)`));nR++}
   if(els.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${st})`);if(sp.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${st},(${sp.join(',')}))`)}

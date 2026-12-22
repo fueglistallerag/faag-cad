@@ -152,7 +152,7 @@ function calcMK(){const M=C.M;C.joints();const DB=.28;
  let az=null;try{if(C.NW&&C.NW.azCalc)az=C.NW.azCalc()}catch(e){}
  // Mengen
  const rows=[],ix=new Map(),put=(bkp,text,menge,einh,extra)=>{if(menge<=1e-6)return;const k=bkp+'|'+text;let r=ix.get(k);if(!r){r={bkp,text,menge:0,einheit:einh,m3:0,stk:0,orte:[],typkw:null};ix.set(k,r);rows.push(r)}r.menge+=menge;if(extra){if(extra.m3)r.m3+=extra.m3;if(extra.stk)r.stk+=extra.stk;if(extra.ort)r.orte.push([extra.ort,menge]);if(extra.kw!=null)r.typkw=extra.kw}};
- for(const w of M.walls){if(w.ab||!isNeu(w))continue;const lv=C.lvOf(w.lv),I=C.info(w),Ty=C.WT[w.type];if(!lv||!I||!Ty)continue;const ops=C.opsOf(w)||[],hw=lv.h-DB,A=Math.max(0,I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0));
+ for(const w of M.walls){if(w.ab||!isNeu(w))continue;const lv=C.lvOf(w.lv),I=C.info(w),Ty=C.WT[w.type];if(!lv||!I||!Ty)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=Math.max(0,I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0));
   const core=Ty.layers.find(l=>l[0]==='mauer'||l[0]==='beton'),bkp=core?(core[0]==='beton'?'211.5':'211.6'):'271.1';let kw=null;try{const t=C.typen&&C.typen.get&&C.typen.get(w.type);if(t&&t.kw!=null)kw=+t.kw}catch(e){}
   put(bkp,'Wand '+(Ty.kurz||w.type)+' – '+(Ty.name||''),A,'m²',{m3:A*I.T,kw})}
  for(const l of M.levels){const f=F.find(x=>x.id===l.id);if(!f||f.gf<=0)continue;const d=l.db||DB;put('211.5','Decke Beton '+Math.round(d*100)+' cm',f.gf,'m²',{m3:f.gf*d,ort:l.id})}

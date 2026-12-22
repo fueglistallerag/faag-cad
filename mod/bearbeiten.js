@@ -28,7 +28,7 @@ function ivCut(P,U,Dp){const us=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[
 function hits(D){const E=D.E,{U,Dp}=geo(E),out=[];C.joints();
  for(const i of D.items){if(!i.o||(i.t!=='w'&&i.t!=='d'))continue;const l=i.lap||0;out.push({id:i.o.id,d:i.d,u0:i.u0-l,u1:i.u1+l,z0:i.z0,z1:i.z1+l})}
  for(const w of C.M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length;
-  const P=[C.pt(I,0,I.d[0]),C.pt(I,I.L,I.d[0]),C.pt(I,I.L,I.d[n]),C.pt(I,0,I.d[n])],ds=P.map(Dp),z0=lv.z,z1=lv.z+lv.h;
+  const P=[C.pt(I,0,I.d[0]),C.pt(I,I.L,I.d[0]),C.pt(I,I.L,I.d[n]),C.pt(I,0,I.d[n])],ds=P.map(Dp),z0=lv.z,z1=C.wandTief(w)?lv.z+w.h:lv.z+lv.h;
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(P,U,Dp);if(iv)out.push({id:w.id,d:-1,u0:iv[0],u1:iv[1],z0,z1,wall:w});continue}
   if(E.cut&&Math.max(...ds)<=0)continue;if(E.cut&&E.tief>0&&Math.min(...ds)>E.tief)continue;/* mod:schnitt2 hinter der Sichttiefe nicht anklickbar */const us=P.map(U);if(Math.max(...us)-Math.min(...us)<.02)continue;
   out.push({id:w.id,d:Math.min(...ds),u0:Math.min(...us),u1:Math.max(...us),z0,z1,wall:w})}
@@ -72,7 +72,7 @@ H.elevDraw.push(D=>{if(!isElev()||!D||!D.E||!LH.length)return '';const L=LH;
  const el=sel&&C.findAny(sel),k=sel&&C.kindOf(sel);
  if(el&&k==='open'){const h=L.find(x=>x.id===sel&&!x.wall);if(h){o+=openDims(el,D);
    for(const [c,u,z] of [['ul',h.u0,h.z0],['ur',h.u1,h.z0],['ol',h.u0,h.z1],['or',h.u1,h.z1]]){const s=C.W2S([u,z]);o+=`<rect data-bgrip="${c}" x="${(s[0]-5).toFixed(1)}" y="${(s[1]-5).toFixed(1)}" width="10" height="10" fill="#fff" stroke="${BL}" stroke-width="1.5" style="cursor:${c==='ul'||c==='or'?'nesw':'nwse'}-resize"/>`}}}
- if(el&&k==='wall'){const h=L.find(x=>x.id===sel);if(h){const s=C.W2S([(h.u0+h.u1)/2,h.z1]);o+=`<rect data-bgrip="top" x="${(s[0]-6).toFixed(1)}" y="${(s[1]-6).toFixed(1)}" width="12" height="12" fill="#fff" stroke="${BL}" stroke-width="1.5" style="cursor:ns-resize"><title>Ziehen: Geschosshöhe</title></rect>`}}
+ if(el&&k==='wall'){const h=L.find(x=>x.id===sel);if(h){const s=C.W2S([(h.u0+h.u1)/2,h.z1]);o+=`<rect data-bgrip="top" x="${(s[0]-6).toFixed(1)}" y="${(s[1]-6).toFixed(1)}" width="12" height="12" fill="#fff" stroke="${BL}" stroke-width="1.5" style="cursor:ns-resize"><title>${C.wandTief(el)?'Ziehen: Wandhöhe':'Ziehen: Geschosshöhe'}</title></rect>`}}
  if(DRAG&&DRAG.buf!=null){const h=L.find(x=>x.id===DRAG.id&&!x.pts)||{u1:DRAG.p0[0],z1:DRAG.p0[1]},q=C.W2S([h.u1,h.z1]);// über dem Bauteil rechts, ausserhalb der Masslinien
   o+=`<text data-bbtip="1" x="${(q[0]+12).toFixed(1)}" y="${(q[1]-34).toFixed(1)}" font-size="12" font-family="${C.FONT}" fill="${BL}" paint-order="stroke" stroke="#fff" stroke-width="3" pointer-events="none">${DRAG.buf?'Verschiebung '+C.esc(DRAG.buf)+' m · Enter':'Zahl tippen = genau (m)'}</text>`}
  return o+'</g>'});
@@ -83,7 +83,7 @@ function cancelDrag(){if(!DRAG)return;const d=DRAG;DRAG=null;tip(null);if(d.move
 function startElev(e,p,id,grip){const el=C.findAny(id);if(!el)return false;const k=C.kindOf(id),E=LASTD?LASTD.E:C.elevSetup();
  const d={id,k,el,E,grip,p0:[...p],x0:e.clientX,y0:e.clientY,moved:false,buf:null,o0:JSON.parse(JSON.stringify(el))};
  if(k==='open'){const F=openFrame(el,E);if(!F)return false;Object.assign(d,F)}
- else if(k==='wall'){const I=C.infC.get(el.id);if(!I)return false;d.I=I;d.kn=dot(I.n,E.u);if(grip==='top'){const lv=C.lvOf(el.lv);d.lv=lv;d.h0=lv.h;d.zs=C.M.levels.map(l=>[l,l.z])}else if(Math.abs(d.kn)>.5)d.wd=C.wallDragStart(el,el.a,false)}
+ else if(k==='wall'){const I=C.infC.get(el.id);if(!I)return false;d.I=I;d.kn=dot(I.n,E.u);if(grip==='top'&&C.wandTief(el)){d.wh=el.h}else if(grip==='top'){const lv=C.lvOf(el.lv);d.lv=lv;d.h0=lv.h;d.zs=C.M.levels.map(l=>[l,l.z])}else if(Math.abs(d.kn)>.5)d.wd=C.wallDragStart(el,el.a,false)}
  else if(id[0]==='K'&&C.M.kamine&&C.M.kamine.includes(el)){d.km=[el.x,el.y]}
  else if(el.poly&&el.art){d.poly=el.poly.map(q=>[...q])}
  DRAG=d;try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true}
@@ -98,13 +98,13 @@ function applyElev(d,du,dz,e,ax){const s=STEP(e),el=d.el;
   if(ax!=='v'&&Math.abs(d.kf)>.2){const Q=C.oDist(o)||{left:0};let t=d.o0.t+du/d.kf;t=Q.left+snapV(t-o.w/2-Q.left,s)+o.w/2;const f=C.fitOpening(d.w,t,o.w,o);if(f.t!==undefined&&!f.err)o.t=r4(f.t)}
   if(ax!=='h'&&(o.kind==='fenster'||o.art==='nische'||o.art==='durchbruch')){const si=Math.max(0,snapV((d.o0.sill||0)+dz,s));if(si+o.h<=d.lv.h)o.sill=r4(si)}
   return}
- if(d.k==='wall'){if(d.lv){const h=Math.max(2,Math.min(6,snapV(d.h0+dz,s))),dd=h-d.h0;d.lv.h=r4(h);d.zs.forEach(([l,z])=>{if(z>d.lv.z+1e-6)l.z=r4(z+dd)});return}
+ if(d.k==='wall'){if(d.wh){const v=C.wandhoehe.licht(el);el.h=r4(Math.max(.1,Math.min(v-.01,snapV(d.wh+dz,s))));return}/* mod:wandhoehe */if(d.lv){const h=Math.max(2,Math.min(6,snapV(d.h0+dz,s))),dd=h-d.h0;d.lv.h=r4(h);d.zs.forEach(([l,z])=>{if(z>d.lv.z+1e-6)l.z=r4(z+dd)});return}
   if(d.wd){C.refitRooms=true;const off=snapV(du*d.kn,s);C.wallDragMove(d.wd,off);C.joints()}return}
  if(d.km){const m=snapV(du,s);el.x=r4(d.km[0]+d.E.u[0]*m);el.y=r4(d.km[1]+d.E.u[1]*m);return}
  if(d.poly){const m=snapV(du,s);el.poly=d.poly.map(q=>[r4(q[0]+d.E.u[0]*m),r4(q[1]+d.E.u[1]*m)]);return}}
 function axisOf(d,e){const dx=Math.abs(e.clientX-d.x0),dy=Math.abs(e.clientY-d.y0);return dx<6&&dy>=6?'v':dy<6&&dx>=6?'h':null}
 function doneMsg(d){const el=d.el;if(d.k==='open')return C.on(el)+': Lage '+f2(el.t-el.w/2)+' m ab Wandanfang, Brüstung '+mtx(el.sill||0)+', '+Math.round(el.w*100)+'/'+Math.round(el.h*100)+' cm. Ctrl+Z holt zurück.';
- if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
+ if(d.wh)return 'Wandhöhe '+f2(el.h)+' m ab fertig Boden. Ctrl+Z holt zurück.';if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
 function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.refresh()}
 
 let PDES=null,LASTCLICK={t:0,id:null,x:0,y:0},PQ=null;

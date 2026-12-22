@@ -30,7 +30,7 @@ let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clippin
 /* ---------- automatisches Feld: Räume + Wände ohne Dämmung ---------- */
 function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)return AUTOC.v;C.joints&&C.joints();const parts=[];
  for(const r of M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2))parts.push(r.poly);
- for(const w of M.walls.filter(w=>w.lv===lv)){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
+ for(const w of M.walls.filter(w=>w.lv===lv&&(!C.wandDecke||C.wandDecke(w)))){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
   for(const k in G){const h=hull(G[k]);if(h.length>2)parts.push(h)}}// je Schicht die Hülle der Stücke: Öffnungen geschlossen, Gehrungen bleiben (Bogenwände ausgenommen)
  let v=null;
  if(PC&&parts.length){try{const R=PC.union(...parts.map(p=>[[...p.map(q=>[q[0],q[1]]),[p[0][0],p[0][1]]]]));let best=null,ba=0;for(const pg of R){const ring=pg[0].slice(0,-1),a=Math.abs(area(ring));if(a>ba){ba=a;best=ring}}v=best&&simplify(best)}catch(e){v=null}}

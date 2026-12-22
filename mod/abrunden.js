@@ -76,7 +76,7 @@ function fertig(){const S=C.stummel;C.refitRooms=true;if(S)S.aus=true;try{C.comm
 const wegTxt=n=>n?' '+(n===1?'Ein Fenster/eine Tür lag':n+' Fenster/Türen lagen')+' im weggeschnittenen Stück (Ctrl+Z holt zurück).':'';
 function runden(w1,p1,w2,p2,R){const V=planRunden(w1,p1,w2,p2,R);if(V.err)return V;
  if(V.alt)C.M.walls=C.M.walls.filter(s=>s.bg!==V.alt);let n=0;for(const T of V.teile)n+=setEnde(T);
- if(V.arc){const keep={};for(const k of ['ph','ab','var'])if(w1[k]!==undefined)keep[k]=w1[k];
+ if(V.arc){const keep={};for(const k of ['ph','ab','var','h'])if(w1[k]!==undefined)keep[k]=w1[k];
   C.waende.arcBuild({id:'BG'+Date.now().toString(36)+Math.floor(Math.random()*1e3),...V.arc,fix:[]},w1.lv,w1.type,keep)}
  fertig();return{txt:(V.R?'Abgerundet mit Radius '+fM(V.R)+' m (Wandachse).':'Wände zur Ecke verbunden (Radius 0).')+wegTxt(n)}}
 

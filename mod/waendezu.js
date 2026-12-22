@@ -180,7 +180,7 @@ H.wzPiece=function(cb,i,I,E,A,B,l,s0L,s1L,s1R,s0R){
 // alle Linien stumpf beendet und an gemeinsamen Endpunkten mit einem Gehrungskeil geschlossen (kein Überstand bei schrägen
 // Ecken, keine Kerbe), freie Enden laufen eckig aus wie bisher.
 function inPoly(p,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
-function screenPolys(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{C.wallPieces(w,(i,p)=>{const q=p.map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
+function screenPolys(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;const br=!!(C.wandhoehe&&C.wandhoehe.inAnsicht(w));/* mod:wandhoehe */try{C.wallPieces(w,(i,p)=>{const q=p.map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,br,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
 const RX=/<line x1="([-\d.e]+)" y1="([-\d.e]+)" x2="([-\d.e]+)" y2="([-\d.e]+)" stroke-width="([\d.]+)"([^>]*)\/>/g;
 const f2=v=>(+v).toFixed(2);
 function zuLinien(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;
@@ -190,13 +190,13 @@ function zuLinien(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws
  let L=Ls;
  if(C.scale>=100){// Linien zwischen zwei Wandflächen weg
   const ps=screenPolys(lv);
-  const inW=p=>ps.some(P=>p[0]>=P.bb[0]-.01&&p[0]<=P.bb[2]+.01&&p[1]>=P.bb[1]-.01&&p[1]<=P.bb[3]+.01&&inPoly(p,P.q));
+  const inW=(p,br)=>ps.some(P=>P.br===br&&p[0]>=P.bb[0]-.01&&p[0]<=P.bb[2]+.01&&p[1]>=P.bb[1]-.01&&p[1]<=P.bb[3]+.01&&inPoly(p,P.q));
   L=[];for(const l of Ls){const {a,b}=l,v=sub(b,a),Ln=len(v),nv=[-v[1]/Ln,v[0]/Ln],off=Math.max(l.sw*.5,.5)+.6,ts=[0,1];
    for(const P of ps){if(Math.max(a[0],b[0])<P.bb[0]-1||Math.min(a[0],b[0])>P.bb[2]+1||Math.max(a[1],b[1])<P.bb[1]-1||Math.min(a[1],b[1])>P.bb[3]+1)continue;
     for(let i=0,j=P.q.length-1;i<P.q.length;j=i++){const c=P.q[j],e=sub(P.q[i],c),den=cr(v,e);if(Math.abs(den)<1e-9)continue;const t=cr(sub(c,a),e)/den,s=cr(sub(c,a),v)/den;if(t>1e-6&&t<1-1e-6&&s>=-1e-6&&s<=1+1e-6)ts.push(t)}}
    ts.sort((x,y)=>x-y);const keep=[];
    for(let i=0;i<ts.length-1;i++){const t0=ts[i],t1=ts[i+1];if((t1-t0)*Ln<.05)continue;const mid=add(a,mul(v,(t0+t1)/2));
-    if(inW(add(mid,mul(nv,off)))&&inW(add(mid,mul(nv,-off))))continue;
+    if([false,true].some(br=>inW(add(mid,mul(nv,off)),br)&&inW(add(mid,mul(nv,-off)),br)))continue;
     const k=keep[keep.length-1];if(k&&Math.abs(k[1]-t0)<1e-6)k[1]=t1;else keep.push([t0,t1])}
    for(const [t0,t1] of keep)L.push({...l,a:add(a,mul(v,t0)),b:add(a,mul(v,t1))})}}
  // Endpunkte zusammenführen

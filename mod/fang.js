@@ -191,7 +191,7 @@ function snapS(w,s){const st=stations(w),tol=10/C.pv.s;for(const o of C.opsOf(w)
  let b=null,bd=tol*1.2;for(const v of st)if(Math.abs(v-s)<bd){bd=Math.abs(v-s);b=v}if(b!=null)return b;const g=C.gs();return Math.round(s/g)*g}
 function wallUnder(e,p){const id=C.hitId(e);if(id&&C.kindOf(id)==='wall')return C.findAny(id);if(id&&['open','stair','kamin'].includes(C.kindOf(id)))return null;const h=C.wallAt(p,.05);return h?h.w:null}
 const sOf=(w,p)=>{const I=C.info(w);return Math.max(0,Math.min(I.L,dot(sub(p,I.a),I.u)))};
-function same(a,b){return a.lv===b.lv&&a.type===b.type&&!!a.ab===!!b.ab&&(a.ph||'n')===(b.ph||'n')&&(a.var||'')===(b.var||'')&&JSON.stringify(a.hide||[])===JSON.stringify(b.hide||[])}
+function same(a,b){return a.lv===b.lv&&a.type===b.type&&!!a.ab===!!b.ab&&(a.ph||'n')===(b.ph||'n')&&(a.var||'')===(b.var||'')&&(a.h||0)===(b.h||0)&&JSON.stringify(a.hide||[])===JSON.stringify(b.hide||[])}
 // gleichartige Stücke in einer Flucht wieder zusammenfügen
 function merge(w){let go=true;while(go){go=false;const I=C.info(w);
  for(const o of C.M.walls){if(o===w||!same(o,w))continue;const O=C.info(o);if(Math.abs(cr(I.u,O.u))>1e-4||dot(I.u,O.u)<0)continue;
@@ -375,4 +375,4 @@ H.commands.push((s,q)=>{
  if(/^ausrichten$/.test(s))return fxStart('ausrichten');
 });
 // für Tests und andere Erweiterungen
-C.fang={fxStart,/* mod:fang2 */F,fang,stations,segAt,markRange,opDreh,opSpiegel,opVersatz,opReihe,opTeilen,opStutzen,opAusrichten,addAxis,addHline,get FX(){return FX}};
+C.fang={fxStart,/* mod:fang2 */F,fang,stations,segAt,markRange,merge,opDreh,opSpiegel,opVersatz,opReihe,opTeilen,opStutzen,opAusrichten,addAxis,addHline,get FX(){return FX}};
