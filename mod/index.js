@@ -131,3 +131,4 @@ import './menue7.js';// mod:menue7 Datei-Menü Neu/Öffnen/Speichern unter/Zulet
 import './listen8.js';// mod:listen8 Listen ohne Doppel (Fenster, Planliste, Material)
 import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt öffnet in der Situation
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind
