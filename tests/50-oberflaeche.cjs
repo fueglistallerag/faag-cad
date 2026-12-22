@@ -8,7 +8,7 @@ const S=async(x,y)=>p.evaluate(([x,y])=>{const r=CAD.svg.getBoundingClientRect()
 const fehlt=await p.evaluate(()=>{const C=CAD,out=[];const keys=[];const li=(a,t)=>{keys.push([a,t]);return ''},g=(id,t,i)=>i;
  for(const f of C.HOOKS.pb)try{f({li,g,vm:C.viewMode})}catch(e){}
  for(const t of C.TOOLS)if(t[0]!=='sel'/* mod:menue7 Wählen = Esc / Werkzeug nochmals anklicken */&&!document.querySelector(`#rb [data-t="${t[0]}"]`))out.push('Werkzeug '+t[0]);
- const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]','tm:4d':'#stbar [data-st="4d"]'/* mod:aufr */,'pal:liste':'#pbtree [data-pb="lst:plan"]'/* mod:menue7 */};// mod:register an anderer Stelle
+ const ERS={'xa:kosten':'#rb .rbb[title^="Listen –"]','pkd:open':'#pjname','ein:ul':'#rb [data-t="unterlage"]','tm:4d':'#stbar [data-st="4d"]'/* mod:aufr */};// mod:register an anderer Stelle
  for(const [a,t] of keys)if(!document.querySelector(`#rb [data-pb="${CSS.escape(a)}"],#pbtree [data-pb="${CSS.escape(a)}"]`)&&!(ERS[a]&&document.querySelector(ERS[a])))out.push('Eintrag '+a+' '+t);
  const nEx=document.querySelectorAll('#expm>button').length,nRb=[...document.querySelectorAll('#rb [data-rbp="4"] .rbb, #rb [data-rbp="3"] .rbb')].length;if(nRb<nEx)out.push('Export');return out});
 ok(!fehlt.length,'alle bisherigen Funktionen in der Leiste oder links: '+fehlt.join(', '));
