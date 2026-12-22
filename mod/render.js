@@ -25,8 +25,10 @@ function sunPos(ms,lat,lon){const rad=Math.PI/180,d=ms/864e5+2440587.5-2451545;
  const alt=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H));
  let az=Math.atan2(-Math.sin(H)*Math.cos(dec),Math.cos(la)*Math.sin(dec)-Math.sin(la)*Math.cos(dec)*Math.cos(H));
  return {az:(az/rad+360)%360,alt:alt/rad}}
-function sunNow(){const r=cfg(),o=ORTE[r.ort]||ORTE.aarau,{ms,off}=utcOf(r),s=sunPos(ms,o[1],o[2]);
- const a=(s.az+(+r.nord||0))*Math.PI/180,h=s.alt*Math.PI/180;
+// Ort und Norden aus der Lage des Projekts (mod:viz8), nur ohne Lage aus der Liste
+function lageOrt(){try{const g=C.GEL&&C.GEL.G();if(!g||!g.o||!isFinite(g.o[0]))return null;const w=C.geo.wgs(g.o[0],g.o[1]);return{lat:w[0],lon:w[1],rot:+g.rot||0}}catch(e){return null}}
+function sunNow(){const r=cfg(),o=ORTE[r.ort]||ORTE.aarau,{ms,off}=utcOf(r),L=lageOrt(),s=sunPos(ms,L?L.lat:o[1],L?L.lon:o[2]);
+ const a=(s.az+(L?L.rot:+r.nord||0))*Math.PI/180,h=s.alt*Math.PI/180;
  // Modell: x Ost, y Nord (bei Nordrichtung 0°); three: (x, z, -y)
  return {...s,off,dir:new THREE.Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h)).normalize()}}
 function applySun(){const s=sunNow(),sun=C.sun,c=R.center;
@@ -104,7 +106,7 @@ async function fotoStart(){if(R.on||R.loading)return;const r=cfg();
  R.prev={env:C.scene.environment,bg:C.scene.background,fog:C.scene.fog,ei:C.scene.environmentIntensity,exp:C.renderer.toneMappingExposure,pol:C.ctl.maxPolarAngle};
  R.on=true;R.stop=false;R.dirty=true;R.loading=false;R.t0=performance.now();
  say('Foto: das Bild wird mit jeder Sekunde schärfer. Drehen mit der Maus fängt neu an. «Bild speichern» unten im Feld.');
- $('#rd_foto').classList.add('on');ui()}
+ ui()}
 function ptQual(){const pt=R.pt;if(!pt)return;const e=cfg().q==='entwurf';pt.renderScale=e?.5:1;pt.bounces=e?3:6;pt.transmissiveBounces=e?4:8}
 function prepScene(){ptQual();const s=sunNow(),sc=C.scene;applySun();sc.environment=skyTex(s.alt>0?s.dir:null);sc.background=SKYT;sc.fog=null;sc.environmentIntensity=1;sc.backgroundIntensity=1;C.renderer.toneMappingExposure=.95;
  if(!R.gm)R.gm=C.ground.material;C.ground.material=GRAS||(GRAS=new THREE.MeshStandardMaterial({map:pbr().gras,roughness:1}));
@@ -113,7 +115,7 @@ let GRAS=null;
 function unprepGlass(){if(R.gm){C.ground.material=R.gm;R.gm=null}for(const [o,m] of R.glassMap)o.material=m;R.glassMap.clear()}
 function fotoEnd(silent){if(!R.on)return;R.on=false;unprepGlass();try{R.pt.dispose()}catch(e){}R.pt=null;
  const p=R.prev,sc=C.scene;if(p){sc.environment=p.env;sc.background=p.bg;sc.fog=p.fog;sc.environmentIntensity=p.ei;C.renderer.toneMappingExposure=p.exp;C.ctl.maxPolarAngle=p.pol}
- if(!R.sunOn)sunDefault();$('#rd_foto')&&$('#rd_foto').classList.remove('on');if(!silent){C.setViz(C.viz);say('Foto beendet.')}ui()}
+ if(!R.sunOn)sunDefault();if(!silent){C.setViz(C.viz);say('Foto beendet.')}ui()}
 function fallback(why){R.loading=false;C.renderer.toneMappingExposure=.9;if(C.composer==null)C.setViz(true);applySun();
  status('Nur Rasterdarstellung: '+why);say('Fotorealistisch geht in diesem Browser nicht: '+why+' Ich zeige die verbesserte Darstellung mit Sonne, Schatten und Materialien. Bild speichern geht trotzdem.')}
 const qN=()=>(QUAL[cfg().q]||QUAL.normal)[1];
@@ -173,22 +175,25 @@ function hhmm(h){const m=Math.round(h*60);return String(Math.floor(m/60)).padSta
 function sunHtml(){const r=cfg(),s=sunNow();const d=[['03-21','21.3.'],['06-21','21.6.'],['12-21','21.12.']];const y=new Date().getFullYear();
  return `<div class="r"><label>Datum</label>${d.map(q=>`<button class="ib${r.datum===q[0]?' on':''}" data-rd="dat:${q[0]}">${q[1]}</button>`).join('')}<input type="date" id="rd_dat" value="${y}-${r.datum}"></div>
  <div class="r"><label>Uhrzeit</label><input type="range" id="rd_std" min="5" max="21" step="0.25" value="${r.std}" style="width:120px"><b id="rd_hh">${hhmm(r.std)}</b><button class="ib${R.play?' on':''}" data-rd="play" title="Stundenschritte 6–20 Uhr">${R.play?'Halt':'Ablauf'}</button></div>
- <div class="r"><label>Ort</label><select id="rd_ort">${Object.entries(ORTE).map(([k,o])=>`<option value="${k}"${r.ort===k?' selected':''}>${o[0]}</option>`).join('')}</select><label style="min-width:0">Nord</label><input type="number" id="rd_nord" value="${r.nord}" step="1" style="width:52px" title="Norden gegenüber Plan oben, im Uhrzeigersinn">°</div>
+ ${lageOrt()?'':`<div class="r"><label>Ort</label><select id="rd_ort">${Object.entries(ORTE).map(([k,o])=>`<option value="${k}"${r.ort===k?' selected':''}>${o[0]}</option>`).join('')}</select><label style="min-width:0">Nord</label><input type="number" id="rd_nord" value="${r.nord}" step="1" style="width:52px" title="Norden gegenüber Plan oben, im Uhrzeigersinn">°</div>`}
  <div class="r" id="rd_sun">${s.alt>0?`Sonne: Richtung ${Math.round(s.az)}°, Höhe ${Math.round(s.alt)}° (${s.off===2?'Sommerzeit':'Winterzeit'})`:'Sonne unter dem Horizont'}</div>`}
-function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_sonne').classList.toggle('on',R.sunOn);$('#rd_foto')&&$('#rd_foto').classList.toggle('on',R.on);
+function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_sonne').classList.toggle('on',R.sunOn);
  if(!PNL){p.classList.remove('on');return}p.classList.add('on');
  if(PNL==='sonne'){p.innerHTML=`<h4>Sonne / Schattenstudie<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${sunHtml()}`;return}
  const XH=k=>(C.HOOKS.rdpExtra||[]).map(f=>f(k)||'').join('');// mod:studie Prompt «Wie soll es aussehen?» im Visualisierungs-/Foto-Feld
- if(PNL==='viz'){p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${XH('viz')}<div class="r"><button class="ib" data-rd="png">Bild speichern (PNG)</button><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>`;return}// mod:studie
- p.innerHTML=`<h4>Foto (fotorealistisch)<button class="x" data-rd="zu" title="Foto beenden">×</button></h4>
- ${XH('foto')}<div id="rd_st">${R.on?'':'Bereit.'}</div><div class="bar"><i id="rd_bar"></i></div>
- <div class="r">${R.on?`<button class="ib" data-rd="stop">${R.stop?'Weiter':'Stopp'}</button>`:`<button class="ib" data-rd="neu">Neu rechnen</button>`}<button class="ib" data-rd="png">Bild speichern</button></div>
- <div class="r"><label>Auflösung</label><select id="rd_res">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${r.res===k?' selected':''}>${v[0]}</option>`).join('')}</select><label style="min-width:0">Qualität</label><select id="rd_q">${Object.entries(QUAL).map(([k,v])=>`<option value="${k}"${r.q===k?' selected':''}>${v[0]}</option>`).join('')}</select></div>
+ /* mod:viz8 ein Fenster: Blick (3D/Foto) und Bild (Exakt/KI) */
+ const V=C.vis?C.vis.V:{art:'exakt'},ki=V.art==='ki'&&!R.on;
+ p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${C.vis?C.vis.kopf():''}${XH(ki?'ki':PNL)}`+(ki?`<div class="r"><label>Standpunkt</label><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>`:
+ `<div class="r"><button class="ib" data-rd="png">Bild speichern</button>${R.on?`<button class="ib" data-rd="stop">${R.stop?'Weiter':'Stopp'}</button><button class="ib" data-rd="aus">Licht beenden</button>`:`<button class="ib" id="rd_licht" data-rd="neu" title="Rechnet Licht, Schatten und Glas wie in echt (dein PC, etwa 1–5 Minuten)">Mit echtem Licht rechnen</button>`}</div>
+ <div id="rd_st">${PNL==='foto'&&!R.on?'Bereit.':''}</div>${PNL==='foto'?'<div class="bar"><i id="rd_bar"></i></div>':''}
  <div class="r"><label>Standpunkt</label><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>
+ <details${R.vauf?' open':''} id="rd_mehr" style="margin-top:4px"><summary>Grösse, Standpunkte, Sonne</summary>
+ <div class="r"><label>Auflösung</label><select id="rd_res">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${r.res===k?' selected':''}>${v[0]}</option>`).join('')}</select><label style="min-width:0">Licht</label><select id="rd_q">${Object.entries(QUAL).map(([k,v])=>`<option value="${k}"${r.q===k?' selected':''}>${v[0]}</option>`).join('')}</select></div>
  <div class="r"><label></label><label style="min-width:0"><input type="checkbox" id="rd_senk"${r.senk?' checked':''}> Senkrechte gerade</label></div>
  <div class="r"><input type="text" id="rd_vn" placeholder="Name" style="width:110px"><button class="ib" data-rd="vsave">Standpunkt speichern</button></div>
  <div class="vl">${r.views.map((v,i)=>`<button class="ib" data-rd="v:${i}">${C.esc(v.n)}</button><button class="x" data-rd="vx:${i}" title="Löschen">×</button>`).join('')}</div>
- <details style="margin-top:6px"><summary>Sonnenstand</summary>${sunHtml()}</details>`}
+ ${sunHtml()}</details>`);
+ const dm=$('#rd_mehr');if(dm)dm.ontoggle=()=>{R.vauf=dm.open}}
 function sunChanged(){const r=cfg();if(R.on){R.dirty=true}else{R.sunOn=true;applySun()}const s=$('#rd_sun');if(s){const q=sunNow();s.textContent=q.alt>0?`Sonne: Richtung ${Math.round(q.az)}°, Höhe ${Math.round(q.alt)}° (${q.off===2?'Sommerzeit':'Winterzeit'})`:'Sonne unter dem Horizont'}const h=$('#rd_hh');if(h)h.textContent=hhmm(r.std);save()}
 function onClick(e){const b=e.target.closest('[data-rd]');if(!b)return;const [k,v]=b.dataset.rd.split(':'),r=cfg();
  if(k==='zu'){if(PNL==='foto')fotoEnd();else if(PNL!=='viz'/* mod:studie Licht der Visualisierung bleibt */){R.sunOn=false;if(R.play){clearInterval(R.play);R.play=null}sunDefault()}PNL='';ui();return}
@@ -196,6 +201,9 @@ function onClick(e){const b=e.target.closest('[data-rd]');if(!b)return;const [k,
  if(k==='play'){if(R.play){clearInterval(R.play);R.play=null}else{r.std=6;R.play=setInterval(()=>{r.std+=1;if(r.std>20){clearInterval(R.play);R.play=null;r.std=20;ui()}const s=$('#rd_std');if(s)s.value=r.std;sunChanged()},900);sunChanged()}ui()}
  if(k==='stop'){R.stop=!R.stop;ui();status(R.stop?`Angehalten bei ${Math.floor(R.pt?R.pt.samples:0)} Durchgängen`:'Weiter …',R.pt?R.pt.samples/qN():0)}
  if(k==='neu'){fotoStart()}
+ if(k==='aus'){fotoEnd();PNL='viz';ui()}
+ if(k==='art'&&C.vis){if(v==='ki'&&R.on)fotoEnd();C.vis.V.art=v;PNL='viz';ui()}
+ if(k==='blick'&&v==='foto'){if(R.on)fotoEnd();PNL='viz';ui();C.fotoab?C.fotoab.oeffnen():0}
  if(k==='png')savePic();
  if(k==='auge'||k==='vogel')goView(k==='auge'?'auge':'vogel');
  if(k==='vsave')saveView();
@@ -212,8 +220,7 @@ function onInput(e){const t=e.target,r=cfg();if(!t.id||!t.id.startsWith('rd_'))r
 
 C.HOOKS.start.push(()=>{cfg();
  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
- const bar=$('#d3bar');if(bar&&!$('#rd_foto')){bar.insertAdjacentHTML('beforeend','<button class="ib" id="rd_foto" title="Fotorealistisches Bild mit Licht und Schatten (Pathtracing)">Foto</button><button class="ib" id="rd_sonne" title="Sonnenstand nach Datum und Uhrzeit, Schattenstudie">Sonne</button>');
-  $('#rd_foto').onclick=()=>{if(R.on){PNL=PNL==='foto'?'':'foto';ui()}else fotoStart()};
+ const bar=$('#d3bar');if(bar&&!$('#rd_sonne')){bar.insertAdjacentHTML('beforeend','<button class="ib" id="rd_sonne" title="Sonnenstand nach Datum und Uhrzeit, Schattenstudie">Sonne</button>');
   $('#rd_sonne').onclick=()=>{if(PNL==='sonne'){PNL='';ui();return}PNL='sonne';R.sunOn=true;if(!R.on)applySun();ui()}}
  const host=$('#three');if(host&&!$('#rdp')){host.insertAdjacentHTML('beforeend','<div id="rdp"></div>');const p=$('#rdp');p.addEventListener('click',onClick);p.addEventListener('input',onInput);p.addEventListener('change',onInput);
   ['pointerdown','wheel','keydown'].forEach(ev=>p.addEventListener(ev,e=>e.stopPropagation()))}
@@ -228,4 +235,4 @@ C.HOOKS.refresh.push(()=>{if(R.on&&C.viewMode!=='d3'&&C.viewMode!=='beide'){foto
 C.HOOKS.commands.push(s=>{if(/^(foto|fotorealistisch|rendern?)$/.test(s)){fotoStart();return 'Foto wird gerechnet.'}
  const m=s.match(/^(?:sonne|schatten)\s*(\d{1,2})\.(\d{1,2})\.?\s*(\d{1,2})(?::(\d\d))?/);if(m){const r=cfg();r.datum=String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');r.std=+m[3]+(+m[4]||0)/60;if(C.viewMode!=='d3'&&C.viewMode!=='beide')C.setView('d3');PNL='sonne';R.sunOn=true;sunChanged();ui();return 'Sonne am '+m[1]+'.'+m[2]+'. um '+hhmm(r.std)+'.'}});
 window.__render=R;
-C.render={panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic};// mod:studie Zugriff für den Prompt der Visualisierung
+C.render={panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic,cfg,licht(){R.sunOn=true;return applySun()},goView};// mod:studie Zugriff für den Prompt der Visualisierung

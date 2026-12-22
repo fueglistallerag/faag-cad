@@ -173,7 +173,7 @@ let UG=null;
 function build3(){const T=C.THREE,sc=C.scene;if(UG){sc.remove(UG);UG.traverse(o=>{if(o.geometry)o.geometry.dispose()});UG=null}
  const g=G(),B=g.geb||[],S=g.strL||[];if(!B.length&&!S.length)return;const tz=p=>{const z=C.GEL.tShow?C.GEL.tShow(p):null;return z==null?C.GEL.tMass(p):z};/* auf dem gezeichneten Gelände (Christian 22.12.2026) */UG=new T.Group();UG.name='umgebung';
  if(B.length){const pos=[],ln=[],push=(a)=>pos.push(a.x,a.y,a.z);
-  for(const b of B){const P=b.poly;if(!P||P.length<3)continue;const z0=Math.min(...P.map(tz))-0.05,z1=z0+0.05+(+b.h||7);
+  for(const b of B){const P=b.poly;if(!P||P.length<3||(C.umwelt&&C.umwelt.deckt(P)))continue;/* mod:umwelt3d echtes Haus statt Klotz */const z0=Math.min(...P.map(tz))-0.05,z1=z0+0.05+(+b.h||7);
    for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],A0=C.T3(a[0],a[1],z0),A1=C.T3(a[0],a[1],z1),C0=C.T3(c[0],c[1],z0),C1=C.T3(c[0],c[1],z1);push(A0);push(C0);push(C1);push(A0);push(C1);push(A1);ln.push(A1.x,A1.y,A1.z,C1.x,C1.y,C1.z,A0.x,A0.y,A0.z,A1.x,A1.y,A1.z)}
    const ccw=area(P)>0,V=P.map(q=>new T.Vector2(q[0],q[1])),F=T.ShapeUtils.triangulateShape(ccw?V:V.slice().reverse(),[]),Q=ccw?P:P.slice().reverse();
    for(const f of F)for(const k of f)push(C.T3(Q[k][0],Q[k][1],z1))}
