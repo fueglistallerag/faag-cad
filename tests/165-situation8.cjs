@@ -1,6 +1,6 @@
 // Situation zuoberst in der linken Liste; ein neues, leeres Projekt öffnet in der Situation (Christian 22.12.2026)
 const {oeffnen}=require('./hilfe.cjs');
-(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
+(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860},situationStart:true});
 const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t);console.log(c?'ok ':'FEHLER ',t)};const W=t=>p.waitForTimeout(t||300);
 const erste=()=>p.evaluate(()=>{const g=document.querySelector('#pbtree>[data-g]');return g&&g.dataset.g});
 ok(await erste()==='sit','Situation ist die erste Gruppe links ('+await erste()+')');

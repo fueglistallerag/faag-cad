@@ -6,8 +6,8 @@
 const C=window.CAD,H=C.HOOKS;
 function vorne(){const t=document.getElementById('pbtree');if(!t)return;const s=t.querySelector(':scope>[data-g="sit"]');if(s&&t.firstElementChild!==s)t.insertBefore(s,t.firstElementChild)}
 const leer=()=>!(C.M&&(C.M.walls||[]).length)&&!(C.M&&C.M.store&&(C.M.store.walls||[]).length);
-function zurSituation(){if(!leer()||!C.GEL||!C.GEL.openSit||C.viewMode==='sit')return;C.GEL.openSit()}
+function zurSituation(){if(localStorage.getItem('bzcad-kein-sitstart')==='1'||!leer()||!C.GEL||!C.GEL.openSit||C.viewMode==='sit')return;C.GEL.openSit()}
 H.start.push(()=>{const t=document.getElementById('pbtree');if(t){new MutationObserver(vorne).observe(t,{childList:true});vorne()}
  setTimeout(zurSituation,300);
- const p=document.getElementById('proj');if(p)p.addEventListener('change',()=>setTimeout(zurSituation,300))});
+ const p=document.getElementById('proj');if(p)p.addEventListener('change',()=>setTimeout(zurSituation,0))});
 C.situation8={vorne,zurSituation};

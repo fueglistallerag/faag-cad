@@ -23,7 +23,7 @@ async function oeffnen(opts={}){
  await p.route('https://geodienste.ch/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"type":"FeatureCollection","features":[]}'}));
  const s=await server();const url=`http://127.0.0.1:${s.address().port}/index.html`;
  await p.goto(url);await p.waitForFunction(()=>window.CAD&&window.CAD.M,null,{timeout:60000});
- await p.evaluate(m=>{localStorage.clear();if(m)localStorage.setItem('bzcad-modus',m)},opts.modus===undefined?'plan':opts.modus);await p.reload();// mod:sketch Start im Plan (Test 108: modus null = Start im 3D)
+ await p.evaluate(([m,sit])=>{localStorage.clear();if(m)localStorage.setItem('bzcad-modus',m);if(!sit)localStorage.setItem('bzcad-kein-sitstart','1')},[opts.modus===undefined?'plan':opts.modus,!!opts.situationStart]);/* mod:situation8 ältere Tests zeichnen nach «Neu» im Grundriss; Test 165 prüft den Start in der Situation */await p.reload();// mod:sketch Start im Plan (Test 108: modus null = Start im 3D)
  await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.levels&&(!window.CAD.KINDS||window.CAD.KINDS.every(k=>Array.isArray(window.CAD.M[k]))),null,{timeout:60000});/* unter Last: erst klicken, wenn das Modell vollständig ist («M[k] is not iterable») */
  // GitHub rechnet langsamer als die Entwicklung (Software-3D, geteilte Kerne). Zwei Regeln für alle Tests, ohne an einer Prüfung etwas zu ändern:
  // 1) Wer auf ein Ergebnis wartet, wartet mindestens 30 s (kürzere Angaben im Test gelten nicht); kommt es früher, geht es sofort weiter.
