@@ -72,10 +72,12 @@ H.down.unshift((e,p)=>{if(!PN)return false;PN=false;document.body.classList.remo
 H.keys.unshift((e,k)=>{if(PN&&e.key==='Escape'){PN=false;document.body.classList.remove('aus-wahl');C.say('Abgebrochen.');return true}return false});
 H.pb.push(({li,g})=>g('pn','Projektnorden',li('pn:menu','Projektnorden …',false)));
 H.pbClick.push((k,v,it)=>{if(k!=='pn')return false;const b=(it&&it.getBoundingClientRect)?it.getBoundingClientRect():{left:200,bottom:120};pnMenu(b.left,b.bottom+4);return true});
-try{if(C.RB){C.RB.ort['pb:pn:menu']=['Gelände','Lage'];C.RB.lbl['pb:pn:menu']='Projekt­norden';C.RB.ttl['pb:pn:menu']='Projektnorden: eine Wand oder Grenze waagrecht legen, oder zurück auf Norden'}}catch(e){}
+/* Leiste: eigener Knopf mit Nordpfeil (Test 122: gleiches Bild = gleiche Wirkung), der Eintrag links bleibt */
+try{if(C.RB){C.RB.ort['pb:pn:menu']=null;C.RB.extra.push({tab:'Gelände',group:'Lage',icon:'<circle cx="12" cy="12" r="9"/><path d="M12 5l3.5 10L12 13l-3.5 2z" fill="currentColor"/>',label:'Projekt-norden',
+ title:'Projektnorden: eine Wand oder Grenze waagrecht legen, oder zurück auf Norden',run:()=>{const r=document.querySelector('#rb [data-rbk="x:Gelände/Projekt-norden"]');const b=r?r.getBoundingClientRect():{left:300,bottom:140};pnMenu(b.left,b.bottom+4)}})}}catch(e){}
 // Klick auf den Nordpfeil der Situation
 C.svg.addEventListener('click',e=>{const n=e.target.closest&&e.target.closest('[data-nord]');if(!n||C.viewMode!=='sit')return;pnMenu(e.clientX+2,e.clientY+2)});
-H.commands.push(s=>{if(/^(projektnorden|projekt-?norden einstellen|norden)$/i.test(s)){const r=document.querySelector('#rb [data-pb="pn:menu"]')||document.querySelector('#pbtree [data-pb="pn:menu"]');const b=r?r.getBoundingClientRect():{left:300,bottom:140};pnMenu(b.left,b.bottom+4);return 'Projektnorden: Linie waagrecht legen oder zurück auf Norden.'}
+H.commands.push(s=>{if(/^(projektnorden|projekt-?norden einstellen|norden)$/i.test(s)){const r=document.querySelector('#rb [data-rbk="x:Gelände/Projekt-norden"]')||document.querySelector('#pbtree [data-pb="pn:menu"]');const b=r?r.getBoundingClientRect():{left:300,bottom:140};pnMenu(b.left,b.bottom+4);return 'Projektnorden: Linie waagrecht legen oder zurück auf Norden.'}
  if(/^zurück auf norden$/i.test(s)){const g=G();if(C.projektnord&&g)C.projektnord.drehen(-(+g.rot||0),'Norden');return' '}return null});
 document.head.insertAdjacentHTML('beforeend',`<style>#pnMenu{position:fixed;z-index:60;background:#fff;border:1px solid #d6dae0;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:4px;font-size:13px;min-width:240px}
 #pnMenu .hd{font-size:11px;color:#8a93a0;padding:4px 8px}#pnMenu .it{padding:6px 8px;border-radius:6px;cursor:pointer}#pnMenu .it:hover{background:#eaf2ff}#pnMenu .it small{color:#8a93a0;margin-left:6px}#pnMenu .it.aus{color:#b8bec7;cursor:default;background:none}</style>`);

@@ -47,7 +47,7 @@ try{
  await p.keyboard.press('Escape');await p.waitForTimeout(100);
  await p.keyboard.press('Control+z');await p.waitForTimeout(300);
  /* ---------- 2. Terrasse vor der Fassade (OG zurückversetzt) ---------- */
- await p.getByText('Obergeschoss',{exact:true}).first().click();await p.waitForTimeout(300);
+ await p.locator('#pbtree').getByText('Obergeschoss',{exact:true}).first().click();await p.waitForTimeout(300);
  ok(await ev(()=>CAD.M.cur==='OG'),'Obergeschoss im Projektbrowser geöffnet');
  await ev(()=>{const W=id=>CAD.M.walls.find(w=>w.id===id);W('W9').a=[0,2];W('W9').b=[10,2];W('W10').a=[10,2];W('W10').b=[10,6.5];W('W11').a=[10,6.5];W('W12').b=[0,2];W('W14').a=[4.6,2];W('W16').b=[6,7.2];
   CAD.refitRooms=true;CAD.commit()});

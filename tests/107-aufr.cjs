@@ -11,7 +11,7 @@ try{
 let r=await ev(()=>{const h=document.querySelector('header');const v=e=>e&&e.getBoundingClientRect().width>0;
  return{exp:v(document.querySelector('#exp')),txt:[...h.querySelectorAll('button')].filter(v).map(b=>b.textContent.trim()),blatt:v(document.querySelector('#blatt')),mk:!!h.querySelector('#hgmb'),mkBar:!!document.querySelector('#stbar #hgmb')}});
 ok(!r.exp&&!r.txt.some(t=>/^Export/.test(t)),'Kopfzeile ohne «Export ▾»: '+r.txt.join(' | '));
-ok(!r.blatt&&!!document,'Knopf «Planblatt» oben weg (mod:projektwahl: Planblatt links und in der Planauswahl oben)');ok(!r.mk&&r.mkBar,'Mengen/Kosten nur in der Statusleiste');
+ok(!r.blatt,'Knopf «Planblatt» oben weg (mod:projektwahl: Planblatt links und in der Planauswahl oben)');ok(!r.mk&&r.mkBar,'Mengen/Kosten nur in der Statusleiste');
 await p.screenshot({path:'/tmp/aufr-kopf.png',clip:{x:0,y:0,width:1440,height:160}});
 // ---------- 2. Register ----------
 const tabs=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b=>b.textContent));

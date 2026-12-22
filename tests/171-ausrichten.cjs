@@ -30,11 +30,11 @@ await p.keyboard.press('Control+z');await p.waitForTimeout(400);
 ok(await ev(()=>{const P=CAD.GEL.G().parz;const w=Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])*180/Math.PI;return Math.abs(w-8)<0.01}),'Ctrl+Z: wieder wie vorher');
 // Projektnorden über Gelände › Lage: Wand waagrecht legen (Parzelle 8°: Grenze anklicken), dann zurück auf Norden
 await p.click('#rb [data-rbtab]:has-text("Gelände")').catch(()=>{});await p.waitForTimeout(200);
-ok(await p.locator('#rb [data-pb="pn:menu"]').count()>0,'Gelände › Lage: Knopf «Projektnorden»');
-await p.click('#rb [data-pb="pn:menu"]');await p.waitForSelector('#pnMenu');await p.click('#pnMenu [data-pn="linie"]');await p.waitForTimeout(400);
+ok(await p.locator('#rb [data-rbk="x:Gelände/Projekt-norden"]').count()>0,'Gelände › Lage: Knopf «Projektnorden»');
+await p.click('#rb [data-rbk="x:Gelände/Projekt-norden"]');await p.waitForSelector('#pnMenu');await p.click('#pnMenu [data-pn="linie"]');await p.waitForTimeout(400);
 await ev(()=>{const P=CAD.GEL.G().parz;CAD.pv.cx=P.reduce((s,q)=>s+q[0],0)/4;CAD.pv.cy=P.reduce((s,q)=>s+q[1],0)/4;CAD.pv.s=12;CAD.renderPlan()});await p.waitForTimeout(200);
 {const Z2=await ev(()=>{const P=CAD.GEL.G().parz,m=[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2],s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return{x:r.left+s[0],y:r.top+s[1]}});await p.mouse.click(Z2.x,Z2.y);await p.waitForTimeout(500)}
 {const r=await ev(()=>{const P=CAD.GEL.G().parz;return{w:Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])*180/Math.PI,rot:CAD.GEL.G().rot||0}});console.log('PN',JSON.stringify(r),await ev(()=>CAD.viewMode+' | '+(document.querySelector('#ans')||{}).textContent));ok(Math.abs(r.w)<0.01&&Math.abs(r.rot)>7.9,'Projektnorden: Grenze waagrecht, Georeferenz '+r.rot.toFixed(2)+'°')}
-await p.click('#rb [data-pb="pn:menu"]');await p.waitForSelector('#pnMenu');await p.click('#pnMenu [data-pn="nord"]');await p.waitForTimeout(400);
+await p.click('#rb [data-rbk="x:Gelände/Projekt-norden"]');await p.waitForSelector('#pnMenu');await p.click('#pnMenu [data-pn="nord"]');await p.waitForTimeout(400);
 ok(await ev(()=>Math.abs(CAD.GEL.G().rot||0)<1e-6),'«Zurück auf Norden»: Georeferenz wieder 0°');
 console.log('errs',errs);if(fehler.length)console.log('FEHLER gesamt',fehler);await zu()})();
