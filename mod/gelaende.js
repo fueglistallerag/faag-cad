@@ -64,18 +64,20 @@ let PCL=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href
 const pcLaden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PCL=m.exports&&m.exports.union?m.exports:null}catch(e){PCL=null}if(PCL)try{C.renderPlan();C.refresh&&C.refresh(true)}catch(e){}return PCL})();
 let UMC=null;
 /* Wand ganz (je Schicht von Ende zu Ende, Öffnungen schneiden den Umriss nicht), Bogenwände über wallPieces */
-function footWhole(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;
+function footWhole(nur){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;if(nur&&lv.id!==nur)continue;
  for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC&&C.infC.get(w.id),E=C.J&&C.J.get(w.id);let ok=false;
   if(!w.arc&&I&&E&&E[0]&&E[1]&&C.pt)try{for(let i=0;i<I.ly.length;i++)out.push([C.pt(I,E[0].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][1],I.d[i+1]),C.pt(I,E[0].lay[i][1],I.d[i+1])].map(q=>[q[0],q[1]]));ok=true}catch(e){ok=false}
   if(!ok)C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]])))}
  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
-function umriss(){if(!PCL)return null;const pcs=footWhole();if(!pcs.length)return[];const key=JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));if(UMC&&UMC.k===key)return UMC.U;
+function umriss(nur){if(!PCL)return null;const pcs=footWhole(nur);if(!pcs.length)return[];const key=(nur||'*')+JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));UMC=UMC||{};const ck=nur||'*';if(UMC[ck]&&UMC[ck].k===key)return UMC[ck].U;
  const ring=P=>{const Q=P.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);if(Q.length&&(Q[0][0]!==Q[Q.length-1][0]||Q[0][1]!==Q[Q.length-1][1]))Q.push(Q[0]);return Q};
  const geo=pcs.filter(p=>p.length>2&&Math.abs(polyArea(p))>1e-6).map(p=>[ring(p)]);let U=[];
  try{U=geo.length?PCL.union(...geo):[]}catch(e){U=[]}
  /* Zwischenpunkte auf geraden Strecken und Splitter < 1 mm weg */
  const gerade=R=>{let P=R.slice(0,-1);let ch=true;while(ch&&P.length>3){ch=false;for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i],c=P[(i+1)%P.length],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const x=((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]));if(l1<1e-3||l2<1e-3||Math.abs(x)<1e-4*Math.max(l1,l2)){P.splice(i,1);ch=true;break}}}return P};
- U=U.map(pg=>pg.map(gerade).filter((R,i)=>R.length>2&&Math.abs(polyArea(R))>(i?0.05:0.01))).filter(pg=>pg.length&&Math.abs(polyArea(pg[0]))>0.01);UMC={k:key,U};return U}
+ U=U.map(pg=>pg.map(gerade).filter((R,i)=>R.length>2&&Math.abs(polyArea(R))>(i?0.05:0.01))).filter(pg=>pg.length&&Math.abs(polyArea(pg[0]))>0.01);UMC[ck]={k:key,U};return U}
+/* Attika/Dachgeschoss: oberstes Geschoss über Terrain, wenn es kleiner ist als der Gesamtumriss (Situation: gestrichelt) */
+function attikaUmriss(){const M=C.M,L=M.levels.filter(l=>l.z+l.h>=0.05&&M.walls.some(w=>w.lv===l.id)).sort((a,b)=>a.z-b.z);if(L.length<2)return null;const top=L[L.length-1],A=umriss(),T=umriss(top.id);if(!A||!T||!T.length)return null;const fl=U=>U.reduce((s,pg)=>s+Math.abs(polyArea(pg[0])),0);return fl(T)<0.95*fl(A)?T:null}
 const polyArea=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
 /* Punkt im exakten Umriss (gerade-ungerade über alle Ringe) */
 function inUmriss(q,U){let c=false;for(const pg of U)for(const R of pg)if(inPoly(q,R))c=!c;return c}
@@ -261,23 +263,26 @@ function freePt(P,H){const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),sd=(p,Q)=>{let d=
 function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,vp=INVP;INVP=false;const sc0=SC;if(vp)SC=C.scale;try{
  let o=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;
  // Strassen
- for(const s of g.str)o+=`<polygon points="${PS(s.poly)}" fill="#ececec" stroke="#555" stroke-width="${LW(.18)}"/>`+(s.name?tx(cen(s.poly),s.name,2.2,'text-anchor="middle" font-style="italic" fill="#444"'):'');
- for(const f of C.HOOKS.sitUnter||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';// mod:umgebung Strassen (Achsen mit Breite) unter den Parzellen
+ for(const s of g.str)o+=`<polygon points="${PS(s.poly)}" fill="#fff" stroke="#111" stroke-width="${LW(.18)}"/>`+(s.name?tx(cen(s.poly),s.name,2.2,'text-anchor="middle" font-style="italic" fill="#444"'):'');
+ for(const f of C.HOOKS.sitUnter||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';
+ if(!vp&&!C.PRINTING&&g.parz.length>2)o+=`<polygon data-parzgruen="1" points="${PS(g.parz)}" fill="#8fd18f" fill-opacity=".18" stroke="none" pointer-events="none"/>`;// Christian 22.12.2026: Parzelle am Bildschirm leicht grün, nicht im Druck// mod:umgebung Strassen (Achsen mit Breite) unter den Parzellen
  // Nachbarparzellen und Nachbargebäude
- g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.13)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(n.lp||C.labelPt(n.poly),n.nr,2.4,'text-anchor="middle" fill="#333"'):'')});
- for(const t of g.gebT||[])if(t.art==='bb'||t.art==='wb')o+=avTeil(t,PS,LW,Tm);for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#c8c8c8" stroke="#111" stroke-width="${LW(.18)}"/>`;o+=avBeschr(g);/* AV: übrige Gebäudeteile (Vordach, Pergola), Unterstand, unterirdisch: gestrichelt wie im Katasterplan; Mauern, Treppen, Leitungen */for(const t of g.gebT||[])if(t.art!=='bb'&&t.art!=='wb')o+=avTeil(t,PS,LW,Tm);
+ g.nb.forEach((n,i)=>{const on=SSEL&&SSEL.k==='nb'&&SSEL.i===i;o+=`<polygon data-snb="${i}" points="${PS(n.poly)}" fill="${on?'#e8f1fd':'none'}" stroke="${on?'#0a84ff':'#111'}" stroke-width="${LW(.25)}" pointer-events="${vp?'none':'all'}"/>`+(n.nr?tx(n.lp||C.labelPt(n.poly),n.nr,2.6,'text-anchor="middle" font-weight="700" fill="#111" data-pnr="1"'):'')});
+ for(const t of g.gebT||[])if(t.art==='bb'||t.art==='wb')o+=avTeil(t,PS,LW,Tm);for(const b of g.geb)o+=`<polygon points="${PS(b.poly)}" fill="#aaa" stroke="#111" stroke-width="${LW(.18)}"/>`;o+=avBeschr(g);/* AV: übrige Gebäudeteile (Vordach, Pergola), Unterstand, unterirdisch: gestrichelt wie im Katasterplan; Mauern, Treppen, Leitungen */for(const t of g.gebT||[])if(t.art!=='bb'&&t.art!=='wb')o+=avTeil(t,PS,LW,Tm);
  // Höhenlinien: gewachsen gestrichelt, ursprünglich strichpunktiert, neu voll
  const st=g.cstep||1;if(has('urs'))o+=contours('urs',st,'#9a7a4a',`${Tm(1.6)} ${Tm(.6)} ${Tm(.3)} ${Tm(.6)}`);if(has('gew'))o+=contours('gew',st,'#7a6a55',`${Tm(1.2)} ${Tm(.8)}`);if(has('neu'))o+=contours('neu',st,'#3d7a3d','');
  // Zufahrt
  if(g.zuf.length>1){const w=(g.zufB||3)*C.pv.s;o+=`<polyline points="${PS(g.zuf)}" fill="none" stroke="#d9d4c7" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="butt"/><polyline points="${PS(g.zuf)}" fill="none" stroke="#111" stroke-width="${LW(.18)}" stroke-dasharray="${Tm(1.5)} ${Tm(1)}"/>`;
   const a=g.zuf[g.zuf.length-2],b=g.zuf[g.zuf.length-1],u=sub(b,a),L=len(u)||1,A=W(b),U=[u[0]/L,-u[1]/L],h=Tm(3);o+=`<path d="M${A[0]} ${A[1]}l${(-U[0]*h+U[1]*h*.4).toFixed(1)} ${(-U[1]*h-U[0]*h*.4).toFixed(1)}M${A[0]} ${A[1]}l${(-U[0]*h-U[1]*h*.4).toFixed(1)} ${(-U[1]*h+U[0]*h*.4).toFixed(1)}" stroke="#111" stroke-width="${LW(.25)}" fill="none"/>`+tx(g.zuf[0],'Zufahrt',2.2,'fill="#333"')}
  // Bauparzelle
- if(g.parz.length>2){o+=`<polygon points="${PS(g.parz)}" fill="none" stroke="#111" stroke-width="${LW(.5)}"/>`;
+ if(g.parz.length>2){o+=`<polygon data-bauparz="1" points="${PS(g.parz)}" fill="none" stroke="#111" stroke-width="${LW(.25)}"/>`;
   if(!vp)g.parz.forEach((a,i)=>{const b=g.parz[(i+1)%g.parz.length],e=g.edges[i]||{},on=SSEL&&SSEL.k==='e'&&SSEL.i===i;o+=`<line class="grip" data-se="${i}" x1="${W(a)[0]}" y1="${W(a)[1]}" x2="${W(b)[0]}" y2="${W(b)[1]}" stroke="${on?'#0a84ff':e.t==='s'?'#8a8a8a':'transparent'}" stroke-opacity="${on?1:.35}" stroke-width="${on?4:10}" style="cursor:pointer"/>`});
-  if(g.nr)o+=tx(g.nrP&&!inPoly(g.nrP,footHull())?g.nrP:freePt(g.parz,footHull()),g.nr,3.5,'text-anchor="middle" font-weight="700"')}
+  if(g.nr){const Hh=footHull(),fr=q=>{const dx=0.0026*SC*String(g.nr).length*.32+0.3,dy=0.0026*SC*.45+0.3;return![[-dx,-dy],[dx,-dy],[dx,dy],[-dx,dy],[0,0],[-dx,0],[dx,0]].some(d=>inPoly([q[0]+d[0],q[1]+d[1]],Hh))};/* Nummer nie unter dem Haus (Christian 22.12.2026: «514» halb verdeckt) */
+  o+=tx(g.nrP&&fr(g.nrP)?g.nrP:freePt(g.parz,Hh),g.nr,2.6,'text-anchor="middle" font-weight="700" fill="#111" data-pnr="1"')}}
  // Gebäude aus dem Modell (Neubau rot), Umriss über alle Geschosse
- const UM=umriss();if(UM&&UM.length){const d=UM.map(pg=>pg.map(R=>'M'+R.map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('')).join('');o+=`<path d="${d}" fill="#e10600" fill-rule="evenodd" stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" data-sgeb="1" data-umriss="1" style="cursor:move"/>`}
- else{const pcs=footPieces();if(pcs.length){o+=`<g stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#e10600" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}}
+ const UM=umriss();if(UM&&UM.length){const d=UM.map(pg=>[pg[0]].map(R=>'M'+R.map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('')).join('');o+=`<path d="${d}" fill="#bdbdbd" stroke="#e10600" stroke-width="${LW(.35)}" stroke-linejoin="miter" data-sgeb="1" data-umriss="1" style="cursor:move"/>`;/* Christian 22.12.2026: Neubau grau mit roter Aussenkante, keine Innenräume, Attika gestrichelt */
+  const AT=attikaUmriss();if(AT){const da=AT.map(pg=>'M'+pg[0].map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('');o+=`<path data-attika="1" d="${da}" fill="none" stroke="#e10600" stroke-width="${LW(.25)}" stroke-dasharray="${Tm(1.5)} ${Tm(.8)}" pointer-events="none"/>`}}
+ else{const pcs=footPieces();if(pcs.length){o+=`<g stroke="#e10600" stroke-width="${LW(.35)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#bdbdbd" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}}
  // Grenzabstände
  if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
  // Höhenpunkte

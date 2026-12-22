@@ -167,7 +167,7 @@ async function ohneGelaende(was){const g=G();
 C.HOOKS.sitUnter=C.HOOKS.sitUnter||[];
 C.HOOKS.sitUnter.push(({W,LW})=>{const S=G().strL||[];if(!S.length)return'';const s=C.pv.s,d=o=>o.p.map((q,i)=>{const r=W(q);return(i?'L':'M')+r[0].toFixed(1)+' '+r[1].toFixed(1)}).join('');
  let a='',b='';for(const o of S){const D=d(o),w=o.b*s;a+=`<path d="${D}" stroke-width="${(w+2*+LW(.18)).toFixed(1)}"/>`;b+=`<path d="${D}" stroke-width="${w.toFixed(1)}"/>`}
- return`<g data-umgstr="1" pointer-events="none" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#666">${a}</g><g stroke="#efefef">${b}</g></g>`});
+ return`<g data-umgstr="1" pointer-events="none" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#111">${a}</g><g stroke="#fff">${b}</g></g>`});
 
 /* Christian 22.12.2026 («bin in Villmergen nicht Manhattan»): ±0.00 eines anderen Orts (Parzellenwechsel, alter Stand) passt nicht
    zum Gelände hier (swissALTI3D oder Geometer): neu aus dem Terrain beim Gebäude bzw. in der Parzellenmitte, mit Hinweis */
