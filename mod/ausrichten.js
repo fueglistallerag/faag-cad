@@ -54,21 +54,21 @@ let PN=false,PNM=null;
 function pnZu(){if(PNM){PNM.remove();PNM=null}}
 function pnMenu(x,y){pnZu();const g=G(),r=g?(+g.rot||0):0,d=document.createElement('div');d.id='pnMenu';
  d.innerHTML=`<div class="hd">Projektnorden${Math.abs(r)>0.005?' · Grundriss '+(Math.round(r*100)/100).toFixed(2)+'° gegen Norden':' · Grundriss nach Norden'}</div>
-<div class="it" data-pn="linie">Linie waagrecht legen … <small>Wand oder Grenze anklicken</small></div>
+<div class="it" data-pn="linie">Wand oder Grenze gerade legen … <small>anklicken, dann unten/oben/links/rechts wählen</small></div>
 <div class="it${Math.abs(r)>0.005?'':' aus'}" data-pn="nord">Zurück auf Norden</div>`;
  document.body.appendChild(d);const b=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,innerWidth-b.width-6))+'px';d.style.top=Math.max(4,Math.min(y,innerHeight-b.height-6))+'px';PNM=d;
  d.onpointerdown=e=>e.stopPropagation();d.onclick=e=>{const it=e.target.closest('[data-pn]');if(!it||it.classList.contains('aus'))return;pnZu();
   if(it.dataset.pn==='nord'){const g=G();if(C.projektnord&&g)C.projektnord.drehen(-(+g.rot||0),'Norden');return}
   if(C.viewMode!=='plan'&&C.viewMode!=='beide'){try{C.setView?C.setView('plan'):document.querySelector('#pbtree [data-pb^="l:"]').click()}catch(err){}}
   try{const e=document.querySelector('#pbtree [data-pb="l:'+C.M.levels.slice().sort((a,b)=>Math.abs(a.z)-Math.abs(b.z))[0].id+'"]');if(e&&C.viewMode==='plan')e.click()}catch(err){}try{if(C.allesZeigen)C.allesZeigen()}catch(err){}
-  PN=true;document.body.classList.add('aus-wahl');C.say('Wand oder Parzellengrenze anklicken: sie wird waagrecht (oder senkrecht) gelegt, Modell und Lage drehen gemeinsam. Esc bricht ab.')}}
+  PN=true;document.body.classList.add('aus-wahl');C.say('Wand oder Parzellengrenze anklicken, danach wählen, wo sie im Plan liegen soll (unten, oben, links, rechts). Modell und Lage drehen gemeinsam. Esc bricht ab.')}}
 document.addEventListener('pointerdown',e=>{if(PNM&&!PNM.contains(e.target))pnZu()},true);
 H.down.unshift((e,p)=>{if(!PN)return false;PN=false;document.body.classList.remove('aus-wahl');if(e.button!==0){C.say('Abgebrochen.');return true}
  const PJ=C.projektnord;if(!PJ)return true;const t=tol();let best=null;
  for(const w of C.M.walls){if(w.lv!==C.M.cur||w.arc)continue;const d=len(sub(p,foot(p,w.a,w.b)));if(d<(+w.d||.3)/2+t*.5&&(!best||d<best.d))best={a:w.a,b:w.b,d,wo:'Wand'}}
  const gz=PJ.grenzeBei&&PJ.grenzeBei(p);if(gz&&(!best||gz.d<best.d))best={a:gz.a,b:gz.b,d:gz.d,wo:'Grenze'};
  if(!best){C.say('Dort ist keine Wand und keine Grenze. Nochmals über Gelände › Projektnorden.');return true}
- PJ.drehen(PJ.winkelZu(best.a,best.b),best.wo);return true});
+ if(PJ.wahl)PJ.wahl(best.a,best.b,best.wo,e.clientX+8,e.clientY+8);else PJ.drehen(PJ.winkelZu(best.a,best.b),best.wo);return true});
 H.keys.unshift((e,k)=>{if(PN&&e.key==='Escape'){PN=false;document.body.classList.remove('aus-wahl');C.say('Abgebrochen.');return true}return false});
 H.pb.push(({li,g})=>g('pn','Projektnorden',li('pn:menu','Projektnorden …',false)));
 H.pbClick.push((k,v,it)=>{if(k!=='pn')return false;const b=(it&&it.getBoundingClientRect)?it.getBoundingClientRect():{left:200,bottom:120};pnMenu(b.left,b.bottom+4);return true});

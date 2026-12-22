@@ -112,7 +112,16 @@ const gwLinien=()=>{const N=G().npl;return N?(N.ul||[]).filter(o=>GW.test(o.n+' 
 function reqs(){const g=G(),b=g.bno||{};return g.parz.map((_,i)=>{const e=g.edges[i]||{};return e.t==='s'?+b.str||0:e.gross&&+b.gag?+b.gag:+b.gak||0})}
 let GA_C={k:'',L:[]};
 // Linie aller Punkte mit dem verlangten Abstand (min über die Grenzen von Abstand − verlangt = 0), Marching Squares, verkettet
-function gaLinie(){const g=G(),P=g.parz;if(P.length<3)return[];const r=reqs();if(!r.some(v=>v>0))return[];const k=JSON.stringify([P,r]);if(GA_C.k===k)return GA_C.L;
+// Gerechnet im Bezug der Parzelle (Ursprung erster Grenzpunkt, Achse erste Grenze): Drehen und Schieben der Lage (siteRot) rechnet nicht neu,
+// die fertige Linie wird nur mitgedreht (Christian 22.12.2026: CAD hing beim Drehen des Hauses).
+function gaLinie(){const g=G(),P0=g.parz;if(P0.length<3)return[];const r=reqs();if(!r.some(v=>v>0))return[];
+ const A=P0[0],an=Math.atan2(P0[1][1]-A[1],P0[1][0]-A[0]),co=Math.cos(an),si=Math.sin(an);
+ const toW=q=>[A[0]+q[0]*co-q[1]*si,A[1]+q[0]*si+q[1]*co];
+ const PL=P0.map(q=>{const x=q[0]-A[0],y=q[1]-A[1];return[+(x*co+y*si).toFixed(5),+(-x*si+y*co).toFixed(5)]});
+ const k=JSON.stringify([PL,r]),kw=k+'|'+A[0]+','+A[1]+','+an;
+ if(GA_C.k===k){if(GA_C.kw!==kw){GA_C.kw=kw;GA_C.W=GA_C.L.map(l=>({p:l.p.map(toW),zu:l.zu}))}return GA_C.W}
+ const L=gaLokal(PL,r);GA_C={k,L,kw,W:L.map(l=>({p:l.p.map(toW),zu:l.zu}))};return GA_C.W}
+function gaLokal(P,r){
  const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),W=Math.max(...xs)-x0,Hh=Math.max(...ys)-y0,st=Math.max(.04,Math.max(W,Hh)/360),nx=Math.ceil(W/st)+3,ny=Math.ceil(Hh/st)+3,ox=x0-st,oy=y0-st;
  const F=new Float64Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=[ox+i*st,oy+j*st];let m=1e9,d0=1e9;for(let e=0;e<P.length;e++){const d=segD(p,P[e],P[(e+1)%P.length]);if(d<d0)d0=d;if(r[e]>0&&d-r[e]<m)m=d-r[e]}
   F[j*nx+i]=inPoly(p,P)?(m>1e8?d0:m):-d0}
@@ -132,7 +141,7 @@ function gaLinie(){const g=G(),P=g.parz;if(P.length<3)return[];const r=reqs();if
   const pts=ch.map(k=>PT.get(k));// Punkte ausdünnen (fast gerade)
   const out=[pts[0]];for(let q=1;q<pts.length-1;q++){const a=out[out.length-1],b=pts[q],c=pts[q+1];const cr=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));if(cr>st*st*.02)out.push(b)}out.push(pts[pts.length-1]);
   if(out.length>1)L.push({p:out,zu:ch[0]===ch[ch.length-1]})}
- GA_C={k,L};return L}
+ return L}
 // Beschriftung je Grenze: in der Mitte, um den verlangten Abstand nach innen
 function gaTexte(){const g=G(),P=g.parz,r=reqs(),sg=area(P)>0?1:-1,out=[];
  // längste Grenzen zuerst, kurze (Bögen) und dicht beieinander liegende nicht doppelt

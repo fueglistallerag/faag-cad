@@ -41,15 +41,43 @@ function drehen(theta,wo){if(!theta||Math.abs(theta)<1e-6){C.say(`${wo} liegt sc
  C.commit();if(C.allesZeigen&&C.viewMode==='plan')C.allesZeigen();
  C.say(`${wo} als Projektnorden: Modell, Parzelle und Unterlagen um ${(Math.round(an*100)/100).toFixed(2)}° gedreht – Wände jetzt rechtwinklig dazu. In LV95 bleibt alles an seinem Ort (Situation weiter nach Norden). Rückgängig mit Ctrl+Z.`);return true}
 
-// Rechtsklick auf eine Wand
+/* ---------- Seite wählen (Christian 22.12.2026: «die Wand mit 1757 will ich als horizontale Wand haben, unten dran im Plan und dann so
+   den Plan ausrichten»): nach der Wahl der Wand oder Grenze sagt man, wo sie im Plan liegen soll – unten (Vorgabe), oben, links, rechts.
+   Gemessen wird mit der Normalen der Kante, die vom Haus (bei einer Grenze: von der Parzelle) weg zeigt. */
+const SEITEN=[['unten',-90],['oben',90],['links',180],['rechts',0]];
+const mitte=P=>P&&P.length?[P.reduce((s,q)=>s+q[0],0)/P.length,P.reduce((s,q)=>s+q[1],0)/P.length]:null;
+function bezug(wo){if(wo==='Grenze'){const g=G();return mitte(g&&g.parz)}return mitte(C.GEL.footHull())}
+function seiteWinkel(a,b,ref,seite){const t=Math.atan2(b[1]-a[1],b[0]-a[0])/DEG,m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let n=t-90;
+ if(ref){const nx=Math.cos(n*DEG),ny=Math.sin(n*DEG);if(nx*(m[0]-ref[0])+ny*(m[1]-ref[1])<0)n=t+90}
+ const ziel=(SEITEN.find(x=>x[0]===seite)||SEITEN[0])[1];let an=ziel-n;an=((an%360)+540)%360-180;// −180 … 180
+ return Math.round(-an*1e6)/1e6}// drehen() dreht um −theta
+function seiteJetzt(a,b,ref){for(const [k] of SEITEN)if(Math.abs(seiteWinkel(a,b,ref,k))<0.01)return k;return null}
+function nachSeite(a,b,wo,seite,lbl){const th=seiteWinkel(a,b,bezug(wo),seite);if(Math.abs(th)<1e-6){C.say(`${lbl||wo} liegt schon ${seite} im Plan.`);return false}
+ const ok=drehen(th,lbl||wo);if(ok)C.say(`${lbl||wo} liegt jetzt waagrecht/senkrecht ${seite} im Plan. Modell, Parzelle und Unterlagen gemeinsam gedreht, in LV95 bleibt alles am Ort. Rückgängig mit Ctrl+Z.`);return ok}
+let WAHL=null;
+function wahlZu(){if(WAHL){WAHL.remove();WAHL=null}}
+function wahl(a,b,wo,x,y){wahlZu();const L=Math.hypot(b[0]-a[0],b[1]-a[1]),lbl=`${wo} ${L.toFixed(2)} m`,jetzt=seiteJetzt(a,b,bezug(wo));
+ const d=document.createElement('div');d.id='pnWahl';d.className='ctxm';
+ d.innerHTML=`<div class="hd">${lbl} als Projektnorden: wo soll sie im Plan liegen?</div>`+SEITEN.map(([k],i)=>`<div class="it${jetzt===k?' aus':''}" data-pnseite="${k}">${k[0].toUpperCase()+k.slice(1)}${i?'':' (Vorgabe)'}${jetzt===k?' <small>liegt schon so</small>':''}</div>`).join('');
+ document.body.appendChild(d);const r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,innerWidth-r.width-6))+'px';d.style.top=Math.max(4,Math.min(y,innerHeight-r.height-6))+'px';WAHL=d;
+ d.onpointerdown=e=>e.stopPropagation();d.onclick=e=>{const it=e.target.closest('[data-pnseite]');if(!it||it.classList.contains('aus'))return;wahlZu();nachSeite(a,b,wo,it.dataset.pnseite,lbl)};
+ C.say(`${lbl}: wählen, wo sie im Plan liegen soll (Enter = unten, Esc = abbrechen).`)}
+document.addEventListener('pointerdown',e=>{if(WAHL&&!WAHL.contains(e.target))wahlZu()},true);
+document.addEventListener('keydown',e=>{if(!WAHL)return;if(e.key==='Escape'){wahlZu();C.say('Abgebrochen.');e.preventDefault();e.stopPropagation()}
+ if(e.key==='Enter'){const it=WAHL.querySelector('[data-pnseite]:not(.aus)');if(it){e.preventDefault();e.stopPropagation();it.click()}}},true);
+document.head.insertAdjacentHTML('beforeend','<style>#pnWahl{position:fixed;z-index:60;background:#fff;border:1px solid #ccd;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px 0;min-width:220px;font-size:13px}#pnWahl .hd{padding:6px 12px;color:#555;font-size:12px;max-width:280px}#pnWahl .it{padding:6px 12px;cursor:pointer}#pnWahl .it:hover{background:#eef3fb}#pnWahl .it.aus{color:#999;cursor:default}#pnWahl small{color:#888}</style>');
+const seitenMenu=(a,b,wo,lbl)=>{const j=seiteJetzt(a,b,bezug(wo));return SEITEN.map(([k],i)=>({t:k[0].toUpperCase()+k.slice(1)+' im Plan'+(i?'':' (Vorgabe)')+(j===k?' ✓':''),f:()=>nachSeite(a,b,wo,k,lbl)}))};
+
+// Rechtsklick auf eine Wand: Untermenü unten/oben/links/rechts
 H.ctx=H.ctx||[];
 H.ctx.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='wall'||!el.a||!el.b||el.arc)return null;if(C.viewMode!=='plan'&&C.viewMode!=='beide')return null;
- const t=winkelZu(el.a,el.b);if(Math.abs(t)<0.01)return null;return[{t:'Als Projektnorden (Wand gerade legen)',f:()=>drehen(t,'Wand')}]});
+ const L=Math.hypot(el.b[0]-el.a[0],el.b[1]-el.a[1]),lbl='Wand '+L.toFixed(2)+' m';return[{t:'Als Projektnorden ('+lbl+')',key:'›',sub:()=>seitenMenu(el.a,el.b,'Wand',lbl)}]});
 // Rechtsklick an eine Parzellengrenze (Grundriss oder Situation)
 function grenzeBei(p){const g=G();if(!g||!g.parz||g.parz.length<3||!p)return null;const P=g.parz,tol=Math.max(.6,8/((C.pv&&C.pv.s)||20));let best=null;
- for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],v=sub(b,a),L2=v[0]*v[0]+v[1]*v[1];if(L2<1)continue;const u=Math.max(0,Math.min(1,((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/L2)),d=Math.hypot(p[0]-a[0]-v[0]*u,p[1]-a[1]-v[1]*u);
+ for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],v=sub2(b,a),L2=v[0]*v[0]+v[1]*v[1];if(L2<1)continue;const u=Math.max(0,Math.min(1,((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/L2)),d=Math.hypot(p[0]-a[0]-v[0]*u,p[1]-a[1]-v[1]*u);
   if(d<tol&&(!best||d<best.d))best={a,b,d,L:Math.sqrt(L2)}}return best}
-(H.ctxLeer=H.ctxLeer||[]).push(p=>{if(!['plan','beide','sit'].includes(C.viewMode))return[];const e=grenzeBei(p);if(!e)return[];const t=winkelZu(e.a,e.b);if(Math.abs(t)<0.01)return[];
- return[{t:`Grenze als Projektnorden (${e.L.toFixed(2)} m gerade legen)`,f:()=>drehen(t,'Grenze')}]});
-H.commands.push(s=>{const m=s.match(/^projektnorden (?:aus )?(?:wand )?(w\w+)$/i);if(!m)return null;const w=C.M.walls.find(x=>x.id.toLowerCase()===m[1].toLowerCase());if(!w)return'Wand nicht gefunden.';drehen(winkelZu(w.a,w.b),'Wand');return' '});
-C.projektnord={drehen,winkelZu,grenzeBei};
+const sub2=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+(H.ctxLeer=H.ctxLeer||[]).push(p=>{if(!['plan','beide','sit'].includes(C.viewMode))return[];const e=grenzeBei(p);if(!e)return[];const lbl='Grenze '+e.L.toFixed(2)+' m';
+ return[{t:`Grenze als Projektnorden (${e.L.toFixed(2)} m)`,key:'›',sub:()=>seitenMenu(e.a,e.b,'Grenze',lbl)}]});
+H.commands.push(s=>{const m=s.match(/^projektnorden (?:aus )?(?:wand )?(w\w+)(?: (unten|oben|links|rechts))?$/i);if(!m)return null;const w=C.M.walls.find(x=>x.id.toLowerCase()===m[1].toLowerCase());if(!w)return'Wand nicht gefunden.';nachSeite(w.a,w.b,'Wand',(m[2]||'unten').toLowerCase());return' '});
+C.projektnord={drehen,winkelZu,grenzeBei,seiteWinkel,nachSeite,wahl,bezug};

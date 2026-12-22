@@ -35,7 +35,11 @@ function tinGrid(c){const P=c.P,T=c.T;if(T.length<64)return;let x0=1e18,y0=1e18,
  const n=Math.ceil(Math.sqrt(T.length/2)),sx=(x1-x0)/n||1,sy=(y1-y0)/n||1,cells=Array.from({length:n*n},()=>[]),ci=(v,a,s)=>Math.max(0,Math.min(n-1,Math.floor((v-a)/s)));
  T.forEach((t,k)=>{const xs=t.map(i=>P[i][0]),ys=t.map(i=>P[i][1]);for(let j=ci(Math.min(...ys),y0,sy);j<=ci(Math.max(...ys),y0,sy);j++)for(let i=ci(Math.min(...xs),x0,sx);i<=ci(Math.max(...xs),x0,sx);i++)cells[j*n+i].push(k)});
  c.B={x0,y0,x1,y1,sx,sy,n,cells,ci}}
-function tinOf(kind){const P0=G().tp[kind]||[],P=C.terrPts?C.terrPts(kind,P0):P0;/* mod:zoomhoehe ohne Punkte in Gebäuden */const key=tinKey(P);let c=TINC.get(kind);if(c&&c.key===key&&c.P===P)return c;const tr=G().tri;c={key,P,T:tr&&tr.kind===kind&&tr.key===key&&tr.T.length?tr.T:delaunay(P)};/* mod:import2 Dreiecke aus LandXML übernehmen */tinGrid(c);TINC.set(kind,c);return c}
+// Schlüssel je Punktliste merken: gleiche Liste, gleicher Stand (C.VER), gleiche Länge und vor < 250 ms gerechnet → nicht nochmals über alle
+// Punkte gehen (hAt wird beim Zeichnen tausendfach gerufen; Christian 22.12.2026: CAD hing beim Drehen und Verschieben).
+const TKM=new WeakMap();
+function tinKeyM(P){const now=performance.now(),m=TKM.get(P);if(m&&m.v===C.VER&&m.n===P.length&&now-m.t<250)return m.k;const k=tinKey(P);TKM.set(P,{v:C.VER,n:P.length,t:now,k});return k}
+function tinOf(kind){const P0=G().tp[kind]||[],P=C.terrPts?C.terrPts(kind,P0):P0;/* mod:zoomhoehe ohne Punkte in Gebäuden */const key=tinKeyM(P);let c=TINC.get(kind);if(c&&c.key===key&&c.P===P)return c;const tr=G().tri;c={key,P,T:tr&&tr.kind===kind&&tr.key===key&&tr.T.length?tr.T:delaunay(P)};/* mod:import2 Dreiecke aus LandXML übernehmen */tinGrid(c);TINC.set(kind,c);return c}
 function hAt(kind,p){const t=tinOf(kind),P=t.P;if(!P.length)return null;if(P.length===1)return P[0][2];
  const B=t.B,TT=B?(p[0]<B.x0||p[0]>B.x1||p[1]<B.y0||p[1]>B.y1?[]:B.cells[B.ci(p[1],B.y0,B.sy)*B.n+B.ci(p[0],B.x0,B.sx)].map(k=>t.T[k])):t.T;// mod:dtm
  for(const [i,j,k] of TT){const a=P[i],b=P[j],c=P[k],D=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(D)<1e-12)continue;
