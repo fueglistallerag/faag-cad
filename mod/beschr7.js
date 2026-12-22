@@ -75,7 +75,7 @@ function tor(r){for(const o of C.M.open||[]){if(o.ea!=='garage'||o.ab)continue;c
   for(const t of [o.t,o.t+(o.w||0)/2]){const q=C.pt(I,t,0);if(bdDist(q,r.poly)<(I.T||.3)/2+.12)return true}}return false}
 function mitte(e){try{const Z=C.SYMB,[w,d]=Z.symSize(e),X=Z.symXf(e);return X([w/2,d/2])}catch(x){return e.p}}
 function autos(r){let pw=0,pp=0;for(const e of C.M.symb||[]){if(e.lv!==r.lv||e.ab||!e.p)continue;
-  if(e.s==='fz_pw'||e.s==='fz_klein'){if(C.inPoly(mitte(e),r.poly))pw++}
+  if(C.autos?C.autos.ist(e.s):/^fz_(pw|klein)$/.test(e.s)){if(C.inPoly(mitte(e),r.poly))pw++}
   else if(e.s==='pp'&&e.pt!=='moto'){if(C.inPoly(mitte(e),r.poly))pp+=Math.max(1,Math.round(+e.n||1))}}
  return Math.max(pw,pp)}
 // Breite = kurze Seite des flächengleichen Rechtecks (wie mod/raumname.js «Gang»)
