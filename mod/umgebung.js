@@ -101,7 +101,8 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  for(const r of res(jw,'ch.bfs.gebaeude_wohnungs_register')){const a=attr(r),pt=punkt(r.geometry);if(!pt)continue;gwr.push({p:toLoc([+pt[0],+pt[1]]),gs:parseInt(a.gastw??a.geschosse??a.anzahl_geschosse),fl:parseFloat(a.garea??a.flaeche),egid:a.egid??'',adr:[a.strname??a.strname_deinr??'',a.deinr??''].join(' ').trim()})}
  // eigenes Gebäude (Modell) nicht doppelt
  // und das Gebäude am Adresspunkt ist das Projekt selbst (Bestand im Modell oder Ersatz)
- const adr=g.adrLV?toLoc(g.adrLV):null,ueber=P=>(own.length>2&&(inPoly(cen(P),own)||inPoly(cen(own),P)||own.some(v=>inPoly(v,P))))||(adr&&inPoly(adr,P));
+ /* Christian 22.12.2026 («jetzt ist das bestehende Haus weg»): das bestehende Gebäude am Adresspunkt gilt nur als «das Projekt selbst», wenn schon gezeichnet ist; ohne Modell bleibt es sichtbar (nie etwas weglassen, was so ist) */
+ const adr=g.adrLV&&own.length>2?toLoc(g.adrLV):null,ueber=P=>(own.length>2&&(inPoly(cen(P),own)||inPoly(cen(own),P)||own.some(v=>inPoly(v,P))))||(adr&&inPoly(adr,P));
  const weg=geb.filter(b=>ueber(b.poly));geb=geb.filter(b=>!ueber(b.poly));
  for(const w of gwr){if(own.length>2&&inPoly(w.p,own))continue;if(adr&&len(sub(w.p,adr))<4)continue;if(weg.some(b=>inPoly(w.p,b.poly)))continue;const b=geb.find(b=>inPoly(w.p,b.poly));
   if(b){if(b.h==null&&w.gs>0){b.h=w.gs*3;b.hsrc='GWR '+w.gs+' Geschosse'}if(!b.egid)b.egid=w.egid;continue}
@@ -132,9 +133,11 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  let parzNeu=false;if(g.parz.length<3&&own.length>2){const m=cen(own),eig=parz.find(o=>inPoly(m,o.poly));if(eig){g.parz=eig.poly;g.edges=eig.poly.map(()=>({t:'n'}));if(!g.nr)g.nr=eig.nr;parzNeu=true;const i=nbs.indexOf(eig);if(i>=0)nbs.splice(i,1)}}
  const vorher=JSON.stringify([g.nb.filter(o=>o.auto),g.geb.filter(o=>o.auto),g.strL||[],dtm?1:0]);
  if(parz.length||geb.length||str.length||dtm||(g.umg&&anz>fehl)){g.nb=g.nb.filter(o=>!o.auto).concat(nbs.map(o=>({...o,auto:true})));g.geb=g.geb.filter(o=>!o.auto).concat(geb.map(o=>({poly:o.poly,h:Math.round(o.h*10)/10,hsrc:o.hsrc||'',src:o.src,egid:String(o.egid||''),auto:true})));g.strL=str;g.gebT=av.teil;g.avTxt=av.txt;g.grpt=av.gp;g.nb.forEach(o=>{if(o.auto&&o.nr&&av.lnr[o.nr])o.lp=av.lnr[o.nr]});g.nrP=g.nr&&av.lnr[g.nr]?av.lnr[g.nr]:null}
+ let refHinweis='';
  const dtmNeu=!!dtm&&JSON.stringify(g.tp.gew)!==JSON.stringify(dtm);
  if(dtm){g.tp.gew=dtm;const zs=dtm.map(q=>q[2]),b=box(RAND_DTM);g.dtm={name:'swissALTI3D (geo.admin.ch)',fmt:'Profil',kind:'gew',n0:dtm.length,n:dtm.length,ext:[b[2]-b[0],b[3]-b[1]],zr:[Math.min(...zs),Math.max(...zs)],sys:'LV95',hl:true,am:new Date().toISOString().slice(0,10),auto:true};
-  if(g.geoKoten===undefined)g.geoKoten=true;if(own.length>2){const z=Math.round(C.GEL.hAt('gew',cen(own))*100)/100;if(isFinite(z)){if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);if(!g.refOk)g.ref=z}}}
+  if(g.geoKoten===undefined)g.geoKoten=true;const bez=own.length>2?own:(g.parz||[]).length>2?g.parz:null;if(bez){const z=Math.round(C.GEL.hAt('gew',cen(bez))*100)/100;if(isFinite(z)){if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);if(!g.refOk)g.ref=z}}}
+ refHinweis=refPruefen(own);
  const geaendert=parzNeu||parzAV||vorher!==JSON.stringify([g.nb.filter(o=>o.auto),g.geb.filter(o=>o.auto),g.strL||[],dtm?1:0]);
  let mt='';if(parzNeu)mt=mittig(false,true);
  ST.key=lageKey();g.umg={am:new Date().toISOString().slice(0,10),key:ST.key,nb:nbs.length,geb:geb.length,str:str.length,dtm:dtm?dtm.length:0,gsrc,teil:fehl>0,av:av.parz.length||av.geb.length?{am:new Date().toISOString().slice(0,10),q:av.q}:null};
@@ -142,6 +145,7 @@ async function laden(opt={}){const g=G();if(!g.o){const t='Umgebung: zuerst die 
  const T=[];if(nbs.length)T.push(nbs.length+' Nachbarparzellen');if(geb.length)T.push(geb.length+' Nachbargebäude');if(str.length)T.push(str.length+' Strassenstücke');if(dtm)T.push('Gelände swissALTI3D ('+dtm.length+' Punkte, '+f2(g.dtm.zr[0])+'–'+f2(g.dtm.zr[1])+' m ü. M.)');
  ST.msg=T.length?'Umgebung geladen: '+T.join(', ')+'.'+(fehl?' Ein Teil kam nicht ('+fehl+' von '+anz+' Abfragen).':'')+(mt?' '+mt:''):'Umgebung: geo.admin.ch hat hier nichts geliefert.';
  if(eigen&&T.length)ST.msg+=' Gelände: eigenes Terrain bleibt.';
+ if(refHinweis)ST.msg+=' '+refHinweis;
  props();if(C.georef&&C.georef.dlgDraw)C.georef.dlgDraw();if(!opt.still||T.length)C.say(ST.msg);return ST.msg}
 
 /* ---------- Ohne Gelände: fragen statt nichts tun ---------- */
@@ -157,6 +161,13 @@ C.HOOKS.sitUnter.push(({W,LW})=>{const S=G().strL||[];if(!S.length)return'';cons
  let a='',b='';for(const o of S){const D=d(o),w=o.b*s;a+=`<path d="${D}" stroke-width="${(w+2*+LW(.18)).toFixed(1)}"/>`;b+=`<path d="${D}" stroke-width="${w.toFixed(1)}"/>`}
  return`<g data-umgstr="1" pointer-events="none" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#666">${a}</g><g stroke="#efefef">${b}</g></g>`});
 
+/* Christian 22.12.2026 («bin in Villmergen nicht Manhattan»): ±0.00 eines anderen Orts (Parzellenwechsel, alter Stand) passt nicht
+   zum Gelände hier (swissALTI3D oder Geometer): neu aus dem Terrain beim Gebäude bzw. in der Parzellenmitte, mit Hinweis */
+function refPruefen(own){const g=G(),P=(g.tp&&g.tp.gew)||[];if(P.length<3)return'';const zs=P.map(q=>+q[2]).filter(isFinite);if(!zs.length)return'';
+ const z0=Math.min(...zs),z1=Math.max(...zs);if(g.ref>=z0-20&&g.ref<=z1+20)return'';
+ const bez=own&&own.length>2?own:(g.parz||[]).length>2?g.parz:null;let z=bez?C.GEL.hAt('gew',cen(bez)):NaN;if(!isFinite(z))z=(z0+z1)/2;z=Math.round(z*100)/100;
+ const t=`±0.00 war ${f2(g.ref)} m ü. M. und passt nicht zum Gelände hier (${f2(z0)}–${f2(z1)} m ü. M.): neu ${f2(z)} m ü. M. aus dem Terrain, bitte prüfen.`;
+ g.ref=z;g.refOk=false;if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);C.commit();return t}
 /* ---------- 3D: Nachbargebäude als Körper, Strassen als Band auf dem Gelände ---------- */
 let UG=null;
 function build3(){const T=C.THREE,sc=C.scene;if(UG){sc.remove(UG);UG.traverse(o=>{if(o.geometry)o.geometry.dispose()});UG=null}

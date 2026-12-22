@@ -95,10 +95,25 @@ await cmd('start');await p.click('[data-pb="l:EG"]').catch(()=>{});await p.waitF
 const st=await ev(()=>(document.querySelector('#ul3start')||{}).textContent||'');ok(/Parzelle 2046 Musterhausen → amtliche Vermessung/.test(st),'Start-Hinweis: «Parzelle 2046 Musterhausen → amtliche Vermessung»');
 const n0=calls['search:parcel']||0;await p.click('#ul3start [data-pzs="laden"]');await p.waitForFunction(()=>!CAD.parzelle.busy,null,{timeout:10000});
 ok((calls['search:parcel']||0)>n0&&await ev(()=>CAD.GEL.G().parzQ.nr==='2046'),'«Neu laden» im Start-Hinweis fragt geo.admin.ch nochmals');
+// 8b) Adresse liegt auf einer anderen Parzelle (Christian 22.12.2026, Nietlispach): EINE Frage, nie ein Gemisch
+{const R44=FX.parzellen[1].geometry.coordinates[0].slice(0,-1),c44=R44.reduce((s,q)=>[s[0]+q[0]/R44.length,s[1]+q[1]/R44.length],[0,0]);
+ await p.route(u=>/SearchServer/.test(u.href)&&/origins=address/.test(u.href),r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({results:[{attrs:{origin:'address',label:'Musterweg 9 <b>1234 Musterhausen</b>',y:c44[0],x:c44[1]}}]})}));
+ const frage=async()=>{await ev(()=>{CAD.pkGet().adresse='Musterweg 9';CAD.georef.suchen(false)});await p.waitForFunction(()=>document.querySelectorAll('.gq').length>0,null,{timeout:10000}).catch(()=>{});
+  return ev(()=>[...document.querySelectorAll('.gq')].map(e=>e.textContent))};
+ let q=await frage();ok(q.length===1&&/liegt auf Parzelle 2044/.test(q[0])&&/steht Parzelle 2046/.test(q[0]),'andere Parzelle an der Adresse: genau eine verständliche Frage '+JSON.stringify(q));
+ await p.click('[data-geo="qno:0"]');await p.waitForTimeout(800);L=await lage();
+ ok(L.nr==='2046'&&L.pk.parzelle==='2046'&&L.haus.every(q=>inPoly(q,R46)),'«Behalten»: alles bleibt bei Parzelle 2046');
+ await ev(()=>{const g=CAD.GEL.G();g.ref=902.8;g.refOk=true;CAD.commit()});/* ±0.00 eines anderen Orts */
+ q=await frage();await p.click('[data-geo="qok:0"]');
+ await p.waitForFunction(()=>CAD.GEL.G().parzQ&&CAD.GEL.G().parzQ.nr==='2044',null,{timeout:15000}).catch(()=>{});await fertig('C');L=await lage();
+ ok(L.nr==='2044'&&L.pk.parzelle==='2044'&&L.pk.egrid==='CH000000002044'&&L.parzLV.every(q=>R44.some(r=>Math.hypot(r[0]-q[0],r[1]-q[1])<0.002)),'«Übernehmen»: Parzelle 2044 mit Nummer und EGRID');
+ ok(L.haus.every(q=>inPoly(q,R44))&&!L.nb.includes('2044')&&L.nb.includes('2046'),'«Übernehmen»: Gebäude auf 2044, Nachbarn neu – kein Gemisch '+JSON.stringify(L.nb));
+ {const r=await ev(()=>{const g=CAD.GEL.G();return{ref:g.ref,zr:g.dtm&&g.dtm.zr,msg:CAD.umgebung.msg}});ok(r.ref<600&&/passt nicht zum Gelände/.test(r.msg),'±0.00 vom alten Ort (902.80) neu aus dem Terrain, mit Hinweis '+JSON.stringify(r))}
+ await p.unroute(u=>/SearchServer/.test(u.href)&&/origins=address/.test(u.href)).catch(()=>{})}
 // 9) ohne Netz: klare Meldung
 await p.unroute('https://api3.geo.admin.ch/**');await p.route('https://api3.geo.admin.ch/**',r=>r.abort());
 await cmd('parzelle laden');await p.waitForFunction(()=>!CAD.parzelle.busy,null,{timeout:15000});
-ok(await ev(()=>/nicht erreichbar/.test(CAD.parzelle.msg)&&CAD.GEL.G().parzQ.nr==='2046'),'ohne Netz: Meldung, Parzelle bleibt');
+ok(await ev(()=>/nicht erreichbar/.test(CAD.parzelle.msg)&&CAD.GEL.G().parzQ.nr==='2044'),'ohne Netz: Meldung, Parzelle bleibt');
 for(let i=errs.length-1;i>=0;i--)if(/Failed to load resource|ERR_FAILED/.test(errs[i]))errs.splice(i,1);
 console.log('Abfragen',JSON.stringify(calls));
 if(fehler.length){console.log('FEHLER gesamt',fehler);errs.push(...fehler.map(f=>'FEHLER: '+f))}

@@ -29,7 +29,7 @@ const hasSite=()=>{const g=G();return g.parz.length||g.nb.length||g.str.length||
 function setGeo(o,keep=true){const g=G();
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)&&!inCH(+o.E,+o.N)){const f=paar(+o.E,+o.N);if(f)o=Object.assign({},o,{E:f[0],N:f[1]})}// mod:eingabe vertauscht/LV03 → LV95
  if(o.rot!=null&&isFinite(+o.rot)&&+o.rot!==(g.rot||0)){const r0=g.rot||0,r1=+o.rot;if(g.o&&keep)siteMap(p=>RT(p,r0-r1));g.rot=r1}
- if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)){const n=[+o.E,+o.N];if(g.o&&Math.hypot(n[0]-g.o[0],n[1]-g.o[1])>200)keep=false;/* grosser Sprung = ganzes Projekt samt Umgebung verlegen */if(g.o&&keep&&hasSite()){const d=[n[0]-g.o[0],n[1]-g.o[1]],l=RT(d,-(g.rot||0));siteMap(p=>[p[0]-l[0],p[1]-l[1]])}g.o=n}
+ if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)){const n=[+o.E,+o.N];if(g.o&&Math.hypot(n[0]-g.o[0],n[1]-g.o[1])>200){keep=false;/* grosser Sprung = ganzes Projekt verlegen */if(g.parzQ||g.umg){/* Parzelle und Umgebung aus der Vermessung gehören an ihren Ort: nie mitnehmen (sonst liegt die alte Parzelle am neuen Ort), sie kommen neu */g.nb=g.nb.filter(x=>!x.auto);g.geb=g.geb.filter(x=>!x.auto);g.gebT=[];g.avTxt=[];g.grpt=[];g.nrP=null;g.strL=[];if(g.dtm&&g.dtm.auto){g.dtm=null;if(g.tp)g.tp.gew=[]}g.umg=null;if(g.parzQ){g.parz=[];g.edges=[];g.parzQ=null;g.parzLV=null;const q=C.pkGet();q.parzq=''}g.npl=null}}if(g.o&&keep&&hasSite()){const d=[n[0]-g.o[0],n[1]-g.o[1]],l=RT(d,-(g.rot||0));siteMap(p=>[p[0]-l[0],p[1]-l[1]])}g.o=n}
  if(o.H!=null&&isFinite(+o.H))g.ref=Math.round(+o.H*100)/100;
  sync()}
 const GEO={get E(){const g=G();return g.o?g.o[0]:null},get N(){const g=G();return g.o?g.o[1]:null},get H(){return G().ref},get rot(){return G().rot||0},
@@ -102,11 +102,19 @@ function anwenden({E,N,label,par,perr,h}){const g=G(),p=C.pkGet(),Q=[],done=[];
  // Lage: Adresspunkt = Mitte des Gebäudes (ohne Gebäude: Modell 0/0)
  const H=C.GEL.footHull(),c=H.length?H.reduce((s,q)=>[s[0]+q[0]/H.length,s[1]+q[1]/H.length],[0,0]):[0,0],rc=RT(c,g.rot||0),nO=[E-rc[0],N-rc[1]];
  if(!g.o){g.o=nO;done.push('Lage LV95 '+fLV(E)+' / '+fLV(N))}
- else{const cur=toLV(c),d=Math.hypot(cur[0]-E,cur[1]-N);if(d>25)Q.push({k:'lage',t:`Lage im Projekt liegt ${Math.round(d)} m neben der Adresse. Gebäude an die Adresse setzen?`,run:()=>setGeo({E:nO[0],N:nO[1]})})}
+ else if(!g.parzQ){const cur=toLV(c),d=Math.hypot(cur[0]-E,cur[1]-N);if(d>25)Q.push({k:'lage',t:`Lage im Projekt liegt ${Math.round(d)} m neben der Adresse. Gebäude an die Adresse setzen?`,run:()=>setGeo({E:nO[0],N:nO[1]})})}// mit Parzelle aus der Vermessung entscheidet die Parzelle über die Lage
  // Höhe: Vorschlag für ±0.00
  if(h!=null){ST.hvor=Math.round(h*100)/100;if(Math.abs(g.ref-DEF_REF)<1e-6&&!g.refOk){g.ref=ST.hvor;done.push('±0.00 = '+f2(g.ref)+' m ü. M. (Terrain swissALTI3D, bitte prüfen)')}}
  // Grundstück: nur leere Felder füllen, sonst fragen
  const F=[['parzelle','Parzelle',par&&par.nr],['egrid','EGRID',par&&par.egrid],['bfs','BFS-Nr.',par&&par.bfs],['gemeinde','Gemeinde',(label.match(/\b\d{4}\s+[^,]+$/)||[''])[0].trim()||(par&&par.gem)]];
+ /* Christian 22.12.2026: «Wenn Parzelle angepasst, dann muss alles andere ja auch angepasst werden» – eine andere Parzelle an der
+    Adresse ist EINE Frage (statt Lage/Parzelle/EGRID/BFS/Gemeinde einzeln): Übernehmen = Parzelle, Umgebung, Bestand, Terrain, Zone und
+    Grenzabstand neu von dort; Behalten = alles bleibt bei der bisherigen Parzelle. Nie ein Gemisch. */
+ const altNr=String(p.parzelle||g.nr||'').trim(),neuNr=par&&par.nr?String(par.nr).trim():'';
+ if(neuNr&&altNr&&neuNr!==altNr){const gem=(par.gem||'').trim(),bz=p.quelle==='BAUZENTRO';
+  Q.push({k:'parzelle',t:`Die Adresse «${label}» liegt auf Parzelle ${neuNr}${gem?' '+gem:''}, im Projekt${bz?' (aus BAUZENTRO)':''} steht Parzelle ${altNr}. «Übernehmen» lädt Parzelle ${neuNr} mit Umgebung, bestehenden Gebäuden, Terrain, Zone und Grenzabstand neu, das Gezeichnete wird auf die neue Parzelle gesetzt. «Behalten» bleibt bei Parzelle ${altNr}.${bz?' Danach in BAUZENTRO Adresse oder Parzelle richtigstellen.':''}`,
+   run:()=>{const q=C.pkGet();q.parzelle=neuNr;if(par.egrid)q.egrid=String(par.egrid);if(par.bfs)q.bfs=String(par.bfs);if(gem)q.gemeinde=gem;q.parzq=''}})
+  F.length=0}
  for(const [k,n,v] of F){if(!v)continue;const old=String(p[k]||'').trim();if(!old){p[k]=String(v);done.push(n+' '+v)}else if(old.toLowerCase()!==String(v).toLowerCase()&&!(k==='gemeinde'&&String(v).toLowerCase().includes(old.toLowerCase())))Q.push({k,t:`${n}: im Projekt «${old}», gefunden «${v}». Übernehmen?`,run:()=>{C.pkGet()[k]=String(v)}})}
  if(par&&par.nr&&!g.nr)g.nr=par.nr;
  if(par&&par.ring&&g.parz.length<3&&g.o){let P=par.ring.slice();if(Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<1e-6)P.pop();P=P.map(toLoc);if(C.polyArea(P)<0)P.reverse();g.parz=P;g.edges=P.map(()=>({t:'n'}));done.push('Parzellengrenze ('+Math.round(Math.abs(C.polyArea(P)))+' m²)')}
