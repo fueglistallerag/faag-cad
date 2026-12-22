@@ -14,4 +14,4 @@ ok(r[1].w.fragen.map(f=>f.id).join(',').startsWith('pv,ev,lift'),'neuerer Stand 
 ok(await ev(()=>{const t=document.querySelector('#sfP').textContent;return /E-Ladestation\?/.test(t)&&/Lift gewünscht\?/.test(t)&&!!document.querySelector('#sfP [data-sft^="lift"]')}),'beide Fragen sichtbar, Lift als Textfeld');
 ok(await ev(()=>/für das ganze Büro gespeichert/.test(document.querySelector('#ans').textContent)),'Meldung: für das ganze Büro gespeichert');
 ok(await ev(()=>!localStorage.getItem('bzcad-startfragen-buero')),'mit BAUZENTRO nichts im Browser abgelegt');
-console.log('errs',errs);ok(!errs.length,'keine Fehler in der Konsole');if(fehler.length)console.log('FEHLER gesamt',fehler);await zu()})();
+ok(!errs.length,'keine Fehler in der Konsole');if(fehler.length)console.log('FEHLER gesamt',fehler);console.log('errs',errs);await zu()})();

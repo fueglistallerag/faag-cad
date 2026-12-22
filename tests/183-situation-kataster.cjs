@@ -36,4 +36,4 @@ const at=await ev(()=>{const M=CAD.M,L=M.levels.filter(l=>l.z+l.h>=0.05).sort((a
 console.log(JSON.stringify(at));
 ok(at.n<2||(at.a&&at.da),'Attika gestrichelt');
 await p.screenshot({path:'/tmp/scr/sit183.png'});
-ok(!errs.length,'keine Fehler '+errs.join('|'));console.log('FEHLER gesamt',fehler.length);await zu()})();
+ok(!errs.length,'keine Fehler '+errs.join('|'));if(fehler.length)console.log('FEHLER gesamt',fehler);console.log('errs',errs);await zu()})();

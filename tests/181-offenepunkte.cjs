@@ -38,4 +38,4 @@ ok(await p.locator('#opP').isVisible(),'beim Öffnen eines Projekts mit offenen 
 // Klick in den Plan schliesst es (blockiert nicht)
 const b=await p.locator('#plan svg').boundingBox();await p.mouse.click(b.x+b.width-60,b.y+b.height-60);await W(300);
 ok(!(await p.locator('#opP').count()),'Klick in den Plan schliesst das Fenster');
-console.log('errs',errs);ok(!errs.length,'keine Fehler in der Konsole');if(fehler.length)console.log('FEHLER gesamt',fehler);await zu()})();
+ok(!errs.length,'keine Fehler in der Konsole');if(fehler.length)console.log('FEHLER gesamt',fehler);console.log('errs',errs);await zu()})();
