@@ -143,3 +143,4 @@ import './aushub.js';// mod:aushub Aushub Baugrube in LV95 (Sohle, Böschungskan
 import './startfragen.js';// mod:startfragen kurze Startfragen beim Projektstart (Neubau/Umbau, Dach, Geschosse, UG/TG, Bauweise), Grundlagen › Startfragen
 import './projektwahl.js';// mod:projektwahl oben Projekt ▾ (Suche) · Variante · Plan; Beispielhaus/Leeres Blatt und Planblatt-Knopf weg
 window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind
+import './stummel.js';// mod:stummel Wand endet an der Aussenwand statt darüber hinaus (Christian 22.12.2026)

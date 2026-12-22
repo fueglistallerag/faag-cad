@@ -145,10 +145,15 @@ H.planDraw.push(lv=>{let o='';const M=C.M;
   else o+=`<g class="hint" pointer-events="none">${dash(PEND,cur,'#333','10 3 2 3')}</g>`}
  if(FX&&FX.pts&&FX.pts.length&&cur)o+=`<g class="hint" pointer-events="none">${dash(FX.pts[0],cur,ORANGE,'8 4')}</g>`;
  // Winkel beim Wandzeichnen
- if(C.tool==='wall'&&C.drawPts.length&&C.preview&&C.preview.type==='wall'){const [a,b]=C.preview.pts;if(dist(a,b)>.05){const A=C.W2S(a),B=C.W2S(b),an=Math.atan2(b[1]-a[1],b[0]-a[0]),R=28;
-  const e=[A[0]+R*Math.cos(an),A[1]-R*Math.sin(an)],big=((an%(2*Math.PI))+2*Math.PI)%(2*Math.PI)>Math.PI?1:0;
-  o+=`<g class="hint" pointer-events="none"><line x1="${A[0]}" y1="${A[1]}" x2="${A[0]+R+10}" y2="${A[1]}" stroke="#888" stroke-dasharray="2 2"/><path d="M${A[0]+R} ${A[1]}A${R} ${R} 0 ${big} 0 ${e[0]} ${e[1]}" fill="none" stroke="${ORANGE}" stroke-width="1.2"/>`+
-   `<text x="${A[0]+R+6}" y="${A[1]-6}" font-size="11" fill="${ORANGE}" font-family="${C.FONT}">${fmA(an/DEG)}</text></g>`}}
+ if(C.tool==='wall'&&C.drawPts.length&&C.preview&&C.preview.type==='wall'){const [a,b]=C.preview.pts;if(dist(a,b)>.05){const A=C.W2S(a),an=Math.atan2(b[1]-a[1],b[0]-a[0]),R=28;
+  /* Christian 22.12.2026: Winkel zur Wand messen, an der die neue Wand beginnt (bzw. zur vorigen Strecke), nicht zur Waagrechten */
+  let r0=0,bez=false;const dp=C.drawPts;if(dp.length>=2){const q=dp[dp.length-2],z=dp[dp.length-1];if(dist(q,z)>.05){r0=Math.atan2(q[1]-z[1],q[0]-z[0]);bez=true}}
+  if(!bez){let best=null;for(const w of C.M.walls){if(w.lv!==C.M.cur||w.ab)continue;const u=sub(w.b,w.a),L=Math.hypot(u[0],u[1]);if(L<.05)continue;const t=Math.max(0,Math.min(1,dot(sub(a,w.a),u)/(L*L))),q=add(w.a,mul(u,t)),d=dist(a,q);if(d<=(C.tw?C.tw(w):.3)/2+.05&&(!best||d<best.d))best={d,r:Math.atan2(u[1],u[0])}}
+   if(best){r0=best.r;bez=true;/* Schenkel auf der Seite, die den kleineren Winkel gibt */let x=((an-r0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);if(x>Math.PI)r0+=Math.PI}}
+  let rel=((an-r0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);let sw=0;if(bez&&rel>Math.PI){rel=2*Math.PI-rel;sw=1}
+  const P0=[A[0]+R*Math.cos(r0),A[1]-R*Math.sin(r0)],e=[A[0]+R*Math.cos(an),A[1]-R*Math.sin(an)],big=rel>Math.PI?1:0,ref=[A[0]+(R+10)*Math.cos(r0),A[1]-(R+10)*Math.sin(r0)],mid=r0+(sw?-1:1)*rel/2,tx=[A[0]+(R+14)*Math.cos(mid),A[1]-(R+14)*Math.sin(mid)];
+  o+=`<g class="hint" pointer-events="none" data-winkelbezug="${bez?'wand':'waagrecht'}"><line x1="${A[0]}" y1="${A[1]}" x2="${ref[0]}" y2="${ref[1]}" stroke="#888" stroke-dasharray="2 2"/><path d="M${P0[0]} ${P0[1]}A${R} ${R} 0 ${big} ${sw?1:0} ${e[0]} ${e[1]}" fill="none" stroke="${ORANGE}" stroke-width="1.2"/>`+
+   `<text data-winkel="${(Math.round(rel/DEG*10)/10)}" x="${tx[0]}" y="${tx[1]}" font-size="11" fill="${ORANGE}" text-anchor="middle" font-family="${C.FONT}">${fmA(rel/DEG)}</text></g>`}}
  // Fangsymbol
  if(sp&&sp.fang&&C.viewMode==='plan'){const c=C.W2S(sp.p);
   o+=`<g class="hint" pointer-events="none">`;
