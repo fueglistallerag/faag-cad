@@ -43,6 +43,10 @@ ok(/^Punkt;E;N;H/.test(csv.txt)&&rows.length>=6,'CSV mit Kopf und Punkten ('+row
 ok(rows.every(r=>+r[1]>2600000&&+r[1]<2700000&&+r[2]>1200000&&+r[2]<1300000),'alle Punkte im Bereich 2\'6xx\'xxx / 1\'2xx\'xxx');
 const ecken=rows.filter(r=>/^E/.test(r[0]));ok(ecken.length>=4&&ecken.every(r=>Math.abs(+r[3]-437.8)<0.01),'Fassadenecken mit ±0.00 ('+ecken.length+')');
 ok(rows.some(r=>/First|OK Dach|Traufe/.test(r[4])&&+r[3]>440),'Dachpunkte (OK Dach/First) mit Höhe');
+const roh=rows.filter(r=>/^R/.test(r[0]));ok(roh.length===ecken.length&&roh.every(r=>/Rohbau/.test(r[4])),'Ecken Aussenkante Rohbau fürs Schnurgerüst ('+roh.length+')');
+{const d=(a,b)=>Math.hypot(+a[1]-+b[1],+a[2]-+b[2]),m=roh.map(r=>Math.min(...ecken.map(e=>d(r,e))));ok(m.every(x=>x>0.1&&x<0.4),'Rohbau liegt innerhalb der fertigen Fassade ('+m.map(x=>x.toFixed(2)).join(' ')+' m)')}
+const ap=await down(async()=>{await p.fill('#cmd','absteckplan');await p.click('#go')});
+ok(/absteckplan\.svg$/.test(ap.name)&&/Absteckplan Schnurgerüst/.test(ap.txt)&&/Aussenkante Rohbau/.test(ap.txt)&&/±0\.00 = OK FB/.test(ap.txt)&&(ap.txt.match(/>R\d+ /g)||[]).length===roh.length,'Absteckplan mit Punktliste, Bezug und ±0.00');
 // 6) IFC mit Lage
 const ifc=await down(async()=>{await p.evaluate(()=>{const b=document.querySelector('#expm [data-axe="ifc"]');b.click()})});
 ok(/IFCMAPCONVERSION\(#\d+,#\d+,2668\d+\.\d*,1245\d+\.\d*,437\.8/.test(ifc.txt)&&/EPSG:2056/.test(ifc.txt),'IFC: IfcMapConversion EPSG:2056');

@@ -15,6 +15,13 @@ await p.selectOption('[data-gk="gem"]','4062_berikon');await p.waitForTimeout(20
 const gr=await p.evaluate(()=>CAD.GEL.grenz().map(r=>[r.i,+r.d.toFixed(2),r.req,r.ok]));console.log('GA',JSON.stringify(gr));
 ok(gr.length===4&&gr[0][2]===4&&gr[0][3]===false&&gr[1][3]===true,'Grenzabstand Süd 3 m < 4 m erkannt, Ost ok');
 ok(await p.waitForFunction(()=>[...document.querySelectorAll('#checks *')].some(e=>/Grenzabstand Grenze 1/.test(e.textContent)),null,{timeout:8000}).then(()=>true,()=>false),'Prüfung meldet Grenzabstand');// Prüfung läuft im Leerlauf, auf langsamen Rechnern später
+// vorspringende Gebäudeteile (BauV § 21): Balkon bis 1.50 m und 1/3 Fassade zählt nicht, tieferer zählt
+const balk=await p.evaluate(([x0,x1,y0])=>{const C=CAD,lv=C.M.levels.find(l=>l.z+l.h>0.05).id,b=Math.min(2,(x1-x0)/3-0.1),sd=()=>+C.GEL.grenz().find(r=>r.i===0).d.toFixed(2);
+ const r={id:'Rbalk',lv,name:'Balkon',nutz:'Aussen',poly:[[x0+0.5,y0-1.2],[x0+0.5+b,y0-1.2],[x0+0.5+b,y0],[x0+0.5,y0]]};C.M.rooms.push(r);const a=sd(),va=C.GEL.gaHull().vs;
+ r.poly=[[x0+0.5,y0-2],[x0+0.5+b,y0-2],[x0+0.5+b,y0],[x0+0.5,y0]];const t=sd(),vt=C.GEL.gaHull().vs;C.M.rooms=C.M.rooms.filter(q=>q!==r);return{a,va,t,vt,o:sd()}},[x0,x1,y0]);console.log('Balkon',JSON.stringify(balk));
+ok(balk.a===balk.o&&balk.va.length===1&&balk.va[0].ok,'Balkon 1.20 m tief zählt nicht zum Grenzabstand (BauV § 21)');
+ok(Math.abs(balk.t-(balk.o-2))<0.02&&balk.vt[0].ok===false,'Balkon 2.00 m tief zählt mit');
+ok(await p.evaluate(()=>!document.querySelector('[data-gabezug]')),'am Bildschirm ohne Bezugstext');
 // Nordgrenze anklicken -> Strasse
 await clickW([(x0+x1)/2,y1+8.5]);await p.waitForTimeout(200);ok(await p.evaluate(()=>!!document.querySelector('[data-gk="et"]')),'Grenze gewählt');
 await p.selectOption('[data-gk="et"]','s');await p.waitForTimeout(200);ok(await p.evaluate(()=>CAD.GEL.G().edges[2].t==='s'),'Grenze 3 ist Strasse');
@@ -56,6 +63,7 @@ await p.screenshot({path:'/tmp/gel-3d.png'});
 await p.click('[data-pb="p+:"]');await p.waitForTimeout(400);await p.selectOption('#lvadd','sit:A');await p.click('[data-la="vadd"]');await p.waitForTimeout(500);
 const vps=await p.evaluate(()=>CAD.M.sheets[0].vps.map(v=>[v.v,v.sc]));console.log(vps);ok(vps.some(v=>v[0]==='sit:A'&&v[1]===500),'Situation 1:500 auf dem Blatt');
 ok(await p.evaluate(()=>[...document.querySelectorAll('#plan svg text')].some(t=>t.textContent==='Situation')),'Titel Situation auf dem Blatt');
+ok(await p.evaluate(()=>[...document.querySelectorAll('[data-gabezug]')].some(t=>/fertige Fassade/.test(t.textContent))),'Blatt nennt den Bezug: Grenzabstände ab Fassadenlinie (fertige Fassade)');
 await p.screenshot({path:'/tmp/gel-blatt.png'});
 // Neu: AV-DXF in LV95, swissALTI3D
 await p.evaluate(()=>{localStorage.clear();localStorage.setItem('bzcad-modus','plan')});await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await p.waitForTimeout(600);

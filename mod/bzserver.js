@@ -38,29 +38,36 @@ function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.nam
 /* ================= KI-Bild ================= */
 const ARTEN=[['aussen','Aussenansicht'],['innen','Innenraum'],['draufsicht','Draufsicht möbliert (Verkaufsplan)'],['weiss','Weissmodell']];
 const KI={art:'aussen',vorher:null,nachher:null,blob:null,laeuft:false,satz:''};
-async function ansichtPng(max=1536){const rd=C.renderer;if(!rd)throw new Error('Keine 3D-Ansicht.');
- if(C.composer)C.composer.render();else rd.render(C.scene,C.cam);
- const src=rd.domElement,w=src.width,h=src.height,k=Math.min(1,max/Math.max(w,h));
- const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
- const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
- const bl=await new Promise(q=>c.toBlob(q,'image/png'));if(!bl)throw new Error('Die Ansicht liess sich nicht als Bild lesen.');return bl}
 function satz(){const i=$('#st_vp');return i?i.value.trim():KI.satz}
-async function kiBild(neuSatz){if(KI.laeuft)return;const b=bz();
- if(!b||!b.bild){C.say('KI-Bild gibt es im BAUZENTRO unter CAD (Projekt › Pläne › «CAD (Test)»).');return}
- if(window.BZ_SERVER&&window.BZ_SERVER.ki===false){C.say('Das Modul «Sprachmodell» ist in BAUZENTRO ausgeschaltet – damit auch das KI-Bild.');return}
- if(C.viewMode!=='d3'&&C.viewMode!=='beide')setView('d3');
- KI.laeuft=true;if(neuSatz!=null)KI.satz=neuSatz;else KI.satz=satz();dlg();stat('KI-Bild wird erstellt … (meist 20–60 Sekunden)');
- try{if(neuSatz==null||!KI.vorher){const v=await ansichtPng();KI.vorherBlob=v;if(KI.vorher)URL.revokeObjectURL(KI.vorher);KI.vorher=URL.createObjectURL(v)}
-  dlg();const r=await b.bild(KI.vorherBlob,{prompt:KI.satz,art:KI.art});
-  KI.blob=r.blob;if(KI.nachher)URL.revokeObjectURL(KI.nachher);KI.nachher=URL.createObjectURL(r.blob);
+// quelle: liefert {blob, vorgabe, karte, vorher?, zurueck?}; ohne Angabe die 3D-Ansicht (mod/viz8.js), sonst das eigene Foto (mod/fotoab.js)
+async function kiBild(neuSatz,quelle,nochmals){if(KI.laeuft)return;const b=bz();
+ const nein=t=>{C.say(t);if(quelle||nochmals){dlg();stat(t,true)}};
+ if(!b||!b.bild)return nein('Stimmungsbilder gibt es im BAUZENTRO unter CAD (Projekt › Pläne › «CAD (Test)»). «Exakt (Modell)» geht überall.');
+ if(window.BZ_SERVER&&window.BZ_SERVER.ki===false)return nein('Das Modul «Sprachmodell» ist in BAUZENTRO ausgeschaltet – damit auch das Stimmungsbild.');
+ if(!quelle&&!nochmals&&C.viewMode!=='d3'&&C.viewMode!=='beide')setView('d3');
+ KI.laeuft=true;KI.pr=null;if(neuSatz!=null)KI.satz=neuSatz;else KI.satz=satz();dlg();stat('Stimmungsbild wird erstellt … (meist 20–60 Sekunden)');
+ try{if(!nochmals||!KI.A){await new Promise(q=>setTimeout(q,30));KI.quelle=quelle||null;const A=KI.A=quelle?await quelle():await C.vis.aufnahme();if(KI.vorher)URL.revokeObjectURL(KI.vorher);KI.vorher=URL.createObjectURL(A.vorher||A.blob);KI.korr=''}
+  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:KI.satz+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
+  const e=await C.vis.pruefen(r.blob,A.karte);let blob=r.blob,zus='';
+  if(A.zurueck){const z=e.anders?null:await A.zurueck(r.blob);if(!z)throw new Error('Die KI hat den Bildausschnitt verändert, das Haus würde nicht mehr am richtigen Ort stehen. Nochmals versuchen oder «Exakt (Modell)» verwenden.');blob=z;zus=' Die Umgebung ist dein Originalfoto.'}
+  KI.blob=blob;KI.pr=e;if(KI.nachher)URL.revokeObjectURL(KI.nachher);KI.nachher=URL.createObjectURL(blob);
   KI.info=`${r.anbieter==='GEMINI'?'Google Gemini':'OpenAI'}${r.modell?' · '+r.modell:''}${r.kosten!=null?' · ca. CHF '+Number(r.kosten).toFixed(2):''}`;
-  KI.laeuft=false;dlg();stat('Fertig. Schieber ziehen: links Modell, rechts KI-Bild.');C.say('KI-Bild erstellt ('+KI.info+').')}
- catch(e){KI.laeuft=false;const t=String(e&&e.message||e);dlg();stat(t,true);C.say('KI-Bild: '+t)}}
+  KI.korr=korrektur(e);KI.laeuft=false;dlg();
+  if(e.anders)stat('Fertig, aber die KI hat den Bildausschnitt verändert. Ein Vergleich mit dem Modell ist nicht möglich: bitte selbst genau anschauen.',true);
+  else if(e.text)stat(`Weicht vom Modell ab: ${e.text} (rot markiert). So nicht verwenden, «Nochmals» schickt die Korrektur mit.${zus}`,true);
+  else stat('Fertig. Beim Vergleich mit dem Modell keine Abweichung an Fenstern, Türen und Umriss gefunden. Trotzdem kurz selbst anschauen.'+zus);
+  C.say('Stimmungsbild erstellt ('+KI.info+').')}
+ catch(e){KI.laeuft=false;const t=String(e&&e.message||e);dlg();stat(t,true);C.say('Stimmungsbild: '+t)}}
+// was beim letzten Mal falsch war, geht beim «Nochmals» mit
+function korrektur(e){if(!e||e.anders||!e.text)return'';const T=[],lage=b=>`${Math.round((b.x+b.w/2)/e.W*100)}%/${Math.round((b.y+b.h/2)/e.H*100)}%`;
+ if(e.neu.length)T.push('CORRECTION: the previous result invented openings in the main building at (x/y of image) '+e.neu.slice(0,6).map(lage).join(', ')+'. There is only plain wall there.');
+ if(e.weg.length)T.push('CORRECTION: the previous result removed windows or doors at '+e.weg.slice(0,6).map(lage).join(', ')+'. Keep them.');
+ if(e.nachbar.length)T.push('CORRECTION: the neighbouring houses must stay blank, without any windows.');return T.join(' ')}
 function stat(t,err){const s=$('#bzKiSt');if(s){s.textContent=t;s.style.color=err?'#b00020':'#444'}}
 function dlg(){let d=$('#bzKiDlg');
  if(!d){d=document.createElement('div');d.id='bzKiDlg';d.style.cssText='position:fixed;inset:0;background:rgba(20,20,20,.55);z-index:9000;display:flex;align-items:center;justify-content:center';
   d.innerHTML=`<div style="background:#fff;border-radius:8px;max-width:min(1100px,96vw);width:96vw;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.35);font:13px/1.4 inherit">
-   <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #ddd"><b style="flex:1">KI-Bild</b><button class="ib" data-bzk="zu" title="Schliessen (Esc)">Schliessen</button></div>
+   <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #ddd"><b style="flex:1">Stimmungsbild (KI)</b><button class="ib" data-bzk="zu" title="Schliessen (Esc)">Schliessen</button></div>
    <div id="bzKiBox" style="position:relative;flex:none;min-height:200px;background:#eee;overflow:hidden;user-select:none"></div>
    <div style="padding:8px 12px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #ddd">
     <input type="range" id="bzKiSl" min="0" max="100" value="50" aria-label="Vorher/Nachher">
@@ -70,30 +77,32 @@ function dlg(){let d=$('#bzKiDlg');
     <div id="bzKiSt" style="color:#444"></div></div></div>`;
   document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d){zu();return}const k=e.target.closest('[data-bzk]');if(!k)return;const a=k.dataset.bzk;
-   if(a==='zu')zu();else if(a==='nochmals')kiBild($('#bzKiSatz').value);else if(a==='neu'){zu();KI.vorher=null;kiBild($('#bzKiSatz').value)}else if(a==='png')speichern()});
+   if(a==='zu')zu();else if(a==='nochmals')kiBild($('#bzKiSatz').value,null,true);else if(a==='neu'){const q=KI.quelle;zu();kiBild($('#bzKiSatz').value,q)}else if(a==='png')speichern()});
   d.addEventListener('input',e=>{if(e.target.id==='bzKiSl')schieber()});
   d.addEventListener('change',e=>{if(e.target.id==='bzKiArt')KI.art=e.target.value});
-  d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bzKiSatz'){e.preventDefault();kiBild(e.target.value)}if(e.key==='Escape')zu()})}
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bzKiSatz'){e.preventDefault();kiBild(e.target.value,null,true)}if(e.key==='Escape')zu()})}
  d.style.display='flex';$('#bzKiArt').value=KI.art;const st=$('#bzKiSatz');if(document.activeElement!==st)st.value=KI.satz||'';
  for(const k of d.querySelectorAll('[data-bzk="nochmals"],[data-bzk="neu"],#bzKiArt'))k.disabled=KI.laeuft;d.querySelector('[data-bzk="png"]').disabled=KI.laeuft||!KI.blob;
  const box=$('#bzKiBox'),img=(u,id,extra='')=>u?`<img id="${id}" src="${u}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;${extra}">`:'';
  box.innerHTML=img(KI.vorher,'bzKiV')+img(KI.nachher,'bzKiN','clip-path:inset(0 0 0 50%)')+(KI.nachher?'<div id="bzKiStrich" style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 3px #000;pointer-events:none"></div>':'')+
-  (KI.laeuft?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55);font-weight:600">KI-Bild wird erstellt …</div>':'');
+  marken()+(KI.laeuft?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55);font-weight:600">Stimmungsbild wird erstellt …</div>':'');
  box.style.height=Math.round(Math.min(window.innerHeight*.66,900))+'px';
  const sl=$('#bzKiSl');sl.disabled=!KI.nachher;schieber()}
+// Abweichungen rot umrandet (Lage im Bild → Lage im Fenster wie object-fit:contain)
+function marken(){const e=KI.pr;if(!e||e.anders||!e.text||KI.laeuft)return'';const B=(L,t)=>L.map(b=>`<rect x="${b.x-4}" y="${b.y-4}" width="${b.w+8}" height="${b.h+8}"><title>${t}</title></rect>`).join('');
+ return`<svg id="bzKiMk" viewBox="0 0 ${e.W} ${e.H}" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" fill="none" stroke="#e00020" stroke-width="${Math.max(2,e.W/400)}">${B(e.neu,'gibt es im Modell nicht')}${B(e.nachbar,'erfunden')}<g stroke-dasharray="10 6">${B(e.weg,'fehlt')}</g></svg>`}
 function schieber(){const v=+($('#bzKiSl')||{value:50}).value,n=$('#bzKiN'),s=$('#bzKiStrich');if(n)n.style.clipPath=`inset(0 0 0 ${v}%)`;if(s)s.style.left=v+'%'}
 function zu(){const d=$('#bzKiDlg');if(d)d.style.display='none'}
 async function speichern(){if(!KI.blob)return;const nm=(C.pkGet().projnr||'projekt')+'_ki-bild_'+KI.art+'.png';
- if(await C.dl(nm,KI.blob,'image/png'))C.say('KI-Bild gespeichert: '+esc(nm));else C.say('KI-Bild konnte nicht gespeichert werden.')}
+ if(await C.dl(nm,KI.blob,'image/png'))C.say('Stimmungsbild gespeichert: '+esc(nm));else C.say('Stimmungsbild konnte nicht gespeichert werden.')}
 
 // Zeile im Feld Visualisierung/Foto (mod/render.js, Haken rdpExtra) – statt «kommt mit dem BAUZENTRO-Server»
 H.rdpExtra=H.rdpExtra||[];
-H.rdpExtra.push(k=>{if(k!=='viz'&&k!=='foto')return'';
- if(!aktiv())return`<div class="r" data-bzki="aus" style="color:#8a6100">KI-Bild gibt es im BAUZENTRO unter CAD.</div>`;
- return`<div class="r" style="gap:4px;flex-wrap:wrap" data-bzki="zeile"><label style="min-width:0"><b>KI-Bild</b></label>
-  <select id="bz_kiart" title="Vorlage">${ARTEN.map(([v,n])=>`<option value="${v}"${KI.art===v?' selected':''}>${n}</option>`).join('')}</select>
-  <button class="ib" data-bzki="go" title="Aktuelle 3D-Ansicht als Bild, Text aus «Wie soll es aussehen?»">KI-Bild erstellen</button></div>`});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzki="go"]');if(!b)return;const s=$('#bz_kiart');if(s)KI.art=s.value;KI.vorher=null;kiBild()});
+H.rdpExtra.push(k=>{if(k!=='ki')return'';
+ if(!aktiv())return`<div class="r" data-bzki="aus" style="color:#8a6100">Stimmungsbilder gibt es im BAUZENTRO unter CAD.</div>`;
+ return`<div class="r" style="gap:4px;flex-wrap:wrap" data-bzki="zeile"><select id="bz_kiart" title="Vorlage">${ARTEN.map(([v,n])=>`<option value="${v}"${KI.art===v?' selected':''}>${n}</option>`).join('')}</select>
+  <button class="ib" data-bzki="go" title="Aktuelle 3D-Ansicht als Vorlage, Text aus «Wie soll es aussehen?»">Stimmungsbild erstellen</button></div>`});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzki="go"]');if(!b)return;const s=$('#bz_kiart');if(s)KI.art=s.value;kiBild()});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='bz_kiart')KI.art=e.target.value});
 
 /* ================= Plan-Erkennung über BAUZENTRO ================= */
@@ -169,6 +178,6 @@ function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArr
  sel.onchange=()=>{const id=sel.value;if(!id||id===cur)return;bzSichern();const u=new URL(location.href);u.searchParams.set('projekt',id);location.href=u.toString()};
  const pj=$('#proj');if(pj){pj.style.display='none';pj.after(sel)}else{const n=$('#pjst');if(n)n.after(sel)}}
 H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0)});
-H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'KI-Bild wird erstellt …':'KI-Bild gibt es im BAUZENTRO unter CAD.'}
+H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'Stimmungsbild wird erstellt …':'Stimmungsbilder gibt es im BAUZENTRO unter CAD.'}
  if(/^(projekt aus bauzentro|projektdaten aus bauzentro)$/.test(s)){if(!aktiv())return 'Nur im BAUZENTRO unter CAD.';projektHolen();return 'Hole die Projektdaten aus BAUZENTRO …'}});
 C.bzserver={aktiv,kiBild,erkennenUL,ausErgebnis,projektHolen,get KI(){return KI},dlg,zu};

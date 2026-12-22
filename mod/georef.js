@@ -33,7 +33,7 @@ function setGeo(o,keep=true){const g=G();
  if(o.H!=null&&isFinite(+o.H))g.ref=Math.round(+o.H*100)/100;
  sync()}
 const GEO={get E(){const g=G();return g.o?g.o[0]:null},get N(){const g=G();return g.o?g.o[1]:null},get H(){return G().ref},get rot(){return G().rot||0},
- get ok(){return !!G().o},set(o,keep){setGeo(o||{},keep);C.commit();head();return GEO},toLV,toLoc,text,suchen,lageAus,lageSetzen,absteckpunkte,csv:()=>ST.csv,dxfLV95,ifcPatch,wgs,
+ get ok(){return !!G().o},set(o,keep){setGeo(o||{},keep);C.commit();head();return GEO},toLV,toLoc,text,suchen,lageAus,lageSetzen,absteckpunkte,absteckplan,plan:()=>ST.plan,csv:()=>ST.csv,dxfLV95,ifcPatch,wgs,
  get last(){return ST.last},get q(){return ST.q},get msg(){return ST.msg},get busy(){return ST.busy},get hvor(){return ST.hvor}};
 Object.defineProperty(C,'geo',{get:()=>GEO,set:v=>GEO.set(v),configurable:true});
 function text(){const g=G();return g.o?`LV95 ${fLV(g.o[0])} / ${fLV(g.o[1])}, ±0.00 = ${f2(g.ref)} m ü. M.`+(+g.rot?`, Drehung ${+g.rot}°`:''):'Nicht georeferenziert'}
@@ -170,7 +170,7 @@ function dlgDraw(full){const d=$('#geoDlg');if(!d||d.style.display!=='flex')retu
  <p style="margin:8px 0 4px;font-weight:600">Grundstück</p>
  <p class="sub" style="margin:0">Parzelle ${esc(p.parzelle||'–')} · EGRID ${esc(p.egrid||'–')} · Gemeinde ${esc(p.gemeinde||'–')} · BFS-Nr. ${esc(p.bfs||'–')}${p.geoAdr?' · Quelle geo.admin.ch, '+esc(p.geoDat||''):''}</p>
  <p style="margin:8px 0 4px;font-weight:600">Ausgabe</p>
- <div class="btns" style="margin-top:0"><button class="ib" data-geo="abst">Absteckpunkte (CSV)</button><button class="ib" data-geo="dxf">DXF in LV95</button><button class="ib" data-geo="pick">Koordinate abgreifen</button><button class="ib" data-geo="xy">Maus: ${ST.xy==='lv'?'LV95':'lokal'}</button></div>
+ <div class="btns" style="margin-top:0"><button class="ib" data-geo="abst">Absteckpunkte (CSV)</button><button class="ib" data-geo="aplan">Absteckplan Schnurgerüst</button><button class="ib" data-geo="dxf">DXF in LV95</button><button class="ib" data-geo="pick">Koordinate abgreifen</button><button class="ib" data-geo="xy">Maus: ${ST.xy==='lv'?'LV95':'lokal'}</button></div>
  <div class="btns" style="margin-top:10px"><button class="ib pri" data-geo="save">Speichern</button><button class="ib" data-geo="zu">Schliessen</button></div></div>`;if(fo){const i=d.querySelector(`[data-gi="${fo}"]`);if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch(e){}}}}
 function dlgAct(a,b){const d=$('#geoDlg'),val=k=>{const i=d.querySelector(`[data-gi="${k}"]`);return i?i.value.trim():''};
  if(a==='zu'){d.style.display='none';return}
@@ -183,6 +183,7 @@ function dlgAct(a,b){const d=$('#geoDlg'),val=k=>{const i=d.querySelector(`[data
  if(a==='rotvor'){const rv=rotVor();if(rv){setGeo({rot:rv.r});const t=C.umgebung&&C.umgebung.mittig?C.umgebung.mittig(true,true):'';C.commit();head();ST.msg='Drehung '+rv.r.toFixed(1)+'° aus der Parzelle übernommen.'+(t?' '+t:'');C.say(ST.msg);dlgDraw(true)}return}// mod:umgebung
  if(a==='hvor'){const g=G();g.ref=ST.hvor;g.refOk=true;C.commit();head();dlgDraw(true);return}
  if(a==='abst'){C.say(absteckpunkte(true));return}
+ if(a==='aplan'){C.say(absteckplan(true));return}
  if(a==='dxf'){dxfLV95(true).then(t=>C.say(t));return}
  if(a==='pick'){d.style.display='none';pickStart();return}
  if(a==='xy'){setXY(ST.xy==='lv'?'lokal':'lv');dlgDraw();return}}
@@ -205,7 +206,8 @@ function pick(p){const g=G(),vm=C.viewMode;let q=p;if(vm==='plan'){try{q=C.snapP
 /* ---------- Absteckpunkte (Gebäudeecken aussen, OK Dach/First) ---------- */
 const isAW=w=>{const T=C.WT[w.type];return T&&T.layers.some(l=>l[0]==='daemm')};
 function egLevel(){const L=C.M.levels.slice().sort((a,b)=>a.z-b.z);return L.find(l=>Math.abs(l.z)<0.01)||L.find(l=>l.z+l.h>0.05)||L[0]}
-function ecken(lv){C.joints();const W=C.M.walls.filter(w=>w.lv===lv.id),ws=W.some(isAW)?W.filter(isAW):W,P=[];ws.forEach(w=>{const I=C.infC.get(w.id),J=C.J.get(w.id);if(!I||!J)return;I.ly.forEach((l,i)=>P.push([C.pt(I,J[0].lay[i][0],I.d[i]),C.pt(I,J[1].lay[i][0],I.d[i]),C.pt(I,J[1].lay[i][1],I.d[i+1]),C.pt(I,J[0].lay[i][1],I.d[i+1])].map(q=>[q[0],q[1]])))});// ganze Wand ohne Öffnungen
+// roh: nur Rohbau (tragende Schicht und innen), ohne Dämmung/Putz aussen = Bezug fürs Schnurgerüst
+function ecken(lv,roh){C.joints();const W=C.M.walls.filter(w=>w.lv===lv.id),ws=W.some(isAW)?W.filter(isAW):W,P=[];ws.forEach(w=>{const I=C.infC.get(w.id),J=C.J.get(w.id);if(!I||!J)return;const da=I.ly.map((l,i)=>l[0]==='daemm'?i:-1).filter(i=>i>=0),aus=da.length&&da[0]<I.core?-1:1;I.ly.forEach((l,i)=>roh&&I.core>=0&&(i-I.core)*aus>0?0:P.push([C.pt(I,J[0].lay[i][0],I.d[i]),C.pt(I,J[1].lay[i][0],I.d[i]),C.pt(I,J[1].lay[i][1],I.d[i+1]),C.pt(I,J[0].lay[i][1],I.d[i+1])].map(q=>[q[0],q[1]])))});// ganze Wand ohne Öffnungen
  if(!P.length)return[];const bb=p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},B=P.map(bb);
  const all=B.reduce((a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]),st=0.05,x0=all[0]-1,y0=all[1]-1,nx=Math.ceil((all[2]-all[0]+2)/st)+1,ny=Math.ceil((all[3]-all[1]+2)/st)+1;
  const R=new Uint8Array(nx*ny);// 1 = Wand, 2 = aussen
@@ -218,9 +220,29 @@ function ecken(lv){C.joints();const W=C.M.walls.filter(w=>w.lv===lv.id),ws=W.som
   if(!((n>=3&&n<=5)||(n>=11&&n<=13)))continue;const l=Math.hypot(ox,oy)||1;if(out([v[0]+ox/l*.1,v[1]+oy/l*.1]))res.push(v)}
  if(res.length<3)return res;const c=res.reduce((s,q)=>[s[0]+q[0]/res.length,s[1]+q[1]/res.length],[0,0]);
  return res.sort((a,b)=>Math.atan2(b[1]-c[1],b[0]-c[0])-Math.atan2(a[1]-c[1],a[0]-c[0]))}// im Uhrzeigersinn
+/* Absteckplan fürs Schnurgerüst (Christian 22.12.2026): Aussenkante Rohbau in LV95 mit Punktliste und ±0.00, für den Geometer. */
+function absteckplan(save){const g=G();if(!g.o)return'Absteckplan braucht die Lage in LV95: Adresse in den Projektdaten eintragen.';
+ const lv=egLevel();if(!lv)return'Kein Geschoss.';const R=ecken(lv,true);if(R.length<3)return'Keine Gebäudeecken gefunden – zuerst Aussenwände zeichnen.';
+ const P=(G().parz||[]).map(toLV),RL=R.map(toLV),all=[...RL,...P],xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),x0=Math.min(...xs)-3,x1=Math.max(...xs)+3,y0=Math.min(...ys)-3,y1=Math.max(...ys)+3;
+ const W=297,Hh=210,bx=[15,25,180,170],sc=[200,250,500,1000].find(m=>(x1-x0)*1000/m<=bx[2]&&(y1-y0)*1000/m<=bx[3])||1000,k=1000/sc,cx=(x0+x1)/2,cy=(y0+y1)/2;
+ const S=q=>[(bx[0]+bx[2]/2+(q[0]-cx)*k).toFixed(2),(bx[1]+bx[3]/2-(q[1]-cy)*k).toFixed(2)],pts=Q=>Q.map(q=>S(q).join(',')).join(' '),e=C.esc,pk=C.pkGet()||{};
+ let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${Hh}mm" viewBox="0 0 ${W} ${Hh}" font-family="Arial,sans-serif"><rect width="${W}" height="${Hh}" fill="#fff"/>`;
+ o+=`<text x="15" y="14" font-size="6" font-weight="bold">Absteckplan Schnurgerüst</text><text x="15" y="20" font-size="3.2">${e([pk.projnr,pk.name||pk.projekt,pk.adresse].filter(Boolean).join(' · '))} · 1:${sc} · Koordinaten LV95</text>`;
+ if(P.length>2)o+=`<polygon points="${pts(P)}" fill="none" stroke="#000" stroke-width="0.35" stroke-dasharray="4 1 1 1"/>`;
+ o+=`<polygon points="${pts(RL)}" fill="#f2f2f2" stroke="#d00" stroke-width="0.5"/>`;
+ RL.forEach((q,i)=>{const s=S(q);o+=`<circle cx="${s[0]}" cy="${s[1]}" r="0.8" fill="#d00"/><text x="${(+s[0]+1.5).toFixed(2)}" y="${(+s[1]-1.5).toFixed(2)}" font-size="3" fill="#d00">R${i+1}</text>`});
+ const tx=200,rh=5;o+=`<text x="${tx}" y="30" font-size="3.2" font-weight="bold" font-family="Consolas,monospace" xml:space="preserve">Pkt  E (LV95)      N (LV95)</text>`;o+=`<g transform="translate(185,32)"><path d="M0,-6 L2.5,3 L0,1.5 L-2.5,3 Z" fill="#000"/><text y="-7.5" font-size="3.5" text-anchor="middle" font-weight="bold">N</text></g>`;
+ R.forEach((q,i)=>{const L=toLV(q);o+=`<text x="${tx}" y="${36+i*rh}" font-size="3.2" font-family="Consolas,monospace" xml:space="preserve">R${i+1}  ${L[0].toFixed(3)}  ${L[1].toFixed(3)}</text>`});
+ const yb=40+R.length*rh;
+ o+=`<text x="${tx}" y="${yb}" font-size="3.2" font-weight="bold">±0.00 = OK FB ${e(lv.name)} = ${(g.ref+lv.z).toFixed(2)} m ü. M.</text>`;
+ o+=`<text x="${tx}" y="${yb+6}" font-size="2.8">Bezug: Aussenkante Rohbau (tragende Wand,</text><text x="${tx}" y="${yb+10}" font-size="2.8">ohne Dämmung und Putz).</text><text x="${tx}" y="${yb+16}" font-size="2.8">Grenzabstände im Baugesuch: ab fertiger Fassade.</text>`;
+ o+=`<text x="${tx}" y="${Hh-12}" font-size="2.6" fill="#555">Absteckung durch den patentierten Ingenieur-Geometer.</text></svg>`;ST.plan=o;
+ if(save)C.dl((pk.projnr||'projekt')+'_absteckplan.svg',o,'image/svg+xml');
+ return`Absteckplan 1:${sc}: ${R.length} Ecken Aussenkante Rohbau in LV95, ±0.00 = ${(g.ref+lv.z).toFixed(2)} m ü. M.`+(save?' – Plan gespeichert.':'.')}
 function absteckpunkte(save){const g=G();if(!g.o){ST.csv='';return'Absteckpunkte brauchen die Lage in LV95: Adresse in den Projektdaten eintragen oder E/N unter Georeferenz.'}
- const lv=egLevel();if(!lv)return'Kein Geschoss.';const E=ecken(lv),rows=[];
- E.forEach((q,i)=>rows.push(['E'+(i+1),q,g.ref+lv.z,'Fassadenecke aussen, ±0.00 '+lv.name]));
+ const lv=egLevel();if(!lv)return'Kein Geschoss.';const E=ecken(lv),R=ecken(lv,true),rows=[];
+ R.forEach((q,i)=>rows.push(['R'+(i+1),q,g.ref+lv.z,'Aussenkante Rohbau (Schnurgerüst), ±0.00 '+lv.name]));
+ E.forEach((q,i)=>rows.push(['E'+(i+1),q,g.ref+lv.z,'Fassadenecke fertig (Grenzabstand), ±0.00 '+lv.name]));
  const RG=C.roofGeo(),top=C.M.levels.reduce((a,b)=>b.z+b.h>a.z+a.h?b:a,C.M.levels[0]);
  if(RG){const W=(s,c)=>RG.X?[s,c]:[c,s];[[RG.s0,RG.ce0],[RG.s1,RG.ce0],[RG.s1,RG.ce1],[RG.s0,RG.ce1]].forEach((q,i)=>rows.push(['D'+(i+1),W(q[0],q[1]),g.ref+RG.zE,RG.typ==='sattel'?'Traufe (OK Dach)':'OK Dach']));
   if(RG.typ==='sattel'){rows.push(['F1',W(RG.s0,RG.cm),g.ref+RG.zF,'First']);rows.push(['F2',W(RG.s1,RG.cm),g.ref+RG.zF,'First'])}}
@@ -228,7 +250,7 @@ function absteckpunkte(save){const g=G();if(!g.o){ST.csv='';return'Absteckpunkte
  if(!rows.length)return'Keine Gebäudeecken gefunden – zuerst Aussenwände zeichnen.';
  const csv='Punkt;E;N;H;Bezeichnung\r\n'+rows.map(([n,q,h,t])=>{const L=toLV(q);return[n,L[0].toFixed(3),L[1].toFixed(3),h.toFixed(2),t].join(';')}).join('\r\n')+'\r\n';ST.csv=csv;
  if(save)C.dl((C.pkGet().projnr||'projekt')+'_absteckpunkte.csv',csv,'text/csv');
- return`Absteckpunkte: ${E.length} Fassadenecken, ${rows.length-E.length} Dachpunkte in LV95 (E;N;H)`+(save?' – CSV gespeichert.':'.')}
+ return`Absteckpunkte: ${R.length} Ecken Rohbau, ${E.length} Fassadenecken fertig, ${rows.length-E.length-R.length} Dachpunkte in LV95 (E;N;H)`+(save?' – CSV gespeichert.':'.')}
 
 /* ---------- DXF in LV95 ---------- */
 // nimmt den DXF des Kerns (Geschosse nebeneinander) und legt jedes Geschoss an seinen Ort in LV95, Z = Höhe ü. M.
@@ -275,11 +297,12 @@ C.HOOKS.refresh.push(()=>{sync();head();xyShow(LASTP);const p=C.pkGet(),k=keyOf(
 C.svg.addEventListener('pointermove',e=>{const vm=C.viewMode;if(vm!=='plan'&&vm!=='sit')return;const r=C.svg.getBoundingClientRect();LASTP=C.S2W(e.clientX-r.left,e.clientY-r.top);xyShow(LASTP)});
 C.HOOKS.down.unshift((e,p)=>{if(!ST.pick||e.button!==0)return false;const vm=C.viewMode;if(vm!=='plan'&&vm!=='sit')return false;pick(p);return true});
 C.HOOKS.keys.unshift((e,k)=>{if(ST.pick&&e.key==='Escape'){ST.pick=false;C.say('Koordinate abgreifen abgebrochen.');return true}return false});
-C.HOOKS.pb.push(({li,g})=>g('geo','Georeferenz',li('geo:dlg','Georeferenz …',false)+li('geo:pick','Koordinate abgreifen',ST.pick)+li('geo:abst','Absteckpunkte (CSV)',false)+li('geo:dxf','DXF in LV95',false)));
-C.HOOKS.pbClick.push((k,v)=>{if(k!=='geo')return false;const a=v;if(a==='dlg')dlgOpen();else if(a==='pick')pickStart();else if(a==='abst')C.say(absteckpunkte(true));else if(a==='dxf')dxfLV95(true).then(t=>C.say(t));return true});
+C.HOOKS.pb.push(({li,g})=>g('geo','Georeferenz',li('geo:dlg','Georeferenz …',false)+li('geo:pick','Koordinate abgreifen',ST.pick)+li('geo:abst','Absteckpunkte (CSV)',false)+li('geo:aplan','Absteckplan Schnurgerüst',false)+li('geo:dxf','DXF in LV95',false)));
+C.HOOKS.pbClick.push((k,v)=>{if(k!=='geo')return false;const a=v;if(a==='dlg')dlgOpen();else if(a==='pick')pickStart();else if(a==='abst')C.say(absteckpunkte(true));else if(a==='aplan')C.say(absteckplan(true));else if(a==='dxf')dxfLV95(true).then(t=>C.say(t));return true});
 if(C.RB&&C.RB.pb)C.RB.pb['geo:']=['Einfügen','Georeferenz'];
 C.HOOKS.commands.push((s,o)=>{
  if(/^(georeferenz|georef|lv95)$/.test(s)){dlgOpen();return text()}
+ if(/^(absteckplan|schnurgerüst|schnurgeruest)$/.test(s))return absteckplan(true);
  if(/^(absteckpunkte?|baugespann|abstecken)$/.test(s))return absteckpunkte(true);
  if(/^(dxf lv95|lv95 dxf)$/.test(s)){dxfLV95(true).then(t=>C.say(t));return'DXF in LV95 wird gespeichert …'}
  if(/^(koordinate|koordinaten|punkt koordinate)( abgreifen)?$/.test(s)){pickStart();return'Punkt anklicken – die LV95-Koordinate wird kopiert.'}

@@ -74,6 +74,8 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
   kein Knopf «Wählen» (Esc oder aktives Werkzeug nochmals anklicken; Tests: `p.waehlen()` aus tests/hilfe.cjs); ein Knopf «Geometer / DTM laden» (`C.menue7.route(file)`).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
+Umgebung und Bilder (22.12.2026): `C.umwelt` (mod/umwelt3d.js, swissBUILDINGS3D + swissALTI3D + SWISSIMAGE im Umkreis 200 m, `deckt(poly)`, `hoehe([E,N])`), `C.vis` (mod/viz8.js, `aufnahme()` = Bild + Karte Wand/Öffnung/Dach/Nachbar, `durchgang(cam,W,H,art)`, `pruefen(blob,karte)` über mod/vizpruef.js), `C.fotoab` (mod/fotoab.js, eigenes Foto: EXIF, Ausgleichung an Hausecken, Montage). Google Maps/Street View nicht als Quelle nehmen (Nutzungsbedingungen 3.2.3).
+
 Visualisierung/Foto (mod/render.js): `C.render.panel('viz'|'foto'|'sonne'|'')`, `C.render.sun()`, `C.render.savePic()`. Studie (mod/studie.js): `C.M.studie` (Volumen `{id,c,b,t,rot,h,gh,dach,dn}`), `C.studie.analyse(v)`.
 Plan drehen (mod:aufr, mod/plankopf2.js): `C.planDrehen(grad)`, `C.planRot`; nur die Bildschirmansicht des Grundrisses, Nordpfeil und Würfel folgen.
 Rückfrage ohne Browser-Dialog (prompt/confirm/alert sind im Artifact gesperrt): `C.frage({titel,text,wert,ok,abbr,gefahr})` → Promise (Text bzw. true/false, `null` = abgebrochen).
