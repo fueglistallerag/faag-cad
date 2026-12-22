@@ -9,7 +9,7 @@
 //    und einmal beim Laden, wenn Räume über Wänden/ausserhalb liegen oder Felder leer sind (bereinigen).
 const C=window.CAD;const H=C.HOOKS;H.vorCommit=H.vorCommit||[];
 const RAUM0='Raum ?',GAP=.025/* halbe Lücke: < 5 cm schliesst */,AMIN=.3;
-let PC=null;const PCU='https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js';
+let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */;
 const laden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}return PC})();
 
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cr=(a,b)=>a[0]*b[1]-a[1]*b[0];

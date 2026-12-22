@@ -149,7 +149,7 @@ const CACHE=new Map();
 // mod:pruef7 Feldflächen genau (Christian 21.12.2026 «Zickzack … die Fehler sind ein Witz»): polygon-clipping wie mod/raum5.js.
 // Jedes Feld = eine Fläche (Zellen vereinigt und mit dem Raum geschnitten), nie Treppchen. Ist der Raum selbst noch ein
 // Zellraster-Umriss (alte Räume, Zickzack an schrägen Wänden), gilt für den Unterlagsboden die genaue Fläche zwischen den Wänden.
-let PC=null;const PCU='https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js';
+let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */;
 const pcLaden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}
  CACHE.clear();EXC.clear();if(PC&&C.viewMode==='fu'){try{C.renderPlan();C.renderProps()}catch(e){}}return PC})();
 const ring=P=>{const Q=P.map(q=>[Math.round(q[0]*1e6)/1e6,Math.round(q[1]*1e6)/1e6]);return Q.concat([Q[0]])};

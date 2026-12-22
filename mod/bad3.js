@@ -110,7 +110,7 @@ function notch(poly,v){const h=C.M.walls.find(x=>x.id===v.vw.h);if(!h)return pol
  return poly}
 const pj=p=>JSON.stringify(p);
 // Fläche: Raum minus Vorwand mit polygon-clipping (zur Laufzeit vom CDN), sonst Kante einkerben (notch)
-let PC=null;(async()=>{try{const t=await (await fetch('https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js')).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.difference?m.exports:null}catch(e){PC=null}})();
+let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.difference?m.exports:null}catch(e){PC=null}})();
 function vwQuad(v,back){const I=winfo(v),h=C.M.walls.find(x=>x.id===v.vw.h);const n=h?face(h,v.vw.s).n:I.n,m=add(I.a,mul(I.u,I.L/2)),c=v.vw.d/2;
  // Hinten bis ins Mauerwerk (back), seitlich 2 mm Zugabe
  const a=sub(I.a,mul(I.u,.002)),b=add(I.b,mul(I.u,.002));return[add(a,mul(n,-c-back)),add(b,mul(n,-c-back)),add(b,mul(n,c)),add(a,mul(n,c))]}
