@@ -570,4 +570,4 @@ if(C.RB){C.RB.extra.push(()=>({tab:'Einfügen',group:'Apparate',icon:IC,label:'A
 C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:apparate',name:'Apparateliste (Sanitas Troesch) …',info:'PDF, CSV, Excel oder Text',run:oeffnen}]);
 H.commands.push(s=>{if(/^(apparateliste( laden)?|sanitas( troesch)?|apparate laden)$/.test(s)){setTimeout(oeffnen,0);return'Apparateliste laden: Datei wählen oder Text einfügen.'}
  if(/^(apparate|apparateliste zeigen|sanitärapparate)$/.test(s)){setTimeout(()=>listeOeffnen(true),0);return'Liste «Apparate» geöffnet.'}return null});
-C.sanitas={ausZeilen,ausTabelle,textLesen,listeLesen,ifcLesen,umriss,vereinfachen,typOf,masse,oeffnen,listeOeffnen,cadDateien,cadZuordnen,seiteAbrufen,prod,items,geoMeta,label,uk,grund,get DLG(){return DLG},get CADQ(){return CADQ}};
+C.sanitas={ausZeilen,ausTabelle,textLesen,listeLesen,ifcLesen,umriss,vereinfachen,typOf,masse,oeffnen,listeOeffnen,cadDateien,cadZuordnen,seiteAbrufen,prod,items,geoMeta,label,uk,grund,get DLG(){return DLG},get SETZ(){return SETZ},get CADQ(){return CADQ}};

@@ -90,3 +90,6 @@ Export-Menü: Knopf in `#expm` einfügen.
 Geometerplan/grosse Unterlagen (mod/unterlage3.js): `C.ul3` – `laden(file,base)` (DXF in Stücken, LV95 lagerichtig über `C.geo`), `avKat(layer)` (GEOBAU-DXF 01ttg → Art),
 `ausrichten(winkelLinie,winkelZiel)` (Unterlagen/Umgebung drehen, `M.gel.rot`), `fitAnwenden(u,a1,b1,a2,b2)`, `baulPruef()` (`M.baul` Baulinien/Abstandslinien), `ausBild` (Wanderkennung im Worker),
 `gesamtBox()`/`zMin()` (Zoom-Grenzen; `C.allesZeigen` nimmt sichtbare Unterlagen mit). Unterlage mit `u.g3` = Geometerplan (Daten kompakt in IndexedDB `bzcad-unterlage3`, Bild in Bildschirmauflösung).
+Innenmasse (mod/innenmass.js): `C.innenmass` – `layout(lv)` rechnet die automatischen Innenketten und Winkel (`{art,keys,seg,a,b,u}` in Metern, nichts gespeichert, Zwischenspeicher nach Modell+Massstab),
+`zurueck(lv)`, `alleWeg(lv)`. Gelöschte stehen als Schlüssel in `M.innenAus` (`s:Raum:Wand:Wand` Lichtmass, `k:Raum:Wand` Kante, `o:Öffnung` Türkette, `w:Wand:Wand` Winkel); gezogene werden `M.dims`/`M.angs` mit `ia:[Schlüssel]`.
+Gesetzte Ketten sind assoziativ: `d._r` je Punkt (`{o,q}` Öffnungskante, `{x}` Schnitt zweier Wandfluchten, `{l}` eine Flucht), nachgeführt in `vorCommit`.

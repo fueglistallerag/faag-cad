@@ -24,7 +24,7 @@ const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
 const TT={room:['Zeichnen','Wände und Räume'],wall:['Zeichnen','Wände und Räume'],bogen:['Zeichnen','Wände und Räume'],ff:['Zeichnen','Wände und Räume'],
  fenster:['Zeichnen','Öffnungen'],tuer:['Zeichnen','Öffnungen'],treppe:['Zeichnen','Bauteile'],bauteil:['Zeichnen','Bauteile'],
- zeichnen:['Zeichnen','2D'],symbol:['Zeichnen','2D'],abbr:['Ändern','Bearbeiten'],mass:['Beschriften','Bemassung'],kote:['Beschriften','Bemassung'],
+ zeichnen:['Zeichnen','2D'],symbol:['Zeichnen','2D'],abbr:['Ändern','Bearbeiten'],mass:['Zeichnen','Messen']/* mod:innenmass neben «Messen» */,kote:['Beschriften','Bemassung'],
  achse:['Beschriften','Raster'],hilfsl:['Beschriften','Raster'],wolke:['Beschriften','Revision'],text:['Beschriften','Planinhalt'],schnitt:['Beschriften','Erzeugen'],detail:['Beschriften','Erzeugen'],/* mod:aufr */
  unterlage:['Import','Unterlagen'],sperr:[EXT,'Koordination']};
 // Funktionseinträge aus dem Projektbrowser (data-pb="k:v") → [Register, Gruppe]

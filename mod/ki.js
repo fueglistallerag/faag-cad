@@ -204,7 +204,7 @@ function pts(s){const out=[];const re=/\(?\s*(-?\d+(?:[.,]\d+)?)\s*[\/;|]\s*(-?\
 function wtFromText(s){const k=s.match(/\b(aw\s?3[68]|iw\s?1[25]|iw\s?20|lw\s?10)\b/);if(k){const x=k[1].replace(/\s/g,'').toUpperCase();return x==='IW12'?'IW15':x}
  if(/aussenwand|aussen/.test(s))return /beton/.test(s)?'AW38':'AW36';if(/leichtbau/.test(s))return 'LW10';if(/innenwand|innen/.test(s))return /beton/.test(s)?'IW20':'IW15';return null}
 function drawWalls(lv,P,type){let n=0;for(let i=0;i<P.length-1;i++)if(C.addWall(lv,P[i],P[i+1],type))n++;return n}
-function toolBy(name){const t=name.toLowerCase().trim();const syn={wählen:'sel',waehlen:'sel',auswahl:'sel',auswählen:'sel',tür:'tuer',türe:'tuer',text:'mass',bemassung:'mass',vermassung:'mass'};if(syn[t])return syn[t];
+function toolBy(name){const t=name.toLowerCase().trim();const syn={wählen:'sel',waehlen:'sel',auswahl:'sel',auswählen:'sel',tür:'tuer',türe:'tuer',text:'mass',mass:'mass',bemassung:'mass',vermassung:'mass'};if(syn[t])return syn[t];
  const x=C.TOOLS.find(x=>x[0]===t||x[1].toLowerCase()===t||x[1].toLowerCase().startsWith(t)||x[1].toLowerCase().split('/')[0]===t);return x?x[0]:null}
 function befehle(){return `**Befehle** (tippen oder sagen):
 - Bauteile: «Wand von 0/0 bis 6/0 bis 6/4 AW36», «Raum 4 x 3.5 Büro», «Raum Polygon 0/0 5/0 5/3 2/4 0/4 Wohnen», «Fenster 120/140 in die Südwand von Zimmer 1», «Treppe bei 2/3 nach Norden Breite 110», «Kamin», «Dach 30°», «Flachdach», «First Nord»

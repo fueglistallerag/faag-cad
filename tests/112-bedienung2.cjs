@@ -24,7 +24,7 @@ try{
  ok((r.sel==='W6'||r.hl.includes('W6'))&&!r.hl.includes('W1')&&!r.hl.includes('W5'),'links→rechts: nur ganz drin gewählt '+JSON.stringify(r));
  // rechts→links (in einem Raum anfangen): berührt
  await p.keyboard.press('Escape');
- await drag(await S(6.6,2.6),await S(5.8,2.0),{mitte:async()=>ok(await ev(()=>document.querySelector('#svg [data-b2box="cross"]')!==null),'Fenster grün gestrichelt (berührt)')});
+ await drag(await S(7.4,2.6),await S(5.8,2.0),{mitte:async()=>ok(await ev(()=>document.querySelector('#svg [data-b2box="cross"]')!==null),'Fenster grün gestrichelt (berührt)')});
  r=await ev(()=>({hl:[...CAD.hl],sel:CAD.sel}));
  ok(r.hl.includes('W6')&&!r.hl.includes('W1'),'rechts→links: berührte Wand gewählt '+JSON.stringify(r.hl));
  // rechte Taste ziehen = Fenster, Klick = Menü
