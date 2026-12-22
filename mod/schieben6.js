@@ -182,7 +182,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
 
 /* ================================================================ 5. Apparate an der Wand */
 const SYM=Z&&Z.SYM||{};
-function bindbar(s){const S=SYM[s.s];if(!S||!S.wand||S.el)return false;const g=[S.g,...(S.g2||[])].join(' ');
+function bindbar(s){const S=SYM[s.s];if(!S||!S.wand||S.el||s.ut)return false;if(s.s==='schrank_e')return true;/* mod:reihe Einbauschrank an der Wand; unter der Treppe hängt er an ihr */const g=[S.g,...(S.g2||[])].join(' ');
  return /Sanitär|Küche/.test(g)||/^ap_/.test(s.s)||/^(wc|wcsk|lavabo|lavabo2|lavabom|dusche|dusche120|wanne|urinal|bidet|kueche|spuele|herd|kuehl|trog)/.test(s.s)}
 const face=(w,s)=>C.bad3&&C.bad3.face?C.bad3.face(w,s):null;
 function rueck(s){const b=Z.geoS(s).box;if(!b)return null;return{back:mul(add(b[0],b[1]),.5),front:mul(add(b[2],b[3]),.5),bu:nrm(sub(b[1],b[0]))}}
@@ -194,7 +194,7 @@ function wandFl(s){const R=rueck(s);if(!R)return null;let best=null;
   const sc=Math.abs(h)+(w===pref?-1:0);if(!best||sc<best.sc)best={F,h,sc}}
  return best}
 const same=(a,b)=>a&&b&&Math.abs(a[0]-b[0])<1e-7&&Math.abs(a[1]-b[1])<1e-7;
-function binden(s){const b=wandFl(s);if(!b){delete s.wb;return}s.wb={w:b.F.w.id,s:b.F.s,h:Math.round(b.h*1e6)/1e6,p:s.p.slice(),r:s.rot||0}}
+function binden(s){const b=wandFl(s),en=s.wb&&s.wb.e;/* mod:reihe eingerastete Enden */if(!b){if(en)s.wb={e:en};else delete s.wb;return}s.wb={...(en?{e:en}:{}),w:b.F.w.id,s:b.F.s,h:Math.round(b.h*1e6)/1e6,p:s.p.slice(),r:s.rot||0}}
 function nachfuehren(){const M=C.M;if(!M||!M.walls||!C.bad3)return 0;let n=0;
  if(!M.walls.some(w=>w.vw)&&!(M.symb||[]).some(s=>s&&(s.wb||bindbar(s))))return 0;// nichts zu tun: kein joints() (Tempo)
  C.joints();
@@ -205,7 +205,7 @@ function nachfuehren(){const M=C.M;if(!M||!M.walls||!C.bad3)return 0;let n=0;
  for(const s of M.symb||[]){if(!s||!s.p||s.lv==null||!bindbar(s))continue;
   const wb=s.wb;if(!wb||!same(wb.p,s.p)||(wb.r||0)!==(s.rot||0)){binden(s);continue}// neu oder von Hand verschoben/gedreht: neu binden
   const w=M.walls.find(x=>x.id===wb.w);if(!w){delete s.wb;continue}const F=face(w,wb.s),R=rueck(s);if(!F||!R)continue;
-  const h=dot(sub(R.back,F.P),F.n),dl=wb.h-h;if(Math.abs(dl)>1e-6){s.p=add(s.p,mul(F.n,dl)).map(r9);n++}
+  const h=dot(sub(R.back,F.P),F.n),dl=wb.h-h;if(Math.abs(dl)>1e-6){const v0=s.p;s.p=add(s.p,mul(F.n,dl)).map(r9);if(wb.e&&wb.e.p&&same(wb.e.p,v0))wb.e.p=s.p.slice();/* mod:reihe */n++}
   // steht der Apparat jetzt hinter einer Vorwand dieser Fläche (Vorwand neu angestellt)? → davor
   wb.p=s.p.slice();wb.r=s.rot||0}
  return n}

@@ -149,3 +149,5 @@ window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweite
 import './stummel.js';// mod:stummel Wand endet an der Aussenwand statt darüber hinaus (Christian 22.12.2026)
 import './pfeil.js';// mod:pfeil Pfeiltasten im Grundriss, Apparate entlang der Wand (Christian 22.12.2026)
 import './enteresc.js';// mod:enteresc Enter/Esc wie Revit: Enter und Esc beenden den Zug, Werkzeug bleibt; zweites Esc verlässt es (Christian 22.12.2026)
+import './reihe.js';// mod:reihe Küche/Einbauschrank an den Enden ziehen (Elemente dazu, einrasten, schräge Wand mit Blende), Schränke unter der Treppe, Schnitt (Christian 22.12.2026)
+import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verbreitern dort, Zuwachs geht in den Raum (Christian 22.12.2026)

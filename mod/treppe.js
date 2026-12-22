@@ -29,7 +29,7 @@ function obstacles(lvId,own){const M=C.M,li=M.levels.findIndex(l=>l.id===lvId),b
  for(const k of M.kamine||[]){const q=rectAt([k.x,k.y],+k.b||.36,+k.t||.36,0);L.push({t:'der Kamin',hit:p=>inPoly(p,q)})}
  for(const st of M.stairs){if(st.id===own)continue;if(st.lv===lvId){const q=outlineOf(st);L.push({t:'eine andere Treppe',hit:p=>inPoly(p,q)})}
   if(st.lv===below){let hs=[];try{hs=C.stHoles?C.stHoles(st):C.STX.holes(st)}catch(e){}for(const b of hs)L.push({t:'das Treppenloch',hit:p=>C.STX.inHole?C.STX.inHole(b,p):p[0]>b[0]&&p[0]<b[2]&&p[1]>b[1]&&p[1]<b[3]})/* mod:treppe3 */}}
- const SY=C.SYMB;if(SY)for(const e of M.symb||[]){if(e.lv!==lvId)continue;const S=SY.SYM[e.s];if(!S||S.el)continue;const [w,d]=SY.symSize(e),X=SY.symXf(e),q=[X([0,0]),X([w,0]),X([w,d]),X([0,d])];L.push({t:'ein Einbau ('+S.n+')',hit:p=>inPoly(p,q)})}
+ const SY=C.SYMB;if(SY)for(const e of M.symb||[]){if(e.lv!==lvId)continue;const S=SY.SYM[e.s];if(!S||S.el||(own&&e.ut&&e.ut.t===own)/* mod:reihe Schränke unter dieser Treppe */)continue;const [w,d]=SY.symSize(e),X=SY.symXf(e),q=[X([0,0]),X([w,0]),X([w,d]),X([0,d])];L.push({t:'ein Einbau ('+S.n+')',hit:p=>inPoly(p,q)})}
  for(const e of M.bib||[]){if(e.lv!==lvId||(+e.uk||0)>1)continue;const q=rectAt(e.p,+e.w||1,+e.d||.3,e.rot);L.push({t:'ein Möbel/Einbau'+(e.bib&&e.bib.name?' ('+e.bib.name+')':''),hit:p=>inPoly(p,q)})}
  return L}
 function makeHit(lvId,own,ref){const L=obstacles(lvId,own),rooms=C.M.rooms.filter(r=>r.lv===lvId),useR=ref&&rooms.some(r=>inPoly(ref,r.poly));

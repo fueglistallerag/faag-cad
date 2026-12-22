@@ -48,10 +48,6 @@ function sp(w,d){const o=[R(0,0,w,d,1,.02)],m=.04,two=w>=.75,bw=two?mn(.45,w*.5)
  o.push(R(m,y0,bw,y1-y0,0,.045),K(cx,y0+(y1-y0)*.5,.022),...arm(cx,.035,y0+.08));
  if(two){const a=m+bw+.05,b=w-m;const n=mx(2,mn(5,Math.floor((b-a)/.07)));for(let i=0;i<n;i++){const x=a+(b-a)*(i+.5)/n;o.push(L([[x,y0+.03],[x,y1-.03]],0,1))}}
  return o}
-// Küchenkombination: Abdeckung bis an den Rand (keine zweite Linie vorne), Spüle mit Armatur, Kochfeld
-function kueche(w){const o=[R(0,0,w,.6)];if(w>=1.2)o.push(R(.65,.08,.5,.4,1,.05),...arm(.9,.04,.11));
- if(w>=1.8){const x=w-.6;o.push(R(x+.03,.05,.54,.48,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(K(x+.03+a,.05+b-.02,r))}return o}
-
 /* ---------- Möbel: Bett mit umgeschlagenem Duvet ---------- */
 function bett(w){const pil=w<1.2?[R(.1,.07,w-.2,.32,1,.06)]:[R(.08,.07,w/2-.12,.32,1,.06),R(w/2+.04,.07,w/2-.12,.32,1,.06)];
  const y=.5,f=mn(.4,w*.3),A=[w-f,y],B=[w,y+f*.7],Cc=[w-f*.87,y+f*.92];
@@ -124,7 +120,7 @@ put('dusche',{n:'Dusche bodeneben mit Rinne',w:.9,d:.9,vw:1,vd:1,wand:1,pd:1,dra
 delete SYM.dusche120;// in die eine Dusche überführt (umwandeln siehe unten)
 put('wanne',{pd:1,draw:(w,d)=>wa(w,d)});
 put('spuele',{pd:1,draw:(w,d)=>sp(w,d)});
-put('kueche',{draw:(w)=>kueche(w)});
+// Küche: gezeichnet wird sie nur in mod/bad3.js nach ihren Modulen
 for(const [k,w] of [['bett90',.9],['bett160',1.6],['bett180',1.8]])if(SYM[k])put(k,{draw:()=>bett(w)});
 put('ah',{n:'Aussenwasserhahn (AH)',w:.2,d:.3,wand:1,draw:(w,d)=>ah(w,d)});
 C.symbole2={wcUP,wcSK,wt,du,wa,bett,ah,ELS,legGeo};
@@ -137,8 +133,8 @@ H.refresh.push(()=>{if((C.M&&C.M.symb||[]).some(e=>e.s==='dusche120')&&umwandeln
 
 /* ---------- Grösse eintippen: Mass am gewählten Symbol (Dusche, Küche, Schrank …) ---------- */
 const isSym=id=>typeof id==='string'&&id.startsWith('ZS');
-function setGr(e,w,d){const S=SYM[e.s];if(!S)return 'Unbekanntes Symbol.';const X0=Z.symXf(e),a0=X0([0,0]);
- if(w!=null){if(!(w>=.2&&w<=12))return 'Breite zwischen 20 und 1200 cm.';e.w=Math.round(w*1000)/1000}
+function setGr(e,w,d){const S=SYM[e.s];if(!S)return 'Unbekanntes Symbol.';if(w!=null&&C.reihe&&C.reihe.ist(e)){const r=C.reihe.tippen(e,w);if(d==null||r.err)return r.t}/* mod:reihe Küche/Einbauschrank: am freien Ende länger */const X0=Z.symXf(e),a0=X0([0,0]);
+ if(w!=null&&!(C.reihe&&C.reihe.ist(e))){if(!(w>=.2&&w<=12))return 'Breite zwischen 20 und 1200 cm.';e.w=Math.round(w*1000)/1000}
  if(d!=null){if(!(d>=.2&&d<=12))return 'Tiefe zwischen 20 und 1200 cm.';e.d=Math.round(d*1000)/1000}
  const a1=Z.symXf(e)([0,0]);e.p=[e.p[0]+a0[0]-a1[0],e.p[1]+a0[1]-a1[1]];// Ecke an der Wand bleibt stehen
  C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+Math.round(ww*100)+'×'+Math.round(dd*100)+' cm.'}

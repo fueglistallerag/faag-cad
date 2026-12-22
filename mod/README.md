@@ -90,3 +90,6 @@ Export-Menü: Knopf in `#expm` einfügen.
 Geometerplan/grosse Unterlagen (mod/unterlage3.js): `C.ul3` – `laden(file,base)` (DXF in Stücken, LV95 lagerichtig über `C.geo`), `avKat(layer)` (GEOBAU-DXF 01ttg → Art),
 `ausrichten(winkelLinie,winkelZiel)` (Unterlagen/Umgebung drehen, `M.gel.rot`), `fitAnwenden(u,a1,b1,a2,b2)`, `baulPruef()` (`M.baul` Baulinien/Abstandslinien), `ausBild` (Wanderkennung im Worker),
 `gesamtBox()`/`zMin()` (Zoom-Grenzen; `C.allesZeigen` nimmt sichtbare Unterlagen mit). Unterlage mit `u.g3` = Geometerplan (Daten kompakt in IndexedDB `bzcad-unterlage3`, Bild in Bildschirmauflösung).
+
+Reihenmöbel (mod:reihe): Küche und Einbauschrank an beiden Enden ziehen (`[data-rh]`), eintippen (`C.reihe.tippen`), Enden an der Wand in `s.wb.e={a,b}` (Bindung aus mod/schieben6.js). Schränke unter dem geraden Lauf: `s.ut={t,ob}`, Höhen aus `C.stairUK` (gleiche Untersicht in Plan, Schnitt und 3D). Podest und Wendelung noch nicht. Die Küche zeichnet nur mod/bad3.js (`kDraw`); mod/symbole2.js lädt später und darf `kueche` nicht überschreiben. Tests 193, 130, 146, 158.
+Wandkontakt (mod:wandfix): vor dem Speichern bleibt die Wandseite von Treppe, Apparaten und Bibliotheksteilen beim Breiter-/Tieferwerden fix; kein Platz = altes Mass und Meldung. Test 192.
