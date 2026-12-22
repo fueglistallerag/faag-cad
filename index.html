@@ -1463,9 +1463,9 @@ const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)'
 renderer.setPixelRatio(Math.min(TOUCH?1.25:1.5,devicePixelRatio));/* Bildschirm: höchstens 1.5-fach, Bildexport rechnet eigene Grösse */renderer.shadowMap.enabled=true;renderer.shadowMap.type=TOUCH?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.localClippingEnabled=true;renderer.toneMappingExposure=1.05;
 host.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf1f8);scene.fog=new THREE.Fog(0xeaf1f8,60,140);
-const cam=new THREE.PerspectiveCamera(40,1,.1,500);cam.position.set(-9,13,-16);
-const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(5,1.5,-4);ctl.maxPolarAngle=Math.PI*.495;ctl.zoomToCursor=true;ctl.minDistance=.3;ctl.maxDistance=400;// 3D: Mausrad zoomt zum Punkt unter der Maus (Christian 13.12.2026)
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf1f8);scene.fog=null;/* Arbeits-3D ohne Nebel (Christian 22.12.2026) */
+const cam=new THREE.PerspectiveCamera(40,1,.1,3000);cam.position.set(-9,13,-16);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(5,1.5,-4);ctl.maxPolarAngle=Math.PI*.495;ctl.zoomToCursor=true;ctl.minDistance=.3;ctl.maxDistance=1500;// 3D: Mausrad zoomt zum Punkt unter der Maus (Christian 13.12.2026)
 // Drehpunkt in der Tiefe dessen, was unter der Maus liegt: Ziel rückt auf der Blickachse auf diese Entfernung (Bild springt nicht)
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;try{const r=renderer.domElement.getBoundingClientRect(),rc=new THREE.Raycaster();
  rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);const h=rc.intersectObjects(scene.children,true).find(x=>x.object.isMesh&&x.object.visible);if(!h)return;
@@ -1513,9 +1513,9 @@ function vizExtras(){decoG.clear();const b=new THREE.Box3().setFromObject(model3
  // Kiesweg und Sitzplatz
  const kw=new THREE.Mesh(new THREE.PlaneGeometry(1.4,rz+3),new THREE.MeshStandardMaterial({map:vizTex().kies,roughness:1}));kw.rotation.x=-Math.PI/2;kw.position.set(c.x-s.x*.2,-.29,b.max.z+(rz+3)/2-.2);kw.receiveShadow=true;decoG.add(kw)}
 async function setViz(on){viz=on;$('#viz').style.background=on?'var(--akz2)':'';
- if(on){SKY=SKY||skyTex();scene.background=SKY;scene.fog=new THREE.Fog(0xdbe8f3,70,170);ground.material=new THREE.MeshStandardMaterial({map:vizTex().gras,roughness:1});scene.environmentIntensity=.6;hemi.intensity=.45;sun.intensity=2.8;sun.shadow.mapSize.set(4096,4096);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}renderer.toneMappingExposure=.82;
+ if(on){SKY=SKY||skyTex();scene.background=SKY;scene.fog=new THREE.Fog(0xdbe8f3,400,1400);ground.material=new THREE.MeshStandardMaterial({map:vizTex().gras,roughness:1});scene.environmentIntensity=.6;hemi.intensity=.45;sun.intensity=2.8;sun.shadow.mapSize.set(4096,4096);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}renderer.toneMappingExposure=.82;
   say('Visualisierung: helle Darstellung mit Sonne, Schatten, Materialien und Bäumen. Drehen mit der Maus. Bild speichern: Export › Bild (PNG).')}
- else{scene.background=new THREE.Color(0xeaf1f8);scene.fog=new THREE.Fog(0xeaf1f8,60,140);ground.material=groundStd;scene.environmentIntensity=.45;hemi.intensity=.75;sun.intensity=3.0;renderer.toneMappingExposure=1.05;decoG.clear()}
+ else{scene.background=new THREE.Color(0xeaf1f8);scene.fog=null;/* Arbeits-3D ohne Nebel (Christian 22.12.2026) */ground.material=groundStd;scene.environmentIntensity=.45;hemi.intensity=.75;sun.intensity=3.0;renderer.toneMappingExposure=1.05;decoG.clear()}
  build3();applyClip()}
 // Umgebungsverdeckung (Kontaktschatten in Ecken) für mehr Tiefenwirkung, in beiden 3D-Darstellungen
 let aoTry=false;async function initAO(){if(composer||aoTry||TOUCH)return;/* Tablet: ohne Umgebungsverdeckung (7 Durchgänge je Bild) */aoTry=true;try{const [{EffectComposer},{RenderPass},{GTAOPass},{OutputPass}]=await Promise.all(['postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/GTAOPass.js','postprocessing/OutputPass.js'].map(p=>import('three/addons/'+p)));
