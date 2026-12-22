@@ -136,7 +136,7 @@ function grundLv(){const L=C.M.levels;let b=L[0];for(const l of L)if(Math.abs(l.
 let HLC=null;
 function hoehenlinien(lv){if(C.viewMode!=='plan'||lv!==grundLv())return'';const k=hlKind();if(!k)return'';const t=GEL().tinOf(k),P=t.P,g=GEL().G();if(!t.T.length)return'';
  // Linien in Metern zwischenspeichern, nur Bildschirm neu rechnen
- const H=GEL().footHull(),IN=C.huelleIn?q=>C.huelleIn(q):null,key=t.key+'|'+H.map(q=>q.join(',')).join(';')+(C.zoomhoehe?'|'+C.zoomhoehe.fuesse().length+':'+C.VER:'')/* mod:zoomhoehe */;
+ const H=GEL().footHull(),UM=GEL().umriss?GEL().umriss():null,IN=UM?(q=>GEL().inUmriss(q,UM)):C.huelleIn?q=>C.huelleIn(q):null,key=t.key+'|'+H.map(q=>q.join(',')).join(';')+'|'+(UM?JSON.stringify(UM).length+':'+JSON.stringify(UM).slice(0,80):'r')+(C.zoomhoehe?'|'+C.zoomhoehe.fuesse().length+':'+C.VER:'')/* mod:zoomhoehe */;
  if(!HLC||HLC.key!==key){const seg=[],lab=[];let z0=1e9,z1=-1e9;for(const q of P){z0=Math.min(z0,q[2]);z1=Math.max(z1,q[2])}
   const inH=q=>IN?IN(q):(H.length>2&&inPoly(q,H));
   for(let L=Math.ceil(z0);L<=z1;L+=1){let best=null;for(const l of GEL().hlKetten(t,L))for(let ii=0;ii<l.length-1;ii++){const c=[l[ii],l[ii+1]];/* verkettet und gerundet wie in der Situation */

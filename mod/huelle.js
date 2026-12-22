@@ -29,7 +29,9 @@ const lo_=(a,v)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m]<v)l=m+1
 const RANK=[0,1,3,2];// 0 leer, 1 Raum, 3 Innenwand, 2 Aussenwand
 let CACHE={sig:null,A:null};
 function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+M.open.length+'|'+M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
- for(const w of M.walls)h+=w.a[0]*1.3+w.a[1]*1.7+w.b[0]*2.9+w.b[1]*3.1+w.type.length+(w.lv.length*7)+(w.ab?11:0);for(const r of M.rooms)for(const q of r.poly)h+=q[0]*.7+q[1]*1.1;for(const o of M.open)h+=o.t*5+o.w*3;
+ /* nicht linear: eine Summe der Koordinaten bleibt beim Drehen um die Mitte gleich, dann blieb die Aussparung im Gelände am alten, ungedrehten Umriss stehen (Christian 22.12.2026, Loch im Terrain vor dem Haus) */
+ const hz=(x,y)=>{const u=Math.round(x*1000),v=Math.round(y*1000);h=(h*31+u*7+v*13+((u*v)%9973))%1e9};
+ for(const w of M.walls){hz(w.a[0],w.a[1]);hz(w.b[0],w.b[1]);h=(h+w.type.length+w.lv.length*7+(w.ab?11:0))%1e9}for(const r of M.rooms)for(const q of r.poly)hz(q[0],q[1]);for(const o of M.open)h+=o.t*5+o.w*3;
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
  return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;

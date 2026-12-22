@@ -63,8 +63,8 @@ ok(r.inp===0,'Projektdaten ohne Eingabefelder ('+r.inp+')');ok(/Projektdaten kom
 ok(/Parzelle oben = Norden/.test(r.t)&&!/Nordrichtung/.test(r.t),'Norden aus der Georeferenz, nicht einstellbar');
 await p.screenshot({path:'/tmp/reg-projektdaten.png'});
 await p.click('#pkDlg [data-pkedit]');await p.waitForSelector('#pkDlg [data-pkf="projekt"]');
-r=await ev(()=>({n:document.querySelectorAll('#pkDlg [data-pkf]').length,nord:!!document.querySelector('#pkDlg [data-pkf="nord"]'),proto:/Prototyp/.test(document.querySelector('#pkDlg').textContent)}));
-ok(r.n>=7&&!r.nord&&r.proto,'«im Prototyp bearbeiten»: Felder, als Prototyp gekennzeichnet, ohne Nordrichtung');
+r=await ev(()=>({n:document.querySelectorAll('#pkDlg [data-pkf]').length,nord:!!document.querySelector('#pkDlg [data-pkf="nord"]'),proto:/Ohne BAUZENTRO/.test(document.querySelector('#pkDlg').textContent)&&!/Prototyp/.test(document.querySelector('#pkDlg').textContent)}));
+ok(r.n>=7&&!r.nord&&r.proto,'«bearbeiten»: Felder, Hinweis ohne BAUZENTRO, kein «Prototyp», ohne Nordrichtung');
 await p.click('#pkDlg #pkNo');
 await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');/* mod:menue7 */await p.waitForSelector('#einstDlg',{state:'visible'});
 ok(/kommt aus BAUZENTRO/.test(await p.textContent('#einstDlg'))&&await ev(()=>!document.querySelector('#einstDlg input')),'Grundlagen › Einstellungen: Benutzer aus BAUZENTRO, nur anzeigen');

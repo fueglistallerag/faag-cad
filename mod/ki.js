@@ -186,7 +186,7 @@ function ghost(lv){if(!PEND)return '';const P=PEND,A=P.after,B=P.before.view,d=P
 
 /* ---------- Claude mit Bürostandards ---------- */
 let SM=null;async function samp(){if(SM!==null)return SM;try{SM=window.claude&&window.claude.use?await window.claude.use('sample'):false}catch(e){SM=false}return SM}
-function sysPrompt(q){const W=C.WT;return `Du bist der Assistent im BAUZENTRO CAD (Prototyp) eines Schweizer Architekturbüros. Antworte kurz auf Deutsch (Schweiz, «ss» statt «ß»), höchstens 3 Sätze. Führe Aufträge mit den Werkzeugen aus statt zu erklären; die Person sieht danach eine Vorschau und bestätigt. Koordinaten in Metern, Norden = +y, Osten = +x. Nur Schweizer Normen (SIA 400, SIA 416, SIA 500, BauG/BauV AG, VKF).
+function sysPrompt(q){const W=C.WT;return `Du bist der Assistent im BAUZENTRO | CAD eines Schweizer Architekturbüros. Antworte kurz auf Deutsch (Schweiz, «ss» statt «ß»), höchstens 3 Sätze. Führe Aufträge mit den Werkzeugen aus statt zu erklären; die Person sieht danach eine Vorschau und bestätigt. Koordinaten in Metern, Norden = +y, Osten = +x. Nur Schweizer Normen (SIA 400, SIA 416, SIA 500, BauG/BauV AG, VKF).
 Bürostandards des Büros (verbindlich, gehen allgemeinen Gewohnheiten vor):
 ${skText()}
 Werkzeuge u.a.: wand_zeichnen (Punkte), raum_anlegen (Rechteck), raum_polygon, fenster_oder_tuer_setzen, treppe_setzen, dach, kamin, vermassen, kettenmass, auswahl, loeschen, bauteil_aendern, ansicht, planblatt_neu, variante, werkzeug_waehlen, grundriss_vorschlaege.

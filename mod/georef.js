@@ -30,7 +30,7 @@ function setGeo(o,keep=true){const g=G();
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)&&!inCH(+o.E,+o.N)){const f=paar(+o.E,+o.N);if(f)o=Object.assign({},o,{E:f[0],N:f[1]})}// mod:eingabe vertauscht/LV03 → LV95
  if(o.rot!=null&&isFinite(+o.rot)&&+o.rot!==(g.rot||0)){const r0=g.rot||0,r1=+o.rot;if(g.o&&keep)siteMap(p=>RT(p,r0-r1));g.rot=r1}
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)){const n=[+o.E,+o.N];if(g.o&&Math.hypot(n[0]-g.o[0],n[1]-g.o[1])>200){keep=false;/* grosser Sprung = ganzes Projekt verlegen */if(g.parzQ||g.umg){/* Parzelle und Umgebung aus der Vermessung gehören an ihren Ort: nie mitnehmen (sonst liegt die alte Parzelle am neuen Ort), sie kommen neu */g.nb=g.nb.filter(x=>!x.auto);g.geb=g.geb.filter(x=>!x.auto);g.gebT=[];g.avTxt=[];g.grpt=[];g.nrP=null;g.strL=[];if(g.dtm&&g.dtm.auto){g.dtm=null;if(g.tp)g.tp.gew=[]}g.umg=null;if(g.parzQ){g.parz=[];g.edges=[];g.parzQ=null;g.parzLV=null;const q=C.pkGet();q.parzq=''}g.npl=null}}if(g.o&&keep&&hasSite()){const d=[n[0]-g.o[0],n[1]-g.o[1]],l=RT(d,-(g.rot||0));siteMap(p=>[p[0]-l[0],p[1]-l[1]])}g.o=n}
- if(o.H!=null&&isFinite(+o.H))g.ref=Math.round(+o.H*100)/100;
+ if(o.H!=null&&isFinite(+o.H)){g.ref=Math.round(+o.H*100)/100;g.refHand=true}
  sync()}
 const GEO={get E(){const g=G();return g.o?g.o[0]:null},get N(){const g=G();return g.o?g.o[1]:null},get H(){return G().ref},get rot(){return G().rot||0},
  get ok(){return !!G().o},set(o,keep){setGeo(o||{},keep);C.commit();head();return GEO},toLV,toLoc,text,suchen,lageAus,lageSetzen,absteckpunkte,absteckplan,plan:()=>ST.plan,csv:()=>ST.csv,dxfLV95,ifcPatch,wgs,
@@ -134,7 +134,7 @@ function rotVor(){const g=G();if(!g.o||(g.parz||[]).length<3)return null;const P
 /* ---------- Kopfzeile ---------- */
 function head(){let b=$('#geohd');if(!b){const at=$('#pjst')||$('header .brand');if(!at)return;at.insertAdjacentHTML('afterend','<button type="button" class="ib" id="geohd"></button>');b=$('#geohd');b.onclick=dlgOpen}
  const g=G();const gut=g.o&&inCH(g.o[0],g.o[1]);// mod:eingabe E 2'xxx'xxx / N 1'xxx'xxx, ungültige Werte nicht als LV95 zeigen
- b.textContent=ST.busy?'LV95 … sucht':gut?`LV95 E ${fLV(g.o[0])} / N ${fLV(g.o[1])} · ±0.00 = ${f2(g.ref)}`:g.o?'LV95 ungültig – prüfen':'LV95 fehlt';b.classList.toggle('warn',!gut&&!ST.busy);b.title=gut?'Georeferenz: Projektnullpunkt (Modell 0/0) in LV95, EPSG:2056':g.o?`Gespeicherte Lage ${fLV(g.o[0])} / ${fLV(g.o[1])} ist kein LV95 (E 2'480'000–2'840'000, N 1'070'000–1'300'000). Klicken und neu setzen.`:'';
+ b.textContent=ST.busy?'LV95 … sucht':gut?`LV95 E ${fLV(g.o[0])} / N ${fLV(g.o[1])} · `+(refGesetzt()?`±0.00 = ${f2(g.ref)}`:'Höhe fehlt'):g.o?'LV95 ungültig – prüfen':'LV95 fehlt';b.classList.toggle('warn',(!gut||!refGesetzt())&&!ST.busy);b.title=gut?'Georeferenz: Projektnullpunkt (Modell 0/0) in LV95, EPSG:2056':g.o?`Gespeicherte Lage ${fLV(g.o[0])} / ${fLV(g.o[1])} ist kein LV95 (E 2'480'000–2'840'000, N 1'070'000–1'300'000). Klicken und neu setzen.`:'';
  b.title='Georeferenz: '+text()+(ST.q.length?' – '+ST.q.length+' offene Frage(n)':'')+' – klicken zum Ändern'}
 
 /* ---------- Fenster Georeferenz ---------- */

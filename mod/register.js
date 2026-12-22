@@ -60,13 +60,13 @@ function einstellungen(edit){let d=$('#einstDlg');if(!d){d=document.createElemen
    if(a.dataset.es==='ok'){C.benutzer={name:d.querySelector('[data-esf="name"]').value,kuerzel:d.querySelector('[data-esf="kuerzel"]').value};d.style.display='none';C.say('Benutzer: '+C.benutzer.name+' ('+C.benutzer.kuerzel+'). Kürzel steht automatisch im Plankopf und in der Änderungsliste.')}});
   d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')d.style.display='none'})}
  const B=C.benutzer;
- d.innerHTML=edit?`<div class="rgbox"><h3>Einstellungen <span class="pk-tag">Prototyp</span></h3><p class="sub">Nur im Prototyp ohne BAUZENTRO. Im Büro kommt der Benutzer aus der Anmeldung in BAUZENTRO.</p>
+ d.innerHTML=edit?`<div class="rgbox"><h3>Einstellungen</h3><p class="sub">Ohne BAUZENTRO. Im Büro kommt der Benutzer aus der Anmeldung in BAUZENTRO.</p>
  <table><tr><th>Name</th><td><input data-esf="name" value="${esc(B.name)}" placeholder="Vorname Nachname"></td></tr><tr><th>Kürzel</th><td><input data-esf="kuerzel" value="${esc(ls('bzcad-kuerzel'))}" placeholder="${esc(ini(B.name)||'automatisch aus dem Namen')}"></td></tr></table>
  <div class="btns" style="margin-top:10px"><button class="ib pri" data-es="ok">Speichern</button><button class="ib" data-es="zu">Abbrechen</button></div></div>`
  :`<div class="rgbox"><h3>Einstellungen</h3><p class="rgbz">Angemeldeter Benutzer – kommt aus BAUZENTRO.</p>
  <table><tr><th>Name</th><td data-esv="name">${esc(B.name||'–')}</td></tr><tr><th>Kürzel</th><td data-esv="kuerzel">${esc(B.kuerzel||'–')}</td></tr></table>
  <p class="sub" style="margin:8px 0 0">Das Kürzel steht automatisch im Plankopf («Gezeichnet») und in der Änderungsliste.</p>
- <div class="btns" style="margin-top:10px;align-items:center"><button class="ib pri" data-es="zu">Schliessen</button><a href="#" class="rgproto" data-es="edit">im Prototyp bearbeiten</a></div></div>`;
+ <div class="btns" style="margin-top:10px;align-items:center"><button class="ib pri" data-es="zu">Schliessen</button>${C.bzserver&&C.bzserver.aktiv&&C.bzserver.aktiv()?'':'<a href="#" class="rgproto" data-es="edit">bearbeiten</a>'}</div></div>`;
  d.style.display='flex'}
 C.einstellungen=einstellungen;
 

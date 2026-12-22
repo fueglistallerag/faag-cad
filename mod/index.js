@@ -136,4 +136,7 @@ import './listen8.js';// mod:listen8 Listen ohne Doppel (Fenster, Planliste, Mat
 import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt öffnet in der Situation
 import './winkel.js';// mod:winkel Winkel vermassen: im Werkzeug Mass zwei Linien anklicken (schräg = Winkelmass, parallel = Abstand)
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Linie ausrichten …»: Haus dreht und rückt auf Grenzabstandslinie oder Grenze
+import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben
+import './projektwahl.js';// mod:projektwahl oben Projekt ▾ (Suche) · Variante · Plan; Beispielhaus/Leeres Blatt und Planblatt-Knopf weg
 window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind

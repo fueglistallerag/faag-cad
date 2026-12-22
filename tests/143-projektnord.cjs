@@ -6,7 +6,21 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
 // Lage, Parzelle; dann das ganze Haus um 8° schräg stellen (wie ein Projekt, das schräg auf der Parzelle gezeichnet wurde)
 await ev(()=>{CAD.geo.set({E:2660995,N:1243564});const g=CAD.GEL.G(),Hh=CAD.GEL.footHull(),cx=Hh.reduce((s,q)=>s+q[0],0)/Hh.length,cy=Hh.reduce((s,q)=>s+q[1],0)/Hh.length;
  g.parz=[[cx-15,cy-12],[cx+16,cy-14],[cx+18,cy+14],[cx-14,cy+15]];g.edges=g.parz.map(()=>({t:'n'}));CAD.commit();
- const ids=[...CAD.M.walls,...CAD.M.rooms,...CAD.M.stairs,...CAD.M.dims,...CAD.M.texts].map(e=>e.id);CAD.kontext.doRot(ids,8)});
+ const ids=[...CAD.M.walls,...CAD.M.rooms,...CAD.M.stairs,...CAD.M.dims,...CAD.M.texts].map(e=>e.id);CAD.huelleIn([0,0]);/* Umriss vor dem Drehen schon einmal gerechnet (wie im Büro) */CAD.kontext.doRot(ids,8)});
+// gleich nach dem Drehen: Aussparung im Gelände am gedrehten Haus
+const AUS=()=>p.evaluate(()=>{const H=CAD.GEL.footHull(),xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x0=Math.min(...xs)-3,x1=Math.max(...xs)+3,y0=Math.min(...ys)-3,y1=Math.max(...ys)+3;let bad=0,n=0;
+ const ip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ for(let i=0;i<=40;i++)for(let j=0;j<=40;j++){const q=[x0+(x1-x0)*i/40,y0+(y1-y0)*j/40];const a=ip(q,H),b=CAD.huelleIn(q);let near=false;for(let k=0;k<H.length;k++){const A=H[k],B=H[(k+1)%H.length],dx=B[0]-A[0],dy=B[1]-A[1],t=Math.max(0,Math.min(1,((q[0]-A[0])*dx+(q[1]-A[1])*dy)/(dx*dx+dy*dy))),d=Math.hypot(q[0]-A[0]-t*dx,q[1]-A[1]-t*dy);if(d<0.6)near=true}if(near)continue;n++;if(a!==b)bad++}return{bad,n}});
+// Umriss exakt (Christian 22.12.2026: «immer wieder die Zacken … einfach gerade Linien»): Situation und Gelände am schrägen Haus
+await p.waitForFunction(()=>CAD.GEL.umriss()!==null);await p.evaluate(()=>{const g=CAD.GEL.G(),H=CAD.GEL.footHull(),cx=H.reduce((s,q)=>s+q[0],0)/H.length,cy=H.reduce((s,q)=>s+q[1],0)/H.length;g.tp.gew=[];for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)g.tp.gew.push([cx+i*5,cy+j*5,g.ref-0.2+j*0.3]);CAD.commit();CAD.refresh(true)});await p.click('[data-pb="sit:A"]');await p.waitForTimeout(600);
+{const r=await p.evaluate(()=>{const U=CAD.GEL.umriss(),pcs=[];CAD.M.walls.forEach(w=>CAD.wallPieces(w,(i,P)=>pcs.push(...P)));CAD.M.rooms.forEach(r=>pcs.push(...r.poly));
+ const V=U.flat(2),ecke=V.every(q=>pcs.some(c=>Math.hypot(c[0]-q[0],c[1]-q[1])<0.002));let kol=0;for(const pg of U)for(const R of pg)for(let i=0;i<R.length;i++){const a=R[(i+R.length-1)%R.length],b=R[i],c=R[(i+1)%R.length];if(Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))<1e-5)kol++}
+ const el=document.querySelector('#svg [data-umriss]'),d=el?el.getAttribute('d'):'',n=(d.match(/[ML]/g)||[]).length;
+ const g=CAD.scene.getObjectByName('gelaende'),pp=g&&g.children[0].geometry.attributes.position;let drin=0;if(pp)for(let i=0;i<pp.count;i+=3){let x=0,y=0;for(let k=0;k<3;k++){x+=pp.getX(i+k)/3;y+=-pp.getZ(i+k)/3}if(CAD.GEL.inUmriss([x,y],U))drin++}
+ return{V:V.length,ecke,kol,n,drin,pp:pp?pp.count:0,polys:document.querySelectorAll('#svg [data-sgeb] polygon').length}});console.log('Umriss',JSON.stringify(r));
+ ok(r.V>=4&&r.ecke&&r.kol===0&&r.n===r.V&&r.polys===0,'Situation: Hausumriss nur aus echten Ecken, keine Zwischenpunkte ('+r.V+' Ecken)');
+ ok(r.pp>0&&r.drin===0,'3D-Gelände: kein Dreieck im Hausumriss')}
+{const r=await AUS();ok(r.n>500&&r.bad===0,'Gelände: Aussparung folgt dem gedrehten Haus ('+r.bad+' von '+r.n+' Punkten daneben)')}
 const lv=()=>ev(()=>{const g=CAD.GEL.G(),a=(g.rot||0)*Math.PI/180,T=q=>[g.o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a),g.o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)];
  const W=CAD.M.walls.filter(w=>!w.arc),w=W[0];return{w:[T(w.a),T(w.b)],id:w.id,parz:g.parz.map(T),rot:g.rot||0,ang:W.map(x=>{let t=Math.atan2(x.b[1]-x.a[1],x.b[0]-x.a[0])*180/Math.PI;t=((t%90)+90)%90;return Math.min(t,90-t)})}});
 const A=await lv();ok(Math.max(...A.ang)>7,'Ausgang: Wände 8° schräg');
@@ -23,6 +37,7 @@ const d=(P,Q)=>Math.max(...P.map((q,i)=>Math.hypot(q[0]-Q[i][0],q[1]-Q[i][1])));
 ok(d(A.w,B.w)<0.005,'Wand in LV95 am gleichen Ort ('+d(A.w,B.w).toFixed(4)+' m)');
 ok(d(A.parz,B.parz)<0.005,'Parzelle in LV95 am gleichen Ort');
 ok(Math.abs(Math.abs(B.rot-A.rot)-8)<0.01,'Georeferenz dreht mit (8°)');
+{const r=await AUS();ok(r.n>500&&r.bad===0,'Gelände: Aussparung nach «Als Projektnorden» ('+r.bad+' von '+r.n+')')}
 // Situation: echt nach Norden
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(500);
 const s=await ev(()=>{const g=CAD.GEL.G(),n=document.querySelector('[data-nord]'),P=g.parz.map(q=>CAD.W2S(q));return{srot:CAD.SROT,rot:g.rot,nord:n&&n.getAttribute('transform'),P}});

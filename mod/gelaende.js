@@ -53,6 +53,28 @@ function tShow(p){const k=showKind();return k?hAt(k,p)-G().ref:null}
 /* ---------- Gebäude aus dem Modell ---------- */
 function footPieces(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
 function footHull(){const pts=footPieces().flat();return pts.length>2?C.hull2(pts):[]}
+/* Hausumriss exakt aus den Wandkanten (Christian 22.12.2026: «immer wieder die Zacken … einfach gerade Linien»): Vereinigung aller
+   Wand- und Raumflächen der Geschosse über Terrain mit polygon-clipping, kein Raster. Ergebnis MultiPolygon [[aussen, loch…], …]
+   in lokalen Metern, gerade Strecken ohne Zwischenpunkte. Ohne polygon-clipping (noch nicht geladen): null. */
+let PCL=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href;
+const pcLaden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PCL=m.exports&&m.exports.union?m.exports:null}catch(e){PCL=null}if(PCL)try{C.renderPlan();C.refresh&&C.refresh(true)}catch(e){}return PCL})();
+let UMC=null;
+/* Wand ganz (je Schicht von Ende zu Ende, Öffnungen schneiden den Umriss nicht), Bogenwände über wallPieces */
+function footWhole(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;
+ for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC&&C.infC.get(w.id),E=C.J&&C.J.get(w.id);let ok=false;
+  if(!w.arc&&I&&E&&E[0]&&E[1]&&C.pt)try{for(let i=0;i<I.ly.length;i++)out.push([C.pt(I,E[0].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][1],I.d[i+1]),C.pt(I,E[0].lay[i][1],I.d[i+1])].map(q=>[q[0],q[1]]));ok=true}catch(e){ok=false}
+  if(!ok)C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]])))}
+ M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
+function umriss(){if(!PCL)return null;const pcs=footWhole();if(!pcs.length)return[];const key=JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));if(UMC&&UMC.k===key)return UMC.U;
+ const ring=P=>{const Q=P.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);if(Q.length&&(Q[0][0]!==Q[Q.length-1][0]||Q[0][1]!==Q[Q.length-1][1]))Q.push(Q[0]);return Q};
+ const geo=pcs.filter(p=>p.length>2&&Math.abs(polyArea(p))>1e-6).map(p=>[ring(p)]);let U=[];
+ try{U=geo.length?PCL.union(...geo):[]}catch(e){U=[]}
+ /* Zwischenpunkte auf geraden Strecken und Splitter < 1 mm weg */
+ const gerade=R=>{let P=R.slice(0,-1);let ch=true;while(ch&&P.length>3){ch=false;for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i],c=P[(i+1)%P.length],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const x=((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]));if(l1<1e-3||l2<1e-3||Math.abs(x)<1e-4*Math.max(l1,l2)){P.splice(i,1);ch=true;break}}}return P};
+ U=U.map(pg=>pg.map(gerade).filter((R,i)=>R.length>2&&Math.abs(polyArea(R))>(i?0.05:0.01))).filter(pg=>pg.length&&Math.abs(polyArea(pg[0]))>0.01);UMC={k:key,U};return U}
+const polyArea=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
+/* Punkt im exakten Umriss (gerade-ungerade über alle Ringe) */
+function inUmriss(q,U){let c=false;for(const pg of U)for(const R of pg)if(inPoly(q,R))c=!c;return c}
 /* Grenzabstand ab der projizierten Fassadenlinie (IVHB 7.1), Bezug fertige Fassade (Aussenkante Wand inkl. Dämmung/Putz).
    Vorspringende Gebäudeteile (Balkon, Erker, Laube) bis 1.50 m über die Fassadenflucht und höchstens 1/3 des Fassadenabschnitts
    zählen nicht (BauV AG § 21 Abs. 1 und 2); grössere zählen mit und werden gemeldet. Ebenerdige Sitzplätze/Vorplätze sind keine Gebäudeteile. */
@@ -250,7 +272,8 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
   if(!vp)g.parz.forEach((a,i)=>{const b=g.parz[(i+1)%g.parz.length],e=g.edges[i]||{},on=SSEL&&SSEL.k==='e'&&SSEL.i===i;o+=`<line class="grip" data-se="${i}" x1="${W(a)[0]}" y1="${W(a)[1]}" x2="${W(b)[0]}" y2="${W(b)[1]}" stroke="${on?'#0a84ff':e.t==='s'?'#8a8a8a':'transparent'}" stroke-opacity="${on?1:.35}" stroke-width="${on?4:10}" style="cursor:pointer"/>`});
   if(g.nr)o+=tx(g.nrP&&!inPoly(g.nrP,footHull())?g.nrP:freePt(g.parz,footHull()),g.nr,3.5,'text-anchor="middle" font-weight="700"')}
  // Gebäude aus dem Modell (Neubau rot), Umriss über alle Geschosse
- const pcs=footPieces();if(pcs.length){o+=`<g stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#e10600" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}
+ const UM=umriss();if(UM&&UM.length){const d=UM.map(pg=>pg.map(R=>'M'+R.map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('')).join('');o+=`<path d="${d}" fill="#e10600" fill-rule="evenodd" stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" data-sgeb="1" data-umriss="1" style="cursor:move"/>`}
+ else{const pcs=footPieces();if(pcs.length){o+=`<g stroke="#111" stroke-width="${(LW(.35)*2).toFixed(2)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#e10600" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}}
  // Grenzabstände
  if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
  // Höhenpunkte
@@ -321,8 +344,17 @@ function build3(){const T=C.THREE,sc=C.scene;if(TG){sc.remove(TG);TG.traverse(o=
  if(ZC&&ZC.k===zk){for(let j=0;j<=ny;j++)Z[j]=ZC.Z[j]}else{for(let j=0;j<=ny;j++){Z[j]=[];for(let i=0;i<=nx;i++)Z[j][i]=hAt(k,[x0+i*st,y0+j*st])-g.ref}ZC={k:zk,Z}}
  const pos=[],uv=[],v=(i,j)=>{const x=x0+i*st,y=y0+j*st,q=C.T3(x,y,Z[j][i]);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
  // mod:huelle Gebäude genau aussparen (auch Innenecken), Randzellen fein unterteilt
- const IN=C.huelleIn?q=>C.huelleIn(q):q=>H.length&&inPoly(q,H),vz=(x,y,z)=>{const q=C.T3(x,y,z);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=[[x0+i*st,y0+j*st],[x0+(i+1)*st,y0+j*st],[x0+(i+1)*st,y0+(j+1)*st],[x0+i*st,y0+(j+1)*st]],ins=c.map(IN);if(ins.every(Boolean))continue;
+ const UM=umriss(),vz=(x,y,z)=>{const q=C.T3(x,y,z);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
+ /* exakt: Aussparung = Hausumriss aus den Wandkanten (Christian 22.12.2026: Zacken, Loch im Terrain); Randzellen = Zelle minus Umriss, trianguliert */
+ const IN=UM?q=>UM.length>0&&inUmriss(q,UM):C.huelleIn?q=>C.huelleIn(q):q=>H.length&&inPoly(q,H);
+ let UB=null;if(UM&&UM.length){const a=UM.flat(2);UB=[Math.min(...a.map(q=>q[0])),Math.min(...a.map(q=>q[1])),Math.max(...a.map(q=>q[0])),Math.max(...a.map(q=>q[1]))]}
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=[[x0+i*st,y0+j*st],[x0+(i+1)*st,y0+j*st],[x0+(i+1)*st,y0+(j+1)*st],[x0+i*st,y0+(j+1)*st]];
+  if(UB&&PCL){if(c[2][0]<UB[0]||c[0][0]>UB[2]||c[2][1]<UB[1]||c[0][1]>UB[3]){v(i,j);v(i+1,j);v(i+1,j+1);v(i,j);v(i+1,j+1);v(i,j+1);continue}
+   let rest;try{rest=PCL.difference([[[...c,c[0]]]],UM.map(pg=>pg.map(R=>[...R,R[0]])))}catch(e){rest=null}
+   if(rest){const zb=(x,y)=>{const a=(x-c[0][0])/st,b=(y-c[0][1])/st;return Z[j][i]*(1-a)*(1-b)+Z[j][i+1]*a*(1-b)+Z[j+1][i+1]*a*b+Z[j+1][i]*(1-a)*b};
+    for(const pg of rest){const ring=R=>R.slice(0,-1).map(q=>new T.Vector2(q[0],q[1])),O=ring(pg[0]),Hs=pg.slice(1).map(ring),all=[...O,...Hs.flat()];let F=[];try{F=T.ShapeUtils.triangulateShape(O,Hs)}catch(e){F=[]}
+     for(const f of F)for(const k of f){const q=all[k];vz(q.x,q.y,zb(q.x,q.y))}}continue}}
+  const ins=c.map(IN);if(ins.every(Boolean))continue;
   const mid=IN([x0+(i+.5)*st,y0+(j+.5)*st]);if(!C.huelleIn||(!ins.some(Boolean)&&!mid)){v(i,j);v(i+1,j);v(i+1,j+1);v(i,j);v(i+1,j+1);v(i,j+1);continue}
   const n=6,zb=(a,b)=>Z[j][i]*(1-a)*(1-b)+Z[j][i+1]*a*(1-b)+Z[j+1][i+1]*a*b+Z[j+1][i]*(1-a)*b;
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){const A0=a/n,A1=(a+1)/n,B0=b/n,B1=(b+1)/n,X=t=>x0+(i+t)*st,Y=t=>y0+(j+t)*st;if(IN([X((A0+A1)/2),Y((B0+B1)/2)]))continue;
@@ -447,6 +479,8 @@ const btn=(a,t,on)=>`<button class="ib${on?' on':''}" data-ga="${a}">${t}</butto
 function hoehenHtml(){const h=hoehen(),mx=bnoMax(h);if(!h)return'<p class="sub">Noch kein Gebäude.</p>';const c=(v,m)=>m!=null&&v>m+0.005?'style="color:#d00;font-weight:700"':'';
  return`<div class="layers"><div><span>Fassadenhöhe (traufseitig)</span><b ${c(h.fh&&h.fh.h,mx.fh)}>${h.fh?C.fm(h.fh.h):'–'}${mx.fh!=null?' / max '+C.fm(mx.fh):''}</b></div><div><span>Gesamthöhe</span><b ${c(h.gh&&h.gh.h,mx.gh)}>${h.gh?C.fm(h.gh.h):'–'}${mx.gh!=null?' / max '+C.fm(mx.gh):''}</b></div></div><p class="sub">IVHB / BauV AG, gemessen gegen ${h.src?'das '+TN[h.src]+'e Terrain':'die Annahme Terrain −0.22 (noch keine Höhenpunkte)'}.</p>`}
 function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z):[];let h=`<p class="ttl">Situation 1:500</p><p class="sub">Parzelle, Nachbarn, Strasse und Gelände. Das Gebäude kommt aus dem Modell.</p>`;
+ /* Lage des Hauses zuoberst (Christian 22.12.2026: «Wo steht … Lage drehen? Hab das nicht gesehen») */
+ h+=`<div data-lagebox="1" style="border:1px solid var(--akz2,#dbe6f5);border-radius:8px;padding:6px 8px;margin:6px 0 8px;background:#f7faff"><p class="sub" style="margin:0 0 4px"><b>Lage des Hauses</b></p>`+row('Lage drehen °',`<input data-gk="rot" type="number" step="0.1" value="${lageW().toFixed(2)}" title="Zahl eintippen (auch 12.35) + Enter. Pfeil hoch/runter 0.1°, mit Shift 1°, mit Alt 0.01°">`)+`<p class="sub" style="margin:4px 0 0">Drehung des Gebäudes gegenüber der Parzelle, absolut. Eintippen + Enter, dann mit den Pfeiltasten fein weiter (0.1°, Shift 1°, Alt 0.01°). Nordpfeil dreht mit. Gebäude im Plan ziehen oder Pfeiltasten (1 cm, Shift 10 cm) = verschieben. Rechtsklick auf eine Hausseite › «An Linie ausrichten» legt sie genau auf Grenzabstand oder Grenze. ${g.o?'Ursprung LV95 '+g.o.map(v=>v.toFixed(2)).join(' / '):''}</p>`+`</div>`;
  /* schlank (Christian 21.12.2026: «Parzelle zeichne ich nicht selbst … Höhenpunkte kommen aus dem Geometerplan … Koordinaten brauche ich nicht»):
     sichtbar nur Wählen, Terrain neu, Kote; Zeichnen von Hand eingeklappt, falls Vermessung fehlt */
  const VIS=['sel','neu','sk'],HAND=Object.keys(SM).filter(k=>!VIS.includes(k)),handOffen=HAND.includes(MODE);
@@ -470,7 +504,7 @@ function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z)
   row('Gesamthöhe max',`<input data-gk="gh" type="number" step="0.1" value="${b.gh}" placeholder="${bnoMax().gh??'–'}">`)+row('Fassadenhöhe max',`<input data-gk="fh" type="number" step="0.1" value="${b.fh}" placeholder="${bnoMax().fh??'–'}">`)+
   `<p class="sub">Werte aus den BNO-Regeltabellen, im Original prüfen. Strassenabstand Gemeindestrasse 4 m (BauG AG § 111), Kantonsstrasse 6 m.</p>`;
  const gr=grenz();if(gr.length)h+=`<p class="sub" style="margin-top:10px"><b>Grenzabstände</b></p><div class="layers">${gr.map(r=>`<div><span>Grenze ${r.i+1} ${r.t==='s'?'Strasse':r.gross?'Nachbar gross':'Nachbar'}</span><b style="color:${r.ok?'inherit':'#d00'};white-space:nowrap"><input data-gk="gaw:${r.gi}" type="number" step="0.01" value="${C.fm(r.d)}" title="Abstand eintippen + Enter: Gebäude rückt rechtwinklig zur Grenze" style="width:64px;text-align:right;font:inherit;color:inherit;border:1px solid #ddd;border-radius:3px;padding:0 3px"> / ${C.fm(r.req)}</b></div>`).join('')}</div>`;
- h+=`<p class="sub" style="margin-top:10px"><b>Höhen</b></p>`+hoehenHtml()+row('Lage drehen °',`<input data-gk="rot" type="number" step="0.1" value="${lageW().toFixed(2)}" title="Zahl eintippen (auch 12.35) + Enter. Pfeil hoch/runter 0.1°, mit Shift 1°, mit Alt 0.01°">`)+`<p class="sub">Drehung des Gebäudes gegenüber der Parzelle, absolut. Eintippen + Enter, dann mit den Pfeiltasten fein weiter (0.1°, Shift 1°, Alt 0.01°). Nordpfeil dreht mit. Gebäude im Plan ziehen = verschieben. ${g.o?'Ursprung LV95 '+g.o.map(v=>v.toFixed(2)).join(' / '):''}</p>`;
+ h+=`<p class="sub" style="margin-top:10px"><b>Höhen</b></p>`+hoehenHtml()+'';
  return h}
 function kProps(k){const g=G();if(k.p){const v=kVal(k);return`<p class="ttl">Höhenkote</p><p class="sub">${v.t}, automatisch aus ${v.t==='Terrain'?'dem Geländemodell':v.t==='OK Belag'?'der Terrasse (Belag mit Gefälle)'/* mod:beschr7 */:'dem Geschoss'}</p>`+row('relativ',`<output>${rel(v.z)}</output>`)+row('m ü. M.',`<output>${f2(v.z+g.ref)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
  return`<p class="ttl">Höhenkote</p>`+row('Höhe',`<output>${rel(k.z||0)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
@@ -485,7 +519,7 @@ $('#props').addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||t.dat
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const g=G(),v=e.target.value,b=g.bno;
  if(k==='lvtxt')return;
  if(k==='et'){g.edges[SSEL.i].t=v}else if(k==='eg'){g.edges[SSEL.i].gross=e.target.checked}else if(k==='nbnr'){g.nb[SSEL.i].nr=v}else if(k==='tph'){const h=parseFloat(v.replace(',','.'));if(isFinite(h))g.tp[SSEL.t][SSEL.i][2]=h}
- else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h))g.ref=Math.round((h-Z0())*1e4)/1e4}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
+ else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h)){g.ref=Math.round((h-Z0())*1e4)/1e4;g.refHand=true}}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
  else if(k==='gem'){b.gem=v;b.zone=''}else if(k==='zone'){b.zone=v;const Z=(BNO[b.gem]||{}).z[v]||{};if(Z.gak!=null)b.gak=Z.gak;b.gag=Z.gag!=null?Z.gag:b.gak;b.gh='';b.fh=''}
  else if(['gak','gag','str','gh','fh'].includes(k))b[k]=v===''?'':+v;else if(k==='rot'){lageSetzen(v);return}else if(k.startsWith('gaw:')){C.say(gaSetzen(+k.slice(4),v));return}
  C.commit()});
@@ -569,4 +603,4 @@ C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
 (C.HOOKS.vpNote=C.HOOKS.vpNote||[]).push((vp,x,y,t)=>{if(!/^sit:/.test(vp.v||''))return'';const g=G();if(g.parz.length<3||!footHull().length)return'';
  return t(x,y,'Grenzabstände rechtwinklig ab Fassadenlinie (fertige Fassade, IVHB 7.1).',2.4,'data-gabezug="1"')+t(x,y+3.6,'Vorspringende Gebäudeteile bis 1.50 m nach BauV § 21 nicht angerechnet.',2.4,'data-gabezug="1"')});
-C.GEL={gaHull,hlKetten,aufGrenze,gebSchieben,parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+C.GEL={lageW,lageSetzen,umriss,inUmriss,pcLaden,gaHull,hlKetten,aufGrenze,gebSchieben,parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};

@@ -327,7 +327,7 @@ function applyTpl(o,id){if(C.sel!==o.id)C.select(o.id);const s=document.querySel
  if(s&&[...s.options].some(x=>x.value===id)){s.value=id;s.dispatchEvent(new Event('change',{bubbles:true}))}
  else{const T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id);if(!T)return;Object.assign(o,{tpl:id,w:T.w,h:T.h,sill:T.sill||0},T.x||{});C.commit()}
  C.say(C.on(o)+': Vorlage '+((o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id)||{name:id}).name+'.')}
-function openMenu(r,e){if(!['plan','schnitt','ansicht'].includes(C.viewMode))return;closeMenu();const m=itemsFor(r);if(!m.L.length)return;renderMenu(m,e.clientX+2,e.clientY+2)}
+function openMenu(r,e){if(!['plan','schnitt','ansicht','sit'].includes(C.viewMode))return;if(C.viewMode==='sit')r={...r,id:null};/* mod:ausrichten Situation: nur Einträge für die Lage (Ausrichten, Projektnorden) */closeMenu();const m=itemsFor(r);if(!m.L.length)return;renderMenu(m,e.clientX+2,e.clientY+2)}
 document.addEventListener('pointerdown',e=>{if(MENU&&!MENU.contains(e.target))closeMenu()},true);
 window.addEventListener('blur',closeMenu);
 

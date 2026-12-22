@@ -30,7 +30,7 @@ await p.evaluate(()=>{CAD.TOOLS.splice(CAD.TOOLS.findIndex(t=>t[0]==='probe'),1)
 // Freiform aus «Zeichnen» (gleicher Knopf wie früher tm:ff)
 ok(await p.evaluate(()=>document.querySelectorAll('#rb [data-t="ff"]').length===1&&!!document.querySelector('#rb [data-t="ff"][data-pb="tm:ff"]')),'Freiform nur einmal');
 // 3. Neues Planblatt über Register Ausgabe
-await p.click('#blatt');/* mod:aufr Planblatt nur in der Kopfzeile */await p.waitForTimeout(300);// mod:planblatt ein Knopf «Planblatt» (legt die aktuelle Ansicht aufs Blatt)
+await p.evaluate(()=>document.querySelector('#blatt').click());/* mod:aufr Planblatt nur in der Kopfzeile */await p.waitForTimeout(300);// mod:planblatt ein Knopf «Planblatt» (legt die aktuelle Ansicht aufs Blatt)
 ok(await p.evaluate(()=>CAD.M.sheets.length===1&&CAD.viewMode==='layout'),'Neues Planblatt');
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
 // Rechtsklick: Erdgeschoss auf Planblatt
@@ -88,11 +88,11 @@ await p.keyboard.press('Escape');await p.waitForTimeout(150);await p.evaluate(()
 ok(await p.evaluate(()=>document.body.classList.contains('rbzu')),'wieder eingeklappt');
 await p.click('#sidetog');ok(await vis('#checks'),'Streifen blendet Prüfung ein');await p.click('#sidex');
 // 6. nichts verdeckt
-const cov=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
+const cov=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
 ok(!cov.length,'1440: nichts verdeckt '+cov);
 await p.screenshot({path:'/tmp/cadtest-ob-1440.png'});
 await p.setViewportSize({width:1100,height:900});await p.waitForTimeout(300);
-for(let i=0;i<6;i++){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
+for(let i=0;i<6;i++){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
  ok(!c.length,'1100 Register '+i+': nichts verdeckt '+c);if(i===0||i===3)await p.screenshot({path:`/tmp/cadtest-ob-1100-${i}.png`})}
 ok(await p.evaluate(()=>!!document.querySelector('#rb #tmProj')&&!!document.querySelector('#rb .rbb[title^="Beschriftung ein"]')&&!document.querySelector('#rb #chn')),'Team und «Beschriftung» (statt Massketten/Fensterbeschr.) in der Leiste');// mod:register
 if(fail.length)errs.push('Fehler: '+fail.join('; '));

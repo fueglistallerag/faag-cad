@@ -11,7 +11,7 @@ try{
 let r=await ev(()=>{const h=document.querySelector('header');const v=e=>e&&e.getBoundingClientRect().width>0;
  return{exp:v(document.querySelector('#exp')),txt:[...h.querySelectorAll('button')].filter(v).map(b=>b.textContent.trim()),blatt:v(document.querySelector('#blatt')),mk:!!h.querySelector('#hgmb'),mkBar:!!document.querySelector('#stbar #hgmb')}});
 ok(!r.exp&&!r.txt.some(t=>/^Export/.test(t)),'Kopfzeile ohne «Export ▾»: '+r.txt.join(' | '));
-ok(r.blatt,'Knopf «Planblatt» bleibt in der Kopfzeile');ok(!r.mk&&r.mkBar,'Mengen/Kosten nur in der Statusleiste');
+ok(!r.blatt&&!!document,'Knopf «Planblatt» oben weg (mod:projektwahl: Planblatt links und in der Planauswahl oben)');ok(!r.mk&&r.mkBar,'Mengen/Kosten nur in der Statusleiste');
 await p.screenshot({path:'/tmp/aufr-kopf.png',clip:{x:0,y:0,width:1440,height:160}});
 // ---------- 2. Register ----------
 const tabs=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b=>b.textContent));
@@ -47,7 +47,7 @@ ok(await ev(()=>CAD.VROT===-15),'Plan drehen … −15° über die Rückfrage');
 {const b=await ev(()=>{const r=document.querySelector('#svg [data-pk2nord] circle').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});await p.mouse.click(b[0],b[1])}await W(250);ok(await ev(()=>CAD.VROT===0&&!CAD.M.planRot),'Nordpfeil anklicken: Plan wieder gerade');
 a=await cmd('geografischer norden');ok(/nicht gedreht/.test(a)&&await ev(()=>CAD.VROT===0),'«geografischer norden» ohne gedrehte Georeferenz: nichts zu tun');
 // Planblatt bleibt gerade
-await cmd('plan drehen 30');await p.click('#blatt');await W(500);ok(await ev(()=>CAD.viewMode==='layout'&&CAD.VROT===30),'Planblatt offen, Grundriss-Drehung bleibt gemerkt');
+await cmd('plan drehen 30');await p.evaluate(()=>document.querySelector('#blatt').click());await W(500);ok(await ev(()=>CAD.viewMode==='layout'&&CAD.VROT===30),'Planblatt offen, Grundriss-Drehung bleibt gemerkt');
 await ev(()=>{CAD.M.sheets=[];CAD.M.curSheet=null;CAD.commit()});await p.click('[data-pb="l:EG"]');await W(300);await cmd('plan gerade');ok(await ev(()=>CAD.VROT===0),'«plan gerade»');
 // ---------- 4. Fassade ohne N/O/S/W-Knöpfe ----------
 await p.click('#vcube [data-vc="ost"]');await W(400);

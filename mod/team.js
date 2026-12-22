@@ -141,7 +141,7 @@ function record(){const s=C.lastSnap;if(!s||(s===lastRec&&!pendingLabel))return;
  const e={id:rid(),t:Date.now(),user:(who()||'Unbekannt'),desc:label||d.text||'geändert',snap:s};H.entries.push(e);saveH();renderVl();
  if(LIVE)liveSend(d,B,e)}
 function renderVl(){const u=$('#tmVu'),l=$('#tmVl');if(!u||!l)return;
- const USER=who();u.innerHTML=USER?`<div class="sub" style="font-size:11px;color:var(--leise)" title="Angemeldeter Benutzer aus BAUZENTRO (Prototyp: Grundlagen › Einstellungen)">Du arbeitest als <b>${esc(USER)}</b>${LIVE?' · <b style="color:var(--ok)">Live</b>'+(PEERS.size?' mit '+esc([...PEERS.values()].join(', ')):''):''}</div>`:`<div class="sub" style="font-size:11px;color:var(--leise)">Nicht angemeldet – Name kommt aus BAUZENTRO (Prototyp: <a href="#" data-tmv="einst">Grundlagen › Einstellungen</a>)${LIVE?' · <b style="color:var(--ok)">Live</b>':''}</div>`;
+ const USER=who();u.innerHTML=USER?`<div class="sub" style="font-size:11px;color:var(--leise)" title="Angemeldeter Benutzer aus BAUZENTRO (ohne BAUZENTRO: Grundlagen › Einstellungen)">Du arbeitest als <b>${esc(USER)}</b>${LIVE?' · <b style="color:var(--ok)">Live</b>'+(PEERS.size?' mit '+esc([...PEERS.values()].join(', ')):''):''}</div>`:`<div class="sub" style="font-size:11px;color:var(--leise)">Nicht angemeldet – Name kommt aus BAUZENTRO (ohne BAUZENTRO: <a href="#" data-tmv="einst">Grundlagen › Einstellungen</a>)${LIVE?' · <b style="color:var(--ok)">Live</b>':''}</div>`;
  l.innerHTML=H.entries.slice().reverse().map(e=>`<div class="e${VSEL===e.id?' on':''}" data-tme="${e.id}" title="${esc(datum(e.t))}"><span>${zeit(e.t)}</span><div><b>${esc(e.user)}</b> ${esc(e.desc)}</div></div>`).join('')||'<div class="e"><span></span><div>Noch keine Änderungen.</div></div>'}
 let VSEL=null;
 $('#side').addEventListener('click',e=>{const t=e.target.closest('[data-tmv],[data-tme]');if(!t)return;e.preventDefault();
@@ -255,7 +255,7 @@ function ifcText(){if(typeof C.ifcText==='function')return C.ifcText();// liefer
   if(els.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${st})`);if(sp.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${st},(${sp.join(',')}))`)}
  if(sts.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${bld},(${sts.join(',')}))`);
  const now=new Date().toISOString().slice(0,19);
- const txt=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('modell.ifc','${now}',(${S(who()||'')}),(''),'BAUZENTRO CAD','BAUZENTRO CAD Prototyp','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+ const txt=`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('modell.ifc','${now}',(${S(who()||'')}),(''),'BAUZENTRO CAD','BAUZENTRO | CAD','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
  ifcText.last={waende:nW,raeume:nR,freiformen:nF};return txt}
 
 /* ---------- Schnittstelle window.CAD.api ---------- */

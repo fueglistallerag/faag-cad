@@ -14,14 +14,14 @@ await ev(()=>{CAD.setBlatt(false)});await p.waitForTimeout(300);
 
 // 2. Ein Knopf «Planblatt»
 r=await ev(()=>({kopf:document.querySelector('#blatt').textContent.trim(),rb:[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()).filter(t=>/blatt/i.test(t))}));
-ok(r.kopf==='Planblatt'&&r.rb.filter(t=>t==='Planblatt').length===1&&!r.rb.some(t=>/Neues Planblatt|^Blatt$/.test(t)),'ein Knopf «Planblatt» (Kopfzeile und Ausgabe) '+JSON.stringify(r));
+ok(r.rb.filter(t=>t==='Planblatt').length===1&&!r.rb.some(t=>/Neues Planblatt|^Blatt$/.test(t)),'ein Knopf «Planblatt» (Ausgabe; oben nur noch die Planauswahl) '+JSON.stringify(r));
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
-await p.click('#blatt');await p.waitForTimeout(700);
+await p.evaluate(()=>document.querySelector('#blatt').click());await p.waitForTimeout(700);
 r=await ev(()=>{const S=CAD.shCur();return{vm:CAD.viewMode,n:CAD.sheets().length,v:S&&S.vps.map(q=>q.v),faag:!!document.querySelector('#svg [data-pk3logo]'),name:S&&S.name,fmt:S&&S.fmt}});
 ok(r.vm==='layout'&&r.n===1&&r.v.join()==='l:EG'&&r.faag,'Planblatt aus dem Grundriss: Blatt mit EG und FAAG-Plankopf '+JSON.stringify(r));
-await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await p.click('#blatt');await p.waitForTimeout(500);
+await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);await p.evaluate(()=>document.querySelector('#blatt').click());await p.waitForTimeout(500);
 ok(await ev(()=>CAD.sheets().length===1&&CAD.viewMode==='layout'),'nochmals aus dem EG: dasselbe Blatt geöffnet, kein zweites');
-await p.click('#blatt');/* mod:aufr */await p.waitForTimeout(400);
+await p.evaluate(()=>document.querySelector('#blatt').click());/* mod:aufr */await p.waitForTimeout(400);
 ok(await ev(()=>CAD.sheets().length===2&&CAD.shCur().vps.length===0&&!!document.querySelector('#svg [data-pk3logo]')),'im Planblatt: neues leeres Blatt mit FAAG-Plankopf');
 await ev(()=>{const L=CAD.sheets();CAD.M.sheets=[L[0]];CAD.M.curSheet=L[0].id;CAD.commit();CAD.pbUI()});await p.waitForTimeout(300);
 

@@ -15,6 +15,8 @@
 // 5. Diktat (#mic): window.claude.use('dictation'), Zustand sichtbar (hört zu / verarbeitet / nicht verfügbar),
 //    erkannter Text wird ausgeführt.
 const C=window.CAD;
+/* aus BAUZENTRO geöffnet: Link ins Projekt statt «bearbeiten» (Christian 22.12.2026) */
+const bzLink=()=>{try{const id=C.M&&C.M.bzId;return id&&C.bzserver&&C.bzserver.aktiv()?location.origin+'/projekte/'+encodeURIComponent(id):''}catch(e){return''}};
 const $=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
 const heute=()=>new Date().toLocaleDateString('de-CH');
 
@@ -100,9 +102,9 @@ function dlgOpen(edit){let d=$('#pkDlg');if(!d){d=document.createElement('div');
  <table class="pk-tab">${PF.map(([k,n])=>`<tr><th>${n}</th><td data-pkv="${k}">${esc(p[k]||'–')}</td></tr>`).join('')}
  <tr><th>Gezeichnet</th><td data-pkv="gez">${esc(B.kuerzel||'–')}<span class="sub"> · angemeldet: ${esc(B.name||'–')}</span></td></tr>
  <tr><th>Norden</th><td data-pkv="nord">${esc(nord)}</td></tr></table>
- <div class="btns" style="margin-top:10px;align-items:center"><button class="ib pri" id="pkNo">Schliessen</button><a href="#" class="pk-proto" data-pkedit="1" title="Nur im Prototyp ohne BAUZENTRO: Projektdaten hier im Browser ändern">im Prototyp bearbeiten</a><span class="sub">${quelle}</span></div></div>`;
+ <div class="btns" style="margin-top:10px;align-items:center"><button class="ib pri" id="pkNo">Schliessen</button>${bzLink()?`<a class="pk-proto" href="${bzLink()}" target="_blank" rel="noopener" data-pkbz="1" title="Projekt in BAUZENTRO öffnen, dort ändern">in BAUZENTRO öffnen</a>`:`<a href="#" class="pk-proto" data-pkedit="1" title="Ohne BAUZENTRO: Projektdaten hier im Browser ändern">bearbeiten</a>`}<span class="sub">${quelle}</span></div></div>`;
   d.style.display='flex';d.querySelector('#pkNo').focus();return}
- d.innerHTML=`<div class="pk-box"><p style="margin:0 0 2px;font-weight:700;font-size:15px">Projektdaten <span class="pk-tag">Prototyp</span></p><p class="sub" style="margin:0 0 8px">Nur im Prototyp ohne BAUZENTRO: Änderungen gelten hier im Browser. Im Büro kommen die Daten aus BAUZENTRO${quelle}.</p>
+ d.innerHTML=`<div class="pk-box"><p style="margin:0 0 2px;font-weight:700;font-size:15px">Projektdaten</p><p class="sub" style="margin:0 0 8px">Ohne BAUZENTRO: Änderungen gelten hier im Browser. Im Büro kommen die Daten aus BAUZENTRO${quelle}.</p>
  <div class="pk-grid">${PF.map(([k,n])=>`<label>${n}<input data-pkf="${k}" value="${esc(p[k]||'')}"></label>`).join('')}</div>
  <p class="sub" style="margin:8px 0 0">Gezeichnet: ${esc(B.kuerzel||'–')} (angemeldeter Benutzer, Grundlagen › Einstellungen) · Norden: ${esc(nord)}</p>
  <div class="btns" style="margin-top:10px"><button class="ib pri" id="pkOk">Speichern</button><button class="ib" id="pkNo">Abbrechen</button></div></div>`;

@@ -109,7 +109,7 @@ const cnt=lv=>p.evaluate(lv=>{const M=CAD.M,ws=M.walls.filter(w=>w.lv===lv);retu
 const L0=await p.evaluate(()=>CAD.M.levels.map(l=>l.id));
 await p.click('[data-pb="l:EG"]').catch(()=>{});await p.waitForTimeout(150);
 const eg=await cnt('EG');
-const cov=await p.evaluate(()=>{const ids=['proj','phsel','addlv','undo','redo','blatt','exp','hbtn'];return ids.filter(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))})});
+const cov=await p.evaluate(()=>{const ids=['proj','phsel','addlv','undo','redo','blatt','exp','hbtn'];return ids.filter(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))})});
 ok(!cov.length,'Kopfzeile: nichts verdeckt '+cov);
 await p.click('#addlv');await p.waitForTimeout(100);
 ok(await p.locator('#bdlv').isVisible(),'Auswahl beim «+ Geschoss»');

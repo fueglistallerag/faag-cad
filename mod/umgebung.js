@@ -172,10 +172,15 @@ C.HOOKS.sitUnter.push(({W,LW})=>{const S=G().strL||[];if(!S.length)return'';cons
 /* Christian 22.12.2026 («bin in Villmergen nicht Manhattan»): ±0.00 eines anderen Orts (Parzellenwechsel, alter Stand) passt nicht
    zum Gelände hier (swissALTI3D oder Geometer): neu aus dem Terrain beim Gebäude bzw. in der Parzellenmitte, mit Hinweis */
 function refPruefen(own){const g=G(),P=(g.tp&&g.tp.gew)||[];if(P.length<3)return'';const zs=P.map(q=>+q[2]).filter(isFinite);if(!zs.length)return'';
- const z0=Math.min(...zs),z1=Math.max(...zs);if(g.ref>=z0-20&&g.ref<=z1+20)return'';
+ const z0=Math.min(...zs),z1=Math.max(...zs);
  const bez=own&&own.length>2?own:(g.parz||[]).length>2?g.parz:null;let z=bez?C.GEL.hAt('gew',cen(bez)):NaN;if(!isFinite(z))z=(z0+z1)/2;z=Math.round(z*100)/100;
+ /* von Hand gesetzt: nur grob prüfen (±20 m um das Gelände); sonst muss ±0.00 zum Terrain beim Gebäude passen (±3 m, Hang/UG),
+    z. B. 911 Villmergen mit 452.30 vom Beispielhaus bei Terrain 443.7 (Christian 22.12.2026) */
+ if((g.refHand||g.refOk)?(g.ref>=z0-20&&g.ref<=z1+20):Math.abs(g.ref-z)<=3)return'';
  const t=`±0.00 war ${f2(g.ref)} m ü. M. und passt nicht zum Gelände hier (${f2(z0)}–${f2(z1)} m ü. M.): neu ${f2(z)} m ü. M. aus dem Terrain, bitte prüfen.`;
  g.ref=z;g.refOk=false;if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);C.commit();return t}
+/* gespeicherte Projekte (z. B. 911 mit 452.30 vom Beispielhaus bei Terrain 443.7): beim Öffnen einmal prüfen */
+C.HOOKS.start.push(()=>setTimeout(()=>{try{const t=refPruefen(C.GEL.footHull());if(t){ST.msg=t;C.say(t)}}catch(e){}},1200));
 /* ---------- 3D: Nachbargebäude als Körper, Strassen als Band auf dem Gelände ---------- */
 let UG=null;
 function build3(){const T=C.THREE,sc=C.scene;const g=G(),B=g.geb||[],S=g.strL||[];

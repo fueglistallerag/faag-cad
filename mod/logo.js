@@ -37,7 +37,7 @@ function favicon(){const url='data:image/svg+xml,'+encodeURIComponent(`<svg xmln
  let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}
  l.type='image/svg+xml';l.href=url}
 function anwenden(){const b=document.querySelector('header .brand');
- if(b){b.classList.add('lg');b.innerHTML=marke(20)+'<small>Prototyp</small>';b.title=name()+' – Architektur-CAD (Prototyp)';b.setAttribute('aria-label',name())}
+ if(b){b.classList.add('lg');b.innerHTML=marke(20);b.title=name()+' – Architektur-CAD';b.setAttribute('aria-label',name())}
  document.title=name();favicon();
  const h=document.querySelector('#help>div');if(h){let k=h.querySelector('.lghd');if(!k){k=document.createElement('div');k.className='lghd';h.insertBefore(k,h.firstChild)}k.innerHTML=marke(28)}
  if(C.viewMode==='layout'&&C.renderPlan)C.renderPlan()}

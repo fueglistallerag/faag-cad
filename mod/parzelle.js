@@ -77,7 +77,7 @@ async function finden(p){const nr=nrOf(p),eg=egOf(p),gem=gemName(p.gemeinde),bfs
  return{par:null,gefunden,egAnders}}
 function fail(t){ST.busy=false;ST.fehl=true;ST.msg=t;C.say(t);props();if(C.ul3&&C.ul3.startZeigen)C.ul3.startZeigen();return t}
 async function suchen(auto){const p=pk();ausServer();const nr=nrOf(p),eg=egOf(p);
- if(!nr&&!eg)return fail('Parzellennummer fehlt – sie kommt aus BAUZENTRO (im Prototyp: Projektdaten › «im Prototyp bearbeiten»).');
+ if(!nr&&!eg)return fail('Parzellennummer fehlt – sie kommt aus BAUZENTRO (ohne BAUZENTRO: Projektdaten › «bearbeiten»).');
  if(ST.busy)return'Parzelle wird schon gesucht …';ST.busy=true;ST.fehl=false;const lauf=++ST.lauf;p.parzq=keyOf(p);
  const was='Parzelle '+(nr||eg)+(gemName(p.gemeinde)?' '+gemName(p.gemeinde):'');ST.msg='Suche '+was+' bei geo.admin.ch …';if(!auto)C.say(ST.msg);props();
  let r;try{r=await finden(p)}catch(e){if(lauf!==ST.lauf)return'';const t=`${was}: geo.admin.ch ist von hier aus nicht erreichbar. Lage über die Adresse (Georeferenz) oder den Geometerplan (DXF) laden.`;fail(t);if(String(p.adresse||'').trim()&&C.geo&&!C.geo.ok&&C.geo.suchen)C.geo.suchen(true);return t}
