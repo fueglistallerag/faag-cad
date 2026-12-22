@@ -139,6 +139,7 @@ import './menue7.js';// mod:menue7 Datei-Menü Neu/Öffnen/Speichern unter/Zulet
 import './listen8.js';// mod:listen8 Listen ohne Doppel (Fenster, Planliste, Material)
 import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt öffnet in der Situation
 import './winkel.js';// mod:winkel Winkel vermassen: im Werkzeug Mass zwei Linien anklicken (schräg = Winkelmass, parallel = Abstand)
+import './innenmass.js';// mod:innenmass Innenvermassung automatisch je Massstab (auch schräg, Winkel nur wenn nicht 90°), ziehen/löschen, gesetzte Ketten laufen mit
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Linie ausrichten …»: Haus dreht und rückt auf Grenzabstandslinie oder Grenze
 import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben

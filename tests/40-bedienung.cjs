@@ -15,7 +15,7 @@ ok((fs.match(/stroke-dasharray/g)||[]).length>=2,'Flügel und Bogen gestrichelt'
 
 /* 3. Doppelketten: Innenvermassung ohne doppelte Ketten; Aussenketten ohne gleiche Kette */
 let r=await cmd('vermassen');
-const dup=await p.evaluate(()=>{const keys=CAD.M.dims.filter(d=>d.lv===CAD.M.cur&&d.auto).map(d=>{CAD.chainNorm(d);const u=d.dir;return (Math.abs(u[0])>.5?'x':'y')+':'+[...new Set(d.pts.map(q=>Math.round((q[0]*u[0]+q[1]*u[1])*1000)))].sort((a,b)=>a-b).join(',')});return keys.length-new Set(keys).size});
+const dup=await p.evaluate(()=>{const L=CAD.innenmass.layout(CAD.M.cur);if(!L.length)throw new Error('keine Innenmasse');const keys=L.filter(k=>k.art==='kette').map(d=>{const u=d.u;return (Math.abs(u[0])>.5?'x':'y')+':'+[...new Set(d.pts.map(q=>Math.round((q[0]*u[0]+q[1]*u[1])*1000)))].sort((a,b)=>a-b).join(',')});return keys.length-new Set(keys).size});
 ok(dup===0,'Innenvermassung ohne Doppelketten: '+r);
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=3;CAD.pv.s=55;CAD.renderPlan()});

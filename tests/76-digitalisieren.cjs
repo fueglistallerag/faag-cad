@@ -26,7 +26,7 @@ await p.screenshot({path:'/tmp/cadtest-digital-1.png'});
 // Übernehmen: Bestand, eigene Wandtypen, Türen mit Anschlag aus dem Bogen, Räume, Masse
 await p.click('[data-u="ok"]');await p.waitForTimeout(500);
 const m=await ev(()=>{const M=CAD.M;return{w:M.walls.length,b:M.walls.every(w=>w.ph==='b'),typ:[...new Set(M.walls.map(w=>w.type))],imp:Object.keys(M.wtImport||{}),
- o:M.open.length,ob:M.open.every(o=>o.ph==='b'),sw:M.open.filter(o=>o.kind==='tuer').map(o=>o.hinge+o.swing),r:M.rooms.length,dims:M.dims.filter(x=>x.auto).length,
+ o:M.open.length,ob:M.open.every(o=>o.ph==='b'),sw:M.open.filter(o=>o.kind==='tuer').map(o=>o.hinge+o.swing),r:M.rooms.length,dims:CAD.innenmass.layout(M.cur).length,
  aw:M.walls.filter(w=>CAD.WT[w.type].aw).length,chain:(CAD.autoDims(M.cur)||'').length}});
 console.log('übernommen',JSON.stringify(m));
 if(m.w<6||!m.b)fail('Wände nicht als Bestand');if(!m.typ.every(t=>/^B[AI]\d+$/.test(t)))fail('Wandtypen '+m.typ);if(!m.imp.length)fail('Typen nicht im Modell');

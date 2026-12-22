@@ -310,4 +310,4 @@ C.HOOKS.commands.push((s,o)=>{
  let m=String(o||s).match(/^lv95\s+([0-9'’ .,]+?)\s*[\/;]\s*([0-9'’ .,]+?)(?:\s*[\/;]\s*([0-9.,]+))?$/i)||String(o||s).match(/^lv95\s+([0-9'’.]+)\s+([0-9'’.]+)(?:\s+([0-9.,]+))?$/i);
  if(m){const E=num(m[1]),N=num(m[2]),H=m[3]?num(m[3]):null;if(E==null||N==null||!inCH(E,N))return'LV95: E 2\'4xx\'xxx–2\'8xx\'xxx, N 1\'0xx\'xxx–1\'3xx\'xxx eingeben, z. B. «lv95 2668150 / 1251120 / 452.30».';if(H!=null)G().refOk=true;GEO.set({E,N,H});return'Georeferenz gesetzt: '+text()}
 });
-C.georef=GEO;
+C.georef=GEO;Object.defineProperty(GEO,'PICK',{get:()=>ST.pick,configurable:true});
