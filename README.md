@@ -32,6 +32,8 @@ zuerst auf einem eigenen Zweig, `main` = geprüfter Stand, alle Tests grün.
 1. Neuesten `main` hereinmergen. Lokal die betroffenen Tests grün (`sh tests/alle.sh 22 41`), Geändertes im Browser angeschaut.
 2. Auf den eigenen Zweig pushen. Zwischenstände lösen keine Prüfung aus. Ist die Runde fertig, steht im letzten Commit
    `[pruefen]`: dann läuft die ganze Reihe einmal auf GitHub (8 Teile parallel).
+   Der Lauf im Ganzen steht auf GitHub immer auf «success», auch mit roten Tests, damit keine Mail an Christian geht
+   (22.12.2026). Das Ergebnis zeigt nur `sh tests/auf-main.sh nur-pruefen`: grün, oder ROT mit den Namen der roten Tests.
 3. `sh tests/auf-main.sh` bringt den Stand auf `main`, aber nur, wenn genau dieser Commit auf GitHub grün war und den
    neuesten `main` enthält. Nie von Hand auf `main` pushen.
 
