@@ -363,7 +363,7 @@ H.planPost.push(()=>{try{const s=lockSvg();if(s){const g=document.createElementN
 H.refresh.push(()=>{toolWatch();if(C.sel!=='DACH')DFI=-1;fixCheck()});
 H.toolOpt.push(t=>{
  // Wand: Bezugslinie nur am Cursor (Leertaste) – die Optionen links bleiben kurz (verdecken sonst den Plan)
- if(t==='messen')return '<h4>Messen</h4><p class="sub">Zwei Punkte anklicken (mit Fang). Zeigt Länge, Δx/Δy und Winkel – setzt kein Mass. Esc beendet.</p>';
+ if(t==='messen')return '<h4>Messen</h4><p class="sub"><b>Zwei Linien anklicken = Winkel.</b> Zwei Punkte anklicken = Länge, Δx/Δy und Richtung. Über einer Wandecke steht der Winkel. Nur Anzeige – ein bleibendes Winkelmass setzt das Werkzeug «Mass» (zwei Linien anklicken). Esc beendet.</p>';// mod:winkel
 });
 H.start.push(()=>{touchInit();
  // Messen vorne im Register Zeichnen (auch bei gespeicherter Leiste)
