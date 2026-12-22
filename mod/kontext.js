@@ -155,7 +155,7 @@ function toArc(w,f){const W=C.waende,L=len(sub(w.b,w.a)),G=W.arcGeo({a:w.a,b:w.b
  const ops=C.M.open.filter(o=>o.wall===w.id).sort((x,y)=>x.t-y.t);
  const fix=[];for(const o of ops){const ch=o.w+.24,h2=Math.asin(Math.min(1,ch/2/G.R));let t=o.t/L*G.sw;t=Math.max(h2,Math.min(G.sw-h2,t));const last=fix[fix.length-1];
   if(last&&t-h2<last.t+Math.asin(Math.min(1,last.ch/2/G.R))+.001)t=last.t+Math.asin(Math.min(1,last.ch/2/G.R))+h2+.002;fix.push({t,ch,o})}
- const keep={};for(const k of ['ph','ab','var'])if(w[k]!==undefined)keep[k]=w[k];
+ const keep={};for(const k of ['ph','ab','var','h'])if(w[k]!==undefined)keep[k]=w[k];
  const id='BG'+Date.now().toString(36)+Math.floor(Math.random()*1e3);if(C.sel===w.id)C.sel=null;C.M.walls=C.M.walls.filter(x=>x!==w);
  const nw=W.arcBuild({id,a:[...w.a],b:[...w.b],f,fix:fix.map(x=>({t:x.t,ch:x.ch}))},w.lv,w.type,keep);C.joints();
  for(const x of fix){const q=G.P(x.t);let best=null,bd=1e9;for(const s of nw){const I=C.infC.get(s.id),d=len(sub(add(I.a,mul(I.u,I.L/2)),q))+Math.abs(I.L-x.ch);if(d<bd){bd=d;best=s}}
@@ -163,7 +163,7 @@ function toArc(w,f){const W=C.waende,L=len(sub(w.b,w.a)),G=W.arcGeo({a:w.a,b:w.b
  return nw}
 function toLine(w){const segs=C.waende.arcOf(w);if(!segs.length)return null;const A=segs[0].arc;C.joints();
  const ops=C.M.open.filter(o=>segs.some(s=>s.id===o.wall)).map(o=>{const s=segs.find(x=>x.id===o.wall),I=C.infC.get(s.id);return{o,q:C.pt(I,o.t,0)}});
- const keep={};for(const k of ['ph','ab','var'])if(segs[0][k]!==undefined)keep[k]=segs[0][k];
+ const keep={};for(const k of ['ph','ab','var','h'])if(segs[0][k]!==undefined)keep[k]=segs[0][k];
  if(segs.some(s=>s.id===C.sel))C.sel=null;C.M.walls=C.M.walls.filter(x=>x.bg!==w.bg);
  const nw=Object.assign({id:C.nid('W'),lv:segs[0].lv,a:[...A.a],b:[...A.b],type:segs[0].type},keep);C.M.walls.push(nw);C.joints();
  const u=nrm(sub(A.b,A.a));for(const x of ops.sort((p,q)=>dot(p.q,u)-dot(q.q,u))){x.o.wall=nw.id;x.o.t=dot(sub(x.q,A.a),u);const f=C.fitOpening(nw,x.o.t,x.o.w,x.o);if(f.t!==undefined)x.o.t=f.t}

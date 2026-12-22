@@ -70,7 +70,7 @@ function ifcText(opt={}){
   const inS=[],spaces=[],hw=lv.h-SLAB;let spOf=null;// mod:mengen
   for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC.get(w.id),E=C.J.get(w.id);if(!I||!E)continue;
    const loc=p=>[dot(sub(p,I.a),I.u),dot(sub(p,I.a),I.n)];
-   const items=I.ly.map((l,i)=>{const pts=[[E[0].lay[i][0],I.d[i]],[E[1].lay[i][0],I.d[i]],[E[1].lay[i][1],I.d[i+1]],[E[0].lay[i][1],I.d[i+1]]];const ex=i>I.core,z0=ex&&li===0?-SLAB:0,z1=ex?lv.h:hw;return ext(pts,z0,z1-z0)});
+   const items=I.ly.map((l,i)=>{const pts=[[E[0].lay[i][0],I.d[i]],[E[1].lay[i][0],I.d[i]],[E[1].lay[i][1],I.d[i+1]],[E[0].lay[i][1],I.d[i+1]]];const ex=i>I.core,z0=ex&&li===0?-SLAB:0,z1=C.wandTief(w)?w.h:ex?lv.h:hw;return ext(pts,z0,z1-z0)});
    const wpl=plc(spl,I.a[0],I.a[1],0,I.u[0],I.u[1]);
    const wl=X(`IFCWALL(${G(w.id)},$,${S(C.WT[w.type].kurz)},${S(C.WT[w.type].name)},$,${wpl},${shape(items)},${S(w.id)},.STANDARD.)`);
    inS.push(wl);rel(usage(w.type),wl);ph(w,wl);if(isAW(w))ext3.push(wl);void loc;
@@ -208,7 +208,7 @@ function pruefen(){C.joints();const M=C.M,hits=[],leit=[];REFS.forEach(R0=>R0.ob
  REFS.forEach(R0=>R0.objs.forEach(o=>{if(isTraeger(o))ziele.push({id:o.guid,name:(o.name||o.kurz||'Träger')+' ('+R0.name+')',art:'traeger',bb:o.bb})}));
  for(const {o,R0} of leit){const nm=(o.name||o.kurz||TYPNAME[o.typ]||'Leitung');
   for(const z of ziele){const ov=boxOv(o.bb,z.bb);if(boxOk(ov))hits.push({sev:'f',art:z.art,leit:{guid:o.guid,name:nm,ref:R0.name},ziel:{id:z.id,name:z.name},box:ov})}
-  for(const w of M.walls){const lv=C.lvOf(w.lv),I=C.infC.get(w.id);if(!I)continue;const z0=lv.z,z1=lv.z+lv.h-SLAB;if(!obbHit(o.bb,I,z0,z1))continue;
+  for(const w of M.walls){const lv=C.lvOf(w.lv),I=C.infC.get(w.id);if(!I)continue;const z0=lv.z,z1=C.wandTief(w)?lv.z+w.h:lv.z+lv.h-SLAB;if(!obbHit(o.bb,I,z0,z1))continue;
    const ex=[Math.min(I.a[0],I.b[0])-I.T/2,Math.min(I.a[1],I.b[1])-I.T/2,z0,Math.max(I.a[0],I.b[0])+I.T/2,Math.max(I.a[1],I.b[1])+I.T/2,z1],ov=boxOv(o.bb,ex);
    hits.push({sev:'w',art:'wand',leit:{guid:o.guid,name:nm,ref:R0.name},ziel:{id:w.id,name:'Wand '+w.id+' ('+C.WT[w.type].kurz+')'},box:ov})}}
  hits.forEach((h,i)=>{h.i=i;const zc=(h.box[2]+h.box[5])/2;h.lv=(M.levels.find(l=>zc>=l.z&&zc<l.z+l.h)||M.levels[0]).id});
@@ -262,7 +262,7 @@ const FBKP={'Holz':['221.0',820],'Kunststoff':['221.1',620],'Holz-Metall':['221.
 function kostenZeilen(){C.joints();const M=C.M,K=M.kosten||(M.kosten={p:{},nurNeu:false}),rows=new Map(),nurNeu=!!K.nurNeu;
  const put=(key,bkp,text,einheit,preis,menge,ids)=>{if(menge<=1e-6)return;let r=rows.get(key);if(!r){r={key,bkp,text,einheit,preisStd:preis,menge:0,ids:[]};rows.set(key,r)}r.menge+=menge;(ids||[]).forEach(i=>{if(!r.ids.includes(i))r.ids.push(i)})};
  const zaehlt=e=>!e.ab&&!(nurNeu&&e.ph==='b');
- for(const w of M.walls){const lv=C.lvOf(w.lv),hw=lv.h-SLAB,W=C.WT[w.type],Lg=wallLens(w),ops=C.opsOf(w),oa=ops.reduce((s,o)=>s+o.w*o.h,0);
+ for(const w of M.walls){const lv=C.lvOf(w.lv),hw=C.wandHm(w,lv.h-SLAB),W=C.WT[w.type],Lg=wallLens(w),ops=C.opsOf(w),oa=ops.reduce((s,o)=>s+o.w*o.h,0);
   if(w.ab){put('AB','112','Abbruch Wände','m²',85,Lg.core*hw-oa,[w.id]);continue}if(!zaehlt(w))continue;
   const cl=W.layers[Lg.I.core],t=cl[1],mb=MATBKP[cl[0]];
   if(mb)put('W:'+cl[0]+':'+Math.round(t*1000),mb[0],`${mb[1]} ${fmt(t*100,1).replace(/\.0$/,'')} cm`,'m²',Math.round(mb[2](t)/5)*5,Lg.core*hw-oa,[w.id]);

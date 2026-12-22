@@ -200,13 +200,13 @@ function wallSpan(w,o,v){const I=winfo(w);if(!I)return null;const r=sub(o,I.a),o
  for(const [p,q,lo,hi] of [[ot,vt,-.001,I.L+.001],[on,vn,-I.T/2,I.T/2]]){if(Math.abs(q)<1e-9){if(p<lo||p>hi)return null;continue}let a=(lo-p)/q,b=(hi-p)/q;if(a>b)[a,b]=[b,a];s0=Math.max(s0,a);s1=Math.min(s1,b)}
  return s1>s0+1e-6?[s0,s1]:null}
 const colR=s=>s.form==='rund'?(+s.b||.3)/2:Math.min(+s.b||.25,+s.t||+s.b||.25)/2;
-function inWall(w,p,tol=.01){const I=winfo(w);if(!I)return false;const r=sub(p,I.a),t=dot(r,I.u),d=Math.abs(dot(r,I.n));return t>-tol&&t<I.L+tol&&d<=I.T/2+tol}
+function inWall(w,p,tol=.01){if(C.wandTief(w))return false;/* mod:wandhoehe Brüstung trägt keinen Unterzug */const I=winfo(w);if(!I)return false;const r=sub(p,I.a),t=dot(r,I.u),d=Math.abs(dot(r,I.n));return t>-tol&&t<I.L+tol&&d<=I.T/2+tol}
 // Auflager an einem Punkt (Klick auf/nahe Wand oder Stütze)
 function supAt(lv,p,tol){for(const s of C.M.stuetzen||[]){if(s.lv===lv&&len(sub(p,s.p))<=colR(s)+tol)return{k:'s',id:s.id,el:s}}
- let best=null;for(const w of C.M.walls){if(w.lv!==lv||w.arc)continue;const I=winfo(w),r=sub(p,I.a),t=dot(r,I.u),d=Math.abs(dot(r,I.n))-I.T/2;if(t<-.02||t>I.L+.02||d>tol)continue;if(!best||d<best.d)best={k:'w',id:w.id,el:w,d}}return best}
+ let best=null;for(const w of C.M.walls){if(w.lv!==lv||w.arc||C.wandTief(w))continue;const I=winfo(w),r=sub(p,I.a),t=dot(r,I.u),d=Math.abs(dot(r,I.n))-I.T/2;if(t<-.02||t>I.L+.02||d>tol)continue;if(!best||d<best.d)best={k:'w',id:w.id,el:w,d}}return best}
 // erstes Auflager auf dem Strahl o + s·v (s > smin), ohne «skip»
 function rayHit(lv,o,v,skip,smin=.02){let best=null;
- for(const w of C.M.walls){if(w.lv!==lv||w.arc||w.id===skip)continue;const sp=wallSpan(w,o,v);if(!sp||sp[1]<=smin||sp[0]<smin-1e-6)continue;if(!best||sp[0]<best.s)best={k:'w',id:w.id,el:w,s:sp[0],s1:sp[1]}}
+ for(const w of C.M.walls){if(w.lv!==lv||w.arc||w.id===skip||C.wandTief(w))continue;const sp=wallSpan(w,o,v);if(!sp||sp[1]<=smin||sp[0]<smin-1e-6)continue;if(!best||sp[0]<best.s)best={k:'w',id:w.id,el:w,s:sp[0],s1:sp[1]}}
  for(const c of C.M.stuetzen||[]){if(c.lv!==lv||c.id===skip)continue;const sc=dot(sub(c.p,o),v),dd=Math.abs(cr(v,sub(c.p,o)));if(sc<=smin||dd>colR(c))continue;const s=sc-Math.sqrt(Math.max(0,colR(c)**2-dd*dd));if(!best||s<best.s)best={k:'s',id:c.id,el:c,s,sc}}
  return best}
 const supEl=s=>s&&(s.k==='w'?C.M.walls.find(w=>w.id===s.id):(C.M.stuetzen||[]).find(c=>c.id===s.id));

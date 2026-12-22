@@ -68,7 +68,7 @@ C.HOOKS.ws100=C.HOOKS.ws100||[];C.HOOKS.ws100.push(ws100);
 /* 1:50 und feiner: gleiche Schicht an Ecken/Stössen durchlaufend (Christian 13.12.2026: «dort sollte es keine Querlinie haben,
    wo die gleiche Backsteinwand abtrennt, sondern das sollte eine Wand durchlaufend sein»). Ein Linienstück fällt weg, wenn
    auf beiden Seiten dasselbe Material liegt (Schichtflächen aller Wände des Geschosses). */
-function layersOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{const RD=w.bg&&C.waende?C.waende.rund(w):null;C.wallPieces(w,(i,p,m)=>{const q=(RD?RD.poly(p):p).map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,mat:m&&m.l?m.l[0]:null,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
+function layersOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{const RD=w.bg&&C.waende?C.waende.rund(w):null;C.wallPieces(w,(i,p,m)=>{const q=(RD?RD.poly(p):p).map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,mat:C.wandhoehe&&C.wandhoehe.inAnsicht(w)?'bruestung':m&&m.l?m.l[0]:null,/* mod:wandhoehe */bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
 function ws50(ws,lv){if(C.scale>=100||C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;
  const ps=layersOf(lv);if(ps.length<2)return ws;
  const matAt=p=>{for(const P of ps)if(p[0]>P.bb[0]-.5&&p[0]<P.bb[2]+.5&&p[1]>P.bb[1]-.5&&p[1]<P.bb[3]+.5&&deep(p,P.q,.05))return P.mat||'?';return null};

@@ -1,4 +1,4 @@
-// Test 192 (mod:abrunden, Christian 22.12.2026): Stutzen/Verlängern mehrfach an derselben Wand (links, dann rechts, ohne neu zu wählen),
+// Test 193 (mod:abrunden, Christian 22.12.2026): Stutzen/Verlängern mehrfach an derselben Wand (links, dann rechts, ohne neu zu wählen),
 // Abrunden AB zweier Wände: Radius 0 = Ecke, Radius getippt = tangentialer Bogen, Klick bestimmt das Stück, schräge Winkel, Dämmung aussen.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();let ok=1;const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)ok=0};
