@@ -68,7 +68,7 @@ H.commands.push(s=>{s=String(s).trim();if(/^(offene punkte|pendenzen|notizen|was
  const m=s.match(/^notiz[:\s]+(.+)$/i);if(m){notizen().push({id:'n'+Date.now().toString(36),t:m[1].trim().slice(0,400),von:wer(),am:heute(),erl:false});C.commit();if(OPEN)draw();return'Notiz gespeichert: «'+m[1].trim()+'».'}return null});
 try{if(C.RB)C.RB.extra.push({tab:'Grundlagen',group:'Projekt',icon:'<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',label:'Offene Punkte',title:'Offene Punkte: Startfragen, Fehler aus der Prüfung, eigene Notizen zum Plan',run:()=>oeffnen()})}catch(e){}
 document.head.insertAdjacentHTML('beforeend',`<style>
-#opP{position:absolute;top:10px;left:10px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:6;padding:10px 12px;font-size:13px}
+#opP{position:absolute;top:10px;left:10px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:2;/* unter Startfragen (3) und Unterlage (4) */padding:10px 12px;font-size:13px}
 #opP .opk{display:flex;justify-content:space-between;align-items:center}#opP .opk b{font-size:15px}
 #opP h5{margin:10px 0 4px;font-size:12px;color:#6b7280;font-weight:600;text-transform:none}
 #opP .opr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;background:#f9fafb;margin:2px 0}
