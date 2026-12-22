@@ -85,6 +85,7 @@ import './spitz.js';// mod:spitz spitze Wandecken ohne Überstand der Linien (Me
 import './raumfenster.js';// mod:raumfenster Raum bleibt beim Löschen des Namens, Flügel aus Breite, 3D-Hilfetext/AR-Link, Texte in der Leiste
 import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzellen, -gebäude (Situation, 3D), Strassen, Gelände swissALTI3D, Gebäude ins Baufeld
 import './zoomhoehe.js';// mod:zoomhoehe Alles zeigen (Pos1, Rad 2×, Knopf «Alles»), Höhenlinien ohne Gebäude (Clip, TIN ohne Gebäudepunkte, Import-Filter)
+import './buerostd.js';// mod:buerostd Bürostandards (Typen, Bürodaten, Plankopfvorlage) zentral im BAUZENTRO je Büro, an jedem PC gleich
 import './bzspeicher.js';// mod:bzspeicher Zeichnung je Projekt in BAUZENTRO speichern, frühere Stände, zwei Stände nie still überschreiben (vor bzserver)
 import './bzserver.js';// mod:bzserver im BAUZENTRO unter /cad: KI-Bild, Plan-Erkennung über BAUZENTRO, Projektdaten und Benutzer aus der Anmeldung
 import './treppe3.js';// mod:treppe3 Vorschau am Fadenkreuz (Treppe, Stütze), Treppe in die Raumecke, Drehen mit Drehpunkt/Bezug/Ziel, An Wand ausrichten, Treppenloch = Umriss des Laufs
@@ -94,6 +95,7 @@ import './unterlage3.js';// mod:unterlage3 Geometerplan als Basis (LV95 lagerich
 import './moebel.js';// mod:moebel Möbel (Sofa, Ecksofa, Tisch, Stuhl, TV, Sideboard), Küche aus Modulen, Symbolsuche, Fensterliste ohne Doppel, Phase neuer Elemente
 import './zargeklick.js';// mod:zargeklick Normzarge bis 1:50 (Falz Aufschlagseite), Zarge im 1:20 mit Typ, Durchklicken (Klick/Tab), Terrassenname/Loggia/Balkon, NÜ-Griff, Terrasse an der Kante ziehen
 import './gelaender.js';// mod:gelaender Geländer als Bauteil (nie automatisch, SIA 358), Dachrand nur an freien Kanten, Terrasse ohne Abtreppung, Sektionaltor, Stütze/Kragplatte 3D
+import './geldlg.js';// mod:geldlg Geländer-Baukasten: Auswahl rechts, eigenes Muster zeichnen, Bürotypen, Prüfung SIA 358/BFU, Mengen
 import './schnitt2.js';// mod:schnitt2 Schnitt wie Werkplan: Verdeckung, Sichttiefe, Schnittlinie mit Griffen/Knick/Blickrichtung, Decke durchgehend, Decke/Dach/Unterzug anwählbar, keine doppelte Decke, Wand über Wand bündig
 import './dach4.js';// mod:dach4 Dach bearbeitbar: Umriss = Aussenkante (auch schräg), Vorsprung alle/je Kante, Griffe, Optionen in der Kontextleiste
 import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb von Terrasse/Vordach, Gesamtkette x/y
@@ -128,6 +130,7 @@ import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsk
 import './fensterplan.js';// mod:fensterplan Fensterplan automatisch: Ansicht je Typ, nur Fenster im 3D je Geschoss, Fensterliste nach Typ, fertiges Planblatt
 import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
+import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BYD, Kia): Draufsicht, Situation, Ansicht/Schnitt, 3D aus einer Form
 import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände übernehmen» (Beton), Raumstempel frei, Loggia SIA 358 (Brüstung/Glas/Staketen), keine Doppelketten, linke Spalte breiter
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
@@ -141,5 +144,11 @@ import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Variante
 import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Linie ausrichten …»: Haus dreht und rückt auf Grenzabstandslinie oder Grenze
 import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben
 import './aushub.js';// mod:aushub Aushub Baugrube in LV95 (Sohle, Böschungskante, Kubatur) und Baugespann-CSV unter Gelände › Lage
+import './startfragen.js';// mod:startfragen kurze Startfragen beim Projektstart (Neubau/Umbau, Dach, Geschosse, UG/TG, Bauweise), Grundlagen › Startfragen
+import './offenepunkte.js';// mod:offenepunkte Fenster «Offene Punkte» beim Öffnen (Startfragen, EG-Kote, Fehler aus der Prüfung, Notizen zum Plan)
+import './bnoregeln.js';// mod:bnoregeln Gemeinderegeln aus der BNO: Abgrabung am UG je Fassade, Kniestock, Hangabzug, Geschosshöhe; Quelle BAUZENTRO
 import './projektwahl.js';// mod:projektwahl oben Projekt ▾ (Suche) · Variante · Plan; Beispielhaus/Leeres Blatt und Planblatt-Knopf weg
 window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind
+import './stummel.js';// mod:stummel Wand endet an der Aussenwand statt darüber hinaus (Christian 22.12.2026)
+import './pfeil.js';// mod:pfeil Pfeiltasten im Grundriss, Apparate entlang der Wand (Christian 22.12.2026)
+import './enteresc.js';// mod:enteresc Enter/Esc wie Revit: Enter und Esc beenden den Zug, Werkzeug bleibt; zweites Esc verlässt es (Christian 22.12.2026)

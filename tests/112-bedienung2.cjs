@@ -69,7 +69,8 @@ try{
  w=await ev(()=>{const w=CAD.M.walls[CAD.M.walls.length-1];return{a:w.a,b:w.b}});
  ok(near(w.a[0],15)&&near(w.a[1],0)&&near(w.b[0],15+2*Math.cos(40*Math.PI/180))&&near(w.b[1],2*Math.sin(40*Math.PI/180)),'Winkel 40° relativ zur vorigen Wand '+JSON.stringify(w));
  // Esc beendet, Enter nimmt das Werkzeug wieder auf
- await p.keyboard.press('Escape');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='sel'),'Esc beendet das Werkzeug');
+ await p.keyboard.press('Escape');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='wall'&&!CAD.drawPts.length),'Esc einmal beendet den Zug, Werkzeug bleibt');
+ await p.keyboard.press('Escape');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='sel'),'Esc zweimal beendet das Werkzeug');
  await p.keyboard.press('Enter');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='wall'),'Enter = letztes Werkzeug (Wand) wieder');
  // Bezugslinie: Leertaste → links bündig
  await p.mouse.move(...await S(12,-3));await p.keyboard.press(' ');await p.waitForTimeout(60);

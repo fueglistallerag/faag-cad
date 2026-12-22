@@ -44,7 +44,7 @@ function richt(a,s,e,raw){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return nul
   if(X&&dot(sub(X,a),u)>0&&dist(X,cp)<14/C.pv.s){q=X;extra=' · '+(s.lab||'Kante')}}
  if(!q){const g=C.gs?C.gs():.01,Ln=Math.round(dot(v,u)/g)*g;q=add(a,mul(u,Ln))}
  q=[r6(q[0]),r6(q[1])];
- const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+' · '+fmA(best.b)+extra,polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
+ const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+extra/* Christian 22.12.2026: keine Grad zur Waagrechten, der Winkel zur Wand steht am Bogen */,polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
  LAST=r;return r}
 // Linie aus a durch das ganze Fenster
 function infLine(a,u){const A=C.W2S(a),B=C.W2S(add(a,u)),d=nrm(sub(B,A)),R=(C.svg.clientWidth+C.svg.clientHeight)*2;return[sub(A,mul(d,R)),add(A,mul(d,R))]}

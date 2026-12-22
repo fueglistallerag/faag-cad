@@ -10,7 +10,7 @@ await ev(()=>{CAD.geo.set({E:2660995,N:1243564});const g=CAD.GEL.G(),H=CAD.GEL.f
 await p.waitForFunction(()=>CAD.GEL.umriss()&&CAD.GEL.umriss().length>0);
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(600);
 // Situation: Umriss nur echte Ecken
-{const r=await ev(()=>{const U=CAD.GEL.umriss(),d=(document.querySelector('#svg [data-umriss]')||{getAttribute:()=>''}).getAttribute('d');return{V:U.flat(2).length,n:(d.match(/[ML]/g)||[]).length}});ok(r.V>=4&&r.n===r.V,'Situation: Hausumriss als eine Linie mit '+r.V+' Ecken')}
+{const r=await ev(()=>{const U=CAD.GEL.umriss(),d=(document.querySelector('#svg [data-umriss]')||{getAttribute:()=>''}).getAttribute('d');return{V:U.reduce((s,pg)=>s+pg[0].length,0),n:(d.match(/[ML]/g)||[]).length}});ok(r.V>=4&&r.n===r.V,'Situation: Hausumriss als eine Linie mit '+r.V+' Ecken')}
 // Rechtsklick an die Südseite des Hauses
 const S=await ev(()=>{const R=CAD.GEL.umriss()[0][0];let b=0;for(let i=1;i<R.length;i++)if(R[i][1]<R[b][1])b=i;const a=R[b],c=R[(b+1)%R.length],e=R[(b+R.length-1)%R.length],q=Math.abs(c[1]-a[1])<Math.abs(e[1]-a[1])?c:e;
  const m=[(a[0]+q[0])/2,(a[1]+q[1])/2],s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return{x:r.left+s[0],y:r.top+s[1],a,b:q}});
@@ -33,8 +33,13 @@ await p.click('#rb [data-rbtab]:has-text("Gelände")').catch(()=>{});await p.wai
 ok(await p.locator('#rb [data-rbk="x:Gelände/Projekt-norden"]').count()>0,'Gelände › Lage: Knopf «Projektnorden»');
 await p.click('#rb [data-rbk="x:Gelände/Projekt-norden"]');await p.waitForSelector('#pnMenu');await p.click('#pnMenu [data-pn="linie"]');await p.waitForTimeout(400);
 await ev(()=>{const P=CAD.GEL.G().parz;CAD.pv.cx=P.reduce((s,q)=>s+q[0],0)/4;CAD.pv.cy=P.reduce((s,q)=>s+q[1],0)/4;CAD.pv.s=12;CAD.renderPlan()});await p.waitForTimeout(200);
-{const Z2=await ev(()=>{const P=CAD.GEL.G().parz,m=[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2],s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return{x:r.left+s[0],y:r.top+s[1]}});await p.mouse.click(Z2.x,Z2.y);await p.waitForTimeout(500)}
+{const Z2=await ev(()=>{const P=CAD.GEL.G().parz,m=[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2],s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return{x:r.left+s[0],y:r.top+s[1]}});await p.mouse.click(Z2.x,Z2.y);await p.waitForTimeout(300);ok(await p.locator('#pnWahl').isVisible()&&/unten.*Vorgabe/i.test(await p.locator('#pnWahl').textContent()),'Grenze angeklickt: Wahl unten (Vorgabe)/oben/links/rechts');await p.click('#pnWahl [data-pnseite="unten"]');await p.waitForTimeout(500)}
 {const r=await ev(()=>{const P=CAD.GEL.G().parz;return{w:Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])*180/Math.PI,rot:CAD.GEL.G().rot||0}});console.log('PN',JSON.stringify(r),await ev(()=>CAD.viewMode+' | '+(document.querySelector('#ans')||{}).textContent));ok(Math.abs(r.w)<0.01&&Math.abs(r.rot)>7.9,'Projektnorden: Grenze waagrecht, Georeferenz '+r.rot.toFixed(2)+'°')}
+// dieselbe Grenze oben: um 180° gedreht, Grenze liegt über der Parzellenmitte (Christian 22.12.2026: Seite wählen)
+await ev(()=>{const P=CAD.GEL.G().parz;CAD.projektnord.nachSeite(P[0],P[1],'Grenze','oben')});await p.waitForTimeout(300);
+{const r=await ev(()=>{const P=CAD.GEL.G().parz,c=[P.reduce((s,q)=>s+q[0],0)/P.length,P.reduce((s,q)=>s+q[1],0)/P.length];return{w:Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0])*180/Math.PI,y:(P[0][1]+P[1][1])/2-c[1]}});ok(Math.abs(Math.abs(r.w)-180)<0.01&&r.y>0,'Grenze «oben im Plan»: waagrecht über der Mitte '+JSON.stringify(r))}
+await ev(()=>{const P=CAD.GEL.G().parz;CAD.projektnord.nachSeite(P[0],P[1],'Grenze','links')});await p.waitForTimeout(300);
+{const r=await ev(()=>{const P=CAD.GEL.G().parz,c=[P.reduce((s,q)=>s+q[0],0)/P.length,P.reduce((s,q)=>s+q[1],0)/P.length];return{dx:Math.abs(P[1][0]-P[0][0]),x:(P[0][0]+P[1][0])/2-c[0]}});ok(r.dx<0.001&&r.x<0,'Grenze «links im Plan»: senkrecht links der Mitte '+JSON.stringify(r))}
 await p.click('#rb [data-rbk="x:Gelände/Projekt-norden"]');await p.waitForSelector('#pnMenu');await p.click('#pnMenu [data-pn="nord"]');await p.waitForTimeout(400);
 ok(await ev(()=>Math.abs(CAD.GEL.G().rot||0)<1e-6),'«Zurück auf Norden»: Georeferenz wieder 0°');
 console.log('errs',errs);if(fehler.length)console.log('FEHLER gesamt',fehler);await zu()})();

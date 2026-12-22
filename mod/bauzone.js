@@ -112,7 +112,16 @@ const gwLinien=()=>{const N=G().npl;return N?(N.ul||[]).filter(o=>GW.test(o.n+' 
 function reqs(){const g=G(),b=g.bno||{};return g.parz.map((_,i)=>{const e=g.edges[i]||{};return e.t==='s'?+b.str||0:e.gross&&+b.gag?+b.gag:+b.gak||0})}
 let GA_C={k:'',L:[]};
 // Linie aller Punkte mit dem verlangten Abstand (min über die Grenzen von Abstand − verlangt = 0), Marching Squares, verkettet
-function gaLinie(){const g=G(),P=g.parz;if(P.length<3)return[];const r=reqs();if(!r.some(v=>v>0))return[];const k=JSON.stringify([P,r]);if(GA_C.k===k)return GA_C.L;
+// Gerechnet im Bezug der Parzelle (Ursprung erster Grenzpunkt, Achse erste Grenze): Drehen und Schieben der Lage (siteRot) rechnet nicht neu,
+// die fertige Linie wird nur mitgedreht (Christian 22.12.2026: CAD hing beim Drehen des Hauses).
+function gaLinie(){const g=G(),P0=g.parz;if(P0.length<3)return[];const r=reqs();if(!r.some(v=>v>0))return[];
+ const A=P0[0],an=Math.atan2(P0[1][1]-A[1],P0[1][0]-A[0]),co=Math.cos(an),si=Math.sin(an);
+ const toW=q=>[A[0]+q[0]*co-q[1]*si,A[1]+q[0]*si+q[1]*co];
+ const PL=P0.map(q=>{const x=q[0]-A[0],y=q[1]-A[1];return[+(x*co+y*si).toFixed(5),+(-x*si+y*co).toFixed(5)]});
+ const k=JSON.stringify([PL,r]),kw=k+'|'+A[0]+','+A[1]+','+an;
+ if(GA_C.k===k){if(GA_C.kw!==kw){GA_C.kw=kw;GA_C.W=GA_C.L.map(l=>({p:l.p.map(toW),zu:l.zu}))}return GA_C.W}
+ const L=gaLokal(PL,r);GA_C={k,L,kw,W:L.map(l=>({p:l.p.map(toW),zu:l.zu}))};return GA_C.W}
+function gaLokal(P,r){
  const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),W=Math.max(...xs)-x0,Hh=Math.max(...ys)-y0,st=Math.max(.04,Math.max(W,Hh)/360),nx=Math.ceil(W/st)+3,ny=Math.ceil(Hh/st)+3,ox=x0-st,oy=y0-st;
  const F=new Float64Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=[ox+i*st,oy+j*st];let m=1e9,d0=1e9;for(let e=0;e<P.length;e++){const d=segD(p,P[e],P[(e+1)%P.length]);if(d<d0)d0=d;if(r[e]>0&&d-r[e]<m)m=d-r[e]}
   F[j*nx+i]=inPoly(p,P)?(m>1e8?d0:m):-d0}
@@ -132,7 +141,7 @@ function gaLinie(){const g=G(),P=g.parz;if(P.length<3)return[];const r=reqs();if
   const pts=ch.map(k=>PT.get(k));// Punkte ausdünnen (fast gerade)
   const out=[pts[0]];for(let q=1;q<pts.length-1;q++){const a=out[out.length-1],b=pts[q],c=pts[q+1];const cr=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));if(cr>st*st*.02)out.push(b)}out.push(pts[pts.length-1]);
   if(out.length>1)L.push({p:out,zu:ch[0]===ch[ch.length-1]})}
- GA_C={k,L};return L}
+ return L}
 // Beschriftung je Grenze: in der Mitte, um den verlangten Abstand nach innen
 function gaTexte(){const g=G(),P=g.parz,r=reqs(),sg=area(P)>0?1:-1,out=[];
  // längste Grenzen zuerst, kurze (Bögen) und dicht beieinander liegende nicht doppelt
@@ -143,21 +152,22 @@ function gaTexte(){const g=G(),P=g.parz,r=reqs(),sg=area(P)>0?1:-1,out=[];
 
 /* ================= Zeichnen ================= */
 const COL={ga:'#c2410c',gw:'#1f78b4',uf:'#1f78b4',hw:'#e67e22'};
-function zeichnen(W,lw,fs,clipId,ohneGA){const g=G();let o='';const pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' ');
+function zeichnen(W,lw,fs,clipId,ohneGA,druck){const g=G();let o='';const pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' ');
  if(g.npl&&g.o){const gw=gewaesser(),hw=hochwasser(),gl=gwLinien();
   if(gw.length||hw.length||gl.length){o+=`<defs><pattern id="${clipId}gw" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${COL.gw}" stroke-width="1.2" stroke-opacity=".7"/></pattern></defs>`;
-   for(const z of gw){const L=z.R.map(toLoc);o+=`<polygon data-gewraum="1" points="${pp(L)}" fill="url(#${clipId}gw)" fill-opacity=".9" stroke="${COL.gw}" stroke-width="${lw(.25)}"><title>${esc(z.n)}</title></polygon>`}
+   const P=g.parz,beruehrt=L=>P.length>2&&(L.some(q=>inPoly(q,P))||P.some(q=>inPoly(q,L)));
+   for(const z of gw){const L=z.R.map(toLoc);if(druck){if(beruehrt(L))o+=`<polygon data-gewraum="druck" points="${pp(L)}" fill="none" stroke="${COL.gw}" stroke-width="${lw(.18)}"/>`;continue}o+=`<polygon data-gewraum="1" points="${pp(L)}" fill="url(#${clipId}gw)" fill-opacity=".9" stroke="${COL.gw}" stroke-width="${lw(.25)}"><title>${esc(z.n)}</title></polygon>`}
    for(const z of gl){const L=z.L.map(toLoc);o+=`<polyline data-gewlinie="1" points="${pp(L)}" fill="none" stroke="${COL.gw}" stroke-width="${lw(.5)}" stroke-dasharray="8 3 2 3"><title>${esc(z.n)}</title></polyline>`}
    for(const z of hw){const L=z.R.map(toLoc);o+=`<polygon data-hwzone="1" points="${pp(L)}" fill="${COL.hw}" fill-opacity=".08" stroke="${COL.hw}" stroke-width="${lw(.25)}" stroke-dasharray="6 3"><title>${esc(z.n)}</title></polygon>`}
    // Beschriftung: eine je Art, an der Stelle nahe der Parzelle
-   const lab=new Set();for(const z of gw){if(lab.has(z.n))continue;lab.add(z.n);const L=z.R.map(toLoc),c=C.labelPt?C.labelPt(L):L[0],s=W(c);o+=`<text data-gewtxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.gw}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(kurz(z.n))}</text>`}}}
+   const lab=new Set();for(const z of gw){if(druck||lab.has(z.n))continue;lab.add(z.n);const L=z.R.map(toLoc),c=C.labelPt?C.labelPt(L):L[0],s=W(c);o+=`<text data-gewtxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.gw}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(kurz(z.n))}</text>`}}}
  if(g.parz.length>2&&!ohneGA/* mod:ug6 Grenzabstandslinie nur in der Situation, nie im Grundriss */){for(const l of gaLinie())o+=`<polyline data-galinie="1" points="${pp(l.p)}" fill="none" stroke="${COL.ga}" stroke-width="${lw(.25)}" stroke-dasharray="7 3"/>`;
   for(const t of gaTexte()){const s=W(t.m),a=W(add(t.m,RT([1,0],t.ang))),ang=Math.atan2(a[1]-s[1],a[0]-s[0])*180/Math.PI,an=ang>90?ang-180:ang<-90?ang+180:ang;
    o+=`<text data-gatxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" transform="rotate(${an.toFixed(1)} ${s[0].toFixed(1)} ${s[1].toFixed(1)})" font-size="${(fs*.9).toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.ga}" text-anchor="middle" dominant-baseline="middle">${esc(t.t)}</text>`}}
  return o?`<g data-bauzone="1" pointer-events="none">${o}</g>`:''}
 const kurz=n=>String(n).replace(/\s*\((orientierend)\)/i,' (orientierend)').replace(/aus Linie abgeleitet\s*/i,'');
 H.sitUnter=H.sitUnter||[];
-H.sitUnter.push(({W,LW,Fs})=>zeichnen(W,LW,Fs(1.8),'sit'));
+H.sitUnter.push(({W,LW,Fs,vp})=>{const dr=!!(vp||C.PRINTING);return zeichnen(W,LW,Fs(1.8),'sit',dr,dr)});// Druck wie Büropläne: ohne Grenzabstandslinie, Gewässerraum nur fein und nur wo er die Parzelle berührt (22.12.2026)
 const grundLv=()=>{const L=C.M.levels.slice().sort((a,b)=>a.z-b.z);return(L.find(l=>Math.abs(l.z)<0.01)||L.find(l=>l.z+l.h>0.05)||L[0]||{}).id};
 H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';if(lv!==grundLv())return'';return zeichnen(C.W2S,C.lw,Math.max(8,C.T(1.8)),'pl',!!C.inVP&&C.scale<100)});// Christian 22.12.2026: beim Zeichnen im Grundriss dieselben Angaben wie in der Situation (Planblatt: Grenzabstand nur im Baugesuchsplan ab 1:100, nicht im Werkplan)
 
@@ -191,6 +201,8 @@ H.commands.push(s=>/^(zone|zone laden|nutzungsplan|bauzone)$/.test(s)?(laden(fal
 const canon=c=>String(c||'').toUpperCase().replace(/[\s\-–.]/g,'').replace(/(III|II|I)$/,m=>({I:'1',II:'2',III:'3'})[m]);
 const NAMEN=[[/^WG(\d)/,'Wohn- und Gewerbezone '],[/^WA(\d)/,'Wohn- und Arbeitszone '],[/^W(\d)/,'Wohnzone '],[/^K(\d)/,'Kernzone '],[/^D(\d)?$/,'Dorfzone '],[/^Z(\d)?$/,'Zentrumszone ']];
 const nameAus=c=>{const k=canon(c);for(const [re,t] of NAMEN){const m=k.match(re);if(m)return(t+(m[1]||'')).trim()}return c};
+// Akquise führt Zonen auch mit vollem Namen («Wohnzone I», «Wohn- / Arbeitszone WA II», «Wohnzone W1»): gleiche Zone wie das Kürzel, sonst gälten weiter die Werte im CAD
+const knapp=t=>norm(t).trim().replace(/^(wa|wg|w) (?=\1)/,'').replace(/\s/g,'');
 let BZ=null;
 function bzZonen(D,bfs){if(!D||!Array.isArray(D.zonen)||!D.zonen.length)return false;bfs=String(bfs||(G().parzQ&&G().parzQ.bfs)||'').trim();if(!bfs)return false;
  const gem=PK[bfs]||('bz_'+bfs),gk=GK[bfs]||('bz_'+bfs),B=gbno(),q=`BAUZENTRO, Einstellungen › Akquise${D.stand?' ('+D.stand+')':''}`;
@@ -198,11 +210,11 @@ function bzZonen(D,bfs){if(!D||!Array.isArray(D.zonen)||!D.zonen.length)return f
  T.quelle=q;L.s=q;PK[bfs]=gem;GK[bfs]=gk;
  const v=x=>x===undefined?null:x;
  for(const z of D.zonen){const c=canon(z.code);if(!c)continue;
-  const k=Object.keys(T.zonen).find(x=>canon(x)===c)||z.code,o=T.zonen[k]||{name:nameAus(z.code)};
-  Object.assign(o,{az:v(z.az),fassadenhoehe:v(z.fh),gesamthoehe:v(z.gh),gebaeudehoehe:v(z.geb),firsthoehe:v(z.fi),ga_klein:v(z.gk??z.ga),ga_gross:v(z.gg??z.gk??z.ga),gebaeudelaenge:v(z.gl),vg:v(z.vg),es:z.es||o.es||null,quelle:q});
+  const k=Object.keys(T.zonen).find(x=>canon(x)===c)||Object.keys(T.zonen).find(x=>knapp(T.zonen[x].name)===knapp(z.code))||z.code,o=T.zonen[k]||{name:nameAus(z.code)};
+  Object.assign(o,{az:v(z.az),fassadenhoehe:v(z.fh),gesamthoehe:v(z.gh),gesamthoehe_flach:v(z.ghf),gebaeudehoehe:v(z.geb),firsthoehe:v(z.fi),ga_klein:v(z.gk??z.ga),ga_gross:v(z.gg??z.gk??z.ga),gebaeudelaenge:v(z.gl),vg:v(z.vg),es:z.es||o.es||null,quelle:q});
   if(z.hinweis)o.hinweisBZ=z.hinweis;T.zonen[k]=o;
   const lk=Object.keys(L.z).find(x=>canon(x)===c)||k,lo=L.z[lk]||{n:o.name};
-  Object.assign(lo,{fh:v(z.fh),gh:v(z.gh),gbh:v(z.geb),fih:v(z.fi),gak:v(z.gk??z.ga),gag:v(z.gg??z.gk??z.ga),vg:v(z.vg)});L.z[lk]=lo}
+  Object.assign(lo,{fh:v(z.fh),gh:v(z.gh),ghf:v(z.ghf),gbh:v(z.geb),fih:v(z.fi),gak:v(z.gk??z.ga),gag:v(z.gg??z.gk??z.ga),vg:v(z.vg)});L.z[lk]=lo}
  BZ={bfs,gem:D.gemeinde,n:D.zonen.length,q};
  const M=C.M;if(M&&M.pruef)M.pruef.gemBfs='';const g=G();if(g.npl&&g.npl.zone)ST.msg=anwenden()
  return true}

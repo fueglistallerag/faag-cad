@@ -115,7 +115,8 @@ function xidNew(arr,pre){let m=0;for(const x of arr)if(x.id&&x.id.startsWith(pre
 // alles des Geschosses src.id in Geschoss nl kopieren; ganz=false: nur Aussenwände (wie bisher)
 function copyLevel(src,nl,ganz){const M=C.M,map=new Map();let cnt=0;
  const cl=o=>{const c=JSON.parse(JSON.stringify(o));delete c.nr;return c};
- for(const w of M.walls.filter(w=>w.lv===src.id&&(ganz||String(w.type).startsWith('AW')))){const c=ganz?cl(w):{a:[...w.a],b:[...w.b],type:w.type};c.id=C.nid('W');c.lv=nl.id;map.set(w.id,c.id);M.walls.push(c);cnt++}
+ const AU=ganz?null:new Set(C.aussenWaende?C.aussenWaende(src.id):M.walls.filter(w=>w.lv===src.id&&String(w.type).startsWith('AW')));/* Aussenwände aus der Lage am Umriss (mod/symbole3), nicht nach Typ */
+ for(const w of M.walls.filter(w=>w.lv===src.id&&(ganz||AU.has(w)))){const c=ganz?cl(w):{a:[...w.a],b:[...w.b],type:w.type};c.id=C.nid('W');c.lv=nl.id;map.set(w.id,c.id);M.walls.push(c);cnt++}
  if(!ganz)return cnt;
  for(const o of M.open.filter(o=>map.has(o.wall))){const c=cl(o);c.id=C.nid(o.kind==='fenster'?'F':o.kind==='tuer'?'T':(o.id.match(/^[A-Z]+/)||['F'])[0]);c.wall=map.get(o.wall);M.open.push(c);cnt++}
  const P={rooms:'R',stairs:'S',texts:'TX',dims:'D'};
