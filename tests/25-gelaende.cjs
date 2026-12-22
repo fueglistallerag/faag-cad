@@ -79,5 +79,7 @@ for(let i=errs.length-1;i>=0;i--)if(/Failed to load resource: net::ERR_FAILED/.t
 await p.unroute('https://api3.geo.admin.ch/**');await p.route('https://api3.geo.admin.ch/**',r=>{const u=new URL(r.request().url());r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({height:String((450+(+u.searchParams.get('northing')-N)*0.1).toFixed(1))})})});
 await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));await p.click('[data-ga="alti"]');await p.waitForTimeout(1500);
 ok(await p.evaluate(()=>CAD.GEL.G().tp.gew.length>=4),'swissALTI3D: Höhen übernommen');
+await p.evaluate(()=>document.querySelectorAll('#props details').forEach(d=>d.open=true));
+{const q=await p.evaluate(()=>(document.querySelector('#props [data-hquelle]')||{}).textContent||'');console.log('Quelle',q.slice(0,120));ok(/Quelle der Höhen: swissALTI3D/.test(q),'Gelände: Quelle der Höhen angezeigt')}
 await p.screenshot({path:'/tmp/gel-dxf.png'});
 console.log('errs',errs);await zu()})();

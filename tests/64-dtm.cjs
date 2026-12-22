@@ -24,6 +24,9 @@ ok(dz>0.5,'Gelände steigt nach Norden ('+dz.toFixed(2)+' m)');
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(500);
 const hl=await p.evaluate(()=>{const g=document.querySelector('#plan svg [data-dtmhl]');return g?g.querySelectorAll('text').length:0});ok(hl>=3,'Grundriss EG: Höhenlinien ('+hl+' Beschriftungen)');
 await p.screenshot({path:'/tmp/dtm-plan.png'});
+// Höhenlinien gerundet, aber auf der echten Höhe (Christian 22.12.2026: genau auf 0.1 m): jeder Punkt höchstens 6 cm daneben
+const hd=await p.evaluate(()=>{const t=CAD.GEL.tinOf('gew');let mx=0,n=0;for(const L of [...new Set(t.P.map(q=>Math.round(q[2])))]){for(const l of CAD.GEL.hlKetten(t,L))for(const q of l){const h=CAD.GEL.hAt('gew',q);if(h==null)continue;mx=Math.max(mx,Math.abs(h-L));n++}}return{mx,n}});
+ok(hd.n>20&&hd.mx<0.061,'Höhenlinien auf der Höhe ('+hd.n+' Punkte, max '+hd.mx.toFixed(3)+' m)');
 // Fassade Ost: Terrainlinie schräg (Blick quer zum Gefälle)
 await p.click('[data-pb="a:ost"]');await p.waitForTimeout(800);
 const sl=await p.evaluate(()=>{let best=0;for(const pl of document.querySelectorAll('#plan svg polyline')){const pts=pl.getAttribute('points').trim().split(/\s+/).map(s=>s.split(',').map(Number));if(pts.length<40)continue;const ys=pts.map(q=>q[1]);best=Math.max(best,Math.max(...ys)-Math.min(...ys))}return best});
