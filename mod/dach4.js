@@ -59,7 +59,7 @@ function setEdge(r,e,v){v=Math.max(-1,Math.min(5,Math.round(v*1000)/1000));r.vk=
  if(Math.abs(v-vorAll(r))<1e-4){if(j>=0)r.vk.splice(j,1);return}const m=mul(add(e.a,e.b),.5);if(j>=0)Object.assign(r.vk[j],{m,u:[...e.u],v});else r.vk.push({m,u:[...e.u],v});r.vorEig=1}
 function setAll(r,v){r.vor=Math.max(0,Math.min(5,Math.round(v*1000)/1000));r.vk=[];r.vorEig=1}
 // Traufe = Kante parallel zum First (Steildach), Ortgang = quer dazu
-function kantenArt(g,e){if(!g||!(g.a>0))return '';if(g.typ==='walm')return 'Traufe';const sdir=g.X!==false?[1,0]:[0,1];return Math.abs(dot(e.u,sdir))>.7?'Traufe':'Ortgang'}
+function kantenArt(g,e){if(!g||!(g.a>0))return '';if(g.eavI)return g.eavI.includes(e.i)?'Traufe':'Ortgang';/* frei */if(g.typ==='walm')return 'Traufe';const sdir=g.X!==false?[1,0]:[0,1];return Math.abs(dot(e.u,sdir))>.7?'Traufe':'Ortgang'}
 const richt=n=>{const a=Math.atan2(n[1],n[0])*180/Math.PI;return a>=-45&&a<45?'Ost':a>=45&&a<135?'Nord':a>=-135&&a<-45?'Süd':'West'};
 
 /* ================= konvexe Zerlegung und Schneiden ================= */
@@ -102,6 +102,10 @@ function build(r,top,orig){const base=baseEdges(top.id);if(!base)return undefine
   let aw=.36;const Aw=C.M.walls.filter(w=>w.lv===top.id&&isAW(w));if(Aw.length)aw=Math.max(...Aw.map(w=>(C.infC.get(w.id)||C.info(w)).T));
   const e=C.extents(top.id)||bb;
   return Object.assign({typ:'flach',zE,zF:z1,zTop:z1,solids,e,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a:0,aw,dv:d,zAt:()=>z1,under:()=>zE},extra)}
+ // mod:dach4 Steildach am schrägen oder unregelmässigen Grundriss (Christian 22.12.2026, Bild 911: Dach zerfiel in Dreiecke):
+ // eigene Dachflächen statt des achsparallelen Kerndachs. Jede Traufkante ist eine Ebene mit der Dachneigung, das Dach ist überall
+ // die tiefste Ebene (bei Traufen, die nicht parallel sind, steigt der First). Geschlossen, folgt den Wänden.
+ if(steep(r)&&!roofE.every(e=>Math.abs(e.u[0])<1e-6||Math.abs(e.u[1])<1e-6)){const f=frei(r,top,base,roofE,P,bb);if(f)return Object.assign(f,extra,{d4f:1})}
  // Steildach: Grundform mit grösstem Vorsprung rechnen lassen, dann am Umriss abschneiden
  const vmax=Math.max(0,...V),v0=r.vor;let g;r.vor=vmax;try{g=orig?orig():undefined;if(g===undefined){INNER=true;try{g=C.roofGeo()}finally{INNER=false}}}finally{r.vor=v0}
  if(!g||!g.solids)return g;const ol=[],solids=[];let cutAny=false;const isRect=P.length===4&&roofE.every(e=>Math.abs(e.u[0])<1e-6||Math.abs(e.u[1])<1e-6);
@@ -114,6 +118,46 @@ function build(r,top,orig){const base=baseEdges(top.id);if(!base)return undefine
    if(S.dach&&!S.lay){const P3=c.map(p=>[p[0],p[1],zf(p[0],p[1])]);ol.push({ring:P3,dz})}}}
  const out=Object.assign({},g,extra,{solids});if(cutAny){out.d4ol=ol.filter(o=>o.ring);out.outl=[]}return out}
 {const orig=STX.roof;STX.roof=()=>INNER?(orig?orig():undefined):geo(orig)}
+
+/* ================= Steildach frei (schräger/unregelmässiger Grundriss) ================= */
+const DEG=Math.PI/180;
+function clipF(P,f){const out=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],fa=f(A),fb=f(B);if(fa>=-1e-9)out.push(A);if((fa>=-1e-9)!==(fb>=-1e-9)){const t=fa/(fa-fb);out.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}
+ return out.filter((p,i,a)=>len(sub(p,a[(i+1)%a.length]))>1e-7)}
+// Traufkanten: Walm alle; Sattel die Kanten etwa parallel zur längsten Kante (First quer: «first» = y); Pult die längste davon auf einer Seite
+function traufen(r,base){const L=base.map(e=>len(sub(e.b,e.a)));let i0=0;L.forEach((l,i)=>{if(l>L[i0]+1e-9)i0=i});let u0=base[i0].u;if(r.first==='y')u0=[-u0[1],u0[0]];
+ if(r.typ==='walm')return base.map((e,i)=>i);const c=base.map((e,i)=>i).filter(i=>L[i]>.3&&Math.abs(dot(base[i].u,u0))>Math.cos(35*DEG));if(!c.length)return[i0];
+ if(r.typ==='pult'){const q=[-u0[1],u0[0]],want=r.hoch===-1?1:-1;let c2=c.filter(i=>Math.sign(dot(base[i].n,q))===want);if(!c2.length)c2=c;return[c2.reduce((b,i)=>L[i]>L[b]?i:b,c2[0])]}
+ return c}
+function frei(r,top,base,roofE,P,bb){const M=C.M,FA=C.FA,WT=C.WT,d=+r.dicke||.41,SH=.16;let ins=.17,aw=.36;
+ const Aw=M.walls.filter(w=>w.lv===top.id&&WT[w.type]&&WT[w.type].layers.some(l=>l[0]==='daemm'));const Ts=Aw.map(w=>(C.infC.get(w.id)||C.info(w)).T);if(Ts.length)aw=Math.max(...Ts);
+ if(Aw.length){const ly=WT[Aw[0].type].layers,ci=ly.findIndex(l=>l[0]==='mauer'||l[0]==='beton');ins=ly.slice(ci+1).reduce((s,l)=>s+l[1],0)}
+ const a=Math.max(5,Math.min(60,+r.neig||35))*DEG,tg=Math.tan(a),dv=d/Math.cos(a),sTop=top.z+top.h-FA,zE=sTop+SH-tg*ins+(+r.knie||0),zb=top.z+top.h;
+ const warn=[];if(r.dg)warn.push('Dachgeschoss unter dem Dach: am schrägen Grundriss noch nicht, das Dach sitzt auf dem obersten Geschoss.');
+ if((r.gb||[]).length)warn.push('Gauben: am schrägen Grundriss noch nicht dargestellt.');
+ let Pc=area(P)<0?P.slice().reverse():P.slice();
+ if(!convex(Pc)){const n={sattel:'Satteldach',walm:'Walmdach',pult:'Pultdach'}[r.typ];
+  return{fail:1,typ:r.typ,warn:[`${n} auf diesem Grundriss (schräg und mit einspringender Ecke) nicht möglich. Vorschlag: Flachdach, oder Grundriss in rechteckige Teile mit je eigenem Dach teilen.`],solids:[],e:C.extents(top.id)||bb,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a,tg,dv,aw,zE,zF:zE,zTop:zE,sTop,ins,zAt:()=>zE,under:()=>zE}}
+ const eav=traufen(r,base),pl=eav.map(i=>{const e=base[i];return{i,A:zE+tg*dot(e.a,e.n),Bx:-tg*e.n[0],By:-tg*e.n[1]}}),zP=(k,q)=>k.A+k.Bx*q[0]+k.By*q[1];
+ const zU=q=>Math.min(...pl.map(k=>zP(k,q)));
+ // Dachflächen: Bereich, in dem die Ebene die tiefste ist
+ const faces=[];for(const k of pl){let R0=Pc;for(const j of pl){if(j===k)continue;R0=clipF(R0,q=>zP(j,q)-zP(k,q));if(R0.length<3)break}if(R0.length>=3&&Math.abs(area(R0))>1e-4)faces.push({k,ring:R0})}
+ if(!faces.length)return null;const solids=[],ol=[];let zF=-1e9;
+ for(const {k,ring} of faces){let bot2=ring.slice();if(area(bot2)>0)bot2.reverse();const P3=bot2.map(q=>[q[0],q[1],zP(k,q)]);ol.push({ring:P3,dz:dv});for(const q of P3)zF=Math.max(zF,q[2]+dv);
+  for(const q of asQuads(bot2)){const bot=q.map(p=>[p[0],p[1],zP(k,p)]);solids.push({mat:'daemm',dach:1,ns:1,bot,top:bot.map(p=>[p[0],p[1],p[2]+dv])});
+   let off=0;for(const [m,t] of C.RAUF||[]){const tt=t||Math.max(.08,d-.17),o1=off+tt/Math.cos(a);solids.push({mat:m,lay:1,bot:bot.map(p=>[p[0],p[1],p[2]+off]),top:bot.map(p=>[p[0],p[1],p[2]+o1])});off=o1}}}
+ // Wand über der obersten Decke bis unter das Dach (Kniestock, Giebel), je Fassade an den Knicken der Dachunterseite geteilt
+ for(const e of base){const ab=sub(e.b,e.a),ts=[0,1];for(let x=0;x<pl.length;x++)for(let y=x+1;y<pl.length;y++){const f0=zP(pl[x],e.a)-zP(pl[y],e.a),f1=zP(pl[x],e.b)-zP(pl[y],e.b);if((f0>0)!==(f1>0)&&Math.abs(f0-f1)>1e-9){const t=f0/(f0-f1);if(t>1e-4&&t<1-1e-4)ts.push(t)}}
+  ts.sort((p,q)=>p-q);const inn=mul(e.n,-aw);
+  for(let s=0;s<ts.length-1;s++){if(ts[s+1]-ts[s]<1e-4)continue;const o0=add(e.a,mul(ab,ts[s])),o1=add(e.a,mul(ab,ts[s+1])),q=[o0,o1,add(o1,inn),add(o0,inn)],bot=q.map(p=>[p[0],p[1],zb]),tp=q.map(p=>[p[0],p[1],Math.max(zb+.005,zU(p))]);
+   if(tp.every((p,j)=>p[2]-bot[j][2]<.006))continue;solids.push({mat:'mauer',giebel:1,kn:1,bot,top:tp})}}
+ // Dachrinne an den Traufen (Fallrohre setzt mod/huelle)
+ for(const k of pl){const e=roofE[k.i];if(!e||len(sub(e.b,e.a))<.2)continue;const z=zP(k,mul(add(e.a,e.b),.5))+dv*.4-.12,o=mul(e.n,.16),q=[e.a,e.b,add(e.b,o),add(e.a,o)].map(p=>[p[0],p[1],z]);solids.push({mat:'frame',rinne:1,bot:q,top:q.map(p=>[p[0],p[1],p[2]+.12])})}
+ // First- und Gratlinien für den Grundriss: Kanten, die zwei Dachflächen teilen
+ const ridge=[];for(const {k,ring} of faces)for(let i=0;i<ring.length;i++){const p=ring[i],q=ring[(i+1)%ring.length];if(len(sub(q,p))<.02)continue;
+  if(pl.some(j=>j!==k&&Math.abs(zP(j,p)-zP(k,p))<1e-6&&Math.abs(zP(j,q)-zP(k,q))<1e-6)&&!ridge.some(s=>(len(sub(s[0],q))<1e-6&&len(sub(s[1],p))<1e-6)||(len(sub(s[0],p))<1e-6&&len(sub(s[1],q))<1e-6)))ridge.push([p,q,zP(k,p),zP(k,q)])}
+ const under=(x,y)=>zU([x,y]);
+ return{typ:r.typ,sTop,ins,zE,zF,zTop:zF,solids,e:C.extents(top.id)||bb,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a,tg,dv,aw,ph:r.hoch===-1?-1:1,
+  zAt:(x,y)=>under(x,y)+dv,under,d4ol:ol,outl:[],ridge,eavI:eav,warn}}
 
 // Schnitt/Fassade: Umrisslinie der Dachkörper (Stücke ohne Fugen)
 H.elevPost.push(D=>{const g=D.RG;if(!g||!g.d4)return;const E=D.E,U=p=>(p[0]-E.O[0])*E.u[0]+(p[1]-E.O[1])*E.u[1],Dp=p=>(p[0]-E.O[0])*E.v[0]+(p[1]-E.O[1])*E.v[1];
@@ -171,12 +215,22 @@ H.ctx=H.ctx||[];H.ctx.push((el,id,p)=>{if(id!=='DACH'||!R()||R().typ==='kein')re
  if(i>=0)out.push({t:`Vorsprung Kante ${i+1} (${richt(g.edges[i].n)}) …`,f:()=>ask(`Dachvorsprung Kante ${i+1}`,f2(g.vors[i]),v=>kante(i,v))},{t:`Kante ${i+1} bündig an der Wand`,f:()=>kante(i,0)});
  out.push({t:'Vorsprung alle Kanten …',f:()=>ask('Dachvorsprung alle Kanten',f2(vorAll(R())),alle)});return out});
 
+
+// Grundriss: First- und Gratlinien des freien Steildachs, Hinweis, wenn die Dachform hier nicht geht
+H.planDraw.push(lv=>{if(C.viewMode!=='plan'||!C.M.levels.length||lv!==topLv().id)return'';const g=C.roofGeo();if(!g||!g.d4f)return'';const T=C.T,lw=C.lw,da=`${T(4)} ${T(1)} ${T(.6)} ${T(1)}`,S=p=>C.W2S(p);let o='';
+ for(const [p,q] of g.ridge||[]){const a=S(p),b=S(q);o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#333" stroke-width="${lw(.18)}" stroke-dasharray="${da}" pointer-events="none" data-d4first="1"/>`}
+ let hi=null;for(const s of g.ridge||[])for(const [p,z] of [[s[0],s[2]],[s[1],s[3]]])if(!hi||z>hi.z)hi={p,z};
+ if(hi){const a=S(hi.p);o+=`<text x="${a[0]+T(1.5)}" y="${a[1]-T(1)}" font-size="${T(2)}" font-family="${C.FONT}" fill="#333" pointer-events="none">First +${C.fm(hi.z+g.dv)}</text>`}
+ if(g.warn&&g.warn.length&&g.poly){const c=S(C.labelPt?C.labelPt(g.poly):g.poly[0]);o+=`<text x="${c[0]}" y="${c[1]-T(6)}" text-anchor="middle" font-size="${T(2)}" font-family="${C.FONT}" fill="#c00" pointer-events="none" data-d4warn="1">${esc(g.warn[0])}</text>`}
+ return o});
+let WSIG='';H.refresh.push(()=>{const r=R();if(!r||!steep(r)||!C.M.levels.length)return;const g=C.roofGeo(),w=g&&g.warn&&g.warn.length?g.warn.join(' '):'';if(w&&w!==WSIG)C.say(w);WSIG=w});
 /* ================= Optionen: Kontextleiste links ================= */
 {const st=document.createElement('style');st.textContent='#topt .d4f{display:grid;grid-template-columns:1fr 1fr;gap:4px}#topt .d4f .tpl{margin:0}#topt .d4r{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px}#topt .d4r span{flex:1;min-width:0}#topt .d4r small{color:#6b7280;margin-left:5px}#topt .d4r input{width:52px}#topt .d4r.eig input{border-color:#0a84ff;font-weight:600}';document.head.appendChild(st)}
 const FORMS=[['flach','Flach'],['pult','Pult'],['sattel','Sattel'],['walm','Walm']];
 const cmv=v=>String(Math.round(v*100));
 function optHtml(){const r=R();if(!r)return'';const g=C.roofGeo(),st=steep(r);let h=`<h4>Dachform</h4><div class="d4f">`+FORMS.map(([k,n])=>`<button class="tpl ${r.typ===k?'on':''}" data-d4f="${k}">${n}</button>`).join('')+`<button class="tpl ${r.typ==='kein'?'on':''}" data-d4f="kein">kein Dach</button></div>`;
  if(r.typ==='kein')return h;
+ if(g&&g.warn&&g.warn.length)h+=g.warn.map(w=>`<p class="sub" style="color:#c00" data-d4warn="1">${esc(w)}</p>`).join('')+(g.fail?`<button class="tpl" data-d4f="flach">Flachdach übernehmen</button>`:'');
  h+=`<div class="kzrow">${st?`<label>Neigung <input data-d4i="neig" value="${esc(String(+r.neig||35))}"> °</label>`:''}<label>Vorsprung alle Kanten <input data-d4i="vor" value="${cmv(vorAll(r))}"> cm</label></div>`;
  if(g&&g.d4){if(st&&r.typ!=='walm'){const v=art=>{const vs=g.edges.map((e,i)=>kantenArt(g,e)===art?g.vors[i]:null).filter(x=>x!=null);return vs.length&&vs.every(x=>Math.abs(x-vs[0])<1e-4)?cmv(vs[0]):''};
    h+=`<div class="kzrow"><label>Traufe <input data-d4i="tr" value="${v('Traufe')}"> cm</label><label>Ortgang <input data-d4i="og" value="${v('Ortgang')}"> cm</label></div>`}
