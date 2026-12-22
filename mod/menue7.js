@@ -26,9 +26,9 @@ if(RB){if(RB.groups&&RB.groups.Grundlagen&&!RB.groups.Grundlagen.includes('Büro
   {tab:'Grundlagen',group:'Büro',icon:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',label:'Einstellungen',title:'Angemeldeter Benutzer, Kürzel, Masseinheit',run:()=>{if(C.einstellungen)C.einstellungen();else C.say('Einstellungen sind hier nicht verfügbar.')}}]})}
 
 /* ---------- 2. Listen in der Planliste links ---------- */
-const VOR=['tuer','fenster','raum','fensterpos','plan','az','gf','mw','md','mt'];
+const VOR=['tuer','fenster','raum','az','gf','mat'];// mod:listen8 ohne Doppel: Fensterliste nach Typ in der Fensterliste, keine Planliste, eine Materialliste
 const KURZ={az:'AZ-Liste',gf:'GF-Liste'};
-function listen(){const L=C.listen&&C.listen.LISTS;if(!L)return[];const ks=[...VOR.filter(k=>L[k]),...Object.keys(L).filter(k=>!VOR.includes(k))];
+function listen(){const L=C.listen&&C.listen.LISTS;if(!L)return[];const H8=(C.listen8&&C.listen8.VERSTECKT)||new Set();const ks=[...VOR.filter(k=>L[k]),...Object.keys(L).filter(k=>!VOR.includes(k)&&!H8.has(k))];
  const out=ks.map(k=>({k,n:KURZ[k]||L[k].name,t:L[k].name}));const e=C.M&&C.M.listen&&C.M.listen.eigene||[];for(const x of e)out.push({k:x.id,n:x.name,t:'Eigene Liste: '+x.name});return out}
 const listeOffen=()=>!!$('#lsP');
 H.pb.unshift(({g})=>{const L=listen();// gleich nach «Pläne»

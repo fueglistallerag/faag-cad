@@ -128,4 +128,6 @@ import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Be
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
 import './blatt7.js';// mod:blatt7 Nachweisblätter sauber: nur Gebäude und Flächen, festes Raster, Baugespann Untergrund (Wiese/Belag/Dach)
 import './menue7.js';// mod:menue7 Datei-Menü Neu/Öffnen/Speichern unter/Zuletzt, Büro-Knöpfe im Register Grundlagen, Listen links (aufs Blatt ziehen), kein «Wählen», ein Knopf «Geometer / DTM laden»
+import './listen8.js';// mod:listen8 Listen ohne Doppel (Fenster, Planliste, Material)
+import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt öffnet in der Situation
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

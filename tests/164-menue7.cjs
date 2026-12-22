@@ -66,7 +66,7 @@ ok(a==='zeichner','Rolle zum Ausprobieren per Befehl «rolle zeichner»');
 
 // ---------- 4. Listen links ----------
 a=await ev(()=>[...document.querySelectorAll('#pbtree [data-g="lst"] li')].map(l=>l.textContent));
-ok(['Türliste','Fensterliste','Raumliste','Fensterliste nach Typ','Planliste','AZ-Liste','GF-Liste'].every(n=>a.includes(n))&&a.some(n=>/Material/.test(n)),'Gruppe Listen links: '+a.join(', '));
+ok(['Türliste','Fensterliste','Raumliste','AZ-Liste','GF-Liste','Materialliste'].every(n=>a.includes(n))&&!a.some(n=>/^(Planliste|Fensterliste nach Typ|Materialliste (Wände|Decken|Teile))$/.test(n)),'Gruppe Listen links ohne Doppel (listen8): '+a.join(', '));
 await p.click('#rb [data-rbtab="3"]');await W(150);
 a=await ev(()=>[...document.querySelectorAll('#rb .rbp.on .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()));
 ok(!a.some(t=>/^(Türliste|Fensterliste|Planliste)/.test(t)),'Import/Export ohne Türliste, Fensterliste, Planliste');
@@ -74,9 +74,7 @@ await ev(()=>{for(const o of CAD.M.open)if(o.kind==='fenster')o.nr='';CAD.commit
 await p.click('#pbtree [data-pb="lst:fenster"]');await p.waitForSelector('#lsP',{state:'visible'});
 a=await ev(()=>({sel:document.querySelector('#lsP [data-lssel]').value,nr:CAD.M.open.filter(o=>o.kind==='fenster').every(o=>o.nr),on:!!document.querySelector('#pbtree [data-pb="lst:fenster"].on')}));
 ok(a.sel==='fenster'&&a.nr&&a.on,'Fensterliste öffnet, Fensternummern automatisch, Eintrag links markiert');
-await p.click('#pbtree [data-pb="lst:plan"]');await W(200);
-ok(await ev(()=>document.querySelector('#lsP [data-lssel]').value==='plan'),'Planliste öffnet');
-await p.click('#lsP [data-m7="pa"]');await W(250);ok(await p.isVisible('#paList'),'Planliste: «Ausgabe, Freigabe …» (PDF, Druck, ZIP) aus der Liste');
+await p.click('#pbtree [data-pb="pal:liste"]');await W(250);ok(await p.isVisible('#paList'),'Pläne › «Pläne ausgeben …» (PDF, Druck, ZIP, Freigabe)');
 await ev(()=>{const o=document.querySelector('#paList');if(o)o.style.display='none';CAD.listen.schliessen()});
 // aufs Planblatt ziehen
 await p.click('#pbtree [data-pb="p+:"]');await p.waitForFunction(()=>CAD.viewMode==='layout');await W(300);
