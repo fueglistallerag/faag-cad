@@ -75,6 +75,7 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
   kein Knopf «Wählen» (Esc oder aktives Werkzeug nochmals anklicken; Tests: `p.waehlen()` aus tests/hilfe.cjs); ein Knopf «Geometer / DTM laden» (`C.menue7.route(file)`).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
+Kameraansicht innen (mod/kamera.js, 22.12.2026): `C.M.kameras` (keine Bauteilart, gilt für alle Varianten), `C.kamera.an` = offene Kamera oder null. Sie bestimmt jedes Bild Blick und Ausschnitt (`stellen`, `rahmen`), Sonne (render.js liest Datum/Uhrzeit über `LI()`) und Belichtung; wer `C.cam` selbst bewegen will, ruft zuerst `C.kamera.zu()`. Felder stehen im Fenster «Visualisierung» (`felder()`/`eingabe()`). Test 177.
 Umgebung und Bilder (22.12.2026): `C.umwelt` (mod/umwelt3d.js, swissBUILDINGS3D + swissALTI3D + SWISSIMAGE im Umkreis 200 m, `deckt(poly)`, `hoehe([E,N])`), `C.vis` (mod/viz8.js, `aufnahme()` = Bild + Karte Wand/Öffnung/Dach/Nachbar, `durchgang(cam,W,H,art)`, `pruefen(blob,karte)` über mod/vizpruef.js), `C.fotoab` (mod/fotoab.js, eigenes Foto: EXIF, Ausgleichung an Hausecken, Montage). Google Maps/Street View nicht als Quelle nehmen (Nutzungsbedingungen 3.2.3).
 
 Visualisierung/Foto (mod/render.js): `C.render.panel('viz'|'foto'|'sonne'|'')`, `C.render.sun()`, `C.render.savePic()`. Studie (mod/studie.js): `C.M.studie` (Volumen `{id,c,b,t,rot,h,gh,dach,dn}`), `C.studie.analyse(v)`.

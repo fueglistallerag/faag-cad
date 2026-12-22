@@ -16,7 +16,10 @@ const KM={};for(const [k,c] of Object.entries(KAT)){KM[k]=new T.MeshBasicMateria
 const NM=new T.MeshNormalMaterial({side:T.DoubleSide,flatShading:true}),TIEF=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide,fog:false}),WEISS=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,fog:false,toneMapped:false}),
  SCHAT=new T.ShadowMaterial({opacity:.5,side:T.DoubleSide,fog:false,toneMapped:false});
 const wurzel=o=>{while(o.parent&&o.parent!==C.scene)o=o.parent;return o};
-function katVon(o,eigen){if(o.name==='umw-wand'||o.name==='nachbargebaeude'||o.userData.nb!=null)return'nwand';if(o.name==='umw-dach')return'ndach';if(!eigen)return'rest';
+function katVon(o,eigen){
+ // mod:kamera im Raum gibt es nur Wand, Decke, Öffnung und Rahmen; Möbel, Böden und Treppen sind keine Wand
+ if(C.kamera&&C.kamera.an&&(o.userData.sym2d||['floor','tile','stair','holz','slab','roof'].some(k=>C.vmC.get(k)===(o.userData.std||o.material))))return'rest';
+ if(o.name==='umw-wand'||o.name==='nachbargebaeude'||o.userData.nb!=null)return'nwand';if(o.name==='umw-dach')return'ndach';if(!eigen)return'rest';
  const m=o.userData.std||o.material;for(const [k,n] of[['glass','oeff'],['door','oeff'],['frame','rahmen'],['dach','dach'],['ziegel','dach'],['roof','dach'],['slab','rahmen'],['kamin','rahmen']])if(C.vmC.get(k)===m)return n;
  if(m&&(m.transparent||m.transmission>0))return'oeff';const c=m&&m.color;if(c&&!m.map&&.3*c.r+.59*c.g+.11*c.b<.12)return'rahmen';return'wand'}
 // Bild in der Grösse W×H mit der Kamera cam; art siehe oben. Läuft in einem Zug, die Ansicht am Bildschirm merkt nichts davon.
@@ -54,16 +57,18 @@ function vorgabe(K){const c=document.createElement('canvas');c.width=K.W;c.heigh
 const png=c=>new Promise(q=>c.toBlob(q,'image/png'));
 // Die aktuelle 3D-Ansicht, wie sie dasteht, ohne Auswahlfarben, Grenz- und Hilfslinien
 async function aufnahme(lang=1536){if(!C.viz)await C.setViz(true);if(C.sel||(C.hl&&C.hl.size)){C.hl&&C.hl.clear();C.sel=null;C.refresh(true)}
- const cam=C.cam,[W,H2]=masse(cam.aspect,lang),P=cam.projectionMatrix,alt=P.clone();P.elements[0]=P.elements[5]*H2/W;cam.projectionMatrixInverse.copy(P).invert();
+ const cam=C.cam,K0=C.kamera&&C.kamera.an,[W,H2]=masse(K0?C.kamera.formV(K0):cam.aspect,lang),P=cam.projectionMatrix,alt=P.clone();
+ if(K0){/* nur der Ausschnitt im Rahmen */const R=C.kamera.rahmen(K0),my=1-2*(R.y+R.h/2)/R.H;P.elements[0]*=R.W/R.w;P.elements[8]=0;P.elements[5]*=R.H/R.h;P.elements[9]=(P.elements[9]+my)*R.H/R.h}else P.elements[0]=P.elements[5]*H2/W;cam.projectionMatrixInverse.copy(P).invert();
+ const st=V.still;V.still=true;// zwischen den Durchgängen nicht zurückstellen, sonst hätten Bild und Karte nicht denselben Ausschnitt
  try{const bild=durchgang(cam,W,H2,'ansicht'),K=karte(cam,W,H2,{});K.ref=daten(bild);return{bild,karte:K,blob:await png(bild),vorgabe:await png(vorgabe(K))}}
- finally{P.copy(alt);cam.projectionMatrixInverse.copy(P).invert()}}
+ finally{P.copy(alt);cam.projectionMatrixInverse.copy(P).invert();V.still=st;if(!st)zurueck()}}
 // KI-Bild gegen die Karte prüfen. anders: Seitenverhältnis verändert, dann ist kein Vergleich möglich
 async function pruefen(blob,K){const b=await createImageBitmap(blob);if(Math.abs(b.width/b.height/(K.W/K.H)-1)>.02)return{anders:true};const c=document.createElement('canvas');c.width=K.W;c.height=K.H;c.getContext('2d').drawImage(b,0,0,K.W,K.H);
  const e=vergleichen(daten(c),K.kat,K.seite,K.W,K.H,K.ref);e.W=K.W;e.H=K.H;e.text=satzDe(e);return e}
 
 /* ---------- Kopf des Fensters (mod/render.js ruft C.vis.kopf in ui()) ---------- */
-function kopf(){const s=(k,v,on,n,t)=>`<button class="ib${on?' on':''}" data-rd="${k}:${v}" title="${t}" style="flex:1">${n}</button>`;
- return`<div class="r"><label>Blick</label>${s('blick','3d',true,'3D-Ansicht','Bild aus der jetzigen Blickrichtung')}${s('blick','foto',false,'Eigenes Foto …','Foto vom Bauplatz: das Haus wird genau an seinen Platz gesetzt, die Nachbarhäuser bleiben das Foto')}</div>
+function kopf(){const KA=C.kamera&&C.kamera.an,s=(k,v,on,n,t)=>`<button class="ib${on?' on':''}" data-rd="${k}:${v}" title="${t}" style="flex:1">${n}</button>`;
+ return`${KA?'':`<div class="r"><label>Blick</label>${s('blick','3d',true,'3D-Ansicht','Bild aus der jetzigen Blickrichtung')}${s('blick','foto',false,'Eigenes Foto …','Foto vom Bauplatz: das Haus wird genau an seinen Platz gesetzt, die Nachbarhäuser bleiben das Foto')}</div>`}
  <div class="r"><label>Bild</label>${s('art','exakt',V.art==='exakt','Exakt (Modell)','Zeigt genau das Modell, nichts erfunden, kostenlos')}${s('art','ki',V.art==='ki','Stimmung (KI)','Stimmungsbild: die KI des Büros malt die Ansicht aus; kostet je Bild etwas')}</div>
- <div style="color:#555;margin:2px 0 4px">${V.art==='exakt'?'Genau das Modell, nichts dazu erfunden. Kostenlos.':'Für Kunden, nicht als Nachweis. Fenster, Türen und Dach werden danach mit dem Modell verglichen.'}</div>`}
+ <div style="color:#555;margin:2px 0 4px">${V.art==='exakt'?'Genau das Modell, nichts dazu erfunden. Kostenlos.':'Für Kunden, nicht als Nachweis. '+(KA?'Raum, Fenster und Möbel bleiben wie gezeichnet, die Fenster und Türen werden danach mit dem Modell verglichen.':'Fenster, Türen und Dach werden danach mit dem Modell verglichen.')}</div>`}
 C.vis={V,durchgang,zurueck,karte,vorgabe,aufnahme,pruefen,masse,form,kopf,daten,png,vergleichen,satzDe};

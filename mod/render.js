@@ -10,7 +10,8 @@ const R={pt:null,mod:null,on:false,stop:false,busy:false,dirty:true,camKey:'',pr
 const $=s=>document.querySelector(s);
 const cfg=()=>{const M=C.M;if(!M.render)M.render={};const r=M.render;
  if(!r.datum)r.datum='06-21';if(r.std==null)r.std=15;if(!r.ort)r.ort='aarau';if(r.nord==null)r.nord=0;if(!r.views)r.views=[];if(!r.res)r.res='screen';if(!r.q)r.q='normal';return r};
-const save=()=>{try{localStorage.setItem('bzcad-proto-v4',JSON.stringify(C.M,function(k,v){return this===C.M&&C.KINDS.includes(k)?undefined:v}))}catch(e){}};
+const KA=()=>C.kamera&&C.kamera.an,LI=()=>KA()||cfg();// mod:kamera offene Kameraansicht: Datum und Uhrzeit gehören ihr
+const save=()=>{if(KA()){C.kamera.merken();return}try{localStorage.setItem('bzcad-proto-v4',JSON.stringify(C.M,function(k,v){return this===C.M&&C.KINDS.includes(k)?undefined:v}))}catch(e){}};
 
 /* ---------- Sonnenstand (vereinfachte NOAA-Formel, genügt für Schattenstudien) ---------- */
 function lastSun(y,m){const d=new Date(Date.UTC(y,m+1,0));return d.getUTCDate()-d.getUTCDay()}
@@ -27,7 +28,7 @@ function sunPos(ms,lat,lon){const rad=Math.PI/180,d=ms/864e5+2440587.5-2451545;
  return {az:(az/rad+360)%360,alt:alt/rad}}
 // Ort und Norden aus der Lage des Projekts (mod:viz8), nur ohne Lage aus der Liste
 function lageOrt(){try{const g=C.GEL&&C.GEL.G();if(!g||!g.o||!isFinite(g.o[0]))return null;const w=C.geo.wgs(g.o[0],g.o[1]);return{lat:w[0],lon:w[1],rot:+g.rot||0}}catch(e){return null}}
-function sunNow(){const r=cfg(),o=ORTE[r.ort]||ORTE.aarau,{ms,off}=utcOf(r),L=lageOrt(),s=sunPos(ms,L?L.lat:o[1],L?L.lon:o[2]);
+function sunNow(){const r=cfg(),o=ORTE[r.ort]||ORTE.aarau,{ms,off}=utcOf(LI()),L=lageOrt(),s=sunPos(ms,L?L.lat:o[1],L?L.lon:o[2]);
  const a=(s.az+(L?L.rot:+r.nord||0))*Math.PI/180,h=s.alt*Math.PI/180;
  // Modell: x Ost, y Nord (bei Nordrichtung 0°); three: (x, z, -y)
  return {...s,off,dir:new THREE.Vector3(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h)).normalize()}}
@@ -94,7 +95,7 @@ function canPT(){const r=C.renderer;try{return r.capabilities.isWebGL2!==false&&
 
 /* ---------- Foto ---------- */
 const say=t=>C.say(t);
-async function fotoStart(){if(R.on||R.loading)return;const r=cfg();
+async function fotoStart(){if(R.on||R.loading)return;if(KA())return;const r=cfg();
  if(C.viewMode!=='d3'&&C.viewMode!=='beide')C.setView('d3');
  if(C.secOn)$('#sec').click();
  if(!C.viz)await C.setViz(true);
@@ -120,12 +121,12 @@ function fallback(why){R.loading=false;C.renderer.toneMappingExposure=.9;if(C.co
  status('Nur Rasterdarstellung: '+why);say('Fotorealistisch geht in diesem Browser nicht: '+why+' Ich zeige die verbesserte Darstellung mit Sonne, Schatten und Materialien. Bild speichern geht trotzdem.')}
 const qN=()=>(QUAL[cfg().q]||QUAL.normal)[1];
 function camKey(){const c=C.cam;return c.matrixWorld.elements.map(v=>v.toFixed(4)).join()+c.projectionMatrix.elements.map(v=>v.toFixed(4)).join()}
-function senk(){if(!cfg().senk)return;const cam=C.cam,t=C.ctl.target,d=new THREE.Vector3().subVectors(t,cam.position),h=Math.hypot(d.x,d.z);if(h<.5)return;
+function senk(){if(!(KA()||cfg()).senk)return;const cam=C.cam,t=C.ctl.target,d=new THREE.Vector3().subVectors(t,cam.position),h=Math.hypot(d.x,d.z);if(h<.5)return;
  cam.lookAt(t.x,cam.position.y,t.z);cam.updateMatrixWorld();cam.updateProjectionMatrix();
- const s=(d.y/h)/Math.tan(cam.fov*Math.PI/360);cam.projectionMatrix.elements[9]=Math.max(-1.6,Math.min(1.6,s));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
+ const s=(d.y/h)/Math.tan(cam.fov*Math.PI/360);cam.projectionMatrix.elements[9]+=Math.max(-1.6,Math.min(1.6,s));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
 function frame(){
  if(R.sunOn&&!R.on)applySun();
- senk();if(cfg().senk||R.eye){const g=C.ground.position.y+.4;if(C.cam.position.y<g)C.cam.position.y=g}
+ senk();if((cfg().senk||R.eye)&&!KA()){const g=C.ground.position.y+.4;if(C.cam.position.y<g)C.cam.position.y=g}
  if(!R.on)return false;if(R.busy)return true;
  const pt=R.pt;if(R.dirty){R.dirty=false;try{prepScene();C.cam.updateMatrixWorld();pt.setScene(C.scene,C.cam)}catch(e){fotoEnd(true);fallback('Fehler beim Aufbau ('+(e.message||e)+').');return false}R.camKey=camKey()}
  const k=camKey();if(k!==R.camKey){R.camKey=k;pt.updateCamera();R.t0=performance.now();if(R.stop)return false}
@@ -137,14 +138,14 @@ function frame(){
  status(`Foto: ${Math.floor(pt.samples)} von ${qN()} Durchgängen · ${((performance.now()-R.t0)/1000).toFixed(0)} s`,pt.samples/qN());return true}
 let lastS=0;function status(t,f){const n=performance.now();if(f!=null&&f<1&&n-lastS<250)return;lastS=n;const s=$('#rd_st');if(s)s.textContent=t;const b=$('#rd_bar');if(b)b.style.width=Math.round(Math.min(1,f||0)*100)+'%'}
 const raf=()=>new Promise(r=>setTimeout(r,0));
-async function savePic(){const r=cfg(),rz=RES[r.res]||RES.screen,rd=C.renderer,nm=(C.M.name||'Projekt').replace(/[^\wäöüÄÖÜ -]/g,'')+(R.on?'_foto':'_visualisierung');let bl;
+async function savePic(){const r=cfg(),rz=KA()&&!(RES[r.res]||RES.screen)[1]?RES.hd:RES[r.res]||RES.screen,rd=C.renderer,nm=((C.M.name||'Projekt')+(KA()?'_'+KA().n:'')).replace(/[^\wäöüÄÖÜ -]/g,'')+(R.on?'_foto':'_visualisierung');let bl;
  if(R.on&&rz[1])bl=await hiPT(rz);
  else if(!R.on&&rz[1])bl=await hiRaster(rz);
  else{if(!R.on){if(C.composer)C.composer.render();else rd.render(C.scene,C.cam)}bl=await new Promise(q=>rd.domElement.toBlob(q,'image/png'))}
- if(bl&&await C.dl(nm+'.png',bl,'image/png'))say('Bild gespeichert'+(rz[1]?' ('+rz[0]+')':'')+'.');else say('Bild konnte nicht gespeichert werden.')}
-function dims(rz){const s=C.renderer.getSize(new THREE.Vector2());return [rz[1],rz[2]||Math.round(rz[1]*s.y/s.x)]}
+ if(bl&&await C.dl(nm+'.png',bl,'image/png'))say('Bild gespeichert'+(rz[1]?' ('+(KA()?dims(rz).join(' × '):rz[0])+')':'')+'.');else say('Bild konnte nicht gespeichert werden.')}
+function dims(rz){if(KA()){const a=C.kamera.formV(KA()),l=rz[1];return a>=1?[l,Math.round(l/a)]:[Math.round(l*a),l]}const s=C.renderer.getSize(new THREE.Vector2());return [rz[1],rz[2]||Math.round(rz[1]*s.y/s.x)]}
 async function withSize(rz,fn){const rd=C.renderer,pr=rd.getPixelRatio(),[W,H]=dims(rz),cam=C.cam,asp=cam.aspect;R.busy=true;
- try{rd.setPixelRatio(1);rd.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();senk();return await fn(W,H)}
+ try{rd.setPixelRatio(1);rd.setSize(W,H,false);cam.aspect=W/H;if(KA())C.kamera.stellen(KA(),W/H,true);cam.updateProjectionMatrix();senk();return await fn(W,H)}
  finally{rd.setPixelRatio(pr);cam.aspect=asp;C.size3();cam.updateProjectionMatrix();senk();R.busy=false;if(R.pt){R.pt.updateCamera();R.camKey=camKey()}}}
 function hiRaster(rz){return withSize(rz,async()=>{if(C.composer){C.composer.setSize(...dims(rz));C.composer.render()}else C.renderer.render(C.scene,C.cam);return new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'))})}
 function hiPT(rz){return withSize(rz,async(W,H)=>{const pt=R.pt,N=qN();pt.renderScale=1;pt.updateCamera();
@@ -164,7 +165,7 @@ function saveView(){const r=cfg(),cam=C.cam,t=C.ctl.target,n=($('#rd_vn')&&$('#r
 function useView(i){const v=cfg().views[i];if(!v)return;const cam=C.cam,ctl=C.ctl;R.eye=v.e;ctl.maxPolarAngle=v.e?Math.PI*.6:Math.PI*.495;cam.position.fromArray(v.p);ctl.target.fromArray(v.t);cam.fov=v.f||40;cfg().senk=v.s;cam.updateProjectionMatrix();ctl.update();ui()}
 
 /* ---------- Oberfläche ---------- */
-const css=`#rdp{position:absolute;left:10px;top:48px;z-index:3;background:#fff;border:1px solid var(--rand,#ccd);border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.12);padding:10px 12px;width:330px;font-size:12px;display:none}
+const css=`#rdp{position:absolute;left:10px;top:48px;z-index:3;background:#fff;border:1px solid var(--rand,#ccd);border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.12);padding:10px 12px;width:330px;max-height:calc(100% - 58px);overflow-y:auto;box-sizing:border-box;font-size:12px;display:none}
 #rdp.on{display:block}#rdp h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;align-items:center}#rdp .r{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:5px 0}
 #rdp label{color:#555;min-width:62px}#rdp select,#rdp input[type=number],#rdp input[type=date],#rdp input[type=text]{font:inherit;padding:2px 4px;border:1px solid #ccd;border-radius:4px}
 #rdp .ib.on{background:#1f4e79;color:#fff;border-color:#1f4e79}#rdp .bar{height:6px;background:#eef;border-radius:3px;overflow:hidden;margin:4px 0}#rdp .bar i{display:block;height:100%;width:0;background:#4a8bdf}
@@ -172,10 +173,10 @@ const css=`#rdp{position:absolute;left:10px;top:48px;z-index:3;background:#fff;b
 let PNL='';
 function panel(k){PNL=PNL===k&&!R.on?'':k;if(k==='foto')PNL='foto';ui()}
 function hhmm(h){const m=Math.round(h*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
-function sunHtml(){const r=cfg(),s=sunNow();const d=[['03-21','21.3.'],['06-21','21.6.'],['12-21','21.12.']];const y=new Date().getFullYear();
+function sunHtml(){const r=LI(),r0=cfg(),s=sunNow();const d=[['03-21','21.3.'],['06-21','21.6.'],['12-21','21.12.']];const y=new Date().getFullYear();
  return `<div class="r"><label>Datum</label>${d.map(q=>`<button class="ib${r.datum===q[0]?' on':''}" data-rd="dat:${q[0]}">${q[1]}</button>`).join('')}<input type="date" id="rd_dat" value="${y}-${r.datum}"></div>
  <div class="r"><label>Uhrzeit</label><input type="range" id="rd_std" min="5" max="21" step="0.25" value="${r.std}" style="width:120px"><b id="rd_hh">${hhmm(r.std)}</b><button class="ib${R.play?' on':''}" data-rd="play" title="Stundenschritte 6–20 Uhr">${R.play?'Halt':'Ablauf'}</button></div>
- ${lageOrt()?'':`<div class="r"><label>Ort</label><select id="rd_ort">${Object.entries(ORTE).map(([k,o])=>`<option value="${k}"${r.ort===k?' selected':''}>${o[0]}</option>`).join('')}</select><label style="min-width:0">Nord</label><input type="number" id="rd_nord" value="${r.nord}" step="1" style="width:52px" title="Norden gegenüber Plan oben, im Uhrzeigersinn">°</div>`}
+ ${lageOrt()?'':`<div class="r"><label>Ort</label><select id="rd_ort">${Object.entries(ORTE).map(([k,o])=>`<option value="${k}"${r0.ort===k?' selected':''}>${o[0]}</option>`).join('')}</select><label style="min-width:0">Nord</label><input type="number" id="rd_nord" value="${r0.nord}" step="1" style="width:52px" title="Norden gegenüber Plan oben, im Uhrzeigersinn">°</div>`}
  <div class="r" id="rd_sun">${s.alt>0?`Sonne: Richtung ${Math.round(s.az)}°, Höhe ${Math.round(s.alt)}° (${s.off===2?'Sommerzeit':'Winterzeit'})`:'Sonne unter dem Horizont'}</div>`}
 function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_sonne').classList.toggle('on',R.sunOn);
  if(!PNL){p.classList.remove('on');return}p.classList.add('on');
@@ -183,6 +184,8 @@ function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_
  const XH=k=>(C.HOOKS.rdpExtra||[]).map(f=>f(k)||'').join('');// mod:studie Prompt «Wie soll es aussehen?» im Visualisierungs-/Foto-Feld
  /* mod:viz8 ein Fenster: Blick (3D/Foto) und Bild (Exakt/KI) */
  const V=C.vis?C.vis.V:{art:'exakt'},ki=V.art==='ki'&&!R.on;
+ /* mod:kamera dasselbe Fenster, statt Standpunkt und Vogelperspektive die Einstellungen der Kamera */
+ if(KA()){p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${C.vis.kopf()}${C.kamera.felder()}${sunHtml()}${ki?XH('ki'):`<div class="r"><button class="ib" data-rd="png">Bild speichern</button></div><div class="r"><label>Bildgrösse</label><select id="rd_res" title="Auflösung">${Object.entries(RES).filter(([k])=>k!=='screen').map(([k,v])=>`<option value="${k}"${(r.res==='screen'?'hd':r.res)===k?' selected':''}>${v[1]} px</option>`).join('')}</select></div><div id="rd_st"></div>`}`;return}
  p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${C.vis?C.vis.kopf():''}${XH(ki?'ki':PNL)}`+(ki?`<div class="r"><label>Standpunkt</label><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>`:
  `<div class="r"><button class="ib" data-rd="png">Bild speichern</button>${R.on?`<button class="ib" data-rd="stop">${R.stop?'Weiter':'Stopp'}</button><button class="ib" data-rd="aus">Licht beenden</button>`:`<button class="ib" id="rd_licht" data-rd="neu" title="Rechnet Licht, Schatten und Glas wie in echt (dein PC, etwa 1–5 Minuten)">Mit echtem Licht rechnen</button>`}</div>
  <div id="rd_st">${PNL==='foto'&&!R.on?'Bereit.':''}</div>${PNL==='foto'?'<div class="bar"><i id="rd_bar"></i></div>':''}
@@ -194,11 +197,12 @@ function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_
  <div class="vl">${r.views.map((v,i)=>`<button class="ib" data-rd="v:${i}">${C.esc(v.n)}</button><button class="x" data-rd="vx:${i}" title="Löschen">×</button>`).join('')}</div>
  ${sunHtml()}</details>`);
  const dm=$('#rd_mehr');if(dm)dm.ontoggle=()=>{R.vauf=dm.open}}
-function sunChanged(){const r=cfg();if(R.on){R.dirty=true}else{R.sunOn=true;applySun()}const s=$('#rd_sun');if(s){const q=sunNow();s.textContent=q.alt>0?`Sonne: Richtung ${Math.round(q.az)}°, Höhe ${Math.round(q.alt)}° (${q.off===2?'Sommerzeit':'Winterzeit'})`:'Sonne unter dem Horizont'}const h=$('#rd_hh');if(h)h.textContent=hhmm(r.std);save()}
+function sunChanged(){const r=LI();if(R.on){R.dirty=true}else{R.sunOn=true;applySun()}const s=$('#rd_sun');if(s){const q=sunNow();s.textContent=q.alt>0?`Sonne: Richtung ${Math.round(q.az)}°, Höhe ${Math.round(q.alt)}° (${q.off===2?'Sommerzeit':'Winterzeit'})`:'Sonne unter dem Horizont'}const h=$('#rd_hh');if(h)h.textContent=hhmm(r.std);save()}
 function onClick(e){const b=e.target.closest('[data-rd]');if(!b)return;const [k,v]=b.dataset.rd.split(':'),r=cfg();
+ if(k==='zu'&&KA()){if(R.play){clearInterval(R.play);R.play=null}C.kamera.zurueck();return}
  if(k==='zu'){if(PNL==='foto')fotoEnd();else if(PNL!=='viz'/* mod:studie Licht der Visualisierung bleibt */){R.sunOn=false;if(R.play){clearInterval(R.play);R.play=null}sunDefault()}PNL='';ui();return}
- if(k==='dat'){r.datum=v;sunChanged();ui()}
- if(k==='play'){if(R.play){clearInterval(R.play);R.play=null}else{r.std=6;R.play=setInterval(()=>{r.std+=1;if(r.std>20){clearInterval(R.play);R.play=null;r.std=20;ui()}const s=$('#rd_std');if(s)s.value=r.std;sunChanged()},900);sunChanged()}ui()}
+ if(k==='dat'){LI().datum=v;sunChanged();ui()}
+ if(k==='play'){if(R.play){clearInterval(R.play);R.play=null}else{const r=LI();r.std=6;R.play=setInterval(()=>{r.std+=1;if(r.std>20){clearInterval(R.play);R.play=null;r.std=20;ui()}const s=$('#rd_std');if(s)s.value=r.std;sunChanged()},900);sunChanged()}ui()}
  if(k==='stop'){R.stop=!R.stop;ui();status(R.stop?`Angehalten bei ${Math.floor(R.pt?R.pt.samples:0)} Durchgängen`:'Weiter …',R.pt?R.pt.samples/qN():0)}
  if(k==='neu'){fotoStart()}
  if(k==='aus'){fotoEnd();PNL='viz';ui()}
@@ -209,9 +213,9 @@ function onClick(e){const b=e.target.closest('[data-rd]');if(!b)return;const [k,
  if(k==='vsave')saveView();
  if(k==='v')useView(+v);
  if(k==='vx'){r.views.splice(+v,1);save();ui()}}
-function onInput(e){const t=e.target,r=cfg();if(!t.id||!t.id.startsWith('rd_'))return;
- if(t.id==='rd_std'){r.std=+t.value;sunChanged()}
- if(t.id==='rd_dat'&&t.value){r.datum=t.value.slice(5);sunChanged();if(e.type==='change')ui()}
+function onInput(e){const t=e.target,r=cfg();if(KA()&&C.kamera.eingabe(e))return;if(!t.id||!t.id.startsWith('rd_'))return;
+ if(t.id==='rd_std'){LI().std=+t.value;sunChanged()}
+ if(t.id==='rd_dat'&&t.value){LI().datum=t.value.slice(5);sunChanged();if(e.type==='change')ui()}
  if(t.id==='rd_ort'){r.ort=t.value;sunChanged()}
  if(t.id==='rd_nord'){r.nord=+t.value||0;sunChanged()}
  if(t.id==='rd_res'){r.res=t.value;save()}
@@ -232,7 +236,7 @@ C.HOOKS.start.push(()=>{cfg();
 C.HOOKS.build3.push(m=>{const b=new THREE.Box3().setFromObject(m);if(!b.isEmpty())b.getCenter(R.center);if(R.on)R.dirty=true});
 C.HOOKS.frame3.push(frame);
 C.HOOKS.refresh.push(()=>{if(R.on&&C.viewMode!=='d3'&&C.viewMode!=='beide'){fotoEnd(true);PNL='';ui()}});
-C.HOOKS.commands.push(s=>{if(/^(foto|fotorealistisch|rendern?)$/.test(s)){fotoStart();return 'Foto wird gerechnet.'}
+C.HOOKS.commands.push(s=>{if(/^(foto|fotorealistisch|rendern?)$/.test(s)){if(KA())return 'Rechnen mit echtem Licht gibt es nur für Aussenansichten. Innen: «Bild speichern» oder «Stimmung (KI)».';fotoStart();return 'Foto wird gerechnet.'}
  const m=s.match(/^(?:sonne|schatten)\s*(\d{1,2})\.(\d{1,2})\.?\s*(\d{1,2})(?::(\d\d))?/);if(m){const r=cfg();r.datum=String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');r.std=+m[3]+(+m[4]||0)/60;if(C.viewMode!=='d3'&&C.viewMode!=='beide')C.setView('d3');PNL='sonne';R.sunOn=true;sunChanged();ui();return 'Sonne am '+m[1]+'.'+m[2]+'. um '+hhmm(r.std)+'.'}});
 window.__render=R;
-C.render={panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic,cfg,licht(){R.sunOn=true;return applySun()},goView};// mod:studie Zugriff für den Prompt der Visualisierung
+C.render={panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic,cfg,licht(){R.sunOn=true;return applySun()},goView,sonne:sunNow,fotoEnde:()=>fotoEnd(true),beschaeftigt:()=>R.busy,sonneAus(){R.sunOn=false;sunDefault()}};// mod:studie Zugriff für den Prompt der Visualisierung

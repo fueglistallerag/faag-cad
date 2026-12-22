@@ -148,6 +148,7 @@ import './startfragen.js';// mod:startfragen kurze Startfragen beim Projektstart
 import './offenepunkte.js';// mod:offenepunkte Fenster «Offene Punkte» beim Öffnen (Startfragen, EG-Kote, Fehler aus der Prüfung, Notizen zum Plan)
 import './bnoregeln.js';// mod:bnoregeln Gemeinderegeln aus der BNO: Abgrabung am UG je Fassade, Kniestock, Hangabzug, Geschosshöhe; Quelle BAUZENTRO
 import './projektwahl.js';// mod:projektwahl oben Projekt ▾ (Suche) · Variante · Plan; Beispielhaus/Leeres Blatt und Planblatt-Knopf weg
+import './kamera.js';// mod:kamera Kameraansicht innen: zwei Klicks im Grundriss, Ausschnitt, Tageszeit, Helligkeit, Licht im Raum; Bild und KI-Bild im Fenster «Visualisierung»
 window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind
 import './stummel.js';// mod:stummel Wand endet an der Aussenwand statt darüber hinaus (Christian 22.12.2026)
 import './pfeil.js';// mod:pfeil Pfeiltasten im Grundriss, Apparate entlang der Wand (Christian 22.12.2026)
