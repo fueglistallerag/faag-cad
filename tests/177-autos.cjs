@@ -1,0 +1,61 @@
+// Test 177 (mod:autos): aktuelle Automodelle aus Symbol › Fahrzeuge: Draufsicht, Fassade, Schnitt, Situation und 3D aus derselben Form,
+// Masse stimmen, Auto auf dem Terrain bzw. auf dem Garagenboden, Garage zählt sie, Reduktion ab 1:200. BILD=ordner legt Bilder ab.
+const {oeffnen}=require('./hilfe.cjs');
+const ok=(c,m)=>{if(!c){console.log('FEHLER',m);process.exitCode=1}else console.log('ok',m)},nah=(a,b,t=.011)=>Math.abs(a-b)<=t;
+(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1500,height:950}});const ev=(f,a)=>p.evaluate(f,a),W=t=>p.waitForTimeout(t);let fehl=null;
+const S=w=>ev(w=>{const s=CAD.W2S(w),b=CAD.svg.getBoundingClientRect();return[b.left+s[0],b.top+s[1]]},w),bild=n=>process.env.BILD?p.screenshot({path:process.env.BILD+'/'+n+'.png'}):0;
+const view=(cx,cy,s)=>ev(([cx,cy,s])=>{const C=CAD;C.pv.cx=cx;C.pv.cy=cy;C.pv.s=s;C.renderPlan()},[cx,cy,s]);
+try{
+// Haus mit Garage rechts, Terrain fällt nach Süden (y −1: −0.10, y −11: −1.10 → 10 %)
+await ev(()=>{const C=CAD,M=C.M;for(const k of ['walls','rooms','open','stairs'])(M[k]||[]).length=0;(M.symb=M.symb||[]).length=0;C.setLevel('EG');
+ const Wl=P=>{for(let i=0;i<P.length;i++)M.walls.push({id:C.nid('W'),lv:'EG',a:P[i],b:P[(i+1)%P.length],type:'AW36'})};Wl([[0,0],[10,0],[10,9],[0,9]]);Wl([[14,0],[20.4,0],[20.4,7],[14,7]]);
+ const g=C.GEL.G(),r=g.ref;g.tp={urs:[],neu:[],gew:[[-20,-1,r-.1],[40,-1,r-.1],[-20,-11,r-1.1],[40,-11,r-1.1],[-20,20,r-.1],[40,20,r-.1]]};C.commit();C.select(null);C.renderPlan()});
+await W(500);await view(9,-1,38);
+await p.click('[data-t="symbol"]');await W(200);
+const n=await ev(()=>[...document.querySelectorAll('#topt [data-zsym^="fz_"]')].map(b=>b.textContent.trim()));console.log('  Liste',n.join(' | '));
+ok(['Tesla Model Y 1.92×4.79','Audi A5 Avant 1.86×4.83','Mercedes CLA 1.86×4.72','BYD Dolphin Surf 1.72×3.99','Kia EV3 1.85×4.30'].every((x,i)=>n[i]===x),'fünf Modelle zuoberst unter «Fahrzeuge»');
+ok(n.some(x=>/^Personenwagen/.test(x))&&n.some(x=>/^Kleinwagen/.test(x))&&n.some(x=>/^Motorrad/.test(x)),'Personenwagen, Kleinwagen, Motorrad bleiben');
+await p.fill('#topt [data-s3q]','audi');await W(150);
+ok(await ev(()=>{const v=[...document.querySelectorAll('#topt [data-zsym]')].filter(b=>b.style.display!=='none');return v.length===1&&v[0].dataset.zsym==='fz_audi_a5'}),'Suche «audi» findet den Audi');await p.fill('#topt [data-s3q]','');
+const setze=async(k,q)=>{await p.click(`#topt [data-zsym="${k}"]`);await W(120);const s=await S(q);await p.mouse.move(s[0]-12,s[1]-6);await p.keyboard.down('Alt');await p.mouse.move(...s,{steps:3});await p.mouse.click(...s);await p.keyboard.up('Alt');await W(200);return ev(()=>CAD.M.symb[CAD.M.symb.length-1])};
+const T=await setze('fz_tesla_y',[2,-5]);await setze('fz_audi_a5',[5,-5]);await setze('fz_mb_cla',[8,-5]);await setze('fz_byd_ds',[11,-5]);await setze('fz_kia_ev3',[15.8,3.4]);await setze('fz_byd_ds',[18.6,3.4]);
+await p.keyboard.press('Escape');await W(300);
+ok(await ev(()=>CAD.M.symb.length===6),'sechs Autos im Plan gesetzt');
+ok(await ev(()=>{const r=CAD.M.rooms.find(r=>CAD.inPoly([17,3.4],r.poly));return r&&r.name==='Doppelgarage'}),'zwei Modelle in der Garage → «Doppelgarage»');
+// Draufsicht: gezeichnete Breite/Länge = Herstellermass, Spiegel = Breite mit Spiegeln
+const mass=await ev(()=>Object.fromEntries(Object.entries(CAD.autos.MOD).map(([k,m])=>{const d=CAD.autos.draw(k),b=P=>{const x=P.map(q=>q[0]),y=P.map(q=>q[1]);return[Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y)]};return[k,{o:b(d[0][1]),a:b(d.flatMap(q=>q[1])),m}]})));
+ok(Object.values(mass).every(({o,a,m})=>nah(o[0],m.B,.002)&&nah(o[1],m.L,.002)&&nah(a[0],m.BS,.002)),'Draufsicht: Länge, Breite, Breite mit Spiegeln stimmen bei allen Modellen');
+ok(await ev(()=>[...document.querySelectorAll('#svg [data-sym^="fz_"] path')].every(x=>x.getAttribute('stroke')==='#111')),'Autos auch im Umbau schwarz, nie rot');
+await bild('grundriss');
+await p.click('#ssel [data-s="200"]');await W(250);const l200=await ev(id=>document.querySelectorAll('#svg [data-sym="fz_tesla_y"] path').length);await p.click('#ssel [data-s="100"]');await W(250);const l100=await ev(()=>document.querySelectorAll('#svg [data-sym="fz_tesla_y"] path').length);
+ok(l200===3&&l100>10,`1:200 nur Umriss und Scheiben (${l200} Linien), 1:100 ganz (${l100})`);
+// Tesla quer stellen: Seitenansicht in der Südfassade
+await ev(id=>CAD.select(id),T.id);await W(200);ok(await ev(()=>/1\.92 \/ 2\.13 m/.test(document.querySelector('#props [data-auto]').textContent)),'Eigenschaften: Breite ohne / mit Spiegeln, Höhe, Quelle');await p.click('#props [data-za="rot"]');await W(250);
+// Fassade Süd
+const maske=()=>ev(()=>{const D=CAD.elevData(),o={};for(const i of D.items)if(i.fz){const x=o[i.fz]=o[i.fz]||{s:CAD.M.symb.find(e=>e.id===i.fz).s,n:0};x.n++;if(i.u0!==undefined){const z=i.pts.map(q=>q[1]);x.b=i.u1-i.u0;x.z0=Math.min(...z);x.z1=Math.max(...z)}}return Object.values(o)});
+await ev(()=>{CAD.select(null);CAD.M.ans='sued';window.__cad.setView('ansicht')});await W(700);await ev(()=>CAD.renderPlan());
+let F=await maske();console.log('  Fassade Süd',JSON.stringify(F));const te=F.find(x=>x.s==='fz_tesla_y'),au=F.find(x=>x.s==='fz_audi_a5');
+ok(te&&nah(te.b,4.79)&&nah(te.z1-te.z0,1.624),'Tesla quer: Seitenansicht 4.79 lang, 1.62 hoch');
+ok(au&&nah(au.b,1.86)&&au.z1-au.z0>1.46&&au.z1-au.z0<1.95,'Audi längs: Ansicht 1.86 breit (am Hang geneigt)');
+ok(te&&nah(te.z0,-.5,.03),'Auto steht auf dem Terrain an seiner Stelle ('+te.z0.toFixed(2)+')');
+ok(!F.some(x=>x.s==='fz_kia_ev3'),'Auto in der Garage ist in der Fassade verdeckt');
+ok(await ev(()=>document.querySelectorAll('#svg [data-fz]').length>40),'Fassade zeichnet die Autos');
+ok(await ev(()=>!!document.querySelector('#svg [data-fzvor]')),'Hang: unterer Teil der Autos steht vor dem Erdreich');
+await bild('fassade');
+for(const [a,x] of [['ost','ost'],['nord','nord']]){await ev(a=>{CAD.M.ans=a;CAD.renderPlan()},a);await W(200)}
+ok(!(await maske()).length||(await maske()).every(x=>x.s!=='fz_tesla_y'||x.n>0),'Nordfassade rechnet ohne Fehler');
+await ev(()=>{CAD.M.ans='ost';CAD.renderPlan()});F=await maske();ok(F.some(x=>x.s==='fz_byd_ds'&&nah(x.b,3.99,.05)),'Ostfassade: BYD von der Seite 3.99');await bild('fassade-ost');
+// Schnitt durch die Garage
+await ev(()=>{const S=CAD.secGet();S.a=[-3,3.4];S.b=[24,3.4];window.__cad.setView('schnitt')});await W(700);F=await maske();console.log('  Schnitt',JSON.stringify(F));
+const ki=F.find(x=>x.s==='fz_kia_ev3');ok(ki&&nah(ki.b,1.85)&&nah(ki.z0,0,.002)&&nah(ki.z1,1.56),'Schnitt: Kia ganz gezeichnet, steht auf dem Garagenboden ±0.00, Höhe 1.56');
+await bild('schnitt');
+// Situation: nur Autos im Freien
+await ev(()=>CAD.GEL.openSit());await p.waitForFunction(()=>CAD.viewMode==='sit'&&document.querySelector('#svg [data-sauto]'));
+ok(await ev(()=>document.querySelectorAll('#svg [data-sauto]').length)===4,'Situation: vier Autos im Freien, keine unter dem Dach');await bild('situation');
+// 3D: Körper mit denselben Massen
+await ev(()=>window.__cad.setView('d3'));await p.waitForFunction(()=>(CAD.pick||[]).some(m=>m.name==='auto'));
+const b3=await ev(id=>{const o=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const m of CAD.pick.filter(m=>m.name==='auto')){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)if(m.userData.ids[(i/3)|0]===id){const v=[a.getX(i),a.getY(i),a.getZ(i)];v.forEach((x,j)=>{o[j]=Math.min(o[j],x);o[j+3]=Math.max(o[j+3],x)})}}return[o[3]-o[0],o[4]-o[1],o[5]-o[2]]},T.id);
+ok(nah(b3[0],4.79,.02)&&nah(b3[1],1.624,.03)&&nah(b3[2],2.129,.02),'3D-Körper Tesla: '+b3.map(x=>x.toFixed(2)).join(' × '));
+await W(500);await ev(()=>{const C=CAD;C.cam.position.set(-3,5,16);C.ctl.target.set(8,.3,3);C.ctl.update()});await W(800);await bild('3d');
+}catch(e){fehl=e;console.log('FEHLER',e.stack)}
+await zu();if(fehl||process.exitCode)errs.push('Test 177 rot');console.log('errs',errs)})();

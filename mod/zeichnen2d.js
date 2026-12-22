@@ -113,7 +113,7 @@ function geoS(e){const S=SYM[e.s];if(!S)return{L:[],T:[]};const [w,d]=symSize(e)
 
 /* ---------- mod:symbole – Farbe nach Phase, Fang, Ausrichten an der Wand, Griffe ---------- */
 // Neu rot, Abbruch gelb gestrichelt, Bestand schwarz (wie Wände im Umbau). Rot auch ohne Bestandswände, sobald Umbau gewählt oder ein Symbol Bestand ist.
-function symCol(e,isS){if(isS)return'#0a84ff';const pv=C.M.pv;if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
+function symCol(e,isS){if(isS)return'#0a84ff';if(!e.ab&&C.autos&&C.autos.ist(e.s))return'#111';/* mod:autos Auto ist kein Bauteil, auch im Umbau nie rot */const pv=C.M.pv;if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
  if(pv!=='umbau')return'#111';/* mod:phasen2 rot nur im Umbau eines Projekts mit Bestand, nie im Neubau/Neuzustand */return(e.ph||'n')==='n'&&umbP()?'#e10600':'#111'}
 const umbP=()=>C.hasB()||(C.M[KS]||[]).some(x=>x.ph==='b');// mod:phasen2 Projekt hat Bestand = Umbau
 const DEGR=Math.PI/180,dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];

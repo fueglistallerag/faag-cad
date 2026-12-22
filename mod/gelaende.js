@@ -279,6 +279,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  const UM=umriss();if(UM&&UM.length){const d=UM.map(pg=>[pg[0]].map(R=>'M'+R.map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('')).join('');o+=`<path d="${d}" fill="#bdbdbd" stroke="#e10600" stroke-width="${LW(.35)}" stroke-linejoin="miter" data-sgeb="1" data-umriss="1" style="cursor:move"/>`;/* Christian 22.12.2026: Neubau grau mit roter Aussenkante, keine Innenräume, Attika gestrichelt */
   const AT=attikaUmriss();if(AT){const da=AT.map(pg=>'M'+pg[0].map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('');o+=`<path data-attika="1" d="${da}" fill="none" stroke="#e10600" stroke-width="${LW(.25)}" stroke-dasharray="${Tm(1.5)} ${Tm(.8)}" pointer-events="none"/>`}}
  else{const pcs=footPieces();if(pcs.length){o+=`<g stroke="#e10600" stroke-width="${LW(.35)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#bdbdbd" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}}
+ for(const f of C.HOOKS.sitUeber||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';// mod:autos Autos im Freien über Terrain und Zufahrt
  // Grenzabstände
  if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
  // Höhenpunkte
@@ -300,7 +301,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
 /* ---------- Schnitt und Fassade: Terrainlinien, Höhen nach IVHB, Koten ---------- */
 const evKey=()=>C.viewMode==='schnitt'?'s':'a:'+(C.M.ans||'sued');
 function evGeo(D){const E=D.E,U=q=>dot(sub(q,E.O),E.u);let d0=0;if(!E.cut){const ds=D.items.filter(i=>i.t==='f').map(i=>i.d);d0=ds.length?Math.min(...ds):60}
- let u0=1e9,u1=-1e9,b0=1e9,b1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0===undefined)return;u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1);if(i.z0!==undefined&&i.z0<0.3&&i.z1>-0.6){b0=Math.min(b0,i.u0);b1=Math.max(b1,i.u1)}});
+ let u0=1e9,u1=-1e9,b0=1e9,b1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0===undefined)return;u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1);if(!i.fz/* mod:autos: Auto ist kein Gebäude */&&i.z0!==undefined&&i.z0<0.3&&i.z1>-0.6){b0=Math.min(b0,i.u0);b1=Math.max(b1,i.u1)}});
  if(b0>b1){b0=u0;b1=u1}const P=u=>add(add(E.O,mul(E.u,u)),mul(E.v,d0));return{E,U,P,u0,u1,b0,b1}}
 function prof(kind,Q,a,b){const st=Math.max(.1,(b-a)/240),out=[];for(let u=a;u<=b+1e-6;u+=st)out.push([u,hAt(kind,Q.P(u))-G().ref]);return out}
 const PZ=ps=>ps.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
