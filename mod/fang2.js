@@ -133,14 +133,14 @@ function spiegel(axDeg){const ids=selIds();if(!ids.length)return 'Zuerst Bauteil
  return r.replace(/\.$/,'')+' an der Mitte ('+(axDeg===90?'senkrechte':'waagrechte')+' Achse).'+(n?' Anschlüsse wieder geschlossen ('+n+').':'')}
 // Knöpfe im Feld «Bearbeiten» (mod/fang.js) übernehmen: sofort statt Punkt klicken
 function fxbarUmbau(){const b=document.getElementById('fxbar');if(!b||b.dataset.f2)return;b.dataset.f2='1';
- const d=b.querySelector('[data-fx="dreh"]');if(d){d.title='Dreht sofort um die Mitte (Winkel rechts, Enter dreht auch)';
+ const d=b.querySelector('[data-fx="dreh"]');if(d){d.title='Drehen mit der Maus: rastet bei 45°/90° und parallel zu Wänden und Parzelle, Winkel tippen + Enter (Enter im Winkelfeld dreht sofort)';
   const w=b.querySelector('#fx_w');if(w){const row=w.parentElement;row.insertAdjacentHTML('beforeend',`<button class="ib" data-f2fx="drehpkt" title="Drehpunkt im Plan klicken (rastet an Ecken und Wandfluchten)" style="margin:0;flex:none">Drehpunkt …</button>`)}}
  const s=b.querySelector('[data-fx="spiegeln"]');if(s){s.title='Spiegelt sofort an der Mitte (senkrechte Achse)';s.parentElement.insertAdjacentHTML('beforeend',`<button class="ib" data-f2fx="spw" title="an der waagrechten Achse durch die Mitte" style="margin:0;flex:none">↕</button><button class="ib" data-f2fx="spa" title="Achse aus zwei Punkten klicken" style="margin:0;flex:none">Achse …</button>`)}
  const p=b.querySelector('p.sub:last-child');if(p)p.textContent='Drehen/Spiegeln wirken sofort an der Mitte; Wände schliessen danach wieder an. Winkel tippen + Enter dreht. Andere Knöpfe: dann im Plan klicken, Esc bricht ab.'}
 H.refresh.push(()=>{fxbarUmbau();verbBox()});
 H.start.push(()=>{const P=document.getElementById('props');
- P.addEventListener('click',e=>{const t=e.target.closest('[data-fx="dreh"],[data-fx="spiegeln"],[data-f2fx]');if(!t)return;
-  if(t.dataset.fx==='dreh'){e.stopImmediatePropagation();e.preventDefault();const v=C.numv((document.getElementById('fx_w')||{}).value||'90');C.say(dreh(isNaN(v)?90:v));return}
+ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-fx="dreh"],[data-fx="spiegeln"],[data-f2fx]');if(!t||!t.closest('#props,#fxbar'))return;/* Minileiste #fxbar liegt ausserhalb von #props */
+  if(t.dataset.fx==='dreh'){e.stopImmediatePropagation();e.preventDefault();/* Christian 22.12.2026: Symbol startet freies Drehen mit der Maus (Enter im Winkelfeld dreht wie bisher sofort) */const ids=selIds();if(!ids.length){C.say('Zuerst etwas wählen.');return}C.kontext.startRot(ids,{auto:true});setTimeout(()=>{const a=document.activeElement;if(a&&a.blur&&a.closest&&a.closest('#props,#fxbar'))a.blur()},0);return}
   if(t.dataset.fx==='spiegeln'){e.stopImmediatePropagation();e.preventDefault();C.say(spiegel(90));return}
   const k=t.dataset.f2fx;
   if(k==='drehpkt'){C.fang.fxStart('dreh');DPKT=selIds();C.say('Drehpunkt anklicken – rastet an Ecken und Wandfluchten. Esc bricht ab.');return}

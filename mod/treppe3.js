@@ -110,8 +110,11 @@ function rtSnap(p,ids,face){const tol=px(12);let best=null,bd=tol;
  if(face){let bf=null;for(const F of faces(C.M.cur)){const d=Math.abs(fDist(F,p)),t=fT(F,p);if(d<tol&&t>F.t0&&t<F.t1&&(!bf||d<bf.d))bf={F,d}}
   if(bf)return{p:sub(p,mul(bf.F.n,fDist(bf.F,p))),k:'Wandkante',F:bf.F}}
  return{p:s?s.p:p,k:''}}
-function rtStart(ids){if(!K()||!K().snapOf){C.say('Drehen nicht verfügbar.');return}ids=K().expand?K().expand(ids):ids;if(!ids.length){C.say('Nichts zum Drehen gewählt.');return}
+function rtStart(ids,o){if(!K()||!K().snapOf){C.say('Drehen nicht verfügbar.');return}ids=K().expand?K().expand(ids):ids;if(!ids.length){C.say('Nichts zum Drehen gewählt.');return}
  if(C.tool!=='sel')C.setTool('sel');AL=null;RT={ids,S:K().snapOf(ids),step:1,c:null,r:null,an:0,cur:null};
+ // Symbol «Drehen» (Christian 22.12.2026 «ich will das selber drehen können»): Drehpunkt = Mitte, die Auswahl dreht sofort mit der Maus;
+ // Klick auf den Drehpunkt setzt ihn neu (Ecken fangen), Klick sonst setzt die Drehung
+ if(o&&o.auto){const c=centerOf(ids);if(c){RT.c=c;RT.step=3;RT.auto=1;C.say('Drehen: Maus bewegen – rastet bei 45°/90° und parallel zu Wänden und Parzellengrenze (Alt = frei). Klick setzt, Winkel tippen + Enter. Drehpunkt anklicken = neu setzen. Esc bricht ab.');C.renderPlan();return}}
  C.say('Drehen: 1. Drehpunkt klicken (Ecken fangen) · 2. Punkt am Element · 3. Ziel, z.B. auf der Wandkante. Oder Winkel tippen + Enter. Esc bricht ab.');C.renderPlan()}
 function alStart(ids){if(!K()||!K().snapOf)return;ids=K().expand?K().expand(ids):ids;if(!ids.length)return;if(C.tool!=='sel')C.setTool('sel');RT=null;AL={ids,S:K().snapOf(ids),cur:null};
  C.say('An Wand ausrichten: Wand anklicken – das Bauteil dreht sich parallel dazu. Esc bricht ab.');C.renderPlan()}
@@ -119,10 +122,13 @@ function apply(an){const m=RT;K().restore(m.S);m.an=an;if(Math.abs(an)>1e-9){con
 // Zielrichtung: rastet auf Wandrichtungen (±2°) und 15°-Schritte, wenn nahe (±1.5°)
 function snapDir(c,q,free){let a=Math.atan2(q[1]-c[1],q[0]-c[0])/DEG;if(free)return{a,k:''};let best=null;
  for(const F of faces(C.M.cur))for(const d of [F.u,F.n,mul(F.u,-1),mul(F.n,-1)]){const b=Math.atan2(d[1],d[0])/DEG,df=Math.abs(normA(a-b));if(df<2&&(!best||df<best.df))best={df,b,k:'Wandrichtung'}}
- if(best)return{a:best.b,k:best.k};const r=Math.round(a/15)*15;if(Math.abs(a-r)<1.5)return{a:r,k:''};return{a,k:''}}
+ {const S0=C.M.site||C.M.parzelle||{};for(const P of [S0.parz,S0.poly,S0.parzelle&&S0.parzelle.poly,S0.parzelle,S0.grenze,C.M.parzelle&&C.M.parzelle.poly])if(Array.isArray(P)&&P.length>=3&&Array.isArray(P[0])){for(let i=0;i<P.length;i++){const u=sub(P[(i+1)%P.length],P[i]);if(len(u)<.5)continue;for(const d of [u,[-u[1],u[0]],mul(u,-1),[u[1],-u[0]]]){const b=Math.atan2(d[1],d[0])/DEG,df=Math.abs(normA(a-b));if(df<2&&(!best||df<best.df))best={df,b,k:'Parzellengrenze'}}}break}}
+ if(best)return{a:best.b,k:best.k};const r4=Math.round(a/45)*45;if(Math.abs(a-r4)<2.5)return{a:r4,k:''};const r=Math.round(a/15)*15;if(Math.abs(a-r)<1.5)return{a:r,k:''};return{a,k:''}}
 function rtMove(e,p){if(AL){AL.cur=p;C.renderPlan();return}
  const m=RT;m.cur=p;
  if(m.step===1||m.step===2){m.snap=rtSnap(p,m.ids,false);C.renderPlan();return}
+ if(m.step===3&&!m.r){if(len(sub(p,m.c))<px(14)){C.renderPlan();return}m.r=[...p];m.a0r=null}
+ if(m.step===3&&m.auto){const a0=Math.atan2(m.r[1]-m.c[1],m.r[0]-m.c[0])/DEG,an=normA(Math.atan2(p[1]-m.c[1],p[0]-m.c[0])/DEG-a0),f=autoSnap(m,an,e&&e.altKey);m.snap={p,k:f.k};apply(f.an);C.renderPlan();return}
  if(m.step===3){const s=rtSnap(p,m.ids.filter(()=>false),true);m.snap=s;const d=snapDir(m.c,s.p,e&&e.altKey);if(d.k)m.snap={...s,k:s.k||d.k};
   const a0=Math.atan2(m.r[1]-m.c[1],m.r[0]-m.c[0])/DEG;apply(normA(d.a-a0));C.renderPlan()}}
 function rtDown(e,p){if(e.button===2){rtCancel();return true}if(e.button!==0)return true;
@@ -130,8 +136,18 @@ function rtDown(e,p){if(e.button===2){rtCancel();return true}if(e.button!==0)ret
  const m=RT;
  if(m.step===1){m.c=rtSnap(p,m.ids,false).p;m.step=2;C.say('Drehpunkt gesetzt. 2. Punkt am Element klicken (z.B. auf der Kante) – oder Winkel tippen + Enter.');C.renderPlan();return true}
  if(m.step===2){const r=rtSnap(p,m.ids,false).p;if(len(sub(r,m.c))<.02){C.say('Bezugspunkt muss neben dem Drehpunkt liegen.');return true}m.r=r;m.step=3;C.say('3. Ziel klicken – fängt Wandkanten und Wandrichtungen (Alt = frei). Oder Winkel tippen + Enter.');rtMove(e,p);return true}
+ if(m.step===3&&m.auto&&len(sub(p,m.c))<px(12)){K().restore(m.S);C.joints();m.step=1;m.r=null;m.auto=0;C.say('Neuen Drehpunkt klicken (Ecken fangen), dann Punkt am Element und Ziel – oder Winkel tippen + Enter.');C.renderPlan();return true}
+ if(m.step===3&&!m.r)return true;
  if(m.step===3){rtMove(e,p);rtDone();return true}
  return true}
+// Fang beim Drehen mit der Maus: Vielfache von 45°, und jede Drehung, nach der das Element parallel/rechtwinklig zu einer Wand oder zur Parzellengrenze steht
+function autoSnap(m,an,free){if(free)return{an:Math.round(an*10)/10,k:''};if(!m.fang){const set=new Set(m.ids),md=x=>((x%90)+90)%90,own=[...new Set(m.ids.slice(0,8).map(mainDir).filter(v=>v!=null).map(md))],ref=[];
+  for(const w of C.M.walls)if(!set.has(w.id)&&w.lv===C.M.cur&&len(sub(w.b,w.a))>.3)ref.push([md(Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])/DEG),'parallel zu Wand']);
+  const S0=C.M.site||C.M.parzelle||{};for(const P of [S0.parz,S0.poly,S0.parzelle&&S0.parzelle.poly,S0.parzelle,S0.grenze,C.M.parzelle&&C.M.parzelle.poly])if(Array.isArray(P)&&P.length>=3&&Array.isArray(P[0])){for(let i=0;i<P.length;i++){const u=sub(P[(i+1)%P.length],P[i]);if(len(u)>.5)ref.push([md(Math.atan2(u[1],u[0])/DEG),'parallel zur Parzellengrenze'])}break}
+  m.fang=[];for(const o of own)for(const [r,k] of ref)m.fang.push([md(r-o),k])}
+ let best=null,bd=2.5;for(let k=-8;k<=8;k++){const v=k*45;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,v%90?'45°':'90°']}}
+ for(const [f,k] of m.fang)for(let j=-2;j<=2;j++){const v=f+j*90;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,k]}}
+ return best?{an:Math.round(best[0]*100)/100,k:best[1]}:{an:Math.round(an*2)/2,k:''}}
 function rtDone(){const m=RT;RT=null;if(!m)return;C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
  C.say('Um '+fmA(m.an)+' gedreht.')}
 function rtCancel(){const m=RT||AL;RT=null;AL=null;if(!m)return;K().restore(m.S);C.joints();C.refresh();C.say('Drehen abgebrochen.')}
@@ -158,7 +174,7 @@ H.ctx=H.ctx||[];
 H.ctx.push((el,id)=>{if(!id||!inPlan()||!K())return[];const k=C.kindOf(id);if(k==='open'||k==='roof'||k==='pk')return[];const ids=()=>K().selIds?K().selIds():[id];
  return[{t:'Drehen frei …',f:()=>rtStart(ids())},{t:'An Wand ausrichten',f:()=>alStart(ids())}]});
 // Revit-Kürzel RO (mod/plankopf2.js) und andere Aufrufer
-if(C.kontext){C.kontext.startRot=(ids)=>rtStart(ids)}
+if(C.kontext){C.kontext.startRot=(ids,o)=>rtStart(ids,o&&o.auto?o:null)}
 H.commands.push(s=>{if(/^(drehen frei|drehen)$/.test(s)){const ids=K()&&K().selIds?K().selIds():[];if(!ids.length)return'Zuerst etwas wählen.';rtStart(ids);return'Drehen: Drehpunkt klicken.'}
  if(/^(an wand ausrichten|ausrichten an wand)$/.test(s)){const ids=K()&&K().selIds?K().selIds():[];if(!ids.length)return'Zuerst etwas wählen.';alStart(ids);return'Wand anklicken.'}return null});
 
@@ -176,7 +192,7 @@ H.planDraw.push(lv=>{if(!inPlan()||lv!==C.M.cur)return'';let o='';
  if(RT){const m=RT;if(m.snap&&m.step<3)o+=mark(m.snap.p,m.snap.k);
   if(m.c){const c=SP(m.c);o+=`<g pointer-events="none" data-t3rot="${m.step}"><circle cx="${c[0]}" cy="${c[1]}" r="5" fill="${BLUE}" stroke="#fff" stroke-width="1.5"/></g>`;
    if(m.step===2&&m.cur)o+=line(m.c,m.snap?m.snap.p:m.cur,true);
-   if(m.step===3){const rr=len(sub(m.r,m.c)),r1=add(m.c,mul(nrm(sub(m.r,m.c)),rr));o+=line(m.c,r1,true,'#888');const tg=m.snap?m.snap.p:m.cur;
+   if(m.step===3&&m.r&&(m.snap||m.cur)){const rr=len(sub(m.r,m.c)),r1=add(m.c,mul(nrm(sub(m.r,m.c)),rr));o+=line(m.c,r1,true,'#888');const tg=m.snap?m.snap.p:m.cur;
     o+=line(m.c,add(m.c,mul(nrm(sub(tg,m.c)),Math.max(rr,len(sub(tg,m.c))))),false);if(m.snap&&m.snap.k)o+=mark(m.snap.p,m.snap.k);
     const t=SP(tg);o+=`<g pointer-events="none">${pill([t[0]+12,t[1]-28],fmA(m.an),BLUE)}</g>`}}}
  if(AL&&AL.cur){let h=null;try{h=C.wallAt(AL.cur,Math.max(.15,px(10)))}catch(_){}if(h){const I=C.infC.get(h.w.id)||C.info(h.w);o+=line(I.a,add(I.a,mul(I.u,I.L)),false,'#e8590c')}}

@@ -173,6 +173,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#fxbar [data-fx="dreh"]'))){ARM=null;if(BUF){BUF='';showBuf()}}},true);
 function showBuf(){const s=document.querySelector('#fxbar [data-fx="dreh"] .s6w');if(s)s.textContent=BUF?BUF+'°':''}
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.target&&e.target.matches&&e.target.matches('input,select,textarea'))return;
+ if(C.treppe3&&C.treppe3.RT)return;/* Drehen mit der Maus läuft: Zahl geht in die Befehlszeile (mod:treppe3) */
  const armed=(ARM&&performance.now()-ARM<15000)||overDreh();if(!armed||!document.querySelector('#fxbar [data-fx="dreh"]'))return;
  if(/^[0-9.,\-]$/.test(e.key)){BUF+=e.key===','?'.':e.key;showBuf();e.preventDefault();e.stopImmediatePropagation();return}
  if(e.key==='Backspace'&&BUF){BUF=BUF.slice(0,-1);showBuf();e.preventDefault();e.stopImmediatePropagation();return}

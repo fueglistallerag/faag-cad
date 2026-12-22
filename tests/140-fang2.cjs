@@ -74,15 +74,23 @@ try{
  const m=await ev(id=>{const w=CAD.findAny(id);return[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]},wid);const ms=await S(m);
  await p.mouse.click(ms[0],ms[1]);await p.waitForTimeout(150);
  ok(await ev(id=>CAD.sel===id,wid),'Wand angeklickt');
- await p.fill('#fx_w','10');await p.focus('#fx_w');await p.keyboard.press('Enter');await p.waitForTimeout(200);
+ await p.click('[data-fx="dreh"] >> visible=true');await p.waitForTimeout(150);await p.keyboard.type('10');await p.keyboard.press('Enter');await p.waitForTimeout(300);
  const dr=await ev(([a,b])=>{const w=CAD.findAny(a),o=CAD.findAny(b);return{ang:Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI,dj:Math.min(...[w.a,w.b].flatMap(q=>[o.a,o.b].map(r=>Math.hypot(q[0]-r[0],q[1]-r[1]))))}},[wid,wp]);
  ok(nah(((dr.ang%180)+180)%180,123,1e-3),'Winkel tippen + Enter: sofort um 10° gedreht ('+dr.ang.toFixed(3)+')');
  ok(dr.dj<1e-4,'Ecke an der Nachbarwand wieder geschlossen ('+dr.dj+')');
  await p.screenshot({path:'/tmp/fang2-dreh.png'});
- // Knopf Drehen wirkt auch sofort (ohne Klick in den Plan)
- await p.fill('#fx_w','-10');await p.click('[data-fx="dreh"]');await p.waitForTimeout(200);
- ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-113)<1e-3},wid),'Knopf Drehen: sofort zurück auf 113°');
- ok(await ev(()=>!(CAD.fang.FX)),'kein Warten auf einen Klick');
+ // Knopf Drehen (Christian 22.12.2026 «ich will das selber drehen können»): startet freies Drehen mit der Maus, Fang 45°/90° und parallel
+ await p.click('[data-fx="dreh"] >> visible=true');await p.waitForTimeout(200);
+ ok(await ev(()=>/Maus bewegen/.test(document.body.innerText)),'Knopf Drehen: Drehen mit der Maus läuft, nichts sofort gedreht');
+ ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-123)<1e-3},wid),'vor der Mausbewegung unverändert (123°)');
+ {const c=ms;await p.mouse.move(c[0]+80,c[1],{steps:2});for(const g of [10,20,33,41]){const r=g*Math.PI/180;await p.mouse.move(c[0]+80*Math.cos(r),c[1]-80*Math.sin(r),{steps:2})}await p.waitForTimeout(150);
+  const an=await ev(id=>{const w=CAD.findAny(id);return Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI-123},wid);ok(an!=null&&Math.abs(an)>5&&Math.abs(an)<60,'dreht mit der Maus mit ('+an+'°)');
+  
+  await p.keyboard.press('Escape');await p.waitForTimeout(150)}
+ ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-123)<1e-3},wid),'Esc: Drehung zurück (123°)');
+ await p.mouse.click(ms[0],ms[1]);await p.waitForTimeout(150);await p.click('[data-fx="dreh"] >> visible=true');await p.waitForTimeout(150);await p.keyboard.type('-10');await p.keyboard.press('Enter');await p.waitForTimeout(300);
+ ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-113)<1e-3},wid),'Knopf Drehen, «-10» + Enter: auf 113°');
+ ok(await ev(()=>!(CAD.fang.FX)),'Drehen beendet');
 
  /* ---------- 4. Zwei Wände verbinden ---------- */
  // freie schräge Wand, die nicht an die Querwand reicht (wie fang-verlaengerung.png)
