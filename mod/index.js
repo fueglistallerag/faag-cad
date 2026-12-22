@@ -85,6 +85,7 @@ import './spitz.js';// mod:spitz spitze Wandecken ohne Überstand der Linien (Me
 import './raumfenster.js';// mod:raumfenster Raum bleibt beim Löschen des Namens, Flügel aus Breite, 3D-Hilfetext/AR-Link, Texte in der Leiste
 import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzellen, -gebäude (Situation, 3D), Strassen, Gelände swissALTI3D, Gebäude ins Baufeld
 import './zoomhoehe.js';// mod:zoomhoehe Alles zeigen (Pos1, Rad 2×, Knopf «Alles»), Höhenlinien ohne Gebäude (Clip, TIN ohne Gebäudepunkte, Import-Filter)
+import './buerostd.js';// mod:buerostd Bürostandards (Typen, Bürodaten, Plankopfvorlage) zentral im BAUZENTRO je Büro, an jedem PC gleich
 import './bzspeicher.js';// mod:bzspeicher Zeichnung je Projekt in BAUZENTRO speichern, frühere Stände, zwei Stände nie still überschreiben (vor bzserver)
 import './bzserver.js';// mod:bzserver im BAUZENTRO unter /cad: KI-Bild, Plan-Erkennung über BAUZENTRO, Projektdaten und Benutzer aus der Anmeldung
 import './treppe3.js';// mod:treppe3 Vorschau am Fadenkreuz (Treppe, Stütze), Treppe in die Raumecke, Drehen mit Drehpunkt/Bezug/Ziel, An Wand ausrichten, Treppenloch = Umriss des Laufs
@@ -94,6 +95,7 @@ import './unterlage3.js';// mod:unterlage3 Geometerplan als Basis (LV95 lagerich
 import './moebel.js';// mod:moebel Möbel (Sofa, Ecksofa, Tisch, Stuhl, TV, Sideboard), Küche aus Modulen, Symbolsuche, Fensterliste ohne Doppel, Phase neuer Elemente
 import './zargeklick.js';// mod:zargeklick Normzarge bis 1:50 (Falz Aufschlagseite), Zarge im 1:20 mit Typ, Durchklicken (Klick/Tab), Terrassenname/Loggia/Balkon, NÜ-Griff, Terrasse an der Kante ziehen
 import './gelaender.js';// mod:gelaender Geländer als Bauteil (nie automatisch, SIA 358), Dachrand nur an freien Kanten, Terrasse ohne Abtreppung, Sektionaltor, Stütze/Kragplatte 3D
+import './geldlg.js';// mod:geldlg Geländer-Baukasten: Auswahl rechts, eigenes Muster zeichnen, Bürotypen, Prüfung SIA 358/BFU, Mengen
 import './schnitt2.js';// mod:schnitt2 Schnitt wie Werkplan: Verdeckung, Sichttiefe, Schnittlinie mit Griffen/Knick/Blickrichtung, Decke durchgehend, Decke/Dach/Unterzug anwählbar, keine doppelte Decke, Wand über Wand bündig
 import './dach4.js';// mod:dach4 Dach bearbeitbar: Umriss = Aussenkante (auch schräg), Vorsprung alle/je Kante, Griffe, Optionen in der Kontextleiste
 import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb von Terrasse/Vordach, Gesamtkette x/y

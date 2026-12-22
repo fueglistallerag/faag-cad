@@ -29,7 +29,7 @@ try{
  ok(await p.evaluate(()=>!document.querySelector('#topt .bkz')),'noch nichts unter «Zuletzt benutzt» (nichts gezeichnet)');
  // Wand zeichnen: Typ kommt ins Projekt und unter «Zuletzt benutzt»
  await view(10,4,60);
- await p.mouse.click(...await S(13,1));await p.waitForTimeout(120);await p.mouse.click(...await S(16,1));await p.waitForTimeout(120);await p.keyboard.press('Escape');await p.waitForTimeout(250);
+ await p.mouse.click(...await S(13,1));await p.waitForTimeout(120);await p.mouse.click(...await S(16,1));await p.waitForTimeout(120);await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.waitForTimeout(250);/* mod:enteresc 2× Esc */
  const w=await p.evaluate(()=>CAD.M.walls[CAD.M.walls.length-1]);
  ok(w.type===k,'gezeichnete Wand hat den Baukasten-Typ ');
  ok(await p.evaluate(k=>!!(CAD.M.typen&&CAD.M.typen[k])&&CAD.M.typen[k].cat==='wand',k),'Typ im Projekt gespeichert (M.typen)');

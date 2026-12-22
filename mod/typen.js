@@ -77,7 +77,10 @@ function office(){try{return JSON.parse(localStorage.getItem('bzcad-typen'))||{}
 function setOffice(o){localStorage.setItem('bzcad-typen',JSON.stringify(o))}
 const proj=()=>{const M=C.M;if(!M.typen)M.typen={};return M.typen};
 // zusammengeführter Katalog: Projekt vor Büro vor Katalog
-function all(){const o={};for(const d of BUILTIN)o[d.k]=d;const of=office();for(const k in of)o[k]=of[k];const p=(C.M&&C.M.typen)||{};for(const k in p)o[k]=p[k];return o}
+/* Bürostandard je Projekt festgehalten (Christian 22.12.2026, mod:buerostd): ein Projekt zeichnet mit dem Bürostand, den es zuletzt
+   übernommen hat (M.bueroTypen); ändert sich der Bürostandard bei verwendeten Typen, fragt der Hinweis «Bürostandard geändert», nie still. */
+const bstd=()=>{const M=C.M;return M&&M.bueroTypen?M.bueroTypen:office()};
+function all(){const o={};for(const d of BUILTIN)o[d.k]=d;const of=bstd();for(const k in of)o[k]=of[k];const p=(C.M&&C.M.typen)||{};for(const k in p)o[k]=p[k];return o}
 const get=k=>all()[k];
 const sumT=d=>d.ly.reduce((s,l)=>s+(+l[1]||0),0);
 const tragI=d=>{let i=d.ly.findIndex(l=>fnOf(l)==='trag');if(i<0){let b=-1;d.ly.forEach((l,j)=>{if(l[1]>b){b=l[1];i=j}})}return i};
@@ -93,7 +96,7 @@ function apply(){const A=all(),M=C.M;
  for(const k of PKEYS)if(!now.has(k)&&!WT0[k]&&!(M.walls||[]).some(w=>w.type===k))delete C.WT[k];PKEYS=now;
  // Steildach: Schichten in C.RAUF (von unten nach oben)
  const R=M.roof,rd=R&&R.dt&&A[R.dt];C.RAUF.splice(0,C.RAUF.length,...(rd&&rd.gr==='steil'&&R.typ!=='flach'?rd.ly.slice().reverse().map(l=>[l[0],+l[1],l[2]]):clone(RAUF0)));
- SIG=JSON.stringify(M.typen||{})+'|'+(R&&R.dt||'')}
+ SIG=JSON.stringify(M.typen||{})+JSON.stringify(M.bueroTypen||{})+'|'+(R&&R.dt||'')}
 // abgeleitete Werte ins Modell (nach Typwahl oder Typänderung)
 function sync(){const M=C.M,A=all();
  for(const lv of M.levels){const d=lv.dt&&A[lv.dt];if(d){lv.db=+parts(d).trag[1]}}
@@ -106,7 +109,20 @@ function sync(){const M=C.M,A=all();
 (H.fauf=H.fauf||[]).push(lvId=>{const M=C.M;if(!M)return null;const li=M.levels.findIndex(l=>l.id===lvId);if(li<0)return null;const k=li===0?M.bp&&M.bp.dt:M.levels[li-1].dt,d=k&&get(k);if(!d)return null;
  const o=parts(d).oben.filter(l=>+l[1]>0);if(!o.length||Math.abs(o.reduce((a,l)=>a+ +l[1],0)-C.FA)>.002)return null;return o.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]])});
 H.start.push(()=>{PKEYS=new Set();apply();for(const w of C.M.walls)if(!C.WT[w.type]&&WT0.IW15){C.WT[w.type]=clone(WT0.IW15);C.WT[w.type].name='Unbekannter Typ '+w.type}});
-H.refresh.push(()=>{if(!C.M)return;const s=JSON.stringify(C.M.typen||{})+'|'+(C.M.roof&&C.M.roof.dt||'');if(s!==SIG){apply();setTimeout(()=>C.renderPlan(),0)}});
+/* Hinweis «Bürostandard geändert» (mod:buerostd): verwendete Typen, deren Bürostand sich seit der letzten Übernahme geändert hat */
+const bDiff=()=>{const M=C.M,of=office(),sn=M.bueroTypen||{},ks=[...new Set([...Object.keys(of),...Object.keys(sn)])].filter(k=>JSON.stringify(of[k])!==JSON.stringify(sn[k]));
+ return{alle:ks,benutzt:ks.filter(k=>!(M.typen||{})[k]&&used(k))}};
+let BH=null;
+function bHinweis(){const M=C.M;if(!M)return;if(!M.bueroTypen){M.bueroTypen=clone(office());return}/* erstes Öffnen: heutigen Bürostand festhalten */
+ const d=bDiff();if(!d.alle.length){if(BH)BH.style.display='none';return}
+ if(!d.benutzt.length){M.bueroTypen=clone(office());if(BH)BH.style.display='none';return}/* betrifft nichts im Projekt: still nachführen */
+ const sig=JSON.stringify(d.benutzt.map(k=>[k,office()[k]]));if(M.bueroNein===sig){if(BH)BH.style.display='none';return}
+ if(!BH){BH=document.createElement('div');BH.id='bstdHinweis';BH.style.cssText='position:fixed;left:50%;top:158px;transform:translateX(-50%);z-index:30;background:#fff8e1;border:1px solid #e0b000;border-radius:6px;padding:8px 12px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15);max-width:640px';document.body.appendChild(BH);
+  BH.addEventListener('click',e=>{const b=e.target.closest('[data-bstd]');if(!b)return;const M=C.M;if(b.dataset.bstd==='ja'){M.bueroTypen=clone(office());M.bueroNein=undefined;sync();C.commit();C.say('Bürostandard übernommen.')}else{M.bueroNein=BH.dataset.sig;C.commit();C.say('Projekt behält seine bisherigen Aufbauten.')}BH.style.display='none'})}
+ const nm=d.benutzt.map(k=>{const t=office()[k]||(M.bueroTypen||{})[k];return t?t.kurz:k});
+ BH.dataset.sig=sig;BH.innerHTML=`<b>Bürostandard geändert:</b> ${nm.map(esc).join(', ')}. Dieses Projekt zeichnet noch mit dem bisherigen Aufbau. <button class="ib pri" data-bstd="ja">Übernehmen</button> <button class="ib" data-bstd="nein">Bisherigen behalten</button>`;BH.style.display=''}
+H.refresh.push(()=>{if(!C.M)return;try{bHinweis()}catch(e){console.warn(e)}});
+H.refresh.push(()=>{if(!C.M)return;const s=JSON.stringify(C.M.typen||{})+JSON.stringify(C.M.bueroTypen||{})+'|'+(C.M.roof&&C.M.roof.dt||'');if(s!==SIG){apply();setTimeout(()=>C.renderPlan(),0)}});
 
 /* ---------- Wand: Typ wechseln (Rechtsklick, Eigenschaften) ---------- */
 const wallsOf=id=>{const ids=new Set([id,...C.hl]);return C.M.walls.filter(w=>ids.has(w.id))};
@@ -138,10 +154,12 @@ const lyTxt=d=>d.ly.map(l=>`${esc(l[2]||C.MATNAME[l[0]])} ${cm1(+l[1])}`).join('
 /* Schichten direkt ändern (Christian 21.12.2026: «Boden und Dachaufbau … im Schnitt anwählen … Aufbau anpassen»): Änderung gilt für den ganzen Typ im Projekt */
 const lyShort=n=>String(n).replace(/\s*\(.*?\)\s*/g,' ').trim();
 const lyEd=(k,set)=>{const d=k&&get(k);if(!d||!d.ly)return'';const mats=Object.keys(C.MATNAME||{});
- return`<table class="lyed" style="width:100%;border-collapse:collapse;font-size:12px" data-lyk="${esc(k)}"${set?` data-lyset="${set}"`:''}><tr><th>Schicht</th><th>cm</th></tr>${d.ly.map((l,i)=>`<tr title="${esc(l[2]||'')}"><td style="padding:1px 4px 1px 0"><select data-lyi="${i}" data-lyf="m" style="width:100%">${(mats.includes(l[0])?mats:[l[0],...mats]).map(m=>`<option value="${esc(m)}" ${m===l[0]?'selected':''}>${esc(m===l[0]&&l[2]?lyShort(l[2]):C.MATNAME[m]||m)}</option>`).join('')}</select></td><td style="width:4.8em"><input type="number" step="0.5" min="0" data-lyi="${i}" data-lyf="t" value="${+(+l[1]*100).toFixed(1)}" style="width:4.5em"></td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${cm1(d.ly.reduce((a,l)=>a+ +l[1],0))}</b></td></tr></table><p class="sub">Gilt für ${esc(d.kurz)} im ganzen Projekt.</p>`};
+ return`<table class="lyed" style="width:100%;border-collapse:collapse;font-size:12px" data-lyk="${esc(k)}"${set?` data-lyset="${set}"`:''}><tr><th>Schicht</th><th>cm</th></tr>${d.ly.map((l,i)=>`<tr title="${esc(l[2]||'')}"><td style="padding:1px 4px 1px 0"><select data-lyi="${i}" data-lyf="m" style="width:100%">${(mats.includes(l[0])?mats:[l[0],...mats]).map(m=>`<option value="${esc(m)}" ${m===l[0]?'selected':''}>${esc(m===l[0]&&l[2]?lyShort(l[2]):C.MATNAME[m]||m)}</option>`).join('')}</select></td><td style="width:4.8em"><input type="number" step="0.5" min="0" data-lyi="${i}" data-lyf="t" value="${+(+l[1]*100).toFixed(1)}" style="width:4.5em"></td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${cm1(d.ly.reduce((a,l)=>a+ +l[1],0))}</b></td></tr></table><p class="sub">${(C.M.typen||{})[k]?`Geändert nur für dieses Projekt.${admin()?` <button class="ib" data-lybuero="${esc(k)}">Als Bürostandard für alle</button>`:''}`:`Gilt für ${esc(d.kurz)} im ganzen Projekt. Ändern betrifft nur dieses Projekt.`}</p>`};
 /* ohne gewählten Typ: Bürostandard passend zur Stärke (wird beim Ändern zugewiesen) */
 const defDt=lv=>{const t=Math.round((+lv.db||.28)*100);return t===28?'D28':t===35?'D35':get('B'+t)?'B'+t:null};
 const defBp=()=>{const b=C.M.bp||{};return Math.abs((+b.d||.25)-.25)<.001&&Math.abs((b.xps==null?.12:+b.xps)-.12)<.001?'BP25':null};
+/* Typ dieses Projekts als Bürostandard für alle: ins Büro, Projektkopie weg, Projekt hält den neuen Bürostand */
+function alsBuero(k){const M=C.M,d=get(k);if(!d)return;const o=office();o[k]=clone(d);setOffice(o);if(M.typen&&M.typen[k])delete M.typen[k];M.bueroTypen=clone(o);M.bueroNein=undefined}
 const lySet=(k,i,f,v)=>{let MSG='';const d=get(k);if(!d)return;const P=proj(),n=JSON.parse(JSON.stringify(d));const l=n.ly[i];if(!l)return;
  if(f==='t'){const x=parseFloat(String(v).replace(',','.'));if(!isFinite(x)||x<0)return;l[1]=Math.round(x*10)/1000;
   const ti=tragI(n);if(i<ti&&n.cat==='decke'){/* Bodenaufbau bleibt total FA (Grundlagen): die Wärmedämmung gleicht aus */const ob=n.ly.slice(0,ti),j=ob.map((q,m)=>m).filter(m=>m!==i&&ob[m][0]==='daemm').pop();const diff=ob.reduce((a,q)=>a+ +q[1],0)-C.FA;
@@ -172,7 +190,7 @@ pp.addEventListener('change',e=>{const t=e.target,M=C.M;
  const el=C.sel&&C.findAny(C.sel);if(!el)return;
  if(a==='us'){el.us=v||undefined;el.ush=undefined;C.commit();return}
  if(a==='ush'){const n=parseFloat(String(v).replace(',','.'));if(isFinite(n))el.ush=Math.max(0,n/100);C.commit();return}});
-pp.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tyed]');if(b)openEd(b.dataset.tyed||null)});
+pp.addEventListener('click',e=>{const lb=e.target.closest&&e.target.closest('[data-lybuero]');if(lb){const k=lb.dataset.lybuero,d=get(k);alsBuero(k);sync();C.commit();C.say((d?d.kurz:k)+' ist jetzt Bürostandard für alle Projekte'+(C.bueroStd&&C.bueroStd.stand.zentral?' und an jedem PC (BAUZENTRO).':' in diesem Browser.')+' Andere Projekte fragen beim Öffnen, ob sie ihn übernehmen.');return}const b=e.target.closest&&e.target.closest('[data-tyed]');if(b)openEd(b.dataset.tyed||null)});
 
 /* ---------- Untersicht: Höhe, Grundriss, Schnitt ---------- */
 const FA=()=>C.FA!=null?C.FA:.12,DK=lv=>(lv&&+lv.db)||.28;
@@ -300,7 +318,7 @@ function onClick(e){const b=e.target.closest('button,[data-tk]');if(!b)return;co
  if(a==='dup'){const k=newKey(d.cat),c=clone(d);c.k=k;c.name=d.name+' (Kopie)';c.kurz=d.kurz+'*';proj()[k]=c;CUR=k;return changed('Typ dupliziert: '+c.kurz+'.')}
  if(a==='reset'){delete proj()[d.k];return changed('Typ '+d.kurz+' auf die Vorgabe zurückgesetzt.')}
  if(a==='del'){if(used(d.k))return C.say('Typ ist verwendet und kann nicht gelöscht werden.');delete proj()[d.k];CUR=null;return changed('Typ gelöscht.')}
- if(a==='buero'){const o=office();o[d.k]=clone(d);setOffice(o);return changed('Als Bürovorgabe gespeichert: '+d.kurz+' – gilt für alle Projekte in diesem Browser.')}
+ if(a==='buero'){alsBuero(d.k);return changed('Als Bürostandard gespeichert: '+d.kurz+' – gilt für alle Projekte'+(C.bueroStd&&C.bueroStd.stand.zentral?' und an jedem PC (BAUZENTRO).':' in diesem Browser.'))}
  if(a==='setw'){const ws=wallsOf(C.sel);return setWallType(ws,d.k)}
  if(a==='lyadd'){const x=mutable(d.k);x.ly.push(d.cat==='wand'?['daemm',.05,'Wärmedämmung']:['daemm',.02,'Dämmung']);return changed()}
  if(la){const i=+b.closest('[data-li]').dataset.li,x=mutable(d.k);
