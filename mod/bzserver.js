@@ -161,21 +161,17 @@ function ausErgebnis(E,u,ras,mp,x,d0){if(!E||!Array.isArray(E.waende)||!E.waende
    oben die gleiche Liste …, dass ich auch im CAD kann zwischen Projekten wechseln». Jedes Projekt hat seinen eigenen
    Stand im Browser (bzcad-bz-<id>, fällt nie aus «Zuletzt geöffnet» heraus); ohne Stand beginnt es leer in der
    Situation (Parzelle und Umgebung aus BAUZENTRO), nie mit dem Beispielhaus. «Neu» bleibt fürs freie Zeichnen. */
-const BKEY=id=>'bzcad-bz-'+id;
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-function bzSichern(){const id=C.M&&C.M.bzId;if(!id)return;try{localStorage.setItem(BKEY(id),C.snap())}catch(e){}}
-let SV=0;H.refresh.push(()=>{if(!C.M||!C.M.bzId)return;clearTimeout(SV);SV=setTimeout(bzSichern,400)});
-window.addEventListener('beforeunload',bzSichern);
-function projektModell(){const S=window.BZ_SERVER,P=S&&S.projekt;if(!P||!P.id)return false;if(C.M&&C.M.bzId===P.id)return false;
- bzSichern();// gehört das offene Modell einem anderen BAUZENTRO-Projekt: dort sichern
- const s=lsGet(BKEY(P.id));let m=null;if(s)try{m=JSON.parse(s)}catch(e){m=null}
- C.setModel(m||C.blank());if(!m){const k=C.pkGet();k.projekt=P.name||'';k.projnr=P.nummer||'';k.adresse='';k.bauherr='';k.parzelle=P.parzelle||'';k.gemeinde=''}C.M.bzId=P.id;C.M.projId='BZ'+P.id;C.sel=null;if(C.hl)C.hl.clear();C.commit();bzSichern();
+// Lesen, Schreiben und Abgleichen: mod/bzspeicher.js. Hier nur: welches Projekt, welche Ansicht.
+function projektModell(){const S=window.BZ_SERVER,P=S&&S.projekt;if(!P||!P.id)return false;
+ // gehört das zuletzt offene Modell einem anderen Projekt und hat dieses noch keinen eigenen Stand: dort sichern
+ const id=C.M&&C.M.bzId;if(id&&id!==P.id)try{if(!localStorage.getItem('bzcad-bz-m-'+id))localStorage.setItem('bzcad-bz-'+id,C.snap())}catch(e){}
+ if(!C.bzSpeicher.start())return false;C.sel=null;if(C.hl)C.hl.clear();C.commit();
  if(!(C.M.walls||[]).length)try{setView('sit')}catch(e){}
  try{window.__cad.fitPlan();C.renderPlan()}catch(e){}return true}
 function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArray(L)||!L.length||$('#bzProj'))return;
  const cur=S.projekt&&S.projekt.id,sel=document.createElement('select');sel.id='bzProj';sel.className='ib';sel.title='Projekt aus BAUZENTRO wechseln – jedes Projekt behält seinen eigenen Stand';
  sel.innerHTML=(cur?'':'<option value="">Projekt wählen …</option>')+L.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.nummer+' '+p.name+(p.ort?' · '+p.ort:''))}</option>`).join('');
- sel.onchange=()=>{const id=sel.value;if(!id||id===cur)return;bzSichern();const u=new URL(location.href);u.searchParams.set('projekt',id);location.href=u.toString()};
+ sel.onchange=async()=>{const id=sel.value;if(!id||id===cur)return;await C.bzSpeicher.vorWechsel();const u=new URL(location.href);u.searchParams.set('projekt',id);location.href=u.toString()};
  const pj=$('#proj');if(pj){pj.style.display='none';pj.after(sel)}else{const n=$('#pjst');if(n)n.after(sel)}}
 H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0)});
 H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'Stimmungsbild wird erstellt …':'Stimmungsbilder gibt es im BAUZENTRO unter CAD.'}

@@ -150,7 +150,7 @@ async function loadFile(file){
  }catch(e){console.warn(e);busy();const m=String(e&&e.message||e||'');
   C.say(`Die Datei «${esc(name)}» liess sich nicht laden (${esc(step||'lesen')}${m?': '+esc(m.slice(0,120)):''}).`+(ext==='pdf'?' Tipp: PDF als PNG speichern und das Bild laden.':''))}
 }
-function add1(u){prep(u);if(u.lock===false&&!u._frei)u.lock=true;/* mod:unterlage2 gleich gesperrt */list(u.lv).push(u);act=u.id;det=null;mode=null;pts=[];save();fitTo(u);panel();C.renderPlan()}
+function add1(u){prep(u);if(u.lock===false&&!u._frei)u.lock=true;/* mod:unterlage2 gleich gesperrt */u._am=Date.now();list(u.lv).push(u);act=u.id;det=null;mode=null;pts=[];save();fitTo(u);panel();C.renderPlan()}
 function place(u){u.t=[0,0];const b=modelBox(u),e=C.extents(refLv());/* mod:unterlage2 leeres Geschoss: am Geschoss mit Wänden */
  if(e)u.t=[(e[0]+e[2])/2-(b[0]+b[2])/2,(e[1]+e[3])/2-(b[1]+b[3])/2];else u.t=[-b[0],-b[1]]}
 // mod:unterlage2 – Datei gewählt → gesperrt, Wände sofort erkannt, am Bestand ausgerichtet (Christian 19.12.2026:
@@ -657,4 +657,4 @@ C.TOOLDEFS.push({name:'unterlage',description:'Unterlage (alter Plan als DXF/PDF
   if(a.aktion==='erkennen')return ok(await erkennen(u));if(a.aktion==='uebernehmen'){if(!det)await erkennen(u);return ok(uebernehmen())}
   return ok(commands({aus:'unterlage aus',ein:'unterlage ein',sperren:'unterlage sperren',loeschen:'unterlage löschen'}[a.aktion])||'ok')}});
 // für Tests und andere Erweiterungen
-window.UNTERLAGE={save,laden:f=>loadFile(f),/* mod:unterlage3 */_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf,/* mod:dwgimport */add:u=>{place(u);add1(u)},modelBox,korr,sperren,msst,neu,shiftDet,versatz,set mode(v){mode=v;pts=[]},setDet:d=>{det=d;panel();C.renderPlan()},panel:()=>panel(),busy,refine,band,stack,rectAt,rooms,fitTo};
+window.UNTERLAGE={/* mod:bzspeicher Unterlagen aus BAUZENTRO */setzen(o,seit){if(ULK!==C.M.ulKey)load();const neu={};for(const k in o)neu[k]=o[k];const ids=new Set(Object.values(neu).flat().map(u=>u.id));for(const k in UL)for(const u of UL[k])if(u._am>seit&&!ids.has(u.id))(neu[k]=neu[k]||[]).push(u);UL=neu;for(const k in UL)for(const u of UL[k])prep(u);save();if(window.UNTERLAGE.nachladen)window.UNTERLAGE.nachladen();if(box&&(C.tool==='unterlage'||box.style.display!=='none'))panel();C.renderPlan()},bild(u){prep(u);save();C.renderPlan()},save,laden:f=>loadFile(f),/* mod:unterlage3 */_raster:()=>raster(cur()),get UL(){return UL},get mode(){return mode},get pts(){return pts},get det(){return det},get act(){return act},cur,F2M,M2F,parseDXF,erkennen:()=>erkennen(cur()),uebernehmen,segsOf,/* mod:dwgimport */add:u=>{place(u);add1(u)},modelBox,korr,sperren,msst,neu,shiftDet,versatz,set mode(v){mode=v;pts=[]},setDet:d=>{det=d;panel();C.renderPlan()},panel:()=>panel(),busy,refine,band,stack,rectAt,rooms,fitTo};

@@ -367,7 +367,7 @@ if(C.RB){C.RB.keep&&C.RB.keep.add('bib');C.RB.extra.push(()=>({tab:'Einfügen',g
 C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:biblio',name:'Büro-Bibliothek …',info:'Herstellerobjekte: IFC, DWG, DXF, STEP, GLB, FBX, OBJ, 3DS, ZIP',run:()=>READY.then(panel)}]);
 H.commands.push(s=>{if(/^(bibliothek|büro-?bibliothek|buero-?bibliothek|herstellerobjekte?)$/.test(s)){READY.then(panel);return'Büro-Bibliothek geöffnet.'}return null});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(dbox&&dbox.classList.contains('on')){DLG=null;zuD();e.stopPropagation()}else if(box&&box.classList.contains('on')){zuP();e.stopPropagation()}},true);
-C.biblio={lesen,ifcText,dxfObjekt,kwAusText,katVon,panel,starten,speichern,exportieren,importieren,get LIB(){return LIB},READY,get PLACE(){return PLACE},
+C.biblio={lesen,ifcText,dxfObjekt,kwAusText,katVon,panel,starten,speichern,exportieren,importieren,ablegen:libPut/* mod:bzspeicher */,get LIB(){return LIB},READY,get PLACE(){return PLACE},
  form,frontView,hsTeilen,stamm,quelleVon,get DLG(){return DLG}};// mod:biblio (formate3d)
 
 /* ================= Aus Foto (mod:fotobib) =================

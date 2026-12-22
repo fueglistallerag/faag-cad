@@ -192,7 +192,7 @@ body.rbzu #side>#sidetog:hover{background:var(--akz2);color:var(--ink)}
 #sidex{float:right;border:0;background:none;cursor:pointer;color:var(--leise);font-size:15px;line-height:1;padding:0 2px;margin:-2px -4px 0 0}
 #sidex:hover{color:var(--ink)}
 body.rbside #kiPrev{right:10px}
-header .pjname{flex:0 0 auto}header #hdrv{flex:1 1 0;min-width:0}header .pjst{flex:0 1 auto}
+header .pjname{flex:0 0 auto}header #hdrv{flex:1 1 0;min-width:0}header .pjst{flex:0 1 auto}header .pjst.klick{flex:0 0 auto}
 @media(max-width:1250px){.rbt{padding-left:4px}.rbt>button[data-rbtab]{padding:5px 6px;font-size:11.5px}#rb #vbar .ib{font-size:11.5px}#rb #vbar #addlv{padding:3px 5px}#rb #vbar select{max-width:84px}#rb #vbar .seg button{padding:3px 4px}#rb #vbar{gap:3px}
  .rbb{min-width:46px;font-size:10.5px}.rbg{padding:0 4px}header .pjname{max-width:230px;font-size:15px}}
 @media(max-width:1100px){#app{grid-template-columns:168px minmax(0,1fr) var(--sw,232px)!important}}
@@ -286,6 +286,8 @@ function head(){const P=pk(),n=$('#pjname');if(n){const t=(P.projekt||'Projekt o
  const s=$('#pjst');if(!s)return;let t,c;
  if(!PJ.ok){t='nicht gespeichert – Browser-Speicher voll? Datei › Speichern unter';c='warn'}
  else{t='gespeichert im Browser'+(PJ.saved?', '+zeit(PJ.saved):'');c='ok';if(PJ.file){const alt=PJ.fileVer!==C.VER;t+=' · Datei '+PJ.file+(alt?' (nicht aktuell)':'');if(alt)c='alt'}}
+ const B=C.bzSpeicher&&C.bzSpeicher.status();/* mod:bzspeicher im BAUZENTRO steht hier, wo wirklich gespeichert ist */
+ if(B){s.textContent=B.t;s.className='pjst klick '+B.c;s.title=B.h||'';return}
  s.textContent=t;s.className='pjst '+c;s.title=t+'. Jede Änderung wird sofort im Browser gesichert; Datei › Speichern unter legt eine Projektdatei (.bzcad) ab.'}
 let VER0=-1;
 function checkSaved(){if(C.VER===VER0&&PJ.saved)return;VER0=C.VER;let ok=true;try{const cur=C.snap(),s=localStorage.getItem('bzcad-proto-v4');if(!s||s.length!==cur.length){localStorage.setItem('bzcad-proto-v4',cur)}ok=localStorage.getItem('bzcad-proto-v4').length===cur.length}catch(e){ok=false}/* Erweiterungen ändern das Modell teils im refresh nach save(): nachspeichern statt falsch «voll» melden */PJ.ok=ok;if(ok)PJ.saved=Date.now();head()}
@@ -296,7 +298,8 @@ function pid(){if(!C.M.projId)C.M.projId='PJ'+Date.now().toString(36);return C.M
 function storeCur(){const id=pid(),P=pk();let ok=true;try{localStorage.setItem('bzcad-projekt-'+id,C.snap())}catch(e){ok=false}
  const L=plist().filter(x=>x.id!==id);L.unshift({id,name:P.projekt||'Projekt',nr:P.projnr||'',zeit:Date.now(),datei:PJ.file||''});
  while(L.length>8){const x=L.pop();try{localStorage.removeItem('bzcad-projekt-'+x.id)}catch(e){}}try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){ok=false}return ok}
-function speichern(){C.save();const ok=storeCur();C.save();VER0=-1;checkSaved();
+function speichern(){if(C.bzSpeicher&&C.bzSpeicher.aktiv&&C.M.bzId===window.BZ_SERVER.projekt.id&&!PJ.handle){C.save();C.bzSpeicher.jetzt().then(t=>C.say(esc(t.charAt(0).toUpperCase()+t.slice(1))+'.'));return true}/* mod:bzspeicher */
+ C.save();const ok=storeCur();C.save();VER0=-1;checkSaved();
  if(!ok||!PJ.ok){C.say('Speichern im Browser ging nicht (Speicher voll). Bitte Datei › Speichern unter.');return false}
  if(PJ.handle){const nm=PJ.file;inHandle(PJ.handle,dateiText()).then(()=>{PJ.fileVer=C.VER;head();C.say('Gespeichert im Browser und in '+nm+' ('+zeit(Date.now())+').')}).catch(()=>{PJ.handle=null;C.say('In die Datei '+nm+' ging nicht mehr – Datei › Speichern unter.')});return true}// mod:menue7
  C.say('Gespeichert im Browser ('+zeit(Date.now())+'). Als Datei: Datei › Speichern unter.');return true}
@@ -314,20 +317,22 @@ async function speichernUnter(){storeCur();const txt=dateiText();let nm=fname();
 function oeffnenDatei(f){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const D=d&&d.format==='bzcad'&&d.model?d:d&&d.levels?{format:'bzcad',model:d,verlauf:[]}:null;if(!D)throw new Error('Keine BAUZENTRO-CAD-Datei (.bzcad).');
   if(C.M&&C.M.projId)storeCur();
   if(C.team&&C.team.openData)C.team.openData(D,f.name);else{C.setModel(D.model);C.sel=null;C.hl.clear();C.commit();window.__cad.fitPlan();C.renderPlan();C.say('Projekt geöffnet: '+f.name)}
-  PJ.file=f.name;PJ.handle=null;PJ.fileVer=C.VER;storeCur();VER0=-1;checkSaved()}catch(e){C.say('Datei nicht lesbar: '+e.message)}};r.readAsText(f)}
+  PJ.file=f.name;PJ.handle=null;PJ.fileVer=C.VER;if(C.bzSpeicher&&window.BZ_SERVER&&window.BZ_SERVER.projekt&&C.M.bzId===window.BZ_SERVER.projekt.id)C.bzSpeicher.neuerStand();else storeCur();VER0=-1;checkSaved()}catch(e){C.say('Datei nicht lesbar: '+e.message)}};Promise.resolve(C.bzSpeicher&&C.bzSpeicher.aktiv?C.bzSpeicher.vorWechsel():0).then(()=>r.readAsText(f))}
 $('#rbfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)oeffnenDatei(f)};
-function neu(art){if(C.M&&C.M.projId)storeCur();const s=$('#proj');if(s){s.value=art;s.dispatchEvent(new Event('change'))}else{C.setModel(art==='leer'?C.blank():C.sample());C.commit()}
+function neu(art){if(C.bzSpeicher)C.bzSpeicher.lokal();if(C.M&&C.M.projId)storeCur();const s=$('#proj');if(s){s.value=art;s.dispatchEvent(new Event('change'))}else{C.setModel(art==='leer'?C.blank():C.sample());C.commit()}
  C.M.projId='PJ'+Date.now().toString(36);if(art==='leer'){pk().projekt='Neues Projekt';pk().projnr=''}PJ.file=null;PJ.handle=null;PJ.fileVer=null;C.save();VER0=-1;checkSaved();
  C.say(art==='leer'?'Neues, leeres Projekt. Name und Nummer: oben auf den Projektnamen klicken.':'Beispielhaus geladen.')}
-function zuletzt(id){const s=(()=>{try{return localStorage.getItem('bzcad-projekt-'+id)}catch(e){return null}})();if(!s)return C.say('Dieses Projekt ist nicht mehr im Browser gespeichert.');
+function zuletzt(id){if(window.BZ_SERVER&&/^BZ/.test(id)){const u=new URL(location.href);u.searchParams.set('projekt',id.slice(2));C.bzSpeicher.vorWechsel().then(()=>{location.href=u.toString()});return}/* mod:bzspeicher Projekte aus BAUZENTRO immer mit dem aktuellen Stand öffnen, nie mit einer alten Kopie */
+ const s=(()=>{try{return localStorage.getItem('bzcad-projekt-'+id)}catch(e){return null}})();if(!s)return C.say('Dieses Projekt ist nicht mehr im Browser gespeichert.');
  if(C.M&&C.M.projId&&C.M.projId!==id)storeCur();C.setModel(JSON.parse(s));C.sel=null;C.hl.clear();const e=plist().find(x=>x.id===id);PJ.file=e&&e.datei||null;PJ.handle=null;PJ.fileVer=null;C.commit();storeCur();window.__cad.fitPlan();C.renderPlan();if(C.fit3)C.fit3();VER0=-1;checkSaved();C.say('Projekt geöffnet: '+(pk().projekt||id)+'.')}
 // mod:menue7 – Datei nur noch: Neu, Öffnen, Speichern unter, Zuletzt geöffnet (Christian 21.12.2026). Speichern = Ctrl+S (Browser,
 // und in die gewählte Datei, falls «Speichern unter» einen Ort bekommen hat). Projektdaten: Klick auf den Projektnamen; Einstellungen,
 // Bürostandards, Bauteiltypen, Stifte: Register Grundlagen (mod/menue7.js); Logo fest «BAUZENTRO | CAD».
 function menuDatei(){const m=$('#dmenuL');const L=plist();
+ const BZ=C.bzSpeicher&&C.bzSpeicher.aktiv;
  m.innerHTML=`<button data-dm="neu-leer" title="Neues, leeres Projekt (das aktuelle bleibt unter «Zuletzt geöffnet»)">Neu</button>
 <button data-dm="open" title="Projektdatei .bzcad öffnen">Öffnen …</button>
-<button data-dm="saveas" title="Projektdatei .bzcad an einem Ort deiner Wahl speichern">Speichern unter …</button>
+<button data-dm="saveas" title="Projektdatei .bzcad an einem Ort deiner Wahl speichern">Speichern unter …</button>${BZ?'<button data-dm="staende" title="Frühere Stände dieses Projekts aus BAUZENTRO anschauen und zurückholen">Frühere Stände …</button>':''}
 <button data-dm="zul" class="dmzul"${L.length?'':' disabled'} title="${L.length?'Zuletzt geöffnete Projekte':'Noch keine Projekte'}">Zuletzt geöffnet<kbd>▸</kbd></button>`+
  (L.length?`<div class="dmsub" role="menu">`+L.map(x=>`<button data-dmz="${esc(x.id)}" title="${esc(x.datei?'Datei '+x.datei:'im Browser')}"><span>${x.nr?`<b>${esc(x.nr)}</b> `:''}${esc(x.name)}</span><kbd>${new Date(x.zeit).toLocaleDateString('de-CH')} ${zeit(x.zeit)}</kbd></button>`).join('')+'</div>':'');
  const r=$('#dmenu').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';m.classList.add('on')}
@@ -336,14 +341,14 @@ $('#dmenuL').addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(b.dataset.dm==='zul'){e.stopPropagation();m.classList.toggle('zulon');return}// mod:menue7 Untermenü
  m.classList.remove('on','zulon');const a=b.dataset.dm;
  if(b.dataset.dmz)return zuletzt(b.dataset.dmz);
- if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
+ if(a==='staende')C.bzSpeicher.fruehere();else if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
 document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('#dmenuL').classList.remove('on','zulon');if(!e.target.closest('#rbctx,#rbren'))ctxZu()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
 function projektdaten(){if(H.pbClick.some(f=>{try{return f('pkd','open',null)}catch(e){return false}}))return;
  C.frage('Projektname:',{wert:pk().projekt||'',ok:'Übernehmen'}).then(n=>{if(n){pk().projekt=n;C.commit()}})}// mod:artif
 $('#pjname').onclick=projektdaten;
-RB.datei={speichern,speichernUnter,neu,zuletzt,oeffnenDatei,get file(){return PJ.file},list:plist};
+RB.datei={speichern,speichernUnter,neu,zuletzt,oeffnenDatei,get file(){return PJ.file},list:plist,kopf:head};
 
 /* ---------- Rechtsklick in der Planliste ---------- */
 const VIEWRX=/^([lsa]|sit|det|abw):/;

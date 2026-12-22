@@ -85,6 +85,7 @@ import './spitz.js';// mod:spitz spitze Wandecken ohne Überstand der Linien (Me
 import './raumfenster.js';// mod:raumfenster Raum bleibt beim Löschen des Namens, Flügel aus Breite, 3D-Hilfetext/AR-Link, Texte in der Leiste
 import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzellen, -gebäude (Situation, 3D), Strassen, Gelände swissALTI3D, Gebäude ins Baufeld
 import './zoomhoehe.js';// mod:zoomhoehe Alles zeigen (Pos1, Rad 2×, Knopf «Alles»), Höhenlinien ohne Gebäude (Clip, TIN ohne Gebäudepunkte, Import-Filter)
+import './bzspeicher.js';// mod:bzspeicher Zeichnung je Projekt in BAUZENTRO speichern, frühere Stände, zwei Stände nie still überschreiben (vor bzserver)
 import './bzserver.js';// mod:bzserver im BAUZENTRO unter /cad: KI-Bild, Plan-Erkennung über BAUZENTRO, Projektdaten und Benutzer aus der Anmeldung
 import './treppe3.js';// mod:treppe3 Vorschau am Fadenkreuz (Treppe, Stütze), Treppe in die Raumecke, Drehen mit Drehpunkt/Bezug/Ziel, An Wand ausrichten, Treppenloch = Umriss des Laufs
 import './masse2.js';// mod:masse2 Hilfsmasse Rohbau/Achse/aussen, Öffnungen in der Wand halten, gesperrte Masse, Plan-Mass treibt Wand, Tür an schräger Wand, Fang Geschoss darunter, warm/kalt-Dämmung, Hebeschiebefenster

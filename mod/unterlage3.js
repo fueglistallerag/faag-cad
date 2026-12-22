@@ -127,7 +127,7 @@ let LADEN=0;
 async function nachladen(){const L=alle().filter(u=>u.g3&&!DATA[u.id]);if(!L.length)return;LADEN=L.length;
  for(const u of L){try{const D=await dbDo('readonly',s=>s.get(u.id));if(D)bereit(u,D);else u.g3.fehlt=1}catch(e){u.g3.fehlt=1}LADEN--;C.renderPlan()}
  // verwaiste Einträge aufräumen
- try{const ids=new Set(alle().map(u=>u.id)),keys=await dbDo('readonly',s=>s.getAllKeys());for(const k of keys||[])if(!ids.has(k))dbDo('readwrite',s=>s.delete(k)).catch(()=>{})}catch(e){}}
+ try{const ids=new Set(alle().map(u=>u.id));/* Unterlagen anderer Projekte behalten (bis 22.12.2026 löschte ein Projektwechsel deren Geometerplan) */for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bzcad-unterlage-v1'))for(const a of Object.values(JSON.parse(localStorage.getItem(k))||{}))for(const u of a)ids.add(u.id)}const keys=await dbDo('readonly',s=>s.getAllKeys());for(const k of keys||[])if(!ids.has(k))dbDo('readwrite',s=>s.delete(k)).catch(()=>{})}catch(e){}}
 
 /* =================================================================== Fortschritt */
 let PROG=null;
@@ -451,7 +451,7 @@ H.refresh.push(()=>{startZeigen();if(MODE)hint();geoNach()});
 let GEOSIG=null;function geoNach(){if(!geoOk())return;const g=G();if(!g||!g.o)return;const sg=g.o[0].toFixed(3)+'|'+g.o[1].toFixed(3)+'|'+(g.rot||0);if(sg===GEOSIG)return;const erst=GEOSIG===null;GEOSIG=sg;
  let n=0;for(const x of alle())if(x.g3&&x.g3.lv95){const t0=x.t&&x.t.slice(),r0=x.r;geoPlace(x);if(!t0||Math.abs(t0[0]-x.t[0])>1e-4||Math.abs(t0[1]-x.t[1])>1e-4||Math.abs(r0-x.r)>1e-9)n++}
  if(n&&!erst){C.say('Geometerplan an die neue Georeferenz angepasst.');C.renderPlan&&C.renderPlan()}else if(n&&C.renderPlan)C.renderPlan()}
-H.start.push(()=>{setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,200)))(()=>nachladen())},150);setTimeout(startZeigen,0)});
+H.start.push(()=>{U().nachladen=nachladen;/* mod:bzspeicher */setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,200)))(()=>nachladen())},150);setTimeout(startZeigen,0)});
 H.commands.push(s=>{
  if(/^(an linie ausrichten|ausrichten an linie|projekt ausrichten|norden ausrichten)$/.test(s)){const u=alle().find(x=>x.g3&&x.vis)||null;modus('linie',u);return MT.linie[0]+'.'}
  if(/^(geometerplan|geometer( plan)?|av plan|grundbuchplan)( laden)?$/.test(s)){setTimeout(waehlen,0);return'Geometerplan (DWG/DXF) wählen – er kommt über LV95 an den richtigen Ort.'}
