@@ -18,5 +18,9 @@ const d=await ev(()=>{const c=CAD.aushub.calc();return Math.hypot(c.S[0][0]-c.R[
 // Befehl ändert Annahmen
 await p.fill('#cmd','aushub 0.80 1:1 0.05');await p.press('#cmd','Enter');await W(400);
 const p2=await ev(()=>CAD.GEL.G().aushub||{});ok(p2.ar===0.8&&p2.bn===1,'Befehl «aushub 0.80 1:1 0.05» setzt Arbeitsraum und Böschung');
+// Parzelle knapp ums Haus: Rand der Baugrube auf dem Nachbargrundstück → Warnung mit Grenze und Mass
+{const r=await ev(()=>{const g=CAD.GEL.G(),c=CAD.aushub.calc(),R=c.R,xs=R.map(q=>q[0]),ys=R.map(q=>q[1]),x0=Math.min(...xs)-.3,x1=Math.max(...xs)+.3,y0=Math.min(...ys)-.3,y1=Math.max(...ys)+3;
+ g.parz=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];g.edges=g.parz.map(()=>({t:'n'}));CAD.commit();const d=CAD.aushub.calc();return{bn:d.p.bn,w:d.warn.join(' | ')}});console.log(r.w);
+ ok(r.bn===0.8||r.bn===1,'Vorgabe Böschung 1:1');ok(/Achtung: Böschung .*Grenze \d+ um 0\.50 m aufs Nachbargrundstück.*Geologe/.test(r.w),'Warnung: Grenze und Mass aufs Nachbargrundstück, Geologe');}
 await p.click(KO);await p.waitForSelector('#koMenu');await p.click('#koMenu [data-ko="bg"]');await W(300);ok(await ev(()=>window.__dl.some(x=>/Baugespann/.test(x.n))),'Baugespann-CSV aus Gelände › Lage');
 console.log('errs',errs);if(fehler.length)console.log('FEHLER gesamt',fehler);await zu()})();

@@ -519,7 +519,7 @@ $('#props').addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||t.dat
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const g=G(),v=e.target.value,b=g.bno;
  if(k==='lvtxt')return;
  if(k==='et'){g.edges[SSEL.i].t=v}else if(k==='eg'){g.edges[SSEL.i].gross=e.target.checked}else if(k==='nbnr'){g.nb[SSEL.i].nr=v}else if(k==='tph'){const h=parseFloat(v.replace(',','.'));if(isFinite(h))g.tp[SSEL.t][SSEL.i][2]=h}
- else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h)){g.ref=Math.round((h-Z0())*1e4)/1e4;g.refHand=true}}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
+ else if(k==='nr')g.nr=v;else if(k==='ref'){const h=parseFloat(v);if(isFinite(h)){g.ref=Math.round((h-Z0())*1e4)/1e4;g.refHand=true;g.refProv=false}}else if(k==='mass')g.mass=v;else if(k==='cstep')g.cstep=+v;else if(k==='zufB')g.zufB=+v||3;
  else if(k==='gem'){b.gem=v;b.zone=''}else if(k==='zone'){b.zone=v;const Z=(BNO[b.gem]||{}).z[v]||{};if(Z.gak!=null)b.gak=Z.gak;b.gag=Z.gag!=null?Z.gag:b.gak;b.gh='';b.fh=''}
  else if(['gak','gag','str','gh','fh'].includes(k))b[k]=v===''?'':+v;else if(k==='rot'){lageSetzen(v);return}else if(k.startsWith('gaw:')){C.say(gaSetzen(+k.slice(4),v));return}
  C.commit()});
