@@ -1,15 +1,16 @@
 // mod:geldlg – Geländer-Baukasten, Bedienung: Auswahl rechts bzw. am Werkzeug, «Muster zeichnen», eigene Typen fürs Projekt oder als
 // Bürostandard, Prüfung SIA 358/BFU mit Schnellkorrektur und begründeter Abweichung, Mengen, Befehle (Christian 22.12.2026).
-// Rechnen und Zeichnen der Teile: mod/gelbau.js. Bürotypen: localStorage «bzcad-geltypen» {typen:[…]}; der Abgleich mit BAUZENTRO läuft
-// über mod/buerostd.js. Ein Bürotyp wird beim Verwenden ins Projekt kopiert (C.M.geltypen), damit alte Projekte bleiben, wie sie sind.
+// Rechnen und Zeichnen der Teile: mod/gelbau.js. Bürotypen: localStorage «bzcad-geltypen» {<Typ-ID>:{id,name,art,sp,mu}}, je Typ ein Eintrag, damit
+// mod/buerostd.js beim Abgleich mit BAUZENTRO Typen von zwei Personen zusammenführt, statt eine Liste durch die andere zu ersetzen. Ein Bürotyp wird beim Verwenden ins Projekt kopiert (C.M.geltypen), damit alte Projekte bleiben, wie sie sind.
 import {ART,TRAG,HL,FARBE,spec,vorgabe,typen,musterOf,pruefen,text,vorschau,ausSatz,umriss,kopie} from './gelbau.js';
 import {MONT} from './gelaender.js';
 const C=window.CAD,H=C.HOOKS,LS='bzcad-geltypen';
 const esc=s=>C.esc(String(s??'')),$=(s,r=document)=>r.querySelector(s),num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:null};
 const f1=v=>String(Math.round(v*10)/10),cm=v=>f1(v*100),r4=v=>Math.round(v*1e4)/1e4;
 const LAST=()=>C.gelLast,isGL=id=>/^GL\d/.test(id||'');
-const buero=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');return Array.isArray(o.typen)?o.typen:[]}catch(e){return[]}};
-const bueroSetzen=L=>{try{localStorage.setItem(LS,JSON.stringify({typen:L}));window.dispatchEvent(new CustomEvent('bzcad-buerostd',{detail:LS}));return true}catch(e){return false}};
+const buero=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');return[...(Array.isArray(o.typen)?o.typen:[]),...Object.values(o).filter(t=>t&&!Array.isArray(t)&&t.id&&t.name)]}catch(e){return[]}};
+const bueroSetzen=L=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(L.map(t=>[t.id,t]))));window.dispatchEvent(new CustomEvent('bzcad-buerostd',{detail:LS}));return true}catch(e){return false}};
+try{if(Array.isArray(JSON.parse(localStorage.getItem(LS)||'{}').typen))bueroSetzen(buero())}catch(e){}
 const neuId=()=>'gt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const typAn=el=>el&&el.typ&&(typen().find(t=>t.id===el.typ)||buero().find(t=>t.id===el.typ));
 
@@ -32,7 +33,7 @@ function felder(el,g){const s=spec(el),R=C.row,P=typen(),B=buero().filter(b=>!P.
  const p=pruefen(g),z=p.o;o=(g.kind==='voll'||g.kind==='aufsatz'?`<div class="gbv">${vorschau(g,232,104,{pr:p,id:'p'})}</div>`:'')+o;
  o+=`<div class="gbp ${z.length?z.some(x=>x.s==='f')&&!el.begr?'f':'w':'ok'}">${z.length?z.map(x=>esc(x.t)+'.').join('<br>'):g.kind==='keins'?'Brüstung genügt.':'SIA 358 und BFU eingehalten'+(p.oeff>.02?`: grösste Öffnung ${cm(p.oeff)} cm.`:'.')}</div>`;
  if(z.length||el.begr)o+=C.row('Bewusst abweichen',`<input data-gb="begr" value="${esc(el.begr||'')}" placeholder="Begründung" title="Ausnahme nur mit Einverständnis des Werkeigentümers (SIA 358 Ziffer 0 3). Die Begründung steht in der Prüfliste.">`);
- const t=typAn(el);o+=`<div class="gbt"><input data-gbn="1" placeholder="Name des Typs" value="${esc(t?t.name:'')}"><button class="ib" data-gba="projekt">Im Projekt speichern</button><button class="ib" data-gba="buero">Als Bürostandard</button></div>`+
+ const t=typAn(el);o+=`<div class="gbt"><input data-gbn="1" placeholder="Name des Typs" value="${esc(t?t.name:'')}"><button class="ib" data-gba="projekt">Im Projekt speichern</button><button class="ib" data-gba="buero">Als Bürostandard</button>${t&&buero().some(b=>b.id===t.id)?'<button class="ib" data-gba="bueroweg" title="Der Typ bleibt in diesem Projekt">Aus Bürostandard entfernen</button>':''}</div>`+
   ((C.M.gelaender||[]).filter(x=>x.lv===el.lv).length>1?'<div class="btns"><button class="ib" data-gba="alle">Auf alle Geländer im Geschoss übertragen</button></div>':'');return o}
 C.gelUI={felder,oeffnen:zeichner,typAnwenden,buero};
 
@@ -53,6 +54,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gba]');if(!b)return;const z=ziel(b);if(!z)return;const a=b.dataset.gba,el=z.el;
  if(a==='zeichnen'){zeichner(z);return}
  if(a==='alle'){let n=0;for(const x of C.M.gelaender)if(x!==el&&x.lv===el.lv){x.art=el.art;x.mont=el.mont;if(el.sp)x.sp=kopie(el.sp);else delete x.sp;if(el.typ)x.typ=el.typ;else delete x.typ;n++}C.commit();C.say(`Auf ${n} weitere Geländer im Geschoss übertragen.`);return}
+ if(a==='bueroweg'){const t=typAn(el);if(t){if(!typen().some(x=>x.id===t.id))C.M.geltypen=typen().concat([kopie(t)]);bueroSetzen(buero().filter(x=>x.id!==t.id));fertig(z);C.say(`«${t.name}» ist kein Bürostandard mehr. In diesem Projekt bleibt der Typ.`)}return}
  const name=($('[data-gbn]',b.closest('.gbt'))||{}).value.trim();if(!name){C.say('Zuerst dem Typ einen Namen geben.');$('[data-gbn]',b.closest('.gbt')).focus();return}
  speichern(el,name,a==='buero')});
 function speichern(el,name,fuerAlle){const mu=el.art==='muster'?musterOf((el.sp||{}).mu):null;
