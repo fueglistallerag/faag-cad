@@ -21,17 +21,17 @@ export const BNO={
   D:{name:'Dorfzone',vg:2,az:.55,gesamthoehe:14.7,ga_klein:5,ga_gross:5,gebaeudelaenge:30,unsicher:'AZ 0.55/0.45 und zwei Höhen je nach Fall'},
   L:{name:'Wohnzone locker',vg:2,az:.35,gesamthoehe:10,ga_klein:4,ga_gross:8,gebaeudelaenge:25},
   W2:{name:'Wohnzone 2',vg:2,az:.4,gesamthoehe:10,ga_klein:4,ga_gross:8,gebaeudelaenge:30},
-  W3:{name:'Wohnzone 3',vg:3,az:.5,gesamthoehe:14,ga_klein:5,ga_gross:10,gebaeudelaenge:40},
+  W3:{name:'Wohnzone 3',vg:3,az:.5,gesamthoehe:14,gesamthoehe_flach:12,ga_klein:5,ga_gross:10,gebaeudelaenge:40},
   WG:{name:'Wohn- und Gewerbezone',vg:3,az:.5,gesamthoehe:14,ga_klein:5,ga_gross:10,gebaeudelaenge:40},
   K:{name:'Kernzone',vg:4,az:.65,gesamthoehe:17,ga_klein:4}}},
- widen:{gemeinde:'Widen',bfs:4081,par:'BNO Widen § 8',hinweis:'Werte noch nicht mit dem Original bestätigt; BNO ohne Höhen (Kanton)',lichte:2.3,zonen:{
+ widen:{gemeinde:'Widen',bfs:4081,par:'BNO Widen § 8',hinweis:'BNO Juni 2014, ohne Höhen (es gilt der Kanton)',zonen:{
   D:{name:'Dorfkernzone',vg:2,az:.55,ga_klein:5},Z:{name:'Zentrumszone',vg:3,az:.6,ga_klein:5},
   W1:{name:'Wohnzone 1',vg:1,az:.4,ga_klein:5},W2:{name:'Wohnzone 2',vg:2,az:.45,ga_klein:5},
   W3:{name:'Wohnzone 3',vg:3,az:.55,ga_klein:7},WG2:{name:'Wohn- und Gewerbezone 2',vg:2,az:.45,ga_klein:5}}},
- rudolfstetten:{gemeinde:'Rudolfstetten-Friedlisberg',bfs:4075,par:'BNO Rudolfstetten-Friedlisberg § 3.1',hinweis:'Genehmigung Regierungsrat noch offen',zonen:{
-  Z:{name:'Zentrumszone',vg:4,az:.9,fassadenhoehe:14,gesamthoehe:17.5,ga_klein:5},
-  E2:{name:'Einfamilienhauszone 2',vg:2,az:.4,fassadenhoehe:8,gesamthoehe:12,ga_klein:5},
-  M3:{name:'Mehrfamilienhauszone 3',vg:3,az:.7,fassadenhoehe:11,gesamthoehe:16,ga_klein:6},
+ rudolfstetten:{gemeinde:'Rudolfstetten-Friedlisberg',bfs:4075,par:'BNO Rudolfstetten-Friedlisberg § 3.1',hinweis:'neue BNO, vom Regierungsrat genehmigt am 21.10.2026',zonen:{
+  Z:{name:'Zentrumszone',vg:4,az:.9,fassadenhoehe:14,gesamthoehe:17.5,gesamthoehe_flach:16.5,ga_klein:5},
+  E2:{name:'Einfamilienhauszone 2',vg:2,az:.4,fassadenhoehe:8,gesamthoehe:12,gesamthoehe_flach:10.5,ga_klein:5},
+  M3:{name:'Mehrfamilienhauszone 3',vg:3,az:.7,fassadenhoehe:11,gesamthoehe:16,gesamthoehe_flach:14.5,ga_klein:6},
   M5:{name:'Mehrfamilienhauszone 5',vg:5,az:.9,gesamthoehe:19.2,ga_klein:8},
   KF:{name:'Kernzone Friedlisberg',vg:2,az:.5,fassadenhoehe:7.4,gesamthoehe:12.8,gebaeudelaenge:25,ga_klein:5,dach:{min:35,max:45}}}}
 };
@@ -58,7 +58,9 @@ const isAW=w=>C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
 const segDist=(p,a,b)=>{const ab=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),ab)/(dot(ab,ab)||1)));return len(sub(p,add(a,mul(ab,t))))};
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 // Gelände: von Hand (Einstellungen) oder vom Team «gelaende» (M.site / M.gelaende), falls vorhanden
-function terrain(p){const v=num(p.ter);if(v!=null)return{z:v,q:'von Hand'};const M=C.M,s=M.site||M.gelaende||M.terrain;if(s){const z=num(s.mittel??s.terrainMittel??s.ter??s.z);if(z!=null)return{z,q:'Gelände'}}return null}
+function terrain(p){const v=num(p.ter);if(v!=null)return{z:v,q:'von Hand'};const M=C.M,s=M.site||M.gelaende||M.terrain;if(s){const z=num(s.mittel??s.terrainMittel??s.ter??s.z);if(z!=null)return{z,q:'Gelände'}}
+ /* mod:bnoregeln Terrain aus der Situation (Mittel an der Fassadenlinie, BauV § 23): vorher stand «Terrain fehlt», obwohl es geladen war */
+ try{const E=C.GEL,H=E&&E.hoehen&&E.hoehen();if(H&&H.src){const F=E.footHull(),z=F.map((a,i)=>{const b=F[(i+1)%F.length];return[E.tMass([(a[0]+b[0])/2,(a[1]+b[1])/2]),Math.hypot(b[0]-a[0],b[1]-a[1])]}),L=z.reduce((n,q)=>n+q[1],0);if(L>0)return{z:z.reduce((n,q)=>n+q[0]*q[1],0)/L,q:'Gelände',gel:H}}}catch(e){}return null}
 function parcel(){const M=C.M,s=M.site||M.parzelle||{};const c=[s.parz,s.poly,s.parzelle&&s.parzelle.poly,s.parzelle,s.grenze,M.parzelle&&M.parzelle.poly];for(const x of c)if(Array.isArray(x)&&x.length>=3&&Array.isArray(x[0]))return x;return null}
 const isDG=l=>/dach|attika|^dg/i.test(l.id+' '+l.name);
 function levelKind(l,t){if(isDG(l))return'DG';if(t)return(l.z+l.h)-t.z<=0.80?'UG':'VG';return l.z<-0.01?'UG':'VG'}
@@ -94,15 +96,15 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  const RG=C.roofGeo(),R=M.roof,top=lvs[lvs.length-1];
  if(RG&&RG.typ==='sattel'){const ng=+R.neig||35;if(ng>45)add_('f',`Dachneigung ${ng}° über 45° – Dachraum zählt nicht mehr als Dachgeschoss.`,'DACH',Q.DG);
   if(Z&&Z.z.dach){if(ng<Z.z.dach.min||ng>Z.z.dach.max)add_('f',`Dachneigung ${ng}°, BNO verlangt ${Z.z.dach.min}–${Z.z.dach.max}° (${zn}).`,'DACH',bq)}
-  const e=RG.e,fz=RG.X?RG.zAt(e[0],e[1]):RG.zAt(e[0],e[1]),kn=fz-(R.dg?top.z:top.z+top.h)/* mod:dach3d Dachgeschoss: ab OK Boden */,km=Z&&Z.z.kniestock_max!=null?Z.z.kniestock_max:1.2,kq=Z&&Z.z.kniestock_max!=null?bq+'; '+Q.DG:Q.DG;
+  const e=RG.e,fz=RG.X?RG.zAt(e[0],e[1]):RG.zAt(e[0],e[1]),kn=fz-(R.dg?top.z:top.z+top.h)/* mod:dach3d Dachgeschoss: ab OK Boden */,kr=C.bnor?C.bnor.regel('kniestock'):null/* mod:bnoregeln */,km=Z&&Z.z.kniestock_max!=null?Z.z.kniestock_max:kr&&kr.wert!=null?kr.wert:1.2,kq=Z&&Z.z.kniestock_max!=null?bq+'; '+Q.DG:kr&&(kr.herkunft==='BNO'||kr.herkunft==='HAND')?C.bnor.quelle(kr)+'; '+Q.DG:Q.DG;
   if(kn>km+0.005)add_('f',`Kniestock ${f2(kn)} m über ${f2(km)} m (OK Dachgeschossboden bis Fassadenflucht/OK Dach).`,'DACH',kq);else add_('i',`Kniestock ${f2(kn)} m (max. ${f2(km)} m).`,'DACH',kq)}
  // Höhen
  const zTop=RG?RG.zTop:(top?top.z+top.h:0),zF=RG?(RG.typ==='flach'?RG.zTop:RG.zAt(RG.e[0],RG.e[1])):zTop;
- if(Z){const gh=Z.z.gesamthoehe??Z.z.firsthoehe,fh=Z.z.fassadenhoehe??Z.z.gebaeudehoehe,gn=Z.z.gesamthoehe!=null?'Gesamthöhe':'Firsthöhe',fn=Z.z.fassadenhoehe!=null?'Fassadenhöhe':'Gebäudehöhe';
+ if(Z){const gB=Z.z.gesamthoehe!=null&&C.bnor?C.bnor.gh(Z.z.gesamthoehe,Z.z.gesamthoehe_flach):null/* mod:bnoregeln Flachdach, Hangabzug */,gh=gB?gB.v:Z.z.gesamthoehe??Z.z.firsthoehe,fh=Z.z.fassadenhoehe??Z.z.gebaeudehoehe,gn=Z.z.gesamthoehe!=null?'Gesamthöhe':'Firsthöhe',fn=Z.z.fassadenhoehe!=null?'Fassadenhöhe':'Gebäudehöhe';
   if(gh==null&&fh==null)add_('i',`${zn}: keine Höhen in der BNO – kantonale Regeln gelten.`,null,bq);
   else if(!t)add_('i',`Höhen nicht geprüft: Terrain fehlt (${gn} ${gh!=null?'max. '+f2(gh)+' m':''}${fh!=null?', '+fn+' max. '+f2(fh)+' m':''}).`,null,Q.H1);
-  else{if(gh!=null){const h=zTop-t.z;add_(h>gh+0.005?'f':'i',`${gn} ${f2(h)} m${h>gh+0.005?' über ':', max. '}${f2(gh)} m.`,RG?'DACH':null,bq+'; '+Q.H1)}
-   if(fh!=null){const HG=(!RG||RG.typ==='flach')&&C.GEL&&C.GEL.hoehen?C.GEL.hoehen():null;/* Flachdach mit Attika: je Fassade (IVHB 5.2, BauV § 25), wie Situation */const h=HG&&HG.fh?HG.fh.h:zF-t.z;let fhA=fh;{const mm=HG&&HG.fh&&HG.fh.at&&C.GEL.bnoMax?C.GEL.bnoMax(HG):null;if(mm&&mm.fhAt)fhA=fh+mm.fhAt}/* BNO Villmergen § 7 Fussnote *: Attika an der Fassadenlinie +3 m */add_(h>fhA+0.005?'f':'i',`${fn} (traufseitig) ${f2(h)} m${h>fhA+0.005?' über ':', max. '}${f2(fhA)} m${fhA!==fh?' (Attika an der Fassadenlinie +3 m, BNO § 7)':''}.`,RG?'DACH':null,bq+'; '+Q.H2)}}}
+  else{/* t.gel: Höhen am Ort gemessen wie in der Situation; Überschreitungen meldet mod/gelaende.js */if(gh!=null&&(!t.gel||(t.gel.gh&&t.gel.gh.h<=gh+.005))){const h=t.gel?t.gel.gh.h:zTop-t.z;add_(h>gh+0.005?'f':'i',`${gn} ${f2(h)} m${h>gh+0.005?' über ':', max. '}${f2(gh)} m${gB&&gB.txt?' ('+gB.txt+')':''}.`,RG?'DACH':null,bq+'; '+Q.H1)}
+   if(fh!=null&&!(t.gel&&t.gel.fh&&t.gel.fh.h>(C.GEL.bnoMax(t.gel).fh??1e9)+.005)){const HG=(!RG||RG.typ==='flach')&&C.GEL&&C.GEL.hoehen?C.GEL.hoehen():null;/* Flachdach mit Attika: je Fassade (IVHB 5.2, BauV § 25), wie Situation */const h=HG&&HG.fh?HG.fh.h:zF-t.z;let fhA=fh;{const mm=HG&&HG.fh&&HG.fh.at&&C.GEL.bnoMax?C.GEL.bnoMax(HG):null;if(mm&&mm.fhAt)fhA=fh+mm.fhAt}/* BNO Villmergen § 7 Fussnote *: Attika an der Fassadenlinie +3 m */add_(h>fhA+0.005?'f':'i',`${fn} (traufseitig) ${f2(h)} m${h>fhA+0.005?' über ':', max. '}${f2(fhA)} m${fhA!==fh?' (Attika an der Fassadenlinie +3 m, BNO § 7)':''}.`,RG?'DACH':null,bq+'; '+Q.H2)}}}
  // Gebäudelänge
  const above=lvs.filter(l=>kind.get(l.id)!=='UG').map(l=>l.id),pts=outline(above);
  if(pts.length&&Z&&Z.z.gebaeudelaenge){const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),L=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
