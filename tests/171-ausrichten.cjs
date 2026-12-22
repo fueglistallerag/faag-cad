@@ -10,7 +10,7 @@ await ev(()=>{CAD.geo.set({E:2660995,N:1243564});const g=CAD.GEL.G(),H=CAD.GEL.f
 await p.waitForFunction(()=>CAD.GEL.umriss()&&CAD.GEL.umriss().length>0);
 await p.click('[data-pb="sit:A"]');await p.waitForTimeout(600);
 // Situation: Umriss nur echte Ecken
-{const r=await ev(()=>{const U=CAD.GEL.umriss(),d=(document.querySelector('#svg [data-umriss]')||{getAttribute:()=>''}).getAttribute('d');return{V:U.flat(2).length,n:(d.match(/[ML]/g)||[]).length}});ok(r.V>=4&&r.n===r.V,'Situation: Hausumriss als eine Linie mit '+r.V+' Ecken')}
+{const r=await ev(()=>{const U=CAD.GEL.umriss(),d=(document.querySelector('#svg [data-umriss]')||{getAttribute:()=>''}).getAttribute('d');return{V:U.reduce((s,pg)=>s+pg[0].length,0),n:(d.match(/[ML]/g)||[]).length}});ok(r.V>=4&&r.n===r.V,'Situation: Hausumriss als eine Linie mit '+r.V+' Ecken')}
 // Rechtsklick an die Südseite des Hauses
 const S=await ev(()=>{const R=CAD.GEL.umriss()[0][0];let b=0;for(let i=1;i<R.length;i++)if(R[i][1]<R[b][1])b=i;const a=R[b],c=R[(b+1)%R.length],e=R[(b+R.length-1)%R.length],q=Math.abs(c[1]-a[1])<Math.abs(e[1]-a[1])?c:e;
  const m=[(a[0]+q[0])/2,(a[1]+q[1])/2],s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return{x:r.left+s[0],y:r.top+s[1],a,b:q}});
