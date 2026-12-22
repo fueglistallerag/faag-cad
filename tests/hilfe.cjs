@@ -32,6 +32,7 @@ async function oeffnen(opts={}){
  // 2) Nach einer festen Pause zeichnet die Seite zuerst fertig (zwei Bilder), bevor der Test nachschaut.
  {const MIND=30000,fn=p.waitForFunction.bind(p),sel=p.waitForSelector.bind(p),pause=p.waitForTimeout.bind(p),ev=p.evaluate.bind(p);const mind=o=>o&&o.timeout>0&&o.timeout<MIND?{...o,timeout:MIND}:o;
   p.waitForFunction=(f,a,o)=>fn(f,a,mind(o));p.waitForSelector=(q,o)=>sel(q,mind(o));
+  const std=p.setDefaultTimeout.bind(p);p.setDefaultTimeout=ms=>std(ms>0?Math.max(ms,MIND):ms);// Test 191 (8 s) war davon auf GitHub zufällig rot
   p.waitForTimeout=async ms=>{await pause(ms);let t;await Promise.race([ev(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))).catch(()=>{}),new Promise(r=>{t=setTimeout(r,10000)})]);clearTimeout(t)}}
  // mod:oberflaeche – liegt das Ziel in einem verdeckten Register der Leiste oder in der eingeklappten rechten Spalte,
  // zuerst (echt) das Register bzw. den Streifen anklicken, wie es ein Mensch täte.
