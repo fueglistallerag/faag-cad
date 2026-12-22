@@ -60,7 +60,7 @@ ok(await ev(id=>!CAD.M.texts.some(t=>t.id===id),tid),'Entf löscht den Text');
 const Y=E[1]-2,X=Math.round(E[0])+1;
 await ev(()=>{CAD.M.texts=CAD.M.texts.filter(t=>t.lv!==CAD.M.cur||!/Sitzplatz/.test(t.txt))});
 const n0=await ev(()=>CAD.M.dims.length);
-async function mass(xa,xb,yl,dy){await p.click('.tool[data-t="mass"]');await p.waitForTimeout(150);
+async function mass(xa,xb,yl,dy){await p.werkzeug('mass','.tool[data-t="mass"]');/* mod:menue7 */await p.waitForTimeout(150);
  let a=await scr([xa,Y]);await p.mouse.click(a[0],a[1]);await p.waitForTimeout(120);a=await scr([xb,Y]);await p.mouse.click(a[0],a[1]);await p.waitForTimeout(120);
  await p.keyboard.press('Enter');await p.waitForTimeout(150);a=await scr([(xa+xb)/2,yl]);await p.mouse.move(a[0],a[1]+(dy||0),{steps:4});await p.waitForTimeout(150)}
 await mass(X,X+2,Y-1);let a=await scr([X+1,Y-1]);await p.mouse.click(a[0],a[1]);await p.waitForTimeout(300);

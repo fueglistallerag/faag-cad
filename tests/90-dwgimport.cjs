@@ -15,7 +15,7 @@ const info=()=>ev(()=>{const D=UNTERLAGE.det;return{w:D.walls.length,t:D.walls.m
  r:D.rooms.map(r=>r.n),ra:D.rooms.map(r=>r.a),pr:D.pr.map(x=>x.t)}});
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 // 1) Eingang wie Scan: Werkzeug Unterlage › Datei laden
-await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);
+await p.werkzeug('unterlage');/* mod:menue7 */await p.waitForTimeout(200);
 await laden(FX('fremd-grundriss.dxf'));
 await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.dwg,null,{timeout:30000});
 const u0=await ev(()=>{const u=UNTERLAGE.cur();return{f:u.dwg.f,src:u.dwg.fsrc,bb:u.dxf.bb,lay:Object.fromEntries([...document.querySelectorAll('[data-dwl]')].map(s=>[s.dataset.dwl,s.value]))}});
@@ -52,7 +52,7 @@ await p.selectOption('[data-dwl="Diverses"]','andere');await p.waitForTimeout(50
 await p.click('.dwp');await p.waitForTimeout(200);if(!await ev(()=>document.querySelectorAll('[data-dwmark]').length))fail('Prüfpunkt nicht markiert');
 // 4) Übernehmen im Umbau → Bestand
 await p.selectOption('#phsel','umbau');await p.waitForTimeout(300);
-await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);
+await p.werkzeug('unterlage');/* mod:menue7 */await p.waitForTimeout(200);
 d=await info();
 await p.click('[data-u="ok"]');await p.waitForTimeout(600);
 const m=await ev(()=>{const M=CAD.M,T=w=>CAD.WT[w.type].layers.reduce((s,l)=>s+l[1],0);return{w:M.walls.length,t:M.walls.map(w=>Math.round(T(w)*1000)/10),b:M.walls.every(w=>w.ph==='b'),
@@ -66,7 +66,7 @@ await p.screenshot({path:'/tmp/cadtest-dwg-2.png'});
 for(let i=0;i<3&&await ev(()=>CAD.M.walls.length);i++){await p.keyboard.press('Control+z');await p.waitForTimeout(250)}
 if(await ev(()=>CAD.M.walls.length))fail('rückgängig');
 // 5) zwei Geschosse nebeneinander: der grösste/passende wird genommen, «nur OG» und Rahmen
-await p.click('[data-t="unterlage"]');await p.waitForTimeout(200);
+await p.werkzeug('unterlage');/* mod:menue7 */await p.waitForTimeout(200);
 await p.click('[data-u="del"]');await p.waitForTimeout(200);
 await laden(FX('fremd-zwei.dxf'));await p.waitForFunction(()=>UNTERLAGE.det&&UNTERLAGE.det.dwg&&UNTERLAGE.cur().name==='fremd-zwei.dxf',null,{timeout:30000});
 const g=await ev(()=>{const u=UNTERLAGE.cur(),D=UNTERLAGE.det;return{grp:(u.dwg.grp||[]).map(x=>x.lab),w:D.walls.length,x:Math.min(...D.walls.map(w=>Math.min(w.a[0],w.b[0]))),pr:D.pr[0]&&D.pr[0].t}});
