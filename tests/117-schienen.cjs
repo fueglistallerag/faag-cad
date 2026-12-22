@@ -88,7 +88,7 @@ try{
  await p.click('#pbtree >> text=3D-Ansicht');await p.waitForTimeout(1500);
  const d3=await p.evaluate(()=>{let m=null;CAD.scene.traverse(o=>{if(o.name==='vorhangschienen')m=o});if(!m)return null;m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;return{ymax:b.max.y,ymin:b.min.y,n:m.userData.ids.length}});
  ok(d3&&d3.n>0&&d3.ymax<2.8-.2+1e-3&&d3.ymax>2.5,'3D: Profil unter der Decke ('+(d3&&d3.ymax.toFixed(3))+')');
- await p.click('text=Erdgeschoss');await p.waitForTimeout(500);
+ await p.locator('#pbtree').getByText('Erdgeschoss',{exact:true}).first().click();await p.waitForTimeout(500);
 
  // 8) Ctrl+Z bis ohne Schiene, Befehl «vs»
  for(let i=0;i<9;i++){await p.keyboard.press('Control+z');await p.waitForTimeout(120)}
