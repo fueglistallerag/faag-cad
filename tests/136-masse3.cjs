@@ -77,6 +77,9 @@ try{
  L=await last();
  ok(L.gesamt.length===0,'Gesamtmasse rechtwinklig schon vorhanden: keine zusätzliche Kette (keine Doppelkette)');
  await p.screenshot({path:'/tmp/masse3-ergebnis.png'});
+ // PDF: die hochgestellte 5 (halbe cm) darf nicht verloren gehen (svg2pdf kennt keine Schriftgrösse in %)
+ const sup=await p.evaluate(()=>{const d=document.createElement('div');document.body.appendChild(d);d.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text font-size="10">1.97<tspan dy="-.4em" font-size="70%">5</tspan></text></svg>';CAD.pdfFlatten(d.firstElementChild);const t=d.querySelector('tspan'),r=[t.textContent,t.getAttribute('font-size'),t.getAttribute('dy')];d.remove();return r});
+ ok(sup[0]==='5'&&sup[1]==='7'&&sup[2]==='-2.8','PDF: halbe Zentimeter bleiben als hochgestellte 5 '+JSON.stringify(sup));
  console.log('errs',errs);
 }catch(e){console.log(e.message);console.log('errs',errs.concat(['FEHLER '+e.message]))}
 await zu()})();
