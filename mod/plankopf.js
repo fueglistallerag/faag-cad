@@ -138,6 +138,8 @@ const fillRef=el=>{const f=(el.getAttribute('fill')||'')+' '+(el.style&&el.style
 function pdfFlatten(root){root.querySelectorAll('.hint,.grip,[data-hit],.blmask,[data-ed],#pkDlg').forEach(n=>n.remove());
  // svg2pdf kennt paint-order nicht: weisser Hof als eigener Text darunter, sonst deckt er die Zahl zu
  root.querySelectorAll('text[paint-order="stroke"][stroke]').forEach(t=>{const h=t.cloneNode(true);h.setAttribute('fill',t.getAttribute('stroke'));h.removeAttribute('paint-order');t.before(h);for(const a of ['stroke','stroke-width','stroke-linejoin','paint-order'])t.removeAttribute(a)});
+ // svg2pdf rechnet Schriftgrössen in % nicht um: die hochgestellte 5 (halbe cm) fiel weg, 1.97⁵ stand als 1.97 auf dem Plan
+ root.querySelectorAll('tspan[font-size$="%"]').forEach(t=>{const p=parseFloat(t.getAttribute('font-size'))/100,f=parseFloat(getComputedStyle(t.parentNode).fontSize)||0;if(!f)return;t.setAttribute('font-size',+(f*p).toFixed(4));const d=t.getAttribute('dy')||'';if(/em$/.test(d))t.setAttribute('dy',+(parseFloat(d)*f*p).toFixed(4))});
  // svg2pdf kennt nur normal/bold: 500–900 → bold (sonst Ersatzschrift Times)
  root.querySelectorAll('[font-weight]').forEach(t=>{const w=+t.getAttribute('font-weight');if(w)t.setAttribute('font-weight',w>=600?'bold':'normal')});
  const pats=new Map();root.querySelectorAll('pattern').forEach(p=>pats.set(p.id,p));if(!pats.size)return 0;let n=0,uid=0,budget=60000;
