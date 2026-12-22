@@ -20,7 +20,7 @@ const fb=await p.evaluate(()=>[document.querySelector('#rd_st').textContent,__re
 errs.splice(0,errs.length,...errs.filter(e=>!/ERR_FAILED/.test(e)));await p.click('[data-rd="zu"]');await p.unroute('**/three-gpu-pathtracer@*/**');
 // Foto mit Pathtracer
 await p.click('#viz');if(!await p.isVisible('[data-rd="neu"]'))await p.click('#viz');await p.click('[data-rd="neu"]');await p.waitForSelector('#rd_mehr');await p.evaluate(()=>{document.querySelector('#rd_mehr').open=true});
-await p.selectOption('#rd_q','entwurf');
+await p.waitForTimeout(600);/* Fenster baut sich nach dem Öffnen einmal neu auf (#rd_q wird ersetzt) */await p.selectOption('#rd_q','entwurf');
 await p.waitForFunction(()=>window.__render.on&&window.__render.pt&&window.__render.pt.samples>=3,null,{timeout:150000});
 const st=await p.evaluate(()=>[document.querySelector('#rd_st').textContent,__render.pt.samples]);console.log('foto',st);
 await p.screenshot({path:'/tmp/cadtest-r2.png'});
