@@ -1890,7 +1890,7 @@ function paperSvg(S,exp){const [W,H]=shDim(S),P=pkGet(),pk=S.pk,F=FONT;const t=(
  S.vps.forEach((vp,i)=>{const r=renderVP(vp),ox=vp.x-(r.x0+r.w/2),oy=vp.y-(r.y0+r.h/2);
   o+=`<g data-vp="${i}"><g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${1/LK}) translate(${-r.cx} ${-r.cy})">${r.inner}</g>`;
   if(!exp)o+=`<rect x="${vp.x-r.w/2-2}" y="${vp.y-r.h/2-2}" width="${r.w+4}" height="${r.h+4}" fill="transparent" stroke="${LSEL===i?'#0a84ff':'none'}" stroke-dasharray="3 2" stroke-width=".5" style="cursor:move"/>`;
-  const ty=vp.y+r.h/2+8,tx=vp.x-r.w/2;o+=t(tx,ty,vpTitle(vp),4.2,`font-weight="700" data-tx="vp:${i}:tt"`)/* mod:inline */+L(tx,ty+1.5,tx+Math.min(r.w,vpTitle(vp).length*2.6),ty+1.5,.35)+t(tx,ty+6.5,'1:'+vp.sc,2.8)+'</g>'});
+  const ty=vp.y+r.h/2+8,tx=vp.x-r.w/2;o+=t(tx,ty,vpTitle(vp),4.2,`font-weight="700" data-tx="vp:${i}:tt"`)/* mod:inline */+L(tx,ty+1.5,tx+Math.min(r.w,vpTitle(vp).length*2.6),ty+1.5,.35)+t(tx,ty+6.5,'1:'+vp.sc,2.8)+(HOOKS.vpNote||[]).map(f=>f(vp,tx,ty+11,t)||'').join('')/* mod:gelaende Bezug Grenzabstand */+'</g>'});
  // Plankopf unten rechts 180 x 60 nach Bürovorlage, Felder einzeln wählbar
  let X0=W-10-180,Y0=H-10-60;const v=k=>pk[k]!==false&&pk[k]!==undefined?true:false,today=new Date().toLocaleDateString('de-CH');
  const PX=pkx(S,{W,H,X0,Y0});// mod:plankopf
