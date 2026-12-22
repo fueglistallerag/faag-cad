@@ -141,4 +141,5 @@ import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Li
 import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben
 import './aushub.js';// mod:aushub Aushub Baugrube in LV95 (Sohle, Böschungskante, Kubatur) und Baugespann-CSV unter Gelände › Lage
 import './projektwahl.js';// mod:projektwahl oben Projekt ▾ (Suche) · Variante · Plan; Beispielhaus/Leeres Blatt und Planblatt-Knopf weg
+import './kamera.js';// mod:kamera Kameraansicht innen: zwei Klicks im Grundriss, Ausschnitt, Tageszeit, Helligkeit, Licht im Raum; Bild und KI-Bild im Fenster «Visualisierung»
 window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind
