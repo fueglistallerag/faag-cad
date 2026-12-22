@@ -216,6 +216,22 @@ function cyl(arr,ids,id,a,b,r,seg=12){const V=(p)=>C.T3(p[0],p[1],p[2]),A=V(a),B
  const tri=(p,q,s)=>{arr.push(p.x,p.y,p.z,q.x,q.y,q.z,s.x,s.y,s.z);ids.push(id)};
  for(let i=0;i<seg;i++){const j=(i+1)%seg;tri(ra[i],ra[j],rb[j]);tri(ra[i],rb[j],rb[i]);tri(A,ra[j],ra[i]);tri(B,rb[i],rb[j])}}
 const box=(arr,ids,id,r,z0,z1)=>C.prism(arr,ids,id,rectPts(r),z0,z1);
+// polygon-clipping (lokal, wie mod/raum5.js): genaue Flächen statt Zellraster für Bodenplatte und Decken
+let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;if(PC&&C.M&&C.buildView&&C.viewMode==='d3')C.buildView()}catch(e){PC=null}})();
+const ringOf=P=>{const q=P.map(p=>[p[0],p[1]]);return[q.concat([q[0]])]};
+// Umriss des Geschosses (Wände, Räume; Innenhöfe gefüllt) minus Wände; Decke zusätzlich minus Terrassen und Treppenlöcher. [[aussen, löcher…], …]
+function exakt(A,i,H){if(!PC)return null;try{const ps=A.P[i].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;
+  const all=PC.union(...ps.map(o=>[ringOf(o.p)])),outl=all.map(P=>[P[0]]),wl=ps.filter(o=>o.t>=2);let bp=wl.length?PC.difference(outl,...wl.map(o=>[ringOf(o.p)])):outl;
+  const cut=[];for(const x of A.terr.filter(x=>x.li===i)){const GP=C.gelP?C.gelP(x):null;const qs=GP&&GP.deck&&GP.deck.length?GP.deck.concat(GP.par||[]):x.deckR.concat(x.parR).map(rectPts);for(const q of qs)if(q.length>=3&&Math.abs(C.polyArea(q))>1e-6)cut.push([ringOf(q)])}
+  for(const r of H)if(r&&r.length===4&&typeof r[0]==='number')cut.push([ringOf(rectPts(r))]);
+  const dk=cut.length?PC.difference(bp,...cut):bp;
+  const cl=mp=>mp.map(P=>P.map(R=>R.slice(0,-1))).filter(P=>P[0].length>=3&&Math.abs(C.polyArea(P[0]))>1e-4);return{bp:cl(bp),dk:cl(dk)}}catch(e){console.warn('huelle exakt',e);return null}}
+// Prisma mit Löchern: P = [aussen, löcher…]
+function prismH(arr,ids,id,P,z0,z1){const T3=C.T3,tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};
+ const O=P[0].slice();if(C.polyArea(O)<0)O.reverse();const Hs=P.slice(1).map(h=>{const q=h.slice();if(C.polyArea(q)>0)q.reverse();return q});
+ const V=[O].concat(Hs).flat(),idx=THREE.ShapeUtils.triangulateShape(O.map(p=>new THREE.Vector2(p[0],p[1])),Hs.map(h=>h.map(p=>new THREE.Vector2(p[0],p[1])))),top=V.map(p=>T3(p[0],p[1],z1)),bot=V.map(p=>T3(p[0],p[1],z0));
+ for(const [a,b,c] of idx){tri(top[a],top[b],top[c]);tri(bot[a],bot[c],bot[b])}
+ let off=0;for(const R of [O].concat(Hs)){const n=R.length;for(let k=0;k<n;k++){const a=off+k,c=off+(k+1)%n;tri(bot[a],bot[c],top[c]);tri(bot[a],top[c],top[a])}off+=n}}
 function holesFor(lvId){const M=C.M,o=[];for(const st of M.stairs.filter(s=>s.lv===lvId)){try{o.push(...(STX.holes?STX.holes(st):[C.bbox(C.stairGeo(st).poly)]))}catch(_){}}
  for(const f of C.HOOKS.holes)if(f!==myHoles)o.push(...(f(lvId)||[]));return o}
 function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=C.cutTop,inH=(p,H)=>H.some(r=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3]);
@@ -223,6 +239,9 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
  // Lücken: Bodenplatte und Decken auch dort, wo kein Raum gezeichnet ist (sonst sieht man Rasen im Haus)
  M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;const inn=A.IN[i],t=A.T[i],terr=new Uint8Array(A.N);A.terr.filter(x=>x.li===i).forEach(x=>x.cells.forEach(k=>terr[k]=1));
   const H=holesFor(lv.id),cell=k=>inn[k]&&!t[k]&&!terr[k]&&!inH([A.cx(k%A.nx),A.cy((k/A.nx)|0)],H),R=rects(A,cell);
+  {const ex=exakt(A,i,H);if(ex){// mod:huelle genau (Christian 22.12.2026: «jede Linie exakt … nicht abgezackt»): Bodenplatte und Decke als echte Flächen
+   if(i===0){const bb=b('slab');ex.bp.forEach(P=>prismH(bb.a,bb.ids,'',P,lv.z-.22,lv.z))}
+   if(!(cutTop&&i>=li)){const dk=+lv.db||.28,top=i===M.levels.length-1,bb=b('slab');ex.dk.forEach(P=>prismH(bb.a,bb.ids,'',P,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}return}}
   if(i===0){const R0=rects(A,k=>inn[k]&&!t[k]),bb=b('slab');R0.forEach(r=>box(bb.a,bb.ids,'',r,lv.z-.22,lv.z))}
   if(!(cutTop&&i>=li)){const dk=+lv.db||.28,top=i===M.levels.length-1,bb=b(top?'slab':'slab');R.forEach(r=>box(bb.a,bb.ids,'',r,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}});
  // Terrassen
@@ -348,4 +367,11 @@ C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr
  for(const {e,g} of pipes())if(g.via==='frei')o.push(['w','Fallrohr ohne Anschluss oben (keine Rinne / Terrasse in der Nähe).',e.id]);return o});
 C.HOOKS.refresh.unshift(()=>{if(frSync())C.refresh()});// vor dem Verlauf (mod/team.js): Terrasse/Fallrohre gehören zum selben Schritt
 C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
-C.huelle={ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
+// Terrasse genau (Christian 22.12.2026 «nicht abgezackt»): Fläche = Umriss unten − Umriss oben; Belag = Fläche − Wände unten, Brüstung = Fläche ∩ Wände unten.
+// Nur die Teile, die Zellen dieser Terrasse enthalten. Rückgabe Ringe ohne Schlusspunkt, null ohne polygon-clipping.
+function terrEx(t){const A=ana();if(!PC||!A)return null;try{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;return{out:PC.union(...ps.map(o=>[ringOf(o.p)])).map(P=>[P[0]]),wl:ps.filter(o=>o.t>=2).map(o=>[ringOf(o.p)])}};
+  const L=pl(t.li),U=pl(t.li+1);if(!L||!U)return null;let set=PC.difference(L.out,U.out);
+  const cc=t.cells.map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]),inR=(q,R)=>C.inPoly(q,R.slice(0,-1));set=set.filter(P=>cc.some(q=>inR(q,P[0])&&!P.slice(1).some(h=>inR(q,h))));if(!set.length)return null;
+  const W=L.wl.length?PC.union(...L.wl):[],deck=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];
+  const cl=mp=>mp.map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);return{set:cl(set),deck:cl(deck),par:cl(par),up:cl(U.out)}}catch(e){console.warn('huelle terrEx',e);return null}}
+C.huelle={terrEx,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};

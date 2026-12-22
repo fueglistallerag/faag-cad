@@ -215,8 +215,12 @@ H.build3.push((model3)=>{const r=R(),g=r&&r.dg?rg():null;if(!g||!g.mine||!(g.a>0
 /* ================= 3. Flachdach: Wandanschluss mit Anschlussblech ================= */
 const AUFB=.15;// Aufbordung über Belag/Substrat (SIA 271, Annahme)
 function runs(){const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(!A)return[];const out=[];
- for(const t of A.terr){const up=A.IN[t.li+1];if(!up)continue;const isUp=q=>{const k=A.at(q);return k>=0&&up[k]&&!t.set[k]},isPar=q=>{const k=A.at(q);return k>=0&&t.par[k]};
-  for(const e of t.deckB){const u0=sub(e.b,e.a),L=len(u0);if(L<.05)continue;const u=mul(u0,1/L),n=e.n,st=.05,N=Math.max(1,Math.round(L/st));let cur=null;
+ for(const t of A.terr){const up=A.IN[t.li+1];if(!up)continue;let isUp=q=>{const k=A.at(q);return k>=0&&up[k]&&!t.set[k]},isPar=q=>{const k=A.at(q);return k>=0&&t.par[k]};
+  // mod:huelle genau: Kanten der echten Belagsfläche statt Zellränder (sonst Blech abgetreppt an schrägen Wänden)
+  let EB=t.deckB;const ex=C.huelle.terrEx?C.huelle.terrEx(t):null;
+  if(ex&&ex.deck.length){const inA=(q,Rs)=>Rs.some(R=>C.inPoly(q,R));isUp=q=>inA(q,ex.up);isPar=q=>inA(q,ex.par);EB=[];
+   for(const R0 of ex.deck){const R=C.polyArea(R0)<0?R0.slice().reverse():R0;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],u=sub(b,a),L=len(u);if(L<1e-4)continue;EB.push({a,b,n:[u[1]/L,-u[0]/L]})}}}
+  for(const e of EB){const u0=sub(e.b,e.a),L=len(u0);if(L<.05)continue;const u=mul(u0,1/L),n=e.n,st=.05,N=Math.max(1,Math.round(L/st));let cur=null;
    const flush=()=>{if(!cur)return;let a=cur[0],b=cur[1];
      // von Mauerecke zu Mauerecke: über den Dachrand hinaus bis zur Aussenkante verlängern
      for(const [end,dir] of [['a',-1],['b',1]]){let p=end==='a'?a:b,k=0;while(k<120&&isPar(add(add(p,mul(u,dir*.006)),mul(n,-.03)))&&isUp(add(add(p,mul(u,dir*.006)),mul(n,.03)))){p=add(p,mul(u,dir*.01));k++}if(end==='a')a=p;else b=p}
