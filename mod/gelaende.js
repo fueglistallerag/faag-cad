@@ -53,6 +53,22 @@ function tShow(p){const k=showKind();return k?hAt(k,p)-G().ref:null}
 /* ---------- Gebäude aus dem Modell ---------- */
 function footPieces(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
 function footHull(){const pts=footPieces().flat();return pts.length>2?C.hull2(pts):[]}
+/* Grenzabstand ab der projizierten Fassadenlinie (IVHB 7.1), Bezug fertige Fassade (Aussenkante Wand inkl. Dämmung/Putz).
+   Vorspringende Gebäudeteile (Balkon, Erker, Laube) bis 1.50 m über die Fassadenflucht und höchstens 1/3 des Fassadenabschnitts
+   zählen nicht (BauV AG § 21 Abs. 1 und 2); grössere zählen mit und werden gemeldet. Ebenerdige Sitzplätze/Vorplätze sind keine Gebäudeteile. */
+const VORSPR=/balkon|erker|laube|veranda/i,EBEN=/sitzplatz|vorplatz/i;
+function gaHull(){const M=C.M,P=[],V=[];C.joints();
+ for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>P.push(p.map(q=>[q[0],q[1]]))));
+  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const n=r.name||'';if(EBEN.test(n)&&lv.z<0.05)return;(VORSPR.test(n)?V:P).push({n,poly:r.poly.map(q=>[q[0],q[1]])})})}
+ const pts=P.flatMap(x=>x.poly||x);let H=pts.length>2?C.hull2(pts):[];const H0=H.filter((v,i)=>{const a=H[(i+H.length-1)%H.length],b=H[(i+1)%H.length],u=sub(v,a),w=sub(b,v);return Math.abs(u[0]*w[1]-u[1]*w[0])>0.035*len(u)*len(w)}),vs=[];
+ for(const q of V){if(H0.length<3){H=C.hull2([...H,...q.poly]);continue}
+  const aus=q.poly.filter(v=>!inPoly(v,H0)&&polyDist(v,H0)>0.005);if(!aus.length)continue;
+  const tief=Math.max(...aus.map(v=>polyDist(v,H0)));let ki=0,kd=Infinity;const c=cen(aus);
+  for(let i=0;i<H0.length;i++){const A=H0[i],B=H0[(i+1)%H0.length];if(len(sub(B,A))<2&&H0.length>3)continue;/* kurze Kanten = Eckabschrägungen, keine Fassadenabschnitte */const d=len(sub(c,segFoot(c,A,B)));if(d<kd){kd=d;ki=i}}
+  const a=H0[ki],b=H0[(ki+1)%H0.length],u=mul(sub(b,a),1/(len(sub(b,a))||1)),nv=[-u[1],u[0]],t=q.poly.map(v=>dot(sub(v,a),u)),br=Math.max(...t)-Math.min(...t);
+  /* Fassadenabschnitt: alle Ecken auf dieser Flucht (± 30 cm, Eckabschrägungen der Schichten eingeschlossen) */const fl=H0.filter(v=>Math.abs(dot(sub(v,a),nv))<0.3).map(v=>dot(sub(v,a),u)),L=Math.max(...fl)-Math.min(...fl);
+  const ok=tief<=1.5+0.005&&br<=L/3+0.005;vs.push({n:q.n,tief,br,L,ok});if(!ok)H=C.hull2([...H,...q.poly])}
+ return{H,vs}}
 const cen=P=>{let x=0,y=0;P.forEach(p=>{x+=p[0];y+=p[1]});return P.length?[x/P.length,y/P.length]:[0,0]};
 
 /* ---------- Lage LV95 <-> Modell ---------- */
@@ -108,7 +124,7 @@ function gaGroups(P){const n=P.length,g=G(),dir=i=>{const a=P[i],b=P[(i+1)%n];re
  // letzte Gruppe hängt am Anfang, wenn ohne Knick
  if(out.length>1){const a=out[out.length-1],b=out[0];if(!brk(b[0])){out.pop();out[0]=a.concat(b)}}
  return out}
-function grenz(){const g=G(),H=footHull(),P=g.parz,out=[];if(P.length<3||!H.length)return out;const O=g.gaOpt||{};
+function grenz(){const g=G(),H=gaHull().H,P=g.parz,out=[];if(P.length<3||!H.length)return out;const O=g.gaOpt||{};
  gaGroups(P).forEach((ed,gi)=>{let ek=null,fa=null;// ek: Gebäudeecke → Grenze, fa: Grenzpunkt → Fassade
   for(const i of ed){const a=P[i],b=P[(i+1)%P.length];for(const v of H){const f=segFoot(v,a,b),d=len(sub(v,f));if(!ek||d<ek.d)ek={v,f,d,i}}
    for(const q of [a,b])for(let j=0;j<H.length;j++){const f=segFoot(q,H[j],H[(j+1)%H.length]),d=len(sub(q,f));if(!fa||d<fa.d)fa={v:f,f:q,d,i}}}
@@ -495,6 +511,7 @@ C.HOOKS.keys.push((e,k)=>{if(C.viewMode==='sit')return sitKey(e,k);
  if(k==='escape'&&EKMODE){EKMODE=false;C.renderPlan();return true}
  if((k==='delete'||k==='backspace')&&KSEL&&!C.sel){const g=G();g.koten=g.koten.filter(x=>x.id!==KSEL);KSEL=null;C.commit();return true}return false});
 C.HOOKS.checks.push(()=>{const out=[],g=G();if(g.parz.length>2&&footHull().length){if(!inside())out.push(['f','Gebäude ragt über die Parzellengrenze.',null]);
+  for(const v of gaHull().vs)out.push(v.ok?['i',`${v.n||'Vorspringender Teil'}: ${C.fm(v.tief)} m tief, ${C.fm(v.br)} m breit (max. ${C.fm(v.L/3)} m): zählt nach BauV § 21 nicht zum Grenzabstand.`,null]:['w',`${v.n||'Vorspringender Teil'}: ${C.fm(v.tief)} m tief, ${C.fm(v.br)} m breit: mehr als 1.50 m bzw. 1/3 des Fassadenabschnitts (${C.fm(v.L/3)} m), zählt darum zum Grenzabstand (BauV § 21).`,null]);
   for(const r of grenz())if(!r.ok)out.push(['f',`Grenzabstand Grenze ${r.i+1}: ${C.fm(r.d)} m statt ${C.fm(r.req)} m (${r.t==='s'?'Strassenabstand':r.gross?'grosser GA':'kleiner GA'}).`,null])}
  const h=hoehen(),mx=bnoMax(h);if(h){if(h.fh&&mx.fh!=null&&h.fh.h>mx.fh+0.005)out.push(['f',`${mx.fhN} ${C.fm(h.fh.h)} m > ${C.fm(mx.fh)} m (BNO).`,null]);if(h.gh&&mx.gh!=null&&h.gh.h>mx.gh+0.005)out.push(['f',`${mx.ghN} ${C.fm(h.gh.h)} m > ${C.fm(mx.gh)} m (BNO).`,null])}
  if(g.mass==='urs'&&!has('urs')&&(has('gew')))out.push(['w','Massgebend ist das ursprünglich gewachsene Terrain, es fehlen aber Höhenpunkte dazu. Gemessen wird gegen das gewachsene.',null]);return out});
@@ -504,4 +521,6 @@ C.HOOKS.commands.push((s)=>{if(/^(situation|lageplan|situationsplan)$/.test(s)){
  if(/^(swissalti|swissalti3d|höhen holen)$/.test(s)){alti();return 'Frage swissALTI3D ab …'}});
 C.HOOKS.start.push(()=>{G()});
 // Zugriff für Tests und andere Erweiterungen
-C.GEL={parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
+(C.HOOKS.vpNote=C.HOOKS.vpNote||[]).push((vp,x,y,t)=>{if(!/^sit:/.test(vp.v||''))return'';const g=G();if(g.parz.length<3||!footHull().length)return'';
+ return t(x,y,'Grenzabstände rechtwinklig ab Fassadenlinie (fertige Fassade, IVHB 7.1).',2.4,'data-gabezug="1"')+t(x,y+3.6,'Vorspringende Gebäudeteile bis 1.50 m nach BauV § 21 nicht angerechnet.',2.4,'data-gabezug="1"')});
+C.GEL={gaHull,parzFl,bnoMax,siteMove,siteRot,gaGroups,gaSet,get SSEL(){return SSEL}/* mod:umgebung */,G,hAt,tinOf,tinKey/* mod:import2 */,/* mod:dtm */tMass,tShow,hoehen,grenz,footHull,openSit,fitSit,setMode,pasteParz,pasteH,importDXF,BNO,get MODE(){return MODE},get DR(){return DR}};
