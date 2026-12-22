@@ -359,7 +359,7 @@ C.HOOKS.move.push((e,p)=>{if(!DRAG)return false;const A=ana();if(!A)return true;
 C.HOOKS.up.push((e,p)=>{if(!DRAG)return false;const d=DRAG;DRAG=null;if(d.moved){C.commit();C.say('Fallrohr verschoben – bleibt an der Fassade.')}return true});
 
 /* ---------- Befehle, Prüfung, Abgleich ---------- */
-C.HOOKS.commands.push((s)=>{if(/^(terrasse|terrassen|flachdach)$/.test(s)){const A=ana();const t=A?A.terr:[];return t.length?t.map(x=>`${x.hi.name}: ${BELAG[x.s.belag]}, BF ${fm(x.area)} m², OK ${C.kote(x.ok)}`).join(' · '):'Keine Terrasse: kein Geschoss ragt über das darüberliegende hinaus.'}
+C.HOOKS.commands.push((s)=>{if(/^(terrasse|terrassen)$/.test(s))/* «Flachdach» setzt das Dach (index.html), nicht die Terrassen-Liste */{const A=ana();const t=A?A.terr:[];return t.length?t.map(x=>`${x.hi.name}: ${BELAG[x.s.belag]}, BF ${fm(x.area)} m², OK ${C.kote(x.ok)}`).join(' · '):'Keine Terrasse: kein Geschoss ragt über das darüberliegende hinaus.'}
  if(/^fallrohre?( neu)?$/.test(s)){if(/neu/.test(s)){C.M.huelle={done:[]};C.M.store.fallrohr.splice(0);C.buildView();frSync();C.commit()}const n=(C.M.fallrohr||[]).length;return n+' Fallrohr(e) an der Fassade (RW Ø 100).'}});
 C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr){const el=(C.M.terrasse||[]).find(e=>e.lv===t.hi.id);
   if(false&&t.s.rand==='dachrand'&&t.s.belag==='platten')o.push(['f',/* mod:gelaender Prüfung mit Absturzhöhe in mod/gelaender.js */`${t.hi.name}: Terrasse ohne Absturzsicherung – Brüstung oder Geländer 1.00 m (SIA 358).`,el&&el.id]);
