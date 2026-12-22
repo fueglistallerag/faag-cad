@@ -119,7 +119,7 @@ H.elevDraw.push(D=>{if(!on())return'';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1
 
 /* ---------- Koten: relativ = m ü. M. (Haken elevKote im Kern) ---------- */
 H.elevKote=H.elevKote||[];
-H.elevKote.push((t,z)=>{const s=R();if(s.aus===true||s.muem===false)return;const g=C.M.gel;if(!g||!isFinite(+g.ref))return;return(s.haus?esc(s.haus)+' ':'')+t+' = '+(z+ +g.ref).toFixed(2)});
+H.elevKote.push((t,z)=>{const s=R();if(s.aus===true||s.muem===false)return;const g=C.M.gel;if(!g||!isFinite(+g.ref))return;return(s.haus?esc(s.haus)+' ':'')+t+' = '+(z+ +g.ref).toFixed(2)+(g.refProv?' prov.':'')});// mod:startfragen ±0.00 noch nicht bestätigt
 
 /* ---------- Befehle, Leiste ---------- */
 H.commands.push(s=>{let m;

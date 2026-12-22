@@ -72,7 +72,7 @@ function nordSvg(){const g=G.nord,a=C.pk3.nordWinkel();
   `<line x1="${-g.r}" y1="0" x2="${g.r}" y2="0" stroke="#111" stroke-width=".1"/><line x1="0" y1="0" x2="0" y2="${g.r}" stroke="#111" stroke-width=".1"/>`+
   `<rect x="-.45" y="${-g.r}" width=".9" height="${g.r}" fill="#111"/></g>`}
 const msTxt=S=>[...new Set(S.vps.map(q=>'1 : '+q.sc))].join(' / ')||'–';
-function okWert(){const P=C.pkGet();if(String(P.okfb||'').trim())return String(P.okfb).trim();try{const g=C.GEL&&C.GEL.G();if(g&&g.ref!=null&&isFinite(+g.ref))return f2(g.ref)}catch(e){}return''}
+function okWert(){const P=C.pkGet();if(String(P.okfb||'').trim())return String(P.okfb).trim();try{const g=C.GEL&&C.GEL.G();if(g&&g.ref!=null&&isFinite(+g.ref))return f2(g.ref)+(g.refProv?' provisorisch':'')}catch(e){}return''}// mod:startfragen ±0.00 noch nicht bestätigt
 function ortVon(){const P=C.pkGet(),g=String(P.gemeinde||'').replace(/^\d{4}\s*/,'').trim();return g||buero().ort||'Ort'}
 function projZeile(S,v){const P=C.pkGet(),t=[P.projekt];if(v('ort'))t.push(P.adresse,P.gemeinde);
  const s=t.map(x=>String(x||'').trim()).filter(Boolean);return s.filter((x,i)=>i===0||!s[0].includes(x)).join(' | ')}
@@ -89,7 +89,7 @@ function kopf(S,W,Hh){const v=k=>S.pk[k]!==false&&S.pk[k]!==undefined,P=C.pkGet(
  // Massstabsbalken
  if(v('balken')&&S.vps.length){const g=G.bal,sc=S.vps[0].sc,tk=[0,10,20,50],lab=mm=>String(r3(mm*sc/1000));
   o+=`<g data-pk3balken="1">`+L(g.x,g.y,g.x+g.len,g.y,.1)+tk.map(q=>L(g.x+q,g.y,g.x+q,g.y-g.tick,.1)+`<text transform="matrix(.8 0 0 1 ${n(g.x+q)} ${n(g.ty)})" x="0" y="0" text-anchor="middle" font-size="${SZ.m}" font-family="${C.FONT}">${lab(q)}</text>`).join('')+'</g>'}
- if(v('okfb')){const g=G.ok,w=okWert();o+=`<g data-pk3ok="1">`+R(g.x0,g.y0,g.x1-g.x0,g.y1-g.y0,'#fff')+T(g.tx,g.ty,'OK FB = ± 0.00 = '+(w?w:'…')+' m ü. M.',passt('OK FB = ± 0.00 = '+(w?w:'…')+' m ü. M.',SZ.m,g.x1-g.tx-.8))+'</g>'}
+ if(v('okfb')){const g=G.ok,w=okWert();o+=`<g data-pk3ok="1">`+R(g.x0,g.y0,g.x1-g.x0,g.y1-g.y0,'#fff')+T(g.tx,g.ty,'OK FB = ± 0.00 = '+(w?w.replace(' provisorisch',''):'…')+' m ü. M.'+(/provisorisch/.test(w)?' PROVISORISCH':''),passt('OK FB = ± 0.00 = '+(w?w.replace(' provisorisch',''):'…')+' m ü. M.'+(/provisorisch/.test(w)?' PROVISORISCH':''),SZ.m,g.x1-g.tx-.8))+'</g>'}
  if(v('polygon')){const g=G.ok,q=G.pg,nr=String(P.polyNr||'').trim(),h=String(P.polyH||'').trim();
   o+=`<g data-pk3pg="1">`+R(q.x0,g.y0,q.x1-q.x0,g.y1-g.y0,'#fff')+T(q.tx,g.ty,'Polygonpunkt Nr.'+(nr||'…')+' = '+(h||'…')+' m ü. M.',passt('Polygonpunkt Nr.'+(nr||'…')+' = '+(h||'…')+' m ü. M.',SZ.m,q.x1-q.tx-.8))+'</g>'}
  if(v('nord')&&S.vps.some(q=>/^(l|sit):/.test(q.v)))o+=nordSvg();

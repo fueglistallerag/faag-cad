@@ -33,8 +33,11 @@ const k=await ev(()=>{const g=CAD.GEL.G();return{ref:g.ref,prov:g.refProv,kopf:d
 ok(Math.abs(k.ref-vs.u.z)<1e-9&&Math.abs(vs.u.z-Math.floor((vs.u.t+0.8)*100+1e-6)/100)<1e-9&&k.prov,'±0.00 = mittleres Terrain + 0.80 (abgerundet), provisorisch');
 ok(k.kopf,'Kopfzeile zeigt «provisorisch»');
 ok(await ev(()=>/PROVISORISCH/.test(CAD.aushub.csv(false))),'Aushub nennt provisorische Höhen');
+ok(await ev(()=>/provisorisch/.test(CAD.pk3.okWert())),'Plankopf (Planblatt/PDF): OK FB = ±0.00 provisorisch');
+await p.click('[data-pb="sit:A"]');await p.waitForTimeout(600);ok(await ev(()=>/±0\.00 = [0-9.]+ provisorisch/.test(document.querySelector('#svg').textContent)),'Situation: ±0.00-Kote provisorisch');
 await p.fill('#cmd','±0.00 bestätigen');await p.press('#cmd','Enter');await W(300);
 ok(await ev(()=>CAD.GEL.G().refProv===false),'«±0.00 bestätigen»: nicht mehr provisorisch');
+ok(await ev(()=>!/provisorisch/.test(CAD.pk3.okWert())),'Plankopf nach Bestätigen ohne «provisorisch»');
 // eintippen
 await p.fill('#cmd','startfragen');await p.press('#cmd','Enter');await W(300);await p.click('#sfP [data-sf="eg:wert"]');await W(150);await p.fill('#sfEg','443.70');await p.click('#sfP [data-sfok]');await W(300);
 ok(await ev(()=>{const g=CAD.GEL.G();return Math.abs(g.ref-443.70)<1e-9&&!g.refProv}),'Kote eingetippt: 443.70, fest');
