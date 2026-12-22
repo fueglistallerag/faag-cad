@@ -18,7 +18,7 @@ const ZIM=/^Zimmer \d+$/;
 
 /* ================= 1. Raumname aus dem Inhalt ================= */
 const NUTZ_VON={'DU/WC':'Bad/WC'/* mod:schieben6 */,Dusche:'Bad/WC',Bad:'Bad/WC',WC:'Bad/WC','Wohnen/Essen/Küche':'Wohnen','Wohnen/Küche':'Wohnen','Wohnen/Essen':'Wohnen',Wohnen:'Wohnen',Essen:'Wohnen',
- 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik'};
+ 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik'};
 function art(e){const s=e.s||'',S=Z&&Z.SYM[s];let n='';if(/^ap_/.test(s)&&S){try{n=String(S.n||'')}catch(x){}}
  if(/^(wc|wcsk|urinal)$/.test(s)||n&&/\bWC\b|klosett|tiefspül|urinal/i.test(n))return'wc';
  if(/^dusche/.test(s)||n&&/dusch/i.test(n)&&!/armatur|brause|stange|showerpipe|rinne|thermostat|ablauf/i.test(n))return'du';
@@ -51,7 +51,7 @@ function ausForm(r,k){const A=Math.abs(C.polyArea(r.poly));if(A<.5)return null;
  const s=P/2,dis=s*s-4*A,b=dis>0?(s-Math.sqrt(dis))/2:s/2,l=s-b;// Breite/Länge eines gleichwertigen Rechtecks
  if(b<=1.8&&l/b>=2.2&&tueren(r)>=2)return'Gang';
  return null}
-function vorschlag(r){const k=inhalt(r);return ausInhalt(k)||ausForm(r,k)}
+function vorschlag(r){for(const f of H.raumVorschlag||[]){try{const v=f(r);if(v)return v}catch(e){console.warn(e)}}/* mod:beschr7 Haken: Garage/Doppelgarage vor allen anderen Regeln */const k=inhalt(r);return ausInhalt(k)||ausForm(r,k)}
 function zimmerName(r){if(ZIM.test(r.name))return r.name;const used=new Set(C.M.rooms.filter(x=>x!==r).map(x=>x.name));
  if(r.name0&&ZIM.test(r.name0)&&!used.has(r.name0))return r.name0;let n=1;while(used.has('Zimmer '+n))n++;return'Zimmer '+n}
 const SEEN=new WeakSet();// Raum-Objekte, die beim Laden/letzten Zeichnen schon da waren (bestehende Namen bleiben)
