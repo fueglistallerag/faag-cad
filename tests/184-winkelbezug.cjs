@@ -1,4 +1,4 @@
-// Test 182 (mod:fang, Christian 22.12.2026): Winkel beim Wandzeichnen wird zur Wand gemessen, an der die neue Wand beginnt (90° statt 348.1°)
+// Test 184 (mod:fang, Christian 22.12.2026): Winkel beim Wandzeichnen wird zur Wand gemessen, an der die neue Wand beginnt (90° statt 348.1°)
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();let ok=1;const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)ok=0};
 const a=-0.2;

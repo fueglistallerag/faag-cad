@@ -1,4 +1,4 @@
-// Test 181 (mod:stummel, Christian 22.12.2026): Innenwand, die über eine Aussenwand hinaus gezogen wird, endet an der Aussenwand
+// Test 183 (mod:stummel, Christian 22.12.2026): Innenwand, die über eine Aussenwand hinaus gezogen wird, endet an der Aussenwand
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();let ok=1;const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)ok=0};
 const r=await p.evaluate(()=>{const C=window.CAD;C.setModel(C.blank());C.commit();const lv=C.M.levels[0].id;
