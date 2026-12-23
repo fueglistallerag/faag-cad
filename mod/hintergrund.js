@@ -26,6 +26,7 @@ const origChecks=C.checks;
 const sigOf=()=>{const M=C.M;return M?[C.VER,M.pv,M.av,C.lastSnap]:null};
 const same=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((x,i)=>x===b[i]);
 const busy=()=>ST.down||!!C.drag;
+const ruhig=()=>!C.tempo||C.tempo.ruhe(350);// mod:tempo erst rechnen, wenn Maus und Tasten ruhen, sonst wartet der nächste Klick auf die Prüfung
 const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(()=>f({timeRemaining:()=>8,didTimeout:true}),0);
 function mark(){ST.dirty=true;clearTimeout(ST.timer);ST.job=null;ST.timer=setTimeout(start,300)}
 // vom Kern in refresh() statt checks() aufgerufen
@@ -37,22 +38,24 @@ H.refresh.push(()=>{ST.inRF=false});
 Object.defineProperty(C,'CHK',{configurable:true,enumerable:true,get(){if(ST.dirty&&!ST.inRF&&!busy()&&C.M)now();return origGet()},set(x){origSet(x)}});
 C.checks=function(){const r=origChecks.apply(this,arguments);ST.sig=sigOf();ST.m=C.M;ST.dirty=false;return r};
 function now(){clearTimeout(ST.timer);ST.job=null;const t0=performance.now();origChecks();ST.sig=sigOf();ST.m=C.M;ST.dirty=false;done(performance.now()-t0,false)}
-function start(){if(busy()){ST.timer=setTimeout(start,200);return}
+function start(){if(busy()||!ruhig()){ST.timer=setTimeout(start,200);return}
  const s0=sigOf(),m0=C.M,fs=H.checks.slice(),res=[],job={s0,m0,i:0,t:0,max:0};ST.job=job;
  const step=dl=>{if(ST.job!==job)return;// neuere Änderung: verworfen
   if(busy()||C.M!==m0||!same(sigOf(),s0)){ST.job=null;mark();return}
+  if(!ruhig()){setTimeout(()=>idle(step),150);return}
   do{const f=fs[job.i++],a=performance.now();try{res.push(...((f&&f())||[]))}catch(e){console.warn('Prüfung',e)}const d=performance.now()-a;job.t+=d;job.max=Math.max(job.max,d)}
   while(job.i<fs.length&&dl.timeRemaining()>6);
   if(job.i<fs.length){idle(step);return}
   idle(fin)};
  const fin=()=>{if(ST.job!==job)return;if(busy()||C.M!==m0||!same(sigOf(),s0)){ST.job=null;mark();return}
+  if(!ruhig()){setTimeout(()=>idle(fin),150);return}
   const keep=H.checks,a=performance.now();H.checks=[()=>res];try{origChecks()}finally{H.checks=keep}const d=performance.now()-a;job.t+=d;job.max=Math.max(job.max,d);
   ST.job=null;ST.sig=s0;ST.m=m0;ST.dirty=false;done(job.t,true,job.max)};
  idle(step)}
 function done(ms,redraw,max){ST.runs++;ST.last={ms:+ms.toFixed(1),max:max!=null?+max.toFixed(1):+ms.toFixed(1),zeit:Date.now()};ST.log.push(ST.last);if(ST.log.length>50)ST.log.shift();
  for(const f of H.chkDone)try{f()}catch(e){console.warn(e)}
  zaehler();if(redraw&&C.viewMode==='plan'&&!busy()&&mkey(marken(C.M.cur))!==ST.mkey)C.renderPlan();// nur neu zeichnen, wenn sich die Marken ändern
- idle(()=>{if(ST.dirty||busy())return;const a=performance.now();try{ST.MK=calcMK()}catch(e){console.warn('Mengen',e);return}ST.mruns++;ST.mlast={ms:+(performance.now()-a).toFixed(1)};mkHead();if(UI.mk)mkBody();for(const f of H.hgDone)try{f(ST.MK)}catch(e){}})}
+ idle(function mk(){if(ST.dirty||busy())return;if(!ruhig()){setTimeout(()=>idle(mk),150);return}const a=performance.now();try{ST.MK=calcMK()}catch(e){console.warn('Mengen',e);return}ST.mruns++;ST.mlast={ms:+(performance.now()-a).toFixed(1)};mkHead();if(UI.mk)mkBody();for(const f of H.hgDone)try{f(ST.MK)}catch(e){}})}
 window.addEventListener('pointerdown',()=>{ST.down=true},true);
 window.addEventListener('pointerup',()=>{ST.down=false},true);window.addEventListener('pointercancel',()=>{ST.down=false},true);window.addEventListener('blur',()=>{ST.down=false});
 

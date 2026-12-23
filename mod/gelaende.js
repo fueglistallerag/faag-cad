@@ -21,21 +21,36 @@ const area=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.leng
 
 /* ---------- Geländemodell: TIN (Delaunay) und Interpolation ---------- */
 const TINC=new Map();
-function delaunay(P){const n=P.length;if(n<3)return[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
- const d=Math.max(x1-x0,y1-y0)*20+10,mx=(x0+x1)/2,my=(y0+y1)/2,V=P.map(p=>[p[0],p[1]]).concat([[mx-d,my-d],[mx+d,my-d],[mx,my+d]]);
- const cc=(i,j,k)=>{const [ax,ay]=V[i],[bx,by]=V[j],[cx,cy]=V[k],D=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));if(Math.abs(D)<1e-12)return[i,j,k,0,0,Infinity];const a2=ax*ax+ay*ay,b2=bx*bx+by*by,c2=cx*cx+cy*cy,ux=(a2*(by-cy)+b2*(cy-ay)+c2*(ay-by))/D,uy=(a2*(cx-bx)+b2*(ax-cx)+c2*(bx-ax))/D;return[i,j,k,ux,uy,(ax-ux)**2+(ay-uy)**2]};
- let T=[cc(n,n+1,n+2)];
- for(let i=0;i<n;i++){const [px,py]=V[i],bad=[],keep=[];for(const t of T)((px-t[3])**2+(py-t[4])**2<t[5]-1e-9?bad:keep).push(t);
-  const E=new Map();for(const t of bad)for(const [a,b] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){const k=a<b?a+','+b:b+','+a;E.has(k)?E.delete(k):E.set(k,[a,b])}
-  T=keep;for(const [a,b] of E.values())T.push(cc(a,b,i))}
- return T.filter(t=>t[0]<n&&t[1]<n&&t[2]<n).map(t=>[t[0],t[1],t[2]])}
+// mod:tempo gleiches Ergebnis wie bisher (gleiche Reihenfolge, gleiche Dreiecke), aber je Punkt werden nur die Dreiecke geprüft, deren
+// Umkreis in seiner Rasterzelle liegt. Vorher alle Dreiecke je Punkt: bei 8000 Höhenpunkten Sekunden. Raster in Stufen (fein bis eine
+// Zelle): jeder Umkreis kommt in die feinste Stufe, in der er höchstens 9 Zellen berührt. Dreieck t: Ecken A[t] B[t] D[t], Umkreis X Y R[t].
+function delaunay(P){const n=P.length;if(n<3)return[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}
+ const d=Math.max(x1-x0,y1-y0)*20+10,mx=(x0+x1)/2,my=(y0+y1)/2,VX=new Float64Array(n+3),VY=new Float64Array(n+3);for(let i=0;i<n;i++){VX[i]=P[i][0];VY[i]=P[i][1]}
+ VX[n]=mx-d;VY[n]=my-d;VX[n+1]=mx+d;VY[n+1]=my-d;VX[n+2]=mx;VY[n+2]=my+d;
+ const A=[],B=[],D=[],X=[],Y=[],R=[],tot=[],ST=[];
+ for(let N=Math.max(1,Math.ceil(Math.sqrt(n/2)));;N=Math.ceil(N/3)){ST.push({N,sx:N/(x1-x0||N),sy:N/(y1-y0||N),Z:Array.from({length:N*N},()=>[])});if(N===1)break}
+ const neu=(i,j,k)=>{const ax=VX[i],ay=VY[i],bx=VX[j],by=VY[j],cx=VX[k],cy=VY[k],Q=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));let ux=0,uy=0,r2=Infinity;
+  if(Math.abs(Q)>=1e-12){const a2=ax*ax+ay*ay,b2=bx*bx+by*by,c2=cx*cx+cy*cy;ux=(a2*(by-cy)+b2*(cy-ay)+c2*(ay-by))/Q;uy=(a2*(cx-bx)+b2*(ax-cx)+c2*(bx-ax))/Q;r2=(ax-ux)**2+(ay-uy)**2}
+  const t=A.length;A.push(i);B.push(j);D.push(k);X.push(ux);Y.push(uy);R.push(r2);tot.push(false);const r=Math.sqrt(r2)*(1+1e-9)+1e-6;
+  for(const S of ST){const N=S.N,m=N-1;if(N===1){S.Z[0].push(t);return}if(r2===Infinity||r*S.sx>N)continue;
+   const i0=Math.max(0,Math.min(m,Math.floor((ux-r-x0)*S.sx))),i1=Math.max(0,Math.min(m,Math.floor((ux+r-x0)*S.sx))),j0=Math.max(0,Math.min(m,Math.floor((uy-r-y0)*S.sy))),j1=Math.max(0,Math.min(m,Math.floor((uy+r-y0)*S.sy)));
+   if((i1-i0+1)*(j1-j0+1)>9)continue;for(let y=j0;y<=j1;y++)for(let x=i0;x<=i1;x++)S.Z[y*N+x].push(t);return}};
+ neu(n,n+1,n+2);const W=n+3,E=new Map(),bad=[],kante=(a,b)=>{const k=a<b?a*W+b:b*W+a;if(!E.delete(k))E.set(k,a*W+b)};
+ for(let i=0;i<n;i++){const px=VX[i],py=VY[i];bad.length=0;
+  for(const S of ST){const m=S.N-1,L=S.Z[Math.max(0,Math.min(m,Math.floor((py-y0)*S.sy)))*S.N+Math.max(0,Math.min(m,Math.floor((px-x0)*S.sx)))];let q=0;
+   for(let z=0;z<L.length;z++){const t=L[z];if(tot[t])continue;if((px-X[t])**2+(py-Y[t])**2<R[t]-1e-9){tot[t]=true;bad.push(t)}else L[q++]=t}L.length=q}
+  bad.sort((a,b)=>a-b);E.clear();for(const t of bad){kante(A[t],B[t]);kante(B[t],D[t]);kante(D[t],A[t])}
+  for(const v of E.values()){const b=v%W;neu((v-b)/W,b,i)}}
+ const T=[];for(let t=0;t<A.length;t++)if(!tot[t]&&A[t]<n&&B[t]<n&&D[t]<n)T.push([A[t],B[t],D[t]]);return T}
 // mod:dtm Schlüssel ohne JSON (bei Tausenden DTM-Punkten zu langsam) und Raster der Dreiecke für schnelles hAt
 function tinKey(P){let h=P.length|0;for(const q of P)for(let i=0;i<3;i++)h=(Math.imul(h,31)+Math.round((q[i]||0)*1000))|0;return P.length+':'+h}
 function tinGrid(c){const P=c.P,T=c.T;if(T.length<64)return;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
  const n=Math.ceil(Math.sqrt(T.length/2)),sx=(x1-x0)/n||1,sy=(y1-y0)/n||1,cells=Array.from({length:n*n},()=>[]),ci=(v,a,s)=>Math.max(0,Math.min(n-1,Math.floor((v-a)/s)));
  T.forEach((t,k)=>{const xs=t.map(i=>P[i][0]),ys=t.map(i=>P[i][1]);for(let j=ci(Math.min(...ys),y0,sy);j<=ci(Math.max(...ys),y0,sy);j++)for(let i=ci(Math.min(...xs),x0,sx);i<=ci(Math.max(...xs),x0,sx);i++)cells[j*n+i].push(k)});
  c.B={x0,y0,x1,y1,sx,sy,n,cells,ci}}
-function tinOf(kind){const P0=G().tp[kind]||[],P=C.terrPts?C.terrPts(kind,P0):P0;/* mod:zoomhoehe ohne Punkte in Gebäuden */let c=TINC.get(kind);const ver=C.VER;if(c&&c.P===P&&c.ver===ver&&ver!=null)return c;/* Christian 22.12.2026 «CAD hängt»: der Schlüssel über alle Punkte lief bei jedem hAt (tausende Mal je Bild); jetzt einmal je Änderung */const key=tinKey(P);if(c&&c.key===key&&c.P===P){c.ver=ver;return c}const tr=G().tri;c={key,P,T:tr&&tr.kind===kind&&tr.key===key&&tr.T.length?tr.T:delaunay(P)};/* mod:import2 Dreiecke aus LandXML übernehmen */tinGrid(c);c.ver=ver;TINC.set(kind,c);return c}
+// mod:tempo gleiche Punkte (Rückgängig) oder alle um dasselbe Mass verschoben (Situation schieben): die Dreiecke bleiben dieselben
+function nurVerschoben(A,B){const n=A.length;if(n!==B.length||!n)return false;const dx=B[0][0]-A[0][0],dy=B[0][1]-A[0][1];for(let i=0;i<n;i++){const a=A[i],b=B[i];if(!(Math.abs(b[0]-a[0]-dx)<1e-7&&Math.abs(b[1]-a[1]-dy)<1e-7))return false}return true}
+function tinOf(kind){const P0=G().tp[kind]||[],P=C.terrPts?C.terrPts(kind,P0):P0;/* mod:zoomhoehe ohne Punkte in Gebäuden */let c=TINC.get(kind);const ver=C.VER;if(c&&c.P===P&&c.ver===ver&&ver!=null)return c;/* Christian 22.12.2026 «CAD hängt»: der Schlüssel über alle Punkte lief bei jedem hAt (tausende Mal je Bild); jetzt einmal je Änderung */const key=tinKey(P);if(c&&c.key===key&&c.P===P){c.ver=ver;return c}const tr=G().tri,xml=tr&&tr.kind===kind&&tr.key===key&&tr.T.length;c={key,P,xml,T:xml?tr.T:c&&!c.xml&&nurVerschoben(c.P,P)?c.T:delaunay(P)};/* mod:import2 Dreiecke aus LandXML übernehmen */tinGrid(c);c.ver=ver;TINC.set(kind,c);return c}
 function hAt(kind,p){const t=tinOf(kind),P=t.P;if(!P.length)return null;if(P.length===1)return P[0][2];
  const B=t.B,TT=B?(p[0]<B.x0||p[0]>B.x1||p[1]<B.y0||p[1]>B.y1?[]:B.cells[B.ci(p[1],B.y0,B.sy)*B.n+B.ci(p[0],B.x0,B.sx)].map(k=>t.T[k])):t.T;// mod:dtm
  for(const [i,j,k] of TT){const a=P[i],b=P[j],c=P[k],D=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(D)<1e-12)continue;
@@ -52,7 +67,9 @@ function tShow(p){const k=showKind();return k?hAt(k,p)-G().ref:null}
 
 /* ---------- Gebäude aus dem Modell ---------- */
 function footPieces(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
-function footHull(){const pts=footPieces().flat();return pts.length>2?C.hull2(pts):[]}
+// mod:tempo Umriss nur neu, wenn sich Wände, Räume oder Geschosse ändern (wurde je Klick mehrfach aus allen Wandstücken gerechnet)
+let FH={k:null,H:[]};
+function footHull(){const k=C.tempo.geoKey();if(k!==FH.k){const pts=footPieces().flat();FH={k,H:pts.length>2?C.hull2(pts):[]}}return FH.H.map(q=>q.slice())}
 /* Hausumriss exakt aus den Wandkanten (Christian 22.12.2026: «immer wieder die Zacken … einfach gerade Linien»): Vereinigung aller
    Wand- und Raumflächen der Geschosse über Terrain mit polygon-clipping, kein Raster. Ergebnis MultiPolygon [[aussen, loch…], …]
    in lokalen Metern, gerade Strecken ohne Zwischenpunkte. Ohne polygon-clipping (noch nicht geladen): null. */

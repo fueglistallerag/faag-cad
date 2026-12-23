@@ -84,6 +84,14 @@ Rückfrage ohne Browser-Dialog (prompt/confirm/alert sind im Artifact gesperrt):
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
 Export-Menü: Knopf in `#expm` einfügen.
 
+## Tempo (mod:tempo, Christian 22.12.2026: «geht es extrem lang, bis ich zur nächsten Tür kann»)
+- Beim Klick nur, was man sieht. Prüfungen, Mengen und Verlauf erst nach einer Pause (`C.tempo.ruhe(ms)` = so lange keine Maus/Taste), 3D erst beim Hinschauen.
+- 3D: `refresh()` merkt nur vor; gebaut wird beim ersten Lesen von `C.model3`, `C.pick` oder `C.scene`. Diese Werte nie auf Vorrat lesen, sonst baut jede Tür das 3D neu. `C.tempo.n3` zählt die Aufbauten.
+- Setzen und Anwählen in einem Zug: `C.commitSel(id)` statt `C.commit();C.select(id)` (sonst wird zweimal gezeichnet).
+- Teures zwischenspeichern mit `C.tempo.geoKey()` (Geschosse, Wände, Räume samt Namen; ohne Öffnungen und Möbel). Türen und Fenster ändern den Umriss nie: `C.wallPieces(w,cb,{ganz:true})`.
+- `C.gelP(t)`/`C.huelle.terrEx(t)`: Ringe aussen im Gegenuhrzeigersinn, Löcher im Uhrzeigersinn. Beim Zeichnen immer `fill-rule="evenodd"`, sonst deckt eine Terrasse rundum die Attika zu.
+- Test 197 zählt die Arbeit je Handgriff. Zeiten messen: `node tests/tempo-messen.cjs [Drosselung] [nur=Tür|Fenster]` am Testprojekt `tests/tempo-modell.cjs`.
+
 ## Regeln
 - Deutsch (Schweiz), «ss», Schweizer Normen (SIA, BauG/BauV AG, VKF). Bedienung ohne Schulung verständlich.
 - Kern nur ändern, wo ein Haken nicht reicht; dann klein und mit Kommentar `// mod:<name>`.

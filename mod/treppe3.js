@@ -69,7 +69,7 @@ function layout(p){const lv=C.M.cur,tolC=Math.max(.7,px(55));
  const pick=snapF(st,Math.max(.3,px(25)));
  const r={st,k:pick.length>1?'ecke':pick.length?'wand':'frei'};return C.fang2?C.fang2.trLayout(r,p,outl):r}// mod:fang2 zwischen zwei Wänden: Wandflucht, Breite = Lichtmass − 2 × Fuge
 function place(){if(!PV)return null;const s=PV.st,st=C.mkStair(C.M.cur,s.a,add(s.a,s.dir),s.w);st.a=[...s.a].map(v=>+v.toFixed(5));st.dir=[...s.dir];if(s.bm)st.bm={...s.bm};/* mod:fang2 */
- C.M.stairs.push(st);C.drawPts=[];C.commit();C.select(st.id);const c=C.stairCalc(st);
+ C.M.stairs.push(st);C.drawPts=[];C.commitSel(st.id);const c=C.stairCalc(st);
  C.say(`Treppe ${st.id} gesetzt${PV.k==='zwischen'&&s.bm?' – zwischen zwei Wänden, Breite '+C.fm(st.w)+' m = Lichtmass '+C.fm(s.bm.lm)+' m − 2 × 2 cm':''/* mod:fang2 */}${PV.k==='ecke'?' – in der Ecke, Fuge '+Math.round(FUGE*100)+' cm zu beiden Wänden':PV.k==='wand'?' – an der Wand, Fuge '+Math.round(FUGE*100)+' cm':''}: ${c.n} Steigungen à ${(c.r*100).toFixed(1)} cm. Nächste Treppe: klicken · Leertaste dreht · Esc beendet.`);return st}
 const trOn=()=>C.tool==='treppe'&&inPlan()&&!(C.drawPts&&C.drawPts.length);
 H.move.unshift((e,p)=>{LASTP=p;
