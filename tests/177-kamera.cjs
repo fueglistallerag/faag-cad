@@ -32,6 +32,8 @@ await p.fill('#ka_n','Stube');const [d]=await Promise.all([p.waitForEvent('downl
 // KI-Bild im selben Fenster: Innenraum, nichts dazu
 await p.evaluate(()=>{window.__ki=null;CAD.bauzentro=Object.assign(CAD.bauzentro||{},{bild:async(b,o)=>{window.__ki=o;return{blob:b,anbieter:'GEMINI'}}})});
 await p.click('[data-rd="art:ki"]');ok(await p.isVisible('#ka_f'),'gleiches Fenster beim KI-Bild');await p.evaluate(()=>CAD.bzserver.kiBild());const o=await p.evaluate(()=>window.__ki&&[window.__ki.art,window.__ki.prompt,!!window.__ki.vorgabe]);ok(o&&o[0]==='innen'&&/Do not add furniture/.test(o[1])&&o[2],'KI-Auftrag Innenraum');
+ok(!/EXCEPTION/.test(o[1]),'ohne Text nur das Gezeichnete');await p.evaluate(()=>CAD.bzserver.zu());await p.fill('#st_vp','Vase auf dem Tisch');await p.waitForTimeout(700);ok((await K()).zus==='Vase auf dem Tisch','Ergänzung je Kamera gemerkt');
+await p.evaluate(()=>CAD.bzserver.kiBild());const o2=await p.evaluate(()=>window.__ki.prompt);ok(/Do not add furniture[\s\S]*EXCEPTION[\s\S]*«Vase auf dem Tisch»/.test(o2),'Ergänzung geht mit, sonst nichts');
 await p.click('[data-bzk="zu"]');
 // zurück: alles wie vorher
 await p.keyboard.press('Escape');await p.waitForTimeout(500);const z=await p.evaluate(()=>[CAD.viewMode,CAD.cam.fov,CAD.viz,!!CAD.cam.view&&CAD.cam.view.enabled,CAD.scene.children.some(c=>c.name==='kamera-licht')]);ok(z[0]==='plan'&&z[1]===vorher[1]&&z[2]===vorher[2]&&!z[3]&&!z[4],'Esc führt zurück in den Grundriss');

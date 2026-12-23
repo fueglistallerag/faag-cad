@@ -245,7 +245,12 @@ async function vizPrompt(txt){txt=String(txt||'').trim();if(!txt)return;const st
  const r=C.M.render,tx=[lk.fassade?{klinker:'Klinkerfassade',holz:'Holzfassade',beton:'Sichtbeton',putz:'Putz'}[lk.fassade]:'',lk.farbe&&!lk.fassade?'Farbe '+lk.farbe:'',lk.tz?{abend:'Abendlicht',morgen:'Morgenlicht',mittag:'Mittagslicht'}[lk.tz]+' '+r.datum.split('-').reverse().join('.')+'. '+String(Math.floor(r.std)).padStart(2,'0')+':'+String(Math.round(r.std%1*60)).padStart(2,'0'):'',lk.jz?{winter:'Winter',herbst:'Herbst',fruehling:'Frühling',sommer:'Sommer'}[lk.jz]:'',lk.himmel==='bedeckt'?'bedeckt':''].filter(Boolean);
  const msg=(tx.length?tx.join(' · '):'Nichts erkannt – Stichworte z. B. Klinker, Holz, Beton, Putz weiss, Abend, Morgen, Winter, Herbst')+' ('+L.src+').';
  if(st)st.textContent=msg;C.say('Visualisierung: '+msg+' Bild speichern = genau diese Blickrichtung.');if(C.render&&!C.render.pnl)C.render.panel('viz')}
-H.rdpExtra=H.rdpExtra||[];H.rdpExtra.push(k=>{const L=look();return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Wie soll es aussehen?</b></label>
+H.rdpExtra=H.rdpExtra||[];H.rdpExtra.push(k=>{const L=look(),K=C.kamera&&C.kamera.an;
+ // Kameraansicht innen: eigener Text je Kamera, leer = nur das Gezeichnete (Christian 23.12.2026)
+ if(K)return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Im KI-Bild ergänzen</b></label>
+ <input type="text" id="st_vp" maxlength="400" value="${C.esc(K.zus||'')}" placeholder="z. B. Vase auf dem Tisch, Abendstimmung">
+ <span style="color:#555">Leer: nur was gezeichnet ist. Sonst kommt genau das dazu, was hier steht.</span></div>`;
+ return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Wie soll es aussehen?</b></label>
  <div style="display:flex;gap:4px"><input type="text" id="st_vp" data-stv="1" value="${C.esc(L.prompt||'')}" placeholder="z. B. rote Klinkerfassade, Abendlicht, Herbst" style="flex:1">${k==='ki'?'':'<button class="ib" data-stv="go">Anwenden</button>'}</div>
  <span id="st_vst" style="color:#555">${k==='ki'?'Geht so an die KI: Material, Licht, Jahreszeit.':k==='foto'?'Gilt für das nächste Foto (Neu rechnen).':'Material, Licht und Jahreszeit aus dem Text, Bild aus genau dieser Blickrichtung.'}</span>
  </div>`});// mod:bzserver Zeile «KI-Bild» kommt aus mod/bzserver.js (im BAUZENTRO: Knopf, sonst Hinweis)
