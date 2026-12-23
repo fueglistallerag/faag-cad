@@ -173,7 +173,7 @@ function oben(lv){const M=C.M,i=M.levels.findIndex(l=>l.id===lv);if(i<0)return n
 function quelle(lv){const M=C.M,i=M.levels.findIndex(l=>l.id===lv);const o=oben(lv);if(o)return o;const below=i>0?M.levels[i-1]:null;return below&&wallsOf(below.id).length?below:null}
 S3.unterlage=lv=>{const q=quelle(lv||C.M.cur);return q&&q.id};
 H.planUnder=H.planUnder||[];
-H.planUnder.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';const up=oben(lv);if(!up)return'';let u='';
+H.planUnder.push(lv=>{if(C.viewMode!=='plan'||C.blatt||C.PRINTING)return'';const up=oben(lv);if(!up)return'';let u='';
  for(const w of wallsOf(up.id))C.wallPieces(w,(i,p,m)=>{if(i===0||i===m.I.ly.length-1)u+=`<polygon points="${C.PL(p)}"/>`});
  const t=C.tool==='wall'||C.tool==='room';
  return `<g class="s3ul" data-s3ul="${esc(up.id)}" fill="${t?'rgba(143,166,191,.10)':'rgba(201,211,222,.12)'}" stroke="${t?'#8fa6bf':'#aebbc8'}" stroke-width="1" stroke-dasharray="6 2 1.5 2" pointer-events="none">${u}</g>`});

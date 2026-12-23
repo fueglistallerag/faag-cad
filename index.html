@@ -822,7 +822,7 @@ function fmD(m){const c=Math.round(Math.abs(m)*200)/2,half=c%1!==0,ci=Math.floor
 const kz0=()=>{if(M&&M.grund&&isFinite(M.grund.z0))return +M.grund.z0;const e=M&&M.levels&&M.levels.find(l=>l.id==='EG');return e?e.z:0};/* mod:grundlagen Höhenbezug ±0.00: folgt dem EG, ausser «±0.00 bleibt» (M.grund.z0) */
 const kote=z=>{z-=kz0();/* mod:masse2 Bezug ±0.00 = OK FB EG, auch wenn das EG nicht auf z 0 liegt */z=Math.round(z*1e4)/1e4;return(z>=0?'+':'−')+Math.abs(z).toFixed(2)};
 const BWD={'Bad/WC':['Platten','Platten','Weissputz'],Verkehr:['Platten','Abrieb','Weissputz'],Technik:['Zementüberzug','roh','roh'],Abstellen:['Zementüberzug','Abrieb','Weissputz']};
-const bwd=r=>{let d=BWD[r.nutz]||['Parkett','Abrieb','Weissputz'];/* Christian 22.12.2026: Reduit im Wohngeschoss hat Platten (oder Parkett), Zementüberzug nur im UG */if(r.nutz==='Abstellen'){const l=M.levels.find(x=>x.id===r.lv);if(!(l&&l.z<-.5))d=['Platten',d[1],d[2]]}return[r.fb||d[0],r.fw||d[1],r.fd||d[2]]};
+const bwd=r=>{let d=BWD[r.nutz]||['Parkett','Abrieb','Weissputz'];/* Christian 22.12.2026: Reduit im Wohngeschoss hat Platten (oder Parkett), Zementüberzug nur im UG */if(r.nutz==='Abstellen'){const l=M.levels.find(x=>x.id===r.lv);if(!(l&&l.z<-.5))d=['Platten',d[1],d[2]]}if(/loggia|balkon|terrasse|sitzplatz|laube|veranda/i.test(r.name||''))d=['Zementplatten','Aussenputz','Aussenputz'];/* Aussenraum (22.12.2026) */return[r.fb||d[0],r.fw||d[1],r.fd||d[2]]};
 /* Bodenfarbe aus dem Belag im Raumstempel (eine Angabe für Stempel, Farbe, Mengen, Kosten; Christian 22.12.2026 «Parkett … auch hellbraun») */
 const belagArt=t=>{t=String(t||'').toLowerCase();return /parkett|holz|dielen|laminat|kork/.test(t)?'parkett':/platt|kerami|feinstein|stein|fliese|klinker|terrazzo/.test(t)?'platten':/zement|hart|roh|beton|anstrich|fugenlos|epoxi/.test(t)?'hart':/linol|teppich|vinyl|kautschuk|pvc/.test(t)?'weich':''};
 const BELAGF={parkett:'#f3e3c8',platten:'#eef0f1',hart:'#e6e6e3',weich:'#efece4'};
@@ -859,7 +859,8 @@ function renderPlan(){
   o+=`<path d="${g}" stroke="#eef1f5" stroke-width="1"/>`}
  // Unterlage: Geschoss darunter
  const li=M.levels.findIndex(l=>l.id===lv);
- if(li>0){const below=M.levels[li-1].id;let u='';M.walls.filter(w=>w.lv===below).forEach(w=>wallPieces(w,(i,p,m)=>{if(i===0||i===m.I.ly.length-1)u+=`<polygon points="${PL(p)}"/>`}));o+=`<g fill="none" stroke="${tool==='wall'||tool==='room'?'#8fa6bf':'#c9d3de'}" stroke-width="1" stroke-dasharray="4 3">${u}</g>`}
+ /* nur beim Zeichnen von Wänden und Räumen, nie im Druck (Christian 22.12.2026: «Unten sieht man immer noch den Grundriss vom EG») */
+ if(li>0&&(tool==='wall'||tool==='room')&&!(window.CAD&&(CAD.PRINTING||CAD.blatt))){const below=M.levels[li-1].id;let u='';M.walls.filter(w=>w.lv===below).forEach(w=>wallPieces(w,(i,p,m)=>{if(i===0||i===m.I.ly.length-1)u+=`<polygon points="${PL(p)}"/>`}));o+=`<g fill="none" stroke="${tool==='wall'||tool==='room'?'#8fa6bf':'#c9d3de'}" stroke-width="1" stroke-dasharray="4 3">${u}</g>`}
  // Räume
  for(const r of M.rooms.filter(r=>r.lv===lv)){const isS=sel===r.id,isH=hl.has(r.id),gR=VX.gx('rooms',r);if(gR&&gR.hide)continue;// mod:ansichten
   o+=`<polygon data-id="${r.id}" points="${PL(CAD.waende&&CAD.waende.rundPoly?CAD.waende.rundPoly(lv,r.poly):r.poly)}" fill="${isS?'#dbeafe':isH?'#fff3c4':gR&&gR.fill?gR.fill:scale>=100?'#fff':roomFillCol(r)}" stroke="${isS?'var(--sel)':'none'}" stroke-width="2"/>`}

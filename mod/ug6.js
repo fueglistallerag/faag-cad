@@ -64,7 +64,7 @@ function bar(){const pl=$('#plan');if(!pl)return;let b=$('#ug6bar');const src=ug
 H.refresh.push(()=>{try{bar()}catch(e){console.warn('ug6',e)}});
 document.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('#ug6bar [data-ug6]');if(!k)return;const src=quelle(C.M.cur);if(!src)return;C.say(uebernehmen(C.M.cur,src));bar()});
 // Unterlage grau gefüllt (zusätzlich zur gestrichelten Kontur von mod/symbole3.js)
-H.planUnder.push(lv=>{if(!ugOk()||lv!==C.M.cur)return'';const src=quelle(lv);if(!src)return'';let u='';
+H.planUnder.push(lv=>{if(!ugOk()||lv!==C.M.cur||C.PRINTING)return'';const src=quelle(lv);if(!src)return'';let u='';
  for(const w of wallsOf(src.id))C.wallPieces(w,(i,p)=>{u+=`<polygon points="${C.PL(p)}"/>`});
  return `<g data-ug6ul="${esc(src.id)}" fill="#c3c9d0" fill-opacity=".55" stroke="#9aa4ae" stroke-width=".6" pointer-events="none">${u}</g>`});
 H.commands.push(s=>{if(/^(ug-)?wände (aus (dem )?eg )?übernehmen( beton)?$/.test(s)&&quelle(C.M.cur))return uebernehmen(C.M.cur,quelle(C.M.cur))});
@@ -147,9 +147,15 @@ function gesichert(lv,a,b){const u=nrm(sub(b,a)),L=len(sub(b,a)),iv=[];
   const s0=dot(sub(g.a,a),u),s1=dot(sub(g.b,a),u);iv.push([Math.min(s0,s1),Math.max(s0,s1)])}
  iv.sort((x,y)=>x[0]-y[0]);let c=0,cov=0;for(const [x,y] of iv){const x0=Math.max(x,c),y0=Math.min(y,L);if(y0>x0){cov+=y0-x0;c=y0}}return cov>=L-.1}
 // offene Kanten der Aussenräume eines Geschosses über dem Terrain (Absturzhöhe ≥ 1.00 m)
+// Loggia, die mod/huelle als Terrasse erkennt (22.12.2026): Aufbau, Rand und Absturzsicherung kommen von der Terrasse
+function terrUnter(lv,r){try{if(!C.huelle||!C.huelle.ana)return null;const A=C.huelle.ana();if(!A)return null;const c=r.poly.reduce((s,q)=>[s[0]+q[0]/r.poly.length,s[1]+q[1]/r.poly.length],[0,0]),k=A.at(c);if(k<0)return null;
+ return (A.terr||[]).find(t=>t.hi&&t.hi.id===lv&&t.set[k])||null}catch(e){return null}}
+// ungesicherte Kanten einer Terrasse (wie mod/gelaender offen(), ohne dessen Datei zu ändern)
+function terrOffen(t){if(!C.gelP||t.s.belag!=='platten'||t.s.rand==='bruestung')return[];const G=C.M.gelaender||[];
+ return C.gelP(t).free.filter(e=>e.hA>1.0+1e-3&&!G.some(g=>g.lv===t.hi.id&&Math.abs(cr(e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(e.u,sub(mul(add(g.a,g.b),.5),e.a)))<.6))}
 function offeneKanten(lv){const L=C.lvOf(lv);if(!L)return[];const M=C.M,hA=L.z||0;/* Boden über ±0.00 ≈ Terrain */
  if(hA<1)return[];const out=[];
- for(const r of M.rooms){if(r.lv!==lv||!AUSSEN.test(r.name||'')||!r.poly||r.poly.length<3)continue;const P=r.poly;
+ for(const r of M.rooms){if(r.lv!==lv||!AUSSEN.test(r.name||'')||!r.poly||r.poly.length<3)continue;if(terrUnter(lv,r))continue;/* liegt auf einer Terrasse (mod/huelle): deren Prüfung gilt, nicht doppelt */const P=r.poly;
   for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length],Ln=len(sub(b,a));if(Ln<.3)continue;if(anWand(lv,a,b)>.5)continue;out.push({r,a,b,L:Ln,hA,ok:gesichert(lv,a,b)})}}
  return out}
 H.checks.push(()=>{const o=[];try{const M=C.M;const per=new Map();for(const l of M.levels)for(const e of offeneKanten(l.id)){if(e.ok)continue;const k=e.r.id;if(!per.has(k))per.set(k,[]);per.get(k).push(e)}
@@ -171,13 +177,53 @@ if(C.pruefInfo){const v0=C.pruefInfo.vorschlag;C.pruefInfo.vorschlag=c=>RXL.test
 // Zeichnen: Vorderkante (Deckenstirn) durchgezogen, offene ungesicherte Kante rot gestrichelt, Brüstungen
 H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='beide')return'';let o='';try{const W=C.W2S,P=q=>W(q).map(v=>v.toFixed(1)).join(',');
  for(const e of offeneKanten(lv)){const a=W(e.a),b=W(e.b);o+=`<line data-ug6stirn="${esc(e.r.id)}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#111" stroke-width="${C.lw(.35)}" stroke-linecap="square"/>`;
-  if(!e.ok&&!C.PRINTING)o+=`<line data-ug6offen="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#d0021b" stroke-width="2" stroke-dasharray="6 4" transform="translate(0,0)"/>`}
+  if(!e.ok&&!C.PRINTING)o+=`<line data-ug6fix="${esc(e.r.id)}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="transparent" stroke-width="14" style="cursor:pointer;pointer-events:stroke"><title>Absturzsicherung fehlt (SIA 358) – anklicken zum Wählen</title></line>`+`<line data-ug6offen="1" pointer-events="none" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#d0021b" stroke-width="2" stroke-dasharray="6 4" transform="translate(0,0)"/>`}
  for(const g of brList()){if(g.lv!==lv)continue;const n=g.n||[0,1],d=g.d||.2,R=[g.a,g.b,add(g.b,mul(n,-d)),add(g.a,mul(n,-d))];
-  o+=`<polygon data-id="${esc(g.id)}" points="${R.map(P).join(' ')}" fill="${C.fillOf?C.fillOf('beton'):'#ddd'}" stroke="${C.sel===g.id?'#0a84ff':'#111'}" stroke-width="${C.lw(.35)}"/>`}}catch(e){console.warn('ug6',e)}
+  o+=`<polygon data-id="${esc(g.id)}" points="${R.map(P).join(' ')}" fill="${C.fillOf?C.fillOf(g.mat||'beton'):'#ddd'}" stroke="${C.sel===g.id?'#0a84ff':'#111'}" stroke-width="${C.lw(.35)}"/>`}}catch(e){console.warn('ug6',e)}
  return o?`<g data-ug6lg="1" pointer-events="visiblePainted">${o.replace(/<line /g,'<line pointer-events="none" ')}</g>`:''});
-H.props.push((el,id)=>{if(!el||!/^BR\d/.test(id||''))return;const L=len(sub(el.b,el.a));return`<p class="ttl">Brüstung ${esc(id)}</p><p class="sub">Massiv, Beton ${Math.round((el.d||.2)*100)} cm, OK ${f2(el.h||1)} m über Boden · Länge ${f2(L)} m (SIA 358).</p>`});
+H.props.push((el,id)=>{if(!el||!/^BR\d/.test(id||''))return;const L=len(sub(el.b,el.a)),h=el.h||1,mat=el.mat||'beton';
+ return`<p class="ttl">Brüstung ${esc(id)}</p><p class="sub">Massiv, Länge ${f2(L)} m.</p>`+
+  C.row('Höhe OK über Boden cm',`<input type="number" step="1" data-ug6br="h" value="${Math.round(h*100)}">`)+
+  C.row('Stärke cm',`<input type="number" step="1" data-ug6br="d" value="${Math.round((el.d||.2)*100)}">`)+
+  C.row('Material',`<select data-ug6br="mat">${[['beton','Beton'],['mauer','Mauerwerk']].map(([k,n])=>`<option value="${k}" ${k===mat?'selected':''}>${n}</option>`).join('')}</select>`)+
+  `<p class="sub" style="${h<1-1e-6?'color:#d0021b':''}">${h<1-1e-6?'Unter 1.00 m: SIA 358 verlangt 1.00 m Schutzhöhe (0.90 m nur mit Handlauf auf massiver Brüstung ≥ 20 cm).':'SIA 358: Schutzhöhe 1.00 m erfüllt.'}</p>`});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.ug6br)return;const g=brList().find(x=>x.id===C.sel);if(!g)return;const k=t.dataset.ug6br;
+ if(k==='mat')g.mat=t.value;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;if(k==='h')g.h=Math.max(.3,Math.min(2,v/100));if(k==='d')g.d=Math.max(.1,Math.min(.5,v/100))}C.commit()});
 H.build3.push((model3,{li,pick})=>{const M=C.M,THREE=C.THREE;if(!THREE)return;for(const g of brList()){const i=M.levels.findIndex(l=>l.id===g.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,n=g.n||[0,1],d=g.d||.2;
   const R=[g.a,g.b,add(g.b,mul(n,-d)),add(g.a,mul(n,-d))],a=[],ids=[];C.prism(a,ids,g.id,R,z,z+(g.h||1));if(!a.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc8c8c4,roughness:.9}));m.userData.ids=ids;m.castShadow=true;m.receiveShadow=true;model3.add(m);pick.push(m)}});
 
 C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs};
+
+/* Rote Linie anklicken (Christian 22.12.2026: «die Loggia habe ich sogar angeschrieben, aber es passiert nichts … mit der Absturzsicherung
+   vorne dran»): sagt, was fehlt, und bietet Brüstung, Staketen oder Glas an. Das ist der erste Vorschlag; danach durch Anklicken alles
+   anpassen (Geländer: Baukasten mod/gelaender.js, Brüstung: Höhe/Stärke hier). Nie automatisch. */
+let WAHL=null;
+function wahlZu(){if(WAHL){WAHL.remove();WAHL=null}}
+function terrWahl(lv){const A=C.huelle&&C.huelle.ana&&C.huelle.ana();const t=A&&(A.terr||[]).find(q=>q.hi&&q.hi.id===lv&&terrOffen(q).length);if(!t)return null;
+ const r=C.M.rooms.find(q=>q.lv===lv&&AUSSEN.test(q.name||'')&&q.poly&&terrUnter(lv,q)===t),E=terrOffen(t);return{t,name:r?r.name:'Terrasse',E,el:(C.M.terrasse||[]).find(e=>e.lv===lv)}}
+function terrSichern(lv,art){const w=terrWahl(lv);if(!w||!w.el)return null;const el=w.el;
+ if(art==='massiv'){el.rand='bruestung';el.fix=1;return{msg:'Massive Brüstung 1.00 m an der offenen Kante (SIA 358).',sel:el.id}}
+ const L=w.E.reduce((s,e)=>s+e.L,0),hA=Math.max(...w.E.map(e=>e.hA)),txt=`Terrasse – Absturzhöhe ${f2(hA)} m, ${f2(L)} m Rand ohne Absturzsicherung (SIA 358: ab 1.00 m Geländer nötig).`;
+ const f=(C.hgFix||[]).find(q=>q[1]===(art==='glas'?'Glasgeländer':'Staketen')&&q[0].test(txt));if(!f)return null;const vor=new Set((C.M.gelaender||[]).map(g=>g.id));const m=f[2](['f',txt,el.id]);
+ const neu=(C.M.gelaender||[]).find(g=>!vor.has(g.id));return{msg:m,sel:neu?neu.id:el.id}}
+function wahlAuf(rid,x,y){wahlZu();let E,nm,TL=null;
+ if(rid.startsWith('T:')){TL=rid.slice(2);const w=terrWahl(TL);if(!w)return;E=w.E;nm=w.name}
+ else{const r=C.M.rooms.find(q=>q.id===rid);if(!r)return;E=offeneKanten(r.lv).filter(e=>e.r===r&&!e.ok);nm=r.name}if(!E.length)return;
+ const L=E.reduce((s,e)=>s+e.L,0);WAHL=document.createElement('div');WAHL.id='ug6wahl';
+ WAHL.style.cssText=`position:fixed;left:${Math.min(x+8,innerWidth-300)}px;top:${Math.min(y+8,innerHeight-170)}px;z-index:40;background:#fff;border:1px solid #cfd6de;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:10px 12px;font-size:13px;width:280px`;
+ WAHL.innerHTML=`<b style="color:#d0021b">Absturzsicherung fehlt</b><div style="margin:4px 0 8px;color:#444">«${esc(nm)}»: ${f2(L)} m offene Kante, Absturzhöhe ${f2(E[0].hA)} m. SIA 358: Schutzhöhe 1.00 m.</div>`+
+  `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ib pri" data-ug6w="massiv">Brüstung massiv</button><button class="ib" data-ug6w="stak">Staketen</button><button class="ib" data-ug6w="glas">Glas</button></div>`+
+  `<div style="margin-top:6px;color:#666;font-size:12px">Erster Vorschlag – danach anklicken und alles anpassen.</div>`;
+ document.body.appendChild(WAHL);
+ WAHL.addEventListener('pointerdown',ev=>ev.stopPropagation());
+ WAHL.addEventListener('click',ev=>{const b=ev.target.closest('[data-ug6w]');if(!b)return;const art=b.dataset.ug6w;const vor=new Set([...brList(),...(C.M.gelaender||[])].map(g=>g.id));
+  if(TL){const r=terrSichern(TL,art);wahlZu();C.commit();if(r){C.sel=r.sel;C.renderProps&&C.renderProps();C.renderPlan&&C.renderPlan();C.say((r.msg||'Gesetzt.')+(art==='massiv'?' Höhe im Schnitt am Griff ziehen oder eintippen.':' Anklicken zum Anpassen.'))}return}
+  const msg=sichern(rid,art);wahlZu();C.commit();const neu=[...brList(),...(C.M.gelaender||[])].find(g=>!vor.has(g.id));if(neu){C.sel=neu.id;C.renderProps&&C.renderProps()}C.renderPlan&&C.renderPlan();if(msg)C.say(msg+' Anklicken zum Anpassen.')})}
+// Trefferlinie über der rot gestrichelten Terrassenkante (mod/gelaender zeichnet sie ohne Klick)
+H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt||C.PRINTING)return'';let o='';try{const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(!A)return'';const W=C.W2S;
+ for(const t of A.terr||[]){if(!t.hi||t.hi.id!==lv)continue;for(const e of terrOffen(t)){const a=W(add(e.a,mul(e.n,.12))),b=W(add(e.b,mul(e.n,.12)));
+  o+=`<line data-ug6fix="T:${esc(lv)}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="transparent" stroke-width="14" style="cursor:pointer" pointer-events="stroke"><title>Absturzsicherung fehlt (SIA 358) – anklicken zum Wählen</title></line>`}}}catch(e){console.warn('ug6 Terrassenkante',e)}return o});
+H.down.unshift((e,p)=>{const t=e.target&&e.target.closest&&e.target.closest('[data-ug6fix]');if(!t||e.button!==0)return false;wahlAuf(t.getAttribute('data-ug6fix'),e.clientX,e.clientY);return true});
+document.addEventListener('pointerdown',e=>{if(WAHL&&!WAHL.contains(e.target)&&!(e.target.closest&&e.target.closest('[data-ug6fix]')))wahlZu()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')wahlZu()});

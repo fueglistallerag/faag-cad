@@ -119,9 +119,14 @@ function clean(R){let P=R.slice(0,-1),ch=true;while(ch&&P.length>3){ch=false;for
  if(Math.abs(cr(sub(b,a),sub(c,a)))<4e-5&&(len(sub(b,a))<.06||len(sub(c,b))<.06||dot(sub(b,a),sub(c,b))>0)){P.splice(i,1);ch=true;break}}}P.push(P[0]);return P}
 function pPer(R){let s=0;for(let i=0;i<R.length-1;i++)s+=Math.hypot(R[i+1][0]-R[i][0],R[i+1][1]-R[i][1]);return s}
 // Grundriss des Geschosses darüber (Wände ohne Öffnungslücken + Räume), nur Aussenringe
+/* polygon-clipping scheitert bei schrägen Wänden an fast kollinearen Kanten («Unable to complete output ring», Christian 22.12.2026:
+   «Brüstung führt immer noch nicht zu der Aussenwand»): dann mit auf 0.1 mm bzw. 1 mm gerundeten Punkten wiederholen */
+const rnd=(G,e)=>JSON.parse(JSON.stringify(G),(k,v)=>typeof v==='number'?Math.round(v/e)*e:v);
+const rob=op=>(...G)=>{try{return PC[op](...G)}catch(e){for(const q of [1e-4,1e-3]){try{return PC[op](...G.map(g=>rnd(g,q)))}catch(_){}}throw e}};
+const RB={union:rob('union'),difference:rob('difference'),intersection:rob('intersection')};
 function footprint(lvId){const G=[];for(const w of C.M.walls){if(w.lv!==lvId||w.ab||w.arc)continue;for(const x of layerPolys(w).L)if(Math.abs(pArea(ring(x.p)))>1e-7)G.push([ring(x.p)])}
  for(const r of C.M.rooms)if(r.lv===lvId&&r.poly&&r.poly.length>=3)G.push([ring(r.poly)]);if(!G.length)return[];
- const U=PC.union(...G);return U.map(P=>[P[0]])}
+ const U=RB.union(...G);return U.map(P=>[P[0]])}
 function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;let res=null;
  try{const A=C.huelle&&C.huelle.ana(),U=footprint(t.hi.id),bx=t.bx,inB=q=>q[0]>bx[0]-.8&&q[0]<bx[2]+.8&&q[1]>bx[1]-.8&&q[1]<bx[3]+.8;const pieces=[];
   for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w.arc||!isAWall(w))continue;const {I,L}=layerPolys(w);if(!L.length)continue;
@@ -129,8 +134,8 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
    // nur Aussenwände am Rand des Geschosses (eine Seite im Freien); Wandstummel unter der Terrasse sind keine Brüstung
    if(A){let out=0,nn=0;for(const f of [.15,.3,.5,.7,.85])for(const sd of [1,-1]){const q=C.pt(I,I.L*f,sd*(I.T/2+.06)),k=A.at(q);nn++;if(k<0||!A.IN[t.li][k])out++}if(!out)continue}
    const n=L.length,core=I.core,mine=[];
-   const cut=(P,lim)=>{if(Math.abs(pArea(ring(P)))<1e-7)return[];let G=[[ring(P)]];if(lim){const R=[C.pt(I,lim[0],-5),C.pt(I,lim[1],-5),C.pt(I,lim[1],5),C.pt(I,lim[0],5)];G=PC.intersection(G,[ring(R)])}
-    const D=U.length?PC.difference(G,...U):G,o=[];for(const Q of D){const R=Q[0],ar=Math.abs(pArea(R));if(ar<2e-4||2*ar/pPer(R)<.012)continue;/* Splitter längs der Fassade */if(!R.some(inB))continue;o.push(Q)}return o};
+   const cut=(P,lim)=>{if(Math.abs(pArea(ring(P)))<1e-7)return[];let G=[[ring(P)]];if(lim){const R=[C.pt(I,lim[0],-5),C.pt(I,lim[1],-5),C.pt(I,lim[1],5),C.pt(I,lim[0],5)];G=RB.intersection(G,[ring(R)])}
+    const D=U.length?RB.difference(G,...U):G,o=[];for(const Q of D){const R=Q[0],ar=Math.abs(pArea(R));if(ar<2e-4||2*ar/pPer(R)<.012)continue;/* Splitter längs der Fassade */if(!R.some(inB))continue;o.push(Q)}return o};
    L.forEach((x,k)=>{for(const Q of cut(x.p))mine.push({m:k===core||x.m==='mauer'||x.m==='install'?'beton':x.m,P:Q})});
    if(!mine.length)continue;pieces.push(...mine);
    // Blechabdeckung: 2 cm über beide Flächen hinaus (Gehrung verlängert); wo das Geschoss darüber die Wand abschneidet, endet sie dort
@@ -139,7 +144,7 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
    const lim=[s0>f0+.01?s0:-1e3,s1<f1-.01?s1:1e3];
    const bl=(x,dS,dd,sA,sB)=>{const k=(dd-x.d0)/((x.d1-x.d0)||1),sa=x.a0+(x.a1-x.a0)*k,sb=x.b0+(x.b1-x.b0)*k;for(const Q of cut([C.pt(I,sA,dS),C.pt(I,sB,dS),C.pt(I,sb,dd),C.pt(I,sa,dd)],lim))pieces.push({m:'blech',P:Q})};
    bl(L[0],L[0].d0,L[0].d0+BLECH,L[0].a0,L[0].b0);bl(L[n-1],L[n-1].d1,L[n-1].d1-BLECH,L[n-1].a1,L[n-1].b1)}
-  if(pieces.length){const O=PC.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
+  if(pieces.length){const O=RB.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
  t._t5bru=res;return res}
 const PSs=R=>R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
 function bruPlan(t,col){if(!t||!t.s||t.s.rand!=='bruestung')return null;const g=bruGeo(t);if(!g)return null;const isS=col!=='#111';let o='<g data-t5bru="1" pointer-events="none">';

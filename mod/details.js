@@ -392,7 +392,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
   L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05],C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();
- LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
+ LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id&&!/loggia|balkon|terrasse|sitzplatz|laube|veranda/i.test(r.name||''))){/* Aussenraum: Aufbau der Terrasse beschriftet sich selbst (22.12.2026) */const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
   for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
   const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
  for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;

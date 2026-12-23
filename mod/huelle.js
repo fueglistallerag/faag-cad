@@ -16,10 +16,12 @@ const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const TD={belag:'platten',rand:'dachrand',/* mod:gelaender nie automatisch ein Geländer (Christian 20.12.2026) */auf:.30,abs:.03,tief:1,gef:1.5};
 const BELAG={platten:'Platten auf Stelzlager (begehbar)',kies:'Kies (nicht begehbar)',gruen:'extensiv begrünt'};
 const RAND={dachrand:'Dachrand (Blende)',gelaender:'Dachrand + Geländer',bruestung:'Brüstung massiv'/* mod:gelaender Geländer = eigene Bauteile (mod/gelaender.js) */};
+const AUSSENR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
 function parts(id){const out=[],M=C.M;
  for(const w of M.walls.filter(w=>w.lv===id&&!w.ab/* Abbruch zählt nicht zum neuen Gebäude (mod:bestand7) */)){const I=C.infC.get(w.id);if(!I)continue;const ex=C.WT[w.type].layers.some(l=>l[0]==='daemm')?2:3;
   C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}),{ganz:true})}// mod:tempo Öffnungen zählen zur Wand: eine neue Tür ändert den Umriss nicht
- for(const r of M.rooms.filter(r=>r.lv===id))out.push({p:r.poly,t:1});
+ /* Aussenräume (Loggia, Balkon, Terrasse … als Raum angeschrieben) füllen den Umriss nicht: sie werden Terrasse mit Aufbau, Gefälle und Entwässerung (Christian 22.12.2026: «die Loggia habe ich sogar angeschrieben, aber es passiert nichts mit der Bodenfläche») */
+ for(const r of M.rooms.filter(r=>r.lv===id&&!AUSSENR.test(r.name||'')))out.push({p:r.poly,t:1});
  for(const r of (C.zkExt?C.zkExt(id):[]))out.push({p:[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]],t:1});// mod:zargeklick Terrasse gezogen
  out.forEach(o=>o.b=C.bbox(o.p));return out}
 function axis(vals){const a=[...new Set(vals.map(r4))].sort((x,y)=>x-y),u=[];for(const v of a)if(!u.length||v-u[u.length-1]>.003)u.push(v);
@@ -33,7 +35,7 @@ let CACHE={sig:null,A:null};
 function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+/* mod:tempo ohne Öffnungen, siehe parts() */M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
  /* nicht linear: eine Summe der Koordinaten bleibt beim Drehen um die Mitte gleich, dann blieb die Aussparung im Gelände am alten, ungedrehten Umriss stehen (Christian 22.12.2026, Loch im Terrain vor dem Haus) */
  const hz=(x,y)=>{const u=Math.round(x*1000),v=Math.round(y*1000);h=(h*31+u*7+v*13+((u*v)%9973))%1e9};
- for(const w of M.walls){hz(w.a[0],w.a[1]);hz(w.b[0],w.b[1]);h=(h+w.type.length+w.lv.length*7+(w.ab?11:0))%1e9}for(const r of M.rooms)for(const q of r.poly)hz(q[0],q[1]);
+ for(const w of M.walls){hz(w.a[0],w.a[1]);hz(w.b[0],w.b[1]);h=(h+w.type.length+w.lv.length*7+(w.ab?11:0))%1e9}for(const r of M.rooms){for(const q of r.poly)hz(q[0],q[1]);if(AUSSENR.test(r.name||''))h=(h+17)%1e9}
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
  return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
@@ -196,12 +198,15 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
   // Beschriftung: Name, Fläche, Kote
   {let big=t.deckR[0];for(const r of t.deckR)if((r[2]-r[0])*(r[3]-r[1])>(big[2]-big[0])*(big[3]-big[1]))big=r;let c=[(big[0]+big[2])/2,(big[1]+big[3])/2];
    if(t.arrowLine){const [a,b]=t.arrowLine,u=sub(b,a),L=len(u),v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(c,a),v))),q=add(a,mul(v,s));if(len(sub(c,q))<.9){const n=[-v[1],v[0]],sg=dot(sub(c,q),n)>=0?1:-1,c2=add(q,mul(n,sg*1.0));c=[Math.max(big[0]+.6,Math.min(big[2]-.6,c2[0])),Math.max(big[1]+.4,Math.min(big[3]-.4,c2[1]))]}}
+   /* als Raum angeschrieben (Loggia …): der Raumstempel nennt sie, kein zweiter Stempel darüber */
+   t.lblC=c;// mod:zargeklick (Stempel ggf. unten verschoben)
+   if(C.M.rooms.some(r=>r.lv===lv&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2&&(()=>{const k=A.at(C.centroid?C.centroid(r.poly):r.poly[0]);return k>=0&&!!t.set[k]})()));else{
    const nm=esc((C.zkName&&C.zkName(t))||(t.s.belag==='platten'?'Terrasse':t.s.belag==='kies'?'Flachdach Kies':'Flachdach begrünt'))/* mod:zargeklick Name eintippbar, Loggia/Balkon */,fs=C.T(3.2),f2=C.T(2.2);
    // mod:masse3 Stempel weicht den Massketten aus; reicht der Platz nicht, ohne die Zeile Belag/Rand
    const zB=String((BELAG[t.s.belag]||'')+' · '+(RAND[t.s.rand]||'')).length*Math.max(6,f2*.85)*.26,zF=26*Math.max(7,f2)*.26,zN=nm.length*Math.max(8,fs)*.3,zH=(Math.max(8,fs)+Math.max(7,f2)*1.6)/2;let kurz=false;
    if(C.masse3&&C.masse3.frei){let q=C.masse3.frei(lv,t,c,Math.max(zN,zB,zF),zH+Math.max(6,f2)*.7,1);if(!q){q=C.masse3.frei(lv,t,c,Math.max(zN,zF),zH);kurz=!!q}if(q)c=q}
    t.lblC=c;const q=W2S(c);// mod:zargeklick
-   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700" data-tx="tn:${id}:${t.ci}">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(C.okBelag?C.okBelag(t,c):t.ok)/* mod:beschr7 OK Belag an der Stelle des Stempels (mit Gefälle) */}</text>${kurz?'':`<text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text>`}</g>`}}
+   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700" data-tx="tn:${id}:${t.ci}">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(C.okBelag?C.okBelag(t,c):t.ok)/* mod:beschr7 OK Belag an der Stelle des Stempels (mit Gefälle) */}</text>${kurz?'':`<text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text>`}</g>`}}}
  return o}
 function pipePlan(lv){const L=C.lvOf(lv);if(!L)return'';let o='';
  for(const {e,g} of pipes()){if(g.zTop<L.z+.05||g.zBot>L.z+L.h-.05)continue;const isS=C.sel===e.id||C.hl.has(e.id),col=isS?'#0a84ff':'#111',q=W2S(g.p),r=Math.max(1.5,.05*C.pv.s),n=g.n||[0,-1];
