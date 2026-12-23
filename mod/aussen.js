@@ -71,8 +71,8 @@ const AU={
   ko:(w,d,h,t)=>{const s=.12,z=t(w/2,d/2)+h,e=s/2;return[...pfosten([[e,e],[w-e,e],[e,d-e],[w-e,d-e]],s,z-.32,HO,t),Q(0,0,w,s,z-.32,z-.14,HO,{m:'holz'}),Q(0,d-s,w,d,z-.32,z-.14,HO,{m:'holz'}),...[0,...teile(w-.08,.6).map(q=>q[1])].map(x=>Q(x,0,x+.08,d,z-.14,z,HO,{m:'holz'}))]}},
  carport:{n:'Carport',kw:'auto garage unterstand parkplatz dach',w:3,d:5.5,vd:1,fl:1,bau:1,dachS:1,h:[2.6,2.1,4],dr:(w,d)=>dachZ(w,d,'Carport'),ko:(w,d,h,t)=>dach(w,d,h,t,{})},
  velounterstand:{n:'Velounterstand',kw:'velo fahrrad unterstand dach',w:4,d:2.2,vd:1,fl:1,bau:1,dachS:1,h:[2.4,2,3.5],dr:(w,d)=>dachZ(w,d,'Velounterstand',1),ko:(w,d,h,t)=>dach(w,d,h,t,{wand:1}),info:'Die Veloplätze zählt der Veloabstellplatz: diesen zusätzlich darunter setzen.'},
- lift:{g:'Haustechnik',g2:[],n:'Lift, Kabine 1.10×1.40',kw:'aufzug lift schacht hindernisfrei',w:1.6,d:1.75,vw:1,vd:1,innen:1,mirr:1,dr:liftZ,ko:(w,d,h,t,n,e)=>{const [x,y,b,l]=kabine(w,d,e),z=t(0,0);return[Q(x,y,x+b,y+l,z,z+.08,ME),Q(x,y,x+.03,y+l,z+.08,z+2.2,HG),Q(x+b-.03,y,x+b,y+l,z+.08,z+2.2,HG),...(e&&e.zw?[]:[Q(x+.03,y,x+b-.03,y+.03,z+.08,z+2.2,HG)]),Q(x,y,x+b,y+l,z+2.2,z+2.28,ME)]},
-  info:'Schacht = Lichtmass. Schachtwände mit dem Wandwerkzeug zeichnen.'}
+ lift:{g:'Haustechnik',g2:[],n:'Lift',kw:'aufzug lift schacht hindernisfrei',w:1.6,d:1.75,vw:1,vd:1,innen:1,mirr:1,dr:liftZ,ko:(w,d,h,t,n,e)=>{const [x,y,b,l]=kabine(w,d,e),z=t(0,0);return[Q(x,y,x+b,y+l,z,z+.08,ME),Q(x,y,x+.03,y+l,z+.08,z+2.2,HG),Q(x+b-.03,y,x+b,y+l,z+.08,z+2.2,HG),...(e&&e.zw?[]:[Q(x+.03,y,x+b-.03,y+.03,z+.08,z+2.2,HG)]),Q(x,y,x+b,y+l,z+2.2,z+2.28,ME),...ueberfahrt(w,d,e)]},
+  info:'Schacht = Lichtmass. Wände, Türöffnungen, Grube und Schachtkopf gehören dazu und passen sich an.'}
 };
 // Kabine im Schacht: Türseite vorne, seitlich Platz für das Gegengewicht
 function kabine(w,d,e){const b=+(e&&e.kb)||1.1,l=+(e&&e.kt)||1.4;return[Math.max(.02,w-b-.1),Math.max(.02,e&&e.zw?(d-l)/2:d-l-.12),b,l]}
@@ -80,6 +80,9 @@ function liftZ(w,d,n,e){const [x,y,b,l]=kabine(w,d,e),t=e&&e.tb||Math.min(.9,b-.
  if(x>.3)o.push(R(.08,y+l/2-.45,.14,.9,1));return o}
 const au=e=>e&&AU[e.s],HV=e=>{const a=au(e);return a&&a.h?+e.h||a.h[0]:0},NN=e=>{const a=AU[e.s];return a.nn?Math.max(1,Math.round(+e.n||a.nn[1])):0};
 const alle=()=>(C.M.symb||[]).filter(e=>au(e)&&e.p&&!e.weg);
+// Liftüberfahrt über der obersten Decke (mod/lift.js fahrt); im 3D-Geschossschnitt weggelassen
+function ueberfahrt(w,d,e){const k=e&&e.id&&C.lift&&C.lift.kopf(e);if(!k||C.viewMode==='d3'&&C.cutTop)return[];const [a,b,c,f]=k.t,o={m:'beton'},q=(x0,y0,x1,y1,z0,z1)=>Q(x0,y0,x1,y1,z0,z1,BE,o);
+ return[q(-f,d,w+b,d+a,k.uk,k.ok),q(w,0,w+b,d,k.uk,k.ok),q(-f,-c,w+b,0,k.uk,k.ok),q(-f,0,0,d,k.uk,k.ok),q(-f,-c,w+b,d+a,k.ok,k.ob)]}
 const RB=(A,e)=>+(e&&e.rb)||A.rh,RD=(A,e)=>A.vd&&+(e&&e.d)||A.d;// Reihe: Mass je Stück, Tiefe
 const maxN=(e,a)=>{const n=NN(e);return a.rh?[n*RB(a,e),RD(a,e)]:a.st?[+e.w||a.w,n*.35]:null};
 // Einträge in die Bibliothek nehmen: jede Gruppe hinter ihren schon vorhandenen Objekten, vorne = Name eines Objekts, das zuoberst in die Gruppe kommt
@@ -188,5 +191,5 @@ document.addEventListener('change',ev=>{const t=ev.target,k=t.dataset&&t.dataset
 H.checks.push(()=>{const o=[];for(const e of alle()){if(e.ab)continue;
  if((e.s==='stuetzmauer'||e.s==='winkelplatten')&&HV(e)>1+1e-6)o.push(['w',`${AU[e.s].n} ${fm(HV(e))} m hoch: Absturzsicherung prüfen, wenn die Fläche darüber begehbar ist.`,e.id,'SIA 358']);
  if(e.s==='lift'){const [w,d]=Z.symSize(e),b=+e.kb||1.1,l=+e.kt||1.4;if(b+.12>w+1e-6||l+.14>d+1e-6)o.push(['f',`Lift: Kabine ${fm(b)} × ${fm(l)} m hat im Schacht ${fm(w)} × ${fm(d)} m keinen Platz.`,e.id]);
-  if(b<1.1-1e-6||l<1.4-1e-6)o.push(['w',`Liftkabine ${fm(b)} × ${fm(l)} m ist kleiner als 1.10 × 1.40 m.`,e.id,'SIA 500, Procap Merkblatt 101'])}}return o});
+  const pr=C.M.pruef||{};if(pr.typ==='mfh'&&pr.hf!==false/* EFH: SIA 500 nicht Pflicht */&&(b<1.1-1e-6||l<1.4-1e-6))o.push(['w',`Liftkabine ${fm(b)} × ${fm(l)} m ist kleiner als 1.10 × 1.40 m.`,e.id,'SIA 500, Procap Merkblatt 101'])}}return o});
 C.aussen={AU,koerper,spanne,boden,dazu,auflage,form:{Q,R,L,K,T,F,rund,teile,dachZ}};

@@ -112,7 +112,7 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!['durchbruch','nische','schiebe'].includes(
  const L=(a,b,wd,da='')=>{const p=C.W2S(a),q=C.W2S(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="${wd}"${da?` stroke-dasharray="${da}"`:''}/>`};
  const Poly=(P,fill,st='none',wd=0,da='')=>`<polygon points="${C.PL(P)}" fill="${fill}" stroke="${st}" stroke-width="${wd}"${da?` stroke-dasharray="${da}"`:''}/>`;
  const Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)],da=`${T(1.5)} ${T(.8)}`,eps=1.2/C.pv.s;
- const fs=T(2.0),lab=(t1,t2)=>{if(fs<5)return'';const sg=x.swing==='in'?1:-1,tp=C.W2S(add(pt(I,x.t,0),mul(I.n,-sg*(I.T/2+C.pm(4))))),a=angOf(I.u);return `<g pointer-events="none" font-family="${C.FONT}" font-size="${fs}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${tp[0]},${tp[1]}) rotate(${a})"><text y="${-fs*.15}">${t1}</text>${t2?`<text y="${fs*1.05}">${t2}</text>`:''}</g>`};
+ const fs=T(2.0),lab=(t1,t2)=>{if(fs<5||x.li/* mod:liftschacht Mass steht in der Kette */)return'';const sg=x.swing==='in'?1:-1,tp=C.W2S(add(pt(I,x.t,0),mul(I.n,-sg*(I.T/2+C.pm(4))))),a=angOf(I.u);return `<g pointer-events="none" font-family="${C.FONT}" font-size="${fs}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${tp[0]},${tp[1]}) rotate(${a})"><text y="${-fs*.15}">${t1}</text>${t2?`<text y="${fs*1.05}">${t2}</text>`:''}</g>`};
  s+=Poly(Q(lo,hi,I.d[0],I.d[n]),isS?'#dbeafe':'#fff').replace('<polygon',`<polygon data-id="${x.id}" fill-opacity="${isS?.6:.01}"`);
  if(x.art==='durchbruch'){
   if(x.sill>=CUTZ){// über der Schnittebene: Wand läuft durch, Öffnung gestrichelt

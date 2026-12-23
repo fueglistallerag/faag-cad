@@ -119,7 +119,7 @@ function symCol(e,isS){if(isS)return'#0a84ff';if(!e.ab&&C.autos&&C.autos.ist(e.s
 const umbP=()=>C.hasB()||(C.M[KS]||[]).some(x=>x.ph==='b');// mod:phasen2 Projekt hat Bestand = Umbau
 const DEGR=Math.PI/180,dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];
 // Wandflächen (Innen- und Aussenkante) des Geschosses als Strecken mit Normalen nach aussen (weg vom Mauerwerk)
-function faces(lv){const o=[];for(const w of C.M.walls){if(w.lv!==lv)continue;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length;
+function faces(lv,ign){const o=[];for(const w of C.M.walls){if(w.lv!==lv||ign&&w.li&&w.li.h===ign.id/* mod:liftschacht eigene Schachtwände */)continue;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length;
   for(const [dd,sg] of [[I.d[0],1],[I.d[n],-1]])o.push({a:C.pt(I,0,dd),b:C.pt(I,I.L,dd),u:I.u,n:[I.n[0]*sg,I.n[1]*sg],T:I.T,L:I.L})}return o}
 function xLn(f,g){const den=f.u[0]*g.u[1]-f.u[1]*g.u[0];if(Math.abs(den)<1e-6)return null;const r=[g.a[0]-f.a[0],g.a[1]-f.a[1]],t=(r[0]*g.u[1]-r[1]*g.u[0])/den,s=(r[0]*f.u[1]-r[1]*f.u[0])/den;
  if(t<-g.T-.05||t>f.L+g.T+.05||s<-f.T-.05||s>g.L+f.T+.05)return null;return[f.a[0]+f.u[0]*t,f.a[1]+f.u[1]*t]}
@@ -128,7 +128,7 @@ function symPts(lv,ign){const o=[];for(const s of C.M[KS]||[]){if(s.lv!==lv||s==
  for(let i=0;i<4;i++){o.push(b[i],mul(add(b[i],b[(i+1)%4]),.5))}}return o}
 // Symbol an der Stelle p setzen: an Wand ausrichten (Rückseite an die Wandkante) und mit Ecken/Kanten fangen
 function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.M.cur,tol=10/C.pv.s;let e={s:o.s,p:[...p],rot:o.rot||0,mir:!!o.mir,w:o.w,d:o.d};/* mod:symbole2 d */const [w,d]=symSize(e);let lab='',wall=null;
- const F=faces(lv);
+ const F=faces(lv,o.ign);
  if(S.wand&&!o.free){let bd=Infinity;for(const f of F){const r=sub(p,f.a),t=dot2(r,f.u),h=dot2(r,f.n);if(t<-.05||t>f.L+.05||h<=-.02)continue;if(h<d/2+.45&&h<bd){bd=h;wall={f,t}}}}
  if(wall){const f=wall.f;e.rot=Math.round(((Math.atan2(f.n[0],-f.n[1])/DEGR)%360+360)%360*100)/100;const foot=add(f.a,mul(f.u,wall.t));e.p=add(foot,mul(f.n,d/2));lab='an Wand';
   // entlang der Wand: Ecke an Raumecke (Schnitt mit anderer Wandkante) oder an Nachbarsymbol
@@ -256,7 +256,7 @@ function clickZ(q,e){const t=st.zt,p=st.pts;
   const el=mk(t==='text'?{t,pts,txt:'Text',h:2.5,sw:.18}:{t,pts,la:st.la,sw:st.sw});
   if(t==='text'){C.setTool('sel');C.select(el.id);setTimeout(()=>{const i=$('#props [data-zk="txt"]');if(i){i.focus();i.select()}},30)}}
  zHint();C.renderPlan()}
-function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'. Anklicken: Pfeil dreht, ziehen verschiebt.')}
+function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'. Anklicken: Pfeil dreht, ziehen verschiebt.')}
 
 C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
  const g=e.target.closest&&e.target.closest('[data-zg]');

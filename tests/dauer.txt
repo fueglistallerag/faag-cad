@@ -160,3 +160,4 @@
 201-aussen.cjs 25
 202-einrichtung.cjs 40
 203-lift.cjs 25
+213-liftschacht.cjs 40

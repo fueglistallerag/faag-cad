@@ -95,6 +95,8 @@ function rechne(lv){const M=C.M,out=[],hin=hindernisse(lv);if(!M.walls.some(w=>w
   else if(a==='dusche'){const sp=Math.abs(1-F.w)/2;put(e.id,'Dusche',wo,suche({...F,o:sub(F.o,mul(F.v,F.d))},[{w:1,t:1,s:reihe(-sp,sp,1)}],h),RL)}}
  // Lift: vor jeder Schachttüre (Mitte der Kabine; Kabine e.kb breit, 10 cm neben der rechten Schachtwand); e.zw = zweiter Zugang gegenüber (y = 0)
  for(const e of lifte(lv)){const [w,d]=C.SYMB.symSize(e),kb=e.kb||1.1,F=front(e,Math.max(.02,w-kb-.1)+kb/2),T=[F];if(e.zw)T.push({...F,o:sub(F.o,mul(F.v,d)),v:mul(F.v,-1)});
+  // mod:liftschacht die Fläche beginnt vor der Schachtwand, nicht im Schacht
+  const D=C.liftschacht?C.liftschacht.dicke(e,C.M.levels.findIndex(l=>l.id===lv)):[];T.forEach((G,i)=>{G.o=add(G.o,mul(G.v,D[i?2:0]||0))});
   T.forEach((G,i)=>put(e.id,i?'Lift, zweiter Zugang':'Lift',ort(raumBei(add(G.o,mul(G.v,.1)),lv),lv),suche(G,[{w:1.4,t:1.4,s:reihe(-.3,.3,1)}],ohne(e.id)),N+'3.7.2 (im Wohnbau als Annahme)'))}
  // Waschmaschine und Tumbler nebeneinander oder übereinander teilen sich die Fläche
  {const W=S.filter(s=>art(s)==='wm'),weg=new Set();for(const e of W){if(weg.has(e.id))continue;const F=front(e),G=[e,...W.filter(x=>x!==e&&!weg.has(x.id)&&len(sub(x.p,e.p))<.75)];G.forEach(x=>weg.add(x.id));

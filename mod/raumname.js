@@ -18,7 +18,7 @@ const ZIM=/^Zimmer \d+$/;
 
 /* ================= 1. Raumname aus dem Inhalt ================= */
 const NUTZ_VON={'DU/WC':'Bad/WC'/* mod:schieben6 */,Dusche:'Bad/WC',Bad:'Bad/WC',WC:'Bad/WC','Wohnen/Essen/Küche':'Wohnen','Wohnen/Küche':'Wohnen','Wohnen/Essen':'Wohnen',Wohnen:'Wohnen',Essen:'Wohnen',
- 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik'};
+ 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik',Lift:'Verkehr'/* mod:lift Schacht */};
 function art(e){const s=e.s||'',S=Z&&Z.SYM[s];let n='';if(/^ap_/.test(s)&&S){try{n=String(S.n||'')}catch(x){}}
  if(/^(wc|wcsk|urinal)$/.test(s)||n&&/\bWC\b|klosett|tiefspül|urinal/i.test(n))return'wc';
  if(/^dusche/.test(s)||n&&/dusch/i.test(n)&&!/armatur|brause|stange|showerpipe|rinne|thermostat|ablauf/i.test(n))return'du';
