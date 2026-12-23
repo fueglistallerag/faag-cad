@@ -168,7 +168,7 @@ function kSvg(K,i,on){const c=on?'#0a84ff':'#111';let o='';
   o+=z}
  for(const [p,q] of K.hilfs||[]){const v=nrm(sub(q,p)),a=C.W2S(add(p,mul(v,C.pm(1.5)))),b=C.W2S(add(q,mul(v,C.pm(1.2))));o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${C.lw(.1)}"/>`}
  const A=C.W2S(K.a),B=C.W2S(K.b);
- return `<g data-iakette="${K.tuer?'tuer':'raum'}"><line data-iahit="${i}" class="grip" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10" style="cursor:move"/>${o}</g>`}
+ return `<g data-iakette="${K.tuer?'tuer':'raum'}" data-iakey="${K.keys[0]}"><line data-iahit="${i}" class="grip" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10" style="cursor:move"/>${o}</g>`}
 // Lage im Bild: gleich nach den Aussenmassen, alles Bedienbare (Schnitt, Marken, Hilfsmasse, Griffe) bleibt darüber
 const OBEN='[data-b2ed],[data-m2ed],[data-amed],[data-k3ang]';
 function einreihen(g,au){const L=[...C.svg.children];au.after(g);

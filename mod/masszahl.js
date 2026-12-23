@@ -77,12 +77,23 @@ function tuergroessen(R,D){for(const g of D){const m=(g.getAttribute('transform'
 function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));if(!T.length&&!D.length)return;const R=hindernisse(svg,new Set([...T,...D]));tuergroessen(R,D);
  // Breite und Höhe einer Öffnung stehen am selben Punkt: gemeinsam schieben
  const P=[];for(const t of T){const z=lesen(t);if(!z)continue;const v=P[P.length-1];if(v&&Math.abs(v[0].x-z.x)<.01&&Math.abs(v[0].y-z.y)<.01&&v[0].t.parentNode===z.t.parentNode)v.push(z);else P.push([z])}
- const hoehen=new Set(P.filter(p=>p.length>1).map(p=>p[0].t.parentNode));
  const fest=z=>{const [cx,cy]=mitte(z,z.s,z.ny),h=z.b/2;for(const k of [-.25,0,.25])R.leg([cx-z.ux*h-z.uy*k*z.fs,cy-z.uy*h+z.ux*k*z.fs],[cx+z.ux*h-z.uy*k*z.fs,cy+z.uy*h+z.ux*k*z.fs],2,z.t)};
+ // von Hand gezogen (mod/fahne.js): steht dort, mit Verbindungslinie
+ P.forEach((p,i)=>p.forEach(z=>z.t.setAttribute('data-mzi',i)));const F=C.fahne;
+ const setzen=(p,dx,dy)=>{const z0=p[0];for(const z of p){z.s=0;z.ny=z.dy;z.x0=z.x;z.y0=z.y;z.x+=dx;z.y+=dy;z.t.setAttribute('transform',`translate(${z.x.toFixed(2)},${z.y.toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('data-mzm',z.x0.toFixed(2)+','+z.y0.toFixed(2))}
+  // Linie von der Mitte des Feldes zum Rand der Zahl (im Kasten der Zahl gerechnet, sie kann schräg stehen)
+  const b=Math.max(...p.map(z=>z.b))/2+1,o=Math.min(...p.map(z=>z.dy))-z0.fs*.75,u=Math.max(...p.map(z=>z.dy))+z0.fs*.08,rx=z0.x0-z0.x,ry=z0.y0-z0.y,s=rx*z0.ux+ry*z0.uy,v=-rx*z0.uy+ry*z0.ux,qs=Math.max(-b,Math.min(b,s)),qv=Math.max(o,Math.min(u,v));
+  if(Math.hypot(qs-s,qv-v)>z0.fs*.5){const q=[z0.x+z0.ux*qs-z0.uy*qv,z0.y+z0.uy*qs+z0.ux*qv],a=[z0.x0,z0.y0];z0.t.before(F.linie(a,{x0:q[0],x1:q[0],y0:q[1],y1:q[1]}));R.leg(a,q,1,null)}};
+ for(let i=P.length-1;i>=0;i--){const d=F&&F.fest(P[i][0].t);if(d){const p=P[i];P.splice(i,1);setzen(p,...F.px(d));p.forEach(z=>fest(z))}}
+ const hoehen=new Set(P.filter(p=>p.length>1).map(p=>p[0].t.parentNode));
  const offen=[];for(const p of P){p.k=p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0);for(const z of p){z.s=0;z.ny=z.dy}if(p.k)offen.push(p);else p.forEach(fest)}// was frei steht, bleibt in der Mitte
  for(const p of offen){const z0=p[0],w=Math.max(...p.map(z=>z.b))/2,frei=z0.mz-w-z0.fs*.35;let best={k:p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0),s:0,seite:0};
   const pruef=seite=>{for(let s=0;s<=frei&&best.k>0;s+=Math.max(2,z0.fs*.25))for(const v of s?[s,-s]:[0]){let k=0;for(const z of p)k+=kosten(R,z,v,seite?andere(z):z.dy);k+=k?s*.002+seite*.3:0;if(k<best.k-1e-6||!k){best={k,s:v,seite};if(!k)return}}};
   pruef(0);if(best.k>0&&p.length===1&&!hoehen.has(z0.t.parentNode))pruef(1);// steht in der Kette eine Höhe unter der Linie, bleibt die andere Seite ihr vorbehalten
+  // Zahl breiter als ihr Feld und kein Platz: daneben, mit Verbindungslinie
+  if(best.k>=1&&frei<0&&F&&!z0.t.closest('[data-id]')||best.k>=1&&frei<0&&F&&z0.t.closest('g[data-id^="D"]')){let q=null;
+   for(let v=1;v<=9&&!q;v+=.5)for(const vz of [-1,1])for(let s=0;s<=5;s+=.5)for(const sv of s?[s,-s]:[0]){const a=sv*z0.fs,b=vz*v*z0.fs,dx=z0.ux*a-z0.uy*b,dy=z0.uy*a+z0.ux*b,l=Math.hypot(v,s);if(q&&l>=q.l)continue;if(p.some(z=>kosten(R,Object.assign({},z,{x:z.x+dx,y:z.y+dy}),0,z.dy)))continue;q={l,dx,dy}}
+   if(q){setzen(p,q.dx,q.dy);for(const z of p){for(const k of ['stroke','stroke-width','stroke-linejoin','paint-order'])z.t.removeAttribute(k);fest(z)}continue}}
   for(const z of p){z.s=best.s;z.ny=best.seite?andere(z):z.dy;if(best.s||best.seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',best.s.toFixed(1))}
    if(best.k>0){z.t.setAttribute('data-mzhof','1');if(!z.t.hasAttribute('paint-order')){z.t.setAttribute('stroke','#fff');z.t.setAttribute('stroke-width',(z.fs*.3).toFixed(1));z.t.setAttribute('stroke-linejoin','round');z.t.setAttribute('paint-order','stroke')}}
    fest(z)}}
