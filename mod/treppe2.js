@@ -257,7 +257,7 @@ function uzDown(e,p){if(C.viewMode!=='plan')return false;e.preventDefault();
  const q=p;if(len(sub(q,PU.o))<.1){return true}
  const L=uzLayout(q,shift);PU=null;
  const u={id:C.nid('BU'),lv,a:L.a,b:L.b,bw:L.bw,h:L.h,mat:'beton'};if(L.aufA)u.aufA=L.aufA;if(L.aufB)u.aufB=L.aufB;
- (C.M.unterzuege=C.M.unterzuege||[]).push(u);C.commit();C.select(u.id);
+ (C.M.unterzuege=C.M.unterzuege||[]).push(u);C.commitSel(u.id);
  const fe=freeEnds(u).length,sz=C.btSize?C.btSize(u):Math.round(u.bw*100)+'/'+Math.round(u.h*100);
  C.say(`Unterzug ${sz} gesetzt, Spannweite ${C.fm(spanOf(u))} m`+(fe?` – ${fe>1?'beide Enden liegen':'ein Ende liegt'} frei (Prüfung).`:', beidseitig eingebunden.')+' Grösse eintippen (z.B. 25/40).');
  requestAnimationFrame(()=>{try{C.inlineEdit&&C.inlineEdit('bt:'+u.id+':size')}catch(_){}});return true}
@@ -265,6 +265,7 @@ function uzPreview(){if(!PU||!CUR)return'';let L;try{L=uzLayout(CUR,PU.shift)}ca
  const q=[add(L.a,mul(n,h)),add(L.b,mul(n,h)),add(L.b,mul(n,-h)),add(L.a,mul(n,-h))].map(SP).join(' ');let o=`<polygon points="${q}" fill="rgba(10,132,255,.10)" stroke="${BLUE}" stroke-width="1.5" stroke-dasharray="6 3" pointer-events="none"/>`;
  for(const [p,s] of [[L.a,L.aufA],[L.b,L.aufB]]){const c=SP(p);o+=s?`<rect x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="none" stroke="${ORANGE}" stroke-width="2" pointer-events="none"/>`:`<circle cx="${c[0]}" cy="${c[1]}" r="6" fill="none" stroke="${RED}" stroke-width="1.8" pointer-events="none"/>`}
  const m=SP(mul(add(L.a,L.b),.5)),u={...L},sp=spanOf(u);o+=`<text x="${m[0]}" y="${m[1]-12}" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="${L.aufA&&L.aufB?BLUE:RED}" pointer-events="none">${L.aufA&&L.aufB?'Spannweite '+C.fm(sp)+' m':'Ende frei – auf Wand oder Stütze klicken'}</text>`;return o}
+H.refresh.push(()=>{for(const st of C.M.stairs||[])effLoch(st)});// mod:tempo Loch gleich nachführen (früher nebenbei beim 3D-Aufbau): sonst sieht es die Befehlszeile erst mitten im nächsten Befehl als Änderung an der Treppe
 H.refresh.push(()=>{if(PU&&!(C.tool==='bauteil'&&uzOn()))PU=null});
 function autoK(st){const h=st.lochHand,l=st.loch;delete st.lochHand;LOCH.delete(st.id);const k=effLoch(st);if(h){st.lochHand=h;st.loch=l;LOCH.delete(st.id)}return k}
 

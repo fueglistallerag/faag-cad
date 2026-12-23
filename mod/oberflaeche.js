@@ -290,7 +290,10 @@ function head(){const P=pk(),n=$('#pjname');if(n){const t=(P.projekt||'Projekt o
  if(B){s.textContent=B.t;s.className='pjst klick '+B.c;s.title=B.h||'';return}
  s.textContent=t;s.className='pjst '+c;s.title=t+'. Jede Änderung wird sofort im Browser gesichert; Datei › Speichern unter legt eine Projektdatei (.bzcad) ab.'}
 let VER0=-1;
-function checkSaved(){if(C.VER===VER0&&PJ.saved)return;VER0=C.VER;let ok=true;try{const cur=C.snap(),s=localStorage.getItem('bzcad-proto-v4');if(!s||s.length!==cur.length){localStorage.setItem('bzcad-proto-v4',cur)}ok=localStorage.getItem('bzcad-proto-v4').length===cur.length}catch(e){ok=false}/* Erweiterungen ändern das Modell teils im refresh nach save(): nachspeichern statt falsch «voll» melden */PJ.ok=ok;if(ok)PJ.saved=Date.now();head()}
+// mod:tempo Nachkontrolle kurz nach dem Bild statt darin; commit() hat den Stand schon gespeichert
+let CST=0;function checkSaved(){if(C.VER===VER0&&PJ.saved)return;if(!PJ.saved)return pruefSaved();clearTimeout(CST);CST=setTimeout(pruefSaved,250)}
+addEventListener('pagehide',()=>{if(CST&&C.VER!==VER0)pruefSaved()});
+function pruefSaved(){CST=0;VER0=C.VER;let ok=true;try{const cur=C.snap(),s=localStorage.getItem('bzcad-proto-v4');if(!s||s.length!==cur.length){localStorage.setItem('bzcad-proto-v4',cur)}ok=localStorage.getItem('bzcad-proto-v4').length===cur.length}catch(e){ok=false}/* Erweiterungen ändern das Modell teils im refresh nach save(): nachspeichern statt falsch «voll» melden */PJ.ok=ok;if(ok)PJ.saved=Date.now();head()}
 // Projekte im Browser (für «Zuletzt geöffnet»)
 const LKEY='bzcad-projekte';
 const plist=()=>{try{return JSON.parse(localStorage.getItem(LKEY))||[]}catch(e){return []}};

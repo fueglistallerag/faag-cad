@@ -21,14 +21,21 @@ const segD=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1e-12,t=Math
 const bb=P=>{let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of P){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1]}return[x0,y0,x1,y1]};
 let FP={key:null,L:[],B:null};
 function gel(){return C.M&&C.M.gel}
-function fpKey(){const g=gel(),M=C.M;const geb=g&&g.geb||[];return C.VER+'|'+M.walls.length+'|'+M.rooms.length+'|'+geb.length+'|'+(geb[0]&&geb[0].poly&&geb[0].poly[0]?geb[0].poly[0].join(','):'')+'|'+(M.var||'')}
+let KQ={};
+function fpKey(){const g=gel(),M=C.M;const geb=g&&g.geb||[];if(KQ.k&&KQ.v===C.VER&&KQ.J===C.J&&KQ.M===M&&KQ.g===(g&&g.geb)&&KQ.n===geb.length)return KQ.k;/* mod:tempo je Punkt gefragt: solange sich nichts gerührt hat, der gleiche Schlüssel */let s=C.tempo.geoKey()+'#';for(const o of geb)if(o)s+=(o.weg?'w':'')+(o.poly||[]).join(';')+'|';KQ={k:s,v:C.VER,J:C.J,M,g:g&&g.geb,n:geb.length};return s}// mod:tempo nur Geometrie, nicht jede Änderung (Tür, Möbel, Text)
 // Liste {P,b}: Teile des eigenen Gebäudes (Wände, Räume über Terrain) und Nachbargebäude
 function fuesse(){const k=fpKey();if(FP.key===k)return FP.L;const L=[],M=C.M;
  try{C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;
-   M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)L.push(p.map(q=>[q[0],q[1]]))}));
+   M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)L.push(p.map(q=>[q[0],q[1]]))},{ganz:true}/* mod:tempo auch in Türen und Fenstern steht das Gebäude */));
    M.rooms.filter(r=>r.lv===lv.id&&r.poly&&r.poly.length>2).forEach(r=>L.push(r.poly.map(q=>[q[0],q[1]])))}}catch(e){console.warn(e)}
- const g=gel();for(const o of (g&&g.geb)||[])if(o&&o.poly&&o.poly.length>2&&!o.weg)L.push(o.poly.map(q=>[q[0],q[1]]));
- FP={key:k,L:L.map(P=>({P,b:bb(P)})),B:L.length?bb(L.flat()):null};return FP.L}
+ const nE=L.length,g=gel();for(const o of (g&&g.geb)||[])if(o&&o.poly&&o.poly.length>2&&!o.weg)L.push(o.poly.map(q=>[q[0],q[1]]));
+ FP={key:k,L:L.map((P,i)=>({P,b:bb(P),k:i>=nE?P.join(';'):''})),B:L.length?bb(L.flat()):null};return FP.L}
+// Punkte in Kacheln von 4 m
+const NG=new Map(),RA=new WeakMap();
+function raster(P){let r=RA.get(P);if(r&&r.n===P.length)return r;const m=new Map(),q=v=>Math.floor(v/4);P.forEach((p,i)=>{const k=q(p[0])*1e6+q(p[1]);const a=m.get(k);a?a.push(i):m.set(k,[i])});
+ r={n:P.length,um(b,rand,f){for(let x=q(b[0]-rand);x<=q(b[2]+rand);x++)for(let y=q(b[1]-rand);y<=q(b[3]+rand);y++)for(const i of m.get(x*1e6+y)||[])f(i)}};RA.set(P,r);return r}
+function imTeil(p,f,rand){const b=f.b;if(p[0]<b[0]-rand||p[0]>b[2]+rand||p[1]<b[1]-rand||p[1]>b[3]+rand)return false;if(inPoly(p,f.P))return true;
+ if(rand>0)for(let i=0;i<f.P.length;i++)if(segD(p,f.P[i],f.P[(i+1)%f.P.length])<rand)return true;return false}
 // liegt p in einem Gebäude (mit Rand)?
 function imGebaeude(p,rand=RAND){const L=fuesse(),B=FP.B;if(!B||p[0]<B[0]-rand||p[0]>B[2]+rand||p[1]<B[1]-rand||p[1]>B[3]+rand)return false;
  for(const f of L){const b=f.b;if(p[0]<b[0]-rand||p[0]>b[2]+rand||p[1]<b[1]-rand||p[1]>b[3]+rand)continue;if(inPoly(p,f.P))return true;
@@ -52,8 +59,10 @@ const TC={};// je Terrainart: {P0,fk,ex,res}
 function terrPts(kind,P0){if(kind==='neu'||!P0||P0.length<4)return P0;const tr=gel()&&gel().tri;if(tr&&tr.kind===kind&&tr.T&&tr.T.length)return P0;// Dreiecke des Geometers bleiben
 const c=TC[kind],fk=fpKey();
  if(c&&c.P0===P0&&c.fk===fk)return c.res;
- fuesse();if(!FP.B){TC[kind]={P0,fk,ex:'',res:P0};return P0}
- const ex=[];for(let i=0;i<P0.length;i++)if(imGebaeude(P0[i]))ex.push(i);const ek=ex.join(',');
+ const L=fuesse();if(!FP.B){TC[kind]={P0,fk,ex:'',res:P0};return P0}
+ // mod:tempo je Grundriss nur die Punkte in seiner Umgebung; Nachbarhäuser je Punktwolke einmal (ändern sich beim Zeichnen nicht)
+ const R=raster(P0),drin=f=>{let r=NG.get(f.k);if(r&&r.P0===P0)return r.I;const I=[];R.um(f.b,RAND,i=>{if(imTeil(P0[i],f,RAND))I.push(i)});if(f.k)NG.set(f.k,{P0,I});return I};
+ if(NG.size>4000)NG.clear();const S=new Set();for(const f of L)for(const i of drin(f))S.add(i);const ex=[...S].sort((a,b)=>a-b);const ek=ex.join(',');
  if(c&&c.P0===P0&&c.ex===ek){c.fk=fk;return c.res}// gleiche Punkte weg: TIN bleibt (kein Neurechnen beim Zeichnen)
  let res=P0;if(ex.length&&P0.length-ex.length>=3){const s=new Set(ex);res=P0.filter((q,i)=>!s.has(i))}
  TC[kind]={P0,fk,ex:ek,res};return res}

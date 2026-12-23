@@ -15,9 +15,11 @@ H.opsCut=H.opsCut||[];
 function geo(w){const I=C.infC&&C.infC.get(w.id);if(!I||!I.d)return null;const n=I.d.length-1;
  const v=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(v[0],v[1]);if(L<1e-6)return null;const u=[v[0]/L,v[1]/L];
  return{u,nn:[-u[1],u[0]],L,d0:Math.max(I.d[0],I.d[n]),d1:Math.min(I.d[0],I.d[n]),I}}
+// mod:tempo Wände und ihre Lage je Stand der Wandstösse einmal nachschlagen statt je Öffnung in der Liste suchen
+let GC={J:null,m:null};const wg=id=>{if(GC.J!==C.J)GC={J:C.J,m:new Map(C.M.walls.map(w=>[w.id,{w,g:undefined}]))};const x=GC.m.get(id);if(x&&x.g===undefined)x.g=geo(x.w);return x};
 H.opsCut.push((w,ops)=>{const M=C.M;if(!M||!M.open||!M.open.length)return ops;const G=geo(w);if(!G)return ops;let add=null;
- for(const o of M.open){if(o.wall===w.id||o.art==='nische')continue;const h=M.walls.find(x=>x.id===o.wall);if(!h||h.lv!==w.lv)continue;
-  const Gh=geo(h);if(!Gh)continue;const c=Math.abs(dot(G.u,Gh.u));if(c<.9998)continue;// parallel (< ~1°)
+ for(const o of M.open){if(o.wall===w.id||o.art==='nische')continue;const x=wg(o.wall),h=x&&x.w;if(!h||h.lv!==w.lv)continue;
+  const Gh=x.g;if(!Gh)continue;const c=Math.abs(dot(G.u,Gh.u));if(c<.9998)continue;// parallel (< ~1°)
   // Mitte der Öffnung auf der Achse der Gastwand → Lage in w
   const P=[h.a[0]+Gh.u[0]*o.t,h.a[1]+Gh.u[1]*o.t],q=[P[0]-w.a[0],P[1]-w.a[1]],t=dot(q,G.u),off=dot(q,G.nn);
   // Wandbänder quer überlappen? (Abstand der Achsen gegen die Stärken, Lage der Schichten über n)

@@ -204,7 +204,7 @@ function dfDelta(p){const RG=C.roofGeo(),f=C.M.roof.df[DF.i],{ce}=dfInfo(f,RG),s
 function dfApply(dS,dTr,exact){const RG=C.roofGeo(),f=C.M.roof.df[DF.i];if(!exact){dS=r05(dS);dTr=r05(dTr)}const g=DF.dG0+dS,t=DF.dT0+dTr;/* Fang 5 cm: Verschiebung in 5-cm-Schritten */dfSet(f,RG,g,t);const I=dfInfo(f,RG);DFTIP={i:DF.i,txt:'ab Giebel '+I.dG.toFixed(2)+' · ab Traufe '+I.dT.toFixed(2)+' m'+(DF.buf?' · Verschiebung '+DF.buf+' m · Enter':' · Zahl tippen = genau')}}
 function dfEnd(cancel){const d=DF;DF=null;DFTIP=null;const f=C.M.roof.df[d.i];
  if(cancel||!d.moved){if(d.moved){f.s=d.o.s;f.c=d.o.c}C.refresh();if(cancel)C.say('Abgebrochen.');return}
- const RG=C.roofGeo(),I=dfInfo(f,RG);C.commit();C.select('DACH');selDF(d.i);C.say('Dachfenster '+(d.i+1)+': ab Giebel '+I.dG.toFixed(2)+' m, ab Traufe '+I.dT.toFixed(2)+' m. Ctrl+Z holt zurück.')}
+ const RG=C.roofGeo(),I=dfInfo(f,RG);C.commitSel('DACH');selDF(d.i);C.say('Dachfenster '+(d.i+1)+': ab Giebel '+I.dG.toFixed(2)+' m, ab Traufe '+I.dT.toFixed(2)+' m. Ctrl+Z holt zurück.')}
 // Dachfenster im Eigenschaftenfeld markieren (mod/bauteile.js führt die Auswahl)
 function selDF(i){const b=document.querySelector(`#props [data-bdfi="${i}"]`);if(b)b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 H.down.unshift((e,p)=>{if(e.button!==0||C.tool!=='sel')return false;

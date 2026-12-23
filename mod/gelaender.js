@@ -66,7 +66,7 @@ function offLoop(P,d){const n=P.length,sg=area(P)>0?1:-1,o=[];for(let i=0;i<n;i+
 function tp(t){if(t._gp)return t._gp;const A=ana();if(!A)return{deck:[],par:[],set:[],free:[]};const lines=faceLines([t.lo.id,t.hi.id]);
  const linesO=faceLines([t.lo.id,t.hi.id],1),okS=q=>[[0,0],[.03,0],[-.03,0],[0,.03],[0,-.03]].some(d=>{const k=A.at(add(q,d));return k>=0&&t.set[k]}),sm=(f,ls)=>traceLoops(A,f).map(L=>snapLoop(dpClosed(L,.12),ls||lines,ls?okS:null)).filter(L=>L.length>=3&&Math.abs(area(L))>.01);
  const ex=C.huelle&&C.huelle.terrEx?C.huelle.terrEx(t):null;/* mod:huelle genau, sonst Zellen geglättet */
- const g=ex&&ex.deck.length?{deck:ex.deck,par:ex.par,set:ex.set}:{deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,.02));t._gp=g;return g}
+ const g=ex&&ex.deck.length?{deck:ex.deck,par:ex.par,set:ex.set}:{deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,area(L)<0?-.02:.02))/* Blech steht auf beiden Seiten 2 cm vor, auch am Loch */;t._gp=g;return g}
 C.gelP=tp;
 function terrain(q){try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g)for(const k of ['neu','gew','urs'])if(g.tp[k]&&g.tp[k].length){const h=C.GEL.hAt(k,q);if(h!=null&&isFinite(h))return h-g.ref}}catch(e){}
  const v=C.M.pruef&&+C.M.pruef.ter;if(v||v===0&&C.M.pruef.ter!=='')return isFinite(v)?v:0;return 0}

@@ -133,12 +133,22 @@ function diffText(items,meta){const parts=[],grp=new Map();
   parts.push(n===1?elName(i.k,el)+' '+(el.nr&&i.k==='open'?el.nr:el.name&&i.k==='rooms'?el.name:el.id)+' '+v:n+' '+elName(i.k,el,true)+' '+v)}
  for(const m of meta)parts.push((METAN[m]||'Einstellungen')+' geändert');
  const u=[...new Set(parts)];return u.length>3?u.slice(0,3).join(', ')+' …':u.join(', ')}
-function record(){const s=C.lastSnap;if(!s||(s===lastRec&&!pendingLabel))return;const prev=lastRec;lastRec=s;
+// mod:tempo – beim Zeichnen nur vormerken; Vergleich und Speichern des Verlaufs (25 ganze Stände) erst, wenn Maus und Tasten ruhen.
+// Jeder Schritt bleibt ein eigener Eintrag mit seiner Zeit. Wer den Verlauf liest, bekommt ihn vollständig (nachtrag()).
+let RQ=[],RT=0;
+function record(){const s=C.lastSnap;if(!s)return;const vor=RQ.length?RQ[RQ.length-1].s:lastRec;if(s===vor&&!pendingLabel)return;
+ if(vor===null||pendingLabel||LIVE){nachtrag();recNow(s);return}
+ RQ.push({s,t:Date.now(),u:who()||'Unbekannt'});clearTimeout(RT);RT=setTimeout(warte,900)}
+function warte(){if(C.drag||!C.tempo.ruhe(800)){RT=setTimeout(warte,400);return}nachtrag()}
+function nachtrag(){clearTimeout(RT);if(!RQ.length)return;const L=RQ,lb=pendingLabel;RQ=[];pendingLabel=null;L.forEach((q,i)=>recNow(q.s,q,i<L.length-1));pendingLabel=lb;renderVl()}
+addEventListener('pagehide',()=>nachtrag());document.addEventListener('visibilitychange',()=>{if(document.hidden)nachtrag()});
+$('#side').addEventListener('pointerdown',()=>nachtrag(),true);
+function recNow(s,q,mehr){const prev=lastRec;lastRec=s;
  if(prev===null){if(!H.entries.length||H.entries[H.entries.length-1].snap!==s){H.entries.push({id:rid(),t:Date.now(),user:(who()||'Unbekannt'),desc:H.entries.length?'Stand beim Öffnen':'Projekt geöffnet',snap:s});saveH()}renderVl();return}
  let A,B;try{A=JSON.parse(prev);B=JSON.parse(s)}catch(e){return}
  const d=diff(A,B);const label=pendingLabel;pendingLabel=null;
- if(!d.items.length&&!d.meta.length&&!label){const L=H.entries[H.entries.length-1];if(L){L.snap=s;saveH()}return}
- const e={id:rid(),t:Date.now(),user:(who()||'Unbekannt'),desc:label||d.text||'geändert',snap:s};H.entries.push(e);saveH();renderVl();
+ if(!d.items.length&&!d.meta.length&&!label){const L=H.entries[H.entries.length-1];if(L){L.snap=s;if(!mehr)saveH()}return}
+ const e={id:rid(),t:q?q.t:Date.now(),user:q?q.u:(who()||'Unbekannt'),desc:label||d.text||'geändert',snap:s};H.entries.push(e);if(!mehr)saveH();if(!q)renderVl();
  if(LIVE)liveSend(d,B,e)}
 function renderVl(){const u=$('#tmVu'),l=$('#tmVl');if(!u||!l)return;
  const USER=who();u.innerHTML=USER?`<div class="sub" style="font-size:11px;color:var(--leise)" title="Angemeldeter Benutzer aus BAUZENTRO (ohne BAUZENTRO: Grundlagen › Einstellungen)">Du arbeitest als <b>${esc(USER)}</b>${LIVE?' · <b style="color:var(--ok)">Live</b>'+(PEERS.size?' mit '+esc([...PEERS.values()].join(', ')):''):''}</div>`:`<div class="sub" style="font-size:11px;color:var(--leise)">Nicht angemeldet – Name kommt aus BAUZENTRO (ohne BAUZENTRO: <a href="#" data-tmv="einst">Grundlagen › Einstellungen</a>)${LIVE?' · <b style="color:var(--ok)">Live</b>':''}</div>`;
@@ -148,7 +158,7 @@ $('#side').addEventListener('click',e=>{const t=e.target.closest('[data-tmv],[da
  if(t.dataset.tme){VSEL=t.dataset.tme;showPanel('verlauf');renderVl();return}
  const a=t.dataset.tmv;if(a==='einst'&&C.einstellungen)C.einstellungen()});// mod:aufr
 function setName(v){v=String(v||'').trim();if(!v)return;USER0=v.slice(0,40);try{localStorage.setItem('bzcad-user',USER0)}catch(e){}renderVl();C.say('Verlauf: Änderungen werden ab jetzt mit «'+USER0+'» vermerkt.')}
-function entryById(id){return H.entries.find(e=>e.id===id)}
+function entryById(id){nachtrag();return H.entries.find(e=>e.id===id)}
 function gotoEntry(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein Abbild mehr gespeichert (nur die letzten '+MAXS+').');
  C.setModel(JSON.parse(e.snap));C.sel=null;pendingLabel='Zurück auf Stand '+zeit(e.t)+' ('+e.desc+')';C.commit();C.say('Stand von '+datum(e.t)+' wiederhergestellt. Ctrl+Z holt den vorherigen Stand zurück.')}
 function nextVar(){let n=1;while(C.M.variants.includes('V'+n))n++;return 'V'+n}
@@ -160,7 +170,7 @@ function variantFrom(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein 
   for(const o of oldB){const x=cm.get(o.id);if(!x||st2(o)!==st2(x)){const c=JSON.parse(JSON.stringify(o));delete c.hide;c.var=V;st.push(c);n++}}}
  M.variants.push(V);M.av=V;C.buildView();pendingLabel='Variante '+V+' aus Stand '+zeit(e.t)+' abgezweigt';C.commit();
  C.say('Variante '+V+' zeigt den Stand von '+datum(e.t)+' ('+n+' Bauteile anders als die Basis). Die Basis bleibt unverändert; oben bei «Variante» umschalten.')}
-function verlaufPanel(){const e=VSEL&&entryById(VSEL);
+function verlaufPanel(){nachtrag();const e=VSEL&&entryById(VSEL);
  let h=`<p class="ttl">Verlauf</p><p class="sub">${H.entries.length} Änderungen gespeichert, die letzten ${MAXS} mit vollem Stand. Eintrag in der Liste unten anklicken.</p>`;
  if(e){const i=H.entries.indexOf(e);h+=`<div class="tmk" style="background:#f6f9fc;border-color:var(--rand)"><b>${esc(datum(e.t))} · ${esc(e.user)}</b><br>${esc(e.desc)}${i===H.entries.length-1?'<br><i>aktueller Stand</i>':''}
   <div class="btns"><button class="ib" data-tma="goto" ${e.snap&&i<H.entries.length-1?'':'disabled'}>Zu diesem Stand zurück</button><button class="ib" data-tma="var" ${e.snap?'':'disabled'}>Als Variante abzweigen</button></div></div>`}
@@ -170,16 +180,16 @@ function verlaufPanel(){const e=VSEL&&entryById(VSEL);
 
 /* ---------- Datei, Zusammenführen ---------- */
 function usedFotos(m){const r={};for(const k of C.KINDS)for(const e of ((m.store||{})[k]||[]))for(const f of e.fotos||[])if(FOTOS[f.id])r[f.id]=FOTOS[f.id];return r}
-function fileData(){const m=JSON.parse(C.snap());return {format:'bzcad',version:1,gespeichert:new Date().toISOString(),von:(who()||'Unbekannt'),model:m,verlauf:H.entries,fotos:usedFotos(m)}}
+function fileData(){nachtrag();const m=JSON.parse(C.snap());return {format:'bzcad',version:1,gespeichert:new Date().toISOString(),von:(who()||'Unbekannt'),model:m,verlauf:H.entries,fotos:usedFotos(m)}}
 function saveFile(){const P=C.pkGet?C.pkGet():{};const nm=((P.projnr||P.projekt||'projekt')+'').replace(/[^\wäöüÄÖÜ.-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.bzcad';
  download(nm,JSON.stringify(fileData()));C.say('Projekt gespeichert: '+nm+' (mit Verlauf und Fotos). Weitergeben und später mit «Zusammenführen» wieder übernehmen.');return nm}
 function parseFile(txt){const d=JSON.parse(txt);if(d&&d.format==='bzcad'&&d.model)return d;if(d&&d.levels)return {format:'bzcad',model:d,verlauf:[],von:'?'};throw new Error('Keine BAUZENTRO-CAD-Datei.')}
-function openData(d,name){Object.assign(FOTOS,d.fotos||{});saveFotos();H={entries:(d.verlauf||[]).slice(-MAXE)};lastRec=(H.entries.length&&H.entries[H.entries.length-1].snap)||null;
+function openData(d,name){nachtrag();Object.assign(FOTOS,d.fotos||{});saveFotos();H={entries:(d.verlauf||[]).slice(-MAXE)};lastRec=(H.entries.length&&H.entries[H.entries.length-1].snap)||null;
  C.setModel(d.model);C.sel=null;C.hl.clear();CONF=[];pendingLabel='Projekt geöffnet'+(name?' ('+name+')':'');if(lastRec===null)lastRec=C.snap();C.commit();saveH();renderVl();window.__cad.fitPlan();C.say('Projekt geöffnet'+(name?': '+name:'')+'. Verlauf mit '+H.entries.length+' Einträgen übernommen.')}
 $('#tmFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{openData(parseFile(await readFile(f)),f.name)}catch(err){C.say('Datei nicht lesbar: '+err.message)}};
 $('#tmMergeF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{mergeData(parseFile(await readFile(f)),f.name)}catch(err){C.say('Zusammenführen nicht möglich: '+err.message)}};
 let CONF=[];
-function findBase(d){const mine=new Map(H.entries.map(e=>[e.id,e]));const th=d.verlauf||[];
+function findBase(d){nachtrag();const mine=new Map(H.entries.map(e=>[e.id,e]));const th=d.verlauf||[];
  for(let i=th.length-1;i>=0;i--){const a=th[i],b=mine.get(a.id);if(!b)continue;const s=b.snap||a.snap;if(s)return {snap:JSON.parse(s),e:b}}return null}
 function mergeData(d,name){const mine=JSON.parse(C.snap()),theirs=d.model,B=findBase(d),base=B?B.snap:null,who=d.von||'andere Person';
  CONF=[];let nT=0;const M=C.M;
@@ -217,7 +227,7 @@ function setLive(on){LIVE=on;$('#tmLiveSt').textContent=on?'ein':'aus';
  renderVl();if(PANEL==='verlauf')C.refresh(false)}
 function liveSend(d,B,e){if(!BC)return;const ops=d.items.map(i=>({k:i.k,key:i.key,el:i.op==='weg'?null:i.el}));const meta=d.meta.map(k=>B[k]===undefined?{k,del:1}:{k,v:B[k]});
  BC.postMessage({typ:'ops',from:TAB,user:(who()||'Unbekannt'),desc:e.desc,ops,meta})}
-function liveRecv(m){if(!m||m.from===TAB)return;
+function liveRecv(m){if(!m||m.from===TAB)return;nachtrag();
  if(m.typ==='hallo'){PEERS.set(m.from,m.user);BC.postMessage({typ:'stand',from:TAB,to:m.from,user:(who()||'Unbekannt'),snap:C.snap()});renderVl();C.say(m.user+' arbeitet jetzt live mit.');return}
  if(m.typ==='tschuess'){PEERS.delete(m.from);renderVl();return}
  if(m.typ==='stand'){PEERS.set(m.from,m.user);if(m.to===TAB&&WAIT){WAIT=false;C.undoS.push(C.lastSnap);C.setModel(JSON.parse(m.snap));C.sel=null;C.lastSnap=C.snap();pendingLabel='Live-Stand von '+m.user+' übernommen';H.entries.push({id:rid(),t:Date.now(),user:m.user,desc:pendingLabel,snap:C.lastSnap});pendingLabel=null;lastRec=C.lastSnap;saveH();C.save();C.refresh(true)}renderVl();return}
@@ -289,7 +299,7 @@ const API=[
  {name:'select_elements',description:'Hebt Bauteile im Plan und im 3D hervor.',inputSchema:S_({ids:{type:'array',items:{type:'string'}}},['ids']),run(a){C.sel=null;C.hl=new Set(a.ids);C.refresh();return {markiert:a.ids.length}}},
  {name:'export_ifc',description:'Exportiert das Modell als IFC4 (Wände, Vorhangfassaden, Räume, Freiformen, Geschosse). Gibt den Dateiinhalt zurück; herunterladen=true speichert die Datei.',inputSchema:S_({herunterladen:{type:'boolean'}}),run(a={}){const t=ifcText();if(a.herunterladen)download('modell.ifc',t,'application/x-step');return {dateiname:'modell.ifc',inhalt:t,anzahl:ifcText.last||null}}},
  {name:'export_dxf',description:'Exportiert alle Geschosse als DXF (Layer je Material, Meter). Gibt den Dateiinhalt zurück.',inputSchema:S_({}),run(){return {dateiname:'modell.dxf',inhalt:C.dxfText()}}},
- {name:'get_history',description:'Gibt den Änderungsverlauf zurück (Zeit, Person, Beschreibung), neuester zuletzt.',inputSchema:S_({anzahl:{type:'number'}}),run(a={}){return H.entries.slice(-(a.anzahl||40)).map(e=>({id:e.id,zeit:new Date(e.t).toISOString(),person:e.user,beschreibung:e.desc}))}},
+ {name:'get_history',description:'Gibt den Änderungsverlauf zurück (Zeit, Person, Beschreibung), neuester zuletzt.',inputSchema:S_({anzahl:{type:'number'}}),run(a={}){nachtrag();return H.entries.slice(-(a.anzahl||40)).map(e=>({id:e.id,zeit:new Date(e.t).toISOString(),person:e.user,beschreibung:e.desc}))}},
  {name:'set_structure',description:'Zeigt ein Tragwerk (z.B. aus dem IFC des Ingenieurs) als Überlagerung im Grundriss und 3D. elemente: [{typ:stuetze|traeger|platte, a:[x,y,z], b:[x,y,z], breite_m, hoehe_m, polygon, dicke_m}].',inputSchema:S_({elemente:{type:'array',items:{type:'object'}},quelle:{type:'string'}},['elemente']),run(a){return C.tragwerk.laden(a.elemente,a.quelle)}}
 ];
 C.api={version:1,
@@ -407,7 +417,7 @@ $('#tmAuf').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches(
 let FFP=[];// Punkte beim Zeichnen
 const ffSnap=p=>{const g=C.gs();const s=C.snapPoint(p,{faces:true,ends:true});const q=s&&(s.p||(Array.isArray(s)?s:null));return q?[q[0],q[1]]:[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]};
 function ffFinish(){if(FFP.length<3){FFP=[];C.renderPlan();return C.say('Freiform braucht mindestens drei Punkte.')}
- const f={id:C.nid('FF'),lv:C.M.cur,poly:FFP.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),z0:0,h:1,top:1,mat:'beton',name:'Sonderbauteil'};if(C.polyArea(f.poly)<0)f.poly.reverse();FFP=[];C.M.forms.push(f);pendingLabel='Freiform '+f.id+' gezeichnet';C.commit();C.select(f.id);C.setTool('sel');C.select(f.id);
+ const f={id:C.nid('FF'),lv:C.M.cur,poly:FFP.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),z0:0,h:1,top:1,mat:'beton',name:'Sonderbauteil'};if(C.polyArea(f.poly)<0)f.poly.reverse();FFP=[];C.M.forms.push(f);pendingLabel='Freiform '+f.id+' gezeichnet';C.commitSel(f.id);C.setTool('sel');C.select(f.id);
  C.say('Freiform '+f.id+' gezeichnet. Rechts Höhe, Unterkante, Verjüngung oben und Material einstellen.')}
 let FFT=0,FFXY=[0,0];
 C.HOOKS.down.push((e,p)=>{if(C.tool!=='ff'||e.button!==0)return false;const q=ffSnap(p);const now=Date.now(),dbl=now-FFT<450&&Math.hypot(e.clientX-FFXY[0],e.clientY-FFXY[1])<6;FFT=now;FFXY=[e.clientX,e.clientY];if(dbl&&FFP.length>=3){FFT=0;ffFinish();return true}if(dbl)return true;if(FFP.length>2&&Math.hypot(q[0]-FFP[0][0],q[1]-FFP[0][1])*C.pv.s<8){ffFinish();return true}FFP.push(q);C.renderPlan();C.hint&&C.hint();return true});
@@ -577,4 +587,4 @@ C.TOOLDEFS.push({name:'cad_api',description:'Ruft einen Befehl der CAD-Schnittst
  execute(a){const r=C.api.call(a.befehl,a.args||{});if(!r.ok)throw new Error(r.fehler);const s=JSON.stringify(r.ergebnis);return C.ok?C.ok(s.length>4000?s.slice(0,4000)+' …':s):s}});
 // Beim einbettenden Fenster melden
 setTimeout(()=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage({typ:'bzcad-bereit',werkzeuge:API.map(t=>t.name)},'*')}catch(e){}},0);
-C.team={diff,parseMass,parsePC,mergeData,openData,fileData,variantFrom,gotoEntry,get H(){return H},get PC(){return PC},get CONF(){return CONF},setName,setLive,ifcText,set4D,A4,aufOpen};
+C.team={diff,parseMass,parsePC,mergeData,openData,fileData,variantFrom,gotoEntry,get H(){nachtrag();return H},get PC(){return PC},get CONF(){return CONF},setName,setLive,ifcText,set4D,A4,aufOpen};

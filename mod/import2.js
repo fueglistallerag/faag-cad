@@ -178,7 +178,7 @@ C.HOOKS.move.unshift((e,p)=>{if(!PLACE||C.viewMode!=='plan')return false;PV=p;
  C.renderPlan();return true});
 C.HOOKS.down.unshift((e,p)=>{if(!PLACE||C.viewMode!=='plan'||e.button!==0)return false;const A=PLACE;
  if(A.art==='wand'&&!C.preview){const h=C.wallAt(p,.4);if(h){const tt=Math.round(h.al/C.gs())*C.gs(),f=C.fitOpening(h.w,tt,A.w);C.preview={type:'open',w:h.w,t:f.t??tt,wd:A.w,bad:f.err}}}
- const el=setzen(A,p);if(!el)return true;PLACE=null;PV=null;C.commit();C.select(el.id);
+ const el=setzen(A,p);if(!el)return true;PLACE=null;PV=null;C.commitSel(el.id);
  C.say('Briefkasten «'+esc(el.her.name)+'» '+cm(el.w)+'/'+cm(el.h)+' cm '+(A.art==='wand'?'in die Wand gesetzt.':'freistehend gesetzt. Ziehen verschiebt, rechts drehen.'));return true});
 C.HOOKS.up.unshift(()=>!!PLACE&&C.viewMode==='plan');
 C.HOOKS.keys.unshift((e,k)=>{if(PLACE&&k==='escape'){PLACE=null;PV=null;C.preview=null;C.renderPlan();C.say('Setzen abgebrochen.');return true}return false});

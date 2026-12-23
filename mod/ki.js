@@ -436,8 +436,10 @@ let SEEN=null;
 C.HOOKS.refresh.push(()=>{
  if(PEND&&!DRY&&C.lastSnap!==PEND.before.last){PEND=null;C.hl=new Set();panelUI();C.say('Vorschau verworfen – das Modell wurde inzwischen geändert.')}
  // Voreinstellungen aus den Bürostandards für neue Fenster
- if(SEEN){let ch=false;for(const o of C.M.open){if(o.ks)continue;o.ks=1;ch=true;if(o.kind!=='fenster')continue;if(DEF.lage&&o.lage==='mw'&&DEF.lage!=='mw')o.lage=DEF.lage;if(DEF.mat&&o.mat==='Holz-Metall'&&DEF.mat!=='Holz-Metall')o.mat=DEF.mat}if(ch&&!DRY){C.lastSnap=C.snap();C.save()}}
+ if(neueOeffnungen()&&!DRY){C.lastSnap=C.snap();C.save(C.lastSnap)}
  histUI()});
+function neueOeffnungen(){let ch=false;if(SEEN)for(const o of C.M.open){if(o.ks)continue;o.ks=1;ch=true;if(o.kind!=='fenster')continue;if(DEF.lage&&o.lage==='mw'&&DEF.lage!=='mw')o.lage=DEF.lage;if(DEF.mat&&o.mat==='Holz-Metall'&&DEF.mat!=='Holz-Metall')o.mat=DEF.mat}return ch}
+(C.HOOKS.vorCommit=C.HOOKS.vorCommit||[]).push(()=>{neueOeffnungen()});// mod:tempo vor dem Speichern, sonst wird der Stand nach jedem Fenster ein zweites Mal gebaut
 C.HOOKS.start.push(()=>{
  ORIG={sill:C.FTPL.map(t=>t.sill)};skLoad();skApply();addToolDefs();
  (C.M.store?C.M.store.open:C.M.open).forEach(o=>o.ks=1);SEEN=true;// ks = Voreinstellung geprüft
