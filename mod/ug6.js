@@ -71,7 +71,7 @@ H.commands.push(s=>{if(/^(ug-)?wände (aus (dem )?eg )?übernehmen( beton)?$/.te
 
 /* ================= 3. Raumstempel frei ================= */
 const HIND=new Set(['symb','ebk','bib','stair','stuetzen','forms','kamin']);
-function stempelFrei(){const svg=C.svg;if(!svg||!ugOk()||C.drag||C.preview)return 0;const sr=svg.getBoundingClientRect();if(!sr.width)return 0;
+function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan'||C.drag||C.preview)return 0;const sr=svg.getBoundingClientRect();if(!sr.width)return 0;
  const lv=C.M.cur,rooms=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2);if(!rooms.length)return 0;
  const bx=el=>{const r=el.getBoundingClientRect();return{x0:r.left-sr.left,y0:r.top-sr.top,x1:r.right-sr.left,y1:r.bottom-sr.top}};
  const ov=(a,b,m=0)=>a.x0<b.x1+m&&a.x1>b.x0-m&&a.y0<b.y1+m&&a.y1>b.y0-m;
@@ -82,22 +82,32 @@ function stempelFrei(){const svg=C.svg;if(!svg||!ugOk()||C.drag||C.preview)retur
   const el=C.findAny(id);if(el&&el.lv&&el.lv!==lv)continue;
   if(k==='open'){for(const c of e.querySelectorAll('path,line[data-t5blatt],polygon[data-t5blatt],polygon[data-d50="blatt"],text'))if(!c.closest('[data-tx]')||c.tagName==='text'){const b=bx(c);if(b.x1-b.x0>0.5||b.y1-b.y0>0.5)hin.push(b)}continue}
   const b=bx(e);if(b.x1>b.x0&&b.y1>b.y0)hin.push(b)}
+ // Stempel (Name, Tabelle, BF/FF) und ihre Räume in Bildpunkten
+ const L=[];for(const r of rooms){const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]')||g===svg)g=nm;
+  if(g.closest('[data-id]'))continue;const B=bx(g);if(B.x1-B.x0>=1)L.push({r,g,B,P:r.poly.map(q=>C.W2S(q))})}
+ if(!L.length)return 0;
+ // Linien und Texte wie bei den Masszahlen (Christian 23.12.2026): Dachfenster, First, Schnittlinien, Achsen, gesetzte Masse
+ const R=C.masszahl?C.masszahl.hindernisse(svg,new Set([...L.map(x=>x.g),...svg.querySelectorAll('[data-freeze-wolke],.pa-wolke')].flatMap(g=>[g,...g.querySelectorAll('*')]))/* Revisionswolken legen sich nachher um den Stempel */):null;
+ if(R)for(const z of R.G.values())for(const o of z)if(o.g<1)o.g=0;// Plattenraster zählt nicht, sonst wäre nirgends Platz
+ const LUFT=Math.max(2,C.ppmm());// 1 mm auf dem Papier
+ const linien=b=>R?C.masszahl.treffer(R,[(b.x0+b.x1)/2,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2+LUFT,(b.y1-b.y0)/2+LUFT):0;
  const placed=[];let n=0;
- for(const r of rooms){const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]')||g===svg)g=nm;
-  if(g.closest('[data-id]'))continue;
-  const B=bx(g);if(B.x1-B.x0<1)continue;const P=r.poly.map(q=>{const s=C.W2S(q);return s});
-  const inP=b=>{const m=2;return [[b.x0+m,b.y0+m],[b.x1-m,b.y0+m],[b.x1-m,b.y1-m],[b.x0+m,b.y1-m],[(b.x0+b.x1)/2,(b.y0+b.y1)/2]].every(q=>C.inPoly(q,P))};
-  const frei=b=>!hin.some(h=>ov(b,h,2))&&!placed.some(h=>ov(b,h,3));
-  if(frei(B)&&(inP(B)||!fits(P,B))){placed.push(B);continue}
-  const w=B.x1-B.x0,h=B.y1-B.y0,st=Math.max(4,Math.min(w,h)/4),maxR=Math.max(...P.map(q=>Math.hypot(q[0]-(B.x0+w/2),q[1]-(B.y0+h/2))));let best=null;
-  for(let rr=st;rr<=maxR&&!best;rr+=st){const nn=Math.max(8,Math.round(2*Math.PI*rr/st));let bd=1e9;
-   for(let k=0;k<nn;k++){const a=k/nn*2*Math.PI,dx=Math.cos(a)*rr,dy=Math.sin(a)*rr,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};
-    if(!inP(c)||!frei(c))continue;const d=Math.abs(dy)*1.15+Math.abs(dx);if(d<bd){bd=d;best={c,dx,dy}}}}
-  if(!best){placed.push(B);continue}
-  const t=g.getAttribute('transform')||'';g.setAttribute('transform',`translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})${t?' '+t:''}`);g.setAttribute('data-ug6frei',`${best.dx.toFixed(0)},${best.dy.toFixed(0)}`);placed.push(best.c);n++}
+ for(const {g,B,P} of L){
+  const aus=b=>{const m=2;return [[b.x0+m,b.y0+m],[b.x1-m,b.y0+m],[b.x1-m,b.y1-m],[b.x0+m,b.y1-m]].filter(q=>!C.inPoly(q,P)).length};
+  const inP=b=>C.inPoly([(b.x0+b.x1)/2,(b.y0+b.y1)/2],P);
+  // Kosten: Ecken ausserhalb des Raums, Dinge und andere Stempel darunter, dann Linien. 0 = frei
+  const fest=b=>aus(b)*20+(hin.filter(h=>ov(b,h,2)).length+placed.filter(h=>ov(b,h,3)).length)*10;
+  const w=B.x1-B.x0,h=B.y1-B.y0,st=Math.max(4,Math.min(w,h)/4),maxR=Math.max(...P.map(q=>Math.hypot(q[0]-(B.x0+w/2),q[1]-(B.y0+h/2))));
+  let best={k:fest(B)+linien(B),c:B,dx:0,dy:0};best.w=best.k;
+  for(let rr=st;rr<=maxR&&best.k>0;rr+=st){const nn=Math.max(8,Math.round(2*Math.PI*rr/st));
+   for(let k=0;k<nn;k++){const a=k/nn*2*Math.PI,dx=Math.cos(a)*rr,dy=Math.sin(a)*rr,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!inP(c))continue;
+    const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
+  if(best.dx||best.dy){const t=g.getAttribute('transform')||'';g.setAttribute('transform',`translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})${t?' '+t:''}`);g.setAttribute('data-ug6frei',`${best.dx.toFixed(0)},${best.dy.toFixed(0)}`);n++}
+  // kein freier Platz: weisser Hof hält die Schrift lesbar
+  if(best.k>0)for(const t of g.tagName==='text'?[g]:g.querySelectorAll('text')){if(t.hasAttribute('paint-order'))continue;const b0=bx(t);if(!linien({x0:b0.x0+LUFT,x1:b0.x1-LUFT,y0:b0.y0+LUFT,y1:b0.y1-LUFT})&&!hin.some(h=>ov(b0,h)))continue;
+   t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',((parseFloat(t.getAttribute('font-size'))||9)*.3).toFixed(1));t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');t.setAttribute('data-mzhof','1')}
+  placed.push(best.c)}
  return n}
-// passt der Stempel überhaupt in den Raum? (sonst bleibt er, wo er ist)
-function fits(P,B){const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return Math.max(...xs)-Math.min(...xs)>B.x1-B.x0+4&&Math.max(...ys)-Math.min(...ys)>B.y1-B.y0+4}
 
 /* ================= 5. Doppelte automatische Massketten ================= */
 // Segmente der automatischen Ketten: Masslinie (Mittelpunkt = Zahl) und der Block von der Linie bis zur Zahl
@@ -108,7 +118,7 @@ function autoSegs(){const out=[];for(const grp of C.svg.querySelectorAll('[data-
   if(!ln)continue;const p=[+ln.getAttribute('x1'),+ln.getAttribute('y1')],q=[+ln.getAttribute('x2'),+ln.getAttribute('y2')];const els=[];let x=ln;while(x&&x!==t){els.push(x);x=x.nextElementSibling}els.push(t);
   const nx=t.nextElementSibling;if(nx&&nx.tagName==='text'&&nx.getAttribute('transform')===t.getAttribute('transform'))els.push(nx);
   const u=nrm(sub(q,p));out.push({p,q,u,els,txt:t.textContent})}return out}
-function doppelWeg(){if(!ugOk()||!C.svg)return 0;const S=autoSegs();if(!S.length)return 0;
+function doppelWeg(){if(!C.M||C.viewMode!=='plan'||!C.svg)return 0;const S=autoSegs();if(!S.length)return 0;
  // Reihen: gleiche Richtung und gleiche Lage quer dazu
  const rows=[];for(const s of S){const hz=Math.abs(s.u[0])>=Math.abs(s.u[1]),u=hz?[1,0]:[0,1],nq=[-u[1],u[0]],off=dot(s.p,nq);
   let R=rows.find(r=>r.hz===hz&&Math.abs(r.off-off)<1.2);if(!R){R={hz,off,u,segs:[]};rows.push(R)}R.segs.push(s)}
@@ -120,7 +130,7 @@ function doppelWeg(){if(!ugOk()||!C.svg)return 0;const S=autoSegs();if(!S.length
  const seen=new Map();let n=0;
  for(const R of rows){const k=(R.hz?'h':'v')+key(R);let dup=false;
   // gleiche Reihe auf derselben Seite des Gebäudes schon gezeichnet
-  const side=Math.sign(R.off-(R.hz?mid[1]:mid[0]));if(seen.has(k)&&seen.get(k).some(o=>Math.sign(o-(R.hz?mid[1]:mid[0]))===side))dup=true;
+  const seite=o=>Math.sign(R.hz?o-mid[1]:-o-mid[0]),side=seite(R.off);if(seen.has(k)&&seen.get(k).some(o=>seite(o)===side))dup=true;// senkrecht ist off = −x: links und rechts sind zwei Seiten, wie oben und unten
   if(!dup){const xs=[...new Set(R.segs.flatMap(s=>[dot(s.p,R.u),dot(s.q,R.u)]).map(v=>Math.round(v)))].sort((a,b)=>a-b);
    if(xs.length>2&&own.some(o=>o.hz===R.hz&&o.xs.length===xs.length&&o.xs.every((v,i)=>Math.abs(v-xs[i])<2)))dup=true}
   if(dup){for(const s of R.segs)for(const e of s.els)e.remove();n++;continue}
