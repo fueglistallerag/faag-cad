@@ -220,7 +220,7 @@ function mySnap(p,e,ignore){const tol=10/C.pv.s;let best=null,bd=tol;const lv=C.
  return{p:q,kind:sn.kind}}
 
 /* ---------- Werkzeuge ---------- */
-C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol',(C.BIB_NAME=C.BIB_NAME||'Bibliothek'),'Y',/* Name des Knopfs an einer Stelle (Christian 23.12.2026, Vorschlag «Bibliothek», noch offen) */'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
+C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol',(C.BIB_NAME=C.BIB_NAME||'Symbol'),'Y',/* Name des Knopfs an einer Stelle (Christian 23.12.2026, «Bibliothek» ist schon die Büro-Bibliothek (mod/biblio), Name offen) */'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
 let lastTool=null;
 function hint(t){const h=$('#hint');if(!h)return;h.textContent=t;h.style.opacity=1;clearTimeout(hint.tm);hint.tm=setTimeout(()=>{h.style.opacity=0},9000)}
 function zHint(){if(C.tool==='zeichnen'){const s=SUB.find(x=>x[0]===st.zt);hint(s[1]+': '+(st.pts.length?st.pts.length+' Punkt(e) · ':'')+s[2]+' · Esc bricht ab · Alt = freier Winkel')}

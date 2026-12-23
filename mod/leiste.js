@@ -231,7 +231,7 @@ function galDef(n){const S=[];const it=(k,name,sub,svg,pick,edit,on)=>({k,name,s
   return {t:'Dach',S,foot:'Dachform: Klick übernimmt. Dachaufbau/Dachfenster: Klick wählt, dann in den Plan klicken.',btn:[]}}
  if(n==='symbol'){const Y=C.SYMB&&C.SYMB.SYM||{};const gs={};for(const [k,s] of Object.entries(Y))(gs[s.g||'Weitere']=gs[s.g||'Weitere']||[]).push([k,s]);
   for(const [g,L] of Object.entries(gs))S.push({h:g,items:L.map(([k,s])=>it('sy:'+k,s.n,'',icSym(k),()=>{toPlan();if(C.SYMB.pick)C.SYMB.pick(k);else C.setTool('symbol');C.say(s.n+': in den Plan klicken.')},null,C.tool==='symbol'&&C.zeichnen2d&&C.zeichnen2d.st&&C.zeichnen2d.st.sym===k))});/* nur das gewählte Symbol blau (Christian 20.12.2026) */
-  return {t:C.BIB_NAME||'Bibliothek',S,foot:'Klick wählt, dann in den Plan klicken. An der Wand richtet sich das Symbol von selbst aus.',btn:[]}}
+  return {t:C.BIB_NAME||'Symbol',S,foot:'Klick wählt, dann in den Plan klicken. An der Wand richtet sich das Symbol von selbst aus.',btn:[]}}
  return null}
 function galOpen(n,anchor){const D=galDef(n);if(!D)return;GN=n;GEL=anchor||null;GIT=[];
  const tile=x=>{const i=GIT.push(x)-1;return `<button type="button" class="lsgi${x.on?' on':''}" data-lsi="${i}" title="${esc(x.name)}${x.edit?' – Doppelklick: Typ einstellen':''}">${x.svg}<span>${esc(x.name)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:''}${x.edit?'<i class="lsed" data-lsed="1" title="Typ einstellen">✎</i>':''}</button>`};
