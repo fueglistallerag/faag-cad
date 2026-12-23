@@ -141,7 +141,6 @@ import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt ö
 import './winkel.js';// mod:winkel Winkel vermassen: im Werkzeug Mass zwei Linien anklicken (schräg = Winkelmass, parallel = Abstand)
 import './innenmass.js';// mod:innenmass Innenvermassung automatisch je Massstab (auch schräg, Winkel nur wenn nicht 90°), ziehen/löschen, gesetzte Ketten laufen mit
 import './masszahl.js';// mod:masszahl Masszahlen weichen Linien und Texten aus (nach innenmass)
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Linie ausrichten …»: Haus dreht und rückt auf Grenzabstandslinie oder Grenze
 import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben
 import './aushub.js';// mod:aushub Aushub Baugrube in LV95 (Sohle, Böschungskante, Kubatur) und Baugespann-CSV unter Gelände › Lage
@@ -163,3 +162,5 @@ import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verb
 import './raumeinheit.js';// mod:raumeinheit Raum als Einheit: Apparate/Möbel rücken mit den Seitenwänden, Meldung wenn kein Platz (Christian 22.12.2026)
 import './badtrenn.js';// mod:badtrenn Bad-Trennwand per Rechtsklick (Christian 22.12.2026)
 import './treppenwand.js';// mod:treppenwand Absatz Beton UG / Backstein EG an der Treppe: Meldung, aufdoppeln oder Kern anpassen (Christian 23.12.2026)
+import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/aus in der Statusleiste, Prüfung nach SIA 500 (Christian 23.12.2026)
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende

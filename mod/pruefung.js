@@ -47,7 +47,7 @@ export const VKF={
 const DEF={gem:'berikon',zone:'W2',parz:'',ter:'',typ:'efh',reg:'2015',hf:true};
 const Q={UG:'BauV AG § 23; IVHB Ziff. 6.2',DG:'BauV AG § 24; IVHB Ziff. 5.3',VG:'IVHB Ziff. 6.1',H1:'IVHB Ziff. 5.1',H2:'IVHB Ziff. 5.2',GL:'IVHB Ziff. 4.1',GA:'IVHB Ziff. 7.1',
  AZ:'Büroregel AW max. 35 cm, Treppenlauf/Luftraum nicht anrechenbar',RH:'BauV AG, Wohnhygiene (lichte Höhe Wohnräume)',
- S5T:'SIA 500 (Türen, lichte Breite 80 cm)',S5B:'SIA 500 (Bewegungsfläche 1.40 × 1.40 m)',S5S:'SIA 500 (Schwellen max. 25 mm)',S5L:'SIA 500 (hindernisfreie Erschliessung)'};
+ S5T:'SIA 500 (Türen, lichte Breite 80 cm)',S5S:'SIA 500 (Schwellen max. 25 mm)',S5L:'SIA 500 (hindernisfreie Erschliessung)'};
 
 /* ---------- Hilfen ---------- */
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
@@ -72,13 +72,6 @@ function agf(lv){const M=C.M,J=C.J;let rooms=0,luft=0,schacht=0;
  let walls=0;M.walls.filter(w=>w.lv===lv).forEach(w=>{const I=C.infC.get(w.id),E=J.get(w.id);if(!I||!E)return;let a=0;I.ly.forEach((l,i)=>{const s0=(E[0].lay[i][0]+E[0].lay[i][1])/2,s1=(E[1].lay[i][0]+E[1].lay[i][1])/2;a+=Math.max(0,s1-s0)*l[1]});walls+=isAW(w)&&I.T>.35?a*.35/I.T:a});
  let trep=0;M.stairs.filter(s=>s.lv===lv).forEach(s=>{const c=C.stairCalc(s);trep+=s.w*c.L});
  return{rooms,walls,trep,luft,schacht,A:Math.max(0,rooms+walls-trep)}}
-function inRoom(q,lv){return C.M.rooms.find(r=>r.lv===lv&&C.inPoly(q,r.poly))}
-function blocked(q,lv){return C.M.stairs.some(s=>s.lv===lv&&C.inPoly(q,C.stairGeo(s).poly))||objRects(lv).some(R=>C.inPoly(q,R))}
-// Apparate/Möbel anderer Teams (falls vorhanden): {lv,x,y,b,t} oder {lv,poly}
-function objRects(lv){const M=C.M,out=[];for(const k of ['symbole','san','sanitaer','moebel','apparate']){const a=(M.store&&M.store[k])||M[k];if(!Array.isArray(a))continue;for(const o of a){if(o.lv&&o.lv!==lv)continue;if(Array.isArray(o.poly))out.push(o.poly);else if(o.x!=null&&o.b){const b=o.b/2,t=(o.t||o.b)/2;out.push([[o.x-b,o.y-t],[o.x+b,o.y-t],[o.x+b,o.y+t],[o.x-b,o.y+t]])}}}return out}
-function squareFree(o0,u,n,lv,room,sz=1.4){const pts=[];for(const a of [0,.5,1])for(const b of [0,.5,1])pts.push(add(add(o0,mul(u,.01+a*(sz-.02))),mul(n,.025+b*(sz-.01))));return pts.every(q=>C.inPoly(q,room.poly)&&!blocked(q,lv))}
-function bathFits(r){const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
- for(let x=x0;x<=x1-1.4+1e-6;x+=.05)for(let y=y0;y<=y1-1.4+1e-6;y+=.05)if(squareFree([x,y],[1,0],[0,1],r.lv,r))return true;return false}
 
 /* ---------- Prüfung ---------- */
 export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,t,id||null,q||'']);C.joints();
@@ -145,13 +138,9 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  if(t&&zTop-t.z>11)add_('w',`Gesamthöhe über 11 m: Fassade RF1 oder geprüftes System (brennbare Dämmung: Brandriegel je Geschoss).`,null,VKF.GH);
  // SIA 500 hindernisfrei (Mehrfamilienhaus)
  if(mfh&&p.hf!==false){
-  for(const o of M.open){if(o.kind!=='tuer')continue;const w=M.walls.find(x=>x.id===o.wall);if(!w)continue;const I=C.infC.get(w.id),c=C.pt(I,o.t,0),bad=[];
-   for(const s of [1,-1]){const n=mul(I.n,s),base=add(c,mul(n,I.T/2)),room=inRoom(add(base,mul(n,.3)),w.lv);if(!room)continue;let ok=false;
-    for(let k=-.7;k<=.7+1e-6&&!ok;k+=.1){const o0=add(base,mul(I.u,-.7+k));ok=squareFree(o0,I.u,n,w.lv,room)}if(!ok)bad.push(room.name)}
-   if(bad.length)add_('w',`${C.on(o)}: keine freie Bewegungsfläche 1.40 × 1.40 m in ${bad.join(' / ')}.`,o.id,Q.S5B)}
-  M.rooms.filter(r=>r.nutz==='Bad/WC').forEach(r=>{if(!bathFits(r))add_('w',`${r.lv} · ${r.name}: keine freie Bewegungsfläche 1.40 × 1.40 m.`,r.id,Q.S5B)});
+  // Freiflächen je Element, Eingangstüren, Korridore, Bad und Zimmer: mod/rollstuhl.js (Ziffern der Norm statt pauschal 1.40 × 1.40 m an jeder Tür)
   if(M.open.some(o=>o.kind==='tuer'&&isAW((M.walls.find(x=>x.id===o.wall))||{type:'x'})))add_('i','Aussentüren: Schwellen höchstens 25 mm, Zugang stufenlos (Rampe max. 6 %).',null,Q.S5S);
-  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name)))add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
+  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name))&&!(M.symb||[]).some(s=>/lift|aufzug/i.test(s.s)))add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
  return out}
 
 /* ---------- Quellen für die Meldungen des Kerns ---------- */
@@ -207,7 +196,7 @@ const VOR=[[/Gemeinde und Zone fehlen/,'Oben «Grundlagen» öffnen und Gemeinde
  [/ragt über die Wand/,'Öffnung schmaler machen oder an der Wand entlang verschieben.'],[/hat keine Wand/,'Öffnung löschen und neu in eine Wand setzen.'],
  [/Wand stösst in/,'Die anstossende Wand oder die Öffnung verschieben, damit die Wand neben der Öffnung anschliesst.'],[/Mauerabsatz/,'Bei beiden Wänden denselben Wandtyp wählen oder die Flucht ausrichten.'],
  [/Schrittmass/,'Treppe anklicken und Steigung oder Auftritt ändern (Regel 2 h + a = 59–65 cm).'],[/Laufbreite|Treppe .*Breite/,'Treppe anklicken und die Laufbreite erhöhen.'],
- [/lichte Breite/,'Tür anklicken und eine breitere Tür wählen.'],[/Bewegungsfläche/,'Möblierung oder Tür so verschieben, dass ein Quadrat 1.40 × 1.40 m frei bleibt.'],
+ [/lichte Breite/,'Tür anklicken und eine breitere Tür wählen.'],[/Freifläche|neben dem Griff/,'Element, Tür oder Wand verschieben, bis die rote Fläche frei ist (Statusleiste unten «Rollstuhl»).'],[/Wendefläche/,'Korridor an einer Stelle auf 1.40 × 1.70 m erweitern.'],[/je Wohnung.*erfüllt/,'Raum vergrössern (Wand verschieben).'],
  [/Fluchtweg .* max\./,'Zweite Treppe/Ausgang vorsehen oder Raum näher an die Treppe legen.'],[/Korridor/,'Korridor auf mindestens 1.20 m verbreitern (Wand verschieben).'],
  [/Kamin .*unter der Mindesthöhe/,'Kamin anklicken und die Höhe über Dach erhöhen.'],[/lichte Höhe .* mind\./,'Geschosshöhe erhöhen (Schnitt: Höhe anklicken) oder Bodenaufbau verringern.'],
  [/Vollgeschosse, zulässig/,'Ein Geschoss als Dach- oder Untergeschoss ausbilden oder streichen.'],[/Grenzabstand .* mind\.|ragt über die Parzellengrenze/,'Gebäude von der Grenze weg verschieben (alles wählen, ziehen).'],
