@@ -74,6 +74,7 @@ await p.screenshot({path:'/tmp/sennhof-masszeichnung.png'});
 await p.click('#apmz [data-mzx]');
 // Eigenschaften: Profishop-Link (neues Fenster), Zubehör, Masszeichnung
 await klick([4.6,7.65]);await p.waitForTimeout(200);
+ok(await p.evaluate(()=>CAD.sel)==='ZS2'||await p.evaluate(()=>/^ZS/.test(CAD.sel)),'Linksklick nach Rechtsklick wählt weiter den Waschtisch, nicht den Raum darunter');await p.waitForFunction(()=>document.querySelector('#props [data-approps]'),null,{timeout:5000}).catch(()=>{});
 const pr=await p.evaluate(()=>{const a=document.querySelector('#props a[data-approfi]');return{href:a&&a.href,t:a&&a.target,txt:(document.querySelector('[data-approps]')||{}).textContent||'',mz:!!document.querySelector('#props [data-apa="msz"]')}});console.log(JSON.stringify(pr));
 ok(pr.href==='https://profishop.sanitastroesch.ch/business/search?q=2233112105000'&&pr.t==='_blank'&&pr.mz,'Eigenschaften: «Im Profishop öffnen» (neues Fenster) und «Masszeichnung ansehen»');
 ok(/Zubehör/.test(pr.txt)&&/Ablaufventil ClickClack/.test(pr.txt)&&/Möbelsifon/.test(pr.txt),'Eigenschaften: Zubehör des Waschtischs');
