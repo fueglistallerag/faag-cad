@@ -19,11 +19,11 @@ function kurve(P){const n=P.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((P[i+1
 const pts=t=>t.split(',').map(q=>q.trim().split(' ').map(Number));
 const FORM=new Map();
 function form(k){if(FORM.has(k))return FORM.get(k);const m=MOD[k],{L,B,H:Ho}=m,hb=B/2;
- const top=kurve(pts(m.top)),bot=kurve(pts(m.bot)),pv=kurve(pts(m.pv)),ph=kurve(pts(m.ph));
- const hw=y=>hb*Math.min(pv(L-y),ph(y));// halbe Breite im Grundriss
+ const [ry,rz,rr]=m.rr||[0],rad=y=>rr&&y<ry,to=kurve(pts(m.top)),bo=kurve(pts(m.bot)),pv=kurve(pts(m.pv)),ph=kurve(pts(m.ph));// rad: Reserverad am Heck
+ const top=y=>rad(y)?rz+rr:to(y),bot=y=>rad(y)?rz-rr:bo(y),hw=y=>rad(y)?rr:hb*Math.min(pv(L-y),ph(y-ry));// halbe Breite im Grundriss
  const gu=y=>lerp(m.gu[0],m.gu[1],cl((y-m.sf[0])/(m.sf[1]-m.sf[0]),0,1));
  // Querschnitt rechts, von unten nach oben (x ab Mitte): Schweller, Flanke, Schulter, Kabine bzw. Haube, Dach
- const ring=y=>{const w=hw(y),b=bot(y),t=top(y),h=t-b,z1=b+Math.min(.1,h*.2),s=Math.max(Math.min(gu(y),t-.09),b+h*.5),z2=Math.max(z1+.001,Math.min(s-Math.min(.12,h*.12),s*.5+.2)),zk=Math.max(s+.01,t-Math.min(.065,h*.17)),
+ const ring=y=>{if(rad(y))return Array.from({length:11},(_,i)=>[rr*Math.sin(i*Math.PI/10),rz-rr*Math.cos(i*Math.PI/10)]);const w=hw(y),b=bot(y),t=top(y),h=t-b,z1=b+Math.min(.1,h*.2),s=Math.max(Math.min(gu(y),t-.09),b+h*.5),z2=Math.max(z1+.001,Math.min(s-Math.min(.12,h*.12),s*.5+.2)),zk=Math.max(s+.01,t-Math.min(.065,h*.17)),
    xk=w*m.sh-m.ez*(zk-s)/(Ho-m.gu[1]);return[[w*.9,b],[w,z1],[w,z2],[w*(1-(1-m.sh)*.4),lerp(z2,s,.65)],[w*m.sh,s],[xk,zk],...[1,.8,.55,.28,0].map(u=>[Math.max(0,xk-.06)*u,t-Math.min(.03,h*.09)*u*u])]};
  const hx=(y,z)=>{const r=ring(y);if(z<=r[0][1])return r[0][0];for(let i=1;i<r.length;i++)if(z<=r[i][1])return lerp(r[i-1][0],r[i][0],(z-r[i-1][1])/(r[i][1]-r[i-1][1]||1));return 0};
  const drin=(x,z,y)=>z>=bot(y)-.14&&z<=top(y)&&hx(y,z)>=x;
@@ -31,7 +31,7 @@ function form(k){if(FORM.has(k))return FORM.get(k);const m=MOD[k],{L,B,H:Ho}=m,h
  const trifft=(x,z,v,tief)=>{x=Math.abs(x);for(let n=0;n<40;n++,x*=.985)for(let i=0;i<(tief?120:22);i++){const y=v?L-i*.02:i*.02;if(drin(x,z,y)){let a=y,b=v?Math.min(L,y+.02):Math.max(0,y-.02);for(let j=0;j<12;j++){const c=(a+b)/2;if(drin(x,z,c))a=c;else b=c}return[x,a]}}return[x,v?L:0]};
  const seit=(y,z)=>Math.max(hx(y,Math.min(z,top(y)-.08)),hw(y)*.6);// Flanke von der Seite gesehen (y,z) → x
  const zo=(x,y)=>{const r=ring(y);x=Math.abs(x);for(let i=r.length-1;i>0;i--)if(x<=r[i-1][0])return lerp(r[i][1],r[i-1][1],(x-r[i][0])/(r[i-1][0]-r[i][0]||1));return r[3][1]};
- const Y=[];for(let i=0;i<=64;i++)Y.push(L*(1-Math.cos(Math.PI*i/64))/2);// Stationen: an Front und Heck dichter
+ const Y=[];for(let i=0;i<=64;i++)Y.push(L*(1-Math.cos(Math.PI*i/64))/2);if(rr)Y.push(ry-.001,ry+.001,...pts(m.top).map(q=>q[0]).filter(y=>y>ry&&y<L));Y.sort((a,b)=>a-b);// Stationen: an Front und Heck dichter
  const F={m,k,L,B,hb,H:Ho,top,bot,hw,gu,hx,zo,trifft,seit,Y,ring,rad:[m.uh,m.uh+m.R],ex:m.ex.map(e=>({p:C.hull2(pts(e.p)),x:e.x}))};F.fl=flaechen(F);FORM.set(k,F);return F}
 
 // Felge als Flächen in Einheiten des Reifenradius (Rand bei .74), je Modell anders
@@ -42,6 +42,16 @@ const FELGEN={
  byd:()=>stern(5,a=>bogen([[.14,-.4],[.36,-.13],[.71,-.42],[.71,-.27],[.46,0],[.71,.27],[.71,.42],[.36,.13],[.14,.4]],a)),
  ev3:()=>stern(5,a=>bogen([[.5,-.34],[.62,-.38],[.64,.36],[.53,.3]],a)).concat([bogen([[.3,0],[.3,1.257],[.3,2.513],[.3,3.77],[.3,5.027]],.6)]),
  ev9:()=>stern(5,a=>bogen([[.4,-.36],[.7,-.5],[.71,-.25],[.71,0],[.71,.25],[.7,.5],[.4,.36]],a)).concat([bogen([[.24,0],[.24,1.257],[.24,2.513],[.24,3.77],[.24,5.027]],.6)]),
+ golf:()=>stern(5,a=>bogen([[.14,-.45],[.4,-.3],[.71,-.5],[.71,-.02],[.45,.02],[.14,.35]],a)),
+ tiguan:()=>stern(5,a=>bogen([[.14,-.25],[.4,-.12],[.71,-.36],[.71,-.24],[.47,0],[.71,.24],[.71,.36],[.4,.12],[.14,.25]],a)),
+ kodiaq:()=>stern(5,a=>bogen([[.16,-.5],[.38,-.24],[.44,-.5],[.71,-.4],[.71,-.1],[.5,.02],[.44,.3],[.16,.5]],a)),
+ glc:()=>stern(10,a=>bogen([[.16,-.17],[.71,-.1],[.71,.13],[.16,.1]],a)),
+ x1:()=>stern(9,a=>bogen([[.14,-.2],[.71,-.17],[.71,.03],[.14,.18]],a)),
+ x5:()=>stern(5,a=>bogen([[.14,-.3],[.42,-.2],[.71,-.52],[.71,-.4],[.5,-.08],[.71,.1],[.71,.24],[.42,.14],[.14,.3]],a)),
+ q5:()=>stern(5,a=>bogen([[.14,-.4],[.71,-.3],[.71,-.17],[.3,-.05],[.3,.05],[.71,.17],[.71,.3],[.14,.4]],a)),
+ cayenne:()=>stern(10,a=>bogen([[.14,-.16],[.5,-.05],[.71,-.13],[.71,.13],[.5,.05],[.14,.16]],a)),
+ p911:()=>stern(10,a=>bogen([[.14,-.05],[.38,-.03],[.71,-.29],[.71,-.21],[.45,0],[.71,.21],[.71,.29],[.38,.03],[.14,.05]],a)),
+ gk:()=>stern(6,a=>bogen([[.14,-.42],[.34,-.2],[.71,-.36],[.71,-.13],[.36,0],[.71,.13],[.71,.36],[.34,.2],[.14,.42]],a)),
  neutral:()=>stern(5,a=>bogen([[.14,-.5],[.71,-.16],[.71,.16],[.14,.5]],a))};
 const stern=(n,f)=>Array.from({length:n},(_,i)=>f(Math.PI/2+i*2*Math.PI/n)),bogen=(P,a)=>P.map(([r,w])=>[r*Math.cos(a+w),r*Math.sin(a+w)]);
 const kreis=(y,z,r,n=36)=>Array.from({length:n},(_,i)=>[y+r*Math.cos(i*2*Math.PI/n),z+r*Math.sin(i*2*Math.PI/n)]);
@@ -59,11 +69,13 @@ function flaechen(F){const {m,L,hb,top,hx,zo,trifft,seit}=F,o=[];
  for(const s of ['v','h'])for(const [t0,q,u0] of m[s]){let e=pts(q),t=t0;if(t==='O'){e=kreis(e[0][0],e[0][1],e[1][0],18);t='N'}const u=u0||/[SR]/.test(t)&&e[0][0]?1:0,tief=!!u0,sp=e.map(([a,b])=>[-a,b]).reverse(),n=e.length-1;
   if(!e[0][0]&&(!e[n][0]||t==='l'))teil(s,t,(t==='l'?sp:e[n][1]===e[0][1]?sp.slice(1):sp).concat(e.slice(t==='l'?1:0)),{u,tief});else if(t==='l'&&!e[n][0])teil(s,t,e.concat(sp.slice(1)),{u,tief});else{teil(s,t,e,{u,tief});teil(s,t,sp,{u,tief})}}
  // Reifen unter dem Stossfänger
- for(const [s,y] of [['v',F.rad[1]],['h',F.rad[0]]])for(const k of [1,-1]){const b=F.bot(s==='v'?L-.25:.25)-.01;teil(s,'P',[[k*(hb-.22),0],[k*hb*.995,0],[k*hb*.995,b],[k*(hb-.22),b]],{y})}
+ for(const [s,y] of [['v',F.rad[1]],['h',F.rad[0]]])for(const k of [1,-1]){const b=F.bot(s==='v'?L-.25:(m.rr?m.rr[0]:0)+.25)-.01;teil(s,'P',[[k*(hb-.22),0],[k*hb*.995,0],[k*hb*.995,b],[k*(hb-.22),b]],{y})}
  // Front-, Heckscheibe, Dachglas: in der Mitte vor- bzw. zurückgewölbt
- const scheibe=(yu,yo,s,bug)=>{const n=8,xu=hx(yu,top(yu)-.05)-.05,xo=hx(yo,top(yo)-.05)-.07,R=(a,b,f)=>Array.from({length:n+1},(_,i)=>f(lerp(a,b,i/n)));
+ const scheibe=(yu,yo,s,bug)=>{bug*=m.wb||1;const n=8,xu=hx(yu,top(yu)-.05)-.05,xo=hx(yo,top(yo)-.05)-.07,R=(a,b,f)=>Array.from({length:n+1},(_,i)=>f(lerp(a,b,i/n)));
   const e=R(-xu,xu,x=>[x,yu-bug*(x/xu)**2]).concat(R(xo,-xo,x=>[x,yo-bug*.4*(x/xo)**2]));o.push({s,t:'G',zu:1,u:1,oben:1,e,p:e.map(([x,y])=>[x,y,zo(x,y)])})};
  scheibe(m.ws[0],m.ws[1],'v',.16);scheibe(m.hs[0],m.hs[1],'h',-.06);if(m.dg)scheibe(m.dg[1],m.dg[0],'t',.05);
+ // Reserverad: deckt von hinten die Heckscheibe ab
+ if(m.rr)for(const [t,f] of [['K',1],['N',.86],['N',.3]])teil('h',t,kreis(0,m.rr[1],m.rr[2]*f),{y:0});
  // Seite, darüber Radlauf und Rad
  const felge=FELGEN[m.rad]();
  for(const s of ['r','l']){for(const [t,q] of m.s)teil(s,t,pts(q));
@@ -76,12 +88,13 @@ function flaechen(F){const {m,L,hb,top,hx,zo,trifft,seit}=F,o=[];
 const Ln=(p,zu,thin)=>['l',p,zu,thin];
 function draw(k,grob){const F=form(k),{m,hb,hw,hx}=F,o=[],X=p=>[hb+p[0],p[1]];
  const Y=F.Y,re=Y.map(y=>[hb+hw(y),y]),li=Y.map(y=>[hb-hw(y),y]).reverse();o.push(Ln(re.concat(li),1,0));
- const sp=F.ex.find(e=>!e.x[0]&&e.x[1]>.2),ys=sp?Math.min(...sp.p.map(q=>q[0])):null;// Heckspoiler deckt die Heckscheibe von oben ab
+ const sp=F.ex.find(e=>!e.x[0]&&e.x[1]>.2&&Math.max(...e.p.map(q=>q[0]))>m.hs[0]),ys=sp?Math.min(...sp.p.map(q=>q[0])):null;// Heckspoiler deckt die Heckscheibe von oben ab
  for(const q of F.fl)if(q.u&&q.oben&&(q.s!=='t'||!grob)){let p=q.p;if(sp&&q.s==='h'){if(ys-m.hs[0]<.05)p=null;else p=p.map(([x,y,z])=>[x,Math.min(y,ys),z])}if(p)o.push(Ln(p.map(X),1,1))}if(grob)return o;
  for(const q of F.fl)if(q.u&&!q.oben)o.push(Ln(q.p.map(X),q.zu,1));
  for(const e of F.ex){const a=Math.min(...e.p.map(q=>q[0])),b=Math.max(...e.p.map(q=>q[0])),[x0,x1]=e.x;if(x1<.1)continue;
   if(x0)for(const s of [1,-1])o.push(Ln([[hb+s*x0,a],[hb+s*x1,a],[hb+s*x1,b],[hb+s*x0,b]],1,1));else o.push(Ln([[-1,.05],[-.6,.015],[0,0],[.6,.015],[1,.05]].map(([t,d])=>[hb+t*x1,a+d]).concat([[hb+x1,b],[hb-x1,b]]),1,1))}
- const G=F.fl.filter(q=>q.t==='G'&&q.s==='r'),S=F.fl.filter(q=>/[SR]/.test(q.t)&&(q.s==='r'||q.s==='l'));
+ const G=F.fl.filter(q=>q.t==='G'&&q.s==='r'),ganz=m.v.some(q=>q[0]==='S'&&q[2]),// Scheinwerfer liegt oben auf dem Kotflügel: von oben schon ganz gezeichnet
+  S=F.fl.filter(q=>(q.t==='R'||q.t==='S'&&!ganz)&&(q.s==='r'||q.s==='l'));
  for(const q of G)for(const s of [1,-1])o.push(Ln(q.p.map(p=>[hb+s*p[0],p[1]]),1,1));// Seitenfenster
  for(const q of S)o.push(Ln(q.p.map(X),1,1));// um die Ecke gezogene Leuchten
  for(const q of m.s)if(q[0]==='D'){const e=pts(q[1]);if(e.length===4&&Math.max(...e.map(v=>v[1]))>F.gu(e[0][0])+.1)for(const s of [1,-1])o.push(Ln(e.map(([y,z])=>[hb+s*hx(y,z),y]),1,1))}// Säulen
@@ -161,7 +174,7 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,by=new Map();
   const tri=(c,a,b,d)=>{const x=B(c),v=mir>0?[a,b,d]:[a,d,b];for(const p of v){const t=T(p);x.a.push(t.x,t.y,t.z)}x.ids.push(e.id)},quad=(c,a,b,d,f)=>{tri(c,a,b,d);tri(c,a,d,f)};
   const R=F.Y.map(y=>F.ring(y).map(([x,z])=>[x,y,z])),n=R[0].length,sp=p=>[-p[0],p[1],p[2]];
   for(let j=0;j<R.length-1;j++){for(let q=0;q<n-1;q++){const a=R[j][q],b=R[j+1][q],d=R[j+1][q+1],f=R[j][q+1];quad(m.f,a,b,d,f);quad(m.f,sp(a),sp(f),sp(d),sp(b))}
-   const a=R[j][0],b=R[j+1][0];quad(RAD,sp(a),sp(b),b,a)}
+   const a=R[j][0],b=R[j+1][0];quad(m.rr&&b[1]-a[1]<.003?m.f:RAD,sp(a),sp(b),b,a)}
   for(const [r,vo] of [[R[0],0],[R[R.length-1],1]])for(let q=0;q<n-1;q++){const a=r[q],b=r[q+1];if(vo)quad(m.f,a,sp(a),sp(b),b);else quad(m.f,a,b,sp(b),sp(a))}
   for(const [c,...p] of haut(F))p.length===3?tri(c,...p):quad(c,...p);
   for(const y of F.rad)for(const s of [1,-1]){const N=28,xa=s*(F.hb+.012),xi=s*(F.hb-.2),K=(x,r,i)=>{const a=i*2*Math.PI/N;return[x,y+r*Math.cos(a),m.r+r*Math.sin(a)]};
