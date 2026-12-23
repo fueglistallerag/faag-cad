@@ -5,6 +5,8 @@
 //    Breite und Höhe einer Öffnung rutschen gemeinsam. Hilft das nicht, wechselt sie die Seite der Linie (nie in Ketten mit Öffnungshöhen).
 //  · Bleibt kein freier Platz, unterbricht ein weisser Hof die Linie unter der Zahl.
 //  · Schnitt und Fassade: Kotenspalte rückt von Fassade und Masslinie weg, sonst weisser Hof.
+//  · Fensterkoten, Kamin, First und Dachfenster bleiben an ihrem Bauteil und bekommen auf einer Linie den weissen Hof.
+//  · Raumstempel: mod/ug6.js stempelFrei, mit denselben Hindernissen.
 //  · Prüfmarken am Bildschirm rücken neben die Zahl.
 //  · Nur die Darstellung ändert, das Mass nie.
 const C=window.CAD,H=C.HOOKS;
@@ -42,13 +44,13 @@ function hindernisse(svg,eigene){let fs=0;for(const t of eigene)if(t.tagName==='
  const ort=(M,q)=>M?[M.a*q[0]+M.c*q[1]+M.e,M.b*q[0]+M.d*q[1]+M.f]:q;
  for(const e of svg.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
   if(e.closest('defs,clipPath,pattern,.hint,.grip,[data-hit],.sheet,.blmask')||e.getAttribute('clip-path')||e.parentNode===svg&&e.tagName==='rect'&&!e.hasAttribute('data-id')&&zahl(e.getAttribute('width'))>=svg.clientWidth-1)continue;// Schraffuren zählen nicht
-  if(eigene.has(e.parentNode)||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
+  if(eigene.has(e)||eigene.has(e.parentNode)||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
   const Z=zuege(e);let n=0;for(const P of Z)n+=P.length;if(n>400)continue;const M=lage(e),fein=Z.length>12?.4:1;// Plattenraster: weniger wichtig als eine Bauteillinie
   for(const P of Z)for(let i=1;i<P.length;i++){const a=ort(M,P[i-1]),b=ort(M,P[i]);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>.3)leg(a,b,fein,null)}}
  // Texte: Mittellinien ihres Kastens, schwerer als Linien
  for(const t of svg.querySelectorAll('text')){if(eigene.has(t)||eigene.has(t.parentNode)||t.closest('defs,.hint,.sheet,.blmask')||!t.textContent.trim())continue;const b=kasten(t);if(!b)continue;const M=lage(t);
   for(const k of [.25,.5,.75])leg(ort(M,[b.x,b.y+b.height*k]),ort(M,[b.x+b.width,b.y+b.height*k]),2,t)}
- return{G,leg}}
+ return{G,leg,lage,ort}}
 function kasten(t){let b=null;try{b=t.getBBox()}catch(x){}if(b&&b.width)return b;const f=zahl(geerbt(t,'font-size')),w=t.textContent.length*f*.54,x=zahl(t.getAttribute('x')),a=geerbt(t,'text-anchor');return f?{x:x-(a==='middle'?w/2:a==='end'?w:0),y:zahl(t.getAttribute('y'))-f*.8,width:w,height:f}:null}
 // Strecke a–b schneidet das gedrehte Rechteck (Mitte cx/cy, Richtung ux/uy, halbe Länge hl, halbe Höhe hh)
 function schneidet(a,b,cx,cy,ux,uy,hl,hh){const p=(a[0]-cx)*ux+(a[1]-cy)*uy,q=-(a[0]-cx)*uy+(a[1]-cy)*ux,r=(b[0]-cx)*ux+(b[1]-cy)*uy,s=-(b[0]-cx)*uy+(b[1]-cy)*ux;
@@ -84,7 +86,16 @@ function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...
   for(const z of p){z.s=best.s;z.ny=best.seite?andere(z):z.dy;if(best.s||best.seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',best.s.toFixed(1))}
    if(best.k>0){z.t.setAttribute('data-mzhof','1');if(!z.t.hasAttribute('paint-order')){z.t.setAttribute('stroke','#fff');z.t.setAttribute('stroke-width',(z.fs*.3).toFixed(1));z.t.setAttribute('stroke-linejoin','round');z.t.setAttribute('paint-order','stroke')}}
    fest(z)}}
- marken(svg,R)}
+ koten(svg,R);marken(svg,R)}
+// Übrige Texte mit Zahlen (Fensterkoten, Kamin, First, Dachfenster): bleiben an ihrem Bauteil, auf einer Linie mit weissem Hof
+function koten(svg,R){const an=[...svg.children].filter(e=>e.matches('[data-autodim],[data-innen]')).pop(),hoch=new Set();for(const t of svg.querySelectorAll('text')){const st=t.parentNode!==svg&&!!t.parentNode.querySelector('[data-tx^="r:"]');/* Raumstempel in engen Räumen: ganzer Text */if(!st&&!/\d/.test(t.textContent)||t.hasAttribute('data-mz')||t.hasAttribute('stroke')||t.hasAttribute('paint-order')||t.closest('defs,.hint,.sheet,.blmask,.grip')||!st&&t.parentNode!==svg&&t.parentNode.querySelector(':scope>rect'))continue;/* steht im eigenen Kästchen */const b=kasten(t);if(!b)continue;
+  const M=R.lage(t),a=R.ort(M,[b.x,b.y+b.height/2]),c=R.ort(M,[b.x+b.width,b.y+b.height/2]),l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<1)continue;
+  if(treffer(R,[(a[0]+c[0])/2,(a[1]+c[1])/2],(c[0]-a[0])/l,(c[1]-a[1])/l,l/2,l/b.width*b.height*.5,false,true)<1)continue;
+  t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',((zahl(geerbt(t,'font-size'))||9)*.2).toFixed(1));t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');t.setAttribute('data-mzhof','1');
+  if(!an)continue;let o=t;while(o.parentNode!==svg&&!o.parentNode.hasAttribute('data-id')&&!o.parentNode.querySelector('[data-id]'))o=o.parentNode;
+  let frei=o.tagName==='g'&&o.getAttribute('pointer-events')==='none';/* nichts Anklickbares umhängen */for(let x=o.parentNode;x!==svg;x=x.parentNode)if(x.hasAttribute('transform')||x.hasAttribute('clip-path'))frei=false;
+  if(frei&&o.compareDocumentPosition(an)&Node.DOCUMENT_POSITION_FOLLOWING)hoch.add(o)}
+ if(hoch.size)an.after(...hoch)}// über die Hilfslinien der Massketten, sonst liefen sie durch den Hof
 // Prüfmarken am Bildschirm (rot, orange, blau): neben die Zahl, nie darauf
 function marken(svg,R){for(const g of svg.querySelectorAll('.hgm')){const c=g.querySelector('circle');if(!c)continue;const x=zahl(c.getAttribute('cx')),y=zahl(c.getAttribute('cy')),r=zahl(c.getAttribute('r'))+1;
   const ko=(a,b)=>treffer(R,[x+a,y+b],1,0,r,r,true);if(!ko(0,0))continue;
@@ -108,4 +119,4 @@ function hoehen(svg){const S=spalten(svg),alle=[...S.values()].flat(2),R=hindern
 
 H.elevAfter=H.elevAfter||[];
 H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}})});// nach allen Modulen
-C.masszahl={ordnen,hoehen,schneidet};
+C.masszahl={ordnen,hoehen,schneidet,hindernisse,treffer};

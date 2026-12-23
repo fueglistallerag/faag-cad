@@ -1999,7 +1999,8 @@ svg.addEventListener('dragover',e=>{if(viewMode==='layout'){e.preventDefault();e
 svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^([lsa]|sit|det|abw):/.test(v))return;/* mod:gelaende */if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
 /* ---------- Export ---------- */
 function sheetMarkup(){if(viewMode==='layout'){const S=shCur();if(!S)return null;const [W,H]=shDim(S);SHEET={x:0,y:0,w:W,h:H,fmt:[S.fmt,W,H]};return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${paperSvg(S,true)}</svg>`}
- if(!blatt)setBlatt(true);renderPlan();if(!SHEET)return null;const cl=svg.cloneNode(true);cl.querySelectorAll('.blmask,[data-hit],.grip,.hint').forEach(n=>n.remove());const f=SHEET.fmt;
+ if(!blatt)setBlatt(true);const s0=pv.s;let cl=null;try{pv.s=LK*1000/scale;renderPlan();if(SHEET)cl=svg.cloneNode(true)}finally{pv.s=s0}if(!cl)return null;// gleiche Auflösung wie das Planblatt, sonst fehlten je nach Zoom die Raumangaben
+ cl.querySelectorAll('.blmask,[data-hit],.grip,.hint').forEach(n=>n.remove());const f=SHEET.fmt;
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SHEET.x} ${SHEET.y} ${SHEET.w} ${SHEET.h}" width="${f[1]}mm" height="${f[2]}mm">${cl.innerHTML}</svg>`}
 // mod:artif – Artifact-Download erlaubt nur bestimmte Endungen: andere (.dxf .ifc .bzcad …) als ZIP mit einer Datei; 'declined' = still abgebrochen
 const DLOK=/\.(gif|png|jpe?g|webp|mp4|webm|mov|txt|json|md|docx|pptx|epub|csv|ttf|html|svg|pdf|xlsx|zip|fig|ics|mp3|m4a|tiff?|otf|woff2|psd|ai|sketch|step|stp|stl)$/i;

@@ -239,7 +239,7 @@ const ov=(a,b,m=1)=>a.x0<b.x1-m&&a.x1>b.x0+m&&a.y0<b.y1-m&&a.y1>b.y0+m;
 function declutter(){const svg=C.svg;if(!svg||C.viewMode!=='plan'||!C.M)return;const its=items(C.M.cur);if(!its.length)return;
  const sr=svg.getBoundingClientRect();if(!sr.width)return;const near=Math.max(30,C.pv.s*.6);
  const ob=its.map(x=>{const B=bboxP(x.g.ring.map(C.W2S));return{x0:B[0]-near,y0:B[1]-near,x1:B[2]+near,y1:B[3]+near}});
- const T=[...svg.querySelectorAll('text')].filter(t=>!t.closest('.hint,defs,clipPath,pattern,mask')&&t.textContent.trim());
+ const T=[...svg.querySelectorAll('text')].filter(t=>!t.closest('.hint,defs,clipPath,pattern,mask')&&t.textContent.trim()&&!(t.parentNode!==svg&&t.parentNode.querySelector('[data-tx^="r:"]')));// Raumstempel rückt als Ganzes (mod/ug6.js stempelFrei)
  const bx=[];for(const t of T){const r=t.getBoundingClientRect();if(!r.width||!r.height)continue;const b={t,x0:r.left-sr.left,y0:r.top-sr.top,x1:r.right-sr.left,y1:r.bottom-sr.top};
   const c=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];b.mv=ob.some(o=>c[0]>o.x0&&c[0]<o.x1&&c[1]>o.y0&&c[1]<o.y1);bx.push(b)}
  const placed=bx.filter(b=>!b.mv),wd=C.lw?C.lw(.13):.6;let n=0;
