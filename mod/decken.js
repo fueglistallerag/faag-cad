@@ -30,7 +30,7 @@ let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clippin
 /* ---------- automatisches Feld: Räume + Wände ohne Dämmung ---------- */
 function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)return AUTOC.v;C.joints&&C.joints();const parts=[];
  for(const r of M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2))parts.push(r.poly);
- for(const w of M.walls.filter(w=>w.lv===lv)){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
+ for(const w of M.walls.filter(w=>w.lv===lv&&(!C.wandDecke||C.wandDecke(w)))){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
   for(const k in G){const h=hull(G[k]);if(h.length>2)parts.push(h)}}// je Schicht die Hülle der Stücke: Öffnungen geschlossen, Gehrungen bleiben (Bogenwände ausgenommen)
  let v=null;
  if(PC&&parts.length){try{const R=PC.union(...parts.map(p=>[[...p.map(q=>[q[0],q[1]]),[p[0][0],p[0][1]]]]));let best=null,ba=0;for(const pg of R){const ring=pg[0].slice(0,-1),a=Math.abs(area(ring));if(a>ba){ba=a;best=ring}}v=best&&simplify(best)}catch(e){v=null}}
@@ -92,7 +92,7 @@ H.keys.push((e,k)=>{if(SPLIT&&k==='Escape'){SPLIT=null;C.renderPlan();C.say('Tei
 function clipHalf(P,a,n){const out=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],dp=dot(sub(p,a),n),dq=dot(sub(q,a),n);if(dp>=0)out.push(p);if((dp>=0)!==(dq>=0)){const t=dp/(dp-dq);out.push(add(p,mul(sub(q,p),t)))}}return out}
 function teilen(id,a,b){let f=getField(id);if(!f)return;const u=sub(b,a);if(len(u)<.05)return C.say('Die Feldgrenze ist zu kurz.');const n=[-u[1],u[0]];
  const A=clipHalf(f.poly,a,n),B=clipHalf(f.poly,a,mul(n,-1));if(A.length<3||B.length<3||Math.abs(area(A))<.05||Math.abs(area(B))<.05)return C.say('Die Linie teilt das Feld nicht – über das Feld hinaus ziehen.');
- f=eigen(f);f.poly=simplify(A);const g={id:C.nid('DF'),lv:f.lv,poly:simplify(B),db:dbOf(f)};C.M.dfeld.push(g);C.commit();C.select(g.id);C.say('Feld geteilt: '+f.id+' und '+g.id+'. Stärke im Kästchen antippen und eintippen.')}
+ f=eigen(f);f.poly=simplify(A);const g={id:C.nid('DF'),lv:f.lv,poly:simplify(B),db:dbOf(f)};C.M.dfeld.push(g);C.commitSel(g.id);C.say('Feld geteilt: '+f.id+' und '+g.id+'. Stärke im Kästchen antippen und eintippen.')}
 function teilenStart(id){SPLIT={id,a:null,cur:null};C.say('Feldgrenze: zwei Punkte klicken (Shift = schräg). Esc bricht ab.')}
 function zurueck(lv){C.M.dfeld=FL().filter(f=>f.lv!==lv);C.select(null);C.commit();C.say('Decke über '+C.lvOf(lv).name+': wieder automatisch (Umriss aus Räumen und Wänden).')}
 

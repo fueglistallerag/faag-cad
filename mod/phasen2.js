@@ -18,7 +18,8 @@ function umbauStart(){const M=C.M;if(!M||!M.store||M.phUmbau)return false;
  // eben erst Gezeichnetes hat noch keine Phase (wird erst beim Speichern gesetzt) und bleibt Neu.
  const st=new Set();for(const k of PK)for(const e of (M.store[k]||[]))st.add(e);for(const e of M.kamine||[])st.add(e);
  let n=0;for(const [,e] of all){if(e.ab)continue;if(e.ph==='n'||(e.ph===undefined&&st.has(e))){e.ph='b';n++}}
- if(n)C.say&&setTimeout(()=>C.say(n+' bisher gezeichnete Bauteile sind jetzt Bestand (schwarz). Neu Gezeichnetes wird rot, Abbruch gelb.'),0);
+ if(n&&C.say){const vor=(document.querySelector('#ans')||{}).textContent;setTimeout(()=>{const t=n+' bisher gezeichnete Bauteile sind jetzt Bestand (schwarz). Neu Gezeichnetes wird rot, Abbruch gelb.',a=document.querySelector('#ans .txt');
+  if(a&&document.querySelector('#ans').textContent!==vor)a.insertAdjacentText('beforeend',' '+t);else C.say(t)},0)}// Meldung der eben ausgeführten Aktion (z. B. Abbruch) bleibt stehen
  return n>0}
 H.vorCommit=H.vorCommit||[];H.vorCommit.unshift(umbauStart);// vor mod/moebel.js (setzt die Phase neuer Symbole)
 H.start.push(()=>{if(umbauStart()){C.renderPlan&&C.renderPlan()}});

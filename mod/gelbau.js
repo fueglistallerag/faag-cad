@@ -58,18 +58,23 @@ function vereinigen(L){if(L.length<2||!PC)return L;try{return PC.union(...L.map(
 
 /* ================= Teile ================= */
 const CACHE=new Map();
-const keyOf=(g,s)=>JSON.stringify([g.L,g.zP,g.top,g.base,g.zPost,g.zFill,g.kind,s]);
+const keyOf=(g,s)=>JSON.stringify([g.L,g.zP,g.top,g.base,g.zPost,g.zFill,g.kind,g.e0||0,g.e1||0,s]);
 export function teile(g){const s=spec(g.el),key=keyOf(g,s);let T=CACHE.get(key);if(T)return T;if(CACHE.size>300)CACHE.clear();T=bauen(g,s);CACHE.set(key,T);return T}
 function bauen(g,s){const L=g.L,o=[],[hb,hh]=HLM[s.hl],zT=g.top-hh,pf=s.trag==='pf',P=(p,d0,d1,m,r,h)=>o.push({k:'poly',p,h:h||null,d0,d1,m,r}),R=(a,b,c,d,dd,m,r)=>P(rect(a,b,c,d),-dd,dd,m,r);
- const T={o,s,posten:[],felder:[],zF:0,zT,gurt:0};if(g.kind==='keins')return T;
- R(0,L,zT,g.top,hb/2,s.hl==='holz'?'holz':'trag','handlauf');
- const pb=Math.min(s.pb,L/2),nP=Math.max(1,Math.ceil((L-pb)/s.pa-1e-6));
+ const T={o,s,posten:[],felder:[],zF:0,zT,gurt:0};
+ // Ecken (geo in gelaender.js): e0/e1 = {k: Gehrung, eig: der Eckpfosten gehört diesem Geländer, pb: Breite des Eckpfostens oder 0}. Die Achsen
+ // laufen bis zum Schnittpunkt, dort steht EIN Pfosten; Handlauf und Profile stossen auf Gehrung zusammen.
+ const E0=g.e0,E1=g.e1,aus=(E,w)=>E?Math.abs(E.k)*w:0,lang=(z0,z1,w,m,r)=>{P(rect(-aus(E0,w),L+aus(E1,w),z0,z1),-w,w,m,r);o[o.length-1].ge=[E0?E0.k:0,E1?E1.k:0]};if(g.kind==='keins')return T;
+ lang(zT,g.top,hb/2,s.hl==='holz'?'holz':'trag','handlauf');
+ const pb=Math.min(s.pb,L/2),c0=E0?0:pb/2,c1=E1?L:L-pb/2,h0=E0&&E0.pb?E0.pb/2:pb/2,h1=E1&&E1.pb?E1.pb/2:pb/2,nP=Math.max(1,Math.ceil((c1-c0)/s.pa-1e-6)),alle=[];
  const stiel=pf||g.kind==='handlauf';// nur Handlauf auf der Brüstung: braucht immer Stiele
- if(stiel)for(let k=0;k<=nP;k++){const c=pb/2+(L-pb)*k/nP;T.posten.push(c);R(c-pb/2,c+pb/2,g.zPost,zT,pb/2,'trag','pfosten')}
+ T.stiel=stiel;if(stiel)for(let k=0;k<=nP;k++){const c=c0+(c1-c0)*k/nP;alle.push(c);if(k===0&&E0&&!E0.eig||k===nP&&E1&&!E1.eig)continue;T.posten.push(c);R(c-pb/2,c+pb/2,g.zPost,zT,pb/2,'trag','pfosten')}
  if(g.kind==='handlauf')return T;
  // Felder zwischen den Pfosten; ohne Pfosten ein Feld über die ganze Länge, unten an der Stirne gehalten
- const F=pf?T.posten.slice(0,-1).map((c,i)=>[c+pb/2,T.posten[i+1]-pb/2]):[[0,L]];T.felder=F;let zF;
- if(pf){zF=g.zFill}else if(s.art==='glas'){zF=g.zPost+.02;R(0,L,g.zPost,g.zPost+.12,.03,'trag','profil')}else{zF=g.zPost+.06;R(0,L,g.zPost,zF,.006,'trag','gurt')}
+ // Ohne Pfosten beginnt die Füllung an der Ecke beim Pfosten des Nachbarn, sonst flächige Füllungen mit offener Fuge
+ const stab=['stak','seil'].includes(s.art),fuge=E=>!E?0:E.pb?E.pb/2:stab?0:.01;
+ const F=pf?alle.slice(0,-1).map((c,i)=>[c+(i?pb/2:h0),alle[i+1]-(i+2<alle.length?pb/2:h1)]):[[fuge(E0),L-fuge(E1)]];T.felder=F;let zF;
+ if(pf){zF=g.zFill}else if(s.art==='glas'){zF=g.zPost+.02;lang(g.zPost,g.zPost+.12,.03,'trag','profil')}else{zF=g.zPost+.06;lang(g.zPost,zF,.006,'trag','gurt')}
  T.zF=zF;const netz=['streck','geflecht','loch'].includes(s.art),rahmen=netz||(s.art==='muster'&&+s.ra);
  if(pf&&s.art!=='glas'&&!rahmen&&s.art!=='blech'){for(const [a,b] of F)R(a,b,zF-.03,zF,.012,'trag','gurt');T.gurt=1}
  for(const [a0,b0] of F){let a=a0,b=b0,c=zF,d=zT;if(b-a<.02)continue;
@@ -80,8 +85,8 @@ function bauen(g,s){const L=g.L,o=[],[hb,hh]=HLM[s.hl],zT=g.top-hh,pf=s.trag==='
   const Rk=[a,b,c,d],W=b-a,ST=(seg,w,dd)=>{if(seg.length)o.push({k:'strich',seg,w,d0:-dd,d1:dd,m:'fuell',r:'fuellung'})};
   if(s.art==='stak'){const sb=Math.max(.004,+s.sb||.016),sa=Math.max(.01,+s.sa||.12);
    if(pf){const n=Math.max(0,Math.ceil((W-sa)/(sa+sb)-1e-6)),lu=(W-n*sb)/(n+1),q=[];for(let i=0;i<n;i++){const x=a+lu*(i+1)+sb*(i+.5);q.push([x,c,x,d])}ST(q,sb,sb/2);T.licht=lu}
-   else{const n=Math.max(1,Math.ceil((W-sb)/(sa+sb)-1e-6)),e=(W-sb)/n,q=[];for(let i=0;i<=n;i++){const x=a+sb/2+e*i;q.push([x,c,x,d])}ST(q,sb,sb/2);T.licht=e-sb}}
-  else if(s.art==='seil'){const ea=Math.max(.02,+s.ea||.1),q=[];if(s.er==='h'){const n=Math.max(1,Math.ceil((d-c)/ea-1e-6));for(let i=1;i<n;i++){const z=c+(d-c)*i/n;q.push([a,z,b,z])}}else{const n=Math.max(1,Math.ceil(W/ea-1e-6));for(let i=pf?1:0;i<n+(pf?0:1);i++){const x=a+W*i/n;q.push([x,c,x,d])}}ST(q,+s.ed||.005,(+s.ed||.005)/2)}
+   else{const r0=E0?0:sb/2,r1=E1?0:sb/2,x0=E0&&E0.pb?a+sb/2+sa*.9:a+r0,x1=E1&&E1.pb?b-sb/2-sa*.9:b-r1,n=Math.max(1,Math.ceil((x1-x0)/(sa+sb)-1e-6)),e=(x1-x0)/n,q=[];for(let i=0;i<=n;i++){if(i===0&&E0&&!E0.eig&&!E0.pb||i===n&&E1&&!E1.eig&&!E1.pb)continue;const x=x0+e*i;q.push([x,c,x,d])}ST(q,sb,sb/2);T.licht=e-sb}}
+  else if(s.art==='seil'){const ea=Math.max(.02,+s.ea||.1),q=[];if(s.er==='h'){const n=Math.max(1,Math.ceil((d-c)/ea-1e-6));for(let i=1;i<n;i++){const z=c+(d-c)*i/n;q.push([a,z,b,z])}}else{const n=Math.max(1,Math.ceil(W/ea-1e-6));for(let i=pf||E0&&(E0.pb||!E0.eig)?1:0;i<n+(pf||E1&&(E1.pb||!E1.eig)?0:1);i++){const x=a+W*i/n;q.push([x,c,x,d])}}ST(q,+s.ed||.005,(+s.ed||.005)/2)}
   else if(s.art==='streck'||(s.art==='geflecht'&&s.gf!=='quad')){// zwei Scharen paralleler Stege = Rautennetz
    const la=s.art==='streck'?Math.max(.01,+s.ml):Math.max(.01,+s.gw)*Math.SQRT2,sa=s.art==='streck'?Math.max(.006,+s.mk):la,w=s.art==='streck'?+s.ms||.003:+s.gs||.003,m=sa/la,q=[];
    for(const sg of [1,-1])for(let i=-Math.ceil((d-c)/m/la)-1;i<=Math.ceil((W+(d-c)/m)/la)+1;i++){const x=a+i*la,q0=clipSeg(sg>0?[x,c,x+(d-c)/m,d]:[x,c,x-(d-c)/m,d],Rk);if(q0)q.push(q0)}ST(q,w,w/2)}
@@ -106,6 +111,8 @@ function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins'||g.kind==='han
  const boden=g.zP,sR=Math.min(g.L,2.4),box=[],pol=[];
  for(const t of T.o){if(t.k==='strich'){if(s.art==='streck'||s.art==='geflecht')continue;for(const q of t.seg){if(Math.min(q[0],q[2])>sR+.2)continue;const dx=q[2]-q[0],dz=q[3]-q[1],l=Math.hypot(dx,dz)||1;box.push([(q[0]+q[2])/2,(q[1]+q[3])/2,dx/l,dz/l,l/2,t.w/2])}}
   else{const xs=t.p.map(q=>q[0]);if(Math.min(...xs)>sR+.2)continue;pol.push(t)}}
+ // Eckpfosten, der zum Nachbargeländer gehört, schliesst die Öffnung mit
+ for(const [E,x] of [[g.e0,0],[g.e1,g.L]])if(E&&E.pb&&!E.eig&&x<sR+.2)pol.push({p:rect(x-E.pb/2,x+E.pb/2,g.zPost,T.zT)});
  // Netze zählen für die Kugel als geschlossene Fläche, dafür gilt die Maschenweite
  if(s.art==='streck'||s.art==='geflecht')for(const [a,b] of T.felder)if(a<sR+.2)pol.push({p:rect(a,b,T.zF,T.zT)});
  const dE=(p,q,a)=>{const x=q[0]-p[0],z=q[1]-p[1],t=Math.max(0,Math.min(1,((a[0]-p[0])*x+(a[1]-p[1])*z)/(x*x+z*z||1)));return Math.hypot(a[0]-p[0]-x*t,a[1]-p[1]-z*t)};

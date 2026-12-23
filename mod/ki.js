@@ -127,6 +127,7 @@ async function hookRun(q){
  if(BUSY)return true;
  if(/^(rückgängig|zurück|undo|wiederholen|redo)$/.test(s))return false;
  if(C.tool==='wall'&&C.drawPts.length&&/^[0-9]+([.,][0-9]+)?$/.test(s))return false;// Länge beim Zeichnen: sofort
+ if(C.treppe3&&C.treppe3.RT&&/^-?[0-9]+([.,][0-9]+)?°?$/.test(String(s).trim()))return false;// Winkel beim Drehen: sofort, auch wenn Nachbarwände mitlaufen
  const st0=capture();let r=null;DRY++;
  try{r=C.local(q)}catch(e){console.error(e);r=null}finally{DRY--}
  if(r==null||r===false){if(storeKey()!==st0.sk)restore(st0);
@@ -204,7 +205,7 @@ function pts(s){const out=[];const re=/\(?\s*(-?\d+(?:[.,]\d+)?)\s*[\/;|]\s*(-?\
 function wtFromText(s){const k=s.match(/\b(aw\s?3[68]|iw\s?1[25]|iw\s?20|lw\s?10)\b/);if(k){const x=k[1].replace(/\s/g,'').toUpperCase();return x==='IW12'?'IW15':x}
  if(/aussenwand|aussen/.test(s))return /beton/.test(s)?'AW38':'AW36';if(/leichtbau/.test(s))return 'LW10';if(/innenwand|innen/.test(s))return /beton/.test(s)?'IW20':'IW15';return null}
 function drawWalls(lv,P,type){let n=0;for(let i=0;i<P.length-1;i++)if(C.addWall(lv,P[i],P[i+1],type))n++;return n}
-function toolBy(name){const t=name.toLowerCase().trim();const syn={wählen:'sel',waehlen:'sel',auswahl:'sel',auswählen:'sel',tür:'tuer',türe:'tuer',text:'mass',bemassung:'mass',vermassung:'mass'};if(syn[t])return syn[t];
+function toolBy(name){const t=name.toLowerCase().trim();const syn={wählen:'sel',waehlen:'sel',auswahl:'sel',auswählen:'sel',tür:'tuer',türe:'tuer',text:'mass',mass:'mass',bemassung:'mass',vermassung:'mass'};if(syn[t])return syn[t];
  const x=C.TOOLS.find(x=>x[0]===t||x[1].toLowerCase()===t||x[1].toLowerCase().startsWith(t)||x[1].toLowerCase().split('/')[0]===t);return x?x[0]:null}
 function befehle(){return `**Befehle** (tippen oder sagen):
 - Bauteile: «Wand von 0/0 bis 6/0 bis 6/4 AW36», «Raum 4 x 3.5 Büro», «Raum Polygon 0/0 5/0 5/3 2/4 0/4 Wohnen», «Fenster 120/140 in die Südwand von Zimmer 1», «Treppe bei 2/3 nach Norden Breite 110», «Kamin», «Dach 30°», «Flachdach», «First Nord»
@@ -436,8 +437,10 @@ let SEEN=null;
 C.HOOKS.refresh.push(()=>{
  if(PEND&&!DRY&&C.lastSnap!==PEND.before.last){PEND=null;C.hl=new Set();panelUI();C.say('Vorschau verworfen – das Modell wurde inzwischen geändert.')}
  // Voreinstellungen aus den Bürostandards für neue Fenster
- if(SEEN){let ch=false;for(const o of C.M.open){if(o.ks)continue;o.ks=1;ch=true;if(o.kind!=='fenster')continue;if(DEF.lage&&o.lage==='mw'&&DEF.lage!=='mw')o.lage=DEF.lage;if(DEF.mat&&o.mat==='Holz-Metall'&&DEF.mat!=='Holz-Metall')o.mat=DEF.mat}if(ch&&!DRY){C.lastSnap=C.snap();C.save()}}
+ if(neueOeffnungen()&&!DRY){C.lastSnap=C.snap();C.save(C.lastSnap)}
  histUI()});
+function neueOeffnungen(){let ch=false;if(SEEN)for(const o of C.M.open){if(o.ks)continue;o.ks=1;ch=true;if(o.kind!=='fenster')continue;if(DEF.lage&&o.lage==='mw'&&DEF.lage!=='mw')o.lage=DEF.lage;if(DEF.mat&&o.mat==='Holz-Metall'&&DEF.mat!=='Holz-Metall')o.mat=DEF.mat}return ch}
+(C.HOOKS.vorCommit=C.HOOKS.vorCommit||[]).push(()=>{neueOeffnungen()});// mod:tempo vor dem Speichern, sonst wird der Stand nach jedem Fenster ein zweites Mal gebaut
 C.HOOKS.start.push(()=>{
  ORIG={sill:C.FTPL.map(t=>t.sill)};skLoad();skApply();addToolDefs();
  (C.M.store?C.M.store.open:C.M.open).forEach(o=>o.ks=1);SEEN=true;// ks = Voreinstellung geprüft

@@ -164,7 +164,7 @@ function deckeDoppelt(D){const M=C.M,FA=C.FA,cuts=D.cuts,E=D.E,U=q=>dot(sub(q,E.
  const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(!A||!A.terr)return;
  const ivc=p=>{const us=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null};
  for(const t of A.terr){const lo=t.lo;if(!lo||!t.deckR)continue;const top=lo.z+lo.h-FA-DK(lo);if(Math.abs(t.zd-(top+DK(lo)))<.005)continue;
-  const ivs=t.deckR.map(r=>[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]).filter(q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0}).map(ivc).filter(Boolean);if(!ivs.length)continue;
+  const ivs=C.huelle.deckIv?C.huelle.deckIv(t,U,Dp):t.deckR.map(r=>[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]).filter(q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0}).map(ivc).filter(Boolean);if(!ivs.length)continue;
   for(let k=cuts.length-1;k>=0;k--){const c=cuts[k];if(c.poly||c.thin||c.mat!=='beton'||Math.abs(c.z0-top)>.005||Math.abs(c.z1-top-DK(lo))>.005)continue;
    let parts=[[c.u0,c.u1]];for(const [a,b] of ivs){const nx=[];for(const [p,q] of parts){if(b<=p+1e-3||a>=q-1e-3){nx.push([p,q]);continue}if(a>p)nx.push([p,a]);if(b<q)nx.push([b,q])}parts=nx}
    parts=parts.filter(([p,q])=>q-p>.005);if(parts.length===1&&Math.abs(parts[0][0]-c.u0)<1e-6&&Math.abs(parts[0][1]-c.u1)<1e-6)continue;

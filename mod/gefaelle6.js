@@ -171,17 +171,18 @@ H.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E._g6||!E._g6.length)return'';let o='
 // Polygon mit Ober-/Unterseite als Funktion z(x,y), in Zellen von 25 cm zerlegt (genug für die Knicke an Grat und Kehle)
 function clipCell(P,x0,y0,x1,y1){let o=P;for(const [ax,v,sg] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){const I=o;o=[];if(!I.length)break;for(let i=0;i<I.length;i++){const a=I[i],b=I[(i+1)%I.length],ia=(a[ax]-v)*sg>=0,ib=(b[ax]-v)*sg>=0;
   if(ia)o.push(a);if(ia!==ib){const r=(v-a[ax])/(b[ax]-a[ax]);o.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r])}}}return o}
-function prismF(arr,ids,id,pts,f0,f1_,s=.25){const P=pts.slice();if(C.polyArea(P)<0)P.reverse();const T3=(x,y,z)=>new THREE.Vector3(x,z,-y);
+function prismF(arr,ids,id,pts,f0,f1_,s=.25,H=null){const P=pts.slice();if(C.polyArea(P)<0)P.reverse();const T3=(x,y,z)=>new THREE.Vector3(x,z,-y);
  const tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};
  const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),X0=Math.min(...xs),Y0=Math.min(...ys),X1=Math.max(...xs),Y1=Math.max(...ys);
  for(let x=X0;x<X1-1e-9;x+=s)for(let y=Y0;y<Y1-1e-9;y+=s){const Q=clipCell(P,x,y,Math.min(X1,x+s),Math.min(Y1,y+s));if(Q.length<3||Math.abs(C.polyArea(Q))<1e-7)continue;
-  let idx;try{idx=THREE.ShapeUtils.triangulateShape(Q.map(q=>new THREE.Vector2(q[0],q[1])),[])}catch(_){continue}
-  const tp=Q.map(q=>T3(q[0],q[1],f1_(q))),bt=Q.map(q=>T3(q[0],q[1],f0(q)));for(const [a,b,c] of idx){tri(tp[a],tp[b],tp[c]);tri(bt[a],bt[c],bt[b])}}
- const n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a)),m=Math.max(1,Math.ceil(L/s));for(let k=0;k<m;k++){const p=add(a,mul(sub(b,a),k/m)),q=add(a,mul(sub(b,a),(k+1)/m));
-   const b0=T3(p[0],p[1],f0(p)),b1=T3(q[0],q[1],f0(q)),t0=T3(p[0],p[1],f1_(p)),t1=T3(q[0],q[1],f1_(q));tri(b0,b1,t1);tri(b0,t1,t0)}}}
+  const Hq=H?H.map(h=>clipCell(h,x,y,Math.min(X1,x+s),Math.min(Y1,y+s))).filter(h=>h.length>2&&Math.abs(C.polyArea(h))>1e-7):[];
+  for(const F of Hq.length?C.huelle.minus(Q,Hq):[[Q]]){const V=F.flat(),v2=R=>R.map(q=>new THREE.Vector2(q[0],q[1]));let idx;try{idx=THREE.ShapeUtils.triangulateShape(v2(F[0]),F.slice(1).map(v2))}catch(_){continue}
+   const tp=V.map(q=>T3(q[0],q[1],f1_(q))),bt=V.map(q=>T3(q[0],q[1],f0(q)));for(const [a,b,c] of idx){tri(tp[a],tp[b],tp[c]);tri(bt[a],bt[c],bt[b])}}}
+ for(const P1 of [P].concat(H||[])){const P=P1,n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a)),m=Math.max(1,Math.ceil(L/s));for(let k=0;k<m;k++){const p=add(a,mul(sub(b,a),k/m)),q=add(a,mul(sub(b,a),(k+1)/m));
+   const b0=T3(p[0],p[1],f0(p)),b1=T3(q[0],q[1],f0(q)),t0=T3(p[0],p[1],f1_(p)),t1=T3(q[0],q[1],f1_(q));tri(b0,b1,t1);tri(b0,t1,t0)}}}}
 // Decke bis zd eben, Gefällsdämmung bis 4 cm unter der Oberfläche, Belag 4 cm – alles in der Neigung der Gefällefelder
-function deck3(t,q,sb,tb,id){const F=felder(t);if(!F.length)return false;const Z=p=>zAt(t,p,F);
- C.prism(sb.a,sb.ids,id,q,t.zu,t.zd);prismF(sb.a,sb.ids,id,q,()=>t.zd,p=>Math.max(t.zd+.005,Z(p)-.04));prismF(tb.a,tb.ids,id,q,p=>Math.max(t.zd+.005,Z(p)-.04),p=>Math.max(t.zd+.01,Z(p)));return true}
+function deck3(t,q,sb,tb,id,P,prismH){const H=P&&P.length>1?P.slice(1):null;/* mod:tempo Löcher */const F=felder(t);if(!F.length)return false;const Z=p=>zAt(t,p,F);
+ if(H)prismH(sb.a,sb.ids,id,P,t.zu,t.zd);else C.prism(sb.a,sb.ids,id,q,t.zu,t.zd);prismF(sb.a,sb.ids,id,q,()=>t.zd,p=>Math.max(t.zd+.005,Z(p)-.04),.25,H);prismF(tb.a,tb.ids,id,q,p=>Math.max(t.zd+.005,Z(p)-.04),p=>Math.max(t.zd+.01,Z(p)),.25,H);return true}
 // zusätzliche Abläufe im 3D
 H.build3.push((model3,{pick,li})=>{const A=ana();if(!A)return;const arr=[],ids=[];for(const t of A.terr){if(C.cutTop&&t.li>=li)continue;const el=elOf(t),F=felder(t);
   for(const f of F){if(!f.i)continue;const d=f.D,z=zAt(t,d,F);C.prism(arr,ids,el?el.id:'',[[d[0]-.12,d[1]-.12],[d[0]+.12,d[1]-.12],[d[0]+.12,d[1]+.12],[d[0]-.12,d[1]+.12]],z,z+.008)}}

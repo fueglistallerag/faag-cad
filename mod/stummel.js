@@ -18,8 +18,8 @@ function kuerzen(w,ende,W){const o=ende==='b'?w.a:w.b,e=w[ende],L=len(sub(e,o));
   if(!best||x.t<best.t)best={t:x.t}}
  if(!best)return false;w[ende]=[o[0]+(e[0]-o[0])*best.t,o[1]+(e[1]-o[1])*best.t];return true}/* exakt, nicht runden */
 H.vorCommit=H.vorCommit||[];
-H.vorCommit.push(()=>{const M=C.M;if(!M||!PREV)return;const W=M.walls||[];let n=0;
- for(const w of W){if(w.ab||!w.a||!w.b)continue;const p=PREV.get(w);if(p&&p.l===lage(w))continue;
+H.vorCommit.push(()=>{const M=C.M,zu=C.stummel.zu;C.stummel.zu=null;/* mod:fang2 nach dem Drehen geschlossene Enden, gilt für dieses eine Speichern */if(!M||!PREV||C.stummel.aus/* mod:abrunden ausdrücklich gestutzt/verlängert */)return;const W=M.walls||[];let n=0;
+ for(const w of W){if(w.ab||!w.a||!w.b||(zu&&zu.has(w)))continue;const p=PREV.get(w);if(p&&p.l===lage(w))continue;
   // nur neu gezeichnete Wände und gezogene Wandenden; ganze Wand verschoben/gedreht/gespiegelt bleibt, wie sie ist
   const ks=!p?['a','b']:['a','b'].filter(k=>p[k]!==ende(w,k));if(p&&ks.length!==1)continue;
   for(const e of ks)if(kuerzen(w,e,W))n++}

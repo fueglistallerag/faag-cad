@@ -118,7 +118,7 @@ function anwenden(){const M=C.M;if(!M)return'';if(OPEN)texteLesen();const a={};f
  return'Startfragen übernommen'+(done.length?': '+done.join(' · '):'')+'.'+(nicht.length?' Nicht geändert, weil schon gezeichnet: '+nicht.join(', ')+' (von Hand anpassen).':'')}
 // einmal je Projekt, nur wenn es leer ist (neues Projekt); gezeichnete Projekte über Grundlagen › Startfragen
 let PID=null;
-function pruefen(){const M=C.M;if(!M)return;const id=M.projId||M.ulKey||'';if(id===PID)return;PID=id;if(!M.start&&leer())setTimeout(()=>{if(leer()&&!C.M.start)oeffnen(true)},400);else if(OPEN){OPEN=false;draw()}}
+function pruefen(){const M=C.M;if(!M)return;const id=M.projId||M.ulKey||'';if(id===PID)return;PID=id;if(!M.start&&leer()){const kommen=()=>{if(PID!==id||!leer()||C.M.start||OPEN)return;if(C.tool!=='sel'||C.drag){setTimeout(kommen,1000);return}/* nie über den Plan, während gezeichnet wird: das Fenster schluckte sonst den nächsten Klick */oeffnen(true)};setTimeout(kommen,400)}else if(OPEN){OPEN=false;draw()}}
 // von selbst geöffnet und der Benutzer macht etwas anderes: Feld geht zu (wie das Startfeld der Grundlagen), später unter Grundlagen
 document.addEventListener('pointerdown',e=>{if(!OPEN||!AUTO)return;const P=$('#sfP');if(P&&P.contains(e.target))return;schliessen();C.say('Startfragen später unter Grundlagen › «Startfragen».')},true);
 H.start.push(()=>setTimeout(pruefen,800));H.refresh.push(()=>setTimeout(pruefen,0));

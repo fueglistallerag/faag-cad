@@ -73,8 +73,9 @@ let GD=null;// Fanglinien während des Ziehens
 function snap(A,x,y,frei){const S=C.shCur();GD=null;if(!S||frei)return[Math.round(x*2)/2,Math.round(y*2)/2];
  const a=info(A),tol=Math.max(2,8/(C.LPV.s||1));let bx=null,by=null;
  const rect=(vp,i)=>[vp.x-i.r.w/2,vp.y-i.r.h/2,vp.x+i.r.w/2,vp.y+i.r.h/2];
- const tryX=(d,g,pri)=>{if(Math.abs(d)<=tol&&(!bx||Math.abs(d)<Math.abs(bx.d)-1e-6||Math.abs(Math.abs(d)-Math.abs(bx.d))<1e-6&&pri>bx.pri))bx={d,g,pri}};
- const tryY=(d,g,pri)=>{if(Math.abs(d)<=tol&&(!by||Math.abs(d)<Math.abs(by.d)-1e-6||Math.abs(Math.abs(d)-Math.abs(by.d))<1e-6&&pri>by.pri))by={d,g,pri}};
+ // gleiche Modellkoordinate geht vor Rahmen/Mitte: sonst liegen die Wände der Geschosse 1–2 mm daneben
+ const tryX=(d,g,pri)=>{if(Math.abs(d)<=tol&&(!bx||pri>bx.pri||pri===bx.pri&&Math.abs(d)<Math.abs(bx.d)-1e-6))bx={d,g,pri}};
+ const tryY=(d,g,pri)=>{if(Math.abs(d)<=tol&&(!by||pri>by.pri||pri===by.pri&&Math.abs(d)<Math.abs(by.d)-1e-6))by={d,g,pri}};
  for(const B of S.vps){if(B===A)continue;const b=info(B),rb=rect(B,b);
   // Rahmen: linke Kante, Mitte, rechte Kante / Oberkante, Mitte, Unterkante
   const ax=[x-a.r.w/2,x,x+a.r.w/2],bxs=[rb[0],B.x,rb[2]],ay=[y-a.r.h/2,y,y+a.r.h/2],bys=[rb[1],B.y,rb[3]];

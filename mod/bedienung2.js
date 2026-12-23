@@ -363,11 +363,11 @@ H.planPost.push(()=>{try{const s=lockSvg();if(s){const g=document.createElementN
 H.refresh.push(()=>{toolWatch();if(C.sel!=='DACH')DFI=-1;fixCheck()});
 H.toolOpt.push(t=>{
  // Wand: Bezugslinie nur am Cursor (Leertaste) – die Optionen links bleiben kurz (verdecken sonst den Plan)
- if(t==='messen')return '<h4>Messen</h4><p class="sub"><b>Zwei Linien anklicken = Winkel.</b> Zwei Punkte anklicken = Länge, Δx/Δy und Richtung. Über einer Wandecke steht der Winkel. Nur Anzeige – ein bleibendes Winkelmass setzt das Werkzeug «Mass» (zwei Linien anklicken). Esc beendet.</p>';// mod:winkel
+ if(t==='messen')return '<h4>Messen</h4><p class="sub"><b>Zwei Linien anklicken = Winkel.</b> Zwei Punkte anklicken = Länge, Δx/Δy und Richtung. Über einer Wandecke steht der Winkel. Nur Anzeige – ein bleibendes Winkelmass setzt das Werkzeug «Vermassen» daneben (zwei Linien anklicken). Esc beendet.</p>';// mod:winkel
 });
 H.start.push(()=>{touchInit();
  // Messen vorne im Register Zeichnen (auch bei gespeicherter Leiste)
- try{const L=C.leiste;if(L&&L.cfg&&Array.isArray(L.cfg.o)){const i=L.cfg.o.indexOf('t:messen');if(i!==0){if(i>0)L.cfg.o.splice(i,1);L.cfg.o.unshift('t:messen');L.apply()}}}catch(_){}
+ try{const L=C.leiste;if(L&&L.cfg&&Array.isArray(L.cfg.o)){const i=L.cfg.o.indexOf('t:messen');if(i!==0){if(i>0)L.cfg.o.splice(i,1);L.cfg.o.unshift('t:messen');L.apply()}/* mod:innenmass Vermassen direkt daneben, auch in gespeicherten Leisten */const j=L.cfg.o.indexOf('t:mass');if(j!==1){if(j>1)L.cfg.o.splice(j,1);L.cfg.o.splice(1,0,'t:mass');L.apply()}}}catch(_){}
  UNDO0=C.undoS?C.undoS.length:0});
 H.commands.push(s=>{
  const m=s.match(/^bezug(?:slinie)?\s+(links|achse|mitte|rechts)/);if(m){REF=m[1]==='mitte'?'achse':m[1];C.toolOpt();return 'Bezugslinie beim Wandzeichnen: '+REFNAME[REF]+'.'}

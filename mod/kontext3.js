@@ -32,6 +32,7 @@ const ICON={
  of:'M2 3h12M2 11h12M8 5v4M6.5 7.5L8 9l1.5-1.5',
  ar:'M2 5h3v6H2zM6.5 5h3v6h-3zM11 5h3v6h-3z',
  tr:'M2 12h7V3M9 12h5M12 10l2 2-2 2',
+ ab:'M2 14V9a7 7 0 0 1 7-7h5',
  sl:'M1 8h5M10 8h5M8 3v10',
  al:'M2 2v12M5 4h9M5 8h6M5 12h8',
  del:'M3 4h10M6 4V2h4v2M4.5 4l.8 10h5.4l.8-10',
@@ -68,7 +69,7 @@ function barHtml(ids){const k=ids.map(C.kindOf),walls=k.filter(x=>x==='wall').le
   `${B('data-fx="spiegeln"','mm','Spiegeln an der senkrechten Achse durch die Mitte',kz('mirrorpick','MM'))}${B('data-f2fx="spw"','mw','Spiegeln an der waagrechten Achse')}${B('data-f2fx="spa"','ma','Spiegeln: Achse aus zwei Punkten klicken')}<span class="k3c"><label title="Original behalten, gespiegelte Kopie erstellen"><input id="fx_k" type="checkbox"${V.fx_k?' checked':''}>Kopie</label></span></div>`+
   `<div class="k3r"><span class="k3c">${B('data-fx="versatz"','of','Versetzen: Kopie parallel im Abstand – Abstand tippen, dann Seite klicken',kz('offset','OF'),!walls)}${I('fx_d','Abstand cm','cm')}</span>${sep}`+
   `<span class="k3c">${B('data-fx="reihe"','ar','Reihe: Kopien im gleichen Abstand – Anzahl × Abstand, dann Richtung klicken',kz('array','AR'))}${I('fx_n','Anzahl Kopien','×',30)}${I('fx_a','Abstand cm','cm')}</span>${sep}`+
-  `${B('data-fx="stutzen"','tr',walls===2?'Verbinden: beide Wände bis Ecke/T':'Stutzen/Verlängern bis an eine andere Wand (zwei Wände gewählt = Verbinden)',kz('trim','TR'),!walls)}${B('data-fx="teilen"','sl','Teilen: Punkt auf der Wand klicken',kz('split','SL'),walls!==1||ids.length!==1)}${B('data-fx="ausrichten"','al','Ausrichten an der Flucht einer anderen Wand',kz('align','AL'),!walls)}${sep}${B('data-k3="del"','del','Löschen','Entf',0,'rot')}</div>`}
+  `${B('data-fx="stutzen"','tr',walls===2?'Verbinden: beide Wände bis Ecke/T':'Stutzen/Verlängern bis an eine andere Wand (zwei Wände gewählt = Verbinden)',kz('trim','TR'),!walls)}${walls?B('data-fx="runden"','ab','Abrunden: zweite Wand anklicken – Radius 0 = Ecke, Radius tippen = Bogenwand',kz('fillet','AB'),walls>2):''}${B('data-fx="teilen"','sl','Teilen: Punkt auf der Wand klicken',kz('split','SL'),walls!==1||ids.length!==1)}${B('data-fx="ausrichten"','al','Ausrichten an der Flucht einer anderen Wand',kz('align','AL'),!walls)}${sep}${B('data-k3="del"','del','Löschen','Entf',0,'rot')}</div>`}
 function busy(){const m=C.kontext&&(C.kontext.MODE||C.kontext.MENU);return !!(SHIFT||m||C.drag||(C.kuerzelListe&&C.kuerzelListe.modus&&C.kuerzelListe.modus())||DG)}
 function buildBar(){const P=$('#props');const old=document.getElementById('fxbar');if(old)old.remove();
  if(!P||!inPlan()||C.tool!=='sel')return;const ids=selIds().filter(id=>id!=='PK'&&id!=='DACH');if(!ids.length)return;

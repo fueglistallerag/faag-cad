@@ -16,22 +16,26 @@ const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const TD={belag:'platten',rand:'dachrand',/* mod:gelaender nie automatisch ein Geländer (Christian 20.12.2026) */auf:.30,abs:.03,tief:1,gef:1.5};
 const BELAG={platten:'Platten auf Stelzlager (begehbar)',kies:'Kies (nicht begehbar)',gruen:'extensiv begrünt'};
 const RAND={dachrand:'Dachrand (Blende)',gelaender:'Dachrand + Geländer',bruestung:'Brüstung massiv'/* mod:gelaender Geländer = eigene Bauteile (mod/gelaender.js) */};
+const AUSSENR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
 function parts(id){const out=[],M=C.M;
  for(const w of M.walls.filter(w=>w.lv===id&&!w.ab/* Abbruch zählt nicht zum neuen Gebäude (mod:bestand7) */)){const I=C.infC.get(w.id);if(!I)continue;const ex=C.WT[w.type].layers.some(l=>l[0]==='daemm')?2:3;
-  C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}));const n=I.ly.length;
-  for(const o of C.opsOf(w))out.push({p:[C.pt(I,o.t-o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[0]),C.pt(I,o.t+o.w/2,I.d[n]),C.pt(I,o.t-o.w/2,I.d[n])],t:ex,w})}
- for(const r of M.rooms.filter(r=>r.lv===id))out.push({p:r.poly,t:1});
+  C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}),{ganz:true})}// mod:tempo Öffnungen zählen zur Wand: eine neue Tür ändert den Umriss nicht
+ /* Aussenräume (Loggia, Balkon, Terrasse … als Raum angeschrieben) füllen den Umriss nicht: sie werden Terrasse mit Aufbau, Gefälle und Entwässerung (Christian 22.12.2026: «die Loggia habe ich sogar angeschrieben, aber es passiert nichts mit der Bodenfläche») */
+ for(const r of M.rooms.filter(r=>r.lv===id&&!AUSSENR.test(r.name||'')))out.push({p:r.poly,t:1});
  for(const r of (C.zkExt?C.zkExt(id):[]))out.push({p:[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]],t:1});// mod:zargeklick Terrasse gezogen
  out.forEach(o=>o.b=C.bbox(o.p));return out}
 function axis(vals){const a=[...new Set(vals.map(r4))].sort((x,y)=>x-y),u=[];for(const v of a)if(!u.length||v-u[u.length-1]>.003)u.push(v);
  if(!u.length)return u;const o=[u[0]-.3];for(let i=0;i<u.length;i++){if(i){const g=u[i]-u[i-1],n=Math.ceil(g/.1-1e-9);for(let k=1;k<n;k++)o.push(u[i-1]+g*k/n)}o.push(u[i])}o.push(u[u.length-1]+.3);return o}
 const lo_=(a,v)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m]<v)l=m+1;else h=m}return l};
+// mod:tempo wie lo_, aber mit Tabelle je Zentimeter statt Halbierungssuche (wird je Umriss hunderttausende Mal gefragt)
+function suche(a){const n=a.length,x0=a[0],st=.01,m=Math.max(1,Math.ceil((a[n-1]-x0)/st)+1),B=new Int32Array(m);for(let b=0,i=0;b<m;b++){const v=x0+(b-1)*st;while(i<n&&a[i]<v)i++;B[b]=i}
+ return v=>{let b=Math.floor((v-x0)/st);if(!(b>=0))return 0;if(b>=m)b=m-1;let i=B[b];while(i<n&&a[i]<v)i++;return i}}
 const RANK=[0,1,3,2];// 0 leer, 1 Raum, 3 Innenwand, 2 Aussenwand
 let CACHE={sig:null,A:null};
-function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+M.open.length+'|'+M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
+function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+/* mod:tempo ohne Öffnungen, siehe parts() */M.levels.map(l=>l.id+l.z+'/'+l.h+'/'+(l.db||'')).join(',')+'|'+M.stairs.length;let h=0;
  /* nicht linear: eine Summe der Koordinaten bleibt beim Drehen um die Mitte gleich, dann blieb die Aussparung im Gelände am alten, ungedrehten Umriss stehen (Christian 22.12.2026, Loch im Terrain vor dem Haus) */
  const hz=(x,y)=>{const u=Math.round(x*1000),v=Math.round(y*1000);h=(h*31+u*7+v*13+((u*v)%9973))%1e9};
- for(const w of M.walls){hz(w.a[0],w.a[1]);hz(w.b[0],w.b[1]);h=(h+w.type.length+w.lv.length*7+(w.ab?11:0))%1e9}for(const r of M.rooms)for(const q of r.poly)hz(q[0],q[1]);for(const o of M.open)h+=o.t*5+o.w*3;
+ for(const w of M.walls){hz(w.a[0],w.a[1]);hz(w.b[0],w.b[1]);h=(h+w.type.length+w.lv.length*7+(w.ab?11:0))%1e9}for(const r of M.rooms){for(const q of r.poly)hz(q[0],q[1]);if(AUSSENR.test(r.name||''))h=(h+17)%1e9}
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
  return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
@@ -41,17 +45,24 @@ function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints
  const T=[],IN=[];
  for(const ps of P){const t=new Uint8Array(N);
   for(const o of ps){const [x0,y0,x1,y1]=o.b;const i0=Math.max(0,lo_(xs,x0)-1),i1=Math.min(nx-1,lo_(xs,x1)),j0=Math.max(0,lo_(ys,y0)-1),j1=Math.min(ny-1,lo_(ys,y1));
-   for(let j=j0;j<=j1;j++){const y=cy(j);if(y<y0||y>y1)continue;for(let i=i0;i<=i1;i++){const x=cx(i);if(x<x0||x>x1)continue;const k=K(i,j);if(RANK[t[k]]>=RANK[o.t])continue;if(C.inPoly([x,y],o.p))t[k]=o.t}}}
+   // mod:tempo je Zeile die Schnittpunkte der Kanten statt je Zelle C.inPoly (gleiche Regel: innen = ungerade Zahl Kanten rechts davon)
+   const Q=o.p,rk=RANK[o.t],X=[];for(let j=j0;j<=j1;j++){const y=cy(j);if(y<y0||y>y1)continue;X.length=0;for(let a=0,b=Q.length-1;a<Q.length;b=a++){const p=Q[a],q=Q[b];if((p[1]>y)!==(q[1]>y))X.push((q[0]-p[0])*(y-p[1])/(q[1]-p[1])+p[0])}if(!X.length)continue;
+    const xm=Math.max(...X);for(let i=i0;i<=i1;i++){const x=cx(i);if(x<x0||x>x1)continue;if(x>=xm)break;const k=K(i,j);if(RANK[t[k]]>=rk)continue;let c=false;for(let s=0;s<X.length;s++)if(x<X[s])c=!c;if(c)t[k]=o.t}}}
   // von aussen füllen: alles, was nicht erreicht wird, liegt im Umriss
   const out=new Uint8Array(N),st=[];for(let i=0;i<nx;i++)for(const j of [0,ny-1])if(!t[K(i,j)]){out[K(i,j)]=1;st.push(K(i,j))}for(let j=0;j<ny;j++)for(const i of [0,nx-1])if(!t[K(i,j)]&&!out[K(i,j)]){out[K(i,j)]=1;st.push(K(i,j))}
-  while(st.length){const k=st.pop(),i=k%nx,j=(k/nx)|0;for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(a<0||b<0||a>=nx||b>=ny)continue;const q=K(a,b);if(out[q]||t[q])continue;out[q]=1;st.push(q)}}
+  {const geh=q=>{if(!out[q]&&!t[q]){out[q]=1;st.push(q)}};while(st.length){const k=st.pop(),i=k%nx;if(i+1<nx)geh(k+1);if(i>0)geh(k-1);if(k+nx<N)geh(k+nx);if(k>=nx)geh(k-nx)}}
   const inn=new Uint8Array(N);for(let k=0;k<N;k++)inn[k]=out[k]?0:1;T.push(t);IN.push(inn)}
- const A={xs,ys,nx,ny,N,cx,cy,K,T,IN,P,terr:[],at:p=>{const i=lo_(xs,p[0])-1,j=lo_(ys,p[1])-1;return i<0||j<0||i>=nx||j>=ny?-1:K(i,j)},area:k=>(xs[k%nx+1]-xs[k%nx])*(ys[((k/nx)|0)+1]-ys[(k/nx)|0])};
+ const sx=suche(xs),sy=suche(ys),at2=(x,y)=>{const i=sx(x)-1,j=sy(y)-1;return i<0||j<0||i>=nx||j>=ny?-1:j*nx+i};
+ const A={xs,ys,nx,ny,N,cx,cy,K,T,IN,P,terr:[],at:p=>at2(p[0],p[1]),area:k=>(xs[k%nx+1]-xs[k%nx])*(ys[((k/nx)|0)+1]-ys[(k/nx)|0])};
  // Terrassen: Zellen im Geschoss darunter, nicht im Geschoss darüber
  for(let li=0;li<M.levels.length-1;li++){const lo=M.levels[li],hi=M.levels[li+1];if(hi.z<.3)continue;const a=IN[li],b=IN[li+1],tt=new Uint8Array(N);let any=0;for(let k=0;k<N;k++)if(a[k]&&!b[k]){tt[k]=1;any=1}if(!any)continue;
   {// mod:gelaender schmale Streifen zwischen Fassade darüber und Aussenkante (Wand steht auf der Wand) sind keine Terrasse
-   const D4=[[1,0],[-1,0],[0,1],[0,-1]],dist=(c,d,r0,arr,want)=>{for(let r=.01;r<=r0;r+=.02){const k=A.at([c[0]+d[0]*r,c[1]+d[1]*r]);const v=k<0?0:arr[k];if(!!v===want)return r}return 9};
-   const kill=[];for(let k=0;k<N;k++){if(!tt[k])continue;const c=[cx(k%nx),cy((k/nx)|0)];if(D4.some(d=>dist(c,d,.3,a,false)+dist(c,[-d[0],-d[1]],.3,b,true)<=.32))kill.push(k)}for(const k of kill)tt[k]=0}
+   const D4=[[1,0],[-1,0],[0,1],[0,-1]],dist=(x,y,dx,dy,r0,arr,want)=>{for(let r=.01;r<=r0;r+=.02){const k=at2(x+dx*r,y+dy*r);const v=k<0?0:arr[k];if(!!v===want)return r}return 9};
+   // mod:tempo Vorauswahl: Weg bis zur Aussenkante in die eine und bis zur Fassade in die andere Richtung, je Zeile/Spalte einmal abgelaufen
+   const eng=new Uint8Array(N),lauf=(n,m,ix,ko)=>{for(let q=0;q<m;q++){let u=ko[0],v=-1e9;const A1=new Float64Array(n),B1=new Float64Array(n);for(let i=0;i<n;i++){const k=ix(i,q);if(!a[k])u=ko[i+1];if(b[k])v=ko[i+1];A1[i]=ko[i]-u;B1[i]=ko[i]-v}
+     u=ko[n];v=1e9;for(let i=n-1;i>=0;i--){const k=ix(i,q);if(!a[k])u=ko[i];if(b[k])v=ko[i];const w=ko[i+1]-ko[i];if(A1[i]+w+v-ko[i+1]<.36||u-ko[i+1]+w+B1[i]<.36)eng[k]=1}}};
+   lauf(nx,ny,(i,q)=>q*nx+i,xs);lauf(ny,nx,(i,q)=>i*nx+q,ys);
+   const kill=[];for(let k=0;k<N;k++){if(!tt[k]||!eng[k])continue;const x=cx(k%nx),y=cy((k/nx)|0);for(const [dx,dy] of D4){const da=dist(x,y,dx,dy,.3,a,false);if(da>.32)continue;if(da+dist(x,y,-dx,-dy,.3,b,true)<=.32){kill.push(k);break}}}for(const k of kill)tt[k]=0}
   const seen=new Uint8Array(N);let ci=0;
   for(let k0=0;k0<N;k0++){if(!tt[k0]||seen[k0])continue;const cells=[],st=[k0];seen[k0]=1;while(st.length){const k=st.pop();cells.push(k);const i=k%nx,j=(k/nx)|0;for(const [p,q] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(p<0||q<0||p>=nx||q>=ny)continue;const kk=K(p,q);if(tt[kk]&&!seen[kk]){seen[kk]=1;st.push(kk)}}}
    let ar=0,bx=[1e9,1e9,-1e9,-1e9];for(const k of cells){ar+=A.area(k);const i=k%nx,j=(k/nx)|0;bx=[Math.min(bx[0],xs[i]),Math.min(bx[1],ys[j]),Math.max(bx[2],xs[i+1]),Math.max(bx[3],ys[j+1])]}
@@ -59,16 +70,16 @@ function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints
    const set=new Uint8Array(N);cells.forEach(k=>set[k]=1);const tl=T[li];
    // Dachrand = Aussenwand-Zellen, die vom äusseren Rand her zusammenhängen (eine Aussenwand mitten in der Terrasse liegt unter der Decke)
    const deck=new Uint8Array(N),par=new Uint8Array(N),inL=IN[li],st2=[];let ad=0;
-   const outAt=q=>{const k=A.at(q);return k<0||!inL[k]},D8=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
-   const upAt=q=>{const k=A.at(q);return k>=0&&!!IN[li+1][k]};// mod:gelaender Dachrand nie entlang der Fassade darüber (Wand steht auf der Kante)
+   const outAt=(x,y)=>{const k=at2(x,y);return k<0||!inL[k]},D8=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707]];
+   const upAt=(x,y)=>{const k=at2(x,y);return k>=0&&!!IN[li+1][k]};// mod:gelaender Dachrand nie entlang der Fassade darüber (Wand steht auf der Kante)
    // mod:terrasse3 Brüstung = Wandband am Aussenrand: je Achsrichtung nach aussen durch Wand ins Freie, nach innen nach höchstens Wanddicke auf die Fläche.
    // Diagonalen zählen nicht mehr (sonst hörte die Brüstung 40 cm vor der Fassade darüber auf), Wandstummel unter der Terrasse sind kein «Nocken» mehr.
-   const D4=[[1,0],[-1,0],[0,1],[0,-1]],wallAt=q=>{const k=A.at(q);return k>=0&&tl[k]>=2};
-   const goOut=(c,d)=>{for(let r=.02;r<=.6;r+=.02){const q=add(c,mul(d,r));if(outAt(q))return r;if(!wallAt(q))return 9}return 9},goIn=(c,d)=>{for(let r=.02;r<=.8;r+=.02){const q=add(c,mul(d,r));if(outAt(q)||!wallAt(q))return r}return 9};
-   for(const k of cells){if(tl[k]!==2)continue;const c=[A.cx(k%nx),A.cy((k/nx)|0)];
-    const band=(q,d)=>{if(!wallAt(q))return 9;const ro=goOut(q,d);return ro>.6?9:ro+goIn(q,mul(d,-1))};
-    if(D4.some(d=>{const ro=goOut(c,d);if(ro>.6)return false;const pp=[-d[1],d[0]];let bd=band(c,d);for(const s of [.3,.6,-.3,-.6])bd=Math.min(bd,band(add(c,mul(pp,s)),d));if(bd>.8||ro>bd+.03)return false;
-     for(let r=.05;r<=.55;r+=.05)if(upAt(add(c,mul(d,-r))))return false;return true}))par[k]=1}
+   const D4=[[1,0],[-1,0],[0,1],[0,-1]],wallAt=(x,y)=>{const k=at2(x,y);return k>=0&&tl[k]>=2};
+   const goOut=(x,y,dx,dy)=>{for(let r=.02;r<=.6;r+=.02){const p=x+dx*r,q=y+dy*r;if(outAt(p,q))return r;if(!wallAt(p,q))return 9}return 9},goIn=(x,y,dx,dy)=>{for(let r=.02;r<=.8;r+=.02){const p=x+dx*r,q=y+dy*r;if(outAt(p,q)||!wallAt(p,q))return r}return 9};
+   for(const k of cells){if(tl[k]!==2)continue;const x=cx(k%nx),y=cy((k/nx)|0);
+    const band=(p,q,dx,dy)=>{if(!wallAt(p,q))return 9;const ro=goOut(p,q,dx,dy);return ro>.6?9:ro+goIn(p,q,-dx,-dy)};
+    if(D4.some(([dx,dy])=>{const ro=goOut(x,y,dx,dy);if(ro>.6)return false;let bd=band(x,y,dx,dy);for(const s of [.3,.6,-.3,-.6])bd=Math.min(bd,band(x-dy*s,y+dx*s,dx,dy));if(bd>.8||ro>bd+.03)return false;
+     for(let r=.05;r<=.55;r+=.05)if(upAt(x-dx*r,y-dy*r))return false;return true}))par[k]=1}
    for(const k of cells)if(!par[k]){deck[k]=1;ad+=A.area(k)}
    if(ad<.8)continue;
    A.terr.push(mkTerr(A,{lo,hi,li,ci:ci++,cells,set,deck,par,area:ad,bx}))}}
@@ -167,9 +178,9 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
   else{const step=t.s.belag==='kies'?.25:.4;let d='';const r=Math.max(.6,C.T(.25));for(let x=bx[0]+step/2;x<bx[2];x+=step)for(let y=bx[1]+step/2;y<bx[3];y+=step){const q=W2S([x+((Math.round(y/step)%2)?step/2:0),y]);d+=`M${(q[0]-r).toFixed(1)} ${q[1].toFixed(1)}h${(2*r).toFixed(1)}`}o+=`<path d="${d}" stroke="${t.s.belag==='gruen'?'#5d8a3c':'#888'}" stroke-width="${(r*1.4).toFixed(1)}" stroke-linecap="round"/>`}
   o+='</g>';
   // Trefferfläche
-  o+=`<g data-id="${id}" data-terr="${lv}">${DQ.map(r=>`<polygon points="${PS(r)}" fill="${isS?'#0a84ff14':'transparent'}"/>`).join('')}</g>`;
+  o+=`<g data-id="${id}" data-terr="${lv}"><path d="${DQ.map(q=>'M'+PS(q).replace(/ /g,'L')+'Z').join('')}" fill-rule="evenodd" fill="${isS?'#0a84ff14':'transparent'}"/></g>`;
   // Brüstung / Dachrand: Ansicht (unter der Schnitthöhe)
-  const t5b=C.tuer5&&C.tuer5.bruPlan?C.tuer5.bruPlan(t,col):null;/* mod:tuer5 Brüstung genau aus den Aussenwänden, geschlossen, mit Aufbau */if(t5b)o+='<g pointer-events="none">'+t5b;else o+=`<g pointer-events="none">${GP&&GP.par.length?GP.par.map(r=>`<polygon points="${PS(r)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}"/>`).join('')+'<path d="':t.parR.map(r=>`<polygon points="${PS(rectPts(r))}" fill="#fff"/>`).join('')+'<path d="'+segPath(bnd(ana(),k=>t.par[k]))}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}" fill="none"/>`;
+  const t5b=C.tuer5&&C.tuer5.bruPlan?C.tuer5.bruPlan(t,col):null;/* mod:tuer5 Brüstung genau aus den Aussenwänden, geschlossen, mit Aufbau */if(t5b)o+='<g pointer-events="none">'+t5b;else o+=`<g pointer-events="none">${GP&&GP.par.length?`<path d="${GP.par.map(r=>'M'+PS(r).replace(/ /g,'L')+'Z').join('')}" fill="#fff" fill-rule="evenodd" data-terrpar="${lv}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}"/>`/* mod:tempo Ring mit Loch: sonst deckt eine rundum laufende Terrasse die Attika zu */+'<path d="':t.parR.map(r=>`<polygon points="${PS(rectPts(r))}" fill="#fff"/>`).join('')+'<path d="'+segPath(bnd(ana(),k=>t.par[k]))}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}" fill="none"/>`;
   if(false){// mod:gelaender Geländer zeichnet mod/gelaender.js (eines je Kante)
    let d='';for(const r of t.parR){const w=r[2]-r[0],h=r[3]-r[1];if(Math.max(w,h)<.4)continue;const a=w>=h?[r[0],(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]],b=w>=h?[r[2],(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[3]];const A2=W2S(a),B2=W2S(b);d+=`M${A2[0].toFixed(1)} ${A2[1].toFixed(1)}L${B2[0].toFixed(1)} ${B2[1].toFixed(1)}`}
    o+=`<path d="${d}" stroke="${col}" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3).toFixed(1)} ${C.T(1).toFixed(1)}" fill="none"/>`}
@@ -187,9 +198,15 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
   // Beschriftung: Name, Fläche, Kote
   {let big=t.deckR[0];for(const r of t.deckR)if((r[2]-r[0])*(r[3]-r[1])>(big[2]-big[0])*(big[3]-big[1]))big=r;let c=[(big[0]+big[2])/2,(big[1]+big[3])/2];
    if(t.arrowLine){const [a,b]=t.arrowLine,u=sub(b,a),L=len(u),v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(c,a),v))),q=add(a,mul(v,s));if(len(sub(c,q))<.9){const n=[-v[1],v[0]],sg=dot(sub(c,q),n)>=0?1:-1,c2=add(q,mul(n,sg*1.0));c=[Math.max(big[0]+.6,Math.min(big[2]-.6,c2[0])),Math.max(big[1]+.4,Math.min(big[3]-.4,c2[1]))]}}
-   t.lblC=c;// mod:zargeklick
-   const nm=esc((C.zkName&&C.zkName(t))||(t.s.belag==='platten'?'Terrasse':t.s.belag==='kies'?'Flachdach Kies':'Flachdach begrünt'))/* mod:zargeklick Name eintippbar, Loggia/Balkon */,fs=C.T(3.2),f2=C.T(2.2),q=W2S(c);
-   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700" data-tx="tn:${id}:${t.ci}">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(C.okBelag?C.okBelag(t,c):t.ok)/* mod:beschr7 OK Belag an der Stelle des Stempels (mit Gefälle) */}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text></g>`}}
+   /* als Raum angeschrieben (Loggia …): der Raumstempel nennt sie, kein zweiter Stempel darüber */
+   t.lblC=c;// mod:zargeklick (Stempel ggf. unten verschoben)
+   if(C.M.rooms.some(r=>r.lv===lv&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2&&(()=>{const k=A.at(C.centroid?C.centroid(r.poly):r.poly[0]);return k>=0&&!!t.set[k]})()));else{
+   const nm=esc((C.zkName&&C.zkName(t))||(t.s.belag==='platten'?'Terrasse':t.s.belag==='kies'?'Flachdach Kies':'Flachdach begrünt'))/* mod:zargeklick Name eintippbar, Loggia/Balkon */,fs=C.T(3.2),f2=C.T(2.2);
+   // mod:masse3 Stempel weicht den Massketten aus; reicht der Platz nicht, ohne die Zeile Belag/Rand
+   const zB=String((BELAG[t.s.belag]||'')+' · '+(RAND[t.s.rand]||'')).length*Math.max(6,f2*.85)*.26,zF=26*Math.max(7,f2)*.26,zN=nm.length*Math.max(8,fs)*.3,zH=(Math.max(8,fs)+Math.max(7,f2)*1.6)/2;let kurz=false;
+   if(C.masse3&&C.masse3.frei){let q=C.masse3.frei(lv,t,c,Math.max(zN,zB,zF),zH+Math.max(6,f2)*.7,1);if(!q){q=C.masse3.frei(lv,t,c,Math.max(zN,zF),zH);kurz=!!q}if(q)c=q}
+   t.lblC=c;const q=W2S(c);// mod:zargeklick
+   o+=`<g pointer-events="none" font-family="${C.FONT}" fill="${col}" text-anchor="middle"><text x="${q[0].toFixed(1)}" y="${(q[1]-f2*.3).toFixed(1)}" font-size="${Math.max(8,fs).toFixed(1)}" font-weight="700" data-tx="tn:${id}:${t.ci}">${nm}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+f2*1.2).toFixed(1)}" font-size="${Math.max(7,f2).toFixed(1)}">BF ${fm(t.area)} m²  ·  OK ${C.kote(C.okBelag?C.okBelag(t,c):t.ok)/* mod:beschr7 OK Belag an der Stelle des Stempels (mit Gefälle) */}</text>${kurz?'':`<text x="${q[0].toFixed(1)}" y="${(q[1]+f2*2.5).toFixed(1)}" font-size="${Math.max(6,f2*.85).toFixed(1)}" fill="#555">${esc(BELAG[t.s.belag]||'')} · ${esc(RAND[t.s.rand]||'')}</text>`}</g>`}}}
  return o}
 function pipePlan(lv){const L=C.lvOf(lv);if(!L)return'';let o='';
  for(const {e,g} of pipes()){if(g.zTop<L.z+.05||g.zBot>L.z+L.h-.05)continue;const isS=C.sel===e.id||C.hl.has(e.id),col=isS?'#0a84ff':'#111',q=W2S(g.p),r=Math.max(1.5,.05*C.pv.s),n=g.n||[0,-1];
@@ -219,15 +236,20 @@ function cyl(arr,ids,id,a,b,r,seg=12){const V=(p)=>C.T3(p[0],p[1],p[2]),A=V(a),B
  for(let i=0;i<seg;i++){const j=(i+1)%seg;tri(ra[i],ra[j],rb[j]);tri(ra[i],rb[j],rb[i]);tri(A,ra[j],ra[i]);tri(B,rb[i],rb[j])}}
 const box=(arr,ids,id,r,z0,z1)=>C.prism(arr,ids,id,rectPts(r),z0,z1);
 // polygon-clipping (lokal, wie mod/raum5.js): genaue Flächen statt Zellraster für Bodenplatte und Decken
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;if(PC&&C.M&&C.buildView&&C.viewMode==='d3')C.buildView()}catch(e){PC=null}})();
-const ringOf=P=>{const q=P.map(p=>[p[0],p[1]]);return[q.concat([q[0]])]};
+let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;if(PC&&C.M){const A=C.huelle&&C.huelle.ana();if(A)for(const t of A.terr){delete t._gp;delete t._ex}if(C.viewMode==='d3'){if(C.buildView)C.buildView()}else if(A&&A.terr.length&&C.renderPlan)C.renderPlan()}/* mod:tempo vor dem Laden gerechnete Ränder verwerfen */}catch(e){PC=null}})();
+let RN=0;// Raster der Eingabe (1/m), 0 = ungerundet
+const ringOf=P=>{const q=RN?P.map(p=>[Math.round(p[0]*RN)/RN,Math.round(p[1]*RN)/RN]):P.map(p=>[p[0],p[1]]);return[q.concat([q[0]])]};
+// mod:tempo polygon-clipping bricht an gedrehten Häusern an fast deckungsgleichen Kanten ab («Unable to complete output ring»). Dann dieselbe Rechnung auf 0.001 … 0.1 mm gerundet, statt auf das gezackte Zellraster zurückzufallen.
+function robust(fn){let err;for(const r of [0,1e6,1e5,1e4]){RN=r;try{const v=fn();RN=0;return v}catch(e){err=e}}RN=0;throw err}
+// Ringe (aussen im Gegenuhrzeigersinn, Löcher im Uhrzeigersinn) zu Flächen [aussen, löcher…]
+function mitLoch(Rs){const o=Rs.filter(R=>C.polyArea(R)>0).map(R=>[R]);for(const h of Rs){if(C.polyArea(h)>=0)continue;let b=null,ba=1e18;for(const P of o){const a=C.polyArea(P[0]);if(a<ba&&a>-C.polyArea(h)&&h.some(q=>C.inPoly(q,P[0]))){b=P;ba=a}}if(b)b.push(h)}return o}
 // Umriss des Geschosses (Wände, Räume; Innenhöfe gefüllt) minus Wände; Decke zusätzlich minus Terrassen und Treppenlöcher. [[aussen, löcher…], …]
-function exakt(A,i,H){if(!PC)return null;try{const ps=A.P[i].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;
+function exakt(A,i,H){if(!PC)return null;try{return robust(()=>{const ps=A.P[i].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;
   const all=PC.union(...ps.map(o=>[ringOf(o.p)])),outl=all.map(P=>[P[0]]),wl=ps.filter(o=>o.t>=2);let bp=wl.length?PC.difference(outl,...wl.map(o=>[ringOf(o.p)])):outl;
   const cut=[];for(const x of A.terr.filter(x=>x.li===i)){const GP=C.gelP?C.gelP(x):null;const qs=GP&&GP.deck&&GP.deck.length?GP.deck.concat(GP.par||[]):x.deckR.concat(x.parR).map(rectPts);for(const q of qs)if(q.length>=3&&Math.abs(C.polyArea(q))>1e-6)cut.push([ringOf(q)])}
   for(const r of H)if(r&&r.length===4&&typeof r[0]==='number')cut.push([ringOf(rectPts(r))]);
   const dk=cut.length?PC.difference(bp,...cut):bp;
-  const cl=mp=>mp.map(P=>P.map(R=>R.slice(0,-1))).filter(P=>P[0].length>=3&&Math.abs(C.polyArea(P[0]))>1e-4);return{bp:cl(bp),dk:cl(dk)}}catch(e){console.warn('huelle exakt',e);return null}}
+  const cl=mp=>mp.map(P=>P.map(R=>R.slice(0,-1))).filter(P=>P[0].length>=3&&Math.abs(C.polyArea(P[0]))>1e-4);return{bp:cl(bp),dk:cl(dk)}})}catch(e){console.warn('huelle exakt',e);return null}}
 // Prisma mit Löchern: P = [aussen, löcher…]
 function prismH(arr,ids,id,P,z0,z1){const T3=C.T3,tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};
  const O=P[0].slice();if(C.polyArea(O)<0)O.reverse();const Hs=P.slice(1).map(h=>{const q=h.slice();if(C.polyArea(q)>0)q.reverse();return q});
@@ -251,7 +273,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
   if(!('nue0' in t))t.nue0=t.nue;t.nue=(C.zkNue&&C.zkNue(t))||t.nue0;// mod:zargeklick
   const sb=b(isS?'sel':'slab'),tb=b(isS?'sel':t.s.belag==='platten'?'tile':t.s.belag),pb=b(isS?'sel':'putz'),fb=b('blech'),gb=b('frame');
   const GP=C.gelP?C.gelP(t):null;/* mod:gelaender genaue Ränder */
-  if(GP&&GP.deck.length){for(const q of GP.deck){if(C.polyArea(q)<=0)continue;if(C.gef6&&C.gef6.deck3(t,q,sb,tb,id))continue;/* mod:gefaelle6 */C.prism(sb.a,sb.ids,id,q,t.zu,t.ok-.04);C.prism(tb.a,tb.ids,id,q,t.ok-.04,t.ok)}for(const q of GP.par){if(C.polyArea(q)<=0)continue;C.prism(pb.a,pb.ids,id,q,t.zOG-.02,t.zp)}for(const q of GP.parX){if(C.polyArea(q)<=0)continue;C.prism(fb.a,fb.ids,id,q,t.zp,t.zp+.025)}}else{
+  if(GP&&GP.deck.length){const pr=(b,P,z0,z1)=>P.length>1?prismH(b.a,b.ids,id,P,z0,z1):C.prism(b.a,b.ids,id,P[0],z0,z1);/* mod:tempo Löcher (Attika mitten in der Terrasse) bleiben offen */for(const P of mitLoch(GP.deck)){if(C.gef6&&C.gef6.deck3(t,P[0],sb,tb,id,P,prismH))continue;/* mod:gefaelle6 */pr(sb,P,t.zu,t.ok-.04);pr(tb,P,t.ok-.04,t.ok)}for(const P of mitLoch(GP.par))pr(pb,P,t.zOG-.02,t.zp);for(const P of mitLoch(GP.parX))pr(fb,P,t.zp,t.zp+.025)}else{
   for(const r of t.deckR){if(C.gef6&&C.gef6.deck3(t,rectPts(r),sb,tb,id))continue;/* mod:gefaelle6 */box(sb.a,sb.ids,id,r,t.zu,t.ok-.04);box(tb.a,tb.ids,id,r,t.ok-.04,t.ok)}
   for(const r of t.parR){box(pb.a,pb.ids,id,r,t.zOG-.02,t.zp);box(fb.a,fb.ids,id,[r[0]-.02,r[1]-.02,r[2]+.02,r[3]+.02],t.zp,t.zp+.025)}}
   if(false)for(const r of t.parR){/* mod:gelaender */const w=r[2]-r[0],h=r[3]-r[1];if(Math.max(w,h)<.4)continue;const X=w>=h,a=X?[r[0]+.05,(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]+.05],e=X?[r[2]-.05,(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[3]-.05],L=len(sub(e,a)),n=Math.max(1,Math.ceil(L/1.4));
@@ -302,10 +324,28 @@ function layersOf(t){const L=AUF[t.s.belag]||AUF.platten,fix=L.reduce((s,l)=>s+l
 function bandP(pts,r){const L=[],R=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
   let nx=-dz,nz=dx,k=1;if(i>0&&i<pts.length-1){const p=pts[i-1],q=pts[i];let ex=q[0]-p[0],ez=q[1]-p[1];const le=Math.hypot(ex,ez)||1;const cs=(-ez/le)*nx+(ex/le)*nz;k=1/Math.max(.35,cs)}
   L.push([pts[i][0]+nx*r*k,pts[i][1]+nz*r*k]);R.push([pts[i][0]-nx*r*k,pts[i][1]-nz*r*k])}return L.concat(R.reverse())}
+// Schnittlinie durch eine Fläche [aussen, löcher…]: geschnittene Abschnitte entlang u
+function ivMit(P,U,Dp){const us=[];for(const R of P)for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],da=Dp(a),db=Dp(b);if((da<=0)!==(db<=0))us.push(U(add(a,mul(sub(b,a),da/(da-db)))))}
+ us.sort((a,b)=>a-b);const o=[];for(let i=0;i+1<us.length;i+=2)if(us[i+1]-us[i]>1e-4)o.push([us[i],us[i+1]]);return o}
+// Terrasse in Schnitt und Fassade aus den echten Flächen statt aus Zellen (Christian 22.12.2026: «jede Linie exakt … nie gezackt»; am schrägen Haus stand sonst je Zelle ein kurzer Strich im Terrassenrand)
+function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLoch(GP.par),bl=mitLoch(GP.parX);
+ if(E.cut){for(const P of mitLoch(GP.deck))for(const v of ivMit(P,U,Dp)){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
+  const pv=par.flatMap(P=>ivMit(P,U,Dp));
+  // Brüstung je Schicht der Wand darunter, auf Gehrung wie die Wand selbst
+  if(pv.length){const W=[];for(const w of C.M.walls)if(w.lv===t.lo.id&&C.infC.get(w.id))C.wallPieces(w,(i,p,m)=>{const iv=ivCut(p);if(iv)W.push([iv,m.l[0]])},{ganz:true});
+   for(const v of pv){let n=0;for(const [iv,mat] of W){const a=Math.max(v[0],iv[0]),b=Math.min(v[1],iv[1]);if(b-a>1e-4){cuts.push({u0:a,u1:b,z0,z1:t.zp,mat});n++}}if(!n)cuts.push({u0:v[0],u1:v[1],z0,z1:t.zp,mat:'beton'})}}
+  for(const P of bl)for(const v of ivMit(P,U,Dp))cuts.push({u0:v[0],u1:v[1],z0:t.zp,z1:t.zp+.025,mat:'frame'})}
+ // Ansicht: jede ganze Kante, deren Aussenseite zum Betrachter schaut (im Schnitt nur hinter der Schnittebene)
+ const kanten=(Ps,f)=>{for(const P of Ps)for(const R of P)for(let i=0;i<R.length;i++){let a=R[i],b=R[(i+1)%R.length],da=Dp(a),db=Dp(b);const u=sub(b,a);if(dot([u[1],-u[0]],E.v)>=-1e-6*len(u))continue;
+  if(E.cut){if(da<=0&&db<=0)continue;const m=add(a,mul(u,da/((da-db)||1)));if(da<0){a=m;da=0}else if(db<0){b=m;db=0}}
+  const ua=U(a),ub=U(b),u0=Math.min(ua,ub),u1=Math.max(ua,ub);if(u1-u0>=.005)f(u0,u1,Math.min(da,db))}};
+ kanten(par,(u0,u1,d)=>items.push({t:'f',d:d-.001,u0,u1,z0,z1:t.zp}));
+ kanten(bl,(u0,u1,d)=>items.push({t:'p',d:d-.004,pts:[[u0,t.zp],[u1,t.zp],[u1,t.zp+.025],[u0,t.zp+.025]],u0,u1,fill:'#fff'}))}
 function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=C.M;
  const merge=ivs=>{ivs.sort((a,b)=>a[0]-b[0]);const o=[];for(const v of ivs){const l=o[o.length-1];if(l&&v[0]<=l[1]+.002)l[1]=Math.max(l[1],v[1]);else o.push([...v])}return o};
  const crosses=q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0};
- for(const t of A.terr){const dq=t.deckR.map(rectPts),pq=t.parR.map(rectPts);
+ for(const t of A.terr){const GP=C.gelP?C.gelP(t):null;if(GP&&GP.deck.length){elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut});continue}
+  const dq=t.deckR.map(rectPts),pq=t.parR.map(rectPts);
   if(E.cut){const dv=merge(dq.filter(crosses).map(ivCut).filter(Boolean));
    for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;/* mod:gefaelle6 Oberfläche im Gefälle */for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
    for(const q of pq.filter(crosses)){const v=ivCut(q);if(!v)continue;
@@ -370,10 +410,16 @@ C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr
 C.HOOKS.refresh.unshift(()=>{if(frSync())C.refresh()});// vor dem Verlauf (mod/team.js): Terrasse/Fallrohre gehören zum selben Schritt
 C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
 // Terrasse genau (Christian 22.12.2026 «nicht abgezackt»): Fläche = Umriss unten − Umriss oben; Belag = Fläche − Wände unten, Brüstung = Fläche ∩ Wände unten.
-// Nur die Teile, die Zellen dieser Terrasse enthalten. Rückgabe Ringe ohne Schlusspunkt, null ohne polygon-clipping.
-function terrEx(t){const A=ana();if(!PC||!A)return null;try{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;return{out:PC.union(...ps.map(o=>[ringOf(o.p)])).map(P=>[P[0]]),wl:ps.filter(o=>o.t>=2).map(o=>[ringOf(o.p)])}};
+// Nur die Teile, die Zellen dieser Terrasse enthalten. Rückgabe Ringe ohne Schlusspunkt (aussen im Gegenuhrzeigersinn, Löcher im Uhrzeigersinn), null ohne polygon-clipping.
+function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)return t._ex;
+  // mod:tempo nur Aussenwände am Rand sind Brüstung (gleiche Regel wie im Zellraster t.par); Innenwände des Geschosses darunter liegen unter dem Belag
+  const amRand=p=>{const b=C.bbox(p);let n=0,m=0;for(const k of t.cells){const x=A.cx(k%A.nx),y=A.cy((k/A.nx)|0);if(x<b[0]||x>b[2]||y<b[1]||y>b[3]||!C.inPoly([x,y],p))continue;n++;if(t.par[k])m++}return m>0&&m>=n*.5};
+  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;return{out:PC.union(...ps.map(o=>[ringOf(o.p)])).map(P=>[P[0]]),wl:li===t.li?ps.filter(o=>o.t===2&&amRand(o.p)).map(o=>[ringOf(o.p)]):[],aw:ps.filter(o=>o.t===2).map(o=>[ringOf(o.p)])}};
   const L=pl(t.li),U=pl(t.li+1);if(!L||!U)return null;let set=PC.difference(L.out,U.out);
   const cc=t.cells.map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]),inR=(q,R)=>C.inPoly(q,R.slice(0,-1));set=set.filter(P=>cc.some(q=>inR(q,P[0])&&!P.slice(1).some(h=>inR(q,h))));if(!set.length)return null;
-  const W=L.wl.length?PC.union(...L.wl):[],deck=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];
-  const cl=mp=>mp.map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);return{set:cl(set),deck:cl(deck),par:cl(par),up:cl(U.out)}}catch(e){console.warn('huelle terrEx',e);return null}}
-C.huelle={terrEx,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
+  const W=L.wl.length?PC.union(...L.wl):[],roh=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];
+  // Stücke, die nur aus Aussenwand bestehen (schmaler Keil vor der Fassade darüber), sind Mauerkrone und keine Terrassenfläche
+  const flP=P=>P.reduce((s,R,i)=>s+(i?-1:1)*Math.abs(C.polyArea(R.slice(0,-1))),0),nurWand=P=>L.aw.length>0&&PC.difference([P],...L.aw).reduce((s,Q)=>s+flP(Q),0)<.01;
+  const deck=roh.filter(P=>{if(!nurWand(P))return true;par.push(P);return false});
+  const cl=mp=>mp.flatMap(P=>P.map((R,i)=>{const q=R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deck),par:cl(par),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
+C.huelle={deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};

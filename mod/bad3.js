@@ -46,7 +46,7 @@ function appsAt(F){const o=[];for(const s of symbs(F.w.lv)){if(!APP(s))continue;
 // Seite der Wand mit Apparaten (sonst Seite des Klicks)
 function sideFor(w,p){let best=null;for(const s of [1,-1]){const F=face(w,s),A=appsAt(F);if(A.length&&(!best||A.length>best.n))best={s,n:A.length}}
  if(best)return best.s;const I=winfo(w);return p&&dot(sub(p,I.a),I.n)<0?-1:1}
-function vorwandAn(w,p,d){d=d||VWD;const s=sideFor(w,p),F=face(w,s),A=appsAt(F),cs=cuts(F);
+function vorwandAn(w,p,d,sF){d=d||VWD;const s=sF||sideFor(w,p),F=face(w,s),A=appsAt(F),cs=cuts(F);
  const tlo=Math.max(-.5,...cs.filter(t=>t<=.3)),thi=Math.min(F.L+.5,...cs.filter(t=>t>=F.L-.3));
  let ta=tlo,tb=thi;
  if(A.length){const a0=Math.min(...A.map(a=>a.t0)),a1=Math.max(...A.map(a=>a.t1));ta=a0-.05;tb=a1+.05;// 5 cm Rand (Plattenstoss)

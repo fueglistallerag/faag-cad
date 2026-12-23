@@ -140,7 +140,7 @@ function mk(wall,art,o={}){const w=C.M.walls.find(x=>x.id===wall);const A=ART[ar
  return Object.assign({id:C.nid('VH'),lv:w?w.lv:C.M.cur,wall,art,nlv:1},JSON.parse(JSON.stringify(A.d)),o)}
 function setArt(V,art){const A=ART[art];if(!A)return;V.art=art;Object.assign(V,JSON.parse(JSON.stringify(A.d)));}
 function isOuter(w){return C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm')}
-function create(wall,art,o){const V=mk(wall,art,o);C.M.vorh.push(V);C.commit();C.select(V.id);const w=C.M.walls.find(x=>x.id===wall);
+function create(wall,art,o){const V=mk(wall,art,o);C.M.vorh.push(V);C.commitSel(V.id);const w=C.M.walls.find(x=>x.id===wall);
  C.say((ART[art]||ART.pr).name+' vor Wand '+wall+(w&&!isOuter(w)?' (keine Dämmung – ist das eine Aussenwand?)':'')+': '+lab(V)+'. Rechts oder Rechtsklick › «Art und Raster …» ändert.');return V}
 
 /* ---------- Fenster «Vorhangfassade» (Dialog) ---------- */
@@ -168,7 +168,7 @@ function openDlg(st,x,y){DLG=st;let d=$('#vhDlg');if(!d){d=document.createElemen
   d.addEventListener('click',e=>{const b=e.target.closest('[data-vha],[data-vhb]');if(!b||!DLG)return;
    if(b.dataset.vha){setArt(DLG.D,b.dataset.vha);drawDlg();return}
    const a=b.dataset.vhb;if(a==='x'){closeDlg();return}
-   if(a==='ok'){const D=DLG.D;if(DLG.mode==='neu'){closeDlg();create(D.wall,D.art,D)}else{const V=C.findAny(DLG.id);if(V){Object.assign(V,D,{id:V.id});C.commit();C.select(V.id);C.say('Vorhangfassade: '+(ART[V.art]||ART.pr).name+', '+lab(V)+'.')}closeDlg()}}});
+   if(a==='ok'){const D=DLG.D;if(DLG.mode==='neu'){closeDlg();create(D.wall,D.art,D)}else{const V=C.findAny(DLG.id);if(V){Object.assign(V,D,{id:V.id});C.commitSel(V.id);C.say('Vorhangfassade: '+(ART[V.art]||ART.pr).name+', '+lab(V)+'.')}closeDlg()}}});
   d.addEventListener('change',e=>{const t=e.target;if(!t.dataset.vhd||!DLG)return;setField(DLG.D,t.dataset.vhd,t.value);drawDlg()})}
  drawDlg();const W=window.innerWidth,Hh=window.innerHeight,r=d.getBoundingClientRect();d.style.left=Math.max(6,Math.min(x,W-r.width-8))+'px';d.style.top=Math.max(6,Math.min(y,Hh-r.height-8))+'px'}
 function drawDlg(){const d=$('#vhDlg');if(!d||!DLG)return;const D=DLG.D;

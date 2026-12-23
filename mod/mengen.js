@@ -191,7 +191,7 @@ function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,tex
    if(plat>1e-6){const f=plf(r);put('282.4','Wandbelag Platten '+(pa?Math.round(f.fb*100)+'×'+Math.round(f.fh*100):'(raumhoch)'),ort,plat,'m²',[r.id],lv.id)}
    if(kw[1])put(kw[1],'Wand '+wn,ort,rest,'m²',[r.id],lv.id)}
   if(kd[1])put(kd[1],'Decke '+o.d,ort,A,'m²',[r.id],lv.id)}
- for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=lv.h-DB,A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
+ for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
   put(core?(core[0]==='beton'?'211.5':'211.6'):'271.1','Wand '+T.kurz+' – '+T.name,lv.id,A,'m²',[w.id],lv.id)}
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;const nm=Math.round(o.w*100)+'/'+Math.round(o.h*100);
   if(o.kind==='fenster')put('221.0','Fenster '+nm+(o.mat?' '+o.mat:''),w.lv,1,'Stk',[o.id],w.lv);else if(isAW(w.type))put('221.6','Aussentür '+nm,w.lv,1,'Stk',[o.id],w.lv);else put('273.0','Innentür '+nm,w.lv,1,'Stk',[o.id],w.lv)}

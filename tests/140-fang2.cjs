@@ -83,12 +83,13 @@ try{
  await p.click('[data-fx="dreh"] >> visible=true');await p.waitForTimeout(200);
  ok(await ev(()=>/Maus bewegen/.test(document.body.innerText)),'Knopf Drehen: Drehen mit der Maus läuft, nichts sofort gedreht');
  ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-123)<1e-3},wid),'vor der Mausbewegung unverändert (123°)');
- {const c=ms;await p.mouse.move(c[0]+80,c[1],{steps:2});for(const g of [10,20,33,41]){const r=g*Math.PI/180;await p.mouse.move(c[0]+80*Math.cos(r),c[1]-80*Math.sin(r),{steps:2})}await p.waitForTimeout(150);
-  const an=await ev(id=>{const w=CAD.findAny(id);return Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI-123},wid);ok(an!=null&&Math.abs(an)>5&&Math.abs(an)<60,'dreht mit der Maus mit ('+an+'°)');
-  
+ // Mitte neu bestimmen (die Wand ist nach dem Schliessen länger); gemessen wird die Drehung zwischen zwei Mausstellungen, der Bezug ist die erste
+ {const c=await S(await ev(id=>{const w=CAD.findAny(id);return[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]},wid)),auf=async g=>{const r=g*Math.PI/180;await p.mouse.move(c[0]+80*Math.cos(r),c[1]-80*Math.sin(r),{steps:2});await p.waitForTimeout(120);return ev(id=>{const w=CAD.findAny(id);return Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI},wid)};
+  await auf(0);const w1=await auf(10);await auf(20);await auf(33);const w2=await auf(41),an=((w2-w1+540)%360)-180;
+  ok(Math.abs(an-31)<=5.5,'dreht mit der Maus mit (Maus 31°, Wand '+an.toFixed(1)+'°; Fang ±2.5°)');
   await p.keyboard.press('Escape');await p.waitForTimeout(150)}
  ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-123)<1e-3},wid),'Esc: Drehung zurück (123°)');
- await p.mouse.click(ms[0],ms[1]);await p.waitForTimeout(150);await p.click('[data-fx="dreh"] >> visible=true');await p.waitForTimeout(150);await p.keyboard.type('-10');await p.keyboard.press('Enter');await p.waitForTimeout(300);
+ {const q=await S(await ev(id=>{const w=CAD.findAny(id);return[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]},wid));await p.mouse.click(q[0],q[1])}await p.waitForTimeout(150);await p.click('[data-fx="dreh"] >> visible=true');await p.waitForTimeout(150);await p.keyboard.type('-10');await p.keyboard.press('Enter');await p.waitForTimeout(300);
  ok(await ev(id=>{const w=CAD.findAny(id);const a=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;return Math.abs(((a%180)+180)%180-113)<1e-3},wid),'Knopf Drehen, «-10» + Enter: auf 113°');
  ok(await ev(()=>!(CAD.fang.FX)),'Drehen beendet');
 
@@ -96,8 +97,8 @@ try{
  // freie schräge Wand, die nicht an die Querwand reicht (wie fang-verlaengerung.png)
  const vw=await ev(([a,b,c2,d])=>{const w1=CAD.addWall(CAD.M.cur,a,b,CAD.wtype),w2=CAD.addWall(CAD.M.cur,c2,d,CAD.wtype);CAD.commit();return[w1.id,w2.id]},[P(1,dy+4),P(7,dy+4),P(0,dy+1.6),P(0,dy+3.4)]);
  await ev(([x,y])=>{CAD.pv.cx=x;CAD.pv.cy=y;CAD.pv.s=70;CAD.renderPlan()},P(3,dy+3));await p.waitForTimeout(150);
- const v1=await S(P(4,dy+4)),v2=await S(P(0,dy+2.5));
- await p.mouse.click(v1[0],v1[1]);await p.waitForTimeout(150);await p.mouse.click(v2[0],v2[1]);await p.waitForTimeout(200);
+ let v1=await S(P(4,dy+4)),v2=await S(P(0,dy+2.5));const neu=async()=>{v1=await S(P(4,dy+4));v2=await S(P(0,dy+2.5))};// Lage des Plans neu: die linke Spalte ändert ihre Breite
+ await neu();await p.mouse.click(v1[0],v1[1]);await p.waitForTimeout(400);await neu();await p.mouse.click(v2[0],v2[1]);await p.waitForTimeout(200);
  ok(await ev(()=>!!document.querySelector('#svg [data-f2verb]')),'zwei Wände nacheinander angeklickt: «Verbinden» am Element');
  ok(await ev(()=>!!document.querySelector('#props [data-f2fx="verb"]')),'«Verbinden» auch rechts');
  await p.screenshot({path:'/tmp/fang2-verbinden-vor.png'});
@@ -108,18 +109,18 @@ try{
  await p.screenshot({path:'/tmp/fang2-verbinden.png'});
  // Bogenecke: Ctrl+Z, dann mit Radius über das Feld rechts
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);
- await p.mouse.click(v1[0],v1[1]);await p.waitForTimeout(150);await p.mouse.click(v2[0],v2[1]);await p.waitForTimeout(200);
+ await neu();await p.mouse.click(v1[0],v1[1]);await p.waitForTimeout(400);await neu();await p.mouse.click(v2[0],v2[1]);await p.waitForTimeout(200);
  await p.fill('#f2rad','80');await p.focus('#f2rad');await p.keyboard.press('Enter');await p.waitForTimeout(250);
  const bl=await ev(()=>CAD.M.walls.filter(w=>w.bg).reduce((s,w)=>s+Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]),0));ok(Math.abs(bl-0.8*Math.PI/2)<.02,'Bogen R 80 cm, Viertelkreis (Länge '+bl.toFixed(3)+')');
  const bo=await ev(()=>CAD.M.walls.filter(w=>w.bg).length);ok(bo>0,'Radius 80 cm: Bogenecke als Bogenwand ('+bo+' Stücke)');
  await p.screenshot({path:'/tmp/fang2-bogen.png'});
  // TR mit zwei gewählten Wänden (Shift) = verbinden
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);await p.keyboard.press('Escape');
- await p.mouse.click(v1[0],v1[1]);await p.waitForTimeout(100);await p.keyboard.down('Shift');await p.mouse.click(v2[0],v2[1]);await p.keyboard.up('Shift');await p.waitForTimeout(150);
- const r=await ev(()=>{const c=document.getElementById('cmd');return !!c});
+ await p.waitForTimeout(400);await neu();await p.mouse.click(v1[0],v1[1]);await p.waitForTimeout(400);await neu();await p.keyboard.down('Shift');await p.mouse.click(v2[0],v2[1]);await p.keyboard.up('Shift');await p.waitForTimeout(150);
+ const r=await ev(()=>{const c=document.getElementById('cmd');return !!c});console.log('gewählt',await ev(()=>JSON.stringify([CAD.sel,[...CAD.hl]])));
  if(r){await p.click('#cmd');await p.keyboard.type('stutzen');await p.keyboard.press('Enter');await p.waitForTimeout(300);
   const vj2=await ev(([a,b])=>{const w=CAD.findAny(a),o=CAD.findAny(b);return Math.min(...[w.a,w.b].flatMap(q=>[o.a,o.b].map(r=>Math.hypot(q[0]-r[0],q[1]-r[1]))))},vw);
   ok(vj2<1e-4,'«stutzen» (TR) mit zwei Wänden verbindet ebenso')}
  await p.screenshot({path:'/tmp/fang2-ergebnis.png'});
-}catch(e){console.log(e.message)}
+}catch(e){console.log(e.message);process.exitCode=1}
 console.log('errs',errs);await zu()})();

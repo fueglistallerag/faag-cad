@@ -15,10 +15,10 @@ await p.waitForTimeout(300);
 {const r=await p.evaluate(()=>{const C=CAD,I=C.info(C.M.walls[0]),wa=((Math.atan2(I.u[1],I.u[0])*180/Math.PI)+360)%360;return{wa,rots:C.M.symb.filter(s=>s.s!=='kueche').map(s=>s.rot)}});
  const par=x=>{const d=((x-r.wa)%90+90)%90;return Math.min(d,90-d)<.02};
  chk(r.rots.every(par),'WC/Lavabo parallel zur schrägen Wand ('+r.rots.map(v=>v.toFixed(2)).join(', ')+' / Wand '+r.wa.toFixed(2)+'°)')}
+const A0=await p.evaluate(()=>Math.abs(CAD.polyArea(CAD.M.rooms[0].poly)));// vor der Vorwand
 // 1. Vorwand: Rechtsklick auf die Wand
 {const q=await S([2.5,-0.5]);await p.mouse.click(q[0],q[1],{button:'right'});await p.waitForTimeout(300);
  chk(await menu(/Vorwand anstellen/),'Rechtsklick auf die Wand › «Vorwand anstellen»')}
-const A0=await p.evaluate(()=>Math.abs(CAD.polyArea(CAD.M.rooms[0].vwBase||CAD.M.rooms[0].poly)));
 let r1=await p.evaluate(()=>{const C=CAD,v=C.M.walls.find(w=>w.vw);if(!v)return null;const I=C.info(v);
  return{type:v.type,d:v.vw.d,L:I.L,sel:C.sel===v.id,att:C.M.symb.filter(s=>s.vw===v.id).map(s=>s.s),A:Math.abs(C.polyArea(C.M.rooms[0].poly)),wc:C.M.symb.find(s=>s.s==='wc').p,ein:C.raumname&&C.raumname.einTiefe?C.raumname.einTiefe(C.M.symb.find(s=>s.s==='wc')):null}});
 chk(r1&&r1.type==='VW150'&&Math.abs(r1.d-.15)<1e-6,'Vorwand Gipsständer 15 cm ('+(r1&&r1.type)+')');

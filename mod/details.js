@@ -318,6 +318,8 @@ function abwWalls(a){const r=C.M.rooms.find(x=>x.id===a.room);if(!r)return null;
  const ws=ord.map((i,j)=>{const A=P[i],Bp=P[(i+1)%n],dir=nrm(sub(A,Bp)),L=len(sub(A,Bp)),out=[dir[1],-dir[0]],ops=[];// Blick von innen: links B, rechts A
   for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==r.lv)continue;const I=C.infC.get(w.id),c=C.pt(I,o.t,0);if(Math.abs(dot(I.u,dir))<.95)continue;if(Math.abs(cr(dir,sub(c,Bp)))>I.T/2+.08)continue;const x=dot(sub(c,Bp),dir);if(x<-.1||x>L+.1)continue;
    const z0=o.kind==='fenster'?o.sill:0;ops.push({x0:Math.max(0,x-o.w/2),x1:Math.min(L,x+o.w/2),z0,z1:z0+o.h,kind:o.kind})}
+  // mod:wandhoehe über einer Brüstung ist die Wand offen
+  for(const w of C.M.walls){if(w.lv!==r.lv||!C.wandTief(w))continue;const I=C.infC.get(w.id);if(Math.abs(dot(I.u,dir))<.95||Math.abs(cr(dir,sub(C.pt(I,I.L/2,0),Bp)))>I.T/2+.08)continue;const q=[I.a,I.b].map(p=>dot(sub(p,Bp),dir)),x0=Math.max(0,Math.min(...q)),x1=Math.min(L,Math.max(...q));if(x1-x0>.05)ops.push({x0,x1,z0:w.h,z1:Hh,kind:'offen'})}
   const nOut=[-out[0],-out[1]],hi=Math.abs(nOut[0])>Math.abs(nOut[1])?(nOut[0]>0?'Ost':'West'):(nOut[1]>0?'Nord':'Süd');
   return{L,ops,name:'Wand '+String.fromCharCode(65+j)+' ('+hi+')'}});return{r,lv,H:Hh,ws}}
 function abwAuto(a){const W=abwWalls(a);if(!W)return[];const kue=W.r.nutz==='Kochen',sc=W.ws.map((w,i)=>({i,s:w.L-(w.ops.some(o=>o.kind==='tuer')?9:0)-w.ops.length*.5})).sort((x,y)=>y.s-x.s),A=[];
@@ -327,7 +329,7 @@ function abwAuto(a){const W=abwWalls(a);if(!W)return[];const kue=W.r.nutz==='Koc
 function geoAbw(a){const W=abwWalls(a),g=B();if(!W)return g;const gap=.9,pu=a.pu??(W.r.nutz==='Kochen'?.9:0),po=a.po??(W.r.nutz==='Kochen'?1.5:2.0),rb=a.rb||.3,rh=a.rh||.6;let X=0;
  W.ws.forEach((w,i)=>{const L=w.L,Hh=W.H;g.R(X,0,X+L,Hh,'frame',{w:.35});
   if(po>pu&&!(W.r.pl&&W.r.pl.length)/* mod:mengen eigene Plattenflächen */){g.R(X,pu,X+L,Math.min(po,Hh),'frame',{fill:'#e3eef6',w:.13});for(let x=X+rb;x<X+L-1e-3;x+=rb)g.L([[x,pu],[x,Math.min(po,Hh)]],.1);for(let z=pu+rh;z<Math.min(po,Hh)-1e-3;z+=rh)g.L([[X,z],[X+L,z]],.1)}
-  for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
+  for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='offen'?'#fff':o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
   for(const p of (a.app||[]).filter(q=>q.w===i)){const T=APP[p.typ];if(!T)continue;const b=p.b||T.b,x0=X+Math.max(0,Math.min(L-b,p.x||0));g.R(x0,T.z0,x0+b,T.z1,'frame',{fill:'#fff',w:.25});g.txt.push({p:[x0+b/2,(T.z0+T.z1)/2-.04],t:T.n,a:'middle'})}
   const xs=[0,L,...w.ops.flatMap(o=>[o.x0,o.x1])].map(v=>+v.toFixed(3)),ux=[...new Set(xs)].sort((p,q)=>p-q);g.DH(ux.map(v=>X+v),-.3);
   const zs=[0,Hh,...(po>pu?[pu,Math.min(po,Hh)]:[]),...w.ops.filter(o=>o.kind==='fenster').flatMap(o=>[o.z0,o.z1])].filter(z=>z<=Hh+1e-6).map(v=>+v.toFixed(3));g.DV([...new Set(zs)].sort((p,q)=>p-q),X+L+.3);
@@ -390,7 +392,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
   L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05],C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();
- LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
+ LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id&&!/loggia|balkon|terrasse|sitzplatz|laube|veranda/i.test(r.name||''))){/* Aussenraum: Aufbau der Terrasse beschriftet sich selbst (22.12.2026) */const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
   for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
   const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
  for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;

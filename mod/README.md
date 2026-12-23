@@ -75,6 +75,7 @@ Die Leiste oben baut sich selbst auf – neue Funktionen erscheinen ohne Änderu
   kein Knopf «Wählen» (Esc oder aktives Werkzeug nochmals anklicken; Tests: `p.waehlen()` aus tests/hilfe.cjs); ein Knopf «Geometer / DTM laden» (`C.menue7.route(file)`).
 - Tests: `tests/hilfe.cjs` klickt bei `p.click/fill/selectOption…` zuerst das Register bzw. den Streifen, wenn das Ziel verdeckt ist (`C.rbReveal`).
   `p.locator(…).click()` tut das nicht.
+Kameraansicht innen (mod/kamera.js, 22.12.2026): `C.M.kameras` (keine Bauteilart, gilt für alle Varianten), `C.kamera.an` = offene Kamera oder null. Sie bestimmt jedes Bild Blick und Ausschnitt (`stellen`, `rahmen`), Sonne (render.js liest Datum/Uhrzeit über `LI()`) und Belichtung; wer `C.cam` selbst bewegen will, ruft zuerst `C.kamera.zu()`. Felder stehen im Fenster «Visualisierung» (`felder()`/`eingabe()`). Test 177.
 Umgebung und Bilder (22.12.2026): `C.umwelt` (mod/umwelt3d.js, swissBUILDINGS3D + swissALTI3D + SWISSIMAGE im Umkreis 200 m, `deckt(poly)`, `hoehe([E,N])`), `C.vis` (mod/viz8.js, `aufnahme()` = Bild + Karte Wand/Öffnung/Dach/Nachbar, `durchgang(cam,W,H,art)`, `pruefen(blob,karte)` über mod/vizpruef.js), `C.fotoab` (mod/fotoab.js, eigenes Foto: EXIF, Ausgleichung an Hausecken, Montage). Google Maps/Street View nicht als Quelle nehmen (Nutzungsbedingungen 3.2.3).
 
 Visualisierung/Foto (mod/render.js): `C.render.panel('viz'|'foto'|'sonne'|'')`, `C.render.sun()`, `C.render.savePic()`. Studie (mod/studie.js): `C.M.studie` (Volumen `{id,c,b,t,rot,h,gh,dach,dn}`), `C.studie.analyse(v)`.
@@ -83,6 +84,14 @@ Rückfrage ohne Browser-Dialog (prompt/confirm/alert sind im Artifact gesperrt):
 Claude-Werkzeug: `C.TOOLDEFS.push({name,description,inputSchema,execute(a){…;return C.ok?C.ok('…'):'…'}})`.
 Export-Menü: Knopf in `#expm` einfügen.
 
+## Tempo (mod:tempo, Christian 22.12.2026: «geht es extrem lang, bis ich zur nächsten Tür kann»)
+- Beim Klick nur, was man sieht. Prüfungen, Mengen und Verlauf erst nach einer Pause (`C.tempo.ruhe(ms)` = so lange keine Maus/Taste), 3D erst beim Hinschauen.
+- 3D: `refresh()` merkt nur vor; gebaut wird beim ersten Lesen von `C.model3`, `C.pick` oder `C.scene`. Diese Werte nie auf Vorrat lesen, sonst baut jede Tür das 3D neu. `C.tempo.n3` zählt die Aufbauten.
+- Setzen und Anwählen in einem Zug: `C.commitSel(id)` statt `C.commit();C.select(id)` (sonst wird zweimal gezeichnet).
+- Teures zwischenspeichern mit `C.tempo.geoKey()` (Geschosse, Wände, Räume samt Namen; ohne Öffnungen und Möbel). Türen und Fenster ändern den Umriss nie: `C.wallPieces(w,cb,{ganz:true})`.
+- `C.gelP(t)`/`C.huelle.terrEx(t)`: Ringe aussen im Gegenuhrzeigersinn, Löcher im Uhrzeigersinn. Beim Zeichnen immer `fill-rule="evenodd"`, sonst deckt eine Terrasse rundum die Attika zu.
+- Test 197 zählt die Arbeit je Handgriff. Zeiten messen: `node tests/tempo-messen.cjs [Drosselung] [nur=Tür|Fenster]` am Testprojekt `tests/tempo-modell.cjs`.
+
 ## Regeln
 - Deutsch (Schweiz), «ss», Schweizer Normen (SIA, BauG/BauV AG, VKF). Bedienung ohne Schulung verständlich.
 - Kern nur ändern, wo ein Haken nicht reicht; dann klein und mit Kommentar `// mod:<name>`.
@@ -90,6 +99,11 @@ Export-Menü: Knopf in `#expm` einfügen.
 Geometerplan/grosse Unterlagen (mod/unterlage3.js): `C.ul3` – `laden(file,base)` (DXF in Stücken, LV95 lagerichtig über `C.geo`), `avKat(layer)` (GEOBAU-DXF 01ttg → Art),
 `ausrichten(winkelLinie,winkelZiel)` (Unterlagen/Umgebung drehen, `M.gel.rot`), `fitAnwenden(u,a1,b1,a2,b2)`, `baulPruef()` (`M.baul` Baulinien/Abstandslinien), `ausBild` (Wanderkennung im Worker),
 `gesamtBox()`/`zMin()` (Zoom-Grenzen; `C.allesZeigen` nimmt sichtbare Unterlagen mit). Unterlage mit `u.g3` = Geometerplan (Daten kompakt in IndexedDB `bzcad-unterlage3`, Bild in Bildschirmauflösung).
+Aussenketten (Kern autoDims, mod/masse3.js): Lage immer ab der Fassade des Geschosses, auch über Terrasse und Dachrand. `massAbst()` liefert die Abstände in mm auf dem Papier (Bürostandard `bzcad-buero`: `massWand` 15, `massLinie` 10), `kettenLage(lv,key,k)` den Abstand einer Kette (von Hand gezogen: `M.kettenLage['OG|a:s:0']`), `ketteSvg()` zeichnet sie. `C.masse3.frei()` sucht dem Terrassenstempel einen Platz ohne Masszahl.
+
+Innenmasse (mod/innenmass.js): `C.innenmass` – `layout(lv)` rechnet die automatischen Innenketten und Winkel (`{art,keys,seg,a,b,u}` in Metern, nichts gespeichert, Zwischenspeicher nach Modell+Massstab),
+`zurueck(lv)`, `alleWeg(lv)`. Gelöschte stehen als Schlüssel in `M.innenAus` (`s:Raum:Wand:Wand` Lichtmass, `k:Raum:Wand` Kante, `o:Öffnung` Türkette, `w:Wand:Wand` Winkel); gezogene werden `M.dims`/`M.angs` mit `ia:[Schlüssel]`.
+Gesetzte Ketten sind assoziativ: `d._r` je Punkt (`{o,q}` Öffnungskante, `{x}` Schnitt zweier Wandfluchten, `{l}` eine Flucht), nachgeführt in `vorCommit`.
 
 Reihenmöbel (mod:reihe): Küche und Einbauschrank an beiden Enden ziehen (`[data-rh]`), eintippen (`C.reihe.tippen`), Enden an der Wand in `s.wb.e={a,b}` (Bindung aus mod/schieben6.js). Schränke unter dem geraden Lauf: `s.ut={t,ob}`, Höhen aus `C.stairUK` (gleiche Untersicht in Plan, Schnitt und 3D). Podest und Wendelung noch nicht. Die Küche zeichnet nur mod/bad3.js (`kDraw`); mod/symbole2.js lädt später und darf `kueche` nicht überschreiben. Tests 193, 130, 146, 158.
-Wandkontakt (mod:wandfix): vor dem Speichern bleibt die Wandseite von Treppe, Apparaten und Bibliotheksteilen beim Breiter-/Tieferwerden fix; kein Platz = altes Mass und Meldung. Test 192.
+Wandkontakt (mod:wandfix): vor dem Speichern bleibt die Wandseite von Treppe, Apparaten und Bibliotheksteilen beim Breiter-/Tieferwerden fix; kein Platz = altes Mass und Meldung. Test 195.

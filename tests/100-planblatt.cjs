@@ -13,8 +13,8 @@ ok(r.logo&&r.n>0&&r.n===r.soll,'PDF/SVG der Ansicht: FAAG-Plankopf und Faltmarke
 await ev(()=>{CAD.setBlatt(false)});await p.waitForTimeout(300);
 
 // 2. Ein Knopf «Planblatt»
-r=await ev(()=>({kopf:document.querySelector('#blatt').textContent.trim(),rb:[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()).filter(t=>/blatt/i.test(t))}));
-ok(r.rb.filter(t=>t==='Planblatt').length===1&&!r.rb.some(t=>/Neues Planblatt|^Blatt$/.test(t)),'ein Knopf «Planblatt» (Ausgabe; oben nur noch die Planauswahl) '+JSON.stringify(r));
+r=await ev(()=>({liste:[...document.querySelectorAll('#pbtree [data-pb="p+:"]')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.textContent.trim()),rb:[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()).filter(t=>/blatt/i.test(t))}));
+ok(r.liste.length===1&&r.liste[0]==='+ Planblatt'&&!r.rb.length,'ein Knopf «+ Planblatt» links unter Pläne, keiner in den Registern '+JSON.stringify(r));
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
 await p.evaluate(()=>document.querySelector('#blatt').click());await p.waitForTimeout(700);
 r=await ev(()=>{const S=CAD.shCur();return{vm:CAD.viewMode,n:CAD.sheets().length,v:S&&S.vps.map(q=>q.v),faag:!!document.querySelector('#svg [data-pk3logo]'),name:S&&S.name,fmt:S&&S.fmt}});

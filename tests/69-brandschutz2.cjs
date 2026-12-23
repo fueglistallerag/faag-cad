@@ -17,7 +17,7 @@ await p.waitForTimeout(300);
 // Angaben: grosse Feuerung (echte Bedienung)
 await p.click('#bs2 [data-bs2a]');await p.waitForTimeout(200);
 ok(await p.isVisible('#bs2 [data-bs2k="feu"]'),'Feld Feuerung sichtbar');
-await p.selectOption('#bs2 [data-bs2k="feu"]','gross');await p.waitForTimeout(400);
+await p.selectOption('#bs2 [data-bs2k="feu"]','gross');await p.waitForFunction(()=>/grosse Feuerung verlangt/.test(document.querySelector('#checks').textContent),null,{timeout:8000}).catch(()=>{});/* die Prüfung rechnet erst nach einer Pause (mod:tempo) */
 ok(await p.evaluate(()=>CAD.M.pruef.bs2&&CAD.M.pruef.bs2.feu==='gross'),'Feuerung gespeichert');
 let t=await L();console.log(t.filter(x=>/Regel|BSR|BSV|LRV/.test(x)).slice(0,10));
 ok(t.some(x=>/Fehler:.*Atelier: Fluchtweg bis ins Freie 3\d\.\d\d m.*max\. 35 m.*VKF BSR 16-15/.test(x)),'Fluchtweg zu lang');

@@ -38,6 +38,8 @@ function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.nam
 
 /* ================= KI-Bild ================= */
 const ARTEN=[['aussen','Aussenansicht'],['innen','Innenraum'],['draufsicht','Draufsicht möbliert (Verkaufsplan)'],['weiss','Weissmodell']];
+// Innenraum: nichts dazu erfinden (Christian 22.12.2026)
+const INNEN='INTERIOR, STRICT: the room is exactly as drawn. Keep every wall, ceiling, window, door, stair and every piece of furniture at its position, size and number. Do not add furniture, lamps, plants, pictures, curtains, rugs or decoration. An empty room stays empty. Only make materials, light and surfaces look real.';
 const KI={art:'aussen',vorher:null,nachher:null,blob:null,laeuft:false,satz:''};
 function satz(){const i=$('#st_vp');return i?i.value.trim():KI.satz}
 // quelle: liefert {blob, vorgabe, karte, vorher?, zurueck?}; ohne Angabe die 3D-Ansicht (mod/viz8.js), sonst das eigene Foto (mod/fotoab.js)
@@ -46,9 +48,10 @@ async function kiBild(neuSatz,quelle,nochmals){if(KI.laeuft)return;const b=bz();
  if(!b||!b.bild)return nein('Stimmungsbilder gibt es im BAUZENTRO unter CAD (Projekt › Pläne › «CAD (Test)»). «Exakt (Modell)» geht überall.');
  if(window.BZ_SERVER&&window.BZ_SERVER.ki===false)return nein('Das Modul «Sprachmodell» ist in BAUZENTRO ausgeschaltet – damit auch das Stimmungsbild.');
  if(!quelle&&!nochmals&&C.viewMode!=='d3'&&C.viewMode!=='beide')setView('d3');
+ if(!nochmals){const inn=!quelle&&C.kamera&&C.kamera.an;if(KI.wahl!==!!inn){KI.wahl=null;if(inn){if(KI.art==='aussen')KI.art='innen'}else if(KI.art==='innen')KI.art='aussen'}}// mod:kamera Kameraansicht = Innenraum
  KI.laeuft=true;KI.pr=null;if(neuSatz!=null)KI.satz=neuSatz;else KI.satz=satz();dlg();stat('Stimmungsbild wird erstellt … (meist 20–60 Sekunden)');
  try{if(!nochmals||!KI.A){await new Promise(q=>setTimeout(q,30));KI.quelle=quelle||null;const A=KI.A=quelle?await quelle():await C.vis.aufnahme();if(KI.vorher)URL.revokeObjectURL(KI.vorher);KI.vorher=URL.createObjectURL(A.vorher||A.blob);KI.korr=''}
-  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:KI.satz+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
+  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:KI.satz+(KI.art==='innen'?' '+INNEN:'')+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
   const e=await C.vis.pruefen(r.blob,A.karte);let blob=r.blob,zus='';
   if(A.zurueck){const z=e.anders?null:await A.zurueck(r.blob);if(!z)throw new Error('Die KI hat den Bildausschnitt verändert, das Haus würde nicht mehr am richtigen Ort stehen. Nochmals versuchen oder «Exakt (Modell)» verwenden.');blob=z;zus=' Die Umgebung ist dein Originalfoto.'}
   KI.blob=blob;KI.pr=e;if(KI.nachher)URL.revokeObjectURL(KI.nachher);KI.nachher=URL.createObjectURL(blob);
@@ -104,7 +107,7 @@ H.rdpExtra.push(k=>{if(k!=='ki')return'';
  return`<div class="r" style="gap:4px;flex-wrap:wrap" data-bzki="zeile"><select id="bz_kiart" title="Vorlage">${ARTEN.map(([v,n])=>`<option value="${v}"${KI.art===v?' selected':''}>${n}</option>`).join('')}</select>
   <button class="ib" data-bzki="go" title="Aktuelle 3D-Ansicht als Vorlage, Text aus «Wie soll es aussehen?»">Stimmungsbild erstellen</button></div>`});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzki="go"]');if(!b)return;const s=$('#bz_kiart');if(s)KI.art=s.value;kiBild()});
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='bz_kiart')KI.art=e.target.value});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='bz_kiart'){KI.art=e.target.value;KI.wahl=!!(C.kamera&&C.kamera.an)/* von Hand gewählt: gilt, solange die Ansicht gleich bleibt */}});
 
 /* ================= Plan-Erkennung über BAUZENTRO ================= */
 // x: Kontext aus mod/unterlage.js {raster, F2M, getDet, setDet, typeFor, erkennen, busy, cnt}

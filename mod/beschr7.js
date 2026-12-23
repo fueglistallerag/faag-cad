@@ -58,7 +58,7 @@ C.okBelag=okBelag;
 C.koteBelag=(lv,p)=>{const t=terrAt(lv,p);return t?{z:okBelag(t,p),t:'OK Belag'}:null};
 C.beschr7.terrAt=terrAt;
 // Eingetippte Gefälle-Koten (absolute Höhen in g6.z0 / g6.f[i].z) wandern mit der Terrasse mit
-function koteMit(){const A=ana();if(!A||!C.t3)return;
+function koteMit(){if(!(C.M.terrasse||[]).some(e=>(e.t3||[]).some(q=>q&&q.g6)))return;/* mod:tempo ohne eingetippte Koten nichts zu tun */const A=ana();if(!A||!C.t3)return;
  for(const t of A.terr){let en=null;try{en=C.t3.ent(t,false)}catch(e){}const s=en&&en.g6;if(!s)continue;
   const hat=s.z0!=null||(s.f||[]).some(f=>f&&f.z!=null);if(!hat){delete s.zr;continue}
   if(s.zr==null||!isFinite(+s.zr)){s.zr=t.ok;continue}

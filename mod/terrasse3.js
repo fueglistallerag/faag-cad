@@ -35,8 +35,9 @@ function daIn(t){if(t._t3da)return t._t3da;const A=ana();if(!t.da0)t.da0=t.da;le
  for(let i=0;i<60&&!ok(q);i++)q=add(q,mul(nrm(sub(c,q)),.05));t._t3da=q;return q}
 // Gefällepfeil: [Ende, Spitze]
 function pfeil(t){const e=ent(t,false);if(e&&e.pf&&e.pf.a&&e.pf.b)return[e.pf.a,e.pf.b];const A=ana();if(!A)return null;
- const it=items(t),da=(it.find(x=>x.art==='einlauf')||it[0]||{p:t.da}).p,bx=t.bx,w=bx[2]-bx[0],h=bx[3]-bx[1];
- const dir=w>=h?[Math.sign((bx[0]+bx[2])/2-da[0])||1,0]:[0,Math.sign((bx[1]+bx[3])/2-da[1])||1];
+ const it=items(t),x0=it.find(x=>x.art==='einlauf')||it[0]||{p:t.da},rand=x0.art&&x0.art!=='einlauf'&&x0.n,/* Speier/NÜ: Pfeil auf der Fläche davor, rechtwinklig zum Rand, nie auf der Brüstung */
+  da=rand?add(x0.p,mul(x0.n,-(x0.w||.3))):x0.p,bx=t.bx,w=bx[2]-bx[0],h=bx[3]-bx[1];
+ const dir=rand?mul(x0.n,-1):w>=h?[Math.sign((bx[0]+bx[2])/2-da[0])||1,0]:[0,Math.sign((bx[1]+bx[3])/2-da[1])||1];
  const head=add(da,mul(dir,.4));let L=1.0;while(L>.4){if(inSet(A,t,add(head,mul(dir,L)),true))break;L-=.1}return[add(head,mul(dir,L)),head]}
 const W2S=p=>C.W2S(p),PS=ps=>ps.map(q=>W2S(q).map(f1).join(',')).join(' ');
 function txt(p,s,mm,extra=''){const q=W2S(p),fs=Math.max(7,C.T(mm));return`<text x="${f1(q[0])}" y="${f1(q[1])}" font-size="${f1(fs)}" font-family="${C.FONT}" ${extra} pointer-events="none">${s}</text>`}
