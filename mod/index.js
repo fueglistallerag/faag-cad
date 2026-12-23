@@ -161,3 +161,4 @@ import './reihe.js';// mod:reihe Küche/Einbauschrank an den Enden ziehen (Eleme
 import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verbreitern dort, Zuwachs geht in den Raum (Christian 22.12.2026)
 import './raumeinheit.js';// mod:raumeinheit Raum als Einheit: Apparate/Möbel rücken mit den Seitenwänden, Meldung wenn kein Platz (Christian 22.12.2026)
 import './badtrenn.js';// mod:badtrenn Bad-Trennwand per Rechtsklick (Christian 22.12.2026)
+import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/aus in der Statusleiste, Prüfung nach SIA 500 (Christian 23.12.2026)
