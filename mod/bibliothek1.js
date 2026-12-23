@@ -9,9 +9,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 C.BIB_NAME='Bibliothek';
 // 1. Knopf umbenennen (Werkzeugliste aus mod/zeichnen2d.js)
 for(const t of C.TOOLS||[])if(t[0]==='symbol')t[1]=C.BIB_NAME;
-// 2. eigener Knopf der Büro-Bibliothek weg (Befehl im Suchfeld und Eintrag unter Import bleiben)
-if(C.RB){C.RB.extra=C.RB.extra.filter(x=>{try{const r=typeof x==='function'?x():x;return ![].concat(r||[]).some(it=>it&&it.label==='Bibliothek'&&it.group==='Bibliothek')}catch(e){return true}});
- C.RB.keep&&C.RB.keep.delete&&C.RB.keep.delete('bib');if(C.RB.ort)C.RB.ort['pb:bib:']=0/* Knopf «Büro-Bibliothek (n)» aus H.pb */}
+// 2. Knopf «Büro-Bibliothek (n)» weg; Import der Herstellerdateien bleibt unter Import/Export
+// Im Register Import/Export bleibt der Import der Herstellerdateien, er heisst dort «Hersteller» (ein Name, eine Wirkung)
+if(C.RB){if(C.RB.lbl)C.RB.lbl['x:Einfügen/Bibliothek']='Hersteller';if(C.RB.ort)C.RB.ort['pb:bib:']=0/* Knopf «Büro-Bibliothek (n)» aus H.pb */}
 // 3. Herstellerobjekte in der Liste des Werkzeugs
 const LIB=()=>(C.biblio&&C.biblio.LIB)||[];
 function gruppe(){const L=LIB();
@@ -21,10 +21,10 @@ function gruppe(){const L=LIB();
 for(let i=0;i<H.toolOpt.length;i++){const f=H.toolOpt[i];H.toolOpt[i]=t=>{let x=f(t);
  if(t==='symbol'&&typeof x==='string'&&x.includes('class="s3box')&&!x.includes('s3bibg'))x=x.replace('<p class="sub s3leer"',gruppe()+'<p class="sub s3leer"');return x}}
 // Klick: Objekt einsetzen bzw. Büro-Bibliothek öffnen (vor dem Symbol-Klick in mod/symbole3.js)
-document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('[data-bibmgr]');
- if(m){e.stopPropagation();e.preventDefault();C.biblio&&C.biblio.READY.then(()=>C.biblio.panel());return}
- const b=e.target.closest&&e.target.closest('[data-bibo]');if(!b)return;e.stopPropagation();e.preventDefault();
- const o=LIB().find(q=>q.id===b.dataset.bibo);if(!o)return;
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('#topt [data-bibmgr]');
+ if(m){e.stopPropagation();e.preventDefault();if(C.tool==='symbol')C.setTool('sel');/* Setzen aus der Büro-Bibliothek braucht das Auswahlwerkzeug */C.biblio&&C.biblio.READY.then(()=>C.biblio.panel());return}
+ const b=e.target.closest&&e.target.closest('.s3bib[data-bibo]');if(!b||!b.closest('#topt'))return;/* nur in der Liste links, nicht in der Büro-Bibliothek selbst */e.stopPropagation();e.preventDefault();
+ const o=LIB().find(q=>q.id===b.dataset.bibo);if(!o)return;if(C.tool==='symbol')C.setTool('sel');
  if(o.typ){C.say('«'+(o.prod||'Material')+'»: Raum wählen, dann rechts unter «Belag aus Bibliothek» als Boden oder Wand wählen.');return}
  C.biblio.starten(o)},true);
 // Büro-Bibliothek geändert (Import, Löschen): Liste neu, wenn das Werkzeug offen ist
