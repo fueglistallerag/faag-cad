@@ -1006,8 +1006,8 @@ function dimSeg(A,B,a,b,c,txt,below){const p=W2S(A),q=W2S(B),m=W2S(mul(add(A,B),
  const tk=x=>{const d=Math.max(2.5,k*.9);return `<line x1="${x[0]-d}" y1="${x[1]+d}" x2="${x[0]+d}" y2="${x[1]-d}" stroke="${c}" stroke-width="${lw(.25)}"/>`};
  const ext=(w,Pp)=>{if(!w||len(sub(Pp,w))<1e-6)return'';const v=nrm(sub(Pp,w)),g1=W2S(add(w,mul(v,pm(1.5)))),e1=W2S(add(Pp,mul(v,pm(1.2))));return `<line x1="${g1[0]}" y1="${g1[1]}" x2="${e1[0]}" y2="${e1[1]}" stroke="${c}" stroke-width="${lw(.1)}"/>`};
  const fs=Math.max(7,T(2.2));let o=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${lw(.13)}"/>${tk(p)}${tk(q)}${ext(a,A)}${ext(b,B)}`;
- o+=`<text transform="translate(${m[0]},${m[1]}) rotate(${ang})" y="${-fs*.35}" text-anchor="middle" font-size="${fs}" font-family="${FONT}" fill="${c}">${txt}</text>`;
- if(below)o+=`<text transform="translate(${m[0]},${m[1]}) rotate(${ang})" y="${fs*1.05}" text-anchor="middle" font-size="${fs}" font-family="${FONT}" fill="${c}">${below}</text>`;
+ o+=`<text transform="translate(${m[0]},${m[1]}) rotate(${ang})" y="${-fs*.35}" text-anchor="middle" font-size="${fs}" font-family="${FONT}" fill="${c}" data-mz="${(len(sub(q,p))/2).toFixed(1)}">${txt}</text>`;
+ if(below)o+=`<text transform="translate(${m[0]},${m[1]}) rotate(${ang})" y="${fs*1.05}" text-anchor="middle" font-size="${fs}" font-family="${FONT}" fill="${c}" data-mz="${(len(sub(q,p))/2).toFixed(1)}">${below}</text>`;
  return o}
 /* Kettenmass: Punkte, Messrichtung dir, Lage der Masslinie base (immer rechtwinklig zu dir gemessen) */
 function chainNorm(d){if(d.pts)return d;const u=nrm(sub(d.b,d.a)),n=[-u[1],u[0]];d.pts=[d.a,d.b];d.dir=u;d.base=add(d.a,mul(n,d.off||0));delete d.a;delete d.b;delete d.off;return d}

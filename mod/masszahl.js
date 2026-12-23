@@ -1,0 +1,111 @@
+// mod:masszahl – Masszahlen immer sichtbar (Christian 23.12.2026: «Vermassungszahlen müssen immer sichtbar sein und sollen
+// verschoben werden, wenn sie über Linien liegen und verdeckt werden»).
+//  · Läuft als letzte Nachbearbeitung im Grundriss: für alle Zahlen der Aussenketten, Innenmasse und gesetzten Ketten.
+//  · Liegt eine Linie oder ein Text auf der Zahl, rutscht sie der Masslinie entlang an die nächste freie Stelle in ihrem Feld.
+//    Breite und Höhe einer Öffnung rutschen gemeinsam. Hilft das nicht, wechselt sie die Seite der Linie (nie in Ketten mit Öffnungshöhen).
+//  · Bleibt kein freier Platz, unterbricht ein weisser Hof die Linie unter der Zahl.
+//  · Schnitt und Fassade: Kotenspalte rückt von Fassade und Masslinie weg, sonst weisser Hof.
+//  · Prüfmarken am Bildschirm rücken neben die Zahl.
+//  · Nur die Darstellung ändert, das Mass nie.
+const C=window.CAD,H=C.HOOKS;
+const RAND=2;let ZELLE=48;// Luft um die Zahl und Rasterzelle der Suche (Bildpunkte); die Zelle wächst mit der Schrift, damit die Suche beim Hineinzoomen gleich schnell bleibt
+const zahl=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const TEXTE='[data-autodim] text[data-mz],[data-innen] text[data-mz],[data-id] text[data-mz]';
+
+/* ---------- Hindernisse: alle sichtbaren Linien und Texte als Strecken ---------- */
+const sichtbar=c=>c&&c!=='none'&&c!=='transparent'&&!/^rgba\([^)]*,\s*0?\.?0*\)$/.test(c);
+function geerbt(e,k){for(let x=e;x&&x.getAttribute&&x.tagName!=='svg';x=x.parentNode){const v=x.getAttribute(k);if(v!=null&&v!=='inherit')return v}return null}
+function punkte(s){const z=(s||'').match(/-?\d*\.?\d+(?:e-?\d+)?/gi)||[],P=[];for(let i=0;i+1<z.length;i+=2)P.push([+z[i],+z[i+1]]);return P}
+// Umriss eines Elements als Streckenzüge in seinen eigenen Koordinaten
+function zuege(e){switch(e.tagName){
+ case'line':return[[[zahl(e.getAttribute('x1')),zahl(e.getAttribute('y1'))],[zahl(e.getAttribute('x2')),zahl(e.getAttribute('y2'))]]];
+ case'polyline':return[punkte(e.getAttribute('points'))];
+ case'polygon':{const P=punkte(e.getAttribute('points'));return P.length?[[...P,P[0]]]:[]}
+ case'rect':{const x=zahl(e.getAttribute('x')),y=zahl(e.getAttribute('y')),b=zahl(e.getAttribute('width')),h=zahl(e.getAttribute('height'));return[[[x,y],[x+b,y],[x+b,y+h],[x,y+h],[x,y]]]}
+ case'circle':case'ellipse':{const x=zahl(e.getAttribute('cx')),y=zahl(e.getAttribute('cy')),a=zahl(e.getAttribute('r')||e.getAttribute('rx')),b=zahl(e.getAttribute('r')||e.getAttribute('ry')),P=[];for(let i=0;i<=16;i++){const w=i*Math.PI/8;P.push([x+a*Math.cos(w),y+b*Math.sin(w)])}return[P]}
+ case'path':{const d=e.getAttribute('d')||'';
+  if(!/[^MLHVZ\d\s.,e-]/.test(d)){const out=[];let P=null,c=[0,0];for(const m of d.matchAll(/([MLHVZ])([^MLHVZ]*)/g)){const z=(m[2].match(/-?\d*\.?\d+(?:e-?\d+)?/g)||[]).map(Number);
+    if(m[1]==='Z'){if(P&&P.length){P.push(P[0]);c=P[0]}}else if(m[1]==='H')for(const x of z){c=[x,c[1]];P&&P.push(c)}else if(m[1]==='V')for(const y of z){c=[c[0],y];P&&P.push(c)}
+    else for(let i=0;i+1<z.length;i+=2){c=[z[i],z[i+1]];if(m[1]==='M'&&!i)out.push(P=[c]);else P&&P.push(c)}}return out}
+  try{const L=e.getTotalLength();if(!(L>0))return[];const n=Math.min(80,Math.max(6,Math.ceil(L/5))),P=[];for(let i=0;i<=n;i++){const q=e.getPointAtLength(L*i/n);P.push([q.x,q.y])}return[P]}catch(x){return[]}}}
+ return[]}
+function kappen(a,b,x0,y0,x1,y1){let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];for(const [i,lo,hi] of [[0,x0,x1],[1,y0,y1]]){if(Math.abs(d[i])<1e-9){if(a[i]<lo||a[i]>hi)return null;continue}let u=(lo-a[i])/d[i],v=(hi-a[i])/d[i];if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>=t1)return null}return[[a[0]+d[0]*t0,a[1]+d[1]*t0],[a[0]+d[0]*t1,a[1]+d[1]*t1]]}
+function hindernisse(svg,eigene){let fs=0;for(const t of eigene)if(t.tagName==='text')fs=Math.max(fs,zahl(t.getAttribute('font-size')));ZELLE=Math.max(48,fs*5);
+ const G=new Map(),bw=svg.clientWidth||0,bh=svg.clientHeight||0,leg=(a,b,g,wem)=>{
+  if(bw&&Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))>ZELLE*40){const K=kappen(a,b,-2*bw,-2*bh,3*bw,3*bh);if(!K)return;[a,b]=K}// weit über das Bild hinaus: nur der Teil beim Bild
+  const x0=Math.floor(Math.min(a[0],b[0])/ZELLE),x1=Math.floor(Math.max(a[0],b[0])/ZELLE),y0=Math.floor(Math.min(a[1],b[1])/ZELLE),y1=Math.floor(Math.max(a[1],b[1])/ZELLE);
+  if((x1-x0)>400||(y1-y0)>400)return;const o={a,b,g,wem};
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){// lange schräge Strecken nur in die Zellen, die sie wirklich berühren
+   if(x1>x0&&y1>y0&&!schneidet(a,b,(x+.5)*ZELLE,(y+.5)*ZELLE,1,0,ZELLE/2,ZELLE/2))continue;const k=x+','+y;let z=G.get(k);if(!z)G.set(k,z=[]);z.push(o)}};
+ // Matrix bis zum Blatt, je Gruppe einmal (geht auch für ein Blatt ausserhalb der Seite: Planansicht, PDF)
+ const MX=new Map(),lage=e=>{if(!e||e===svg||!e.getAttribute)return null;if(MX.has(e))return MX.get(e);const v=lage(e.parentNode),b=e.hasAttribute('transform')&&e.transform&&e.transform.baseVal.consolidate(),m=b&&b.matrix,r=m?(v?v.multiply(m):m):v;MX.set(e,r);return r};
+ const ort=(M,q)=>M?[M.a*q[0]+M.c*q[1]+M.e,M.b*q[0]+M.d*q[1]+M.f]:q;
+ for(const e of svg.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
+  if(e.closest('defs,clipPath,pattern,.hint,.grip,[data-hit],.sheet,.blmask')||e.getAttribute('clip-path')||e.parentNode===svg&&e.tagName==='rect'&&!e.hasAttribute('data-id')&&zahl(e.getAttribute('width'))>=svg.clientWidth-1)continue;// Schraffuren zählen nicht
+  if(eigene.has(e.parentNode)||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
+  const Z=zuege(e);let n=0;for(const P of Z)n+=P.length;if(n>400)continue;const M=lage(e),fein=Z.length>12?.4:1;// Plattenraster: weniger wichtig als eine Bauteillinie
+  for(const P of Z)for(let i=1;i<P.length;i++){const a=ort(M,P[i-1]),b=ort(M,P[i]);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>.3)leg(a,b,fein,null)}}
+ // Texte: Mittellinien ihres Kastens, schwerer als Linien
+ for(const t of svg.querySelectorAll('text')){if(eigene.has(t)||eigene.has(t.parentNode)||t.closest('defs,.hint,.sheet,.blmask')||!t.textContent.trim())continue;const b=kasten(t);if(!b)continue;const M=lage(t);
+  for(const k of [.25,.5,.75])leg(ort(M,[b.x,b.y+b.height*k]),ort(M,[b.x+b.width,b.y+b.height*k]),2,t)}
+ return{G,leg}}
+function kasten(t){let b=null;try{b=t.getBBox()}catch(x){}if(b&&b.width)return b;const f=zahl(geerbt(t,'font-size')),w=t.textContent.length*f*.54,x=zahl(t.getAttribute('x')),a=geerbt(t,'text-anchor');return f?{x:x-(a==='middle'?w/2:a==='end'?w:0),y:zahl(t.getAttribute('y'))-f*.8,width:w,height:f}:null}
+// Strecke a–b schneidet das gedrehte Rechteck (Mitte cx/cy, Richtung ux/uy, halbe Länge hl, halbe Höhe hh)
+function schneidet(a,b,cx,cy,ux,uy,hl,hh){const p=(a[0]-cx)*ux+(a[1]-cy)*uy,q=-(a[0]-cx)*uy+(a[1]-cy)*ux,r=(b[0]-cx)*ux+(b[1]-cy)*uy,s=-(b[0]-cx)*uy+(b[1]-cy)*ux;
+ let t0=0,t1=1;for(const [d,o,h] of [[r-p,p,hl],[s-q,q,hh]]){if(Math.abs(d)<1e-9){if(Math.abs(o)>=h)return false;continue}let u=(-h-o)/d,v=(h-o)/d;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>=t1)return false}return true}
+
+/* ---------- Zahlen setzen ---------- */
+function lesen(t){const m=(t.getAttribute('transform')||'').match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)\s*rotate\(([-\d.e]+)\)/);if(!m)return null;
+ const w=+m[3]*Math.PI/180,fs=zahl(t.getAttribute('font-size'))||7,txt=t.firstChild&&t.firstChild.nodeType===3?t.firstChild.data:'',sup=t.querySelector('tspan')?1:0;
+ let b=(txt.length*.556-(txt.match(/[.,]/g)||[]).length*.278+sup*.39)*fs;return{t,x:+m[1],y:+m[2],g:m[3],ux:Math.cos(w),uy:Math.sin(w),fs,b,dy:zahl(t.getAttribute('y')),mz:zahl(t.getAttribute('data-mz'))}}
+const mitte=(z,s,dy)=>{const v=dy-z.fs*.36;return[z.x+z.ux*s-z.uy*v,z.y+z.uy*s+z.ux*v]};
+function treffer(R,[cx,cy],ux,uy,hl,hh,nurText,ohneText){const ex=Math.abs(ux)*hl+Math.abs(uy)*hh,ey=Math.abs(uy)*hl+Math.abs(ux)*hh,seen=new Set();let k=0;
+ for(let x=Math.floor((cx-ex)/ZELLE);x<=Math.floor((cx+ex)/ZELLE);x++)for(let y=Math.floor((cy-ey)/ZELLE);y<=Math.floor((cy+ey)/ZELLE);y++)for(const o of R.G.get(x+','+y)||[]){if(seen.has(o)||nurText&&!o.wem||ohneText&&o.wem)continue;seen.add(o);if(schneidet(o.a,o.b,cx,cy,ux,uy,hl,hh))k+=o.g}
+ return k}
+const kosten=(R,z,s,dy)=>treffer(R,mitte(z,s,dy),z.ux,z.uy,z.b/2+RAND,z.fs*.36+RAND*.5);
+// Türgrösse am Türblatt (Breite über Höhe): als Ganzes an die nächste freie Stelle rücken
+function tuergroessen(R,D){for(const g of D){const m=(g.getAttribute('transform')||'').match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)\s*rotate\(([-\d.e]+)\)/),fs=zahl(g.getAttribute('font-size'));if(!m||!fs)continue;
+  const X=[...g.querySelectorAll('text')],ys=X.map(t=>zahl(t.getAttribute('y'))),o=Math.min(...ys)-fs*.75,u=Math.max(...ys)+fs*.05,hl=Math.max(1.1*fs,...X.map(t=>t.textContent.length*(zahl(t.getAttribute('font-size'))||fs)*.27))+RAND,hh=(u-o)/2+RAND*.5,w=+m[3]*Math.PI/180,ux=Math.cos(w),uy=Math.sin(w);
+  const an=(s,v)=>{const q=v+(o+u)/2;return[+m[1]+ux*s-uy*q,+m[2]+uy*s+ux*q]};
+  const ko=(s,v)=>treffer(R,an(s,v),ux,uy,hl,hh);let best={k:ko(0,0),s:0,v:0};
+  if(best.k>0){const C2=[];for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++)if(a||b)C2.push([a*fs*.4,b*fs*.4]);C2.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
+   for(const [s,v] of C2){const k=ko(s,v)+Math.hypot(s,v)/fs*.15;if(k<best.k-1e-6){best={k,s,v}}if(best.k<Math.hypot(s,v)/fs*.15)break}}
+  if(best.s||best.v)g.setAttribute('transform',`translate(${(+m[1]+ux*best.s-uy*best.v).toFixed(2)},${(+m[2]+uy*best.s+ux*best.v).toFixed(2)}) rotate(${m[3]})`);
+  const c=an(best.s,best.v);for(const k of [-.8,-.4,0,.4,.8])R.leg([c[0]-ux*hl-uy*k*hh,c[1]-uy*hl+ux*k*hh],[c[0]+ux*hl-uy*k*hh,c[1]+uy*hl+ux*k*hh],2,g)}}
+function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));if(!T.length&&!D.length)return;const R=hindernisse(svg,new Set([...T,...D]));tuergroessen(R,D);
+ // Breite und Höhe einer Öffnung stehen am selben Punkt: gemeinsam schieben
+ const P=[];for(const t of T){const z=lesen(t);if(!z)continue;const v=P[P.length-1];if(v&&Math.abs(v[0].x-z.x)<.01&&Math.abs(v[0].y-z.y)<.01&&v[0].t.parentNode===z.t.parentNode)v.push(z);else P.push([z])}
+ const hoehen=new Set(P.filter(p=>p.length>1).map(p=>p[0].t.parentNode));
+ const fest=z=>{const [cx,cy]=mitte(z,z.s,z.ny),h=z.b/2;for(const k of [-.25,0,.25])R.leg([cx-z.ux*h-z.uy*k*z.fs,cy-z.uy*h+z.ux*k*z.fs],[cx+z.ux*h-z.uy*k*z.fs,cy+z.uy*h+z.ux*k*z.fs],2,z.t)};
+ const offen=[];for(const p of P){p.k=p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0);for(const z of p){z.s=0;z.ny=z.dy}if(p.k)offen.push(p);else p.forEach(fest)}// was frei steht, bleibt in der Mitte
+ for(const p of offen){const z0=p[0],w=Math.max(...p.map(z=>z.b))/2,frei=z0.mz-w-z0.fs*.35;let best={k:p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0),s:0,seite:0};
+  const pruef=seite=>{for(let s=0;s<=frei&&best.k>0;s+=Math.max(2,z0.fs*.25))for(const v of s?[s,-s]:[0]){let k=0;for(const z of p)k+=kosten(R,z,v,seite?andere(z):z.dy);k+=k?s*.002+seite*.3:0;if(k<best.k-1e-6||!k){best={k,s:v,seite};if(!k)return}}};
+  pruef(0);if(best.k>0&&p.length===1&&!hoehen.has(z0.t.parentNode))pruef(1);// steht in der Kette eine Höhe unter der Linie, bleibt die andere Seite ihr vorbehalten
+  for(const z of p){z.s=best.s;z.ny=best.seite?andere(z):z.dy;if(best.s||best.seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',best.s.toFixed(1))}
+   if(best.k>0){z.t.setAttribute('data-mzhof','1');if(!z.t.hasAttribute('paint-order')){z.t.setAttribute('stroke','#fff');z.t.setAttribute('stroke-width',(z.fs*.3).toFixed(1));z.t.setAttribute('stroke-linejoin','round');z.t.setAttribute('paint-order','stroke')}}
+   fest(z)}}
+ marken(svg,R)}
+// Prüfmarken am Bildschirm (rot, orange, blau): neben die Zahl, nie darauf
+function marken(svg,R){for(const g of svg.querySelectorAll('.hgm')){const c=g.querySelector('circle');if(!c)continue;const x=zahl(c.getAttribute('cx')),y=zahl(c.getAttribute('cy')),r=zahl(c.getAttribute('r'))+1;
+  const ko=(a,b)=>treffer(R,[x+a,y+b],1,0,r,r,true);if(!ko(0,0))continue;
+  suche:for(let d=4;d<=40;d+=4)for(let i=0;i<12;i++){const w=i*Math.PI/6,a=d*Math.cos(w),b=d*Math.sin(w);if(!ko(a,b)){g.setAttribute('transform',`translate(${a.toFixed(1)},${b.toFixed(1)})`);break suche}}}}
+const andere=z=>z.dy<0?z.fs*1.05:-z.fs*.35;
+
+/* ---------- Schnitt und Fassade: Höhenkoten ---------- */
+// Koten stehen in Spalten (Pfeil, Text, Geschoss, kurzer Strich). Läuft ein Text über Masslinie oder Fassade, rückt die ganze Spalte waagrecht,
+// was danach noch auf einer Linie liegt, bekommt einen weissen Hof.
+function spalten(svg){const S=new Map();for(const e of svg.children){const m=e.tagName==='path'&&(e.getAttribute('d')||'').match(/^M([-\d.]+) ([-\d.]+)h([-\d.]+)l[-\d. ]+z$/);if(!m||!sichtbar(e.getAttribute('fill')))continue;
+  const L=[e];for(let n=e.nextElementSibling;n&&L.length<4&&(n.tagName==='text'||n.tagName==='line'&&n.getAttribute('y1')===n.getAttribute('y2')&&Math.abs(zahl(n.getAttribute('x2'))-zahl(n.getAttribute('x1')))<=60);n=n.nextElementSibling)L.push(n);if(!L.some(x=>x.tagName==='text'))continue;
+  const k=Math.round(+m[1]+ +m[3]/2);if(!S.has(k))S.set(k,[]);S.get(k).push(L)}return S}
+const kastenIn=t=>{const b=kasten(t);if(!b)return null;const v=t.transform.baseVal.consolidate(),m=v?v.matrix:{a:1,b:0,c:0,d:1,e:0,f:0};if(Math.abs(m.b)>1e-3||m.a<=0)return null;return{x0:m.a*b.x+m.e,x1:m.a*(b.x+b.width)+m.e,y0:m.d*b.y+m.f,y1:m.d*(b.y+b.height)+m.f}};
+function hoehen(svg){const S=spalten(svg),alle=[...S.values()].flat(2),R=hindernisse(svg,new Set(alle)),ko=(b,s)=>{const h=(b.y1-b.y0)*.3;return treffer(R,[(b.x0+b.x1)/2+s,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2+RAND,h)};
+ for(const G of S.values()){const B=G.flat().filter(e=>e.tagName==='text').map(kastenIn).filter(Boolean),sum=s=>B.reduce((k,b)=>k+ko(b,s),0);let best={k:sum(0),s:0};
+  for(let d=2;d<=60&&best.k>0;d+=2)for(const s of [-d,d]){const k=sum(s)+d*.004;if(k<best.k-1e-6)best={k,s}}
+  if(best.s){const x=e=>{const t=e.getAttribute('transform')||'';e.setAttribute('transform',`translate(${best.s} 0) ${t}`.trim())};G.flat().forEach(x);
+   for(const b of svg.querySelectorAll('rect[data-ed^="lvz:"]')){const bx=zahl(b.getAttribute('x')),by=zahl(b.getAttribute('y'))+8;if(G.some(L=>L.some(e=>{const q=e.tagName==='text'&&kastenIn(e);return q&&Math.abs(q.x0-best.s-bx)<12&&by>q.y0-8&&by<q.y1+8})))x(b)}}}
+ for(const t of svg.querySelectorAll('text')){if(t.closest('defs,.hint,.sheet,.blmask,[data-ed]')||t.hasAttribute('stroke')&&!/^(#fff(fff)?|white)$/i.test(t.getAttribute('stroke'))||!t.textContent.trim()||t.parentNode!==svg&&t.parentNode.hasAttribute('transform'))continue;const b=kastenIn(t);if(!b)continue;
+  const h=(b.y1-b.y0)*.3,k=treffer(R,[(b.x0+b.x1)/2,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2,h,false,t);if(k>0){t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',Math.max((b.y1-b.y0)*.4,zahl(t.getAttribute('stroke-width'))).toFixed(1));t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');t.setAttribute('data-mzhof','1')}}}
+
+H.elevAfter=H.elevAfter||[];
+H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}})});// nach allen Modulen
+C.masszahl={ordnen,hoehen,schneidet};
