@@ -41,4 +41,4 @@ const r2=await ev(()=>{const r=CAD.M.rooms.find(q=>q.id==='RLOG'),inv=q=>{const 
  const I=CAD.infC.get(CAD.M.walls.find(w=>w.lv==='EG'&&Math.abs(inv(w.a)[0]-10)<.01&&Math.abs(inv(w.b)[0]-10)<.01).id);return{x:Math.max(...r.poly.map(q=>inv(q)[0])),aussen:10+I.T/2,ausk:r.ausk||0}});
 ok(Math.abs(r2.x-r2.aussen)<.002,'gefangen an der Hausecke: bündig mit der Fassade ('+r2.x.toFixed(4)+' / '+r2.aussen.toFixed(4)+')');ok(r2.ausk<.005,'bündig kragt nicht aus');
 await p.keyboard.press('Control+z');await W(400);ok(await ev(()=>Math.abs(Math.max(...CAD.M.rooms.find(q=>q.id==='RLOG').poly.map(q=>{const a=-12*Math.PI/180;return q[0]*Math.cos(a)-q[1]*Math.sin(a)}))-11.5)<.03),'Rückgängig holt den Balkon zurück');
-console.log('204-balkon.cjs:',fehler.length?'FEHLER':'ok','errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));/* letzte Zeile «errs …» wie alle Tests (tests/alle.sh) */await zu();if(fehler.length)process.exit(1)})();
