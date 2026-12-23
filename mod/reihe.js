@@ -8,13 +8,17 @@
 // 3. Eingerastete Enden stehen in der Wandbindung (s.wb.e, mod/schieben6.js) und gehen mit, wenn sich die Wand verschiebt.
 // 4. Ziehen am Körper verschiebt die ganze Reihe. Umsortieren: Element zuerst anklicken (blau), dann ziehen.
 // 5. Unter der Treppe (e.ut = {t: Treppe, k: Teilstück, sd: Frontseite, s: tiefes Ende, ob}): Richtung und Tiefe = Lauf, Front an der freien
-//    Laufkante, Höhe je Element aus der Untersicht (abgestuft oder schräg). Unter 1.00 m Auszug, unter 35 cm hört die Reihe auf. Gerade Läufe
+//    Laufkante, Höhe je Element aus der Untersicht. Schränke gehen bis an die Treppe
+//    (Christian 23.12.2026): schräg direkt, abgestuft mit Blende darüber. Am hohen Ende lässt sich die Reihe über den Lauf hinaus ziehen, dort
+//    geht sie bis unter die Decke. Unter 1.00 m Auszug, unter 35 cm hört die Reihe auf. Gerade Läufe
 //    (auch bei Podest- und gewendelten Treppen); unter Podest und Wendelung nicht.
 // 6. Schnitt: Küche und Einbauschränke mit ihrer Höhe (geschnitten und dahinter), gleiche Körper wie im 3D.
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB,MB=C.moebel;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>mul(a,1/(len(a)||1));
 const EW=.6,DEG=Math.PI/180,BLAU='#0a84ff',r9=v=>Math.round(v*1e9)/1e9,r6=v=>Math.round(v*1e6)/1e6,fm=v=>(Math.round(v*1000)/1000).toFixed(3).replace(/0$/,'');
-const ZMIN=.35,ZAUSZ=1,HMAX=2.3,LUFT=.02;
+const ZMIN=.35,ZAUSZ=1,HMAX=2.3,BLD=.02;// HMAX nur frei stehende Einbauschränke; BLD = Stärke der Blende
+// UK Rohdecke über OK Boden (wie die Kote «UK Decke» im Schnitt)
+const ukDecke=lv=>lv.h-C.FA-(+lv.db||.28);
 const ist=e=>!!(e&&(e.s==='kueche'||e.s==='schrank_e')),isK=e=>e.s==='kueche',alle=()=>(C.M.symb||[]).filter(e=>ist(e)&&e.p&&e.lv!=null);
 const lokal=MB.lokal,W=e=>Z.symSize(e)[0],D=e=>Z.symSize(e)[1];
 H.vorCommit=H.vorCommit||[];H.ctx=H.ctx||[];H.symPlaceNach=H.symPlaceNach||[];
@@ -51,7 +55,8 @@ function laenge(e,end,L,zu,frei){const w0=W(e);
  neuW(e,n*EW+rest,end);e.seq=S;e.es=1;if(rest>.005)e.ww=1;else delete e.ww;return{n,rest,halt:false}}
 const text=(e,r)=>`${r.n} ${isK(e)?(r.n===1?'Modul':'Module'):(r.n===1?'Schrank':'Schränke')} à 60${r.rest>.005?' + '+(isK(e)?'Passstück':'Abschluss')+' '+(Math.round(r.rest*1000)/10).toString().replace('.',',')+' cm':''} · ${fm(W(e))} m`;
 // Grenze am Ende: Wand oder (unter der Treppe) Ende des Laufs
-function grenze(e,end){const g=wandEnde(e,end);if(!e.ut)return g;const u=utLage(e);if(!u)return g;const x=end==='a'?u.xa:u.xb,sg=end==='a'?-1:1;return g&&sg*(g.x-x)<0?g:{x,treppe:1}}
+function grenze(e,end){const g=wandEnde(e,end);if(!e.ut)return g;const u=utLage(e);if(!u)return g;const hoch=(u.dir>0)===(end==='b'),x=hoch?u.xh:end==='a'?u.xa:u.xb,sg=end==='a'?-1:1;// hohes Ende: am Laufende rasten (xl), weiter bis zur Wand
+ if(g&&sg*(g.x-x)<.03)return{...g,x:sg*(g.x-x)<0?g.x:x,xl:hoch?u.s2x(u.B[1]):null,treppe:hoch&&u.B[2]-u.B[1]<.005?1:0,ut:1};return{x,treppe:1,xl:hoch?u.s2x(u.B[1]):null}}
 // eingetippt: das freie Ende wandert
 function tippen(e,L){if(!(L>=.3&&L<=12))return{err:1,t:'Länge zwischen 30 und 1200 cm.'};const E=e.wb&&e.wb.e,platz=k=>{const g=grenze(e,k);return g?(k==='b'?g.x:W(e)-g.x):1e9};let end=e.ut?(utLage(e).dir>0?'a':'b'):E&&E.b&&!E.a?'a':'b';
  if(!e.ut&&!(E&&(E.a||E.b))&&L>platz(end)+.005&&platz('a')>platz('b'))end='a';// steht rechts schon an der Wand: links wachsen
@@ -61,7 +66,7 @@ function tippen(e,L){if(!(L>=.3&&L<=12))return{err:1,t:'Länge zwischen 30 und 1
  if(!isK(e)&&!zu){const n=Math.max(1,Math.floor(L/EW+1e-6));r=laenge(e,end,n*EW)}else r=laenge(e,end,zu?mx:L,zu,true);
  if(r.err||r.halt){// kürzer als bis zum letzten Apparat: Module wie bisher zusammenrücken
   Object.assign(e,v);neuW(e,L,end);delete e.pl;e.mods=MB.fitMods(e.mods,L);e.kl=e.w;r={n:e.mods.length,rest:L-e.mods.length*EW}}
- bind(e,end,zu&&!G.treppe?G:null);C.commit();return{t:(isK(e)?'Küche: ':'Einbauschrank: ')+text(e,r)+'.'}}
+ bind(e,end,zu&&!G.treppe&&!G.ut?G:null);C.commit();return{t:(isK(e)?'Küche: ':'Einbauschrank: ')+text(e,r)+'.'}}
 
 // Gewähltes Element geht vor: läuft eine Schnittlinie darüber, zieht man das Element und nicht die Linie
 {const st=document.createElement('style');st.textContent='#svg.symbVor [data-sec]{pointer-events:none}';document.head.appendChild(st);
@@ -89,7 +94,12 @@ function uk(st,G,k){const lv=C.lvOf(st.lv),off=G.P.slice(0,k).reduce((a,p)=>a+p.
  const T=G.treads.filter(t=>t.s1<=end+.02&&!t.podest).pop();if(!T)return()=>0;const g=T.s1-T.s0,top=T.i===G.treads.length-1;
  const z1=Math.min(T.z-G.r-.17,top?G.n*G.r-Math.max(C.FA+(+lv.db||.28),.2):1e9);return s=>z1-(T.s1-s)*G.r/g}
 // nutzbarer Bereich eines geraden Teilstücks: [s tief, s hoch]
-function bereich(st,G,k){const off=G.P.slice(0,k).reduce((a,p)=>a+p.len,0),end=off+G.P[k].len,f=uk(st,G,k),m=f(1)-f(0);if(!(m>0))return null;const s0=Math.max(off,(ZMIN+LUFT-f(0))/m);return end-s0>=EW-1e-6?[s0,end]:null}
+function bereich(st,G,k){const off=G.P.slice(0,k).reduce((a,p)=>a+p.len,0),end=off+G.P[k].len,f=uk(st,G,k),m=f(1)-f(0);if(!(m>0))return null;const s0=Math.max(off,(ZMIN-f(0))/m);return end-s0>=EW-1e-6?[s0,end,k===G.P.length-1?end+frei(st.lv,G,end):end]:null}
+// freie Länge hinter dem oberen Ende des Laufs bis zur nächsten Wand (höchstens 6 m)
+function frei(lv,G,end){const A=G.at(end-1e-6),d=A.d,n=[-d[1],d[0]];let m=6;for(const w of C.M.walls){if(w.lv!==lv||w.arc)continue;const I=C.infC.get(w.id)||C.info(w);if(!I||!I.d)continue;const c=dot(d,I.n);if(Math.abs(c)<.05)continue;
+  for(const h of [-1,-.5,0,.5,1]){const p=add(A.c,mul(n,h*(G.h-.01))),t0=dot(sub(p,I.a),I.n),t=Math.min(...[Math.min(...I.d),Math.max(...I.d)].map(q=>(q-t0)/c)),q=dot(sub(add(p,mul(d,t)),I.a),I.u);
+   if(t>-.3&&q>-.02&&q<I.L+.02)m=Math.min(m,Math.max(0,t))}}
+ return Math.floor(m*1e4)/1e4}
 const treppen=lv=>(C.M.stairs||[]).filter(s=>s.lv===lv&&!s.ab);
 // Lauf über dem Punkt p
 function utFind(lv,p){for(const st of treppen(lv)){const G=C.STX.shape(st);let off=0;for(let k=0;k<G.P.length;k++){const L=G.P[k].len;if(G.P[k].k==='s'&&L>=EW){const A=G.at(off+1e-6),s=off+dot(sub(p,A.c),A.d),h=Math.abs(cr(A.d,sub(p,A.c)));
@@ -102,32 +112,34 @@ function seite(u,p,lv){const nah=sd=>{const E=sd>0?u.A.l:u.A.r,n=nrm(sub(E,u.A.c
 function utLage(e){const q=e.ut,st=q&&(C.M.stairs||[]).find(s=>s.id===q.t);if(!st||st.lv!==e.lv||st.ab)return null;const G=C.STX.shape(st),P=G.P[q.k];if(!P||P.k!=='s')return null;const B=bereich(st,G,q.k);if(!B)return null;
  const off=G.P.slice(0,q.k).reduce((a,p)=>a+p.len,0),A=G.at(off+1e-6),E=q.sd>0?A.l:A.r,n=nrm(sub(E,A.c)),ux=[-n[1],n[0]],dir=dot(ux,A.d)>0?1:-1,w=e.w||1.2;
  const s2x=s=>dir>0?s-q.s:w-(s-q.s),x2s=x=>dir>0?q.s+x:q.s+w-x,x0=s2x(B[0]),x1=s2x(B[1]);
- return{st,G,B,off,A,E,n,dir,s2x,x2s,xa:Math.min(x0,x1),xb:Math.max(x0,x1),uk:uk(st,G,q.k),rot:Math.round((Math.atan2(n[0],-n[1])/DEG+360)%360*1e6)/1e6}}
+ return{st,G,B,off,A,E,n,dir,s2x,x2s,xa:Math.min(x0,x1),xb:Math.max(x0,x1),xh:s2x(B[2]),uk:(f=>s=>s>B[1]+1e-6?ukDecke(C.lvOf(st.lv)):f(s))(uk(st,G,q.k)),rot:Math.round((Math.atan2(n[0],-n[1])/DEG+360)%360*1e6)/1e6}}
 function utSetz(e){const u=utLage(e);if(!u)return false;const w=e.w,d=D(e);e.rot=u.rot;e.mir=false;const F=add(u.E,mul(u.A.d,e.ut.s+w/2-u.off));e.p=sub(F,mul(u.n,d/2)).map(r9);return true}
 function utMerk(e){e.ut.P=e.p.slice();e.ut.R=e.rot;e.ut.W=e.w}
 function utLoesen(e){const d=D(e),X=Z.symXf(e),R=X([e.w/2,0]),n=nrm(sub(X([e.w/2,d]),R));delete e.ut;delete e.d;if(!e.ww)e.es=1;e.p=add(R,mul(n,D(e)/2)).map(r9)}
 // n Elemente im Bereich; tiefes Ende s
-function utEin(e,u,p){const sd=seite(u,p,e.lv),L=u.B[1]-u.B[0];if(!(W(e)<=L+1e-6)){const n=Math.floor(L/EW+1e-6);e.w=n*EW;delete e.ww;delete e.seq}
- const w=W(e);e.w=w;e.d=r6(2*u.G.h);e.ut={t:u.st.id,k:u.k,sd,s:r9(Math.max(u.B[0],Math.min(u.B[1]-w,u.s-w/2))),tw:e.d,ob:(e.ut&&e.ut.ob)||'stufe'};utSetz(e);utMerk(e)}
+function utEin(e,u,p){const q0=e.ut,uber=q0&&q0.t===u.st.id&&q0.k===u.k&&q0.s+(q0.W||0)>u.B[1]+1e-6,E1=uber?u.B[2]:u.B[1],sd=seite(u,p,e.lv),L=E1-u.B[0];if(!(W(e)<=L+1e-6)){const n=Math.floor(L/EW+1e-6);e.w=n*EW;delete e.ww;delete e.seq}
+ const w=W(e);e.w=w;e.d=r6(2*u.G.h);e.ut={t:u.st.id,k:u.k,sd,s:r9(Math.max(u.B[0],Math.min(E1-w,u.s-w/2))),tw:e.d,ob:(e.ut&&e.ut.ob)||'stufe'};utSetz(e);utMerk(e)}
 function utPflege(e){if(e.s!=='schrank_e')return;
  if(!e.ut){const u=utFind(e.lv,e.p);if(u){const a=((e.rot||0)*DEG),d=[Math.cos(a),Math.sin(a)];if(Math.abs(cr(d,u.A.d))<.02)utEin(e,u,add(e.p,mul([Math.sin(a),-Math.cos(a)],.01)))}return}
  const q=e.ut,hand=!same(q.P,e.p)||Math.abs((q.R||0)-(e.rot||0))>1e-4;
  if(hand&&Math.abs(q.W-e.w)<1e-6){const u=utFind(e.lv,e.p);if(!u){utLoesen(e);return}const d=e.d;utEin(e,u,e.p);if(u.st.id===q.t&&d!==q.tw)e.d=d;}
  const st=(C.M.stairs||[]).find(s=>s.id===q.t);if(!st||!utLage(e)){utLoesen(e);return}
  if(e.ut.tw!==st.w){if(e.d===e.ut.tw)e.d=st.w;e.ut.tw=st.w}if(e.d>st.w)e.d=st.w;
- const u=utLage(e),L=u.B[1]-u.B[0];if(e.w>L+1e-6){const n=Math.max(1,Math.floor(L/EW+1e-6));e.w=n*EW;delete e.ww;delete e.seq}
- e.ut.s=r9(Math.max(u.B[0],Math.min(u.B[1]-e.w,e.ut.s)));utSetz(e);utMerk(e)}
+ const u=utLage(e),L=u.B[2]-u.B[0];if(e.w>L+1e-6){const n=Math.max(1,Math.floor(L/EW+1e-6));e.w=n*EW;delete e.ww;delete e.seq}
+ e.ut.s=r9(Math.max(u.B[0],Math.min(u.B[2]-e.w,e.ut.s)));utSetz(e);utMerk(e)}
 // Aufziehen unter dem Lauf (mod/gefaelle6.js esRun)
-function utRun(p0,p){const lv=C.M.cur,u=utFind(lv,p0)||utFind(lv,p);if(!u)return null;const sv=q=>u.off+dot(sub(q,u.A.c),u.A.d),cl=s=>Math.max(u.B[0],Math.min(u.B[1],s)),a=cl(Math.min(sv(p0),sv(p))),b=cl(Math.max(sv(p0),sv(p)));
- const tief=a-u.B[0]<.15,hoch=u.B[1]-b<.15,L=u.B[1]-u.B[0];let w,s,ww=0,seq;const sd=seite(u,p,lv);
- if(tief&&hoch){w=L;s=u.B[0];const n=Math.floor(L/EW+1e-6);if(L-n*EW>.005){ww=1}}else{const n=Math.max(1,Math.min(Math.floor(L/EW+1e-6),Math.round((b-a)/EW)));w=n*EW;s=hoch?u.B[1]-w:Math.min(a,u.B[1]-w)}
+function utRun(p0,p){const lv=C.M.cur,u=utFind(lv,p0)||utFind(lv,p);if(!u)return null;const sv=q=>u.off+dot(sub(q,u.A.c),u.A.d),B1=Math.max(sv(p0),sv(p))>u.B[1]+.3?u.B[2]:u.B[1],cl=s=>Math.max(u.B[0],Math.min(B1,s)),a=cl(Math.min(sv(p0),sv(p))),b=cl(Math.max(sv(p0),sv(p)));
+ const tief=a-u.B[0]<.15,hoch=B1-b<.15,L=B1-u.B[0];let w,s,ww=0,seq;const sd=seite(u,p,lv);
+ if(tief&&hoch){w=L;s=u.B[0];const n=Math.floor(L/EW+1e-6);if(L-n*EW>.005){ww=1}}else{const n=Math.max(1,Math.min(Math.floor(L/EW+1e-6),Math.round((b-a)/EW)));w=n*EW;s=hoch?B1-w:Math.min(a,B1-w)}
  const e={s:'schrank_e',lv,p:p0,w:r9(w),d:r6(2*u.G.h),ut:{t:u.st.id,k:u.k,sd,s:r9(s),tw:r6(2*u.G.h),ob:'stufe'}};utSetz(e);utMerk(e);const U=utLage(e);
  if(ww){seq=Array(Math.floor(L/EW+1e-6)).fill('s');U.dir>0?seq.unshift('r'):seq.push('r')}// Rest am tiefen Ende
  return{p:e.p,rot:e.rot,w:e.w,d:e.d,ww:!!ww,ut:e.ut,seq}}
-// Elemente mit Oberkante: top = [[x,z] …] (OK Boden = 0), zm = kleinste Höhe, art
-function hoehen(e,w){const S=C.einbau6.seg(e,w),u=e&&e.ut?utLage({...e,w:w||W(e)}):null;if(!u)return S;const L=C.lvOf(e.lv),mx=Math.min(HMAX,L.h-(+L.db||.28)-.05),z=x=>Math.max(.05,u.uk(u.x2s(x))-LUFT);
- return S.map(s=>{const a=z(s.x0),b=z(s.x1),zm=Math.min(a,b,mx),st=Math.floor(zm*100+1e-6)/100,art=zm<ZAUSZ?'auszug':'schrank';if(e.ut.ob!=='schraeg'||zm>=mx-1e-6)return{...s,zm:st,art,top:[[s.x0,st],[s.x1,st]]};
-  const top=[[s.x0,Math.min(a,mx)],[s.x1,Math.min(b,mx)]];if(Math.max(a,b)>mx+1e-6){const t=(mx-a)/(b-a);top.splice(1,0,[s.x0+(s.x1-s.x0)*t,mx])}return{...s,zm,art,top}})}
+// Elemente mit Oberkante: top = [[x,z] …] (OK Boden = 0), zm = kleinste Höhe, art; uk = Untersicht darüber (Treppe, dahinter Decke),
+// bl = über dem abgestuften Schrank bleibt Luft, die eine Blende schliesst
+function hoehen(e,w){const S=C.einbau6.seg(e,w),u=e&&e.ut?utLage({...e,w:w||W(e)}):null;if(!u)return S;const L=C.lvOf(e.lv),mx=ukDecke(L),xE=u.s2x(u.B[1]),z=x=>Math.max(.05,Math.min(mx,u.uk(u.x2s(x)))),eps=1e-5;
+ return S.map(s=>{const P=[[s.x0,z(s.x0+eps)],[s.x1,z(s.x1-eps)]];if(xE>s.x0+1e-4&&xE<s.x1-1e-4)P.splice(1,0,[xE,z(xE-eps*2)],[xE,z(xE+eps*2)]);
+  const zm=Math.min(...P.map(q=>q[1])),st=Math.floor(zm*100+1e-3)/100,art=zm<ZAUSZ?'auszug':'schrank';if(e.ut.ob==='schraeg')return{...s,zm,art,top:P,uk:P,bl:false};
+  return{...s,zm:st,art,top:[[s.x0,st],[s.x1,st]],uk:P,bl:Math.max(...P.map(q=>q[1]))-st>.012}})}
 // Schnittlinie der Treppe im Grundriss: links davon (Seite 1) liegen die Schränke unter ausgezogenen Stufen
 function sichtX(e){const u=utLage({...e,w:W(e)});return u?[u.s2x(u.G.sCut),u.dir]:null}
 
@@ -153,18 +165,20 @@ let DR=null,PK=null,MS=null;
 const modul=id=>MS&&MS.id===id&&C.sel===id?MS.i:-1;
 const gewaehlt=()=>{const e=C.viewMode==='plan'&&C.sel&&C.findAny(C.sel);return ist(e)&&e.p?e:null};
 function ziehen(p,alt){const o=DR.o,e=DR.e,end=DR.end,x=lokal(o,p)[0],w0=W(o),G=DR.G,mx=G?(end==='b'?G.x:w0-G.x):1e9,L=end==='b'?x:w0-x,tol=Math.max(.12,12/C.pv.s);
- for(const k of Object.keys(e))if(!(k in o))delete e[k];Object.assign(e,JSON.parse(JSON.stringify(o)));DR.zu=false;let r=null;
- if(L>=mx-tol){r=laenge(e,end,mx,true);if(r.err)r=null;else DR.zu=true}
+ for(const k of Object.keys(e))if(!(k in o))delete e[k];Object.assign(e,JSON.parse(JSON.stringify(o)));DR.zu=false;DR.lauf=false;let r=null;
+ const l0=G&&G.xl!=null?(end==='b'?G.xl:w0-G.xl):null;
+ if(l0!=null&&l0<mx-.01&&Math.abs(L-l0)<tol){r=laenge(e,end,l0,true);if(r.err)r=null;else DR.zu=DR.lauf=true}
+ if(!r&&L>=mx-tol){r=laenge(e,end,mx,true);if(r.err)r=null;else DR.zu=true}
  if(!r)r=laenge(e,end,Math.min(L,mx),false,alt&&isK(e));
  if(W(e)>mx+1e-6)r=laenge(e,end,r.n*EW-EW,false);
  if(e.ut){const v=W(e)-w0,hoch=(utLage(o).dir>0)===(end==='b');e.ut.s=r9(hoch?o.ut.s:o.ut.s-v);utSetz(e);utMerk(e)}
- ueber(e);DR.r=r;DR.t=text(e,r)+(DR.zu?(G.treppe?' · Ende des Laufs':' · bis Wand '+G.nr):r.halt?' · '+MB.MODS[(end==='b'?e.mods[e.mods.length-1]:e.mods[0])].n+' steht am Ende':'')}
+ ueber(e);DR.r=r;DR.t=text(e,r)+(DR.zu?(DR.lauf||G.treppe?' · Ende des Laufs':' · bis Wand '+G.nr):r.halt?' · '+MB.MODS[(end==='b'?e.mods[e.mods.length-1]:e.mods[0])].n+' steht am Ende':'')}
 H.down.unshift((ev,p)=>{PK=null;if(ev.button!==0)return false;const e=gewaehlt();if(!e)return false;const g=ev.target.closest&&ev.target.closest('[data-rh]');
  if(g){DR={e,end:g.dataset.rh,o:JSON.parse(JSON.stringify(e)),G:grenze(e,g.dataset.rh),x0:ev.clientX,y0:ev.clientY,moved:false,t:''};try{C.svg.setPointerCapture(ev.pointerId)}catch(_){}return true}
  if(C.tool==='sel'&&!ev.shiftKey&&!(ev.target.closest&&ev.target.closest('[data-zg],[data-tx],.grip'))){const q=lokal(e,p),[w,d]=Z.symSize(e);if(q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=d){const i=isK(e)?MB.modAt(e,p):(C.einbau6.seg(e).find(s=>q[0]<=s.x1+1e-6)||{i:-1}).i;PK={id:e.id,i,x:ev.clientX,y:ev.clientY}}}
  return false});
 H.move.unshift((ev,p)=>{if(!DR)return false;if(!DR.moved&&Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<4)return true;DR.moved=true;ziehen(p,ev.altKey);C.say(DR.t);C.renderPlan();return true});
-H.up.unshift((ev,p)=>{if(DR){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}bind(d.e,d.end,d.zu&&!d.G.treppe?d.G:null);if(!d.zu&&d.e.ww===undefined)delete d.e.ww;MS=null;C.commit();C.say(d.t+'.');return true}
+H.up.unshift((ev,p)=>{if(DR){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d.e.ww===undefined)delete d.e.ww;MS=null;C.commit();C.say(d.t+'.');return true}
  if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
  return false});
 H.refresh.push(()=>{if(MS&&C.sel!==MS.id)MS=null});
@@ -175,17 +189,21 @@ H.planDraw.push(lv=>{const e=gewaehlt();if(!e||e.lv!==lv)return'';const X=Z.symX
  for(const [k,x] of [['a',0],['b',w]]){const c=S([x,d/2]);o+=`<g class="grip" data-rh="${k}" transform="translate(${c[0].toFixed(2)} ${c[1].toFixed(2)}) rotate(${dg.toFixed(3)})" style="cursor:ew-resize"><title>Ziehen: weitere Elemente dazu oder weg, rastet an der Wand ein</title><rect x="-8" y="-14" width="16" height="28" fill="transparent"/><rect x="-5" y="-12" width="10" height="24" rx="5" fill="#fff" stroke="${BLAU}" stroke-width="2"/><path d="M-1.5 -4v8M1.5 -4v8" stroke="${BLAU}" stroke-width="1.2" fill="none"/></g>`}
  if(DR&&DR.moved&&DR.e===e){const c=S([DR.end==='a'?0:w,0]),t=DR.t,b=t.length*6.6+16;o+=`<g class="hint" data-rhtext="1" pointer-events="none"><rect x="${c[0]-b/2}" y="${c[1]-40}" width="${b}" height="22" rx="6" fill="#1f2a37"/><text x="${c[0]}" y="${c[1]-25}" text-anchor="middle" font-size="12" fill="#fff" font-family="${C.FONT}">${C.esc(t)}</text></g>`}
  return o});
-H.ctx.push(el=>{if(!ist(el)||!el.ut)return[];return[{t:el.ut.ob==='schraeg'?'Oberkante: abgestuft':'Oberkante: schräg, der Treppe nach',f:()=>{el.ut.ob=el.ut.ob==='schraeg'?'stufe':'schraeg';C.commit();C.say(el.ut.ob==='schraeg'?'Oberkante schräg, folgt der Untersicht der Treppe.':'Oberkante abgestuft, je Schrank eine Höhe.')}}]});
-H.propsAdd.push(el=>{if(!ist(el)||!el.ut)return'';const S=hoehen(el);return`<p class="sub" data-rhut><b>Unter der Treppe</b>, Höhen: ${S.map(s=>(s.art==='auszug'?'Auszug ':'')+Math.round(s.zm*100)).join(' · ')} cm. Rechtsklick: Oberkante schräg oder abgestuft.</p>`});
+H.ctx.push(el=>{if(!ist(el)||!el.ut)return[];return[{t:el.ut.ob==='schraeg'?'Oberkante: abgestuft':'Oberkante: schräg, der Treppe nach',f:()=>{el.ut.ob=el.ut.ob==='schraeg'?'stufe':'schraeg';C.commit();C.say(el.ut.ob==='schraeg'?'Oberkante schräg, folgt der Untersicht der Treppe.':'Oberkante abgestuft, darüber Blende bis an die Treppe.')}}]});
+H.propsAdd.push(el=>{if(!ist(el)||!el.ut)return'';const S=hoehen(el);return`<p class="sub" data-rhut><b>Unter der Treppe</b>, Höhen: ${S.map(s=>(s.art==='auszug'?'Auszug ':'')+Math.round(s.zm*100)).join(' · ')} cm${S.some(s=>s.bl)?', darüber Blende bis an Treppe oder Decke':', bis an Treppe oder Decke'}. Rechtsklick: Oberkante schräg oder abgestuft.</p>`});
 
 /* ================= Körper: 3D unter der Treppe, Schnitt ================= */
 // Körper in lokalen Koordinaten: {P: Grundfläche, z0, top:[[x,z]…]} – top gilt entlang x
 function koerper(e){const w=W(e),d=D(e),R=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
  if(isK(e))return MB.k3(e,w).filter(q=>q[0]!=='e'&&q[6]-q[5]>.015).map(q=>({P:q[0]==='v'?q[1]:R(q[1],q[2],q[3],q[4]),z0:q[5],z1:q[6]})).concat([]);
- const L=C.lvOf(e.lv),h=Math.min(HMAX,L.h-(+L.db||.28)-.05),o=[];for(const s of hoehen(e)){const T=s.top||[[s.x0,h],[s.x1,h]];for(let i=0;i<T.length-1;i++)o.push({P:R(T[i][0],0,T[i+1][0],d),z0:0,z:[T[i][1],T[i+1][1]],x:[T[i][0],T[i+1][0]],el:s.i})}
+ // unter der Treppe: Schrank, darüber Blende vorne (und an den offenen Enden) bis an Treppe oder Decke
+ const L=C.lvOf(e.lv),h=Math.min(HMAX,L.h-(+L.db||.28)-.05),o=[];for(const s of hoehen(e)){const T=s.top||[[s.x0,h],[s.x1,h]];for(let i=0;i<T.length-1;i++)o.push({P:R(T[i][0],0,T[i+1][0],d),z0:0,z:[T[i][1],T[i+1][1]],x:[T[i][0],T[i+1][0]],el:s.i});
+  if(s.bl){const st=s.zm;for(let i=0;i<s.uk.length-1;i++){const [a,b]=[s.uk[i],s.uk[i+1]];if(b[0]-a[0]<1e-4)continue;const zz=[Math.max(st,a[1]),Math.max(st,b[1])],an=x=>zz[0]+(zz[1]-zz[0])*(x-a[0])/(b[0]-a[0]);
+    o.push({P:R(a[0],d-BLD,b[0],d),z0:st,z:zz,x:[a[0],b[0]],el:s.i,bl:1});
+    for(const [x0,x1] of [[0,BLD],[w-BLD,w]])if(x0>=a[0]-1e-6&&x1<=b[0]+1e-6&&Math.max(an(x0),an(x1))-st>.012)o.push({P:R(x0,0,x1,d-BLD),z0:st,z:[an(x0),an(x1)],x:[x0,x1],el:s.i,bl:1})}}}
  return o}
 H.build3.push((model3,{pick,li})=>{const M=C.M,a=[],ids=[];for(const e of alle()){if(!e.ut)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=Z.symXf(e);
-  for(const k of koerper(e)){let P=k.P.map((q,j)=>[...X([q[0]+(j===0||j===3?.002:-.002),q[1]]),q[0]===k.x[0]?k.z[0]:k.z[1]]);if(C.polyArea(P)>0)P=P.reverse();C.solid3(a,ids,e.id,P.map(q=>[q[0],q[1],z]),P.map(q=>[q[0],q[1],z+q[2]]))}}
+  for(const k of koerper(e)){let P=k.P.map((q,j)=>[...X([q[0]+(j===0||j===3?1:-1)*Math.min(.002,(k.x[1]-k.x[0])/4),q[1]]),q[0]===k.x[0]?k.z[0]:k.z[1]]);if(C.polyArea(P)>0)P=P.reverse();C.solid3(a,ids,e.id,P.map(q=>[q[0],q[1],z+k.z0+(k.bl?.004:0)]),P.map(q=>[q[0],q[1],z+q[2]]))}}
  if(!a.length)return;const THREE=C.THREE,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.computeVertexNormals();const m=new THREE.MeshStandardMaterial({color:0xf2f0ec,roughness:.75}),o=new THREE.Mesh(g,m);o.userData.std=m;try{o.userData.cap=C.capMat(m,'es6reihe')}catch(_){}
  o.castShadow=true;o.receiveShadow=true;o.userData.ids=ids;o.userData.sym2d=1;o.name='reihe_treppe';model3.add(o);pick.push(o)});
 H.elevData.push(({E,items,cuts,U,Dp})=>{if(!E.cut)return;for(const e of alle()){if(e.ab)continue;const lv=C.lvOf(e.lv);if(!lv)continue;const X=Z.symXf(e),z=lv.z;

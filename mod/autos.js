@@ -126,7 +126,7 @@ const spoiler=e=>!e.x[0]&&e.x[1]>.2;
 // Aussenspiegel: gerundetes Gehäuse auf einem Fuss an der Tür, unten dunkel, hinten das Spiegelglas. Aussenkante = Breite mit Spiegeln.
 // [Höhe, Kantigkeit]: gross und kantig beim Geländewagen, klein und rund beim Sportwagen; ohne Angabe nach der Wagenhöhe
 const SPF={fz_mb_g:[.215,5],fz_porsche_911:[.13,2.5],fz_kia_ev9:[.175,4.4],fz_kia_ev3:[.16,4.2],fz_bmw_x5:[.18,3.4],fz_tesla_y:[.14,2.8],fz_mb_cla:[.14,2.7],fz_byd_ds:[.15,3]},SPT=[0,.12,.3,.5,.68,.83,.94,1];
-function spiegel(F){if(F.sp)return F.sp;const m=F.m,k=Object.keys(MOD).find(k=>MOD[k]===m),[hoch,n]=SPF[k]||[.07+.055*m.H,3.2],y0=m.sf[1]-.3,tief=.17,zu=F.gu(y0+.1)+.045,z=zu+hoch/2,xw=F.hx(y0+.08,zu+.03),x1=m.BS/2,xi=Math.min(xw+.035,x1-.15),b=x1-xi,N=32;
+function spiegel(F){if(F.sp)return F.sp;const m=F.m,k=Object.keys(MOD).find(k=>MOD[k]===m),[hoch,n]=SPF[k]||[.07+.055*m.H,3.2],y0=m.sf[1]-.3,tief=.17,zu=F.gu(y0+.1)+.045,z=zu+hoch/2,xw=F.hx(y0+.08,zu+.03),x1=m.BS/2,xi=Math.min(Math.max(xw+.035,x1-.27),x1-.15),b=x1-xi,N=32;
  const p2=(c,e)=>Math.sign(c)*Math.abs(c)**(2/e);
  return F.sp=[1,-1].map(s=>{const ring=(t,f=1)=>{const g=(1-t**2.3)**(1/2.3)*f;return Array.from({length:N},(_,i)=>{const a=(i+.5)*2*Math.PI/N,u=p2(Math.cos(a),n),v=p2(Math.sin(a),n),q=(u*g+1)/2;// aussen etwas niedriger und nach hinten gezogen
    return[s*(xi+b*(q-.1*t*(1-g))),y0+tief*t-.035*q,z+v*g*hoch/2*(1-.16*q)+.012*q]})};
