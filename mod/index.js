@@ -166,3 +166,4 @@ import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/a
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
 import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Zaun, Container, Spielplatz, Wärmepumpe, Pool, Pergola, Carport) und Lift (Christian 23.12.2026)
+import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)

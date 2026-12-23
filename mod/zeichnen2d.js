@@ -106,14 +106,15 @@ function geoS(e){const S=SYM[e.s];if(!S)return{L:[],T:[]};const [w,d]=symSize(e)
   if(q[0]==='r')o.push({pts:rrect(q[1],q[2],q[3],q[4],q[6]).map(X),zu:1,thin:q[5]});
   else if(q[0]==='l')o.push({pts:q[1].map(X),zu:!!q[2],thin:q[3]});
   else if(q[0]==='e')o.push({pts:ell(q[1],q[2],q[3],q[4]).map(X),zu:1,thin:q[5]});
-  else if(q[0]==='c')o.push({pts:ell(q[1],q[2],q[3],q[3],32).map(X),zu:1,thin:q[4]});
+  else if(q[0]==='c')o.push({pts:ell(q[1],q[2],q[3],q[3],32).map(X),zu:1,thin:q[4],mk:q[5]});
   else if(q[0]==='f')o.push({pts:q[1].map(X),zu:1,fill:1});
-  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4],a:q[5]})}/* mod:symbole2 a = Textausrichtung */
+  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4],a:q[5],mm:q[6]});
+  else if(q[0]==='g')o.push({pts:q[1].map(X),zu:1,thin:q[2],fu:q[3]})}/* mod:einrichtung g = Fläche halb durchsichtig *//* mod:symbole2 a = Textausrichtung */
  return{L:o,T:tx,box:[[0,0],[w,0],[w,d],[0,d]].map(X)}}
 
 /* ---------- mod:symbole – Farbe nach Phase, Fang, Ausrichten an der Wand, Griffe ---------- */
 // Neu rot, Abbruch gelb gestrichelt, Bestand schwarz (wie Wände im Umbau). Rot auch ohne Bestandswände, sobald Umbau gewählt oder ein Symbol Bestand ist.
-function symCol(e,isS){if(isS)return'#0a84ff';if(!e.ab&&C.autos&&C.autos.ist(e.s))return'#111';/* mod:autos Auto ist kein Bauteil, auch im Umbau nie rot */const pv=C.M.pv;if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
+function symCol(e,isS){if(isS)return'#0a84ff';if(!e.ab&&C.autos&&C.autos.ist(e.s))return'#111';/* mod:autos Auto ist kein Bauteil, auch im Umbau nie rot */const pv=C.M.pv;if(!e.ab&&SYM[e.s]&&SYM[e.s].fb)return SYM[e.s].fb;/* mod:einrichtung Baustelle in der Farbe des Bauinstallationsplans */if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
  if(pv!=='umbau')return'#111';/* mod:phasen2 rot nur im Umbau eines Projekts mit Bestand, nie im Neubau/Neuzustand */return(e.ph||'n')==='n'&&umbP()?'#e10600':'#111'}
 const umbP=()=>C.hasB()||(C.M[KS]||[]).some(x=>x.ph==='b');// mod:phasen2 Projekt hat Bestand = Umbau
 const DEGR=Math.PI/180,dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];
@@ -187,7 +188,7 @@ function drawZ(e,isS){const col=colOf(e,isS);let o='';
 function drawS(e,isS){const G=geoS(e);if(!G.box)return'';/* mod:symbole2 unbekanntes Symbol */const col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */const lo=!isS&&C.symbole3&&C.symbole3.lose(e);/* mod:symbole3 lose Möbel fein und gestrichelt */let o=`<g data-sym="${e.s}"${lo?' data-lose="1"':''}>`;
  o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
  for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
-  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin?.13:.25)}"${da||(lo&&l.thin!==2?(l.thin?'':` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`):'')||(l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
+  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="${l.fu?col:'none'}"${l.fu?` fill-opacity="${l.fu}"`:''} stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin===1||l.thin===2?.13:.25)}"${da||(lo&&l.thin!==2?(l.thin?'':` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`):'')||(l.thin===3?dash('strich'):l.thin===4?dash('strichpunkt'):l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
  for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="${t.a||'middle'}" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}/* mod:symbole2 */
  return o+'</g>'}
 const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
@@ -299,7 +300,7 @@ const numI=(k,v,step=1)=>`<input type="number" data-zk="${k}" value="${v}" step=
 const phase=e=>(!umbP()&&!e.ab&&e.ph!=='b'?'':row('Status',sel('ph',e.ab?'ab':e.ph==='b'?'b':'n',[['b','Bestand'],['n','Neu (rot)'],['ab','Abbruch (gelb)']])))/* mod:phasen2 Neubau ohne Status */+(e.var?row('Variante',`<output>${esc(e.var)}</output>`):'');
 function palette(){const gs={};for(const [k,S] of Object.entries(SYM))for(const g of [S.g,...(S.g2||[])])(gs[g]=gs[g]||[]).push([k,S]);// mod:symbole g2
  return`<p class="ttl">Symbole</p><p class="sub">Massstäblich. Wählen, dann im Plan klicken: an der Wand richtet es sich von selbst aus, Ecken und Kanten fangen. Leertaste/Tab dreht, Alt = frei.</p>`+Object.entries(gs).map(([g,l])=>`<h4 style="margin:8px 0 2px">${esc(g)}</h4><div class="zpal">`+l.map(([k,S])=>`<button class="tpl ${k===st.sym?'on':''}" data-zsym="${k}" title="${esc(S.n)}">${symIcon(k)}<span>${esc(S.n)}</span></button>`).join('')+'</div>').join('')}
-function symIcon(k){const S=SYM[k],w=S.el?1:S.w,d=S.el?1:S.d,sc=26/Math.max(w,d),o=[];const tx=q=>[(q[0]*sc+(30-w*sc)/2).toFixed(1),(q[1]*sc+(30-d*sc)/2).toFixed(1)].join(',');
+function symIcon(k){if(SYM[k].ic)return SYM[k].ic;/* mod:einrichtung eigenes Bild (Baustelle) */const S=SYM[k],w=S.el?1:S.w,d=S.el?1:S.d,sc=26/Math.max(w,d),o=[];const tx=q=>[(q[0]*sc+(30-w*sc)/2).toFixed(1),(q[1]*sc+(30-d*sc)/2).toFixed(1)].join(',');
  for(const q of S.draw(w,d)){let pts=null,zu=1;if(q[0]==='r')pts=rrect(q[1],q[2],q[3],q[4],q[6]);else if(q[0]==='l'){pts=q[1];zu=0}else if(q[0]==='e')pts=ell(q[1],q[2],q[3],q[4],20);else if(q[0]==='c')pts=ell(q[1],q[2],q[3],q[3],16);else if(q[0]==='f'){o.push(`<polygon points="${q[1].map(tx).join(' ')}" fill="#333"/>`);continue}
   if(pts)o.push(`<${zu?'polygon':'polyline'} points="${pts.map(tx).join(' ')}" fill="none" stroke="#333" stroke-width="${q[0]==='r'&&!q[5]?1.1:.6}"/>`)}
  return`<svg viewBox="0 0 30 30" width="30" height="30" style="flex:none;background:#fff;border-radius:4px">${o.join('')}</svg>`}

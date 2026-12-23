@@ -9,7 +9,7 @@
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB,SYM=Z.SYM,THREE=C.THREE;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]);
 const DEG=Math.PI/180,r5=v=>Math.round(v*1e5)/1e5,fm=v=>(Math.round(v*100)/100).toFixed(2);
-const R=(x,y,w,h,thin,rr)=>['r',x,y,w,h,thin,rr||0],L=(p,zu,thin)=>['l',p,zu,thin],K=(x,y,r,thin)=>['c',x,y,r,thin],T=(x,y,s,mm)=>['t',x,y,s,C.pm(mm||2)],F=p=>['f',p];
+const R=(x,y,w,h,thin,rr)=>['r',x,y,w,h,thin,rr||0],L=(p,zu,thin)=>['l',p,zu,thin],K=(x,y,r,thin)=>['c',x,y,r,thin],T=(x,y,s,mm)=>['t',x,y,s,C.pm(mm||2),0,mm||2],F=p=>['f',p];
 const teile=(l,s)=>{const n=Math.max(1,Math.round(l/s));return Array.from({length:n},(_,i)=>[l*i/n,l*(i+1)/n])};
 // Körper: Prisma {p:[[x,y]…], z0, z1, c: Farbe 3D, m: Material im Schnitt, ug: nur im Schnitt (unter Terrain), f: Füllung Ansicht}; ze: Oberkante in der Ansicht (Stamm bis zur Krone); Krone {k:[x,y,z,r,rz], c}, Kegel {s:[x,y,z0,z1,r], c}
 const Q=(x0,y0,x1,y1,z0,z1,c,o)=>Object.assign({p:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z0,z1,c},o);
@@ -79,17 +79,24 @@ function liftZ(w,d,n,e){const [x,y,b,l]=kabine(w,d,e),t=Math.min(.9,b-.1),m=x+b/
  if(x>.3)o.push(R(.08,y+l/2-.45,.14,.9,1));return o}
 const au=e=>e&&AU[e.s],HV=e=>{const a=au(e);return a&&a.h?+e.h||a.h[0]:0},NN=e=>{const a=AU[e.s];return a.nn?Math.max(1,Math.round(+e.n||a.nn[1])):0};
 const alle=()=>(C.M.symb||[]).filter(e=>au(e)&&e.p&&!e.weg);
-const maxN=(e,a)=>{const n=NN(e);return a.rh?[n*a.rh,a.d]:a.st?[+e.w||a.w,n*.35]:null};
-{const neu=[];for(const [k,a] of Object.entries(AU)){a.k=k;const S={g:a.g||'Umgebung',n:a.n,kw:a.kw,w:a.w||a.rh*a.nn[1],d:a.d||a.w,sy:a.mirr?0:1,vw:a.vw||a.quad||a.fl||(a.lin&&!a.rh)?1:0,vd:a.vd||0,wl:a.wl||(a.lin?'Länge':0),mx:60,
-  draw:(w,d,e)=>a.dr(w,d,a.nn?NN(Object.assign({},e,{s:k})):0,e)};if(a.quad)S.size=e=>{const w=+(e&&e.w)||a.w;return[w,w]};if(a.nn)S.size=e=>maxN(Object.assign({},e,{s:k}),a);neu.push([k,S])}
- // Umgebung: nach Parkfeld und Velo; der Lift steht zuoberst in der Haustechnik
- const alt=Object.entries(SYM),um=neu.filter(([k])=>k!=='lift'),li=neu.filter(([k])=>k==='lift');let i=alt.map(x=>x[1].g).lastIndexOf('Umgebung')+1;alt.splice(i||alt.length,0,...um);i=alt.findIndex(x=>x[1].g==='Haustechnik');alt.splice(i<0?alt.length:i,0,...li);
+const RB=(A,e)=>+(e&&e.rb)||A.rh,RD=(A,e)=>A.vd&&+(e&&e.d)||A.d;// Reihe: Mass je Stück, Tiefe
+const maxN=(e,a)=>{const n=NN(e);return a.rh?[n*RB(a,e),RD(a,e)]:a.st?[+e.w||a.w,n*.35]:null};
+// Einträge in die Bibliothek nehmen: jede Gruppe hinter ihren schon vorhandenen Objekten, vorne = Name eines Objekts, das zuoberst in die Gruppe kommt
+function dazu(T,vorne){const alt=Object.entries(SYM);for(const [k,a] of Object.entries(T)){a.k=k;AU[k]=a;const g=a.g||'Umgebung';
+ const S={g,n:a.n,kw:a.kw,w:a.w||a.rh*a.nn[1],d:a.d||a.w,sy:a.mirr?0:1,vw:a.vw||a.quad||a.fl||(a.lin&&!a.rh)?1:0,vd:a.vd||0,wl:a.wl||(a.lin?'Länge':0),mx:60,/* sw = nie rot im Umbau (Personen, Deko, Gartenmöbel) */wand:a.wand?1:0,einbau:a.einbau?1:0,fb:a.fb||a.sw||0,ic:a.ic||'',
+  draw:(w,d,e)=>a.dr(w,d,a.nn?NN(Object.assign({},e,{s:k})):0,e)};if(a.quad)S.size=e=>{const w=+(e&&e.w)||a.w;return[w,w]};if(a.nn)S.size=e=>maxN(Object.assign({},e,{s:k}),a);
+ const G=alt.map(x=>x[1].g),i=k===vorne?G.indexOf(g):G.lastIndexOf(g)+1||-1;alt.splice(i<0?alt.length:i,0,[k,S])}
  for(const k of Object.keys(SYM))delete SYM[k];for(const [k,v] of alt)SYM[k]=v}
+dazu(Object.assign({},AU),'lift');
 
 /* ================= Höhe des Bodens ================= */
 function terr(p){const G=C.GEL;if(!G)return null;const t=G.G().tp||{},k=['neu','gew','urs'].find(k=>(t[k]||[]).length);if(!k)return -.22;const h=G.hAt(k,p);return h==null||!isFinite(h)?null:h-G.G().ref}
 function aufHaus(q){try{const U=C.GEL&&C.GEL.umriss&&C.GEL.umriss();return !!(U&&U.length&&C.GEL.inUmriss(q,U))}catch(x){return false}}
-function boden(e){const lv=C.M.levels.find(l=>l.id===e.lv),z=lv?lv.z:0,X=Z.symXf(e),[w,d]=Z.symSize(e);if(AU[e.s].innen||aufHaus(X([w/2,d/2])))return()=>z;return(x,y)=>{const h=terr(X([x,y]));return h==null?z:h}}
+// Deko steht auf dem Möbel darunter: Oberkante der Tischplatte, Abdeckung oder des Sideboards
+const PLATTE={tisch4:.76,tisch6:.76,tisch_e:.76,tisch_r:.76,sideboard:.8,kueche:.9,spuele:.9,herd:.9,tvm:.5};
+function auflage(e){const q=e.p;let h=0;for(const m of C.M.symb||[]){if(m===e||m.lv!==e.lv||m.ab||!m.p)continue;const z=au(m)?AU[m.s].platte:PLATTE[m.s];if(!z||z<=h)continue;let P=Z.geoS(m).box;if(m.s==='tisch4'||m.s==='tisch6'){const [w,d]=Z.symSize(m),X=Z.symXf(m);P=[[0,.42],[w,.42],[w,d-.42],[0,d-.42]].map(X)}
+ let inn=true,vz=0;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=(b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]);if(Math.abs(c)<1e-9)continue;if(vz&&Math.sign(c)!==vz)inn=false;vz=Math.sign(c)}if(inn)h=z}return h}
+function boden(e){const lv=C.M.levels.find(l=>l.id===e.lv),z=lv?lv.z:0,X=Z.symXf(e),[w,d]=Z.symSize(e);if(AU[e.s].auf){const h=e.hz!=null?+e.hz:auflage(e);if(h>0||aufHaus(X([w/2,d/2])))return()=>z+h}if(AU[e.s].innen||aufHaus(X([w/2,d/2])))return()=>z;return(x,y)=>{const h=terr(X([x,y]));return h==null?z:h}}
 const koerper=e=>{const [w,d]=Z.symSize(e);return AU[e.s].ko(w,d,HV(e),boden(e),NN(e),e)};
 
 /* ================= Lift: Geschosse, Decken ================= */
@@ -102,9 +109,12 @@ H.planDraw.push(lv=>{let o='';const k=li(lv);for(const e of alle())if(e.s==='lif
   o+=`<g data-sym="lift" data-liftlv="${lv}"><polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${on?'#0a84ff14':'transparent'}"/>`+G.L.map(l=>`<path d="${pfad(l,C.P)}" fill="none" stroke="${c}" stroke-width="${C.lw(l.thin?.13:.25)}" pointer-events="none"/>`).join('')+'</g>'}return o});
 
 /* ================= Fassade und Schnitt ================= */
+// Einrichtung und Baustelle stehen nicht in Fassade und Schnitt (wie Küche und Möbel), ausser fest Gebautes (sch)
+const sicht=e=>{const a=AU[e.s];return !a.fb&&(!a.innen||a.sch||a.k==='lift')};
 const kreis=(u,z,a,b)=>Array.from({length:28},(_,i)=>[u+a*Math.cos(i*Math.PI/14),z+b*Math.sin(i*Math.PI/14)]);
 H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{if(!/^(ansicht|schnitt)$/.test(C.viewMode))return;
- for(const e of alle()){if(e.ab)continue;const X=Z.symXf(e);for(const S of koerper(e)){if(S.nur3)continue;const put=(d,pts,o)=>{const us=pts.map(q=>q[0]);items.push(Object.assign({t:'p',fz:e.id,d,pts,lw:.18,u0:Math.min(...us),u1:Math.max(...us)},o))};
+ for(const e of alle()){if(e.ab||!sicht(e))continue;const X=Z.symXf(e);for(const S of koerper(e)){if(S.nur3)continue;const put=(d,pts,o)=>{const us=pts.map(q=>q[0]);items.push(Object.assign({t:'p',fz:e.id,d,pts,lw:.18,u0:Math.min(...us),u1:Math.max(...us)},o))};
+  if(S.r){const c=X(S.r),u=U(c),d=Dp(c),P=S.r[2],m=Math.max(...P.map(q=>q[0]));if(E.cut&&d<=0)continue;put(d-m,P.map(q=>[u-q[0],q[1]]).concat(P.slice().reverse().map(q=>[u+q[0],q[1]])),{lw:.13,fill:S.f});continue}
   if(S.k||S.s){const c=X((S.k||S.s).slice(0,2)),u=U(c),d=Dp(c),r=S.k?S.k[3]:S.s[4];if(E.cut&&d<=0)continue;put(d-r,S.k?kreis(u,S.k[2],r,S.k[4]):[[u-r,S.s[2]],[u+r,S.s[2]],[u,S.s[3]]],{fill:'none',lw:.13});continue}
   const P=S.p.map(X),ds=P.map(Dp),a=Math.min(...ds),b=Math.max(...ds),us=P.map(U),zo=S.ze||S.z1,re=(u0,u1)=>[[u0,S.z0],[u1,S.z0],[u1,zo],[u0,zo]];
   if(E.cut&&a<0&&b>0){if(S.ueber)continue;const iv=ivCut(P);if(!iv)continue;if(S.m)cuts.push({u0:iv[0],u1:iv[1],z0:S.z0,z1:S.z1,mat:S.m,fz:e.id});else put(.02,S.ug?re(...iv):re(Math.min(...us),Math.max(...us)),{fill:S.f});continue}
@@ -112,16 +122,21 @@ H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{if(!/^(ansicht|schnitt)$/.test(C.v
 
 /* ================= Situation ================= */
 H.sitUeber=H.sitUeber||[];
-H.sitUeber.push(({PS,LW,Tm})=>{let o='';for(const e of alle()){const a=au(e);if(e.ab||a.innen)continue;const X=Z.symXf(e),[w,d]=Z.symSize(e);if(aufHaus(X([w/2,d/2])))continue;const c=a.bau&&(e.ph||'n')==='n'?'#e10600':'#111',G=Z.geoS(e);
-  o+=`<g data-saussen="${e.id}" pointer-events="none">`+(a.bau?`<polygon points="${PS(G.box)}" fill="#fff" stroke="${a.dachS?c:'none'}" stroke-width="${LW(.25)}"/>`:'')+(a.dachS?'':G.L.filter(l=>l.thin!==1).map(l=>`<${l.zu?'polygon':'polyline'} points="${PS(l.pts)}" fill="${l.fill?c:'none'}" stroke="${c}" stroke-width="${LW(a.bau?.25:.13)}"${l.thin===2?` stroke-dasharray="${Tm(1)} ${Tm(.6)}"`:''} stroke-linejoin="round"/>`).join(''))+'</g>'}return o});
+// Baustelle: Kürzel in der Mitte (runder Stempel bei Punkt und Kran), Name und Masse darunter, Schrift in Papiergrösse
+function beschr(G,a,c,PS,Tm){const q=p=>PS([p]).trim().split(/[ ,]+/).map(Number),B=G.box.map(q),x=B.reduce((m,p)=>m+p[0]/4,0),y=B.reduce((m,p)=>m+p[1]/4,0),f=Tm(1.8),r=Tm(1.7),un=(a.marke?Math.max(y+r,a.rr?Math.max(...B.map(p=>p[1])):0):Math.max(...B.map(p=>p[1])))+f*(a.lin?1.5:1.1);
+ const tx=(s,y,f)=>`<text x="${x}" y="${y}" font-size="${f}" font-family="${C.FONT}" text-anchor="middle" fill="${c}" stroke="#fff" stroke-width="${f*.18}" paint-order="stroke">${C.esc(s)}</text>`;
+ return(a.marke?`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${c}" stroke-width="${Tm(.25)}"/>`:'')+G.T.map((t,i)=>i?tx(t.s,un+(i-1)*f*1.2,f):tx(t.s,y+(a.lin?-f*.4:f*.35),a.marke?f*.8:f)).join('')}
+H.sitUeber.push(({PS,LW,Tm})=>{let o='';for(const e of alle()){const a=au(e);if(e.ab||a.innen||a.nosit)continue;const X=Z.symXf(e),[w,d]=Z.symSize(e);if(aufHaus(X([w/2,d/2])))continue;const c=a.bau&&(e.ph||'n')==='n'?'#e10600':a.fb||'#111',G=Z.geoS(e);
+  o+=`<g data-saussen="${e.id}" pointer-events="none">`+(a.bau?`<polygon points="${PS(G.box)}" fill="#fff" stroke="${a.dachS?c:'none'}" stroke-width="${LW(.25)}"/>`:'')+(a.dachS?'':G.L.filter(l=>l.thin!==1&&!l.mk).map(l=>`<${l.zu?'polygon':'polyline'} points="${PS(l.pts)}" fill="${l.fill||l.fu?c:'none'}"${l.fu?` fill-opacity="${l.fu}"`:''} stroke="${c}" stroke-width="${LW(a.bau?.25:.13)}"${l.thin===2||l.thin===3?` stroke-dasharray="${Tm(1)} ${Tm(.6)}"`:l.thin===4?` stroke-dasharray="${Tm(2)} ${Tm(.7)} ${Tm(.3)} ${Tm(.7)}"`:''} stroke-linejoin="round"/>`).join(''))+(a.fb?beschr(G,a,c,PS,Tm):'')+'</g>'}return o});
 
 /* ================= 3D ================= */
 const MAT=new Map();
-function dreh(b,id,X,x,y,prof){const N=16,P=(r,z,i)=>{const t=i/N*2*Math.PI,q=X([x+r*Math.cos(t),y+r*Math.sin(t)]);return C.T3(q[0],q[1],z)},tri=(...v)=>{for(const p of v)b.a.push(p.x,p.y,p.z);b.ids.push(id)};
+function dreh(b,id,X,x,y,prof){const N=prof.reduce((m,q)=>Math.max(m,q[0]),0)<.05?12:28,P=(r,z,i)=>{const t=i/N*2*Math.PI,q=X([x+r*Math.cos(t),y+r*Math.sin(t)]);return C.T3(q[0],q[1],z)},tri=(...v)=>{for(const p of v)b.a.push(p.x,p.y,p.z);b.ids.push(id)};
  for(let j=0;j<prof.length-1;j++){const [r0,z0]=prof[j],[r1,z1]=prof[j+1];for(let i=0;i<N;i++){const A=P(r0,z0,i),B=P(r0,z0,i+1),D=P(r1,z1,i+1),E=P(r1,z1,i);if(r0>1e-6)tri(A,D,B);if(r1>1e-6)tri(A,E,D)}}}
 H.build3.push((model3,{li:top,pick})=>{const by=new Map(),B=c=>by.get(c)||by.set(c,{a:[],ids:[]}).get(c);
  for(const e of alle()){const i=li(e.lv);if(i<0||(C.cutTop&&i>top))continue;const X=Z.symXf(e);for(const S of koerper(e)){if(S.ug)continue;const b=B(S.c);
   if(S.k){const [x,y,z,r,h]=S.k;dreh(b,e.id,X,x,y,Array.from({length:9},(_,j)=>{const t=(j/8-.5)*Math.PI;return[r*Math.cos(t),z+h*Math.sin(t)]}))}
+  else if(S.r)dreh(b,e.id,X,S.r[0],S.r[1],S.r[2]);
   else if(S.s)dreh(b,e.id,X,S.s[0],S.s[1],[[0,S.s[2]],[S.s[4],S.s[2]],[0,S.s[3]]]);else C.prism(b.a,b.ids,e.id,S.p.map(X),S.z0,S.z1)}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const m=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===WS?.2:.85,side:THREE.DoubleSide})).get(col),o=new THREE.Mesh(g,m);o.userData.std=m;o.userData.cap=C.capMat(m,'au'+col);o.castShadow=true;o.receiveShadow=true;o.userData.ids=b.ids;o.userData.sym2d=1;o.name='aussen';model3.add(o);pick.push(o)}});
@@ -131,12 +146,12 @@ let DR=null;
 const werkzeug=()=>C.tool==='symbol'&&Z.st&&AU[Z.st.sym]&&(AU[Z.st.sym].lin||AU[Z.st.sym].fl)?Z.st.sym:null;
 const fang=(p,ev)=>ev.altKey?p:C.snapPoint(p,{faces:true,ends:true}).p;
 // Lage aus Anfang und Ende: Längsobjekte liegen mit der Achse auf der Linie, die Containerreihe mit der Rückseite
-function lage(k,a,b,e0,ev){const A=AU[k],v=sub(b,a);if(A.fl&&!e0){const w=Math.abs(v[0]),d=Math.abs(v[1]);if(w<.5||d<.5)return null;return{p:mul(add(a,b),.5).map(r5),rot:0,w:r5(w),d:r5(d)}}
+function lage(k,a,b,e0,ev){const A=AU[k],rb=RB(A,e0),rd=RD(A,e0),v=sub(b,a);if(A.fl&&!e0){const w=Math.abs(v[0]),d=Math.abs(v[1]);if(w<.5||d<.5)return null;return{p:mul(add(a,b),.5).map(r5),rot:0,w:r5(w),d:r5(d)}}
  let l=len(v),t=Math.atan2(v[1],v[0]);if(l<.1)return null;if(!ev.altKey){const s=Math.PI/4,q=Math.round(t/s)*s,frei=len(sub(fang(b,ev),b))<1e-9&&ev._roh&&len(sub(ev._roh,b))>1e-6;if(!frei&&Math.abs(t-q)<.05){t=q}}
  const u=[Math.cos(t),Math.sin(t)],n=[Math.sin(t),-Math.cos(t)],o={rot:Math.round(((t/DEG)%360+360)%360*1e4)/1e4};
- if(A.rh){o.n=Math.max(1,Math.min(A.nn[3],Math.round(l/A.rh)));const w=o.n*A.rh;o.p=add(add(a,mul(u,w/2)),mul(n,A.d/2)).map(r5);return o}
+ if(A.rh){o.n=Math.max(1,Math.min(A.nn[3],Math.round(l/rb)));const w=o.n*rb;o.p=add(add(a,mul(u,w/2)),mul(n,rd/2)).map(r5);return o}
  if(A.rast)l=Math.max(1,Math.round(l));l=Math.max(.3,Math.min(60,l));o.w=r5(l);o.p=add(a,mul(u,l/2)).map(r5);return o}
-const text=(k,o)=>{const A=AU[k];return A.n+': '+(A.rh?o.n+' Stück, '+fm(o.n*A.rh)+' m':o.d&&A.fl?fm(o.w)+' × '+fm(o.d)+' m':fm(o.w)+' m')};
+const text=(k,o)=>{const A=AU[k];return A.n+': '+(A.rh?o.n+' Stück, '+fm(o.n*RB(A,o))+' m':o.d&&A.fl?fm(o.w)+' × '+fm(o.d)+' m':fm(o.w)+' m')};
 H.down.unshift((ev,p)=>{if(C.viewMode!=='plan'||ev.button!==0)return false;const g=ev.target.closest&&ev.target.closest('[data-au]'),e=g&&C.findAny(C.sel);
  if(au(e)){const X=Z.symXf(e),[w,d]=Z.symSize(e),A=au(e),y=A.rh?0:d/2;DR={e,alt:JSON.parse(JSON.stringify(e)),art:g.dataset.au,fest:A.fl?X([0,0]):X([g.dataset.au==='a'?w:0,y]),X}}
  else{const k=werkzeug();if(!k)return false;DR={k,a:fang(p,ev),roh:p,x0:ev.clientX,y0:ev.clientY,cur:null}}
@@ -144,7 +159,7 @@ H.down.unshift((ev,p)=>{if(C.viewMode!=='plan'||ev.button!==0)return false;const
 H.move.unshift((ev,p)=>{if(!DR)return false;const q=fang(p,ev),E={altKey:ev.altKey,_roh:p};
  if(DR.e){const e=DR.e,A=au(e);DR.zug=true;if(A.fl){const a=(e.rot||0)*DEG,c=Math.cos(a),s=Math.sin(a),v=sub(q,DR.fest),m=e.mir?-1:1,g=ev.altKey?.001:C.gs(),w=Math.max(.5,Math.round(m*(c*v[0]+s*v[1])/g)*g),d=Math.max(.5,Math.round((s*v[0]-c*v[1])/g)*g);e.w=r5(w);e.d=r5(d);const P=Z.symXf(e)([0,0]);e.p=add(e.p,sub(DR.fest,P)).map(r5)}
   else{const o=DR.art==='a'?lage(e.s,q,DR.fest,e,E):lage(e.s,DR.fest,q,e,E);if(o){if(DR.art==='a'){// Ende b bleibt fest
-     const l=A.rh?o.n*A.rh:o.w,t=o.rot*DEG,u=[Math.cos(t),Math.sin(t)],n=[Math.sin(t),-Math.cos(t)];o.p=add(sub(DR.fest,mul(u,l/2)),mul(n,A.rh?A.d/2:0)).map(r5)}Object.assign(e,o)}}
+     const l=A.rh?o.n*RB(A,e):o.w,t=o.rot*DEG,u=[Math.cos(t),Math.sin(t)],n=[Math.sin(t),-Math.cos(t)];o.p=add(sub(DR.fest,mul(u,l/2)),mul(n,A.rh?RD(A,e)/2:0)).map(r5)}Object.assign(e,o)}}
   C.say(text(e.s,e));C.renderPlan();return true}
  if(Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<6)return true;DR.cur=lage(DR.k,DR.a,q,null,E);if(Z.st){Z.st.cur=null;Z.st.pl=null}if(DR.cur)C.say(text(DR.k,DR.cur));C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!DR)return false;const D=DR;DR=null;if(D.e){if(D.zug)C.commit();else C.renderPlan();return true}
@@ -157,15 +172,15 @@ H.planDraw.push(lv=>{let o='';if(DR&&DR.cur&&lv===C.M.cur){const G=Z.geoS(Object
 
 /* ================= Eigenschaften ================= */
 const zeile=(t,k,v)=>`<div class="row"><label>${t}</label><input data-auk="${k}" value="${v}" inputmode="decimal"></div>`;
-H.propsAdd.push((el,id)=>{const A=au(el);if(!A||!id)return'';let h='<div data-aussen="box">';if(A.h)h+=zeile((A.hl||'Höhe')+' cm','h',Math.round(HV(el)*100));if(A.nn)h+=zeile(A.nn[0],'n',NN(el));
+H.propsAdd.push((el,id)=>{const A=au(el);if(!A||!id)return'';let h='<div data-aussen="box">';if(A.h)h+=zeile((A.hl||'Höhe')+' cm','h',Math.round(HV(el)*100));if(A.nn)h+=zeile(A.nn[0],'n',NN(el));if(A.rb)h+=zeile(A.rb[0]+' cm','rb',Math.round(RB(A,el)*100));if(A.rr)h+=zeile(A.rr[0]+' m','r',fm(+el.r||A.rr[1]));if(A.auf)h+=zeile('Höhe ab Boden cm','hz',Math.round((el.hz!=null?+el.hz:auflage(el))*100));
  if(A.k==='blockstufen')h+=`<p class="sub">Auftritt 35 cm, Steigung 16 cm: Höhe total ${fm(NN(el)*.16)} m.</p>`;
  if(A.k==='lift'){const [a,b]=spanne(el),V=C.M.levels;h+=zeile('Kabine Breite cm','kb',Math.round((+el.kb||1.1)*100))+zeile('Kabine Tiefe cm','kt',Math.round((+el.kt||1.4)*100));
   h+=`<div class="row"><label>von</label><select data-auk="lv">${V.map((l,i)=>`<option value="${C.esc(l.id)}"${i===a?' selected':''}>${C.esc(l.name)}</option>`).join('')}</select></div><div class="row"><label>bis</label><select data-auk="lv1">${V.map((l,i)=>`<option value="${C.esc(l.id)}"${i===b?' selected':''}>${C.esc(l.name)}</option>`).join('')}</select></div>`}
  return h+(A.info?`<p class="sub">${C.esc(A.info)}</p>`:'')+'</div>'});
 document.addEventListener('change',ev=>{const t=ev.target,k=t.dataset&&t.dataset.auk;if(!k||!t.closest('#props'))return;const e=C.sel&&C.findAny(C.sel),A=au(e);if(!A)return;
  if(k==='lv'||k==='lv1'){const [a,b]=spanne(e),i=li(t.value),x=k==='lv'?[i,Math.max(i,b)]:[Math.min(a,i),i];e.lv=C.M.levels[x[0]].id;e.lv1=C.M.levels[x[1]].id;C.commit();C.renderProps();return}
- let v=parseFloat(String(t.value).replace(',','.'));const [,mi,ma]=k==='n'?A.nn.slice(1):k==='h'?A.h:[0,.8,3];if(k!=='n')v=v<10?v:v/100;// 1.20 = m, 120 = cm
- if(!(v>=mi&&v<=ma)){C.say(k==='n'?`Zwischen ${mi} und ${ma}.`:`Zwischen ${Math.round(mi*100)} und ${Math.round(ma*100)} cm.`);C.renderProps();return}
+ let v=parseFloat(String(t.value).replace(',','.'));const [,mi,ma]=k==='n'?A.nn.slice(1):k==='h'?A.h:k==='rb'?A.rb:k==='r'?A.rr.slice(1):k==='hz'?[0,0,5]:[0,.8,3];if(k==='hz')v=v/100;else if(k!=='n'&&k!=='r')v=v<10?v:v/100;// 1.20 = m, 120 = cm
+ if(!(v>=mi&&v<=ma)){C.say(k==='n'||k==='r'?`Zwischen ${mi} und ${ma}${k==='r'?' m':''}.`:`Zwischen ${Math.round(mi*100)} und ${Math.round(ma*100)} cm.`);C.renderProps();return}
  if(k==='n'){const P=Z.symXf(e)([0,A.st?Z.symSize(e)[1]:0]);e.n=Math.round(v);const q=Z.symXf(e)([0,A.st?Z.symSize(e)[1]:0]);e.p=add(e.p,sub(P,q)).map(r5)}else e[k]=r5(v);C.commit();C.renderProps()});
 
 /* ================= Prüfung ================= */
@@ -173,4 +188,4 @@ H.checks.push(()=>{const o=[];for(const e of alle()){if(e.ab)continue;
  if((e.s==='stuetzmauer'||e.s==='winkelplatten')&&HV(e)>1+1e-6)o.push(['w',`${AU[e.s].n} ${fm(HV(e))} m hoch: Absturzsicherung prüfen, wenn die Fläche darüber begehbar ist.`,e.id,'SIA 358']);
  if(e.s==='lift'){const [w,d]=Z.symSize(e),b=+e.kb||1.1,l=+e.kt||1.4;if(b+.12>w+1e-6||l+.14>d+1e-6)o.push(['f',`Lift: Kabine ${fm(b)} × ${fm(l)} m hat im Schacht ${fm(w)} × ${fm(d)} m keinen Platz.`,e.id]);
   if(b<1.1-1e-6||l<1.4-1e-6)o.push(['w',`Liftkabine ${fm(b)} × ${fm(l)} m ist kleiner als 1.10 × 1.40 m.`,e.id,'SIA 500, Procap Merkblatt 101'])}}return o});
-C.aussen={AU,koerper,spanne,boden};
+C.aussen={AU,koerper,spanne,boden,dazu,auflage,form:{Q,R,L,K,T,F,rund,teile,dachZ}};
