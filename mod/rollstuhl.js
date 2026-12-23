@@ -78,7 +78,7 @@ function tuerFront(o,w){const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,sg=o.s
  return{o:C.pt(I,hs,face),u:mul(I.u,os>hs?1:-1),v:mul(I.n,sg)}}
 
 /* ---------- Alle Flächen eines Geschosses ---------- */
-const KEY=lv=>{const M=C.M;return lv+'|'+C.VER+'|'+M.walls.length+'|'+(M.symb||[]).filter(s=>s.lv===lv||art(s)==='lift').map(s=>[s.id,s.s,s.p,s.rot,s.w,s.d,s.mir,s.mods,s.kb,s.lv].join()).join(';')+'|'+M.open.map(o=>[o.id,o.t,o.w,o.swing,o.hinge].join()).join(';')};
+const KEY=lv=>{const M=C.M;return lv+'|'+C.VER+'|'+M.walls.length+'|'+(M.symb||[]).filter(s=>s.lv===lv||art(s)==='lift').map(s=>[s.id,s.s,s.p,s.rot,s.w,s.d,s.mir,s.mods,s.kb,s.zw,s.lv].join()).join(';')+'|'+M.open.map(o=>[o.id,o.t,o.w,o.swing,o.hinge].join()).join(';')};
 const CACHE=new Map();
 function flaechen(lv){const k=KEY(lv),c=CACHE.get(lv);if(c&&c.k===k)return c.v;const v=rechne(lv);CACHE.set(lv,{k,v});return v}
 function rechne(lv){const M=C.M,out=[],hin=hindernisse(lv);if(!M.walls.some(w=>w.lv===lv))return out;
@@ -93,8 +93,9 @@ function rechne(lv){const M=C.M,out=[],hin=hindernisse(lv);if(!M.walls.some(w=>w
   else if(a==='lavabo')put(e.id,'Lavabo',wo,suche(F,[{w:.8,t:1.2,s:reihe(-.2,.2,1)}],h),RL+'; Tiefe 1.20 m = Annahme');
   else if(a==='wanne')put(e.id,'Badewanne',wo,suche(F,[{w:1.4,t:1.2,s:reihe(-Math.max(0,(F.w-1.4)/2),Math.max(0,(F.w-1.4)/2),1)}],h),RL);
   else if(a==='dusche'){const sp=Math.abs(1-F.w)/2;put(e.id,'Dusche',wo,suche({...F,o:sub(F.o,mul(F.v,F.d))},[{w:1,t:1,s:reihe(-sp,sp,1)}],h),RL)}}
- // Lift: vor der Schachttüre (Mitte der Kabine; Kabine e.kb breit, 10 cm neben der rechten Schachtwand)
- for(const e of lifte(lv)){const [w]=C.SYMB.symSize(e),kb=e.kb||1.1,F=front(e,Math.max(.02,w-kb-.1)+kb/2);put(e.id,'Lift',ort(raumBei(add(F.o,mul(F.v,.1)),lv),lv),suche(F,[{w:1.4,t:1.4,s:reihe(-.3,.3,1)}],ohne(e.id)),N+'3.7.2 (im Wohnbau als Annahme)')}
+ // Lift: vor jeder Schachttüre (Mitte der Kabine; Kabine e.kb breit, 10 cm neben der rechten Schachtwand); e.zw = zweiter Zugang gegenüber (y = 0)
+ for(const e of lifte(lv)){const [w,d]=C.SYMB.symSize(e),kb=e.kb||1.1,F=front(e,Math.max(.02,w-kb-.1)+kb/2),T=[F];if(e.zw)T.push({...F,o:sub(F.o,mul(F.v,d)),v:mul(F.v,-1)});
+  T.forEach((G,i)=>put(e.id,i?'Lift, zweiter Zugang':'Lift',ort(raumBei(add(G.o,mul(G.v,.1)),lv),lv),suche(G,[{w:1.4,t:1.4,s:reihe(-.3,.3,1)}],ohne(e.id)),N+'3.7.2 (im Wohnbau als Annahme)'))}
  // Waschmaschine und Tumbler nebeneinander oder übereinander teilen sich die Fläche
  {const W=S.filter(s=>art(s)==='wm'),weg=new Set();for(const e of W){if(weg.has(e.id))continue;const F=front(e),G=[e,...W.filter(x=>x!==e&&!weg.has(x.id)&&len(sub(x.p,e.p))<.75)];G.forEach(x=>weg.add(x.id));
    const c=mitte(G.map(x=>front(x).o)),r=raumBei(add(F.o,mul(F.v,.1)),lv);put(e.id,G.length>1?'Waschmaschine und Tumbler':/^tu/.test(e.s)?'Tumbler':'Waschmaschine',ort(r,lv),suche({...F,o:c},[{w:1.4,t:1.4,s:reihe(-.4,.4,1)}],ohne(...G.map(x=>x.id))),N+'10.5.3')}}
