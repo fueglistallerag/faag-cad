@@ -129,8 +129,8 @@ ok(chk.typ==='AW38'&&chk.t.some(t=>/Zwei Dämmungen übereinander/.test(t)),'rü
 // Schnellkorrektur in der Prüfung: Marke im Plan anklicken, «Eine weglassen»
 await p.evaluate(F=>{const C=window.CAD;C.setScale(50);const f=F.find(x=>x.art==='G2');C.pv.cx=f.c[0];C.pv.cy=f.c[1];C.pv.s=120;C.renderPlan()},FAELLE);
 if(await p.evaluate(()=>!!window.CAD.chkLater))await p.waitForTimeout(1500);
-await p.evaluate(()=>window.CAD.renderPlan());await p.waitForTimeout(200);
 const gid=FAELLE.find(x=>x.art==='G2').g;
+await p.evaluate(id=>window.CAD.select(id),gid);await p.waitForTimeout(200);// Hinweise zeigen ihre Marke erst am gewählten Bauteil (mod:plausi 19.12.2026)
 const mk=await p.$(`[data-hgm="${gid}"]`);ok(!!mk,'Marke im Plan an der Garagenwand');
 if(mk){const bb=await mk.boundingBox();await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2);await p.waitForTimeout(200);
  const fx=await p.$('#hgpop button[data-fix]');ok(!!fx&&/weglassen/i.test(await fx.textContent()),'Prüfung bietet «Eine weglassen» an');

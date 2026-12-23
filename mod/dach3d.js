@@ -202,7 +202,7 @@ function ovDown(e){const l=e.target.closest('.d3l'),h=e.target.closest('.d3h');i
 // Dach im 3D zeigen: Schnitt über dem Geschoss aus, Dach wählen
 function show3d(){const r=R();if(r.typ==='kein'){form('sattel')}if(C.sketch&&C.sketch.CUT&&C.sketch.CUT.on)C.sketch.cut(false);C.select('DACH')}
 H.frame3.push(()=>{if(OV||active())draw();return false});
-H.refresh.push(()=>{bno(true);if(!in3()&&OV){OV.innerHTML='';LAST='';if(BAR)BAR.style.display='none'}});
+H.refresh.push(()=>{if(in3())bno(true);/* mod:tempo im Plan zeigt es niemand */if(!in3()&&OV){OV.innerHTML='';LAST='';if(BAR)BAR.style.display='none'}});
 // Dach gewählt im 3D: Schnitt über dem Geschoss würde das Dach verstecken
 let selWas=null;H.refresh.push(()=>{if(C.sel==='DACH'&&selWas!=='DACH'&&in3()&&C.sketch&&C.sketch.CUT&&C.sketch.CUT.on){C.sketch.cut(false);C.say('Dach gewählt: ganzes Haus sichtbar. Griffe ziehen oder Masse antippen.')}selWas=C.sel});
 
@@ -218,8 +218,8 @@ function runs(){const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(!A)return[];co
  for(const t of A.terr){const up=A.IN[t.li+1];if(!up)continue;let isUp=q=>{const k=A.at(q);return k>=0&&up[k]&&!t.set[k]},isPar=q=>{const k=A.at(q);return k>=0&&t.par[k]};
   // mod:huelle genau: Kanten der echten Belagsfläche statt Zellränder (sonst Blech abgetreppt an schrägen Wänden)
   let EB=t.deckB;const ex=C.huelle.terrEx?C.huelle.terrEx(t):null;
-  if(ex&&ex.deck.length){const inA=(q,Rs)=>Rs.some(R=>C.inPoly(q,R));isUp=q=>inA(q,ex.up);isPar=q=>inA(q,ex.par);EB=[];
-   for(const R0 of ex.deck){const R=C.polyArea(R0)<0?R0.slice().reverse():R0;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],u=sub(b,a),L=len(u);if(L<1e-4)continue;EB.push({a,b,n:[u[1]/L,-u[0]/L]})}}}
+  if(ex&&ex.deck.length){const inA=(q,Rs)=>Rs.some(R=>C.inPoly(q,R));isUp=q=>inA(q,ex.up);isPar=q=>ex.par.filter(R=>C.inPoly(q,R)).length%2===1;/* mod:tempo mit Löchern */EB=[];
+   for(const R of ex.deck){for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],u=sub(b,a),L=len(u);if(L<1e-4)continue;EB.push({a,b,n:[u[1]/L,-u[0]/L]})}}}
   for(const e of EB){const u0=sub(e.b,e.a),L=len(u0);if(L<.05)continue;const u=mul(u0,1/L),n=e.n,st=.05,N=Math.max(1,Math.round(L/st));let cur=null;
    const flush=()=>{if(!cur)return;let a=cur[0],b=cur[1];
      // von Mauerecke zu Mauerecke: über den Dachrand hinaus bis zur Aussenkante verlängern

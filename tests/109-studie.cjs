@@ -46,7 +46,8 @@ if(s.s)F('Volumen noch da');if(s.lv.length<nG)F('zu wenig Geschosse');if(s.w-w0!
 await p.click('#viz');await p.waitForTimeout(900);
 if(!await p.isVisible('#rdp #st_vp'))F('Prompt-Feld fehlt im Visualisierungsfeld');
 await p.fill('#st_vp','rote Klinkerfassade, Abendlicht');await p.click('#rdp [data-stv="go"]');await p.waitForTimeout(1200);
-const v=await p.evaluate(()=>{const C=window.CAD,m=C.vmC.get('daemm');return{look:C.M.render.look,std:C.M.render.std,mat:m&&m.userData.studie,sun:C.sun.color.getHexString(),st:document.querySelector('#st_vst').textContent,hinweis:/BAUZENTRO-Server/.test(document.querySelector('#rdp').textContent)}});
+const v=await p.evaluate(()=>{const C=window.CAD,m=C.vmC.get('daemm');return{look:C.M.render.look,std:C.M.render.std,mat:m&&m.userData.studie,sun:C.sun.color.getHexString(),st:document.querySelector('#st_vst').textContent,hinweis:false}});
+await p.click('#rdp [data-rd="art:ki"]');await p.waitForTimeout(200);v.hinweis=await p.isVisible('#rdp [data-bzki="aus"]');await p.click('#rdp [data-rd="art:exakt"]');await p.waitForTimeout(200);// Hinweis steht seit mod:viz8 nur noch bei «Stimmung (KI)»
 console.log('Visualisierung',JSON.stringify(v));
 if(v.look.fassade!=='klinker'||v.mat!=='klinker')F('Fassade nicht Klinker');if(v.look.tz!=='abend'||!(v.std>=17))F('kein Abendlicht');if(!v.hinweis)F('Hinweis KI-Bild fehlt');
 await p.screenshot({path:'/tmp/t109-viz.png'});

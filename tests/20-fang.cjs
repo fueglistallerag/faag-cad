@@ -39,7 +39,7 @@ ok((await M()).walls.length===n0,'Rückgängig');
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=3;CAD.pv.s=60;CAD.renderPlan()});
 await p.click('[data-t="wall"]');await p.click('[data-wfang="15"]');
-await p.mouse.click(...await S(0,0));await p.mouse.click(...await S(6,0));await p.mouse.click(...await S(6,4));await p.keyboard.press('Escape');
+await p.mouse.click(...await S(0,0));await p.mouse.click(...await S(6,0));await p.mouse.click(...await S(6,4));await p.keyboard.press('Escape');await p.keyboard.press('Escape');/* mod:enteresc: 1. Esc beendet den Zug, 2. das Werkzeug */
 // Mittelpunkt
 await p.click('[data-t="wall"]');
 await p.mouse.move(...await S(3.05,0.04));await p.waitForTimeout(100);
@@ -59,7 +59,7 @@ const last=await p.evaluate(()=>{const w=CAD.M.walls.find(w=>Math.abs(Math.hypot
 ok(Math.abs(Math.hypot(last[1][0]-last[0][0],last[1][1]-last[0][1])-1.5)<1e-5&&Math.abs(Math.atan2(last[1][1]-last[0][1],last[1][0]-last[0][0])*180/Math.PI-120)<1e-4,'Wand 1.50 m unter 120°');
 await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 // Schnittpunkt Achse/Kante + Lot: neue Wand von (2,3) Richtung Wand 6,0-6,4: Lot
-await p.click('[data-t="wall"]');await p.mouse.click(...await S(3,2.6));
+await p.waehlen();await p.click('[data-t="wall"]');await p.mouse.click(...await S(3,2.6));// zuerst sicher zurück zur Auswahl: Klick auf das aktive Werkzeug beendet es
 await p.mouse.move(...await S(5.84,2.66));await p.waitForTimeout(100);si=await p.evaluate(()=>CAD.snapInfo);
 ok(si&&(si.fk==='perp'||si.fk==='kante'||si.fk==='polar'||si.fk==='spur'||/parallel|⟂|rechtwinklig/.test(si.lab||'')),'Lot/Kante beim Zeichnen: '+(si&&si.lab));
 await p.screenshot({path:'/tmp/cadtest-fang-lot.png'});

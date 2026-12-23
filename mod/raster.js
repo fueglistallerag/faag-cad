@@ -103,7 +103,7 @@ H.move.unshift((e,p)=>{if(C.viewMode!=='plan')return false;
  if(onAxisTool()){C.cursor=p;const q=snapAt(p);if(R)R.b=q;C.preview=null;C.renderPlan();return true}
  return false});
 H.up.unshift((e,p)=>{if(C.viewMode!=='plan')return false;
- if(DRAG){const d=DRAG;DRAG=null;if(d.moved){C.commit();C.select(d.id);C.say('Achse '+d.ax.name+' verschoben. Abstände: '+fmtSpans(d.k==='x'?d.g.xs:d.g.ys)+'.')}else C.select(d.id);return true}
+ if(DRAG){const d=DRAG;DRAG=null;if(d.moved){C.commitSel(d.id);C.say('Achse '+d.ax.name+' verschoben. Abstände: '+fmtSpans(d.k==='x'?d.g.xs:d.g.ys)+'.')}else C.select(d.id);return true}
  if(onAxisTool()&&R&&R.down&&Math.hypot(e.clientX-R.down.x,e.clientY-R.down.y)>8){rectDone(R.a,snapAt(p));return true}
  if(onAxisTool()&&R)R.down=null;return false});
 // eine Achse verschieben: Abstand davor und danach ändern sich, die übrigen Achsen bleiben
@@ -183,7 +183,7 @@ H.start.push(()=>{const P=$('#props');
   if(k==='name'){const v=e.target.value.trim();if(v){el.name=v;el.own=1}}
   else if(k==='ov'){g.ov=Math.max(0,+e.target.value||0)}
   else{const tot=(k==='xs'?g.xs:g.ys).reduce((a,b)=>a+b,0),r=parseSpans(e.target.value,tot);if(r.err){C.say(r.err);return}if(k==='xs')g.xs=r.sp;else g.ys=r.sp}
-  sync(g);C.commit();C.select(el.id)});
+  sync(g);C.commitSel(el.id)});
  P.addEventListener('click',e=>{const b=e.target.closest('[data-rga]');if(!b)return;const el=C.sel&&axes().find(a=>a.id===C.sel);const g=el&&gOf(el.rg);if(!g)return;
   if(b.dataset.rga==='del'){C.M.axes=axes().filter(a=>a.rg!==g.id);C.M.raster=grids().filter(x=>x!==g);C.sel=null;C.commit();C.say('Achsraster gelöscht.');return}
   const sp=el.k==='x'?g.xs:g.ys,i=el.i,j=el.k==='x'?0:1;if(sp.length<1){C.say('Ein Raster braucht in jeder Richtung mindestens zwei Achsen.');return}

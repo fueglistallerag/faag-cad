@@ -173,7 +173,7 @@ function oben(lv){const M=C.M,i=M.levels.findIndex(l=>l.id===lv);if(i<0)return n
 function quelle(lv){const M=C.M,i=M.levels.findIndex(l=>l.id===lv);const o=oben(lv);if(o)return o;const below=i>0?M.levels[i-1]:null;return below&&wallsOf(below.id).length?below:null}
 S3.unterlage=lv=>{const q=quelle(lv||C.M.cur);return q&&q.id};
 H.planUnder=H.planUnder||[];
-H.planUnder.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';const up=oben(lv);if(!up)return'';let u='';
+H.planUnder.push(lv=>{if(C.viewMode!=='plan'||C.blatt||C.PRINTING)return'';const up=oben(lv);if(!up)return'';let u='';
  for(const w of wallsOf(up.id))C.wallPieces(w,(i,p,m)=>{if(i===0||i===m.I.ly.length-1)u+=`<polygon points="${C.PL(p)}"/>`});
  const t=C.tool==='wall'||C.tool==='room';
  return `<g class="s3ul" data-s3ul="${esc(up.id)}" fill="${t?'rgba(143,166,191,.10)':'rgba(201,211,222,.12)'}" stroke="${t?'#8fa6bf':'#aebbc8'}" stroke-width="1" stroke-dasharray="6 2 1.5 2" pointer-events="none">${u}</g>`});
@@ -186,18 +186,30 @@ H.snapPts.push((p,tol)=>{if(!C.M||C.viewMode!=='plan')return[];const up=oben(C.M
  for(const w of wallsOf(up.id)){C.wallPieces(w,(i,q,m)=>{if(i===0)o.push(q[0],q[1]);if(i===m.I.ly.length-1)o.push(q[2],q[3])});o.push(w.a,w.b)}
  return o.filter(q=>len(sub(q,p))<tol)});
 // Wände übernehmen
-const istAussen=w=>{const T=C.WT[w.type]||{};return /^AW/.test(w.type)||!!T.aw||(T.layers||[]).some(l=>l[0]==='daemm')};
+// Aussenwand = Wand am Hausumriss (Christian 22.12.2026, 911: schräge Aussenwand fehlte, gedämmte Garagenwand kam mit).
+// Früher nach Wandtyp (AW…/Dämmung). Jetzt aus der Lage, exakt ohne Raster: von der Wandfläche aus Strahlen nach aussen;
+// entkommt einer ohne eine andere Wand desselben Geschosses zu treffen, liegt die Wand am Umriss.
+function aussenAus(ws){const set=new Set(),seg=ws.map(w=>({w,a:w.a,b:w.b}));
+ const hit=(o,d,self)=>{for(const s of seg){if(s.w===self)continue;const e=sub(s.b,s.a),den=d[0]*e[1]-d[1]*e[0];if(Math.abs(den)<1e-12)continue;const r=sub(s.a,o);
+   const t=(r[0]*e[1]-r[1]*e[0])/den,u=(r[0]*d[1]-r[1]*d[0])/den;const T=(C.tw?C.tw(s.w):.3)/2/Math.max(len(e),1e-9);if(t>1e-6&&u>=-T&&u<=1+T)return true}return false};
+ for(const w of ws){const L=len(sub(w.b,w.a));if(L<.05)continue;const u=mul(sub(w.b,w.a),1/L),n=[-u[1],u[0]],h=(C.tw?C.tw(w):.3)/2+.02;let aus=false;
+  for(const sg of [1,-1]){if(aus)break;for(const f of [.2,.5,.8]){if(aus)break;const o=add(add(w.a,mul(u,L*f)),mul(n,sg*h));
+    for(const ang of [0,25,-25,50,-50,70,-70]){const c=Math.cos(ang*Math.PI/180),si=Math.sin(ang*Math.PI/180),nn=mul(n,sg),d=[nn[0]*c-nn[1]*si,nn[0]*si+nn[1]*c];if(!hit(o,d,w)){aus=true;break}}}}
+  if(aus)set.add(w)}
+ return set}
+const istAussenIn=(ws)=>{const S=aussenAus(ws);return w=>S.has(w)};
+C.aussenWaende=lv=>{const ws=C.M.walls.filter(w=>w.lv===lv&&!w.hide);const S=aussenAus(ws);return ws.filter(w=>S.has(w))};
 function uebernehmen(src,ws){const M=C.M,lv=M.cur;let n=0,dup=0;
  for(const w of ws){if(M.walls.some(x=>x.lv===lv&&len(sub(x.a,w.a))<.002&&len(sub(x.b,w.b))<.002||x.lv===lv&&len(sub(x.a,w.b))<.002&&len(sub(x.b,w.a))<.002)){dup++;continue}
   const c=JSON.parse(JSON.stringify(w));delete c.id;delete c.ph;delete c.ab;delete c.var;delete c.hide;c.id=C.nid('W');c.lv=lv;M.walls.push(c);n++}
  if(n){C.commit()}
  return n?n+(n===1?' Wand':' Wände')+' aus «'+src.name+'» übernommen'+(dup?' ('+dup+' schon da)':'')+'. Rückgängig: Ctrl+Z.':(dup?'Diese Wände sind schon da.':'Keine Wände zum Übernehmen.')}
 S3.uebernehmen=(art,id)=>{const src=quelle(C.M.cur);if(!src)return 'Keine Unterlage aus einem Nachbargeschoss.';const all=wallsOf(src.id);
- return uebernehmen(src,art==='eine'?all.filter(w=>w.id===id):art==='alle'?all:all.filter(istAussen))};
+ return uebernehmen(src,art==='eine'?all.filter(w=>w.id===id):art==='alle'?all:all.filter(istAussenIn(all)))};
 function wandBei(src,p){let best=null;for(const w of wallsOf(src.id)){const I=C.infC.get(w.id)||C.info(w);if(!I)continue;const r=sub(p,I.a),t=dot(r,I.u);if(t<-.05||t>I.L+.05)continue;
   const h=Math.abs(r[0]*I.u[1]-r[1]*I.u[0]);const lim=I.T/2+8/C.pv.s;if(h<lim&&(!best||h<best.h))best={w,h}}return best&&best.w}
 H.ctxLeer.push(p=>{if(C.viewMode!=='plan'||C.blatt||!p)return[];const src=quelle(C.M.cur);if(!src)return[];const w=wandBei(src,p);if(!w)return[];
- const nA=wallsOf(src.id).filter(istAussen).length;
+ const nA=wallsOf(src.id).filter(istAussenIn(wallsOf(src.id))).length;
  return[{t:'Diese Wand aus «'+src.name+'» übernehmen',f:()=>C.say(S3.uebernehmen('eine',w.id))},
   ...(nA?[{t:'Aussenwände übernehmen ('+nA+')',f:()=>C.say(S3.uebernehmen('aussen'))}]:[]),
   {t:'Alle Wände übernehmen ('+wallsOf(src.id).length+')',f:()=>C.say(S3.uebernehmen('alle'))}]});

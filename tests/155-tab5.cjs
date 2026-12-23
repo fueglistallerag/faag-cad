@@ -89,8 +89,8 @@ const {oeffnen}=require('./hilfe.cjs');
  await p.click('[data-pb="s:A"]');await W(500);
  ok(await ev(()=>CAD.viewMode==='schnitt'),'Schnitt A offen');
  await view(5,2,60);await W(300);
- const u=await ev(()=>{const c=CAD.elevData().cuts.find(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z0-2.48)<.01&&c.u1-c.u0>1);return c?(c.u0+c.u1)/2:null});
- const qs=await S(u,2.58);await p.mouse.move(qs[0],qs[1]);await W(100);
+ const u=await ev(()=>{const c=CAD.elevData().cuts.find(c=>c.mat==='beton'&&!c.poly&&c.z0>2&&c.z1<2.8&&c.u1-c.u0>1);return c?[(c.u0+c.u1)/2,(c.z0+c.z1)/2]:null});// Deckenstärke nach Bürostandard, nicht fest
+ const qs=await S(u[0],u[1]);await p.mouse.move(qs[0],qs[1]);await W(100);
  const Ls=await ev(q=>CAD.unterMaus(q[0],q[1]).map(c=>c.id),qs);console.log('  Schnitt unter der Maus: '+Ls.join(', '));
  ok(Ls.includes('SDK:EG'),'Schnitt: Decke unter der Maus');
  let n=0;for(;n<Ls.length;n++){if(/Geschossdecke/.test(await tag()))break;await p.keyboard.press('Tab');await W(150)}

@@ -30,7 +30,7 @@ function setGeo(o,keep=true){const g=G();
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)&&!inCH(+o.E,+o.N)){const f=paar(+o.E,+o.N);if(f)o=Object.assign({},o,{E:f[0],N:f[1]})}// mod:eingabe vertauscht/LV03 → LV95
  if(o.rot!=null&&isFinite(+o.rot)&&+o.rot!==(g.rot||0)){const r0=g.rot||0,r1=+o.rot;if(g.o&&keep)siteMap(p=>RT(p,r0-r1));g.rot=r1}
  if(o.E!=null&&o.N!=null&&isFinite(+o.E)&&isFinite(+o.N)){const n=[+o.E,+o.N];if(g.o&&Math.hypot(n[0]-g.o[0],n[1]-g.o[1])>200){keep=false;/* grosser Sprung = ganzes Projekt verlegen */if(g.parzQ||g.umg){/* Parzelle und Umgebung aus der Vermessung gehören an ihren Ort: nie mitnehmen (sonst liegt die alte Parzelle am neuen Ort), sie kommen neu */g.nb=g.nb.filter(x=>!x.auto);g.geb=g.geb.filter(x=>!x.auto);g.gebT=[];g.avTxt=[];g.grpt=[];g.nrP=null;g.strL=[];if(g.dtm&&g.dtm.auto){g.dtm=null;if(g.tp)g.tp.gew=[]}g.umg=null;if(g.parzQ){g.parz=[];g.edges=[];g.parzQ=null;g.parzLV=null;const q=C.pkGet();q.parzq=''}g.npl=null}}if(g.o&&keep&&hasSite()){const d=[n[0]-g.o[0],n[1]-g.o[1]],l=RT(d,-(g.rot||0));siteMap(p=>[p[0]-l[0],p[1]-l[1]])}g.o=n}
- if(o.H!=null&&isFinite(+o.H)){g.ref=Math.round(+o.H*100)/100;g.refHand=true}
+ if(o.H!=null&&isFinite(+o.H)){g.ref=Math.round(+o.H*100)/100;g.refHand=true;g.refProv=false}
  sync()}
 const GEO={get E(){const g=G();return g.o?g.o[0]:null},get N(){const g=G();return g.o?g.o[1]:null},get H(){return G().ref},get rot(){return G().rot||0},
  get ok(){return !!G().o},set(o,keep){setGeo(o||{},keep);C.commit();head();return GEO},toLV,toLoc,text,suchen,ecken,lageAus,lageSetzen,absteckpunkte,absteckplan,plan:()=>ST.plan,csv:()=>ST.csv,dxfLV95,ifcPatch,wgs,
@@ -104,7 +104,7 @@ function anwenden({E,N,label,par,perr,h}){const g=G(),p=C.pkGet(),Q=[],done=[];
  if(!g.o){g.o=nO;done.push('Lage LV95 '+fLV(E)+' / '+fLV(N))}
  else if(!g.parzQ){const cur=toLV(c),d=Math.hypot(cur[0]-E,cur[1]-N);if(d>25)Q.push({k:'lage',t:`Lage im Projekt liegt ${Math.round(d)} m neben der Adresse. Gebäude an die Adresse setzen?`,run:()=>setGeo({E:nO[0],N:nO[1]})})}// mit Parzelle aus der Vermessung entscheidet die Parzelle über die Lage
  // Höhe: Vorschlag für ±0.00
- if(h!=null){ST.hvor=Math.round(h*100)/100;if(Math.abs(g.ref-DEF_REF)<1e-6&&!g.refOk){g.ref=ST.hvor;done.push('±0.00 = '+f2(g.ref)+' m ü. M. (Terrain swissALTI3D, bitte prüfen)')}}
+ if(h!=null){ST.hvor=Math.round(h*100)/100;if(Math.abs(g.ref-DEF_REF)<1e-6&&!g.refOk){g.ref=ST.hvor;g.refProv=true;done.push('±0.00 = '+f2(g.ref)+' m ü. M. (Terrain swissALTI3D, bitte prüfen)')}}
  // Grundstück: nur leere Felder füllen, sonst fragen
  const F=[['parzelle','Parzelle',par&&par.nr],['egrid','EGRID',par&&par.egrid],['bfs','BFS-Nr.',par&&par.bfs],['gemeinde','Gemeinde',(label.match(/\b\d{4}\s+[^,]+$/)||[''])[0].trim()||(par&&par.gem)]];
  /* Christian 22.12.2026: «Wenn Parzelle angepasst, dann muss alles andere ja auch angepasst werden» – eine andere Parzelle an der
@@ -134,7 +134,7 @@ function rotVor(){const g=G();if(!g.o||(g.parz||[]).length<3)return null;const P
 /* ---------- Kopfzeile ---------- */
 function head(){let b=$('#geohd');if(!b){const at=$('#pjst')||$('header .brand');if(!at)return;at.insertAdjacentHTML('afterend','<button type="button" class="ib" id="geohd"></button>');b=$('#geohd');b.onclick=dlgOpen}
  const g=G();const gut=g.o&&inCH(g.o[0],g.o[1]);// mod:eingabe E 2'xxx'xxx / N 1'xxx'xxx, ungültige Werte nicht als LV95 zeigen
- b.textContent=ST.busy?'LV95 … sucht':gut?`LV95 E ${fLV(g.o[0])} / N ${fLV(g.o[1])} · `+(refGesetzt()?`±0.00 = ${f2(g.ref)}`:'Höhe fehlt'):g.o?'LV95 ungültig – prüfen':'LV95 fehlt';b.classList.toggle('warn',(!gut||!refGesetzt())&&!ST.busy);b.title=gut?'Georeferenz: Projektnullpunkt (Modell 0/0) in LV95, EPSG:2056':g.o?`Gespeicherte Lage ${fLV(g.o[0])} / ${fLV(g.o[1])} ist kein LV95 (E 2'480'000–2'840'000, N 1'070'000–1'300'000). Klicken und neu setzen.`:'';
+ b.textContent=ST.busy?'LV95 … sucht':gut?`LV95 E ${fLV(g.o[0])} / N ${fLV(g.o[1])} · `+(refGesetzt()?`±0.00 = ${f2(g.ref)}`+(g.refProv?' provisorisch':''):'Höhe fehlt'):g.o?'LV95 ungültig – prüfen':'LV95 fehlt';b.classList.toggle('warn',(!gut||!refGesetzt()||!!g.refProv)&&!ST.busy);b.title=gut?'Georeferenz: Projektnullpunkt (Modell 0/0) in LV95, EPSG:2056':g.o?`Gespeicherte Lage ${fLV(g.o[0])} / ${fLV(g.o[1])} ist kein LV95 (E 2'480'000–2'840'000, N 1'070'000–1'300'000). Klicken und neu setzen.`:'';
  b.title='Georeferenz: '+text()+(ST.q.length?' – '+ST.q.length+' offene Frage(n)':'')+' – klicken zum Ändern'}
 
 /* ---------- Fenster Georeferenz ---------- */
@@ -181,7 +181,7 @@ function dlgAct(a,b){const d=$('#geoDlg'),val=k=>{const i=d.querySelector(`[data
   C.commit();suchen(false);return}
  if(a.startsWith('qok:')||a.startsWith('qno:')){const i=+a.slice(4),q=ST.q[i];if(!q)return;if(a.startsWith('qok:')){q.run();C.commit()}ST.q.splice(i,1);head();dlgDraw(true);return}
  if(a==='rotvor'){const rv=rotVor();if(rv){setGeo({rot:rv.r});const t=C.umgebung&&C.umgebung.mittig?C.umgebung.mittig(true,true):'';C.commit();head();ST.msg='Drehung '+rv.r.toFixed(1)+'° aus der Parzelle übernommen.'+(t?' '+t:'');C.say(ST.msg);dlgDraw(true)}return}// mod:umgebung
- if(a==='hvor'){const g=G();g.ref=ST.hvor;g.refOk=true;C.commit();head();dlgDraw(true);return}
+ if(a==='hvor'){const g=G();g.ref=ST.hvor;g.refOk=true;g.refProv=false;C.commit();head();dlgDraw(true);return}
  if(a==='abst'){C.say(absteckpunkte(true));return}
  if(a==='aplan'){C.say(absteckplan(true));return}
  if(a==='dxf'){dxfLV95(true).then(t=>C.say(t));return}
@@ -234,11 +234,11 @@ function absteckplan(save){const g=G();if(!g.o)return'Absteckplan braucht die La
  const tx=200,rh=5;o+=`<text x="${tx}" y="30" font-size="3.2" font-weight="bold" font-family="Consolas,monospace" xml:space="preserve">Pkt  E (LV95)      N (LV95)</text>`;o+=`<g transform="translate(185,32)"><path d="M0,-6 L2.5,3 L0,1.5 L-2.5,3 Z" fill="#000"/><text y="-7.5" font-size="3.5" text-anchor="middle" font-weight="bold">N</text></g>`;
  R.forEach((q,i)=>{const L=toLV(q);o+=`<text x="${tx}" y="${36+i*rh}" font-size="3.2" font-family="Consolas,monospace" xml:space="preserve">R${i+1}  ${L[0].toFixed(3)}  ${L[1].toFixed(3)}</text>`});
  const yb=40+R.length*rh;
- o+=`<text x="${tx}" y="${yb}" font-size="3.2" font-weight="bold">±0.00 = OK FB ${e(lv.name)} = ${(g.ref+lv.z).toFixed(2)} m ü. M.</text>`;
+ o+=`<text x="${tx}" y="${yb}" font-size="3.2" font-weight="bold"${g.refProv?' fill="#c2410c"':''}>±0.00 = OK FB ${e(lv.name)} = ${(g.ref+lv.z).toFixed(2)} m ü. M.${g.refProv?' PROVISORISCH':''}</text>`;
  o+=`<text x="${tx}" y="${yb+6}" font-size="2.8">Bezug: Aussenkante Rohbau (tragende Wand,</text><text x="${tx}" y="${yb+10}" font-size="2.8">ohne Dämmung und Putz).</text><text x="${tx}" y="${yb+16}" font-size="2.8">Grenzabstände im Baugesuch: ab fertiger Fassade.</text>`;
  o+=`<text x="${tx}" y="${Hh-12}" font-size="2.6" fill="#555">Absteckung durch den patentierten Ingenieur-Geometer.</text></svg>`;ST.plan=o;
  if(save)C.dl((pk.projnr||'projekt')+'_absteckplan.svg',o,'image/svg+xml');
- return`Absteckplan 1:${sc}: ${R.length} Ecken Aussenkante Rohbau in LV95, ±0.00 = ${(g.ref+lv.z).toFixed(2)} m ü. M.`+(save?' – Plan gespeichert.':'.')}
+ return`Absteckplan 1:${sc}: ${R.length} Ecken Aussenkante Rohbau in LV95, ±0.00 = ${(g.ref+lv.z).toFixed(2)} m ü. M.`+(g.refProv?' – ±0.00 ist PROVISORISCH, zuerst bestätigen (Grundlagen › Startfragen)':'')+(save?' – Plan gespeichert.':'.')}
 function absteckpunkte(save){const g=G();if(!g.o){ST.csv='';return'Absteckpunkte brauchen die Lage in LV95: Adresse in den Projektdaten eintragen oder E/N unter Georeferenz.'}
  const lv=egLevel();if(!lv)return'Kein Geschoss.';const E=ecken(lv),R=ecken(lv,true),rows=[];
  R.forEach((q,i)=>rows.push(['R'+(i+1),q,g.ref+lv.z,'Aussenkante Rohbau (Schnurgerüst), ±0.00 '+lv.name]));
@@ -248,9 +248,9 @@ function absteckpunkte(save){const g=G();if(!g.o){ST.csv='';return'Absteckpunkte
   if(RG.typ==='sattel'){rows.push(['F1',W(RG.s0,RG.cm),g.ref+RG.zF,'First']);rows.push(['F2',W(RG.s1,RG.cm),g.ref+RG.zF,'First'])}}
  else E.forEach((q,i)=>rows.push(['D'+(i+1),q,g.ref+top.z+top.h,'OK Dach (Rohbau)']));
  if(!rows.length)return'Keine Gebäudeecken gefunden – zuerst Aussenwände zeichnen.';
- const csv='Punkt;E;N;H;Bezeichnung\r\n'+rows.map(([n,q,h,t])=>{const L=toLV(q);return[n,L[0].toFixed(3),L[1].toFixed(3),h.toFixed(2),t].join(';')}).join('\r\n')+'\r\n';ST.csv=csv;
+ const csv=(g.refProv?'Achtung;;;;Höhen provisorisch: ±0.00 noch nicht bestätigt\r\n':'')+'Punkt;E;N;H;Bezeichnung\r\n'+rows.map(([n,q,h,t])=>{const L=toLV(q);return[n,L[0].toFixed(3),L[1].toFixed(3),h.toFixed(2),t].join(';')}).join('\r\n')+'\r\n';ST.csv=csv;
  if(save)C.dl((C.pkGet().projnr||'projekt')+'_absteckpunkte.csv',csv,'text/csv');
- return`Absteckpunkte: ${R.length} Ecken Rohbau, ${E.length} Fassadenecken fertig, ${rows.length-E.length-R.length} Dachpunkte in LV95 (E;N;H)`+(save?' – CSV gespeichert.':'.')}
+ return(g.refProv?'Höhen PROVISORISCH (±0.00 nicht bestätigt). ':'')+`Absteckpunkte: ${R.length} Ecken Rohbau, ${E.length} Fassadenecken fertig, ${rows.length-E.length-R.length} Dachpunkte in LV95 (E;N;H)`+(save?' – CSV gespeichert.':'.')}
 
 /* ---------- DXF in LV95 ---------- */
 // nimmt den DXF des Kerns (Geschosse nebeneinander) und legt jedes Geschoss an seinen Ort in LV95, Z = Höhe ü. M.
@@ -310,4 +310,4 @@ C.HOOKS.commands.push((s,o)=>{
  let m=String(o||s).match(/^lv95\s+([0-9'’ .,]+?)\s*[\/;]\s*([0-9'’ .,]+?)(?:\s*[\/;]\s*([0-9.,]+))?$/i)||String(o||s).match(/^lv95\s+([0-9'’.]+)\s+([0-9'’.]+)(?:\s+([0-9.,]+))?$/i);
  if(m){const E=num(m[1]),N=num(m[2]),H=m[3]?num(m[3]):null;if(E==null||N==null||!inCH(E,N))return'LV95: E 2\'4xx\'xxx–2\'8xx\'xxx, N 1\'0xx\'xxx–1\'3xx\'xxx eingeben, z. B. «lv95 2668150 / 1251120 / 452.30».';if(H!=null)G().refOk=true;GEO.set({E,N,H});return'Georeferenz gesetzt: '+text()}
 });
-C.georef=GEO;
+C.georef=GEO;Object.defineProperty(GEO,'PICK',{get:()=>ST.pick,configurable:true});

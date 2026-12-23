@@ -45,14 +45,14 @@ C.HOOKS.checks.push(()=>{const out=[];C.joints();
  for(const w of C.M.walls){if(w.lv!==C.M.cur)continue;for(const r of nearOps(w))if(r.gap>=-0.001)out.push(['w','Anschluss '+(w.nr||w.id)+': '+nearTxt(r),w.id])}
  return out});
 // nach dem Verschieben einer Wand sofort warnen
-C.HOOKS.up.push(()=>{const d=C.drag;if(d&&d.wall&&d.moved){const w=d.wall;setTimeout(()=>{const r=nearOps(w);if(r.length)C.say('Achtung: '+r.map(nearTxt).join(' '))},0)}return false});
+C.HOOKS.up.push(()=>{const d=C.drag;if(d&&d.wall&&d.moved){const w=d.wall;setTimeout(()=>setTimeout(()=>{const r=nearOps(w);if(r.length)C.say('Achtung: '+r.map(nearTxt).join(' '))},0),0)}/* nach «Räume aus den Wänden erkannt», sonst geht die Warnung unter */return false});
 
 /* ---------- 1:100: Umrisslinien ohne Überstand ---------- */
 // Linien, die in einer anderen Wandfläche liegen, fallen weg; Enden laufen nur dort eckig aus, wo daneben keine Wand liegt (Aussenecke)
 function inPoly(p,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function dSeg(p,a,b){const v=sub(b,a),l2=dot(v,v)||1e-12,t=Math.max(0,Math.min(1,dot(sub(p,a),v)/l2));return len(sub(p,add(a,mul(v,t))))}
 const deep=(p,P,eps)=>{if(!inPoly(p,P))return false;for(let i=0,j=P.length-1;i<P.length;j=i++)if(dSeg(p,P[j],P[i])<eps)return false;return true};
-function polysOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{C.wallPieces(w,(i,p)=>{const q=p.map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
+function polysOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{const RD=w.bg&&C.waende?C.waende.rund(w):null;C.wallPieces(w,(i,p)=>{const q=(RD?RD.poly(p):p).map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
 function ws100(ws,lv){if(C.scale<100||C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;
  const ps=polysOf(lv),EPS=0.35;const hits=(p,eps)=>ps.some(P=>p[0]>P.bb[0]-1&&p[0]<P.bb[2]+1&&p[1]>P.bb[1]-1&&p[1]<P.bb[3]+1&&deep(p,P.q,eps));
  return ws.replace(/<line x1="([-\d.e]+)" y1="([-\d.e]+)" x2="([-\d.e]+)" y2="([-\d.e]+)" stroke-width="([\d.]+)"([^>]*)\/>/g,(m,x1,y1,x2,y2,sw,rest)=>{
@@ -62,13 +62,13 @@ function ws100(ws,lv){if(C.scale<100||C.viewMode!=='plan'&&C.viewMode!=='layout'
    for(let i=0,j=P.q.length-1;i<P.q.length;j=i++){const c=P.q[j],e=sub(P.q[i],c),den=cr(v,e);if(Math.abs(den)<1e-9)continue;const t=cr(sub(c,a),e)/den,s=cr(sub(c,a),v)/den;if(t>1e-6&&t<1-1e-6&&s>=-1e-6&&s<=1+1e-6)ts.push(t)}}
   ts.sort((x,y)=>x-y);const keep=[];for(let i=0;i<ts.length-1;i++){const t0=ts[i],t1=ts[i+1];if((t1-t0)*L<0.05)continue;const mid=add(a,mul(v,(t0+t1)/2));if(hits(mid,EPS))continue;const l=keep[keep.length-1];if(l&&Math.abs(l[1]-t0)<1e-6)l[1]=t1;else keep.push([t0,t1])}
   return keep.map(([t0,t1])=>{let p=add(a,mul(v,t0)),q=add(a,mul(v,t1));const tp=Math.max(hw*.6,.6);
-   if(!hits(add(p,mul(u,-tp)),.2))p=add(p,mul(u,-hw));if(!hits(add(q,mul(u,tp)),.2))q=add(q,mul(u,hw));
-   return `<line x1="${p[0].toFixed(2)}" y1="${p[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}" stroke-width="${sw}" stroke-linecap="butt"${rest}/>`}).join('')})}
+   if(rest.includes('linecap'));else if(!hits(add(p,mul(u,-tp)),.2))p=add(p,mul(u,-hw));if(rest.includes('linecap'));else if(!hits(add(q,mul(u,tp)),.2))q=add(q,mul(u,hw));
+   return `<line x1="${p[0].toFixed(2)}" y1="${p[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}" stroke-width="${sw}"${rest.includes('linecap')?'':' stroke-linecap="butt"'}${rest}/>`}).join('')})}
 C.HOOKS.ws100=C.HOOKS.ws100||[];C.HOOKS.ws100.push(ws100);
 /* 1:50 und feiner: gleiche Schicht an Ecken/Stössen durchlaufend (Christian 13.12.2026: «dort sollte es keine Querlinie haben,
    wo die gleiche Backsteinwand abtrennt, sondern das sollte eine Wand durchlaufend sein»). Ein Linienstück fällt weg, wenn
    auf beiden Seiten dasselbe Material liegt (Schichtflächen aller Wände des Geschosses). */
-function layersOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{C.wallPieces(w,(i,p,m)=>{const q=p.map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,mat:m&&m.l?m.l[0]:null,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
+function layersOf(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continue;try{const RD=w.bg&&C.waende?C.waende.rund(w):null;C.wallPieces(w,(i,p,m)=>{const q=(RD?RD.poly(p):p).map(C.W2S);const xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);ps.push({q,mat:C.wandhoehe&&C.wandhoehe.inAnsicht(w)?'bruestung':m&&m.l?m.l[0]:null,/* mod:wandhoehe */bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})},{lap:true})}catch(_){}}return ps}
 function ws50(ws,lv){if(C.scale>=100||C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;
  const ps=layersOf(lv);if(ps.length<2)return ws;
  const matAt=p=>{for(const P of ps)if(p[0]>P.bb[0]-.5&&p[0]<P.bb[2]+.5&&p[1]>P.bb[1]-.5&&p[1]<P.bb[3]+.5&&deep(p,P.q,.05))return P.mat||'?';return null};

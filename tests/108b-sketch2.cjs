@@ -29,7 +29,7 @@ const scr=q=>ev(q=>{const C=CAD,z=C.zeichnen3d.zW(),r=C.renderer.domElement.getB
  ok(/Alles zeigen/.test(m)&&/Plan/.test(m),'Rechtsklick ins Leere: 3D-Menü');await p.keyboard.press('Escape');await p.mouse.click(cv.x+10,cv.y+cv.height-40);await W(200)}
 {const w=await ev(()=>{const w=CAD.M.walls[CAD.M.walls.length-1];return[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]});const s=await ev(q=>{const C=CAD,r=C.renderer.domElement.getBoundingClientRect(),v=C.T3(q[0],q[1],3.4).project(C.cam);return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},w);
  await p.mouse.click(s[0],s[1],{button:'right'});await W(400);const m=await ev(()=>{const d=document.querySelector('#kxMenu');return d?d.textContent:''});
- ok(/Eigenschaften/.test(m)&&/Phase/.test(m),'Rechtsklick auf Wand: Menü wie im Grundriss');await p.screenshot({path:'/tmp/sk108-menu.png'});
+ ok(/^Wand/.test(m)&&/Phase/.test(m)&&/Typ wechseln/.test(m)&&/Löschen/.test(m),'Rechtsklick auf Wand: Menü wie im Grundriss');await p.screenshot({path:'/tmp/sk108-menu.png'});
  await p.mouse.click(cv.x+10,cv.y+cv.height-40);await W(200)}
 // 10. Doppelklick mit dem Rad: alles zeigen
 {await ev(()=>{CAD.cam.position.set(CAD.ctl.target.x+1,CAD.ctl.target.y+1,CAD.ctl.target.z+1);CAD.ctl.update()});const d0=await ev(()=>CAD.cam.position.distanceTo(CAD.ctl.target));

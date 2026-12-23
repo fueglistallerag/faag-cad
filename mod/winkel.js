@@ -1,5 +1,5 @@
 // mod:winkel – Winkel vermassen (Christian 22.12.2026: «Den Winkel kann ich nicht messen oder vermassen»).
-// Kein neues Werkzeug: im Werkzeug «Mass» nacheinander zwei Linien anklicken (Wandkante/-achse, Parzellengrenze, Nachbargrenze,
+// Kein neues Werkzeug: im Werkzeug «Vermassen» nacheinander zwei Linien anklicken (Wandkante/-achse, Parzellengrenze, Nachbargrenze,
 // Strassenrand, Baulinie, Hilfs-/Referenzlinie):
 //  · schräg  → Winkelmass: Bogen mit Gradzahl («20.0°») in dem Sektor, wo die Maus steht; Klick oder Enter setzt es.
 //  · parallel (< 0.5°) → Abstandsmass (Kettenmass rechtwinklig zwischen den Linien).
@@ -148,10 +148,10 @@ H.props.push((el,id)=>{if(!el||!id||!String(id).startsWith('MW'))return;const P=
 H.down.push((e,p)=>{if(C.tool!=='messen'||C.viewMode!=='plan'||e.button!==0)return false;const B=C.bedienung2;const MS0=B&&B.MS,live=MS0&&!MS0.fix;if(!live)return false;
  setTimeout(()=>{const MS=B&&B.MS;if(!MS||!MS.fix)return;const a=pick(MS.a),b=pick(MS.b,a&&a.l.key);if(!a||!b)return;if(a.l.ref.k==='w'&&b.l.ref.k==='w')return;// Wände: mod/eingabe.js
   const u1=nrm(sub(a.l.b,a.l.a)),u2=nrm(sub(b.l.b,b.l.a));if(Math.abs(cr(u1,u2))<=PAR){C.say('Die beiden Linien sind parallel, Abstand '+C.fm(Math.abs(cr(u1,sub(b.q,a.l.a))))+' m.');return}
-  const w=Math.acos(Math.min(1,Math.abs(dot(u1,u2))))/DEG;C.say('Winkel '+a.l.name+' / '+b.l.name+': '+fg(w)+' / '+fg(180-w)+'. Bleibendes Winkelmass: Werkzeug «Mass», zwei Linien anklicken.')},0);
+  const w=Math.acos(Math.min(1,Math.abs(dot(u1,u2))))/DEG;C.say('Winkel '+a.l.name+' / '+b.l.name+': '+fg(w)+' / '+fg(180-w)+'. Bleibendes Winkelmass: Werkzeug «Vermassen», zwei Linien anklicken.')},0);
  return false});
 
 /* ---------- Tooltip ---------- */
-if(C.RB&&C.RB.ttl){C.RB.ttl['t:mass']='Mass: Punkte anklicken = Kette · Wand anklicken = ganze Wand · zwei schräge Linien anklicken = Winkelmass';C.RB.ttl['t:messen']='Messen: zwei Punkte = Länge · zwei schräge Linien = Winkel (nur Anzeige)'}
+if(C.RB&&C.RB.ttl){C.RB.ttl['t:mass']='Vermassen (bleibt im Plan): Punkte anklicken = Kette · Wand anklicken = ganze Wand · zwei schräge Linien anklicken = Winkelmass';C.RB.ttl['t:messen']='Messen: zwei Punkte = Länge · zwei schräge Linien = Winkel (nur Anzeige)'}
 
-C.winkel={linien,pick,lineOf,geo,sektor,wertOf,get AW(){return AW},get DRAG(){return DRAG}};
+C.winkel={linien,pick,lineOf,geo,sektor,wertOf,lagen,angSvg/* mod:innenmass */,get AW(){return AW},get DRAG(){return DRAG}};

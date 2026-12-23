@@ -38,6 +38,7 @@ const last=await ev(()=>CAD.geo.last);ok(last&&last.E>2.6e6&&last.N>1.2e6&&/LV95
 // 5) Absteckpunkte per Befehl
 const csv=await down(async()=>{await p.fill('#cmd','absteckpunkte');await p.click('#go')});
 console.log(csv.name);console.log(csv.txt.split('\r\n').slice(0,4).join(' | '));
+const kopf=/^Achtung;[^\r]*provisorisch[^\r]*\r\n/i,prov=await ev(()=>!!CAD.GEL.G().refProv);ok(kopf.test(csv.txt)===prov,'Zeile «Höhen provisorisch» genau solange ±0.00 nicht bestätigt ist ('+prov+')');csv.txt=csv.txt.replace(kopf,'');
 const rows=csv.txt.trim().split('\r\n').slice(1).map(l=>l.split(';'));
 ok(/^Punkt;E;N;H/.test(csv.txt)&&rows.length>=6,'CSV mit Kopf und Punkten ('+rows.length+')');
 ok(rows.every(r=>+r[1]>2600000&&+r[1]<2700000&&+r[2]>1200000&&+r[2]<1300000),'alle Punkte im Bereich 2\'6xx\'xxx / 1\'2xx\'xxx');

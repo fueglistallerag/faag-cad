@@ -69,7 +69,7 @@ function layout(p){const lv=C.M.cur,tolC=Math.max(.7,px(55));
  const pick=snapF(st,Math.max(.3,px(25)));
  const r={st,k:pick.length>1?'ecke':pick.length?'wand':'frei'};return C.fang2?C.fang2.trLayout(r,p,outl):r}// mod:fang2 zwischen zwei Wänden: Wandflucht, Breite = Lichtmass − 2 × Fuge
 function place(){if(!PV)return null;const s=PV.st,st=C.mkStair(C.M.cur,s.a,add(s.a,s.dir),s.w);st.a=[...s.a].map(v=>+v.toFixed(5));st.dir=[...s.dir];if(s.bm)st.bm={...s.bm};/* mod:fang2 */
- C.M.stairs.push(st);C.drawPts=[];C.commit();C.select(st.id);const c=C.stairCalc(st);
+ C.M.stairs.push(st);C.drawPts=[];C.commitSel(st.id);const c=C.stairCalc(st);
  C.say(`Treppe ${st.id} gesetzt${PV.k==='zwischen'&&s.bm?' – zwischen zwei Wänden, Breite '+C.fm(st.w)+' m = Lichtmass '+C.fm(s.bm.lm)+' m − 2 × 2 cm':''/* mod:fang2 */}${PV.k==='ecke'?' – in der Ecke, Fuge '+Math.round(FUGE*100)+' cm zu beiden Wänden':PV.k==='wand'?' – an der Wand, Fuge '+Math.round(FUGE*100)+' cm':''}: ${c.n} Steigungen à ${(c.r*100).toFixed(1)} cm. Nächste Treppe: klicken · Leertaste dreht · Esc beendet.`);return st}
 const trOn=()=>C.tool==='treppe'&&inPlan()&&!(C.drawPts&&C.drawPts.length);
 H.move.unshift((e,p)=>{LASTP=p;
@@ -111,7 +111,7 @@ function rtSnap(p,ids,face){const tol=px(12);let best=null,bd=tol;
   if(bf)return{p:sub(p,mul(bf.F.n,fDist(bf.F,p))),k:'Wandkante',F:bf.F}}
  return{p:s?s.p:p,k:''}}
 function rtStart(ids,o){if(!K()||!K().snapOf){C.say('Drehen nicht verfügbar.');return}ids=K().expand?K().expand(ids):ids;if(!ids.length){C.say('Nichts zum Drehen gewählt.');return}
- if(C.tool!=='sel')C.setTool('sel');AL=null;RT={ids,S:K().snapOf(ids),step:1,c:null,r:null,an:0,cur:null};
+ if(C.tool!=='sel')C.setTool('sel');AL=null;RT={ids,S:K().snapOf(ids),A:C.fang2?C.fang2.anschluesse(ids):null,step:1,c:null,r:null,an:0,cur:null};
  // Symbol «Drehen» (Christian 22.12.2026 «ich will das selber drehen können»): Drehpunkt = Mitte, die Auswahl dreht sofort mit der Maus;
  // Klick auf den Drehpunkt setzt ihn neu (Ecken fangen), Klick sonst setzt die Drehung
  if(o&&o.auto){const c=centerOf(ids);if(c){RT.c=c;RT.step=3;RT.auto=1;C.say('Drehen: Maus bewegen – rastet bei 45°/90° und parallel zu Wänden und Parzellengrenze (Alt = frei). Klick setzt, Winkel tippen + Enter. Drehpunkt anklicken = neu setzen. Esc bricht ab.');C.renderPlan();return}}
@@ -148,8 +148,10 @@ function autoSnap(m,an,free){if(free)return{an:Math.round(an*10)/10,k:''};if(!m.
  let best=null,bd=2.5;for(let k=-8;k<=8;k++){const v=k*45;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,v%90?'45°':'90°']}}
  for(const [f,k] of m.fang)for(let j=-2;j<=2;j++){const v=f+j*90;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,k]}}
  return best?{an:Math.round(best[0]*100)/100,k:best[1]}:{an:Math.round(an*2)/2,k:''}}
-function rtDone(){const m=RT;RT=null;if(!m)return;C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
- C.say('Um '+fmA(m.an)+' gedreht.')}
+function rtDone(){const m=RT;RT=null;if(!m)return;
+ const zu=m.an&&m.A&&C.fang2?C.fang2.schliessen(m.A):0;// gedrehte Wände schliessen wieder an ihre Nachbarn (wie Enter im Winkelfeld, mod/fang2)
+ C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
+ C.say('Um '+fmA(m.an)+' gedreht.'+(zu?' Anschlüsse wieder geschlossen ('+zu+').':''))}
 function rtCancel(){const m=RT||AL;RT=null;AL=null;if(!m)return;K().restore(m.S);C.joints();C.refresh();C.say('Drehen abgebrochen.')}
 // Hauptrichtung eines Elements (Grad)
 function mainDir(id){const e=C.findAny(id),k=C.kindOf(id);if(!e)return null;

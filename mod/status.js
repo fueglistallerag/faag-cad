@@ -276,7 +276,7 @@ H.start.push(()=>{barBuild();
  {const ro=new ResizeObserver(()=>cubePos());for(const id of ['plan','three'])if($('#'+id))ro.observe($('#'+id))}
  new MutationObserver(()=>{const vm=C.viewMode;if(['plan','schnitt','ansicht','d3'].includes(vm))LAST2D=vm;cubeDraw();barSync()}).observe($('#view'),{attributes:true,attributeFilter:['class']});
  if(C.RB&&C.RB.render)C.RB.render()});
-H.refresh.push(()=>{cubeDraw();barSync();varOpt()});
+let WR=0;H.refresh.push(()=>{if(!WR)WR=requestAnimationFrame(()=>{WR=0;cubeDraw();barSync();varOpt()})});// mod:tempo misst den Bildschirm: einmal vor dem Bild, nicht mitten im Neuzeichnen
 // Mauskoordinaten (mod/georef, entsteht beim ersten Bewegen im Plan) gehören in die Statusleiste wie bei AutoCAD – im Plan verdeckten sie Klicks
 function xyHer(){const e=document.getElementById('geoxy'),g=BAR&&BAR.querySelector('[data-stg="xy"]');if(e&&g&&e.parentNode!==g){g.appendChild(e);fitBar()}}
 new MutationObserver(xyHer).observe($('#plan'),{childList:true});

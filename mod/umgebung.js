@@ -167,7 +167,7 @@ async function ohneGelaende(was){const g=G();
 C.HOOKS.sitUnter=C.HOOKS.sitUnter||[];
 C.HOOKS.sitUnter.push(({W,LW})=>{const S=G().strL||[];if(!S.length)return'';const s=C.pv.s,d=o=>o.p.map((q,i)=>{const r=W(q);return(i?'L':'M')+r[0].toFixed(1)+' '+r[1].toFixed(1)}).join('');
  let a='',b='';for(const o of S){const D=d(o),w=o.b*s;a+=`<path d="${D}" stroke-width="${(w+2*+LW(.18)).toFixed(1)}"/>`;b+=`<path d="${D}" stroke-width="${w.toFixed(1)}"/>`}
- return`<g data-umgstr="1" pointer-events="none" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#666">${a}</g><g stroke="#efefef">${b}</g></g>`});
+ return`<g data-umgstr="1" pointer-events="none" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#111">${a}</g><g stroke="#fff">${b}</g></g>`});
 
 /* Christian 22.12.2026 («bin in Villmergen nicht Manhattan»): ±0.00 eines anderen Orts (Parzellenwechsel, alter Stand) passt nicht
    zum Gelände hier (swissALTI3D oder Geometer): neu aus dem Terrain beim Gebäude bzw. in der Parzellenmitte, mit Hinweis */
@@ -177,8 +177,8 @@ function refPruefen(own){const g=G(),P=(g.tp&&g.tp.gew)||[];if(P.length<3)return
  /* von Hand gesetzt: nur grob prüfen (±20 m um das Gelände); sonst muss ±0.00 zum Terrain beim Gebäude passen (±3 m, Hang/UG),
     z. B. 911 Villmergen mit 452.30 vom Beispielhaus bei Terrain 443.7 (Christian 22.12.2026) */
  if((g.refHand||g.refOk)?(g.ref>=z0-20&&g.ref<=z1+20):Math.abs(g.ref-z)<=3)return'';
- const t=`±0.00 war ${f2(g.ref)} m ü. M. und passt nicht zum Gelände hier (${f2(z0)}–${f2(z1)} m ü. M.): neu ${f2(z)} m ü. M. aus dem Terrain, bitte prüfen.`;
- g.ref=z;g.refOk=false;if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);C.commit();return t}
+ const t=`±0.00 war ${f2(g.ref)} m ü. M. und passt nicht zum Gelände hier (${f2(z0)}–${f2(z1)} m ü. M.): neu ${f2(z)} m ü. M. aus dem Terrain, bitte prüfen (provisorisch, bestätigen unter Grundlagen › Startfragen).`;
+ g.ref=z;g.refOk=false;g.refProv=true;if(C.georef&&C.georef.setHvor)C.georef.setHvor(z);C.commit();return t}
 /* gespeicherte Projekte (z. B. 911 mit 452.30 vom Beispielhaus bei Terrain 443.7): beim Öffnen einmal prüfen */
 C.HOOKS.start.push(()=>setTimeout(()=>{try{const t=refPruefen(C.GEL.footHull());if(t){ST.msg=t;C.say(t)}}catch(e){}},1200));
 /* ---------- 3D: Nachbargebäude als Körper, Strassen als Band auf dem Gelände ---------- */

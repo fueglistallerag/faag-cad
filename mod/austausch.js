@@ -70,7 +70,7 @@ function ifcText(opt={}){
   const inS=[],spaces=[],hw=lv.h-SLAB;let spOf=null;// mod:mengen
   for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC.get(w.id),E=C.J.get(w.id);if(!I||!E)continue;
    const loc=p=>[dot(sub(p,I.a),I.u),dot(sub(p,I.a),I.n)];
-   const items=I.ly.map((l,i)=>{const pts=[[E[0].lay[i][0],I.d[i]],[E[1].lay[i][0],I.d[i]],[E[1].lay[i][1],I.d[i+1]],[E[0].lay[i][1],I.d[i+1]]];const ex=i>I.core,z0=ex&&li===0?-SLAB:0,z1=ex?lv.h:hw;return ext(pts,z0,z1-z0)});
+   const items=I.ly.map((l,i)=>{const pts=[[E[0].lay[i][0],I.d[i]],[E[1].lay[i][0],I.d[i]],[E[1].lay[i][1],I.d[i+1]],[E[0].lay[i][1],I.d[i+1]]];const ex=i>I.core,z0=ex&&li===0?-SLAB:0,z1=C.wandTief(w)?w.h:ex?lv.h:hw;return ext(pts,z0,z1-z0)});
    const wpl=plc(spl,I.a[0],I.a[1],0,I.u[0],I.u[1]);
    const wl=X(`IFCWALL(${G(w.id)},$,${S(C.WT[w.type].kurz)},${S(C.WT[w.type].name)},$,${wpl},${shape(items)},${S(w.id)},.STANDARD.)`);
    inS.push(wl);rel(usage(w.type),wl);ph(w,wl);if(isAW(w))ext3.push(wl);void loc;
@@ -208,7 +208,7 @@ function pruefen(){C.joints();const M=C.M,hits=[],leit=[];REFS.forEach(R0=>R0.ob
  REFS.forEach(R0=>R0.objs.forEach(o=>{if(isTraeger(o))ziele.push({id:o.guid,name:(o.name||o.kurz||'Träger')+' ('+R0.name+')',art:'traeger',bb:o.bb})}));
  for(const {o,R0} of leit){const nm=(o.name||o.kurz||TYPNAME[o.typ]||'Leitung');
   for(const z of ziele){const ov=boxOv(o.bb,z.bb);if(boxOk(ov))hits.push({sev:'f',art:z.art,leit:{guid:o.guid,name:nm,ref:R0.name},ziel:{id:z.id,name:z.name},box:ov})}
-  for(const w of M.walls){const lv=C.lvOf(w.lv),I=C.infC.get(w.id);if(!I)continue;const z0=lv.z,z1=lv.z+lv.h-SLAB;if(!obbHit(o.bb,I,z0,z1))continue;
+  for(const w of M.walls){const lv=C.lvOf(w.lv),I=C.infC.get(w.id);if(!I)continue;const z0=lv.z,z1=C.wandTief(w)?lv.z+w.h:lv.z+lv.h-SLAB;if(!obbHit(o.bb,I,z0,z1))continue;
    const ex=[Math.min(I.a[0],I.b[0])-I.T/2,Math.min(I.a[1],I.b[1])-I.T/2,z0,Math.max(I.a[0],I.b[0])+I.T/2,Math.max(I.a[1],I.b[1])+I.T/2,z1],ov=boxOv(o.bb,ex);
    hits.push({sev:'w',art:'wand',leit:{guid:o.guid,name:nm,ref:R0.name},ziel:{id:w.id,name:'Wand '+w.id+' ('+C.WT[w.type].kurz+')'},box:ov})}}
  hits.forEach((h,i)=>{h.i=i;const zc=(h.box[2]+h.box[5])/2;h.lv=(M.levels.find(l=>zc>=l.z&&zc<l.z+l.h)||M.levels[0]).id});
@@ -262,7 +262,7 @@ const FBKP={'Holz':['221.0',820],'Kunststoff':['221.1',620],'Holz-Metall':['221.
 function kostenZeilen(){C.joints();const M=C.M,K=M.kosten||(M.kosten={p:{},nurNeu:false}),rows=new Map(),nurNeu=!!K.nurNeu;
  const put=(key,bkp,text,einheit,preis,menge,ids)=>{if(menge<=1e-6)return;let r=rows.get(key);if(!r){r={key,bkp,text,einheit,preisStd:preis,menge:0,ids:[]};rows.set(key,r)}r.menge+=menge;(ids||[]).forEach(i=>{if(!r.ids.includes(i))r.ids.push(i)})};
  const zaehlt=e=>!e.ab&&!(nurNeu&&e.ph==='b');
- for(const w of M.walls){const lv=C.lvOf(w.lv),hw=lv.h-SLAB,W=C.WT[w.type],Lg=wallLens(w),ops=C.opsOf(w),oa=ops.reduce((s,o)=>s+o.w*o.h,0);
+ for(const w of M.walls){const lv=C.lvOf(w.lv),hw=C.wandHm(w,lv.h-SLAB),W=C.WT[w.type],Lg=wallLens(w),ops=C.opsOf(w),oa=ops.reduce((s,o)=>s+o.w*o.h,0);
   if(w.ab){put('AB','112','Abbruch Wände','m²',85,Lg.core*hw-oa,[w.id]);continue}if(!zaehlt(w))continue;
   const cl=W.layers[Lg.I.core],t=cl[1],mb=MATBKP[cl[0]];
   if(mb)put('W:'+cl[0]+':'+Math.round(t*1000),mb[0],`${mb[1]} ${fmt(t*100,1).replace(/\.0$/,'')} cm`,'m²',Math.round(mb[2](t)/5)*5,Lg.core*hw-oa,[w.id]);
@@ -273,7 +273,7 @@ function kostenZeilen(){C.joints();const M=C.M,K=M.kosten||(M.kosten={p:{},nurNe
   if(o.kind==='fenster'){const fb=FBKP[o.mat]||FBKP['Holz-Metall'];put('F:'+o.mat,fb[0],'Fenster '+(o.mat||'Holz-Metall'),'m²',fb[1],o.w*o.h,[o.id])}
   else if(w&&isAW(w))put('HT','221.6','Hauseingangstür','Stk',4800,1,[o.id]);else put('IT','273.0','Innentür mit Zarge','Stk',1350,1,[o.id])}
  M.levels.forEach((lv,li)=>{const A=slabParts(lv.id).reduce((s,p)=>s+area(p),0);if(li===0)put('BOD','211.5','Bodenplatte Beton 22 cm','m²',165,A,['BODEN:'+lv.id]);put('DEC','211.5','Decke Beton 22 cm','m²',175,A,['DECKE:'+lv.id])});
- for(const r of M.rooms){const A=area(r.poly),b=r.belag||BELAG[r.nutz]||'Platten';put('UB','281.0','Unterlagsboden schwimmend mit Dämmung','m²',58,A,[r.id]);
+ for(const r of M.rooms){const A=area(r.poly),b=r.belag||(()=>{const k=C.belagArt&&C.bwd?C.belagArt(C.bwd(r)[0]):'';return k==='parkett'?'Parkett':k==='platten'?'Platten':k==='hart'?'Hart':''})()||BELAG[r.nutz]||'Platten';/* Belag aus dem Raumstempel */put('UB','281.0','Unterlagsboden schwimmend mit Dämmung','m²',58,A,[r.id]);
   put('B:'+b,{Parkett:'281.7',Platten:'281.6',Hart:'281.1'}[b]||'281.0',{Parkett:'Bodenbelag Parkett',Platten:'Bodenbelag Platten',Hart:'Bodenbelag fugenlos/Anstrich'}[b]||'Bodenbelag '+b,'m²',{Parkett:125,Platten:145,Hart:45}[b]||100,A,[r.id]);
   put('PD','271.0','Deckenputz Weissputz','m²',38,A,[r.id])}
  for(const s of M.stairs)if(zaehlt(s))put('TR','211.5','Treppe Ortbeton, gerader Lauf','Stk',7500,1,[s.id]);
@@ -387,7 +387,7 @@ C.HOOKS.toolOpt.push(t=>t==='sperr'?`<h4>Sperrzone / Träger</h4><button class="
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-zsart]');if(b){zsArt=b.dataset.zsart;C.toolOpt()}});
 C.HOOKS.down.push((e,p)=>{if(C.tool!=='sperr'||e.button!==0)return false;const sp=C.snapPoint(p,{faces:true}).p;if(!zsP0){zsP0=sp;zsCur=sp;C.renderPlan();return true}
  if(Math.abs(sp[0]-zsP0[0])<.05||Math.abs(sp[1]-zsP0[1])<.05){C.say('Zu schmal – zweite Ecke diagonal anklicken.');return true}
- const z=zsAdd(zsP0,sp);zsP0=null;zsCur=null;C.setTool('sel');C.commit();C.select(z.id);C.say((z.art==='traeger'?'Träger':'Sperrzone')+' gesetzt. Höhen rechts anpassen, dann Kollisionsprüfung.');return true});
+ const z=zsAdd(zsP0,sp);zsP0=null;zsCur=null;C.setTool('sel');C.commitSel(z.id);C.say((z.art==='traeger'?'Träger':'Sperrzone')+' gesetzt. Höhen rechts anpassen, dann Kollisionsprüfung.');return true});
 C.HOOKS.move.push((e,p)=>{if(C.tool!=='sperr'||!zsP0)return false;zsCur=C.snapPoint(p,{faces:true}).p;C.renderPlan();return false});
 C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&zsP0){zsP0=null;C.renderPlan();return true}if((k==='delete'||k==='backspace')&&C.sel&&/^ZS\d/.test(C.sel)&&zsList().some(z=>z.id===C.sel)){/* nur Sperrflächen; Symbole (auch ZS…) löscht ihr eigenes Modul */C.M.sperr=zsList().filter(z=>z.id!==C.sel);C.sel=null;C.commit();return true}return false});
 C.HOOKS.planDraw.push(lv=>{let o='';const sw=C.lw(.35);

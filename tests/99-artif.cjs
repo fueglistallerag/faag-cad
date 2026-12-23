@@ -73,7 +73,7 @@ await ev(()=>CAD.renderPlan());ok(/Diktat hier nicht verfügbar/.test(await ev((
 await p.screenshot({path:'/tmp/artif-diktat.png',clip:{x:0,y:0,width:1440,height:860}});
 // 7) kein prompt/alert/confirm im Code
 const R=path.resolve(__dirname,'..'),files=['index.html',...fs.readdirSync(path.join(R,'mod')).filter(f=>f.endsWith('.js')).map(f=>'mod/'+f)],hits=[];
-for(const f of files){const t=fs.readFileSync(path.join(R,f),'utf8');t.split('\n').forEach((l,i)=>{if(/(^|[^.\w$])(prompt|alert|confirm)\s*\(|window\.(prompt|alert|confirm)\b/.test(l))hits.push(f+':'+(i+1))})}
+for(const f of files){const t=fs.readFileSync(path.join(R,f),'utf8');t.split('\n').forEach((l,i)=>{if(/^\s*\/\//.test(l))return;/* reine Kommentarzeile */if(/(^|[^.\w$])(prompt|alert|confirm)\s*\(|window\.(prompt|alert|confirm)\b/.test(l))hits.push(f+':'+(i+1))})}
 ok(!hits.length,'kein prompt/alert/confirm im Code'+(hits.length?': '+hits.join(', '):''));
 // Netzfehler der gesperrten geo.admin.ch-Abfrage sind gewollt
 const e2=errs.filter(e=>!/Failed to load resource/.test(e));console.log('errs',e2);await zu()})();

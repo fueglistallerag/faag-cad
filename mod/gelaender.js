@@ -13,13 +13,15 @@
 //    Kollisionsprüfung mit Decke, Unterzug und Leuchten.
 // 6./7. Stütze im 3D nur bis Unterkante der Decke/Terrassenplatte darüber; Fallrohr endet auf der Terrasse (auch über dem Dachrand);
 //    auskragende Geschosse bekommen unten eine Platte mit Untersicht (vorher schwebte die Wand über nichts).
-// Daten: C.M.gelaender (GL…): {id,lv,a,b,art:'stak'|'glas',mont:'stirn'|'seit'|'kons',h?:Schutzhöhe von Hand}.
+// Daten: C.M.gelaender (GL…): {id,lv,a,b,art,mont:'stirn'|'seit'|'kons',h?:Schutzhöhe von Hand,sp?,begr?}.
+// Tragwerk, Füllung, Handlauf, eigenes Muster und Prüfung: mod/gelbau.js (eine Quelle für Ansicht, Schnitt, 3D, Mengen); Auswahl rechts: mod/geldlg.js.
+import {ART,spec,teile,sortiert,svgTeil,segPoly,koerper,lochMat,farbeF,farbeT,hlMass,text as gelText,kopie} from './gelbau.js';
 const C=window.CAD,H=C.HOOKS;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
 const cr=(a,b)=>a[0]*b[1]-a[1]*b[0],nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
 const f2=v=>(Math.round(v*100)/100).toFixed(2),cmv=v=>Math.round(v*100),esc=s=>C.esc(String(s));
 const $=s=>document.querySelector(s);
-export const ART={stak:'Staketen (Öffnungen ≤ 12 cm)',glas:'Glas (VSG)'};
+export {ART};
 export const MONT={stirn:'stirnseitig (an der Platte)',seit:'seitlich (Innenseite Rand)',kons:'auf Konsole'};
 const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m auf massiver Brüstung ≥ 20 cm breit; Öffnungen ≤ 12 cm)';
 
@@ -64,14 +66,14 @@ function offLoop(P,d){const n=P.length,sg=area(P)>0?1:-1,o=[];for(let i=0;i<n;i+
 function tp(t){if(t._gp)return t._gp;const A=ana();if(!A)return{deck:[],par:[],set:[],free:[]};const lines=faceLines([t.lo.id,t.hi.id]);
  const linesO=faceLines([t.lo.id,t.hi.id],1),okS=q=>[[0,0],[.03,0],[-.03,0],[0,.03],[0,-.03]].some(d=>{const k=A.at(add(q,d));return k>=0&&t.set[k]}),sm=(f,ls)=>traceLoops(A,f).map(L=>snapLoop(dpClosed(L,.12),ls||lines,ls?okS:null)).filter(L=>L.length>=3&&Math.abs(area(L))>.01);
  const ex=C.huelle&&C.huelle.terrEx?C.huelle.terrEx(t):null;/* mod:huelle genau, sonst Zellen geglättet */
- const g=ex&&ex.deck.length?{deck:ex.deck,par:ex.par,set:ex.set}:{deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,.02));t._gp=g;return g}
+ const g=ex&&ex.deck.length?{deck:ex.deck,par:ex.par,set:ex.set}:{deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,area(L)<0?-.02:.02))/* Blech steht auf beiden Seiten 2 cm vor, auch am Loch */;t._gp=g;return g}
 C.gelP=tp;
 function terrain(q){try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g)for(const k of ['neu','gew','urs'])if(g.tp[k]&&g.tp[k].length){const h=C.GEL.hAt(k,q);if(h!=null&&isFinite(h))return h-g.ref}}catch(e){}
  const v=C.M.pruef&&+C.M.pruef.ter;if(v||v===0&&C.M.pruef.ter!=='')return isFinite(v)?v:0;return 0}
 function zBelow(A,t,q){const k=A.at(q);if(k>=0){for(const t2 of A.terr)if(t2!==t&&t2.li<t.li&&t2.set[k])return t2.ok;for(let j=t.li-1;j>=0;j--)if(A.IN[j][k]){const l=C.M.levels[j];return l.z+l.h}}return terrain(q)}
-function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li];
+function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li],LO=A.IN[t.li+1];// LO: steht knapp dahinter schon die Fassade darüber, ist der Streifen kein begehbarer Rand
  for(const P of loops){const n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a));if(L<.15)continue;const u=mul(sub(b,a),1/L),nO=[u[1],-u[0]];
-   const N=Math.max(2,Math.round(L/.1)),fr=[];for(let k=0;k<N;k++){const s=(k+.5)*L/N,q=add(add(a,mul(u,s)),mul(nO,.08)),kk=A.at(q);fr.push(kk<0||!L0[kk])}
+   const N=Math.max(2,Math.round(L/.1)),fr=[];for(let k=0;k<N;k++){const s=(k+.5)*L/N,q=add(add(a,mul(u,s)),mul(nO,.08)),kk=A.at(q),ki=LO?A.at(add(q,mul(nO,-.23))):-1;fr.push((kk<0||!L0[kk])&&!(ki>=0&&LO[ki]))}
    let s0=-1;for(let k=0;k<=N;k++){if(k<N&&fr[k]){if(s0<0)s0=k;continue}if(s0>=0){const sa=s0*L/N,sb=k*L/N;if(sb-sa>.2){const ea=add(a,mul(u,sa<.11?0:sa)),eb=add(a,mul(u,sb>L-.11?L:sb)),m=mul(add(ea,eb),.5);
        const zb=zBelow(A,t,add(m,mul(nO,.6)));out.push({a:ea,b:eb,u,n:nO,L:len(sub(eb,ea)),hA:t.ok-zb,t})}s0=-1}}}}
  return out}
@@ -82,7 +84,15 @@ function parW(A,t,e){let best=0;for(const f of [.25,.5,.75]){const m=add(e.a,mul
 const terrsOf=lv=>{const A=ana();return A?A.terr.filter(t=>t.hi.id===lv):[]};
 function edgeOf(el){const u0=sub(el.b,el.a),L=len(u0);if(L<.05)return null;const u=mul(u0,1/L),m=mul(add(el.a,el.b),.5);let best=null;
  for(const t of terrsOf(el.lv))for(const e of tp(t).free){if(Math.abs(cr(u,e.u))>.08)continue;const d=Math.abs(cr(e.u,sub(m,e.a))),s=dot(sub(m,e.a),e.u);if(s<-.3||s>e.L+.3)continue;if(d<.6&&(!best||d<best.d))best={t,e,d}}return best}
-function geo(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a),Ln=len(u0);if(Ln<.05)return null;const u=mul(u0,1/Ln);const E=edgeOf(el),A=ana();
+// An einer Ecke treffen sich zwei Geländer: Achsen bis zum Schnittpunkt, dort ein gemeinsamer Pfosten (gebaut wird einer, nicht zwei).
+// Der Eckpfosten gehört dem Geländer mit Pfosten, bei beiden dem ersten in der Liste.
+function geo(el){const g=geo0(el);if(!g||g.kind==='keins')return g;const G=C.M.gelaender||[],ix=G.indexOf(el),mein=spec(el),fern=[];
+ for(const [i,p] of [[0,el.a],[1,el.b]])for(const q of G){if(q===el||q.id===el.id||q.lv!==el.lv||q.ab||q.ph==='b'&&el.ph!=='b')continue;const j=len(sub(q.a,p))<.06?0:len(sub(q.b,p))<.06?1:-1;if(j<0)continue;
+  const h=geo0(q);if(!h||h.kind!==g.kind||h.mont!==g.mont||Math.abs(h.top-g.top)>.005||Math.abs(h.zPost-g.zPost)>.02)continue;const w=i?mul(g.u,-1):g.u,v=j?mul(h.u,-1):h.u,co=dot(w,v);if(co<-.966||co>.7)continue;/* fast gerade oder sehr spitz: wie bisher */
+  const x=dot(sub(h.a,g.a),[h.u[1],-h.u[0]])/dot(g.u,[h.u[1],-h.u[0]]);if(Math.abs(x-(i?g.L:0))>.6)continue;const m=add(w,v),dein=spec(q),pI=mein.trag==='pf'||g.kind==='handlauf',pD=dein.trag==='pf'||h.kind==='handlauf',iq=G.indexOf(q);
+  fern.push([i,x,{k:r4(dot(m,g.u)/dot(m,g.n)),eig:pI!==pD?pI:ix>=0&&ix<iq,pb:pI||pD?(pI&&(!pD||ix>=0&&ix<iq)?mein.pb:dein.pb):0}]);break}
+ let s0=0,s1=g.L;for(const [i,x,e] of fern){if(i){s1=x;g.e1=e}else{s0=x;g.e0=e}}if(fern.length&&s1-s0>.1){const a=g.a;g.a=add(a,mul(g.u,s0));g.b=add(a,mul(g.u,s1));g.L=s1-s0}else if(fern.length){delete g.e0;delete g.e1}return g}
+function geo0(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a),Ln=len(u0);if(Ln<.05)return null;const u=mul(u0,1/Ln);const E=edgeOf(el),A=ana();
  let n=E?E.e.n:(el.n||[u[1],-u[0]]),base,zP,zu,hP=0,wP=0,bru=false;
  if(E){const t=E.t;base=t.ok;zP=t.zp;zu=t.zu;hP=zP-base;wP=A?parW(A,t,E.e):.3;bru=t.s.rand==='bruestung'}else{base=L.z;zP=base;zu=base-.22}
  n=nrm(n);
@@ -95,13 +105,13 @@ function geo(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a)
  return{el,E,t:E&&E.t,a,b,u,n,L:Ln,base,zP,zu,hP,wP,need,top,rest,kind,mont,zPost,zFill,off,art:el.art||'stak',massiv,bru}}
 C.gelGeo=geo;
 // neues Geländer: an die Kante legen, je Kante nur eines (Überlappendes wird gekürzt bzw. ersetzt)
-function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1])],b:[r4(b[0]),r4(b[1])],art:opt.art||LAST.art,mont:opt.mont||LAST.mont};if(opt.n)el.n=opt.n;
+function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1])],b:[r4(b[0]),r4(b[1])],art:opt.art||LAST.art,mont:opt.mont||LAST.mont};if(opt.n)el.n=opt.n;const sp=opt.sp||(el.art===LAST.art?LAST.sp:null);if(sp&&Object.keys(sp).length)el.sp=kopie(sp);
  const u=nrm(sub(b,a)),L=len(sub(b,a));
  for(const g of M.gelaender.slice()){if(g.lv!==lv)continue;const v=nrm(sub(g.b,g.a));if(Math.abs(cr(u,v))>.08)continue;if(Math.abs(cr(u,sub(g.a,a)))>.45)continue;
   const s0=dot(sub(g.a,a),u),s1=dot(sub(g.b,a),u),lo=Math.min(s0,s1),hi=Math.max(s0,s1);if(hi<=.02||lo>=L-.02)continue;
   if(lo>=-.02&&hi<=L+.02){M.gelaender.splice(M.gelaender.indexOf(g),1);continue}
   // teilweise: auf der Seite ausserhalb behalten
-  const P=s=>add(a,mul(u,s));if(lo<0&&hi>L){const g2=Object.assign({},g,{id:nidGL(),a:P(L).map(r4),b:P(hi).map(r4)});g.a=P(lo).map(r4);g.b=P(0).map(r4);M.gelaender.push(g2)}
+  const P=s=>add(a,mul(u,s));if(lo<0&&hi>L){const g2=Object.assign(kopie(g),{id:nidGL(),a:P(L).map(r4),b:P(hi).map(r4)});g.a=P(lo).map(r4);g.b=P(0).map(r4);M.gelaender.push(g2)}
   else if(lo<0){g.a=P(lo).map(r4);g.b=P(0).map(r4)}else{g.a=P(L).map(r4);g.b=P(hi).map(r4)}}
  el.id=nidGL();M.gelaender.push(el);return el}
 const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
@@ -116,7 +126,7 @@ function offen(t){const g=tp(t),s=t.s,o=[];if(t.s.belag!=='platten')return o;
 function setzen(t,opt){const o=offen(t),done=new Set();let n=0;
  for(const x of o){if(done.has(x.e))continue;done.add(x.e);// je Kante eines: bestehende Stücke derselben Kante ersetzen, Art/Montage übernehmen
   const old=(C.M.gelaender||[]).find(g=>g.lv===t.hi.id&&Math.abs(cr(x.e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(x.e.u,sub(mul(add(g.a,g.b),.5),x.e.a)))<.6);
-  const o2=Object.assign({},opt||{});if(old){o2.art=o2.art||old.art;o2.mont=o2.mont||old.mont}place(t.hi.id,x.e.a,x.e.b,Object.assign(o2,{n:x.e.n}));n++}return n}
+  const o2=Object.assign({},opt||{});if(old){o2.art=o2.art||old.art;o2.mont=o2.mont||old.mont;if(o2.art===old.art&&old.sp)o2.sp=old.sp}place(t.hi.id,x.e.a,x.e.b,Object.assign(o2,{n:x.e.n}));n++}return n}
 
 /* ================= Alte Auto-Geländer entfernen (einmal je Modell) ================= */
 function migrate(){const M=C.M;if(!M||!M.store||!M.store.terrasse)return;let ch=false;
@@ -130,19 +140,23 @@ function migrate(){const M=C.M;if(!M||!M.store||!M.store.terrasse)return;let ch=
 const W2S=p=>C.W2S(p),PS=ps=>ps.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
 const lnS=(a,b)=>{const A=W2S(a),B=W2S(b);return`M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${B[0].toFixed(1)} ${B[1].toFixed(1)}`};
 function planGl(g){const el=g.el,isS=C.sel===el.id||(C.hl&&C.hl.has(el.id)),col=isS?'#0a84ff':'#111',{a,b,n,u,L}=g;let o='',d='';
- const nP=Math.max(1,Math.ceil(L/1.3)),hw=.025;
  if(g.kind==='keins')o+=`<path d="${lnS(a,b)}" stroke="${col}" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(1).toFixed(1)} ${C.T(1).toFixed(1)}" fill="none"/>`;
- else{// Handlauf (2 Linien), Pfosten, bei Glas die Scheibe dazwischen
-  d+=lnS(add(a,mul(n,hw)),add(b,mul(n,hw)))+lnS(add(a,mul(n,-hw)),add(b,mul(n,-hw)));o+=`<path d="${d}" stroke="${col}" stroke-width="${C.lw(.25)}" fill="none"/>`;
-  if(g.art==='glas')o+=`<path d="${lnS(a,b)}" stroke="${col}" stroke-width="${C.lw(.13)}" fill="none"/>`;
-  let pp='';for(let k=0;k<=nP;k++){const c=add(a,mul(u,Math.min(L-.02,Math.max(.02,L*k/nP))));pp+=`<polygon points="${PS([add(add(c,mul(u,-.02)),mul(n,-.03)),add(add(c,mul(u,.02)),mul(n,-.03)),add(add(c,mul(u,.02)),mul(n,.03)),add(add(c,mul(u,-.02)),mul(n,.03))])}"/>`}
-  o+=`<g fill="${col}">${pp}</g>`;
-  if(g.mont==='kons'&&g.E){let kk='';for(let k=0;k<=nP;k++){const c=add(a,mul(u,Math.min(L-.02,Math.max(.02,L*k/nP))));kk+=lnS(c,add(c,mul(n,-g.off)))}o+=`<path d="${kk}" stroke="${col}" stroke-width="${C.lw(.18)}"/>`}}
+ else{// Handlauf (2 Linien), Pfosten, dazwischen die Füllung; alles aus denselben Teilen wie Ansicht und 3D
+  const T=teile(g),sp=T.s,hw=hlMass(sp)[0]/2,pw=sp.pb/2,Q=(s0,s1,d0,d1)=>PS([[s0,d0],[s1,d0],[s1,d1],[s0,d1]].map(([s,q])=>add(add(a,mul(u,s)),mul(n,q))));
+  for(const d1 of [hw,-hw])d+=lnS(add(add(a,mul(u,g.e0?d1*g.e0.k:0)),mul(n,d1)),add(add(b,mul(u,g.e1?d1*g.e1.k:0)),mul(n,d1)));o+=`<path d="${d}" stroke="${col}" stroke-width="${C.lw(.25)}" fill="none"/>`;
+  const zS=(T.zF+T.zT)/2;let pp='',ff='';// Schnitt durch die Füllung: ab 1:20 jeder Stab, sonst eine Linie für flächige Füllungen
+  if(g.kind!=='handlauf'){if(C.scale<=20)for(const t of T.o){if(t.k==='strich'&&!['streck','geflecht'].includes(sp.art))for(const q of t.seg){if((q[1]-zS)*(q[3]-zS)>0||Math.abs(q[3]-q[1])<1e-6)continue;const f=(zS-q[1])/(q[3]-q[1]),s=q[0]+(q[2]-q[0])*f;ff+=`<polygon points="${Q(s-t.w/2,s+t.w/2,t.d0,t.d1)}"/>`}}
+   if(!['stak','seil'].includes(sp.art))for(const [x,y] of T.felder)o+=`<path data-glf="1" d="${lnS(add(a,mul(u,x)),add(a,mul(u,y)))}" stroke="${col}" stroke-width="${C.lw(.13)}" fill="none"/>`}
+  for(const c of T.posten)pp+=`<polygon points="${Q(c-pw,c+pw,-Math.max(pw,.02),Math.max(pw,.02))}"/>`;
+  o+=`<g fill="${col}">${pp}${ff}</g>`;
+  if(g.mont==='kons'&&g.E){const K=T.stiel?T.posten:Array.from({length:Math.max(2,Math.ceil(L/1.3)+1)},(_,k,m=Math.max(1,Math.ceil(L/1.3)))=>L*k/m);let kk='';for(const x of K){const c=add(a,mul(u,x));kk+=lnS(c,add(c,mul(n,-g.off)))}o+=`<path d="${kk}" stroke="${col}" stroke-width="${C.lw(.18)}"/>`}}
  // Beschriftung ab 1:50
  if(C.pv.s>=55){const m=add(mul(add(a,b),.5),mul(n,.28)),q=W2S(m),fs=Math.max(7,C.T(1.8));let ang=Math.atan2(W2S(b)[1]-W2S(a)[1],W2S(b)[0]-W2S(a)[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
-  const t=g.kind==='keins'?'Brüstung genügt (SIA 358)':`Geländer ${g.art==='glas'?'Glas':'Staketen'} ${g.kind==='handlauf'?'Handlauf ':g.kind==='aufsatz'?'Aufsatz ':''}OK ${f2(g.need)}`;
+  const t=g.kind==='keins'?'Brüstung genügt (SIA 358)':`Geländer ${gelText(g.el)} ${g.kind==='handlauf'?'Handlauf ':g.kind==='aufsatz'?'Aufsatz ':''}OK ${f2(g.need)}`;
   o+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${ang.toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none">${esc(t)}</text>`}
  return`<g data-id="${el.id}" data-gl="1"><path d="${lnS(el.a,el.b)}" stroke="transparent" stroke-width="12" fill="none" style="cursor:pointer"/><g pointer-events="none">${o}</g></g>`}
+// Hilfslinien der automatischen Masse laufen oft genau auf der Kante des Geländers und fingen den Klick ab
+H.hitPick=H.hitPick||[];H.hitPick.push(e=>{if(C.viewMode!=='plan')return;const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-autodim]')||L[0].tagName!=='line')return;const g=L.find(n=>!n.closest('[data-autodim]'));const q=g&&g.closest('[data-gl]');return q?q.dataset.id:undefined});
 let PREV=null;// Werkzeug: {a, cur, e}
 H.planDraw.push(lv=>{let o='';
  for(const el of C.M.gelaender||[]){if(el.lv!==lv)continue;const g=geo(el);if(g)o+=planGl(g)}
@@ -150,12 +164,12 @@ H.planDraw.push(lv=>{let o='';
  if(C.viewMode==='plan'&&!C.blatt){let d='';for(const t of terrsOf(lv))for(const x of offen(t))d+=lnS(add(x.a,mul(x.e.n,.12)),add(x.b,mul(x.e.n,.12)));
   if(d)o+=`<path class="hint" data-glof="1" d="${d}" stroke="#d0021b" stroke-width="2" stroke-dasharray="6 4" fill="none" pointer-events="none"/>`}
  if(C.tool==='gelaender'&&PREV){const {a,cur}=PREV;if(cur){const q=W2S(cur);o+=`<circle class="hint" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="none" stroke="#0a84ff" stroke-width="1.5" pointer-events="none"/>`}
-  if(a&&cur&&len(sub(cur,a))>.05){const g=geo({id:'_pv',lv,a,b:cur,art:LAST.art,mont:LAST.mont});if(g)o+=`<g opacity=".7">${planGl(g)}</g>`;o+=`<path class="hint" d="${lnS(a,cur)}" stroke="#0a84ff" stroke-width="1.5" fill="none" pointer-events="none"/>`}
+  if(a&&cur&&len(sub(cur,a))>.05){const g=geo({id:'_pv',lv,a,b:cur,art:LAST.art,mont:LAST.mont,sp:LAST.sp});if(g)o+=`<g opacity=".7">${planGl(g)}</g>`;o+=`<path class="hint" d="${lnS(a,cur)}" stroke="#0a84ff" stroke-width="1.5" fill="none" pointer-events="none"/>`}
   if(PREV.e){o+=`<path class="hint" d="${lnS(PREV.e.a,PREV.e.b)}" stroke="#0a84ff" stroke-opacity=".35" stroke-width="6" fill="none" pointer-events="none"/>`}}
  return o});
 
 /* ================= Werkzeug ================= */
-const LAST={art:'stak',mont:'stirn'};
+const LAST=C.gelLast={art:'stak',mont:'stirn',sp:{}};
 {const t=['gelaender','Geländer','','<path d="M3 7h18M3 19h18"/><path d="M5 7v12M9 7v12M13 7v12M17 7v12M21 7v12" opacity=".7"/>'];t.tab='Zeichnen';t.group='Bauteile';C.TOOLS.push(t);C.toolsUI()}
 function snapE(p){let best=null;for(const t of terrsOf(C.M.cur))for(const e of tp(t).free){const s=Math.max(0,Math.min(e.L,dot(sub(p,e.a),e.u))),q=add(e.a,mul(e.u,s)),d=len(sub(p,q));if(d<.7&&(!best||d<best.d)){
   // Ecken fangen
@@ -175,25 +189,22 @@ H.dbl.push((e,p)=>inTool());
 H.keys.push((e,k)=>{if(C.tool==='gelaender'&&e.key==='Escape'&&PREV&&PREV.a){PREV=null;C.renderPlan();return true}return false});
 H.toolOpt.push(t=>{if(t!=='gelaender')return'';PREV=null;
  return`<h4>Geländer</h4><p class="sub">Zwei Punkte entlang der Kante klicken – fängt an der freien Terrassenkante. Doppelklick auf eine Kante = ganze Kante. Höhe nach SIA 358 von selbst.</p>`+
-  `<div class="btns">${Object.entries(ART).map(([k,v])=>`<button class="tpl ${LAST.art===k?'on':''}" data-glt="art:${k}">${esc(v)}</button>`).join('')}</div>`+
-  `<div class="btns">${Object.entries(MONT).map(([k,v])=>`<button class="tpl ${LAST.mont===k?'on':''}" data-glt="mont:${k}">${esc(v)}</button>`).join('')}</div>`});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-glt]');if(!b)return;const [k,v]=b.dataset.glt.split(':');LAST[k]=v;C.toolOpt()});
+  (C.gelUI?C.gelUI.felder(LAST,null):'')});
 const hTxt=g=>g.kind==='keins'?'Brüstung genügt, kein Geländer nötig.':g.kind==='handlauf'?`nur Handlauf ${cmv(g.rest)} cm über der Brüstung (Schutzhöhe ${f2(g.need)} m).`:g.kind==='aufsatz'?`Aufsatz ${cmv(g.rest)} cm auf der Brüstung (Schutzhöhe ${f2(g.need)} m).`:`Schutzhöhe ${f2(g.need)} m ab Belag (SIA 358).`;
 
 /* ================= Eigenschaften ================= */
-const sel=(k,v,arr)=>`<select data-glk="${k}">${arr.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
 H.props.push((el,id)=>{if(!el||!id||!/^GL\d/.test(id))return'';const g=geo(el);if(!g)return'';const lv=C.lvOf(el.lv);
  return`<p class="ttl">Geländer ${esc(id)}</p><p class="sub">${esc(lv?lv.name:'')} · ${f2(g.L)} m${g.E?` · Absturzhöhe ${f2(g.E.e.hA)} m`:''} · ${esc(hTxt(g))}</p>`+
-  C.row('Art',sel('art',g.art,Object.entries(ART)))+C.row('Montage',sel('mont',g.mont,Object.entries(MONT)))+
+  (C.gelUI?C.gelUI.felder(el,g):'')+
   C.row('Schutzhöhe cm',`<input type="number" data-glk="h" value="${el.h?cmv(el.h):''}" placeholder="${cmv(g.need)} (SIA 358)" step="5">`)+
   C.row('OK Geländer',`<output>${C.kote(g.top)}</output>`)+
-  `<p class="sub">Staketen lichter Abstand 12 cm, Handlauf oben, Pfosten ca. alle 1.30 m. Montage nie durch das Blech des Dachrands. ${g.massiv?'Massive Brüstung '+cmv(g.hP)+' cm: nur der Rest wird ergänzt.':''}</p>`+
+  `<p class="sub">Montage nie durch das Blech des Dachrands. ${g.massiv?'Massive Brüstung '+cmv(g.hP)+' cm: nur der Rest wird ergänzt. ':''}Pfosten, Glas und Befestigung bemisst der Metallbauer (Wohnen 0.8 kN/m, SIA 261).</p>`+
   C.phRow(el)+`<div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`});
 H.propsAdd.push((el,id)=>{if(!el||!id||!id.startsWith('GT'))return'';const t=terrsOf(el.lv)[0];if(!t)return'';const o=offen(t),fr=tp(t).free,hm=Math.max(0,...fr.map(e=>e.hA));
  return`<p class="sub" data-glgt="1"><b>Absturzsicherung:</b> ${fr.length?`freie Kanten ${f2(fr.reduce((s,e)=>s+e.L,0))} m, Absturzhöhe bis ${f2(hm)} m. `:''}${o.length?`<span style="color:#d0021b">${f2(o.reduce((s,x)=>s+x.L,0))} m ohne Geländer (SIA 358).</span>`:'Gesichert oder nicht nötig.'} Geländer werden nie automatisch gesetzt.</p>`+
   (o.length?`<div class="btns"><button class="ib" data-gla="set">Geländer setzen</button></div>`:'')});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
- if(t.dataset.glk){const el=C.sel&&C.findAny(C.sel);if(!el||!/^GL/.test(el.id))return;const k=t.dataset.glk;if(k==='h'){const v=parseFloat(String(t.value).replace(',','.'));if(isFinite(v)&&v>0)el.h=Math.round((v>5?v/100:v)*100)/100;else delete el.h}else{el[k]=t.value;LAST[k]=t.value}C.commit();return}
+ if(t.dataset.glk){const el=C.sel&&C.findAny(C.sel);if(!el||!/^GL/.test(el.id))return;const k=t.dataset.glk;if(k==='h'){const v=parseFloat(String(t.value).replace(',','.'));if(isFinite(v)&&v>0)el.h=Math.round((v>5?v/100:v)*100)/100;else delete el.h;C.commit()}return}
  if(t.dataset.hu==='rand'){const el=C.sel&&C.findAny(C.sel);if(!el||!el.id.startsWith('GT'))return;const T=terrsOf(el.lv)[0];
   setTimeout(()=>{if(t.value==='gelaender'){el.gl=1;const n=T?setzen(T):0;C.commit();C.say(n?`Geländer an ${n} Kante(n) gesetzt – je Kante eines.`:'Alle freien Kanten haben schon ein Geländer.')}
    else if(t.value==='dachrand'&&T){const fr=tp(T).free;const M=C.M;const n0=M.gelaender.length;M.gelaender=M.gelaender.filter(g=>!(g.lv===el.lv&&fr.some(e=>Math.abs(cr(e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(e.u,sub(mul(add(g.a,g.b),.5),e.a)))<.6)));if(M.gelaender.length!==n0){C.commit();C.say('Geländer dieser Terrasse entfernt (Dachrand mit Blende).')}}},0)}});
@@ -215,31 +226,52 @@ H.refresh.push(()=>{const A=ana();if(!A)return;for(const t of A.terr){const el=t
 H.commands.push(s=>{if(!/^gel(ä|ae)nder (setzen|terrasse|terrassen|überall)$/.test(s))return;const A=ana();if(!A)return'Keine Terrasse.';let n=0;for(const t of A.terr)n+=setzen(t);if(n)C.commit();return n?`Geländer an ${n} Kante(n) gesetzt (SIA 358).`:'Alle Terrassenkanten mit Absturzhöhe über 1.00 m sind gesichert.'});
 
 /* ================= Fassade / Schnitt ================= */
-H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{for(const el of C.M.gelaender||[]){const g=geo(el);if(!g||g.kind==='keins')continue;const {a,b,L,u}=g;
+H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{
+ // Zwei Geländer hintereinander (Terrasse von vorn): die Füllung des hinteren weglassen, sonst entsteht im Bild ein Muster, das es nicht gibt
+ const vorn=(C.M.gelaender||[]).map(e=>{const g=geo(e);if(!g||g.kind==='keins')return null;const x=[Dp(g.a),Dp(g.b)],y=[U(g.a),U(g.b)];if(E.cut&&Math.min(...x)<=0)return null;return{id:e.id,d:Math.min(...x),m:(x[0]+x[1])/2,u0:Math.min(...y),u1:Math.max(...y),z0:g.zFill,z1:g.top}}).filter(q=>q&&q.u1-q.u0>.03);
+ for(const el of C.M.gelaender||[]){const g=geo(el);if(!g||g.kind==='keins')continue;const {a,b,L,u,n}=g;
   const da=Dp(a),db=Dp(b);
-  if(E.cut&&Math.min(da,db)<0&&Math.max(da,db)>0){const s=da/(da-db)*L,q=add(a,mul(u,s)),uu=U(q);cuts.push({u0:uu-.025,u1:uu+.025,z0:g.top-.05,z1:g.top,mat:'frame'});cuts.push({u0:uu-(g.art==='glas'?.01:.008),u1:uu+(g.art==='glas'?.01:.008),z0:g.zFill-(g.art==='glas'?0:.03),z1:g.top-.05,mat:'frame',thin:1});continue}
-  if(E.cut&&Math.max(da,db)<=0)continue;const d=Math.min(da,db)-.02,ua=U(a),ub=U(b),u0=Math.min(ua,ub),u1=Math.max(ua,ub);if(u1-u0<.03)continue;
-  const R=(x0,x1,z0,z1,fill,dd=0)=>items.push({t:'p',d:d-dd,pts:[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],u0:x0,u1:x1,fill});
-  R(u0,u1,g.top-.05,g.top,'#fff',.003);
-  if(g.art==='glas')R(u0+.03,u1-.03,g.zFill,g.top-.06,'#e8f2f8',.001);
-  else{R(u0,u1,g.zFill-.03,g.zFill,'#fff',.002);const st=.136;if((u1-u0)/st<500)for(let x=u0+.07;x<u1-.05;x+=st)R(x-.008,x+.008,g.zFill,g.top-.05,'#fff',.0025)}
-  const nP=Math.max(1,Math.ceil(L/1.3));for(let k=0;k<=nP;k++){const x=Math.min(u1-.02,Math.max(u0+.02,u0+(u1-u0)*k/nP));R(x-.02,x+.02,g.zPost,g.top-.05,'#fff',.004)}}});
+  const T=teile(g),nu=dot(n,E.u);
+  if(E.cut&&Math.min(da,db)<0&&Math.max(da,db)>0){const s0=da/(da-db)*L,uu=U(add(a,mul(u,s0)));schnittTeile(T,s0,uu,Math.abs(nu)<.2?1:nu,cuts);
+   // Pfosten hinter der Schnittebene
+   const dv=(db-da)/L,H0=T.posten.filter(c=>(c-s0)*dv>.03).sort((x,y)=>(x-s0)*dv-(y-s0)*dv);if(H0.length){const c=H0[0],x=U(add(a,mul(u,c))),h=T.s.pb/2;items.push({t:'p',d:Math.abs((c-s0)*dv),pts:[[x-h,g.zPost],[x+h,g.zPost],[x+h,T.zT],[x-h,T.zT]],u0:x-h,u1:x+h,fill:'#fff',gl:el.id})}continue}
+  if(E.cut&&Math.max(da,db)<=0)continue;const d=Math.min(da,db)-.02,ua=U(a),ub=U(b),u0=Math.min(ua,ub),u1=Math.max(ua,ub);
+  if(u1-u0<.03){// genau von der Seite: Pfosten und Handlauf
+   const c=(u0+u1)/2,[hb]=hlMass(T.s),R=(x0,x1,z0,z1,dd)=>items.push({t:'p',d:d-dd,pts:[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],u0:x0,u1:x1,fill:'#fff',gl:el.id});const h=T.stiel?T.s.pb/2:.01;R(c-h,c+h,T.stiel?g.zPost:T.zF,T.zT,0);R(c-hb/2,c+hb/2,T.zT,g.top,.002);continue}
+  // jedes Teil in wahrer Lage und Breite; das Glas bleibt durchsichtig, dahinter liegt, was dahinter ist
+  const k=(ub-ua)/L,X=q=>{const w=C.W2S([ua+q[0]*k,q[1]]);return w[0].toFixed(2)+' '+w[1].toFixed(2)};
+  const vz=(T.zF+T.zT)/2,V=vorn.filter(q=>q.id!==el.id&&q.m<(da+db)/2-.05&&vz>q.z0&&vz<q.z1),dahinter=s=>{const x=ua+s*k;return V.some(q=>x>q.u0&&x<q.u1)};
+  sortiert(T).forEach((t,i)=>{if(V.length&&t.r!=='pfosten'&&t.r!=='handlauf'){if(t.k==='strich'){t={...t,seg:t.seg.filter(q=>!dahinter((q[0]+q[2])/2))};if(!t.seg.length)return}else if(t.m!=='glas'&&t.r!=='gurt'&&t.r!=='rahmen'&&dahinter((Math.min(...t.p.map(q=>q[0]))+Math.max(...t.p.map(q=>q[0])))/2))return}
+   const z=t.k==='strich'?[T.zF,T.zT]:[Math.min(...t.p.map(q=>q[1])),Math.max(...t.p.map(q=>q[1]))],s=t.k==='strich'?[0,L]:[Math.min(...t.p.map(q=>q[0])),Math.max(...t.p.map(q=>q[0]))],x0=ua+s[0]*k,x1=ua+s[1]*k;
+   items.push({t:'x',d:d-i*1e-5,u0:Math.min(x0,x1),u1:Math.max(x0,x1),z0:z[0],z1:z[1],gl:el.id,svg:()=>svgTeil(t,X,C.pv.s,C.scale,C.lw)})})}});
+// Schnitt quer durch das Geländer an der Stelle s: von jedem getroffenen Teil die Höhe
+function schnittTeile(T,s,uu,nu,cuts){const put=(d0,d1,z0,z1,m,thin)=>{const x=[uu+d0*nu,uu+d1*nu];if(z1-z0<1e-4)return;cuts.push({u0:Math.min(...x),u1:Math.max(...x),z0,z1,mat:m==='glas'?'glas':m==='holz'?'holz':'frame',thin:1})};
+ const iv=p=>{const z=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((a[0]<=s)!==(b[0]<=s))z.push(a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]))}return z.sort((x,y)=>x-y)};
+ for(const t of T.o){if(t.k==='strich'){if(['streck','geflecht'].includes(T.s.art))continue;for(const q of t.seg){if(Math.min(q[0],q[2])-t.w>s||Math.max(q[0],q[2])+t.w<s)continue;const z=iv(segPoly(q,t.w));if(z.length>1)put(t.d0,t.d1,z[0],z[z.length-1],t.m)}continue}
+  const z=[...iv(t.p),...(t.h||[]).flatMap(iv)].sort((x,y)=>x-y);for(let i=0;i+1<z.length;i+=2)put(t.d0,t.d1,z[i],z[i+1],t.m)}
+ // Netz: eine Fläche von der Dicke des Drahts
+ if(['streck','geflecht'].includes(T.s.art)&&T.felder.some(f=>s>f[0]&&s<f[1])){const w=(T.s.art==='streck'?T.s.ms:T.s.gs)/2;put(-w,w,T.zF+.02,T.zT-.02,'fuell')}
+ // steht die Schnittebene zwischen zwei Stäben, liegt die Füllung dahinter: als Linie bis zum Handlauf
+ else if(['stak','seil'].includes(T.s.art)){const w=(T.s.art==='stak'?T.s.sb:T.s.ed)/2;if(!T.o.some(t=>t.k==='strich'&&t.seg.some(q=>Math.abs(q[0]-s)<=t.w/2)))put(-w,w,T.zF,T.zT,'fuell')}}
 
 /* ================= 3D ================= */
-let MT=null;const mats=()=>MT||(MT={frame:new C.THREE.MeshStandardMaterial({color:0x3b4048,roughness:.45,metalness:.3}),glas:new C.THREE.MeshStandardMaterial({color:0xa9d3f0,transparent:true,opacity:.35,roughness:.05,metalness:.1}),sel:new C.THREE.MeshStandardMaterial({color:0x7fb6ff}),slab:new C.THREE.MeshStandardMaterial({color:0xe9e6e1,roughness:.85}),blech:new C.THREE.MeshStandardMaterial({color:0x8d9399,roughness:.4,metalness:.5})});
+let MT=null;const mats=()=>MT||(MT={frame:new C.THREE.MeshStandardMaterial({color:0x3b4048,roughness:.45,metalness:.3}),glas:new C.THREE.MeshStandardMaterial({color:0xa9d3f0,transparent:true,opacity:.35,roughness:.05,metalness:.1}),holz:new C.THREE.MeshStandardMaterial({color:0xb98a55,roughness:.7}),sel:new C.THREE.MeshStandardMaterial({color:0x7fb6ff}),slab:new C.THREE.MeshStandardMaterial({color:0xe9e6e1,roughness:.85}),blech:new C.THREE.MeshStandardMaterial({color:0x8d9399,roughness:.4,metalness:.5})});
 const bar=(B,id,a,b,n,d0,d1,z0,z1)=>C.prism(B.a,B.ids,id,[add(a,mul(n,d0)),add(b,mul(n,d0)),add(b,mul(n,d1)),add(a,mul(n,d1))],z0,z1);
 function gl3(G,g){const id=g.el.id,isS=C.sel===id||(C.hl&&C.hl.has(id)),F=G(isS?'sel':'frame'),Gl=G(isS?'sel':'glas'),{a,b,u,n,L}=g;if(g.kind==='keins')return;
- const P=s=>add(a,mul(u,s));
- bar(F,id,a,b,n,-.025,.025,g.top-.05,g.top);// Handlauf
- const nP=Math.max(1,Math.ceil(L/1.3));for(let k=0;k<=nP;k++){const s=Math.min(L-.02,Math.max(.02,L*k/nP));bar(F,id,P(s-.02),P(s+.02),n,-.02,.02,g.zPost,g.top-.05);
-  if(g.mont==='kons'&&g.E)bar(F,id,P(s-.03),P(s+.03),n,-g.off,0,g.zPost+.05,g.zPost+.15)}
- if(g.art==='glas')bar(Gl,id,P(.03),P(L-.03),n,-.01,.01,g.zFill,g.top-.06);
- else{bar(F,id,a,b,n,-.012,.012,g.zFill-.03,g.zFill);for(let s=.07;s<L-.05;s+=.136)bar(F,id,P(s-.008),P(s+.008),n,-.008,.008,g.zFill,g.top-.05)}}
-H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],ids:[]};
+ const T=teile(g),sp=T.s,K=(k,hex)=>isS?F:G('f'+hex),Tr=K('t',farbeT(sp)),Fu=K('f',farbeF(sp)),P=s=>add(a,mul(u,s));
+ for(const t of T.o){if(t.k==='loch'){LOCH.push({g,t,id,isS,hex:farbeF(sp)});continue}if(t.ge&&(t.ge[0]||t.ge[1])){const B=t.m==='holz'?G(isS?'sel':'holz'):Tr,z=t.p.map(q=>q[1]),Q=(s,d,k)=>add(add(a,mul(u,s+d*k)),mul(n,d));C.prism(B.a,B.ids,id,[Q(0,t.d0,t.ge[0]),Q(L,t.d0,t.ge[1]),Q(L,t.d1,t.ge[1]),Q(0,t.d1,t.ge[0])],Math.min(...z),Math.max(...z));continue}koerper(t.m==='glas'?Gl:t.m==='holz'?G(isS?'sel':'holz'):t.m==='fuell'?Fu:Tr,id,g,t)}
+ if(g.mont==='kons'&&g.E){const m=Math.max(1,Math.ceil(L/1.3)),Ks=T.stiel?T.posten:Array.from({length:m+1},(_,k)=>Math.min(L-.03,Math.max(.03,L*k/m)));for(const s of Ks)bar(Tr,id,P(s-.03),P(s+.03),n,-g.off,0,g.zPost+.05-(T.stiel?0:.05),g.zPost+.15-(T.stiel?0:.05))}}
+let LOCH=[];
+const matF=k=>{const M3=mats();if(M3[k])return M3[k];const hex=+k.slice(1);return M3[k]=new C.THREE.MeshStandardMaterial({color:hex,roughness:.45,metalness:.3})};
+H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],ids:[]};LOCH=[];
  for(const el of M.gelaender||[]){const i=M.levels.findIndex(l=>l.id===el.lv);if(C.cutTop&&i>li)continue;const g=geo(el);if(g)gl3(G,g)}
  torGeo3(G,li);kragplatten(G,li);
- const MC=mats();for(const [k,b] of Object.entries(grp)){if(!b.a.length)continue;const geo3=new C.THREE.BufferGeometry();geo3.setAttribute('position',new C.THREE.Float32BufferAttribute(b.a,3));geo3.computeVertexNormals();try{C.boxUV(geo3)}catch(_){}
-  const m=new C.THREE.Mesh(geo3,MC[k]);m.userData.std=MC[k];try{m.userData.cap=C.capMat(MC[k],'gl_'+k)}catch(_){}m.castShadow=k!=='glas';m.receiveShadow=true;m.userData.ids=b.ids;m.name='gelaender_'+k;model3.add(m);pick.push(m)}});
+ for(const {g,t,id,isS,hex} of LOCH){// Lochblech: eine Fläche mit Löchern im Bild (Christian: 3D darf nicht stocken)
+  const m0=isS?mats().sel:lochMat(hex,t.dm,t.te),[x0,x1,z0,z1]=t.R,V=(s,z)=>C.T3(g.a[0]+g.u[0]*s,g.a[1]+g.u[1]*s,z),q=[V(x0,z0),V(x1,z0),V(x1,z1),V(x0,z1)],ge=new C.THREE.BufferGeometry(),[cx,cz]=[t.te,t.te*Math.sqrt(3)];
+  ge.setAttribute('position',new C.THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i=>[q[i].x,q[i].y,q[i].z]),3));ge.setAttribute('uv',new C.THREE.Float32BufferAttribute([[x0,z0],[x1,z0],[x1,z1],[x0,z0],[x1,z1],[x0,z1]].flatMap(([s,z])=>[s/cx,z/cz]),2));ge.computeVertexNormals();
+  const m=new C.THREE.Mesh(ge,m0);m.userData.std=m0;m.userData.ids=[id,id];m.name='gelaender_loch';m.castShadow=m.receiveShadow=true;model3.add(m);pick.push(m)}
+ const MC=new Proxy({},{get:(_,k)=>matF(k)});for(const [k,b] of Object.entries(grp)){if(!b.a.length)continue;const geo3=new C.THREE.BufferGeometry();geo3.setAttribute('position',new C.THREE.Float32BufferAttribute(b.a,3));geo3.computeVertexNormals();try{C.boxUV(geo3)}catch(_){}
+  const m=new C.THREE.Mesh(geo3,MC[k]);m.userData.std=MC[k];try{m.userData.cap=C.capMat(MC[k],'gl_'+k)}catch(_){}m.castShadow=k!=='glas';m.receiveShadow=true;m.userData.ids=b.ids;m.name='gelaender_'+(/^f\d/.test(k)?'frame':k);model3.add(m);pick.push(m)}});
 
 /* ================= Kragplatte unter auskragenden Geschossen ================= */
 // Ein Geschoss, das über das darunterliegende hinausragt, hatte unten keine Platte (Wand schwebte über nichts).

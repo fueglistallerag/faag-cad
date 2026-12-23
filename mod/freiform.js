@@ -182,7 +182,7 @@ H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut)return '';const E=D.E,U=q=>(q[0]-E.O[0
 function nameEdit(id,el){const f=C.findAny(id);if(!f)return;const r=el.getBoundingClientRect();
  fldOpen({x:(r.left+r.right)/2-70,y:(r.top+r.bottom)/2-12,w:140,value:f.name||'',names:true,hint:'Bezeichnung + Enter · Vorschläge: '+NAMEN.join(', '),
   enter:v=>{setName(f,v);return false},blur:v=>setName(f,v)})}
-function setName(f,v){const t=String(v||'').trim();if(!t||t===f.name)return;f.name=t;if(!f.art)f.art='koerper';C.commit();C.select(f.id);C.say('Bezeichnung: '+t+'.')}
+function setName(f,v){const t=String(v||'').trim();if(!t||t===f.name)return;f.name=t;if(!f.art)f.art='koerper';C.commitSel(f.id);C.say('Bezeichnung: '+t+'.')}
 H.down.unshift((e,p)=>{if(e.button!==0||C.viewMode!=='plan'||C.tool!=='sel')return false;const t=e.target.closest&&e.target.closest('[data-ffn]');if(!t)return false;
  const id=t.dataset.ffn;if(C.sel!==id)return false;NP={id,x:e.clientX,y:e.clientY};return false});// Ziehen bleibt möglich: Feld erst beim Loslassen ohne Bewegung
 let NP=null;
@@ -200,14 +200,14 @@ H.propsAdd.push((el,sel)=>{if(!el||!sel||C.kindOf(sel)!=='forms'||!el.poly)retur
  <div class="row"><label>Grösse</label><input data-ffx="groesse" value="${esc(sizeTxt(f).replace('Polygon ',''))}" title="z.B. 120×80, 1.20 x 0.80, Ø 80"></div>
  <div class="btns"><button class="ib" data-ffb="alle">Über alle Geschosse</button></div>
  <p class="sub">${esc(spanTxt(f))}${art==='schacht'?' · Decken ausgespart, im Grundriss mit Diagonalkreuz (SIA 400)':''}${f.lv1?' · Höhe folgt den Geschossen':''}</p>`});
-function alle(f){const L=LV();f.lv=L[0].id;f.lv1=L[L.length-1].id;if(!f.art)f.art='koerper';sync(f);C.commit();C.select(f.id);C.say(`${f.name||'Freiform'} geht jetzt über alle Geschosse (${spanTxt(f)}).`)}
+function alle(f){const L=LV();f.lv=L[0].id;f.lv1=L[L.length-1].id;if(!f.art)f.art='koerper';sync(f);C.commitSel(f.id);C.say(`${f.name||'Freiform'} geht jetzt über alle Geschosse (${spanTxt(f)}).`)}
 function resize(f,s){if(!s)return 'Grösse nicht erkannt, z.B. 120×80, 1.20 x 0.80 oder Ø 80.';const B=bbox(f.poly),c=[(B[0]+B[2])/2,(B[1]+B[3])/2];
  if(s.rund){f.poly=circP(c,s.a);f.form='rund';f.d=r4(s.a);return ''}
  const W=s.a,Hh=s.b||s.a;if(f.form==='rund'||!isRect(f.poly))f.poly=rectP([c[0]-W/2,c[1]-Hh/2],[c[0]+W/2,c[1]+Hh/2]).map(p=>[r4(p[0]),r4(p[1])]);
  else f.poly=rectP([B[0],B[1]],[B[0]+W,B[1]+Hh]).map(p=>[r4(p[0]),r4(p[1])]);delete f.form;delete f.d;return ''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-ffb]');if(!b)return;const f=C.findAny(C.sel);if(!f||C.kindOf(C.sel)!=='forms')return;const v=b.dataset.ffb;
  if(v==='alle')return alle(f);
- if(v.startsWith('name:')){f.name=v.slice(5);if(!f.art)f.art='koerper';if(/schacht|steigzone|lift/i.test(f.name))f.art='schacht';C.commit();C.select(f.id);C.say('Bezeichnung: '+f.name+(f.art==='schacht'?' (Aussparung, Decken ausgespart).':'.'))}});
+ if(v.startsWith('name:')){f.name=v.slice(5);if(!f.art)f.art='koerper';if(/schacht|steigzone|lift/i.test(f.name))f.art='schacht';C.commitSel(f.id);C.say('Bezeichnung: '+f.name+(f.art==='schacht'?' (Aussparung, Decken ausgespart).':'.'))}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-ffx]'))return;const f=C.findAny(C.sel);if(!f||C.kindOf(C.sel)!=='forms')return;const k=t.dataset.ffx,L=LV();
  if(!f.art)f.art='koerper';
  if(k==='art')f.art=t.value;
@@ -222,8 +222,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 H.ctx=H.ctx||[];
 H.ctx.push((el,id)=>{if(!id||C.kindOf(id)!=='forms'||!el||!el.poly)return[];const L=LV(),[a,b]=span(el),o=[];
  if(!(a===0&&b===L.length-1&&el.lv1))o.push({t:'Über alle Geschosse ziehen',f:()=>alle(el)});
- if(el.lv1&&a!==b)o.push({t:'Nur dieses Geschoss',f:()=>{el.lv=C.M.cur;el.lv1=C.M.cur;sync(el);C.commit();C.select(el.id);C.say((el.name||'Freiform')+' nur noch im '+C.lvOf(C.M.cur).name+'.')}});
- o.push({t:(el.art==='schacht'?'Als Körper (massiv)':'Als Aussparung/Schacht'),f:()=>{el.art=el.art==='schacht'?'koerper':'schacht';if(!el.lv1){el.lv1=el.lv;sync(el)}C.commit();C.select(el.id);C.say(el.art==='schacht'?'Aussparung: Decken ausgespart.':'Körper (massiv).')}});
+ if(el.lv1&&a!==b)o.push({t:'Nur dieses Geschoss',f:()=>{el.lv=C.M.cur;el.lv1=C.M.cur;sync(el);C.commitSel(el.id);C.say((el.name||'Freiform')+' nur noch im '+C.lvOf(C.M.cur).name+'.')}});
+ o.push({t:(el.art==='schacht'?'Als Körper (massiv)':'Als Aussparung/Schacht'),f:()=>{el.art=el.art==='schacht'?'koerper':'schacht';if(!el.lv1){el.lv1=el.lv;sync(el)}C.commitSel(el.id);C.say(el.art==='schacht'?'Aussparung: Decken ausgespart.':'Körper (massiv).')}});
  return o});
 
 /* ---------- Befehlszeile ---------- */

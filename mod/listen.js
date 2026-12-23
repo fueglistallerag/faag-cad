@@ -54,7 +54,7 @@ function gfListe(){return C.M.levels.map(l=>{const R=C.M.rooms.filter(r=>r.lv===
 const GCOLS=[{k:'gs',n:'Geschoss'},{k:'hnf',n:'HNF m²',z:1,s:1,d:2},{k:'nnf',n:'NNF m²',z:1,s:1,d:2},{k:'vf',n:'VF m²',z:1,s:1,d:2},{k:'ff',n:'FF m²',z:1,s:1,d:2},{k:'ngf',n:'NGF m²',z:1,s:1,d:2},{k:'kf',n:'KF m²',z:1,s:1,d:2},{k:'gf',n:'GF m²',z:1,s:1,d:2},{k:'kfp',n:'Anteil KF %',z:1}];
 // Materialliste Wände: je Wandtyp, Schicht und Geschoss Fläche (Achslänge × lichte Höhe ohne Öffnungen) und Volumen
 function matWaende(){C.joints();const ix=new Map(),out=[];
- for(const w of C.M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const hw=lv.h-DK(lv),ops=C.opsOf(w)||[],A=Math.max(0,I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0));
+ for(const w of C.M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const hw=C.wandHm(w,lv.h-DK(lv)),ops=C.opsOf(w)||[],A=Math.max(0,I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0));
   const pz=T.putz||[0,0],aw=isAW(w),L=[];if(pz[0])L.push([aw?'Innenputz':'Putz',pz[0]]);for(const l of T.layers)L.push([C.MATNAME[l[0]]||l[0],l[1]]);if(pz[1])L.push([aw?'Aussenputz':'Putz',pz[1]]);
   L.forEach(([m,t],i)=>{const k=w.type+'|'+i+'|'+w.lv;let r=ix.get(k);if(!r){r={id:null,ids:[],lv:w.lv,v:{typ:T.kurz,name:T.name,gs:lv.name,pos:i+1,schicht:m,st:r2(t*100),A:0,V:0}};ix.set(k,r);out.push(r)}r.v.A+=A;r.v.V+=A*t;r.ids.push(w.id)})}
  out.forEach(r=>{r.v.A=r2(r.v.A);r.v.V=r3(r.v.V)});return out}

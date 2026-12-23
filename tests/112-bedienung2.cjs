@@ -24,7 +24,7 @@ try{
  ok((r.sel==='W6'||r.hl.includes('W6'))&&!r.hl.includes('W1')&&!r.hl.includes('W5'),'links→rechts: nur ganz drin gewählt '+JSON.stringify(r));
  // rechts→links (in einem Raum anfangen): berührt
  await p.keyboard.press('Escape');
- await drag(await S(6.6,2.6),await S(5.8,2.0),{mitte:async()=>ok(await ev(()=>document.querySelector('#svg [data-b2box="cross"]')!==null),'Fenster grün gestrichelt (berührt)')});
+ await drag(await S(7.4,2.6),await S(5.8,2.0),{mitte:async()=>ok(await ev(()=>document.querySelector('#svg [data-b2box="cross"]')!==null),'Fenster grün gestrichelt (berührt)')});
  r=await ev(()=>({hl:[...CAD.hl],sel:CAD.sel}));
  ok(r.hl.includes('W6')&&!r.hl.includes('W1'),'rechts→links: berührte Wand gewählt '+JSON.stringify(r.hl));
  // rechte Taste ziehen = Fenster, Klick = Menü
@@ -69,7 +69,8 @@ try{
  w=await ev(()=>{const w=CAD.M.walls[CAD.M.walls.length-1];return{a:w.a,b:w.b}});
  ok(near(w.a[0],15)&&near(w.a[1],0)&&near(w.b[0],15+2*Math.cos(40*Math.PI/180))&&near(w.b[1],2*Math.sin(40*Math.PI/180)),'Winkel 40° relativ zur vorigen Wand '+JSON.stringify(w));
  // Esc beendet, Enter nimmt das Werkzeug wieder auf
- await p.keyboard.press('Escape');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='sel'),'Esc beendet das Werkzeug');
+ await p.keyboard.press('Escape');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='wall'&&!CAD.drawPts.length),'Esc einmal beendet den Zug, Werkzeug bleibt');
+ await p.keyboard.press('Escape');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='sel'),'Esc zweimal beendet das Werkzeug');
  await p.keyboard.press('Enter');await p.waitForTimeout(80);ok(await ev(()=>CAD.tool==='wall'),'Enter = letztes Werkzeug (Wand) wieder');
  // Bezugslinie: Leertaste → links bündig
  await p.mouse.move(...await S(12,-3));await p.keyboard.press(' ');await p.waitForTimeout(60);

@@ -117,6 +117,9 @@ function applySeg(E,v){const P=E.mi?E.B:E.A,Q=E.mi?E.A:E.B,away=nrm(sub(P,Q)),cu
    const nm={parz:'Parzellengrenze',nb:'Nachbarparzelle',geb:'Nachbargebäude',av:'Objekt der Vermessung'}[gP&&!gQ?gP:gQ];
    C.say('Mass '+fm(v)+' m: das Haus ist verschoben, die '+nm+' bleibt fest. Ctrl+Z holt zurück.');return}}
  const op=E.noOpen?null:openAtPt(P,u,lv);
+ /* mod:innenmass Mass einer Öffnung (beide Enden dieselbe Tür): die Breite ändert sich, nicht die Lage */
+ const oq=op&&openAtPt(Q,u,lv);if(op&&oq&&oq.o===op.o&&oq.e!==op.e){const o=op.o,w0=o.w,nt=o.t+dd/2*dot(away,op.I.u),f=C.fitOpening(op.w,nt,v,o);if(f.err||Math.abs(f.t-nt)>0.001){C.say((f.err||'So viel Platz hat es nicht')+' – '+C.on(o)+' bleibt '+fm(w0)+' m breit.');return}
+  o.t=r4(nt);o.w=r4(v);C.commit();C.say(C.on(o)+': Breite '+fm(v)+' m. Ctrl+Z holt zurück.');return}
  if(op){const nt=op.o.t+dd*dot(away,op.I.u),f=C.fitOpening(op.w,nt,op.o.w,op.o);if(f.err||Math.abs(f.t-nt)>0.001){C.say((f.err||'So viel Platz hat es nicht')+' – '+C.on(op.o)+' bleibt.');return}
   op.o.t=r4(f.t);C.commit();C.say('Mass '+fm(v)+' m: '+C.on(op.o)+' verschoben, die andere Seite bleibt fest.');return}
  const W=wallAtPt(P,u,lv);if(!W){if((E.key==='rx'||E.key==='ry')&&C.edApply)return C.edApply(E.key,v);/* Raum ohne Wände: wie bisher */C.say('Nicht übernommen: am beweglichen Ende liegt keine Wand und keine Grenze. Mit F die andere Seite bewegen.');if(C.meldung)C.meldung('Mass nicht übernommen: am beweglichen Ende liegt keine Wand.');return}
@@ -158,7 +161,8 @@ H.down.unshift((e,p)=>{if(e.button!==0||!inPlan()||!e.target||!e.target.closest|
  if(ce){const key=ce.dataset.ed||ce.dataset.amhit.slice(3),lab=C.svg.querySelector(`[data-ed="${key}"]`);const S=lab&&edSeg(lab);if(S){e.preventDefault();
   const def=key.startsWith("wg")?0:null;const mi=pickEnd(S.A,S.B,ce.dataset.amhit?p:null,def);setTimeout(()=>open({art:'seg',key,A:S.A,B:S.B,mi,hilfs:key.startsWith('wg'),noOpen:true},lab),0);return true}}
  // automatische Masskette: Masszahl
- const busy=C.tool!=='sel'||kxMode()||C.preview||C.drag||(C.drawPts&&C.drawPts.length);// Zeichnen/Ziehen läuft (z.B. Bogen-Stich): Zahl nicht abfangen
+ const setzt=[C.biblio&&C.biblio.PLACE,C.import2&&C.import2.PLACE,C.sanitas&&C.sanitas.SETZ,C.georef&&C.georef.PICK].some(Boolean);// Objekt setzen oder Punkt abgreifen läuft: Klick auf eine Zahl gehört dorthin
+ const busy=setzt||C.tool!=='sel'||kxMode()||C.preview||C.drag||(C.drawPts&&C.drawPts.length);// Zeichnen/Ziehen läuft (z.B. Bogen-Stich): Zahl nicht abfangen
  const tx=!busy&&t.closest('text');if(tx&&!tx.closest('[data-id]')&&!tx.closest('.hint')){const S=chainSeg(tx);if(S&&dist(S.A,S.B)>0.01){e.preventDefault();
   const mi=pickEnd(S.A,S.B,p);setTimeout(()=>open({art:'seg',key:null,A:S.A,B:S.B,mi},tx),0);return true}}
  return false});

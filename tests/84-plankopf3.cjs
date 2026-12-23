@@ -85,10 +85,22 @@ ok(pa.bp&&pa.vp&&pa.blatt==='Werkplan','Planart je Exportprofil (BP Baueingabe, 
 await p.click('#rb button[title="Exportprofile AP/BP/VP"]');await p.waitForSelector('#pk2Ex',{state:'visible'});
 const [d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click('[data-pk2x="pdf:BP"]')]);
 const f=await d.path();fs.copyFileSync(f,'/tmp/pk3-t84.pdf');ok(fs.readFileSync(f).slice(0,4).toString()==='%PDF','PDF heruntergeladen: '+d.suggestedFilename());
-let pt='';try{pt=execFileSync('pdftotext',['-layout',f,'-']).toString()}catch(e){pt='(pdftotext fehlt) '+e.message}
-ok(/Projektnummer/.test(pt)&&/Polygonpunkt/.test(pt)&&/Baueingabe/.test(pt)&&/Herrenbergstrasse/.test(pt)&&/OK FB/.test(pt),'PDF enthält den Plankopf (Text) '+pt.replace(/\s+/g,' ').slice(0,120));
+let pt=null;try{pt=execFileSync('pdftotext',['-layout',f,'-']).toString()}catch(e){}
+if(pt===null)console.log('übersprungen: Plankopf-Text im PDF (pdftotext auf diesem Rechner nicht vorhanden)');else ok(/Projektnummer/.test(pt)&&/Polygonpunkt/.test(pt)&&/Baueingabe/.test(pt)&&/Herrenbergstrasse/.test(pt)&&/OK FB/.test(pt),'PDF enthält den Plankopf (Text) '+pt.replace(/\s+/g,' ').slice(0,120));
+// Auf GitHub ist poppler-utils eingerichtet: dort darf dieser Teil nie still wegfallen
+if(process.env.CI)ok(pt!==null,'pdftotext ist im Prüflauf vorhanden');
+if(pt!==null){
+ // halbe Zentimeter: jedes Mass mit hochgestellter 5 im Plan steht mit der 5 auch im PDF
+ const hm=await ev(()=>[...new Set([...document.querySelectorAll('#svg text')].filter(t=>t.querySelector('tspan')&&/^\d+\.\d\d5$/.test(t.textContent.trim())).map(t=>t.textContent.trim()))]);
+ const roh=pt.replace(/[^\S\n]/g,''),fehlt=hm.filter(m=>!roh.includes(m));
+ ok(hm.length>0&&!fehlt.length,'PDF: halbe Zentimeter vollständig ('+hm.join(', ')+')'+(fehlt.length?' fehlt '+fehlt.join(', '):''));
+ ok(/–0\.12/.test(pt)&&!/"\d/.test(pt),'PDF: Kote unter null mit Minus, nicht als "0.12')}
+const erg=await ev(()=>{const d=document.createElement('div');document.body.appendChild(d);d.innerHTML='<svg xmlns="http://www.w3.org/2000/svg"><text font-size="10">−1.20 ≥ 10.33⁵ m</text></svg>';CAD.pdfFlatten(d.firstChild);const r=[d.textContent,[...d.querySelectorAll('tspan')].map(t=>t.getAttribute('dy'))];d.remove();return r});
+ok(erg[0]==='–1.20 >= 10.335 m'&&erg[1].join()===',-3.5,3.5','PDF: Zeichen, die der PDF-Schrift fehlen, werden ersetzt '+JSON.stringify(erg));
 let pi='';try{pi=execFileSync('pdfinfo',[f]).toString()}catch(e){}
-ok(/Page size:\s+1190\.\d+ x 841\.\d+/.test(pi)||/A3/.test(pi),'PDF im Format A3 quer');
+// ohne pdfinfo: Seitengrösse aus der MediaBox im PDF selbst (A3 quer = 1190.55 × 841.89 pt)
+const mb=(fs.readFileSync(f,'latin1').match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/)||[]);
+ok(/Page size:\s+1190\.\d+ x 841\.\d+/.test(pi)||/A3/.test(pi)||(Math.abs(+mb[1]-1190.55)<1&&Math.abs(+mb[2]-841.89)<1),'PDF im Format A3 quer '+(mb[0]||''));
 await p.click('#pk2Ex [data-pk2x="zu"]');
 
 // Befehl

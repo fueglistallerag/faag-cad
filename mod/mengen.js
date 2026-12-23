@@ -18,7 +18,7 @@ const KAT={
  w:[['Abrieb','271.0','Innere Verputzarbeiten',.015],['Weissputz','271.0','Innere Verputzarbeiten',.01],['Gipsglattstrich','271.0','Innere Verputzarbeiten',.003],['Anstrich','285.1','Innere Malerarbeiten',0],['Platten','282.4','Wandbeläge Plattenarbeiten',.01],['Tapete/Vlies','285.1','Innere Malerarbeiten',0],['Sichtbeton','','ohne Belag',0],['Sichtmauerwerk','','ohne Belag',0],['roh','','ohne Belag',0]],
  d:[['Weissputz','271.0','Innere Verputzarbeiten',.01],['Gipsglattstrich','271.0','Innere Verputzarbeiten',.003],['Abrieb','271.0','Innere Verputzarbeiten',.01],['Anstrich','285.1','Innere Malerarbeiten',0],['Gipsdecke abgehängt','271.1','Spezielle Gipserarbeiten',.0125],['Holz','283.0','Deckenbekleidungen',.02],['Sichtbeton','','ohne Belag',0],['roh','','ohne Belag',0]]};
 const katOf=(f,n)=>KAT[f].find(k=>k[0]===n)||[n,f==='b'?'281.0':f==='w'?'271.0':'271.0',f==='b'?'Bodenbeläge':'Oberflächen',.01];
-const BKPN={'211':'Baumeisterarbeiten','221':'Fenster, Aussentüren','271':'Gipserarbeiten','273':'Schreinerarbeiten (Innentüren)','276':'Innere Abschlüsse, Vorhangschienen',/* mod:schienen */'281':'Bodenbeläge','282':'Wandbeläge, Wandbekleidungen','283':'Deckenbekleidungen','285':'Innere Oberflächenbehandlungen'};
+const BKPN={'211':'Baumeisterarbeiten','221':'Fenster, Aussentüren','271':'Gipserarbeiten','272':'Metallbauarbeiten','273':'Schreinerarbeiten (Innentüren)','276':'Innere Abschlüsse, Vorhangschienen',/* mod:schienen */'281':'Bodenbeläge','282':'Wandbeläge, Wandbekleidungen','283':'Deckenbekleidungen','285':'Innere Oberflächenbehandlungen'};
 const FORMATE=['30×60','60×60','30×30','20×20','10×10','60×120','20×40','15×15'];
 const plf=r=>Object.assign({fb:.3,fh:.6,fu:.003,sx:'l',sz:'u'},r.plf||{});
 const ofl=r=>{const [b,w,d]=C.bwd(r);return{b,w,d,w2:r.fw2||'Abrieb'}};
@@ -191,7 +191,7 @@ function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,tex
    if(plat>1e-6){const f=plf(r);put('282.4','Wandbelag Platten '+(pa?Math.round(f.fb*100)+'×'+Math.round(f.fh*100):'(raumhoch)'),ort,plat,'m²',[r.id],lv.id)}
    if(kw[1])put(kw[1],'Wand '+wn,ort,rest,'m²',[r.id],lv.id)}
   if(kd[1])put(kd[1],'Decke '+o.d,ort,A,'m²',[r.id],lv.id)}
- for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=lv.h-DB,A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
+ for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
   put(core?(core[0]==='beton'?'211.5':'211.6'):'271.1','Wand '+T.kurz+' – '+T.name,lv.id,A,'m²',[w.id],lv.id)}
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;const nm=Math.round(o.w*100)+'/'+Math.round(o.h*100);
   if(o.kind==='fenster')put('221.0','Fenster '+nm+(o.mat?' '+o.mat:''),w.lv,1,'Stk',[o.id],w.lv);else if(isAW(w.type))put('221.6','Aussentür '+nm,w.lv,1,'Stk',[o.id],w.lv);else put('273.0','Innentür '+nm,w.lv,1,'Stk',[o.id],w.lv)}

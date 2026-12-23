@@ -3,7 +3,7 @@ const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,t)=>{if(!c){console.log('FEHLER: '+t);process.exitCode=1}else console.log('ok: '+t)};
 (async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1600,height:950}});
 p.on('pageerror',e=>console.log('STACK',e.stack));const box=await p.locator('#svg').boundingBox();
-const S=async(x,y)=>{const q=await p.evaluate(([x,y])=>window.CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+const S=(x,y)=>p.evaluate(([x,y])=>{const q=CAD.W2S([x,y]),b=CAD.svg.getBoundingClientRect();return[b.left+q[0],b.top+q[1]]},[x,y]);// Lage des Plans jedes Mal neu: die linke Spalte ändert ihre Breite
 const view=(cx,cy,s)=>p.evaluate(([cx,cy,s])=>{const C=window.CAD;C.pv.cx=cx;C.pv.cy=cy;C.pv.s=s;C.renderPlan()},[cx,cy,s]);
 const ziehen=async(a,c,alt)=>{await p.mouse.move(...await S(...a));if(alt)await p.keyboard.down('Alt');await p.mouse.down();
  for(let i=1;i<=8;i++){const q=[a[0]+(c[0]-a[0])*i/8,a[1]+(c[1]-a[1])*i/8];await p.mouse.move(...await S(...q))}await p.mouse.up();if(alt)await p.keyboard.up('Alt');await p.waitForTimeout(150)};

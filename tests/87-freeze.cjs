@@ -46,7 +46,7 @@ r=await ev(()=>({w:[...document.querySelectorAll('#svg [data-freeze-wolke]')].ma
 console.log(JSON.stringify(r));
 ok(r.w.includes('F2:geaendert')&&r.w.includes('W8:weg'),'Wolken um Fenster F2 und an der Stelle der gelöschten Wand');
 ok(r.tri.length>=2&&r.tri.every(t=>t==='B')&&r.pe,'Index-Dreieck «B», Wolken fangen keine Klicks');
-ok(await ev(()=>document.querySelector('#frzBox [data-frzn]').dataset.frzn==='2'&&document.querySelectorAll('#frzBox .frzit').length===2),'Liste zeigt 2 Änderungen');
+ok(await ev(()=>document.querySelector('#frzBox [data-frzn]').dataset.frzn==='4'&&document.querySelectorAll('#frzBox .frzit').length===4),'Liste zeigt 4 Änderungen (Fenster, Wand und die zwei Räume, die ohne Wand zusammengelegt sind)');
 r=await ev(()=>[...document.querySelectorAll('#frzBox .frzit')].map(x=>x.textContent));
 ok(r.some(t=>/Fenster.*breiter 1\.20 → 1\.40/.test(t))&&r.some(t=>/Wand W8.*gelöscht/.test(t))&&r.every(t=>/CF/.test(t)),'Einträge: was, wer (CF), wann '+JSON.stringify(r));
 await p.screenshot({path:'/tmp/frz-wolken.png'});
@@ -62,7 +62,7 @@ ok(await ev(()=>/Plan 101 .*betroffen/.test(document.querySelector('#frzBox [dat
 // ---------- Grund eintragen (beide gewählt, ein Grund) ----------
 await p.check('#frzBox [data-frzc="F2"]');await p.check('#frzBox [data-frzc="W8"]');
 await p.fill('#frzGrund','Bauherr will grösseres Fenster');await p.click('#frzBox [data-frz="grund"]');await p.waitForTimeout(300);
-r=await ev(()=>CAD.freeze.diff().map(q=>q.g));
+r=await ev(()=>CAD.freeze.diff().filter(q=>/^(Fenster|Wand)/.test(q.was)).map(q=>q.g));
 ok(r.length===2&&r.every(g=>g==='Bauherr will grösseres Fenster'),'Grund für beide gesetzt');
 // einzeln ändern
 await p.fill('#frzBox [data-frzg="W8"]','Küche offen');await p.press('#frzBox [data-frzg="W8"]','Tab');await p.waitForTimeout(300);
