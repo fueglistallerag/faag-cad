@@ -13,7 +13,7 @@ await ev(()=>{const C=CAD,M=C.M;for(const k of ['walls','rooms','open','stairs']
 await W(500);await view(9,-1,38);
 await p.click('[data-t="symbol"]');await W(200);
 const n=await ev(()=>[...document.querySelectorAll('#topt [data-zsym^="fz_"]')].map(b=>b.textContent.trim()));console.log('  Liste',n.join(' | '));
-ok(['Audi A5 Avant 1.86×4.83','Audi Q5 1.90×4.72','BMW X1 1.85×4.50','BMW X5 2.00×4.99','BYD Dolphin Surf 1.72×3.99','Kia EV3 1.85×4.30','Kia EV9 1.98×5.01','Mercedes CLA 1.86×4.72','Mercedes GLC 1.89×4.72','Porsche 911 1.85×4.54','Porsche Cayenne 1.98×4.93','Skoda Kodiaq 1.86×4.76','Tesla Model Y 1.92×4.79','VW Golf 1.79×4.28','VW Tiguan 1.84×4.54'].every((x,i)=>n[i]===x),'fünfzehn Modelle nach Marke zuoberst unter «Fahrzeuge»');
+ok(['Audi A5 Avant 1.86×4.83','Audi Q5 1.90×4.72','BMW X1 1.85×4.50','BMW X5 2.00×4.99','BYD Dolphin Surf 1.72×3.99','Kia EV3 1.85×4.30','Kia EV9 1.98×5.01','Mercedes CLA 1.86×4.72','Mercedes GLC 1.89×4.72','Mercedes G-Klasse 1.98×4.87','Porsche 911 Turbo 1.90×4.55','Porsche Cayenne 1.98×4.93','Skoda Kodiaq 1.86×4.76','Tesla Model Y 1.92×4.79','VW Golf 1.79×4.28','VW Tiguan 1.84×4.54'].every((x,i)=>n[i]===x),'sechzehn Modelle nach Marke zuoberst unter «Fahrzeuge»');
 ok(n.some(x=>/^Personenwagen/.test(x))&&n.some(x=>/^Kleinwagen/.test(x))&&n.some(x=>/^Motorrad/.test(x)),'Personenwagen, Kleinwagen, Motorrad bleiben');
 for(const [w,k] of [['audi','fz_audi_a5,fz_audi_q5'],['kodiak','fz_skoda_kodiaq'],['volkswagen','fz_vw_golf,fz_vw_tiguan']]){await p.fill('#topt [data-s3q]',w);await W(150);
  const v=await ev(()=>[...document.querySelectorAll('#topt [data-zsym]')].filter(b=>b.style.display!=='none').map(b=>b.dataset.zsym).join());ok(v===k,`Suche «${w}» findet ${v}`)}
