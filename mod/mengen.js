@@ -194,7 +194,7 @@ function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,tex
  for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
   put(core?(core[0]==='beton'?'211.5':'211.6'):'271.1','Wand '+T.kurz+' – '+T.name,lv.id,A,'m²',[w.id],lv.id)}
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;const nm=Math.round(o.w*100)+'/'+Math.round(o.h*100);
-  if(o.kind==='fenster')put('221.0','Fenster '+nm+(o.mat?' '+o.mat:''),w.lv,1,'Stk',[o.id],w.lv);else if(isAW(w.type))put('221.6','Aussentür '+nm,w.lv,1,'Stk',[o.id],w.lv);else put('273.0','Innentür '+nm,w.lv,1,'Stk',[o.id],w.lv)}
+  if(o.kind==='fenster')put('221.0','Fenster '+nm+(o.mat?' '+o.mat:''),w.lv,1,'Stk',[o.id],w.lv);else if(o.li)put('261.0','Schachttüre Lift '+nm,w.lv,1,'Stk',[o.id],w.lv);/* mod:liftschacht */else if(isAW(w.type))put('221.6','Aussentür '+nm,w.lv,1,'Stk',[o.id],w.lv);else put('273.0','Innentür '+nm,w.lv,1,'Stk',[o.id],w.lv)}
  for(const f of H.mengenRows||[])f(put);// mod:schienen weitere Mengen (Vorhangschienen)
  rows.sort((a,b)=>a.bkp.localeCompare(b.bkp)||a.text.localeCompare(b.text,'de')||a.ort.localeCompare(b.ort,'de',{numeric:true}));return rows}
 // zusammenfassen: je BKP+Text eine Summe, darunter die Räume
