@@ -30,9 +30,10 @@ const r2=await ev(()=>{const C=CAD,M=C.M,R=window.__R;let el=(M.terrasse||[]).fi
  const A=C.huelle.ana(),t=A.terr.find(t=>t.hi.id==='DG'),ex=C.huelle.terrEx(t);const fl=ex.set.reduce((s,Rg)=>s+C.polyArea(Rg),0)*(ex.set.length&&C.polyArea(ex.set[0])<0?-1:1);
  const g=C.tuer5.bruGeo(t),inP=(q,P)=>C.inPoly(q,P[0].slice(0,-1))&&!P.slice(1).some(h=>C.inPoly(q,h.slice(0,-1))),hit=q=>!!g&&g.pieces.some(x=>inP(q,x.P));
  const deck=q=>{let n=0;for(const Rg of ex.deck)if(C.inPoly(q,Rg))n++;return n%2===1};
- return{fl,ueber:[1,2.5,4].every(y=>hit(R([10-.06,y]))),boden:deck(R([8,2.5])),wand:deck(R([6,2.5]))}});
+ const parH=q=>{let n=0;for(const Rg of ex.par)if(C.inPoly(q,Rg))n++;return n%2===1};const GP=C.gelP&&C.gelP(t);
+ return{fl,par3d:[1,2.5,4].every(y=>parH(R([10-.06,y]))),gp:!!GP&&GP.par.some(Rg=>C.inPoly(R([10-.06,2.5]),Rg)),ueber:[1,2.5,4].every(y=>hit(R([10-.06,y]))),boden:deck(R([8,2.5])),wand:deck(R([6,2.5]))}});
 ok(!r2.fehlt,'Terrasse über dem OG vorhanden');ok(r2.fl>60,'Terrasse reicht über die Loggia ('+(r2.fl||0).toFixed(1)+' m²)');
-ok(r2.ueber,'Brüstung läuft über der Loggia weiter');ok(r2.boden,'Terrassenboden über der Loggia');ok(r2.wand,'kein Streifen über der Seitenwand der Loggia');
+ok(r2.ueber,'Brüstung läuft über der Loggia weiter');ok(r2.par3d&&r2.gp,'Fassade, Schnitt und 3D haben dieselbe Brüstung über der Loggia');ok(r2.boden,'Terrassenboden über der Loggia');ok(r2.wand,'kein Streifen über der Seitenwand der Loggia');
 const chk=await ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).filter(c=>/Absturz|ohne Absturzsicherung/.test(c[1])).map(c=>c[1]));
 ok(!chk.length,'keine offene Kante mehr gemeldet ('+chk.join(' | ').slice(0,160)+')');
 if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));/* letzte Zeile «errs …» wie alle Tests (tests/alle.sh) */await zu();if(fehler.length)process.exit(1)})();

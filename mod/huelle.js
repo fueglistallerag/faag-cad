@@ -431,5 +431,9 @@ function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)ret
   // Stücke, die nur aus Aussenwand bestehen (schmaler Keil vor der Fassade darüber), sind Mauerkrone und keine Terrassenfläche
   const flP=P=>P.reduce((s,R,i)=>s+(i?-1:1)*Math.abs(C.polyArea(R.slice(0,-1))),0),nurWand=P=>L.aw.length>0&&PC.difference([P],...L.aw).reduce((s,Q)=>s+flP(Q),0)<.01;
   const deck=roh.filter(P=>{if(!nurWand(P))return true;par.push(P);return false});
-  const cl=mp=>mp.flatMap(P=>P.map((R,i)=>{const q=R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deck),par:cl(par),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
+  // Brüstung über der offenen Seite einer Loggia (dort steht unten keine Wand): Fassade, Schnitt und 3D nehmen dieselbe Brüstung wie der
+  // Grundriss (mod/tuer5 bruGeo), damit alle Ansichten dasselbe zeigen (Christian 23.12.2026)
+  let deckE=deck,parE=par;if(t.s&&t.s.rand==='bruestung'&&A.LOG&&A.LOG[t.li]&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.outline&&g.outline.length){
+   const xtra=par.length?PC.difference(g.outline,par):g.outline;const fl=xtra.reduce((s2,P)=>s2+flP(P),0);if(fl>.02){parE=PC.union(par,xtra);deckE=PC.difference(deck,xtra)}}}
+  const cl=mp=>mp.flatMap(P=>P.map((R,i)=>{const q=R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deckE),par:cl(parE),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
 C.huelle={deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
