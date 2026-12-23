@@ -134,12 +134,21 @@ async function pdfLibs(){if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript
  if(!(window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.svg))await loadScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js')}
 const NS='http://www.w3.org/2000/svg';
 const fillRef=el=>{const f=(el.getAttribute('fill')||'')+' '+(el.style&&el.style.fill||'');const m=f.match(/url\(["']?#([^"')]+)["']?\)/);return m?m[1]:null};
+// Die Schriften im PDF (Helvetica, WinAnsi) kennen diese Zeichen nicht und druckten etwas Falsches: −0.12 stand als "0.12 auf dem Plan
+const PDFZ={'−':'–','─':'–','⌀':'Ø','→':'->','←':'<-','↔':'<->','≥':'>=','≤':'<=','≈':'ca. ','Δ':'Diff. ','∠':'Winkel ','✓':'ok','✕':'×','\u202f':'\u00a0','\u2009':'\u00a0'},PDFR=new RegExp('['+Object.keys(PDFZ).join('')+']','g');
+function pdfZeichen(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())if(w.currentNode.parentNode.closest('text'))L.push(w.currentNode);
+ for(const n of L){const t=n.data.replace(PDFR,c=>PDFZ[c]);if(t!==n.data)n.data=t;
+  // hochgestellte Ziffer als Zeichen (10.33⁵) → eigene kleine Ziffer; ¹ ² ³ kann die Schrift selbst
+  const T=n.data.split(/([⁰⁴-⁹])/);if(T.length<2)continue;const f=parseFloat(getComputedStyle(n.parentNode).fontSize)||10,h=+(f*.35).toFixed(4);let runter=0;
+  for(const x of T){if(!x)continue;const s=document.createElementNS(NS,'tspan'),hoch=/[⁰⁴-⁹]/.test(x);s.textContent=hoch?'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(x):x;if(hoch){s.setAttribute('font-size',+(f*.7).toFixed(4));if(!runter)s.setAttribute('dy',-h);runter=1}else if(runter){s.setAttribute('dy',h);runter=0}n.before(s)}
+  n.remove()}}
 // Pattern-Füllungen in echte Linien mit Clip umwandeln (svg2pdf zeigt Pattern oft nicht); Bedienelemente entfernen.
 function pdfFlatten(root){root.querySelectorAll('.hint,.grip,[data-hit],.blmask,[data-ed],#pkDlg').forEach(n=>n.remove());
  // svg2pdf kennt paint-order nicht: weisser Hof als eigener Text darunter, sonst deckt er die Zahl zu
  root.querySelectorAll('text[paint-order="stroke"][stroke]').forEach(t=>{const h=t.cloneNode(true);h.setAttribute('fill',t.getAttribute('stroke'));h.removeAttribute('paint-order');t.before(h);for(const a of ['stroke','stroke-width','stroke-linejoin','paint-order'])t.removeAttribute(a)});
  // svg2pdf rechnet Schriftgrössen in % nicht um: die hochgestellte 5 (halbe cm) fiel weg, 1.97⁵ stand als 1.97 auf dem Plan
  root.querySelectorAll('tspan[font-size$="%"]').forEach(t=>{const p=parseFloat(t.getAttribute('font-size'))/100,f=parseFloat(getComputedStyle(t.parentNode).fontSize)||0;if(!f)return;t.setAttribute('font-size',+(f*p).toFixed(4));const d=t.getAttribute('dy')||'';if(/em$/.test(d))t.setAttribute('dy',+(parseFloat(d)*f*p).toFixed(4))});
+ pdfZeichen(root);
  // svg2pdf kennt nur normal/bold: 500–900 → bold (sonst Ersatzschrift Times)
  root.querySelectorAll('[font-weight]').forEach(t=>{const w=+t.getAttribute('font-weight');if(w)t.setAttribute('font-weight',w>=600?'bold':'normal')});
  const pats=new Map();root.querySelectorAll('pattern').forEach(p=>pats.set(p.id,p));if(!pats.size)return 0;let n=0,uid=0,budget=60000;
