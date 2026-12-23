@@ -9,8 +9,10 @@ const knopf=async re=>p.evaluate(src=>{const re=new RegExp(src);const b=[...docu
 const laden=async(f)=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#bibp [data-bib="laden"]')]);await fc.setFiles(f)};
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
 /* ---------- 1. Bibliothek öffnen (Einfügen › Bibliothek) ---------- */
-const kb=await knopf(/^Bibliothek$/);ok(!!kb,'Leiste: Einfügen › «Bibliothek»');
-await p.click(kb);await p.waitForSelector('#bibp.on',{timeout:5000});
+const kb=await knopf(/^Bibliothek$/);ok(!!kb,'Leiste: ein Knopf «Bibliothek» (mod:bibliothek1)');
+await p.click(kb);await p.waitForSelector('#topt [data-bibmgr]',{timeout:5000});
+ok(await p.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.textContent.replace(/\u00ad/g,'').trim()==='Bibliothek').length===1),'nur ein Knopf «Bibliothek»');
+await p.click('#topt [data-bibmgr]');await p.waitForSelector('#bibp.on',{timeout:5000});
 ok(await p.evaluate(()=>/Noch keine Objekte/.test(document.querySelector('#bibp').textContent)),'leere Bibliothek: kein vorbefüllter Herstellerkatalog');
 /* ---------- 2. IFC importieren ---------- */
 await laden(FX('muster-fenster-mf80.ifc'));
@@ -57,7 +59,7 @@ ok(m3>=12,'3D: Körper aus der IFC-Datei ('+m3+' Dreiecke)');
 await p.screenshot({path:'/tmp/bib-3d.png'});
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
 /* ---------- 4. DXF-Block als Symbol ---------- */
-await p.click('[data-pb="bib:"]');await p.waitForSelector('#bibp.on',{timeout:5000});
+await p.evaluate(()=>{if(CAD.tool!=='symbol')CAD.setTool('symbol');CAD.toolOpt&&CAD.toolOpt()});await p.click('#topt [data-bibmgr]');await p.waitForSelector('#bibp.on',{timeout:5000});
 await p.click('#bibp [data-bibk=""]');await p.fill('#bibp [data-bibq]','');
 await laden(FX('muster-waschtisch-wt60.dxf'));await p.waitForSelector('#bibd.on [data-bibd="ok"]',{timeout:30000});
 const d2=await p.evaluate(()=>{const v=k=>document.querySelector(`#bibd [data-bibf="${k}"]`).value;return{kat:v('kat'),hs:v('hs'),prod:v('prod'),w:+v('w'),d:+v('d'),sub:document.querySelector('#bibd .sub').textContent}});console.log(JSON.stringify(d2));
@@ -83,7 +85,7 @@ ok(await p.evaluate(r=>Math.abs(((CAD.findAny(CAD.sel).rot-r+360)%360)-90)<1e-6,
 await p.evaluate(()=>{const e=CAD.M.bib[0];CAD.scale=50;CAD.pv.cx=e.p[0];CAD.pv.cy=e.p[1];CAD.pv.s=160;CAD.renderPlan()});await p.waitForTimeout(200);await p.screenshot({path:'/tmp/bib-waschtisch.png'});await p.evaluate(()=>{CAD.scale=100;CAD.renderPlan()});
 ok(await p.evaluate(()=>CAD.listen.LISTS.bib.rows().length===2),'Liste «Objekte aus der Bibliothek»: 2 Zeilen');
 /* ---------- 5. ZIP wählt IFC, RFA gibt Meldung ---------- */
-await p.click('[data-pb="bib:"]');await p.waitForSelector('#bibp.on',{timeout:5000});
+await p.evaluate(()=>{if(CAD.tool!=='symbol')CAD.setTool('symbol');CAD.toolOpt&&CAD.toolOpt()});await p.click('#topt [data-bibmgr]');await p.waitForSelector('#bibp.on',{timeout:5000});
 await laden(FX('muster-fenster-mf80.zip'));await p.waitForSelector('#bibd.on [data-bibd="ok"]',{timeout:30000});
 const zt=await p.evaluate(()=>document.querySelector('#bibd .sub').textContent);console.log(zt);
 ok(/IFC gewählt/.test(zt)&&/^muster-fenster-mf80\.ifc · IFC/.test(zt),'ZIP: IFC gewählt (DXF und TXT übergangen)');

@@ -117,9 +117,9 @@ H.hitPick.push(e=>{if(!e||e.clientX==null||!planSel())return undefined;if(MEMO.h
  const L=stack(e.clientX,e.clientY);let r;
  if(L.length<2)r=undefined;
  else if(e.type==='pointerdown'||e.type==='mousedown'){
-  const same=Math.hypot(e.clientX-LAST.x,e.clientY-LAST.y)<6&&L.join()===LAST.ids.join();
+  const same=LAST.arm&&Math.hypot(e.clientX-LAST.x,e.clientY-LAST.y)<6&&L.join()===LAST.ids.join();/* ein Rechtsklick zählt nicht als erster Klick fürs Durchklicken (Waschtisch per Rechtsklick gewählt, dann Linksklick: bleibt der Waschtisch) */
   if(same&&C.sel&&L.includes(C.sel)&&e.button===0&&!e.shiftKey){r=C.sel;PEND={x:e.clientX,y:e.clientY,L,ver:C.VER,sel:C.sel}}else{r=L[0];PEND=null}
-  LAST={x:e.clientX,y:e.clientY,ids:L,tUp:LAST.tUp}}
+  LAST={x:e.clientX,y:e.clientY,ids:L,tUp:LAST.tUp,arm:e.button===0}}
  else r=C.sel&&L.includes(C.sel)?C.sel:L[0];
  MEMO.set(e,r);return r});
 function cycle(L,back){const i=L.indexOf(C.sel),nx=L[(i+(back?L.length-1:1)+L.length)%L.length];C.select(nx);C.say(`Durchklicken ${L.indexOf(nx)+1}/${L.length}: ${nameOf(nx)} · nochmals klicken oder Tab = nächstes.`)}
