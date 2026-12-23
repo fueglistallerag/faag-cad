@@ -24,7 +24,10 @@ function herstellen(){const k=KEY();if(!k)return;let o=null;try{o=JSON.parse(loc
   else setView('plan');
   if(o.pv&&o.vm!=='d3'&&o.vm!=='layout'){C.pv.cx=o.pv.cx;C.pv.cy=o.pv.cy;C.pv.s=o.pv.s}
   C.refresh?C.refresh():C.renderPlan()}catch(e){console.warn('zuletzt',e)}}
+// Hat jemand schon selbst geklickt, getippt oder die Ansicht gewechselt, bevor der Stand geladen ist, bleibt seine Ansicht (nie mitten ins Arbeiten springen).
+let SELBST=false;const selbst=()=>{SELBST=true};for(const ev of ['pointerdown','keydown','wheel'])window.addEventListener(ev,selbst,{capture:true,once:true});
+const sicht=()=>[C.viewMode,C.pv&&C.pv.cx,C.pv&&C.pv.cy,C.pv&&C.pv.s,C.M&&C.M.cur].join('|');
 H.start.push(()=>{if(!KEY())return;const t0=Date.now();
- (function warten(){const S=C.bzSpeicher&&C.bzSpeicher.S;if((S&&S.bereit)||Date.now()-t0>15000){setTimeout(()=>{herstellen();BEREIT=true;merken()},400);return}setTimeout(warten,200)})();
+ (function warten(){const S=C.bzSpeicher&&C.bzSpeicher.S;if((S&&S.bereit)||Date.now()-t0>15000){const s0=sicht();setTimeout(()=>{if(!SELBST&&sicht()===s0)herstellen();BEREIT=true;merken()},400);return}setTimeout(warten,200)})();
  setInterval(merken,1500);window.addEventListener('pagehide',merken);document.addEventListener('visibilitychange',merken)});
 C.zuletzt={merken,herstellen,lesen};

@@ -162,7 +162,7 @@ H.keys.unshift((e,k)=>{if(!/^arrow(left|right|up|down)$/.test(k))return false;if
 const ROT='M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.2h-3.2';
 let ARM=null,BUF='';// ARM: Zeit des letzten Drehen-Klicks (Zahl tippen dreht nochmals), BUF: getippter Winkel
 function drehKnopf(){const b=document.getElementById('fxbar');if(!b||!b.classList.contains('k3bar'))return;const d=b.querySelector('[data-fx="dreh"]');if(!d||d.dataset.s6)return;
- d.dataset.s6='1';d.title='Drehen (RO) – Klick: 90° um die Mitte. Winkel tippen + Enter: dreht sofort um diesen Winkel.';d.classList.add('s6dreh');
+ d.dataset.s6='1';d.title='Drehen (RO) – mit der Maus drehen (Fang 45°/90° und an Wänden), Winkel tippen + Enter dreht sofort.';d.classList.add('s6dreh');
  d.innerHTML=`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${ROT}"/></svg><span class="s6w">${BUF?esc(BUF)+'°':''}</span>`;
  const w=b.querySelector('#fx_w');if(w){const u=w.nextElementSibling;if(u&&u.classList.contains('u'))u.remove();const h=document.createElement('input');h.type='hidden';h.id='fx_w';h.value='90';w.replaceWith(h)}}
 H.refresh.push(()=>{try{drehKnopf()}catch(e){console.warn('schieben6 dreh',e)}});

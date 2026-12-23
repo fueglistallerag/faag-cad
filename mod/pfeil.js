@@ -30,6 +30,10 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();e.stopImmediatePropagation();
  const st=e.shiftKey?.10:.01,h=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,vv=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;
  const v0=[h*st,vv*st];let n=0,quer=0;
+ // Wände: wie mod/schieben6 (Anschlüsse nachgeführt, T-Stösse bleiben), Richtung relativ zum Bildschirm, aber 1 cm und Speichern erst nach dem letzten Druck
+ if(C.schieben6&&L.some(id=>C.kindOf(id)==='wall')){const s0=C.S2W(200,200),s1=C.S2W(200+h*100,200-vv*100),dx=s1[0]-s0[0],dy=s1[1]-s0[1],l=Math.hypot(dx,dy)||1;
+  const W=L.filter(id=>C.kindOf(id)!=='open');C.schieben6.verschieben(W,[r6(dx/l*st),r6(dy/l*st)],false);C.refitRooms=true;n=W.length;
+  N++;if(C.renderPlan)C.renderPlan();clearTimeout(T);T=setTimeout(()=>{T=null;C.commit();C.say&&C.say('Verschoben ('+(e.shiftKey?'10':'1')+' cm je Pfeil, Shift = 10 cm), Anschlüsse nachgeführt.')},300);return}
  for(const id of L){let v=v0;const u=L.length===1?wandU(id):null;
   if(u){// entlang der Wand: die Pfeilachse, die am Bildschirm näher an der Wand liegt
    const horiz=Math.abs(u[0])>=Math.abs(u[1]);if((horiz&&!h)||(!horiz&&!vv)){quer++;continue}
@@ -40,4 +44,6 @@ document.addEventListener('keydown',e=>{
  if(C.renderPlan)C.renderPlan();
  clearTimeout(T);T=setTimeout(()=>{T=null;C.commit();C.say&&C.say('Verschoben ('+(e.shiftKey?'10':'1')+' cm je Pfeil, Shift = 10 cm).')},300);
 },true);
+// Ctrl+Z gleich nach den Pfeilen: zuerst die Serie speichern, dann holt ein Rückgängig die ganze Serie zurück
+document.addEventListener('keydown',e=>{if(T&&(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){clearTimeout(T);T=null;C.commit()}},true);
 C.pfeil={verschieben,wandU,get offen(){return !!T}};
