@@ -16,7 +16,7 @@ try{const box=await p.locator('#svg').boundingBox();
  r=await st();ok(r.pa&&!r.pi&&r.opa&&!r.opi,'nur Putz aussen '+JSON.stringify(r));
  const r15=15*Math.PI/180;
  for(const q of [[0,5],[0,0],[6*Math.cos(r15),-6*Math.sin(r15)]]){const s=await S(q);await p.mouse.move(s[0],s[1],{steps:4});await p.waitForTimeout(60);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(120)}
- await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.waitForTimeout(250);// Esc-Regel: 1× Zug, 2× Werkzeug
+ await p.keyboard.press('Escape');await p.waitForTimeout(250);
  ok(await p.evaluate(()=>CAD.M.walls.length)===2,'zwei Wände gezeichnet (schräge Ecke)');
  await p.click('[data-t="wall"]');await p.waitForTimeout(250);
  r=await st();ok(r.opa&&!r.opi,'nach dem Zeichnen: Tasten zeigen den Aufbau (Putz aussen an) '+JSON.stringify(r));
