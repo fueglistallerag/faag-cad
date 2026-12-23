@@ -9,7 +9,7 @@ try{
  const reihe=()=>p.evaluate(()=>[...document.querySelectorAll('#rb .rbp[data-rbp="0"] .rbg .rbb')].map(b=>b.querySelector('span').textContent.replace(/\u00ad/g,'')).join(','));
  await p.click('#rb [data-rbtab="0"]');await W(150);
  const r0=await reihe();console.log(r0);
- ok(r0==='Messen,Raum,Wand,Freiform,Fenster,Tür,Treppe,Bauteil,Dach,Zeichnen,Symbol,Referenzlinie,Leiste anpassen','kurze Reihe: '+r0);
+ ok(r0==='Messen,Vermassen,Raum,Wand,Freiform,Fenster,Tür,Treppe,Bauteil,Dach,Zeichnen,Symbol,Referenzlinie,Leiste anpassen','kurze Reihe: '+r0);
  ok(await p.evaluate(()=>!!document.querySelector('[data-pb="tm:vf"]')&&!!document.querySelector('[data-pb="k+:"]')&&[...document.querySelectorAll('[data-rbx]')].some(b=>/Garagentor/.test(b.textContent))),'ausgeblendete Knöpfe bleiben im Hintergrund (Suchfeld, Befehle)');
  await p.screenshot({path:'/tmp/ls/leiste.png',clip:{x:0,y:30,width:1100,height:110}});
 
@@ -20,10 +20,10 @@ try{
  await p.click('#lsDlg [data-lsc="t:einbau"]');await W(150);
  await p.click('#lsDlg [data-lsc="t:tuer"]');await W(150);
  await p.click('#lsDlg li[data-lsr="t:ff"] [data-lsm="-1"]');await W(150);
- let r1=await reihe();console.log(r1);ok(/Einbauteile/.test(r1)&&!/Tür,/.test(r1)&&/^Messen,Raum,Freiform,Wand/.test(r1),'Einbauteile ein, Tür aus, Freiform vor Wand');
+ let r1=await reihe();console.log(r1);ok(/Einbauteile/.test(r1)&&!/Tür,/.test(r1)&&/^Messen,Vermassen,Raum,Freiform,Wand/.test(r1),'Einbauteile ein, Tür aus, Freiform vor Wand');
  // ziehen: Referenzlinie ganz nach vorn
  await p.dragAndDrop('#lsDlg li[data-lsr="t:refl"] .grip','#lsDlg li[data-lsr="t:room"]');await W(200);
- r1=await reihe();console.log(r1);ok(/^(Messen,)?Referenzlinie,(Messen,)?Raum/.test(r1),'Ziehen ändert die Reihenfolge');
+ r1=await reihe();console.log(r1);ok(/^(Messen,Vermassen,)?Referenzlinie,(Messen,Vermassen,)?Raum/.test(r1),'Ziehen ändert die Reihenfolge');
  await p.click('#lsDlg .pri');await W(150);
  await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await W(900);
  await p.click('#rb [data-rbtab="0"]');await W(150);
@@ -51,7 +51,7 @@ try{
 
  // 3. Doppelklick in der Galerie öffnet den Typ-Dialog (derselbe wie «Typ bearbeiten …» im Plan)
  await p.click('[data-lsgal="fenster"]');await W(200);
- await p.dblclick('#lsGal .lsgi:has-text("FE 2tlg DrehKipp")');await W(300);
+ await p.dblclick('#lsGal .lsgi:has-text("Drehkipp mit Stulp")');await W(300);
  ok(await p.evaluate(()=>!!document.querySelector('#ftDlg')&&/DrehKipp/.test(document.querySelector('#ftDlg [data-ftd-sel].on').textContent)),'Doppelklick: Fenster- und Türtypen mit diesem Typ');
  ok(await p.evaluate(()=>document.querySelectorAll('#ftDlg [data-ftd-sel] svg').length>=4),'Typenliste im Dialog mit Symbol');
  await p.screenshot({path:'/tmp/ls/ftdlg.png'});

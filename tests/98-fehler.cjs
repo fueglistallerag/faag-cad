@@ -15,8 +15,10 @@ await ev(E=>{CAD.pv.cx=(E[0]+E[2])/2;CAD.pv.cy=E[1]-3;CAD.pv.s=90;CAD.renderPlan
 
 /* ---------- 1. zwei Knöpfe Mass und Text ---------- */
 await p.click('.tool[data-t="mass"]');await p.waitForTimeout(200);
-let r=await ev(()=>{const vis=t=>[...document.querySelectorAll('.tool[data-t="'+t+'"]')].find(b=>b.offsetParent);return{m:vis('mass')&&vis('mass').textContent.trim(),t:vis('text')&&vis('text').textContent.trim(),seg:!!document.querySelector('#topt [data-mm]'),tool:CAD.tool}});
-ok(/^Mass/.test(r.m)&&!/Text/.test(r.m)&&/^Text/.test(r.t),'Register Beschriften: Knöpfe «Mass» und «Text» '+JSON.stringify(r));
+const sicht=t=>ev(t=>{const b=[...document.querySelectorAll('.tool[data-t="'+t+'"]')].find(b=>b.offsetParent);return b?b.textContent.trim():''},t);
+let r=await ev(()=>({seg:!!document.querySelector('#topt [data-mm]'),tool:CAD.tool}));r.m=await sicht('mass');
+await p.locator('#rb [data-rbtab]',{hasText:'Beschriften'}).first().click();await p.waitForTimeout(150);r.t=await sicht('text');// «Vermassen» steht seit 22.12.2026 unter Zeichnen neben «Messen»
+ok(/^Vermassen/.test(r.m)&&!/Text/.test(r.m)&&/^Text/.test(r.t),'Zwei Knöpfe: «Vermassen» (Zeichnen) und «Text» (Beschriften) '+JSON.stringify(r));
 ok(!r.seg&&r.tool==='mass','Mass ohne Umschalter Mass/Text');
 await p.screenshot({path:'/tmp/fehler-1-knoepfe.png',clip:{x:0,y:0,width:900,height:140}});
 

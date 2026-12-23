@@ -414,9 +414,12 @@ C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
 function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)return t._ex;
   // mod:tempo nur Aussenwände am Rand sind Brüstung (gleiche Regel wie im Zellraster t.par); Innenwände des Geschosses darunter liegen unter dem Belag
   const amRand=p=>{const b=C.bbox(p);let n=0,m=0;for(const k of t.cells){const x=A.cx(k%A.nx),y=A.cy((k/A.nx)|0);if(x<b[0]||x>b[2]||y<b[1]||y>b[3]||!C.inPoly([x,y],p))continue;n++;if(t.par[k])m++}return m>0&&m>=n*.5};
-  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;return{out:PC.union(...ps.map(o=>[ringOf(o.p)])).map(P=>[P[0]]),wl:li===t.li?ps.filter(o=>o.t===2&&amRand(o.p)).map(o=>[ringOf(o.p)]):[]}};
+  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;return{out:PC.union(...ps.map(o=>[ringOf(o.p)])).map(P=>[P[0]]),wl:li===t.li?ps.filter(o=>o.t===2&&amRand(o.p)).map(o=>[ringOf(o.p)]):[],aw:ps.filter(o=>o.t===2).map(o=>[ringOf(o.p)])}};
   const L=pl(t.li),U=pl(t.li+1);if(!L||!U)return null;let set=PC.difference(L.out,U.out);
   const cc=t.cells.map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]),inR=(q,R)=>C.inPoly(q,R.slice(0,-1));set=set.filter(P=>cc.some(q=>inR(q,P[0])&&!P.slice(1).some(h=>inR(q,h))));if(!set.length)return null;
-  const W=L.wl.length?PC.union(...L.wl):[],deck=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];
+  const W=L.wl.length?PC.union(...L.wl):[],roh=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];
+  // Stücke, die nur aus Aussenwand bestehen (schmaler Keil vor der Fassade darüber), sind Mauerkrone und keine Terrassenfläche
+  const flP=P=>P.reduce((s,R,i)=>s+(i?-1:1)*Math.abs(C.polyArea(R.slice(0,-1))),0),nurWand=P=>L.aw.length>0&&PC.difference([P],...L.aw).reduce((s,Q)=>s+flP(Q),0)<.01;
+  const deck=roh.filter(P=>{if(!nurWand(P))return true;par.push(P);return false});
   const cl=mp=>mp.flatMap(P=>P.map((R,i)=>{const q=R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deck),par:cl(par),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
 C.huelle={deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};

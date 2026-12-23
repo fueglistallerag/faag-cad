@@ -145,7 +145,7 @@ const {oeffnen}=require('./hilfe.cjs');
  u=await lastU();const fm=await ev(id=>(CAD.CHK.find(c=>c[2]===id)||[])[1]||'',u.id);
  ok(/^Unterzug \S+: Beide Enden liegen frei/.test(fm),'freie Enden: '+fm);
  ok(await ev(()=>/liegt frei/.test(document.querySelector('#svg').innerHTML)),'Markierung «liegt frei» im Plan');
- await p.keyboard.press('v');await ev(()=>CAD.select(null));await W(400);await p.screenshot({path:'/tmp/114-uz.png'});
+ await p.keyboard.press('v');await ev(id=>CAD.select(id),u.id);await W(400);await p.screenshot({path:'/tmp/114-uz.png'});// Warnmarken stehen nur am gewählten Bauteil (mod:plausi)
  const mk2=await box(`#svg [data-hgm="${u.id}"] circle`);await p.mouse.click(mk2[0],mk2[1]);await W(250);
  await p.locator('#hgpop button.hgfix',{hasText:'Auflager'}).first().click();await W(400);
  u=await lastU();ok(Math.abs(u.b[0]-36)<.002&&Math.abs(u.a[0]-30)<.002&&!(await ev(id=>CAD.CHK.some(c=>c[2]===id),u.id)),'Beheben: bis zu den Wänden verlängert ('+u.a[0].toFixed(2)+' / '+u.b[0].toFixed(2)+'), Meldung weg');

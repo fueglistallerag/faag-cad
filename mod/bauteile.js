@@ -233,7 +233,7 @@ pp.addEventListener('click',e=>{const d=e.target.dataset;if(d.bdfdel!==undefined
 
 /* ---------- Prüfung und Kennzahlen ---------- */
 C.HOOKS.checks.push(()=>{const out=[],M=C.M;
- for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(!lv)continue;const lh=UKD(lv)-u.h-lv.z;if(lh<2.0)out.push(['w',`Unterzug ${u.id}: lichte Höhe darunter nur ${C.fm(lh)} m.`,u.id])}
+ for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(!lv)continue;const lh=UKD(lv)-u.h-lv.z;if(lh<2.0-.005)out.push(['w',`Unterzug ${u.id}: lichte Höhe darunter nur ${C.fm(lh)} m.`,u.id])}
  for(const o of M.open.filter(o=>o.art==='nische')){const w=M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id);if(!I)continue;const rest=I.T-(+o.tief||.15);if(rest<.06)out.push(['w',`Nische ${cmv(o.w)}/${cmv(o.h)}: Restwand nur ${cmv(rest)} cm.`,o.id])}
  for(const a of list('aussp')){const b=bbox(a.poly),hit=list('stuetzen').find(s=>s.lv===a.lv&&s.p[0]>b[0]&&s.p[0]<b[2]&&s.p[1]>b[1]&&s.p[1]<b[3]);if(hit)out.push(['f',`Aussparung ${a.id} liegt über Stütze ${hit.id}.`,a.id])}
  return out});

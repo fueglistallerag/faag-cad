@@ -17,8 +17,11 @@ await p.evaluate(()=>{const C=CAD,M=C.M;M.walls.length=0;M.rooms.length=0;M.open
  C.commit();const e=M.terrasse[0];if(e){e.rand='bruestung';C.commit()}C.select(null);C.setLevel('OG');C.renderPlan()});
 await W(600);
 const w902=await p.evaluate(()=>CAD.M.walls.find(w=>w.id==='W902').a);
-ok(Math.abs(w902[1]-4.5)<1e-6,'Wand mit Lücke in der Flucht verbunden (Schichten laufen durch): '+w902);
-const par=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],g=C.gelP(t);const P=g.par.flat();return{n:g.par.length,v:g.par.map(L=>L.length),ymax:Math.max(...P.filter(q=>q[0]<.2).map(q=>q[1])),xmax:Math.max(...P.filter(q=>q[1]<.2).map(q=>q[0])),nocken:P.some(q=>q[1]>.2&&q[1]<1&&q[0]>2.5&&q[0]<3.5)}});
+ok(Math.abs(w902[1]-4.3325)<1e-6,'Wandende an der Aussenkante der Hauswand bleibt dort (wie Test 112): '+w902);
+const lk=await p.evaluate(()=>{const C=CAD,M=C.M,n=M.walls.length;M.walls.push({id:'W903',lv:'OG',a:[20,0],b:[23,0],type:'AW36'},{id:'W904',lv:'OG',a:[23.1675,0],b:[26,0],type:'AW36'});C.commit();const a=[...M.walls.find(w=>w.id==='W904').a];M.walls.splice(n,2);C.commit();C.renderPlan();return a});
+ok(Math.abs(lk[0]-23)<1e-6,'Wand mit freier Lücke in der Flucht verbunden (Schichten laufen durch): '+lk);
+const par=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],g=C.gelP(t);const P=g.par.flat();const eck=L=>L.filter((q,i)=>Math.hypot(q[0]-L[(i+1)%L.length][0],q[1]-L[(i+1)%L.length][1])>1e-4).filter((q,i,Q)=>{const a=Q[(i-1+Q.length)%Q.length],b=Q[(i+1)%Q.length];return Math.abs((q[0]-a[0])*(b[1]-q[1])-(q[1]-a[1])*(b[0]-q[0]))>1e-6}).length;// echte Ecken: ohne doppelte Punkte und Punkte auf einer Geraden
+ return{n:g.par.length,v:g.par.map(eck),ymax:Math.max(...P.filter(q=>q[0]<.2).map(q=>q[1])),xmax:Math.max(...P.filter(q=>q[1]<.2).map(q=>q[0])),nocken:P.some(q=>q[1]>.2&&q[1]<1&&q[0]>2.5&&q[0]<3.5)}});
 console.log('  Brüstung',JSON.stringify(par));
 ok(par.n===1&&par.v[0]<=6,'Brüstung ein geschlossenes Band, saubere Ecken ('+par.v+' Ecken)');
 ok(par.ymax>2.49,'Brüstung West läuft bis an die Wand darüber (keine Spalte): bis y='+par.ymax.toFixed(3));

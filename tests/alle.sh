@@ -16,7 +16,9 @@ if [ $# -gt 0 ]; then L=""; for a in "$@"; do L="$L $(ls $a*.cjs)"; done; else L
 if [ -n "$TEIL" ]; then L=$(printf '%s\n' $L | awk 'NR==FNR{d[$1]=$2;next}{print ($1 in d)?d[$1]:30,$1}' dauer.txt - | sort -k1,1nr -k2,2 |
  awk -v t="$TEIL" -v n="${TEILE:-8}" '{k=1;for(i=2;i<=n;i++)if(s[i]+0<s[k]+0)k=i;s[k]+=$1;if(k==t)print $2}'); fi
 lauf(){ t0=$(date +%s); out=$(timeout -k 10 "$GRENZE" node "$1" 2>&1); code=$?; r=$(printf '%s\n' "$out" | tail -1); sek=$(($(date +%s)-t0))
- case $code in 124|137) r="Zeitgrenze: nach $GRENZE s abgebrochen";; esac; }
+ case $code in 124|137) r="Zeitgrenze: nach $GRENZE s abgebrochen";;
+  # Grün heisst: letzte Zeile «errs []», Exit-Code 0 und keine Zeile «FEHLER …» (Dezember 2026: 27 Tests meldeten Fehler und galten als grün)
+  *) if [ "$r" = "errs []" ]; then f=$(printf '%s\n' "$out" | grep -a "^ *FEHLER" | head -1); if [ -n "$f" ]; then r="$f"; elif [ "$code" != 0 ]; then r="Exit-Code $code trotz errs []"; fi; fi;; esac; }
 rot=""
 for t in $L; do lauf "$t"
  case "$r" in "errs []"|Zeitgrenze*) ;; *) if printf '%s\n' "$out" | grep -q "has been closed\|Target crashed\|Page crashed"; then echo "$t: Browser abgestürzt, neuer Versuch"; printf '%s\n' "$out" | grep -m3 "closed\|crash" | sed 's/^/    /'; lauf "$t"; fi;; esac

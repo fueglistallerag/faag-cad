@@ -39,13 +39,14 @@ const {oeffnen}=require('./hilfe.cjs');
  await p.keyboard.press('Control+z');await W(400);
  ok(await ev(()=>CAD.M.walls.filter(w=>w.lv==='UG').length===0&&!!document.querySelector('#ug6bar')),'Ctrl+Z: UG wieder leer, Knopf wieder da');
 
- // ---------- 2. Grenzabstand nur in der Situation ----------
+ // ---------- 2. Grenzabstand: am Bildschirm im EG wie in der Situation (Christian 22.12.2026), im Druck des Werkplans 1:50 nicht ----------
  await p.click('[data-pb="l:EG"]');await W(300);
  await ev(()=>{const g=CAD.GEL.G();g.parz=[[-8,-8],[18,-8],[18,16],[-8,16]];g.edges=g.parz.map(()=>({t:'n'}));g.bno=Object.assign({},g.bno||{},{gak:4,gag:4});CAD.commit()});await W(400);
  const ga=await ev(()=>({L:CAD.bauzone.gaLinie().length,plan:document.querySelectorAll('#svg [data-galinie],#svg [data-gatxt]').length}));
- ok(ga.L>0&&ga.plan===0,'Grundriss 1:50 ohne Grenzabstandslinie «GA 4.00» '+JSON.stringify(ga));
+ ok(ga.L>0&&ga.plan>0,'Grundriss EG am Bildschirm mit Grenzabstandslinie «GA 4.00» '+JSON.stringify(ga));
  await p.click('.sc[data-sc="100"], [data-sc="100"]').catch(()=>{});await W(300);
- ok(await ev(()=>document.querySelectorAll('#svg [data-galinie]').length===0),'Grundriss 1:100 ohne Grenzabstandslinie');
+ ok(await ev(()=>document.querySelectorAll('#svg [data-galinie]').length>0),'Grundriss EG 1:100 am Bildschirm mit Grenzabstandslinie');
+ ok(await ev(()=>{const C=CAD,s=C.scale;C.inVP=true;C.scale=50;C.renderPlan();const n=document.querySelectorAll('#svg [data-galinie]').length;C.inVP=false;C.scale=s;C.renderPlan();return n===0}),'Planblatt Werkplan 1:50 ohne Grenzabstandslinie');
  await p.click('[data-pb="sit:A"]');await W(700);
  ok(await ev(()=>document.querySelectorAll('#svg [data-galinie]').length>0&&[...document.querySelectorAll('#svg [data-gatxt]')].some(t=>/GA 4\.00/.test(t.textContent))),'Situation: Grenzabstandslinie «GA 4.00» bleibt');
  await p.click('[data-pb="l:EG"]');await W(400);await ev(()=>{CAD.scale=50;CAD.renderPlan()});await W(200);
@@ -84,14 +85,13 @@ const {oeffnen}=require('./hilfe.cjs');
  await ev(()=>{CAD.M.dims.pop();CAD.commit()});await W(300);
 
  // ---------- 4. Loggia im OG ohne Brüstung ----------
- await ev(()=>{const C=CAD,M=C.M,Wf=id=>M.walls.find(w=>w.id===id);Wf('W9').b=[6,0];Wf('W10').a=[10,2];M.open=M.open.filter(o=>!['F8','F9','F11'].includes(o.id));
-  M.walls.push({id:C.nid('W'),lv:'OG',type:'AW36',a:[6,0],b:[6,2]});M.walls.push({id:C.nid('W'),lv:'OG',type:'AW36',a:[6,2],b:[10,2]});C.commit();
-  M.rooms.push({id:C.nid('R'),lv:'OG',name:'Loggia',nutz:'Wohnen',poly:[[6.1675,-.1675],[10.1675,-.1675],[10.1675,1.8325],[6.1675,1.8325]]});C.commit()});
+ // Loggia über dem EG = Terrasse mit eigener Prüfung (Test 154). Hier die ausgekragte, ohne Geschoss darunter: drei offene Kanten
+ await ev(()=>{const C=CAD,M=C.M;M.rooms.push({id:C.nid('R'),lv:'OG',name:'Loggia',nutz:'Wohnen',poly:[[6.1675,-2.1675],[10.1675,-2.1675],[10.1675,-.1675],[6.1675,-.1675]]});C.commit()});
  await p.click('[data-pb="l:OG"]');await W(600);
  const chk=()=>ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).filter(c=>/Absturzsicherung/.test(c[1])).map(c=>c[0]+':'+c[1]+'|'+c[2]));
  const k1=await chk();ok(k1.some(t=>/^f:.*Loggia.*ohne Absturzsicherung \(Loggia\)/.test(t)),'Prüfung SIA 358: Loggia ohne Brüstung = Fehler '+JSON.stringify(k1));
  const lg=await ev(()=>{const r=CAD.M.rooms.find(x=>x.name==='Loggia');return{id:r.id,stirn:document.querySelectorAll(`#svg [data-ug6stirn="${r.id}"]`).length,da:[...document.querySelectorAll(`#svg [data-ug6stirn]`)].every(l=>!l.getAttribute('stroke-dasharray')),offen:document.querySelectorAll('#svg [data-ug6offen]').length,gl:(CAD.M.gelaender||[]).length}});
- ok(lg.stirn===2&&lg.da&&lg.offen===2,'Vorderkante der Loggia als durchgezogene Linie, offene Kanten rot markiert '+JSON.stringify(lg));
+ ok(lg.stirn===3&&lg.da&&lg.offen===3,'Vorderkante der Loggia als durchgezogene Linie, offene Kanten rot markiert '+JSON.stringify(lg));
  ok(lg.gl===0,'nichts automatisch gesetzt');
  await p.mouse.move(5,5);await p.screenshot({path:'/tmp/ug6-loggia.png'});
  const mk=await box(`#svg [data-hgm="${lg.id}"] circle`);ok(!!mk,'rote Marke an der Loggia');
@@ -100,13 +100,13 @@ const {oeffnen}=require('./hilfe.cjs');
   ok(['Brüstung massiv','Glasgeländer','Staketen'].every(t=>fx.includes(t)),'Schnellkorrektur: '+fx.join(' / '));
   await p.locator('#hgpop button.hgfix',{hasText:'Glasgeländer'}).first().click();await W(500)}
  const g2=await ev(()=>(CAD.M.gelaender||[]).filter(g=>g.lv==='OG').map(g=>g.art));
- ok(g2.length===2&&g2.every(a=>a==='glas'),'«Glasgeländer»: an beiden offenen Kanten '+JSON.stringify(g2));
+ ok(g2.length===3&&g2.every(a=>a==='glas'),'«Glasgeländer»: an allen offenen Kanten '+JSON.stringify(g2));
  const k2=await chk();ok(!k2.some(t=>/Loggia/.test(t)),'Loggia gesichert: kein Fehler mehr');
  await p.mouse.move(5,5);await W(200);await p.screenshot({path:'/tmp/ug6-ergebnis.png'});
  await ev(()=>{CAD.M.gelaender=CAD.M.gelaender.filter(g=>g.lv!=='OG');CAD.sel=null;CAD.commit()});await W(400);await p.mouse.move(5,5);await p.waitForSelector(`#svg [data-hgm="${lg.id}"] circle`,{timeout:8000}).catch(()=>{});
  const mk2=await box(`#svg [data-hgm="${lg.id}"] circle`);if(mk2){await p.mouse.click(mk2[0],mk2[1]);await W(300);await p.locator('#hgpop button.hgfix',{hasText:'Brüstung massiv'}).first().click();await W(500)}
  const br=await ev(()=>({b:(CAD.M.bruestung||[]).length,poly:document.querySelectorAll('#svg polygon[data-id^="BR"]').length}));
- ok(br.b===2&&br.poly===2,'«Brüstung massiv»: Brüstung 20 cm an beiden Kanten, im Grundriss gezeichnet '+JSON.stringify(br));
+ ok(br.b===3&&br.poly===3,'«Brüstung massiv»: Brüstung 20 cm an allen Kanten, im Grundriss gezeichnet '+JSON.stringify(br));
  ok(!(await chk()).some(t=>/Loggia/.test(t)),'mit Brüstung kein Fehler');
 
  // ---------- 7. Tür mit Zarge (Typ FT_…) im Anschlag: Bogen und Blatt um denselben Punkt ----------
