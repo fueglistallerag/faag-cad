@@ -35,4 +35,4 @@ ok(!r2.fehlt,'Terrasse über dem OG vorhanden');ok(r2.fl>60,'Terrasse reicht üb
 ok(r2.ueber,'Brüstung läuft über der Loggia weiter');ok(r2.boden,'Terrassenboden über der Loggia');ok(r2.wand,'kein Streifen über der Seitenwand der Loggia');
 const chk=await ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).filter(c=>/Absturz|ohne Absturzsicherung/.test(c[1])).map(c=>c[1]));
 ok(!chk.length,'keine offene Kante mehr gemeldet ('+chk.join(' | ').slice(0,160)+')');
-console.log('203-loggiabruestung.cjs:',fehler.length?'FEHLER':'ok','errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));/* letzte Zeile «errs …» wie alle Tests (tests/alle.sh) */await zu();if(fehler.length)process.exit(1)})();
