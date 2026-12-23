@@ -42,6 +42,15 @@ const FELGEN={
  byd:()=>stern(5,a=>bogen([[.14,-.4],[.36,-.13],[.71,-.42],[.71,-.27],[.46,0],[.71,.27],[.71,.42],[.36,.13],[.14,.4]],a)),
  ev3:()=>stern(5,a=>bogen([[.5,-.34],[.62,-.38],[.64,.36],[.53,.3]],a)).concat([bogen([[.3,0],[.3,1.257],[.3,2.513],[.3,3.77],[.3,5.027]],.6)]),
  ev9:()=>stern(5,a=>bogen([[.4,-.36],[.7,-.5],[.71,-.25],[.71,0],[.71,.25],[.7,.5],[.4,.36]],a)).concat([bogen([[.24,0],[.24,1.257],[.24,2.513],[.24,3.77],[.24,5.027]],.6)]),
+ golf:()=>stern(5,a=>bogen([[.14,-.45],[.4,-.3],[.71,-.5],[.71,-.02],[.45,.02],[.14,.35]],a)),
+ tiguan:()=>stern(5,a=>bogen([[.14,-.25],[.4,-.12],[.71,-.36],[.71,-.24],[.47,0],[.71,.24],[.71,.36],[.4,.12],[.14,.25]],a)),
+ kodiaq:()=>stern(5,a=>bogen([[.16,-.5],[.38,-.24],[.44,-.5],[.71,-.4],[.71,-.1],[.5,.02],[.44,.3],[.16,.5]],a)),
+ glc:()=>stern(10,a=>bogen([[.16,-.17],[.71,-.1],[.71,.13],[.16,.1]],a)),
+ x1:()=>stern(9,a=>bogen([[.14,-.2],[.71,-.17],[.71,.03],[.14,.18]],a)),
+ x5:()=>stern(5,a=>bogen([[.14,-.3],[.42,-.2],[.71,-.52],[.71,-.4],[.5,-.08],[.71,.1],[.71,.24],[.42,.14],[.14,.3]],a)),
+ q5:()=>stern(5,a=>bogen([[.14,-.4],[.71,-.3],[.71,-.17],[.3,-.05],[.3,.05],[.71,.17],[.71,.3],[.14,.4]],a)),
+ cayenne:()=>stern(10,a=>bogen([[.14,-.16],[.5,-.05],[.71,-.13],[.71,.13],[.5,.05],[.14,.16]],a)),
+ p911:()=>stern(10,a=>bogen([[.14,-.05],[.38,-.03],[.71,-.29],[.71,-.21],[.45,0],[.71,.21],[.71,.29],[.38,.03],[.14,.05]],a)),
  neutral:()=>stern(5,a=>bogen([[.14,-.5],[.71,-.16],[.71,.16],[.14,.5]],a))};
 const stern=(n,f)=>Array.from({length:n},(_,i)=>f(Math.PI/2+i*2*Math.PI/n)),bogen=(P,a)=>P.map(([r,w])=>[r*Math.cos(a+w),r*Math.sin(a+w)]);
 const kreis=(y,z,r,n=36)=>Array.from({length:n},(_,i)=>[y+r*Math.cos(i*2*Math.PI/n),z+r*Math.sin(i*2*Math.PI/n)]);
@@ -81,7 +90,8 @@ function draw(k,grob){const F=form(k),{m,hb,hw,hx}=F,o=[],X=p=>[hb+p[0],p[1]];
  for(const q of F.fl)if(q.u&&!q.oben)o.push(Ln(q.p.map(X),q.zu,1));
  for(const e of F.ex){const a=Math.min(...e.p.map(q=>q[0])),b=Math.max(...e.p.map(q=>q[0])),[x0,x1]=e.x;if(x1<.1)continue;
   if(x0)for(const s of [1,-1])o.push(Ln([[hb+s*x0,a],[hb+s*x1,a],[hb+s*x1,b],[hb+s*x0,b]],1,1));else o.push(Ln([[-1,.05],[-.6,.015],[0,0],[.6,.015],[1,.05]].map(([t,d])=>[hb+t*x1,a+d]).concat([[hb+x1,b],[hb-x1,b]]),1,1))}
- const G=F.fl.filter(q=>q.t==='G'&&q.s==='r'),S=F.fl.filter(q=>/[SR]/.test(q.t)&&(q.s==='r'||q.s==='l'));
+ const G=F.fl.filter(q=>q.t==='G'&&q.s==='r'),ganz=m.v.some(q=>q[0]==='S'&&q[2]),// Scheinwerfer liegt oben auf dem Kotflügel: von oben schon ganz gezeichnet
+  S=F.fl.filter(q=>(q.t==='R'||q.t==='S'&&!ganz)&&(q.s==='r'||q.s==='l'));
  for(const q of G)for(const s of [1,-1])o.push(Ln(q.p.map(p=>[hb+s*p[0],p[1]]),1,1));// Seitenfenster
  for(const q of S)o.push(Ln(q.p.map(X),1,1));// um die Ecke gezogene Leuchten
  for(const q of m.s)if(q[0]==='D'){const e=pts(q[1]);if(e.length===4&&Math.max(...e.map(v=>v[1]))>F.gu(e[0][0])+.1)for(const s of [1,-1])o.push(Ln(e.map(([y,z])=>[hb+s*hx(y,z),y]),1,1))}// Säulen
