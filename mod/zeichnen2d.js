@@ -220,7 +220,7 @@ function mySnap(p,e,ignore){const tol=10/C.pv.s;let best=null,bd=tol;const lv=C.
  return{p:q,kind:sn.kind}}
 
 /* ---------- Werkzeuge ---------- */
-C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol','Symbol','Y','<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
+C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol',(C.BIB_NAME=C.BIB_NAME||'Symbol'),'Y',/* Name des Knopfs an einer Stelle (Christian 23.12.2026, «Bibliothek» ist schon die Büro-Bibliothek (mod/biblio), Name offen) */'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
 let lastTool=null;
 function hint(t){const h=$('#hint');if(!h)return;h.textContent=t;h.style.opacity=1;clearTimeout(hint.tm);hint.tm=setTimeout(()=>{h.style.opacity=0},9000)}
 function zHint(){if(C.tool==='zeichnen'){const s=SUB.find(x=>x[0]===st.zt);hint(s[1]+': '+(st.pts.length?st.pts.length+' Punkt(e) · ':'')+s[2]+' · Esc bricht ab · Alt = freier Winkel')}
@@ -230,7 +230,7 @@ C.HOOKS.toolOpt.push(tool=>{if(tool!==lastTool){st.pts=[];st.cur=null;st.snap=nu
   h+=`<div class="zrow"><select data-zo="la" title="Linienart">${LA.map(l=>`<option value="${l[0]}" ${l[0]===st.la?'selected':''}>${l[1]}</option>`).join('')}</select><select data-zo="sw" title="Strichstärke SIA 400">${SW.map(w=>`<option value="${w}" ${w===st.sw?'selected':''}>${w.toFixed(2)} mm</option>`).join('')}</select></div>`;
   if(st.zt==='schraff')h+=`<div class="zrow"><select data-zo="sch" title="Schraffur">${SCH.map(s=>`<option value="${s[0]}" ${s[0]===st.sch?'selected':''}>${s[1]}</option>`).join('')}</select></div>`;
   return h}
- if(tool==='symbol')return`<h4>Symbol</h4><p class="sub">${esc(SYM[st.sym].n)}${st.rot?' · '+st.rot+'°':''}${st.mir?' · gespiegelt':''}</p><div class="seg"><button data-zr="1">Drehen 90°</button><button data-zm="1">Spiegeln</button></div><p class="sub">Auswahl rechts in der Palette.</p>`;
+ if(tool==='symbol')return`<h4>${esc(C.BIB_NAME)}</h4><p class="sub">${esc(SYM[st.sym].n)}${st.rot?' · '+st.rot+'°':''}${st.mir?' · gespiegelt':''}</p><div class="seg"><button data-zr="1">Drehen 90°</button><button data-zm="1">Spiegeln</button></div><p class="sub">Auswahl rechts in der Palette.</p>`;
 });
 $('#topt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.zt){st.zt=b.dataset.zt;st.pts=[];C.toolOpt();zHint();C.renderPlan()}

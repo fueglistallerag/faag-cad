@@ -41,30 +41,35 @@ const ARTEN=[['aussen','Aussenansicht'],['innen','Innenraum'],['draufsicht','Dra
 // Innenraum: nichts dazu erfinden (Christian 22.12.2026)
 const INNEN='INTERIOR, STRICT: the room is exactly as drawn. Keep every wall, ceiling, window, door, stair and every piece of furniture at its position, size and number. Do not add furniture, lamps, plants, pictures, curtains, rugs or decoration. An empty room stays empty. Only make materials, light and surfaces look real.';
 const KI={art:'aussen',vorher:null,nachher:null,blob:null,laeuft:false,satz:''};
-function satz(){const i=$('#st_vp');return i?i.value.trim():KI.satz}
+// was der Architekt selbst dazuschreibt, und nur das (Christian 23.12.2026: Vase auf dem Tisch, Lichtstimmung)
+const auftrag=()=>KI.art!=='innen'?KI.satz:INNEN+(KI.satz?` EXCEPTION, the architect asks for this in addition (may be in German): «${KI.satz}». Add exactly this in realistic scale and nothing else, without changing or covering windows and doors.`:'');
+const kam=()=>C.kamera&&C.kamera.an;
+// Kameraansicht = Innenraum, sonst Aussenansicht; von Hand gewählt (KI.wahl) bleibt, solange die Ansicht gleich bleibt
+function artNach(inn){if(KI.wahl===inn)return;KI.wahl=null;if(inn){if(KI.art==='aussen')KI.art='innen'}else if(KI.art==='innen')KI.art='aussen'}
+function satz(){const i=$('#st_vp');return i?i.value.trim():kam()?kam().zus||'':KI.satz}
 // quelle: liefert {blob, vorgabe, karte, vorher?, zurueck?}; ohne Angabe die 3D-Ansicht (mod/viz8.js), sonst das eigene Foto (mod/fotoab.js)
 async function kiBild(neuSatz,quelle,nochmals){if(KI.laeuft)return;const b=bz();
  const nein=t=>{C.say(t);if(quelle||nochmals){dlg();stat(t,true)}};
  if(!b||!b.bild)return nein('Stimmungsbilder gibt es im BAUZENTRO unter CAD (Projekt › Pläne › «CAD (Test)»). «Exakt (Modell)» geht überall.');
  if(window.BZ_SERVER&&window.BZ_SERVER.ki===false)return nein('Das Modul «Sprachmodell» ist in BAUZENTRO ausgeschaltet – damit auch das Stimmungsbild.');
  if(!quelle&&!nochmals&&C.viewMode!=='d3'&&C.viewMode!=='beide')setView('d3');
- if(!nochmals){const inn=!quelle&&C.kamera&&C.kamera.an;if(KI.wahl!==!!inn){KI.wahl=null;if(inn){if(KI.art==='aussen')KI.art='innen'}else if(KI.art==='innen')KI.art='aussen'}}// mod:kamera Kameraansicht = Innenraum
- KI.laeuft=true;KI.pr=null;if(neuSatz!=null)KI.satz=neuSatz;else KI.satz=satz();dlg();stat('Stimmungsbild wird erstellt … (meist 20–60 Sekunden)');
+ if(!nochmals)artNach(!quelle&&!!kam());
+ KI.laeuft=true;KI.pr=null;if(neuSatz!=null){KI.satz=neuSatz.trim();if(!quelle&&kam()&&(kam().zus||'')!==KI.satz){kam().zus=KI.satz;C.kamera.merken(true);C.render.panel(C.render.pnl)}}else KI.satz=satz();dlg();stat('Stimmungsbild wird erstellt … (meist 20–60 Sekunden)');
  try{if(!nochmals||!KI.A){await new Promise(q=>setTimeout(q,30));KI.quelle=quelle||null;const A=KI.A=quelle?await quelle():await C.vis.aufnahme();if(KI.vorher)URL.revokeObjectURL(KI.vorher);KI.vorher=URL.createObjectURL(A.vorher||A.blob);KI.korr=''}
-  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:KI.satz+(KI.art==='innen'?' '+INNEN:'')+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
+  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:auftrag()+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
   const e=await C.vis.pruefen(r.blob,A.karte);let blob=r.blob,zus='';
   if(A.zurueck){const z=e.anders?null:await A.zurueck(r.blob);if(!z)throw new Error('Die KI hat den Bildausschnitt verändert, das Haus würde nicht mehr am richtigen Ort stehen. Nochmals versuchen oder «Exakt (Modell)» verwenden.');blob=z;zus=' Die Umgebung ist dein Originalfoto.'}
   KI.blob=blob;KI.pr=e;if(KI.nachher)URL.revokeObjectURL(KI.nachher);KI.nachher=URL.createObjectURL(blob);
   KI.info=`${r.anbieter==='GEMINI'?'Google Gemini':'OpenAI'}${r.modell?' · '+r.modell:''}${r.kosten!=null?' · ca. CHF '+Number(r.kosten).toFixed(2):''}`;
   KI.korr=korrektur(e);KI.laeuft=false;dlg();
   if(e.anders)stat('Fertig, aber die KI hat den Bildausschnitt verändert. Ein Vergleich mit dem Modell ist nicht möglich: bitte selbst genau anschauen.',true);
-  else if(e.text)stat(`Weicht vom Modell ab: ${e.text} (rot markiert). So nicht verwenden, «Nochmals» schickt die Korrektur mit.${zus}`,true);
+  else if(e.text)stat(`Weicht vom Modell ab: ${e.text} (rot markiert). ${KI.art==='innen'&&KI.satz?'Ist es deine Ergänzung, stimmt es. Sonst nicht verwenden':'So nicht verwenden'}, «Nochmals» schickt die Korrektur mit.${zus}`,true);
   else stat('Fertig. Beim Vergleich mit dem Modell keine Abweichung an Fenstern, Türen und Umriss gefunden. Trotzdem kurz selbst anschauen.'+zus);
   C.say('Stimmungsbild erstellt ('+KI.info+').')}
  catch(e){KI.laeuft=false;const t=String(e&&e.message||e);dlg();stat(t,true);C.say('Stimmungsbild: '+t)}}
 // was beim letzten Mal falsch war, geht beim «Nochmals» mit
 function korrektur(e){if(!e||e.anders||!e.text)return'';const T=[],lage=b=>`${Math.round((b.x+b.w/2)/e.W*100)}%/${Math.round((b.y+b.h/2)/e.H*100)}%`;
- if(e.neu.length)T.push('CORRECTION: the previous result invented openings in the main building at (x/y of image) '+e.neu.slice(0,6).map(lage).join(', ')+'. There is only plain wall there.');
+ if(e.neu.length&&!(KI.art==='innen'&&KI.satz))T.push('CORRECTION: the previous result invented openings in the main building at (x/y of image) '+e.neu.slice(0,6).map(lage).join(', ')+'. There is only plain wall there.');
  if(e.weg.length)T.push('CORRECTION: the previous result removed windows or doors at '+e.weg.slice(0,6).map(lage).join(', ')+'. Keep them.');
  if(e.nachbar.length)T.push('CORRECTION: the neighbouring houses must stay blank, without any windows.');return T.join(' ')}
 function stat(t,err){const s=$('#bzKiSt');if(s){s.textContent=t;s.style.color=err?'#b00020':'#444'}}
@@ -104,6 +109,7 @@ async function speichern(){if(!KI.blob)return;const nm=(C.pkGet().projnr||'proje
 H.rdpExtra=H.rdpExtra||[];
 H.rdpExtra.push(k=>{if(k!=='ki')return'';
  if(!aktiv())return`<div class="r" data-bzki="aus" style="color:#8a6100">Stimmungsbilder gibt es im BAUZENTRO unter CAD.</div>`;
+ if(!KI.laeuft)artNach(!!kam());
  return`<div class="r" style="gap:4px;flex-wrap:wrap" data-bzki="zeile"><select id="bz_kiart" title="Vorlage">${ARTEN.map(([v,n])=>`<option value="${v}"${KI.art===v?' selected':''}>${n}</option>`).join('')}</select>
   <button class="ib" data-bzki="go" title="Aktuelle 3D-Ansicht als Vorlage, Text aus «Wie soll es aussehen?»">Stimmungsbild erstellen</button></div>`});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzki="go"]');if(!b)return;const s=$('#bz_kiart');if(s)KI.art=s.value;kiBild()});

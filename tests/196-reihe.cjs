@@ -39,16 +39,24 @@ const E=()=>ev(id=>{const e=CAD.findAny(id),st=CAD.findAny('S1'),c=CAD.stairCalc
  return{w:e.w,d:e.d,ut:e.ut&&e.ut.t,quer:Math.max(...q.map(x=>Math.abs(x[1]))),h:st.w/2,s:[Math.min(...q.map(x=>x[0])),Math.max(...q.map(x=>x[0]))],L:c.L,hoch:H.map(s=>s.zm),art:H.map(s=>s.art||'').join(),
   frei:Math.min(...H.flatMap(s=>s.top.map(t=>CAD.stairUK(c,sv(X([t[0],0])))-t[1]))),n:H.length}},id);
 let e=await E();chk(e.ut==='S1'&&Math.abs(e.quer-e.h)<1e-6&&Math.abs(e.d-1)<1e-6,'gesetzt genau unter dem Lauf: gleiche Richtung und Breite '+JSON.stringify(e));
-chk(e.frei>=.019&&e.hoch.every((h,i)=>!i||h>e.hoch[i-1]||h<e.hoch[i-1]),'Höhen folgen der Untersicht: '+e.hoch.join(' / ')+', Luft min. '+e.frei.toFixed(3));
-const n0=e.n;await griff('b',[1,8.8]);e=await E();chk(e.n>n0&&Math.abs(e.s[1]-e.L)<.001,'am Griff bis ans Ende des Laufs: '+n0+' → '+e.n+' Schränke');
+chk(e.frei>=-1e-6&&e.frei<.0101&&e.hoch.every((h,i)=>!i||h>e.hoch[i-1]||h<e.hoch[i-1]),'Höhen folgen der Untersicht: '+e.hoch.join(' / ')+', bis an die Laufplatte (Rundung '+e.frei.toFixed(3)+')');
+const n0=e.n;await griff('b',[1,7.05]);e=await E();chk(e.n>n0&&Math.abs(e.s[1]-e.L)<.001,'am Griff bis ans Ende des Laufs: '+n0+' → '+e.n+' Schränke');
+// Christian 23.12.2026: «sollen bis zur Treppe gehen und bis zur Decke, die obersten Fächer allenfalls mit einer Blende»
+const BL=()=>ev(id=>{const e=CAD.findAny(id),st=CAD.findAny('S1'),c=CAD.stairCalc(st),lv=CAD.M.levels[0],ud=lv.h-CAD.FA-(lv.db||.28),X=CAD.SYMB.symXf(e),u=st.dir,sv=x=>{const q=X([x,0]);return(q[0]-st.a[0])*u[0]+(q[1]-st.a[1])*u[1]},K=CAD.reihe.koerper(e);
+ let m=0,n=0;for(const s of CAD.reihe.hoehen(e))for(let i=0;i<=8;i++){const x=s.x0+.003+(s.x1-s.x0-.006)*i/8,o=Math.max(...K.filter(k=>x>=k.x[0]-1e-9&&x<=k.x[1]+1e-9).map(k=>k.z[0]+(k.z[1]-k.z[0])*(x-k.x[0])/(k.x[1]-k.x[0]))),z=sv(x)>c.L?ud:Math.min(ud,CAD.stairUK(c,sv(x)));m=Math.max(m,Math.abs(o-z));n++}
+ return{luft:m,n,ud,bl:K.filter(k=>k.bl).length,hoch:Math.max(...CAD.reihe.hoehen(e).map(s=>s.zm))}},id);
+let b=await BL();chk(b.luft<.0125&&b.bl>=e.n,'abgestuft: Blende schliesst bis an die Treppe, keine Luft '+JSON.stringify(b));
+await griff('b',[1,8.9]);e=await E();b=await BL();chk(e.s[1]>e.L+1.2&&Math.abs(b.hoch-b.ud)<.011&&b.luft<.0125,'über den Lauf hinaus bis zur Wand: dort bis unter die Decke ('+b.hoch+' von '+b.ud.toFixed(2)+' m)');
+const wa=await ev(id=>{const e=CAD.findAny(id),L=CAD.reihe.wandEnde(e,'b');return L.x-e.w},id);chk(Math.abs(wa)<.03,'steht an der Wand, nicht darin ('+wa.toFixed(4)+')');
+await griff('b',[1,7.05]);e=await E();chk(Math.abs(e.s[1]-e.L)<.001,'zurück auf das Ende des Laufs');
 await griff('a',[1,2.4]);e=await E();chk(Math.min(...e.hoch)>=.35&&/auszug/.test(e.art)&&e.s[0]>.5,'tiefes Ende: Auszüge, ab 35 cm Schluss, Antritt frei ('+e.hoch.join('/')+')');
 await p.screenshot({path:'/tmp/193-treppe.png'});
 await ev(()=>{CAD.select('S1')});{const i=p.locator('#props [data-k="sw"]');await i.fill('120');await i.press('Tab');await W(200)}
 e=await E();const g=await ev(()=>{const O=CAD.STX.shape(CAD.findAny('S1')).outline;const x=CAD.wandfix.abst(O,CAD.M.levels[0].id,O.reduce((a,q)=>[a[0]+q[0]/O.length,a[1]+q[1]/O.length],[0,0])).find(x=>x.w===CAD.M.walls[3]);return x.g});
 chk(Math.abs(g-.02)<.001&&Math.abs(e.d-1.2)<1e-6&&Math.abs(e.quer-.6)<1e-6,'Treppe 1.20 m: Wandfuge bleibt 2 cm, Schränke gehen mit');
-const SN=await ev(id=>{CAD.M.secs=[{id:'A',a:R([1,9.5]),b:R([1,-.5])}];const v=CAD.viewMode;CAD.viewMode='schnitt';try{CAD.commit();const D=CAD.elevData();return D.cuts.filter(c=>c.reihe===id).map(c=>+(c.z1-CAD.M.levels[0].z).toFixed(3)).sort((a,b)=>a-b)}finally{CAD.viewMode=v;CAD.renderPlan()}},id);
+const SN=await ev(id=>{CAD.M.secs=[{id:'A',a:R([1,9.5]),b:R([1,-.5])}];const v=CAD.viewMode;CAD.viewMode='schnitt';try{CAD.commit();const D=CAD.elevData();return D.cuts.filter(c=>c.reihe===id&&Math.abs(c.z0-CAD.M.levels[0].z)<1e-6).map(c=>+(c.z1-CAD.M.levels[0].z).toFixed(3)).sort((a,b)=>a-b)}finally{CAD.viewMode=v;CAD.renderPlan()}},id);
 chk(JSON.stringify(SN)===JSON.stringify(e.hoch.slice().sort((a,b)=>a-b)),'Schnitt: jeder Schrank mit seiner Höhe '+SN.join('/'));
-await ev(id=>{CAD.findAny(id).ut.ob='schraeg';CAD.commit()},id);e=await E();chk(Math.abs(e.frei-.02)<1e-6,'Oberkante schräg: überall 2 cm unter der Laufplatte');
+await ev(id=>{CAD.findAny(id).ut.ob='schraeg';CAD.commit()},id);e=await E();chk(Math.abs(e.frei)<1e-4,'Oberkante schräg: Schränke stehen direkt unter der Laufplatte');
 // herausziehen: wieder normaler Schrank
 await ev(id=>{const e=CAD.findAny(id);e.p=R([4,6]);CAD.commit()},id);const f=await ev(id=>{const e=CAD.findAny(id);return[e.ut||null,CAD.SYMB.symSize(e)[1]]},id);chk(!f[0]&&f[1]===.6,'unter der Treppe herausgezogen: normaler Schrank, 60 tief');
 console.log('errs',errs);if(errs.length)process.exitCode=1;await zu()})().catch(e=>{console.log('FEHLER',e.message);process.exit(1)});
