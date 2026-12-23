@@ -92,13 +92,13 @@ document.addEventListener('pointerdown',e=>{if(Q&&!Q.box.contains(e.target))quic
 window.addEventListener('blur',()=>{});
 
 // Doppelklick: eigene Erkennung (der erste Klick wählt und zeichnet neu, der Browser meldet dann oft kein dblclick)
-let LAST={t:0,x:0,y:0,id:null};
+let LAST={t:-1e4,x:0,y:0,id:null};
 function openHit(e){if(!C.svg||!C.svg.contains(e.target))return null;if(C.viewMode!=='plan'||C.tool!=='sel')return null;let id=null;const p=C.evW(e);
  try{id=C.kontext&&C.kontext.hitAt?C.kontext.hitAt(e,p):C.hitId(e)}catch(_){}return id&&C.kindOf(id)==='open'?C.M.open.find(o=>o.id===id):null}
 document.addEventListener('pointerdown',e=>{if(e.button!==0||e.shiftKey||!C.svg||!C.svg.contains(e.target)){return}
  if(e.target.closest&&e.target.closest('[data-door],[data-tx]'))return;
- const now=Date.now(),o=openHit(e),dbl=o&&LAST.id===o.id&&now-LAST.t<450&&Math.hypot(e.clientX-LAST.x,e.clientY-LAST.y)<6;
- LAST={t:dbl?0:now,x:e.clientX,y:e.clientY,id:o?o.id:null};
+ const now=e.timeStamp/* Zeitpunkt des Klicks, nicht der Verarbeitung: sonst zählt das Neuzeichnen nach dem ersten Klick mit */,o=openHit(e),dbl=o&&LAST.id===o.id&&now-LAST.t<450&&Math.hypot(e.clientX-LAST.x,e.clientY-LAST.y)<6;
+ LAST={t:dbl?-1e4:now,x:e.clientX,y:e.clientY,id:o?o.id:null};
  PEND=dbl?{o,x:e.clientX,y:e.clientY}:null},true);
 // erst beim Loslassen öffnen: zweimal klicken und dann ziehen bleibt Verschieben
 let PEND=null;

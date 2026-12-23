@@ -18,8 +18,8 @@ for(const g of ['Erdgeschoss','Obergeschoss']){await p.locator('#pbtree').getByT
 ok(weg>=2,'Stempel weichen den Dachfenstern aus ('+weg+')');
 // zu kleiner Raum: Block bleibt beisammen, Schrift mit weissem Hof
 const kl=await p.evaluate(()=>{const r=CAD.M.rooms.find(r=>r.lv===CAD.M.cur&&r.name==='Bad'),alt=r.poly;CAD.scale=50;const x=Math.max(...alt.map(q=>q[0]))-.15,y=Math.min(...alt.map(q=>q[1]));r.poly=[[x,y],[x+.3,y],[x+.3,y+3],[x,y+3]];CAD.renderPlan();
- const g=CAD.svg.querySelector(`[data-tx="r:${r.id}:name"]`).closest('g'),x0=[...g.querySelectorAll('text')].map(t=>+t.getAttribute('x')),einzeln=g.querySelectorAll('[data-pzlab]').length;const hof=g.querySelectorAll('[data-mzhof]').length;r.poly=alt;CAD.renderPlan();return{einzeln,hof,n:x0.length}});
-ok(!kl.einzeln&&kl.n>8,'Zeilen des Stempels bleiben beisammen');ok(kl.hof>0,'zu kleiner Raum: weisser Hof an '+kl.hof+' Texten');
+ const g=CAD.svg.querySelector(`[data-tx="r:${r.id}:name"]`).closest('g'),x0=[...g.querySelectorAll('text')].map(t=>+t.getAttribute('x')),einzeln=g.querySelectorAll('[data-pzlab]').length;const hof=CAD.svg.querySelectorAll(`[data-fahner="${r.id}"]`).length;r.poly=alt;CAD.renderPlan();return{einzeln,hof,n:x0.length}});
+ok(!kl.einzeln&&kl.n>8,'Zeilen des Stempels bleiben beisammen');ok(kl.hof===1,'zu kleiner Raum: Stempel daneben mit Verbindungslinie');
 // Gesamtmass links und rechts wie oben und unten
 const ges=await p.evaluate(()=>{CAD.scale=50;CAD.renderPlan();const T=[...CAD.svg.querySelectorAll('[data-autodim] text')].map(t=>t.textContent);return[T.filter(t=>/^10\.33/.test(t)).length,T.filter(t=>/^8\.33/.test(t)).length]});ok(ges[0]===2&&ges[1]===2,'Gesamtmass auf allen vier Seiten '+ges);
 // PDF/SVG: gleiche Angaben bei jedem Zoom

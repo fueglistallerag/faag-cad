@@ -27,9 +27,9 @@ function nextIdx(i){if(!i)return'A';if(/^[A-Y]$/.test(i))return String.fromCharC
 const idxNeu=()=>nextIdx(FZ().length?FZ()[FZ().length-1].i:'');
 let OVL=false,INVP=false;
 
-// stabiler Text eines Bauteils (Schlüssel sortiert, _hilfsfelder weg)
+// stabiler Text eines Bauteils (Schlüssel sortiert, _hilfsfelder weg; Lage des Raumstempels stpl ist keine Änderung am Bau)
 function sj(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return'['+v.map(sj).join(',')+']';
- return'{'+Object.keys(v).filter(k=>k[0]!=='_'&&v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+sj(v[k])).join(',')+'}'}
+ return'{'+Object.keys(v).filter(k=>k[0]!=='_'&&k!=='stpl'&&v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+sj(v[k])).join(',')+'}'}
 // alle Bauteile mit ID: Listen des Modells (C.KINDS, auch Varianten), Kamine, Dach
 function allEls(){const M=C.M,o=new Map();
  for(const k of C.KINDS)for(const e of (M.store&&M.store[k])||M[k]||[])if(e&&e.id)o.set(e.id,{k,e});

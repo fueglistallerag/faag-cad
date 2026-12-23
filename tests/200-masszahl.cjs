@@ -19,12 +19,12 @@ const v=await p.evaluate(()=>{const NS='http://www.w3.org/2000/svg',s=document.c
  const T=(x,y,t,mz,g=0)=>`<g data-id="D9"><text transform="translate(${x},${y}) rotate(${g})" y="-3" text-anchor="middle" font-size="9" data-mz="${mz}">${t}</text></g>`;
  s.innerHTML='<line x1="100" y1="20" x2="100" y2="80" stroke="#111"/><line x1="20" y1="191" x2="380" y2="191" stroke="#111"/>'+T(100,60,'3.67',80)+T(300,60,'2.10',40)+T(200,197,'5.00',150)+T(100,260,'12',4)+'<line x1="60" y1="253" x2="140" y2="253" stroke="#111"/><line x1="60" y1="267" x2="140" y2="267" stroke="#111"/>'
   +'<g class="hgm"><circle cx="300" cy="55" r="8"/></g>';
- CAD.masszahl.ordnen(s);const r=[...s.querySelectorAll('text')].map(t=>[t.textContent,t.getAttribute('transform'),+t.getAttribute('y'),t.getAttribute('paint-order')]);const m=s.querySelector('.hgm').getAttribute('transform');s.remove();return{r,m}});
+ CAD.masszahl.ordnen(s);const r=[...s.querySelectorAll('text')].map(t=>[t.textContent,t.getAttribute('transform'),+t.getAttribute('y'),t.getAttribute('paint-order')]);const m=s.querySelector('.hgm').getAttribute('transform');const l=s.querySelectorAll('[data-fahne]').length;s.remove();return{r,m,l}});
 console.log(JSON.stringify(v));
 const x0=+v.r[0][1].match(/translate\(([-\d.]+)/)[1];ok(v.r[0][0]==='3.67'&&Math.abs(x0-100)>9&&Math.abs(x0-100)<25,'senkrechte Linie: Zahl rutscht daneben ('+x0+')');
 ok(/translate\(300,60\)/.test(v.r[1][1])&&v.r[1][2]===-3,'freie Zahl bleibt in der Mitte');
 ok(v.r[2][2]>0,'Linie der ganzen Länge nach: Zahl wechselt die Seite');
-ok(v.r[3][3]==='stroke','kein Platz: weisser Hof');
+ok(v.l===1&&v.r[3][3]!=='stroke','kein Platz im Feld: Zahl daneben mit Verbindungslinie (seit 23.12.2026, vorher weisser Hof)');
 ok(!!v.m,'Prüfmarke rückt neben die Zahl '+v.m);
 // ganz hineingezoomt: Zeichnen bleibt schnell (hing am 23.12.2026 bei 200 000 Bildpunkten je Meter)
 const zm=await p.evaluate(()=>{const o=[];for(const s of [2000,20000,200000]){CAD.pv.s=s;const a=performance.now();CAD.masszahl.ordnen(CAD.svg);CAD.renderPlan();CAD.masszahl.ordnen(CAD.svg);o.push(Math.round(performance.now()-a))}CAD.pv.s=70;CAD.renderPlan();return o});ok(zm.every(x=>x<2000),'Zoom bis 200 000: Zeichnen in '+zm.join(' / ')+' ms');
