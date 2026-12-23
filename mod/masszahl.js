@@ -74,6 +74,8 @@ function tuergroessen(R,D){for(const g of D){const m=(g.getAttribute('transform'
    for(const [s,v] of C2){const k=ko(s,v)+Math.hypot(s,v)/fs*.15;if(k<best.k-1e-6){best={k,s,v}}if(best.k<Math.hypot(s,v)/fs*.15)break}}
   if(best.s||best.v)g.setAttribute('transform',`translate(${(+m[1]+ux*best.s-uy*best.v).toFixed(2)},${(+m[2]+uy*best.s+ux*best.v).toFixed(2)}) rotate(${m[3]})`);
   const c=an(best.s,best.v);for(const k of [-.8,-.4,0,.4,.8])R.leg([c[0]-ux*hl-uy*k*hh,c[1]-uy*hl+ux*k*hh],[c[0]+ux*hl-uy*k*hh,c[1]+uy*hl+ux*k*hh],2,g)}}
+// Plätze neben dem Feld (Vielfache der Schriftgrösse: entlang, quer), nächster zuerst
+const NEBEN=[];for(let v=1;v<=8;v+=.75)for(let s=0;s<=4.5;s+=.75)for(const a of s?[s,-s]:[0])NEBEN.push([a,-v],[a,v]);NEBEN.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
 function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));if(!T.length&&!D.length)return;const R=hindernisse(svg,new Set([...T,...D]));tuergroessen(R,D);
  // Breite und Höhe einer Öffnung stehen am selben Punkt: gemeinsam schieben
  const P=[];for(const t of T){const z=lesen(t);if(!z)continue;const v=P[P.length-1];if(v&&Math.abs(v[0].x-z.x)<.01&&Math.abs(v[0].y-z.y)<.01&&v[0].t.parentNode===z.t.parentNode)v.push(z);else P.push([z])}
@@ -91,8 +93,9 @@ function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...
   const pruef=seite=>{for(let s=0;s<=frei&&best.k>0;s+=Math.max(2,z0.fs*.25))for(const v of s?[s,-s]:[0]){let k=0;for(const z of p)k+=kosten(R,z,v,seite?andere(z):z.dy);k+=k?s*.002+seite*.3:0;if(k<best.k-1e-6||!k){best={k,s:v,seite};if(!k)return}}};
   pruef(0);if(best.k>0&&p.length===1&&!hoehen.has(z0.t.parentNode))pruef(1);// steht in der Kette eine Höhe unter der Linie, bleibt die andere Seite ihr vorbehalten
   // Zahl breiter als ihr Feld und kein Platz: daneben, mit Verbindungslinie
-  if(best.k>=1&&frei<0&&F&&!z0.t.closest('[data-id]')||best.k>=1&&frei<0&&F&&z0.t.closest('g[data-id^="D"]')){let q=null;
-   for(let v=1;v<=9&&!q;v+=.5)for(const vz of [-1,1])for(let s=0;s<=5;s+=.5)for(const sv of s?[s,-s]:[0]){const a=sv*z0.fs,b=vz*v*z0.fs,dx=z0.ux*a-z0.uy*b,dy=z0.uy*a+z0.ux*b,l=Math.hypot(v,s);if(q&&l>=q.l)continue;if(p.some(z=>kosten(R,Object.assign({},z,{x:z.x+dx,y:z.y+dy}),0,z.dy)))continue;q={l,dx,dy}}
+  // (nur wenn die Schrift am Bildschirm nicht grösser ist als auf dem Papier: weit weg passt keine Zahl, dort bleibt der Hof)
+  if(best.k>=1&&frei<0&&F&&C.T(2.2)>=5.5&&(!z0.t.closest('[data-id]')||z0.t.closest('g[data-id^="D"]'))){let q=null;
+   for(const [s,v] of NEBEN){const a=s*z0.fs,b=v*z0.fs,dx=z0.ux*a-z0.uy*b,dy=z0.uy*a+z0.ux*b;if(!p.some(z=>kosten(R,Object.assign({},z,{x:z.x+dx,y:z.y+dy}),0,z.dy))){q={dx,dy};break}}
    if(q){setzen(p,q.dx,q.dy);for(const z of p){for(const k of ['stroke','stroke-width','stroke-linejoin','paint-order'])z.t.removeAttribute(k);fest(z)}continue}}
   for(const z of p){z.s=best.s;z.ny=best.seite?andere(z):z.dy;if(best.s||best.seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',best.s.toFixed(1))}
    if(best.k>0){z.t.setAttribute('data-mzhof','1');if(!z.t.hasAttribute('paint-order')){z.t.setAttribute('stroke','#fff');z.t.setAttribute('stroke-width',(z.fs*.3).toFixed(1));z.t.setAttribute('stroke-linejoin','round');z.t.setAttribute('paint-order','stroke')}}
