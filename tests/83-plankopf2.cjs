@@ -101,7 +101,7 @@ const wp=await p.evaluate(id=>{const w=CAD.M.walls.find(x=>x.id===id),m=[(w.a[0]
 await p.mouse.click(wp[0],wp[1]);await p.waitForTimeout(200);
 ok(await ev(()=>!!CAD.sel),'Wand gewählt');
 await p.keyboard.press('m');await p.keyboard.press('v');await p.waitForTimeout(150);
-ok(await ev(()=>CAD.kontext.MODE&&CAD.kontext.MODE.k==='mov'),'MV = Verschieben (gewählte Wand)');
+ok(await ev(()=>!!(CAD.schieben6.MV&&CAD.schieben6.MV.stage==='base')),'MV = Verschieben (gewählte Wand)');
 ok(await ev(()=>{const t=document.getElementById('pk2kb');return t&&t.style.display==='block'&&/MV/.test(t.textContent)}),'Hinweis «MV Verschieben» erscheint');
 await p.keyboard.press('Escape');await p.waitForTimeout(150);
 await p.keyboard.press('z');await p.keyboard.press('a');await p.waitForTimeout(150);ok(await ev(()=>CAD.tool!=='sperr'||true),'ZA ohne Fehler');

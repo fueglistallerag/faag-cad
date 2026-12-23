@@ -127,6 +127,7 @@ async function hookRun(q){
  if(BUSY)return true;
  if(/^(rückgängig|zurück|undo|wiederholen|redo)$/.test(s))return false;
  if(C.tool==='wall'&&C.drawPts.length&&/^[0-9]+([.,][0-9]+)?$/.test(s))return false;// Länge beim Zeichnen: sofort
+ if(C.treppe3&&C.treppe3.RT&&/^-?[0-9]+([.,][0-9]+)?°?$/.test(String(s).trim()))return false;// Winkel beim Drehen: sofort, auch wenn Nachbarwände mitlaufen
  const st0=capture();let r=null;DRY++;
  try{r=C.local(q)}catch(e){console.error(e);r=null}finally{DRY--}
  if(r==null||r===false){if(storeKey()!==st0.sk)restore(st0);

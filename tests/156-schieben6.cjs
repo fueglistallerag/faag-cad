@@ -94,6 +94,11 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
  await p.keyboard.press('Control+z');await W(300);
 
  ok(await modell()===m0,'ein Strg+Z holt die ganze Serie zurück');
+ // Wand zwischen Räumen 30 cm hoch: Nachbarwände laufen mit, kein Raum verschwindet (Fehler bis 23.12.2026: Räume zusammengelegt)
+ await ev(()=>CAD.select('W13'));await W(200);for(let i=0;i<3;i++)await p.keyboard.press('Shift+ArrowUp');await W(700);
+ r=await ev(()=>({r:CAD.M.rooms.filter(r=>r.lv==='OG').map(r=>r.name).sort().join(','),e:['W14','W15','W16'].map(id=>{const w=CAD.M.walls.find(x=>x.id===id);return Math.min(Math.abs(w.a[1]-4.9),Math.abs(w.b[1]-4.9))<1e-6}).join()}));
+ ok(r.r==='Bad,Elternzimmer,Gang,Zimmer 2,Zimmer 3'&&r.e==='true,true,true','W13 mit Pfeilen +30 cm: Anschlüsse und Räume bleiben '+JSON.stringify(r));
+ await p.keyboard.press('Control+z');await W(300);ok(await modell()===m0,'Strg+Z nach den Pfeilen: Ausgangslage');
 
  /* ---------- 5. Minileiste: Drehen-Knopf ---------- */
  await ev(()=>{CAD.M.walls.push({id:'W90',lv:'OG',a:[12,1],b:[12,3],type:'IW15'});CAD.commit()});await view(9,3,62);await W(200);
@@ -174,7 +179,8 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
  const ku=await setze('kueche',8,.55);ok(ku&&ku.s==='kueche','Küche gesetzt');
  await ev(()=>CAD.setTool('sel'));await W(150);
  const kp=async(x,y)=>S(...await ev(([id,x,y])=>{const e=CAD.findAny(id);return CAD.SYMB.symXf(e)([x,y])},[ku.id,x,y]));
- await p.mouse.click(...await kp(1.5,.45));await W(300);ok(await ev(id=>CAD.sel===id,ku.id),'Küche gewählt');
+ await p.mouse.click(...await kp(.3,.45));await W(300);ok(await ev(id=>CAD.sel===id,ku.id),'Küche gewählt');await W(400);
+ await p.mouse.click(...await kp(.3,.45));await W(300);ok(/Modul 1/.test(await ans()),'zweiter Klick wählt Modul 1 (mod/reihe: erst anklicken, dann in der Reihe ziehen)');
  const ms0=await ev(id=>CAD.moebel.modsOf(CAD.findAny(id)).slice(),ku.id);
  {const a=await kp(.3,.45),b=await kp(1.7,.45);await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(...b,{steps:8});await W(100);await p.mouse.up();await W(400)}
  const ms1=await ev(id=>CAD.moebel.modsOf(CAD.findAny(id)).slice(),ku.id);

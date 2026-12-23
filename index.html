@@ -1672,7 +1672,7 @@ function fit3(){flush3();const b=new THREE.Box3().setFromObject(model3);if(b.isE
 function size3(){const r=host.getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);renderer.domElement.style.width=r.width+'px';renderer.domElement.style.height=r.height+'px';cam.aspect=r.width/r.height;cam.updateProjectionMatrix();if(composer)composer.setSize(r.width,r.height)}
 // 3D nur neu zeichnen, wenn sich etwas ändert (Kamera, Modell, Sonne, Eingabe in den letzten 0.7 s), sonst einmal je Sekunde.
 // Vorher jedes Bild 60× pro Sekunde mit Schatten – auf dem Tablet unbrauchbar langsam (Christian 19.12.2026). C.wake3() erzwingt Bilder.
-const K3=new Float32Array(40);let N3=0,T3n=0,IN3=0,M3o=null,N3o=-1;
+const K3=new Float64Array(40);let N3=0,T3n=0,IN3=0,M3o=null,N3o=-1;
 for(const t of ['pointerdown','pointermove','pointerup','wheel','keydown','keyup','touchstart','touchmove','touchend','click','input','change','resize'])addEventListener(t,()=>{IN3=performance.now()},{capture:true,passive:true});
 const wake3=()=>{IN3=performance.now()};
 function need3(){cam.updateMatrixWorld();const e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements,v=[...e,...p,sun.position.x,sun.position.y,sun.position.z,sun.intensity,viz?1:0,scene.children.length,model3.children.length,secOn?1:0];let ch=false;

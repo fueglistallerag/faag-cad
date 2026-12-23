@@ -34,7 +34,9 @@ await p.screenshot({path:'/tmp/st104-3d.png'});
 await p.click('#vcmode [data-m="plan"]');await W(500);ok(await ev(()=>CAD.viewMode==='plan'&&document.querySelector('#vcube').dataset.on==='top'),'Knopf «Plan» → Grundriss');
 
 // 5. Schnitt: Doppelklick auf die Schnittlinie öffnet den Schnitt
-{const g=await p.locator('#svg [data-sec] line').first().boundingBox();await p.mouse.dblclick(g.x+g.width*.3,g.y+g.height/2);await W(500);
+{// Stelle auf der Schnittlinie, an der wirklich sie obenauf liegt (am Ende sitzt das Dreieck «Blickrichtung drehen»)
+ const g=await ev(()=>{const l=document.querySelector('#svg [data-sec] polyline').getBoundingClientRect(),y=l.top+l.height/2;for(let f=.1;f<.9;f+=.02){const x=l.left+l.width*f,e=document.elementFromPoint(x,y);if(e&&e.closest('#svg [data-sec]'))return[x,y]}return null});
+ ok(!!g,'Schnittlinie im Plan anklickbar');await p.mouse.dblclick(g[0],g[1]);await W(500);
  ok(await ev(()=>CAD.viewMode==='schnitt'),'Doppelklick auf Schnittlinie → Schnitt');ok(await p.isVisible('#vcube'),'Würfel auch im Schnitt');await klick('top')}
 
 // 6. Statusleiste: Geschoss

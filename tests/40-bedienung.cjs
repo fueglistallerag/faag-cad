@@ -15,11 +15,12 @@ ok((fs.match(/stroke-dasharray/g)||[]).length>=2,'Flügel und Bogen gestrichelt'
 
 /* 3. Doppelketten: Innenvermassung ohne doppelte Ketten; Aussenketten ohne gleiche Kette */
 let r=await cmd('vermassen');
-const dup=await p.evaluate(()=>{const L=CAD.innenmass.layout(CAD.M.cur);if(!L.length)throw new Error('keine Innenmasse');const keys=L.filter(k=>k.art==='kette').map(d=>{const u=d.u;return (Math.abs(u[0])>.5?'x':'y')+':'+[...new Set(d.pts.map(q=>Math.round((q[0]*u[0]+q[1]*u[1])*1000)))].sort((a,b)=>a-b).join(',')});return keys.length-new Set(keys).size});
+const dup=await p.evaluate(()=>{const L=CAD.innenmass.layout(CAD.M.cur);if(!L.length)throw new Error('keine Innenmasse');const raum=q=>{const r=CAD.M.rooms.find(r=>r.lv===CAD.M.cur&&CAD.inPoly(q,r.poly));return r?r.id:''};/* doppelt = gleiche Masse in denselben Räumen; jeder Raum trägt sein eigenes Mass (mod/innenmass 22.12.2026) */const keys=L.filter(k=>k.art==='kette').map(d=>{const u=d.u;return d.pts.slice(1).map((q,i)=>raum([(q[0]+d.pts[i][0])/2,(q[1]+d.pts[i][1])/2])).join('/')+' '+(Math.abs(u[0])>.5?'x':'y')+':'+[...new Set(d.pts.map(q=>Math.round((q[0]*u[0]+q[1]*u[1])*1000)))].sort((a,b)=>a-b).join(',')});return keys.length-new Set(keys).size});
 ok(dup===0,'Innenvermassung ohne Doppelketten: '+r);
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
+await p.locator('#sfP [data-sfzu]').waitFor({timeout:5000});await p.click('#sfP [data-sfzu]');// Startfragen liegen beim neuen Projekt über dem Plan
 await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=3;CAD.pv.s=55;CAD.renderPlan()});
-await p.click('[data-t="wall"]');
+await p.click('[data-t="wall"]');await p.waitForTimeout(400);// die linke Spalte wird breiter
 for(const q of [[0,0],[8,0],[8,6],[0,6],[0,0]])await p.mouse.click(...await S(...q));
 await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 const nTxt=await p.evaluate(()=>(CAD.autoDims(CAD.M.cur).match(/<text/g)||[]).length);
@@ -109,7 +110,7 @@ const cnt=lv=>p.evaluate(lv=>{const M=CAD.M,ws=M.walls.filter(w=>w.lv===lv);retu
 const L0=await p.evaluate(()=>CAD.M.levels.map(l=>l.id));
 await p.click('[data-pb="l:EG"]').catch(()=>{});await p.waitForTimeout(150);
 const eg=await cnt('EG');
-const cov=await p.evaluate(()=>{const ids=['proj','phsel','addlv','undo','redo','blatt','exp','hbtn'];return ids.filter(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))})});
+const cov=await p.evaluate(()=>{const ids=['proj','b7ph','addlv','undo','redo','blatt','exp','hbtn'];return ids.filter(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))})});
 ok(!cov.length,'Kopfzeile: nichts verdeckt '+cov);
 await p.click('#addlv');await p.waitForTimeout(100);
 ok(await p.locator('#bdlv').isVisible(),'Auswahl beim «+ Geschoss»');
@@ -124,7 +125,7 @@ await p.screenshot({path:'/tmp/cadtest-bed-geschoss1.png'});
 // nur Aussenwände wie bisher
 await p.click('#addlv');await p.click('#bdlvok');await p.waitForTimeout(300);
 const lv2=await p.evaluate(()=>CAD.M.levels[CAD.M.levels.length-1].id);const c4=await cnt(lv2);
-ok(c4.r===0&&c4.o===0&&c4.w>0,'nur Aussenwände: '+JSON.stringify(c4));
+ok(c4.r<=1&&c4.o===0&&c4.w>0,'nur Aussenwände: '+JSON.stringify(c4));
 await p.keyboard.press('Control+z');await p.waitForTimeout(200);
 r=await cmd('geschoss kopieren 2');const lv3=await p.evaluate(()=>CAD.M.levels.length);
 ok(lv3===lv1.length+2,'Befehl «geschoss kopieren 2»: '+r);

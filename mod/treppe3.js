@@ -111,7 +111,7 @@ function rtSnap(p,ids,face){const tol=px(12);let best=null,bd=tol;
   if(bf)return{p:sub(p,mul(bf.F.n,fDist(bf.F,p))),k:'Wandkante',F:bf.F}}
  return{p:s?s.p:p,k:''}}
 function rtStart(ids,o){if(!K()||!K().snapOf){C.say('Drehen nicht verfügbar.');return}ids=K().expand?K().expand(ids):ids;if(!ids.length){C.say('Nichts zum Drehen gewählt.');return}
- if(C.tool!=='sel')C.setTool('sel');AL=null;RT={ids,S:K().snapOf(ids),step:1,c:null,r:null,an:0,cur:null};
+ if(C.tool!=='sel')C.setTool('sel');AL=null;RT={ids,S:K().snapOf(ids),A:C.fang2?C.fang2.anschluesse(ids):null,step:1,c:null,r:null,an:0,cur:null};
  // Symbol «Drehen» (Christian 22.12.2026 «ich will das selber drehen können»): Drehpunkt = Mitte, die Auswahl dreht sofort mit der Maus;
  // Klick auf den Drehpunkt setzt ihn neu (Ecken fangen), Klick sonst setzt die Drehung
  if(o&&o.auto){const c=centerOf(ids);if(c){RT.c=c;RT.step=3;RT.auto=1;C.say('Drehen: Maus bewegen – rastet bei 45°/90° und parallel zu Wänden und Parzellengrenze (Alt = frei). Klick setzt, Winkel tippen + Enter. Drehpunkt anklicken = neu setzen. Esc bricht ab.');C.renderPlan();return}}
@@ -148,8 +148,10 @@ function autoSnap(m,an,free){if(free)return{an:Math.round(an*10)/10,k:''};if(!m.
  let best=null,bd=2.5;for(let k=-8;k<=8;k++){const v=k*45;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,v%90?'45°':'90°']}}
  for(const [f,k] of m.fang)for(let j=-2;j<=2;j++){const v=f+j*90;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,k]}}
  return best?{an:Math.round(best[0]*100)/100,k:best[1]}:{an:Math.round(an*2)/2,k:''}}
-function rtDone(){const m=RT;RT=null;if(!m)return;C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
- C.say('Um '+fmA(m.an)+' gedreht.')}
+function rtDone(){const m=RT;RT=null;if(!m)return;
+ const zu=m.an&&m.A&&C.fang2?C.fang2.schliessen(m.A):0;// gedrehte Wände schliessen wieder an ihre Nachbarn (wie Enter im Winkelfeld, mod/fang2)
+ C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
+ C.say('Um '+fmA(m.an)+' gedreht.'+(zu?' Anschlüsse wieder geschlossen ('+zu+').':''))}
 function rtCancel(){const m=RT||AL;RT=null;AL=null;if(!m)return;K().restore(m.S);C.joints();C.refresh();C.say('Drehen abgebrochen.')}
 // Hauptrichtung eines Elements (Grad)
 function mainDir(id){const e=C.findAny(id),k=C.kindOf(id);if(!e)return null;

@@ -71,9 +71,9 @@ C.gelP=tp;
 function terrain(q){try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g)for(const k of ['neu','gew','urs'])if(g.tp[k]&&g.tp[k].length){const h=C.GEL.hAt(k,q);if(h!=null&&isFinite(h))return h-g.ref}}catch(e){}
  const v=C.M.pruef&&+C.M.pruef.ter;if(v||v===0&&C.M.pruef.ter!=='')return isFinite(v)?v:0;return 0}
 function zBelow(A,t,q){const k=A.at(q);if(k>=0){for(const t2 of A.terr)if(t2!==t&&t2.li<t.li&&t2.set[k])return t2.ok;for(let j=t.li-1;j>=0;j--)if(A.IN[j][k]){const l=C.M.levels[j];return l.z+l.h}}return terrain(q)}
-function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li];
+function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li],LO=A.IN[t.li+1];// LO: steht knapp dahinter schon die Fassade darüber, ist der Streifen kein begehbarer Rand
  for(const P of loops){const n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a));if(L<.15)continue;const u=mul(sub(b,a),1/L),nO=[u[1],-u[0]];
-   const N=Math.max(2,Math.round(L/.1)),fr=[];for(let k=0;k<N;k++){const s=(k+.5)*L/N,q=add(add(a,mul(u,s)),mul(nO,.08)),kk=A.at(q);fr.push(kk<0||!L0[kk])}
+   const N=Math.max(2,Math.round(L/.1)),fr=[];for(let k=0;k<N;k++){const s=(k+.5)*L/N,q=add(add(a,mul(u,s)),mul(nO,.08)),kk=A.at(q),ki=LO?A.at(add(q,mul(nO,-.23))):-1;fr.push((kk<0||!L0[kk])&&!(ki>=0&&LO[ki]))}
    let s0=-1;for(let k=0;k<=N;k++){if(k<N&&fr[k]){if(s0<0)s0=k;continue}if(s0>=0){const sa=s0*L/N,sb=k*L/N;if(sb-sa>.2){const ea=add(a,mul(u,sa<.11?0:sa)),eb=add(a,mul(u,sb>L-.11?L:sb)),m=mul(add(ea,eb),.5);
        const zb=zBelow(A,t,add(m,mul(nO,.6)));out.push({a:ea,b:eb,u,n:nO,L:len(sub(eb,ea)),hA:t.ok-zb,t})}s0=-1}}}}
  return out}
