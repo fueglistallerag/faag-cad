@@ -396,7 +396,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
   for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
   const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
  for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
-  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAU(lv)){X.push([u,z-t/2]);z-=t}const FL=C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]];for(const [,t] of FL){if(!(t>1e-4))continue;X.push([u,z-t/2]);z-=t}if(mid>0&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
+  const lv=c.lv,u0=(c.iv[0]+c.iv[1])/2-.2,u=C.lift?C.lift.neben(D,lv,u0,c.iv):u0/* mod:lift nicht in den Liftschacht zeigen */,X=[];let z=lv.z;for(const [,t] of FAU(lv)){X.push([u,z-t/2]);z-=t}const FL=C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]];for(const [,t] of FL){if(!(t>1e-4))continue;X.push([u,z-t/2]);z-=t}if(mid>0&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
   o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05],C.aufKz&&C.aufKz('B:'+L.join('|')))}
  // Dach
  const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],cs=Math.cos(RG.a);

@@ -1,0 +1,81 @@
+// mod:lift – Lift mit den Massen der Hersteller (Christian 23.12.2026: «Liftmasse von Otis, such noch Schindler und AS Aufzug, Kone und Thyssen Krupp»).
+// 1. Hersteller und Modell wählen: Schacht, Kabine, Türe, Grube und Schachtkopf kommen aus der Tabelle, jedes Mass bleibt eintippbar.
+//    Quellen und Anmerkungen: Projektordner cad/hersteller/lift/liftmasse.md. Was ein Hersteller nicht veröffentlicht, bleibt offen (nie schätzen).
+// 2. Zugang einseitig oder gegenüber (andere Schachttiefe), Schachtkopf normal oder reduziert.
+// 3. Schnitt: Grube mit Wänden und Boden aus Beton, Bodenplatte und Bodenaufbau ausgespart, nötiger Schachtkopf gestrichelt.
+// 4. Prüfung: Schacht, Grube oder Schachtkopf kleiner als das Modell verlangt, Schachtkopf höher als das oberste Geschoss, Geschoss unter der Grube.
+// Felder am Lift: lm Modell, zw zwei Zugänge, tb Türbreite, gr Grube, sk Schachtkopf, rk Schachtkopf reduziert (alles in m, fehlt = offen).
+const C=window.CAD,H=C.HOOKS,Z=C.SYMB,A=C.aussen;
+const fm=v=>(Math.round(v*100)/100).toFixed(2),f3=v=>{const t=Math.round(v*1000);return(t/1000).toFixed(t%10?3:2)},r5=v=>Math.round(v*1e5)/1e5,EPS=.0015;
+// kg, Personen, Kabine b×t, Türe, Schacht b × Tiefe ein Zugang/zwei Zugänge, Grube, Schachtkopf, reduziert
+const M=(h,n,kg,pers,kb,kt,tb,w,d,d2,gr,sk,red,x)=>Object.assign({h,n,kg,pers,kb,kt,tb,w,d,d2,gr,sk,red},x);
+const OT={hin:'Die Schachttüre steht bei Otis auf der Etage: 15 cm vor dem Schacht zusätzlich freihalten.'},KO={hin:'Liegt ein begehbarer Raum unter dem Schacht, braucht die Grube 1.40 m.'},SC={hin:'Reduzierter Schachtkopf nur mit Kabinenhöhe 2.00 m.'},TK={hin:'Tiefe mit der Schachttüre in der Nische der Schachtwand. Ganz im Schacht braucht es mehr Tiefe.'};
+const MOD={
+ kone480:M('KONE','MonoSpace 100 DX',480,6,1,1.3,.8,1.5,1.64,1.83,1.1,3.4,2.5,KO),
+ kone630:M('KONE','MonoSpace 100 DX',630,8,1.1,1.4,.9,1.6,1.74,1.93,1.1,3.4,2.5,KO),
+ kone1000:M('KONE','MonoSpace 100 DX',1000,13,1.1,2.1,.9,1.6,2.44,2.63,1.1,3.4,2.5,KO),
+ schindler480:M('Schindler','3000',480,6,1,1.3,.8,1.45,1.65,1.85,1.1,3.4,2.9),
+ schindler630:M('Schindler','3000',630,8,1.1,1.4,.9,1.6,1.75,1.95,1.1,3.4,2.42,SC),
+ schindler1000:M('Schindler','3000',1000,13,1.1,2.1,.9,1.65,2.45,2.65,1.1,3.4,2.42,SC),
+ otisg630:M('Otis','Gen2 Life',630,8,1.1,1.4,.9,1.6,1.655,1.77,.93,3.32,2.51,OT),
+ otisg1020:M('Otis','Gen2 Life',1020,13,1.1,2.1,.9,1.6,2.355,2.47,.93,3.32,2.51,OT),
+ otis360:M('Otis','Gen360',630,8,1.1,1.4,.9,1.6,1.655,1.77,.35,2.5,0,OT),
+ tk450:M('TK Elevator','EOX',450,6,1,1.25,.8,1.5,1.53,1.68,1,3.38,0,TK),
+ tk630:M('TK Elevator','EOX',630,8,1.1,1.4,.9,1.6,1.68,1.83,1,3.38,2.5,TK),
+ tk1000:M('TK Elevator','EOX',1000,13,1.1,2.1,.9,1.6,2.38,2.53,1,3.38,0,TK),
+ asmagic:{h:'AS Aufzüge',n:'SwissLift Magic',sk:2.4,hin:'AS Aufzüge veröffentlicht nur den Schachtkopf (ab 2.40 m). Schacht, Kabine und Grube auf plan.lift.ch holen und hier eintippen.'}};
+const mod=e=>MOD[e.lm],lang=m=>m.h+' '+m.n+(m.kg?` ${m.kg} kg`:''),tief=(m,e)=>e.zw?m.d2:m.d,kopf=(m,e)=>e.rk&&m.red?m.red:m.sk;
+const lifte=()=>(C.M.symb||[]).filter(e=>e.s==='lift'&&e.p&&!e.ab&&!e.weg);
+// Türkante bleibt beim Wechsel am Ort, der Schacht wächst nach hinten
+function gleich(e,f){const vorn=()=>{const [w,d]=Z.symSize(e);return Z.symXf(e)([w/2,d])},a=vorn();f();const b=vorn();e.p=[r5(e.p[0]+a[0]-b[0]),r5(e.p[1]+a[1]-b[1])]}
+function setze(e,k){const m=MOD[k];gleich(e,()=>{if(!m){for(const q of ['lm','gr','sk','rk','tb'])delete e[q];return}
+ e.lm=k;delete e.rk;e.sk=m.sk;if(!m.kg){delete e.gr;delete e.tb;return}Object.assign(e,{kb:m.kb,kt:m.kt,tb:m.tb,w:m.w,d:tief(m,e),gr:m.gr})})}
+
+/* ================= Eigenschaften ================= */
+const wahl=(t,k,o)=>`<div class="row"><label>${t}</label><select data-lift="${k}">${o}</select></div>`,op=(v,t,s)=>`<option value="${v}"${s?' selected':''}>${C.esc(t)}</option>`;
+const zahl=(t,k,v)=>`<div class="row"><label>${t} cm</label><input data-lift="${k}" value="${v==null?'':Math.round(v*1000)/10}" placeholder="offen" inputmode="decimal"></div>`;
+H.propsAdd.push((el,id)=>{if(!el||!id||el.s!=='lift')return'';const m=mod(el),G=new Map();for(const [k,x] of Object.entries(MOD))G.set(x.h,(G.get(x.h)||'')+op(k,x.kg?`${x.h} ${x.kg} kg, ${x.pers} Pers., ${fm(x.kb)}×${fm(x.kt)}, ${x.n}`:x.h+' '+x.n,k===el.lm));
+ return'<div data-liftbox>'+wahl('Hersteller','lm',op('','offen',!m)+[...G].map(([h,o])=>`<optgroup label="${h}">${o}</optgroup>`).join(''))+wahl('Zugang','zw',op('','einseitig',!el.zw)+op('1','gegenüber',el.zw))+(m&&m.red?wahl('Schachtkopf','rk',op('','normal '+fm(m.sk)+' m',!el.rk)+op('1','reduziert '+fm(m.red)+' m',el.rk)):'')
+  +zahl('Schachtgrube','gr',el.gr)+zahl('Schachtkopf','sk',el.sk)+(m?`<p class="sub">${m.kg?C.esc(lang(m))+`, ${m.pers} Personen, Türe ${fm(m.tb)} m: Schacht ${f3(m.w)} × ${f3(tief(m,el))} m. `:''}${C.esc(m.hin||'')}</p>`:'')+'</div>'});
+document.addEventListener('change',ev=>{const t=ev.target,k=t.dataset&&t.dataset.lift;if(!k||!t.closest('#props'))return;const e=C.sel&&C.findAny(C.sel);if(!e||e.s!=='lift')return;const m=mod(e);
+ if(k==='lm')setze(e,t.value);
+ else if(k==='zw')gleich(e,()=>{const vor=m&&m.kg?tief(m,e):0;if(t.value)e.zw=1;else delete e.zw;if(vor&&Math.abs(Z.symSize(e)[1]-vor)<EPS)e.d=tief(m,e)});
+ else if(k==='rk'){if(t.value)e.rk=1;else delete e.rk;e.sk=kopf(m,e)}
+ else if(!t.value.trim())delete e[k];
+ else{let v=parseFloat(t.value.replace(',','.'));v=v<10?v:v/100;const [a,b]=k==='gr'?[.1,3]:[2,6];if(!(v>=a&&v<=b)){C.say(`Zwischen ${a*100} und ${b*100} cm.`);C.renderProps();return}e[k]=r5(v)}
+ C.commit();C.renderProps();if(k==='lm'&&mod(e))C.say(lang(mod(e))+' eingesetzt.')});
+
+/* ================= Schnitt ================= */
+const TG=.25;// Wände und Boden der Grube: 25 cm wie die Bodenplatte des Büros
+const halb=(P,f)=>{const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],a=f(p),b=f(q);if(a>=0)o.push(p);if((a>=0)!==(b>=0)){const t=a/(a-b);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}return o};
+const flaeche=P=>Math.abs(P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2);
+// Rechteck a…b × z0…z1 aus allen geschnittenen Teilen stanzen
+function stanze(cuts,a,b,z0,z1,wer){for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!wer(c)||!(c.u0<b-1e-4&&c.u1>a+1e-4&&c.z0<z1-1e-4&&c.z1>z0+1e-4))continue;const neu=[];
+ if(c.poly){const mi=halb(halb(c.poly,p=>p[0]-a),p=>b-p[0]);for(const P of [halb(c.poly,p=>a-p[0]),halb(c.poly,p=>p[0]-b),halb(mi,p=>z0-p[1]),halb(mi,p=>p[1]-z1)])if(P.length>2&&flaeche(P)>1e-4){const u=P.map(q=>q[0]),z=P.map(q=>q[1]);neu.push({...c,poly:P,u0:Math.min(...u),u1:Math.max(...u),z0:Math.min(...z),z1:Math.max(...z)})}}
+ else{const A0=Math.max(a,c.u0),B0=Math.min(b,c.u1);for(const [u0,u1,p,q] of [[c.u0,a,c.z0,c.z1],[b,c.u1,c.z0,c.z1],[A0,B0,c.z0,z0],[A0,B0,z1,c.z1]])if(u1-u0>1e-4&&q-p>1e-4)neu.push({...c,u0,u1,z0:p,z1:q})}
+ cuts.splice(i,1,...neu)}}
+function lage(e,E){const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],D=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1],X=Z.symXf(e),[w,d]=Z.symSize(e);
+ const iv=t=>{const P=[[-t,-t],[w+t,-t],[w+t,d+t],[-t,d+t]].map(X),u=[];P.forEach((p,i)=>{const q=P[(i+1)%4],a=D(p),b=D(q);if((a<=0)!==(b<=0)){const s=a/(a-b);u.push(U([p[0]+(q[0]-p[0])*s,p[1]+(q[1]-p[1])*s]))}});return u.length>1?[Math.min(...u),Math.max(...u)]:null};return{innen:iv(0),aussen:iv(TG)}}
+const platte=i=>i?(+C.M.levels[i-1].db||.28):(C.M.bp&&+C.M.bp.d)||.25;
+H.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut)return;for(const e of lifte()){if(!(e.gr>0))continue;const {innen:n,aussen:s}=lage(e,E);if(!n||!s)continue;
+ const i=A.spanne(e)[0],z=C.M.levels[i].z,zb=z-e.gr,zp=z-C.FA-platte(i);
+ stanze(D.cuts,n[0],n[1],zb,z,()=>true);stanze(D.cuts,s[0],s[1],zb-TG,zp,c=>c.mat!=='beton');
+ const be=(u0,u1,z0,z1)=>{if(z1-z0>1e-4)D.cuts.push({u0,u1,z0,z1,mat:'beton',fz:e.id,us:1})};be(s[0],s[1],zb-TG,zb);be(s[0],n[0],zb,zp);be(n[1],s[1],zb,zp);
+ D.liftUnten=Math.min(D.liftUnten??0,zb-TG);D.items.push({t:'p',fz:e.id,liftgrube:1,d:.01,lw:.13,fill:'#fff',u0:n[0],u1:n[1],pts:[[n[0],zb],[n[1],zb],[n[1],z],[n[0],z]]})}});
+// nötiger Schachtkopf gestrichelt, beide Masse angeschrieben
+H.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E.cut)return'';let o='';for(const e of lifte()){const n=lage(e,E).innen;if(!n)continue;const [a,b]=A.spanne(e),V=C.M.levels,f=Math.max(6,C.T(1.6)),m=(n[0]+n[1])/2;
+ const txt=(s,z,dy)=>{const q=C.W2S([m,z]);return`<text x="${q[0].toFixed(1)}" y="${(q[1]+dy).toFixed(1)}" font-size="${f.toFixed(1)}" font-family="${C.FONT}" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="${(f*.2).toFixed(1)}" paint-order="stroke">${s}</text>`};
+ o+=`<g data-liftsch="${e.id}" pointer-events="none">`;
+ if(e.sk>0){const z=V[b].z+e.sk,p=C.W2S([n[0],z]),q=C.W2S([n[1],z]);o+=`<line data-liftkopf="1" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#111" stroke-width="${C.lw(.18)}" stroke-dasharray="${C.T(1.5).toFixed(1)} ${C.T(.8).toFixed(1)}"/>`+txt('Schachtkopf '+fm(e.sk),z,-f*.5)}
+ if(e.gr>0)o+=txt('Grube '+fm(e.gr),V[a].z-e.gr,-f*.5);o+='</g>'}return o});
+
+/* ================= Prüfung ================= */
+H.checks.push(()=>{const o=[],V=C.M.levels;for(const e of lifte()){const m=mod(e),[a,b]=A.spanne(e),[w,d]=Z.symSize(e),q=m&&`Masse ${m.h}`;
+ if(m&&m.kg){const t=tief(m,e);if(w<m.w-EPS||d<t-EPS)o.push(['f',`Lift ${lang(m)}: Schacht ${f3(w)} × ${f3(d)} m ist zu klein, nötig sind ${f3(m.w)} × ${f3(t)} m.`,e.id,q]);
+  if(e.gr>0&&e.gr<m.gr-EPS)o.push(['f',`Lift ${lang(m)}: Schachtgrube ${fm(e.gr)} m, nötig sind ${fm(m.gr)} m.`,e.id,q])}
+ if(m&&e.sk>0&&e.sk<(m.red||m.sk)-EPS)o.push(['f',`Lift ${lang(m)}: Schachtkopf ${fm(e.sk)} m, nötig sind ${fm(m.red||m.sk)} m.`,e.id,q]);
+ if(e.sk>0){const l=V[b],lichte=l.h-C.FA-(+l.db||.28);if(e.sk>lichte+EPS)o.push(['w',`Lift: Schachtkopf ${fm(e.sk)} m, im Geschoss ${l.name} sind bis zur Decke ${fm(lichte)} m vorhanden. ${b<V.length-1?'Der Schacht ragt ins Geschoss darüber.':'Es braucht einen Dachaufbau oder einen reduzierten Schachtkopf.'}`,e.id,q||''])}
+ if(e.gr>0&&a>0)o.push(['w',`Lift: Die Schachtgrube ragt ins Geschoss ${V[a-1].name}. Lift bis ins unterste Geschoss führen oder den Raum darunter mit dem Hersteller klären.`,e.id,q||''])}return o});
+// Beschriftung des Bodenaufbaus neben den Schacht rücken (mod/details.js)
+function neben(D,lv,u,iv){const k=C.M.levels.indexOf(lv);for(const e of lifte()){const [a,b]=A.spanne(e),n=k>=a&&k<=b&&lage(e,D.E).innen;if(n&&u>n[0]-.3&&u<n[1]+.1)return n[0]-iv[0]>iv[1]-n[1]?Math.max(iv[0]+.1,n[0]-2):Math.min(iv[1]-.1,n[1]+.4)}return u}
+C.lift={MOD,setze,neben};

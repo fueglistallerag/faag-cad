@@ -6,6 +6,7 @@
 // 3. Alles im Freien steht auf dem Terrain, unabhängig vom Geschoss; auf dem Gebäude (Terrasse) auf dem Boden des Geschosses.
 //    Hecke und Zaun folgen dem Gelände, Mauern haben eine waagrechte Krone: Höhe ab tiefstem Terrain. Fundamente zeichnet das CAD nicht.
 // 4. Lift: Schacht (Lichtmass) mit Kabine 1.10 × 1.40 (SIA 500), erscheint in allen Geschossen von/bis und spart die Decken dazwischen aus.
+//    Hersteller, Grube und Schachtkopf: mod/lift.js.
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB,SYM=Z.SYM,THREE=C.THREE;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]);
 const DEG=Math.PI/180,r5=v=>Math.round(v*1e5)/1e5,fm=v=>(Math.round(v*100)/100).toFixed(2);
@@ -70,12 +71,12 @@ const AU={
   ko:(w,d,h,t)=>{const s=.12,z=t(w/2,d/2)+h,e=s/2;return[...pfosten([[e,e],[w-e,e],[e,d-e],[w-e,d-e]],s,z-.32,HO,t),Q(0,0,w,s,z-.32,z-.14,HO,{m:'holz'}),Q(0,d-s,w,d,z-.32,z-.14,HO,{m:'holz'}),...[0,...teile(w-.08,.6).map(q=>q[1])].map(x=>Q(x,0,x+.08,d,z-.14,z,HO,{m:'holz'}))]}},
  carport:{n:'Carport',kw:'auto garage unterstand parkplatz dach',w:3,d:5.5,vd:1,fl:1,bau:1,dachS:1,h:[2.6,2.1,4],dr:(w,d)=>dachZ(w,d,'Carport'),ko:(w,d,h,t)=>dach(w,d,h,t,{})},
  velounterstand:{n:'Velounterstand',kw:'velo fahrrad unterstand dach',w:4,d:2.2,vd:1,fl:1,bau:1,dachS:1,h:[2.4,2,3.5],dr:(w,d)=>dachZ(w,d,'Velounterstand',1),ko:(w,d,h,t)=>dach(w,d,h,t,{wand:1}),info:'Die Veloplätze zählt der Veloabstellplatz: diesen zusätzlich darunter setzen.'},
- lift:{g:'Haustechnik',g2:[],n:'Lift, Kabine 1.10×1.40',kw:'aufzug lift schacht hindernisfrei',w:1.6,d:1.75,vw:1,vd:1,innen:1,mirr:1,dr:liftZ,ko:(w,d,h,t,n,e)=>{const [x,y,b,l]=kabine(w,d,e),z=t(0,0);return[Q(x,y,x+b,y+l,z,z+.08,ME),Q(x,y,x+.03,y+l,z+.08,z+2.2,HG),Q(x+b-.03,y,x+b,y+l,z+.08,z+2.2,HG),Q(x+.03,y,x+b-.03,y+.03,z+.08,z+2.2,HG),Q(x,y,x+b,y+l,z+2.2,z+2.28,ME)]},
-  info:'Schacht = Lichtmass, mit dem Lifthersteller abklären. Schachtwände, Grube und Schachtkopf sind nicht enthalten.'}
+ lift:{g:'Haustechnik',g2:[],n:'Lift, Kabine 1.10×1.40',kw:'aufzug lift schacht hindernisfrei',w:1.6,d:1.75,vw:1,vd:1,innen:1,mirr:1,dr:liftZ,ko:(w,d,h,t,n,e)=>{const [x,y,b,l]=kabine(w,d,e),z=t(0,0);return[Q(x,y,x+b,y+l,z,z+.08,ME),Q(x,y,x+.03,y+l,z+.08,z+2.2,HG),Q(x+b-.03,y,x+b,y+l,z+.08,z+2.2,HG),...(e&&e.zw?[]:[Q(x+.03,y,x+b-.03,y+.03,z+.08,z+2.2,HG)]),Q(x,y,x+b,y+l,z+2.2,z+2.28,ME)]},
+  info:'Schacht = Lichtmass. Schachtwände mit dem Wandwerkzeug zeichnen.'}
 };
 // Kabine im Schacht: Türseite vorne, seitlich Platz für das Gegengewicht
-function kabine(w,d,e){const b=+(e&&e.kb)||1.1,l=+(e&&e.kt)||1.4;return[Math.max(.02,w-b-.1),Math.max(.02,d-l-.12),b,l]}
-function liftZ(w,d,n,e){const [x,y,b,l]=kabine(w,d,e),t=Math.min(.9,b-.1),m=x+b/2,o=[R(0,0,w,d,0),R(x,y,b,l,0),L([[x,y],[x+b,y+l]],0,1),L([[x+b,y],[x,y+l]],0,1),L([[m-t/2,d-.06],[m+t/2,d-.06]],0,0),L([[m-t/2,d],[m+t/2,d]],0,1)];
+function kabine(w,d,e){const b=+(e&&e.kb)||1.1,l=+(e&&e.kt)||1.4;return[Math.max(.02,w-b-.1),Math.max(.02,e&&e.zw?(d-l)/2:d-l-.12),b,l]}
+function liftZ(w,d,n,e){const [x,y,b,l]=kabine(w,d,e),t=e&&e.tb||Math.min(.9,b-.1),m=x+b/2,o=[R(0,0,w,d,0),R(x,y,b,l,0),L([[x,y],[x+b,y+l]],0,1),L([[x+b,y],[x,y+l]],0,1),L([[m-t/2,d-.06],[m+t/2,d-.06]],0,0),L([[m-t/2,d],[m+t/2,d]],0,1)];if(e&&e.zw)o.push(L([[m-t/2,.06],[m+t/2,.06]],0,0),L([[m-t/2,0],[m+t/2,0]],0,1));
  if(x>.3)o.push(R(.08,y+l/2-.45,.14,.9,1));return o}
 const au=e=>e&&AU[e.s],HV=e=>{const a=au(e);return a&&a.h?+e.h||a.h[0]:0},NN=e=>{const a=AU[e.s];return a.nn?Math.max(1,Math.round(+e.n||a.nn[1])):0};
 const alle=()=>(C.M.symb||[]).filter(e=>au(e)&&e.p&&!e.weg);
