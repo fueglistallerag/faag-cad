@@ -21,4 +21,4 @@ rot=""
 for t in $L; do lauf "$t"
  case "$r" in "errs []"|Zeitgrenze*) ;; *) if printf '%s\n' "$out" | grep -q "has been closed\|Target crashed\|Page crashed"; then echo "$t: Browser abgestürzt, neuer Versuch"; printf '%s\n' "$out" | grep -m3 "closed\|crash" | sed 's/^/    /'; lauf "$t"; fi;; esac
  echo "$t: $r ($sek s)"; case "$r" in "errs []") ;; *) rc=1; rot="$rot $t"; printf '%s\n' "$out" | tail -25 | sed 's/^/    /';; esac; done
-[ -z "$rot" ] || echo "ROT:$rot"; exit $rc
+[ -z "$rot" ] && echo "GRUEN: $(printf '%s\n' $L | grep -c .) Tests" || echo "ROT:$rot"; exit $rc

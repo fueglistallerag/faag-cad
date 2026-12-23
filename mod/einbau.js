@@ -319,7 +319,7 @@ C.HOOKS.checks.push(()=>{const out=[];const M=C.M;
 const num=s=>{const v=parseFloat(String(s).replace(',','.'));return isNaN(v)?null:(v>=10?v/100:v)};
 function viaCmd(id,size){const c=cat(id);if(size)SIZE[c.id]=Object.assign(SIZE[c.id]||{},size);CUR=id;
  const w=C.sel&&C.kindOf(C.sel)==='wall'?C.findAny(C.sel):null;
- if(w&&!c.frei){C.joints();const I=C.infC.get(w.id)||C.info(w);const r=placeIn(w,c,I.L/2);if(r.err){NOKAT=true;C.setTool('einbau');return r.err+' '+c.name+' bereit – über eine freie Stelle der Wand fahren und klicken.'}C.commit();C.select(r.o.id);return (c.tpl?c.name:labTxt(r.o))+' in die gewählte Wand gesetzt.'}
+ if(w&&!c.frei){C.joints();const I=C.infC.get(w.id)||C.info(w);const r=placeIn(w,c,I.L/2);if(r.err){NOKAT=true;C.setTool('einbau');return r.err+' '+c.name+' bereit – über eine freie Stelle der Wand fahren und klicken.'}C.commitSel(r.o.id);return (c.tpl?c.name:labTxt(r.o))+' in die gewählte Wand gesetzt.'}
  NOKAT=true;C.setTool('einbau');const sp=c.frei?null:specOf(c);return c.name+(sp?' '+(c.ea==='briefkasten'?((SIZE[c.id]||{}).n||c.x.n)+' Fächer':c.ea==='kernbohrung'?'Ø '+cmv(sp.w):c.ea==='garage'||c.ea==='haustuer'?f2(sp.w)+'/'+f2(sp.h):cmv(sp.w)+'/'+cmv(sp.h)):' '+((SIZE[c.id]||{}).n||c.x.n)+' Fächer')+' bereit – '+(c.frei?'in den Plan klicken.':'über eine Wand fahren und klicken.')}
 C.HOOKS.commands.push(s=>{let m;
  if(/^(einbauteile?|einbau|katalog)$/.test(s)){NOKAT=true;C.setTool('einbau');katOpen();return 'Katalog der Einbauteile geöffnet.'}

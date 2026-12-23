@@ -53,17 +53,17 @@ function placeDF(p){const RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1];
  if(C.M.cur!==top.id){C.say('Dachfenster im obersten Geschoss ('+top.name+') auf die Dachfläche setzen.');return}
  const s=RG.X?p[0]:p[1],c=RG.X?p[1]:p[0],side=c<RG.cm?-1:1,ce=side<0?RG.ce0:RG.ce1;
  const R=C.M.roof;R.df=R.df||[];R.df.push({side,s:Math.max(.05,Math.min(.95,(s-RG.s0)/(RG.s1-RG.s0))),c:Math.max(.15,Math.min(.9,(c-RG.cm)/(ce-RG.cm))),w:.78,h:1.18,oa:'ks'});
- dfSel=R.df.length-1;C.commit();C.select('DACH');C.say('Dachfenster 78/118 gesetzt. Grösse und Lage rechts beim Dach.')}
+ dfSel=R.df.length-1;C.commitSel('DACH');C.say('Dachfenster 78/118 gesetzt. Grösse und Lage rechts beim Dach.')}
 
 C.HOOKS.down.push((e,p)=>{
  if(C.viewMode!=='plan'||e.button!==0)return false;
  if(C.tool==='bauteil'){const M=C.M,sp=snapP(p);
-  if(bm==='stuetze'||bm==='stuetze_r'){const s=bm==='stuetze_r'?{id:C.nid('BS'),lv:M.cur,p:sp,form:'rund',b:.3,rot:0,mat:C.stMat||'beton'}:{id:C.nid('BS'),lv:M.cur,p:sp,form:'eckig',b:.25,t:.25,rot:0,mat:C.stMat||'beton'};M.stuetzen.push(s);C.commit();C.select(s.id);C.say('Stütze 25/25 Beton gesetzt.');return true}
+  if(bm==='stuetze'||bm==='stuetze_r'){const s=bm==='stuetze_r'?{id:C.nid('BS'),lv:M.cur,p:sp,form:'rund',b:.3,rot:0,mat:C.stMat||'beton'}:{id:C.nid('BS'),lv:M.cur,p:sp,form:'eckig',b:.25,t:.25,rot:0,mat:C.stMat||'beton'};M.stuetzen.push(s);C.commitSel(s.id);C.say('Stütze 25/25 Beton gesetzt.');return true}
   if(bm==='dachfenster'){placeDF(p);return true}
   if(!pts.length){pts=[sp];C.renderPlan();return true}
   const a=pts[0];pts=[];if(len(sub(sp,a))<.1){C.renderPlan();return true}
-  if(bm==='unterzug'){const u={id:C.nid('BU'),lv:M.cur,a,b:sp,bw:.25,h:.4,mat:'beton'};M.unterzuege.push(u);C.commit();C.select(u.id);C.say('Unterzug 25/40 gesetzt (unter der Decke).');return true}
-  if(bm==='aussp'){if(Math.abs(sp[0]-a[0])<.05||Math.abs(sp[1]-a[1])<.05){C.say('Die Aussparung ist zu schmal.');return true}const x={id:C.nid('BA'),lv:M.cur,poly:rect(a,sp),name:'Schacht'};M.aussp.push(x);C.commit();C.select(x.id);C.say('Aussparung in der Decke über '+C.lvOf(M.cur).name+' gesetzt.');return true}
+  if(bm==='unterzug'){const u={id:C.nid('BU'),lv:M.cur,a,b:sp,bw:.25,h:.4,mat:'beton'};M.unterzuege.push(u);C.commitSel(u.id);C.say('Unterzug 25/40 gesetzt (unter der Decke).');return true}
+  if(bm==='aussp'){if(Math.abs(sp[0]-a[0])<.05||Math.abs(sp[1]-a[1])<.05){C.say('Die Aussparung ist zu schmal.');return true}const x={id:C.nid('BA'),lv:M.cur,poly:rect(a,sp),name:'Schacht'};M.aussp.push(x);C.commitSel(x.id);C.say('Aussparung in der Decke über '+C.lvOf(M.cur).name+' gesetzt.');return true}
  }
  if(C.tool==='sel'&&!e.shiftKey){const tg=e.target.closest&&e.target.closest('[data-bdf]');if(tg){dfSel=+tg.dataset.bdf;C.select('DACH');return true}
   const id=C.hitId(e);if(isMine(id)){const el=C.findAny(id);C.select(id);drag={el,p0:p,o:JSON.parse(JSON.stringify(el)),moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true}}

@@ -1,6 +1,7 @@
 // mod:abrunden – Stutzen/Verlängern (TR) und Abrunden (AB) als bleibende Werkzeuge (Christian 22.12.2026)
 // «Stutzen soll an der gleichen Wand auch mehrfach gehen … 2 Wände anklicken und die runden dann ab.»
 // 1. Stutzen/Verlängern TR: Wand anklicken (das angeklickte Stück bleibt), dann beliebig viele Zielwände. Die Wand bleibt gewählt.
+//    Sind vorher schon zwei Wände gewählt, verbindet TR sie sofort zur Ecke.
 // 2. Abrunden AB: zwei Wände anklicken. Radius 0 = saubere Ecke (Überstand weg, Lücke zu), Radius > 0 = Bogenwand, tangential an
 //    beide Wände. Der Klick bestimmt, welches Stück bleibt. Radius einfach tippen (steht am Fadenkreuz), der letzte bleibt gemerkt.
 //    Radius = Wandachse. Schon abgerundete Ecke: gleiche zwei Wände nochmals anklicken, der Bogen wird ersetzt.
@@ -78,7 +79,7 @@ function runden(w1,p1,w2,p2,R){const V=planRunden(w1,p1,w2,p2,R);if(V.err)return
  if(V.alt)C.M.walls=C.M.walls.filter(s=>s.bg!==V.alt);let n=0;for(const T of V.teile)n+=setEnde(T);
  if(V.arc){const keep={};for(const k of ['ph','ab','var','h'])if(w1[k]!==undefined)keep[k]=w1[k];
   C.waende.arcBuild({id:'BG'+Date.now().toString(36)+Math.floor(Math.random()*1e3),...V.arc,fix:[]},w1.lv,w1.type,keep)}
- fertig();return{txt:(V.R?'Abgerundet mit Radius '+fM(V.R)+' m (Wandachse).':'Wände zur Ecke verbunden (Radius 0).')+wegTxt(n)}}
+ fertig();return{weg:wegTxt(n),txt:(V.R?'Abgerundet mit Radius '+fM(V.R)+' m (Wandachse).':'Wände zur Ecke verbunden (Radius 0).')+wegTxt(n)}}
 
 /* ---------- Ablauf ---------- */
 let Q=null,Z2=null,CUR=null;// Q = gewählte Wand(en) {ids,p}; Z2 = Wand unter dem Fadenkreuz {id,p}
@@ -89,7 +90,9 @@ function text(){if(C.tool==='stutzen')return gewaehlt().length?'Zielwand anklick
 function zeig(){const h=document.getElementById('hint');if(h){h.textContent=text();h.style.opacity=1}}
 function waehl(ids,p){Q=ids&&ids.length?{ids,p}:null;C.hl=new Set(ids&&ids.length>1?ids:[]);C.sel=ids&&ids.length===1?ids[0]:null;C.refresh();zeig()}
 function anfang(){Q=null;Z2=null;BUF='';const ids=(C.hl.size?[...C.hl]:C.sel?[C.sel]:[]).filter(id=>{const w=wand(id);return w&&!w.bg});
- if(C.tool==='stutzen'){if(ids.length)Q={ids,p:null}}
+ if(C.tool==='stutzen'){if(ids.length)Q={ids,p:null};
+  // genau zwei Wände gewählt: direkt zur Ecke verbinden (wie Revit). Geht das nicht (parallel), warten beide wie bisher auf die Zielwand
+  if(ids.length===2){const [a,b]=ids.map(wand),r=runden(a,null,b,null,0);if(!r.err){C.say('Wände zur Ecke verbunden.'+r.weg+' Weiter: Wand anklicken, dann Zielwände.');waehl(null);return}C.say(r.err+' '+text()+'.');setTimeout(zeig,0);return}}
  else if(ids.length===2){const [a,b]=ids.map(wand);const r=runden(a,null,b,null,RAD);C.say(r.err||r.txt+' Weiter mit den nächsten zwei Wänden.');waehl(null);return}
  else if(ids.length===1)Q={ids,p:null};
  C.say(text()+(C.tool==='runden'?' · jetzt Radius '+fM(RAD)+' m':'')+'.');setTimeout(zeig,0)}
@@ -98,7 +101,7 @@ function start(op,R){if(R!=null)setRad(R);if(C.viewMode!=='plan')(C.setView||win
 // Werkzeugwechsel erkennen (Leiste, Kürzel, Enter, Suchfeld gehen alle über setTool → toolOpt), Optionen links
 H.toolOpt.push(t=>{if(t!==CUR){CUR=t;if(mein())queueMicrotask(()=>{if(mein()){anfang();C.renderPlan()}});else{Q=null;Z2=null;BUF=''}}
  if(t==='runden')return `<h4>Abrunden</h4><div class="kzrow"><label>Radius <input id="abR" value="${esc(C.lenIn(RAD))}" inputmode="decimal"> ${esc(C.einheit())}</label></div><p class="sub kzsub">0 = saubere Ecke. Der Radius gilt für die Wandachse und bleibt gemerkt. Im Plan einfach die Zahl tippen.</p>`;
- if(t==='stutzen')return '<h4>Stutzen / Verlängern</h4><p class="sub kzsub">Wand anklicken, dann eine oder mehrere Zielwände. Rot fällt weg, blau kommt dazu.</p>';return ''});
+ if(t==='stutzen')return '<h4>Stutzen / Verlängern</h4><p class="sub kzsub">Wand anklicken, dann eine oder mehrere Zielwände. Zwei Wände vorher gewählt: direkt zur Ecke. Rot fällt weg, blau kommt dazu.</p>';return ''});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='abR'){BUF=e.target.value;bufOk();e.target.value=C.lenIn(RAD);C.renderPlan()}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='abR'&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();e.stopPropagation();if(e.key==='Escape')e.target.value=C.lenIn(RAD);e.target.blur()}},true);
 function unter(e,p){const id=C.hitId(e);let w=id&&C.kindOf(id)==='wall'?C.findAny(id):null;if(!w&&id&&C.kindOf(id)==='open')w=wand(C.findAny(id).wall);if(!w){const h=C.wallAt(p,.05);w=h&&h.w}return w&&w.lv===C.M.cur?w:null}

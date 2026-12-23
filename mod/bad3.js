@@ -158,36 +158,38 @@ H.up.unshift((e,p)=>{if(!RT)return false;const r=RT;RT=null;if(!r.moved){r.el.ro
 // mod/symbole2.js (nach mod/moebel.js geladen) hatte die Küchenzeichnung ersetzt → Module (Hochschrank, GS …) waren unsichtbar.
 if(C.moebel&&SYM.kueche){const MB=C.moebel,MODS=MB.MODS;
  const R=(x,y,w,h,thin,rr)=>['r',x,y,w,h,thin,rr||0],L=(pts,zu,thin)=>['l',pts,zu,thin],K=(cx,cy,r,thin=1)=>['c',cx,cy,r,thin],Tt=(x,y,s,h,a)=>['t',x,y,s,h,a];
- function kDraw(w,d,e){const D=.6,S=MB.kSeg(e,w),o=[R(0,0,w,D)],hide=KD&&KD.e===e?KD:null;
-  for(const s of S){const {x0,x1}=s,cx=(x0+x1)/2,M_=MODS[s.m];
-   if(hide&&s.i===hide.i)continue;
-   if(M_&&M_.hoch){// Hochschrank (SIA 400 / Bürostandard): volle Kontur kräftig, Kreuz
-    o.push(R(x0,0,x1-x0,D,0),L([[x0,0],[x1,D]],0,0),L([[x1,0],[x0,D]],0,0));if(M_.k)o.push(R(cx-.13,D*.5-.07,.26,.13,1),Tt(cx,D*.5,M_.k,.09))}
-   else if(s.m==='s'){o.push(R(x0+.06,.08,.48,.42,0,.05),K(cx,.3,.02),K(cx,.04,.022,0),R(cx-.011,.055,.022,.07,0,.01))}
+// Plan = Modulliste, Modul für Modul. Hochschrank: volle Kontur und Kreuz von Ecke zu Ecke, ohne Arbeitsplatte und Oberschrank.
+ function kDraw(w,d,e){const D=.6,S=MB.kSeg(e,w),o=[],hide=KD&&KD.e===e&&KD.moved?KD:null,Lf=MB.laeufe(S),U=(k,y)=>MB.ueb(e,k,y);
+  // Arbeitsplatte je Lauf, an einer schrägen Wand genau bis zur Wand
+  for(const [a0,a1] of Lf){const l=a0<1e-6,r=a1>w-1e-6;const xl=l?U('xa',0)+U('xa',D):0,xr=r?U('xb',0)+U('xb',D):0;if(!xl&&!xr){o.push(R(a0,0,a1-a0,D,0));continue}o.push(L([[a0-(l?U('xa',0):0),0],[a1+(r?U('xb',0):0),0],[a1+(r?U('xb',D):0),D],[a0-(l?U('xa',D):0),D]],1,0))}
+  const inL=x=>Lf.some(q=>x>q[0]+1e-6&&x<q[1]-1e-6);
+  S.forEach((s,n)=>{const {x0,x1}=s,cx=(x0+x1)/2,M_=MODS[s.m];
+   if(hide&&s.i===hide.i&&s.i>=0)return;
+   if(M_&&M_.hoch){o.push(R(x0,0,x1-x0,D,0),L([[x0,0],[x1,D]],0,0),L([[x1,0],[x0,D]],0,0));if(M_.k)o.push(R(cx-.13,D*.5-.07,.26,.13,1),Tt(cx,D*.5,M_.k,.09));return}
+   if(s.m==='s')o.push(R(x0+.06,.08,.48,.42,0,.05),K(cx,.3,.02),K(cx,.04,.022,0),R(cx-.011,.055,.022,.07,0,.01));
    else if(s.m==='k'){o.push(R(x0+.03,.04,.54,.5,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(K(x0+.03+a,.04+b-.01,r))}
-   else if(s.m==='g'){o.push(Tt(cx,D*.62,'GS',.09))}
-   else if(s.m==='u'){/* Unterschrank: nur Teilung */}
-   if(s.m!=='p'&&x0>1e-6)o.push(L([[x0,0],[x0,D]],0,1));
-   if(s.m==='p')o.push(L([[x0,0],[x0,D]],0,1))}
-  if(!(e&&e.os===false)){let a=null;const runs=[];for(const s of S){const hoch=MODS[s.m]&&MODS[s.m].hoch;if(!hoch){if(a===null)a=s.x0}else if(a!==null){runs.push([a,s.x0]);a=null}}if(a!==null)runs.push([a,w]);
-   for(const [a0,a1] of runs)if(a1-a0>.1)o.push(L([[a0,0],[a0,.35],[a1,.35],[a1,0]],0,2))}
+   else if(s.m==='g')o.push(Tt(cx,D*.62,'GS',.09));
+   if(s.m==='p'&&!inL(cx))o.push(R(x0,0,x1-x0,D,0));// Passstück am Hochschrank: Blende auf voller Höhe
+   if(inL(x0))o.push(L([[x0,0],[x0,D]],0,1))});// Teilung
+  // Blende zwischen rechtwinkligem Schrank und schräger Wand
+  for(const [k,x,sg] of [['xa',0,-1],['xb',w,1]])if(U(k,0)>.003||U(k,D)>.003){o.push(L([[x,0],[x,D]],0,1));if(U(k,.58)>.003)o.push(L([[x,.58],[x+sg*U(k,.58),.58]],0,1),L([[x,D],[x+sg*U(k,D),D]],0,0))}
+  if(!(e&&e.os===false))for(const [a0,a1] of MB.osRuns(e,Lf))if(a1-a0>.1)o.push(L([[a0,0],[a0,.35],[a1,.35],[a1,0]],0,2));
   return o}
- const oldSeg=MB.kSeg;MB.kSeg=(e,w)=>oldSeg(e,w).map((s,i)=>Object.assign(s,{i}));
  SYM.kueche.draw=(w,d,e)=>kDraw(w,d,e);}
-let KD=null;// Modul ziehen {e,i,j,p,...}
+let KD=null;// Modul ziehen {e,i,j,p,...} – nur ein vorher angeklicktes Modul (mod:reihe); sonst verschiebt Ziehen die ganze Küche
 function kLokal(e,p){const [w,d]=Z.symSize(e),a=(e.rot||0)*DEG,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1,vx=p[0]-e.p[0],vy=p[1]-e.p[1];const x=c*vx+s*vy,y=-s*vx+c*vy;return[x/m+w/2,d/2-y]}
 H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='sel'||e.button!==0||e.shiftKey||!C.sel||!C.moebel)return false;const el=C.findAny(C.sel);if(!el||el.s!=='kueche')return false;
  if(e.target.closest&&e.target.closest('[data-zg],[data-tx],.grip'))return false;
- const q=kLokal(el,p);const [w]=Z.symSize(el);if(q[0]<0||q[0]>w||q[1]<-.05||q[1]>.65)return false;const i=C.moebel.modAt(el,p);if(i<0)return false;
+ const q=kLokal(el,p);const [w]=Z.symSize(el);if(q[0]<0||q[0]>w||q[1]<-.05||q[1]>.65)return false;const i=C.moebel.modAt(el,p);if(i<0||!C.reihe||C.reihe.modul(el.id)!==i)return false;
  KD={e:el,i,j:i,p0:p,q0:q,moved:false};C.svg.setPointerCapture(e.pointerId);return true});
 H.move.unshift((e,p)=>{if(!KD)return false;const q=kLokal(KD.e,p);if(!KD.moved&&dist(p,KD.p0)*C.pv.s<4)return true;KD.moved=true;KD.q=q;
- const n=C.moebel.modsOf(KD.e).length;KD.j=Math.max(0,Math.min(n-1,Math.floor(q[0]/.6)));C.renderPlan();return true});
+ const n=C.moebel.modsOf(KD.e).length;KD.j=Math.max(0,Math.min(n-1,Math.floor((q[0]-(KD.e.pl||0))/.6)));C.renderPlan();return true});
 H.up.unshift((e,p)=>{if(!KD)return false;const k=KD;KD=null;if(!k.moved){C.renderPlan();return true}
  const [w]=Z.symSize(k.e),ms=C.moebel.modsOf(k.e,w).slice();const m=ms.splice(k.i,1)[0];ms.splice(k.j,0,m);k.e.mods=ms;k.e.kl=w;C.commit();
  C.say(k.i===k.j?'Modul bleibt.':'Modul '+(C.moebel.MODS[m]||{n:m}).n+' an Stelle '+(k.j+1)+' – die anderen sind nachgerückt.');return true});
 H.planDraw.push(lv=>{if(!KD||!KD.moved||KD.e.lv!==lv)return '';const e=KD.e,X=Z.symXf(e),[w,d]=Z.symSize(e);
  // Einfügestelle und gezogenes Modul (Vorschau)
- const ms=C.moebel.modsOf(e,w),xi=KD.j*.6+(KD.j>KD.i?.6:0),A=C.W2S(X([xi,0])),B=C.W2S(X([xi,.6]));
+ const ms=C.moebel.modsOf(e,w),xi=(e.pl||0)+KD.j*.6+(KD.j>KD.i?.6:0),A=C.W2S(X([xi,0])),B=C.W2S(X([xi,.6]));
  const x0=Math.max(0,Math.min(w-.6,KD.q[0]-.3)),pts=[[x0,0],[x0+.6,0],[x0+.6,.6],[x0,.6]].map(X).map(C.W2S);
  const nm=(C.moebel.MODS[ms[KD.i]]||{n:''}).n;const c=C.W2S(X([x0+.3,.3]));
  return`<g pointer-events="none" class="hint"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${BLAU}" stroke-width="3"/>`+

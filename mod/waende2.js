@@ -45,7 +45,7 @@ C.HOOKS.checks.push(()=>{const out=[];C.joints();
  for(const w of C.M.walls){if(w.lv!==C.M.cur)continue;for(const r of nearOps(w))if(r.gap>=-0.001)out.push(['w','Anschluss '+(w.nr||w.id)+': '+nearTxt(r),w.id])}
  return out});
 // nach dem Verschieben einer Wand sofort warnen
-C.HOOKS.up.push(()=>{const d=C.drag;if(d&&d.wall&&d.moved){const w=d.wall;setTimeout(()=>{const r=nearOps(w);if(r.length)C.say('Achtung: '+r.map(nearTxt).join(' '))},0)}return false});
+C.HOOKS.up.push(()=>{const d=C.drag;if(d&&d.wall&&d.moved){const w=d.wall;setTimeout(()=>setTimeout(()=>{const r=nearOps(w);if(r.length)C.say('Achtung: '+r.map(nearTxt).join(' '))},0),0)}/* nach «Räume aus den Wänden erkannt», sonst geht die Warnung unter */return false});
 
 /* ---------- 1:100: Umrisslinien ohne Überstand ---------- */
 // Linien, die in einer anderen Wandfläche liegen, fallen weg; Enden laufen nur dort eckig aus, wo daneben keine Wand liegt (Aussenecke)

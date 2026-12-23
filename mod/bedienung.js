@@ -1,8 +1,8 @@
 // mod:bedienung – Bedienung nach Rückmeldungen von Christian (12.2026):
-// Fadenkreuz statt Mauszeiger, Fang beim Vermassen klar sichtbar, doppelte Innenketten weglassen,
+// Fadenkreuz statt Mauszeiger, Fang beim Vermassen klar sichtbar,
 // Geschoss 1:1 kopieren (auch mehrfach), Abbruch-Modus klar angezeigt.
 const C=window.CAD;
-const H=C.HOOKS;H.innenDone=H.innenDone||[];
+const H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
 const esc=s=>C.esc(String(s));
@@ -106,14 +106,6 @@ H.toolOpt.push(t=>{
  if(t==='abbr'){const pv=C.M.pv;return '<p class="bdstat '+(pv==='umbau'?'ok':'wa')+'" id="bdabbr">'+(pv==='umbau'?'Ansicht Umbau: Abbruch gelb gestrichelt, Neu rot, Bestand schwarz.':pv==='neu'?'Ansicht Neuzustand: Abbruch ist hier ausgeblendet. Beim Markieren wechselt die Ansicht auf Umbau.':'Ansicht Bestand: Abbruch erscheint schwarz wie Bestand. Beim Markieren wechselt die Ansicht auf Umbau.')+'</p>'}
 });
 
-/* ---------- 3. Doppelte Innenketten weglassen ---------- */
-// Automatische Innenketten (d.auto) mit genau denselben Massen in derselben Richtung und an denselben Stellen: nur eine bleibt.
-function dimKey(d){C.chainNorm(d);const u=nrm(d.dir);const ts=[...new Set(d.pts.map(q=>Math.round(dot(q,u)*1000)))].sort((a,b)=>a-b);
- return (Math.abs(u[0])>=Math.abs(u[1])?'x':'y')+(Math.round(Math.atan2(Math.abs(u[1]),Math.abs(u[0]))*1000))+':'+ts.join(',')}
-function dedupeDims(lv){const seen=new Set();let n=0;
- C.M.dims=C.M.dims.filter(d=>{if(d.lv!==lv||!d.auto)return true;const k=dimKey(d);if(seen.has(k)){n++;return false}seen.add(k);return true});return n}
-H.innenDone.push(lv=>dedupeDims(lv));
-
 /* ---------- 5. Geschoss kopieren ---------- */
 const OGNAME=k=>k+'. Obergeschoss';
 function newLevel(src){const M=C.M,top=M.levels[M.levels.length-1];
@@ -169,4 +161,4 @@ H.commands.push((s)=>{
  if(/^fadenkreuz (aus|weg)$/.test(s)){O.xh=false;saveO();xhHide();return 'Fadenkreuz aus: normaler Mauszeiger.'}
  return null});
 
-C.bedienung={massState,dedupeDims,geschossNeu,copyLevel,get xy(){return LASTXY},O};
+C.bedienung={massState,geschossNeu,copyLevel,get xy(){return LASTXY},O};

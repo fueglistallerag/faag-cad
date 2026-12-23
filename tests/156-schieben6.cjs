@@ -81,15 +81,15 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
  await ev(()=>CAD.select('W14'));await W(150);await kurz('co');await W(200);await p.keyboard.press('Escape');await W(300);
  ok(await ev(n=>CAD.M.walls.length===n&&!CAD.schieben6.MV,nW),'Esc: keine Kopie');
 
- /* ---------- 4. Pfeiltasten: 0.5 cm, Shift 10 cm, eine Serie = ein Rückgängig ---------- */
+ /* ---------- 4. Pfeiltasten: 1 cm, Shift 10 cm, eine Serie = ein Rückgängig ---------- */
  await ev(()=>CAD.select('W14'));await W(200);
  for(let i=0;i<3;i++){await p.keyboard.press('ArrowRight');await W(60)}
- w=await W_('W14');ok(Math.abs(w.a[0]-4.615)<1e-6&&Math.abs(w.b[0]-4.615)<1e-6,'3× Pfeil rechts: +1.5 cm '+JSON.stringify(w));
+ w=await W_('W14');ok(Math.abs(w.a[0]-4.63)<1e-6&&Math.abs(w.b[0]-4.63)<1e-6,'3× Pfeil rechts: +3 cm (1 cm je Pfeil) '+JSON.stringify(w));
  await p.keyboard.press('Shift+ArrowUp');await W(80);
- w=await W_('W14');ok(Math.abs(w.a[0]-4.615)<1e-6,'Shift+Pfeil hoch bewegt eine senkrechte Wand nicht seitlich');
- ok(near(w.b,[4.615,4.6]),'Ende bleibt an W13 (gleitet nicht weg) '+JSON.stringify(w));
+ w=await W_('W14');ok(Math.abs(w.a[0]-4.63)<1e-6,'Shift+Pfeil hoch bewegt eine senkrechte Wand nicht seitlich');
+ ok(near(w.b,[4.63,4.6]),'Ende bleibt an W13 (gleitet nicht weg) '+JSON.stringify(w));
  await p.keyboard.press('Shift+ArrowLeft');await W(80);
- w=await W_('W14');ok(Math.abs(w.a[0]-4.515)<1e-6,'Shift+Pfeil links: −10 cm '+JSON.stringify(w));
+ w=await W_('W14');ok(Math.abs(w.a[0]-4.53)<1e-6,'Shift+Pfeil links: −10 cm '+JSON.stringify(w));
  ok(await ev(()=>CAD.sel==='W14'),'Auswahl bleibt');
  await p.keyboard.press('Control+z');await W(300);
 
@@ -101,12 +101,10 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
  r=await ev(()=>{const b=document.querySelector('#fxbar [data-fx="dreh"]');return b&&{t:b.title,vis:!document.querySelector('#fxbar input[type=number]#fx_w')}});
  ok(r&&/Drehen \(RO\)/.test(r.t)&&r.vis,'Drehen-Knopf mit Tooltip «Drehen (RO)», kein Feld «90°» mehr '+JSON.stringify(r));
  await p.screenshot({path:'/tmp/schieben6-dreh.png'});
- await p.click('#fxbar [data-fx="dreh"]');await W(400);
- w=await W_('W90');ok(Math.abs(w.a[1]-w.b[1])<1e-6&&Math.abs(Math.abs(w.a[0]-w.b[0])-2)<1e-6,'Klick: 90° gedreht (jetzt waagrecht) '+JSON.stringify(w));
- await p.hover('#fxbar [data-fx="dreh"]');await W(100);
- await p.keyboard.type('45');await W(100);
- ok(/45°/.test(await ev(()=>document.querySelector('#fxbar [data-fx="dreh"]').textContent)),'getippter Winkel steht am Knopf');
- await p.keyboard.press('Enter');await W(400);
+ // Knopf startet freies Drehen (Christian 22.12.2026 «ich will das selber drehen können»), getippter Winkel + Enter dreht sofort
+ await p.click('#fxbar [data-fx="dreh"]');await W(200);await p.keyboard.type('90');await p.keyboard.press('Enter');await W(400);
+ w=await W_('W90');ok(Math.abs(w.a[1]-w.b[1])<1e-6&&Math.abs(Math.abs(w.a[0]-w.b[0])-2)<1e-6,'Knopf, «90» + Enter: 90° gedreht (jetzt waagrecht) '+JSON.stringify(w));
+ await p.click('#fxbar [data-fx="dreh"]');await W(200);await p.keyboard.type('45');await p.keyboard.press('Enter');await W(400);
  w=await W_('W90');{const an=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI;ok(Math.abs(((an%90)+90)%90-45)<.01,'«45» + Enter: um 45° gedreht ('+an.toFixed(2)+'°)')}
  await ev(()=>{CAD.M.walls=CAD.M.walls.filter(w=>w.id!=='W90');CAD.select(null);CAD.commit()});await W(200);
 

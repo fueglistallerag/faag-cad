@@ -94,7 +94,7 @@ H.checks.push(()=>{const out=[];try{const S=stand();if(!C.M.walls.length)return 
 }catch(e){console.warn('Gemeinderegeln',e)}return out});
 
 /* ================= Zeichnen: abgegrabene Strecken im Grundriss des UG (nur beim Arbeiten, nie auf dem Blatt) ================= */
-H.planDraw.push(lv=>{if(C.inVP||(C.viewMode!=='plan'&&C.viewMode!=='beide'))return'';let A=null;try{A=abgrabung()}catch(e){}if(!A||A.kein||lv!==A.ug.id)return'';let o='';const fs=Math.max(9,C.T(1.8));
+H.planDraw.push(lv=>{if(C.inVP||(C.viewMode!=='plan'&&C.viewMode!=='beide'))return'';{const l=C.lvOf(lv),NW=C.NW;if(!l||!NW||!NW.levelKind||NW.levelKind(l)!=='UG')return''}/* mod:tempo nur im Untergeschoss */let A=null;try{A=abgrabung()}catch(e){}if(!A||A.kein||lv!==A.ug.id)return'';let o='';const fs=Math.max(9,C.T(1.8));
  for(const f of A.F){if(!f.ab)continue;const col=f.zuviel||f.zuhoch?'#c0392b':'#2e7d32',off=mul(f.n,.3);
   for(const t of f.teile){const a=C.W2S(add(t.a,off)),b=C.W2S(add(t.b,off));o+=`<line data-abgr="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${col}" stroke-width="4" stroke-opacity=".75"/>`}
   const T=f.teile.reduce((x,t)=>t.L>x.L?t:x),m=C.W2S(add(mul(add(T.a,T.b),.5),mul(f.n,-1.05)))/* innen, aussen stehen die Massketten */,v=sub(C.W2S(T.b),C.W2S(T.a));let w=Math.atan2(v[1],v[0])*180/Math.PI;if(w>90.5)w-=180;if(w<-89.5)w+=180;

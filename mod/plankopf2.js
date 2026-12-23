@@ -301,7 +301,7 @@ C.referenz={add:addRef,list:refl};
 H.toolOpt.push(t=>t==='refl'?'<h4>Referenzlinie</h4><p class="sub">Zwei Punkte klicken. Gilt in allen Geschossen, wird nicht gedruckt, Wände und Bauteile fangen daran (Kante, Endpunkte, Schnittpunkte). Anklicken: Name ändern, Entf löscht. Revit-Kürzel RP.</p>':'');
 let RP=null;const snapAt=p=>{const s=C.snapPoint(p,{ends:true,faces:true});C.snapInfo=s;return s.p};
 H.down.unshift((e,p)=>{if(C.tool!=='refl'||e.button!==0||C.viewMode!=='plan')return false;const q=snapAt(p);
- if(!RP){RP=q;C.drawPts=[q]}else{const x=addRef(RP,q);RP=null;C.drawPts=[];if(x){C.commit();C.select(x.id);C.say('Referenzlinie «'+x.name+'» gesetzt: in allen Geschossen sichtbar, nicht im Druck, fangbar.')}}C.renderPlan();return true});
+ if(!RP){RP=q;C.drawPts=[q]}else{const x=addRef(RP,q);RP=null;C.drawPts=[];if(x){C.commitSel(x.id);C.say('Referenzlinie «'+x.name+'» gesetzt: in allen Geschossen sichtbar, nicht im Druck, fangbar.')}}C.renderPlan();return true});
 H.move.unshift((e,p)=>{if(C.tool!=='refl'||C.viewMode!=='plan')return false;C.cursor=p;snapAt(p);C.preview=null;C.renderPlan();return true});
 H.keys.push((e,k)=>{if(k==='escape'&&RP){RP=null;C.drawPts=[];C.renderPlan();return true}return false});
 const GR='#16a34a';

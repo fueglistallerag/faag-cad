@@ -161,7 +161,7 @@ C.HOOKS.dbl.push((e,p)=>{
   if(RF==='poly'&&PTS.length>=3){makeRoom(PTS);C.renderPlan();return true}
   if(RF!=='rect'&&PTS.length)return true;
   C.drawPts=[];C.preview=null;const r=magic(p);
-  if(r){C.commit();C.select(r.id);C.say('Raum '+r.name+' aus den Wänden ringsum angelegt ('+C.fm(Math.abs(C.polyArea(r.poly)))+' m²).')}else C.say('Hier ist keine geschlossene Fläche zwischen Wänden.');
+  if(r){C.commitSel(r.id);C.say('Raum '+r.name+' aus den Wänden ringsum angelegt ('+C.fm(Math.abs(C.polyArea(r.poly)))+' m²).')}else C.say('Hier ist keine geschlossene Fläche zwischen Wänden.');
   C.hint();return true}
  if(C.tool==='bogen')return true;
  return false});

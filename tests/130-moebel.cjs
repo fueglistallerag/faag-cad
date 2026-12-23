@@ -3,7 +3,7 @@ const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);const W=(t=300)=>p.waitForTimeout(t);
 const box=await p.locator('#svg').boundingBox();
-const S=async(x,y)=>{const q=await ev(([x,y])=>CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+const S=(x,y)=>ev(([x,y])=>{const q=CAD.W2S([x,y]),b=CAD.svg.getBoundingClientRect();return[b.left+q[0],b.top+q[1]]},[x,y]);// Lage des Plans jedes Mal neu: die linke Spalte ändert ihre Breite
 const setzen=async(x,y)=>{const s=await S(x,y);await p.mouse.move(s[0]-20,s[1]-10);await p.mouse.move(s[0],s[1],{steps:4});await W(150);return s};
 const galerie=async q=>{await p.click('#rb .lsdd[data-lsgal="symbol"]');await W(250);const f=await ev(()=>document.activeElement&&document.activeElement.closest('.mbsuch')?1:0);await p.keyboard.type(q,{delay:20});await W(120);return f};
 const sichtbar=()=>ev(()=>[...document.querySelectorAll('#lsGal .lsgi')].filter(b=>b.style.display!=='none').map(b=>b.querySelector('span').textContent));
@@ -52,23 +52,23 @@ await p.mouse.click(...(await S(5,3)));await W(300);
 {const t=await p.locator(`#svg [data-tx="zs:${te.id}:w"]`).boundingBox();ok(!!t,'blaues Mass am Tisch');if(t){await p.mouse.click(t.x+t.width/2,t.y+t.height/2);await W(200);await p.keyboard.press('Control+A');await p.keyboard.type('200');await p.keyboard.press('Enter');await W(300)}}
 te=await ev(id=>CAD.findAny(id),te.id);ok(Math.abs(te.w-2)<1e-6,'Tisch auf 200 cm eingetippt: '+te.w);
 
-// 4. Küche aus Modulen: Länge 3.60 → 6 Module, Modul tauschen, ganze Küche verschieben
+// 4. Küche aus Modulen: Länge 3.00 → 5 Module (3.60 hat zwischen den Wänden keinen Platz: 3.57), Modul tauschen, ganze Küche verschieben
 await p.keyboard.press('Escape');await galerie('Küchenkombination');v=await sichtbar();ok(/Küchenzeile/.test(v[0]||''),'«Küchenkombination» findet die Küchenzeile');
 await p.keyboard.press('Enter');await W(200);await setzen(7.6,.5);await p.mouse.click(...(await S(7.6,.5)));await W(300);let k=await letztes();
 ok(k.s==='kueche'&&Array.isArray(k.mods)&&k.mods.length===4&&Math.round(k.rot)===180,'Küche 2.40 an der Südwand: 4 Module '+JSON.stringify([k.mods,k.rot,k.p]));
 await p.keyboard.press('Escape');await W(100);await p.waehlen().catch(()=>{});
 {const c=await ev(id=>{const e=CAD.findAny(id);return CAD.SYMB.symXf(e)([1.2,.3])},k.id);await p.mouse.click(...(await S(c[0],c[1])));await W(300)}
 ok(await ev(id=>CAD.sel===id,k.id),'Küche angeklickt');
-{const t=await p.locator(`#svg [data-tx="zs:${k.id}:w"]`).boundingBox();if(t){await p.mouse.click(t.x+t.width/2,t.y+t.height/2);await W(200);await p.keyboard.press('Control+A');await p.keyboard.type('360');await p.keyboard.press('Enter');await W(300)}}
-k=await ev(id=>CAD.findAny(id),k.id);ok(Math.abs(k.w-3.6)<1e-6&&k.mods.length===6,'Länge 3.60 → 6 Module: '+JSON.stringify(k.mods));
-ok(await ev(()=>!!document.querySelector('#props [data-mbmod="5"]')),'Modulliste rechts');
+{const t=await p.locator(`#svg [data-tx="zs:${k.id}:w"]`).boundingBox();if(t){await p.mouse.click(t.x+t.width/2,t.y+t.height/2);await W(200);await p.keyboard.press('Control+A');await p.keyboard.type('300');await p.keyboard.press('Enter');await W(300)}}
+k=await ev(id=>CAD.findAny(id),k.id);ok(Math.abs(k.w-3)<1e-6&&k.mods.length===5,'Länge 3.00 → 5 Module: '+JSON.stringify(k.mods));
+ok(await ev(()=>!!document.querySelector('#props [data-mbmod="4"]')),'Modulliste rechts');
 // Rechtsklick auf Modul 2 → tauschen gegen Hochschrank
 {const c=await ev(id=>{const e=CAD.findAny(id);return CAD.SYMB.symXf(e)([.9,.3])},k.id);await p.mouse.click(...(await S(c[0],c[1])),{button:'right'});await W(300)}
 let menu=await ev(()=>(document.querySelector('#kxMenu')||{}).textContent||'');ok(/Modul 2 tauschen/.test(menu),'Rechtsklick: Modul 2 tauschen');
 await p.click('#kxMenu .it:has-text("Modul 2 tauschen")');await W(200);await p.click('#kxMenu .it:has-text("Hochschrank")');await W(300);
-k=await ev(id=>CAD.findAny(id),k.id);ok(k.mods[1]==='h'&&k.mods.length===6,'Modul 2 ist Hochschrank: '+JSON.stringify(k.mods));
+k=await ev(id=>CAD.findAny(id),k.id);ok(k.mods[1]==='h'&&k.mods.length===5,'Modul 2 ist Hochschrank: '+JSON.stringify(k.mods));
 // ganze Küche ziehen
-{const p0=k.p.slice(),c=await ev(id=>{const e=CAD.findAny(id);return CAD.SYMB.symXf(e)([2.7,.3])},k.id);const a=await S(c[0],c[1]),b=await S(c[0]-.4,c[1]);
+{const p0=k.p.slice(),c=await ev(id=>{const e=CAD.findAny(id);return CAD.SYMB.symXf(e)([2.7,.3])},k.id);const a=await S(c[0],c[1]),b=await S(c[0]+.4,c[1]);
  await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(a[0]+(b[0]-a[0])/2,a[1],{steps:3});await p.mouse.move(...b,{steps:3});await p.mouse.up();await W(300);
  const k2=await ev(id=>CAD.findAny(id),k.id);ok(Math.abs(k2.p[0]-p0[0])>.2&&JSON.stringify(k2.mods)===JSON.stringify(k.mods)&&k2.w===k.w,'ganze Küche verschoben, Module bleiben '+JSON.stringify([p0,k2.p]))}
 // Leertaste dreht die gewählte Küche

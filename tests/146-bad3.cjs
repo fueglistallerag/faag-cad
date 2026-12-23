@@ -15,10 +15,10 @@ await p.waitForTimeout(300);
 {const r=await p.evaluate(()=>{const C=CAD,I=C.info(C.M.walls[0]),wa=((Math.atan2(I.u[1],I.u[0])*180/Math.PI)+360)%360;return{wa,rots:C.M.symb.filter(s=>s.s!=='kueche').map(s=>s.rot)}});
  const par=x=>{const d=((x-r.wa)%90+90)%90;return Math.min(d,90-d)<.02};
  chk(r.rots.every(par),'WC/Lavabo parallel zur schrägen Wand ('+r.rots.map(v=>v.toFixed(2)).join(', ')+' / Wand '+r.wa.toFixed(2)+'°)')}
+const A0=await p.evaluate(()=>Math.abs(CAD.polyArea(CAD.M.rooms[0].poly)));// vor der Vorwand
 // 1. Vorwand: Rechtsklick auf die Wand
 {const q=await S([2.5,-0.5]);await p.mouse.click(q[0],q[1],{button:'right'});await p.waitForTimeout(300);
  chk(await menu(/Vorwand anstellen/),'Rechtsklick auf die Wand › «Vorwand anstellen»')}
-const A0=await p.evaluate(()=>Math.abs(CAD.polyArea(CAD.M.rooms[0].vwBase||CAD.M.rooms[0].poly)));
 let r1=await p.evaluate(()=>{const C=CAD,v=C.M.walls.find(w=>w.vw);if(!v)return null;const I=C.info(v);
  return{type:v.type,d:v.vw.d,L:I.L,sel:C.sel===v.id,att:C.M.symb.filter(s=>s.vw===v.id).map(s=>s.s),A:Math.abs(C.polyArea(C.M.rooms[0].poly)),wc:C.M.symb.find(s=>s.s==='wc').p,ein:C.raumname&&C.raumname.einTiefe?C.raumname.einTiefe(C.M.symb.find(s=>s.s==='wc')):null}});
 chk(r1&&r1.type==='VW150'&&Math.abs(r1.d-.15)<1e-6,'Vorwand Gipsständer 15 cm ('+(r1&&r1.type)+')');
@@ -57,7 +57,7 @@ await p.screenshot({path:'/tmp/146-kueche.png'});
  chk(await p.evaluate(()=>CAD.sel==='ZSK1'),'Küche angeklickt');
  // Modul 1 (Spüle, x 0.8–1.4) an Stelle 4 ziehen
  const a=await p.evaluate(()=>{const X=CAD.SYMB.symXf(CAD.findAny('ZSK1'));return [X([.3,.3]),X([2.1,.3])]});
- const A=await S(a[0]),B=await S(a[1]);await p.mouse.move(A[0],A[1]);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(A[0]+(B[0]-A[0])*i/8,A[1]+(B[1]-A[1])*i/8);await p.waitForTimeout(30)}
+ const A=await S(a[0]),B=await S(a[1]);await p.mouse.click(A[0],A[1]);await p.waitForTimeout(450);/* mod:reihe Modul zuerst anklicken, sonst verschiebt Ziehen die ganze Küche */await p.mouse.move(A[0],A[1]);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(A[0]+(B[0]-A[0])*i/8,A[1]+(B[1]-A[1])*i/8);await p.waitForTimeout(30)}
  await p.screenshot({path:'/tmp/146-kueche-ziehen.png'});await p.mouse.up();await p.waitForTimeout(300);
  const r=await p.evaluate(()=>({mods:CAD.findAny('ZSK1').mods,p:CAD.findAny('ZSK1').p}));
  chk(JSON.stringify(r.mods)==='["g","u","h","s","h","k"]','Spüle an Stelle 4 gezogen, die anderen sind nachgerückt ('+r.mods+')');

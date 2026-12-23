@@ -3,7 +3,7 @@ const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,t)=>{if(!c){console.log('FEHLER: '+t);process.exitCode=1}else console.log('ok: '+t)};
 (async()=>{const {b,p,errs,zu}=await oeffnen({viewport:{width:1600,height:950}});
 p.on('pageerror',e=>console.log('STACK',e.stack));const box=await p.locator('#svg').boundingBox();
-const S=async(x,y)=>{const q=await p.evaluate(([x,y])=>window.CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+const S=(x,y)=>p.evaluate(([x,y])=>{const q=CAD.W2S([x,y]),b=CAD.svg.getBoundingClientRect();return[b.left+q[0],b.top+q[1]]},[x,y]);// Lage des Plans jedes Mal neu: die linke Spalte ändert ihre Breite
 const view=(cx,cy,s)=>p.evaluate(([cx,cy,s])=>{const C=window.CAD;C.pv.cx=cx;C.pv.cy=cy;C.pv.s=s;C.renderPlan()},[cx,cy,s]);
 await p.evaluate(()=>{const C=window.CAD;C.sel=null;C.M=C.blank();C.setModel(C.M);C.commit();C.setScale(50)});await view(2,3,50);
 // 1) Vieleck-Raum mit Klicks, eine Seite getippt
@@ -53,7 +53,11 @@ await p.click('[data-pb^="a:"]').catch(()=>{});await p.waitForTimeout(500);await
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
 // 5) Kreuz-Stoss und T-Stoss gleiches Material
 await p.evaluate(()=>{const C=window.CAD;C.sel=null;C.M=C.blank();C.setModel(C.M);C.addWall('EG',[0,2],[6,2],'IW20');C.addWall('EG',[3,0],[3,4],'IW15');C.addWall('EG',[6,5],[0,5],'AW36');C.addWall('EG',[1,2],[1,5],'IW15');C.commit()});await view(3,3,90);
-r=await p.evaluate(()=>{const C=window.CAD;C.joints();const w=C.M.walls[1],P=[];C.wallPieces(w,(i,q)=>P.push(q));return{n:P.length,x:(C.J.get(w.id).x||[]).length,patch:document.querySelectorAll('#svg [data-stoss]').length}});
-ok(r.n===2&&r.x===1,'Kreuz: dünnere Wand unterbrochen ('+r.n+' Stücke)');ok(r.patch>=1,'T-Stoss Backstein an Backstein ohne Trennlinie ('+r.patch+')');
+r=await p.evaluate(()=>{const C=window.CAD;C.joints();const w=C.M.walls[1],P=[];C.wallPieces(w,(i,q)=>P.push(q));return{n:P.length,x:(C.J.get(w.id).x||[]).length,y:(()=>{const I=C.infC.get(C.M.walls[2].id);return[I.d[0],I.d[1]].map(d=>I.a[1]+I.n[1]*d).sort((a,b)=>a-b)[0]})()}});
+ok(r.n===2&&r.x===1,'Kreuz: dünnere Wand unterbrochen ('+r.n+' Stücke)');
+// am Bild prüfen: quer über den Stoss (1 m rechts vom Wandanfang) liegt keine schwarze Linie; Gegenprobe am Betonstoss unten (dort steht sie)
+const dunkel=async(x,y)=>{const m=await S(x,y),b=await p.screenshot({clip:{x:Math.round(m[0]),y:Math.round(m[1])-7,width:1,height:14}});return p.evaluate(async u=>{const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=1;c.height=14;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,1,14).data;let n=0;for(let k=0;k<d.length;k+=4)if(d[k]<110&&d[k+1]<110&&d[k+2]<110)n++;return n},'data:image/png;base64,'+b.toString('base64'))};
+const st=await dunkel(1,r.y),be=await dunkel(1,2+(await p.evaluate(()=>{const I=CAD.infC.get(CAD.M.walls[0].id);return Math.max(...I.d.map(d=>I.n[1]*d))})));
+ok(st===0,'T-Stoss Backstein an Backstein ohne Trennlinie ('+st+' dunkle Punkte)');ok(be>0,'Gegenprobe Backstein an Beton: Trennlinie steht ('+be+')');
 await p.screenshot({path:'/tmp/cadtest-w9.png'});
 console.log('errs',errs);await zu()})();

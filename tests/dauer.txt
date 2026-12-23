@@ -150,5 +150,9 @@
 175-bzspeicher.cjs 90
 177-autos.cjs 30
 193-abrunden.cjs 23
-194-bruestung.cjs 25
+195-wandfix.cjs 15
+196-reihe.cjs 25
 191-gelbau.cjs 45
+177-kamera.cjs 75
+194-bruestung.cjs 25
+197-tempo.cjs 45

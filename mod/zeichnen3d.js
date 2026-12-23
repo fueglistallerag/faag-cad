@@ -98,13 +98,13 @@ function click(e){const tool=C.tool,M=C.M;
  if(e.shiftKey&&levelPick(e))return;
  const s=track(e);if(!s)return;
  if(tool==='fenster'||tool==='tuer'){const o=s.open;if(!o){C.say('In eine bestehende Wand klicken.');return}if(o.bad){C.say(o.bad);return}
-  if(o.w.lv!==M.cur)M.cur=o.w.lv;const r=C.placeOpening(o.w,tool,tool==='fenster'?C.ftpl:C.ttpl,o.t,tool==='tuer'?{hinge:C.doorHinge}:{});if(r.err){C.say(r.err);return}C.commit();C.select(r.o.id);return}
+  if(o.w.lv!==M.cur)M.cur=o.w.lv;const r=C.placeOpening(o.w,tool,tool==='fenster'?C.ftpl:C.ttpl,o.t,tool==='tuer'?{hinge:C.doorHinge}:{});if(r.err){C.say(r.err);return}C.commitSel(r.o.id);return}
  const sp=s.p,dp=C.drawPts;
  if(tool==='wall'){if(dp.length){const a=dp[dp.length-1];if(len(sub(sp,a))>.05){C.splitRoomsByWall(C.addWall(M.cur,a,sp,C.wtype));C.commit()}}C.drawPts.push(sp);C.hint();return}
  if(tool==='room'){if(!dp.length){C.drawPts=[sp];C.hint();return}const a=dp[0];if(len(sub(sp,a))<.3)return;if(Math.abs(sp[0]-a[0])<.3||Math.abs(sp[1]-a[1])<.3){C.say('Der Raum ist zu schmal.');return}
   const r=C.addRoom(M.cur,[a,[sp[0],a[1]],sp,[a[0],sp[1]]],null,'Wohnen',C.rtype);C.drawPts=[];C.commit();if(r)C.select(r.id);C.hint();return}
  if(tool==='treppe'){if(!dp.length){C.drawPts=[sp];C.hint();return}const a=dp[0];if(len(sub(sp,a))<.3)return;const d=sub(sp,a),an=Math.round(Math.atan2(d[1],d[0])/(Math.PI/2))*(Math.PI/2);
-  const st=C.mkStair(M.cur,a,add(a,[Math.cos(an),Math.sin(an)]),C.stW);M.stairs.push(st);C.drawPts=[];C.commit();C.select(st.id);C.hint()}}
+  const st=C.mkStair(M.cur,a,add(a,[Math.cos(an),Math.sin(an)]),C.stW);M.stairs.push(st);C.drawPts=[];C.commitSel(st.id);C.hint()}}
 // Shift+Klick auf eine Bodenfläche: Arbeitsebene = dieses Geschoss
 function levelPick(e){try{const h=ray(e).intersectObjects(C.pick||[])[0];if(!h||!h.face)return false;const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);if(n.y<.7)return false;
   const y=h.point.y;let best=null,bd=.08;for(const l of C.M.levels){const d=Math.abs(l.z-y);if(d<bd){bd=d;best=l}}

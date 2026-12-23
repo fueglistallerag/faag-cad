@@ -15,7 +15,7 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const KEY='bzcad-leiste';
 
 /* ---------- Standard der Leiste ---------- */
-const DEF=['t:messen','t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol','t:refl'];// mod:bedienung2 Messen vorne
+const DEF=['t:messen','t:mass'/* mod:innenmass Vermassen neben Messen */,'t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol','t:refl'];// mod:bedienung2 Messen vorne
 const DEFHID=['pb:tm:vf','t:einbau','t:gelaender'/* mod:gelaender unter Bauteil ▾ */,'x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
 const GAL={'t:wall':'wand','t:fenster':'fenster','t:tuer':'tuer','t:bauteil':'bauteil','pb:r:':'dach','t:symbol':'symbol'};
 let CFG=null;// {o:[Schlüssel in Reihenfolge], h:[ausgeblendet]}
@@ -226,7 +226,7 @@ function galDef(n){const S=[];const it=(k,name,sub,svg,pick,edit,on)=>({k,name,s
   S[S.length-1].items.push(it('eakat','Alle Einbauteile …','Katalog',icEa('lg').replace('<g ','<g opacity=".5" '),()=>{toPlan();if(C.eaKatalog){C.setTool('einbau');C.eaKatalog()}}));
   return {t:'Bauteil',S,foot:'Klick wählt, dann in den Plan bzw. in die Wand klicken. Grösse nach dem Setzen eintippen.',btn:[]}}
  if(n==='dach'){const R=C.M&&C.M.roof||{};const TY=[['sattel','Satteldach'],['walm','Walmdach'],['pult','Pultdach'],['flach','Flachdach']];
-  S.push({h:'Dachform',items:TY.map(([k,l])=>it('rf:'+k,l,'',icRoof(k),()=>{if(C.dach3d){C.dach3d.form(k);return}/* mod:dach3d: bleibt im 3D, Dachgeschoss von selbst */toPlan();C.M.roof.typ=k;C.commit();C.select('DACH');C.say(l+'. Neigung und Vorsprung rechts.')},()=>{C.select('DACH');C.say('Dach rechts einstellen (Neigung, Vorsprung, Aufbau).')},R.typ===k))});
+  S.push({h:'Dachform',items:TY.map(([k,l])=>it('rf:'+k,l,'',icRoof(k),()=>{if(C.dach3d){C.dach3d.form(k);return}/* mod:dach3d: bleibt im 3D, Dachgeschoss von selbst */toPlan();C.M.roof.typ=k;C.commitSel('DACH');C.say(l+'. Neigung und Vorsprung rechts.')},()=>{C.select('DACH');C.say('Dach rechts einstellen (Neigung, Vorsprung, Aufbau).')},R.typ===k))});
   S.push({h:'Dachaufbau',items:[['kamin','Kamin'],['lueftung','Lüftung über Dach'],['schacht','Schacht über Dach']].map(([a,l])=>it('da:'+a,l,'',icBt(a),()=>daPick(a))).concat([it('bm:dachfenster','Dachfenster','78/118',icBt('dachfenster'),()=>bmPick('dachfenster'))])});
   return {t:'Dach',S,foot:'Dachform: Klick übernimmt. Dachaufbau/Dachfenster: Klick wählt, dann in den Plan klicken.',btn:[]}}
  if(n==='symbol'){const Y=C.SYMB&&C.SYMB.SYM||{};const gs={};for(const [k,s] of Object.entries(Y))(gs[s.g||'Weitere']=gs[s.g||'Weitere']||[]).push([k,s]);

@@ -556,7 +556,7 @@ function setzenStart(ids){ids=ids.filter(id=>prod(id));if(!ids.length)return;SET
  C.say('In den Plan klicken: «'+label(prod(ids[0]))+'» setzen (an der Wand richtet es sich aus).'+(ids.length>1?' Danach '+(ids.length-1)+' weitere.':'')+' Esc bricht ab.')}
 H.down.push((e,p)=>{if(!SETZ||C.viewMode!=='plan'||(e&&e.button>0))return false;const P=prod(SETZ.q[0]);if(!P){SETZ=null;return false}ensureSym(P);
  const pl=C.SYMB.symPlace(p,{s:'ap_'+P.id,rot:0}),el={id:C.nid('ZS'),lv:C.M.cur,s:'ap_'+P.id,ap:P.id,p:pl.p,rot:pl.rot||0,mir:false};C.M.symb.push(el);SETZ.q.shift();
- const next=SETZ.q.length?prod(SETZ.q[0]):null;if(!next){SETZ=null;SETZP=null}C.commit();C.select(el.id);C.say(label(P)+' gesetzt.'+(next?' Jetzt «'+label(next)+'» setzen (Esc = fertig).':' Ziehen verschiebt, Leertaste dreht.'));return true});
+ const next=SETZ.q.length?prod(SETZ.q[0]):null;if(!next){SETZ=null;SETZP=null}C.commitSel(el.id);C.say(label(P)+' gesetzt.'+(next?' Jetzt «'+label(next)+'» setzen (Esc = fertig).':' Ziehen verschiebt, Leertaste dreht.'));return true});
 H.move.push((e,p)=>{if(!SETZ||C.viewMode!=='plan'||!p)return false;SETZP=p;C.renderPlan();return false});
 H.keys.push((e,k)=>{if(SETZ&&(k==='escape'||e.key==='Escape')){SETZ=null;SETZP=null;C.renderPlan();C.say('Setzen beendet.');return true}return false});
 H.planDraw.push(lv=>{if(!SETZ||!SETZP||!C.SYMB)return'';const P=prod(SETZ.q[0]);if(!P)return'';const pl=C.SYMB.symPlace(SETZP,{s:'ap_'+P.id,rot:0}),G=C.SYMB.geoS({s:'ap_'+P.id,p:pl.p,rot:pl.rot||0,mir:false});
@@ -570,4 +570,4 @@ if(C.RB){C.RB.extra.push(()=>({tab:'Einfügen',group:'Apparate',icon:IC,label:'A
 C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:apparate',name:'Apparateliste (Sanitas Troesch) …',info:'PDF, CSV, Excel oder Text',run:oeffnen}]);
 H.commands.push(s=>{if(/^(apparateliste( laden)?|sanitas( troesch)?|apparate laden)$/.test(s)){setTimeout(oeffnen,0);return'Apparateliste laden: Datei wählen oder Text einfügen.'}
  if(/^(apparate|apparateliste zeigen|sanitärapparate)$/.test(s)){setTimeout(()=>listeOeffnen(true),0);return'Liste «Apparate» geöffnet.'}return null});
-C.sanitas={ausZeilen,ausTabelle,textLesen,listeLesen,ifcLesen,umriss,vereinfachen,typOf,masse,oeffnen,listeOeffnen,cadDateien,cadZuordnen,seiteAbrufen,prod,items,geoMeta,label,uk,grund,get DLG(){return DLG},get CADQ(){return CADQ}};
+C.sanitas={ausZeilen,ausTabelle,textLesen,listeLesen,ifcLesen,umriss,vereinfachen,typOf,masse,oeffnen,listeOeffnen,cadDateien,cadZuordnen,seiteAbrufen,prod,items,geoMeta,label,uk,grund,get DLG(){return DLG},get SETZ(){return SETZ},get CADQ(){return CADQ}};

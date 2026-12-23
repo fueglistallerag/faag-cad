@@ -154,16 +154,16 @@ const fieldAt=e=>({x:e.clientX+16,y:e.clientY+10});
 function liveField(el,e){const k=bk(el.id),orig=JSON.parse(JSON.stringify(el));const at=fieldAt(e);
  edOpen({x:at.x,y:at.y,w:96,fs:13,weight:'600',value:btSize(el),live:true,passKeys:true,hint:NAMES[k]+': Grösse tippen (z.B. '+(k==='BU'?'25×40':k==='BS'?'30×30, Ø 30':k==='K'?'36×36':'60×40, Ø 60')+') · Enter',
   onInput:v=>{const s=parseSize(v);if(!s)return;const t=JSON.parse(JSON.stringify(orig));Object.keys(el).forEach(q=>delete el[q]);Object.assign(el,t);if(!applySize(el,s))C.renderPlan()},
-  onDone:(v,ch)=>{if(ch){const s=parseSize(v);Object.keys(el).forEach(q=>delete el[q]);Object.assign(el,JSON.parse(JSON.stringify(orig)));const err=applySize(el,s);if(err){C.renderPlan();return C.say(err)}rememberSize(el);C.commit();C.select(el.id);C.say(NAMES[k]+' '+btSize(el)+' gesetzt.')}},
+  onDone:(v,ch)=>{if(ch){const s=parseSize(v);Object.keys(el).forEach(q=>delete el[q]);Object.assign(el,JSON.parse(JSON.stringify(orig)));const err=applySize(el,s);if(err){C.renderPlan();return C.say(err)}rememberSize(el);C.commitSel(el.id);C.say(NAMES[k]+' '+btSize(el)+' gesetzt.')}},
   onCancel:()=>{Object.keys(el).forEach(q=>delete el[q]);Object.assign(el,orig);C.renderPlan()}})}
 function mkEl(bm,poly,v){const M=C.M;
  if(bm==='aussp'){const x={id:C.nid('BA'),lv:M.cur,poly,name:'Schacht'};if(v&&v.rund){x.form='rund';x.d=v.a}M.aussp.push(x);return x}
  if(!M.forms){C.say('Sonderbauteile sind in dieser Fassung nicht verfügbar.');return null}
  const f={id:C.nid('FF'),lv:M.cur,poly,z0:0,h:1,top:1,mat:'beton',name:'Sonderbauteil'};if(v&&v.rund){f.form='rund';f.d=v.a}if(C.polyArea(f.poly)<0)f.poly.reverse();M.forms.push(f);return f}
-function placed(el,e,txt){C.commit();C.select(el.id);rememberSize(el);C.say(txt);liveField(el,e)}
+function placed(el,e,txt){C.commitSel(el.id);rememberSize(el);C.say(txt);liveField(el,e)}
 // Rechteck mit getippter Grösse von Punkt a in Richtung des Cursors
 function rectFrom(a,q,v){const sx=q&&q[0]<a[0]?-1:1,sy=q&&q[1]<a[1]?-1:1,L=v.a,B=v.b||v.a;return rectP(a[0],a[1],a[0]+sx*L,a[1]+sy*B)}
-function finishPoly(){const P=PEND;if(!P||!P.poly||P.poly.length<3){C.say('Polygon: mindestens drei Punkte.');return}PEND=null;edClose();const el=mkEl(P.bm,P.poly.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]));if(!el)return;C.commit();C.select(el.id);C.say((P.bm==='aussp'?'Aussparung':'Sonderbauteil')+' als Polygon gesetzt ('+C.fm(Math.abs(C.polyArea(el.poly)))+' m²).');C.renderPlan()}
+function finishPoly(){const P=PEND;if(!P||!P.poly||P.poly.length<3){C.say('Polygon: mindestens drei Punkte.');return}PEND=null;edClose();const el=mkEl(P.bm,P.poly.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]));if(!el)return;C.commitSel(el.id);C.say((P.bm==='aussp'?'Aussparung':'Sonderbauteil')+' als Polygon gesetzt ('+C.fm(Math.abs(C.polyArea(el.poly)))+' m²).');C.renderPlan()}
 function polyDir(){const P=PEND.poly,a=P[P.length-1];if(!cur)return[1,0];let d=sub(cur,a);const l=len(d);if(l<1e-6)return[1,0];let an=Math.atan2(d[1],d[0]);an=Math.round(an/(Math.PI/12))*(Math.PI/12);return[Math.cos(an),Math.sin(an)]}
 function polyField(e){const at=fieldAt(e);edOpen({x:at.x,y:at.y,w:90,fs:13,value:'',keep:true,hint:'Seitenlänge tippen + Enter · Enter leer = schliessen · Esc',
  onEnter:v=>{if(!PEND||!PEND.poly)return false;if(!String(v).trim()){finishPoly();return true}const s=parseSize(v);if(!s){C.say('Länge nicht erkannt, z.B. 120 oder 1.2');inp.select();return true}
@@ -186,12 +186,12 @@ C.HOOKS.down.unshift((e,p)=>{
    edOpen({x:at.x,y:at.y,w:96,fs:13,weight:'600',value:fmtV(v0),keep:true,hint:'Länge×Breite tippen + Enter (oder Ø) · oder zweite Ecke klicken',
     onInput:v=>{if(PEND)PEND.v=parseSize(v);C.renderPlan()},
     onEnter:v=>{if(!PEND)return false;const s=parseSize(v);if(!s){C.say('Grösse nicht erkannt, z.B. 60×40 oder Ø 30.');return true}
-     const a=PEND.a,q=cur;PEND=null;edClose();let el;if(s.rund)el=mkEl(bm,circP(a,s.a),s);else el=mkEl(bm,rectFrom(a,q,s));if(!el)return true;C.commit();C.select(el.id);rememberSize(el);C.say(NAMES[k]+' '+btSize(el)+' gesetzt.');return true},
+     const a=PEND.a,q=cur;PEND=null;edClose();let el;if(s.rund)el=mkEl(bm,circP(a,s.a),s);else el=mkEl(bm,rectFrom(a,q,s));if(!el)return true;C.commitSel(el.id);rememberSize(el);C.say(NAMES[k]+' '+btSize(el)+' gesetzt.');return true},
     onCancel:()=>{PEND=null;C.renderPlan()}});C.renderPlan();return true}
   const a=PEND.a,typed=PEND.v&&ED&&!ED.pristine?PEND.v:null;PEND=null;edClose();let el;
   if(typed)el=typed.rund?mkEl(bm,circP(a,typed.a),typed):mkEl(bm,rectFrom(a,sp,typed));
   else{if(Math.abs(sp[0]-a[0])<.05||Math.abs(sp[1]-a[1])<.05){C.say('Die Aussparung ist zu schmal.');C.renderPlan();return true}el=mkEl(bm,rectP(a[0],a[1],sp[0],sp[1]))}
-  if(!el)return true;C.commit();C.select(el.id);rememberSize(el);C.say(bm==='aussp'?'Aussparung '+btSize(el)+' in der Decke über '+C.lvOf(M.cur).name+' gesetzt.':'Sonderbauteil '+btSize(el)+' gesetzt. Höhe rechts.');return true}
+  if(!el)return true;C.commitSel(el.id);rememberSize(el);C.say(bm==='aussp'?'Aussparung '+btSize(el)+' in der Decke über '+C.lvOf(M.cur).name+' gesetzt.':'Sonderbauteil '+btSize(el)+' gesetzt. Höhe rechts.');return true}
  return false});
 C.HOOKS.move.push((e,p)=>{cur=p;if(PEND&&C.tool==='bauteil'&&C.viewMode==='plan')C.renderPlan();return false});
 C.HOOKS.dbl.unshift(()=>{if(PEND&&PEND.poly&&C.tool==='bauteil'){finishPoly();return true}return false});

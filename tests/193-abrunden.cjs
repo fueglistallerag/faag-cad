@@ -1,4 +1,4 @@
-// Test 193 (mod:abrunden, Christian 22.12.2026): Stutzen/Verlängern mehrfach an derselben Wand (links, dann rechts, ohne neu zu wählen),
+// Test 192 (mod:abrunden, Christian 22.12.2026): Stutzen/Verlängern mehrfach an derselben Wand (links, dann rechts, ohne neu zu wählen),
 // Abrunden AB zweier Wände: Radius 0 = Ecke, Radius getippt = tangentialer Bogen, Klick bestimmt das Stück, schräge Winkel, Dämmung aussen.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();let ok=1;const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)ok=0};
@@ -32,6 +32,14 @@ await taste('Enter');chk((await st()).t==='stutzen','Enter holt es zurück');awa
 // gewählte Wand + Symbol in der Minileiste
 await taste('Control+z','Control+z','Control+z');await klick(P(3,2));await p.click('#fxbar [data-fx="stutzen"]');await klick(P(5.9,1));await klick(P(0.15,1));w1=await W(w);
 chk(await inz(w1.a,l)<1e-7&&await inz(w1.b,r)<1e-7,'Wand zuerst gewählt, dann TR: rechts und links');await taste('Escape','Escape');
+
+// 1b. Zwei Wände mit Shift gewählt, dann TR: direkt zur Ecke (eine ragt über, eine hat eine Lücke), das Werkzeug bleibt, ein Rückgängig-Schritt
+{const [a,b]=await neu([[P(0,0),P(6.2,0),'AW36'],[P(5,1),P(6,5),'AW36']],P(4,2));await klick(P(2,0));await p.keyboard.down('Shift');await klick(P(5.5,3));await p.keyboard.up('Shift');
+ chk(await p.evaluate(()=>CAD.hl.size)===2,'zwei Wände gewählt');await p.evaluate(()=>CAD.abrunden.setRad(.8));await bild('tr2-vorher');const a0=await W(a),b0=await W(b);await taste('t','r');await bild('tr2');const a1=await W(a),b1=await W(b);let s=await st();
+ chk(nahP(a1.b,b1.a)&&nahP(a1.b,P(4.75,0),1e-3)&&nahP(a1.a,a0.a)&&nahP(b1.b,b0.b),'TR mit zwei gewählten Wänden: Ecke');chk(await p.evaluate(()=>!CAD.M.walls.some(w=>w.bg)),'kein Bogen trotz gemerktem Radius');
+ chk(s.t==='stutzen'&&!s.q&&/Ecke verbunden/.test(s.ans),'Werkzeug bleibt, Meldung: '+s.ans.slice(0,80));await taste('Escape','Escape');await taste('Control+z');chk(nahP((await W(a)).b,a0.b)&&nahP((await W(b)).a,b0.a),'ein Rückgängig-Schritt');
+ const [c,e,z2]=await neu([[P(0,0),P(4,0),'IW15'],[P(0,2),P(4,2),'IW15'],[P(6,-1),P(6,3),'IW15']],P(3,1));await klick(P(2,0));await p.keyboard.down('Shift');await klick(P(2,2));await p.keyboard.up('Shift');await taste('t','r');s=await st();
+ chk(s.q&&s.q.length===2,'zwei parallele Wände: warten auf die Zielwand');await klick(P(6,1));chk(nahP((await W(c)).b,P(6,0))&&nahP((await W(e)).b,P(6,2)),'beide bis zur Zielwand verlängert');await taste('Escape','Escape');await p.evaluate(()=>CAD.abrunden.setRad(0))}
 
 // 2. AB Radius 0, Aussenwände 23° mit Winkel 70°: eine ragt über, die andere hat eine Lücke
 const v=[Math.cos(70*Math.PI/180),Math.sin(70*Math.PI/180)],R=(t)=>P(5+v[0]*t,v[1]*t);// Schnittpunkt P(5,0)

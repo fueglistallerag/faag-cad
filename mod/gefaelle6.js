@@ -171,17 +171,18 @@ H.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E._g6||!E._g6.length)return'';let o='
 // Polygon mit Ober-/Unterseite als Funktion z(x,y), in Zellen von 25 cm zerlegt (genug für die Knicke an Grat und Kehle)
 function clipCell(P,x0,y0,x1,y1){let o=P;for(const [ax,v,sg] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){const I=o;o=[];if(!I.length)break;for(let i=0;i<I.length;i++){const a=I[i],b=I[(i+1)%I.length],ia=(a[ax]-v)*sg>=0,ib=(b[ax]-v)*sg>=0;
   if(ia)o.push(a);if(ia!==ib){const r=(v-a[ax])/(b[ax]-a[ax]);o.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r])}}}return o}
-function prismF(arr,ids,id,pts,f0,f1_,s=.25){const P=pts.slice();if(C.polyArea(P)<0)P.reverse();const T3=(x,y,z)=>new THREE.Vector3(x,z,-y);
+function prismF(arr,ids,id,pts,f0,f1_,s=.25,H=null){const P=pts.slice();if(C.polyArea(P)<0)P.reverse();const T3=(x,y,z)=>new THREE.Vector3(x,z,-y);
  const tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};
  const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),X0=Math.min(...xs),Y0=Math.min(...ys),X1=Math.max(...xs),Y1=Math.max(...ys);
  for(let x=X0;x<X1-1e-9;x+=s)for(let y=Y0;y<Y1-1e-9;y+=s){const Q=clipCell(P,x,y,Math.min(X1,x+s),Math.min(Y1,y+s));if(Q.length<3||Math.abs(C.polyArea(Q))<1e-7)continue;
-  let idx;try{idx=THREE.ShapeUtils.triangulateShape(Q.map(q=>new THREE.Vector2(q[0],q[1])),[])}catch(_){continue}
-  const tp=Q.map(q=>T3(q[0],q[1],f1_(q))),bt=Q.map(q=>T3(q[0],q[1],f0(q)));for(const [a,b,c] of idx){tri(tp[a],tp[b],tp[c]);tri(bt[a],bt[c],bt[b])}}
- const n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a)),m=Math.max(1,Math.ceil(L/s));for(let k=0;k<m;k++){const p=add(a,mul(sub(b,a),k/m)),q=add(a,mul(sub(b,a),(k+1)/m));
-   const b0=T3(p[0],p[1],f0(p)),b1=T3(q[0],q[1],f0(q)),t0=T3(p[0],p[1],f1_(p)),t1=T3(q[0],q[1],f1_(q));tri(b0,b1,t1);tri(b0,t1,t0)}}}
+  const Hq=H?H.map(h=>clipCell(h,x,y,Math.min(X1,x+s),Math.min(Y1,y+s))).filter(h=>h.length>2&&Math.abs(C.polyArea(h))>1e-7):[];
+  for(const F of Hq.length?C.huelle.minus(Q,Hq):[[Q]]){const V=F.flat(),v2=R=>R.map(q=>new THREE.Vector2(q[0],q[1]));let idx;try{idx=THREE.ShapeUtils.triangulateShape(v2(F[0]),F.slice(1).map(v2))}catch(_){continue}
+   const tp=V.map(q=>T3(q[0],q[1],f1_(q))),bt=V.map(q=>T3(q[0],q[1],f0(q)));for(const [a,b,c] of idx){tri(tp[a],tp[b],tp[c]);tri(bt[a],bt[c],bt[b])}}}
+ for(const P1 of [P].concat(H||[])){const P=P1,n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a)),m=Math.max(1,Math.ceil(L/s));for(let k=0;k<m;k++){const p=add(a,mul(sub(b,a),k/m)),q=add(a,mul(sub(b,a),(k+1)/m));
+   const b0=T3(p[0],p[1],f0(p)),b1=T3(q[0],q[1],f0(q)),t0=T3(p[0],p[1],f1_(p)),t1=T3(q[0],q[1],f1_(q));tri(b0,b1,t1);tri(b0,t1,t0)}}}}
 // Decke bis zd eben, Gefällsdämmung bis 4 cm unter der Oberfläche, Belag 4 cm – alles in der Neigung der Gefällefelder
-function deck3(t,q,sb,tb,id){const F=felder(t);if(!F.length)return false;const Z=p=>zAt(t,p,F);
- C.prism(sb.a,sb.ids,id,q,t.zu,t.zd);prismF(sb.a,sb.ids,id,q,()=>t.zd,p=>Math.max(t.zd+.005,Z(p)-.04));prismF(tb.a,tb.ids,id,q,p=>Math.max(t.zd+.005,Z(p)-.04),p=>Math.max(t.zd+.01,Z(p)));return true}
+function deck3(t,q,sb,tb,id,P,prismH){const H=P&&P.length>1?P.slice(1):null;/* mod:tempo Löcher */const F=felder(t);if(!F.length)return false;const Z=p=>zAt(t,p,F);
+ if(H)prismH(sb.a,sb.ids,id,P,t.zu,t.zd);else C.prism(sb.a,sb.ids,id,q,t.zu,t.zd);prismF(sb.a,sb.ids,id,q,()=>t.zd,p=>Math.max(t.zd+.005,Z(p)-.04),.25,H);prismF(tb.a,tb.ids,id,q,p=>Math.max(t.zd+.005,Z(p)-.04),p=>Math.max(t.zd+.01,Z(p)),.25,H);return true}
 // zusätzliche Abläufe im 3D
 H.build3.push((model3,{pick,li})=>{const A=ana();if(!A)return;const arr=[],ids=[];for(const t of A.terr){if(C.cutTop&&t.li>=li)continue;const el=elOf(t),F=felder(t);
   for(const f of F){if(!f.i)continue;const d=f.D,z=zAt(t,d,F);C.prism(arr,ids,el?el.id:'',[[d[0]-.12,d[1]-.12],[d[0]+.12,d[1]-.12],[d[0]+.12,d[1]+.12],[d[0]-.12,d[1]+.12]],z,z+.008)}}
@@ -312,13 +313,20 @@ function esSeg(e,w){w=w||ZS().symSize(e)[0];const n=Math.floor(w/EW+1e-6),r=r4(w
  let ks=[];for(let i=0;i<n;i++)ks.push('s');if(r>.005)ks.push('r');
  if(seq&&seq.length===ks.length&&seq.filter(k=>k==='r').length===ks.filter(k=>k==='r').length)ks=seq;
  let x=0;return ks.map((k,i)=>{const ww=k==='s'?EW:r,o={k,x0:x,x1:x+ww,i,rt:k==='r'?(e&&RT[e.rt]?e.rt:restAuto(r)):null};x+=ww;return o})}
-function esDraw(w,d,e){const o=[],hide=EDR&&EDR.e===e&&EDR.moved?EDR.i:-1;
- for(const s of esSeg(e,w)){const {x0,x1}=s,bw=x1-x0;if(s.i===hide)continue;
-  if(s.k==='s'||s.rt==='h'){o.push(Rr(x0,0,bw,ED,0),Ln([[x0,0],[x1,ED]],0,0),Ln([[x1,0],[x0,ED]],0,0))}// wie Hochschrank: Kontur und Kreuz
-  else if(s.rt==='t'){o.push(Rr(x0,0,bw,ED,0),Ln([[x0+.03,.15],[x1-.03,.15]],0,1),Ln([[x0+.03,.3],[x1-.03,.3]],0,1),Ln([[x0+.03,.45],[x1-.03,.45]],0,1))}// offen: Tablare sichtbar
-  else{o.push(Rr(x0,0,bw,ED,0),Ln([[x0,0],[x1,ED]],0,1))}}// Beistoss
+function esDraw(w,d,e){const o=[],hide=EDR&&EDR.e===e&&EDR.moved?EDR.i:-1,RH=C.reihe,xc=RH&&e&&e.ut?RH.sichtX(e):null;// mod:reihe unter der Treppe: xc = Grenze der Schnittlinie [x, Seite]
+ // Linie; was unter den ausgezogenen Stufen liegt, gestrichelt
+ const zu=x=>xc&&(xc[1]>0?x<xc[0]-1e-6:x>xc[0]+1e-6),ln=(a,b,thin)=>{if(!xc)return o.push(Ln([a,b],0,thin));if(zu(a[0])===zu(b[0])||Math.abs(a[0]-b[0])<1e-9)return o.push(Ln([a,b],0,zu((a[0]+b[0])/2)?2:thin));
+  const t=(xc[0]-a[0])/(b[0]-a[0]),m=[xc[0],a[1]+(b[1]-a[1])*t];o.push(Ln([a,m],0,zu((a[0]+m[0])/2)?2:thin),Ln([m,b],0,zu((b[0]+m[0])/2)?2:thin))};
+ const box=(x0,x1)=>{ln([x0,0],[x1,0],0);ln([x1,0],[x1,d],0);ln([x1,d],[x0,d],0);ln([x0,d],[x0,0],0)};
+ for(const s of RH?RH.hoehen(e,w):esSeg(e,w)){const {x0,x1}=s;if(s.i===hide)continue;box(x0,x1);
+  if(s.k==='r'&&s.rt==='t'){for(const y of [.25,.5,.75])ln([x0+.03,d*y],[x1-.03,d*y],1);continue}// offen: Tablare sichtbar
+  if(s.k==='r'&&s.rt==='b'){ln([x0,0],[x1,d],1);continue}// Beistoss
+  if(s.zm!=null&&s.zm<1.2){if(s.art==='auszug')ln([x0+.03,d-.05],[x1-.03,d-.05],1);continue}// niedriger als die Schnittebene: kein Kreuz; Auszug mit Frontlinie
+  ln([x0,0],[x1,d],0);ln([x1,0],[x0,d],0)}// wie Hochschrank: Kontur und Kreuz
+ // Blende bis an die schräge Wand
+ if(C.moebel&&C.moebel.ueb)for(const [k,x,sg] of [['xa',0,-1],['xb',w,1]]){const U=y=>C.moebel.ueb(e,k,y);if(U(d)>.003)o.push(Ln([[x,d],[x+sg*U(d),d]],0,0),Ln([[x,d-.02],[x+sg*U(d-.02),d-.02]],0,1))}
  return o}
-function esInstall(){const S=SYMS();if(!S||!S.schrank_e)return;Object.assign(S.schrank_e,{n:'Einbauschrank (aufziehen, à 60 cm)',w:1.2,d:ED,vw:1,wand:1,es6:1,draw:(w,d,e)=>esDraw(w,d,e)});delete S.schrank_e.b3}
+function esInstall(){const S=SYMS();if(!S||!S.schrank_e)return;Object.assign(S.schrank_e,{n:'Einbauschrank (aufziehen, à 60 cm)',w:1.2,d:ED,vw:1,vd:1,wand:1,es6:1,draw:(w,d,e)=>esDraw(w,d,e)});delete S.schrank_e.b3}
 esInstall();
 const isES=e=>!!(e&&e.s==='schrank_e');
 const isESTool=()=>C.tool==='symbol'&&ZS()&&ZS().st&&ZS().st.sym==='schrank_e';
@@ -328,7 +336,7 @@ function ecken(lv,f){const o=[];for(const g of wfaces(lv)){if(g===f)continue;con
 // Wandfläche, der entlang gezogen wird
 function esWall(lv,p0,p){const v=sub(p,p0),L=len(v);if(L<.05)return null;const u=mul(v,1/L),mid=add(p0,mul(v,.5));let best=null,bd=.9;
  for(const f of wfaces(lv)){if(f.st)continue;if(Math.abs(dot(u,f.u))<.85)continue;const h=dot(sub(mid,f.a),f.n),t=dot(sub(mid,f.a),f.u);if(h<-.02||h>bd||t<-.1||t>f.L+.1)continue;bd=h;best=f}return best}
-function esRun(p0,p){const lv=C.M.cur,f=esWall(lv,p0,p);if(!f)return null;let t0=dot(sub(p0,f.a),f.u),t1=dot(sub(p,f.a),f.u);if(t1<t0)[t0,t1]=[t1,t0];
+function esRun(p0,p){const lv=C.M.cur,ut=C.reihe&&C.reihe.utRun(p0,p);if(ut)return ut;/* mod:reihe unter der Treppe */const f=esWall(lv,p0,p);if(!f)return null;let t0=dot(sub(p0,f.a),f.u),t1=dot(sub(p,f.a),f.u);if(t1<t0)[t0,t1]=[t1,t0];
  const E=ecken(lv,f);let s0=null,s1=null;// Raumecken: Fläche g schaut entlang f nach innen
  for(const c of E){if(dot(c.n,f.u)>.5&&Math.abs(c.t-t0)<.3&&(s0==null||Math.abs(c.t-t0)<Math.abs(s0-t0)))s0=c.t;if(dot(c.n,f.u)<-.5&&Math.abs(c.t-t1)<.3&&(s1==null||Math.abs(c.t-t1)<Math.abs(s1-t1)))s1=c.t}
  const ww=s0!=null&&s1!=null;let a=s0!=null?s0:t0,b=s1!=null?s1:t1;
@@ -340,14 +348,14 @@ function esRun(p0,p){const lv=C.M.cur,f=esWall(lv,p0,p);if(!f)return null;let t0
 let EDR=null,EPULL=null;
 H.down.unshift((ev,p)=>{if(C.viewMode!=='plan'||ev.button!==0||!isESTool())return false;EPULL={p0:p,x0:ev.clientX,y0:ev.clientY,cur:null};try{C.svg.setPointerCapture(ev.pointerId)}catch(_){}return true});
 H.move.unshift((ev,p)=>{if(!EPULL)return false;if(Math.hypot(ev.clientX-EPULL.x0,ev.clientY-EPULL.y0)<6)return true;EPULL.cur=esRun(EPULL.p0,p);const s=ZS().st;if(s){s.cur=null;s.pl=null}
- if(EPULL.cur){const r=EPULL.cur,S=esSeg({s:'schrank_e',w:r.w},r.w),n=S.filter(x=>x.k==='s').length,rs=S.find(x=>x.k==='r');C.say(`Einbauschrank ${fm2(r.w)} m: ${n} Elemente à 60`+(rs?` + ${RT[rs.rt]} ${Math.round((rs.x1-rs.x0)*100)} cm`:'')+(r.ww?' · Wand zu Wand':' · frei endend'))}
+ if(EPULL.cur){const r=EPULL.cur,S=esSeg({s:'schrank_e',w:r.w},r.w),n=S.filter(x=>x.k==='s').length,rs=S.find(x=>x.k==='r');C.say(`Einbauschrank ${fm2(r.w)} m: ${n} Elemente à 60`+(rs?` + ${RT[rs.rt]} ${Math.round((rs.x1-rs.x0)*100)} cm`:'')+(r.ut?' · unter der Treppe':r.ww?' · Wand zu Wand':' · frei endend'))}
  else C.say('Einbauschrank: entlang einer Wand ziehen.');C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!EPULL)return false;const d=EPULL;EPULL=null;let e;
- if(d.cur){const r=d.cur;e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:r.p,rot:r.rot,mir:false,w:r.w,es:1};if(r.ww)e.ww=1}
+ if(d.cur){const r=d.cur;e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:r.p,rot:r.rot,mir:false,w:r.w,es:1};if(r.ww)e.ww=1;if(r.ut){e.ut=r.ut;e.d=r.d;if(r.seq)e.seq=r.seq}}
  else{const pl=ZS().symPlace(d.p0,{s:'schrank_e',rot:ZS().st.rot,mir:false,w:1.2,free:ev.altKey});e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:pl.p,rot:pl.rot,mir:false,w:1.2,es:1}}
  C.M.symb.push(e);C.commit();const S=esSeg(e),rs=S.find(x=>x.k==='r');
- C.say(`Einbauschrank: ${S.filter(x=>x.k==='s').length} Elemente à 60 cm`+(rs?`, Abschluss ${RT[rs.rt]} ${Math.round((rs.x1-rs.x0)*100)} cm (Rechtsklick: umstellen)`:'')+'. Gewählt: Element ziehen = umsortieren.');return true});
-H.planDraw.push(lv=>{if(!EPULL||!EPULL.cur||lv!==C.M.cur)return'';const r=EPULL.cur,e={id:null,s:'schrank_e',w:r.w,p:r.p,rot:r.rot},G=ZS().geoS(e);
+ C.say(`Einbauschrank: ${S.filter(x=>x.k==='s').length} Elemente à 60 cm`+(rs?`, Abschluss ${RT[rs.rt]} ${Math.round((rs.x1-rs.x0)*100)} cm (Rechtsklick: umstellen)`:'')+'. Ziehen verschiebt die Reihe, am Griff ziehen macht sie länger.');return true});
+H.planDraw.push(lv=>{if(!EPULL||!EPULL.cur||lv!==C.M.cur)return'';const r=EPULL.cur,e={id:null,lv,s:'schrank_e',w:r.w,p:r.p,rot:r.rot,...(r.ut?{ut:r.ut,d:r.d,seq:r.seq}:{})},G=ZS().geoS(e);
  const D=pts=>pts.map((q,i)=>(i?'L':'M')+C.P(q)).join('');let o='<g class="grip hint" pointer-events="none" data-es6="vorschau">';for(const l of G.L)o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${BLUE}" stroke-width="1"/>`;return o+'</g>'});
 // frei endend: Länge immer ganze Elemente (auch nach Eintippen der Länge)
 H.vorCommit.push(()=>{for(const e of C.M.symb||[])if(isES(e)&&e.es&&!e.ww&&e.w){const n=Math.max(1,Math.floor(e.w/EW+1e-6));if(Math.abs(e.w-n*EW)>1e-6)e.w=r4(n*EW)}});
@@ -360,19 +368,20 @@ H.ctx.push((el,id,p)=>{if(!isES(el)||!p)return[];const S=esSeg(el),q=esLokal(el,
  return L});
 // Element ziehen = umsortieren
 H.down.unshift((ev,p)=>{if(C.viewMode!=='plan'||C.tool!=='sel'||ev.button!==0||ev.shiftKey||!C.sel)return false;const el=C.findAny(C.sel);if(!isES(el))return false;
- if(ev.target.closest&&ev.target.closest('[data-zg],[data-tx],.grip'))return false;const q=esLokal(el,p),[w]=ZS().symSize(el);if(q[0]<0||q[0]>w||q[1]<-.05||q[1]>ED+.05)return false;
- const S=esSeg(el),i=S.findIndex(x=>q[0]>=x.x0-1e-6&&q[0]<=x.x1+1e-6);if(i<0||S.length<2)return false;EDR={e:el,i,j:i,p0:p,q,moved:false};try{C.svg.setPointerCapture(ev.pointerId)}catch(_){}return true});
+ if(ev.target.closest&&ev.target.closest('[data-zg],[data-tx],.grip'))return false;const q=esLokal(el,p),[w,d]=ZS().symSize(el);if(q[0]<0||q[0]>w||q[1]<-.05||q[1]>d+.05)return false;
+ const S=esSeg(el),i=S.findIndex(x=>q[0]>=x.x0-1e-6&&q[0]<=x.x1+1e-6);if(i<0||S.length<2||!C.reihe||C.reihe.modul(el.id)!==i)return false;/* nur ein vorher angeklicktes Element umsortieren, sonst verschiebt Ziehen die ganze Reihe */EDR={e:el,i,j:i,p0:p,q,moved:false};try{C.svg.setPointerCapture(ev.pointerId)}catch(_){}return true});
 H.move.unshift((ev,p)=>{if(!EDR)return false;if(!EDR.moved&&len(sub(p,EDR.p0))*C.pv.s<4)return true;EDR.moved=true;EDR.q=esLokal(EDR.e,p);const S=esSeg(EDR.e);
  let j=S.findIndex(x=>EDR.q[0]<x.x1);if(j<0)j=S.length-1;EDR.j=j;C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!EDR)return false;const k=EDR;EDR=null;if(!k.moved){C.renderPlan();return false}const S=esSeg(k.e),ks=S.map(x=>x.k),m=ks.splice(k.i,1)[0];ks.splice(k.j,0,m);k.e.seq=ks;C.commit();
  C.say(k.i===k.j?'Element bleibt.':(m==='r'?RT[S[k.i].rt]:'Schrankelement')+' an Stelle '+(k.j+1)+' – die anderen sind nachgerückt.');return true});
-H.planDraw.push(lv=>{if(!EDR||!EDR.moved||EDR.e.lv!==lv)return'';const e=EDR.e,X=ZS().symXf(e),S=esSeg(e),s=S[EDR.i],bw=s.x1-s.x0,[w]=ZS().symSize(e);
+H.planDraw.push(lv=>{if(!EDR||!EDR.moved||EDR.e.lv!==lv)return'';const e=EDR.e,X=ZS().symXf(e),S=esSeg(e),s=S[EDR.i],bw=s.x1-s.x0,[w,ED]=ZS().symSize(e);
  const x0=Math.max(0,Math.min(w-bw,EDR.q[0]-bw/2)),pts=[[x0,0],[x0+bw,0],[x0+bw,ED],[x0,ED]].map(X).map(C.W2S),tj=S[EDR.j],xi=EDR.j>EDR.i?tj.x1:tj.x0,A=C.W2S(X([xi,0])),B=C.W2S(X([xi,ED]));
  return`<g pointer-events="none" class="hint" data-es6="zug"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${BLUE}" stroke-width="3"/><polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/></g>`});
 // 3D: je Element ein Körper bis 2.30 m (Tablar offen: Seiten, Boden und Tablare)
 H.build3.push((model3,{pick,li})=>{const M=C.M,by=new Map(),put=(col,poly,z0,z1,id)=>{if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);C.prism(b.a,b.ids,id,poly,z0,z1)};
- for(const e of M.symb||[]){if(!isES(e))continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const L=M.levels[i],z=L.z,H2=Math.min(2.3,L.h-(+L.db||.28)-.05),X=ZS().symXf(e);
+ for(const e of M.symb||[]){if(!isES(e))continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const L=M.levels[i],z=L.z,H2=Math.min(2.3,L.h-(+L.db||.28)-.05),X=ZS().symXf(e),ED=ZS().symSize(e)[1];if(e.ut)continue;/* mod:reihe unter der Treppe */
   const R=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(X);
+  for(const [k,x,sg] of [['xa',0,-1],['xb',ZS().symSize(e)[0],1]]){const U=y=>C.moebel.ueb(e,k,y);if(U(ED)>.003)put(0xf2f0ec,[[x,ED-.02],[x+sg*U(ED-.02),ED-.02],[x+sg*U(ED),ED],[x,ED]].map(X),z,z+H2,e.id)}
   for(const s of esSeg(e)){if(s.k==='r'&&s.rt==='t'){const t=.02;put(0xd9b98a,R(s.x0,0,s.x0+t,ED),z,z+H2,e.id);put(0xd9b98a,R(s.x1-t,0,s.x1,ED),z,z+H2,e.id);for(const hz of [0,.4,.8,1.2,1.6,2.0])if(hz<H2-.05)put(0xd9b98a,R(s.x0,0,s.x1,ED-.02),z+hz,z+hz+.02,e.id)}
    else put(0xf2f0ec,R(s.x0+.002,0,s.x1-.002,ED),z,z+H2,e.id)}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();const m=new THREE.MeshStandardMaterial({color:col,roughness:.75});

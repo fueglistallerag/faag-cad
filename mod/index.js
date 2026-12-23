@@ -139,6 +139,7 @@ import './menue7.js';// mod:menue7 Datei-Menü Neu/Öffnen/Speichern unter/Zulet
 import './listen8.js';// mod:listen8 Listen ohne Doppel (Fenster, Planliste, Material)
 import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt öffnet in der Situation
 import './winkel.js';// mod:winkel Winkel vermassen: im Werkzeug Mass zwei Linien anklicken (schräg = Winkelmass, parallel = Abstand)
+import './innenmass.js';// mod:innenmass Innenvermassung automatisch je Massstab (auch schräg, Winkel nur wenn nicht 90°), ziehen/löschen, gesetzte Ketten laufen mit
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Linie ausrichten …»: Haus dreht und rückt auf Grenzabstandslinie oder Grenze
 import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben
@@ -147,9 +148,14 @@ import './startfragen.js';// mod:startfragen kurze Startfragen beim Projektstart
 import './offenepunkte.js';// mod:offenepunkte Fenster «Offene Punkte» beim Öffnen (Startfragen, EG-Kote, Fehler aus der Prüfung, Notizen zum Plan)
 import './bnoregeln.js';// mod:bnoregeln Gemeinderegeln aus der BNO: Abgrabung am UG je Fassade, Kniestock, Hangabzug, Geschosshöhe; Quelle BAUZENTRO
 import './projektwahl.js';// mod:projektwahl oben Projekt ▾ (Suche) · Variante · Plan; Beispielhaus/Leeres Blatt und Planblatt-Knopf weg
+import './kamera.js';// mod:kamera Kameraansicht innen: zwei Klicks im Grundriss, Ausschnitt, Tageszeit, Helligkeit, Licht im Raum; Bild und KI-Bild im Fenster «Visualisierung»
 window.__modOK=true;// Ladeschutz in index.html: erst starten, wenn alle Erweiterungen fertig sind
 import './stummel.js';// mod:stummel Wand endet an der Aussenwand statt darüber hinaus (Christian 22.12.2026)
 import './pfeil.js';// mod:pfeil Pfeiltasten im Grundriss, Apparate entlang der Wand (Christian 22.12.2026)
 import './abrunden.js';// mod:abrunden Stutzen/Verlängern mehrfach (TR), Abrunden zweier Wände mit Radius (AB) (Christian 22.12.2026)
 import './wandhoehe.js';// mod:wandhoehe Wandhöhe einstellen, Wand als Brüstung (Christian 22.12.2026)
 import './enteresc.js';// mod:enteresc Enter/Esc wie Revit: Enter und Esc beenden den Zug, Werkzeug bleibt; zweites Esc verlässt es (Christian 22.12.2026)
+import './zuletzt.js';// mod:zuletzt aus BAUZENTRO dort öffnen, wo zuletzt gearbeitet wurde (Ansicht, Geschoss, Ausschnitt je Projekt), neues Projekt in der Situation (Christian 22.12.2026)
+import './neustand.js';// mod:neustand offenes CAD meldet einen neuen Stand: «Speichern und neu laden» (22.12.2026)
+import './reihe.js';// mod:reihe Küche/Einbauschrank an den Enden ziehen (Elemente dazu, einrasten, schräge Wand mit Blende), Schränke unter der Treppe, Schnitt (Christian 22.12.2026)
+import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verbreitern dort, Zuwachs geht in den Raum (Christian 22.12.2026)

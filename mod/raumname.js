@@ -87,9 +87,10 @@ function einTiefe(e){if(!istWC(e)||!e.p||!C.M)return 0;const mx=einMax(e);if(!mx
  return best}
 C.raumname.einTiefe=einTiefe;
 // Zeichnen: Teil in der Wand gestrichelt (Vorwand bzw. aufgesetzter Spülkasten)
-for(const k of ['wc','wcsk']){const S=Z&&Z.SYM[k];if(!S||S.rnWrap)continue;const d0=S.draw;S.rnWrap=1;
+// erst beim Start: mod/symbole2.js wird später geladen und setzt die Zeichnung der WC neu
+H.start.push(()=>{for(const k of ['wc','wcsk']){const S=Z&&Z.SYM[k];if(!S||S.rnWrap)continue;const d0=S.draw;S.rnWrap=1;
  S.draw=(w,d,e)=>{const o=d0(w,d,e);const t=e&&e.id?einTiefe(e):0;if(!t)return o;
-  return o.map(q=>q[0]==='r'&&q[2]<t-.005?['r',q[1],q[2],q[3],q[4],2,q[6]]:q)}}
+  return o.map(q=>q[0]==='r'&&q[2]<t-.005?['r',q[1],q[2],q[3],q[4],2,q[6]]:q)}}});
 // Ziehen/Setzen: weiter gegen die Wand = hinein (Haken in symPlace)
 H.symPlaceNach.push((p,o,res,f)=>{if(!f||o.free||!o.ign)return;// nur beim Ziehen eines gesetzten WC (Setzen rastet immer an der Wandkante)
  const e={s:o.s,w:o.w,d:o.d,p:res.p,rot:res.rot};if(!istWC(e))return;const mx=einMax(e);if(!mx)return;

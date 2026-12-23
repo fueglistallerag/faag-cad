@@ -189,7 +189,7 @@ function verbBox(){const P=document.getElementById('props');if(!P||P.querySelect
  P.insertAdjacentHTML('afterbegin',`<div id="f2verbbox" style="margin:0 0 8px;padding:8px;border:1px solid #cfe3ff;border-radius:8px;background:#f2f8ff"><p class="ttl" style="font-size:13px;margin:0 0 4px">Wände ${esc(ids[0])} + ${esc(ids[1])}</p><div style="display:flex;gap:6px;align-items:center"><button class="ib" data-f2fx="verb" style="margin:0">Verbinden</button><input id="f2rad" type="number" placeholder="Radius" title="Radius in cm (leer = scharfe Ecke)" style="width:70px;flex:none"><span class="sub" style="margin:0">cm</span></div><p class="sub" style="margin:4px 0 0">Ecke oder T, geschlossen. Radius = Bogenecke.</p></div>`)}
 // TR/«stutzen» mit zwei gewählten Wänden = verbinden; Befehl «verbinden [radius]»
 H.commands.unshift((s)=>{let m;
- if(/^(stutzen|verlängern|stutzen\/verlängern|tr)$/.test(s)){const ids=paarAktuell();if(ids)return verbinden(ids,0);return}
+ if(/^(stutzen|verlängern|stutzen\/verlängern|tr)$/.test(s)){if(C.abrunden&&C.hl.size===2&&[...C.hl].every(id=>C.kindOf(id)==='wall')){C.abrunden.start('stutzen');return ' '}/* mod:abrunden zwei gewählte Wände: immer zur Ecke, wie Revit */const ids=paarAktuell();if(ids)return verbinden(ids,0);return}
  if((m=s.match(/^(verbinden|abrunden)(?:\s+(?:r\s*)?(\d+(?:[.,]\d+)?)\s*(cm|m)?)?$/))){let r=m[2]?C.numv(m[2]):0;if(m[3]!=='m'&&r)r=r/100;if(m[1]==='abrunden'&&!paarAktuell()){C.abrunden.start('runden',m[2]?r:null);return 'Abrunden: zwei Wände anklicken, Radius '+C.fmMm(C.abrunden.R)+' m.'}return verbinden(null,m[1]==='abrunden'&&!m[2]?C.abrunden.R:r)}});
 
 C.fang2={richt,richtungen,trLayout,dreh,spiegel,verbinden,anschluesse,schliessen,mitte,get PAIR(){return PAIR},get LAST(){return LAST}};
