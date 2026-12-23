@@ -41,6 +41,12 @@ f=await F();const t=Object.keys(f).find(k=>/Haustür/.test(k));ok(t&&!f[t].ok&&/
 await p.evaluate(id=>{const o=CAD.M.open.find(x=>x.id===id);o.hinge=o.hinge==='l'?'r':'l';CAD.commit()},t.split(':')[0]);f=await F();ok(f[t].ok,'Haustür mit dem Band auf der anderen Seite passt',f[t]);
 // Korridor
 ok(f['R5:Wendefläche']&&f['R5:Wendefläche'].ok&&/9\.3\.3/.test(f['R5:Wendefläche'].q),'Entrée: Wendefläche 1.40 × 1.70');
+// Lift (Schacht 1.60 × 1.75): Fläche vor der Schachttüre, mit zweitem Zugang auch gegenüber; auf jedem Geschoss, das er bedient
+await setz([['ZS910','lift',3,2.2,0,{w:1.6,d:1.75}]]);f=await F();const li=f['ZS910:Lift'],my=P=>P.reduce((s,q)=>s+q[1],0)/P.length;
+ok(li&&Math.abs(my(li.poly)-(2.2-1.75/2-.7))<.01,'Lift: 1.40 m direkt vor der Türe',li);ok(li&&my(li.poly)<2.2&&!f['ZS910:Lift, zweiter Zugang'],'Lift einseitig: eine Fläche vor der Türe',li);
+await setz([['ZS910','lift',3,2.2,0,{w:1.6,d:1.75,zw:1}]]);f=await F();const l2=f['ZS910:Lift, zweiter Zugang'];await p.screenshot({path:'/tmp/cadtest-210c.png',clip:{x:540,y:230,width:530,height:440}});
+ok(l2&&Math.abs(my(l2.poly)-(2.2+1.75/2+.7))<.01,'zweiter Zugang: Fläche hinter dem Schacht',l2);ok(l2&&l2.ok,'zweiter Zugang frei',l2);
+ok(Object.keys(await F('OG')).some(k=>/ZS910:Lift/.test(k))===await p.evaluate(()=>{const r=CAD.aussen.spanne(CAD.M.symb[0]);return r[1]>=1}),'Lift auch im OG, wenn er dorthin fährt');
 // Mehrfamilienhaus: Pflicht, auch ohne Knopf; je Wohnung ein Bad und ein Schlafzimmer
 await setz([...BAD,WM]);await p.click(knopf);await p.waitForFunction(()=>!document.querySelector('#svg [data-rs]'));ok(!(await M()).length,'Knopf aus: EFH wieder still');
 await p.evaluate(()=>{CAD.M.pruef=Object.assign(CAD.M.pruef||{},{typ:'mfh'});CAD.commit()});m=await M();ok(m.some(c=>c[2]==='ZS904')&&!m.some(c=>/freiwillig/.test(c[3])),'MFH: geprüft ohne Knopf',m);
