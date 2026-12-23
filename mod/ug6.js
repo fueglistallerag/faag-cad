@@ -174,7 +174,7 @@ H.checks.push(()=>{const o=[];try{const M=C.M;const per=new Map();for(const l of
 function sichern(rid,art){const r=C.M.rooms.find(x=>x.id===rid);if(!r)return null;const E=offeneKanten(r.lv).filter(e=>e.r===r&&!e.ok);if(!E.length)return 'Schon gesichert.';
  const M=C.M;let n=0;
  for(const e of E){const u=nrm(sub(e.b,e.a)),c=C.centroid?C.centroid(r.poly):r.poly.reduce((s,q)=>add(s,mul(q,1/r.poly.length)),[0,0]);let nO=[u[1],-u[0]];if(dot(sub(c,e.a),nO)>0)nO=mul(nO,-1);
-  if(art==='massiv'){const id=nidP('BR');brList().push({id,lv:r.lv,a:e.a.map(r4),b:e.b.map(r4),n:nO.map(r4),d:.2,h:1.0});n++}
+  if(art==='massiv'){const id=nidP('BR');brList().push({id,lv:r.lv,r:r.id,a:e.a.map(r4),b:e.b.map(r4),n:nO.map(r4),d:.2,h:1.0});n++}
   else{if(!M.gelaender)M.gelaender=[];const id=nidP('GL',M.gelaender);M.gelaender.push({id,lv:r.lv,a:e.a.map(r4),b:e.b.map(r4),art,mont:'stirn',n:nO.map(r4)});n++}}
  return art==='massiv'?`Massive Brüstung 20 cm, 1.00 m hoch an ${n} Kante(n) von «${r.name}» (SIA 358).`:`${art==='glas'?'Glasgeländer':'Staketengeländer'} an ${n} Kante(n) von «${r.name}», Schutzhöhe 1.00 m (SIA 358).`}
 function nidP(p,arr){let m=0;for(const a of [arr||[],brList(),C.M.gelaender||[],(C.M.store&&C.M.store.gelaender)||[]])for(const g of a)if(String(g.id).startsWith(p)){const v=+String(g.id).slice(p.length);if(v>m)m=v}return p+(m+1)}
@@ -202,6 +202,25 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
 H.build3.push((model3,{li,pick})=>{const M=C.M,THREE=C.THREE;if(!THREE)return;for(const g of brList()){const i=M.levels.findIndex(l=>l.id===g.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,n=g.n||[0,1],d=g.d||.2;
   const R=[g.a,g.b,add(g.b,mul(n,-d)),add(g.a,mul(n,-d))],a=[],ids=[];C.prism(a,ids,g.id,R,z,z+(g.h||1));if(!a.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc8c8c4,roughness:.9}));m.userData.ids=ids;m.castShadow=true;m.receiveShadow=true;model3.add(m);pick.push(m)}});
+
+/* Brüstung hält am Abschluss (Christian 23.12.2026: «Brüstung muss beim Abschluss stehen und kann nicht verschoben werden, muss ja
+   irgendwo halten»). Vor jedem Speichern: Liegt die Loggia auf einer Terrasse (mod/huelle), wird eine von Hand gesetzte Brüstung zum
+   Rand dieser Terrasse (exakt auf der Fassade, an die Seitenwände angeschlossen, mod/tuer5) und das freie Stück verschwindet. Sonst
+   springt eine verschobene Brüstung auf die offene Kante ihrer Loggia zurück. Höhe und Stärke bleiben. */
+const cen=P=>P.reduce((s,q)=>[s[0]+q[0]/P.length,s[1]+q[1]/P.length],[0,0]),dst=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+let BRSAG=0;
+function brHalten(){const L=C.M.bruestung;if(!L||!L.length)return;let n=0,m=0;
+ for(let i=L.length-1;i>=0;i--){const g=L[i];if(!g||!g.a||!g.b)continue;const rs=C.M.rooms.filter(r=>r.lv===g.lv&&AUSSEN.test(r.name||'')&&r.poly&&r.poly.length>2);if(!rs.length)continue;
+  const mp=mul(add(g.a,g.b),.5),r=rs.find(q=>q.id===g.r)||rs.slice().sort((x,y)=>dst(mp,cen(x.poly))-dst(mp,cen(y.poly)))[0];if(dst(mp,cen(r.poly))>10)continue;
+  if(terrUnter(g.lv,r)){const el=(C.M.terrasse||[]).find(e=>e.lv===g.lv);if(el){if(el.rand!=='bruestung'){el.rand='bruestung';el.fix=1}L.splice(i,1);n++;continue}}
+  const u=nrm(sub(g.b,g.a)),P=r.poly;let best=null,bd=1e9;
+  for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length],Ln=len(sub(b,a));if(Ln<.3||anWand(g.lv,a,b)>.5)continue;const v=nrm(sub(b,a));if(Math.abs(cr(u,v))>.08)continue;
+   const d=Math.abs(cr(v,sub(mp,a)));if(d<bd){bd=d;best=[a,b]}}
+  if(!best)continue;const [a,b]=best;const ein=Math.abs(cr(nrm(sub(b,a)),sub(g.a,a)))<.01&&Math.abs(cr(nrm(sub(b,a)),sub(g.b,a)))<.01;
+  g.r=r.id;if(ein&&Math.min(dst(g.a,a)+dst(g.b,b),dst(g.a,b)+dst(g.b,a))<.01)continue;
+  const ve=nrm(sub(b,a));let nO=[ve[1],-ve[0]];if(dot(sub(cen(P),a),nO)>0)nO=mul(nO,-1);g.a=a.map(r4);g.b=b.map(r4);g.n=nO.map(r4);m++}
+ if((n||m)&&C.say&&Date.now()-BRSAG>1500){BRSAG=Date.now();C.say(n?'Brüstung steht jetzt am Abschluss der Loggia, als Fortsetzung der Fassade und an die Seitenwände angeschlossen.':'Die Brüstung bleibt an der offenen Kante der Loggia (sie muss dort halten). Höhe und Stärke rechts ändern.')}}
+(H.vorCommit||(H.vorCommit=[])).push(()=>{try{brHalten()}catch(e){console.warn('ug6 Brüstung',e)}});
 
 C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs};
 

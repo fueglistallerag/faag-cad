@@ -55,7 +55,12 @@ function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints
  const sx=suche(xs),sy=suche(ys),at2=(x,y)=>{const i=sx(x)-1,j=sy(y)-1;return i<0||j<0||i>=nx||j>=ny?-1:j*nx+i};
  const A={xs,ys,nx,ny,N,cx,cy,K,T,IN,P,terr:[],at:p=>at2(p[0],p[1]),area:k=>(xs[k%nx+1]-xs[k%nx])*(ys[((k/nx)|0)+1]-ys[(k/nx)|0])};
  // Terrassen: Zellen im Geschoss darunter, nicht im Geschoss darüber
- for(let li=0;li<M.levels.length-1;li++){const lo=M.levels[li],hi=M.levels[li+1];if(hi.z<.3)continue;const a=IN[li],b=IN[li+1],tt=new Uint8Array(N);let any=0;for(let k=0;k<N;k++)if(a[k]&&!b[k]){tt[k]=1;any=1}if(!any)continue;
+ // Loggia (Raum «Loggia» usw.): ihr Boden ist Terrasse des Geschosses darunter, über ihr liegt aber die Decke wie über dem Geschoss
+ // (Christian 23.12.2026: «über der Loggia hat es keine Brüstung, Boden ist aber hinausgezogen») → für die Terrasse darüber zählt sie zum Umriss
+ const LOG=M.levels.map((l,li)=>{const g=new Uint8Array(N);let any=0;for(const r of M.rooms){if(r.lv!==l.id||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;
+   const xs0=r.poly.map(q=>q[0]),ys0=r.poly.map(q=>q[1]),bx0=Math.min(...xs0),bx1=Math.max(...xs0),by0=Math.min(...ys0),by1=Math.max(...ys0);
+   for(let k=0;k<N;k++){const x=cx(k%nx),y=cy((k/nx)|0);if(x<bx0||x>bx1||y<by0||y>by1||IN[li][k])continue;if(C.inPoly([x,y],r.poly)){g[k]=1;any=1}}}return any?g:null});A.LOG=LOG;
+ for(let li=0;li<M.levels.length-1;li++){const lo=M.levels[li],hi=M.levels[li+1];if(hi.z<.3)continue;const a=LOG[li]?IN[li].map((v,k)=>v||LOG[li][k]):IN[li],b=IN[li+1],tt=new Uint8Array(N);let any=0;for(let k=0;k<N;k++)if(a[k]&&!b[k]){tt[k]=1;any=1}if(!any)continue;
   {// mod:gelaender schmale Streifen zwischen Fassade darüber und Aussenkante (Wand steht auf der Wand) sind keine Terrasse
    const D4=[[1,0],[-1,0],[0,1],[0,-1]],dist=(x,y,dx,dy,r0,arr,want)=>{for(let r=.01;r<=r0;r+=.02){const k=at2(x+dx*r,y+dy*r);const v=k<0?0:arr[k];if(!!v===want)return r}return 9};
    // mod:tempo Vorauswahl: Weg bis zur Aussenkante in die eine und bis zur Fassade in die andere Richtung, je Zeile/Spalte einmal abgelaufen
@@ -414,7 +419,12 @@ C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
 function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)return t._ex;
   // mod:tempo nur Aussenwände am Rand sind Brüstung (gleiche Regel wie im Zellraster t.par); Innenwände des Geschosses darunter liegen unter dem Belag
   const amRand=p=>{const b=C.bbox(p);let n=0,m=0;for(const k of t.cells){const x=A.cx(k%A.nx),y=A.cy((k/A.nx)|0);if(x<b[0]||x>b[2]||y<b[1]||y>b[3]||!C.inPoly([x,y],p))continue;n++;if(t.par[k])m++}return m>0&&m>=n*.5};
-  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;return{out:PC.union(...ps.map(o=>[ringOf(o.p)])).map(P=>[P[0]]),wl:li===t.li?ps.filter(o=>o.t===2&&amRand(o.p)).map(o=>[ringOf(o.p)]):[],aw:ps.filter(o=>o.t===2).map(o=>[ringOf(o.p)])}};
+  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;const lg=li===t.li&&A.LOG&&A.LOG[li]?C.M.rooms.filter(r=>r.lv===C.M.levels[li].id&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2).map(r=>[ringOf(r.poly)]):[];/* Loggia: Decke darüber (wie A.LOG) */const lgw=new Set();
+      if(lg.length){const lvId=C.M.levels[li].id,lr=C.M.rooms.filter(r=>r.lv===lvId&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2);for(const w of C.M.walls){if(w.lv!==lvId||w.ab)continue;const I=C.infC.get(w.id);if(!I)continue;
+        /* Wände um die Loggia tragen die Decke darüber: kein Terrassenrand */
+        const nah=m=>{const x=(m[0]-I.a[0])*I.u[0]+(m[1]-I.a[1])*I.u[1],y=(m[0]-I.a[0])*I.n[0]+(m[1]-I.a[1])*I.n[1];return x>-.05&&x<I.L+.05&&Math.abs(y)<I.T/2+.06};
+        if(lr.some(r=>r.poly.some((q,i)=>{const b=r.poly[(i+1)%r.poly.length];for(let k=0;k<=4;k++)if(nah([q[0]+(b[0]-q[0])*k/4,q[1]+(b[1]-q[1])*k/4]))return true;return false})))lgw.add(w.id)}}
+      return{out:PC.union(...ps.map(o=>[ringOf(o.p)]),...lg).map(P=>[P[0]]),wl:li===t.li?ps.filter(o=>o.t===2&&!(o.w&&lgw.has(o.w.id))&&amRand(o.p)).map(o=>[ringOf(o.p)]):[],aw:ps.filter(o=>o.t===2).map(o=>[ringOf(o.p)])}};
   const L=pl(t.li),U=pl(t.li+1);if(!L||!U)return null;let set=PC.difference(L.out,U.out);
   const cc=t.cells.map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]),inR=(q,R)=>C.inPoly(q,R.slice(0,-1));set=set.filter(P=>cc.some(q=>inR(q,P[0])&&!P.slice(1).some(h=>inR(q,h))));if(!set.length)return null;
   const W=L.wl.length?PC.union(...L.wl):[],roh=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];

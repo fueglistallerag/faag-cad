@@ -124,15 +124,16 @@ function pPer(R){let s=0;for(let i=0;i<R.length-1;i++)s+=Math.hypot(R[i+1][0]-R[
 const rnd=(G,e)=>JSON.parse(JSON.stringify(G),(k,v)=>typeof v==='number'?Math.round(v/e)*e:v);
 const rob=op=>(...G)=>{try{return PC[op](...G)}catch(e){for(const q of [1e-4,1e-3]){try{return PC[op](...G.map(g=>rnd(g,q)))}catch(_){}}throw e}};
 const RB={union:rob('union'),difference:rob('difference'),intersection:rob('intersection')};
+const AUSSENR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
 function footprint(lvId){const G=[];for(const w of C.M.walls){if(w.lv!==lvId||w.ab||w.arc)continue;for(const x of layerPolys(w).L)if(Math.abs(pArea(ring(x.p)))>1e-7)G.push([ring(x.p)])}
- for(const r of C.M.rooms)if(r.lv===lvId&&r.poly&&r.poly.length>=3)G.push([ring(r.poly)]);if(!G.length)return[];
+ for(const r of C.M.rooms)if(r.lv===lvId&&r.poly&&r.poly.length>=3&&!AUSSENR.test(r.name||''))G.push([ring(r.poly)]);/* Loggia ist kein Geschoss darüber */if(!G.length)return[];
  const U=RB.union(...G);return U.map(P=>[P[0]])}
 function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;let res=null;
  try{const A=C.huelle&&C.huelle.ana(),U=footprint(t.hi.id),bx=t.bx,inB=q=>q[0]>bx[0]-.8&&q[0]<bx[2]+.8&&q[1]>bx[1]-.8&&q[1]<bx[3]+.8;const pieces=[];
   for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w.arc||!isAWall(w))continue;const {I,L}=layerPolys(w);if(!L.length)continue;
    if(!inB(I.a)&&!inB(I.b)&&!inB(mul(add(I.a,I.b),.5)))continue;
    // nur Aussenwände am Rand des Geschosses (eine Seite im Freien); Wandstummel unter der Terrasse sind keine Brüstung
-   if(A){let out=0,nn=0;for(const f of [.15,.3,.5,.7,.85])for(const sd of [1,-1]){const q=C.pt(I,I.L*f,sd*(I.T/2+.06)),k=A.at(q);nn++;if(k<0||!A.IN[t.li][k])out++}if(!out)continue}
+   if(A){let out=0,nn=0;for(const f of [.15,.3,.5,.7,.85])for(const sd of [1,-1]){const q=C.pt(I,I.L*f,sd*(I.T/2+.06)),k=A.at(q);nn++;if(k<0||!(A.IN[t.li][k]||(A.LOG&&A.LOG[t.li]&&A.LOG[t.li][k])))out++}/* Loggia zählt als innen (Decke darüber) */if(!out)continue}
    const n=L.length,core=I.core,mine=[];
    const cut=(P,lim)=>{if(Math.abs(pArea(ring(P)))<1e-7)return[];let G=[[ring(P)]];if(lim){const R=[C.pt(I,lim[0],-5),C.pt(I,lim[1],-5),C.pt(I,lim[1],5),C.pt(I,lim[0],5)];G=RB.intersection(G,[ring(R)])}
     const D=U.length?RB.difference(G,...U):G,o=[];for(const Q of D){const R=Q[0],ar=Math.abs(pArea(R));if(ar<2e-4||2*ar/pPer(R)<.012)continue;/* Splitter längs der Fassade */if(!R.some(inB))continue;o.push(Q)}return o};
@@ -144,6 +145,22 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
    const lim=[s0>f0+.01?s0:-1e3,s1<f1-.01?s1:1e3];
    const bl=(x,dS,dd,sA,sB)=>{const k=(dd-x.d0)/((x.d1-x.d0)||1),sa=x.a0+(x.a1-x.a0)*k,sb=x.b0+(x.b1-x.b0)*k;for(const Q of cut([C.pt(I,sA,dS),C.pt(I,sB,dS),C.pt(I,sb,dd),C.pt(I,sa,dd)],lim))pieces.push({m:'blech',P:Q})};
    bl(L[0],L[0].d0,L[0].d0+BLECH,L[0].a0,L[0].b0);bl(L[n-1],L[n-1].d1,L[n-1].d1-BLECH,L[n-1].a1,L[n-1].b1)}
+  // offene Seite einer Loggia darunter: dort steht keine Wand im Geschoss darunter → Brüstung als Fortsetzung der Fassadenwand in
+  // derselben Flucht und mit ihren Schichten, bis an die Wände rechts und links (Christian 23.12.2026: «über der Loggia hat es keine Brüstung»)
+  if(A&&A.LOG&&A.LOG[t.li]){const lvs=[t.lo.id,(C.M.levels[t.li-1]||{}).id].filter(Boolean),near=(q,w)=>{const J=C.infC.get(w.id);if(!J)return 9;const al=Math.max(0,Math.min(J.L,dot(sub(q,J.a),J.u)));return Math.hypot(...sub(q,C.pt(J,al,0)))-J.T/2};
+   for(const r of C.M.rooms){if(r.lv!==t.lo.id||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;const P=r.poly;
+    for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L0=Math.hypot(...sub(b,a));if(L0<.3)continue;const u=[(b[0]-a[0])/L0,(b[1]-a[1])/L0];
+     // Kante ohne Wand im Geschoss der Loggia
+     let frei=0;for(let k=1;k<6;k++){const q=add(a,mul(u,L0*k/6));if(!C.M.walls.some(w=>w.lv===t.lo.id&&!w.ab&&near(q,w)<.05))frei++}if(frei<4)continue;
+     const m=mul(add(a,b),.5);let J=null,Jw=null,bd=1e9;
+     for(const lv of lvs){for(const w of C.M.walls){if(w.lv!==lv||w.ab||w.arc||!isAWall(w))continue;const I=C.infC.get(w.id);if(!I||Math.abs(dot(I.u,u))<.999)continue;const dd=Math.abs(dot(sub(m,I.a),I.n));if(dd<I.T/2+.3&&dd<bd){bd=dd;J=I;Jw=w}}if(J)break}
+     if(!J)continue;let s0=Math.min(dot(sub(a,J.a),J.u),dot(sub(b,J.a),J.u)),s1=Math.max(dot(sub(a,J.a),J.u),dot(sub(b,J.a),J.u));
+     // bis an die Wände an den Enden (deren äusserste Schicht)
+     for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w===Jw)continue;const K=C.infC.get(w.id);if(!K||Math.abs(dot(K.u,J.u))>.1)continue;const lp=layerPolys(w).L;if(!lp.length)continue;
+      const pr=lp.flatMap(x=>x.p.map(q=>dot(sub(q,J.a),J.u)));const mn=Math.min(...pr),mx=Math.max(...pr);if(Math.abs(mn-s0)<.6||Math.abs(mx-s0)<.6)s0=Math.min(s0,mn);if(Math.abs(mx-s1)<.6||Math.abs(mn-s1)<.6)s1=Math.max(s1,mx)}
+     const ly=J.ly||(C.WT[Jw.type]||{}).layers||[];for(let k=0;k<ly.length;k++){const d0=J.d[k],d1=J.d[k+1];if(!(Math.abs(d1-d0)>1e-4))continue;
+      const Q=[C.pt(J,s0,d0),C.pt(J,s1,d0),C.pt(J,s1,d1),C.pt(J,s0,d1)];const D=U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]];
+      for(const G of D){if(Math.abs(pArea(G[0]))<2e-4)continue;pieces.push({m:k===J.core||ly[k][0]==='mauer'||ly[k][0]==='install'?'beton':ly[k][0],P:G})}}}}}
   if(pieces.length){const O=RB.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
  t._t5bru=res;return res}
 const PSs=R=>R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
