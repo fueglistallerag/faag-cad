@@ -34,6 +34,9 @@ const r1=await ev(()=>{const C=CAD,M=C.M,R=window.__R,r=M.rooms.find(q=>q.id==='
 ok(Math.abs(r1.xmax-11.5)<.03,'Kante 1.50 m nach aussen gezogen ('+r1.xmax.toFixed(3)+')');ok(r1.boden,'Boden geht mit (Balkonplatte)');ok(r1.vorne,'Brüstung am neuen Rand, auch für Fassade, Schnitt und 3D');
 ok(!r1.alt,'alte Brüstung in der Fassadenflucht ist weg');ok(r1.seite,'seitlich geschlossen');ok(r1.decke,'Decke darüber geht mit (Terrasse im Geschoss darüber)');
 ok(r1.ausk>1.2&&r1.stat.length===1&&r1.stat[0][0]==='w','Hinweis Statik: Nachweis Bauingenieur ('+r1.stat.join('|')+')');ok(!r1.offen,'keine offene Kante');
+// Masse des Balkons: Länge vor der Brüstung und Auskragung ab Fassade, Fassadenketten bleiben an der Fassade (Christian 22.12.2026)
+{const m=await p.evaluate(()=>{const s=(CAD.HOOKS.autoDimsX||[]).map(f=>f('OG')||'').join(''),t=[...s.matchAll(/<text [^>]*>([^<]*)</g)].map(x=>x[1]);return{t,keys:(s.match(/balk:RLOG/g)||[]).length}});
+ ok(m.keys>=2&&m.t.includes('1.33'),'Balkon vermasst: Auskragung 1.33 und Länge ('+m.t.join(' ')+')')}
 // zurückziehen bis nahe an die Fassade: fängt an der Hausecke (Aussenseite der Fassade)
 const ln2=await ev(()=>{const l=document.querySelector('[data-balk]');const r=l.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}});
 await zieh(ln2.x,ln2.y,-1.27);

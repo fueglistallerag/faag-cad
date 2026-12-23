@@ -50,4 +50,20 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DR){DR.r.poly=DR.P0
 // Statik: auskragende Loggia (Balkon) – nur Hinweis, kein Nachweis
 H.checks.push(()=>{const o=[];try{for(const r of C.M.rooms){const a=+r.ausk||0;if(a<=.005||!AUSSEN.test(r.name||''))continue;const lv=C.lvOf(r.lv);
   o.push(['w',`${lv?lv.name:''}: ${r.name} kragt ${f2(a)} m über die Fassade aus (Balkon). Kragplatte mit thermisch getrenntem Anschluss an die Decke: Bemessung und Nachweis durch den Bauingenieur (SIA 260/262), das CAD rechnet keine Statik.`,r.id])}}catch(e){console.warn('balkon Prüfung',e)}return o});
+// Masse des Balkons (Christian 22.12.2026: Fassadenketten bleiben nahe an der Fassade, weichen nicht aus):
+// der Balkon bekommt aussen nur seine eigenen Masse, Länge vor der Brüstung und Auskragung ab Fassade
+(H.autoDimsX||(H.autoDimsX=[])).push(lv=>{let s='';if(!C.huelle||!C.tuer5||!C.dimSeg)return s;
+ const rs=C.M.rooms.filter(r=>r.lv===lv&&(+r.ausk||0)>.005&&AUSSEN.test(r.name||'')&&r.poly&&r.poly.length>2);if(!rs.length)return s;
+ const A=C.huelle.ana();if(!A)return s;const OL=[];for(const t of A.terr){if(!t.hi||t.hi.id!==lv)continue;const g=C.tuer5.bruGeo(t);if(g&&g.outline)for(const P of g.outline)OL.push(...P[0])}
+ const r5=x=>Math.round(x*200)/200;
+ for(const r of rs)for(const e of kanten(r)){const ak=ausk(r,e.i);if(ak<.005)continue;
+  const Q=OL.filter(q=>{const sl=dot(sub(q,e.a),e.u),t=dot(sub(q,e.a),e.n);return sl>-.6&&sl<e.L+.6&&t>-ak-.05&&t<.6});
+  const tB=Q.length?Math.max(...Q.map(q=>dot(sub(q,e.a),e.n))):0,us=Q.length?Q.map(q=>dot(sub(q,e.a),e.u)):[0,e.L],u0=Math.min(...us),u1=Math.max(...us);
+  const P=(u,t)=>add(add(e.a,mul(e.u,u)),mul(e.n,t)),key='balk:'+r.id+':'+e.i,off=C.kettenLage(lv,key,0);
+  // Länge vor der Brüstung
+  s+=C.ketteSvg(key,P(u0,tB+off),P(u1,tB+off),e.n,dot(P(0,tB),e.n),C.dimSeg(P(u0,tB+off),P(u1,tB+off),P(u0,tB),P(u1,tB),'#111',C.fmD(r5(u1-u0)),''));
+  // Auskragung ab Aussenseite der Fassade darunter, neben dem Balkon auf der Seite weg von der Gebäudemitte
+  const key2=key+':k',o2=C.kettenLage(lv,key2,0),c=cen(r.poly),uk=dot(sub(c,e.a),e.u)>e.L/2?u0-o2:u1+o2,su=uk<u0?-1:1;
+  s+=C.ketteSvg(key2,P(uk,-ak),P(uk,tB),mul(e.u,su),dot(P(su<0?u0:u1,0),mul(e.u,su)),C.dimSeg(P(uk,-ak),P(uk,tB),P(su<0?u0:u1,-ak),P(su<0?u0:u1,tB),'#111',C.fmD(r5(tB+ak)),''))}
+ return s});
 C.balkon={kanten,fang};
