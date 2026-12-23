@@ -26,6 +26,7 @@
 // top/bot: Umriss oben/unten [y z] in der Mitte, y ab Heck. pv/ph: halbe Breite (Anteil) ab Front/Heck. gu: Gürtellinie hinten/vorne, ez: Einzug der Kabine, sh: Breite an der Gürtellinie (Anteil),
 // sf: Seitenfenster [y hinten, y vorne], ws/hs/dg: Front-, Heckscheibe, Dachglas [y unten, y oben]. ra: Radlauf, rk: Kunststoffrand, rad: Felge.
 // wb: Wölbung der Front- und Heckscheibe (ohne Angabe 1, flache Scheibe nahe 0).
+// eck: Rückleuchte läuft ganz ohne Seitenteil um die Ecke, bis die Flanke flacher als dieser Wert einzieht (nur 3D).
 // rr: Reserverad am Heck [y bis, z Mitte, Radius]; davor beginnt die Karosserie (top, bot, ph ab dort).
 // s Seite [y z], v Front, h Heck [x z] (rechte Hälfte, wird gespiegelt): G Glas, S Scheinwerfer, R Rückleuchte, D dunkle Öffnung, K Kunststoff,
 // N Linie geschlossen, l Linie offen, O Kreis (Mitte, Radius); 'o' = auch von oben sichtbar. ex: Spoiler, Dachreling, Antenne (Profil [y z], x von/bis).
@@ -272,7 +273,7 @@ export const MOD={
   top:'0 0.85, 0.02 1.05, 0.06 1.15, 0.2 1.235, 0.27 1.29, 0.4 1.4, 0.55 1.445, 0.8 1.49, 1.1 1.51, 1.8 1.525, 2.2 1.52, 2.4 1.495, 2.5 1.475, 2.6 1.445, 2.8 1.36, 3 1.25, 3.2 1.137, 3.3 1.107, 3.6 1.074, 3.8 1.044, 3.9 1.023, 4 0.999, 4.1 0.955, 4.2 0.875, 4.25 0.74, 4.28 0.6, 4.3 0.42',
   bot:'0 0.42, 0.08 0.33, 0.4 0.29, 0.6 0.22, 3.6 0.21, 3.95 0.23, 4.2 0.29, 4.3 0.34',
   pv:'0 0.6, 0.04 0.76, 0.12 0.87, 0.25 0.94, 0.5 0.985, 0.7 1',ph:'0 0.66, 0.05 0.82, 0.14 0.9, 0.3 0.955, 0.6 1',
-  gu:[1.1,1.06],ez:0.24,sh:0.9,sf:[0.912,2.94],ws:[3.27,2.42],hs:[0.1,0.3],rad:'ev3',ra:0.4,rk:0,
+  gu:[1.1,1.06],ez:0.24,sh:0.9,sf:[0.912,2.94],ws:[3.27,2.42],hs:[0.1,0.3],eck:0.09,rad:'ev3',ra:0.4,rk:0,
   s:[
    ['G','2.94 1.075, 2.754 1.21, 2.568 1.33, 2.382 1.42, 2.317 1.45, 1.824 1.46, 1.265 1.45, 1.079 1.435, 0.968 1.38, 0.93 1.28, 0.912 1.1, 1.265 1.1, 1.917 1.08, 2.568 1.065'],
    ['D','1.917 1.08, 1.833 1.46, 1.768 1.459, 1.805 1.085'],
@@ -449,7 +450,7 @@ export const MOD={
    ['F','0.551 0.39, 0.855 0.41, 0.836 0.34, 0.589 0.33']],
   ex:[{p:'0.75 1.575, 0.37 1.525, 0.4 1.47, 0.65 1.5',x:[0,0.6]},{p:'2.6 1.53, 2.4 1.615, 2 1.645, 1.3 1.637, 0.9 1.595, 0.75 1.55',x:[0.56,0.62]}]},
  fz_mb_g:{n:'Mercedes G-Klasse',art:'Geländewagen, leicht getunt',L:4.873,B:1.984,BS:2.187,H:1.976,R:2.89,uh:1.15,r:0.4,q:'ADAC Autokatalog (AMG G 63)',f:0x4a5058,kw:'g-wagen gklasse g63 amg geländewagen suv tuning',
-  top:'0.3 0.7, 0.36 0.72, 0.38 0.95, 0.42 1.35, 0.5 1.87, 0.56 1.905, 0.8 1.93, 1.3 1.945, 2.5 1.935, 2.9 1.905, 3.06 1.865, 3.13 1.81, 3.3 1.52, 3.44 1.275, 3.52 1.26, 3.8 1.245, 4.2 1.205, 4.45 1.17, 4.62 1.12, 4.68 1.04, 4.7 0.9, 4.73 0.72, 4.8 0.69, 4.86 0.62, 4.873 0.45',
+  top:'0.3 0.98, 0.33 1.06, 0.42 1.35, 0.5 1.87, 0.56 1.905, 0.8 1.93, 1.3 1.945, 2.5 1.935, 2.9 1.905, 3.06 1.865, 3.13 1.81, 3.3 1.52, 3.44 1.275, 3.52 1.26, 3.8 1.245, 4.2 1.205, 4.45 1.17, 4.62 1.12, 4.68 1.04, 4.7 0.9, 4.73 0.72, 4.8 0.69, 4.86 0.62, 4.873 0.45',
   bot:'0.3 0.42, 0.6 0.38, 1.6 0.36, 3.4 0.36, 4.3 0.36, 4.65 0.37, 4.873 0.4',
   pv:'0 0.8, 0.04 0.9, 0.1 0.95, 0.2 0.985, 0.5 1',ph:'0 0.93, 0.05 0.97, 0.2 1',
   gu:[1.19,1.17],ez:0.06,sh:0.945,sf:[0.58,3.24],ws:[3.43,3.12],hs:[0.415,0.485],rr:[0.3,1.22,0.385],wb:0.12,rad:'gk',ra:0.47,rk:0.09,

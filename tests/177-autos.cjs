@@ -63,6 +63,14 @@ ok(await ev(()=>document.querySelectorAll('#svg [data-sauto]').length)===5,'Situ
 await ev(()=>window.__cad.setView('d3'));await p.waitForFunction(()=>(CAD.pick||[]).some(m=>m.name==='auto'));
 const b3=await ev(id=>{const o=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const m of CAD.pick.filter(m=>m.name==='auto')){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)if(m.userData.ids[(i/3)|0]===id){const v=[a.getX(i),a.getY(i),a.getZ(i)];v.forEach((x,j)=>{o[j]=Math.min(o[j],x);o[j+3]=Math.max(o[j+3],x)})}}return[o[3]-o[0],o[4]-o[1],o[5]-o[2]]},T.id);
 ok(nah(b3[0],4.79,.02)&&nah(b3[1],1.624,.03)&&nah(b3[2],2.129,.02),'3D-Körper Tesla: '+b3.map(x=>x.toFixed(2)).join(' × '));
+// Haut (Leuchten, Scheiben, Linien) liegt überall auf der Karosserie: jede Ecke höchstens 1.5 cm vom nächsten Karosseriedreieck, sonst franst die Kante aus
+const haut=await ev(()=>{const A=CAD.autos,V=CAD.THREE,o=[];for(const k in A.MOD){const F=A.form(k),R=new Map(),key=(x,y,z)=>x+'/'+y+'/'+z,g=.1,T=A.koerper(F).map(t=>new V.Triangle(...t.p.map(p=>new V.Vector3(...p))));
+ for(const t of T){const b=new V.Box3().setFromPoints([t.a,t.b,t.c]).expandByScalar(.02);for(let x=Math.floor(b.min.x/g);x<=b.max.x/g;x++)for(let y=Math.floor(b.min.y/g);y<=b.max.y/g;y++)for(let z=Math.floor(b.min.z/g);z<=b.max.z/g;z++){const q=key(x,y,z);R.has(q)?R.get(q).push(t):R.set(q,[t])}}
+ const H=A.haut(F).filter(t=>!t.p.every(p=>Math.abs(Math.abs(p[0])-F.hb-.012)<.02)),v=new V.Vector3(),w=new V.Vector3();let weg=0;for(let i=0;i<H.length;i+=5)for(const p of H[i].p){v.set(...p);if(!(R.get(key(...p.map(c=>Math.floor(c/g))))||[]).some(t=>t.closestPointToPoint(v,w).distanceTo(v)<.015))weg++}if(weg||H.length<500)o.push(k+' '+weg+'/'+H.length)}return o});
+ok(!haut.length,'3D: Leuchten, Scheiben und Linien liegen bei allen Modellen auf der Karosserie '+haut.join(', '));
+// Rückspiegel: links und rechts je ein Gehäuse mit Glas, Aussenkante = Breite mit Spiegeln, auf Höhe der Seitenscheibe, nicht im Türblech
+const spi=await ev(()=>{const A=CAD.autos,o=[];for(const k in A.MOD){const F=A.form(k),S=A.spiegel(F);if(S.length!==2||S.some(q=>{const x=q.alle.map(p=>Math.abs(p[0])),z=q.alle.map(p=>p[2]),b=Math.max(...x)-Math.min(...x),h=Math.max(...z)-Math.min(...z);return Math.abs(Math.max(...x)-F.m.BS/2)>.002||b<.12||b>.34||h<.11||h>.24||Math.min(...z)<F.gu(q.y)||Math.max(...z)>F.m.H-.08}))o.push(k)}return o});
+ok(!spi.length,'Rückspiegel bei allen Modellen: Breite mit Spiegeln, Grösse und Höhe plausibel '+spi.join(', '));
 await W(500);await ev(()=>{const C=CAD;C.cam.position.set(-3,5,16);C.ctl.target.set(8,.3,3);C.ctl.update()});await W(800);await bild('3d');
 }catch(e){fehl=e;console.log('FEHLER',e.stack)}
 await zu();if(fehl||process.exitCode)errs.push('Test 177 rot');console.log('errs',errs)})();
