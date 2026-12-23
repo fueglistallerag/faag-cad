@@ -164,3 +164,4 @@ import './badtrenn.js';// mod:badtrenn Bad-Trennwand per Rechtsklick (Christian 
 import './treppenwand.js';// mod:treppenwand Absatz Beton UG / Backstein EG an der Treppe: Meldung, aufdoppeln oder Kern anpassen (Christian 23.12.2026)
 import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/aus in der Statusleiste, Prüfung nach SIA 500 (Christian 23.12.2026)
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)

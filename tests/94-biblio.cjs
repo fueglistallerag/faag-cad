@@ -9,8 +9,10 @@ const knopf=async re=>p.evaluate(src=>{const re=new RegExp(src);const b=[...docu
 const laden=async(f)=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#bibp [data-bib="laden"]')]);await fc.setFiles(f)};
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
 /* ---------- 1. Bibliothek öffnen (Einfügen › Bibliothek) ---------- */
-const kb=await knopf(/^Bibliothek$/);ok(!!kb,'Leiste: Einfügen › «Bibliothek»');
-await p.click(kb);await p.waitForSelector('#bibp.on',{timeout:5000});
+const kb=await knopf(/^Bibliothek$/);ok(!!kb,'Leiste: ein Knopf «Bibliothek» (mod:bibliothek1)');
+await p.click(kb);await p.waitForSelector('#topt [data-bibmgr]',{timeout:5000});
+ok(await p.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.textContent.replace(/\u00ad/g,'').trim()==='Bibliothek').length===1),'nur ein Knopf «Bibliothek»');
+await p.click('#topt [data-bibmgr]');await p.waitForSelector('#bibp.on',{timeout:5000});
 ok(await p.evaluate(()=>/Noch keine Objekte/.test(document.querySelector('#bibp').textContent)),'leere Bibliothek: kein vorbefüllter Herstellerkatalog');
 /* ---------- 2. IFC importieren ---------- */
 await laden(FX('muster-fenster-mf80.ifc'));
