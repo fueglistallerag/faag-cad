@@ -4,7 +4,7 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1500,height:900}});const ev=(f,a)=>p.evaluate(f,a);const W=(t=250)=>p.waitForTimeout(t);
 await p.click('#ssel [data-s="100"]');await W(200);const s0=await ev(()=>{CAD.pv.cx=19;CAD.pv.cy=3.4;CAD.renderPlan();return CAD.pv.s});await W();
 const box=await p.locator('#svg').boundingBox();
-const S=async(x,y)=>{const q=await ev(([x,y])=>CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+const S=(x,y)=>ev(([x,y])=>{const q=CAD.W2S([x,y]),b=CAD.svg.getBoundingClientRect();return[b.left+q[0],b.top+q[1]]},[x,y]);// Lage des Plans jedes Mal neu: die linke Spalte ändert ihre Breite
 const raumBei=(x,y)=>ev(([x,y])=>{const r=CAD.M.rooms.find(r=>r.lv===CAD.M.cur&&CAD.inPoly([x,y],r.poly));return r&&{id:r.id,name:r.name,nutz:r.nutz,fix:!!r.nameFix}},[x,y]);
 const zeichneRaum=async(a,b)=>{await p.click('[data-t="room"]');await W(200);await p.mouse.move(...await S(...a));await p.mouse.click(...await S(...a));await W(150);
  await p.mouse.move(...await S(...b),{steps:5});await p.mouse.click(...await S(...b));await W(400);await p.keyboard.press('Escape');await W(150)};

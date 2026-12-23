@@ -173,13 +173,15 @@ function einreihen(g,au){const L=[...C.svg.children];au.after(g);
 const MARKE='[data-ka],[data-detref],[data-grip],[data-ed],[data-door],[data-zg],'+OBEN;
 // Dachkante gleich neben einer Aussenkette: der Klick gilt dem Dach, ausser er trifft die Masslinie genau (2 px)
 function genau(e,l){const m=l.getScreenCTM(),P=k=>new DOMPoint(+l.getAttribute('x'+k),+l.getAttribute('y'+k)).matrixTransform(m),a=P(1),b=P(2),dx=b.x-a.x,dy=b.y-a.y;return Math.abs(dx*(e.clientY-a.y)-dy*(e.clientX-a.x))/(Math.hypot(dx,dy)||1)<=2}
+// Möbel/Küche unter einem Innenmass: das gewählte lässt sich immer anfassen, ein nicht gewähltes, wenn der Klick die Masslinie nicht genau trifft
+function symVor(x,e,t){const s=t.closest('[data-iahit]')&&x.closest('[data-sym]'),d=s&&x.closest('[data-id]');return !!d&&(d.dataset.id===C.sel||t.tagName==='line'&&!genau(e,t))}
 H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen],[data-akhit]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
  if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')));
- else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&(x.closest(MARKE)||x.closest('[data-id="DACH"]')&&t.closest('[data-akhit]')&&!genau(e,t))));
+ else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&(x.closest(MARKE)||x.closest('[data-id="DACH"]')&&t.closest('[data-akhit]')&&!genau(e,t)||symVor(x,e,t))));
  else if(e.button===0&&t.closest('[data-sec]')&&t.tagName!=='text')ziel(da().find(x=>x.tagName==='text'&&x.closest('[data-innen]')));
  return false}));
 // Rechtsklick und Darüberfahren meinen das Bauteil unter dem Mass
-(H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan())return undefined;if(e.button===0&&/down$/.test(e.type||''))return e.target&&e.target.closest&&e.target.closest('.d4hit')?'DACH':undefined;const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen],[data-akhit]'))return undefined;
+(H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan())return undefined;if(e.button===0&&/down$/.test(e.type||'')){const t=e.target;if(!t||!t.closest)return undefined;if(t.closest('.d4hit'))return'DACH';const s=Object.hasOwn(e,'target')&&t.closest('[data-sym]')&&t.closest('[data-id]');return s?s.dataset.id:undefined}const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen],[data-akhit]'))return undefined;
  const x=L.find(y=>!y.closest('[data-innen],[data-akhit]')),g=x&&x.closest('[data-id]');return g?g.dataset.id:null});
 let VOR=null;// Ketten mit übernommenen Massen beim letzten Zeichnen (gelöscht → bleiben weg)
 function merken(){const m=new Map();for(const x of [...C.M.dims,...(C.M.angs||[])])if(x.ia)m.set(x.id,x.ia);VOR={M:C.M,m}}

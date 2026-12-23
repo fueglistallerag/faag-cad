@@ -61,7 +61,8 @@ function schliessen(){OPEN=false;draw()}
 let PID=null;
 function pruefen(){const M=C.M;if(!M)return;const id=M.projId||M.ulKey||'';if(id===PID)return;PID=id;if(OPEN){OPEN=false;draw()}
  // von selbst nur bei einem echten Projekt: aus BAUZENTRO geöffnet oder schon mit Startfragen begonnen (nicht beim Beispielhaus)
- setTimeout(()=>{if(!zeigenBeimOeffnen()||OPEN)return;const bz=!!(window.BZ_SERVER&&window.BZ_SERVER.projekt);if(!bz&&!(C.M&&C.M.start))return;if(C.startfragen&&C.startfragen.offen)return;try{C.checks&&C.checks()}catch(e){}if(anzahl())oeffnen(true)},1600)}
+ // läuft gerade ein Zeichenwerkzeug, wartet das Fenster: sonst deckt es den Plan zu und schluckt den nächsten Klick
+ const kommen=()=>{if(PID!==id||!zeigenBeimOeffnen()||OPEN)return;if(C.tool!=='sel'||C.drag){setTimeout(kommen,1000);return}const bz=!!(window.BZ_SERVER&&window.BZ_SERVER.projekt);if(!bz&&!(C.M&&C.M.start))return;if(C.startfragen&&C.startfragen.offen)return;try{C.checks&&C.checks()}catch(e){}if(anzahl())oeffnen(true)};setTimeout(kommen,1600)}
 document.addEventListener('pointerdown',e=>{if(!OPEN||!AUTO)return;const P=$('#opP');if(P&&P.contains(e.target))return;schliessen()},true);
 H.start.push(()=>setTimeout(pruefen,900));H.refresh.push(()=>{setTimeout(pruefen,0);if(OPEN&&!document.activeElement?.closest?.('#opP'))draw()});
 H.commands.push(s=>{s=String(s).trim();if(/^(offene punkte|pendenzen|notizen|was ist offen\??)$/i.test(s)){oeffnen();return'Offene Punkte: Startfragen, Prüfung und Notizen zum Plan.'}

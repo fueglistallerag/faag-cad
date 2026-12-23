@@ -3,7 +3,7 @@ const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);const W=(t=300)=>p.waitForTimeout(t);
 const box=await p.locator('#svg').boundingBox();
-const S=async(x,y)=>{const q=await ev(([x,y])=>CAD.W2S([x,y]),[x,y]);return [box.x+q[0],box.y+q[1]]};
+const S=(x,y)=>ev(([x,y])=>{const q=CAD.W2S([x,y]),b=CAD.svg.getBoundingClientRect();return[b.left+q[0],b.top+q[1]]},[x,y]);// Lage des Plans jedes Mal neu: die linke Spalte ändert ihre Breite
 const setzen=async(x,y)=>{const s=await S(x,y);await p.mouse.move(s[0]-20,s[1]-10);await p.mouse.move(s[0],s[1],{steps:4});await W(150);return s};
 const galerie=async q=>{await p.click('#rb .lsdd[data-lsgal="symbol"]');await W(250);const f=await ev(()=>document.activeElement&&document.activeElement.closest('.mbsuch')?1:0);await p.keyboard.type(q,{delay:20});await W(120);return f};
 const sichtbar=()=>ev(()=>[...document.querySelectorAll('#lsGal .lsgi')].filter(b=>b.style.display!=='none').map(b=>b.querySelector('span').textContent));
