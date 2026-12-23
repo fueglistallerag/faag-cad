@@ -22,7 +22,7 @@ ok(n.rechts===0,'Palette rechts nicht doppelt');
 ok(await p.evaluate(()=>!document.querySelector('#topt').textContent.includes('Auswahl rechts')),'kein Hinweis «Auswahl rechts» mehr');
 await p.click('#topt [data-s3q]');await p.keyboard.type('couch');await p.waitForTimeout(150);
 const vis=await p.evaluate(()=>[...document.querySelectorAll('#topt .s3i')].filter(b=>b.style.display!=='none').map(b=>b.dataset.zsym));
-ok(vis.length>0&&vis.every(k=>/sofa/.test(k)),'Suche «couch» findet die Sofas ('+vis.join(',')+')');
+ok(vis.slice(0,3).join()==='sofa,sofa2,ecksofa'&&vis.every(k=>/sofa|sessel|couchtisch|lounge/.test(k)),'Suche «couch» findet zuerst die Sofas ('+vis.join(',')+')');
 await p.keyboard.press('Escape');await p.waitForTimeout(80);
 ok(await p.evaluate(()=>[...document.querySelectorAll('#topt .s3i')].every(b=>b.style.display!=='none')),'Esc leert die Suche');
 await p.screenshot({path:'/tmp/symbole3-liste.png'});

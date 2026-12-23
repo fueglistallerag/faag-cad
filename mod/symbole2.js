@@ -134,7 +134,7 @@ H.refresh.push(()=>{if((C.M&&C.M.symb||[]).some(e=>e.s==='dusche120')&&umwandeln
 /* ---------- Grösse eintippen: Mass am gewählten Symbol (Dusche, Küche, Schrank …) ---------- */
 const isSym=id=>typeof id==='string'&&id.startsWith('ZS');
 function setGr(e,w,d){const S=SYM[e.s];if(!S)return 'Unbekanntes Symbol.';if(w!=null&&C.reihe&&C.reihe.ist(e)){const r=C.reihe.tippen(e,w);if(d==null||r.err)return r.t}/* mod:reihe Küche/Einbauschrank: am freien Ende länger */const X0=Z.symXf(e),a0=X0([0,0]);
- if(w!=null&&!(C.reihe&&C.reihe.ist(e))){if(!(w>=.2&&w<=12))return 'Breite zwischen 20 und 1200 cm.';e.w=Math.round(w*1000)/1000}
+ if(w!=null&&!(C.reihe&&C.reihe.ist(e))){if(!(w>=.2&&w<=(S.mx||12)))return `Breite zwischen 20 und ${(S.mx||12)*100} cm.`/* mod:aussen Zaun, Hecke länger */;e.w=Math.round(w*1000)/1000}
  if(d!=null){if(!(d>=.2&&d<=12))return 'Tiefe zwischen 20 und 1200 cm.';e.d=Math.round(d*1000)/1000}
  const a1=Z.symXf(e)([0,0]);e.p=[e.p[0]+a0[0]-a1[0],e.p[1]+a0[1]-a1[1]];// Ecke an der Wand bleibt stehen
  C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+Math.round(ww*100)+'×'+Math.round(dd*100)+' cm.'}

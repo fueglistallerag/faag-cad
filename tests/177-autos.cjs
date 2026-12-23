@@ -13,10 +13,11 @@ await ev(()=>{const C=CAD,M=C.M;for(const k of ['walls','rooms','open','stairs']
 await W(500);await view(9,-1,38);
 await p.click('[data-t="symbol"]');await W(200);
 const n=await ev(()=>[...document.querySelectorAll('#topt [data-zsym^="fz_"]')].map(b=>b.textContent.trim()));console.log('  Liste',n.join(' | '));
-ok(['Tesla Model Y 1.92×4.79','Audi A5 Avant 1.86×4.83','Mercedes CLA 1.86×4.72','BYD Dolphin Surf 1.72×3.99','Kia EV3 1.85×4.30','Kia EV9 1.98×5.01'].every((x,i)=>n[i]===x),'sechs Modelle zuoberst unter «Fahrzeuge»');
+ok(['Audi A5 Avant 1.86×4.83','Audi Q5 1.90×4.72','BMW X1 1.85×4.50','BMW X5 2.00×4.99','BYD Dolphin Surf 1.72×3.99','Kia EV3 1.85×4.30','Kia EV9 1.98×5.01','Mercedes CLA 1.86×4.72','Mercedes GLC 1.89×4.72','Mercedes G-Klasse 1.98×4.87','Porsche 911 Turbo 1.90×4.55','Porsche Cayenne 1.98×4.93','Skoda Kodiaq 1.86×4.76','Tesla Model Y 1.92×4.79','VW Golf 1.79×4.28','VW Tiguan 1.84×4.54'].every((x,i)=>n[i]===x),'sechzehn Modelle nach Marke zuoberst unter «Fahrzeuge»');
 ok(n.some(x=>/^Personenwagen/.test(x))&&n.some(x=>/^Kleinwagen/.test(x))&&n.some(x=>/^Motorrad/.test(x)),'Personenwagen, Kleinwagen, Motorrad bleiben');
-await p.fill('#topt [data-s3q]','audi');await W(150);
-ok(await ev(()=>{const v=[...document.querySelectorAll('#topt [data-zsym]')].filter(b=>b.style.display!=='none');return v.length===1&&v[0].dataset.zsym==='fz_audi_a5'}),'Suche «audi» findet den Audi');await p.fill('#topt [data-s3q]','');
+for(const [w,k] of [['audi','fz_audi_a5,fz_audi_q5'],['kodiak','fz_skoda_kodiaq'],['volkswagen','fz_vw_golf,fz_vw_tiguan']]){await p.fill('#topt [data-s3q]',w);await W(150);
+ const v=await ev(()=>[...document.querySelectorAll('#topt [data-zsym]')].filter(b=>b.style.display!=='none').map(b=>b.dataset.zsym).join());ok(v===k,`Suche «${w}» findet ${v}`)}
+await p.fill('#topt [data-s3q]','');
 const setze=async(k,q)=>{await p.click(`#topt [data-zsym="${k}"]`);await W(120);const s=await S(q);await p.mouse.move(s[0]-12,s[1]-6);await p.keyboard.down('Alt');await p.mouse.move(...s,{steps:3});await p.mouse.click(...s);await p.keyboard.up('Alt');await W(200);return ev(()=>CAD.M.symb[CAD.M.symb.length-1])};
 const T=await setze('fz_tesla_y',[2,-5]);await setze('fz_audi_a5',[5,-5]);await setze('fz_mb_cla',[8,-5]);await setze('fz_byd_ds',[11,-5]);await setze('fz_kia_ev3',[15.8,3.4]);await setze('fz_byd_ds',[18.6,3.4]);await setze('fz_kia_ev9',[-3,-5]);
 await p.keyboard.press('Escape');await W(300);
@@ -29,10 +30,11 @@ ok(await ev(()=>[...document.querySelectorAll('#svg [data-sym^="fz_"] path')].ev
 await bild('grundriss');
 await p.click('#ssel [data-s="200"]');await W(250);const l200=await ev(id=>document.querySelectorAll('#svg [data-sym="fz_tesla_y"] path').length);await p.click('#ssel [data-s="100"]');await W(250);const l100=await ev(()=>document.querySelectorAll('#svg [data-sym="fz_tesla_y"] path').length);
 ok(l200===3&&l100>10,`1:200 nur Umriss und Scheiben (${l200} Linien), 1:100 ganz (${l100})`);
+// SUV gleicher Grösse haben echt fast denselben Umriss (GLC/Q5: grösster Unterschied 2.4 cm), ein gestrecktes Modell hätte gar keinen.
 // Jedes Modell sieht anders aus: eigene Silhouette, Fenster, Leuchten (Seite, Front, Heck) und Felge; nie nur gestreckt
 const gl=await ev(()=>{const A=CAD.autos,ks=Object.keys(A.MOD).filter(k=>!A.MOD[k].neutral),T={Seitenfenster:['r','G'],Scheinwerfer:['v','S'],'Rückleuchte':['h','R'],'Scheinwerfer seitlich':['r','S'],'Rückleuchte seitlich':['r','R'],Felge:['r','F']},n=(k,[s,t])=>{const m=A.MOD[k];return JSON.stringify(A.form(k).fl.filter(q=>q.s===s&&q.t===t).map(q=>q.e.map(([a,b])=>[(a-(s==='r'?m.uh:0))/(s==='r'?(t==='F'?m.r:m.L):m.B),b/(t==='F'?m.r:m.H)].map(v=>v.toFixed(2)))))},o=[];
  for(const [w,q] of Object.entries(T)){const v=ks.map(k=>n(k,q));if(v.some(x=>x==='[]')||new Set(v).size!==ks.length)o.push(w)}
- const sil=ks.map(k=>{const F=A.form(k);return Array.from({length:19},(_,i)=>F.top(F.L*(i+1)/20)/F.L)});for(let i=0;i<ks.length;i++)for(let j=0;j<i;j++)if(Math.max(...sil[i].map((v,q)=>Math.abs(v-sil[j][q])))<.012)o.push('Silhouette '+ks[j]+'/'+ks[i]);return o});
+ const sil=ks.map(k=>{const F=A.form(k);return Array.from({length:19},(_,i)=>F.top(F.L*(i+1)/20)/F.L)});for(let i=0;i<ks.length;i++)for(let j=0;j<i;j++)if(Math.max(...sil[i].map((v,q)=>Math.abs(v-sil[j][q])))<.004)o.push('Silhouette '+ks[j]+'/'+ks[i]);return o});
 ok(!gl.length,'jedes Modell mit eigener Silhouette, eigenen Fenstern, Leuchten und Felgen '+gl.join(', '));
 // Tesla quer stellen: Seitenansicht in der Südfassade
 await ev(id=>CAD.select(id),T.id);await W(200);ok(await ev(()=>/1\.92 \/ 2\.13 m/.test(document.querySelector('#props [data-auto]').textContent)),'Eigenschaften: Breite ohne / mit Spiegeln, Höhe, Quelle');await p.click('#props [data-za="rot"]');await W(250);
@@ -61,6 +63,14 @@ ok(await ev(()=>document.querySelectorAll('#svg [data-sauto]').length)===5,'Situ
 await ev(()=>window.__cad.setView('d3'));await p.waitForFunction(()=>(CAD.pick||[]).some(m=>m.name==='auto'));
 const b3=await ev(id=>{const o=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const m of CAD.pick.filter(m=>m.name==='auto')){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)if(m.userData.ids[(i/3)|0]===id){const v=[a.getX(i),a.getY(i),a.getZ(i)];v.forEach((x,j)=>{o[j]=Math.min(o[j],x);o[j+3]=Math.max(o[j+3],x)})}}return[o[3]-o[0],o[4]-o[1],o[5]-o[2]]},T.id);
 ok(nah(b3[0],4.79,.02)&&nah(b3[1],1.624,.03)&&nah(b3[2],2.129,.02),'3D-Körper Tesla: '+b3.map(x=>x.toFixed(2)).join(' × '));
+// Haut (Leuchten, Scheiben, Linien) liegt überall auf der Karosserie: jede Ecke höchstens 1.5 cm vom nächsten Karosseriedreieck, sonst franst die Kante aus
+const haut=await ev(()=>{const A=CAD.autos,V=CAD.THREE,o=[];for(const k in A.MOD){const F=A.form(k),R=new Map(),key=(x,y,z)=>x+'/'+y+'/'+z,g=.1,T=A.koerper(F).map(t=>new V.Triangle(...t.p.map(p=>new V.Vector3(...p))));
+ for(const t of T){const b=new V.Box3().setFromPoints([t.a,t.b,t.c]).expandByScalar(.02);for(let x=Math.floor(b.min.x/g);x<=b.max.x/g;x++)for(let y=Math.floor(b.min.y/g);y<=b.max.y/g;y++)for(let z=Math.floor(b.min.z/g);z<=b.max.z/g;z++){const q=key(x,y,z);R.has(q)?R.get(q).push(t):R.set(q,[t])}}
+ const H=A.haut(F).filter(t=>!t.p.every(p=>Math.abs(Math.abs(p[0])-F.hb-.012)<.02)),v=new V.Vector3(),w=new V.Vector3();let weg=0;for(let i=0;i<H.length;i+=5)for(const p of H[i].p){v.set(...p);if(!(R.get(key(...p.map(c=>Math.floor(c/g))))||[]).some(t=>t.closestPointToPoint(v,w).distanceTo(v)<.015))weg++}if(weg||H.length<500)o.push(k+' '+weg+'/'+H.length)}return o});
+ok(!haut.length,'3D: Leuchten, Scheiben und Linien liegen bei allen Modellen auf der Karosserie '+haut.join(', '));
+// Rückspiegel: links und rechts je ein Gehäuse mit Glas, Aussenkante = Breite mit Spiegeln, auf Höhe der Seitenscheibe, nicht im Türblech
+const spi=await ev(()=>{const A=CAD.autos,o=[];for(const k in A.MOD){const F=A.form(k),S=A.spiegel(F);if(S.length!==2||S.some(q=>{const x=q.alle.map(p=>Math.abs(p[0])),z=q.alle.map(p=>p[2]),b=Math.max(...x)-Math.min(...x),h=Math.max(...z)-Math.min(...z);return Math.abs(Math.max(...x)-F.m.BS/2)>.002||b<.12||b>.34||h<.11||h>.24||Math.min(...z)<F.gu(q.y)||Math.max(...z)>F.m.H-.08}))o.push(k)}return o});
+ok(!spi.length,'Rückspiegel bei allen Modellen: Breite mit Spiegeln, Grösse und Höhe plausibel '+spi.join(', '));
 await W(500);await ev(()=>{const C=CAD;C.cam.position.set(-3,5,16);C.ctl.target.set(8,.3,3);C.ctl.update()});await W(800);await bild('3d');
 }catch(e){fehl=e;console.log('FEHLER',e.stack)}
 await zu();if(fehl||process.exitCode)errs.push('Test 177 rot');console.log('errs',errs)})();

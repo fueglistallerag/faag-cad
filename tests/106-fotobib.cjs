@@ -10,7 +10,7 @@ const bild=async(art)=>p.evaluate(art=>{const c=document.createElement('canvas')
  return c.toDataURL('image/png').split(',')[1]},art);
 const datei=async(n,art)=>{const f='/tmp/'+n;fs.writeFileSync(f,Buffer.from(await bild(art),'base64'));return f};
 const F1=await datei('fotobib-fliesen.png','fliesen'),F2=await datei('fotobib-sofa.png','sofa');
-const fotoLaden=async f=>{await p.click('[data-pb="bib:"]');await p.waitForSelector('#bibp.on',{timeout:5000});
+const fotoLaden=async f=>{await p.evaluate(()=>{if(CAD.tool!=='symbol')CAD.setTool('symbol');CAD.toolOpt&&CAD.toolOpt()});await p.click('#topt [data-bibmgr]');await p.waitForSelector('#bibp.on',{timeout:5000});
  const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#bibp [data-bib="foto"]')]);ok(fc.isMultiple()===false,'Dateiwahl für ein Foto');
  const acc=await p.evaluate(()=>{const i=document.querySelector('input[data-fbfile]');return i&&i.accept+'|'+i.getAttribute('capture')});ok(acc==='image/*|environment','accept image/*, capture=environment (Handy-Kamera)');
  await fc.setFiles(f);await p.waitForSelector('#bibd.on [data-fb="art:material"]',{timeout:8000})};

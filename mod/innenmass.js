@@ -56,7 +56,10 @@ function schwenk(o,I){const n=I.ly.length,g=o.swing==='out'?-1:1,f=g>0?I.d[0]:I.
 const brueche=svg=>[...svg.querySelectorAll('[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.closest('[data-innen]')).map(t=>({t,g:t.closest('g'),id:t.getAttribute('data-tx').split(':')[1]}));
 const HIND=new Set(['symb','ebk','bib','stair','stuetzen','forms','kamin','moebel']);
 // am Bildschirm gezeichnete Apparate, Treppen und Raumstempel als Rechtecke in Metern
-function hindernisse(lv){const out=[],svg=C.svg;for(const q of C.M.secs||[])if(q.a&&q.b)out.push({...linie(q.a,q.b),art:'schnitt'});if(!svg||lv!==C.M.cur)return out;const sr=svg.getBoundingClientRect(),VR=C.VROT||0;
+function hindernisse(lv){const out=[],svg=C.svg;for(const q of C.M.secs||[])if(q.a&&q.b)out.push({...linie(q.a,q.b),art:'schnitt'});
+ // First läuft als Strichpunktlinie durch den obersten Grundriss: keine Zahlenreihe darauf
+ {const RG=lv===C.M.levels[C.M.levels.length-1].id&&C.roofGeo?C.roofGeo():null;if(RG&&RG.typ==='sattel'&&!RG.d4f&&isFinite(RG.cm)){const W=(s,c)=>RG.X?[s,c]:[c,s];out.push({...linie(W(RG.s0,RG.cm),W(RG.s1,RG.cm)),art:'schnitt'})}}
+ if(!svg||lv!==C.M.cur)return out;const sr=svg.getBoundingClientRect(),VR=C.VROT||0;
  const nimm=(el,art,p=0)=>{const r=el.getBoundingClientRect();if(r.width<1||r.height<1)return;const a=C.S2W(r.left-sr.left-p,r.top-sr.top-p),b=C.S2W(r.right-sr.left+p,r.bottom-sr.top+p);if(VR)return;
   out.push({...box(mul(add(a,b),.5),[1,0],Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2),art})};
  for(const e of svg.querySelectorAll('[data-id]')){const id=e.getAttribute('data-id'),k=C.kindOf(id);if(!HIND.has(k))continue;const el=C.findAny(id);if(el&&el.lv&&el.lv!==lv)continue;nimm(e,'ding')}
@@ -94,9 +97,10 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
    for(const R of RR)for(const e of R.E){if(e.w!==w||e.bg)continue;const s0=dot(sub(e.a,I.a),I.u),s1=dot(sub(e.b,I.a),I.u),lo=Math.min(s0,s1),hi=Math.max(s0,s1);
     const D=[...offen].filter(o=>o.t-o.w/2>lo-.01&&o.t+o.w/2<hi+.01);if(!D.length)continue;const vz=dot(e.n,I.n)>0?1:-1;
     const flgl=D.filter(o=>o.kind==='tuer'&&(o.swing==='out'?-1:1)===vz).length;const alle=C.opsOf(w).filter(o=>!o.ab&&o.t-o.w/2>lo-.01&&o.t+o.w/2<hi+.01).sort((a,b)=>a.t-b.t);
-    for(const mm of [6,8,10,13]){const dd=pm(mm*C.massAbst().wand/15)/* Bürostandard: innen im Verhältnis näher als aussen */,v=(dist2=>add(dist2,mul(e.n,dd)));const P=s=>v(add(e.a,mul(I.u,s-s0)));
+    for(const mm of [6,8,10,13,16,19]){const dd=pm(mm*C.massAbst().wand/15)/* Bürostandard: innen im Verhältnis näher als aussen */,v=(dist2=>add(dist2,mul(e.n,dd)));const P=s=>v(add(e.a,mul(I.u,s-s0)));
      let k=(mm-6)*.12+flgl*1.6-D.length*3;const ts=[lo,...alle.flatMap(o=>[o.t-o.w/2,o.t+o.w/2]),hi];k+=kostenLinie(linie(P(lo),P(hi)));
      for(let i=0;i+1<ts.length;i++)if(ts[i+1]-ts[i]>.004)k+=kostenText(box(add(P((ts[i]+ts[i+1])/2),mul(oben(I.u),fs*.7)),I.u,Math.min(breite(C.fmD(ts[i+1]-ts[i])),ts[i+1]-ts[i])/2,fs/2));
+     for(const o of alle)k+=kostenText(box(add(P(o.t),mul(oben(I.u),-fs*.7)),I.u,breite(C.fmD(o.h))/2,fs/2));// Höhe unter der Linie
      if(!best||k<best.k)best={k,e,R,ts,P,D,alle,lo,hi}}}
    if(!best)break;for(const o of best.D){offen.delete(o);inKette.add(o.id)}
    const seg=[];for(let i=0;i+1<best.ts.length;i++){if(best.ts[i+1]-best.ts[i]<.004)continue;const o=best.alle.find(o=>Math.abs(o.t-o.w/2-best.ts[i])<1e-6&&Math.abs(o.t+o.w/2-best.ts[i+1])<1e-6);seg.push({a:best.P(best.ts[i]),b:best.P(best.ts[i+1]),o,art:o?'oeff':'wand'})}
