@@ -140,7 +140,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  if(mfh&&p.hf!==false){
   // Freiflächen je Element, Eingangstüren, Korridore, Bad und Zimmer: mod/rollstuhl.js (Ziffern der Norm statt pauschal 1.40 × 1.40 m an jeder Tür)
   if(M.open.some(o=>o.kind==='tuer'&&isAW((M.walls.find(x=>x.id===o.wall))||{type:'x'})))add_('i','Aussentüren: Schwellen höchstens 25 mm, Zugang stufenlos (Rampe max. 6 %).',null,Q.S5S);
-  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name))&&!(M.symb||[]).some(s=>/lift|aufzug/i.test(s.s)))add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
+  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name))&&!(M.symb||[]).some(s=>/lift|aufzug/i.test(s.s)&&!s.ab)/* mod:aussen */)add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
  return out}
 
 /* ---------- Quellen für die Meldungen des Kerns ---------- */
