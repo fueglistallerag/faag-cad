@@ -111,7 +111,7 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
   if(best.k>0){const eng=1;best.k=fest(best.c)+linien(best.c,eng);best.w=best.k+(Math.abs(best.dy)*1.15+Math.abs(best.dx))/(maxR*2.2+1)*.9;const b0=best,f=Math.max(1.5,st/6);for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const dx=b0.dx+i*f,dy=b0.dy+j*f,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!i&&!j||!inP(c))continue;
    const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c,eng);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
   // zu gross für den Raum: nach dem Platzieren der übrigen neben das Haus. Ist die Schrift am Bildschirm grösser als auf dem Papier (weit weg), bleibt sie im Raum
-  if(aus(best.c)&&C.T(2.2)>=5.5){raus.push(x);x.innen=best;continue}
+  if(aus(best.c)&&C.T(2.2)>=5.5&&!(C.NW&&C.NW.imNachweis&&C.NW.imNachweis())/* Nachweispläne: Stempel bleibt im Raum (Plankontrolle 911: «Zimmer 3» auf der Terrasse) */){raus.push(x);x.innen=best;continue}
   if(best.dx||best.dy){ruecken(x,best.dx,best.dy);n++}LG[r.id]=[best.dx,best.dy];
   // kein freier Platz: weisser Hof hält die Schrift lesbar
   if(best.k>0)for(const t of g.tagName==='text'?[g]:g.querySelectorAll('text')){if(t.hasAttribute('paint-order'))continue;const b0=bx(t);if(!linien({x0:b0.x0+LUFT,x1:b0.x1-LUFT,y0:b0.y0+LUFT,y1:b0.y1-LUFT})&&!hin.some(h=>drauf(b0,h,0)))continue;
