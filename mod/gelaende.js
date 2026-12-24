@@ -214,13 +214,13 @@ function fhZ(){const M=C.M,RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR0=p=
  const isAt=LH.length>1&&/attika/i.test((LH[0].lv.id||'')+' '+(LH[0].lv.name||''));
  const f=p=>{f.at=false;if(!flach||LH.length<2)return zR0(p);for(let k=0;k<LH.length;k++){const {lv,H:Hl}=LH[k];if(polyDist(p,Hl)<lv.h-0.005){if(k===0){f.at=isAt;return zR0(p)}return Math.max(lv.z+lv.h,brTop(p,lv))}}return zR0(p)};return f}
 function hoehen(){const M=C.M,H=footHull();if(H.length<3)return null;const RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR0=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,zF=fhZ();
- let fh=null;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],u=sub(b,a),L=len(u);if(L<0.05)continue;
+ let fh=null;const fhE=[];for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],u=sub(b,a),L=len(u);if(L<0.05)continue;
   if(RG&&RG.typ==='sattel'){const par=RG.X?Math.abs(u[0])/L>0.9:Math.abs(u[1])/L>0.9;if(!par)continue}
-  for(let s=0;s<=L+1e-6;s+=Math.max(.25,L/40)){const p=add(a,mul(u,s/L)),z=zF(p),at=zF.at,t=tMass(p);if(!fh||z-t>fh.h)fh={h:z-t,p,z,t,at}}}
+  let e=null;for(let s=0;s<=L+1e-6;s+=Math.max(.25,L/40)){const p=add(a,mul(u,s/L)),z=zF(p),at=zF.at,t=tMass(p);if(!e||z-t>e.h)e={h:z-t,p,z,t,at};if(!fh||z-t>fh.h)fh={h:z-t,p,z,t,at}}if(e)fhE.push({...e,a,b})}
  let gh=null;const xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),st=Math.max(.25,Math.max(x1-x0,y1-y0)/60),zTop=RG?RG.zF:top.z+top.h;
- const pts=[];if(RG&&RG.typ==='sattel'){const sa=RG.X?x0:y0,sb=RG.X?x1:y1;for(let t=sa;t<=sb+1e-6;t+=Math.max(.1,(sb-sa)/80))pts.push(RG.X?[t,RG.cm]:[RG.cm,t])}else for(let x=x0;x<=x1+1e-6;x+=st)for(let y=y0;y<=y1+1e-6;y+=st)if(inPoly([x,y],H))pts.push([x,y]);
- for(const p of pts){const z=RG&&RG.typ==='sattel'?zTop:zR0(p),t=tMass(p);if(!gh||z-t>gh.h)gh={h:z-t,p,z,t}}
- return{fh,gh,src:massKind()}}
+ const pts=[];if(RG&&RG.typ==='sattel'){const sa=RG.X?x0:y0,sb=RG.X?x1:y1;for(let t=sa;t<=sb+1e-6;t+=Math.max(.1,(sb-sa)/80))pts.push(RG.X?[t,RG.cm]:[RG.cm,t])}else{for(let x=x0;x<=x1+1e-6;x+=st)for(let y=y0;y<=y1+1e-6;y+=st)if(inPoly([x,y],H))pts.push([x,y]);/* auch die Fassadenlinie: sonst kann die Fassadenhöhe grösser werden als die Gesamthöhe */for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],u=sub(b,a),L=len(u);for(let s=0;s<=L+1e-6;s+=Math.max(.25,L/40)){const q=add(a,mul(u,s/L));q.rand=1;pts.push(q)}}}
+ for(const p of pts){const z=RG&&RG.typ==='sattel'?zTop:p.rand?zF(p):zR0(p),t=tMass(p);if(!gh||z-t>gh.h)gh={h:z-t,p,z,t}}
+ return{fh,gh,fhE,src:massKind()}}
 function bnoMax0(){const b=G().bno,z=(BNO[b.gem]||{}).z,Z=z&&z[b.zone]||{};return{ghTxt:(b.gh===''||b.gh==null)&&Z.gh!=null&&C.bnor?C.bnor.gh(Z.gh,Z.ghf).txt:'',gh:b.gh!==''&&b.gh!=null?+b.gh:Z.gh!=null&&C.bnor?C.bnor.gh(Z.gh,Z.ghf).v/* mod:bnoregeln Flachdach, Hangabzug */:Z.gh??Z.fih??null,fh:b.fh!==''&&b.fh!=null?+b.fh:Z.fh??Z.gbh??null,ghN:Z.gh!=null||b.gh!==''?'Gesamthöhe':'Firsthöhe',fhN:Z.fh!=null||b.fh!==''?'Fassadenhöhe':'Gebäudehöhe'}}
 /* BNO Villmergen § 7 Fussnote *: «Für Flachdächer mit an der Fassadenlinie hochgezogenem Attikageschoss erhöht sich die Fassadenhöhe um 3 m,
    wenn massgebendes Terrain flacher als 10% und wenn das oberste Geschoss als Attika ausgebildet ist.» */
@@ -355,9 +355,10 @@ function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o
  // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
  const RG=C.roofGeo(),M=C.M,top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,mx=bnoMax(hoehen()),src=massKind();
  if(Q.b1>Q.b0){const sat=RG&&RG.typ==='sattel',across=sat&&Math.abs(dot(Q.E.u,RG.X?[0,1]:[1,0]))>0.7,uF=Q.u0-1.95,uG=Q.u0-2.45,hl=(u0,u1,z)=>{const A=C.W2S([u0,z]),B=C.W2S([u1,z]);return`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#0a5a8a" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(.8)} ${C.T(.8)}"/>`};
-  let tf=null;if(!D.E.cut||!sat||across){const fh=fhZ()(Q.P(Q.b0+0.05));tf=tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,Q.b0,tf)+hl(uF,Q.b0,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
+  const HH=hoehen();let tf=null;if(!D.E.cut||!sat||across){/* eine Rechnung (hoehen): Schnitt = Fassadenhöhe des Gebäudes, Fassade = höchste Stelle dieser Fassade */let e=HH&&HH.fh;if(HH&&!D.E.cut&&HH.fhE.length){const ar=HH.fhE.reduce((s,x)=>s+x.a[0]*x.b[1]-x.b[0]*x.a[1],0),sg=ar>0?1:-1,f=HH.fhE.filter(x=>{const u=sub(x.b,x.a),L=len(u),n=[sg*u[1]/L,-sg*u[0]/L];return dot(n,D.E.v)<-0.7});if(f.length)e=f.reduce((m,x)=>x.h>m.h?x:m)}
+  const ub=e?Math.min(Q.b1,Math.max(Q.b0,Q.U(e.p))):Q.b0,fh=e?e.z:fhZ()(Q.P(Q.b0+0.05));tf=e?e.t:tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,ub,tf)+hl(uF,ub,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
   let ur=Q.b0,zt=RG?RG.zF:top.z+top.h;if(across){const rp=RG.X?[(RG.s0+RG.s1)/2,RG.cm]:[RG.cm,(RG.s0+RG.s1)/2];ur=Q.U(rp)}
-  const tg=tMass(Q.P(ur)),vg=zt-tg;o+=hl(uG,ur,tg)+hl(uG,ur,zt)+vDim(uG,tg,zt,'GH '+C.fm(vg)+(mx.gh!=null?' (max '+C.fm(mx.gh)+')':''),mx.gh!=null&&vg>mx.gh+0.005?'#d00':'#0a5a8a',-1);
+  if(HH&&HH.gh&&!sat){zt=HH.gh.z;ur=Math.min(Q.b1,Math.max(Q.b0,Q.U(HH.gh.p)))}const tg=HH&&HH.gh?HH.gh.z-HH.gh.h:tMass(Q.P(ur)),vg=zt-tg;o+=hl(uG,ur,tg)+hl(uG,ur,zt)+vDim(uG,tg,zt,'GH '+C.fm(vg)+(mx.gh!=null?' (max '+C.fm(mx.gh)+')':''),mx.gh!=null&&vg>mx.gh+0.005?'#d00':'#0a5a8a',-1);
   const t=C.W2S([uG,zt+0.35]);o+=`<text x="${t[0]}" y="${t[1]}" font-size="${Math.max(9,C.T(1.6))}" font-family="${C.FONT}" fill="#0a5a8a">IVHB gegen ${src?TNE[src]:'Annahme Terrain −0.22'}</text>`}
  // Höhenkoten
  const vk=evKey();for(const kk of g.koten.filter(x=>x.v===vk)){const z=ekZ(kk,Q);o+=koteElev(kk.u,z,rel(z)+' / '+f2(z+g.ref),KSEL===kk.id,kk.id)}
