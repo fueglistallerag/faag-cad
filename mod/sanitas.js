@@ -455,7 +455,7 @@ function prims3Mesh(model3,pick,id,P,X,z0){const THREE=C.THREE,G=grund(P),a=[],i
 H.build3.push((model3,{li,pick})=>{const M=C.M;if(!M.symb||!C.SYMB)return;
  for(const e of M.symb){const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z;
   const P=e.ap&&prod(e.ap);if(P&&P.cad)mesh3(model3,pick,e.id,P,C.SYMB.symXf(e),z+uk(P));
-  for(const pid of e.app||[]){const A=prod(pid);if(!A)continue;const X=attXf(e,A);if(!(A.cad&&mesh3(model3,pick,e.id,A,X,z+uk(A))))prims3Mesh(model3,pick,e.id,A,X,z)}}});
+  for(const pid of e.app||[]){const A=prod(pid);if(!A||!A.cad&&C.ausst&&C.ausst.hatProdukt(e,A))continue;const X=attXf(e,A);if(!(A.cad&&mesh3(model3,pick,e.id,A,X,z+uk(A))))prims3Mesh(model3,pick,e.id,A,X,z)}}});
 
 /* ================= Eigenschaften ================= */
 H.propsAdd.push((el,id)=>{if(!el||!/^ZS/.test(id)||!(el.ap||(el.app&&el.app.length)))return'';const P=el.ap&&prod(el.ap);let h='<div data-approps="1">';

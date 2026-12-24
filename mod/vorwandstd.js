@@ -119,4 +119,4 @@ const raumFix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
 C.hgFix.push([/ohne Vorwand \(Bürostandard/,'Vorwand anstellen',raumFix(r=>{let n=0;const err=new Set();for(const s of fehlend(r)){if(vorwandVon(s))continue;const a=anstellen(s);if(a.err)err.add(nm(s)+': '+a.err);else{n++;C.joints()}}
   return(n?'Vorwand 15 cm angestellt.':'')+(err.size?(n?' ':'')+'Geht nicht bei '+[...err].join('; ')+'.':'')||null})],
  [/ohne Vorwand \(Bürostandard/,'Ohne Vorwand lassen',raumFix(r=>{for(const s of fehlend(r))s.ovw=1;return'Bleibt ohne Vorwand.'})]);
-C.vorwandstd={planen,anstellen,weglassen,vorwandVon,fehlend};
+C.vorwandstd={wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend};

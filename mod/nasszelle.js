@@ -139,7 +139,7 @@ function oeffnung(X,x,w,HB){const I=winfo(w),n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x
  return o+f([h0,h1,add(h1,mul(dq,sgn)),add(h0,mul(dq,sgn))],'#fff',.25)}
 function imWand(X,p){for(const w of waende(X.r.lv)){const I=winfo(w),q=sub(p,I.a),s=dot(q,I.u),h=dot(q,I.n);if(s>-.02&&s<I.L+.02&&h>Math.min(...I.d)-.005&&h<Math.max(...I.d)+.005)return w}return null}
 function apparat(X,e){const G=Z.geoS(e);let o='';for(const l of G.L){const P=l.pts.map(X.L),c=imWand(X,mitte(l.pts)),wd=l.thin||c?.13:.25;o+=l.zu?po(P,c?'none':l.fill?'#111':'#fff',wd,c?da():''):li(P,wd,c?da():'')}
- for(const t of G.T||[])if(t.s)o+=tx(X.L(t.p),esc(t.s),1.8,' text-anchor="middle" dominant-baseline="middle"');return`<g data-nzapp="${esc(e.id)}">${o}</g>`}
+ for(const t of G.T||[])if(t.s)o+=tx(X.L(t.p),esc(t.s),1.8,' text-anchor="middle" dominant-baseline="middle"');if(C.ausst)for(const l of C.ausst.plan(e))o+=po(l.pts.map(X.L),l.da?'none':'#fff',.13,l.da?da():'');return`<g data-nzapp="${esc(e.id)}">${o}</g>`}
 // Zeiger A B C D an der freiesten Stelle des Raums
 function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.L));for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||x.kind!=='tuer'||x.art)continue;const I=winfo(w),sg=x.swing==='out'?-1:1,f=sg>0?I.d[0]:I.d[I.ly.length],q=(s,d)=>X.L(C.pt(I,s,d));hin.push([q(x.t-x.w/2,f),q(x.t+x.w/2,f),q(x.t+x.w/2,f+sg*x.w),q(x.t-x.w/2,f+sg*x.w)])}
  const P=X.P.map(X.L),ab=(p,Q)=>{let d=1e9;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],v=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/(dot(v,v)||1)));d=Math.min(d,len(sub(p,add(a,mul(v,t)))))}return d};let best=null;
@@ -176,11 +176,19 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  const OE=anKanten(X,g).concat(X.G.filter(q=>q!==g&&dot(q.d,V.d)>.2).flatMap(q=>anKanten(X,q).map(x=>({...x,neben:1}))));
  for(const x of OE){const d0=(D(x.p0)+D(x.p1))/2;if(d0<V.s)continue;const [a,b]=kl(u(x.p0),u(x.p1));O.push({t:d0-.001,s:()=>oeffAnsicht(x,a,b)});if(!x.neben)X.pts.push(...re(a,b,x.x.sill||0,(x.x.sill||0)+x.x.h))}
  // Apparate: an dieser Wand von vorn, sonst seitlich, wenn sie zwischen Schnitt und Wand stehen
- const app=[];for(const e of X.S){const S=Z.SYM[e.s],an=g.S.includes(e),mt=mitte(Z.geoS(e).box);if(!an&&D(mt)<V.s)continue;if(!S.b3)continue;const [w,dd]=Z.symSize(e),XF=Z.symXf(e);let q;try{q=S.b3(w,dd,e)||[]}catch(x){continue}
-  const T=[];for(const b of q){const E=b[0]==='e',x0=E?b[1]-b[3]:b[1],x1=E?b[1]+b[3]:b[3],y0=E?b[2]-b[4]:b[2],y1=E?b[2]+b[4]:b[4],P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(XF);if(imWand(X,mitte(P)))continue;if(b[6]-b[5]<.012)continue;/* Duschfläche bodeneben */
+ const app=[],NOT=[];for(const e of X.S){const S=Z.SYM[e.s],an=g.S.includes(e),mt=mitte(Z.geoS(e).box);if(!an&&D(mt)<V.s)continue;if(!S.b3)continue;const [w,dd]=Z.symSize(e),XF=Z.symXf(e),FO=C.ausst&&C.ausst.formen(e);let q;try{q=S.b3(w,dd,e)||[]}catch(x){continue}
+  // Ausstattung und erkennbare Formen (mod/nassaus.js): von vorn x, von der Seite y als Bildachse
+  const T=[],form=F=>{const uv=x=>u(XF(an?[x,(F.y0+F.y1)/2]:[w/2,x])),A=an?[F.x0,F.x1]:[F.y0,F.y1],uu=A.map(uv),a=Math.max(0,Math.min(...uu)),c=Math.min(B,Math.max(...uu));if(c-a<.004)return;
+   const ti=Math.min(...[[F.x0,F.y0],[F.x1,F.y0],[F.x1,F.y1],[F.x0,F.y1]].map(q=>D(XF(q))));
+   T.push({a,b:c,z0:F.z0,z1:F.z1,t:ti,k:F.k,ko:F.kote||[],ku:F.ku||[],s:()=>`<g${F.k?` data-nzaus="${esc(e.id)}:${F.k}"`:''}>${(an?F.v:F.s).map(l=>{const P=l.P.map(([x,z])=>[Math.max(0,Math.min(B,uv(x))),z]);return l.zu?po(P,'#fff',l.w):li(P,l.w)}).join('')+(F.k?griff(e,F.k,a,c,F.z0,F.z1):'')}</g>`})};
+  if(FO&&FO.K){q=[];FO.K.forEach(form)}
+  for(const b of q){const E=b[0]==='e',x0=E?b[1]-b[3]:b[1],x1=E?b[1]+b[3]:b[3],y0=E?b[2]-b[4]:b[2],y1=E?b[2]+b[4]:b[4],P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(XF);if(imWand(X,mitte(P)))continue;if(b[6]-b[5]<.012)continue;/* Duschfläche bodeneben */
     const uu=P.map(u),a=Math.max(0,Math.min(...uu)),c=Math.min(B,Math.max(...uu));if(c-a<.002)continue;T.push({a,b:c,z0:b[5],z1:b[6],t:Math.min(...P.map(D)),glas:S.b3.toString().length&&b[7]===GLAS,wcF:C.raumname.art(e)==='wc'&&b[5]>.2&&b[5]<.4})}
-  if(!T.length)continue;app.push({e,an,T,a:Math.min(...T.map(t=>t.a)),b:Math.max(...T.map(t=>t.b)),z1:Math.max(...T.map(t=>t.z1))});
-  for(const t of T)O.push({t:an?t.t-.002:Math.max(t.t,V.s),s:()=>`<g data-nzapp="${esc(e.id)}">${koerper(t)}</g>`})}
+  if(FO)FO.T.forEach(form);if(!T.length)continue;const hoch=T.find(t=>t.k&&t.z1>Hh+.005);if(hoch)NOT.push([(hoch.a+hoch.b)/2,C.ausst.name(e,hoch.k)+' '+hz(r4(hoch.z1))+' höher als die Decke']);const KP=T.some(t=>!t.k)?T.filter(t=>!t.k):T;app.push({e,an,wl:u(XF([w/2,0]))<u(XF([w/2,dd])),T,a:Math.min(...KP.map(t=>t.a)),b:Math.max(...KP.map(t=>t.b)),z1:Math.max(...T.map(t=>t.z1))});
+  for(const t of T)O.push({t:an?t.t-.002:Math.max(t.t,V.s),s:()=>`<g data-nzapp="${esc(e.id)}">${t.s?t.s():koerper(t)}</g>`})}
+ // Handtuch- und Duschtuchhalter hängen an ihrer eigenen Wand
+ if(C.ausst)for(const e of X.S)for(const F of C.ausst.halterFormen(e)){const q=dot(F.n,V.d),an=q<-.8,mt=F.X([0,.02]);if(q>.5||D(mt)<V.s)continue;const uv=x=>u(F.X(an?[x,F.y1]:[0,x])),U=(an?[F.x0,F.x1]:[F.y0,F.y1]).map(uv),a=Math.max(0,Math.min(...U)),b=Math.min(B,Math.max(...U));if(b-a<.004)continue;
+  app.push({e,an,ha:1,wl:uv(F.y0)<uv(F.y1),a,b,z1:F.z1,T:[{a,b,z0:F.z0,z1:F.z1,k:F.k,ko:F.kote,ku:[]}]});O.push({t:Math.min(D(F.X([F.x0,F.y1])),D(F.X([F.x1,F.y1]))),s:()=>`<g data-nzaus="${esc(e.id)}:${F.k}">${(an?F.v:F.s).map(l=>po(l.P.map(([x,z])=>[uv(x),z]),'#fff',l.w)).join('')+griff(e,F.k,a,b,F.z0,F.z1)}</g>`})}
  O.sort((a,b)=>b.t-a.t);o+=O.map(x=>x.s()).join('');
  // Geschnittenes
  const cz=[];
@@ -193,11 +201,13 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  o+=kette([k1,0],up,hh.length?[0,...hh,Hh]:[-FA,0,Hh]);if(hh.length)o+=kette([k2,0],up,[-FA,0,Hh]);
  o+=kote(kk,-FA,{voll:1,unter:1})+kote(kk,0)+kote(kk,Hh,{voll:1});
  // Apparate: Oberkanten als Kote am Apparat, rechts als Kette
- const vorn=app.filter(a=>a.an),TT=app.flatMap(a=>a.T),hs=[...new Set(TT.map(t=>r4(t.z1)))].filter(z=>z>.05&&z<Hh-.02);
- for(const a of app){const da=new Set();for(const t of a.T){const k=Math.round(t.z1*100);if(t.z1>.05&&t.z1<Hh-.02&&!da.has(k)){da.add(k);const r=B>m(8)?m(3.5):0;o+=kote(Math.max(r,Math.min(B-r,(t.a+t.b)/2)),t.z1)}}}
+ const vorn=app.filter(a=>a.an),TT=app.flatMap(a=>a.T),hs=[...new Set(TT.flatMap(t=>t.ko?[...t.ko,...t.ku]:[t.z1]).map(r4))].filter(z=>z>.05&&z<Hh-.02);
+ for(const a of app){const da=new Set();for(const t of a.T){if(t.ko){if(!a.an&&t.k)continue;const wc=C.raumname.art(a.e)==='wc',br=t.b-t.a;// neben dem WC, beim Waschtisch und Schrank im linken Viertel, bei Armaturen daneben
+   const uk=!a.an&&!t.k?(a.wl?t.b+m(4):t.a-m(4)):wc&&!t.k?(t.a>m(8)?t.a-m(4):t.b+m(4)):br>m(16)?t.a+m(4.5):t.b+m(4),x=Math.max(m(3.5),Math.min(B-m(3.5),uk));for(const z of t.ko)o+=kote(x,z);for(const z of t.ku)o+=kote(x,z,{unter:1});continue}const k=Math.round(t.z1*100);if(t.z1>.05&&t.z1<Hh-.02&&!da.has(k)){da.add(k);const r=B>m(8)?m(3.5):0;o+=kote(Math.max(r,Math.min(B-r,(t.a+t.b)/2)),t.z1)}}}
  if(hs.length)o+=kette([U1+m(6),0],up,[0,...hs,Hh]);
+ for(const [x,t] of NOT)o+=tx([Math.max(m(20),Math.min(B-m(20),x)),Hh-m(4)],esc(t),2,' text-anchor="middle" fill="#d00000" data-nzwarn="1"'+HOF());// passt nicht: sichtbar sagen statt verschieben
  // Breiten unten
- const BR=[0,B,...ecken.filter(v=>v>.003&&v<B-.003)];for(const x of OE)if(!x.neben)BR.push(...kl(u(x.p0),u(x.p1)));for(const a of vorn){if(C.raumname.art(a.e)==='du'){const U=Z.geoS(a.e).box.map(u);BR.push(...[Math.min(...U),Math.max(...U)].map(v=>v<.012?0:v>B-.012?B:v))}else BR.push(a.a,a.b)}
+ const BR=[0,B,...ecken.filter(v=>v>.003&&v<B-.003)];for(const x of OE)if(!x.neben)BR.push(...kl(u(x.p0),u(x.p1)));for(const a of vorn){if(a.ha)BR.push(a.a,a.b);else if(C.raumname.art(a.e)==='du'){const U=Z.geoS(a.e).box.map(u);BR.push(...[Math.min(...U),Math.max(...U)].map(v=>v<.012?0:v>B-.012?B:v))}else BR.push(a.a,a.b)}
  const mehr=new Set(BR.map(v=>Math.round(v*200))).size>2;o+=kette([0,Z0-m(4.5)],[1,0],BR,()=>mehr?'':'roh');if(mehr)o+=kette([0,Z0-m(11.5)],[1,0],[0,B],()=>'roh');
  X.pts.push([0,0],[B,0],[0,Hh],[B,Hh],...app.flatMap(a=>re(a.a,a.b,Math.min(...a.T.map(t=>t.z0)),a.z1)));X.app=app;return o}
 const GLAS=(()=>{try{const b=Z.SYM.dusche.b3(.9,.9);return b[b.length-1][7]}catch(e){return null}})();
@@ -226,6 +236,11 @@ function pkte(X,a){let dx=0,dy=0;if(a.an){const e=X.S.find(s=>s.id===a.an.id),q=
 function binden(X,a){const c=mitte(a.p),b=anker(X,a.v,c);if(b&&(a.v!=='G'||len(sub(b.q,c))<1))a.an={id:b.e.id,p:[r4(b.q[0]),r4(b.q[1])]};else delete a.an}
 const TN={txt:'Text',lin:'Linie',re:'Rechteck',mass:'Mass',kote:'Höhenkote'};
 let CUR=null,SEL=null,ADD=null,DR=null,PAN=null,MAUS=null;// CUR «id.G» offen, SEL gewählte Ergänzung, ADD {t,p:[]} Werkzeug
+// Ausstattung in der offenen Ansicht: Fläche zum Greifen, Auswahl blau (im Planblatt und PDF nichts davon)
+let AUS=null;// gewähltes Teil {id,k}, k leer = der Apparat selbst
+function griff(e,k,a,b,z0,z1){if(RK)return'';const w=AUS&&AUS.id===e.id&&AUS.k===k,r=6/C.pv.s,x=Math.max(0,r-(b-a)/2),z=Math.max(0,r-(z1-z0)/2);return po(re(a-x,b+x,z0-z,z1+z),w?BLAU:'#fff',0,` fill-opacity="${w?.18:0}" pointer-events="all" style="cursor:move"`)}
+const ausTeil=()=>{const e=AUS&&C.findAny(AUS.id);return e?{e,t:(e.ausst||[]).find(t=>t.k===AUS.k)}:null};
+function ausZiehen(d,frei){const {e,t}=ausTeil(),{E,v}=akt(),X=geo(E),g=X.G.find(q=>q.k===v);if(!t||!g)return;const V=blick(X,g),r5=x=>frei?r4(x):Math.round(x*200)/200;C.ausst.ziehen(e,t,DR.t0,V.r,d[0],r5(d[1]),r5,X.H)}
 function zErg(X,v,offen){let o='';(X.E.add||[]).forEach(a=>{if(a.v!==v)return;const P=pkte(X,a),w=a===SEL&&offen,fb=s=>w?s.replace(/#111/g,BLAU):s;let s='';
   if(a.t==='txt')s=a.s.split('\n').map((z,i)=>tx(P[0],esc(z),a.h||2,`${w?` fill="${BLAU}"`:''}${HOF()}`,0,i*(a.h||2)*1.3)).join('');else if(a.t==='lin')s=li(P,.25);else if(a.t==='re')s=po(re(P[0][0],P[1][0],P[0][1],P[1][1]),'none',.25);
   else if(a.t==='mass')s=massHand(P);else if(a.t==='kote')s=kote(P[0][0],P[0][1]);
@@ -248,7 +263,7 @@ H.vpx.push({k:'nz',sc:SC,list:()=>(C.M.nz||[]).flatMap(E=>{const X=geo(E);return
 {const VX=C.VX,o0=VX.vpOut;VX.vpOut=()=>{RK=null;if(o0)o0()}}
 H.views=H.views||{};H.views.nz={sc:SC,title:a=>TIT(teile(a)[1]),hdr:()=>CUR?titelLang(CUR):'Nasszelle',open:a=>oeffnen(a),prep(){},render(){}};
 const setView=v=>(C.setView||window.__cad.setView)(v);
-function oeffnen(k){CUR=k;SEL=null;ADD=null;setView('nz');const b=box(k),W0=C.svg.clientWidth||900,H0=C.svg.clientHeight||600;C.pv.cx=(b[0]+b[2])/2;C.pv.cy=(b[1]+b[3])/2-.1;C.pv.s=Math.min(W0/(b[2]-b[0]+2.2),H0/(b[3]-b[1]+1.8));C.PVS&&(C.PVS.nz={...C.pv});C.sel=null;C.renderPlan();C.renderProps()}
+function oeffnen(k){CUR=k;SEL=null;AUS=null;ADD=null;setView('nz');const b=box(k),W0=C.svg.clientWidth||900,H0=C.svg.clientHeight||600;C.pv.cx=(b[0]+b[2])/2;C.pv.cy=(b[1]+b[3])/2-.1;C.pv.s=Math.min(W0/(b[2]-b[0]+2.2),H0/(b[3]-b[1]+1.8));C.PVS&&(C.PVS.nz={...C.pv});C.sel=null;C.renderPlan();C.renderProps()}
 
 /* ================= 7. Bedienung in der offenen Ansicht ================= */
 const offen=()=>C.viewMode==='nz'&&!!CUR,akt=()=>{const [id,v]=teile(CUR||'.');return{E:eintrag(id),v}};
@@ -263,18 +278,23 @@ async function gesetzt(){const {E,v}=akt(),A=ADD;ADD=null;MAUS=null;const a={id:
  binden(geo(E),a);(E.add=E.add||[]).push(a);SEL=a;C.commit();C.renderPlan();C.renderProps();C.say(TN[a.t]+' gesetzt. Bleibt beim Nachführen erhalten'+(a.an?' und geht mit dem Apparat mit':'')+'.')}
 H.down.unshift((e,p)=>{if(!offen())return false;if(e.button===0&&ADD){ADD.p.push(fang(p,e.altKey));if(ADD.p.length>=NP[ADD.t])gesetzt();else{C.say(TN[ADD.t]+': '+HIL[ADD.t][ADD.p.length]+'.');C.renderPlan()}return true}
  try{C.svg.setPointerCapture(e.pointerId)}catch(_){}const h=e.button===0&&e.target.closest&&e.target.closest('[data-nza]'),{E}=akt();
+ const au=!h&&e.button===0&&e.target.closest&&(e.target.closest('[data-nzaus]')||e.target.closest('[data-nzapp]'));
+ if(au&&E&&C.ausst){const [id,k]=(au.dataset.nzaus||au.dataset.nzapp+':').split(':'),s=C.findAny(id);SEL=null;AUS={id,k};const T=ausTeil();DR=T&&T.t&&akt().v!=='G'?{p,au:1,t0:{...T.t},bew:false}:null;if(s){C.renderPlan();C.renderProps();return true}}
+ if(AUS&&e.button===0)AUS=null,C.renderPlan(),C.renderProps();
  if(h&&E){SEL=(E.add||[]).find(a=>a.id===h.dataset.nza)||null;DR={p,a:SEL,p0:SEL.p.map(q=>q.slice()),bew:false};C.renderPlan();C.renderProps();return true}
  if(SEL&&e.button===0){SEL=null;C.renderPlan();C.renderProps()}PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true});
-H.move.unshift((e,p)=>{if(!offen())return false;if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan()}else if(DR){const d=sub(p,DR.p);if(DR.bew||len(d)*C.pv.s>3){DR.bew=true;DR.a.p=DR.p0.map(q=>add(q,d).map(r4));C.renderPlan()}}else if(ADD){MAUS=fang(p,e.altKey);C.renderPlan()}return true});
-H.up.unshift(()=>{if(!offen())return false;PAN=null;if(DR){const d=DR;DR=null;if(d.bew){const X=geo(akt().E);const P=pkte(X,d.a);d.a.p=P.map(q=>q.map(r4));binden(X,d.a);C.commit();C.renderPlan();C.renderProps()}}return true});
+H.move.unshift((e,p)=>{if(!offen())return false;if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan()}else if(DR){const d=sub(p,DR.p);if(DR.bew||len(d)*C.pv.s>3){DR.bew=true;if(DR.au){ausZiehen(d,e.altKey);C.renderPlan();return true}DR.a.p=DR.p0.map(q=>add(q,d).map(r4));C.renderPlan()}}else if(ADD){MAUS=fang(p,e.altKey);C.renderPlan()}return true});
+H.up.unshift(()=>{if(!offen())return false;PAN=null;if(DR){const d=DR;DR=null;if(d.bew&&d.au){C.commit();C.renderPlan();C.renderProps()}else if(d.bew){const X=geo(akt().E);const P=pkte(X,d.a);d.a.p=P.map(q=>q.map(r4));binden(X,d.a);C.commit();C.renderPlan();C.renderProps()}}return true});
 H.dbl.unshift(()=>{if(!offen())return false;if(SEL&&SEL.t==='txt')textAendern();return true});
 async function textAendern(){const a=SEL,s=await C.frage('Text',{wert:a.s,ok:'Übernehmen'});if(s&&String(s).trim()){a.s=String(s).trim();C.commit();C.renderPlan();C.renderProps()}}
 function loeschen(){const {E}=akt();if(!SEL||!E)return;E.add=(E.add||[]).filter(a=>a!==SEL);SEL=null;C.commit();C.renderPlan();C.renderProps();C.say('Ergänzung gelöscht. Ctrl+Z holt sie zurück.')}
-H.keys.unshift((e,k)=>{if(!offen())return false;if(k==='escape'){if(ADD||SEL){ADD=null;SEL=null;MAUS=null;C.renderPlan();C.renderProps()}else zumBlatt();return true}if((k==='delete'||k==='backspace')&&SEL){e.preventDefault&&e.preventDefault();loeschen();return true}return false});
+H.keys.unshift((e,k)=>{if(!offen())return false;if(k==='escape'){if(ADD||SEL||AUS){ADD=null;SEL=null;AUS=null;MAUS=null;C.renderPlan();C.renderProps()}else zumBlatt();return true}if((k==='delete'||k==='backspace')&&SEL){e.preventDefault&&e.preventDefault();loeschen();return true}if((k==='delete'||k==='backspace')&&AUS&&AUS.k){const T=ausTeil();if(T&&T.t){e.preventDefault&&e.preventDefault();T.e.ausst=T.e.ausst.filter(t=>t!==T.t);const n=C.ausst.name(T.e,AUS.k);AUS=null;C.commit();C.renderPlan();C.renderProps();C.say(n+' weggelassen. Ctrl+Z holt es zurück.')}return true}return false});
 const blattVon=id=>C.sheets().find(S=>S.nz===id);
 function zumBlatt(){const S=blattVon(akt().E&&akt().E.id);if(!S)return setView('plan');C.M.curSheet=S.id;C.LSEL=null;C.LPV.fit=false;setView('layout');C.renderProps()}
 H.props.unshift(()=>{if(C.viewMode!=='nz')return'';const {E,v}=akt(),X=E&&geo(E);if(!X)return'<p class="ttl">Nasszelle</p><p class="sub">Raum nicht mehr im Modell.</p>';const kb=k=>`<button class="ib${ADD&&ADD.t===k?' on':''}" data-nzt="${k}">${TN[k]}</button>`;
  return`<p class="ttl">${esc(X.r.name)}: ${TIT(v)}</p><p class="sub">${esc(lvN(X.r.lv))} · 1:${SC} · kommt aus dem Grundriss</p><div class="btns">${['G',...X.G.map(g=>g.k)].map(k=>`<button class="ib${k===v?' on':''}" data-nzv="${k}">${k==='G'?'Grundriss':k}</button>`).join('')}</div>
+ ${C.ausst&&C.ausst.offen(X.r).length?`<div class="btns" style="margin-top:10px"><button class="ib go" data-auerg="${esc(X.r.id)}">Ausstattung ergänzen</button></div><p class="sub">Armaturen, Spiegelschrank, Unterbau, Betätigungsplatte, Papier- und Tuchhalter mit Büromassen für den ganzen Raum.</p>`:''}
+ ${AUS&&C.findAny(AUS.id)?C.ausst.block(C.findAny(AUS.id),AUS.k):C.ausst&&X.S.some(e=>e.ausst)?'<p class="sub" style="margin-top:10px">Armatur, Spiegelschrank, Halter und andere Teile anklicken: ziehen verschiebt, Masse rechts, Entf lässt weg.</p>':''}
  <p class="sub" style="margin-top:10px"><b>Von Hand ergänzen</b></p><div class="btns">${['txt','lin','re','mass'].concat(v==='G'?[]:['kote']).map(kb).join('')}</div>
  ${SEL?`<p class="sub" style="margin-top:8px"><b>${TN[SEL.t]} gewählt</b>${SEL.an?' · geht mit dem Apparat mit':''}</p><div class="btns">${SEL.t==='txt'?'<button class="ib" data-nzt="aendern">Text ändern</button>':''}<button class="ib rot" data-nzt="weg">Löschen</button></div>`:'<p class="sub">Ergänzungen anklicken zum Verschieben oder Löschen. Sie bleiben, wenn sich der Grundriss ändert.</p>'}
  <div class="btns" style="margin-top:10px"><button class="ib" data-nzt="blatt">Zum Planblatt</button></div>`});
@@ -283,25 +303,25 @@ document.querySelector('#props').addEventListener('click',e=>{const b=e.target.c
 
 /* ================= 8. Angaben: Platten und Apparate ================= */
 const OFFEN='offen';
-const DAZU={wc:[['druck','WC Betätigungsplatte'],['sitz','WC Sitz'],['papier','Papierhalter']],lv:[['arm','Armatur Waschtisch'],['unter','Unterbau'],['spiegel','Spiegelschrank']],du:[['arm','Duschsystem / Armatur'],['rinne','Duschrinne'],['wand','Duschtrennwand'],['stange','Badetuchstange']],wa:[['arm','Armatur Wanne'],['stange','Badetuchstange']]};
+const DAZU={wc:[['druck','WC Betätigungsplatte'],['sitz','WC Sitz'],['papier','Papierhalter']],lv:[['arm','Armatur Waschtisch'],['unter','Unterbau'],['spiegel','Spiegelschrank'],['hand','Handtuchhalter']],du:[['arm','Duschsystem / Armatur'],['rinne','Duschrinne'],['wand','Duschtrennwand'],['stange','Duschtuchhalter']],wa:[['arm','Armatur Wanne'],['stange','Duschtuchhalter']]};
 const cmT=v=>String(Math.round(v*1000)/10);
 function angaben(E){const X=geo(E),T=E.txt||{},A=[],PL=[];if(!X)return{A,PL};const z=(L,k,n,auto)=>L.push({k,n,v:T[k]||auto||'',auto:auto||''}),bw=C.bwd(X.r),f=X.r.pl&&X.r.pl.length&&X.r.plf;
  z(PL,'boden','Boden',bw[0]);z(PL,'bodenf','Bodenplatten Format, Produkt','');z(PL,'wand','Wände',bw[1]);z(PL,'wandf','Wandplatten Format, Produkt',f?cmT(f.fb)+' × '+cmT(f.fh)+' cm':'');z(PL,'wandh','Plattenhöhe',X.r.pl&&X.r.pl.length?[...new Set(X.r.pl.map(q=>C.fm(Math.min(q.z1,X.H))))].join(' / ')+' m':'');z(PL,'fuge','Fugen','');z(PL,'decke','Decke',bw[2]);
  const nr={};for(const e of X.S){const a=C.raumname.art(e);if(!a||!DAZU[a])continue;const S=Z.SYM[e.s],[w,d]=Z.symSize(e),n=X.S.filter(q=>C.raumname.art(q)===a).length;nr[a]=(nr[a]||0)+1;const s=n>1?' '+nr[a]:'';const pr=/^ap_/.test(e.s)&&C.sanitas?C.sanitas.prod(e.s.slice(3)):null,bei=(e.app||[]).map(i=>C.sanitas&&C.sanitas.prod(i)).filter(Boolean),be=q=>C.sanitas.label(q)+(q.artnr?', '+q.artnr:'');
   z(A,e.id,({wc:'WC',lv:'Waschtisch',du:'Dusche',wa:'Badewanne'})[a]+s+(pr?'':', '+cmT(w)+' × '+cmT(d)+' cm'),pr?be(pr):'');
-  for(const [k,t] of DAZU[a]){const q=bei.find(q=>k==='arm'?/armatur|showerpipe/.test(q.typ):k==='spiegel'?q.typ==='spiegel':k==='unter'?q.typ==='moebel':k==='wand'?q.typ==='trennwand':false);z(A,e.id+'_'+k,t+s,q?be(q):'')}}
+  for(const [k,t] of DAZU[a]){const q=bei.find(q=>k==='arm'?/armatur|showerpipe/.test(q.typ):k==='spiegel'?q.typ==='spiegel':k==='unter'?q.typ==='moebel':k==='wand'?q.typ==='trennwand':false);const au=C.ausst&&C.ausst.teile(e).find(y=>y.k===k),mt=au&&(k==='hand'||k==='stange')?', '+cmT(au.w)+' cm breit':au&&k!=='arm'?', '+cmT(au.w)+' × '+cmT(au.h)+(k==='unter'||k==='spiegel'?' × '+cmT(au.d):'')+' cm':'';z(A,e.id+'_'+k,t+s+mt,q?be(q):'')}}
  return{A,PL}}
 C.TXX=C.TXX||{};C.TXX.nz={get:(id,f)=>{const E=eintrag(id);return E?((E.txt||{})[f]||(angaben(E).A.concat(angaben(E).PL).find(q=>q.k===f)||{}).auto||''):null},
  set:(id,f,t)=>{const E=eintrag(id);if(!E)return;const q=angaben(E).A.concat(angaben(E).PL).find(x=>x.k===f);E.txt=E.txt||{};if(!t||t===OFFEN||(q&&t===q.auto))delete E.txt[f];else E.txt[f]=t;C.commit();C.renderPlan()}};
 const TB=170,ZH=3.9;
 const tabH=E=>{const {A,PL}=angaben(E);return(A.length+PL.length)*ZH+27};
 function tabelle(E,x,y){const {A,PL}=angaben(E),X=geo(E);if(!X)return'';const t=(a,b,s,h,q='')=>`<text x="${a}" y="${f1(b)}" font-size="${h}" font-family="${C.FONT}" ${q}>${esc(s)}</text>`;let yy=y+4,o='';
- const blk=(n,L)=>{o+=t(x,yy,n,2.8,'font-weight="700"');yy+=5;for(const q of L){const v=q.v||OFFEN;o+=t(x,yy,q.n,2.3)+t(x+62,yy,v.length>70?v.slice(0,69)+'…':v,2.3,(q.v?'':'fill="#d00000" ')+`data-tx="nz:${E.id}:${q.k}"`);yy+=ZH}yy+=3.5};
+ const blk=(n,L)=>{o+=t(x,yy,n,2.8,'font-weight="700"');yy+=5;for(const q of L){const v=q.v||OFFEN;o+=t(x,yy,q.n,2.3)+t(x+72,yy,v.length>62?v.slice(0,61)+'…':v,2.3,(q.v?'':'fill="#d00000" ')+`data-tx="nz:${E.id}:${q.k}"`);yy+=ZH}yy+=3.5};
  blk('Apparateliste '+X.r.name,A);blk('Beläge',PL);
  o+=t(x,yy,'Höhen ab OK fertig Boden, 0 = '+C.kote(X.lv.z).replace(/^\+0\.00$/,'±0.00')+'. Raummasse roh.',2.3)+t(x,yy+4,'Apparate mit den Massen aus dem Grundriss, rot = noch offen.',2.3);return`<g data-nztab="${esc(E.id)}">${o}</g>`}
 H.paper.push(S=>{const E=S.nz&&eintrag(S.nz);return E&&S.nzt?tabelle(E,S.nzt[0],S.nzt[1]):''});
 H.sheetProps=H.sheetProps||[];H.sheetProps.push(S=>{const E=S.nz&&eintrag(S.nz);if(!E)return'';const {A,PL}=angaben(E),n=A.concat(PL).filter(q=>!q.v).length;
- return`<p class="sub" style="margin-top:10px"><b>Nasszelle: Angaben</b>${n?' · '+n+' offen':' · vollständig'}</p>`+A.concat(PL).map(q=>C.row(esc(q.n),`<input data-nzf="${esc(q.k)}" value="${esc(q.v)}" placeholder="offen">`)).join('')});
+ const X=geo(E);return(X?`${C.ausst&&C.ausst.offen(X.r).length?`<div class="btns" style="margin-top:10px"><button class="ib go" data-auerg="${esc(X.r.id)}">Ausstattung ergänzen</button></div><p class="sub">Armaturen, Spiegelschrank, Unterbau, Betätigungsplatte, Papier- und Tuchhalter mit Büromassen für den ganzen Raum.</p>`:''}`:'')+`<p class="sub" style="margin-top:10px"><b>Nasszelle: Angaben</b>${n?' · '+n+' offen':' · vollständig'}</p>`+A.concat(PL).map(q=>C.row(esc(q.n),`<input data-nzf="${esc(q.k)}" value="${esc(q.v)}" placeholder="offen">`)).join('')});
 document.querySelector('#props').addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.nzf,S=f&&C.shCur();if(S&&S.nz)C.TXX.nz.set(S.nz,f,e.target.value.trim())});
 
 /* ================= 9. Blatt ================= */

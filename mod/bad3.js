@@ -82,7 +82,7 @@ C.TXX.vw={get:(id)=>{const v=C.M.walls.find(x=>x.id===id);return v&&v.vw?String(
 H.ctx.push((el,id,p)=>{if(!el||!id||C.kindOf(id)!=='wall'||!inPlan())return null;
  if(el.vw)return[{t:'Tiefe Vorwand ('+Math.round(el.vw.d*100)+' cm) …',f:async()=>{const r=C.frage?await C.frage({titel:'Tiefe Vorwand',text:'Tiefe in cm (Gipsständer). Die Apparate rücken mit.',wert:String(Math.round(el.vw.d*100))}):null;if(r!=null){const d=parseD(r);if(d>=.05&&d<=.6)setTiefe(el,d);else C.say('Tiefe zwischen 5 und 60 cm eintippen.')}}}];
  return[{t:'Vorwand anstellen (Gipsständer 15 cm)',f:()=>vorwandAn(el,p)}]});
-H.propsAdd.push((el,id)=>{if(!el||!id||!el.vw)return '';return`<div class="row"><label>Tiefe Vorwand</label><input data-bad3vw="1" value="${Math.round(el.vw.d*1000)/10}" style="width:70px"> cm</div><p class="sub">Apparate an der Vorwand rücken mit. Auch im Plan: Zahl an der Vorwand antippen.</p>`});
+H.propsAdd.push((el,id)=>{if(!el||!id||!el.vw||!el.vw.d)return '';return`<div class="row"><label>Tiefe Vorwand</label><input data-bad3vw="1" value="${Math.round(el.vw.d*1000)/10}" style="width:70px"> cm</div><p class="sub">Apparate an der Vorwand rücken mit. Auch im Plan: Zahl an der Vorwand antippen.</p>`});
 document.getElementById('props')&&document.getElementById('props').addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.bad3vw)return;ev.stopPropagation();
  const v=C.sel&&C.M.walls.find(x=>x.id===C.sel);const d=parseD(t.value);if(v&&d>=.05&&d<=.6)setTiefe(v,d);else C.say('Tiefe zwischen 5 und 60 cm eintippen.')},true);
 // Zahl der Tiefe an der Vorwand (am Bildschirm, wenn die Vorwand oder ein Apparat daran gewählt ist)
