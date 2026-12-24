@@ -43,8 +43,8 @@ function baseEdges(lvId){const M=C.M,all=M.walls.filter(w=>w.lv===lvId);if(!all.
   const pts=[];for(const w of all)try{C.wallPieces(w,(i,p)=>p.forEach(q=>pts.push([q[0],q[1]])))}catch(e){}const Hh=hull(pts);if(Hh.length<3)return null;
   for(let k=0;k<Hh.length;k++){const a=Hh[k],b=Hh[(k+1)%Hh.length];if(len(sub(b,a))<.01)continue;const u=nrm(sub(b,a));lines.push({p:a,u,n:[u[1],-u[0]],ids:[]})}}
  // kollineare Nachbarn zusammenfassen (gleiche Richtung, gleiche Flucht)
- const mg=[];for(const l of lines){const q=mg[mg.length-1];if(q&&cr(q.u,l.u)<1e-4&&dot(q.u,l.u)>0&&Math.abs(dot(sub(l.p,q.p),q.n))<.004){q.ids.push(...l.ids);continue}mg.push({...l,ids:[...l.ids]})}
- if(mg.length>1){const f=mg[0],l=mg[mg.length-1];if(cr(f.u,l.u)<1e-4&&dot(f.u,l.u)>0&&Math.abs(dot(sub(f.p,l.p),l.n))<.004){f.ids.push(...l.ids);mg.pop()}}
+ const mg=[];for(const l of lines){const q=mg[mg.length-1];if(q&&Math.abs(cr(q.u,l.u))<1e-4&&dot(q.u,l.u)>0&&Math.abs(dot(sub(l.p,q.p),q.n))<.004){q.ids.push(...l.ids);continue}mg.push({...l,ids:[...l.ids]})}
+ if(mg.length>1){const f=mg[0],l=mg[mg.length-1];if(Math.abs(cr(f.u,l.u))<1e-4&&dot(f.u,l.u)>0&&/* nur gleich gerichtet; rechtwinklig zählte wegen Vorzeichen mit (911 Attika: Dach nur Dreieck, Christian 24.12.2026) */Math.abs(dot(sub(f.p,l.p),l.n))<.004){f.ids.push(...l.ids);mg.pop()}}
  if(mg.length<3)return null;const ed=offsetPoly(mg,()=>0);if(!ed)return null;return ed}
 // Linien um d(i) nach aussen versetzen, Ecken schneiden; Rückgabe Kanten {a,b,u,n,i}
 function offsetPoly(lines,d){const L=lines.map((l,i)=>({p:add(l.p,mul(l.n,d(i))),u:l.u,n:l.n})),N=L.length,V=[];
