@@ -17,7 +17,8 @@ const G=()=>C.GEL.G(),TOL=.05;
 const ART={abgrabungAnteil:['Abgrabung UG je Fassade','%',33.33,'BauV § 23 Abs. 2'],abgrabungAnteilTal:['Abgrabung UG talseitig am Hang','%'],abgrabungHoehe:['Abgrabung UG Höhe','m'],
  kniestock:['Kniestock','m',1.2,'BauV § 24 Abs. 1 lit. a'],geschosshoehe:['Geschosshöhe im Durchschnitt','m',3.2,'BauV § 22 Abs. 2'],
  hangAbzug10:['Hang 10–20 %: Gesamthöhe weniger','m'],hangAbzug20:['Hang über 20 %: Gesamthöhe weniger','m'],stuetzmauer:['Stützmauer Höhe','m',1.8,'BauV § 28 Abs. 1'],
- boeschung:['Böschung, steilste Neigung','1:n'],spielflaeche:['Spielfläche, mind. Anteil aGF','%'],gruenflaeche:['Grünfläche, mind. Anteil der unbebauten Fläche','%']};
+ boeschung:['Böschung, steilste Neigung','1:n'],spielflaeche:['Spielfläche, mind. Anteil aGF','%'],gruenflaeche:['Grünfläche, mind. Anteil der unbebauten Fläche','%'],
+ vorsprungTiefe:['Balkon/Erker im Grenzabstand: Tiefe ab Fassade','m',1.5,'BauV § 21 Abs. 1'],vorsprungAnteil:['Balkon/Erker im Grenzabstand: Anteil je Fassade','%',33.33,'BauV § 21 Abs. 1']};
 const ERSATZ={
  4080:{g:'Villmergen',s:'BNO genehmigt 28.09.2022, Stand 26.06.2026',r:{hangAbzug10:[.5,'§ 7 Abs. 1 Fussnote **'],hangAbzug20:[1,'§ 7 Abs. 1 Fussnote **'],spielflaeche:[15,'§ 49 Abs. 1']}},
  4062:{g:'Berikon',s:'BNO genehmigt 04.11.2015',r:{kniestock:[.95,'§ 30 Abs. 1'],stuetzmauer:[1.8,'§ 44 Abs. 3'],spielflaeche:[15,'§ 41 Abs. 2']}},
@@ -31,9 +32,10 @@ let BZ=null;// {bfs, gemeinde, fassung, hinweis, regeln}
 function setzen(R,bfs){BZ=R&&Array.isArray(R.regeln)&&R.regeln.length?Object.assign({bfs:String(bfs||'')},R):null;AC=null;return!!BZ}
 const bfsAkt=()=>{const g=G(),p=(C.pkGet&&C.pkGet())||{},t=BNO[(C.M.pruef||{}).gem];return String((g.parzQ&&g.parzQ.bfs)||p.bfs||(t&&t.bfs)||'').trim()};
 function stand(){const bfs=bfsAkt(),E=ERSATZ[bfs],ag=!bfs||(+bfs>=4001&&+bfs<=4350);
- if(BZ&&(!bfs||!BZ.bfs||BZ.bfs===bfs))return{bfs,gemeinde:BZ.gemeinde,fassung:BZ.fassung||'',hinweis:BZ.hinweis||'',quelle:'BAUZENTRO',R:Object.fromEntries(BZ.regeln.map(r=>[r.art,r]))};
  const T=Object.values(BNO).find(t=>String(t.bfs)===bfs),g=G(),gem=E?E.g:(g.parzQ&&g.parzQ.gem)||(T&&T.gemeinde)||'';
  const R={};for(const k in ART){const a=ART[k],b=E&&E.r[k];R[k]=b?{art:k,wert:b[0],herkunft:'BNO',paragraf:b[1],bestaetigt:false}:{art:k,wert:ag&&a[2]!=null?a[2]:null,herkunft:E?(a[2]!=null?'KANTON':'KEINE'):'OFFEN',paragraf:ag?a[3]||null:null,bestaetigt:false}}
+ // Regeln aus BAUZENTRO gehen vor; eine Art, die ein älterer Stand dort noch nicht liefert, kommt aus R
+ if(BZ&&(!bfs||!BZ.bfs||BZ.bfs===bfs))return{bfs,gemeinde:BZ.gemeinde,fassung:BZ.fassung||'',hinweis:BZ.hinweis||'',quelle:'BAUZENTRO',R:Object.assign(Object.fromEntries(Object.entries(R).map(([k,r])=>[k,{...r,ersatz:true}])),Object.fromEntries(BZ.regeln.map(r=>[r.art,r])))};
  return{bfs,gemeinde:gem,fassung:E?E.s:'',hinweis:'',quelle:E?'CAD':'',R}}
 // Von Hand übersteuert (Näherbaurecht, Ausnahme …) nur mit Begründung; steht in der Meldung
 const hand=k=>{const o=C.M.bnoR&&C.M.bnoR[k];return o&&o.wert!=null&&o.grund?o:null};
@@ -72,6 +74,23 @@ function abgrabung(){const M=C.M,NW=C.NW;if(!NW||!NW.levelGeo||!NW.levelKind)ret
  return AC={key,ug,neu,F,S,rA,rH,zo,k}}
 const fn=f=>'Fassade '+f.name+(f.nr?' '+f.nr:'');
 
+/* ================= Balkone, Erker im Grenzabstand ================= */
+/* BauV AG § 21 Abs. 1 und 2: Vorspringende Gebäudeteile ragen höchstens 1.50 m über die Fassadenflucht und sind (ohne Dachvorsprünge und
+   Vordächer) pro Gebäudeeinheit gesamthaft höchstens 1/3 des zugehörigen Fassadenabschnitts breit; dann dürfen sie den Grenzabstand
+   unterschreiten. Gemessen ab der Fassade, nicht ab dem Grenzabstand. Wer das Mass überschreitet, ist Teil des Gebäudes (Erläuterungen BVU
+   zum BNR), seine Vorderkante zählt. Im Strassenabstand gilt das Vorrecht nicht (Abs. 3).
+   V = [{n, tief, von, bis, L, fk}]: fk Schlüssel der Fassade, von/bis Lage darauf, L Länge des Fassadenabschnitts.
+   Übereinander liegende Balkone decken sich und zählen in der Breite einmal; ein zu tiefer zählt schon zum Gebäude und braucht keinen Anteil. */
+function vorsprung(V){const S=stand(),rT=regel('vorsprungTiefe',S),rA=regel('vorsprungAnteil',S),T=rT.wert,A=rA.wert==null?null:Math.abs(rA.wert-33.33)<.01?1/3:rA.wert/100;
+ const tiefOk=v=>T!=null&&v.tief<=T+.005,summe={};for(const v of V)if(tiefOk(v))(summe[v.fk]=summe[v.fk]||[]).push([Math.min(v.von,v.bis),Math.max(v.von,v.bis),0]);
+ for(const k in summe)summe[k]=vereint(summe[k]).reduce((s,x)=>s+x[1]-x[0],0);
+ return V.map(v=>{const maxBreit=A==null?null:v.L*A,sm=summe[v.fk]||0,r={n:v.n,fk:v.fk,tief:v.tief,maxTief:T,maxBreit,summe:sm,quelle:quelle(rT,S),ok:false};
+  if(T==null||A==null)r.grund='zählt mit: für diese Gemeinde ist keine Regel erfasst';
+  else if(!tiefOk(v))r.grund=`zählt mit: ${f2(v.tief)} m tief, frei sind ${f2(T)} m ab Fassade`;
+  else if(sm>maxBreit+.005){r.quelle=quelle(rA,S);r.grund=`zählt mit: Vorsprünge dieser Fassade zusammen ${f2(sm)} m breit, frei sind ${wt(rA.wert,'%')} = ${f2(maxBreit)} m`}
+  else{r.ok=true;r.grund=`zählt nicht: ${f2(v.tief)} m tief (max. ${f2(T)} m), zusammen ${f2(sm)} m breit (max. ${f2(maxBreit)} m)`}
+  return r})}
+
 /* ================= Prüfung ================= */
 H.checks.push(()=>{const out=[];try{const S=stand();if(!C.M.walls.length)return out;
  const A=abgrabung();
@@ -90,7 +109,7 @@ H.checks.push(()=>{const out=[];try{const S=stand();if(!C.M.walls.length)return 
  if(S.gemeinde||S.bfs){const L=Object.keys(ART).map(k=>regel(k,S)),of=L.filter(r=>r.herkunft==='OFFEN'),wo='BAUZENTRO, Einstellungen › Akquise';
   if(of.length===L.length)out.push(['w',`Gemeinderegeln ${S.gemeinde||'dieser Gemeinde'} (Abgrabung, Kniestock, Hang …) noch nicht aus der BNO gelesen: es ist nur mit dem Kanton gerechnet.`,null,wo]);
   else{if(of.length)out.push(['w',`Gemeinderegeln ${S.gemeinde}: nicht nachgesehen sind ${of.map(r=>(ART[r.art]||[r.art])[0]).join(', ')}.`,null,wo]);
-   if(L.some(r=>r.herkunft!=='OFFEN'&&r.herkunft!=='HAND'&&!r.bestaetigt))out.push(['i',`Gemeinderegeln ${S.gemeinde} (${S.fassung||'BNO'}) vom Büro noch nicht bestätigt.`,null,wo])}}
+   if(L.some(r=>r.herkunft!=='OFFEN'&&r.herkunft!=='HAND'&&!r.ersatz&&!r.bestaetigt))out.push(['i',`Gemeinderegeln ${S.gemeinde} (${S.fassung||'BNO'}) vom Büro noch nicht bestätigt.`,null,wo])}}
 }catch(e){console.warn('Gemeinderegeln',e)}return out});
 
 /* ================= Zeichnen: abgegrabene Strecken im Grundriss des UG (nur beim Arbeiten, nie auf dem Blatt) ================= */
@@ -119,5 +138,5 @@ H.start.push(()=>{AC=null});
 // Gesamthöhe, die gilt: am Flachdach der eigene Wert der Zone, am Hang abzüglich; txt sagt, warum sie vom Tabellenwert abweicht
 function gh(v,flachWert){if(v==null)return{v,txt:''};let txt='';const RG=C.roofGeo&&C.roofGeo();if(flachWert!=null&&(!RG||RG.typ==='flach')&&flachWert!==v){v=flachWert;txt='Flachdach'}
  const a=hangAbzug();if(a.m){v=v-a.m;txt+=(txt?', ':'')+`Hang ${a.p.toFixed(0)} %: −${f2(a.m)} m, ${a.q}`}return{v,txt}}
-C.bnor={setzen,stand,regel,quelle,hangAbzug,gh,abgrabung,text(){const S=stand(),r=regel('abgrabungAnteil',S),t=regel('abgrabungAnteilTal',S),h=regel('abgrabungHoehe',S);
+C.bnor={vorsprung,setzen,stand,regel,quelle,hangAbzug,gh,abgrabung,text(){const S=stand(),r=regel('abgrabungAnteil',S),t=regel('abgrabungAnteilTal',S),h=regel('abgrabungHoehe',S);
  return`Abgraben: höchstens ${wt(r.wert,'%')} je Fassade${h.wert!=null?', '+f2(h.wert)+' m hoch':''} (${quelle(r,S)})${t.wert!=null?`, talseitig am Hang ${t.wert>=100?'die ganze Länge':wt(t.wert,'%')} (${quelle(t,S)})`:''}.`}};
