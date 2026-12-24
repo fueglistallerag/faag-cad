@@ -1,13 +1,15 @@
-// Nasszellenpläne (mod/nasszelle.js): Knopf legt je Bad/DU/WC ein Blatt 1:20 mit Grundriss und Wandansichten an, Masse und Bandseite
+// Nasszellenpläne (mod/nasszelle.js): Eintrag links unter «Pläne» legt je Bad/DU/WC ein Blatt 1:20 mit Grundriss und Wandansichten an, Masse und Bandseite
 // wie im Modell, Fehlendes bleibt «offen», Ergänzungen von Hand bleiben und gehen mit dem Apparat mit, Anordnung von Hand bleibt.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1700,height:1000}});
 const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t);console.log(c?'ok ':'FEHLER ',t)};
-const knopf=()=>p.click('#rb .rbb[title^="Nasszellenpläne"]');
+const knopf=()=>p.click('#pbtree [data-g="pl"] [data-pb="nz:"]');
 const S=()=>p.evaluate(()=>CAD.sheets().filter(s=>s.nz).map(s=>({nr:s.nr,fmt:s.fmt,inh:s.inhalt,v:s.vps.map(v=>[v.v,v.sc,v.x,v.y])})));
 
 // 0) ohne Apparate: kein Blatt, klare Meldung
 await knopf();ok((await S()).length===0,'ohne Apparate entsteht kein Blatt');
+
+ok(await p.evaluate(()=>!document.querySelector('#rb .rbb[title^="Nasszellen"]')),'Eintrag links unter «Pläne», kein zweiter Knopf in der Leiste');
 
 // 1) Dusche/WC im EG einrichten: Vorwand mit WC und Lavabo an der Ostwand, Dusche in der Ecke
 await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC'),X=r.poly.map(q=>q[0]),Y=r.poly.map(q=>q[1]),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);

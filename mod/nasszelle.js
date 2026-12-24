@@ -192,7 +192,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  o+=kote(kk,-FA,{voll:1,unter:1})+kote(kk,0)+kote(kk,Hh,{voll:1});
  // Apparate: Oberkanten als Kote am Apparat, rechts als Kette
  const vorn=app.filter(a=>a.an),TT=app.flatMap(a=>a.T),hs=[...new Set(TT.map(t=>r4(t.z1)))].filter(z=>z>.05&&z<Hh-.02);
- for(const a of app){const da=new Set();for(const t of a.T){const k=Math.round(t.z1*100);if(t.z1>.05&&t.z1<Hh-.02&&!da.has(k)){da.add(k);o+=kote((t.a+t.b)/2,t.z1)}}}
+ for(const a of app){const da=new Set();for(const t of a.T){const k=Math.round(t.z1*100);if(t.z1>.05&&t.z1<Hh-.02&&!da.has(k)){da.add(k);const r=B>m(8)?m(3.5):0;o+=kote(Math.max(r,Math.min(B-r,(t.a+t.b)/2)),t.z1)}}}
  if(hs.length)o+=kette([U1+m(6),0],up,[0,...hs,Hh]);
  // Breiten unten
  const BR=[0,B,...ecken.filter(v=>v>.003&&v<B-.003)];for(const x of OE)if(!x.neben)BR.push(...kl(u(x.p0),u(x.p1)));for(const a of vorn){if(C.raumname.art(a.e)==='du'){const U=Z.geoS(a.e).box.map(u);BR.push(...[Math.min(...U),Math.max(...U)].map(v=>v<.012?0:v>B-.012?B:v))}else BR.push(a.a,a.b)}
@@ -325,4 +325,8 @@ function plan(nur){C.joints();const R=nur?[nur]:raeume();if(!R.length)return'Kei
 C.nasszelle={plan:r=>C.say(plan(r)),raeume,geo,eintrag,angaben,oeffnen,blick};
 H.ctx=H.ctx||[];H.ctx.push((el,id)=>el&&id&&C.kindOf(id)==='room'&&C.viewMode==='plan'&&istNass(el)?[{t:'Nasszellenplan 1:20',f:()=>C.say(plan(el))}]:null);
 H.commands.unshift(s=>/^(nasszellen?(pl[aä]ne?)?|bad ?pl[aä]ne?)( (erstellen|zeichnen|machen))?$/.test(s)?plan():null);
-if(C.RB)C.RB.extra.push(()=>({tab:'Beschriften',group:'Listen',icon:'<rect x="3" y="3" width="18" height="18"/><path d="M3 13h18M7 13v-2.5h5V13M16 6v7M14 6h4"/>',label:'Nasszellen',title:'Nasszellenpläne 1:20: je Bad, Dusche und WC ein Blatt mit Grundriss, Wandansichten, Massen und Apparateliste',run(){C.say(plan())},on:()=>{const S=C.viewMode==='layout'&&C.shCur&&C.shCur();return!!(S&&S.nz)}}));
+// Links unter «Pläne» (Christian 24.12.2026: ist ein Plan 1:20, keine Liste); einziger Ort, dazu Rechtsklick auf den Raum
+H.pbClick.push(k=>{if(k!=='nz')return false;C.say(plan());return true});
+function eintragLinks(){const a=document.querySelector('#pbtree>[data-g="pl"]>ul>[data-pb="p+:"]');if(!a||a.parentNode.querySelector('[data-pb="nz:"]'))return;
+ a.insertAdjacentHTML('afterend','<li data-pb="nz:" title="Nasszellenpläne 1:20: je Bad, Dusche und WC ein Blatt mit Grundriss, Wandansichten, Massen und Apparateliste. Nochmals klicken führt sie nach, deine Ergänzungen bleiben.">+ Nasszellen 1:20</li>')}
+{const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintragLinks).observe(t,{childList:true});eintragLinks();return true};if(!los())H.start.push(los)}
