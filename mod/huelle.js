@@ -157,7 +157,11 @@ let SYNC=false;
 function frSync(){if(SYNC)return false;SYNC=true;try{const M=C.M;if(!M.store||!M.store.fallrohr)return false;if(!M.huelle)M.huelle={done:[]};const A=ana();let ch=false;
  // Terrassen-Bauteile (Einstellungen) je Geschoss
  const need=new Set((A?A.terr:[]).map(t=>t.hi.id));
- for(const id of need)if(!M.store.terrasse.some(e=>e.lv===id)){M.store.terrasse.push({id:C.nid('GT'),lv:id,...TD});ch=true}
+ // Bürostandard Attika (Christian 24.12.2026 «sonst ist es nachher übernommen»): entsteht eine neue Terrasse auf dem obersten Geschoss über Räumen, gleich «Attika eben».
+ // Nur in Zeichnungen, die diese Regel schon kennen (M.huelle.attV): eine ältere Zeichnung ändert sich beim Öffnen nicht still, dort bleibt der Hinweis mit «Beheben».
+ const kennt=!!M.huelle.attV;if(!kennt){M.huelle.attV=1}const neu=[];
+ for(const id of need)if(!M.store.terrasse.some(e=>e.lv===id)){const e={id:C.nid('GT'),lv:id,...TD};M.store.terrasse.push(e);if(kennt)neu.push(e);ch=true}
+ for(const e of neu){const t=A.terr.find(t=>t.hi.id===e.lv);if(t&&attikaFall(A,t)){SYNC=false;try{attika(e,2,true)}finally{SYNC=true}}}
  for(const e of M.store.terrasse.slice())if(!need.has(e.lv)&&!e.fix){M.store.terrasse.splice(M.store.terrasse.indexOf(e),1);ch=true}
  const want=ideal(),done=new Set(M.huelle.done||[]);
  for(const w of want){const e=M.store.fallrohr.find(x=>x.key===w.key);if(e){if(e.auto&&len(sub(e.p,w.p))>.005){e.p=[r4(w.p[0]),r4(w.p[1])];ch=true}continue}
@@ -433,16 +437,17 @@ C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr
  for(const {e,g} of pipes())if(g.via==='frei')o.push(['w','Fallrohr ohne Anschluss oben (keine Rinne / Terrasse in der Nähe).',e.id]);return o});
 // Attika eben ein- und ausschalten: Attika (und alles darüber) um Δ höher, Decke über dem Geschoss darunter um Δ dicker, so bleiben UK Decke und lichte Höhe darunter.
 // Δ = Decke unter der Terrasse + Terrassenaufbau + Absatz − Bodenaufbau innen − Decke innen (aus den gewählten Aufbauten, kein fester Wert). Rückgängig mit Ctrl+Z.
-function attika(el,v){const M=C.M,hi=M.levels.find(l=>l.id===el.lv),li=M.levels.indexOf(hi),lo=M.levels[li-1];if(!hi||!lo)return false;const s=TS(el.lv),was=s.tief===2;
+function attika(el,v,auto){const M=C.M,hi=M.levels.find(l=>l.id===el.lv),li=M.levels.indexOf(hi),lo=M.levels[li-1];if(!hi||!lo)return false;const s=TS(el.lv),was=s.tief===2;
  if(v===2&&!was){const dkT=+lo.db||.28,d=Math.round((dkT+(+s.auf||.3)+(+s.abs||0)-C.FA-dkT)*1e3)/1e3;
   el.tief=2;el.dkT=dkT;el.attD=d;el.fix=1;lo.db=Math.round((dkT+d)*1e3)/1e3;for(let j=li;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z+d)*1e4)/1e4;lo.h=Math.round((lo.h+d)*1e4)/1e4;
-  C.commit();C.say(`${hi.name}: Boden eben auf die Terrasse. Decke über ${lo.name} innen ${Math.round(lo.db*100)} cm, unter der Terrasse ${Math.round(dkT*100)} cm, UK gleich hoch; ${hi.name} und darüber ${Math.round(d*100)} cm höher. Ctrl+Z holt zurück.`);return true}
+  if(!auto)C.commit();C.say(`${auto?'Bürostandard Attika: ':''}${hi.name}: Boden eben auf die Terrasse. Decke über ${lo.name} innen ${Math.round(lo.db*100)} cm, unter der Terrasse ${Math.round(dkT*100)} cm, UK gleich hoch; ${hi.name} und darüber ${Math.round(d*100)} cm höher. Ctrl+Z holt zurück.`);return true}
  if(v!==2&&was){const d=+el.attD||0;el.tief=v;el.fix=1;if(d){lo.db=Math.round(((+el.dkT)||(lo.db-d))*1e3)/1e3;for(let j=li;j<M.levels.length;j++)M.levels[j].z=Math.round((M.levels[j].z-d)*1e4)/1e4;lo.h=Math.round((lo.h-d)*1e4)/1e4}delete el.dkT;delete el.attD;
   C.commit();C.say(`${hi.name}: Decke wieder gleich dick${d?`, ${hi.name} ${Math.round(d*100)} cm tiefer`:''}. Ctrl+Z holt zurück.`);return true}
  return false}
 // Bürostandard Attika (Christian 24.12.2026): oberstes Geschoss mit Terrasse über Räumen → Hinweis mit «Beheben» statt still die Höhen zu ändern
-C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;const M=C.M,top=M.levels[M.levels.length-1];for(const t of A.terr){if(t.hi!==top||t.s.tief===2||t.s.belag!=='platten')continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id);if(!el)continue;
-  if(!M.rooms.some(r=>r.lv===t.lo.id&&!/loggia|balkon|terrasse/i.test(r.name||'')&&r.poly&&r.poly.some(q=>{const k=A.at(q);return k>=0&&t.deck[k]})))continue;
+function attikaFall(A,t){const M=C.M,top=M.levels[M.levels.length-1];if(t.hi!==top||t.s.belag!=='platten')return false;
+ return M.rooms.some(r=>r.lv===t.lo.id&&!/loggia|balkon|terrasse/i.test(r.name||'')&&r.poly&&r.poly.some(q=>{const k=A.at(q);return k>=0&&t.deck[k]}))}
+C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;const M=C.M;for(const t of A.terr){if(t.s.tief===2||!attikaFall(A,t))continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id);if(!el)continue;
   o.push(['i',`${t.hi.name}: Bürostandard Attika – Decke innen dicker, Boden eben auf die Terrasse, UK Decke gleich hoch («Beheben»).`,el.id])}return o});
 if(C.hgFix)C.hgFix.push([/Bürostandard Attika/,'Attika eben einrichten',c=>{const el=(C.M.terrasse||[]).find(e=>e.id===c[2]);if(!el)return null;return attika(el,2)?'Attika eben eingerichtet.':null}]);
 C.HOOKS.refresh.unshift(()=>{if(frSync())C.refresh()});// vor dem Verlauf (mod/team.js): Terrasse/Fallrohre gehören zum selben Schritt
