@@ -112,14 +112,20 @@ const lvF=i=>{const w=wand(i.o.wall);return w&&w.lv};
 function reihen(D){const F=fenster(D),R=[];for(const l of C.M.levels){const L=F.filter(i=>lvF(i)===l.id);if(!L.length)continue;const V=D.items.filter(i=>i.t==='f'&&i.wid&&(wand(i.wid)||{}).lv===l.id);const a=[...V,...L],P=rund([Math.min(...a.map(i=>i.u0)),Math.max(...a.map(i=>i.u1)),...L.flatMap(i=>[i.u0,i.u1])]),g=R.find(r=>r.P.length===P.length&&r.P.every((v,i)=>Math.abs(v-P[i])<.006));if(g)g.n.push(l.name);else R.push({P,n:[l.name]})}return R}
 C.werk50FassZeilen=D=>an()&&ansicht()&&D&&D.E&&!D.E.cut?reihen(D):[];// mod:fassmass: Platz unter den Ketten
 function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
- // Decken, Innenwände, Fundation dahinter
- const da=` stroke="${HINTEN}" stroke-width="${lw(.18)}" stroke-dasharray="${f1(T(2))} ${f1(T(1))}" fill="none"`,ln=(a,b)=>{const p=C.W2S(a),q=C.W2S(b);return`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}"${da}/>`};
+ // Decken, Innenwände, Fundation dahinter: wie im Muster (617 WG3-026, 597 21Z/24Z) nur kurz angedeutet, an der Hausecke und wo eine Wand auf die Decke trifft
+ const ECK=.8,KURZ=.4,DECK=[],WAND=[];
+ const da=` stroke="${HINTEN}" stroke-width="${lw(.18)}" stroke-dasharray="${f1(T(2))} ${f1(T(1))}" fill="none"`,strich=(a,b)=>{const p=C.W2S(a),q=C.W2S(b);return`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}"${da}/>`},
+  // nie über eine Öffnung: waagrechte und senkrechte Striche dort unterbrechen
+  LOCH=D.items.filter(i=>i.t==='w'&&i.o&&i.u1>i.u0&&i.z1>i.z0),ln=(a,b)=>{const k=Math.abs(a[0]-b[0])<1e-6?1:0,q=a[1-k];let S=[[Math.min(a[k],b[k]),Math.max(a[k],b[k])]];for(const i of LOCH){const [x0,x1,y0,y1]=k?[i.z0,i.z1,i.u0,i.u1]:[i.u0,i.u1,i.z0,i.z1];if(q>y0&&q<y1)S=S.flatMap(([c,d])=>[[c,Math.min(d,x0)],[Math.max(c,x1),d]].filter(v=>v[1]-v[0]>.02))}return S.map(([c,d])=>k?strich([q,c],[q,d]):strich([c,q],[d,q])).join('')};
  M.levels.forEach((l,i)=>{const e=M.walls.filter(w=>w.lv===l.id&&!w.ab&&C.WT[w.type]&&C.WT[w.type].layers.some(q=>q[0]==='daemm'));if(!e.length)return;const us=e.flatMap(w=>{const I=inf(w),k=I.d[I.core+1];return[U(C.pt(I,0,k)),U(C.pt(I,I.L,k))]}),a=Math.min(...us),b=Math.max(...us),zo=l.z-C.FA,d=i?(+M.levels[i-1].db||.28):(M.bp&&+M.bp.d)||.25;
-  o+=ln([a,zo],[b,zo])+ln([a,zo-d],[b,zo-d]);if(!i){const s=Object.assign({fr:.8},M.s50||{});if(+s.fr>0&&C.s50ter){const zR=l.z+C.s50ter.get()-s.fr;if(zR<zo-d-.05)o+=ln([a,zo-d],[a,zR])+ln([a,zR],[b,zR])+ln([b,zR],[b,zo-d])}}
+  DECK.push({a,b,Z:[zo,zo-d],S:[[a,a+ECK],[b-ECK,b]]});for(const x of[a,b])o+=ln([x,i?zo-d-KURZ:zo-d],[x,zo+KURZ]);/* Rohbaukante der Aussenwand */if(!i){const s=Object.assign({fr:.8},M.s50||{});if(+s.fr>0&&C.s50ter){const zR=l.z+C.s50ter.get()-s.fr;if(zR<zo-d-.05){const e=Math.min(ECK,(b-a)/2);o+=ln([a,zo-d],[a,zR])+ln([a,zR],[a+e,zR])+ln([b,zR],[b-e,zR])+ln([b,zR],[b,zo-d])}}}
   const vorn=D.items.filter(q=>q.t==='f'&&q.wid&&(wand(q.wid)||{}).lv===l.id),zu=l.z+l.h-C.FA-(+l.db||.28);
   for(const w of M.walls){if(w.lv!==l.id||w.ab||w.vw||(w.h&&w.h<l.h-1)||C.WT[w.type]&&C.WT[w.type].layers.some(q=>q[0]==='daemm'))continue;const I=inf(w);if(Math.abs(dot(I.u,E.u))>.35)continue;
    const en=[C.pt(I,0,0),C.pt(I,I.L,0)].sort((p,q)=>Dp(p)-Dp(q))[0],uu=[I.d[0],I.d[I.ly.length]].map(k=>U(C.pt(I,Dp(I.a)<Dp(add(I.a,I.u))?0:I.L,k))).sort((p,q)=>p-q),v=vorn.filter(q=>q.u0<=uu[0]+.01&&q.u1>=uu[1]-.01).sort((p,q)=>p.d-q.d)[0];
-   if(!v||Dp(en)-v.d>.7||F.some(f=>f.u0<uu[1]&&f.u1>uu[0]&&lvF(f)===l.id))continue;for(const x of uu)o+=ln([x,l.z-C.FA],[x,zu])}});
+   if(!v||Dp(en)-v.d>.7||F.some(f=>f.u0<uu[1]&&f.u1>uu[0]&&lvF(f)===l.id))continue;const k=Math.min(KURZ,(zu-l.z+C.FA)/2);for(const x of uu)o+=ln([x,l.z-C.FA],[x,l.z-C.FA+k])+ln([x,zu],[x,zu-k]);WAND.push({u:uu,z:[l.z-C.FA,zu]})}});
+ for(const D of DECK){for(const w of WAND)if(w.z.some(z=>D.Z.some(q=>Math.abs(q-z)<.06)))D.S.push([w.u[0]-KURZ,w.u[1]+KURZ]);
+  const S=[];for(const [x,y] of D.S.map(q=>[Math.max(D.a,q[0]),Math.min(D.b,q[1])]).filter(q=>q[1]>q[0]).sort((p,q)=>p[0]-q[0])){const e=S[S.length-1];if(e&&x<=e[1])e[1]=Math.max(e[1],y);else S.push([x,y])}
+  for(const [x,y] of S)for(const z of D.Z)o+=ln([x,z],[y,z])}
  o=`<g data-w50="hinten" pointer-events="none">${o}</g>`;
  // Fensterhöhen je Achse, links neben dem Fenster
  const A=[];for(const i of F){const g=A.find(g=>Math.abs(g.u0-i.u0)<.06&&Math.abs(g.u1-i.u1)<.06);if(g)g.L.push(i);else A.push({u0:i.u0,u1:i.u1,L:[i]})}

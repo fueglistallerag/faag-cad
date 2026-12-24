@@ -15,6 +15,9 @@ const s=await zeig('s:A',50);console.log('   ',JSON.stringify(s.w));
 ok(/UK Bodenplatte/.test(s.t)&&/Frostriegel/.test(s.t)&&/= 45\d\.\d\d/.test(s.t),'Schnitt: UK Bodenplatte und Frostriegel mit m ü. M.');
 ok(s.T.includes('2.40'),'Schnitt: lichte Raumhöhe');ok(s.T.some(x=>/Wohnen|Küche|Zimmer/.test(x)),'Schnitt: Raumnamen');
 const f=await zeig('a:sued',50);console.log('   ',JSON.stringify(f.w));ok(/roh 1\.20/.test(f.t),'Fassade: Fensterbeschrieb mit Rohmass');
+// Bauteile hinter der Fassade nur angedeutet wie im Muster 617 WG3-026: kein Strich über 1.60 m (an 1:50 = 32 mm), keiner über einem Fenster
+const hi=await p.evaluate(()=>{const C=CAD,S=C.sheets().find(s=>s.id===C.M.curSheet),d=document.createElement('div');d.innerHTML='<svg>'+C.renderVP(S.vps[0]).inner+'</svg>';const L=[...d.querySelectorAll('[data-w50="hinten"] path')].map(e=>e.getAttribute('d').match(/-?[\d.]+/g).map(Number)),k=C.LK*1000/50;C.renderPlan();return{n:L.length,max:Math.max(...L.map(q=>Math.hypot(q[2]-q[0],q[3]-q[1])))/k}});
+ok(hi.n>=8&&hi.max<1.7,'Decken, Wände, Fundation dahinter nur kurz angedeutet ('+hi.n+' Striche, längster '+hi.max.toFixed(2)+' m)');
 // Erdbebenwand
 const er=await p.evaluate(()=>{const w=CAD.M.walls.find(w=>w.lv==='EG');w.type=Object.keys(CAD.WT).find(k=>CAD.WT[k].layers.some(l=>l[0]==='beton'));w.erdb=true;CAD.commit();return w.id});
 const q=await zeig('l:EG',50);ok(/Keine Einlagen/.test(q.t)&&/Erdbeben/.test(q.t),'Erdbebenwand '+er+' angeschrieben und in der Legende');
