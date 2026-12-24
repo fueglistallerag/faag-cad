@@ -3,7 +3,7 @@
 const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
 // Nachweis-Ansicht öffnen wie im Büro: links den Nachweis (ein Blatt) wählen, dann die Ansicht auf dem Blatt doppelklicken
-const nwAns=async(p,v)=>{const art=v.split('.')[0],k={az:'az',azsit:'az',ga:'ga',kub:'kub',kubs:'kub',hang:'hang',hangsit:'hang',bg:'bg',bga:'bg'}[art];
+const nwAns=async(p,v)=>{const art=v.split('.')[0],k={az:'az',azsit:'az',ga:'ga',kub:'kub',kubs:'kub',hang:'hang',hangsit:'hang',bg:'bg',bga:'bg',hwgk:'hw',hwoa:'hw',hwp:'hw'}[art];
  if(!(await p.evaluate(k=>CAD.sheets().some(s=>s.nw===k),k))){await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1200)}
  await p.click(`[data-pb="nwp:${k}"]`);await p.waitForTimeout(700);
  const i=await p.evaluate(v=>CAD.shCur().vps.findIndex(q=>q.v==='nw:'+v),v);if(i<0)throw new Error('Ansicht nicht auf dem Blatt: '+v);
