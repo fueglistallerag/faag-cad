@@ -34,11 +34,7 @@ function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)ret
  for(const w of M.walls.filter(w=>w.lv===lv&&(!C.wandDecke||C.wandDecke(w)))){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
   for(const k in G){const h=hull(G[k]);if(h.length>2)parts.push(h)}}// je Schicht die Hülle der Stücke: Öffnungen geschlossen, Gehrungen bleiben (Bogenwände ausgenommen)
  let v=null;
- // polygon-clipping läuft bei schrägen Wänden (911) mit vielen fast gleichen Punkten über den Stapel: dann auf mm gerundet, sonst Stück für Stück
- const uni=Ps=>{const rg=(P,r)=>{const Q=P.map(q=>r?[Math.round(q[0]*1e3)/1e3,Math.round(q[1]*1e3)/1e3]:[q[0],q[1]]);return[[...Q,[Q[0][0],Q[0][1]]]]};
-  try{return PC.union(...Ps.map(P=>rg(P)))}catch(e){}try{return PC.union(...Ps.map(P=>rg(P,1)))}catch(e){}
-  let acc=[];for(const P of Ps){try{acc=PC.union(acc,rg(P,1))}catch(e){}}return acc};
- if(PC&&parts.length){try{const R=uni(parts);let best=null,ba=0;for(const pg of R){const ring=pg[0].slice(0,-1),a=Math.abs(area(ring));if(a>ba){ba=a;best=ring}}v=best&&simplify(best)}catch(e){v=null}}
+ if(PC&&parts.length){try{const R=PC.union(...parts.map(p=>[[...p.map(q=>[q[0],q[1]]),[p[0][0],p[0][1]]]]));let best=null,ba=0;for(const pg of R){const ring=pg[0].slice(0,-1),a=Math.abs(area(ring));if(a>ba){ba=a;best=ring}}v=best&&simplify(best)}catch(e){v=null}}
  if(!v&&parts.length){const xs=parts.flat().map(q=>q[0]),ys=parts.flat().map(q=>q[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);v=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
  if(v&&area(v)<0)v.reverse();AUTOC={k:key,v};return v}
 function hull(P){const Q=P.map(q=>[q[0],q[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
