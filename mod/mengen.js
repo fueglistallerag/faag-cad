@@ -134,17 +134,20 @@ function cells(q,w,Hh,occ){const x0=Math.max(0,q.x0),x1=Math.min(w.L,q.x1),z0=Ma
  for(let i=0;i<xs.length-1;i++){const xa=xs[i],xb=xs[i+1],xm=(xa+xb)/2;for(const [za,zb] of minus(z0,z1,ops.filter(o=>o.x0<xm&&o.x1>xm).map(o=>[o.z0,o.z1])))R.push([xa,xb,za,zb])}
  return{x0,x1,z0,z1,ops,R}}
 const cellArea=c=>c.R.reduce((s,q)=>s+(q[1]-q[0])*(q[3]-q[2]),0);
-function joints(c,f){const P=f.fb+f.fu,Q=f.fh+f.fu,X=[],Z=[];const cx=(c.x0+c.x1)/2;
- if(f.sx==='l'){for(let x=c.x0+P;x<c.x1-1e-3;x+=P)X.push(x)}else{const s=f.sx==='m'?cx:cx-P/2;for(let x=s;x<c.x1-1e-3;x+=P)if(x>c.x0+1e-3)X.push(x);for(let x=s-P;x>c.x0+1e-3;x-=P)X.push(x)}
- if(f.sz==='o'){for(let z=c.z1-Q;z>c.z0+1e-3;z-=Q)Z.push(z)}else for(let z=c.z0+Q;z<c.z1-1e-3;z+=Q)Z.push(z);return{X,Z}}
+// Fugen einer Plattenfläche für Abwicklung und Nasszellenplan: Z waagrecht, V senkrecht [x,z0,z1]; q.ox/q.oz Versatz von Hand, f.vb Verband (mod/auswahl.js)
+function joints(c,f,q={}){const P=f.fb+(f.fu||0),Q=f.fh+(f.fu||0),Z=[],V=[],cx=(c.x0+c.x1)/2;if(!(P>.005&&Q>.005))return{Z,V};
+ const xs=(f.sx==='m'?cx:f.sx==='p'?cx-P/2:c.x0)+(q.ox||0),zs=(f.sz==='o'?c.z1:c.z0)+(q.oz||0),i0=Math.floor((c.z0-zs)/Q+1e-6),reihe=(o,a,b)=>{const s=xs+o;for(let x=s+Math.ceil((c.x0-s)/P)*P;x<c.x1-1e-3;x+=P)if(x>c.x0+1e-3)V.push([x,a,b])};
+ for(let z=zs+i0*Q;z<c.z1-1e-3;z+=Q)if(z>c.z0+1e-3)Z.push(z);
+ const n=f.vb==='halb'?2:f.vb==='drittel'?3:1;if(n===1)reihe(0,c.z0,c.z1);else for(let i=i0;zs+i*Q<c.z1-1e-3;i++)reihe((((i%n)+n)%n)*P/n,Math.max(c.z0,zs+i*Q),Math.min(c.z1,zs+(i+1)*Q));return{Z,V}}
+C.plattenFugen=joints;
 H.abwGeo.push((g,W,a,gap)=>{const r=W.r;const xo=xOff(W);
  if(DRAG&&DRAG.b&&a.id===(C.abwCur&&C.abwCur())){const x0=Math.min(DRAG.a[0],DRAG.b[0]),x1=Math.max(DRAG.a[0],DRAG.b[0]),z0=Math.min(DRAG.a[1],DRAG.b[1]),z1=Math.max(DRAG.a[1],DRAG.b[1]);g.R(x0,z0,x1,z1,'frame',{fill:'#cfe3ff',w:.35})}
  if(!r.pl||!r.pl.length)return;const f=plf(r),lab={};
  const AP=C.abwApp?C.abwApp():{},app=i=>(a.app||[]).filter(p=>p.w===i&&AP[p.typ]).map(p=>{const T=AP[p.typ],b=p.b||T.b,L=W.ws[i].L,x0=Math.max(0,Math.min(L-b,p.x||0));return{x0,x1:x0+b,z0:T.z0,z1:T.z1}});
  for(const q of r.pl){const w=W.ws[q.w];if(!w)continue;const X0=xo[q.w],c=cells(q,w,W.H,app(q.w)),c0=cells(q,w,W.H);if(!c.R.length)continue;
   for(const s of c.R)g.R(X0+s[0],s[2],X0+s[1],s[3],'frame',{fill:'#eef3ea',w:0});
-  const J=joints(c,f),blk=(v,dir)=>c.ops.filter(o=>dir?(o.x0<v&&o.x1>v):(o.z0<v&&o.z1>v)).map(o=>dir?[o.z0,o.z1]:[o.x0,o.x1]);
-  for(const x of J.X)for(const [za,zb] of minus(c.z0,c.z1,blk(x,1)))g.L([[X0+x,za],[X0+x,zb]],.1);
+  const J=joints(c,f,q),blk=(v,dir)=>c.ops.filter(o=>dir?(o.x0<v&&o.x1>v):(o.z0<v&&o.z1>v)).map(o=>dir?[o.z0,o.z1]:[o.x0,o.x1]);
+  for(const [x,v0,v1] of J.V)for(const [za,zb] of minus(v0,v1,blk(x,1)))g.L([[X0+x,za],[X0+x,zb]],.1);
   for(const z of J.Z)for(const [xa,xb] of minus(c.x0,c.x1,blk(z,0)))g.L([[X0+xa,z],[X0+xb,z]],.1);
   // Rand der Plattenfläche (an Öffnungen unterbrochen)
   for(const z of [c.z0,c.z1])for(const [xa,xb] of minus(c.x0,c.x1,blk(z,0)))g.L([[X0+xa,z],[X0+xb,z]],.25);
@@ -163,7 +166,7 @@ function abwProps(){const x=curAbw();if(!x)return'';const r=x.r,f=plf(r),W=x.W,L
   L.map((q,i)=>{const w=W.ws[q.w];const A=w?cellArea(cells(q,w,W.H)):0;return`<div style="display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0"><span style="flex:1">${w?esc(w.name):'?'}: ${f2(q.z0)}–${f2(Math.min(q.z1,W.H))} m · <b>${f2(A)} m²</b></span><button class="ib rot" data-mga="px:${i}" style="flex:none;padding:1px 9px" title="Fläche entfernen">×</button></div>`}).join('')+
   (L.length?`<p class="sub">Total Platten ${f2(plArea(r))} m² (ohne Öffnungen)</p><div class="btns"><button class="ib rot" data-mga="pdel">Alle Plattenflächen entfernen</button></div>`:`<p class="sub">Noch keine Plattenfläche: «Bis 2.10 m», «Raumhoch» oder in der Abwicklung ein Rechteck aufziehen.</p>`)}
 function abwSet(k,v){const x=curAbw();if(!x)return;const r=x.r,f=r.plf=Object.assign({},plf(r));
- if(k==='fmt'){const [b,h]=String(v).split(/[×x\/]/).map(s=>+s/100);if(b>0&&h>0){f.fb=b;f.fh=h}}else if(k==='fu'){const u=parseFloat(v);if(isFinite(u)&&u>=0)f.fu=u/1000}else f[k]=v;C.commit()}
+ if(k==='fmt'){const [b,h]=String(v).split(/[×x\/]/).map(s=>+s/100);if(b>0&&h>0){f.fb=b;f.fh=h}}else if(k==='fu'){const u=parseFloat(v);if(isFinite(u)&&u>=0){f.fu=u/1000;delete f.fuo}}else{f[k]=v;for(const q of r.pl||[])delete q[k==='sx'?'ox':'oz']}C.commit()}
 function fill(r,W,top){r.pl=W.ws.map((w,i)=>({w:i,x0:0,x1:+w.L.toFixed(3),z0:0,z1:top==null?+W.H.toFixed(3):Math.min(top,+W.H.toFixed(3))}))}
 function abwAct(a){const x=curAbw();if(!x)return;const r=x.r;
  if(a==='p210'){fill(r,x.W,2.1);C.commit();C.say('Platten bis 2.10 m auf allen Wänden, Öffnungen ausgespart: '+f2(plArea(r))+' m².')}
@@ -186,7 +189,7 @@ H.keys.push((e,k)=>{if(k==='escape'&&DRAG){DRAG=null;C.renderPlan();C.renderProp
 function roomWalls(r){const W=C.abwWalls&&C.abwWalls({room:r.id});if(!W)return null;const brutto=W.ws.reduce((s,w)=>s+w.L*W.H,0),op=W.ws.reduce((s,w)=>s+w.ops.reduce((t,o)=>t+(o.x1-o.x0)*Math.max(0,Math.min(o.z1,W.H)-o.z0),0),0);return{W,netto:brutto-op}}
 function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,text,ort,menge,einh,ids,lv)=>{if(menge<=1e-6)return;const k=bkp+'|'+text+'|'+ort,r=ix.get(k);if(r){r.menge+=menge;r.ids.push(...ids);return}const n={bkp,text,ort,menge,einh,ids:[...ids],lv};ix.set(k,n);rows.push(n)};
  for(const r of M.rooms){const lv=C.lvOf(r.lv);if(!lv)continue;const ort=lv.id+' · '+r.name,A=Math.abs(C.polyArea(r.poly)),o=ofl(r),kb=katOf('b',o.b),kd=katOf('d',o.d);
-  if(kb[1])put(kb[1],'Bodenbelag '+o.b,ort,A,'m²',[r.id],lv.id);
+  if(kb[1])put(kb[1],'Bodenbelag '+o.b+(r.bod&&C.auswahl&&C.auswahl.gilt(r)?' '+(+(r.bod.b*100).toFixed(1))+'×'+(+(r.bod.h*100).toFixed(1)):''),ort,A,'m²',[r.id],lv.id);
   const RW=roomWalls(r);if(RW){const pa=plArea(r),plat=o.w==='Platten'&&!pa?RW.netto:pa,rest=Math.max(0,RW.netto-plat),wn=o.w==='Platten'?o.w2:o.w,kw=katOf('w',wn);
    if(plat>1e-6){const f=plf(r);put('282.4','Wandbelag Platten '+(pa?Math.round(f.fb*100)+'×'+Math.round(f.fh*100):'(raumhoch)'),ort,plat,'m²',[r.id],lv.id)}
    if(kw[1])put(kw[1],'Wand '+wn,ort,rest,'m²',[r.id],lv.id)}
