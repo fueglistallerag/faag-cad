@@ -3,7 +3,7 @@
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a),W=t=>p.waitForTimeout(t);const fehler=[];
 const ok=(b,m)=>{if(b)console.log('    ok',m);else{console.log('    FEHLER',m);fehler.push(m)}};await W(500);
-await ev(()=>{const C=CAD,M=C.M;M.walls.length=0;M.rooms.length=0;M.open.length=0;M.stairs.length=0;(M.terrasse||[]).length=0;
+await ev(()=>{const C=CAD,M=C.M;if(M.roof)M.roof.typ='flach';M.walls.length=0;M.rooms.length=0;M.open.length=0;M.stairs.length=0;(M.terrasse||[]).length=0;
  if(!M.levels.find(l=>l.id==='DG'))M.levels.push({id:'DG',name:'Attika',kurz:'AT',z:M.levels[M.levels.length-1].z+2.8,h:2.8});
  const Wd=(lv,p,q)=>M.walls.push({id:C.nid('W'),lv,a:p,b:q,type:'AW36'}),ring=(lv,P)=>{for(let i=0;i<P.length;i++)Wd(lv,P[i],P[(i+1)%P.length])};
  for(const l of M.levels.slice(0,-1))ring(l.id,[[0,0],[10,0],[10,10],[0,10]]);ring(M.levels[M.levels.length-1].id,[[0,0],[6,0],[6,10],[0,10]]);

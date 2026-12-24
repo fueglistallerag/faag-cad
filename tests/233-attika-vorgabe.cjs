@@ -3,7 +3,7 @@
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a),W=t=>p.waitForTimeout(t);const fehler=[];
 const ok=(b,m)=>{if(b)console.log('    ok',m);else{console.log('    FEHLER',m);fehler.push(m)}};await W(500);
-const bau=alt=>ev(alt=>{const C=CAD,M=C.M;M.walls.length=0;M.rooms.length=0;M.open.length=0;M.stairs.length=0;(M.terrasse||[]).length=0;
+const bau=alt=>ev(alt=>{const C=CAD,M=C.M;if(M.roof)M.roof.typ='flach';M.walls.length=0;M.rooms.length=0;M.open.length=0;M.stairs.length=0;(M.terrasse||[]).length=0;
  M.levels.length=2;M.levels[0].z=0;M.levels[0].h=2.8;M.levels[1].z=2.8;M.levels[1].h=2.8;delete M.levels[1].db;
  const Wd=(lv,p,q)=>M.walls.push({id:C.nid('W'),lv,a:p,b:q,type:'AW36'}),ring=(lv,P)=>{for(let i=0;i<P.length;i++)Wd(lv,P[i],P[(i+1)%P.length])};
  for(const l of M.levels)ring(l.id,[[0,0],[10,0],[10,10],[0,10]]);M.rooms.push({id:'R1',lv:M.levels[1].id,name:'Bad',poly:[[.2,.2],[9.8,.2],[9.8,9.8],[.2,9.8]]});

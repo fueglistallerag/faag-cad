@@ -446,6 +446,7 @@ function attika(el,v,auto){const M=C.M,hi=M.levels.find(l=>l.id===el.lv),li=M.le
  return false}
 // Bürostandard Attika (Christian 24.12.2026): oberstes Geschoss mit Terrasse über Räumen → Hinweis mit «Beheben» statt still die Höhen zu ändern
 function attikaFall(A,t){const M=C.M,top=M.levels[M.levels.length-1];if(t.hi!==top||t.s.belag!=='platten')return false;
+ /* Attika = oberstes Geschoss ab dem 2. OG unter einem Flachdach (nicht die Terrasse auf der Garage beim Einfamilienhaus) */if(M.levels.indexOf(top)<2||(M.roof&&M.roof.typ&&M.roof.typ!=='flach'))return false;
  return M.rooms.some(r=>r.lv===t.lo.id&&!/loggia|balkon|terrasse/i.test(r.name||'')&&r.poly&&r.poly.some(q=>{const k=A.at(q);return k>=0&&t.deck[k]}))}
 C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;const M=C.M;for(const t of A.terr){if(t.s.tief===2||!attikaFall(A,t))continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id);if(!el)continue;
   o.push(['i',`${t.hi.name}: Bürostandard Attika – Decke innen dicker, Boden eben auf die Terrasse, UK Decke gleich hoch («Beheben»).`,el.id])}return o});
