@@ -76,7 +76,7 @@ ok(r===true,'beim Laden in die Wand gesetzt ('+r+')');
 await p.evaluate(()=>{const C=window.CAD;C.sel=null;C.M=C.blank();C.setModel(C.M);
  C.addWall('EG',[0,0],[6,0],'AW36');C.addWall('EG',[6,0],[6,4],'AW36');C.addWall('EG',[6,4],[0,4],'AW36');C.addWall('EG',[0,4],[0,0],'AW36');
  C.addWall('EG',[3,0],[3,4],'IW15');C.addWall('EG',[1,2],[4.5,2],'IW15');C.addWall('EG',[2,2],[5.5,2],'IW15');C.commit();C.setScale(100)});
-await p.click('text=1:100').catch(()=>{});await view(3,2,140);await p.keyboard.press('Escape');
+await p.click('#ssel [data-s="100"]').catch(()=>{});await view(3,2,140);await p.keyboard.press('Escape');
 r=await p.evaluate(()=>{const C=window.CAD;C.joints();const sv=document.querySelector('#svg');const ls=[...sv.querySelectorAll('line[stroke-linecap="butt"]')];
  // Polygone der Wände (Bildschirm) – kein Linienende darf tief in einer Wandfläche stecken
  const ps=[];C.M.walls.forEach(w=>C.wallPieces(w,(i,q)=>ps.push(q.map(C.W2S)),{lap:true}));

@@ -92,7 +92,7 @@ ta=await p.textContent('#topt');ok(/Umbau/.test(ta),'Hinweis Phase jetzt Umbau')
 // Aussenwand (Ecke, keine Anschlüsse, kein Fenster) → ganze Wand und klare Meldung
 await p.mouse.click(...await S(8,3));await p.waitForTimeout(200);
 r=(await p.textContent('#ans')).trim();ok(/ganze Wand/.test(r),r);
-await p.click('text=1:100');await p.waitForTimeout(150);
+await p.click('#ssel [data-s="100"]');await p.waitForTimeout(150);
 let html=await p.evaluate(()=>document.getElementById('svg').innerHTML);
 ok(/stroke="#c9a000" stroke-dasharray/.test(html),'1:100: Abbruch gelb gestrichelt sichtbar');
 await p.screenshot({path:'/tmp/cadtest-bed-abbr1.png'});
