@@ -34,8 +34,8 @@ ok(Math.abs(r.zul-780*.7)<.01,'zulässig 780 m² × 0.70 = 546 m² ('+r.zul+')')
 ok(r.zmin&&Math.abs(r.zmin-780*.47)<.01,'Mindestausnützung 0.47 gerechnet');
 ok(r.at&&r.at.ok&&r.at.gf<=r.at.max,'Attika unter 60 % ('+(r.at&&r.at.gf.toFixed(2))+' ≤ '+(r.at&&r.at.max.toFixed(2))+')');
 ok(r.at&&r.at.rvOk&&r.at.rv>=3,'Attika um mehr als ihre Höhe zurückversetzt ('+(r.at&&r.at.rv.toFixed(2))+' m)');
-ok(r.at&&r.at.lo>6&&r.at.lo<10&&Math.abs(r.at.max-(250.83+r.at.lo)*.6)<.05,'Loggia zählt zum Vollgeschoss unter der Attika ('+(r.at&&r.at.lo.toFixed(2))+' m²)');
-ok(r.kub[0][1]===3.3&&r.kub[2][1]>3&&r.kub[2][1]<3.5,'Kubisch: EG ab UK Bodenplatte 3.30 m, Attika bis OK Dach');
+ok(r.at&&r.at.lo>6&&r.at.lo<10&&Math.abs(r.at.max-(250.83+r.at.lo)*.6)<.05,'Loggia mit Wänden (im Hausvolumen) zählt zum Vollgeschoss unter der Attika ('+(r.at&&r.at.lo.toFixed(2))+' m²)');
+ok(Math.abs(r.kub[0][1]-3.37)<.005&&r.kub[2][1]>3&&r.kub[2][1]<3.5,'Kubisch: EG ab UK Bodenplatte 0.37 m unter OK FB (Bodenaufbau 12 + BP 25 cm, wie im Schnitt), Attika bis OK Dach');
 ok(r.hang.n===4&&Math.abs(r.hang.lin-12)<.3,'Hangneigung 4 Linien, Mittel ~12 %');
 ok(r.hang.meth==='geb'&&Math.abs(r.hang.geb-12)<.3&&r.hang.red===.5,'massgebend höchster/tiefster Punkt beim Gebäude: '+r.hang.geb+' % → Gesamthöhe − 0.50 m');
 ok(r.bg.filter(a=>a==='Dach').length===4&&r.bg.filter(a=>a==='Belag').length>=4,'Baugespann: 4 Punkte Dach (Attika), Terrassen als Belag');
@@ -100,8 +100,9 @@ ok(r.az===true&&r.sit===false,'Pläne: AZ-Blatt vorhanden, Situationsplan fehlt'
 ok(r.chk.some(t=>/Fehlt für die Baueingabe: Situationsplan/.test(t))&&r.chk.some(t=>/Veloplätze.*nicht erfüllt/.test(t)),'Prüfung meldet fehlende Pläne und nicht erfüllte Nachweise');
 await fill('be.velo','2');ok(await ev(()=>document.querySelector('#props [data-nwst="velo"]').textContent)==='✓','Velo 2 Plätze → ✓');
 await p.click('#props [data-nwc="sicht"]');await p.waitForTimeout(250);ok(await ev(()=>CAD.M.nw.be.ok.sicht===true),'Sichtzone von Hand abgehakt');
-r=await ev(()=>{const B=CAD.NW.bgCalc();return{e:B.ecken.length,E:B.ecken[0]&&B.ecken[0].E,n:B.menge.n,lfm:B.menge.lfm}});
-ok(r.e===4&&r.n===8&&r.lfm>40,'Baugespann: 4 Eckpunkte unterstes Geschoss, 8 Stangen, '+r.lfm.toFixed(1)+' m für die Offerte');
+r=await ev(()=>{const B=CAD.NW.bgCalc();return{e:B.ecken.length,E:B.ecken[0]&&B.ecken[0].E,n:B.menge.n,lfm:B.menge.lfm,bal:B.pts.filter(x=>x.art==='Brüstung'&&Math.abs(x.p[1]-14.2)<.01).map(x=>x.zeigt)}});
+ok(r.e===4&&r.n===10&&r.lfm>40,'Baugespann: 4 Eckpunkte unterstes Geschoss, 10 Stangen, '+r.lfm.toFixed(1)+' m für die Offerte');
+ok(r.bal.length===2&&r.bal.every(z=>z==='OK Brüstung'),'Baugespann: Balkonecken mit Profil auf OK Brüstung (Plankontrolle 911)');
 await nwAns(p,'az.EG');await p.waitForTimeout(500);
 // Aussenwand dicker als 35 cm: nur 35 cm angerechnet, Marke «35»
 await ev(()=>{CAD.WT.AW50={name:'AW 50',kurz:'AW 50',layers:[['mauer',.2],['daemm',.3]],putz:[.015,.01]};CAD.M.walls.filter(w=>w.lv==='EG'&&w.type==='AW36').forEach(w=>w.type='AW50');CAD.commit()});await p.waitForTimeout(300);
@@ -124,4 +125,22 @@ ok(/Nachweis AZ/.test(r)&&/Hangneigung/.test(r),'Prüfung: Ergebnis AZ und Hangn
 // CSV der Profilpunkte
 const [dl]=await Promise.all([p.waitForEvent('download',{timeout:5000}).catch(()=>null),p.click('[data-pb="nwcsv:"]')]);
 ok(dl&&/Profilpunkte/.test(dl.suggestedFilename()),'Profilpunkte als CSV heruntergeladen');
+// Plankontrolle 911 (24.12.2026): Loggia im OG gegen aussen offen, Balkon 2 m vor der Fassade, darüber Attika.
+// Umriss bleibt rechtwinklig (nicht konvexe Hülle), Abzug Loggia nur innerhalb, Balkon zählt nicht zur Attika-Grundlage, Balkonecken im Baugespann.
+r=await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:3},{id:'OG',name:'1. Obergeschoss',z:3,h:3},{id:'AT',name:'Attikageschoss',z:6,h:3}];M.cur='EG';
+ C.setModel(M);C.M.roof={...C.ROOFDEF,typ:'flach'};const W=(lv,a,b,t)=>C.addWall(lv,a,b,t||'AW36');
+ W('EG',[0,0],[10,0]);W('EG',[10,0],[10,12]);W('EG',[10,12],[0,12]);W('EG',[0,12],[0,0]);
+ // OG: Südwand durchgehend, Ostwand nur bis zur Loggia, Loggia (x 6–10, y 0–5) gegen Osten offen
+ W('OG',[0,0],[9.8,0]);W('OG',[10,5],[10,12]);W('OG',[10,12],[0,12]);W('OG',[0,12],[0,0]);W('OG',[6,0],[6,5],'IW15');W('OG',[6,5],[10,5],'IW15');
+ W('AT',[1,4],[6,4]);W('AT',[6,4],[6,11]);W('AT',[6,11],[1,11]);W('AT',[1,11],[1,4]);
+ C.commit();C.renderPlan();return 1});
+await p.waitForTimeout(1200);// Räume erst nach dem Anpassen an die Wände (mod/raum5 beim Laden), sonst verschwindet die Loggia (Plankontrolle A1, eigener Fehler)
+await ev(()=>{const C=CAD;C.M.rooms=C.M.rooms.filter(r=>r.lv!=='OG');C.M.rooms.push({id:'RL',lv:'OG',name:'Loggia',nutz:'Wohnen',poly:[[6.1,.2],[12,.2],[12,4.9],[6.1,4.9]]},{id:'RW',lv:'OG',name:'Wohnen',nutz:'Wohnen',poly:[[.2,.2],[6.5,.2],[6.5,11.8],[.2,11.8]]});C.commit();C.renderPlan()});
+await p.waitForTimeout(800);
+r=await ev(()=>{const C=CAD,g=C.NW.levelGeo('OG'),lo=g.abz.find(a=>a.name==='Loggia'),T=C.NW.atCalc(),B=C.NW.bgCalc();
+ return{ok:g.ok,GF:g.GF,pts:g.gf.length,lo:lo&&lo.A,voll:lo&&lo.voll,tlo:T&&T.lo,bal:B.pts.filter(x=>x.art==='Brüstung'&&x.p[0]>11.9).length}});
+ok(Math.abs(r.GF-10.335*12.335)<.6&&r.pts<=6,'offene Loggia: Umriss OG rechtwinklig wie EG ('+r.GF.toFixed(2)+' m², '+r.pts+' Ecken)');
+ok(r.lo>17&&r.lo<21&&r.voll-r.lo>8,'Abzug Loggia nur innerhalb der anrechenbaren Fläche, ohne Balkon und Wohnen ('+(r.lo||0).toFixed(2)+' statt '+(r.voll||0).toFixed(2)+' m²)');
+ok(r.tlo===0,'Balkon vor der Fassade zählt nicht zur Geschossfläche unter der Attika (Christian 24.12.2026)');
+ok(r.bal===2,'Baugespann: Profile an beiden Balkonecken');
 console.log(fehler.length?'FEHLER: '+fehler.join(' / '):'errs '+JSON.stringify(errs));await zu()})();

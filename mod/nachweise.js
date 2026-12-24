@@ -22,8 +22,10 @@ const GEM={
  villmergen:{q:'BNO Villmergen',azOhne:['UG','DG','AT'],azOhneQ:'BNO § 35',hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 7 (Gesamthöhe)',boniQ:'BNO § 36',boniTxt:'Parkierung unterirdisch (mind. 2/3 der Pflichtparkplätze)',boniMax:.05,spiel:.15,spielQ:'BNO § 49',spielBez:'aGF',spielMFH:1}};
 // mod:velo3 – Spiel-/Grünfläche nur, wenn die BNO der Projektgemeinde sie regelt: spiel (Anteil), spielBez 'aGF', spielMFH (nur Mehrfamilienhaus), spielAb (ab n Wohnungen, sonst MFH);
 //   gruen (Anteil), gruenBez 'frei' (nicht überbaute Fläche) oder 'parz' (Parzelle), gruenZ (nur in diesen Zonen). Nicht geregelt → kein Hinweis.
-const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:.30,hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}}};
-function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));return o}
+const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}}};
+function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));if(o.bp===.3&&!o.bpH)o.bp='';return o}
+// UK Bodenplatte unter OK FB: von Hand oder aus dem Modell (Bodenaufbau + Bodenplatte, gleich wie im Schnitt; Plankontrolle 911: 0.30 statt 0.37)
+function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(+C.FA||.12)+((C.M.bp&&+C.M.bp.d)||.25)}
 function zone(){const p=Object.assign({gem:'',zone:''},C.M.pruef||{}),g=BNO[p.gem],z=g&&g.zonen[p.zone];return{p,g,z,x:GEM[p.gem]||{},name:g&&z?g.gemeinde+' · '+z.name+' ('+p.zone+')':''}}
 const gel=()=>GEL()&&GEL().G?GEL().G():(C.M.gel||{parz:[],ref:0,tp:{}});
 function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.p));const v=parseFloat(String(z.A||'').replace(/'/g,''));return v>0?v:0}
@@ -55,12 +57,48 @@ function hullOf(lv){const pts=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wal
 // Geschoss: Umriss aussen (Geschossfläche SIA 416), Umriss für die AZ (Aussenwand höchstens 35 cm, BauV § 33), Abzüge (BauV § 32 Abs. 2)
 /* nicht angerechnet (BauV § 32 Abs. 2; Loggia: Christian 21.12.2026, wie Balkon/Sitzplatz) */
 const NICHT=/treppenhaus|lift|aufzug|schacht|luftraum|keller|estrich|wasch|trock|velo|kinderwagen|einstell|garage|carport|unterstand|autoabstell|parkier|^gar\.?$|gemeinschaft|technik|heizung|elektro|lüftung|reduit.?keller|loggia|balkon|sitzplatz|terrasse/i;
+// Fläche P geschnitten mit der anrechenbaren Fläche, ohne die Flächen Hs (polygon-clipping; ohne Bibliothek: ganze Fläche wie bisher)
+let PCL=null;import('./pcladen.js').then(m=>m.pcLaden()).then(x=>{PCL=x&&x.intersection?x:null}).catch(()=>{});
+let RND=1e4;const ringPC=P=>{const k=RND,r=P.map(q=>[Math.round(q[0]*k)/k,Math.round(q[1]*k)/k]);r.push(r[0].slice());return r};
+// polygon-clipping scheitert selten an fast gleichen Punkten (Stapelüberlauf): mit auf 0.1 mm, dann 1 mm gerundeten Punkten wiederholen
+const robust=f=>{for(const k of [1e4,1e3,2e2]){RND=k;try{const r=f();RND=1e4;return r}catch(e){}}RND=1e4;throw new Error('polygon-clipping')};
+function innen(P,F,Hs){const voll={poly:P,rings:null,A:Math.abs(area(P))};if(!PCL||!F||F.length<3)return voll;
+ try{return robust(()=>innen1(P,F,Hs))}catch(e){return voll}}
+function innen1(P,F,Hs){{let g=PCL.intersection([ringPC(P)],[ringPC(F)]);const H=Hs.filter(h=>h&&h.length>2).map(h=>[ringPC(h)]);if(H.length&&g.length)g=PCL.difference(g,...H);
+  const ar=R=>Math.abs(area(R.slice(0,-1)));let A=0,big=null,bA=0;for(const pg of g){const a=ar(pg[0])-pg.slice(1).reduce((s,R)=>s+ar(R),0);A+=a;if(a>bA){bA=a;big=pg[0].slice(0,-1)}}
+  g=g.filter(pg=>ar(pg[0])>.05);return{poly:big||P,rings:g.flatMap(pg=>pg.map(R=>R.slice(0,-1))),A:A<.05?0:A}}}
+// Umriss ohne geschlossene Fassade (Plankontrolle 911, 24.12.2026: Loggia im OG gegen aussen offen, Balkon davor → Umriss fiel auf die
+// konvexe Hülle zurück und schnitt schräg ab). Umriss = Vereinigung von Wänden, Räumen und Loggias, soweit diese im Hausvolumen
+// (innerhalb der Hülle der Wände) liegen; ein Balkon über die Fassade hinaus zählt nicht (Christian 24.12.2026). Für die AZ wird an
+// Aussenwänden über 35 cm der äussere Streifen abgezogen (BauV § 33).
+function vereint(lv,Fs,cap){if(!PCL)return null;try{return robust(()=>vereint1(lv,Fs,cap))}catch(e){return null}}
+function vereint1(lv,Fs,cap){{const W=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)W.push(p)},{ganz:true}));if(!W.length)return null;
+ const pts=W.flat(),H=C.hull2(pts),R=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2);
+ // Räume um 5 cm vergrössert: schliesst Fugen zwischen Raum und Wand (gezeichnet statt eingerastet)
+ const gr=P=>[[-.05,-.05],[.05,-.05],[.05,.05],[-.05,.05]].map(d=>[ringPC(P.map(q=>[q[0]+d[0],q[1]+d[1]]))]),grU=P=>PCL.union(...gr(P));
+ const teile=W.map(P=>[ringPC(P)]).concat(...R.filter(r=>!/loggia|balkon|terrasse|sitzplatz/i.test(r.name||'')).map(r=>grU(r.poly)));
+ const L0=lvs(),li=L0.findIndex(l=>l.id===lv),gu=li>0?levelGeo(L0[li-1].id).gf:null,HV=gu&&gu.length>2?PCL.union([ringPC(H)],[ringPC(gu)]):[[ringPC(H)]];/* Hausvolumen: Hülle der Wände und Grundriss des Geschosses darunter */
+ for(const r of R.filter(r=>/loggia/i.test(r.name||'')))teile.push(...PCL.intersection(grU(r.poly),HV));
+ const U=PCL.union(...teile),ar=X=>Math.abs(area(X.slice(0,-1)));if(!U.length)return null;U.sort((a,b)=>ar(b[0])-ar(a[0]));const gf=clean(U[0][0].slice(0,-1));
+ cap.length=0;const str=[];for(const [w,F] of Fs){const di=F.d[F.inner],dO=F.d[F.outer],T=Math.abs(dO-di);if(T<=.35+.005)continue;const off=di+Math.sign(dO-di)*.35,a=faceSeg(F,dO),b=faceSeg(F,off);
+  const ex=mul(sub(a[1],a[0]),.02/Math.max(.01,len(sub(a[1],a[0]))));str.push([ringPC([sub(a[0],ex),add(a[1],ex),add(b[1],ex),sub(b[0],ex)])]);cap.push({p:mul(add(b[0],b[1]),.5),T,w:w.id})}
+ let A=str.length?PCL.difference([ringPC(gf)],...str):[[ringPC(gf)]];A.sort((a,b)=>ar(b[0])-ar(a[0]));return{gf,agfP:A.length?clean(A[0][0].slice(0,-1)):gf}}}
+// Loggia im Hausvolumen, aber ausserhalb des Umrisses (eingezogen hinter die Fassade): zählt zur Geschossfläche unter der Attika.
+// Ein Balkon über die Fassade hinaus zählt nicht (Christian 24.12.2026). Hausvolumen = Hülle der Wände und Grundriss des Geschosses darunter.
+function loggiaVol(lv,gf){if(!PCL)return 0;try{return robust(()=>{const W=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)W.push(p)},{ganz:true}));if(!W.length)return 0;
+ const L0=lvs(),li=L0.findIndex(l=>l.id===lv),gu=li>0?levelGeo(L0[li-1].id).gf:null,H=C.hull2(W.flat()),HV=gu&&gu.length>2?PCL.union([ringPC(H)],[ringPC(gu)]):[[ringPC(H)]];
+ const ar=g=>g.reduce((s,pg)=>s+Math.abs(area(pg[0].slice(0,-1)))-pg.slice(1).reduce((t,R)=>t+Math.abs(area(R.slice(0,-1))),0),0);let A=0;
+ for(const r of C.M.rooms.filter(r=>r.lv===lv&&/loggia/i.test(r.name||'')&&r.poly&&r.poly.length>2)){let g=PCL.intersection([ringPC(r.poly)],HV);if(gf&&gf.length>2&&g.length)g=PCL.difference(g,[ringPC(gf)]);A+=ar(g)}
+ return A<.05?0:A})}catch(e){return 0}}
 function levelGeo(lv){C.joints();const aw=C.M.walls.filter(w=>w.lv===lv&&isAW(w)),Fs=aw.map(w=>[w,faces(w)]).filter(x=>x[1]);
  const out=chain(Fs.map(([w,F])=>faceSeg(F,F.d[F.outer]))),cap=[],caps=chain(Fs.map(([w,F])=>{const di=F.d[F.inner],dO=F.d[F.outer],T=Math.abs(dO-di);if(T>.35+.005){const off=di+Math.sign(dO-di)*.35,sg=faceSeg(F,off);cap.push({p:mul(add(sg[0],sg[1]),.5),T,w:w.id});return sg}return faceSeg(F,dO)}));
- const gf=out||hullOf(lv),agfP=caps||gf,kind=levelKind(C.lvOf(lv)),abz=[];
- for(const r of C.M.rooms.filter(r=>r.lv===lv)){const nicht=r.az===false||(r.az!==true&&(NICHT.test(r.name)||r.nutz==='Technik'||(kind==='UG'&&r.nutz==='Abstellen')));if(nicht)abz.push({name:r.name,poly:r.poly,A:Math.abs(C.polyArea(r.poly)),id:r.id})}
+ let gf=out,agfP=caps||out;if(!out){const U=vereint(lv,Fs,cap);if(U){gf=U.gf;agfP=U.agfP}else gf=agfP=hullOf(lv)}const kind=levelKind(C.lvOf(lv)),abz=[];
+ const RS=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2),isN=r=>r.az===false||(r.az!==true&&(NICHT.test(r.name)||r.nutz==='Technik'||(kind==='UG'&&r.nutz==='Abstellen')));
+ // Abzug nur, was innerhalb der anrechenbaren Fläche liegt und nicht zu einem angerechneten Raum gehört (Plankontrolle 911: Abzug Loggia
+ // enthielt den Balkon ausserhalb der Fassade und einen Streifen Essbereich → Nachweis zu günstig)
+ const ja=RS.filter(r=>!isN(r)),WP=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)WP.push(p)},{ganz:true}));for(const r of RS.filter(isN)){const k=innen(r.poly,agfP,ja.map(x=>x.poly).concat(WP));abz.push({name:r.name,poly:k.poly,rings:k.rings,A:k.A,id:r.id,voll:Math.abs(C.polyArea(r.poly))})}
  const L0=lvs(),li=L0.findIndex(l=>l.id===lv),below=li>0?L0[li-1].id:null;
- for(const s of C.M.stairs.filter(s=>s.lv===lv||s.lv===below)){const P=C.stairGeo(s).poly,c=C.centroid?C.centroid(P):P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);if(abz.some(a=>C.inPoly(c,a.poly)))continue;abz.push({name:s.lv===lv?'Treppe':'Treppenloch',poly:P,A:Math.abs(C.polyArea(P)),id:s.id})}
+ for(const s of C.M.stairs.filter(s=>s.lv===lv||s.lv===below)){const P=C.stairGeo(s).poly,c=C.centroid?C.centroid(P):P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);if(abz.some(a=>C.inPoly(c,a.poly)))continue;const k=innen(P,agfP,[]);abz.push({name:s.lv===lv?'Treppe':'Treppenloch',poly:k.poly,rings:k.rings,A:k.A,id:s.id})}
  const GF=gf?Math.abs(area(gf)):0,AG=agfP?Math.abs(area(agfP)):0,ab=abz.reduce((s,a)=>s+a.A,0);
  return{lv,kind,gf,GF,agfP,AG,abz,ab,agf:Math.max(0,AG-ab),cap,ok:!!out}}
 // Geschossart: UG (OK FB darüber im Mittel ≤ 0.80 m über Terrain, BauV § 23), AT (Attika), DG (Dach), VG
@@ -76,16 +114,16 @@ function azCalc(){const s=S(),Z=zone(),pa=parzA(),ohne=s.azOhne||Z.x.azOhne||['U
  const zul=pa&&az!=null?pa.A*az*(1+bon):null,azMin=Z.x.azMin&&Z.x.azMin[Z.p.zone],zmin=pa&&azMin?pa.A*azMin:null;
  const status=zul==null?'offen':sum<=zul+1e-6&&(zmin==null||sum>=zmin-1e-6)?'erfüllt':'nicht erfüllt';
  return{rows,sum,az,bon,komm,zul,azMin,zmin,pa,ohne,Z,status,rest:zul!=null?zul-sum:null,ist:pa?sum/pa.A:null}}
-// Vollgeschoss unter der Attika inkl. Loggias (Raum «Loggia», mind. dreiseitig umschlossen); Balkone nicht (BauV § 25, Christian 13.12.2026)
+// Vollgeschoss unter der Attika inkl. Loggias, soweit im Hausvolumen; Balkone nicht (BauV § 25, Christian 13.12. und 24.12.2026)
 function atCalc(){const L=lvs(),i=L.findIndex(l=>levelKind(l)==='AT');if(i<1)return null;const at=levelGeo(L[i].id),vg=levelGeo(L[i-1].id);
- const lo=C.M.rooms.filter(r=>r.lv===L[i-1].id&&/loggia/i.test(r.name||'')&&!(vg.gf&&C.inPoly(C.centroid(r.poly),vg.gf))).reduce((a,r)=>a+Math.abs(area(r.poly)),0),vgA=vg.GF+lo,max=vgA*.6;
+ const lo=loggiaVol(L[i-1].id,vg.gf),vgA=vg.GF+lo,max=vgA*.6;
  // Rückversetzung (§ 25 Abs. 1bis): je Kante des Geschosses darunter der kleinste Abstand der Attika; eine Längs- oder Breitseite mind. Attikahöhe
  let best=0,bk=-1;const P=vg.gf||[];for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length],u=sub(b,a),Lk=len(u);if(Lk<2)continue;const n=[-u[1]/Lk,u[0]/Lk];const ds=(at.gf||[]).map(q=>Math.abs(dot(sub(q,a),n)));const d=ds.length?Math.min(...ds):0;if(d>best){best=d;bk=k}}
  const h=L[i].h;return{at,vg,lo,vgA,lAt:L[i],lVg:L[i-1],max,ok:at.GF<=max+1e-6,rv:best,rvOk:best>=h-.005,h,kante:bk}}
 // Volumen unter der Dachhaut über z0 (Raster 20 cm über die Geschossfläche aussen)
 function dachVol(P,z0,RG){if(!P||P.length<3)return null;const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),st=.2;let V=0,zMax=z0;for(let x=Math.min(...xs)+st/2;x<Math.max(...xs);x+=st)for(let y=Math.min(...ys)+st/2;y<Math.max(...ys);y+=st){if(!C.inPoly([x,y],P))continue;const z=RG.zAt(x,y);if(z!=null&&z>z0){V+=(z-z0)*st*st;if(z>zMax)zMax=z}}return{V,zMax}}
 function kubCalc(){const s=S(),L=lvs(),RG=C.roofGeo(),out=[];L.forEach((l,i)=>{const g=levelGeo(l.id);let z0=l.z,z1=l.z+l.h,notiz='OK FB bis OK FB';
-  if(i===0){z0=l.z-(+s.bp||0);notiz='UK Bodenplatte bis OK FB'}if(i===L.length-1){if(RG&&RG.typ==='flach'&&RG.zTop!=null){z1=RG.zTop;notiz=(i===0?'UK Bodenplatte':'OK FB')+' bis OK Dach'}else{z1=l.z+l.h;notiz=(i===0?'UK Bodenplatte':'OK FB')+' bis OK Decke'}}
+  if(i===0){z0=l.z-bpT();notiz='UK Bodenplatte bis OK FB'}if(i===L.length-1){if(RG&&RG.typ==='flach'&&RG.zTop!=null){z1=RG.zTop;notiz=(i===0?'UK Bodenplatte':'OK FB')+' bis OK Dach'}else{z1=l.z+l.h;notiz=(i===0?'UK Bodenplatte':'OK FB')+' bis OK Decke'}}
   out.push({l,g,h:z1-z0,z0,z1,V:g.GF*(z1-z0),notiz})});
  if(RG&&RG.typ!=='flach'&&RG.zAt){const top=L[L.length-1],g=levelGeo(top.id),z0=top.z+top.h,d=dachVol(g.gf,z0,RG);if(d&&d.V>.01)out.push({l:{id:'DACH',name:'Dachgeschoss'},g,h:d.V/g.GF,z0,z1:d.zMax,V:d.V,dach:true,notiz:'OK Decke bis Dachhaut, ganze Schräge (SIA 416), h = mittlere Höhe'})}
  return{rows:out,V:out.reduce((a,r)=>a+r.V,0)}}
@@ -113,20 +151,30 @@ function hangCalc(){const k=hangKind(),Z=zone(),G=GEL();if(!k||!G)return{k,lines
 function bgCalc(){const L=lvs().filter(l=>levelKind(l)!=='UG'),RG=C.roofGeo(),pts=[],G=GEL(),g=gel();if(!L.length)return{pts};
  const geo=L.map(l=>levelGeo(l.id)),top=L[L.length-1];
  const zDach=q=>RG?(RG.typ==='flach'&&RG.zTop!=null?RG.zTop:RG.zAt(q[0],q[1])):top.z+top.h;
- const addP=(p,z,art,lu)=>{const f=pts.find(x=>len(sub(x.p,p))<.05);if(f){if(z>f.z){f.z=z;f.art=art;f.lu=lu}return}pts.push({p,z,art,lu})};
+ // Stangen näher als 40 cm sind eine (Plankontrolle 911: Punkt 04 stand 23 cm neben der Fassade): die höhere zählt, Lage aussen
+ const g0=(geo[0].gf||[]).reduce((a,q,_,A)=>add(a,mul(q,1/A.length)),[0,0]);
+ const addP=(p,z,art,lu)=>{const f=pts.find(x=>len(sub(x.p,p))<.40);if(f){if(len(sub(p,g0))>len(sub(f.p,g0))+1e-6)f.p=p;if(z>f.z){f.z=z;f.art=art;f.lu=lu}return}pts.push({p,z,art,lu})};
  (geo[geo.length-1].gf||[]).forEach(q=>addP(q,zDach(q),'Dach'));
  if(RG&&RG.typ==='sattel'&&RG.e){const X=RG.X!==false,e=RG.e;const cm=RG.cm!=null?RG.cm:(X?(e[1]+e[3])/2:(e[0]+e[2])/2);[X?[e[0],cm]:[cm,e[1]],X?[e[2],cm]:[cm,e[3]]].forEach(q=>addP(q,RG.zTop,'First'))}
- for(let i=geo.length-2;i>=0;i--){const up=geo[i+1].gf;(geo[i].gf||[]).forEach(q=>{if(up&&C.inPoly(q,up))return;if(up&&up.some(r=>len(sub(r,q))<.05))return;addP(q,L[i+1].z,'Belag',L[i])})}
+ // Plankontrolle 911 (24.12.2026): Profile auf OK Brüstung statt OK Terrasse, Balkonecken mit Profil, keine Stange knapp neben der Fassade
+ const ter=id=>{try{return(C.huelle&&C.huelle.terr?C.huelle.terr(id):[])[0]||null}catch(e){return null}},randD=(q,P)=>{let m=1e9;for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length],u=sub(b,a),L2=dot(u,u),t=L2?Math.max(0,Math.min(1,dot(sub(q,a),u)/L2)):0;m=Math.min(m,len(sub(q,add(a,mul(u,t)))))}return m};
+ for(let i=geo.length-2;i>=0;i--){const up=geo[i+1].gf,T=ter(L[i+1].id),bru=T&&T.s&&T.s.rand==='bruestung'&&T.zp!=null;
+  (geo[i].gf||[]).forEach(q=>{if(up&&C.inPoly(q,up))return;if(up&&randD(q,up)<.10)return;addP(q,bru?T.zp:L[i+1].z,bru?'Brüstung':'Belag',L[i])})}
+ // Balkon: Teil einer Loggia/eines Balkons ausserhalb des Hausvolumens; Profil an den äusseren Ecken auf OK Brüstung
+ L.forEach((l,i)=>{if((l.z||0)<1||!PCL)return;const gf=geo[i].gf;if(!gf)return;const T=ter(l.id),zB=T&&T.zp!=null?T.zp:l.z+1;
+  for(const r of C.M.rooms.filter(r=>r.lv===l.id&&/loggia|balkon/i.test(r.name||'')&&r.poly&&r.poly.length>2)){let D=[];try{D=robust(()=>PCL.difference([ringPC(r.poly)],[ringPC(gf)]))}catch(e){}
+   for(const pg of D){const R=pg[0].slice(0,-1);if(Math.abs(area(R))<.5)continue;clean(R).forEach(q=>{if(randD(q,gf)<.10)return;addP(q,zB,'Brüstung',l)})}}});
+ for(let ch=true;ch;){ch=false;for(let i=0;i<pts.length&&!ch;i++)for(let j=i+1;j<pts.length;j++){const A=pts[i],B=pts[j];if(len(sub(A.p,B.p))<.40){if(len(sub(B.p,g0))>len(sub(A.p,g0)))A.p=B.p;if(B.z>A.z){A.z=B.z;A.art=B.art;A.lu=B.lu}pts.splice(j,1);ch=true;break}}}
  const c=pts.reduce((a,x)=>add(a,mul(x.p,1/(pts.length||1))),[0,0]),ang=p=>{const a=Math.atan2(p[0]-c[0],p[1]-c[1]);return a<0?a+2*Math.PI:a};pts.sort((a,b)=>ang(a.p)-ang(b.p));
  const k=g.mass&&g.tp&&g.tp[g.mass]&&g.tp[g.mass].length?g.mass:hangKind(),rot=g.rot||0,o=g.o;
  pts.forEach((x,i)=>{x.nr=String(i+1).padStart(2,'0');const t=k&&G?G.hAt(k,x.p):null;x.ter=t!=null?t-g.ref:null;x.hT=x.ter!=null?x.z-x.ter:null;x.abs=x.z+(g.ref||0);
   if(o){const a=rot*Math.PI/180;x.E=o[0]+x.p[0]*Math.cos(a)-x.p[1]*Math.sin(a);x.N=o[1]+x.p[0]*Math.sin(a)+x.p[1]*Math.cos(a)}});
  // Eckpunkte UG (bzw. unterstes Geschoss) für den Geometer/Baugespann in Schweizer Koordinaten (Christian 13.12.2026)
- const all=lvs(),u=all[0],ug=u?levelGeo(u.id):null,ecken=[];if(ug&&ug.gf)ug.gf.forEach((q,i)=>{const e={nr:'U'+(i+1),art:levelKind(u)==='UG'?'UG':'Ecke '+u.name,p:q,z:u.z-(+S().bp||0)};e.abs=e.z+(g.ref||0);if(o){const a=rot*Math.PI/180;e.E=o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a);e.N=o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)}ecken.push(e)});
+ const all=lvs(),u=all[0],ug=u?levelGeo(u.id):null,ecken=[];if(ug&&ug.gf)ug.gf.forEach((q,i)=>{const e={nr:'U'+(i+1),art:levelKind(u)==='UG'?'UG':'Ecke '+u.name,p:q,z:u.z-bpT()};e.abs=e.z+(g.ref||0);if(o){const a=rot*Math.PI/180;e.E=o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a);e.N=o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)}ecken.push(e)});
  // mod:blatt7 – «Belag»/«Dach» heisst, worauf die Stange steht (Christian 21.12.2026: «In Villmergen ist alles eine Wiese»): x.unter
  //   Wiese/Belag/Dach (C.bgUnter, mod/blatt7.js), x.zeigt = welche Höhe sie zeigt, x.lang = Stangenlänge ab Untergrund
  const terr=lv=>(C.M.terrasse||[]).some(t=>t.lv===lv);
- pts.forEach(x=>{x.zeigt=x.art==='First'?'First':x.art==='Dach'?(RG&&RG.typ!=='flach'?'Traufe':'OK Dach'):'OK '+(x.lu&&(terr(x.lu.id)||terr((L[L.indexOf(x.lu)+1]||{}).id))?'Terrasse':'Flachdach')+'';
+ pts.forEach(x=>{x.zeigt=x.art==='First'?'First':x.art==='Brüstung'?'OK Brüstung':x.art==='Dach'?(RG&&RG.typ!=='flach'?'Traufe':'OK Dach'):'OK '+(x.lu&&(terr(x.lu.id)||terr((L[L.indexOf(x.lu)+1]||{}).id))?'Terrasse':'Flachdach')+'';
   if(C.bgUnter)C.bgUnter(x,{S,levelGeo,levelKind});else x.unter='Wiese';x.fussZ=x.unter==='Dach'&&x.dachZ!=null?x.dachZ:x.ter;x.lang=x.fussZ!=null?x.z-x.fussZ:null});
  const hs=pts.map(x=>x.lang).filter(h=>h!=null),menge={n:pts.length,lfm:hs.reduce((a,h)=>a+h,0),max:hs.length?Math.max(...hs):null};
  return{pts,k,ecken,menge}}
@@ -146,7 +194,7 @@ function nwOver(lv){const l=C.lvOf(lv),g=levelGeo(lv),sw=C.lw(.5);let o='';
  if(NWR.art==='az'){const A=azCalc(),r=A.rows.find(x=>x.l.id===lv),col=r&&r.zaehlt?azCol(l):'#cfcfcf';
   if(g.agfP)o+=`<g data-nw="az-fl"><polygon points="${PLs(g.agfP)}" fill="${col}" fill-opacity=".55" stroke="none"/></g>`;
   if(g.agfP)o+=`<polygon points="${PLs(g.agfP)}" fill="none" stroke="${VIOL}" stroke-width="${sw}"/>`;
-  g.abz.forEach(a=>{const c=labelAt(a.poly);o+=`<polygon points="${PLs(a.poly)}" fill="#fff" fill-opacity=".8" stroke="${VIOL}" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"/>`;{const t='nicht angerechnet',xs=PLs(a.poly).split(' ').map(q=>+q.split(',')[0]);if(c&&a.A>2&&Math.max(...xs)-Math.min(...xs)>t.length*fs(1.5)*.55)o+=txt([c[0],c[1]+fs(3.5)],t,1.5,'text-anchor="middle" fill="#555" font-style="italic"')}});/* mod:blatt7 kurz, nur wenn Platz (Raumname bleibt lesbar) */
+  g.abz.filter(a=>a.A>.05).forEach(a=>{const c=labelAt(a.poly);o+=a.rings?`<path d="${a.rings.map(R=>'M'+PLs(R).replace(/ /g,'L')+'Z').join('')}" fill-rule="evenodd" fill="#fff" fill-opacity=".8" stroke="${VIOL}" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"/>`:`<polygon points="${PLs(a.poly)}" fill="#fff" fill-opacity=".8" stroke="${VIOL}" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"/>`;{const t='nicht angerechnet',xs=PLs(a.poly).split(' ').map(q=>+q.split(',')[0]);if(c&&a.A>2&&Math.max(...xs)-Math.min(...xs)>t.length*fs(1.5)*.55)o+=txt([c[0],c[1]+fs(3.5)],t,1.5,'text-anchor="middle" fill="#555" font-style="italic"')}});/* mod:blatt7 kurz, nur wenn Platz (Raumname bleibt lesbar) */
   g.cap.forEach(c=>{o+=txt(C.W2S(c.p),'35',1.8,`fill="${GRUEN}" text-anchor="middle" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="2" data-nw35="1"`)});
   const c=labelAt(g.agfP||g.gf);if(c)o+=cap(c,r&&r.zaehlt?'aGF '+m2(g.agf)+' (Aussenwände bis 35 cm)':'zählt nicht zur Ausnützung');
   return`<g data-nw="az">${o}</g>`}
@@ -222,7 +270,10 @@ function hangBox(i){const H=hangCalc(),x=H.lines[i],g=gel();if(!x)return[0,0,10,
 // Baugespann Grundriss: Umrisse aller Geschosse, Profilpunkte mit Nummer und Art, Massketten aussen
 function bgPlan(){const B=bgCalc(),L=lvs().filter(l=>levelKind(l)!=='UG'),g=gel();let o='';const P=g.parz||[];
  if(P.length>2)o+=`<polygon points="${PLs(P)}" fill="none" stroke="#111" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(3)} ${C.T(1)}"/>`;
- L.forEach((l,i)=>{const G=levelGeo(l.id);if(G.gf)o+=`<polygon points="${PLs(G.gf)}" fill="${i===L.length-1?'#ece9df':'none'}" stroke="#111" stroke-width="${C.lw(i===L.length-1?.5:.25)}"/>`});
+ L.forEach((l,i)=>{const G=levelGeo(l.id);if(G.gf)o+=`<polygon points="${PLs(G.gf)}" fill="${i===L.length-1?'#ece9df':'none'}" stroke="#111" stroke-width="${C.lw(i===L.length-1?.5:.25)}"/>`;
+  // Balkon ausserhalb des Hausvolumens (Plankontrolle 911: fehlte im Baugespann)
+  if(G.gf&&PCL&&(l.z||0)>=1)for(const r of C.M.rooms.filter(r=>r.lv===l.id&&/loggia|balkon/i.test(r.name||'')&&r.poly&&r.poly.length>2)){let D=[];try{D=robust(()=>PCL.difference([ringPC(r.poly)],[ringPC(G.gf)]))}catch(e){}
+   for(const pg of D){const R=pg[0].slice(0,-1);if(Math.abs(area(R))>=.5)o+=`<polygon data-nwbalkon="1" points="${PLs(R)}" fill="none" stroke="#111" stroke-width="${C.lw(.25)}"/>`}}});
  // Beschriftung vom Gebäude weg und ohne Überlappung (Prüfung 911: 04/05 lagen übereinander)
  const cS=C.W2S(B.pts.reduce((a,x)=>add(a,mul(x.p,1/B.pts.length)),[0,0])),boxes=[],hit=b=>boxes.some(c=>b[0]<c[2]&&c[0]<b[2]&&b[1]<c[3]&&c[1]<b[3]);
  B.pts.forEach(x=>{const q=C.W2S(x.p),r=Math.max(2.5,C.T(.8)),l1=x.nr+' '+x.unter,l2=x.zeigt||'',w=Math.max(l1.length*fs(1.8),l2.length*fs(1.5))*.56,h=fs(1.8)+fs(1.8)+fs(.4);
@@ -260,15 +311,26 @@ XV.nw={sc:200,
   if(art==='az'||art==='ga'||art==='kub'){const cur=C.M.cur,ch=C.chains;NWR={art,lv:x};try{C.viewMode='plan';C.M.cur=x;C.chains=false;C.renderPlan();
    // Flächen mit Clip über ±100 m (Terrasse in huelle.js) sprengen sonst die Grösse des Planausschnitts
    sv.querySelectorAll('rect').forEach(r=>{if(+r.getAttribute('width')>=1e4)r.remove()});if(C.nwSauber)C.nwSauber(art,x)/* mod:blatt7 nur Gebäude und Flächen */}finally{NWR=null;C.chains=ch;C.viewMode='nw';if(!inVP)C.M.cur=cur}}
-  else if(art==='kubs'||art==='bga'){const ans=C.M.ans,sa=C.M.secA;NWR={art};try{if(art==='kubs'){C.viewMode='schnitt';C.M.secA=x}else{C.viewMode='ansicht';C.M.ans=x}C.renderPlan();if(C.nwSauber)C.nwSauber(art,x)/* mod:blatt7 */}finally{NWR=null;C.viewMode='nw';if(!inVP){C.M.ans=ans;C.M.secA=sa}}}
+  else if(art==='kubs'||art==='bga'){const ans=C.M.ans,sa=C.M.secA;NWR={art};try{if(art==='kubs'){C.viewMode='schnitt';C.M.secA=x}else{C.viewMode='ansicht';C.M.ans=x}C.renderPlan();if(C.nwSauber)C.nwSauber(art,x)/* mod:blatt7 */;if(art==='bga'||art==='kubs')bgaSauber(sv)/* auch kubischer Schnitt: Eingabefelder «2.80» und Koten weg (Plankontrolle 911, A12) */}finally{NWR=null;C.viewMode='nw';if(!inVP){C.M.ans=ans;C.M.secA=sa}}}
   else{let o=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;o+=art==='azsit'?azSit():art==='hangsit'?hangSit():art==='hang'?hangProf(+x):art==='bg'?bgPlan():'';sv.innerHTML=o}
   if(!inVP){const l=$('#plbl');if(l)l.textContent=title(a)+' · 1:'+C.scale}}};
+// Baugespann-Fassaden nur mit Gebäude, Terrain und Stangen (Plankontrolle 911: Koten, Eingabefelder «2.80» und Fensterkoten überlagerten
+// sich in 1:200, unlesbar). Bleibt: ±0.00 als Bezug; die Höhen der Stangen stehen an der Stange und in der Punktliste.
+function bgaSauber(sv){const meins=e=>!!e.closest('[data-nw],[data-nwlab]'),weg=[];
+ sv.querySelectorAll('[data-ed],[data-d50],[data-kotdy],[data-fahner]').forEach(e=>{if(!meins(e))weg.push(e)});
+ sv.querySelectorAll('text').forEach(t=>{if(meins(t)||/^±0\.00/.test(t.textContent.trim()))return;if(!weg.some(w=>w.contains(t)))weg.push(t)});
+ const bb=e=>{try{const r=e.getBBox();return r}catch(x){return null}},B=weg.map(bb).filter(Boolean);weg.forEach(e=>e.remove());
+ // Kotendreiecke und kurze Hilfslinien bei den entfernten Texten
+ sv.querySelectorAll('polygon,path,line,polyline').forEach(e=>{if(meins(e))return;const r=bb(e);if(!r||r.width>40||r.height>16)return;const cx=r.x+r.width/2,cy=r.y+r.height/2;
+  if(B.some(q=>cx>q.x-36&&cx<q.x+q.width+36&&cy>q.y-14&&cy<q.y+q.height+14))e.remove()})}
 function listViews(){const L=lvs(),o=[['nw:azsit.A','AZ Situation (Parzelle, Zukauf)']];L.forEach(l=>o.push(['nw:az.'+l.id,'AZ Berechnung '+l.name]));const at=atCalc();if(at){o.push(['nw:ga.'+at.lVg.id,'Geschossfläche '+at.lVg.name],['nw:ga.'+at.lAt.id,'Geschossfläche '+at.lAt.name])}
  L.forEach(l=>o.push(['nw:kub.'+l.id,'Geschossfläche (kubisch) '+l.name]));const secs=(C.M.secs||[]).map(s=>s.id);(secs.length?secs:['A']).forEach(s=>o.push(['nw:kubs.'+s,'Kubischer Schnitt '+s]));
  o.push(['nw:hangsit.A','Hangneigung Situation']);hangLines().forEach((x,i)=>o.push(['nw:hang.'+i,'Hangneigung '+(i+1)]));o.push(['nw:bg.A','Baugespann Grundriss']);Object.keys(FASN).forEach(k=>o.push(['nw:bga.'+k,'Baugespann Fassade '+FASN[k]]));return o}
 function openNW(a){CUR=a;VPK=null;setView('nw');requestAnimationFrame(()=>{prepArt(a,false);C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()})}
 
 /* ---------- Planblätter ---------- */
+// Planname im Plankopf (Plankontrolle 911: abgeschnittene Aufzählung der Ansichten statt «Ausnützungsnachweis»)
+const INH={az:'Ausnützungsnachweis',ga:'Nachweis Attikageschoss',kub:'Kubische Berechnung SIA 416',hang:'Nachweis Hangneigung',bg:'Baugespann'};
 const BL={az:{name:'AZ Berechnung',fmt:'A2',nr:'003'},ga:{name:'GF Berechnung',fmt:'A3',nr:'004'},kub:{name:'Kubische Berechnung',fmt:'A1',nr:'005'},hang:{name:'Nachweis Hangneigung',fmt:'A2',nr:'008'},bg:{name:'Baugespann',fmt:'A2',nr:'022'}};
 function vpsFor(k){const L=lvs();if(k==='az')return(gel().parz&&gel().parz.length>2||zukA()?['nw:azsit.A']:[]).concat(L.map(l=>'nw:az.'+l.id));if(k==='ga'){const at=atCalc();return at?['nw:ga.'+at.lVg.id,'nw:ga.'+at.lAt.id]:[]}
  if(k==='kub'){const secs=(C.M.secs||[]).map(s=>s.id);return L.map(l=>'nw:kub.'+l.id).concat((secs.length?secs:['A']).slice(0,2).map(s=>'nw:kubs.'+s))}
@@ -276,7 +338,7 @@ function vpsFor(k){const L=lvs();if(k==='az')return(gel().parz&&gel().parz.lengt
 // Ansichten links in Zeilen, rechts 200 mm frei für Tabellen und Plankopf
 function place(S){const [W,H]=C.shDim(S),right=W-215;let x=28,y=22,rowH=0;for(const vp of S.vps){const r=C.renderVP(vp);if(x+r.w>right&&x>28){x=28;y+=rowH+16;rowH=0}vp.x=Math.round(x+r.w/2);vp.y=Math.round(y+r.h/2);x+=r.w+18;rowH=Math.max(rowH,r.h)}return y+rowH<=H-20&&S.vps.every(vp=>{const r=C.renderVP(vp);return vp.x+r.w/2<=right+5})}
 function makeSheet(k){const sh=C.sheets();let Sx=sh.find(q=>q.nw===k);const b=BL[k],v=vpsFor(k);if(!v.length)return null;
- if(!Sx){const keep=C.M.curSheet;Sx=C.newSheet(b.fmt);Sx.fmt=b.fmt;Sx.hoch=false;Sx.nw=k;Sx.name=b.name;Sx.planart='Baueingabe';if(!sh.some(q=>q!==Sx&&q.nr===b.nr))Sx.nr=b.nr;void keep}
+ if(!Sx){const keep=C.M.curSheet;Sx=C.newSheet(b.fmt);Sx.fmt=b.fmt;Sx.hoch=false;Sx.nw=k;Sx.name=b.name;Sx.planart='Baueingabe';Sx.inhalt=INH[k];if(!sh.some(q=>q!==Sx&&q.nr===b.nr))Sx.nr=b.nr;void keep}
  Sx.vps=v.map((vv,i)=>({id:'V'+Date.now().toString(36)+k+i,v:vv,sc:/^nw:(azsit|hangsit)\./.test(vv)?500:200/* mod:blatt7 Situation 1:500, Geschosse und Schnitte gleich 1:200 */,x:0,y:0}));
  for(const f of ['A3','A2','A1','A0']){Sx.fmt=f;if((C.nwPlace||place)(Sx))break}/* mod:blatt7 festes Raster */return Sx}
 function makeAll(){const made=[];for(const k of Object.keys(BL)){if(k==='hang'&&!hangCalc().lines.length)continue;const s=makeSheet(k);if(s)made.push(s)}C.commit();if(made.length){C.M.curSheet=made[0].id;setView('layout');C.LPV.fit=false;C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()}
@@ -293,11 +355,11 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
   if(S().boni.regen)gr.push(['AZ Bonus 5 %',(A.Z.x.boniTxt||'Regenwassernutzung (Tank ≥ 5000 l)')+' ('+(A.Z.x.boniQ||'BNO')+')']);if(S().boni.minergie)gr.push(['AZ Bonus '+(+S().miProz||10)+' %','MINERGIE-P (BauV § 35)'+(S().boniQ?' · '+S().boniQ:'')]);
   if(A.pa&&A.pa.z)gr.push(['Parzelle',m2(A.pa.base)+' + '+(S().zuk.txt||'Zukauf')+' '+m2(A.pa.z)+' = '+m2(A.pa.A)]);if(A.pa)gr.push(['Grundstücksfläche',m2(A.pa.A)+' × '+(A.az!=null?(A.az*(1+A.bon)).toFixed(3):'–')+' = '+(A.zul!=null?m2(A.zul):'–')]);
   if(A.zul!=null)gr.push([f2(A.zul)+' − '+f2(A.sum),'= '+m2(Math.abs(A.rest))+(A.rest>=0?' Restfläche':' zu viel'),true]);if(A.zmin!=null)gr.push(['Minimum '+m2(A.zmin),A.sum>=A.zmin?'erfüllt':'nicht erfüllt']);
-  gr.push(['Nicht angerechnet',A.ohne.map(k=>KN[k]).join(', ')+' ('+(A.Z.x.azOhneQ||'Annahme')+')']);{const ab={};A.rows.filter(r=>r.zaehlt).forEach(r=>r.g.abz.forEach(x=>{const n=/garage|carport|einstell|parkier/i.test(x.name)?'Garage/Einstellraum':/loggia|balkon|sitzplatz|terrasse/i.test(x.name)?'Loggia/Balkon':/treppe/i.test(x.name)?'Treppe':/technik|heizung|elektro|lüftung/i.test(x.name)?'Technik':/keller|estrich|wasch|trock|reduit/i.test(x.name)?'Keller/Nebenraum':x.name;ab[n]=(ab[n]||0)+x.A}));for(const n in ab)gr.push(['  − '+n,m2(ab[n])+' nicht angerechnet (BauV § 32 Abs. 2)'])}gr.push(['Aussenwand','max. 35 cm angerechnet (BauV § 33)']);o+=lines(gr,2.3)}
+  gr.push(['Nicht angerechnet',A.ohne.map(k=>KN[k]).join(', ')+' ('+(A.Z.x.azOhneQ||'Annahme')+')']);{const ab={};A.rows.filter(r=>r.zaehlt).forEach(r=>r.g.abz.forEach(x=>{const n=/garage|carport|einstell|parkier/i.test(x.name)?'Garage/Einstellraum':/loggia|balkon|sitzplatz|terrasse/i.test(x.name)?'Loggia/Balkon':/treppe/i.test(x.name)?'Treppe':/technik|heizung|elektro|lüftung/i.test(x.name)?'Technik':/keller|estrich|wasch|trock|reduit/i.test(x.name)?'Keller/Nebenraum':x.name;ab[n]=(ab[n]||0)+x.A}));for(const n in ab)if(ab[n]>.05)gr.push(['  − '+n,m2(ab[n])+' nicht angerechnet (BauV § 32 Abs. 2)'])}gr.push(['Aussenwand','max. 35 cm angerechnet (BauV § 33)']);o+=lines(gr,2.3)}
  if(Sh.nw==='ga'){const T=atCalc();if(T){o+=tab(['GF Attika Berechnung',['Nr.','Name','Fläche','Ebene']],[['1','Geschossfläche '+T.lVg.name,m2(T.vg.GF),T.lVg.name]].concat(T.lo?[['1a','Loggias '+T.lVg.name,m2(T.lo),T.lVg.name]]:[]).concat([['2','Geschossfläche '+T.lAt.name,m2(T.at.GF),T.lAt.name]]),[10,60,30,35]);
   o+=lines([['Attika Berechnung',null,true],['Geschossfläche '+T.lVg.name+(T.lo?' inkl. Loggias':''),m2(T.vgA)+' × 0.60 = max. '+m2(T.max)],['Balkone','nur zweiseitig umschlossen: nicht angerechnet'],['Geschossfläche '+T.lAt.name,m2(T.at.GF)+(T.ok?' – erfüllt':' – überschritten'),true],['Rückversetzung',f2(T.rv)+' m'+(T.rvOk?' ≥ ':' < ')+'Attikahöhe '+f2(T.h)+' m (BauV § 25 Abs. 1bis)']],2.3)}}
  if(Sh.nw==='kub'){const K=kubCalc();o+=tab(['Kubische Berechnung',['Name','Ebene','Fläche','Höhe','Volumen']],K.rows.map(r=>['Fläche '+r.l.name,r.l.id,m2(r.g.GF),f2(r.h),m3(r.V)]),[42,22,28,14,30],['Total',String(K.rows.length),'','',m3(K.V)]);
-  o+=lines([['Geschossfläche aussen (SIA 416) × Geschosshöhe',null],['unterstes Geschoss ab UK Bodenplatte ('+f2(S().bp)+' m)',null],['oberstes Geschoss bis OK Dach',null]],2.1)}
+  o+=lines([['Geschossfläche aussen (SIA 416) × Geschosshöhe',null],['unterstes Geschoss ab UK Bodenplatte ('+f2(bpT())+' m unter OK FB)',null],['oberstes Geschoss bis OK Dach',null]],2.1)}
  if(Sh.nw==='hang'){const Hc=hangCalc();o+=tab(['Hangneigung',['Linie','Länge','Δh','Neigung']],Hc.lines.map(x=>['Hangneigung '+(x.i+1),f2(x.L)+' m',f2(Math.abs(x.h1-x.h0))+' m',pct(x.p)]),[40,26,22,24],['Mittel Linien','','',Hc.lin!=null?pct(Hc.lin):'–']);
   if(Hc.geb)o+=lines([['Gebäude: höchster/tiefster Punkt'+(Hc.meth==='geb'?' (massgebend)':''),null,true],['höchster Punkt',f2(Hc.geb.hi.h)+' m ü. M.'],['tiefster Punkt',f2(Hc.geb.lo.h)+' m ü. M.'],['Δh / Abstand',f2(Hc.geb.dh)+' m / '+f2(Hc.geb.d)+' m = '+pct(Hc.geb.p)],['Mittel (massgebende Höhe)',f2(Hc.geb.hm)+' m ü. M.']],2.3);
   const r=[[(Hc.Z.x.hangQ?Hc.Z.g.gemeinde+' '+Hc.Z.x.hangQ:'BauV AG § 17a'),null,true]];if(Hc.R)r.push(['Hang 10–20 %','Gesamthöhe − 0.50 m'],['Hang über 20 %','Gesamthöhe − 1.00 m']);else r.push(['Hang','Neigung des massgebenden Terrains > 10 %']);
@@ -314,7 +376,8 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
 C.HOOKS.pb.push(({li,g,vm})=>g('nw','Nachweise Baugesuch',li('nwall:','+ Nachweispläne erzeugen',false)+li('nwchk:','Baueingabe vollständig?',false)+nwBlaetter().map(k=>li('nwp:'+k,BL[k].nr+' '+BL[k].name,vm==='layout'&&(C.shCur()||{}).nw===k)).join('')+li('nwcsv:','Profilpunkte als CSV',false)));
 function nwBlaetter(){const T=atCalc(),h=hangCalc().lines.length;return Object.keys(BL).filter(k=>(k!=='ga'||T)&&(k!=='hang'||h))}
 // Blatt des Nachweises öffnen; fehlt es, wird es erzeugt (Grundrisse/Fassaden und Berechnung auf einem Blatt)
-function openBlatt(k){let S=C.sheets().find(q=>q.nw===k);if(!S){S=makeSheet(k);C.commit()}if(!S){C.say('Für diesen Nachweis fehlen noch Geschosse oder Wände.');return}C.M.curSheet=S.id;setView('layout');C.LPV.fit=false;C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()}
+if(C.HOOKS.modelSet)C.HOOKS.modelSet.push(()=>{try{for(const S of C.sheets())if(S.nw&&INH[S.nw]&&S.inhalt==null)S.inhalt=INH[S.nw]}catch(e){}});
+function openBlatt(k){let S=C.sheets().find(q=>q.nw===k);if(S&&S.inhalt==null)S.inhalt=INH[k];if(!S){S=makeSheet(k);C.commit()}if(!S){C.say('Für diesen Nachweis fehlen noch Geschosse oder Wände.');return}C.M.curSheet=S.id;setView('layout');C.LPV.fit=false;C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()}
 if(C.RB&&C.RB.keep)C.RB.keep.add('nw');
 C.HOOKS.pbClick.push((k,v)=>{if(k==='nwv'){openNW(v);return true}if(k==='nwp'){openBlatt(v);return true}if(k==='nwall'){makeAll();return true}if(k==='nwchk'){openNW(CUR||'az.'+C.M.cur);setTimeout(()=>{const e=document.querySelector('#props [data-nwbe]');if(e)e.scrollIntoView({block:'center'})},120);return true}if(k==='nwcsv'){csv();return true}return false});
 function csv(){const B=bgCalc(),rows=[['Nr','steht auf','zeigt','E','N','x lokal','y lokal','m ü. M.','Länge ab Untergrund']].concat(B.pts.concat(B.ecken||[]).map(x=>[x.nr,x.unter||'',x.zeigt||x.art,x.E!=null?x.E.toFixed(3):'',x.N!=null?x.N.toFixed(3):'',x.p[0].toFixed(3),x.p[1].toFixed(3),f2(x.abs),x.lang!=null?f2(x.lang):(x.hT!=null?f2(x.hT):'')]));
@@ -326,7 +389,7 @@ function nwPanel(only){const s=S(),A=azCalc(),T=atCalc(),K=kubCalc(),Hc=hangCalc
  P.az=`<h4>Ausnützung</h4>`+C.row('Parzelle [m²]',`<input data-nwf="parz" type="number" step="0.01" value="${esc(s.parz)}" placeholder="${A.pa?f2(A.pa.A):''}">`)+C.row('Zukauf [m²]',`<input data-nwf="zuk.A" type="number" step="0.01" value="${esc(s.zuk.p&&s.zuk.p.length>2?zukA().toFixed(2):s.zuk.A)}" ${s.zuk.p&&s.zuk.p.length>2?'disabled title="aus der gezeichneten Fläche"':''}>`)+C.row('Bezeichnung',`<input data-nwf="zuk.txt" value="${esc(s.zuk.txt)}">`)+`<div class="btns"><button class="ib" data-nwa="zuk">Zukauffläche zeichnen</button>${s.zuk.p?'<button class="ib" data-nwa="zukdel">Fläche löschen</button>':''}</div>`+ck('boni.regen',s.boni.regen,'Bonus '+((A.Z&&A.Z.x&&A.Z.x.boniTxt)||'Regenwasser')+' +5 %')+(s.boniQ?`<p class="sub" data-minergie="bz">${s.boni.minergie?'Bonus MINERGIE-P +'+(s.miProz||10)+' %':'Kein MINERGIE-P-Bonus'} (aus der BAUZENTRO-Vorkalkulation, dort ändern)</p>`:ck('boni.minergie',s.boni.minergie,'Bonus MINERGIE-P +10 %'))+(s.vkFl&&A.pa&&Math.abs(s.vkFl-A.pa.A)>0.5?`<p class="sub" data-vkfl="1" style="color:#b26b00">Vorkalkulation BAUZENTRO: Grundstück ${f2(s.vkFl)} m², hier ${f2(A.pa.A)} m² (${esc(A.pa.q)}). In der Vorkalkulation nachführen.</p>`:'')+
  res(A.status==='erfüllt'?true:A.status==='nicht erfüllt'?false:null,'aGF '+m2(A.sum)+(A.zul!=null?' · zulässig '+m2(A.zul)+' · '+A.status:''));
  P.ga=(T?`<h4>Attika</h4>`+res(T.ok&&T.rvOk,`${m2(T.at.GF)} von max. ${m2(T.max)} (60 %) · Rückversetzung ${f2(T.rv)} m`):'');
- P.kub=`<h4>Kubisch</h4>`+C.row('Bodenplatte [m]',`<input data-nwf="bp" type="number" step="0.01" value="${s.bp}">`)+res(null,'Gebäudevolumen '+m3(K.V));
+ P.kub=`<h4>Kubisch</h4>`+C.row('UK Bodenplatte [m]',`<input data-nwf="bp" type="number" step="0.01" value="${esc(s.bp)}" placeholder="${f2(bpT())}" title="unter OK FB; leer = aus dem Modell (Bodenaufbau + Bodenplatte)">`)+res(null,'Gebäudevolumen '+m3(K.V));
  P.hang=`<h4>Hangneigung</h4>`+C.row('Massgebend',`<select data-nwf="hangM"><option value="geb" ${s.hangM!=='linien'?'selected':''}>höchster/tiefster Punkt Gebäude</option><option value="linien" ${s.hangM==='linien'?'selected':''}>Mittel der Linien</option></select>`)+C.row('Linien',`<input data-nwf="hangN" type="number" min="1" max="8" value="${s.hangN}">`)+res(Hc.mittel==null?null:true,Hc.mittel!=null?(Hc.meth==='geb'?'Gebäude ':'Mittel ')+pct(Hc.mittel)+(Hc.R?' → Gesamthöhe − '+f2(Hc.red)+' m':''):'kein Terrain oder keine Parzelle');
  P.bg=`<h4>Baugespann</h4>`+res(null,B.pts.length+' Profilpunkte · steht auf: '+['Wiese','Belag','Dach'].map(u=>[u,B.pts.filter(x=>x.unter===u).length]).filter(q=>q[1]).map(q=>q[1]+'× '+q[0]).join(', '))+(C.bgUnterHtml&&(only==='bg'||/^bg/.test(CUR))?C.bgUnterHtml(B):'')/* mod:blatt7 */+`<div class="btns"><button class="ib" data-nwa="csv">Profilpunkte CSV</button></div>`;
  P.be=`<h4>Baueingabe vollständig?</h4>`+C.row('Grünfläche [m²]',`<input data-nwf="be.gruen" type="number" step="0.01" value="${esc(s.be.gruen)}" placeholder="${(()=>{try{const G=GEL(),F=G&&G.footHull?G.footHull():[],pa=parzA();return pa&&F.length>2?f2(Math.max(0,pa.A-Math.abs(area(F))-hartFl().A)):''}catch(e){return''}})()}" title="leer = aus dem Modell: Parzelle − Gebäude − Hartflächen">`)+C.row('Spielfläche [m²]',`<input data-nwf="be.spiel" type="number" step="0.01" value="${esc(s.be.spiel)}">`)+C.row('Veloplätze',`<input data-nwf="be.velo" type="number" value="${esc(s.be.velo)}" placeholder="${C.velo3?C.velo3.count().n||'':''}" title="leer = aus dem Modell (Veloabstellplätze)">`)+C.row('Zimmer',`<input data-nwf="be.zimmer" type="number" value="${esc(s.be.zimmer)}" placeholder="${zimmer().n}">`)+C.row('Wohnungen',`<input data-nwf="be.whg" type="number" value="${esc(s.be.whg)}">`)+C.row('davon 1–2 Zi.',`<input data-nwf="be.klein" type="number" value="${esc(s.be.klein)}">`)+ck('be.ews',s.be.ews,'mit Erdwärmesonde')+
@@ -340,7 +403,7 @@ C.HOOKS.sheetProps=C.HOOKS.sheetProps||[];C.HOOKS.sheetProps.push(S=>S&&S.nw&&BL
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#props'))return;const s=S();
  if(t.dataset.nwc){s.be.ok[t.dataset.nwc]=t.checked;C.commit();C.renderProps();return}
  if(t.dataset.nwk){const [a,b]=t.dataset.nwk.split('.');if(b)s[a][b]=t.checked;else s[a]=t.checked;C.commit();C.renderProps();return}
- if(t.dataset.nwf){const k=t.dataset.nwf;if(k.startsWith('zuk.')||k.startsWith('be.')){const [a,b]=k.split('.');s[a][b]=t.value;C.commit();C.renderProps();return}s[k]=k==='parz'||k==='hangM'?t.value:+t.value;if(k==='hangN')s.hangL=null;C.commit();C.renderProps()}});
+ if(t.dataset.nwf){const k=t.dataset.nwf;if(k.startsWith('zuk.')||k.startsWith('be.')){const [a,b]=k.split('.');s[a][b]=t.value;C.commit();C.renderProps();return}if(k==='bp'){s.bp=t.value===''?'':+t.value;s.bpH=t.value!=='';C.commit();C.renderProps();return}s[k]=k==='parz'||k==='hangM'?t.value:+t.value;if(k==='hangN')s.hangL=null;C.commit();C.renderProps()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nwa]');if(!b)return;if(b.dataset.nwa==='all')makeAll();if(b.dataset.nwa==='csv')csv();if(b.dataset.nwa==='zuk'){if(CUR!=='azsit.A'||C.viewMode!=='nw')openNW('azsit.A');ZD=[];C.say('Zukauffläche: Ecken anklicken, Doppelklick oder Enter beendet.');requestAnimationFrame(()=>C.renderPlan())}if(b.dataset.nwa==='zukdel'){S().zuk.p=null;C.commit();C.renderPlan();C.renderProps()}});
 // Prüfung: Ergebnisse der Nachweise in der Liste
 /* ---------- Prüfliste «Baueingabe vollständig?» (Pläne + häufige Nachforderungen der Gemeinde) ---------- */
@@ -397,4 +460,4 @@ C.HOOKS.checks.push(()=>{const out=[];try{const A=azCalc(),T=atCalc(),Hc=hangCal
  if(Hc.mittel!=null&&Hc.R&&Hc.red)out.push(['i',`Hangneigung ${pct(Hc.mittel)}: zulässige Gesamthöhe ${f2(Hc.red)} m tiefer.`,null,Hc.Z.g.gemeinde+' '+Hc.Z.x.hangQ]);
 }catch(e){}return out});
 C.TOOLDEFS.push({name:'nachweisplaene_erzeugen',description:'Erzeugt die Baugesuch-Nachweispläne (AZ, GF Attika, kubische Berechnung, Hangneigung, Baugespann) als Planblätter aus dem Modell.',inputSchema:{type:'object',properties:{}},execute(){const m=makeAll();return C.ok?C.ok(m.length+' Nachweispläne erzeugt'):m.length+' Nachweispläne erzeugt'}});
-C.NW={openBlatt,nwBlaetter,bePruef,zimmer,azCalc,atCalc,kubCalc,hangCalc,bgCalc,levelGeo,levelKind,makeAll,makeSheet,csv,openNW,S};
+C.NW={imNachweis:()=>!!NWR,bpT,openBlatt,nwBlaetter,bePruef,zimmer,azCalc,atCalc,kubCalc,hangCalc,bgCalc,levelGeo,levelKind,makeAll,makeSheet,csv,openNW,S};
