@@ -29,7 +29,7 @@ function falzSvg(W,Hh,fmt){const {xs,ys}=falzPos(W,Hh,fmt);if(!xs.length&&!ys.le
 H.paper.push((S,exp,W,Hh)=>falzSvg(W,Hh,S.fmt));
 
 /* ================= 1. FAAG-Plankopf auch in der Blattansicht ================= */
-const viewKey=()=>{const vm=C.viewMode,M=C.M;return vm==='plan'?'l:'+M.cur:vm==='schnitt'?'s:'+M.secA:vm==='ansicht'?'a:'+M.ans:null};
+const viewKey=()=>{const vm=C.viewMode,M=C.M;return vm==='plan'?'l:'+M.cur:vm==='schnitt'?'s:'+M.secA:vm==='ansicht'?'a:'+M.ans:vm==='sit'?'sit:A'/* Situation gibt auch ein Blatt (Plankontrolle 911, 24.12.2026) */:null};
 H.blattKopf.push(c=>{const P=C.pkGet(),key=c.vm==='plan'?'l:'+C.M.cur:null;let tpl=null;try{tpl=C.pkTpl&&C.pkTpl()}catch(e){}
  const pk=Object.assign(Object.fromEntries(C.PKEL.map(([k])=>[k,true])),tpl&&tpl.pk||{},{legende:false,aend:true});if(!c.nord)pk.nord=false;
  const S={id:'_blatt',nr:String(P.plannr||'').trim()||'–',name:c.title||'',fmt:c.fmt,hoch:false,vorl:'faag',pk,pk3i:1,
@@ -48,7 +48,7 @@ function fmtFuer(w,h){for(const [f,W,Hh] of FM){if(w+40<=W&&h+30<=Hh-90)return{f
 function pbNeu(){const h=$('#pbtree')&&$('#pbtree').onclick;const el=document.createElement('li');el.dataset.pb='p+:';if(h)h({target:el})}
 function planblatt(){if(C.blatt&&C.setBlatt)C.setBlatt(false);
  const v=viewKey();if(!v){pbNeu();return'neu'}
- const sc=C.scale,M=C.M,alt=C.sheets().find(S=>S.vps.some(q=>q.v===v&&+q.sc===+sc));
+ const sc=v.startsWith('sit:')?500:C.scale,M=C.M,alt=C.sheets().find(S=>S.vps.some(q=>q.v===v&&+q.sc===+sc));
  if(alt){M.curSheet=alt.id;C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();
   C.say(C.vpTitle({v})+' 1:'+sc+' liegt schon auf Plan '+alt.nr+' – geöffnet. Ein weiteres leeres Blatt: hier nochmals «Planblatt».');return'offen'}
  const r=C.renderVP({id:'_pbneu',v,sc}),F=fmtFuer(r.w,r.h);

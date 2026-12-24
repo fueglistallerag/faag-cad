@@ -85,3 +85,13 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
 // Liste rechts in der Baugespann-Ansicht
 C.bgUnterHtml=B=>`<div data-bgulist="1">${B.pts.map(x=>C.row(x.nr+' '+(x.zeigt||''),`<select data-bgu="${x.nr}"><option value="">${C.esc(x.unterAuto)} (automatisch)</option>${UNTER.map(u=>`<option value="${u}" ${x.unterHand&&x.unter===u?'selected':''}>${u}</option>`).join('')}</select>`)).join('')}</div>`;
 void XV;
+// Grundriss auf einem Planblatt: Umgebung/Unterlagen weg und nichts mehr als 6 m über das Gebäude hinaus, sonst springt das Format
+// auf A0 und der Grundriss liegt neben dem Papier (Plankontrolle 911, 24.12.2026). Aufruf aus renderVP (index.html).
+C.blattSauber=lv=>{const sv=C.svg;if(!sv)return;sv.querySelectorAll(WEG).forEach(e=>{if(!e.closest('[data-nw]'))e.remove()});rest(sv,lv)};
+// Situation auf einem Planblatt: Ausschnitt Parzelle und Gebäude plus 25 m, statt des ganzen Katasters auf A0 (Plankontrolle 911, 24.12.2026)
+C.blattBox=k=>{if(k!=='sit')return null;const sv=C.svg;if(!sv)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ // gezeichnete Parzelle und Neubau (Lage gedreht wie in der Situation), Rand 25 m
+ for(const el of sv.querySelectorAll('[data-parzgruen],[data-bauparz],[data-neubau]')){let b;try{b=el.getBBox()}catch(e){continue}const m=el.getCTM&&sv.getCTM?sv.getCTM().inverse().multiply(el.getCTM()):null;
+  const pts=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>m?[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]:[x,y]);
+  for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}}
+ if(!(x1>x0))return null;const m=C.T?C.T(25000/(C.scale||500)):0;return[x0-m,y0-m,x1+m,y1+m]};

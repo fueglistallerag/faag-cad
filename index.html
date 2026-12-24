@@ -1931,10 +1931,13 @@ function renderVP(vp){const key=[vp.v,vp.sc,VER,M.pv,M.av,chains,fbs,vp.tv||'',V
   else if(XV[k]){viewMode=k;XV[k].prep(a)}// mod:details
   else{viewMode=k==='s'?'schnitt':'ansicht';if(k==='a')M.ans=a;fitElev()}
   scale=VX.vpSc?VX.vpSc(vp):vp.sc;pv.s=LK*1000/scale;renderPlan();
-  svg.querySelectorAll('.blmask,[data-hit],.grip,.hint,.sheet').forEach(n=>n.remove());const bg=svg.querySelector(':scope > rect');if(bg)bg.remove();
+  svg.querySelectorAll('.blmask,[data-hit],.grip,.hint,.sheet').forEach(n=>n.remove());const bg=svg.querySelector(':scope > rect');if(bg)bg.remove();if(k==='l'&&window.CAD&&CAD.blattSauber)try{CAD.blattSauber(M.cur)}catch(e){console.warn('blattSauber',e)}// mod:blatt7 Grundriss ohne Umgebung, Format nach dem Gebäude
+  
   let bb;try{bb=svg.getBBox()}catch(e){bb=null}if(!bb||!bb.width)bb={x:svg.clientWidth/2-200,y:svg.clientHeight/2-200,width:400,height:400};
+  let BX=null;try{BX=window.CAD&&CAD.blattBox?CAD.blattBox(k,a):null}catch(e){}if(BX){const x0=Math.max(bb.x,BX[0]),y0=Math.max(bb.y,BX[1]),x1=Math.min(bb.x+bb.width,BX[2]),y1=Math.min(bb.y+bb.height,BX[3]);if(x1>x0&&y1>y0)bb={x:x0,y:y0,width:x1-x0,height:y1-y0};else BX=null}// mod:blatt7 Ausschnitt (Situation)
   const Wd=svg.clientWidth,Hd=svg.clientHeight,sx='_'+vp.id;
-  const inner=svg.innerHTML.replace(/ id="([^"]+)"/g,' id="$1'+sx+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+sx+')').replace(/href="#([^"]+)"/g,'href="#$1'+sx+'"').replace(/ data-(id|ed|door|grip)="[^"]*"/g,'');
+  let inner=svg.innerHTML.replace(/ id="([^"]+)"/g,' id="$1'+sx+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+sx+')').replace(/href="#([^"]+)"/g,'href="#$1'+sx+'"').replace(/ data-(id|ed|door|grip)="[^"]*"/g,'');
+  if(BX)inner=`<clipPath id="vpbx${sx}"><rect x="${bb.x}" y="${bb.y}" width="${bb.width}" height="${bb.height}"/></clipPath><g clip-path="url(#vpbx${sx})">${inner}</g>`;
   r={key,inner,cx:Wd/2,cy:Hd/2,x0:(bb.x-Wd/2)/LK,y0:(bb.y-Hd/2)/LK,w:bb.width/LK,h:bb.height/LK}}
  finally{if(VX.vpOut)VX.vpOut();viewMode=st.vm;M.cur=st.cur;M.ans=st.ans;M.secA=st.secA;Object.assign(pv,st.pv);scale=st.scale;blatt=st.blatt;sel=st.sel;hl=st.hl;preview=st.preview}
  VC.set(vp.id,r);return r}
