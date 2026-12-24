@@ -337,7 +337,8 @@ function evGeo(D){const E=D.E,U=q=>dot(sub(q,E.O),E.u);let d0=0;if(!E.cut){const
  if(b0>b1){b0=u0;b1=u1}const P=u=>add(add(E.O,mul(E.u,u)),mul(E.v,d0));return{E,U,P,u0,u1,b0,b1}}
 function prof(kind,Q,a,b){const st=Math.max(.1,(b-a)/240),out=[];for(let u=a;u<=b+1e-6;u+=st)out.push([u,hAt(kind,Q.P(u))-G().ref]);return out}
 const PZ=ps=>ps.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
-function earth(pr){if(pr.length<2)return'';return`<polygon points="${PZ([...pr,...pr.slice().reverse().map(q=>[q[0],q[1]-0.5])])}" fill="#eef1e8" stroke="none"/>`}
+const erdF=()=>C.scale<=50&&C.viewMode==='schnitt'&&C.HATCH.erd?C.fillOf('erd'):'#eef1e8';// mod:werk50 Erdreich im Werkplan braun schraffiert
+function earth(pr){if(pr.length<2)return'';return`<polygon points="${PZ([...pr,...pr.slice().reverse().map(q=>[q[0],q[1]-0.5])])}" fill="${erdF()}" stroke="none"/>`}
 // vor dem Gebäude (nur Schnitt): Erdreich und neues Terrain ausserhalb des Gebäudes
 function elevGround(D){const k=showKind();if(!k)return'';if(!D.E.cut)return'<g data-terr="spaeter"/>';const Q=evGeo(D),a=Q.u0-4,b=Q.u1+4,pr=prof(k,Q,a,b),zb=Math.min(...pr.map(q=>q[1]))-0.8;
  const L=pr.filter(q=>q[0]<=Q.b0+1e-6),R=pr.filter(q=>q[0]>=Q.b1-1e-6);if(L.length)L.push([Q.b0,hAt(k,Q.P(Q.b0))-G().ref]);if(R.length)R.unshift([Q.b1,hAt(k,Q.P(Q.b1))-G().ref]);

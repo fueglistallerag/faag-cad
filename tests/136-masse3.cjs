@@ -55,8 +55,8 @@ try{
  const T=await ev(()=>CAD.huelle.terr('OG').map(t=>t.bx));const tS=T.find(b=>b[1]<0);ok(tS,'Terrasse im Süden erkannt '+JSON.stringify(T));
  // Christian 22.12.2026: Ketten nahe an der Fassade des Geschosses, auch über der Terrasse, ringsum gleicher Abstand
  const lage=()=>ev(()=>{const pm=CAD.pm(1);return CAD.autoDims.L.map(k=>({k:k.key,mm:Math.round(((k.A[0]*k.n[0]+k.A[1]*k.n[1])-k.base)/pm*10)/10}))});
- let G=await lage();const erste=G.filter(k=>/:0$/.test(k.k));ok(erste.length>=3&&erste.every(k=>k.mm===15),'erste Kette überall 15 mm vor der Fassade '+JSON.stringify(G));
- ok(G.filter(k=>/^a:/.test(k.k)&&!/:0$/.test(k.k)).every(k=>k.mm===25||k.mm===35),'10 mm zwischen den Linien');
+ let G=await lage();const erste=G.filter(k=>/:0$/.test(k.k));ok(erste.length>=3&&erste.every(k=>k.mm===21),'1:50: Rohmasse überall 21 mm vor der Fassade, davor auf 15 mm das fertige Licht (mod:werk50) '+JSON.stringify(G));
+ ok(G.filter(k=>/^a:/.test(k.k)&&!/:0$/.test(k.k)).every(k=>k.mm===31||k.mm===41),'10 mm zwischen den Linien');
  // Terrassenstempel weicht den Ketten aus
  await view(5,3,85);await p.waitForTimeout(200);
  const kol=()=>ev(()=>{const T=[...document.querySelectorAll('#svg [data-tx^="tn:"]')].map(t=>t.parentNode.getBoundingClientRect()),Z=[...document.querySelectorAll('#svg [data-autodim] text')].map(t=>t.getBoundingClientRect());return T.filter(a=>Z.some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)).length});
@@ -70,7 +70,7 @@ try{
  /* ---------- 3. Abstände in den Einstellungen (Bürostandard) ---------- */
  await ev(()=>CAD.einstellungen());await p.fill('[data-mabst="massWand"]','20');await p.press('[data-mabst="massWand"]','Tab');await p.fill('[data-mabst="massLinie"]','8');await p.press('[data-mabst="massLinie"]','Tab');
  await p.click('#einstDlg [data-es="zu"]');await p.waitForTimeout(200);G=await lage();
- ok(G.filter(k=>/:0$/.test(k.k)).every(k=>k.mm===20)&&G.some(k=>k.mm===28),'Einstellungen: 20 mm zur Wand, 8 mm zwischen den Linien '+JSON.stringify(G));
+ ok(G.filter(k=>/:0$/.test(k.k)).every(k=>k.mm===26)&&G.some(k=>k.mm===34),'Einstellungen: 20 mm zur Wand, 8 mm zwischen den Linien '+JSON.stringify(G));
  ok(G.find(k=>k.k==='a:s:2').mm===N,'von Hand gezogene Kette behält ihre Lage');
  ok(await ev(()=>{const b=JSON.parse(localStorage.getItem('bzcad-buero'));return b.massWand===20&&b.massLinie===8}),'im Bürostandard gespeichert');
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);ok(await ev(()=>!CAD.M.kettenLage),'Ctrl+Z: Kette wieder an der normalen Lage');

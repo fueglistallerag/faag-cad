@@ -74,7 +74,7 @@ function fgeo(x,I,T){const n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,rt=T.rt,
  if(lg==='innen')f0=I.d[I.core]-si*rt;else if(lg==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
  const hasD=I.ly.some(l=>l[0]==='daemm');return{n,si,f0,f1:f0+si*rt,lap:lg!=='innen'&&hasD?T.ans:0,coreLap:lg!=='innen'&&hasD?.08:0,din:I.d[0],dout:I.d[n],lg}}
 function bruch(c,ang,fs,isS,x,wt,ht,extra,tx){return `<g pointer-events="none" data-ft="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})">`+
- (x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:'')+`<text y="${f1(-fs*.15)}"${tx?` data-tx="o:${x.id}:w"`:''}>${wt}</text><line x1="${f1(-fs*1.3)}" x2="${f1(fs*1.3)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${C.lw(.13)}"/><text y="${f1(fs*1.15)}"${tx?` data-tx="o:${x.id}:h"`:''}>${ht}</text>`+(extra?`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.85)}">${esc(extra)}</text>`:'')+'</g>'}
+ (x.kind==='tuer'&&C.scale<=50?C.werk50.tuerText(x,fs,BR,1):x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:'')+`<text y="${f1(-fs*.15)}"${tx?` data-tx="o:${x.id}:w"`:''}>${wt}</text><line x1="${f1(-fs*1.3)}" x2="${f1(fs*1.3)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${C.lw(.13)}"/><text y="${f1(fs*1.15)}"${tx?` data-tx="o:${x.id}:h"`:''}>${ht}</text>`+(extra?`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.85)}">${esc(extra)}</text>`:'')+'</g>'}
 
 function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fgeo(x,I,T),{si,f0,f1:fi,lap,din,dout}=G,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,col=colOf(x,w,isS),big=C.scale<=50,T_=C.T;
  const P=(pts,fill,wd,at='')=>`<polygon points="${C.PL(pts.map(q=>Q(q[0],q[1])))}" fill="${fill}" stroke="${wd?col:'none'}" stroke-width="${wd||0}" stroke-linejoin="miter"${at}/>`;
@@ -131,7 +131,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  if(big&&fs>=5&&C.fbs&&(C.chains||x.nr)){const lz=C.lvOf(w.lv).z,nr=(C.d50&&C.d50.posNr)?C.d50.posNr(x):(x.nr||''),q=k=>C.W2S(Q(x.t,dout-si*C.pm(k)));
   const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
   e+=`<g pointer-events="none" data-ft="fbs" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">`+tx(4.2,isS?'#0a84ff':BR,(nr?esc(nr)+'  ':'')+esc(T.name),` data-tx="o:${x.id}:nr"`);
-  if(C.chains)e+=tx(6.6,'#111',((x.sill||0)<.05?'OK.F.SW. ':'OK.F.FB. ')+C.kote(lz+(x.sill||0)),` font-size="${f1(fs*.9)}"`)+tx(8.8,'#111','UK.F.ST. '+C.kote(lz+(x.sill||0)+x.h),` font-size="${f1(fs*.9)}"`);e+='</g>'}
+  if(C.chains)C.d50.fkoten(x,lz).forEach((t,i)=>{e+=tx(6.3+i*2.2,'#111',t,` font-size="${f1(fs*.9)}"`)});e+='</g>'}
  // Bruch Breite/Höhe nur ohne Masskette (die Kette zeigt ihn schon), aussen vor der Fassade
  if(fs>=5&&!C.chains){const c=C.W2S(Q(x.t,dout-si*C.pm(big&&C.fbs?11:4.5)));e+=bruch(c,ang,fs,isS,{id:x.id},C.fmD(x.w),C.fmD(x.h),'',true)}
  return `<g data-id="${x.id}" data-ftyp="${esc(T.id)}">${s}${e}</g>`}

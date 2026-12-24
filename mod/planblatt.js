@@ -44,14 +44,14 @@ H.blattKopf.push(c=>{const P=C.pkGet(),key=c.vm==='plan'?'l:'+C.M.cur:null;let t
 /* ================= 1. Ein Knopf «Planblatt» ================= */
 const FM=[['A3',420,297],['A2',594,420],['A1',841,594],['A0',1189,841]];
 // Platz über dem Plankopf (ganze Breite) oder links davon (ganze Höhe); Titel unter der Ansicht 10 mm
-function fmtFuer(w,h){for(const [f,W,Hh] of FM){if(w+40<=W&&h+30<=Hh-90)return{f,W,H:Hh,lage:'oben'};if(w+40<=W-210&&h+30<=Hh-12)return{f,W,H:Hh,lage:'links'}}const [f,W,Hh]=FM[3];return{f,W,H:Hh,lage:'oben'}}
+function fmtFuer(w,h,werk){for(const [f,W,Hh] of FM){if(!werk/* mod:legende Spalte über dem Plankopf bleibt frei */&&w+40<=W&&h+30<=Hh-90)return{f,W,H:Hh,lage:'oben'};if(w+40<=W-210&&h+30<=Hh-12)return{f,W,H:Hh,lage:'links'}}const [f,W,Hh]=FM[3];return{f,W,H:Hh,lage:werk?'links':'oben'}}
 function pbNeu(){const h=$('#pbtree')&&$('#pbtree').onclick;const el=document.createElement('li');el.dataset.pb='p+:';if(h)h({target:el})}
 function planblatt(){if(C.blatt&&C.setBlatt)C.setBlatt(false);
  const v=viewKey();if(!v){pbNeu();return'neu'}
  const sc=v.startsWith('sit:')?500:C.scale,M=C.M,alt=C.sheets().find(S=>S.vps.some(q=>q.v===v&&+q.sc===+sc));
  if(alt){M.curSheet=alt.id;C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();
   C.say(C.vpTitle({v})+' 1:'+sc+' liegt schon auf Plan '+alt.nr+' – geöffnet. Ein weiteres leeres Blatt: hier nochmals «Planblatt».');return'offen'}
- const r=C.renderVP({id:'_pbneu',v,sc}),F=fmtFuer(r.w,r.h);
+ const r=C.renderVP({id:'_pbneu',v,sc}),F=fmtFuer(r.w,r.h,sc<=50&&/^[lsa]:/.test(v));
  const S=C.newSheet(F.f);S.fmt=F.f;S.hoch=false;S.name=C.vpTitle({v});M.curSheet=S.id;
  const at=F.lage==='oben'?[Math.max(20+r.w/2,(20+F.W-10)/2),Math.max(12+r.h/2,(10+F.H-90-10)/2)]:[Math.max(20+r.w/2,(20+F.W-215)/2),Math.max(12+r.h/2,(10+F.H-22)/2)];
  C.vpAdd(v,at);C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();

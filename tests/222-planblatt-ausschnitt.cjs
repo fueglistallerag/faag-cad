@@ -9,6 +9,6 @@ await p.waitForTimeout(800);
 const r=await p.evaluate(()=>{CAD.planblatt();const S=CAD.sheets().find(x=>x.id===CAD.M.curSheet);const vp=S.vps[0],R=CAD.renderVP({id:'_t222',v:vp.v,sc:vp.sc});return {fmt:S.fmt,w:R.w,h:R.h,at:vp.at||[vp.x,vp.y]}});
 console.log(JSON.stringify(r));
 ok(r.fmt!=='A0','Format nach dem Gebäude, nicht A0: '+r.fmt);
-ok(r.w<400&&r.h<300,'Grundriss-Ausdehnung auf dem Blatt '+r.w.toFixed(0)+'×'+r.h.toFixed(0)+' mm (ohne Kataster)');
+ok(r.w<400&&r.h<360/* 1:50 mit Fassadenpfeilen rundum (mod:werk50) */,'Grundriss-Ausdehnung auf dem Blatt '+r.w.toFixed(0)+'×'+r.h.toFixed(0)+' mm (ohne Kataster)');
 await p.screenshot({path:'/tmp/t222.png'});
 if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();

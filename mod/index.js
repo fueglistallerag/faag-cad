@@ -172,4 +172,6 @@ import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Z
 import './lift.js';import './liftschacht.js';// mod:lift Lift mit den Massen der Hersteller (KONE, Schindler, Otis, TK Elevator, AS Aufzüge), Grube und Schachtkopf im Schnitt (Christian 23.12.2026)
 import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)
 import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (Christian 24.12.2026)
+import './werk50.js';import './legende.js';// mod:legende Legende, Standardtexte, Akustik, VORABZUG auf den Werkplänen (Ausführungspläne, Christian 24.12.2026)
+import './detailplan.js';// mod:detailplan Treppenplan 1:20, Deckenpläne 1:100, Küchenplan 1:20 aus dem Modell (Ausführungspläne, Christian 24.12.2026)
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)

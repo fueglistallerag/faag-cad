@@ -26,7 +26,7 @@ ok(g.sol.every(q=>q[1]<=8.2&&!(q[0]>9.5&&q[1]>6.8)),'Dachkörper ohne vorstehend
 // 1. Dach im Grundriss anklicken: knapp ausserhalb der Mitte der schrägen Wand
 const scr=q=>p.evaluate(q=>{const s=CAD.W2S(q),b=CAD.svg.getBoundingClientRect();return[b.left+s[0],b.top+s[1]]},q);
 const klickDach=async()=>{const P=(await geo()).poly,a=P.reduce((x,q)=>q[0]>9&&q[1]>x[1]?q:x,[0,-1e9]),c=P.reduce((x,q)=>q[0]<1&&q[1]>x[1]?q:x,[0,-1e9]);
- const m=[a[0]*.42+c[0]*.58,a[1]*.42+c[1]*.58]/* neben den Masszahlen */,L=Math.hypot(10,1.5),n=[1.5/L,10/L];// knapp nach aussen (Norden)
+ const m=[a[0]*.08+c[0]*.92,a[1]*.08+c[1]*.92]/* neben den Masszahlen und der Absturzkante */,L=Math.hypot(10,1.5),n=[1.5/L,10/L];// knapp nach aussen (Norden)
  const pxm=await p.evaluate(()=>CAD.pv.s);const q=[m[0]+n[0]*4/pxm,m[1]+n[1]*4/pxm];const s=await scr(q);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(500)};
 await klickDach();
 g=await geo();ok(g.sel==='DACH','Dach im Grundriss angeklickt (Kante aussen)');

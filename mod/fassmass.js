@@ -23,13 +23,14 @@ function punkte(D){const all=D.items.filter(i=>i.t==='f'&&i.u1>i.u0&&i.z1>i.z0);
  const vis=F.filter(i=>i.wid&&i.u1-i.u0>.25&&i.z1-i.z0>1&&!F.some(j=>j!==i&&j.d<i.d-.05&&j.u0<=i.u0+.02&&j.u1>=i.u1-.02&&j.z0<=i.z0+.05&&j.z1>=i.z1-.05));
  return{P:Q,fl:vis,all:F,z:Math.min(...F.map(i=>i.z0))}}
 function kette(P,z,fs){const W=C.W2S;let o='';const a=W([P[0],z]),b=W([P[P.length-1],z]);
- o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#111" stroke-width="${lw(.13)}"/>`;
- P.forEach(u=>{const c=W([u,z]),k=T(1.2);o+=`<line x1="${(c[0]-k).toFixed(1)}" y1="${(c[1]+k).toFixed(1)}" x2="${(c[0]+k).toFixed(1)}" y2="${(c[1]-k).toFixed(1)}" stroke="#111" stroke-width="${lw(.35)}"/><line x1="${c[0].toFixed(1)}" y1="${(c[1]-T(1.5)).toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${(c[1]+T(1.5)).toFixed(1)}" stroke="#111" stroke-width="${lw(.13)}"/>`});
+ o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${C.massF()}" stroke-width="${lw(.13)}"/>`;
+ P.forEach(u=>{const c=W([u,z]),k=T(1.2);o+=`<line x1="${(c[0]-k).toFixed(1)}" y1="${(c[1]+k).toFixed(1)}" x2="${(c[0]+k).toFixed(1)}" y2="${(c[1]-k).toFixed(1)}" stroke="${C.massF()}" stroke-width="${lw(.35)}"/><line x1="${c[0].toFixed(1)}" y1="${(c[1]-T(1.5)).toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${(c[1]+T(1.5)).toFixed(1)}" stroke="${C.massF()}" stroke-width="${lw(.13)}"/>`});
  for(let i=0;i+1<P.length;i++){const d=P[i+1]-P[i];if(d<.05)continue;const c=W([(P[i]+P[i+1])/2,z]);const px=Math.abs(W([P[i+1],z])[0]-W([P[i],z])[0]);
-  const t=fm(d);if(px<t.length*fs*.55)continue;o+=`<text x="${c[0].toFixed(1)}" y="${(c[1]-T(.8)).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial,Helvetica,sans-serif'}">${t}</text>`}
+  const t=fm(d);if(px<t.length*fs*.55)continue;o+=`<text x="${c[0].toFixed(1)}" y="${(c[1]-T(.8)).toFixed(1)}" text-anchor="middle" fill="${C.massF()}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial,Helvetica,sans-serif'}">${t}</text>`}
  return o}
 let LETZT=0;
-C.fassmassZ=D=>{if(C.viewMode!=='ansicht')return 0;const R=punkte(D);if(!R)return 0;const dz=T(7)/(C.W2S([0,0])[1]-C.W2S([0,1])[1]||1);return R.z-dz*(R.P.length>2?2.2:1.2)-dz*1.7};
+C.fassmassEnde=D=>{const R=punkte(D);if(!R)return 0;const dz=T(7)/(C.W2S([0,0])[1]-C.W2S([0,1])[1]||1);return R.z-dz*(R.P.length>2?2.2:1.2)};// unterste Kette; darunter die Fensterbreiten (mod:werk50)
+C.fassmassZ=D=>{if(C.viewMode!=='ansicht'||!punkte(D))return 0;const dz=T(7)/(C.W2S([0,0])[1]-C.W2S([0,1])[1]||1),n=C.werk50FassZeilen?C.werk50FassZeilen(D).length:0;return C.fassmassEnde(D)-dz*(1.7+(n?n+.15:0))};
 H.elevDraw.push(D=>{if(C.viewMode!=='ansicht')return'';const R=punkte(D);if(!R)return'';const{P,fl}=R;const fs=Math.max(7,T(2.2));
  const sc=C.scale||100,dz=T(7)/(C.W2S([0,0])[1]-C.W2S([0,1])[1]||1);// 7 mm auf dem Blatt in Meter
  const zg=R.z,z1=zg-dz*1.2,z2=z1-dz;LETZT=P.length>2?z2:z1;let o='<g data-fassmass="1" pointer-events="none">';

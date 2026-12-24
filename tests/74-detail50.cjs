@@ -25,12 +25,13 @@ const br=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="T
 ok(br&&br.t.includes('80')&&br.t.includes('2.00')&&br.line,'Bruchmass 80/2.00 in der Türöffnung');
 ok(br&&br.same,'Bruchmass auf der Aufschlagseite');
 // 3 Fenster: Rahmen mit Anschlag und Glas
-const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"]');if(!g)return null;const lb=g.querySelector('[data-d50="fbs"]');
+const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"]');if(!g)return null;const tb=document.querySelector('#svg [data-d50="fbs"] [data-tx="o:F2:nr"]'),lb=tb&&tb.closest('[data-d50="fbs"]');// kreuzt sie Hilfslinien, hängt masszahl.js sie über die Ketten
+
  return{r:g.querySelectorAll('[data-d50="rahmen"]').length,gl:g.querySelectorAll('[data-d50="glas"]').length,t:lb?[...lb.querySelectorAll('text')].map(t=>({t:t.textContent,f:t.getAttribute('fill')})):[]}});
 ok(fe&&fe.r===2&&fe.gl>=1,'Fenster mit Blendrahmen (2) und Glas');
 // 4 Beschriftung braun mit Nummer, UK und OK zweizeilig
 ok(fe&&fe.t.some(x=>/^\d+\s+Fenster 1 tlg - DrehKipp$/.test(x.t)&&x.f==='#9a5b13'),'Fensterbeschriftung braun mit Nummer: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
-ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.30')&&fe.t.some(x=>x.t==='OK.F.FB. +0.90'),'UK.F.ST. und OK.F.FB. auf zwei Zeilen');
+ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.22')&&fe.t.some(x=>x.t==='UK.R.ST. +2.30')&&fe.t.some(x=>x.t==='OK.R.BR. +0.90'),'Sturz fertig und roh, Brüstung roh je auf eigener Zeile');
 const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-id="F1"] [data-d50="fbs"] text')].map(t=>t.textContent));
 ok(ft.some(t=>/^OK\.F\.SW\. /.test(t))&&ft.some(t=>/Hebeschiebefenster/.test(t)),'Hebeschiebefenster: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));
 // gleiche Fenster gleiche Nummer
@@ -59,7 +60,7 @@ await p.evaluate(()=>{CAD.pv.cx=8;CAD.pv.cy=1.5;CAD.pv.s=150;CAD.renderPlan()});
 // 9 Fassade: Fensterkoten und Nummern braun
 await befehl('fassade süd');await W(400);
 const fa=await p.evaluate(()=>({k:[...document.querySelectorAll('#svg [data-d50="fkote"]')].map(g=>g.textContent),n:[...document.querySelectorAll('#svg [data-d50="fnr"]')].map(t=>t.getAttribute('fill'))}));
-ok(fa.k.length>=4&&fa.k.some(x=>/UK\.F\.ST \+2\.30/.test(x)&&/OK\.F\.FB \+0\.90/.test(x)),'Fassade: UK.F.ST / OK.F.FB je Fenster ('+fa.k.length+')');
+ok(fa.k.length>=4&&fa.k.some(x=>/UK\.F\.ST \+2\.22/.test(x)&&/OK\.R\.BR \+0\.90/.test(x)),'Fassade: Sturz fertig und Brüstung je Fenster ('+fa.k.length+')');
 ok(fa.n.length>=4&&fa.n.every(f=>f==='#9a5b13'),'Fassade: Fensternummern braun');
 await p.screenshot({path:'/tmp/cadtest-d50-fassade.png'});
 // 10 Kein Schalter mehr in der Statusleiste: Werkplan gilt bei 1:50 immer (Christian 18.12.2026)

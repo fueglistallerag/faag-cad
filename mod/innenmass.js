@@ -225,7 +225,7 @@ function istAussen(w){const T=C.WT[w.type];return !!T&&(T.aw||T.layers.some(l=>l
 /* ---------- Zeichnen: nach dem Kern in den Plan gelegt, vor den gesetzten Ketten ---------- */
 let WAHL=null;// gewähltes automatisches Mass: {lv, keys}
 const gewaehlt=(K,lv)=>!!(WAHL&&WAHL.lv===lv&&K.keys.join()===WAHL.keys.join());
-function kSvg(K,i,on){const c=on?'#0a84ff':'#111';let o='';
+function kSvg(K,i,on){const c=on?'#0a84ff':C.massF();let o='';
  if(K.art==='winkel'){const g=C.winkel.geo(K.L[0],K.L[1],K.s,K.rad);if(!g)return'';const pt=[];for(let j=0;j<=16;j++){const t=g.t1+g.dt*j/16;pt.push(C.W2S(add(g.X,[Math.cos(t)*g.rad,Math.sin(t)*g.rad])).map(v=>v.toFixed(1)).join(','))}
   return `<g data-iawinkel="${g.wert.toFixed(1)}">${C.winkel.angSvg(g,K.L.map(L=>({L})),c,null,true)}<polyline data-iahit="${i}" class="grip" points="${pt.join(' ')}" fill="none" stroke="transparent" stroke-width="12" style="cursor:move"/></g>`}
  for(const s of K.seg){let z=C.dimSeg(s.a,s.b,null,null,c,s.t,s.h||'');

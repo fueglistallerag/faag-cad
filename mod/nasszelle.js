@@ -148,6 +148,8 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
  for(const g of X.G){const n=g.n,u=[n[1],-n[0]],Q=(a,b)=>add(best.p,add(mul(u,a),mul(n,b)));o+=po([Q(-k,R*.28),Q(k,R*.28),Q(k,R*.72),Q(0,R),Q(-k,R*.72)],'#fff',.13);const c=W(Q(0,R*.52));o+=`<text x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="middle" dominant-baseline="central" font-size="${f1(C.T(Math.min(2.4,k/m(1)*1.2)))}" font-family="${C.FONT}">${g.k}</text>`}
  return`<g data-nzz="1">${o}</g>`}
 
+// Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
+C.z20={sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,sig:S=>sig(S),pf};
 /* ================= 4. Ansicht ================= */
 // Öffnungen an den Wänden einer Blickrichtung: p0/p1 = Leibungen auf der Wandfläche
 function anKanten(X,g){const o=[];for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||w.ab||x.ab||x.art==='nische')continue;const I=winfo(w);
@@ -304,7 +306,7 @@ document.querySelector('#props').addEventListener('change',e=>{const f=e.target.
 
 /* ================= 9. Blatt ================= */
 const FM=['A2','A1','A0'];
-function anordnen(E,fmt,V){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,th=tabH(E),out=[{k:'T',x:Wb-194,y:PK[1]-th-2,w:TB+6,h:th}];if(out[0].y<Y0)return null;
+function anordnen(E,fmt,V,tH){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,th=tH||tabH(E),out=[{k:'T',x:Wb-194,y:PK[1]-th-2,w:TB+6,h:th}];if(out[0].y<Y0)return null;
  const frei=(x,y,w,h)=>x+w<=XR+.01&&y+h<=YU+.01&&(x+w<=PK[0]||y+h<=PK[1])&&!out.some(o=>x<o.x+o.w+G&&o.x<x+w+G&&y<o.y+o.h+G&&o.y<y+h+G);
  // zuerst in Zeilen wie die Büropläne (Grundriss, A, B / C, D), sonst wo Platz ist
  const T=out.slice();{let x=X0,y=Y0,yn=Y0,ok=true;for(const v of V){if(!frei(x,y,v.w,v.h)){x=X0;y=yn+G;if(!frei(x,y,v.w,v.h)){ok=false;break}}out.push({...v,x,y});x+=v.w+G;yn=Math.max(yn,y+v.h)}if(ok)return out;out.length=0;out.push(...T)}
