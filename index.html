@@ -475,7 +475,7 @@ function syncView(){if(!VS)return;
   for(const [e,js] of prev)if(!cur.has(e)){if(M.av==='Basis'||e.var===M.av){const i=st.indexOf(e);if(i>=0)st.splice(i,1)}else{const o=JSON.parse(js);Object.keys(e).forEach(x=>delete e[x]);Object.assign(e,o);e.hide=(e.hide||[]).concat(M.av)}}
   if(M.av!=='Basis')for(const e of M[k]){if(!prev.has(e)||e.var)continue;const js=prev.get(e);if(JSON.stringify(e)===js)continue;
    const c=JSON.parse(JSON.stringify(e));c.var=M.av;delete c.hide;const o=JSON.parse(js);Object.keys(e).forEach(x=>delete e[x]);Object.assign(e,o);e.hide=(e.hide||[]).concat(M.av);st.push(c)}}}
-function setModel(m){M=m;if(M.roof===undefined)M.roof={...ROOFDEF};if(!M.kamine)M.kamine=[];if(!M.stairs)M.stairs=[];if(M.store&&!M.store.stairs)M.store.stairs=[];buildView()}
+function setModel(m){M=m;if(M.roof===undefined)M.roof={...ROOFDEF};if(!M.kamine)M.kamine=[];if(!M.stairs)M.stairs=[];if(M.store&&!M.store.stairs)M.store.stairs=[];buildView();/* mod:typen Wandtypen des Projekts vor der ersten Rechnung: sonst «Datei nicht lesbar», wo der Browser sie nicht schon kennt */if(window.CAD&&CAD.typen)try{CAD.typen.apply()}catch(e){console.warn('typen',e)}}
 const snap=()=>JSON.stringify(M,function(k,v){return this===M&&KINDS.includes(k)?undefined:v});
 let VER=0;
 function commit(){VER++;for(const f of HOOKS.vorCommit||[])f();// mod:raumfenster vor Speichern (Flügel aus Breite)

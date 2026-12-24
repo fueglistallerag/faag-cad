@@ -7,10 +7,11 @@
 //  • Lücke < 5 cm zwischen Wänden (nicht ganz angeschlossen) gilt als geschlossen.
 //  • Läuft, wenn sich die Wände eines Geschosses ändern (HOOKS.vorCommit, gleicher Rückgängig-Schritt),
 //    und einmal beim Laden, wenn Räume über Wänden/ausserhalb liegen oder Felder leer sind (bereinigen).
+import {pcHolen} from './pc.js';
 const C=window.CAD;const H=C.HOOKS;H.vorCommit=H.vorCommit||[];
 const RAUM0='Raum ?',GAP=.025/* halbe Lücke: < 5 cm schliesst */,AMIN=.3;
-let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */;
-const laden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}return PC})();
+let PC=null;
+const laden=(async()=>{try{PC=await pcHolen()}catch(e){PC=null}return PC})();
 
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
 const area=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};

@@ -9,6 +9,7 @@
 //     Rechtsklick › «Zurück auf automatisch» löscht die eigenen Felder dieses Geschosses.
 //  3. Feld teilen: zwei Punkte der Feldgrenze klicken (Shift = frei, sonst rechtwinklig). Jedes Feld hat seine Stärke.
 //  4. Schnitt: die Decke ist im Bereich eines Felds so dick wie das Feld (OK Rohdecke bleibt, UK wandert).
+import {pcHolen} from './pc.js';
 const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const cm=v=>String(Math.round(v*1000)/10);
@@ -25,7 +26,7 @@ const autoId=lv=>'DFA_'+lv;
 const isDF=id=>typeof id==='string'&&(/^DF\d+$/.test(id)||id.startsWith('DFA_'));
 
 /* ---------- polygon-clipping zur Laufzeit (wie mod/bad3.js), sonst Rechteck um die Wände ---------- */
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;AUTOC.k='';C.M&&ON&&C.renderPlan()}catch(e){PC=null}})();
+let PC=null;(async()=>{try{PC=await pcHolen();AUTOC.k='';C.M&&ON&&C.renderPlan()}catch(e){PC=null}})();
 
 /* ---------- automatisches Feld: Räume + Wände ohne Dämmung ---------- */
 function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)return AUTOC.v;C.joints&&C.joints();const parts=[];

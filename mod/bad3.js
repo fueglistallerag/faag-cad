@@ -12,6 +12,7 @@
 //    (von Hand gezogen); für schräge Gebäudeteile automatisch eine Kette rechtwinklig zur schrägen Wand (Befehl «masskette quer»).
 // 5. Winkelfang ∥/⟂ (mod/fang2.js) auch für Linie/Polylinie (Zeichnen), Decke/Deckenrand und Treppe; Fluchtlinie in Verlängerung
 //    von Wänden als Fang.
+import {pcHolen} from './pc.js';
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
@@ -110,7 +111,7 @@ function notch(poly,v){const h=C.M.walls.find(x=>x.id===v.vw.h);if(!h)return pol
  return poly}
 const pj=p=>JSON.stringify(p);
 // Fläche: Raum minus Vorwand mit polygon-clipping (zur Laufzeit vom CDN), sonst Kante einkerben (notch)
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.difference?m.exports:null}catch(e){PC=null}})();
+let PC=null;(async()=>{try{PC=await pcHolen()}catch(e){PC=null}})();
 function vwQuad(v,back){const I=winfo(v),h=C.M.walls.find(x=>x.id===v.vw.h);const n=h?face(h,v.vw.s).n:I.n,m=add(I.a,mul(I.u,I.L/2)),c=v.vw.d/2;
  // Hinten bis ins Mauerwerk (back), seitlich 2 mm Zugabe
  const a=sub(I.a,mul(I.u,.002)),b=add(I.b,mul(I.u,.002));return[add(a,mul(n,-c-back)),add(b,mul(n,-c-back)),add(b,mul(n,c)),add(a,mul(n,c))]}

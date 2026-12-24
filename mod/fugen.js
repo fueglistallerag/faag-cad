@@ -8,6 +8,7 @@
 // Ansicht «fu:<Geschoss>» (XV.fu): Grundriss gedimmt, darüber der Fugenplan; aufs Planblatt über «Ansicht platzieren».
 // Bedienung im Plan: Fuge ziehen, Rechtsklick (Fuge löschen/hinzufügen, Unterlagsboden, Bodenheizung, automatisch neu einteilen).
 // Abweichungen von Hand: C.M.fugen.rooms[raumId]={sig,cuts} – gelten, solange Raum und Aussparungen gleich bleiben.
+import {pcHolen} from './pc.js';
 const C=window.CAD,H=C.HOOKS,XV=H.views;
 const esc=s=>C.esc(String(s==null?'':s)),$=s=>document.querySelector(s);
 const setView=v=>(C.setView||window.__cad.setView)(v);
@@ -149,8 +150,8 @@ const CACHE=new Map();
 // mod:pruef7 Feldflächen genau (Christian 21.12.2026 «Zickzack … die Fehler sind ein Witz»): polygon-clipping wie mod/raum5.js.
 // Jedes Feld = eine Fläche (Zellen vereinigt und mit dem Raum geschnitten), nie Treppchen. Ist der Raum selbst noch ein
 // Zellraster-Umriss (alte Räume, Zickzack an schrägen Wänden), gilt für den Unterlagsboden die genaue Fläche zwischen den Wänden.
-let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */;
-const pcLaden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}
+let PC=null;
+const pcLaden=(async()=>{try{PC=await pcHolen()}catch(e){PC=null}
  CACHE.clear();EXC.clear();if(PC&&C.viewMode==='fu'){try{C.renderPlan();C.renderProps()}catch(e){}}return PC})();
 const ring=P=>{const Q=P.map(q=>[Math.round(q[0]*1e6)/1e6,Math.round(q[1]*1e6)/1e6]);return Q.concat([Q[0]])};
 const mpA=mp=>{let t=0;for(const pg of mp){t+=Math.abs(area(pg[0].slice(0,-1)));for(const h of pg.slice(1))t-=Math.abs(area(h.slice(0,-1)))}return t};

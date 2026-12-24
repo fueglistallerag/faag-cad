@@ -6,6 +6,7 @@
 // Formdaten je Modell samt Quellen: autoformen.js
 //
 // Lokal wie alle Symbole: x quer (0…B), y längs (0 = Heck, L = Front), z ab Standfläche.
+import {pcHolen} from './pc.js';
 import {MOD} from './autoformen.js';
 const C=window.CAD,H=C.HOOKS,THREE=C.THREE,Z=C.SYMB,SYM=Z&&Z.SYM||{};
 const f2=v=>(+v+1e-9).toFixed(2),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -113,8 +114,8 @@ function stand(e){const F=form(e.s),lv=C.M.levels.find(l=>l.id===e.lv),z0=lv?lv.
 const autos=()=>(C.M.symb||[]).filter(e=>e&&e.p&&MOD[e.s]&&!e.weg);
 
 /* ================= Ansicht und Schnitt ================= */
-let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href;
-(async()=>{try{const t=await(await fetch(PCU)).text(),m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;if(PC&&autos().length&&/^(ansicht|schnitt)$/.test(C.viewMode))C.renderPlan()}catch(e){PC=null}})();
+let PC=null;
+(async()=>{try{PC=await pcHolen();if(PC&&autos().length&&/^(ansicht|schnitt)$/.test(C.viewMode))C.renderPlan()}catch(e){PC=null}})();
 const r4=v=>Math.round(v*1e4)/1e4;
 function umriss(F,P){const huelle=q=>C.hull2(q),R=F.Y.map(y=>{const r=F.ring(y);return r.map(([x,z])=>P(x,y,z)).concat(r.map(([x,z])=>P(-x,y,z)))}),T=[];
  for(let i=0;i<R.length-1;i++)T.push(huelle(R[i].concat(R[i+1])));

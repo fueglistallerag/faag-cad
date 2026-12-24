@@ -1,9 +1,8 @@
 // mod:innenmass – Innenvermassung (Christian 22.12.2026: «Vermassung im Innenbereich … noch nicht optimal oder gar nicht vorhanden»,
 // «Oder du setzt ein Mass, wenn es nicht 90 Grad ist»). Vorbild: Werkpläne des Büros 802, 597, 617.
 //  · Automatisch, bei jedem Zeichnen aus dem Modell gerechnet (nichts wird gespeichert, darum immer aktuell):
-//    bis 1:50   Ketten durch die Räume mit Lichtmassen und Wandstärken, je Innenwand die Türkette (Breite oben, Höhe unten)
-//    1:100      nur die Lichtmasse der Räume · kleiner als 1:100: keine Innenmasse
-//    schräg     Ketten laufen mit der Wand; Kanten, die keine rechtwinklige Kette misst, bekommen ihr eigenes Mass
+//    je Wand    eine Masslinie parallel zur Wand auf die Eckpunkte beider Wandseiten, durchlaufend über mehrere Räume (Christian 24.12.2026)
+//    bis 1:50   dazu die Türen (Breite oben, Höhe unten), Dicken der Querwände, am Ende die Fassade · 1:100 nur die Längen · kleiner: keine
 //    Winkel     nur wenn nicht 90°, je Richtungspaar und Geschoss einmal
 //  · Kein Mass doppelt: was schon eine gesetzte Kette (M.dims) oder ein Winkelmass (M.angs) zeigt, fällt weg.
 //  · Anpassen: Masslinie anklicken (blau), ziehen = wird zu einer bleibenden Kette am neuen Ort, Entf = bleibt weg (M.innenAus).
@@ -11,7 +10,7 @@
 const C=window.CAD,H=C.HOOKS,NS='http://www.w3.org/2000/svg';
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const DEG=Math.PI/180,SENK=.002,WANDMAX=.65;// SENK: Toleranz rechtwinklig (0.1°), WANDMAX: dickste Wand zwischen zwei Räumen einer Kette
+const DEG=Math.PI/180,SENK=.002,WINKEL=.005,WANDMAX=.65;// SENK: Toleranz parallel (0.1°), WINKEL: ab 0.3° neben 90° wird der Winkel angeschrieben, WANDMAX: dickste Wand zwischen zwei Räumen einer Kette
 const mod=(a,m)=>((a%m)+m)%m;
 const infOf=w=>C.infC.get(w.id)||C.info(w);
 
@@ -33,15 +32,19 @@ function raeume(lv){const W=C.M.walls.filter(w=>w.lv===lv&&!w.ab),out=[];
   out.push({r,P,E,A:Math.abs(C.polyArea(r.poly))})}
  return out}
 const kw=e=>e.w?e.w.id:'e'+e.i;
-// Lichtmasse eines Raums in Richtung u: überall dort, wo beide Kanten rechtwinklig dazu stehen
-function lichte(R,u){const n=[-u[1],u[0]],V=[...new Set(R.P.map(p=>Math.round(dot(p,n)*1000)/1000))].sort((a,b)=>a-b),S=[];
- for(let k=0;k+1<V.length;k++){const v0=V[k],v1=V[k+1];if(v1-v0<.01)continue;const c=(v0+v1)/2,X=[];
-  for(const e of R.E){const a=dot(e.a,n)-c,b=dot(e.b,n)-c;if((a<0)===(b<0))continue;X.push({t:dot(e.a,u)+(dot(e.b,u)-dot(e.a,u))*a/(a-b),e})}
-  X.sort((a,b)=>a.t-b.t);
-  for(let j=0;j+1<X.length;j+=2){const A=X[j],B=X[j+1];if(A.e.bg||B.e.bg||Math.abs(dot(A.e.u,u))>SENK||Math.abs(dot(B.e.u,u))>SENK||B.t-A.t<.3)continue;
-   const z=S.find(s=>Math.abs(s.t0-A.t)<.003&&Math.abs(s.t1-B.t)<.003&&Math.abs(s.v1-v0)<.002);
-   if(z)z.v1=v1;else S.push({t0:A.t,t1:B.t,v0,v1,R,key:'s:'+R.r.id+':'+[kw(A.e),kw(B.e)].sort().join(':')})}}
- return S.filter(s=>s.v1-s.v0>.3)}
+// Wandfluchten: Wände auf derselben Linie (Stoss oder Querwand dazwischen) mit den anliegenden Raumkanten.
+// s = Seite (+1: Raum liegt in Richtung n), v = Lage der Kante quer zur Flucht, va/vb = Länge der rechtwinkligen Querwand an der Ecke, tief = Raumtiefe vor der Wand
+function fluchten(W,RR){const FL=[],von=new Map();FL.von=von;const G=W.filter(w=>!w.bg).map(w=>({w,I:infOf(w)})).sort((a,b)=>b.I.L-a.I.L);
+ for(const x of G){const {I}=x;let f=null;for(let ch=FL,i=0;i<ch.length&&!f;i++){const F=ch[i];if(Math.abs(cr(F.u,I.u))>SENK)continue;const t=[dot(I.a,F.u),dot(add(I.a,mul(I.u,I.L)),F.u)],lo=Math.min(...t),hi=Math.max(...t);if(Math.abs(dot(I.a,F.n)-F.v)<Math.min(I.T,F.T)*.5&&lo<F.hi+WANDMAX&&hi>F.lo-WANDMAX)f=F}
+  if(f){f.W.push(x.w);const t=[dot(I.a,f.u),dot(add(I.a,mul(I.u,I.L)),f.u)];f.lo=Math.min(f.lo,...t);f.hi=Math.max(f.hi,...t)}
+  else{let u=I.u;if(u[0]<-1e-6||Math.abs(u[0])<=1e-6&&u[1]<0)u=mul(u,-1);const n=[-u[1],u[0]],t=[dot(I.a,u),dot(add(I.a,mul(I.u,I.L)),u)];f={u,n,v:dot(I.a,n),T:I.T,lo:Math.min(...t),hi:Math.max(...t),W:[x.w],E:[]};FL.push(f)}
+  von.set(x.w,f)}
+ for(const R of RR)for(const e of R.E){if(!e.w||e.bg||e.L<.02||!von.has(e.w))continue;const F=von.get(e.w),N=R.E.length,s=dot(e.n,F.n)>0?1:-1,a=dot(e.a,F.u),b=dot(e.b,F.u),q=(x,r)=>Math.abs(dot(x.u,e.u))<.01&&dot(x.u,e.n)*r>0?x.L:0;
+  const m=mul(add(e.a,e.b),.5);let tief=9;for(const x of R.E){if(x===e)continue;const d=cr(e.n,x.u);if(Math.abs(d)<1e-6)continue;const w=sub(x.a,m),k=cr(w,x.u)/d,j=cr(w,e.n)/d;if(k>.05&&j>=0&&j<=x.L)tief=Math.min(tief,k)}
+  F.E.push({e,R,s,v:dot(e.a,F.n),t0:Math.min(a,b),t1:Math.max(a,b),va:q(R.E[(e.i+N-1)%N],-1),vb:q(R.E[(e.i+1)%N],1),tief})}
+ // Fassade: nur auf einer Seite Räume
+ for(const F of FL)F.aussen=F.E.length>0&&new Set(F.E.map(x=>x.s)).size===1&&F.W.some(istAussen);
+ return FL}
 
 /* ---------- Schrift und Hindernisse (in Metern) ---------- */
 const FS=()=>C.pm(2.2),breite=t=>String(t).replace(/<[^>]*>/g,'').length*FS()*.56;
@@ -85,59 +88,62 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
  const eng=pm(5.5);// zwei gleichlaufende Masslinien nie dicht aufeinander
  const kostenLinie=l=>{let k=0;for(const m of linien)if(Math.abs(cr(m.u,l.u))<SENK&&Math.abs(cr(l.u,sub(m.c,l.c)))<eng&&Math.abs(dot(l.u,sub(m.c,l.c)))<m.a+l.a-.05)k+=6;for(const t of texte)if(treffen(t,l))k+=1.2;for(const h of HI)if(treffen(h,l))k+=h.oid&&inKette.has(h.oid)?0:{stempel:7,bruch:4,schnitt:0,text:1.5}[h.art]??.8;return k};
  const manuell=C.M.dims.filter(d=>d.lv===lv).map(d=>({d,G:C.chainGeo(d)}));
- const handSeg=(u,t0,t1,v0,v1)=>manuell.some(({G})=>{if(Math.abs(cr(G.u,u))>SENK)return false;const s=dot(G.u,u)>0?1:-1,ts=G.ts.map(t=>t*s),v=dot(G.on(0),[-u[1],u[0]]);
-  return v>v0-.3&&v<v1+.3&&ts.some((t,i)=>i&&Math.abs(Math.min(t,ts[i-1])-t0)<.004&&Math.abs(Math.max(t,ts[i-1])-t1)<.004)});
 
- /* 1. Türketten: je Innenwand mit Öffnungen, entlang der Raumkante (nur bis 1:50) */
+ /* 1. Je Wand eine Masslinie, parallel zur Wand (Christian 24.12.2026: «ich muss pro Wand eine Masslinie haben und diese soll die Eckpunkte
+       vermassen»). Eine Wandflucht = alle Wände auf derselben Linie, auch über einen Stoss hinweg. Masspunkte: die Raumecken beider Wandseiten
+       (so stehen auch die Dicken der anstossenden Wände in der Kette) und bis 1:50 die Öffnungen der Innenwände. */
  const FAM=[];const fam=u=>{const a=mod(Math.atan2(u[1],u[0]),Math.PI/2);let f=FAM.find(x=>{const d=Math.abs(x.a-a);return Math.min(d,Math.PI/2-d)<.0018});if(!f){f={a,L:0};FAM.push(f)}return f};
  for(const R of RR)for(const e of R.E)if(!e.bg)fam(e.u).L+=e.L;
- if(gross)for(const w of W){const I=infOf(w);if(w.bg||istAussen(w))continue;const O=C.opsOf(w).filter(o=>!o.ab&&!aus.has('o:'+o.id));if(!O.length)continue;
-  const offen=new Set(O);// jede Öffnung einmal; zuerst die Kante mit den meisten Öffnungen ohne Türflügel
-  while(offen.size){let best=null;
-   for(const R of RR)for(const e of R.E){if(e.w!==w||e.bg)continue;const s0=dot(sub(e.a,I.a),I.u),s1=dot(sub(e.b,I.a),I.u),lo=Math.min(s0,s1),hi=Math.max(s0,s1);
-    const D=[...offen].filter(o=>o.t-o.w/2>lo-.01&&o.t+o.w/2<hi+.01);if(!D.length)continue;const vz=dot(e.n,I.n)>0?1:-1;
-    const flgl=D.filter(o=>o.kind==='tuer'&&(o.swing==='out'?-1:1)===vz).length;const alle=C.opsOf(w).filter(o=>!o.ab&&o.t-o.w/2>lo-.01&&o.t+o.w/2<hi+.01).sort((a,b)=>a.t-b.t);
-    for(const mm of [6,8,10,13,16,19]){const dd=pm(mm*C.massAbst().wand/15)/* Bürostandard: innen im Verhältnis näher als aussen */,v=(dist2=>add(dist2,mul(e.n,dd)));const P=s=>v(add(e.a,mul(I.u,s-s0)));
-     let k=(mm-6)*.12+flgl*1.6-D.length*3;const ts=[lo,...alle.flatMap(o=>[o.t-o.w/2,o.t+o.w/2]),hi];k+=kostenLinie(linie(P(lo),P(hi)));
-     for(let i=0;i+1<ts.length;i++)if(ts[i+1]-ts[i]>.004)k+=kostenText(box(add(P((ts[i]+ts[i+1])/2),mul(oben(I.u),fs*.7)),I.u,Math.min(breite(C.fmD(ts[i+1]-ts[i])),ts[i+1]-ts[i])/2,fs/2));
-     for(const o of alle)k+=kostenText(box(add(P(o.t),mul(oben(I.u),-fs*.7)),I.u,breite(C.fmD(o.h))/2,fs/2));// Höhe unter der Linie
-     if(!best||k<best.k)best={k,e,R,ts,P,D,alle,lo,hi}}}
-   if(!best)break;for(const o of best.D){offen.delete(o);inKette.add(o.id)}
-   const seg=[];for(let i=0;i+1<best.ts.length;i++){if(best.ts[i+1]-best.ts[i]<.004)continue;const o=best.alle.find(o=>Math.abs(o.t-o.w/2-best.ts[i])<1e-6&&Math.abs(o.t+o.w/2-best.ts[i+1])<1e-6);seg.push({a:best.P(best.ts[i]),b:best.P(best.ts[i+1]),o,art:o?'oeff':'wand'})}
-   setzen({art:'kette',keys:best.D.map(o=>'o:'+o.id),u:I.u,seg,tuer:true,pts:best.ts.map(s=>add(best.e.a,mul(I.u,s-(best.e.a?dot(sub(best.e.a,I.a),I.u):0))))})}}
+ const vorwand=F=>!!F&&F.W.every(istVorwand);// Vorwand oder Installationsstummel: kein Eckpunkt der Wand, keine eigene Masslinie
+ const FL=fluchten(W,RR),KK=[];
+ for(const F of FL){if(vorwand(F))continue;const weg=F.W.some(w=>aus.has('m:'+w.id));const {u,n}=F,P=[];
+  const punkt=(p,x)=>{const t=dot(p,u),z=P.find(q=>Math.abs(q.t-t)<.004);if(z){if(x.o)z.o=x.o;else{z.quer.add(x.quer);z.s.add(x.s)}return}P.push({t,p,s:new Set([x.s]),quer:new Set(x.quer!==undefined?[x.quer]:[]),o:x.o})};
+  for(const {e,R,s} of F.E){const N=R.E.length,v=R.E[(e.i+N-1)%N],x=R.E[(e.i+1)%N];const ecke=(p,y)=>{const f=y.w?FL.von.get(y.w):null;if(!vorwand(f))punkt(p,{s,quer:f})};ecke(e.a,v);ecke(e.b,x)}
+  if(P.length<2)continue;
+  const O=[],gerade=Math.min(Math.abs(u[0]),Math.abs(u[1]))<.001;if(gross)for(const w of F.W){if(gerade&&istAussen(w))continue;// gedämmte Wand an der Loggia: ihre Öffnungen stehen schon in der Aussenkette
+   const I=infOf(w);for(const o of C.opsOf(w)){if(o.ab||aus.has('o:'+o.id))continue;const m=dot(C.pt(I,o.t,0),u);
+    if(![1,-1].every(s=>F.E.some(x=>x.s===s&&x.t0<m&&x.t1>m)))continue;// Öffnung in der Fassade: steht in der Aussenkette
+    const h=[o.t-o.w/2,o.t+o.w/2].map(s=>C.pt(I,s,0));O.push({o,w,t0:Math.min(...h.map(q=>dot(q,u))),t1:Math.max(...h.map(q=>dot(q,u))),fl:o.kind==='tuer'?(o.swing==='out'?-1:1)*Math.sign(dot(I.n,n)):0});h.forEach(q=>punkt(q,{o}))}}
+  P.sort((a,b)=>a.t-b.t);const l=P[P.length-1].t-P[0].t;if(l<.6&&!O.length)continue;if(!gross&&l<1)continue;
+  KK.push({F,P,O,l,weg,ecken:P.filter(p=>p.quer.size)})}
+ // schiefe Querwand: ihre Ecken auf beiden Wandseiten sind um den Verschnitt versetzt (3 cm). Es zählt nur die Ecke auf der Seite der Masslinie.
+ const seite=(K,s)=>K.P.filter(p=>p.o||p.s.has(s)||!K.P.some(q=>q!==p&&!q.o&&q.s.has(s)&&[...p.quer].some(x=>x&&q.quer.has(x)&&Math.abs(q.t-p.t)<K.F.T*Math.abs(dot(x.u,K.F.u)/(cr(x.u,K.F.u)||1))+.01)));
+ // Kein Mass doppelt: Stehen alle Ecken einer Wand schon in einer parallelen Kette, von denselben Querwänden, braucht sie keine eigene.
+ KK.sort((a,b)=>b.O.length*2+b.P.length-a.O.length*2-a.P.length||b.l-a.l);
+ const gilt=[];for(const K of KK){const {u,n}=K.F;
+  if(gross&&!K.O.length&&gilt.some(G=>Math.abs(cr(G.F.u,u))<SENK&&K.P.every(p=>G.P.some(q=>Math.abs(q.t-p.t)<.006&&[...p.quer].some(x=>q.quer.has(x))))))continue;
+  if(K.weg){gilt.push(K);continue}// gelöscht oder von Hand gesetzt: springt nicht auf die Wand gegenüber
+  const v=dot(K.F.E[0].e.a,n);if(manuell.some(({G})=>{if(Math.abs(cr(G.u,u))>SENK||Math.abs(dot(G.on(0),n)-v)>1.2)return false;const s=dot(G.u,u)>0?1:-1;return K.P.every(p=>G.ts.some(t=>Math.abs(t*s-p.t)<.004))}))continue;
+  gilt.push(K)}
+ for(const {G} of manuell){if(G.ts.length<2)continue;linien.push(linie(G.on(G.ts[0]),G.on(G.ts[G.ts.length-1])));for(let i=1;i<G.ts.length;i++)texte.push(box(add(mul(add(G.on(G.ts[i-1]),G.on(G.ts[i])),.5),mul(oben(G.u),fs*.7)),G.u,breite(C.fmD(G.ts[i]-G.ts[i-1]))/2,fs/2))}
+ // Lage: 6 bis 24 mm neben der Wand auf der Seite, wo Linie und Zahlen am wenigsten verdecken; gern auf einer Linie mit der Kette im Nachbarraum
+ const fertigK=[],schon=[];if(!gross)for(const K of gilt)if(K.weg)for(let i=1;i<K.P.length;i++)schon.push({u:K.F.u,a:K.P[i-1].t,b:K.P[i].t});
+ for(const K of gilt){if(K.weg)continue;const {F,O}=K,{u,n}=F;let best=null;
+  for(const s of [1,-1]){const P=seite(K,s),A=P[0],B=P[P.length-1];const S=F.E.filter(x=>x.s===s);if(!S.length)continue;const fehlt=Math.max(0,K.l-S.reduce((a,x)=>a+x.t1-x.t0,0)-.7);
+   const v0=s*Math.max(...S.map(x=>s*x.v)),tief=Math.min(...S.map(x=>x.tief));const VV=[6,8,10,13,16,20,24].map(mm=>v0+s*Math.min(pm(mm*C.massAbst().wand/15),tief*(gross?.8:.55)));
+   for(const z of fertigK)if(Math.abs(cr(z.u,u))<SENK&&(z.v-v0)*s>pm(5)&&(z.v-v0)*s<Math.min(pm(30),tief*.9)&&(Math.abs(z.t1-A.t)<WANDMAX||Math.abs(z.t0-B.t)<WANDMAX))VV.push(z.v);
+   for(const v of new Set(VV)){const Q=t=>add(mul(u,t),mul(n,v));let k=Math.abs(v-v0)/pm(1)*.1+fehlt*3+kostenLinie(linie(Q(A.t),Q(B.t)));
+    if(fertigK.some(z=>z.v===v&&Math.abs(cr(z.u,u))<SENK))k-=2;
+    for(const z of fertigK)if(Math.abs(cr(z.u,u))<SENK&&z.t0<B.t-.1&&z.t1>A.t+.1&&((z.v-v0)*(z.v-v)<0||(v-z.v0)*(v-z.v)<0))k+=8;// jede Masslinie näher bei ihrer Wand als die der Wand gegenüber
+    for(const o of O){if(o.fl===s)k+=1.2;if(o.o.h)k+=kostenText(box(add(Q((o.t0+o.t1)/2),mul(oben(u),-fs*.7)),u,breite(C.fmD(o.o.h))/2,fs/2))}
+    for(let i=1;i<P.length;i++){const l=P[i].t-P[i-1].t,b=breite(C.fmD(l));if(gross||b<l)k+=kostenText(box(add(Q((P[i].t+P[i-1].t)/2),mul(oben(u),fs*.7)),u,Math.min(b,Math.max(l,fs))/2,fs/2))}
+    if(!best||k<best.k)best={k,v,s,Q,v0,P}}}
+  if(!best)continue;const {Q,v,s,v0,P}=best,A=P[0],B=P[P.length-1];for(const o of O)inKette.add(o.o.id);
+  const T=P.map(p=>({t:p.t,p:p.p})),seg=[],quer=(p,d)=>[...p.quer].find(x=>x&&x.aussen);
+  // endet die Wand rechtwinklig an der Fassade, läuft die Kette bis zu deren Aussenseite (wie im Werkplan)
+  if(gross)for(const [p,d] of [[A,-1],[B,1]]){const f=quer(p);if(!f||Math.abs(dot(f.u,u))>.01)continue;const w=f.W.find(w=>{const I=infOf(w),s=dot(sub(p.p,I.a),I.u);return s>-.6&&s<I.L+.6});if(!w)continue;const I=infOf(w),m=dot(I.a,u),t=m+d*I.T/2+dot(I.u,u)*dot(sub(p.p,I.a),I.u);if((t-p.t)*d>.02&&(t-p.t)*d<WANDMAX+.1)d<0?T.unshift({t,p:add(p.p,mul(u,t-p.t)),rand:1}):T.push({t,p:add(p.p,mul(u,t-p.t)),rand:1})}
+  const raum=(a,b)=>F.E.some(x=>x.t0<(a+b)/2&&x.t1>(a+b)/2&&x.s===s);
+  for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],l=b.t-a.t,o=O.find(o=>Math.abs(o.t0-a.t)<.004&&Math.abs(o.t1-b.t)<.004),z={a:Q(a.t),b:Q(b.t),o:o&&o.o,art:o?'oeff':raum(a.t,b.t)&&!a.rand&&!b.rand?'raum':'dicke'};if(!gross&&(breite(C.fmD(l))>l||schon.some(x=>Math.abs(cr(x.u,u))<SENK&&Math.abs(x.a-a.t)<.03&&Math.abs(x.b-b.t)<.03)))continue;seg.push(z)}
+  if(!seg.length)continue;if(!gross)for(const z of seg)schon.push({u,a:dot(z.a,u),b:dot(z.b,u)});// 1:100: ein Raummass nur einmal, auch wenn zwei Wände es begrenzen
+  // Hilfslinie von der Wand zur Masslinie, wo dort keine Querwand steht
+  const hilfs=P.filter(p=>!p.o&&seg.some(z=>[z.a,z.b].some(q=>Math.abs(dot(q,u)-p.t)<.001))).map(p=>[p,!F.E.some(x=>x.s===s&&[[x.e.a,x.va],[x.e.b,x.vb]].some(([q,y])=>Math.abs(dot(q,u)-p.t)<.004&&y>=Math.abs(v-v0)-.01))]).filter(x=>x[1]).map(([p])=>[add(mul(u,p.t),mul(n,v0)),Q(p.t)]);
+  fertigK.push({u,v,v0,t0:T[0].t,t1:T[T.length-1].t});
+  setzen({art:'kette',keys:F.W.map(w=>'m:'+w.id),u,seg,tuer:O.length>0,pts:T.map(q=>q.p),hilfs})}
 
- /* 2. Raumketten: Lichtmasse, bis 1:50 mit den Wandstärken dazwischen */
- for(const F of FAM.sort((a,b)=>b.L-a.L))for(const w90 of [0,1]){const an=F.a+w90*Math.PI/2,u=[Math.cos(an),Math.sin(an)].map(v=>Math.abs(v)<1e-9?0:v),n=[-u[1],u[0]];
-  const gesetzt=[];let need=[];for(const R of RR){if(!R.E.some(e=>Math.abs(cr(e.u,u))<SENK||Math.abs(dot(e.u,u))<SENK))continue;
-   let S=lichte(R,u);if(!gross&&S.length>1){const g=Math.max(...S.map(s=>(s.t1-s.t0)*(s.v1-s.v0)));S=S.filter(s=>(s.t1-s.t0)*(s.v1-s.v0)>=g*.34)}
-   need.push(...S)}
-  need=need.filter(s=>!aus.has(s.key)&&!handSeg(u,s.t0,s.t1,s.v0,s.v1)&&(gross||breite(C.fmD(s.t1-s.t0))<s.t1-s.t0));
-  while(need.length){let best=null;const V=new Set();const rand=pm((gross?5:3.5)*C.massAbst().wand/15);
-   for(const s of need){const r=Math.min(rand,(s.v1-s.v0)/2);for(let v=s.v0+r;v<=s.v1-r+1e-9;v+=.1)V.add(Math.round(v*200)/200);V.add(Math.round((s.v0+s.v1)*100)/200)}
-   for(const c of V){const Z=need.filter(s=>{const r=Math.min(rand,(s.v1-s.v0)/2)-.003;return c>s.v0+r-.003&&c<s.v1-r+.003}).sort((a,b)=>a.t0-b.t0);if(!Z.length)continue;
-    let G=[[Z[0]]];for(const s of Z.slice(1)){const l=G[G.length-1],x=l[l.length-1];const d=s.t0-x.t1;if(d>-.003&&d<=WANDMAX)l.push(s);else if(d>-.003)G.push([s])}
-    for(const g of G){const P=t=>add(mul(u,t),mul(n,c));let k=-g.length*3;for(let i=0;i<g.length;i++){const s=g[i],dw=Math.min(c-s.v0,s.v1-c);
-      k+=Math.min(1.5,Math.abs(dw-Math.min(gross?.6:.8,(s.v1-s.v0)/2))*.5)+kostenLinie(linie(P(s.t0),P(s.t1)));const l=C.fmD(s.t1-s.t0);k+=kostenText(box(add(P((s.t0+s.t1)/2),mul(oben(u),fs*.7)),u,breite(l)/2,fs/2))}
-     if(!best||k<best.k-1e-9)best={k,g,c,P,voll:k>-g.length*3+4}}}
-   if(!best)break;
-   // gleiches Mass zwischen denselben Wänden steht schon im Nachbarraum und hier ist kein freier Platz: einmal genügt
-   if(best.voll){const tk=out.filter(K=>K.tuer&&Math.abs(cr(K.u,u))<SENK).map(K=>{const a=dot(K.a,u),b=dot(K.b,u);return{t0:Math.min(a,b),t1:Math.max(a,b),v:dot(K.a,n)}});// oder die Türkette misst den Raum schon von Wand zu Wand
-    const dop=best.g.filter(s=>gesetzt.some(z=>Math.abs(z.t0-s.t0)<.004&&Math.abs(z.t1-s.t1)<.004)||tk.some(z=>Math.abs(z.t0-s.t0)<.004&&Math.abs(z.t1-s.t1)<.004&&z.v>s.v0-.01&&z.v<s.v1+.01));if(dop.length){need=need.filter(s=>!dop.includes(s));continue}}
-   gesetzt.push(...best.g);const g=best.g,seg=[];g.forEach((s,i)=>{if(gross&&i&&s.t0-g[i-1].t1>.004)seg.push({a:best.P(g[i-1].t1),b:best.P(s.t0),art:'dicke'});seg.push({a:best.P(s.t0),b:best.P(s.t1),art:'raum'})});
-   setzen({art:'kette',keys:g.map(s=>s.key),u,seg,pts:g.flatMap(s=>[best.P(s.t0),best.P(s.t1)])});need=need.filter(s=>!g.includes(s))}}
-
- /* 3. Kanten an schiefen Ecken, die keine rechtwinklige Kette misst */
- for(const R of RR)for(const e of R.E){if(e.bg||e.L<.4)continue;const N=R.E.length,v=R.E[(e.i+N-1)%N],x=R.E[(e.i+1)%N],schief=q=>Math.abs(dot(q.u,e.u))>SENK&&!q.bg;if(!schief(v)&&!schief(x))continue;
-  const key='k:'+R.r.id+':'+kw(e);if(aus.has(key))continue;const t0=dot(e.a,e.u),t1=t0+e.L,vv=dot(e.a,e.n);if(!gross&&breite(C.fmD(e.L))>e.L)continue;
-  if(lichte(R,e.u).some(s=>Math.abs(s.t0-t0)<.004&&Math.abs(s.t1-t1)<.004)||handSeg(e.u,t0,t1,vv,vv+.8))continue;
-  if(!gross&&R.A<3)continue;let best=null;
-  for(const mm of gross?[6,9,12,16,20]:[4,6,8,11,14]){const o=mul(e.n,pm(mm)),a=add(e.a,o),b=add(e.b,o),k=mm*.05+kostenLinie(linie(a,b))+kostenText(box(add(mul(add(a,b),.5),mul(oben(e.u),fs*.7)),e.u,breite(C.fmD(e.L))/2,fs/2));if(!best||k<best.k)best={k,a,b}}
-  setzen({art:'kette',keys:[key],u:e.u,seg:[{a:best.a,b:best.b,art:'kante'}],pts:[e.a,e.b],hilfs:[[e.a,best.a],[e.b,best.b]]})}
-
- /* 4. Winkel, wo es nicht 90° ist: je Richtungspaar einmal */
+ /* 2. Winkel, wo es nicht 90° ist: je Richtungspaar einmal */
  const PA=new Map(),paar=(u1,u2)=>{const a=fam(u1),b=fam(u2);return[FAM.indexOf(a),FAM.indexOf(b)].sort().join('/')};const fertig=new Set();
  for(const a of C.M.angs||[]){if(a.lv!==lv)continue;const P=C.winkel.lagen(a);fertig.add(paar(nrm(sub(P[0].L[1],P[0].L[0])),nrm(sub(P[1].L[1],P[1].L[0]))))}
- for(const R of RR)R.E.forEach((e,i)=>{const v=R.E[(i+R.E.length-1)%R.E.length];if(e.bg||v.bg||!e.w||!v.w||e.w===v.w||e.L<.3||v.L<.3)return;if(Math.abs(dot(e.u,v.u))<=SENK||Math.abs(cr(e.u,v.u))<=SENK)return;
+ for(const R of RR)R.E.forEach((e,i)=>{const v=R.E[(i+R.E.length-1)%R.E.length];if(e.bg||v.bg||!e.w||!v.w||e.w===v.w||e.L<.3||v.L<.3)return;if(Math.abs(dot(e.u,v.u))<=WINKEL||Math.abs(cr(e.u,v.u))<=WINKEL)return;
   const inn=Math.PI-Math.atan2(cr(v.u,e.u),dot(v.u,e.u));const p=paar(e.u,v.u),key='w:'+[v.w.id,e.w.id].sort().join(':');
   if(!PA.has(p))PA.set(p,[]);PA.get(p).push({v,e,key,inn:inn/DEG,X:e.a})});
  for(const [p,K] of PA){if(fertig.has(p)||K.some(k=>aus.has(k.key)))continue;let best=null;
@@ -152,6 +158,7 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
   const A=K.seg[0].a,B=K.seg[K.seg.length-1].b;linien.push(linie(A,B));K.a=A;K.b=B;out.push(K)}}
 // Richtung «über der Linie», so wie dimSeg die Zahl dreht (senkrechte Zahl steht rechts der Linie)
 function oben(u){const a=mod(Math.atan2(u[1],u[0])/DEG+90+1e-6,180)-90-1e-6;return[-Math.sin(a*DEG),Math.cos(a*DEG)]}
+const istVorwand=w=>/^VW/.test(w.type);
 function istAussen(w){const T=C.WT[w.type];return !!T&&(T.aw||T.layers.some(l=>l[0]==='daemm'))}
 
 /* ---------- Zeichnen: nach dem Kern in den Plan gelegt, vor den gesetzten Ketten ---------- */
@@ -219,7 +226,7 @@ H.keys.unshift((e,k)=>{if(!WAHL||!imPlan())return false;if(k==='escape'){WAHL=nu
  if(k==='delete'||k==='backspace'){const n=WAHL.keys;WAHL=null;ausblenden(n);C.commit();C.say('Innenmass gelöscht, es kommt nicht wieder. Ctrl+Z holt zurück.');return true}return false});
 // Zurückholen (Befehl «innenmasse», Rechtsklick im Plan)
 const lvKeys=lv=>{const R=new Set(C.M.rooms.filter(r=>r.lv===lv).map(r=>r.id)),W=new Set(C.M.walls.filter(w=>w.lv===lv).map(w=>w.id)),O=new Set(C.M.open.filter(o=>W.has(o.wall)).map(o=>o.id));
- return k=>{const [a,x]=k.split(':');return a==='o'?O.has(x):a==='w'?W.has(x):R.has(x)}};
+ return k=>{const [a,x]=k.split(':');return a==='o'?O.has(x):a==='w'||a==='m'?W.has(x):R.has(x)}};
 function zurueck(lv){const f=lvKeys(lv),v=(C.M.innenAus||[]).length;C.M.innenAus=(C.M.innenAus||[]).filter(k=>!f(k));if(!C.M.innenAus.length)delete C.M.innenAus;return v-(C.M.innenAus||[]).length}
 function alleWeg(lv){const L=layout(lv);ausblenden(L.flatMap(K=>K.keys));return L.length}
 H.ctxLeer=H.ctxLeer||[];H.ctxLeer.push(()=>{if(!imPlan())return[];const f=lvKeys(C.M.cur),n=(C.M.innenAus||[]).filter(f).length;return n?[{t:'Gelöschte Innenmasse zurückholen',f:()=>{zurueck(C.M.cur);C.commit();C.say('Innenmasse wieder da.')}}]:[]});
