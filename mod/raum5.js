@@ -52,7 +52,7 @@ const inter=(a,b)=>{try{return mpArea(PC.intersection(a,b))}catch(e){return 0}};
 const named=r=>r.name&&!r.name.startsWith(RAUM0);
 const base=n=>String(n||'').replace(/ [b-z]$/,'');
 // Räume eines Geschosses an die Felder anpassen. Rückgabe: {neu, weg, form}
-function anpassen(lv,NEU){NEU=NEU||new Set();const fx=felder(lv);if(!fx||fx.err||!fx.F.length)return null;const M=C.M,F=fx.F;let neu=0,weg=0,form=0,zus=0;
+function anpassen(lv,NEU,nurNeu){NEU=NEU||new Set();const fx=felder(lv);if(!fx||fx.err||!fx.F.length)return null;const M=C.M,F=fx.F;let neu=0,weg=0,form=0,zus=0;
  const rs=M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>=3);const home=new Map(),ov=new Map();
  for(const r of rs){const g=geo(area(r.poly)<0?r.poly.slice().reverse():r.poly),b=bb(r.poly);let best=-1,ba=0;
   F.forEach((f,i)=>{if(!bbOv(b,f.bb))return;const a=inter(g,f.geo);if(a>ba+1e-9){ba=a;best=i}});
@@ -60,7 +60,7 @@ function anpassen(lv,NEU){NEU=NEU||new Set();const fx=felder(lv);if(!fx||fx.err|
  const st=(M.stairs||[]).filter(s=>s.lv===lv);const stOf=s=>{try{return s.poly||(C.stairGeo&&C.stairGeo(s).poly)}catch(e){return null}};
  const drop=new Set();
  F.forEach((f,i)=>{const H0=rs.filter(r=>home.get(r)===i);let keep;
-  if(!H0.length){if(f.A<1)return;const c=C.labelPt(f.poly);if(st.some(s=>{const p=stOf(s);return p&&C.inPoly(c,p)})&&f.A<6)return;
+  if(!H0.length){if(f.A<1)return;if(nurNeu&&M.rooms.some(r=>r.lv===lv&&r.poly&&C.inPoly(C.labelPt(f.poly),r.poly)))return;const c=C.labelPt(f.poly);if(st.some(s=>{const p=stOf(s);return p&&C.inPoly(c,p)})&&f.A<6)return;
    M.rooms.push({id:C.nid('R'),lv,name:RAUM0,nutz:'Wohnen',poly:f.poly.map(q=>[...q])});neu++;return}
   // Name: der benannte Raum mit dem grössten Anteil im Feld; Teilstücke «Zimmer 2 b» zählen zum Grundnamen
   // eben neu gezeichneter Raum (Werkzeug Raum, KI) geht vor und verschwindet nie
@@ -70,13 +70,15 @@ function anpassen(lv,NEU){NEU=NEU||new Set();const fx=felder(lv);if(!fx||fx.err|
   const N=H0.filter(r=>named(r)&&!NEU.has(r.id)).sort((a,b)=>ov.get(b)-ov.get(a)),nuA=H0.filter(r=>NEU.has(r.id)),nu=nuA.filter(r=>named(r)||!N.length);
   keep=nu.length?nu[nu.length-1]:N[0]||H0.filter(r=>!NEU.has(r.id)).sort((a,b)=>ov.get(b)-ov.get(a))[0]||nuA[nuA.length-1];
   if(!keep)return;
-  for(const r of H0)if(r!==keep){drop.add(r);if(named(r)&&named(keep))zus++}
+  // beim Laden (nurNeu): nur Reste desselben Raums («Zimmer b») und «Raum ?» aufgeben, nie einen anderen benannten Raum (Christian 24.12.2026: Loggia bei 911 verschwunden)
+  for(const r of H0)if(r!==keep){if(nurNeu&&named(r)&&base(r.name)!==base(keep.name))continue;drop.add(r);if(named(r)&&named(keep))zus++}
   if(keep.name&&keep.name.startsWith(RAUM0))keep.name=RAUM0;
   if(keep.name&&/ [b-z]$/.test(keep.name)&&!N.some(x=>x!==keep&&base(x.name)===base(keep.name))&&!M.rooms.some(x=>x!==keep&&!drop.has(x)&&x.lv===lv&&x.name===base(keep.name)))keep.name=base(keep.name);
+  if(nurNeu&&named(keep)&&ov.get(keep)<.5*Math.abs(area(keep.poly)))return;/* liegt mehr als die Hälfte ausserhalb (Loggia, Balkon): Form bleibt */
   if(JSON.stringify(keep.poly)!==JSON.stringify(f.poly)){keep.poly=f.poly.map(q=>[...q]);form++;delete keep.vwBase;delete keep.vwPoly}});
  // Räume ohne Feld: über Wänden/ausserhalb liegende Reste weg; frei gezeichnete Räume ohne Wände ringsum bleiben
  for(const r of rs){if(home.has(r)||drop.has(r)||NEU.has(r.id))continue;const g=geo(area(r.poly)<0?r.poly.slice().reverse():r.poly);const aw=fx.U0.length?inter(g,fx.U0):0;
-  if(!named(r)||aw>.02||ov.get(r)>0)drop.add(r)}
+  if(!named(r)||(!nurNeu&&(aw>.02||ov.get(r)>0)))drop.add(r)}
  if(drop.size){if(C.sel&&[...drop].some(r=>r.id===C.sel))C.sel=null;M.rooms=M.rooms.filter(r=>!drop.has(r));weg=drop.size-zus}
  return{neu,weg,form,zus}}
 // Prüfen ohne zu ändern: liegt etwas schief? (beim Laden)
@@ -95,7 +97,7 @@ function verschoben(lv,prev){if(!prev||!prev.store)return null;const pw=new Map(
  if(C.M.rooms.some(r=>{if(r.lv!==lv)return false;const o=pr.get(r.id);return !o||JSON.stringify(o.poly)!==JSON.stringify(r.poly)}))return null;return v}
 // Räume, die seit dem letzten Speichern dazugekommen sind (aus dem letzten Stand C.lastSnap)
 function neuIds(){const ids=new Set((C.M.rooms||[]).map(r=>r.id));try{const t=C.lastSnap||'';for(const m of t.matchAll(/"id":"(R[^"]*)"/g))ids.delete(m[1])}catch(e){}return ids}
-function lauf(lvs,NEU){let s={neu:0,weg:0,form:0,zus:0};for(const lv of lvs){try{s=summe(s,anpassen(lv,NEU))}catch(e){console.warn('raum5',e)}}return s}
+function lauf(lvs,NEU,nurNeu){let s={neu:0,weg:0,form:0,zus:0};for(const lv of lvs){try{s=summe(s,anpassen(lv,NEU,nurNeu))}catch(e){console.warn('raum5',e)}}return s}
 H.vorCommit.push(()=>{if(!AKTIV||!PC)return;try{const M=C.M;if(!M||!M.walls||!M.rooms)return;let frisch=false;if(WM!==(M.ulKey||'ohne')){WM=M.ulKey||'ohne';WSIG={};for(const l of M.levels)WSIG[l.id]=wSig(l.id);frisch=true}/* neues Projekt; Rückgängig/ersetztes Modell behalten den Stand */
  const lvs=[];for(const l of M.levels){const s=wSig(l.id);if(WSIG[l.id]!==s){lvs.push(l.id);WSIG[l.id]=s}}
  // Alle Wände eines Geschosses gleich verschoben (Skript, Erweiterung), Räume nicht: Räume mitnehmen statt neu schneiden
@@ -107,7 +109,7 @@ H.vorCommit.push(()=>{if(!AKTIV||!PC)return;try{const M=C.M;if(!M||!M.walls||!M.
 let LM=null;
 async function nachLaden(){await laden;if(!PC||!C.M)return;const k=C.M.ulKey||'ohne';if(k===LM)return;LM=k;const M=C.M;WM=M.ulKey||'ohne';WSIG={};for(const l of M.levels)WSIG[l.id]=wSig(l.id);
  const lvs=M.levels.map(l=>l.id).filter(lv=>{try{return schief(lv)}catch(e){return false}});if(!lvs.length)return;
- const s=lauf(lvs);if(s.form||s.neu||s.weg||s.zus){C.commit();setTimeout(()=>C.say(s.neu&&!s.weg&&!s.zus?s.neu+(s.neu===1?' Fläche':' Flächen')+' zwischen Wänden ohne Raum: wieder als «'+RAUM0+'» eingesetzt. Namen antippen und eintippen.':'Raumflächen an die Wände angepasst ('+lvs.length+(lvs.length===1?' Geschoss':' Geschosse')+'). Ctrl+Z holt zurück.'),0)}}
+ const s=lauf(lvs,null,true);/* beim Laden nur fehlende Räume ergänzen, nie etwas löschen oder umformen (911: Loggia samt Balkon weg) */if(s.form||s.neu||s.weg||s.zus){C.commit();setTimeout(()=>C.say(s.neu&&!s.weg&&!s.zus?s.neu+(s.neu===1?' Fläche':' Flächen')+' zwischen Wänden ohne Raum: wieder als «'+RAUM0+'» eingesetzt. Namen antippen und eintippen.':'Raumflächen an die Wände angepasst ('+lvs.length+(lvs.length===1?' Geschoss':' Geschosse')+'). Ctrl+Z holt zurück.'),0)}}
 H.start.push(()=>{nachLaden()});H.refresh.push(()=>{if(C.M&&(C.M.ulKey||'ohne')!==LM)setTimeout(nachLaden,0)});// anderes Projekt geladen (Rückgängig behält ulKey)
 C.raum5={felder,anpassen,schief,lauf,bereit:()=>laden,get aktiv(){return AKTIV&&!!PC},set aktiv(v){AKTIV=!!v},offset};
 // Vorschau der Befehlszeile (#kiPrev, «Ausführen») nie unter der Minileiste: solange sie offen ist, Minileiste ausblenden

@@ -18,6 +18,7 @@
 //    mcp-tools.json eintragen; im Prototyp nicht eingebaut.
 // 3. Punktwolke (.xyz/.txt/.ply ASCII) als 3D-Referenz und Horizontalschnitt im Grundriss, Aufmass-Modus für Tablet.
 // 4. Sonderformen: Vorhangfassade (Wandtyp VF), Freiform-Körper, Tragwerk-Anzeige (Schnittstelle), 4D-Bauablauf.
+import {packer,auspacken} from './verlaufpack.js';
 const C=window.CAD;
 const $=s=>document.querySelector(s);
 const esc=s=>C.esc(s==null?'':s);
@@ -92,11 +93,19 @@ let H={entries:[]},lastRec=null,pendingLabel=null,applying=false;
 let USER0='';try{USER0=localStorage.getItem('bzcad-user')||''}catch(e){}
 // mod:aufr Name für Verlauf/Team = angemeldeter Benutzer (C.benutzer, aus BAUZENTRO; Prototyp: Datei › Einstellungen) – keine eigene Abfrage mehr
 const who=()=>{try{const b=C.benutzer;if(b&&b.name)return b.name}catch(e){}return USER0};
-try{H=JSON.parse(localStorage.getItem('bzcad-verlauf'))||{entries:[]}}catch(e){H={entries:[]}}
+// Verlauf je Projekt aus BAUZENTRO, gleiche Teile nur einmal (mod:verlaufpack, 24.12.2026). Vorher gab es einen für alle Projekte zusammen.
+const PID=window.BZ_SERVER&&window.BZ_SERVER.projekt&&window.BZ_SERVER.projekt.id||'',HK='bzcad-verlauf'+(PID?'-'+PID:'');
+const PK=packer(),packen=L=>{const r=PK.packen(L);return{entries:r.verlauf,teile:r.teile}};
+const lesen=k=>{try{const h=JSON.parse(localStorage.getItem(k));return h&&Array.isArray(h.entries)?{...h,entries:auspacken(h.entries,h.teile)}:null}catch(e){return null}};
+const vonHier=e=>{try{return!e.snap||JSON.parse(e.snap).bzId===PID}catch(x){return false}};
+{const eig=lesen(HK),alt=PID&&!eig?lesen('bzcad-verlauf'):null;H=eig?{entries:eig.entries}:{entries:[]};
+ if(alt){/* gemeinsamer Verlauf von früher: nur was zu diesem Projekt gehört; ohne Abbild nur, wenn alle Abbilder von hier sind */
+  const st=alt.entries.filter(e=>e.snap);H.entries=st.length&&st.every(vonHier)?alt.entries:st.filter(vonHier);
+  try{localStorage.setItem('bzcad-verlauf',JSON.stringify(packen(alt.entries)))}catch(e){}/* bleibt für die anderen Projekte, aber klein */}}
 let FOTOS={};try{FOTOS=JSON.parse(localStorage.getItem('bzcad-fotos'))||{}}catch(e){}
-const MAXE=40,MAXS=25;
-function saveH(){while(H.entries.length>MAXE)H.entries.shift();H.entries.forEach((e,i)=>{if(i<H.entries.length-MAXS)delete e.snap});
- for(let n=0;n<50;n++){try{localStorage.setItem('bzcad-verlauf',JSON.stringify(H));return}catch(e){const i=H.entries.findIndex((x,j)=>x.snap&&j<H.entries.length-1);if(i<0)return;delete H.entries[i].snap}}}
+const MAXE=40;
+function saveH(){while(H.entries.length>MAXE)H.entries.shift();
+ for(let n=0;n<50;n++){try{localStorage.setItem(HK,JSON.stringify(packen(H.entries)));return}catch(e){const i=H.entries.findIndex((x,j)=>x.snap&&j<H.entries.length-1);if(i<0)return;delete H.entries[i].snap}}}
 const keyOf=e=>e.id+'|'+(e.var||'');
 const mapOf=(m,k)=>{const r=new Map();for(const e of (m&&m.store&&m.store[k])||[])r.set(keyOf(e),e);return r};
 const KN={walls:['Wand','Wände'],rooms:['Raum','Räume'],dims:['Mass','Masse'],texts:['Text','Texte'],stairs:['Treppe','Treppen'],forms:['Freiform','Freiformen']};
@@ -133,7 +142,7 @@ function diffText(items,meta){const parts=[],grp=new Map();
   parts.push(n===1?elName(i.k,el)+' '+(el.nr&&i.k==='open'?el.nr:el.name&&i.k==='rooms'?el.name:el.id)+' '+v:n+' '+elName(i.k,el,true)+' '+v)}
  for(const m of meta)parts.push((METAN[m]||'Einstellungen')+' geändert');
  const u=[...new Set(parts)];return u.length>3?u.slice(0,3).join(', ')+' …':u.join(', ')}
-// mod:tempo – beim Zeichnen nur vormerken; Vergleich und Speichern des Verlaufs (25 ganze Stände) erst, wenn Maus und Tasten ruhen.
+// mod:tempo – beim Zeichnen nur vormerken; Vergleich und Speichern des Verlaufs erst, wenn Maus und Tasten ruhen.
 // Jeder Schritt bleibt ein eigener Eintrag mit seiner Zeit. Wer den Verlauf liest, bekommt ihn vollständig (nachtrag()).
 let RQ=[],RT=0;
 function record(){const s=C.lastSnap;if(!s)return;const vor=RQ.length?RQ[RQ.length-1].s:lastRec;if(s===vor&&!pendingLabel)return;
@@ -159,7 +168,7 @@ $('#side').addEventListener('click',e=>{const t=e.target.closest('[data-tmv],[da
  const a=t.dataset.tmv;if(a==='einst'&&C.einstellungen)C.einstellungen()});// mod:aufr
 function setName(v){v=String(v||'').trim();if(!v)return;USER0=v.slice(0,40);try{localStorage.setItem('bzcad-user',USER0)}catch(e){}renderVl();C.say('Verlauf: Änderungen werden ab jetzt mit «'+USER0+'» vermerkt.')}
 function entryById(id){nachtrag();return H.entries.find(e=>e.id===id)}
-function gotoEntry(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein Abbild mehr gespeichert (nur die letzten '+MAXS+').');
+function gotoEntry(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein Abbild mehr gespeichert.');
  C.setModel(JSON.parse(e.snap));C.sel=null;pendingLabel='Zurück auf Stand '+zeit(e.t)+' ('+e.desc+')';C.commit();C.say('Stand von '+datum(e.t)+' wiederhergestellt. Ctrl+Z holt den vorherigen Stand zurück.')}
 function nextVar(){let n=1;while(C.M.variants.includes('V'+n))n++;return 'V'+n}
 function variantFrom(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein Abbild mehr gespeichert.');
@@ -171,7 +180,7 @@ function variantFrom(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein 
  M.variants.push(V);M.av=V;C.buildView();pendingLabel='Variante '+V+' aus Stand '+zeit(e.t)+' abgezweigt';C.commit();
  C.say('Variante '+V+' zeigt den Stand von '+datum(e.t)+' ('+n+' Bauteile anders als die Basis). Die Basis bleibt unverändert; oben bei «Variante» umschalten.')}
 function verlaufPanel(){nachtrag();const e=VSEL&&entryById(VSEL);
- let h=`<p class="ttl">Verlauf</p><p class="sub">${H.entries.length} Änderungen gespeichert, die letzten ${MAXS} mit vollem Stand. Eintrag in der Liste unten anklicken.</p>`;
+ let h=`<p class="ttl">Verlauf</p><p class="sub">${H.entries.length} Änderungen gespeichert, höchstens die letzten ${MAXE}. Eintrag in der Liste unten anklicken.</p>`;
  if(e){const i=H.entries.indexOf(e);h+=`<div class="tmk" style="background:#f6f9fc;border-color:var(--rand)"><b>${esc(datum(e.t))} · ${esc(e.user)}</b><br>${esc(e.desc)}${i===H.entries.length-1?'<br><i>aktueller Stand</i>':''}
   <div class="btns"><button class="ib" data-tma="goto" ${e.snap&&i<H.entries.length-1?'':'disabled'}>Zu diesem Stand zurück</button><button class="ib" data-tma="var" ${e.snap?'':'disabled'}>Als Variante abzweigen</button></div></div>`}
  h+=`<div class="btns"><button class="ib" data-tma="save">Projekt speichern</button><button class="ib" data-tma="merge">Zusammenführen …</button><button class="ib" data-tma="live">${LIVE?'Live aus':'Live (Tabs) ein'}</button></div>
@@ -180,16 +189,16 @@ function verlaufPanel(){nachtrag();const e=VSEL&&entryById(VSEL);
 
 /* ---------- Datei, Zusammenführen ---------- */
 function usedFotos(m){const r={};for(const k of C.KINDS)for(const e of ((m.store||{})[k]||[]))for(const f of e.fotos||[])if(FOTOS[f.id])r[f.id]=FOTOS[f.id];return r}
-function fileData(){nachtrag();const m=JSON.parse(C.snap());return {format:'bzcad',version:1,gespeichert:new Date().toISOString(),von:(who()||'Unbekannt'),model:m,verlauf:H.entries,fotos:usedFotos(m)}}
+function fileData(){nachtrag();const m=JSON.parse(C.snap()),v=packer().packen(H.entries);return {format:'bzcad',version:1,gespeichert:new Date().toISOString(),von:(who()||'Unbekannt'),model:m,verlauf:v.verlauf,teile:v.teile,fotos:usedFotos(m)}}
 function saveFile(){const P=C.pkGet?C.pkGet():{};const nm=((P.projnr||P.projekt||'projekt')+'').replace(/[^\wäöüÄÖÜ.-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.bzcad';
  download(nm,JSON.stringify(fileData()));C.say('Projekt gespeichert: '+nm+' (mit Verlauf und Fotos). Weitergeben und später mit «Zusammenführen» wieder übernehmen.');return nm}
 function parseFile(txt){const d=JSON.parse(txt);if(d&&d.format==='bzcad'&&d.model)return d;if(d&&d.levels)return {format:'bzcad',model:d,verlauf:[],von:'?'};throw new Error('Keine BAUZENTRO-CAD-Datei.')}
-function openData(d,name){nachtrag();Object.assign(FOTOS,d.fotos||{});saveFotos();H={entries:(d.verlauf||[]).slice(-MAXE)};lastRec=(H.entries.length&&H.entries[H.entries.length-1].snap)||null;
+function openData(d,name){nachtrag();Object.assign(FOTOS,d.fotos||{});saveFotos();H={entries:auspacken(d.verlauf,d.teile).slice(-MAXE)};lastRec=(H.entries.length&&H.entries[H.entries.length-1].snap)||null;
  C.setModel(d.model);C.sel=null;C.hl.clear();CONF=[];pendingLabel='Projekt geöffnet'+(name?' ('+name+')':'');if(lastRec===null)lastRec=C.snap();C.commit();saveH();renderVl();window.__cad.fitPlan();C.say('Projekt geöffnet'+(name?': '+name:'')+'. Verlauf mit '+H.entries.length+' Einträgen übernommen.')}
 $('#tmFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{openData(parseFile(await readFile(f)),f.name)}catch(err){C.say('Datei nicht lesbar: '+err.message)}};
 $('#tmMergeF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{mergeData(parseFile(await readFile(f)),f.name)}catch(err){C.say('Zusammenführen nicht möglich: '+err.message)}};
 let CONF=[];
-function findBase(d){nachtrag();const mine=new Map(H.entries.map(e=>[e.id,e]));const th=d.verlauf||[];
+function findBase(d){nachtrag();const mine=new Map(H.entries.map(e=>[e.id,e]));const th=auspacken(d.verlauf,d.teile);
  for(let i=th.length-1;i>=0;i--){const a=th[i],b=mine.get(a.id);if(!b)continue;const s=b.snap||a.snap;if(s)return {snap:JSON.parse(s),e:b}}return null}
 function mergeData(d,name){const mine=JSON.parse(C.snap()),theirs=d.model,B=findBase(d),base=B?B.snap:null,who=d.von||'andere Person';
  CONF=[];let nT=0;const M=C.M;
