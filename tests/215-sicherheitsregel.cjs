@@ -1,5 +1,5 @@
 // Im BAUZENTRO läuft das CAD mit einer Sicherheitsregel (CSP, faag-automate src/lib/csp.ts CSP_CAD) ohne «unsafe-eval». Bis 24.12.2026
-// fehlte dort polygon-clipping: Räume an schiefen Wänden kamen als Treppenstufen, jede Stufe bekam ein Innenmass (911 EG).
+// fehlte dort polygon-clipping: Räume an schiefen Wänden kamen als Treppenstufen, jede Stufe bekam ein Innenmass.
 const {oeffnen}=require('./hilfe.cjs');
 const CSP=["default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://api3.geo.admin.ch blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
  "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net","img-src 'self' data: blob: https:","connect-src 'self' https: blob: data:","worker-src 'self' blob: https://cdn.jsdelivr.net","frame-src 'self' blob: data:","object-src 'none'"].join('; ');
