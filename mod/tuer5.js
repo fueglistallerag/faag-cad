@@ -158,7 +158,11 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
    const unten=q=>{const k=A.at(q);return k>=0&&!!A.IN[t.li][k]},DB=.2,raus=[];
    const streifen=(a,u,nI,s0,s1)=>{const Q=[add(a,mul(u,s0)),add(a,mul(u,s1)),add(add(a,mul(u,s1)),mul(nI,DB)),add(add(a,mul(u,s0)),mul(nI,DB))];const D=U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]];
     for(const G of D)if(Math.abs(pArea(G[0]))>=2e-4)pieces.push({m:'beton',P:G,_rand:1})};
-   for(const r of C.M.rooms){const eig=r.lv===t.hi.id;if(!(r.lv===t.lo.id&&A.LOG[t.li]||eig&&A.LOG[t.li+1])||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;const P=r.poly,cn=P.reduce((s2,q)=>add(s2,mul(q,1/P.length)),[0,0]);
+   for(const r of C.M.rooms){const eig=r.lv===t.hi.id;if(!(r.lv===t.lo.id&&A.LOG[t.li]||eig&&A.LOG[t.li+1])||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;let P=r.poly;
+    // Decke über der Loggia: nur der gedeckte Teil über dem Geschoss darunter; der Balkon davor hat kein Dach (Attika-Brüstung blieb sonst am Balkonrand)
+    if(!eig){const lo2=(C.M.levels[t.li-1]||{}).id,Hf=lo2?footprint(lo2):[];if(Hf.length){try{const X=RB.intersection([ring(P)],...Hf.map(h=>[h[0]]));let best=null,ba=0;for(const Q of X){const ar=Math.abs(pArea(Q[0]));if(ar>ba){ba=ar;best=Q[0]}}
+     if(best&&ba>.5)P=best.slice(0,-1)}catch(e){}}}
+    const cn=P.reduce((s2,q)=>add(s2,mul(q,1/P.length)),[0,0]);
     let vor=false;
     for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L0=Math.hypot(...sub(b,a));if(L0<.1)continue;const u=[(b[0]-a[0])/L0,(b[1]-a[1])/L0];let nI=[-u[1],u[0]];if(dot(sub(cn,a),nI)<0)nI=mul(nI,-1);
      // freie Stücke der Kante (keine Wand im Geschoss des Raums); beim eigenen Raum nur, wo unten kein Geschoss ist
