@@ -48,7 +48,7 @@ ok(['az','ga','kub','hang','bg'].every(k=>r.some(s=>s.nw===k)),'fünf Nachweispl
 ok(r.find(s=>s.nw==='hang').n===5,'Hangneigung: Situation + 4 Profile');
 // Liste links: je Nachweis ein Eintrag (Christian 24.12.2026), Klick öffnet das Blatt mit allem zusammen
 r=await ev(()=>({p:[...document.querySelectorAll('[data-pb^="nwp:"]')].map(e=>e.dataset.pb),v:document.querySelectorAll('[data-pb^="nwv:"]').length}));
-ok(r.p.length===5&&r.v===0,'Liste: 5 Einträge (je Nachweis einer), keine Einzelansichten '+JSON.stringify(r.p));
+ok(r.p.length===6&&r.p.includes('nwp:hw')&&r.v===0,'Liste: 6 Einträge (mit Hochwasserschutz) (je Nachweis einer), keine Einzelansichten '+JSON.stringify(r.p));
 await p.click('[data-pb="nwp:bg"]');await p.waitForTimeout(700);
 r=await ev(()=>{const S=CAD.shCur();return{vm:CAD.viewMode,nw:S.nw,v:S.vps.map(q=>q.v),csv:!!document.querySelector('#props [data-nwa="csv"]'),parz:!!document.querySelector('#props [data-nwf="parz"]')}});
 ok(r.vm==='layout'&&r.nw==='bg'&&r.v.includes('nw:bg.A')&&['nord','ost','sued','west'].every(f=>r.v.includes('nw:bga.'+f))&&r.csv&&!r.parz,'Baugespann: ein Blatt mit Grundriss und allen Fassaden, rechts nur Baugespann');
@@ -125,6 +125,37 @@ ok(/Nachweis AZ/.test(r)&&/Hangneigung/.test(r),'Prüfung: Ergebnis AZ und Hangn
 // CSV der Profilpunkte
 const [dl]=await Promise.all([p.waitForEvent('download',{timeout:5000}).catch(()=>null),p.click('[data-pb="nwcsv:"]')]);
 ok(dl&&/Profilpunkte/.test(dl.suggestedFilename()),'Profilpunkte als CSV heruntergeladen');
+// Vorbild 496: Parzelle teils in der Landwirtschaftszone → nur der Teil in der Bauzone ist anrechenbar, Anteile im AZ-Plan
+r=await ev(()=>{const C=CAD,g=C.GEL.G(),P=g.parz;if(!P||P.length<3)return{fehlt:true};const o=g.o||[2600000,1200000];g.o=o;const rot=g.rot||0,a=rot*Math.PI/180,LV=q=>[o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a),o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)];
+ const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs)-5,x1=Math.max(...xs)+5,y0=Math.min(...ys)-5,y1=Math.max(...ys)+5,ym=y1-5-3;// 3 m Streifen oben = Landwirtschaftszone
+ const vor=C.NW.azCalc().pa.A;g.npl=Object.assign({},g.npl||{},{key:'test496',gn:[{n:'Wohnzone W2',kt:'Wohnzone',R:[[x0,y0],[x1,y0],[x1,ym],[x0,ym]].map(LV)},{n:'Landwirtschaftszone',kt:'Landwirtschaftszone',R:[[x0,ym],[x1,ym],[x1,y1],[x0,y1]].map(LV)}]});
+ const Z=C.NW.zonen(),A=C.NW.azCalc();return{vor,nach:A.pa.A,nb:A.pa.nb,Z:Z&&Z.map(z=>z.n+' '+z.A.toFixed(1)+' '+z.bau)}});
+ok(!r.fehlt&&r.Z&&r.Z.length===2&&r.nb>1&&Math.abs(r.vor-r.nach-r.nb)<.01,'Nichtbauzone in der Parzelle nicht anrechenbar ('+JSON.stringify(r)+')');
+await p.click('[data-pb="nwp:az"]');await p.waitForTimeout(900);
+ok(await ev(()=>document.querySelectorAll('#svg [data-nwnbz]').length>0&&/Zonen der Parzelle/.test(document.querySelector('#svg').textContent)),'AZ-Plan zeigt den Teil in der Landwirtschaftszone und die Anteile');
+await p.click('[data-pb="nwp:bg"]');await p.waitForTimeout(900);
+ok(await ev(()=>/Höhenangaben in m ü\. M\./.test(document.querySelector('#svg').textContent)),'Baugespann: Höhenangaben je Höhe zusammengefasst (wie Profilplan 496)');
+await ev(()=>{const g=CAD.GEL.G();if(g.npl&&g.npl.key==='test496')delete g.npl});
+// Hochwasserschutznachweis (AGV, Vorbild 496): Gefahrenkarte geodienste.ch (Attrappe) → HQ100 mittel = bis 200 cm → Kap. 3; Freibord offen, bis der Planer ihn eingibt
+{const big='2000000 1000000 3000000 1000000 3000000 1400000 2000000 1400000 2000000 1000000';
+ const fc=(lay)=>`<?xml version="1.0"?><wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:ms="http://mapserver.gis.umn.edu/mapserver">`+(lay==='leer'?'':`<gml:featureMember><ms:${lay}><ms:intensitaetsklasse>mittel</ms:intensitaetsklasse><ms:msGeometry><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList srsDimension="2">${big}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></ms:msGeometry></ms:${lay}></gml:featureMember>`)+`</wfs:FeatureCollection>`;
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=','base64');
+ await p.route('https://geodienste.ch/db/gefahrenkarten/**',r=>{const u=r.request().url();if(/REQUEST=GetMap/.test(u))return r.fulfill({status:200,contentType:'image/png',body:png,headers:{'access-control-allow-origin':'*'}});const m=/TYPENAME=ms:([a-z0-9_]+)/.exec(u);r.fulfill({status:200,contentType:'text/xml',body:fc(m?m[1]:'leer'),headers:{'access-control-allow-origin':'*'}})});
+ await p.route('https://wms.geo.admin.ch/**',r=>r.fulfill({status:200,contentType:'image/png',body:png,headers:{'access-control-allow-origin':'*'}}));
+ await ev(()=>{const g=CAD.GEL.G();g.o=g.o||[2600000,1200000];CAD.commit()});
+ await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1200);
+ ok(await ev(()=>CAD.sheets().some(s=>s.nw==='hw')),'Blatt 007 Hochwasserschutz erzeugt');
+ await p.click('[data-pb="nwp:hw"]');await p.waitForTimeout(900);
+ {const sb=await p.locator('#svg').boundingBox();await p.mouse.click(sb.x+6,sb.y+sb.height-6)}await p.waitForTimeout(400);const bt=p.locator('#props [data-nwa="hw"]');ok(await bt.count()>0,'Knopf «Gefahrenkarte abfragen» im Blatt');await bt.first().click();await p.waitForFunction(()=>!CAD.NW.HWST.busy&&CAD.NW.S().hw.auto||CAD.NW.HWST.msg,null,{timeout:8000}).catch(()=>{});await p.waitForTimeout(400);
+ r=await ev(()=>{const E=CAD.NW.hwErg();return{kind:E.kind,f1:E.f1,sh:E.sh,a:E.a,t:document.querySelector('#svg').textContent}});
+ ok(r.kind==='hwsn'&&r.f1===200&&r.sh==null&&r.a&&r.a.inGk,'Gefahrenkarte: HQ100 mittel → bis 200 cm, Kap. 3 Hochwasserschutznachweis ('+JSON.stringify({k:r.kind,f1:r.f1,a:r.a})+')');
+ ok(/Hochwasserschutznachweis/.test(r.t)&&/offen: Freibord fehlt/.test(r.t)&&/offen: Auskunft Gemeinde oder AGV/.test(r.t)&&/offen: vom Planer anzugeben/.test(r.t),'Blatt: Freibord, Schäden und Massnahmen stehen offen, nichts erfunden');
+ ok(await ev(()=>CAD.shCur().vps.some(v=>v.v==='nw:hwgk.A')&&CAD.shCur().vps.some(v=>/^nw:hwp\./.test(v.v))),'Blatt hat Gefahrenkarte und Plan Überschwemmungsschutz');
+ const fr=p.locator('#props [data-nwf="hw.frei"]');await fr.fill('30');await fr.press('Tab');await p.waitForTimeout(600);
+ r=await ev(()=>{const E=CAD.NW.hwErg();return{sh:E.sh,op:E.op&&E.op.length,t:document.querySelector('#svg').textContent}});
+ ok(r.sh===230&&/230 cm über Terrain/.test(r.t),'Schutzhöhe = Fliesstiefe 200 + Freibord 30 cm ('+JSON.stringify({sh:r.sh,op:r.op})+')');
+ await p.unroute('https://geodienste.ch/db/gefahrenkarten/**');await p.unroute('https://wms.geo.admin.ch/**');
+ await ev(()=>{CAD.NW.S().hw={f100:'',f300:'',frei:'',schaden:'',mass:['','','',''],auto:null}})}
 // Plankontrolle 911 (24.12.2026): Loggia im OG gegen aussen offen, Balkon 2 m vor der Fassade, darüber Attika.
 // Umriss bleibt rechtwinklig (nicht konvexe Hülle), Abzug Loggia nur innerhalb, Balkon zählt nicht zur Attika-Grundlage, Balkonecken im Baugespann.
 r=await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:3},{id:'OG',name:'1. Obergeschoss',z:3,h:3},{id:'AT',name:'Attikageschoss',z:6,h:3}];M.cur='EG';

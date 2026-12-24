@@ -22,7 +22,7 @@ const GEM={
  villmergen:{q:'BNO Villmergen',azOhne:['UG','DG','AT'],azOhneQ:'BNO § 35',hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 7 (Gesamthöhe)',boniQ:'BNO § 36',boniTxt:'Parkierung unterirdisch (mind. 2/3 der Pflichtparkplätze)',boniMax:.05,spiel:.15,spielQ:'BNO § 49',spielBez:'aGF',spielMFH:1}};
 // mod:velo3 – Spiel-/Grünfläche nur, wenn die BNO der Projektgemeinde sie regelt: spiel (Anteil), spielBez 'aGF', spielMFH (nur Mehrfamilienhaus), spielAb (ab n Wohnungen, sonst MFH);
 //   gruen (Anteil), gruenBez 'frei' (nicht überbaute Fläche) oder 'parz' (Parzelle), gruenZ (nur in diesen Zonen). Nicht geregelt → kein Hinweis.
-const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}}};
+const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}},hw:{f100:'',f300:'',frei:'',schaden:'',mass:['','','',''],auto:null}};
 function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));if(o.bp===.3&&!o.bpH)o.bp='';return o}
 // UK Bodenplatte unter OK FB: von Hand oder aus dem Modell (Bodenaufbau + Bodenplatte, gleich wie im Schnitt; Plankontrolle 911: 0.30 statt 0.37)
 function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(+C.FA||.12)+((C.M.bp&&+C.M.bp.d)||.25)}
@@ -31,8 +31,18 @@ const gel=()=>GEL()&&GEL().G?GEL().G():(C.M.gel||{parz:[],ref:0,tp:{}});
 function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.p));const v=parseFloat(String(z.A||'').replace(/'/g,''));return v>0?v:0}
 // Zukauf (Christian 13.12.2026): zugekaufter Strassenabschnitt zählt zur anrechenbaren Grundstücksfläche und wird im AZ-Plan grün gezeigt
 function parzA(){const b=parzA0(),z=zukA();if(!b)return z?{A:z,base:0,z,q:'Zukauf'}:null;return{...b,A:b.A+z,base:b.A,z}}
+// Zonen in der Parzelle (Nutzungsplanung geodienste.ch, mod/bauzone): angerechnet wird nur der Teil in der Bauzone (BauV § 32 Abs. 1,
+// IVHB 8.1). Vorbild 496: Parzelle in Kernzone und Landwirtschaftszone, Anteile im AZ-Plan.
+const NBZ=/landwirtschaft|wald|gewässer|nichtbau|freihalte|reserve|schutzzone|naturschutz|abbau|deponie/i;let ZC={k:'',v:null};
+function zonen(){const g=gel(),N=g.npl;if(!PCL||!N||!(N.gn||[]).length||!(g.parz&&g.parz.length>2)||!g.o)return null;const k=(N.key||'')+'|'+JSON.stringify(g.parz)+'|'+g.o+'|'+(g.rot||0);if(ZC.k===k)return ZC.v;
+ const a=-(g.rot||0)*Math.PI/180,loc=E=>{const x=E[0]-g.o[0],y=E[1]-g.o[1];return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]};let v=null;
+ try{v=robust(()=>{const by=new Map();for(const z of N.gn){if(!z.R||z.R.length<3)continue;const X=PCL.intersection([ringPC(g.parz)],[ringPC(z.R.map(loc))]);if(!X.length)continue;const A=X.reduce((s,pg)=>s+Math.abs(area(pg[0].slice(0,-1)))-pg.slice(1).reduce((t,R)=>t+Math.abs(area(R.slice(0,-1))),0),0);if(A<.5)continue;
+  const key=z.n||z.kt||'Zone';const o=by.get(key)||{n:key,kt:z.kt||'',A:0,P:[],bau:!NBZ.test((z.n||'')+' '+(z.kt||''))};o.A+=A;o.P.push(...X.map(pg=>pg[0].slice(0,-1)));by.set(key,o)}
+  const L=[...by.values()].sort((x,y)=>y.A-x.A),T=L.reduce((s,o)=>s+o.A,0);L.forEach(o=>o.pct=T?o.A/T*100:0);return L})}catch(e){v=null}
+ ZC={k,v};return v}
 function parzA0(){const s=S(),v=parseFloat(String(s.parz).replace(/'/g,''));if(v>0)return{A:v,q:'von Hand'};const pp=parseFloat(String((C.M.pruef||{}).parz||'').replace(/'/g,''));if(pp>0)return{A:pp,q:'Prüfung'};
- const F=GEL()&&GEL().parzFl?GEL().parzFl():null;if(F)return{A:F.A,q:F.q};const P=gel().parz;if(P&&P.length>2)return{A:Math.abs(area(P)),q:'Parzelle (Situation)'};return null}
+ const F=GEL()&&GEL().parzFl?GEL().parzFl():null,P=gel().parz;let r=F?{A:F.A,q:F.q}:P&&P.length>2?{A:Math.abs(area(P)),q:'Parzelle (Situation)'}:null;
+ if(r){const Z=zonen(),nb=Z?Z.filter(o=>!o.bau).reduce((a,o)=>a+o.A,0):0;if(nb>=.5)r={A:Math.max(0,r.A-nb),q:r.q+', ohne Nichtbauzone '+f2(nb)+' m²',voll:r.A,nb}}return r}
 
 /* ---------- Geometrie: Wandflächen, Umriss je Geschoss ---------- */
 const isAW=w=>C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
@@ -191,6 +201,7 @@ function kubCol(l){const k=levelKind(l);if(k==='UG')return FARB_KUB.UG;const vg=
 function azCol(l){const vg=lvs().filter(x=>levelKind(x)!=='UG'),i=Math.max(0,vg.indexOf(l));return FARB_AZ[i%FARB_AZ.length]}
 // Fläche über allem (Christian 14.12.2026: violette Fläche über Wände und Raumstempel, keine weissen Aussparungen)
 function nwOver(lv){const l=C.lvOf(lv),g=levelGeo(lv),sw=C.lw(.5);let o='';
+ if(NWR.art==='hwp')return hwOver(lv,g);
  if(NWR.art==='az'){const A=azCalc(),r=A.rows.find(x=>x.l.id===lv),col=r&&r.zaehlt?azCol(l):'#cfcfcf';
   if(g.agfP)o+=`<g data-nw="az-fl"><polygon points="${PLs(g.agfP)}" fill="${col}" fill-opacity=".55" stroke="none"/></g>`;
   if(g.agfP)o+=`<polygon points="${PLs(g.agfP)}" fill="none" stroke="${VIOL}" stroke-width="${sw}"/>`;
@@ -201,7 +212,7 @@ function nwOver(lv){const l=C.lvOf(lv),g=levelGeo(lv),sw=C.lw(.5);let o='';
  if(NWR.art==='ga'||NWR.art==='kub'){const col=NWR.art==='ga'?'#7a1046':kubCol(l);if(!g.gf)return'';o+=`<g data-nw="${NWR.art}-fl"><polygon points="${PLs(g.gf)}" fill="${col}" fill-opacity="${NWR.art==='ga'?.55:.5}" stroke="${VIOL}" stroke-width="${sw}"/></g>`;
   const c=labelAt(g.gf);if(c)o+=cap(c,(NWR.art==='ga'?'Geschossfläche ':'Fläche ')+l.name+' '+m2(g.GF));return`<g data-nw="${NWR.art}">${o}</g>`}
  return''}
-C.HOOKS.planPost=C.HOOKS.planPost||[];C.HOOKS.planPost.push(lv=>{if(!NWR||!['az','ga','kub'].includes(NWR.art))return;try{const o=nwOver(NWR.lv);if(o)C.svg.insertAdjacentHTML('beforeend',o)}catch(e){console.warn(e)}});
+C.HOOKS.planPost=C.HOOKS.planPost||[];C.HOOKS.planPost.push(lv=>{if(!NWR||!['az','ga','kub','hwp'].includes(NWR.art))return;try{const o=nwOver(NWR.lv);if(o)C.svg.insertAdjacentHTML('beforeend',o)}catch(e){console.warn(e)}});
 // mod:blatt7 – Flächenangabe als Legende unter der Zeichnung statt über den Raumstempeln (mod/blatt7.js schiebt sie unter den Inhalt)
 function cap(c,t){return`<g data-nwcap="1">${txt([c[0],0],t,2.6,'text-anchor="middle" font-weight="700" fill="'+VIOL+'"')}</g>`}
 function labelAt(P){if(!P||P.length<3)return null;const x=P.map(q=>q[0]),y=P.map(q=>q[1]);let c=[(Math.min(...x)+Math.max(...x))/2,(Math.min(...y)+Math.max(...y))/2];if(!C.inPoly(c,P))c=P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);return C.W2S(c)}
@@ -224,11 +235,12 @@ C.HOOKS.elevDraw.push(D=>{if(!NWR||!D||!D.E)return'';const E=D.E,U=q=>dot(sub(q,
  return''});
 
 // AZ Situation: Parzelle, Zukauf grün schraffiert und beschriftet, Gebäude
-function azSit(){const g=gel(),G=GEL(),z=S().zuk,P=g.parz||[],pa=parzA();let o='';const hid='nwzh';
+function azSit(){const g=gel(),G=GEL(),z=S().zuk,P=g.parz||[],pa=parzA();let o='',o_='';const hid='nwzh';
  o+=`<defs><pattern id="${hid}" patternUnits="userSpaceOnUse" width="${C.T(2)}" height="${C.T(2)}" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${C.T(2)}" stroke="#2e8b3e" stroke-width="${C.lw(.18)}"/></pattern></defs>`;
  if(P.length>2)o+=`<polygon points="${PLs(P)}" fill="#fff" stroke="#111" stroke-width="${C.lw(.5)}"/>`;
  const F=G&&G.footHull?G.footHull():[];if(F.length>2)o+=`<polygon points="${PLs(F)}" fill="#e8e8e8" stroke="#111" stroke-width="${C.lw(.35)}"/>`;
- if(P.length>2){let c=P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);if(F.length>2&&C.inPoly(c,F)){const yb=Math.min(...F.map(q=>q[1]))-2.5,c2=[c[0],yb];if(C.inPoly(c2,P))c=c2}/* mod:blatt7 Beschriftung nicht auf dem Gebäude */o+=txt(C.W2S(c),(g.nr?'Parz. '+g.nr+' · ':'')+m2(pa?pa.base||Math.abs(area(P)):Math.abs(area(P))),3,'font-weight="700" text-anchor="middle"')}
+ if(P.length>2){let c=P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);if(F.length>2&&C.inPoly(c,F)){const yb=Math.min(...F.map(q=>q[1]))-2.5,c2=[c[0],yb];if(C.inPoly(c2,P))c=c2}/* mod:blatt7 Beschriftung nicht auf dem Gebäude */o+=txt(C.W2S(c),(g.nr?'Parz. '+g.nr+' · ':'')+m2(pa&&pa.voll?pa.voll:pa?pa.base||Math.abs(area(P)):Math.abs(area(P))),3,'font-weight="700" text-anchor="middle"')}
+ {const Z=zonen();if(Z&&Z.length>1)Z.filter(o=>!o.bau).forEach((o,i)=>{o.P.forEach(R=>{o_+=`<polygon data-nwnbz="1" points="${PLs(R)}" fill="#f3e7a1" fill-opacity=".8" stroke="#8a7a2a" stroke-width="${C.lw(.18)}" stroke-dasharray="${C.T(1)} ${C.T(.6)}"/>`});const R=o.P.slice().sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)))[0],c=labelAt(R);if(c)o_+=txt([c[0],c[1]],o.n+' '+m2(o.A)+' nicht anrechenbar',1.8,'text-anchor="middle" fill="#6b5d12" paint-order="stroke" stroke="#fff" stroke-width="2"')});o+=o_;o_=''}
  const zp=ZD?ZD:z.p;if(zp&&zp.length){const A=zukA();o+=`<polygon points="${PLs(zp)}" fill="#bfe6c3" fill-opacity=".6" stroke="#2e8b3e" stroke-width="${C.lw(.5)}" data-nwzuk="1"/><polygon points="${PLs(zp)}" fill="url(#${hid})" stroke="none"/>`;
   if(zp.length>2){const c=zp.reduce((a,q)=>add(a,mul(q,1/zp.length)),[0,0]);o+=txt(C.W2S(c),(z.txt||'Zukauf')+' '+m2(A),2.6,'text-anchor="middle" fill="#1d5e28" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3"')}}
  else if(zukA())o+=txt([40,40],(z.txt||'Zukauf')+' '+m2(zukA())+' (Fläche nicht gezeichnet: rechts «Zukauffläche zeichnen»)',2.4,'fill="#1d5e28"');
@@ -290,29 +302,29 @@ function bgPlan(){const B=bgCalc(),L=lvs().filter(l=>levelKind(l)!=='UG'),g=gel(
 function bgBox(){const B=bgCalc(),pts=B.pts.map(x=>x.p).concat(gel().parz||[]);if(!pts.length)return C.extents(lvs()[0].id)||[0,0,10,8];const x=pts.map(q=>q[0]),y=pts.map(q=>q[1]);return[Math.min(...x)-1,Math.min(...y)-1,Math.max(...x)+4,Math.max(...y)+4]}
 
 /* ---------- Ansicht «nw» (XV) ---------- */
-const ART={azsit:'AZ Situation',az:'AZ Berechnung',ga:'Geschossfläche',kub:'Geschossfläche',kubs:'Kubischer Schnitt',hangsit:'Hangneigung Situation',hang:'Hangneigung',bg:'Baugespann Grundriss',bga:'Baugespann'};
+const ART={hwgk:'Gefahrenkarte Hochwasser HQ100',hwoa:'Gefährdungskarte Oberflächenabfluss',hwp:'Plan Überschwemmungsschutz',azsit:'AZ Situation',az:'AZ Berechnung',ga:'Geschossfläche',kub:'Geschossfläche',kubs:'Kubischer Schnitt',hangsit:'Hangneigung Situation',hang:'Hangneigung',bg:'Baugespann Grundriss',bga:'Baugespann'};
 const FASN={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
 let CUR='az.'+((C.M&&C.M.cur)||'EG'),VPK=null;
 function title(a){const [art,x]=String(a).split(/\.(.*)/s);const l=C.lvOf&&C.M&&C.M.levels.find(q=>q.id===x);
- if(art==='az'||art==='ga'||art==='kub')return ART[art]+' '+(l?l.name:x);if(art==='kubs')return'Kubischer Schnitt '+x;if(art==='hang')return'Hangneigung '+(+x+1);if(art==='bga')return'Baugespann Fassade '+(FASN[x]||x);return ART[art]||'Nachweis'}
+ if(art==='az'||art==='ga'||art==='kub')return ART[art]+' '+(l?l.name:x);if(art==='kubs')return'Kubischer Schnitt '+x;if(art==='hang')return'Hangneigung '+(+x+1);if(art==='bga')return'Baugespann Fassade '+(FASN[x]||x);if(art==='hwp')return ART.hwp+' '+(l?l.name:x);return ART[art]||'Nachweis'}
 function fitBox(bb){const Wd=C.svg.clientWidth||800,Hd=C.svg.clientHeight||600;C.pv.cx=(bb[0]+bb[2])/2;C.pv.cy=(bb[1]+bb[3])/2;if(!VPK)C.pv.s=Math.min(Wd/((bb[2]-bb[0])+2),Hd/((bb[3]-bb[1])+2))*.9}
 function prepArt(a,inVP){const [art,x]=String(a).split(/\.(.*)/s);
- if(art==='az'||art==='ga'||art==='kub'){const e=C.extents(x)||[0,0,10,8];C.pv.cx=(e[0]+e[2])/2;C.pv.cy=(e[1]+e[3])/2;if(!inVP){const Wd=C.svg.clientWidth||800,Hd=C.svg.clientHeight||600;C.pv.s=Math.min(Wd/(e[2]-e[0]+4),Hd/(e[3]-e[1]+4))*.9}}
+if(art==='az'||art==='ga'||art==='kub'||art==='hwp'){const e=C.extents(x)||[0,0,10,8];C.pv.cx=(e[0]+e[2])/2;C.pv.cy=(e[1]+e[3])/2;if(!inVP){const Wd=C.svg.clientWidth||800,Hd=C.svg.clientHeight||600;C.pv.s=Math.min(Wd/(e[2]-e[0]+4),Hd/(e[3]-e[1]+4))*.9}}
  else if(art==='kubs'||art==='bga'){const vm=C.viewMode,ans=C.M.ans,sa=C.M.secA;try{if(art==='kubs'){C.viewMode='schnitt';C.M.secA=x}else{C.viewMode='ansicht';C.M.ans=x}const s0=C.pv.s;C.fitElev();if(inVP)C.pv.s=s0}finally{C.viewMode=vm;if(art==='bga')C.M.ans=ans;if(art==='kubs')C.M.secA=sa;if(inVP){if(art==='kubs')C.M.secA=x;else C.M.ans=x}}}
  else if(art==='azsit'){const P=(gel().parz||[]).concat(S().zuk.p||[]);const pts=P.length?P:[[0,0],[20,15]];const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);fitBox([Math.min(...xs)-3,Math.min(...ys)-3,Math.max(...xs)+3,Math.max(...ys)+3])}
  else if(art==='hangsit'){const P=gel().parz||[];const pts=P.length?P:(C.extents(lvs()[0].id)?[[0,0],[10,8]]:[[0,0],[1,1]]);const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);fitBox([Math.min(...xs)-3,Math.min(...ys)-3,Math.max(...xs)+3,Math.max(...ys)+3])}
- else if(art==='hang')fitBox(hangBox(+x));else if(art==='bg')fitBox(bgBox())}
+ else if(art==='hang')fitBox(hangBox(+x));else if(art==='bg')fitBox(bgBox());else if(art==='hwgk'||art==='hwoa'){const P=gel().parz||[[0,0],[20,15]],xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);fitBox([Math.min(...xs)-18,Math.min(...ys)-18,Math.max(...xs)+18,Math.max(...ys)+18])}}
 XV.nw={sc:200,
  title,hdr:()=>title(CUR),
  list:()=>listViews(),
  prep:a=>{VPK=a;prepArt(a,true)},
  open:a=>openNW(a),
  render(){const a=VPK||CUR,inVP=!!VPK;VPK=null;const [art,x]=String(a).split(/\.(.*)/s),sv=C.svg,Wd=sv.clientWidth,Hd=sv.clientHeight;
-  if(art==='az'||art==='ga'||art==='kub'){const cur=C.M.cur,ch=C.chains;NWR={art,lv:x};try{C.viewMode='plan';C.M.cur=x;C.chains=false;C.renderPlan();
+  if(art==='az'||art==='ga'||art==='kub'||art==='hwp'){const cur=C.M.cur,ch=C.chains;NWR={art,lv:x};try{C.viewMode='plan';C.M.cur=x;C.chains=false;C.renderPlan();
    // Flächen mit Clip über ±100 m (Terrasse in huelle.js) sprengen sonst die Grösse des Planausschnitts
    sv.querySelectorAll('rect').forEach(r=>{if(+r.getAttribute('width')>=1e4)r.remove()});if(C.nwSauber)C.nwSauber(art,x)/* mod:blatt7 nur Gebäude und Flächen */}finally{NWR=null;C.chains=ch;C.viewMode='nw';if(!inVP)C.M.cur=cur}}
   else if(art==='kubs'||art==='bga'){const ans=C.M.ans,sa=C.M.secA;NWR={art};try{if(art==='kubs'){C.viewMode='schnitt';C.M.secA=x}else{C.viewMode='ansicht';C.M.ans=x}C.renderPlan();if(C.nwSauber)C.nwSauber(art,x)/* mod:blatt7 */;if(art==='bga'||art==='kubs')bgaSauber(sv)/* auch kubischer Schnitt: Eingabefelder «2.80» und Koten weg (Plankontrolle 911, A12) */}finally{NWR=null;C.viewMode='nw';if(!inVP){C.M.ans=ans;C.M.secA=sa}}}
-  else{let o=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;o+=art==='azsit'?azSit():art==='hangsit'?hangSit():art==='hang'?hangProf(+x):art==='bg'?bgPlan():'';sv.innerHTML=o}
+  else{let o=`<rect width="${Wd}" height="${Hd}" fill="#fff"/>`;o+=art==='azsit'?azSit():art==='hangsit'?hangSit():art==='hang'?hangProf(+x):art==='bg'?bgPlan():art==='hwgk'||art==='hwoa'?hwKarte(art):'';sv.innerHTML=o}
   if(!inVP){const l=$('#plbl');if(l)l.textContent=title(a)+' · 1:'+C.scale}}};
 // Baugespann-Fassaden nur mit Gebäude, Terrain und Stangen (Plankontrolle 911: Koten, Eingabefelder «2.80» und Fensterkoten überlagerten
 // sich in 1:200, unlesbar). Bleibt: ±0.00 als Bezug; die Höhen der Stangen stehen an der Stange und in der Punktliste.
@@ -330,16 +342,16 @@ function openNW(a){CUR=a;VPK=null;setView('nw');requestAnimationFrame(()=>{prepA
 
 /* ---------- Planblätter ---------- */
 // Planname im Plankopf (Plankontrolle 911: abgeschnittene Aufzählung der Ansichten statt «Ausnützungsnachweis»)
-const INH={az:'Ausnützungsnachweis',ga:'Nachweis Attikageschoss',kub:'Kubische Berechnung SIA 416',hang:'Nachweis Hangneigung',bg:'Baugespann'};
-const BL={az:{name:'AZ Berechnung',fmt:'A2',nr:'003'},ga:{name:'GF Berechnung',fmt:'A3',nr:'004'},kub:{name:'Kubische Berechnung',fmt:'A1',nr:'005'},hang:{name:'Nachweis Hangneigung',fmt:'A2',nr:'008'},bg:{name:'Baugespann',fmt:'A2',nr:'022'}};
+const INH={hw:'Hochwasserschutznachweis',az:'Ausnützungsnachweis',ga:'Nachweis Attikageschoss',kub:'Kubische Berechnung SIA 416',hang:'Nachweis Hangneigung',bg:'Baugespann'};
+const BL={az:{name:'AZ Berechnung',fmt:'A2',nr:'003'},ga:{name:'GF Berechnung',fmt:'A3',nr:'004'},kub:{name:'Kubische Berechnung',fmt:'A1',nr:'005'},hang:{name:'Nachweis Hangneigung',fmt:'A2',nr:'008'},bg:{name:'Baugespann',fmt:'A2',nr:'022'},hw:{name:'Hochwasserschutz',fmt:'A2',nr:'007'}};
 function vpsFor(k){const L=lvs();if(k==='az')return(gel().parz&&gel().parz.length>2||zukA()?['nw:azsit.A']:[]).concat(L.map(l=>'nw:az.'+l.id));if(k==='ga'){const at=atCalc();return at?['nw:ga.'+at.lVg.id,'nw:ga.'+at.lAt.id]:[]}
  if(k==='kub'){const secs=(C.M.secs||[]).map(s=>s.id);return L.map(l=>'nw:kub.'+l.id).concat((secs.length?secs:['A']).slice(0,2).map(s=>'nw:kubs.'+s))}
- if(k==='hang')return['nw:hangsit.A'].concat(hangLines().map((x,i)=>'nw:hang.'+i));if(k==='bg')return['nw:bg.A'].concat(Object.keys(FASN).map(f=>'nw:bga.'+f));return[]}
+ if(k==='hang')return['nw:hangsit.A'].concat(hangLines().map((x,i)=>'nw:hang.'+i));if(k==='bg')return['nw:bg.A'].concat(Object.keys(FASN).map(f=>'nw:bga.'+f));if(k==='hw'){const g=gel(),L=lvs(),u=L[0];return(g.parz&&g.parz.length>2&&g.o?['nw:hwgk.A','nw:hwoa.A']:[]).concat(u?['nw:hwp.'+u.id]:[])}return[]}
 // Ansichten links in Zeilen, rechts 200 mm frei für Tabellen und Plankopf
 function place(S){const [W,H]=C.shDim(S),right=W-215;let x=28,y=22,rowH=0;for(const vp of S.vps){const r=C.renderVP(vp);if(x+r.w>right&&x>28){x=28;y+=rowH+16;rowH=0}vp.x=Math.round(x+r.w/2);vp.y=Math.round(y+r.h/2);x+=r.w+18;rowH=Math.max(rowH,r.h)}return y+rowH<=H-20&&S.vps.every(vp=>{const r=C.renderVP(vp);return vp.x+r.w/2<=right+5})}
 function makeSheet(k){const sh=C.sheets();let Sx=sh.find(q=>q.nw===k);const b=BL[k],v=vpsFor(k);if(!v.length)return null;
  if(!Sx){const keep=C.M.curSheet;Sx=C.newSheet(b.fmt);Sx.fmt=b.fmt;Sx.hoch=false;Sx.nw=k;Sx.name=b.name;Sx.planart='Baueingabe';Sx.inhalt=INH[k];if(!sh.some(q=>q!==Sx&&q.nr===b.nr))Sx.nr=b.nr;void keep}
- Sx.vps=v.map((vv,i)=>({id:'V'+Date.now().toString(36)+k+i,v:vv,sc:/^nw:(azsit|hangsit)\./.test(vv)?500:200/* mod:blatt7 Situation 1:500, Geschosse und Schnitte gleich 1:200 */,x:0,y:0}));
+ Sx.vps=v.map((vv,i)=>({id:'V'+Date.now().toString(36)+k+i,v:vv,sc:/^nw:(azsit|hangsit|hwgk|hwoa)\./.test(vv)?500:200/* mod:blatt7 Situation 1:500, Geschosse und Schnitte gleich 1:200 */,x:0,y:0}));
  for(const f of ['A3','A2','A1','A0']){Sx.fmt=f;if((C.nwPlace||place)(Sx))break}/* mod:blatt7 festes Raster */return Sx}
 function makeAll(){const made=[];for(const k of Object.keys(BL)){if(k==='hang'&&!hangCalc().lines.length)continue;const s=makeSheet(k);if(s)made.push(s)}C.commit();if(made.length){C.M.curSheet=made[0].id;setView('layout');C.LPV.fit=false;C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()}
  C.say(made.length?made.length+' Nachweispläne erzeugt: '+made.map(s=>s.nr+' '+s.name).join(', ')+'.':'Keine Nachweispläne: zuerst Geschosse und Aussenwände zeichnen.');return made}
@@ -353,6 +365,7 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
  if(Sh.nw==='az'){const A=azCalc();o+=tab(['AZ Berechnung',['Nr.','Name','Fläche']],A.rows.filter(r=>r.zaehlt).map((r,i)=>[String(i),r.l.name,m2(r.g.agf)]),[12,60,30],['','Gesamt',m2(A.sum)]);
   const gr=[['Grundlagen'+(A.Z.name?' · '+A.Z.name:''),null,true],['AZ',A.az!=null?String(A.az):'– (Gemeinde/Zone in der Prüfung wählen)']];if(A.azMin)gr.push(['AZ Minimum',String(A.azMin)]);
   if(S().boni.regen)gr.push(['AZ Bonus 5 %',(A.Z.x.boniTxt||'Regenwassernutzung (Tank ≥ 5000 l)')+' ('+(A.Z.x.boniQ||'BNO')+')']);if(S().boni.minergie)gr.push(['AZ Bonus '+(+S().miProz||10)+' %','MINERGIE-P (BauV § 35)'+(S().boniQ?' · '+S().boniQ:'')]);
+  {const Z=zonen();if(Z&&Z.length>1){gr.push(['Zonen der Parzelle',null,true]);Z.forEach(o=>gr.push(['  '+o.n,m2(o.A)+' · '+o.pct.toFixed(1)+' %'+(o.bau?'':' nicht anrechenbar (BauV § 32)')]))}}
   if(A.pa&&A.pa.z)gr.push(['Parzelle',m2(A.pa.base)+' + '+(S().zuk.txt||'Zukauf')+' '+m2(A.pa.z)+' = '+m2(A.pa.A)]);if(A.pa)gr.push(['Grundstücksfläche',m2(A.pa.A)+' × '+(A.az!=null?(A.az*(1+A.bon)).toFixed(3):'–')+' = '+(A.zul!=null?m2(A.zul):'–')]);
   if(A.zul!=null)gr.push([f2(A.zul)+' − '+f2(A.sum),'= '+m2(Math.abs(A.rest))+(A.rest>=0?' Restfläche':' zu viel'),true]);if(A.zmin!=null)gr.push(['Minimum '+m2(A.zmin),A.sum>=A.zmin?'erfüllt':'nicht erfüllt']);
   gr.push(['Nicht angerechnet',A.ohne.map(k=>KN[k]).join(', ')+' ('+(A.Z.x.azOhneQ||'Annahme')+')']);{const ab={};A.rows.filter(r=>r.zaehlt).forEach(r=>r.g.abz.forEach(x=>{const n=/garage|carport|einstell|parkier/i.test(x.name)?'Garage/Einstellraum':/loggia|balkon|sitzplatz|terrasse/i.test(x.name)?'Loggia/Balkon':/treppe/i.test(x.name)?'Treppe':/technik|heizung|elektro|lüftung/i.test(x.name)?'Technik':/keller|estrich|wasch|trock|reduit/i.test(x.name)?'Keller/Nebenraum':x.name;ab[n]=(ab[n]||0)+x.A}));for(const n in ab)if(ab[n]>.05)gr.push(['  − '+n,m2(ab[n])+' nicht angerechnet (BauV § 32 Abs. 2)'])}gr.push(['Aussenwand','max. 35 cm angerechnet (BauV § 33)']);o+=lines(gr,2.3)}
@@ -364,12 +377,20 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
   if(Hc.geb)o+=lines([['Gebäude: höchster/tiefster Punkt'+(Hc.meth==='geb'?' (massgebend)':''),null,true],['höchster Punkt',f2(Hc.geb.hi.h)+' m ü. M.'],['tiefster Punkt',f2(Hc.geb.lo.h)+' m ü. M.'],['Δh / Abstand',f2(Hc.geb.dh)+' m / '+f2(Hc.geb.d)+' m = '+pct(Hc.geb.p)],['Mittel (massgebende Höhe)',f2(Hc.geb.hm)+' m ü. M.']],2.3);
   const r=[[(Hc.Z.x.hangQ?Hc.Z.g.gemeinde+' '+Hc.Z.x.hangQ:'BauV AG § 17a'),null,true]];if(Hc.R)r.push(['Hang 10–20 %','Gesamthöhe − 0.50 m'],['Hang über 20 %','Gesamthöhe − 1.00 m']);else r.push(['Hang','Neigung des massgebenden Terrains > 10 %']);
   r.push(['→ Hangneigung '+(Hc.mittel!=null?pct(Hc.mittel):'–'),Hc.R?(Hc.red?'Reduktion der Gesamthöhe um '+f2(Hc.red)+' m':'keine Reduktion'):(Hc.hang?'Hang':'kein Hang'),true]);r.push(['Terrain',{gew:'gewachsen (heute)',urs:'ursprünglich gewachsen',neu:'neu'}[Hc.k]||'–']);o+=lines(r,2.3)}
- if(Sh.nw==='bg'){const B=bgCalc(),rows=B.pts.slice(0,40).map(x=>[x.nr,x.unter,x.zeigt,f2(x.abs),x.lang!=null?f2(x.lang):'–']);o+=tab(['Profilpunkte Baugespann',['Nr.','steht auf','zeigt','m ü. M.','Länge']],rows,[10,16,40,20,16]);/* mod:blatt7 */if(B.menge.n)o+=lines([['Für die Offerte',null,true],['Profilstangen',B.menge.n+' Stk., total '+f2(B.menge.lfm)+' m, höchste '+f2(B.menge.max)+' m'],['Eckpunkte '+(B.ecken[0]?B.ecken[0].art:'UG'),B.ecken.length+' Punkte in LV95 (CSV)'],['Baugespann-Firma','erhält DWG/DXF der Pläne']],2.3);if(B.pts.length>40)o+=t(bx,y,'… '+(B.pts.length-40)+' weitere in der CSV-Liste',2.2)}
+ if(Sh.nw==='bg'){const B=bgCalc(),rows=B.pts.slice(0,40).map(x=>[x.nr,x.unter,x.zeigt,f2(x.abs),x.lang!=null?f2(x.lang):'–']);o+=tab(['Profilpunkte Baugespann',['Nr.','steht auf','zeigt','m ü. M.','Länge']],rows,[10,16,40,20,16]);/* mod:blatt7 */// Höhenangaben wie im Profilplan 496: Erdgeschoss und Punkte mit gleicher Höhe zusammen
+  if(B.pts.length){const gr=new Map();B.pts.forEach(x=>{const k=f2(x.abs);if(!gr.has(k))gr.set(k,[]);gr.get(k).push(x.nr)});const L0=lvs().find(l=>levelKind(l)!=='UG')||lvs()[0],ref=gel().ref;
+   o+=lines([['Höhenangaben in m ü. M.',null,true]].concat(L0&&ref!=null?[[L0.name+' (OK FB)',f2(L0.z+ref)]]:[],[...gr.entries()].sort((a,b)=>+a[0]-+b[0]).map(([k,n])=>['Punkte '+n.join(' / '),k])),2.3)}
+  if(B.menge.n)o+=lines([['Für die Offerte',null,true],['Profilstangen',B.menge.n+' Stk., total '+f2(B.menge.lfm)+' m, höchste '+f2(B.menge.max)+' m'],['Eckpunkte '+(B.ecken[0]?B.ecken[0].art:'UG'),B.ecken.length+' Punkte in LV95 (CSV)'],['Baugespann-Firma','erhält DWG/DXF der Pläne']],2.3);if(B.pts.length>40)o+=t(bx,y,'… '+(B.pts.length-40)+' weitere in der CSV-Liste',2.2)}
  // Unterschriften und Höhenbezug (wie Vorlage 822) über dem Plankopf
  // mod:blatt7 – zeigt der Plankopf (mod/plankopf3.js) Unterschriften bzw. OK FB schon, nicht doppelt darüberschreiben
  const pkV=k=>!!(C.pk3&&Sh.pk&&Sh.pk[k]!==false&&Sh.pk[k]!==undefined);
  const uy=Y0-48;if(!pkV('unterschr'))o+=t(X0,uy,'Bauherrschaft / Grundeigentümer',2.2)+t(X0+62,uy,ort+', ……………………………………………',2.2)+t(X0,uy+12,'Architekt',2.2)+t(X0+62,uy+12,ort+', ……………………………………………',2.2);
  const hb=Y0-22,refT='OK FB = ± 0.00 = '+f2(g.ref||0)+' m ü. M.'+(g.refProv?' PROVISORISCH':'');if(!pkV('okfb'))o+=`<rect x="${X0}" y="${hb}" width="62" height="6" fill="none" stroke="#111" stroke-width=".25"/>`+t(X0+1.5,hb+4.2,refT,2);
+ if(Sh.nw==='hw'){const E=hwErg(),A=E.a;o+=tab(['Hochwasserschutznachweis (AGV, Version Dezember 2024)',['Kap.','Angabe','Wert']],[
+  ['2.1.1','Gefahrenkarte Hochwasser HQ100',E.t100],['2.1.1','Gefahrenkarte Hochwasser HQ300',E.t300],['2.2.1','Bekannte Schäden / Überschwemmungen',E.tSch],['2.2.2','Gefährdungskarte Oberflächenabfluss',E.tOa]],[12,62,118]);
+  o+=lines([['Ergebnis',null,true],[E.kap,E.erg]].concat(E.kind==='hwsn'?[['Schutzhöhe inkl. Freibord',E.tSh],['Schutzhöhenbasis','Terrain Endzustand beim Gebäude (Annahme)'],['Öffnungen unter Schutzhöhe',E.op?E.op.length+' (im Plan markiert)':'offen']]:[]),2.3);
+  if(E.kind==='hwsn')o+=lines([['3.1.1 Objektschutzmassnahmen',null,true]].concat(S().hw.mass.map((m,i)=>[String(i+1)+'.',m||(i===0?'offen: vom Planer anzugeben':'–')])),2.3);
+  o+=lines([['Quelle',null,true],['Gefahrenkarte',A?'geodienste.ch, Abfrage '+A.d+(A.inGk?'':' (kein Erhebungsgebiet)'):'nicht abgefragt'],['Fliesstiefe','aus der Intensität (schwach < 50 cm, mittel 50–200 cm, stark > 200 cm), genau: die-agv.ch/gk'],['Formular','AGV Hochwasserschutznachweis ausfüllen und unterschreiben']],2.1)}
  if(Sh.nw==='hang'||Sh.nw==='bg'){}return o+'</g>'});
 
 /* ---------- Bedienung ---------- */
@@ -392,19 +413,20 @@ function nwPanel(only){const s=S(),A=azCalc(),T=atCalc(),K=kubCalc(),Hc=hangCalc
  P.kub=`<h4>Kubisch</h4>`+C.row('UK Bodenplatte [m]',`<input data-nwf="bp" type="number" step="0.01" value="${esc(s.bp)}" placeholder="${f2(bpT())}" title="unter OK FB; leer = aus dem Modell (Bodenaufbau + Bodenplatte)">`)+res(null,'Gebäudevolumen '+m3(K.V));
  P.hang=`<h4>Hangneigung</h4>`+C.row('Massgebend',`<select data-nwf="hangM"><option value="geb" ${s.hangM!=='linien'?'selected':''}>höchster/tiefster Punkt Gebäude</option><option value="linien" ${s.hangM==='linien'?'selected':''}>Mittel der Linien</option></select>`)+C.row('Linien',`<input data-nwf="hangN" type="number" min="1" max="8" value="${s.hangN}">`)+res(Hc.mittel==null?null:true,Hc.mittel!=null?(Hc.meth==='geb'?'Gebäude ':'Mittel ')+pct(Hc.mittel)+(Hc.R?' → Gesamthöhe − '+f2(Hc.red)+' m':''):'kein Terrain oder keine Parzelle');
  P.bg=`<h4>Baugespann</h4>`+res(null,B.pts.length+' Profilpunkte · steht auf: '+['Wiese','Belag','Dach'].map(u=>[u,B.pts.filter(x=>x.unter===u).length]).filter(q=>q[1]).map(q=>q[1]+'× '+q[0]).join(', '))+(C.bgUnterHtml&&(only==='bg'||/^bg/.test(CUR))?C.bgUnterHtml(B):'')/* mod:blatt7 */+`<div class="btns"><button class="ib" data-nwa="csv">Profilpunkte CSV</button></div>`;
+ {const h=s.hw,E=hwErg(),A=h.auto;P.hw=`<h4>Hochwasser</h4>`+res(E.kind==='keine'?true:E.kind==='hwsn'?false:null,E.kap+': '+E.erg)+C.row('Fliesstiefe HQ100 [cm]',`<input data-nwf="hw.f100" type="number" value="${esc(h.f100)}" placeholder="${A&&A.inGk?HWCM[A.i100]:''}" title="leer = aus der Gefahrenkarte (obere Grenze der Intensität)">`)+C.row('Fliesstiefe HQ300 [cm]',`<input data-nwf="hw.f300" type="number" value="${esc(h.f300)}" placeholder="${A&&A.inGk?HWCM[A.i300]:''}">`)+C.row('Freibord [cm]',`<input data-nwf="hw.frei" type="number" value="${esc(h.frei)}" placeholder="offen" title="SIA 261/1, von einer Fachperson festzulegen">`)+C.row('Bekannte Schäden',`<select data-nwf="hw.schaden"><option value="" ${!h.schaden?'selected':''}>offen</option><option value="nein" ${h.schaden==='nein'?'selected':''}>nein</option><option value="ja" ${h.schaden==='ja'?'selected':''}>ja</option></select>`)+(E.kind==='hwsn'?h.mass.map((m,i)=>C.row('Massnahme '+(i+1),`<input data-nwf="hw.mass.${i}" value="${esc(m)}">`)).join(''):'')+`<div class="btns"><button class="ib" data-nwa="hw">Gefahrenkarte abfragen</button></div>`+(HWST.msg?`<p class="sub">${esc(HWST.msg)}</p>`:'')}
  P.be=`<h4>Baueingabe vollständig?</h4>`+C.row('Grünfläche [m²]',`<input data-nwf="be.gruen" type="number" step="0.01" value="${esc(s.be.gruen)}" placeholder="${(()=>{try{const G=GEL(),F=G&&G.footHull?G.footHull():[],pa=parzA();return pa&&F.length>2?f2(Math.max(0,pa.A-Math.abs(area(F))-hartFl().A)):''}catch(e){return''}})()}" title="leer = aus dem Modell: Parzelle − Gebäude − Hartflächen">`)+C.row('Spielfläche [m²]',`<input data-nwf="be.spiel" type="number" step="0.01" value="${esc(s.be.spiel)}">`)+C.row('Veloplätze',`<input data-nwf="be.velo" type="number" value="${esc(s.be.velo)}" placeholder="${C.velo3?C.velo3.count().n||'':''}" title="leer = aus dem Modell (Veloabstellplätze)">`)+C.row('Zimmer',`<input data-nwf="be.zimmer" type="number" value="${esc(s.be.zimmer)}" placeholder="${zimmer().n}">`)+C.row('Wohnungen',`<input data-nwf="be.whg" type="number" value="${esc(s.be.whg)}">`)+C.row('davon 1–2 Zi.',`<input data-nwf="be.klein" type="number" value="${esc(s.be.klein)}">`)+ck('be.ews',s.be.ews,'mit Erdwärmesonde')+
  `<div data-nwbe>${bePruef().map(x=>`<label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:2px 0" title="${esc(x.q)}">${x.auto?`<span data-nwst="${x.k}" style="width:14px;color:${x.st===true?'#1a7f37':x.st===false?'#c0392b':'#999'}">${x.st===true?'✓':x.st===false?'✗':'○'}</span>`:`<input type="checkbox" data-nwc="${esc(x.k)}" ${x.st?'checked':''}>`}<span>${esc(x.t)}</span></label>`).join('')}</div>`;
  const knopf=`<div class="btns"><button class="ib" data-nwa="all">Nachweispläne erzeugen</button></div>`;
  // auf dem Planblatt nur, was zu diesem Nachweis gehört (AZ mit Prüfliste)
- if(only)return`<p class="sub" style="margin-top:10px"><b>Nachweis ${esc(BL[only]?BL[only].name:'')}</b></p>`+(P[only]||'')+(only==='az'?P.be:'');
- return P.kopf+P.az+P.ga+P.kub+P.hang+P.bg+P.be+knopf}
+ if(only==='hw')return`<p class="sub"><b>Nachweis ${esc(INH.hw)}</b></p>`+P.hw;if(only)return`<p class="sub" style="margin-top:10px"><b>Nachweis ${esc(BL[only]?BL[only].name:'')}</b></p>`+(P[only]||'')+(only==='az'?P.be:'');
+ return P.kopf+P.az+P.ga+P.kub+P.hang+P.bg+P.hw+P.be+knopf}
 C.HOOKS.props.push(()=>C.viewMode==='nw'?nwPanel(null):undefined);
 C.HOOKS.sheetProps=C.HOOKS.sheetProps||[];C.HOOKS.sheetProps.push(S=>S&&S.nw&&BL[S.nw]?nwPanel(S.nw):'');
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#props'))return;const s=S();
  if(t.dataset.nwc){s.be.ok[t.dataset.nwc]=t.checked;C.commit();C.renderProps();return}
  if(t.dataset.nwk){const [a,b]=t.dataset.nwk.split('.');if(b)s[a][b]=t.checked;else s[a]=t.checked;C.commit();C.renderProps();return}
- if(t.dataset.nwf){const k=t.dataset.nwf;if(k.startsWith('zuk.')||k.startsWith('be.')){const [a,b]=k.split('.');s[a][b]=t.value;C.commit();C.renderProps();return}if(k==='bp'){s.bp=t.value===''?'':+t.value;s.bpH=t.value!=='';C.commit();C.renderProps();return}s[k]=k==='parz'||k==='hangM'?t.value:+t.value;if(k==='hangN')s.hangL=null;C.commit();C.renderProps()}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nwa]');if(!b)return;if(b.dataset.nwa==='all')makeAll();if(b.dataset.nwa==='csv')csv();if(b.dataset.nwa==='zuk'){if(CUR!=='azsit.A'||C.viewMode!=='nw')openNW('azsit.A');ZD=[];C.say('Zukauffläche: Ecken anklicken, Doppelklick oder Enter beendet.');requestAnimationFrame(()=>C.renderPlan())}if(b.dataset.nwa==='zukdel'){S().zuk.p=null;C.commit();C.renderPlan();C.renderProps()}});
+ if(t.dataset.nwf){const k=t.dataset.nwf;if(k.startsWith('hw.')){const q=k.split('.');if(q[1]==='mass')s.hw.mass[+q[2]]=t.value;else s.hw[q[1]]=t.value;C.commit();C.renderProps();C.renderPlan();return}if(k.startsWith('zuk.')||k.startsWith('be.')){const [a,b]=k.split('.');s[a][b]=t.value;C.commit();C.renderProps();return}if(k==='bp'){s.bp=t.value===''?'':+t.value;s.bpH=t.value!=='';C.commit();C.renderProps();return}s[k]=k==='parz'||k==='hangM'?t.value:+t.value;if(k==='hangN')s.hangL=null;C.commit();C.renderProps()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nwa]');if(!b)return;if(b.dataset.nwa==='all')makeAll();if(b.dataset.nwa==='csv')csv();if(b.dataset.nwa==='hw')hwLaden(true);if(b.dataset.nwa==='zuk'){if(CUR!=='azsit.A'||C.viewMode!=='nw')openNW('azsit.A');ZD=[];C.say('Zukauffläche: Ecken anklicken, Doppelklick oder Enter beendet.');requestAnimationFrame(()=>C.renderPlan())}if(b.dataset.nwa==='zukdel'){S().zuk.p=null;C.commit();C.renderPlan();C.renderProps()}});
 // Prüfung: Ergebnisse der Nachweise in der Liste
 /* ---------- Prüfliste «Baueingabe vollständig?» (Pläne + häufige Nachforderungen der Gemeinde) ---------- */
 const num=v=>{const x=parseFloat(String(v==null?'':v).replace(/'/g,''));return isFinite(x)?x:null};
@@ -460,4 +482,65 @@ C.HOOKS.checks.push(()=>{const out=[];try{const A=azCalc(),T=atCalc(),Hc=hangCal
  if(Hc.mittel!=null&&Hc.R&&Hc.red)out.push(['i',`Hangneigung ${pct(Hc.mittel)}: zulässige Gesamthöhe ${f2(Hc.red)} m tiefer.`,null,Hc.Z.g.gemeinde+' '+Hc.Z.x.hangQ]);
 }catch(e){}return out});
 C.TOOLDEFS.push({name:'nachweisplaene_erzeugen',description:'Erzeugt die Baugesuch-Nachweispläne (AZ, GF Attika, kubische Berechnung, Hangneigung, Baugespann) als Planblätter aus dem Modell.',inputSchema:{type:'object',properties:{}},execute(){const m=makeAll();return C.ok?C.ok(m.length+' Nachweispläne erzeugt'):m.length+' Nachweispläne erzeugt'}});
-C.NW={imNachweis:()=>!!NWR,bpT,openBlatt,nwBlaetter,bePruef,zimmer,azCalc,atCalc,kubCalc,hangCalc,bgCalc,levelGeo,levelKind,makeAll,makeSheet,csv,openNW,S};
+/* ---------- Hochwasserschutznachweis (AGV, Version Dezember 2024; Vorbild 496) ----------
+ Aus öffentlichen Karten: Gefahrenkarte Hochwasser (geodienste.ch, Modell der Kantone, WFS, CORS offen): Erhebungsgebiet und Intensität
+ Wasser HQ100 (Jährlichkeit 30–100) und HQ300 (100–300) auf der Parzelle und 30 m darum («auf oder neben der Parzelle»);
+ Gefährdungskarte Oberflächenabfluss (BAFU, wms.geo.admin.ch). Fliesstiefen in cm liefert der Aargau dort nicht: aus der Intensität
+ (schwach < 0.5 m, mittel 0.5–2 m, stark > 2 m), obere Grenze als Vorschlag – wie BAUPERMO (src/app.js hwAuto).
+ Was nur der Planer weiss, bleibt offen: bekannte Schäden (Gemeinde/AGV), Freibord (SIA 261/1, Fachperson), Massnahmen.
+ Ergebnis wie Formular: HQ100 > 0 → Kap. 3 Hochwasserschutznachweis mit Plan Überschwemmungsschutz; HQ100 = 0 und HQ300 > 0 →
+ Kap. 4 Selbstdeklaration; beides 0 → kein Nachweis. Plan Überschwemmungsschutz: Öffnungen in Aussenwänden, deren Brüstung/Schwelle
+ unter Terrain + Schutzhöhe liegt, rot markiert. */
+const HWI={schwach:1,mittel:2,stark:3},HWCM={0:'0',1:'50',2:'200',3:'300'},HWT={0:'0 cm',1:'bis 50 cm (Intensität schwach)',2:'bis 200 cm (Intensität mittel)',3:'über 200 cm (Intensität stark, Bauverbot prüfen)'};
+const HWST={busy:false,msg:''},GKW='https://geodienste.ch/db/gefahrenkarten/deu';
+function hwRing(){const g=gel();if(!(g.parz&&g.parz.length>2)||!g.o)return null;const a=(g.rot||0)*Math.PI/180;return g.parz.map(q=>[g.o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a),g.o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)])}
+const hwBB=(R,m)=>{const xs=R.map(q=>q[0]),ys=R.map(q=>q[1]);return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m]};
+const inR=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+async function gkFeat(layer,bb,R){const u=`${GKW}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ms:${layer}&MAXFEATURES=200&BBOX=${bb.map(x=>x.toFixed(1)).join(',')},EPSG:2056`;
+ const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const d=new DOMParser().parseFromString(await r.text(),'text/xml');if(!d.documentElement||!/FeatureCollection/.test(d.documentElement.localName))throw new Error('keine Antwort');
+ const st=Math.max(1,Math.sqrt((bb[2]-bb[0])*(bb[3]-bb[1])/6000)),pts=[];for(let x=bb[0];x<=bb[2];x+=st)for(let y=bb[1];y<=bb[3];y+=st)pts.push({p:[x,y],own:inR([x,y],R)});
+ return[...d.getElementsByTagNameNS('*','featureMember')].map(m=>{const f=m.firstElementChild,o={};if(!f)return null;[...f.children].forEach(c=>{if(!/geometry|boundedBy/i.test(c.localName))o[c.localName]=c.textContent.trim()});
+  const rings=[...f.getElementsByTagNameNS('*','posList')].map(pl=>{const v=pl.textContent.trim().split(/\s+/).map(Number),q=[];for(let i=0;i+1<v.length;i+=2)q.push([v[i],v[i+1]]);return q});
+  const ins=p=>rings.reduce((c,rg)=>c!==inR(p,rg),false);let own=false,nb=false;for(const q of pts){if(own&&nb)break;if((q.own?!own:!nb)&&ins(q.p)){if(q.own)own=true;else nb=true}}return own||nb?{...o,own,nb}:null}).filter(Boolean)}
+function oaHit(bb,R){return new Promise(res=>{const w=Math.min(300,Math.ceil((bb[2]-bb[0])/.5)),h=Math.min(300,Math.ceil((bb[3]-bb[1])/.5)),im=new Image();im.crossOrigin='anonymous';
+ im.onload=()=>{try{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let own=0,nb=0;
+  for(let i=0;i<d.length;i+=4){if(!(d[i+3]>120&&!(d[i]<40&&d[i+1]>140&&d[i+2]>220)))continue;const k=i/4,p=[bb[0]+((k%w)+.5)*(bb[2]-bb[0])/w,bb[3]-(Math.floor(k/w)+.5)*(bb[3]-bb[1])/h];if(inR(p,R))own++;else nb++}res({own:own>2,nb:nb>2})}catch(e){res(null)}};
+ im.onerror=()=>res(null);im.src=hwWms('oa',bb,w,h)})}
+function hwWms(k,bb,w,h){const B=bb.map(x=>x.toFixed(1)).join(',');return k==='oa'?`https://wms.geo.admin.ch/?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ch.bafu.gefaehrdungskarte-oberflaechenabfluss&STYLES=&CRS=EPSG:2056&BBOX=${B}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/png&TRANSPARENT=true`
+ :`${GKW}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=intensitaet_wasser_jaehrlichkeit_30_100_jahre&STYLES=&CRS=EPSG:2056&BBOX=${B}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/png&TRANSPARENT=true`}
+async function hwLaden(force){const R=hwRing();if(!R){HWST.msg='Zuerst die Parzelle mit Lage (LV95) laden.';C.renderProps();return}const h=S().hw;if(HWST.busy||(!force&&h.auto))return;
+ HWST.busy=true;HWST.msg='Gefahrenkarte wird abgefragt …';C.renderProps();const bb=hwBB(R,30);
+ try{const [eg,i1,i3,oa]=await Promise.all([gkFeat('erhebungsgebiet_gefahrenkartierung',bb,R),gkFeat('intensitaet_wasser_jaehrlichkeit_30_100_jahre',bb,R),gkFeat('intensitaet_wasser_jaehrlichkeit_100_300_jahre',bb,R),oaHit(bb,R)]);
+  const iK=o=>HWI[String(o.intensitaetsklasse||o.intensitaet||'').toLowerCase()]||0,mx=L=>L.reduce((a,o)=>Math.max(a,iK(o)),0),wo=L=>{const m=mx(L);return m?(L.some(o=>iK(o)===m&&o.own)?'auf der Parzelle':'neben der Parzelle'):''};
+  const d=new Date();h.auto={d:d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear(),inGk:eg.length>0,i100:mx(i1),i300:Math.max(mx(i3),mx(i1)),w100:wo(i1),w300:wo(i3.length?i3:i1),oa:oa?(oa.own?'auf der Parzelle':oa.nb?'neben der Parzelle':'nein'):null};
+  HWST.msg='';C.commit()}catch(e){HWST.msg='Gefahrenkarte zurzeit nicht abrufbar ('+e.message+'). Bitte auf die-agv.ch/gk prüfen.'}
+ HWST.busy=false;C.renderProps();C.renderPlan()}
+C.HOOKS.refresh&&C.HOOKS.refresh.push(()=>{try{if(C.viewMode==='layout'&&(C.shCur()||{}).nw==='hw'&&!S().hw.auto&&!HWST.busy&&!HWST.msg)hwLaden(false)}catch(e){}});
+const num0=v=>{const x=parseFloat(String(v));return isFinite(x)?x:null};
+function hwErg(){const h=S().hw,A=h.auto,f1=num0(h.f100)!=null?num0(h.f100):A&&A.inGk?+HWCM[A.i100]:null,f3=num0(h.f300)!=null?num0(h.f300):A&&A.inGk?+HWCM[A.i300]:null,fr=num0(h.frei);
+ const tF=(v,i,w,hand)=>v==null?'offen (Gefahrenkarte nicht abgefragt oder kein Erhebungsgebiet)':(hand?v+' cm (von Hand)':HWT[i]+(w?' – '+w:''));
+ const t100=tF(f1,A&&A.i100,A&&A.w100,num0(h.f100)!=null),t300=tF(f3,A&&A.i300,A&&A.w300,num0(h.f300)!=null);
+ const tSch=h.schaden==='ja'?'ja (Hinweis beilegen)':h.schaden==='nein'?'nein':'offen: Auskunft Gemeinde oder AGV';
+ const tOa=!A||A.oa==null?'offen (nicht abgefragt)':A.oa==='nein'?'nein':'ja, '+A.oa+' – vor Ort prüfen, freiwillige Massnahmen empfohlen';
+ let kind,kap,erg;if(f1==null){kind='offen';kap='Gefahreneinstufung';erg=A&&!A.inGk?'kein Erhebungsgebiet: Gefahrenhinweiskarte prüfen (Kap. 2.1.2)':'Gefahrenkarte abfragen'}
+ else if(f1>0){kind='hwsn';kap='Kap. 3 Hochwasserschutznachweis';erg='HQ100 '+f1+' cm: Objektschutz mit Plan Überschwemmungsschutz, Eigentümer und Projektverfasser unterschreiben'}
+ else if(f3>0){kind='sd';kap='Kap. 4 Selbstdeklaration';erg='HQ100 0 cm, HQ300 '+f3+' cm: Eigentümer unterschreibt die Selbstdeklaration'}
+ else{kind='keine';kap='Keine Gefährdung';erg='HQ100 und HQ300 0 cm: kein Nachweis nach Kap. 3/4 nötig'}
+ const sh=kind==='hwsn'&&fr!=null?f1+fr:null,ref=gel().ref,G=GEL(),k=hangKind();let base=null;
+ try{const F=G&&G.footHull?G.footHull():[];if(k&&F.length){const z=F.map(q=>G.hAt(k,q)).filter(v=>v!=null);if(z.length)base=Math.min(...z)}}catch(e){}
+ const tSh=sh==null?(kind==='hwsn'?'offen: Freibord fehlt (SIA 261/1, Fachperson)':'–'):sh+' cm über Terrain'+(base!=null?' = '+f2(base+sh/100)+' m ü. M. (tiefster Terrainpunkt am Gebäude '+f2(base)+')':'');
+ return{a:A,f1,f3,fr,sh,kind,kap,erg,t100,t300,tSch,tOa,tSh,op:sh!=null?hwOeffnungen(sh/100):null}}
+// Öffnungen in Aussenwänden des untersten Geschosses (und aller Geschosse unter Terrain + Schutzhöhe): Brüstung/Schwelle unter der Schutzhöhe
+function hwOeffnungen(sh){const G=GEL(),k=hangKind(),ref=gel().ref||0,out=[];if(!G||!k)return out;
+ for(const o of C.M.open||[]){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||!isAW(w))continue;const l=C.lvOf(w.lv);if(!l)continue;const I=C.infC.get(w.id)||C.info(w);if(!I)continue;const q=C.pt(I,o.t||0,0),t=G.hAt(k,q);if(t==null)continue;
+  const ter=t-ref,uk=l.z+(+o.sill||0);if(uk<ter+sh-1e-6)out.push({o,q,lv:l.id,uk,ter,fehlt:ter+sh-uk})}return out}
+function hwOver(lv,g){const E=hwErg();let o='';if(g.gf)o+=`<polygon points="${PLs(g.gf)}" fill="#1f6fd1" fill-opacity=".10" stroke="#1f6fd1" stroke-width="${C.lw(.5)}"/>`;
+ (E.op||[]).filter(x=>x.lv===lv).forEach(x=>{const s=C.W2S(x.q),r=Math.max(5,C.T(1.6));o+=`<g data-nwhwop="${esc(x.o.id)}"><circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="${r}" fill="none" stroke="#d00" stroke-width="${C.lw(.5)}"/>`+txt([s[0]+r+2,s[1]-r],(x.o.kind==='tuer'?'Tür':'Fenster')+' '+Math.round(x.fehlt*100)+' cm unter Schutzhöhe',1.6,'fill="#d00" paint-order="stroke" stroke="#fff" stroke-width="2"')+'</g>'});
+ const c=g.gf&&g.gf.length>2?(()=>{const Q=g.gf.map(q=>C.W2S(q));return[(Math.min(...Q.map(q=>q[0]))+Math.max(...Q.map(q=>q[0])))/2,Math.min(...Q.map(q=>q[1]))-C.T(9)]})():null;if(c)o+=txt(c,E.kind==='hwsn'?'Schutzhöhe '+(E.sh!=null?E.sh+' cm über Terrain':'offen'):E.kap,2.2,'text-anchor="middle" font-weight="700" fill="#1f6fd1" paint-order="stroke" stroke="#fff" stroke-width="3"');return`<g data-nw="hwp">${o}</g>`}
+function hwKarte(art){const g=gel(),P=g.parz||[],R=hwRing();let o='';if(!R||P.length<3)return o;const bb=hwBB(R,30),w=Math.min(800,Math.round((bb[2]-bb[0])*4)),h=Math.round(w*(bb[3]-bb[1])/(bb[2]-bb[0]));
+ const a=-(g.rot||0)*Math.PI/180,loc=E=>{const x=E[0]-g.o[0],y=E[1]-g.o[1];return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]},S0=C.W2S(loc([bb[0],bb[3]])),S1=C.W2S(loc([bb[2],bb[3]])),S2=C.W2S(loc([bb[0],bb[1]]));
+ const m=[(S1[0]-S0[0])/w,(S1[1]-S0[1])/w,(S2[0]-S0[0])/h,(S2[1]-S0[1])/h,S0[0],S0[1]].map(v=>v.toFixed(4)).join(' ');
+ o+=`<image data-nwhwk="${art}" href="${esc(hwWms(art==='hwoa'?'oa':'gk',bb,w,h))}" width="${w}" height="${h}" preserveAspectRatio="none" transform="matrix(${m})" opacity=".85"/>`;
+ o+=`<polygon points="${PLs(P)}" fill="none" stroke="#d00" stroke-width="${C.lw(.7)}"/>`;const G=GEL(),F=G&&G.footHull?G.footHull():[];if(F.length>2)o+=`<polygon points="${PLs(F)}" fill="#bbb" fill-opacity=".7" stroke="#111" stroke-width="${C.lw(.35)}"/>`;
+ const E=hwErg(),t=art==='hwoa'?'Oberflächenabfluss: '+E.tOa:'HQ100: '+E.t100;const c=C.W2S([Math.min(...P.map(q=>q[0])),Math.min(...P.map(q=>q[1]))-6]);o+=txt(c,t,1.8,'fill="#333"');return o}
+C.NW={imNachweis:()=>!!NWR,zonen,bpT,hwErg,hwLaden,HWST,openBlatt,nwBlaetter,bePruef,zimmer,azCalc,atCalc,kubCalc,hangCalc,bgCalc,levelGeo,levelKind,makeAll,makeSheet,csv,openNW,S};
