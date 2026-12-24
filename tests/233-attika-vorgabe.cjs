@@ -19,4 +19,7 @@ const a=await v();ok(a.tief===2&&a.z>5.6+.05&&a.db>.28+.05&&!a.hint,'neue Attika
 // ältere Zeichnung beim Öffnen: nichts still ändern, Hinweis bleibt
 await bau(true);await W(1200);
 const b=await v();ok(b.tief!==2&&Math.abs(b.z-5.6)<.001&&Math.abs(b.db-.28)<.001,'ältere Zeichnung bleibt wie sie ist '+JSON.stringify(b));ok(b.hint,'dort Hinweis mit «Beheben»');
+// «Beheben» richtet Attika eben ein
+const fx=await ev(()=>{const c=CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).find(c=>/Bürostandard Attika/.test(c[1]));const F=(CAD.hgFix||[]).find(f=>f[0].test(c[1]));if(!F)return null;const t=F[2](c);return[F[1],t]});
+const c2=await v();ok(fx&&fx[0]==='Attika eben einrichten'&&c2.tief===2&&c2.z>5.6+.05,'Knopf «Attika eben einrichten» wirkt '+JSON.stringify([fx,c2]));
 if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();

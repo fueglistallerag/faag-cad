@@ -450,7 +450,8 @@ function attikaFall(A,t){const M=C.M,top=M.levels[M.levels.length-1];if(t.hi!==t
  return M.rooms.some(r=>r.lv===t.lo.id&&!/loggia|balkon|terrasse/i.test(r.name||'')&&r.poly&&r.poly.some(q=>{const k=A.at(q);return k>=0&&t.deck[k]}))}
 C.HOOKS.checks.push(()=>{const A=ana(),o=[];if(!A)return o;const M=C.M;for(const t of A.terr){if(t.s.tief===2||!attikaFall(A,t))continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id);if(!el)continue;
   o.push(['i',`${t.hi.name}: Bürostandard Attika – Decke innen dicker, Boden eben auf die Terrasse, UK Decke gleich hoch («Beheben»).`,el.id])}return o});
-if(C.hgFix)C.hgFix.push([/Bürostandard Attika/,'Attika eben einrichten',c=>{const el=(C.M.terrasse||[]).find(e=>e.id===c[2]);if(!el)return null;return attika(el,2)?'Attika eben eingerichtet.':null}]);
+// C.hgFix entsteht erst in mod/hintergrund.js (später geladen): darum beim Start anmelden (Fund Nasszellen-Thread 24.12.2026)
+C.HOOKS.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Attika eben einrichten'))C.hgFix.push([/Bürostandard Attika/,'Attika eben einrichten',c=>{const el=(C.M.terrasse||[]).find(e=>e.id===c[2]);if(!el)return null;return attika(el,2)?'Attika eben eingerichtet.':null}])});
 C.HOOKS.refresh.unshift(()=>{if(frSync())C.refresh()});// vor dem Verlauf (mod/team.js): Terrasse/Fallrohre gehören zum selben Schritt
 C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
 // Terrasse genau (Christian 22.12.2026 «nicht abgezackt»): Fläche = Umriss unten − Umriss oben; Belag = Fläche − Wände unten, Brüstung = Fläche ∩ Wände unten.
