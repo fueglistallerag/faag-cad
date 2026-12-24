@@ -1502,7 +1502,7 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
   const ur=u1+.35;M.levels.forEach((l,i)=>{for(const [z,t] of [[l.z-FA,'OK RD'],[l.z+l.h-FA-DK(l),'UK Decke']]/* mod:bauteile */){const c=W2S([ur,z]);o+=`<path d="M${c[0]-T(1.2)} ${c[1]-T(1.8)}h${T(2.4)}l${-T(1.2)} ${T(1.8)}z" fill="#111"/><text x="${c[0]+T(2)}" y="${c[1]-T(.6)}" font-size="${fs*.85}" font-family="${FONT}">${t} ${kote(z)}</text>`}})}
  // Koten links anklickbar
  M.levels.forEach((l,i)=>{if(!i)return;const c=W2S([u0-1.2,l.z]);o+=`<rect data-ed="lvz:${l.id}" x="${c[0]+8}" y="${c[1]-18}" width="52" height="16" fill="transparent" style="cursor:text"/>`});
- const t=W2S([(u0+u1)/2,Math.min(-1.2,(D.liftUnten??0)-.55)]);/* mod:lift Titel unter der Liftgrube */o+=`<text class="hint" x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
+ const t=W2S([(u0+u1)/2,Math.min(-1.2,(D.liftUnten??0)-.55,(window.CAD&&CAD.fassmassZ?CAD.fassmassZ(D):0))]);/* mod:lift Titel unter der Liftgrube; mod:fassmass unter den Massketten */o+=`<text class="hint" x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
  o+=sheetSvg([(u0+u1)/2,D.zTop/2],u1-u0+4,D.zTop+3,D.E.title.replace('–','-'),false);
  for(const f of HOOKS.elevDraw)o+=f(D)||'';
  svg.innerHTML=o;for(const f of HOOKS.elevAfter||[])try{f(D)}catch(e){console.warn(e)}/* mod:koten Nachbearbeitung: Texte entflechten */$('#plbl').textContent=D.E.title+' · 1:'+scale+(M.av!=='Basis'?' · Variante '+M.av:'')}
