@@ -1490,9 +1490,9 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
  for(const i of D.items)if(i.t==='s'&&i.cut)o+=`<polygon points="${i.pts.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fillOf('beton')}" stroke="#111" stroke-width="${lw(.35)}"/>`;
  // Koten
  const KT=(z,t)=>(HOOKS.elevKote||[]).reduce((q,f)=>f(q,z)||q,t);// mod:detail50 Kotentext (relativ = m ü. M.)
- const ku=u0-1.2;M.levels.forEach(lv=>{const c=W2S([ku,lv.z]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><line x1="${c[0]-6}" y1="${c[1]}" x2="${c[0]+30}" y2="${c[1]}" stroke="#111" stroke-width=".8"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12"${lv.id==='EG'?' data-tx="nn:EG:abs" style="cursor:text"':''}>${KT(lv.z,Math.abs(lv.z-kz0())<.005?'±0.00':kote(lv.z))/* mod:detail50; mod:grundlagen Bezug ±0.00 */}</text><text x="${c[0]-10}" y="${c[1]-4}" font-size="11" text-anchor="end" fill="#555">${esc(lv.id)}</text>`});
- {const zz=D.RG?D.RG.zF:D.zTop,c=W2S([ku,zz]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12">${D.RG&&D.RG.a>0/* mod:treppedach */?'First ':''}${KT(zz,'+'+fm(zz))/* mod:detail50 */}</text>`;
-  if(D.RG&&D.RG.a>0/* mod:treppedach */){const c2=W2S([ku,D.RG.zE]);o+=`<path d="M${c2[0]-6} ${c2[1]-9}h12l-6 9z" fill="#111"/><text x="${c2[0]+10}" y="${c2[1]-4}" font-size="12">Traufe ${KT(D.RG.zE,'+'+fm(D.RG.zE))/* mod:detail50 */}</text>`}}
+ const ku=u0-1.2;M.levels.forEach(lv=>{const c=W2S([ku,lv.z]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><line x1="${c[0]-6}" y1="${c[1]}" x2="${c[0]+30}" y2="${c[1]}" stroke="#111" stroke-width=".8"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12" font-family="${FONT}"${lv.id==='EG'?' data-tx="nn:EG:abs" style="cursor:text"':''}>${KT(lv.z,Math.abs(lv.z-kz0())<.005?'±0.00':kote(lv.z))/* mod:detail50; mod:grundlagen Bezug ±0.00 */}</text><text x="${c[0]-10}" y="${c[1]-4}" font-size="11" font-family="${FONT}" text-anchor="end" fill="#555">${esc(lv.id)}</text>`});
+ {const zz=D.RG?D.RG.zF:D.zTop,c=W2S([ku,zz]);o+=`<path d="M${c[0]-6} ${c[1]-9}h12l-6 9z" fill="#111"/><text x="${c[0]+10}" y="${c[1]-4}" font-size="12" font-family="${FONT}">${D.RG&&D.RG.a>0/* mod:treppedach */?'First ':''}${KT(zz,'+'+fm(zz))/* mod:detail50 */}</text>`;
+  if(D.RG&&D.RG.a>0/* mod:treppedach */){const c2=W2S([ku,D.RG.zE]);o+=`<path d="M${c2[0]-6} ${c2[1]-9}h12l-6 9z" fill="#111"/><text x="${c2[0]+10}" y="${c2[1]-4}" font-size="12" font-family="${FONT}">Traufe ${KT(D.RG.zE,'+'+fm(D.RG.zE))/* mod:detail50 */}</text>`}}
  // Höhenkette rechts: Geschosshöhen anklickbar, dazu Rohdecke/UK Decke
  {const uc=u1+1.3,fs=Math.max(10,T(2.2)),zs=[];M.levels.forEach(l=>zs.push(l.z));const tl=M.levels[M.levels.length-1];zs.push(tl.z+tl.h);if(D.RG&&D.RG.a>0/* mod:treppedach */)zs.push(D.RG.zF);
   const A=W2S([uc,zs[0]]),Bq=W2S([uc,zs[zs.length-1]]);o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${Bq[0]}" y2="${Bq[1]}" stroke="#111" stroke-width="${lw(.18)}"/>`;
@@ -1925,18 +1925,22 @@ const vpTitle=vp=>{if(vp.tt)return vp.tt;/* mod:inline eigener Titel */const [k,
 // Ansicht einmal rendern (wie am Bildschirm, aber ohne Bedienelemente) und zwischenspeichern
 function renderVP(vp){const key=[vp.v,vp.sc,VER,M.pv,M.av,chains,fbs,vp.tv||'',VX.key?VX.key():''].join('|'),c=VC.get(vp.id);if(c&&c.key===key)return c;// mod:ansichten
  const st={vm:viewMode,cur:M.cur,ans:M.ans,secA:M.secA,pv:{...pv},scale,blatt,sel,hl:new Set(hl),preview};const [k,a]=vp.v.split(':');
- let r;try{blatt=false;sel=null;hl.clear();preview=null;if(k==='s')M.secA=a;if(VX.vpIn)VX.vpIn(vp);// mod:ansichten
+ let r;try{blatt=false;sel=null;hl.clear();preview=null;if(window.CAD)CAD.PRINTING=true;/* Bildschirmhilfen der Module weg (Plankontrolle 911 A12) */if(k==='s')M.secA=a;if(VX.vpIn)VX.vpIn(vp);// mod:ansichten
   if(k==='l'){viewMode='plan';if(M.levels.some(l=>l.id===a))M.cur=a;const e=extents(M.cur)||[0,0,10,8];pv.cx=(e[0]+e[2])/2;pv.cy=(e[1]+e[3])/2}
   else if((HOOKS.vpx||[]).some(x=>x.k===k&&(x.setup(a,vp),true))){}// mod:gelaende
   else if(XV[k]){viewMode=k;XV[k].prep(a)}// mod:details
   else{viewMode=k==='s'?'schnitt':'ansicht';if(k==='a')M.ans=a;fitElev()}
   scale=VX.vpSc?VX.vpSc(vp):vp.sc;pv.s=LK*1000/scale;renderPlan();
-  svg.querySelectorAll('.blmask,[data-hit],.grip,.hint,.sheet').forEach(n=>n.remove());const bg=svg.querySelector(':scope > rect');if(bg)bg.remove();
+  svg.querySelectorAll('.blmask,[data-hit],.grip,.hint,.sheet').forEach(n=>n.remove());const bg=svg.querySelector(':scope > rect');if(bg)bg.remove();if(k==='l'&&window.CAD&&CAD.blattSauber)try{CAD.blattSauber(M.cur)}catch(e){console.warn('blattSauber',e)}// mod:blatt7 Grundriss ohne Umgebung, Format nach dem Gebäude
+  
   let bb;try{bb=svg.getBBox()}catch(e){bb=null}if(!bb||!bb.width)bb={x:svg.clientWidth/2-200,y:svg.clientHeight/2-200,width:400,height:400};
+  let BX=null;try{BX=window.CAD&&CAD.blattBox?CAD.blattBox(k,a):null}catch(e){}if(BX){const x0=Math.max(bb.x,BX[0]),y0=Math.max(bb.y,BX[1]),x1=Math.min(bb.x+bb.width,BX[2]),y1=Math.min(bb.y+bb.height,BX[3]);if(x1>x0&&y1>y0)bb={x:x0,y:y0,width:x1-x0,height:y1-y0};else BX=null}// mod:blatt7 Ausschnitt (Situation)
   const Wd=svg.clientWidth,Hd=svg.clientHeight,sx='_'+vp.id;
-  const inner=svg.innerHTML.replace(/ id="([^"]+)"/g,' id="$1'+sx+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+sx+')').replace(/href="#([^"]+)"/g,'href="#$1'+sx+'"').replace(/ data-(id|ed|door|grip)="[^"]*"/g,'');
+  svg.querySelectorAll('[data-ed]').forEach(g=>{g.querySelectorAll('rect').forEach(q=>{if(/#0a84ff/i.test(q.getAttribute('stroke')||''))q.remove()});g.querySelectorAll('text').forEach(t=>{if(/#0a84ff/i.test(t.getAttribute('fill')||'')){t.setAttribute('fill','#111');t.removeAttribute('font-weight')}})});// Blatt/Druck: blaue Eingabefelder nur am Bildschirm (Plankontrolle 911 A12)
+  let inner=svg.innerHTML.replace(/ id="([^"]+)"/g,' id="$1'+sx+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+sx+')').replace(/href="#([^"]+)"/g,'href="#$1'+sx+'"').replace(/ data-(id|ed|door|grip)="[^"]*"/g,'');
+  if(BX)inner=`<clipPath id="vpbx${sx}"><rect x="${bb.x}" y="${bb.y}" width="${bb.width}" height="${bb.height}"/></clipPath><g clip-path="url(#vpbx${sx})">${inner}</g>`;
   r={key,inner,cx:Wd/2,cy:Hd/2,x0:(bb.x-Wd/2)/LK,y0:(bb.y-Hd/2)/LK,w:bb.width/LK,h:bb.height/LK}}
- finally{if(VX.vpOut)VX.vpOut();viewMode=st.vm;M.cur=st.cur;M.ans=st.ans;M.secA=st.secA;Object.assign(pv,st.pv);scale=st.scale;blatt=st.blatt;sel=st.sel;hl=st.hl;preview=st.preview}
+ finally{if(window.CAD)CAD.PRINTING=false;if(VX.vpOut)VX.vpOut();viewMode=st.vm;M.cur=st.cur;M.ans=st.ans;M.secA=st.secA;Object.assign(pv,st.pv);scale=st.scale;blatt=st.blatt;sel=st.sel;hl=st.hl;preview=st.preview}
  VC.set(vp.id,r);return r}
 function paperSvg(S,exp){const [W,H]=shDim(S),P=pkGet(),pk=S.pk,F=FONT;const t=(x,y,s,h,o='')=>`<text x="${x}" y="${y}" font-size="${h}" font-family="${F}" ${o}>${esc(String(s))}</text>`,L=(a,b,c,d,w=.18)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#111" stroke-width="${w}"/>`;
  let o=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"${exp?'':' stroke="#999" stroke-width=".3"'}/>`;const o0=o.length;// mod:plankopf3 Rahmen erst nach pkx
@@ -2207,7 +2211,7 @@ window.addEventListener('error',e=>{if(!started&&/\/mod\//.test(e.filename||''))
 setTimeout(()=>{if(!started)ladeFehler('Das Laden dauerte zu lange.')},window.BZ_SERVER?90000:60000);
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
-<script type="module" src="mod/index.js?v=20261224-1140" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
+<script type="module" src="mod/index.js?v=20261224-1200" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
 <script type="module">if(window.CAD){if(window.__modOK)window.CAD.start();else window.CAD.ladeFehler()}</script>
 </body>
 </html>
