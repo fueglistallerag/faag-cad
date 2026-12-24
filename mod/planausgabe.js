@@ -16,7 +16,7 @@ const idxOf=S=>S.idx||pidx();
 function nextIdx(i){if(!i||i==='–'||i==='-')return'a';if(/^[a-y]$/.test(i))return String.fromCharCode(i.charCodeAt(0)+1);if(i==='z')return'aa';if(/^[a-z]+$/.test(i)){const a=i.split('');let k=a.length-1;while(k>=0&&a[k]==='z'){a[k]='a';k--}if(k<0)a.unshift('a');else a[k]=String.fromCharCode(a[k].charCodeAt(0)+1);return a.join('')}return'a'}
 const msOf=S=>[...new Set(S.vps.map(q=>'1:'+q.sc))].join(' / ')||'–';
 const datOf=S=>S.adat||S.fdat||S.cdat||'–';
-const statOf=S=>S.status==='frei'?'Freigegeben '+(S.fdat||''):'Entwurf';
+const statOf=S=>S.status==='vorab'?'Vorabzug '+(S.vdat||''):S.status==='frei'?'Freigegeben '+(S.fdat||''):'Entwurf';
 const fmtOf=S=>S.fmt+(S.hoch?' hoch':' quer');
 function viewKey(){const vm=C.viewMode;if(vm==='plan')return'l:'+C.M.cur;if(vm==='schnitt')return's:A';if(vm==='ansicht')return'a:'+(C.M.ans||'sued');if(vm==='layout'){const S=C.shCur();return S?'p:'+S.id:null}return null}
 const viewName=v=>{if(!v)return'–';const [k,a]=v.split(':');if(k==='p'){const S=shs().find(q=>q.id===a);return S?'Blatt '+S.nr:'Blatt'}return C.vpTitle({v})};
@@ -140,7 +140,7 @@ C.HOOKS.paper.push((S,exp,W,H,X0,Y0)=>{const F=C.FONT,t=(x,y,s,h,o='')=>`<text x
  let o='';for(const w of wolken())if(w.v==='p:'+S.id){o+=cloudSvg(w.a[0],w.a[1],w.b[0],w.b[1],1,w.i||'');if(w.id===WS&&!exp)o+=wSelSvg(w.a,w.b,1/C.LPV.s,1)/* mod:fehler */}
  if(DR&&DR.v==='p:'+S.id&&!exp)o+=cloudSvg(DR.a[0],DR.a[1],DR.b[0],DR.b[1],1,'',true);
  // Status über dem Plankopf
- o+=`<g data-pastat="1">`+t(X0+180,Y0-1.5,S.status==='frei'?'FREIGEGEBEN '+(S.fdat||''):'ENTWURF',2.4,`text-anchor="end" font-weight="700" fill="${S.status==='frei'?'#111':'#888'}"`)+'</g>';
+ if(S.status!=='vorab')/* mod:legende Stempel VORABZUG */o+=`<g data-pastat="1">`+t(X0+180,Y0-1.5,S.status==='frei'?'FREIGEGEBEN '+(S.fdat||''):'ENTWURF',2.4,`text-anchor="end" font-weight="700" fill="${S.status==='frei'?'#111':'#888'}"`)+'</g>';
  if(S.pliste){const cols=[['Nr.',14],['Name',58],['Format',18],['Massstab',26],['Index',12],['Datum',22],['Status',34]],x0=30,y0=22,rh=6,tw=cols.reduce((a,c)=>a+c[1],0);
   o+=`<g data-paliste="1">`+t(x0,y0-4,'Planliste',4.2,'font-weight="700"')+L(x0,y0,x0+tw,y0,.35);let x=x0;cols.forEach(c=>{o+=t(x+1,y0+4.2,c[0],2.2,'fill="#666"');x+=c[1]});o+=L(x0,y0+rh,x0+tw,y0+rh,.35);
   shs().forEach((Q,i)=>{const y=y0+rh*(i+1),vals=[Q.nr,Q.name,fmtOf(Q),msOf(Q),idxOf(Q),datOf(Q),statOf(Q)];let xx=x0;vals.forEach((v2,j)=>{const s=String(v2),mx=Math.floor(cols[j][1]/1.45);o+=t(xx+1,y+4.2,s.length>mx?s.slice(0,mx-1)+'…':s,2.5,Q===S?'font-weight="700"':'');xx+=cols[j][1]});o+=L(x0,y+rh,x0+tw,y+rh)});
@@ -165,10 +165,10 @@ function freigeben(S){const r=pruefen(S);PAERR[S.id]=r;if(r.f.length){C.renderPr
 C.HOOKS.sheetProps.push(S=>{const e=PAERR[S.id];
  return`<div class="pa-sp" style="margin-top:12px;border-top:1px solid #ddd;padding-top:8px"><p class="sub"><b>Freigabe</b> · Status: <span data-pastatus>${esc(statOf(S))}</span> · Index ${esc(idxOf(S))}</p>`+
  (e&&(e.f.length||e.w.length)?`<ul class="pa-err" style="margin:4px 0;padding-left:18px;font-size:12px">${e.f.map(x=>`<li style="color:${ROT}">${esc(x)}</li>`).join('')}${e.w.map(x=>`<li style="color:#a66d00">${esc(x)}</li>`).join('')}</ul>`:'')+
- `<div class="btns">${S.status==='frei'?'<button class="ib" data-pa="entwurf">Wieder Entwurf</button>':'<button class="ib" data-pa="frei">Blatt freigeben</button>'}<button class="ib" data-pa="liste">Planliste</button></div>`+
+ `<div class="btns">${S.status==='frei'?'<button class="ib" data-pa="entwurf">Wieder Entwurf</button>':'<button class="ib" data-pa="frei">Blatt freigeben</button>'}${S.status==='vorab'?'<button class="ib" data-pa="entwurf">Kein Vorabzug</button>':S.status==='frei'?'':'<button class="ib" data-pa="vorab" title="Roter Stempel VORABZUG mit Datum auf dem Blatt">Vorabzug</button>'}<button class="ib" data-pa="liste">Planliste</button></div>`+
  `<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:4px"><input type="checkbox" data-pa="pliste" style="width:auto;flex:none" ${S.pliste?'checked':''}>Planliste auf diesem Blatt (Deckblatt)</label></div>`});
 $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||C.viewMode!=='layout'||b.type==='checkbox')return;const S=C.shCur();if(!S)return;const a=b.dataset.pa;
- if(a==='frei')C.say(freigeben(S));else if(a==='entwurf'){S.status='';delete PAERR[S.id];C.commit();C.say('Plan '+S.nr+' ist wieder Entwurf.')}else if(a==='liste')openList('liste')});
+ if(a==='frei')C.say(freigeben(S));else if(a==='vorab'){S.status='vorab';S.vdat=heute();C.commit();C.say('Plan '+S.nr+' trägt den Stempel VORABZUG. «Blatt freigeben» nimmt ihn weg.')}else if(a==='entwurf'){S.status='';delete PAERR[S.id];C.commit();C.say('Plan '+S.nr+' ist wieder Entwurf.')}else if(a==='liste')openList('liste')});
 $('#props').addEventListener('change',e=>{const d=e.target.dataset;if(d.pa!=='pliste'||C.viewMode!=='layout')return;const S=C.shCur();if(!S)return;S.pliste=e.target.checked;C.commit();if(S.pliste)C.say('Planliste steht oben links auf dem Blatt und führt sich selbst nach.')});
 
 // ---------- Projektbrowser ----------

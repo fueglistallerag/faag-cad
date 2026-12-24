@@ -118,9 +118,9 @@ function frei(lv,t,c,w,h,bis=2){if(!t.deckR||!t.deckR.length)return c;try{C.auto
  // zwischen Fassade und Kette stehen Fensterkoten und Hilfslinien
  const davor=q=>KL.some(k=>{const u=[-k.n[1],k.n[0]],a=dot(k.A,u),b=dot(k.B,u),s=dot(q,u),v=dot(q,k.n);return s>Math.min(a,b)&&s<Math.max(a,b)&&v>k.base&&v<dot(k.A,k.n)});let stufe=0;if(!L.length)return c;
  // letzte Stufe (schmale Terrasse): wenigstens nie auf einer Masszahl
- const fz=Math.max(7,C.T(2.2)),Z=KL.flatMap(k=>k.z||[]).map(z=>{const g=Math.max(z[2]*fz*.32,fz*1.6);return[z[0]-g,z[1]-fz*1.7,z[0]+g,z[1]+fz*1.7]});
+ const fz=Math.max(7,C.T(2.2)),Z=KL.flatMap(k=>k.z||[]).map(z=>{const g=Math.max(z[2]*fz*.32,fz*1.6);return[z[0]-g,z[1]-fz*1.7,z[0]+g,z[1]+fz*1.7]}),V=C.werk50?C.werk50.vorFenster(lv):[];// V: Koten und fertiges Licht vor den Fenstern (1:50)
  const rand=C.T(3.4),A=C.huelle&&C.huelle.ana(),auf=q=>{if(!A)return true;const k=A.at(q);return k>=0&&!!t.deck[k]};
- const passt=q=>{const s=C.W2S(q),b=[s[0]-w-rand,s[1]-h-rand,s[0]+w+rand,s[1]+h+rand];if(stufe<2?L.some(l=>treffen(l[0],l[1],b)):Z.some(z=>z[0]<s[0]+w&&z[2]>s[0]-w&&z[1]<s[1]+h&&z[3]>s[1]-h))return false;
+ const passt=q=>{const s=C.W2S(q),b=[s[0]-w-rand,s[1]-h-rand,s[0]+w+rand,s[1]+h+rand];if(stufe<2&&L.some(l=>treffen(l[0],l[1],b))||(stufe<2?[...Z,...V]:Z).some(z=>z[0]<s[0]+w&&z[2]>s[0]-w&&z[1]<s[1]+h&&z[3]>s[1]-h))return false;
   for(const x of [-1,0,1])for(const y of [-1,0,1]){const e=C.S2W(s[0]+x*w,s[1]+y*h);if(!auf(e)||(!stufe&&davor(e)))return false}
   if(t.arrowLine){const [a,e]=t.arrowLine.map(C.W2S);if(treffen(a,e,b))return false}return true};
  for(stufe=0;stufe<=bis;stufe++){if(passt(c))return c;let best=null,bd=1e9;for(const r of t.deckR)for(let x=r[0]+.1;x<r[2];x+=.2)for(let y=r[1]+.1;y<r[3];y+=.08){const d=len(sub([x,y],c));if(d<bd&&passt([x,y])){bd=d;best=[x,y]}}

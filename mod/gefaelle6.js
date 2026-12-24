@@ -156,7 +156,7 @@ function schnitt(t,v,L,{E,cuts}){const F=felder(t);if(!F.length)return false;con
  (E._g6=E._g6||[]).push({t,us,top});return true}
 // Koten an der Oberfläche im Schnitt (beide Enden der geschnittenen Fläche)
 H.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E._g6||!E._g6.length)return'';let o='<g pointer-events="none" data-g6schnitt="1">';const k=C.T(1),fs=Math.max(8,C.T(2));
- const kote=(uu,z,anc)=>{const c=C.W2S([uu,z]);return`<path d="M${f1(c[0]-k*1.2)} ${f1(c[1]-k*1.8)}h${f1(k*2.4)}l${f1(-k*1.2)} ${f1(k*1.8)}z" fill="#111"/><text x="${f1(c[0]+(anc==='start'?k*1.6:anc==='end'?-k*1.6:0))}" y="${f1(c[1]-k*2.2)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}" data-g6k="${z.toFixed(4)}">${C.kote(z)}</text>`};
+ const kote=(uu,z,anc)=>{const c=C.W2S([uu,z]);return`<path d="M${f1(c[0]-k*1.2)} ${f1(c[1]-k*1.8)}h${f1(k*2.4)}l${f1(-k*1.2)} ${f1(k*1.8)}z" fill="#fff" stroke="#111" stroke-width="${C.lw(.18)}"/>${/* mod:legende fertig = offen */''}<text x="${f1(c[0]+(anc==='start'?k*1.6:anc==='end'?-k*1.6:0))}" y="${f1(c[1]-k*2.2)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}" data-g6k="${z.toFixed(4)}">${C.kote(z)}</text>`};
  for(const x of E._g6){const {us,top}=x,n=us.length-1;if(us[n]-us[0]<.8)continue;
   // Abschnitte gleicher Neigung (Knick an Grat, Kehle, Ablauf)
   const seg=[];let s0=0;const sl=i=>(top[i+1]-top[i])/((us[i+1]-us[i])||1e-9);for(let i=1;i<=n;i++){if(i===n||Math.abs(sl(i)-sl(s0))>2e-4){seg.push([s0,i]);s0=i}}

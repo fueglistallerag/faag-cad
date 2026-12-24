@@ -3,10 +3,10 @@
 // - Tür: Zarge mit Anschlag an beiden Leibungen, Türblatt als Fläche (4 cm), Aufschlag dünn, Mass «Breite/Höhe» als Bruch
 //   in der Öffnung auf der Aufschlagseite (wie «88/2.10»)
 // - Fenster: Blend- und Flügelrahmen mit Anschlag, Glas grau, Stulp bei zwei Flügeln; Raffstoren-/Rollladenkasten «RAF»/«RL»
-//   in der Dämmung; Beschriftung braun «3  Fenster 1 tlg - DrehKipp», darunter «UK.F.ST.» und «OK.F.FB.» (Fenstertür «OK.F.SW.»)
+//   in der Dämmung; Beschriftung braun «3  Fenster 1 tlg - DrehKipp», darunter «OK.R.BR.», «UK.R.ST.» und «UK.F.ST.» (Fenstertür «OK.F.SW.»)
 //   zweizeilig; Fensternummern automatisch je Typ, wo keine Nummer gesetzt ist
 // - Treppe: im Grundriss «2s + a», Podestkote; im Schnitt Treppenverhältnis und Handlauf
-// - Fassade: UK.F.ST / OK.F.FB je Fenster, Fensternummer braun im Fenster
+// - Fassade: UK.F.ST / OK.R.BR je Fenster, Fensternummer braun im Fenster
 // - Koten im Schnitt und in der Fassade «+2.80 = 455.10» (relativ = m ü. M., Bezug unter Gelände), optional mit Hauskürzel
 const C=window.CAD;const H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
@@ -30,7 +30,11 @@ function posNr(x){if(!x)return'';if(x.nr)return String(x.nr);const M=C.M;
   NC={M,v:C.VER,n:M.open.length,map}}
  return NC.map.get(x.id)||''}
 const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebefenster':x.sill<0.05?((+x.fl||(x.w>1.6?2:1))>=2?'Tür 2 tlg - DrehKipp':'Tür 1 tlg - DrehKipp'):(+x.fl||(x.w>1.6?2:1))>=2?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
-const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.F.FB. ')+C.kote(lz+(x.sill||0));
+// mod:werk50 Rohkoten: Öffnung im Modell = Rohmass (Mauerlicht). Fertig Sturz = roher Sturz minus Überdeckung des Rahmens durch die
+// Aussendämmung; ohne Überdeckung (innen bündig, keine Dämmung) steht nur der rohe Sturz.
+function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;const T=x.ft&&C.ftypen&&C.ftypen.typ?C.ftypen.typ(x.ft):null;return T&&isFinite(+T.ans)?+T.ans:.08}
+function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapOf(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
+const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
 
 /* ---------- Grundriss: Tür und Fenster (Haken openSym, umhüllt die Kerndarstellung) ---------- */
 let INW=false;
@@ -58,7 +62,7 @@ function door(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,pc=C.phCo
  s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);
  // Mass als Bruch Breite/Höhe in der Öffnung, Aufschlagseite
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+g*C.pm(5.4))),ang=angOf(I);
-  s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
+  s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${C.werk50.tuerText(x,fs,BR)}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
  return`<g data-id="${x.id}">${s}</g>`}
 
 function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,pc=C.phCol(x),col=isS?'#0a84ff':(pc&&pc!==C.phCol(w))?pc:'#111';
@@ -82,7 +86,7 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
  const fs=C.T(2.0);if(hadLbl&&fs>=5){const lz=C.lvOf(w.lv).z,ang=angOf(I),q=k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))),nr=posNr(x);
   const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
   e+=`<g pointer-events="none" data-d50="fbs" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">`+tx(4.2,isS?'#0a84ff':BR,(nr?esc(nr)+'  ':'')+typOf(x),` data-tx="o:${x.id}:nr"`);
-  if(hadKt)e+=tx(6.6,'#111',fbTxt(x,lz),` font-size="${f1(fs*.9)}"`)+tx(8.8,'#111','UK.F.ST. '+C.kote(lz+(x.sill||0)+x.h),` font-size="${f1(fs*.9)}"`);e+='</g>'}
+  if(hadKt)fkoten(x,lz).forEach((t,i)=>{e+=tx(6.3+i*2.2,'#111',t,` font-size="${f1(fs*.9)}"`)});e+='</g>'}
  return s.slice(0,-4)+e+'</g>'}
 
 /* ---------- Grundriss: Treppe «2s + a», Podestkoten ---------- */
@@ -111,10 +115,10 @@ H.elevDraw.push(D=>{if(!on())return'';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1
  else{// Fassade
   for(const it of D.items){if(it.t!=='w'||!it.o||it.o.kind!=='fenster')continue;const x=it.o,w=C.M.walls.find(v=>v.id===x.wall),L=w&&C.lvOf(w.lv),I=w&&C.infC.get(w.id);if(!L||!I)continue;
    const sn=Math.sign(I.d[I.ly.length]-I.d[0])||1;if((I.n[0]*E.v[0]+I.n[1]*E.v[1])*sn>-.5)continue;// nur Fenster der Fassade zum Betrachter
-   const tri=(u,z,dn)=>{const p=C.W2S([u,z]),a=Math.max(3,C.T(1.1));return dn?`<path d="M${f1(p[0]-a)} ${f1(p[1]-a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(a*1.4)}z" fill="#111"/>`:`<path d="M${f1(p[0]-a)} ${f1(p[1]+a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(-a*1.4)}z" fill="#111"/>`};
-   const ul=Math.min(it.u0,it.u1),ur=Math.max(it.u0,it.u1),uc=(ul+ur)/2,zt=L.z+(x.sill||0)+x.h,zb=L.z+(x.sill||0),a=Math.max(3,C.T(1.1));
-   o+=`<g data-d50="fkote" pointer-events="none">${tri(ul+.08,zt,true)}${T_(ul+.08,zt,'UK.F.ST '+C.kote(zt),'',a*1.6,-a*.4)}${tri(ul+.08,zb-(it.bank?.05:0),false)}${T_(ul+.08,zb-(it.bank?.05:0),fbTxt(x,L.z).replace('. ',' ').replace('F.SW.','F.SW').replace('F.FB.','F.FB'),'',a*1.6,fs*1.1)}</g>`;
-   const nr=posNr(x);if(nr){const p=C.W2S([uc,(zt+zb)/2]);o+=`<text data-d50="fnr" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(8,C.T(2.5)))}" font-family="${F}" fill="${BR}" pointer-events="none" paint-order="stroke" stroke="#fff" stroke-width="2">${esc(nr)}</text>`}}}
+   const tri=(u,z,dn)=>{const p=C.W2S([u,z]),a=Math.max(3,C.T(1.1));return dn?`<path d="M${f1(p[0]-a)} ${f1(p[1]-a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(a*1.4)}z" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`:`<path d="M${f1(p[0]-a)} ${f1(p[1]+a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(-a*1.4)}z" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`};
+   const ul=Math.min(it.u0,it.u1),ur=Math.max(it.u0,it.u1),uc=(ul+ur)/2,zt=it.z1/* mod:werk50 fertig Sturz = wie gezeichnet */,zb=L.z+(x.sill||0),a=Math.max(3,C.T(1.1));
+   o+=`<g data-d50="fkote" pointer-events="none">${tri(ul+.08,zt,true)}${T_(ul+.08,zt,'UK.F.ST '+C.kote(zt),'',a*1.6,-a*.4)}${(x.sill||0)<.05?tri(ul+.08,zb,false):tri(ul+.08,zb-(it.bank?.05:0),false).replace('fill="#fff"','fill="#111"')/* rohe Brüstung: gefüllt */}${T_(ul+.08,zb-(it.bank?.05:0),fbTxt(x,L.z).replace('. ',' ').replace('F.SW.','F.SW').replace('R.BR.','R.BR'),'',a*1.6,fs*1.1)}</g>`;
+   const nr=posNr(x);if(nr){const p=C.W2S([uc,C.werk50?C.werk50.sicht(D,it):(zt+zb)/2]);o+=`<text data-d50="fnr" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(8,C.T(2.5)))}" font-family="${F}" fill="${BR}" pointer-events="none" paint-order="stroke" stroke="#fff" stroke-width="2">${esc(nr)}</text>`}}}
  return o});
 
 /* ---------- Koten: relativ = m ü. M. (Haken elevKote im Kern) ---------- */
@@ -129,4 +133,4 @@ H.commands.push(s=>{let m;
  if((m=s.match(/^(?:büro|werkplan|bürodarstellung)(?: 1:50)? (ein|aus)$/))){S().aus=m[1]==='aus'?true:undefined;C.commit();return m[1]==='aus'?'Bürodarstellung 1:50 aus (einfache Symbole).':'Bürodarstellung 1:50 ein: Zarge, Rahmen, Bruchmass, Beschriftung braun.'}
 });
 C.RB&&C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<rect x="4" y="4" width="16" height="16"/><path d="M4 9h5v11M20 9h-4" /><path d="M9 9a7 7 0 0 1 7 7" stroke-dasharray="2 2"/>',label:'Werkplan 1:50',title:'Türen, Fenster, Treppen und Koten im 1:50 wie die Büropläne (Zarge, Rahmen, Bruchmass, Beschriftung braun, m ü. M.)',run(){S().aus=S().aus===true?undefined:true;C.commit();C.say(S().aus?'Bürodarstellung 1:50 aus.':'Bürodarstellung 1:50 ein.');if(C.RB.render)C.RB.render()},on:()=>R().aus!==true}));
-C.d50={posNr,typOf};
+C.d50={posNr,typOf,lapOf,fkoten};
