@@ -248,7 +248,7 @@ H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan(
  else if(e.button===0&&t.closest('[data-sec]')&&t.tagName!=='text')ziel(da().find(x=>x.tagName==='text'&&x.closest('[data-innen]')));
  return false}));
 // Rechtsklick und Darüberfahren meinen das Bauteil unter dem Mass
-(H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan())return undefined;if(e.button===0&&/down$/.test(e.type||'')){const t=e.target;if(!t||!t.closest)return undefined;if(t.closest('.d4hit'))return'DACH';const s=Object.hasOwn(e,'target')&&t.closest('[data-sym]')&&t.closest('[data-id]');return s?s.dataset.id:undefined}const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen],[data-akhit]'))return undefined;
+(H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan())return undefined;if(e.button===0&&/down$/.test(e.type||'')){const t=e.target;if(!t||!t.closest)return undefined;if(t.closest('.d4hit'))return'DACH';const s=Object.hasOwn(e,'target')&&t.closest('[data-id]');return s&&(t.closest('[data-sym]')||C.kindOf(s.dataset.id)==='wall')?s.dataset.id:undefined}const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen],[data-akhit]'))return undefined;
  const x=L.find(y=>!y.closest('[data-innen],[data-akhit]')),g=x&&x.closest('[data-id]');return g?g.dataset.id:null});
 let VOR=null;// Ketten mit übernommenen Massen beim letzten Zeichnen (gelöscht → bleiben weg)
 function merken(){const m=new Map();for(const x of [...C.M.dims,...(C.M.angs||[])])if(x.ia)m.set(x.id,x.ia);VOR={M:C.M,m}}
