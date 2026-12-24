@@ -30,7 +30,7 @@ let PC=null;(async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exp
 
 /* ---------- automatisches Feld: Räume + Wände ohne Dämmung ---------- */
 function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)return AUTOC.v;C.joints&&C.joints();const parts=[];
- for(const r of M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2))parts.push(r.poly);
+ for(const r of M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2))parts.push(...(C.huelle&&C.huelle.gedeckt?C.huelle.gedeckt(r):[r.poly]));/* Loggia: Decke nur über dem gedeckten Teil, nicht über dem Balkon (Christian 24.12.2026) */
  for(const w of M.walls.filter(w=>w.lv===lv&&(!C.wandDecke||C.wandDecke(w)))){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
   for(const k in G){const h=hull(G[k]);if(h.length>2)parts.push(h)}}// je Schicht die Hülle der Stücke: Öffnungen geschlossen, Gehrungen bleiben (Bogenwände ausgenommen)
  let v=null;
@@ -43,11 +43,17 @@ function hull(P){const Q=P.map(q=>[q[0],q[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])
 function simplify(P){let Q=P.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)]);let ch=true;
  while(ch&&Q.length>3){ch=false;for(let i=0;i<Q.length;i++){const a=Q[(i+Q.length-1)%Q.length],b=Q[i],c=Q[(i+1)%Q.length],ab=sub(b,a),bc=sub(c,b);
    if(len(ab)<.005||Math.abs(ab[0]*bc[1]-ab[1]*bc[0])<1e-5*Math.max(1,len(ab)*len(bc))){Q.splice(i,1);ch=true;break}}}return Q}
-function felder(lv){const L=FL().filter(f=>f.lv===lv);if(L.length)return L;const P=autoPoly(lv);return P?[{id:autoId(lv),lv,poly:P,auto:true}]:[]}
-const dbOf=f=>f.auto?DK(C.lvOf(f.lv)):(+f.db||DK(C.lvOf(f.lv)));
-function getField(id){if(!id)return null;if(id.startsWith('DFA_'))return felder(id.slice(4)).find(f=>f.auto)||null;return FL().find(f=>f.id===id)||null}
+function felder(lv){const L=FL().filter(f=>f.lv===lv);if(L.length)return L;const P=autoPoly(lv);if(!P)return[];const F=[{id:autoId(lv),lv,poly:P,auto:true}];
+ // Attika eben (mod/huelle tief 2): unter der Terrasse ist die Decke dünner als innen – eigenes automatisches Feld mit dieser Stärke
+ try{const A=PC&&C.huelle&&C.huelle.ana&&C.huelle.ana(),t=A&&A.terr.find(t=>t.lo.id===lv&&t.s.tief===2),G=t&&C.gelP&&C.gelP(t);
+  if(G&&G.deck.length){const ring=R=>[[...R.map(q=>[q[0],q[1]]),[R[0][0],R[0][1]]]],D=G.deck.map(ring),big=Rs=>{let b=null,ba=0;for(const pg of Rs){const r=pg[0].slice(0,-1),a=Math.abs(area(r));if(a>ba){ba=a;b=r}}return ba>.5?simplify(b):null};
+   const inn=big(PC.difference(ring(P),...D)),ter=big(PC.intersection(ring(P),PC.union(...D)));
+   if(inn&&ter){if(area(inn)<0)inn.reverse();if(area(ter)<0)ter.reverse();F[0].poly=inn;F.push({id:autoId(lv)+'_T',lv,poly:ter,auto:true,dbT:+(t.zd-t.zu).toFixed(3)})}}}catch(e){}
+ return F}
+const dbOf=f=>f.dbT?f.dbT:f.auto?DK(C.lvOf(f.lv)):(+f.db||DK(C.lvOf(f.lv)));
+function getField(id){if(!id)return null;if(id.startsWith('DFA_')){const t=id.endsWith('_T'),lv=id.slice(4,t?-2:undefined);return felder(lv).find(f=>f.id===id)||null}return FL().find(f=>f.id===id)||null}
 // automatisches Feld in ein eigenes verwandeln (bei der ersten Handänderung)
-function eigen(f){if(!f.auto)return f;const n={id:C.nid('DF'),lv:f.lv,poly:f.poly.map(q=>q.slice()),db:DK(C.lvOf(f.lv))};C.M.dfeld.push(n);if(C.sel===f.id)C.sel=n.id;return n}
+function eigen(f){if(!f.auto)return f;const n={id:C.nid('DF'),lv:f.lv,poly:f.poly.map(q=>q.slice()),db:f.dbT||DK(C.lvOf(f.lv))};C.M.dfeld.push(n);if(C.sel===f.id)C.sel=n.id;return n}
 
 /* ---------- Zeichnen im Grundriss ---------- */
 function labelPos(P){// Schwerpunkt; liegt er ausserhalb (L-Form), Mitte der längsten Diagonale
@@ -73,6 +79,7 @@ C.TXX=C.TXX||{};
 C.TXX.dk={get:(id)=>{const f=getField(id);return f?cm(dbOf(f)):null},
  set:(id,_f,t)=>{const f=getField(id);if(!f)return;let n=C.numv?C.numv(t.replace(/^h\s*=\s*/i,'').replace(/cm$/i,'')):parseFloat(t);if(!isFinite(n))return C.say('Stärke nicht erkannt.');if(n<1)n*=100;
   if(n<10||n>80)return C.say('Deckenstärke 10 bis 80 cm.');
+  if(f.dbT){const i=C.M.levels.findIndex(l=>l.id===f.lv),hi=C.M.levels[i+1],el=hi&&(C.M.terrasse||[]).find(e=>e.lv===hi.id);if(!el)return;el.dkT=n/100;C.commit();return C.say('Decke unter der Terrasse: '+n+' cm.')}
   if(f.auto){const lv=C.lvOf(f.lv);lv.db=n/100;lv.dt=undefined}else f.db=n/100;C.commit();C.say('Decke über '+C.lvOf(f.lv).name+(f.auto?'':' ('+f.id+')')+': '+n+' cm.')}};
 
 /* ---------- Ziehen, Teilen ---------- */

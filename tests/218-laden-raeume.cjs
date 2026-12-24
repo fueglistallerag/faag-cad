@@ -13,7 +13,10 @@ const nach=await p.evaluate(()=>({raw:(localStorage.getItem('bzcad-proto-v4')||'
 ok(nach.ids.some(t=>t.startsWith('RLG218:')),'Loggia nach dem Öffnen noch da');
 ok(nach.ids.some(t=>t.startsWith('RZW218:')),'zweiter Raum im selben Feld nicht verschmolzen');
 const idv=vor.ids.map(t=>t.split(':')[0]),idn=nach.ids.map(t=>t.split(':')[0]);const weg=idv.filter(i=>!idn.includes(i));ok(!weg.length,'kein Raum gelöscht ('+weg.join(',')+')');console.log('umgeformt',vor.ids.filter(t=>!nach.ids.includes(t)).map(t=>t.slice(0,60)).join(' | '));
-const lg0=vor.ids.find(t=>t.startsWith('RLG218:')),lg1=nach.ids.find(t=>t.startsWith('RLG218:'));ok(lg0===lg1,'Loggia behält ihre Form');
+// Loggia behält ihre Form ausserhalb; was über der Wand oder im Haus lag, wird auf die Wandflucht zurückgeschnitten (raum5 kappen, Christian 24.12.2026: Loggia 94.5 cm verschoben)
+const lg0=JSON.parse(vor.ids.find(t=>t.startsWith('RLG218:')).slice(7)),lg1=JSON.parse((nach.ids.find(t=>t.startsWith('RLG218:'))||'RLG218:[[0,0]]').slice(7));
+const bx=P=>[Math.min(...P.map(q=>q[0])),Math.max(...P.map(q=>q[0])),Math.min(...P.map(q=>q[1])),Math.max(...P.map(q=>q[1]))],b0=bx(lg0),b1=bx(lg1);
+ok(Math.abs(b1[1]-b0[1])<1e-3&&Math.abs(b1[2]-b0[2])<1e-3&&Math.abs(b1[3]-b0[3])<1e-3&&b1[0]>=b0[0]-1e-3&&b1[0]<=b0[0]+.6,'Loggia behält ihre Form ausserhalb, nur auf die Wandflucht zurückgeschnitten '+JSON.stringify([b0,b1]));
 ok(!/entfernt|zusammengelegt/.test(nach.say),'keine Meldung «entfernt/zusammengelegt»: «'+nach.say.slice(0,100)+'»');
 const gs=JSON.stringify(nach.gesp);ok(gs.includes('RLG218'),'gespeicherter Stand enthält die Loggia');
 if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
