@@ -25,8 +25,15 @@ function saeubern(P){let Q=P.filter((p,i)=>dist(p,P[(i+1)%P.length])>.004);
  for(let ch=true;ch&&Q.length>3;){ch=false;for(let i=0;i<Q.length;i++){const a=Q[(i-1+Q.length)%Q.length],b=Q[i],c=Q[(i+1)%Q.length];
   if(Math.abs(cr(nrm(sub(b,a)),nrm(sub(c,b))))<.001&&dot(sub(b,a),sub(c,b))>0){Q.splice(i,1);ch=true;break}}}
  let A=0;for(let i=0;i<Q.length;i++)A+=cr(Q[i],Q[(i+1)%Q.length]);return A<0?Q.reverse():Q}
+// Raumumriss, der über die Wand in den Nachbarraum reicht (Loggia nach dem Verschieben): für die Masse gilt die Wandflucht dazwischen, sonst endet ein Mass mitten im Zimmer
+function anWand(P,r,W){const N=C.M.rooms.filter(x=>x!==r&&x.lv===r.lv&&x.poly&&x.poly.length>2);if(!N.length)return P;let Q=null;
+ for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],l=dist(a,b);if(l<.05)continue;const u=mul(sub(b,a),1/l),n=[-u[1],u[0]],m=mul(add(a,b),.5);let d=0;
+  if(!N.some(x=>[.2,.5,.8].some(k=>{const q=add(add(a,mul(u,l*k)),mul(n,.03));return C.inPoly(q,x.poly)&&C.inPoly(add(q,mul(n,-.06)),x.poly)})))continue;
+  for(const w of W){if(w.bg)continue;const I=infOf(w);if(Math.abs(cr(I.u,u))>SENK)continue;const t=[dot(sub(I.a,a),u),dot(sub(C.pt(I,I.L,0),a),u)];if(Math.max(...t)<l*.2||Math.min(...t)>l*.8)continue;const v=dot(sub(I.a,m),n)+I.T/2;if(v>.03&&v<1.5&&(!d||v<d))d=v}
+  if(!d)continue;if(!Q)Q=P.map(q=>q.slice());for(const j of [i,(i+1)%P.length])Q[j]=add(Q[j],mul(n,d))}
+ return Q||P}
 function raeume(lv){const W=C.M.walls.filter(w=>w.lv===lv&&!w.ab),out=[];
- for(const r of C.M.rooms){if(r.lv!==lv||!r.poly||r.poly.length<3)continue;const P=saeubern(r.poly);if(P.length<3)continue;
+ for(const r of C.M.rooms){if(r.lv!==lv||!r.poly||r.poly.length<3)continue;const P=anWand(saeubern(r.poly),r,W);if(P.length<3)continue;
   const E=P.map((a,i)=>{const b=P[(i+1)%P.length],u=nrm(sub(b,a)),h=wandAn(a,b,W);return{i,a,b,u,n:[-u[1],u[0]],L:dist(a,b),w:h&&h.w,f:h?h.f:0}});
   // Bogenstücke sind keine Wandkanten zum Vermassen
   for(const e of E)e.bg=!!(e.w&&e.w.bg);

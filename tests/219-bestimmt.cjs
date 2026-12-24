@@ -29,6 +29,11 @@ try{
  // übernommenes Mass, dessen Raum weg ist: der Punkt ohne Wand fällt weg; ein selbst gesetztes Mass bleibt, wie es ist
  const los=await p.evaluate(()=>{const C=CAD,P=()=>[[4.4,2],[8.82,2],[12,2]];C.M.dims.push({id:'D90',lv:'EG',pts:P(),dir:[1,0],base:[0,2],ia:['s:alt']},{id:'D91',lv:'EG',pts:P(),dir:[1,0],base:[0,2.2]});C.commit();return['D90','D91'].map(i=>C.M.dims.find(d=>d.id===i)?.pts.length)});
  ok(los[0]===2&&los[1]===3,'loses Ende weg, eigenes Mass bleibt '+los);await p.evaluate(()=>{CAD.M.dims=CAD.M.dims.filter(d=>!/^D9/.test(d.id));CAD.commit()});
+ // Loggia, deren Umriss über die Wand ins Zimmer reicht: kein Mass endet mitten im Zimmer
+ const mitten=await p.evaluate(()=>{const C=CAD;C.setModel(C.blank());C.M.cur='EG';C.scale=50;const W=(a,b,t)=>C.addWall('EG',a,b,t||'AW36');W([0,0],[5,0]);W([5,0],[5,5]);W([5,5],[0,5]);W([0,5],[0,0]);W([5,5],[9,5]);W([9,0],[5,0]);C.commit();
+  C.M.rooms.push({id:'R1',lv:'EG',name:'Wohnen',poly:[[.18,.18],[4.82,.18],[4.82,4.82],[.18,4.82]]},{id:'R2',lv:'EG',name:'Loggia',poly:[[4.2,.18],[9,.18],[9,4.82],[4.2,4.82]]});C.renderPlan();
+  return C.innenmass.layout('EG').filter(K=>K.art==='kette').flatMap(K=>K.pts).filter(q=>Math.abs(q[0]-4.2)<.05).length});
+ ok(mitten===0,'Umriss über die Wand hinaus: kein Mass endet im Zimmer '+mitten);
  // 1:200: Verbindungslinie eines Raumnamens läuft durch keinen anderen Raum
  const quer=await p.evaluate(()=>{const C=CAD;C.setModel(C.blank());C.M.cur='EG';const R=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++){const x=i*1.3,y=j*1.3,P=[[x,y],[x+1.2,y],[x+1.2,y+1.2],[x,y+1.2]];C.addRoom('EG',P,null,'Hauswirtschaft '+i+j,'auto');}C.commit();for(const r of C.M.rooms)R.push(r.poly);C.scale=200;C.fitPlan();C.renderPlan();
   const L=[...C.svg.querySelectorAll('[data-fahner] line')];let q=0;for(const l of L){const a=['x1','y1','x2','y2'].map(k=>+l.getAttribute(k)),r=new Set();for(let t=0;t<=1;t+=.01){const w=C.S2W(a[0]+(a[2]-a[0])*t,a[1]+(a[3]-a[1])*t);R.forEach((P,i)=>{if(C.inPoly(w,P))r.add(i)})}if(r.size>1)q++}return[L.length,q]});
