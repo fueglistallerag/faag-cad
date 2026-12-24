@@ -133,4 +133,13 @@ function hoehen(svg){const S=spalten(svg),alle=[...S.values()].flat(2),R=hindern
 
 H.elevAfter=H.elevAfter||[];
 H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}})});// nach allen Modulen
-C.masszahl={ordnen,hoehen,schneidet,hindernisse,treffer};
+// Konvexer Umriss eines gezeichneten Teils in Bildpunkten (o = linke obere Ecke des Plans). Im schiefen Haus ist das Rechteck um Bett oder Tür viel grösser als das Teil
+function huelle(e,o,mx=new Map()){const Q=[],ort=x=>{if(x.hasAttribute('transform'))return x.getScreenCTM();let m=mx.get(x.parentNode);if(m===undefined)mx.set(x.parentNode,m=x.getScreenCTM());return m};for(const x of e.matches('line,polyline,polygon,rect,circle,ellipse,path')?[e]:e.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
+  if(x.closest('defs,clipPath,pattern,.hint,.grip,[data-hit]')||!sichtbar(geerbt(x,'stroke'))&&!sichtbar(geerbt(x,'fill')))continue;const M=ort(x);if(!M)continue;
+  for(const z of zuege(x))for(const q of z)Q.push([M.a*q[0]+M.c*q[1]+M.e-o[0],M.b*q[0]+M.d*q[1]+M.f-o[1]])}
+ if(Q.length<3)return null;Q.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const k=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),halb=P=>{const S=[];for(const q of P){while(S.length>1&&k(S[S.length-2],S[S.length-1],q)<=0)S.pop();S.push(q)}S.pop();return S};
+ const U=[...halb(Q),...halb(Q.slice().reverse())];return U.length>2?U:null}
+// Anteil des Rechtecks b (mit Luft m), den der konvexe Umriss U bedeckt: 0 … 1
+function deckung(b,U,m=0){let P=U;const x0=b.x0-m,x1=b.x1+m,y0=b.y0-m,y1=b.y1+m;for(const [i,v,s] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){const N=[];for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length],a=(p[i]-v)*s,c=(q[i]-v)*s;if(a>=0)N.push(p);if(a*c<0){const t=a/(a-c);N.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}P=N;if(P.length<3)return 0}
+ let A=0;for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length];A+=p[0]*q[1]-p[1]*q[0]}return Math.abs(A)/2/((x1-x0)*(y1-y0))}
+C.masszahl={ordnen,hoehen,schneidet,hindernisse,treffer,huelle,deckung};

@@ -77,19 +77,21 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
  const ov=(a,b,m=0)=>a.x0<b.x1+m&&a.x1>b.x0-m&&a.y0<b.y1+m&&a.y1>b.y0-m;
  if(C.drag||C.preview)return stempelHalten(rooms,bx);// beim Ziehen bleibt die Lage, gerechnet wird danach
  // Hindernisse: Türen (Blatt, Bogen, Beschriftung), Apparate, Möbel, Treppen, Stützen, Kamine
- const hin=[];const seen=new Set();
+ const hin=[];const seen=new Set(),mx=new Map(),form=(b,e)=>{b.U=e.tagName!=='text'&&C.masszahl?C.masszahl.huelle(e,[sr.left,sr.top],mx):null;return b};
+ // wie viel vom Stempel über einem Ding liegt: 0 = frei, sonst 0.5 … 1.5
+ const drauf=(b,h,m)=>{if(!ov(b,h,m))return 0;if(!h.U)return 1;const d=C.masszahl.deckung(b,h.U,m);return d>1e-4?.5+d:0};
  for(const e of svg.querySelectorAll('[data-id]')){const id=e.getAttribute('data-id');if(seen.has(id))continue;const k=C.kindOf(id);
   let ok=HIND.has(k);if(k==='open'){const o=C.M.open.find(x=>x.id===id);ok=!!o&&o.kind==='tuer'}if(!ok)continue;seen.add(id);
   const el=C.findAny(id);if(el&&el.lv&&el.lv!==lv)continue;
-  if(k==='open'){for(const c of e.querySelectorAll('path,line[data-t5blatt],polygon[data-t5blatt],polygon[data-d50="blatt"],text'))if(!c.closest('[data-tx]')||c.tagName==='text'){const b=bx(c);if(b.x1-b.x0>0.5||b.y1-b.y0>0.5)hin.push(b)}continue}
-  const b=bx(e);if(b.x1>b.x0&&b.y1>b.y0)hin.push(b)}
+  if(k==='open'){for(const c of e.querySelectorAll('path,line[data-t5blatt],polygon[data-t5blatt],polygon[data-d50="blatt"],text'))if(!c.closest('[data-tx]')||c.tagName==='text'){const b=bx(c);if(b.x1-b.x0>0.5||b.y1-b.y0>0.5)hin.push(form(b,c))}continue}
+  const b=bx(e);if(b.x1>b.x0&&b.y1>b.y0)hin.push(form(b,e))}
  const L=stempelListe(rooms,bx);
  if(!L.length)return 0;
  // Linien und Texte wie bei den Masszahlen (Christian 23.12.2026): Dachfenster, First, Schnittlinien, Achsen, gesetzte Masse
  const R=C.masszahl?C.masszahl.hindernisse(svg,new Set([...L.map(x=>x.g),...svg.querySelectorAll('[data-freeze-wolke],.pa-wolke')].flatMap(g=>[g,...g.querySelectorAll('*')]))/* Revisionswolken legen sich nachher um den Stempel */):null;
  if(R)for(const z of R.G.values())for(const o of z)if(o.g<1)o.g=0;// Plattenraster zählt nicht, sonst wäre nirgends Platz
- const LUFT=Math.max(2,C.ppmm());// 1 mm auf dem Papier
- const linien=b=>R?C.masszahl.treffer(R,[(b.x0+b.x1)/2,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2+LUFT,(b.y1-b.y0)/2+LUFT):0;
+ const LUFT=Math.max(2,C.ppmm()),LUFTN=LUFT;// 1 mm auf dem Papier
+ const linien=(b,LUFT=LUFTN)=>R?Math.min(30,C.masszahl.treffer(R,[(b.x0+b.x1)/2,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2+LUFT,(b.y1-b.y0)/2+LUFT)):0;// höchstens so viel wie knapp eine Ecke ausserhalb: lieber über einem Möbel als aus dem Raum
  const placed=[];let n=0;const LG={};LAGE={M:C.M,s:C.pv.s,k:C.M.cur+'|'+C.scale,L:LG};
  // von Hand gesetzte zuerst, die anderen weichen ihnen aus
  const vonHand=x=>{const m=C.W2S(C.labelPt(x.r.poly)),d=C.fahne.px(x.r.stpl);return[m[0]+d[0]-(x.B.x0+x.B.x1)/2,m[1]+d[1]-(x.B.y0+x.B.y1)/2]};
@@ -99,21 +101,24 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
   const aus=b=>{const m=2;return [[b.x0+m,b.y0+m],[b.x1-m,b.y0+m],[b.x1-m,b.y1-m],[b.x0+m,b.y1-m]].filter(q=>!C.inPoly(q,P)).length};
   const inP=b=>C.inPoly([(b.x0+b.x1)/2,(b.y0+b.y1)/2],P);
   // Kosten: Ecken ausserhalb des Raums, Dinge und andere Stempel darunter, dann Linien. 0 = frei
-  const fest=b=>aus(b)*20+(hin.filter(h=>ov(b,h,2)).length+placed.filter(h=>ov(b,h,3)).length)*10;
+  const fest=b=>aus(b)*40+(hin.reduce((s,h)=>s+drauf(b,h,2),0)+placed.filter(h=>ov(b,h,3)).length*2)*10;
   const w=B.x1-B.x0,h=B.y1-B.y0,st=Math.max(4,Math.min(w,h)/4),maxR=Math.max(...P.map(q=>Math.hypot(q[0]-(B.x0+w/2),q[1]-(B.y0+h/2))));
   let best={k:fest(B)+linien(B),c:B,dx:0,dy:0};best.w=best.k;
   for(let rr=st;rr<=maxR&&best.k>0;rr+=st){const nn=Math.max(8,Math.round(2*Math.PI*rr/st));
    for(let k=0;k<nn;k++){const a=k/nn*2*Math.PI,dx=Math.cos(a)*rr,dy=Math.sin(a)*rr,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!inP(c))continue;
     const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
+  // knapp daneben: rund um die beste Lage in feinen Schritten und mit weniger Luft nachsuchen (schmales Feld zwischen Wand und Massen)
+  if(best.k>0){const eng=1;best.k=fest(best.c)+linien(best.c,eng);best.w=best.k+(Math.abs(best.dy)*1.15+Math.abs(best.dx))/(maxR*2.2+1)*.9;const b0=best,f=Math.max(1.5,st/6);for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const dx=b0.dx+i*f,dy=b0.dy+j*f,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!i&&!j||!inP(c))continue;
+   const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c,eng);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
   // zu gross für den Raum: nach dem Platzieren der übrigen neben das Haus. Ist die Schrift am Bildschirm grösser als auf dem Papier (weit weg), bleibt sie im Raum
   if(aus(best.c)&&C.T(2.2)>=5.5&&!(C.NW&&C.NW.imNachweis&&C.NW.imNachweis())/* Nachweispläne: Stempel bleibt im Raum (Plankontrolle 911: «Zimmer 3» auf der Terrasse) */){raus.push(x);x.innen=best;continue}
   if(best.dx||best.dy){ruecken(x,best.dx,best.dy);n++}LG[r.id]=[best.dx,best.dy];
   // kein freier Platz: weisser Hof hält die Schrift lesbar
-  if(best.k>0)for(const t of g.tagName==='text'?[g]:g.querySelectorAll('text')){if(t.hasAttribute('paint-order'))continue;const b0=bx(t);if(!linien({x0:b0.x0+LUFT,x1:b0.x1-LUFT,y0:b0.y0+LUFT,y1:b0.y1-LUFT})&&!hin.some(h=>ov(b0,h)))continue;
+  if(best.k>0)for(const t of g.tagName==='text'?[g]:g.querySelectorAll('text')){if(t.hasAttribute('paint-order'))continue;const b0=bx(t);if(!linien({x0:b0.x0+LUFT,x1:b0.x1-LUFT,y0:b0.y0+LUFT,y1:b0.y1-LUFT})&&!hin.some(h=>drauf(b0,h,0)))continue;
    t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',((parseFloat(t.getAttribute('font-size'))||9)*.3).toFixed(1));t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');t.setAttribute('data-mzhof','1')}
   placed.push(best.c)}
  const raeume=L.map(x=>x.P);
- for(const x of raus){const {r,B}=x,A=C.W2S(C.labelPt(r.poly)),c=C.fahne.aussen(A,B.x1-B.x0,B.y1-B.y0,{raeume,linien,belegt:[...placed,...hin],R});const d=c?[c.x0-B.x0,c.y0-B.y0]:[x.innen.dx,x.innen.dy];LG[r.id]=d;placed.push(ruecken(x,...d));n++}
+ for(const x of raus){const {r,B}=x,A=C.W2S(C.labelPt(r.poly)),c=C.fahne.aussen(A,B.x1-B.x0,B.y1-B.y0,{raeume,eigen:x.P,linien,belegt:[...placed,...hin],R});const d=c?[c.x0-B.x0,c.y0-B.y0]:[x.innen.dx,x.innen.dy];LG[r.id]=d;placed.push(ruecken(x,...d));n++}
  return n}
 // Stempel (Name, Tabelle, BF/FF) und ihre Räume in Bildpunkten
 function stempelListe(rooms,bx){const svg=C.svg,L=[];for(const r of rooms){const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]')||g===svg)g=nm;

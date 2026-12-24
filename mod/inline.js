@@ -104,7 +104,7 @@ function txSet(key,v){const [k,id,f]=split(key),M=C.M,t=String(v).trim();if(C.TX
  if(k==='pk'){const P=C.pkGet();
   if(id==='S'){const S=C.shCur();if(!S)return;const m={inhalt:'inhalt',plannr:'nr',datum:'datum',planart:'planart',index:'idx'}[f];if(m)S[m]=t||undefined;else P[f]=t}
   else P[f]=t;C.commit();return C.say('Plankopf geändert.')}}
-function hitTx(cx,cy){let best=null,ba=1e12;for(const el of C.svg.querySelectorAll('[data-tx]')){const r=el.getBoundingClientRect();if(!r.width)continue;const p=3;if(cx<r.left-p||cx>r.right+p||cy<r.top-p||cy>r.bottom+p)continue;const a=r.width*r.height;if(a<ba){ba=a;best=el}}return best}
+function hitTx(cx,cy){let best=null,ba=1e12;for(const el of C.svg.querySelectorAll('[data-tx]')){const r=el.getBoundingClientRect();if(!r.width)continue;const p=3;if(cx<r.left-p||cx>r.right+p||cy<r.top-p||cy>r.bottom+p)continue;const a=r.width*r.height+(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom?1e9:0);/* genau getroffen geht vor «knapp daneben»: in Tabellen auf dem Blatt stehen die Zeilen nur 4 px auseinander */if(a<ba){ba=a;best=el}}return best}
 function txOpen(el){const key=el.dataset.tx,[k,id,f]=split(key);const v=txGet(key);
  if(v==null){if(k==='pk'&&AUTO[f])C.say(AUTO[f]);else if(k==='pk')C.say('Kommt automatisch. Auf dem Planblatt (Pläne) lässt es sich ändern.');return false}
  const r=el.getBoundingClientRect(),cs=getComputedStyle(el),m=el.getScreenCTM(),sc=m?Math.hypot(m.a,m.b):1,fs=(parseFloat(cs.fontSize)||12)*sc;

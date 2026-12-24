@@ -28,9 +28,10 @@ function ausk(r,i){const P=r.poly,a=P[i],b=P[(i+1)%P.length],L=len(sub(b,a));if(
  return fo<-1e8?0:Math.max(0,-fo)}
 let DR=null;
 H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt||C.PRINTING||C.tool!=='sel')return'';let o='';
- try{for(const r of loggien(lv))for(const e of kanten(r)){const a=C.W2S(e.a),b=C.W2S(e.b),m=C.W2S(add(mul(add(e.a,e.b),.5),mul(e.n,.35))),sel=C.sel===r.id||DR&&DR.r===r;
+ try{for(const r of loggien(lv))for(const e of kanten(r)){const a=C.W2S(e.a),b=C.W2S(e.b),m=C.W2S(add(mul(add(e.a,e.b),.5),mul(e.n,.35))),sel=C.sel===r.id||DR&&DR.r===r||(C.M.terrasse||[]).some(x=>x.id===C.sel&&x.lv===r.lv)/* Klick auf den Balkon wählt die Terrasse */;
   o+=`<line data-balk="${esc(r.id)}|${e.i}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="transparent" stroke-width="12" pointer-events="stroke" style="cursor:move"><title>Brüstung der ${esc(r.name)} nach aussen oder innen ziehen (fängt an Hausecken)</title></line>`;
-  if(sel)o+=`<g data-balk="${esc(r.id)}|${e.i}" style="cursor:move"><circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="7" fill="#fff" stroke="#0a84ff" stroke-width="1.5"/><path d="M${(m[0]-4).toFixed(1)} ${m[1].toFixed(1)}h8M${m[0].toFixed(1)} ${(m[1]-4).toFixed(1)}v8" stroke="#0a84ff" stroke-width="1.2"/></g>`}
+  if(sel)o+=`<g data-balk="${esc(r.id)}|${e.i}" style="cursor:move"><circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="7" fill="#fff" stroke="#0a84ff" stroke-width="1.5"/><path d="M${(m[0]-4).toFixed(1)} ${m[1].toFixed(1)}h8M${m[0].toFixed(1)} ${(m[1]-4).toFixed(1)}v8" stroke="#0a84ff" stroke-width="1.2"/></g>`;
+   if(!DR){const ak=ausk(r,e.i),hz=Math.abs(e.n[0])>Math.abs(e.n[1]);o+=`<text data-tx="balk:${esc(r.id)}:${e.i}" x="${(m[0]+(hz?0:12)).toFixed(1)}" y="${(m[1]+(hz?22:4)).toFixed(1)}" text-anchor="${hz?'middle':'start'}" font-size="12" fill="#0a84ff" paint-order="stroke" stroke="#fff" stroke-width="3" style="cursor:text"><title>Auskragung ab Fassade eintippen</title>${ak>.005?'kragt '+f2(ak)+' m':'Auskragung 0.00'}</text>`}}
   if(DR&&DR.txt){const m=C.W2S(DR.mp);o+=`<text x="${(m[0]+10).toFixed(1)}" y="${(m[1]-10).toFixed(1)}" font-size="12" fill="#0a84ff" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(DR.txt)}</text>`}}catch(e){console.warn('balkon',e)}return o});
 H.down.unshift((e,p)=>{const t=e.target&&e.target.closest&&e.target.closest('[data-balk]');if(!t||e.button!==0)return false;const [rid,ii]=t.getAttribute('data-balk').split('|');const r=C.M.rooms.find(q=>q.id===rid);if(!r)return false;
  const ed=kanten(r).find(x=>x.i===+ii);if(!ed)return false;DR={r,ed,P0:r.poly.map(q=>q.slice()),p0:p,d:0,moved:false,x0:e.clientX,y0:e.clientY,F:fang(r.lv),mp:p};return true});
@@ -66,4 +67,9 @@ H.checks.push(()=>{const o=[];try{for(const r of C.M.rooms){const a=+r.ausk||0;i
   const key2=key+':k',o2=C.kettenLage(lv,key2,0),c=cen(r.poly),uk=dot(sub(c,e.a),e.u)>e.L/2?u0-o2:u1+o2,su=uk<u0?-1:1;
   s+=C.ketteSvg(key2,P(uk,-ak),P(uk,tB),mul(e.u,su),dot(P(su<0?u0:u1,0),mul(e.u,su)),C.dimSeg(P(uk,-ak),P(uk,tB),P(su<0?u0:u1,-ak),P(su<0?u0:u1,tB),'#111',C.fmD(r5(tB+ak)),''))}
  return s});
+// Auskragung eintippen (Christian 24.12.2026: «muss eine Markierung geben, wo ich muss ziehen»): Zahl am Griff anklicken
+C.TXX=C.TXX||{};C.TXX.balk={get(id,f){const r=C.M.rooms.find(q=>q.id===id);return r?f2(ausk(r,+f)):null},
+ set(id,f,t){const r=C.M.rooms.find(q=>q.id===id);const v=parseFloat(String(t).replace(',','.'));if(!r||!isFinite(v))return;const i=+f,ed=kanten(r).find(x=>x.i===i);if(!ed)return;
+  const P0=r.poly.map(q=>q.slice()),d0=v-ausk(r,i),tief=Math.min(...P0.map(q=>dot(sub(q,ed.a),ed.n)));const d=Math.max(d0,tief+.6);r_setze(r,P0,i,(i+1)%P0.length,mul(ed.n,d));
+  const a=r4(ausk(r,i));if(a>.005)r.ausk=a;else delete r.ausk;C.commit();C.say(a>.005?`«${r.name}» kragt ${f2(a)} m über die Fassade aus (Balkon). Kragplatte und Anschluss sind vom Bauingenieur zu bemessen.`:`«${r.name}»: Brüstung in der Fassadenflucht.`)}};
 C.balkon={kanten,fang};

@@ -50,17 +50,31 @@ function felder(lv){if(!PC)return null;C.joints();const ws=wallsOf(lv);const sig
  FC.set(lv,{sig,res});return res}
 const inter=(a,b)=>{try{return mpArea(PC.intersection(a,b))}catch(e){return 0}};
 const named=r=>r.name&&!r.name.startsWith(RAUM0);
+// Aussenräume (Loggia, Balkon, Terrasse …) haben eine offene Seite und eigene Grenzen (Balkon ausgezogen): nie an Wandfelder anpassen,
+// nie löschen oder mit einem Innenraum verschmelzen (Christian 24.12.2026: Loggia samt Balkon verschwand bei 911)
+const AUSSEN=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i,aussen=r=>AUSSEN.test(r.name||'');
 const base=n=>String(n||'').replace(/ [b-z]$/,'');
 // Räume eines Geschosses an die Felder anpassen. Rückgabe: {neu, weg, form}
+// Aussenraum über einer Wand oder in einem Innenraum (Raum verschoben, Balkon zur Seite gezogen): auf die Wandflucht zurückschneiden, nie löschen
+// (Christian 24.12.2026, 911: Loggia war um 94.5 cm über die Wand ins Wohnen gerutscht)
+function kappen(lv,fx){fx=fx||felder(lv);if(!fx||fx.err||!fx.F.length||!PC)return 0;const F=fx.F;let n=0;
+ const axR=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>=3&&aussen(r));if(!axR.length)return 0;
+ const gOf=r=>geo(area(r.poly)<0?r.poly.slice().reverse():r.poly),FA=new Set(F.filter(f=>axR.reduce((s2,r)=>s2+inter(gOf(r),f.geo),0)>f.A/2));
+ for(const r of axR){try{const cut=[...fx.U0,...F.filter(f=>!FA.has(f)).flatMap(f=>f.geo)];if(!cut.length)continue;const g=gOf(r),A1=Math.abs(area(open_(g[0])));
+  if(cut.reduce((s2,c)=>s2+inter(g,[c]),0)<.05)continue;const D=PC.difference(g,...cut.map(x=>[x]));
+  let best=null,ba=0;for(const q of D){const a=Math.abs(area(open_(q[0])));if(a>ba){ba=a;best=q}}
+  if(best&&A1-ba>.05&&ba>A1*.4){let poly=clean(open_(best[0]).map(q=>[r5(q[0]),r5(q[1])]).filter((q,i,A)=>{const o=A[(i+1)%A.length];return Math.hypot(q[0]-o[0],q[1]-o[1])>.002}));if(area(poly)<0)poly.reverse();r.poly=poly;n++}}catch(e){console.warn('raum5 aussen',e)}}
+ return n}
 function anpassen(lv,NEU,nurNeu){NEU=NEU||new Set();const fx=felder(lv);if(!fx||fx.err||!fx.F.length)return null;const M=C.M,F=fx.F;let neu=0,weg=0,form=0,zus=0;
- const rs=M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>=3);const home=new Map(),ov=new Map();
+ if(!nurNeu)form+=kappen(lv,fx);
+ const rs=M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>=3&&!aussen(r)),ax=M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>=3&&aussen(r)).map(r=>geo(area(r.poly)<0?r.poly.slice().reverse():r.poly));const home=new Map(),ov=new Map();
  for(const r of rs){const g=geo(area(r.poly)<0?r.poly.slice().reverse():r.poly),b=bb(r.poly);let best=-1,ba=0;
   F.forEach((f,i)=>{if(!bbOv(b,f.bb))return;const a=inter(g,f.geo);if(a>ba+1e-9){ba=a;best=i}});
   ov.set(r,ba);if(best>=0&&ba>.05)home.set(r,best)}
  const st=(M.stairs||[]).filter(s=>s.lv===lv);const stOf=s=>{try{return s.poly||(C.stairGeo&&C.stairGeo(s).poly)}catch(e){return null}};
  const drop=new Set();
  F.forEach((f,i)=>{const H0=rs.filter(r=>home.get(r)===i);let keep;
-  if(!H0.length){if(f.A<1)return;if(nurNeu&&M.rooms.some(r=>r.lv===lv&&r.poly&&C.inPoly(C.labelPt(f.poly),r.poly)))return;const c=C.labelPt(f.poly);if(st.some(s=>{const p=stOf(s);return p&&C.inPoly(c,p)})&&f.A<6)return;
+  if(!H0.length){if(f.A<1)return;if(ax.reduce((s2,g)=>s2+inter(g,f.geo),0)>f.A/2)return;/* Feld gehört zur Loggia */if(nurNeu&&M.rooms.some(r=>r.lv===lv&&r.poly&&C.inPoly(C.labelPt(f.poly),r.poly)))return;const c=C.labelPt(f.poly);if(st.some(s=>{const p=stOf(s);return p&&C.inPoly(c,p)})&&f.A<6)return;
    M.rooms.push({id:C.nid('R'),lv,name:RAUM0,nutz:'Wohnen',poly:f.poly.map(q=>[...q])});neu++;return}
   // Name: der benannte Raum mit dem grössten Anteil im Feld; Teilstücke «Zimmer 2 b» zählen zum Grundnamen
   // eben neu gezeichneter Raum (Werkzeug Raum, KI) geht vor und verschwindet nie
@@ -84,6 +98,7 @@ function anpassen(lv,NEU,nurNeu){NEU=NEU||new Set();const fx=felder(lv);if(!fx||
 // Prüfen ohne zu ändern: liegt etwas schief? (beim Laden)
 function schief(lv){const fx=felder(lv);if(!fx||fx.err||!fx.F.length)return false;const rs=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>=3);
  for(const r of rs){const g=geo(area(r.poly)<0?r.poly.slice().reverse():r.poly);if(inter(g,fx.U0)>.02)return true}
+ for(const r of C.M.rooms){if(r.lv!==lv||!aussen(r)||!r.poly||r.poly.length<3)continue;if(inter(geo(area(r.poly)<0?r.poly.slice().reverse():r.poly),fx.U0)>.05)return true}
  // Feld ganz ohne Raum allein gilt nicht als verrissen (neue Modelle aus Skripten); Feld mit Raumstücken schon
  for(const f of fx.F){if(f.A<1)continue;const c=C.labelPt(f.poly);const n=rs.filter(r=>C.inPoly(c,r.poly)).length;if(n>1)return true;const cov=rs.reduce((s,r)=>s+inter(geo(area(r.poly)<0?r.poly.slice().reverse():r.poly),f.geo),0);if(cov>.05&&Math.abs(cov-f.A)>.02)return true}
  return false}
@@ -104,14 +119,15 @@ H.vorCommit.push(()=>{if(!AKTIV||!PC)return;try{const M=C.M;if(!M||!M.walls||!M.
  if(lvs.length){let prev=null;try{prev=JSON.parse(C.lastSnap||'null')}catch(e){}for(const lv of lvs.slice()){const v=verschoben(lv,prev);if(!v)continue;lvs.splice(lvs.indexOf(lv),1);
   for(const r of M.rooms)if(r.lv===lv&&r.poly){r.poly=r.poly.map(q=>[r5(q[0]+v[0]),r5(q[1]+v[1])]);if(r.lp)r.lp=[r.lp[0]+v[0],r.lp[1]+v[1]]}}}
  const NEU=frisch?new Set():neuIds();/* anderes Projekt geladen: lastSnap gehört zum alten */for(const r of M.rooms)if(NEU.has(r.id)&&!lvs.includes(r.lv))lvs.push(r.lv);// neuer Raum (von Hand/KI/Erweiterung) ersetzt «Raum ?» im selben Feld
- if(lvs.length){const s=lauf(lvs,NEU);if(s.form||s.neu||s.weg||s.zus)C.refitRooms=false;melde(s)}}catch(e){console.warn('raum5',e)}});
+ if(lvs.length){const s=lauf(lvs,NEU);if(s.form||s.neu||s.weg||s.zus)C.refitRooms=false;melde(s)}
+ for(const l of M.levels)if(!lvs.includes(l.id)&&kappen(l.id))setTimeout(()=>C.say('Loggia/Balkon lag über einer Wand: auf die Wandflucht zurückgesetzt. Ctrl+Z holt zurück.'),0)}catch(e){console.warn('raum5',e)}});
 // Beim Laden: verrissene Räume bereinigen (eigener Rückgängig-Schritt)
 let LM=null;
 async function nachLaden(){await laden;if(!PC||!C.M)return;const k=C.M.ulKey||'ohne';if(k===LM)return;LM=k;const M=C.M;WM=M.ulKey||'ohne';WSIG={};for(const l of M.levels)WSIG[l.id]=wSig(l.id);
  const lvs=M.levels.map(l=>l.id).filter(lv=>{try{return schief(lv)}catch(e){return false}});if(!lvs.length)return;
- const s=lauf(lvs,null,true);/* beim Laden nur fehlende Räume ergänzen, nie etwas löschen oder umformen (911: Loggia samt Balkon weg) */if(s.form||s.neu||s.weg||s.zus){C.commit();setTimeout(()=>C.say(s.neu&&!s.weg&&!s.zus?s.neu+(s.neu===1?' Fläche':' Flächen')+' zwischen Wänden ohne Raum: wieder als «'+RAUM0+'» eingesetzt. Namen antippen und eintippen.':'Raumflächen an die Wände angepasst ('+lvs.length+(lvs.length===1?' Geschoss':' Geschosse')+'). Ctrl+Z holt zurück.'),0)}}
+ let kp=0;for(const l of lvs)kp+=kappen(l);/* Loggia über einer Wand: zurückschneiden, nie löschen */const s=lauf(lvs,null,true);if(kp&&!(s.form||s.neu||s.weg||s.zus))s.form=kp;/* beim Laden nur fehlende Räume ergänzen, nie etwas löschen oder umformen (911: Loggia samt Balkon weg) */if(s.form||s.neu||s.weg||s.zus){C.commit();setTimeout(()=>C.say(s.neu&&!s.weg&&!s.zus?s.neu+(s.neu===1?' Fläche':' Flächen')+' zwischen Wänden ohne Raum: wieder als «'+RAUM0+'» eingesetzt. Namen antippen und eintippen.':'Raumflächen an die Wände angepasst ('+lvs.length+(lvs.length===1?' Geschoss':' Geschosse')+'). Ctrl+Z holt zurück.'),0)}}
 H.start.push(()=>{nachLaden()});H.refresh.push(()=>{if(C.M&&(C.M.ulKey||'ohne')!==LM)setTimeout(nachLaden,0)});// anderes Projekt geladen (Rückgängig behält ulKey)
-C.raum5={felder,anpassen,schief,lauf,bereit:()=>laden,get aktiv(){return AKTIV&&!!PC},set aktiv(v){AKTIV=!!v},offset};
+C.raum5={felder,anpassen,kappen,schief,lauf,bereit:()=>laden,get aktiv(){return AKTIV&&!!PC},set aktiv(v){AKTIV=!!v},offset};
 // Vorschau der Befehlszeile (#kiPrev, «Ausführen») nie unter der Minileiste: solange sie offen ist, Minileiste ausblenden
 // (fiel auf, als ein zusammengelegter Raum die Auswahl und damit die Lage der Minileiste änderte; Test 92)
 {const s=document.createElement('style');s.textContent='body:has(#kiPrev[style*="block"]) #fxbar.k3bar{display:none!important}';document.head.appendChild(s)}

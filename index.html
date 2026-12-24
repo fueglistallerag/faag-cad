@@ -1097,7 +1097,7 @@ const MASS0={wand:15,linie:10};let MASSC={k:null,v:MASS0};
 function massAbst(){let k=null;try{k=localStorage.getItem('bzcad-buero')}catch(e){}if(MASSC.k===k)return MASSC.v;let u={};try{u=JSON.parse(k)||{}}catch(e){}
  const z=(v,d,a,b)=>v!=null&&v!==''&&isFinite(+v)?Math.max(a,Math.min(b,+v)):d;MASSC={k,v:{wand:z(u.massWand,MASS0.wand,5,60),linie:z(u.massLinie,MASS0.linie,5,30)}};return MASSC.v}
 // eine Kette als Gruppe: Trefferlinie zum Ziehen, Zahlen mit weissem Hof (auf Plattenbelag lesbar)
-function ketteSvg(key,A,B,n,base,svg){if(!svg)return'';const a=W2S(A),b=W2S(B);(autoDims.L=autoDims.L||[]).push({key,A,B,n,base,z:[...svg.matchAll(/<text [^>]*?translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)[^>]*>([^<]*)/g)].map(m=>[+m[1],+m[2],m[3].length])});
+function ketteSvg(key,A,B,n,base,svg,fuss){if(!svg)return'';const a=W2S(A),b=W2S(B);(autoDims.L=autoDims.L||[]).push({key,A,B,n,base,fuss/* mod:bestimmt Masspunkte am Bau */,z:[...svg.matchAll(/<text [^>]*?translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)[^>]*>([^<]*)/g)].map(m=>[+m[1],+m[2],m[3].length])});
  return `<g data-ak="${key}"><line data-akhit="${key}" class="grip" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="transparent" stroke-width="10" pointer-events="stroke" style="cursor:move"/>${svg.replace(/<line /g,'<line pointer-events="none" ').replace(/<text /g,`<text stroke="#fff" stroke-width="${(Math.max(7,T(2.2))*.28).toFixed(1)}" stroke-linejoin="round" paint-order="stroke" `)}</g>`}
 // Lage einer Kette in Meter ab Fassade: von Hand gezogen (Papier-mm) oder Bürostandard
 function kettenLage(lv,key,k){const h=(M.kettenLage||{})[lv+'|'+key],A=massAbst();return pm(h!=null?h:A.wand+A.linie*k)}
@@ -1114,7 +1114,7 @@ function autoDims(lv){autoDims.L=[];const e=extents(lv);if(!e)return'';let s='';
   const Pq=(u,off)=>{const q=[0,0];q[S.ax]=u;q[1-S.ax]=S.pos;return add(q,mul(S.n,off))};
   const ch=(ts,off,lab,key)=>{ts=uniq(ts);const s0=s;s='';for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;let A=Pq(ts[i],off),B=Pq(ts[i+1],off);const o=lab?hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
     s+=dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',fmD(r5k(ts[i+1]-ts[0])-r5k(ts[i]-ts[0]))/* mod:ug6 Teilmasse aus gerundeten Punkten: Summe = Gesamtmass */,o?fmD(o.h):'')}
-   s=s0+ketteSvg(key,Pq(ts[0],off),Pq(ts[ts.length-1],off),S.n,S.n[1-S.ax]*S.pos,s)};
+   s=s0+ketteSvg(key,Pq(ts[0],off),Pq(ts[ts.length-1],off),S.n,S.n[1-S.ax]*S.pos,s,ts.map(t=>Pq(t,0)))};
   const all=[Math.min(...t2),Math.max(...t2)],sk='a:'+(S.ax?(S.n[0]>0?'o':'w'):(S.n[1]>0?'n':'s'))+':',u2=uniq(t2);
   if(chains){const LL=[[t1,true,0]];if(u2.length>2)LL.push([t2,false,1]);LL.push([all,false,2]);const seen=new Set();let k=0;for(const [ts,lab,ro] of LL){const key=uniq(ts).join(',');if(seen.has(key))continue;seen.add(key);ch(ts,kettenLage(lv,sk+ro,k),lab,sk+ro);k++}}else ch(all,kettenLage(lv,sk+2,0),false,sk+2)}// mod:bedienung – Kette mit denselben Massen nur einmal
  for(const f of HOOKS.autoDimsX||[])s+=f(lv,e)||'';// mod:masse3 schräge Fassaden, Gesamtkette x/y
@@ -1415,7 +1415,7 @@ function elevData(){joints();const E=ELX||elevSetup();if(!ELX&&E.teile&&HOOKS.el
   const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);const nd=CAD.wandDecke&&!CAD.wandDecke(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core)){if(nd)p.nd=1;/* mod:wandhoehe keine Decke darüber */fp.push(p)}})});
   M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=hasD(w)?I.core+1:I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id));// mod:treppedach mod:bauteile
-  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
+  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=CAD.huelle&&CAD.huelle.gedeckt?CAD.huelle.gedeckt(r):[r.poly];/* mod:balkon Loggia: Decke nur über dem gedeckten Teil */for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
   for(const q of (HOOKS.slabFoot||[]).flatMap(f=>f(lv.id)||[])){let parts=[q];for(const hb of holes)parts=parts.flatMap(x=>rectCut(x,hb));fp.push(...parts)}// mod:decken Decke unter dem ganzen Geschoss, auch ohne Räume
   const slab=(z0s,z1s,ob)=>{const ivs=[];let face=null;for(const q of fp){if(ob&&q.nd)continue;const ds=q.map(Dp);if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)ivs.push(iv)}else if(!E.cut||Math.max(...ds)>0){const us=q.map(U);const d=Math.min(...ds);if(!face)face={u0:1e9,u1:-1e9,d:1e9};face.u0=Math.min(face.u0,...us);face.u1=Math.max(face.u1,...us);face.d=Math.min(face.d,d)}}
    ivs.sort((a,b)=>a[0]-b[0]);const mg=[];for(const iv of ivs){const l=mg[mg.length-1];if(l&&iv[0]<=l[1]+0.002)l[1]=Math.max(l[1],iv[1]);else mg.push([...iv])}
@@ -1502,7 +1502,7 @@ function renderElev(){const D=elevData(),k=ppmm();let o='<defs>'+patDefs()+'</de
   const ur=u1+.35;M.levels.forEach((l,i)=>{for(const [z,t] of [[l.z-FA,'OK RD'],[l.z+l.h-FA-DK(l),'UK Decke']]/* mod:bauteile */){const c=W2S([ur,z]);o+=`<path d="M${c[0]-T(1.2)} ${c[1]-T(1.8)}h${T(2.4)}l${-T(1.2)} ${T(1.8)}z" fill="#111"/><text x="${c[0]+T(2)}" y="${c[1]-T(.6)}" font-size="${fs*.85}" font-family="${FONT}">${t} ${kote(z)}</text>`}})}
  // Koten links anklickbar
  M.levels.forEach((l,i)=>{if(!i)return;const c=W2S([u0-1.2,l.z]);o+=`<rect data-ed="lvz:${l.id}" x="${c[0]+8}" y="${c[1]-18}" width="52" height="16" fill="transparent" style="cursor:text"/>`});
- const t=W2S([(u0+u1)/2,Math.min(-1.2,(D.liftUnten??0)-.55)]);/* mod:lift Titel unter der Liftgrube */o+=`<text class="hint" x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
+ const t=W2S([(u0+u1)/2,Math.min(-1.2,(D.liftUnten??0)-.55,(window.CAD&&CAD.fassmassZ?CAD.fassmassZ(D):0))]);/* mod:lift Titel unter der Liftgrube; mod:fassmass unter den Massketten */o+=`<text class="hint" x="${t[0]}" y="${t[1]}" text-anchor="middle" font-size="16" font-weight="600">${esc(D.E.title)}  1:${scale}</text>`;
  o+=sheetSvg([(u0+u1)/2,D.zTop/2],u1-u0+4,D.zTop+3,D.E.title.replace('–','-'),false);
  for(const f of HOOKS.elevDraw)o+=f(D)||'';
  svg.innerHTML=o;for(const f of HOOKS.elevAfter||[])try{f(D)}catch(e){console.warn(e)}/* mod:koten Nachbearbeitung: Texte entflechten */$('#plbl').textContent=D.E.title+' · 1:'+scale+(M.av!=='Basis'?' · Variante '+M.av:'')}
@@ -1634,7 +1634,7 @@ function bau3(){
   const opsHere=M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id});
   opsHere.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[I.core+1]),pt(I,o.t-o.w/2,I.d[I.core+1])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id));// mod:treppedach mod:bauteile
-  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=[r.poly];for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>fp.push(q))});
+  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=CAD.huelle&&CAD.huelle.gedeckt?CAD.huelle.gedeckt(r):[r.poly];/* mod:balkon */for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>fp.push(q))});
   for(const q of (HOOKS.slabFoot||[]).flatMap(f=>f(lv.id)||[])){let parts=[q];for(const hb of holes)parts=parts.flatMap(x=>rectCut(x,hb));parts.forEach(x=>fp.push(x))}// mod:decken
   // Treppen
   for(const st of M.stairs.filter(x=>x.lv===lv.id)){if(STX.on&&STX.on(st))continue;/* mod:treppedach: in build3-Haken */const G=stairGeo(st),c=G.c,b=B(sel===st.id||hl.has(st.id)?'sel':'stair');
@@ -1937,6 +1937,7 @@ function renderVP(vp){const key=[vp.v,vp.sc,VER,M.pv,M.av,chains,fbs,vp.tv||'',V
   let BX=null;try{BX=window.CAD&&CAD.blattBox?CAD.blattBox(k,a):null}catch(e){}if(BX){const x0=Math.max(bb.x,BX[0]),y0=Math.max(bb.y,BX[1]),x1=Math.min(bb.x+bb.width,BX[2]),y1=Math.min(bb.y+bb.height,BX[3]);if(x1>x0&&y1>y0)bb={x:x0,y:y0,width:x1-x0,height:y1-y0};else BX=null}// mod:blatt7 Ausschnitt (Situation)
   const Wd=svg.clientWidth,Hd=svg.clientHeight,sx='_'+vp.id;
   svg.querySelectorAll('[data-ed]').forEach(g=>{g.querySelectorAll('rect').forEach(q=>{if(/#0a84ff/i.test(q.getAttribute('stroke')||''))q.remove()});g.querySelectorAll('text').forEach(t=>{if(/#0a84ff/i.test(t.getAttribute('fill')||'')){t.setAttribute('fill','#111');t.removeAttribute('font-weight')}})});// Blatt/Druck: blaue Eingabefelder nur am Bildschirm (Plankontrolle 911 A12)
+  svg.querySelectorAll('text[paint-order]').forEach(t=>{if(/^(#fff|#ffffff|white)$/i.test(t.getAttribute('stroke')||'')){t.removeAttribute('stroke');t.removeAttribute('stroke-width');t.removeAttribute('paint-order')}});// Blatt/Druck: kein weisser Rand um Texte, der Linien und Höhendreiecke abschneidet (Plankontrolle 911 A12)
   let inner=svg.innerHTML.replace(/ id="([^"]+)"/g,' id="$1'+sx+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+sx+')').replace(/href="#([^"]+)"/g,'href="#$1'+sx+'"').replace(/ data-(id|ed|door|grip)="[^"]*"/g,'');
   if(BX)inner=`<clipPath id="vpbx${sx}"><rect x="${bb.x}" y="${bb.y}" width="${bb.width}" height="${bb.height}"/></clipPath><g clip-path="url(#vpbx${sx})">${inner}</g>`;
   r={key,inner,cx:Wd/2,cy:Hd/2,x0:(bb.x-Wd/2)/LK,y0:(bb.y-Hd/2)/LK,w:bb.width/LK,h:bb.height/LK}}
@@ -2211,7 +2212,7 @@ window.addEventListener('error',e=>{if(!started&&/\/mod\//.test(e.filename||''))
 setTimeout(()=>{if(!started)ladeFehler('Das Laden dauerte zu lange.')},window.BZ_SERVER?90000:60000);
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
-<script type="module" src="mod/index.js?v=20261224-1200" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
+<script type="module" src="mod/index.js?v=20261224-1304" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
 <script type="module">if(window.CAD){if(window.__modOK)window.CAD.start();else window.CAD.ladeFehler()}</script>
 </body>
 </html>
