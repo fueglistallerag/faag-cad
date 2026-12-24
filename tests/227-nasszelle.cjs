@@ -41,7 +41,7 @@ ok(await p.evaluate(()=>!document.querySelector('#plan [data-nzpl]')),'keine erf
 
 // kleines Fenster: Zeilen nur 4 px auseinander, der Doppelklick trifft trotzdem die eigene Zeile
 {await p.setViewportSize({width:1360,height:800});await p.evaluate(()=>{CAD.LPV.fit=false;CAD.renderPlan()});const f=[];
- for(const k of ['ZS1_druck','ZS1_sitz','ZS2_arm','ZS2_unter','fuge']){const b=await p.locator(`#plan [data-tx$=":${k}"]`).boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForFunction(()=>document.querySelector('#inlEd').style.display==='block');await p.keyboard.press('Control+A');await p.keyboard.type('T '+k);await p.keyboard.press('Enter');if(!await p.evaluate(k=>CAD.M.nz[0].txt[k]==='T '+k,k))f.push(k)}
+ for(const k of ['ZS1_druck','ZS1_sitz','ZS2_arm','ZS2_unter','fuge']){const lo=p.locator(`#plan [data-tx$=":${k}"]`).first();await lo.waitFor({state:'visible'});const b=await lo.boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForFunction(()=>document.querySelector('#inlEd').style.display==='block');await p.keyboard.press('Control+A');await p.keyboard.type('T '+k);await p.keyboard.press('Enter');if(!await p.evaluate(k=>CAD.M.nz[0].txt[k]==='T '+k,k))f.push(k)}
  ok(!f.length,'kleines Fenster: Doppelklick trifft die richtige Zeile '+f);await p.setViewportSize({width:1700,height:1000});await p.evaluate(()=>{CAD.LPV.fit=false;CAD.renderPlan()})}
 
 // 4) Ansicht B öffnen, Text am Waschtisch und Linie von Hand
