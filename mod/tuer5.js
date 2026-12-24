@@ -129,6 +129,7 @@ const AUSSENR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
 function footprint(lvId){const G=[];for(const w of C.M.walls){if(w.lv!==lvId||w.ab||w.arc)continue;for(const x of layerPolys(w).L)if(Math.abs(pArea(ring(x.p)))>1e-7)G.push([ring(x.p)])}
  for(const r of C.M.rooms)if(r.lv===lvId&&r.poly&&r.poly.length>=3&&!AUSSENR.test(r.name||''))G.push([ring(r.poly)]);/* Loggia ist kein Geschoss darüber */if(!G.length)return[];
  const U=RB.union(...G);return U.map(P=>[P[0]])}
+function dRing(q,R){if(C.inPoly(q,R.slice(0,-1)))return 0;let d=1e9;for(let i=0;i<R.length-1;i++){const a=R[i],b=R[i+1],ab=sub(b,a),l2=dot(ab,ab)||1,k=Math.max(0,Math.min(1,dot(sub(q,a),ab)/l2));d=Math.min(d,Math.hypot(...sub(q,add(a,mul(ab,k)))))}return d}
 function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;let res=null;
  try{const A=C.huelle&&C.huelle.ana(),U=footprint(t.hi.id),bx=t.bx,inB=q=>q[0]>bx[0]-.8&&q[0]<bx[2]+.8&&q[1]>bx[1]-.8&&q[1]<bx[3]+.8;const pieces=[];
   for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w.arc||!isAWall(w))continue;const {I,L}=layerPolys(w);if(!L.length)continue;
@@ -164,7 +165,7 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
      const N=Math.max(2,Math.ceil(L0/.05)),fr=[];for(let k=0;k<N;k++){const q=add(a,mul(u,(k+.5)*L0/N));let f=!C.M.walls.some(w=>w.lv===r.lv&&!w.ab&&near(q,w)<.05);if(f&&eig)f=!unten(add(q,mul(nI,.12)));fr.push(f)}
      const iv=[];for(let k=0;k<N;k++)if(fr[k]){const s0=k*L0/N;if(iv.length&&Math.abs(iv[iv.length-1][1]-s0)<1e-9)iv[iv.length-1][1]=(k+1)*L0/N;else iv.push([s0,(k+1)*L0/N])}
      for(let [s0,s1] of iv){if(s1-s0<.08)continue;
-      if(eig)vor=true;
+      if(eig){vor=true;if(s0>.01)s0=Math.max(0,s0-.04);if(s1<L0-.01)s1=Math.min(L0,s1+.04)}/* an der Fassade 4 cm übergreifen: keine Fuge zur Wand darunter */
       const m=add(a,mul(u,(s0+s1)/2));let J=null,Jw=null,bd=1e9;
       for(const lv of (eig?[r.lv]:[t.lo.id,(C.M.levels[t.li-1]||{}).id]).filter(Boolean)){for(const w of C.M.walls){if(w.lv!==lv||w.ab||w.arc||!isAWall(w))continue;const I=C.infC.get(w.id);if(!I||Math.abs(dot(I.u,u))<.999)continue;const dd=Math.abs(dot(sub(m,I.a),I.n));if(dd<I.T/2+.3&&dd<bd){bd=dd;J=I;Jw=w}}if(J)break}
       if(!J){streifen(a,u,nI,s0-(s0<.01?.04:.02),s1+(s1>L0-.01?.04:.02));continue}/* an Ecken 4 cm übergreifen: geschlossen an die Wand daneben */
@@ -178,6 +179,8 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
     if(vor)raus.push([ring(P)])}
    // über die Fassade geschobene Loggia: in ihrer Fläche steht keine Brüstung mehr (ausser dem neuen Rand)
    if(raus.length){for(let i=pieces.length-1;i>=0;i--){const x=pieces[i];if(x._rand)continue;
+     // Blechabdeckung der Wand darunter, die am Balkon endet: liegt sonst als loses Stück quer an der Ecke (911, Christian 24.12.2026)
+     if(x.m==='blech'&&x.P[0].some(q=>raus.some(R=>dRing(q,R[0])<.4))){pieces.splice(i,1);continue}
      const D=RB.difference([x.P],...raus);pieces.splice(i,1,...D.filter(G=>Math.abs(pArea(G[0]))>=2e-4).map(G=>({m:x.m,P:G})))}}}
   if(pieces.length){const O=RB.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
  t._t5bru=res;return res}

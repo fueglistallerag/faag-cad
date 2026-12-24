@@ -41,7 +41,12 @@ function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+/* mod:te
  return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
  const P=M.levels.map(l=>parts(l.id)),all=P.flat();if(!all.length){CACHE={sig:sg,A:null};return null}
- const xs=axis(all.flatMap(o=>o.p.map(q=>q[0]))),ys=axis(all.flatMap(o=>o.p.map(q=>q[1]))),nx=xs.length-1,ny=ys.length-1,N=nx*ny;
+ // Loggia/Balkon zählt nicht zum Umriss, ihre Kanten gehören aber ins Raster: sonst endet die Terrasse eines Balkons an der Fassade
+ // nur Loggien, die auf dem Geschoss darunter stehen (eine ganz auskragende Loggia ohne Geschoss darunter prüft mod/ug6 selbst)
+ const bb=P0=>{const xs0=P0.map(q=>q[0]),ys0=P0.map(q=>q[1]);return[Math.min(...xs0),Math.min(...ys0),Math.max(...xs0),Math.max(...ys0)]};
+ const LGP=M.rooms.filter(r=>{if(!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)return false;const li=M.levels.findIndex(l=>l.id===r.lv);if(li<1)return false;const b=bb(r.poly);
+  return P[li-1].some(o=>{const c=bb(o.p);return Math.min(b[2],c[2])-Math.max(b[0],c[0])>.05&&Math.min(b[3],c[3])-Math.max(b[1],c[1])>.05})}).flatMap(r=>r.poly);
+ const xs=axis(all.flatMap(o=>o.p.map(q=>q[0])).concat(LGP.map(q=>q[0]))),ys=axis(all.flatMap(o=>o.p.map(q=>q[1])).concat(LGP.map(q=>q[1]))),nx=xs.length-1,ny=ys.length-1,N=nx*ny;
  const cx=i=>(xs[i]+xs[i+1])/2,cy=j=>(ys[j]+ys[j+1])/2,K=(i,j)=>j*nx+i;
  const T=[],IN=[];
  for(const ps of P){const t=new Uint8Array(N);
@@ -61,7 +66,7 @@ function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints
  const LOG=M.levels.map((l,li)=>{const g=new Uint8Array(N);let any=0;for(const r of M.rooms){if(r.lv!==l.id||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;
    const xs0=r.poly.map(q=>q[0]),ys0=r.poly.map(q=>q[1]),bx0=Math.min(...xs0),bx1=Math.max(...xs0),by0=Math.min(...ys0),by1=Math.max(...ys0);
    for(let k=0;k<N;k++){const x=cx(k%nx),y=cy((k/nx)|0);if(x<bx0||x>bx1||y<by0||y>by1||IN[li][k])continue;if(C.inPoly([x,y],r.poly)){g[k]=1;any=1}}}return any?g:null});A.LOG=LOG;
- for(let li=0;li<M.levels.length-1;li++){const lo=M.levels[li],hi=M.levels[li+1];if(hi.z<.3)continue;const a=LOG[li]||LOG[li+1]?IN[li].map((v,k)=>v||(LOG[li]&&LOG[li][k])||(LOG[li+1]&&LOG[li+1][k])):IN[li]/* Loggia, die über die Fassade hinaus geschoben ist (Balkon): ihr Boden ist Terrasse, auch wo unten kein Geschoss ist */,b=IN[li+1],tt=new Uint8Array(N);let any=0;for(let k=0;k<N;k++)if(a[k]&&!b[k]){tt[k]=1;any=1}if(!any)continue;
+ for(let li=0;li<M.levels.length-1;li++){const lo=M.levels[li],hi=M.levels[li+1];if(hi.z<.3)continue;const a=LOG[li]||LOG[li+1]?IN[li].map((v,k)=>v||(LOG[li]&&LOG[li][k]&&(li===0||IN[li-1][k]))||(LOG[li+1]&&LOG[li+1][k])):IN[li]/* Balkonteil einer Loggia (vor der Fassade darunter) hat kein Dach: das Geschoss darüber reicht nur über den gedeckten Teil (Christian 24.12.2026) *//* Loggia, die über die Fassade hinaus geschoben ist (Balkon): ihr Boden ist Terrasse, auch wo unten kein Geschoss ist */,b=IN[li+1],tt=new Uint8Array(N);let any=0;for(let k=0;k<N;k++)if(a[k]&&!b[k]){tt[k]=1;any=1}if(!any)continue;
   {// mod:gelaender schmale Streifen zwischen Fassade darüber und Aussenkante (Wand steht auf der Wand) sind keine Terrasse
    const D4=[[1,0],[-1,0],[0,1],[0,-1]],dist=(x,y,dx,dy,r0,arr,want)=>{for(let r=.01;r<=r0;r+=.02){const k=at2(x+dx*r,y+dy*r);const v=k<0?0:arr[k];if(!!v===want)return r}return 9};
    // mod:tempo Vorauswahl: Weg bis zur Aussenkante in die eine und bis zur Fassade in die andere Richtung, je Zeile/Spalte einmal abgelaufen
@@ -287,7 +292,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
    const R2=X?[a[0],a[1]-.025,e[0],a[1]+.025]:[a[0]-.025,a[1],a[0]+.025,e[1]];box(gb.a,gb.ids,id,R2,t.zg-.04,t.zg);box(gb.a,gb.ids,id,X?[a[0],a[1]-.008,e[0],a[1]+.008]:[a[0]-.008,a[1],a[0]+.008,e[1]],t.zp+.12,t.zp+.14)}
   // Ablauf und Notüberlauf
   {const d=t.da,zd=C.gef6?C.gef6.z(t,d):t.ok;/* mod:gefaelle6 Ablauf auf der Oberfläche */box(fb.a,fb.ids,id,[d[0]-.12,d[1]-.12,d[0]+.12,d[1]+.12],zd,zd+.008)}
-  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.4)),add(add(a,mul(v,.06)),mul(n,-.4)),add(add(a,mul(v,.06)),mul(n,.25)),add(add(a,mul(v,-.06)),mul(n,.25))];C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
+  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,.15)),add(add(a,mul(v,-.06)),mul(n,.15))]/* nur der Speier aussen, innen lag sonst ein loses Stück auf dem Belag (Christian 24.12.2026) */;C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
  // Fallrohre
  for(const {e,g} of pipes()){const isS=C.sel===e.id||C.hl.has(e.id),zb=b(isS?'sel':'zink'),p=g.p,zb0=g.zBot,zt=g.o?g.zTop-.3:g.zTop;
   if(zt-zb0<.1)continue;cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+(g.terr?.12:0)],[p[0],p[1],zt],.05);
@@ -334,12 +339,20 @@ function bandP(pts,r){const L=[],R=[];for(let i=0;i<pts.length;i++){const a=pts[
 function ivMit(P,U,Dp){const us=[];for(const R of P)for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],da=Dp(a),db=Dp(b);if((da<=0)!==(db<=0))us.push(U(add(a,mul(sub(b,a),da/(da-db)))))}
  us.sort((a,b)=>a-b);const o=[];for(let i=0;i+1<us.length;i+=2)if(us[i+1]-us[i]>1e-4)o.push([us[i],us[i+1]]);return o}
 // Terrasse in Schnitt und Fassade aus den echten Flächen statt aus Zellen (Christian 22.12.2026: «jede Linie exakt … nie gezackt»; am schrägen Haus stand sonst je Zelle ein kurzer Strich im Terrassenrand)
+// Schnittflächen im Bereich u v, Höhe zLo…zHi wegnehmen (Dämmung und Putz bleiben): links, rechts, darunter und darüber bleiben stehen
+function klemmen(cuts,v,zLo,zHi,HUE){for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.thin||HUE.test(c.mat||'')||c.u1<=v[0]+1e-4||c.u0>=v[1]-1e-4||c.z1<=zLo+1e-4||c.z0>=zHi-1e-4)continue;
+  const R=[];if(c.u0<v[0]-1e-4)R.push(Object.assign({},c,{u1:v[0]}));if(c.u1>v[1]+1e-4)R.push(Object.assign({},c,{u0:v[1]}));const m0=Math.max(c.u0,v[0]),m1=Math.min(c.u1,v[1]);
+  if(c.z0<zLo-1e-4)R.push(Object.assign({},c,{u0:m0,u1:m1,z1:zLo}));if(c.z1>zHi+1e-4)R.push(Object.assign({},c,{u0:m0,u1:m1,z0:zHi}));cuts.splice(i,1,...R)}}
 function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLoch(GP.par),bl=mitLoch(GP.parX);
  if(E.cut){for(const P of mitLoch(GP.deck))for(const v of ivMit(P,U,Dp)){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
   const pv=par.flatMap(P=>ivMit(P,U,Dp));
   // Brüstung je Schicht der Wand darunter, auf Gehrung wie die Wand selbst
   if(pv.length){const W=[];for(const w of C.M.walls)if(w.lv===t.lo.id&&C.infC.get(w.id))C.wallPieces(w,(i,p,m)=>{const iv=ivCut(p);if(iv)W.push([iv,m.l[0]])},{ganz:true});
-   for(const v of pv){let n=0;for(const [iv,mat] of W){const a=Math.max(v[0],iv[0]),b=Math.min(v[1],iv[1]);if(b-a>1e-4){cuts.push({u0:a,u1:b,z0,z1:t.zp,mat});n++}}if(!n)cuts.push({u0:v[0],u1:v[1],z0,z1:t.zp,mat:'beton'})}}
+   // Abgesenkte Terrasse: die Decke läuft auf ihrer Höhe über die Wand bis zur Aussenseite der tragenden Schicht, die Brüstung steht darauf
+   // (Christian 24.12.2026: «auf der gleichen Ebene rauslaufen … und nicht bei der Wand versetzt nach oben»). Wand darunter endet unter der Decke.
+   const tief=t.zd<z0-.01,zb=tief?t.zd:z0,HUE=/daemm|xps|eps|pir|putz|luft|sw\b/;
+   if(tief)for(const v of pv)klemmen(cuts,v,t.zu,z0+.001,HUE);
+   for(const v of pv){let n=0;for(const [iv,mat] of W){const a=Math.max(v[0],iv[0]),b=Math.min(v[1],iv[1]);if(b-a>1e-4){if(tief&&!HUE.test(mat))cuts.push({u0:a,u1:b,z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:a,u1:b,z0:zb,z1:t.zp,mat});n++}}if(!n){if(tief)cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:v[0],u1:v[1],z0:zb,z1:t.zp,mat:'beton'})}}}
   for(const P of bl)for(const v of ivMit(P,U,Dp))cuts.push({u0:v[0],u1:v[1],z0:t.zp,z1:t.zp+.025,mat:'frame'})}
  // Ansicht: jede ganze Kante, deren Aussenseite zum Betrachter schaut (im Schnitt nur hinter der Schnittebene)
  const kanten=(Ps,f)=>{for(const P of Ps)for(const R of P)for(let i=0;i<R.length;i++){let a=R[i],b=R[(i+1)%R.length],da=Dp(a),db=Dp(b);const u=sub(b,a);if(dot([u[1],-u[0]],E.v)>=-1e-6*len(u))continue;
@@ -420,10 +433,15 @@ C.HOOKS.refresh.unshift(()=>{if(frSync())C.refresh()});// vor dem Verlauf (mod/t
 C.HOOKS.start.push(()=>{setTimeout(()=>{if(frSync())C.refresh()},0)});
 // Terrasse genau (Christian 22.12.2026 «nicht abgezackt»): Fläche = Umriss unten − Umriss oben; Belag = Fläche − Wände unten, Brüstung = Fläche ∩ Wände unten.
 // Nur die Teile, die Zellen dieser Terrasse enthalten. Rückgabe Ringe ohne Schlusspunkt (aussen im Gegenuhrzeigersinn, Löcher im Uhrzeigersinn), null ohne polygon-clipping.
+// Spitzen ohne Fläche (hin und zurück auf derselben Linie) und doppelte Punkte weg: sie zeichneten einen Zacken in die Loggiakante (911, 24.12.2026)
+function ohneSpitze(R){let Q=R.slice(),ch=true;while(ch&&Q.length>3){ch=false;for(let i=0;i<Q.length;i++){const a=Q[(i+Q.length-1)%Q.length],b=Q[i],c=Q[(i+1)%Q.length],u=sub(b,a),v=sub(c,b),lu=len(u),lv=len(v);
+  if(lu<1e-4||lv<1e-4||Math.abs(u[0]*v[1]-u[1]*v[0])<1e-6*lu*lv&&dot(u,v)<0){Q.splice(i,1);ch=true;break}}}return Q}
 function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)return t._ex;
   // mod:tempo nur Aussenwände am Rand sind Brüstung (gleiche Regel wie im Zellraster t.par); Innenwände des Geschosses darunter liegen unter dem Belag
   const amRand=p=>{const b=C.bbox(p);let n=0,m=0;for(const k of t.cells){const x=A.cx(k%A.nx),y=A.cy((k/A.nx)|0);if(x<b[0]||x>b[2]||y<b[1]||y>b[3]||!C.inPoly([x,y],p))continue;n++;if(t.par[k])m++}return m>0&&m>=n*.5};
-  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;const lg=li===t.li&&A.LOG&&(A.LOG[li]||A.LOG[li+1])?C.M.rooms.filter(r=>(r.lv===C.M.levels[li].id&&A.LOG[li]||C.M.levels[li+1]&&r.lv===C.M.levels[li+1].id&&A.LOG[li+1])&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2).map(r=>[ringOf(r.poly)]):[];/* Loggia: Decke darüber (wie A.LOG) */const lgw=new Set();
+  try{return t._ex=robust(()=>{const pl=li=>{const ps=A.P[li].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;const lg=li===t.li&&A.LOG&&(A.LOG[li]||A.LOG[li+1])?C.M.rooms.filter(r=>(r.lv===C.M.levels[li].id&&A.LOG[li]||C.M.levels[li+1]&&r.lv===C.M.levels[li+1].id&&A.LOG[li+1])&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2).map(r=>r.lv===C.M.levels[li].id&&li>0?{r,lo:true}:{r}).flatMap(o=>{const R=[ringOf(o.r.poly)];if(!o.lo)return[R];
+        /* Loggia im Geschoss li: Decke darüber nur über dem gedeckten Teil, nicht über dem Balkon vor der Fassade darunter (Christian 24.12.2026) */
+        const pu=A.P[li-1].filter(q=>q.p&&q.p.length>=3&&Math.abs(C.polyArea(q.p))>1e-6).map(q=>[ringOf(q.p)]);if(!pu.length)return[];return PC.intersection(R,PC.union(...pu).map(P=>[P[0]])/* nur Aussenring: Fugen zwischen Wänden und Räumen darunter sind keine Lücke */).map(P=>[P[0]])}):[];/* Loggia: Decke darüber (wie A.LOG) */const lgw=new Set();
       if(lg.length&&A.LOG[li]){const lvId=C.M.levels[li].id,lr=C.M.rooms.filter(r=>r.lv===lvId&&AUSSENR.test(r.name||'')&&r.poly&&r.poly.length>2);for(const w of C.M.walls){if(w.lv!==lvId||w.ab)continue;const I=C.infC.get(w.id);if(!I)continue;
         /* Wände um die Loggia tragen die Decke darüber: kein Terrassenrand */
         const nah=m=>{const x=(m[0]-I.a[0])*I.u[0]+(m[1]-I.a[1])*I.u[1],y=(m[0]-I.a[0])*I.n[0]+(m[1]-I.a[1])*I.n[1];return x>-.05&&x<I.L+.05&&Math.abs(y)<I.T/2+.06};
@@ -439,5 +457,10 @@ function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)ret
   // Grundriss (mod/tuer5 bruGeo), damit alle Ansichten dasselbe zeigen (Christian 23.12.2026)
   let deckE=deck,parE=par;if(t.s&&t.s.rand==='bruestung'&&A.LOG&&(A.LOG[t.li]||A.LOG[t.li+1])&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.outline&&g.outline.length){
    const O=g.outline;if(O.reduce((s2,P)=>s2+flP(P),0)>.02){parE=O;deckE=PC.difference(set,O)}}}/* ganze Brüstung, auch seitlich ausserhalb des Belags (Balkon) */
-  const cl=mp=>mp.flatMap(P=>P.map((R,i)=>{const q=R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deckE),par:cl(parE),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
-C.huelle={deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
+  const cl=(mp,sp)=>mp.flatMap(P=>P.map((R,i)=>{const q=sp?ohneSpitze(R.slice(0,-1)):R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deckE,1),par:cl(parE),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
+// Decke über einem Raum: bei einer Loggia nur über dem gedeckten Teil, d. h. über dem Umriss des Geschosses darunter; der Balkon vor der
+// Fassade hat kein Dach (Christian 24.12.2026: «hat es … den Boden vom Attika-Geschoss rausgezogen»). Für Schnitt, 3D und Deckenfelder.
+function gedeckt(r){const M=C.M;if(!r||!r.poly||r.poly.length<3||!AUSSENR.test(r.name||''))return r&&r.poly?[r.poly]:[];const li=M.levels.findIndex(l=>l.id===r.lv);if(li<=0||!PC)return[r.poly];
+ const A=ana();if(!A||!A.P[li-1])return[r.poly];try{return robust(()=>{const pu=A.P[li-1].filter(q=>q.p&&q.p.length>=3&&Math.abs(C.polyArea(q.p))>1e-6).map(q=>[ringOf(q.p)]);if(!pu.length)return[];
+  return PC.intersection([ringOf(r.poly)],PC.union(...pu).map(P=>[P[0]])).map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.01)})}catch(e){return[r.poly]}}
+C.huelle={gedeckt,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};

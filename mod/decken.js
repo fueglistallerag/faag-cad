@@ -30,7 +30,7 @@ let PC=null;(async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exp
 
 /* ---------- automatisches Feld: Räume + Wände ohne Dämmung ---------- */
 function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)return AUTOC.v;C.joints&&C.joints();const parts=[];
- for(const r of M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2))parts.push(r.poly);
+ for(const r of M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2))parts.push(...(C.huelle&&C.huelle.gedeckt?C.huelle.gedeckt(r):[r.poly]));/* Loggia: Decke nur über dem gedeckten Teil, nicht über dem Balkon (Christian 24.12.2026) */
  for(const w of M.walls.filter(w=>w.lv===lv&&(!C.wandDecke||C.wandDecke(w)))){const G={};try{C.wallPieces(w,(i,p,m)=>{const mt=m.l[0];if(mt==='daemm'||mt==='luft'||w.bg)return;(G[i]=G[i]||[]).push(...p)})}catch(e){}
   for(const k in G){const h=hull(G[k]);if(h.length>2)parts.push(h)}}// je Schicht die Hülle der Stücke: Öffnungen geschlossen, Gehrungen bleiben (Bogenwände ausgenommen)
  let v=null;
