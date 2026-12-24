@@ -184,8 +184,8 @@ function einreihen(g,au){const L=[...C.svg.children];au.after(g);
 const MARKE='[data-ka],[data-detref],[data-grip],[data-ed],[data-door],[data-zg],'+OBEN;
 // Dachkante gleich neben einer Aussenkette: der Klick gilt dem Dach, ausser er trifft die Masslinie genau (2 px)
 function genau(e,l){const m=l.getScreenCTM(),P=k=>new DOMPoint(+l.getAttribute('x'+k),+l.getAttribute('y'+k)).matrixTransform(m),a=P(1),b=P(2),dx=b.x-a.x,dy=b.y-a.y;return Math.abs(dx*(e.clientY-a.y)-dy*(e.clientX-a.x))/(Math.hypot(dx,dy)||1)<=2}
-// Möbel/Küche unter einem Innenmass: das gewählte lässt sich immer anfassen, ein nicht gewähltes, wenn der Klick die Masslinie nicht genau trifft
-function symVor(x,e,t){const s=t.closest('[data-iahit]')&&x.closest('[data-sym]'),d=s&&x.closest('[data-id]');return !!d&&(d.dataset.id===C.sel||t.tagName==='line'&&!genau(e,t))}
+// Möbel/Küche unter einem Innenmass gehen vor (die Masslinie läuft durch den ganzen Raum und lässt sich daneben anfassen); die Zahl selbst bleibt anklickbar
+function symVor(x,e,t){const s=t.closest('[data-iahit]')&&x.closest('[data-sym]'),d=s&&x.closest('[data-id]');return !!d&&(d.dataset.id===C.sel||t.tagName==='line')}
 H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen],[data-akhit]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
  if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')));
  else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&(x.closest(MARKE)||x.closest('[data-id="DACH"]')&&t.closest('[data-akhit]')&&!genau(e,t)||symVor(x,e,t))));

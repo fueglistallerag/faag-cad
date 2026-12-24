@@ -173,7 +173,7 @@ function calcMK(){const M=C.M;C.joints();const DB=.28;
 const css=document.createElement('style');css.textContent=`
 #hgmarken{font-size:11px;margin:2px 0 6px}#checks.hgblink{animation:hgbl .5s ease-in-out 3}@keyframes hgbl{0%,100%{background:none}50%{background:#ffe9a8}}#hgz.hgf{color:#fff;background:#d0021b;border-color:#d0021b}#hgz.hgw{color:#fff;background:#f08c00;border-color:#f08c00}#hgz.hgok{color:#2f7d32}#hgz.hgoff{opacity:.55;text-decoration:line-through}
 #hgmb.on{background:var(--akz2,#e8f0fe);color:var(--ink,#111);border-color:var(--akzent,#0a84ff)}
-#hgpop{position:absolute;z-index:6;width:300px;max-width:calc(100% - 16px);background:#fff;border:1px solid var(--rand,#ccc);border-radius:10px;box-shadow:0 6px 24px #0003;font-size:12px;line-height:1.35;padding:8px 10px}
+#hgpop{position:absolute;z-index:56/* über der Werkzeugleiste am Bauteil (55): «Beheben» immer erreichbar */;width:300px;max-width:calc(100% - 16px);background:#fff;border:1px solid var(--rand,#ccc);border-radius:10px;box-shadow:0 6px 24px #0003;font-size:12px;line-height:1.35;padding:8px 10px}
 #hgpop .hgph{display:flex;gap:6px;align-items:center;margin-bottom:4px}#hgpop .hgph span{color:#777;flex:1}#hgpop .hgph button{border:0;background:none;font-size:16px;cursor:pointer;line-height:1}
 #hgpop .hgpi{border-left:3px solid #f08c00;padding:4px 0 6px 8px;margin:4px 0}#hgpop .hgpi.f{border-color:#d0021b}
 #hgpop .hgpi.i{border-color:#3b7dd8}#hgpop .hgpi.i .hgpt{color:#3b7dd8!important}/* mod:plausi */
