@@ -132,6 +132,7 @@ import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fa
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
 import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BYD, Kia): Draufsicht, Situation, Ansicht/Schnitt, 3D aus einer Form
 import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände übernehmen» (Beton), Raumstempel frei, Loggia SIA 358 (Brüstung/Glas/Staketen), keine Doppelketten, linke Spalte breiter
+import './balkon.js';// mod:balkon Brüstung einer Loggia nach aussen ziehen = Balkon (Boden, Decke, Seiten gehen mit), Fang an Hausecken, Hinweis Statik
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
 import './blatt7.js';// mod:blatt7 Nachweisblätter sauber: nur Gebäude und Flächen, festes Raster, Baugespann Untergrund (Wiese/Belag/Dach)
@@ -167,4 +168,5 @@ import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/a
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
 import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Zaun, Container, Spielplatz, Wärmepumpe, Pool, Pergola, Carport) und Lift (Christian 23.12.2026)
+import './lift.js';import './liftschacht.js';// mod:lift Lift mit den Massen der Hersteller (KONE, Schindler, Otis, TK Elevator, AS Aufzüge), Grube und Schachtkopf im Schnitt (Christian 23.12.2026)
 import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)
