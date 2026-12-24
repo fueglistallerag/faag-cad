@@ -65,7 +65,7 @@ function slanted(lv,e){const groups=slantGroups(lv),pts=[],info=[];let s='';
   for(const [ts0,lab,ro] of LL){const ts=uniq(ts0),key=ts.join(',');if(seen.has(key))continue;seen.add(key);const ak='s:'+G.walls[0]+':'+ro,off=C.kettenLage(lv,ak,k);k++;rows.push({off,ts});let z='';
    for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;const A=Pq(ts[i],off),B=Pq(ts[i+1],off),o=lab?G.hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
     z+=C.dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',C.fmD(Math.round((ts[i+1]-ts[0])*200)/200-Math.round((ts[i]-ts[0])*200)/200)/* mod:ug6 Summe = Gesamtmass */,o?C.fmD(o.h):'');pts.push(A,B)}
-   s+=C.ketteSvg(ak,Pq(ts[0],off),Pq(ts[ts.length-1],off),G.n,G.c,z)}
+   s+=C.ketteSvg(ak,Pq(ts[0],off),Pq(ts[ts.length-1],off),G.n,G.c,z,ts.map(t=>Pq(t,0)))}
   info.push({walls:G.walls,n:G.n,rows})}
  return{s,pts,info}}
 
@@ -100,7 +100,7 @@ function gesamt(lv,e,SL){let s='';const dd=C.pm(C.massAbst().linie),Q=facadePts(
   let sl=-1e9;for(const p of SL)if(dot(p,u)>=lo-0.5&&dot(p,u)<=hi+0.5)sl=Math.max(sl,dot(p,S.n)-base);
   const ak='g:'+S.k,von=(C.M.kettenLage||{})[lv+'|'+ak],off=von!=null?C.pm(von):Math.max(C.kettenLage(lv,ak,cs[best.i].k),sl>0?sl+dd:0);
   const Pq=v=>{const q=[0,0];q[ax]=v;q[1-ax]=best.posS;return add(q,mul(S.n,off))};
-  s+=C.ketteSvg(ak,Pq(lo),Pq(hi),S.n,base,C.dimSeg(Pq(lo),Pq(hi),best.pa,best.pb,'#111',C.fmD(hi-lo),''));done.push({ax,side:S.k,off,len:hi-lo})}
+  s+=C.ketteSvg(ak,Pq(lo),Pq(hi),S.n,base,C.dimSeg(Pq(lo),Pq(hi),best.pa,best.pb,'#111',C.fmD(hi-lo),''),[best.pa,best.pb]);done.push({ax,side:S.k,off,len:hi-lo})}
  return{s,done}}
 
 H.autoDimsX=H.autoDimsX||[];
