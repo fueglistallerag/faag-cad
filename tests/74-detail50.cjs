@@ -17,7 +17,7 @@ ok(tu&&tu.z===2&&tu.b===1,'Tür mit Zarge (2 Leibungen) und Türblatt');
 // (seit 22.12.2026 steht Breite/Höhe im Werkplan in der Innenkette, nur einmal; ist die Kette gelöscht, wieder an der Öffnung)
 const kt=await p.evaluate(()=>['w','h'].map(k=>[...document.querySelectorAll('#svg [data-tx="o:T2:'+k+'"]')].map(t=>[t.textContent,!!t.closest('[data-innen]')])));
 ok(kt[0].length===1&&kt[0][0][0]==='80'&&kt[0][0][1]&&kt[1].length===1&&kt[1][0][0]==='2.00','Türmass 80/2.00 genau einmal, in der Innenkette '+JSON.stringify(kt));
-await p.evaluate(()=>{CAD.M.innenAus=CAD.innenmass.layout('EG').find(k=>k.keys.includes('o:T2')).keys;CAD.renderPlan()});
+await p.evaluate(()=>{CAD.M.innenAus=CAD.innenmass.layout('EG').find(k=>(k.seg||[]).some(s=>s.o&&s.o.id==='T2')).keys;CAD.renderPlan()});
 const br=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="T2"]'),b=g&&g.querySelector('[data-d50="bruch"]'),bl=g&&g.querySelector('[data-d50="blatt"]');if(!b||!bl)return null;
  const o=CAD.M.open.find(x=>x.id==='T2'),w=CAD.M.walls.find(x=>x.id===o.wall),I=CAD.infC.get(w.id),r=b.getBoundingClientRect(),q=bl.getBoundingClientRect(),sr=CAD.svg.getBoundingClientRect();
  const side=R=>{const P=CAD.S2W(R.left+R.width/2-sr.left,R.top+R.height/2-sr.top),c=CAD.pt(I,o.t,(I.d[0]+I.d[I.ly.length])/2);return Math.sign((P[0]-c[0])*I.n[0]+(P[1]-c[1])*I.n[1])};
