@@ -298,8 +298,15 @@ function lage(r,q,W,O){if(!r)return null;if(r.o){const o=O.find(x=>x.id===r.o),w
  const L=(r.x||[r.l]).map(([id,k])=>{const w=W.get(id);if(!w)return null;const I=infOf(w);if(off(I,k)===undefined)return null;return{p:add(I.a,mul(I.n,off(I,k))),u:I.u,n:I.n}});if(L.some(l=>!l))return null;
  if(L.length===1)return add(q,mul(L[0].n,dot(sub(L[0].p,q),L[0].n)));const den=cr(L[0].u,L[1].u);if(Math.abs(den)<.02)return null;return add(L[0].p,mul(L[0].u,cr(sub(L[1].p,L[0].p),L[1].u)/den))}
 const gleich=(A,B)=>!!A&&!!B&&A.length===B.length&&A.every((p,i)=>dist(p,B[i])<1e-6);
+// Übernommenes Mass mit losem Ende (der Raum, an dem es hing, ist weg oder hat jetzt einen anderen Umriss): der Punkt, an dem nichts mehr steht, fällt weg.
+// Nur bei Massen, die das CAD gesetzt hat; was selbst gesetzt ist, bleibt.
+function loseEnden(){const M=C.M;if(!M||!M.dims||!M.dims.some(d=>d.ia))return 0;C.joints();let n=0;
+ M.dims=M.dims.filter(d=>{if(!d.ia||!d.pts)return true;const T=.02,W=M.walls.filter(w=>w.lv===d.lv),R=M.rooms.filter(r=>r.lv===d.lv&&r.poly&&r.poly.length>2);
+  const an=p=>W.some(w=>{const I=infOf(w),v=sub(p,I.a),s=dot(v,I.u);return Math.abs(dot(v,I.n))<I.T/2+T&&s>-I.T&&s<I.L+I.T})||R.some(r=>r.poly.some((a,i)=>{const b=r.poly[(i+1)%r.poly.length],v=sub(b,a),l=len(v);if(l<1e-6)return false;const u=mul(v,1/l),x=sub(p,a),s=dot(x,u);return s>-T&&s<l+T&&Math.abs(cr(u,x))<T}));
+  const P=d.pts.filter(an);if(P.length===d.pts.length)return true;n++;if(P.length<2)return false;d.pts=P;delete d._r;delete d._rp;return true});return n}
 H.vorCommit=H.vorCommit||[];
-H.vorCommit.push(()=>{const M=C.M;
+(H.modelSet=H.modelSet||[]).push(()=>{try{if(loseEnden())VOR=null}catch(e){console.warn('innenmass lose Enden',e)}});
+H.vorCommit.push(()=>{const M=C.M;loseEnden();
  // übernommenes Mass gelöscht → das automatische kommt nicht wieder
  if(VOR&&VOR.M===M){const da=new Set([...M.dims,...(M.angs||[])].flatMap(x=>x.ia||[])),n=[];for(const k of [...VOR.m.values()].flat())if(!da.has(k))n.push(k);if(n.length)ausblenden(n)}
  if(!M.dims.length)return;C.joints();

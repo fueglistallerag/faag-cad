@@ -26,5 +26,12 @@ try{
  f=await fehlt();ok(await p.evaluate(()=>CAD.M.rooms.length>=3),'schiefes Haus mit drei Räumen');ok(!f.length,'schiefes Haus: alles bestimmt '+f+' '+JSON.stringify(await ketten()));
  // jede Zahl trägt etwas bei oder gehört zur Kette einer Wand: keine Kette ohne Wand
  ok((await ketten()).every(k=>/^[mq]:W/.test(k)),'jede Kette gehört zu einer Wand');
+ // übernommenes Mass, dessen Raum weg ist: der Punkt ohne Wand fällt weg; ein selbst gesetztes Mass bleibt, wie es ist
+ const los=await p.evaluate(()=>{const C=CAD,P=()=>[[4.4,2],[8.82,2],[12,2]];C.M.dims.push({id:'D90',lv:'EG',pts:P(),dir:[1,0],base:[0,2],ia:['s:alt']},{id:'D91',lv:'EG',pts:P(),dir:[1,0],base:[0,2.2]});C.commit();return['D90','D91'].map(i=>C.M.dims.find(d=>d.id===i)?.pts.length)});
+ ok(los[0]===2&&los[1]===3,'loses Ende weg, eigenes Mass bleibt '+los);await p.evaluate(()=>{CAD.M.dims=CAD.M.dims.filter(d=>!/^D9/.test(d.id));CAD.commit()});
+ // 1:200: Verbindungslinie eines Raumnamens läuft durch keinen anderen Raum
+ const quer=await p.evaluate(()=>{const C=CAD;C.setModel(C.blank());C.M.cur='EG';const R=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++){const x=i*1.3,y=j*1.3,P=[[x,y],[x+1.2,y],[x+1.2,y+1.2],[x,y+1.2]];C.addRoom('EG',P,null,'Hauswirtschaft '+i+j,'auto');}C.commit();for(const r of C.M.rooms)R.push(r.poly);C.scale=200;C.fitPlan();C.renderPlan();
+  const L=[...C.svg.querySelectorAll('[data-fahner] line')];let q=0;for(const l of L){const a=['x1','y1','x2','y2'].map(k=>+l.getAttribute(k)),r=new Set();for(let t=0;t<=1;t+=.01){const w=C.S2W(a[0]+(a[2]-a[0])*t,a[1]+(a[3]-a[1])*t);R.forEach((P,i)=>{if(C.inPoly(w,P))r.add(i)})}if(r.size>1)q++}return[L.length,q]});
+ ok(quer[0]>0&&quer[1]===0,'1:200: Hinweislinien nur durch den eigenen Raum '+quer);
 }catch(e){console.log(String(e.stack||e).slice(0,900));errs.push(String(e).slice(0,300))}
 console.log('errs',JSON.stringify(errs));await zu()})();

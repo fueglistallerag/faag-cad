@@ -18,8 +18,8 @@ function linie(p,b,punkt){const q=[Math.max(b.x0,Math.min(b.x1,p[0])),Math.max(b
 
 /* ---------- Raumstempel nach aussen ---------- */
 // Nächste freie Stelle neben dem Haus: ausserhalb aller Räume, keine Linie, kein Text, kein anderer Stempel. A = Punkt im Raum, w/h = Grösse des Stempels
-const WEIT=130;// mm auf dem Papier
-function aussen(A,w,h,{raeume,linien,belegt,R}){const mm=C.ppmm(),st=3*mm,S=C.blatt&&C.SHEET;
+const WEIT=130,LANG=30;// mm auf dem Papier: Suchkreis, längste Linie (oder 5 m)
+function aussen(A,w,h,{raeume,eigen,linien,belegt,R}){const mm=C.ppmm(),st=3*mm,S=C.blatt&&C.SHEET;
  const im=q=>raeume.some(P=>C.inPoly(q,P));
  const ok=c=>{if(S&&(c.x0<S.x+25*mm||c.x1>S.x+S.w-15*mm||c.y0<S.y+15*mm||c.y1>S.y+S.h-75*mm))return false;
   for(const x of [c.x0,(c.x0+c.x1)/2,c.x1])for(const y of [c.y0,(c.y0+c.y1)/2,c.y1])if(im([x,y]))return false;
@@ -27,6 +27,8 @@ function aussen(A,w,h,{raeume,linien,belegt,R}){const mm=C.ppmm(),st=3*mm,S=C.bl
  let best=null,bis=WEIT*mm;for(let r=st;r<=bis;r+=st){const n=Math.max(12,Math.round(2*Math.PI*r/st/2));
   for(let k=0;k<n;k++){const a=k/n*2*Math.PI,cx=A[0]+Math.cos(a)*(r+w/2),cy=A[1]+Math.sin(a)*(r+h/2),c={x0:cx-w/2,y0:cy-h/2,x1:cx+w/2,y1:cy+h/2};if(!ok(c))continue;
    const q=[Math.max(c.x0,Math.min(c.x1,A[0])),Math.max(c.y0,Math.min(c.y1,A[1]))],l=Math.hypot(q[0]-A[0],q[1]-A[1])||1,u=[(q[0]-A[0])/l,(q[1]-A[1])/l];
+   // die Linie geht nur durch den eigenen Raum und die Fassade, nie durch andere Räume, und bleibt kurz (Plankontrolle 24.12.2026)
+   if(eigen){let quer=l>LANG*mm&&l>5*C.pv.s;for(let s=2*mm;s<l&&!quer;s+=.3*mm){const z=[A[0]+u[0]*s,A[1]+u[1]*s];quer=raeume.some(P=>P!==eigen&&C.inPoly(z,P))}if(quer)continue}
    const v=l+(R?C.masszahl.treffer(R,[(A[0]+q[0])/2,(A[1]+q[1])/2],u[0],u[1],l/2,1,true)*4*mm:0);// möglichst kurz und nicht durch Texte
    if(!best||v<best.v)best={v,c}}
   if(best)bis=Math.min(bis,best.v+st)}
