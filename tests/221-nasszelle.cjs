@@ -39,6 +39,11 @@ ok(await p.evaluate(()=>!document.querySelector('#plan [data-nzpl]')),'keine erf
 {const b=await p.locator('#plan [data-tx$=":wandf"]').boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForFunction(()=>{const i=document.querySelector('#inlEd');return i&&i.style.display==='block'});await p.keyboard.type('30 × 60 cm, Muster grau');await p.keyboard.press('Enter');
  ok(await p.evaluate(()=>CAD.M.nz[0].txt.wandf==='30 × 60 cm, Muster grau'&&[...document.querySelectorAll('#plan [data-nztab] text')].some(t=>t.textContent==='30 × 60 cm, Muster grau')),'Format der Wandplatten eingetragen')}
 
+// kleines Fenster: Zeilen nur 4 px auseinander, der Doppelklick trifft trotzdem die eigene Zeile
+{await p.setViewportSize({width:1360,height:800});await p.evaluate(()=>{CAD.LPV.fit=false;CAD.renderPlan()});const f=[];
+ for(const k of ['ZS1_druck','ZS1_sitz','ZS2_arm','ZS2_unter','fuge']){const b=await p.locator(`#plan [data-tx$=":${k}"]`).boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForFunction(()=>document.querySelector('#inlEd').style.display==='block');await p.keyboard.press('Control+A');await p.keyboard.type('T '+k);await p.keyboard.press('Enter');if(!await p.evaluate(k=>CAD.M.nz[0].txt[k]==='T '+k,k))f.push(k)}
+ ok(!f.length,'kleines Fenster: Doppelklick trifft die richtige Zeile '+f);await p.setViewportSize({width:1700,height:1000});await p.evaluate(()=>{CAD.LPV.fit=false;CAD.renderPlan()})}
+
 // 4) Ansicht B öffnen, Text am Waschtisch und Linie von Hand
 await p.evaluate(()=>{const S=CAD.shCur();CAD.openVP(S.vps.find(v=>v.v.endsWith('.B')))});await p.waitForFunction(()=>CAD.viewMode==='nz');
 const lage=()=>p.evaluate(()=>{const r=document.querySelector('#svg [data-nzapp="ZS2"] path,#plan [data-nzapp="ZS2"] path').getBoundingClientRect();return[r.left+r.width/2,r.top]});
