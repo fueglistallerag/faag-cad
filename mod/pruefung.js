@@ -61,7 +61,7 @@ const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 function terrain(p){const v=num(p.ter);if(v!=null)return{z:v,q:'von Hand'};const M=C.M,s=M.site||M.gelaende||M.terrain;if(s){const z=num(s.mittel??s.terrainMittel??s.ter??s.z);if(z!=null)return{z,q:'Gelände'}}
  /* mod:bnoregeln Terrain aus der Situation (Mittel an der Fassadenlinie, BauV § 23): vorher stand «Terrain fehlt», obwohl es geladen war */
  try{const E=C.GEL,H=E&&E.hoehen&&E.hoehen();if(H&&H.src){const F=E.footHull(),z=F.map((a,i)=>{const b=F[(i+1)%F.length];return[E.tMass([(a[0]+b[0])/2,(a[1]+b[1])/2]),Math.hypot(b[0]-a[0],b[1]-a[1])]}),L=z.reduce((n,q)=>n+q[1],0);if(L>0)return{z:z.reduce((n,q)=>n+q[0]*q[1],0)/L,q:'Gelände',gel:H}}}catch(e){}return null}
-function parcel(){const M=C.M,s=M.site||M.parzelle||{};const c=[s.parz,s.poly,s.parzelle&&s.parzelle.poly,s.parzelle,s.grenze,M.parzelle&&M.parzelle.poly];for(const x of c)if(Array.isArray(x)&&x.length>=3&&Array.isArray(x[0]))return x;return null}
+function parcel(){const M=C.M,s=M.site||M.parzelle||{};const c=[s.parz,s.poly,s.parzelle&&s.parzelle.poly,s.parzelle,s.grenze,M.parzelle&&M.parzelle.poly];for(const x of c)if(Array.isArray(x)&&x.length>=3&&Array.isArray(x[0]))return x;/* Parzelle aus Situation/Geometerplan (gleiche Quelle wie der Grenzabstand dort) */try{const g=C.GEL&&C.GEL.G();if(g&&g.parz&&g.parz.length>=3)return g.parz}catch(e){}return null}
 const isDG=l=>/dach|attika|^dg/i.test(l.id+' '+l.name);
 function levelKind(l,t){if(isDG(l))return'DG';if(t)return(l.z+l.h)-t.z<=0.80?'UG':'VG';return l.z<-0.01?'UG':'VG'}
 const anyId=lv=>{const w=C.M.walls.find(x=>x.lv===lv);return w?w.id:'lv:'+lv};
@@ -104,12 +104,13 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
   add_(L>Z.z.gebaeudelaenge+0.005?'f':'i',`Gebäudelänge ${f2(L)} m${L>Z.z.gebaeudelaenge+0.005?' über ':', max. '}${f2(Z.z.gebaeudelaenge)} m.`,anyId(above[0]),bq+'; '+Q.GL)}
  // Grenzabstände
  const pa=parcel(),ga=Z&&Z.z.ga_klein;
- if(Z&&ga){if(!pa)add_('i',`Grenzabstand nicht geprüft: keine Parzelle im Modell (klein ${f2(ga)} m${Z.z.ga_gross?', gross '+f2(Z.z.ga_gross)+' m':''}).`,null,bq+'; '+Q.GA);
+ const gelGA=(()=>{try{return C.GEL&&C.GEL.G().parz.length>=3&&C.GEL.grenz().length>0}catch(e){return false}})()/* Grenzabstand misst die Situation (Fassadenlinie, § 21 BauV) und meldet ihn selbst: hier nicht doppelt */;
+ if(Z&&ga&&!gelGA){if(!pa)add_('i',`Grenzabstand nicht geprüft: keine Parzelle im Modell (klein ${f2(ga)} m${Z.z.ga_gross?', gross '+f2(Z.z.ga_gross)+' m':''}).`,null,bq+'; '+Q.GA);
   else{let best=null;for(const w of C.M.walls.filter(w=>above.includes(w.lv)&&isAW(w)))C.wallPieces(w,(i,pp)=>pp.forEach(q=>{let d=1e9;for(let k=0;k<pa.length;k++)d=Math.min(d,segDist(q,pa[k],pa[(k+1)%pa.length]));if(!C.inPoly(q,pa))d=-d;if(!best||d<best.d)best={d,w:w.id}}));
    if(best){if(best.d<0)add_('f','Gebäude ragt über die Parzellengrenze.',best.w,Q.GA);else if(best.d<ga-0.005)add_('f',`Grenzabstand ${f2(best.d)} m, mind. ${f2(ga)} m (klein).`,best.w,bq+'; '+Q.GA);else add_('i',`Grenzabstand mind. ${f2(best.d)} m (klein ${f2(ga)} m).`,best.w,bq+'; '+Q.GA)}
    if(Z.z.ga_gross&&Z.z.ga_gross>ga)add_('i',`Grosser Grenzabstand ${f2(Z.z.ga_gross)} m auf der Hauptwohnseite von Hand prüfen.`,null,bq)}}
  // Ausnützung
- const pz=num(p.parz)||(pa?Math.abs(C.polyArea(pa)):null),nicht=new Set(['UG','DG']);
+ let pz=num(p.parz);if(!pz)try{const f=C.GEL&&C.GEL.parzFl&&C.GEL.parzFl();pz=f&&f.A||null}catch(e){}if(!pz&&pa)pz=Math.abs(C.polyArea(pa));const nicht=new Set(['UG','DG']);
  if(Z){const rows=lvs.filter(l=>!nicht.has(kind.get(l.id))).map(l=>[l,agf(l.id)]),sum=rows.reduce((s,r)=>s+r[1].A,0),aq=(Z.g.azpar||bq)+'; '+Q.AZ;
   if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
   else if(!pz)add_('i',`Ausnützung nicht geprüft: Parzellenfläche fehlt (anrechenbar ${f2(sum)} m², zulässig AZ ${Z.z.az}).`,null,aq);

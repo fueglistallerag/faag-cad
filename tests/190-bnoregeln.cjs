@@ -48,4 +48,15 @@ ok(await ev(()=>CAD.bnor.regel('abgrabungAnteil').herkunft)==='KANTON','ohne Beg
 await p.fill('[data-bnor="grund"]','Ausnahme bewilligt');await p.press('[data-bnor="grund"]','Tab');await p.waitForFunction(()=>CAD.bnor.regel('abgrabungAnteil').herkunft==='HAND');
 r=await lage();ok(!F(r,'Süd').zu&&/von Hand: Ausnahme bewilligt/.test(M(r,/Fassade Süd/)[2]),'mit Begründung übersteuert, steht in der Meldung');
 ok(await ev(()=>/höchstens 90 % je Fassade/.test(CAD.bnor.text())),'Startfrage EG-Kote nennt die Regel');
+// Balkone im Grenzabstand (Christian 24.12.2026: 1.50 m, ein Drittel der Fassade, je Gemeinde abweichend; BauV § 21)
+await ev(()=>{delete CAD.M.bnoR;CAD.commit()});
+const V=(...a)=>ev(L=>CAD.bnor.vorsprung(L.map(([fk,tief,von,bis,L])=>({n:'Balkon',fk,tief,von,bis,L}))),a);
+let v=await V(['s',1.5,0,3.5,12],['n',2.66,0,3,12]);console.log(JSON.stringify(v));
+ok(v[0].ok&&!v[1].ok&&/2\.66 m tief, frei sind 1\.50 m ab Fassade/.test(v[1].grund)&&/BauV § 21 Abs\. 1; BNO Villmergen sagt nichts/.test(v[1].quelle),'Balkon 1.50 m frei, 2.66 m zählt zum Gebäude');
+v=await V(['s',1.4,0,3,12],['s',1.4,8,11,12]);ok(!v[0].ok&&!v[1].ok&&Math.abs(v[0].summe-6)<1e-9&&/zusammen 6\.00 m breit, frei sind 1\/3 = 4\.00 m/.test(v[0].grund),'zwei Balkone an einer Fassade: Breite zusammengezählt');
+v=await V(['s',1.4,1,4.5,12],['s',1.4,1,4.5,12],['w',1.4,0,3,9]);ok(v.every(x=>x.ok)&&Math.abs(v[0].summe-3.5)<1e-9,'Balkone übereinander zählen einmal, andere Fassade für sich');
+await ev(()=>CAD.bnor.setzen({gemeinde:'Villmergen',fassung:'BNO Test',regeln:[{art:'vorsprungTiefe',wert:1.2,herkunft:'BNO',paragraf:'§ 98',bestaetigt:true}]},'4080'));
+v=await V(['s',1.4,0,3,12]);ok(!v[0].ok&&/§ 98/.test(v[0].quelle)&&v[0].maxBreit===4,'abweichende BNO geht vor, fehlende Art fällt auf den Kanton zurück');
+await ev(()=>CAD.bnor.setzen({gemeinde:'Dietikon',fassung:'BO',regeln:[{art:'vorsprungTiefe',wert:null,herkunft:'OFFEN'},{art:'vorsprungAnteil',wert:null,herkunft:'OFFEN'}]},'4080'));
+v=await V(['s',1,0,1,12]);ok(!v[0].ok&&/keine Regel erfasst/.test(v[0].grund),'ohne erfasste Regel: zählt mit und wird gesagt');await ev(()=>CAD.bnor.setzen(null));
 console.log('errs',JSON.stringify(errs));await zu()})();
