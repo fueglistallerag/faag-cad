@@ -16,15 +16,19 @@ const aktiv=()=>!!(window.BZ_SERVER||bz());
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ================= Projektdaten und Benutzer ================= */
-let PROJ=null;
-async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
- try{PROJ=await b.projekt()}catch(e){C.say('Projektdaten aus BAUZENTRO nicht geladen: '+(e&&e.message||e));return null}
+let PROJ=null,ZP=0,WP=0;
+// Kommt BAUZENTRO gerade nicht, holt es die Projektdaten (Parzelle, Adresse, Zonenwerte) später von selbst nach (24.12.2026)
+async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;clearTimeout(ZP);ZP=0;
+ try{PROJ=await b.projekt();WP=0}catch(e){const st=e&&e.status,nein=st===400||st===403||st===404;if(!WP)C.say('Projektdaten aus BAUZENTRO nicht geladen: '+(e&&e.message||e)+(nein?'':' – wird von selbst nochmals versucht.'));
+  if(!nein){WP=Math.min(120e3,(WP||2500)*2);ZP=setTimeout(projektHolen,WP)}return null}
  if(!PROJ)return null;
+ // erst wenn die Zeichnung offen ist: vorher eingetragen, ersetzt der geladene Stand Parzelle und Adresse wieder (24.12.2026)
+ while(C.bzSpeicher&&window.BZ_SERVER&&window.BZ_SERVER.projekt&&!C.bzSpeicher.S.bereit){if(C.bzSpeicher.S.defekt)return PROJ;await new Promise(q=>setTimeout(q,200))}
  const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',adresse:PROJ.adresse||'',
   gemeinde:[PROJ.plz,PROJ.ort].filter(Boolean).join(' ')||PROJ.gemeinde||'',parzelle:PROJ.parzelle||'',quelle:'BAUZENTRO'};
  {const q=C.pkGet();if(PROJ.egrid&&!q.egrid)q.egrid=String(PROJ.egrid).trim();if(PROJ.bfs&&!q.bfs)q.bfs=String(PROJ.bfs)}// vor der Parzellensuche (mod:parzelle prüft Nummer ↔ EGRID)
  const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
- if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
+ if(anders&&C.projektDaten){try{C.projektDaten(o)}catch(e){console.warn('bzserver: Zeichnen',e)}C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
  /* Vorkalkulation (Christian 21.12.2026: Minergie-P «ist in der Vorkalkulation in BAUZENTRO drin»): Bonus nur dort pflegen, CAD übernimmt */
  if(PROJ.zonen&&C.bzZonen)try{C.bzZonen(PROJ.zonen,PROJ.bfs)}catch(e){console.warn('Zonenwerte BAUZENTRO',e)}// Einstellungen › Akquise = Quelle (22.12.2026)
@@ -175,7 +179,7 @@ function ausErgebnis(E,u,ras,mp,x,d0){if(!E||!Array.isArray(E.waende)||!E.waende
 function projektModell(){const S=window.BZ_SERVER,P=S&&S.projekt;if(!P||!P.id)return false;
  // gehört das zuletzt offene Modell einem anderen Projekt und hat dieses noch keinen eigenen Stand: dort sichern
  const id=C.M&&C.M.bzId;if(id&&id!==P.id)try{if(!localStorage.getItem('bzcad-bz-m-'+id))localStorage.setItem('bzcad-bz-'+id,C.snap())}catch(e){}
- if(!C.bzSpeicher.start())return false;C.sel=null;if(C.hl)C.hl.clear();C.commit();
+ if(!C.bzSpeicher.start())return false;C.sel=null;if(C.hl)C.hl.clear();try{C.commit()}catch(e){console.warn('bzserver: Zeichnen',e)}/* sonst fehlen Projektliste und Projektdaten */
  if(!(C.M.walls||[]).length)try{setView('sit')}catch(e){}
  try{window.__cad.fitPlan();C.renderPlan()}catch(e){}return true}
 function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArray(L)||!L.length||$('#bzProj'))return;
@@ -183,7 +187,7 @@ function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArr
  sel.innerHTML=(cur?'':'<option value="">Projekt wählen …</option>')+L.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.nummer+' '+p.name+(p.ort?' · '+p.ort:''))}</option>`).join('');
  sel.onchange=async()=>{const id=sel.value;if(!id||id===cur)return;await C.bzSpeicher.vorWechsel();const u=new URL(location.href);u.searchParams.set('projekt',id);location.href=u.toString()};
  const pj=$('#proj');if(pj){pj.style.display='none';pj.after(sel)}else{const n=$('#pjst');if(n)n.after(sel)}}
-H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0)});
+H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0);window.addEventListener('online',()=>{if(ZP)projektHolen()})});
 H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'Stimmungsbild wird erstellt …':'Stimmungsbilder gibt es im BAUZENTRO unter CAD.'}
  if(/^(projekt aus bauzentro|projektdaten aus bauzentro)$/.test(s)){if(!aktiv())return 'Nur im BAUZENTRO unter CAD.';projektHolen();return 'Hole die Projektdaten aus BAUZENTRO …'}});
 C.bzserver={aktiv,kiBild,erkennenUL,ausErgebnis,projektHolen,get KI(){return KI},dlg,zu};

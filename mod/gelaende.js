@@ -308,7 +308,7 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
  const H=footHull();if(H.length){const c=cen(H);o+=koteSit(c,'OK FB EG ±0.00 = '+f2(g.ref+Z0())+(g.refProv?' provisorisch':''),false,null)}
  g.sk.forEach((s,i)=>{const t=tShow(s.p);o+=koteSit(s.p,t==null?'kein Terrain':f2(t+g.ref)+' m ü. M.',SSEL&&SSEL.k==='sk'&&SSEL.i===i,String(i))});
  // Nordpfeil und Titel
- const e=sitBox();o+=nordpfeil([e[2]+Math.max(4,6*SC/500),e[3]]);
+ const e=sitBox();if(vp||g.parz.length||(C.M.walls||[]).length)/* leere Situation: kein bildfüllender Nordpfeil (911, 24.12.2026) */o+=nordpfeil([e[2]+Math.max(4,6*SC/500),e[3]]);
  if(!vp&&!g.parz.length)o+=`<text class="hint" x="${Wd/2}" y="40" text-anchor="middle" font-family="${C.FONT}" font-size="14" fill="#555">Rechts «Parzelle zeichnen» wählen oder LV95-Koordinaten einfügen.</text>`;
  // Entwurf beim Zeichnen
  if(DR.length&&!vp){const pts=HOV?DR.concat([HOV]):DR;o+=`<polyline class="grip" points="${PS(pts)}" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="6 4"/>`+DR.map(p=>{const q=W(p);return`<circle class="grip" cx="${q[0]}" cy="${q[1]}" r="4" fill="#fff" stroke="#0a84ff" stroke-width="2"/>`}).join('')}
