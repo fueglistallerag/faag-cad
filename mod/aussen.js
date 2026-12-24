@@ -105,7 +105,7 @@ dazu(Object.assign({},AU),'lift');
 
 /* ================= Höhe des Bodens ================= */
 function terr(p){const G=C.GEL;if(!G)return null;const t=G.G().tp||{},k=['neu','gew','urs'].find(k=>(t[k]||[]).length);if(!k)return -.22;const h=G.hAt(k,p);return h==null||!isFinite(h)?null:h-G.G().ref}
-function aufHaus(q){try{const U=C.GEL&&C.GEL.umriss&&C.GEL.umriss();return !!(U&&U.length&&C.GEL.inUmriss(q,U))}catch(x){return false}}
+function aufHaus(q){try{return !!(C.GEL&&C.GEL.imHaus&&C.GEL.imHaus(q))}catch(x){return false}}/* 24.12.2026: Garage ohne Raum ist ein Loch im Umriss, zählt aber zum Haus */
 // Deko steht auf dem Möbel darunter: Oberkante der Tischplatte, Abdeckung oder des Sideboards
 const PLATTE={tisch4:.76,tisch6:.76,tisch_e:.76,tisch_r:.76,sideboard:.8,kueche:.9,spuele:.9,herd:.9,tvm:.5};
 function auflage(e){const q=e.p;let h=0;for(const m of C.M.symb||[]){if(m===e||m.lv!==e.lv||m.ab||!m.p)continue;const z=au(m)?AU[m.s].platte:PLATTE[m.s];if(!z||z<=h)continue;let P=Z.geoS(m).box;if(m.s==='tisch4'||m.s==='tisch6'){const [w,d]=Z.symSize(m),X=Z.symXf(m);P=[[0,.42],[w,.42],[w,d-.42],[0,d-.42]].map(X)}

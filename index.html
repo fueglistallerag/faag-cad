@@ -144,10 +144,10 @@ html:not(.bereit) #app{visibility:hidden}
 #laden b{font-size:20px;letter-spacing:.2px;color:#1e3a5f}#laden b span{color:#c9a227}
 #laden i{display:block;width:180px;height:3px;border-radius:2px;background:linear-gradient(90deg,#1e3a5f 0 30%,#d6dbe3 30%);background-size:200% 100%;animation:ladenlauf 1.1s linear infinite}
 @keyframes ladenlauf{from{background-position:100% 0}to{background-position:-100% 0}}
-html.bereit #laden{display:none}</style>
+html.bereit #laden{display:none}/* Logo wie BAUZENTRO (Christian 24.12.2026) */#laden b{color:#1A181D;letter-spacing:.6px}#laden b span{color:#B19C0F}</style>
 </head>
 <body>
-<div id="laden" aria-live="polite"><b>BAUZENTRO <span>|</span> CAD</b><i></i><span>wird geladen …</span></div>
+<div id="laden" aria-live="polite"><svg class="lz" viewBox="0 0 100 100" width="56" height="56" aria-hidden="true"><path fill="#1A181D" d="M10,10 L46,10 L46,29.2 L29.2,29.2 L29.2,46 L10,46 Z"/><path fill="#1A181D" d="M54,10 L90,10 L90,46 L70.8,46 L70.8,29.2 L54,29.2 Z"/><path fill="#1A181D" d="M10,54 L29.2,54 L29.2,70.8 L46,70.8 L46,90 L10,90 Z"/><path fill="#1A181D" d="M70.8,54 L90,54 L90,90 L54,90 L54,70.8 L70.8,70.8 Z"/><rect x="37.2" y="37.2" width="25.6" height="25.6" fill="#B19C0F"/></svg><b>BAUZENTRO <span>|</span> CAD</b><i></i><span>wird geladen …</span></div>
 <div id="app">
 <header>
   <div class="brand">BAUZENTRO | CAD</div>
@@ -458,7 +458,7 @@ function sample(){
 const KINDS=['walls','rooms','open','dims','texts','stairs'];let VS=null;
 /* Erweiterungen (mod/*.js) hängen sich hier ein, siehe mod/README.md */
 const STX={};// mod:treppedach Treppenformen und Dachformen (mod/treppedach.js füllt STX)
-const HOOKS={edOff:[]/* mod:kontext3 */,planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[],dimPos:[],dimSet:[],blattKopf:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
+const HOOKS={modelSet:[]/* nach jedem setModel (Typen aus dem Projekt, 911 24.12.2026) */,edOff:[]/* mod:kontext3 */,planUnder:[],snap:[],snapPts:[],planDraw:[],elevDraw:[],props:[],toolOpt:[],down:[],move:[],up:[],dbl:[],keys:[],commands:[],pb:[],pbClick:[],build3:[],checks:[],refresh:[],start:[],frame3:[],paper:[],sheetProps:[],elevData:[],holes:[],propsAdd:[],openSym:[],elevPost:[],pkVals:[],pkProps:[],ctx:[],boxIds:[],dimPos:[],dimSet:[],blattKopf:[]};// Haken der Erweiterungen (mod/README.md) – mod:kontext ctx (Kontextmenü), boxIds (Rahmenauswahl)
 const XV={};HOOKS.views=XV;// mod:details Zusatzansichten {render(),prep(a),title(a),open(a),hdr(),list(),sc}
 const XK=[];// zusätzliche Bauteilarten {k:'lines',pre:'L2',name:'Linien'}
 function vis(el,k){if(el.var&&el.var!==M.av)return false;if((el.hide||[]).includes(M.av))return false;
@@ -475,7 +475,7 @@ function syncView(){if(!VS)return;
   for(const [e,js] of prev)if(!cur.has(e)){if(M.av==='Basis'||e.var===M.av){const i=st.indexOf(e);if(i>=0)st.splice(i,1)}else{const o=JSON.parse(js);Object.keys(e).forEach(x=>delete e[x]);Object.assign(e,o);e.hide=(e.hide||[]).concat(M.av)}}
   if(M.av!=='Basis')for(const e of M[k]){if(!prev.has(e)||e.var)continue;const js=prev.get(e);if(JSON.stringify(e)===js)continue;
    const c=JSON.parse(JSON.stringify(e));c.var=M.av;delete c.hide;const o=JSON.parse(js);Object.keys(e).forEach(x=>delete e[x]);Object.assign(e,o);e.hide=(e.hide||[]).concat(M.av);st.push(c)}}}
-function setModel(m){M=m;if(M.roof===undefined)M.roof={...ROOFDEF};if(!M.kamine)M.kamine=[];if(!M.stairs)M.stairs=[];if(M.store&&!M.store.stairs)M.store.stairs=[];buildView();/* mod:typen Wandtypen des Projekts vor der ersten Rechnung: sonst «Datei nicht lesbar», wo der Browser sie nicht schon kennt */if(window.CAD&&CAD.typen)try{CAD.typen.apply()}catch(e){console.warn('typen',e)}}
+function setModel(m){M=m;if(M.roof===undefined)M.roof={...ROOFDEF};if(!M.kamine)M.kamine=[];if(!M.stairs)M.stairs=[];if(M.store&&!M.store.stairs)M.store.stairs=[];buildView();for(const f of HOOKS.modelSet){try{f(M)}catch(e){console.error('modelSet',e)}}}
 const snap=()=>JSON.stringify(M,function(k,v){return this===M&&KINDS.includes(k)?undefined:v});
 let VER=0;
 function commit(){VER++;for(const f of HOOKS.vorCommit||[])f();// mod:raumfenster vor Speichern (Flügel aus Breite)
@@ -1658,7 +1658,7 @@ function bau3(){
   const base=viz?vizMat(k):(MC[k]||mat(COL3[k]||0xdddddd));
   const m=new THREE.Mesh(g,base);if(k!=='glass'){m.userData.std=base;m.userData.cap=capMat(base,k)}m.castShadow=k!=='glass';m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);if(k!=='glass')pick.push(m);
  }
- for(const f of HOOKS.build3)f(model3,{B,li,pick});
+ for(const f of HOOKS.build3){try{f(model3,{B,li,pick})}catch(e){if(!RFEHL.has('3D '+f.name)){RFEHL.add('3D '+f.name);console.error('3D-Aufbau',e)}}}/* ein Teil darf das 3D nicht leer lassen (911, 24.12.2026) */
  if(viz)vizExtras();
  initAO();
 }
@@ -1701,7 +1701,7 @@ function camMoved(){const e=cam.matrixWorld.elements;let m=false;for(let i=0;i<1
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;const shadow3=()=>{SH3=true};
 (function loop(){requestAnimationFrame(loop);if(viewMode!=='d3'&&viewMode!=='beide'||(window.CAD&&CAD.vis&&CAD.vis.V.still))return;// mod:gelaende 3D nur zeichnen, wenn sichtbar
  if(D3&&(viewMode==='d3'||performance.now()-D3t>250&&!drag))flush3();// mod:tempo Plan und 3D nebeneinander: 3D erst in der Eingabepause
- ctl.update();for(const f of HOOKS.frame3)if(f())return; // mod:render
+ ctl.update();for(const f of HOOKS.frame3){let r=false;try{r=f()}catch(e){if(!RFEHL.has('3D-Bild '+f.name)){RFEHL.add('3D-Bild '+f.name);console.error('3D-Bild',e)}}if(r)return} // mod:render
  if(!need3())return;N3++;if(camMoved())MOV3=performance.now();
  if(SH3){renderer.shadowMap.needsUpdate=true;SH3=false}
  if(composer&&viz)composer.render();else renderer.render(scene,cam)})();
@@ -1809,7 +1809,7 @@ function pbUI(){const li=(a,t,on)=>`<li data-pb="${a}" class="${on?'on':''}" tit
   g('fa','Fassaden',[['nord','Nord'],['ost','Ost'],['sued','Süd'],['west','West']].map(q=>li('a:'+q[0],'Fassade '+q[1],vm==='ansicht'&&ans===q[0])).join(''))+
   g('d3','3D',li('3:','3D-Ansicht',vm==='d3'))+
   g('pl','Pläne',sheets().map(S=>li('p:'+S.id,S.nr+' '+S.name+' ('+S.fmt+')',vm==='layout'&&shCur()===S)).join('')+li('p+:','+ Planblatt',false))+
-  HOOKS.pb.map(f=>f({li,g,vm})||'').join('')+
+  HOOKS.pb.map(f=>{try{return f({li,g,vm})||''}catch(e){console.error('Liste links',e);return ''}}).join('')+
   g('bt','Bauteile',li('r:','Dach',sel==='DACH')+li('k+:','Dachaufbau',false));
  $('#hdrv').textContent=(XV[vm]?XV[vm].hdr():vm==='layout'?(shCur()?'Plan '+shCur().nr:'Pläne'):vm==='plan'?lvOf(M.cur).name:vm==='schnitt'?'Schnitt '+secGet().id:vm==='ansicht'?'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[ans]):vm==='sit'?'Situation':'3D')+(hasB()?' · '+(M.pv==='bestand'?'Bestand':M.pv==='umbau'?'Umbau':'Neu'):'')/* mod:bestand7 Neubau: nur das Geschoss; Umbau: was gerade gezeigt wird */+(M.av!=='Basis'?' · Variante '+M.av:'')}
 const PBZU=new Set();
@@ -1823,7 +1823,9 @@ $('#pbtree').onclick=e=>{const gh=e.target.closest('.tg>div');if(gh){const id=gh
 $('#pbtree').addEventListener('dragstart',e=>{const it=e.target.closest('[data-pb]');if(it){e.dataTransfer.setData('text/plain',it.dataset.pb);e.dataTransfer.effectAllowed='copy'}});
 function addKamin(p){if(viewMode!=='plan'&&viewMode!=='d3')setView('plan');p=p||[pv.cx,pv.cy];let n=1;while((M.kamine||[]).some(k=>k.id==='K'+n))n++;const K={id:'K'+n,x:Math.round(p[0]/gs())*gs(),y:Math.round(p[1]/gs())*gs(),b:.36,t:.36,ok:null};M.kamine.push(K);commitSel(K.id);say('Kamin '+K.id+' gesetzt – im Plan an den richtigen Ort ziehen. Höhe wird nach VKF/LRV geprüft.');return K}
 function levelsUI(){varUI();pbUI();$('#lsel').innerHTML=M.levels.slice().reverse().map(l=>`<button data-l="${l.id}" class="${l.id===M.cur?'on':''}" title="${esc(l.name)}">${esc(l.id)}</button>`).join('')}
-function refresh(rebuild=true){joints();levelsUI();renderPlan();renderProps();if(window.CAD&&CAD.chkLater)CAD.chkLater();else checks();/* mod:hintergrund Prüfung entprellt im Leerlauf */kennz();if(rebuild)soon3();/* mod:tempo */for(const f of HOOKS.refresh)f()}
+/* ein Fehler in einem Teil darf den Rest nicht mitreissen (Christian 24.12.2026, 911); je Teil einmal in die Konsole */
+const RFEHL=new Set(),rt=(n,f)=>{try{f()}catch(e){if(!RFEHL.has(n)){RFEHL.add(n);console.error('Neuzeichnen',n,e);(window.__cadAufbauFehler||(window.__cadAufbauFehler=[])).push(n+': '+(e&&e.message||e))}}};
+function refresh(rebuild=true){rt('Wände',joints);rt('Geschosse',levelsUI);rt('Grundriss',renderPlan);rt('Eigenschaften',renderProps);rt('Prüfung',()=>{if(window.CAD&&CAD.chkLater)CAD.chkLater();else checks()});/* mod:hintergrund Prüfung entprellt im Leerlauf */rt('Kennzahlen',kennz);if(rebuild)rt('3D',soon3);/* mod:tempo */for(const f of HOOKS.refresh)rt(['Erweiterung',(String(f).match(/mod:([a-z0-9]+)/)||[])[1]].filter(Boolean).join(' '),f)}
 const PVS={};let fitted3=false;function setView(v){const was=viewMode;setTimeout(()=>{if(blatt&&viewMode!=='d3'){renderPlan();blattFit()}},60);if(was!=='d3')PVS[was]={...pv};viewMode=v;if(v!=='d3'){if(PVS[v])Object.assign(pv,PVS[v]);else PVS[v]=null}if(v==='schnitt'||v==='ansicht'){if(tool!=='sel')setTool('sel');etbUI()}$('#view').className=v;setTimeout(pbUI);document.querySelectorAll('#vsel button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));requestAnimationFrame(()=>{size3();if((v==='schnitt'||v==='ansicht')&&!PVS[v]){fitElev();PVS[v]={...pv}}renderPlan();if(v==='d3'&&!fitted3){fitted3=true;fit3()}})}
 function setLevel(id){if(!lvOf(id))return false;M.cur=id;sel=null;drawPts=[];refresh();return true}
 function setScale(s){scale=s;document.querySelectorAll('#ssel button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));renderPlan()}
@@ -2185,9 +2187,12 @@ function start(){if(started)return;started=true;window.__cadStart={t:Date.now(),
  try{const s=localStorage.getItem('bzcad-proto-v4');setModel(s?JSON.parse(s):sample())}catch(e){setModel(sample())}
  if(!M||!M.levels)setModel(sample());
  try{roomFitFaces()}catch(e){}// mod:raumfl alte Räume mit Putzspalt an die Rohkante
- for(const f of HOOKS.start)f();
- lastSnap=snap();toolsUI();setTool('sel');size3();refresh();requestAnimationFrame(()=>{try{size3();fitPlan();renderPlan();fit3()}finally{requestAnimationFrame(zeigen)}});
- say('Willkommen. Zeichne mit den Werkzeugen oben (Register) oder schreib hier, was du brauchst. «?» oben zeigt die Bedienung.')}// mod:oberflaeche
+ /* Aufbau nie mehr ganz abbrechen (Christian 24.12.2026, 911: Leiste leer, 3D grau): jeder Schritt einzeln, Fehler unten im Klartext */
+ const FEHL=window.__cadAufbauFehler=[],tu=(n,f)=>{try{f()}catch(e){FEHL.push(n+': '+(e&&e.message||e));console.error('Aufbau',n,e)}};
+ for(const f of HOOKS.start)tu(['Start',(String(f).match(/mod:([a-z0-9]+)/)||[])[1]].filter(Boolean).join(' '),f);
+ tu('Stand',()=>{lastSnap=snap()});tu('Werkzeuge',()=>{toolsUI();setTool('sel')});tu('3D',size3);tu('Aufbau',refresh);tu('Liste links',pbUI);
+ requestAnimationFrame(()=>{tu('3D',size3);tu('Grundriss',()=>{fitPlan();renderPlan()});tu('3D',fit3);requestAnimationFrame(zeigen);if(FEHL.length)setTimeout(()=>say('Beim Öffnen ist ein Teil nicht aufgebaut worden: '+FEHL.slice(0,3).join(' · ')+'. Bitte melden, der Rest funktioniert.'),400)});
+if(!FEHL.length)say('Willkommen. Zeichne mit den Werkzeugen oben (Register) oder schreib hier, was du brauchst. «?» oben zeigt die Bedienung.')}// mod:oberflaeche
 window.__cad={get M(){return M},refresh,local,setView,select,W2S,pv,renderPlan,fitPlan,dxfText,sheetMarkup};
 window.CAD={commitSel,massAbst,kettenLage,ketteSvg,wandTief,wandHm,get n3(){return N3},get M(){return M},set M(x){M=x},get sel(){return sel},set sel(x){sel=x},get hl(){return hl},set hl(x){hl=x},get undoS(){return undoS},set undoS(x){undoS=x},get redoS(){return redoS},set redoS(x){redoS=x},get VER(){return VER},set VER(x){VER=x},get lastSnap(){return lastSnap},set lastSnap(x){lastSnap=x},get J(){return J},set J(x){J=x},get absatz(){return absatz},set absatz(x){absatz=x},get LIST(){return LIST},set LIST(x){LIST=x},get tool(){return tool},set tool(x){tool=x},get ftpl(){return ftpl},set ftpl(x){ftpl=x},get ttpl(){return ttpl},set ttpl(x){ttpl=x},get rtype(){return rtype},set rtype(x){rtype=x},get wtype(){return wtype},set wtype(x){wtype=x},get mmode(){return mmode},set mmode(x){mmode=x},get scale(){return scale},set scale(x){scale=x},get viewMode(){return viewMode},set viewMode(x){viewMode=x},get cutTop(){return cutTop},set cutTop(x){cutTop=x},get cursor(){return cursor},set cursor(x){cursor=x},get snapInfo(){return snapInfo},set snapInfo(x){snapInfo=x},get drawPts(){return drawPts},set drawPts(x){drawPts=x},get preview(){return preview},set preview(x){preview=x},get drag(){return drag},set drag(x){drag=x},get roomFix(){return roomFix},set roomFix(x){roomFix=x},get chains(){return chains},set chains(x){chains=x},get fbs(){return fbs},set fbs(x){fbs=x},get panSt(){return panSt},set panSt(x){panSt=x},get doorHinge(){return doorHinge},set doorHinge(x){doorHinge=x},get stW(){return stW},set stW(x){stW=x},get dimPlace(){return dimPlace},set dimPlace(x){dimPlace=x},get lastP(){return lastP},set lastP(x){lastP=x},get refitRooms(){return refitRooms},set refitRooms(x){refitRooms=x},get model3(){flush3();return model3},set model3(x){model3=x},get viz(){return viz},set viz(x){viz=x},get composer(){return composer},set composer(x){composer=x},get pick(){flush3();return pick},set pick(x){pick=x},get CHK(){return CHK},set CHK(x){CHK=x},get blatt(){return blatt},set blatt(x){blatt=x},get SHEET(){return SHEET},set SHEET(x){SHEET=x},get CLIP(){return CLIP},set CLIP(x){CLIP=x},get busy(){return busy},set busy(x){busy=x},get LSEL(){return LSEL},set LSEL(x){LSEL=x},get LPV(){return LPV},set LPV(x){LPV=x},get LD(){return LD},set LD(x){LD=x},get noIso(){return noIso},set noIso(x){noIso=x},get secOn(){return secOn},set secOn(x){secOn=x},esc,add,dot,nrm,fm,cm,near,HATCH,MATNAME,COL3,WT,FTPL,TTPL,FMAT,LAGE,NUTZ,ROOMCOL,lvOf,nid,blank,sample,HOOKS,XK,vis,buildView,syncView,setModel,snap,commit,undo,redo,save,tw,infC,info,pt,sHit,joints,clear,opsOf,wallPieces,polyArea,inPoly,centroid,addWall,isRect,bbox,snapRoomRect,clipSeg,trimWallsIn,orthoDiff,splitWallAt,splitRoomsByWall,roomFitFaces,/* mod:raumfl */sharedToIW,addRoom,stairCalc,mkStair,stairGeo,nextName,fitOpening,placeOpening,del,on,findX,findAny,kindOf,numberAll,roomOfOpen,showList,SIDES,roomSide,findRoom,windowsOfRoom,pv,svg,TOOLS,toolsUI,setTool,toolOpt,hint,W2S,S2W,P,PL,ppmm,lw,gs,T,pm,FONT,fmD,kote,kz0,faufOf,BWD,bwd,belagArt,roomFillCol,roomNr,glassArea,patDefs,fillOf,renderPlan,labelPt,roomStamp,hasB,phCol,openSym,stairSvg,dimSvg,dimSeg,chainNorm,chainGeo,chainSvg,ROOFDEF,FA,FAUF,RAUF,hull2,roofGeo,kRect,kaminReq,kOK,solid3,stairUK,roofPlan,boxSvg,idsInBox,grpStart,grpMove,extents,autoDims,oDist,anschlag/* mod:pruef7 */,wDist,edLab,edDim,tempDims,setLvH,edValue,edApply,resizeRoom,openEd,daN,DAART,previewSvg,snapPoint,wallAt,hitId,evW,dimFinish,dimMove,wallDragStart,wallDragMove,wallSnap,roomRectAt,magicRoom,textAt,secGet,secSvg,etbUI,elevSetup,elevData,fitElev,renderElev,fitPlan,host,renderer,scene,cam,ctl,hemi,pmrem,sun,ground,T3,groundStd,canvasTex,rnd,noise,vizTex,vmC,vizMat,skyTex,tree,vizExtras,setViz,matC,prism,build3,boxUV,CAPC,capC,capMat,rectCut,fit3,size3,select,phRow,row,num,opt,renderProps,checks,kennz,varUI,pbUI,PBZU,addKamin,levelsUI,refresh,PVS,setLevel,setScale,clip,secUpd,applyClip,md,say,CHIPS,numv,innenmasse,wandMass,pkGet,sheetSvg,blattFit,setBlatt,LK,LFMT,FASN,PKEL,sheets,shCur,shDim,pkTpl,newSheet,vpTitle,renderVP,paperSvg,layoutFit,renderLayout,vpFree,vpAdd,layoutProps,openVP,lmm,sheetMarkup,dl,printSheet,viewName,dxfText,doExport,local,moveSel,paste,run,modelSummary,ok,TOOLDEFS,askClaude,wake3,TOUCH,KINDS,HOOKS,XK,THREE,scene,renderer,cam,ctl,svg,start,VX/* mod:ansichten */};
 window.CAD.STX=STX;// mod:treppedach
@@ -2202,7 +2207,7 @@ window.addEventListener('error',e=>{if(!started&&/\/mod\//.test(e.filename||''))
 setTimeout(()=>{if(!started)ladeFehler('Das Laden dauerte zu lange.')},window.BZ_SERVER?90000:60000);
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
-<script type="module" src="mod/index.js?v=20261223-1421" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
+<script type="module" src="mod/index.js?v=20261224-0925" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
 <script type="module">if(window.CAD){if(window.__modOK)window.CAD.start();else window.CAD.ladeFehler()}</script>
 </body>
 </html>

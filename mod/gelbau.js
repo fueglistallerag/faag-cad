@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // mod:gelbau – Geländer-Baukasten: Tragwerk, Füllung, Handlauf, eigenes Muster (Christian 22.12.2026: «Glas mit Pfosten und
 // Glaseinsätzen, spezielles Metall, Streckmetall, Drahtgeflecht, eigene Struktur entwickeln und dann einpassen»).
 // Eine Quelle für alles: teile(g) liefert die Einzelteile in der Geländerebene (s entlang der Kante, z Höhe, d Tiefe nach aussen);
@@ -7,7 +8,6 @@
 // 75 cm ab dem besteigbaren Bauteil). Beide liegen in «4 Admin › Normen und Richtlinien».
 // Element GL…: {art, mont, h, sp:{nur Abweichungen von der Vorgabe}, begr:'Begründung bei bewusster Abweichung'}.
 // Eigene Typen und Muster: C.M.geltypen [{id,name,art?,sp?,mu:{w,h,mod:'stab'|'blech',fit:'ganz'|'rand',t,el:[…]}}]; Büro: localStorage bzcad-geltypen.
-import {pcHolen} from './pc.js';
 const C=window.CAD;
 const f2=v=>(Math.round(v*100)/100).toFixed(2),cm1=v=>String(Math.round(v*1000)/10),mm1=v=>String(Math.round(v*10000)/10);
 export const ART={stak:'Staketen',glas:'Glas',streck:'Streckmetall',geflecht:'Drahtgeflecht',loch:'Lochblech',blech:'Blech geschlossen',seil:'Seile',muster:'Eigenes Muster'};
@@ -29,7 +29,7 @@ export function text(el,lang){const s=spec(el),b={stak:'Staketen',glas:'Glas',st
  return `${b}${m}, ${s.trag==='pf'?`Pfosten ${mm1(s.pb)} mm ≤ ${f2(s.pa)} m`:'ohne Pfosten'}, ${s.hl==='ohne'?'ohne Handlauf':'Handlauf '+HL[s.hl]}, ${FARBE[s.fa][0]}${s.ff&&s.ff!==s.fa?', Füllung '+FARBE[s.ff][0]:''}`}
 
 /* ================= polygon-clipping (Ausschnitte im Blech vereinigen) ================= */
-let PC=null;(async()=>{try{PC=await pcHolen();CACHE.clear();if(typen().length&&C.renderPlan)C.refresh()}catch(e){console.warn('gelbau',e)}})();
+let PC=null;(async()=>{try{const mod={exports:await pcLaden()};PC=mod.exports.default||mod.exports;CACHE.clear();if(typen().length&&C.renderPlan)C.refresh()}catch(e){console.warn('gelbau',e)}})();
 
 /* ================= Geometrie in der Ebene ================= */
 const area=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2};

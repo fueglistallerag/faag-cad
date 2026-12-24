@@ -8,6 +8,8 @@
 //  5) ohne Verbindung im Browser weiter, danach von selbst gespeichert; Seite neu laden dazwischen verliert nichts
 //  6) früheren Stand zurückholen, der heutige bleibt
 //  7) veralteter Browser-Stand (Merkzettel passt nicht) wird nie still gespeichert
+//  9) Fall Projekt 911 (24.12.2026): ohne Verbindung beim Öffnen kein leeres Blatt, sondern warten und von selbst nachladen;
+//     bricht das Zeichnen ab, heisst es nicht «keine Verbindung»; lässt sich der Stand nicht öffnen, wird nichts geschrieben
 //  8) Projektwechsel gleich nach dem Zeichnen; altes BAUZENTRO ohne Speicher; Lesezugang
 const zlib=require('zlib'),crypto=require('crypto');const {oeffnen}=require('./hilfe.cjs');
 const ID='00000000-0000-4000-8000-000000000173',ID2='00000000-0000-4000-8000-000000000174';
@@ -18,7 +20,7 @@ const lies=s=>JSON.parse(zlib.gunzipSync(s.b).toString());
 let NR=0;
 async function weg(r,ich){const q=r.request(),u=new URL(q.url()),g=k=>u.searchParams.get(k),J=(o,st=200)=>r.fulfill({status:st,contentType:'application/json',body:JSON.stringify(o)});
  if(SRV.aus)return r.abort('internetdisconnected');if(SRV.alt)return r.fulfill({status:404,contentType:'text/html',body:'<h1>404</h1>'});
- const pid=g('projekt');
+ const pid=g('projekt');if(g('projektdaten'))return J({name:'Musterhaus',nummer:'901',parzelle:'4711',ort:'Musterhausen',plz:'1234'});
  if(u.pathname.endsWith('/datei')){if(q.method()==='POST'){const b=q.postDataBuffer();if(crypto.createHash('sha256').update(b).digest('hex')!==g('hash'))return J({fehler:'unvollständig'},400);SRV.dat.set(g('hash'),b);SRV.dateien++;return J({ok:true})}
   const b=SRV.dat.get(g('hash'));return b?r.fulfill({contentType:'application/octet-stream',body:b}):J({fehler:'weg'},404)}
  if(q.method()==='GET'){if(g('id')){const s=SRV.st.find(s=>s.id===g('id'));return s?r.fulfill({contentType:'application/octet-stream',body:s.b}):J({fehler:'weg'},404)}
@@ -32,7 +34,7 @@ async function weg(r,ich){const q=r.request(),u=new URL(q.url()),g=k=>u.searchPa
 const BRUECKE=([ID,ID2,name,lesen])=>{const pid=new URLSearchParams(location.search).get('projekt')||ID;
  window.BZ_SERVER={projekt:{id:pid,nummer:pid===ID?'901':'902',name:pid===ID?'Musterhaus':'Musterscheune'},projekte:[{id:ID,nummer:'901',name:'Musterhaus',ort:null},{id:ID2,nummer:'902',name:'Musterscheune',ort:null}],benutzer:{kuerzel:'EM',name},bueroName:'Musterbüro AG',ki:false,darfSpeichern:!lesen};
  const w=(r='')=>'/api/cad/stand'+r+'?projekt='+pid,js=async r=>{const j=await r.json().catch(()=>null);if(r.ok&&j)return j;const e=new Error(j&&j.fehler||'BAUZENTRO antwortet '+r.status);e.status=r.status;if(j){e.aktuell=j.aktuell;e.fehlt=j.fehlt}throw e},roh=async r=>r.ok?r.blob():js(r);
- const api={version:2,server:window.BZ_SERVER,projekt:async()=>null,stand:{aktuell:async()=>{if(sessionStorage.nachf&&window.CAD&&CAD.M)CAD.M.nachf175=1;/* das CAD führt beim Öffnen selbst etwas nach */return fetch(w()).then(js).then(j=>j.aktuell)},liste:()=>fetch(w()+'&liste=1').then(js).then(j=>j.staende),holen:id=>fetch(w()+'&id='+id).then(roh),
+ const api={version:2,server:window.BZ_SERVER,projekt:async()=>sessionStorage.proj?fetch('/api/cad/stand?projektdaten=1&projekt='+pid).then(js):null,stand:{aktuell:async()=>{if(sessionStorage.nachf&&window.CAD&&CAD.M)CAD.M.nachf175=1;/* das CAD führt beim Öffnen selbst etwas nach */return fetch(w()).then(js).then(j=>j.aktuell)},liste:()=>fetch(w()+'&liste=1').then(js).then(j=>j.staende),holen:id=>fetch(w()+'&id='+id).then(roh),
   sichern:(b,o)=>fetch(w()+'&basis='+o.basis+'&art='+o.art,{method:'POST',body:b}).then(js).then(j=>j.stand),datei:h=>fetch(w('/datei')+'&hash='+h).then(roh),dateiSenden:(h,b)=>fetch(w('/datei')+'&hash='+h,{method:'POST',body:b}).then(js)}};
  window.BZ_BRUECKE=api;let wert;Object.defineProperty(window,'CAD',{configurable:true,get(){return wert},set(c){if(c)c.bauzentro=api;Object.defineProperty(window,'CAD',{value:c,writable:true,configurable:true})}})};
 let fehler=0;const F=m=>{fehler++;console.log('FEHLER',m)},OK=m=>console.log('ok',m);
@@ -105,6 +107,17 @@ if(await a.isVisible('#bzKonf'))await a.click('#bzKonf [data-bzs="ihr"]');await 
 await raum(a,20,0);const w8=await waende(a);await a.selectOption('#bzProj',ID2);await a.waitForURL(new RegExp('projekt='+ID2));await da(a);
 if(lies(akt(ID)).modell.store.walls.length!==w8)F('Wechsel: letzte Änderung nicht gespeichert');if(await waende(a)!==0)F('anderes Projekt nicht leer');if(!/BAUZENTRO, noch nichts gezeichnet/.test(await text(a)))F('leeres Projekt: '+await text(a));if(akt(ID2))F('leeres Projekt speichert von selbst');else OK('Projektwechsel gleich nach dem Zeichnen');
 SRV.alt=true;await B.neu();await raum(b,2,14,3,3);await b.waitForTimeout(600);if(!/^nur in diesem Browser gespeichert$/.test(await text(b)))F('altes BAUZENTRO: '+await text(b));else OK('altes BAUZENTRO: '+await text(b));SRV.alt=false;
+// ---- 9) frischer PC, BAUZENTRO beim Öffnen weg
+{const D=await pc('Doris Muster'),d=D.p;try{SRV.aus=true;await d.evaluate(()=>{sessionStorage.proj=1});await d.goto(D.url+'?projekt='+ID);await d.waitForSelector('#bzDecke [data-bzs="nochmals"]',{timeout:40000}).catch(()=>F('ohne Verbindung keine Meldung'));
+ const t=await d.evaluate(()=>[document.querySelector('#bzDecke')?.textContent,CAD.bzSpeicher.S.bereit,CAD.M.walls.length]);await d.screenshot({path:'/tmp/t173-warten.png'});if(!/nicht erreichbar.*Nochmals versuchen$/.test(t[0].trim())||/[${}]/.test(t[0])||t[1])F('leeres Blatt freigegeben: '+JSON.stringify(t));
+ const n=SRV.posts;SRV.aus=false;await da(d).catch(()=>F('lädt nicht von selbst nach'));await ruhe(d);if(await waende(d)!==w8)F('nach dem Warten: '+await waende(d)+' statt '+w8+' Wände');else OK('ohne Verbindung geöffnet: gewartet, dann von selbst geladen');
+ await d.waitForFunction(()=>CAD.pkGet().parzelle==='4711',null,{timeout:30000}).catch(()=>F('Parzelle nicht von selbst nachgeholt'));if(SRV.posts!==n)F('nur geöffnet, trotzdem gespeichert');
+ // Zeichnen bricht ab, sobald das Haus da ist
+ const stoer=async(ein)=>{const N=await pc('Doris Muster');await N.p.route(/mod\/version\.js/,async r=>{const x=await r.fetch();await r.fulfill({response:x,body:await x.text()+'\n;'+ein})});await N.p.goto(N.url+'?projekt='+ID);return N};
+ const D2=await stoer("window.CAD.HOOKS.refresh.unshift(()=>{if(window.CAD.M.bzId&&window.CAD.M.walls.length>2)throw new Error('PROBE Zeichnen')});");await da(D2.p);await D2.p.waitForTimeout(1500);
+ let x=await text(D2.p);if(/Verbindung/.test(x)||!/^in BAUZENTRO gespeichert/.test(x))F('Abbruch beim Zeichnen heisst «'+x+'»');else OK('Abbruch beim Zeichnen: «'+x+'»');if(await waende(D2.p)!==w8)F('Abbruch beim Zeichnen: Wände fehlen');await D2.zu();
+ const D3=await stoer("{const o=window.CAD.setModel;window.CAD.setModel=m=>{if(m.store&&m.store.walls.length>2)throw new Error('PROBE Öffnen');return o(m)}}");await D3.p.waitForFunction(()=>/liess sich hier aber nicht öffnen/.test(document.querySelector('#bzDecke')?.textContent||''),null,{timeout:40000}).catch(()=>F('nicht lesbarer Stand ohne Meldung'));
+ await D3.p.waitForTimeout(4000);if(await D3.p.evaluate(id=>localStorage.getItem('bzcad-bz-'+id),ID)||SRV.posts!==n||akt(ID).version!==v&&lies(akt(ID)).modell.store.walls.length!==w8)F('nicht geöffnet, trotzdem geschrieben');else OK('nicht zu öffnen: nichts geschrieben');await D3.zu()}finally{SRV.aus=false;await D.zu()}}
 // Binärteile (Geometerplan) verlustfrei
 if(!await a.evaluate(async()=>{const v={P:new Float64Array([1.5,-2,3e9]),EC:new Uint8Array([1,2,3]),T:[{l:1,s:'ä'}],b:new Blob(['x'],{type:'image/png'}),n:null,r:[new Uint8Array([9]).buffer]},w=CAD.bzSpeicher.entpacke(await CAD.bzSpeicher.packe(v));return w.P[2]===3e9&&w.P.constructor===Float64Array&&w.EC[1]===2&&w.T[0].s==='ä'&&w.b.type==='image/png'&&w.b.size===1&&w.n===null&&new Uint8Array(w.r[0])[0]===9}))F('Binärteile kommen verändert zurück');
 }catch(e){F('Abbruch '+e.message.split('\n')[0]+' '+(e.stack||'').split('\n').find(z=>/173/.test(z)));await a.screenshot({path:'/tmp/t173-abbruch.png'}).catch(()=>{})}

@@ -2,6 +2,12 @@
 // Modell: MFH 20 × 12 m, EG + 1. OG + Attika (10.5 × 8 m), Flachdach, Parzelle 30 × 26 m, Terrain 12 % Gefälle nach Süden.
 const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
+// Nachweis-Ansicht öffnen wie im Büro: links den Nachweis (ein Blatt) wählen, dann die Ansicht auf dem Blatt doppelklicken
+const nwAns=async(p,v)=>{const art=v.split('.')[0],k={az:'az',azsit:'az',ga:'ga',kub:'kub',kubs:'kub',hang:'hang',hangsit:'hang',bg:'bg',bga:'bg'}[art];
+ if(!(await p.evaluate(k=>CAD.sheets().some(s=>s.nw===k),k))){await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1200)}
+ await p.click(`[data-pb="nwp:${k}"]`);await p.waitForTimeout(700);
+ const i=await p.evaluate(v=>CAD.shCur().vps.findIndex(q=>q.v==='nw:'+v),v);if(i<0)throw new Error('Ansicht nicht auf dem Blatt: '+v);
+ const b=await p.locator(`#svg [data-vp="${i}"]`).first().boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForTimeout(700)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);
 await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:3},{id:'OG',name:'1. Obergeschoss',z:3,h:3},{id:'AT',name:'Attikageschoss',z:6,h:3}];M.cur='EG';
  C.setModel(M);C.M.roof={...C.ROOFDEF,typ:'flach'};
@@ -40,6 +46,15 @@ await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1500);
 r=await ev(()=>CAD.sheets().map(s=>({nr:s.nr,name:s.name,fmt:s.fmt,nw:s.nw,n:s.vps.length})));console.log(JSON.stringify(r));
 ok(['az','ga','kub','hang','bg'].every(k=>r.some(s=>s.nw===k)),'fünf Nachweispläne: AZ, GF, Kubisch, Hangneigung, Baugespann');
 ok(r.find(s=>s.nw==='hang').n===5,'Hangneigung: Situation + 4 Profile');
+// Liste links: je Nachweis ein Eintrag (Christian 24.12.2026), Klick öffnet das Blatt mit allem zusammen
+r=await ev(()=>({p:[...document.querySelectorAll('[data-pb^="nwp:"]')].map(e=>e.dataset.pb),v:document.querySelectorAll('[data-pb^="nwv:"]').length}));
+ok(r.p.length===5&&r.v===0,'Liste: 5 Einträge (je Nachweis einer), keine Einzelansichten '+JSON.stringify(r.p));
+await p.click('[data-pb="nwp:bg"]');await p.waitForTimeout(700);
+r=await ev(()=>{const S=CAD.shCur();return{vm:CAD.viewMode,nw:S.nw,v:S.vps.map(q=>q.v),csv:!!document.querySelector('#props [data-nwa="csv"]'),parz:!!document.querySelector('#props [data-nwf="parz"]')}});
+ok(r.vm==='layout'&&r.nw==='bg'&&r.v.includes('nw:bg.A')&&['nord','ost','sued','west'].every(f=>r.v.includes('nw:bga.'+f))&&r.csv&&!r.parz,'Baugespann: ein Blatt mit Grundriss und allen Fassaden, rechts nur Baugespann');
+await p.click('[data-pb="nwp:az"]');await p.waitForTimeout(700);
+r=await ev(()=>{const S=CAD.shCur();return{nw:S.nw,v:S.vps.map(q=>q.v),parz:!!document.querySelector('#props [data-nwf="parz"]'),be:!!document.querySelector('#props [data-nwbe]'),t:document.querySelector('#svg [data-nwblatt]').textContent}});
+ok(r.nw==='az'&&['EG','OG','AT'].every(l=>r.v.includes('nw:az.'+l))&&r.parz&&r.be&&/AZ Berechnung/.test(r.t),'AZ: ein Blatt mit allen Geschossen und der Berechnung, rechts Ausnützung und Prüfliste');
 r=await ev(()=>document.querySelector('#svg [data-nwblatt]').textContent);
 ok(/AZ Berechnung/.test(r)&&/Gesamt/.test(r)&&/Restfläche/.test(r)&&/BauV § 33/.test(r),'AZ-Blatt: Tabelle, Restfläche, Quelle');
 await p.screenshot({path:'/tmp/nw-az.png'});
@@ -53,7 +68,7 @@ r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='bg');CAD.M.curSheet=S.id;CA
 ok(r.p>=8&&r.st>=8&&/Profilpunkte Baugespann/.test(r.t),'Baugespann: Punkte im Grundriss, Stangen in den Fassaden, Liste');
 
 // 3) Nachweis öffnen, Bonus anklicken → zulässige Fläche steigt
-await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(600);
+await nwAns(p,'az.EG');await p.waitForTimeout(600);
 ok(await ev(()=>CAD.viewMode==='nw'&&!!document.querySelector('#svg [data-nw="az"]')),'AZ-Nachweis Erdgeschoss offen (farbige Fläche, violetter Umriss)');
 const z0=await ev(()=>CAD.NW.azCalc().zul);await p.click('[data-nwk="boni.minergie"]');await p.waitForTimeout(400);const z1=await ev(()=>CAD.NW.azCalc().zul);
 ok(Math.abs(z1-z0*1.1)<.01&&Math.abs(z0-546)<.01,'MINERGIE-Bonus angeklickt: +10 % ('+z0+' → '+z1+')');
@@ -71,7 +86,7 @@ ok(Math.abs(r.zul-(780+r.z)*.7*1.1)<.01,'zulässig = (Parzelle + Zukauf) × AZ �
 await p.click('[data-pb="nwall:"]');await p.waitForTimeout(800);
 r=await ev(()=>{const S=CAD.sheets().find(s=>s.nw==='az');return{v:S.vps.map(v=>v.v),t:document.querySelector('#svg [data-nwblatt]').textContent}});
 await p.screenshot({path:'/tmp/nw-az2.png'});ok(r.v.includes('nw:azsit.A')/* mod:blatt7 Reihenfolge: Geschosse zuerst (Massstab im Plankopf) */&&/\+ Zukauf Strassenabschnitt (59|60)\.\d\d m²/.test(r.t),'AZ-Blatt mit Situation und Rechnung «Parzelle + Zukauf»');
-await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
+await nwAns(p,'az.EG');await p.waitForTimeout(500);
 // Prüfliste «Baueingabe vollständig?»: Werte eintragen (echte Eingabe), Status, von Hand abhaken
 await p.click('[data-pb="nwchk:"]');await p.waitForTimeout(500);
 const fill=async(k,v)=>{await p.fill(`#props [data-nwf="${k}"]`,v);await p.press(`#props [data-nwf="${k}"]`,'Tab');await p.waitForTimeout(250)};
@@ -87,7 +102,7 @@ await fill('be.velo','2');ok(await ev(()=>document.querySelector('#props [data-n
 await p.click('#props [data-nwc="sicht"]');await p.waitForTimeout(250);ok(await ev(()=>CAD.M.nw.be.ok.sicht===true),'Sichtzone von Hand abgehakt');
 r=await ev(()=>{const B=CAD.NW.bgCalc();return{e:B.ecken.length,E:B.ecken[0]&&B.ecken[0].E,n:B.menge.n,lfm:B.menge.lfm}});
 ok(r.e===4&&r.n===8&&r.lfm>40,'Baugespann: 4 Eckpunkte unterstes Geschoss, 8 Stangen, '+r.lfm.toFixed(1)+' m für die Offerte');
-await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(500);
+await nwAns(p,'az.EG');await p.waitForTimeout(500);
 // Aussenwand dicker als 35 cm: nur 35 cm angerechnet, Marke «35»
 await ev(()=>{CAD.WT.AW50={name:'AW 50',kurz:'AW 50',layers:[['mauer',.2],['daemm',.3]],putz:[.015,.01]};CAD.M.walls.filter(w=>w.lv==='EG'&&w.type==='AW36').forEach(w=>w.type='AW50');CAD.commit()});await p.waitForTimeout(300);
 r=await ev(()=>{const g=CAD.NW.levelGeo('EG');return{GF:g.GF,AG:g.AG,cap:g.cap.length,m:document.querySelectorAll('#svg [data-nw35]').length}});
@@ -98,8 +113,8 @@ ok(r.i>=r.n-3&&r.fl,'AZ-Fläche über allem (Wände, Raumstempel) '+JSON.stringi
 // Satteldach: Dachgeschoss bis Dachhaut in der kubischen Berechnung, im Schnitt als Profil
 r=await ev(()=>{CAD.M.roof={...CAD.ROOFDEF,typ:'sattel',neig:35,first:'x'};CAD.commit();const K=CAD.NW.kubCalc(),d=K.rows.find(x=>x.l.id==='DACH');return d&&{V:d.V,h:d.h,GF:d.g.GF}});console.log(JSON.stringify(r));
 ok(r&&r.V>50&&r.h>1&&r.h<4,'Dachgeschoss mit ganzer Schräge gerechnet: '+(r&&r.V.toFixed(1))+' m³');
-await p.click('[data-pb="nwv:kubs.A"]');await p.waitForTimeout(600);ok(await ev(()=>document.querySelectorAll('#svg [data-nwdach]').length===1),'Schnitt: Dachgeschoss als Dachprofil');
-await p.click('[data-pb="nwv:bga.nord"]');await p.waitForTimeout(600);
+await nwAns(p,'kubs.A');await p.waitForTimeout(600);ok(await ev(()=>document.querySelectorAll('#svg [data-nwdach]').length===1),'Schnitt: Dachgeschoss als Dachprofil');
+await nwAns(p,'bga.nord');await p.waitForTimeout(600);
 r=await ev(()=>{const L=[...document.querySelectorAll('#svg [data-nwlab]')].map(n=>n.getBoundingClientRect());let ov=0;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)ov++}return{n:L.length,ov,t:[...document.querySelectorAll('#svg [data-nwlab]')].map(n=>n.textContent)}});console.log(JSON.stringify(r));
 ok(r.n>=2&&r.ov===0&&r.t.some(t=>/\//.test(t)),'Baugespann Fassade: Stangen am gleichen Ort zusammengefasst, Beschriftungen ohne Überlappung');
 await p.screenshot({path:'/tmp/nw-bga.png'});

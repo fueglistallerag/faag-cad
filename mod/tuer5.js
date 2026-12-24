@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // mod:tuer5 – Türaufschlag und Attikabrüstung (Christian 21.12.2026)
 // A «Türe habe ich keine Griff gesehen und der eine Bogen geht bis zur Wand, dort müssten 5cm Luft noch sein …
 //   der Türflügel gezeichnet ist immer noch 90° offen und läuft in die Wand»
@@ -7,7 +8,6 @@
 //      Zarge 1:20): die Darstellung wird bei 90° gezeichnet, dann werden Blatt (Fläche/Linie) gedreht und Bogen verkürzt.
 //   3. Griff am Blattende: gross, blau, oben auf (mod/kontext3.js zeichnet ihn, hier nur nach oben geholt).
 // B Attikabrüstung der Loggia: siehe Teil B unten.
-import {pcHolen} from './pc.js';
 const C=window.CAD,H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
@@ -105,7 +105,8 @@ H.refresh.push(()=>{const g=document.querySelectorAll('#svg [data-k3ang], #svg [
  Schichten der Aussenwände (genau, mit Eckanschlüssen, ohne Fensterlücken) minus Grundriss des Geschosses darüber.
  So schliesst sie immer an die Fassade an, ist rundum geschlossen und hat keine Zacke. Kern = Ortbeton (grün Kreuz),
  Dämmung farbig, Blechabdeckung beidseitig 2 cm. Fehlt polygon-clipping (offline), bleibt die bisherige Darstellung. */
-let PC=null;(async()=>{try{PC=await pcHolen();if(PC&&C.M&&C.viewMode==='plan')C.renderPlan()}catch(e){PC=null}})();
+let PC=null;(async()=>{try{const m={exports:await pcLaden()};
+ PC=m.exports&&m.exports.difference?m.exports:null;if(PC&&C.M&&C.viewMode==='plan')C.renderPlan()}catch(e){PC=null}})();
 const BLECH=.02;
 function layerPolys(w){const I=C.infC.get(w.id)||C.info(w),E=C.J&&C.J.get(w.id),n=I.ly.length,out=[];
  for(let i=0;i<n;i++){let a0=0,a1=0,b0=I.L,b1=I.L;if(E&&E[0]&&E[0].lay&&E[1]&&E[1].lay&&E[0].lay[i]&&E[1].lay[i]){a0=E[0].lay[i][0];a1=E[0].lay[i][1];b0=E[1].lay[i][0];b1=E[1].lay[i][1]}

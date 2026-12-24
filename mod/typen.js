@@ -108,7 +108,10 @@ function sync(){const M=C.M,A=all();
 /* Bodenaufbau je Geschoss = obere Schichten des Deckentyps darunter (EG: Bodenplattentyp), nur wenn er total FA ergibt */
 (H.fauf=H.fauf||[]).push(lvId=>{const M=C.M;if(!M)return null;const li=M.levels.findIndex(l=>l.id===lvId);if(li<0)return null;const k=li===0?M.bp&&M.bp.dt:M.levels[li-1].dt,d=k&&get(k);if(!d)return null;
  const o=parts(d).oben.filter(l=>+l[1]>0);if(!o.length||Math.abs(o.reduce((a,l)=>a+ +l[1],0)-C.FA)>.002)return null;return o.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]])});
-H.start.push(()=>{PKEYS=new Set();apply();for(const w of C.M.walls)if(!C.WT[w.type]&&WT0.IW15){C.WT[w.type]=clone(WT0.IW15);C.WT[w.type].name='Unbekannter Typ '+w.type}});
+// Typen aus dem Projekt gleich nach dem Laden setzen, nicht erst beim nächsten Neuzeichnen (Christian 24.12.2026, 911 aus BAUZENTRO:
+// eine Zeichnung mit eigenen Wandtypen kam über den Speicher herein, die Typen fehlten noch → Aufbau brach ab, Leiste leer, 3D grau)
+const nachLaden=()=>{if(!C.M||!C.M.walls)return;PKEYS=new Set();apply();for(const w of C.M.walls)if(!C.WT[w.type]&&WT0.IW15){C.WT[w.type]=clone(WT0.IW15);C.WT[w.type].name='Unbekannter Typ '+w.type}};
+H.start.push(nachLaden);if(H.modelSet)H.modelSet.push(()=>{if(C.WT)nachLaden()});
 /* Hinweis «Bürostandard geändert» (mod:buerostd): verwendete Typen, deren Bürostand sich seit der letzten Übernahme geändert hat */
 const bDiff=()=>{const M=C.M,of=office(),sn=M.bueroTypen||{},ks=[...new Set([...Object.keys(of),...Object.keys(sn)])].filter(k=>JSON.stringify(of[k])!==JSON.stringify(sn[k]));
  return{alle:ks,benutzt:ks.filter(k=>!(M.typen||{})[k]&&used(k))}};
