@@ -78,12 +78,13 @@ let PCL=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href
 const pcLaden=(async()=>{try{const m={exports:await pcHolen()};PCL=m.exports&&m.exports.union?m.exports:null}catch(e){PCL=null}if(PCL)try{C.renderPlan();C.refresh&&C.refresh(true)}catch(e){}return PCL})();
 let UMC=null;
 /* Wand ganz (je Schicht von Ende zu Ende, Öffnungen schneiden den Umriss nicht), Bogenwände über wallPieces */
-function footWhole(nur){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;if(nur&&lv.id!==nur)continue;
+const AUSSENR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
+function footWhole(nur,ohneAussen){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;if(nur&&lv.id!==nur)continue;
  for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC&&C.infC.get(w.id),E=C.J&&C.J.get(w.id);let ok=false;
   if(!w.arc&&I&&E&&E[0]&&E[1]&&C.pt)try{for(let i=0;i<I.ly.length;i++)out.push([C.pt(I,E[0].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][1],I.d[i+1]),C.pt(I,E[0].lay[i][1],I.d[i+1])].map(q=>[q[0],q[1]]));ok=true}catch(e){ok=false}
   if(!ok)C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]])))}
- M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
-function umriss(nur){if(!PCL)return null;const pcs=footWhole(nur);if(!pcs.length)return[];const key=(nur||'*')+JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));UMC=UMC||{};const ck=nur||'*';if(UMC[ck]&&UMC[ck].k===key)return UMC[ck].U;
+ M.rooms.filter(r=>r.lv===lv.id&&!(ohneAussen&&AUSSENR.test(r.name||''))).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
+function umriss(nur,ohneAussen){if(!PCL)return null;const pcs=footWhole(nur,ohneAussen);if(!pcs.length)return[];const key=(nur||'*')+(ohneAussen?'h':'')+JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));UMC=UMC||{};const ck=(nur||'*')+(ohneAussen?'h':'');if(UMC[ck]&&UMC[ck].k===key)return UMC[ck].U;
  const ring=P=>{const Q=P.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);if(Q.length&&(Q[0][0]!==Q[Q.length-1][0]||Q[0][1]!==Q[Q.length-1][1]))Q.push(Q[0]);return Q};
  const geo=pcs.filter(p=>p.length>2&&Math.abs(polyArea(p))>1e-6).map(p=>[ring(p)]);let U=[];
  try{U=geo.length?PCL.union(...geo):[]}catch(e){U=[]}
@@ -91,6 +92,8 @@ function umriss(nur){if(!PCL)return null;const pcs=footWhole(nur);if(!pcs.length
  const gerade=R=>{let P=R.slice(0,-1);let ch=true;while(ch&&P.length>3){ch=false;for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i],c=P[(i+1)%P.length],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const x=((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]));if(l1<1e-3||l2<1e-3||Math.abs(x)<1e-4*Math.max(l1,l2)){P.splice(i,1);ch=true;break}}}return P};
  U=U.map(pg=>pg.map(gerade).filter((R,i)=>R.length>2&&Math.abs(polyArea(R))>(i?0.05:0.01))).filter(pg=>pg.length&&Math.abs(polyArea(pg[0]))>0.01);UMC[ck]={k:key,U};return U}
 /* Attika/Dachgeschoss: oberstes Geschoss über Terrain, wenn es kleiner ist als der Gesamtumriss (Situation: gestrichelt) */
+/* Vorstehende Balkone/Loggien (Situation eigene, hellere Fläche, Christian 24.12.2026): Gesamtumriss minus Volumen ohne Aussenräume, Splitter < 0.3 m² weg */
+function balkonUmriss(){const A=umriss(),Hv=umriss(null,true);if(!A||!Hv||!A.length||!PCL)return[];let D=[];try{D=PCL.difference(A,Hv)}catch(e){return[]}return D.filter(pg=>pg.length&&Math.abs(polyArea(pg[0]))>0.3)}
 function attikaUmriss(){const M=C.M,L=M.levels.filter(l=>l.z+l.h>=0.05&&M.walls.some(w=>w.lv===l.id)).sort((a,b)=>a.z-b.z);if(L.length<2)return null;const top=L[L.length-1],A=umriss(),T=umriss(top.id);if(!A||!T||!T.length)return null;const fl=U=>U.reduce((s,pg)=>s+Math.abs(polyArea(pg[0])),0);return fl(T)<0.95*fl(A)?T:null}
 const polyArea=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
 /* Punkt im exakten Umriss (gerade-ungerade über alle Ringe) */
@@ -100,7 +103,7 @@ function inUmriss(q,U){let c=false;for(const pg of U)for(const R of pg)if(inPoly
 /* Grenzabstand ab der projizierten Fassadenlinie (IVHB 7.1), Bezug fertige Fassade (Aussenkante Wand inkl. Dämmung/Putz).
    Vorspringende Gebäudeteile (Balkon, Erker, Laube) bis 1.50 m über die Fassadenflucht und höchstens 1/3 des Fassadenabschnitts
    zählen nicht (BauV AG § 21 Abs. 1 und 2); grössere zählen mit und werden gemeldet. Ebenerdige Sitzplätze/Vorplätze sind keine Gebäudeteile. */
-const VORSPR=/balkon|erker|laube|veranda/i,EBEN=/sitzplatz|vorplatz/i;
+const VORSPR=/balkon|loggia|erker|laube|veranda/i,EBEN=/sitzplatz|vorplatz/i;
 function gaHull(){const M=C.M,P=[],V=[];C.joints();
  for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>P.push(p.map(q=>[q[0],q[1]]))));
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const n=r.name||'';if(EBEN.test(n)&&lv.z<0.05)return;(VORSPR.test(n)?V:P).push({n,poly:r.poly.map(q=>[q[0],q[1]])})})}
@@ -111,7 +114,7 @@ function gaHull(){const M=C.M,P=[],V=[];C.joints();
   for(let i=0;i<H0.length;i++){const A=H0[i],B=H0[(i+1)%H0.length];if(len(sub(B,A))<2&&H0.length>3)continue;/* kurze Kanten = Eckabschrägungen, keine Fassadenabschnitte */const d=len(sub(c,segFoot(c,A,B)));if(d<kd){kd=d;ki=i}}
   const a=H0[ki],b=H0[(ki+1)%H0.length],u=mul(sub(b,a),1/(len(sub(b,a))||1)),nv=[-u[1],u[0]],t=q.poly.map(v=>dot(sub(v,a),u)),br=Math.max(...t)-Math.min(...t);
   /* Fassadenabschnitt: alle Ecken auf dieser Flucht (± 30 cm, Eckabschrägungen der Schichten eingeschlossen) */const fl=H0.filter(v=>Math.abs(dot(sub(v,a),nv))<0.3).map(v=>dot(sub(v,a),u)),L=Math.max(...fl)-Math.min(...fl);
-  const ok=tief<=1.5+0.005&&br<=L/3+0.005;vs.push({n:q.n,tief,br,L,ok});if(!ok)H=C.hull2([...H,...q.poly])}
+  const ok=tief<=1.5+0.005&&br<=L/3+0.005;vs.push({n:q.n,tief,br,L,ok,poly:q.poly});if(!ok)H=C.hull2([...H,...q.poly])}
  return{H,vs}}
 const cen=P=>{let x=0,y=0;P.forEach(p=>{x+=p[0];y+=p[1]});return P.length?[x/P.length,y/P.length]:[0,0]};
 
@@ -178,12 +181,12 @@ function avTeil(t,PS,LW,Tm){const d=(a,b)=>` stroke-dasharray="${Tm(a).toFixed(1
  bb:['none','#555',.09,''],wb:['#d7ecf8','#333',.13,''],m:['#6b6b6b','#333',.09,''],ml:['none','#333',.25,''],tr:['none','#333',.13,''],
  hs:['none','#555',.13,` stroke-dasharray="${Tm(3).toFixed(1)} ${Tm(.8).toFixed(1)} ${Tm(.3).toFixed(1)} ${Tm(.8).toFixed(1)}"`]}[t.art]||['none','#111',.13,''];
  return`<polyline data-gebt="${t.art}" points="${PS(t.p)}" fill="${S[0]}" stroke="${S[1]}" stroke-width="${LW(S[2])}"${S[3]}/>`}
-function grenz(){const g=G(),H=gaHull().H,P=g.parz,out=[];if(P.length<3||!H.length)return out;const O=g.gaOpt||{};
+function grenz(){const g=G(),GH=gaHull(),H=GH.H,VS=GH.vs,P=g.parz,out=[];if(P.length<3||!H.length)return out;const O=g.gaOpt||{};
  gaGroups(P).forEach((ed,gi)=>{let ek=null,fa=null;// ek: Gebäudeecke → Grenze, fa: Grenzpunkt → Fassade
   for(const i of ed){const a=P[i],b=P[(i+1)%P.length];for(const v of H){const f=segFoot(v,a,b),d=len(sub(v,f));if(!ek||d<ek.d)ek={v,f,d,i}}
    for(const q of [a,b])for(let j=0;j<H.length;j++){const f=segFoot(q,H[j],H[(j+1)%H.length]),d=len(sub(q,f));if(!fa||d<fa.d)fa={v:f,f:q,d,i}}}
   const best=fa&&fa.d<ek.d?fa:ek,key='g'+ed[0],o=O[key]||{},m=o.m==='ecke'?ek:o.m==='fass'?fa||ek:best;
-  const req=gaReq(best.i),e=g.edges[best.i]||{};out.push({i:best.i,gi,key,ed,v:best.v,f:best.f,d:best.d,req,t:e.t||'n',gross:!!e.gross,ok:best.d>=req-0.005,show:m,m:o.m||'kurz',aus:!!o.aus})});
+  const req=gaReq(best.i),e=g.edges[best.i]||{};const vor=VS.find(x=>!x.ok&&x.poly&&(inPoly(m.v,x.poly)||polyDist(m.v,x.poly)<0.03));out.push({i:best.i,gi,key,ed,v:best.v,f:best.f,d:best.d,req,t:e.t||'n',gross:!!e.gross,ok:best.d>=req-0.005,show:m,m:o.m||'kurz',aus:!!o.aus,vor:vor?{n:/loggia/i.test(vor.n||'')?'Balkon':(vor.n||'Vorbau'),tief:vor.tief}:null})});
  // gleiche Gebäudeecke, fast gleiche Richtung, gleicher Mindestabstand (Bogen an der Grenze): nur das kürzere zeichnen
  for(const r of out)for(const q of out){if(q===r||q.req!==r.req||len(sub(q.v,r.v))>0.05)continue;const a=sub(r.f,r.v),b=sub(q.f,q.v),c=(a[0]*b[0]+a[1]*b[1])/((len(a)*len(b))||1);if(c>Math.cos(25*Math.PI/180)&&(q.d<r.d-1e-6||(Math.abs(q.d-r.d)<1e-6&&q.gi<r.gi)))r.dup=true}
  return out}
@@ -296,12 +299,17 @@ function drawSit(){const g=G(),svg=C.svg,Wd=svg.clientWidth,Hd=svg.clientHeight,
   if(g.nr){const Hh=footHull(),fr=q=>{const dx=0.0026*SC*String(g.nr).length*.32+0.3,dy=0.0026*SC*.45+0.3;return![[-dx,-dy],[dx,-dy],[dx,dy],[-dx,dy],[0,0],[-dx,0],[dx,0]].some(d=>inPoly([q[0]+d[0],q[1]+d[1]],Hh))};/* Nummer nie unter dem Haus (Christian 22.12.2026: «514» halb verdeckt) */
   o+=tx(g.nrP&&fr(g.nrP)?g.nrP:freePt(g.parz,Hh),g.nr,2.6,'text-anchor="middle" font-weight="700" fill="#111" data-pnr="1"')}}
  // Gebäude aus dem Modell (Neubau rot), Umriss über alle Geschosse
- const UM=umriss();if(UM&&UM.length){const d=UM.map(pg=>[pg[0]].map(R=>'M'+R.map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('')).join('');o+=`<path d="${d}" fill="#bdbdbd" stroke="#e10600" stroke-width="${LW(.35)}" stroke-linejoin="miter" data-sgeb="1" data-umriss="1" style="cursor:move"/>`;/* Christian 22.12.2026: Neubau grau mit roter Aussenkante, keine Innenräume, Attika gestrichelt */
-  const AT=attikaUmriss();if(AT){const da=AT.map(pg=>'M'+pg[0].map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('');o+=`<path data-attika="1" d="${da}" fill="none" stroke="#e10600" stroke-width="${LW(.25)}" stroke-dasharray="${Tm(1.5)} ${Tm(.8)}" pointer-events="none"/>`}}
+ const UM=umriss();if(UM&&UM.length){const dP=U=>U.map(pg=>'M'+pg[0].map(q=>{const w=W(q);return w[0].toFixed(2)+' '+w[1].toFixed(2)}).join('L')+'Z').join('');
+  /* Christian 24.12.2026 (Vorbild Gesuch Rudolfstetten): Neubau rot, leicht transparent, kräftige rote Linie; vorstehende Balkone heller mit eigener Linie; Attika dunkler und gestrichelt */
+  const BK=balkonUmriss(),HV=BK.length?umriss(null,true):UM;
+  o+=`<path d="${dP(UM)}" fill="#e10600" fill-opacity="0" stroke="none" data-sgeb="1" data-umriss="1" style="cursor:move"/>`;
+  o+=`<path data-neubau="1" d="${dP(HV)}" fill="#e10600" fill-opacity=".38" stroke="#e10600" stroke-width="${LW(.5)}" stroke-linejoin="miter" pointer-events="none"/>`;
+  if(BK.length)o+=`<path data-balkon="1" d="${dP(BK)}" fill="#e10600" fill-opacity=".16" stroke="#e10600" stroke-width="${LW(.25)}" stroke-linejoin="miter" pointer-events="none"/>`;
+  const AT=attikaUmriss();if(AT)o+=`<path data-attika="1" d="${dP(AT)}" fill="#e10600" fill-opacity=".22" stroke="#e10600" stroke-width="${LW(.25)}" stroke-dasharray="${Tm(1.5)} ${Tm(.8)}" pointer-events="none"/>`}
  else{const pcs=footPieces();if(pcs.length){o+=`<g stroke="#e10600" stroke-width="${LW(.35)}" stroke-linejoin="miter" fill="none">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g><g fill="#bdbdbd" data-sgeb="1" style="cursor:move">${pcs.map(p=>`<polygon points="${PS(p)}"/>`).join('')}</g>`}}
  for(const f of C.HOOKS.sitUeber||[])o+=f({W,PS,LW,Tm,Fs,vp})||'';// mod:autos Autos im Freien über Terrain und Zufahrt
  // Grenzabstände
- if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
+ if(g.parz.length>2)for(const r of grenz()){const on=SSEL&&SSEL.k==='ga'&&SSEL.gi===r.gi;if(r.show.d>40&&!on)continue;if((r.aus||(r.dup&&r.m==='kurz'))&&!on)continue;if(r.aus&&vp)continue;const col=on?'#0a84ff':r.ok?'#111':'#d00';o+=dimLine(r.show.f,r.show.v,C.fm(r.show.d)+(r.req?` (min ${C.fm(r.req)}${r.t==='s'?' Str.':r.gross?' gr.':''})`:'')+(r.vor?` · ${r.vor.n} ${C.fm(r.vor.tief)} vor (§ 21 BauV)`:''),col,vp?null:r.gi)}// mod:umgebung je Grenze ein Mass, anwählbar
  // Höhenpunkte
  for(const k of ['urs','gew','neu'])(g.tp[k]||[]).forEach((p,i)=>{if(g.dtm&&g.dtm.kind===k&&g.dtm.n===g.tp[k].length||g.geoImp&&g.geoImp[k]&&g.geoImp[k].n===g.tp[k].length)return;if(k!=='neu'&&C.zhIn&&C.zhIn(p))return;// mod:zoomhoehe keine Höhenpunkte in Gebäuden
 // mod:dtm DTM-Raster nur als Höhenlinien; mod:geometer beide importierten Terrains
