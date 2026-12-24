@@ -24,7 +24,7 @@ await p.waitForTimeout(500);
 // 1) Rechnungen
 let r=await ev(()=>{const N=CAD.NW,A=N.azCalc(),T=N.atCalc(),K=N.kubCalc(),H=N.hangCalc(),B=N.bgCalc();
  return{rows:A.rows.map(x=>[x.l.id,x.g.kind,x.zaehlt,+x.g.agf.toFixed(2),+x.g.GF.toFixed(2)]),sum:A.sum,zul:A.zul,zmin:A.zmin,status:A.status,
-  at:T&&{gf:T.at.GF,lo:T.lo,max:T.max,ok:T.ok,rv:T.rv,rvOk:T.rvOk},kub:K.rows.map(x=>[x.l.id,+x.h.toFixed(2)]),V:K.V,hang:{n:H.lines.length,m:H.mittel,red:H.red,meth:H.meth,geb:H.geb&&+H.geb.p.toFixed(2),lin:H.lin},
+  at:T&&{gf:T.at.GF,lo:T.lo,max:T.max,ok:T.ok,rv:T.rv,rvOk:T.rvOk},kub:K.rows.map(x=>[x.l.id,+x.h.toFixed(2),x.teil||'']),V:K.V,hang:{n:H.lines.length,m:H.mittel,red:H.red,meth:H.meth,geb:H.geb&&+H.geb.p.toFixed(2),lin:H.lin},
   bg:B.pts.map(x=>x.art),bgH:B.pts.map(x=>x.hT)}});
 console.log(JSON.stringify(r));
 ok(r.rows.find(x=>x[0]==='AT')[1]==='AT'&&!r.rows.find(x=>x[0]==='AT')[2],'Attika zählt nicht zur AZ (BNO Rudolfstetten 4.1)');
@@ -35,7 +35,8 @@ ok(r.zmin&&Math.abs(r.zmin-780*.47)<.01,'Mindestausnützung 0.47 gerechnet');
 ok(r.at&&r.at.ok&&r.at.gf<=r.at.max,'Attika unter 60 % ('+(r.at&&r.at.gf.toFixed(2))+' ≤ '+(r.at&&r.at.max.toFixed(2))+')');
 ok(r.at&&r.at.rvOk&&r.at.rv>=3,'Attika um mehr als ihre Höhe zurückversetzt ('+(r.at&&r.at.rv.toFixed(2))+' m)');
 ok(r.at&&r.at.lo>6&&r.at.lo<10&&Math.abs(r.at.max-(250.83+r.at.lo)*.6)<.05,'Loggia mit Wänden (im Hausvolumen) zählt zum Vollgeschoss unter der Attika ('+(r.at&&r.at.lo.toFixed(2))+' m²)');
-ok(Math.abs(r.kub[0][1]-3.37)<.005&&r.kub[2][1]>3&&r.kub[2][1]<3.5,'Kubisch: EG ab UK Bodenplatte 0.37 m unter OK FB (Bodenaufbau 12 + BP 25 cm, wie im Schnitt), Attika bis OK Dach');
+{const at=r.kub.find(x=>x[0]==='AT'),og=r.kub.filter(x=>x[0]==='OG');ok(Math.abs(r.kub[0][1]-3.37)<.005&&at&&at[1]>3&&at[1]<3.5,'Kubisch: EG ab UK Bodenplatte 0.37 m unter OK FB (Bodenaufbau 12 + BP 25 cm, wie im Schnitt), Attika bis OK Dach');
+ ok(og.length===2&&og[1][2]==='nicht überbaut'&&Math.abs(og[1][1]-og[0][1])>.01,'Kubisch: OG neben der Attika bis OK Terrasse, unter der Attika bis OK FB Attika '+JSON.stringify(og))}
 ok(r.hang.n===4&&Math.abs(r.hang.lin-12)<.3,'Hangneigung 4 Linien, Mittel ~12 %');
 ok(r.hang.meth==='geb'&&Math.abs(r.hang.geb-12)<.3&&r.hang.red===.5,'massgebend höchster/tiefster Punkt beim Gebäude: '+r.hang.geb+' % → Gesamthöhe − 0.50 m');
 ok(r.bg.filter(a=>a==='Dach').length===4&&r.bg.filter(a=>a==='Belag').length>=4,'Baugespann: 4 Punkte Dach (Attika), Terrassen als Belag');
@@ -174,4 +175,16 @@ ok(Math.abs(r.GF-10.335*12.335)<.6&&r.pts<=6,'offene Loggia: Umriss OG rechtwink
 ok(r.lo>17&&r.lo<21&&r.voll-r.lo>8,'Abzug Loggia nur innerhalb der anrechenbaren Fläche, ohne Balkon und Wohnen ('+(r.lo||0).toFixed(2)+' statt '+(r.voll||0).toFixed(2)+' m²)');
 ok(r.tlo===0,'Balkon vor der Fassade zählt nicht zur Geschossfläche unter der Attika (Christian 24.12.2026)');
 ok(r.bal===2,'Baugespann: Profile an beiden Balkonecken');
+// Nachweis UG IVHB 6.2 (Vorbild 496 Plan 004): UG 12 × 10 m unter EG, Terrain −1.00 (Süd) bis ±0.00 (Nord) → Mittel ca. 0.50 m ≤ 0.80
+r=await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'UG',name:'Untergeschoss',z:-3,h:3},{id:'EG',name:'Erdgeschoss',z:0,h:3}];M.cur='EG';C.setModel(M);
+ const rect=(lv,x0,y0,x1,y1)=>{C.addWall(lv,[x0,y0],[x1,y0],'AW36');C.addWall(lv,[x1,y0],[x1,y1],'AW36');C.addWall(lv,[x1,y1],[x0,y1],'AW36');C.addWall(lv,[x0,y1],[x0,y0],'AW36')};rect('UG',0,0,16,10);rect('EG',0,0,12,10);
+ const g=C.GEL.G();g.ref=450;g.mass='gew';g.parz=[[-6,-6],[22,-6],[22,16],[-6,16]];g.tp.gew=[];for(let x=-10;x<=26;x+=4)for(let y=-10;y<=20;y+=2)g.tp.gew.push([x,y,449+.1*y]);C.commit();
+ const U=C.NW.ugCalc(),K=C.NW.kubCalc().rows.filter(r=>r.l.id==='UG').map(r=>({t:r.teil,A:r.g.GF,h:r.h}));return U&&{n:U.seg.length,m:U.m,ok:U.ok,A:U.A,L:U.L,kind:C.NW.levelKind(C.M.levels[0]),K}});
+ok(r&&r.K.length===2&&r.K[1].t==='nicht überbaut'&&Math.abs(r.K[0].h-r.K[1].h-.12)<1e-6&&Math.abs(r.K[0].A-12.36*10.36)<1.5,'Kubisch: UG unter EG bis OK FB EG, Teil ausserhalb nur bis OK Decke (wie 496 «UG Terrain») '+JSON.stringify(r&&r.K));
+ok(r&&r.n===4&&r.m>.4&&r.m<.6&&r.ok&&r.kind==='UG','UG-Nachweis: 4 Fassaden, Mittel '+(r&&r.m.toFixed(2))+' m ≤ 0.80 → Untergeschoss ('+JSON.stringify(r)+')');
+await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1500);await p.click('[data-pb="nwp:ug"]');await p.waitForTimeout(1200);
+r=await ev(()=>({sh:(CAD.shCur()||{}).nw,prof:document.querySelectorAll('#svg [data-nwug]').length,lab:document.querySelectorAll('#svg [data-nw="ug"] text').length,t:/= erfüllt/.test(document.querySelector('#svg').textContent)&&/Das Resultat darf nicht grösser als 0.80 m sein/.test(document.querySelector('#svg').textContent)}));
+ok(r.sh==='ug'&&r.prof===4&&r.lab===4&&r.t,'Blatt 009 Nachweis UG: Grundriss mit UG 1–4, vier Abwicklungen, Tabelle erfüllt ('+JSON.stringify(r)+')');
+r=await ev(()=>{const g=CAD.GEL.G();g.tp.gew=g.tp.gew.map(q=>[q[0],q[1],q[2]-1.5]);CAD.commit();const U=CAD.NW.ugCalc();return{m:U.m,ok:U.ok,kind:CAD.NW.levelKind(CAD.M.levels[0])}});
+ok(!r.ok&&r.m>1.8&&r.kind==='VG','Terrain 1.50 m tiefer: Mittel '+r.m.toFixed(2)+' m > 0.80 → zählt als Vollgeschoss');
 console.log(fehler.length?'FEHLER: '+fehler.join(' / '):'errs '+JSON.stringify(errs));await zu()})();
