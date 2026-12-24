@@ -199,10 +199,13 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
  const R=(u0,u1,z0,z1,fill,wd,at='')=>`<polygon${at} points="${P(u0,z0)} ${P(u1,z0)} ${P(u1,z1)} ${P(u0,z1)}" fill="${fill}" stroke="#222" stroke-width="${lw(wd)}" pointer-events="none"/>`;
  const Ln=(a,b,c,d,wd,da='')=>`<path d="M${P(a,b)}L${P(c,d)}" fill="none" stroke="#222" stroke-width="${lw(wd)}"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`;
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1];
- for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;
+ // Was davor steht (Balkonbrüstung, Deckenstirn), verdeckt das Fenster: Maske aus den näheren Flächen (Plankontrolle 911 A8, 24.12.2026)
+ let nM=0;const vor=i=>D.items.filter(j=>(j.t==='f'||j.t==='p'&&!j.offen&&j.fill!=='none'&&j.z0!=null)&&j.d<i.d-.01&&j.u0<i.u1&&j.u1>i.u0&&(j.z0??-1e9)<i.z1&&(j.z1??1e9)>i.z0);
+ const maske=i=>{const V=vor(i);if(!V.length)return['',''];const id='ftm'+(++nM)+'_'+Math.round(i.u0*1000);return[`<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#fff"/>${V.map(j=>j.pts?`<polygon points="${j.pts.map(q=>P(q[0],q[1])).join(' ')}" fill="#000"/>`:`<polygon points="${P(j.u0,j.z0)} ${P(j.u1,j.z0)} ${P(j.u1,j.z1)} ${P(j.u0,j.z1)}" fill="#000"/>`).join('')}</mask>`,` mask="url(#${id})"`]};
+ for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;const [mk,ma]=maske(i);o+=mk;
   if(i.t==='w'&&T.kind==='fenster'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,hs=T.art==='hs'||x.oa==='s',ft=(x.sill||0)<.05,oa=x.oa||T.oa,fest=oa==='fest';
    const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(6,+x.fl||T.fl||1))/* mod:raumfenster bis 6 */,stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;// mod:baukasten
-   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}">`;
+   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`;
    if(i.bank&&T.fbaMat&&T.fbaMat!=='keine'){const lp=i.lap||0,th=T.fbaMat==='Stein'?.05:.03;o+=R(u0-lp-.02,u1+lp+.02,z0-th,z0,'#fff',.25,' data-ft="fba"');if(T.fbaTropf)o+=Ln(u0-lp-.02,z0-th+.012,u1+lp+.02,z0-th+.012,.1)}
    o+=R(u0,u1,z0,z1,'#fff',.25);if(hs)o+=Ln(u0,zr,u1,zr,.18);
    const W=u1-u0-2*rb,ww=(W-(nf-1)*mull)/nf,h0=zr+rb*(hs?.5:1),h1=z1-rb;
@@ -212,7 +215,7 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
    if(x.sk&&i.aus){const zt=z1+(i.lap||0);o+=R(u0-(i.lap||0),u1+(i.lap||0),zt,zt+(+x.skh||+T.skh||.25),'none',.13,` data-ft="sk" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`)}
    o+='</g>'}
   else if(i.t==='d'&&T.art==='stz'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,zf=Math.min(+T.zf,(u1-u0)/4),zfo=+T.zfo,w=C.M.walls.find(v=>v.id===x.wall),I=w&&C.infC.get(w.id);
-   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}">`+R(u0-.025,u1+.025,z0,z1+.025,'#fff',.25,' data-ft="zarge"')+R(u0+zf-.012,u1-zf+.012,z0+.008,z1-zfo+.012,'#f3ead8',.13,' data-ft="blatt"');
+   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`+R(u0-.025,u1+.025,z0,z1+.025,'#fff',.25,' data-ft="zarge"')+R(u0+zf-.012,u1-zf+.012,z0+.008,z1-zfo+.012,'#f3ead8',.13,' data-ft="blatt"');
    if(I&&big){const hu=U(C.pt(I,x.hinge==='r'?x.t+x.w/2:x.t-x.w/2,0)),hl=Math.abs(hu-u0)<Math.abs(hu-u1),hx=hl?u0+zf:u1-zf,ox=hl?u1-zf:u0+zf,zm=(z0+z1-zfo)/2,da=`${C.T(1.2)} ${C.T(.8)}`;
     o+=Ln(ox,z0+.008,hx,zm,.13,da)+Ln(hx,zm,ox,z1-zfo,.13,da)+R(ox+(hl?-.09:.03),ox+(hl?-.03:.09),z0+1.03,z0+1.06,'#fff',.13,' data-ft="griff"')}
    o+='</g>'}}

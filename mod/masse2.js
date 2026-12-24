@@ -248,7 +248,8 @@ H.fangLines.push((lv,L)=>{const M=C.M,i=M.levels.findIndex(l=>l.id===lv);if(i<=0
 
 /* ================= 6. Warm / kalt, Dämmung, Aufbau umkehren ================= */
 const KALT=/garage|keller|abstell|technik|unbeheiz|carport|schopf|velo|lager|estrich|reduit|waschk/i;
-const roomKalt=r=>r.kalt!=null?!!r.kalt:KALT.test((r.name||'')+' '+(r.nutz||''));
+const AUSSR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;/* Aussenraum = nie beheizt (Plankontrolle 911 A11, 24.12.2026) */
+const roomKalt=r=>AUSSR.test(r.name||'')||(r.kalt!=null?!!r.kalt:KALT.test((r.name||'')+' '+(r.nutz||'')));
 const hasD=w=>((C.WT[w.type]||{}).layers||[]).some(l=>l[0]==='daemm');
 const isAW=w=>/^AW/.test(w.type)||(C.WT[w.type]||{}).aw;
 if(!C.WT.IWD)C.WT.IWD={name:'Innenwand Backstein 12.5 + WD 10 (gegen kalt)',kurz:'IW 12.5 + WD 10',layers:[['mauer',.125],['daemm',.10]],putz:[.01,.01]};
@@ -284,7 +285,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // Rechtsklick: Wand «Aufbau umkehren», Raum warm/kalt
 H.ctx.push((el,id)=>{if(!el||!id)return null;const k=C.kindOf(id);
  if(k==='wall'&&C.hl.size<=1)return[{t:'Aufbau umkehren',key:'Leertaste',f(){aufbauUmkehren(el)}}];
- if(k==='room'){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
+ if(k==='room'&&!AUSSR.test(el.name||'')){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
  return null});
 // Tasten: Leertaste = Aufbau umkehren (gewählte Wand), Tab = Bezug der Hilfsmasse
 H.keys.unshift((e,k)=>{if(!inPlan()||C.tool!=='sel')return false;

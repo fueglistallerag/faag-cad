@@ -361,7 +361,7 @@ function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLo
  kanten(par,(u0,u1,d)=>items.push({t:'f',d:d-.001,u0,u1,z0,z1:t.zp}));
  // Deckenstirn unter der Brüstung, wo unten kein Geschoss ist (Balkon, Decke über der Loggia): sichtbar von aussen
  {const A=ana();if(A){const aus=q=>{const k=A.at(q);return k<0||!A.IN[t.li][k]};
-  kanten(par,(u0,u1,d,a,b)=>{const m=mul(add(a,b),.5),u=sub(b,a),L=len(u)||1,n=[u[1]/L,-u[0]/L];if(aus(add(m,mul(n,.05)))&&aus(add(m,mul(n,-.05)))&&t.zu<z0-.01)items.push({t:'f',d:d-.0015,u0,u1,z0:t.zu,z1:z0})})}}
+  kanten(par,(u0,u1,d,a,b)=>{const m=mul(add(a,b),.5),u=sub(b,a),L=len(u)||1,n=[u[1]/L,-u[0]/L];if(aus(add(m,mul(n,.05)))&&aus(add(m,mul(n,-.05)))&&t.zu<z0-.01){items.push({t:'f',d:d-.0015,u0,u1,z0:t.zu,z1:z0});items.push({t:'p',d:d-.002,pts:[[u0,z0],[u1,z0]],u0,u1,offen:1,fill:'none',lw:.18})/* Balkonplatte als eigene Kante sichtbar (Plankontrolle 911 A8) */}})}}
  kanten(bl,(u0,u1,d)=>items.push({t:'p',d:d-.004,pts:[[u0,t.zp],[u1,t.zp],[u1,t.zp+.025],[u0,t.zp+.025]],u0,u1,fill:'#fff'}))}
 function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=C.M;
  const merge=ivs=>{ivs.sort((a,b)=>a[0]-b[0]);const o=[];for(const v of ivs){const l=o[o.length-1];if(l&&v[0]<=l[1]+.002)l[1]=Math.max(l[1],v[1]);else o.push([...v])}return o};
