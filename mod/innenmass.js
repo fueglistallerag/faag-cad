@@ -169,7 +169,7 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
   if(K.weg){gilt.push(K);continue}// gelöscht oder von Hand gesetzt: springt nicht auf die Wand gegenüber
   const v=dot(K.F.E[0].e.a,n);if(manuell.some(({G})=>{if(Math.abs(cr(G.u,u))>SENK||Math.abs(dot(G.on(0),n)-v)>1.2)return false;const s=dot(G.u,u)>0?1:-1;return K.P.every(p=>G.ts.some(t=>Math.abs(t*s-p.t)<.004))}))continue;
   gilt.push(K)}
- if(gross)ergaenzen(lv,W,gilt,RES,manuell,aus,RR);
+ if(gross&&RR.length)ergaenzen(lv,W,gilt,RES,manuell,aus,RR);
  for(const {G} of manuell){if(G.ts.length<2)continue;linien.push(linie(G.on(G.ts[0]),G.on(G.ts[G.ts.length-1])));for(let i=1;i<G.ts.length;i++)texte.push(box(add(mul(add(G.on(G.ts[i-1]),G.on(G.ts[i])),.5),mul(oben(G.u),fs*.7)),G.u,breite(C.fmD(G.ts[i]-G.ts[i-1]))/2,fs/2))}
  // Lage: 6 bis 24 mm neben der Wand auf der Seite, wo Linie und Zahlen am wenigsten verdecken; gern auf einer Linie mit der Kette im Nachbarraum
  const fertigK=[],schon=[];if(!gross)for(const K of gilt)if(K.weg)for(let i=1;i<K.P.length;i++)schon.push({u:K.F.u,a:K.P[i-1].t,b:K.P[i].t});
@@ -240,9 +240,11 @@ const MARKE='[data-ka],[data-detref],[data-grip],[data-ed],[data-door],[data-zg]
 function genau(e,l){const m=l.getScreenCTM(),P=k=>new DOMPoint(+l.getAttribute('x'+k),+l.getAttribute('y'+k)).matrixTransform(m),a=P(1),b=P(2),dx=b.x-a.x,dy=b.y-a.y;return Math.abs(dx*(e.clientY-a.y)-dy*(e.clientX-a.x))/(Math.hypot(dx,dy)||1)<=2}
 // Möbel/Küche unter einem Innenmass gehen vor (die Masslinie läuft durch den ganzen Raum und lässt sich daneben anfassen); die Zahl selbst bleibt anklickbar
 function symVor(x,e,t){const s=t.closest('[data-iahit]')&&x.closest('[data-sym]'),d=s&&x.closest('[data-id]');return !!d&&(d.dataset.id===C.sel||t.tagName==='line')}
+// kurzes Mass quer über eine Wand: der Klick auf die Wand meint die Wand, die Zahl das Mass
+function wandVor(x,t){const g=t.tagName==='line'&&t.closest('[data-iakey^="q:"]'),d=g&&x.closest('[data-id]');return !!d&&C.kindOf(d.dataset.id)==='wall'}
 H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen],[data-akhit]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
  if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')));
- else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&(x.closest(MARKE)||x.closest('[data-id="DACH"]')&&t.closest('[data-akhit]')&&!genau(e,t)||symVor(x,e,t))));
+ else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&(x.closest(MARKE)||x.closest('[data-id="DACH"]')&&t.closest('[data-akhit]')&&!genau(e,t)||symVor(x,e,t)||wandVor(x,t))));
  else if(e.button===0&&t.closest('[data-sec]')&&t.tagName!=='text')ziel(da().find(x=>x.tagName==='text'&&x.closest('[data-innen]')));
  return false}));
 // Rechtsklick und Darüberfahren meinen das Bauteil unter dem Mass
