@@ -22,7 +22,7 @@ ok(await p.evaluate(()=>['druck','papier','arm','unter','spiegel'].every(k=>docu
 ok(await p.evaluate(()=>!document.querySelector('#plan [data-nzaus] [pointer-events="all"]')),'keine Greifflächen auf dem Blatt');
 // Ansicht mit dem Waschtisch öffnen, Spiegelschrank ziehen
 await p.evaluate(()=>{const X=CAD.nasszelle.geo(CAD.M.nz[0]),g=X.G.find(g=>g.S.some(e=>e.id==='ZS2'));CAD.nasszelle.oeffnen(CAD.M.nz[0].id+'.'+g.k)});await p.waitForFunction(()=>CAD.viewMode==='nz');
-const mitte=async s=>{const b=await p.locator(`#plan [data-nzaus="${s}"] [pointer-events="all"]`).boundingBox();return[b.x+b.width/2,b.y+b.height/2]};
+const mitte=async s=>{const lo=p.locator(`#plan [data-nzaus="${s}"] [pointer-events="all"]`).first();await lo.waitFor({state:'visible'});const b=await lo.boundingBox();return[b.x+b.width/2,b.y+b.height/2]};
 const pvs=await p.evaluate(()=>CAD.pv.s);let v=await T('ZS2','spiegel'),m=await mitte('ZS2:spiegel');
 await p.mouse.move(...m);await p.mouse.down();await p.mouse.move(m[0]+pvs*.05,m[1]-pvs*.05,{steps:4});await p.mouse.move(m[0]+pvs*.1,m[1]-pvs*.1,{steps:4});await p.mouse.up();
 let n=await T('ZS2','spiegel');ok(Math.abs(n.z-v.z-.1)<.011&&Math.abs(Math.abs(n.x-v.x)-.1)<.011,'Spiegelschrank gezogen: UK '+v.z+' → '+n.z+', Achse '+n.x);
