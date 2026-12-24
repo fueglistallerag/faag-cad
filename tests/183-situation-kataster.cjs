@@ -40,5 +40,14 @@ const bk=await ev(()=>{const M=CAD.M,lv=M.levels.filter(l=>l.z>=1).sort((a,b)=>a
  const S=document.querySelector('#svg'),v=CAD.GEL.grenz().find(r=>r.vor);return{b:!!S.querySelector('[data-balkon]'),vor:v&&v.vor,txt:[...S.querySelectorAll('text')].map(t=>t.textContent).find(t=>/§ 21/.test(t))||''}});
 console.log(JSON.stringify(bk));
 ok(bk.b,'vorstehender Balkon (Loggia herausgezogen) eigene hellere Fläche');ok(bk.vor&&bk.vor.n==='Balkon'&&bk.vor.tief>1.5,'Grenzabstand misst am Balkon, über 1.50 m: zählt (§ 21 BauV)');
+const zw=await ev(()=>{const M=CAD.M;M.rooms=M.rooms.filter(r=>r.id!=='Rbk');const lv=M.levels.filter(l=>l.z>=1).sort((a,b)=>a.z-b.z)[0];const H=CAD.GEL.footHull(),xs=H.map(q=>q[0]),ys=H.map(q=>q[1]),x1=Math.max(...xs),y0=Math.min(...ys),Ly=Math.max(...ys)-y0,b=.3*Ly;
+ M.rooms.push({id:'Rb1',lv:lv.id,name:'Balkon',poly:[[x1-0.1,y0+.05*Ly],[x1+1,y0+.05*Ly],[x1+1,y0+.05*Ly+b],[x1-0.1,y0+.05*Ly+b]]},{id:'Rb2',lv:lv.id,name:'Balkon',poly:[[x1-0.1,y0+.6*Ly],[x1+1,y0+.6*Ly],[x1+1,y0+.6*Ly+b],[x1-0.1,y0+.6*Ly+b]]});CAD.commit();
+ const vs=CAD.GEL.gaHull().vs;return vs.map(v=>({ok:v.ok,g:v.grund||''}))});
+console.log(JSON.stringify(zw));
+ok(zw.length===2&&zw.every(v=>!v.ok&&/zusammen/.test(v.g)),'zwei Balkone je 30 % derselben Fassade: zusammen mehr als 1/3, zählen mit');
+const st=await ev(()=>{const M=CAD.M;M.rooms=M.rooms.filter(r=>r.id!=='Rb2');CAD.commit();const g=CAD.GEL.G(),H=CAD.GEL.footHull(),x1=Math.max(...H.map(q=>q[0]));let bi=0,bd=1e9;g.parz.forEach((a,i)=>{const b=g.parz[(i+1)%g.parz.length],mx=(a[0]+b[0])/2;if(Math.abs(mx-x1-15)<bd){bd=Math.abs(mx-x1-15);bi=i}});g.edges[bi]={t:'s'};CAD.commit();
+ const v=CAD.GEL.gaHull().vs[0],r=CAD.GEL.grenz().find(x=>x.i===bi);return{ok:v&&v.ok,vor:r&&r.vor}});
+console.log(JSON.stringify(st));
+ok(st.ok&&st.vor&&/Strassenabstand/.test(st.vor.grund),'Balkon 1.00 m: beim Grenzabstand frei, beim Strassenabstand zählt er (§ 21 Abs. 3)');
 await p.screenshot({path:'/tmp/scr/sit183.png'});
 ok(!errs.length,'keine Fehler '+errs.join('|'));if(fehler.length)console.log('FEHLER gesamt',fehler);console.log('errs',errs);await zu()})();
