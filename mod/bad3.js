@@ -54,6 +54,7 @@ function vorwandAn(w,p,d,sF){d=d||VWD;const s=sF||sideFor(w,p),F=face(w,s),A=app
   // Raumecke: nächste Querwand-Fläche auf der Raumseite der Apparate (Apparat darf leicht in die Wand ragen)
   const lo=cs.filter(t=>t<=a0+.15),hi=cs.filter(t=>t>=a1-.15);const c0=lo.length?Math.max(...lo):tlo,c1=hi.length?Math.min(...hi):thi;
   if(ta-c0<.35)ta=c0;if(c1-tb<.35)tb=c1}
+ {const da=C.M.walls.find(x=>x.vw&&x.vw.h===w.id&&x.vw.s===s&&[x.a,x.b].map(q=>dot(sub(q,F.P),F.u)).sort((a,b)=>a-b).every((t,i)=>i?t>ta+.02:t<tb-.02));if(da){C.select(da.id);C.say('Hier steht schon eine Vorwand.');return da}}// mod:vorwandstd nie zwei hintereinander
  if(tb-ta<.2){C.say('Hier hat es keinen Platz für eine Vorwand.');return null}
  const k=ensureT(d);
  // Achse in der Mitte der Vorwand; Richtung so, dass Schicht 0 (Gipsplatte) zum Raum schaut (+n der Wand = Raum)
@@ -62,7 +63,7 @@ function vorwandAn(w,p,d,sF){d=d||VWD;const s=sF||sideFor(w,p),F=face(w,s),A=app
  const v={id:C.nid('W'),lv:w.lv,a:a.map(r4),b:b.map(r4),type:k,vw:{h:w.id,s,d}};
  if(w.h)v.h=w.h;C.M.walls.push(v);
  // Apparate an die Vorwand: Rückseite an die Vorderkante
- let n=0;for(const ap of A){const sh=d-ap.hmin-Math.min(einWC(ap.s),d);ap.s.p=add(ap.s.p,mul(F.n,sh)).map(r4);ap.s.vw=v.id;ausrichten(ap.s,F);n++}
+ let n=0;for(const ap of A){const sh=d-ap.hmin-Math.min(einWC(ap.s),d);ap.s.p=add(ap.s.p,mul(F.n,sh)).map(r4);ap.s.vw=v.id;delete ap.s.ovw;ausrichten(ap.s,F);n++}
  C.commit();C.select(v.id);
  C.say('Vorwand '+Math.round(d*100)+' cm (Gipsständer) angestellt'+(n?', '+n+(n===1?' Apparat hängt':' Apparate hängen')+' daran':'')+'. Tiefe: Zahl an der Vorwand antippen und eintippen.');
  return v}
@@ -249,4 +250,4 @@ H.planDraw.push(lv=>{const r=C.bad3F2;if(!r||!r.f2||C.tool!=='zeichnen'||!inPlan
  const A=C.W2S(add(a,mul(u,-200))),B=C.W2S(add(a,mul(u,200))),q=C.W2S(r.p);
  return`<g class="hint" pointer-events="none" data-bad3f2="${par?'par':'perp'}"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#e8590c" stroke-width="1" stroke-dasharray="6 4"/><text x="${q[0]+12}" y="${q[1]-10}" font-size="13" font-weight="700" fill="#e8590c" font-family="${C.FONT}">${par?'∥':'⟂'}</text></g>`});
 H.toolOpt.push(t=>{if(t!=='zeichnen')C.bad3F2=null;return ''});
-C.bad3={querPunkte,querKette,querAlle,get PC(){return PC},raeume,vorwandAn,setTiefe,face,appsAt,notch,ausrichten,wandVon,VWD};
+C.bad3={querPunkte,querKette,querAlle,get PC(){return PC},raeume,vorwandAn,setTiefe,face,appsAt,notch,ausrichten,wandVon,VWD,ensureT,cuts,einWC/* mod:vorwandstd */};

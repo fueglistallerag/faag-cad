@@ -58,7 +58,7 @@ ok(await p.evaluate(()=>{const s=CAD.M.symb.find(x=>x.s==='lavabo');return s.ab&
 await p.keyboard.press('Escape');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-sym="lavabo"] path')].some(x=>x.getAttribute('stroke')==='#c9a000'&&x.getAttribute('stroke-dasharray'))),'Abbruch gelb gestrichelt');
 // Ziehen: WC entlang der Wand, bleibt an der Wand
-{const a=await S([5.6,6.1]),b=await S([5.3,6.8]);await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move(b[0],b[1],{steps:8});await p.mouse.up();await p.waitForTimeout(150)}
+{const a=await S([5.42,6.1]),b=await S([5.12,6.8])/* neben der Masszahl der Kette (Vorwand, mod:vorwandstd) */;await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move(b[0],b[1],{steps:8});await p.mouse.up();await p.waitForTimeout(150)}
 w=(await sym('wc'))[0];ok(near(w.p[0],5.9275-.345)&&w.p[1]>6.5&&w.rot===270,'WC ziehen bleibt an der Wand '+JSON.stringify(w));
 // Linie zeichnen fängt die Ecke eines Symbols
 await p.keyboard.press('Escape');await p.keyboard.press('l');await p.waitForTimeout(100);

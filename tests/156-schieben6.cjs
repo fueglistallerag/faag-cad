@@ -119,6 +119,7 @@ const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);p
   await p.keyboard.press('Escape');await W(150);return ev(()=>{const a=CAD.M.symb;return a[a.length-1]})};
  const lav=await setze('lavabo',5.65,6.4);
  ok(lav&&lav.s==='lavabo','Lavabo gesetzt');
+ await ev(id=>{CAD.vorwandstd.weglassen(CAD.findAny(id));CAD.commit()},lav.id);await W(200);// ohne Vorwand (steht seit 24.12.2026 von selbst dahinter, Test 230)
  await ev(()=>{CAD.setTool('sel');CAD.select(null)});await W(200);
  r=await ev(id=>CAD.findAny(id).wb,lav.id);ok(r&&r.w==='W8','Lavabo an Wand W8 gebunden '+JSON.stringify(r));
  const lp0=await ev(id=>CAD.findAny(id).p.slice(),lav.id);

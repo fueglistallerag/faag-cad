@@ -256,7 +256,7 @@ function clickZ(q,e){const t=st.zt,p=st.pts;
   const el=mk(t==='text'?{t,pts,txt:'Text',h:2.5,sw:.18}:{t,pts,la:st.la,sw:st.sw});
   if(t==='text'){C.setTool('sel');C.select(el.id);setTimeout(()=>{const i=$('#props [data-zk="txt"]');if(i){i.focus();i.select()}},30)}}
  zHint();C.renderPlan()}
-function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'. Anklicken: Pfeil dreht, ziehen verschiebt.')}
+function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);let zus='';for(const f of C.HOOKS.symGesetzt||[])zus+=f(e)||'';/* mod:vorwandstd */C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'.'+zus+' Anklicken: Pfeil dreht, ziehen verschiebt.')}
 
 C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
  const g=e.target.closest&&e.target.closest('[data-zg]');

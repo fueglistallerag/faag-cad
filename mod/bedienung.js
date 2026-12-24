@@ -118,13 +118,14 @@ function copyLevel(src,nl,ganz){const M=C.M,map=new Map();let cnt=0;
  const AU=ganz?null:new Set(C.aussenWaende?C.aussenWaende(src.id):M.walls.filter(w=>w.lv===src.id&&String(w.type).startsWith('AW')));/* Aussenwände aus der Lage am Umriss (mod/symbole3), nicht nach Typ */
  for(const w of M.walls.filter(w=>w.lv===src.id&&(ganz||AU.has(w)))){const c=ganz?cl(w):{a:[...w.a],b:[...w.b],type:w.type};c.id=C.nid('W');c.lv=nl.id;map.set(w.id,c.id);M.walls.push(c);cnt++}
  if(!ganz)return cnt;
+ for(const id of map.values()){const w=M.walls.find(x=>x.id===id);if(w&&w.vw&&map.has(w.vw.h))w.vw.h=map.get(w.vw.h)}// mod:vorwandstd Vorwand an der kopierten Wand
  for(const o of M.open.filter(o=>map.has(o.wall))){const c=cl(o);c.id=C.nid(o.kind==='fenster'?'F':o.kind==='tuer'?'T':(o.id.match(/^[A-Z]+/)||['F'])[0]);c.wall=map.get(o.wall);M.open.push(c);cnt++}
  const P={rooms:'R',stairs:'S',texts:'TX',dims:'D'};
  for(const k of Object.keys(P))for(const e of (M[k]||[]).filter(e=>e.lv===src.id)){const c=cl(e);c.id=C.nid(P[k]);c.lv=nl.id;M[k].push(c);cnt++}
  if(M.kamine)for(const e of M.kamine.filter(e=>e.lv===src.id)){const c=cl(e);c.id=xidNew(M.kamine,'K');c.lv=nl.id;M.kamine.push(c);cnt++}
  // Erweiterungen (2D, Symbole, Stützen …), soweit sie zum Geschoss gehören
  for(const x of C.XK){if(['walls','rooms','open','dims','texts','stairs'].includes(x.k))continue;const arr=M[x.k];if(!Array.isArray(arr))continue;
-  for(const e of arr.filter(e=>e&&e.lv===src.id)){const c=cl(e);c.id=xidNew(arr.concat(M.store&&M.store[x.k]||[]),x.pre);c.lv=nl.id;if(c.wall&&map.has(c.wall))c.wall=map.get(c.wall);arr.push(c);cnt++}}
+  for(const e of arr.filter(e=>e&&e.lv===src.id)){const c=cl(e);c.id=xidNew(arr.concat(M.store&&M.store[x.k]||[]),x.pre);c.lv=nl.id;if(c.wall&&map.has(c.wall))c.wall=map.get(c.wall);if(c.vw&&map.has(c.vw))c.vw=map.get(c.vw);if(c.wb&&map.has(c.wb.w))c.wb.w=map.get(c.wb.w);/* mod:vorwandstd Apparat hängt an der Vorwand des neuen Geschosses */arr.push(c);cnt++}}
  return cnt}
 function geschossNeu(n,ganz,srcId){const M=C.M;n=Math.max(1,Math.min(30,Math.round(n||1)));const src=C.lvOf(srcId||M.cur)||M.levels[M.levels.length-1];const made=[];
  for(let i=0;i<n;i++){const nl=newLevel(src);copyLevel(src,nl,ganz);made.push(nl)}

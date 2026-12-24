@@ -34,6 +34,7 @@ r=await raumBei(15.2,1.2);ok(r.name==='DU/WC','Wanne gelöscht → wieder «DU/W
 
 // 2. WC in die Wand schieben: gegen die Wand ziehen
 await p.keyboard.press('Escape');await p.waehlen().catch(()=>{});await W(100);
+await ev(id=>{CAD.vorwandstd.weglassen(CAD.findAny(id));CAD.commit()},wc.id);await W(200);// ohne Vorwand (steht seit 24.12.2026 von selbst dahinter, Test 230)
 const g=await ev(id=>{const e=CAD.findAny(id),Z=CAD.SYMB,[w,d]=Z.symSize(e),X=Z.symXf(e),B=X([w/2,0]),F=X([w/2,d]),l=Math.hypot(F[0]-B[0],F[1]-B[1]);return{c:X([w/2,d*.75]),u:[(B[0]-F[0])/l,(B[1]-F[1])/l],p:e.p,t:CAD.raumname.einTiefe(e)}},wc.id);
 ok(g.t===0,'WC zuerst an der Wandkante (nicht in der Wand)');
 {const a=await S(...g.c),b=await S(g.c[0]+g.u[0]*.2,g.c[1]+g.u[1]*.2);await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(a[0]+(b[0]-a[0])*.5,a[1]+(b[1]-a[1])*.5,{steps:4});await p.mouse.move(...b,{steps:4});await W(150);await p.mouse.up();await W(300)}
