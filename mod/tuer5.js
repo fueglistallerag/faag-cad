@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // mod:tuer5 – Türaufschlag und Attikabrüstung (Christian 21.12.2026)
 // A «Türe habe ich keine Griff gesehen und der eine Bogen geht bis zur Wand, dort müssten 5cm Luft noch sein …
 //   der Türflügel gezeichnet ist immer noch 90° offen und läuft in die Wand»
@@ -104,7 +105,7 @@ H.refresh.push(()=>{const g=document.querySelectorAll('#svg [data-k3ang], #svg [
  Schichten der Aussenwände (genau, mit Eckanschlüssen, ohne Fensterlücken) minus Grundriss des Geschosses darüber.
  So schliesst sie immer an die Fassade an, ist rundum geschlossen und hat keine Zacke. Kern = Ortbeton (grün Kreuz),
  Dämmung farbig, Blechabdeckung beidseitig 2 cm. Fehlt polygon-clipping (offline), bleibt die bisherige Darstellung. */
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);
+let PC=null;(async()=>{try{const m={exports:await pcLaden()};
  PC=m.exports&&m.exports.difference?m.exports:null;if(PC&&C.M&&C.viewMode==='plan')C.renderPlan()}catch(e){PC=null}})();
 const BLECH=.02;
 function layerPolys(w){const I=C.infC.get(w.id)||C.info(w),E=C.J&&C.J.get(w.id),n=I.ly.length,out=[];

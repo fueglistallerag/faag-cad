@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // Gebäudehülle: Terrasse / Flachdach über vorspringenden Geschossen, Fallrohre an der Fassade (Bauteile),
 // Bodenplatte und Decken unter dem ganzen Umriss (kein Rasen im Haus), Dachuntersicht und Stirnbrett in 3D.
 // Daten: C.M.terrasse (GT…, je Geschoss mit Terrasse: Belag, Rand, Aufbau) und C.M.fallrohr (GR…, Lage an der Fassade).
@@ -241,7 +242,7 @@ function cyl(arr,ids,id,a,b,r,seg=12){const V=(p)=>C.T3(p[0],p[1],p[2]),A=V(a),B
  for(let i=0;i<seg;i++){const j=(i+1)%seg;tri(ra[i],ra[j],rb[j]);tri(ra[i],rb[j],rb[i]);tri(A,ra[j],ra[i]);tri(B,rb[i],rb[j])}}
 const box=(arr,ids,id,r,z0,z1)=>C.prism(arr,ids,id,rectPts(r),z0,z1);
 // polygon-clipping (lokal, wie mod/raum5.js): genaue Flächen statt Zellraster für Bodenplatte und Decken
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;if(PC&&C.M){const A=C.huelle&&C.huelle.ana();if(A)for(const t of A.terr){delete t._gp;delete t._ex}if(C.viewMode==='d3'){if(C.buildView)C.buildView()}else if(A&&A.terr.length&&C.renderPlan)C.renderPlan()}/* mod:tempo vor dem Laden gerechnete Ränder verwerfen */}catch(e){PC=null}})();
+let PC=null;(async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exports.union?m.exports:null;if(PC&&C.M){const A=C.huelle&&C.huelle.ana();if(A)for(const t of A.terr){delete t._gp;delete t._ex}if(C.viewMode==='d3'){if(C.buildView)C.buildView()}else if(A&&A.terr.length&&C.renderPlan)C.renderPlan()}/* mod:tempo vor dem Laden gerechnete Ränder verwerfen */}catch(e){PC=null}})();
 let RN=0;// Raster der Eingabe (1/m), 0 = ungerundet
 const ringOf=P=>{const q=RN?P.map(p=>[Math.round(p[0]*RN)/RN,Math.round(p[1]*RN)/RN]):P.map(p=>[p[0],p[1]]);return[q.concat([q[0]])]};
 // mod:tempo polygon-clipping bricht an gedrehten Häusern an fast deckungsgleichen Kanten ab («Unable to complete output ring»). Dann dieselbe Rechnung auf 0.001 … 0.1 mm gerundet, statt auf das gezackte Zellraster zurückzufallen.

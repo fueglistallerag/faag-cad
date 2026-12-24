@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // mod:autos – aktuelle Automodelle als Muster (Christian 22.12.2026: «lieber ein paar aktuelle Modelle … Draufsicht oder auch in der
 // Seitenansicht»). Kein neues Werkzeug: Symbol › Fahrzeuge. Ein Modell = Masse + wenige Profilpunkte; daraus entstehen Draufsicht
 // (Grundriss, Situation), Ansicht aus jeder Richtung (Fassade, Schnitt) und der Körper im 3D. Alles aus derselben Form, darum passt es zusammen.
@@ -106,7 +107,7 @@ function draw(k,grob){const F=form(k),{m,hb,hw,hx}=F,o=[],X=p=>[hb+p[0],p[1]];
 // Ohne Geländedaten gilt die Terrainannahme des Programms (−0.22, wie die Grundlinie in Schnitt und Fassade).
 function terr(p){const G=C.GEL;if(!G)return null;const t=G.G().tp||{},k=['neu','gew','urs'].find(k=>(t[k]||[]).length);if(!k)return -.22;const h=G.hAt(k,p);return h==null||!isFinite(h)?null:h-G.G().ref}
 function drinnen(e,q){for(const r of C.M.rooms||[])if(r.lv===e.lv&&r.poly&&r.poly.length>2&&C.inPoly(q,r.poly))return true;return false}
-function aufGebaeude(q){try{const U=C.GEL&&C.GEL.umriss&&C.GEL.umriss();return !!(U&&U.length&&C.GEL.inUmriss(q,U))}catch(x){return false}}
+function aufGebaeude(q){try{return !!(C.GEL&&C.GEL.imHaus&&C.GEL.imHaus(q))}catch(x){return false}}/* 24.12.2026: Garage ohne Raum ist ein Loch im Umriss, zählt aber zum Haus */
 function stand(e){const F=form(e.s),lv=C.M.levels.find(l=>l.id===e.lv),z0=lv?lv.z:0,X=Z.symXf(e),m=X([F.hb,F.L/2]),fest=()=>z0;
  if(!lv||drinnen(e,m)||aufGebaeude(m))return fest;const a=terr(X([F.hb,F.rad[0]])),b=terr(X([F.hb,F.rad[1]]));
  if(a==null||b==null||Math.abs((a+b)/2-z0)>1.5)return fest;return y=>a+(b-a)*(y-F.rad[0])/(F.rad[1]-F.rad[0])}
@@ -114,7 +115,7 @@ const autos=()=>(C.M.symb||[]).filter(e=>e&&e.p&&MOD[e.s]&&!e.weg);
 
 /* ================= Ansicht und Schnitt ================= */
 let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href;
-(async()=>{try{const t=await(await fetch(PCU)).text(),m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;if(PC&&autos().length&&/^(ansicht|schnitt)$/.test(C.viewMode))C.renderPlan()}catch(e){PC=null}})();
+(async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exports.union?m.exports:null;if(PC&&autos().length&&/^(ansicht|schnitt)$/.test(C.viewMode))C.renderPlan()}catch(e){PC=null}})();
 const r4=v=>Math.round(v*1e4)/1e4;
 function umriss(F,P){const huelle=q=>C.hull2(q),R=F.Y.map(y=>{const r=F.ring(y);return r.map(([x,z])=>P(x,y,z)).concat(r.map(([x,z])=>P(-x,y,z)))}),T=[];
  for(let i=0;i<R.length-1;i++)T.push(huelle(R[i].concat(R[i+1])));

@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // mod:decken – Geschossdecken wie im Ingenieurplan (Christian 21.12.2026: «In den Grundrissen lässt sich die Darstellung der
 // Deckenstärke anzeigen und auch eintragen. Die Deckenfelder können angepasst werden, wie in einem Ingenieurplan. Dafür gibt es in
 // der Leiste unten einen neuen Button.» – Geschossdecken «automatisch generiert. Wir müssen sie aber bearbeiten»: Begrenzung wie
@@ -25,7 +26,7 @@ const autoId=lv=>'DFA_'+lv;
 const isDF=id=>typeof id==='string'&&(/^DF\d+$/.test(id)||id.startsWith('DFA_'));
 
 /* ---------- polygon-clipping zur Laufzeit (wie mod/bad3.js), sonst Rechteck um die Wände ---------- */
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null;AUTOC.k='';C.M&&ON&&C.renderPlan()}catch(e){PC=null}})();
+let PC=null;(async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exports.union?m.exports:null;AUTOC.k='';C.M&&ON&&C.renderPlan()}catch(e){PC=null}})();
 
 /* ---------- automatisches Feld: Räume + Wände ohne Dämmung ---------- */
 function autoPoly(lv){const M=C.M,key=lv+'|'+C.VER+'|'+!!PC;if(AUTOC.k===key)return AUTOC.v;C.joints&&C.joints();const parts=[];
