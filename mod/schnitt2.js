@@ -159,6 +159,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')absZu()});
 H.elevPost.push(D=>{const E=D&&D.E;if(!E)return;
  if(E.cut){try{deckeDoppelt(D)}catch(err){console.warn('schnitt2 decke',err)}}
  try{verdeckung(D)}catch(err){console.warn('schnitt2 verdeckung',err)}
+ // Rechteckige Polygone (Sturz, abgesenkte Decke) als Rechteck: sonst bekommen sie einen eigenen Rand und zwischen Sturz und Decke aus
+ // demselben Beton steht eine Linie (Hinweis Grundlagen-Thread 25.12.2026, Ausdruck 911)
+ for(const c of D.cuts){if(!c.poly||c.poly.length!==4||c.rg)continue;const P=c.poly,ach=P.every((q,i)=>{const r=P[(i+1)%4];return Math.abs(q[0]-r[0])<1e-6||Math.abs(q[1]-r[1])<1e-6});if(!ach)continue;
+  const us=P.map(q=>q[0]),zs=P.map(q=>q[1]);c.u0=Math.min(...us);c.u1=Math.max(...us);c.z0=Math.min(...zs);c.z1=Math.max(...zs);if(c.u1-c.u0<1e-4||c.z1-c.z0<1e-4)continue;delete c.poly}
  for(const c of D.cuts)if(!c.poly&&!c.thin&&!['frame','glas','luft','holz'].includes(c.mat))c.us=1});
 
 // 6. doppelte Decke
