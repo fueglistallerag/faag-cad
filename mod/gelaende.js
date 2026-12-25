@@ -450,7 +450,7 @@ function fangGeb(d,D,e){D.fang=null;if(e&&e.shiftKey)return d;const P=D.P0,Hh=D.
   for(const h of Hh){const q=add(h,d);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],v=sub(b,a),L=len(v);if(L<.5)continue;const u=[v[0]/L,v[1]/L],n=ccw?[-u[1],u[0]]:[u[1],-u[0]];
    for(const [off,t] of [[0,'Grenzlinie'],...(D.ga>0?[[D.ga,'Grenzabstand '+D.ga.toFixed(2)+' m']]:[])]){const a2=add(a,mul(n,off)),w=sub(q,a2),s0=w[0]*u[0]+w[1]*u[1];if(s0<-tol||s0>L+tol)continue;const dn=w[0]*n[0]+w[1]*n[1];nimm(off?2:1,mul(n,-dn),t)}}}}
  if(!best)return d;D.fang=best.t;return add(d,best.v)}
-function sitMove(e,p){const g=G();if(PAN){const dx=-(e.clientX-PAN.x)/C.pv.s,dy=(e.clientY-PAN.y)/C.pv.s,q=C.SROT?RT([dx,dy],-C.SROT):[dx,dy];/* mod:projektnord Situation nach Norden gedreht */C.pv.cx=PAN.cx+q[0];C.pv.cy=PAN.cy+q[1];C.renderPlan();return true}
+function sitMove(e,p){const g=G();if(PAN){const dx=-(e.clientX-PAN.x)/C.pv.s,dy=(e.clientY-PAN.y)/C.pv.s,q=C.SROT?RT([dx,dy],-C.SROT):[dx,dy];/* mod:projektnord Situation nach Norden gedreht */C.pv.cx=PAN.cx+q[0];C.pv.cy=PAN.cy+q[1];C.sichtNeu();return true}
  if(DRAG){const s=C.gs(),sn=q=>[Math.round(q[0]/s)*s,Math.round(q[1]/s)*s];if(DRAG.k==='v')g.parz[DRAG.i]=snapS(p);if(DRAG.k==='tp'){const q=g.tp[DRAG.t][DRAG.i],r=sn(p);q[0]=r[0];q[1]=r[1]}if(DRAG.k==='sk')g.sk[DRAG.i].p=sn(p);
   if(DRAG.k==='geb'){const d=fangGeb(sn(sub(p,DRAG.p0)),DRAG,e),dd=sub(d,DRAG.last);if(len(dd)>0){siteMove(mul(dd,-1));DRAG.last=d;C.say('Grenzabstände: '+grenz().map(r=>'G'+(r.gi+1)+' '+C.fm(r.d)+(r.ok?'':' (min '+C.fm(r.req)+')')).join(' · '))}}DRAG.moved=true;C.renderPlan();return true}
  if(DR.length){HOV=snapS(p);C.renderPlan()}return true}

@@ -91,6 +91,8 @@ Export-Menü: Knopf in `#expm` einfügen.
 - Setzen und Anwählen in einem Zug: `C.commitSel(id)` statt `C.commit();C.select(id)` (sonst wird zweimal gezeichnet).
 - Teures zwischenspeichern mit `C.tempo.geoKey()` (Geschosse, Wände, Räume samt Namen; ohne Öffnungen und Möbel). Türen und Fenster ändern den Umriss nie: `C.wallPieces(w,cb,{ganz:true})`.
 - `C.gelP(t)`/`C.huelle.terrEx(t)`: Ringe aussen im Gegenuhrzeigersinn, Löcher im Uhrzeigersinn. Beim Zeichnen immer `fill-rule="evenodd"`, sonst deckt eine Terrasse rundum die Attika zu.
+- Maus (Christian 25.12.2026 «die Maus stottert», «langsamer, als ich fahre»): Umfahren zeichnet nichts neu. Wer beim Bewegen etwas zeigen will, ruft im eigenen `HOOKS.move` selbst `C.renderPlan()`. Zoomen/Verschieben über `C.sichtNeu()` (Bild wandert per viewBox mit, sauber gezeichnet nach 90 ms Ruhe). Beim Zeichnen ersetzt `renderPlan()` nur die geänderten Stücke aus `HOOKS.planDraw` (Kommentare `<!--h12-->` im SVG); `HOOKS.planPost` läuft dann nicht. Vorschauen gehören darum nach `planDraw`, nie nach `planPost`.
+- Der Zeiger im Plan ist ein echter Mauszeiger (CSS `cursor:url`), nie ausblenden und selber zeichnen: Selbst gezeichnetes läuft der Hand nach. Test 275.
 - Test 197 zählt die Arbeit je Handgriff. Zeiten messen: `node tests/tempo-messen.cjs [Drosselung] [nur=Tür|Fenster]` am Testprojekt `tests/tempo-modell.cjs`.
 
 ## Regeln
