@@ -485,7 +485,11 @@ function bePruef(){const s=S(),b=s.be,Z=zone(),A=azCalc(),T=atCalc(),G=GEL(),g=g
  return items}
 C.HOOKS.checks.push(()=>{const out=[];try{for(const x of bePruef()){if(x.st===true)continue;if(x.grp==='Pläne')out.push(['w','Fehlt für die Baueingabe: '+x.t+'.',null,x.q]);else if(x.auto&&x.st===false)out.push(['f','Baueingabe: '+x.t+' nicht erfüllt.',null,x.q]);else if(x.auto)out.push(['i','Baueingabe: '+x.t+(/Parzelle fehlt/.test(x.t)?' – Parzelle im Situationsplan zeichnen.':' – im Modell noch nichts gefunden; zeichnen oder rechts unter «Nachweise» eintippen.'),null,x.q])/* mod:velo3 */}}catch(e){}return out});
 C.HOOKS.checks.push(()=>{const out=[];try{const A=azCalc(),T=atCalc(),Hc=hangCalc();
- if(A.zul!=null)out.push([A.sum>A.zul+1e-6?'f':'i',`Nachweis AZ: ${m2(A.sum)} von ${m2(A.zul)}${A.bon?' (inkl. Bonus '+Math.round(A.bon*100)+' %)':''}.`,null,'BauV AG §§ 32, 33, 35']);
+ // einzige AZ-Meldung der Prüfung (25.12.2026: mod/pruefung rechnete daneben ohne Abzüge und meldete eine Überschreitung)
+ const azq=(A.Z.x&&A.Z.x.q?A.Z.x.q+'; ':'')+'BauV AG §§ 32, 33, 35',rz=A.rows.filter(r=>r.zaehlt).map(r=>r.l.name+' '+f2(r.g.agf)).join(', ');
+ if(A.az==null)out.push(['i',`Nachweis AZ: keine Ausnützungsziffer für diese Zone (anrechenbar ${m2(A.sum)}).`,null,azq]);
+ else if(!A.pa)out.push(['i',`Nachweis AZ nicht geprüft: Parzellenfläche fehlt (anrechenbar ${m2(A.sum)}, AZ ${A.az}).`,null,azq]);
+ else out.push([A.sum>A.zul+1e-6?'f':'i',`Nachweis AZ: ${m2(A.sum)} von ${m2(A.zul)}${A.sum>A.zul+1e-6?' – überschritten':''} (AZ ${A.ist.toFixed(3)} bei ${m2(A.pa.A)}, zulässig ${A.az}${A.bon?' + Bonus '+Math.round(A.bon*100)+' %':''}; ${rz}).`,null,azq]);
  if(A.zmin!=null&&A.sum<A.zmin-1e-6)out.push(['f',`Mindestausnützung nicht erreicht: ${m2(A.sum)} < ${m2(A.zmin)} (AZ min. ${A.azMin}).`,null,A.Z.x.q||'BNO']);
  if(T){if(!T.ok)out.push(['f',`Attika ${m2(T.at.GF)} über 60 % des Vollgeschosses (${m2(T.max)}).`,null,'BauV AG § 25']);if(!T.rvOk)out.push(['w',`Attika nur ${f2(T.rv)} m zurückversetzt, verlangt auf einer Seite die Attikahöhe ${f2(T.h)} m.`,null,'BauV AG § 25 Abs. 1bis'])}
  if(Hc.mittel!=null&&Hc.R&&Hc.red)out.push(['i',`Hangneigung ${pct(Hc.mittel)}: zulässige Gesamthöhe ${f2(Hc.red)} m tiefer.`,null,Hc.Z.g.gemeinde+' '+Hc.Z.x.hangQ]);
