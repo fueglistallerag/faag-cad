@@ -1499,7 +1499,7 @@ function elevData(){joints();const E=ELX||elevSetup();if(!ELX&&E.teile&&HOOKS.el
      items.push({t:'f',d:Math.min(...box),u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt});
      items.push({t:o.kind==='fenster'?'w':'d',d:Math.min(...box)-0.002,u0:Math.min(...us)+lap,u1:Math.max(...us)-lap,z0:zb,z1:zt-lap,o,aus,bank:aus&&o.kind==='fenster'&&o.sill>0.05,lap})}}for(let k=nW;k<items.length;k++)items[k].wid=w.id/* mod:fassade4 Herkunft für die Verdeckung */}
   // Decke und Boden
-  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);const nd=CAD.wandDecke&&!CAD.wandDecke(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core)){if(nd)p.nd=1;/* mod:wandhoehe keine Decke darüber */fp.push(p)}})});
+  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);const nd=CAD.wandDecke&&!CAD.wandDecke(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core))for(const q of STX.unterLauf?STX.unterLauf(w,p):[p]/* mod:treppebau im Treppenloch keine Decke */){if(nd)q.nd=1;/* mod:wandhoehe keine Decke darüber */fp.push(q)}})});
   M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=hasD(w)?I.core+1:I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id));// mod:treppedach mod:bauteile
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=CAD.huelle&&CAD.huelle.gedeckt?CAD.huelle.gedeckt(r):[r.poly];/* mod:balkon Loggia: Decke nur über dem gedeckten Teil */for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
@@ -1701,7 +1701,7 @@ function bau3(){
     if(noIso&&hasD&&k>m.I.core)return;
     if(m.lb){const b=B(isS?'sel':m.l[0]),zl=z0+(m.lb[2].sill||0);prism(b.a,b.ids,w.id,p,zl,zl+m.lb[2].h);return}// mod:leibung
     const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&hasB()&&(w.ph||'n')==='n')?'neu':m.l[0]/* mod:phasen2 */,b=B(key);
-    const ext=k>m.I.core;const q0=ext&&i===0?z0-slabT:z0,q1=WN||(ext?lv.z+lv.h:top);if(NIV)CAD.nische.prismen(w,p,k,q0,q1,z0,(q,a,c)=>prism(b.a,b.ids,w.id,q,a,c));else prism(b.a,b.ids,w.id,p,q0,q1);// mod:nische Rücksprung
+    const ext=k>m.I.core;const q0=ext&&i===0?z0-slabT:z0,q1=WN||(ext?lv.z+lv.h:top);if(NIV)CAD.nische.prismen(w,p,k,q0,q1,z0,(q,a,c)=>prism(b.a,b.ids,w.id,q,a,c));else if(!(STX.wand3&&STX.wand3(b,w,p,q0,q1,z0))/* mod:treppebau unter dem Lauf */)prism(b.a,b.ids,w.id,p,q0,q1);// mod:nische Rücksprung
    },{lap:true});
    // Brüstung und Sturz
    const I=infC.get(w.id);
@@ -1709,7 +1709,7 @@ function bau3(){
     I.ly.forEach((l,k)=>{if(noIso&&hasD&&k>I.core)return;const p=[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])],b=B(isS?'sel':l[0]);
      const ext=k>I.core,zt0=WN||(ext?lv.z+lv.h:top);
      if(o.sill>0.01)prism(b.a,b.ids,w.id,p,ext&&i===0?z0-slabT:z0,z0+o.sill);
-     if(z0+o.sill+o.h<zt0-0.01)prism(b.a,b.ids,w.id,p,z0+o.sill+o.h,zt0)});
+     if(z0+o.sill+o.h<zt0-0.01&&!(STX.wand3&&STX.wand3(b,w,p,z0+o.sill+o.h,zt0,z0)))prism(b.a,b.ids,w.id,p,z0+o.sill+o.h,zt0)});
     {const L=noIso?null:leibO(o);if(L){const b=B(isS?'sel':'daemm'),zt=z0+(o.sill||0)+o.h;prism(b.a,b.ids,w.id,[pt(I,lo,L.d0),pt(I,hi,L.d0),pt(I,hi,L.dn),pt(I,lo,L.dn)],zt-L.b,zt)}}// mod:leibung am Sturz
     // Fenster / Tür
     const n=I.ly.length,isO=sel===o.id||hl.has(o.id);
@@ -1727,7 +1727,7 @@ function bau3(){
    }
   }
   // Decke / Boden = Fussabdruck aus Räumen und Wänden
-  const fp=[];M.walls.filter(w=>w.lv===lv.id&&(!CAD.wandDecke||CAD.wandDecke(w)||i===0)).forEach(w=>wallPieces(w,(k,p,m)=>{if(k<=m.I.core)fp.push(p)}));
+  const fp=[];M.walls.filter(w=>w.lv===lv.id&&(!CAD.wandDecke||CAD.wandDecke(w)||i===0)).forEach(w=>wallPieces(w,(k,p,m)=>{if(k<=m.I.core)fp.push(...(STX.unterLauf?STX.unterLauf(w,p):[p]))/* mod:treppebau */}));
   const opsHere=M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id});
   opsHere.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[I.core+1]),pt(I,o.t-o.w/2,I.d[I.core+1])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id),STX.keile?STX.keile(lv.id):[]/* mod:treppebau schräge Unterkante */);// mod:treppedach mod:bauteile

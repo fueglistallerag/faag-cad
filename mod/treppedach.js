@@ -140,6 +140,7 @@ STX.elev=(st,{E,U,Dp,ivCut,items,cuts,z0,slabT})=>{const G=shape(st),r=G.r,cutT=
 
 /* ================= 3D-Hilfen ================= */
 // konvexes oder einfaches Polygon als Prisma mit eigener Höhe je Ecke oben
+STX.prismV=(...a)=>prismV(...a);// mod:treppebau
 function prismV(arr,ids,id,pts,zb,ztOf){let P=pts.slice();if(C.polyArea(P)<0)P.reverse();const n=P.length,T3=C.T3,top=P.map(p=>T3(p[0],p[1],ztOf(p))),bot=P.map(p=>T3(p[0],p[1],zb));
  const tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};const idx=C.THREE.ShapeUtils.triangulateShape(P.map(p=>new C.THREE.Vector2(p[0],p[1])),[]);
  for(const [a,b,c] of idx){tri(top[a],top[b],top[c]);tri(bot[a],bot[c],bot[b])}for(let i=0;i<n;i++){const j=(i+1)%n;tri(bot[i],bot[j],top[j]);tri(bot[i],top[j],top[i])}}
