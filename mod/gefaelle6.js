@@ -198,7 +198,7 @@ const AUF_FIX={platten:.08,kies:.07,gruen:.11};
 /* ---------- Befehl ---------- */
 H.commands.push(s=>{if(!/^gef(ä|ae)lle$/.test(s))return;const A=ana();if(!A||!A.terr.length)return'Keine Terrasse/Flachdach mit Gefälle.';
  return A.terr.map(t=>{const F=felder(t);return`${t.hi.name}: `+F.map(f=>`Feld ${f.i+1} ${fmG(f.g)} % (${C.kote(zAt(t,f.a,F))} → ${C.kote(zAt(t,f.b,F))})`).join(', ')}).join(' · ')});
-C.gef6={felder,z:zAt,feld:feldAt,schnitt,deck3,eintippen,linien,zMax,zMin};
+C.gef6={felder,z:zAt,feld:feldAt,schnitt,deck3,eintippen,linien,zMax,zMin,plan:g6Plan/* mod:dachaufsicht */};
 
 /* ================================================================ 2. Fahrzeuge und Parkfelder ================================================================ */
 // Fahrzeuge: reine Darstellung (Bauherrschaft sieht, dass es passt), frei setzen, drehen (Pfeil), Rechtsklick › An Wand ausrichten.
