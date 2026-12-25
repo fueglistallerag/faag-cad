@@ -192,5 +192,7 @@ import './verlege.js';// mod:verlege Verlegerichtung Parkett nach der Treppe, Sy
 import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
 import './lesbar.js';// mod:lesbar weit herausgezoomt verschwinden Texte und Masse von selbst (Christian 25.12.2026)
 import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Formen, Farbe von Platte und Bezug wählbar (Christian 25.12.2026)
+import './fein.js';// mod:fein Visualisierung im Stillstand fast wie ein Foto: Tageslicht, weiche Schatten, feine Materialien (Christian 25.12.2026)
+import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön gerechnet (Christian 25.12.2026)
 import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
