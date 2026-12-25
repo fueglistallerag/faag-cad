@@ -63,7 +63,7 @@ function door(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,pc=C.phCo
  s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);
  // Mass als Bruch Breite/Höhe in der Öffnung, Aufschlagseite
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+g*C.pm(5.4))),ang=angOf(I);
-  s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${C.werk50.tuerText(x,fs,BR)}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
+  s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${C.werk50.tuerText(x,fs,BR)}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.tuerLD(x)}${C.fmD(C.tuerMass(x,'w'))}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(C.tuerMass(x,'h'))}</text>${C.tuerZeile(x,fs)/* mod:leibung */}</g>`}
  return`<g data-id="${x.id}">${s}</g>`}
 
 function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,pc=C.phCol(x),col=isS?'#0a84ff':(pc&&pc!==C.phCol(w))?pc:'#111';

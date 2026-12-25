@@ -28,7 +28,7 @@ function putzGrund(lv,L,HB){const T=[],G=[];
 function putzSchnitt(DA,lv,z0,px,B,r,Hh,HB,sockel,A=0,zu=0){let o='';const F=[];
  for(const [x0,s] of [[A,-1],[B,1]]){if(x0===null)continue;const S=z().stapel(lv,px(x0-s*.01),mul(r,s));S.forEach(([a,b,w],i)=>{const I=winfo(w),P=putz(w),vor=dot(I.n,mul(r,s))>0,aussen=I.ly.slice(I.core+1).some(l=>l[0]==='daemm');
    if(!i)F.push({x:x0,n:-s,s:P[vor?0:1],innen:1});if(i===S.length-1)F.push({x:x0+s*(b-.01),n:s,s:P[vor?1:0],innen:0,ganz:aussen})})}
- for(const f of F){if(!f.s&&!f.innen)continue;const T=[];for(const c of DA.cuts){if(c.poly||c.thin||/^(frame|glas)$/.test(c.mat))continue;if(Math.min(Math.abs(c.u0-f.x),Math.abs(c.u1-f.x))<.004&&(f.n>0?c.u1<f.x+.004:c.u0>f.x-.004))T.push([c.z0-z0,c.z1-z0])}
+ for(const f of F){if(!f.s&&!f.innen)continue;const T=[];for(const c of DA.cuts){if(c.poly||c.thin||c.kpa||/^(frame|glas)$/.test(c.mat))continue;if(Math.min(Math.abs(c.u0-f.x),Math.abs(c.u1-f.x))<.004&&(f.n>0?c.u1<f.x+.004:c.u0>f.x-.004))T.push([c.z0-z0,c.z1-z0])}
   T.sort((a,b)=>a[0]-b[0]);const V=[];for(const [a,b] of T){const l=V[V.length-1];if(l&&a<l[1]+.003)l[1]=Math.max(l[1],b);else V.push([a,b])}
   for(let [a,b] of V){if(!f.ganz){a=Math.max(a,zu);b=Math.min(b,Hh)}if(b-a<.02)continue;const x=f.x+f.n*f.s,q=f.s&&z().strecke([x,a],[x,b],HB);if(q)o+=z().li(q,.13)+[a,b].filter(v=>!f.ganz&&v>zu+.002&&v<Hh-.002).map(v=>z().li([[f.x,v],[x,v]],.13)).join('');
    if(f.innen&&a<zu+.005&&sockel(f.n>0?0:1))o+=z().po(z().re(x,x+f.n*SOKD,zu,zu+sockel.h),'#dcdcdc',.18,' data-sockel="s"')}}

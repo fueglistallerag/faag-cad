@@ -64,7 +64,7 @@ function schnitt(DA,z0,HB,tief,ohne){let o='';const P=c=>(c.poly||c.pts||re(c.u0
  for(const i of DA.items.filter(i=>i.d>0&&i.d<tief&&!(i.t==='s'&&i.cut)&&(i.pts||i.z1>i.z0)).sort((a,b)=>b.d-a.d)){const q=Z.schneid(P(i),HB);if(q.length>2)o+=po(q,'#fff',0)+umriss(q,HB,.13)}
  for(const c of DA.items.filter(i=>i.t==='s'&&i.cut).map(i=>({poly:i.pts,mat:'beton',lw:.25/* sonst deckt die Linie den Überzug zu */})).concat(DA.cuts)){if(ohne&&ohne(c))continue;const p=P(c),q=c.poly?schneidFrei(p,HB):[Z.schneid(p,HB)],mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:c.tb&&!c.tbB?.09:c.lw?c.lw:Z.kern(c.mat)?.5:.18;
   for(const r of q)if(r.length>2)o+=po(r,C.fillOf(mt),0)+umriss(r,HB,wd)}
- for(const r of C.STX.nahtR?C.STX.nahtR(DA,.0052):[]){const q=Z.schneid(r.map(p=>[p[0],p[1]-z0]),HB);if(q.length>2)o+=po(q,C.fillOf('beton'),0)}/* mod:treppebau Lauf und Decke ein Stück */return o}
+ for(const r of C.STX.nahtR?C.STX.nahtR(DA,.0052):[]){const q=Z.schneid(r.map(p=>[p[0],p[1]-z0]),HB);if(q.length>2)o+=po(q,C.fillOf('beton'),0)}/* mod:treppebau Lauf und Decke ein Stück */return o+Z.kpaText(DA,z0,-HB[1].c,HB[0].c,-HB[3].c,HB[2].c)}
 const umriss=(q,HB,w)=>q.map((a,i)=>{const b=q[(i+1)%q.length];return Z.amRand(a,b,HB)?'':li([a,b],w,' stroke-linecap="square"')}).join('');
 // Treppen sind nicht konvex: liegt die Fläche ganz im Rahmen, bleibt sie, wie sie ist
 function schneidFrei(p,HB){if(p.every(q=>HB.every(h=>dot(q,h.n)<=h.c+1e-9))||!PC)return[p.length&&p.every(q=>HB.every(h=>dot(q,h.n)<=h.c+1e-9))?p:Z.schneid(p,HB)];
@@ -356,7 +356,7 @@ const FM=['A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
 const vpDa=E=>EX[E.t]?EX[E.t].vp(E):E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
 // 3D-Ausschnitt kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3). Er füllt den freien Platz, bis seine Grösse von Hand gewählt ist (E.b3w)
 const b3V=E=>EX[E.t]&&EX[E.t].b3?C.blatt3d.neu(EX[E.t].b3,E.id):/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
-function setzen(S,E){const th=tabH(E),V=vpDa(E).map(([v,sc])=>{const r=C.renderVP({id:'_dp'+v,v,sc});return{k:v,sc,w:r.w,h:r.h+15}}),da=b3Da(S,E),hand=da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w;if(b3V(E)&&(!E.b3||da)){const [w,h]=C.blatt3d.mass(hand?da:null);V.push({k:b3V(E),sc:20,w,h:h+15});E.b3=1}
+function setzen(S,E,nurLage){const th=tabH(E),V=vpDa(E).map(([v,sc])=>{const r=C.renderVP({id:'_dp'+v,v,sc});return{k:v,sc,w:r.w,h:r.h+15}}),da=b3Da(S,E),hand=da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w;if(b3V(E)&&(!E.b3&&!nurLage||da)){const [w,h]=C.blatt3d.mass(hand?da:null);V.push({k:b3V(E),sc:20,w,h:h+15});E.b3=1}
  // dicht aufteilen, das 3D füllt den freien Platz (wie Nasszellen, mod/nasszelle.js)
  let A=null,f;const b3=V.find(v=>v.k===b3V(E)),t=b3&&(EX[E.t]&&EX[E.t].teilen||Z.teilen)(E,V.filter(v=>v!==b3),{...b3,fest:!!hand},th);if(t){A=t.A;f=t.f}else for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}
  if(A&&b3&&!hand){if(!t)Z.b3Gross(E,A,f,b3.k);const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}S.fmt=f;S.hoch=false;
@@ -379,4 +379,4 @@ function eintragLinks(){const u=document.querySelector('#pbtree>[data-g="pl"]>ul
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintragLinks).observe(t,{childList:true});eintragLinks();return true};if(!los())H.start.push(los)}
 // Verweis «siehe Plan Nr.» im Werkplan 1:50
 if(C.werk50)C.werk50.VERW.push(r=>(C.M.dp||[]).flatMap(E=>{if(E.t==='d'||EX[E.t])return[];const S=blattVon(E.id);if(!S)return[];if(E.t==='t'){const st=treppe(E);return st&&st.lv===r.lv&&C.inPoly(C.STX.shape(st).at(.3).c,r.poly)?[{S,t:'Treppe'}]:[]}const g=gruppe(E);return g&&g.r===r?[{S,t:E.t==='k'?'Küche':'Schränke'}]:[]}));
-C.detailplan={lageLauf,grund,schnitt,LINKS,plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};
+C.detailplan={lageLauf,setzen,grund,schnitt,LINKS,plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};

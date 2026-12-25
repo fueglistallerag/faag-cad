@@ -124,7 +124,7 @@ function makeArc(a,b,f){if(Math.abs(f)<.02){C.addWall(C.M.cur,a,b,C.wtype);C.com
  const G=arcGeo({a,b,f});C.say('Bogenwand gesetzt: Radius '+C.fm(G.R)+' m, Bogenlänge '+C.fm(G.L)+' m, Stich '+C.fm(Math.abs(f))+' m.');C.select(w[0].id)}
 // Fenster/Tür in Bogenwand: dort ein gerades Stück in Öffnungsbreite
 function arcOpening(p){const h=C.wallAt(p,.1);if(!h||!h.w.bg)return false;const w=h.w;
- const tl=C.tool==='fenster'?C.FTPL.find(t=>t.id===C.ftpl):C.TTPL.find(t=>t.id===C.ttpl);if(!tl)return false;
+ const tl=C.tool==='fenster'?C.FTPL.find(t=>t.id===C.ftpl):C.tuerRoh(w,C.TTPL.find(t=>t.id===C.ttpl))/* mod:leibung */;if(!tl)return false;
  C.joints();const [lo,hi]=C.clear(w);if(hi-lo>=tl.w+.1)return false;
  const G=arcGeo(w.arc),t=G.T(p),ch=tl.w+.24;
  if(G.L<ch+.1){C.say('Die Bogenwand ist zu kurz für '+tl.name+'.');return true}
