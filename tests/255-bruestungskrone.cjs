@@ -43,4 +43,4 @@ const h2=await ev(()=>{const t=CAD.huelle.ana().terr[0];return t.zp-t.ok});
 ok(Math.abs(h2-.08)<.002,'Randhöhe von Hand 8 cm');
 ok((await chk('Rand nur 8 cm über dem Belag')).length===1,'Prüfung: Rand unter 12 cm (SIA 271)');
 }catch(e){console.log(e);fehler.push(String(e))}
-if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('255-bruestungskrone.cjs: errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
