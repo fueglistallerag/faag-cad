@@ -37,9 +37,10 @@ export function bau(fein){const T=[];
  const blech=(rolle,achse,P,d0,d1,{f=.008,L,form,sp,seg,an=[]}={})=>{f=Math.min(f,(d1-d0)*.45);const g=new THREE.ExtrudeGeometry(S(P,L),{depth:d1-d0-2*f,bevelEnabled:f>0,bevelThickness:f,bevelSize:f,bevelOffset:-f,bevelSegments:seg||(fein?3:1),curveSegments:6,steps:1}),a=g.attributes.position,[um,s]=ACHSE[achse],o=[];
   const pt=i=>um(a.getX(i),a.getY(i),a.getZ(i)+d0+f);let D=[];for(let i=0;i<a.count;i+=3)D.push([pt(i),pt(i+1),pt(i+2)]);for(const [i,w] of an)D=teilen(D,i,w);for(const p of D)o.push({p:form?p.map(form):p,s});g.dispose();dazu(rolle,o,sp)};
  const kasten=(rolle,x0,x1,y0,y1,z0,z1,o={})=>blech(rolle,'y',[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],y0,y1,{f:.006,...o});
+ // halb: nur die obere Hälfte (Radkasten)
  // Drehkörper: Profil [[r,h]…] um die Achse durch m; h läuft in Achsrichtung nach aussen (r = Vorzeichen der Richtung)
- const drehen=(rolle,achse,m,P,n,{sp,r=1,zu,form}={})=>{const o=[],R=(i,[q,h])=>{const a=i*2*Math.PI/n,u=q*Math.cos(a),v=q*Math.sin(a);h*=r;const p=achse==='x'?[m[0]+h,m[1]+u,m[2]+v]:achse==='y'?[m[0]+u,m[1]+h,m[2]+v]:[m[0]+u,m[1]+v,m[2]+h];return form?form(p):p};
-  const s=(achse==='y'?-1:1)*r;for(let i=0;i<n;i++)for(let j=0;j<P.length-(zu?0:1);j++){const a=P[j],b=P[(j+1)%P.length];o.push({p:[R(i,a),R(i+1,a),R(i+1,b)],s},{p:[R(i,a),R(i+1,b),R(i,b)],s})}dazu(rolle,o,sp)};
+ const drehen=(rolle,achse,m,P,n,{sp,r=1,zu,form,halb}={})=>{const o=[],R=(i,[q,h])=>{const a=i*2*Math.PI/n,u=q*Math.cos(a),v=q*Math.sin(a);h*=r;const p=achse==='x'?[m[0]+h,m[1]+u,m[2]+v]:achse==='y'?[m[0]+u,m[1]+h,m[2]+v]:[m[0]+u,m[1]+v,m[2]+h];return form?form(p):p};
+  const s=(achse==='y'?-1:1)*r;for(let i=0;i<(halb?n/2:n);i++)for(let j=0;j<P.length-(zu?0:1);j++){const a=P[j],b=P[(j+1)%P.length];o.push({p:[R(i,a),R(i+1,a),R(i+1,b)],s},{p:[R(i,a),R(i+1,b),R(i,b)],s})}dazu(rolle,o,sp)};
  // Rad: Reifen mit Schulter und Rillen, Felgenbett, Speichen mit Dicke, Bremsscheibe, Nabe. xa = Aussenkante, F = Speichen als Flächen in Reifenradien
  const rad=(y,r,xa,b,{F,rf=.72,farbe='felge',schuessel=.05}={})=>{const n=fein?56:40,m=[xa,y,r],R=r*rf,k=r*.045;
   drehen('gummi','x',m,[[R,-.012],[R+.012,-.002],[lerp(R,r,.55),.004],[r-k,-.006],[r-.004,-k*.9],[r,-k*1.8],...(fein?[.3,.5,.7].flatMap(t=>[[r,-b*t+.008],[r-.008,-b*t+.006],[r-.008,-b*t-.006],[r,-b*t-.008]]):[]),[r,-b+k*1.8],[r-k,-b],[R,-b]],n,{sp:1});
@@ -81,7 +82,7 @@ function gKlasse(B,F,felge){const {blech,kasten,drehen,rad,fein}=B,m=F.m,r=m.r,[
  /* --- Radläufe: kantig, breiter als die Karosserie --- */
  const lauf=(cy,[a,b])=>{const i=bogen(cy,r,ra-.012,b,a,fein?20:10),o=[[cy-.585,.5],[cy-.535,.72],[cy-.33,.955],[cy+.33,.955],[cy+.535,.72],[cy+.585,.5]];return E([...o.map(p=>[...p,.03]),...i.map(p=>[...p,0])],.03)};
  for(const c of [ya,yv])blech('lack','x',lauf(c,[PI-Math.asin((.5-r)/ra),Math.asin((.5-r)/ra)]),W-.02,F.hb,{f:.016,sp:1,an:[[0,W],[2,.78]],form:p=>p[0]>W?[p[0]-Math.max(0,p[2]-.78)*.22,p[1],p[2]]:p});
- for(const c of [ya,yv])drehen('dunkel','x',[.6,c,r],[[ra-.004,.36],[ra-.004,0],[.001,0]],fein?32:18,{sp:1});
+ for(const c of [ya,yv])drehen('dunkel','x',[.6,c,r],[[ra-.004,.36],[ra-.004,0],[.001,0]],fein?32:18,{sp:1,halb:1});
  /* --- Dach mit Regenrinne, Wölbung nur wenige Zentimeter --- */
  const dz=y=>-.045*cl((y-2.3)/.8,0,1)**1.6-.025*cl((.9-y)/.4,0,1);
  {const q=[[-.8,1.805],[.8,1.805],[.8,1.85],[.755,1.892],[.4,1.92],[0,1.928],[-.4,1.92],[-.755,1.892],[-.8,1.85]];
