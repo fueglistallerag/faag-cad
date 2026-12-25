@@ -5,7 +5,7 @@
 //    mit Schnellkorrektur «Geländer setzen» (Marke im Plan, Kante rot gestrichelt).
 // 2. Werkzeug «Geländer» (Zeichnen › Bauteile): zwei Punkte entlang der Kante klicken (fängt an der freien Terrassenkante),
 //    Doppelklick = ganze Kante. Art: Staketen (Öffnungen ≤ 12 cm) oder Glas. Montage stirnseitig / seitlich / auf Konsole – nie
-//    durch das Blech des Dachrands. Höhe nach SIA 358: 1.00 m, 0.90 m auf massiver Brüstung ≥ 20 cm breit; ist eine Brüstung da,
+//    durch das Blech des Dachrands. Höhe nach SIA 358: 1.00 m (0.90 m nur für die massive Brüstung ≥ 20 cm selbst); ist eine Brüstung da,
 //    wird nur der Rest ergänzt (Aufsatz oder nur Handlauf). Grundriss, Fassade/Schnitt, 3D. Je Kante nur eines.
 // 3. Dachrand/Blende nur an freien Kanten (mod/huelle.js: kein Rand entlang der Fassade darüber, endet an der Wand).
 // 4. Terrasse: Ränder als genaue Polygone (Wandflächen gefangen) – schräge Kanten ohne Abtreppung, Platten am Rand geschnitten.
@@ -23,7 +23,7 @@ const f2=v=>(Math.round(v*100)/100).toFixed(2),cmv=v=>Math.round(v*100),esc=s=>C
 const $=s=>document.querySelector(s);
 export {ART};
 export const MONT={stirn:'stirnseitig (an der Platte)',seit:'seitlich (Innenseite Rand)',kons:'auf Konsole'};
-const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m auf massiver Brüstung ≥ 20 cm breit; Öffnungen ≤ 12 cm)';
+const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m nur für die massive Brüstung ≥ 20 cm selbst; Öffnungen ≤ 12 cm)';
 
 C.KINDS.push('gelaender');C.XK.push({k:'gelaender',pre:'GL',name:'Geländer'});
 H.start.push(()=>{const M=C.M;if(M.store)M.store.gelaender=M.store.gelaender||[];M.gelaender=M.gelaender||[];setTimeout(migrate,0)});
@@ -99,7 +99,11 @@ function geo0(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a
  let n=E?E.e.n:(el.n||[u[1],-u[0]]),base,zP,zu,hP=0,wP=0,ueb=0,bru=false;
  if(E){const t=E.t;base=t.ok;zP=t.zp;zu=t.zu;wP=A?parW(A,t,E.e):.3;if(wP<.03&&!(t.s.rand==='bruestung'&&inR(tp(t).par,add(mul(add(E.e.a,E.e.b),.5),mul(E.e.n,.05)))))zP=base;/* mod:gelplan kein Aufbau am Rand (Balkonplatte): Geländer ab OK Belag, nicht ab einem Dachrand, den es dort nicht gibt */hP=zP-base;ueb=wP>=.03&&hP>.02?.02:0;/* Blech steht innen 2 cm vor (gp parX) */bru=t.s.rand==='bruestung'&&hP>0}else{base=L.z;zP=base;zu=base-.22}
  n=nrm(n);
- const massiv=hP>=.25&&wP>=.2,need=+el.h>0?+el.h:massiv?.9:1.0,top=base+need,rest=top-zP;
+ // SIA 358 Ziffer 3 13/3 14: 1.00 m; 0.90 m nur, wenn die feste Brüstung ab 20 cm Dicke selbst so hoch ist. Mit Glas oder Staketen darüber 1.00 m.
+ // Ziffer 3 12: liegt die Krone vor dem Geländer, unter 65 cm und tiefer als 12 cm (BFU 2.003, 6.1), zählt die Höhe ab der Krone; bis 12 cm Tiefe
+ // braucht es ab dort noch 75 cm. Innen an der Brüstung montiert, liegt die Krone dahinter und zählt nicht.
+ const massiv=hP>=.25&&wP>=.2,krone=hP>.02&&hP<.65&&(el.mont||'stirn')!=='seit'?wP>.12?1:wP>.03?.75:0:0,soll=massiv&&hP>=.895?.9:Math.max(1,krone?hP+krone:0),ziffer=soll<1?'3 14':soll>1?'3 12':'3 13';
+ const need=+el.h>0?+el.h:Math.min(soll,1)/* höher wegen eines begehbaren Rands: nie still, die Prüfung meldet es mit «Beheben» */,top=base+need,rest=top-zP;
  const kind=massiv&&rest<=.005?'keins':massiv&&rest<=.25?'handlauf':massiv?'aufsatz':'voll';
  // mod:gelplan Pfosten steht um die Montageplatte (10 mm) vor dem Bauteil
  const mont=el.mont||'stirn',sp=spec(el),pf=sp.trag==='pf'||kind==='handlauf',vor=pf?sp.pb/2+PLATTE+(mont==='seit'?ueb:0):mont==='seit'&&ueb?ueb+.01+(sp.art==='glas'?sp.gd:.012)/2/* Füllung läuft 1 cm vor dem Blech durch */:.03,off=!E?0:mont==='seit'?-(wP+vor):mont==='kons'?.11:vor;
@@ -107,7 +111,7 @@ function geo0(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a
  /* innen an der Brüstung: über der Aufbordung der Abdichtung, mind. 12 cm über dem Belag (Detail 597-D07/D26) */
  const zPost=E&&mont==='seit'&&hP>=.25?Math.max(base+.12,zP-.35):!E||mont==='seit'?base:Math.max(zu+.06,zP-.5);
  const zFill=kind==='voll'?(E&&mont!=='seit'?zP+.04:base+.08):zP+.04;
- return{el,E,t:E&&E.t,a,b,u,n,L:Ln,base,zP,zu,hP,wP,ueb,need,top,rest,kind,mont,zPost,zFill,off,art:el.art||'stak',massiv,bru}}
+ return{el,E,t:E&&E.t,a,b,u,n,L:Ln,base,zP,zu,hP,wP,ueb,need,soll,ziffer,top,rest,kind,mont,zPost,zFill,off,art:el.art||'stak',massiv,bru}}
 C.gelGeo=geo;
 // neues Geländer: an die Kante legen, je Kante nur eines (Überlappendes wird gekürzt bzw. ersetzt)
 function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1])],b:[r4(b[0]),r4(b[1])],art:opt.art||LAST.art,mont:opt.mont||LAST.mont};if(opt.n)el.n=opt.n;const sp=opt.sp||(el.art===LAST.art?LAST.sp:null);if(sp&&Object.keys(sp).length)el.sp=kopie(sp);
@@ -197,7 +201,7 @@ H.keys.push((e,k)=>{if(C.tool==='gelaender'&&e.key==='Escape'&&PREV&&PREV.a){PRE
 H.toolOpt.push(t=>{if(t!=='gelaender')return'';PREV=null;
  return`<h4>Geländer</h4><p class="sub">Zwei Punkte entlang der Kante klicken – fängt an der freien Terrassenkante. Doppelklick auf eine Kante = ganze Kante. Höhe nach SIA 358 von selbst.</p>`+
   (C.gelUI?C.gelUI.felder(LAST,null):'')});
-const hTxt=g=>g.kind==='keins'?'Brüstung genügt, kein Geländer nötig.':g.kind==='handlauf'?`nur Handlauf ${cmv(g.rest)} cm über der Brüstung (Schutzhöhe ${f2(g.need)} m).`:g.kind==='aufsatz'?`Aufsatz ${cmv(g.rest)} cm auf der Brüstung (Schutzhöhe ${f2(g.need)} m).`:`Schutzhöhe ${f2(g.need)} m ab Belag (SIA 358).`;
+const hTxt=g=>g.kind==='keins'?'Brüstung genügt, kein Geländer nötig.':g.kind==='handlauf'?`nur Handlauf ${cmv(g.rest)} cm über der Brüstung (Schutzhöhe ${f2(g.need)} m).`:g.kind==='aufsatz'?`Aufsatz ${cmv(g.rest)} cm auf der Brüstung (Schutzhöhe ${f2(g.need)} m).`:`Schutzhöhe ${f2(g.need)} m ab Belag (SIA 358${g.soll>g.need+.0005?`; der Rand davor ist begehbar, nötig ${f2(g.soll)} m`:''}).`;
 
 /* ================= Eigenschaften ================= */
 H.props.push((el,id)=>{if(!el||!id||!/^GL\d/.test(id))return'';const g=geo(el);if(!g)return'';const lv=C.lvOf(el.lv);

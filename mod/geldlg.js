@@ -65,9 +65,11 @@ function speichern(el,name,fuerAlle){const mu=el.art==='muster'?musterOf((el.sp|
 
 /* ================= Prüfung ================= */
 H.checks.push(()=>{const o=[];for(const el of C.M.gelaender||[]){if(el.ab||el.ph==='b')continue;const g=C.gelGeo(el);if(!g)continue;let p;try{p=pruefen(g)}catch(e){console.warn('gelbau Prüfung',e);continue}
-  for(const x of p.o)o.push([el.begr?'i':x.s,`Geländer ${el.id} (${text(el)}): ${x.t}${el.begr?' – bewusst abweichend: '+el.begr:''}.`,el.id,'SIA 358 (Geländer und Brüstungen), BFU-Fachdokumentation 2.003'])}return o});
+  for(const x of p.o)o.push([el.begr?'i':x.s,`Geländer ${el.id} (${text(el)}): ${x.t}${el.begr?' – bewusst abweichend: '+el.begr:''}.`,el.id,'SIA 358 (Geländer und Brüstungen), BFU-Fachdokumentation 2.003']);
+  // Dachrand vor dem Geländer, breit genug zum Stehen: Hinweis, nie still höher (Entscheid beim Büro)
+  if(g.soll>1&&g.need<g.soll-.0005)o.push([el.begr?'i':'w',`Rand vor Geländer ${el.id}: ${C.fm(g.hP)} m hoch und begehbar, die Schutzhöhe zählt ab dort. Nötig ${C.fm(g.soll)} m ab Belag, gezeichnet ${C.fm(g.need)} m.${el.begr?' Bewusst abweichend: '+el.begr+'.':''}`,el.id,'SIA 358 Ziffer 3 12, BFU-Fachdokumentation 2.003 Kap. 6.1'])}return o});
 if(C.hgFix){const F=(re,t,f)=>C.hgFix.push([re,t,c=>{const el=C.findAny(c[2]);if(!el||!isGL(c[2])||el.begr)return null;return f(el)}]);
- F(/^Geländer GL\d+ .*: Höhe .*nötig/,'Höhe nach SIA 358',el=>{delete el.h;return 'Schutzhöhe nach SIA 358 gesetzt.'});
+ for(const RH of [/^Geländer GL\d+ .*: Höhe .*nötig/,/^Rand vor Geländer GL\d+: /])F(RH,'Höhe nach SIA 358',el=>{delete el.h;const g=C.gelGeo(el);if(g&&g.soll>g.need+.0005)el.h=Math.ceil(g.soll*200-1e-6)/200;return `Schutzhöhe ${C.fm(g?Math.max(g.soll,g.need):1)} m nach SIA 358 gesetzt.`});
  F(/^Geländer GL\d+ \(Staketen\): Öffnung/,'Lichter Abstand 12 cm',el=>{setze(el,'sa',null);return 'Staketen mit höchstens 12 cm lichtem Abstand.'});
  F(/^Geländer GL\d+ \(Seile .*\): (Öffnung|Bekletterbar)/,'Seile senkrecht, 10 cm',el=>{setze(el,'er',null);setze(el,'ea',null);return 'Seile senkrecht, alle 10 cm.'});
  F(/^Geländer GL\d+ \((Streckmetall|Drahtgeflecht)\): Maschenweite/,'Masche verkleinern',el=>{for(const k of ['ml','mk','gw'])setze(el,k,null);return 'Maschenweite unter 40 mm.'});

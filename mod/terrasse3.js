@@ -26,7 +26,7 @@ function parW(t,q,n){const A=ana();if(!A)return .3;for(let d=.01;d<1.2;d+=.01){c
 // Elemente einer Terrasse: Ablauf (da) und Notüberlauf (nue), Art umschaltbar
 function items(t){const e=ent(t,false)||{},out=[];
  const zk=(()=>{try{return C.t3zk?C.t3zk(t):null}catch(_){return null}})();
- for(const k of ['da','nue']){const s=e[k]||{},art=s.art||(k==='da'?'einlauf':'nue');let p=s.p||(k==='da'?daIn(t):(zk&&zk.p)||(t.nue0||t.nue||{}).p);if(!p)continue;
+ for(const k of ['da','nue']){const s=e[k]||{},art=s.art||(k==='da'?'einlauf':'nue');let p=s.p||(k==='da'?daIn(t):(zk&&zk.p)||(t.nue0||t.nue||{}).p);if(!p||k==='nue'&&!s.p&&C.randWeg&&C.randWeg(t,p))continue;
   if(art==='einlauf'){out.push({k,art,p})}else{const q=onEdge(t,p);if(q)out.push({k,art,p:q.p,n:q.n,v:q.v,w:q.w})}}
  return out}
 // Ablauf automatisch: mindestens 30 cm von jedem Rand (sonst lag er auf der Brüstung)

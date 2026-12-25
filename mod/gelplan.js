@@ -61,14 +61,14 @@ function zGrund(X){const b=ausdehnung(X),L=X.L,e=scG(X)===50?.9:.5,HB=box(b[0]-e
   for(const r of ['platte','profil','glas','fuellung','pfosten','handlauf'])for(const q of Q)if(q.r===r)o+=po(q.p.map(L),r==='handlauf'?'none':r==='glas'?'#dcebf5':r==='pfosten'?'#111':'#fff',r==='fuellung'?.09:.18);
   o+=greif(el.id,re(-.02,g.L+.02,-.07,.07).map(q=>L(P(g,q[0],q[1]))));
   // Masse aussen: Pfostenteilung (Achsen), Gesamtlänge
-  const ax=achsen(x),k0=g.mont==='seit'?g.wP+.06:.05,O=k=>add(c,mul(n,k0+m(k)));if(ax.length>2)o+=kette(O(6),u,ax);if(g.L>m(9))o+=kette(O(ax.length>2?11+zt():6),u,[0,g.L]);
+  const ax=achsen(x),k0=g.mont==='seit'?g.wP+.06:.05,O=k=>add(c,mul(n,k0+m(k)));if(ax.length>2)o+=kette(O(8.5),u,ax);if(g.L>m(9))o+=kette(O(ax.length>2?13.5+zt():8.5),u,[0,g.L]);
   // Ansichtszeiger: Spitze zum Geländer
-  if(X.G.length>1||1){const kl=g.L<.6?-1:1,q=add(add(c,mul(u,g.L/2)),mul(n,kl*(kl<0?m(9)+(g.off<0?0:g.wP):k0+m((ax.length>2?16:11)+zt()*1.6)))),w=C.W2S(q),r=C.T(2.6),d=[-n[0]*kl,n[1]*kl],v=[-d[1],d[0]],T3=(a,k)=>f1(w[0]+d[0]*a+v[0]*k)+' '+f1(w[1]+d[1]*a+v[1]*k);
+  if(X.G.length>1||1){const kl=g.L<.6?-1:1,q=add(add(c,mul(u,g.L/2)),mul(n,kl*(kl<0?m(9)+(g.off<0?0:g.wP):k0+m((ax.length>2?13.5+zt():8.5)+zt()+5.5)))),w=C.W2S(q),r=C.T(2.6),d=[-n[0]*kl,n[1]*kl],v=[-d[1],d[0]],T3=(a,k)=>f1(w[0]+d[0]*a+v[0]*k)+' '+f1(w[1]+d[1]*a+v[1]*k);
    o+=`<path d="M${T3(r*1.7,0)}L${T3(0,r)}L${T3(0,-r)}Z" fill="#111"/><circle cx="${f1(w[0])}" cy="${f1(w[1])}" r="${f1(r)}" fill="#fff" stroke="#111" stroke-width="${C.lw(.25)}"/>`+tx(q,x.k,3,' text-anchor="middle" font-weight="700"',0,1.05)}}
  // Schnittlinie und Detailkreise
  const {g}=X.h,S=stellen(X.h),kr=(p,nr,dn)=>{const q=C.W2S(p),r=C.T(4),t=C.W2S(add(p,mul(dn,m(8))));return`<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(r)}" fill="none" stroke="#111" stroke-width="${C.lw(.25)}" stroke-dasharray="${f1(C.T(1.5))} ${f1(C.T(.8))}"/><text x="${f1(t[0])}" y="${f1(t[1]+C.T(1))}" text-anchor="middle" font-size="${f1(C.T(3))}" font-weight="700" font-family="${C.FONT}"${HOF()}>D${nr}</text>`};
  const ein=rot(g.n,X.a).map(v=>-v),sL=sg=>L(P(g,S.f,sg)),i1=-(m(14)+(g.mont==='seit'?0:g.wP)),a1=(g.mont==='seit'?g.wP:0)+m(4);
- o+=li([sL(i1),sL(i1+m(4))],.5)+li([sL(a1-m(1)),sL(a1+m(2))],.5)+tx(sL(i1-m(2.2)),'S',3,' text-anchor="middle" font-weight="700"',0,1.05);
+ o+=li([sL(i1),sL(i1+m(4))],.5)+li([sL(a1-m(3.8)),sL(a1-m(2.2))],.5)+tx(sL(i1-m(2.2)),'S',3,' text-anchor="middle" font-weight="700"',0,1.05);
  if(X.ecke){const c=X.ecke,y=rot(c.x.g.n,X.a).map(v=>-v),uu=rot(c.x.g.u,X.a).map(v=>v*(c.s?-1:1));o+=kr(L(P(c.x.g,c.s)),3,mul(add(y,uu),.8))}
  if(!X.st)o+=kr(L(P(g,S.p)),4,add(mul(ein,.75),mul(rot(g.u,X.a),-.75)));if(X.wand)o+=kr(L(X.wand.p),5,rot(X.wand.x.g.n,X.a).map(v=>-v));return o}
 function achsen(x){const {g,T}=x,s=T.stiel?[...T.posten]:T.s.art==='glas'?scheiben(T).flat():[];if(!T.stiel&&s.length){const S=scheiben(T);return[0,...S.slice(1).map((q,i)=>(S[i][1]+q[0])/2),g.L]}if(!T.stiel)return[0,g.L];if(g.e0)s.push(0);else s.push(0);s.push(g.L);return s.sort((a,b)=>a-b).filter((v,i,A)=>!i||v-A[i-1]>.03||v===g.L&&0)}
@@ -92,7 +92,9 @@ function zAbwicklung(X){let o='',x=m(17);const st=X.st,F=C.STX.shape(st),B=C.STX
  o+=Z.kote(x1-m(9),Y(lz),{t:kz(lz)})+Z.kote(x+m(14),Y(lz+F.n*F.r),{t:kz(lz+F.n*F.r)});
  return o+titelU(x1,y0-m(7),'Abwicklung von aussen'+(hd?', Handlauf dahinter':'')+', gestrichelt: Linie der Stufenvorderkanten')}
 function zAnsicht(X){if(X.st)return zAbwicklung(X);let o='';const l=m(17),r=m(13),ob=m(19),un=m(9),W=X.h.g.L+l+r+.001;let x=0,y=0,hz=0;
- for(const q of X.G){const {g,T,el}=q,innen=g.mont==='seit',zU=innen?-.12:mn(g.zPost,g.zu)-g.base-.06,h=g.top-g.base-zU+ob+un,w=g.L+l+r;if(x>0&&x+w>W){x=0;y-=hz+m(4);hz=0}hz=mx(hz,h);
+ // lange Stücke zuerst, kurze füllen die Zeilen; in der Zeile nach Buchstaben
+ const ZL=[];for(const q of X.G.slice().sort((a,b)=>b.g.L-a.g.L)){const w=q.g.L+l+r,z=ZL.find(z=>z.w+w<=W);if(z){z.q.push(q);z.w+=w}else ZL.push({q:[q],w})}for(const z of ZL)z.q.sort((a,b)=>a.k<b.k?-1:1);
+ for(const [zi,zl] of ZL.entries())for(const [qi,q] of zl.q.entries()){const {g,T,el}=q,innen=g.mont==='seit',zU=innen?-.12:mn(g.zPost,g.zu)-g.base-.06,h=g.top-g.base-zU+ob+un,w=g.L+l+r;if(zi&&!qi){x=0;y-=hz+m(4);hz=0}hz=mx(hz,h);
   const ox=x+l,oy=y-ob-(g.top-g.base),re_=[-g.u[1]*0+g.n[1]*-1,g.n[0]]/* rechts beim Blick gegen −n */,fl=dot(re_,g.u)*(innen?-1:1)<0,S=s=>ox+(fl?g.L-s:s),K=(s,z)=>[S(s),oy+z-g.base],Xp=v=>pf(K(v[0],v[1]));
   // Bauteil dahinter bzw. darunter
   if(g.E){const e=g.E.e,s0=dot(sub(e.a,g.a),g.u),s1=dot(sub(e.b,g.a),g.u),a=mn(s0,s1),b=mx(s0,s1),t=g.t;
@@ -128,23 +130,25 @@ function zQuerT(X,v){const x=X.h,{g,T}=x,sp=T.s,p=stellen(x).p,st=X.st,B=C.STX.b
  // Laufplatte und Tritt an dieser Stelle; Belag total über dem Beton
  o+=Pz(re(-ti-.1,-g.off,uk,zT0-B.t),bt,.35);if(B.t>1e-3)o+=Pz(re(-ti-.1,-g.off,zT0-B.t,zT0),'#e8e8e8',.25);
  const tp=T.o.filter(t=>t.r==='platte').find(t=>mn(...t.p.map(q=>q[0]))<=p+1e-6&&mx(...t.p.map(q=>q[0]))>=p-1e-6),pl=tp?[mn(...tp.p.map(q=>q[1]))-ze,mx(...tp.p.map(q=>q[1]))-ze,tp.d0,tp.d1]:null,c=(a,b_,z0,z1,f='#fff',w=.25)=>Pz(re(a,b_,z0,z1),f,w);
- if(pl)o+=c(pl[2],pl[3],pl[0],pl[1]);if(T.stiel)o+=c(-r,r,zP,b(g.top)-hlMass(sp)[1]);else if(profil(T))o+=c(-.03,.03,zP,zP+.12)+c(-sp.gd/2,sp.gd/2,zP+.02,b(g.top)-hlMass(sp)[1],'#cfe3f1');
+ if(pl)o+=c(pl[2],pl[3],pl[0],pl[1],VOLL,.35);if(T.stiel)o+=c(-r,r,zP,b(g.top)-hlMass(sp)[1],ROHR,.35);else if(profil(T))o+=c(-.03,.03,zP,zP+.12)+c(-sp.gd/2,sp.gd/2,zP+.02,b(g.top)-hlMass(sp)[1],'#cfe3f1');
  o+=c(-hlMass(sp)[0]/2,hlMass(sp)[0]/2,b(g.top)-hlMass(sp)[1],b(g.top));
  if(hd){if(T.stiel)o+=c(rohr,-r,.9-hd-.012,.9-hd);if(v!=='D1'){const K=Array.from({length:32},(_,i)=>[rohr+hd/2*Math.cos(i*Math.PI/16),.9-hd/2+hd/2*Math.sin(i*Math.PI/16)]);o+=Pz(K,'#fff',.25)}}
  const Q=[],xz=.09+m(5);
  if(v==='S'){o+=greif(g.el.id,re(-hT,hT,zP,b(g.top)));o+=kette([.2+m(5),0],[0,1],[zP,0,b(g.top)]);o+=linie([-g.off-.3,0],[.2,0],.13,HB,da(3,1.2));return o+tx([-ti,m(1.2)],'Stufenvorderkante',zt(),'',0,0)}
- if(v==='D1'){if(T.stiel)Q.push([[0,HB[2].c-.03],`Pfosten ${mm(sp.pb)}/${mm(sp.pb)} mm`]);if(pl){Q.push([[(pl[2]+pl[3])/2,pl[1]-.015],`Montageplatte ${mm(sp.mb)}/${mm(sp.mh)}/${mm(PLATTE)} mm`]);for(const f of [.2,.8]){const z=pl[0]+(pl[1]-pl[0])*f;o+=linie([r+.02,z],[-r-PLATTE-.07,z],.18,HB,da(3,.8))}Q.push([[-r-PLATTE-.05,pl[0]+(pl[1]-pl[0])*.2],'Dübel: offen (Metallbauer)',!E1(X,'due')])}else Q.push([[-.03,zP+.03],'Befestigung: offen (Metallbauer)',!E1(X,'due')]);
+ if(v==='D1'){if(T.stiel)Q.push([[0,HB[2].c-.03],`Pfosten ${mm(sp.pb)}/${mm(sp.pb)} mm`]);if(pl){Q.push([[(pl[2]+pl[3])/2,pl[1]-.015],`Montageplatte ${mm(sp.mb)}/${mm(sp.mh)}/${mm(PLATTE)} mm`]);for(const f of LOCH){const z=pl[0]+(pl[1]-pl[0])*f;o+=linie([r+.02,z],[-r-PLATTE-.07,z],.18,HB,da(3,.8))}Q.push([[-r-PLATTE-.05,pl[0]+(pl[1]-pl[0])*.2],'Dübel: offen (Metallbauer)',!E1(X,'due')])}else Q.push([[-.03,zP+.03],'Befestigung: offen (Metallbauer)',!E1(X,'due')]);
   Q.push([[-g.off-.06,uk+.04],'Laufplatte Beton, Rand frei halten']);o+=kette([-ti-m(6),0],[0,1],[uk,...(pl?[pl[0],pl[1]]:[zP]),zT0].filter((q,i,A)=>!i||q-A[i-1]>.004));o+=kette([0,HB[3].c*-1-m(6)],[1,0],[-g.off,-hT,hT].filter((q,i,A)=>!i||q-A[i-1]>.002));return o+zeiger(Q,xz)}
  Q.push([[hlMass(sp)[0]*.3,b(g.top)-hlMass(sp)[1]/2],sp.hl==='ohne'?'Abschluss 20/10 mm':'Handlauf '+HL[sp.hl]]);if(T.stiel)Q.push([[0,b(g.top)-.12],`Pfosten ${mm(sp.pb)}/${mm(sp.pb)} mm`]);
  if(hd){Q.push([[rohr+hd*.2,.9-hd*.7],`Handlauf rund Ø ${mm(hd)} mm`]);Q.push([[-r-.02,.9-hd-.006],T.stiel?'Halter: Form offen (Metallbauer)':'Halter am Glas: offen (Metallbauer)',1]);o+=kette([0,b(g.top)+m(6)],[1,0],[rohr-hd/2,rohr+hd/2,-hT])}
  return o+zeiger(Q,xz)}
 function zFuss(X){if(X.st)return zQuerT(X,'D1');const x=X.h,{g,T}=x,s=stellen(x).p,sp=T.s,pl=platteAn(g,sp),innen=g.mont==='seit',ti=innen?.2:mn(.3,g.wP+.2),ta=innen?mn(.45,g.wP+.12):.09,zl=mn(pl?pl[0]:9e9,g.zPost,innen?g.base-.04:9e9)-.07,zh=mx(g.zP,g.base,g.zPost+.12)+.14,HB=box(-ti,ta,zl-g.base,zh-g.base),D=quer(x,s,ti+.1,ta+.1);
- let o=DP.schnitt(D,g.base,HB,.0);const b=z=>z-g.base,hi=hinter(x,s,D),Q=[],r=innen?1:-1;
+ let o=DP.schnitt(D,g.base,HB,.0);const b=z=>z-g.base,hi=hinter(x,s,D),Q=[],r=innen?1:-1,voll=(a,c,z0,z1,f)=>{const q=schneid(re(a,c,b(z0),b(z1)),HB);return q.length<3?'':po(q,f,.35)};
+ // Pfosten (Rohr) hell, Montageplatte voll geschnitten: vor Beton und Dämmung gut zu sehen
+ if(T.stiel)o+=voll(-sp.pb/2,sp.pb/2,g.zPost,zh+.1,ROHR);if(pl)o+=voll(mn(pl[2],pl[3]),mx(pl[2],pl[3]),pl[0],pl[1],VOLL);
  if(profil(T))Q.push([[-.02,b(g.zPost+.05)],`Glashalterung ${mm(.03+halterTief(g))}/${mm(.12)} mm`]);
  else if(T.stiel)Q.push([[0,b(zh-.05)],`Pfosten ${mm(sp.pb)}/${mm(sp.pb)} mm`]);
  if(pl){Q.push([[(pl[2]+pl[3])/2,b(pl[1]-.015)],`Montageplatte ${mm(sp.mb)}/${mm(sp.mh)}/${mm(PLATTE)} mm${dist(g)}`]);
   // Dübelachsen: Lage nach der Platte, Art und Länge gibt der Metallbauer an
-  for(const f of [.2,.8]){const z=b(pl[0]+(pl[1]-pl[0])*f);o+=linie([-r*(sp.pb/2+.02),z],[r*(sp.pb/2+PLATTE+(innen?g.ueb:0)+.07),z],.18,HB,da(3,.8))}Q.push([[r*(sp.pb/2+PLATTE+(innen?g.ueb:0)+.05),b(pl[0]+(pl[1]-pl[0])*.2)],'Dübel: offen (Metallbauer)',!E1(X,'due')])}
+  for(const f of LOCH){const z=b(pl[0]+(pl[1]-pl[0])*f);o+=linie([-r*(sp.pb/2+.02),z],[r*(sp.pb/2+PLATTE+(innen?g.ueb:0)+.07),z],.18,HB,da(3,.8))}Q.push([[r*(sp.pb/2+PLATTE+(innen?g.ueb:0)+.05),b(pl[0]+(pl[1]-pl[0])*.2)],'Dübel: offen (Metallbauer)',!E1(X,'due')])}
  else Q.push([[r*.03,b(g.zPost+.03)],'Befestigung: offen (Metallbauer)',!E1(X,'due')]);
  if(hi&&!/beton|mauer|ziegel/.test(hi.mat))Q.push([[r*(sp.pb/2+PLATTE+.02),b(pl?pl[1]-.05:g.zPost+.08)],`durch Dämmung ${cm(hi.t)} cm: offen`,1]);
  if(g.t&&g.hP<.01&&!innen)Q.push([[-sp.pb/2-PLATTE-.012,b(g.base)-.02],'Randabschluss Belag: '+(E1(X,'rab')||'offen'),!E1(X,'rab')]);
@@ -155,6 +159,15 @@ function zFuss(X){if(X.st)return zQuerT(X,'D1');const x=X.h,{g,T}=x,s=stellen(x)
  const xk=innen?ta+m(6):-ti-m(6);o+=kette([xk,0],[0,1],[b(g.zPost),...(pl?[b(pl[0]),b(pl[1])]:[]),0,...(g.hP>.02?[b(g.zP)]:[]),...(T.felder.length&&!profil(T)&&T.zF<zh?[b(T.gurt?T.zF-.03:T.zF)]:[])]);
  o+=kette([0,b(zl)-m(6)],[1,0],innen?(profil(T)?[-.03,halterTief(g)]:[-sp.pb/2,sp.pb/2,-g.off-g.wP]):[...(pl?[-sp.pb/2-PLATTE]:[-g.off]),-sp.pb/2,sp.pb/2]);
  return o+Z.kote(innen?-ti+m(6):-ti+m(8),0,{t:kz(g.base)})}
+// Montageplatte von vorn 1:5. Das Lochbild gibt der Metallbauer an: die Kreuze zeigen nur, dass gebohrt wird, ohne Mass
+const VOLL='#4b5157',ROHR='#e3e7ea',LOCH=[.18,.82];
+function zPlatte(X){const x=X.h,{g,T}=x,sp=T.s,pl=!X.st&&T.stiel&&platteAn(g,sp);if(!pl)return null;const innen=g.mont==='seit',b=z=>z-g.base,B=sp.mb/2,p=sp.pb/2,zl=mn(pl[0],g.zPost)-.06,zh=pl[1]+.1,HB=box(-.15,.15,b(zl),b(zh)),R=(a,c,z0,z1,f,w)=>{const q=schneid(re(a,c,b(z0),b(z1)),HB);if(q.length<3)return'';let k=po(q,f,0);q.forEach((v,i)=>{const d=q[(i+1)%q.length];if(!Z.amRand(v,d,HB))k+=li([v,d],w)});return k};let o='';
+ if(innen)o+=R(-1,1,g.base,g.zP,'#f1f1f1',.18);else{const zd=g.t?g.t.zd:g.base;o+=R(-1,1,g.zu,zd,'#f1f1f1',.25)+(zd<g.zP-.002?R(-1,1,zd,g.zP,'#fafafa',.18):'')}
+ o+=R(-B,B,pl[0],pl[1],'#b9c0c6',.35)+R(-p,p,g.zPost,g.top,ROHR,.35);const K=[];
+ for(const sx of [-1,1])for(const f of LOCH){const c=[sx*(B+p)/2,b(pl[0]+(pl[1]-pl[0])*f)],e=.012;K.push(c);o+=li([[c[0]-e,c[1]],[c[0]+e,c[1]]],.25)+li([[c[0],c[1]-e],[c[0],c[1]+e]],.25)}
+ const zd=g.t?g.t.zd:g.base;
+ return o+kette([0,b(zl)-m(6)],[1,0],[-B,-p,p,B])+kette([-.15-m(6),0],[0,1],[...(!innen&&g.zu>zl?[b(g.zu)]:[]),b(pl[0]),b(pl[1]),...(zd>pl[1]+.004&&zd<zh?[b(zd)]:[])])+
+  zeiger([[[p*.4,b(zh-.03)],`Pfosten ${mm(sp.pb)}/${mm(sp.pb)} mm`],[[B-.004,b((pl[0]+pl[1])/2)],`Montageplatte ${mm(sp.mb)}/${mm(sp.mh)}/${mm(PLATTE)} mm`],[K[2],'Lochbild: '+(E1(X,'loch')||'offen (Metallbauer)'),!E1(X,'loch')]],.15+m(5))}
 const E1=(X,k)=>(X.E.txt||{})[k];
 function zHand(X){if(X.st)return zQuerT(X,'D2');const x=X.h,{g,T}=x,s=stellen(x).p,sp=T.s,[hb,hh]=hlMass(sp),ti=.12,ta=.12,b=z=>z-g.top,HB=box(-ti,ta,-.2,.02);let o=DP.schnitt(quer(x,s,ti,ta),g.top,HB,0);const Q=[[[hb*.3,-hh/2],sp.hl==='ohne'?'Abschluss 20/10 mm':'Handlauf '+HL[sp.hl]]];if(T.stiel)Q.push([[0,-hh-.06],`Pfosten ${mm(sp.pb)}/${mm(sp.pb)} mm`],[[sp.pb/2-.003,-hh-.001],'Schweissnaht: '+(E1(X,'naht')||'offen'),!E1(X,'naht')]);
  else if(sp.art==='glas')Q.push([[0,-hh-.06],`Glas VSG ${mm(sp.gd)} mm`],[[sp.gd/2,-hh-.002],'Einlage Glas/Profil: '+(E1(X,'dicht')||'offen'),!E1(X,'dicht')]);
@@ -180,13 +193,15 @@ function zWand(X){const w=X.wand;if(!w)return null;const {x,s}=w,{g,T}=x,k=s?1:-
  return zWaag(X,x,P(g,s),HF,L=>{const n=L(add(P(g,s),g.n))[1],pb=T.stiel?T.s.pb:0,st=stab(T,s,.31).map(v=>v-s).filter(v=>v>HF[0]&&v<HF[1]),A=[...(w.frei>.002?[k*w.frei]:[]),0,...(pb?[-k*pb]:[]),...st].sort((a,b)=>a-b),Q=[[[k*(w.frei+.002),0],w.frei<.004?'stösst an die Wand, Anschluss: '+(E1(X,'wan')||'offen'):`${cm(w.frei)} cm frei zur Wand, Anschluss: `+(E1(X,'wan')||'offen'),!E1(X,'wan')]];let o=A.length>1?kette([0,n*(.07+m(6))],[1,0],A):'';if(pb)Q.push([[-k*pb/2,0],`Endpfosten ${mm(pb)}/${mm(pb)} mm`]);return o+zeiger(Q,HF[1]+m(5))})}
 
 /* ================= 6. Ansichten anmelden ================= */
-const TIT={G:'Grundriss',A:'Ansichten',S:'Schnitt S',D1:'Detail 1 Befestigung',D2:'Detail 2 Handlauf',D3:'Detail 3 Ecke, waagrecht',D4:'Detail 4 Feld, waagrecht',D5:'Detail 5 Wandanschluss, waagrecht'},ZF={G:zGrund,A:zAnsicht,S:zSchnitt,D1:zFuss,D2:zHand,D3:zEcke,D4:zPfosten,D5:zWand};
-const ansichten=X=>X.st?['G','A','S','D1','D2']:['G','A','S','D1','D2',...(X.ecke?['D3']:[]),'D4',...(X.wand?['D5']:[])];
+const TIT={G:'Grundriss',A:'Ansichten',S:'Schnitt S',D1:'Detail 1 Befestigung',D2:'Detail 2 Handlauf',D3:'Detail 3 Ecke, waagrecht',D4:'Detail 4 Feld, waagrecht',D5:'Detail 5 Wandanschluss, waagrecht',D6:'Detail 6 Montageplatte, Ansicht'},ZF={G:zGrund,A:zAnsicht,S:zSchnitt,D1:zFuss,D2:zHand,D3:zEcke,D4:zPfosten,D5:zWand,D6:zPlatte};
+const ansichten=X=>X.st?['G','A','S','D1','D2']:['G','A','S','D1','D2',...(X.ecke?['D3']:[]),'D4',...(X.wand?['D5']:[]),...(X.h.T.stiel&&platteAn(X.h.g,X.h.T.s)?['D6']:[])];
 const spalt=k=>{const i=String(k||'').lastIndexOf('.');return[k.slice(0,i),k.slice(i+1)]},eintraege=()=>(C.M.dp||[]).filter(E=>E.t==='g');
 const sc=(X,v)=>v==='G'?scG(X):v==='A'?scA(X):v==='S'?20:5;
 let ED=null;const UM={};
 const greif=(id,Q)=>{if(!ED)return'';(UM[ED][id]=UM[ED][id]||[]).push(Q);return C.blattEdit.flaeche(id,Q)};
-function zeichne(a,offen){const Wd=C.svg.clientWidth,Hd=C.svg.clientHeight,k0=offen?'':`<rect width="${Wd}" height="${Hd}" fill="#fff"/><defs>${C.patDefs()}</defs>`,[id,v]=spalt(a),E=DP.eintrag(id),X=E&&lage(E),o=X&&ZF[v]&&ZF[v](X);
+// Masse und Text auf allen Zeichnungen des Blatts gleich gross, auch im Grundriss 1:50
+const gr=f=>{const g=Z.gross;Z.gross=1;try{return f()}finally{Z.gross=g}};
+function zeichne(a,offen){const Wd=C.svg.clientWidth,Hd=C.svg.clientHeight,k0=offen?'':`<rect width="${Wd}" height="${Hd}" fill="#fff"/><defs>${C.patDefs()}</defs>`,[id,v]=spalt(a),E=DP.eintrag(id),X=E&&lage(E),o=gr(()=>X&&ZF[v]&&ZF[v](X));
  return k0+(o||`<text x="${Wd/2}" y="${Hd/2}" text-anchor="middle" font-size="${f1(C.T(3.5))}" font-family="${C.FONT}" fill="#c00">Geländer nicht mehr im Modell</text>`)}
 let RK=null;H.view.push(vm=>{if(vm!=='gp')return false;C.svg.innerHTML=RK?zeichne(RK)+C.blattEdit.erg('gp',RK):'';return true});
 const name=E=>{const X=lage(E);if(!X)return'Geländer';if(X.st)return`Geländer Treppe ${X.st.id} ${X.lv.name} ${X.h.el.seite==='l'?'links':'rechts'}, ${ART[X.h.T.s.art]}`;const r=C.M.rooms.find(q=>q.lv===X.lv.id&&q.poly&&C.inPoly(P(X.h.g,X.h.g.L/2,-.7-X.h.g.wP),q.poly)),A=[...new Set(X.G.map(x=>ART[x.T.s.art]))];return'Geländer '+(r&&r.name?r.name+' ':'')+X.lv.name+(zuege().filter(L=>L[0].lv===X.lv.id).length>1&&!r?' ('+X.h.el.id+')':'')+', '+A.join(' / ')};
@@ -217,16 +232,26 @@ function angaben(E,z,blk){const X=lage(E);if(!X)return['!Geländer nicht mehr im
  z(A,'tra','Tragwerk',mehr(x=>x.T.stiel?`Pfosten ${mm(x.T.s.pb)}/${mm(x.T.s.pb)} mm, Abstand max. ${C.fm(x.T.s.pa)} m`:'ohne Pfosten, unten eingespannt'));z(A,'han','Handlauf',hd?`rund Ø ${mm(hd)} mm, OK 90 cm, 5 cm frei zum Lauf`:mehr(x=>HL[x.T.s.hl]));
  z(A,'hoe',X.st?'Höhe ab Stufenvorderkante':'Höhe ab OK Belag',mehr(x=>C.fm(x.g.top-x.g.base)+' m'));z(A,'mon','Montage',X.st?'seitlich an der Laufplatte':mehr(x=>MONT[x.g.mont]||x.g.mont));const pl=platteAn(X.st?g.flach:g,s);if(T.stiel)z(A,'pla','Montageplatte',pl?`${mm(s.mb)}/${mm(s.mh)}/${mm(PLATTE)} mm${dist(g)}`:'');
  const F=blk('Ausführung');z(F,'mat','Material','');z(F,'ofl','Oberfläche, Farbe',mehr(x=>FARBE[x.T.s.fa][0]));if(s.art==='glas'){z(F,'gla','Glastyp, Kanten','');if(profil(T)||!T.stiel)z(F,'dicht','Einlage Glas/Profil','')}
- if(T.o.some(t=>t.r==='klemme'))z(F,'klem','Glasklemmen','');z(F,'due','Dübel, Anker','');if(T.stiel)z(F,'naht','Schweissnähte','');if(hd)z(F,'hal','Halter Handlauf','');if(X.ecke&&!(X.ecke.s?X.ecke.x.g.e1:X.ecke.x.g.e0).pb)z(F,'eck','Eckstoss','');if(X.wand)z(F,'wan','Anschluss an die Wand','');if(g.t&&g.hP<.01)z(F,'rab','Randabschluss Belag','');z(F,'sta','Statik','nach Angabe Ingenieur, 0.8 kN/m (SIA 261)');
+ if(T.o.some(t=>t.r==='klemme'))z(F,'klem','Glasklemmen','');z(F,'due','Dübel, Anker','');if(!X.st&&T.stiel&&platteAn(g,s))z(F,'loch','Lochbild Montageplatte','');if(T.stiel)z(F,'naht','Schweissnähte','');if(hd)z(F,'hal','Halter Handlauf','');if(X.ecke&&!(X.ecke.s?X.ecke.x.g.e1:X.ecke.x.g.e0).pb)z(F,'eck','Eckstoss','');if(X.wand)z(F,'wan','Anschluss an die Wand','');if(g.t&&g.hP<.01)z(F,'rab','Randabschluss Belag','');z(F,'sta','Statik','nach Angabe Ingenieur, 0.8 kN/m (SIA 261)');
  const S=blk('Stückliste'),sum=f=>X.G.reduce((a,x)=>a+f(x),0),teil=(x,r)=>x.T.o.filter(t=>t.r===r),m2=v=>C.fm(v)+' m';z(S,'s1',s.hl==='ohne'?'Abschlussprofil':'Handlauf',m2(sum(lw))+', '+X.G.length+(X.G.length>1?' Stücke':' Stück'));
  {const n=new Map();for(const x of X.G)for(const c of x.T.posten){const f=x.g.treppe&&x.T.o.find(t=>t.r==='pfosten'&&t.p.some(q=>Math.abs(q[0]-c)<=x.T.s.pb/2+1e-6)),h=cm(x.T.zT+(f?x.T.dz(c)-f.fuss:-x.g.zPost));n.set(h,(n.get(h)||0)+1)}if(n.size)z(S,'s2','Pfosten',n.size>2?sum(x=>x.T.posten.length)+' Stück, '+cm(mn(...[...n.keys()].map(Number))/100)+' bis '+cm(mx(...[...n.keys()].map(Number))/100)+' cm':[...n].map(([h,k])=>k+' × '+h+' cm').join(', '))}
  {const n=sum(x=>teil(x,'platte').length);if(n)z(S,'s3','Montageplatten',n+' Stück')}{const n=sum(x=>x.T.s.art==='stak'?x.T.o.filter(t=>t.k==='strich').reduce((a,t)=>a+t.seg.length,0):0);if(n)z(S,'s4','Staketen',n+' × '+cm(T.zT-T.zF)+' cm')}
  {const n=new Map();for(const x of X.G)for(const t of teil(x,'glas')){const a=t.p.map(q=>q[0]),b=t.p.map(q=>q[1]),k=cm(mx(...a)-mn(...a))+'/'+cm(mx(...b)-mn(...b)-Math.abs((x.T.m||0)*(mx(...a)-mn(...a))))+(Math.abs(x.T.m||0)>.01?' schräg '+cm(Math.abs(x.T.m))+' %':'');n.set(k,(n.get(k)||0)+1)}if(n.size)z(S,'s5','Gläser cm',[...n].map(([k,c])=>c+' × '+k).join(', '))}
  {const v=sum(x=>teil(x,'profil').length?lw(x):0);if(v)z(S,'s6','Glashalterung',m2(v))}{const v=sum(x=>teil(x,'gurt').length?x.T.felder.reduce((a,f)=>a+(f[1]-f[0])*Math.hypot(1,x.T.m||0),0):0);if(v)z(S,'s7','Untergurt',m2(v))}
- N.push('!Muss vor Ort gemessen werden.');const R=X.st?X.G.flatMap(x=>pruefen(x.g.flach).o.filter(q=>!/^hoehe/.test(q.a)).map(q=>q.t)):X.G.flatMap(x=>pruefen(x.g).o.map(q=>q.t));if(X.st){const d=C.gelDreieck(X.h.el);if(d>.1205)R.push(`Öffnung ${cm(d)} cm zwischen Tritt und Untergurt, höchstens 12 cm (SIA 358)`)}if(R.length)for(const t of [...new Set(R)])N.push('!'+t+'.');else N.push('SIA 358 und BFU-Fachdokumentation 2.003 eingehalten (Höhe, Öffnungen, Beklettern).');
+ N.push('!Muss vor Ort gemessen werden.');const R=X.st?X.G.flatMap(x=>pruefen(x.g.flach).o.filter(q=>!/^hoehe/.test(q.a)).map(q=>q.t)):X.G.flatMap(x=>pruefen(x.g).o.map(q=>q.t));if(X.st){const d=C.gelDreieck(X.h.el);if(d>.1205)R.push(`Öffnung ${cm(d)} cm zwischen Tritt und Untergurt, höchstens 12 cm (SIA 358)`)}for(const x of X.st?[]:X.G)if(x.g.soll>x.g.need+.0005)R.push(`Ansicht ${x.k}: Der Rand davor ist begehbar, nötig ${C.fm(x.g.soll)} m ab Belag (SIA 358 Ziffer 3 12)`);if(R.length)for(const t of [...new Set(R)])N.push('!'+t+'.');else N.push('SIA 358 und BFU-Fachdokumentation 2.003 eingehalten (Höhe, Öffnungen, Beklettern).');
  {const L=X.G.filter(x=>{if(!x.g.E)return false;const st=stellen(x).p,h=hinter(x,st,quer(x,st,.9,.7));return h&&!/beton|mauer|ziegel/.test(h.mat)});if(L.length)N.push('!Ansicht '+L.map(x=>x.k).join(', ')+': Befestigung liegt vor der Dämmung, thermisch getrennte Konsole festlegen.')}
  return N}
-DP.EX.g={titel:name,planart:'Detailplan',n:['Geländerplan','Geländerpläne'],sc:'1:20 / 1:5',leer:'Noch kein Geländer gezeichnet: Zeichnen › Bauteile › Geländer.',b3:'gp',L:()=>zuege().filter(L=>L.some(e=>{if(e.st)return true;const g=C.gelGeo(e);return g&&g.kind!=='keins'})).map(L=>{const da=eintraege().find(E=>L.some(e=>e.id===E.el));return['g',da?da.el:L[0].id]}),
+// Aufteilung: Grundriss oben links, die übrigen Zeichnungen und die Tabelle dicht gepackt, das 3D füllt den grössten freien Platz.
+// Mehrere feste Reihenfolgen werden probiert (kein Zufall: gleiches Modell, gleiches Blatt), das kleinste Format mit einem 3D ab 20 cm gewinnt.
+function teilen(E,V,b3,th){const G=7,TW=176;let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,T={k:'T',w:TW,h:th},rest=[...V.slice(1),T],O=[rest,...[o=>o.w*o.h,o=>o.h,o=>o.w].map(f=>rest.slice().sort((a,b)=>f(b)-f(a)))];
+ while(O.length<260){const L=O[O.length%4].slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[L[i],L[j]]=[L[j],L[i]]}O.push(L)}
+ for(const min of b3.fest?[0]:[200,150])for(const f of ['A2','A1','A0']){const [Wb,Hb]=C.shDim({fmt:f}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86];let best=null;
+  const innen=o=>o.x>=X0-.01&&o.y>=Y0-.01&&o.x+o.w<=XR+.01&&o.y+o.h<=YU+.01&&(o.x+o.w<=PK[0]||o.y+o.h<=PK[1]),frei=(o,A)=>innen(o)&&!A.some(r=>r!==o&&o.x<r.x+r.w+G&&r.x<o.x+o.w+G&&o.y<r.y+r.h+G&&r.y<o.y+o.h+G);
+  for(const L of O){for(const art of [0,1]){const A=[];let ok=true;for(const v of [V[0],...L,...(b3.fest?[b3]:[])]){let b=null;for(const x of [X0,...A.map(o=>o.x+o.w+G)])for(const y of [Y0,...A.map(o=>o.y+o.h+G)]){const o={...v,x,y},w=art?x+v.w+y*.01:y+v.h+x*.01;if((!b||w<b.w)&&frei(o,A))b={o,w}}if(!b){ok=false;break}A.push(b.o)}
+   if(!ok)continue;if(b3.fest)return{A,f};const q={...b3,x:undefined};A.push(q);Z.b3Gross(E,A,f,b3.k);if(q.x===undefined)continue;if(q.w>=min&&(!best||q.w>best.w))best={w:q.w,A}}if(best&&best.w>=400)break}
+  if(best){const A=best.A,q=A[A.length-1],R=A.slice(0,-1);for(const [dx,dy] of [[1,0],[0,1]]){let s=0;while(s<200&&frei({...q,x:q.x+dx*(s+2),y:q.y+dy*(s+2)},R))s+=2;q.x+=dx*s/2;q.y+=dy*s/2}return{A,f}}}
+ return null}
+DP.EX.g={titel:name,gross:1,teilen,planart:'Detailplan',n:['Geländerplan','Geländerpläne'],sc:'1:20 / 1:5',leer:'Noch kein Geländer gezeichnet: Zeichnen › Bauteile › Geländer.',b3:'gp',L:()=>zuege().filter(L=>L.some(e=>{if(e.st)return true;const g=C.gelGeo(e);return g&&g.kind!=='keins'})).map(L=>{const da=eintraege().find(E=>L.some(e=>e.id===E.el));return['g',da?da.el:L[0].id]}),
  vp:E=>{const X=lage(E);return X?ansichten(X).map(v=>['gp:'+E.id+'.'+v,sc(X,v)]):[]},angaben};
 DP.LINKS.push(['ge','g','+ Geländer 1:20 / 1:5','Geländerpläne: je Geländer ein Blatt mit Grundriss, Ansichten, Schnitt, Details 1:5 der Befestigung, Stückliste und Prüfung SIA 358. Nochmals klicken führt sie nach.']);
 
@@ -234,6 +259,6 @@ DP.LINKS.push(['ge','g','+ Geländer 1:20 / 1:5','Geländerpläne: je Geländer 
 // ganzer Zug: ein Ausschnitt schnitte Handlauf und Glas mitten durch
 C.blatt3d.an('gp',{ort(id){const E=DP.eintrag(id),X=E&&lage(E);if(!X)return null;const Q=X.G.flatMap(({g})=>[g.a,g.b].flatMap(p=>[p,add(p,mul(g.n,Math.abs(g.off)+g.wP+.25)),add(p,mul(g.n,X.st?-X.st.w-.1:-.25))])).map(X.L),b=kasten(Q),e=.1,z=X.G.map(x=>x.g);
  const T3=new Set(X.G.flatMap(x=>[x.el.id,x.g.t&&x.g.t.s&&x.g.t.s.id,X.st&&X.st.id]));
- return{lv:X.lv.id,r:null,poly:re(b[0]-e,b[2]+e,b[1]-e,b[3]+e).map(p=>rot(p,-X.a)),z0:mn(...z.map(g=>g.zu))-(X.st?.05:.3),z1:mx(...z.map(g=>g.top+(g.T?mx(0,g.T.dz(g.L)):0)))+.15,flaechen:[],boden:false,mit:id=>T3.has(id)}},
+ return{lv:X.lv.id,r:null,poly:re(b[0]-e,b[2]+e,b[1]-e,b[3]+e).map(p=>rot(p,-X.a)),z0:mn(...z.map(g=>g.zu))-(X.st?.05:.3),z1:mx(...z.map(g=>g.top+(g.T?mx(0,g.T.dz(g.L)):0)))+.15,flaechen:[],boden:false,mit:id=>T3.has(id),ohne:id=>!T3.has(id)/* nur Geländer, Terrasse bzw. Treppe: Fallrohre und Möbel würden am Rand abgeschnitten */}},
  oeffnen:id=>oeffne(id+'.G'),list:()=>eintraege().filter(lage).map(E=>[E.id,name(E)])});
 C.gelPlan2={zuege,lage};

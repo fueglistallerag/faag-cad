@@ -278,6 +278,8 @@ function prismH(arr,ids,id,P,z0,z1){const T3=C.T3,tri=(a,b,c)=>{arr.push(a.x,a.y
  let off=0;for(const R of [O].concat(Hs)){const n=R.length;for(let k=0;k<n;k++){const a=off+k,c=off+(k+1)%n;tri(bot[a],bot[c],top[c]);tri(bot[a],top[c],top[a])}off+=n}}
 function holesFor(lvId){const M=C.M,o=[];for(const st of M.stairs.filter(s=>s.lv===lvId)){try{o.push(...(STX.holes?STX.holes(st):[C.bbox(C.stairGeo(st).poly)]))}catch(_){}}
  for(const f of C.HOOKS.holes)if(f!==myHoles)o.push(...(f(lvId)||[]));return o}
+// mod:gelplan Notüberlauf führt durch den Dachrand. Wo der Rand für Balkon und Geländer weggefallen ist, läuft das Wasser über die Kante: kein Speier
+const randWeg=C.randWeg=(t,p)=>{const G=C.gelP?C.gelP(t):null;if(!G||!G.par)return false;const d=(a,b)=>{const v=sub(b,a),l=v[0]*v[0]+v[1]*v[1]||1,k=Math.max(0,Math.min(1,((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/l));return Math.hypot(p[0]-a[0]-v[0]*k,p[1]-a[1]-v[1]*k)};return!G.par.some(R=>R.some((a,i)=>d(a,R[(i+1)%R.length])<.25))};
 function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=C.cutTop,inH=(p,H)=>H.some(r=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3]);
  const B={};const b=k=>B[k]=B[k]||{a:[],ids:[]};
  // Lücken: Bodenplatte und Decken auch dort, wo kein Raum gezeichnet ist (sonst sieht man Rasen im Haus)
@@ -301,7 +303,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
    const R2=X?[a[0],a[1]-.025,e[0],a[1]+.025]:[a[0]-.025,a[1],a[0]+.025,e[1]];box(gb.a,gb.ids,id,R2,t.zg-.04,t.zg);box(gb.a,gb.ids,id,X?[a[0],a[1]-.008,e[0],a[1]+.008]:[a[0]-.008,a[1],a[0]+.008,e[1]],t.zp+.12,t.zp+.14)}
   // Ablauf und Notüberlauf
   {const d=t.da,zd=C.gef6?C.gef6.z(t,d):t.ok;/* mod:gefaelle6 Ablauf auf der Oberfläche */box(fb.a,fb.ids,id,[d[0]-.12,d[1]-.12,d[0]+.12,d[1]+.12],zd,zd+.008)}
-  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,.15)),add(add(a,mul(v,-.06)),mul(n,.15))]/* nur der Speier aussen, innen lag sonst ein loses Stück auf dem Belag (Christian 24.12.2026) */;C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
+  if(t.nue&&!randWeg(t,t.nue.p)){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,.15)),add(add(a,mul(v,-.06)),mul(n,.15))]/* nur der Speier aussen, innen lag sonst ein loses Stück auf dem Belag (Christian 24.12.2026) */;C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
  // Fallrohre
  for(const {e,g} of pipes()){const isS=C.sel===e.id||C.hl.has(e.id),zb=b(isS?'sel':'zink'),p=g.p,zb0=g.zBot,zt=g.o?g.zTop-.3:g.zTop;
   if(zt-zb0<.1)continue;cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+(g.terr?.12:0)],[p[0],p[1],zt],.05);

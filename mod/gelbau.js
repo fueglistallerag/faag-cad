@@ -3,7 +3,7 @@ import {pcLaden} from './pcladen.js';
 // Glaseinsätzen, spezielles Metall, Streckmetall, Drahtgeflecht, eigene Struktur entwickeln und dann einpassen»).
 // Eine Quelle für alles: teile(g) liefert die Einzelteile in der Geländerebene (s entlang der Kante, z Höhe, d Tiefe nach aussen);
 // daraus entstehen Ansicht, Schnitt, 3D, Mengen und die Prüfung. Kein Teil wird nur gezeichnet, ohne im Modell zu sein.
-// Prüfung: SIA 358:1996 Ziffer 3 13/3 14 (Höhe 1.00 m, 0.90 m auf Brüstung ≥ 20 cm), 3 22 (bis 0.75 m keine Kugel Ø 12 cm, Beklettern
+// Prüfung: SIA 358:1996 Ziffer 3 13/3 14 (Höhe 1.00 m, 0.90 m nur für die Brüstung ≥ 20 cm selbst), 3 22 (bis 0.75 m keine Kugel Ø 12 cm, Beklettern
 // erschweren) und BFU-Fachdokumentation 2.003 (2020), Kap. 3.3, 5.4, 5.6, 6 (Lochblech ≤ Ø 5 cm, Netze ≤ 4 cm, waagrechte Fugen ≤ 2 cm,
 // 75 cm ab dem besteigbaren Bauteil). Beide liegen in «4 Admin › Normen und Richtlinien».
 // Element GL…: {art, mont, h, sp:{nur Abweichungen von der Vorgabe}, begr:'Begründung bei bewusster Abweichung'}.
@@ -110,8 +110,8 @@ function bauen(g,s){const L=g.L,o=[],[hb,hh]=HLM[s.hl],zT=g.top-hh,pf=s.trag==='
 const PCACHE=new Map();
 export function pruefen(g){const s=spec(g.el),key=keyOf(g,s)+g.hP+g.wP+(PC?1:0);let r=PCACHE.get(key);if(!r){if(PCACHE.size>200)PCACHE.clear();r=rechnen(g,s);PCACHE.set(key,r)}
  // Höhe hängt zusätzlich an der Absturzhöhe
- const soll=g.massiv?.9:1,ist=g.top-g.base,hA=g.E?g.E.e.hA:0,o=[];
- if(ist<soll-.0005)o.push({a:'hoehe',s:'f',t:`Höhe ${f2(ist)} m, nötig ${f2(soll)} m ab Boden (SIA 358 Ziffer ${g.massiv?'3 14':'3 13'})`});
+ const soll=Math.min(g.soll||1,1)/* höher wegen eines begehbaren Rands: eigener Hinweis in geldlg.js */,ist=g.top-g.base,hA=g.E?g.E.e.hA:0,o=[];
+ if(ist<soll-.0005)o.push({a:'hoehe',s:'f',t:`Höhe ${f2(ist)} m, nötig ${f2(soll)} m ab Boden (SIA 358 Ziffer ${g.ziffer==='3 14'?'3 14':'3 13'})`});
  if(hA>12&&ist<soll+.0995)o.push({a:'hoehe12',s:'w',t:`Absturzhöhe ${f2(hA)} m: die BFU empfiehlt ab 12 m ein 10 cm höheres Geländer (${f2(soll+.1)} m)`});
  return{...r,o:o.concat(r.o)}}
 function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins'||g.kind==='handlauf')return r;const T=teile(g);
