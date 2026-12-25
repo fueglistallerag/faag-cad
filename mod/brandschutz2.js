@@ -81,8 +81,8 @@ export function pruefen(){const M=C.M,p=P(),s=S(),reg=p.reg==='2026'?'2026':'201
    if(A>900&&n<2)add_('w',`${l.name}: ${Math.round(A)} m² Geschossfläche mit ${n} Treppe – ab 900 m² zwei Treppenhäuser`,M.rooms.find(r=>r.lv===l.id).id,Q.TH[reg])}
   // Türen in Fluchtwegen: Ausgang und Türen zum Treppenhaus
   for(const o of doors()){if(o.ea==='garage')continue;const ds=doorSides(o);if(!ds)continue;const [r1,r2,w]=ds,aus=isAW(w),th=isTH(r1)||isTH(r2);if(!aus&&!th)continue;const was=aus?'Ausgang':'Tür zum Treppenhaus';
-   if(o.h<2.0-0.005)add_('f',`${C.on(o)} (${was}): lichte Höhe ${cm(o.h)} cm, mind. 200 cm`,o.id,tu);
-   if(th&&!aus&&o.w<tmin-0.005)add_('f',`${C.on(o)} (${was}): lichte Breite ${cm(o.w)} cm, mind. ${cm(tmin)} cm`,o.id,tu)}
+   const db=C.durchgang?C.durchgang(o):o.w,dh=C.durchgang?C.durchgang(o,'h'):o.h;/* mod:leibung lichtes Mass zwischen den Rahmen, nicht das Rohmass */if(dh<2.0-0.005)add_('f',`${C.on(o)} (${was}): lichte Höhe ${cm(dh)} cm, mind. 200 cm`,o.id,tu);
+   if(th&&!aus&&db<tmin-0.005)add_('f',`${C.on(o)} (${was}): lichte Breite ${cm(db)} cm, mind. ${cm(tmin)} cm`,o.id,tu)}
   // Korridore: lichte Höhe 2.10 m
   for(const r of M.rooms.filter(r=>r.nutz==='Verkehr')){const l=C.lvOf(r.lv);if(!l)continue;const lh=l.h-FA-.20;if(lh<2.1-0.005)add_('f',`${r.lv} · ${r.name}: Fluchtweg lichte Höhe ${f2(lh)} m, mind. 2.10 m`,r.id,tu)}
   // Treppen: Podest nach 20 Stufen (BSV 2026), gewendelt über 11 m 1.50 m breit

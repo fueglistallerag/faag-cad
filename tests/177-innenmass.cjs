@@ -54,7 +54,7 @@ try{
  if(!(await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')){await p.click('#cmdf button[type=submit],#cmdf button:last-of-type');await p.waitForTimeout(300)}
  ok((await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')&&await ev(()=>!CAD.M.innenAus),'«Innenmasse» holt gelöschte zurück');
  // Zahl der Tür antippen: Breite ändert, Lage bleibt
- q=await ev(()=>{const t=[...document.querySelectorAll('#svg [data-innen] text')].find(t=>t.dataset.tx==='o:T4:w').getBoundingClientRect();return[t.left+t.width*.7,t.top+t.height/2]});
+ q=await ev(()=>{const t=[...document.querySelectorAll('#svg [data-innen] text')].find(t=>t.dataset.tx==='o:T4:rw').getBoundingClientRect();return[t.left+t.width*.7,t.top+t.height/2]});
  const t4=await ev(()=>({...CAD.M.open.find(o=>o.id==='T4')}));await p.mouse.click(...q);await p.waitForTimeout(250);await p.keyboard.type('1.00');await p.keyboard.press('Enter');await p.waitForTimeout(300);
  const t4b=await ev(()=>({...CAD.M.open.find(o=>o.id==='T4')}));ok(Math.abs(t4b.w-1)<1e-6&&Math.abs(Math.abs(t4b.t-t4.t)-.05)<2e-3,'Türmass antippen, 1.00: Tür wird breiter ('+t4.w+' → '+t4b.w+'), eine Kante bleibt');
  await p.keyboard.press('Escape');await p.keyboard.press('Control+z');

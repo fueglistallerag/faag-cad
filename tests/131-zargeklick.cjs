@@ -27,13 +27,13 @@ const {oeffnen}=require('./hilfe.cjs');
  /* ---------- 2. Zarge 1:20: ausgearbeitet, Typ wählbar, Licht bleibt ---------- */
  await p.click('#props [data-zka="m20"]');await p.waitForTimeout(400);
  ok(await p.evaluate(()=>CAD.scale===20&&!!document.querySelector('#svg [data-id="T2"][data-zarge="UD"] [data-zk="profil"]')),'Klick «Massstab 1:20»: Zarge als Blechprofil ausgearbeitet');
- ok(await p.evaluate(()=>/Zarge UD · Licht 72\/196/.test(document.querySelector('#svg [data-id="T2"] [data-zk="zlbl"]').textContent)),'Beschriftung «Zarge UD · Licht 72/196»');
+ ok(await p.evaluate(()=>/Zarge UD · roh 80\/200/.test(document.querySelector('#svg [data-id="T2"] [data-zk="zlbl"]').textContent)),'Beschriftung «Zarge UD · roh 80/200»');
  ok(await p.evaluate(()=>{const s=document.querySelector('#props select[data-zk="zt"]');return !!s&&s.querySelectorAll('optgroup').length===2&&/Normstandard/.test(s.innerHTML)}),'1:20: Typauswahl Normstandard / Weitere');
  ok(await p.evaluate(()=>/Rohmass 80\/200 = Licht 72\/196 \+ B 80 \/ A 40 mm · Bodeneinstand 40 mm/.test(document.querySelector('#props [data-zk="zinfo"]').textContent)),'Rohmass = Licht + B 80 / A 40, Bodeneinstand 40');
  await p.selectOption('#props select[data-zk="zt"]','D-UD');await p.waitForTimeout(400);
  const t2=await p.evaluate(()=>{const o=CAD.M.open.find(x=>x.id==='T2');return{zt:o.zt,w:o.w,h:o.h}});
  ok(t2.zt==='D-UD'&&Math.abs(t2.w-.84)<1e-6&&Math.abs(t2.h-2.02)<1e-6,'Typ D-UD: Rohmass wächst (84/202), Licht bleibt: '+JSON.stringify(t2));
- ok(await p.evaluate(()=>!!document.querySelector('#svg [data-id="T2"][data-zarge="D-UD"]')&&/Licht 72\/196/.test(document.querySelector('#svg [data-id="T2"] [data-zk="zlbl"]').textContent)),'Plan zeigt D-UD, Licht 72/196');
+ ok(await p.evaluate(()=>!!document.querySelector('#svg [data-id="T2"][data-zarge="D-UD"]')&&/Zarge D-UD · roh 84\/202/.test(document.querySelector('#svg [data-id="T2"] [data-zk="zlbl"]').textContent)),'Plan zeigt D-UD, Rohmass wächst mit');
  {const q=await S(mid);await p.mouse.click(q[0]+30,q[1],{button:'right'});await p.waitForTimeout(250)}
  {const mt=await p.evaluate(()=>((document.querySelector('#kxMenu')||{}).innerText||'').replace(/\n/g,' | '));ok(/Zarge/.test(mt),'Rechtsklick auf die Tür: «Zarge ›» – '+mt.slice(0,200))}
  await p.keyboard.press('Escape');

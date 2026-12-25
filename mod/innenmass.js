@@ -64,6 +64,8 @@ const linie=(p,q)=>box(mul(add(p,q),.5),nrm(sub(q,p)),dist(p,q)/2,.001);
 // Fläche, die eine Tür beim Öffnen braucht, und die Seite, auf die sie aufgeht (Vorzeichen auf I.n)
 function schwenk(o,I){const n=I.ly.length,g=o.swing==='out'?-1:1,f=g>0?I.d[0]:I.d[n];return{g,b:box(C.pt(I,o.t,f+g*o.w/2),I.u,o.w/2,o.w/2)}}
 // Türgrösse am Türblatt (Breite über Höhe): je nach Massstab und Zargenart aus Kern oder Modul, immer mit data-tx="o:<id>:w"
+// mod:leibung am Türblatt steht der Durchgang, in der Kette das Rohmass: beides bleibt
+const eigen=id=>{const o=C.M.open.find(o=>o.id===id);return!!(o&&C.tuerZu&&C.tuerZu(o).w)};
 const brueche=svg=>[...svg.querySelectorAll('[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.closest('[data-innen]')).map(t=>({t,g:t.closest('g'),id:t.getAttribute('data-tx').split(':')[1]}));
 const HIND=new Set(['symb','ebk','bib','stair','stuetzen','forms','kamin','moebel']);
 // am Bildschirm gezeichnete Apparate, Treppen und Raumstempel als Rechtecke in Metern
@@ -77,7 +79,7 @@ function hindernisse(lv){const out=[],svg=C.svg;for(const q of C.M.secs||[])if(q
  for(const r of C.M.rooms){if(r.lv!==lv)continue;const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]'))g=nm;nimm(g,'stempel',2)}
  for(const e of svg.querySelectorAll('[data-bdf]'))nimm(e,'ding');
  for(const e of svg.querySelectorAll('text'))if(/[A-Za-z]{2}/.test(e.textContent)&&!e.closest('[data-id],[data-tx],[data-autodim],[data-innen],.hint,.sheet,defs')&&!(e.parentNode.querySelector&&e.parentNode!==svg&&e.parentNode.querySelector('[data-tx^="r:"]')))nimm(e,'text',1);
- for(const {t,g,id} of brueche(svg)){const n=out.length;nimm(g&&g.contains(t)&&!g.getAttribute('data-id')?g:t,'bruch',1);if(out.length>n)out[n].oid=id}
+ for(const {t,g,id} of brueche(svg)){const n=out.length;nimm(g&&g.contains(t)&&!g.getAttribute('data-id')?g:t,'bruch',1);if(out.length>n&&!eigen(id))/* mod:leibung steht auch neben der Kette */out[n].oid=id}
  return out}
 
 /* ---------- Anordnen ---------- */
@@ -232,7 +234,7 @@ function kSvg(K,i,on){const c=on?'#0a84ff':C.massF();let o='';
   if(s.unten)z=z.replace(/(<text [^>]*?) y="[-\d.]+"/,(m,a)=>`${a} y="${(Math.max(7,C.T(2.2))*1.05).toFixed(1)}"`);
   z=z.replace(/<line /g,'<line pointer-events="none" ');// Klick geht auf die breite Trefferlinie darunter
   if(s.art==='dicke')z=z.replace('<text ',`<text stroke="#fff" stroke-width="${(Math.max(7,C.T(2.2))*.3).toFixed(1)}" stroke-linejoin="round" paint-order="stroke" `);// Wandstärke lesbar auf der Schraffur
-  if(s.o){let k=0;z=z.replace(/<text /g,()=>`<text data-tx="o:${s.o.id}:${k++?'h':'w'}" `)}
+  if(s.o){let k=0;const r=eigen(s.o.id)?'r':'';z=z.replace(/<text /g,()=>`<text data-tx="o:${s.o.id}:${r}${k++?'h':'w'}" `)}
   o+=z}
  for(const [p,q] of K.hilfs||[]){const v=nrm(sub(q,p)),a=C.W2S(add(p,mul(v,C.pm(1.5)))),b=C.W2S(add(q,mul(v,C.pm(1.2))));o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${C.lw(.1)}"/>`}
  const A=C.W2S(K.a),B=C.W2S(K.b);
@@ -265,7 +267,7 @@ H.planPost.push(lv=>{try{lv=lv||C.M.cur;if(C.M.dims.some(d=>d.auto))C.M.dims=C.M
  const L=layout(lv);if(!L.length)return;const g=document.createElementNS(NS,'g');g.setAttribute('data-innen','1');g.innerHTML=L.map((K,i)=>kSvg(K,i,gewaehlt(K,lv))).join('');einreihen(g,au);// über der breiten Trefferlinie des Schnitts, sonst ist die Zahl nicht anklickbar
  // Türen in einer Kette tragen Breite und Höhe dort: nicht nochmals am Türblatt
  const drin=new Set(L.filter(K=>K.tuer).flatMap(K=>K.seg.filter(s=>s.o).map(s=>s.o.id)));
- for(const {t,g,id} of brueche(C.svg)){if(!drin.has(id)||!g)continue;const h=g.querySelector(`[data-tx="o:${id}:h"]`);if(g.contains(t))for(const x of [...g.children])if(x.tagName==='line')x.remove();t.remove();if(h)h.remove()}
+ for(const {t,g,id} of brueche(C.svg)){if(!drin.has(id)||!g)continue;if(eigen(id)){const r=g.querySelector('[data-dg]');if(r)r.remove();if(!/^LD /.test(t.textContent))t.insertBefore(document.createTextNode('LD '),t.firstChild);continue}const h=g.querySelector(`[data-tx="o:${id}:h"]`);if(g.contains(t))for(const x of [...g.children])if(x.tagName==='line')x.remove();t.remove();if(h)h.remove()}
 }catch(e){console.warn('innenmass',e)}});
 
 /* ---------- Bedienen: anklicken, ziehen, löschen ---------- */
