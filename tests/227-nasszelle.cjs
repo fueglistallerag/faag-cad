@@ -48,14 +48,14 @@ ok(await p.evaluate(()=>{const r=CAD.M.rooms.find(q=>q.name==='Dusche/WC');retur
 
 // 4) Ansicht B öffnen, Text am Waschtisch und Linie von Hand
 await p.evaluate(()=>{const S=CAD.shCur();CAD.openVP(S.vps.find(v=>v.v.endsWith('.B')))});await p.waitForFunction(()=>CAD.viewMode==='nz');
-const lage=()=>p.evaluate(()=>{const r=document.querySelector('#svg [data-nzapp="ZS2"] path,#plan [data-nzapp="ZS2"] path').getBoundingClientRect();return[r.left+r.width/2,r.top]});
+const lage=()=>p.evaluate(()=>{const r=document.querySelector('#beakt [data-nzapp="ZS2"] path').getBoundingClientRect();return[r.left+r.width/2,r.top]});
 await p.waitForTimeout(200);let L=await lage();await p.click('#props [data-nzt="txt"]');L=await lage();await p.mouse.click(L[0],L[1]-60);await p.waitForTimeout(150);await p.keyboard.type('Spiegelschrank bündig');await p.keyboard.press('Enter');
 await p.waitForFunction(()=>(CAD.M.nz[0].add||[]).length===1);
 ok(await p.evaluate(()=>CAD.M.nz[0].add[0].an.id==='ZS2'),'Text hängt am Waschtisch');
 await p.click('#props [data-nzt="lin"]');L=await lage();await p.mouse.click(L[0]-200,L[1]-150);await p.mouse.move(L[0]-120,L[1]-149);await p.mouse.click(L[0]-120,L[1]-149);await p.waitForFunction(()=>CAD.M.nz[0].add.length===2);
 q=await p.evaluate(()=>CAD.M.nz[0].add[1].p);ok(Math.abs(q[0][1]-q[1][1])<1e-6,'Linie rastet waagrecht');
 await p.click('#props [data-nzt="kote"]');L=await lage();await p.mouse.click(L[0]-250,L[1]-30);await p.waitForFunction(()=>CAD.M.nz[0].add.length===3);await p.keyboard.press('Delete');ok(await p.evaluate(()=>CAD.M.nz[0].add.length===2),'Entf löscht die gewählte Kote');
-const txtLage=()=>p.evaluate(()=>{const g=[...document.querySelectorAll('#plan [data-nza]')].find(g=>/Spiegelschrank/.test(g.textContent)),a=document.querySelector('#plan [data-nzapp="ZS2"] path').getBoundingClientRect(),t=g.querySelector('text').getBoundingClientRect();return[t.left-a.left,a.left]});
+const txtLage=()=>p.evaluate(()=>{const g=[...document.querySelectorAll('#beakt [data-nza]')].find(g=>/Spiegelschrank/.test(g.textContent)),a=document.querySelector('#beakt [data-nzapp="ZS2"] path').getBoundingClientRect(),t=g.querySelector('text').getBoundingClientRect();return[t.left-a.left,a.left]});
 const vor=await txtLage();
 await p.evaluate(()=>{CAD.M.symb.find(e=>e.id==='ZS2').p[1]+=.2;CAD.commit();CAD.renderPlan()});
 const nach=await txtLage();ok(Math.abs(vor[1]-nach[1])>10&&Math.abs(vor[0]-nach[0])<1,'Waschtisch verschoben: Text geht mit '+vor.map(Math.round)+' → '+nach.map(Math.round));
