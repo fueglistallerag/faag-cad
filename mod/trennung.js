@@ -25,7 +25,7 @@ function rechnen(){const m=new Map(),M=C.M;if(!C.masse2||!C.masse2.seite)return 
    if(ss.some(x=>x==null))continue;const s0=Math.min(...ss),s1=Math.max(...ss);if(s1-s0<.02)continue;if(!end&&(s0<.1||s1>J.L-.1))continue;if(end===1&&(s0<.1||s0>J.L-.02))continue;if(end===-1&&(s1>J.L-.1||s1<.02))continue;
    if(!m.has(W.id))m.set(W.id,[]);const L=m.get(W.id);if(!L.some(q=>q[0]<s1&&q[1]>s0))L.push([s0,s1,V.id,k,end])}}
  for(const L of m.values())L.sort((a,b)=>a[0]-b[0]);return m}
-function karte(){const now=performance.now();if(now-CA.t<40)return CA.m;CA.t=now;const k=schl();if(k!==CA.k){CA.k=k;try{CA.m=rechnen()}catch(e){console.warn('trennung',e);CA.m=new Map()}}return CA.m}
+function karte(){const now=performance.now();/* 40-ms-Zwischenspeicher nur innerhalb desselben Modellstands: nach commit() (C.VER) immer neu prüfen, sonst kommt direkt nach einer Änderung der alte Stand (Test 239 zufällig rot) */if(now-CA.t<40&&CA.v===C.VER)return CA.m;CA.t=now;CA.v=C.VER;const k=schl();if(k!==CA.k){CA.k=k;try{CA.m=rechnen()}catch(e){console.warn('trennung',e);CA.m=new Map()}}return CA.m}
 // Stücke für den Kern: [s0, s1, Dämmschicht von V]
 H.trenn=w=>{const L=karte().get(w.id);if(!L||!L.length)return null;return L.map(([s0,s1,vid,k,end])=>{const V=C.M.walls.find(x=>x.id===vid),I=V&&C.infC.get(vid);return{s0,s1,end:end||0,l:I?I.ly[k]:['daemm',s1-s0],v:vid}})};
 C.trennung={karte,neu:()=>{CA.t=0;CA.k=''}};

@@ -32,9 +32,9 @@ const raumAn=(lv,p)=>C.M.rooms.find(r=>r.lv===lv&&!r.ab&&C.inPoly(p,r.poly));
 function gruppen(s){const G=[];for(const e of zeilen(s)){const r=raumAn(e.lv,zMitte(e))||null,g=r&&G.find(g=>g.r===r);if(g)g.Z.push(e);else G.push({r,lv:e.lv,Z:[e]})}return G}
 const symbVon=E=>E.t==='k'?'kueche':'schrank_e';
 const gruppe=E=>{const G=gruppen(symbVon(E));return G.find(g=>g.Z.some(e=>e.id===E.el))||E.r&&G.find(g=>g.r&&g.r.id===E.r)/* erste Zeile gelöscht */};
-// weitere Planarten (mod/dachaufsicht.js): EX[t]={titel,vp:()=>[[Ansicht,Massstab]],angaben:(E,z,blk)=>Notizen,…ARTEN}
+// weitere Planarten (mod/dachaufsicht.js, mod/gelplan.js): EX[t]={titel (Text oder E=>Text),vp:E=>[[Ansicht,Massstab]],b3 Art des 3D-Ausschnitts,angaben:(E,z,blk)=>Notizen,…ARTEN}
 const EX={};
-function titel(E){if(EX[E.t])return EX[E.t].titel;if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
+function titel(E){if(EX[E.t]){const t=EX[E.t].titel;return typeof t==='function'?t(E):t}if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
   return'Treppe '+lvN(st.lv)+(o?' – '+o.name:'')+(mehr?' ('+st.id+')':'')}
  const g=gruppe(E);return(E.t==='k'?'Küche':'Einbauschränke')+(g?(g.r&&!/küche/i.test(g.r.name)?' '+g.r.name:'')+' '+lvN(g.lv):'')}
 
@@ -77,47 +77,59 @@ const stufen=(L,G)=>{const a=L.T[0].i+1,z=L.T[L.T.length-1].i+1;return{von:a,bis
 // Lage eines Grundrisses: um a gedreht, Rahmen B um b mit den Rändern e = [links, unten, rechts, oben]
 function rahmen(lv,a,b,e){const p=(x,y)=>rot([x,y],-a),T=[.08,.3,.5,.7,.92],X=T.map(t=>b[0]+(b[2]-b[0])*t),Y=T.map(t=>b[1]+(b[3]-b[1])*t),w=(P,d,m)=>weite([lv],P,rot(d,-a),m);return[b[0]-w(Y.map(y=>p(b[0],y)),[-1,0],e[0]),b[1]-w(X.map(x=>p(x,b[1])),[0,-1],e[1]),b[2]+w(Y.map(y=>p(b[2],y)),[1,0],e[2]),b[3]+w(X.map(x=>p(x,b[3])),[0,1],e[3])]}
 const winkelT=st=>-Math.atan2(st.dir[1],st.dir[0]);
+// Text in Richtung d (Bildsystem), nie auf dem Kopf; ab = Abstand über der Linie in mm
+function txD(p,d,t,mm,ab,x=''){const a=C.W2S(p),b=C.W2S(add(p,d));let w=Math.atan2(b[1]-a[1],b[0]-a[0])/DEG;if(w>89.5)w-=180;if(w<=-90.5)w+=180;return`<text transform="translate(${f1(a[0])},${f1(a[1])}) rotate(${f1(w)})" y="${f1(-C.T(ab))}" text-anchor="middle" font-size="${f1(C.T(mm))}" font-family="${C.FONT}" paint-order="stroke" stroke="#fff" stroke-width="${f1(C.T(1.8))}"${x}>${t}</text>`}
+// «17 Stg. × 17.9 / 28» (Christian 25.12.2026: einen Tritt vermassen und anschreiben, wie viele Stufen)
+const stgText=(n,G,a)=>`${n} Stg. × ${cmT(G.r)} / ${cmT(a)}`;
 function zTreppeG(E,st){const G=C.STX.shape(st),a=winkelT(st),L=p=>rot(p,a),X={r:{lv:st.lv},L,a,S:[]},b=kasten(G.outline.map(L)),B=rahmen(st.lv,a,b,[.9,.5,G.f==='gerade'?.9:.5,.5]),HB=rand(B),r2=b[0]-B[0];let o=grund(X,HB);
  // Stufen vollständig (Detailplan: keine Schnittebene), Nummern neben der Lauflinie
  for(const t of G.treads)o+=po(t.poly.map(L),'#fff',.18);o+=po(G.outline.map(L),'none',.35)+greif(st.id,G.outline.map(L));punkte(G.treads.flatMap(t=>t.poly.map(L)));
  if(G.spindel){const c=L(G.spindel.C);o+=po(Array.from({length:32},(_,i)=>add(c,[Math.cos(i*Math.PI/16)*G.spindel.r0,Math.sin(i*Math.PI/16)*G.spindel.r0])),C.fillOf('beton'),.35)}
  const um=G.spindel?2*Math.PI*(G.spindel.r0+G.h):1e9,/* zweite Umdrehung der Wendeltreppe innen anschreiben */
-  N=(s,t)=>{const q=G.at(s),k=s>um-G.g?mul(sub(q.l,q.c),.35):mul(sub(q.r,q.c),.5);return tx(L(add(q.c,k)),t,2,' text-anchor="middle" dominant-baseline="central" data-dpnr="1"')};
- for(const t of G.treads)o+=N((t.s0+t.s1)/2,t.i+1);{const q=G.at(G.tot);o+=tx(L(add(add(q.c,G.tot>um-G.g?mul(sub(q.l,q.c),.35):mul(sub(q.r,q.c),.5)),mul(q.d,.14))),G.n,2,' text-anchor="middle" dominant-baseline="central" data-dpnr="1"')}
+  N=(s,t)=>{const q=G.at(s),k=s>um-G.g?mul(sub(q.l,q.c),.35):mul(sub(q.r,q.c),.5);return tx(L(add(q.c,k)),t,2.5,' text-anchor="middle" dominant-baseline="central" data-dpnr="1"')};
+ for(const t of G.treads)o+=N((t.s0+t.s1)/2,t.i+1);{const q=G.at(G.tot);o+=tx(L(add(add(q.c,G.tot>um-G.g?mul(sub(q.l,q.c),.35):mul(sub(q.r,q.c),.5)),mul(q.d,.14))),G.n,2.5,' text-anchor="middle" dominant-baseline="central" data-dpnr="1"')}
  const LL=[];for(let i=0,k=Math.ceil(G.tot/.08);i<=k;i++)LL.push(L(G.at(G.tot*i/k).c));o+=li(LL,.25);{const e=LL[LL.length-1],d=nrm(sub(e,LL[LL.length-2])),n=[-d[1],d[0]];o+=linie([add(sub(e,mul(d,m(2.5))),mul(n,m(1.2))),e,sub(sub(e,mul(d,m(2.5))),mul(n,m(1.2)))],.25)}
  const lo=C.STX.holes(st);for(const h of lo)o+=po((h.poly||re(h[0],h[2],h[1],h[3])).map(L),'none',.25,da(2,1)+' data-dploch="1"');
- for(const [k,s] of [['l','l'],['r','r']])if(st.hl&&st.hl[k])o+=li(Array.from({length:61},(_,i)=>{const q=G.at(G.tot*i/60);return L(add(q[s],mul(nrm(sub(q.c,q[s])),.05)))}),.35);
+ for(const h of C.STX.hand(st)){const V=h.P.filter(q=>q.s<=G.tot+1e-6).map(q=>L(q.p)),R=C.STX.rohr(V,h.d),e=h.P[h.P.length-1];if(R.length)o+=po(R,'#fff',.18,` data-dphand="${h.k}"`);if(e.s>G.tot)o+=li([V[V.length-1],L(e.p)],.18,da(2,1));/* über dem Geschoss darüber */punkte(R)}// mod:treppebau rund Ø 4 cm
+ // Anzahl Steigungen und ein Tritt vermasst, neben der Lauflinie
+ {const l=laeufe(G)[0];if(l){const q=G.at((l.s0+l.s1)/2),ne=mul(sub(q.l,q.c),.5),d=L(q.d),k=l.T[Math.max(0,l.T.length-2)],A=G.at(k.s0+1e-6),B=G.at(k.s1-1e-6),a=(l.s1-l.s0)/l.T.length;o+=txD(L(add(q.c,ne)),d,stgText(G.n,G,a),Z.zt(),-1.2,' data-dpstg="G"');const u=nrm(d),p=L(add(A.c,mul(sub(A.l,A.c),.5))),v=L(B.c);o+=`<g data-dptritt="G">${kette(sub(p,mul(u,dot(p,u))),u,[dot(p,u),dot(v,u)])}</g>`}}
  // Schnittmarken und Masse je Lauf
  laeufe(G).forEach((l,i,A)=>{const p=L(G.at(l.s0+1e-6).c),q=L(G.at(l.s1-1e-6).c),d=nrm(sub(q,p)),n=nrm(sub(L(G.at((l.s0+l.s1)/2).r),L(G.at((l.s0+l.s1)/2).c))),nm=String(i+1);
   for(const [e,k] of [[p,-1],[q,1]]){const f=add(e,mul(d,k*(k>0&&A.length>1?.12:.55)));if(A.length>1&&k>0)continue;o+=li([f,add(f,mul(d,k*m(5)))],.5)+tx(add(f,mul(d,k*m(8))),nm,2.6,' text-anchor="middle" dominant-baseline="central" font-weight="700"')}
-  const h=Math.max(...[[B[0],B[1]],[B[2],B[1]],[B[2],B[3]],[B[0],B[3]]].map(q=>dot(q,n)))+m(6),u=d;o+=kette(mul(n,h),u,[dot(p,u),dot(q,u)],()=>l.T.length+' × '+cmT((l.s1-l.s0)/l.T.length))});
- {const q0=G.at(1e-6),q1=G.at(G.tot-1e-6),d=L(q0.d),n=[-d[1],d[0]],T=[dot(L(q0.l),n),dot(L(q0.r),n)];if(dot(q0.d,q1.d)<-.9)T.push(dot(L(q1.l),n),dot(L(q1.r),n));o+=kette(mul(d,dot(L(q0.c),d)-r2-m(6)),n,T)}
+  const h=Math.max(...[[B[0],B[1]],[B[2],B[1]],[B[2],B[3]],[B[0],B[3]]].map(q=>dot(q,n)))+m(8),u=d;o+=kette(mul(n,h),u,[dot(p,u),dot(q,u)],()=>l.T.length+' × '+cmT((l.s1-l.s0)/l.T.length))});
+ {const q0=G.at(1e-6),q1=G.at(G.tot-1e-6),d=L(q0.d),n=[-d[1],d[0]],T=[dot(L(q0.l),n),dot(L(q0.r),n)];if(dot(q0.d,q1.d)<-.9)T.push(dot(L(q1.l),n),dot(L(q1.r),n));o+=kette(mul(d,dot(L(q0.c),d)-r2-m(7)),n,T)}
  return o}
 // Schnitt je Lauf: Lage 0 = linker Rand, eL/eR Ränder vor und hinter dem Lauf
 function lageS(st,j){const G=C.STX.shape(st),l=laeufe(G)[j];if(!l)return null;const lv=C.lvOf(st.lv),up=C.M.levels[li0(st.lv)+1],lvs=[st.lv,...(up?[up.id]:[])],a=G.at(l.s0+1e-6),b=G.at(l.s1-1e-6),u=nrm(sub(b.c,a.c)),LG=l.s1-l.s0,v=mul(u,-1),eL=weite(lvs,[a.c],v,.9),eR=weite(lvs,[b.c],u,.9);return{G,l,lv,up,a,b,u,v,LG,eL,eR,U1:LG+eL+eR,o:sub(a.c,mul(u,eL)),W:s=>eL+s-l.s0}}
 // Loch: Lage der Kante in der Decke, wo man anschlägt
 const lochDa=(st,G,l)=>{const s=C.STX.lochS(st);return s>l.s0-.6&&s<l.s1+.01&&!(C.STX.info(st).dach)?s:null};
 function zTreppeS(E,st,j){const S0=lageS(st,j);if(!S0)return'';const {G,l,lv,up,a,b,u,v,LG,eL,eR,U1,W}=S0,DA=Z.schnittdaten(S0.o,add(S0.o,mul(u,U1))),I=C.STX.info(st),h=G.n*G.r,n=stufen(l,G);
- const Z0=unten(DA,lv.z,Math.min(.3,eL/2),-FA-.28),Z1=h+.55,HB=rand([0,Z0,U1,Z1]);let o=schnitt(DA,lv.z,HB,2.5);
+ const Z0=unten(DA,lv.z,Math.min(.3,eL/2),-FA-.28),Z1=h+(C.treppebau.bau(st).hl?1.05:.55)/* ganzer Handlauf */,HB=rand([0,Z0,U1,Z1]);let o=schnitt(DA,lv.z,HB,2.5);
  // Verputz und Sockelleiste an den geschnittenen Wänden, je Geschoss
  const WD=[];for(const [L_,zu,zo,z] of [[lv,0,h-FA-DK(lv),0],...(up?[[up,h,Z1,h]]:[])]){const A=strahl([L_.id],a.c,v)[0],B=strahl([L_.id],b.c,u)[0],xa=A&&A[0]>-.05&&A[0]<eL?eL-A[0]:null,xb=B&&B[0]>-.05&&B[0]<eR?U1-eR+B[0]:null,p=x=>add(S0.o,mul(u,x)),so=s=>{const r=raumAn(L_.id,p(s?xb-.1:xa+.1)),q=r?C.d20.sockel(r):0;so.h=q;return q>0};o+=C.d20.putzSchnitt(DA,L_.id,lv.z,p,xb,u,zo,HB,so,xa,zu);WD.push([eL,-1,strahl([L_.id],a.c,v).filter(q=>q[0]<eL),zu,zo],[U1-eR,1,strahl([L_.id],b.c,u).filter(q=>q[0]<eR),zu,zo])}
  punkte([[W(l.s0),0],[W(l.s1),h],...l.T.flatMap(t=>[[W(t.s0),t.z],[W(t.s0),t.z-G.r]])]);
- for(const t of l.T)o+=tx([W((t.s0+t.s1)/2),t.z],t.i+1,2,` text-anchor="middle"${HOF()} data-dpnr="1"`,0,-1.2);
+ for(const t of l.T)o+=tx([W((t.s0+t.s1)/2),t.z],t.i+1,2.5,` text-anchor="middle"${HOF()} data-dpnr="1"`,0,-1.2);
  // mod:treppebau Laufplatte: rechtwinklig ab roher Innenecke bis zur Untersicht, nur das Mass (Christian 25.12.2026)
  const PR=laufProfil(st,G,l),lp=laufplatte(PR,l),F=C.massF(),X2=P=>P.map(q=>[W(q[0]),q[1]]);if(lp){const [p,q]=X2([lp.p,lp.q]),d=nrm(sub(q,p)),v=add(q,mul(d,m(7))),sl=x=>li([add(x,mul(nrm([-d[1]+d[0],d[0]+d[1]]),m(1.2))),sub(x,mul(nrm([-d[1]+d[0],d[0]+d[1]]),m(1.2)))],.35);
-  o+=`<g fill="${F}" data-dplp="1">${(li([sub(p,mul(d,m(1.5))),v],.13)+sl(p)+sl(q)).replace(/#111/g,F)}${tx(v,cmT(lp.t),2,'',1,1.5)}</g>`}
+  o+=`<g fill="${F}" data-dplp="1">${(li([sub(p,mul(d,m(1.5))),v],.13)+sl(p)+sl(q)).replace(/#111/g,F)}${tx(v,cmT(lp.t),Z.zt(),'',1,2.2)}</g>`}
  // Durchgangshöhe lotrecht ab der Linie der Stufenvorderkanten, genau dort, wo man anschlägt (meist die Deckenkante; wie 597-097/-098)
  {const t=l.T,a=[W(t[0].s0),t[0].z],b=[W(l.s1),t[t.length-1].z+G.r];o+=li([a,b],.13,da(2,1));
   if(I.s>=l.s0-1e-6&&I.s<=l.s1+1e-6&&I.dh<4){const k=kette([W(I.s),0],[0,1],[I.zD-I.dh,I.zD],I.dach?()=>'Dach':undefined);o+=`<g data-dpdh="${I.dh.toFixed(3)}">${I.dh<2.1-1e-3?k.replace(new RegExp(F,'g'),'#d00000'):k}</g>`}}
+ // ein Tritt mit Auftritt und Steigung, dazu die Anzahl Steigungen des Laufs über der Linie der Stufenvorderkanten
+ {const T=l.T,k=T[Math.min(T.length-1,Math.max(1,Math.floor(T.length*.3)))],x0=W(k.s0),x1=W(k.s1),y=k.z+G.r,ho=y+m(5),li_=x0-m(4),i=Math.floor(T.length*.68),q=T[Math.min(i,T.length-1)],a=(l.s1-l.s0)/T.length;
+  o+=`<g data-dptritt="S">${li([[x0,k.z],[x0,ho]],.09)+li([[x1,y],[x1,ho]],.09)+li([[x0,k.z],[li_,k.z]],.09)+li([[x1,y],[li_,y]],.09)+kette([0,ho],[1,0],[x0,x1])+kette([li_,0],[0,1],[k.z,y]).replace(/(<text data-nzm[^>]*>).*?<\/text>/,(_,q)=>q+cmT(G.r)+'</text>')/* gleich wie angeschrieben, nicht auf halbe cm */}</g>`;
+  o+=txD([W(q.s0),q.z],[a,G.r],stgText(n.stg,G,a),Z.zt(),3.5,` data-dpstg="${j+1}"`)}
  // Antritt: Höhe der senkrechten Fläche hinten; Schräge der Decke: Restdicke an der Lochkante
- const fz=PR.fz;if(fz&&!fz.loch&&fz.zh-fz.zR>.02)o+=kette([W(fz.uh)+m(5),0],[0,1],[fz.zR,fz.zh]);
- {const S=C.STX.schr(st);if(S&&S.k>=l.s0-.5&&S.k<=l.s1)o+=kette([W(S.k)+m(5),0],[0,1],[S.uk+S.D-S.rest,S.uk+S.D])}
- if(PR.B.hl){const t=l.T,p=t.map(t=>[W(t.s0),t.z+.9]);o+=linie(p,.35)+tx(p[Math.floor(p.length/2)],'Handlauf',1.8,HOF()+' text-anchor="end"',-1.5,-1)}
+ const fz=PR.fz;if(fz&&!fz.loch&&fz.zh-fz.zR>.02)o+=kette([W(fz.uh)+m(7),0],[0,1],[fz.zR,fz.zh]);
+ {const S=C.STX.schr(st);if(S&&S.k>=l.s0-.5&&S.k<=l.s1)o+=kette([W(S.k)+m(7),0],[0,1],[S.uk+S.D-S.rest,S.uk+S.D])}
+ // Handlauf: Rohr hinter der Schnittebene (sonst das andere), im Bereich dieses Laufs
+ if(PR.B.hl){const A=C.STX.hand(st,true),n=[-u[1],u[0]],h=A.find(q=>dot(sub(q.P[1].p,a.c),n)>0)||A[0],e0=l.s0<1e-4?-9:l.s0-1e-4,e1=l.s1>G.tot-1e-4?1e9:l.s1+1e-4,Q=h?h.P.filter(q=>q.s>=e0&&q.s<=e1).map(q=>[eL+dot(sub(q.p,a.c),u),q.z]):[],R=C.STX.rohr(Q,h?h.d:0);
+  if(R.length){const i=Math.max(1,Math.floor(Q.length/2)),q=mul(add(Q[i-1],Q[i]),.5);o+=po(R,'#fff',.18,` data-dphand="${h.k}"`)+tx(q,'Handlauf Ø '+cmT(h.d),2.5,HOF()+' text-anchor="end"',-2,-2)}}
  // Masse: Auftritte unten, Steigungen und Höhen rechts, Koten roh und fertig
  const za=G.zAtS(l.s0+1e-6)-G.r,ze=za+n.stg*G.r;
- o+=kette([0,Z0-m(6)],[1,0],[W(l.s0),W(l.s1)],()=>l.T.length+' × '+cmT(LG/l.T.length));
- o+=kette([U1+m(6),0],[0,1],[za,ze],()=>n.stg+' × '+cmT(G.r));o+=kette([U1+m(15),0],[0,1],[-FA,0,h-FA,h]);
- o+=kote(U1+m(24),0)+kote(U1+m(24),-FA,{voll:1,unter:1})+kote(U1+m(24),h)+kote(U1+m(24),h-FA,{voll:1,unter:1});
+ o+=kette([0,Z0-m(7)],[1,0],[W(l.s0),W(l.s1)],()=>l.T.length+' × '+cmT(LG/l.T.length));
+ o+=kette([U1+m(8),0],[0,1],[za,ze],()=>n.stg+' × '+cmT(G.r));o+=kette([U1+m(20),0],[0,1],[-FA,0,h-FA,h]);
+ o+=kote(U1+m(29),0)+kote(U1+m(29),-FA,{voll:1,unter:1})+kote(U1+m(29),h)+kote(U1+m(29),h-FA,{voll:1,unter:1});
  for(const t of G.treads)if(t.podest&&(Math.abs(t.s0-l.s1)<.01||Math.abs(t.s1-l.s0)<.01))o+=kote(Math.abs(t.s0-l.s1)<.01?W(l.s1)+.5:Math.max(m(4),eL-.5),t.z);
  if(ED){const zo=h-FA,zu=zo-DK(lv),k=lochDa(st,G,l);o+=greifSchnitt(st.lv,U1,Z0,HB,null,0,WD);const lo=k===null?W(l.s0):W(k),P=PR.beton.map(q=>[W(q[0]),q[1]]);o+=greif('SDK:'+st.lv,re(0,Math.max(.01,lo),zu,zo),HB);if(l.T[l.T.length-1].i===G.treads.length-1)o+=greif('SDK:'+st.lv,re(W(G.tot)+.03,U1,zu,zo),HB);o+=greif(st.id,P);
   if(k!==null){const x=W(k),r=m(1.6);o+=`<g data-dpg="loch" style="cursor:ew-resize"><title>Ziehen: Treppenloch länger oder kürzer</title>${po(re(x-m(2.5),x+m(2.5),zu,zo),'#fff',0,' fill-opacity="0" pointer-events="all"')}${po(re(x-r/2,x+r/2,(zu+zo)/2-r*1.6,(zu+zo)/2+r*1.6),'#fff',.35).replace(/#111/g,BLAU)}</g>`}}
@@ -210,9 +222,9 @@ function zKuecheG(E,g){const A=g.Z.map(lage),a=winkelK(g),L=p=>rot(p,a),b=kasten
  o+=vorn;
  // Elektrosymbole im Ausschnitt
  for(const e of C.M.symb||[])if(e.lv===g.lv&&!e.ab&&e.p&&Y.SYM[e.s]&&Y.SYM[e.s].el){const p=L(e.p);if(HB.every(h=>dot(p,h.n)<h.c))o+=Z.apparat(X,e)}
- g.Z.forEach((e,i)=>{const x=A[i],n=rot(x.b,a),u=rot(x.r,a),p0=L(x.l),T=[0,x.w],S=segm(e);for(const s of S)for(const v of [s.x0,s.x1])T.push(x.sp?x.w-v:v);const aus=Math.max(...[[B[0],B[1]],[B[2],B[1]],[B[2],B[3]],[B[0],B[3]]].map(q=>dot(q,n)))+m(6+16*nr.filter(q=>dot(q,n)>.9).length);nr.push(n);
-  o+=kette(add(mul(u,dot(p0,u)),mul(n,aus)),u,T);const mehr=new Set(T.map(v=>Math.round(v*500))).size>2;if(mehr)o+=kette(add(mul(u,dot(p0,u)),mul(n,aus+m(8))),u,[0,x.w]);
-  const re0=add(p0,mul(u,Math.max(...[[B[0],B[1]],[B[2],B[1]],[B[2],B[3]],[B[0],B[3]]].map(q=>dot(q,u)))-dot(p0,u)+m(6)));if(!nr.slice(0,-1).some(q=>dot(q,n)>.9))o+=kette(re0,mul(n,-1),[0,x.d]);else o+=kette(add(p0,mul(u,x.w+m(4))),mul(n,-1),[0,x.d]);
+ g.Z.forEach((e,i)=>{const x=A[i],n=rot(x.b,a),u=rot(x.r,a),p0=L(x.l),T=[0,x.w],S=segm(e);for(const s of S)for(const v of [s.x0,s.x1])T.push(x.sp?x.w-v:v);const aus=Math.max(...[[B[0],B[1]],[B[2],B[1]],[B[2],B[3]],[B[0],B[3]]].map(q=>dot(q,n)))+m(7+22*nr.filter(q=>dot(q,n)>.9).length);nr.push(n);
+  o+=kette(add(mul(u,dot(p0,u)),mul(n,aus)),u,T);const mehr=new Set(T.map(v=>Math.round(v*500))).size>2;if(mehr)o+=kette(add(mul(u,dot(p0,u)),mul(n,aus+m(10))),u,[0,x.w]);
+  const re0=add(p0,mul(u,Math.max(...[[B[0],B[1]],[B[2],B[1]],[B[2],B[3]],[B[0],B[3]]].map(q=>dot(q,u)))-dot(p0,u)+m(7)));if(!nr.slice(0,-1).some(q=>dot(q,n)>.9))o+=kette(re0,mul(n,-1),[0,x.d]);else o+=kette(add(p0,mul(u,x.w+m(6))),mul(n,-1),[0,x.d]);
   // Zeiger mit Buchstabe der Ansicht
   const c=add(add(p0,mul(u,x.w/2)),mul(n,-x.d-.55)),q=(s,t)=>add(c,add(mul(u,s),mul(n,t))),h=m(3.2);o+=po([q(-h,-h),q(h,-h),q(h,h*.4),q(0,h*1.7),q(-h,h*.4)],'#fff',.18)+tx(q(0,-h*.2),buch(i),2.6,' text-anchor="middle" dominant-baseline="central"')});
  return o}
@@ -232,16 +244,16 @@ function zKuecheA(E,g,i){const A0=lageA(g,i);if(!A0)return'';const {e,x,pk,v,R,R
  const T=teile(e).map(t=>{const s=t.P.map(p=>x.sp?x.w-p[0]:p[0]);return{...t,a:Math.min(...s)+R,b:Math.max(...s)+R,v:Math.max(...t.P.map(p=>p[1]))}}).filter(t=>t.b-t.a>.004).sort((a,b)=>a.v-b.v);
  for(const t of T)o+=po(t.s?t.s.x.map((v,i)=>[(x.sp?x.w-v:v)+R,t.s.z[i]]).reverse().concat([[(x.sp?x.w-t.s.x[0]:t.s.x[0])+R,t.z0],[(x.sp?x.w-t.s.x[1]:t.s.x[1])+R,t.z0]]):re(t.a,t.b,t.z0,t.z1),'#fff',.18);
  const S=segm(e).map(s=>({...s,a:(x.sp?x.w-s.x1:s.x0)+R,b:(x.sp?x.w-s.x0:s.x1)+R}));
- for(const s of S){const n=e.s==='kueche'?KURZ[s.m]:'';if(!n)continue;const hoch=C.moebel.MODS[s.m]&&C.moebel.MODS[s.m].hoch,wo=[(s.a+s.b)/2,hoch?1.25:.5];n.split(', ').forEach((z,k)=>{o+=tx(wo,z,Math.min(2,(s.b-s.a)/m(1)/z.length*1.7),' text-anchor="middle"'+HOF(),0,k*2.8)})}
+ for(const s of S){const n=e.s==='kueche'?KURZ[s.m]:'';if(!n)continue;const hoch=C.moebel.MODS[s.m]&&C.moebel.MODS[s.m].hoch,wo=[(s.a+s.b)/2,hoch?1.25:.5];n.split(', ').forEach((z,k)=>{o+=tx(wo,z,Math.min(2.8,(s.b-s.a)/m(1)/z.length*1.7),' text-anchor="middle"'+HOF(),0,k*3.6)})}
  if(ED){for(const t of T)o+=greif(e.id,re(t.a,t.b,t.z0,t.z1));for(const s of S)punkte(re(s.a,s.b,0,.9));punkte(T.flatMap(t=>re(t.a,t.b,t.z0,t.z1)))}
  o+=schnitt(DA,lv.z,HB,0,c=>c.mat==='andere'&&!c.poly&&c.u0>=R-.01&&c.u1<=W0-RR+.01);
  {const so=()=>sh>0;so.h=sh;const px=s=>pk(s-R,x.d+.25);o+=C.d20.putzSchnitt(DA,g.lv,lv.z,px,wr<W0?wr:null,x.r,hh,HB,so,wl>0?wl:null)}
  o+=greifSchnitt(g.lv,W0,Z0,HB,hh,Z1,[[R,-1,sw[0].filter(q=>q[0]<R),0,hh],[R+x.w,1,sw[1].filter(q=>q[0]<RR),0,hh]]);if(ED)o+=enden(e,x,p=>[dot(sub(p,x.l),x.r)+R,0],.45);
  // Masse: Breiten unten, Höhen rechts, Raumhöhe links
- const br=[R,x.w+R,...S.flatMap(s=>[s.a,s.b])];o+=kette([0,Z0-m(5)],[1,0],br);if(new Set(br.map(v=>Math.round(v*500))).size>2)o+=kette([0,Z0-m(12.5)],[1,0],[R,x.w+R]);
+ const br=[R,x.w+R,...S.flatMap(s=>[s.a,s.b])];o+=kette([0,Z0-m(6)],[1,0],br);if(new Set(br.map(v=>Math.round(v*500))).size>2)o+=kette([0,Z0-m(15)],[1,0],[R,x.w+R]);
  const innen=t=>T.some(q=>q!==t&&q.a<=t.a+.001&&q.b>=t.b-.001&&q.z0<t.z0-.01&&q.z1>t.z1+.01);/* Türe, Glas im Schrank */
  const hz0=[...new Set(T.filter(t=>t.b-t.a>.12&&t.z1-t.z0>.03&&!t.rund&&!innen(t)).flatMap(t=>[t.z0,t.z1]).map(z=>Math.round(z*200)/200))].sort((p,q)=>p-q).filter((z,i,A)=>z>.02&&z<hh-.01&&!(i&&z-A[i-1]<.012));
- o+=kette([W0+m(6),0],[0,1],[0,...hz0,hh]);o+=kette([-m(6),0],[0,1],[-FA,0,hh]);o+=kote(-m(14),0)+kote(-m(14),-FA,{voll:1,unter:1})+kote(-m(14),hh,{voll:1});return o}
+ o+=kette([W0+m(7),0],[0,1],[0,...hz0,hh]);o+=kette([-m(7),0],[0,1],[-FA,0,hh]);o+=kote(-m(17),0)+kote(-m(17),-FA,{voll:1,unter:1})+kote(-m(17),hh,{voll:1});return o}
 
 /* ================= 6. Ansichten anmelden ================= */
 const spalt=k=>{const i=String(k||'').lastIndexOf('.');return[k.slice(0,i),k.slice(i+1)]};
@@ -307,8 +319,8 @@ function angaben(E){const T={...E.txt},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||
  if(EX[E.t])N=EX[E.t].angaben(E,z,blk);else if(E.t==='t'){const st=treppe(E);if(!st)return{B,N};const I=C.STX.info(st),G=I.G,lv=C.lvOf(st.lv),A=blk('Treppe'),kz=v=>C.kote(v).replace(/^\+0\.00$/,'±0.00');const TB=C.treppebau,B0=TB.bau(st);Object.assign(T,Object.fromEntries(TB.KEYS.map(k=>[k,TB.txt(st,k)])));
   z(A,'stg','Steigungen',G.n+' × '+cmT(G.r)+' cm');z(A,'auf','Auftritt (Lauflinie)',cmT(G.tot/(G.n-1)>0&&!G.treads.some(t=>t.podest)?G.tot/(G.n-1):G.g)+' cm');z(A,'sm','Schrittmass 2 s + a',cmT(I.sm)+' cm');z(A,'br','Laufbreite',cmT(st.w)+' cm');
   if(isFinite(I.dh))z(A,'dh','Durchgangshöhe kleinste',C.fm(I.dh)+' m bei Stufe '+I.at+(I.dh<2.1-1e-3?', nötig 2.10 m':''));z(A,'ok','OK fertig unten / oben',kz(lv.z)+' / '+kz(lv.z+lv.h));
-  const F=blk('Ausführung');z(F,'kon','Konstruktion (Ortbeton, Element)','');z(F,'bel','Stufenbelag','');z(F,'belh','Stufenbelag Stärke','');z(F,'ueb','Überzug unter dem Belag',B0.ue>1e-4?cmT(B0.ue)+' cm (Belag total '+cmT(B0.t)+' cm)':'ohne');z(F,'lp','Laufplatte roh',cmT(B0.lp)+' cm, nach Angabe Bauingenieur');z(F,'hf','Antritt Höhe hinten',cmT(B0.hf)+' cm');z(F,'ra','Rand Treppenloch (Abschluss Bodenaufbau)','');z(F,'tri','Trittschall: Auflager, Fuge','');z(F,'hl','Handlauf',st.hl&&(st.hl.l||st.hl.r)?[st.hl.l&&'links',st.hl.r&&'rechts'].filter(Boolean).join(' und ')+', OK 90 cm':'');z(F,'gel','Geländer','');z(F,'unt','Untersicht','');
-  N=['Höhen im Schnitt ab OK fertig unten: 0 = '+kz(lv.z)+'.','Stufen fertig gezeichnet, Beton um Überzug und Belag zurück. Die Angaben unter «Ausführung» steuern die Zeichnung.'];if(!TB.txt(st,'bel')||!TB.txt(st,'belh'))N.push('!Stufenbelag offen: mit total '+cmT(B0.t)+' cm gezeichnet.');if(B0.hl&&!B0.hlSeite)N.push('!Handlauf: Seite links oder rechts an der Treppe wählen.');if(C.STX.schr(st))N.push('Decke am Treppenloch unten schräg abgeschalt: Restdicke nach Angabe Bauingenieur.');if(!laeufe(G).length)N.push('Ohne geraden Lauf: nur Grundriss, kein Schnitt.')}
+  const F=blk('Ausführung');z(F,'kon','Konstruktion (Ortbeton, Element)','');z(F,'bel','Stufenbelag','');z(F,'belh','Stufenbelag Stärke','');z(F,'ueb','Überzug unter dem Belag',B0.ue>1e-4?cmT(B0.ue)+' cm (Belag total '+cmT(B0.t)+' cm)':'ohne');z(F,'lp','Laufplatte roh',cmT(B0.lp)+' cm, nach Angabe Bauingenieur');z(F,'hf','Antritt Höhe hinten',cmT(B0.hf)+' cm');z(F,'ra','Rand Treppenloch (Abschluss Bodenaufbau)','');z(F,'tri','Trittschall: Auflager, Fuge','');z(F,'hl','Handlauf',st.hl&&(st.hl.l||st.hl.r)?[st.hl.l&&'links',st.hl.r&&'rechts'].filter(Boolean).join(' und ')+', rund Ø '+cmT(B0.hd)+' cm, OK 90 cm':'');z(F,'gel','Geländer','');z(F,'unt','Untersicht','');
+  N=['Höhen im Schnitt ab OK fertig unten: 0 = '+kz(lv.z)+'.','Stufen fertig gezeichnet, Beton um Überzug und Belag zurück.','Die Angaben unter «Ausführung» steuern die Zeichnung.'];if(!TB.txt(st,'bel')||!TB.txt(st,'belh'))N.push('!Stufenbelag offen: mit total '+cmT(B0.t)+' cm gezeichnet.');if(B0.hl&&!B0.hlSeite)N.push('!Handlauf: Seite links oder rechts an der Treppe wählen.');if(B0.hlSeite)N.push('Handlauf rund Ø '+cmT(B0.hd)+' cm, OK 90 cm ab Stufenvorderkante, 5 cm frei zur Wand,','30 cm über An- und Austritt, soweit Platz (bfu «Treppen»).');if(TB.txt(st,'lp')&&Math.abs(B0.lp-B0.lpA)>.004||!B0.lpGenau&&G.f!=='wendel')N.push('!Untersicht mit Absatz an der Deckenkante: ohne Absatz Laufplatte '+cmT(B0.lpA)+' cm.');if(C.STX.schr(st))N.push('Decke am Treppenloch unten schräg abgeschalt: Restdicke nach Angabe Bauingenieur.');if(!laeufe(G).length)N.push('Ohne geraden Lauf: nur Grundriss, kein Schnitt.')}
  else if(E.t==='d'){const A=blk('Decken');for(const l of deckenLv())z(A,'d_'+l.id,'Decke über '+l.name,[...new Set(deckGeo(l.id).P.map(p=>cmT(p.ok-p.uk)))].join(' / ')+' cm');const F=blk('Angaben Ingenieur und Rohbau');z(F,'vs','Vorderstürze','');z(F,'kp','Kragplattenanschlüsse','');z(F,'ra','Deckenrand (Dämmung, Vormauerstein)','');z(F,'ein','Einlagen (Leuchten, Lüftung)','');
   N=['Rohmasse. Wände und Unterzüge unter der Decke gestrichelt.','Ersetzt den Schalungsplan des Ingenieurs nicht.']}
  else{const g=gruppe(E);if(!g)return{B,N};const M=new Set(g.Z.flatMap(e=>segm(e).map(s=>s.m))),el=(C.M.symb||[]).filter(e=>e.lv===g.lv&&!e.ab&&e.p&&Y.SYM[e.s]&&Y.SYM[e.s].el&&g.Z.some(q=>len(sub(e.p,zMitte(q)))<lage(q).w/2+.8)).length;
@@ -321,21 +333,27 @@ function angaben(E){const T={...E.txt},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||
 const alleA=E=>angaben(E).B.flatMap(b=>b.L);
 C.TXX=C.TXX||{};C.TXX.dp={get:(id,f)=>{const E=eintrag(id),q=E&&alleA(E).find(q=>q.k===f);return q?q.v:null},
  set:(id,f,t)=>{const E=eintrag(id);if(!E)return;const q=alleA(E).find(x=>x.k===f);E.txt=E.txt||{};t=String(t||'').trim();const st=E.t==='t'&&C.treppebau.KEYS.includes(f)&&treppe(E);/* mod:treppebau steht an der Treppe */if(st){st.bau=st.bau||{};if(!t||t==='offen'||(q&&t===q.auto)){delete st.bau[f];delete E.txt[f]}else st.bau[f]=t;C.commit();C.renderPlan();return}if(!t||t==='offen'||(q&&t===q.auto))delete E.txt[f];else E.txt[f]=t;C.commit();C.renderPlan()}};
-const ZH=3.9,tabH=E=>{const {B,N}=angaben(E);return B.reduce((s,b)=>s+8.5+b.L.length*ZH,0)+N.length*4+6};
+// Tabelle in 3.5 mm (EX.gross): Werte und Hinweise brechen um statt abzuschneiden
+const ZH=4.6,GH=5.4,bruch=(s,n)=>{const o=[''];for(const w of String(s).split(' ')){const k=o.length-1;if(o[k]&&(o[k]+' '+w).length>n)o.push(w);else o[k]+=(o[k]?' ':'')+w}return o},gross=E=>!!(EX[E.t]&&EX[E.t].gross);
+const tabH=E=>{const {B,N}=angaben(E);if(gross(E))return B.reduce((s,b)=>s+9+b.L.reduce((q,l)=>q+GH*bruch(l.v||'offen',58).length,0),0)+N.reduce((q,n)=>q+GH*bruch(n,86).length,0)+6;return B.reduce((s,b)=>s+8.5+b.L.length*ZH,0)+N.length*4.6+6};
 function tabelle(E,x,y){const {B,N}=angaben(E),t=(a,b,s,h,q='')=>`<text x="${a}" y="${f1(b)}" font-size="${h}" font-family="${C.FONT}" ${q}>${esc(s)}</text>`;let yy=y+4,o='';
- for(const b of B){o+=t(x,yy,b.n,2.8,'font-weight="700"');yy+=5;for(const q of b.L){const v=q.v||'offen';o+=t(x,yy,q.n,2.3)+t(x+62,yy,v.length>70?v.slice(0,69)+'…':v,2.3,(q.v?'':'fill="#d00000" ')+`data-tx="dp:${E.id}:${q.k}"`);yy+=ZH}yy+=3.5}
- N.forEach((n,i)=>{o+=n[0]==='!'?t(x,yy+i*4,n.slice(1),2.3,'fill="#d00000"'):t(x,yy+i*4,n,2.3)});return`<g data-dptab="${esc(E.id)}">${o}</g>`}
+ if(gross(E)){for(const b of B){o+=t(x,yy,b.n,4,'font-weight="700"');yy+=5.8;for(const q of b.L){o+=t(x,yy,q.n,3.5);bruch(q.v||'offen',58).forEach(z=>{o+=t(x+60,yy,z,3.5,(q.v?'':'fill="#d00000" ')+`data-tx="dp:${E.id}:${q.k}"`);yy+=GH})}yy+=3.2}
+  for(const n of N){const r=n[0]==='!';for(const z of bruch(r?n.slice(1):n,86)){o+=t(x,yy,z,3.5,r?'fill="#d00000"':'');yy+=GH}}return`<g data-dptab="${esc(E.id)}">${o}</g>`}
+ for(const b of B){o+=t(x,yy,b.n,3.5,'font-weight="700"');yy+=5;for(const q of b.L){const v=q.v||'offen';o+=t(x,yy,q.n,2.8)+t(x+76,yy,v.length>56?v.slice(0,55)+'…':v,2.8,(q.v?'':'fill="#d00000" ')+`data-tx="dp:${E.id}:${q.k}"`);yy+=ZH}yy+=3.5}
+ N.forEach((n,i)=>{o+=n[0]==='!'?t(x,yy+i*4.6,n.slice(1),2.8,'fill="#d00000"'):t(x,yy+i*4.6,n,2.8)});return`<g data-dptab="${esc(E.id)}">${o}</g>`}
 H.paper.push(S=>{const E=S.dp&&eintrag(S.dp);return E&&S.dpt?tabelle(E,S.dpt[0],S.dpt[1]):''});
 H.sheetProps.push(S=>{const E=S.dp&&eintrag(S.dp);if(!E)return'';const A=alleA(E),n=A.filter(q=>!q.v).length;return`<p class="sub" style="margin-top:10px"><b>${esc(titel(E))}: Angaben</b>${n?' · '+n+' offen':' · vollständig'}</p>`+A.map(q=>C.row(esc(q.n),`<input data-dpf="${esc(q.k)}" value="${esc(q.v)}" placeholder="offen">`)).join('')});
 document.querySelector('#props').addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.dpf,S=f&&C.shCur();if(S&&S.dp)C.TXX.dp.set(S.dp,f,e.target.value)});
 
 /* ================= 8. Blatt ================= */
 const FM=['A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
-const vpDa=E=>EX[E.t]?EX[E.t].vp():E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
+const vpDa=E=>EX[E.t]?EX[E.t].vp(E):E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
 // 3D-Ausschnitt kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3). Er füllt den freien Platz, bis seine Grösse von Hand gewählt ist (E.b3w)
-const b3V=E=>/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
+const b3V=E=>EX[E.t]&&EX[E.t].b3?C.blatt3d.neu(EX[E.t].b3,E.id):/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
 function setzen(S,E){const th=tabH(E),V=vpDa(E).map(([v,sc])=>{const r=C.renderVP({id:'_dp'+v,v,sc});return{k:v,sc,w:r.w,h:r.h+15}}),da=b3Da(S,E),hand=da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w;if(b3V(E)&&(!E.b3||da)){const [w,h]=C.blatt3d.mass(hand?da:null);V.push({k:b3V(E),sc:20,w,h:h+15});E.b3=1}
- let A=null,f;for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}if(A&&!hand&&A.some(o=>o.k===b3V(E))){Z.b3Gross(E,A,f,b3V(E));const a=A.find(o=>o.k===b3V(E));E.b3w=a.w+'x'+(a.h-15)}S.fmt=f;S.hoch=false;
+ // dicht aufteilen, das 3D füllt den freien Platz (wie Nasszellen, mod/nasszelle.js)
+ let A=null,f;const b3=V.find(v=>v.k===b3V(E)),t=b3&&(EX[E.t]&&EX[E.t].teilen||Z.teilen)(E,V.filter(v=>v!==b3),{...b3,fest:!!hand},th);if(t){A=t.A;f=t.f}else for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}
+ if(A&&b3&&!hand){if(!t)Z.b3Gross(E,A,f,b3.k);const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}S.fmt=f;S.hoch=false;
  if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.dpeng=1}else delete S.dpeng;
  const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.dpt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'d'+E.id+i,v:a.k,sc:a.sc},a.b3?{b3:{...(o&&o.b3||{}),...a.b3}}:{},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.dps=Z.sig(S)}
 function blattFuer(t,el){const L=C.M.dp=C.M.dp||[],id=t+(el||'');let E=eintrag(id);if(!E&&(t==='k'||t==='s')){const g=gruppen(t==='k'?'kueche':'schrank_e').find(g=>g.Z.some(e=>e.id===el));E=L.find(q=>q.t===t&&g.Z.some(e=>e.id===q.el))}if(!E){E={id,t,el:el||''};L.push(E)}
@@ -355,4 +373,4 @@ function eintragLinks(){const u=document.querySelector('#pbtree>[data-g="pl"]>ul
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintragLinks).observe(t,{childList:true});eintragLinks();return true};if(!los())H.start.push(los)}
 // Verweis «siehe Plan Nr.» im Werkplan 1:50
 if(C.werk50)C.werk50.VERW.push(r=>(C.M.dp||[]).flatMap(E=>{if(E.t==='d'||EX[E.t])return[];const S=blattVon(E.id);if(!S)return[];if(E.t==='t'){const st=treppe(E);return st&&st.lv===r.lv&&C.inPoly(C.STX.shape(st).at(.3).c,r.poly)?[{S,t:'Treppe'}]:[]}const g=gruppe(E);return g&&g.r===r?[{S,t:E.t==='k'?'Küche':'Schränke'}]:[]}));
-C.detailplan={plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};
+C.detailplan={grund,schnitt,LINKS,plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};

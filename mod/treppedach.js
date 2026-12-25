@@ -103,9 +103,8 @@ STX.svg=(st,isS,above)=>{const G=shape(st),T=C.T,lw=C.lw,col=isS?'#0a84ff':'#111
   const q=[pE[0]-ux[0]*ar*1.7-ux[1]*ar*.6,pE[1]-ux[1]*ar*1.7+ux[0]*ar*.6],q2=[pE[0]-ux[0]*ar*1.7+ux[1]*ar*.6,pE[1]-ux[1]*ar*1.7-ux[0]*ar*.6];
   s+=`<polygon points="${pE[0]},${pE[1]} ${q[0]},${q[1]} ${q2[0]},${q2[1]}" fill="${above?gc:col}"/>`;
   if(!above){const c0=C.W2S(G.at(.1).c);s+=`<circle cx="${c0[0]}" cy="${c0[1]}" r="${Math.max(2.5,T(.9))}" fill="none" stroke="${col}" stroke-width="${lw(.18)}"/>`}}
- // Handlauf (alle Formen)
- if(!above)for(const [k,side,E] of [['l',1,G.edgeL],['r',-1,G.edgeR]])if(st.hl&&st.hl[k]){const off=s0=>{const q=G.at(s0),p=k==='l'?q.l:q.r;return add(p,mul(nrm(sub(q.c,p)),.05))};
-  const ss=E.map(([x])=>x),lo=[0,...ss.filter(x=>x<sC),sC].map(off),hi=[sC,...ss.filter(x=>x>sC),G.tot].map(off);s+=pl(lo,lw(.35),false,col)+pl(hi,lw(.18),true,col);const e0=C.W2S(off(0));s+=`<circle cx="${e0[0]}" cy="${e0[1]}" r="${Math.max(1.5,T(.5))}" fill="${col}"/>`}
+ // Handlauf (alle Formen): mod:treppebau
+ if(!above)s+=STX.handSvg(st,sC,col);
  // Stufennummern auf der Lauflinie
  const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)G.treads.forEach((Tq,k)=>{if(above&&Tq.s1<=sC)return;const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
   s+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-family="${C.FONT}" fill="${above?gc:isS?'#0a84ff':'#333'}" pointer-events="none">${k+1}</text>`});
@@ -152,12 +151,7 @@ function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.l
 function stair3(bk,st,z0,isS){const G=shape(st),B=k=>bk[k]=bk[k]||{a:[],ids:[]},b=B(isS?'sel':'stair'),r=G.r;
  if(STX.bau3)STX.bau3(st,G,z0,B,isS,prismV);/* mod:treppebau */else for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.boxUV.ri(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
  if(G.spindel){const ps=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;ps.push(add(G.spindel.C,[Math.cos(a)*G.spindel.r0,Math.sin(a)*G.spindel.r0]))}prismV(b.a,b.ids,st.id,ps,z0,()=>z0+G.n*r+.9)}
- // Handlauf: Rohr 5/5 cm, OK 90 cm über Stufenvorderkante, folgt der Lauflinie
- const hb=B('frame');for(const [k,E] of [['l',G.edgeL],['r',G.edgeR]])if(st.hl&&st.hl[k]){const ss=[0,...E.map(q=>q[0]).filter(x=>x>1e-6&&x<G.tot-1e-6),G.tot];
-  const off=s0=>{const q=G.at(s0),p=k==='l'?q.l:q.r;return add(p,mul(nrm(sub(q.c,p)),.05))};
-  for(let i=0;i<ss.length-1;i++){const a=off(ss[i]),b=off(ss[i+1]),d=nrm(sub(b,a)),nn=mul([-d[1],d[0]],.025),za=z0+G.zAtS(ss[i])+.9,zb2=z0+G.zAtS(ss[i+1])+.9;if(len(sub(b,a))<1e-4)continue;
-   const q=[add(a,nn),add(b,nn),sub(b,nn),sub(a,nn)],zt=[za,zb2,zb2,za];const T3=C.T3,V=(p,z)=>T3(p[0],p[1],z),bo=q.map((p,j)=>V(p,zt[j])),to=q.map((p,j)=>V(p,zt[j]+.05));
-   const tri=(x,y,z)=>{hb.a.push(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);hb.ids.push(st.id)},quad=(x,y,z,w)=>{tri(x,y,z);tri(x,z,w)};quad(bo[0],bo[3],bo[2],bo[1]);quad(to[0],to[1],to[2],to[3]);for(let j=0;j<4;j++){const m=(j+1)%4;quad(bo[j],bo[m],to[m],to[j])}}}}
+ STX.hand3(B('frame'),st,z0)}// mod:treppebau Handlauf rund
 
 /* ================= Dach: Walm, Pult, Gauben, Dachgeschoss ================= */
 const TYPN={sattel:'Satteldach',walm:'Walmdach',pult:'Pultdach',flach:'Flachdach'};

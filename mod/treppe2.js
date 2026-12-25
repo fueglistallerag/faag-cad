@@ -29,7 +29,7 @@ const tolPx=px=>Math.max(.04,px/C.pv.s);
 
 /* ================= 1. Treppe: drehen, spiegeln, umdrehen, Form ================= */
 function rotate(st,deg,c){c=c||center(st);const a=deg*DEG;st.a=add(c,rotv(sub(st.a,c),a));st.dir=nrm(rotv(st.dir,a))}
-const swapHl=st=>{if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l]};
+const swapHl=st=>{if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l];if(C.gelSeiten)C.gelSeiten(st)};
 // Spiegeln: axDeg = Achse durch die Mitte (0 = waagrecht, 90 = senkrecht); ohne Achse: links/rechts (am ersten Lauf)
 function mirror(st,axDeg){const f=fxOf(st).form,turns=TURN(f)||f==='wendel';
  if(axDeg!=null){const c=center(st),k=[Math.cos(axDeg*DEG),Math.sin(axDeg*DEG)],rp=p=>{const r=sub(p,c);return add(c,sub(mul(k,2*dot(r,k)),r))},rv=v=>sub(mul(k,2*dot(v,k)),v);

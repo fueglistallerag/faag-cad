@@ -55,13 +55,13 @@ H.checks.push(()=>{const out=[];for(const st of C.M.stairs){try{out.push(...msgs
 
 /* ---------- Beheben: umdrehen / verschieben ---------- */
 const isStraight=st=>!(C.STX.on&&C.STX.on(st));
-function turn(st){const {E}=ends(st);st.a=[...E.c];st.dir=mul(E.d,-1);if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l]}
+function turn(st){const {E}=ends(st);st.a=[...E.c];st.dir=mul(E.d,-1);if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l];if(C.gelSeiten)C.gelSeiten(st)}
 C.trTurn=turn;
 // Lauf selbst frei (keine Wand, im Raum)?
 function bodyOk(st){const {G}=ends(st),ref=G.at(Math.min(.1,G.tot)).c,hit=makeHit(st.lv,st.id,null);const rooms=C.M.rooms.filter(r=>r.lv===st.lv);
  for(let s=.03;s<G.tot;s+=.1){const q=G.at(s);for(const t of [.06,.5,.94]){const p=lerp(q.l,q.r,t);if(hit(p))return false;if(rooms.length&&!rooms.some(r=>inPoly(p,r.poly)))return false}}return true}
 function score(st){const R=stairEnds(st);if(!R)return null;const a=R.an.free,b=R.au?R.au.free:R.need;return{ok:a>=R.need-1e-3&&b>=R.need-1e-3,hard:a>=HART&&b>=HART,min:Math.min(a,b)}}
-function fixStair(st){const s0={a:[...st.a],dir:[...st.dir],hl:st.hl?{...st.hl}:undefined},restore=()=>{st.a=[...s0.a];st.dir=[...s0.dir];if(s0.hl)st.hl={...s0.hl}};
+function fixStair(st){const s0={a:[...st.a],dir:[...st.dir],hl:st.hl?{...st.hl}:undefined,lb:st.lochB,gl:(C.M.gelaender||[]).filter(e=>e.st===st.id).map(e=>[e,e.seite])},restore=()=>{for(const [e,k] of s0.gl)e.seite=k;st.a=[...s0.a];st.dir=[...s0.dir];if(s0.hl)st.hl={...s0.hl};if(s0.lb)st.lochB=s0.lb};
  const base=score(st);let best=null;
  const cands=[];for(const tr of isStraight(st)?[false,true]:[false])for(let k=0;k<=80;k++)for(const sg of k?[1,-1]:[1])cands.push({tr,sh:sg*k*.05});
  cands.sort((x,y)=>Math.abs(x.sh)+(x.tr?.3:0)-(Math.abs(y.sh)+(y.tr?.3:0)));

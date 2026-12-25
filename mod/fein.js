@@ -37,7 +37,8 @@ const rasen=()=>tx('rasen',()=>{// Halme als kurze Striche in vielen Richtungen,
 const MIT=new WeakMap();function mittel(t){if(!t||!t.image)return[1,1,1];let m=MIT.get(t);if(m)return m;m=[1,1,1];try{const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(t.image,0,0,8,8);const d=g.getImageData(0,0,8,8).data;m=[0,1,2].map(j=>{let s=0;for(let i=0;i<64;i++)s+=Math.pow(d[4*i+j]/255,2.2);return s/64})}catch(e){}MIT.set(t,m);return m}
 const reflex=m=>{if(!m||!m.color)return[.5,.5,.5];const a=mittel(m.map),k=1-(m.metalness||0)*.5;return[m.color.r*a[0]*k,m.color.g*a[1]*k,m.color.b*a[2]*k].map(v=>Math.min(.86,v))};
 
-const U={fIbl:{value:0},fCam:{value:new T.Matrix4()},fPos:{value:new V3()},fMin:{value:new V3(-1,-1,-1)},fMax:{value:new V3(1,1,1)},fRot:{value:new T.Matrix3()},fBox:{value:0}};
+const U={fIbl:{value:0},fCam:{value:new T.Matrix4()},fPos:{value:new V3()},fMin:{value:new V3(-1,-1,-1)},fMax:{value:new V3(1,1,1)},fRot:{value:new T.Matrix3()},fBox:{value:0},
+ fEb:{value:[0,1,2,3].map(()=>new T.Vector4())},fEbN:{value:0},fEbI:{value:0},fEbF:{value:0},fEbT:{value:null},fEbD:{value:null},fEbM:{value:new T.Matrix4()},fEbU:{value:new T.Matrix4()}};
 // Eigenes Licht im Shader: Fenster und zurückgeworfenes Licht strahlen wie eine Fläche ab (cos) und machen keine Glanzpunkte; der Glanz
 // kommt aus dem Umgebungsbild, im Raum an den Wänden des Raums gespiegelt (Quader)
 function schatten(sh){Object.assign(sh.uniforms,U);const nimm=(s,a,b)=>{const n=s.replace(a,b);if(n===s)console.warn('fein: Shader passt nicht zu',String(a).slice(0,40));return n};let f=sh.fragmentShader;
@@ -47,11 +48,26 @@ function schatten(sh){Object.assign(sh.uniforms,U);const nimm=(s,a,b)=>{const n=
  const dir=nimm(lb.slice(i),/(RE_Direct\([^;]*;)/,'$1\n\t\tif ( UNROLLED_LOOP_INDEX > 0 ) reflectedLight.directSpecular = feinS; else feinS = reflectedLight.directSpecular;');
  lb='vec3 feinS = vec3( 0.0 );\n'+lb.slice(0,i)+'reflectedLight.directSpecular = vec3( 0.0 );\n'+dir;
  const lm=nimm(SC.lights_fragment_maps,'iblIrradiance += getIBLIrradiance( geometryNormal );','iblIrradiance += fIbl * getIBLIrradiance( geometryNormal );');
- const em=nimm(SC.envmap_physical_pars_fragment,'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',`reflectVec = inverseTransformDirection( reflectVec, viewMatrix );
+ let em=nimm(SC.envmap_physical_pars_fragment,'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',`reflectVec = inverseTransformDirection( reflectVec, viewMatrix );
    if( fBox > 0.5 ){ vec3 wp = ( fCam * vec4( - vViewPosition, 1.0 ) ).xyz; vec3 p = fRot * ( wp - fPos ), r = fRot * reflectVec;
     if( all( greaterThan( p, fMin - 0.05 ) ) && all( lessThan( p, fMax + 0.05 ) ) ){ vec3 t = ( mix( fMin, fMax, step( 0.0, r ) ) - p ) / ( r + ( step( 0.0, r ) * 2.0 - 1.0 ) * 1e-5 ); float k = max( 0.0, min( min( t.x, t.y ), t.z ) ); reflectVec = normalize( ( wp - fPos ) + reflectVec * k ); } }`);
+ em=EBENE+nimm(em,'vec3 reflectVec = reflect( - viewDir, normal );','vec3 eb; if( fEbene( normal, roughness, eb ) ) return eb; vec3 reflectVec = reflect( - viewDir, normal );');
  f=f.replace('#include <lights_pars_begin>',lp).replace('#include <lights_fragment_begin>',lb).replace('#include <lights_fragment_maps>',lm).replace('#include <envmap_physical_pars_fragment>','uniform float fIbl, fBox; uniform mat4 fCam; uniform mat3 fRot; uniform vec3 fPos, fMin, fMax;\n'+em);
  if(!f.includes('uniform float fIbl'))f='uniform float fIbl, fBox;\n'+f;sh.fragmentShader=f}
+// Echte Spiegelung in den wichtigsten ebenen Flächen im Bild (Spiegel, Glas, Boden, Platten, glatte Fronten): je Durchgang eine Ebene, darin das
+// gespiegelte Haus. Matte Flächen streuen: jeder Bildpunkt würfelt eine leicht gekippte Oberfläche (GGX), nah am Boden bleibt es scharf, weiter weg verschwimmt es
+const EBENE=`uniform vec4 fEb[4];uniform int fEbN,fEbI;uniform float fEbF;uniform sampler2D fEbT,fEbD;uniform mat4 fEbM,fEbU;
+ float fz(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+ bool fEbene(vec3 normal,float rauh,out vec3 c){c=vec3(0.);if(fEbN<1)return false;vec3 wp=(fCam*vec4(-vViewPosition,1.)).xyz,gn=normalize(cross(dFdx(wp),dFdy(wp)));int j=-1;
+  for(int i=0;i<4;i++)if(i<fEbN&&abs(dot(fEb[i].xyz,wp)+fEb[i].w)<.004&&abs(dot(gn,fEb[i].xyz))>.9)j=i;
+  if(j<0)return false;if(j!=fEbI)return true;
+  vec3 n=normalize((fCam*vec4(normal,0.)).xyz),V=normalize(cameraPosition-wp),e=fEb[fEbI].xyz;float a=rauh*rauh;vec2 z0=vec2(fz(vec3(gl_FragCoord.xy,3.)),fz(vec3(gl_FragCoord.yx,57.)));vec3 t1=normalize(abs(n.y)<.9?cross(vec3(0.,1.,0.),n):cross(vec3(1.,0.,0.),n)),t2=cross(n,t1);
+  vec4 q=fEbM*vec4(wp,1.);vec2 uv=q.xy/q.w*.5+.5;float d=texture2D(fEbD,uv).r,t=60.;if(d<.99999){vec4 h=fEbU*vec4(vec3(uv,d)*2.-1.,1.);t=min(60.,distance(h.xyz/h.w,wp));}
+  for(int i=0;i<4;i++){vec2 x=fract(z0+(fEbF*4.+float(i))*vec2(.7548776662,.5698402910));x.x*=.98;/* ohne die seltensten Ausreisser */float y=6.2831853*x.y,ct=sqrt((1.-x.x)/(1.+(a*a-1.)*x.x)),st=sqrt(max(0.,1.-ct*ct));
+   vec3 m=normalize(t1*st*cos(y)+t2*st*sin(y)+n*ct),r=reflect(-V,m);float u=dot(r,e);if(u<.004)r=normalize(r+e*(.008-2.*u));
+   q=fEbM*vec4(wp+r*t,1.);if(q.w>0.)c+=min(texture2D(fEbT,clamp(q.xy/q.w*.5+.5,.002,.998)).rgb,vec3(12.));}
+  c*=float(fEbN)*.25;return true;}
+`;
 // Zu jedem Material des Modells das feine Gegenstück; innen: gestrichene Wand, aussen: Verputz
 const RAU=`float fh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float fn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -59,9 +75,9 @@ const RAU=`float fh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p
 const FM=new Map();
 function fein(m,o,innen){if(!m||!m.isMeshStandardMaterial)return m;const V=C.vmC,rolle=k=>V.get(k)===m,nm=o.name||'';let a='';
  const ids=o.userData.ids;if(rolle('floor'))a=rolleHolz(o);else if(rolle('putz')||rolle('slab')||rolle('kamin'))a=innen?'wand':'putz';else if(rolle('tile'))a='platten';else if(rolle('glass')||nm==='form:glas'||nm.startsWith('plausi_glas')||nm==='gelaender_glas')a='glas';
- else if(nm.startsWith('form:B:')||nm==='form:lein')a='stoff';else if(/^form:P:(eiche|nuss)/.test(nm))a='furnier';else if(nm==='form:chrom')a='chrom';else if(m.map&&m.map===C.vizTex().gras)a='rasen';
- const k=m.uuid+a+(o.geometry.attributes.uv?'':'-');let f=FM.get(k);if(f){if(!a)f.color.copy(m.color);return f}
- f=a==='glas'?new T.MeshStandardMaterial({color:0,roughness:.02,metalness:0,transparent:true,opacity:.1,depthWrite:false,side:T.FrontSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}):m.clone();
+ else if(nm.startsWith('form:B:')||nm==='form:lein')a='stoff';else if(/^form:P:(eiche|nuss)/.test(nm))a='furnier';else if(nm==='form:chrom')a='chrom';else if(nm==='form:spiegel')a='spiegel';else if(m.map&&m.map===C.vizTex().gras)a='rasen';
+ const aussicht=a==='glas'&&innen&&rolle('glass'),k=m.uuid+a+(aussicht?'f':'')+(o.geometry.attributes.uv?'':'-');let f=FM.get(k);if(f){if(!a)f.color.copy(m.color);return f}
+ f=a==='glas'?new T.MeshStandardMaterial({color:0,roughness:.02,metalness:0,transparent:true,opacity:aussicht?.72:.1,depthWrite:false,side:T.FrontSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}):m.clone();
  const setz=(x)=>Object.assign(f,x);
  if(a==='parkett'){setz({map:parkett(),normalMap:null,bumpMap:null,roughness:.34});f.color.set(0xffffff)}
  if(a==='furnier'){const h=rolle('floor');setz({map:furnier(),normalMap:null,roughness:.5});if(h)f.color.set(0xcfae84)}
@@ -71,16 +87,26 @@ function fein(m,o,innen){if(!m||!m.isMeshStandardMaterial)return m;const V=C.vmC
  if(a==='rasen'){setz({map:rasen(),bumpMap:korn(),bumpScale:3,roughness:1,transparent:false,opacity:1,depthWrite:true});f.color.set(0xffffff)}
  if(a==='stoff'){setz({bumpMap:gewebe(),bumpScale:.6,roughness:1})}
  if(a==='chrom'){setz({metalness:1,roughness:.12});f.color.set(0xd9dcdf)}
- f.onBeforeCompile=schatten;f.customProgramCacheKey=()=>'fein';
+ if(a==='spiegel'){setz({metalness:1,roughness:.01,transparent:false,opacity:1});f.color.set(0xe9eeec)}
+ f.userData.frolle=a;f.onBeforeCompile=schatten;f.customProgramCacheKey=()=>'fein';
  // Rasen: dasselbe Bild in zwei Massstäben und gedreht gemischt, dazu grosse helle und dunkle Stellen, sonst sieht man die Kacheln
  if(a==='rasen'){f.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>',`vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;vec2 q2=mat2(.8,.6,-.6,.8)*vMapUv*.43;
   vec3 ra=texture2D(map,vMapUv).rgb,rb=texture2D(map,q2).rgb;float rk=smoothstep(.35,.65,fn(fw*.55)),rg=fn(fw*.16)*.6+fn(fw*.9)*.4;diffuseColor.rgb*=mix(ra,rb*1.05,rk)*(1.05+.8*rg)*mix(vec3(1.),vec3(1.12,1.02,.86),smoothstep(.5,.85,fn(fw*.31+7.)));`)};f.customProgramCacheKey=()=>'feinrasen'}
  f.needsUpdate=true;FM.set(k,f);return f}
 // Baumkronen: dieselbe Form, aber aus Blättern statt aus einer glatten Fläche (Lücken und Farbe aus einem räumlichen Rauschen)
-let AS=null;const belagStr=()=>AS||(AS=new T.MeshLambertMaterial({color:0x8b8c8d,map:karte(512,512,1.6,1.6,(()=>{const a=rausch(300,300,rng(21)),b=rausch(12,12,rng(22));return(u,v)=>{const m=190+58*a(u,v)+6*b(u,v);return[m,m,m]}})()),side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+let AS=null;const belagStr=()=>AS||(AS=new T.MeshLambertMaterial({color:0x757678,map:karte(1024,1024,3.2,3.2,(()=>{const a=rausch(420,420,rng(21)),b=rausch(9,9,rng(22)),c=rausch(190,190,rng(23));return(u,v)=>{const m=150+100*Math.pow(a(u,v),1.5)+9*b(u,v)-30*c(u,v);return[m,m,m*.985]}})()),side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
 const LB=new Map();const rinde=m=>LB.get(m)||LB.set(m,new T.MeshStandardMaterial({color:0x5b4a3c,roughness:1,bumpMap:korn(),bumpScale:2})).get(m);
 function laub(m){if(LB.has(m))return LB.get(m);const f=new T.MeshStandardMaterial({color:m.color.clone().lerp(new T.Color(0x6f7f45),.45),roughness:.9,side:T.DoubleSide});LB.set(m,f);f.customProgramCacheKey=()=>'feinlaub';
  f.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>','vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;float f1=fn(fw*9.),f2=fn(fw*2.3),f3=fn(fw*26.);if(f1*.6+f3*.4<(gl_FrontFacing?.44:.3))discard;diffuseColor.rgb*=.45+.9*f2*f3+.35*f1;')};return f}
+// Bäume in der Nähe: aus Zweigen mit Blättern in der Form der Krone (gleicher Standort, Radius und Höhe), weiter weg genügt die Krone von oben
+const ZWEIG=()=>tx('zweig',()=>{const P=256,c=document.createElement('canvas');c.width=c.height=P;const g=c.getContext('2d'),r=rng(31);g.clearRect(0,0,P,P);for(let i=0;i<34;i++){const x=P*(.14+.72*r()),y=P*(.14+.72*r()),w=r()*2*PI,l=22+r()*12,h=.72+.4*r();g.save();g.translate(x,y);g.rotate(w);g.fillStyle=`rgb(${118*h|0},${146*h|0},${70*h|0})`;g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.62,l,0);g.quadraticCurveTo(0,l*.62,-l,0);g.fill();g.strokeStyle='rgba(190,205,130,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(-l,0);g.lineTo(l,0);g.stroke();g.restore()}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t});
+const BL=new WeakMap();function blaetter(g){let q=BL.get(g);if(q)return q;const r=rng(77),p=g.attributes.position,N=5200,P=[],n=[],u=[],a=new V3(),b=new V3(),c=new V3(),d=new V3();
+ for(let i=0;i<N;i++){a.fromBufferAttribute(p,r()*p.count|0);const k=.5+.5*Math.pow(r(),.45);a.multiplyScalar(k);a.x+=(r()-.5)*.08;a.y+=(r()-.5)*.08;a.z+=(r()-.5)*.08;b.set(r()-.5,r()-.5,r()-.5).normalize();c.set(r()-.5,r()-.5,r()-.5).cross(b).normalize();d.copy(a).normalize().multiplyScalar(1.4).add(new V3(r()-.5,r()-.2,r()-.5)).normalize();const s=.05+.035*r();
+  for(const [x,y] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){P.push(a.x+s*(x*b.x+y*c.x),a.y+s*(x*b.y+y*c.y),a.z+s*(x*b.z+y*c.z));n.push(d.x,d.y,d.z);u.push((x+1)/2,(y+1)/2)}}
+ q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2));BL.set(g,q);return q}
+const BM=new Map();function blattwerk(m){let f=BM.get(m);if(f)return f;f=new T.MeshStandardMaterial({color:m.color.clone().lerp(new T.Color(0xffffff),.72),map:ZWEIG(),alphaTest:.45,roughness:.75,side:T.DoubleSide});BM.set(m,f);f.customProgramCacheKey=()=>'feinblatt';
+ f.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;diffuseColor.rgb*=.75+.6*fn(fw*1.7);').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);')};return f}
 // Boden, Treppe und Türen teilen sich ein Material: Boden liegt (Parkett), der Rest ist Furnier
 function rolleHolz(o){const g=o.geometry;if(g.userData.fholz)return g.userData.fholz;const id=o.userData.ids&&o.userData.ids.find(i=>i),r=C.M.rooms.some(r=>r.id===id);return g.userData.fholz=r?'parkett':'furnier'}
 // Laufrichtung: Dielen längs der langen Raumseite, Tür- und Treppenmaserung längs; Netze ohne Textur-Lage bekommen eine
@@ -113,7 +139,7 @@ function raumVon(p){const x=p.x,y=-p.z;for(const l of C.M.levels){if(p.y<l.z-.05
 // die Raumwerte gehören zum Bild: warten mehrere Bilder, gelten sonst für alle die des letzten
 function merkeU(z,K){z.u=z.u||{};for(const k of K){const v=U[k].value;z.u[k]=v&&v.clone?v.clone():v}}
 const holeU=z=>{for(const k in z.u||{}){const v=z.u[k];if(v&&v.clone)U[k].value.copy(v);else U[k].value=v}};
-function vorbereiten(cam,o){const z={fest:[],glas:[],fenster:[],lampen:[],exp:1,cam,sc:o.sc||C.scene,m3:o.m3||C.model3,hell:hell()};const RL=C.render.sonne(),dirS=RL.dir;
+function vorbereiten(cam,o){const z={fest:[],glas:[],fenster:[],lampen:[],exp:1,cam,auge:new V3().setFromMatrixPosition(cam.matrixWorld),sc:o.sc||C.scene,m3:o.m3||C.model3,hell:hell()};const RL=C.render.sonne(),dirS=RL.dir;
  z.sonne=dirS.clone();const h=RL.alt;z.sE=h>0?Math.min(1,.12+h/22):0;z.tag=Math.max(.012,Math.min(1,(h+7)/20));z.bodenL=.22*(z.sE*13*Math.max(0,dirS.y)/PI+z.tag);
  z.m3.updateMatrixWorld(true);z.m3.traverse(m=>{if(!m.isMesh||!m.visible)return;const t=[].concat(m.material)[0];if(t&&t.transparent&&t.opacity<.9)z.glas.push(m);else z.fest.push(m)});
  z.box=new T.Box3().setFromObject(z.m3);z.mitte=z.box.getCenter(new V3());z.rad=z.box.getSize(new V3()).length()/2+1;
@@ -137,6 +163,32 @@ function vorbereiten(cam,o){const z={fest:[],glas:[],fenster:[],lampen:[],exp:1,
  const P=R.r.poly;let b=0,e=[1,0];P.forEach((a,i)=>{const q=P[(i+1)%P.length],l=Math.hypot(q[0]-a[0],q[1]-a[1]);if(l>b){b=l;e=[(q[0]-a[0])/l,(q[1]-a[1])/l]}});
  U.fRot.value.set(e[0],0,-e[1],0,1,0,e[1],0,e[0]);const mn=new V3(1e9,1e9,1e9),mx=new V3(-1e9,-1e9,-1e9);for(const q of P)for(const y of [R.l.z,R.l.z+R.l.h-.3]){const v=C.T3(q[0],q[1],y).sub(pos).applyMatrix3(U.fRot.value);mn.min(v);mx.max(v)}U.fMin.value.copy(mn);U.fMax.value.copy(mx);U.fPos.value.copy(pos);z.pos=pos;merkeU(z,['fRot','fMin','fMax','fPos']);return z}
 
+// Halme im Rasen nahe der Kamera (bis 16 m, je näher desto dichter), nur wo im Modell oben Rasen liegt: nicht auf Strasse, Platten oder im Haus
+const GRAS=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});GRAS.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);')};GRAS.customProgramCacheKey=()=>'feingras';
+function halme(z,cam){let G=null;z.sc.traverse(o=>{if(!G&&o.isMesh&&o.visible&&o.material&&o.material.map&&o.material.map===C.vizTex().gras)G=o});if(!G)return;const R=16,auge=z.auge,alle=[];z.sc.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&!(o.parent&&o.parent.name==='baeume'))alle.push(o)});
+ const fr=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)),r=rng(41),P=[],N=[],F=[],D=.8,q=new V3(),ab=new V3(0,-1,0),sicht=new T.Sphere(new V3(),D);
+ const cell=[];for(let i=-R/D;i<R/D;i++)for(let j=-R/D;j<R/D;j++){const x=auge.x+(i+.5)*D,y=auge.z+(j+.5)*D,d=Math.hypot(x-auge.x,y-auge.z);if(d>R)continue;q.set(x,auge.y+4,y);RC.set(q,ab);RC.near=0;RC.far=40;const tief=RC.intersectObject(G,false)[0];if(!tief)continue;sicht.center.copy(tief.point);if(!fr.intersectsSphere(sicht))continue;cell.push([x,y,d])}
+ // je Feld vier Punkte prüfen: die Ecken eines Felds an der Strasse bleiben frei
+ for(const [x,y,d] of cell){for(let a=0;a<2;a++)for(let b=0;b<2;b++){const cx=x+(a-.5)*D/2,cy=y+(b-.5)*D/2,h=[[-.24,-.24],[.24,-.24],[-.24,.24],[.24,.24]].map(([u,v])=>{q.set(cx+u*D,auge.y+4,cy+v*D);RC.set(q,ab);RC.near=0;RC.far=40;const t=RC.intersectObjects(alle,false)[0];return t&&t.object===G?t.point.y:null});if(h.some(v=>v===null))continue;
+   const n=Math.min(700,Math.round(2600*D*D/4*Math.min(1,14/(2+d*d*.55))+22));for(let i=0;i<n;i++){const u=r(),v=r(),px=cx+(u-.5)*D/2,py=cy+(v-.5)*D/2,py0=(h[0]*(1-u)+h[1]*u)*(1-v)+(h[2]*(1-u)+h[3]*u)*v,w=r()*6.283,l=(.025+.045*r())*(1+d*.03),br=(.0016+.0014*r())*(1+d*.16),nx=Math.cos(w),ny=Math.sin(w),k=(r()-.5)*l*1.3,m=(r()-.5)*l*1.3,t=r()<.07?1:0,g=.7+.6*r();
+     P.push(px-nx*br,py0-.004,py-ny*br,px+nx*br,py0-.004,py+ny*br,px+k,py0+l,py+m);for(let e=0;e<3;e++)N.push(k*2,.08,m*2);const f=t?[.3,.27,.13]:[.105*g,.185*g,.045*g];F.push(f[0]*.45,f[1]*.45,f[2]*.45,f[0]*.45,f[1]*.45,f[2]*.45,f[0]*1.25,f[1]*1.25,f[2]*1.25)}}}
+ if(!P.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(F,3));const o=new T.Mesh(g,GRAS);o.name='fein-halme';o.receiveShadow=true;o.frustumCulled=false;z.halme=o}
+// Welche ebenen Flächen spiegeln im Bild am meisten? Strahlen durch ein Raster, je Treffer der Anteil, der wirklich spiegelt
+// knapp = langsamer Rechner mit wenig Zeit: nur echte Spiegel, denn bei ein paar Durchgängen wären Boden und Fronten bloss Rauschen
+function ebenen(z,cam,knapp){if(!z.innen)halme(z,cam);z.eb=[];const E=new Map(),pos=new V3().setFromMatrixPosition(cam.matrixWorld),alle=z.fest.concat(z.glas),NX=24,NY=16;
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const d=new V3((i+.5)/NX*2-1,(j+.5)/NY*2-1,.5).unproject(cam).sub(pos).normalize();RC.set(pos,d);RC.near=.05;RC.far=80;
+  for(const t of RC.intersectObjects(alle,false).slice(0,4)){if(!t.face)break;const n=t.face.normal.clone().transformDirection(t.object.matrixWorld),c=-n.dot(d),mt=[].concat(t.object.material),f=fein(mt[t.face.materialIndex||0]||mt[0],t.object,z.innen),glas=f.userData&&f.userData.frolle==='glas';
+   if(c>.01&&f.roughness<.45&&t.object.geometry.attributes.normal){const w=-n.dot(t.point),k=[n.x,n.y,n.z].map(v=>Math.round(v*50)).join()+','+Math.round(w*100),F0=f.metalness>.5?.9:.04,g=(F0+(1-F0)*Math.pow(1-c,5))*(1-f.roughness);
+    let e=E.get(k);if(!e)for(const o of[-1,1])e=e||E.get(k.replace(/-?\d+$/,v=>+v+o));if(!e){e={n,w,g:0,sp:f.metalness>.5&&f.roughness<.05};E.set(k,e)}e.g+=g}
+   if(!glas)break}}
+ const L=[...E.values()].filter(e=>e.g>.12&&(e.sp||!knapp)).sort((a,b)=>b.g-a.g).slice(0,S.langsam?2:4);z.eb=L.map(e=>new T.Vector4(e.n.x,e.n.y,e.n.z,e.w));z.ebG=L.map(e=>+e.g.toFixed(2))}
+// Die Kamera an der Ebene gespiegelt; alles hinter der Ebene ist abgeschnitten (schräge vordere Bildebene)
+const EC=new T.PerspectiveCamera();EC.matrixAutoUpdate=false;EC.matrixWorldAutoUpdate=false;
+function spiegelKamera(cam,e){const M=cam.matrixWorld.elements,n=new V3(e.x,e.y,e.z),sp=i=>{const v=new V3(M[i],M[i+1],M[i+2]);return v.addScaledVector(n,-2*v.dot(n))},x=sp(0).negate(),y=sp(4),q=sp(8),p=new V3(M[12],M[13],M[14]);p.addScaledVector(n,-2*(p.dot(n)+e.w));
+ EC.matrixWorld.makeBasis(x,y,q).setPosition(p);EC.matrixWorldInverse.copy(EC.matrixWorld).invert();EC.projectionMatrix.copy(cam.projectionMatrix);const P=EC.projectionMatrix.elements;P[8]=-P[8];
+ const pl=new T.Plane(n.clone(),e.w-.002).applyMatrix4(EC.matrixWorldInverse),c=new T.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),v=new T.Vector4((Math.sign(c.x)+P[8])/P[0],(Math.sign(c.y)+P[9])/P[5],-1,(1+P[10])/P[14]);c.multiplyScalar(2/c.dot(v));P[2]=c.x;P[6]=c.y;P[10]=c.z+1;P[14]=c.w;
+ EC.projectionMatrixInverse.copy(EC.projectionMatrix).invert();U.fEbM.value.multiplyMatrices(EC.projectionMatrix,EC.matrixWorldInverse);U.fEbU.value.copy(U.fEbM.value).invert();return EC}
+
 /* ---------- Ein Durchgang: Lichter stellen ---------- */
 function stellD(l,z,d,rgb){l.color.setRGB(...rgb);l.intensity=1;l.target.position.copy(z.mitte);l.position.copy(z.mitte).addScaledVector(d,z.rad+30);const c=l.shadow.camera,r=z.innen?z.rad:Math.min(z.rad*2.4,70);if(c.right!==r){Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:.5});}c.far=z.rad+30+r+30;c.updateProjectionMatrix();l.target.updateMatrixWorld()}
 function stellS(l,p,n,rgb){const s=Math.max(...rgb);l.visible=true;if(!(s>0)){l.intensity=0;l.color.setRGB(0,0,0);return}l.color.setRGB(rgb[0]/s,rgb[1]/s,rgb[2]/s);l.intensity=s;l.position.copy(p).addScaledVector(n,.012);l.target.position.copy(p).add(n);l.target.updateMatrixWorld()}
@@ -147,7 +199,7 @@ function licht(z,i){const L=lichter(),h=BAS.map((b,k)=>hal(i+11,b)),u=h;
  const wahl=x=>Q.find(q=>x<=q.k)||Q[Q.length-1];
  // 1) Tageslicht vom Fenster (oder Leuchte) direkt
  const q=wahl(u[2]),HF=q.n?HIMMEL:LAMPE;
- if(q.n)stellS(L.spots[0],q.pkt(u[3],u[4]),q.n,HF.map(v=>v*q.L*q.A/q.w));else stellS(L.spots[0],q.p.clone().add(new V3((u[3]-.5)*.5,0,(u[4]-.5)*.5)),new V3(0,-1,0),HF.map(v=>v*q.I*1.6/q.w));
+ if(q.n)stellS(L.spots[0],q.pkt(u[3],u[4]),q.n,HF.map(v=>v*q.L*q.A/q.w));else stellS(L.spots[0],q.p.clone().add(new V3((u[3]-.5)*.5,0,(u[4]-.5)*.5)),new V3(.9*(hal(i+11,17)-.5),-1,.9*(hal(i+11,19)-.5)).normalize(),HF.map(v=>v*q.I*1.6/q.w));
  // 2) und 3) zurückgeworfenes Licht: Lichtteilchen durch den Raum verfolgen, wo sie auftreffen, strahlt die Fläche. Zwei Wege je Durchgang:
  // einer von der Sonne (scheint sie nicht herein, wie der andere), einer vom Himmel im Fenster oder von der Leuchte
  const sonnig=z.sE>0&&z.sonnig;const weg=(B,sonne,teil)=>{const v=B.map(b=>hal(i+11,b)),q2=sonne?z.sonnig[Math.min(z.sonnig.length-1,v[0]*z.sonnig.length|0)]:wahl(v[0]);let p,d,F;
@@ -166,16 +218,16 @@ function himmel(z){const k=[z.sonne.x,z.sonne.y,z.sonne.z,z.tag].map(v=>v.toFixe
  if(HI)HI.dispose();HI=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);HI.mapping=T.EquirectangularReflectionMapping;HI.magFilter=HI.minFilter=T.LinearFilter;HI.needsUpdate=true;return HI}
 function um(z,fn){holeU(z);const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.push([o,k,o[k]]);o[k]=v};
  sc.traverse(o=>{if(o.isLight){if(o.visible)set(o,'visible',false);return}if(o.isLine||o.isLineSegments||o.isSprite||o.isPoints){if(o.visible)set(o,'visible',false);return}if(!o.isMesh||!o.visible)return;const m=o.material;if(Array.isArray(m)){set(o,'material',m.map(q=>fein(q,o,z.innen)));return}
-  if(o.parent&&o.parent.name==='baeume'&&(m.isMeshLambertMaterial||m.isMeshStandardMaterial)){set(o,'material',o.geometry.type==='CylinderGeometry'?rinde(m):laub(m));return}
+  if(o.parent&&o.parent.name==='baeume'&&(m.isMeshLambertMaterial||m.isMeshStandardMaterial)){const nah=o.geometry.type!=='CylinderGeometry'&&o.getWorldPosition(new V3()).distanceTo(z.auge)<160;if(nah)set(o,'geometry',blaetter(o.geometry));set(o,'material',o.geometry.type==='CylinderGeometry'?rinde(m):nah?blattwerk(m):laub(m));return}
   if(o.name==='strassen'&&m.isMeshLambertMaterial){lage(o);set(o,'material',belagStr());return}
   if(m.isMeshStandardMaterial){lage(o);const f=fein(m,o,z.innen);set(o,'material',f);
    if(m===C.vmC.get('glass')){set(o,'castShadow',true);const L=lichter();set(o,'onBeforeShadow',(r,ob,c,sc2,g,dm)=>{if(!L.himmel.some(l=>l.shadow.camera===sc2)||!z.innen){dm.colorWrite=false;dm.depthWrite=false}});set(o,'onAfterShadow',(r,ob,c,sc2,g,dm)=>{dm.colorWrite=true;dm.depthWrite=true})}
    else if(!m.transparent&&!o.castShadow&&o.parent===z.m3)set(o,'castShadow',true)}});
  // erfundene Bäume und Weg der einfachen Darstellung nur ohne Gelände
  if(sc.getObjectByName('gelaende')){const d=sc.getObjectByName('deko');if(d&&d.visible)set(d,'visible',false)}
- set(sc,'background',himmel(z));set(sc,'fog',null);set(sc,'environment',z.env||sc.environment);set(sc,'environmentIntensity',1);set(sc,'backgroundIntensity',z.innen?1.6:2.1);
- const au=rd.shadowMap.autoUpdate;sc.add(LI);LI.traverse(o=>{if(o.isLight)o.visible=true});rd.shadowMap.needsUpdate=true;
- try{return fn()}finally{sc.remove(LI);for(const [o,k,v] of alt.reverse())o[k]=v;rd.shadowMap.autoUpdate=au;rd.shadowMap.needsUpdate=true;rd.setRenderTarget(null)}}
+ set(sc,'background',himmel(z));set(sc,'fog',null);set(sc,'environment',z.env||sc.environment);set(sc,'environmentIntensity',1);set(sc,'backgroundIntensity',z.innen?.8:2.1);
+ const au=rd.shadowMap.autoUpdate;sc.add(LI);if(z.halme)sc.add(z.halme);LI.traverse(o=>{if(o.isLight)o.visible=true});rd.shadowMap.needsUpdate=true;
+ try{return fn()}finally{sc.remove(LI);if(z.halme)sc.remove(z.halme);for(const [o,k,v] of alt.reverse())o[k]=v;rd.shadowMap.autoUpdate=au;rd.shadowMap.needsUpdate=true;rd.setRenderTarget(null)}}
 // Umgebungsbild für den Glanz: aussen der Himmel, im Raum der Raum selbst
 let PM=null;function umgebung(z){if(!PM)PM=new T.PMREMGenerator(C.renderer);if(!z.innen){z.rt=PM.fromEquirectangular(himmel(z));z.env=z.rt.texture;U.fBox.value=0;U.fIbl.value=.3/* aussen: Rückstrahlung unter Vordächern und in Loggien */;merkeU(z,['fBox','fIbl']);return}U.fIbl.value=0;
  const sky=PM.fromEquirectangular(himmel(z));z.env=sky.texture;U.fBox.value=0;const crt=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType}),cc=new T.CubeCamera(.05,400,crt),am=new T.AmbientLight(0xffffff,0);cc.position.copy(z.pos);
@@ -192,28 +244,33 @@ const VS='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}'
 const MIX=new T.ShaderMaterial({uniforms:{a:{value:null},b:{value:null},k:{value:1}},vertexShader:VS,fragmentShader:'uniform sampler2D a,b;uniform float k;varying vec2 q;void main(){vec4 n=min(max(texture2D(b,q),0.),vec4(60.));gl_FragColor=k>=1.?n:mix(texture2D(a,q),n,k);}',depthTest:false,depthWrite:false,toneMapped:false});
 const AUS=new T.ShaderMaterial({uniforms:{a:{value:null},x:{value:1},w:{value:new V3(1,1,1)}},vertexShader:VS,fragmentShader:`uniform sampler2D a;uniform float x;uniform vec3 w;varying vec2 q;
  vec3 kurve(vec3 c){c*=x*w;float l=max(max(c.r,c.g),c.b);const float s=.62;if(l<s)return c;float n=1.-(1.-s)*(1.-s)/(l+1.-2.*s);c*=n/l;return mix(c,vec3(n),1.-1./(.18*(l-n)+1.));}
- void main(){gl_FragColor=vec4(kurve(texture2D(a,q).rgb),1.);
+ // etwas mehr Tiefe, wie ein entwickeltes Foto: Schatten dunkler, Lichter bleiben
+ vec3 tiefe(vec3 c){vec3 g=pow(max(c,0.),vec3(1./2.2));g=mix(g,g*g*(3.-2.*g),.38);return pow(g,vec3(2.2));}
+ void main(){gl_FragColor=vec4(tiefe(kurve(texture2D(a,q).rgb)),1.);
  #include <colorspace_fragment>
  }`,depthTest:false,depthWrite:false,toneMapped:false});
 const quad=(m,ziel)=>{const rd=C.renderer;QM.material=m;rd.setRenderTarget(ziel);rd.render(QS,QC);rd.setRenderTarget(null)};
 const ziel=(w,h,t,d)=>new T.WebGLRenderTarget(w,h,{type:t,depthBuffer:d,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false});
-let PU=null;function puffer(w,h){if(PU&&PU.w===w&&PU.h===h)return PU;if(PU)for(const k of ['bild','a','b'])PU[k].dispose();return PU={w,h,bild:ziel(w,h,T.HalfFloatType,true),a:ziel(w,h,T.FloatType,false),b:ziel(w,h,T.FloatType,false)}}
+let PU=null;function puffer(w,h){if(PU&&PU.w===w&&PU.h===h)return PU;if(PU)for(const k of ['bild','a','b','sp'])if(PU[k])PU[k].dispose();return PU={w,h,bild:ziel(w,h,T.HalfFloatType,true),a:ziel(w,h,T.FloatType,false),b:ziel(w,h,T.FloatType,false)}}
 let MESS=null;// Belichtung wie eine Kamera: mittlere Helligkeit des Bildes
 function belichtung(z,P,fenster){// aussen fest: eine besonnte weisse Wand ist fast weiss
  if(!z.innen){z.exp=1.15*PI/(.8*(11*z.sE+3.1*z.tag))*Math.pow(z.tag,.35);return}
  MESS=MESS||ziel(48,32,T.FloatType,false);MIX.uniforms.b.value=P.a.texture;MIX.uniforms.k.value=1;quad(MIX,MESS);const d=new Float32Array(48*32*4);C.renderer.readRenderTargetPixels(MESS,0,0,48,32,d);const L=[];
  for(let y=0;y<32;y++)for(let x=0;x<48;x++){if(fenster){const u=(x+.5)/48,v=1-(y+.5)/32;if(u<fenster[0]||u>fenster[2]||v<fenster[1]||v>fenster[3])continue}const k=(y*48+x)*4,l=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2];if(l>0)L.push(l)}
- L.sort((a,b)=>a-b);const n=L.length;if(!n)return;const m=Math.exp(L.slice(n*.2|0,n*.85|0).reduce((s,v)=>s+Math.log(v),0)/Math.max(1,(n*.85|0)-(n*.2|0)));z.exp=Math.min(.52/m,16)*Math.pow(Math.min(1,z.tag+(z.lampen.length?.8:.15)),.35)}
+ L.sort((a,b)=>a-b);const n=L.length;if(!n)return;const m=Math.exp(L.slice(n*.2|0,n*.85|0).reduce((s,v)=>s+Math.log(v),0)/Math.max(1,(n*.85|0)-(n*.2|0)));z.exp=Math.min(.46/m,16)*Math.pow(Math.min(1,z.tag+(z.lampen.length?.8:.15)),.35)}
 // i von k: nur dieser waagrechte Streifen (langsamer Rechner: kurze Häppchen, dazwischen bleibt das CAD bedienbar). Die Schatten rechnet der erste Streifen
 function schritt(z,cam,P,n,i=0,k=1){const rd=C.renderer,E=cam.projectionMatrix.elements,a8=E[8],a9=E[9];E[8]+=(hal(n+1,2)-.5)*2/P.w;E[9]+=(hal(n+1,3)-.5)*2/P.h;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();U.fCam.value.copy(cam.matrixWorld);
  const y0=Math.floor(P.h*i/k),y1=Math.floor(P.h*(i+1)/k);P.bild.scissorTest=k>1;P.bild.scissor.set(0,y0,P.w,y1-y0);
- try{um(z,()=>{licht(z,n);if(i>0){rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=false}rd.setRenderTarget(P.bild);rd.render(z.sc,cam)})}finally{E[8]=a8;E[9]=a9;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
+ const eb=z.eb||[];if(eb.length&&!P.sp){const q=P.w*P.h>3e6||S.langsam?.5:1;P.sp=ziel(Math.round(P.w*q),Math.round(P.h*q),T.HalfFloatType,true);P.sp.depthTexture=new T.DepthTexture(P.sp.width,P.sp.height,T.FloatType);P.sp.depthTexture.minFilter=P.sp.depthTexture.magFilter=T.NearestFilter}
+ try{um(z,()=>{licht(z,n);if(eb.length){const j=n%eb.length;if(i===0){const e=eb[j],k=spiegelKamera(cam,e);U.fEbN.value=0;U.fEbT.value=U.fEbD.value=null;U.fCam.value.copy(k.matrixWorld);rd.setRenderTarget(P.sp);rd.render(z.sc,k);U.fCam.value.copy(cam.matrixWorld);rd.shadowMap.autoUpdate=false}
+   eb.forEach((e,q)=>U.fEb.value[q].copy(e));U.fEbN.value=eb.length;U.fEbI.value=j;U.fEbF.value=Math.floor(n/eb.length)%1021;U.fEbT.value=P.sp.texture;U.fEbD.value=P.sp.depthTexture}
+  if(i>0){rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=false}rd.setRenderTarget(P.bild);rd.render(z.sc,cam)})}finally{U.fEbN.value=0;U.fEbT.value=U.fEbD.value=null;E[8]=a8;E[9]=a9;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
  if(i<k-1)return;
  MIX.uniforms.a.value=P.a.texture;MIX.uniforms.b.value=P.bild.texture;MIX.uniforms.k.value=1/(n+1);quad(MIX,P.b);[P.a,P.b]=[P.b,P.a]}
 const hell=()=>{const K=C.kamera&&C.kamera.an;return K?Math.pow(2,K.hell||0):1};
 function zeigen(z,P,ziel=null){AUS.uniforms.a.value=P.a.texture;AUS.uniforms.x.value=z.exp*(z.sc===C.scene?hell():z.hell);AUS.uniforms.w.value.fromArray(z.weiss||[1,1,1]);quad(AUS,ziel)}
 const geht=()=>{const r=C.renderer;return r.capabilities.isWebGL2!==false&&r.extensions.has('EXT_color_buffer_float')&&r.extensions.has('OES_texture_float_linear')};
-const frei=z=>{if(z&&z.rt)z.rt.dispose()};
+const frei=z=>{if(z&&z.halme)z.halme.geometry.dispose();if(z&&z.rt)z.rt.dispose()};
 
 /* ---------- Am Bildschirm: nur im Stillstand ---------- */
 function schluessel(){const c=C.cam,r=C.renderer.domElement,K=C.kamera&&C.kamera.an,s=C.sun.position;return[...c.matrixWorld.elements,...c.projectionMatrix.elements].map(v=>v.toFixed(4)).join()+[r.width,r.height,C.model3.uuid,C.VER,s.x.toFixed(2),s.y.toFixed(2),s.z.toFixed(2),K&&K.kunst,C.sel||'',C.scene.children.length].join()}
@@ -227,7 +284,7 @@ function probe(){if(S.probe!==undefined)return S.probe;const rd=C.renderer,Z=zie
 H.frame3.push(()=>{if(!darf()){ende();S.key='';return false}C.cam.updateMatrixWorld();const k=schluessel(),t=performance.now();if(k!==S.key){S.key=k;S.t=t;ende();return false}if(t-S.t<RUHE)return false;if(S.probe===undefined){probe();if(S.langsam)return false}
  const rd=C.renderer,D=rd.getDrawingBufferSize(new T.Vector2());
  try{const P=puffer(D.x,D.y);if(!S.z){const z=S.z=vorbereiten(C.cam,{});S.n=0;S.da=0;bereitmachen(z,C.cam,P.bild).then(()=>{if(S.z===z){S.da=1;C.wake3&&C.wake3()}}).catch(e=>{console.error('Feines Bild',e);S.an=false})}
-  if(!S.da)return false;if(S.da===1){umgebung(S.z);S.da=2}if(S.n<N_BILD){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
+  if(!S.da)return false;if(S.da===1){umgebung(S.z);ebenen(S.z,C.cam);S.da=2}if(S.n<N_BILD){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
    // schafft die Grafikkarte einen Durchgang nicht in 0.2 s, bleibt am Bildschirm das schnelle Bild: Klicks sollen nie warten. Bild speichern und Planblatt rechnen trotzdem schön
    if(S.gemessen<4){rd.readRenderTargetPixels(P.a,0,0,1,1,EINS);const d=performance.now()-t1;/* der allererste übersetzt noch, über Ansichten hinweg gezählt */if(++S.gemessen>1&&d>(S.grenze||200)){S.langsam=true;ende();return false}}
    if([1,4,12,40,120,N_BILD].includes(S.n))belichtung(S.z,P);
@@ -250,8 +307,8 @@ async function fertig(){const gl=C.renderer.getContext(),q=gl.fenceSync(gl.SYNC_
 // ruhig() = true: im Hintergrund, nur wenn Maus und Tastatur ruhen; fortschritt(Anteil 0–1, Restsekunden)
 function auftrag(cam0,WB,HB,o={}){/* ohne Grafikkarte kleiner rechnen und am Schluss vergrössern: viele Durchgänge statt weniger Punkte mit Rauschen */const kl=probe()>25?Math.min(1,Math.sqrt(1.2e6/(WB*HB))):1,W=Math.round(WB*kl),Hh=Math.round(HB*kl);const A=aufnahmeSzene(),cam=cam0.clone();cam0.updateMatrixWorld();cam.matrixWorld.copy(cam0.matrixWorld);const z=vorbereiten(cam,{...o,...A});
  const P={w:W,h:Hh,bild:ziel(W,Hh,T.HalfFloatType,true),a:ziel(W,Hh,T.FloatType,false),b:ziel(W,Hh,T.FloatType,false)};let weg=false;
- const frei_=()=>{if(weg)return;weg=true;frei(z);for(const k of ['bild','a','b'])P[k].dispose();const da=new Set();C.scene.traverse(q=>q.geometry&&da.add(q.geometry));A.sc.traverse(q=>{if(q.geometry&&!da.has(q.geometry))q.geometry.dispose()})};
- return{W:WB,H:HB,frei:frei_,async lauf(q={}){const N=q.n||N_BILD*2.5,genug=q.genug||40000,ms=q.ms||180000;const t00=performance.now(),L=C.fein.log=[];let n=0,t=0,k=probe()>25&&q.ruhig?6:1;await bereitmachen(z,cam,P.bild);if(weg||(q.ab&&q.ab()))return null;L.push('bereit '+Math.round(performance.now()-t00));umgebung(z);await fertig();L.push('Umgebung '+Math.round(performance.now()-t00));
+ const frei_=()=>{if(weg)return;weg=true;frei(z);for(const k of ['bild','a','b','sp'])if(P[k])P[k].dispose();const da=new Set();C.scene.traverse(q=>q.geometry&&da.add(q.geometry));A.sc.traverse(q=>{if(q.geometry&&!da.has(q.geometry))q.geometry.dispose()})};
+ return{W:WB,H:HB,frei:frei_,async lauf(q={}){const N=q.n||N_BILD*2.5,genug=q.genug||40000,ms=q.ms||180000;const t00=performance.now(),L=C.fein.log=[];let n=0,t=0,k=probe()>25&&q.ruhig?6:1;await bereitmachen(z,cam,P.bild);if(weg||(q.ab&&q.ab()))return null;L.push('bereit '+Math.round(performance.now()-t00));umgebung(z);{const t=performance.now();ebenen(z,cam,S.langsam&&ms<30000);L.push('Ebenen '+Math.round(performance.now()-t)+' '+z.ebG)}await fertig();L.push('Umgebung '+Math.round(performance.now()-t00));
   // gut ist das Bild nach N_BILD Durchgängen; geht es schnell, wird bis «genug» weiter verfeinert, geht es langsam, ist nach «ms» Schluss, auch auf dem langsamsten Rechner spätestens nach der doppelten Zeit
   while(n<N&&(t<ms||n<8&&(n<1||performance.now()-t00<2*ms+20000))&&!(n>=N_BILD&&t>=genug)){if(q.ab&&q.ab())return null;if(n>=4&&q.halt&&q.halt())break;const ruhig=q.ruhig&&q.ruhig();if(ruhig&&performance.now()-HAND<350){await warte(120);continue}
    let tn=0;for(let i=0;i<k;i++){const t0=performance.now();schritt(z,cam,P,n,i,k);if(k>1||n<4||n%3===0||ruhig)await fertig();/* sonst stauen sich die Durchgänge */

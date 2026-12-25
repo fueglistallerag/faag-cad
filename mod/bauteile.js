@@ -20,6 +20,7 @@ C.TTPL.push(
  {id:'DB90',name:'Durchbruch 90/210',w:.9,h:2.1,x:{art:'durchbruch'}},
  {id:'DBW100',name:'Wanddurchbruch 100/60 (Brüstung 100)',w:1,h:.6,x:{art:'durchbruch',sill:1}},
  {id:'NI60',name:'Nische 60/80, Tiefe 10',w:.6,h:.8,x:{art:'nische',sill:1,tief:.1,seite:'i'}},
+ {id:'NI30',name:'Nische Dusche 30/30, Tiefe 10',w:.3,h:.3,x:{art:'nische',sill:1.17,tief:.1,seite:'i'}},// mod:nische
  {id:'SW90',name:'Schiebetür 90/210 in der Wand',w:.9,h:2.1,x:{art:'schiebe',lauf:'wand'}},
  {id:'SV90',name:'Schiebetür 90/210 vor der Wand',w:.9,h:2.1,x:{art:'schiebe',lauf:'vor'}});
 C.FTPL.push(
@@ -146,7 +147,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
  for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(lv){const z1=UKD(lv);box(uzPoly(u),z1-u.h,z1,u.mat==='stahl'?'stahl':'beton')}}
  // Sturz, Storenkasten, Nische
  for(const w of M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,ukd=UKD(lv),Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)];
-  for(const o of M.open.filter(o=>o.wall===w.id)){const lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
+  for(const o of M.open.filter(o=>o.wall===w.id).concat(C.nische&&w.vw?C.nische.von(w).filter(R=>R.kast).map(R=>({...R,art:'nische'})):[])/* mod:nische versenkter Spiegelschrank */){const lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
    if(o.art==='nische'){const tf=Math.min(+o.tief||.15,I.T-.02),inn=(o.seite||'i')==='i',f=inn?I.d[0]:I.d[n],b=inn?f-tf:f+tf,P=Q(lo,hi,f,b);
     if(crosses(P)){const iv=ivCut(P);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zb,z1:zt,mat:'luft'})}
     else if(!E.cut||Math.max(...P.map(Dp))>0){const nn=mul(I.n,inn?1:-1);if(nn[0]*E.v[0]+nn[1]*E.v[1]<0){const F=Q(lo,hi,f,f),us=F.map(U),u0=Math.min(...us),u1=Math.max(...us);items.push({t:'p',d:Math.min(...F.map(Dp))-.003,pts:[[u0,zb],[u1,zb],[u1,zt],[u0,zt]],u0,u1,fill:'#f4f4f4'})}}
@@ -230,7 +231,7 @@ pp.addEventListener('click',e=>{const d=e.target.dataset;if(d.bdfdel!==undefined
 /* ---------- Prüfung und Kennzahlen ---------- */
 C.HOOKS.checks.push(()=>{const out=[],M=C.M;
  for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(!lv)continue;const lh=UKD(lv)-u.h-lv.z;if(lh<2.0-.005)out.push(['w',`Unterzug ${u.id}: lichte Höhe darunter nur ${C.fm(lh)} m.`,u.id])}
- for(const o of M.open.filter(o=>o.art==='nische')){const w=M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id);if(!I)continue;const rest=I.T-(+o.tief||.15);if(rest<.06)out.push(['w',`Nische ${cmv(o.w)}/${cmv(o.h)}: Restwand nur ${cmv(rest)} cm.`,o.id])}
+ for(const o of M.open.filter(o=>o.art==='nische')){const w=M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id);if(!I||C.nische&&C.nische.imBad(o))continue;/* mod:nische prüft im Bad selbst */const rest=I.T-(+o.tief||.15);if(rest<.06)out.push(['w',`Nische ${cmv(o.w)}/${cmv(o.h)}: Restwand nur ${cmv(rest)} cm.`,o.id])}
  for(const a of list('aussp')){const b=bbox(a.poly),hit=list('stuetzen').find(s=>s.lv===a.lv&&s.p[0]>b[0]&&s.p[0]<b[2]&&s.p[1]>b[1]&&s.p[1]<b[3]);if(hit)out.push(['f',`Aussparung ${a.id} liegt über Stütze ${hit.id}.`,a.id])}
  return out});
 C.HOOKS.refresh.push(()=>{const kz=document.querySelector('#kz');if(!kz||!C.M)return;const M=C.M,lv=C.lvOf(M.cur);if(!lv)return;

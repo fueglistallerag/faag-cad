@@ -20,9 +20,9 @@ C.HATCH.fbstein={g:'#dcd6cc',m:'voll'};C.MATNAME.fbstein='Naturstein';if(C.COL3)
 
 /* ================= Typen ================= */
 const DEF={
- fe:{kind:'fenster',art:'fe',w:1.2,h:1.4,sill:.9,fl:1,stulp:false,oa:'dk',lage:'mw',ans:.08,rb:.07,rt:.078,fb:.055,glas:'3-fach-IV 4/16/4/16/4, Ug 0.6',griff:'Olive Alu',leib:0,
+ fe:{kind:'fenster',art:'fe',w:1.2,h:1.4,sill:.9,fl:1,stulp:false,oa:'dk',lage:'mw',frei:.02,rb:.07,rt:.078,fb:.055,glas:'3-fach-IV 4/16/4/16/4, Ug 0.6',griff:'Olive Alu',leib:0,
   fbiMat:'Stein',fbiUe:.03,fbaMat:'Metall',fbaUe:.04,fbaTropf:true,fbaNeig:5,sk:'',skh:.25,mat:'Holz-Metall'},
- hs:{kind:'fenster',art:'hs',w:3.0,h:2.3,sill:0,fl:2,stulp:false,oa:'s',lage:'mw',ans:.08,rb:.08,rt:.167,fb:.07,glas:'3-fach-IV 4/16/4/16/4, Ug 0.6',griff:'HS-Griff Alu',leib:0,
+ hs:{kind:'fenster',art:'hs',w:3.0,h:2.3,sill:0,fl:2,stulp:false,oa:'s',lage:'mw',frei:.02,rb:.08,rt:.167,fb:.07,glas:'3-fach-IV 4/16/4/16/4, Ug 0.6',griff:'HS-Griff Alu',leib:0,
   fbiMat:'keine',fbiUe:0,fbaMat:'Metall',fbaUe:.04,fbaTropf:true,fbaNeig:3,sk:'',skh:.25,mat:'Holz-Metall',sch:2,schw:.02,dicht:'Bürstendichtung, schwellenlos (SIA 500)'},
  stz:{kind:'tuer',art:'stz',w:1.08,h:2.14,zf:.04,zfo:.035,blatt:.04,ei:'EI 30',besch:'Drückergarnitur Edelstahl, Bänder 3D verstellbar',mb:'ml',mat:'Stahl'}};
 const STD=[
@@ -31,7 +31,8 @@ const STD=[
  {id:'STZ108',art:'stz',name:'Stahlzarge Innentür flächenbündig ML 1080×2140',w:1.08,h:2.14},
  {id:'STZ88',art:'stz',name:'Stahlzarge Innentür flächenbündig ML 880×2140',w:.88,h:2.14}];
 const userT=()=>(C.M&&Array.isArray(C.M.ftypen))?C.M.ftypen:[];
-function typ(id){if(!id)return null;const b=userT().find(t=>t.id===id)||STD.find(t=>t.id===id);if(!b)return null;const art=b.art||STD.find(t=>t.id===id)?.art||'fe';return Object.assign({},DEF[art]||DEF.fe,STD.find(t=>t.id===id)||{},b,{art})}
+function typ(id){if(!id)return null;const b=userT().find(t=>t.id===id)||STD.find(t=>t.id===id);if(!b)return null;const art=b.art||STD.find(t=>t.id===id)?.art||'fe';const T=Object.assign({},DEF[art]||DEF.fe,STD.find(t=>t.id===id)||{},b,{art});
+ if(T.kind==='fenster'){/* ans = Überdeckung aus Rahmenbreite und sichtbarem Rahmen (C.lapO). Ältere Zeichnungen führen ans: 8 cm war die alte Vorgabe und gilt nicht mehr, ein eigener Wert bleibt */if(b.frei==null&&b.ans!=null&&Math.abs(b.ans-.08)>1e-6)T.frei=Math.max(0,T.rb-b.ans);T.ans=Math.max(0,T.rb-T.frei)}return T}
 function allTypes(kind){const L=STD.map(t=>typ(t.id));for(const u of userT())if(!STD.some(t=>t.id===u.id))L.push(typ(u.id));return L.filter(T=>T&&(!kind||T.kind===kind))}
 const isStd=id=>STD.some(t=>t.id===id);
 const users=id=>C.M.open.filter(o=>o.ft===id);
@@ -72,7 +73,7 @@ function setDin(o,d){if(dinOf(o)!==d)o.hinge=o.hinge==='r'?'l':'r'}
 const colOf=(x,w,isS)=>{const pc=C.phCol(x);return isS?'#0a84ff':(pc&&pc!==C.phCol(w))?pc:'#111'};
 function fgeo(x,I,T){const n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,rt=T.rt,lg=x.lage||T.lage||'mw';let f0;
  if(lg==='innen')f0=I.d[I.core]-si*rt;else if(lg==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
- const hasD=I.ly.some(l=>l[0]==='daemm');return{n,si,f0,f1:f0+si*rt,lap:lg!=='innen'&&hasD?T.ans:0,coreLap:lg!=='innen'&&hasD?.08:0,din:I.d[0],dout:I.d[n],lg}}
+ const hasD=I.ly.some(l=>l[0]==='daemm');return{n,si,f0,f1:f0+si*rt,lap:hasD?C.lapO(x):0,din:I.d[0],dout:I.d[n],lg}}
 function bruch(c,ang,fs,isS,x,wt,ht,extra,tx){return `<g pointer-events="none" data-ft="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})">`+
  (x.kind==='tuer'&&C.scale<=50?C.werk50.tuerText(x,fs,BR,1):x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:'')+`<text y="${f1(-fs*.15)}"${tx?` data-tx="o:${x.id}:w"`:''}>${wt}</text><line x1="${f1(-fs*1.3)}" x2="${f1(fs*1.3)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${C.lw(.13)}"/><text y="${f1(fs*1.15)}"${tx?` data-tx="o:${x.id}:h"`:''}>${ht}</text>`+(extra?`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.85)}">${esc(extra)}</text>`:'')+'</g>'}
 
@@ -86,10 +87,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  if(!big){// 1:100: zwei Linien (Rahmen aussen und innen), Enden geschlossen
   e+=L([lo,f0],[hi,f0],lw(.25))+L([lo,fi],[hi,fi],lw(.25))+L([lo,f0],[lo,fi],lw(.13))+L([hi,f0],[hi,fi],lw(.13));
  }else{
-  const sill=x.sill||0,ext=lap-G.coreLap;
-  // Anschlag: Dämmung über dem Rahmen (Kern zeichnet 8 cm; andere Werte hier angleichen)
-  if(Math.abs(ext)>.002&&Math.abs(f0-dout)>.01){for(const [t0,k] of [[lo,1],[hi,-1]]){const a=t0+k*G.coreLap,b=t0+k*lap;
-   e+=ext>0?P(R(Math.min(a,b),Math.max(a,b),f0,dout),C.fillOf('daemm'),lw(.13),' data-ft="anschlag"')+L([b,f0],[b,dout],lw(.25)):P(R(Math.min(a,b),Math.max(a,b),f0,dout),'#fff',0)+L([b,f0],[b,dout],lw(.25))}}
+  const sill=x.sill||0;
   // Leibungsschräge innen
   if(+T.leib>0){const off=Math.abs(din-fi)*Math.tan(Math.min(45,+T.leib)*Math.PI/180);for(const [t0,k] of [[lo,1],[hi,-1]]){e+=P([[t0,fi],[t0,din],[t0-k*off,din]],'#fff',0)+L([t0,fi],[t0-k*off,din],lw(.25))}}
   // Fensterbank innen und aussen (unter der Schnittebene, dünn), sonst Brüstungslinien
@@ -204,11 +202,11 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
  const maske=i=>{const V=vor(i);if(!V.length)return['',''];const id='ftm'+(++nM)+'_'+Math.round(i.u0*1000);return[`<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#fff"/>${V.map(j=>j.pts?`<polygon points="${j.pts.map(q=>P(q[0],q[1])).join(' ')}" fill="#000"/>`:`<polygon points="${P(j.u0,j.z0)} ${P(j.u1,j.z0)} ${P(j.u1,j.z1)} ${P(j.u0,j.z1)}" fill="#000"/>`).join('')}</mask>`,` mask="url(#${id})"`]};
  for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;const [mk,ma]=maske(i);o+=mk;
   if(i.t==='w'&&T.kind==='fenster'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,hs=T.art==='hs'||x.oa==='s',ft=(x.sill||0)<.05,oa=x.oa||T.oa,fest=oa==='fest';
-   const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(6,+x.fl||T.fl||1))/* mod:raumfenster bis 6 */,stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;// mod:baukasten
+   const rb=Math.min(Math.max(0,+T.rb-(i.lap||0)),(u1-u0)/4)/* sichtbarer Rahmen */,rp=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(6,+x.fl||T.fl||1))/* mod:raumfenster bis 6 */,stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rp:0;// mod:baukasten
    o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`;
    if(i.bank&&T.fbaMat&&T.fbaMat!=='keine'){const lp=i.lap||0,th=T.fbaMat==='Stein'?.05:.03;o+=R(u0-lp-.02,u1+lp+.02,z0-th,z0,'#fff',.25,' data-ft="fba"');if(T.fbaTropf)o+=Ln(u0-lp-.02,z0-th+.012,u1+lp+.02,z0-th+.012,.1)}
    o+=R(u0,u1,z0,z1,'#fff',.25);if(hs)o+=Ln(u0,zr,u1,zr,.18);
-   const W=u1-u0-2*rb,ww=(W-(nf-1)*mull)/nf,h0=zr+rb*(hs?.5:1),h1=z1-rb;
+   const W=u1-u0-2*rb,ww=(W-(nf-1)*mull)/nf,h0=zr+rp*(hs?.5:1),h1=z1-rb;
    for(let f=0;f<nf;f++){const a=u0+rb+f*(ww+mull),b=a+ww;if(f>0&&mull)o+=R(a-mull,a,h0,h1,'#fff',.13,' data-ft="pfosten"');
     if(!fest){o+=R(a,b,h0,h1,'#fff',.13,' data-ft="fluegel"');o+=R(a+fb,b-fb,h0+fb,h1-fb,'#e3eef7',.13)}else o+=R(a,b,h0,h1,'#e3eef7',.13);
     const wx=(H.winElev||[]).map(g=>{try{return g(i,{f,nf,g0:a,g1:b,h0,h1,ft,hs})}catch(_){return null}}).find(r=>r!=null);if(wx)o+=wx}
@@ -226,7 +224,7 @@ const FIELDS=[// [Schlüssel, Bezeichnung, Art, Auswahl, für Arten, Gruppe]
  ['name','Name','txt',null,'fe hs stz','Typ'],
  ['w','Breite (ML) cm','cm',null,'fe hs stz','Grösse'],['h','Höhe (ML) cm','cm',null,'fe hs stz','Grösse'],['sill','Brüstung cm','cm',null,'fe','Grösse'],['sill','Höhe ab FBOK cm','cm',null,'hs','Grösse'],
  ['lage','Einbautiefe','sel',[['mw','aussen Mauerwerk bündig'],['innen','innen bündig'],['daemm','Dämmung bündig']],'fe hs','Einbau'],
- ['ans','Anschlag Dämmung über Rahmen cm','cm',null,'fe hs','Einbau'],['leib','Leibungsschräge innen °','n',null,'fe hs','Einbau'],
+ ['frei','Rahmen aussen sichtbar cm','cm',null,'fe hs','Einbau'],['leib','Leibungsschräge innen °','n',null,'fe hs','Einbau'],
  ['rb','Rahmenbreite cm','cm',null,'fe hs','Rahmen und Flügel'],['rt','Rahmentiefe cm','cm',null,'fe hs','Rahmen und Flügel'],['fb','Flügelrahmen cm','cm',null,'fe hs','Rahmen und Flügel'],
  ['fl','Flügel','sel',[[1,'1'],[2,'2'],[3,'3']],'fe','Rahmen und Flügel'],['stulp','mit Stulp (ohne Pfosten)','bool',null,'fe','Rahmen und Flügel'],
  ['oa','Öffnungsart','sel',[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['fest','Fest']],'fe','Rahmen und Flügel'],
