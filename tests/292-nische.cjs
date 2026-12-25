@@ -9,7 +9,7 @@ await p.click('#pbtree [data-g="pl"] [data-pb="nz:"]');
 const S=()=>p.evaluate(()=>{const C=CAD;return{ni:C.M.open.filter(o=>o.art==='nische').map(o=>({...o})),A:C.plA0,m:C.mengen.mengen().filter(r=>/Aussparung|Nische|Innentür 30/.test(r.text)).map(r=>r.bkp+' '+r.text),pl:C.mengen.plArea(C.M.rooms.find(q=>q.name==='Dusche/WC'))}});
 const a0=(await S()).pl;
 // Dusche auf dem Blatt anklicken, Knopf «+ Nische»
-await p.evaluate(()=>CAD.select('ZS3'));await p.click('#props [data-ninew="ZS3"]');let s=await S();ok(s.ni.length===1&&s.ni[0].w===.3&&s.ni[0].h===.3&&s.ni[0].tief===.1||s.ni.length===1&&s.ni[0].w===.2,'Nische gesetzt: '+JSON.stringify(s.ni[0]));
+await p.evaluate(()=>CAD.select('ZS3'));await p.waitForTimeout(300);if(process.env.DBG){console.log((await p.locator('#props').innerText()).slice(0,900));await p.screenshot({path:'/tmp/s.png'})}await p.click('#props [data-ninew="ZS3"]',{timeout:8000});let s=await S();ok(s.ni.length===1&&s.ni[0].w===.3&&s.ni[0].h===.3&&s.ni[0].tief===.1||s.ni.length===1&&s.ni[0].w===.2,'Nische gesetzt: '+JSON.stringify(s.ni[0]));
 const N=s.ni[0];ok(Math.abs(s.pl-a0-2*(N.w+N.h)*N.tief)<.002,'Leibungen zählen zur Plattenfläche (+'+(s.pl-a0).toFixed(3)+' m²)');ok(s.m.length===1&&/Aussparung Nische/.test(s.m[0]),'Mengen: '+s.m.join());
 ok(await p.evaluate(()=>!CAD.checks().some(c=>/Nische/.test(c[1]))),'kein Hinweis zur vorgeschlagenen Nische');
 const V=await p.evaluate(()=>{const C=CAD,S=C.shCur();return S.vps.filter(v=>/^nz:/.test(v.v)).map(v=>[v.v.slice(-1),C.renderVP(v).inner]).map(([k,t])=>[k,/data-nznische/.test(t),/>Nische</.test(t),/data-nznis=/.test(t)])});

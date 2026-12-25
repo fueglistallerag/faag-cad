@@ -76,19 +76,20 @@ const PLF='#f0f0f0',FUG='#bcbcbc',fug=(P,w=.1)=>li(P,w).replace('#111',FUG),rahm
 const HOF=()=>` paint-order="stroke" stroke="#fff" stroke-width="${f1(C.T(.7))}"`;
 const m=mmP=>mmP*C.scale/1000;// mm auf dem Papier → m
 // Masskette: Punkte T auf der Geraden O+t·u, Text auf der Seite n (Einheitsvektoren im Bildsystem x rechts, y oben)
-// Masszahlen und Koten: 2 mm für die übrigen Detailpläne, in den Nasszellen 3.5 mm wie auf den Büroplänen 597 31Z–33Z und 617 WG3-036/037
-let ZT=2;const ZTN=3.5,mitZT=f=>(...a)=>{const v=ZT;ZT=ZTN;try{return f(...a)}finally{ZT=v}};
+// Schrifthöhe der Masszahlen und Koten in mm: alle Detailpläne 1:20 (Nasszelle, Treppe, Küche, Schränke) gleich, nur hier ändern.
+// 3.5 mm wie auf den Büroplänen 597 31Z–33Z und 617 WG3-036/037; Pläne 1:50 und kleiner 2 mm
+const SCHRIFT=3.5;const zt=()=>C.scale<=25?SCHRIFT:2;
 function kette(O,u,T,txt){T=T.slice().sort((a,b)=>a-b).filter((t,i,A)=>!i||t-A[i-1]>.0045);if(T.length<2)return'';const Q=t=>add(O,mul(u,t)),q0=W(Q(T[0])),q1=W(Q(T[T.length-1])),e=C.T(1.5),dx=nrm(sub(q1,q0));let o='',ang=Math.atan2(dx[1],dx[0])/DEG;if(ang>89.5)ang-=180;if(ang<=-90.5)ang+=180;/* senkrechte Masse von unten nach oben lesbar */
  const ln=(a,b,w)=>`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#111" stroke-width="${C.lw(w)}"/>`,nn=[Math.sin(ang*DEG),-Math.cos(ang*DEG)];
  o+=ln(sub(q0,mul(dx,e)),add(q1,mul(dx,e)),.13);let eng=0;
  T.forEach((t,i)=>{const q=W(Q(t)),s=mul(nrm(add(dx,nn)),C.T(1));o+=ln(sub(q,mul(nn,C.T(1.6))),add(q,mul(nn,C.T(1.6))),.13)+ln(sub(q,s),add(q,s),.35);if(!i)return;
-  const p=W(Q(T[i-1])),mm=len(sub(q,p))/C.T(1),v=C.fmD(t-T[i-1]),br=v.replace(/<[^>]+>/g,'').length*ZT*.575;eng=mm<br?eng+1:0;
-  const c=add(mul(add(p,q),.5),mul(nn,C.T(eng?(eng%2?1+1.1*ZT:-1-.95*ZT):1)));
-  o+=`<text data-nzm="${r4(t-T[i-1])}" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" text-anchor="middle" font-size="${f1(C.T(ZT))}" font-family="${C.FONT}">${v}</text>`+(txt&&txt(i,T)?`<text transform="translate(${f1(c[0]-nn[0]*C.T(1+1.2*ZT))},${f1(c[1]-nn[1]*C.T(1+1.2*ZT))}) rotate(${f1(ang)})" text-anchor="middle" font-size="${f1(C.T(ZT*.9))}" font-family="${C.FONT}">${txt(i,T)}</text>`:'')});
+  const p=W(Q(T[i-1])),mm=len(sub(q,p))/C.T(1),v=C.fmD(t-T[i-1]),br=v.replace(/<[^>]+>/g,'').length*zt()*.575;eng=mm<br?eng+1:0;
+  const c=add(mul(add(p,q),.5),mul(nn,C.T(eng?(eng%2?1+1.1*zt():-1-.95*zt()):1)));
+  o+=`<text data-nzm="${r4(t-T[i-1])}" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" text-anchor="middle" font-size="${f1(C.T(zt()))}" font-family="${C.FONT}">${v}</text>`+(txt&&txt(i,T)?`<text transform="translate(${f1(c[0]-nn[0]*C.T(1+1.2*zt()))},${f1(c[1]-nn[1]*C.T(1+1.2*zt()))}) rotate(${f1(ang)})" text-anchor="middle" font-size="${f1(C.T(zt()*.9))}" font-family="${C.FONT}">${txt(i,T)}</text>`:'')});
  return o}
 const hz=z=>Math.abs(z)<.0005?'0':(z<0?'−':'')+C.fmD(z);
 // Höhenkote wie im Büroplan: Dreieck offen = fertig, voll = roh; unter=true: hängt unter der Linie (Decke)
-function kote(u,z,o={}){const q=W([u,z]),s=C.T(.75*Math.min(ZT,2.8)),k=o.unter?1:-1,t=C.T(ZT);return`<text x="${f1(q[0])}" y="${f1(q[1]+k*(s+C.T(.5))+(k>0?t*.8:0))}" text-anchor="middle" font-size="${f1(t)}" font-family="${C.FONT}"${HOF()} data-nzk="${r4(z)}">${o.t||hz(z)}</text><path d="M${f1(q[0]-C.T(1.5*Math.min(ZT,2.8)))} ${f1(q[1])}H${f1(q[0]+C.T(1.5*Math.min(ZT,2.8)))}" stroke="#111" stroke-width="${C.lw(.13)}"/><path d="M${f1(q[0])} ${f1(q[1])}L${f1(q[0]-s)} ${f1(q[1]+k*s)}H${f1(q[0]+s)}Z" fill="${o.voll?'#111':'#fff'}" stroke="#111" stroke-width="${C.lw(.13)}"/>`}
+function kote(u,z,o={}){const q=W([u,z]),s=C.T(.75*Math.min(zt(),2.8)),k=o.unter?1:-1,t=C.T(zt());return`<text x="${f1(q[0])}" y="${f1(q[1]+k*(s+C.T(.5))+(k>0?t*.8:0))}" text-anchor="middle" font-size="${f1(t)}" font-family="${C.FONT}"${HOF()} data-nzk="${r4(z)}">${o.t||hz(z)}</text><path d="M${f1(q[0]-C.T(1.5*Math.min(zt(),2.8)))} ${f1(q[1])}H${f1(q[0]+C.T(1.5*Math.min(zt(),2.8)))}" stroke="#111" stroke-width="${C.lw(.13)}"/><path d="M${f1(q[0])} ${f1(q[1])}L${f1(q[0]-s)} ${f1(q[1]+k*s)}H${f1(q[0]+s)}Z" fill="${o.voll?'#111':'#fff'}" stroke="#111" stroke-width="${C.lw(.13)}"/>`}
 // Polygon mit konvexem Bereich schneiden (Halbebenen n·p ≤ c)
 function schneid(P,HB){for(const h of HB){const o=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],x=dot(a,h.n)-h.c,y=dot(b,h.n)-h.c;if(x<=0)o.push(a);if((x<0&&y>0)||(x>0&&y<0))o.push(add(a,mul(sub(b,a),x/(x-y))))}P=o;if(P.length<3)return[]}return P}
 const amRand=(a,b,HB)=>HB.some(h=>Math.abs(dot(a,h.n)-h.c)<.0012&&Math.abs(dot(b,h.n)-h.c)<.0012);
@@ -162,7 +163,7 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
  return`<g data-nzz="1">${o}</g>`}
 
 // Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
-C.z20={UEB,sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
+C.z20={UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
 /* ================= 4. Ansicht ================= */
 // Öffnungen an den Wänden einer Blickrichtung: p0/p1 = Leibungen auf der Wandfläche
 function anKanten(X,g){const o=[];for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||w.ab||x.ab||x.art==='nische')continue;const I=winfo(w);
@@ -208,7 +209,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  for(const x of OE){const d0=(D(x.p0)+D(x.p1))/2;if(d0<V.s)continue;const [a,b]=kl(u(x.p0),u(x.p1));O.push({t:d0-.001,s:()=>{if(!RK)X.um[x.x.id]=[re(a,b,x.x.sill||0,(x.x.sill||0)+x.x.h)];return oeffAnsicht(x,a,b)+(RK?'':C.blattEdit.flaeche(x.x.id,re(a,b,x.x.sill||0,(x.x.sill||0)+x.x.h)))}});if(!x.neben)X.pts.push(...re(a,b,x.x.sill||0,(x.x.sill||0)+x.x.h))}
  // Nischen von vorn; an den Seitenwänden verdeckt gestrichelt (mod/nische.js)
  const NI=[];if(C.nische)for(const k of X.K)for(const n of C.nische.anKante(lv,k)){const {R}=n,z0=R.sill,z1=z0+R.h,qu=dot(k.d,V.d),d0=(D(n.p0)+D(n.p1))/2;if(d0<V.s)continue;
-  if(qu>.2){const [a,b]=kl(u(n.p0),u(n.p1));if(b-a<.01)continue;if(R.kast)continue;const vorn=g.K.includes(k);NI.push({R,a,b,z0,z1,vorn});O.push({t:d0-.0012,s:()=>{if(!RK)X.um[R.id]=[re(a,b,z0,z1)];const h=ZT*1.15/1000*SC;return`<g data-nznische="${esc(R.id)}">`+po(re(a,b,z0,z1),'#dedede',.25)+li([[a+.008,z0],[a+.008,z1-.008],[b,z1-.008]],.13)+(vorn?tx([(a+b)/2,(z0+z1)/2+h*.15],'Nische',Math.min(ZT,(b-a)/m(1)/3.2),' text-anchor="middle"')+tx([(a+b)/2,(z0+z1)/2-h*1.05],'T '+cmT(R.tief),Math.min(ZT*.85,(b-a)/m(1)/3.2),' text-anchor="middle"'):'')+'</g>'+(RK?'':C.blattEdit.flaeche(R.id,re(a,b,z0,z1)))}});if(vorn)X.pts.push(...re(a,b,z0,z1))}
+  if(qu>.2){const [a,b]=kl(u(n.p0),u(n.p1));if(b-a<.01)continue;if(R.kast)continue;const vorn=g.K.includes(k);NI.push({R,a,b,z0,z1,vorn});O.push({t:d0-.0012,s:()=>{if(!RK)X.um[R.id]=[re(a,b,z0,z1)];const h=zt()*1.15/1000*SC;return`<g data-nznische="${esc(R.id)}">`+po(re(a,b,z0,z1),'#dedede',.25)+li([[a+.008,z0],[a+.008,z1-.008],[b,z1-.008]],.13)+(vorn?tx([(a+b)/2,(z0+z1)/2+h*.15],'Nische',Math.min(zt(),(b-a)/m(1)/3.2),' text-anchor="middle"')+tx([(a+b)/2,(z0+z1)/2-h*1.05],'T '+cmT(R.tief),Math.min(zt()*.85,(b-a)/m(1)/3.2),' text-anchor="middle"'):'')+'</g>'+(RK?'':C.blattEdit.flaeche(R.id,re(a,b,z0,z1)))}});if(vorn)X.pts.push(...re(a,b,z0,z1))}
   else if(Math.abs(qu)<.2){const uw=u(n.p0),s=Math.sign(dot(k.d,V.r));if(uw>.02&&uw<B-.02)continue;/* am Vorsprung im Bild nicht */NI.push({R,seite:1,a:Math.min(uw,uw+s*R.tief),b:Math.max(uw,uw+s*R.tief),z0,z1,P:Math.min(D(n.p0),D(n.p1))<V.s})}}
  // Apparate: an dieser Wand von vorn, sonst seitlich, wenn sie zwischen Schnitt und Wand stehen
  const app=[],NOT=[];for(const e of X.S){const S=Z.SYM[e.s],an=g.S.includes(e),mt=mitte(Z.geoS(e).box);if(!an&&D(mt)<V.s)continue;if(!S.b3)continue;const [w,dd]=Z.symSize(e),XF=Z.symXf(e),FO=C.ausst&&C.ausst.formen(e);let q;try{q=S.b3(w,dd,e)||[]}catch(x){continue}
@@ -233,7 +234,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  for(const {P,c} of cz){const q=schneid(P,HB);if(q.length<3)continue;const br=q.map(z=>z[0]);if(Math.max(...br)-Math.min(...br)<.015&&(Math.min(...br)<U0+.002||Math.max(...br)>U1-.002))continue;/* angeschnittener Rest am Rand */const mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:kern(c.mat)?.5:.18;o+=po(q,C.fillOf(mt),0);q.forEach((a,i)=>{const b=q[(i+1)%q.length];if(!amRand(a,b,HB))o+=li([a,b],wd,' stroke-linecap="square"')})}
  {const seite=s=>{const p=px(s?B-.01:.01),k=X.K.find(k=>Math.abs(dot(k.d,mul(V.r,s?1:-1)))>.7&&dot(k.d,mul(V.r,s?1:-1))>0&&Math.abs(dot(sub(p,k.a),k.d))<.05&&dot(sub(p,k.a),k.u)>-.01&&dot(sub(p,k.a),k.u)<k.L+.01);if(!k||!(sh>0))return false;const t=dot(sub(p,k.a),k.u);return frei(k).some(([a,b])=>t>a&&t<b)};seite.h=sh;o+=C.d20.putzSchnitt(DA,lv,z0,px,B,V.r,Hh,HB,seite)}
  for(const q of NI)if(q.seite&&!q.P)o+=po(re(q.a,q.b,q.z0,q.z1),'none',.18,da()+` data-nznis="${esc(q.R.id)}"`);
- if(X.sok.length){const [a,b]=X.sok.reduce((p,q)=>q[1]-q[0]>p[1]-p[0]?q:p);if(b-a>m(10))o+=tx([(a+b)/2,sh],(PS(X)?'Plattensockel ':'Sockel ')+cmT(sh),ZT*.9,' text-anchor="middle" data-sockel="t"'+HOF(),0,-.8)}
+ if(X.sok.length){const [a,b]=X.sok.reduce((p,q)=>q[1]-q[0]>p[1]-p[0]?q:p);if(b-a>m(10))o+=tx([(a+b)/2,sh],(PS(X)?'Plattensockel ':'Sockel ')+cmT(sh),zt()*.9,' text-anchor="middle" data-sockel="t"'+HOF(),0,-.8)}
  if(!RK){// geschnittene Wände, Decke und Boden zum Anwählen
   const g=(id,P)=>{const q=schneid(P,HB);if(q.length>2){(X.um[id]=X.um[id]||[]).push(q);o+=C.blattEdit.flaeche(id,q)}},li0=C.M.levels.findIndex(l=>l.id===lv);g('SDK:'+lv,re(U0,U1,Hh,Z1));g(li0>0?'SDK:'+C.M.levels[li0-1].id:'SDK:BP',re(U0,U1,Z0,0));
   for(const [p,s] of [[px(.01),-1],[px(B-.01),1]])for(const [a,b,w] of stapel(lv,p,mul(V.r,s)))g(w.id,s<0?re(-b,-a,0,Hh):re(B+a,B+b,0,Hh))}
@@ -295,7 +296,7 @@ const teile=k=>{const i=String(k||'').lastIndexOf('.');return[k.slice(0,i),k.sli
 const TIT=v=>v==='G'?'Grundriss':'Ansicht '+v;
 function zeichne(key){const [id,v]=teile(key),E=eintrag(id),X=E&&geo(E),Wd=C.svg.clientWidth,Hd=C.svg.clientHeight;
  const leer=t=>`<text x="${Wd/2}" y="${Hd/2}" text-anchor="middle" font-size="${f1(C.T(3.5))}" font-family="${C.FONT}" fill="#c00">${t}</text>`;
- if(!X)return leer('Raum nicht mehr im Modell');const g=X.G.find(q=>q.k===v);if(v!=='G'&&!g)return leer('Diese Wand gibt es nicht mehr');X.um={};return mitZT(()=>v==='G'?zGrund(X):zAnsicht(X,g))()}
+ if(!X)return leer('Raum nicht mehr im Modell');const g=X.G.find(q=>q.k===v);if(v!=='G'&&!g)return leer('Diese Wand gibt es nicht mehr');X.um={};return v==='G'?zGrund(X):zAnsicht(X,g)}
 function box(key){const [id,v]=teile(key),E=eintrag(id),X=E&&geo(E);if(!X)return[0,0,1,1];const g=X.G.find(q=>q.k===v);return v==='G'||!g?X.bb:[0,-FA,blick(X,g).B,X.H]}
 let RK=null;
 H.view.push(vm=>{if(vm!=='nz')return false;C.svg.innerHTML=RK?`<rect width="${C.svg.clientWidth}" height="${C.svg.clientHeight}" fill="#fff"/><defs>${C.patDefs()}</defs>`+zeichne(RK)+C.blattEdit.erg('nz',RK):'';return true});
@@ -370,7 +371,7 @@ function b3Gross(E,A,fmt,key=b3V(E)){const a=A.find(o=>o.k===key);const [Wb,Hb]=
  if(b)Object.assign(a,b,{h:Math.round(b.w*V)+15});a.b3={w:a.w,h:a.h-15};return a.w}
 // Aufteilung mit möglichst grossem 3D und wenig freier Fläche: Grundriss zuerst oder zuletzt, alle Zeilenumbrüche, Tabelle über oder neben dem Plankopf.
 // a3: Vorgabe des 3D ({k,w,h,fest}), fest = Grösse von Hand. Liefert die Liste wie anordnen() oder null, wenn das 3D unter min mm Breite bliebe.
-function verteilen(E,fmt,V,a3,min=200){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,th=tabH(E),n=V.length;let best=null;
+function verteilen(E,fmt,V,a3,min=200,tH){if(V.length>9)return null;const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,th=tH||tabH(E),n=V.length;let best=null;
  const stoss=(a,b,g=G)=>a.x<b.x+b.w+g&&b.x<a.x+a.w+g&&a.y<b.y+b.h+g&&b.y<a.y+a.h+g,innen=o=>o.x>=X0-.01&&o.y>=Y0-.01&&o.x+o.w<=XR+.01&&o.y+o.h<=YU+.01&&(o.x+o.w<=PK[0]||o.y+o.h<=PK[1]);
  for(const [rf,L] of [V,[...V.slice(1),V[0]]].entries())for(let br=0;br<1<<n-1;br++){let x=X0,y=Y0,yn=Y0,ok=true;const P=[];L.forEach((v,i)=>{if(i&&br>>i-1&1){x=X0;y=yn+G}const o={...v,x,y};if(!innen(o))ok=false;P.push(o);x+=v.w+G;yn=Math.max(yn,y+v.h)});if(!ok)continue;
   const TP=[[Wb-194,PK[1]-th-2],[PK[0]-TB-12,YU-th],...P.map(o=>[o.x+o.w+G,YU-th])];
@@ -382,8 +383,10 @@ function verteilen(E,fmt,V,a3,min=200){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,
  // 3D in der Mitte seines freien Platzes
  const A=best.A,q=A[A.length-1],R=A.slice(0,-1),frei=(dx,dy)=>{const o={...q,x:q.x+dx,y:q.y+dy};return innen(o)&&!R.some(r=>stoss(o,r))};for(const [dx,dy] of [[1,0],[0,1]]){let s=0;while(s<200&&frei(dx*(s+2),dy*(s+2)))s+=2;q.x+=dx*s/2;q.y+=dy*s/2}
  return A}
+// kleinstes Format, auf dem das 3D mindestens 20 cm breit wird; sonst wo es überhaupt Platz hat
+function teilen(E,V,b3,tH){for(const min of [200,0])for(const f of FM){const A=verteilen(E,f,V,b3,min,tH);if(A)return{A,f}}return null}
 function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3||b3Da(S,E)){const da=b3Da(S,E),[w,h]=C.blatt3d.mass(da&&da.b3&&da.b3.w+'x'+da.b3.h===E.b3w?null:da);V.push({k:b3V(E),w,h:h+15});E.b3=1}const da=b3Da(S,E),b3=V.find(v=>v.k===b3V(E));let A=null,f;
- if(b3){const fest=!!(da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w),R=V.filter(v=>v!==b3);for(const min of [200,0]){for(f of FM){A=verteilen(E,f,R,{...b3,fest},min);if(A)break}if(A)break}if(A&&!fest){const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}}
+ if(b3){const fest=!!(da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w),R=V.filter(v=>v!==b3);const t=teilen(E,R,{...b3,fest});if(t){A=t.A;f=t.f}if(A&&!fest){const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}}
  if(!A)for(f of FM){A=anordnen(E,f,V);if(A)break}
  S.fmt=f;S.hoch=false;if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.nzeng=1}else delete S.nzeng;
  const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.nzt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'n'+E.id+i,v:a.k,sc:SC},a.b3?{b3:{...(o&&o.b3||{}),...a.b3}}:{},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.nzs=sig(S)}
