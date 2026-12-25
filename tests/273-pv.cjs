@@ -1,4 +1,4 @@
-// Test 270 (mod:pv, Christian 25.12.2026): PV-Anlage aus der Bibliothek in die Dachaufsicht setzen, mit der Maus.
+// Test 273 (mod:pv, Christian 25.12.2026): PV-Anlage aus der Bibliothek in die Dachaufsicht setzen, mit der Maus.
 // Flachdach Ost-West (Klick belegt, Kamin wird ausgespart, Griff, Mass eintippen, Montage und Modul wechseln, Modul weglassen, Meldung 45°),
 // Satteldach dachparallel und Indach, 3D, Fassade, Schnitt, Liste. BILD=ordner legt Bilder ab.
 const {oeffnen}=require('./hilfe.cjs');
