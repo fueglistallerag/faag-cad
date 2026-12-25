@@ -160,7 +160,7 @@ function dach(D,X){const K=roofK(D);if(!K)return;const {E}=X,cuts=D.cuts;
     cuts.push(P([[uPo,zP],[uPi,zP],[uPi,zs(sd<0?pin[1]:pin[0])],[uPo,zs(sd<0?pin[0]:pin[1])]],'holz',{s50:'keil',nox:1}));
     cuts.push(P([[uF,zP],[uPo,zP],[uPo,zs(sd<0?pin[0]:pin[1])],[uF,zs(cf)]],'daemm',{s50:'d'}))}
    // Hängerinne halbrund statt Kasten
-   const r=K.rin(sd),uG=uc(r.cg);for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly&&c.mat==='frame'&&!c.s50&&Math.abs((c.u0+c.u1)/2-uc(ce+sd*.08))<.05&&c.z1-c.z0<.15)cuts.splice(i,1)}
+   const r=K.rin(sd),uG=uc(r.cg);for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly&&c.mat==='frame'&&!c.s50&&!c.sym/* Vordach unter der Traufe */&&Math.abs((c.u0+c.u1)/2-uc(ce+sd*.08))<.05&&c.z1-c.z0<.15)cuts.splice(i,1)}
    const arc=[];for(let k=0;k<=16;k++){const t=Math.PI*k/16;arc.push([uG+.075*Math.cos(t),r.zR-.075*Math.sin(t)])}const inn=[];for(let k=16;k>=0;k--){const t=Math.PI*k/16;inn.push([uG+.068*Math.cos(t),r.zR-.068*Math.sin(t)])}
    cuts.push(P(arc.concat(inn),'frame',{s50:'rinne'}));const ub=uG+Math.sign(uG-uE)*.075;cuts.push(P(Array.from({length:10},(_,k)=>[ub+.009*Math.cos(k/10*2*Math.PI),r.zR+.009*Math.sin(k/10*2*Math.PI)]),'frame',{s50:'wulst'}))}}
  if(laengs){const us=s=>(s-E.O[K.si])/E.u[K.si],cCut=E.O[K.ci],zb=K.zU(cCut);if(cCut<K.RG.ce0||cCut>K.RG.ce1)return;

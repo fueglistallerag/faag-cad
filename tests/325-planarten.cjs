@@ -33,4 +33,16 @@ ok(E.n===1&&E.e.name==='PP 12'&&E.e.E===2668103&&E.e.H===449.5,'Befehl setzt PP 
 ok(/Einfügepunkt PP 12/.test(E.svg)&&/E 2'668'103\.000/.test(E.svg)&&/EINFUEGEPUNKT/.test(E.dxf),'steht im Grundriss und im DXF');
 await p.evaluate(()=>{CAD.select(CAD.M.efp[0].id);document.activeElement&&document.activeElement.blur()});await p.keyboard.press('Delete');await p.waitForFunction(()=>CAD.M.efp.length===0);ok(true,'Entf löscht ihn');
 await p.keyboard.press('Control+z');ok(await p.evaluate(()=>CAD.M.efp.length)===1,'Rückgängig holt ihn zurück');
+// 8) Lift: Schnitte und Grundriss je Haltestelle; der Schacht ist im Schnitt frei, auch wenn das EG dickere Aussenwände hat als das UG
+ok(!await link('lf')&&!await link('vo')&&!await link('so'),'ohne Lift, Vordach und Segel keine Links dafür');
+await p.evaluate(()=>{CAD.M.symb.push({id:'ZL1',lv:'UG',s:'lift',p:[2,6],rot:0,sch:1,lm:'stdmfh',kb:1.1,kt:1.4,tb:.9,w:1.7,d:1.8,gr:1.1,sk:3.4},{id:'ZV1',lv:'EG',s:'vordach_glas',p:[2.5,-.8125],rot:0,w:4.2,d:1.2,h:2.6},{id:'ZQ1',lv:'EG',s:'sonnensegel',p:[3,11],rot:0,w:5,d:4});CAD.commit()});
+await p.waitForFunction(()=>['lf','vo','so'].every(k=>document.querySelector(`#pbtree [data-pb="dp${k}:"]`)));await klick('lf');B=await blaetter('l');
+ok(B.length===1&&B[0].v.length===5&&['1.10','1.80','1.70','2.00'].every(t=>B[0].T.includes(t)),'Liftplan: zwei Schnitte, drei Grundrisse, Grube 1.10, Schacht 1.70 × 1.80');
+ok(B[0].T.includes('3 (Untergeschoss, Erdgeschoss, Dachgeschoss), 5.71 m')&&B[0].T.includes('3.40 m, nötig 3.40 m'),'drei Haltestellen, Förderhöhe 5.71 m, Schachtkopf 3.40');
+const frei=await p.evaluate(()=>{const D=CAD.z20.schnittdaten([2.2,-1],[2.2,9]);return D.cuts.filter(c=>c.mat==='beton'&&!c.poly&&c.u0<7&&c.u1>7&&c.z0>-3.5&&c.z1<6).length});ok(frei===0&&!await p.evaluate(()=>CAD.unterbau.grund(1).length),'keine Decke durch den Schacht, kein «Teil ohne Keller» wegen 4.5 cm dickerer Wand');
+// 9) Vordach und Sonnensegel
+await klick('vo');B=await blaetter('o');ok(B.length===1&&['4.20','1.20','2.60','88'].every(t=>B[0].T.includes(t))&&B[0].T.filter(t=>t==='46').length>=4,'Vordach 4.20 × 1.20, UK 2.60, vier Träger mit Rand 46');
+const V=await p.evaluate(()=>{const X=CAD.vordach.lage({el:'ZV1'}),q=(x,y)=>[X.p0[0]+X.r[0]*x+X.hin[0]*y,X.p0[1]+X.r[1]*x+X.hin[1]*y],D=CAD.z20.schnittdaten(q(X.ach[0],-1.5),q(X.ach[0],.7));return[D.cuts.filter(c=>c.fz==='ZV1'&&c.mat==='glas').length,D.cuts.filter(c=>c.fz==='ZV1'&&c.poly&&c.mat==='frame').length]});ok(V[0]===1&&V[1]===2,'Schnitt durch Glas, Träger und Zugstange '+V);
+await klick('so');B=await blaetter('q');ok(B.length===1&&B[0].T.includes('M4')&&B[0].T.includes('4.90')&&B[0].T.some(t=>/^16\.\d\d m²$/.test(t)),'Sonnensegel mit Fläche, vier Masten und Abstand 4.90');
+await p.evaluate(()=>window.__cad.setView('d3'));await p.waitForFunction(()=>CAD.viewMode==='d3');
 if(fehler.length)errs.push(fehler.length+' Fehler');console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
