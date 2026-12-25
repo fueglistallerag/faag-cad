@@ -71,6 +71,11 @@ ok(!haut.length,'3D: Leuchten, Scheiben und Linien liegen bei allen Modellen auf
 // Rückspiegel: links und rechts je ein Gehäuse mit Glas, Aussenkante = Breite mit Spiegeln, auf Höhe der Seitenscheibe, nicht im Türblech
 const spi=await ev(()=>{const A=CAD.autos,o=[];for(const k in A.MOD){const F=A.form(k),S=A.spiegel(F);if(S.length!==2||S.some(q=>{const x=q.alle.map(p=>Math.abs(p[0])),z=q.alle.map(p=>p[2]),b=Math.max(...x)-Math.min(...x),h=Math.max(...z)-Math.min(...z);return Math.abs(Math.max(...x)-F.m.BS/2)>.002||b<.12||b>.34||h<.11||h>.24||Math.min(...z)<F.gu(q.y)||Math.max(...z)>F.m.H-.08}))o.push(k)}return o});
 ok(!spi.length,'Rückspiegel bei allen Modellen: Breite mit Spiegeln, Grösse und Höhe plausibel '+spi.join(', '));
+// G-Klasse aus einzelnen Teilen (autobau.js): Masse wie in der Liste, leichte Fassung zum Zeichnen, feine mit Klarlack, Glas deckend
+const gk=await ev(()=>{const C=CAD,A=C.autos,f=C.HOOKS.build3.find(f=>/autos\(\)/.test(f)&&/'auto'/.test(f)),S=C.M.symb,alt=S.slice(),o={};S.length=0;S.push({id:'GK',lv:C.M.levels[0].id,s:'fz_mb_g',p:[0,0],rot:0});
+ for(const s of ['leicht','fein']){A.stufe(s);const g=new C.THREE.Group();f(g,{li:0,pick:[]});g.updateMatrixWorld(true);const v=new C.THREE.Box3().setFromObject(g).getSize(new C.THREE.Vector3());o[s]={v:[v.x,v.y,v.z],n:g.children.reduce((q,m)=>q+m.userData.ids.length,0),nan:g.children.some(m=>[...m.geometry.attributes.normal.array].some(w=>!isFinite(w))),lack:g.children.some(m=>m.material.clearcoat>0),durch:g.children.some(m=>m.material.transparent),netze:g.children.length}}
+ A.stufe('leicht');S.length=0;S.push(...alt);const m=A.MOD.fz_mb_g;o.soll=[m.BS,m.H,m.L];return o});
+ok(['leicht','fein'].every(s=>gk[s].v.every((v,i)=>Math.abs(v-gk.soll[i])<.012)&&!gk[s].nan&&!gk[s].durch&&gk[s].netze<16)&&gk.leicht.n<26000&&gk.fein.n>gk.leicht.n&&gk.fein.lack&&!gk.leicht.lack,'G-Klasse aus Teilen: Masse, leichte und feine Fassung '+JSON.stringify(gk));
 await W(500);await ev(()=>{const C=CAD;C.cam.position.set(-3,5,16);C.ctl.target.set(8,.3,3);C.ctl.update()});await W(800);await bild('3d');
 }catch(e){fehl=e;console.log('FEHLER',e.stack)}
 await zu();if(fehl||process.exitCode)errs.push('Test 177 rot');console.log('errs',errs)})();

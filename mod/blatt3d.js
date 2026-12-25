@@ -56,7 +56,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
  R.az0=blickVon(R);BAU.set(k,R);return R}
 
 /* ================= 2. Platten und Beläge ================= */
-const PXM=240,FARBE={platten:'#e9eae8',fuge:'#a9adad'};
+const PXM=240,FARBE={platten:'#d3d5d2',fuge:'#767c7c'};
 const leinwand=(w,h)=>{const k=mn(1,2048/mx(w,h)/PXM)*PXM,c=document.createElement('canvas');c.width=mx(2,Math.round(w*k));c.height=mx(2,Math.round(h*k));return[c,c.getContext('2d'),k]};
 function stoff(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.45,metalness:0,side:T.DoubleSide})}
 function tafel(P,mat,k){const g=new T.BufferGeometry(),[a,b,c,d]=P.map(p=>[p[0],p[2],-p[1]]);g.setAttribute('position',new T.Float32BufferAttribute([a,b,c,a,c,d].flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;m.userData.k=k;return m}
@@ -66,7 +66,7 @@ function belaege(O,K){const L=[];
  for(const t of O.flaechen||[]){const i=K.findIndex(k=>dot(k.d,t.d)>.99&&Math.abs(dot(sub(t.a,k.a),k.d))<.03);if(i<0)continue;const w=t.x1-t.x0,h=t.z1-t.z0,[c,g,s]=leinwand(w,h),Y=z=>c.height-(z-t.z0)*s,X=x=>(x-t.x0)*s;
   g.fillStyle=FARBE.platten;g.fillRect(0,0,c.width,c.height);const b=t.img&&bildVon(t.img.u);
   if(b){const k=mx(c.width/b.naturalWidth,c.height/b.naturalHeight);g.drawImage(b,(c.width-b.naturalWidth*k)/2,(c.height-b.naturalHeight*k)/2,b.naturalWidth*k,b.naturalHeight*k)}
-  else{g.strokeStyle=FARBE.fuge;g.lineWidth=mx(1,.004*s);g.beginPath();for(const z of t.Z||[]){g.moveTo(0,Y(z));g.lineTo(c.width,Y(z))}for(const [x,a,e] of t.V||[]){g.moveTo(X(x),Y(a));g.lineTo(X(x),Y(e))}g.stroke()}
+  else{g.strokeStyle=FARBE.fuge;g.lineWidth=mx(1,.006*s);g.beginPath();for(const z of t.Z||[]){g.moveTo(0,Y(z));g.lineTo(c.width,Y(z))}for(const [x,a,e] of t.V||[]){g.moveTo(X(x),Y(a));g.lineTo(X(x),Y(e))}g.stroke()}
   for(const o of C.M.open){if(!K[i].W.has(o.wall))continue;const q=C.M.walls.find(x=>x.id===o.wall),I=C.infC.get(q.id)||C.info(q),lv=C.lvOf(q.lv),U=[-1,1].map(e=>dot(sub(C.pt(I,o.t+e*o.w/2,I.d[0]),t.a),t.r)).sort((a,b)=>a-b),z=lv.z-O.z0+(o.sill||0);g.clearRect(X(U[0]),Y(z+o.h),(U[1]-U[0])*s,o.h*s)}
   const P=(x,z)=>[...sub(add(t.a,mul(t.r,x)),mul(t.d,.004+(t.f?.002:0))),O.z0+z];L.push(tafel([P(t.x0,t.z0),P(t.x1,t.z0),P(t.x1,t.z1),P(t.x0,t.z1)],stoff(c),i))}
  // Boden: Einteilung aus dem Auswahlschein, sonst bleibt der Boden wie im 3D
@@ -79,7 +79,7 @@ const vonNach=az=>[Math.cos(az*RAD),Math.sin(az*RAD)];// Richtung vom Raum zum B
 // Vorgabe: schräg in die Ecke, an deren Wänden am meisten Apparate und Platten sind
 function blickVon(R){let best=null;const S=(C.M.symb||[]).filter(e=>e.p&&!e.ab&&R.O.lvs.includes(e.lv)&&C.inPoly(e.p,R.O.poly)&&C.SYMB.SYM[e.s]&&!C.SYMB.SYM[e.s].el),W=S.map(e=>{const m=C.SYMB.symXf(e);const d=sub(m([0,0]),m([0,1]));return mul(d,1/(Math.hypot(...d)||1))}),a0=Math.atan2(R.ax[1],R.ax[0])/RAD;
  for(const w of [35,55,125,145,215,235,305,325]){const n=vonNach(a0+w);let p=0;for(const d of W)p-=Math.sign(dot(d,n))*(1+Math.abs(dot(d,n)));for(const k of R.K)if(dot(k.d,n)<-.15)p+=.12*k.L;for(const o of C.M.open){const k=R.K.find(k=>k.W.has(o.wall));if(k&&dot(k.d,n)>.15)p+=.1}if(!best||p>best.p+1e-6)best={p,a:a0+w}}return((best.a%360)+360)%360}
-let SZ=null;function szene(){if(SZ)return SZ;const s=new T.Scene(),h=new T.HemisphereLight(0xffffff,0xd8d4cc,1.15),l=new T.DirectionalLight(0xfff6ea,2.1),k=new T.PerspectiveCamera(28,1,.1,200);s.background=new T.Color(0xffffff);s.environmentIntensity=.5;l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0005;l.shadow.normalBias=.01;l.shadow.radius=6;s.add(h,l,l.target);return SZ={s,l,k}}
+let SZ=null;function szene(){if(SZ)return SZ;const s=new T.Scene(),h=new T.HemisphereLight(0xffffff,0xc4bfb5,.85),l=new T.DirectionalLight(0xfff6ea,2.1),k=new T.PerspectiveCamera(28,1,.1,200);s.background=new T.Color(0xffffff);s.environmentIntensity=.5;l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0005;l.shadow.normalBias=.01;l.shadow.radius=6;s.add(h,l,l.target);return SZ={s,l,k}}
 function kamera(R,q,cam,asp){const n=vonNach(q.az===undefined?R.az0:q.az),el=mn(88,mx(4,q.el))*RAD,d=new T.Vector3(n[0]*Math.cos(el),Math.sin(el),-n[1]*Math.cos(el)),m=R.ecken.reduce((s,p)=>s.add(p),new T.Vector3()).multiplyScalar(1/R.ecken.length),tv=Math.tan(cam.fov*RAD/2)*.97,th=tv*asp;cam.aspect=asp;cam.updateProjectionMatrix();
  const x=new T.Vector3(0,1,0).cross(d).normalize(),y=d.clone().cross(x);let D=5;// so nah, dass alle Ecken knapp ins Bild passen, und in die Mitte gerückt
  for(let i=0;i<12;i++){D=mx(...R.ecken.map(p=>{const v=p.clone().sub(m);return v.dot(d)+mx(Math.abs(v.dot(x))/th,Math.abs(v.dot(y))/tv)}));const X=[],Y=[];for(const p of R.ecken){const v=p.clone().sub(m),t=D-v.dot(d);X.push(v.dot(x)/t);Y.push(v.dot(y)/t)}m.addScaledVector(x,(mn(...X)+mx(...X))/2*D*.8).addScaledVector(y,(mn(...Y)+mx(...Y))/2*D*.8)}
@@ -123,4 +123,4 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dat
 $('#props').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.b3zur&&gew();if(!v)return;delete v.b3.az;delete v.b3.el;C.commit();C.renderProps()});
 
 // neu(art,id): Ansicht für ein Blatt; mass: Platzbedarf in mm
-C.blatt3d={an(k,a){ART[k]=a},neu:(k,id)=>'b3:'+k+'.'+id,mass:vp=>{const q=st(vp);return[q.w,q.h]},bauen,machen,istB3,foto:id=>FOTO.get(id)};
+C.blatt3d={art:k=>ART[k],an(k,a){ART[k]=a},neu:(k,id)=>'b3:'+k+'.'+id,mass:vp=>{const q=st(vp);return[q.w,q.h]},bauen,machen,istB3,foto:id=>FOTO.get(id)};

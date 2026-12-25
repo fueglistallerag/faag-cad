@@ -429,7 +429,7 @@ const ROOMCOL={HNF:'#fbf7ee',NNF:'#eef6f8',VF:'#f4f4f4',FF:'#f3eef6'};
 let M, sel=null, hl=new Set(), undoS=[], redoS=[];
 const lvOf=id=>M.levels.find(l=>l.id===id)||(HOOKS.lvX?HOOKS.lvX(id):undefined)/* mod:dachaufsicht Ebene über dem obersten Geschoss */;
 const nid=p=>{let m=0;for(const arr of (M.store?KINDS.map(k=>M.store[k]).concat([M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs]):[M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs||[]]))for(const x of arr)if(x.id.startsWith(p)&&/^\d+$/.test(x.id.slice(p.length)))m=Math.max(m,+x.id.slice(p.length));return p+(m+1)};
-function blank(){return{roof:{typ:'flach',neig:35,first:'x',vor:.5,knie:0,dicke:.41,df:[]}/* Christian 22.12.2026: neues Projekt nie von selbst ein Schrägdach */,ulKey:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)/* mod:unterlage Unterlagen gehören zum Projekt */,seq:0,levels:[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}],walls:[],rooms:[],open:[],dims:[],texts:[],stairs:[],cur:'EG'}}
+function blank(){return{roof:{typ:'flach',neig:35,first:'x',vor:.5,knie:0,dicke:.435,dt:'DAK',rand:{h:.04}/* mod:flachdach Bürotyp als Vorgabe */,df:[]}/* Christian 22.12.2026: neues Projekt nie von selbst ein Schrägdach */,ulKey:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)/* mod:unterlage Unterlagen gehören zum Projekt */,seq:0,levels:[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}],walls:[],rooms:[],open:[],dims:[],texts:[],stairs:[],cur:'EG'}}
 function sample(){
  const m=blank();m.levels.push({id:'OG',name:'Obergeschoss',z:2.8,h:2.8});M=m;
  const W=(lv,a,b,type)=>{const w={id:nid('W'),lv,a,b,type};M.walls.push(w);return w};
@@ -847,6 +847,8 @@ const bwd=r=>{let d=BWD[r.nutz]||['Parkett','Abrieb','Weissputz'];/* Christian 2
 /* Bodenfarbe aus dem Belag im Raumstempel (eine Angabe für Stempel, Farbe, Mengen, Kosten; Christian 22.12.2026 «Parkett … auch hellbraun») */
 const belagArt=t=>{t=String(t||'').toLowerCase();return /parkett|holz|dielen|laminat|kork/.test(t)?'parkett':/platt|kerami|feinstein|stein|fliese|klinker|terrazzo/.test(t)?'platten':/zement|hart|roh|beton|anstrich|fugenlos|epoxi|epox|naturofl|mikrozement|microzement/.test(t)?'hart':/linol|teppich|vinyl|kautschuk|pvc/.test(t)?'weich':''};
 const BELAGF={parkett:'#f3e3c8',platten:'#eef0f1',hart:'#e6e6e3',weich:'#efece4'};
+// mod:verlege 3D-Boden wie der Belag im Plan: Holz nur, wo Parkett/Laminat/Vinyl steht (vorher nach Nutzung)
+const bodenMat=r=>{const t=bwd(r)[0],k=belagArt(t);return k==='parkett'||/vinyl/i.test(t)?'floor':k==='platten'?'tile':k==='hart'||k==='weich'?'hart':k?'slab':NUTZ[r.nutz]==='NNF'?'hart':'floor'};/* gleicher Belag wie Raumstempel; ohne Angabe Garage/Nebenraum Hartbeton (Garagenboden 25.12.2026) */
 const roomFillCol=r=>{const k=belagArt(bwd(r)[0]);return BELAGF[k]||(NUTZ[r.nutz]==='NNF'?'#eef0f1':'#f6efe2')};
 function roomNr(r){if(r.nr)return r.nr;const li=M.levels.findIndex(l=>l.id===r.lv);const rs=M.rooms.filter(x=>x.lv===r.lv).map(x=>({x,c:centroid(x.poly)}));
  const e=extents(r.lv)||[0,0,1,1],cx=(e[0]+e[2])/2,cy=(e[1]+e[3])/2;const an=q=>(Math.atan2(q.c[0]-cx,q.c[1]-cy)+2*Math.PI)%(2*Math.PI);rs.sort((a,b)=>an(a)-an(b));
@@ -1468,7 +1470,7 @@ function elevData(){joints();const E=ELX||elevSetup();if(!ELX&&E.teile&&HOOKS.el
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){if(S.dach&&!S.lay)return;const pts=[];for(const [i,j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]){const a=ds[i],b=ds[j];if((a<=0&&b>0)||(a>0&&b<=0)){const t=a/(a-b);pts.push(uz(P[i].map((v,m)=>v+(P[j][m]-v)*t)))}}
    const h=hull2(pts);if(h.length>=3&&Math.abs(polyArea(h))>1e-4){const us=h.map(q=>q[0]),zs=h.map(q=>q[1]);cuts.push({poly:h,mat:S.mat,rg:1/* mod:schnitt2 Dach im Schnitt anwählbar */,u0:Math.min(...us),u1:Math.max(...us),z0:Math.min(...zs),z1:Math.max(...zs)})}return}
   if(E.cut&&Math.max(...ds)<=0)return;if(S.lay||S.schwelle)return;
-  for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const pts=f.map(i=>uz(P[i]));if(Math.abs(polyArea(pts))<1e-3)continue;const us=pts.map(q=>q[0]);items.push({t:'p',d:Math.min(...f.map(i=>ds[i]))-(S.dach?0.01:S.rinne||S.rohr?.05:S.dfen?.03:0),pts,u0:Math.min(...us),u1:Math.max(...us),dach:S.dach,ns:S.ns/* mod:treppedach */,fill:S.dfen?'#d6e8f5':S.rohr||S.rinne?'#f2f2f2':'#fff'})}};
+  for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const pts=f.map(i=>uz(P[i]));if(Math.abs(polyArea(pts))<1e-3)continue;const us=pts.map(q=>q[0]);items.push({t:'p',d:Math.min(...f.map(i=>ds[i]))-(S.dach?0.01:S.rinne||S.rohr?.05:S.dfen?.03:0),pts,u0:Math.min(...us),u1:Math.max(...us),dach:S.dach||S.vd||S.rand/* mod:flachdach */,ns:S.ns/* mod:treppedach */,fill:S.dfen?'#d6e8f5':S.rohr||S.rinne?'#f2f2f2':'#fff'})}};
  if(RG){RG.solids.forEach(solidE);zT=Math.max(zT,RG.zTop)}
  for(const K of M.kamine||[]){const r=kaminReq(K,RG),ok=kOK(K),q=kRect(K),ds=q.map(Dp),us=q.map(U);zT=Math.max(zT,ok);
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:M.levels[0].z-slabT,z1:ok,mat:'andere'})}
@@ -1671,22 +1673,22 @@ function bau3(){
   for(const q of (HOOKS.slabFoot||[]).flatMap(f=>f(lv.id)||[])){let parts=[q];for(const hb of holes)parts=parts.flatMap(x=>rectCut(x,hb));parts.forEach(x=>fp.push(x))}// mod:decken
   // Treppen
   for(const st of M.stairs.filter(x=>x.lv===lv.id)){if(STX.on&&STX.on(st))continue;/* mod:treppedach: in build3-Haken */const G=stairGeo(st),c=G.c,b=B(sel===st.id||hl.has(st.id)?'sel':'stair');
-   for(let k=0;k<c.n;k++){const s0=Math.max(0,(k-1)*c.g),s1=k*c.g+0.001;const pts=k===0?null:[G.P(s0,G.h),G.P(s1,G.h),G.P(s1,-G.h),G.P(s0,-G.h)];if(pts)stufe3(b,st.id,G,c,s0,s1,z0,k)}
+   for(let k=0;k<c.n;k++){const s0=Math.max(0,(k-1)*c.g),s1=k*c.g+0.001;const pts=k===0?null:[G.P(s0,G.h),G.P(s1,G.h),G.P(s1,-G.h),G.P(s0,-G.h)];if(pts){uvRi(b,G.n,[...pts[0],z0+(k-1)*c.r]);stufe3(b,st.id,G,c,s0,s1,z0,k)}}
    for(const [k,sd] of [['l',1],['r',-1]])if(st.hl&&st.hl[k]){const d=sd*(G.h-.05),za=z0+.9,zb=z0+.9+c.n*c.r*(c.L/(c.L+.001)),P3=(s,dd,z)=>{const q=G.P(s,dd);return[q[0],q[1],z]},hb=B('frame'),bot=[P3(0,d-.025,za),P3(c.L,d-.025,zb),P3(c.L,d+.025,zb),P3(0,d+.025,za)];solid3(hb.a,hb.ids,st.id,bot,bot.map(q=>[q[0],q[1],q[2]+.05]))}
    // Lauf bis oben
-   const last=[G.P(c.L-c.g,G.h),G.P(c.L,G.h),G.P(c.L,-G.h),G.P(c.L-c.g,-G.h)];prism(b.a,b.ids,st.id,last,z0+(c.n-1)*c.r-0.18,z0+(c.n-1)*c.r)}
+   const last=[G.P(c.L-c.g,G.h),G.P(c.L,G.h),G.P(c.L,-G.h),G.P(c.L-c.g,-G.h)];uvRi(b,G.n,[...last[0],z0+(c.n-1)*c.r]);prism(b.a,b.ids,st.id,last,z0+(c.n-1)*c.r-0.18,z0+(c.n-1)*c.r)}
   if(i===0){const b=B('slab');fp.forEach(p=>prism(b.a,b.ids,'',p,z0-slabT,z0))}
   const showTop=!(cutTop&&i>=li);
   if(showTop){const b=B(i===M.levels.length-1?'roof':'slab');fp.forEach(p=>prism(b.a,b.ids,'',p,top,lv.z+lv.h+(i===M.levels.length-1?.08:0)))}
   // Bodenbelag
   const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).flatMap(stHoles).concat(below?HX(below):[]);// mod:treppedach mod:bauteile
-  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const ba=belagArt(bwd(r)[0])/* gleicher Belag wie Raumstempel; ohne Angabe: Garage/Nebenraum Hartbeton (Christian 25.12.2026) */,b=B(sel===r.id||hl.has(r.id)?'roomsel':ba==='parkett'?'floor':ba==='platten'?'tile':ba==='hart'||ba==='weich'||NUTZ[r.nutz]==='NNF'&&!ba?'hart':'floor');let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
+  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':bodenMat(r));if(CAD.verlege)uvRi(b,CAD.verlege.vektor(r));let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
  });
  {const RG=cutTop?null:roofGeo();if(RG)for(const S of RG.solids){if(S.lay)continue;const b=B(sel==='DACH'?'sel':S.giebel?'giebel':S.schwelle?'door':S.rinne||S.rohr?'frame':S.dfen?'glass':'dach');solid3(b.a,b.ids,'DACH',S.bot,S.top)}
   const lc=M.levels[li]||M.levels[0];for(const K of M.kamine||[]){const b=B(sel===K.id||hl.has(K.id)?'sel':'kamin');prism(b.a,b.ids,K.id,kRect(K),M.levels[0].z-.22,cutTop?lc.z+lc.h:kOK(K))}}
  const MC={neu:mat(0xe8625a),abbr:mat(0xf2c200,{transparent:true,opacity:.45}),sel:mat(0x7fb6ff),frame:mat(0x3b4048,{roughness:.5}),glass:mat(0xa9d3f0,{transparent:true,opacity:.35,roughness:.05,metalness:.1}),door:mat(0xc9a274),stair:mat(0xd9c3a0),slab:mat(0xe9e6e1),hart:mat(0xc4c3bf,{roughness:.85}),roof:mat(0xdedad3),dach:mat(0xb8674c,{side:THREE.DoubleSide,roughness:.9}),giebel:mat(0xf6f3ee,{side:THREE.DoubleSide}),kamin:mat(0xdcd6cd),floor:mat(0xdcc29b),tile:mat(0xe4e8ea),roomsel:mat(0x9cc6ff)};
  for(const [k,b] of Object.entries(buckets)){
-  if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();boxUV(g);
+  if(!b.a.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();boxUV(g,b.uv);
   if(viz&&k==='abbr')continue;
   const base=viz?vizMat(k):(MC[k]||mat(COL3[k]||0xdddddd));
   const m=new THREE.Mesh(g,base);if(k!=='glass'){m.userData.std=base;m.userData.cap=capMat(base,k)}m.castShadow=k!=='glass';m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);if(k!=='glass')pick.push(m);
@@ -1696,9 +1698,14 @@ function bau3(){
  initAO();
 }
 // UV je Fläche: Box-Projektion, 1 Einheit = 1 m
-function boxUV(g){const p=g.attributes.position.array,nm=g.attributes.normal.array,uv=new Float32Array(p.length/3*2);
+// mod:verlege ri=[[ab Dreieck, Richtung im Plan, Nullpunkt x y z]]: Holz läuft in dieser Richtung, an senkrechten Flächen waagrecht
+function uvRi(b,d,o){const l=Math.hypot(d[0],d[1])||1;(b.uv=b.uv||[]).push([b.ids.length,[d[0]/l,d[1]/l],o||[0,0,0]])}
+boxUV.ri=uvRi;// für mod/treppedach.js
+function boxUV(g,ri){const p=g.attributes.position.array,nm=g.attributes.normal.array,uv=new Float32Array(p.length/3*2);
  for(let i=0,j=0;i<p.length;i+=3,j+=2){const ax=Math.abs(nm[i]),ay=Math.abs(nm[i+1]),az=Math.abs(nm[i+2]);
   if(ay>=ax&&ay>=az){uv[j]=p[i];uv[j+1]=p[i+2]}else if(ax>=az){uv[j]=p[i+2];uv[j+1]=p[i+1]}else{uv[j]=p[i];uv[j+1]=p[i+1]}}
+ if(ri)ri.forEach(([t0,d,o],n)=>{const t1=n+1<ri.length?ri[n+1][0]:p.length/9;for(let v=t0*3;v<t1*3;v++){const i=v*3,j=v*2,x=p[i]-o[0],y=-p[i+2]-o[1];
+  if(Math.abs(nm[i+1])>.5){uv[j]=x*d[0]+y*d[1];uv[j+1]=y*d[0]-x*d[1]}else{const a=nm[i],c=-nm[i+2],l=Math.hypot(a,c)||1;uv[j]=(y*a-x*c)/l;uv[j+1]=p[i+1]-o[2]}}});
  g.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
 // Schnittfläche im aufgeschnittenen Haus: Rückseiten flach in der Materialfarbe (wie Schraffurfarbe im Plan)
 const CAPC={mauer:0xd9786a,beton:0x9ec994,daemm:0xf0d96a,putz:0xf7f5f0,holz:0xd2a866,ub:0xc9c9c9,neu:0xe10600,abbr:0xf2c200,slab:0x9ec994,roof:0x9ec994,stair:0x9ec994,kamin:0xd9786a,dach:0xd2a866,giebel:0xf7f5f0,floor:0xc79a5e,tile:0xb9c3c8,door:0xb58a56,frame:0x2f343a,sel:0x5d9cf0,roomsel:0x5d9cf0,andere:0xbdbdbd,install:0xd5d5d5,ziegel:0xa5503a};
@@ -1755,7 +1762,7 @@ function renderProps(){
  const el=sel&&findAny(sel),p=$('#props');
  for(const f of HOOKS.props){const h=f(el,sel);if(h){p.innerHTML=h+HOOKS.propsAdd.map(g=>g(el,sel)||'').join('');return}}
  if(!sel&&hl.size>1){const cnt={};[...hl].forEach(id=>{const k={wall:'Wände',room:'Räume',open:'Öffnungen',stair:'Treppen',dim:'Masse',text:'Texte',kamin:'Kamine',roof:'Dach'}[kindOf(id)];cnt[k]=(cnt[k]||0)+1});
-  p.innerHTML=`<p class="ttl">${hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+a).join(' · ')}</p>`+row('Phase',opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']]))+
+  p.innerHTML=`<p class="ttl">${hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+a).join(' · ')}</p>`+(!window.CAD||!CAD.umbauProjekt||CAD.umbauProjekt()?row('Phase',opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']])):'')+
    row('Verschieben x',`<input id="mdx" type="number" placeholder="cm">`)+row('Verschieben y',`<input id="mdy" type="number" placeholder="cm">`)+`<div class="btns"><button class="ib" data-act="mmove">Verschieben</button><button class="ib rot" data-act="mdel">Alle löschen</button><button class="ib" data-act="mclr">Auswahl aufheben</button></div><p class="sub">Shift-Klick fügt hinzu oder entfernt, Shift-Ziehen wählt mit Rahmen, Ctrl+A wählt alles im Geschoss.</p>`;return}
  if(!el){const lv=lvOf(M.cur);p.innerHTML=`<p class="ttl">${esc(lv.name)}</p><p class="sub">Nichts gewählt. Klick auf einen Raum, eine Wand oder ein Fenster.</p>`+(window.CAD&&window.CAD.grundlagen?window.CAD.grundlagen.hinweis(lv):'')/* mod:grundlagen Geschosshöhe, Kote, Decken, Bodenplatte → Register Grundlagen; Tür-/Fensterliste → Import/Export */+HOOKS.propsAdd.map(f=>f(null,null)||'').join('');return}// mod:bauteile
  const k=kindOf(sel);let h='';
@@ -2247,7 +2254,7 @@ window.addEventListener('error',e=>{if(!started&&/\/mod\//.test(e.filename||''))
 setTimeout(()=>{if(!started)ladeFehler('Das Laden dauerte zu lange.')},window.BZ_SERVER?90000:60000);
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
-<script type="module" src="mod/index.js?v=20261225-0917" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
+<script type="module" src="mod/index.js?v=20261225-1000" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
 <script type="module">if(window.CAD){if(window.__modOK)window.CAD.start();else window.CAD.ladeFehler()}</script>
 </body>
 </html>

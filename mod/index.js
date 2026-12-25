@@ -174,6 +174,7 @@ import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/a
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
 import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Zaun, Container, Spielplatz, Wärmepumpe, Pool, Pergola, Carport) und Lift (Christian 23.12.2026)
+import './flachdach.js';// mod:flachdach ein Flachdach für Schnitt, Ansicht, 3D und Dachaufsicht, Dachrand und Vordach nach Bürodetail (Christian 25.12.2026)
 import './lift.js';import './liftschacht.js';// mod:lift Lift mit den Massen der Hersteller (KONE, Schindler, Otis, TK Elevator, AS Aufzüge), Grube und Schachtkopf im Schnitt (Christian 23.12.2026)
 import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)
 import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (Christian 24.12.2026)
@@ -184,6 +185,7 @@ import './pv.js';// mod:pv PV-Anlage auf dem Dach: Module, Aufständerung, Beleg
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
 import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)
 import './sonnenschutz.js';// mod:sonnenschutz Storenkasten, Rafflamellen, Rollladen, Läden, Markise, Segel, Lamellendach; Stellung nur im 3D (Christian 25.12.2026)
+import './verlege.js';// mod:verlege Verlegerichtung Parkett nach der Treppe, Symbol im Plan (Christian 25.12.2026)
 import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
 import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Formen, Farbe von Platte und Bezug wählbar (Christian 25.12.2026)
 import './fein.js';// mod:fein Visualisierung im Stillstand fast wie ein Foto: Tageslicht, weiche Schatten, feine Materialien (Christian 25.12.2026)

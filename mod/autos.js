@@ -8,6 +8,7 @@ import {pcLaden} from './pcladen.js';
 //
 // Lokal wie alle Symbole: x quer (0…B), y längs (0 = Heck, L = Front), z ab Standfläche.
 import {MOD} from './autoformen.js';
+import {BAU,STOFF,bau,stoff} from './autobau.js';
 const C=window.CAD,H=C.HOOKS,THREE=C.THREE,Z=C.SYMB,SYM=Z&&Z.SYM||{};
 const f2=v=>(+v+1e-9).toFixed(2),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -232,15 +233,19 @@ function haut(F){if(F.haut)return F.haut;const o=[],{hb,L}=F,K=koerper(F),EC=eck
    for(const g of G){if(ganz.has(g)||g.b[0]>=b[1]||g.b[1]<=b[0]||g.b[2]>=b[3]||g.b[3]<=b[2])continue;legen(g,schnitt(schnitt(g.D,Q),dreh(g.D)))}}});
  return F.haut=o}
 // Dreiecke je Farbe, Umlaufsinn passend zur Normale (Haut und Karosserie ohne Spiegel, Räder, Anbauteile)
-function netz(F){if(F.netz)return F.netz;const by=new Map(),dazu=(c,P,n)=>{const [a,b,d]=P,u=b.map((v,i)=>v-a[i]),v=d.map((w,i)=>w-a[i]),k=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],um=n.reduce((s,q)=>s+k[0]*q[0]+k[1]*q[1]+k[2]*q[2],0)<0,x=by.get(c)||by.set(c,{p:[],n:[]}).get(c);for(const i of um?[0,2,1]:[0,1,2]){x.p.push(...P[i]);x.n.push(...n[i])}};
- for(const t of koerper(F))if(t.art!=='s'||t.sb)dazu(t.sb||t.art==='b'||t.rad?RAD:F.m.f,t.p,t.n);for(const t of haut(F))dazu(t.c,t.p,t.n);
- for(const q of spiegel(F)){const {R,glas,fuss}=q,N=R[0].length,M=[0,1,2].map(i=>q.alle.reduce((s,p)=>s+p[i],0)/q.alle.length),nn=R.map(r=>r.map(()=>[0,0,0])),T=[];
-  for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++){const k=(j+1)%N,V=[[i,j],[i,k],[i+1,k],[i+1,j]],unten=(j+1)/N>.55&&(j+1)/N<.95;for(const D of [[0,1,2],[0,2,3]]){const I=D.map(d=>V[d]),P=I.map(([a,b])=>R[a][b]);let n=kreuz(vek(P[0],P[1]),vek(P[0],P[2]));if(Math.hypot(...n)<1e-9)continue;if(skal(n,vek(M,P[0]))<0)n=n.map(v=>-v);I.forEach(([a,b])=>n.forEach((v,h)=>nn[a][b][h]+=v));T.push([unten?F3.K:F.m.f,I,P])}}
+// Modelle aus einzelnen Teilen (autobau.js) kommen je Fassung: leicht zum Zeichnen, fein für Bilder (C.viz oder C.autos.stufe('fein'))
+let STUFE='leicht';const istFein=()=>STUFE==='fein'||!!C.viz;
+function netz(F,fein){const nb=BAU[F.k],nk=nb&&fein?'netzF':'netz';if(F[nk])return F[nk];const by=new Map(),dazu=(c,P,n)=>{const [a,b,d]=P,u=b.map((v,i)=>v-a[i]),v=d.map((w,i)=>w-a[i]),k=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],um=n.reduce((s,q)=>s+k[0]*q[0]+k[1]*q[1]+k[2]*q[2],0)<0,x=by.get(c)||by.set(c,{p:[],n:[]}).get(c);for(const i of um?[0,2,1]:[0,1,2]){x.p.push(...P[i]);x.n.push(...n[i])}};
+ if(nb){const B=bau(fein);nb(B,F,(FELGEN[F.m.rad]||FELGEN.neutral)());for(const t of B.T)dazu(t.rolle,t.p,t.n)}else{
+ for(const t of koerper(F))if(t.art!=='s'||t.sb)dazu(t.sb||t.art==='b'||t.rad?RAD:F.m.f,t.p,t.n);for(const t of haut(F))dazu(t.c,t.p,t.n)}
+ const SPL=F.m.f,SPK=F3.K;
+ if(!nb)for(const q of spiegel(F)){const {R,glas,fuss}=q,N=R[0].length,M=[0,1,2].map(i=>q.alle.reduce((s,p)=>s+p[i],0)/q.alle.length),nn=R.map(r=>r.map(()=>[0,0,0])),T=[];
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++){const k=(j+1)%N,V=[[i,j],[i,k],[i+1,k],[i+1,j]],unten=(j+1)/N>.55&&(j+1)/N<.95;for(const D of [[0,1,2],[0,2,3]]){const I=D.map(d=>V[d]),P=I.map(([a,b])=>R[a][b]);let n=kreuz(vek(P[0],P[1]),vek(P[0],P[2]));if(Math.hypot(...n)<1e-9)continue;if(skal(n,vek(M,P[0]))<0)n=n.map(v=>-v);I.forEach(([a,b])=>n.forEach((v,h)=>nn[a][b][h]+=v));T.push([unten?SPK:SPL,I,P])}}
   const sp=ein(nn[R.length-1].reduce((s,n)=>s.map((v,i)=>v+n[i]),[0,0,0]));nn[R.length-1]=nn[R.length-1].map(()=>sp);// vorderster Punkt
   for(const [c,I,P] of T)dazu(c,P,I.map(([a,b])=>ein(nn[a][b])));
-  const h=[0,-1,0],mi=[0,1,2].map(i=>glas.reduce((s,p)=>s+p[i],0)/N);for(let j=0;j<N;j++){const k=(j+1)%N,g=[h,h,h];dazu(F3.K,[R[0][j],R[0][k],glas[k]],g);dazu(F3.K,[R[0][j],glas[k],glas[j]],g);dazu(SPGLAS,[mi,glas[j],glas[k]],g)}
-  const fm=[0,1,2].map(i=>fuss.reduce((s,p)=>s+p[i],0)/8);for(const Q of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]){const P=Q.map(i=>fuss[i]);let n=ein(kreuz(vek(P[0],P[1]),vek(P[0],P[2])));if(skal(n,vek(fm,P[0]))<0)n=n.map(v=>-v);dazu(F3.K,[P[0],P[1],P[2]],[n,n,n]);dazu(F3.K,[P[0],P[2],P[3]],[n,n,n])}}
- return F.netz=by}
+  const h=[0,-1,0],mi=[0,1,2].map(i=>glas.reduce((s,p)=>s+p[i],0)/N);for(let j=0;j<N;j++){const k=(j+1)%N,g=[h,h,h];dazu(SPK,[R[0][j],R[0][k],glas[k]],g);dazu(SPK,[R[0][j],glas[k],glas[j]],g);dazu(SPGLAS,[mi,glas[j],glas[k]],g)}
+  const fm=[0,1,2].map(i=>fuss.reduce((s,p)=>s+p[i],0)/8);for(const Q of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]){const P=Q.map(i=>fuss[i]);let n=ein(kreuz(vek(P[0],P[1]),vek(P[0],P[2])));if(skal(n,vek(fm,P[0]))<0)n=n.map(v=>-v);dazu(SPK,[P[0],P[1],P[2]],[n,n,n]);dazu(SPK,[P[0],P[2],P[3]],[n,n,n])}}
+ return F[nk]=by}
 H.build3.push((model3,{li,pick})=>{const M=C.M,by=new Map();
  for(const e of autos()){const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const F=form(e.s),m=F.m,X=Z.symXf(e),h=stand(e),mir=e.mir?-1:1;
   const T=p=>{const q=X([F.hb+p[0],p[1]]);return C.T3(q[0],q[1],h(p[1])+p[2])},B=c=>by.get(c)||by.set(c,{a:[],n:[],ids:[]}).get(c),va=new THREE.Vector3(),vb=new THREE.Vector3(),vn=new THREE.Vector3();
@@ -251,14 +256,15 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,by=new Map();
   // Karosserie und Häute liegen je Modell als fertige Zahlenreihen bereit und werden je Auto nur noch gestellt und gedreht
   const N0=X([F.hb,0]),NX=X([F.hb+1,0]),NY=X([F.hb,1]),ax=[NX[0]-N0[0],NX[1]-N0[1]],ay=[NY[0]-N0[0],NY[1]-N0[1]],r3=C.T3(0,0,0),ex=C.T3(1,0,0).sub(r3),ey=C.T3(0,1,0).sub(r3),ez=C.T3(0,0,1).sub(r3),h0=h(0),hy=h(1)-h0;
   const vx=ex.clone().multiplyScalar(ax[0]).addScaledVector(ey,ax[1]),vy=ex.clone().multiplyScalar(ay[0]).addScaledVector(ey,ay[1]).addScaledVector(ez,hy),o0=C.T3(N0[0],N0[1],h0),qy=vy.clone().addScaledVector(ez,-hy),um=vx.clone().cross(qy).dot(ez)<0;
-  for(const [c,{p,n}] of netz(F)){const x=B(c),a=x.a,nn=x.n;for(let i=0;i<p.length;i+=9)for(const j of um?[0,6,3]:[0,3,6]){const k=i+j,u=p[k],v=p[k+1],w=p[k+2],nu=n[k],nv=n[k+1],nw=n[k+2];
+  for(const [c0,{p,n}] of netz(F,istFein())){const c=typeof c0==='string'?c0+'|'+(c0==='lack'?m.f:STOFF[c0].color):c0,x=B(c),a=x.a,nn=x.n;for(let i=0;i<p.length;i+=9)for(const j of um?[0,6,3]:[0,3,6]){const k=i+j,u=p[k],v=p[k+1],w=p[k+2],nu=n[k],nv=n[k+1],nw=n[k+2];
     a.push(o0.x+u*vx.x+v*vy.x+w*ez.x,o0.y+u*vx.y+v*vy.y+w*ez.y,o0.z+u*vx.z+v*vy.z+w*ez.z);nn.push(nu*vx.x+nv*qy.x+nw*ez.x,nu*vx.y+nv*qy.y+nw*ez.y,nu*vx.z+nv*qy.z+nw*ez.z)}
    for(let i=0;i<p.length;i+=9)x.ids.push(e.id)}
+  if(BAU[F.k])continue;// Räder und Anbauteile kommen dort schon aus autobau.js
   for(const y of F.rad)for(const s of [1,-1]){const N=28,xa=s*(F.hb+.012),xi=s*(F.hb-.2),K=(x,r,i)=>{const a=i*2*Math.PI/N;return[x,y+r*Math.cos(a),m.r+r*Math.sin(a)]};
    for(let i=0;i<N;i++){const g=(c,...p)=>s>0?quad(c,...p):quad(c,p[0],p[3],p[2],p[1]);g(RAD,K(xi,m.r,i),K(xa,m.r,i),K(xa,m.r,i+1),K(xi,m.r,i+1));const c=[xa,y,m.r],a=K(xa,m.r,i),b=K(xa,m.r,i+1);if(s>0)tri(RAD,c,a,b);else tri(RAD,c,b,a)}}
   for(const [q,c] of anbau(F).map(q=>[q,q.reling?0x2b2f33:m.f])){const h=q.length/2;for(let i=0;i<h;i++){const j=(i+1)%h;quad(c,q[i],q[j],q[h+j],q[h+i]);if(i>1){tri(c,q[0],q[i-1],q[i]);tri(c,q[h],q[h+i],q[h+i-1])}}}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));
-  const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:col===GLAS?.4:col===RAD?.9:.45,metalness:0,side:THREE.DoubleSide},HAUT.has(col)&&{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-HAUT.get(col)*2}))).get(col),o=new THREE.Mesh(g,base);
+  const [ro,fa]=typeof col==='string'?col.split('|'):[],base=ro?stoff(ro,+fa,istFein()):MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:col===GLAS?.4:col===RAD?.9:.45,metalness:0,side:THREE.DoubleSide},HAUT.has(col)&&{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-HAUT.get(col)*2}))).get(col),o=new THREE.Mesh(g,base);
   o.userData.std=base;o.userData.cap=C.capMat(base,'auto'+col);o.castShadow=true;o.receiveShadow=true;o.userData.ids=b.ids;o.userData.sym2d=1;o.name='auto';model3.add(o);pick.push(o)}});
 
 /* ================= Liste (Symbol › Fahrzeuge) und Angaben ================= */
@@ -266,4 +272,5 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,by=new Map();
  const rest=alt.filter(([k])=>!MOD[k]);let i=rest.findIndex(([k])=>k==='fz_moto');if(i<0)i=rest.length;rest.splice(i,0,...neu);for(const [k] of alt)delete SYM[k];for(const [k,v] of rest)SYM[k]=v}
 H.propsAdd.push(el=>{const m=el&&MOD[el.s];if(!m)return'';const z=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
  return`<div class="layers" data-auto="${el.s}">`+(m.art?z('Fahrzeugart',m.art):'')+z('Länge',f2(m.L)+' m')+z('Breite ohne / mit Spiegeln',f2(m.B)+' / '+f2(m.BS)+' m')+z('Höhe',f2(m.H)+' m')+z('Radstand',f2(m.R)+' m')+`</div>`+(m.neutral?'':`<p class="sub">Masse: ${C.esc(m.q)}. Form nachgezeichnet, leicht vereinfacht.</p>`)});
-C.autos={MOD,haut,koerper,spiegel,form,draw,stand,ist:s=>!!MOD[s]};
+// stufe('fein'|'leicht'): feine Fassung auch ausserhalb der Bilder (Export); ohne Angabe die geltende
+C.autos={BAU,stufe:s=>{if(s)STUFE=s;return istFein()?'fein':'leicht'},MOD,haut,koerper,spiegel,form,draw,stand,ist:s=>!!MOD[s]};

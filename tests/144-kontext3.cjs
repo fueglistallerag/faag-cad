@@ -10,7 +10,7 @@ try{
  const frei=w=>ev(w=>{for(const f of [.15,.25,.35,.45,.55,.65,.75,.85]){const q=[w.a[0]*(1-f)+w.b[0]*f,w.a[1]*(1-f)+w.b[1]*f];if(!CAD.kontext.openAt(q))return q}},w);
  // Überlappung Leiste ↔ Auswahlmasse / Texte / gewählte Wand
  const ueber=()=>ev(()=>{const b=document.getElementById('fxbar').getBoundingClientRect(),o=[];
-  for(const e of document.querySelectorAll('#svg [data-ed], #svg text')){const r=e.getBoundingClientRect();if(!r.width)continue;if(r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom)o.push(e.textContent.trim().slice(0,20))}return o});
+  for(const e of document.querySelectorAll('#svg [data-ed], #svg text:not([data-awl] text)')){const r=e.getBoundingClientRect();if(!r.width)continue;if(r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom)o.push(e.textContent.trim().slice(0,20))}return o});
 
  /* ---------- 1. Minileiste an der Wand ---------- */
  const w=await ev(()=>{const w=CAD.M.walls.find(w=>w.lv===CAD.M.cur&&w.id==='W5')||CAD.M.walls.filter(w=>w.lv===CAD.M.cur&&!/^AW/.test(w.type))[0];return{id:w.id,a:w.a,b:w.b}});
