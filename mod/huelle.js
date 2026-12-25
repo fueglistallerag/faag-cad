@@ -286,6 +286,8 @@ function prismH(arr,ids,id,P,z0,z1){const T3=C.T3,tri=(a,b,c)=>{arr.push(a.x,a.y
  let off=0;for(const R of [O].concat(Hs)){const n=R.length;for(let k=0;k<n;k++){const a=off+k,c=off+(k+1)%n;tri(bot[a],bot[c],top[c]);tri(bot[a],top[c],top[a])}off+=n}}
 function holesFor(lvId){const M=C.M,o=[];for(const st of M.stairs.filter(s=>s.lv===lvId)){try{o.push(...(STX.holes?STX.holes(st):[C.bbox(C.stairGeo(st).poly)]))}catch(_){}}
  for(const f of C.HOOKS.holes)if(f!==myHoles)o.push(...(f(lvId)||[]));return o}
+// mod:gelplan Notüberlauf führt durch den Dachrand. Wo der Rand für Balkon und Geländer weggefallen ist, läuft das Wasser über die Kante: kein Speier
+const randWeg=C.randWeg=(t,p)=>{const G=C.gelP?C.gelP(t):null;if(!G||!G.par)return false;const d=(a,b)=>{const v=sub(b,a),l=v[0]*v[0]+v[1]*v[1]||1,k=Math.max(0,Math.min(1,((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/l));return Math.hypot(p[0]-a[0]-v[0]*k,p[1]-a[1]-v[1]*k)};return!G.par.some(R=>R.some((a,i)=>d(a,R[(i+1)%R.length])<.25))};
 function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=C.cutTop,inH=(p,H)=>H.some(r=>p[0]>r[0]&&p[0]<r[2]&&p[1]>r[1]&&p[1]<r[3]);
  const B={};const b=k=>B[k]=B[k]||{a:[],ids:[]};
  // Lücken: Bodenplatte und Decken auch dort, wo kein Raum gezeichnet ist (sonst sieht man Rasen im Haus)
@@ -309,7 +311,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
    const R2=X?[a[0],a[1]-.025,e[0],a[1]+.025]:[a[0]-.025,a[1],a[0]+.025,e[1]];box(gb.a,gb.ids,id,R2,t.zg-.04,t.zg);box(gb.a,gb.ids,id,X?[a[0],a[1]-.008,e[0],a[1]+.008]:[a[0]-.008,a[1],a[0]+.008,e[1]],t.zp+.12,t.zp+.14)}
   // Ablauf und Notüberlauf
   {const d=t.da,zd=C.gef6?C.gef6.z(t,d):t.ok;/* mod:gefaelle6 Ablauf auf der Oberfläche */box(fb.a,fb.ids,id,[d[0]-.12,d[1]-.12,d[0]+.12,d[1]+.12],zd,zd+.008)}
-  if(t.nue){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,.15)),add(add(a,mul(v,-.06)),mul(n,.15))]/* nur der Speier aussen, innen lag sonst ein loses Stück auf dem Belag (Christian 24.12.2026) */;C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
+  if(t.nue&&!randWeg(t,t.nue.p)){const a=t.nue.p,v=t.nue.v,n=t.nue.n,q=[add(add(a,mul(v,-.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,-.02)),add(add(a,mul(v,.06)),mul(n,.15)),add(add(a,mul(v,-.06)),mul(n,.15))]/* nur der Speier aussen, innen lag sonst ein loses Stück auf dem Belag (Christian 24.12.2026) */;C.prism(fb.a,fb.ids,id,q,t.ok+.04,t.ok+.1)}}
  // Fallrohre
  for(const {e,g} of pipes()){const isS=C.sel===e.id||C.hl.has(e.id),zb=b(isS?'sel':'zink'),p=g.p,zb0=g.zBot,zt=g.o?g.zTop-.3:g.zTop;
   if(zt-zb0<.1)continue;cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+(g.terr?.12:0)],[p[0],p[1],zt],.05);
@@ -540,15 +542,17 @@ function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)ret
   const deck=roh.filter(P=>{if(!nurWand(P))return true;par.push(P);return false});
   // Brüstung über der offenen Seite einer Loggia (dort steht unten keine Wand): Fassade, Schnitt und 3D nehmen dieselbe Brüstung wie der
   // Grundriss (mod/tuer5 bruGeo), damit alle Ansichten dasselbe zeigen (Christian 23.12.2026)
-  let deckE=deck,parE=par;if(t.s&&t.s.rand==='bruestung'&&A.LOG&&(A.LOG[t.li]||A.LOG[t.li+1])&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.outline&&g.outline.length){
-   const O=g.outline;if(O.reduce((s2,P)=>s2+flP(P),0)>.02){parE=O;deckE=PC.difference(set,O)}}}/* ganze Brüstung, auch seitlich ausserhalb des Belags (Balkon) */
+  let deckE=deck,parE=par;if(t.s&&t.s.rand==='bruestung'&&A.LOG&&(A.LOG[t.li]||A.LOG[t.li+1])&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.koerper&&g.koerper.length){
+   const O=g.koerper;if(O.reduce((s2,P)=>s2+flP(P),0)>.02){parE=O;deckE=PC.difference(set,O)}}}
+  // Balkon mit Geländer statt Brüstung: der alte Rand in der Fassadenflucht fällt auch hier weg, der Boden läuft bis ans Haus durch
+  else if(t.s&&par.length&&A.LOG&&A.LOG[t.li+1]&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.raus&&g.raus.length){parE=PC.difference(par,...g.raus);deckE=parE.length?PC.difference(set,parE):set}}/* ganze Brüstung, auch seitlich ausserhalb des Belags (Balkon) */
   const cl=(mp,sp)=>mp.flatMap(P=>P.map((R,i)=>{const q=sp?ohneSpitze(R.slice(0,-1)):R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deckE,1),par:cl(parE),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
 // Decke über einem Raum: bei einer Loggia nur über dem gedeckten Teil, d. h. über dem Umriss des Geschosses darunter; der Balkon vor der
 // Fassade hat kein Dach (Christian 24.12.2026: «hat es … den Boden vom Attika-Geschoss rausgezogen»). Für Schnitt, 3D und Deckenfelder.
 function gedeckt(r){const M=C.M;if(!r||!r.poly||r.poly.length<3||!AUSSENR.test(r.name||''))return r&&r.poly?[r.poly]:[];const li=M.levels.findIndex(l=>l.id===r.lv);if(li<=0||!PC)return[r.poly];
  const A=ana();if(!A||!A.P[li-1])return[r.poly];try{return robust(()=>{const pu=A.P[li-1].filter(q=>q.p&&q.p.length>=3&&Math.abs(C.polyArea(q.p))>1e-6).map(q=>[ringOf(q.p)]);if(!pu.length)return[];
   return PC.intersection([ringOf(r.poly)],PC.union(...pu).map(P=>[P[0]])).map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.01)})}catch(e){return[r.poly]}}
-C.huelle={gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
+C.huelle={schichten:layersOf/* mod:gelplan */,gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
 
 // Brüstung für sich anwählen (Christian 25.12.2026: «wenn ich auf die Brüstung selber klicken will, dann passiert nichts … Klick in die Fläche wählt die Brüstung an»):
 // Klick auf die Brüstung → Terrasse mit Teil «bru» (Höhe, Material, Darstellung), Klick in die Fläche → nur die Terrasse.

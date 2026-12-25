@@ -3,7 +3,7 @@ import {pcLaden} from './pcladen.js';
 // Glaseinsätzen, spezielles Metall, Streckmetall, Drahtgeflecht, eigene Struktur entwickeln und dann einpassen»).
 // Eine Quelle für alles: teile(g) liefert die Einzelteile in der Geländerebene (s entlang der Kante, z Höhe, d Tiefe nach aussen);
 // daraus entstehen Ansicht, Schnitt, 3D, Mengen und die Prüfung. Kein Teil wird nur gezeichnet, ohne im Modell zu sein.
-// Prüfung: SIA 358:1996 Ziffer 3 13/3 14 (Höhe 1.00 m, 0.90 m auf Brüstung ≥ 20 cm), 3 22 (bis 0.75 m keine Kugel Ø 12 cm, Beklettern
+// Prüfung: SIA 358:1996 Ziffer 3 13/3 14 (Höhe 1.00 m, 0.90 m nur für die Brüstung ≥ 20 cm selbst), 3 22 (keine Kugel Ø 12 cm; Norm bis 0.75 m, im Büro auf der ganzen Höhe; Beklettern
 // erschweren) und BFU-Fachdokumentation 2.003 (2020), Kap. 3.3, 5.4, 5.6, 6 (Lochblech ≤ Ø 5 cm, Netze ≤ 4 cm, waagrechte Fugen ≤ 2 cm,
 // 75 cm ab dem besteigbaren Bauteil). Beide liegen in «4 Admin › Normen und Richtlinien».
 // Element GL…: {art, mont, h, sp:{nur Abweichungen von der Vorgabe}, begr:'Begründung bei bewusster Abweichung'}.
@@ -15,9 +15,11 @@ export const TRAG={pf:'mit Pfosten',ohne:'ohne Pfosten (an der Stirne)'};
 export const HL={rohr:'Rechteckrohr 50/50',flach:'Flachstahl 50/10',rund:'Rundrohr Ø 42',holz:'Holz 60/40',ohne:'ohne (nur Abschluss)'};
 const HLM={rohr:[.05,.05],flach:[.05,.01],rund:[.042,.042],holz:[.06,.04],ohne:[.02,.01]};// Breite, Höhe
 export const FARBE={anth:['Anthrazit',0x3b4048],verz:['feuerverzinkt',0xaeb4b8],cns:['Chromstahl',0xc9cdd0],schw:['Schwarz RAL 9005',0x15171a],weiss:['Weiss RAL 9010',0xf1efe8],rost:['Corten (Rost)',0x8a4b2a],mess:['Messing/Bronze',0x9a7640]};
-const BASIS={trag:'pf',pa:1.3,pb:.04,hl:'rohr',fa:'anth',ff:''};
+const BASIS={trag:'pf',pa:1.3,pb:.04,hl:'rohr',fa:'anth',ff:'',mb:.11,mh:.11};
 const FD={stak:{sb:.016,sa:.12},glas:{gd:.016},streck:{ml:.062,mk:.023,ms:.003},geflecht:{gw:.04,gs:.003,gf:'diag'},loch:{ld:.01,lt:.015},blech:{bd:.003},seil:{ea:.1,ed:.005,er:'v'},muster:{ra:1}};
 const JC=o=>JSON.parse(JSON.stringify(o));
+// Montageplatte am Pfosten: Dicke; Grösse 110/110 wie die Büropläne 462 (Geländer Attika, Schnitt 1-1), am Geländer änderbar (sp.mb, sp.mh, 0 = keine)
+export const PLATTE=.01;
 export const vorgabe=art=>Object.assign({},BASIS,FD[art]||{});
 export const typen=()=>(C.M&&C.M.geltypen)||[];
 export const musterOf=id=>{const t=typen().find(x=>x.id===id);return t&&t.mu||null};
@@ -59,23 +61,28 @@ function vereinigen(L){if(L.length<2||!PC)return L;try{return PC.union(...L.map(
 
 /* ================= Teile ================= */
 const CACHE=new Map();
-const keyOf=(g,s)=>JSON.stringify([g.L,g.zP,g.top,g.base,g.zPost,g.zFill,g.kind,g.e0||0,g.e1||0,s]);
+const keyOf=(g,s)=>JSON.stringify([g.L,g.zP,g.top,g.base,g.zPost,g.zFill,g.kind,g.e0||0,g.e1||0,g.mont,g.off,g.hP,g.zu,g.ueb||0,!!g.E,s]);
 export function teile(g){const s=spec(g.el),key=keyOf(g,s);let T=CACHE.get(key);if(T)return T;if(CACHE.size>300)CACHE.clear();T=bauen(g,s);CACHE.set(key,T);return T}
+// Platte zwischen Pfosten und Bauteil [z0,z1,d0,d1]; nur wo dahinter etwas steht (Deckenstirn oder Brüstung)
+// Glashalterung: 3 cm vor der Glasachse, dahinter bis an den Beton (innen an der Brüstung läuft das Glas vor dem Blech durch)
+export const halterTief=g=>g.E&&g.mont==='seit'&&g.hP>.02?Math.max(.03,-g.off-g.wP):.03;
+export function platteAn(g,s){if(!g.E||g.mont==='kons'||!(s.mb>0&&s.mh>0)||s.trag!=='pf'&&g.kind!=='handlauf')return null;const r=s.pb/2,innen=g.mont==='seit';if(innen&&g.hP<.1)return null;
+ const z1=innen?Math.min(g.zP-.04,g.zPost+.02+s.mh):g.zPost+.02+s.mh;return innen?[z1-s.mh,z1,r,r+PLATTE+(g.ueb||0)/* Distanz bis an den Beton, Pfosten steht vor dem Blech */]:[z1-s.mh,z1,-r-PLATTE,-r]}
 function bauen(g,s){const L=g.L,o=[],[hb,hh]=HLM[s.hl],zT=g.top-hh,pf=s.trag==='pf',P=(p,d0,d1,m,r,h)=>o.push({k:'poly',p,h:h||null,d0,d1,m,r}),R=(a,b,c,d,dd,m,r)=>P(rect(a,b,c,d),-dd,dd,m,r);
  const T={o,s,posten:[],felder:[],zF:0,zT,gurt:0};
  // Ecken (geo in gelaender.js): e0/e1 = {k: Gehrung, eig: der Eckpfosten gehört diesem Geländer, pb: Breite des Eckpfostens oder 0}. Die Achsen
  // laufen bis zum Schnittpunkt, dort steht EIN Pfosten; Handlauf und Profile stossen auf Gehrung zusammen.
- const E0=g.e0,E1=g.e1,aus=(E,w)=>E?Math.abs(E.k)*w:0,lang=(z0,z1,w,m,r)=>{P(rect(-aus(E0,w),L+aus(E1,w),z0,z1),-w,w,m,r);o[o.length-1].ge=[E0?E0.k:0,E1?E1.k:0]};if(g.kind==='keins')return T;
+ const E0=g.e0,E1=g.e1,aus=(E,w)=>E?Math.abs(E.k)*w:0,lang=(z0,z1,w,m,r,w1=w)=>{const wm=Math.max(w,w1);P(rect(-aus(E0,wm),L+aus(E1,wm),z0,z1),-w,w1,m,r);o[o.length-1].ge=[E0?E0.k:0,E1?E1.k:0]};if(g.kind==='keins')return T;
  lang(zT,g.top,hb/2,s.hl==='holz'?'holz':'trag','handlauf');
  const pb=Math.min(s.pb,L/2),c0=E0?0:pb/2,c1=E1?L:L-pb/2,h0=E0&&E0.pb?E0.pb/2:pb/2,h1=E1&&E1.pb?E1.pb/2:pb/2,nP=Math.max(1,Math.ceil((c1-c0)/s.pa-1e-6)),alle=[];
  const stiel=pf||g.kind==='handlauf';// nur Handlauf auf der Brüstung: braucht immer Stiele
- T.stiel=stiel;if(stiel)for(let k=0;k<=nP;k++){const c=c0+(c1-c0)*k/nP;alle.push(c);if(k===0&&E0&&!E0.eig||k===nP&&E1&&!E1.eig)continue;T.posten.push(c);R(c-pb/2,c+pb/2,g.zPost,zT,pb/2,'trag','pfosten')}
+ T.stiel=stiel;if(stiel)for(let k=0;k<=nP;k++){const c=c0+(c1-c0)*k/nP;alle.push(c);if(k===0&&E0&&!E0.eig||k===nP&&E1&&!E1.eig)continue;T.posten.push(c);R(c-pb/2,c+pb/2,g.zPost,zT,pb/2,'trag','pfosten');const M=platteAn(g,s);if(M){const x=Math.max(E0?-pb/2:0,Math.min(E1?L+pb/2:L,c+s.mb/2)-s.mb)/* an der Ecke nicht über die Bauteilkante hinaus */;P(rect(x,x+s.mb,M[0],M[1]),M[2],M[3],'trag','platte')}}
  if(g.kind==='handlauf')return T;
  // Felder zwischen den Pfosten; ohne Pfosten ein Feld über die ganze Länge, unten an der Stirne gehalten
  // Ohne Pfosten beginnt die Füllung an der Ecke beim Pfosten des Nachbarn, sonst flächige Füllungen mit offener Fuge
  const stab=['stak','seil'].includes(s.art),fuge=E=>!E?0:E.pb?E.pb/2:stab?0:.01;
  const F=pf?alle.slice(0,-1).map((c,i)=>[c+(i?pb/2:h0),alle[i+1]-(i+2<alle.length?pb/2:h1)]):[[fuge(E0),L-fuge(E1)]];T.felder=F;let zF;
- if(pf){zF=g.zFill}else if(s.art==='glas'){zF=g.zPost+.02;lang(g.zPost,g.zPost+.12,.03,'trag','profil')}else{zF=g.zPost+.06;lang(g.zPost,zF,.006,'trag','gurt')}
+ if(pf){zF=g.zFill}else if(s.art==='glas'){zF=g.zPost+.02;lang(g.zPost,g.zPost+.12,.03,'trag','profil',halterTief(g))}else{zF=g.zPost+.06;lang(g.zPost,zF,.006,'trag','gurt')}
  T.zF=zF;const netz=['streck','geflecht','loch'].includes(s.art),rahmen=netz||(s.art==='muster'&&+s.ra);
  if(pf&&s.art!=='glas'&&!rahmen&&s.art!=='blech'){for(const [a,b] of F)R(a,b,zF-.03,zF,.012,'trag','gurt');T.gurt=1}
  for(const [a0,b0] of F){let a=a0,b=b0,c=zF,d=zT;if(b-a<.02)continue;
@@ -103,11 +110,14 @@ function bauen(g,s){const L=g.L,o=[],[hb,hh]=HLM[s.hl],zT=g.top-hh,pf=s.trag==='
 const PCACHE=new Map();
 export function pruefen(g){const s=spec(g.el),key=keyOf(g,s)+g.hP+g.wP+(PC?1:0);let r=PCACHE.get(key);if(!r){if(PCACHE.size>200)PCACHE.clear();r=rechnen(g,s);PCACHE.set(key,r)}
  // Höhe hängt zusätzlich an der Absturzhöhe
- const soll=g.massiv?.9:1,ist=g.top-g.base,hA=g.E?g.E.e.hA:0,o=[];
- if(ist<soll-.0005)o.push({a:'hoehe',s:'f',t:`Höhe ${f2(ist)} m, nötig ${f2(soll)} m ab Boden (SIA 358 Ziffer ${g.massiv?'3 14':'3 13'})`});
+ const soll=Math.min(g.soll||1,1)/* höher wegen eines begehbaren Rands: eigener Hinweis in geldlg.js */,ist=g.top-g.base,hA=g.E?g.E.e.hA:0,o=[];
+ if(ist<soll-.0005)o.push({a:'hoehe',s:'f',t:`Höhe ${f2(ist)} m, nötig ${f2(soll)} m ab Boden (SIA 358 Ziffer ${g.ziffer==='3 14'?'3 14':'3 13'})`});
  if(hA>12&&ist<soll+.0995)o.push({a:'hoehe12',s:'w',t:`Absturzhöhe ${f2(hA)} m: die BFU empfiehlt ab 12 m ein 10 cm höheres Geländer (${f2(soll+.1)} m)`});
+ // Waagrechter Spalt zwischen Kante und vorgesetztem Geländer (BFU 2.003 Kap. III.1: höchstens 5 cm)
+ const sp=spec(g.el),sl=g.E&&g.mont!=='seit'&&g.kind==='voll'?g.off-(sp.art==='glas'?sp.gd:sp.art==='stak'?sp.sb:.012)/2:0;if(sl>.0505)o.push({a:'spalt',s:'w',t:`Spalt ${cm1(sl)} cm zwischen Kante und Geländer, die BFU empfiehlt höchstens 5 cm`});
  return{...r,o:o.concat(r.o)}}
-function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins'||g.kind==='handlauf')return r;const T=teile(g);
+function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins')return r;
+ if(g.kind==='handlauf'){const d=g.top-HLM[s.hl][1]-g.zP;r.oeff=Math.max(0,d);if(d>.1205)o.push({a:'oeff',s:g.hP<.75?'f':'w',t:`Öffnung ${cm1(d)} cm zwischen Brüstung und Handlauf: keine Kugel Ø 12 cm darf durchpassen`});return r}const T=teile(g);
  if(s.art==='muster'&&(!s.m||!s.m.el||!s.m.el.length)){o.push({a:'leer',s:'f',t:'Eigenes Muster ist noch nicht gezeichnet'});return r}
  const boden=g.zP,sR=Math.min(g.L,2.4),box=[],pol=[];
  for(const t of T.o){if(t.k==='strich'){if(s.art==='streck'||s.art==='geflecht')continue;for(const q of t.seg){if(Math.min(q[0],q[2])>sR+.2)continue;const dx=q[2]-q[0],dz=q[3]-q[1],l=Math.hypot(dx,dz)||1;box.push([(q[0]+q[2])/2,(q[1]+q[3])/2,dx/l,dz/l,l/2,t.w/2])}}
@@ -132,11 +142,11 @@ function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins'||g.kind==='han
  const hSt=boden-g.base<.65?boden:g.base,ref=g.hP>=.65?g.base:Math.max(boden,T.gurt?T.zF:boden),st=.01,nx=Math.floor(sR/st),nz=Math.floor((g.top-boden)/st),D=new Float32Array((nx+1)*(nz+1));
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)D[i*(nz+1)+j]=sd(i*st,boden+j*st);
  const at=(i,j)=>i<0||j<0||i>nx||j>nz?-1:D[i*(nz+1)+j];
- // 1. grösste Kugel, die durchpasst (bis 75 cm ab der besteigbaren Fläche)
+ // 1. grösste Kugel, die durchpasst. Die Norm verlangt es bis 75 cm ab der besteigbaren Fläche, im Büro gilt es auf der ganzen Höhe (Christian 25.12.2026)
  let best=null;for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const v=at(i,j);if(v<.045||v<at(i-1,j)||v<at(i+1,j)||v<at(i,j-1)||v<at(i,j+1))continue;let x=i*st,z=boden+j*st,d=v;
    for(let h=.005;h>2e-4;){let ok=false;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const w=sd(x+a*h,z+b*h);if(w>d+1e-7&&z+b*h<=g.top){x+=a*h;z+=b*h;d=w;ok=true;break}}if(!ok)h/=2}
-   if(x>sR+.02||z-Math.min(d,.06)>=ref+.75-1e-4)continue;if(!best||d>best.d)best={d,x,z}}
- if(best){r.oeff=2*best.d;r.p=[best.x,best.z];if(2*best.d>.1205)o.push({a:'oeff',s:'f',t:`Öffnung ${cm1(2*best.d)} cm auf ${f2(best.z-g.base)} m Höhe: bis 75 cm darf keine Kugel Ø 12 cm durchpassen (SIA 358 Ziffer 3 22)`})}
+   if(x>sR+.02)continue;if(!best||d>best.d)best={d,x,z,hoch:z-Math.min(d,.06)>=ref+.75-1e-4}}
+ if(best){r.oeff=2*best.d;r.p=[best.x,best.z];if(2*best.d>.1205)o.push({a:'oeff',s:'f',t:`Öffnung ${cm1(2*best.d)} cm auf ${f2(best.z-g.base)} m Höhe: keine Kugel Ø 12 cm darf durchpassen (${best.hoch?'Bürovorgabe auf der ganzen Höhe, SIA 358 bis 75 cm':'SIA 358 Ziffer 3 22'})`})}
  // 2. Beklettern: wo bleibt ein Fuss (Scheibe Ø 5 cm) liegen? Steiler als 45° rutscht er ab; dazu waagrechte Fugen über 2 cm
  const Z=new Set(),steh=(R,x,z,fl)=>{let lo=z-st,hi=z;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(sd(x,m)>=R)hi=m;else lo=m}const e=hi;const zf=e-R;if(fl){if(sd(x-.025,e+.001)<R-5e-4||sd(x+.025,e+.001)<R-5e-4||sd(x-.025,e-.004)>=R||sd(x+.025,e-.004)>=R)return}else if(sd(x-.0095,e-.01)>=R-2e-4||sd(x+.0095,e-.01)>=R-2e-4)return;Z.add(Math.round(zf*100)/100)};
  for(let i=0;i<=nx;i++)for(let j=1;j<=nz;j++){if(at(i,j)>=.025&&at(i,j-1)<.025)steh(.025,i*st,boden+j*st,0);if(at(i,j)>=.0105&&at(i,j-1)<.0105)steh(.0105,i*st,boden+j*st,1)}

@@ -143,7 +143,7 @@ const TD={
   wallT(g,P,zb,-fa-P.db,{td:[zb,zbk],pa:[zb,zbk]});g.R(P.tm,zb,P.tm+P.pi,-fa-P.db,'putz');
   g.A([[(xk)/2,(zbk+zt)/2]],['Kragplattenanschluss nach Ingenieur']);g.A([[xk,(zt-.03)]],['Abdichtung Flüssigkunststoff hochgezogen']);g.A([[xk-.08,-P.stufe-.01]],['Rinne gelocht vor Schwelle']);g.A([[(xb+xk)/2,-P.stufe-.02]],['Zementplatten 40 auf Stelzlager']);g.A([[(xb+xk)/2,zt-.12]],['Balkonplatte Beton im Gefälle 1.5 %']);g.A([[.035,-fa/2]],['Schwellenprofil / Rahmenverbreiterung']);
   g.DV([-P.stufe,0],xb-.08);g.DH([-P.td,0,P.tm],zb-.1);g.K(xi-.25,0,'FB');g.txt.push({p:[xb,zbk-.12],t:'Absatz Schwelle ≤ 25 mm (SIA 500)'});return g}},
- leibung:{n:'Fensterleibung im Grundriss',k:'F',plan:1,par:['tm','td','pa','pi'],draw(P){const g=B(),y1=.7,y0=-.55,lap=.08,xo=-P.td-P.pa;
+ leibung:{n:'Fensterleibung im Grundriss',k:'F',plan:1,par:['tm','td','pa','pi'],draw(P){const g=B(),y1=.7,y0=-.55,lap=.065/* 2 cm Rahmen bleiben sichtbar, wie C.lapO */,xo=-P.td-P.pa;
   g.R(0,0,P.tm,y1,P.kern);g.R(-P.td,-lap,0,y1,'daemm');g.R(xo,-lap-P.pa,-P.td,y1,'putz');g.R(-P.td,-lap-P.pa,0,-lap,'putz');
   g.R(0,-.085,.07,-.01,'frame');g.R(0,-.01,.07,0,'daemm',{fill:'#fff3c4'});g.R(.005,-.15,.065,-.085,'frame');g.R(.03,y0,.04,-.15,'glas');
   g.R(.07,-P.pi,P.tm,0,'putz');g.R(P.tm,-P.pi,P.tm+P.pi,y1,'putz');
@@ -317,7 +317,8 @@ const APP={wc:{n:'WC',b:.36,z0:0,z1:.40},lav:{n:'Lavabo',b:.60,z0:.70,z1:.85},sp
 function abwWalls(a){const r=C.M.rooms.find(x=>x.id===a.room);if(!r)return null;const lv=C.lvOf(r.lv);let P=r.poly.slice();if(C.polyArea(P)<0)P.reverse();const n=P.length,Hh=lv.h-FA-DB,ord=[0];for(let i=n-1;i>0;i--)ord.push(i);C.joints();
  const ws=ord.map((i,j)=>{const A=P[i],Bp=P[(i+1)%n],dir=nrm(sub(A,Bp)),L=len(sub(A,Bp)),out=[dir[1],-dir[0]],ops=[];// Blick von innen: links B, rechts A
   for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==r.lv)continue;const I=C.infC.get(w.id),c=C.pt(I,o.t,0);if(Math.abs(dot(I.u,dir))<.95)continue;if(Math.abs(cr(dir,sub(c,Bp)))>I.T/2+.08)continue;const x=dot(sub(c,Bp),dir);if(x<-.1||x>L+.1)continue;
-   const z0=o.kind==='fenster'?o.sill:0;ops.push({x0:Math.max(0,x-o.w/2),x1:Math.min(L,x+o.w/2),z0,z1:z0+o.h,kind:o.kind})}
+   const ni=o.art==='nische';if(ni&&C.nische&&dot(I.n,out)*C.nische.rein(I,o.seite||'i')>0)continue;// mod:nische nur auf ihrer Seite, ab ihrer Brüstung
+   const z0=o.kind==='fenster'||ni?o.sill||0:0;ops.push({x0:Math.max(0,x-o.w/2),x1:Math.min(L,x+o.w/2),z0,z1:z0+o.h,kind:ni?'nische':o.kind})}
   // mod:wandhoehe über einer Brüstung ist die Wand offen
   for(const w of C.M.walls){if(w.lv!==r.lv||!C.wandTief(w))continue;const I=C.infC.get(w.id);if(Math.abs(dot(I.u,dir))<.95||Math.abs(cr(dir,sub(C.pt(I,I.L/2,0),Bp)))>I.T/2+.08)continue;const q=[I.a,I.b].map(p=>dot(sub(p,Bp),dir)),x0=Math.max(0,Math.min(...q)),x1=Math.min(L,Math.max(...q));if(x1-x0>.05)ops.push({x0,x1,z0:w.h,z1:Hh,kind:'offen'})}
   const nOut=[-out[0],-out[1]],hi=Math.abs(nOut[0])>Math.abs(nOut[1])?(nOut[0]>0?'Ost':'West'):(nOut[1]>0?'Nord':'Süd');
@@ -329,7 +330,7 @@ function abwAuto(a){const W=abwWalls(a);if(!W)return[];const kue=W.r.nutz==='Koc
 function geoAbw(a){const W=abwWalls(a),g=B();if(!W)return g;const gap=.9,pu=a.pu??(W.r.nutz==='Kochen'?.9:0),po=a.po??(W.r.nutz==='Kochen'?1.5:2.0),rb=a.rb||.3,rh=a.rh||.6;let X=0;
  W.ws.forEach((w,i)=>{const L=w.L,Hh=W.H;g.R(X,0,X+L,Hh,'frame',{w:.35});
   if(po>pu&&!(W.r.pl&&W.r.pl.length)/* mod:mengen eigene Plattenflächen */){g.R(X,pu,X+L,Math.min(po,Hh),'frame',{fill:'#e3eef6',w:.13});for(let x=X+rb;x<X+L-1e-3;x+=rb)g.L([[x,pu],[x,Math.min(po,Hh)]],.1);for(let z=pu+rh;z<Math.min(po,Hh)-1e-3;z+=rh)g.L([[X,z],[X+L,z]],.1)}
-  for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='offen'?'#fff':o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
+  for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='offen'?'#fff':o.kind==='nische'?'#f4f4f4':o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
   for(const p of (a.app||[]).filter(q=>q.w===i)){const T=APP[p.typ];if(!T)continue;const b=p.b||T.b,x0=X+Math.max(0,Math.min(L-b,p.x||0));g.R(x0,T.z0,x0+b,T.z1,'frame',{fill:'#fff',w:.25});g.txt.push({p:[x0+b/2,(T.z0+T.z1)/2-.04],t:T.n,a:'middle'})}
   const xs=[0,L,...w.ops.flatMap(o=>[o.x0,o.x1])].map(v=>+v.toFixed(3)),ux=[...new Set(xs)].sort((p,q)=>p-q);g.DH(ux.map(v=>X+v),-.3);
   const zs=[0,Hh,...(po>pu?[pu,Math.min(po,Hh)]:[]),...w.ops.filter(o=>o.kind==='fenster').flatMap(o=>[o.z0,o.z1])].filter(z=>z<=Hh+1e-6).map(v=>+v.toFixed(3));g.DV([...new Set(zs)].sort((p,q)=>p-q),X+L+.3);

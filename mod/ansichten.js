@@ -27,7 +27,7 @@ C.HOOKS.planUnder.push(lv=>{
     const q=[C.pt(I,s0,d),C.pt(I,s1,d),C.pt(I,s1,d+sg*t),C.pt(I,s0,d+sg*t)];return C.PL(q)};
    if(i===0&&P[0]>0){const t=P[0];const pp=strip(m.s[0]-(m.A.s===null?t:0),m.s[1]+(m.B.s===null?t:0),I.d[0],t,1);a+=`<polygon points="${pp}"/>`;f+=`<polygon points="${pp}"/>`}
    if(i===n-1&&P[1]>0){const t=P[1];const pp=strip(m.s[3]-(m.A.s===null?t:0),m.s[2]+(m.B.s===null?t:0),I.d[n],t,-1);a+=`<polygon points="${pp}"/>`;f+=`<polygon points="${pp}"/>`}
-  });
+  },{lap:true});/* Aussenputz bis an die Dämmkante */
  }
  if(!a)return'';const sw=C.lw(VX.mlw('putz',.13));
  // Umriss der Vereinigung: erst mit doppeltem Strich, dann Flächen ohne Strich darüber

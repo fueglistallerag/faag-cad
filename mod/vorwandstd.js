@@ -52,7 +52,7 @@ function planen(s,ohne=new Set(),neuT){const r=raumVon(s);if(!r)return{err:'kein
   const t=dot(q[0],F.u);for(const [k,e] of [[-1,eckL],[1,eckR]])if(Math.abs(t-e)<I.T+.1)sperr.push(k<0?[e-1,e+.6,'die Öffnung neben der Ecke']:[e-.6,e+1,'die Öffnung neben der Ecke'])}
  for(const x of C.M.walls){if(!x.vw||x===v||x.lv!==s.lv)continue;const I=C.infC.get(x.id)||C.info(x),q=[I.a,I.b].flatMap(p=>I.d.length?[Math.min(...I.d),Math.max(...I.d)].map(k=>add(p,mul(I.n,k))):[p]);
   const h=q.map(p=>dot(sub(p,F.P),F.n)),t=q.map(p=>dot(sub(p,F.P),F.u));if(Math.max(...h)>.01&&Math.min(...h)<d-.01)sperr.push([Math.min(...t),Math.max(...t),'die andere Vorwand'])}
- for(const x of C.M.symb||[]){if(x===s||x.lv!==s.lv||!x.p||x.ab)continue;const L=lage(x,F);if(!L||L.h1<.01||L.h0>d-.01)continue;
+ for(const x of C.M.symb||[]){if(x===s||x.lv!==s.lv||!x.p||x.ab)continue;const L=lage(x,F);if(!L||L.h1<.01||L.h0>d-.01&&!(v&&x.vw===v.id))continue;// Lavabo an der Vorwand steht ganz davor und zählt trotzdem mit
   if(v&&x.vw===v.id&&L.par){mit.push(L);continue}// hängt schon daran
   if(L.par&&!x.ovw&&!ohne.has(x)&&/^(wc|lv|du|wa)$/.test(art(x))&&L.hb<.12)mit.push(L);else sperr.push([L.t0,L.t1,nm(x)])}
  for(const [a,b,was] of sperr)if(auf(E.t1,b,[E.t0,a]))return{err:was+' steht im Weg'};
@@ -73,14 +73,14 @@ const istAuto=v=>v.vw.l!=null&&Math.abs(Math.hypot(v.a[0]-v.b[0],v.a[1]-v.b[1])-
 // Vorwand anstellen oder verlängern (ohne Speichern); gibt {v} oder {err}
 function anstellen(s,neuT){const p=planen(s,undefined,neuT);if(p.err)return p;const {F,d,ta,tb,ver}=p;let v=p.v;
  const am=t=>add(add(F.P,mul(F.u,t)),mul(F.n,d/2)),gleich=dot([F.n[1],-F.n[0]],F.u)>0,a=am(gleich?ta:tb).map(r5),b=am(gleich?tb:ta).map(r5);// Gipsplatte zum Raum, wie mod/bad3
- const neu=!v,au=neu||istAuto(v);if(v){v.a=a;v.b=b}else{v={id:C.nid('W'),lv:s.lv,a,b,type:B.ensureT(d),vw:{h:F.w.id,s:F.s,d}};if(F.w.h)v.h=F.w.h;if(F.w.phase)v.phase=F.w.phase;C.M.walls.push(v)}
+ const neu=!v,au=neu||istAuto(v);if(v){const s=()=>{v.a=a;v.b=b};C.nische?C.nische.halten(v,s):s()}else{v={id:C.nid('W'),lv:s.lv,a,b,type:B.ensureT(d),vw:{h:F.w.id,s:F.s,d}};if(F.w.h)v.h=F.w.h;if(F.w.phase)v.phase=F.w.phase;C.M.walls.push(v)}
  if(au)v.vw.l=r5(tb-ta);
  for(const [x,k] of ver){x.p=add(x.p,mul(F.n,k)).map(r5);x.vw=v.id;delete x.ovw;B.ausrichten(x,F);ort(x)}
  return{v,neu,d,n:ver.length}}
 // Verzicht: Vorwand weg, Apparate zurück ans Mauerwerk
 function zurueck(s){const h=wandHinter(s,.7);if(h&&h.L.hb>.001)s.p=add(s.p,mul(h.F.n,-h.L.hb)).map(r5);delete s.vw;delete s.vt;s.ovw=1}
 function weglassen(s){const x=s.vw&&wand(s.vw)?{v:wand(s.vw)}:vorwandVon(s);return x&&x.v?ohneWand(x.v):(s.ovw=1,0)}
-function ohneWand(v){const A=(C.M.symb||[]).filter(s=>s.vw===v.id);C.M.walls=C.M.walls.filter(w=>w!==v);KENN.delete(v.id);A.forEach(zurueck);return A.length}
+function ohneWand(v){const A=(C.M.symb||[]).filter(s=>s.vw===v.id);C.M.walls=C.M.walls.filter(w=>w!==v);C.M.open=C.M.open.filter(o=>o.wall!==v.id);KENN.delete(v.id);A.forEach(zurueck);return A.length}
 
 /* ---------- Setzen ---------- */
 H.symGesetzt=H.symGesetzt||[];
@@ -103,7 +103,7 @@ const KENN=new Set();
 // s.vt = Lage entlang der Wand hinter der Vorwand (relativ, damit Verschieben des ganzen Gebäudes nichts auslöst)
 function ort(s){const v=s.vw&&wand(s.vw),h=v&&v.vw&&wand(v.vw.h);if(!h){delete s.vt;return}const L=lage(s,B.face(h,v.vw.s));if(L)s.vt=Math.round((L.t0+L.t1)/2*1e4)/1e4}
 const merken=()=>{KENN.clear();for(const w of C.M.walls||[])if(w.vw)KENN.add(w.id);for(const s of C.M.symb||[])if(s.vw&&s.vt==null)ort(s)};
-function kuerzen(v){const r=(C.M.symb||[]).find(x=>x.vw===v.id);if(!istAuto(v))return;if(!r){C.M.walls=C.M.walls.filter(w=>w!==v);if(C.sel===v.id)C.select(null);return}anstellen(r)}
+function kuerzen(v){const r=(C.M.symb||[]).find(x=>x.vw===v.id);if(!istAuto(v))return;if(!r){C.M.walls=C.M.walls.filter(w=>w!==v);C.M.open=C.M.open.filter(o=>o.wall!==v.id);if(C.sel===v.id)C.select(null);return}anstellen(r)}
 function nachziehen(){let n=0;for(const s of [...(C.M.symb||[])]){const v=s.vw&&wand(s.vw);if(!v||!v.vw||!s.p||s.vt==null)continue;const h=wand(v.vw.h);if(!h)continue;const F=B.face(h,v.vw.s),L=lage(s,F);if(!L)continue;const t=(L.t0+L.t1)/2;
   if(L.par&&L.hb>-.2&&L.hb<v.vw.d+.12&&t>0&&t<F.L){if(Math.abs(t-s.vt)<.004)continue;const a=anstellen(s,true);if(a.err)ort(s);n++;continue}
   delete s.vw;delete s.vt;n++;if(n)C.joints();const da=vorwandVon(s),w=da||loestAus(s)&&wandHinter(s);kuerzen(v);C.joints();if(w&&nass(raumVon(s)))anstellen(s)}

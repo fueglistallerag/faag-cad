@@ -2,7 +2,7 @@
 // um dem Kunden helfen bei der Visualisierung»). Ansicht 'b3:<art>.<id>' auf dem Planblatt: der Raum des Blatts aus demselben Modell wie das 3D,
 // ohne Decke und ohne die Wände, die dem Betrachter im Weg stehen, mit den Platten und Belägen des Raums. Blick, Grösse und Lage je Ansicht in vp.b3.
 // Ein Detailplan meldet sich mit C.blatt3d.an(art,{ort,titel,oeffnen}) an. ort(id) → {lv Geschoss-ID, poly Umriss (Welt), z0,z1 Höhen absolut,
-// r Raum (sein Boden), flaechen Wandbeläge, ohne(id) lässt Teile weg (Möbel im Geschoss darüber)}; flaechen: {a,r,d,x0,x1,z0,z1,Z,V,img} wie platten() in mod/nasszelle.js, z ab z0. Unbekannte Farben bleiben neutral.
+// r Raum (sein Boden), flaechen Wandbeläge, ohne(id) lässt Teile weg (Möbel im Geschoss darüber), mit(id) nimmt Teile mit, deren Mitte ausserhalb liegt (Terrasse um die Attika), boden:false ohne Bodenstreifen}; flaechen: {a,r,d,x0,x1,z0,z1,Z,V,img} wie platten() in mod/nasszelle.js, z ab z0. Unbekannte Farben bleiben neutral.
 const C=window.CAD,H=C.HOOKS,T=C.THREE,ART={},$=s=>document.querySelector(s);
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],mn=Math.min,mx=Math.max,RAD=Math.PI/180;
 const NORM={w:150,h:115,el:36};// mm auf dem Blatt, Blick von oben in Grad
@@ -41,7 +41,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
  mitModell(M3=>{M3.updateMatrixWorld(true);const v=new T.Vector3();
   M3.traverse(o=>{const ids=o.userData.ids;if(!o.isMesh||!ids||o.userData.ref||o.userData.mangel)return;const p=o.geometry.attributes.position,nm=o.geometry.attributes.normal,NM=new T.Matrix3().getNormalMatrix(o.matrixWorld),ix=o.geometry.index,uv=o.geometry.attributes.uv,n=ids.length,PT=new Float32Array(n*9),SM=new Map();if((ix?ix.count:p.count)<n*3)return;
    for(let i=0;i<n;i++){let x=0,y=0;for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;v.fromBufferAttribute(p,q).applyMatrix4(o.matrixWorld);PT.set([v.x,v.y,v.z],i*9+j*3);x+=v.x;y-=v.z}const id=ids[i];if(id&&!wandart.has(id)&&!raeume.has(id)){const s=SM.get(id)||[0,0,0];s[0]+=x;s[1]+=y;s[2]+=3;SM.set(id,s)}}
-   const ok=new Map();for(const [id,s] of SM)ok.set(id,C.inPoly([s[0]/s[2],s[1]/s[2]],O.poly));
+   const ok=new Map();for(const [id,s] of SM)ok.set(id,!!(O.mit&&O.mit(id))||C.inPoly([s[0]/s[2],s[1]/s[2]],O.poly));
    const E=new Map();for(let i=0;i<n;i++){const id=ids[i];let g=-1;if(!id)continue;{if(wandart.has(id)){if(!zuK.has(id))continue;g=zuK.get(id)}else if(raeume.has(id)){if(!O.r||id!==O.r.id)continue}else if(!ok.get(id)||O.ohne&&O.ohne(id))continue}
     const a=i*9,ys=[PT[a+1],PT[a+4],PT[a+7]];if(mn(...ys)>=zo-.004||mx(...ys)<=zu+.001)continue;
     const Q=[0,3,6].map(j=>[PT[a+j],-PT[a+j+2]]);if(B.some(b=>Q.every(q=>dot(q,b.n)>b.c+.003)))continue;
@@ -52,7 +52,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
      if(g<0&&b.k>=0&&(b.a==='du'?z>.1&&!o.material.transparent:z>b.ok+(b.a==='lv'?.2:.07)&&Q.every(q=>Math.abs(dot(sub(q,K[b.k].a),K[b.k].d))<.3)))g=b.k}
     const e=E.get(g)||E.set(g,{p:[],u:[],n:[]}).get(g);for(let j=0;j<9;j++)e.p.push(PT[a+j]);for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;if(uv)e.u.push(uv.getX(q),uv.getY(q));if(nm){v.fromBufferAttribute(nm,q).applyMatrix3(NM).normalize();e.n.push(v.x,v.y,v.z)}}}
    for(const [g,e] of E){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(e.p,3));if(e.n.length)q.setAttribute('normal',new T.Float32BufferAttribute(e.n,3));else q.computeVertexNormals();if(e.u.length)q.setAttribute('uv',new T.Float32BufferAttribute(e.u,2));const m=new T.Mesh(q,o.userData.std||o.material);m.castShadow=o.castShadow;m.receiveShadow=true;m.userData.k=g;teil.push(m);G.add(m);const kp=kappe(o);if(kp){const h=new T.Mesh(q,kp);h.userData.k=g;teil.push(h);G.add(h)}}})});
- const eigen=[boden3(O,B)];teil.push(eigen[0]);G.add(eigen[0]);for(const m of belaege(O,K)){eigen.push(m);teil.push(m);G.add(m)}
+ const eigen=O.boden===false?[]:[boden3(O,B)];for(const m of eigen){teil.push(m);G.add(m)}for(const m of belaege(O,K)){eigen.push(m);teil.push(m);G.add(m)}
  const R={O,K,B,zu,zo,G,teil,ax,ecken:[],weg(){for(const m of teil)m.geometry.dispose();for(const m of eigen){if(m.material.map)m.material.map.dispose();m.material.dispose()}}};
  for(const p of ecken(B))for(const z of [zu,zo])R.ecken.push(new T.Vector3(p[0],z,-p[1]));
  R.eb=[new T.Plane(new T.Vector3(0,-1,0),zo),new T.Plane(new T.Vector3(0,1,0),-zu),...B.map(b=>new T.Plane(new T.Vector3(-b.n[0],0,b.n[1]),b.c+.002))];
@@ -70,8 +70,12 @@ function belaege(O,K){const L=[];
   g.fillStyle=t.putz?'#f3f2ee':t.sok?'#bfc2be':FARBE.platten;g.fillRect(0,0,c.width,c.height);const b=t.img&&bildVon(t.img.u);
   if(b){const k=mx(c.width/b.naturalWidth,c.height/b.naturalHeight);g.drawImage(b,(c.width-b.naturalWidth*k)/2,(c.height-b.naturalHeight*k)/2,b.naturalWidth*k,b.naturalHeight*k)}
   else{g.strokeStyle=FARBE.fuge;g.lineWidth=mx(1,.004*s);g.beginPath();for(const z of t.Z||[]){g.moveTo(0,Y(z));g.lineTo(c.width,Y(z))}for(const [x,a,e] of t.V||[]){g.moveTo(X(x),Y(a));g.lineTo(X(x),Y(e))}g.stroke()}
-  for(const o of C.M.open){if(!K[i].W.has(o.wall))continue;const q=C.M.walls.find(x=>x.id===o.wall),I=C.infC.get(q.id)||C.info(q),lv=C.lvOf(q.lv),U=[-1,1].map(e=>dot(sub(C.pt(I,o.t+e*o.w/2,I.d[0]),t.a),t.r)).sort((a,b)=>a-b),z=lv.z-O.z0+(o.sill||0);g.clearRect(X(U[0]),Y(z+o.h),(U[1]-U[0])*s,o.h*s)}
+  const NI=C.nische?C.nische.anKante(O.lv,K[i]):[];// mod:nische Rücksprung nur auf der Seite des Raums
+  for(const o of C.M.open.filter(o=>o.art!=='nische').concat(NI.map(n=>n.R))){if(!K[i].W.has(o.wall))continue;const q=C.M.walls.find(x=>x.id===o.wall),I=C.infC.get(q.id)||C.info(q),lv=C.lvOf(q.lv),U=[-1,1].map(e=>dot(sub(C.pt(I,o.t+e*o.w/2,I.d[0]),t.a),t.r)).sort((a,b)=>a-b),z=lv.z-O.z0+(o.sill||0);g.clearRect(X(U[0]),Y(z+o.h),(U[1]-U[0])*s,o.h*s)}
   const P=(x,z)=>[...sub(add(t.a,mul(t.r,x)),mul(t.d,.004+(t.putz?-.002:t.sok?.01:t.f?.002:0))),O.z0+z];L.push(tafel([P(t.x0,t.z0),P(t.x1,t.z0),P(t.x1,t.z1),P(t.x0,t.z1)],stoff(c),i));if(t.putz)L[L.length-1].userData.putz=1}
+ // Nischen: Rückwand und Leibungen
+ if(C.nische)K.forEach((k,i)=>{for(const {R,I} of C.nische.anKante(O.lv,k)){const f=C.nische.vorn(I,R.seite),q=C.nische.rein(I,R.seite),a=R.t-R.w/2+.003,b=R.t+R.w/2-.003,h=q*(R.tief-.003),z0=O.z0+R.sill+.003,z1=z0+R.h-.006,P=(s,d,z)=>[...C.pt(I,s,f+d),z],m=()=>new T.MeshStandardMaterial({color:R.kast?0xeeeeec:0xc9ccc9,roughness:.45,side:T.DoubleSide});
+  for(const E of [[P(a,h,z0),P(b,h,z0),P(b,h,z1),P(a,h,z1)],[P(a,0,z0),P(a,h,z0),P(a,h,z1),P(a,0,z1)],[P(b,0,z0),P(b,h,z0),P(b,h,z1),P(b,0,z1)],[P(a,0,z0),P(b,0,z0),P(b,h,z0),P(a,h,z0)],[P(a,0,z1),P(b,0,z1),P(b,h,z1),P(a,h,z1)]])L.push(tafel(E,m(),i))}});
  // Boden: Einteilung aus dem Auswahlschein, sonst bleibt der Boden wie im 3D
  const F=O.r&&C.auswahl&&C.auswahl.boden(O.r);if(F){const Q=O.r.poly,x0=mn(...Q.map(p=>p[0])),x1=mx(...Q.map(p=>p[0])),y0=mn(...Q.map(p=>p[1])),y1=mx(...Q.map(p=>p[1])),[c,g,s]=leinwand(x1-x0,y1-y0),q=p=>[(p[0]-x0)*s,c.height-(p[1]-y0)*s],art=C.auswahl.artVon(C.bwd(O.r)[0]),holz=art==='parkett'||art==='laminat';
   g.beginPath();Q.forEach((p,i)=>g[i?'lineTo':'moveTo'](...q(p)));g.closePath();g.fillStyle=holz?'#d9bd93':FARBE.platten;g.fill();g.clip();g.strokeStyle=holz?'#a98b60':FARBE.fuge;g.lineWidth=mx(1,.003*s);g.beginPath();for(const [a,b] of F.S){g.moveTo(...q(a));g.lineTo(...q(b))}g.stroke();const z=O.z0+.014;L.push(tafel([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],stoff(c),-1))}

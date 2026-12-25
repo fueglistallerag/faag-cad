@@ -180,9 +180,10 @@ H.abwGeo.push((g,W,a,gap)=>{const r=W.r;const xo=xOff(W);
  const zl={};
  for(const [k,A] of Object.entries(lab)){const [i,t]=k.split('|');zl[i]=(zl[i]||0)+1;g.txt.push({p:[xo[i],-1.05-(zl[i]-1)*.18],t:'Platten '+t+' · '+f2(A)+' m²'})}});
 const fmtTxt=f=>kurzF(f)+(f.fb>f.fh?' quer':f.fb<f.fh?' hoch':'')+(f.fuo?'':', Fuge '+Math.round(f.fu*1000)+' mm');
-function plArea(r){const a={room:r.id},W=C.abwWalls&&C.abwWalls(a);if(!W||!r.pl)return 0;return r.pl.reduce((s,q)=>{const w=W.ws[q.w];return w?s+cellArea(cells(q,w,W.H,ueber(r,q))):s},0)}
+const niP=r=>C.nische?C.nische.plattenPlus(r):[];// mod:nische Leibungen dazu, versenkter Schrank weg
+function plArea(r){const a={room:r.id},W=C.abwWalls&&C.abwWalls(a);if(!W||!r.pl)return 0;const N=niP(r);return r.pl.reduce((s,q,i)=>{const w=W.ws[q.w];return w?s+cellArea(cells(q,w,W.H,ueber(r,q)))+(N[i]||0):s},0)}
 // Plattenflächen je Produkt/Format: [{f,A}] für Mengen, IFC und Devis (mod/belag.js)
-function plTeile(r){const W=C.abwWalls&&C.abwWalls({room:r.id}),G=new Map();if(!W||!r.pl)return[];for(const q of r.pl){const w=W.ws[q.w];if(!w)continue;const f=pform(r,q),k=(f.p||'')+'|'+kurzF(f)+'|'+(q.f?1:0),g=G.get(k)||{f,A:0,extra:!!q.f};g.A+=cellArea(cells(q,w,W.H,ueber(r,q)));G.set(k,g)}return[...G.values()]}
+function plTeile(r){const W=C.abwWalls&&C.abwWalls({room:r.id}),G=new Map();if(!W||!r.pl)return[];const N=niP(r);for(const q of r.pl){const w=W.ws[q.w];if(!w)continue;const f=pform(r,q),k=(f.p||'')+'|'+kurzF(f)+'|'+(q.f?1:0),g=G.get(k)||{f,A:0,extra:!!q.f};g.A+=cellArea(cells(q,w,W.H,ueber(r,q)))+(N[r.pl.indexOf(q)]||0);G.set(k,g)}return[...G.values()]}
 C.plattenForm=pform;
 function abwProps(){const x=curAbw();if(!x)return'';const r=x.r,f=plf(r),W=x.W,L=r.pl||[];const fm=Math.round(f.fb*100)+'×'+Math.round(f.fh*100);
  return`<p class="sub" style="margin-top:10px"><b>Plattenflächen (Wandbelag)</b></p>`+
@@ -224,7 +225,7 @@ function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,tex
   if(kd[1])put(kd[1],'Decke '+o.d,ort,A,'m²',[r.id],lv.id)}
  for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
   put(core?(core[0]==='beton'?'211.5':'211.6'):'271.1','Wand '+T.kurz+' – '+T.name,lv.id,A,'m²',[w.id],lv.id)}
- for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;const nm=Math.round(o.w*100)+'/'+Math.round(o.h*100);
+ for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab||o.art==='nische')continue;/* mod:nische eigene Zeile */const nm=Math.round(o.w*100)+'/'+Math.round(o.h*100);
   if(o.kind==='fenster')put('221.0','Fenster '+nm+(o.mat?' '+o.mat:''),w.lv,1,'Stk',[o.id],w.lv);else if(o.li)put('261.0','Schachttüre Lift '+nm,w.lv,1,'Stk',[o.id],w.lv);/* mod:liftschacht */else if(isAW(w.type))put('221.6','Aussentür '+nm,w.lv,1,'Stk',[o.id],w.lv);else put('273.0','Innentür '+nm,w.lv,1,'Stk',[o.id],w.lv)}
  for(const f of H.mengenRows||[])f(put);// mod:schienen weitere Mengen (Vorhangschienen)
  rows.sort((a,b)=>a.bkp.localeCompare(b.bkp)||a.text.localeCompare(b.text,'de')||a.ort.localeCompare(b.ort,'de',{numeric:true}));return rows}

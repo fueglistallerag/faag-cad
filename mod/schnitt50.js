@@ -59,8 +59,8 @@ function fenster(D,{E,U,Dp,ivCut,M}){const cuts=D.cuts,pt=C.pt;
    const FL=[[a+.032,zb+.047],[a+.07,zb+.047],[a+.07,zb+.02],[a+.092,zb+.02],[a+.092,zb+.125],[a+.032,zb+.125]];// Flügel, nach innen versetzt (Überschlag)
    add(BR,'frame');add(mir(BR),'frame');add(FL,'frame');add(mir(FL),'frame');
    if(zt-zb>.3)add([[a+.047,zb+.125],[a+.077,zb+.125],[a+.077,zt-.125],[a+.047,zt-.125]],'glas');
-   // Überdämmung Blendrahmen oben 8 cm wie Grundriss und Fassade (mod:werk50, vorher 3 cm)
-   if(I.ly.some(l=>l[0]==='daemm')&&o.lage!=='innen'&&I.d[n]<a-.02)add([[I.d[n],zt-.08],[a,zt-.08],[a,zt],[I.d[n],zt]],'daemm');
+   // Überdämmung Blendrahmen oben wie Grundriss und Fassade: 2 cm Rahmen bleiben sichtbar (C.lapO)
+   {const lp=C.lapO(o);if(lp>.002&&I.ly.some(l=>l[0]==='daemm')&&I.d[n]<a-.02)add([[I.d[n],zt-lp],[a,zt-lp],[a,zt],[I.d[n],zt]],'daemm')}
    if((o.sill||0)>.05){// Fensterbank aussen: stösst am Rahmen an, 4 cm vor die Fassade, Tropfkante
     const e=I.d[n]-.04;add([[a,zb],[e,zb-.02],[e,zb-.055],[e+.008,zb-.055],[e+.008,zb-.032],[a,zb-.014]],'frame',{bank:1});
     if((o.sill||0)>.3){// Fensterbrett innen: vom Rahmen bis 2 cm vor die Wand, Brüstung 2.5 cm tiefer, Montagefuge unter dem Rahmen

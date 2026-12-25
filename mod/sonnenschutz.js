@@ -1,6 +1,6 @@
 // mod:sonnenschutz – Sonnenschutz am Fenster und im Freien (Christian 25.12.2026).
 // 1. Am Fenster (o.sk): Rafflamellen, Rollladen, Senkrechtmarkise mit Storenkasten; Schiebeladen und Faltladen ohne Kasten.
-//    Der Kasten liegt in der Aussendämmung (Nische ab UK fertig Sturz, vor der Rohdecke) und ist aussen nicht sichtbar. Reicht die
+//    Der Kasten liegt in der Aussendämmung (Nische ab UK fertig Sturz), vorne nur eine Blechblende, die Restdämmung dahinter. Reicht die
 //    Dämmung dafür nicht, sitzt er vor der Fassade und ist sichtbar. Kastenhöhe nach Hersteller aus der lichten Höhe (HS), übersteuerbar (o.skh, o.skm).
 // 2. Stellung nur für 3D und Visualisierung (M.sonnst): 0 = oben/offen, 1 = unten/geschlossen, für alle und je Fenster.
 //    Grundriss, Schnitt und Fassade zeigen den Sonnenschutz immer versorgt: Storen im Kasten, Läden neben dem Fenster.
@@ -9,7 +9,7 @@
 const C=window.CAD,H=C.HOOKS,T=C.THREE;
 H.ctx=H.ctx||[];H.fenster3=H.fenster3||[];
 const esc=s=>C.esc(String(s)),$=s=>document.querySelector(s),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),cm1=v=>Math.round(v*1000)/10,f1=v=>v.toFixed(1);
-const LAP=.08;// Dämmung überdeckt den Blendrahmen (Kern und mod/schnitt50.js)
+const FS=.02,FW=.003;// Führungsschiene U 20 × 20 (Schenker, Planungshilfe VR 90: Aluminium U-Profil 20 × 20 × 2), Wand gezeichnet 3 mm; für Rollladen und Senkrechtmarkise gleich angenommen
 
 /* ================= Arten ================= */
 // HS: [lichte Höhe bis, Sturzhöhe]. Raff: Schenker VR 90 mit Motor (Griesser Lamisol 90 bis 1 cm höher), mindestens 27 cm wie die Details des Büros.
@@ -24,21 +24,29 @@ const FARBEN=[['#a9adb0','Weissaluminium'],['#e9e9e5','Weiss'],['#6d6a64','Quarz
 const fen=o=>o&&o.kind==='fenster'&&!o.art&&!o.ea,hat=o=>fen(o)&&!!ART[o.sk],kastenArt=o=>hat(o)&&!!ART[o.sk].kasten;
 
 /* ================= Geometrie ================= */
-function lapVon(o,I){return o.lage!=='innen'&&I.ly.slice(I.core+1).some(l=>l[0]==='daemm')?LAP:0}
-const hoeheAuto=(o,lap=LAP)=>{const h=o.h-lap;return ART[o.sk].HS.find(q=>h<=q[0]+1e-6)[1]};
+function lapVon(o,I){return I.ly.slice(I.core+1).some(l=>l[0]==='daemm')?C.lapO(o):0}
+const hoeheAuto=(o,lap)=>{const h=o.h-lap;return ART[o.sk].HS.find(q=>h<=q[0]+1e-6)[1]};
 const vonHand=o=>+o.skh>0&&(o.skm||Math.abs(o.skh-.25)>1e-6);// .25 war die alte Vorgabe und gilt nur, wenn von Hand eingetippt
-function hoehe(o){if(!kastenArt(o))return 0;const w=C.M.walls.find(x=>x.id===o.wall),I=w&&(C.infC.get(w.id)||C.info(w));return vonHand(o)?+o.skh:hoeheAuto(o,I?lapVon(o,I):LAP)}
+function hoehe(o){if(!kastenArt(o))return 0;const w=C.M.walls.find(x=>x.id===o.wall),I=w&&(C.infC.get(w.id)||C.info(w));return vonHand(o)?+o.skh:hoeheAuto(o,I?lapVon(o,I):C.lapO(o))}
 function geo(o){const w=C.M.walls.find(x=>x.id===o.wall),lv=w&&C.lvOf(w.lv);if(!w||!lv)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,a=I.d[n];
  const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[I.core+1],lap=lapVon(o,I),lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
- return{o,w,lv,I,n,a,f0,lap,lo,hi,v0:lo+lap,v1:hi-lap,zb,zt,zf:zt-lap}}
-// Kasten: verdeckt in der Dämmung (aussen Putz + bis 3 cm Dämmung) oder sichtbar vor der Fassade
-function kasten(o,G){if(!kastenArt(o))return null;G=G||geo(o);if(!G)return null;const {I,n,a}=G,A=ART[o.sk],h=hoehe(o),p=I.ly[n-1][0]==='putz'?I.ly[n-1][1]:0,hin=Math.min(G.f0,I.d[I.core+1]),frei=hin-a-p-A.tief;
- if(o.skl!=='sicht'&&G.lap&&frei>.0195){const kF=a+p+Math.min(.03,frei);return{kF,kB:hin-kF-A.tief<.02?hin:kF+A.tief,z0:G.zf,z1:G.zf+h,h,sicht:false}}
+ return{o,w,lv,I,n,a,f0,lap,da:o.lage!=='innen'&&I.ly.slice(I.core+1).some(l=>l[0]==='daemm'),lo,hi,v0:lo+lap,v1:hi-lap,zb,zt,zf:zt-lap}}
+// Kasten: in der Dämmung mit fassadenbündiger Blechblende, die ganze Restdämmung liegt dahinter auf Fensterrahmen und Beton
+// (Christian 25.12.2026, 13:23); reicht die Tiefe nicht, sichtbar vor der Fassade. rest = Dämmung hinter dem Kasten.
+const BL=.002,RESTB=.06;// Blende 2 mm (Annahme); Bürodetails: 6 cm (597, Details 9/47/53), 6.5 cm (617, Details 2-02/6-03)
+function kasten(o,G){if(!kastenArt(o))return null;G=G||geo(o);if(!G)return null;const {I,a}=G,A=ART[o.sk],h=hoehe(o),hin=Math.min(G.f0,I.d[I.core+1]),rest=hin-a-BL-A.tief;
+ if(o.skl!=='sicht'&&G.da&&rest>-1e-6){const kF=a+BL;return{kF,kB:kF+A.tief,z0:G.zf,z1:G.zf+h,h,rest:Math.max(0,rest),sicht:false}}
  return{kF:a-A.tief-.01,kB:a,z0:G.zf,z1:G.zf+h,h,sicht:true}}
+// Bürovorgabe A (Christian 25.12.2026, 13:44). A: Fensterrahmen bis zur Decke hinter dem Kasten, B: Kasten vor dem Beton mit dickerer Dämmung. Projekt M.sonnk, je Fenster o.skv
+const ausf=o=>o.skv||C.M.sonnk||'A';
+const ukDecke=lv=>lv.z+lv.h-(C.faOf?C.faOf(lv):C.FA)-(+lv.db||.28);
+// Beton hinter dem Kasten: Höhe über UK Decke; sitzt das Fenster tiefer als 35 cm unter der Decke, bleibt der Sturz (mod/bauteile.js)
+function beton(o,G,K){if(!K||K.sicht)return null;const uk=ukDecke(G.lv),st=uk-G.zt>.35+1e-6,z=st?G.zt:uk,h=K.z1-z;return h>.005?{h,st}:null}
+function tiefer(o){let n=0,d=0;const h0=o.h;while(n++<4){const G=geo(o),K=kasten(o,G),B=beton(o,G,K);if(!B||B.st)break;d+=B.h;o.h=Math.round((o.h-B.h)*1e4)/1e4}const r=o.h;return{h0,h:r,d}}
 
 /* ---------- Läden ---------- */
 // Schiebeladen: 1 Flügel bis 1.30 m Lichtmass, sonst 2; versorgt daneben, wo Platz ist (nächste Öffnung, Wandende)
-function platz(G){const {o,w,I}=G;let l=0,r=I.L;for(const x of C.opsOf(w)){if(x.id===o.id||x.art==='nische')continue;if(x.t<o.t)l=Math.max(l,x.t+x.w/2-LAP);else r=Math.min(r,x.t-x.w/2+LAP)}return[G.v0-l,r-G.v1]}
+function platz(G){const {o,w,I}=G;let l=0,r=I.L;for(const x of C.opsOf(w)){if(x.id===o.id||x.art==='nische')continue;if(x.t<o.t)l=Math.max(l,x.t+x.w/2-C.lapO(x));else r=Math.min(r,x.t-x.w/2+C.lapO(x))}return[G.v0-l,r-G.v1]}
 function schieb(G){const W=G.v1-G.v0,[pl,pr]=platz(G),ue=.03,zwei=W>1.3,b=(zwei?W/2:W)+ue;let S;
  if(zwei)S=pl>=b-ue&&pr>=b-ue?['l','r']:pl>=2*b?['l','l']:pr>=2*b?['r','r']:['l','r'];else S=[G.o.sks==='r'&&pr>=b-ue?'r':pl>=b-ue?'l':pr>=b-ue?'r':'l'];
  const F=S.map((s,i)=>{const zu=zwei?(i?G.v1-W/2:G.v0-ue):G.v0-ue/2,reihe=S.length>1&&S[0]===S[1]?i:0;return{s,b,zu,auf:s==='l'?G.v0-ue-b-(S[0]===S[1]&&zwei&&s==='l'?(1-i)*b:0):G.v1+ue+(S[0]===S[1]&&zwei?i*b:0),reihe}});
@@ -57,7 +65,8 @@ function ladenblatt(P,z0,z1,fein,w=.05){// P(s,t): Lage im Blatt, s = 0…1 der 
 function koerper(o,pos,wi,fein){const G=geo(o);if(!G)return[];const out=[],K=kasten(o,G);
  if(K){const m=(K.kF+K.kB)/2,z1=K.z0,zh=z1-G.zb-.01;if(zh<.2)return[];
   if(K.sicht){const b=.04;out.push(R(G.v0-b,G.v1+b,K.kF,K.kB,K.z0,K.z1,'g',{gh:1}))}
-  for(const [a,b] of [[G.v0,G.v0+.02],[G.v1-.02,G.v1]])out.push(R(a,b,m-.012,m+.012,G.zb,z1,'m',{fs:1}));
+  else out.push(R(G.v0,G.v1,G.a-(fein?.002:0),K.kF,K.z0,K.z1,'g',{bl:1}));// Blende
+  for(const [a,b] of [[G.v0,G.v0+FS],[G.v1-FS,G.v1]])out.push(R(a,b,m-FS/2,m+FS/2,G.zb,z1,'m',{fs:1,li:a===G.v0}));
   if(!fein||pos<=.005)return out;const zu=z1-zh*pos,t0=G.v0+.022,t1=G.v1-.022;
   if(o.sk==='raff'){const w=(-4-68*wi)*Math.PI/180;out.push(R(t0,t1,m-.03,m+.03,zu,zu+.018,'b'));for(let z=zu+.055;z<z1+.02;z+=.08)out.push(Object.assign(kipp(t0,t1,m,Math.min(z,z1),.088,.003,-w,'b')))}
   else if(o.sk==='roll'){out.push(R(t0,t1,m-.007,m+.007,zu,zu+.05,'b'));for(let z=zu+.053;z<z1;z+=.041)out.push(R(t0,t1,m-.005,m+.005,z,Math.min(z1,z+.038),'b'))}
@@ -103,10 +112,13 @@ H.fenster3.unshift((o,{I,lo,hi,z0,B,prism,isO})=>{if(!fen(o)||C.noIso)return fal
 H.planDraw.push(lv=>{if(!['plan','beide'].includes(C.viewMode))return'';let s='';const lw=C.lw;
  for(const o of amFenster()){const w=wand(o);if(!w||w.lv!==lv)continue;const I=C.infC.get(w.id)||C.info(w),on=C.sel===o.id,col=on?'#0a84ff':w.ab||o.ab?'#c9a000':(C.M.pv==='umbau'&&(o.ph||w.ph||'n')==='n')?'#e10600':'#222',Q=P=>C.PL(P.map(q=>C.pt(I,q[0],q[1])));let e='';
   for(const K of koerper(o,0,0,false)){if(K.blatt)e+=`<polygon points="${Q(K.p)}" fill="#fff" stroke="${col}" stroke-width="${lw(.18)}"/>`;
-   else if(K.fs&&C.scale<=50)e+=`<polygon points="${Q(K.p)}" fill="#fff" stroke="${col}" stroke-width="${lw(.13)}"/>`;
+   else if(K.fs&&C.scale<=50)e+=`<polygon data-ss-fs="1" points="${Q(uProfil(K))}" fill="#fff" stroke="${col}" stroke-width="${lw(.13)}"/>`;
    else if(K.gh||K.schiene)e+=`<polygon points="${Q(K.p)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"/>`}
   if(e)s+=`<g data-ss="${o.id}" data-ssart="${o.sk}" pointer-events="none">${e}</g>`}
  return s});
+// Führungsschiene im Grundriss: U, offen zur Fenstermitte; fs = 0 linke, 1 rechte Schiene
+function uProfil(K){const [[t0,d0],[t1],[,d1]]=K.p,a=K.li?t0:t1,b=K.li?t1:t0,s=Math.sign(b-a),e=Math.sign(d1-d0);return[[a,d0],[b,d0],[b,d0+e*FW],[a+s*FW,d0+e*FW],[a+s*FW,d1-e*FW],[b,d1-e*FW],[b,d1],[a,d1]]}
+const schienen=o=>koerper(o,0,0,false).filter(K=>K.fs).map(uProfil);
 // Umriss des Kastens für mod/fenstertueren.js und mod/detail50.js (gestrichelt, liegt über der Schnittebene)
 const nische=(o,I)=>{const K=kasten(o);return K&&!K.sicht?K:null};
 
@@ -138,17 +150,21 @@ let PAK=[];// Storenpaket im Kasten, gezeichnet in elevDraw
 H.elevPost.push(D=>{PAK=[];const E=D.E;if(!E||!E.cut)return;const cuts=D.cuts,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1];
  for(const o of amFenster()){const G=geo(o),K=G&&kasten(o,G);if(!K||G.w.ab||o.ab)continue;const I=G.I,q0=Dp(C.pt(I,0,K.kF)),q1=Dp(C.pt(I,1,K.kF));if(Math.abs(q1-q0)<1e-6)continue;
   const ud=d=>{const s0=Dp(C.pt(I,0,d)),s1=Dp(C.pt(I,1,d)),s=-s0/(s1-s0);return[s,U(C.pt(I,s,d))]},A=ud(K.kF),B=ud(K.kB);if(A[0]<G.v0||A[0]>G.v1||B[0]<G.v0||B[0]>G.v1)continue;
-  const u0=Math.min(A[1],B[1]),u1=Math.max(A[1],B[1]);PAK.push({u0,u1,um:(A[1]+B[1])/2,z0:K.z0,z1:K.z1,sk:o.sk,h:G.zf-G.zb,st:(u1-u0)/(K.kB-K.kF)});if(K.sicht)continue;
-  const iso=c=>(c.mat==='daemm'||c.mat==='holz'||c.mat==='luft')&&!c.ss&&(!c.poly||c.poly.length===4&&c.poly.every(v=>(Math.abs(v[0]-c.u0)<1e-4||Math.abs(v[0]-c.u1)<1e-4)&&(Math.abs(v[1]-c.z0)<1e-4||Math.abs(v[1]-c.z1)<1e-4)));
+  const u0=Math.min(A[1],B[1]),u1=Math.max(A[1],B[1]);PAK.push({u0,u1,um:(A[1]+B[1])/2,z0:K.z0,z1:K.z1,sk:o.sk,h:G.zf-G.zb,zb:G.zb,rest:K.sicht?null:K.rest,ub:ud(K.kB+(K.rest||0))[1],st:(u1-u0)/(K.kB-K.kF)});if(K.sicht)continue;
+  const uA=ud(G.a)[1],a0=Math.min(u0,uA),a1=Math.max(u1,uA),iso=c=>(c.mat==='daemm'||c.mat==='putz'||c.mat==='holz'||c.mat==='luft')&&!c.ss&&(!c.poly||c.poly.length===4&&c.poly.every(v=>(Math.abs(v[0]-c.u0)<1e-4||Math.abs(v[0]-c.u1)<1e-4)&&(Math.abs(v[1]-c.z0)<1e-4||Math.abs(v[1]-c.z1)<1e-4)));
   // Überdämmung unten und Dämmung darüber sind ein Stück
   for(const c of cuts.slice()){if(!iso(c)||c.mat!=='daemm'||Math.abs(c.z1-G.zt)>1e-4||Math.abs(c.z0-G.zf)>1e-3)continue;const d=cuts.find(x=>x!==c&&iso(x)&&x.mat==='daemm'&&Math.abs(x.z0-G.zt)<1e-3&&Math.abs(x.u0-c.u0)<.004&&Math.abs(x.u1-c.u1)<.004);if(d){if(d.poly)delete d.poly;d.z0=c.z0;cuts.splice(cuts.indexOf(c),1)}}
-  for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!iso(c)||c.u1<=u0+1e-4||c.u0>=u1-1e-4||c.z1<=K.z0+1e-4||c.z0>=K.z1-1e-4)continue;cuts.splice(i,1,...ohne(c,u0,u1,K.z0,K.z1))}
+  for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!iso(c)||c.u1<=a0+1e-4||c.u0>=a1-1e-4||c.z1<=K.z0+1e-4||c.z0>=K.z1-1e-4)continue;cuts.splice(i,1,...ohne(c,a0,a1,K.z0,K.z1))}
   cuts.push({u0,u1,z0:K.z0,z1:K.z1,mat:'luft',ss:1,nische:1})}});
 H.elevDraw.unshift(D=>{if(!D.E||!D.E.cut||C.scale>50||!PAK.length)return'';let s='';const P=(u,z)=>C.W2S([u,z]).map(f1).join(','),lw=C.lw,rc=(a,b,c,d,w=.13,f='#fff')=>`<polygon points="${P(a,c)} ${P(b,c)} ${P(b,d)} ${P(a,d)}" fill="${f}" stroke="#222" stroke-width="${lw(w)}"/>`,ln=(a,b,z)=>`<path d="M${P(a,z)}L${P(b,z)}" stroke="#222" stroke-width="${lw(.1)}"/>`;
  for(const k of PAK){const m=k.um,g=k.st;s+=`<g data-ss="paket" pointer-events="none">`;
-  if(k.sk==='raff'){const a=m-.044*g,b=m+.044*g,zo=k.z1-.01-.058;s+=rc(m-.029*g,m+.029*g,zo,k.z1-.01);const zu=k.z0+.015,st=Math.max(.008,.9/C.pmm?C.pm(.5):.012);s+=rc(a,b,zu,zu+.015);for(let z=zu+.015+st;z<zo-.004;z+=st)s+=ln(a,b,z)}
-  else if(k.sk==='roll'){const r=Math.min((k.u1-k.u0)/2,(k.z1-k.z0)/2,.045+.012*k.h)-.006,c=C.W2S([m,k.z1-r-.012]),px=r*C.pv.s;s+=`<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(px)}" fill="#fff" stroke="#222" stroke-width="${lw(.13)}"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(px*.7)}" fill="none" stroke="#222" stroke-width="${lw(.1)}"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(px*.4)}" fill="none" stroke="#222" stroke-width="${lw(.1)}"/>`+rc(m-.008*g,m+.008*g,k.z0+.01,k.z0+.06)}
-  else{const r=.045,c=C.W2S([m,k.z1-r-.02]);s+=`<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r*C.pv.s)}" fill="#fff" stroke="#222" stroke-width="${lw(.13)}"/>`+rc(m-.015*g,m+.015*g,k.z0+.01,k.z0+.04)}
+  // Führungsschiene hinter der Schnittebene, in der Achse des Kastens bis zur Fensterbank; Achse gestrichelt bis zur Welle (802 Detail 9, 597 Detail 47)
+  {const r=C.W2S([m-FS/2*g,k.z0]),q=C.W2S([m+FS/2*g,k.zb]),x=C.W2S([m,k.z0]);s+=`<g data-ss="schiene"><rect x="${f1(Math.min(r[0],q[0]))}" y="${f1(r[1])}" width="${f1(Math.abs(q[0]-r[0]))}" height="${f1(q[1]-r[1])}" fill="#fff" stroke="#222" stroke-width="${lw(.13)}"/><path d="M${f1(x[0])} ${f1(r[1])}V${f1(q[1])}" stroke="#222" stroke-width="${lw(.1)}" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"/></g>`}
+  const kr=(z,r)=>{const c=C.W2S([m,z]),p=r*C.pv.s*1.35;return`<path data-ss="kreuz" d="M${f1(c[0]-p)} ${f1(c[1])}H${f1(c[0]+p)}M${f1(c[0])} ${f1(c[1]-p)}V${f1(c[1]+p)}" stroke="#222" stroke-width="${lw(.1)}"/>`},kreis=(z,r)=>{const c=C.W2S([m,z]);return`<circle data-ss="welle" cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r*C.pv.s)}" fill="#fff" stroke="#222" stroke-width="${lw(.13)}"/>`+kr(z,r)};
+  if(k.sk==='raff'){const a=m-.044*g,b=m+.044*g,zo=k.z1-.015-.058;s+=kreis(k.z1-.015-.029,.029);const zu=k.z0+.015,st=Math.max(.008,.9/C.pmm?C.pm(.5):.012);s+=rc(a,b,zu,zu+.015);for(let z=zu+.015+st;z<zo-.004;z+=st)s+=ln(a,b,z)}
+  else if(k.sk==='roll'){const r=Math.min((k.u1-k.u0)/2,(k.z1-k.z0)/2,.045+.012*k.h)-.006,z=k.z1-r-.012,c=C.W2S([m,z]),ri=f=>`<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r*f*C.pv.s)}" fill="#fff" stroke="#222" stroke-width="${lw(.1)}"/>`;s+=ri(1)+ri(.75)+kreis(z,r*.45)+rc(m-.008*g,m+.008*g,k.z0+.01,k.z0+.06)}
+  else s+=kreis(k.z1-.065,.045)+rc(m-.015*g,m+.015*g,k.z0+.01,k.z0+.04);
+  if(k.rest>.004&&C.scale<=20){const c=C.W2S([(k.ub+(k.st>0&&k.ub<k.um?k.u0:k.u1))/2,(k.z0+k.z1)/2]);s+=`<text data-ss="rest" x="${f1(c[0])}" y="${f1(c[1])}" font-size="${f1(C.T(1.8))}" fill="#007a1f" text-anchor="middle" transform="rotate(-90 ${f1(c[0])} ${f1(c[1])})" stroke="#fff" stroke-width="${lw(.6)}" paint-order="stroke">${cm1(k.rest)}</text>`}
   s+='</g>'}
  return s});
 
@@ -206,9 +222,16 @@ H.commands.unshift(s=>{s=String(s).trim().toLowerCase();for(const k in NAM)if(ne
 /* ---------- Eigenschaften ---------- */
 const reg=(id,v,x='')=>`<input type="range" min="0" max="100" step="5" value="${Math.round(v*100)}" ${id}${x}>`;
 H.propsAdd.push((el,id)=>{const F=id&&C.kindOf(id)==='open'&&hat(el),Z=el&&FREI[el.s]!=null;if(!F&&!Z)return'';let h='';
- if(F){const G=geo(el),K=kasten(el,G);if(K)h+=`<div class="row"><label>Kasten sitzt</label><select data-ssk="skl"><option value="">in der Dämmung</option><option value="sicht"${el.skl==='sicht'?' selected':''}>sichtbar vor der Fassade</option></select></div><p class="sub">Kasten ${cm1(K.h)} × ${cm1(ART[el.sk].tief)} cm${vonHand(el)?' (von Hand)':', Höhe automatisch aus der Fensterhöhe'}. ${K.sicht?el.skl==='sicht'?'Aussen sichtbar.':'Die Dämmung ist zu dünn, darum sitzt er sichtbar vor der Fassade.':'Aussen nicht sichtbar.'}</p>`;else h+=`<p class="sub">${el.sk==='schieb'?'Offen steht der Laden neben dem Fenster, so auch in Plan und Fassade.':'Offen sind die Flügel seitlich gefaltet, so auch in Plan und Fassade.'}</p>`}
+ if(F){const G=geo(el),K=kasten(el,G);if(K)h+=`<div class="row"><label>Kasten sitzt</label><select data-ssk="skl"><option value="">in der Dämmung</option><option value="sicht"${el.skl==='sicht'?' selected':''}>sichtbar vor der Fassade</option></select></div><p class="sub">Kasten ${cm1(K.h)} × ${cm1(ART[el.sk].tief)} cm${vonHand(el)?' (von Hand)':', Höhe automatisch aus der Fensterhöhe'}. ${K.sicht?el.skl==='sicht'?'Aussen sichtbar.':'Die Dämmung ist zu dünn, darum sitzt er sichtbar vor der Fassade.':'Vorne Blechblende, dahinter '+cm1(K.rest)+' cm Dämmung.'}</p>`+(K.sicht?'':`<div class="row"><label>Ausführung</label><select data-ssk="skv">${[['','wie Projekt ('+(C.M.sonnk||'A')+')'],['A','A: Rahmen hinter dem Kasten'],['B','B: Kasten vor dem Beton']].map(([v,n])=>`<option value="${v}"${(el.skv||'')===v?' selected':''}>${n}</option>`).join('')}</select></div><div class="row"><label>Im Projekt</label><select data-ssproj>${[['','A: Rahmen hinter dem Kasten (Bürovorgabe)'],['B','B: Kasten vor dem Beton']].map(([v,n])=>`<option value="${v}"${(C.M.sonnk==='B'?'B':'')===v?' selected':''}>${n}</option>`).join('')}</select></div>`);else h+=`<p class="sub">${el.sk==='schieb'?'Offen steht der Laden neben dem Fenster, so auch in Plan und Fassade.':'Offen sind die Flügel seitlich gefaltet, so auch in Plan und Fassade.'}</p>`}
  return `<div data-ss="props">${h}<div class="row"><label>Im 3D</label>${reg('data-ssp="'+esc(id)+'"',stellung(el),' style="flex:1;min-width:60px"')}<output style="width:86px;font-size:11.5px">${text(el,stellung(el))}</output></div></div>`});
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.ssk;if(!k||!t.closest('#props'))return;const o=C.sel&&C.findAny(C.sel);if(!fen(o))return;for(const x of auswahl(o))if(kastenArt(x)){if(t.value)x[k]=t.value;else delete x[k]}C.commit();C.renderProps()});
+
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ssproj===undefined||!t.closest('#props'))return;if(t.value)C.M.sonnk=t.value;else delete C.M.sonnk;C.commit();C.renderProps()});
+
+// Sichtbarer Blendrahmen: für jedes Fenster mit Aussendämmung davor, mit und ohne Sonnenschutz
+H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!fen(el))return'';const G=geo(el);if(!G||el.lage==='innen'||!G.I.ly.slice(G.I.core+1).some(l=>l[0]==='daemm'))return'';const T=el.ft&&C.ftypen?C.ftypen.typ(el.ft):null,rb=T?+T.rb:C.RAHMEN;
+ return`<div class="row" data-ss="frei"><label>Rahmen sichtbar cm</label><input type="text" data-ssfrei value="${cm1(rb-G.lap)}" title="So viel Blendrahmen bleibt aussen neben und über der Dämmung frei"></div><p class="sub">Fertiges Licht ${C.fm(G.v1-G.v0)} × ${C.fm(G.zf-G.zb)} m.</p>`});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ssfrei===undefined||!t.closest('#props'))return;const o=C.sel&&C.findAny(C.sel);if(!fen(o))return;const v=parseFloat(String(t.value).replace(',','.'));for(const x of auswahl(o)){if(isFinite(v))x.frei=cl(v/100,0,.07);else delete x.frei}C.commit();C.renderProps()});
 
 /* ---------- Leiste im 3D ---------- */
 let AN=false;
@@ -236,9 +259,17 @@ H.refresh.push(()=>{if(AN)ui()});
 document.addEventListener('click',()=>{if(AN)setTimeout(ui,0)});// Fenster «Visualisierung» auf oder zu: daneben statt darunter
 
 /* ================= Prüfung ================= */
+// Beton hinter dem Kasten: gleiche Fälle in einer Meldung. Als Ausführung B gewählt, stört der Beton nur bei zu wenig Dämmung dahinter
+function kaelte(){const L=new Map();for(const x of amFenster()){if(x.ab)continue;const G=geo(x),K=G&&kasten(x,G),B=K&&beton(x,G,K);if(!B||ausf(x)!=='A'&&K.rest>=RESTB-1e-6)continue;
+  const k=[cm1(B.h),B.st,cm1(K.rest),x.lage==='daemm',cm1(G.f0-G.a),ART[x.sk].tief].join('|');if(!L.has(k))L.set(k,[]);L.get(k).push({x,G,K,B})}
+ return[...L.values()]}
+const kaelteText=V=>{const {x,G,K,B}=V[0],q=Object.assign({},x),t=B.st?{d:0}:tiefer(q),dn=Math.ceil((ART[x.sk].tief+BL+RESTB)*100-1e-6),f=x.lage==='daemm'?0:dn/100-(G.f0-G.a);
+ return `${V.length>1?V.length+' Fenster':C.on(x)}: Hinter dem Storenkasten liegen ${cm1(B.h)} cm ${B.st?'Sturz':'Beton'} mit ${K.rest>.004?'nur '+cm1(K.rest)+' cm':'keiner'} Dämmung (Bürodetails 6 bis 6.5 cm).${t.d>0?` A: Fenster ${cm1(t.d)} cm tiefer, Licht ${V.length>1?'z. B. ':''}${C.fm(q.h-G.lap)} statt ${C.fm(x.h-G.lap)} m hoch, Rahmen bis zur Decke.`:''}${f>.001?` B: Aussendämmung mind. ${dn} cm, Fassade ${cm1(f)} cm weiter aussen (Grenzabstand prüfen).`:''}`};
 H.checks.push(()=>{const o=[];for(const x of amFenster()){if(x.ab)continue;const G=geo(x);if(!G)continue;const A=ART[x.sk],b=G.v1-G.v0,h=G.zf-G.zb;
   if(A.wm&&(b>A.wm+1e-6||h>A.hm+1e-6||b*h>A.am+1e-6))o.push(['w',`${C.on(x)}: ${C.fm(b)} × ${C.fm(h)} m ist zu gross für einen Storen (${A.n} üblich bis ${C.fm(A.wm)} m breit, ${C.fm(A.hm)} m hoch, ${A.am} m²). Teilen oder beim Hersteller abklären.`,x.id,'Herstellerangaben Schenker, Griesser']);
   if(x.sk==='schieb'&&!schieb(G).passt)o.push(['w',`${C.on(x)}: Der Schiebeladen hat offen neben dem Fenster keinen Platz.`,x.id])}
  for(const e of frei()){const [w,d]=C.SYMB.symSize(e);if(/^lamellendach/.test(e.s)&&(w>5+1e-6||d>7.05+1e-6||w*d>35+1e-6))o.push(['w',`Lamellendach ${C.fm(w)} × ${C.fm(d)} m: üblich bis 5.00 × 7.05 m und 35 m² je Feld, teilen.`,e.id,'Herstellerangabe storen.ch LD 6']);if(e.s==='markise'&&(w>6+1e-6||d>4+1e-6))o.push(['w',`Markise ${C.fm(w)} × ${C.fm(d)} m: üblich bis 6.00 m breit und 4.00 m Ausfall.`,e.id,'Herstellerangabe storen.ch KGM 6'])}
+ for(const V of kaelte())o.push(['w',kaelteText(V),V[0].x.id,'Bürodetails 597, 617']);
  return o});
-C.sonne={ART,hat,kastenArt,hoehe,kasten,nische,geo,koerper,stellung,setzen,spiel,geben,haus,neu3,ui};
+C.sonne={ART,ausf,beton,schienen,hat,kastenArt,hoehe,kasten,nische,geo,koerper,stellung,setzen,spiel,geben,haus,neu3,ui};
+if(C.hgFix)C.hgFix.push([/Hinter dem Storenkasten .* A: Fenster/,'A: Fenster tiefer setzen',c=>{const V=kaelte().find(V=>V[0].x.id===c[2]);if(!V)return null;let n=0,d=0;for(const {x} of V){const t=tiefer(x);if(t.d>0){x.tpl='frei';n++;d=t.d}}return n?`${n>1?n+' Fenster: ':''}Sturz ${cm1(d)} cm tiefer, der Rahmen reicht hinter dem Kasten bis zur Decke.`:null}]);
