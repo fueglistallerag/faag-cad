@@ -454,7 +454,10 @@ function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLo
 function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=C.M;
  const merge=ivs=>{ivs.sort((a,b)=>a[0]-b[0]);const o=[];for(const v of ivs){const l=o[o.length-1];if(l&&v[0]<=l[1]+.002)l[1]=Math.max(l[1],v[1]);else o.push([...v])}return o};
  const crosses=q=>{const ds=q.map(Dp);return Math.min(...ds)<0&&Math.max(...ds)>0};
- for(const t of A.terr){const GP=C.gelP?C.gelP(t):null;if(GP&&GP.deck.length){elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut});continue}
+ for(const t of A.terr){const vor=new Set([...items,...cuts]);elevTerr(t);/* mod:bearbeiten in Fassade und Schnitt anwählbar: Terrasse, Brüstung für sich */const bid=((M.terrasse||[]).find(e=>e.lv===t.hi.id)||{}).id;if(!bid)continue;
+  for(const i of items)if(!vor.has(i)){i.bid=bid;if((i.pts?Math.max(...i.pts.map(q=>q[1])):i.z1)>t.zp-.002)i.teil='bru'}
+  for(const c of cuts)if(!vor.has(c)&&!c.wid&&c.z0>t.zu-.001){c.bid=bid;if(c.z1>t.zp-.002)c.teil='bru'}}
+ function elevTerr(t){const GP=C.gelP?C.gelP(t):null;if(GP&&GP.deck.length){elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut});return}
   const dq=t.deckR.map(rectPts),pq=t.parR.map(rectPts);
   if(E.cut){const dv=merge(dq.filter(crosses).map(ivCut).filter(Boolean));
    for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;/* mod:gefaelle6 Oberfläche im Gefälle */for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
@@ -471,12 +474,12 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
    if(false){/* mod:gelaender */const n=Math.max(1,Math.ceil((u1-u0)/1.4));items.push({t:'p',d:d-.01,pts:[[u0,t.zg-.04],[u1,t.zg-.04],[u1,t.zg],[u0,t.zg]],u0,u1,fill:'#fff'});items.push({t:'p',d:d-.01,pts:[[u0,t.zp+.12],[u1,t.zp+.12],[u1,t.zp+.14],[u0,t.zp+.14]],u0,u1,fill:'#fff'});
     for(let k=0;k<=n;k++){const u=u0+.03+(u1-u0-.06)*k/n;items.push({t:'p',d:d-.011,pts:[[u-.02,t.zp+.025],[u+.02,t.zp+.025],[u+.02,t.zg-.04],[u-.02,t.zg-.04]],u0:u-.02,u1:u+.02,fill:'#fff'})}}}}
  // Fallrohre in der Ansicht
- for(const {g} of pipes()){const kes=g.da&&!g.innen;if(kes&&E.cut){const da=Dp(g.da),dp=Dp(g.p);if((da<0)!==(dp<0)){/* Schnitt durch die Leitung: Rohr geschnitten */const k=da/((da-dp)||1),uc=U(add(g.da,mul(sub(g.p,g.da),k)));cuts.push({u0:uc-.05,u1:uc+.05,z0:g.zTop-.05,z1:g.zTop+.05,mat:'frame'})}}
-  const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:kes?g.zTop-.2:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e,t)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t});
+ for(const {e:{id:bid},g} of pipes()){const kes=g.da&&!g.innen;if(kes&&E.cut){const da=Dp(g.da),dp=Dp(g.p);if((da<0)!==(dp<0)){/* Schnitt durch die Leitung: Rohr geschnitten */const k=da/((da-dp)||1),uc=U(add(g.da,mul(sub(g.p,g.da),k)));cuts.push({u0:uc-.05,u1:uc+.05,z0:g.zTop-.05,z1:g.zTop+.05,mat:'frame',bid})}}
+  const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:kes?g.zTop-.2:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e,t)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t,bid});
   if(zt-z0<.1)continue;
   // Rohr als ein Band mit gleichem Durchmesser, auch im schrägen Etagenbogen (Christian 13.12.2026: «Leitung hat immer den gleichen Durchmesser auch in der Schräge»)
   const line=[[u,z0],[u,zt]];let uo=null,zo=null;if(g.o){uo=U(g.o);zo=g.zTop-.08;line.push([uo,zo])}
-  const poly=bandP(line,.05),uu=poly.map(q=>q[0]);items.push({t:'p',d:d-.06,pts:poly,u0:Math.min(...uu),u1:Math.max(...uu),fill:'#f2f2f2',s50:'rohr',uP:u});
+  const poly=bandP(line,.05),uu=poly.map(q=>q[0]);items.push({t:'p',d:d-.06,pts:poly,u0:Math.min(...uu),u1:Math.max(...uu),fill:'#f2f2f2',s50:'rohr',uP:u,bid});
   if(g.o)items.push(P(uo-.055,uo+.055,zo,g.zTop+.02));
   if(kes)items.push(P(u-.11,u+.11,g.zTop-.2,g.zTop+.1,'kessel'));/* Wasserfangkasten, darin endet die Leitung aus der Brüstung */
   const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035,'schelle'));
