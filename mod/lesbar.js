@@ -49,5 +49,5 @@ function lesbar(vm){const svg=C.svg;if(!svg||C.PRINTING||C.blatt||C.inVP||vm==='
  WEG.set(vm,neu)}
 const an=()=>{try{lesbar(C.viewMode)}catch(e){console.warn('lesbar',e)}};
 // ganz zuletzt, nach allen anderen Nachbearbeitungen
-H.start.push(()=>setTimeout(()=>{H.planPost.push(an);H.elevAfter.push(an);if(H.view){const i=H.view.length;for(let k=0;k<i;k++){const f=H.view[k];H.view[k]=vm=>{const r=f(vm);if(r&&vm==='sit')an();return r}}}C.renderPlan()},0));
+H.start.push(()=>setTimeout(()=>{H.planPost.push(an);H.elevAfter.push(an);if(H.view){const i=H.view.length;for(let k=0;k<i;k++){const f=H.view[k];H.view[k]=vm=>{const r=f(vm);if(r&&vm==='sit')an();return r}}}},0));
 C.lesbar={stufe:()=>ST[C.viewMode]||0,GRENZE};

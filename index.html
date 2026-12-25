@@ -958,7 +958,7 @@ function renderPlan(){RUH.z++;
  RUH.n++;svg.innerHTML=vorn+pd.map((s,i)=>`<!--h${i}-->${s}<!--/h${i}-->`).join('')+o;RUH.basis=neu;RUH.pd=pd;RUH.k0=svg.firstElementChild;for(const f of HOOKS.planPost||[])f(lv);// mod:praezis Nachbearbeitung (Beschriftungen entflechten)
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+' ('+VX.scName(scale)+')';// mod:ansichten
 }
-function teilNeu(pd){const alt=RUH.pd;if(!alt||alt.length!==pd.length||!RUH.k0||RUH.k0.parentNode!==svg)return false;const i=[];for(let k=0;k<pd.length;k++)if(pd[k]!==alt[k])i.push(k);if(!i.length)return true;
+function teilNeu(pd){const alt=RUH.pd;if(!alt||alt.length!==pd.length||!RUH.k0||RUH.k0.parentNode!==svg)return false;const i=[];for(let k=0;k<pd.length;k++)if(pd[k]!==alt[k])i.push(k);if(!i.length)return true;if(RUH.mv==='los')return false;/* nach dem Anwählen neue Griffe müssen zuoberst liegen: das ordnet erst das ganze Bild (planPost) */
  const a=new Map(),z=new Map();for(let c=svg.firstChild;c;c=c.nextSibling)if(c.nodeType===8){const d=c.data;if(d[0]==='h')a.set(+d.slice(1),c);else if(d[0]==='/')z.set(+d.slice(2),c)}
  for(const k of i)if(!a.has(k)||!z.has(k))return false;RUH.teil++;
  for(const k of i){const A=a.get(k),Z=z.get(k);while(A.nextSibling&&A.nextSibling!==Z)A.nextSibling.remove();if(pd[k]){const t=document.createElementNS('http://www.w3.org/2000/svg','svg');t.innerHTML=pd[k];while(t.firstChild)svg.insertBefore(t.firstChild,Z)}}return true}
@@ -1748,7 +1748,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!dn3||Math.hypot(e.clien
 function select(id){sel=id;if(id)hl.clear();RUH.wahl=true;try{refresh()}finally{RUH.wahl=false}RUH.selz=RUH.z;RUH.gew=true}
 addEventListener('pointerdown',()=>{RUH.selz=RUH.z;RUH.gew=false},true);
 function losgelassen(){if(preview||RUH.key!==ruhKey())return refresh();if(RUH.selz!==RUH.z&&!RUH.gew)return refresh();
- if(viewMode!=='plan'&&RUH.selz===RUH.z)return;const m=RUH.mv;RUH.mv='los';try{renderPlan()}finally{RUH.mv=m}}// im Plan nur die Stücke ersetzen, die sich seit dem Anwählen geändert haben (z. B. «Verbinden» an zwei Wänden)
+ if(viewMode!=='plan'&&RUH.selz===RUH.z)return;const m=RUH.mv;RUH.mv='los';try{refresh(false)}finally{RUH.mv=m}}// im Plan nur zeichnen, wenn sich seit dem Anwählen etwas geändert hat (z. B. «Verbinden» an zwei Wänden)
 function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';if(!hasB()&&!el.ab&&el.ph!=='b')return el.var?row('Variante',`<output>${esc(el.var)}</output>`):'';/* mod:phasen2 Neubau: kein Feld Status */return row('Status',opt('ph',v,[['b','Bestand'],['ab','Abbruch'],['n','Neu']]))+(v==='b'?'<div class="btns"><button class="ib" data-act="abbr" style="border-color:#e0b000;background:#fff7d1">Abbrechen (gelb)</button></div>':'')+(el.var?row('Variante',`<output>${esc(el.var)}</output>`):'')}
 function row(l,inner){return `<div class="row"><label>${l}</label>${inner}</div>`}
 const num=(k,v,step=1)=>`<input type="number" data-k="${k}" value="${v}" step="${step}">`;
