@@ -64,10 +64,10 @@ function vorschlag(e){C.joints();const G=Z.geoS(e).box,k=C.raumname.art(e),A=(e.
    const lo=Math.max(0,Math.min(...g.map(i=>t[i]))),hi=Math.min(I.L,Math.max(...g.map(i=>t[i])));if(hi-lo<.26)continue;
    if(C.M.walls.some(v=>v.vw&&v.vw.h===w.id&&(J=>{const p=C.pt(J,J.L/2,J.d[0]),x=dot(sub(p,I.a),I.u);return x>lo&&x<hi})(info(v))))continue;// Vorwand davor
    for(const br of [.3,.2])for(let m=lo+br/2+.03;m<=hi-br/2-.03+1e-6;m+=.025){let R={id:'',wall:w.id,t:m,w:br,h:.3,sill:UK[k]||1.17,tief:.1,seite:s};const c=C.pt(I,m,f-q*.05);if(!C.inPoly(add(c,mul(sub([(G[0][0]+G[2][0])/2,(G[0][1]+G[2][1])/2],c),.1)),G))continue;
-    const r=einrasten(R,[.08,.151]),gut=x=>!pruefen(x).length&&x.t-x.w/2>=lo&&x.t+x.w/2<=hi;if(gut(r))R=r;const P=pruefen(R);if(P.length){P.forEach(x=>nein.add(x));continue}
+    const r=einrasten(R,[.08,.151]),gut=x=>!pruefen(x).length&&x.t-x.w/2>=lo&&x.t+x.w/2<=hi;const z=gut(r)?r:einrasten(R,[0,.151]);if(gut(z))R=z;const P=pruefen(R);if(P.length){P.forEach(x=>nein.add(x));continue}
     const d=C.pt(I,R.t,f);O.push({R,pt:(w.vw?0:.6)+(br<.3?.5:0)+Math.hypot(...sub(d,pa))})}}}
  O.sort((a,b)=>a.pt-b.pt);return{R:O[0]&&O[0].R,nein:[...nein]}}
-function setzen(e){const {R,nein}=vorschlag(e);if(!R)return{err:'Keine Nische möglich'+(nein.length?': '+nein.join('; '):', kein Platz neben der Armatur')+'.'};
+function setzen(e){const {R,nein}=vorschlag(e);if(!R)return{err:'Keine Nische möglich'+(nein.length?': '+nein.join('; '):', kein Platz neben der Armatur')+'.'+(C.vorwandstd.vorwandVon(e)?'':' Mit einer Vorwand geht es: Rechtsklick auf den Apparat › «Vorwand anstellen».')};
  const p=C.placeOpening(wand(R.wall),'tuer','NI30',R.t,{w:R.w,h:R.h,sill:R.sill,tief:R.tief,seite:R.seite});return p.err?{err:p.err}:p}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ninew]'),e=b&&C.findAny(b.dataset.ninew);if(!e)return;const r=setzen(e);if(r.err)return C.say(r.err);C.commit();C.renderPlan();C.renderProps();C.say('Nische '+cm(r.o.w)+'/'+cm(r.o.h)+', '+cm(r.o.tief)+' cm tief gesetzt. Anklicken und ziehen verschiebt sie, Masse rechts.')});
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-nisel]');if(b)C.select(b.dataset.nisel)});
@@ -87,7 +87,7 @@ function prismen(w,p,k,z0,z1,zb,cb){const A=von(w);if(!A.length)return cb(p,z0,z
 // Zuschlag in m² je Plattenfläche r.pl[i]
 function plattenPlus(r){const o=(r.pl||[]).map(()=>0);if(!o.length)return o;let P=r.poly.slice();if(C.polyArea(P)<0)P.reverse();const n=P.length;
  for(const {R,k} of imRaum(r)){const I=info(wand(R.wall)),p=C.pt(I,R.t,vorn(I,R.seite)),z=R.sill+R.h/2;let hit=-1;r.pl.forEach((q,j)=>{const i=q.w?n-q.w:0,A=P[i],B=P[(i+1)%n];if(!A)return;const d=sub(A,B),L=Math.hypot(...d)||1,u=[d[0]/L,d[1]/L],v=sub(p,B),x=dot(v,u);if(Math.abs(dot(v,[-u[1],u[0]]))<.04&&dot([-u[1],u[0]],k.d)>.99&&x>q.x0&&x<q.x1&&z>q.z0&&(q.rh||z<q.z1))hit=j});
-  if(hit>=0)o[hit]+=R.kast?-R.w*R.h:2*(R.w+R.h)*R.tief}return o}
+  if(hit>=0)o[hit]+=R.kast?-R.w*R.h:R.w*R.h+2*(R.w+R.h)*R.tief}/* Nische ist in der Abwicklung eine Öffnung: Rückwand wieder dazu */return o}
 H.mengenRows=H.mengenRows||[];H.mengenRows.push(put=>{for(const w of C.M.walls)for(const R of von(w))put(w.vw?'271.1':C.WT[w.type]&&istAW(w)?'211.6':info(w).ly[info(w).core][0]==='beton'?'211.5':info(w).ly[info(w).core][0]==='mauer'?'211.6':'271.1','Aussparung '+(R.kast?'Spiegelschrank ':'Nische ')+cm(R.w)+'/'+cm(R.h)+', '+cm(R.tief)+' cm tief',w.lv,1,'Stk',[R.id],w.lv)});
 /* ---------- Nischen bleiben am Ort, wenn die Vorwand länger oder kürzer wird (mod/vorwandstd.js) ---------- */
 function halten(w,f){const I=C.info(w),A=C.M.open.filter(o=>o.wall===w.id).map(o=>[o,add(I.a,mul(I.u,o.t))]);const r=f();if(A.length){const J=C.info(w);for(const [o,p] of A){const g=dot(I.u,J.u);o.t=r4(dot(sub(p,J.a),J.u));if(g<0)o.hinge=o.hinge==='l'?'r':'l'}}return r}

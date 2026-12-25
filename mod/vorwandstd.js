@@ -52,7 +52,7 @@ function planen(s,ohne=new Set(),neuT){const r=raumVon(s);if(!r)return{err:'kein
   const t=dot(q[0],F.u);for(const [k,e] of [[-1,eckL],[1,eckR]])if(Math.abs(t-e)<I.T+.1)sperr.push(k<0?[e-1,e+.6,'die Öffnung neben der Ecke']:[e-.6,e+1,'die Öffnung neben der Ecke'])}
  for(const x of C.M.walls){if(!x.vw||x===v||x.lv!==s.lv)continue;const I=C.infC.get(x.id)||C.info(x),q=[I.a,I.b].flatMap(p=>I.d.length?[Math.min(...I.d),Math.max(...I.d)].map(k=>add(p,mul(I.n,k))):[p]);
   const h=q.map(p=>dot(sub(p,F.P),F.n)),t=q.map(p=>dot(sub(p,F.P),F.u));if(Math.max(...h)>.01&&Math.min(...h)<d-.01)sperr.push([Math.min(...t),Math.max(...t),'die andere Vorwand'])}
- for(const x of C.M.symb||[]){if(x===s||x.lv!==s.lv||!x.p||x.ab)continue;const L=lage(x,F);if(!L||L.h1<.01||L.h0>d-.01)continue;
+ for(const x of C.M.symb||[]){if(x===s||x.lv!==s.lv||!x.p||x.ab)continue;const L=lage(x,F);if(!L||L.h1<.01||L.h0>d-.01&&!(v&&x.vw===v.id))continue;// Lavabo an der Vorwand steht ganz davor und zählt trotzdem mit
   if(v&&x.vw===v.id&&L.par){mit.push(L);continue}// hängt schon daran
   if(L.par&&!x.ovw&&!ohne.has(x)&&/^(wc|lv|du|wa)$/.test(art(x))&&L.hb<.12)mit.push(L);else sperr.push([L.t0,L.t1,nm(x)])}
  for(const [a,b,was] of sperr)if(auf(E.t1,b,[E.t0,a]))return{err:was+' steht im Weg'};
