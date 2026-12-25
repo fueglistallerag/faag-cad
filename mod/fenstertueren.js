@@ -108,8 +108,9 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
    const gm=(a0+a1)/2,gd=/3-fach|3fach|dreifach/i.test(T.glas||'')?.022:.012;
    for(const [a,b] of edges)if(b-a>.02){e+=P(R(a,b,gm-si*gd,gm+si*gd),'#8e959c',lw(.1),' data-ft="glas"');if(gd>.015)e+=L([a,gm],[b,gm],lw(.07)).replace(col,'#fff')}
    // Öffnungsart: Flügel 90° geöffnet und Bogen gestrichelt (nur Dreh/Dreh-Kipp)
-   if(oa==='dk'||oa==='d'){const inD=mul(I.n,si);
+   if(oa==='dk'||oa==='d'||oa==='k'){const inD=mul(I.n,si);
     for(let j=0;j<nf;j++){if(nf>1&&((x.fest==='l'&&j===0)||(x.fest==='r'&&j===nf-1)))continue;/* mod:raumfenster Festteil */const a=lo+rb*.55+j*(ww+mull),b=a+ww,hl=nf>=2?(j===0?'l':j===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=Q(ht,din),le=add(h0,mul(inD,ww)),o0=Q(ot,din);
+     if(C.kippAn(x,j,nf,oa))e+=C.kippSym(Q(ht,fi),Q(ot,fi),inD,col);if(oa==='k')continue;/* mod:zeichen */
      const A=C.W2S(h0),B=C.W2S(le),O=C.W2S(o0),r=ww*C.pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;
      e+=`<line data-ft="aufschlag" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/><path d="M${f1(B[0])} ${f1(B[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(O[0])} ${f1(O[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/>`}}
   }else{// Hebe-Schiebe: Blendrahmen, fester Flügel aussen, HS-Flügel innen, Pfeil in Laufrichtung
@@ -147,6 +148,7 @@ function doorSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const n=I
   s+=L([lo+zf,f],[hi-zf,f],lw(.13))}
  else s+=L([ht,d0],[ht,d0+g*wl],lw(.35));
  const h0=Q(ht,d0),leaf=Q(ht,d0+g*wl),o0=Q(os-k*(big?.012:zf),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
+ s+=C.griffSym(h0,mul(I.n,g),mul(I.u,k),wl,big?bl:0,col);
  s+=`<path data-ft="bogen" d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
  // Mass als Bruch auf der Aufschlagseite: Mauerlicht (ML) oder lichter Durchgang (LD)
  const fs=C.T(2.0);if(fs>=5){const mb=x.mb||T.mb,L2=mb==='ld'?ld(x,T):{w:x.w,h:x.h},c=C.W2S(Q(x.t,f+g*C.pm(big?5.4:4.5)));

@@ -208,6 +208,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const a=Math.max(10,angNow(x))*DEG,cd=mul(I.u,k),ld=mul(I.n,si),h0=Q(ht,d0),dir=add(mul(cd,Math.cos(a)),mul(ld,Math.sin(a))),nd=add(mul(cd,-Math.sin(a)),mul(ld,Math.cos(a))),tB=.068;
  const leaf=[h0,add(h0,mul(dir,wl)),add(add(h0,mul(dir,wl)),mul(nd,-tB)),add(h0,mul(nd,-tB))];
  s+=`<polygon data-ft="blatt" points="${C.PL(leaf)}" fill="#fff" stroke="${col}" stroke-width="${lw(.25)}" pointer-events="none"/>`;
+ s+=C.griffSym(h0,dir,mul(nd,-1),wl,tB,col);
  const tip=C.W2S(add(h0,mul(dir,wl))),o0=C.W2S(Q(os-k*(BB-FA),d0)),r=wl*C.pv.s,sw=cr(mul(dir,wl),sub(Q(os-k*(BB-FA),d0),h0))>0?0:1;
  s+=`<path data-ft="bogen" d="M${f1(tip[0])} ${f1(tip[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(o0[0])} ${f1(o0[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`;
  // Bruch Breite/Höhe auf der Innenseite
