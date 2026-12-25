@@ -27,7 +27,7 @@ await p.screenshot({path:'/tmp/cadtest-56a.png'});
 // 2) Fadenkreuz: Quadratmitte = Kreuzungspunkt
 await p.evaluate(()=>window.CAD.setTool('wand'));
 for(const [dx,dy] of [[300,250],[517,333]]){await p.mouse.move(box.x+dx,box.y+dy);await p.waitForTimeout(60);
- const g=await p.evaluate(()=>{const R=s=>document.querySelector('#bdxh>.'+s).getBoundingClientRect();const b=R('b'),h=R('h'),v=R('v');return{bx:b.left+b.width/2,by:b.top+b.height/2,vx:v.left+v.width/2,hy:h.top+h.height/2}});
+ const g=await p.evaluate(()=>{const R=s=>document.querySelector('#bdxh>.'+s).getBoundingClientRect();const B=document.querySelector('#bdxh>.b');B.style.display='block';/* mod:tempo ohne Fang zeichnet der Zeiger selbst das Quadrat */const b=R('b'),h=R('h'),v=R('v');B.style.display='';return{bx:b.left+b.width/2,by:b.top+b.height/2,vx:v.left+v.width/2,hy:h.top+h.height/2}});
  ok(Math.abs(g.bx-g.vx)<.01&&Math.abs(g.by-g.hy)<.01,'Fadenkreuz mittig im Quadrat '+JSON.stringify(g))}
 await p.mouse.move(box.x+300,box.y+250);await p.waitForTimeout(60);
 await p.screenshot({path:'/tmp/cadtest-56b.png',clip:{x:box.x+270,y:box.y+220,width:60,height:60}});
