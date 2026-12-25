@@ -11,10 +11,10 @@ const lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const STOFF={lack:{metalness:.35,roughness:.34,fein:{metalness:.55,roughness:.36,clearcoat:1,clearcoatRoughness:.05}},
  glas:{color:0x10161b,metalness:.1,roughness:.08,fein:{metalness:0,roughness:.06,specularIntensity:.14}},
  gummi:{color:0x17181a,roughness:.88},kunststoff:{color:0x1d1f22,roughness:.62},dunkel:{color:0x07080a,roughness:.95},
- chrom:{color:0xd4d8dc,metalness:.95,roughness:.16},felge:{color:0xa9aeb4,metalness:.8,roughness:.28},bremse:{color:0x7b7f84,metalness:.8,roughness:.42},
+ chrom:{color:0xd4d8dc,metalness:.95,roughness:.16},felge:{color:0xa9aeb4,metalness:.8,roughness:.28},felged:{color:0x2b2e32,metalness:.6,roughness:.32},bremse:{color:0x7b7f84,metalness:.8,roughness:.42},
  sattel:{color:0x9c1c1c,roughness:.4},licht:{color:0xf4f8fc,roughness:.12,emissive:0xdfeaf5,emissiveIntensity:.3},klar:{color:0x9aa5ad,metalness:.45,roughness:.1},
  lampe:{color:0x23282e,metalness:.3,roughness:.12,fein:{clearcoat:1,clearcoatRoughness:0}},glanz:{color:0x0c0e10,metalness:.1,roughness:.15,fein:{clearcoat:1,clearcoatRoughness:.02}},
- rotd:{color:0x5c0a0d,roughness:.1,fein:{clearcoat:1,clearcoatRoughness:0}},rot:{color:0x8e0f14,roughness:.14,emissive:0x3a0204,emissiveIntensity:.5},schild:{color:0xf1f1ee,roughness:.5}};
+ rotd:{color:0x5c0a0d,roughness:.1,fein:{clearcoat:1,clearcoatRoughness:0}},rot:{color:0xb8141b,roughness:.14,emissive:0x7a0509,emissiveIntensity:.55},schild:{color:0xf1f1ee,roughness:.5}};
 const VOR=new Map();
 export function stoff(rolle,farbe,fein){const k=rolle+'|'+farbe+'|'+(fein?1:0);if(VOR.has(k))return VOR.get(k);const {fein:f,...s}=STOFF[rolle],o={color:farbe,...s,side:THREE.DoubleSide};
  const m=fein&&f?new THREE.MeshPhysicalMaterial({...o,...f}):new THREE.MeshStandardMaterial(o);m.userData.rolle=rolle;VOR.set(k,m);return m}
@@ -43,13 +43,13 @@ export function bau(fein){const T=[];
  const drehen=(rolle,achse,m,P,n,{sp,r=1,zu,form,halb}={})=>{const o=[],R=(i,[q,h])=>{const a=i*2*Math.PI/n,u=q*Math.cos(a),v=q*Math.sin(a);h*=r;const p=achse==='x'?[m[0]+h,m[1]+u,m[2]+v]:achse==='y'?[m[0]+u,m[1]+h,m[2]+v]:[m[0]+u,m[1]+v,m[2]+h];return form?form(p):p};
   const s=(achse==='y'?-1:1)*r;for(let i=0;i<(halb?n/2:n);i++)for(let j=0;j<P.length-(zu?0:1);j++){const a=P[j],b=P[(j+1)%P.length];o.push({p:[R(i,a),R(i+1,a),R(i+1,b)],s},{p:[R(i,a),R(i+1,b),R(i,b)],s})}dazu(rolle,o,sp)};
  // Rad: Reifen mit Schulter und Rillen, Felgenbett, Speichen mit Dicke, Bremsscheibe, Nabe. xa = Aussenkante, F = Speichen als Flächen in Reifenradien
- const rad=(y,r,xa,b,{F,rf=.72,farbe='felge',schuessel=.05}={})=>{const n=fein?56:40,m=[xa,y,r],R=r*rf,k=r*.045;
+ const rad=(y,r,xa,b,{F,rf=.72,farbe='felge',schuessel=.05,sattel='sattel',rand=farbe}={})=>{const n=fein?56:40,m=[xa,y,r],R=r*rf,k=r*.045;
   drehen('gummi','x',m,[[R,-.012],[R+.012,-.002],[lerp(R,r,.55),.004],[r-k,-.006],[r-.004,-k*.9],[r,-k*1.8],...(fein?[.3,.5,.7].flatMap(t=>[[r,-b*t+.008],[r-.008,-b*t+.006],[r-.008,-b*t-.006],[r,-b*t-.008]]):[]),[r,-b+k*1.8],[r-k,-b],[R,-b]],n,{sp:1});
-  drehen(farbe,'x',m,[[R-.016,-.02],[R-.013,-.006],[R+.002,-.004],[R+.004,-.016]],n,{sp:1});
+  drehen(rand,'x',m,[[R-.016,-.02],[R-.013,-.006],[R+.002,-.004],[R+.004,-.016]],n,{sp:1});
   drehen('kunststoff','x',m,[[R-.012,-b],[R-.03,-b*.6],[R-.016,-.02]],n,{sp:1,r:1});
   drehen('dunkel','x',m,[[R-.02,-b*.75],[.001,-b*.75]],n,{sp:1});
   drehen('bremse','x',m,[[R*.74,-b*.6],[R*.74,-b*.5],[.03,-b*.5]],n,{sp:1});
-  if(fein)blech('sattel','x',Array.from({length:9},(_,i)=>{const a=-.55+i*1.1/8;return[y+R*.84*Math.cos(a),r+R*.84*Math.sin(a)]}).concat(Array.from({length:9},(_,i)=>{const a=.55-i*1.1/8;return[y+R*.5*Math.cos(a),r+R*.5*Math.sin(a)]})),xa-b*.62,xa-b*.38,{f:.006,sp:1});
+  if(fein)blech(sattel,'x',Array.from({length:9},(_,i)=>{const a=-.55+i*1.1/8;return[y+R*.84*Math.cos(a),r+R*.84*Math.sin(a)]}).concat(Array.from({length:9},(_,i)=>{const a=.55-i*1.1/8;return[y+R*.5*Math.cos(a),r+R*.5*Math.sin(a)]})),xa-b*.62,xa-b*.38,{f:.006,sp:1});
   const tief=p=>{const d=Math.hypot(p[1]-y,p[2]-r)/R;return[p[0]-schuessel*(1-d)*(1.35-d*.35),p[1],p[2]]};
   for(const q of F||[])blech(farbe,'x',q.map(([a,c])=>[y+a*r*rf/.715,r+c*r*rf/.715]),xa-.055,xa-.012,{f:.007,form:tief,sp:1,seg:fein?2:1});
   drehen(farbe,'x',[xa-.012-schuessel*1.3,y,r],[[R*.27,-.03],[R*.27,.004],[R*.24,.01],[R*.15,.012],[R*.14,.018],[.001,.02]],fein?28:14,{sp:1});
