@@ -251,7 +251,7 @@ function kSvg(K,i,on){const c=on?'#0a84ff':C.massF();let o='';
  const A=C.W2S(K.a),B=C.W2S(K.b);
  return `<g data-iakette="${K.tuer?'tuer':'raum'}" data-iakey="${K.keys[0]}"><line data-iahit="${i}" class="grip" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10" style="cursor:move"/>${o}</g>`}
 // Lage im Bild: gleich nach den Aussenmassen, alles Bedienbare (Schnitt, Marken, Hilfsmasse, Griffe) bleibt darüber
-const OBEN='[data-ed],[data-b2ed],[data-m2ed],[data-amed],[data-k3ang]';
+const OBEN='[data-ed="ol"],[data-ed="or"],[data-ed="ow"],[data-b2ed],[data-m2ed],[data-amed],[data-k3ang]';
 function einreihen(g,au){const L=[...C.svg.children];au.after(g);
  let nach=g;for(const e of L)if((e.matches(OBEN)||e.querySelector(OBEN))&&(e.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)){nach.after(e);nach=e}}
 // Wem gilt der Klick? Zahl unter der breiten Trefferlinie des Schnitts: der Zahl. Masslinie über einer Marke oder einem Griff: der Marke. Rechtsklick auf eine Masslinie: dem Bauteil darunter.
