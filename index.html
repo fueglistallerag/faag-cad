@@ -967,8 +967,7 @@ function renderPlan(){RUH.z++;
    }
   },{lap:true});
   if(sel===w.id){const I=infC.get(w.id);for(const k of ['a','b']){const c=W2S(w[k]);gr+=`<circle data-grip="${k}" cx="${c[0]}" cy="${c[1]}" r="7" fill="#fff" stroke="#0a84ff" stroke-width="2.5" style="cursor:move"/>`}}
-  if(isS){/* Christian 25.12.2026: Auswahl zeigt den ganzen Wandkörper (wie im Schnitt), Öffnungen ausgespart, statt Mittellinie */let f='';try{wallPieces(w,(i,p)=>{f+=`<polygon points="${PL(p)}"/>`})}catch(e){}
-   if(f)ws+=`<g data-selkoerper="${w.id}" fill="var(--sel)" fill-opacity=".22" stroke="var(--sel)" stroke-width="1.5" stroke-linejoin="round" pointer-events="none">${f}</g>`;else{const I=infC.get(w.id);ws+=`<line x1="${W2S(I.a)[0]}" y1="${W2S(I.a)[1]}" x2="${W2S(I.b)[0]}" y2="${W2S(I.b)[1]}" stroke="var(--sel)" stroke-width="3" stroke-dasharray="6 4"/>`}}
+  if(isS){const I=infC.get(w.id);ws+=`<line x1="${W2S(I.a)[0]}" y1="${W2S(I.a)[1]}" x2="${W2S(I.b)[0]}" y2="${W2S(I.b)[1]}" stroke="var(--sel)" stroke-width="3" stroke-dasharray="6 4"/>`}
  }
  o+=`<defs>${cl}</defs><g${scale>=100?' stroke="#111" stroke-width=".6" stroke-linejoin="miter"':''}>${wf}</g><g pointer-events="none">${zz}</g><g stroke="#111" stroke-linecap="square" pointer-events="none">${(HOOKS.ws100||[]).reduce((s,f)=>f(s,lv)||s,ws)}</g>`;// mod:waende2 1:100 ohne überstehende Linien// Umrisslinien fangen keine Klicks, die Wandfläche darunter wird gewählt
  // Öffnungen
@@ -2330,7 +2329,7 @@ window.__cadLadeFehler=async function(){const V=((document.querySelector('script
  const f=await fehlt().catch(()=>null),t=f?'Die Datei '+f+' kam nicht an.':'Ein Teil des CAD liess sich nicht laden.';
  if(window.CAD&&window.CAD.ladeFehler)window.CAD.ladeFehler(t+' Bitte neu laden.');else console.error(t)};
 </script>
-<script type="module" src="mod/index.js?v=20261225-2330" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
+<script type="module" src="mod/index.js?v=20261225-2341" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
 <script type="module">if(window.CAD){if(window.__modOK){window.CAD.start();try{sessionStorage.removeItem('cadNeuversuch')}catch(e){}}else if(!window.__cadLadeNeu)window.CAD.ladeFehler()}</script>
 </body>
 </html>
