@@ -290,7 +290,7 @@ const imPlan=()=>C.viewMode==='plan'&&!C.inVP;
 H.down.unshift(e=>{if(WAHL&&e.button===0&&!(e.target&&e.target.closest&&e.target.closest('[data-iahit]')))WAHL=null;return false});
 // zuhinterst: was gerade gesetzt oder gezogen wird (Möbel, Symbol, Detail …), geht dem Mass vor
 H.down.push((e,p)=>{const h=e.target&&e.target.closest&&e.target.closest('[data-iahit]');if(!h||e.button!==0||C.tool!=='sel'||!imPlan())return false;
- const K=layout(C.M.cur)[+h.dataset.iahit];if(!K)return false;C.select(null);WAHL={lv:C.M.cur,keys:K.keys};ZUG={K,p0:p,el:null};C.renderPlan();
+ const K=layout(C.M.cur)[+h.dataset.iahit];if(!K)return false;WAHL={lv:C.M.cur,keys:K.keys};ZUG={K,p0:p,el:null};C.select(null);
  C.say(K.art==='winkel'?'Winkel gewählt: ziehen = anderer Ort, Entf = weg.':'Innenmass gewählt: ziehen = anderer Ort, Entf = weg. Zahl anklicken = Mass ändern.');return true});
 function fest(K,lv){// automatisches Mass → bleibendes Element am gleichen Ort
  if(K.art==='winkel'){const el={id:C.nid('MW'),lv,r:K.r,s:K.s.slice(),rad:+K.rad.toFixed(4),L:K.L.map(l=>l.map(q=>q.slice())),ia:K.keys.slice()};if(!C.M.angs)C.M.angs=[];C.M.angs.push(el);return el}
