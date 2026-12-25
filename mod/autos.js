@@ -10,7 +10,7 @@ import {pcLaden} from './pcladen.js';
 import {MOD} from './autoformen.js';
 import {BAU,STOFF,bau,stoff} from './autobau.js';
 import {relief} from './autorelief.js';
-import {querschnitt,querkanten,stossfaenger} from './autokaross.js';
+import {eckig,querschnitt,querkanten,stossfaenger} from './autokaross.js';
 const C=window.CAD,H=C.HOOKS,THREE=C.THREE,Z=C.SYMB,SYM=Z&&Z.SYM||{};
 const f2=v=>(+v+1e-9).toFixed(2),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -24,7 +24,7 @@ const pts=t=>t.split(',').map(q=>q.trim().split(' ').map(Number));
 const FORM=new Map();
 // blech: Form fürs 3D mit den Kanten eines echten Autos (autokaross.js); sonst die einfache Form der Zeichnungen
 function form(k,blech){const fk=blech?k+'|3'+blech:k;if(FORM.has(fk))return FORM.get(fk);const m=MOD[k],{L,B,H:Ho}=m,hb=B/2;
- let S0;const [ry,rz,rr]=m.rr||[0],rad=y=>rr&&y<ry,to=kurve(pts(m.top)),bo=kurve(pts(m.bot)),pv=kurve(pts(m.pv)),ph=kurve(pts(m.ph));// rad: Reserverad am Heck
+ let S0;const [ry,rz,rr]=m.rr||[0],rad=y=>rr&&y<ry,to=kurve(pts(m.top)),bo=kurve(pts(m.bot)),pv0=kurve(pts(m.pv)),ph0=kurve(pts(m.ph)),pv=blech&&!m.neutral?eckig(k,pv0):pv0,ph=blech&&!m.neutral?eckig(k,ph0):ph0;// rad: Reserverad am Heck
  const to3=blech&&!m.neutral?stossfaenger(S0={m,L,k,top:to}):to,top=y=>rad(y)?rz+rr:to3(y),bot=y=>rad(y)?rz-rr:bo(y),hw=y=>rad(y)?rr:hb*Math.min(pv(L-y),ph(y-ry));// halbe Breite im Grundriss
  const gu=y=>lerp(m.gu[0],m.gu[1],cl((y-m.sf[0])/(m.sf[1]-m.sf[0]),0,1));
  // Querschnitt rechts, von unten nach oben (x ab Mitte): Schweller, Flanke, Schulter, Kabine bzw. Haube, Dach
