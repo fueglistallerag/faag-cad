@@ -19,7 +19,7 @@ const waag=w.B.S.filter(s=>Math.abs(s[0][1]-s[1][1])<1e-6),senk=w.B.S.filter(s=>
 ok(waag.length===Math.ceil((y1-y0)/.2-1e-6)-1&&waag.every(s=>Math.abs(len(s)-(x1-x0))<.003),'Parkett: '+waag.length+' Reihenfugen längs über die ganze Raumlänge');
 // Schiffsboden: Versatz in Nachbarreihen, keine kurzen Stücke am Rand
 {const G=new Map();for(const s of senk){const k=Math.round((Math.min(s[0][1],s[1][1])-y0)/.2);(G.get(k)||G.set(k,[]).get(k)).push(s[0][0]-x0)}let mi=9,re=9;for(const [k,L] of G){for(const a of L){re=Math.min(re,a,x1-x0-a);for(const b of G.get(k+1)||[])mi=Math.min(mi,Math.abs(a-b))}L.sort((a,b)=>a-b).forEach((a,i)=>{if(i&&Math.abs(a-L[i-1]-2)>.002)errs.push('FEHLER Dielenlänge '+(a-L[i-1]))})}ok(mi>=.399&&re>=.299,'Schiffsboden: Versatz mind. '+mi.toFixed(2)+' m, Randstück mind. '+re.toFixed(2)+' m')}
-ok(await p.evaluate(()=>document.querySelectorAll('#plan [data-awb]').length===2&&document.querySelectorAll('#plan [data-awl]').length===CAD.M.rooms.filter(r=>r.lv===CAD.M.cur&&CAD.verlege.zeigt(r)).length&&!document.querySelector('#plan [data-awl="'+CAD.M.rooms.find(r=>r.name==='Dusche/WC').id+'"]')),'Grundriss: zwei Böden eingeteilt, Verlegerichtung nur beim Parkett');
+ok(await p.evaluate(()=>document.querySelectorAll('#plan [data-awb]').length===(CAD.scale<=20?2:0)&&document.querySelectorAll('#plan [data-awl]').length===CAD.M.rooms.filter(r=>r.lv===CAD.M.cur&&CAD.verlege.zeigt(r)).length&&!document.querySelector('#plan [data-awl="'+CAD.M.rooms.find(r=>r.name==='Dusche/WC').id+'"]')),'Grundriss: Dielen erst ab 1:20, Laufrichtung nur beim Parkett');
 let d=await R('Dusche/WC');ok(Math.abs(d.B.PU-.602)<1e-9&&d.r.bod.vb==='kreuz','Platten 60/60 mit Fuge 2 mm');
 
 // Verschieben mit der Maus: frei und mit Fang «ganze Platte rechts»

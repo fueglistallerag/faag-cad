@@ -861,7 +861,7 @@ const belagArt=t=>{t=String(t||'').toLowerCase();return /parkett|holz|dielen|lam
 const BELAGF={parkett:'#f3e3c8',platten:'#eef0f1',hart:'#e6e6e3',weich:'#efece4'};
 // mod:verlege 3D-Boden wie der Belag im Plan: Holz nur, wo Parkett/Laminat/Vinyl steht (vorher nach Nutzung)
 const bodenMat=r=>{const t=bwd(r)[0],k=belagArt(t);return k==='parkett'||/vinyl/i.test(t)?'floor':k==='platten'?'tile':k==='hart'||k==='weich'?'hart':k?'slab':NUTZ[r.nutz]==='NNF'?'hart':'floor'};/* gleicher Belag wie Raumstempel; ohne Angabe Garage/Nebenraum Hartbeton (Garagenboden 25.12.2026) */
-const roomFillCol=r=>{const k=belagArt(bwd(r)[0]);return BELAGF[k]||(NUTZ[r.nutz]==='NNF'?'#eef0f1':'#f6efe2')};
+const roomFillCol=r=>{const t=bwd(r)[0],k=belagArt(t);/* Baustellenplan 1:50 ohne Parkett, nur Laufrichtung (Christian 25.12.2026) */if(scale>20&&(k==='parkett'||/vinyl/i.test(t)||!k&&NUTZ[r.nutz]!=='NNF'))return'#fff';return BELAGF[k]||(NUTZ[r.nutz]==='NNF'?'#eef0f1':'#f6efe2')};
 function roomNr(r){if(r.nr)return r.nr;const li=M.levels.findIndex(l=>l.id===r.lv);const rs=M.rooms.filter(x=>x.lv===r.lv).map(x=>({x,c:centroid(x.poly)}));
  const e=extents(r.lv)||[0,0,1,1],cx=(e[0]+e[2])/2,cy=(e[1]+e[3])/2;const an=q=>(Math.atan2(q.c[0]-cx,q.c[1]-cy)+2*Math.PI)%(2*Math.PI);rs.sort((a,b)=>an(a)-an(b));
  return li+'.'+(rs.findIndex(q=>q.x===r)+1)}
@@ -970,13 +970,15 @@ function renderPlan(){RUH.z++;
  // Haken einzeln merken: ändert sich beim Bewegen der Maus nur eine Vorschau, wird nur dieses Stück ersetzt
  const pd=HOOKS.planDraw.map(f=>f(lv)||'');pd.push(previewSvg()+boxSvg());const vorn=o;o='';{const e=extents(lv)||[0,0,10,8];o+=sheetSvg([(e[0]+e[2])/2,(e[1]+e[3])/2],e[2]-e[0]+pm(40),e[3]-e[1]+pm(40),lvOf(lv).name,true)}
  const neu=vorn+'\u0000'+o;if(RUH.mv&&basis===neu&&teilNeu(pd)){RUH.basis=neu;RUH.pd=pd;return}
- RUH.n++;svg.innerHTML=vorn+pd.map((s,i)=>`<!--h${i}-->${s}<!--/h${i}-->`).join('')+o;RUH.basis=neu;RUH.pd=pd;RUH.k0=svg.firstElementChild;for(const f of HOOKS.planPost||[])f(lv);// mod:praezis Nachbearbeitung (Beschriftungen entflechten)
+ RUH.n++;svg.innerHTML=vorn+pd.map((s,i)=>`<!--h${i}-->${s}<!--/h${i}-->`).join('')+o;RUH.basis=neu;RUH.pd=pd;RUH.k0=svg.firstElementChild;RUH.anz=stueckZahl();for(const f of HOOKS.planPost||[])f(lv);// mod:praezis Nachbearbeitung (Beschriftungen entflechten)
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+' ('+VX.scName(scale)+')';// mod:ansichten
 }
+// Elemente je Haken: Hat das Ordnen (planPost) eines nach oben geholt, stünde beim Ersetzen des Stücks das alte noch da → ganz neu zeichnen
+function stueckZahl(){const m=new Map();let k=-1,n=0;for(let c=svg.firstChild;c;c=c.nextSibling)if(c.nodeType===8){if(c.data[0]==='h'){k=+c.data.slice(1);n=0}else if(c.data[0]==='/'){m.set(k,n);k=-1}}else if(k>=0&&c.nodeType===1)n++;return m}
 function teilNeu(pd){const alt=RUH.pd;if(!alt||alt.length!==pd.length||!RUH.k0||RUH.k0.parentNode!==svg)return false;const i=[];for(let k=0;k<pd.length;k++)if(pd[k]!==alt[k])i.push(k);if(!i.length)return true;if(RUH.mv==='los'&&i.some(k=>[pd[k],alt[k]].some(t=>/\sdata-/.test(t)&&!t.startsWith('<g class="hint"'))))return false;/* Griffe müssen zuoberst liegen: das ordnet erst das ganze Bild (planPost). Hinweise ohne Griff werden einzeln ersetzt */
  const a=new Map(),z=new Map();for(let c=svg.firstChild;c;c=c.nextSibling)if(c.nodeType===8){const d=c.data;if(d[0]==='h')a.set(+d.slice(1),c);else if(d[0]==='/')z.set(+d.slice(2),c)}
- for(const k of i)if(!a.has(k)||!z.has(k))return false;RUH.teil++;
- for(const k of i){const A=a.get(k),Z=z.get(k);while(A.nextSibling&&A.nextSibling!==Z)A.nextSibling.remove();if(pd[k]){const t=document.createElementNS('http://www.w3.org/2000/svg','svg');t.innerHTML=pd[k];while(t.firstChild)svg.insertBefore(t.firstChild,Z)}}return true}
+ const jetzt=stueckZahl();for(const k of i)if(!a.has(k)||!z.has(k)||!RUH.anz||jetzt.get(k)!==RUH.anz.get(k))return false;RUH.teil++;
+ for(const k of i){const A=a.get(k),Z=z.get(k);while(A.nextSibling&&A.nextSibling!==Z)A.nextSibling.remove();if(pd[k]){const t=document.createElementNS('http://www.w3.org/2000/svg','svg');t.innerHTML=pd[k];while(t.firstChild)svg.insertBefore(t.firstChild,Z)}}RUH.anz=stueckZahl();return true}
 function labelPt(poly){if(isRect(poly))return centroid(poly);const b=bbox(poly);let best=centroid(poly),bd=-1;const segD=(p,a,c)=>{const v=sub(c,a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/dot(v,v)));return len(sub(p,add(a,mul(v,t))))};
  for(let i=1;i<16;i++)for(let j=1;j<16;j++){const p=[b[0]+(b[2]-b[0])*i/16,b[1]+(b[3]-b[1])*j/16];if(!inPoly(p,poly))continue;let d=1e9;for(let k=0;k<poly.length;k++)d=Math.min(d,segD(p,poly[k],poly[(k+1)%poly.length]));if(d>bd){bd=d;best=p}}return best}
 function roomStamp(r,c){const f=T(2.2),F=T(3.2);
