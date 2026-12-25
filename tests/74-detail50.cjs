@@ -52,7 +52,7 @@ await p.click('[data-pb="s:A"]');await W(600);
 await p.evaluate(()=>{const S=CAD.secGet();S.a=[-1.5,7.27];S.b=[11.5,7.27];CAD.renderPlan()});await W(300);
 const tv=await p.evaluate(()=>{const g=document.querySelector('#svg [data-d50="tv"]');return g?[...g.querySelectorAll('text')].map(t=>t.textContent):null});
 ok(tv&&tv[0]==='Treppenverhältnis'&&tv.includes('2 × 17.5 + 25.0 = 60.0'),'Schnitt: Treppenverhältnis '+(tv||[]).join(' | '));
-ok(await p.evaluate(()=>!!document.querySelector('#svg [data-d50="handlauf"] line')),'Schnitt: Handlauf');
+ok(await p.evaluate(()=>!!document.querySelector('#svg [data-d50="handlauf"] polygon')),'Schnitt: Handlauf als Rohr');
 // 8 Koten mit m ü. M.
 let t=await svgTxt();ok(/\+2\.80 = 455\.10/.test(t)&&/±0\.00 = 452\.30/.test(t),'Koten «+2.80 = 455.10» und «±0.00 = 452.30»');
 await befehl('hauskürzel HB');t=await svgTxt();ok(/HB \+2\.80 = 455\.10/.test(t),'Hauskürzel: «HB +2.80 = 455.10»');

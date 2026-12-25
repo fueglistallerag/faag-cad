@@ -30,16 +30,25 @@ function samples(t){if(t._g6s)return t._g6s;const A=ana(),o=[];if(!A)return o;fo
 const g6Of=(t,make)=>{const en=C.t3&&C.t3.ent(t,!!make);if(!en)return null;if(make&&!en.g6)en.g6={};return en.g6||{}};
 // Gefällefelder einer Terrasse: [{i,D (Ablauf),a (Pfeilanfang),b (Spitze),u,g (%),Zr (Kote Ablauf), h(p)}]
 function felder(t){if(!C.t3)return[];const it=C.t3.items(t),da=it.find(x=>x.k==='da');if(!da)return[];const P=C.t3.pfeil(t);if(!P)return[];
- const s=g6Of(t)||{},key=JSON.stringify([s,P,da.p,t.ok,t.s.gef,t.s.belag]);if(t._g6&&t._g6.key===key)return t._g6.F;
+ const s=g6Of(t)||{},key=JSON.stringify([s,P,da.p,t.ok,t.zd,t.s.gef,t.s.belag,t.s.dmin,C.M.grund&&C.M.grund.dmin]);if(t._g6&&t._g6.key===key)return t._g6.F;
  const g0=isFinite(+s.g0)&&s.g0!=null?+s.g0:(+t.s.gef||1.5);
- const F=[{i:0,D:da.p,a:P[0],b:P[1],g:g0,Z:s.z0,art:da.art}];
+ const F=[{i:0,D:da.p,a:P[0],b:P[1],g:g0,Z:s.z0,art:da.art,hp:s.hp0}];
  (s.f||[]).forEach((f,k)=>{if(!f||!f.p)return;const D=f.p;let a,b;if(f.pf&&f.pf.a&&f.pf.b){a=f.pf.a;b=f.pf.b}else{const u=nrm(sub(D,F[0].D));b=add(D,mul(u,-.45));a=add(D,mul(u,-1.45))}
-  F.push({i:k+1,D,a,b,g:isFinite(+f.g)&&f.g!=null?+f.g:g0,Z:f.z,art:'einlauf'})});
- for(const f of F){f.u=nrm(sub(f.b,f.a));const u=f.u,D=f.D,g=f.g/100;f.h=p=>g*Math.abs((p[0]-D[0])*u[0]+(p[1]-D[1])*u[1])}
+  F.push({i:k+1,D,a,b,g:isFinite(+f.g)&&f.g!=null?+f.g:g0,Z:f.z,art:'einlauf',hp:f.hp})});
+ for(const f of F){f.u=f.hp&&len(sub(f.D,f.hp))>.3?nrm(sub(f.D,f.hp)):nrm(sub(f.b,f.a));/* Hochpunkt von Hand: Gefälle läuft von dort zum Ablauf */const u=f.u,D=f.D,g=f.g/100;f.h=p=>g*Math.abs((p[0]-D[0])*u[0]+(p[1]-D[1])*u[1])}
  if(F.length===1){const f=F[0],g=f.g/100;let mp=-1e9;for(const p of samples(t))mp=Math.max(mp,dot(sub(p,f.D),f.u));if(mp<.6){f.flach=1;f.h=p=>g*Math.max(0,-dot(sub(p,f.D),f.u))}}/* Streifen hinter dem Ablauf schmaler als 60 cm: eben, keine Kehle (Christian 25.12.2026: «keine Ahnung, was das für eine gestrichelte Linie ist») */
  let mx=0;for(const p of samples(t)){let m=1e9;for(const f of F)m=Math.min(m,f.h(p));if(m>mx)mx=m}
- const Za=t.ok-(WAAG(t)?STZ:0)-mx;/* Stelzlager: Gefälle in der Abdichtung unter dem waagrechten Belag */for(const f of F)f.Zr=f.Z!=null&&isFinite(+f.Z)?+f.Z:Za;
+ /* Christian 25.12.2026: «von dort her aufrechnen und nicht runter» – beim Ablauf mindestens Mindestdämmung (Bauphysik) über der Rohdecke;
+    reicht der Aufbau weiter, bleibt der höchste Punkt auf OK Terrasse (wie bisher), sonst Meldung «Aufbau zu knapp» mit Beheben */
+ const Zup=t.zd+(dminOf(t)||0)+(WAAG(t)?.01:(AUF_FIX[t.s.belag]||.08)),Za=Math.max(Zup,t.ok-(WAAG(t)?STZ:0)-mx);/* Stelzlager: Gefälle in der Abdichtung unter dem waagrechten Belag */for(const f of F)f.Zr=f.Z!=null&&isFinite(+f.Z)?+f.Z:Za;
+ for(const f of F){let H=f.hp,hm=-1;if(!H)for(const p of samples(t)){if(feldAt(t,p,F)!==f.i)continue;const h=f.h(p);if(h>hm+1e-6){hm=h;H=p}}f.H=H||f.a}/* Hochpunkt = Anfang des Gefälles */
  t._g6={key,F};return F}
+// Mindeststärke Gefällsdämmung beim Ablauf (Bauphysik): je Terrasse s.dmin, sonst Projekt M.grund.dmin; null = offen
+function dminOf(t){const v=t&&t.s&&t.s.dmin;if(v!=null&&v!==''&&isFinite(+v))return +v;const g=C.M.grund&&C.M.grund.dmin;return g!=null&&g!==''&&isFinite(+g)?+g:null}
+const BET=t=>!!(t&&t.s&&t.s.gefIn==='beton');
+// Fallrohr je Ablauf: 'aussen' (Vorgabe, an der Fassade, Leitung vom Einlauf durch die Brüstung) oder 'innen' (senkrecht durchs Gebäude)
+function frArt(t,i){const s=g6Of(t)||{};return(i===0?s.fr0:((s.f||[])[i-1]||{}).fr)==='innen'?'innen':'aussen'}
+function frSetzen(t,i,v){const s=g6Of(t,true);if(!s)return;if(i===0){if(v==='innen')s.fr0='innen';else delete s.fr0}else{const g=(s.f||[])[i-1];if(!g)return;if(v==='innen')g.fr='innen';else delete g.fr}}/* Gefälle im Beton, Dämmung überall gleich dick */
 // Höhe der Oberfläche (OK Belag) im Punkt p und Feld
 // Platten auf Stelzlager: Belag waagrecht auf OK Terrasse, Gefälle nur in Abdichtung/Gefällsdämmung darunter (Entscheid 25.12.2026, 911: Boden eben hinaus)
 const WAAG=t=>!!(t&&t.s&&t.s.belag==='platten'),STZ=.07;/* Platten 4 cm + Stelzlager mind. 3 cm */
@@ -52,19 +61,19 @@ const zMax=t=>{const F=felder(t);let m=-1e9;for(const p of samples(t))m=Math.max
 const kz0=()=>C.kz0?C.kz0():0;
 function setFeld(t,i,o){const s=g6Of(t,true);if(!s)return;if(i===0){if('g' in o){s.g0=o.g;const el=elOf(t),A=ana();if(el&&A&&A.terr.filter(x=>x.hi.id===t.hi.id).length===1)el.gef=o.g/* rechts «Gefälle %» zeigt dasselbe */}if('z' in o)s.z0=o.z}else{const f=(s.f||[])[i-1];if(!f)return;Object.assign(f,o)}}
 // wie % oder Kote die übrigen Werte ändert (siehe Kopf)
-function eintippen(t,i,was,v){const F=felder(t),f=F.find(x=>x.i===i);if(!f)return'Feld nicht gefunden.';const L=Math.abs(dot(sub(f.a,f.b),f.u))||1e-6;
- const zb=kz0()+Math.round((zAt(t,f.b,F)-kz0())*100)/100;// Kote an der Spitze, wie angeschrieben (cm)
+function eintippen(t,i,was,v){const F=felder(t),f=F.find(x=>x.i===i);if(!f)return'Feld nicht gefunden.';const L=Math.abs(dot(sub(f.H,f.D),f.u))||1e-6;
+ const zb=kz0()+Math.round((zAt(t,f.D,F)-kz0())*100)/100;// Kote beim Ablauf (Schluss des Gefälles)// Kote an der Spitze, wie angeschrieben (cm)
  if(was==='g'){let g=numv(v);if(!isFinite(g))return'Gefälle nicht erkannt (z. B. 1.5).';if(g<.1||g>15)return'Gefälle zwischen 0.1 % und 15 %.';
-  const hb=g/100*Math.abs(dot(sub(f.b,f.D),f.u));setFeld(t,i,{g:r4(g),z:r4(zb-hb)});C.commit();const z2=zAt(t,f.a);return`Gefälle ${fmG(g)} %: Kote Spitze bleibt ${C.kote(zb)}, Anfang neu ${C.kote(z2)}.`}
+  setFeld(t,i,{g:r4(g),z:r4(zb)});C.commit();const z2=zAt(t,felder(t).find(x=>x.i===i).H);return`Gefälle ${fmG(g)} %: Kote beim Ablauf bleibt ${C.kote(zb)}, Hochpunkt neu ${C.kote(z2)}.`}
  let z=numv(v);if(!isFinite(z))return'Kote nicht erkannt (z. B. +3.12).';z+=kz0();
- if(was==='a'){const g=(z-zb)/L*100;if(g<.1)return'Der Anfang muss höher liegen als die Spitze (Wasser fliesst zur Spitze).';if(g>15)return'Das gäbe '+fmG(g)+' % – mehr als 15 % ist kein Flachdach.';
-  const hb=g/100*Math.abs(dot(sub(f.b,f.D),f.u));setFeld(t,i,{g:r4(g),z:r4(zb-hb)});C.commit();return`Kote Anfang ${C.kote(z)}: Gefälle neu ${fmG(g)} %, Spitze bleibt ${C.kote(zb)}.`}
- if(was==='b'){const hb=f.g/100*Math.abs(dot(sub(f.b,f.D),f.u));setFeld(t,i,{z:r4(z-hb)});C.commit();return`Kote Spitze ${C.kote(z)}: Gefälle bleibt ${fmG(f.g)} %, Feld in der Höhe verschoben.`}
+ if(was==='a'){const g=(z-zb)/L*100;if(g<.1)return'Der Hochpunkt muss höher liegen als der Ablauf.';if(g>15)return'Das gäbe '+fmG(g)+' % – mehr als 15 % ist kein Flachdach.';
+  setFeld(t,i,{g:r4(g),z:r4(zb)});C.commit();return`Kote Hochpunkt ${C.kote(z)}: Gefälle neu ${fmG(g)} %, Ablauf bleibt ${C.kote(zb)}.`}
+ if(was==='b'){setFeld(t,i,{z:r4(z)});C.commit();return`Kote Ablauf ${C.kote(z)}: Gefälle bleibt ${fmG(f.g)} %, Feld in der Höhe verschoben.`}
  return''}
 const findT=(id,ci)=>{const el=C.findAny(id),A=ana();if(!el||!A)return null;return A.terr.find(x=>x.hi.id===el.lv&&String(x.ci)===String(ci))};
 C.TXX=C.TXX||{};
 C.TXX.g6={get:(id,f)=>{const [ci,i,w]=String(f).split('.'),t=findT(id,ci);if(!t)return null;const F=felder(t),x=F.find(q=>q.i===+i);if(!x)return null;
-  return w==='g'?fmG(x.g):C.kote(zAt(t,w==='a'?x.a:x.b,F))},
+  return w==='g'?fmG(x.g):C.kote(zAt(t,w==='a'?x.H:x.D,F))},
  set:(id,f,v)=>{const [ci,i,w]=String(f).split('.'),t=findT(id,ci);if(!t)return;const r=eintippen(t,+i,w,v);if(r)C.say(r)}};
 
 // rechts «Gefälle %» (mod/huelle.js) geändert: gilt für das erste Feld jeder Fläche des Geschosses, eingetippte Werte im Plan weichen
@@ -100,8 +109,18 @@ function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.$
   o+=arrowSvg(f.a,f.b,col)+lblAlong(f.a,f.b,mul(add(f.a,f.b),.5),1,fmG(f.g)+' %',col,tx('g'))}
  // Koten am Anfang und an der Spitze (unter der Linie, nach aussen)
 /* Stelzlager: Koten am Pfeil = Höhe der Abdichtung (Pfeiltext «Abdichtung …»), Belag waagrecht im Stempel */
- const u=f.u,ea=add(f.a,mul(u,-.02)),eb=add(f.b,mul(u,.02));
- o+=lblAlong(f.a,f.b,ea,-1,C.kote(zAt(t,f.a,F)),col,tx('a'),'middle')+lblAlong(f.a,f.b,eb,-1,C.kote(zAt(t,f.b,F)),col,tx('b'),'middle');
+ // Christian 25.12.2026: «Ich muss Koten haben, wo der Anfang ist und wo der Schluss» – Kote am Hochpunkt und beim Ablauf, nicht an den Pfeilenden
+ const fs=Math.max(7,C.T(1.8));
+ const H=f.H,hq=W2S(H),dq=W2S(f.D),r=Math.max(2.5,C.T(.8)),R=.15*C.pv.s,v=nrm(sub(dq,hq));/* Text ins Feld hinein, nie über die Brüstung */
+ o+=`<path data-g6hp="${f.i}" d="M${f1(hq[0]-r)} ${f1(hq[1]-r)}L${f1(hq[0]+r)} ${f1(hq[1]+r)}M${f1(hq[0]-r)} ${f1(hq[1]+r)}L${f1(hq[0]+r)} ${f1(hq[1]-r)}" stroke="${col}" stroke-width="${C.lw(.18)}"/>`;
+ /* nicht auf eine Schnittlinie: Richtung drehen, bis der Text frei liegt */
+ const segs=(C.M.secs||[]).filter(x=>x&&x.a&&x.b).map(x=>{const A=W2S(x.a),B=W2S(x.b),u=nrm(sub(B,A)),E=1e4;return[sub(A,mul(u,E)),add(B,mul(u,E))]}),
+  dseg=(q,[A,B])=>{const ab=sub(B,A),k=Math.max(0,Math.min(1,dot(sub(q,A),ab)/(dot(ab,ab)||1)));return len(sub(q,add(A,mul(ab,k))))},
+  frei=(q,w,d)=>{const c=[q[0]+w[0]*d,q[1]+w[1]*d];return segs.every(S=>dseg(c,S)>fs*1.1)},
+  rot=(w,a)=>[w[0]*Math.cos(a)-w[1]*Math.sin(a),w[0]*Math.sin(a)+w[1]*Math.cos(a)],
+  wahl=(q,w,d)=>{for(const a of [0,.6,-.6,1.2,-1.2,1.57,-1.57]){const w2=rot(w,a);if(frei(q,w2,d))return w2}return w};
+ const at=(q,w,d)=>{const x=q[0]+w[0]*d,y=q[1]+w[1]*d+fs*.35;return[x,y]},kp=(q,txt,w,ww,d)=>{const [x,y]=at(q,ww,d);return`<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${Math.abs(ww[0])<.35?'middle':ww[0]>0?'start':'end'}" pointer-events="none" data-g6kt="${w}" data-tx="${tx(w)}">${txt}</text>`};
+ {const dA=Math.max(12,r*2)+fs*1.1,dB=Math.max(14,R+8)+fs*1.1;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,v,dA),dA)+kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,mul(v,-1),dB),dB)}
  return o}
 function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g pointer-events="none" data-g6="'+esc(id)+'">';const {grat,kehle}=linien(t,F);
  const T=C.T,dashG=`stroke-dasharray="${f1(Math.max(3,T(4)))} ${f1(Math.max(1.5,T(.8)))} ${f1(Math.max(.6,T(.3)))} ${f1(Math.max(1.5,T(.8)))}"`,dashK=`stroke-dasharray="${f1(Math.max(2,T(1.5)))} ${f1(Math.max(1.5,T(.8)))}"`;
@@ -112,7 +131,7 @@ function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g poin
    const A=ana(),v=[-f.u[1],f.u[0]],sa=Math.sign(dot(sub(mul(add(f.a,f.b),.5),f.D),f.u))||-1,so=-sa;let far=0;
    for(const p of samples(t)){const d=dot(sub(p,f.D),f.u)*so;if(d>far&&feldAt(t,p,F)===f.i)far=d}
    const L2=Math.min(Math.abs(dot(sub(f.a,f.D),f.u)),far-.15);if(L2>.5){let lat=dot(sub(f.a,f.D),v);const mk=l=>[add(add(f.D,mul(f.u,so*L2)),mul(v,l)),add(add(f.D,mul(f.u,so*Math.min(.4,L2*.4))),mul(v,l))];
-    let [a2,b2]=mk(lat);if(!(A&&inDeck(A,t,a2)&&feldAt(t,a2,F)===f.i))[a2,b2]=mk(0);if(A&&inDeck(A,t,a2))o+=arrowSvg(a2,b2,col)+lblAlong(a2,b2,mul(add(a2,b2),.5),1,fmG(f.g)+' %',col,'')+lblAlong(a2,b2,add(a2,mul(f.u,so*.02)),-1,C.kote(zAt(t,a2,F)),col,'')}}}
+    let [a2,b2]=mk(lat);if(!(A&&inDeck(A,t,a2)&&feldAt(t,a2,F)===f.i))[a2,b2]=mk(0);if(A&&inDeck(A,t,a2))o+=arrowSvg(a2,b2,col)+lblAlong(a2,b2,mul(add(a2,b2),.5),1,fmG(f.g)+' %',col,'')}}}
  return o+'</g>'}
 // Pfeiltext von mod/terrasse3.js: gleiches Gefälle wie das Feld, antippbar
 if(C.t3){const orig=C.t3.plan;C.t3.plan=(t,A,col,id)=>{const F=felder(t);if(F.length)t.s.gef=F[0].g;let o=orig(t,A,col,id);
@@ -124,18 +143,26 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan')return'';const A=ana();if(!A)return'
 /* ---------- Griffe der zusätzlichen Abläufe ---------- */
 function griffe(t,el,lv){const s=g6Of(t)||{},F=felder(t);let o='';const key=`${esc(lv)}|${t.ci}`;
  const G=(p,k,tt,r=6)=>{const c=W2S(p);return`<g data-id="${esc(el.id)}" data-g6g="${key}|${k}" style="cursor:move"><title>${tt}</title><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${r}" fill="#fff" fill-opacity=".85" stroke="${BLUE}" stroke-width="1.5"/></g>`};
+ for(const f of F)o+=G(f.H,f.i+'|h','Hochpunkt – ziehen: an eine Ecke, von dort fällt das Feld zum Ablauf. Rechtsklick: Hochpunkt automatisch',7);
  for(const f of F){if(!f.i)continue;{const a=W2S(f.a),b=W2S(f.b);o+=`<g data-id="${esc(el.id)}" data-g6g="${key}|${f.i}|m" style="cursor:move"><title>Gefällepfeil – ziehen: verschieben</title><line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="transparent" stroke-width="10"/></g>`}/* ganzer Pfeil greifbar wie beim ersten Ablauf */o+=G(f.D,f.i+'|d','Ablauf – ziehen: verschieben · Rechtsklick: entfernen',7)+G(f.a,f.i+'|a','Gefällepfeil Anfang – ziehen')+G(f.b,f.i+'|b','Gefällepfeil Spitze – ziehen')}
  return o}
 let DR=null;
 H.down.unshift((e,p)=>{if(C.viewMode!=='plan'||e.button!==0||C.tool!=='sel')return false;const g=e.target.closest&&e.target.closest('[data-g6g]');if(!g)return false;
  const [lv,ci,i,k]=g.dataset.g6g.split('|'),A=ana(),t=A&&A.terr.find(x=>x.hi.id===lv&&String(x.ci)===ci);if(!t)return false;DR={lv,ci,i:+i,k,p0:p,moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true});
 H.move.unshift((e,p)=>{if(!DR)return false;const A=ana(),t=A&&A.terr.find(x=>x.hi.id===DR.lv&&String(x.ci)===DR.ci);if(!t)return true;if(!DR.moved&&len(sub(p,DR.p0))*C.pv.s<3)return true;DR.moved=true;
+ if(DR.k==='h'){const q=hpFang(t,p);if(inDeck(A,t,q)||deckPolys(t).some(P=>P.some(v=>len(sub(v,q))<1e-6)))hpSetzen(t,DR.i,q);C.renderPlan();return true}
  const s=g6Of(t,true),f=(s.f||[])[DR.i-1];if(!f)return true;const F=felder(t),x=F.find(q=>q.i===DR.i);
  if(DR.k==='d'){if(inDeck(A,t,p)){const d=sub(p,f.p);f.p=[r4(p[0]),r4(p[1])];if(f.pf)f.pf={a:add(f.pf.a,d).map(r4),b:add(f.pf.b,d).map(r4)}}}
  else if(DR.k==='m'){if(!DR.P0)DR.P0=[x.a,x.b];const d=sub(p,DR.p0);f.pf={a:add(DR.P0[0],d).map(r4),b:add(DR.P0[1],d).map(r4)}}
  else{const a=DR.k==='a'?p:x.a,b=DR.k==='b'?p:x.b;if(len(sub(b,a))>.25)f.pf={a:a.map(r4),b:b.map(r4)}}
  C.renderPlan();return true});
-H.up.unshift((e,p)=>{if(!DR)return false;const d=DR;DR=null;if(d.moved){if(d.k==='d'){const A=ana(),t=A&&A.terr.find(x=>x.hi.id===d.lv&&String(x.ci)===d.ci);if(t)pfeileInsFeld(t)}C.commit();C.say(d.k==='d'?'Ablauf verschoben – Gefällefelder, Grate und Koten neu.':'Gefällepfeil geändert – Gefälle und Koten gelten in dieser Richtung.')}else C.renderPlan();return true});
+H.up.unshift((e,p)=>{if(!DR)return false;const d=DR;DR=null;if(d.moved){if(d.k==='d'){const A=ana(),t=A&&A.terr.find(x=>x.hi.id===d.lv&&String(x.ci)===d.ci);if(t)pfeileInsFeld(t)}C.commit();C.say(d.k==='h'?'Hochpunkt gesetzt – das Feld fällt von dort zum Ablauf, Koten am Hochpunkt und beim Ablauf.':d.k==='d'?'Ablauf verschoben – Gefällefelder, Grate und Koten neu.':'Gefällepfeil geändert – Gefälle und Koten gelten in dieser Richtung.')}else C.renderPlan();return true});
+// Hochpunkt: fängt an Ecken der Terrasse (14 px), sonst frei; setzt Richtung und Pfeil des Feldes (Pfeil vom Hochpunkt Richtung Ablauf)
+function hpFang(t,p){let b=null,bd=14/C.pv.s;for(const P of deckPolys(t))for(const v of P){const d=len(sub(v,p));if(d<bd){bd=d;b=v}}return b?[b[0],b[1]]:p}
+function hpSetzen(t,i,q){const s=g6Of(t,true),F=felder(t),f=F.find(x=>x.i===i);if(!f||!s)return;const hp=[r4(q[0]),r4(q[1])],L=len(sub(f.D,hp));if(L<.6)return;
+ const u=mul(sub(f.D,hp),1/L),a=add(hp,mul(u,Math.min(.4,L*.15))),b=add(hp,mul(u,Math.min(L-.3,Math.max(1,L*.55)))),pf={a:a.map(r4),b:b.map(r4)};
+ if(i===0){s.hp0=hp;const en=C.t3&&C.t3.ent(t,true);if(en)en.pf=pf}else{const g=(s.f||[])[i-1];if(!g)return;g.hp=hp;g.pf=pf}}
+function hpWeg(t,i){const s=g6Of(t,true);if(!s)return;if(i===0){delete s.hp0;const en=C.t3&&C.t3.ent(t,true);if(en)delete en.pf}else{const g=(s.f||[])[i-1];if(g){delete g.hp;delete g.pf}}}
 // Pfeil gehört in sein Feld: liegt der Anfang nach dem Hinzufügen/Verschieben eines Ablaufs im Nachbarfeld, rückt er auf der Pfeillinie
 // ins eigene Feld (Richtung und Gefälle bleiben) – sonst stünde «1.5 %» über einer Fläche mit anderem Gefälle.
 function pfeileInsFeld(t){const A=ana(),F=felder(t),s=g6Of(t,true),en=C.t3&&C.t3.ent(t,true);if(!A||!en)return;const neu=[];
@@ -148,7 +175,9 @@ H.ctx.push((el,id,p)=>{if(!el||!id||C.kindOf(id)!=='terrasse'||!p)return[];const
  if(near)L.push({t:'Ablauf entfernen (Gefällefeld '+(near.i+1)+')',f:()=>{const s2=g6Of(t,true);s2.f.splice(near.i-1,1);C.commit();C.say('Ablauf entfernt – Gefällefelder neu verteilt.')}});
  else L.push({t:'Ablauf hinzufügen (Gefällefeld)',f:()=>{const s2=g6Of(t,true);s2.f=s2.f||[];s2.f.push({p:[r4(p[0]),r4(p[1])]});pfeileInsFeld(t);C.commit();
   C.say('Ablauf hinzugefügt: '+(s2.f.length+1)+' Gefällefelder, Grat dazwischen. Koten und % antippen zum Eintippen.')}});
- if(s.z0!=null||(s.f||[]).some(f=>f.z!=null))L.push({t:'Koten wieder automatisch (höchster Punkt = OK Terrasse)',f:()=>{const s2=g6Of(t,true);delete s2.z0;(s2.f||[]).forEach(f=>delete f.z);C.commit();C.say('Koten automatisch.')}});
+ const nd=F.find(f=>len(sub(f.D,p))<Math.max(.35,14/C.pv.s));if(nd){const a=frArt(t,nd.i);L.push({t:a==='innen'?'Fallrohr aussen an der Fassade (Leitung vom Einlauf)':'Fallrohr innen (senkrecht durchs Gebäude)',f:()=>{frSetzen(t,nd.i,a==='innen'?'aussen':'innen');C.commit();C.say(a==='innen'?'Fallrohr aussen an der Fassade, Leitung vom Einlauf durch den Rand – geht beim Verschieben des Ablaufs mit.':'Fallrohr innen: senkrecht unter dem Einlauf durchs Gebäude (Lage im Geschoss darunter mit Sanitär abstimmen).')}})}
+ const nh=F.find(f=>f.hp&&len(sub(f.H,p))<Math.max(.35,14/C.pv.s));if(nh)L.push({t:'Hochpunkt automatisch (Gefällefeld '+(nh.i+1)+')',f:()=>{hpWeg(t,nh.i);C.commit();C.say('Hochpunkt automatisch: weitester Punkt des Feldes.')}});
+ if(s.z0!=null||(s.f||[]).some(f=>f.z!=null))L.push({t:'Koten wieder automatisch (Ablauf mit Mindestdämmung, höchster Punkt bis OK Terrasse)',f:()=>{const s2=g6Of(t,true);delete s2.z0;(s2.f||[]).forEach(f=>delete f.z);C.commit();C.say('Koten automatisch.')}});
  return L});
 /* ---------- Schnitt (Haken in mod/huelle.js elevData) ---------- */
 // v = [u0,u1] Schnittstrecke, L = Schichten von oben (mod/huelle.js layersOf), liefert true = selbst ausgegeben
@@ -158,7 +187,9 @@ function schnitt(t,v,L,{E,cuts}){const F=felder(t);if(!F.length)return false;con
  if(WAAG(t)&&L.length){const b0=L[0],th0=b0.z1-b0.z0,ok=t.ok;cuts.push({poly:[[v[0],ok],[v[1],ok],[v[1],ok-th0],[v[0],ok-th0]],mat:b0.mat,thin:1,g6:1,u0:v[0],u1:v[1],z0:ok-th0,z1:ok});L2=L.slice(1);
   if(L2[0]&&/luft/.test(L2[0].mat)){const a=us.map(w=>[w,ok-th0]),b=us.map((w,k)=>[w,top[k]]).reverse(),poly=a.concat(b),zs=poly.map(q=>q[1]);cuts.push({poly,mat:L2[0].mat,thin:1,g6:1,u0:v[0],u1:v[1],z0:Math.min(...zs),z1:Math.max(...zs)});L2=L2.slice(1)}}
  L2.forEach(l=>{const th=l.mat==='daemm'&&l.n&&/Gefäll/.test(l.n)?null:l.z1-l.z0;let poly;
-  if(th==null){const a=us.map((w,k)=>[w,top[k]-dz]),b=us.map(w=>[w,t.zd]).reverse();poly=a.concat(b)}
+  if(th==null&&BET(t)){/* Gefälle im Beton: Dämmung gleich dick (Mindestdämmung), darunter Beton im Gefälle bis auf die Rohdecke */const dm=Math.max(.02,dminOf(t)||0),a=us.map((w,k)=>[w,top[k]-dz]),bb=us.map((w,k)=>[w,Math.max(t.zd,top[k]-dz-dm)]);poly=a.concat(bb.slice().reverse());
+   const be=bb.concat(us.map(w=>[w,t.zd]).reverse()),zb=be.map(q=>q[1]);if(Math.max(...zb)-t.zd>.003)cuts.push({poly:be,mat:'beton',g6:1,g6b:1,u0:v[0],u1:v[1],z0:Math.min(...zb),z1:Math.max(...zb)})}
+  else if(th==null){const a=us.map((w,k)=>[w,top[k]-dz]),b=us.map(w=>[w,t.zd]).reverse();poly=a.concat(b)}
   else{const a=us.map((w,k)=>[w,top[k]-dz]),b=us.map((w,k)=>[w,top[k]-dz-th]).reverse();poly=a.concat(b);dz+=th}
   const zs=poly.map(q=>q[1]);cuts.push({poly,mat:l.mat,thin:1,g6:1,u0:v[0],u1:v[1],z0:Math.min(...zs),z1:Math.max(...zs)})});
  (E._g6=E._g6||[]).push({t,us,top,ab:WAAG(t)});return true}
@@ -200,14 +231,21 @@ H.build3.push((model3,{pick,li})=>{const A=ana();if(!A)return;const arr=[],ids=[
 /* ---------- Prüfung ---------- */
 H.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr){const F=felder(t);if(!F.length)continue;const el=elOf(t),id=el&&el.id,nm=t.hi.name;
   const zx=zMax(t),zn=zMin(t);if(zx>t.zOG-.0001+.005)o.push(['w',`${nm}: Gefälle – der höchste Punkt (${C.kote(zx)}) liegt über OK Boden innen (${C.kote(t.zOG)}). Gefälle oder Koten anpassen.`,id]);
-  const fix=WAAG(t)?.01:(AUF_FIX[t.s.belag]||.08);if(zn-fix-t.zd<.02)o.push(['w',`${nm}: Gefälle braucht mehr Aufbau – beim Ablauf bleiben ${Math.round(Math.max(0,zn-fix-t.zd)*1000)} mm Gefällsdämmung. Aufbau erhöhen oder Gefälle verringern.`,id]);
+  const dm=dminOf(t),obenW=WAAG(t)?t.ok-STZ:t.ok,fehlt=Math.ceil(Math.round((zx-obenW)*1000)/10-1e-6)/100;
+  if(dm==null)o.push(['i',`${nm}: Mindeststärke der Gefällsdämmung beim Ablauf offen (Angabe Bauphysik) – Terrasse anwählen, rechts «Mindestdämmung beim Ablauf» eintragen.`,id]);
+  if(fehlt>0&&!F.some(f=>f.Z!=null))o.push(['w',`${nm}: Aufbau zu knapp – von der Rohdecke aus gerechnet${dm!=null?` (beim Ablauf ${Math.round(dm*100)} cm Dämmung)`:''} fehlen ${Math.round(fehlt*100)} cm bis OK Terrasse. Beheben: Aufbau um ${Math.round(fehlt*100)} cm erhöhen${t.s.tief===2?' (Attika und darüber steigen mit, Decke innen dicker)':t.s.tief?' (Rohdecke unter der Terrasse tiefer)':''}.`,id,'g6auf:'+Math.round(fehlt*100)]);
   for(const f of F)if(f.g<1.5-1e-6&&t.s.belag!=='gruen')o.push(['i',`${nm}: Gefällefeld ${f.i+1} hat ${fmG(f.g)} % – für Flachdächer mit Abdichtung sind mind. 1.5 % üblich (SIA 271).`,id])}
  return o});
 const AUF_FIX={platten:.08,kies:.07,gruen:.11};
+// Beheben «Aufbau zu knapp»: Aufbau der Terrasse erhöhen; bei «Attika eben» die Attika neu einrichten (steigt mit, Decke innen dicker)
+H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Aufbau erhöhen'))C.hgFix.push([/Aufbau zu knapp/,'Aufbau erhöhen',c=>{const el=(C.M.terrasse||[]).find(e=>e.id===c[2]);const m=/fehlen (\d+) cm/.exec(c[1]);if(!el||!m)return null;
+ const d=+m[1]/100,M=C.M,hi=M.levels.find(l=>l.id===el.lv),li=M.levels.indexOf(hi),lo=M.levels[li-1],r3=v=>Math.round(v*1e4)/1e4;el.auf=r3((+el.auf||.3)+d);el.fix=1;
+ if(el.tief===2&&lo){/* Attika eben: UK Decke bleibt, Decke innen dicker, Attika und darüber steigen um d */lo.db=r3((+lo.db||.28)+d);lo.h=r3(lo.h+d);el.attD=r3((+el.attD||0)+d);for(let j=li;j<M.levels.length;j++)M.levels[j].z=r3(M.levels[j].z+d)}
+ C.commit();return`Aufbau ${Math.round(el.auf*100)} cm`+(el.tief===2&&hi?`, ${hi.name} und darüber +${Math.round(d*100)} cm, Decke innen ${Math.round(lo.db*100)} cm.`:'.')}])});
 /* ---------- Befehl ---------- */
 H.commands.push(s=>{if(!/^gef(ä|ae)lle$/.test(s))return;const A=ana();if(!A||!A.terr.length)return'Keine Terrasse/Flachdach mit Gefälle.';
  return A.terr.map(t=>{const F=felder(t);return`${t.hi.name}: `+F.map(f=>`Feld ${f.i+1} ${fmG(f.g)} % (${C.kote(zAt(t,f.a,F))} → ${C.kote(zAt(t,f.b,F))})`).join(', ')}).join(' · ')});
-C.gef6={felder,z:zBel,zAb:zAt,waag:WAAG,feld:feldAt,schnitt,deck3,eintippen,linien,zMax,zMin,plan:g6Plan/* mod:dachaufsicht */};
+C.gef6={frArt,dmin:dminOf,felder,z:zBel,zAb:zAt,waag:WAAG,feld:feldAt,schnitt,deck3,eintippen,linien,zMax,zMin,plan:g6Plan/* mod:dachaufsicht */};
 
 /* ================================================================ 2. Fahrzeuge und Parkfelder ================================================================ */
 // Fahrzeuge: reine Darstellung (Bauherrschaft sieht, dass es passt), frei setzen, drehen (Pfeil), Rechtsklick › An Wand ausrichten.
