@@ -341,7 +341,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)retu
 const MAT=new Map();
 /* ---------- 3D: einfache Körper für Sanitär, Küche, Möbel ---------- */
 C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
- for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
+ for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3||C.formen3&&C.formen3.hat(e)/* mod:formen3 echte Formen */)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
   for(const q of C.ausst?C.ausst.b3(e,S,w,dd):S.b3(w,dd)){/* mod:nassaus */const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
    const poly=q[0]==='p'?q[1].map(X):q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
