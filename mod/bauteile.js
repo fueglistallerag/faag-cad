@@ -50,14 +50,14 @@ const snapP=p=>{try{return C.snapPoint(p,{faces:true}).p}catch(_){return p}};
 
 function placeDF(p){const RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1];
  if(!RG||RG.typ!=='sattel'){C.say('Dachfenster gehen nur im Satteldach.');return}
- if(C.M.cur!==top.id){C.say('Dachfenster im obersten Geschoss ('+top.name+') auf die Dachfläche setzen.');return}
+ if(C.M.cur!==top.id&&C.M.cur!=='~DA'){C.say('Dachfenster im obersten Geschoss ('+top.name+') auf die Dachfläche setzen.');return}
  const s=RG.X?p[0]:p[1],c=RG.X?p[1]:p[0],side=c<RG.cm?-1:1,ce=side<0?RG.ce0:RG.ce1;
  const R=C.M.roof;R.df=R.df||[];R.df.push({side,s:Math.max(.05,Math.min(.95,(s-RG.s0)/(RG.s1-RG.s0))),c:Math.max(.15,Math.min(.9,(c-RG.cm)/(ce-RG.cm))),w:.78,h:1.18,oa:'ks'});
  dfSel=R.df.length-1;C.commitSel('DACH');C.say('Dachfenster 78/118 gesetzt. Grösse und Lage rechts beim Dach.')}
 
 C.HOOKS.down.push((e,p)=>{
  if(C.viewMode!=='plan'||e.button!==0)return false;
- if(C.tool==='bauteil'){const M=C.M,sp=snapP(p);
+ if(C.tool==='bauteil'){const M=C.M,sp=snapP(p);if(M.cur==='~DA'&&bm!=='dachfenster'){C.say('In der Dachaufsicht geht «Dachfenster». Stützen, Unterzüge und Aussparungen zeichnest du im Geschoss darunter.');return true}// mod:dachaufsicht
   if(bm==='stuetze'||bm==='stuetze_r'){const s=bm==='stuetze_r'?{id:C.nid('BS'),lv:M.cur,p:sp,form:'rund',b:.3,rot:0,mat:C.stMat||'beton'}:{id:C.nid('BS'),lv:M.cur,p:sp,form:'eckig',b:.25,t:.25,rot:0,mat:C.stMat||'beton'};M.stuetzen.push(s);C.commitSel(s.id);C.say('Stütze 25/25 Beton gesetzt.');return true}
   if(bm==='dachfenster'){placeDF(p);return true}
   if(!pts.length){pts=[sp];C.renderPlan();return true}
@@ -95,10 +95,10 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,f
   o+=`<g data-id="${s.id}"><polygon points="${C.PL(P)}" fill="${isS&&sc===100?'#0a84ff':s.mat==='holz'?'#fff':s.mat==='stahl'?'#111':C.fillOf(s.mat)}" stroke="${col}" stroke-width="${lw(.5)}" stroke-linejoin="miter"/>${s.mat==='holz'?(s.form==='rund'?cross([P[2],P[7],P[12],P[17]],col,lw(.18)):cross(P,col,lw(.18))):''}</g>`;/* mod:einbau Holz Kreuz, Stahl schwarz voll */
   if(fs>=5){const c=C.W2S([s.p[0]+s.b/2,s.p[1]+(s.t||s.b)/2]);o+=txt([c[0]+T(1.2),c[1]-T(1.2)],C.btLabel(s),fs,0,isS?'#0a84ff':'#333','start','bt:'+s.id+':size')}}// mod:inline «Stütze 25×25» / «ST 25/25»
  // Dachfenster im obersten Geschoss
- const top=M.levels[M.levels.length-1],RG=lv===top.id?C.roofGeo():null;
+ const top=M.levels[M.levels.length-1],RG=lv===top.id||lv==='~DA'?C.roofGeo():null,auf=lv==='~DA'/* mod:dachaufsicht zeichnet sie selbst, hier nur anwählen */;
  if(RG&&RG.typ==='sattel')(M.roof.df||[]).forEach((f,i)=>{const P=dfRect(f,RG),isS=C.sel==='DACH'&&dfSel===i,col=isS?'#0a84ff':'#333';
-  o+=`<g data-bdf="${i}" style="cursor:pointer"><polygon points="${C.PL(P)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="${col}" stroke-width="${lw(.25)}" stroke-dasharray="${da}"/>${cross(P,col,lw(.13),da)}</g>`;
-  if(fs>=5){const b=bbox(P),c=C.W2S([(b[0]+b[2])/2,b[1]]);o+=txt([c[0],c[1]+T(1.8)],'DF '+cmv(f.w||.78)+'/'+cmv(f.h||1.18)+(f.roll?' RL':'')+(f.el?' el.':''),fs,0,col)}});
+  o+=`<g data-bdf="${i}" style="cursor:pointer"><polygon points="${C.PL(P)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="${auf&&!isS?'none':col}" stroke-width="${lw(.25)}" stroke-dasharray="${da}"/>${auf?'':cross(P,col,lw(.13),da)}</g>`;
+  if(fs>=5&&!auf){const b=bbox(P),c=C.W2S([(b[0]+b[2])/2,b[1]]);o+=txt([c[0],c[1]+T(1.8)],'DF '+cmv(f.w||.78)+'/'+cmv(f.h||1.18)+(f.roll?' RL':'')+(f.el?' el.':''),fs,0,col)}});
  // Vorschau
  if(C.tool==='bauteil'&&pts.length&&cur){const sp=snapP(cur),P=bm==='aussp'?rect(pts[0],sp):uzPoly({a:pts[0],b:sp,bw:.25});o+=`<polygon points="${C.PL(P)}" fill="rgba(10,132,255,.08)" stroke="#0a84ff" stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`}
  return o});
@@ -153,14 +153,10 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
     continue}
    if(!crosses(Q(lo,hi,I.d[0],I.d[n])))continue;
    const full=ivCut(Q(lo,hi,I.d[0],I.d[n]));if(!full)continue;
-   if(o.kind==='fenster'&&o.sk){// Storenkasten: Rahmenverbreiterung innen bis Decke, dahinter Kasten, Dämmung aussen verschmälert
+   if(o.kind==='fenster'&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o)){// mod:sonnenschutz Rahmenverbreiterung bis Decke statt Sturz (Nische zeichnet mod/sonnenschutz.js); höher oben bleibt der Sturz
     for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!c.poly&&(c.mat==='mauer'||c.mat==='beton')&&c.u0>=full[0]-1e-4&&c.u1<=full[1]+1e-4&&c.z0>=zt-1e-3&&c.z0<ukd-1e-4)cuts.splice(i,1)}
-    let f0;if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
-    const C2=(dA,dB,z0,z1,mat)=>{const iv=ivCut(Q(lo,hi,dA,dB));if(iv&&z1>z0)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})};
-    C2(f0,f0+.07,zt,ukd,'frame');
-    const red=.06,kA=I.d[n]+red,skh=+o.skh||.25;if(f0-kA>.04){C2(kA,f0,zt,zt+skh,'luft');const iv=ivCut(Q(lo,hi,kA,f0));if(iv){const um=(iv[0]+iv[1])/2,wd=iv[1]-iv[0];
-     if(o.sk==='roll'){const r=Math.max(.02,Math.min(wd,skh)/2-.02),zm=zt+skh/2,poly=[];for(let k=0;k<12;k++){const a=k/12*2*Math.PI;poly.push([um+r*Math.cos(a),zm+r*Math.sin(a)])}cuts.push({poly,mat:'frame',u0:um-r,u1:um+r,z0:zm-r,z1:zm+r})}
-     else cuts.push({u0:um-.015,u1:um+.015,z0:zt+.03,z1:zt+skh-.03,mat:'frame'})}}
+    let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
+    const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
    // Sturz über der Öffnung im Mauerwerk (Beton, Vorgabe 20 cm)
    if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:Math.min(ukd,zt+(+o.sturz||.2)),mat:'beton'})}}}
@@ -199,7 +195,7 @@ C.HOOKS.propsAdd.push((el,id)=>{const M=C.M;
    if(el.art==='durchbruch'||el.art==='nische')h+=row('Brüstung cm',n2('sill',cmv(el.sill||0)));
    if(el.art==='nische')h+=row('Tiefe cm',n2('tief',cmv(+el.tief||.15)))+row('Seite',o2('seite',el.seite||'i',[['i','Wandseite innen'],['a','Wandseite aussen']]));
    if(el.art==='schiebe')h+=row('Lauf',o2('lauf',el.lauf||'wand',[['wand','in der Wand'],['vor','vor der Wand']]))+`<p class="sub">Anschlag links/rechts = Richtung, in die das Blatt läuft.</p>`}
-  else h+=row('Öffnungsart',o2('oa',el.oa||(el.tpl==='HS300'?'s':'dk'),[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['s','Schiebe'],['fest','fest verglast']]))+row('Storenkasten',o2('sk',el.sk||'',[['','keiner'],['raff','Raffstoren'],['roll','Rollladen']]))+(el.sk?row('Kastenhöhe cm',n2('skh',cmv(+el.skh||.25)))+`<p class="sub">Oberer Rahmen = Rahmenverbreiterung innen bis Decke, dahinter der Kasten. Aussen nicht sichtbar, die Dämmung läuft verschmälert durch.</p>`:'');
+  else h+=row('Öffnungsart',o2('oa',el.oa||(el.tpl==='HS300'?'s':'dk'),[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['s','Schiebe'],['fest','fest verglast']]))+row('Sonnenschutz',o2('sk',el.sk||'',[['','keiner'],...Object.entries(C.sonne?C.sonne.ART:{}).map(([k,a])=>[k,a.n])]))+(C.sonne&&C.sonne.kastenArt(el)?row('Kastenhöhe cm',n2('skh',cmv(C.sonne.hoehe(el)))):'')/* mod:sonnenschutz */;
   if(I&&I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&el.art!=='nische'&&!el.sk)h+=row('Sturz cm',n2('sturz',cmv(+el.sturz||.2)));
   return h}
  if(id==='DACH'&&M.roof&&M.roof.typ==='sattel'){const RG=C.roofGeo(),df=M.roof.df||[];if(!RG)return'';let h=`<h4 class="bt-h">Dachfenster (${df.length})</h4>`;
@@ -223,7 +219,7 @@ pp.addEventListener('change',e=>{const t=e.target,M=C.M;
  const el=C.sel&&C.findAny(C.sel);if(!el)return;
  if(['form','mat','name','art','seite','lauf','oa','sk'].includes(k)){el[k]=v||undefined;if(k==='art'){el.tpl='frei';if(v==='nische'){el.tief=el.tief||.15;el.sill=el.sill||1;if(el.h>1.2)el.h=.8}else if(v==='schiebe')el.lauf=el.lauf||'wand';else if(v==='')el.sill=0}}
  if(isNaN(nv)&&!['form','mat','name','art','seite','lauf','oa','sk'].includes(k))return;
- if(['b','t','bw','h','tief','skh','sturz'].includes(k))el[k]=Math.max(.02,nv/100);
+ if(['b','t','bw','h','tief','skh','sturz'].includes(k))el[k]=Math.max(.02,nv/100);if(k==='skh')el.skm=1;// mod:sonnenschutz von Hand
  if(k==='sill')el.sill=Math.max(0,nv/100);if(k==='rot')el.rot=nv;
  if(k==='ax'||k==='ay'){const b=bbox(el.poly),x1=k==='ax'?b[0]+Math.max(.05,nv/100):b[2],y1=k==='ay'?b[1]+Math.max(.05,nv/100):b[3];el.poly=rect([b[0],b[1]],[x1,y1])}
  C.commit()});

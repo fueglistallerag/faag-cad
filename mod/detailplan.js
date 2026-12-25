@@ -31,7 +31,9 @@ const raumAn=(lv,p)=>C.M.rooms.find(r=>r.lv===lv&&!r.ab&&C.inPoly(p,r.poly));
 function gruppen(s){const G=[];for(const e of zeilen(s)){const r=raumAn(e.lv,zMitte(e))||null,g=r&&G.find(g=>g.r===r);if(g)g.Z.push(e);else G.push({r,lv:e.lv,Z:[e]})}return G}
 const symbVon=E=>E.t==='k'?'kueche':'schrank_e';
 const gruppe=E=>gruppen(symbVon(E)).find(g=>g.Z.some(e=>e.id===E.el));
-function titel(E){if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
+// weitere Planarten (mod/dachaufsicht.js): EX[t]={titel,vp:()=>[[Ansicht,Massstab]],angaben:(E,z,blk)=>Notizen,…ARTEN}
+const EX={};
+function titel(E){if(EX[E.t])return EX[E.t].titel;if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
   return'Treppe '+lvN(st.lv)+(o?' – '+o.name:'')+(mehr?' ('+st.id+')':'')}
  const g=gruppe(E);return(E.t==='k'?'Küche':'Einbauschränke')+(g?(g.r&&!/küche/i.test(g.r.name)?' '+g.r.name:'')+' '+lvN(g.lv):'')}
 
@@ -129,21 +131,24 @@ const umf=R=>R.slice(1).reduce((t,q,i)=>t+len(sub(q,R[i])),0);
 // Stelle mit dem meisten Platz in einer Fläche
 function platz(ringe,hin){const b=kasten(ringe[0]),s=Math.max(.15,Math.min(b[2]-b[0],b[3]-b[1])/24),ab=(p,Q)=>{let d=1e9;for(let i=0;i<Q.length;i++){const a=Q[i],v=sub(Q[(i+1)%Q.length],a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/(dot(v,v)||1)));d=Math.min(d,len(sub(p,add(a,mul(v,t)))))}return d};let best=null;
  for(let x=b[0]+s/2;x<b[2];x+=s)for(let y=b[1]+s/2;y<b[3];y+=s){const p=[x,y];if(!C.inPoly(p,ringe[0])||ringe.slice(1).some(r=>C.inPoly(p,r)))continue;let d=1e9;for(const r of ringe)d=Math.min(d,ab(p,r));for(const h of hin)d=Math.min(d,Math.max(0,ab(p,h)));if(!best||d>best.d+1e-6)best={p,d}}return best}
+const wandRinge=lv=>{const W=[];for(const w of C.M.walls)if(w.lv===lv&&!w.ab&&(!C.wandDecke||C.wandDecke(w)))C.wallPieces(w,(i,p,mt)=>{if(/^(mauer|beton|kalk)/.test(mt.l[0]))W.push({k:'w',p})});
+ return Z.flaechen(W).flatMap(f=>f.ringe)},wandUnten=lv=>wandRinge(lv).map(r=>po(r,'none',.13,da(1.6,1)+' data-dpwand="1"')).join('');
+// Umriss: je Richtung eine Kette mit allen Ecken und das Gesamtmass
+function umrissMasse(U,ab=8,min=0){let o='';const K=U.flatMap(u=>Z.kanten(Z.sauber(u)));
+ for(const g of Z.gruppen(K)){if(g.L<min)continue;const n=g.d,u=[n[1],-n[0]],mx=Math.max(...U.flat().filter(p=>{const A=g.K.flatMap(k=>[dot(k.a,u),dot(k.b,u)]);return dot(p,u)>=Math.min(...A)-.01&&dot(p,u)<=Math.max(...A)+.01}).map(p=>dot(p,n))),A=g.K.filter(k=>k.L>.05).flatMap(k=>[dot(k.a,u),dot(k.b,u)]),a=Math.min(...A),b=Math.max(...A);if(b-a<.3)continue;
+  const A1=[];for(const v of A.slice().sort((x,y)=>x-y))if(!A1.length||v-A1[A1.length-1]>.025)A1.push(v);else if(b-v<.001)A1[A1.length-1]=v;/* Absätze bis 2.5 cm nicht einzeln */const mehr=A1.length>2;o+=kette(mul(n,mx+m(ab)),u,A1);if(mehr)o+=kette(mul(n,mx+m(ab+7)),u,[a,b])}
+ return o}
 function zDecke(lv){const D=deckGeo(lv),kz=z=>C.kote(z).replace(/^\+0\.00$/,'±0.00');let o='';
  for(const p of D.P)o+=`<path data-dpdecke="${p.terr?'terrasse':'decke'}" d="${p.ringe.map(r=>'M'+r.map(Z.pf).join('L')+'Z').join('')}" fill="${p.terr?'#f6f6f6':'#e9e9e9'}" fill-rule="evenodd" stroke="#111" stroke-width="${C.lw(p.terr?.25:.35)}" stroke-linejoin="round"/>`;
  for(const u of D.U)o+=po(u,'none',.5);
  // tragende Wände und Unterzüge unter der Decke gestrichelt
- const W=[];for(const w of C.M.walls)if(w.lv===lv&&!w.ab&&(!C.wandDecke||C.wandDecke(w)))C.wallPieces(w,(i,p,mt)=>{if(/^(mauer|beton|kalk)/.test(mt.l[0]))W.push({k:'w',p})});
- for(const f of Z.flaechen(W))for(const r of f.ringe)o+=po(r,'none',.13,da(1.6,1)+' data-dpwand="1"');
+ o+=wandUnten(lv);
  for(const u of (C.M.unterzuege||[]).filter(u=>u.lv===lv&&!u.ab)){const d=nrm(sub(u.b,u.a)),n=mul([-d[1],d[0]],u.bw/2);o+=po([add(u.a,n),add(u.b,n),sub(u.b,n),sub(u.a,n)],'none',.25,da(2.4,1))+tx(add(mul(add(u.a,u.b),.5),mul(n,2.2)),'UZ '+cmT(u.bw)+'/'+cmT(u.h),1.8,HOF()+' text-anchor="middle"')}
  for(const h of D.HO){o+=po(h.P,'#fff',.35,' data-dploch="1"');const [a,b]=[0,Math.floor(h.P.length/2)];if(h.P.length===4)o+=li([h.P[0],h.P[2]],.13)+li([h.P[1],h.P[3]],.13);else if(h.P.length<4)o+=li([h.P[a],h.P[b]],.13);const c=C.W2S(mitte(h.P)),w=C.T(h.t.length*1.05+1.5);o+=`<rect x="${f1(c[0]-w/2)}" y="${f1(c[1]-C.T(1.4))}" width="${f1(w)}" height="${f1(C.T(2.8))}" fill="#fff"/>`+tx(mitte(h.P),esc(h.t),1.8,' text-anchor="middle" dominant-baseline="central"')}
  // Beschriftung je Feld: Stärke, OK und UK roh
  for(const p of D.P){const q=platz(p.ringe,D.HO.map(h=>h.P));if(!q||q.d<m(3))continue;const T=[p.terr?'Terrasse / Balkon':'Decke über '+D.l.name,'h = '+cmT(p.ok-p.uk)+' cm','OK roh '+kz(p.ok),'UK roh '+kz(p.uk)],c=C.W2S(q.p),h=C.T(2),w=C.T(Math.max(...T.map(t=>t.length))*1.15+2);
   o+=`<rect x="${f1(c[0]-w/2)}" y="${f1(c[1]-h*2.9)}" width="${f1(w)}" height="${f1(h*5.8)}" fill="#fff"/>`+T.map((t,i)=>`<text x="${f1(c[0])}" y="${f1(c[1]-h*2.9+h*1.35*(i+1)-h*.15)}" text-anchor="middle" font-size="${f1(h)}" font-family="${C.FONT}"${i===1?' font-weight="700"':''}>${esc(t)}</text>`).join('')}
- // Umriss: je Richtung eine Kette mit allen Ecken und das Gesamtmass
- const K=D.U.flatMap(u=>Z.kanten(Z.sauber(u)));
- for(const g of Z.gruppen(K)){const n=g.d,u=[n[1],-n[0]],mx=Math.max(...D.U.flat().filter(p=>{const A=g.K.flatMap(k=>[dot(k.a,u),dot(k.b,u)]);return dot(p,u)>=Math.min(...A)-.01&&dot(p,u)<=Math.max(...A)+.01}).map(p=>dot(p,n))),A=g.K.filter(k=>k.L>.05).flatMap(k=>[dot(k.a,u),dot(k.b,u)]),a=Math.min(...A),b=Math.max(...A);if(b-a<.3)continue;
-  const A1=[];for(const v of A.slice().sort((x,y)=>x-y))if(!A1.length||v-A1[A1.length-1]>.025)A1.push(v);else if(b-v<.001)A1[A1.length-1]=v;/* Absätze bis 2.5 cm nicht einzeln */const mehr=A1.length>2;o+=kette(mul(n,mx+m(8)),u,A1);if(mehr)o+=kette(mul(n,mx+m(15)),u,[a,b])}
+ o+=umrissMasse(D.U);
  // Öffnungen: Grösse und Abstand zum nächsten Deckenrand in beiden Richtungen
  for(const h of D.HO){const q=h.P.map((p,i)=>sub(h.P[(i+1)%h.P.length],p)).sort((a,b)=>len(b)-len(a))[0],u0=nrm(q);
   for(const u of [u0,[-u0[1],u0[0]]]){const n=[-u[1],u[0]],c=mitte(h.P),tu=h.P.map(p=>dot(p,u)),tn=h.P.map(p=>dot(p,n)),a=Math.min(...tu),b=Math.max(...tu);if(b-a<.04)continue;
@@ -203,14 +208,14 @@ function zeichne(k,a){const Wd=C.svg.clientWidth,Hd=C.svg.clientHeight,leer=t=>`
  const g=gruppe(E);return k0+(g?(v==='G'?zKuecheG(E,g):zKuecheA(E,g,v.charCodeAt(0)-65)||leer('Diese Zeile gibt es nicht mehr')):leer('Nicht mehr im Modell'))}
 let RK=null;H.view.push(vm=>{if(vm!=='dp')return false;C.svg.innerHTML=RK?zeichne(...RK):'';return true});
 const oeffne=(k,a)=>{const E=k==='dp'&&eintrag(spalt(a)[0]),el=E&&(E.t==='t'?treppe(E):C.M.symb.find(e=>e.id===E.el)),lv=k==='dk'?a:el&&el.lv;if(!C.lvOf(lv))return;C.M.cur=lv;setView('plan');if(el)C.select(el.id);C.renderPlan()};
-for(const [k,sc] of [['dp',20],['dk',100]]){H.vpx.push({k,sc,list:()=>k==='dk'?((C.M.dp||[]).some(E=>E.t==='d')?deckenLv().map(l=>['dk:'+l.id,'Decke über '+l.name]):[]):(C.M.dp||[]).filter(E=>E.t!=='d').flatMap(E=>ansichten(E).map(v=>['dp:'+E.id+'.'+v,titel(E)+': '+TIT(E.id+'.'+v)])),
+for(const [k,sc] of [['dp',20],['dk',100]]){H.vpx.push({k,sc,list:()=>k==='dk'?((C.M.dp||[]).some(E=>E.t==='d')?deckenLv().map(l=>['dk:'+l.id,'Decke über '+l.name]):[]):(C.M.dp||[]).filter(E=>E.t!=='d'&&!EX[E.t]).flatMap(E=>ansichten(E).map(v=>['dp:'+E.id+'.'+v,titel(E)+': '+TIT(E.id+'.'+v)])),
   title:a=>k==='dk'?'Decke über '+lvN(a):TIT(a),setup(a){RK=[k,a];C.viewMode='dp';C.pv.cx=0;C.pv.cy=0}});
  H.views[k]={sc,title:a=>k==='dk'?'Decke über '+lvN(a):TIT(a),hdr:()=>'Detailplan',open:a=>oeffne(k,a),prep(){},render(){}}}
 {const VX=C.VX,o0=VX.vpOut;VX.vpOut=()=>{RK=null;if(o0)o0()}}
 
 /* ================= 7. Angaben ================= */
 function angaben(E){const T=E.txt||{},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||auto||'',auto:auto||''}),blk=n=>{const L=[];B.push({n,L});return L};let N=[];
- if(E.t==='t'){const st=treppe(E);if(!st)return{B,N};const I=C.STX.info(st),G=I.G,lv=C.lvOf(st.lv),A=blk('Treppe'),kz=v=>C.kote(v).replace(/^\+0\.00$/,'±0.00');let lp=null;try{const l=laeufe(G)[0];if(l){const a=G.at(l.s0+1e-6),b=G.at(l.s1-1e-6),u=nrm(sub(b.c,a.c)),DA=Z.schnittdaten(sub(a.c,mul(u,.9)),add(b.c,mul(u,.9))),W=s=>.9+s-l.s0,P=laufPoly(DA,lv.z,W((l.s0+l.s1)/2),G.zAtS((l.s0+l.s1)/2));lp=P&&laufplatte(P,l,W)}}catch(e){}
+ if(EX[E.t])N=EX[E.t].angaben(E,z,blk);else if(E.t==='t'){const st=treppe(E);if(!st)return{B,N};const I=C.STX.info(st),G=I.G,lv=C.lvOf(st.lv),A=blk('Treppe'),kz=v=>C.kote(v).replace(/^\+0\.00$/,'±0.00');let lp=null;try{const l=laeufe(G)[0];if(l){const a=G.at(l.s0+1e-6),b=G.at(l.s1-1e-6),u=nrm(sub(b.c,a.c)),DA=Z.schnittdaten(sub(a.c,mul(u,.9)),add(b.c,mul(u,.9))),W=s=>.9+s-l.s0,P=laufPoly(DA,lv.z,W((l.s0+l.s1)/2),G.zAtS((l.s0+l.s1)/2));lp=P&&laufplatte(P,l,W)}}catch(e){}
   z(A,'stg','Steigungen',G.n+' × '+cmT(G.r)+' cm');z(A,'auf','Auftritt (Lauflinie)',cmT(G.tot/(G.n-1)>0&&!G.treads.some(t=>t.podest)?G.tot/(G.n-1):G.g)+' cm');z(A,'sm','Schrittmass 2 s + a',cmT(I.sm)+' cm');z(A,'br','Laufbreite',cmT(st.w)+' cm');
   z(A,'lp','Laufplatte ab OK fertig Stufe',lp?cmT(lp.t)+' cm':'');if(isFinite(I.dh))z(A,'dh','Durchgangshöhe kleinste',C.fm(I.dh)+' m bei Stufe '+I.at);z(A,'ok','OK fertig unten / oben',kz(lv.z)+' / '+kz(lv.z+lv.h));
   const F=blk('Ausführung');z(F,'kon','Konstruktion (Ortbeton, Element)','');z(F,'bel','Stufenbelag','');z(F,'belh','Stufenbelag Stärke','');z(F,'tri','Trittschall: Auflager, Fuge','');z(F,'hl','Handlauf',st.hl&&(st.hl.l||st.hl.r)?[st.hl.l&&'links',st.hl.r&&'rechts'].filter(Boolean).join(' und ')+', OK 90 cm':'');z(F,'gel','Geländer','');z(F,'unt','Untersicht','');
@@ -237,19 +242,19 @@ document.querySelector('#props').addEventListener('change',e=>{const f=e.target.
 
 /* ================= 8. Blatt ================= */
 const FM=['A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
-const vpDa=E=>E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
+const vpDa=E=>EX[E.t]?EX[E.t].vp():E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
 function setzen(S,E){const th=tabH(E),V=vpDa(E).map(([v,sc])=>{const r=C.renderVP({id:'_dp'+v,v,sc});return{k:v,sc,w:r.w,h:r.h+15}});let A=null,f;for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}S.fmt=f;S.hoch=false;
  if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.dpeng=1}else delete S.dpeng;
  const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.dpt=[Math.round(a.x),Math.round(a.y)];return}S.vps.push(Object.assign(alt.get(a.k)||{id:'V'+Date.now().toString(36)+'d'+E.id+i,v:a.k,sc:a.sc},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.dps=Z.sig(S)}
 function blattFuer(t,el){const L=C.M.dp=C.M.dp||[],id=t+(el||'');let E=eintrag(id);if(!E&&(t==='k'||t==='s')){const g=gruppen(t==='k'?'kueche':'schrank_e').find(g=>g.Z.some(e=>e.id===el));E=L.find(q=>q.t===t&&g.Z.some(e=>e.id===q.el))}if(!E){E={id,t,el:el||''};L.push(E)}
- let S=blattVon(E.id);const neu=!S;if(neu){S=C.newSheet('A2');while(C.sheets().some(q=>q!==S&&q.id===S.id))S.id+='d';C.M.curSheet=S.id;S.dp=E.id;S.name=titel(E);S.inhalt=S.name;S.planart=t==='d'?'Deckenplan':'Detailplan';S.pk3i=1;Object.assign(S.pk,{unterschr:false,polygon:false,legende:false,aend:true,phasen:false,balken:false,bueroadr:true});setzen(S,E)}
+ let S=blattVon(E.id);const neu=!S;if(neu){S=C.newSheet('A2');while(C.sheets().some(q=>q!==S&&q.id===S.id))S.id+='d';C.M.curSheet=S.id;S.dp=E.id;S.name=titel(E);S.inhalt=S.name;S.planart=EX[t]?EX[t].planart:t==='d'?'Deckenplan':'Detailplan';S.pk3i=1;Object.assign(S.pk,{unterschr:false,polygon:false,legende:false,aend:true,phasen:false,balken:false,bueroadr:true});setzen(S,E)}
  else if(Z.sig(S)===S.dps)setzen(S,E);
  else for(const [v,sc] of vpDa(E))if(!S.vps.some(q=>q.v===v)){const vp={id:'V'+Date.now().toString(36)+'e'+S.vps.length,v,sc,x:0,y:0},p=C.vpFree(S,C.renderVP(vp));vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp)}
  return{S,E,neu}}
 const ARTEN={t:{n:['Treppenplan','Treppenpläne'],sc:'1:20',leer:'Noch keine Treppe gezeichnet.',L:()=>C.M.stairs.filter(s=>!s.ab&&C.lvOf(s.lv)).map(s=>['t',s.id])},
  d:{n:['Blatt Deckenpläne','Blätter Deckenpläne'],sc:'1:100',leer:'Noch keine Decke: zuerst Wände oder Räume zeichnen.',L:()=>deckenLv().length?[['d','']]:[]},
  k:{n:['Küchen- oder Schrankplan','Küchen- und Schrankpläne'],sc:'1:20',leer:'Noch keine Küche und kein Einbauschrank im Grundriss.',L:()=>[['k','kueche'],['s','schrank_e']].flatMap(([t,s])=>gruppen(s).map(g=>[t,g.Z[0].id]))}};
-function plan(a){C.joints();const A=ARTEN[a],L=A.L();if(!L.length)return A.leer;const R=L.map(q=>blattFuer(...q)),n=R.filter(x=>x.neu).length,w=k=>k+' '+A.n[k===1?0:1];C.M.curSheet=(R.find(x=>x.neu)||R[0]).S.id;C.LSEL=null;C.commit();if(C.LPV)C.LPV.fit=false;setView('layout');C.renderProps();C.pbUI&&C.pbUI();
+function plan(a){C.joints();const A=ARTEN[a]||EX[a],L=A.L();if(!L.length)return A.leer;const R=L.map(q=>blattFuer(...q)),n=R.filter(x=>x.neu).length,w=k=>k+' '+A.n[k===1?0:1];C.M.curSheet=(R.find(x=>x.neu)||R[0]).S.id;C.LSEL=null;C.commit();if(C.LPV)C.LPV.fit=false;setView('layout');C.renderProps();C.pbUI&&C.pbUI();
  const of=R.reduce((s,x)=>s+alleA(x.E).filter(q=>!q.v).length,0);return(n?w(n)+' '+A.sc+' gezeichnet':w(R.length)+' nachgeführt')+' (Pläne '+R.map(x=>x.S.nr).join(', ')+'). '+(of?of+' Angaben sind noch offen (rot): Doppelklick trägt sie ein. ':'')+'Der Plan folgt dem Modell.'}
 // Links unter «Pläne», einziger Ort
 const LINKS=[['tr','t','+ Treppen 1:20','Treppenpläne 1:20: je Treppe ein Blatt mit Grundriss, Schnitt je Lauf, Stufen, Höhen, Laufplatte und Durchgangshöhe. Nochmals klicken führt sie nach.'],['de','d','+ Decken 1:100','Deckenpläne 1:100: alle Decken mit Umriss, Öffnungen, Terrassen und Balkonen, Stärke und Höhen vermasst. Ersetzt den Schalungsplan nicht.'],['ku','k','+ Küchen und Schränke 1:20','Küchen- und Schrankpläne 1:20: je Raum ein Blatt mit Grundriss, Ansicht je Zeile, Massen, Geräte- und Materialliste. Nochmals klicken führt sie nach.']];
@@ -257,5 +262,5 @@ H.pbClick.push(k=>{const l=LINKS.find(q=>'dp'+q[0]===k);if(!l)return false;pcDa.
 function eintragLinks(){const u=document.querySelector('#pbtree>[data-g="pl"]>ul'),a=u&&(u.querySelector('[data-pb="nz:"]')||u.querySelector('[data-pb="p+:"]'));if(!a||u.querySelector('[data-pb="dptr:"]'))return;a.insertAdjacentHTML('afterend',LINKS.map(q=>`<li data-pb="dp${q[0]}:" title="${q[3]}">${q[2]}</li>`).join(''))}
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintragLinks).observe(t,{childList:true});eintragLinks();return true};if(!los())H.start.push(los)}
 // Verweis «siehe Plan Nr.» im Werkplan 1:50
-if(C.werk50)C.werk50.VERW.push(r=>(C.M.dp||[]).flatMap(E=>{if(E.t==='d')return[];const S=blattVon(E.id);if(!S)return[];if(E.t==='t'){const st=treppe(E);return st&&st.lv===r.lv&&C.inPoly(C.STX.shape(st).at(.3).c,r.poly)?[{S,t:'Treppe'}]:[]}const g=gruppe(E);return g&&g.r===r?[{S,t:E.t==='k'?'Küche':'Schränke'}]:[]}));
-C.detailplan={plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa};
+if(C.werk50)C.werk50.VERW.push(r=>(C.M.dp||[]).flatMap(E=>{if(E.t==='d'||EX[E.t])return[];const S=blattVon(E.id);if(!S)return[];if(E.t==='t'){const st=treppe(E);return st&&st.lv===r.lv&&C.inPoly(C.STX.shape(st).at(.3).c,r.poly)?[{S,t:'Treppe'}]:[]}const g=gruppe(E);return g&&g.r===r?[{S,t:E.t==='k'?'Küche':'Schränke'}]:[]}));
+C.detailplan={plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};

@@ -47,7 +47,7 @@ const FM=[['A3',420,297],['A2',594,420],['A1',841,594],['A0',1189,841]];
 function fmtFuer(w,h,werk){for(const [f,W,Hh] of FM){if(!werk/* mod:legende Spalte über dem Plankopf bleibt frei */&&w+40<=W&&h+30<=Hh-90)return{f,W,H:Hh,lage:'oben'};if(w+40<=W-210&&h+30<=Hh-12)return{f,W,H:Hh,lage:'links'}}const [f,W,Hh]=FM[3];return{f,W,H:Hh,lage:werk?'links':'oben'}}
 function pbNeu(){const h=$('#pbtree')&&$('#pbtree').onclick;const el=document.createElement('li');el.dataset.pb='p+:';if(h)h({target:el})}
 function planblatt(){if(C.blatt&&C.setBlatt)C.setBlatt(false);
- const v=viewKey();if(!v){pbNeu();return'neu'}
+ const v=viewKey();if(!v){pbNeu();return'neu'}if(v==='l:~DA'&&C.dachaufsicht){C.dachaufsicht.blatt();return'neu'}
  const sc=v.startsWith('sit:')?500:C.scale,M=C.M,alt=C.sheets().find(S=>S.vps.some(q=>q.v===v&&+q.sc===+sc));
  if(alt){M.curSheet=alt.id;C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();
   C.say(C.vpTitle({v})+' 1:'+sc+' liegt schon auf Plan '+alt.nr+' – geöffnet. Ein weiteres leeres Blatt: hier nochmals «Planblatt».');return'offen'}

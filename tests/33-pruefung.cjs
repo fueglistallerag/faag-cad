@@ -14,7 +14,7 @@ await p.selectOption('#pq [data-pk="zone"]','W2');await p.waitForTimeout(300);
 await p.click('#pq [data-pk="parz"]');await p.keyboard.type('300');await p.keyboard.press('Tab');await p.waitForTimeout(800);
 await p.click('#pq [data-pk="ter"]');await p.keyboard.type('-0.3');await p.keyboard.press('Tab');await p.waitForTimeout(800);
 t=await L();console.log(t.filter(x=>/AZ|höhe|Kniestock|Vollgeschoss|Länge/.test(x)));
-ok(t.some(x=>/Fehler: AZ 0\.\d+.* über 0\.4/.test(x)),'AZ-Fehler bei kleiner Parzelle');
+ok(t.some(x=>/Fehler: Nachweis AZ: .* überschritten \(AZ 0\.\d+ bei 300\.00 m²/.test(x))&&!t.some(x=>/AZ 0\.\d+ \(/.test(x)),'AZ-Fehler bei kleiner Parzelle, nur eine AZ-Meldung (aus dem Nachweis)');
 ok(t.some(x=>/Gesamthöhe .* m/.test(x)&&/IVHB Ziff\. 5\.1/.test(x)),'Gesamthöhe geprüft');
 ok(t.some(x=>/Kniestock/.test(x)&&/BauV AG § 24/.test(x)),'Kniestock');
 ok(await p.evaluate(()=>CAD.M.pruef.zone==='W2'&&CAD.M.pruef.parz==='300'),'Einstellung gespeichert');

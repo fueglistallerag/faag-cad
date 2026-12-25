@@ -24,10 +24,12 @@ async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;clearTi
  if(!PROJ)return null;
  // erst wenn die Zeichnung offen ist: vorher eingetragen, ersetzt der geladene Stand Parzelle und Adresse wieder (24.12.2026)
  while(C.bzSpeicher&&window.BZ_SERVER&&window.BZ_SERVER.projekt&&!C.bzSpeicher.S.bereit){if(C.bzSpeicher.S.defekt)return PROJ;await new Promise(q=>setTimeout(q,200))}
- const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',adresse:PROJ.adresse||'',
+ const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',bauherradr:Array.isArray(PROJ.bauherrAnschrift)?PROJ.bauherrAnschrift.filter(Boolean).join(' | '):(PROJ.bauherrAnschrift||''),adresse:PROJ.adresse||'',
   gemeinde:[PROJ.plz,PROJ.ort].filter(Boolean).join(' ')||PROJ.gemeinde||'',parzelle:PROJ.parzelle||'',quelle:'BAUZENTRO'};
+ // Lüftung aus dem Entscheid «technik.lueftung» (BAUZENTRO), nur wenn im Projekt noch offen; von Hand gewählt bleibt (Christian 25.12.2026)
+ {const lu=String(PROJ.lueftung||'');const M=C.M;if(lu&&!(M.grund&&M.grund.kwl)){M.grund=Object.assign({},M.grund||{},{kwl:/komfort|kontrolliert/i.test(lu)?'ja':'nein',kwlQ:'BAUZENTRO'})}}
  {const q=C.pkGet();if(PROJ.egrid&&!q.egrid)q.egrid=String(PROJ.egrid).trim();if(PROJ.bfs&&!q.bfs)q.bfs=String(PROJ.bfs)}// vor der Parzellensuche (mod:parzelle prüft Nummer ↔ EGRID)
- const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
+ const p=C.pkGet(),anders=['projekt','projnr','bauherr','bauherradr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
  if(anders&&C.projektDaten){try{C.projektDaten(o)}catch(e){console.warn('bzserver: Zeichnen',e)}C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
  /* Vorkalkulation (Christian 21.12.2026: Minergie-P «ist in der Vorkalkulation in BAUZENTRO drin»): Bonus nur dort pflegen, CAD übernimmt */
