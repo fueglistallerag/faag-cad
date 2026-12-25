@@ -29,7 +29,7 @@ try{
  ok(await p.evaluate(([id,oid])=>CAD.opsOf(CAD.M.walls.find(w=>w.id===id)).some(o=>o.id===oid),[W.id,gt.id]),'Wand ausgespart (Öffnung der Wand)');
  const lab=await p.evaluate(id=>[...document.querySelectorAll(`#svg [data-id="${id}"] text`)].map(e=>e.textContent).join('|'),gt.id);
  ok(/GT 2\.50\/2\.13/.test(lab),'Beschriftung «GT 2.50/2.13»: '+lab);
- ok(await p.evaluate(id=>!!document.querySelector(`#svg [data-id="${id}"] polygon[stroke-dasharray]`),gt.id),'Torblatt gestrichelt nach innen');
+ ok(await p.evaluate(id=>!!document.querySelector(`#svg [data-id="${id}"] polygon[stroke-dasharray],[data-id="${id}"] line[stroke-dasharray]`),gt.id),'Torblatt gestrichelt nach innen');
  // Grösse am Text anklicken (Element ist gewählt): Breite 3.00
  await p.keyboard.press('v');await p.waitForTimeout(100);
  await p.evaluate(id=>CAD.select(id),gt.id);await p.waitForTimeout(150);

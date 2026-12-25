@@ -91,10 +91,10 @@ function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...
  const offen=[];for(const p of P){p.k=p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0);for(const z of p){z.s=0;z.ny=z.dy}if(p.k)offen.push(p);else p.forEach(fest)}// was frei steht, bleibt in der Mitte
  for(const p of offen){const z0=p[0],w=Math.max(...p.map(z=>z.b))/2,frei=z0.mz-w-z0.fs*.35;let best={k:p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0),s:0,seite:0};
   const pruef=seite=>{for(let s=0;s<=frei&&best.k>0;s+=Math.max(2,z0.fs*.25))for(const v of s?[s,-s]:[0]){let k=0;for(const z of p)k+=kosten(R,z,v,seite?andere(z):z.dy);k+=k?s*.002+seite*.3:0;if(k<best.k-1e-6||!k){best={k,s:v,seite};if(!k)return}}};
-  pruef(0);if(best.k>0&&p.length===1&&!hoehen.has(z0.t.parentNode))pruef(1);// steht in der Kette eine Höhe unter der Linie, bleibt die andere Seite ihr vorbehalten
+  pruef(0);if(best.k>0&&p.length===1&&!hoehen.has(z0.t.parentNode)&&!z0.t.closest('[data-autodim]'))pruef(1);// Aussenketten: Zahl nie auf die andere Seite, sonst steht sie zwischen zwei Ketten (Christian 25.12.2026, 7.75⁵) – daneben mit Strich// steht in der Kette eine Höhe unter der Linie, bleibt die andere Seite ihr vorbehalten
   // Zahl breiter als ihr Feld und kein Platz: daneben, mit Verbindungslinie
   // (nur wenn die Schrift am Bildschirm nicht grösser ist als auf dem Papier: weit weg passt keine Zahl, dort bleibt der Hof)
-  if(best.k>=1&&frei<0&&F&&C.T(2.2)>=5.5&&(!z0.t.closest('[data-id]')||z0.t.closest('g[data-id^="D"]'))){let q=null;
+  if(best.k>0&&F&&C.T(2.2)>=5.5&&/* Christian 25.12.2026 «ohne Weiss»: kein Hof mehr, darum auch bei genug Feldbreite daneben mit Verbindungslinie */(!z0.t.closest('[data-id]')||z0.t.closest('g[data-id^="D"]'))){let q=null;
    for(const [s,v] of NEBEN){const a=s*z0.fs,b=v*z0.fs,dx=z0.ux*a-z0.uy*b,dy=z0.uy*a+z0.ux*b;if(!p.some(z=>kosten(R,Object.assign({},z,{x:z.x+dx,y:z.y+dy}),0,z.dy))){q={dx,dy};break}}
    if(q){setzen(p,q.dx,q.dy);for(const z of p){for(const k of ['stroke','stroke-width','stroke-linejoin','paint-order'])z.t.removeAttribute(k);fest(z)}continue}}
   for(const z of p){z.s=best.s;z.ny=best.seite?andere(z):z.dy;if(best.s||best.seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',best.s.toFixed(1))}
@@ -131,8 +131,26 @@ function hoehen(svg){const S=spalten(svg),alle=[...S.values()].flat(2),R=hindern
  for(const t of svg.querySelectorAll('text')){if(t.closest('defs,.hint,.sheet,.blmask,[data-ed]')||t.hasAttribute('stroke')&&!/^(#fff(fff)?|white)$/i.test(t.getAttribute('stroke'))||!t.textContent.trim()||t.parentNode!==svg&&t.parentNode.hasAttribute('transform'))continue;const b=kastenIn(t);if(!b)continue;
   const h=(b.y1-b.y0)*.3,k=treffer(R,[(b.x0+b.x1)/2,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2,h,false,t);if(k>0){t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',Math.max((b.y1-b.y0)*.4,zahl(t.getAttribute('stroke-width'))).toFixed(1));t.setAttribute('stroke-linejoin','round');t.setAttribute('paint-order','stroke');t.setAttribute('data-mzhof','1')}}}
 
+// Schnitt und Fassade: waagrechte Masszahlen der Ketten (mod/werk50 data-w50breite). Liegt die Zahl auf Wand oder Linie, rückt sie
+// der Masslinie entlang neben das Feld und bekommt einen Strich zur Massstelle (Christian 25.12.2026: «dass man die Zahl dort rausnimmt
+// und nicht mit Weiss einfach hinterlegt. Sie kann ja nebendran stehen mit einem Strich»).
+// Gefüllte Flächen (geschnittene Wände, Decken, Dämmung, Gelände): eine Zahl darf nicht darin stehen, auch wenn keine Linie sie kreuzt
+function flaechen(svg){const F=[];for(const e of svg.querySelectorAll('path,polygon,rect')){if(e.closest('defs,clipPath,pattern,mask,.hint,.grip,[data-hit],[data-w50breite],.sheet'))continue;
+  const f=geerbt(e,'fill');if(!f||!sichtbar(f)||/^(#fff(fff)?|white)$/i.test(f)||e.getAttribute('fill-opacity')==='0')continue;if(e.closest('[transform]')&&e.closest('[transform]')!==svg)continue;F.push(e)}return F}
+const inFlaeche=(F,x0,y0,x1,y1)=>{for(const e of F){for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1],[(x0+x1)/2,(y0+y1)/2]]){try{if(e.isPointInFill(new DOMPoint(x,y)))return 1}catch(err){}}}return 0};
+function breiten(svg){const T=[...svg.querySelectorAll('[data-w50breite] text')];if(!T.length)return 0;const R=hindernisse(svg,new Set(T)),F=flaechen(svg);let n=0;
+ for(const t of T){const b=kastenIn(t);if(!b)continue;const w=(b.x1-b.x0)/2,hb=b.y1-b.y0,h=hb*.3,cy=(b.y0+b.y1)/2,cx=(b.x0+b.x1)/2,ko=(dx,dy)=>treffer(R,[cx+dx,cy+dy],1,0,w+RAND,h+RAND*.5)+inFlaeche(F,cx+dx-w,cy+dy-h,cx+dx+w,cy+dy+h)*3;
+  if(!ko(0,0))continue;let best=null;
+  // zuerst der Linie entlang, dann eine und zwei Zeilen höher (über der Kette), zuletzt unter die Linie; nächste freie Stelle gewinnt
+  const Z=[0,-hb*1.1,-hb*2.2,hb*1.4];for(let d=0;d<=Math.max(90,w*10)&&!best;d+=2)for(const dy of Z){for(const dx of d?[-d,d]:[0])if(!ko(dx,dy)){best=[dx,dy];break}if(best)break}
+  if(!best)continue;const [dx,dy]=best;t.setAttribute('transform',`translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);t.setAttribute('data-mzneben','1');n++;
+  for(const k of [-.6,0,.6])R.leg([cx+dx-w,cy+dy+k*h],[cx+dx+w,cy+dy+k*h],2,t);// steht jetzt dort: Nachbarzahl weicht ihr aus
+  if(Math.abs(dx)>w+RAND||dy){const nx=cx+dx,ny=cy+dy,ex=Math.abs(dx)>w?(dx<0?nx+w+1:nx-w-1):nx,ey=Math.abs(dx)>w?ny:(dy<0?ny+hb*.55:ny-hb*.6),L=document.createElementNS('http://www.w3.org/2000/svg','line');
+   L.setAttribute('x1',cx.toFixed(2));L.setAttribute('y1',(b.y1+h*.6).toFixed(2));L.setAttribute('x2',ex.toFixed(2));L.setAttribute('y2',ey.toFixed(2));
+   L.setAttribute('stroke','#111');L.setAttribute('stroke-width',String(+(C.lw?+C.lw(.13):.5).toFixed(2)||.5));L.setAttribute('data-mzstrich','1');t.before(L)}}
+ return n}
 H.elevAfter=H.elevAfter||[];
-H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}})});// nach allen Modulen
+H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}try{breiten(C.svg)}catch(e){console.warn('masszahl breiten',e)}})});// nach allen Modulen
 // Konvexer Umriss eines gezeichneten Teils in Bildpunkten (o = linke obere Ecke des Plans). Im schiefen Haus ist das Rechteck um Bett oder Tür viel grösser als das Teil
 function huelle(e,o,mx=new Map()){const Q=[],ort=x=>{if(x.hasAttribute('transform'))return x.getScreenCTM();let m=mx.get(x.parentNode);if(m===undefined)mx.set(x.parentNode,m=x.getScreenCTM());return m};for(const x of e.matches('line,polyline,polygon,rect,circle,ellipse,path')?[e]:e.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
   if(x.closest('defs,clipPath,pattern,.hint,.grip,[data-hit]')||!sichtbar(geerbt(x,'stroke'))&&!sichtbar(geerbt(x,'fill')))continue;const M=ort(x);if(!M)continue;

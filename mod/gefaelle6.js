@@ -36,7 +36,8 @@ function felder(t){if(!C.t3)return[];const it=C.t3.items(t),da=it.find(x=>x.k===
  (s.f||[]).forEach((f,k)=>{if(!f||!f.p)return;const D=f.p;let a,b;if(f.pf&&f.pf.a&&f.pf.b){a=f.pf.a;b=f.pf.b}else{const u=nrm(sub(D,F[0].D));b=add(D,mul(u,-.45));a=add(D,mul(u,-1.45))}
   F.push({i:k+1,D,a,b,g:isFinite(+f.g)&&f.g!=null?+f.g:g0,Z:f.z,art:'einlauf',hp:f.hp})});
  for(const f of F){f.u=f.hp&&len(sub(f.D,f.hp))>.3?nrm(sub(f.D,f.hp)):nrm(sub(f.b,f.a));/* Hochpunkt von Hand: Gefälle läuft von dort zum Ablauf */const u=f.u,D=f.D,g=f.g/100;f.h=p=>g*Math.abs((p[0]-D[0])*u[0]+(p[1]-D[1])*u[1])}
- if(F.length===1){const f=F[0],g=f.g/100;let mp=-1e9;for(const p of samples(t))mp=Math.max(mp,dot(sub(p,f.D),f.u));if(mp<.6){f.flach=1;f.h=p=>g*Math.max(0,-dot(sub(p,f.D),f.u))}}/* Streifen hinter dem Ablauf schmaler als 60 cm: eben, keine Kehle (Christian 25.12.2026: «keine Ahnung, was das für eine gestrichelte Linie ist») */
+ {const S=samples(t),lab=F.length>1?S.map(p=>feldAt(t,p,F)):null,mp=F.map(()=>-1e9);S.forEach((p,k)=>{const i=lab?F.findIndex(f=>f.i===lab[k]):0;if(i>=0)mp[i]=Math.max(mp[i],dot(sub(p,F[i].D),F[i].u))});
+  F.forEach((f,i)=>{if(mp[i]<.6){const g=f.g/100;f.flach=1;f.h=p=>g*Math.max(0,-dot(sub(p,f.D),f.u))}})}/* je Ablauf, auch bei mehreren (Christian 25.12.2026, zweiter Ablauf) *//* Streifen hinter dem Ablauf schmaler als 60 cm: eben, keine Kehle (Christian 25.12.2026: «keine Ahnung, was das für eine gestrichelte Linie ist») */
  let mx=0;for(const p of samples(t)){let m=1e9;for(const f of F)m=Math.min(m,f.h(p));if(m>mx)mx=m}
  /* Christian 25.12.2026: «von dort her aufrechnen und nicht runter» – beim Ablauf mindestens Mindestdämmung (Bauphysik) über der Rohdecke;
     reicht der Aufbau weiter, bleibt der höchste Punkt auf OK Terrasse (wie bisher), sonst Meldung «Aufbau zu knapp» mit Beheben */
@@ -126,6 +127,7 @@ function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g poin
  const T=C.T,dashG=`stroke-dasharray="${f1(Math.max(3,T(4)))} ${f1(Math.max(1.5,T(.8)))} ${f1(Math.max(.6,T(.3)))} ${f1(Math.max(1.5,T(.8)))}"`,dashK=`stroke-dasharray="${f1(Math.max(2,T(1.5)))} ${f1(Math.max(1.5,T(.8)))}"`;
  if(grat.length)o+=`<path data-g6l="grat" d="${grat.map(([a,b])=>{const A=W2S(a),B=W2S(b);return`M${f1(A[0])} ${f1(A[1])}L${f1(B[0])} ${f1(B[1])}`}).join('')}" stroke="${col}" stroke-width="${C.lw(.18)}" fill="none" ${dashG}/>`;
  for(const [a,b] of kehle){const A=W2S(a),B=W2S(b);o+=`<path data-g6l="kehle" d="M${f1(A[0])} ${f1(A[1])}L${f1(B[0])} ${f1(B[1])}" stroke="${col}" stroke-width="${C.lw(.18)}" fill="none" ${dashK}/>`}
+ if(kehle.length){/* angeschrieben, sonst ist die gestrichelte Linie nicht lesbar (Christian 25.12.2026) */const [a,b]=kehle.reduce((m,k)=>len(sub(k[1],k[0]))>len(sub(m[1],m[0]))?k:m,kehle[0]);if(len(sub(b,a))>.6){const u=nrm(sub(b,a));o+=lblAlong(a,b,add(a,mul(u,Math.min(.8,len(sub(b,a))*.3))),1,'Kehle',col,'')}}
  for(const f of F){o+=feldSvg(t,f,F,col,id,f.i>0);
   if(f.beid){// andere Seite der Kehle: gleiches Gefälle zum Ablauf hin, Pfeil gespiegelt (sonst stünde dort kein Gefälle)
    const A=ana(),v=[-f.u[1],f.u[0]],sa=Math.sign(dot(sub(mul(add(f.a,f.b),.5),f.D),f.u))||-1,so=-sa;let far=0;

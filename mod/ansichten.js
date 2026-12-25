@@ -7,8 +7,9 @@ const C=window.CAD,VX=C.VX,$=s=>document.querySelector(s),esc=C.esc;
 // Massiv tragend (Beton, Backstein) kräftig, Dämmung fein, Schichtgrenzen nach dem kräftigeren Nachbarn.
 const SCS=[200,100,50,20];
 const LWDEF={
- beton:[.35,.5,.7,1.0],mauer:[.25,.35,.5,.7],holz:[.18,.25,.35,.5],andere:[.13,.18,.25,.35],
- daemm:[.13,.13,.18,.25],install:[.13,.13,.13,.18],putz:[.13,.13,.13,.18],ub:[.13,.18,.25,.35],
+ // Christian 25.12.2026 (Probeausdruck 1:50 «feiner»): wie Büropläne 597/617, geschnittene Bauteile 1:50 = 0.35 mm
+ beton:[.18,.25,.35,.5],mauer:[.18,.25,.35,.5],holz:[.13,.18,.25,.35],andere:[.10,.13,.18,.25],
+ daemm:[.13,.13,.18,.25],install:[.13,.13,.13,.18],putz:[.13,.13,.13,.18],ub:[.10,.13,.18,.25],
  ziegel:[.13,.13,.18,.25],luft:[.13,.13,.13,.13],glas:[.13,.13,.13,.18]};
 let LWT=null;
 function lwTab(){if(!LWT){let u=null;try{u=JSON.parse(localStorage.getItem('bzcad-strich'))}catch(e){}LWT=JSON.parse(JSON.stringify(LWDEF));if(u)for(const k in u)if(LWT[k]&&Array.isArray(u[k]))LWT[k]=LWT[k].map((v,i)=>+u[k][i]>0?+u[k][i]:v)}return LWT}
