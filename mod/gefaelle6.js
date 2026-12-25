@@ -99,7 +99,7 @@ function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.$
  if(extra){o+=daSym(f.D,col)+`<text x="${f1(W2S(f.D)[0]+.2*C.pv.s)}" y="${f1(W2S(f.D)[1]-.06*C.pv.s)}" font-size="${f1(Math.max(7,C.T(1.8)))}" font-family="${C.FONT}" fill="${col}" pointer-events="none">DA</text>`;
   o+=arrowSvg(f.a,f.b,col)+lblAlong(f.a,f.b,mul(add(f.a,f.b),.5),1,fmG(f.g)+' %',col,tx('g'))}
  // Koten am Anfang und an der Spitze (unter der Linie, nach aussen)
- if(WAAG(t))return o;/* Belag waagrecht: keine Koten am Pfeil, die Kote steht im Stempel */
+/* Stelzlager: Koten am Pfeil = Höhe der Abdichtung (Pfeiltext «Abdichtung …»), Belag waagrecht im Stempel */
  const u=f.u,ea=add(f.a,mul(u,-.02)),eb=add(f.b,mul(u,.02));
  o+=lblAlong(f.a,f.b,ea,-1,C.kote(zAt(t,f.a,F)),col,tx('a'),'middle')+lblAlong(f.a,f.b,eb,-1,C.kote(zAt(t,f.b,F)),col,tx('b'),'middle');
  return o}
