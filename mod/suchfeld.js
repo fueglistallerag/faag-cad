@@ -130,8 +130,8 @@ function setAll(ids,raw){const v=nz(raw);let n=0;const what=new Set();
  C.commit();return `${n} ${n===1?'Bauteil':'Bauteile'} geändert: ${[...what].join(', ')}. Ctrl+Z holt zurück.`}
 function setMass(ids,f,raw,u){let v=+raw;if(u==='cm'||(!u&&v>=10))v/=100;if(u==='mm')v/=1000;let n=0,skip=0;
  for(const id of ids){if(C.kindOf(id)!=='open')continue;const o=C.findAny(id);
-  if(f==='w'){const w=C.M.walls.find(x=>x.id===o.wall);const r=C.fitOpening(w,o.t,v,o);if(r.err){skip++;continue}o.w=v;o.t=r.t;n++}
-  else if(f==='sill'){if(o.kind!=='fenster')continue;o.sill=v;n++}else{o.h=v;n++}}
+  if(f==='w'){const w=C.M.walls.find(x=>x.id===o.wall);const z=C.tuerZu(o).w,b=Math.round((v+z)*1e5)/1e5,r=C.fitOpening(w,o.t,b,o);if(r.err){skip++;continue}if(z)o.dg=1;/* mod:leibung */o.w=b;o.t=r.t;n++}
+  else if(f==='sill'){if(o.kind!=='fenster')continue;o.sill=v;n++}else{const z=C.tuerZu(o).h;if(z)o.dg=1;o.h=Math.round((v+z)*1e5)/1e5;n++}}
  if(!n)return skip?`Passt bei keinem Treffer in die Wand (${skip}×).`:'Keine Fenster oder Türen unter den Treffern.';
  C.commit();return `${n} Öffnungen: ${({w:'Breite',h:'Höhe',sill:'Brüstung'})[f]} ${cm(v)} cm${skip?`, ${skip} passen nicht in die Wand (unverändert)`:''}. Ctrl+Z holt zurück.`}
 function soDrucken(off){const S=C.shCur&&C.shCur();if(!S)return 'Noch kein Planblatt: links unter «Pläne» auf «+ Planblatt» klicken, dann «so drucken».';
