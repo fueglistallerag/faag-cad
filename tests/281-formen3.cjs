@@ -1,4 +1,4 @@
-// Test 280 (mod:formen3, Christian 25.12.2026 «moderner als Holzstühle», WC «nicht wie viereckige Klötze»): Möbel und Badapparate als echte Formen im 3D.
+// Test 281 (mod:formen3, Christian 25.12.2026 «moderner als Holzstühle», WC «nicht wie viereckige Klötze»): Möbel und Badapparate als echte Formen im 3D.
 // Aussenmasse wie im Grundriss, WC gleich wie in der Wandansicht (C.wcForm), Farbe mit echten Klicks (Eigenschaften, «Für alle», Rechtsklick), Klick im 3D wählt. BILD=ordner legt Bilder ab.
 const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,m)=>{if(!c){console.log('FEHLER',m);process.exitCode=1}else console.log('  ok',m)};
@@ -39,7 +39,7 @@ if(await zeile.count()){await zeile.hover();await W(150);await zeile.click();awa
 await p.keyboard.press('Escape');
 // 3D: Klick wählt das Möbel
 await ev(()=>{CAD.select(null);(CAD.setView||__cad.setView)('d3')});await W(1500);
-await ev(()=>{const c=CAD.cam;c.position.copy(CAD.T3(8,.9,1.9));CAD.ctl.target.copy(CAD.T3(8,3,.4));CAD.ctl.update();CAD.wake3&&CAD.wake3()});await W(700);await bild('280-3d');
+await ev(()=>{const c=CAD.cam;c.position.copy(CAD.T3(8,.9,1.9));CAD.ctl.target.copy(CAD.T3(8,3,.4));CAD.ctl.update();CAD.wake3&&CAD.wake3()});await W(700);await bild('281-3d');
 ok(await ev(()=>{const n=[];CAD.model3.traverse(o=>/^form:/.test(o.name)&&n.push(o.name));return n.includes('form:P:nuss')&&n.includes('form:B:salbei')&&n.includes('form:keramik')}),'3D zeigt die gewählten Farben und Keramik');
 const q=await ev(()=>{const v=CAD.T3(8,3,.42).project(CAD.cam),b=document.querySelector('#view canvas').getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]});await p.mouse.click(...q);await W(300);ok(await ev(()=>CAD.sel)==='ZS902','Klick im 3D wählt das Sofa '+await ev(()=>CAD.sel));
 }catch(e){console.log('FEHLER',e.message);process.exitCode=1}
