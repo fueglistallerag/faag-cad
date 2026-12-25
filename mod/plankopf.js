@@ -191,7 +191,7 @@ const fname=s=>String(s).replace(/[^\w\-äöüÄÖÜ.]+/g,'_');
 async function pdfExport(){try{await pdfLibs()}catch(e){return'PDF-Bibliothek nicht erreichbar (offline?). Stattdessen «SVG herunterladen».'}
  if(C.bild3&&C.viewMode==='layout'&&!await C.bild3.vorExport([C.shCur()]))return'Kein PDF erstellt.';
  const sel=C.sel,hl=new Set(C.hl);C.sel=null;C.hl.clear();let m,W,H,name;
- try{if(C.viewMode==='layout'){const S=C.shCur();if(!S)return'Kein Planblatt offen.';[W,H]=C.shDim(S);m=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`;name=S.nr+'_'+S.name}
+ try{if(C.viewMode==='layout'){const S=C.shCur();if(!S)return'Kein Planblatt offen.';if(C.blattFit)C.blattFit(S);/* mod:blattpass */[W,H]=C.shDim(S);m=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`;name=S.nr+'_'+S.name}
   else{m=C.sheetMarkup();if(!m)return'Keine Ansicht zum Exportieren.';const f=C.SHEET.fmt;W=f[1];H=f[2];const S=C.SHEET.S;name=S?S.nr+'_'+S.name:C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode}}
  finally{C.sel=sel;C.hl=hl;C.renderPlan()}
  try{const doc=await svgToPdf(m,W,H);const nm=fname((P().projnr||'plan')+'_'+name)+'.pdf';
