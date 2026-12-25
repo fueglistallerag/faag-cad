@@ -194,7 +194,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const si=innenSeite(w,I,x);
  // innen wandbündig: Blockrahmen bündig mit der inneren Fläche des Mauerwerks (Putz läuft an den Rahmen)
  const kIn=si>0?I.d[I.core]:I.d[I.core+1];
- const BT=.11,BB=.06,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
+ const BT=.11,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
  let s=`<polygon data-id="${x.id}" points="${PS([[lo,I.d[0]],[hi,I.d[0]],[hi,I.d[n]],[lo,I.d[n]]])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;

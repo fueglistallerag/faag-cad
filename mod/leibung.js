@@ -16,9 +16,19 @@ H.elevPost.push(D=>{if(!D.E||!D.E.cut)return;const cuts=D.cuts;
    const za=z(c.u0),zb=z(c.u1),d=Math.min(za,zb)-c.z1;if(d<-.03||d>.12||c.z1-c.z0<.05)continue;
    cuts[i]=Object.assign({},c,{poly:[[c.u0,c.z0],[c.u1,c.z0],[c.u1,zb],[c.u0,za]],z1:Math.max(za,zb),lb:1})}}});
 
+/* ---------- Prüfung: lichte Breite zwischen den Rahmen ---------- */
+// Nutzbare Breite mindestens 0.80 m: SIA 500 Ziff. 3.3 (Procap Merkblatt A133, 09/2020). Beim Mehrfamilienhaus meldet mod/pruefung.js strenger (Fluchtweg).
+const MIN=.8,ROH=1.2,cm=v=>Math.round(v*100);
+H.checks.push(()=>(C.M.pruef||{}).typ==='mfh'?[]:C.M.open.filter(o=>!o.ab&&o.ph!=='b'&&o.ea!=='garage'&&C.leibO(o)&&C.tuerLicht(o)<MIN-.005).map(o=>['w',
+ `${C.on(o)}: Durchgang nur ${cm(C.tuerLicht(o))} cm (${C.fm(o.w)} m roh, ${cm(C.lapO(o))} cm Leibungsdämmung und 2 cm Rahmen je Seite), mind. ${cm(MIN)} cm.`,o.id,'SIA 500 Ziff. 3.3 (Türen, nutzbare Breite), beim Einfamilienhaus Empfehlung']));
+if(C.hgFix)C.hgFix.push([/Durchgang nur \d+ cm .*Leibungsdämmung/,'Tür auf passendes Rohmass verbreitern',c=>{const o=C.M.open.find(x=>x.id===c[2]),w=o&&C.M.walls.find(x=>x.id===o.wall);if(!w)return null;
+ const knapp=Math.ceil((o.w-C.tuerLicht(o)+MIN)*100-1e-6)/100;let grund='';
+ for(const b of o.ea==='haustuer'||knapp>ROH?[knapp]:[ROH,knapp]){const f=C.fitOpening(w,o.t,b,o);if(f.err){grund=f.err;continue}o.w=b;o.t=f.t;return`${C.on(o)} auf ${C.fm(b)} m roh verbreitert, Durchgang ${cm(C.tuerLicht(o))} cm.`}
+ return'Geht nicht: '+grund}]);
+
 /* ---------- Eigenschaften: Dicke der Leibungsdämmung ---------- */
 const dran=o=>{if(!o||o.kind!=='tuer')return false;if(C.leibO(o))return true;return o.leibd===0&&!!C.leibO(Object.assign({},o,{leibd:undefined}))};
 H.propsAdd=H.propsAdd||[];H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!dran(el))return'';const b=C.lapO(el);
- return`<div class="row" data-lb="leib"><label>Leibungsdämmung cm</label><input type="text" data-lbd value="${cm1(b)}" title="Dämmung mit Putz seitlich und am Sturz, bis an den Rahmen. Leer = Vorgabe"></div><p class="sub">Fertiges Licht ${C.fm(el.w-2*b)} × ${C.fm(el.h-b)} m, roh ${C.fm(el.w)} × ${C.fm(el.h)} m.</p>`});
+ return`<div class="row" data-lb="leib"><label>Leibungsdämmung cm</label><input type="text" data-lbd value="${cm1(b)}" title="Dämmung mit Putz seitlich und am Sturz, bis an den Rahmen. Leer = Vorgabe"></div><p class="sub">Fertiges Licht ${C.fm(el.w-2*b)} × ${C.fm(el.h-b)} m, roh ${C.fm(el.w)} × ${C.fm(el.h)} m.${el.ea==='garage'?'':` Durchgang zwischen den Rahmen ${C.fm(C.tuerLicht(el))} m.`}</p>`});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.lbd===undefined||!t.closest('#props'))return;const o=C.sel&&C.findAny(C.sel);if(!dran(o))return;
  const v=parseFloat(String(t.value).replace(',','.'));if(isFinite(v))o.leibd=Math.max(0,Math.min(.15,v/100));else delete o.leibd;C.commit();C.renderProps()});

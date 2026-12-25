@@ -55,9 +55,9 @@ function vorFenster(lv){if(C.scale>50||!C.chains)return[];return C.M.open.filter
  const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,h=Math.max(x.w/2,mm(12)),P=[[x.t-h,dn],[x.t+h,dn],[x.t-h,dn+s*mm(15)],[x.t+h,dn+s*mm(15)]].map(([t,d])=>C.W2S(C.pt(I,t,d))),X=P.map(q=>q[0]),Y=P.map(q=>q[1]);
  return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}).filter(Boolean)}
 const NAME={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
-// Feld schmaler als die Ziffer (Leibung 4 cm im 1:50): Zahl aussen neben das Feld, sonst laufen die Hilfslinien durch sie
-function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1];if(!(f>0)||!(l>0)||l>=f*.42)return z;
- const v=l/2+f*.6;return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
+// Feld schmaler als die Zahl (Leibung 4 oder 10 cm im 1:50): Zahl aussen neben das Feld, sonst laufen die Hilfslinien durch sie
+function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1],n=((z.match(/<text[^>]*>([\s\S]*?)<\/text>/)||[])[1]||'').replace(/<[^>]*>/g,'').length;if(!(f>0)||!(l>0)||!n||l>=f*(.56*n-.13))return z;
+ const v=l/2+f*(.28*n+.32);return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
 function planTeil(lv){let o='';const mass=!C.beschriftung||C.beschriftung.isOn('mass');// Häkchen «Massketten» unter Beschriftung
  if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
   const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+l,x.t+x.w/2-l,x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
