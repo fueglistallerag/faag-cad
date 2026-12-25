@@ -199,4 +199,5 @@ import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text einti
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
 import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb des Bauteils, kein Absatz an Fenster und Decke (Christian 25.12.2026)
 import './leibung.js';// mod:leibung Dämmung bis unter die Fensterbank, Leibungsdämmung an Aussentür und Garagentor (zuletzt: nach allen Schnitt-Haken)
+import './stempelluecke.js';// mod:stempelluecke Autos/Möbel unter dem Raumstempel unterbrochen (Christian 25.12.2026)
 import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahlen (Christian 25.12.2026 Probeausdruck)
