@@ -47,13 +47,20 @@ export function relief(B,F,felge,{koerper,ecken,traeger,anbau,EBENE}){const {m,L
  // Striche in dunklen Öffnungen werden Lamellen, solche im Kunststoff und ganz unten am Stossfänger entfallen
  const inArt=(q,t)=>W.some(d=>d.t===t&&d.s===q.s&&q.e.filter(p=>window.CAD.inPoly(p,d.e)).length>=q.e.length*(t==='D'?.3:.6)),tiefl=q=>!q.oben&&!seite(q)&&!inArt(q,'D')&&(q.e.every(p=>p[1]<.4)||inArt(q,'K'));
  const teilIn=(q,d)=>q.e.filter(p=>window.CAD.inPoly(p,d.e)).length/q.e.length,imFeld=q=>q.s==='v'&&W.some(d=>d.t==='D'&&d.s==='v'&&teilIn(q,d)>=.5&&W.some(o=>o.t==='S'&&o.s==='v'&&teilIn(o,d)>=.5&&gr(o.e)<gr(d.e)*.3));
- // Wabengitter in einer dunklen Öffnung
- const gitter=(g,e)=>{const id=malen(g,e,'dunkel',-.03,{wand:'kunststoff'}),X=e.map(p=>p[0]),Zz=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Zz),z1=Math.max(...Zz),h=z1-z0,d=.075;
-  for(const s of [1,-1])for(let x=x0-h;x<x1+h;x+=d)malen(g,[[x,z0],[x+s*h*1.25,z1]],'glanz',-.012,{nur:id,linie:.009,wand:'glanz'})};
+ // Kühlergrill (grösste Öffnung vorne) je Modell anders: gi = [Art, Werkstoff der Stäbe, Rahmen]; Art wabe, stern, quer, laengs, glatt
+ const GI=F.K&&F.K.gi,GR=GI&&W.filter(q=>q.s==='v'&&/[DK]/.test(q.t)&&!q.oben).sort((a,b)=>gr(b.e)-gr(a.e))[0];
+ const grill=(g,e)=>{const [art,ro='glanz',rahmen]=GI;if(rahmen){const o=malen(g,e,rahmen,.004,{wand:rahmen});e=innen(e,.016);malen(g,e,'dunkel',-.035,{nur:o,wand:'kunststoff'})}else malen(g,e,'dunkel',-.035,{wand:'kunststoff'});const id=ID;
+  const X=e.map(p=>p[0]),Zz=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Zz),z1=Math.max(...Zz),h=z1-z0,o={nur:id,wand:ro},drin=(x,z,s)=>[[s,s],[-s,s],[s,-s],[-s,-s]].every(([a,b])=>window.CAD.inPoly([x+a,z+b],e));
+  if(art==='quer'){const n=GI[3]||Math.max(2,Math.round(h/.06)),d=ro==='chrom'?.009:.012;for(let i=1;i<=n;i++){const z=lerp(z0,z1,i/(n+1));malen(g,[[x0,z-d],[x1,z-d],[x1,z+d],[x0,z+d]],ro,-.012,o)}}
+  else if(art==='laengs'){const d=GI[3]||.07;for(let k=0;k*d<x1;k++)for(const s of k?[1,-1]:[1]){const x=s*k*d;malen(g,[[x-.009,z0],[x+.009,z0],[x+.009,z1],[x-.009,z1]],ro,-.008,o)}}
+  else if(fein&&art==='wabe'){const d=.062,k=d*.866,s=d*.43;malen(g,e,ro,-.012,o);const pl=ID;for(let j=0,z=z0+k*.5;z<z1;z+=k,j++)for(let i=-Math.ceil(x1/d);i<=x1/d;i++){const x=(i+(j%2?.5:0))*d;if(drin(x,z,s*.75))malen(g,Array.from({length:6},(_,h)=>[x+s*1.08*Math.cos(Math.PI/6+h*Math.PI/3),z+s*1.08*Math.sin(Math.PI/6+h*Math.PI/3)]),'dunkel',-.034,{nur:pl,wand:'glanz'})}}
+  else if(fein&&art==='stern'){const d=.058;for(let j=0,z=z0+d*.5;z<z1;z+=d*.62,j++)for(let i=-Math.ceil(x1/d);i<=x1/d;i++){const x=(i+(j%2?.5:0))*d;if(drin(x,z,.012))malen(g,[[x-.012,z],[x,z-.009],[x+.012,z],[x,z+.009]],ro,-.02,o)}}};
  // Schwelle in Kunststoff zwischen den Radläufen (nur Modelle mit Kunststoffrand)
  if(m.rk)for(const s of ['r','l']){const q=FL.find(q=>q.s===s&&q.rl!=null&&q.t==='D'),g=G(q),[ya,yb]=F.rad,P=[];for(let i=0;i<=12;i++){const y=lerp(ya+ra-.01,yb-ra+.01,i/12);P.push([y,F.bot(y)+.085])}malen(g,[[ya+ra-.01,F.bot(ya+ra)-.03],[yb-ra+.01,F.bot(yb-ra)-.03],...P.reverse()],'kunststoff',.004,{wand:'kunststoff'})}
  for(const q of W){if(/[FlN]/.test(q.t)&&inLeuchte(q)||q.t==='F'&&imFeld(q)||q.t==='l'&&!(q.s==='v'&&inArt(q,'D'))&&(ecklinie(q)||tiefl(q)))continue;const g=G(q),e=EC.get(q).e,a=gr(e);
-  if(q.t==='K'){malen(g,e,'kunststoff',-.003,{wand:'kunststoff'});if(F.K&&F.K.gitter&&fein&&q.s==='v'&&a>.2)gitter(g,innen(e,.035))}
+  if(q===GR)grill(g,e);
+  else if(q.t==='l'&&q.s==='v'&&(GR&&q.e.every(p=>[0,1].every(i=>p[i]>Math.min(...GR.e.map(v=>v[i]))-.02&&p[i]<Math.max(...GR.e.map(v=>v[i]))+.02))||(q.u||q.oben)&&(Math.min(...e.map(p=>p[0]))>=0||Math.max(...e.map(p=>p[0]))<=0)))continue;// im Grill zeichnet grill(), Falten der Haube zeigt das Blech
+  else if(q.t==='K')malen(g,e,'kunststoff',-.003,{wand:'kunststoff'});
   else if(q.t==='D'){const mz=e.reduce((s,p)=>s+p[1],0)/e.length,my=e.reduce((s,p)=>s+p[0],0)/e.length;if(seite(q)&&mz>F.gu(my)-.03)malen(g,e,'glanz',-.004);
    else{const id=malen(g,e,'dunkel',a>.02?-.035:-.014,{wand:'kunststoff'}),z0=Math.min(...e.map(p=>p[1])),z1=Math.max(...e.map(p=>p[1])),x0=Math.min(...e.map(p=>p[0]))-.01,x1=Math.max(...e.map(p=>p[0]))+.01;
     if(fein&&!seite(q)&&q.s==='v'&&a>.02&&x1-x0>.3&&!W.some(o=>o.s===q.s&&/[Fl]/.test(o.t)&&o.e.every(p=>p[0]>x0-.03&&p[0]<x1+.03&&p[1]>z0-.03&&p[1]<z1+.03))){const n=Math.max(1,Math.round((z1-z0)/.055));for(let i=1;i<n;i++){const z=lerp(z0,z1,i/n);malen(g,[[x0,z-.005],[x1,z-.005],[x1,z+.005],[x0,z+.005]],'glanz',-.016,{nur:id,wand:'glanz'})}}}}
@@ -63,13 +70,15 @@ export function relief(B,F,felge,{koerper,ecken,traeger,anbau,EBENE}){const {m,L
    const c=malen(g,kreis(cx,cz,rz*.4),'chrom',-.012,{nur:in2,wand:'dunkel'});malen(g,kreis(cx,cz,rz*.32),'klar',-.006,{nur:c,wand:'klar'});
    for(const [u,v] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const x=cx+u*rz*.56,z=cz+v*rz*.46;malen(g,[[x-.021,z-.009],[x+.021,z-.009],[x+.021,z+.009],[x-.021,z+.009]],'licht',.001,{nur:in2,wand:'licht'})}}
   else if(q.t==='S'&&F.K&&(F.K.lampe==='rund'||F.K.nurV)&&seite(q)){}// die vordere Leuchte reicht schon um die Ecke
+  else if(q.t==='S'&&F.K&&F.K.lu&&!imFeld(q))malen(g,e,F.K.lu,F.K.lu==='licht'?.002:-.006,{wand:'gummi'});
   else if(q.t==='S'&&imFeld(q))malen(g,innen(e,.008),'licht',.002,{wand:'lampe'});
   else if(q.t==='S'){// Leuchte: dunkles Gehäuse, Lichtband der Oberkante entlang, zwei Linsen
    const id=malen(g,e,'licht',-.003,{wand:'lampe'}),dz=Math.min(.016,.4*a/(Math.max(...e.map(p=>p[0]))-Math.min(...e.map(p=>p[0]))||1)),in2=dz>.009?malen(g,e.map(([x,z])=>[x,z-dz]),'lampe',-.014,{nur:id,wand:'licht'}):0;// ganz schmale Leuchten sind nur Licht
    if(in2&&!seite(q)&&!q.oben){const x0=Math.min(...e.map(p=>p[0])),x1=Math.max(...e.map(p=>p[0]));if(x0*x1>0)for(const w of [.36,.66]){const x=lerp(x0,x1,w),h=spanne(e,x);if(!h)continue;const R=Math.min(.036,(h[1]-h[0]-dz)*.4,(x1-x0)*.14),z=(h[0]+h[1]-dz)/2;if(R<.011||q.s==='v'&&EC.get(q).ab&&Math.abs(x)+R*1.15>F.hx(EC.get(q).ab[x<0?-1:1],z))continue;// Linse nicht über die Fahrzeugecke
     const k=kreis(x,z,R),c=malen(g,k,'chrom',-.01,{nur:in2,wand:'dunkel'}),l=malen(g,kreis(x,z,R*.82),'dunkel',-.02,{nur:c,wand:'chrom'});malen(g,kreis(x,z,R*.6),'klar',-.012,{nur:l,wand:'klar'})}}}
+  else if(q.t==='R'&&F.K&&F.K.ru)malen(g,e,F.K.ru,-.002,{wand:'gummi'});
   else if(q.t==='R'){const id=malen(g,e,'rot',-.002,{wand:'rot'});malen(g,innen(e,.012),'rotd',-.0035,{nur:id,wand:'rot'})}
-  else if(q.t==='F'&&q.s==='h'&&a>.012&&Math.max(...e.map(p=>p[1]))<.52){const X=e.map(p=>p[0]),Zz=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z=(Math.min(...Zz)+Math.max(...Zz))/2,s=Math.sign(x0+x1)||1,cx=s*(Math.min(Math.abs(x0),Math.abs(x1))+.085),o=f=>kreis(0,0,1,28).map(([a,b])=>[cx+a*.092*f,z+b*.05*f]),id=malen(g,o(1),'chrom',.003,{wand:'chrom'});malen(g,o(.84),'dunkel',-.07,{nur:id,wand:'bremse'})}// Endrohr
+  else if(q.t==='F'&&q.s==='h'&&F.K&&F.K.rohr&&a>.012&&Math.max(...e.map(p=>p[1]))<.52){const X=e.map(p=>p[0]),Zz=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z=(Math.min(...Zz)+Math.max(...Zz))/2,s=Math.sign(x0+x1)||1,cx=s*(Math.min(Math.abs(x0),Math.abs(x1))+.085),o=f=>kreis(0,0,1,28).map(([a,b])=>[cx+a*.092*f,z+b*.05*f]),id=malen(g,o(1),'chrom',.003,{wand:'chrom'});malen(g,o(.84),'dunkel',-.07,{nur:id,wand:'bremse'})}// Endrohr
   else if(q.t==='F')malen(g,seite(q)?e.map(([y,z])=>{for(const c of F.rad)if(z<r+ra&&Math.abs(y-c)<ra+.05)y=c+(y<c?-1:1)*(ra+.05);return[y,z]}):e,'chrom',.003,{wand:'chrom',ohne:LEU});
   else if(q.t==='N'){const X=e.map(p=>p[0]),Z=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z);
    if(seite(q)&&x1-x0>.1&&x1-x0<.4&&z1-z0<.11&&z0>.55&&x0>F.rad[0]&&x1<F.rad[1]-.3){// Türgriff: bündig mit Fuge oder als Bügel vor einer Mulde
@@ -79,6 +88,12 @@ export function relief(B,F,felge,{koerper,ecken,traeger,anbau,EBENE}){const {m,L
    // lange flache Linien an der Seite sind Sicken im Blech (die Wölbung zeigt schon das Licht), alle anderen Fugen
    if(q.s==='v'&&q.t==='l'&&!q.oben&&inArt(q,'D')){malen(g,e,'kunststoff',-.006,{linie:.018,wand:'kunststoff'});continue}
    if(!(seite(q)&&dy>.7&&dz<.24&&e.every(p=>p[1]>.24)))malen(g,e,'dunkel',-.005,{linie:.008,ohne:LEU})}}
+ // Eigene Teile je Modell (vorn, hinten in autokaross.js): Lichtlinien, Linsen, Zierstäbe, Rahmen; rechte Hälfte, wird gespiegelt
+ const TF={licht:.002,lampe:-.004,chrom:.004,lack:.004,rot:.001,rotd:-.002,glanz:-.003,klar:-.004,dunkel:-.02,kunststoff:.002};
+ for(const [s,Q] of [['v',F.K&&F.K.vorn],['h',F.K&&F.K.hinten]])if(Q){const g=traeger(F,T,{s,t:'D',tief:1},{});for(const [ro,z,li,ti] of Q){const e=z.split(',').map(p=>p.trim().split(' ').map(Number)),mitte=e[0][0]===0&&!li,o={wand:ro==='dunkel'?'kunststoff':ro};if(li)o.linie=li;
+  if(e.length===1){const [x,h,R]=e[0];for(const k of x?[x,-x]:[0])malen(g,kreis(k,h,R,fein?20:10),ro,ti??TF[ro],{wand:o.wand})}
+  else if(e[0][0]===0){const sp=e.map(([a,b])=>[-a,b]).reverse();malen(g,li?sp.slice(0,-1).concat(e):sp.concat(e),ro,ti??TF[ro],o)}
+  else for(const k of [1,-1])malen(g,e.map(([a,b])=>[k*a,b]),ro,ti??TF[ro],o)}}
  // Kontrollschild (leer): im gezeichneten Feld, sonst nach Angabe ks [vorne, hinten]
  for(const s of ['v','h']){let [g,z,e]=schild[s]||[];if(!g){z=(m.ks||[])[s==='v'?0:1];if(!z)continue;g=traeger(F,T,{s,t:'N',tief:0},{})}const w=s==='v'?.15:.25,h=s==='v'?.04:.055;malen(g,[[-w-.01,z-h-.01],[w+.01,z-h-.01],[w+.01,z+h+.01],[-w-.01,z+h+.01]],'kunststoff',.002,{wand:'kunststoff'});malen(g,[[-w,z-h],[w,z-h],[w,z+h],[-w,z+h]],'schild',.004,{wand:'schild'})}
  for(const [g,e] of kante2)malen(g,e,'kunststoff',.006,{wand:'kunststoff'});
@@ -98,7 +113,7 @@ export function relief(B,F,felge,{koerper,ecken,traeger,anbau,EBENE}){const {m,L
  const b=Math.min(.26,B0(hb));function B0(h){return h*.27}
  for(const y of F.rad){const xa=Math.min(...[-.6,-.3,0,.3,.6].map(t=>F.seit(y+t*r,r*1.15)))-.008,x0=xa-b-.04,x1=u=>Math.max(x0+.05,F.seit(u[0],Math.min(u[1],r+ra))-.02),R=ra-.002,q=arc(y,R,Math.max(F.bot(y-R),F.bot(y+R))+.004),o=[];
   for(let i=0;i<q.length-1;i++){const [u,v]=[q[i],q[i+1]];o.push({p:[[x0,...u],[x1(u),...u],[x1(v),...v]],s:1},{p:[[x0,...u],[x1(v),...v],[x0,...v]],s:1});o.push({p:[[x0,y,r],[x0,...u],[x0,...v]],s:1})}B.dazu('dunkel',o,1);
-  B.rad(y,r,xa,b,{F:felge,rf:.74})}
- for(const q of anbau(F)){const h=q.length/2,o=[],ro=q.reling?'chrom':'lack',v=(...i)=>o.push({p:i.map(j=>q[j]),s:1});for(let i=0;i<h;i++){const j=(i+1)%h;v(i,j,h+j);v(i,h+j,h+i);if(i>1){v(0,i-1,i);v(h,h+i,h+i-1)}}
+  B.rad(y,r,xa,b,{F:felge,rf:.74,...(F.K&&F.K.felge)})}
+ for(const q of anbau(F)){const h=q.length/2,o=[],ro=q.reling?F.K&&F.K.reling||'chrom':F.K&&F.K.spoiler||'lack',v=(...i)=>o.push({p:i.map(j=>q[j]),s:1});for(let i=0;i<h;i++){const j=(i+1)%h;v(i,j,h+j);v(i,h+j,h+i);if(i>1){v(0,i-1,i);v(h,h+i,h+i-1)}}
   // Richtung nach aussen: Vieleck einheitlich umlaufen
   const M=[0,1,2].map(i=>q.reduce((s,p)=>s+p[i],0)/q.length);for(const t of o){const [a,c,d]=t.p,u=c.map((x,i)=>x-a[i]),w=d.map((x,i)=>x-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];if(n.reduce((s,x,i)=>s+x*(a[i]-M[i]),0)<0)t.s=-1}B.dazu(ro,o)}}
