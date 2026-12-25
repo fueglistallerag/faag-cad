@@ -41,7 +41,7 @@ const G={
  leg:{x:-71.01,w:10.75,h:3.68,ys:[-69.34,-61.49,-53.64],tx:-57.15,tys:[-66.58,-58.63,-50.70]},
  art:{x:-11.01,y:-50.72},
  logo:{x:-203.5,w:41.7,y:-48.5,bar0:-183.24,bt:.53,b1:4.96,b2:7.2},
- li:{lx:-203.73,vx:-185.6,y:{projnr:-35.67,plannr:-30.45,massstab:-26.63,format:-23.86,datum:-21.08,gez:-18.30,index:-15.52}},
+ li:{lx:-203.73,vx:-185.6,y:{projnr:-34.6,plannr:-30.0,massstab:-26.63,format:-23.86,datum:-21.08,gez:-18.30,index:-15.52}},
  re:{x:-155.91,lx0:-155.85,lx1:-11.03,rows:[[-45.58,-39.56,-36.09],[-33.20,-27.18,-23.71],[-20.82,-14.81,-11.33]],adr:-7.96},
  idx:{x0:-315.63,cols:[-315.63,-304.35,-287.05,-273.91,-217.04],y0:-10.9,y1:-7.45,ty:-8.38}};
 
@@ -92,7 +92,7 @@ function kopf(S,W,Hh){const v=k=>S.pk[k]!==false&&S.pk[k]!==undefined,P=C.pkGet(
  if(v('okfb')){const g=G.ok,w=okWert();o+=`<g data-pk3ok="1">`+R(g.x0,g.y0,g.x1-g.x0,g.y1-g.y0,'#fff')+T(g.tx,g.ty,'OK FB = ± 0.00 = '+(w?w.replace(' provisorisch',''):'…')+' m ü. M.'+(/provisorisch/.test(w)?' PROVISORISCH':''),passt('OK FB = ± 0.00 = '+(w?w.replace(' provisorisch',''):'…')+' m ü. M.'+(/provisorisch/.test(w)?' PROVISORISCH':''),SZ.m,g.x1-g.tx-.8))+'</g>'}
  if(v('polygon')){const g=G.ok,q=G.pg,nr=String(P.polyNr||'').trim(),h=String(P.polyH||'').trim();
   o+=`<g data-pk3pg="1">`+R(q.x0,g.y0,q.x1-q.x0,g.y1-g.y0,'#fff')+T(q.tx,g.ty,'Polygonpunkt Nr.'+(nr||'…')+' = '+(h||'…')+' m ü. M.',passt('Polygonpunkt Nr.'+(nr||'…')+' = '+(h||'…')+' m ü. M.',SZ.m,q.x1-q.tx-.8))+'</g>'}
- if(v('nord')&&S.vps.some(q=>/^(l|sit):/.test(q.v)))o+=nordSvg();
+ if(v('nord')&&S.vps.some(q=>/^(l|sit|da):/.test(q.v)))o+=nordSvg();
  if(v('phasen')){const g=G.leg;o+=`<g data-pk3leg="1">`;
   [['Bestand'],['Abbruch','#FFBF00'],['Neu','#FF0000']].forEach(([t,c],i)=>{const y=g.ys[i];
    o+=c?R(g.x,y,g.w,g.h,c):`<rect x="${g.x}" y="${y}" width="${n(g.w/2)}" height="${g.h}" fill="#000"/><rect x="${n(g.x+g.w/2)}" y="${y}" width="${n(g.w/2)}" height="${g.h}" fill="#C8C8C8"/>`+R(g.x,y,g.w,g.h);
@@ -104,9 +104,10 @@ function kopf(S,W,Hh){const v=k=>S.pk[k]!==false&&S.pk[k]!==undefined,P=C.pkGet(
  // Block links: Projekt-Nr., Plan-Nr., Massstab, Format, Datum, Zeichner/in, Index
  const li=G.li,LI=[['projnr','Projektnummer',P.projnr||'–',1],['plannr','Plannummer',S.nr||'–',1],['massstab','Massstab',msTxt(S)],['format','Format',S.fmt+(S.hoch?' hoch':'')],
   ['datum','Datum',S.datum||heute()],['gez','Zeichner/in',gz||'–']].concat(idxTxt(S)!=='–'?[['index','Index',idxTxt(S)]]:[]);
- for(const [k,l,val,gr] of LI)if(v(k))o+=T(li.lx,li.y[k],l,SZ.k)+T(li.vx,li.y[k],gr?kurz(val,SZ.g,24):kurz(val,SZ.k,24),gr?SZ.g:SZ.k,`data-tx="pk:S:${k}" data-pk3="${k}"`);
+ const SN=SZ.m*1.2;/* Projekt-/Plannummer 12 pt statt 16 pt, mit Luft zum Logo (Christian 25.12.2026) */
+ for(const [k,l,val,gr] of LI)if(v(k))o+=T(li.lx,li.y[k],l,SZ.k)+T(li.vx,li.y[k],gr?kurz(val,SN,24):kurz(val,SZ.k,24),gr?SN:SZ.k,`data-tx="pk:S:${k}" data-pk3="${k}"`);
  // Spalte rechts: Projekt, Bauherr, Planname, Büroadresse
- const re=G.re,max=re.lx1-re.x-1,RE=[['projekt','Projekt',projZeile(S,v)],['bauherr','Bauherr',P.bauherr],['inhalt','Planname',C.pkInhalt?C.pkInhalt(S):S.name]];
+ const re=G.re,max=re.lx1-re.x-1,RE=[['projekt','Projekt',projZeile(S,v)],['bauherr','Bauherr',[P.bauherr,P.bauherradr].filter(Boolean).join(' | ')],['inhalt','Planname',C.pkInhalt?C.pkInhalt(S):S.name]];
  RE.forEach(([k,l,val],i)=>{const [ly,vy,line]=re.rows[i];if(v(k))o+=T(re.x,ly,l,SZ.k)+T(re.x,vy,kurz(val||'–',SZ.g,max),SZ.g,`data-tx="pk:S:${k}" data-pk3="${k}"`);if(v(k)||i>0&&v(RE[i-1][0]))o+=L(re.lx0,line,re.lx1,line)});
  if(v('bueroadr')){const teile=String(b.adr||'').split(/\s+-\s+/).filter(Boolean);let x=re.x;o+='<g data-pk3adr="1">';
   teile.forEach((t,i)=>{if(i){o+=T(x+2.98,re.adr,'-',SZ.a);x+=2.98+breite('-',SZ.a)+2.98}o+=T(x,re.adr,t,SZ.a);x+=breite(t,SZ.a)});o+='</g>'}

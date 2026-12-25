@@ -167,13 +167,13 @@ H.elevPost.push(D=>{const g=D.RG;if(!g||!g.d4)return;const E=D.E,U=p=>(p[0]-E.O[
   for(const dz of [0,o.dz]){const pts=o.ring.map(p=>[U(p),p[2]+dz]),us=pts.map(p=>p[0]);if(Math.abs(C.polyArea(pts))<1e-3)continue;D.items.push({t:'p',d:Math.min(...ds)-.0105,pts,u0:Math.min(...us),u1:Math.max(...us),fill:'none',dach:1})}}});
 
 /* ================= Grundriss: Griffe, Vorsprung an der Kante ================= */
-const onTop=()=>C.viewMode==='plan'&&C.M.cur===topLv().id;
+const oben=lv=>lv===topLv().id||lv==='~DA'/* mod:dachaufsicht */,onTop=()=>C.viewMode==='plan'&&oben(C.M.cur);
 const active=()=>C.sel==='DACH'&&onTop()&&R()&&R().typ!=='kein'&&C.tool==='sel';
 let DRAG=null;
 // nicht gewählt: schmales Band knapp ausserhalb der Dachkante wählt das Dach (bündiges Flachdach liegt auf der Wandkante)
-H.planDraw.push(lv=>{if(active()||C.viewMode!=='plan'||C.tool!=='sel'||!C.M.levels.length||lv!==topLv().id)return'';const g=C.roofGeo();if(!g||!g.d4)return'';const off=4/(C.pv&&C.pv.s||50),f1=v=>v.toFixed(1);
+H.planDraw.push(lv=>{if(active()||C.viewMode!=='plan'||C.tool!=='sel'||!C.M.levels.length||!oben(lv))return'';const g=C.roofGeo();if(!g||!g.d4)return'';const off=4/(C.pv&&C.pv.s||50),f1=v=>v.toFixed(1);
  return g.roofEdges.map(e=>{if(len(sub(e.b,e.a))<.05)return'';const a=C.W2S(add(e.a,mul(e.n,off))),b=C.W2S(add(e.b,mul(e.n,off)));return `<line data-id="DACH" class="d4hit" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="transparent" stroke-width="6"/>`}).join('')});
-H.planDraw.push(lv=>{if(!active()||lv!==topLv().id)return'';const g=C.roofGeo();if(!g||!g.d4)return'';const r=R(),T=C.T,S=p=>C.W2S(p),f1=v=>v.toFixed(1);let o='<g class="d4">';
+H.planDraw.push(lv=>{if(!active()||!oben(lv))return'';const g=C.roofGeo();if(!g||!g.d4)return'';const r=R(),T=C.T,S=p=>C.W2S(p),f1=v=>v.toFixed(1);let o='<g class="d4">';
  const E=g.roofEdges,N=E.length,gs=7,fs=Math.max(10,T(2));
  for(let i=0;i<N;i++){const e=E[i],a=S(e.a),b=S(e.b);if(len(sub(e.b,e.a))<.02)continue;o+=`<line data-id="DACH" data-d4e="${i}" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="transparent" stroke-width="12" style="cursor:move"/>`}
  for(let i=0;i<N;i++){const e=E[i],B=g.edges[i];if(len(sub(e.b,e.a))<.02)continue;const m=mul(add(e.a,e.b),.5),c=S(m),eig=vkFind(r,B)>=0,
