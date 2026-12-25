@@ -146,6 +146,9 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
  for(let x=.1;x<X.bb[2];x+=.05)for(let y=.1;y<X.bb[3];y+=.05){const p=[x,y];if(!C.inPoly(p,P))continue;let d=ab(p,P);for(const h of hin)d=Math.min(d,C.inPoly(p,h)?-ab(p,h):ab(p,h));if(!best||d>best.d+1e-6)best={p,d}}
  if(!best)return'';const R=Math.max(m(6),Math.min(m(12),best.d-.02)),k=R*.27;let o='';
  for(const g of X.G){const n=g.n,u=[n[1],-n[0]],Q=(a,b)=>add(best.p,add(mul(u,a),mul(n,b)));o+=po([Q(-k,R*.28),Q(k,R*.28),Q(k,R*.72),Q(0,R),Q(-k,R*.72)],'#fff',.13);const c=W(Q(0,R*.52));o+=`<text x="${f1(c[0])}" y="${f1(c[1])}" text-anchor="middle" dominant-baseline="central" font-size="${f1(C.T(Math.min(2.4,k/m(1)*1.2)))}" font-family="${C.FONT}">${g.k}</text>`}
+ // Bodenplatten ohne Format: nichts erfinden, aber dort anschreiben, wo die Einteilung fehlt
+ if(C.auswahl&&C.auswahl.artVon(C.bwd(X.r)[0])==='platten'&&!(X.r.bod&&X.r.bod.b>0)){const w=m(14),h=m(1.6);let q=null;for(let x=w;x<X.bb[2];x+=.05)for(let y=h;y<X.bb[3];y+=.05){const p=[x,y],E=[-1,-.5,0,.5,1].flatMap(i=>[-1,1].map(j=>add(p,[i*w,j*h])));if(E.some(e=>!C.inPoly(e,P)||ab(e,P)<m(1)||len(sub(e,best.p))<R+m(1)||hin.some(k=>C.inPoly(e,k)))||hin.some(k=>k.some(e=>Math.abs(e[0]-p[0])<w&&Math.abs(e[1]-p[1])<h)))continue;const d=len(sub(p,best.p));if(!q||d<q.d-1e-6)q={p,d}}
+  if(q)o+=tx(q.p,'Bodenplatten: Format offen',1.8,' text-anchor="middle" dominant-baseline="central" fill="#c00" data-nzbod="1"')}
  return`<g data-nzz="1">${o}</g>`}
 
 // Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
@@ -333,9 +336,14 @@ function anordnen(E,fmt,V,tH){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,
 const sig=S=>S.vps.map(v=>[v.v,v.sc,v.x,v.y].join()).join('|')+'#'+S.fmt;
 // 3D-Ausschnitt (mod/blatt3d.js): kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3)
 const b3V=E=>C.blatt3d.neu('nz',E.id),b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
-function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3||b3Da(S,E)){const [w,h]=C.blatt3d.mass(b3Da(S,E));V.push({k:b3V(E),w,h:h+15});E.b3=1}let A=null,f;for(f of FM){A=anordnen(E,f,V);if(A)break}
+// Das 3D ist für den Kunden: es füllt den grössten freien Teil des Blatts, solange seine Grösse nicht von Hand gewählt ist (E.b3w = zuletzt gesetzte Grösse)
+function b3Gross(S,E,A,fmt){const a=A.find(o=>o.k===b3V(E)),da=b3Da(S,E);if(!a||da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w)return;const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,R=A.filter(o=>o!==a),V=115/150,
+ passt=(x,y,w)=>{const h=w*V+15;return x+w<=XR&&y+h<=YU&&(x+w<=PK[0]||y+h<=PK[1])&&!R.some(o=>x<o.x+o.w+G&&o.x<x+w+G&&y<o.y+o.h+G&&o.y<y+h+G)};
+ let b=null;for(const x of [X0,...R.map(o=>o.x+o.w+G)])for(const y of [Y0,...R.map(o=>o.y+o.h+G)])for(let w=320;w>150&&(!b||w>b.w);w-=10)if(passt(x,y,w)){b={x,y,w};break}
+ if(b)Object.assign(a,b,{h:Math.round(b.w*V)+15});E.b3w=a.w+'x'+(a.h-15);a.b3={w:a.w,h:a.h-15}}
+function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3||b3Da(S,E)){const da=b3Da(S,E),[w,h]=C.blatt3d.mass(da&&da.b3&&da.b3.w+'x'+da.b3.h===E.b3w?null:da);V.push({k:b3V(E),w,h:h+15});E.b3=1}let A=null,f;for(f of FM){A=anordnen(E,f,V);if(A)break}if(A)b3Gross(S,E,A,f);
  S.fmt=f;S.hoch=false;if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.nzeng=1}else delete S.nzeng;
- const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.nzt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'n'+E.id+i,v:a.k,sc:SC},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.nzs=sig(S)}
+ const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.nzt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'n'+E.id+i,v:a.k,sc:SC},a.b3?{b3:{...(o&&o.b3||{}),...a.b3}}:{},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.nzs=sig(S)}
 function eintragFuer(r){const L=C.M.nz=C.M.nz||[];let E=L.find(e=>{const q=raumVon(e);return q===r});if(!E){let n=1;while(L.some(e=>e.id==='N'+n))n++;E={id:'N'+n,r:r.id,lv:r.lv,p:C.centroid(r.poly).map(r4)};L.push(E)}
  // Bürostandard Platten raumhoch, 30/60 quer, auch auf Blättern von früher (Christian 25.12.2026). E.pls: einmal gesetzt, danach gelöschte Flächen bleiben weg
  if(!E.pls&&C.auswahl&&C.auswahl.artVon(C.bwd(r)[1])==='platten'){if(!(r.pl&&r.pl.length))C.auswahl.standard(r);E.pls=1}
