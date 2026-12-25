@@ -1,0 +1,23 @@
+// mod:strahlen – Licht im gespeicherten Innenbild mit verfolgten Strahlen (Christian 25.12.2026: «sieht aber fast gleich aus wie die CAD Vorschau»):
+// Tageslicht kommt an, weisse Wand bleibt neutral, unter dem Tisch ist es dunkler als daneben, geht es nicht, rechnet es wie bisher.
+// Dazu Küchenfarbe am Bauteil, Gedeck in der Bibliothek, KI-Auftrag erfindet nichts vor dem Fenster.
+const {oeffnen}=require('./hilfe.cjs'),fs=require('fs');
+(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1300,height:800}}),ok=(c,t)=>{console.log(c?'ok  ':'FEHLT',t);if(!c)errs.push('FEHLER '+t)};
+await p.evaluate(async()=>{const C=CAD,M=C.M;C.setLevel('EG');M.symb.length=0;if(M.store&&M.store.symb)M.store.symb.length=0;M.symb.push({id:'ZS901',lv:'EG',s:'tisch',p:[2.6,2.6],rot:0,mir:false});C.commit();(C.setView||__cad.setView)('d3');await C.setViz(true);C.render.sun()});await p.waitForTimeout(600);
+const b=await p.evaluate(async()=>{const C=CAD,T=C.THREE,c=new T.PerspectiveCamera(75,1.5,.05,300);c.position.copy(C.T3(5.6,.8,1.7));c.lookAt(C.T3(2.2,2.9,.5));c.updateMatrixWorld();c.updateProjectionMatrix();
+ const im=await C.fein.bild(c,96,64,{n:3,ms:1e6,pfad:true,strahlen:12,haeppchen:5000}),d=im.getContext('2d').getImageData(0,0,96,64).data,an=q=>{const v=C.T3(...q).project(c),x=Math.round((v.x+1)/2*96),y=Math.round((1-v.y)/2*64);let s=[0,0,0],n=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++){const k=((y+j)*96+x+i)*4;if(d[k+3]===undefined)continue;for(let e=0;e<3;e++)s[e]+=d[k+e];n++}return s.map(v=>v/n)};
+ let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i]+d[i+1]+d[i+2];const ti=new T.Box3();C.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes('ZS901'))ti.union(new T.Box3().setFromObject(o))});
+ return{hell:sum/96/64/3,wand:an([.15,1.6,1.9]),unter:an([2.6,2.6,.0]),log:C.fein.log,url:im.toDataURL()}});
+fs.writeFileSync('/tmp/cadtest-320.png',Buffer.from(b.url.split(',')[1],'base64'));delete b.url;console.log(JSON.stringify(b));
+ok(b.log.some(t=>/^12 Strahlen/.test(t))&&b.log.some(t=>/^fertig/.test(t)),'mit Strahlen gerechnet');ok(b.hell>70&&b.hell<225,'Raum hell, aber nicht überstrahlt ('+Math.round(b.hell)+')');
+const w=b.wand;ok(Math.max(...w)-Math.min(...w)<28&&Math.min(...w)>90,'weisse Wand ist hell und neutral '+w.map(Math.round));ok(b.unter[0]+b.unter[1]+b.unter[2]<w[0]+w[1]+w[2],'unter dem Tisch dunkler als die Wand');
+// geht nicht → wie bisher
+const f=await p.evaluate(async()=>{const C=CAD,T=C.THREE,c=new T.PerspectiveCamera(75,1.5,.05,300);c.position.copy(C.T3(5.6,.8,1.7));c.lookAt(C.T3(2.2,2.9,.5));c.updateMatrixWorld();const s=C.strahlen.stoerung=true;const im=await C.fein.bild(c,60,40,{n:4,ms:1e6,pfad:true,strahlen:4});C.strahlen.stoerung=false;C.fein.pfad=undefined;const d=im.getContext('2d').getImageData(0,0,60,40).data;let q=0;for(let i=0;i<d.length;i+=4)q+=d[i];return[q/2400,C.fein.log.some(t=>/Strahlen/.test(t))]});
+ok(f[0]>50&&!f[1],'ohne Strahlen kommt das Bild auf die bisherige Art '+JSON.stringify(f));
+// Küche: Farbe am Bauteil
+await p.evaluate(()=>{const C=CAD,M=C.M;M.symb.push({id:'ZS902',lv:'EG',s:'kueche',p:[3,1],rot:0,mir:false,w:2.4});C.commit();(C.setView||__cad.setView)('plan');});await p.waitForTimeout(400);await p.mouse.click(...await p.evaluate(()=>{const s=CAD.W2S([3.2,1.05]),r=CAD.svg.getBoundingClientRect();return[r.left+s[0],r.top+s[1]]}));await p.waitForTimeout(400);const kg=await p.evaluate(()=>[CAD.sel,!!document.querySelector('#props [data-mbfa="kfr:schwarz"]')]);console.log(JSON.stringify(kg));ok(kg[1],'Eigenschaften der Küche zeigen die Farben');
+const farben=()=>p.evaluate(()=>{const L=[];CAD.model3.traverse(o=>{if(o.isMesh&&o.userData.moebel==='kueche')L.push(o.userData.std.color.getHexString())});return L});
+if(kg[1]){const v=await farben();await p.click('#props [data-mbfa="kfr:schwarz"]');await p.waitForTimeout(500);const n=await farben();ok(!v.includes('2d2e30')&&n.includes('2d2e30')&&!n.includes('eeeeec'),'Klick auf Schwarz: Fronten im 3D schwarz');ok(await p.evaluate(()=>CAD.findAny('ZS902').kfr)==='schwarz','bleibt am Bauteil gespeichert')}
+ok(await p.evaluate(()=>{const M=CAD.M;M.symb.push({id:'ZS903',lv:'EG',s:'gedeck',p:[2.6,2.4],rot:0,mir:false});CAD.commit();let g=null;CAD.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes('ZS903'))g=1});return!!g}),'Gedeck steht im 3D');
+ok(/VIEW THROUGH THE WINDOWS/.test(fs.readFileSync(__dirname+'/../mod/bzserver.js','utf8')),'KI-Auftrag: Blick aus dem Fenster nur wie im Modell');
+console.log('errs',JSON.stringify(errs));await zu();process.exit(errs.length?1:0)})().catch(e=>{console.log(String(e).slice(0,900));console.log('errs ["ABBRUCH"]');process.exit(1)});

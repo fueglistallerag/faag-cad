@@ -26,7 +26,7 @@ const ZUF=`uvec4 zs;void zstart(uvec2 p,uint n){zs=uvec4(p,n,p.x+p.y*7919u);}
  vec3 quer(vec3 n){return normalize(abs(n.y)<.9?cross(vec3(0.,1.,0.),n):cross(vec3(1.,0.,0.),n));}
 `;
 // o: {fest,farbe(m,i),cam,W,H,sonne,sE,tag,bodenL,HIMMEL,SONNE,LAMPE,fenster,lampen,innen}
-export async function strahlen(o){const B=await laden(),t0=performance.now(),G=netz(o.fest,o.farbe),baum=new B.MeshBVH(G,{maxLeafTris:4,strategy:B.SAH&&G.attributes.position.count<9e5?B.SAH:B.CENTER}),bvh=new B.MeshBVHUniformStruct(),tN=new B.FloatVertexAttributeTexture(),tF=new B.FloatVertexAttributeTexture();
+export async function strahlen(o){if(C.strahlen.stoerung)throw new Error('Strahlen abgeschaltet (Test)');const B=await laden(),t0=performance.now(),G=netz(o.fest,o.farbe),baum=new B.MeshBVH(G,{maxLeafTris:4,strategy:B.SAH&&G.attributes.position.count<9e5?B.SAH:B.CENTER}),bvh=new B.MeshBVHUniformStruct(),tN=new B.FloatVertexAttributeTexture(),tF=new B.FloatVertexAttributeTexture();
  bvh.updateFrom(baum);tN.updateFrom(G.attributes.normal);tF.updateFrom(G.attributes.color);const dreiecke=G.attributes.position.count/3;
  const w=Math.ceil(o.W/2),h=Math.ceil(o.H/2),GB=ziel(w,h,2);let a=ziel(w,h),b=ziel(w,h),n=0;const cam=o.cam,v3=()=>new T.Vector3(),V4=()=>new T.Vector4();
  /* nur Fenster des Raums und offen anschliessender Räume: hinter einer Wand wären die gezielten Strahlen verloren */const FE=o.fenster.filter(q=>q.offen).sort((x,y)=>y.g-x.g).slice(0,MF),LA=o.lampen.slice().sort((x,y)=>y.g-x.g).slice(0,ML),reihe=(L,m,f,d)=>[...Array(m)].map((_,i)=>L[i]?f(L[i]):d());
@@ -78,7 +78,7 @@ export async function strahlen(o){const B=await laden(),t0=performance.now(),G=n
  void main(){vec4 A=texture(alt,q),F=texture(f,q);float d=texture(t,q).r;vec3 E=vec3(0.);if(max(F.r,max(F.g,F.b))>1e-4&&d<.9999999){vec4 h=iP*vec4(vec3(q,d)*2.-1.,1.);vec3 p=h.xyz/h.w;ivec2 g=textureSize(l,0);vec2 u=q*vec2(g)-.5;ivec2 i=ivec2(floor(u));float W=0.,nah=1e9;vec3 en=frei;
    for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ivec2 j=i+ivec2(x,y);if(any(lessThan(j,ivec2(0)))||any(greaterThanEqual(j,g)))continue;vec4 Q=texelFetch(gP,j,0);if(Q.w<=0.)continue;vec3 e=texelFetch(l,j,0).rgb,r=p-Q.xyz;vec2 s=vec2(j)-u;float ab=abs(dot(texelFetch(gN,j,0).xyz,r)+1e-3),di=length(r);
     float w=exp(-dot(s,s)*1.1)*exp(-ab*ab/(1e-6*Q.w*Q.w+4e-6));if(di<.05*Q.w+.02){E+=w*e;W+=w;}if(di<nah&&di<.4*Q.w+.03){nah=di;en=e;}}
-   E=W>1e-3?E/W:en;/* Innenaufnahme: dunkle Ecken (Treppenhaus) etwas aufgehellt, helle Stellen am Fenster gedämpft, wie es jede Innenraumfotografie macht */if(em>0.)E*=clamp(pow(em/max(1e-6,dot(E,vec3(.2126,.7152,.0722))),.42),.65,2.8);}
+   E=W>1e-3?E/W:en;/* Innenaufnahme: dunkle Ecken (Treppenhaus) etwas aufgehellt, helle Stellen am Fenster gedämpft, wie es jede Innenraumfotografie macht */if(em>0.){float r=em/max(1e-6,dot(E,vec3(.2126,.7152,.0722)));/* dazwischen unverändert, damit die Schatten unter den Möbeln bleiben */E*=r>1.5?min(3.2,pow(r/1.5,.55)):r<.6?max(.6,pow(r/.6,.45)):1.;}}
   o=vec4(mix(A.rgb,F.rgb*E/3.14159265,k),1.);}`);
  const KL=mat({a:{value:null}},'uniform sampler2D a;layout(location=0) out vec4 o;void main(){o=texture(a,q);}');/* vorab übersetzen, sonst steht das Fenster still */for(const m of[S1,S2,S3,S4]){QM.material=m;const r=C.renderer,q=r.getRenderTarget();r.setRenderTarget(m===S1?GB:a);const p=r.compileAsync(QS,QC);r.setRenderTarget(q);await Promise.race([p,new Promise(f=>setTimeout(f,30000))])}
  quad(S1,GB);const weg=[KL,a,b,GB,S1,S2,S3,S4,bvh,tN,tF,G];

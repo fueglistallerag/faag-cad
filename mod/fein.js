@@ -25,7 +25,7 @@ function maserung(r,q){const a=rausch(6,170,r),b=rausch(14,420,r),c=rausch(3,24,
 // daraus jede Diele an einer anderen Stelle, so wiederholt sich nichts. Diele 14 cm × 1.2–2.2 m, solange der Auswahlschein nichts anderes sagt
 const parkett=()=>tx('parkett',()=>{const r=rng(5),g1=rausch(5,7,r),g2=rausch(14,22,r),p1=rausch(70,900,r),p2=rausch(260,1100,r),t=rausch(4,9,r),AE=[...Array(5)].map(()=>[r(),r(),.006+.007*r()]);
  return karte(4096,1024,2.4,.6,(u,v)=>{let w=v*4.3+1.1*g1(u,v)+.22*g2(u,v),dk=0;for(const [x,y,q] of AE){let dx=Math.abs(u-x);dx=Math.min(dx,1-dx)*2.4;let dy=Math.abs(v-y);dy=Math.min(dy,1-dy)*.6;const d=Math.hypot(dx*.45,dy);w+=.55*Math.exp(-d*d/(q*q*14));dk=Math.max(dk,1-Math.min(1,d/q))}
-  const k=w*5.2%1,ring=Math.pow(k,2.4)*(1-Math.pow(k,14)),po=Math.max(0,p1(u,v)-.6)*2.2*(.35+.65*ring),fa=p2(u,v)-.5,m=1.03-.17*ring-.2*po+.05*fa+.07*(t(u,v)-.5)-.45*dk*dk;
+  const k=w*7.5%1,ring=Math.pow(k,2.4)*(1-Math.pow(k,14)),po=Math.max(0,p1(u,v)-.6)*2.2*(.35+.65*ring),fa=p2(u,v)-.5,m=1-.105*ring-.17*po+.05*fa+.07*(t(u,v)-.5)-.45*dk*dk;
   return[205*m,169*m*(1-.03*ring-.08*dk),126*m*(1-.07*ring-.18*dk)]})});
 const furnier=()=>tx('furnier',()=>{const M=maserung(rng(9),.3);return karte(1024,1024,2.4,1.25,(u,v)=>{const m=Math.min(1.06,M(u,v))*238;return[m,m*.985,m*.96]})});
 const platten=()=>tx('platten',()=>{const r=rng(3),a=rausch(24,24,r),b=rausch(160,160,r),t=[r(),r(),r(),r()];return karte(1024,1024,1.2,1.2,(u,v)=>{const i=(u*2|0)+2*(v*2|0),x=(u*2)%1,y=(v*2)%1,e=Math.min(x,1-x,y,1-y)*.6,m=e<.0015?168:222+t[i]*7+a(u,v)*9-b(u,v)*6;return[m,m*.995,m*.98]})});
