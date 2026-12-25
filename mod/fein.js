@@ -209,11 +209,15 @@ const frei=z=>{if(z&&z.rt)z.rt.dispose()};
 /* ---------- Am Bildschirm: nur im Stillstand ---------- */
 function schluessel(){const c=C.cam,r=C.renderer.domElement,K=C.kamera&&C.kamera.an,s=C.sun.position;return[...c.matrixWorld.elements,...c.projectionMatrix.elements].map(v=>v.toFixed(4)).join()+[r.width,r.height,C.model3.uuid,C.VER,s.x.toFixed(2),s.y.toFixed(2),s.z.toFixed(2),K&&K.kunst,C.sel||'',C.scene.children.length].join()}
 function anzeige(t){let e=document.getElementById('feinst');if(!t){if(e)e.style.display='none';return}if(!e){e=document.createElement('div');e.id='feinst';e.style.cssText='position:absolute;right:10px;bottom:10px;z-index:3;background:rgba(255,255,255,.88);border-radius:6px;padding:3px 9px;font-size:12px;color:#333;pointer-events:none';C.host.appendChild(e)}e.style.display='';e.textContent=t}
-const darf=()=>S.an&&!(C.untersicht&&C.untersicht.aktiv())&&C.viz&&!C.secOn&&!C.cutTop&&!(C.render&&(C.render.beschaeftigt()||window.__render.on))&&!C.sel&&!(C.hl&&C.hl.size)&&geht();
+const darf=()=>S.an&&!S.langsam&&!(C.untersicht&&C.untersicht.aktiv())&&C.viz&&!C.secOn&&!C.cutTop&&!(C.render&&(C.render.beschaeftigt()||window.__render.on))&&!C.sel&&!(C.hl&&C.hl.size)&&geht();
 function ende(){if(S.z){frei(S.z);S.z=null;anzeige('')}S.n=0}
+const EINS=new Float32Array(4);
 H.frame3.push(()=>{if(!darf()){ende();S.key='';return false}C.cam.updateMatrixWorld();const k=schluessel(),t=performance.now();if(k!==S.key){S.key=k;S.t=t;ende();return false}if(t-S.t<RUHE)return false;
  const rd=C.renderer,D=rd.getDrawingBufferSize(new T.Vector2());
- try{if(!S.z){S.z=vorbereiten(C.cam,{});umgebung(S.z);S.n=0}const P=puffer(D.x,D.y);if(S.n<N_BILD){schritt(S.z,C.cam,P,S.n++);if([1,4,12,40,120,N_BILD].includes(S.n))belichtung(S.z,P);
+ try{if(!S.z){S.z=vorbereiten(C.cam,{});umgebung(S.z);S.n=0}const P=puffer(D.x,D.y);if(S.n<N_BILD){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
+   // schafft die Grafikkarte einen Durchgang nicht in 0.2 s, bleibt am Bildschirm das schnelle Bild: Klicks sollen nie warten. Bild speichern und Planblatt rechnen trotzdem schön
+   if(S.n<=4){rd.readRenderTargetPixels(P.a,0,0,1,1,EINS);if(S.n===4&&performance.now()-t1>(S.grenze||200)){S.langsam=true;ende();return false}}
+   if([1,4,12,40,120,N_BILD].includes(S.n))belichtung(S.z,P);
    // die ersten Durchgänge nicht zeigen, sie flackern
    if(S.n>=12){zeigen(S.z,P);S.fr=rd.info.render.frame}anzeige(S.n<N_BILD?'Bild wird feiner … '+Math.round(S.n/N_BILD*100)+' %':'')}
   else if(rd.info.render.frame!==S.fr||S.hell!==hell()){zeigen(S.z,P);S.fr=rd.info.render.frame}S.hell=hell()}
