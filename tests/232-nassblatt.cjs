@@ -18,6 +18,10 @@ await p.evaluate(s=>{const m=JSON.parse(s);delete m.wcv;CAD.setModel(m);CAD.comm
 ok(Math.abs(await hb())<.001,'beim Öffnen in die Vorwand gestellt');
 ok(await p.evaluate(()=>{const C=CAD,e=C.M.symb.find(q=>q.id==='ZS1'),x=C.vorwandstd.vorwandVon(e);C.checks();return C.raumname.einTiefe(e)<=x.v.vw.d+.001&&!C.CHK.some(c=>/WC-Spülkasten steckt/.test(c[1]))}),'kein Teil im Mauerwerk, kein Hinweis mehr');
 await p.waitForFunction(()=>/Ein WC mit dem Spülkasten in die Vorwand gestellt/.test(document.body.textContent));ok(true,'Meldung beim Öffnen');
+// Glaswand der Dusche: beim Öffnen an die offene Seite, danach nur noch ein Hinweis mit «Beheben»
+{const g=await p.evaluate(s=>{const C=CAD,D=()=>C.M.symb.find(e=>e.id==='ZS3'),an=()=>C.ausst.glasAnWand(D());const o=[];
+ for(const mir of [false,true]){for(const w of [1,2]){const m=JSON.parse(s);m.wcv=w;m.store.symb.find(e=>e.id==='ZS3').mir=mir;C.setModel(m);C.commit();C.checks();const k=C.CHK.find(c=>/Glaswand der Dusche steht an der Wand/.test(c[1]));const vor=an(),p0=D().p.join();if(k){C.hgFix.find(q=>q[0].test(k[1]))[2](k);C.commit()}o.push({mir,w,vor,k:!!k,nach:an(),p:p0===D().p.join()})}}return o},alt);
+ok(g.every(q=>!q.nach&&q.p)&&g.filter(q=>q.w===1).every(q=>!q.vor)&&g.filter(q=>q.w===2&&q.vor&&q.k).length===1,'Glaswand steht an der offenen Seite '+JSON.stringify(g))}
 await p.evaluate(s=>{CAD.setModel(JSON.parse(s));CAD.commit()},alt);ok(Math.abs(await hb()+.05)<.001,'nur einmal je Zeichnung');
 await nz();await blatt();ok(Math.abs(await hb())<.001,'Nachführen stellt den Spülkasten in die Vorwand');
 await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC');delete r.pl;delete r.plf;delete r.plA;delete C.M.nz[0].pls;for(const e of C.M.symb){delete e.ausst;delete e.auv}C.commit()});
