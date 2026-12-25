@@ -98,12 +98,12 @@ function quer(st,G,T,iv,z0,tag){const B=bau(st),V=B.lp/cosG(G),m=T.podest?T.z-B.
 
 /* ================= 4. 3D ================= */
 const at2=(G,s,von=0,bis=G.tot)=>{const e=1e-6,c=Math.max(von+e,Math.min(bis-e,s)),q=G.at(c),v=mul(q.d,s-c);return{l:add(q.l,v),r:add(q.r,v)}};
-function strang(b,id,G,P,von=0,bis=G.tot){const T3=C.T3,V=(p,z)=>T3(p[0],p[1],z),n=P.length,A=P.map(p=>at2(G,p[0],von,bis)),l=P.map((p,i)=>V(A[i].l,p[1])),r=P.map((p,i)=>V(A[i].r,p[1])),tri=(x,y,z)=>{b.a.push(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);b.ids.push(id)};
+function strang(b,id,G,P,von=0,bis=G.tot){const T3=C.T3,V=(p,z)=>T3(p[0],p[1],z),n=P.length,A=P.map(p=>at2(G,p[0],von,bis)),l=P.map((p,i)=>V(A[i].l,p[1])),r=P.map((p,i)=>V(A[i].r,p[1])),tri=(x,y,z)=>{const e=y.clone().sub(x),f=z.clone().sub(x);if(e.cross(f).lengthSq()<1e-14)return;/* ohne Fläche */b.a.push(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);b.ids.push(id)};
  const cc=C.polyArea(P)>0;for(const [x,y,z] of C.THREE.ShapeUtils.triangulateShape(P.map(p=>new C.THREE.Vector2(p[0],p[1])),[])){const o=(P[y][0]-P[x][0])*(P[z][1]-P[x][1])-(P[y][1]-P[x][1])*(P[z][0]-P[x][0])>0;if(o){tri(l[x],l[z],l[y]);tri(r[x],r[y],r[z])}else{tri(l[x],l[y],l[z]);tri(r[x],r[z],r[y])}}
  for(let i=0;i<n;i++){const j=(i+1)%n;if(cc){tri(r[i],l[i],l[j]);tri(r[i],l[j],r[j])}else{tri(r[i],l[j],l[i]);tri(r[i],r[j],l[j])}}}
 STX.bau3=(st,G,z0,B,isS,prismV)=>{const K=k=>B(isS?'sel':k),bu=bau(st);
- for(const t of teile(G)){if(t.j>=0){const P=profil(st,G,stufen(G,t.T,z0),z0);const S=(k,p)=>strang(K(k),st.id,G,p,t.T[0].s0,t.T[t.T.length-1].s1);S('beton',P.beton);for(const p of P.ueb)S('beton',p);for(const p of P.belag)S('stair',p);if(P.putz)S('putz',P.putz);continue}
-  for(const T of t.T){const zt=z0+T.z,zb=Math.max(z0,zt-bu.t-(T.podest?bu.lp:G.r+bu.lp*.6)),e=bu.be;prismV(K('beton').a,K('beton').ids,st.id,T.poly,zb,()=>zt-e);if(e>1e-4){prismV(K('stair').a,K('stair').ids,st.id,T.poly,zt-e,()=>zt);
+ for(const t of teile(G)){if(t.j>=0){const P=profil(st,G,stufen(G,t.T,z0),z0);const S=(k,p)=>strang(K(k),st.id,G,p,t.T[0].s0,t.T[t.T.length-1].s1);S('beton',P.beton);for(const p of P.ueb)S('beton',p);{const v=G.at(t.T[0].s0+1e-4);C.boxUV.ri(K('stair'),sub(v.r,v.l),[...v.l,z0]);/* mod:verlege Holz parallel zur Trittkante */}for(const p of P.belag)S('stair',p);if(P.putz)S('putz',P.putz);continue}
+  for(const T of t.T){const zt=z0+T.z,zb=Math.max(z0,zt-bu.t-(T.podest?bu.lp:G.r+bu.lp*.6)),e=bu.be;prismV(K('beton').a,K('beton').ids,st.id,T.poly,zb,()=>zt-e);if(e>1e-4){const v=G.at(T.s0+1e-4);C.boxUV.ri(K('stair'),sub(v.r,v.l),[...v.l,zt-G.r]);/* mod:verlege Holz parallel zur Trittkante */prismV(K('stair').a,K('stair').ids,st.id,T.poly,zt-e,()=>zt);
     const a=at2(G,T.s0-.002),c=at2(G,T.s0+e);prismV(K('stair').a,K('stair').ids,st.id,[a.l,c.l,c.r,a.r],zt-G.r,()=>zt-e)}}}};
 
 /* ================= 5. Mengen ================= */

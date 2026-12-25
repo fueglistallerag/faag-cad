@@ -1,5 +1,5 @@
 // Ausstattung der Nasszelle (mod/nassaus.js): Teile hängen am Apparat und stehen gleich in Ansicht, Grundriss, 3D und Liste;
-// bestehende Bäder erst auf Klick, alles in der Ansicht zu ziehen, zu ändern und wegzulassen. Erfundenes Bad im Beispielhaus.
+// Blatt erstellen oder nachführen ergänzt sie, sonst ein Klick, alles in der Ansicht zu ziehen, zu ändern und wegzulassen. Erfundenes Bad im Beispielhaus.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1700,height:1000}});
 const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t);console.log(c?'ok ':'FEHLER ',t)};
@@ -9,11 +9,13 @@ await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC'),X=r.
  const setz=(id,s,tx,ty)=>{const e={id,s,lv:r.lv,p:[0,0],rot:270,mir:false};const b=C.SYMB.geoS(e).box;e.p=[tx-Math.max(...b.map(q=>q[0])),ty-(Math.min(...b.map(q=>q[1]))+Math.max(...b.map(q=>q[1])))/2];C.M.symb.push(e)};
  setz('ZS1','wc',x1,y0+1.1);setz('ZS2','lavabo',x1,y0+1.8);setz('ZS3','dusche',x1,y1-.45);C.commit()});
 await p.click('#pbtree [data-g="pl"] [data-pb="nz:"]');await p.waitForFunction(()=>CAD.viewMode==='layout'&&CAD.shCur()&&CAD.shCur().nz);
-ok(!(await S('ZS1')).ausst&&await p.evaluate(()=>!document.querySelector('#plan [data-nzaus]')),'bestehendes Bad: nichts still ergänzt');
+ok((await S('ZS1')).ausst.length>1,'Blatt erstellen ergänzt die Ausstattung');
+// Blatt von früher: noch ohne Ausstattung
+await p.evaluate(()=>{for(const e of CAD.M.symb)delete e.ausst,delete e.ok,delete e.auv;CAD.commit();CAD.renderPlan();CAD.renderProps()});
 ok(await p.evaluate(()=>{CAD.checks();return CAD.CHK.some(c=>/Ausstattung der Nasszelle fehlt/.test(c[1]))}),'Hinweis in der Prüfung');
 await p.click('#props [data-auerg]');await p.waitForFunction(()=>CAD.M.symb.find(e=>e.id==='ZS1').ausst);
 const k=async id=>((await S(id)).ausst||[]).map(t=>t.k).sort().join();
-ok(await k('ZS1')==='druck,papier'&&await k('ZS2')==='arm,hand,spiegel,unter'&&await k('ZS3')==='arm,stange','ein Klick ergänzt das ganze Bad: '+[await k('ZS1'),await k('ZS2'),await k('ZS3')].join(' | '));
+ok(await k('ZS1')==='buerste,druck,papier'&&await k('ZS2')==='arm,hand,spiegel,unter'&&await k('ZS3')==='arm,stange','ein Klick ergänzt das ganze Bad: '+[await k('ZS1'),await k('ZS2'),await k('ZS3')].join(' | '));
 const h=await T('ZS2','hand'),d=await T('ZS3','stange');ok([.8,.6,.4].includes(h.w)&&[.8,.6].includes(d.w)&&Math.abs(d.z+d.h-1.8)<.001,'Halter '+h.w+' / '+d.w+', Duschtuch OK 1.80');
 ok(await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC');return C.M.symb.filter(e=>e.ausst).every(e=>C.ausst.halterFormen(e).every(F=>[F.x0,F.x1].every(x=>C.inPoly(F.X([x,.03]),r.poly))))}),'Halter im Raum');
 ok((await S('ZS2')).ok===.9&&(await S('ZS1')).ok===.43,'Waschtisch OK 90, WC OK 43');

@@ -146,11 +146,11 @@ function prismV(arr,ids,id,pts,zb,ztOf){let P=pts.slice();if(C.polyArea(P)<0)P.r
  for(const [a,b,c] of idx){tri(top[a],top[b],top[c]);tri(bot[a],bot[c],bot[b])}for(let i=0;i<n;i++){const j=(i+1)%n;tri(bot[i],bot[j],top[j]);tri(bot[i],top[j],top[i])}}
 const MATS=new Map(),mat=(c,o={})=>{const k=c+JSON.stringify(o);if(!MATS.has(k))MATS.set(k,new C.THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o)));return MATS.get(k)};
 const MCOL={sel:0x7fb6ff,neu:0xe8625a,frame:0x3b4048,stair:0xd9c3a0};
-function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.length)continue;const THREE=C.THREE,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();C.boxUV(g);
+function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.length)continue;const THREE=C.THREE,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();C.boxUV(g,b.uv);
   if(C.viz&&k==='abbr')continue;const base=C.viz?C.vizMat(k):k==='abbr'?mat(0xf2c200,{transparent:true,opacity:.45}):mat(MCOL[k]??(C.COL3[k]||0xdddddd));
   const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,k);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);pick.push(m)}}
 function stair3(bk,st,z0,isS){const G=shape(st),B=k=>bk[k]=bk[k]||{a:[],ids:[]},b=B(isS?'sel':'stair'),r=G.r;
- if(STX.bau3)STX.bau3(st,G,z0,B,isS,prismV);/* mod:treppebau */else for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16));prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
+ if(STX.bau3)STX.bau3(st,G,z0,B,isS,prismV);/* mod:treppebau */else for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.boxUV.ri(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
  if(G.spindel){const ps=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;ps.push(add(G.spindel.C,[Math.cos(a)*G.spindel.r0,Math.sin(a)*G.spindel.r0]))}prismV(b.a,b.ids,st.id,ps,z0,()=>z0+G.n*r+.9)}
  // Handlauf: Rohr 5/5 cm, OK 90 cm über Stufenvorderkante, folgt der Lauflinie
  const hb=B('frame');for(const [k,E] of [['l',G.edgeL],['r',G.edgeR]])if(st.hl&&st.hl[k]){const ss=[0,...E.map(q=>q[0]).filter(x=>x>1e-6&&x<G.tot-1e-6),G.tot];
