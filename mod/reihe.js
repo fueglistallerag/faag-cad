@@ -177,8 +177,11 @@ H.down.unshift((ev,p)=>{PK=null;if(ev.button!==0)return false;const e=gewaehlt()
  if(g){DR={e,end:g.dataset.rh,o:JSON.parse(JSON.stringify(e)),G:grenze(e,g.dataset.rh),x0:ev.clientX,y0:ev.clientY,moved:false,t:''};try{C.svg.setPointerCapture(ev.pointerId)}catch(_){}return true}
  if(C.tool==='sel'&&!ev.shiftKey&&!(ev.target.closest&&ev.target.closest('[data-zg],[data-tx],.grip'))){const q=lokal(e,p),[w,d]=Z.symSize(e);if(q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=d){const i=isK(e)?MB.modAt(e,p):(C.einbau6.seg(e).find(s=>q[0]<=s.x1+1e-6)||{i:-1}).i;PK={id:e.id,i,x:ev.clientX,y:ev.clientY}}}
  return false});
-H.move.unshift((ev,p)=>{if(!DR)return false;if(!DR.moved&&Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<4)return true;DR.moved=true;ziehen(p,ev.altKey);C.say(DR.t);C.renderPlan();return true});
-H.up.unshift((ev,p)=>{if(DR){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d.e.ww===undefined)delete d.e.ww;MS=null;C.commit();C.say(d.t+'.');return true}
+H.move.unshift((ev,p)=>{if(!DR||DR.blatt)return false;if(!DR.moved&&Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<4)return true;DR.moved=true;ziehen(p,ev.altKey);C.say(DR.t);C.renderPlan();return true});
+const fertig=d=>{bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d.e.ww===undefined)delete d.e.ww;MS=null;C.commit();C.say(d.t+'.')};
+// Griff an einem Ende, auf dem Detailplan 1:20 gezogen (mod/detailplan.js); p in Weltkoordinaten
+const griff={an(e,end){DR={e,end,o:JSON.parse(JSON.stringify(e)),G:grenze(e,end),moved:true,blatt:1,t:''}},zieh(p,alt){ziehen(p,alt);return DR.t},ab(){const d=DR;DR=null;if(d&&d.t)fertig(d)}};
+H.up.unshift((ev,p)=>{if(DR&&!DR.blatt){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}fertig(d);return true}
  if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
  return false});
 H.refresh.push(()=>{if(MS&&C.sel!==MS.id)MS=null});
@@ -214,4 +217,4 @@ H.elevData.push(({E,items,cuts,U,Dp})=>{if(!E.cut)return;for(const e of alle()){
    Q.forEach((A,i)=>{const B=Q[(i+1)%Q.length];if(Math.abs(A.u-B.u)<.002)return;const m=Q.reduce((s,q)=>s+q.d,0)/Q.length;if((A.d+B.d)/2>m+1e-9)return;// nur die zugewandten Seiten
     items.push({t:'p',reihe:e.id,d:Math.min(A.d,B.d),pts:[[A.u,z0],[B.u,z0],[B.u,B.t],[A.u,A.t]],u0:Math.min(A.u,B.u),u1:Math.max(A.u,B.u),lw:.18})})}}});
 
-C.reihe={ist,modul,tippen,laenge,wandEnde,utFind,utRun,utLage,hoehen,sichtX,koerper,get DR(){return DR}};
+C.reihe={griff,ist,modul,tippen,laenge,wandEnde,utFind,utRun,utLage,hoehen,sichtX,koerper,get DR(){return DR}};
