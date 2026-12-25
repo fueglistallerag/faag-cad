@@ -223,11 +223,13 @@ C.HOOKS.elevGround=C.HOOKS.elevGround||[];C.HOOKS.elevGround.push(ground);
 // Fassade: Erdreich deckt alles unter dem Terrain ab, Terrainlinie mit Kote zum Anklicken (Christian 13.12.2026: «Haus geht nicht in den Boden. Terrainlinie muss definiert werden»)
 C.svg.addEventListener('pointerdown',e=>{const g=e.button===0&&e.target.closest&&e.target.closest('[data-ed="ter"]');if(!g)return;e.preventDefault();e.stopImmediatePropagation();
  const open=()=>{const h=C.svg.querySelector('[data-ed="ter"]');if(h)C.openEd('ter',h)};window.addEventListener('pointerup',()=>setTimeout(open,30),{once:true})},{capture:true});// Terrainkote anklicken (vor allen anderen Klick-Haken)
-C.HOOKS.elevDraw.push(D=>{if(D.E.cut)return'';const others=(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');if(others)return'';
- let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1)return'';
- const z=terZ(),g0=C.W2S([u0-3,z]),g1=C.W2S([u1+3,z]),fs=Math.max(10,C.T(2.2)),s=Math.max(5,C.T(1.4)),kx=g1[0]-C.T(18);
- return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.5*C.pv.s}" fill="#eef1e8" pointer-events="none"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#111" stroke-width="${C.lw(.5)}" pointer-events="none"/>`+
-  `<g data-ed="ter" style="cursor:pointer"><path d="M${kx-s} ${g0[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="#111"/><text x="${kx+s*1.4}" y="${g0[1]-s*.4}" font-size="${fs}" font-family="${C.FONT}" fill="#111">Terrain ${KT(terRel())}</text></g>`});
+const flach=D=>!D.E.cut&&!(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');
+const flachUV=D=>{let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});return u0>u1?null:[C.W2S([u0-3,terZ()]),C.W2S([u1+3,terZ()])]};
+(C.HOOKS.elevTer=C.HOOKS.elevTer||[]).push(D=>{if(!flach(D))return null;const z=terZ();return()=>z});
+(C.HOOKS.elevErd=C.HOOKS.elevErd||[]).push(D=>{const G=flach(D)&&flachUV(D);if(!G)return'';const [g0,g1]=G;
+ return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.5*C.pv.s}" fill="#eef1e8" pointer-events="none"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#111" stroke-width="${C.lw(.5)}" pointer-events="none"/>`});
+C.HOOKS.elevDraw.push(D=>{const G=flach(D)&&flachUV(D);if(!G)return'';const [g0,g1]=G,fs=Math.max(10,C.T(2.2)),s=Math.max(5,C.T(1.4)),kx=g1[0]-C.T(18);
+ return`<g data-ed="ter" style="cursor:pointer"><path d="M${kx-s} ${g0[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="#111"/><text x="${kx+s*1.4}" y="${g0[1]-s*.4}" font-size="${fs}" font-family="${C.FONT}" fill="#111">Terrain ${KT(terRel())}</text></g>`});
 
 /* ---------- Eigenschaften: Fundation ---------- */
 C.HOOKS.propsAdd.push((el,id)=>{if(el||id!=='SDK:BP')return'';/* nur bei angewählter Bodenplatte *//* mod:grundlagen nichts gewählt → Register Grundlagen */const M=C.M;if(M.levels[0]&&M.cur!==M.levels[0].id)return'';const k=cfg(),o=(key,v,arr)=>`<select data-s50="${key}">${arr.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`;

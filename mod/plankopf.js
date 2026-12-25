@@ -43,7 +43,7 @@ function inhaltAuto(S){const seen=new Set(),G={};for(const vp of S.vps){if(seen.
  const out=[],n=k=>(G[k]||[]).length;
  if(n('sit'))out.push('Situation');
  if(n('l'))out.push(n('l')>1?'Grundrisse':'Grundriss '+(C.lvOf(G.l[0])||{name:''}).name);
- if(n('s'))out.push(n('s')>1?'Schnitte':'Schnitt');
+ if(n('s'))out.push(n('s')>1?'Schnitte':C.vpTitle({v:'s:'+G.s[0]}));
  if(n('a'))out.push(n('a')>1?'Fassaden':'Fassade '+(FASN[G.a[0]]||''));
  if(n('det'))out.push(n('det')>1?'Details':'Detail');
  if(n('abw'))out.push(n('abw')>1?'Abwicklungen':C.vpTitle({v:'abw:'+G.abw[0]}));
@@ -192,7 +192,7 @@ async function pdfExport(){try{await pdfLibs()}catch(e){return'PDF-Bibliothek ni
  if(C.bild3&&C.viewMode==='layout'&&!await C.bild3.vorExport([C.shCur()]))return'Kein PDF erstellt.';
  const sel=C.sel,hl=new Set(C.hl);C.sel=null;C.hl.clear();let m,W,H,name;
  try{if(C.viewMode==='layout'){const S=C.shCur();if(!S)return'Kein Planblatt offen.';[W,H]=C.shDim(S);m=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`;name=S.nr+'_'+S.name}
-  else{m=C.sheetMarkup();if(!m)return'Keine Ansicht zum Exportieren.';const f=C.SHEET.fmt;W=f[1];H=f[2];name=C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode}}
+  else{m=C.sheetMarkup();if(!m)return'Keine Ansicht zum Exportieren.';const f=C.SHEET.fmt;W=f[1];H=f[2];const S=C.SHEET.S;name=S?S.nr+'_'+S.name:C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode}}
  finally{C.sel=sel;C.hl=hl;C.renderPlan()}
  try{const doc=await svgToPdf(m,W,H);const nm=fname((P().projnr||'plan')+'_'+name)+'.pdf';
   return await C.dl(nm,doc.output('blob'),'application/pdf')?'PDF gespeichert: '+nm+' ('+(W>H?'quer':'hoch')+', '+W+' × '+H+' mm).':'PDF konnte nicht gespeichert werden.'}

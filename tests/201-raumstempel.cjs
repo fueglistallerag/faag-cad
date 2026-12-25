@@ -24,6 +24,6 @@ ok(!kl.einzeln&&kl.n>8,'Zeilen des Stempels bleiben beisammen');ok(kl.hof===1,'z
 const ges=await p.evaluate(()=>{CAD.scale=50;CAD.renderPlan();const T=[...CAD.svg.querySelectorAll('[data-autodim] text')].map(t=>t.textContent);return[T.filter(t=>/^10\.33/.test(t)).length,T.filter(t=>/^8\.33/.test(t)).length]});ok(ges[0]===2&&ges[1]===2,'Gesamtmass auf allen vier Seiten '+ges);
 // PDF/SVG: gleiche Angaben bei jedem Zoom
 const blatt=await p.evaluate(()=>{const o=[];for(const s of [20,75,200]){CAD.pv.s=s;const m=CAD.sheetMarkup();o.push([(m.match(/>BF</g)||[]).length,(m.match(/<text/g)||[]).length,Math.abs(CAD.pv.s-s)<1e-9||s===20])}return o});
-console.log(JSON.stringify(blatt));ok(blatt.every(b=>b[0]===5&&b[1]===blatt[0][1]),'Blatt mit allen Raumangaben, unabhängig vom Zoom');
+console.log(JSON.stringify(blatt));ok(blatt.every(b=>b[0]===6/* 5 Räume + Legende */&&b[1]===blatt[0][1]),'Blatt mit allen Raumangaben, unabhängig vom Zoom');
 }catch(e){console.log(e.message);process.exitCode=1;errs.push(e.message)}
 console.log('errs',errs);await zu()})();
