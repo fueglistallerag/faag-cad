@@ -280,6 +280,7 @@ H.views=H.views||{};H.views.nz={sc:SC,title:a=>TIT(teile(a)[1]),hdr:()=>CUR()?ti
 const setView=v=>(C.setView||window.__cad.setView)(v),oeffnen=k=>C.blattEdit.oeffne('nz',k);
 
 /* ================= 7. Bearbeiten auf dem Blatt (mod/blattedit.js) ================= */
+C.blatt3d.an('nz',{ort(id){const X=geo(eintrag(id));return X?{lv:X.r.lv,r:X.r,poly:X.P,z0:X.lv.z,z1:X.lv.z+X.H,flaechen:platten(X)}:null},oeffnen:id=>oeffnen(id+'.G'),list:()=>(C.M.nz||[]).flatMap(E=>{const X=geo(E);return X?[[E.id,X.r.name+' '+lvN(X.r.lv)]]:[]})});
 const CUR=()=>C.blattEdit.cur('nz'),akt=()=>{const [id,v]=teile(CUR()||'.');return{E:eintrag(id),v}};
 const blattVon=id=>C.sheets().find(S=>S.nz===id);
 let DR=null;// Ausstattung, die gerade gezogen wird
@@ -330,7 +331,9 @@ function anordnen(E,fmt,V,tH){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,
  const T=out.slice();{let x=X0,y=Y0,yn=Y0,ok=true;for(const v of V){if(!frei(x,y,v.w,v.h)){x=X0;y=yn+G;if(!frei(x,y,v.w,v.h)){ok=false;break}}out.push({...v,x,y});x+=v.w+G;yn=Math.max(yn,y+v.h)}if(ok)return out;out.length=0;out.push(...T)}
  for(const v of V){const xs=[X0,...out.map(o=>o.x+o.w+G)].sort((a,b)=>a-b),ys=[Y0,...out.map(o=>o.y+o.h+G)].sort((a,b)=>a-b);let ok=false;for(const y of ys){for(const x of xs)if(frei(x,y,v.w,v.h)){out.push({...v,x,y});ok=true;break}if(ok)break}if(!ok)return null}return out}
 const sig=S=>S.vps.map(v=>[v.v,v.sc,v.x,v.y].join()).join('|')+'#'+S.fmt;
-function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});let A=null,f;for(f of FM){A=anordnen(E,f,V);if(A)break}
+// 3D-Ausschnitt (mod/blatt3d.js): kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3)
+const b3V=E=>C.blatt3d.neu('nz',E.id),b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
+function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3||b3Da(S,E)){const [w,h]=C.blatt3d.mass(b3Da(S,E));V.push({k:b3V(E),w,h:h+15});E.b3=1}let A=null,f;for(f of FM){A=anordnen(E,f,V);if(A)break}
  S.fmt=f;S.hoch=false;if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.nzeng=1}else delete S.nzeng;
  const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.nzt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'n'+E.id+i,v:a.k,sc:SC},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.nzs=sig(S)}
 function eintragFuer(r){const L=C.M.nz=C.M.nz||[];let E=L.find(e=>{const q=raumVon(e);return q===r});if(!E){let n=1;while(L.some(e=>e.id==='N'+n))n++;E={id:'N'+n,r:r.id,lv:r.lv,p:C.centroid(r.poly).map(r4)};L.push(E)}
@@ -339,7 +342,7 @@ function eintragFuer(r){const L=C.M.nz=C.M.nz||[];let E=L.find(e=>{const q=raumV
  merken(E);return E}
 function blattFuer(r){if(C.vorwandstd)C.vorwandstd.wcVor(r);if(C.ausst)C.ausst.ergaenzen([r],1);GC.clear();const E=eintragFuer(r),neu=!blattVon(E.id);let S=blattVon(E.id);if(neu){S=C.newSheet('A2');S.nz=E.id;S.name='Nasszelle '+r.name+' '+lvN(r.lv);S.inhalt=S.name;S.planart='Detailplan';S.pk3i=1;Object.assign(S.pk,{unterschr:false,polygon:false,legende:false,aend:true,phasen:false,balken:false,bueroadr:true});setzen(S,E)}
  else if(sig(S)===S.nzs)setzen(S,E);// nichts von Hand verschoben: Format und Lage nachführen
- else{const X=geo(E);for(const g of X.G){const v='nz:'+E.id+'.'+g.k;if(!S.vps.some(q=>q.v===v)){const vp={id:'V'+Date.now().toString(36)+'x'+g.k,v,sc:SC,x:0,y:0},p=C.vpFree(S,C.renderVP(vp));vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp)}}}
+ else{const X=geo(E);for(const g of X.G){const v='nz:'+E.id+'.'+g.k;if(!S.vps.some(q=>q.v===v)){const vp={id:'V'+Date.now().toString(36)+'x'+g.k,v,sc:SC,x:0,y:0},p=C.vpFree(S,C.renderVP(vp));vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp)}}if(!E.b3){const vp={id:'V'+Date.now().toString(36)+'x3',v:b3V(E),sc:SC,x:0,y:0},p=C.vpFree(S,C.renderVP(vp));vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp);E.b3=1}}
  return{S,neu,E}}
 function plan(nur){C.joints();const R=nur?[nur]:raeume();if(!R.length)return'Kein Raum mit WC, Dusche oder Badewanne gefunden. Zuerst die Apparate in den Grundriss setzen.';
  const L=R.map(blattFuer),n=L.filter(x=>x.neu).length;C.M.curSheet=L[0].S.id;C.LSEL=null;C.commit();if(C.LPV)C.LPV.fit=false;setView('layout');C.renderProps();C.pbUI&&C.pbUI();
