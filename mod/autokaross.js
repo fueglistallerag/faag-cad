@@ -84,7 +84,7 @@ export function querschnitt(F){const {m,L,hb,hw,bot,top,gu}=F,K=F.K,ry=m.rr?m.rr
   P.push(dach(1,kot-vo),dach(.9,kot*.75-vo*.8),dach(Math.min(.86,uk+.05+.12*ho),kot*.15-mu*.55-vo*.2),dach(uk,k*.9-mu*.85),dach(uk*.72,k-mu),dach(uk*.36,k*.5-mu),dach(0,-mu));
   P.nf=nf;return P};
  // Bänder: innerhalb eines Bandes werden die Normalen gemittelt, an ihrer Grenze steht eine Kante
- const R0=ring((rad[0]+rad[1])/2),n=R0.length,kanten=[1,...(K.kt>.002?[6]:[]),...(K.weichS?[]:[8]),R0.nf-3,R0.nf,...(K.ku[0]>.01?[R0.nf+3,R0.nf+4]:[])],band=Array.from({length:n-1},(_,i)=>kanten.filter(k=>i>=k).length);
+ const R0=ring((rad[0]+rad[1])/2),n=R0.length,kanten=[1,...(K.kt>.002?[6]:[]),...(K.weichS?[]:[8]),R0.nf-3,R0.nf,...(K.ku[0]>.01?[R0.nf+4]:[])],band=Array.from({length:n-1},(_,i)=>kanten.filter(k=>i>=k).length);
  return{ring,band,nf:R0.nf,K}}
 // Stationen, an denen das Blech quer zur Fahrt knickt: Haubenvorderkante, Windlauf, Dachende, Heckkante
 export function querkanten(F){const {L,top,m}=F,o=[m.ws[0]],g=y=>(top(y+.01)-top(y-.01))/.02;for(const y of F.stufen||[])o.push(y);for(let y=L-.02;y>L-1.2;y-=.01)if(g(y)>-.75){o.push(y);break}for(let y=(m.rr?m.rr[0]:0)+.02;y<1;y+=.01)if(g(y)<1.3){o.push(y);break}return o}
