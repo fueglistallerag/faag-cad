@@ -198,3 +198,4 @@ import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön
 import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
 import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb des Bauteils, kein Absatz an Fenster und Decke (Christian 25.12.2026)
+import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahlen (Christian 25.12.2026 Probeausdruck)

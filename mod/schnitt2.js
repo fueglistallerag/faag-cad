@@ -56,19 +56,19 @@ H.elevTeile=(E,run)=>{const items=[],cuts=[];let zTop=-1e9,RG=null,s2={tief:0,ve
 VX.secMark=S=>{const {u,v,L}=base(S),T=C.T,pm=C.pm,sg=segs(S),A=P(S,0,0),dl=dLast(S),B=P(S,L,dl);
  const Ln=(p,q,w,x='')=>{const a=C.W2S(p),b=C.W2S(q);return`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke-width="${w}" ${x}/>`};
  const pts=[];sg.forEach(([t0,t1,d])=>{pts.push(P(S,t0,d),P(S,t1,d))});const PL=pts.map(q=>C.W2S(q).map(x=>x.toFixed(1)).join(',')).join(' ');
- let o=`<g data-sec="${C.esc(S.id)}" style="cursor:move" stroke="${C.massF()}" font-family="${C.FONT}"><polyline points="${PL}" fill="none" stroke="transparent" stroke-width="14"/>`;
+ let o=`<g data-sec="${C.esc(S.id)}" style="cursor:move" stroke="${C.legF()}" font-family="${C.FONT}"><polyline points="${PL}" fill="none" stroke="transparent" stroke-width="14"/>`;
  o+=`<polyline points="${PL}" fill="none" stroke-width="${C.lw(.18)}" stroke-dasharray="${T(6).toFixed(1)} ${T(1.5).toFixed(1)} ${T(.6).toFixed(1)} ${T(1.5).toFixed(1)}" opacity=".7"/>`;
  // Knick: kräftig wie die Enden (SIA 400)
- for(let i=1;i<sg.length;i++){const t=sg[i][0];o+=Ln(P(S,t-pm(3),sg[i-1][2]),P(S,t,sg[i-1][2]),C.lw(.7))+Ln(P(S,t,sg[i-1][2]),P(S,t,sg[i][2]),C.lw(.7))+Ln(P(S,t,sg[i][2]),P(S,t+pm(3),sg[i][2]),C.lw(.7))}
- const fs=Math.max(9,T(3.5));
+ for(let i=1;i<sg.length;i++){const t=sg[i][0];o+=Ln(P(S,t-pm(3),sg[i-1][2]),P(S,t,sg[i-1][2]),C.lw(.35))+Ln(P(S,t,sg[i-1][2]),P(S,t,sg[i][2]),C.lw(.35))+Ln(P(S,t,sg[i][2]),P(S,t+pm(3),sg[i][2]),C.lw(.35))}
+ const fs=Math.max(8,T(2.5));// Christian 25.12.2026 Probeausdruck: Schnittmarke «weniger fett» (Striche 0.35, Dreieck und Buchstabe kleiner, nicht fett)
  for(const [q,dir] of [[A,1],[B,-1]]){
-  o+=Ln(q,add(q,mul(u,dir*pm(10))),C.lw(.7),'stroke-linecap="butt"');
-  const m=add(q,mul(u,dir*pm(5))),t1=C.W2S(add(m,mul(u,-pm(2.2)))),t2=C.W2S(add(m,mul(u,pm(2.2)))),t3=C.W2S(add(m,mul(v,pm(4.5))));
-  o+=Ln(m,add(m,mul(v,pm(2))),C.lw(.35));
+  o+=Ln(q,add(q,mul(u,dir*pm(10))),C.lw(.35),'stroke-linecap="butt"');
+  const m=add(q,mul(u,dir*pm(5))),t1=C.W2S(add(m,mul(u,-pm(1.5)))),t2=C.W2S(add(m,mul(u,pm(1.5)))),t3=C.W2S(add(m,mul(v,pm(3))));
+  o+=Ln(m,add(m,mul(v,pm(2))),C.lw(.18));
   // Dreieck anklicken = Blickrichtung drehen (grössere unsichtbare Trefferfläche)
-  const c=C.W2S(add(m,mul(v,pm(2))));o+=`<g data-s2flip="${C.esc(S.id)}" style="cursor:pointer"><title>Klick: Blickrichtung drehen</title><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.max(7,T(2.8)).toFixed(1)}" fill="transparent" stroke="none"/><polygon points="${t1} ${t2} ${t3}" fill="${C.massF()}" stroke="none"/></g>`;
+  const c=C.W2S(add(m,mul(v,pm(2))));o+=`<g data-s2flip="${C.esc(S.id)}" style="cursor:pointer"><title>Klick: Blickrichtung drehen</title><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.max(7,T(2.8)).toFixed(1)}" fill="transparent" stroke="none"/><polygon points="${t1} ${t2} ${t3}" fill="${C.legF()}" stroke="none"/></g>`;
   const tl=C.W2S(add(add(q,mul(u,-dir*pm(4))),mul(v,pm(2))));
-  o+=`<text x="${tl[0]}" y="${tl[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="700" fill="${C.massF()}" stroke="none">${C.esc(S.id)}</text>`}
+  o+=`<text x="${tl[0]}" y="${tl[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="400" fill="${C.legF()}" stroke="none">${C.esc(S.id)}</text>`}
  return o+'</g>'};
 
 /* ================= Griffe und Tiefenrahmen (gewählte Schnittlinie) ================= */
