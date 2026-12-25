@@ -183,3 +183,5 @@ import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materia
 import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)
 import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
 import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Formen, Farbe von Platte und Bezug wählbar (Christian 25.12.2026)
+import './fein.js';// mod:fein Visualisierung im Stillstand fast wie ein Foto: Tageslicht, weiche Schatten, feine Materialien (Christian 25.12.2026)
+import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön gerechnet (Christian 25.12.2026)

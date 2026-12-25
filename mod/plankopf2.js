@@ -48,7 +48,7 @@ H.pkVals.unshift((S,c)=>{if(!S)return{};const r={aend:false};// eigene Änderung
  if(c.W<300)r.legOff=[184,-53];// A4 hoch: Legende rechts über dem Plankopf
  return r});
 function inhaltVon(S){return String(S.inhalt||'').trim()||[...new Set(S.vps.map(C.vpTitle))].join(', ')||S.name}
-function praesKopf(S,X0,Y0){const P=C.pkGet(),F=C.FONT,v=k=>S.pk[k]!==false,ms=[...new Set(S.vps.map(q=>'1:'+q.sc))].join(' / ');
+function praesKopf(S,X0,Y0){const P=C.pkGet(),F=C.FONT,v=k=>S.pk[k]!==false,ms=[...new Set(S.vps.filter(q=>!C.vpOhneM(q)).map(q=>'1:'+q.sc))].join(' / ');
  const t=(x,y,s,h,o='')=>`<text x="${x}" y="${y}" font-size="${h}" font-family="${F}" ${o}>${esc(s)}</text>`;
  let o=`<g data-pk="1" data-pk2praes="1"><line x1="${X0}" y1="${Y0}" x2="${X0+180}" y2="${Y0}" stroke="#111" stroke-width=".35"/>`;
  if(v('projekt'))o+=t(X0,Y0+9,P.projekt||'',4.6,'font-weight="700"');
@@ -153,10 +153,11 @@ function profPages(P,scope){const keep={chains:C.chains,fbs:C.fbs,pv:C.M.pv,scal
   if(!L){if(C.viewMode==='layout')throw new Error('Kein Planblatt offen.');C.scale=P.sc;const m=C.sheetMarkup();if(!m)throw new Error('Keine Ansicht zum Exportieren.');const f=C.SHEET.fmt;pages.push({svg:m,W:f[1],H:f[2],name:C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode})}
   else for(const S of L){const pa=S.planart;S.planart=P.planart;const [W,Hh]=C.shDim(S);
    pages.push({svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}mm" height="${Hh}mm">${C.paperSvg(S,true)}</svg>`,W,H:Hh,name:S.nr+'_'+S.name});S.planart=pa;
-   const ab=S.vps.filter(q=>q.sc!==P.sc);if(ab.length)hinw.push('Plan '+S.nr+': '+ab.map(q=>C.vpTitle(q)+' 1:'+q.sc).join(', '))}}
+   const ab=S.vps.filter(q=>q.sc!==P.sc&&!C.vpOhneM(q));if(ab.length)hinw.push('Plan '+S.nr+': '+ab.map(q=>C.vpTitle(q)+' 1:'+q.sc).join(', '))}}
  finally{ACT=null;STV++;C.chains=keep.chains;C.fbs=keep.fbs;C.M.pv=keep.pv;C.scale=keep.scale;C.sel=keep.sel;C.hl=keep.hl;C.renderPlan()}
  return{pages,hinw}}
 async function profPdf(id,scope){const P=profs()[id];if(!P)return'Profil unbekannt.';let r;
+ if(C.bild3&&!await C.bild3.vorExport(scope==='alle'?C.sheets():C.viewMode==='layout'?[C.shCur()]:[]))return'Kein PDF erstellt.';
  try{r=profPages(P,scope||'blatt')}catch(e){return e.message}if(!r.pages.length)return'Kein Planblatt vorhanden: zuerst unter «Pläne» ein Blatt anlegen.';
  try{await pdfLibs()}catch(e){return'PDF-Bibliothek nicht erreichbar (offline?).'}
  let doc=null;const box=document.createElement('div');box.style.cssText='position:absolute;left:-30000px;top:0;width:800px;height:600px;overflow:hidden';document.body.appendChild(box);

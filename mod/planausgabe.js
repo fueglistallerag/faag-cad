@@ -14,7 +14,7 @@ const shs=()=>C.sheets();
 const pidx=()=>{const i=C.pkGet().index;return i&&i!=='-'?i:'–'};
 const idxOf=S=>S.idx||pidx();
 function nextIdx(i){if(!i||i==='–'||i==='-')return'a';if(/^[a-y]$/.test(i))return String.fromCharCode(i.charCodeAt(0)+1);if(i==='z')return'aa';if(/^[a-z]+$/.test(i)){const a=i.split('');let k=a.length-1;while(k>=0&&a[k]==='z'){a[k]='a';k--}if(k<0)a.unshift('a');else a[k]=String.fromCharCode(a[k].charCodeAt(0)+1);return a.join('')}return'a'}
-const msOf=S=>[...new Set(S.vps.map(q=>'1:'+q.sc))].join(' / ')||'–';
+const msOf=S=>[...new Set(S.vps.filter(q=>!C.vpOhneM(q)).map(q=>'1:'+q.sc))].join(' / ')||'–';
 const datOf=S=>S.adat||S.fdat||S.cdat||'–';
 const statOf=S=>S.status==='vorab'?'Vorabzug '+(S.vdat||''):S.status==='frei'?'Freigegeben '+(S.fdat||''):'Entwurf';
 const fmtOf=S=>S.fmt+(S.hoch?' hoch':' quer');
@@ -204,6 +204,7 @@ async function onListClick(e){const o=$('#paList');if(e.target===o){o.style.disp
  if(a==='zu'){o.style.display='none';return}
  if(a==='csv'){C.say(await csv());return}
  const L=shs().filter(S=>SEL.has(S.id));if(!L.length){C.say('Zuerst links in der Liste Blätter ankreuzen.');return}
+ if(/^(pdf|print|zip)$/.test(a)&&C.bild3){o.style.display='none';if(!await C.bild3.vorExport(L))return;if(a!=='print')o.style.display=''}
  if(a==='pdf'){x.disabled=true;x.textContent='PDF wird erstellt …';try{C.say(await pdf(L))}finally{drawList()}}
  else if(a==='print'){o.style.display='none';C.say(druck(L))}
  else if(a==='zip')C.say(await zip(L))}
