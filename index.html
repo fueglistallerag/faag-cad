@@ -899,16 +899,16 @@ const VX={wb:(I,b,d)=>d,mlw:(m,d)=>d,gx:(k,e)=>null,scName:s=>s>=100?'Baueingabe
 const fillOf=m=>!HATCH[m]?(m==='glas'?'#d6e8f5':'#fff'):scale>=100?'#111':['linie','kreuz','quer'].includes(HATCH[m].m)?`url(#h_${m})`:HATCH[m].g;
 // mod:tempo Maus (Christian 25.12.2026 «die Maus stottert»): Umfahren, Verschieben und Zoomen zeichnen den Plan nicht jedes Mal ganz neu (mod/README.md «Tempo»)
 const RUH={z:0,selz:-1,wahl:false,mv:false,n:0,teil:0,sicht:0,basis:null,pd:null,st:null,t:0};
-// Verschieben/Zoomen: das fertige Bild mitbewegen (viewBox), nach 90 ms Ruhe sauber zeichnen
+// Verschieben/Zoomen: das fertige Bild mitbewegen (viewBox), nach 90 bis 300 ms Ruhe (so lange, wie ein Bild braucht) sauber zeichnen
 function sichtNeu(){const S=RUH.st;if(!S||S.vm!==viewMode||S.vr!==VRx()||S.w!==svg.clientWidth||S.h!==svg.clientHeight||S.sc!==scale||S.cur!==M.cur)return renderPlan();
  const k=pv.s/S.s,c=W2S([S.cx,S.cy]);if(!(k>.2&&k<5))return renderPlan();RUH.sicht++;
- svg.setAttribute('viewBox',`${S.w/2-c[0]/k} ${S.h/2-c[1]/k} ${S.w/k} ${S.h/k}`);clearTimeout(RUH.t);RUH.t=setTimeout(sichtFertig,90)}
+ svg.setAttribute('viewBox',`${S.w/2-c[0]/k} ${S.h/2-c[1]/k} ${S.w/k} ${S.h/k}`);clearTimeout(RUH.t);RUH.t=setTimeout(sichtFertig,Math.max(90,Math.min(300,RUH.dt||0)))/* langsamer Rechner: etwas länger warten, statt zwischen zwei Radschritten zu stocken */}
 function sichtFertig(){if(RUH.t)renderPlan()}
 // Beim Zeichnen mit losgelassener Maus ändert sich nur die Vorschau: Wände, Räume, Masse bleiben, wie sie sind
 const VORSCHAU=new Set(['wall','tuer','fenster','messen','mass','room']);
 // Was das stehende Bild bestimmt: stimmt es nicht mehr (z. B. nach dem Drucken), zeichnet die nächste Bewegung wie bisher ganz neu
 const ruhKey=()=>[viewMode,blatt,!!(window.CAD&&CAD.PRINTING),M.ans,M.secA,tool,sel,[...hl].join(),M.cur,M.av,M.pv,scale,pv.cx,pv.cy,pv.s,VRx(),svg.clientWidth,svg.clientHeight,drawPts.length].join('|');
-function renderPlan(){const w=BW,h=BH;BW=BH=null;if(M&&(viewMode==='plan'||viewMode==='schnitt'||viewMode==='ansicht')){const a=svg.clientWidth,b=svg.clientHeight;BW=a;BH=b}try{renderPlan0()}finally{BW=w;BH=h}}
+function renderPlan(){const w=BW,h=BH;BW=BH=null;if(M&&(viewMode==='plan'||viewMode==='schnitt'||viewMode==='ansicht')){const a=svg.clientWidth,b=svg.clientHeight;BW=a;BH=b}const t=performance.now();try{renderPlan0()}finally{BW=w;BH=h;RUH.dt=performance.now()-t}}
 function renderPlan0(){RUH.z++;
  if(RUH.t){clearTimeout(RUH.t);RUH.t=0}if(svg.hasAttribute('viewBox'))svg.removeAttribute('viewBox');
  RUH.st=M&&(viewMode==='plan'||viewMode==='schnitt'||viewMode==='ansicht'||viewMode==='sit')?{vm:viewMode,vr:VRx(),w:svg.clientWidth,h:svg.clientHeight,sc:scale,cur:M.cur,cx:pv.cx,cy:pv.cy,s:pv.s}:null;
