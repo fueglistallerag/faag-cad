@@ -160,7 +160,10 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
     const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
    // Sturz über der Öffnung im Mauerwerk (Beton, Vorgabe 20 cm)
-   if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:Math.min(ukd,zt+(+o.sturz||.2)),mat:'beton'})}}}
+   if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv){let z1=Math.min(ukd,zt+(+o.sturz||.2));if(ukd-z1<.12)z1=ukd/* Rest unter 12 cm: Sturz bis UK Decke statt Backsteinstreifen (Christian 25.12.2026, Ausdruck 1:50) */;
+     // Mauerwerk unter dem Sturz weg, sonst liegt dessen Umriss als Strich im Sturz (Christian 25.12.2026: «Anschlüsse unsauber»)
+     for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='mauer'||c.u0<iv[0]-1e-4||c.u1>iv[1]+1e-4||c.z0<zt-1e-3||c.z0>=z1-1e-4)continue;if(c.z1<=z1+1e-4)cuts.splice(i,1);else c.z0=z1}
+     cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1,mat:'beton'})}}}}
  // Durchbruch in der Ansicht: ohne Türblatt, nur die Öffnung
  for(let i=0;i<items.length;i++){const it=items[i];if(it.t==='d'&&it.o&&it.o.art==='durchbruch')items[i]={t:'p',d:it.d,pts:[[it.u0,it.z0],[it.u1,it.z0],[it.u1,it.z1],[it.u0,it.z1]],u0:it.u0,u1:it.u1,fill:'#f4f4f4'}}
 });
