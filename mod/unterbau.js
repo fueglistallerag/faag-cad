@@ -15,10 +15,12 @@ function par(){const b=C.M.bp||{};let mb=.05;try{const g=C.GEL&&C.GEL.G&&C.GEL.G
  return{xps:b.xps!=null?+b.xps:.12,kies:b.kies!=null?+b.kies:.05,mb}}
 C.HATCH.mager=C.HATCH.mager||{g:'#fff',m:'linie',w:45,a:1.2,s:'#777',st:.1};if(C.MATNAME){C.MATNAME.kies=C.MATNAME.kies||'Kies';C.MATNAME.mager='Magerbeton'}
 // Geschoss auf Terrain mit Teil ohne Geschoss darunter → Flächen (Polygone mit Löchern)
+// Steht die Aussenwand im EG weiter aussen als im UG (Einsteinmauerwerk auf Beton), bleibt rundum ein Streifen von wenigen cm: kein Teil ohne Keller
+const breite=P=>2*Math.abs(C.polyArea(P))/P.reduce((s,a,i)=>{const b=P[(i+1)%P.length];return s+Math.hypot(b[0]-a[0],b[1]-a[1])},0);
 let GC={k:'',v:null};
 function grund(li){const M=C.M,lv=M.levels[li],lo=M.levels[li-1];if(!lv||!lo||lv.z>.5||lo.z>lv.z-1||!C.huelle||!C.huelle.slabEx)return[];
  const key=C.VER+'|'+li;if(GC.k===key)return GC.v;let v=[];
- try{const a=C.huelle.slabEx(li),b=C.huelle.slabEx(li-1);if(a&&a.bp.length){const Hs=b?b.bp.map(P=>P[0]):[];for(const P of a.bp){const r=Hs.length?C.huelle.minus(P[0],Hs):[[P[0]]];for(const q of r)if(q[0]&&q[0].length>=3&&Math.abs(C.polyArea(q[0]))>.3)v.push(q)}}}catch(e){v=[]}
+ try{const a=C.huelle.slabEx(li),b=C.huelle.slabEx(li-1);if(a&&a.bp.length){const Hs=b?b.bp.map(P=>P[0]):[];for(const P of a.bp){const r=Hs.length?C.huelle.minus(P[0],Hs):[[P[0]]];for(const q of r)if(q[0]&&q[0].length>=3&&Math.abs(C.polyArea(q[0]))>.3&&breite(q[0])>.3)v.push(q)}}}catch(e){v=[]}
  GC={k:key,v};return v}
 C.unterbau={par,grund,
  // Schnittintervalle der Fläche ohne Keller im Geschoss li

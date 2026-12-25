@@ -190,6 +190,7 @@ import './tuerplan.js';// mod:tuerplan Türen und Tore 1:20 (Christian 25.12.202
 import './steinplan.js';// mod:steinplan Einteilungsplan Einsteinmauerwerk 1:50 (Christian 25.12.2026)
 import './abteilplan.js';// mod:abteilplan Keller- und Estrichabteile 1:50 (Christian 25.12.2026)
 import './briefplan.js';// mod:briefplan Briefkastenanlage 1:20 (Christian 25.12.2026)
+import './liftplan.js';// mod:liftplan Liftplan 1:20: Schnitte durch den Schacht, Grundriss je Haltestelle (Christian 25.12.2026)
 import './einfuegepunkt.js';// mod:einfuegepunkt Bezugspunkt in LV95 für andere Büros (Christian 25.12.2026)
 import './pv.js';// mod:pv PV-Anlage auf dem Dach: Module, Aufständerung, Belegung (Christian 25.12.2026)
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
