@@ -4,8 +4,9 @@
 //  · Versenkter Spiegelschrank = Merkmal t.ein am Ausstattungsteil (mod/nassaus.js); die Aussparung folgt dem Schrank: 3 cm breiter, 3.2 cm höher,
 //    Schrank steht 1.5 cm vor (Einbaurahmen im Büroplan 617 WG3-036: Schrank 60 × 74.5 × 12, Rahmen 63 × 77.7 × 10.5).
 //  · Beide ergeben denselben Rücksprung für Grundriss, Ansichten, Schnitt, 3D, Platten und Mengen: von(w) = [{id,wall,t,w,h,sill,tief,seite,kast}].
-//  · Was nicht geht (Vorwand zu wenig tief oder zu niedrig, Spülkasten, Armatur, Aussenwand, Betonwand), wird gemeldet; der Schrank bleibt dann vor der Wand gezeichnet.
-// Annahmen ohne Vorlage: hinter der Aussparung bleiben in der Vorwand 2.5 cm, Spülkasten 50 cm breit und bis 1.14 hoch, Nische bei der Wanne UK 90.
+//  · Was nicht geht (Vorwand zu wenig tief oder zu niedrig, Spülkasten, Armatur, Wand zu dünn), wird gemeldet; der Schrank bleibt dann vor der Wand gezeichnet.
+//  · Aussenwand und Betonwand gehen mit Hinweis (597 32Z: Nische im Backstein der Aussenwand), Vorgabe bleibt die Vorwand; siehe hinweise().
+// Annahmen ohne Vorlage: in der Aussenwand bleiben hinter der Nische 3 cm Mauerwerk oder Beton vor der Dämmung, hinter der Aussparung bleiben in der Vorwand 2.5 cm, Spülkasten 50 cm breit und bis 1.14 hoch, Nische bei der Wanne UK 90.
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const r4=v=>Math.round(v*1e4)/1e4,cm=v=>String(Math.round(v*1000)/10),REST=.025,VOR=.015,UK={du:1.17,wa:.90},WCB=.25,WCH=1.14;
@@ -26,10 +27,15 @@ const nischen=w=>C.M.open.filter(o=>o.wall===w.id&&o.art==='nische'&&!o.ab).map(
 const von=w=>w.ab?[]:nischen(w).concat(w.vw?kaesten(w.lv).filter(k=>k.wall===w.id):[]);
 /* ---------- Prüfung ---------- */
 const auf=(a,b,c,d,s=.002)=>Math.min(b,d)-Math.max(a,c)>s;
+// Restdicke hinter dem Rücksprung: Aussenwand = Tragschicht bis zur Dämmung, sonst bis zur anderen Wandseite
+const RESTA=.03,rest=(R,I)=>{const b=vorn(I,R.seite)+rein(I,R.seite)*R.tief;return istAW(wand(R.wall))?(I.d[I.core+1]-b)*rein(I,'i'):I.T-R.tief};
+// Geht, muss aber jemand wissen (Coordinator 25.12.2026: in der Aussenwand zulassen, mit Hinweis)
+function hinweise(R){const w=wand(R.wall);if(!w||w.vw||pruefen(R).length)return[];const I=info(w),L=I.ly[I.core]||[],o=[],r=cm(rest(R,I))+' cm';
+ if(istAW(w))o.push('in der Aussenwand: Wärmebrücke, Restdicke dahinter '+r+' bis zur Dämmung');
+ if(L[0]==='beton')o.push((istAW(w)?'':'in der Betonwand, Restdicke '+r+': ')+'mit Bauingenieur klären');return o}
 function pruefen(R){const w=wand(R.wall),o=[];if(!w)return['keine Wand'];const I=info(w),a=R.t-R.w/2,b=R.t+R.w/2,z0=R.sill,z1=R.sill+R.h;
  if(w.vw){if(R.tief>I.T-REST+1e-4)o.push('die Vorwand ist mit '+cm(I.T)+' cm zu wenig tief (nötig '+cm(R.tief+REST)+' cm)')}
- else if(istAW(w))o.push('Aussenwand (Wärmebrücke, Dampfsperre)');
- else if(I.ly[I.core]&&I.ly[I.core][0]==='beton')o.push('Betonwand (Schallschutz und Statik, falls Wohnungstrennwand)');
+ else if(istAW(w)){if(R.seite==='a')o.push('Aussenseite der Aussenwand');else if(rest(R,I)<RESTA-1e-4)o.push('in der Aussenwand bliebe zu wenig vor der Dämmung ('+cm(Math.max(0,rest(R,I)))+' cm, nötig '+cm(RESTA)+' cm)')}
  else if(R.tief>I.T-.06+1e-4)o.push('die Wand ist mit '+cm(I.T)+' cm zu dünn');
  if(C.wandTief(w)&&z1>w.h-.02+1e-4)o.push((w.vw?'die Vorwand':'die Wand')+' ist mit '+C.fm(w.h)+' m zu niedrig');
  if(a<-.002||b>I.L+.002)o.push('steht über das Ende der '+(w.vw?'Vorwand':'Wand')+' hinaus');
@@ -65,17 +71,17 @@ function vorschlag(e){C.joints();const G=Z.geoS(e).box,k=C.raumname.art(e),A=(e.
    if(C.M.walls.some(v=>v.vw&&v.vw.h===w.id&&(J=>{const p=C.pt(J,J.L/2,J.d[0]),x=dot(sub(p,I.a),I.u);return x>lo&&x<hi})(info(v))))continue;// Vorwand davor
    for(const br of [.3,.2])for(let m=lo+br/2+.03;m<=hi-br/2-.03+1e-6;m+=.025){let R={id:'',wall:w.id,t:m,w:br,h:.3,sill:UK[k]||1.17,tief:.1,seite:s};const c=C.pt(I,m,f-q*.05);if(!C.inPoly(add(c,mul(sub([(G[0][0]+G[2][0])/2,(G[0][1]+G[2][1])/2],c),.1)),G))continue;
     const r=einrasten(R,[.08,.151]),gut=x=>!pruefen(x).length&&x.t-x.w/2>=lo&&x.t+x.w/2<=hi;const z=gut(r)?r:einrasten(R,[0,.151]);if(gut(z))R=z;const P=pruefen(R);if(P.length){P.forEach(x=>nein.add(x));continue}
-    const d=C.pt(I,R.t,f);O.push({R,pt:(w.vw?0:.6)+(br<.3?.5:0)+Math.hypot(...sub(d,pa))})}}}
+    const d=C.pt(I,R.t,f);O.push({R,pt:(w.vw?0:istAW(w)||(I.ly[I.core]||[])[0]==='beton'?3:.6)+(br<.3?.5:0)+Math.hypot(...sub(d,pa))})}}}
  O.sort((a,b)=>a.pt-b.pt);return{R:O[0]&&O[0].R,nein:[...nein]}}
 function setzen(e){const {R,nein}=vorschlag(e);if(!R)return{err:'Keine Nische möglich'+(nein.length?': '+nein.join('; '):', kein Platz neben der Armatur')+'.'+(C.vorwandstd.vorwandVon(e)?'':' Mit einer Vorwand geht es: Rechtsklick auf den Apparat › «Vorwand anstellen».')};
- const p=C.placeOpening(wand(R.wall),'tuer','NI30',R.t,{w:R.w,h:R.h,sill:R.sill,tief:R.tief,seite:R.seite});return p.err?{err:p.err}:p}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ninew]'),e=b&&C.findAny(b.dataset.ninew);if(!e)return;const r=setzen(e);if(r.err)return C.say(r.err);C.commit();C.renderPlan();C.renderProps();C.say('Nische '+cm(r.o.w)+'/'+cm(r.o.h)+', '+cm(r.o.tief)+' cm tief gesetzt. Anklicken und ziehen verschiebt sie, Masse rechts.')});
+ const p=C.placeOpening(wand(R.wall),'tuer','NI30',R.t,{w:R.w,h:R.h,sill:R.sill,tief:R.tief,seite:R.seite});if(p.err)return{err:p.err};const hw=hinweise(plan(p.o));return{...p,hw:hw.length?' Hinweis: '+hw.join(', ')+'.':''}}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ninew]'),e=b&&C.findAny(b.dataset.ninew);if(!e)return;const r=setzen(e);if(r.err)return C.say(r.err);C.commit();C.renderPlan();C.renderProps();C.say('Nische '+cm(r.o.w)+'/'+cm(r.o.h)+', '+cm(r.o.tief)+' cm tief gesetzt. Anklicken und ziehen verschiebt sie, Masse rechts.'+r.hw)});
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-nisel]');if(b)C.select(b.dataset.nisel)});
 // Knopf und Liste am Apparat (mod/nassaus.js)
 const block=e=>/^(du|wa)$/.test(C.raumname.art(e))?`<p class="sub" style="margin-top:10px"><b>Nischen</b> (Shampoo)</p>`+beiApparat(e).map(o=>`<button class="ib" data-nisel="${C.esc(o.id)}">${cm(o.w)}/${cm(o.h)}, ${cm(o.tief)} tief, UK ${C.fm(o.sill||0)}</button> `).join('')+`<button class="ib" data-ninew="${C.esc(e.id)}">+ Nische</button>`:'';
-H.ctx.push((el,id)=>el&&el.p&&/^ZS/.test(id||'')&&/^(du|wa)$/.test(C.raumname.art(el))?[{t:'Nische für Shampoo setzen',f:()=>{const r=setzen(el);if(r.err)return C.say(r.err);C.select(r.o.id);C.commit();C.say('Nische gesetzt, in Grundriss, Ansicht und 3D.')}}]:null);
+H.ctx.push((el,id)=>el&&el.p&&/^ZS/.test(id||'')&&/^(du|wa)$/.test(C.raumname.art(el))?[{t:'Nische für Shampoo setzen',f:()=>{const r=setzen(el);if(r.err)return C.say(r.err);C.select(r.o.id);C.commit();C.say('Nische gesetzt, in Grundriss, Ansicht und 3D.'+r.hw)}}]:null);
 /* ---------- Hinweise ---------- */
-H.checks.push(()=>{const o=[],nm=w=>{const L=C.lvOf(w.lv);return L?L.name+': ':''};for(const q of C.M.open){if(q.art!=='nische'||q.ab||!imBad(q))continue;const P=pruefen(plan(q));if(P.length)o.push(['w',nm(wand(q.wall))+`Nische ${cm(q.w)}/${cm(q.h)}: ${P.join('; ')}.`,q.id])}
+H.checks.push(()=>{const o=[],nm=w=>{const L=C.lvOf(w.lv);return L?L.name+': ':''};for(const q of C.M.open){if(q.art!=='nische'||q.ab||!imBad(q))continue;const P=pruefen(plan(q));if(P.length)o.push(['w',nm(wand(q.wall))+`Nische ${cm(q.w)}/${cm(q.h)}: ${P.join('; ')}.`,q.id]);else{const h=hinweise(plan(q));if(h.length)o.push(['i',nm(wand(q.wall))+`Nische ${cm(q.w)}/${cm(q.h)} ${h.join(', ')}.`,q.id])}}
  for(const e of C.M.symb||[]){const t=schrank(e),g=t&&t.ein&&grund(e,t);if(g)o.push(['w',nm(e)+`Spiegelschrank lässt sich nicht versenken: ${g}. Er ist vor der Wand gezeichnet.`,e.id])}return o});
 C.hgFix.push([/Spiegelschrank lässt sich nicht versenken/,'Vor der Wand lassen',c=>{const e=C.findAny(c[2]),t=e&&(e.ausst||[]).find(t=>t.k==='spiegel');if(!t)return null;delete t.ein;return'Der Spiegelschrank steht vor der Wand.'}]);
 /* ---------- 3D: Wandstück p der Schicht k mit Rücksprung ---------- */
@@ -91,4 +97,4 @@ function plattenPlus(r){const o=(r.pl||[]).map(()=>0);if(!o.length)return o;let 
 H.mengenRows=H.mengenRows||[];H.mengenRows.push(put=>{for(const w of C.M.walls)for(const R of von(w))put(w.vw?'271.1':C.WT[w.type]&&istAW(w)?'211.6':info(w).ly[info(w).core][0]==='beton'?'211.5':info(w).ly[info(w).core][0]==='mauer'?'211.6':'271.1','Aussparung '+(R.kast?'Spiegelschrank ':'Nische ')+cm(R.w)+'/'+cm(R.h)+', '+cm(R.tief)+' cm tief',w.lv,1,'Stk',[R.id],w.lv)});
 /* ---------- Nischen bleiben am Ort, wenn die Vorwand länger oder kürzer wird (mod/vorwandstd.js) ---------- */
 function halten(w,f){const I=C.info(w),A=C.M.open.filter(o=>o.wall===w.id).map(o=>[o,add(I.a,mul(I.u,o.t))]);const r=f();if(A.length){const J=C.info(w);for(const [o,p] of A){const g=dot(I.u,J.u);o.t=r4(dot(sub(p,J.a),J.u));if(g<0)o.hinge=o.hinge==='l'?'r':'l'}}return r}
-C.nische={von,kaesten,kastR,grund,ein,pruefen,anKante,imRaum,imBad,beiApparat,einrasten,vorschlag,setzen,block,prismen,plattenPlus,halten,plan,vorn,rein};
+C.nische={von,kaesten,kastR,grund,ein,pruefen,hinweise,rest,anKante,imRaum,imBad,beiApparat,einrasten,vorschlag,setzen,block,prismen,plattenPlus,halten,plan,vorn,rein};
