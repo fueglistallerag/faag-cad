@@ -10,7 +10,7 @@
 //  · Prüfmarken am Bildschirm rücken neben die Zahl.
 //  · Nur die Darstellung ändert, das Mass nie.
 const C=window.CAD,H=C.HOOKS;
-const RAND=2;let ZELLE=48;// Luft um die Zahl und Rasterzelle der Suche (Bildpunkte); die Zelle wächst mit der Schrift, damit die Suche beim Hineinzoomen gleich schnell bleibt
+let RAND=2,ZELLE=48;// Luft um die Zahl und Rasterzelle der Suche (Bildpunkte); die Zelle wächst mit der Schrift, damit die Suche beim Hineinzoomen gleich schnell bleibt
 const zahl=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const TEXTE='[data-autodim] text[data-mz],[data-innen] text[data-mz],[data-id] text[data-mz]';
 
@@ -29,26 +29,28 @@ function zuege(e){switch(e.tagName){
   if(!/[^MLHVZ\d\s.,e-]/.test(d)){const out=[];let P=null,c=[0,0];for(const m of d.matchAll(/([MLHVZ])([^MLHVZ]*)/g)){const z=(m[2].match(/-?\d*\.?\d+(?:e-?\d+)?/g)||[]).map(Number);
     if(m[1]==='Z'){if(P&&P.length){P.push(P[0]);c=P[0]}}else if(m[1]==='H')for(const x of z){c=[x,c[1]];P&&P.push(c)}else if(m[1]==='V')for(const y of z){c=[c[0],y];P&&P.push(c)}
     else for(let i=0;i+1<z.length;i+=2){c=[z[i],z[i+1]];if(m[1]==='M'&&!i)out.push(P=[c]);else P&&P.push(c)}}return out}
-  try{const L=e.getTotalLength();if(!(L>0))return[];const n=Math.min(80,Math.max(6,Math.ceil(L/5))),P=[];for(let i=0;i<=n;i++){const q=e.getPointAtLength(L*i/n);P.push([q.x,q.y])}return[P]}catch(x){return[]}}}
+  try{const L=e.getTotalLength();if(!(L>0))return[];const n=Math.min(80,Math.max(6,Math.ceil(L/(2.5*RAND)))),P=[];for(let i=0;i<=n;i++){const q=e.getPointAtLength(L*i/n);P.push([q.x,q.y])}return[P]}catch(x){return[]}}}
  return[]}
 function kappen(a,b,x0,y0,x1,y1){let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];for(const [i,lo,hi] of [[0,x0,x1],[1,y0,y1]]){if(Math.abs(d[i])<1e-9){if(a[i]<lo||a[i]>hi)return null;continue}let u=(lo-a[i])/d[i],v=(hi-a[i])/d[i];if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>=t1)return null}return[[a[0]+d[0]*t0,a[1]+d[1]*t0],[a[0]+d[0]*t1,a[1]+d[1]*t1]]}
-function hindernisse(svg,eigene){let fs=0;for(const t of eigene)if(t.tagName==='text')fs=Math.max(fs,zahl(t.getAttribute('font-size')));ZELLE=Math.max(48,fs*5);
- const G=new Map(),bw=svg.clientWidth||0,bh=svg.clientHeight||0,leg=(a,b,g,wem)=>{
-  if(bw&&Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))>ZELLE*40){const K=kappen(a,b,-2*bw,-2*bh,3*bw,3*bh);if(!K)return;[a,b]=K}// weit über das Bild hinaus: nur der Teil beim Bild
+function hindernisse(svg,eigene,nurText){let fs=0;for(const t of eigene)if(t.tagName==='text')fs=Math.max(fs,zahl(t.getAttribute('font-size')));const K1=svg===C.svg&&C.viewMode==='plan'&&C.ruhelage?C.ruhelage.k():1;/* im Grundriss wachsen die festen Abstände mit dem Zoom (mod/ruhelage.js) */const MESS=K1!==1?'[data-edl],[data-ed]':'';/* blaue Hilfsmasse des angewählten Bauteils zählen nicht */RAND=2*K1;ZELLE=Math.max(48*K1,fs*5);
+ const G=new Map(),EX=K1!==1&&C.extents&&C.extents(C.M.cur),EP=EX?[[EX[0],EX[1]],[EX[2],EX[1]],[EX[2],EX[3]],[EX[0],EX[3]]].map(C.W2S):null,bw=svg.clientWidth||0,bh=svg.clientHeight||0,
+  // was zählt: rund um das Haus, nicht der gerade sichtbare Ausschnitt
+  FE=EP?[Math.min(...EP.map(q=>q[0]))-800*K1,Math.min(...EP.map(q=>q[1]))-800*K1,Math.max(...EP.map(q=>q[0]))+800*K1,Math.max(...EP.map(q=>q[1]))+800*K1]:[-2*bw,-2*bh,3*bw,3*bh],leg=(a,b,g,wem,bogen)=>{
+  if(bw&&Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))>ZELLE*40){const K=kappen(a,b,...FE);if(!K)return;[a,b]=K}// weit über das Bild hinaus: nur der Teil beim Bild
   const x0=Math.floor(Math.min(a[0],b[0])/ZELLE),x1=Math.floor(Math.max(a[0],b[0])/ZELLE),y0=Math.floor(Math.min(a[1],b[1])/ZELLE),y1=Math.floor(Math.max(a[1],b[1])/ZELLE);
-  if((x1-x0)>400||(y1-y0)>400)return;const o={a,b,g,wem};
+  if((x1-x0)>400||(y1-y0)>400)return;const o={a,b,g,wem,bogen};
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){// lange schräge Strecken nur in die Zellen, die sie wirklich berühren
    if(x1>x0&&y1>y0&&!schneidet(a,b,(x+.5)*ZELLE,(y+.5)*ZELLE,1,0,ZELLE/2,ZELLE/2))continue;const k=x+','+y;let z=G.get(k);if(!z)G.set(k,z=[]);z.push(o)}};
  // Matrix bis zum Blatt, je Gruppe einmal (geht auch für ein Blatt ausserhalb der Seite: Planansicht, PDF)
  const MX=new Map(),lage=e=>{if(!e||e===svg||!e.getAttribute)return null;if(MX.has(e))return MX.get(e);const v=lage(e.parentNode),b=e.hasAttribute('transform')&&e.transform&&e.transform.baseVal.consolidate(),m=b&&b.matrix,r=m?(v?v.multiply(m):m):v;MX.set(e,r);return r};
  const ort=(M,q)=>M?[M.a*q[0]+M.c*q[1]+M.e,M.b*q[0]+M.d*q[1]+M.f]:q;
- for(const e of svg.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
-  if(e.closest('defs,clipPath,pattern,.hint,.grip,[data-hit],.sheet,.blmask')||e.getAttribute('clip-path')||e.parentNode===svg&&e.tagName==='rect'&&!e.hasAttribute('data-id')&&zahl(e.getAttribute('width'))>=svg.clientWidth-1)continue;// Schraffuren zählen nicht
+ if(!nurText)for(const e of svg.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
+  if(e.closest('defs,clipPath,pattern,.hint,.grip,[data-hit],.sheet,.blmask')||MESS&&e.closest(MESS)||e.getAttribute('clip-path')||e.parentNode===svg&&e.tagName==='rect'&&!e.hasAttribute('data-id')&&zahl(e.getAttribute('width'))>=svg.clientWidth-1)continue;// Schraffuren zählen nicht
   if(eigene.has(e)||eigene.has(e.parentNode)||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
-  const Z=zuege(e);let n=0;for(const P of Z)n+=P.length;if(n>400)continue;const M=lage(e),fein=Z.length>12?.4:1;// Plattenraster: weniger wichtig als eine Bauteillinie
-  for(const P of Z)for(let i=1;i<P.length;i++){const a=ort(M,P[i-1]),b=ort(M,P[i]);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>.3)leg(a,b,fein,null)}}
+  const Z=zuege(e);let n=0;for(const P of Z)n+=P.length;if(n>400)continue;const M=lage(e),fein=Z.length>12?.4:1,rund=e.tagName==='path'&&/[ACQSTacqst]/.test(e.getAttribute('d')||'');// Plattenraster: weniger wichtig als eine Bauteillinie
+  for(const P of Z)for(let i=1;i<P.length;i++){const a=ort(M,P[i-1]),b=ort(M,P[i]);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>.3*K1)leg(a,b,fein,null,rund)}}
  // Texte: Mittellinien ihres Kastens, schwerer als Linien
- for(const t of svg.querySelectorAll('text')){if(eigene.has(t)||eigene.has(t.parentNode)||t.closest('defs,.hint,.sheet,.blmask')||!t.textContent.trim())continue;const b=kasten(t);if(!b)continue;const M=lage(t);
+ for(const t of svg.querySelectorAll('text')){if(eigene.has(t)||eigene.has(t.parentNode)||t.closest('defs,.hint,.sheet,.blmask')||MESS&&t.closest(MESS)||!t.textContent.trim())continue;const b=kasten(t);if(!b)continue;const M=lage(t);
   for(const k of [.25,.5,.75])leg(ort(M,[b.x,b.y+b.height*k]),ort(M,[b.x+b.width,b.y+b.height*k]),2,t)}
  return{G,leg,lage,ort}}
 function kasten(t){let b=null;try{b=t.getBBox()}catch(x){}if(b&&b.width)return b;const f=zahl(geerbt(t,'font-size')),w=t.textContent.length*f*.54,x=zahl(t.getAttribute('x')),a=geerbt(t,'text-anchor');return f?{x:x-(a==='middle'?w/2:a==='end'?w:0),y:zahl(t.getAttribute('y'))-f*.8,width:w,height:f}:null}
@@ -64,42 +66,63 @@ const mitte=(z,s,dy)=>{const v=dy-z.fs*.36;return[z.x+z.ux*s-z.uy*v,z.y+z.uy*s+z
 function treffer(R,[cx,cy],ux,uy,hl,hh,nurText,ohneText){const ex=Math.abs(ux)*hl+Math.abs(uy)*hh,ey=Math.abs(uy)*hl+Math.abs(ux)*hh,seen=new Set();let k=0;
  for(let x=Math.floor((cx-ex)/ZELLE);x<=Math.floor((cx+ex)/ZELLE);x++)for(let y=Math.floor((cy-ey)/ZELLE);y<=Math.floor((cy+ey)/ZELLE);y++)for(const o of R.G.get(x+','+y)||[]){if(seen.has(o)||nurText&&!o.wem||ohneText&&o.wem)continue;seen.add(o);if(schneidet(o.a,o.b,cx,cy,ux,uy,hl,hh))k+=o.g}
  return k}
+// liegt ein Punkt des Bildes in einer Wand des Geschosses?
+function inWand(x,y){if(C.viewMode!=='plan'||!C.M)return false;const q=C.S2W(x,y);return C.M.walls.some(w=>{if(w.lv!==C.M.cur)return false;const I=C.infC.get(w.id);if(!I)return false;const d=[q[0]-I.a[0],q[1]-I.a[1]],l=d[0]*I.u[0]+d[1]*I.u[1];return l>-I.T/2&&l<I.L+I.T/2&&Math.abs(d[0]*I.u[1]-d[1]*I.u[0])<I.T/2})}
 const kosten=(R,z,s,dy)=>treffer(R,mitte(z,s,dy),z.ux,z.uy,z.b/2+RAND,z.fs*.36+RAND*.5);
 // Türgrösse am Türblatt (Breite über Höhe): als Ganzes an die nächste freie Stelle rücken
-function tuergroessen(R,D){for(const g of D){const m=(g.getAttribute('transform')||'').match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)\s*rotate\(([-\d.e]+)\)/),fs=zahl(g.getAttribute('font-size'));if(!m||!fs)continue;
+function tuergroessen(R,D){const TL=[];for(const g of D){const m=(g.getAttribute('transform')||'').match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)\s*rotate\(([-\d.e]+)\)/),fs=zahl(g.getAttribute('font-size'));if(!m||!fs)continue;
   const X=[...g.querySelectorAll('text')],ys=X.map(t=>zahl(t.getAttribute('y'))),o=Math.min(...ys)-fs*.75,u=Math.max(...ys)+fs*.05,hl=Math.max(1.1*fs,...X.map(t=>t.textContent.length*(zahl(t.getAttribute('font-size'))||fs)*.27))+RAND,hh=(u-o)/2+RAND*.5,w=+m[3]*Math.PI/180,ux=Math.cos(w),uy=Math.sin(w);
   const an=(s,v)=>{const q=v+(o+u)/2;return[+m[1]+ux*s-uy*q,+m[2]+uy*s+ux*q]};
   const ko=(s,v)=>treffer(R,an(s,v),ux,uy,hl,hh);let best={k:ko(0,0),s:0,v:0};
   if(best.k>0){const C2=[];for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++)if(a||b)C2.push([a*fs*.4,b*fs*.4]);C2.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
    for(const [s,v] of C2){const k=ko(s,v)+Math.hypot(s,v)/fs*.15;if(k<best.k-1e-6){best={k,s,v}}if(best.k<Math.hypot(s,v)/fs*.15)break}}
   if(best.s||best.v)g.setAttribute('transform',`translate(${(+m[1]+ux*best.s-uy*best.v).toFixed(2)},${(+m[2]+uy*best.s+ux*best.v).toFixed(2)}) rotate(${m[3]})`);
-  const c=an(best.s,best.v);for(const k of [-.8,-.4,0,.4,.8])R.leg([c[0]-ux*hl-uy*k*hh,c[1]-uy*hl+ux*k*hh],[c[0]+ux*hl-uy*k*hh,c[1]+uy*hl+ux*k*hh],2,g)}}
+  TL.push([tuerKey(g),{ort:C.S2W(+m[1],+m[2]),s:best.s/C.pv.s,v:best.v/C.pv.s}]);
+  const c=an(best.s,best.v);for(const k of [-.8,-.4,0,.4,.8])R.leg([c[0]-ux*hl-uy*k*hh,c[1]-uy*hl+ux*k*hh],[c[0]+ux*hl-uy*k*hh,c[1]+uy*hl+ux*k*hh],2,g)}return TL}
 // Plätze neben dem Feld (Vielfache der Schriftgrösse: entlang, quer), nächster zuerst
 const NEBEN=[];for(let v=1;v<=8;v+=.75)for(let s=0;s<=4.5;s+=.75)for(const a of s?[s,-s]:[0])NEBEN.push([a,-v],[a,v]);NEBEN.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
-function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));if(!T.length&&!D.length)return;const R=hindernisse(svg,new Set([...T,...D]));tuergroessen(R,D);
+/* ---------- Gemerkte Lage (mod/ruhelage.js) ---------- */
+// Schlüssel einer Zahl: Kette, Stelle in der Kette, Text. Türgrösse: Tür. Dazu der Ort im Modell, damit nie eine alte Lage an ein geändertes Mass kommt
+function gruppen(T){const P=[];for(const t of T){const z=lesen(t);if(!z)continue;const v=P[P.length-1];if(v&&Math.abs(v[0].x-z.x)<.01&&Math.abs(v[0].y-z.y)<.01&&v[0].t.parentNode===z.t.parentNode)v.push(z);else P.push([z])}
+ const n=new Map();for(const p of P){const g=p[0].t.closest('[data-iakey],[data-ak],[data-id]'),k=(g?g.getAttribute('data-iakey')||g.getAttribute('data-ak')||g.getAttribute('data-id'):'')+'|'+p.map(z=>z.t.textContent).join('/'),i=n.get(k)||0;n.set(k,i+1);p.key=k+'|'+i;p.ort=C.S2W(p[0].x,p[0].y)}return P}
+const tuerKey=g=>(g.querySelector('text[data-tx$=":w"]')||g).getAttribute('data-tx');
+const gleich=(a,b)=>Math.abs(a[0]-b[0])<.004&&Math.abs(a[1]-b[1])<.004;
+function verbinden(p,F,R){// Linie von der Mitte des Feldes zum Rand der Zahl (im Kasten der Zahl gerechnet, sie kann schräg stehen)
+ const z0=p[0],b=Math.max(...p.map(z=>z.b))/2+1,o=Math.min(...p.map(z=>z.dy))-z0.fs*.75,u=Math.max(...p.map(z=>z.dy))+z0.fs*.08,rx=z0.x0-z0.x,ry=z0.y0-z0.y,s=rx*z0.ux+ry*z0.uy,v=-rx*z0.uy+ry*z0.ux,qs=Math.max(-b,Math.min(b,s)),qv=Math.max(o,Math.min(u,v));
+ if(Math.hypot(qs-s,qv-v)>z0.fs*.5){const q=[z0.x+z0.ux*qs-z0.uy*qv,z0.y+z0.uy*qs+z0.ux*qv],a=[z0.x0,z0.y0];z0.t.before(F.linie(a,{x0:q[0],x1:q[0],y0:q[1],y1:q[1]}));if(R)R.leg(a,q,1,null)}}
+function versetzen(p,dx,dy,F,R){for(const z of p){z.s=0;z.ny=z.dy;z.x0=z.x;z.y0=z.y;z.x+=dx;z.y+=dy;z.t.setAttribute('transform',`translate(${z.x.toFixed(2)},${z.y.toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('data-mzm',z.x0.toFixed(2)+','+z.y0.toFixed(2))}verbinden(p,F,R)}
+function rutschen(p,s,seite){for(const z of p){z.s=s;z.ny=seite?andere(z):z.dy;if(s||seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',s.toFixed(1))}}}
+function tuerLage(g){const m=(g.getAttribute('transform')||'').match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)\s*rotate\(([-\d.e]+)\)/);if(!m)return null;const w=+m[3]*Math.PI/180;return{x:+m[1],y:+m[2],g:m[3],ux:Math.cos(w),uy:Math.sin(w)}}
+const tuerSetzen=(g,m,s,v)=>g.setAttribute('transform',`translate(${(m.x+m.ux*s-m.uy*v).toFixed(2)},${(m.y+m.uy*s+m.ux*v).toFixed(2)}) rotate(${m.g})`);
+// gemerkte Lage setzen; false = es fehlt eine oder das Mass hat sich geändert, dann wird neu gesucht
+function ruhe(svg,T,D){const L=C.viewMode==='plan'&&svg===C.svg&&C.ruhelage.lesen('zahlen');if(!L)return false;const F=C.fahne,P=gruppen(T);
+ for(const p of P){if(F.fest(p[0].t))continue;const e=L.z.get(p.key);if(!e||!gleich(e.ort,p.ort))return false;p.e=e}
+ const DL=[];for(const g of D){const m=tuerLage(g);if(!m)continue;const e=L.t.get(tuerKey(g));if(!e||!gleich(e.ort,C.S2W(m.x,m.y)))return false;DL.push([g,m,e])}
+ for(const [g,m,e] of DL){const s=C.pv.s;if(e.s||e.v)tuerSetzen(g,m,e.s*s,e.v*s)}
+ P.forEach((p,i)=>p.forEach(z=>z.t.setAttribute('data-mzi',i)));
+ for(const p of P){const e=p.e;if(!e)versetzen(p,...F.px(F.fest(p[0].t)),F);else if(e.d)versetzen(p,...F.px(e.d),F);else rutschen(p,e.s*C.pv.s,e.seite)}
+ if(svg.querySelector('.hgm'))marken(svg,hindernisse(svg,new Set(),true));return true}
+function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));if(!T.length&&!D.length)return;if(C.ruhelage&&ruhe(svg,T,D))return;const R=hindernisse(svg,new Set([...T,...D])),TL=tuergroessen(R,D);
  // Breite und Höhe einer Öffnung stehen am selben Punkt: gemeinsam schieben
- const P=[];for(const t of T){const z=lesen(t);if(!z)continue;const v=P[P.length-1];if(v&&Math.abs(v[0].x-z.x)<.01&&Math.abs(v[0].y-z.y)<.01&&v[0].t.parentNode===z.t.parentNode)v.push(z);else P.push([z])}
+ const P=gruppen(T),ALLE=P.slice();
  const fest=z=>{const [cx,cy]=mitte(z,z.s,z.ny),h=z.b/2;for(const k of [-.25,0,.25])R.leg([cx-z.ux*h-z.uy*k*z.fs,cy-z.uy*h+z.ux*k*z.fs],[cx+z.ux*h-z.uy*k*z.fs,cy+z.uy*h+z.ux*k*z.fs],2,z.t)};
  // von Hand gezogen (mod/fahne.js): steht dort, mit Verbindungslinie
- P.forEach((p,i)=>p.forEach(z=>z.t.setAttribute('data-mzi',i)));const F=C.fahne;
- const setzen=(p,dx,dy)=>{const z0=p[0];for(const z of p){z.s=0;z.ny=z.dy;z.x0=z.x;z.y0=z.y;z.x+=dx;z.y+=dy;z.t.setAttribute('transform',`translate(${z.x.toFixed(2)},${z.y.toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('data-mzm',z.x0.toFixed(2)+','+z.y0.toFixed(2))}
-  // Linie von der Mitte des Feldes zum Rand der Zahl (im Kasten der Zahl gerechnet, sie kann schräg stehen)
-  const b=Math.max(...p.map(z=>z.b))/2+1,o=Math.min(...p.map(z=>z.dy))-z0.fs*.75,u=Math.max(...p.map(z=>z.dy))+z0.fs*.08,rx=z0.x0-z0.x,ry=z0.y0-z0.y,s=rx*z0.ux+ry*z0.uy,v=-rx*z0.uy+ry*z0.ux,qs=Math.max(-b,Math.min(b,s)),qv=Math.max(o,Math.min(u,v));
-  if(Math.hypot(qs-s,qv-v)>z0.fs*.5){const q=[z0.x+z0.ux*qs-z0.uy*qv,z0.y+z0.uy*qs+z0.ux*qv],a=[z0.x0,z0.y0];z0.t.before(F.linie(a,{x0:q[0],x1:q[0],y0:q[1],y1:q[1]}));R.leg(a,q,1,null)}};
- for(let i=P.length-1;i>=0;i--){const d=F&&F.fest(P[i][0].t);if(d){const p=P[i];P.splice(i,1);setzen(p,...F.px(d));p.forEach(z=>fest(z))}}
+ P.forEach((p,i)=>p.forEach(z=>z.t.setAttribute('data-mzi',i)));const F=C.fahne,setzen=(p,dx,dy)=>{versetzen(p,dx,dy,F,R);p.d=[dx,dy]};
+ for(let i=P.length-1;i>=0;i--){const d=F&&F.fest(P[i][0].t);if(d){const p=P[i];p.fest=1;P.splice(i,1);setzen(p,...F.px(d));p.forEach(z=>fest(z))}}
  const hoehen=new Set(P.filter(p=>p.length>1).map(p=>p[0].t.parentNode));
  const offen=[];for(const p of P){p.k=p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0);for(const z of p){z.s=0;z.ny=z.dy}if(p.k)offen.push(p);else p.forEach(fest)}// was frei steht, bleibt in der Mitte
  for(const p of offen){const z0=p[0],w=Math.max(...p.map(z=>z.b))/2,frei=z0.mz-w-z0.fs*.35;let best={k:p.reduce((k,z)=>k+kosten(R,z,0,z.dy),0),s:0,seite:0};
-  const pruef=seite=>{for(let s=0;s<=frei&&best.k>0;s+=Math.max(2,z0.fs*.25))for(const v of s?[s,-s]:[0]){let k=0;for(const z of p)k+=kosten(R,z,v,seite?andere(z):z.dy);k+=k?s*.002+seite*.3:0;if(k<best.k-1e-6||!k){best={k,s:v,seite};if(!k)return}}};
+  const pruef=seite=>{for(let s=0;s<=frei&&best.k>0;s+=Math.max(RAND,z0.fs*.25))for(const v of s?[s,-s]:[0]){let k=0;for(const z of p)k+=kosten(R,z,v,seite?andere(z):z.dy);k+=k?s*.002+seite*.3:0;if(k<best.k-1e-6||!k){best={k,s:v,seite};if(!k)return}}};
   pruef(0);if(best.k>0&&p.length===1&&!hoehen.has(z0.t.parentNode)&&!z0.t.closest('[data-autodim]'))pruef(1);// Aussenketten: Zahl nie auf die andere Seite, sonst steht sie zwischen zwei Ketten (Christian 25.12.2026, 7.75⁵) – daneben mit Strich// steht in der Kette eine Höhe unter der Linie, bleibt die andere Seite ihr vorbehalten
   // Zahl breiter als ihr Feld und kein Platz: daneben, mit Verbindungslinie
   // (nur wenn die Schrift am Bildschirm nicht grösser ist als auf dem Papier: weit weg passt keine Zahl, dort bleibt der Hof)
-  if(best.k>0&&F&&C.T(2.2)>=5.5&&/* Christian 25.12.2026 «ohne Weiss»: kein Hof mehr, darum auch bei genug Feldbreite daneben mit Verbindungslinie */(!z0.t.closest('[data-id]')||z0.t.closest('g[data-id^="D"]'))){let q=null;
-   for(const [s,v] of NEBEN){const a=s*z0.fs,b=v*z0.fs,dx=z0.ux*a-z0.uy*b,dy=z0.uy*a+z0.ux*b;if(!p.some(z=>kosten(R,Object.assign({},z,{x:z.x+dx,y:z.y+dy}),0,z.dy))){q={dx,dy};break}}
+  if(best.k>0&&F&&!C.ruhelage.grob()&&/* Christian 25.12.2026 «ohne Weiss»: kein Hof mehr, darum auch bei genug Feldbreite daneben mit Verbindungslinie */(!z0.t.closest('[data-id]')||z0.t.closest('g[data-id^="D"]'))){let q=null;
+   for(const wand of [false,true]){if(q)break;/* zuerst neben den Wänden, auf der Schraffur einer Wand nur, wenn sonst nirgends Platz ist */for(const [s,v] of NEBEN){const a=s*z0.fs,b=v*z0.fs,dx=z0.ux*a-z0.uy*b,dy=z0.uy*a+z0.ux*b;if((wand||!inWand(z0.x+dx,z0.y+dy))&&!p.some(z=>kosten(R,Object.assign({},z,{x:z.x+dx,y:z.y+dy}),0,z.dy))){q={dx,dy};break}}}
    if(q){setzen(p,q.dx,q.dy);for(const z of p){for(const k of ['stroke','stroke-width','stroke-linejoin','paint-order'])z.t.removeAttribute(k);fest(z)}continue}}
-  for(const z of p){z.s=best.s;z.ny=best.seite?andere(z):z.dy;if(best.s||best.seite){z.t.setAttribute('transform',`translate(${(z.x+z.ux*z.s).toFixed(2)},${(z.y+z.uy*z.s).toFixed(2)}) rotate(${z.g})`);z.t.setAttribute('y',z.ny.toFixed(2));z.t.setAttribute('data-mzv',best.s.toFixed(1))}
+  p.b=best;rutschen(p,best.s,best.seite);for(const z of p){
    if(best.k>0){z.t.setAttribute('data-mzhof','1');if(!z.t.hasAttribute('paint-order')){z.t.setAttribute('stroke','#fff');z.t.setAttribute('stroke-width',(z.fs*.3).toFixed(1));z.t.setAttribute('stroke-linejoin','round');z.t.setAttribute('paint-order','stroke')}}
    fest(z)}}
+ if(C.ruhelage&&C.viewMode==='plan'&&svg===C.svg){const s=C.pv.s,W=F.welt,L={z:new Map(),t:new Map(TL)};for(const p of ALLE)if(!p.fest)L.z.set(p.key,p.d?{ort:p.ort,d:W(...p.d)}:{ort:p.ort,s:(p.b?p.b.s:0)/s,seite:p.b?p.b.seite:0});C.ruhelage.merken('zahlen',L)}
  koten(svg,R);marken(svg,R)}
 // Übrige Texte mit Zahlen (Fensterkoten, Kamin, First, Dachfenster): bleiben an ihrem Bauteil, auf einer Linie mit weissem Hof
 function koten(svg,R){const an=[...svg.children].filter(e=>e.matches('[data-autodim],[data-innen]')).pop(),hoch=new Set();for(const t of svg.querySelectorAll('text')){const st=t.parentNode!==svg&&!!t.parentNode.querySelector('[data-tx^="r:"]');/* Raumstempel in engen Räumen: ganzer Text */if(!st&&!/\d/.test(t.textContent)||t.hasAttribute('data-mz')||t.hasAttribute('stroke')||t.hasAttribute('paint-order')||t.closest('defs,.hint,.sheet,.blmask,.grip')||!st&&t.parentNode!==svg&&t.parentNode.querySelector(':scope>rect'))continue;/* steht im eigenen Kästchen */const b=kasten(t);if(!b)continue;
