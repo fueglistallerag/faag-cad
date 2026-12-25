@@ -61,8 +61,8 @@ function lesen(t){const m=(t.getAttribute('transform')||'').match(/translate\(([
  const w=+m[3]*Math.PI/180,fs=zahl(t.getAttribute('font-size'))||7,txt=t.firstChild&&t.firstChild.nodeType===3?t.firstChild.data:'',sup=t.querySelector('tspan')?1:0;
  let b=(txt.length*.556-(txt.match(/[.,]/g)||[]).length*.278+sup*.39)*fs;return{t,x:+m[1],y:+m[2],g:m[3],ux:Math.cos(w),uy:Math.sin(w),fs,b,dy:zahl(t.getAttribute('y')),mz:zahl(t.getAttribute('data-mz'))}}
 const mitte=(z,s,dy)=>{const v=dy-z.fs*.36;return[z.x+z.ux*s-z.uy*v,z.y+z.uy*s+z.ux*v]};
-function treffer(R,[cx,cy],ux,uy,hl,hh,nurText,ohneText){const ex=Math.abs(ux)*hl+Math.abs(uy)*hh,ey=Math.abs(uy)*hl+Math.abs(ux)*hh,seen=new Set();let k=0;
- for(let x=Math.floor((cx-ex)/ZELLE);x<=Math.floor((cx+ex)/ZELLE);x++)for(let y=Math.floor((cy-ey)/ZELLE);y<=Math.floor((cy+ey)/ZELLE);y++)for(const o of R.G.get(x+','+y)||[]){if(seen.has(o)||nurText&&!o.wem||ohneText&&o.wem)continue;seen.add(o);if(schneidet(o.a,o.b,cx,cy,ux,uy,hl,hh))k+=o.g}
+function treffer(R,[cx,cy],ux,uy,hl,hh,nurText,ohneText,eins){const ex=Math.abs(ux)*hl+Math.abs(uy)*hh,ey=Math.abs(uy)*hl+Math.abs(ux)*hh,seen=new Set();let k=0;
+ for(let x=Math.floor((cx-ex)/ZELLE);x<=Math.floor((cx+ex)/ZELLE);x++)for(let y=Math.floor((cy-ey)/ZELLE);y<=Math.floor((cy+ey)/ZELLE);y++)for(const o of R.G.get(x+','+y)||[]){if(seen.has(o)||nurText&&!o.wem||ohneText&&o.wem)continue;seen.add(o);if(schneidet(o.a,o.b,cx,cy,ux,uy,hl,hh)){if(eins)return 1;k+=o.g}}
  return k}
 const kosten=(R,z,s,dy)=>treffer(R,mitte(z,s,dy),z.ux,z.uy,z.b/2+RAND,z.fs*.36+RAND*.5);
 // Türgrösse am Türblatt (Breite über Höhe): als Ganzes an die nächste freie Stelle rücken
@@ -137,9 +137,11 @@ function hoehen(svg){const S=spalten(svg),alle=[...S.values()].flat(2),R=hindern
 // Gefüllte Flächen (geschnittene Wände, Decken, Dämmung, Gelände): eine Zahl darf nicht darin stehen, auch wenn keine Linie sie kreuzt
 function flaechen(svg){const F=[];for(const e of svg.querySelectorAll('path,polygon,rect')){if(e.closest('defs,clipPath,pattern,mask,.hint,.grip,[data-hit],[data-w50breite],.sheet'))continue;
   const f=geerbt(e,'fill');if(!f||!sichtbar(f)||/^(#fff(fff)?|white)$/i.test(f)||e.getAttribute('fill-opacity')==='0')continue;if(e.closest('[transform]')&&e.closest('[transform]')!==svg)continue;F.push(e)}return F}
-const inFlaeche=(F,x0,y0,x1,y1)=>{for(const e of F){for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1],[(x0+x1)/2,(y0+y1)/2]]){try{if(e.isPointInFill(new DOMPoint(x,y)))return 1}catch(err){}}}return 0};
+// mod:tempo: zuerst der Kasten der Fläche, nur Punkte darin werden genau geprüft (911: der Wechsel in den Schnitt brauchte sonst 3 Sekunden)
+const fkasten=e=>{if(e.__fk===undefined){try{const b=e.getBBox();e.__fk=[b.x-.5,b.y-.5,b.x+b.width+.5,b.y+b.height+.5]}catch(err){e.__fk=null}}return e.__fk};
+const inFlaeche=(F,x0,y0,x1,y1)=>{for(const e of F){const k=fkasten(e);if(k&&(x1<k[0]||x0>k[2]||y1<k[1]||y0>k[3]))continue;for(const [x,y] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1],[(x0+x1)/2,(y0+y1)/2]]){if(k&&(x<k[0]||x>k[2]||y<k[1]||y>k[3]))continue;try{if(e.isPointInFill(new DOMPoint(x,y)))return 1}catch(err){}}}return 0};
 function breiten(svg){const T=[...svg.querySelectorAll('[data-w50breite] text')];if(!T.length)return 0;const R=hindernisse(svg,new Set(T)),F=flaechen(svg);let n=0;
- for(const t of T){const b=kastenIn(t);if(!b)continue;const w=(b.x1-b.x0)/2,hb=b.y1-b.y0,h=hb*.3,cy=(b.y0+b.y1)/2,cx=(b.x0+b.x1)/2,ko=(dx,dy)=>treffer(R,[cx+dx,cy+dy],1,0,w+RAND,h+RAND*.5)+inFlaeche(F,cx+dx-w,cy+dy-h,cx+dx+w,cy+dy+h)*3;
+ for(const t of T){const b=kastenIn(t);if(!b)continue;const w=(b.x1-b.x0)/2,hb=b.y1-b.y0,h=hb*.3,cy=(b.y0+b.y1)/2,cx=(b.x0+b.x1)/2,ko=(dx,dy)=>treffer(R,[cx+dx,cy+dy],1,0,w+RAND,h+RAND*.5)||inFlaeche(F,cx+dx-w,cy+dy-h,cx+dx+w,cy+dy+h);// nur ja/nein
   if(!ko(0,0))continue;let best=null;
   // zuerst der Linie entlang, dann eine und zwei Zeilen höher (über der Kette), zuletzt unter die Linie; nächste freie Stelle gewinnt
   const Z=[0,-hb*1.1,-hb*2.2,hb*1.4];for(let d=0;d<=Math.max(90,w*10)&&!best;d+=2)for(const dy of Z){for(const dx of d?[-d,d]:[0])if(!ko(dx,dy)){best=[dx,dy];break}if(best)break}
@@ -159,8 +161,10 @@ function aufbauten(svg){const G=[...svg.querySelectorAll('g[data-aufbau]')];if(!
  const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
  const punkte=L=>L.getAttribute('points').trim().split(/\s+/).map(q=>q.split(',').map(Number)),setzeP=(L,P)=>L.setAttribute('points',P.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '));
  const suche=(g,k,T,P0,R,maxD)=>{const w=(k.x1-k.x0)/2+M,h=(k.y1-k.y0)/2+M,cx=(k.x0+k.x1)/2,cy=(k.y0+k.y1)/2,lh=(k.y1-k.y0)/Math.max(1,T.length);
-  const ko=(dx,dy)=>{const b={x0:k.x0+dx-M,y0:k.y0+dy-M,x1:k.x1+dx+M,y1:k.y1+dy+M};let c=0;for(const r of [-.92,-.6,-.3,0,.3,.6,.92])c+=treffer(R,[cx+dx,cy+dy+r*h],1,0,w,h*.16);// waagrechte Streifen über den Block
-   c+=treffer(R,[cx+dx,cy+dy],0,1,h,w*.98)*.5;for(const [o,q] of K)if(o!==g&&ov(b,q))c+=20;for(const q of A)if(ov(b,q))c+=20;return c+inFlaeche(F,b.x0,b.y0,b.x1,b.y1)*3};
+  const ko=(dx,dy)=>{const b={x0:k.x0+dx-M,y0:k.y0+dy-M,x1:k.x1+dx+M,y1:k.y1+dy+M};// gefragt ist nur ja/nein: das Billige zuerst, beim ersten Hindernis fertig (mod:tempo)
+   for(const [o,q] of K)if(o!==g&&ov(b,q))return 1;for(const q of A)if(ov(b,q))return 1;
+   for(const r of [0,-.92,.92,-.6,-.3,.3,.6])if(treffer(R,[cx+dx,cy+dy+r*h],1,0,w,h*.16,false,false,true))return 1;// waagrechte Streifen über den Block
+   return treffer(R,[cx+dx,cy+dy],0,1,h,w*.98,false,false,true)||inFlaeche(F,b.x0,b.y0,b.x1,b.y1)};
   // Hinweislinie (Punkt am Bauteil → Textanfang) darf den Text nicht kreuzen
   const frei=(dx,dy)=>{if(!P0||P0.length<2)return true;const A=P0[0],Q=[P0[1][0]+dx,P0[1][1]+dy],x0=k.x0+dx+2,x1=k.x1+dx-2,y0=k.y0+dy+2,y1=k.y1+dy-2;
    for(let i=1;i<20;i++){const t=i/20,x=A[0]+(Q[0]-A[0])*t,y=A[1]+(Q[1]-A[1])*t;if(Math.hypot(x-Q[0],y-Q[1])<6)break;if(x>x0&&x<x1&&y>y0&&y<y1)return false}return true};
