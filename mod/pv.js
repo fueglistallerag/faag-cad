@@ -47,7 +47,7 @@ function plaetze(e){const r=raster(e),o=[],hu=w(e,'hu'),s=r.b*Math.sin(r.n);for(
 /* ================= 2. Dachflächen und Belegung ================= */
 const gruenDach=()=>{const r=C.M.roof,t=r&&r.dt&&C.typen&&C.typen.get(r.dt);return!!t&&/begr[üu]n|substrat|gr[üu]ndach/i.test([t.name,...(t.layers||t.ly||[]).map(l=>l[2]||'')].join(' '))};
 function flaechen(){let G;try{G=C.dachaufsicht&&C.dachaufsicht.geo()}catch(x){}if(!G)return[];const o=[];
- for(const x of G.D)for(const R of x.R)o.push({R,z:x.z,g:x.g,steil:len(x.g)>.09,gr:gruenDach()?'gruen':'kies',dach:1});
+ for(const x of G.D)for(const R of x.R)o.push({R,z:x.z,g:x.g,steil:len(x.g)>.09,gr:gruenDach()?'gruen':'kies',dach:1,ra:G.RG.rand&&len(x.g)<=.09?Math.max(0,G.RG.zR-x.z(R[0][0])):0/* OK Dachrand über OK Belag */});
  for(const s of G.S)for(const R of s.sicht)o.push({R,z:()=>s.t.ok,g:[0,0],steil:false,gr:s.t.s.belag==='gruen'?'gruen':'kies',terr:s});return o}
 const imR=(p,R)=>C.inPoly(p,R[0])&&!R.slice(1).some(r=>C.inPoly(p,r));
 const flaecheBei=(p,F)=>(F||flaechen()).find(f=>imR(p,f.R))||null;
@@ -212,8 +212,8 @@ H.elevData.push(({E,items,U,Dp})=>{if(!/^(ansicht|schnitt)$/.test(C.viewMode))re
 function randMin(e){const D=module(e);if(!D.F)return 1e9;let d=1e9;for(const m of D.M)if(!m.off)for(const p of m.W)for(const R of [D.F.R[0]])R.forEach((a,i)=>{const v=sub(R[(i+1)%R.length],a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/(dot(v,v)||1)));d=Math.min(d,len(sub(p,add(a,mul(v,t)))))});return d}
 H.checks.push(()=>{const o=[];for(const e of pvs()){if(e.ab)continue;const D=module(e),ok=okUeber(e);if(!D.F){o.push(['f','PV-Feld liegt auf keiner Dachfläche.',e.id]);continue}if(!D.n){o.push(['f','PV-Feld: kein Modul hat Platz.',e.id]);continue}
  if(!flachA(e.art)&&ok>.2+1e-6)o.push(['w',`PV-Module ragen ${cm(ok)} cm über die Dachfläche (mehr als 20 cm): Baubewilligung statt Meldung.`,e.id,'Art. 32a Abs. 1 RPV']);
- if(!D.F.steil&&ok>1+1e-6)o.push(['w',`PV-Module liegen ${f2(ok)} m über dem Dach (mehr als 1 m über Dachrand): Baubewilligung statt Meldung.`,e.id,'Art. 32a Abs. 1bis RPV']);
- if(!D.F.steil&&randMin(e)<ok-1e-3)o.push(['w',`PV-Module sind von unten im Winkel von 45° sichtbar: Abstand zum Dachrand mind. ${f2(ok)} m (ohne Brüstung gerechnet).`,e.id,'Art. 32a Abs. 1bis RPV']);
+ const ue=ok-(D.F.ra||0);if(!D.F.steil&&ue>1+1e-6)o.push(['w',`PV-Module liegen ${f2(ue)} m über OK Dachrand (mehr als 1 m): Baubewilligung statt Meldung.`,e.id,'Art. 32a Abs. 1bis RPV']);
+ if(!D.F.steil&&randMin(e)<ue-1e-3)o.push(['w',`PV-Module sind von unten im Winkel von 45° sichtbar: Abstand zum Dachrand mind. ${f2(ue)} m (${D.F.ra?'ab OK Dachrand':'ohne Brüstung'} gerechnet).`,e.id,'Art. 32a Abs. 1bis RPV']);
  if(!D.F.steil&&e.gr==='gruen'&&w(e,'hu')<.3-1e-6)o.push(['w',`PV über Begrünung: Unterkante Modul ${cm(w(e,'hu'))} cm, empfohlen mind. 30 cm über Substrat.`,e.id,'suissetec / Swissolar'])}return o});
 const alleTxt=()=>{const L=pvs().filter(e=>!e.ab&&zahl(e));return L.length?L.reduce((s,e)=>s+zahl(e),0)+' Module, '+f2(L.reduce((s,e)=>s+kwp(e),0))+' kWp':''};
 function liste(){const L=C.listen&&C.listen.LISTS;if(!L)return false;if(L.pv)return true;L.pv={name:'PV-Module',rows:()=>pvs().filter(e=>!e.ab&&zahl(e)).map((e,i)=>{const M=modul(e),n=zahl(e);return{id:e.id,v:{nr:'PV '+(i+1),mod:MODULE[e.mod]?MODULE[e.mod].n:'',mass:cm(M.L)+' × '+cm(M.B)+' × '+cm(M.t),art:ART[e.art],neig:flachA(e.art)?w(e,'neig'):Math.round((+e.dn||0)/DEG*10)/10,ri:ausrichtung(e),n,wp:M.wp,kwp:kwp(e),A:n*M.L*M.B}}}),

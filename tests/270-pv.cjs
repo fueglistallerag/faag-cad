@@ -56,5 +56,11 @@ await ev(()=>__cad.setView('schnitt'));await W(400);ok(await ev(()=>!CAD.elevDat
 await ev(()=>__cad.setView('d3'));await W(1500);ok(await ev(()=>{let n=0;CAD.model3.traverse(o=>{if(o.name==='pv')n++});return n})===2,'im 3D');await bild('sattel-3d');
 await haus('flach',{vor:0});await W(300);await ev(()=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML='<g data-da="1"><path data-g6="1" d="M0 0L9 9"/></g>';CAD.svg.appendChild(g.firstChild);CAD.beschr7.ordnen()});
 ok(await ev(()=>{const k=[...CAD.svg.children],d=k.map(e=>e.hasAttribute('data-da'));return d.lastIndexOf(true)<k.length/2}),'Dachfläche mit Gefällepfeil bleibt unter den Bauteilen');await werkzeug();await p.mouse.click(...await S([6,4]));await W(300);await p.keyboard.press('Escape');await ev(()=>__cad.setView('d3'));await W(1500);await bild('flach-3d');
+// Flachdach mit Bürotyp, Dachrand und Vordach: belegbar ist nur die Fläche innerhalb des Dachrands
+await haus('flach',{vor:.6,dt:'DAK',rand:{h:.04}});await W(300);await werkzeug();await p.mouse.click(...await S([6,4]));await W(300);
+{const q=await ev(()=>{const g=CAD.roofGeo(),e=CAD.M.symb.find(e=>e.s==='pv'),D=CAD.pvAnlage.module(e),x=g.innen.map(p=>p[0]),y=g.innen.map(p=>p[1]);return{dt:CAD.typen.get('DAK').name,rand:g.rand,ra:D.F.ra,gr:e.gr,ok:CAD.pvAnlage.okUeber(e),B:[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]}}),k=(await pv())[0];
+ console.log('Dachrand',JSON.stringify(q));ok(q.rand&&nah(q.ra,.04,.001),'OK Dachrand 4 cm über OK Belag');ok(k.anz>0&&k.M.every(m=>rand(m,q.B)>=.599),k.anz+' Module, mind. 0.60 m ab Innenkante Dachrand');
+ await waehle(k.p);await setze('hu','60');q.ok=(await pv())[0].ok;const t=await ev(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).map(c=>c[1]).find(c=>/45°/.test(c))||'');ok(t.includes((q.ok-q.ra).toFixed(2)+' m')&&/ab OK Dachrand/.test(t),'45° ab OK Dachrand: '+t);
+ await setze('hu','8');await bild('dachrand');await ev(()=>{const S=CAD.secGet();S.a=[-3,4.6];S.b=[15,4.6];CAD.commit();__cad.setView('schnitt')});await W(500);await bild('dachrand-schnitt')}
 }catch(x){ok(false,x.stack)}
 await zu();console.log('errs',JSON.stringify(errs))})();
