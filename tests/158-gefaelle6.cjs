@@ -29,8 +29,8 @@ ok(Math.abs(m1.max-(m1.ok-.07))<1e-6,'höchster Punkt der Abdichtung = OK Terras
 await view(3.5,2.3,110);await W(300);
 const kt=await p.evaluate(()=>[...document.querySelectorAll('#svg text[data-tx^="g6:"]')].map(e=>e.dataset.tx.split(':')[2]+'='+e.textContent));
 console.log('  Plantexte',JSON.stringify(kt));
-const kA=await p.evaluate(()=>CAD.kote(CAD.gef6.zAb(CAD.huelle.ana().terr[0],[1,2]))),kB=await p.evaluate(()=>CAD.kote(CAD.gef6.zAb(CAD.huelle.ana().terr[0],[5,2])));
-ok(kt.some(s=>/\.0\.a=/.test(s)&&s.endsWith(kA))&&kt.some(s=>/\.0\.b=/.test(s)&&s.endsWith(kB)),'Plan: Koten am Anfang '+kA+' und an der Spitze '+kB);
+/* Christian 25.12.2026: Koten am Hochpunkt (Anfang) und beim Ablauf (Schluss) */const kA=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return CAD.kote(CAD.gef6.zAb(t,CAD.gef6.felder(t)[0].H))}),kB=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return CAD.kote(CAD.gef6.zAb(t,CAD.gef6.felder(t)[0].D))});
+ok(kt.some(s=>/\.0\.a=/.test(s)&&s.endsWith(kA))&&kt.some(s=>/\.0\.b=/.test(s)&&s.endsWith(kB)),'Plan: Koten am Hochpunkt '+kA+' und beim Ablauf '+kB);
 ok(kt.some(s=>/\.0\.g=(Abdichtung )?1\.5 %/.test(s)),'Plan: «1.5 %» am Pfeil, antippbar');
 // Schnitt durch y 2
 await p.evaluate(()=>{const M=CAD.M;M.secs=[{id:'A',a:[-1,2],b:[13,2]}];M.secA='A';CAD.commit()});
@@ -51,20 +51,22 @@ await p.click('#pbtree >> text=Obergeschoss');await W(800);
 await W(400);await view(3.5,2.3,110);await W(300);
 // % antippen und 2 eintippen → Spitze bleibt, Anfang neu
 await p.evaluate(()=>{const C=CAD,el=C.M.terrasse[0];C.select(el.id);C.renderPlan()});await W(300);
-const zb0=await p.evaluate(()=>CAD.gef6.zAb(CAD.huelle.ana().terr[0],[5,2]));
+/* Christian 25.12.2026: Koten am Hochpunkt (a) und beim Ablauf (b) */
+const HD=()=>p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],f=C.gef6.felder(t)[0];return{g:f.g,za:C.gef6.zAb(t,f.H),zb:C.gef6.zAb(t,f.D),L:Math.abs((f.H[0]-f.D[0])*f.u[0]+(f.H[1]-f.D[1])*f.u[1]),txt:(document.querySelector('#svg text[data-t3pf]')||{}).textContent}});
+const m1b=await HD(),zb0=m1b.zb;
 ok(await tippen('#svg text[data-tx$=".0.g"]','2'),'Gefälle-Text im Plan angetippt');
-const m2=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];return{g:C.gef6.felder(t)[0].g,za:C.gef6.zAb(t,[1,2]),zb:C.gef6.zAb(t,[5,2]),txt:(document.querySelector('#svg text[data-t3pf]')||{}).textContent}});
-ok(Math.abs(m2.g-2)<1e-9&&Math.abs(m2.zb-zb0)<.006&&Math.abs(m2.za-m2.zb-.08)<1e-4,'2 % eingetippt: Spitze bleibt, Anfang +0.08 höher ('+m2.txt+')');
-// Kote Anfang eintippen → % wird berechnet
-const neuA=await p.evaluate(z=>CAD.kote(z+.12),m2.zb);
+const m2=await HD();
+ok(Math.abs(m2.g-2)<1e-9&&Math.abs(m2.zb-zb0)<.006&&Math.abs(m2.za-m2.zb-.02*m2.L)<1e-3,'2 % eingetippt: Ablauf bleibt, Hochpunkt '+(.02*m2.L).toFixed(3)+' höher ('+m2.txt+')');
+// Kote Hochpunkt eintippen → % wird berechnet
+const neuA=await p.evaluate(([z,L])=>CAD.kote(z+.03*L),[m2.zb,m2.L]);
 await tippen('#svg text[data-tx$=".0.a"]',neuA);
-const m3=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];return{g:C.gef6.felder(t)[0].g,zb:C.gef6.zAb(t,[5,2])}});
-ok(Math.abs(m3.g-3)<.01&&Math.abs(m3.zb-zb0)<.006,'Kote Anfang '+neuA+' eingetippt: Gefälle neu '+m3.g.toFixed(2)+' %');
-// Kote Spitze eintippen → % bleibt, Fläche verschoben
+const m3=await HD();
+ok(Math.abs(m3.g-3)<.15/* Kote auf cm gerundet */&&Math.abs(m3.zb-zb0)<.006,'Kote Hochpunkt '+neuA+' eingetippt: Gefälle neu '+m3.g.toFixed(2)+' %');
+// Kote Ablauf eintippen → % bleibt, Fläche verschoben
 const neuB=await p.evaluate(z=>CAD.kote(z-.02),zb0);
 await tippen('#svg text[data-tx$=".0.b"]',neuB);
-const m4=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];return{g:C.gef6.felder(t)[0].g,zb:C.gef6.zAb(t,[5,2]),za:C.gef6.zAb(t,[1,2])}});
-ok(Math.abs(m4.g-3)<.01&&Math.abs(m4.zb-(zb0-.02))<.006&&Math.abs(m4.za-m4.zb-.12)<1e-3,'Kote Spitze '+neuB+' eingetippt: Gefälle bleibt, Fläche 2 cm tiefer');
+const m4=await HD();
+ok(Math.abs(m4.g-m3.g)<1e-6&&Math.abs(m4.zb-(zb0-.02))<.006&&Math.abs((m4.za-m4.zb)-(m3.za-m3.zb))<1e-3,'Kote Ablauf '+neuB+' eingetippt: Gefälle bleibt, Fläche 2 cm tiefer');
 // zurück auf 1.5 % und Rechtsklick › Ablauf hinzufügen bei x 0.6 → zwei Felder, Grat
 await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];const s=C.t3.ent(t,true).g6;delete s.z0;s.g0=1.5;C.commit()});
 {const q=await S([.6,2.4]);await p.mouse.click(q[0],q[1],{button:'right'});await W(300)}
