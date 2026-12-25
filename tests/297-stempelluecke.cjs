@@ -25,5 +25,10 @@ console.log('  ',JSON.stringify(r));
 ok(!r.fehl,'Garage mit Stempel');ok(r.ueber>0,'Stempel liegt über einem Auto (kein freier Platz)');ok(r.luecken>0,'Autolinien unter dem Stempel unterbrochen');
 ok(r.imLoch,'Stempelmitte liegt im Loch des Zuschnitts');ok(r.waende===0,'Wände nicht zugeschnitten');
 if(process.env.BILD)await p.screenshot({path:process.env.BILD+'/297.png'});
+// Bauteiltext im Schnitt über einer Linie rückt an eine freie Stelle, Hinweislinie geht mit (mod:masszahl aufbauten)
+const au=await ev(()=>{const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.setAttribute('width','600');sv.setAttribute('height','400');sv.style.cssText='position:fixed;left:0;top:0;width:600px;height:400px';document.body.appendChild(sv);
+ sv.innerHTML='<line x1="300" y1="0" x2="300" y2="400" stroke="#111" stroke-width="1"/><g data-aufbau="1"><polyline points="250,350 280,200 284,200" fill="none" stroke="#111"/><text x="285" y="190" font-size="10" text-anchor="start">Boden EG:</text><text x="285" y="202" font-size="10" text-anchor="start">Parkett 15</text></g>';
+ const n=CAD.masszahl.aufbauten(sv),t=sv.querySelector('g[data-aufbau] text').getBBox(),L=sv.querySelector('g[data-aufbau] polyline').getAttribute('points');sv.remove();return{n,x0:t.x,x1:t.x+t.width,L}});
+console.log('  ',JSON.stringify(au));ok(au.n===1&&(au.x1<300||au.x0>300),'Bauteiltext weicht der Linie aus');ok(/^250(\.0)?,350(\.0)? /.test(au.L)&&!/ 280(\.0)?,200/.test(au.L),'Hinweislinie: Punkt bleibt, Ende geht mit');
 }catch(e){console.log('FEHLER',e.message);process.exitCode=1}
 console.log('errs',JSON.stringify(errs));if(errs.length)process.exitCode=1;await zu()})();
