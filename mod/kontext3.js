@@ -160,8 +160,8 @@ H.commands.unshift(s=>{const m=s.match(/^reihe\s+(\d+)\s+(-?\d+(?:[.,]\d+)?)$/);
 
 /* ================================================================ 3. Türaufschlag: Griff und Eintippen */
 const isDreh=o=>o&&o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
-function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
- const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w}}
+function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,tb=C.tuerB?C.tuerB(o):0/* mod:leibung */,lo=o.t-o.w/2+tb,hi=o.t+o.w/2-tb,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w-2*tb}}
 const lim=o=>{try{return C.masse2?C.masse2.doorLimit(o):90}catch(_){return 90}};
 const angNow=o=>Math.min(lim(o),o.ang>0?o.ang:90);
 let DG=null;
@@ -194,7 +194,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const si=innenSeite(w,I,x);
  // innen wandbündig: Blockrahmen bündig mit der inneren Fläche des Mauerwerks (Putz läuft an den Rahmen)
  const kIn=si>0?I.d[I.core]:I.d[I.core+1];
- const BT=.11,BB=.06,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
+ const BT=.11,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
  let s=`<polygon data-id="${x.id}" points="${PS([[lo,I.d[0]],[hi,I.d[0]],[hi,I.d[n]],[lo,I.d[n]]])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;

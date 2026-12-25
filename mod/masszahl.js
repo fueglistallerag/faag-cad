@@ -155,11 +155,12 @@ function aufbauten(svg){const G=[...svg.querySelectorAll('g[data-aufbau]')];if(!
  const F=flaechen(svg),M=Math.max(RAND,C.T?+C.T(1.2)||0:0);let n=0;// 1.2 mm Luft auf dem Papier
  const kastenG=g=>{const B=[...g.querySelectorAll('text')].map(kastenIn).filter(Boolean);return B.length?{x0:Math.min(...B.map(b=>b.x0)),y0:Math.min(...B.map(b=>b.y0)),x1:Math.max(...B.map(b=>b.x1)),y1:Math.max(...B.map(b=>b.y1))}:null};
  const K=new Map();for(const g of G){const k=kastenG(g);if(k)K.set(g,k)}// andere Bauteiltexte als Hindernis: ihre Kästen
+ const A=[...svg.querySelectorAll('g[data-sauto]')].map(e=>{try{const r=e.getBBox();return r.width?{x0:r.x,y0:r.y,x1:r.x+r.width,y1:r.y+r.height}:null}catch(err){return null}}).filter(Boolean);// Autos im Schnitt (Christian 25.12.2026: Text «Boden EG» lag auf dem Auto)
  const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
  const punkte=L=>L.getAttribute('points').trim().split(/\s+/).map(q=>q.split(',').map(Number)),setzeP=(L,P)=>L.setAttribute('points',P.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '));
  const suche=(g,k,T,P0,R,maxD)=>{const w=(k.x1-k.x0)/2+M,h=(k.y1-k.y0)/2+M,cx=(k.x0+k.x1)/2,cy=(k.y0+k.y1)/2,lh=(k.y1-k.y0)/Math.max(1,T.length);
   const ko=(dx,dy)=>{const b={x0:k.x0+dx-M,y0:k.y0+dy-M,x1:k.x1+dx+M,y1:k.y1+dy+M};let c=0;for(const r of [-.92,-.6,-.3,0,.3,.6,.92])c+=treffer(R,[cx+dx,cy+dy+r*h],1,0,w,h*.16);// waagrechte Streifen über den Block
-   c+=treffer(R,[cx+dx,cy+dy],0,1,h,w*.98)*.5;for(const [o,q] of K)if(o!==g&&ov(b,q))c+=20;return c+inFlaeche(F,b.x0,b.y0,b.x1,b.y1)*3};
+   c+=treffer(R,[cx+dx,cy+dy],0,1,h,w*.98)*.5;for(const [o,q] of K)if(o!==g&&ov(b,q))c+=20;for(const q of A)if(ov(b,q))c+=20;return c+inFlaeche(F,b.x0,b.y0,b.x1,b.y1)*3};
   // Hinweislinie (Punkt am Bauteil → Textanfang) darf den Text nicht kreuzen
   const frei=(dx,dy)=>{if(!P0||P0.length<2)return true;const A=P0[0],Q=[P0[1][0]+dx,P0[1][1]+dy],x0=k.x0+dx+2,x1=k.x1+dx-2,y0=k.y0+dy+2,y1=k.y1+dy-2;
    for(let i=1;i<20;i++){const t=i/20,x=A[0]+(Q[0]-A[0])*t,y=A[1]+(Q[1]-A[1])*t;if(Math.hypot(x-Q[0],y-Q[1])<6)break;if(x>x0&&x<x1&&y>y0&&y<y1)return false}return true};

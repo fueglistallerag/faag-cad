@@ -33,4 +33,4 @@ ok(await ev(()=>!document.querySelector('#svg [data-unterterrain]')),'Schnitt: g
 r=await ev(()=>{const L=CAD.sheets();L[1].nr=L[0].nr;const n=CAD.newSheet('A3').nr,frei=L.filter(s=>s.nr===n).length===1;
  const f=CAD.hgFix.find(q=>q[1]==='Neu nummerieren'),c=CAD.HOOKS.checks.flatMap(h=>h()||[]).find(q=>f[0].test(q[1]));const t=c&&f[2](c);const N=CAD.sheets().map(s=>s.nr);return{frei,c:c&&c[1],t,eind:new Set(N).size===N.length}});
 ok(r.frei,'neues Blatt nimmt nur eine freie Nummer');ok(!!r.c&&!!r.t&&r.eind,'doppelte Plannummer gemeldet und behoben '+JSON.stringify(r));
-console.log('errs',errs.length,errs.slice(0,3));if(errs.length)process.exitCode=1;await zu()})().catch(e=>{console.error(e);process.exit(1)});
+console.log('errs',errs.slice(0,3));if(errs.length)process.exitCode=1;await zu()})().catch(e=>{console.error(e);process.exit(1)});
