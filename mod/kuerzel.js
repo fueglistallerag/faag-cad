@@ -161,7 +161,6 @@ function ctxUpdate(){if(ctxBusy)return;const c=ctxEnsure();if(!c)return;const st
  if(pb.classList.contains('kzon')!==on){pb.classList.toggle('kzon',on);if(on)pb.scrollTop=0}}
 let SELK=null;
 function selWatch(){const s=selEl(),k=s?s.id+'|'+(s.k==='wall'?s.el.type:''):null;if(k!==SELK){SELK=k;if(C.tool==='sel'){ctxBusy=true;try{C.toolOpt()}finally{ctxBusy=false}}}ctxUpdate()}
-(C.HOOKS.vorWahl=C.HOOKS.vorWahl||[]).unshift(()=>selWatch());// mod:tempo linke Spalte vor dem Zeichnen umstellen
 
 /* ================================================================ temporär ausblenden / isolieren, feine Linien, Zoom zurück, Fang einmalig */
 const TMP={hide:new Set(),iso:null,rh:false};

@@ -207,9 +207,8 @@ function fhZ(){const M=C.M,RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR0=p=
  const Hf=footHull(),cc=cen(Hf);
  /* Flachdach mit Terrasse: bis OK Brüstung bzw. Geländer (BNR-Erläuterungen AG Rz 208 zu IVHB 5.2: auch durchbrochene Abschlüsse
     wie Geländer zählen, ausser um ein von der Gemeinde festgelegtes Mass zurückversetzt). Nur was gezeichnet ist, nichts erfunden. */
- let AN;const TE=new Map(),ana=()=>AN===undefined?AN=C.huelle&&C.huelle.ana()||null:AN,terr=id=>{if(!TE.has(id))TE.set(id,C.huelle.terr(id)||[]);return TE.get(id)};/* mod:tempo je Rechnung einmal statt je Punkt */
  const brTop=(p,lv)=>{let z=-1e9;const li=M.levels.findIndex(l=>l.id===lv.id),hi=M.levels[li+1];if(!hi)return z;const v=sub(cc,p),l=len(v),q=l>1e-6?add(p,mul(v,Math.min(.4,l)/l)):p;
-  try{const A=ana();if(A){const k=A.at(q);for(const t of terr(hi.id))if(t.lo&&t.lo.id===lv.id&&k>=0&&(t.set[k]||(t.par&&t.par[k])))z=Math.max(z,t.zp)}}catch(e){}
+  try{const A=C.huelle&&C.huelle.ana();if(A){const k=A.at(q);for(const t of (C.huelle.terr(hi.id)||[]))if(t.lo&&t.lo.id===lv.id&&k>=0&&(t.set[k]||(t.par&&t.par[k])))z=Math.max(z,t.zp)}}catch(e){}
   for(const el of M.gelaender||[]){if(el.lv!==hi.id||!el.a||!el.b)continue;if(len(sub(p,segFoot(p,el.a,el.b)))>0.6)continue;try{const g=C.gelGeo&&C.gelGeo(el);if(g&&isFinite(g.top))z=Math.max(z,g.top)}catch(e){}}
   return z};
  const isAt=LH.length>1&&/attika/i.test((LH[0].lv.id||'')+' '+(LH[0].lv.name||''));

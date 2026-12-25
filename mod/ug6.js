@@ -28,12 +28,11 @@ H.planPost=H.planPost||[];H.planUnder=H.planUnder||[];
  document.head.appendChild(st)}
 
 // Die Ansicht rückt im selben Augenblick nach (wie mod/oberflaeche.js bei der rechten Spalte): die Zeichnung bleibt am Bildschirm stehen
-function breit(ohneBild){const on=!!document.querySelector('#pb.kzon #topt .bk'),B=document.body;if(B.classList.contains('ug6breit')===on)return;
+function breit(){const on=!!document.querySelector('#pb.kzon #topt .bk'),B=document.body;if(B.classList.contains('ug6breit')===on)return;
  const v=$('#view'),r0=v&&v.getBoundingClientRect();B.classList.toggle('ug6breit',on);const r1=v&&v.getBoundingClientRect();
  const pv=C.pv;if(!r0||!r1||!pv||!pv.s||C.viewMode!=='plan')return;const dx=(r1.left-r0.left)+(r1.width-r0.width)/2;if(Math.abs(dx)<.5)return;
  const A=[pv.cx,pv.cy],a=C.W2S(A),ex=C.W2S([A[0]+1,A[1]]),ey=C.W2S([A[0],A[1]+1]),j=[[ex[0]-a[0],ey[0]-a[0]],[ex[1]-a[1],ey[1]-a[1]]],det=j[0][0]*j[1][1]-j[0][1]*j[1][0];if(Math.abs(det)<1e-9)return;
- pv.cx+=(j[1][1]*dx)/det;pv.cy+=(-j[1][0]*dx)/det;if(ohneBild!==true)C.renderPlan()}
-H.vorWahl=H.vorWahl||[];H.vorWahl.push(()=>breit(true));// mod:tempo nach mod/kuerzel (Optionen der Wand)
+ pv.cx+=(j[1][1]*dx)/det;pv.cy+=(-j[1][0]*dx)/det;C.renderPlan()}
 H.start.push(()=>{const pb=$('#pb');if(pb)new MutationObserver(breit).observe(pb,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});breit()});
 
 /* ================= 1. Leeres Untergeschoss ================= */
@@ -77,6 +76,8 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
  const bx=el=>{const r=el.getBoundingClientRect();return{x0:r.left-sr.left,y0:r.top-sr.top,x1:r.right-sr.left,y1:r.bottom-sr.top}};
  const ov=(a,b,m=0)=>a.x0<b.x1+m&&a.x1>b.x0-m&&a.y0<b.y1+m&&a.y1>b.y0-m;
  if(C.drag||C.preview)return stempelHalten(rooms,bx);// beim Ziehen bleibt die Lage, gerechnet wird danach
+ {const n=stempelRuhe(rooms,bx);if(n!=null)return n}// mod:ruhelage beim Zoomen und Verschieben gleicher Ort
+ const K1=C.ruhelage.k()*.6;/* Luft zu Türen und Möbeln 0.3 mm auf dem Papier */
  // Hindernisse: Türen (Blatt, Bogen, Beschriftung), Apparate, Möbel, Treppen, Stützen, Kamine
  const hin=[];const seen=new Set(),mx=new Map(),form=(b,e)=>{b.U=e.tagName!=='text'&&C.masszahl?C.masszahl.huelle(e,[sr.left,sr.top],mx):null;return b};
  // wie viel vom Stempel über einem Ding liegt: 0 = frei, sonst 0.5 … 1.5
@@ -90,8 +91,8 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
  if(!L.length)return 0;
  // Linien und Texte wie bei den Masszahlen (Christian 23.12.2026): Dachfenster, First, Schnittlinien, Achsen, gesetzte Masse
  const R=C.masszahl?C.masszahl.hindernisse(svg,new Set([...L.map(x=>x.g),...svg.querySelectorAll('[data-freeze-wolke],.pa-wolke')].flatMap(g=>[g,...g.querySelectorAll('*')]))/* Revisionswolken legen sich nachher um den Stempel */):null;
- if(R)for(const z of R.G.values())for(const o of z)if(o.g<1)o.g=0;// Plattenraster zählt nicht, sonst wäre nirgends Platz
- const LUFT=Math.max(2,C.ppmm()),LUFTN=LUFT;// 1 mm auf dem Papier
+ if(R)for(const z of R.G.values())for(const o of z)if(o.g<1)o.g=0;else if(o.bogen)o.g=.15;// Plattenraster zählt nicht, sonst wäre nirgends Platz; ein Bogen aus vielen Stücken zählt etwa wie eine Linie
+ const LUFT=C.ppmm(),LUFTN=LUFT;// 1 mm auf dem Papier
  const linien=(b,LUFT=LUFTN)=>R?Math.min(30,C.masszahl.treffer(R,[(b.x0+b.x1)/2,(b.y0+b.y1)/2],1,0,(b.x1-b.x0)/2+LUFT,(b.y1-b.y0)/2+LUFT)):0;// höchstens so viel wie knapp eine Ecke ausserhalb: lieber über einem Möbel als aus dem Raum
  const placed=[];let n=0;const LG={};LAGE={M:C.M,s:C.pv.s,k:C.M.cur+'|'+C.scale,L:LG};
  // von Hand gesetzte zuerst, die anderen weichen ihnen aus
@@ -99,20 +100,20 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
  for(const x of L)if(x.r.stpl){const [dx,dy]=vonHand(x);LG[x.r.id]=[dx,dy];placed.push(ruecken(x,dx,dy));n++}
  const raus=[];
  for(const x of L){const {r,g,B,P}=x;if(r.stpl)continue;
-  const aus=b=>{const m=2;return [[b.x0+m,b.y0+m],[b.x1-m,b.y0+m],[b.x1-m,b.y1-m],[b.x0+m,b.y1-m]].filter(q=>!C.inPoly(q,P)).length};
+  const aus=b=>{const m=2*K1;return [[b.x0+m,b.y0+m],[b.x1-m,b.y0+m],[b.x1-m,b.y1-m],[b.x0+m,b.y1-m]].filter(q=>!C.inPoly(q,P)).length};
   const inP=b=>C.inPoly([(b.x0+b.x1)/2,(b.y0+b.y1)/2],P);
   // Kosten: Ecken ausserhalb des Raums, Dinge und andere Stempel darunter, dann Linien. 0 = frei
-  const fest=b=>aus(b)*40+(hin.reduce((s,h)=>s+drauf(b,h,2),0)+placed.filter(h=>ov(b,h,3)).length*2)*10;
-  const w=B.x1-B.x0,h=B.y1-B.y0,st=Math.max(4,Math.min(w,h)/4),maxR=Math.max(...P.map(q=>Math.hypot(q[0]-(B.x0+w/2),q[1]-(B.y0+h/2))));
+  const fest=b=>aus(b)*40+(hin.reduce((s,h)=>s+drauf(b,h,2*K1),0)+placed.filter(h=>ov(b,h,3*K1)).length*2)*10;
+  const w=B.x1-B.x0,h=B.y1-B.y0,st=Math.max(4*K1,Math.min(w,h)/4),maxR=Math.max(...P.map(q=>Math.hypot(q[0]-(B.x0+w/2),q[1]-(B.y0+h/2))));
   let best={k:fest(B)+linien(B),c:B,dx:0,dy:0};best.w=best.k;
   for(let rr=st;rr<=maxR&&best.k>0;rr+=st){const nn=Math.max(8,Math.round(2*Math.PI*rr/st));
    for(let k=0;k<nn;k++){const a=k/nn*2*Math.PI,dx=Math.cos(a)*rr,dy=Math.sin(a)*rr,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!inP(c))continue;
     const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
   // knapp daneben: rund um die beste Lage in feinen Schritten und mit weniger Luft nachsuchen (schmales Feld zwischen Wand und Massen)
-  if(best.k>0){const eng=1;best.k=fest(best.c)+linien(best.c,eng);best.w=best.k+(Math.abs(best.dy)*1.15+Math.abs(best.dx))/(maxR*2.2+1)*.9;const b0=best,f=Math.max(1.5,st/6);for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const dx=b0.dx+i*f,dy=b0.dy+j*f,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!i&&!j||!inP(c))continue;
+  if(best.k>0){const eng=K1;best.k=fest(best.c)+linien(best.c,eng);best.w=best.k+(Math.abs(best.dy)*1.15+Math.abs(best.dx))/(maxR*2.2+1)*.9;const b0=best,f=Math.max(1.5*K1,st/6);for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const dx=b0.dx+i*f,dy=b0.dy+j*f,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!i&&!j||!inP(c))continue;
    const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c,eng);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
   // zu gross für den Raum: nach dem Platzieren der übrigen neben das Haus. Ist die Schrift am Bildschirm grösser als auf dem Papier (weit weg), bleibt sie im Raum
-  if(aus(best.c)&&C.T(2.2)>=5.5&&!(C.NW&&C.NW.imNachweis&&C.NW.imNachweis())/* Nachweispläne: Stempel bleibt im Raum (Plankontrolle 911: «Zimmer 3» auf der Terrasse) */){raus.push(x);x.innen=best;continue}
+  if(aus(best.c)&&!C.ruhelage.grob()&&!(C.NW&&C.NW.imNachweis&&C.NW.imNachweis())/* Nachweispläne: Stempel bleibt im Raum (Plankontrolle 911: «Zimmer 3» auf der Terrasse) */){raus.push(x);x.innen=best;continue}
   if(best.dx||best.dy){ruecken(x,best.dx,best.dy);n++}LG[r.id]=[best.dx,best.dy];
   // kein freier Platz: weisser Hof hält die Schrift lesbar
   if(best.k>0)for(const t of g.tagName==='text'?[g]:g.querySelectorAll('text')){if(t.hasAttribute('paint-order'))continue;const b0=bx(t);if(!linien({x0:b0.x0+LUFT,x1:b0.x1-LUFT,y0:b0.y0+LUFT,y1:b0.y1-LUFT})&&!hin.some(h=>drauf(b0,h,0)))continue;
@@ -120,13 +121,20 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
   placed.push(best.c)}
  const raeume=L.map(x=>x.P);
  for(const x of raus){const {r,B}=x,A=C.W2S(C.labelPt(r.poly)),c=C.fahne.aussen(A,B.x1-B.x0,B.y1-B.y0,{raeume,eigen:x.P,linien,belegt:[...placed,...hin],R});const d=c?[c.x0-B.x0,c.y0-B.y0]:[x.innen.dx,x.innen.dy];LG[r.id]=d;placed.push(ruecken(x,...d));n++}
+ // Mitte des Stempels ab Raummitte in Metern
+ const RU={};for(const {r,B} of L)if(!r.stpl&&LG[r.id]){const m=C.W2S(C.labelPt(r.poly)),d=LG[r.id];RU[r.id]=[C.fahne.welt((B.x0+B.x1)/2+d[0]-m[0],(B.y0+B.y1)/2+d[1]-m[1]),JSON.stringify(r.poly)]}
+ C.ruhelage.merken('stempel',RU);
  return n}
+// gemerkte Lage (mod/ruhelage.js); null = noch keine oder ein Raum hat sich geändert
+function stempelRuhe(rooms,bx){const RU=C.ruhelage.lesen('stempel');if(!RU)return null;const L=stempelListe(rooms,bx);if(L.some(({r})=>!r.stpl&&(!RU[r.id]||RU[r.id][1]!==JSON.stringify(r.poly))))return null;
+ const LG={};LAGE={M:C.M,s:C.pv.s,k:C.M.cur+'|'+C.scale,L:LG};for(const x of L){const {r,B}=x,m=C.W2S(C.labelPt(r.poly)),d=C.fahne.px(r.stpl||RU[r.id][0]),v=[m[0]+d[0]-(B.x0+B.x1)/2,m[1]+d[1]-(B.y0+B.y1)/2];if(!r.stpl&&Math.hypot(...v)<.05)v[0]=v[1]=0;LG[r.id]=v;ruecken(x,...v)}
+ return L.length}
 // Stempel (Name, Tabelle, BF/FF) und ihre Räume in Bildpunkten
 function stempelListe(rooms,bx){const svg=C.svg,L=[];for(const r of rooms){const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]')||g===svg)g=nm;
   if(g.closest('[data-id]'))continue;const B=bx(g);if(B.x1-B.x0>=1)L.push({r,g,B,P:r.poly.map(q=>C.W2S(q))})}return L}
 // Stempel rücken; liegt seine Mitte nicht mehr im Raum, kommt die Verbindungslinie dazu (mod/fahne.js)
 let LAGE=null;
-function ruecken({r,g,B,P},dx,dy){const c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(dx||dy){const t=g.getAttribute('transform')||'';g.setAttribute('transform',`translate(${dx.toFixed(1)},${dy.toFixed(1)})${t?' '+t:''}`);g.setAttribute('data-ug6frei',`${dx.toFixed(0)},${dy.toFixed(0)}`)}
+function ruecken({r,g,B,P},dx,dy){const c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(dx||dy){const t=g.getAttribute('transform')||'';g.setAttribute('transform',`translate(${dx.toFixed(2)},${dy.toFixed(2)})${t?' '+t:''}`);g.setAttribute('data-ug6frei',`${dx.toFixed(0)},${dy.toFixed(0)}`)}
  const A=C.W2S(C.labelPt(r.poly)),drin=C.inPoly([(c.x0+c.x1)/2,(c.y0+c.y1)/2],P);if(!drin&&!(A[0]>c.x0&&A[0]<c.x1&&A[1]>c.y0&&A[1]<c.y1)){const l=C.fahne.linie(A,{x0:c.x0-2,y0:c.y0-1,x1:c.x1+2,y1:c.y1+1},true);l.setAttribute('data-fahner',r.id);g.before(l)}
  return c}
 function stempelHalten(rooms,bx){if(!LAGE||LAGE.M!==C.M||LAGE.k!==C.M.cur+'|'+C.scale)return 0;for(const x of stempelListe(rooms,bx)){const d=LAGE.L[x.r.id];if(d&&LAGE.s===C.pv.s)ruecken(x,d[0],d[1])}return 0}
