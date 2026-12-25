@@ -18,7 +18,7 @@ await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC'),X=r.
  const w=C.M.walls.find(w=>{const I=C.infC.get(w.id);return w.lv===r.lv&&Math.abs(I.u[0])<.01&&Math.abs(I.a[0]-x1)<.2});C.bad3.vorwandAn(w,null,.15,I0(w));function I0(w){const I=C.infC.get(w.id);return I.n[0]<0?1:-1}});
 await knopf();await p.waitForFunction(()=>CAD.viewMode==='layout'&&CAD.shCur()&&CAD.shCur().nz);
 let s=await S();ok(s.length===1&&/^Nasszelle /.test(s[0].inh),'ein Blatt: '+s[0].inh+', '+s[0].fmt);
-ok(s[0].v.map(v=>v[0].split('.')[1]).join('')==='GABCD'&&s[0].v.every(v=>v[1]===20),'Grundriss und Ansichten A–D 1:20');
+const nzV=s[0].v.filter(v=>!v[0].startsWith('b3:'));ok(nzV.map(v=>v[0].split('.')[1]).join('')==='GABCD'&&nzV.every(v=>v[1]===20),'Grundriss und Ansichten A–D 1:20');ok(s[0].v.length===6,'dazu genau ein 3D-Ausschnitt');
 let q=await p.evaluate(()=>{const S=CAD.shCur(),[W,H]=CAD.shDim(S),R=S.vps.map(v=>{const r=CAD.renderVP(v);return[v.x-r.w/2,v.y-r.h/2,v.x+r.w/2,v.y+r.h/2+14]});
  const t=document.querySelector('#plan [data-nztab]').getBBox();R.push([t.x,t.y,t.x+t.width,t.y+t.height],[W-190,H-70,W-10,H-10]);const x=[];R.forEach((a,i)=>R.forEach((b,j)=>{if(i<j&&a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])x.push([i,j])}));return{x,raus:R.some(a=>a[0]<10||a[1]<8||a[2]>W-8||a[3]>H-8)}});
 ok(!q.x.length&&!q.raus,'nichts überdeckt sich, alles im Rahmen '+JSON.stringify(q));
