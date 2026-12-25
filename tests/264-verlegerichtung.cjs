@@ -16,10 +16,13 @@ const uv=await ev(()=>{const C=CAD,st=C.M.stairs[0],G=C.STX.shape(st),z0=C.lvOf(
 ok(uv.tr>=uv.w&&!uv.trF&&uv.se>10&&!uv.seF&&uv.bo>3&&!uv.boF,'3D: Holz je Tritt parallel zur Trittkante, Setzstufen waagrecht, Böden in Laufrichtung '+JSON.stringify(uv));
 // Symbol mit Text im Plan, auch beim Drucken, nicht 1:100
 const sy=()=>ev(()=>{const C=CAD,n=C.M.rooms.filter(r=>r.lv===C.M.cur&&C.verlege.zeigt(r)).length;return{n,g:[...document.querySelectorAll('#plan [data-awl]')].map(g=>[g.dataset.awl,+g.dataset.vrw,g.textContent])}});
-let s=await sy();ok(s.n>0&&s.g.length===s.n&&s.g.some(g=>/Laufrichtung Parkett/.test(g[2])),'Symbol in jedem Parkettraum '+JSON.stringify(s));await p.screenshot({path:'/tmp/t264-plan.png'});
+// herausgezoomt ist der Pfeil weg wie die Angaben im Raumstempel; für den Rest hineinzoomen
+const weit=await sy();ok(weit.n>0&&!weit.g.length,'herausgezoomt kein Pfeil');await ev(()=>{const C=CAD,r=C.M.rooms.find(r=>r.lv===C.M.cur&&C.verlege.zeigt(r)),c=C.labelPt(r.poly);C.pv.cx=c[0];C.pv.cy=c[1];C.pv.s=130;C.renderPlan()});
+const punkte=()=>ev(()=>[...document.querySelectorAll('#plan [data-vr="dreh"]')].filter(c=>c.getAttribute('stroke')).length);
+let s=await sy();ok(await punkte()===0,'im Ruhezustand keine blauen Punkte');ok(s.n>0&&s.g.length===s.n&&s.g.some(g=>/Laufrichtung Parkett/.test(g[2])),'Symbol in jedem Parkettraum '+JSON.stringify(s));await p.screenshot({path:'/tmp/t264-plan.png'});
 // am Symbol anfassen: Raum gewählt, Griff ziehen dreht nur diesen Raum
 const id=s.g.find(g=>/Laufrichtung/.test(g[2]))[0],mitte=async q=>{const b=await p.locator(`#plan [data-awl="${id}"] ${q}`).first().boundingBox();return[b.x+b.width/2,b.y+b.height/2]};
-let o264='',n264=0,m=await mitte('[data-vr="lage"]');await p.mouse.click(m[0],m[1]);ok(await ev(id=>CAD.sel===id,id),'Klick auf das Symbol wählt den Raum');await p.waitForTimeout(400);
+let o264='',n264=0,m=await mitte('[data-vr="lage"]');await p.mouse.click(m[0],m[1]);ok(await ev(id=>CAD.sel===id,id),'Klick auf das Symbol wählt den Raum');ok(await punkte()===2,'angeklickt: Drehpunkte nur an diesem Pfeil');await p.waitForTimeout(400);
 const R=()=>ev(id=>{const r=CAD.M.rooms.find(r=>r.id===id);return{vdr:r.vdr||0,vlp:r.vlp||null,t:CAD.verlege.text(r),bel:CAD.M.belRi||null}},id);
 {const c=await mitte('path'),g=await mitte('[data-vr="dreh"]'),d=[g[0]-c[0],g[1]-c[1]];await p.mouse.move(g[0],g[1]);await p.mouse.down();for(let k=1;k<=9;k++){const a=k*10.1*Math.PI/180;await p.mouse.move(c[0]+d[0]*Math.cos(a)-d[1]*Math.sin(a),c[1]+d[0]*Math.sin(a)+d[1]*Math.cos(a))}n264=await ev(id=>document.querySelectorAll(`#plan [data-awl="${id}"]`).length,id);o264=await ev(id=>document.querySelector(`#plan [data-awl="${id}"] text`).textContent,id);await p.mouse.up()}
 ok(n264===1,'beim Drehen steht nur ein Pfeil da');ok(o264==='quer zu den Tritten','beim Drehen steht, wo es einrastet: '+o264);
@@ -38,10 +41,11 @@ const pk=await ev(id=>{const C=CAD,f=t=>{C.sel=null;[...document.querySelectorAl
 ok(pk.a==='50,#fff,0,true'&&pk.b==='20,#f3e3c8,1,true','1:50 nur Pfeil, 1:20 mit Parkett '+JSON.stringify(pk));
 // Griffe des Pfeils nur, wenn nichts anderes gewählt ist (sonst lagen sie über den Griffen des gewählten Bauteils)
 {const n=await ev(()=>{const z=()=>document.querySelectorAll('#svg [data-vr="dreh"]').length;CAD.setTool('sel');CAD.select(null);const a=z();CAD.select(CAD.M.walls.find(w=>w.lv===CAD.M.cur).id);const b=z();CAD.select(null);return[a,b]});ok(n[0]>0&&n[1]===0,'Griffe weichen dem gewählten Bauteil '+n)}
+await ev(()=>{const C=CAD;C.select(C.M.rooms.find(r=>r.lv===C.M.cur&&C.verlege.zeigt(r)).id)});ok(await punkte()===0,'Raum gewählt, Pfeil nicht: keine Punkte');await ev(()=>CAD.select(null));
 // Ausgabe ohne blaue Griffe, mit Text
 {await p.click('text=Import/Export');const [dl]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#rb [data-rbk="ex:svg"]')]);let t=require('fs').readFileSync(await dl.path()).toString('utf8');const bl=await ev(()=>{const s=CAD.renderVP({id:'_t',v:'l:'+CAD.M.cur,sc:50}).inner;CAD.renderPlan();return s});ok(/Laufrichtung/.test(t)&&!/data-vr="dreh"/.test(t),'Export ohne Griffe');ok(/Laufrichtung/.test(bl)&&!/data-vr="dreh"/.test(bl),'Planblatt ohne Griffe')}
 // ohne Treppe: Vorschlag lange Raumseite
 W=await ev(()=>{const C=CAD;C.M.store.stairs.length=0;for(const r of C.M.rooms)delete r.vdr;C.commit();return[C.verlege.treppe(),C.M.rooms.filter(C.verlege.zeigt).map(C.verlege.text)]});ok(W[0]===null&&W[1].every(t=>t==='parallel zu der langen Raumseite'),'ohne Treppe '+JSON.stringify(W));
 await p.keyboard.press('Control+z');ok(await ev(()=>CAD.verlege.treppe()!==null),'Rückgängig');
-await ev(()=>{const C=CAD;C.M.rooms.find(r=>C.verlege.zeigt(r)).fb='Platten';C.commit()});s=await sy();ok(s.g.length===s.n,'Platten: kein Symbol');
+await ev(()=>{const C=CAD;C.M.rooms.find(r=>C.verlege.zeigt(r)).fb='Platten';C.pv.s=130;C.commit();C.renderPlan()});s=await sy();ok(s.g.length===s.n,'Platten: kein Symbol');
 console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.log('errs',JSON.stringify([String(e)]));process.exit(1)});
