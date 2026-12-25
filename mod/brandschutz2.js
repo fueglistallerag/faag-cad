@@ -31,7 +31,7 @@ const qq=(x,reg)=>Array.isArray(x)?x:x[reg];
 const DEF={feu:'klein',beg:false,fbr:false,nbr:false,nbz:'',hoehe:'auto'};
 const FEU=[['keine','keine (Wärmepumpe)'],['klein','Öl/Gas ≤ 350 kW'],['holz','Holz ≤ 70 kW'],['gross','gross (Holz > 70 / Öl, Gas > 350 kW)']];
 const S=()=>{const M=C.M;M.pruef=M.pruef||{};return Object.assign({},DEF,M.pruef.bs2||{})};
-const P=()=>Object.assign({typ:'efh',reg:'2015',ter:''},C.M.pruef||{});
+const P=()=>Object.assign({typ:C.gebArt().typ,reg:'2015',ter:''},C.M.pruef||{});
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 
 /* ---------- Hilfen ---------- */
