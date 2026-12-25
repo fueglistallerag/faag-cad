@@ -3,12 +3,12 @@
 //  - Das Geländer steht aussen neben dem Lauf, Montageplatten seitlich an der Laufplatte. Der Handlauf bleibt das Rohr aus treppebau.js (STX.hand),
 //    die Pfosten tragen ihn mit einem Halter; ein zweiter Handlauf wird nicht gezeichnet.
 //  - Gerechnet wird jedes gerade Stück waagrecht mit gelbau.js teile() und dann in die Steigung geschoben: Stäbe und Pfosten bleiben senkrecht.
-//  - SIA 358: 90 cm über den Stufenvorderkanten, bis 75 cm keine Öffnung über 12 cm; der Untergurt liegt darum unter der Linie der Vorderkanten.
+//  - 1.00 m über den Stufenvorderkanten (Bürovorgabe Christian 25.12.2026, SIA 358 verlangt 90 cm), der Handlauf bleibt auf 90 cm; keine Öffnung über 12 cm; der Untergurt liegt darum unter der Linie der Vorderkanten.
 import {spec,teile,text,pruefen,hlMass,ART,PLATTE} from './gelbau.js';
 const C=window.CAD,H=C.HOOKS,STX=C.STX;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>mul(a,1/(len(a)||1));
 const f2=v=>C.fm(v),cm=v=>String(Math.round(v*1000)/10),esc=s=>C.esc(String(s??''));
-const HOCH=.9,UNTEN=-.07;// Schutzhöhe an der Treppe; Oberkante Untergurt unter der Linie der Stufenvorderkanten
+const HOCH=1,HAND=.9,UNTEN=-.07;// Schutzhöhe an der Treppe; Oberkante Untergurt unter der Linie der Stufenvorderkanten
 const treppe=el=>(C.M.stairs||[]).find(s=>s.id===el.st&&!s.ab)||null;
 C.gelVonTreppe=(st,k)=>(C.M.gelaender||[]).find(e=>e.st===st.id&&e.seite===k&&!e.ab)||null;
 // Treppe umgedreht oder gespiegelt: links wird rechts, das Geländer bleibt an seinem Rand
@@ -42,7 +42,7 @@ function rechnen(el,st){const lv=C.lvOf(st.lv);if(!lv)return[];const G=STX.shape
   if(F.stiel){const PL=o.filter(t=>t.r==='platte');for(const t of o)if(t.r==='pfosten'){const c=mi(t),q=PL.reduce((a,b)=>Math.abs(mi(b)-c)<(a?Math.abs(mi(a)-c):.12)?b:a,null),h=s.mh>0?s.mh:.11,x0=q?Math.min(...q.flach.map(v=>v[0])):c-.055,x1=q?Math.max(...q.flach.map(v=>v[0])):c+.055,ob=Math.min(tritt(x0),tritt(c),tritt(x1))-B.t,uk=Math.max(lv.z,lv.z+STX.ukS(st)(wo(x0)),lv.z+STX.ukS(st)(wo(x1))),z=Math.max(lv.z+.02,(ob+uk)/2-h/2);
     if(ob-uk<h)eng=1;if(q)gerad(q,z-Math.min(...q.flach.map(v=>v[1])));const zf=Math.max(lv.z,z-.02),y0=Math.min(...t.flach.map(v=>v[1]));t.p=t.flach.map((v,i)=>v[1]===y0?[v[0],zf]:t.p[i]);t.fuss=zf}}
   // Halter: vom Pfosten unter das Rohr, 5 cm frei zum Lauf (gleiche Lage wie STX.hand)
-  if(hd&&F.stiel)for(const c of F.posten)o.push({k:'poly',p:sch([[c-.006,HOCH-hd-.012],[c+.006,HOCH-hd-.012],[c+.006,HOCH-hd],[c-.006,HOCH-hd]]),d0:-(off+.05+hd/2),d1:-s.pb/2,m:'trag',r:'halter'});
+  if(hd&&F.stiel)for(const c of F.posten)o.push({k:'poly',p:sch([[c-.006,HAND-hd-.012],[c+.006,HAND-hd-.012],[c+.006,HAND-hd],[c-.006,HAND-hd]]),d0:-(off+.05+hd/2),d1:-s.pb/2,m:'trag',r:'halter'});
   const T={...F,o,dz:x=>m*x,zF:F.zF+z0,zT:F.zT+z0,m,z0};
   return{...g,el,flach:g,T,base:z0,zP:z0,zu:g.zu+z0,top:g.top+z0,zPost:g.zPost+z0,zFill:g.zFill+z0,s0:r.s0,s1:r.s1,st,treppe:true,teil:i,eng,E:null}}).filter(Boolean)}
 const erst=el=>{const L=C.gelStuecke(el);return L.length?L.reduce((a,b)=>b.L>a.L?b:a):null};
@@ -71,7 +71,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(!C.gelStuecke(el).length){C.M.gelaender.pop();if(neuH)st.hl[k]=false;C.say('An gewendelten Läufen geht das Geländer noch nicht, nur an geraden Läufen und Podesten.');return}
  C.commit();C.say(`Geländer ${wo} gesetzt${neuH?', mit Handlauf':''}. Anklicken, um es zu ändern.`)});
 H.props.push((el,id)=>{if(!el||!el.st||!/^GL\d/.test(id||''))return'';const g=erst(el),st=treppe(el);if(!g)return'';const L=C.gelStuecke(el).reduce((a,q)=>a+Math.hypot(q.L,q.T.m*q.L),0);
- return`<p class="ttl">Geländer ${esc(id)}</p><p class="sub">Treppe ${esc(st.id)} ${el.seite==='l'?'links':'rechts'} · ${f2(L)} m in der Steigung · Schutzhöhe 90 cm ab Stufenvorderkante (SIA 358)</p>`+(C.gelUI?C.gelUI.felder(el,null):'')+
+ return`<p class="ttl">Geländer ${esc(id)}</p><p class="sub">Treppe ${esc(st.id)} ${el.seite==='l'?'links':'rechts'} · ${f2(L)} m in der Steigung · Höhe ${f2(g.top-g.base)} m ab Stufenvorderkante</p>`+(C.gelUI?C.gelUI.felder(el,null):'')+
   `<p class="sub">Seitlich an der Laufplatte befestigt${st.hl&&st.hl[el.seite]?', der Handlauf der Treppe wird von den Pfosten getragen':''}. Dübel und Statik nach Angabe Metallbauer.</p><div class="btns"><button class="ib rot" data-act="del">Löschen</button></div>`});
 
 /* ================= Prüfung und Mengen ================= */
@@ -81,6 +81,9 @@ H.checks.push(()=>{const o=[],Q='SIA 358 (Geländer und Brüstungen), BFU-Fachdo
   for(const x of pruefen(g.flach).o)if(!/^hoehe/.test(x.a))o.push([el.begr?'i':x.s,`${n} (${text(el)}): ${x.t}${el.begr?' – bewusst abweichend: '+el.begr:''}.`,el.id,Q]);
   const d=dreieck(STX.shape(st),teile(g.flach));if(d>.1205)o.push(['f',`${n}: Öffnung ${cm(d)} cm zwischen Tritt und Untergurt, höchstens 12 cm (SIA 358).`,el.id,Q]);
   if(teile(g.flach).stiel&&C.gelStuecke(el).some(q=>q.eng))o.push(['w',`${n}: die Montageplatte ist höher als die Seitenfläche der Laufplatte, kleinere Platte wählen.`,el.id,Q]);
+  // Spalt zwischen Trittkante und Geländer höchstens 5 cm; Lücke am Antritt und Austritt bis zum nächsten Bauteil
+  const sf=g.T.s,sl=g.off-(sf.art==='glas'?sf.gd:sf.art==='stak'?sf.sb:.012)/2;if(sl>.0505)o.push(['f',`${n}: Spalt ${cm(sl)} cm zwischen Tritt und Geländer, höchstens 5 cm (SIA 358 Ziffer 3 22).`,el.id,Q]);
+  {const S=C.gelStuecke(el),a=S[0],b=S[S.length-1],i=C.M.levels.findIndex(l=>l.id===st.lv),up=C.M.levels[i+1];for(const [p,d,lv,wo] of [[a.a,mul(a.u,-1),st.lv,'Antritt'],[b.b,b.u,up&&up.id,'Austritt']]){const v=lv?C.gelSpalt(p,d,lv,el.id):0;if(v>.1205)o.push(['f',`${n}: Lücke ${cm(v)} cm am ${wo} bis zum nächsten Bauteil, keine Kugel Ø 12 cm darf durchpassen (SIA 358 Ziffer 3 22).`,el.id,Q])}}
   // Platz neben dem Lauf
   const br=g.off+g.T.s.pb/2;let w=null;for(const q of C.gelStuecke(el))for(const f of [.1,.3,.5,.7,.9]){const p=add(add(q.a,mul(q.u,q.L*f)),mul(q.n,g.T.s.pb/2));for(const v of C.M.walls){if(v.lv!==st.lv||v.ab||v.arc)continue;const I=C.infC.get(v.id);if(!I||!I.d)continue;const t=dot(sub(p,I.a),I.n),s=dot(sub(p,I.a),I.u);if(s>0&&s<I.L&&t>Math.min(...I.d)+.001&&t<Math.max(...I.d)-.001)w=v.id}}
   const lb=!w&&lochEng(el,st);if(lb)o.push(['w',`${n}: das Geländer steckt in der Decke, das Treppenloch muss auf dieser Seite ${cm(lb-((st.lochB||{})[el.seite]||0))} cm breiter sein.`,el.id,Q]);

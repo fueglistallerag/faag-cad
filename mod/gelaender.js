@@ -113,6 +113,14 @@ function geo0(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a
  const zFill=kind==='voll'?(E&&mont!=='seit'?zP+.04:base+.08):zP+.04;
  return{el,E,t:E&&E.t,a,b,u,n,L:Ln,base,zP,zu,hP,wP,ueb,need,soll,ziffer,top,rest,kind,mont,zPost,zFill,off,art:el.art||'stak',massiv,bru}}
 C.gelGeo=geo;
+// Freies Ende eines Geländers: Abstand in seiner Richtung bis zum nächsten festen Bauteil (Wand, Brüstung, anderes Geländer). SIA 358 Ziffer 3 22: auch
+// zwischen Geländer und angrenzendem Bauteil keine Kugel Ø 12 cm. Weiter weg als 50 cm steht nichts, was dazugehört: dafür gibt es die Meldung der offenen Kante.
+C.gelSpalt=(p,d,lv,ohne)=>{let m=.5;const nah=(a,b)=>{const u=sub(b,a),L=dot(u,u);if(L<1e-9)return;const t=Math.max(0,Math.min(1,dot(sub(p,a),u)/L)),q=sub(add(a,mul(u,t)),p),l=len(q);if(l<=.1205){m=0;return}/* irgendwo dicht genug: dort passt die Kugel nicht durch */if(dot(q,d)>.5*l&&l<m)m=l};
+ for(const w of C.M.walls){if(w.lv!==lv||w.ab||w.arc||+w.h>0&&+w.h<.75)continue;const I=C.infC.get(w.id);if(!I||!I.d)continue;const s=dot(sub(p,I.a),I.u);if(s<-1.2||s>I.L+1.2||Math.abs(dot(sub(p,I.a),I.n))>1.4)continue;
+  /* echte Wandflächen, an der Hausecke bis zur Aussenkante */try{C.wallPieces(w,(k,P)=>{if(C.inPoly(p,P))m=0;P.forEach((q,i)=>nah(q,P[(i+1)%P.length]))})}catch(e){}if(!m)return 0}
+ for(const q of C.M.gelaender||[]){if(q.id===ohne||q.lv!==lv||q.ab)continue;for(const g of q.st?C.gelStuecke(q):[geo(q)])if(g&&g.kind!=='keins')nah(g.a,g.b)}
+ for(const t of terrsOf(lv))if(t.s.rand==='bruestung'&&t.zp-t.ok>=.75)for(const P of tp(t).par)P.forEach((q,i)=>nah(q,P[(i+1)%P.length]));
+ return m>=.5?0:m};
 // neues Geländer: an die Kante legen, je Kante nur eines (Überlappendes wird gekürzt bzw. ersetzt)
 function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1])],b:[r4(b[0]),r4(b[1])],art:opt.art||LAST.art,mont:opt.mont||LAST.mont};if(opt.n)el.n=opt.n;const sp=opt.sp||(el.art===LAST.art?LAST.sp:null);if(sp&&Object.keys(sp).length)el.sp=kopie(sp);
  const u=nrm(sub(b,a)),L=len(sub(b,a));
