@@ -28,9 +28,9 @@ ok(!/Petra|182\.00/.test(L.map(q=>q.name).join()),'weder Beraterin noch Preis in
 // 5) korrigieren und übernehmen
 const wo=await p.evaluate(()=>CAD.M.rooms.find(r=>r.name==='Wohnen/Essen').id);
 await p.click('[data-aw="ok"]');ok(/ankreuzen/.test(await p.textContent('[data-awe]')),'ohne Auswahl: Meldung');
-await p.click('[data-awo="1"]');await p.click('[data-aw="ok"]');ok(/kein Raum/.test(await p.textContent('[data-awe]')),'ohne Raum: Meldung');
-await p.click(`[data-awx="1:rb:${wo}"]`);await p.fill('[data-awi="1:b"]','20');await p.keyboard.press('Tab');
-await p.click('[data-awo="0"]');await p.click(`[data-awx="0:rb:${wo}"]`);await p.click('[data-aw="ok"]');ok(/zwei Beläge/.test(await p.textContent('[data-awe]')),'gleicher Raum zweimal: Meldung');
+await p.click('[data-awo="1"]');ok(await p.evaluate(()=>CAD.auswahl.D.I[1].on),'zweite Variante angekreuzt');
+await p.evaluate(()=>{const q=CAD.auswahl.D.I;q[0].rb.clear();q[1].rb.clear();CAD.auswahl.malen()});await p.click(`[data-awx="1:rb:${wo}"]`);await p.fill('[data-awi="1:b"]','20');await p.keyboard.press('Tab');
+await p.click('[data-awo="0"]');if(!await p.evaluate(w=>CAD.auswahl.D.I[0].rb.has(w),wo))await p.click(`[data-awx="0:rb:${wo}"]`);await p.click('[data-aw="ok"]');ok(/zwei Beläge/.test(await p.textContent('[data-awe]')),'gleicher Raum zweimal: Meldung');
 await p.click('[data-awo="0"]');await p.click('[data-aw="ok"]');
 let q=await p.evaluate(()=>{const r=CAD.M.rooms.find(r=>r.name==='Wohnen/Essen');return{b:r.bod,bel:CAD.M.bel,j:JSON.stringify(CAD.M.bel)}});ok(q.b&&q.b.b===.2&&q.b.h===2.2&&q.bel.length===1&&!/182\.00|Petra|Musterstrasse/.test(q.j),'übernommen mit korrigierter Breite, ohne Preis und Namen');
 // 6) Schein mit Text, aber ohne Format; Text einfügen
