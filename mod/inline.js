@@ -63,7 +63,7 @@ function edOpen(o){mount();edClose();const pl=$('#plan').getBoundingClientRect()
  inp.value=o.value;if(o.hint){hintEl.textContent=o.hint;Object.assign(hintEl.style,{display:'block',left:Math.round(o.x-pl.left)+'px',top:Math.round(o.y-pl.top+h+2)+'px'})}else hintEl.style.display='none';
  inp.focus();inp.select();setTimeout(()=>{if(ED&&document.activeElement!==inp){inp.focus();inp.select()}},0)}
 function edClose(){const e=ED;ED=null;inp.style.display='none';hintEl.style.display='none';if(document.activeElement===inp)inp.blur();return e}
-function edDone(){const e=ED;if(!e)return;const v=inp.value;edClose();e.onDone&&e.onDone(v,v!==e.v0)}
+function edDone(){const e=ED;if(!e)return;const v=inp.value;edClose();e.onDone&&e.onDone(v,v!==e.v0,false,!e.pristine)}
 function edCancel(){const e=ED;if(!e)return;edClose();e.onCancel&&e.onCancel()}
 const SIZEKEY=/^[0-9.,x×*\/øØ⌀dmc ]$/i;
 inp.addEventListener('keydown',ev=>{if(!ED)return;
@@ -114,7 +114,7 @@ function txOpen(el){const key=el.dataset.tx,[k,id,f]=split(key);const v=txGet(ke
  const x=rot||anc==='middle'?cx-w/2:anc==='end'?r.right-w+fs:r.left-4;
  const grp=[...C.svg.querySelectorAll('[data-tx]')].map(e=>e.dataset.tx).filter((q,i,a)=>q.startsWith(k+':'+id+':')&&a.indexOf(q)===i&&txGet(q)!=null);
  edOpen({x,y:cy-hh/2,w,fs,weight:cs.fontWeight,value:String(v),key,hint:k==='bt'?'z.B. 30×30, 25/40, 0.6×0.4, Ø 30 · Enter':grp.length>1?'Enter übernimmt · Tab nächstes Feld · Esc':'Enter übernimmt · Esc',
-  onDone:(val,ch)=>{if(ch)txSet(key,val)},
+  onDone:(val,ch,tab,getippt)=>{if(ch)txSet(key,val);else if(getippt&&C.belag&&/^r:.*:[bw]$/.test(key))C.belag.nochmals(split(key)[1],split(key)[2])},/* gleicher Belag nochmals getippt: Produkt aus dem Auswahlschein übernehmen (mod/belag.js) */
   onTab:back=>{const i=grp.indexOf(key),nx=grp[(i+(back?grp.length-1:1))%grp.length];if(!nx||nx===key)return;requestAnimationFrame(()=>{const e2=C.svg.querySelector(`[data-tx="${CSS.escape(nx)}"]`);if(e2)txOpen(e2)})}});
  return true}
 C.inlineEdit=key=>{const e=C.svg.querySelector(`[data-tx="${CSS.escape(key)}"]`);return e?txOpen(e):false};
