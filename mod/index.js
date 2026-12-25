@@ -171,6 +171,7 @@ import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/a
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
 import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Zaun, Container, Spielplatz, Wärmepumpe, Pool, Pergola, Carport) und Lift (Christian 23.12.2026)
+import './flachdach.js';// mod:flachdach ein Flachdach für Schnitt, Ansicht, 3D und Dachaufsicht, Dachrand und Vordach nach Bürodetail (Christian 25.12.2026)
 import './lift.js';import './liftschacht.js';// mod:lift Lift mit den Massen der Hersteller (KONE, Schindler, Otis, TK Elevator, AS Aufzüge), Grube und Schachtkopf im Schnitt (Christian 23.12.2026)
 import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)
 import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (Christian 24.12.2026)

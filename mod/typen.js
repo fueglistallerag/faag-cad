@@ -212,9 +212,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='layout')return'';let 
   o+='</g>';const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),p=C.W2S([Math.min(...xs)+.25,Math.max(...ys)-.3]),fs=Math.max(7,T(1.8));
   o+=`<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="#333">${esc(u.kurz)} UK ${C.fm(ukUnter(r))}</text></g>`}
  return o});
-// Schnitt: Schichten unter der Decke (z.B. Schichtex), Untersicht, Flachdach in Schichten
-function clipZ(poly,a,b){const half=(pts,f)=>{const o=[];for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length],fp=f(p),fq=f(q);if(fp>=0)o.push(p);if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}return o};
- let r=half(poly,p=>p[1]-a);if(r.length)r=half(r,p=>b-p[1]);return r.length>=3?r:null}
+// Schnitt: Schichten unter der Decke (z.B. Schichtex), Untersicht
 H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M)return;
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1];
  const ivCut=p=>{const us=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null};
@@ -222,13 +220,7 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M)return;
   for(const r of M.rooms){if(r.lv!==lv.id)continue;const iv=ivCut(r.poly);if(!iv)continue;let z=zUK;
    for(const l of un){D.cuts.push({u0:iv[0],u1:iv[1],z0:z-l[1],z1:z,mat:l[0],ty:'unten'});z-=l[1]}
    const u=r.us&&get(r.us);if(u){const zb=lv.z+ukUnter(r),t=sumT(u);D.cuts.push({u0:iv[0],u1:iv[1],z0:zb,z1:zb+t,mat:u.ly[0][0],ty:'unter'})}}}
- const R=M.roof,rd=R&&R.dt&&get(R.dt),RG=D.RG;
- if(rd&&rd.gr==='flach'&&RG&&RG.typ==='flach'){const ob=parts(rd).oben;let done=false;
-  for(let i=D.cuts.length-1;i>=0;i--){const c=D.cuts[i];if(!c.poly||c.mat!=='daemm'||Math.abs(c.z1-RG.zF)>.02||Math.abs(c.z0-RG.zE)>.02)continue;D.cuts.splice(i,1);done=true;
-   let z=RG.zF;ob.forEach((l,j)=>{const z0=j===ob.length-1?RG.zE:z-l[1],q=clipZ(c.poly,z0,z);if(q)D.cuts.push({poly:q,mat:l[0],ty:'dach',u0:c.u0,u1:c.u1,z0,z1:z});z=z0})}
-  // der Kern schneidet das Flachdach nicht: Schichten über dem Grundriss des Dachkörpers
-  const S0=!done&&(RG.solids||[]).find(S=>S.dach&&!S.lay),iv=S0&&ivCut(S0.bot.map(p=>[p[0],p[1]]));
-  if(iv){let z=RG.zF;ob.forEach((l,j)=>{const z0=j===ob.length-1?RG.zE:z-l[1];D.cuts.push({u0:iv[0],u1:iv[1],z0,z1:z,mat:l[0],ty:'dach'});z=z0})}}});
+ /* Flachdach im Schnitt: mod/flachdach.js */});
 
 /* ---------- Prüfung ---------- */
 H.checks.push(()=>{const out=[],M=C.M;
@@ -347,7 +339,7 @@ function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const 
  const lo=M.levels[li-1],d=lo.dt&&get(lo.dt);if(d){const p=parts(d);return[['Betondecke',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Betondecke',DK(lo)]]}
 // wie weit Schichten unter der Decke und Untersichten in das Geschoss reichen (für Beschriftungen)
 function tiefe(lv){let t=unterDeck(lv);for(const r of C.M.rooms)if(r.lv===lv.id&&r.us&&get(r.us))t=Math.max(t,ukRoh(lv)+unterDeck(lv)-ukUnter(r)-0);return t}
-C.typen={floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN,BKEY,GR,GRS};
+C.typen={parts,floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN,BKEY,GR,GRS};
 
 /* ---------- Leiste, Befehle ---------- */
 C.RB&&C.RB.extra.push(()=>({tab:'Ändern',group:'Typen',icon:'<rect x="3" y="4" width="18" height="16"/><path d="M3 8h18M3 12h18M3 16h18M9 4v16" opacity=".6"/>',label:'Bauteiltypen',title:'Bauteiltypen: Wand-, Decken-, Dach- und Untersichtstypen bearbeiten',run(){openEd(C.sel&&C.kindOf(C.sel)==='wall'?(C.findAny(C.sel)||{}).type:null)},on:()=>!!DLG}));

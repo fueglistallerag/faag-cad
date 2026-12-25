@@ -426,7 +426,7 @@ const ROOMCOL={HNF:'#fbf7ee',NNF:'#eef6f8',VF:'#f4f4f4',FF:'#f3eef6'};
 let M, sel=null, hl=new Set(), undoS=[], redoS=[];
 const lvOf=id=>M.levels.find(l=>l.id===id)||(HOOKS.lvX?HOOKS.lvX(id):undefined)/* mod:dachaufsicht Ebene über dem obersten Geschoss */;
 const nid=p=>{let m=0;for(const arr of (M.store?KINDS.map(k=>M.store[k]).concat([M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs]):[M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs||[]]))for(const x of arr)if(x.id.startsWith(p)&&/^\d+$/.test(x.id.slice(p.length)))m=Math.max(m,+x.id.slice(p.length));return p+(m+1)};
-function blank(){return{roof:{typ:'flach',neig:35,first:'x',vor:.5,knie:0,dicke:.41,df:[]}/* Christian 22.12.2026: neues Projekt nie von selbst ein Schrägdach */,ulKey:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)/* mod:unterlage Unterlagen gehören zum Projekt */,seq:0,levels:[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}],walls:[],rooms:[],open:[],dims:[],texts:[],stairs:[],cur:'EG'}}
+function blank(){return{roof:{typ:'flach',neig:35,first:'x',vor:.5,knie:0,dicke:.435,dt:'DAK',rand:{h:.04}/* mod:flachdach Bürotyp als Vorgabe */,df:[]}/* Christian 22.12.2026: neues Projekt nie von selbst ein Schrägdach */,ulKey:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)/* mod:unterlage Unterlagen gehören zum Projekt */,seq:0,levels:[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}],walls:[],rooms:[],open:[],dims:[],texts:[],stairs:[],cur:'EG'}}
 function sample(){
  const m=blank();m.levels.push({id:'OG',name:'Obergeschoss',z:2.8,h:2.8});M=m;
  const W=(lv,a,b,type)=>{const w={id:nid('W'),lv,a,b,type};M.walls.push(w);return w};
@@ -1442,7 +1442,7 @@ function elevData(){joints();const E=ELX||elevSetup();if(!ELX&&E.teile&&HOOKS.el
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){if(S.dach&&!S.lay)return;const pts=[];for(const [i,j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]){const a=ds[i],b=ds[j];if((a<=0&&b>0)||(a>0&&b<=0)){const t=a/(a-b);pts.push(uz(P[i].map((v,m)=>v+(P[j][m]-v)*t)))}}
    const h=hull2(pts);if(h.length>=3&&Math.abs(polyArea(h))>1e-4){const us=h.map(q=>q[0]),zs=h.map(q=>q[1]);cuts.push({poly:h,mat:S.mat,rg:1/* mod:schnitt2 Dach im Schnitt anwählbar */,u0:Math.min(...us),u1:Math.max(...us),z0:Math.min(...zs),z1:Math.max(...zs)})}return}
   if(E.cut&&Math.max(...ds)<=0)return;if(S.lay||S.schwelle)return;
-  for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const pts=f.map(i=>uz(P[i]));if(Math.abs(polyArea(pts))<1e-3)continue;const us=pts.map(q=>q[0]);items.push({t:'p',d:Math.min(...f.map(i=>ds[i]))-(S.dach?0.01:S.rinne||S.rohr?.05:S.dfen?.03:0),pts,u0:Math.min(...us),u1:Math.max(...us),dach:S.dach,ns:S.ns/* mod:treppedach */,fill:S.dfen?'#d6e8f5':S.rohr||S.rinne?'#f2f2f2':'#fff'})}};
+  for(const f of [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const pts=f.map(i=>uz(P[i]));if(Math.abs(polyArea(pts))<1e-3)continue;const us=pts.map(q=>q[0]);items.push({t:'p',d:Math.min(...f.map(i=>ds[i]))-(S.dach?0.01:S.rinne||S.rohr?.05:S.dfen?.03:0),pts,u0:Math.min(...us),u1:Math.max(...us),dach:S.dach||S.vd||S.rand/* mod:flachdach */,ns:S.ns/* mod:treppedach */,fill:S.dfen?'#d6e8f5':S.rohr||S.rinne?'#f2f2f2':'#fff'})}};
  if(RG){RG.solids.forEach(solidE);zT=Math.max(zT,RG.zTop)}
  for(const K of M.kamine||[]){const r=kaminReq(K,RG),ok=kOK(K),q=kRect(K),ds=q.map(Dp),us=q.map(U);zT=Math.max(zT,ok);
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:M.levels[0].z-slabT,z1:ok,mat:'andere'})}
