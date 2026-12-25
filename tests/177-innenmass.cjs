@@ -30,7 +30,9 @@ try{
  /* 2. anklicken, ziehen, löschen, zurückholen */
  await mst(50);L=await txt();let K=L.find(k=>k.t.join('|')==='335|4.37|125|3.17|335');ok(K,'Kette der Ostwand da');
  const pt=(K,f)=>[K.a[0]+(K.b[0]-K.a[0])*f,K.a[1]+(K.b[1]-K.a[1])*f];
- let q=await S(pt(K,.12));await p.mouse.click(...q);await p.waitForTimeout(150);
+ // die gezeichnete Kette kann einer Beschriftung ausweichen: quer dazu gilt die Lage auf dem Bildschirm
+ const auf=async K=>{const q=await S(pt(K,.12)),x=await ev(()=>{const g=[...document.querySelectorAll('#svg [data-innen]')].find(g=>/4\.37/.test(g.textContent)&&/3\.17/.test(g.textContent)),l=g&&[...g.querySelectorAll('line')].map(l=>l.getBoundingClientRect()).sort((a,b)=>b.height-a.height)[0];return l&&l.left+l.width/2});return[x??q[0],q[1]]};
+ let q=await auf(K);await p.mouse.click(...q);await p.waitForTimeout(150);
  ok(await ev(()=>!!CAD.innenmass.wahl&&!CAD.M.dims.length),'Klick wählt das Innenmass');
  await p.mouse.move(...q);await p.mouse.down();await p.mouse.move(q[0]-30,q[1],{steps:4});await p.mouse.move(q[0]-60,q[1],{steps:4});await p.mouse.up();await p.waitForTimeout(200);
  let d=await ev(()=>CAD.M.dims.map(d=>({id:d.id,ia:d.ia,pts:d.pts,base:d.base})));ok(d.length===1&&d[0].ia.length===1,'Ziehen macht eine bleibende Kette daraus');
@@ -46,7 +48,7 @@ try{
  ok(!(await txt()).some(k=>k.keys.some(x=>x==='m:W2')),'sie kommt auch nicht automatisch wieder');
  await p.keyboard.press('Control+z');await p.waitForTimeout(150);ok(await ev(()=>CAD.M.dims.length===1&&!(CAD.M.innenAus||[]).length),'Ctrl+Z holt sie zurück');await p.keyboard.press('Control+z');await p.waitForTimeout(150);
  ok((await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')&&await ev(()=>!CAD.M.dims.length),'nochmals Ctrl+Z: wieder automatisch');
- K=(await txt()).find(k=>k.t.join('|')==='335|4.37|125|3.17|335');q=await S(pt(K,.12));await p.mouse.click(...q);await p.waitForTimeout(120);await p.keyboard.press('Delete');await p.waitForTimeout(200);
+ K=(await txt()).find(k=>k.t.join('|')==='335|4.37|125|3.17|335');q=await auf(K);await p.mouse.click(...q);await p.waitForTimeout(120);await p.keyboard.press('Delete');await p.waitForTimeout(200);
  ok(!(await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335'),'automatisches Mass mit Entf gelöscht');
  await p.fill('#cmd','innenmasse');await p.press('#cmd','Enter');await p.waitForTimeout(300);
  if(!(await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')){await p.click('#cmdf button[type=submit],#cmdf button:last-of-type');await p.waitForTimeout(300)}
@@ -67,14 +69,14 @@ try{
  await ev(()=>{const C=CAD;[[1.5,2],[4.5,2]].concat([[1.5,2.5],[5,2.5]].map(([x,y])=>{const a=Math.PI/9;return[9+x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]})).forEach((q,i)=>{if(C.M.rooms.some(r=>C.inPoly(q,r.poly)))return;const f=C.raum5.felder('EG').F.find(f=>C.inPoly(q,f.poly));C.addRoom('EG',f.poly,null,'Zimmer '+(i+1),'auto')});C.commit()});
  await mst(50);L=await txt();
  ok(L.some(k=>k.t.join('|')==='335|2.77|125|3.77|335'&&Math.abs(k.u[1]/k.u[0]-Math.tan(Math.PI/9))<1e-3),'Kette im 20° gedrehten Teil läuft mit der Wand');
- ok(L.filter(k=>k.art==='winkel').length===1&&await ev(()=>document.querySelectorAll('#svg [data-iawinkel]').length)===1,'Winkel nur einmal, rechte Winkel ohne Angabe');
+ ok(L.filter(k=>k.art==='winkel').length===2&&await ev(()=>document.querySelectorAll('#svg [data-iawinkel]').length)===2,'Winkel an beiden schiefen Aussenecken (Christian 25.12.2026), innen nicht nochmals, rechte Winkel ohne Angabe');
  ok(await ev(()=>/^(110\.1|69\.9)$/.test(document.querySelector('#svg [data-iawinkel]').dataset.iawinkel)),'Winkel stimmt');
  ok(L.some(k=>k.t.join('|')==='2.95|135|2.95'),'schräge Wand: eine Masslinie mit beiden Räumen, keine parallelen Zwischenmasse');
  ok(L.filter(k=>k.art==='kette').every(k=>k.keys.every(x=>x.startsWith('m:')))&&L.filter(k=>k.art==='kette').length<=await ev(()=>CAD.M.walls.length),'höchstens eine Kette je Wand');
  // Winkel ziehen → bleibendes Winkelmass, automatisches weg
  q=await ev(()=>{const h=document.querySelector('#svg [data-iawinkel] [data-iahit]').getAttribute('points').split(' ')[8].split(',').map(Number),r=CAD.svg.getBoundingClientRect();return[r.left+h[0],r.top+h[1]]});
  await p.mouse.move(...q);await p.mouse.down();await p.mouse.move(q[0]-8,q[1]+14,{steps:4});await p.mouse.up();await p.waitForTimeout(200);
- ok(await ev(()=>CAD.M.angs.length===1&&!document.querySelector('#svg [data-iawinkel]')),'Winkel gezogen: bleibt als Winkelmass, kein zweiter');
+ ok(await ev(()=>CAD.M.angs.length===1&&document.querySelectorAll('#svg [data-iawinkel]').length===1),'Winkel gezogen: bleibt als Winkelmass, an dieser Ecke kein zweiter, die andere Ecke behält ihren');
  // Handmass zwischen zwei Ecken der schrägen Wand: Kette parallel zur Wand
  const E=await ev(()=>{const r=CAD.M.rooms.find(r=>r.name==='Zimmer 4')||CAD.M.rooms[CAD.M.rooms.length-1];const P=r.poly;let b=[0,0];for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>b[0])b=[l,a,c]}return b});
  await ev(()=>{CAD.select(null);CAD.setTool('mass');CAD.fitPlan();CAD.renderPlan()});await p.waitForTimeout(400);await ev(()=>{CAD.fitPlan();CAD.renderPlan()});for(const x of [E[1],E[2]]){const s=await S(x);await p.mouse.move(...s);await p.waitForTimeout(60);await p.mouse.click(...s);await p.waitForTimeout(120)}

@@ -40,12 +40,13 @@ function ordnen(){const svg=C.svg;if(!svg||C.viewMode!=='plan')return;const kids
 // «DA» neben dem Ablaufsymbol: liegt eine Kote oder ein anderer Text darauf, rechts → links → oben → unten ausweichen
 function daFrei(svg,bL){const T=[];for(const g of bL)for(const t of (g.tagName==='text'?[g]:g.querySelectorAll('text')))T.push(t);
  const da=T.filter(t=>t.textContent.trim()==='DA');if(!da.length)return;const s=C.pv.s,box=t=>t.getBoundingClientRect(),ov=(a,b)=>a.left<b.right-.5&&a.right>b.left+.5&&a.top<b.bottom-.5&&a.bottom>b.top+.5;
- const hin=T.filter(t=>!da.includes(t)).map(box).filter(r=>r.width>0);
- for(const t of da){const x0=+t.getAttribute('x'),y0=+t.getAttribute('y');if(!isFinite(x0)||!isFinite(y0))continue;const sx=x0-.2*s,sy=y0-.06*s,fs=+t.getAttribute('font-size')||8,g=.2*s;
+ const hin=T.filter(t=>!da.includes(t)).map(box).filter(r=>r.width>0),RL=C.ruhelage,alt=RL.lesen('da'),neu=[];/* mod:ruhelage gleiche Seite bei jedem Zoom */
+ for(const [nr,t] of da.entries()){const x0=+t.getAttribute('x'),y0=+t.getAttribute('y');if(!isFinite(x0)||!isFinite(y0))continue;const sx=x0-.2*s,sy=y0-.06*s,fs=+t.getAttribute('font-size')||8,g=.2*s;
   const K=[[x0,y0,'start'],[sx-g,y0,'end'],[sx,sy-g-fs*.25,'middle'],[sx,sy+g+fs*.85,'middle']];
   const a0=t.getAttribute('text-anchor');let ok=false;
-  for(const [x,y,a] of K){t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));t.setAttribute('text-anchor',a);const r=box(t);if(!hin.some(h=>ov(r,h))){hin.push(r);ok=true;break}}
-  if(!ok){t.setAttribute('x',x0);t.setAttribute('y',y0);if(a0)t.setAttribute('text-anchor',a0);else t.removeAttribute('text-anchor')}}}
+  for(const [i,[x,y,a]] of K.entries()){if(alt&&alt[nr]!=null&&alt[nr]>=0&&i!==alt[nr])continue;t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));t.setAttribute('text-anchor',a);const r=box(t);if(alt&&alt[nr]===i||!hin.some(h=>ov(r,h))){hin.push(r);ok=true;neu[nr]=i;break}}
+  if(!ok){t.setAttribute('x',x0);t.setAttribute('y',y0);if(a0)t.setAttribute('text-anchor',a0);else t.removeAttribute('text-anchor');neu[nr]=-1}}
+ if(!alt)RL.merken('da',neu)}
 H.planPost.unshift(()=>{try{ordnen()}catch(e){console.warn('beschr7',e)}});
 C.beschr7.ordnen=ordnen;
 

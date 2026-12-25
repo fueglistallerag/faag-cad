@@ -50,7 +50,7 @@ ok(Object.keys(await F('OG')).some(k=>/ZS910:Lift/.test(k))===await p.evaluate((
 // Mehrfamilienhaus: Pflicht, auch ohne Knopf; je Wohnung ein Bad und ein Schlafzimmer
 await setz([...BAD,WM]);await p.click(knopf);await p.waitForFunction(()=>!document.querySelector('#svg [data-rs]'));ok(!(await M()).length,'Knopf aus: EFH wieder still');
 await p.evaluate(()=>{CAD.M.pruef=Object.assign(CAD.M.pruef||{},{typ:'mfh'});CAD.commit()});m=await M();ok(m.some(c=>c[2]==='ZS904')&&!m.some(c=>/freiwillig/.test(c[3])),'MFH: geprüft ohne Knopf',m);
-await p.evaluate(()=>{CAD.M.nw=CAD.M.nw||{};CAD.M.nw.be=Object.assign(CAD.M.nw.be||{},{whg:'3'})});m=await M();ok(m.some(c=>/Bad mit WC.*je Wohnung \(3\): erst 2 von 3/.test(c[1])),'je Wohnung ein Bad',m.map(c=>c[1]));
+await p.evaluate(()=>{CAD.M.nw=CAD.M.nw||{};CAD.M.nw.be=Object.assign(CAD.M.nw.be||{},{whg:'4'})});m=await M();ok(m.some(c=>/Bad mit WC.*je Wohnung \(4\): erst 2 von 4/.test(c[1])),'je Wohnung ein Bad',m.map(c=>c[1]));
 // Einstellung bleibt nach dem Neuladen, Befehl schaltet ebenfalls
 await p.fill('#cmd','rollstuhl');await p.click('#go');await p.waitForFunction(()=>CAD.rollstuhl.an);ok(/Rollstuhl/.test(await p.textContent('#ans')),'Befehl «rollstuhl»');
 await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.rollstuhl&&document.querySelector('#stbar [data-strs]'));ok(await p.evaluate(()=>CAD.rollstuhl.an&&document.querySelector('#stbar [data-strs]').classList.contains('on')),'Knopf bleibt ein');
