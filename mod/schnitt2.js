@@ -218,7 +218,7 @@ function umriss(arr){const SN=x=>Math.round(x*500)/500;// auf 2 mm
 
 /* ================= 5. Im Schnitt anwählen: Decke, Bodenplatte, Dach, Unterzug ================= */
 C.XK.push({k:'s2decke',pre:'SDK:',name:'Decke'});
-function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const L0=M.levels[0],zBP=L0.z-FA;
+function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const L0=M.levels[0],zBP=L0.z-(C.faOf?C.faOf(L0):FA);
  for(const c of D.cuts){if(c.mat!=='beton'||c.thin)continue;const h=c.poly?{pts:c.poly}:{u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1};
   if(c.rg)continue;
   if(Math.abs(c.z1-zBP)<.01&&c.z1-c.z0<=BPD()+.01||c.s50==='frost'){o.push(Object.assign(h,{id:'SDK:BP'}));continue}

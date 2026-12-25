@@ -69,4 +69,4 @@ if(C.pruefInfo){const v0=C.pruefInfo.vorschlag;C.pruefInfo.vorschlag=c=>RX.test(
 (H.propsAdd=H.propsAdd||[]).push((el,id)=>{if(!el||!id||!C.M.walls.some(w=>w.id===id))return'';const r=absaetze().find(q=>q.w.id===id||q.x.id===id);if(!r)return'';const L=loesungen(id);if(!L.length)return'';
  return`<p class="sub" data-twab="1" style="color:#b45309"><b>Absatz ${cm1(Math.abs(r.off))} cm an der Treppenwand</b> (${C.esc(r.lo.name)}/${C.esc(r.hi.name)}). Bündig machen:</p><div class="btns">${L.map((q,i)=>`<button class="ib" data-twfix="${i}">${C.esc(q.t)}</button>`).join('')}</div>`});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-twfix]');if(!b)return;const id=C.sel;const L=loesungen(id)[+b.dataset.twfix];if(!L)return;const m=L.f();if(m){C.commit();C.say(m)}});
-C.treppenwand={absaetze,loesungen};
+C.treppenwand={absaetze,loesungen,setLy};

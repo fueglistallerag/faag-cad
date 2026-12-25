@@ -141,8 +141,8 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
  const crosses=P=>{const ds=P.map(Dp);return E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0};
  const box=(P,z0,z1,mat)=>{const ds=P.map(Dp);if(crosses(P)){const iv=ivCut(P);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})}else if(!(E.cut&&Math.max(...ds)<=0)){const us=P.map(U),u0=Math.min(...us),u1=Math.max(...us);items.push({t:'p',d:Math.min(...ds)-.001,pts:[[u0,z0],[u1,z0],[u1,z1],[u0,z1]],u0,u1,fill:'#fff'})}};
  // Bodenplatte: Dämmung unten (XPS)
- const bp=bpOf(),l0=M.levels[0];if(bp.xps>0&&l0){const zA=l0.z-FA();for(const c of cuts.slice())if(c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zA)<1e-6&&Math.abs(c.z0-(zA-bp.d))<1e-6)cuts.push({u0:c.u0,u1:c.u1,z0:c.z0-bp.xps,z1:c.z0,mat:'daemm'})}
- for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-FA(),UKD(lv),stM(s.mat))/* mod:einbau */}
+ const bp=bpOf(),l0=M.levels[0];if(bp.xps>0&&l0){const zA=l0.z-(C.faOf?C.faOf(l0):FA());for(const c of cuts.slice())if(c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zA)<1e-6&&Math.abs(c.z0-(zA-bp.d))<1e-6)cuts.push({u0:c.u0,u1:c.u1,z0:c.z0-bp.xps,z1:c.z0,mat:'daemm'})}
+ for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-(C.faOf?C.faOf(lv):FA()),UKD(lv),stM(s.mat))/* mod:einbau */}
  for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(lv){const z1=UKD(lv);box(uzPoly(u),z1-u.h,z1,u.mat==='stahl'?'stahl':'beton')}}
  // Sturz, Storenkasten, Nische
  for(const w of M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,ukd=UKD(lv),Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)];

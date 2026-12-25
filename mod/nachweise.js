@@ -25,7 +25,7 @@ const GEM={
 const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}},hw:{f100:'',f300:'',frei:'',schaden:'',mass:['','','',''],auto:null}};
 function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));if(o.bp===.3&&!o.bpH)o.bp='';return o}
 // UK Bodenplatte unter OK FB: von Hand oder aus dem Modell (Bodenaufbau + Bodenplatte, gleich wie im Schnitt; Plankontrolle 911: 0.30 statt 0.37)
-function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(+C.FA||.12)+((C.M.bp&&+C.M.bp.d)||.25)}
+function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(C.faOf&&C.M.levels[0]?C.faOf(C.M.levels[0]):(+C.FA||.12))+((C.M.bp&&+C.M.bp.d)||.25)}
 function zone(){const p=Object.assign({gem:'',zone:''},C.M.pruef||{}),g=BNO[p.gem],z=g&&g.zonen[p.zone];return{p,g,z,x:GEM[p.gem]||{},name:g&&z?g.gemeinde+' · '+z.name+' ('+p.zone+')':''}}
 const gel=()=>GEL()&&GEL().G?GEL().G():(C.M.gel||{parz:[],ref:0,tp:{}});
 function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.p));const v=parseFloat(String(z.A||'').replace(/'/g,''));return v>0?v:0}

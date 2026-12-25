@@ -39,8 +39,11 @@ function aufbauten(){if(AC&&AC.v===C.VER&&AC.n===C.M.rooms.length+'/'+C.M.walls.
  const LV=C.M.levels;
  LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){
   // Boden: wie die Schnittbeschriftung (mod/details.js), damit das Kürzel dort dasselbe ist
-  const L=[];for(const [,t,n] of C.FAUF)L.push([n==='Belag'?C.bwd(r)[0]:n,t]);const st=li===0?.25:DB;L.push([li===0?'Bodenplatte Beton':'Betondecke',st]);if(li>0)L.push(['Weissputz',.01]);
-  const key='B:'+L.map(q=>q[0]+' '+mm(q[1])).join('|');let x=B.find(q=>q.key===key);if(!x){x={kz:'B'+(B.length+1),art:'Boden',key,name:'Boden '+C.bwd(r)[0]+(li===0?' auf Bodenplatte':''),L};B.push(x);kz.set(key,x.kz)}
+  let L=[];for(const [,t,n] of C.FAUF)L.push([n==='Belag'?C.bwd(r)[0]:n,t]);const st=li===0?.25:DB;L.push([li===0?'Bodenplatte Beton':'Betondecke',st]);if(li>0)L.push(['Weissputz',.01]);
+  let key='B:'+L.map(q=>q[0]+' '+mm(q[1])).join('|');
+  if(C.bodenZeilen){/* gleiche Zeilen wie die Schnittbeschriftung (Bodenaufbau je Geschoss, Plattentyp, Teil ohne Keller) */const c=C.polyCentroid?C.polyCentroid(r.poly):r.poly.reduce((a,q)=>[a[0]+q[0]/r.poly.length,a[1]+q[1]/r.poly.length],[0,0]);
+   const gr=!!(C.unterbau&&li>0&&C.unterbau.grund(li).some(P=>C.inPoly(c,P[0])&&!P.slice(1).some(h=>C.inPoly(c,h))));const Z=C.bodenZeilen(r,li,gr).L;
+   key='B:'+Z.join('|');L=Z.map(z=>{const m=z.match(/^(.*)\s(\d+)$/);return m?[m[1],+m[2]/1000]:[z,0]})}let x=B.find(q=>q.key===key);if(!x){x={kz:'B'+(B.length+1),art:'Boden',key,name:'Boden '+C.bwd(r)[0]+(li===0?' auf Bodenplatte':''),L};B.push(x);kz.set(key,x.kz)}
   const fd=ofl(r).d,kd=katOf('d',fd),LD=(kd[3]?[[fd,kd[3]]]:[[fd,0]]).concat([['Betondecke',DB]]),dk='D:'+fd;let y=D.find(q=>q.key===dk);if(!y){y={kz:'D'+(D.length+1),art:'Decke',key:dk,name:'Decke '+fd,L:LD};D.push(y);kz.set(dk,y.kz)}
   room.set(r.id,{B:x.kz,D:y.kz})}});
  const R=C.M.roof,RG=C.roofGeo&&C.roofGeo();if(R&&RG&&RG.typ==='sattel'){const L=C.RAUF.slice().reverse().map(([m,t,n])=>[n,t||Math.max(.08,(R.dicke||.3)-.17)]);const x={kz:'DA1',art:'Dach',name:'Steildach '+Math.round(R.neig||0)+'°',L};D.push(x);kz.set('DA',x.kz)}
