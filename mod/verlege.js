@@ -24,7 +24,7 @@ const vektor=r=>{const w=raum(r)*DEG;return[Math.cos(w),Math.sin(w)]};
 function text(r){const p=projekt(r),w=raum(r),g=(d,n,k)=>Math.abs(d)<.5?'parallel zu '+n:Math.abs(d)>89.5?'quer zu '+n:r2(Math.abs(d))+'° zu '+n;return p.t!=null?g(diff(w,p.t),'den Treppentritten'):g(diff(w,lang(r)),'der langen Raumseite')}
 
 /* ================= Symbol im Plan ================= */
-let DR=null;// ziehen: {r, art:'dreh'|'lage'}
+let DR=null,AW=null;// ziehen: {r, art:'dreh'|'lage'}; AW = Raum, dessen Pfeil angeklickt ist: nur dort sind die Drehpunkte zu sehen (Christian 25.12.2026: «die blauen Punkte stören mich»)
 function kasten(c,u,l,h){const v=[-u[1],u[0]],P=(a,b)=>[c[0]+u[0]*a+v[0]*b,c[1]+u[1]*a+v[1]*b];return{P,ecken:[P(-l,-h),P(l,-h),P(l,h),P(-l,h)]}}
 function trifft(K,l,h,Q){for(const a of [-1,-.5,0,.5,1])for(const b of [-1,0,1])if(C.inPoly(K.P(a*l,b*h),Q))return true;return Q.some(q=>C.inPoly(q,K.ecken))}
 function lageVon(r,u,mm){// freier Platz, möglichst nah beim Raumstempel: nicht auf Stempel, Apparaten, Möbeln oder Treppen
@@ -35,13 +35,13 @@ function lageVon(r,u,mm){// freier Platz, möglichst nah beim Raumstempel: nicht
  for(const [l,frei] of [[13,1],[9,1],[13,0],[9,0]]){const L=(l+1)*mm,h=2.6*mm;for(const c of K){const B=kasten(c,u,L,h);if(!B.ecken.every(q=>C.inPoly(q,r.poly))||trifft(B,L,h,ST.ecken))continue;if(frei&&F.some(q=>trifft(B,L,h,q)))continue;return{c,l}}}
  return{c:s,l:7}}
 function symbol(r){const u=vektor(r),mm=C.T(1)/C.pv.s,{c,l}=lageVon(r,u,mm),T=C.T,p=C.W2S(c),q=C.W2S([c[0]+u[0],c[1]+u[1]]);let d=sub(q,p);const n=len(d)||1;d=[d[0]/n,d[1]/n];if(d[0]<-1e-6||Math.abs(d[0])<1e-6&&d[1]>0)d=[-d[0],-d[1]];
- const wk=Math.atan2(d[1],d[0])/DEG,L=T(l),s=T(1.6),y=T(1.1),an=!C.PRINTING&&C.viewMode==='plan'&&C.tool==='sel'&&(!C.sel||C.sel===r.id)/* ist etwas anderes gewählt, gehen dessen Griffe vor; Klick auf den Pfeil wählt dann den Raum */,sel=an&&C.sel===r.id,zieh=DR&&DR.r===r.id,t=zieh&&DR.art==='dreh'?DR.wo||'':'Laufrichtung'+(l>=13?' '+art(r):'');
- return`<g data-awl="${esc(r.id)}" data-vrw="${r2(raum(r))}" transform="translate(${p[0].toFixed(2)},${p[1].toFixed(2)}) rotate(${wk.toFixed(3)})"${an?' style="cursor:move"':' pointer-events="none"'}>${an?`<title class="hint">Laufrichtung: am Ende ziehen dreht, in der Mitte ziehen verschiebt</title><rect data-vr="lage" x="${-L}" y="${-T(2.8)}" width="${2*L}" height="${T(5)}" fill="#fff" fill-opacity="0"/>`:''}<path d="M${-L} ${y}H${L}M${-L+s} ${y-s*.45}L${-L} ${y}L${-L+s} ${y+s*.45}M${L-s} ${y-s*.45}L${L} ${y}L${L-s} ${y+s*.45}" fill="none" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}" pointer-events="none"/>${t?`<text y="${y-T(.8)}" text-anchor="middle" font-size="${T(1.8)}" font-family="${C.FONT}" fill="${sel?'#0a4fa0':'#111'}" pointer-events="none">${esc(t)}</text>`:''}${an?[-L,L].map(x=>`<circle class="grip" data-vr="dreh" cx="${x}" cy="${y}" r="${sel?7:5}" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:grab"/>`).join(''):''}</g>`}
+ const wk=Math.atan2(d[1],d[0])/DEG,L=T(l),s=T(1.6),y=T(1.1),an=!C.PRINTING&&C.viewMode==='plan'&&C.tool==='sel'&&(!C.sel||C.sel===r.id)/* ist etwas anderes gewählt, gehen dessen Griffe vor; Klick auf den Pfeil wählt dann den Raum */,sel=an&&AW===r.id&&C.sel===r.id,zieh=DR&&DR.r===r.id,t=zieh&&DR.art==='dreh'?DR.wo||'':'Laufrichtung'+(l>=13?' '+art(r):'');
+ return`<g data-awl="${esc(r.id)}" data-vrw="${r2(raum(r))}" transform="translate(${p[0].toFixed(2)},${p[1].toFixed(2)}) rotate(${wk.toFixed(3)})"${an?' style="cursor:move"':' pointer-events="none"'}>${an?`<title class="hint">Laufrichtung: anklicken, dann am Ende ziehen zum Drehen, in der Mitte zum Verschieben</title><rect data-vr="lage" x="${-L}" y="${-T(2.8)}" width="${2*L}" height="${T(5)}" fill="#fff" fill-opacity="0"/>`:''}<path d="M${-L} ${y}H${L}M${-L+s} ${y-s*.45}L${-L} ${y}L${-L+s} ${y+s*.45}M${L-s} ${y-s*.45}L${L} ${y}L${L-s} ${y+s*.45}" fill="none" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}" pointer-events="none"/>${t?`<text y="${y-T(.8)}" text-anchor="middle" font-size="${T(1.8)}" font-family="${C.FONT}" fill="${sel?'#0a4fa0':'#111'}" pointer-events="none">${esc(t)}</text>`:''}${an?[-L,L].map(x=>`<circle class="grip" data-vr="dreh" cx="${x}" cy="${y}" r="${sel?5:Math.min(6,L*.25)}" fill="#fff" ${sel?'stroke="#0a84ff" stroke-width="1.5"':'fill-opacity="0"'} style="cursor:grab"/>`).join(''):''}</g>`}
 const zeigt=r=>!r.ab&&r.poly&&!aussen(r)&&!!art(r);
-H.planDraw.push(lv=>{if(C.scale>50)return'';let o='';for(const r of C.M.rooms)if(r.lv===lv&&zeigt(r))o+=symbol(r);return o});
+H.planDraw.push(lv=>{if(AW&&C.sel!==AW)AW=null;if(C.scale>50||C.T(2.2)<5.5&&!C.PRINTING)return'';/* herausgezoomt weg wie die Angaben im Raumstempel */let o='';for(const r of C.M.rooms)if(r.lv===lv&&zeigt(r))o+=symbol(r);return o});
 const fd=id=>C.M.rooms.find(r=>r.id===id);
-H.down.unshift((e,p)=>{if(e.button!==0||C.viewMode!=='plan'||C.tool!=='sel'||C.auswahl.EV)return false;const g=e.target.closest&&e.target.closest('[data-vr]'),r=g&&fd(g.closest('[data-awl]').dataset.awl);if(!r)return false;
- const mm=C.T(1)/C.pv.s,c=lageVon(r,vektor(r),mm).c;DR={r:r.id,art:g.dataset.vr,p,c,bew:false};if(C.sel!==r.id)C.select(r.id);try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true});
+H.down.unshift((e,p)=>{if(e.button!==0||C.viewMode!=='plan'||C.tool!=='sel'||C.auswahl.EV)return false;const g=e.target.closest&&e.target.closest('[data-vr]'),r=g&&fd(g.closest('[data-awl]').dataset.awl);if(!r){if(AW){AW=null;C.renderPlan()}return false}AW=r.id;
+ const mm=C.T(1)/C.pv.s,c=lageVon(r,vektor(r),mm).c;DR={r:r.id,art:g.dataset.vr,p,c,bew:false};if(C.sel!==r.id)C.select(r.id);else C.renderPlan();try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true});
 H.move.unshift((e,p)=>{if(!DR)return false;const r=fd(DR.r);if(!r)return false;if(!DR.bew&&len(sub(p,DR.p))*C.pv.s<3)return true;DR.bew=true;
  if(DR.art==='lage'){const c=[DR.c[0]+p[0]-DR.p[0],DR.c[1]+p[1]-DR.p[1]];if(C.inPoly(c,r.poly))r.vlp=c.map(v=>Math.round(v*1e3)/1e3)}
  else{r.vlp=r.vlp||DR.c;const d=sub(p,DR.c);if(len(d)<.05)return true;const P=projekt(r).w;let w=win(d);if(!e.altKey){// Fang: Projektrichtung, quer, 45°, Raumwände; sonst ganze Grad. Alt = frei
@@ -49,7 +49,7 @@ H.move.unshift((e,p)=>{if(!DR)return false;const r=fd(DR.r);if(!r)return false;i
   setzen(r,diff(w,P));DR.wo=wohin(r)}
  C.renderPlan();return true});
 H.up.unshift(()=>{if(!DR)return false;const {bew:b,art:a,r:id}=DR,r=fd(id);DR=null;if(b){C.commit();C.renderPlan();C.renderProps();if(a==='dreh'&&r&&r.vdr)C.say('Laufrichtung nur in diesem Raum gedreht. Rechts «Für alle Räume» übernimmt sie überall.')}return true});
-H.modelSet.push(()=>{DR=null});
+H.modelSet.push(()=>{DR=AW=null});
 function setzen(r,g){g=r2(diff(g,0));if(Math.abs(g)<.05)delete r.vdr;else r.vdr=g}
 // Beim Drehen über dem Pfeil: wo die Richtung eingerastet ist, sonst der Winkel zu den Tritten bzw. zur Projektrichtung
 function wohin(r){const w=raum(r),t=treppe(),e=(a)=>Math.abs(diff(w,a))<.06;if(t!=null&&e(t))return'parallel zu den Tritten';if(t!=null&&e(t+90))return'quer zu den Tritten';let o='';r.poly.forEach((a,i)=>{const k=sub(r.poly[(i+1)%r.poly.length],a);if(len(k)>.4&&e(win(k)))o='parallel zur Wand'});return o||r2(Math.abs(diff(w,t!=null?t:projekt(r).w)))+'°'}
