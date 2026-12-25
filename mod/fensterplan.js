@@ -13,7 +13,7 @@
 const C=window.CAD,H=C.HOOKS;
 H.vpx=H.vpx||[];H.view=H.view||[];
 const esc=s=>C.esc(String(s??'')),f1=v=>(+v).toFixed(1),dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
-const BR='#9a5b13',GL='#e3eef7';
+const BR='#111'/* schwarz, Christian 25.12.2026 */,GL='#e3eef7';
 const setView=v=>(C.setView||window.__cad.setView)(v);
 const typ=o=>{try{return o.ft&&C.ftypen?C.ftypen.typ(o.ft):null}catch(e){return null}};
 const wand=o=>C.M.walls.find(w=>w.id===o.wall);

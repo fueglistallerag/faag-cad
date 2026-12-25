@@ -46,7 +46,7 @@ function grund(X,HB){const lv=X.r.lv,T=[];let o='';for(const w of C.M.walls)if(w
 // Schnittflächen (roh beschnitten auf HB), dahinter die Ansichtsflächen bis zur Tiefe tief
 function schnitt(DA,z0,HB,tief,ohne){let o='';const P=c=>(c.poly||c.pts||re(c.u0,c.u1,c.z0,c.z1)).map(q=>[q[0],q[1]-z0]);
  for(const i of DA.items.filter(i=>i.d>0&&i.d<tief&&!(i.t==='s'&&i.cut)&&(i.pts||i.z1>i.z0)).sort((a,b)=>b.d-a.d)){const q=Z.schneid(P(i),HB);if(q.length>2)o+=po(q,'#fff',0)+umriss(q,HB,.13)}
- for(const c of DA.cuts.concat(DA.items.filter(i=>i.t==='s'&&i.cut).map(i=>({poly:i.pts,mat:'beton'})))){if(ohne&&ohne(c))continue;const p=P(c),q=c.poly?schneidFrei(p,HB):[Z.schneid(p,HB)],mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:Z.kern(c.mat)?.5:.18;
+ for(const c of DA.items.filter(i=>i.t==='s'&&i.cut).map(i=>({poly:i.pts,mat:'beton',lw:.25/* sonst deckt die Linie den Überzug zu */})).concat(DA.cuts)){if(ohne&&ohne(c))continue;const p=P(c),q=c.poly?schneidFrei(p,HB):[Z.schneid(p,HB)],mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:c.tb&&!c.tbB?.09:c.lw?c.lw:Z.kern(c.mat)?.5:.18;
   for(const r of q)if(r.length>2)o+=po(r,C.fillOf(mt),0)+umriss(r,HB,wd)}return o}
 const umriss=(q,HB,w)=>q.map((a,i)=>{const b=q[(i+1)%q.length];return Z.amRand(a,b,HB)?'':li([a,b],w,' stroke-linecap="square"')}).join('');
 // Treppen sind nicht konvex: liegt die Fläche ganz im Rahmen, bleibt sie, wie sie ist
@@ -77,12 +77,16 @@ function zTreppeG(E,st){const G=C.STX.shape(st),a=-Math.atan2(st.dir[1],st.dir[0
 function zTreppeS(E,st,j){const G=C.STX.shape(st),l=laeufe(G)[j];if(!l)return'';const lv=C.lvOf(st.lv),e=.9,a=G.at(l.s0+1e-6),b=G.at(l.s1-1e-6),u=nrm(sub(b.c,a.c)),LG=l.s1-l.s0,DA=Z.schnittdaten(sub(a.c,mul(u,e)),add(b.c,mul(u,e))),I=C.STX.info(st),h=G.n*G.r,W=s=>e+s-l.s0,n=stufen(l,G);
  const Z0=-FA-DK(lv),Z1=h+.55,U1=LG+2*e,HB=rand([0,Z0,U1,Z1]);let o=schnitt(DA,lv.z,HB,2.5);
  for(const t of l.T)o+=tx([W((t.s0+t.s1)/2),t.z],t.i+1,2,` text-anchor="middle"${HOF()} data-dpnr="1"`,0,-1.2);
- // Laufplatte: kleinster Abstand der einspringenden Stufenecke zur schrägen Untersicht, gemessen am geschnittenen Lauf
- const P=laufPoly(DA,lv.z,W((l.s0+l.s1)/2),G.zAtS((l.s0+l.s1)/2)),lp=P&&laufplatte(P,l,W);if(lp){const [p,q]=[lp.p,lp.q],d=nrm(sub(q,p)),F=C.massF(),v=add(q,mul(d,m(7)));
-  o+=`<g fill="${F}">${(li([sub(p,mul(d,m(1.5))),v],.13)+[p,q].map(x=>li([add(x,mul(nrm([-d[1]+d[0],d[0]+d[1]]),m(1.2))),sub(x,mul(nrm([-d[1]+d[0],d[0]+d[1]]),m(1.2)))],.35)).join('')).replace(/#111/g,F)}${tx(v,'Laufplatte '+cmT(lp.t),2,'',1,1.5)}</g>`}
- // Durchgangshöhe an der engsten Stelle
- const T=G.treads[I.at-1];if(T&&l.T.includes(T)&&I.dh<4)o+=kette([W(T.s0+.02),0],[0,1],[T.z,T.z+I.dh],()=>'Durchgangshöhe'+(I.dach?' (Dach)':''));
- if(st.hl&&(st.hl.l||st.hl.r)){const t=l.T,p=t.map(t=>[W(t.s0),t.z+.9]);o+=linie(p,.35)+tx(p[Math.floor(p.length/2)],'Handlauf',1.8,HOF()+' text-anchor="end"',-1.5,-1)}
+ // mod:treppebau Laufplatte: rechtwinklig ab roher Innenecke bis zur Untersicht, nur das Mass (Christian 25.12.2026)
+ const PR=laufProfil(st,G,l),lp=laufplatte(PR,l),F=C.massF(),X2=P=>P.map(q=>[W(q[0]),q[1]]);if(lp){const [p,q]=X2([lp.p,lp.q]),d=nrm(sub(q,p)),v=add(q,mul(d,m(7))),sl=x=>li([add(x,mul(nrm([-d[1]+d[0],d[0]+d[1]]),m(1.2))),sub(x,mul(nrm([-d[1]+d[0],d[0]+d[1]]),m(1.2)))],.35);
+  o+=`<g fill="${F}" data-dplp="1">${(li([sub(p,mul(d,m(1.5))),v],.13)+sl(p)+sl(q)).replace(/#111/g,F)}${tx(v,cmT(lp.t),2,'',1,1.5)}</g>`}
+ // Durchgangshöhe lotrecht ab der Linie der Stufenvorderkanten, genau dort, wo man anschlägt (meist die Deckenkante; wie 597-097/-098)
+ {const t=l.T,a=[W(t[0].s0),t[0].z],b=[W(l.s1),t[t.length-1].z+G.r];o+=li([a,b],.13,da(2,1));
+  if(I.s>=l.s0-1e-6&&I.s<=l.s1+1e-6&&I.dh<4){const k=kette([W(I.s),0],[0,1],[I.zD-I.dh,I.zD],I.dach?()=>'Dach':undefined);o+=`<g data-dpdh="${I.dh.toFixed(3)}">${I.dh<2.1-1e-3?k.replace(new RegExp(F,'g'),'#d00000'):k}</g>`}}
+ // Antritt: Höhe der senkrechten Fläche hinten; Schräge der Decke: Restdicke an der Lochkante
+ const fz=PR.fz;if(fz&&!fz.loch&&fz.zh-fz.zR>.02)o+=kette([W(fz.uh)+m(5),0],[0,1],[fz.zR,fz.zh]);
+ {const S=C.STX.schr(st);if(S&&S.k>=l.s0-.5&&S.k<=l.s1)o+=kette([W(S.k)+m(5),0],[0,1],[S.uk+S.D-S.rest,S.uk+S.D])}
+ if(PR.B.hl){const t=l.T,p=t.map(t=>[W(t.s0),t.z+.9]);o+=linie(p,.35)+tx(p[Math.floor(p.length/2)],'Handlauf',1.8,HOF()+' text-anchor="end"',-1.5,-1)}
  // Masse: Auftritte unten, Steigungen und Höhen rechts, Koten roh und fertig
  const za=G.zAtS(l.s0+1e-6)-G.r,ze=za+n.stg*G.r;
  o+=kette([0,Z0-m(6)],[1,0],[W(l.s0),W(l.s1)],()=>l.T.length+' × '+cmT(LG/l.T.length));
@@ -90,11 +94,9 @@ function zTreppeS(E,st,j){const G=C.STX.shape(st),l=laeufe(G)[j];if(!l)return'';
  o+=kote(U1+m(24),0)+kote(U1+m(24),-FA,{voll:1,unter:1})+kote(U1+m(24),h)+kote(U1+m(24),h-FA,{voll:1,unter:1});
  for(const t of G.treads)if(t.podest&&(Math.abs(t.s0-l.s1)<.01||Math.abs(t.s1-l.s0)<.01))o+=kote(Math.abs(t.s0-l.s1)<.01?W(l.s1)+e*.6:e*.4,t.z);
  return o}
-function laufPoly(DA,z0,u,z){const A=DA.items.filter(i=>i.t==='s'&&i.cut).map(i=>i.pts).concat(DA.cuts.filter(c=>c.poly&&c.mat==='beton').map(c=>c.poly)).map(P=>P.map(q=>[q[0],q[1]-z0]));return A.find(P=>P.length>8&&C.inPoly([u,z-.12],P))||null}
-function laufplatte(P,l,W){let s=null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],d=sub(b,a);if(Math.abs(d[0])>.3&&Math.abs(d[1])>.2&&(!s||len(d)>len(s.d)))s={a,d}}if(!s)return null;
- const u=nrm(s.d),L=len(s.d);let best=null;for(const t of l.T.slice(0,-1)){const p=[W(t.s1),t.z],k=dot(sub(p,s.a),u);if(k<0||k>L)continue;const q=add(s.a,mul(u,k)),d=len(sub(p,q));if(!best||d<best.t-1e-6)best={p,q,t:d,n:0}}
- if(!best)return null;// in der Mitte des Laufs anschreiben, wenn sie dort gleich stark ist
- const mi=l.T[Math.floor(l.T.length*.6)],p=[W(mi.s1),mi.z],k=dot(sub(p,s.a),u);if(k>0&&k<L){const q=add(s.a,mul(u,k)),d=len(sub(p,q));if(Math.abs(d-best.t)<.002)return{p,q,t:d}}return best}
+// Form des Laufs aus mod/treppebau.js, Höhen ab OK fertig unten, Lage = Laufposition s
+const laufProfil=(st,G,l)=>C.treppebau.profil(st,G,l.T.map(q=>({i:q.i,s0:q.s0,s1:q.s1,F:q.s0,Bk:q.s1,z:q.z})),0);
+function laufplatte(PR,l){const t=PR.B.t,U=PR.un;for(const T of [l.T[Math.floor(l.T.length*.6)],...l.T]){const p=[T.s1+t,T.z-t];for(let i=0;i<U.length-1;i++){const a=U[i],d=sub(U[i+1],a),L=len(d);if(Math.abs(d[0])<.2||Math.abs(d[1])<.1)continue;const e=mul(d,1/L),k=dot(sub(p,a),e);if(k<0||k>L)continue;const q=add(a,mul(e,k));return{p,q,t:len(sub(p,q))}}}return null}
 
 /* ================= 4. Decken ================= */
 const deckenLv=()=>C.M.levels.filter((l,i)=>(i<C.M.levels.length-1||!C.M.roof||C.M.roof.typ==='flach')&&C.decken.felder(l.id).length);
@@ -141,6 +143,8 @@ function umrissMasse(U,ab=8,min=0){let o='';const K=U.flatMap(u=>Z.kanten(Z.saub
 function zDecke(lv){const D=deckGeo(lv),kz=z=>C.kote(z).replace(/^\+0\.00$/,'±0.00');let o='';
  for(const p of D.P)o+=`<path data-dpdecke="${p.terr?'terrasse':'decke'}" d="${p.ringe.map(r=>'M'+r.map(Z.pf).join('L')+'Z').join('')}" fill="${p.terr?'#f6f6f6':'#e9e9e9'}" fill-rule="evenodd" stroke="#111" stroke-width="${C.lw(p.terr?.25:.35)}" stroke-linejoin="round"/>`;
  for(const u of D.U)o+=po(u,'none',.5);
+ // mod:treppebau Decke am Treppenloch unten schräg abgeschalt: Beginn der Schräge gestrichelt, Restdicke am Loch
+ for(const st of C.M.stairs)if(st.lv===lv&&!st.ab){const S=C.STX.schr(st);if(!S)continue;const [a,b,c,d]=S.poly,p=mul(add(a,d),.5),v=nrm(sub(b,a)),lg=Math.abs(v[0])>Math.abs(v[1]);o+=`<g data-dpschr="${esc(st.id)}">${li([a,d],.25,da(2,1))}${tx(sub(p,mul(v,m(9))),'UK schräg, am Loch '+cmT(S.rest)+' cm',1.8,HOF()+(lg?` text-anchor="${v[0]>0?'end':'start'}"`:' text-anchor="middle"'),0,0)}</g>`}
  // tragende Wände und Unterzüge unter der Decke gestrichelt
  o+=wandUnten(lv);
  for(const u of (C.M.unterzuege||[]).filter(u=>u.lv===lv&&!u.ab)){const d=nrm(sub(u.b,u.a)),n=mul([-d[1],d[0]],u.bw/2);o+=po([add(u.a,n),add(u.b,n),sub(u.b,n),sub(u.a,n)],'none',.25,da(2.4,1))+tx(add(mul(add(u.a,u.b),.5),mul(n,2.2)),'UZ '+cmT(u.bw)+'/'+cmT(u.h),1.8,HOF()+' text-anchor="middle"')}
@@ -214,12 +218,12 @@ for(const [k,sc] of [['dp',20],['dk',100]]){H.vpx.push({k,sc,list:()=>k==='dk'?(
 {const VX=C.VX,o0=VX.vpOut;VX.vpOut=()=>{RK=null;if(o0)o0()}}
 
 /* ================= 7. Angaben ================= */
-function angaben(E){const T=E.txt||{},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||auto||'',auto:auto||''}),blk=n=>{const L=[];B.push({n,L});return L};let N=[];
- if(EX[E.t])N=EX[E.t].angaben(E,z,blk);else if(E.t==='t'){const st=treppe(E);if(!st)return{B,N};const I=C.STX.info(st),G=I.G,lv=C.lvOf(st.lv),A=blk('Treppe'),kz=v=>C.kote(v).replace(/^\+0\.00$/,'±0.00');let lp=null;try{const l=laeufe(G)[0];if(l){const a=G.at(l.s0+1e-6),b=G.at(l.s1-1e-6),u=nrm(sub(b.c,a.c)),DA=Z.schnittdaten(sub(a.c,mul(u,.9)),add(b.c,mul(u,.9))),W=s=>.9+s-l.s0,P=laufPoly(DA,lv.z,W((l.s0+l.s1)/2),G.zAtS((l.s0+l.s1)/2));lp=P&&laufplatte(P,l,W)}}catch(e){}
+function angaben(E){const T={...E.txt},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||auto||'',auto:auto||''}),blk=n=>{const L=[];B.push({n,L});return L};let N=[];
+ if(EX[E.t])N=EX[E.t].angaben(E,z,blk);else if(E.t==='t'){const st=treppe(E);if(!st)return{B,N};const I=C.STX.info(st),G=I.G,lv=C.lvOf(st.lv),A=blk('Treppe'),kz=v=>C.kote(v).replace(/^\+0\.00$/,'±0.00');const TB=C.treppebau,B0=TB.bau(st);Object.assign(T,Object.fromEntries(TB.KEYS.map(k=>[k,TB.txt(st,k)])));
   z(A,'stg','Steigungen',G.n+' × '+cmT(G.r)+' cm');z(A,'auf','Auftritt (Lauflinie)',cmT(G.tot/(G.n-1)>0&&!G.treads.some(t=>t.podest)?G.tot/(G.n-1):G.g)+' cm');z(A,'sm','Schrittmass 2 s + a',cmT(I.sm)+' cm');z(A,'br','Laufbreite',cmT(st.w)+' cm');
-  z(A,'lp','Laufplatte ab OK fertig Stufe',lp?cmT(lp.t)+' cm':'');if(isFinite(I.dh))z(A,'dh','Durchgangshöhe kleinste',C.fm(I.dh)+' m bei Stufe '+I.at);z(A,'ok','OK fertig unten / oben',kz(lv.z)+' / '+kz(lv.z+lv.h));
-  const F=blk('Ausführung');z(F,'kon','Konstruktion (Ortbeton, Element)','');z(F,'bel','Stufenbelag','');z(F,'belh','Stufenbelag Stärke','');z(F,'tri','Trittschall: Auflager, Fuge','');z(F,'hl','Handlauf',st.hl&&(st.hl.l||st.hl.r)?[st.hl.l&&'links',st.hl.r&&'rechts'].filter(Boolean).join(' und ')+', OK 90 cm':'');z(F,'gel','Geländer','');z(F,'unt','Untersicht','');
-  N=['Höhen im Schnitt ab OK fertig unten: 0 = '+kz(lv.z)+'.','Stufen und Podeste mit fertigen Höhen gezeichnet, Rohmasse = fertig minus Belag.'];if(!laeufe(G).length)N.push('Ohne geraden Lauf: nur Grundriss, kein Schnitt.')}
+  if(isFinite(I.dh))z(A,'dh','Durchgangshöhe kleinste',C.fm(I.dh)+' m bei Stufe '+I.at+(I.dh<2.1-1e-3?', nötig 2.10 m':''));z(A,'ok','OK fertig unten / oben',kz(lv.z)+' / '+kz(lv.z+lv.h));
+  const F=blk('Ausführung');z(F,'kon','Konstruktion (Ortbeton, Element)','');z(F,'bel','Stufenbelag','');z(F,'belh','Stufenbelag Stärke','');z(F,'ueb','Überzug unter dem Belag',B0.ue>1e-4?cmT(B0.ue)+' cm (Belag total '+cmT(B0.t)+' cm)':'ohne');z(F,'lp','Laufplatte roh',cmT(B0.lp)+' cm, nach Angabe Bauingenieur');z(F,'hf','Antritt Höhe hinten',cmT(B0.hf)+' cm');z(F,'ra','Rand Treppenloch (Abschluss Bodenaufbau)','');z(F,'tri','Trittschall: Auflager, Fuge','');z(F,'hl','Handlauf',st.hl&&(st.hl.l||st.hl.r)?[st.hl.l&&'links',st.hl.r&&'rechts'].filter(Boolean).join(' und ')+', OK 90 cm':'');z(F,'gel','Geländer','');z(F,'unt','Untersicht','');
+  N=['Höhen im Schnitt ab OK fertig unten: 0 = '+kz(lv.z)+'.','Stufen fertig gezeichnet, Beton um Überzug und Belag zurück. Die Angaben unter «Ausführung» steuern die Zeichnung.'];if(!TB.txt(st,'bel')||!TB.txt(st,'belh'))N.push('!Stufenbelag offen: mit total '+cmT(B0.t)+' cm gezeichnet.');if(B0.hl&&!B0.hlSeite)N.push('!Handlauf: Seite links oder rechts an der Treppe wählen.');if(C.STX.schr(st))N.push('Decke am Treppenloch unten schräg abgeschalt: Restdicke nach Angabe Bauingenieur.');if(!laeufe(G).length)N.push('Ohne geraden Lauf: nur Grundriss, kein Schnitt.')}
  else if(E.t==='d'){const A=blk('Decken');for(const l of deckenLv())z(A,'d_'+l.id,'Decke über '+l.name,[...new Set(deckGeo(l.id).P.map(p=>cmT(p.ok-p.uk)))].join(' / ')+' cm');const F=blk('Angaben Ingenieur und Rohbau');z(F,'vs','Vorderstürze','');z(F,'kp','Kragplattenanschlüsse','');z(F,'ra','Deckenrand (Dämmung, Vormauerstein)','');z(F,'ein','Einlagen (Leuchten, Lüftung)','');
   N=['Rohmasse. Wände und Unterzüge unter der Decke gestrichelt.','Ersetzt den Schalungsplan des Ingenieurs nicht.']}
  else{const g=gruppe(E);if(!g)return{B,N};const M=new Set(g.Z.flatMap(e=>segm(e).map(s=>s.m))),el=(C.M.symb||[]).filter(e=>e.lv===g.lv&&!e.ab&&e.p&&Y.SYM[e.s]&&Y.SYM[e.s].el&&g.Z.some(q=>len(sub(e.p,zMitte(q)))<lage(q).w/2+.8)).length;
@@ -231,7 +235,7 @@ function angaben(E){const T=E.txt||{},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||a
  return{B,N}}
 const alleA=E=>angaben(E).B.flatMap(b=>b.L);
 C.TXX=C.TXX||{};C.TXX.dp={get:(id,f)=>{const E=eintrag(id),q=E&&alleA(E).find(q=>q.k===f);return q?q.v:null},
- set:(id,f,t)=>{const E=eintrag(id);if(!E)return;const q=alleA(E).find(x=>x.k===f);E.txt=E.txt||{};t=String(t||'').trim();if(!t||t==='offen'||(q&&t===q.auto))delete E.txt[f];else E.txt[f]=t;C.commit();C.renderPlan()}};
+ set:(id,f,t)=>{const E=eintrag(id);if(!E)return;const q=alleA(E).find(x=>x.k===f);E.txt=E.txt||{};t=String(t||'').trim();const st=E.t==='t'&&C.treppebau.KEYS.includes(f)&&treppe(E);/* mod:treppebau steht an der Treppe */if(st){st.bau=st.bau||{};if(!t||t==='offen'||(q&&t===q.auto)){delete st.bau[f];delete E.txt[f]}else st.bau[f]=t;C.commit();C.renderPlan();return}if(!t||t==='offen'||(q&&t===q.auto))delete E.txt[f];else E.txt[f]=t;C.commit();C.renderPlan()}};
 const ZH=3.9,tabH=E=>{const {B,N}=angaben(E);return B.reduce((s,b)=>s+8.5+b.L.length*ZH,0)+N.length*4+6};
 function tabelle(E,x,y){const {B,N}=angaben(E),t=(a,b,s,h,q='')=>`<text x="${a}" y="${f1(b)}" font-size="${h}" font-family="${C.FONT}" ${q}>${esc(s)}</text>`;let yy=y+4,o='';
  for(const b of B){o+=t(x,yy,b.n,2.8,'font-weight="700"');yy+=5;for(const q of b.L){const v=q.v||'offen';o+=t(x,yy,q.n,2.3)+t(x+62,yy,v.length>70?v.slice(0,69)+'…':v,2.3,(q.v?'':'fill="#d00000" ')+`data-tx="dp:${E.id}:${q.k}"`);yy+=ZH}yy+=3.5}
