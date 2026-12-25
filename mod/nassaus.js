@@ -91,6 +91,8 @@ function rinne(e,w,d){if(!w)[w,d]=gross(e);const q=e&&e.ri||{},v=RIV[q.v]?q.v:'w
  const ab=q.ab||0,x=q.x||0;if(v==='punkt'){const cx=w/2+x,cy=q.ab!=null?O+ab:d/2;return{v,x0:cx-.075,x1:cx+.075,y0:cy-.075,y1:cy+.075}}
  if(v==='links'||v==='rechts'){const l=q.l||d-O,m=(O+d)/2+x,a=v==='links'?L+ab:R-ab-RB;return{v,x0:a,x1:a+RB,y0:m-l/2,y1:m+l/2}}
  const l=q.l||R-L,m=(L+R)/2+x;return{v,x0:m-l/2,x1:m+l/2,y0:O+ab,y1:O+ab+RB}}
+// Gefälle der Duschfläche: so viel liegt die Rinne tiefer als der Boden. Bürovorgabe 3 cm (597 31Z–33Z «Gefälle 3cm»), je Dusche s.ri.gf
+const GEF=.03,gefaelle=e=>rinne(e)?(e.ri&&e.ri.gf!=null?e.ri.gf:GEF):0;
 // Zeichnung im Symbol (mod/symbole2.js): Rinne mit Rost, Pfeil im Gefälle dorthin
 function rinneZeichnen(w,d,e){const R=e&&e.s?rinne(e,w,d):{v:'wand',x0:0,x1:w,y0:0,y1:RB};if(!R)return[];const {x0,x1,y0,y1}=R,cx=(x0+x1)/2,cy=(y0+y1)/2,o=[['r',x0,y0,x1-x0,y1-y0,1,0]];
  if(R.v==='punkt')return[...o,['c',cx,cy,.05,1],...[[0,0],[w,0],[w,d],[0,d]].map(p=>['l',[p,[cx+Math.sign(p[0]-cx)*.075,cy+Math.sign(p[1]-cy)*.075]],0,1])];
@@ -99,7 +101,7 @@ function rinneZeichnen(w,d,e){const R=e&&e.s?rinne(e,w,d):{v:'wand',x0:0,x1:w,y0
  if(l>.12)o.push(['l',[P(l,0),P(.08,0)],0,1],['f',[P(.03,0),P(.08,.022),P(.08,-.022)]]);return o}
 function rinneBlock(e){const R=rinne(e),q=e.ri||{},v=R?R.v:'ohne',f=(k,n,x)=>`<label>${n} <input data-auri="${esc(e.id)}:${k}" value="${x==null?'':cm(x)}" style="width:52px" aria-label="Rinne ${n}"></label>`;
  return`<p class="sub" style="margin-top:10px"><b>Duschrinne</b> (cm)</p><select data-auri="${esc(e.id)}:v" aria-label="Lage der Rinne">${Object.entries(RIV).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`+
-  (R?`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;margin-top:4px">${v==='punkt'?'':f('l','Länge',Math.max(R.x1-R.x0,R.y1-R.y0))}${f('ab','Abstand zur Wand',v==='punkt'&&q.ab==null?(R.y0+R.y1)/2:q.ab||0)}${f('x','Versatz',q.x||0)}</div>${v==='punkt'?'':'<p class="sub">Länge leer = von Wand zu Wand bzw. bis zum Glas.</p>'}`:'')}
+  (R?`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;margin-top:4px">${v==='punkt'?'':f('l','Länge',Math.max(R.x1-R.x0,R.y1-R.y0))}${f('ab','Abstand zur Wand',v==='punkt'&&q.ab==null?(R.y0+R.y1)/2:q.ab||0)}${f('x','Versatz',q.x||0)}${f('gf','Gefälle bis Rinne',gefaelle(e))}</div>${v==='punkt'?'':'<p class="sub">Länge leer = von Wand zu Wand bzw. bis zum Glas.</p>'}`:'')}
 function rinneSetzen(e,k,v){const q={...(e.ri||{})};if(k==='v'){if(v==='frei')Object.assign(q,{v,ab:q.ab||.10});else{for(const x of ['ab','l','x'])delete q[x];q.v=v}}else if(v==null)delete q[k];else q[k]=r4(v);
  if((q.v||'wand')==='wand'&&q.ab>.001)q.v='frei';if(q.v==='frei'&&!(q.ab>.001))q.v='wand';if(q.v!=='punkt')for(const x of ['ab','x'])if(!q[x])delete q[x];if(q.v==='wand')delete q.v;if(Object.keys(q).length)e.ri=q;else delete e.ri}
 // Ziehen im Grundriss der Nasszelle: D = Weg in der Welt, q0 = Stand beim Anfassen
@@ -214,4 +216,4 @@ H.ctx.push((el,id)=>el&&id&&C.kindOf(id)==='room'&&C.viewMode==='plan'&&offen(el
 H.checks.push(()=>(C.M.nz||[]).flatMap(E=>{const r=C.M.rooms.find(q=>q.id===E.r),L=r&&C.lvOf(r.lv);return r&&offen(r).length?[['i',`${L?L.name+' ':''}${r.name}: Ausstattung der Nasszelle fehlt (Armaturen, Spiegelschrank, Unterbau, Betätigungsplatte).`,r.id]]:[]}));
 const fix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
 C.hgFix.push([/Ausstattung der Nasszelle fehlt/,'Ausstattung ergänzen',fix(r=>ergaenzen([r],1))],[/Ausstattung der Nasszelle fehlt/,'Ohne lassen',fix(r=>{for(const e of offen(r))e.ausst=[];return'Bleibt ohne Ausstattung.'})]);
-C.ausst={WC,okSetzen,haltOrte,ziehen,halterFormen,teile,formen,plan,b3,block,setzen,ergaenzen,offen,mass,art,name,moegl,hatProdukt,wand,rinne,rinneZeichnen,rinneSetzen,rinneZiehen};
+C.ausst={WC,okSetzen,haltOrte,ziehen,halterFormen,teile,formen,plan,b3,block,setzen,ergaenzen,offen,mass,art,name,moegl,hatProdukt,wand,rinne,gefaelle,rinneZeichnen,rinneSetzen,rinneZiehen};
