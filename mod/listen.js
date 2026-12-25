@@ -41,7 +41,7 @@ const RCOLS=[{k:'nr',n:'Nr.'},{k:'name',n:'Name'},{k:'gs',n:'Geschoss'},{k:'nutz
 const shs=()=>C.sheets?C.sheets():(C.M.sheets||[]);
 function plaene(){const P=C.pkGet?C.pkGet():{};const pi=P.index&&P.index!=='-'?P.index:'';
  return shs().map(S=>({id:S.id,sheet:1,v:{nr:S.nr,name:S.name,inhalt:[...new Set(S.vps.map(q=>C.vpTitle?C.vpTitle(q):q.v))].join(', ')||S.name,ms:[...new Set(S.vps.filter(q=>!C.vpOhneM(q)).map(q=>'1:'+q.sc))].join(' / '),
-  fmt:S.fmt+(S.hoch?' hoch':' quer'),idx:S.idx||pi,dat:S.adat||S.fdat||S.datum||S.cdat||'',art:S.planart||'Werkplan',stat:S.status==='frei'?'freigegeben':S.status==='vorab'?'Vorabzug':'Entwurf'}}))}
+  fmt:S.fmt+(S.hoch?' hoch':' quer'),idx:S.idx||pi,dat:S.adat||S.fdat||S.datum||S.cdat||'',art:S.planart||'Werkplan',stat:S.status==='frei'?'Definitiv':'Vorabzug'}}))}
 const PCOLS=[{k:'nr',n:'Plan-Nr.'},{k:'name',n:'Name',aus:true},{k:'inhalt',n:'Planinhalt'},{k:'ms',n:'Massstab'},{k:'fmt',n:'Format'},{k:'idx',n:'Index'},{k:'dat',n:'Datum'},{k:'art',n:'Planart',aus:true},{k:'stat',n:'Status',aus:true}];
 const KN={UG:'Untergeschoss',VG:'Vollgeschoss',AT:'Attikageschoss',DG:'Dachgeschoss'};
 function azListe(){if(!C.NW)return[];const A=C.NW.azCalc();return A.rows.map(r=>({id:null,lv:r.l.id,v:{gs:r.l.name,art:KN[r.g.kind]||r.g.kind,gf:r2(r.g.GF),ag:r2(r.g.AG),ab:r2(r.g.ab),agf:r2(r.g.agf),zaehlt:r.zaehlt?'ja':'nein',anr:r.zaehlt?r2(r.g.agf):0}}))}
