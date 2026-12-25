@@ -20,7 +20,7 @@ function innen(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;if
   if(s1===s2)return m;// beide Seiten Wand (Schichtgrenze) oder freistehende Linie: unverändert
   D.push({a,b,sw:+sw,r,ns:s1?n:[-n[0],-n[1]]});return ''});
  // Ecken (Christian 25.12.2026 23:23: «Die innere Linie ist bei jeder Ecke nicht sauber»): treffen sich zwei innen gezogene Linien in
- // einem Punkt, läuft jede um ihre Breite über den Punkt hinaus – sonst bleibt im Zwickel der beiden Bänder eine Kerbe. Der Zuschnitt
+ // einem Punkt, schliesst eine gefüllte Fläche den Zwickel der beiden Bänder – sonst bleibt dort eine Kerbe. Der Zuschnitt
  // auf die Wandflächen schneidet ab, was über die Wand hinausginge. Freie Enden (Leibung, T-Stoss) bleiben stumpf.
  const nah=(p,q)=>Math.abs(p[0]-q[0])<.6&&Math.abs(p[1]-q[1])<.6;
  const sx=(p,u,q,v)=>{const den=u[0]*v[1]-u[1]*v[0];if(Math.abs(den)<1e-9)return null;const t=((q[0]-p[0])*v[1]-(q[1]-p[1])*v[0])/den;return[p[0]+u[0]*t,p[1]+u[1]*t]};
@@ -29,8 +29,11 @@ function innen(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;if
    for(const [k,P] of [[0,d.a],[1,d.b]]){if(!(nah(P,e.a)||nah(P,e.b)))continue;
     // Innenkante beider Bänder (Fläche + Normale × Strichbreite) schneiden: bis dorthin läuft die Linie
     const X=sx([d.a[0]+d.ns[0]*d.sw,d.a[1]+d.ns[1]*d.sw],t,[e.a[0]+e.ns[0]*e.sw,e.a[1]+e.ns[1]*e.sw],te);if(!X)continue;
-    const g=k?((X[0]-d.b[0])*t[0]+(X[1]-d.b[1])*t[1]):-((X[0]-d.a[0])*t[0]+(X[1]-d.a[1])*t[1]);if(g>0&&g<d.sw*6)ex[k]=Math.max(ex[k],g)}}
-  const A=[d.a[0]-t[0]*ex[0],d.a[1]-t[1]*ex[0]],B=[d.b[0]+t[0]*ex[1],d.b[1]+t[1]*ex[1]];
+    const g=k?((X[0]-d.b[0])*t[0]+(X[1]-d.b[1])*t[1]):-((X[0]-d.a[0])*t[0]+(X[1]-d.a[1])*t[1]);if(!(g>0&&g<d.sw*6))continue;
+    // Zwickel als gefüllte Fläche schliessen (keine verlängerte Linie: Linienenden bleiben auf den Knoten, Tests 41/111)
+    const Q=nah(P,e.a)?e.a:e.b,col=(d.r.match(/stroke="([^"]+)"/)||[])[1]||'#111',f=v=>v[0].toFixed(2)+','+v[1].toFixed(2);
+    zu+=`<polygon data-eckfill="1" points="${[P,[P[0]+d.ns[0]*d.sw,P[1]+d.ns[1]*d.sw],X,[Q[0]+e.ns[0]*e.sw,Q[1]+e.ns[1]*e.sw]].map(f).join(' ')}" fill="${col}" stroke="none"/>`}}
+  const A=d.a,B=d.b;
   zu+=`<line x1="${A[0].toFixed(2)}" y1="${A[1].toFixed(2)}" x2="${B[0].toFixed(2)}" y2="${B[1].toFixed(2)}" stroke-width="${(2*d.sw).toFixed(3)}"${d.r}/>`}
  if(!zu)return ws;
  // Gehrungskeile (waendezu, data-zk) gehören zu den mittig gezogenen Strichen: mit in den Schnitt, sonst stehen sie an Ecken und Spitzen über die Wand hinaus
