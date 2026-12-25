@@ -185,7 +185,7 @@ function openMove(e,p){const o=OD.o;if(!OD.moved&&e&&Math.hypot(e.clientX-OD.x0,
  if(pp>I.T/2+.35){const h=C.wallAt(p,.25);if(h&&h.w!==w&&h.w.lv===w.lv){const f=C.fitOpening(h.w,h.al,o.w,o);if(!f.err){o.wall=h.w.id;o.t=f.t;OD.g=0;OD.moved=true;C.joints();C.renderPlan();return}}}
  let t=dot(rel,I.u)+OD.g;const D=C.oDist(o),g=C.gs();if(D)t=D.left+Math.round((t-o.w/2-D.left)/g)*g+o.w/2;const f=C.fitOpening(w,t,o.w,o);if(f.t!==undefined&&!f.err)o.t=f.t;OD.moved=true;C.renderPlan()}
 function openDone(){const d=OD;OD=null;if(!d)return;const o=d.o;
- if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.refresh();return}
+ if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.losgelassen();return}
  C.commit();const D=C.oDist(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
 function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()}
 
@@ -193,7 +193,7 @@ function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()
 function gStart(e,p,ids){GD={ids,S:snapOf(ids),p0:p,x0:e.clientX,y0:e.clientY,moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}}
 function gMove(e,p){if(!GD.moved&&Math.hypot(e.clientX-GD.x0,e.clientY-GD.y0)<4)return;const g=C.gs();let d=sub(p,GD.p0);d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g];
  restore(GD.S);const T=movF(d);xform(GD.S,T.fp,T.fv,0,null);GD.moved=len(d)>1e-6;GD.d=d;C.joints();LIVE.p=p;LIVE.txt=GD.moved?'Δx '+fm(d[0])+' · Δy '+fm(d[1]):'';C.renderPlan()}
-function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+fm(d.d[0])+' / '+fm(d.d[1])+' m).')}else C.refresh()}
+function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+fm(d.d[0])+' / '+fm(d.d[1])+' m).')}else C.losgelassen()}
 
 /* ---------- Zeiger ---------- */
 H.down.unshift((e,p)=>{
