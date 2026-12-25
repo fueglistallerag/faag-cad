@@ -106,7 +106,7 @@ STX.svg=(st,isS,above)=>{const G=shape(st),T=C.T,lw=C.lw,col=isS?'#0a84ff':'#111
  // Handlauf (alle Formen): mod:treppebau
  if(!above)s+=STX.handSvg(st,sC,col);
  // Stufennummern auf der Lauflinie
- const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)G.treads.forEach((Tq,k)=>{if(above&&Tq.s1<=sC)return;const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
+ const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)if(!above)/* Treppe aus dem Geschoss darunter ohne Nummern: sie standen doppelt neben denen der Treppe dieses Geschosses (Christian 25.12.2026, Ausdruck 911) */G.treads.forEach((Tq,k)=>{const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
   s+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-family="${C.FONT}" fill="${above?gc:isS?'#0a84ff':'#333'}" pointer-events="none">${k+1}</text>`});
  if(!above&&C.pv.s>25){const c=C.stairCalc(st),m=G.at(Math.min(G.tot*.25,G.sCut*.5)),p=C.W2S(add(m.c,mul(sub(m.l,m.c),.5)));s+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.max(8,T(1.7))}" font-family="${C.FONT}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${c.n} × ${(c.r*100).toFixed(1)} / ${(c.g*100).toFixed(1)}</text>`}
  return above?s:`<g data-id="${st.id||''}">${s}</g>`};

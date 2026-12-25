@@ -149,8 +149,37 @@ function breiten(svg){const T=[...svg.querySelectorAll('[data-w50breite] text')]
    L.setAttribute('x1',cx.toFixed(2));L.setAttribute('y1',(b.y1+h*.6).toFixed(2));L.setAttribute('x2',ex.toFixed(2));L.setAttribute('y2',ey.toFixed(2));
    L.setAttribute('stroke','#111');L.setAttribute('stroke-width',String(+(C.lw?+C.lw(.13):.5).toFixed(2)||.5));L.setAttribute('data-mzstrich','1');t.before(L)}}
  return n}
+// Bauteiltexte im Schnitt (Boden/Aussenwand …, mehrzeilig mit Hinweislinie): ohne weissen Hof lag der Text über Wänden und Türlinien
+// (Christian 25.12.2026, Ausdruck 911). Block an die nächste Stelle ohne Linien rücken, Hinweislinie geht mit, Punkt am Bauteil bleibt.
+function aufbauten(svg){const G=[...svg.querySelectorAll('g[data-aufbau]')];if(!G.length)return 0;
+ const F=flaechen(svg),M=Math.max(RAND,C.T?+C.T(1.2)||0:0);let n=0;// 1.2 mm Luft auf dem Papier
+ const kastenG=g=>{const B=[...g.querySelectorAll('text')].map(kastenIn).filter(Boolean);return B.length?{x0:Math.min(...B.map(b=>b.x0)),y0:Math.min(...B.map(b=>b.y0)),x1:Math.max(...B.map(b=>b.x1)),y1:Math.max(...B.map(b=>b.y1))}:null};
+ const K=new Map();for(const g of G){const k=kastenG(g);if(k)K.set(g,k)}// andere Bauteiltexte als Hindernis: ihre Kästen
+ const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
+ const punkte=L=>L.getAttribute('points').trim().split(/\s+/).map(q=>q.split(',').map(Number)),setzeP=(L,P)=>L.setAttribute('points',P.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '));
+ const suche=(g,k,T,P0,R,maxD)=>{const w=(k.x1-k.x0)/2+M,h=(k.y1-k.y0)/2+M,cx=(k.x0+k.x1)/2,cy=(k.y0+k.y1)/2,lh=(k.y1-k.y0)/Math.max(1,T.length);
+  const ko=(dx,dy)=>{const b={x0:k.x0+dx-M,y0:k.y0+dy-M,x1:k.x1+dx+M,y1:k.y1+dy+M};let c=0;for(const r of [-.92,-.6,-.3,0,.3,.6,.92])c+=treffer(R,[cx+dx,cy+dy+r*h],1,0,w,h*.16);// waagrechte Streifen über den Block
+   c+=treffer(R,[cx+dx,cy+dy],0,1,h,w*.98)*.5;for(const [o,q] of K)if(o!==g&&ov(b,q))c+=20;return c+inFlaeche(F,b.x0,b.y0,b.x1,b.y1)*3};
+  // Hinweislinie (Punkt am Bauteil → Textanfang) darf den Text nicht kreuzen
+  const frei=(dx,dy)=>{if(!P0||P0.length<2)return true;const A=P0[0],Q=[P0[1][0]+dx,P0[1][1]+dy],x0=k.x0+dx+2,x1=k.x1+dx-2,y0=k.y0+dy+2,y1=k.y1+dy-2;
+   for(let i=1;i<20;i++){const t=i/20,x=A[0]+(Q[0]-A[0])*t,y=A[1]+(Q[1]-A[1])*t;if(Math.hypot(x-Q[0],y-Q[1])<6)break;if(x>x0&&x<x1&&y>y0&&y<y1)return false}return true};
+  if(!ko(0,0)&&frei(0,0))return[0,0];
+  for(let d=0;d<=(maxD||Math.max(160,w*4));d+=Math.max(3,lh*.5))for(const dy of [0,-lh,lh,-2*lh,2*lh,-3*lh,3*lh,-4*lh,4*lh,-6*lh,6*lh])for(const dx of d?[-d,d]:[0])if(frei(dx,dy)&&!ko(dx,dy))return[dx,dy];
+  return null};
+ // Text auf die andere Seite des Punkts spiegeln (z. B. Aussenwand: aussen statt in einem zu schmalen Raum)
+ const spiegeln=(T,L,ax)=>{for(const t of T){t.setAttribute('x',(2*ax-zahl(t.getAttribute('x'))).toFixed(1));t.setAttribute('text-anchor',t.getAttribute('text-anchor')==='end'?'start':'end')}if(L){const P=punkte(L);for(let i=1;i<P.length;i++)P[i][0]=2*ax-P[i][0];setzeP(L,P)}};
+ for(const g of G){let k=K.get(g);if(!k)continue;const T=[...g.querySelectorAll('text')],L=[...g.querySelectorAll('polyline')].pop();let P0=L?punkte(L):null;
+  const R=hindernisse(svg,new Set([g,...g.querySelectorAll('*')]));// Hinweislinien der anderen Texte sind Hindernisse
+  let r=suche(g,k,T,P0,R);if(r&&!r[0]&&!r[1])continue;
+  if(!r&&P0){const ax=P0[0][0];spiegeln(T,L,ax);const k2=kastenG(g),P2=punkte(L);r=k2&&suche(g,k2,T,P2,R,(k2.x1-k2.x0)*.6);// gespiegelt nur nahe beim Punkt
+if(r){k=k2;P0=P2;g.setAttribute('data-aufgespiegelt','1')}else{spiegeln(T,L,ax);continue}}
+  if(!r)continue;const [dx,dy]=r;
+  for(const t of T){t.setAttribute('x',(zahl(t.getAttribute('x'))+dx).toFixed(1));t.setAttribute('y',(zahl(t.getAttribute('y'))+dy).toFixed(1))}
+  if(L&&P0){const P=P0.map(q=>q.slice());for(let i=1;i<P.length;i++){P[i][0]+=dx;P[i][1]+=dy}setzeP(L,P)}
+  g.setAttribute('data-aufneben','1');K.set(g,{x0:k.x0+dx,y0:k.y0+dy,x1:k.x1+dx,y1:k.y1+dy});n++}
+ return n}
 H.elevAfter=H.elevAfter||[];
-H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}try{breiten(C.svg)}catch(e){console.warn('masszahl breiten',e)}})});// nach allen Modulen
+H.start.push(()=>{H.planPost.push(()=>{try{ordnen(C.svg)}catch(e){console.warn('masszahl',e)}});H.elevAfter.push(()=>{try{hoehen(C.svg)}catch(e){console.warn('masszahl',e)}try{breiten(C.svg)}catch(e){console.warn('masszahl breiten',e)}try{aufbauten(C.svg)}catch(e){console.warn('masszahl aufbauten',e)}})});// nach allen Modulen
 // Konvexer Umriss eines gezeichneten Teils in Bildpunkten (o = linke obere Ecke des Plans). Im schiefen Haus ist das Rechteck um Bett oder Tür viel grösser als das Teil
 function huelle(e,o,mx=new Map()){const Q=[],ort=x=>{if(x.hasAttribute('transform'))return x.getScreenCTM();let m=mx.get(x.parentNode);if(m===undefined)mx.set(x.parentNode,m=x.getScreenCTM());return m};for(const x of e.matches('line,polyline,polygon,rect,circle,ellipse,path')?[e]:e.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
   if(x.closest('defs,clipPath,pattern,.hint,.grip,[data-hit]')||!sichtbar(geerbt(x,'stroke'))&&!sichtbar(geerbt(x,'fill')))continue;const M=ort(x);if(!M)continue;
@@ -160,4 +189,4 @@ function huelle(e,o,mx=new Map()){const Q=[],ort=x=>{if(x.hasAttribute('transfor
 // Anteil des Rechtecks b (mit Luft m), den der konvexe Umriss U bedeckt: 0 … 1
 function deckung(b,U,m=0){let P=U;const x0=b.x0-m,x1=b.x1+m,y0=b.y0-m,y1=b.y1+m;for(const [i,v,s] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){const N=[];for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length],a=(p[i]-v)*s,c=(q[i]-v)*s;if(a>=0)N.push(p);if(a*c<0){const t=a/(a-c);N.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}P=N;if(P.length<3)return 0}
  let A=0;for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length];A+=p[0]*q[1]-p[1]*q[0]}return Math.abs(A)/2/((x1-x0)*(y1-y0))}
-C.masszahl={ordnen,hoehen,schneidet,hindernisse,treffer,huelle,deckung};
+C.masszahl={ordnen,hoehen,aufbauten,schneidet,hindernisse,treffer,huelle,deckung};
