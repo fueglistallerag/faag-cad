@@ -89,12 +89,14 @@ const kr=(x,z,r,o={})=>({P:Array.from({length:28},(_,i)=>[x+r*Math.cos(i/14*Math
 const band=(P,b)=>{const l=[],r=[];P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],c=P[Math.min(P.length-1,i+1)],d=[c[0]-a[0],c[1]-a[1]],n=Math.hypot(...d)||1;l.push([p[0]-d[1]/n*b/2,p[1]+d[0]/n*b/2]);r.unshift([p[0]+d[1]/n*b/2,p[1]-d[0]/n*b/2])});return{P:l.concat(r),zu:1,w:.13}};
 const bez=(a,b,c,d,n=14)=>Array.from({length:n+1},(_,i)=>{const t=i/n,s=1-t;return[0,1].map(j=>s*s*s*a[j]+3*s*s*t*b[j]+3*s*t*t*c[j]+t*t*t*d[j])});
 const glanz=(x,z,k)=>[[0,0],[.045,-.02]].map(([a,b])=>ln([[x+a,z+b],[x+a+k,z+b+k]],{w:.13}));
+// Wand-WC nach Massskizze: 28 cm hoch, oben 35 cm, unten 27 cm breit; Stützpunkte als Anteil der halben Breite bzw. der Ausladung und Tiefe unter OK. Gilt für Ansicht und 3D (mod/formen3.js)
+const WC=C.wcForm={h:.28,vorn:[[.985,0],[.95,.09],[.84,.2],[.77,.28]],seite:[[.985,0],[.97,.12],[.86,.27],[.58,.28]]};
 function koerper(e){const a=art(e),[w,d]=gross(e),c=w/2,M=mass(e),W=wand(e);if(a==='lv'){const z=M.ok-M.h;return[{k:'',x0:0,x1:w,y0:0,y1:d,z0:z,z1:M.ok,v:[re(0,w,z,M.ok)],s:[re(0,d,z,M.ok)],kote:[M.ok]}]}
- if(a!=='wc')return null;const o=M.ok,u=o-.34,sk=e.s==='wcsk',b=sk?.18:d>=.62?Math.min(.15,d-.47):0,y0=W&&!sk?Math.min(b,W.y):b,bw=Math.min(.37,w-.04)/2,L=d-b,R=[];// Schüssel nach Büroplan: oben 86 %, unten 31 % der Breite, Sitz 5 cm
- const lk=bez([c-bw*.86,o],[c-bw*.80,o-.16],[c-bw*.68,o-.30],[c-bw*.31,u]),fuss=sk?re(c-bw*.5,c+bw*.5,0,u+.02):null;
+ if(a!=='wc')return null;const o=M.ok,u=o-WC.h,sk=e.s==='wcsk',b=sk?.18:d>=.62?Math.min(.15,d-.47):0,y0=W&&!sk?Math.min(b,W.y):b,bw=Math.min(.37,w-.04)/2,L=d-b,R=[];// Schüssel nach WC, Sitz 5 cm
+ const lk=bez(...WC.vorn.map(([x,z])=>[c-bw*x,o-z])),fuss=sk?re(c-bw*.5,c+bw*.5,0,u+.02):null;
  R.push({k:'',x0:c-bw,x1:c+bw,y0,y1:d,z0:sk?0:u,z1:o+.055,kote:[o],
   v:[...(fuss?[fuss]:[]),{P:[...lk,...lk.slice().reverse().map(p=>[2*c-p[0],p[1]])],zu:1,w:.25},re(c-bw,c+bw,o,o+.025,{w:.18}),re(c-bw,c+bw,o+.028,o+.055,{w:.18})],
-  s:[...(sk?[re(b,b+L*.62,0,u+.02)]:[]),{P:[[y0,o],...bez([b+L*.93,o],[b+L*.91,o-.16],[b+L*.87,o-.32],[b+L*.74,u]),[y0,u]],zu:1,w:.25},re(b,b+L*.16,o,o+.05,{w:.18}),re(b+L*.16,d,o+.004,o+.022,{w:.18}),re(b+L*.16,d,o+.028,o+.046,{w:.18})]});
+  s:[...(sk?[re(b,b+L*.62,0,u+.02)]:[]),{P:[[y0,o],...bez(...WC.seite.map(([y,z])=>[b+L*y,o-z])),[y0,u]],zu:1,w:.25},re(b,b+L*.16,o,o+.05,{w:.18}),re(b+L*.16,d,o+.004,o+.022,{w:.18}),re(b+L*.16,d,o+.028,o+.046,{w:.18})]});
  if(sk)R.unshift({k:'',x0:c-.2,x1:c+.2,y0:0,y1:b,z0:o,z1:o+.42,kote:[],v:[re(c-.2,c+.2,o,o+.42),kr(c,o+.39,.02)],s:[re(0,b,o,o+.42)]});
  return R}
 function teilForm(e,t,W){const [w,d]=gross(e),c=w/2+t.x,y=W?W.y:0,a=c-t.w/2,b=c+t.w/2,z=t.z,o=z+t.h,B={k:t.k,x0:a,x1:b,y0:y,y1:y+t.d,z0:z,z1:o,t,kote:[]};
