@@ -30,16 +30,20 @@ function samples(t){if(t._g6s)return t._g6s;const A=ana(),o=[];if(!A)return o;fo
 const g6Of=(t,make)=>{const en=C.t3&&C.t3.ent(t,!!make);if(!en)return null;if(make&&!en.g6)en.g6={};return en.g6||{}};
 // Gefällefelder einer Terrasse: [{i,D (Ablauf),a (Pfeilanfang),b (Spitze),u,g (%),Zr (Kote Ablauf), h(p)}]
 function felder(t){if(!C.t3)return[];const it=C.t3.items(t),da=it.find(x=>x.k==='da');if(!da)return[];const P=C.t3.pfeil(t);if(!P)return[];
- const s=g6Of(t)||{},key=JSON.stringify([s,P,da.p,t.ok,t.s.gef]);if(t._g6&&t._g6.key===key)return t._g6.F;
+ const s=g6Of(t)||{},key=JSON.stringify([s,P,da.p,t.ok,t.s.gef,t.s.belag]);if(t._g6&&t._g6.key===key)return t._g6.F;
  const g0=isFinite(+s.g0)&&s.g0!=null?+s.g0:(+t.s.gef||1.5);
  const F=[{i:0,D:da.p,a:P[0],b:P[1],g:g0,Z:s.z0,art:da.art}];
  (s.f||[]).forEach((f,k)=>{if(!f||!f.p)return;const D=f.p;let a,b;if(f.pf&&f.pf.a&&f.pf.b){a=f.pf.a;b=f.pf.b}else{const u=nrm(sub(D,F[0].D));b=add(D,mul(u,-.45));a=add(D,mul(u,-1.45))}
   F.push({i:k+1,D,a,b,g:isFinite(+f.g)&&f.g!=null?+f.g:g0,Z:f.z,art:'einlauf'})});
  for(const f of F){f.u=nrm(sub(f.b,f.a));const u=f.u,D=f.D,g=f.g/100;f.h=p=>g*Math.abs((p[0]-D[0])*u[0]+(p[1]-D[1])*u[1])}
+ if(F.length===1){const f=F[0],g=f.g/100;let mp=-1e9;for(const p of samples(t))mp=Math.max(mp,dot(sub(p,f.D),f.u));if(mp<.6){f.flach=1;f.h=p=>g*Math.max(0,-dot(sub(p,f.D),f.u))}}/* Streifen hinter dem Ablauf schmaler als 60 cm: eben, keine Kehle (Christian 25.12.2026: «keine Ahnung, was das für eine gestrichelte Linie ist») */
  let mx=0;for(const p of samples(t)){let m=1e9;for(const f of F)m=Math.min(m,f.h(p));if(m>mx)mx=m}
- const Za=t.ok-mx;for(const f of F)f.Zr=f.Z!=null&&isFinite(+f.Z)?+f.Z:Za;
+ const Za=t.ok-(WAAG(t)?STZ:0)-mx;/* Stelzlager: Gefälle in der Abdichtung unter dem waagrechten Belag */for(const f of F)f.Zr=f.Z!=null&&isFinite(+f.Z)?+f.Z:Za;
  t._g6={key,F};return F}
 // Höhe der Oberfläche (OK Belag) im Punkt p und Feld
+// Platten auf Stelzlager: Belag waagrecht auf OK Terrasse, Gefälle nur in Abdichtung/Gefällsdämmung darunter (Entscheid 25.12.2026, 911: Boden eben hinaus)
+const WAAG=t=>!!(t&&t.s&&t.s.belag==='platten'),STZ=.07;/* Platten 4 cm + Stelzlager mind. 3 cm */
+function zBel(t,p,F){return WAAG(t)?t.ok:zAt(t,p,F)}
 function zAt(t,p,F){F=F||felder(t);if(!F.length)return t.ok;let m=1e9;for(const f of F){const z=f.Zr+f.h(p);if(z<m)m=z}return m}
 function feldAt(t,p,F){F=F||felder(t);let m=1e9,i=-1;for(const f of F){const z=f.Zr+f.h(p);if(z<m-1e-9){m=z;i=f.i}}return i}
 const zMax=t=>{const F=felder(t);let m=-1e9;for(const p of samples(t))m=Math.max(m,zAt(t,p,F));return m},zMin=t=>{const F=felder(t);let m=1e9;for(const p of samples(t))m=Math.min(m,zAt(t,p,F));return m};
@@ -75,7 +79,7 @@ function linien(t,F){const A=ana();if(!A||F.length<1)return{grat:[],kehle:[]};co
    const fa=F.find(f=>f.i===L[0]),fb=F.find(f=>f.i===L[1]),c=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],d=c.map(p=>(fa.Zr+fa.h(p))-(fb.Zr+fb.h(p))),X=[];
    for(let e=0;e<4;e++){const e2=(e+1)%4;if((d[e]<0)!==(d[e2]<0)){const r=d[e]/(d[e]-d[e2]);X.push(add(c[e],mul(sub(c[e2],c[e]),r)))}}
    if(X.length>=2)grat.push([X[0],X[1]])}}
- for(const f of F){if(f.art&&f.art!=='einlauf')continue;const v=[-f.u[1],f.u[0]];// Kehle: Linie durch den Ablauf quer zum Pfeil, nur wo das Feld beidseits liegt
+ for(const f of F){if(f.flach||(f.art&&f.art!=='einlauf'))continue;const v=[-f.u[1],f.u[0]];// Kehle: Linie durch den Ablauf quer zum Pfeil, nur wo das Feld beidseits liegt
   let neg=0,pos=0;for(const p of samples(t)){if(feldAt(t,p,F)!==f.i)continue;const d=dot(sub(p,f.D),f.u);if(d<-.25)neg++;if(d>.25)pos++}if(!neg||!pos)continue;
   const R=Math.hypot(bx[2]-bx[0],bx[3]-bx[1]);let run=null;for(let q=-R;q<=R;q+=.05){const p=add(f.D,mul(v,q)),ok=inDeck(A,t,p)&&feldAt(t,p,F)===f.i;
    if(ok){if(!run)run=[p,p];else run[1]=p}else if(run){if(len(sub(run[1],run[0]))>.15)kehle.push(run);run=null}}if(run&&len(sub(run[1],run[0]))>.15)kehle.push(run);
@@ -95,6 +99,7 @@ function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.$
  if(extra){o+=daSym(f.D,col)+`<text x="${f1(W2S(f.D)[0]+.2*C.pv.s)}" y="${f1(W2S(f.D)[1]-.06*C.pv.s)}" font-size="${f1(Math.max(7,C.T(1.8)))}" font-family="${C.FONT}" fill="${col}" pointer-events="none">DA</text>`;
   o+=arrowSvg(f.a,f.b,col)+lblAlong(f.a,f.b,mul(add(f.a,f.b),.5),1,fmG(f.g)+' %',col,tx('g'))}
  // Koten am Anfang und an der Spitze (unter der Linie, nach aussen)
+ if(WAAG(t))return o;/* Belag waagrecht: keine Koten am Pfeil, die Kote steht im Stempel */
  const u=f.u,ea=add(f.a,mul(u,-.02)),eb=add(f.b,mul(u,.02));
  o+=lblAlong(f.a,f.b,ea,-1,C.kote(zAt(t,f.a,F)),col,tx('a'),'middle')+lblAlong(f.a,f.b,eb,-1,C.kote(zAt(t,f.b,F)),col,tx('b'),'middle');
  return o}
@@ -111,7 +116,7 @@ function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g poin
  return o+'</g>'}
 // Pfeiltext von mod/terrasse3.js: gleiches Gefälle wie das Feld, antippbar
 if(C.t3){const orig=C.t3.plan;C.t3.plan=(t,A,col,id)=>{const F=felder(t);if(F.length)t.s.gef=F[0].g;let o=orig(t,A,col,id);
- if(F.length&&id)o=o.replace('data-t3pf="txt"',`data-t3pf="txt" data-tx="g6:${esc(id)}:${t.ci}.0.g"`).replace(/>([0-9.]+) %<\/text>/,`>${fmG(F[0].g)} %</text>`);return o}}
+ if(F.length&&id)o=o.replace('data-t3pf="txt"',`data-t3pf="txt" data-tx="g6:${esc(id)}:${t.ci}.0.g"`).replace(/>([0-9.]+) %<\/text>/,`>${WAAG(t)?'Abdichtung ':''}${fmG(F[0].g)} %</text>`);return o}}
 H.planDraw.push(lv=>{if(C.viewMode!=='plan')return'';const A=ana();if(!A)return'';let o='';
  for(const t of A.terr){if(t.hi.id!==lv)continue;const el=elOf(t);if(!el)continue;const isS=C.sel===el.id||(C.hl&&C.hl.has(el.id)),col=isS?BLUE:'#111';o+=g6Plan(t,col,el.id);
   if(isS&&!C.blatt)o+=griffe(t,el,lv)}
@@ -148,12 +153,14 @@ H.ctx.push((el,id,p)=>{if(!el||!id||C.kindOf(id)!=='terrasse'||!p)return[];const
 // v = [u0,u1] Schnittstrecke, L = Schichten von oben (mod/huelle.js layersOf), liefert true = selbst ausgegeben
 function schnitt(t,v,L,{E,cuts}){const F=felder(t);if(!F.length)return false;const O=E.O,u=E.u;if(!O||!u)return false;
  const P=w=>[O[0]+u[0]*w,O[1]+u[1]*w],n=Math.max(2,Math.ceil((v[1]-v[0])/.05)),us=[];for(let k=0;k<=n;k++)us.push(v[0]+(v[1]-v[0])*k/n);
- const top=us.map(w=>zAt(t,P(w),F));let dz=0;
- L.forEach(l=>{const th=l.mat==='daemm'&&l.n&&/Gefäll/.test(l.n)?null:l.z1-l.z0;let poly;
+ const top=us.map(w=>zAt(t,P(w),F));let dz=0,L2=L;
+ if(WAAG(t)&&L.length){const b0=L[0],th0=b0.z1-b0.z0,ok=t.ok;cuts.push({poly:[[v[0],ok],[v[1],ok],[v[1],ok-th0],[v[0],ok-th0]],mat:b0.mat,thin:1,g6:1,u0:v[0],u1:v[1],z0:ok-th0,z1:ok});L2=L.slice(1);
+  if(L2[0]&&/luft/.test(L2[0].mat)){const a=us.map(w=>[w,ok-th0]),b=us.map((w,k)=>[w,top[k]]).reverse(),poly=a.concat(b),zs=poly.map(q=>q[1]);cuts.push({poly,mat:L2[0].mat,thin:1,g6:1,u0:v[0],u1:v[1],z0:Math.min(...zs),z1:Math.max(...zs)});L2=L2.slice(1)}}
+ L2.forEach(l=>{const th=l.mat==='daemm'&&l.n&&/Gefäll/.test(l.n)?null:l.z1-l.z0;let poly;
   if(th==null){const a=us.map((w,k)=>[w,top[k]-dz]),b=us.map(w=>[w,t.zd]).reverse();poly=a.concat(b)}
   else{const a=us.map((w,k)=>[w,top[k]-dz]),b=us.map((w,k)=>[w,top[k]-dz-th]).reverse();poly=a.concat(b);dz+=th}
   const zs=poly.map(q=>q[1]);cuts.push({poly,mat:l.mat,thin:1,g6:1,u0:v[0],u1:v[1],z0:Math.min(...zs),z1:Math.max(...zs)})});
- (E._g6=E._g6||[]).push({t,us,top});return true}
+ (E._g6=E._g6||[]).push({t,us,top,ab:WAAG(t)});return true}
 // Koten an der Oberfläche im Schnitt (beide Enden der geschnittenen Fläche)
 H.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E._g6||!E._g6.length)return'';let o='<g pointer-events="none" data-g6schnitt="1">';const k=C.T(1),fs=Math.max(8,C.T(2));
  const kote=(uu,z,anc)=>{const c=C.W2S([uu,z]);return`<path d="M${f1(c[0]-k*1.2)} ${f1(c[1]-k*1.8)}h${f1(k*2.4)}l${f1(-k*1.2)} ${f1(k*1.8)}z" fill="#fff" stroke="#111" stroke-width="${C.lw(.18)}"/>${/* mod:legende fertig = offen */''}<text x="${f1(c[0]+(anc==='start'?k*1.6:anc==='end'?-k*1.6:0))}" y="${f1(c[1]-k*2.2)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}" data-g6k="${z.toFixed(4)}">${C.kote(z)}</text>`};
@@ -161,11 +168,11 @@ H.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E._g6||!E._g6.length)return'';let o='
   // Abschnitte gleicher Neigung (Knick an Grat, Kehle, Ablauf)
   const seg=[];let s0=0;const sl=i=>(top[i+1]-top[i])/((us[i+1]-us[i])||1e-9);for(let i=1;i<=n;i++){if(i===n||Math.abs(sl(i)-sl(s0))>2e-4){seg.push([s0,i]);s0=i}}
   const pts=[[us[0]+.2,top[0],'start']];for(const [a,b] of seg.slice(0,-1)){const m=b;if(us[m]-us[0]>.7&&us[n]-us[m]>.7)pts.push([us[m],top[m],'middle'])}pts.push([us[n]-.2,top[n],'end']);for(let i=pts.length-2;i>0;i--)if(pts[i][0]-pts[i-1][0]<.5)pts.splice(i,1);
-  for(const [uu,z,anc] of pts)o+=kote(uu,z,anc);
+  if(!x.ab)for(const [uu,z,anc] of pts)o+=kote(uu,z,anc);/* Stelzlager: Gefälle der Abdichtung ohne Koten (der Belag ist waagrecht) */
   for(const [a,b] of seg){const L=us[b]-us[a];if(L<.9)continue;const g=Math.abs(top[b]-top[a])/L*100;if(g<.05)continue;const m=(us[a]+us[b])/2,zm=(top[a]+top[b])/2,c=C.W2S([m,zm+.05]);
    const dn=top[b]<top[a]?1:-1;// Pfeil zeigt nach unten (Fliessrichtung)
    const A=C.W2S([m-dn*.3,zm+.05+.13]),B=C.W2S([m+dn*.3,zm+.05+.13]);
-   o+=`<text x="${f1(c[0])}" y="${f1(c[1]-fs*.2)}" font-size="${f1(fs*.9)}" font-family="${C.FONT}" text-anchor="middle">Gefälle ${fmG(g)} %</text><path d="M${f1(A[0])} ${f1(A[1]-fs*1.2)}L${f1(B[0])} ${f1(B[1]-fs*1.2)}" stroke="#111" stroke-width="${C.lw(.18)}"/><path d="M${f1(B[0])} ${f1(B[1]-fs*1.2)}l${f1(-dn*k*1.4)} ${f1(-k*.5)}v${f1(k)}z" fill="#111"/>`}}
+   o+=`<text x="${f1(c[0])}" y="${f1(c[1]-fs*.2)}" font-size="${f1(fs*.9)}" font-family="${C.FONT}" text-anchor="middle">${x.ab?'Abdichtung ':''}Gefälle ${fmG(g)} %</text><path d="M${f1(A[0])} ${f1(A[1]-fs*1.2)}L${f1(B[0])} ${f1(B[1]-fs*1.2)}" stroke="#111" stroke-width="${C.lw(.18)}"/><path d="M${f1(B[0])} ${f1(B[1]-fs*1.2)}l${f1(-dn*k*1.4)} ${f1(-k*.5)}v${f1(k)}z" fill="#111"/>`}}
  return o+'</g>'});
 /* ---------- 3D (Haken in mod/huelle.js build3) ---------- */
 // Polygon mit Ober-/Unterseite als Funktion z(x,y), in Zellen von 25 cm zerlegt (genug für die Knicke an Grat und Kehle)
@@ -182,23 +189,24 @@ function prismF(arr,ids,id,pts,f0,f1_,s=.25,H=null){const P=pts.slice();if(C.pol
    const b0=T3(p[0],p[1],f0(p)),b1=T3(q[0],q[1],f0(q)),t0=T3(p[0],p[1],f1_(p)),t1=T3(q[0],q[1],f1_(q));tri(b0,b1,t1);tri(b0,t1,t0)}}}}
 // Decke bis zd eben, Gefällsdämmung bis 4 cm unter der Oberfläche, Belag 4 cm – alles in der Neigung der Gefällefelder
 function deck3(t,q,sb,tb,id,P,prismH){const H=P&&P.length>1?P.slice(1):null;/* mod:tempo Löcher */const F=felder(t);if(!F.length)return false;const Z=p=>zAt(t,p,F);
+ if(WAAG(t)){if(H)prismH(sb.a,sb.ids,id,P,t.zu,t.zd);else C.prism(sb.a,sb.ids,id,q,t.zu,t.zd);prismF(sb.a,sb.ids,id,q,()=>t.zd,p=>Math.max(t.zd+.005,Z(p)),.25,H);if(H)prismH(tb.a,tb.ids,id,P,t.ok-.04,t.ok);else C.prism(tb.a,tb.ids,id,q,t.ok-.04,t.ok);return true}/* Belag waagrecht auf Stelzlagern */
  if(H)prismH(sb.a,sb.ids,id,P,t.zu,t.zd);else C.prism(sb.a,sb.ids,id,q,t.zu,t.zd);prismF(sb.a,sb.ids,id,q,()=>t.zd,p=>Math.max(t.zd+.005,Z(p)-.04),.25,H);prismF(tb.a,tb.ids,id,q,p=>Math.max(t.zd+.005,Z(p)-.04),p=>Math.max(t.zd+.01,Z(p)),.25,H);return true}
 // zusätzliche Abläufe im 3D
 H.build3.push((model3,{pick,li})=>{const A=ana();if(!A)return;const arr=[],ids=[];for(const t of A.terr){if(C.cutTop&&t.li>=li)continue;const el=elOf(t),F=felder(t);
-  for(const f of F){if(!f.i)continue;const d=f.D,z=zAt(t,d,F);C.prism(arr,ids,el?el.id:'',[[d[0]-.12,d[1]-.12],[d[0]+.12,d[1]-.12],[d[0]+.12,d[1]+.12],[d[0]-.12,d[1]+.12]],z,z+.008)}}
+  for(const f of F){if(!f.i)continue;const d=f.D,z=zBel(t,d,F);C.prism(arr,ids,el?el.id:'',[[d[0]-.12,d[1]-.12],[d[0]+.12,d[1]-.12],[d[0]+.12,d[1]+.12],[d[0]-.12,d[1]+.12]],z,z+.008)}}
  if(!arr.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();
  const m=new THREE.MeshStandardMaterial({color:0x5d6369,roughness:.4,metalness:.5}),o=new THREE.Mesh(g,m);o.userData.std=m;o.userData.ids=ids;o.name='g6_ablauf';model3.add(o);pick.push(o)});
 /* ---------- Prüfung ---------- */
 H.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr){const F=felder(t);if(!F.length)continue;const el=elOf(t),id=el&&el.id,nm=t.hi.name;
   const zx=zMax(t),zn=zMin(t);if(zx>t.zOG-.0001+.005)o.push(['w',`${nm}: Gefälle – der höchste Punkt (${C.kote(zx)}) liegt über OK Boden innen (${C.kote(t.zOG)}). Gefälle oder Koten anpassen.`,id]);
-  const fix=(AUF_FIX[t.s.belag]||.08);if(zn-fix-t.zd<.02)o.push(['w',`${nm}: Gefälle braucht mehr Aufbau – beim Ablauf bleiben ${Math.round(Math.max(0,zn-fix-t.zd)*1000)} mm Gefällsdämmung. Aufbau erhöhen oder Gefälle verringern.`,id]);
+  const fix=WAAG(t)?.01:(AUF_FIX[t.s.belag]||.08);if(zn-fix-t.zd<.02)o.push(['w',`${nm}: Gefälle braucht mehr Aufbau – beim Ablauf bleiben ${Math.round(Math.max(0,zn-fix-t.zd)*1000)} mm Gefällsdämmung. Aufbau erhöhen oder Gefälle verringern.`,id]);
   for(const f of F)if(f.g<1.5-1e-6&&t.s.belag!=='gruen')o.push(['i',`${nm}: Gefällefeld ${f.i+1} hat ${fmG(f.g)} % – für Flachdächer mit Abdichtung sind mind. 1.5 % üblich (SIA 271).`,id])}
  return o});
 const AUF_FIX={platten:.08,kies:.07,gruen:.11};
 /* ---------- Befehl ---------- */
 H.commands.push(s=>{if(!/^gef(ä|ae)lle$/.test(s))return;const A=ana();if(!A||!A.terr.length)return'Keine Terrasse/Flachdach mit Gefälle.';
  return A.terr.map(t=>{const F=felder(t);return`${t.hi.name}: `+F.map(f=>`Feld ${f.i+1} ${fmG(f.g)} % (${C.kote(zAt(t,f.a,F))} → ${C.kote(zAt(t,f.b,F))})`).join(', ')}).join(' · ')});
-C.gef6={felder,z:zAt,feld:feldAt,schnitt,deck3,eintippen,linien,zMax,zMin,plan:g6Plan/* mod:dachaufsicht */};
+C.gef6={felder,z:zBel,zAb:zAt,waag:WAAG,feld:feldAt,schnitt,deck3,eintippen,linien,zMax,zMin,plan:g6Plan/* mod:dachaufsicht */};
 
 /* ================================================================ 2. Fahrzeuge und Parkfelder ================================================================ */
 // Fahrzeuge: reine Darstellung (Bauherrschaft sieht, dass es passt), frei setzen, drehen (Pfeil), Rechtsklick › An Wand ausrichten.
