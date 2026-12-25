@@ -150,7 +150,7 @@ function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.l
   if(C.viz&&k==='abbr')continue;const base=C.viz?C.vizMat(k):k==='abbr'?mat(0xf2c200,{transparent:true,opacity:.45}):mat(MCOL[k]??(C.COL3[k]||0xdddddd));
   const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,k);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);pick.push(m)}}
 function stair3(bk,st,z0,isS){const G=shape(st),B=k=>bk[k]=bk[k]||{a:[],ids:[]},b=B(isS?'sel':'stair'),r=G.r;
- for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.boxUV.ri(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
+ if(STX.bau3)STX.bau3(st,G,z0,B,isS,prismV);/* mod:treppebau */else for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.boxUV.ri(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
  if(G.spindel){const ps=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;ps.push(add(G.spindel.C,[Math.cos(a)*G.spindel.r0,Math.sin(a)*G.spindel.r0]))}prismV(b.a,b.ids,st.id,ps,z0,()=>z0+G.n*r+.9)}
  // Handlauf: Rohr 5/5 cm, OK 90 cm über Stufenvorderkante, folgt der Lauflinie
  const hb=B('frame');for(const [k,E] of [['l',G.edgeL],['r',G.edgeR]])if(st.hl&&st.hl[k]){const ss=[0,...E.map(q=>q[0]).filter(x=>x>1e-6&&x<G.tot-1e-6),G.tot];
@@ -260,13 +260,19 @@ STX.elevPost=D=>{const R=C.M.roof;if(!R||!D.RG||!D.RG.mine)return;
 /* ================= Haken ================= */
 STX.chk=true;
 // Decke/Dach über einem Punkt einer Treppe (Unterkante)
-function ceilAt(st,p){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return Infinity;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),inH=holes.some(b=>STX.inHole?STX.inHole(b,p):p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);// mod:treppe3
- let z=Infinity;const last=li===M.levels.length-1,R=M.roof,RG=last?C.roofGeo():null,dg=last&&R&&R.dg&&RG&&RG.a>0;
- CEILR=false;if(!inH&&!dg)z=lv.z+lv.h-C.FA-DB;if(RG&&RG.a>0&&(dg||inH)){const zr=roofUnder(RG,p[0],p[1]);if(zr<z){z=zr;CEILR=true}}return z}let CEILR=false;// mod:treppe2 CEILR: Dach begrenzt
-function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st);let dh=Infinity,at=0,dach=false;
- for(const Tq of G.treads){const pts=[G.at(Tq.s0+.02).c,G.at((Tq.s0+Tq.s1)/2).c,G.at(Tq.s0+.02).l,G.at(Tq.s0+.02).r];for(const p of pts){const z=ceilAt(st,p)-(lv.z+Tq.z);if(z<dh){dh=z;at=Tq.i+1;dach=CEILR}}}
+function decke(st){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return null;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),last=li===M.levels.length-1,R=M.roof,RG=last?C.roofGeo():null,dg=last&&R&&R.dg&&RG&&RG.a>0;
+ // mod:treppebau echte Deckenstärke (Feld, sonst Geschoss) und Schräge am Loch, vorher immer 28 cm
+ let F=[];try{F=C.decken?C.decken.felder(lv.id).filter(f=>f.dbT||!f.auto&&+f.db):[]}catch(e){}const S=STX.schr?STX.schr(st):null;
+ const inH=p=>holes.some(b=>STX.inHole?STX.inHole(b,p):p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);// mod:treppe3
+ return{inH,z(p,s){const h=inH(p);let z=Infinity,dach=false;if(!h&&!dg){const f=F.find(f=>C.inPoly(p,f.poly));z=lv.z+lv.h-C.FA-(f?f.dbT||+f.db:+lv.db||DB);if(S&&s<=S.k+.002)z=Math.max(z,lv.z+S.z(s))}
+  if(RG&&RG.a>0&&(dg||h)){const zr=roofUnder(RG,p[0],p[1]);if(zr<z){z=zr;dach=true}}return{z,dach}}}}
+// Durchgangshöhe lotrecht über der Linie der Stufenvorderkanten (wie 597-097/-098), auch genau an der Deckenkante, wo man den Kopf anschlägt
+function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st),D=decke(st);let dh=Infinity,at=0,dach=false,sm=0,zd=0;
+ const mess=s=>{const q=G.at(s);for(const p of [q.c,add(q.l,mul(sub(q.c,q.l),.02)),add(q.r,mul(sub(q.c,q.r),.02))]){const d=D.z(p,s),h=d.z-lv.z-G.zAtS(s);if(h<dh-1e-9){dh=h;sm=s;zd=d.z-lv.z;dach=d.dach}}},offen=s=>D.inH(G.at(s).c);
+ if(D){const N=Math.max(8,Math.ceil(G.tot/.07));let s0=0,h0=offen(1e-4);mess(1e-4);for(let i=1;i<=N;i++){const s=Math.min(G.tot-1e-4,G.tot*i/N),h=offen(s);mess(s);if(h!==h0){let a=s0,b=s;for(let k=0;k<14;k++){const m=(a+b)/2;if(offen(m)===h0)a=m;else b=m}mess(h?a:b)}s0=s;h0=h}for(const T of G.treads)mess(T.s0+1e-4)}
+ if(isFinite(dh)){const T=G.treads.find(T=>sm<T.s1-1e-6)||G.treads[G.treads.length-1];at=T.i+1}
  let inner=Infinity;if(G.f==='v4'||G.f==='v2'||G.f==='wendel')for(const Tq of G.treads){const a=G.at(Tq.s0).l,b=G.at(Tq.s1).l;inner=Math.min(inner,len(sub(b,a)))}
- return{G,c,sm:2*c.r+c.g,dh,at,inner,dach}}
+ return{G,c,sm:2*c.r+c.g,dh,at,inner,dach,s:sm,zD:zd}}
 STX.info=stairInfo;// mod:treppe2
 C.HOOKS.checks.push(()=>{const out=[];for(const st of C.M.stairs){const I=stairInfo(st),c=I.c,f=FNAME[fxOf(st).form]||'Treppe';
  if(I.sm<0.62-1e-4||I.sm>0.64+1e-4)out.push(['w',`Treppe ${st.id}: Schrittmass ${(I.sm*100).toFixed(1)} cm ausserhalb 62–64 cm (2 h + a) – Auftritt anpassen.`,st.id]);
@@ -305,7 +311,7 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M,top=M.levels[M.levels.length-1];if(!top||
 
 // 3D: Sonderformen der Treppen, Dachgeschoss-Wände bis unter das Dach
 C.HOOKS.build3.push((model3,{li,pick})=>{const M=C.M,bk={},sel=C.sel,hl=C.hl,cutTop=C.cutTop;
- M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;for(const st of M.stairs.filter(x=>x.lv===lv.id&&STX.on(x)))stair3(bk,st,lv.z,sel===st.id||hl.has(st.id))});
+ M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;for(const st of M.stairs.filter(x=>x.lv===lv.id&&(STX.bau3||STX.on(x))))stair3(bk,st,lv.z,sel===st.id||hl.has(st.id))});
  const R=M.roof,ti=M.levels.length-1,top=M.levels[ti],RG=R&&R.dg?C.roofGeo():null;
  if(RG&&RG.mine&&RG.a>0&&!(cutTop&&ti>li)){const slabT=.22,zW=top.z+top.h-slabT,ids=new Set(M.walls.filter(w=>w.lv===top.id).map(w=>w.id));
   // Kern-Geometrie der obersten Wände und der Decke darüber ausblenden
@@ -338,9 +344,9 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
   if(f==='wendel')h+=C.row('Spindel Ø cm',inp('stsp',Math.round((fx.sp??.20)*100)));
   h+=C.row('Breite cm',C.num('sw',C.cm(el.w)))+C.row('Auftritt cm',C.num('sg',(c.g*100).toFixed(1),.5))+C.row('Steigung',`<output>${(c.r*100).toFixed(1)} cm</output>`)+
    C.row('Schrittmass',`<output style="color:${ok?'#1a7f37':'#b42318'}">${(I.sm*100).toFixed(1)} cm ${ok?'✓':'(62–64)'}</output>`)+C.row('Lauflinie',`<output>${C.fm(G.tot)} m</output>`)+
-   C.row('Durchgangshöhe',`<output style="color:${I.dh>=2.1-1e-3?'#1a7f37':'#b42318'}">${isFinite(I.dh)?C.fm(I.dh)+' m':'frei'}</output>`)+C.row('Deckenloch ab Stufe',inp('stloch',+el.loch||1))+
+   C.row('Durchgangshöhe',`<output style="color:${I.dh>=2.1-1e-3?'#1a7f37':'#b42318'}">${isFinite(I.dh)?C.fm(I.dh)+' m':'frei'}</output>`)+C.row('Deckenloch ab Stufe',inp('stloch',+el.loch||1))+(STX.bauProps?STX.bauProps(el):'')/* mod:treppebau */+
    `<div class="btns"><button class="ib${el.hl&&el.hl.l?' on':''}" data-act="hll">Handlauf links</button><button class="ib${el.hl&&el.hl.r?' on':''}" data-act="hlr">Handlauf rechts</button></div><div class="btns">${f==='gerade'?'<button class="ib" data-act="turn">Laufrichtung drehen</button>':'<button class="ib" data-txa="mir">Spiegeln</button>'}<button class="ib rot" data-act="del">Löschen</button></div>`+
-   `<p class="sub">Schrittmass 2 h + a = 62–64 cm, Steigung höchstens 19 cm, Durchgangshöhe 2.10 m über der Lauflinie.</p>`;return h}
+   `<p class="sub">Schrittmass 2 h + a = 62–64 cm, Steigung höchstens 19 cm, Durchgangshöhe 2.10 m lotrecht über den Stufenvorderkanten.</p>`;return h}
  if(k==='roof'){const R=el,RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1],st=R.typ==='sattel'||R.typ==='walm'||R.typ==='pult';
   let h=`<p class="ttl">Dach</p><p class="sub">${RG?(RG.lbl||(TYPN[RG.typ]||'Dach'))+' über '+C.esc(top.name):'kein Dach'}</p>`+C.row('Dachform',C.opt('rtyp',R.typ,[['sattel','Satteldach'],['walm','Walmdach'],['pult','Pultdach'],['flach','Flachdach'],['kein','kein Dach']]));
   if(st){h+=C.row('Neigung °',C.num('rneig',R.neig));if(R.typ==='sattel')h+=C.row('First',C.opt('rfirst',R.first,[['x','Ost–West'],['y','Nord–Süd']]));
@@ -362,7 +368,8 @@ props.addEventListener('change',e=>{const k=e.target.dataset.tx;if(!k)return;con
  else if(k==='stdr'){el.fx=el.fx||{form:'gerade'};el.fx.dr=v}
  else if(k==='stn1'){const f=fxOf(el).form;el.fx.n1=Math.max(0,+v||0)+(f==='L'||f==='U'?1:0)}
  else if(k==='stau'){el.fx.au=Math.max(.02,(+v||0)/100)}else if(k==='stsp'){el.fx.sp=Math.max(.1,(+v||0)/100)}
- else if(k==='stloch'){el.loch=Math.max(1,Math.round(+v||1))}
+ else if(k==='stloch'){el.loch=Math.max(1,Math.round(+v||1));delete el.lochA}
+ else if(k==='stschr'){const m=(+v||0)/100;if(m>0)el.schr=Math.max(.05,m);else delete el.schr}
  else if(k==='rhoch'){el.first=v[0];el.hoch=v[1]==='-'?-1:1}
  else if(k.startsWith('gb:')){const [,i,f]=k.split(':'),g=(el.gb||[])[+i];if(!g)return;if(f==='typ')g.typ=v;if(f==='side')g.side=+v;if(f==='s')g.s=Math.max(0,Math.min(1,(+v||0)/100));if(f==='w')g.w=Math.max(.8,(+v||0)/100);if(f==='h')g.h=Math.max(.8,(+v||0)/100)}
  else return;C.commit()});

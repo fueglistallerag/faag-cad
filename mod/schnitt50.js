@@ -107,12 +107,14 @@ function boden(D,{M,FA}){const cuts=D.cuts;
 /* ---------- Treppe auf die Rohdecke ---------- */
 function treppe(D,{M,FA}){const cuts=D.cuts;
  const low=(pts)=>{const zmin=Math.min(...pts.map(p=>p[1])),lv=M.levels.find(l=>Math.abs(l.z-zmin)<1e-4);if(!lv)return null;const us=[];for(const p of pts)if(Math.abs(p[1]-zmin)<1e-4){p[1]=lv.z-FA;us.push(p[0])}return{lv,a:Math.min(...us),b:Math.max(...us)}};
- const rs=[];for(const i of D.items)if(i.t==='s'&&i.cut){const r=low(i.pts);if(r)rs.push(r)}
+ const rs=[];/* mod:treppebau Fuss steht auf der Rohdecke, Fuge aus den Angaben */const fuss=c=>{if(!c.fz)return;const lv=M.levels.find(l=>Math.abs(l.z-FA-c.fz.zR)<1e-4);if(lv)rs.push({lv,a:c.fz.a,b:c.fz.b,fu:c.fu});else{const o=M.levels.find(l=>c.fz.zR<l.z-FA&&c.fz.zR>l.z-1);if(o)rs.push({lv:o,a:c.fz.a,b:c.fz.b,fu:c.fu})}};
+ for(const i of D.items)if(i.t==='s'&&i.cut){if(i.tb){fuss(i);continue}const r=low(i.pts);if(r)rs.push(r)}
+ for(const c of cuts)if(c.tbB)fuss(c);
  for(const c of cuts)if(c.poly&&c.mat==='beton'&&!c.s50){const r=low(c.poly);if(r){bb(c);rs.push(r)}}
- for(const {lv,a,b} of rs){const zF=lv.z;
-  for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!c.thin||c.poly||c.z0<zF-FA-1e-4||c.z1>zF+1e-4||c.u1<=a||c.u0>=b)continue;const L=[c.u0,a-.01],R=[b+.01,c.u1];cuts.splice(i,1);
+ for(const {lv,a,b,fu=.01} of rs){const zF=lv.z;
+  for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!c.thin||c.poly||c.z0<zF-FA-1e-4||c.z1>zF+1e-4||c.u1<=a||c.u0>=b)continue;const L=[c.u0,a-fu],R=[b+fu,c.u1];cuts.splice(i,1);
    if(c.rds)continue;if(L[1]-L[0]>.002)cuts.push({...c,u0:L[0],u1:L[1]});if(R[1]-R[0]>.002)cuts.push({...c,u0:R[0],u1:R[1]})}
-  for(const [p,q] of [[a-.01,a],[b,b+.01]])if(cuts.some(c=>c.thin&&!c.rds&&Math.abs(c.z1-zF)<1e-4&&(Math.abs(c.u1-p)<1e-4||Math.abs(c.u0-q)<1e-4)))cuts.push({u0:p,u1:q,z0:zF-FA,z1:zF,mat:'daemm',thin:1,rds:1})}}
+  if(fu>0)for(const [p,q] of [[a-fu,a],[b,b+fu]])if(cuts.some(c=>c.thin&&!c.rds&&Math.abs(c.z1-zF)<1e-4&&(Math.abs(c.u1-p)<1e-4||Math.abs(c.u0-q)<1e-4)))cuts.push({u0:p,u1:q,z0:zF-FA,z1:zF,mat:'daemm',thin:1,rds:1})}}
 
 /* ---------- Giebelwand ---------- */
 function giebel(D,{M}){const RG=D.RG;if(!RG||RG.typ!=='sattel'||RG.mine)return;const cuts=D.cuts,top=M.levels[M.levels.length-1],sTop=RG.sTop??(top.z+top.h-C.FA);

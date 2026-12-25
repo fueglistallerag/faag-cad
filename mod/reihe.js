@@ -90,7 +90,7 @@ function enden(e){const E=e.wb&&e.wb.e;if(!E)return;
 /* ================= Schränke unter der Treppe ================= */
 // Untersicht: Höhe über OK Boden bei Laufposition s, je Teilstück eine Gerade (wie Schnitt und 3D, tiefere der beiden)
 function uk(st,G,k){const lv=C.lvOf(st.lv),off=G.P.slice(0,k).reduce((a,p)=>a+p.len,0),end=off+G.P[k].len;
- if(G.f==='gerade'){const c=C.stairCalc(st);return s=>C.stairUK(c,s)}
+ if(G.f==='gerade'){if(C.STX.ukS)return C.STX.ukS(st);/* mod:treppebau */const c=C.stairCalc(st);return s=>C.stairUK(c,s)}
  const T=G.treads.filter(t=>t.s1<=end+.02&&!t.podest).pop();if(!T)return()=>0;const g=T.s1-T.s0,top=T.i===G.treads.length-1;
  const z1=Math.min(T.z-G.r-.17,top?G.n*G.r-Math.max(C.FA+(+lv.db||.28),.2):1e9);return s=>z1-(T.s1-s)*G.r/g}
 // nutzbarer Bereich eines geraden Teilstücks: [s tief, s hoch]

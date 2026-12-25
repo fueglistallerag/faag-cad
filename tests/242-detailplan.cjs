@@ -16,8 +16,8 @@ await klick('dptr:');let T=await blaetter('t');ok(T.length===2&&T.every(b=>b.v.e
 const U=T.find(b=>b.v.length===3),L=T.find(b=>b.v.length===2);ok(U&&L,'U-Treppe: Grundriss und zwei Schnitte, gerade: Grundriss und ein Schnitt');
 let q=await zeig(L.id);const G=await p.evaluate(()=>{const G=CAD.STX.info(CAD.M.stairs.find(s=>s.id==='S4')).G;return{n:G.n,r:G.r}});
 ok(Array.from({length:G.n-1},(_,i)=>String(i+1)).every(n=>q.T.includes(n)),'alle Stufen nummeriert (1–'+(G.n-1)+')');
-ok(q.T.some(t=>/^Laufplatte \d/.test(t))&&q.T.some(t=>/Durchgangshöhe/.test(t))&&q.T.includes('1.10'),'Laufplatte, Durchgangshöhe und Laufbreite 1.10');
-q=await zeig(U.id);const lp=q.T.filter(t=>/^Laufplatte \d/.test(t)).map(t=>parseFloat(t.slice(11).replace(/[⁵]/,'.5')));ok(lp.length===2&&Math.abs(lp[0]-lp[1])<=2&&Math.min(...lp)>10,'beide Läufe der U-Treppe gleich stark: '+lp.join(' / ')+' cm');
+ok(q.T.includes('25')&&!q.T.some(t=>/^Laufplatte \d/.test(t))&&q.T.some(t=>/Durchgangshöhe/.test(t))&&q.T.includes('1.10'),'Laufplatte nur als Mass 25, Durchgangshöhe und Laufbreite 1.10');
+q=await zeig(U.id);ok(q.T.filter(t=>t==='25').length>=2,'beide Läufe der U-Treppe mit gleicher Laufplatte 25');
 
 // 2) Decken: Umriss wie das gedrehte Haus, nicht das umschliessende Rechteck; Öffnung und Terrasse
 await klick('dpde:');let D=await blaetter('d');ok(D.length===1&&D[0].v.length===3&&D[0].v.every(v=>v[1]===100),'ein Blatt mit den Decken aller drei Geschosse 1:100');

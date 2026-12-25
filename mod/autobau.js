@@ -9,11 +9,12 @@ const lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ================= Werkstoffe ================= */
 // Rolle → Aussehen; lack bekommt die Wagenfarbe. leicht = zum Zeichnen, fein = Klarlack und Glanz für Bilder
 export const STOFF={lack:{metalness:.35,roughness:.34,fein:{metalness:.55,roughness:.36,clearcoat:1,clearcoatRoughness:.05}},
- glas:{color:0x10161b,metalness:.1,roughness:.08,fein:{metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.6}},
+ glas:{color:0x10161b,metalness:.1,roughness:.08,fein:{metalness:0,roughness:.06,specularIntensity:.14}},
  gummi:{color:0x17181a,roughness:.88},kunststoff:{color:0x1d1f22,roughness:.62},dunkel:{color:0x07080a,roughness:.95},
  chrom:{color:0xd4d8dc,metalness:.95,roughness:.16},felge:{color:0xa9aeb4,metalness:.8,roughness:.28},bremse:{color:0x7b7f84,metalness:.8,roughness:.42},
- sattel:{color:0x9c1c1c,roughness:.4},licht:{color:0xf4f8fc,roughness:.12,emissive:0xdfeaf5,emissiveIntensity:.3},klar:{color:0xb9c3ca,metalness:.45,roughness:.1},
- rot:{color:0x8e0f14,roughness:.14,emissive:0x3a0204,emissiveIntensity:.5},schild:{color:0xf1f1ee,roughness:.5}};
+ sattel:{color:0x9c1c1c,roughness:.4},licht:{color:0xf4f8fc,roughness:.12,emissive:0xdfeaf5,emissiveIntensity:.3},klar:{color:0x9aa5ad,metalness:.45,roughness:.1},
+ lampe:{color:0x23282e,metalness:.3,roughness:.12,fein:{clearcoat:1,clearcoatRoughness:0}},glanz:{color:0x0c0e10,metalness:.1,roughness:.15,fein:{clearcoat:1,clearcoatRoughness:.02}},
+ rotd:{color:0x5c0a0d,roughness:.1,fein:{clearcoat:1,clearcoatRoughness:0}},rot:{color:0x8e0f14,roughness:.14,emissive:0x3a0204,emissiveIntensity:.5},schild:{color:0xf1f1ee,roughness:.5}};
 const VOR=new Map();
 export function stoff(rolle,farbe,fein){const k=rolle+'|'+farbe+'|'+(fein?1:0);if(VOR.has(k))return VOR.get(k);const {fein:f,...s}=STOFF[rolle],o={color:farbe,...s,side:THREE.DoubleSide};
  const m=fein&&f?new THREE.MeshPhysicalMaterial({...o,...f}):new THREE.MeshStandardMaterial(o);m.userData.rolle=rolle;VOR.set(k,m);return m}
@@ -53,7 +54,7 @@ export function bau(fein){const T=[];
   for(const q of F||[])blech(farbe,'x',q.map(([a,c])=>[y+a*r*rf/.715,r+c*r*rf/.715]),xa-.055,xa-.012,{f:.007,form:tief,sp:1,seg:fein?2:1});
   drehen(farbe,'x',[xa-.012-schuessel*1.3,y,r],[[R*.27,-.03],[R*.27,.004],[R*.24,.01],[R*.15,.012],[R*.14,.018],[.001,.02]],fein?28:14,{sp:1});
   if(fein)for(let i=0;i<5;i++){const a=i*2*Math.PI/5;drehen('chrom','x',[xa-.008-schuessel*1.3,y+R*.2*Math.cos(a),r+R*.2*Math.sin(a)],[[.009,0],[.009,.008],[.001,.009]],6,{sp:1})}};
- return{T,fein,blech,kasten,drehen,rad,dazu}}
+ return{T,fein,roh:(rolle,p,n)=>T.push({rolle,p,n}),blech,kasten,drehen,rad,dazu}}
 export const bogen=(cy,cz,r,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=lerp(a0,a1,i/n);return[cy+r*Math.cos(a),cz+r*Math.sin(a)]});
 // Ecken eines Umrisses runden (r je Ecke), n Stützpunkte
 export const eck=(P,r,n=3)=>P.flatMap((p,i)=>{const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length],q=p[2]??r;if(!q)return[[p[0],p[1]]];const u=[a[0]-p[0],a[1]-p[1]],v=[b[0]-p[0],b[1]-p[1]],lu=Math.hypot(...u),lv=Math.hypot(...v),d=Math.min(q,lu*.48,lv*.48),A=[p[0]+u[0]/lu*d,p[1]+u[1]/lu*d],B=[p[0]+v[0]/lv*d,p[1]+v[1]/lv*d];
