@@ -166,8 +166,9 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
   //  – Raum im Geschoss darunter (Decke über der Loggia): Fortsetzung der Fassadenwand in ihrer Flucht und mit ihren Schichten, sonst Beton 20 cm
   //  – Raum in diesem Geschoss, über die Fassade hinaus geschoben: dort Beton 20 cm am Rand, vorne und seitlich, geschlossen an die Wände;
   //    die alte Brüstung in der Fassadenflucht fällt weg, der Boden läuft durch
+  let RAUS=[];
   if(A&&A.LOG&&(A.LOG[t.li]||A.LOG[t.li+1])){const near=(q,w)=>{const J=C.infC.get(w.id);if(!J)return 9;const al=Math.max(0,Math.min(J.L,dot(sub(q,J.a),J.u)));return Math.hypot(...sub(q,C.pt(J,al,0)))-J.T/2};
-   const unten=q=>{const k=A.at(q);return k>=0&&!!A.IN[t.li][k]},DB=.2,raus=[];
+   const unten=q=>{const k=A.at(q);return k>=0&&!!A.IN[t.li][k]},DB=.2,raus=RAUS;
    const streifen=(a,u,nI,s0,s1)=>{const Q=[add(a,mul(u,s0)),add(a,mul(u,s1)),add(add(a,mul(u,s1)),mul(nI,DB)),add(add(a,mul(u,s0)),mul(nI,DB))];const D=U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]];
     for(const G of D)if(Math.abs(pArea(G[0]))>=2e-4)pieces.push({m:'beton',P:G,_rand:1})};
    for(const r of C.M.rooms){const eig=r.lv===t.hi.id;if(!(r.lv===t.lo.id&&A.LOG[t.li]||eig&&A.LOG[t.li+1])||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;let P=r.poly;
@@ -198,7 +199,8 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
      // Blechabdeckung der Wand darunter, die am Balkon endet: liegt sonst als loses Stück quer an der Ecke (911, Christian 24.12.2026)
      if(x.m==='blech'&&x.P[0].some(q=>raus.some(R=>dRing(q,R[0])<.4))){pieces.splice(i,1);continue}
      const D=RB.difference([x.P],...raus);pieces.splice(i,1,...D.filter(G=>Math.abs(pArea(G[0]))>=2e-4).map(G=>({m:x.m,P:G})))}}}
-  if(pieces.length){const O=RB.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean).map(jogs));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
+  if(pieces.length){const um=Q=>Q.length?RB.union(...Q.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean).map(jogs)):[],O=um(pieces);
+   res={pieces,outline:O,raus:RAUS,koerper:um(pieces.filter(x=>x.m!=='blech'))/* ohne den Überstand der Blechabdeckung: Schnitt, Fassade und 3D legen das Blech selbst darüber */,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
  t._t5bru=res;return res}
 const PSs=R=>R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
 // Darstellung im Grundriss (Christian 25.12.2026): Vorgabe Aufsicht – Oberkante als Ansichtslinie, Aufbau darunter gestrichelt; umstellbar auf «geschnitten wie eine Wand».

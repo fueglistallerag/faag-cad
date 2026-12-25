@@ -164,7 +164,7 @@ H.planPost.push(()=>{try{doppelWeg()}catch(e){console.warn('ug6 Ketten',e)}try{s
  try{const m=C.svg&&C.svg.querySelector(':scope>.hgmarks'),h=[...C.svg.querySelectorAll(':scope>.d4hit')].pop();if(m&&h&&(m.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING))h.after(m)}catch(e){}});
 
 /* ================= 4. Loggia/Balkon als Raum: Absturzsicherung SIA 358 ================= */
-const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m auf massiver Brüstung ≥ 20 cm)';
+const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m nur für die massive Brüstung ≥ 20 cm selbst)';
 const RXL=/ohne Absturzsicherung \(Loggia\)/;
 C.KINDS.push('bruestung');C.XK.push({k:'bruestung',pre:'BR',name:'Brüstung'});
 const brList=()=>C.M.bruestung||(C.M.bruestung=[]);// Sicht des Kerns (Phase/Variante), beim commit in M.store übernommen
@@ -217,7 +217,7 @@ H.props.push((el,id)=>{if(!el||!/^BR\d/.test(id||''))return;const L=len(sub(el.b
   C.row('Höhe OK über Boden cm',`<input type="number" step="1" data-ug6br="h" value="${Math.round(h*100)}">`)+
   C.row('Stärke cm',`<input type="number" step="1" data-ug6br="d" value="${Math.round((el.d||.2)*100)}">`)+
   C.row('Material',`<select data-ug6br="mat">${[['beton','Beton'],['mauer','Mauerwerk']].map(([k,n])=>`<option value="${k}" ${k===mat?'selected':''}>${n}</option>`).join('')}</select>`)+
-  `<p class="sub" style="${h<1-1e-6?'color:#d0021b':''}">${h<1-1e-6?'Unter 1.00 m: SIA 358 verlangt 1.00 m Schutzhöhe (0.90 m nur mit Handlauf auf massiver Brüstung ≥ 20 cm).':'SIA 358: Schutzhöhe 1.00 m erfüllt.'}</p>`});
+  `<p class="sub" style="${h<1-1e-6?'color:#d0021b':''}">${h<1-1e-6?'Unter 1.00 m: SIA 358 verlangt 1.00 m Schutzhöhe (0.90 m genügt nur bei massiver Brüstung ab 20 cm Dicke).':'SIA 358: Schutzhöhe 1.00 m erfüllt.'}</p>`});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.ug6br)return;const g=brList().find(x=>x.id===C.sel);if(!g)return;const k=t.dataset.ug6br;
  if(k==='mat')g.mat=t.value;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;if(k==='h')g.h=Math.max(.3,Math.min(2,v/100));if(k==='d')g.d=Math.max(.1,Math.min(.5,v/100))}C.commit()});
 H.build3.push((model3,{li,pick})=>{const M=C.M,THREE=C.THREE;if(!THREE)return;for(const g of brList()){const i=M.levels.findIndex(l=>l.id===g.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,n=g.n||[0,1],d=g.d||.2;

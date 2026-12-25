@@ -32,9 +32,9 @@ const raumAn=(lv,p)=>C.M.rooms.find(r=>r.lv===lv&&!r.ab&&C.inPoly(p,r.poly));
 function gruppen(s){const G=[];for(const e of zeilen(s)){const r=raumAn(e.lv,zMitte(e))||null,g=r&&G.find(g=>g.r===r);if(g)g.Z.push(e);else G.push({r,lv:e.lv,Z:[e]})}return G}
 const symbVon=E=>E.t==='k'?'kueche':'schrank_e';
 const gruppe=E=>{const G=gruppen(symbVon(E));return G.find(g=>g.Z.some(e=>e.id===E.el))||E.r&&G.find(g=>g.r&&g.r.id===E.r)/* erste Zeile gelöscht */};
-// weitere Planarten (mod/dachaufsicht.js): EX[t]={titel,vp:()=>[[Ansicht,Massstab]],angaben:(E,z,blk)=>Notizen,…ARTEN}
+// weitere Planarten (mod/dachaufsicht.js, mod/gelplan.js): EX[t]={titel (Text oder E=>Text),vp:E=>[[Ansicht,Massstab]],b3 Art des 3D-Ausschnitts,angaben:(E,z,blk)=>Notizen,…ARTEN}
 const EX={};
-function titel(E){if(EX[E.t])return EX[E.t].titel;if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
+function titel(E){if(EX[E.t]){const t=EX[E.t].titel;return typeof t==='function'?t(E):t}if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
   return'Treppe '+lvN(st.lv)+(o?' – '+o.name:'')+(mehr?' ('+st.id+')':'')}
  const g=gruppe(E);return(E.t==='k'?'Küche':'Einbauschränke')+(g?(g.r&&!/küche/i.test(g.r.name)?' '+g.r.name:'')+' '+lvN(g.lv):'')}
 
@@ -333,8 +333,12 @@ function angaben(E){const T={...E.txt},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||
 const alleA=E=>angaben(E).B.flatMap(b=>b.L);
 C.TXX=C.TXX||{};C.TXX.dp={get:(id,f)=>{const E=eintrag(id),q=E&&alleA(E).find(q=>q.k===f);return q?q.v:null},
  set:(id,f,t)=>{const E=eintrag(id);if(!E)return;const q=alleA(E).find(x=>x.k===f);E.txt=E.txt||{};t=String(t||'').trim();const st=E.t==='t'&&C.treppebau.KEYS.includes(f)&&treppe(E);/* mod:treppebau steht an der Treppe */if(st){st.bau=st.bau||{};if(!t||t==='offen'||(q&&t===q.auto)){delete st.bau[f];delete E.txt[f]}else st.bau[f]=t;C.commit();C.renderPlan();return}if(!t||t==='offen'||(q&&t===q.auto))delete E.txt[f];else E.txt[f]=t;C.commit();C.renderPlan()}};
-const ZH=4.6,tabH=E=>{const {B,N}=angaben(E);return B.reduce((s,b)=>s+8.5+b.L.length*ZH,0)+N.length*4.6+6};
+// Tabelle in 3.5 mm (EX.gross): Werte und Hinweise brechen um statt abzuschneiden
+const ZH=4.6,GH=5.4,bruch=(s,n)=>{const o=[''];for(const w of String(s).split(' ')){const k=o.length-1;if(o[k]&&(o[k]+' '+w).length>n)o.push(w);else o[k]+=(o[k]?' ':'')+w}return o},gross=E=>!!(EX[E.t]&&EX[E.t].gross);
+const tabH=E=>{const {B,N}=angaben(E);if(gross(E))return B.reduce((s,b)=>s+9+b.L.reduce((q,l)=>q+GH*bruch(l.v||'offen',58).length,0),0)+N.reduce((q,n)=>q+GH*bruch(n,86).length,0)+6;return B.reduce((s,b)=>s+8.5+b.L.length*ZH,0)+N.length*4.6+6};
 function tabelle(E,x,y){const {B,N}=angaben(E),t=(a,b,s,h,q='')=>`<text x="${a}" y="${f1(b)}" font-size="${h}" font-family="${C.FONT}" ${q}>${esc(s)}</text>`;let yy=y+4,o='';
+ if(gross(E)){for(const b of B){o+=t(x,yy,b.n,4,'font-weight="700"');yy+=5.8;for(const q of b.L){o+=t(x,yy,q.n,3.5);bruch(q.v||'offen',58).forEach(z=>{o+=t(x+60,yy,z,3.5,(q.v?'':'fill="#d00000" ')+`data-tx="dp:${E.id}:${q.k}"`);yy+=GH})}yy+=3.2}
+  for(const n of N){const r=n[0]==='!';for(const z of bruch(r?n.slice(1):n,86)){o+=t(x,yy,z,3.5,r?'fill="#d00000"':'');yy+=GH}}return`<g data-dptab="${esc(E.id)}">${o}</g>`}
  for(const b of B){o+=t(x,yy,b.n,3.5,'font-weight="700"');yy+=5;for(const q of b.L){const v=q.v||'offen';o+=t(x,yy,q.n,2.8)+t(x+76,yy,v.length>56?v.slice(0,55)+'…':v,2.8,(q.v?'':'fill="#d00000" ')+`data-tx="dp:${E.id}:${q.k}"`);yy+=ZH}yy+=3.5}
  N.forEach((n,i)=>{o+=n[0]==='!'?t(x,yy+i*4.6,n.slice(1),2.8,'fill="#d00000"'):t(x,yy+i*4.6,n,2.8)});return`<g data-dptab="${esc(E.id)}">${o}</g>`}
 H.paper.push(S=>{const E=S.dp&&eintrag(S.dp);return E&&S.dpt?tabelle(E,S.dpt[0],S.dpt[1]):''});
@@ -343,12 +347,12 @@ document.querySelector('#props').addEventListener('change',e=>{const f=e.target.
 
 /* ================= 8. Blatt ================= */
 const FM=['A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
-const vpDa=E=>EX[E.t]?EX[E.t].vp():E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
+const vpDa=E=>EX[E.t]?EX[E.t].vp(E):E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
 // 3D-Ausschnitt kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3). Er füllt den freien Platz, bis seine Grösse von Hand gewählt ist (E.b3w)
-const b3V=E=>/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
+const b3V=E=>EX[E.t]&&EX[E.t].b3?C.blatt3d.neu(EX[E.t].b3,E.id):/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
 function setzen(S,E){const th=tabH(E),V=vpDa(E).map(([v,sc])=>{const r=C.renderVP({id:'_dp'+v,v,sc});return{k:v,sc,w:r.w,h:r.h+15}}),da=b3Da(S,E),hand=da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w;if(b3V(E)&&(!E.b3||da)){const [w,h]=C.blatt3d.mass(hand?da:null);V.push({k:b3V(E),sc:20,w,h:h+15});E.b3=1}
  // dicht aufteilen, das 3D füllt den freien Platz (wie Nasszellen, mod/nasszelle.js)
- let A=null,f;const b3=V.find(v=>v.k===b3V(E)),t=b3&&Z.teilen(E,V.filter(v=>v!==b3),{...b3,fest:!!hand},th);if(t){A=t.A;f=t.f}else for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}
+ let A=null,f;const b3=V.find(v=>v.k===b3V(E)),t=b3&&(EX[E.t]&&EX[E.t].teilen||Z.teilen)(E,V.filter(v=>v!==b3),{...b3,fest:!!hand},th);if(t){A=t.A;f=t.f}else for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}
  if(A&&b3&&!hand){if(!t)Z.b3Gross(E,A,f,b3.k);const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}S.fmt=f;S.hoch=false;
  if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.dpeng=1}else delete S.dpeng;
  const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.dpt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'d'+E.id+i,v:a.k,sc:a.sc},a.b3?{b3:{...(o&&o.b3||{}),...a.b3}}:{},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.dps=Z.sig(S)}
@@ -369,4 +373,4 @@ function eintragLinks(){const u=document.querySelector('#pbtree>[data-g="pl"]>ul
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintragLinks).observe(t,{childList:true});eintragLinks();return true};if(!los())H.start.push(los)}
 // Verweis «siehe Plan Nr.» im Werkplan 1:50
 if(C.werk50)C.werk50.VERW.push(r=>(C.M.dp||[]).flatMap(E=>{if(E.t==='d'||EX[E.t])return[];const S=blattVon(E.id);if(!S)return[];if(E.t==='t'){const st=treppe(E);return st&&st.lv===r.lv&&C.inPoly(C.STX.shape(st).at(.3).c,r.poly)?[{S,t:'Treppe'}]:[]}const g=gruppe(E);return g&&g.r===r?[{S,t:E.t==='k'?'Küche':'Schränke'}]:[]}));
-C.detailplan={plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};
+C.detailplan={grund,schnitt,LINKS,plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};

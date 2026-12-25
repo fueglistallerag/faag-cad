@@ -2,7 +2,7 @@
 // um dem Kunden helfen bei der Visualisierung»). Ansicht 'b3:<art>.<id>' auf dem Planblatt: der Raum des Blatts aus demselben Modell wie das 3D,
 // ohne Decke und ohne die Wände, die dem Betrachter im Weg stehen, mit den Platten und Belägen des Raums. Blick, Grösse und Lage je Ansicht in vp.b3.
 // Ein Detailplan meldet sich mit C.blatt3d.an(art,{ort,titel,oeffnen}) an. ort(id) → {lv Geschoss-ID, poly Umriss (Welt), z0,z1 Höhen absolut,
-// r Raum (sein Boden), flaechen Wandbeläge, ohne(id) lässt Teile weg (Möbel im Geschoss darüber)}; flaechen: {a,r,d,x0,x1,z0,z1,Z,V,img} wie platten() in mod/nasszelle.js, z ab z0. Unbekannte Farben bleiben neutral.
+// r Raum (sein Boden), flaechen Wandbeläge, ohne(id) lässt Teile weg (Möbel im Geschoss darüber), mit(id) nimmt Teile mit, deren Mitte ausserhalb liegt (Terrasse um die Attika), boden:false ohne Bodenstreifen}; flaechen: {a,r,d,x0,x1,z0,z1,Z,V,img} wie platten() in mod/nasszelle.js, z ab z0. Unbekannte Farben bleiben neutral.
 const C=window.CAD,H=C.HOOKS,T=C.THREE,ART={},$=s=>document.querySelector(s);
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],mn=Math.min,mx=Math.max,RAD=Math.PI/180;
 const NORM={w:150,h:115,el:36};// mm auf dem Blatt, Blick von oben in Grad
@@ -41,7 +41,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
  mitModell(M3=>{M3.updateMatrixWorld(true);const v=new T.Vector3();
   M3.traverse(o=>{const ids=o.userData.ids;if(!o.isMesh||!ids||o.userData.ref||o.userData.mangel)return;const p=o.geometry.attributes.position,nm=o.geometry.attributes.normal,NM=new T.Matrix3().getNormalMatrix(o.matrixWorld),ix=o.geometry.index,uv=o.geometry.attributes.uv,n=ids.length,PT=new Float32Array(n*9),SM=new Map();if((ix?ix.count:p.count)<n*3)return;
    for(let i=0;i<n;i++){let x=0,y=0;for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;v.fromBufferAttribute(p,q).applyMatrix4(o.matrixWorld);PT.set([v.x,v.y,v.z],i*9+j*3);x+=v.x;y-=v.z}const id=ids[i];if(id&&!wandart.has(id)&&!raeume.has(id)){const s=SM.get(id)||[0,0,0];s[0]+=x;s[1]+=y;s[2]+=3;SM.set(id,s)}}
-   const ok=new Map();for(const [id,s] of SM)ok.set(id,C.inPoly([s[0]/s[2],s[1]/s[2]],O.poly));
+   const ok=new Map();for(const [id,s] of SM)ok.set(id,!!(O.mit&&O.mit(id))||C.inPoly([s[0]/s[2],s[1]/s[2]],O.poly));
    const E=new Map();for(let i=0;i<n;i++){const id=ids[i];let g=-1;if(!id)continue;{if(wandart.has(id)){if(!zuK.has(id))continue;g=zuK.get(id)}else if(raeume.has(id)){if(!O.r||id!==O.r.id)continue}else if(!ok.get(id)||O.ohne&&O.ohne(id))continue}
     const a=i*9,ys=[PT[a+1],PT[a+4],PT[a+7]];if(mn(...ys)>=zo-.004||mx(...ys)<=zu+.001)continue;
     const Q=[0,3,6].map(j=>[PT[a+j],-PT[a+j+2]]);if(B.some(b=>Q.every(q=>dot(q,b.n)>b.c+.003)))continue;
@@ -52,7 +52,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
      if(g<0&&b.k>=0&&(b.a==='du'?z>.1&&!o.material.transparent:z>b.ok+(b.a==='lv'?.2:.07)&&Q.every(q=>Math.abs(dot(sub(q,K[b.k].a),K[b.k].d))<.3)))g=b.k}
     const e=E.get(g)||E.set(g,{p:[],u:[],n:[]}).get(g);for(let j=0;j<9;j++)e.p.push(PT[a+j]);for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;if(uv)e.u.push(uv.getX(q),uv.getY(q));if(nm){v.fromBufferAttribute(nm,q).applyMatrix3(NM).normalize();e.n.push(v.x,v.y,v.z)}}}
    for(const [g,e] of E){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(e.p,3));if(e.n.length)q.setAttribute('normal',new T.Float32BufferAttribute(e.n,3));else q.computeVertexNormals();if(e.u.length)q.setAttribute('uv',new T.Float32BufferAttribute(e.u,2));const m=new T.Mesh(q,o.userData.std||o.material);m.castShadow=o.castShadow;m.receiveShadow=true;m.userData.k=g;teil.push(m);G.add(m);const kp=kappe(o);if(kp){const h=new T.Mesh(q,kp);h.userData.k=g;teil.push(h);G.add(h)}}})});
- const eigen=[boden3(O,B)];teil.push(eigen[0]);G.add(eigen[0]);for(const m of belaege(O,K)){eigen.push(m);teil.push(m);G.add(m)}
+ const eigen=O.boden===false?[]:[boden3(O,B)];for(const m of eigen){teil.push(m);G.add(m)}for(const m of belaege(O,K)){eigen.push(m);teil.push(m);G.add(m)}
  const R={O,K,B,zu,zo,G,teil,ax,ecken:[],weg(){for(const m of teil)m.geometry.dispose();for(const m of eigen){if(m.material.map)m.material.map.dispose();m.material.dispose()}}};
  for(const p of ecken(B))for(const z of [zu,zo])R.ecken.push(new T.Vector3(p[0],z,-p[1]));
  R.eb=[new T.Plane(new T.Vector3(0,-1,0),zo),new T.Plane(new T.Vector3(0,1,0),-zu),...B.map(b=>new T.Plane(new T.Vector3(-b.n[0],0,b.n[1]),b.c+.002))];

@@ -78,7 +78,7 @@ const m=mmP=>mmP*C.scale/1000;// mm auf dem Papier → m
 // Masskette: Punkte T auf der Geraden O+t·u, Text auf der Seite n (Einheitsvektoren im Bildsystem x rechts, y oben)
 // Schrifthöhe der Masszahlen und Koten in mm: alle Detailpläne 1:20 (Nasszelle, Treppe, Küche, Schränke) gleich, nur hier ändern.
 // 3.5 mm wie auf den Büroplänen 597 31Z–33Z und 617 WG3-036/037; Pläne 1:50 und kleiner 2 mm
-const SCHRIFT=3.5;const zt=()=>C.scale<=25?SCHRIFT:2;
+const SCHRIFT=3.5;const zt=()=>C.scale<=25||C.z20&&C.z20.gross?SCHRIFT:2;
 function kette(O,u,T,txt){T=T.slice().sort((a,b)=>a-b).filter((t,i,A)=>!i||t-A[i-1]>.0045);if(T.length<2)return'';const Q=t=>add(O,mul(u,t)),q0=W(Q(T[0])),q1=W(Q(T[T.length-1])),e=C.T(1.5),dx=nrm(sub(q1,q0));let o='',ang=Math.atan2(dx[1],dx[0])/DEG;if(ang>89.5)ang-=180;if(ang<=-90.5)ang+=180;/* senkrechte Masse von unten nach oben lesbar */
  const ln=(a,b,w)=>`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#111" stroke-width="${C.lw(w)}"/>`,nn=[Math.sin(ang*DEG),-Math.cos(ang*DEG)];
  o+=ln(sub(q0,mul(dx,e)),add(q1,mul(dx,e)),.13);let eng=0;
