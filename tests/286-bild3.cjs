@@ -26,6 +26,10 @@ let dl=0;p.on('download',()=>dl++);await p.evaluate(()=>{CAD.bild3.zeit=60000;wi
 // Aussenansicht als zweites Bild
 await p.evaluate(async()=>{CAD.bild3.zeit=4000;(CAD.setView||__cad.setView)('d3');await CAD.setViz(true);CAD.render.goView('auge');CAD.render.panel('viz')});await p.click('#rdp [data-b3="blatt"]');await p.waitForTimeout(300);await ruhe();
 const v=await p.evaluate(()=>({v:CAD.shCur().vps.map(v=>v.v),s:CAD.M.render.views.map(v=>v.id+' '+v.n)}));b=await st('SP1');ok(v.v.join()==='vis:KA1,vis:SP1'&&b&&b.akt,'Aussenansicht aufs Blatt '+JSON.stringify(v));
+// mehrere Bilder in einem Rutsch (innen und aussen): jedes mit seinen eigenen Raumwerten, also gleich wie einzeln gerechnet
+ok(await p.evaluate(async()=>{const z=CAD.bild3.zeit;CAD.bild3.zeit=1;const r=async L=>{await Promise.all((await CAD.bild3.einreihen(L.map(a=>({a,w:120})))).map(o=>o.p));return CAD.bild3.bilder.get('KA1').url};const a=await r(['KA1','SP1']),b=await r(['KA1']);CAD.bild3.zeit=z;return a===b}),'Innen- und Aussenbild zusammen gerechnet = einzeln gerechnet');
+// ohne Grafikkarte: am Bildschirm wird nicht verfeinert, Klicks warten nie
+ok(await p.evaluate(()=>{const S=CAD.fein.S;return S.probe>25?S.langsam===true:S.probe>0}),'langsamer Rechner erkannt');
 // Im Hintergrund: kleiner Hinweis, dazwischen wird gezeichnet, Bild kommt von selbst aufs Blatt; ändert sich das Modell, hört es auf
 await p.evaluate(()=>{CAD.LSEL=0;CAD.renderProps()});await p.click('[data-b3="fein"]');await p.waitForFunction(()=>CAD.bild3.rechnet&&CAD.viewMode==='layout'&&!CAD.bild3.laeuft,null,{timeout:60000});
 ok(await p.evaluate(()=>{const b=document.querySelector('#b3bar');return b&&!b.classList.contains('vorne')&&/noch|vorbereitet|gleich/.test(b.textContent)}),'Hintergrund: Hinweis mit Restzeit, Fenster bleibt frei');

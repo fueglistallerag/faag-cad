@@ -8,7 +8,7 @@
 // Licht: L = Leuchtdichte des Himmels (Mittel 1), Beleuchtungsstärke Sonne E = 13 (klarer Tag, Sonne : Himmel rund 4 : 1).
 const C=window.CAD,H=C.HOOKS,T=C.THREE,PI=Math.PI,V3=T.Vector3,SC=T.ShaderChunk;
 const N_BILD=240,RUHE=600;// Durchgänge je Bild, Ruhezeit in ms bis zum ersten
-const S={an:!C.TOUCH,n:0,key:'',t:0,fr:-1,z:null};
+const S={an:!C.TOUCH,gemessen:0,n:0,key:'',t:0,fr:-1,z:null};
 
 /* ================= Oberflächen ================= */
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -110,6 +110,9 @@ const aussenL=(z,d)=>d.y>-.02?z.tag*(1+.25*(1-d.y)):z.bodenL;
 
 /* ================= Aufnahme vorbereiten: Raum, Fenster, Licht ================= */
 function raumVon(p){const x=p.x,y=-p.z;for(const l of C.M.levels){if(p.y<l.z-.05||p.y>l.z+l.h)continue;const r=C.M.rooms.find(r=>r.lv===l.id&&inP([x,y],r.poly)&&!/loggia|balkon|terrasse|sitzplatz/i.test(r.name||''));if(r)return{r,l}}return null}
+// die Raumwerte gehören zum Bild: warten mehrere Bilder, gelten sonst für alle die des letzten
+function merkeU(z,K){z.u=z.u||{};for(const k of K){const v=U[k].value;z.u[k]=v&&v.clone?v.clone():v}}
+const holeU=z=>{for(const k in z.u||{}){const v=z.u[k];if(v&&v.clone)U[k].value.copy(v);else U[k].value=v}};
 function vorbereiten(cam,o){const z={fest:[],glas:[],fenster:[],lampen:[],exp:1,cam,sc:o.sc||C.scene,m3:o.m3||C.model3,hell:hell()};const RL=C.render.sonne(),dirS=RL.dir;
  z.sonne=dirS.clone();const h=RL.alt;z.sE=h>0?Math.min(1,.12+h/22):0;z.tag=Math.max(.012,Math.min(1,(h+7)/20));z.bodenL=.22*(z.sE*13*Math.max(0,dirS.y)/PI+z.tag);
  z.m3.updateMatrixWorld(true);z.m3.traverse(m=>{if(!m.isMesh||!m.visible)return;const t=[].concat(m.material)[0];if(t&&t.transparent&&t.opacity<.9)z.glas.push(m);else z.fest.push(m)});
@@ -132,7 +135,7 @@ function vorbereiten(cam,o){const z={fest:[],glas:[],fenster:[],lampen:[],exp:1,
  const SF=z.fenster.filter(q=>q.offen&&z.sonne.dot(q.au)>.02);z.sonnig=SF.length?SF:null;
  // Raum als Quader für die Spiegelungen, an der längsten Seite ausgerichtet
  const P=R.r.poly;let b=0,e=[1,0];P.forEach((a,i)=>{const q=P[(i+1)%P.length],l=Math.hypot(q[0]-a[0],q[1]-a[1]);if(l>b){b=l;e=[(q[0]-a[0])/l,(q[1]-a[1])/l]}});
- U.fRot.value.set(e[0],0,-e[1],0,1,0,e[1],0,e[0]);const mn=new V3(1e9,1e9,1e9),mx=new V3(-1e9,-1e9,-1e9);for(const q of P)for(const y of [R.l.z,R.l.z+R.l.h-.3]){const v=C.T3(q[0],q[1],y).sub(pos).applyMatrix3(U.fRot.value);mn.min(v);mx.max(v)}U.fMin.value.copy(mn);U.fMax.value.copy(mx);U.fPos.value.copy(pos);z.pos=pos;return z}
+ U.fRot.value.set(e[0],0,-e[1],0,1,0,e[1],0,e[0]);const mn=new V3(1e9,1e9,1e9),mx=new V3(-1e9,-1e9,-1e9);for(const q of P)for(const y of [R.l.z,R.l.z+R.l.h-.3]){const v=C.T3(q[0],q[1],y).sub(pos).applyMatrix3(U.fRot.value);mn.min(v);mx.max(v)}U.fMin.value.copy(mn);U.fMax.value.copy(mx);U.fPos.value.copy(pos);z.pos=pos;merkeU(z,['fRot','fMin','fMax','fPos']);return z}
 
 /* ---------- Ein Durchgang: Lichter stellen ---------- */
 function stellD(l,z,d,rgb){l.color.setRGB(...rgb);l.intensity=1;l.target.position.copy(z.mitte);l.position.copy(z.mitte).addScaledVector(d,z.rad+30);const c=l.shadow.camera,r=z.innen?z.rad:Math.min(z.rad*2.4,70);if(c.right!==r){Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:.5});}c.far=z.rad+30+r+30;c.updateProjectionMatrix();l.target.updateMatrixWorld()}
@@ -157,11 +160,11 @@ function licht(z,i){const L=lichter(),h=BAS.map((b,k)=>hal(i+11,b)),u=h;
 
 /* ---------- Szene umstellen und zurück ---------- */
 let HI=null,HK='';
-function himmel(z){const k=[z.sonne.x,z.sonne.y,z.sonne.z,z.tag].map(v=>v.toFixed(3)).join();if(HK===k)return HI;HK=k;const w=512,h=256,d=new Float32Array(w*h*4),s=z.sonne,Z=[.3,.62,1.06],Ho=[1.1,1.16,1.22],B=z.bodenL;
+function himmel(z){const k=[z.sonne.x,z.sonne.y,z.sonne.z,z.tag].map(v=>v.toFixed(3)).join();if(HK===k)return HI;HK=k;const w=1024,h=512/* gleiche Stufe wie das Raumbild (256): sonst übersetzt die Grafikkarte alles zweimal */,d=new Float32Array(w*h*4),s=z.sonne,Z=[.3,.62,1.06],Ho=[1.1,1.16,1.22],B=z.bodenL;
  for(let j=0;j<h;j++){const el=(j+.5)/h*PI-PI/2,ce=Math.cos(el),y=Math.sin(el);for(let i=0;i<w;i++){const ph=((i+.5)/w-.5)*2*PI,x=Math.cos(ph)*ce,q=Math.sin(ph)*ce,t=Math.pow(1-Math.max(0,y),3.2),k=(j*w+i)*4,cs=Math.max(0,x*s.x+y*s.y+q*s.z),g=z.sE*(Math.pow(cs,220)*5+Math.pow(cs,12)*.35);
   const m=Math.max(0,Math.min(1,y*30+.5));for(let c=0;c<3;c++){const e=Math.min(1,Math.max(0,-y)/.22);d[k+c]=m*(z.tag*(Z[c]*(1-t)+Ho[c]*t)+g*[1,.93,.8][c])+(1-m)*(z.tag*.92*Ho[c]*(1-e)+B*[1,1.02,.86][c]*e)};d[k+3]=1}}
  if(HI)HI.dispose();HI=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);HI.mapping=T.EquirectangularReflectionMapping;HI.magFilter=HI.minFilter=T.LinearFilter;HI.needsUpdate=true;return HI}
-function um(z,fn){const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.push([o,k,o[k]]);o[k]=v};
+function um(z,fn){holeU(z);const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.push([o,k,o[k]]);o[k]=v};
  sc.traverse(o=>{if(o.isLight){if(o.visible)set(o,'visible',false);return}if(o.isLine||o.isLineSegments||o.isSprite||o.isPoints){if(o.visible)set(o,'visible',false);return}if(!o.isMesh||!o.visible)return;const m=o.material;if(Array.isArray(m)){set(o,'material',m.map(q=>fein(q,o,z.innen)));return}
   if(o.parent&&o.parent.name==='baeume'&&(m.isMeshLambertMaterial||m.isMeshStandardMaterial)){set(o,'material',o.geometry.type==='CylinderGeometry'?rinde(m):laub(m));return}
   if(o.name==='strassen'&&m.isMeshLambertMaterial){lage(o);set(o,'material',belagStr());return}
@@ -174,11 +177,14 @@ function um(z,fn){const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.push([o,k
  const au=rd.shadowMap.autoUpdate;sc.add(LI);LI.traverse(o=>{if(o.isLight)o.visible=true});rd.shadowMap.needsUpdate=true;
  try{return fn()}finally{sc.remove(LI);for(const [o,k,v] of alt.reverse())o[k]=v;rd.shadowMap.autoUpdate=au;rd.shadowMap.needsUpdate=true;rd.setRenderTarget(null)}}
 // Umgebungsbild für den Glanz: aussen der Himmel, im Raum der Raum selbst
-let PM=null;function umgebung(z){if(!PM)PM=new T.PMREMGenerator(C.renderer);if(!z.innen){z.rt=PM.fromEquirectangular(himmel(z));z.env=z.rt.texture;U.fBox.value=0;U.fIbl.value=.3/* aussen: Rückstrahlung unter Vordächern und in Loggien */;return}U.fIbl.value=0;
+let PM=null;function umgebung(z){if(!PM)PM=new T.PMREMGenerator(C.renderer);if(!z.innen){z.rt=PM.fromEquirectangular(himmel(z));z.env=z.rt.texture;U.fBox.value=0;U.fIbl.value=.3/* aussen: Rückstrahlung unter Vordächern und in Loggien */;merkeU(z,['fBox','fIbl']);return}U.fIbl.value=0;
  const sky=PM.fromEquirectangular(himmel(z));z.env=sky.texture;U.fBox.value=0;const crt=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType}),cc=new T.CubeCamera(.05,400,crt),am=new T.AmbientLight(0xffffff,0);cc.position.copy(z.pos);
  const A=(()=>{const P=z.raum.poly;let a=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]});return Math.abs(a/2)*4+20})();z.mitL=(z.fenster.reduce((s,f)=>s+(f.g>0?f.F:0),0)+z.lampen.reduce((s,l)=>s+l.I*5,0))/A/(1-.62);
  um(z,()=>{licht(z,1);LL.spots.forEach(l=>l.intensity=0);am.intensity=Math.max(.02,z.mitL);LI.add(am);try{cc.update(C.renderer,z.sc)}finally{LI.remove(am)}});
- z.rt=PM.fromCubemap(crt.texture);crt.dispose();sky.dispose();z.env=z.rt.texture;U.fBox.value=1}
+ z.rt=PM.fromCubemap(crt.texture);crt.dispose();sky.dispose();z.env=z.rt.texture;U.fBox.value=1;merkeU(z,['fBox','fIbl'])}
+// Materialien vorab übersetzen: die Grafikkarte tut das nebenher, sonst steht das Fenster beim ersten Durchgang still
+async function bereitmachen(z,cam,ziel){const rd=C.renderer,sky=(PM=PM||new T.PMREMGenerator(rd)).fromEquirectangular(himmel(z));z.env=sky.texture;let p;
+ try{um(z,()=>{licht(z,0);rd.setRenderTarget(ziel);p=rd.compileAsync(z.sc,cam)});await Promise.race([p,warte(20000)])}finally{sky.dispose();z.env=null}}
 
 /* ================= Mitteln ================= */
 const QC=new T.OrthographicCamera(-1,1,1,-1,0,1),QS=new T.Scene(),QM=new T.Mesh(new T.PlaneGeometry(2,2));QM.frustumCulled=false;QS.add(QM);
@@ -198,8 +204,11 @@ function belichtung(z,P,fenster){// aussen fest: eine besonnte weisse Wand ist f
  MESS=MESS||ziel(48,32,T.FloatType,false);MIX.uniforms.b.value=P.a.texture;MIX.uniforms.k.value=1;quad(MIX,MESS);const d=new Float32Array(48*32*4);C.renderer.readRenderTargetPixels(MESS,0,0,48,32,d);const L=[];
  for(let y=0;y<32;y++)for(let x=0;x<48;x++){if(fenster){const u=(x+.5)/48,v=1-(y+.5)/32;if(u<fenster[0]||u>fenster[2]||v<fenster[1]||v>fenster[3])continue}const k=(y*48+x)*4,l=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2];if(l>0)L.push(l)}
  L.sort((a,b)=>a-b);const n=L.length;if(!n)return;const m=Math.exp(L.slice(n*.2|0,n*.85|0).reduce((s,v)=>s+Math.log(v),0)/Math.max(1,(n*.85|0)-(n*.2|0)));z.exp=Math.min(.52/m,16)*Math.pow(Math.min(1,z.tag+(z.lampen.length?.8:.15)),.35)}
-function schritt(z,cam,P,n){const rd=C.renderer,E=cam.projectionMatrix.elements,a8=E[8],a9=E[9];E[8]+=(hal(n+1,2)-.5)*2/P.w;E[9]+=(hal(n+1,3)-.5)*2/P.h;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();U.fCam.value.copy(cam.matrixWorld);
- try{um(z,()=>{licht(z,n);rd.setRenderTarget(P.bild);rd.render(z.sc,cam)})}finally{E[8]=a8;E[9]=a9;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
+// i von k: nur dieser waagrechte Streifen (langsamer Rechner: kurze Häppchen, dazwischen bleibt das CAD bedienbar). Die Schatten rechnet der erste Streifen
+function schritt(z,cam,P,n,i=0,k=1){const rd=C.renderer,E=cam.projectionMatrix.elements,a8=E[8],a9=E[9];E[8]+=(hal(n+1,2)-.5)*2/P.w;E[9]+=(hal(n+1,3)-.5)*2/P.h;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();U.fCam.value.copy(cam.matrixWorld);
+ const y0=Math.floor(P.h*i/k),y1=Math.floor(P.h*(i+1)/k);P.bild.scissorTest=k>1;P.bild.scissor.set(0,y0,P.w,y1-y0);
+ try{um(z,()=>{licht(z,n);if(i>0){rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=false}rd.setRenderTarget(P.bild);rd.render(z.sc,cam)})}finally{E[8]=a8;E[9]=a9;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
+ if(i<k-1)return;
  MIX.uniforms.a.value=P.a.texture;MIX.uniforms.b.value=P.bild.texture;MIX.uniforms.k.value=1/(n+1);quad(MIX,P.b);[P.a,P.b]=[P.b,P.a]}
 const hell=()=>{const K=C.kamera&&C.kamera.an;return K?Math.pow(2,K.hell||0):1};
 function zeigen(z,P,ziel=null){AUS.uniforms.a.value=P.a.texture;AUS.uniforms.x.value=z.exp*(z.sc===C.scene?hell():z.hell);AUS.uniforms.w.value.fromArray(z.weiss||[1,1,1]);quad(AUS,ziel)}
@@ -212,11 +221,15 @@ function anzeige(t){let e=document.getElementById('feinst');if(!t){if(e)e.style.
 const darf=()=>S.an&&!S.langsam&&!(C.untersicht&&C.untersicht.aktiv())&&C.viz&&!C.secOn&&!C.cutTop&&!(C.render&&(C.render.beschaeftigt()||window.__render.on))&&!C.sel&&!(C.hl&&C.hl.size)&&geht();
 function ende(){if(S.z){frei(S.z);S.z=null;anzeige('')}S.n=0}
 const EINS=new Float32Array(4);
-H.frame3.push(()=>{if(!darf()){ende();S.key='';return false}C.cam.updateMatrixWorld();const k=schluessel(),t=performance.now();if(k!==S.key){S.key=k;S.t=t;ende();return false}if(t-S.t<RUHE)return false;
+// Kurze Probe, einmal: eine kleine, rechenlastige Fläche. Eine Grafikkarte braucht dafür wenige ms, ein Rechner ohne sie ein Vielfaches. Dann bleibt am Bildschirm das schnelle Bild, ohne dass es je gewartet hat
+function probe(){if(S.probe!==undefined)return S.probe;const rd=C.renderer,Z=ziel(384,384,T.FloatType,false),m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:'varying vec2 q;void main(){vec3 c=vec3(q,.5);for(int i=0;i<160;i++)c=fract(sin(c.yzx*12.9+c)*43.7);gl_FragColor=vec4(c,1.);}',depthTest:false,depthWrite:false,toneMapped:false});
+ let t=0;for(let i=0;i<2;i++){t=performance.now();quad(m,Z);rd.readRenderTargetPixels(Z,0,0,1,1,EINS);t=performance.now()-t}/* der erste Durchgang übersetzt noch */Z.dispose();m.dispose();S.probe=t;if(t>25)S.langsam=true;return t}
+H.frame3.push(()=>{if(!darf()){ende();S.key='';return false}C.cam.updateMatrixWorld();const k=schluessel(),t=performance.now();if(k!==S.key){S.key=k;S.t=t;ende();return false}if(t-S.t<RUHE)return false;if(S.probe===undefined){probe();if(S.langsam)return false}
  const rd=C.renderer,D=rd.getDrawingBufferSize(new T.Vector2());
- try{if(!S.z){S.z=vorbereiten(C.cam,{});umgebung(S.z);S.n=0}const P=puffer(D.x,D.y);if(S.n<N_BILD){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
+ try{const P=puffer(D.x,D.y);if(!S.z){const z=S.z=vorbereiten(C.cam,{});S.n=0;S.da=0;bereitmachen(z,C.cam,P.bild).then(()=>{if(S.z===z){S.da=1;C.wake3&&C.wake3()}}).catch(e=>{console.error('Feines Bild',e);S.an=false})}
+  if(!S.da)return false;if(S.da===1){umgebung(S.z);S.da=2}if(S.n<N_BILD){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
    // schafft die Grafikkarte einen Durchgang nicht in 0.2 s, bleibt am Bildschirm das schnelle Bild: Klicks sollen nie warten. Bild speichern und Planblatt rechnen trotzdem schön
-   if(S.n<=4){rd.readRenderTargetPixels(P.a,0,0,1,1,EINS);if(S.n===4&&performance.now()-t1>(S.grenze||200)){S.langsam=true;ende();return false}}
+   if(S.gemessen<4){rd.readRenderTargetPixels(P.a,0,0,1,1,EINS);const d=performance.now()-t1;/* der allererste übersetzt noch, über Ansichten hinweg gezählt */if(++S.gemessen>1&&d>(S.grenze||200)){S.langsam=true;ende();return false}}
    if([1,4,12,40,120,N_BILD].includes(S.n))belichtung(S.z,P);
    // die ersten Durchgänge nicht zeigen, sie flackern
    if(S.n>=12){zeigen(S.z,P);S.fr=rd.info.render.frame}anzeige(S.n<N_BILD?'Bild wird feiner … '+Math.round(S.n/N_BILD*100)+' %':'')}
@@ -230,18 +243,22 @@ function aufnahmeSzene(){const sc=new T.Scene();let m3=null;const kopie=(o,ziel)
   if(o.isInstancedMesh){n=new T.InstancedMesh(o.geometry,o.material,o.count);n.instanceMatrix=o.instanceMatrix;n.instanceColor=o.instanceColor}else if(o.isMesh)n=new T.Mesh(o.geometry,o.material);else n=new T.Group();
   n.name=o.name;n.userData=o.userData;n.castShadow=o.castShadow;n.receiveShadow=o.receiveShadow;n.renderOrder=o.renderOrder;n.position.copy(o.position);n.quaternion.copy(o.quaternion);n.scale.copy(o.scale);if(!o.matrixAutoUpdate){n.matrixAutoUpdate=false;n.matrix.copy(o.matrix)}
   ziel.add(n);if(o===C.model3)m3=n;for(const c of o.children)kopie(c,n)};for(const c of C.scene.children)kopie(c,sc);sc.environment=C.scene.environment;sc.updateMatrixWorld(true);return{sc,m3}}
-const warte=ms=>new Promise(r=>setTimeout(r,ms));let HAND=0;for(const t of['pointerdown','pointermove','wheel','keydown'])window.addEventListener(t,()=>HAND=performance.now(),{capture:true,passive:true});
+const warte=ms=>new Promise(r=>setTimeout(r,ms));
+// wartet, bis die Grafikkarte alles bisherige gerechnet hat, ohne das Fenster zu sperren (Auslesen eines Pixels kostet bei grossen Bildern ohne Grafikkarte bis 1 s)
+async function fertig(){const gl=C.renderer.getContext(),q=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);if(!q)return;gl.flush();try{for(;;){await warte(3);if(gl.isContextLost()||gl.getSyncParameter(q,gl.SYNC_STATUS)===gl.SIGNALED)return}}finally{gl.deleteSync(q)}}let HAND=0;for(const t of['pointerdown','pointermove','wheel','keydown'])window.addEventListener(t,()=>HAND=performance.now(),{capture:true,passive:true});
 // auftrag(cam,W,H) → {lauf(opt),frei()}: Aufnahme steht sofort, lauf() rechnet. opt: n höchstens Durchgänge, ms Zeit, halt() = so nehmen, ab() = abbrechen,
 // ruhig() = true: im Hintergrund, nur wenn Maus und Tastatur ruhen; fortschritt(Anteil 0–1, Restsekunden)
-function auftrag(cam0,W,Hh,o={}){const A=aufnahmeSzene(),cam=cam0.clone();cam0.updateMatrixWorld();cam.matrixWorld.copy(cam0.matrixWorld);const z=vorbereiten(cam,{...o,...A});umgebung(z);
+function auftrag(cam0,WB,HB,o={}){/* ohne Grafikkarte kleiner rechnen und am Schluss vergrössern: viele Durchgänge statt weniger Punkte mit Rauschen */const kl=probe()>25?Math.min(1,Math.sqrt(1.2e6/(WB*HB))):1,W=Math.round(WB*kl),Hh=Math.round(HB*kl);const A=aufnahmeSzene(),cam=cam0.clone();cam0.updateMatrixWorld();cam.matrixWorld.copy(cam0.matrixWorld);const z=vorbereiten(cam,{...o,...A});
  const P={w:W,h:Hh,bild:ziel(W,Hh,T.HalfFloatType,true),a:ziel(W,Hh,T.FloatType,false),b:ziel(W,Hh,T.FloatType,false)};let weg=false;
  const frei_=()=>{if(weg)return;weg=true;frei(z);for(const k of ['bild','a','b'])P[k].dispose();const da=new Set();C.scene.traverse(q=>q.geometry&&da.add(q.geometry));A.sc.traverse(q=>{if(q.geometry&&!da.has(q.geometry))q.geometry.dispose()})};
- return{W,H:Hh,frei:frei_,async lauf(q={}){const N=q.n||N_BILD*2.5,genug=q.genug||40000,ms=q.ms||180000;let n=0,t=0;const P1=new Float32Array(4);
+ return{W:WB,H:HB,frei:frei_,async lauf(q={}){const N=q.n||N_BILD*2.5,genug=q.genug||40000,ms=q.ms||180000;let n=0,t=0,k=probe()>25&&q.ruhig?6:1;await bereitmachen(z,cam,P.bild);if(weg||(q.ab&&q.ab()))return null;umgebung(z);await fertig();
   // gut ist das Bild nach N_BILD Durchgängen; geht es schnell, wird bis «genug» weiter verfeinert, geht es langsam, ist nach «ms» Schluss
-  while(n<N&&(n<8||t<ms)&&!(n>=N_BILD&&t>=genug)){if(q.ab&&q.ab())return null;if(n>=8&&q.halt&&q.halt())break;const ruhig=q.ruhig&&q.ruhig();if(ruhig&&performance.now()-HAND<350){await warte(120);continue}
-   const t0=performance.now();schritt(z,cam,P,n++);if(n<4||n%3===0||ruhig)await C.renderer.readRenderTargetPixelsAsync(P.a,0,0,1,1,P1);/* wartet auf die Grafikkarte, ohne das Fenster zu sperren; sonst stauen sich die Durchgänge */t+=performance.now()-t0;
+  while(n<N&&(n<8||t<ms)&&!(n>=N_BILD&&t>=genug)){if(q.ab&&q.ab())return null;if(n>=4&&q.halt&&q.halt())break;const ruhig=q.ruhig&&q.ruhig();if(ruhig&&performance.now()-HAND<350){await warte(120);continue}
+   let tn=0;for(let i=0;i<k;i++){const t0=performance.now();schritt(z,cam,P,n,i,k);if(k>1||n<4||n%3===0||ruhig)await fertig();/* sonst stauen sich die Durchgänge */
+    const d=performance.now()-t0;tn+=d;if(i<k-1){if(q.ab&&q.ab())return null;await warte(ruhig?Math.min(60,d/2):0);while(q.ruhig&&q.ruhig()&&performance.now()-HAND<350){if(q.ab&&q.ab())return null;await warte(120)}}}
+   n++;t+=tn;/* ein Häppchen soll im Hintergrund unter etwa 0.25 s bleiben, vor einem Export unter 2.5 s */if(n>1)k=Math.max(k,Math.min(12,Math.ceil(tn/(ruhig?250:2500))));
    if(q.fortschritt){const je=t/n,soll=Math.min(N,Math.max(8,Math.min(ms/je,Math.max(N_BILD,genug/je))));q.fortschritt(Math.min(1,n/soll),Math.max(0,(soll-n)*je/1000))}await warte(ruhig?Math.min(60,t/n):0)}
   belichtung(z,P);const aus=ziel(W,Hh,T.UnsignedByteType,false);aus.texture.colorSpace=T.SRGBColorSpace;zeigen(z,P,aus);const d=new Uint8Array(W*Hh*4);C.renderer.readRenderTargetPixels(aus,0,0,W,Hh,d);aus.dispose();
-  const c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d'),im=g.createImageData(W,Hh);for(let y=0;y<Hh;y++)im.data.set(d.subarray((Hh-1-y)*W*4,(Hh-y)*W*4),y*W*4);g.putImageData(im,0,0);c.durchgaenge=n;c.ms=Math.round(t);return c}}}
+  const c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d'),im=g.createImageData(W,Hh);for(let y=0;y<Hh;y++)im.data.set(d.subarray((Hh-1-y)*W*4,(Hh-y)*W*4),y*W*4);g.putImageData(im,0,0);let aus2=c;if(kl<1){aus2=document.createElement('canvas');aus2.width=WB;aus2.height=HB;const g2=aus2.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(c,0,0,WB,HB)}aus2.durchgaenge=n;aus2.ms=Math.round(t);return aus2}}}
 async function bild(cam,W,Hh,o={}){ende();S.key='';const A=auftrag(cam,W,Hh,o);try{return await A.lauf(o)}finally{A.frei()}}
 C.fein={bild,auftrag,geht,S,get an(){return S.an},set an(v){S.an=!!v;C.wake3&&C.wake3()},N:N_BILD,zeit:60000/* «Bild speichern»: höchstens, ms */};
