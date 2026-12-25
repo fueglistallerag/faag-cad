@@ -35,7 +35,7 @@ export function relief(B,F,felge,{koerper,ecken,traeger,anbau,EBENE}){const {m,L
  const FL=F.fl.filter(q=>q.t!=='P'&&!EC.get(q).weg&&!(q.rad)&&q.y==null),G=q=>q.G||(q.G=traeger(F,T,q,EC.get(q)));
  const gr=e=>Math.abs(flae(e)),stufe=q=>q.t==='K'?1:q.t==='D'?2:/[GSR]/.test(q.t)?3:4;
  /* --- Radläufe: Kante bzw. Kunststoffrand steht vor, der Radkasten ist offen --- */
- const ra=m.ra,arc=(y,R,z)=>[[y+R,z],...Array.from({length:fein?41:25},(_,i,)=>{const a=Math.PI*i/(fein?40:24);return[y+R*Math.cos(a),r+R*Math.sin(a)]}),[y-R,z]],offen=[],kante2=[],schild={};
+ const ra=m.ra,arc=(y,R,z)=>[[y+R,z],...Array.from({length:fein?41:19},(_,i,)=>{const a=Math.PI*i/(fein?40:18);return[y+R*Math.cos(a),r+R*Math.sin(a)]}),[y-R,z]],offen=[],kante2=[],schild={};
  for(const q of FL.filter(q=>q.rl!=null&&q.t==='D')){const g=G(q);if(m.rk)malen(g,arc(q.rl,ra+m.rk,-.05),'kunststoff',.012,{wand:'kunststoff'});else{const kr=FL.some(o=>o.t==='K'&&o.s===q.s&&window.CAD.inPoly([q.rl,r+ra+.02],o.e))?'kunststoff':'lack';malen(g,arc(q.rl,ra+.022,-.05),kr,.006,{wand:kr});if(kr!=='lack')kante2.push([g,arc(q.rl,ra+.022,-.05)])}offen.push([g,arc(q.rl,ra,-.05)])}
  /* --- Flächen von gross nach klein, Linien zuletzt --- */
  const W=FL.filter(q=>q.rl==null).sort((a,b)=>stufe(a)-stufe(b)||gr(b.e)-gr(a.e)),seite=q=>!q.oben&&(q.s==='r'||q.s==='l');
@@ -69,7 +69,7 @@ export function relief(B,F,felge,{koerper,ecken,traeger,anbau,EBENE}){const {m,L
    if(in2&&!seite(q)&&!q.oben){const x0=Math.min(...e.map(p=>p[0])),x1=Math.max(...e.map(p=>p[0]));if(x0*x1>0)for(const w of [.36,.66]){const x=lerp(x0,x1,w),h=spanne(e,x);if(!h)continue;const R=Math.min(.036,(h[1]-h[0]-dz)*.4,(x1-x0)*.14),z=(h[0]+h[1]-dz)/2;if(R<.011||q.s==='v'&&EC.get(q).ab&&Math.abs(x)+R*1.15>F.hx(EC.get(q).ab[x<0?-1:1],z))continue;// Linse nicht über die Fahrzeugecke
     const k=kreis(x,z,R),c=malen(g,k,'chrom',-.01,{nur:in2,wand:'dunkel'}),l=malen(g,kreis(x,z,R*.82),'dunkel',-.02,{nur:c,wand:'chrom'});malen(g,kreis(x,z,R*.6),'klar',-.012,{nur:l,wand:'klar'})}}}
   else if(q.t==='R'){const id=malen(g,e,'rot',-.002,{wand:'rot'});malen(g,innen(e,.012),'rotd',-.0035,{nur:id,wand:'rot'})}
-  else if(q.t==='F'&&q.s==='h'&&a>.012&&Math.max(...e.map(p=>p[1]))<.52){const X=e.map(p=>p[0]),Zz=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z=(Math.min(...Zz)+Math.max(...Zz))/2,s=Math.sign(x0+x1)||1,cx=s*(Math.min(Math.abs(x0),Math.abs(x1))+.085),o=f=>kreis(0,0,1,28).map(([a,b])=>[cx+a*.092*f,z+b*.05*f]),id=malen(g,o(1),'chrom',.02,{wand:'chrom'});malen(g,o(.84),'dunkel',-.07,{nur:id,wand:'bremse'})}// Endrohr
+  else if(q.t==='F'&&q.s==='h'&&a>.012&&Math.max(...e.map(p=>p[1]))<.52){const X=e.map(p=>p[0]),Zz=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z=(Math.min(...Zz)+Math.max(...Zz))/2,s=Math.sign(x0+x1)||1,cx=s*(Math.min(Math.abs(x0),Math.abs(x1))+.085),o=f=>kreis(0,0,1,28).map(([a,b])=>[cx+a*.092*f,z+b*.05*f]),id=malen(g,o(1),'chrom',.003,{wand:'chrom'});malen(g,o(.84),'dunkel',-.07,{nur:id,wand:'bremse'})}// Endrohr
   else if(q.t==='F')malen(g,seite(q)?e.map(([y,z])=>{for(const c of F.rad)if(z<r+ra&&Math.abs(y-c)<ra+.05)y=c+(y<c?-1:1)*(ra+.05);return[y,z]}):e,'chrom',.003,{wand:'chrom',ohne:LEU});
   else if(q.t==='N'){const X=e.map(p=>p[0]),Z=e.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z);
    if(seite(q)&&x1-x0>.1&&x1-x0<.4&&z1-z0<.11&&z0>.55&&x0>F.rad[0]&&x1<F.rad[1]-.3){// Türgriff: bündig mit Fuge oder als Bügel vor einer Mulde

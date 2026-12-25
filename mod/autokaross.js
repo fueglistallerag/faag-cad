@@ -9,8 +9,8 @@ const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=cl(
 //  ku  Haube: Kuppe [Höhe, Anteil der Breite], kot Kotflügel höher als die Haube, wo Wölbung der Seitenscheiben, dk Rundung der Dachkante
 const STD={kz:[.98,.92],kt:.013,ta:.028,fl:.2,sch:.055,sw:.05,ku:[.012,.62],kot:0,wo:.012,dk:.05};
 export const KAROSS={
- fz_porsche_911:{lampe:'rund',griff:'flach',ohneAnt:1,kz:[.74,.68],kt:0,ta:.02,fl:.34,sch:.1,sw:.035,ku:[.008,.5],kot:.045,wo:.02,dk:.09,weichS:1,dv:.02,dh:0},
- fz_tesla_y:{dh:0,dv:.018,griff:'flach',nurV:1,kz:[.93,.86],kt:.004,ta:.035,fl:.26,sch:.07,sw:.055,ku:[.014,.66],kot:.012,wo:.018,dk:.07},
+ fz_porsche_911:{lampe:'rund',griff:'flach',ohneAnt:1,kz:[.74,.68],kt:0,ta:.02,fl:.34,sch:.1,sw:.035,ku:[.008,.5],kot:.045,wo:.02,dk:.09,weichS:1,dv:0,dh:0},
+ fz_tesla_y:{dh:0,dv:0,griff:'flach',nurV:1,kz:[.93,.86],kt:.004,ta:.035,fl:.26,sch:.07,sw:.055,ku:[.014,.66],kot:.012,wo:.018,dk:.07},
  fz_vw_tiguan:{kz:[.99,.94],kt:.022,gitter:1,ta:.03,fl:.2,sch:.05,sw:.05,ku:[.014,.7],kot:0,wo:.01,dk:.05}};
 // Stossfänger mit Absatz: was über seiner Oberkante liegt, springt um d zurück. Oberkante aus der Zeichnung (dunkle Fläche vorne bzw. hinten)
 export function stossfaenger(F0){const {m,L}=F0,K=F0.K={...STD,...KAROSS[F0.k]},T=F0.top,ry=m.rr?m.rr[0]:0,zahl=q=>q.split(',').map(p=>p.trim().split(' ').map(Number)),
