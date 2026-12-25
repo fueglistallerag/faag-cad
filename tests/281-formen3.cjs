@@ -22,6 +22,11 @@ ok(Math.abs(wc.o-wc.z-.28)<.002&&Math.abs(wc.a-wc.z)<.002,'WC-Schüssel 28 cm ho
 // Ausstattung nur, wenn sie am Apparat steht
 const au=await ev(()=>{const C=CAD,e=C.M.symb.find(q=>q.s==='lavabo2'),a=C.formen3.form(e).has('chrom'),n=C.formen3.form({...e,ausst:[{k:'arm',x:0,z:.9,w:.04,h:.13,d:.17},{k:'spiegel',x:0,z:1.17,w:1.2,h:.745,d:.12}]});return[C.formen3.form(e).has('spiegel'),n.has('spiegel'),n.has('chrom')]});
 ok(!au[0]&&au[1]&&au[2],'Spiegelschrank nur mit Ausstattung');
+// Duschrinne aus C.ausst.rinne (falls vorhanden), WC-Bürste als eigenes Teil
+const ri=await ev(()=>{const C=CAD,A=C.ausst,alt=A.rinne,e={id:'_',s:'dusche',lv:'EG',p:[0,0],rot:0,mir:false},f=r=>{A.rinne=()=>r;const p=(C.formen3.form(e).get('chrom')||{p:[]}).p,x=p.filter((_,i)=>i%3===0);return x.length?[Math.min(...x),Math.max(...x)].map(v=>+v.toFixed(3)):0};
+ const o=[f({v:'wand',x0:0,x1:.89,y0:0,y1:.055}),f({v:'links',x0:0,x1:.055,y0:0,y1:.9}),f(null)];if(alt)A.rinne=alt;else delete A.rinne;return JSON.stringify(o)});
+ok(ri==='[[0,0.89],[0,0.055],0]','Rinne liegt, wo der Nasszellenplan sie hat '+ri);
+const bu=await ev(()=>{const e={...CAD.M.symb.find(q=>q.s==='wc')},g=a=>{let n=0;for(const q of CAD.formen3.form({...e,ausst:a}).values())n+=q.p.length;return n};return g([{k:'buerste',x:-.3,z:.1,w:.09,h:.38,d:.11}])>g([])});ok(bu,'WC-Bürste im 3D');
 // Farbe in den Eigenschaften
 await p.mouse.click(...await S([2,3]));await W(200);ok(await ev(()=>CAD.sel)==='ZS900','Tisch gewählt');
 await p.click('#props [data-fo3="P:nuss"]');await W(150);await p.click('#props [data-fo3="B:schwarz"], #props [data-fo3="B:anthrazit"]');await W(150);
@@ -34,7 +39,7 @@ if(await zeile.count()){await zeile.hover();await W(150);await zeile.click();awa
 await p.keyboard.press('Escape');
 // 3D: Klick wählt das Möbel
 await ev(()=>{CAD.select(null);(CAD.setView||__cad.setView)('d3')});await W(1500);
-await ev(()=>{const c=CAD.cam;c.position.copy(CAD.T3(8,.9,1.9));CAD.ctl.target.copy(CAD.T3(8,3,.4));CAD.ctl.update();CAD.wake3&&CAD.wake3()});await W(700);await bild('280-3d');
+await ev(()=>{const c=CAD.cam;c.position.copy(CAD.T3(8,.9,1.9));CAD.ctl.target.copy(CAD.T3(8,3,.4));CAD.ctl.update();CAD.wake3&&CAD.wake3()});await W(700);await bild('281-3d');
 ok(await ev(()=>{const n=[];CAD.model3.traverse(o=>/^form:/.test(o.name)&&n.push(o.name));return n.includes('form:P:nuss')&&n.includes('form:B:salbei')&&n.includes('form:keramik')}),'3D zeigt die gewählten Farben und Keramik');
 const q=await ev(()=>{const v=CAD.T3(8,3,.42).project(CAD.cam),b=document.querySelector('#view canvas').getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]});await p.mouse.click(...q);await W(300);ok(await ev(()=>CAD.sel)==='ZS902','Klick im 3D wählt das Sofa '+await ev(()=>CAD.sel));
 }catch(e){console.log('FEHLER',e.message);process.exitCode=1}

@@ -191,11 +191,12 @@ function build3(){const T=C.THREE,sc=C.scene;const g=G(),B=g.geb||[],S=g.strL||[
  if(!B.length&&!S.length)return;const tz=p=>{const z=C.GEL.tShow?C.GEL.tShow(p):null;return z==null?C.GEL.tMass(p):z};/* auf dem gezeichneten Gelände (Christian 22.12.2026) */UG=new T.Group();UG.name='umgebung';UG.userData.k=k;
  if(B.length){const pos=[],ln=[],push=(a)=>pos.push(a.x,a.y,a.z);
   for(const b of B){const P=b.poly;if(!P||P.length<3||(C.umwelt&&C.umwelt.deckt(P)))continue;/* mod:umwelt3d echtes Haus statt Klotz */const z0=Math.min(...P.map(tz))-0.05,z1=z0+0.05+(+b.h||7);
-   for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],A0=C.T3(a[0],a[1],z0),A1=C.T3(a[0],a[1],z1),C0=C.T3(c[0],c[1],z0),C1=C.T3(c[0],c[1],z1);push(A0);push(C0);push(C1);push(A0);push(C1);push(A1);ln.push(A1.x,A1.y,A1.z,C1.x,C1.y,C1.z,A0.x,A0.y,A0.z,A1.x,A1.y,A1.z)}
-   const ccw=area(P)>0,V=P.map(q=>new T.Vector2(q[0],q[1])),F=T.ShapeUtils.triangulateShape(ccw?V:V.slice().reverse(),[]),Q=ccw?P:P.slice().reverse();
+   const ccw=area(P)>0,Q=ccw?P:P.slice().reverse();/* immer gegen den Uhrzeiger: sonst zeigen die Wände nach innen, Sonnenseite und Schatten sind vertauscht und streifig */
+   for(let i=0;i<Q.length;i++){const a=Q[i],c=Q[(i+1)%Q.length],A0=C.T3(a[0],a[1],z0),A1=C.T3(a[0],a[1],z1),C0=C.T3(c[0],c[1],z0),C1=C.T3(c[0],c[1],z1);push(A0);push(C0);push(C1);push(A0);push(C1);push(A1);ln.push(A1.x,A1.y,A1.z,C1.x,C1.y,C1.z,A0.x,A0.y,A0.z,A1.x,A1.y,A1.z)}
+   const F=T.ShapeUtils.triangulateShape(Q.map(q=>new T.Vector2(q[0],q[1])),[]);
    for(const f of F)for(const k of f)push(C.T3(Q[k][0],Q[k][1],z1))}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.computeVertexNormals();
-  const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:0xd8d4cc,side:T.DoubleSide,shadowSide:T.BackSide}));m.castShadow=true;m.name='nachbargebaeude';UG.add(m);
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xd8d4cc,roughness:.95,metalness:0,side:T.DoubleSide,shadowSide:T.BackSide}));m.castShadow=m.receiveShadow=true;m.name='nachbargebaeude';UG.add(m);
   const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(ln,3));UG.add(new T.LineSegments(lg,new T.LineBasicMaterial({color:0x8a857c})))}
  if(S.length){const pos=[];for(const o of S){const w=o.b/2;for(let i=1;i<o.p.length;i++){const a=o.p[i-1],c=o.p[i],u=sub(c,a),L=len(u);if(L<0.01)continue;const nv=[-u[1]/L*w,u[0]/L*w],n=Math.max(1,Math.ceil(L/3));
    for(let k=0;k<n;k++){const A=add(a,mul(u,k/n)),B2=add(a,mul(u,(k+1)/n)),zA=tz(A)+0.04,zB=tz(B2)+0.04,q1=C.T3(...add(A,nv),zA),q2=C.T3(...sub(A,nv),zA),q3=C.T3(...sub(B2,nv),zB),q4=C.T3(...add(B2,nv),zB);pos.push(q1.x,q1.y,q1.z,q2.x,q2.y,q2.z,q3.x,q3.y,q3.z,q1.x,q1.y,q1.z,q3.x,q3.y,q3.z,q4.x,q4.y,q4.z)}}}
