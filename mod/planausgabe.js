@@ -204,7 +204,7 @@ async function onListClick(e){const o=$('#paList');if(e.target===o){o.style.disp
  if(a==='zu'){o.style.display='none';return}
  if(a==='csv'){C.say(await csv());return}
  const L=shs().filter(S=>SEL.has(S.id));if(!L.length){C.say('Zuerst links in der Liste Blätter ankreuzen.');return}
- if(/^(pdf|print|zip)$/.test(a)&&C.bild3){o.style.display='none';if(!await C.bild3.vorExport(L))return;if(a!=='print')o.style.display=''}
+ if(/^(pdf|print|zip)$/.test(a)&&C.bild3){o.style.display='none';let ja=false;try{ja=await C.bild3.vorExport(L)}finally{o.style.display='flex'}if(!ja)return}
  if(a==='pdf'){x.disabled=true;x.textContent='PDF wird erstellt …';try{C.say(await pdf(L))}finally{drawList()}}
  else if(a==='print'){o.style.display='none';C.say(druck(L))}
  else if(a==='zip')C.say(await zip(L))}
