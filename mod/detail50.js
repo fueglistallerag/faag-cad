@@ -32,7 +32,7 @@ function posNr(x){if(!x)return'';if(x.nr)return String(x.nr);const M=C.M;
 const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebefenster':x.sill<0.05?((+x.fl||(x.w>1.6?2:1))>=2?'Tür 2 tlg - DrehKipp':'Tür 1 tlg - DrehKipp'):(+x.fl||(x.w>1.6?2:1))>=2?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
 // mod:werk50 Rohkoten: Öffnung im Modell = Rohmass (Mauerlicht). Fertig Sturz = roher Sturz minus Überdeckung des Rahmens durch die
 // Aussendämmung; ohne Überdeckung (innen bündig, keine Dämmung) steht nur der rohe Sturz.
-function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;return C.lapO(x)}
+function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(x.kind==='tuer')return C.lapO(x);if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;return C.lapO(x)}
 function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapOf(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
 const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
 

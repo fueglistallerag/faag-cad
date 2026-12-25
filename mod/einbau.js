@@ -159,7 +159,7 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
   const A=C.W2S(leaf),B=C.W2S(o0),r=wd*C.pv.s,cr=(a,b)=>a[0]*b[1]-a[1]*b[0],sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   s+=`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sw} ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
   s+=Poly(Q(sLo,sHi,mC-.035,mC+.035),'#fff',col,lw(.35));if(big)s+=L(pt(I,sLo+.05,mC),pt(I,sHi-.05,mC),lw(.13));// Seitenteil fest verglast
-  s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,I.d[n]),lw(.13));
+  {const LB=C.leibO(x);s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,LB&&Math.abs(sLo-lo)<1e-6?LB.d0:I.d[n]),lw(.13))}// mod:leibung
   lc=outLab(4)}
  else if(x.ea==='briefkasten'){const g=bkGrid(x.n||1);
   if(cuts){s+=Poly(Q(lo,hi,dOut,dIn),'#fff',col,lw(.35));s+=L(pt(I,lo,dOut),pt(I,hi,dOut),lw(.5));// Front aussen kräftig
