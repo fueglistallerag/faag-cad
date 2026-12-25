@@ -3,7 +3,7 @@
 // Zeichen aus BAUZENTRO (faag-automate src/app/icon.svg): vier dunkle Winkel um ein goldenes Quadrat.
 // Drei Wortmarken: «BAUZENTRO | CAD» (Vorgabe, Christian 14.12.2026), «BAUZENTRO CAD», «BZ CAD».
 // Umschalten: Datei › Einstellungen: Logo, oder Befehl «logo bz» / «logo bauzentro» / «logo strich».
-// Kopfzeile, Tab-Titel, Favicon, Hilfe und dezent auf jedem Planblatt («erstellt mit BAUZENTRO CAD»).
+// Kopfzeile, Tab-Titel, Favicon, Hilfe (auf dem Planblatt nicht mehr, Christian 25.12.2026).
 const C=window.CAD;const H=C.HOOKS;
 const DUNKEL='#1A181D',GOLD='#B19C0F',HELL='#F4F2EC';
 const PFADE=['M10,10 L46,10 L46,29.2 L29.2,29.2 L29.2,46 L10,46 Z','M54,10 L90,10 L90,46 L70.8,46 L70.8,29.2 L54,29.2 Z',
@@ -45,11 +45,7 @@ anwenden();
 
 function setzen(a){if(!VAR[a])return null;ART=a;try{localStorage.setItem(KEY,a)}catch(_){}anwenden();return VAR[a].name}
 
-// Planblatt: klein unten rechts im Rand unter dem Plankopf, grau (auch im PDF)
-H.paper.push((S,exp,W,Hh)=>{const F=C.FONT,x=W-10,y=Hh-5.2,h=1.8,s=2.4;
- const txt='erstellt mit '+name();const w=txt.length*h*.5;
- return `<g data-lgpk="1" pointer-events="none" opacity=".75"><g transform="translate(${(x-w-s-1).toFixed(2)} ${(y-s+.35).toFixed(2)}) scale(${s/100})">${zeichenInhalt()}</g>`+
-  `<text x="${x}" y="${y}" font-size="${h}" font-family="${F}" fill="#666" text-anchor="end">${C.esc(txt)}</text></g>`});
+// Planblatt: kein «erstellt mit …» mehr (Christian 25.12.2026: «muss man nicht im Plankopf hineinschreiben»)
 
 // Datei-Menü: Einstellungen › Logo (das Menü baut sich bei jedem Öffnen neu)
 function menuErg(){const m=document.getElementById('dmenuL');if(!m||m.querySelector('[data-logo]'))return;

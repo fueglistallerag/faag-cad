@@ -112,7 +112,8 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  // Ausnützung
  let pz=num(p.parz);if(!pz)try{const f=C.GEL&&C.GEL.parzFl&&C.GEL.parzFl();pz=f&&f.A||null}catch(e){}if(!pz&&pa)pz=Math.abs(C.polyArea(pa));const nicht=new Set(['UG','DG']);
  if(Z){const rows=lvs.filter(l=>!nicht.has(kind.get(l.id))).map(l=>[l,agf(l.id)]),sum=rows.reduce((s,r)=>s+r[1].A,0),aq=(Z.g.azpar||bq)+'; '+Q.AZ;
-  if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
+  if(C.NW&&C.NW.azCalc){}/* AZ meldet nur noch der Nachweis (mod/nachweise, mit Abzügen Garage/Loggia/Treppe und Bonus), 25.12.2026 */
+  else if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
   else if(!pz)add_('i',`Ausnützung nicht geprüft: Parzellenfläche fehlt (anrechenbar ${f2(sum)} m², zulässig AZ ${Z.z.az}).`,null,aq);
   else{const az=sum/pz;add_(az>Z.z.az+1e-4?'f':'i',`AZ ${az.toFixed(3)} (${f2(sum)} m² / ${f2(pz)} m²)${az>Z.z.az+1e-4?' über ':', zulässig '}${Z.z.az} – ${rows.map(r=>r[0].id+' '+f2(r[1].A)).join(', ')} m².`,null,aq)}
   rows.forEach(([l,a])=>{if(a.schacht)add_('i',`${l.name}: Schächte ${f2(a.schacht)} m² abgezogen (je nach Grösse anrechenbar, von Hand prüfen).`,anyId(l.id),aq)})}

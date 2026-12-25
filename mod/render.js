@@ -75,9 +75,9 @@ function mats(){const t=pbr(),S=o=>new THREE.MeshStandardMaterial(Object.assign(
  const m={putz,dach:S({map:t.ziegel,normalMap:t.ziegelN,side:THREE.DoubleSide,roughness:.7}),holz:S({map:t.holz,normalMap:t.holzN,normalScale:new THREE.Vector2(.4,.4),roughness:.5}),
   tile:S({map:t.platte,roughness:.3}),frame:S({color:0x33373c,roughness:.38,metalness:.65}),
   glass:new THREE.MeshPhysicalMaterial({color:0xd6e8f0,roughness:.02,metalness:0,transparent:true,opacity:.42,envMapIntensity:2.2,ior:1.5,clearcoat:1,clearcoatRoughness:0}),
-  slab:S({map:t.putz,normalMap:t.putzN,color:0xebe8e2}),kamin:S({map:t.putz,normalMap:t.putzN,color:0xd9d5ce}),sel:S({color:0x7fb6ff})};
+  slab:S({map:t.putz,normalMap:t.putzN,color:0xebe8e2}),hart:S({map:t.putz,normalMap:t.putzN,normalScale:new THREE.Vector2(.25,.25),color:0xb8b7b2,roughness:.8})/* Hartbeton, Zementüberzug */,kamin:S({map:t.putz,normalMap:t.putzN,color:0xd9d5ce}),sel:S({color:0x7fb6ff})};
  const out={};for(const k of ['putz','daemm','mauer','beton','neu','giebel','andere','install','ub','luft'])out[k]=putz;
- out.dach=out.ziegel=m.dach;for(const k of ['floor','stair','door','holz'])out[k]=m.holz;out.tile=m.tile;out.frame=m.frame;out.glass=m.glass;out.slab=out.roof=m.slab;out.kamin=m.kamin;out.sel=out.roomsel=m.sel;
+ out.dach=out.ziegel=m.dach;for(const k of ['floor','stair','door','holz'])out[k]=m.holz;out.tile=m.tile;out.frame=m.frame;out.glass=m.glass;out.slab=out.roof=m.slab;out.kamin=m.kamin;out.hart=m.hart;out.sel=out.roomsel=m.sel;
  return out}
 // Glas im Foto: echtes Glas mit Durchsicht und Spiegelung
 let PTGLASS=null;const ptGlass=()=>PTGLASS||(PTGLASS=new THREE.MeshPhysicalMaterial({color:0xf2f8fa,roughness:.0,metalness:0,transmission:1,ior:1.5,thickness:.01,transparent:false}));

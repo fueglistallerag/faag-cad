@@ -76,7 +76,7 @@ ok(await p.evaluate(()=>{const t=[...document.querySelectorAll('#svg g[data-sym=
 await p.evaluate(()=>CAD.select(null));await zoom(5.5,6.25,120);await p.screenshot({path:'/tmp/cadtest-sym2-el.png'});
 /* ---------- Übersicht: jedes Symbol setzen (echt klicken, Alt = frei) 1:50 ---------- */
 await p.click('[data-s="50"]').catch(()=>{});await p.waitForTimeout(150);
-const all=await p.evaluate(()=>Object.entries(CAD.SYMB.SYM).filter(([k,s])=>!k.startsWith('ap_')&&!['pp','velo','leg_el'].includes(k)).map(([k,s])=>[k,s.el?.3:s.w,s.el?.3:s.d]));
+const all=await p.evaluate(()=>Object.entries(CAD.SYMB.SYM).filter(([k,s])=>!k.startsWith('ap_')&&!['pp','velo','leg_el','pv'/* nur auf einem Dach, Test 270 */].includes(k)).map(([k,s])=>[k,s.el?.3:s.w,s.el?.3:s.d]));
 const X0=30,Y0=-20;let x=X0,y=Y0,rowH=0;const pos={};
 for(const [k,ww,dd] of all){if(x+ww>X0+11){x=X0;y-=rowH+.6;rowH=0}pos[k]=[x+ww/2,y-dd/2];x+=ww+.45;rowH=Math.max(rowH,dd)}
 await zoom(X0+3.8,(Y0+y-rowH)/2,Math.min(62,540/(Y0-(y-rowH))));// mod:moebel mehr Symbole (Möbel): Massstab so, dass alle Reihen Platz haben
