@@ -155,7 +155,7 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
   lc=inLab(Math.min(dep,1.2)/2+.06)}
  else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),stR=(x.sts||'r')==='r',rA=C.leibO(x)?C.tuerR(x):0/* mod:leibung Rahmen neben der Leibungsdämmung */,dLo=stR?lo+rA:lo+st,dHi=stR?hi-st:hi-rA,sLo=stR?hi-st:lo+rA,sHi=stR?hi-rA:lo+st,wd=dHi-dLo;
   const sg=x.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n],dir=sg>0?sgIn:-sgIn,hs=stR?dLo:dHi,os=stR?dHi:dLo;// Band auf der Gegenseite des Seitenteils
-  const h0=pt(I,hs,face),leaf=pt(I,hs,face+dir*wd),o0=pt(I,os,face);s+=L(h0,leaf,lw(.35));
+  const h0=pt(I,hs,face),leaf=pt(I,hs,face+dir*wd),o0=pt(I,os,face);s+=L(h0,leaf,lw(.35))+C.griffSym(h0,mul(I.n,dir),mul(I.u,stR?1:-1),wd,0,col);
   const A=C.W2S(leaf),B=C.W2S(o0),r=wd*C.pv.s,cr=(a,b)=>a[0]*b[1]-a[1]*b[0],sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   s+=`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sw} ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
   s+=Poly(Q(sLo,sHi,mC-.035,mC+.035),'#fff',col,lw(.35));if(rA)s+=Poly(Q(lo,lo+rA,mC-.035,mC+.035),'#fff',col,lw(.25))+Poly(Q(hi-rA,hi,mC-.035,mC+.035),'#fff',col,lw(.25));if(big)s+=L(pt(I,sLo+.05,mC),pt(I,sHi-.05,mC),lw(.13));// Seitenteil fest verglast

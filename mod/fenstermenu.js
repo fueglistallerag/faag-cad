@@ -119,7 +119,7 @@ H.winElev.push((i,{f,nf,g0,g1,h0,h1,ft})=>{const o=i.o;if(!o)return null;if(C.sc
  if(oa==='s'){const toLow=(hg==='l')!==flip,mov=toLow?nf-1:0;if(f!==mov)return '';const d=toLow?-1:1,a=mu-d*(g1-g0)*.32,b=mu+d*(g1-g0)*.32,k=Math.min(.12,(g1-g0)*.12);
   return `<path data-fm="s" d="M${P(a,mz)}L${P(b,mz)}M${P(b-d*k,mz+k*.7)}L${P(b,mz)}L${P(b-d*k,mz-k*.7)}" fill="none" stroke="#222" stroke-width="${C.lw(.18)}" pointer-events="none"/>`}
  if(oa==='d'||oa==='dk')s+=`<path data-fm="d" d="M${P(hx,h0)}L${P(ox,mz)}L${P(hx,h1)}" fill="none" stroke="#222" stroke-width="${lw}" pointer-events="none"/>`;
- const kip=oa==='k'||(oa==='dk'&&(!ft||o.oa==='dk')&&(nf===1||tf===(hg==='l'?nf-1:0)));
+ const kip=C.kippAn(o,tf,nf,oa);// mod:zeichen gleich wie im Grundriss, auch bodentief (597 Attika)
  if(kip)s+=`<path data-fm="k" d="M${P(g0,h0)}L${P(mu,h1)}L${P(g1,h0)}" fill="none" stroke="#222" stroke-width="${lw}" pointer-events="none"/>`;
  return s});
 
