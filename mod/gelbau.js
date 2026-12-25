@@ -3,7 +3,7 @@ import {pcLaden} from './pcladen.js';
 // Glaseinsätzen, spezielles Metall, Streckmetall, Drahtgeflecht, eigene Struktur entwickeln und dann einpassen»).
 // Eine Quelle für alles: teile(g) liefert die Einzelteile in der Geländerebene (s entlang der Kante, z Höhe, d Tiefe nach aussen);
 // daraus entstehen Ansicht, Schnitt, 3D, Mengen und die Prüfung. Kein Teil wird nur gezeichnet, ohne im Modell zu sein.
-// Prüfung: SIA 358:1996 Ziffer 3 13/3 14 (Höhe 1.00 m, 0.90 m nur für die Brüstung ≥ 20 cm selbst), 3 22 (bis 0.75 m keine Kugel Ø 12 cm, Beklettern
+// Prüfung: SIA 358:1996 Ziffer 3 13/3 14 (Höhe 1.00 m, 0.90 m nur für die Brüstung ≥ 20 cm selbst), 3 22 (keine Kugel Ø 12 cm; Norm bis 0.75 m, im Büro auf der ganzen Höhe; Beklettern
 // erschweren) und BFU-Fachdokumentation 2.003 (2020), Kap. 3.3, 5.4, 5.6, 6 (Lochblech ≤ Ø 5 cm, Netze ≤ 4 cm, waagrechte Fugen ≤ 2 cm,
 // 75 cm ab dem besteigbaren Bauteil). Beide liegen in «4 Admin › Normen und Richtlinien».
 // Element GL…: {art, mont, h, sp:{nur Abweichungen von der Vorgabe}, begr:'Begründung bei bewusster Abweichung'}.
@@ -113,8 +113,11 @@ export function pruefen(g){const s=spec(g.el),key=keyOf(g,s)+g.hP+g.wP+(PC?1:0);
  const soll=Math.min(g.soll||1,1)/* höher wegen eines begehbaren Rands: eigener Hinweis in geldlg.js */,ist=g.top-g.base,hA=g.E?g.E.e.hA:0,o=[];
  if(ist<soll-.0005)o.push({a:'hoehe',s:'f',t:`Höhe ${f2(ist)} m, nötig ${f2(soll)} m ab Boden (SIA 358 Ziffer ${g.ziffer==='3 14'?'3 14':'3 13'})`});
  if(hA>12&&ist<soll+.0995)o.push({a:'hoehe12',s:'w',t:`Absturzhöhe ${f2(hA)} m: die BFU empfiehlt ab 12 m ein 10 cm höheres Geländer (${f2(soll+.1)} m)`});
+ // Waagrechter Spalt zwischen Kante und vorgesetztem Geländer (BFU 2.003 Kap. III.1: höchstens 5 cm)
+ const sp=spec(g.el),sl=g.E&&g.mont!=='seit'&&g.kind==='voll'?g.off-(sp.art==='glas'?sp.gd:sp.art==='stak'?sp.sb:.012)/2:0;if(sl>.0505)o.push({a:'spalt',s:'w',t:`Spalt ${cm1(sl)} cm zwischen Kante und Geländer, die BFU empfiehlt höchstens 5 cm`});
  return{...r,o:o.concat(r.o)}}
-function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins'||g.kind==='handlauf')return r;const T=teile(g);
+function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins')return r;
+ if(g.kind==='handlauf'){const d=g.top-HLM[s.hl][1]-g.zP;r.oeff=Math.max(0,d);if(d>.1205)o.push({a:'oeff',s:g.hP<.75?'f':'w',t:`Öffnung ${cm1(d)} cm zwischen Brüstung und Handlauf: keine Kugel Ø 12 cm darf durchpassen`});return r}const T=teile(g);
  if(s.art==='muster'&&(!s.m||!s.m.el||!s.m.el.length)){o.push({a:'leer',s:'f',t:'Eigenes Muster ist noch nicht gezeichnet'});return r}
  const boden=g.zP,sR=Math.min(g.L,2.4),box=[],pol=[];
  for(const t of T.o){if(t.k==='strich'){if(s.art==='streck'||s.art==='geflecht')continue;for(const q of t.seg){if(Math.min(q[0],q[2])>sR+.2)continue;const dx=q[2]-q[0],dz=q[3]-q[1],l=Math.hypot(dx,dz)||1;box.push([(q[0]+q[2])/2,(q[1]+q[3])/2,dx/l,dz/l,l/2,t.w/2])}}
@@ -139,11 +142,11 @@ function rechnen(g,s){const o=[],r={o,oeff:0};if(g.kind==='keins'||g.kind==='han
  const hSt=boden-g.base<.65?boden:g.base,ref=g.hP>=.65?g.base:Math.max(boden,T.gurt?T.zF:boden),st=.01,nx=Math.floor(sR/st),nz=Math.floor((g.top-boden)/st),D=new Float32Array((nx+1)*(nz+1));
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)D[i*(nz+1)+j]=sd(i*st,boden+j*st);
  const at=(i,j)=>i<0||j<0||i>nx||j>nz?-1:D[i*(nz+1)+j];
- // 1. grösste Kugel, die durchpasst (bis 75 cm ab der besteigbaren Fläche)
+ // 1. grösste Kugel, die durchpasst. Die Norm verlangt es bis 75 cm ab der besteigbaren Fläche, im Büro gilt es auf der ganzen Höhe (Christian 25.12.2026)
  let best=null;for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const v=at(i,j);if(v<.045||v<at(i-1,j)||v<at(i+1,j)||v<at(i,j-1)||v<at(i,j+1))continue;let x=i*st,z=boden+j*st,d=v;
    for(let h=.005;h>2e-4;){let ok=false;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const w=sd(x+a*h,z+b*h);if(w>d+1e-7&&z+b*h<=g.top){x+=a*h;z+=b*h;d=w;ok=true;break}}if(!ok)h/=2}
-   if(x>sR+.02||z-Math.min(d,.06)>=ref+.75-1e-4)continue;if(!best||d>best.d)best={d,x,z}}
- if(best){r.oeff=2*best.d;r.p=[best.x,best.z];if(2*best.d>.1205)o.push({a:'oeff',s:'f',t:`Öffnung ${cm1(2*best.d)} cm auf ${f2(best.z-g.base)} m Höhe: bis 75 cm darf keine Kugel Ø 12 cm durchpassen (SIA 358 Ziffer 3 22)`})}
+   if(x>sR+.02)continue;if(!best||d>best.d)best={d,x,z,hoch:z-Math.min(d,.06)>=ref+.75-1e-4}}
+ if(best){r.oeff=2*best.d;r.p=[best.x,best.z];if(2*best.d>.1205)o.push({a:'oeff',s:'f',t:`Öffnung ${cm1(2*best.d)} cm auf ${f2(best.z-g.base)} m Höhe: keine Kugel Ø 12 cm darf durchpassen (${best.hoch?'Bürovorgabe auf der ganzen Höhe, SIA 358 bis 75 cm':'SIA 358 Ziffer 3 22'})`})}
  // 2. Beklettern: wo bleibt ein Fuss (Scheibe Ø 5 cm) liegen? Steiler als 45° rutscht er ab; dazu waagrechte Fugen über 2 cm
  const Z=new Set(),steh=(R,x,z,fl)=>{let lo=z-st,hi=z;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(sd(x,m)>=R)hi=m;else lo=m}const e=hi;const zf=e-R;if(fl){if(sd(x-.025,e+.001)<R-5e-4||sd(x+.025,e+.001)<R-5e-4||sd(x-.025,e-.004)>=R||sd(x+.025,e-.004)>=R)return}else if(sd(x-.0095,e-.01)>=R-2e-4||sd(x+.0095,e-.01)>=R-2e-4)return;Z.add(Math.round(zf*100)/100)};
  for(let i=0;i<=nx;i++)for(let j=1;j<=nz;j++){if(at(i,j)>=.025&&at(i,j-1)<.025)steh(.025,i*st,boden+j*st,0);if(at(i,j)>=.0105&&at(i,j-1)<.0105)steh(.0105,i*st,boden+j*st,1)}
