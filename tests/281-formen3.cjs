@@ -1,5 +1,5 @@
 // Test 281 (mod:formen3, Christian 25.12.2026 «moderner als Holzstühle», WC «nicht wie viereckige Klötze»): Möbel und Badapparate als echte Formen im 3D.
-// Aussenmasse wie im Grundriss, WC gleich wie in der Wandansicht (C.ausst.WC), Farbe mit echten Klicks (Eigenschaften, «Für alle», Rechtsklick), Klick im 3D wählt. BILD=ordner legt Bilder ab.
+// Aussenmasse wie im Grundriss, WC gleich wie in der Wandansicht (C.wcForm), Farbe mit echten Klicks (Eigenschaften, «Für alle», Rechtsklick), Klick im 3D wählt. BILD=ordner legt Bilder ab.
 const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,m)=>{if(!c){console.log('FEHLER',m);process.exitCode=1}else console.log('  ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1500,height:950}});const ev=(f,a)=>p.evaluate(f,a),W=t=>p.waitForTimeout(t);

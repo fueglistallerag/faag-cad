@@ -124,7 +124,7 @@ const band=(P,b)=>{const l=[],r=[];P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],
 const bez=(a,b,c,d,n=14)=>Array.from({length:n+1},(_,i)=>{const t=i/n,s=1-t;return[0,1].map(j=>s*s*s*a[j]+3*s*s*t*b[j]+3*s*t*t*c[j]+t*t*t*d[j])});
 const glanz=(x,z,k)=>[[0,0],[.045,-.02]].map(([a,b])=>ln([[x+a,z+b],[x+a+k,z+b+k]],{w:.13}));
 // Wand-WC nach Massskizze: 28 cm hoch, oben 35 cm, unten 27 cm breit; Stützpunkte als Anteil der halben Breite bzw. der Ausladung und Tiefe unter OK. Gilt für Ansicht und 3D (mod/formen3.js)
-const WC={h:.28,vorn:[[.985,0],[.95,.09],[.84,.2],[.77,.28]],seite:[[.985,0],[.97,.12],[.86,.27],[.58,.28]]};
+const WC=C.wcForm={h:.28,vorn:[[.985,0],[.95,.09],[.84,.2],[.77,.28]],seite:[[.985,0],[.97,.12],[.86,.27],[.58,.28]]};
 function koerper(e){const a=art(e),[w,d]=gross(e),c=w/2,M=mass(e),W=wand(e);if(a==='lv'){const z=M.ok-M.h;return[{k:'',x0:0,x1:w,y0:0,y1:d,z0:z,z1:M.ok,v:[re(0,w,z,M.ok)],s:[re(0,d,z,M.ok)],kote:[M.ok]}]}
  if(a!=='wc')return null;const o=M.ok,u=o-WC.h,sk=e.s==='wcsk',b=sk?.18:d>=.62?Math.min(.15,d-.47):0,y0=W&&!sk?Math.min(b,W.y):b,bw=Math.min(.37,w-.04)/2,L=d-b,R=[];// Schüssel nach WC, Sitz 5 cm
  const lk=bez(...WC.vorn.map(([x,z])=>[c-bw*x,o-z])),fuss=sk?re(c-bw*.5,c+bw*.5,0,u+.02):null;
