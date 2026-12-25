@@ -16,6 +16,7 @@ const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 function rausch(nx,ny,r){const a=new Float32Array(nx*ny).map(r),g=t=>t*t*(3-2*t);return(u,v)=>{u=(u%1+1)%1*nx;v=(v%1+1)%1*ny;const i=u|0,j=v|0,f=g(u-i),h=g(v-j),i1=(i+1)%nx,j1=(j+1)%ny;return(a[j*nx+i]*(1-f)+a[j*nx+i1]*f)*(1-h)+(a[j1*nx+i]*(1-f)+a[j1*nx+i1]*f)*h}}
 function karte(w,h,mx,my,farbe,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data;let k=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const f=farbe(x/w,y/h);d[k]=f[0];d[k+1]=f[1];d[k+2]=f[2];d[k+3]=255;k+=4}g.putImageData(im,0,0);
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/mx,1/my);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=16;return t}
+const VS='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const TX={};const tx=(k,f)=>TX[k]||(TX[k]=f());
 // Eiche: Maserung längs u; Grau um 1, wird mit der Farbe des Bauteils eingefärbt
 function maserung(r,q){const a=rausch(6,170,r),b=rausch(14,420,r),c=rausch(3,24,r);return(u,v)=>1-q*(.55*Math.pow(a(u+.02*c(u,v),v+.03*c(u*2,v)),2)+.45*b(u,v)-.35)}
@@ -52,6 +53,7 @@ function schatten(sh){Object.assign(sh.uniforms,U);const nimm=(s,a,b)=>{const n=
    if( fBox > 0.5 ){ vec3 wp = ( fCam * vec4( - vViewPosition, 1.0 ) ).xyz; vec3 p = fRot * ( wp - fPos ), r = fRot * reflectVec;
     if( all( greaterThan( p, fMin - 0.05 ) ) && all( lessThan( p, fMax + 0.05 ) ) ){ vec3 t = ( mix( fMin, fMax, step( 0.0, r ) ) - p ) / ( r + ( step( 0.0, r ) * 2.0 - 1.0 ) * 1e-5 ); float k = max( 0.0, min( min( t.x, t.y ), t.z ) ); reflectVec = normalize( ( wp - fPos ) + reflectVec * k ); } }`);
  em=EBENE+nimm(em,'vec3 reflectVec = reflect( - viewDir, normal );','vec3 eb; if( fEbene( normal, roughness, eb ) ) return eb; vec3 reflectVec = reflect( - viewDir, normal );');
+ sh.uniforms.fKr=sh.uniforms.fKr||{value:.003};sh.vertexShader=KANTE_V+nimm(sh.vertexShader,'#include <begin_vertex>','#include <begin_vertex>\n vFk=fk;');f=KANTE_F+nimm(f,'#include <normal_fragment_maps>',KANTE);
  f=f.replace('#include <lights_pars_begin>',lp).replace('#include <lights_fragment_begin>',lb).replace('#include <lights_fragment_maps>',lm).replace('#include <envmap_physical_pars_fragment>','uniform float fIbl, fBox; uniform mat4 fCam; uniform mat3 fRot; uniform vec3 fPos, fMin, fMax;\n'+em);
  if(!f.includes('uniform float fIbl'))f='uniform float fIbl, fBox;\n'+f;sh.fragmentShader=f}
 // Echte Spiegelung in den wichtigsten ebenen Flächen im Bild (Spiegel, Glas, Boden, Platten, glatte Fronten): je Durchgang eine Ebene, darin das
@@ -68,6 +70,22 @@ const EBENE=`uniform vec4 fEb[4];uniform int fEbN,fEbI;uniform float fEbF;unifor
    q=fEbM*vec4(wp+r*t,1.);if(q.w>0.)c+=min(texture2D(fEbT,clamp(q.xy/q.w*.5+.5,.002,.998)).rgb,vec3(12.));}
   c*=float(fEbN)*.25;return true;}
 `;
+// Kanten: in echt nie messerscharf, sie fangen das Licht. Der Abstand zur nächsten Aussenkante steht je Ecke im Netz (fk = 1 + Abstand), im Shader dreht
+// sich dort die Fläche auf 2–4 mm zur Nachbarfläche. Nur wo zwei Flächen im Modell wirklich eine Aussenkante bilden, die Form bleibt gleich
+const KANTE_V='attribute vec3 fk;varying vec3 vFk;\n',KANTE_F='varying vec3 vFk;uniform float fKr;\n',KANTE=`#include <normal_fragment_maps>
+ if(vFk.x>.5){vec3 k=vFk-1.;float kd=min(k.x,min(k.y,k.z));if(kd<fKr){vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition),kn=normalize(cross(px,py)),r1=cross(py,kn),r2=cross(kn,px);float dt=dot(px,r1);
+  vec2 kg=kd==k.x?vec2(dFdx(vFk.x),dFdy(vFk.x)):kd==k.y?vec2(dFdx(vFk.y),dFdy(vFk.y)):vec2(dFdx(vFk.z),dFdy(vFk.z));vec3 aus=(r1*kg.x+r2*kg.y)*sign(dt);float al=length(aus);if(al>1e-9)normal=normalize(normal+aus/al*(1.-kd/fKr));}}`;
+function kanten(g){const u=g.userData;if(u.fk)return;u.fk=1;const p=g.attributes.position;if(!p||g.index||p.count%3||p.count>1.2e6||p.isInterleavedBufferAttribute)return;const a=p.array,n=p.count/3,N=new Float32Array(n*3),E=new Map(),F=new Float32Array(n*9).fill(10),
+  q=i=>(Math.round(a[i]*1000)*73856093^Math.round(a[i+1]*1000)*19349663^Math.round(a[i+2]*1000)*83492791)>>>0;let da=0;const EB=new Map(),ek=t=>{const x=N[t*3],y=N[t*3+1],z=N[t*3+2];return Math.round(x*200)*4e8+Math.round(y*200)*1e6+Math.round(z*200)*2e3+Math.round((x*a[t*9]+y*a[t*9+1]+z*a[t*9+2])*500)/1e3};
+ // geht die Fläche hinter der Kante bündig weiter (zwei Schränke oder Wandstücke nebeneinander), ist es keine Kante
+ const weiter=(t,e)=>{const b=t*9,B=b+((e+1)%3)*3,D=b+((e+2)%3)*3,L=EB.get(ek(t))||[];if(L.length>400)return true;const nx=N[t*3],ny=N[t*3+1],nz=N[t*3+2],ex=a[D]-a[B],ey=a[D+1]-a[B+1],ez=a[D+2]-a[B+2],l=Math.hypot(ex,ey,ez)||1,ox=(ey*nz-ez*ny)/l*.004,oy=(ez*nx-ex*nz)/l*.004,oz=(ex*ny-ey*nx)/l*.004;
+  for(const w of[.25,.75]){const x=a[B]+ex*w+ox,y=a[B+1]+ey*w+oy,z=a[B+2]+ez*w+oz;for(const q2 of L){if(q2===t)continue;let in_=true;for(let c=0;c<3&&in_;c++){const P=q2*9+c*3,Q=q2*9+(c+1)%3*3,ux=a[Q]-a[P],uy=a[Q+1]-a[P+1],uz=a[Q+2]-a[P+2],vx=x-a[P],vy=y-a[P+1],vz=z-a[P+2];in_=(uy*vz-uz*vy)*nx+(uz*vx-ux*vz)*ny+(ux*vy-uy*vx)*nz>=0}if(in_)return true}}return false},HK2=[];
+ for(let t=0;t<n;t++){const i=t*9,x1=a[i+3]-a[i],y1=a[i+4]-a[i+1],z1=a[i+5]-a[i+2],x2=a[i+6]-a[i],y2=a[i+7]-a[i+1],z2=a[i+8]-a[i+2],nx=y1*z2-z1*y2,ny=z1*x2-x1*z2,nz=x1*y2-y1*x2,l=Math.hypot(nx,ny,nz);if(l<1e-9)continue;N[t*3]=nx/l;N[t*3+1]=ny/l;N[t*3+2]=nz/l;{const k=ek(t),L=EB.get(k);if(L)L.push(t);else EB.set(k,[t])}const h=[q(i),q(i+3),q(i+6)];
+  for(let e=0;e<3;e++){const u1=h[(e+1)%3],u2=h[(e+2)%3],k=Math.min(u1,u2)*1048583+Math.max(u1,u2)%1048583,v=E.get(k);if(v===undefined){E.set(k,t*3+e);continue}
+   const s=v/3|0,f=v%3,c=N[t*3]*N[s*3]+N[t*3+1]*N[s*3+1]+N[t*3+2]*N[s*3+2];if(c>.8||c<-.7)continue;/* Aussenkante: die Gegenecke liegt hinter der Fläche */const j=s*9+f*3,m=i+((e+1)%3)*3;if((a[j]-a[m])*N[t*3]+(a[j+1]-a[m+1])*N[t*3+1]+(a[j+2]-a[m+2])*N[t*3+2]>-1e-4)continue;HK2.push([t,e,s,f])}}
+ for(const [t,e,s,f] of HK2){if(weiter(t,e)||weiter(s,f))continue;
+   for(const [tt,ee] of[[t,e],[s,f]]){const b=tt*9,A=b+ee*3,B=b+((ee+1)%3)*3,D=b+((ee+2)%3)*3,ex=a[D]-a[B],ey=a[D+1]-a[B+1],ez=a[D+2]-a[B+2],le=ex*ex+ey*ey+ez*ez||1,wx=a[A]-a[B],wy=a[A+1]-a[B+1],wz=a[A+2]-a[B+2],w=(wx*ex+wy*ey+wz*ez)/le,hh=Math.hypot(wx-w*ex,wy-w*ey,wz-w*ez);for(let c2=0;c2<3;c2++)F[b+c2*3+ee]=1;F[b+ee*3+ee]=1+hh;da++}}
+ if(da)g.setAttribute('fk',new T.BufferAttribute(F,3))}
 // Zu jedem Material des Modells das feine Gegenstück; innen: gestrichene Wand, aussen: Verputz
 const RAU=`float fh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float fn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -89,6 +107,10 @@ function fein(m,o,innen){if(!m||!m.isMeshStandardMaterial)return m;const V=C.vmC
  if(a==='chrom'){setz({metalness:1,roughness:.12});f.color.set(0xd9dcdf)}
  if(a==='spiegel'){setz({metalness:1,roughness:.01,transparent:false,opacity:1});f.color.set(0xe9eeec)}
  f.userData.frolle=a;f.onBeforeCompile=schatten;f.customProgramCacheKey=()=>'fein';
+ // Fassade: feines Korn und ganz leichte Wolkigkeit wie ein gestrichener Verputz; Stoff: Garn in zwei Tönen, weiche Dellen, am Rand heller
+ if(a==='putz'||a==='wand'){const w=a==='wand';f.onBeforeCompile=sh=>{sh.uniforms.fKr={value:.004};schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>',`vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;diffuseColor.rgb*=${w?'.985+.02*fn(fw*2.1)+.01*fn(fw*160.)':'.93+.035*fn(fw*.7)+.035*fn(fw*4.)+.07*fn(fw*230.)'};`)};f.customProgramCacheKey=()=>'fein'+a}
+ if(a==='stoff'){f.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>','vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;diffuseColor.rgb*=.8+.26*fn(fw*vec3(420.,210.,420.))+.1*fn(fw*9.);').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {vec3 g0=vec3(fn(fw*7.+vec3(.4,0.,0.)),fn(fw*7.+vec3(0.,.4,0.)),fn(fw*7.+vec3(0.,0.,.4)))-fn(fw*7.);normal=normalize(normal-.22*(viewMatrix*vec4(g0,0.)).xyz);diffuseColor.rgb*=1.+.35*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);}`)};f.customProgramCacheKey=()=>'feinstoff'}
  // Rasen: dasselbe Bild in zwei Massstäben und gedreht gemischt, dazu grosse helle und dunkle Stellen, sonst sieht man die Kacheln
  if(a==='rasen'){f.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>',`vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;vec2 q2=mat2(.8,.6,-.6,.8)*vMapUv*.43;
   vec3 ra=texture2D(map,vMapUv).rgb,rb=texture2D(map,q2).rgb;float rk=smoothstep(.35,.65,fn(fw*.55)),rg=fn(fw*.16)*.6+fn(fw*.9)*.4;diffuseColor.rgb*=mix(ra,rb*1.05,rk)*(1.05+.8*rg)*mix(vec3(1.),vec3(1.12,1.02,.86),smoothstep(.5,.85,fn(fw*.31+7.)));`)};f.customProgramCacheKey=()=>'feinrasen'}
@@ -100,7 +122,7 @@ function laub(m){if(LB.has(m))return LB.get(m);const f=new T.MeshStandardMateria
  f.onBeforeCompile=sh=>{schatten(sh);sh.fragmentShader=RAU+sh.fragmentShader.replace('#include <map_fragment>','vec3 fw=(fCam*vec4(-vViewPosition,1.)).xyz;float f1=fn(fw*9.),f2=fn(fw*2.3),f3=fn(fw*26.);if(f1*.6+f3*.4<(gl_FrontFacing?.44:.3))discard;diffuseColor.rgb*=.45+.9*f2*f3+.35*f1;')};return f}
 // Bäume in der Nähe: aus Zweigen mit Blättern in der Form der Krone (gleicher Standort, Radius und Höhe), weiter weg genügt die Krone von oben
 const ZWEIG=()=>tx('zweig',()=>{const P=256,c=document.createElement('canvas');c.width=c.height=P;const g=c.getContext('2d'),r=rng(31);g.clearRect(0,0,P,P);for(let i=0;i<34;i++){const x=P*(.14+.72*r()),y=P*(.14+.72*r()),w=r()*2*PI,l=22+r()*12,h=.72+.4*r();g.save();g.translate(x,y);g.rotate(w);g.fillStyle=`rgb(${118*h|0},${146*h|0},${70*h|0})`;g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.62,l,0);g.quadraticCurveTo(0,l*.62,-l,0);g.fill();g.strokeStyle='rgba(190,205,130,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(-l,0);g.lineTo(l,0);g.stroke();g.restore()}
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t});
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter/* verkleinerte Stufen liessen ferne Kronen verschwinden, glatt wird es durch das Mitteln */;return t});
 const BL=new WeakMap();function blaetter(g){let q=BL.get(g);if(q)return q;const r=rng(77),p=g.attributes.position,N=5200,P=[],n=[],u=[],a=new V3(),b=new V3(),c=new V3(),d=new V3();
  for(let i=0;i<N;i++){a.fromBufferAttribute(p,r()*p.count|0);const k=.5+.5*Math.pow(r(),.45);a.multiplyScalar(k);a.x+=(r()-.5)*.08;a.y+=(r()-.5)*.08;a.z+=(r()-.5)*.08;b.set(r()-.5,r()-.5,r()-.5).normalize();c.set(r()-.5,r()-.5,r()-.5).cross(b).normalize();d.copy(a).normalize().multiplyScalar(1.4).add(new V3(r()-.5,r()-.2,r()-.5)).normalize();const s=.05+.035*r();
   for(const [x,y] of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){P.push(a.x+s*(x*b.x+y*c.x),a.y+s*(x*b.y+y*c.y),a.z+s*(x*b.z+y*c.z));n.push(d.x,d.y,d.z);u.push((x+1)/2,(y+1)/2)}}
@@ -110,7 +132,7 @@ const BM=new Map();function blattwerk(m){let f=BM.get(m);if(f)return f;f=new T.M
 // Boden, Treppe und Türen teilen sich ein Material: Boden liegt (Parkett), der Rest ist Furnier
 function rolleHolz(o){const g=o.geometry;if(g.userData.fholz)return g.userData.fholz;const id=o.userData.ids&&o.userData.ids.find(i=>i),r=C.M.rooms.some(r=>r.id===id);return g.userData.fholz=r?'parkett':'furnier'}
 // Laufrichtung: Dielen längs der langen Raumseite, Tür- und Treppenmaserung längs; Netze ohne Textur-Lage bekommen eine
-function lage(o){const g=o.geometry,u=g.userData;if(u.fuv)return;u.fuv=1;if(!g.attributes.uv){if(!g.attributes.normal)g.computeVertexNormals();const q=g.index?null:C.boxUV;if(q)q(g);return}
+function lage(o){const g=o.geometry,u=g.userData;kanten(g);if(u.fuv)return;u.fuv=1;if(!g.attributes.uv){if(!g.attributes.normal)g.computeVertexNormals();const q=g.index?null:C.boxUV;if(q)q(g);return}
  if(C.vmC.get('floor')!==(o.userData.std||o.material))return;const p=g.attributes.position.array,uv=g.attributes.uv.array,ids=o.userData.ids||[];
  if(rolleHolz(o)==='parkett'){const D=new Map();for(let t=0;t<p.length/9;t++){let d=D.get(ids[t]);if(!d){const r=C.M.rooms.find(r=>r.id===ids[t]);let b=0;d=[1,0];/* Dielen nach der Verlegerichtung im Plan (mod/verlege.js) */if(r&&C.verlege)d=C.verlege.vektor(r);else if(r)r.poly.forEach((a,i)=>{const q=r.poly[(i+1)%r.poly.length],l=Math.hypot(q[0]-a[0],q[1]-a[1]);if(l>b){b=l;d=[(q[0]-a[0])/l,(q[1]-a[1])/l]}});D.set(ids[t],d)}
    for(let k=0;k<3;k++){const i=t*9+k*3,x=p[i],y=-p[i+2];uv[t*6+k*2]=x*d[0]+y*d[1];uv[t*6+k*2+1]=y*d[0]-x*d[1]}}}
@@ -216,6 +238,13 @@ function himmel(z){const k=[z.sonne.x,z.sonne.y,z.sonne.z,z.tag].map(v=>v.toFixe
  for(let j=0;j<h;j++){const el=(j+.5)/h*PI-PI/2,ce=Math.cos(el),y=Math.sin(el);for(let i=0;i<w;i++){const ph=((i+.5)/w-.5)*2*PI,x=Math.cos(ph)*ce,q=Math.sin(ph)*ce,t=Math.pow(1-Math.max(0,y),3.2),k=(j*w+i)*4,cs=Math.max(0,x*s.x+y*s.y+q*s.z),g=z.sE*(Math.pow(cs,220)*5+Math.pow(cs,12)*.35);
   const m=Math.max(0,Math.min(1,y*30+.5));for(let c=0;c<3;c++){const e=Math.min(1,Math.max(0,-y)/.22);d[k+c]=m*(z.tag*(Z[c]*(1-t)+Ho[c]*t)+g*[1,.93,.8][c])+(1-m)*(z.tag*.92*Ho[c]*(1-e)+B*[1,1.02,.86][c]*e)};d[k+3]=1}}
  if(HI)HI.dispose();HI=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);HI.mapping=T.EquirectangularReflectionMapping;HI.magFilter=HI.minFilter=T.LinearFilter;HI.needsUpdate=true;return HI}
+// Sichtbarer Himmel: derselbe Verlauf, feiner aufgelöst und mit leichten Schönwetterwolken. Licht und Spiegelung am Boden rechnen weiter ohne sie
+let HB=null,HBK='';const WOLKE=new T.ShaderMaterial({uniforms:{a:{value:null},t:{value:1}},vertexShader:VS,fragmentShader:`uniform sampler2D a;uniform float t;varying vec2 q;${RAU}
+ float fb(vec3 p){float s=0.,w=.5;for(int i=0;i<6;i++){s+=w*fn(p);p=p*2.03+vec3(3.1,1.7,9.2);w*=.5;}return s;}
+ void main(){vec3 c=texture2D(a,q).rgb;float e=(q.y-.5)*3.14159265,p=(q.x-.5)*6.2831853,y=sin(e);if(y>.015){vec2 d=vec2(cos(p),sin(p))*cos(e)/(y+.09);vec3 w=vec3(d*vec2(.55,.8)+7.3,2.);w.xy+=.5*vec2(fb(w*1.3),fb(w*1.3+5.));float n=fb(w),k=smoothstep(.5,.78,n)*smoothstep(.015,.16,y),u=fb(w+vec3(.09,.05,.1));
+  vec3 hell=vec3(1.5,1.5,1.52)*t*mix(1.,.72,smoothstep(.45,.85,u)*k);c=mix(c,hell,k*.8);}gl_FragColor=vec4(c,1.);}`,depthTest:false,depthWrite:false,toneMapped:false});
+function wolken(z){const h=himmel(z);if(HB&&HBK===HK)return HB.texture;HBK=HK;const w=S.langsam?2048:3072;if(!HB||HB.width!==w){if(HB)HB.dispose();HB=ziel(w,w/2,T.HalfFloatType,false);HB.texture.mapping=T.EquirectangularReflectionMapping}else{const t=HB;HB=ziel(w,w/2,T.HalfFloatType,false);HB.texture.mapping=T.EquirectangularReflectionMapping;t.dispose()}
+ WOLKE.uniforms.a.value=h;WOLKE.uniforms.t.value=z.tag;quad(WOLKE,HB);return HB.texture}
 function um(z,fn){holeU(z);const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.push([o,k,o[k]]);o[k]=v};
  sc.traverse(o=>{if(o.isLight){if(o.visible)set(o,'visible',false);return}if(o.isLine||o.isLineSegments||o.isSprite||o.isPoints){if(o.visible)set(o,'visible',false);return}if(!o.isMesh||!o.visible)return;const m=o.material;if(Array.isArray(m)){set(o,'material',m.map(q=>fein(q,o,z.innen)));return}
   if(o.parent&&o.parent.name==='baeume'&&(m.isMeshLambertMaterial||m.isMeshStandardMaterial)){const nah=o.geometry.type!=='CylinderGeometry'&&o.getWorldPosition(new V3()).distanceTo(z.auge)<160;if(nah)set(o,'geometry',blaetter(o.geometry));set(o,'material',o.geometry.type==='CylinderGeometry'?rinde(m):nah?blattwerk(m):laub(m));return}
@@ -225,7 +254,7 @@ function um(z,fn){holeU(z);const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.
    else if(!m.transparent&&!o.castShadow&&o.parent===z.m3)set(o,'castShadow',true)}});
  // erfundene Bäume und Weg der einfachen Darstellung nur ohne Gelände
  if(sc.getObjectByName('gelaende')){const d=sc.getObjectByName('deko');if(d&&d.visible)set(d,'visible',false)}
- set(sc,'background',himmel(z));set(sc,'fog',null);set(sc,'environment',z.env||sc.environment);set(sc,'environmentIntensity',1);set(sc,'backgroundIntensity',z.innen?.8:2.1);
+ set(sc,'background',wolken(z));set(sc,'fog',null);set(sc,'environment',z.env||sc.environment);set(sc,'environmentIntensity',1);set(sc,'backgroundIntensity',z.innen?.8:2.1);
  const au=rd.shadowMap.autoUpdate;sc.add(LI);if(z.halme)sc.add(z.halme);LI.traverse(o=>{if(o.isLight)o.visible=true});rd.shadowMap.needsUpdate=true;
  try{return fn()}finally{sc.remove(LI);if(z.halme)sc.remove(z.halme);for(const [o,k,v] of alt.reverse())o[k]=v;rd.shadowMap.autoUpdate=au;rd.shadowMap.needsUpdate=true;rd.setRenderTarget(null)}}
 // Umgebungsbild für den Glanz: aussen der Himmel, im Raum der Raum selbst
@@ -240,7 +269,6 @@ async function bereitmachen(z,cam,ziel){const rd=C.renderer,sky=(PM=PM||new T.PM
 
 /* ================= Mitteln ================= */
 const QC=new T.OrthographicCamera(-1,1,1,-1,0,1),QS=new T.Scene(),QM=new T.Mesh(new T.PlaneGeometry(2,2));QM.frustumCulled=false;QS.add(QM);
-const VS='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const MIX=new T.ShaderMaterial({uniforms:{a:{value:null},b:{value:null},k:{value:1}},vertexShader:VS,fragmentShader:'uniform sampler2D a,b;uniform float k;varying vec2 q;void main(){vec4 n=min(max(texture2D(b,q),0.),vec4(60.));gl_FragColor=k>=1.?n:mix(texture2D(a,q),n,k);}',depthTest:false,depthWrite:false,toneMapped:false});
 const AUS=new T.ShaderMaterial({uniforms:{a:{value:null},x:{value:1},w:{value:new V3(1,1,1)}},vertexShader:VS,fragmentShader:`uniform sampler2D a;uniform float x;uniform vec3 w;varying vec2 q;
  vec3 kurve(vec3 c){c*=x*w;float l=max(max(c.r,c.g),c.b);const float s=.62;if(l<s)return c;float n=1.-(1.-s)*(1.-s)/(l+1.-2.*s);c*=n/l;return mix(c,vec3(n),1.-1./(.18*(l-n)+1.));}
@@ -318,4 +346,4 @@ function auftrag(cam0,WB,HB,o={}){/* ohne Grafikkarte kleiner rechnen und am Sch
   belichtung(z,P);const aus=ziel(W,Hh,T.UnsignedByteType,false);aus.texture.colorSpace=T.SRGBColorSpace;zeigen(z,P,aus);const d=new Uint8Array(W*Hh*4);C.renderer.readRenderTargetPixels(aus,0,0,W,Hh,d);aus.dispose();
   const c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d'),im=g.createImageData(W,Hh);for(let y=0;y<Hh;y++)im.data.set(d.subarray((Hh-1-y)*W*4,(Hh-y)*W*4),y*W*4);g.putImageData(im,0,0);let aus2=c;if(kl<1){aus2=document.createElement('canvas');aus2.width=WB;aus2.height=HB;const g2=aus2.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(c,0,0,WB,HB)}aus2.durchgaenge=n;aus2.ms=Math.round(t);return aus2}}}
 async function bild(cam,W,Hh,o={}){ende();S.key='';const A=auftrag(cam,W,Hh,o);try{return await A.lauf(o)}finally{A.frei()}}
-C.fein={bild,auftrag,geht,S,get an(){return S.an},set an(v){S.an=!!v;C.wake3&&C.wake3()},N:N_BILD,zeit:60000/* «Bild speichern»: höchstens, ms */};
+C.fein={bild,auftrag,kanten,geht,S,get an(){return S.an},set an(v){S.an=!!v;C.wake3&&C.wake3()},N:N_BILD,zeit:60000/* «Bild speichern»: höchstens, ms */};
