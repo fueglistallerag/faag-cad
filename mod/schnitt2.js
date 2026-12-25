@@ -200,10 +200,15 @@ function verdeckung(D){const E=D.E,its=D.items;if(!its||!its.length)return;const
 /* ================= Zeichnen im Schnitt ================= */
 // 4. ein Umriss je Material (gleiches Material ohne Fuge) – direkt über den Schnittflächen, unter allen Beschriftungen
 H.elevDraw.unshift(D=>{if(!D||!D.cuts)return'';const g=new Map();for(const c of D.cuts){if(!c.us)continue;if(!g.has(c.mat))g.set(c.mat,[]);g.get(c.mat).push(c)}
- let o='';for(const [mat,arr] of g){const d=umriss(arr);if(d)o+=`<path data-s2um="${mat}" d="${d}" fill="none" stroke="#111" stroke-width="${C.lw(VX.mlw(mat,C.scale>=100?.35:.13))}" stroke-linecap="square" pointer-events="none"/>`}
+ let o='';for(const [mat,arr] of g){const d=umriss(arr);if(!d)continue;
+  // Dicke Linie ganz innerhalb des Bauteils (Christian 25.12.2026: «kein Absatz beim Fenster nach aussen und in der Decke nach oben»): doppelt so breit, auf die Schnittfläche zugeschnitten → Aussenkante der Linie = Bauteilkante
+  const fl=flaeche(arr),id='s2c'+hs2(mat+fl);o+=`<clipPath id="${id}"><path d="${fl}"/></clipPath><path data-s2um="${mat}" d="${d}" fill="none" stroke="#111" stroke-width="${(2*C.lw(VX.mlw(mat,C.scale>=100?.35:.13))).toFixed(3)}" clip-path="url(#${id})" pointer-events="none"/>`}
  // Knick des abgesetzten Schnitts: dünne Strichpunktlinie
  const E=D.E;if(E&&E.cut&&E.knicke&&E.knicke.length){let z0=1e9,z1=-1e9;for(const c of D.cuts){z0=Math.min(z0,c.z0);z1=Math.max(z1,c.z1)}if(z0<z1)for(const t of E.knicke){const a=C.W2S([t,z0-.3]),b=C.W2S([t,z1+.3]);o+=`<line data-s2knick="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(6).toFixed(1)} ${C.T(1.5).toFixed(1)} ${C.T(.6).toFixed(1)} ${C.T(1.5).toFixed(1)}" pointer-events="none"/>`}}
  return o});
+const hs2=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return (h>>>0).toString(36)};
+// Schnittflächen eines Materials als Pfad (Rechtecke, nonzero = Vereinigung), für den Zuschnitt der dicken Linie
+function flaeche(arr){const SN=x=>Math.round(x*500)/500;let d='';for(const c of arr){const p=C.W2S([SN(c.u0),SN(c.z0)]),q=C.W2S([SN(c.u1),SN(c.z1)]),x0=Math.min(p[0],q[0]),x1=Math.max(p[0],q[0]),y0=Math.min(p[1],q[1]),y1=Math.max(p[1],q[1]);d+=`M${x0.toFixed(1)} ${y0.toFixed(1)}H${x1.toFixed(1)}V${y1.toFixed(1)}H${x0.toFixed(1)}Z`}return d}
 function umriss(arr){const SN=x=>Math.round(x*500)/500;// auf 2 mm
  const us=[...new Set(arr.flatMap(c=>[SN(c.u0),SN(c.u1)]))].sort((a,b)=>a-b),zs=[...new Set(arr.flatMap(c=>[SN(c.z0),SN(c.z1)]))].sort((a,b)=>a-b);
  const nu=us.length-1,nz=zs.length-1;if(nu<1||nz<1)return'';if(nu*nz>250000)return'';
