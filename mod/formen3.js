@@ -55,7 +55,7 @@ function netz(){const by=new Map();let T=p=>p,sg=1;const B=k=>by.get(k)||by.set(
 /* ================= Bad ================= */
 const bez=(a,b,c,d,t)=>{const s=1-t;return[0,1].map(j=>s*s*s*a[j]+3*s*s*t*b[j]+3*s*t*t*c[j]+t*t*t*d[j])};
 // WC: Umrisse wie in der Wandansicht (Breite von vorn, Tiefe von der Seite), Sitz und Deckel geschlossen
-function wc(N,w,d,e){const c=w/2,o=C.ausst.mass(e).ok,WC=C.ausst.WC,u=o-WC.h,W=C.ausst.wand(e),sk=e.s==='wcsk',b=sk?.18:d>=.62?mn(.15,d-.47):0,y0=W&&!sk?mn(b,W.y):b,bw=mn(.37,w-.04)/2,L=d-b,n=9,S=[];
+function wc(N,w,d,e){const c=w/2,o=C.ausst.mass(e).ok,WC=C.wcForm,u=o-WC.h,W=C.ausst.wand(e),sk=e.s==='wcsk',b=sk?.18:d>=.62?mn(.15,d-.47):0,y0=W&&!sk?mn(b,W.y):b,bw=mn(.37,w-.04)/2,L=d-b,n=9,S=[];
  for(let i=n;i>=0;i--){const t=i/n,x=bez(...WC.vorn.map(([q,z])=>[bw*q,o-z]),t),y=bez(...WC.seite.map(([q,z])=>[b+L*q,o-z]),t);S.push([dform(c,y0,y[0],x[0],mn((y[0]-y0)*.62,.05+x[0]*1.1)),x[1]])}
  N.stapel('keramik',S);const sitz=(z0,z1,q)=>{const D=(i,z)=>[dform(c,b+L*.16+i,d-q-i,bw-q-i,mn(.24,L*.48)-i),z],r=.006;N.stapel('keramik',[D(r,z0),D(0,z0+r),D(0,z1-r),D(r*.4,z1-r*.3),D(r*1.6,z1)])};
  sitz(o+.002,o+.024,.002);sitz(o+.028,o+.05,0);N.kissen('keramik',c-bw*.72,b+.004,o,c+bw*.72,b+L*.16+.01,o+.048,.008);
