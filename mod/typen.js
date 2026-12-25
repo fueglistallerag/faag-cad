@@ -106,8 +106,8 @@ function sync(){const M=C.M,A=all();
   else R.dicke=Math.round(sumT(rd)*1000)/1000}
  apply()}
 /* Bodenaufbau je Geschoss = obere Schichten des Deckentyps darunter (EG: Bodenplattentyp), nur wenn er total FA ergibt */
-(H.fauf=H.fauf||[]).push(lvId=>{const M=C.M;if(!M)return null;const li=M.levels.findIndex(l=>l.id===lvId);if(li<0)return null;const k=li===0?M.bp&&M.bp.dt:M.levels[li-1].dt,d=k&&get(k);if(!d)return null;
- const o=parts(d).oben.filter(l=>+l[1]>0);if(!o.length||Math.abs(o.reduce((a,l)=>a+ +l[1],0)-C.FA)>.002)return null;return o.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]])});
+(H.fauf=H.fauf||[]).push(lvId=>{const M=C.M;if(!M)return null;const li=M.levels.findIndex(l=>l.id===lvId);if(li<0)return null;const k=li===0?(M.bp&&M.bp.dt||defBp()):M.levels[li-1].dt,d=k&&get(k);if(!d)return null;
+ const o=parts(d).oben.filter(l=>+l[1]>0);if(!o.length||(li>0&&Math.abs(o.reduce((a,l)=>a+ +l[1],0)-C.FA)>.002))return null;/* auf der Bodenplatte frei (UG nur Zementüberzug 3 cm, Christian 25.12.2026), über Decken total FA */return o.map(l=>[l[0],+l[1],l[2]||C.MATNAME[l[0]],l[3],l[4],l[5]])});
 // Typen aus dem Projekt gleich nach dem Laden setzen, nicht erst beim nächsten Neuzeichnen (Christian 24.12.2026, 911 aus BAUZENTRO:
 // eine Zeichnung mit eigenen Wandtypen kam über den Speicher herein, die Typen fehlten noch → Aufbau brach ab, Leiste leer, 3D grau)
 const nachLaden=()=>{if(!C.M||!C.M.walls)return;PKEYS=new Set();apply();for(const w of C.M.walls)if(!C.WT[w.type]&&WT0.IW15){C.WT[w.type]=clone(WT0.IW15);C.WT[w.type].name='Unbekannter Typ '+w.type}};
@@ -212,9 +212,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'&&C.viewMode!=='layout')return'';let 
   o+='</g>';const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),p=C.W2S([Math.min(...xs)+.25,Math.max(...ys)-.3]),fs=Math.max(7,T(1.8));
   o+=`<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="#333">${esc(u.kurz)} UK ${C.fm(ukUnter(r))}</text></g>`}
  return o});
-// Schnitt: Schichten unter der Decke (z.B. Schichtex), Untersicht, Flachdach in Schichten
-function clipZ(poly,a,b){const half=(pts,f)=>{const o=[];for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length],fp=f(p),fq=f(q);if(fp>=0)o.push(p);if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);o.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}return o};
- let r=half(poly,p=>p[1]-a);if(r.length)r=half(r,p=>b-p[1]);return r.length>=3?r:null}
+// Schnitt: Schichten unter der Decke (z.B. Schichtex), Untersicht
 H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M)return;
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1];
  const ivCut=p=>{const us=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null};
@@ -222,13 +220,7 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M)return;
   for(const r of M.rooms){if(r.lv!==lv.id)continue;const iv=ivCut(r.poly);if(!iv)continue;let z=zUK;
    for(const l of un){D.cuts.push({u0:iv[0],u1:iv[1],z0:z-l[1],z1:z,mat:l[0],ty:'unten'});z-=l[1]}
    const u=r.us&&get(r.us);if(u){const zb=lv.z+ukUnter(r),t=sumT(u);D.cuts.push({u0:iv[0],u1:iv[1],z0:zb,z1:zb+t,mat:u.ly[0][0],ty:'unter'})}}}
- const R=M.roof,rd=R&&R.dt&&get(R.dt),RG=D.RG;
- if(rd&&rd.gr==='flach'&&RG&&RG.typ==='flach'){const ob=parts(rd).oben;let done=false;
-  for(let i=D.cuts.length-1;i>=0;i--){const c=D.cuts[i];if(!c.poly||c.mat!=='daemm'||Math.abs(c.z1-RG.zF)>.02||Math.abs(c.z0-RG.zE)>.02)continue;D.cuts.splice(i,1);done=true;
-   let z=RG.zF;ob.forEach((l,j)=>{const z0=j===ob.length-1?RG.zE:z-l[1],q=clipZ(c.poly,z0,z);if(q)D.cuts.push({poly:q,mat:l[0],ty:'dach',u0:c.u0,u1:c.u1,z0,z1:z});z=z0})}
-  // der Kern schneidet das Flachdach nicht: Schichten über dem Grundriss des Dachkörpers
-  const S0=!done&&(RG.solids||[]).find(S=>S.dach&&!S.lay),iv=S0&&ivCut(S0.bot.map(p=>[p[0],p[1]]));
-  if(iv){let z=RG.zF;ob.forEach((l,j)=>{const z0=j===ob.length-1?RG.zE:z-l[1];D.cuts.push({u0:iv[0],u1:iv[1],z0,z1:z,mat:l[0],ty:'dach'});z=z0})}}});
+ /* Flachdach im Schnitt: mod/flachdach.js */});
 
 /* ---------- Prüfung ---------- */
 H.checks.push(()=>{const out=[],M=C.M;
@@ -343,11 +335,33 @@ function importJSON(txt){if(!admin()){C.say('Bürovorgaben importieren: nur für
   const B=BUILTIN.find(q=>q.k===x.k);if(B&&JSON.stringify(B)===JSON.stringify(x))continue;o[x.k]=clone(x);n++}
  setOffice(o);changed(n+' Bürovorgabe'+(n===1?'':'n')+' importiert.');return n}
 // Beschriftung Boden im Schnitt (mod/details.js): Schichten unter dem Bodenaufbau
-function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const d=M.bp&&M.bp.dt&&get(M.bp.dt);if(d){const p=parts(d);return[[p.trag[2]||'Bodenplatte Beton',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Bodenplatte Beton',(M.bp&&+M.bp.d)||.25]]}
+function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const d=get((M.bp&&M.bp.dt)||defBp()||'');/* ohne gewählten Typ: Bürostandard BP 25 (mit XPS unten), Christian 25.12.2026 «Text zeigt alle Schichten» */if(d){const p=parts(d);return[[p.trag[2]||'Bodenplatte Beton',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Bodenplatte Beton',(M.bp&&+M.bp.d)||.25]]}
  const lo=M.levels[li-1],d=lo.dt&&get(lo.dt);if(d){const p=parts(d);return[['Betondecke',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Betondecke',DK(lo)]]}
 // wie weit Schichten unter der Decke und Untersichten in das Geschoss reichen (für Beschriftungen)
 function tiefe(lv){let t=unterDeck(lv);for(const r of C.M.rooms)if(r.lv===lv.id&&r.us&&get(r.us))t=Math.max(t,ukRoh(lv)+unterDeck(lv)-ukUnter(r)-0);return t}
-C.typen={floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN,BKEY,GR,GRS};
+/* mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Christian 25.12.2026: «Unterlagsboden, Trittschalldämmung, Wärmedämmung rauslöschen
+   und beim Zementüberzug einfach 3 cm anschreiben und dann sollte es eigentlich auch gerade im Plan anpassen»). Zeilen von oben nach unten,
+   je Zeile Schicht und Stärke in mm. Auf der Bodenplatte frei (OK FB bleibt, die Platte rückt), über Decken bleibt der Bodenaufbau total FA. */
+const matRate=n=>{const t=(n||'').toLowerCase();return /zement|überzug|ueberzug|unterlags|anhydrit|estrich/.test(t)?'ub':/xps|eps|pur|pir|dämm|daemm|steinwolle|glaswolle|trittschall/.test(t)?'daemm':/kies|schotter|sicker/.test(t)?'kies':/abdicht|folie|bitumen|dampf/.test(t)?'abd':/beton/.test(t)?'beton':/parkett|holz|laminat/.test(t)?'holz':/backstein|mauer/.test(t)?'mauer':'andere'};
+const BELW=/^(belag|parkett|platten|zementüberzug|laminat|naturstein|teppich|linoleum|hartbeton)/i;
+function aufText(li,lines,orig){const OR=new Set((orig||[]).map(x=>String(x).trim().replace(/[\s:]+\d+(?:[.,]\d+)?\s*(mm|cm)?\s*$/,'').trim()));const M=C.M,lv=M.levels[li];if(!lv)return{err:'Geschoss fehlt.'};
+ const k=li===0?((M.bp&&M.bp.dt)||defBp()):(M.levels[li-1].dt||defDt(M.levels[li-1])),d=k&&get(k);if(!d)return{err:'Kein Aufbau gefunden.'};
+ const P0=lines.map(x=>String(x).trim()).filter(Boolean).map(x=>{const m=x.match(/^(.*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(mm|cm)?\s*$/);if(!m)return{bad:x};const v=parseFloat(m[2].replace(',','.'));return{n:m[1].trim(),t:m[3]==='cm'?v/100:v/1000}});
+ const bad=P0.find(q=>q.bad);if(bad)return{err:`«${bad.bad}»: bitte Schicht und Stärke in mm, z. B. «Zementüberzug 30».`};
+ let L=P0;/* mod:unterbau Kies und Magerbeton gehören nicht zum Typ: Werte unter Bodenplatte (M.bp.kies/mb) */const UBX={};if(li===0)L=L.filter(q=>{if(/^kies/i.test(q.n)){UBX.kies=q.t;return false}if(/^magerbeton|^sauberkeit/i.test(q.n)){UBX.mb=q.t;return false}return true});
+ if(li>0&&L.length&&/^weissputz/i.test(L[L.length-1].n)&&!parts(d).unten.some(l=>/putz/i.test(l[2]||'')))L=L.slice(0,-1);
+ const ti=L.findIndex(q=>/bodenplatte|betondecke|beton\s*decke|stahlbeton|^beton\b/i.test(q.n)&&!/mager/i.test(q.n));if(ti<0)return{err:li===0?'Die Bodenplatte (Zeile «Bodenplatte Beton …») muss bleiben.':'Die Betondecke muss bleiben.'};
+ const p=parts(d),nm=l=>(l[2]||C.MATNAME[l[0]]||'').toLowerCase(),frei=[...p.oben,...p.unten];
+ const finde=(q,pool)=>{const t=q.n.toLowerCase();let i=pool.findIndex(l=>nm(l)===t);if(i<0)i=pool.findIndex(l=>{const a=nm(l).split(/[\s(/]/)[0];return a.length>3&&t.startsWith(a)});if(i<0&&BELW.test(q.n))i=pool.findIndex(l=>/^(boden)?belag/i.test(l[2]||''));return i<0?null:pool.splice(i,1)[0]};
+ const neu=(q,lage)=>{const o=finde(q,frei);if(o){const l=o.slice();l[1]=Math.round(q.t*1e4)/1e4;if(!/^(boden)?belag/i.test(l[2]||''))l[2]=q.n;else if(!OR.has(q.n)){l[2]=q.n;const m=matRate(q.n);if(m!=='andere')l[0]=m}/* Belag umbenannt (z. B. Zementüberzug im UG): gilt fest */return l}const m=matRate(q.n);return[m,Math.round(q.t*1e4)/1e4,q.n,m==='beton'?'aufbau':undefined].filter((x,i)=>i<3||x!==undefined)};
+ const ob=L.slice(0,ti).map(q=>neu(q,'o')),tr=p.trag.slice();tr[1]=Math.round(L[ti].t*1e4)/1e4;tr[2]=L[ti].n;tr[3]='trag';const un=L.slice(ti+1).map(q=>neu(q,'u'));
+ if(!ob.length)return{err:'Mindestens eine Schicht über der '+(li===0?'Bodenplatte':'Decke')+' (z. B. «Zementüberzug 30»).'};
+ const tot=ob.reduce((a,l)=>a+ +l[1],0);if(li>0&&Math.abs(tot-C.FA)>.0005)return{err:`Bodenaufbau über der Decke muss total ${cm1(C.FA)} cm bleiben (Grundlagen), eingetippt ${cm1(tot)} cm.`};
+ if(!(tr[1]>=.1))return{err:'Tragende Schicht unter 10 cm geht nicht.'};
+ const n=JSON.parse(JSON.stringify(d));n.ly=[...ob,tr,...un];const P=proj();P[k]=n;
+ if(li===0){M.bp=Object.assign({d:.25,xps:.12},M.bp||{});M.bp.dt=k;if('kies' in UBX)M.bp.kies=UBX.kies;if('mb' in UBX){M.bp.mb=UBX.mb;try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g&&g.aushub)g.aushub.mb=UBX.mb}catch(e){}}if(!('kies' in UBX)&&lines.length&&!lines.some(x=>/kies/i.test(x))&&(orig||[]).some(x=>/kies/i.test(x)))M.bp.kies=0;if(!('mb' in UBX)&&(orig||[]).some(x=>/magerbeton/i.test(x))&&!lines.some(x=>/magerbeton/i.test(x)))M.bp.mb=0}else if(!M.levels[li-1].dt)M.levels[li-1].dt=k;sync();
+ return{msg:`${li===0?'Boden auf der Bodenplatte':'Boden '+lv.name}: ${ob.map(l=>(l[2]||C.MATNAME[l[0]])+' '+Math.round(l[1]*1000)).join(', ')}${li===0?` (${cm1(tot)} cm, OK fertig Boden bleibt, Bodenplatte liegt jetzt ${C.kote?C.kote(lv.z-tot):(lv.z-tot).toFixed(2)})`:''}. Gilt im ganzen Projekt, Ctrl+Z holt zurück.`}}
+C.typen={aufText,parts,floor,tiefe,all,get,open:openEd,close:closeEd,mengen,importJSON,exportJSON,apply,sync,ukUnter,BUILTIN,BKEY,GR,GRS};
 
 /* ---------- Leiste, Befehle ---------- */
 C.RB&&C.RB.extra.push(()=>({tab:'Ändern',group:'Typen',icon:'<rect x="3" y="4" width="18" height="16"/><path d="M3 8h18M3 12h18M3 16h18M9 4v16" opacity=".6"/>',label:'Bauteiltypen',title:'Bauteiltypen: Wand-, Decken-, Dach- und Untersichtstypen bearbeiten',run(){openEd(C.sel&&C.kindOf(C.sel)==='wall'?(C.findAny(C.sel)||{}).type:null)},on:()=>!!DLG}));

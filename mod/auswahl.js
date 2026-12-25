@@ -9,7 +9,7 @@
 //    der Belag im Plan steht (mod/belag.js). Bürostandard Wand (Christian 25.12.2026): raumhoch, 30/60 quer; Höhe je Projekt, Bad, Wand
 //    und in der Ansicht ziehen. r.plA={m,z} = Flächen folgen dem Raum, bis eine von Hand geändert wird; r.pl[].f = eigene Platte (Mosaik, Sujet).
 // 4. Einteilung am Boden: im Grundriss bis 1:50 am Bildschirm, auf Blättern 1:20 immer, 1:50 nur mit M.belDruck (Werkpläne des Büros
-//    zeigen sie nicht); Parkett mit Laufrichtung. Verschieben mit der Maus, Fang ganze Platte / Fuge / Platte in der Mitte.
+//    zeigen sie nicht). Verlegerichtung der Dielen: mod/verlege.js. Verschieben mit der Maus, Fang ganze Platte / Fuge / Platte in der Mitte.
 const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
 const DEG=Math.PI/180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=a=>Math.hypot(a[0],a[1]);
 const mod=(a,n)=>((a%n)+n)%n,r4=v=>Math.round(v*1e4)/1e4,cm=v=>String(Math.round(v*1000)/10);
@@ -213,13 +213,13 @@ export function flaechen(r,art,z){const W=C.abwWalls({room:r.id});if(!W)return;c
 const prod=id=>(C.M.bel||[]).find(q=>q.id===id)||null;
 const gilt=r=>{const b=r&&r.bod;if(!b)return false;const q=prod(b.p);return q?q.art===artVon(C.bwd(r)[0]):b.b>0&&b.h>0};// anderer Belag gewählt: Einteilung gilt nicht mehr
 function richtung(r){let m=null;r.poly.forEach((a,i)=>{const d=sub(r.poly[(i+1)%r.poly.length],a),l=len(d);if(!m||l>m.l+1e-6)m={l,d}});return r4(mod(Math.atan2(m.d[1],m.d[0])/DEG,180))}
-function rahmen(r){const b=r.bod;let w=b.w||0,best=null;r.poly.forEach((a,i)=>{const d=sub(r.poly[(i+1)%r.poly.length],a),l=len(d);if(l<.4)return;let x=mod(Math.atan2(d[1],d[0])/DEG-w,90);if(x>45)x-=90;if(Math.abs(x)<12&&(!best||l>best.l))best={l,x}});if(best)w+=best.x;w=(w+(b.dr||0))*DEG;
+function rahmen(r){const b=r.bod,D=DIELE.has(artVon(C.bwd(r)[0]));let w=b.w||0,best=null;if(D)w=C.verlege.raum(r);/* Dielen: mod/verlege.js */else r.poly.forEach((a,i)=>{const d=sub(r.poly[(i+1)%r.poly.length],a),l=len(d);if(l<.4)return;let x=mod(Math.atan2(d[1],d[0])/DEG-w,90);if(x>45)x-=90;if(Math.abs(x)<12&&(!best||l>best.l))best={l,x}});if(best)w+=best.x;w=(w+(D?0:b.dr||0))*DEG;
  const u=[Math.cos(w),Math.sin(w)],v=[-u[1],u[0]],U=r.poly.map(p=>dot(p,u)),V=r.poly.map(p=>dot(p,v));return{u,v,u0:Math.min(...U),u1:Math.max(...U),v0:Math.min(...V),v1:Math.max(...V)}}
 const start=(ax,o,a,b,p)=>(ax==='r'?b:ax==='m'?(a+b)/2:a)+(o||0);
 // Strecke s=konst (Richtung t) auf das Raumpolygon schneiden
 function schnitt(Q,k,s,a,b){s+=1.3e-5;const T=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],x=p[k]-s,y=q[k]-s;if((x<=0)!==(y<=0))T.push(p[1-k]+(q[1-k]-p[1-k])*x/(x-y))}T.sort((x,y)=>x-y);const o=[];for(let i=0;i+1<T.length;i+=2){const c=Math.max(a,T[i]),d=Math.min(b,T[i+1]);if(d-c>.002)o.push([c,d])}return o}
 const CACHE=new WeakMap();
-export function boden(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch')return null;const sig=JSON.stringify([r.poly,r.bod]),c=CACHE.get(r);if(c&&c.sig===sig)return c.v;
+export function boden(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch')return null;const sig=JSON.stringify([r.poly,r.bod,DIELE.has(artVon(C.bwd(r)[0]))?C.verlege.raum(r):0]),c=CACHE.get(r);if(c&&c.sig===sig)return c.v;
  const b=r.bod,R=rahmen(r),f=b.fu||0,PU=b.h+f,PV=b.b+f,Q=r.poly.map(p=>[dot(p,R.u),dot(p,R.v)]),W=R.u1-R.u0,S=[],su=start(b.ax,b.ox,R.u0,R.u1),sv=start(b.ay,b.oy,R.v0,R.v1),welt=(x,y)=>[x*R.u[0]+y*R.v[0],x*R.u[1]+y*R.v[1]];
  const i0=Math.floor((R.v0-sv)/PV+1e-6),i1=Math.ceil((R.v1-sv)/PV-1e-6);if((i1-i0)*(W/PU+1)>40000)return null;// Mosaik in grossen Räumen
  const waag=(y)=>{if(y>R.v0+.001&&y<R.v1-.001)for(const [a,c] of schnitt(Q,1,y,R.u0,R.u1))S.push([welt(a,y),welt(c,y)])},senk=(x,a,c)=>{if(x>R.u0+.001&&x<R.u1-.001)for(const [p,q] of schnitt(Q,0,x,a,c))S.push([welt(x,p),welt(x,q)])};
@@ -236,17 +236,10 @@ const GRAU='#8d8d8d';
 const pfad=(S,abb)=>S.map(([a,b])=>{const p=abb(a),q=abb(b);return'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'L'+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
 // Zeichnung für den Grundriss 1:20 (mod/nasszelle.js), L = Welt → Blattlage in m
 C.HOOKS.nzBoden=X=>{const B=boden(X.r);return B&&B.S.length?`<path data-awb="${esc(X.r.id)}" d="${pfad(B.S,p=>C.W2S(X.L(p)))}" fill="none" stroke="${GRAU}" stroke-width="${C.lw(.13)}"/>`:''};
-function pfeil(r,B){// Laufrichtung Parkett neben dem Raumstempel
- const c=C.W2S(r.lp&&C.inPoly(r.lp,r.poly)?r.lp:C.labelPt(r.poly)),l=C.T(7),d=B.R.u,e=[d[0],-d[1]],k=C.VROT||0;let best=null;const W=q=>C.S2W(q[0],q[1]);
- for(const [x,y] of [[0,9.5],[0,-9],[17,0],[-17,0],[13,9],[-13,9],[13,-9],[-13,-9]]){const q=[c[0]+C.T(x),c[1]+C.T(y)],p=[W2(q,d,-l),W2(q,d,l)];if([q,...p].every(s=>C.inPoly(W(s),r.poly))){best=q;break}}
- function W2(q,d,t){const a=C.W2S([0,0]),b=C.W2S(d),n=len(sub(b,a))||1;return[q[0]+(b[0]-a[0])/n*t,q[1]+(b[1]-a[1])/n*t]}
- if(!best)return'';const a=W2(best,d,-l),b=W2(best,d,l),n=len(sub(b,a)),u=[(b[0]-a[0])/n,(b[1]-a[1])/n],s=C.T(1.6),sp=(p,g)=>`M${p[0]-g*u[0]*s-u[1]*s*.45} ${p[1]-g*u[1]*s+u[0]*s*.45}L${p[0]} ${p[1]}L${p[0]-g*u[0]*s+u[1]*s*.45} ${p[1]-g*u[1]*s-u[0]*s*.45}`;
- return`<path data-awl="${esc(r.id)}" d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}${sp(a,-1)}${sp(b,1)}" fill="none" stroke="#111" stroke-width="${C.lw(.18)}" pointer-events="none"/>`}
 let EV=null;// Verschieben: {r, art:'b'} im Grundriss oder in der Nasszelle, {r,art:'w'} Wandansicht
 H.planUnder.push(lv=>{let o='';for(const r of C.M.rooms){if(r.lv!==lv||!r.bod)continue;const B=boden(r),an=EV&&EV.r===r.id&&!C.PRINTING;if(!B)continue;
   if(an||C.scale<=20||C.scale<=50&&(!C.PRINTING||C.M.belDruck))o+=`<path data-awb="${esc(r.id)}" d="${pfad(B.S,C.W2S)}" fill="none" stroke="${an?'#0a84ff':GRAU}" stroke-width="${an?1:C.lw(.09)}" pointer-events="none"/>`}return o});
-H.planDraw.push(lv=>{let o='';if(C.scale<=50)for(const r of C.M.rooms){if(r.lv!==lv||!r.bod)continue;const q=prod(r.bod.p);if(!q||!DIELE.has(q.art))continue;const B=boden(r);if(B)o+=pfeil(r,B)}
- const r=EV&&EV.art==='b'&&!C.PRINTING&&raum(EV.r);if(r&&r.lv===lv){const B=boden(r);if(B)o+=randmasse(B,C.W2S)}return o});
+H.planDraw.push(lv=>{let o='';const r=EV&&EV.art==='b'&&!C.PRINTING&&raum(EV.r);if(r&&r.lv===lv){const B=boden(r);if(B)o+=randmasse(B,C.W2S)}return o});
 // Randstreifen beim Verschieben anschreiben
 function randmasse(B,abb){const R=B.R,mu=R.u0+(R.u1-R.u0)*.3,mv=R.v0+(R.v1-R.v0)*.7,T=(x,y,t)=>{const c=abb(B.welt(x,y));return`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#0a4fa0" paint-order="stroke" stroke="#fff" stroke-width="4" pointer-events="none">${t}</text>`};let o='';
  if(B.ru)o+=T(R.u0+Math.min(B.ru[0]/2,.3),mv,cm(B.ru[0]))+T(R.u1-Math.min(B.ru[1]/2,.3),mv,cm(B.ru[1]));return'<g data-awrm="1">'+o+T(mu,R.v0+B.rv[0]/2,cm(B.rv[0]))+T(mu,R.v1-B.rv[1]/2,cm(B.rv[1]))+'</g>'}
@@ -288,10 +281,10 @@ export function fuge(r){const a=[],z=(n,mm,q)=>{const t=[mm==null?'':r4(mm*1000)
 const wahl=(k,v,O)=>`<select data-awe2="${k}">${O.map(([a,n])=>`<option value="${a}" ${a===v?'selected':''}>${n}</option>`).join('')}</select>`,zahl=(k,v,x='')=>`<input type="number" step="0.1" data-awe2="${k}" value="${v}"${x}>`;
 function bodenProps(r){const a=artVon(C.bwd(r)[0]);if(!a)return'';const L=bodenProdukte(a),ok=gilt(r),b=r.bod,q=ok&&prod(b.p),B=ok&&boden(r),an=EV&&EV.art==='b',T='<p class="sub" style="margin-top:10px"><b>Bodenbelag aus dem Auswahlschein</b></p>';
  const pw=L.length?C.row('Produkt',`<select data-awpb><option value="">${q?'– keines –':'wählen …'}</option>${L.map(x=>`<option value="${x.id}" ${q&&q.id===x.id?'selected':''}>${esc([x.b?masse(x):'',x.name].filter(Boolean).join(' ')||ARTN[x.art])}</option>`).join('')}</select>`):'';
- if(!ok)return T+pw+`<div class="btns"><button class="ib" data-awp2="neu">${L.length?'Anderer Belag …':'Belag festlegen …'}</button></div>`;
- return T+pw+`<p class="sub">${esc(text(r,'b'))}${fuge(r)?'. '+esc('Fuge: '+fuge(r)):''}</p>`+(b.b?C.row('Breite cm',zahl('b',cm(b.b)))+C.row('Länge cm',zahl('h',cm(b.h)))+(a==='platten'?C.row('Fuge mm',zahl('fu',b.fu==null?'':r4(b.fu*1000),' placeholder="offen"')):'')+C.row('Verlegung',wahl('vb',b.vb,Object.entries(VB)))+C.row('Drehen °',zahl('dr',r4(b.dr||0))):'')+
+ if(!ok)return T+pw+`<div class="btns"><button class="ib" data-awp2="neu">${L.length?'Anderer Belag …':'Belag festlegen …'}</button></div>`+C.verlege.props(r);
+ return T+pw+`<p class="sub">${esc(text(r,'b'))}${fuge(r)?'. '+esc('Fuge: '+fuge(r)):''}</p>`+(b.b?C.row('Breite cm',zahl('b',cm(b.b)))+C.row('Länge cm',zahl('h',cm(b.h)))+(a==='platten'?C.row('Fuge mm',zahl('fu',b.fu==null?'':r4(b.fu*1000),' placeholder="offen"')):'')+C.row('Verlegung',wahl('vb',b.vb,Object.entries(VB)))+(DIELE.has(a)?'':C.row('Drehen °',zahl('dr',r4(b.dr||0)))):'')+
   (B?`<p class="sub">Randstreifen: ${B.ru?'längs '+cm(B.ru[0])+' und '+cm(B.ru[1])+' cm, ':''}quer ${cm(B.rv[0])} und ${cm(B.rv[1])} cm</p>`:'')+
-  `<div class="btns">${b.b?`<button class="ib${an?' on':''}" data-awp2="zieh">Einteilung verschieben</button><button class="ib" data-awp2="d90">90° drehen</button>`:''}${q?'<button class="ib" data-awp2="angb">Angaben …</button>':''}<button class="ib rot" data-awp2="weg">Entfernen</button></div>${b.b?`<label class="sub" style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" data-awe2="druck" ${C.M.belDruck?'checked':''}> Einteilung auch auf Plänen 1:50 drucken</label>`:''}`}
+  `<div class="btns">${b.b?`<button class="ib${an?' on':''}" data-awp2="zieh">Einteilung verschieben</button>${DIELE.has(a)?'':'<button class="ib" data-awp2="d90">90° drehen</button>'}`:''}${q?'<button class="ib" data-awp2="angb">Angaben …</button>':''}<button class="ib rot" data-awp2="weg">Entfernen</button></div>${b.b?`<label class="sub" style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" data-awe2="druck" ${C.M.belDruck?'checked':''}> Einteilung auch auf Plänen 1:50 drucken</label>`:''}`+C.verlege.props(r)}
 const PLH={hoch:'raumhoch',bis:'bis',bad:'Dusche raumhoch, sonst bis'};
 function wandProps(X,v){const r=X.r,L=(r.pl||[]).map((q,i)=>({q,i})).filter(o=>C.nasszelle.wandIn(X,v,o.q)),an=EV&&EV.art==='w',T='<p class="sub" style="margin-top:10px"><b>Wandplatten</b></p>';
  if(!(r.pl||[]).some(q=>!q.f)&&!L.length)return T+'<div class="btns"><button class="ib go" data-awp2="std">Platten nach Bürostandard</button><button class="ib" data-awp2="stda">In allen Nasszellen</button></div><p class="sub">'+(basis().wm==='hoch'?'Raumhoch':'Höhe nach Basis des Projekts')+(wandProdukte().length===1?', Platte aus dem Auswahlschein':', 30/60 quer')+'. Danach je Wand änderbar.</p><div class="btns"><button class="ib" data-awp2="pz">Fläche zeichnen</button></div>';

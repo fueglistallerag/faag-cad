@@ -55,7 +55,7 @@ function netz(){const by=new Map();let T=p=>p,sg=1;const B=k=>by.get(k)||by.set(
 /* ================= Bad ================= */
 const bez=(a,b,c,d,t)=>{const s=1-t;return[0,1].map(j=>s*s*s*a[j]+3*s*s*t*b[j]+3*s*t*t*c[j]+t*t*t*d[j])};
 // WC: Umrisse wie in der Wandansicht (Breite von vorn, Tiefe von der Seite), Sitz und Deckel geschlossen
-function wc(N,w,d,e){const c=w/2,o=C.ausst.mass(e).ok,WC=C.ausst.WC,u=o-WC.h,W=C.ausst.wand(e),sk=e.s==='wcsk',b=sk?.18:d>=.62?mn(.15,d-.47):0,y0=W&&!sk?mn(b,W.y):b,bw=mn(.37,w-.04)/2,L=d-b,n=9,S=[];
+function wc(N,w,d,e){const c=w/2,o=C.ausst.mass(e).ok,WC=C.wcForm,u=o-WC.h,W=C.ausst.wand(e),sk=e.s==='wcsk',b=sk?.18:d>=.62?mn(.15,d-.47):0,y0=W&&!sk?mn(b,W.y):b,bw=mn(.37,w-.04)/2,L=d-b,n=9,S=[];
  for(let i=n;i>=0;i--){const t=i/n,x=bez(...WC.vorn.map(([q,z])=>[bw*q,o-z]),t),y=bez(...WC.seite.map(([q,z])=>[b+L*q,o-z]),t);S.push([dform(c,y0,y[0],x[0],mn((y[0]-y0)*.62,.05+x[0]*1.1)),x[1]])}
  N.stapel('keramik',S);const sitz=(z0,z1,q)=>{const D=(i,z)=>[dform(c,b+L*.16+i,d-q-i,bw-q-i,mn(.24,L*.48)-i),z],r=.006;N.stapel('keramik',[D(r,z0),D(0,z0+r),D(0,z1-r),D(r*.4,z1-r*.3),D(r*1.6,z1)])};
  sitz(o+.002,o+.024,.002);sitz(o+.028,o+.05,0);N.kissen('keramik',c-bw*.72,b+.004,o,c+bw*.72,b+L*.16+.01,o+.048,.008);
@@ -79,6 +79,7 @@ function ausstattung(N,w,d,e){if(!e.ausst)return;const W=C.ausst.wand(e),y=W?W.y
   const c=w/2+t.x,x0=c-t.w/2,x1=c+t.w/2,z=t.z,o=z+t.h;
   if(t.k==='druck'){N.mit(p=>[p[0],y+p[2],z+p[1]],()=>{N.kissen('taste',x0,0,0,x1,t.h,t.d*.75,.003,.006);N.scheibe('taste',c,t.h/2,t.d*.75,t.d,mn(t.w,t.h)*.31,28)})}
   else if(t.k==='papier'){N.quader('chrom',c-.02,y,o-.03,c+.02,y+t.d*.4,o);N.gitter('chrom',[[x0,y+t.d*.4,o],[x0,y+t.d*.75,o-.01],[x0,y+t.d,z]].map(p=>[p,[x1,p[1],p[2]]]));N.rohr('chrom',[[x0,y+t.d*.4,z+.012],[x1,y+t.d*.4,z+.012]],.005);N.rohr('chrom',[[x0+.004,y+t.d*.4,z+.012],[x0+.004,y+t.d*.4,o]],.004)}
+  else if(t.k==='buerste'){const m=z+t.h*.62,cy=y+t.d*.57,r=mn(t.w/2-.005,t.d*.43),K=q=>kreis(c,cy,q,20);N.quader('chrom',c-.02,y,z+.03,c+.02,y+.015,m-.03);N.quader('chrom',c-.008,y+.01,m-.06,c+.008,cy,m-.045);N.stapel('keramik',[[K(r-.004),z],[K(r),z+.004],[K(r),m-.004],[K(r-.004),m]]);N.rohr('chrom',[[c,cy,m],[c,cy,o-.02]],.006,10);N.scheibe('chrom',c,cy,o-.02,o,.013,16)}
   else if(t.k==='unter')unterbau(N,x0,x1,t.d,z,o);
   else if(t.k==='spiegel')spiegelschrank(N,x0,x1,y,t.d,z,o);
   else if(a==='lv'){const n=e.s==='lavabo2'?2:1,h=t.h;for(let i=0;i<n;i++){const x=w*(i+.5)/n+t.x;N.rohr('chrom',[[x,.055,z],[x,.055,z+h*.8]],.019,16);N.rohr('chrom',[[x,.055,z+h*.82],[x,.055,z+h]],.019,16);N.rohr('chrom',[[x,.055,z+h*.5],[x,t.d-.035,z+h*.42],[x,t.d-.012,z+h*.38],[x,t.d-.01,z+h*.24]],.0105,10);N.stab('chrom',[x,.09,z+h*.86],[x,.105,z+h*.92],.012,.07)}}
@@ -87,7 +88,10 @@ function ausstattung(N,w,d,e){if(!e.ausst)return;const W=C.ausst.wand(e),y=W?W.y
    N.rohr('chrom',[[c,m,hb-.05],[c,m,hb]],.02,12);N.rohr('chrom',[[c,m,hb-.02],[xs,m+.012,hb-.02]],.01);N.rohr('chrom',[[xs,m+.01,hb-.03],[xs,m+.045,hb+.08],[xs,m+.09,hb+.14]],[.01,.013],10);N.rohr('chrom',[[xs,m+.085,hb+.155],[xs,m+.105,hb+.135]],.052,20);
    N.rohr('chrom',[[c,m,z-.02],[c,m,z-.2],...kurve([c,m,z-.22],[c,m,z-.42],[c+.21,m+.02,z-.42],[c+.21,m+.02,z-.24]),...kurve([c+.21,m+.02,z-.24],[c+.2,m,z+.12],[xs,m+.005,z+.3],[xs,m+.01,hb-.03]).slice(1)],.007,6)}}}
 const pr=(e,k)=>{const S=C.sanitas,R={arm:/^(showerpipe|armatur)$/,spiegel:/^spiegel$/,unter:/^moebel$/}[k];if(!S||!R)return null;for(const i of e.app||[]){const P=S.prod(i);if(P&&P.cad&&R.test(P.typ))return P}return null};
-function dusche(N,w,d){const rl=mx(.2,w-.16),x=(w-rl)/2;N.quader('keramik',0,0,0,w,d,.018);N.quader('chrom',x,.03,.018,x+rl,.085,.023);N.quader('fuge',x+.02,.055,.023,x+rl-.02,.06,.0245);N.quader('glas',w-.01,0,.018,w,d,2)}
+// Rinne: Lage aus C.ausst.rinne (mod/nassaus.js): {v,x0,x1,y0,y1}, null = Duschtasse ohne Rinne
+const rinne=(e,w,d)=>C.ausst.rinne?C.ausst.rinne(e,w,d):{v:'wand',x0:.08,x1:mx(.28,w-.08),y0:.03,y1:.085};
+function dusche(N,w,d,e){const R=rinne(e,w,d);N.quader('keramik',0,0,0,w,d,.018);N.quader('glas',w-.01,0,.018,w,d,2);if(!R)return;const {x0,x1,y0,y1}=R,q=x1-x0<y1-y0,m=(x0+x1)/2,n=(y0+y1)/2;N.quader('chrom',x0,y0,.018,x1,y1,.023);
+ if(R.v==='punkt')N.kissen('fuge',x0+.012,y0+.012,.02,x1-.012,y1-.012,.0245,.001);else if(q)N.quader('fuge',m-.0025,y0+.02,.023,m+.0025,y1-.02,.0245);else N.quader('fuge',x0+.02,n-.0025,.023,x1-.02,n+.0025,.0245)}
 function wanne(N,w,d){const h=.58,A=i=>rechteck(i,i,w-i,d-i,.02),r=.008,m=mn(.05,d*.07),hh=d-2*m,ra=mn(.07,hh*.25),rb=mn(hh*.45,.3);
  const U=(q,l)=>{const o=[],x0=m+q,x1=w-m-q-l,y0=m+q,y1=d-m-q,a=mx(.03,ra-q*.4),b=mx(.05,mn(rb,(y1-y0)*.45));for(const [cx,cy,R,g] of [[x1-b,y0+b,b,-90],[x1-b,y1-b,b,0],[x0+a,y1-a,a,90],[x0+a,y0+a,a,180]])for(let i=0;i<=7;i++){const t=(g+90*i/7)*PI/180;o.push([cx+R*Math.cos(t),cy+R*Math.sin(t)])}return o};
  N.stapel('keramik',[[A(0),0],[A(0),h-r],[A(r*.3),h-r*.3],[A(r),h]],{oben:0});N.flaeche('keramik',A(r),h,1,[U(0,0)]);
@@ -147,7 +151,7 @@ const hat=e=>!!(e&&(FORM[e.s]||bad(e)));
 /* ================= 3D ================= */
 const LAGER=new Map();
 function form(e){const F=FORM[e.s],[w,d]=Z.symSize(e),b=F?null:bad(e);let k=[e.s,w,d].join('|');if(F&&F.h)k+='|'+hv(e);
- if(b){const W=C.ausst.wand(e);k+='|'+JSON.stringify([C.ausst.mass(e),W&&W.y,!!C.vorwandstd.vorwandVon(e),e.ausst&&C.ausst.teile(e),e.app])}
+ if(b){const W=C.ausst.wand(e);k+='|'+JSON.stringify([C.ausst.mass(e),W&&W.y,C.ausst.art(e)==='du'&&rinne(e,w,d),!!C.vorwandstd.vorwandVon(e),e.ausst&&C.ausst.teile(e),e.app])}
  let q=LAGER.get(k);if(!q){const N=netz();if(F)F.f(N,w,d,e);else{b(N,w,d,e);ausstattung(N,w,d,e)}q=N.by;if(LAGER.size>300)LAGER.clear();LAGER.set(k,q)}return q}
 const farbe=(e,s)=>{const F=FORM[e.s],v=F&&F.v&&F.v[s],g=e.mfa&&e.mfa[s];return g&&(s==='P'?PLATTE:BEZUG)[g]?g:v};
 H.build3.push((model3,{li,pick})=>{const M=C.M,by=new Map(),L=new Map(M.levels.map((l,i)=>[l.id,i]));

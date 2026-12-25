@@ -22,8 +22,14 @@ await ev(()=>{CAD.select(null)});await p.waitForTimeout(300);
 console.log('2. Fadenkreuz');
 await p.mouse.move(...at(.41,.37));
 const k=await ev(([x,y])=>{const c=getComputedStyle(CAD.svg).cursor,R=s=>document.querySelector('#bdxh>.'+s).getBoundingClientRect(),h=R('h'),v=R('v');return{c:c.slice(-24),url:c.startsWith('url('),dx:Math.abs(v.left+.5-x),dy:Math.abs(h.top+.5-y)}},at(.41,.37));
-ok(k.url&&/12 12, crosshair$/.test(k.c),'Zeiger zeichnet der Computer selbst, nicht ausgeblendet ('+k.c+')');
+ok(k.url&&/5 5, crosshair$/.test(k.c),'Zeiger zeichnet der Computer selbst, nicht ausgeblendet ('+k.c+')');
 ok(k.dx<=1&&k.dy<=1,'lange Linien ohne Warten am Zeiger ('+k.dx.toFixed(1)+'/'+k.dy.toFixed(1)+' px)');
+
+{const st=()=>ev(()=>{const b=document.querySelector('#bdxh>.b');return[getComputedStyle(CAD.svg).cursor.startsWith('url('),getComputedStyle(b).display!=='none',b.className]});
+ const a=await st();ok(a[0]&&!a[1],'nur ein Quadrat: das des Zeigers ('+a+')');
+ const w=await ev(()=>{const C=CAD,w=C.M.walls.find(w=>w.lv===C.M.cur),q=C.W2S(w.a),r=C.svg.getBoundingClientRect();C.setTool('wall');return[r.left+q[0]+5,r.top+q[1]+4]});
+ await p.mouse.move(w[0]+30,w[1]+30);await p.mouse.move(...w);await p.waitForTimeout(150);const b=await st();ok(!b[0]&&b[1]&&/ f/.test(b[2]),'am Fangpunkt: oranges Quadrat, kein zweiter Zeiger ('+b+')');
+ await ev(()=>CAD.setTool('sel'));await p.mouse.move(...at(.41,.37));await p.waitForFunction(()=>!document.body.classList.contains('bdxf'));const c=await st();ok(c[0]&&!c[1],'danach wieder der Zeiger ('+c+')')}
 
 console.log('3. Verschieben und Zoomen');
 for(const art of ['Grundriss','Schnitt']){if(art==='Schnitt'){await p.click('#pbtree [data-pb^="s:"]');await p.waitForTimeout(1500)}
@@ -37,6 +43,13 @@ for(const art of ['Grundriss','Schnitt']){if(art==='Schnitt'){await p.click('#pb
  await p.mouse.wheel(0,-150);const z=await orte();await p.waitForFunction(()=>!CAD.svg.hasAttribute('viewBox'));const z2=await orte();
  if(art==='Grundriss')ok(gleich(z,z2,1.5)&&z[0][3]>f[0][3],'während und nach dem Zoomen am selben Ort')}
 
+console.log('3b. Anwählen');
+await ev(()=>{__cad.setView('plan');CAD.setLevel('OG');CAD.setTool('sel');__cad.fitPlan();CAD.renderPlan()});await p.waitForTimeout(1200);
+{const klick=async q=>{await p.mouse.move(...q);await p.waitForTimeout(150);await ev(()=>{window.Z0=CAD.tempo.ruh.n});await p.mouse.down();await p.mouse.up();return ev(()=>[CAD.sel,CAD.tempo.ruh.n-Z0])};
+ const w=await wand(3,.5);await klick(w);await p.waitForTimeout(800);const a=await klick(await wand(5,.5));ok(/^W/.test(a[0])&&a[1]<=1,'Klick auf eine Wand: gewählt, ein ganzes Bild statt zwei ('+a+')');
+ await p.waitForTimeout(700);const g=await ev(()=>{const x=[...CAD.svg.querySelectorAll('[data-ed="wl"]')].length,h0=CAD.svg.innerHTML.replace(/<text\b[^>]*data-mz="[^>]*>/g,'');CAD.renderPlan();return[x,h0===CAD.svg.innerHTML.replace(/<text\b[^>]*data-mz="[^>]*>/g,'')]});ok(g[0]>0&&g[1],'Masse der gewählten Wand stehen da, Bild gleich wie ganz neu gezeichnet ('+g+')');
+ const id=await ev(()=>CAD.sel),q0=await wand(5,.5),L=()=>ev(i=>{const w=CAD.M.walls.find(w=>w.id===i);return[...w.a,...w.b]},id),l0=await L();await p.mouse.move(...q0);await p.mouse.down();await p.mouse.move(q0[0]+12,q0[1]+14);await p.mouse.move(q0[0]+25,q0[1]+28);await p.mouse.up();await p.waitForTimeout(300);
+ ok(JSON.stringify(await L())!==JSON.stringify(l0),'Ziehen verschiebt die Wand weiterhin');await p.keyboard.press('Control+z');await p.waitForTimeout(500);ok(JSON.stringify(await L())===JSON.stringify(l0),'Ctrl+Z holt zurück')}
 console.log('4. Zeichnen: nur die Vorschau');
 await ev(()=>{__cad.setView('plan');CAD.setLevel('OG');__cad.fitPlan();CAD.renderPlan()});await p.waitForTimeout(800);
 const bild=()=>ev(()=>CAD.svg.innerHTML);

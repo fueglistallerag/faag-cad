@@ -61,7 +61,7 @@ await p.evaluate(()=>{CAD.pv.cx=8;CAD.pv.cy=1.5;CAD.pv.s=150;CAD.renderPlan()});
 await befehl('fassade süd');await W(400);
 const fa=await p.evaluate(()=>({k:[...document.querySelectorAll('#svg [data-d50="fkote"]')].map(g=>g.textContent),n:[...document.querySelectorAll('#svg [data-d50="fnr"]')].map(t=>t.getAttribute('fill'))}));
 ok(fa.k.length>=4&&fa.k.some(x=>/UK\.F\.ST \+2\.22/.test(x)&&/OK\.R\.BR \+0\.90/.test(x)),'Fassade: Sturz fertig und Brüstung je Fenster ('+fa.k.length+')');
-ok(fa.n.length>=4&&fa.n.every(f=>f==='#9a5b13'),'Fassade: Fensternummern braun');
+ok(fa.n.length>=4&&fa.n.every(f=>f==='#111'),'Fassade: Fensternummern schwarz (Christian 25.12.2026)');
 await p.screenshot({path:'/tmp/cadtest-d50-fassade.png'});
 // 10 Kein Schalter mehr in der Statusleiste: Werkplan gilt bei 1:50 immer (Christian 18.12.2026)
 ok(await p.evaluate(()=>!document.querySelector('#stbar [data-st="wp"]')),'Statusleiste ohne Werkplan-Schalter');

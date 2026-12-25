@@ -9,7 +9,7 @@
 const C=window.CAD,H=C.HOOKS,VX=C.VX;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
 const f1=v=>(+v).toFixed(1),esc=s=>C.esc(String(s??'')),T=mm=>C.T(mm),lw=w=>C.lw(w),mm=v=>v*C.scale/1000;
-const BRAUN='#9a5b13',HINTEN='#b8651b',ROT='#d00000';
+const BRAUN='#9a5b13',HINTEN='#8a8a8a',ROT='#d00000';// HINTEN grau (Christian 25.12.2026), vorher braun wie im Muster 617 WG3-026
 const an=()=>C.scale<=50&&!(C.M.d50&&C.M.d50.aus===true),ansicht=()=>C.viewMode==='ansicht',schnitt=()=>C.viewMode==='schnitt';
 const wand=id=>C.M.walls.find(w=>w.id===id),inf=w=>C.infC.get(w.id)||C.info(w);
 C.HATCH.erd={g:'#f1e6d6',m:'linie',a:2.6,w:45,s:'#8a6237',st:.13};if(C.MATNAME)C.MATNAME.erd='Erdreich';
@@ -93,15 +93,19 @@ function schnittTeil(D){const E=D.E,M=C.M;let o='';const W=D.cuts.filter(c=>wm(c
    const uk=(()=>{const S=D.cuts.filter(c=>!c.thin&&c.u0<=um&&c.u1>=um&&(c.mat==='beton'||c.poly)).map(c=>[zAn(c),c]).filter(([z])=>z!=null&&z>lv.z+1.2&&z<lv.z+lv.h+3).sort((a,b)=>a[0]-b[0]);return S[0]})();
    const name=(C.roomNr?C.roomNr(q.r)+'  ':'')+q.r.name,p=C.W2S([um,lv.z+1.5]);
    if(br/mm(1)>name.length*1.35)o+=txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5));
-   const boden=D.cuts.some(c=>!c.thin&&c.mat==='beton'&&c.u0<=um&&c.u1>=um&&(c.poly?true:Math.abs(c.z1-(lv.z-FA))<.02));
+   const boden=D.cuts.some(c=>!c.thin&&c.mat==='beton'&&c.u0<=um&&c.u1>=um&&(c.poly?true:Math.abs(c.z1-(lv.z-(C.faOf?C.faOf(lv):FA)))<.02));
    if(uk&&br>.9){const Z=[lv.z,uk[0]];if(boden)Z.unshift(lv.z-FA);if(!uk[1].poly&&uk[1].z1-uk[1].z0<.8)Z.push(uk[1].z1);o+=kette(Z,q.a+Math.min(br*.16,mm(8)),true,'data-w50hoehe')}}}
  // Fensterkoten: aussen neben der Wand
  for(const x of M.open){if(x.kind!=='fenster'||x.art||x.ea||x.ab)continue;const w=wand(x.wall),lv=w&&C.lvOf(w.lv);if(!lv||w.ab)continue;const I=inf(w),n=I.ly.length,q=(t,d)=>C.pt(I,t,d),P=[q(x.t-x.w/2,I.d[0]),q(x.t+x.w/2,I.d[0]),q(x.t+x.w/2,I.d[n]),q(x.t-x.w/2,I.d[n])],s=spur(P,E)[0];if(!s||s[1]-s[0]>1.5)continue;
   const e=teile(E).find(e=>s[0]>=(e.u0??-1e9)-.01&&s[1]<=(e.u1??1e9)+.01)||E,k=Math.sign(dot(I.n,e.u))*(Math.sign(I.d[n]-I.d[0])||1)||1,u=(k>0?s[1]:s[0])+k*mm(4);
   for(const t of C.d50.fkoten(x,lv.z)){const z=t.startsWith('UK.R')?lv.z+(x.sill||0)+x.h:t.startsWith('UK.F')?lv.z+(x.sill||0)+x.h-C.d50.lapOf(x):lv.z+(x.sill||0);o+=kote(u,z,t,/\.R\./.test(t),t.startsWith('UK'),k,'data-w50fk')}}
  // Fundation
- const l0=M.levels[0],zp=l0.z-C.FA,bp=D.cuts.filter(c=>c.mat==='beton'&&Math.abs(c.z1-zp)<.02);if(bp.length){const d=(M.bp&&+M.bp.d)||.25,zU=Math.min(...bp.map(c=>c.z0)),ref=M.gel&&isFinite(+M.gel.ref)?+M.gel.ref:null,m=z=>ref!=null?' = '+(z+ref).toFixed(2)+(M.gel.refProv?' prov.':''):'';
-  const u=uMin+(uMax-uMin)*.62;o+=kote(u,zp-d,'UK Bodenplatte '+C.kote(zp-d)+m(zp-d),true,true,1,'data-w50fund');if(zU<zp-d-.05)o+=kote(uMin+mm(7),zU,'UK Frostriegel '+C.kote(zU)+m(zU),true,true,1,'data-w50fund')}
+ const l0=M.levels[0],zp=l0.z-(C.faOf?C.faOf(l0):C.FA),bp=D.cuts.filter(c=>c.mat==='beton'&&Math.abs(c.z1-zp)<.02);if(bp.length){const d=(M.bp&&+M.bp.d)||.25,zU=Math.min(...bp.map(c=>c.z0)),ref=M.gel&&isFinite(+M.gel.ref)?+M.gel.ref:null,m=z=>ref!=null?' = '+(z+ref).toFixed(2)+(M.gel.refProv?' prov.':''):'';
+  const s0=D.unterbau&&(D.unterbau.zSohle||[]).find(s=>!s.li),u=s0?s0.u0+(s0.u1-s0.u0)*.62:uMin+(uMax-uMin)*.62;/* mod:unterbau unter der Platte, nicht daneben */o+=kote(u,zp-d,'UK Bodenplatte '+C.kote(zp-d)+m(zp-d),true,true,1,'data-w50fund');if(zU<zp-d-.05)o+=kote(uMin+mm(7),zU,'UK Frostriegel '+C.kote(zU)+m(zU),true,true,1,'data-w50fund')}
+ // mod:unterbau Aushubsohle (UK Magerbeton) und Bodenplatte im Teil ohne Keller
+ {const ref=M.gel&&isFinite(+M.gel.ref)?+M.gel.ref:null,m=z=>ref!=null?' = '+(z+ref).toFixed(2)+(M.gel.refProv?' prov.':''):'';
+  for(const s of (D.unterbau&&D.unterbau.zSohle)||[]){const u=s.u0+(s.u1-s.u0)*(s.li?.5:.3);o+=kote(u,s.z,'Aushubsohle '+C.kote(s.z)+m(s.z),true,true,1,'data-w50fund');
+   if(s.li){const lv=M.levels[s.li],zb=lv.z-(C.faOf?C.faOf(lv):C.FA)-((M.bp&&+M.bp.d)||.25);o+=kote(s.u0+(s.u1-s.u0)*.7,zb,'UK Bodenplatte '+C.kote(zb)+m(zb),true,true,1,'data-w50fund')}}}
  return o}
 
 /* ================= Fassade ================= */
@@ -114,7 +118,7 @@ C.werk50FassZeilen=D=>an()&&ansicht()&&D&&D.E&&!D.E.cut?reihen(D):[];// mod:fass
 function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
  // Decken, Innenwände, Fundation dahinter: wie im Muster (617 WG3-026, 597 21Z/24Z) nur kurz angedeutet, an der Hausecke und wo eine Wand auf die Decke trifft
  const ECK=.8,KURZ=.4,DECK=[],WAND=[];
- const da=` stroke="${HINTEN}" stroke-width="${lw(.18)}" stroke-dasharray="${f1(T(2))} ${f1(T(1))}" fill="none"`,strich=(a,b)=>{const p=C.W2S(a),q=C.W2S(b);return`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}"${da}/>`},
+ const da=` stroke="${HINTEN}" stroke-width="${lw(.13)}" stroke-dasharray="${f1(T(2))} ${f1(T(1))}" fill="none"`,strich=(a,b)=>{const p=C.W2S(a),q=C.W2S(b);return`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}"${da}/>`},
   // nie über eine Öffnung: waagrechte und senkrechte Striche dort unterbrechen
   LOCH=D.items.filter(i=>i.t==='w'&&i.o&&i.u1>i.u0&&i.z1>i.z0),ln=(a,b)=>{const k=Math.abs(a[0]-b[0])<1e-6?1:0,q=a[1-k];let S=[[Math.min(a[k],b[k]),Math.max(a[k],b[k])]];for(const i of LOCH){const [x0,x1,y0,y1]=k?[i.z0,i.z1,i.u0,i.u1]:[i.u0,i.u1,i.z0,i.z1];if(q>y0&&q<y1)S=S.flatMap(([c,d])=>[[c,Math.min(d,x0)],[Math.max(c,x1),d]].filter(v=>v[1]-v[0]>.02))}return S.map(([c,d])=>k?strich([q,c],[q,d]):strich([c,q],[d,q])).join('')};
  M.levels.forEach((l,i)=>{const e=M.walls.filter(w=>w.lv===l.id&&!w.ab&&C.WT[w.type]&&C.WT[w.type].layers.some(q=>q[0]==='daemm'));if(!e.length)return;const us=e.flatMap(w=>{const I=inf(w),k=I.d[I.core+1];return[U(C.pt(I,0,k)),U(C.pt(I,I.L,k))]}),a=Math.min(...us),b=Math.max(...us),zo=l.z-C.FA,d=i?(+M.levels[i-1].db||.28):(M.bp&&+M.bp.d)||.25;
@@ -132,7 +136,7 @@ function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(s
  for(const g of A){const l=C.lvOf(lvF(g.L.slice().sort((a,b)=>a.z0-b.z0)[0])),Z=g.L.flatMap(i=>[i.z0,i.z1]);if(l)Z.push(l.z);const u=g.u0-mm(4);o+=kette(Z,u,true,'data-w50fh')}
  // Fenstertext: Rohmass und Öffnungsart unter der Nummer
  const OA={fest:'fest',k:'Kipp',s:'Schiebe',d:'Dreh',dk:'Dreh-Kipp'};for(const i of F){const x=i.o,t=(+x.w).toFixed(2)+' / '+(+x.h).toFixed(2),b=(i.u1-i.u0)/mm(1);if(b<15)continue;const T0=x.ft&&C.ftypen?C.ftypen.typ(x.ft):null,oa=x.oa||(T0&&T0.oa)||'dk',c=C.W2S([(i.u0+i.u1)/2,sicht(D,i)]);
-  o+=`<g data-w50="ftext" pointer-events="none">`+txt(c,'roh '+t,` text-anchor="middle" fill="${ROT}"${HOF()}`,0,T(3.6),T(1.8))+txt(c,OA[oa]||'',` text-anchor="middle" fill="${ROT}"${HOF()}`,0,T(6),T(1.8))+'</g>'}
+  o+=`<g data-w50="ftext" pointer-events="none">`+txt(c,'roh '+t,` text-anchor="middle" fill="#111"${HOF()}`,0,T(3.6),T(1.8))+txt(c,OA[oa]||'',` text-anchor="middle" fill="#111"${HOF()}`,0,T(6),T(1.8))+'</g>'}
  // Fensterbreiten je Geschoss unter den Gesamtketten
  reihen(D).forEach((r,i)=>{const z=z0-i*mm(7);o+=kette(r.P,z,false,'data-w50fb');const p=C.W2S([r.P[0],z]);o+=txt(p,esc(r.n.join(', ')),` text-anchor="end" fill="${C.massF()}"`,-T(3),T(.7),T(1.8))});
  return o}
