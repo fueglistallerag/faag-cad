@@ -1541,7 +1541,7 @@ function fitPlan(){const e=extents(M.cur)||[0,0,10,8];for(const x of M.axes||[])
 
 /* ---------- 3D ---------- */
 const host=$('#three');
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.debug.checkShaderErrors=false;/* mod:tempo die Fehlerabfrage je Material hält beim ersten Öffnen das Bild an */
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 // Tablet/Handy (Christian 19.12.2026: «brutal langsam … muss 1000-mal schneller sein»): weniger Bildpunkte, einfachere Schatten
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
 renderer.setPixelRatio(Math.min(TOUCH?1.25:1.5,devicePixelRatio));/* Bildschirm: höchstens 1.5-fach, Bildexport rechnet eigene Grösse */renderer.shadowMap.enabled=true;renderer.shadowMap.type=TOUCH?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
