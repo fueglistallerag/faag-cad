@@ -33,11 +33,13 @@ function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.
 function parzA(){const b=parzA0(),z=zukA();if(!b)return z?{A:z,base:0,z,q:'Zukauf'}:null;return{...b,A:b.A+z,base:b.A,z}}
 // Zonen in der Parzelle (Nutzungsplanung geodienste.ch, mod/bauzone): angerechnet wird nur der Teil in der Bauzone (BauV § 32 Abs. 1,
 // IVHB 8.1). Vorbild 496: Parzelle in Kernzone und Landwirtschaftszone, Anteile im AZ-Plan.
+// Bauzone nach Hauptnutzung (Datenmodell Nutzungsplanung Bund: 11–19 Bauzonen, z. B. 16 eingeschränkte Bauzone wie «Uferschutzzone» oder «Gewässer innerhalb Bauzone»: zählt zur Grundstücksfläche,
+// 911 Villmergen 25.12.2026); nur ohne Code nach dem Namen
 const NBZ=/landwirtschaft|wald|gewässer|nichtbau|freihalte|reserve|schutzzone|naturschutz|abbau|deponie/i;let ZC={k:'',v:null};
 function zonen(){const g=gel(),N=g.npl;if(!PCL||!N||!(N.gn||[]).length||!(g.parz&&g.parz.length>2)||!g.o)return null;const k=(N.key||'')+'|'+JSON.stringify(g.parz)+'|'+g.o+'|'+(g.rot||0);if(ZC.k===k)return ZC.v;
  const a=-(g.rot||0)*Math.PI/180,loc=E=>{const x=E[0]-g.o[0],y=E[1]-g.o[1];return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]};let v=null;
  try{v=robust(()=>{const by=new Map();for(const z of N.gn){if(!z.R||z.R.length<3)continue;const X=PCL.intersection([ringPC(g.parz)],[ringPC(z.R.map(loc))]);if(!X.length)continue;const A=X.reduce((s,pg)=>s+Math.abs(area(pg[0].slice(0,-1)))-pg.slice(1).reduce((t,R)=>t+Math.abs(area(R.slice(0,-1))),0),0);if(A<.5)continue;
-  const key=z.n||z.kt||'Zone';const o=by.get(key)||{n:key,kt:z.kt||'',A:0,P:[],bau:!NBZ.test((z.n||'')+' '+(z.kt||''))};o.A+=A;o.P.push(...X.map(pg=>pg[0].slice(0,-1)));by.set(key,o)}
+  const key=z.n||z.kt||'Zone';const o=by.get(key)||{n:key,kt:z.kt||'',A:0,P:[],bau:z.hn>0?z.hn>=11&&z.hn<=19:!NBZ.test((z.n||'')+' '+(z.kt||''))};o.A+=A;o.P.push(...X.map(pg=>pg[0].slice(0,-1)));by.set(key,o)}
   const L=[...by.values()].sort((x,y)=>y.A-x.A),T=L.reduce((s,o)=>s+o.A,0);L.forEach(o=>o.pct=T?o.A/T*100:0);return L})}catch(e){v=null}
  ZC={k,v};return v}
 function parzA0(){const s=S(),v=parseFloat(String(s.parz).replace(/'/g,''));if(v>0)return{A:v,q:'von Hand'};const pp=parseFloat(String((C.M.pruef||{}).parz||'').replace(/'/g,''));if(pp>0)return{A:pp,q:'Prüfung'};
