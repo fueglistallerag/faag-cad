@@ -55,11 +55,14 @@ function vorFenster(lv){if(C.scale>50||!C.chains)return[];return C.M.open.filter
  const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,h=Math.max(x.w/2,mm(12)),P=[[x.t-h,dn],[x.t+h,dn],[x.t-h,dn+s*mm(15)],[x.t+h,dn+s*mm(15)]].map(([t,d])=>C.W2S(C.pt(I,t,d))),X=P.map(q=>q[0]),Y=P.map(q=>q[1]);
  return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}).filter(Boolean)}
 const NAME={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
+// Feld schmaler als die Ziffer (Leibung 4 cm im 1:50): Zahl aussen neben das Feld, sonst laufen die Hilfslinien durch sie
+function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1];if(!(f>0)||!(l>0)||l>=f*.42)return z;
+ const v=l/2+f*.6;return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
 function planTeil(lv){let o='';const mass=!C.beschriftung||C.beschriftung.isOn('mass');// Häkchen «Massketten» unter Beschriftung
  if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
   const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+l,x.t+x.w/2-l,x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
   if(C.M.walls.some(v=>v!==w&&v.lv===lv&&!v.ab&&(()=>{const J=inf(v),q=sub(C.pt(I,x.t,dn+s*mm(6)),J.a),a=dot(q,J.u),b=dot(q,J.n);return a>0&&a<J.L&&b>Math.min(...J.d)&&b<Math.max(...J.d)})()))continue;// Wand davor
-  o+='<g data-w50="licht" pointer-events="none">';for(let i=0;i<3;i++)o+=C.dimSeg(C.pt(I,t[i],d),C.pt(I,t[i+1],d),i===1?C.pt(I,t[1],dn):null,i===1?C.pt(I,t[2],dn):null,'#111',C.fmD(t[i+1]-t[i]));o+='</g>'}
+  o+='<g data-w50="licht" pointer-events="none">';for(let i=0;i<3;i++){const A=C.pt(I,t[i],d),B=C.pt(I,t[i+1],d),z=C.dimSeg(A,B,i===1?C.pt(I,t[1],dn):null,i===1?C.pt(I,t[2],dn):null,'#111',C.fmD(t[i+1]-t[i]));o+=i===1?z:schmal(z,i?A:B,i?B:A)}o+='</g>'}
  // Fassadenpfeile ausserhalb der äussersten Kette
  const e=C.M.levels.slice(0,C.M.levels.findIndex(l=>l.id===lv)+1).map(l=>C.extents(l.id)).filter(Boolean).reduce((a,b)=>a?[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]:b,null);if(e){const off=C.kettenLage(lv,'pfeil',3)+mm(4),cx=(e[0]+e[2])/2,cy=(e[1]+e[3])/2;
   for(const [k,n,p] of [['sued',[0,1],[cx+(e[2]-e[0])*.22,e[1]-off]],['nord',[0,-1],[cx+(e[2]-e[0])*.22,e[3]+off]],['west',[1,0],[e[0]-off,cy+(e[3]-e[1])*.22]],['ost',[-1,0],[e[2]+off,cy+(e[3]-e[1])*.22]]]){
