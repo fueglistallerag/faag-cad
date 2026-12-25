@@ -145,14 +145,17 @@ const PLS=new Map();let PLV=-1,PLM=null;
 function plStart(r,q,f){if(PLV!==C.VER||PLM!==C.M){PLS.clear();PLV=C.VER;PLM=C.M}const key=JSON.stringify([r.poly,(r.pl||[]).map(p=>[p.w,p.x0,p.x1,p.f?1:0]),f.fb,f.fu,f.vb]);let T=PLS.get(key);if(!T){T=plRaster(r,f);PLS.set(key,T)}const k=(r.pl||[]).indexOf(q);return k>=0&&T[k]!==undefined?T[k]:q.x0}
 function plRaster(r,f){let P=r.poly.slice();if(C.polyArea(P)<0)P.reverse();const n=P.length,B=f.fb+(f.fu||0),out=[],K=P.map((a,i)=>{const b=P[(i+1)%n],d=[a[0]-b[0],a[1]-b[1]],L=Math.hypot(...d)||1e-9;return{b,L,u:[d[0]/L,d[1]/L]}}),gr=new Array(n).fill(-1);if(!(B>.005))return out;
  const dt=(p,q)=>p[0]*q[0]+p[1]*q[1];
- for(let i=0;i<n;i++)if(gr[i]<0){gr[i]=i;for(let j=i;;){const s=(j+1)%n,t=(j+2)%n;if(K[s].L>.6||gr[t]>=0||dt(K[j].u,K[t].u)<.99)break;gr[t]=i;j=t}}
+ for(let i=0;i<n;i++)if(gr[i]<0){gr[i]=i;for(let j=i;;){const s=(j+1)%n,t=(j+2)%n;if(gr[s]<0&&dt(K[j].u,K[s].u)>.99){gr[s]=i;j=s;continue}if(K[s].L>.6||gr[t]>=0||dt(K[j].u,K[t].u)<.99)break;gr[t]=i;j=t}}
  {let j=0;for(const s=n-1,v=n-2;n>3&&j<1;j++)if(K[s].L<=.6&&dt(K[v].u,K[0].u)>.99&&gr[v]!==gr[0]){const g=gr[v];for(let i=0;i<n;i++)if(gr[i]===gr[0]&&i!==v)gr[i]=g}}
- const G=new Map();(r.pl||[]).forEach((q,k)=>{if(q.f)return;const i=q.w?n-q.w:0,e=K[i];if(!e)return;const x0=Math.max(0,q.x0),x1=Math.min(e.L,q.x1);if(x1-x0<.02)return;const g=G.get(gr[i])||{u:e.u,F:[]};const o=dt(e.b,g.u);g.F.push({k,o,a:o+x0,b:o+x1});G.set(gr[i],g)});
+ if(gr[n-1]!==gr[0]&&dt(K[n-1].u,K[0].u)>.99){const g=gr[n-1];for(let i=0;i<n;i++)if(gr[i]===gr[0])gr[i]=g}
+ const G=new Map();(r.pl||[]).forEach((q,k)=>{if(q.f)return;const i=q.w?n-q.w:0,e=K[i];if(!e)return;const x0=Math.max(0,q.x0),x1=Math.min(e.L,q.x1);if(x1-x0<.02)return;const g=G.get(gr[i])||{u:e.u,F:[]};const o=dt(e.b,g.u);g.F.push({k,o,a:o+x0,b:o+x1,t:dt(e.b,[-g.u[1],g.u[0]])});G.set(gr[i],g)});
  const ver=f.vb==='halb'?[0,B/2]:f.vb==='drittel'?[0,B/3,2*B/3]:[0],mo=(v,p)=>((v%p)+p)%p;
  // kleinstes Randstück der Fläche im Verhältnis zur Platte, ab halber Platte ist alles gleich gut
  const rand=(F,s)=>{let m=.5;for(const v of ver){const W=F.b-F.a,l=mo(s+v-F.a,B),e=mo(F.b-s-v,B),L=l<.0015||B-l<.0015?B:l,E=e<.0015||B-e<.0015?B:e;if(L<W-.0015)m=Math.min(m,Math.min(L,E)/Math.min(B,W))}return m};
  const beste=L=>{const a=Math.min(...L.map(F=>F.a)),b=Math.max(...L.map(F=>F.b)),X=[(a+b)/2,(a+b)/2+B/2];for(const F of L.slice().sort((p,q)=>q.b-q.a-p.b+p.a))X.push((F.a+F.b)/2,(F.a+F.b)/2+B/2,F.a,F.b);for(let x=.01;x<B;x+=.01)X.push(a+x);let w=null;for(const s of X){const m=Math.min(...L.map(F=>rand(F,s)));if(!w||m>w.m+1e-6)w={m,s}}return w};
- for(const g of G.values()){const w=beste(g.F),allein=g.F.map(F=>beste([F])),s=w.m>=1/3-1e-6||g.F.length<2;g.F.forEach((F,i)=>{out[F.k]=(s?w.s:allein[i].m>w.m+.02?allein[i].s:w.s)-F.o})}return out}
+ for(const g of G.values()){// Teilstücke in einer Flucht (Vorwand hinter mehreren Apparaten) sind eine Fläche
+  const M=[];for(const F of g.F.sort((p,q)=>p.a-q.a)){const v=M.find(v=>Math.abs(v.b-F.a)<.004&&Math.abs(v.t-F.t)<.004);if(v){v.b=F.b;v.T.push(F)}else M.push({a:F.a,b:F.b,t:F.t,T:[F]})}
+  const w=beste(M),s=w.m>=1/3-1e-6||M.length<2;for(const v of M){const e=s?w:beste([v]),x=e.m>w.m+.02?e.s:w.s;for(const F of v.T)out[F.k]=x-F.o}}return out}
 function joints(c,f,q={}){const P=f.fb+(f.fu||0),Q=f.fh+(f.fu||0),Z=[],V=[],cx=(c.x0+c.x1)/2;if(!(P>.005&&Q>.005))return{Z,V};
  const xs=(f.sx==='a'&&f.xa!==undefined?f.xa:f.sx==='m'?cx:f.sx==='p'?cx-P/2:c.x0)+(q.ox||0),zs=(f.sz==='o'?c.z1:c.z0)+(q.oz||0),i0=Math.floor((c.z0-zs)/Q+1e-6),reihe=(o,a,b)=>{const s=xs+o;for(let x=s+Math.ceil((c.x0-s)/P)*P;x<c.x1-1e-3;x+=P)if(x>c.x0+1e-3)V.push([x,a,b])};
  for(let z=zs+i0*Q;z<c.z1-1e-3;z+=Q)if(z>c.z0+1e-3)Z.push(z);

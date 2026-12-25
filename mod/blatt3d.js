@@ -123,4 +123,4 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dat
 $('#props').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.b3zur&&gew();if(!v)return;delete v.b3.az;delete v.b3.el;C.commit();C.renderProps()});
 
 // neu(art,id): Ansicht für ein Blatt; mass: Platzbedarf in mm
-C.blatt3d={an(k,a){ART[k]=a},neu:(k,id)=>'b3:'+k+'.'+id,mass:vp=>{const q=st(vp);return[q.w,q.h]},bauen,machen,istB3,foto:id=>FOTO.get(id)};
+C.blatt3d={art:k=>ART[k],an(k,a){ART[k]=a},neu:(k,id)=>'b3:'+k+'.'+id,mass:vp=>{const q=st(vp);return[q.w,q.h]},bauen,machen,istB3,foto:id=>FOTO.get(id)};
