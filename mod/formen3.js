@@ -24,7 +24,7 @@ const lin=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const rechteck=(x0,y0,x1,y1,r=0,n=3)=>{r=mn(r,(x1-x0)/2,(y1-y0)/2);if(r<1e-5)return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];const o=[];for(const [cx,cy,a] of [[x1-r,y0+r,-90],[x1-r,y1-r,0],[x0+r,y1-r,90],[x0+r,y0+r,180]])for(let i=0;i<=n;i++){const t=(a+90*i/n)*PI/180;o.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return o};
 const kreis=(x,y,r,n=20,ry=r)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*PI/n),y+ry*Math.sin(i*2*PI/n)]);
 // D-Form: hinten gerade, vorne halbe Ellipse (Tiefe ry); b halbe Breite
-const dform=(cx,y0,y1,b,ry,n=16)=>{const yk=mx(y0+.001,y1-ry),o=[[cx-b,y0]];for(let i=0;i<=n;i++){const t=PI-PI*i/n;o.push([cx+b*Math.cos(t),yk+(y1-yk)*Math.sin(t)])}o.push([cx+b,y0]);return o.reverse()};
+const dform=(cx,y0,y1,b,ry,n=16)=>{const yk=mx(y0+.006,y1-ry),o=[[cx-b,y0],[cx-b,y0+.004]];for(let i=0;i<=n;i++){const t=PI-PI*i/n;o.push([cx+b*Math.cos(t),yk+(y1-yk)*Math.sin(t)])}o.push([cx+b,y0+.004],[cx+b,y0]);return o.reverse()};
 // sg = −1, solange mit() spiegelt: dann drehen die Dreiecke um, damit die Vorderseite aussen bleibt (die Umgebungsverdeckung zeichnet nur Vorderseiten)
 function netz(){const by=new Map();let T=p=>p,sg=1;const B=k=>by.get(k)||by.set(k,{p:[],n:[]}).get(k);
  const tri=(k,a,b,c,na,nb,nc)=>{const q=B(k);if(!na)na=nb=nc=ei(kz(vs(b,a),vs(c,a)));if(sg<0)[b,c,na,nb,nc]=[c,b,...[na,nc,nb].map(n=>n.map(v=>-v))];q.p.push(...a,...b,...c);q.n.push(...na,...nb,...nc)};
