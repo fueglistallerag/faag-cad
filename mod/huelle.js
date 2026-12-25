@@ -41,7 +41,7 @@ function sig(){const M=C.M;let s=M.walls.length+'|'+M.rooms.length+'|'+/* mod:te
  const hz=(x,y)=>{const u=Math.round(x*1000),v=Math.round(y*1000);h=(h*31+u*7+v*13+((u*v)%9973))%1e9};
  for(const w of M.walls){hz(w.a[0],w.a[1]);hz(w.b[0],w.b[1]);h=(h+w.type.length+w.lv.length*7+(w.ab?11:0))%1e9}for(const r of M.rooms){for(const q of r.poly)hz(q[0],q[1]);if(AUSSENR.test(r.name||''))h=(h+17)%1e9}
  for(const st of M.stairs)h+=st.a[0]+st.a[1]*2+(st.dir[0]||0)*3+(st.w||1)*5+(st.fx?JSON.stringify(st.fx).length:0)+(+st.loch||0);
- return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp]))}/* mod:zargeklick ext */
+ return s+'|'+h.toFixed(4)+'|'+JSON.stringify(M.terrasse||[]).length+JSON.stringify((M.terrasse||[]).map(t=>[t.lv,t.belag,t.rand,t.auf,t.abs,t.tief,t.ext,t.hp,t.nutz,t.holzB,t.holzF]))}/* mod:zargeklick ext */
 function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints();const M=C.M;
  const P=M.levels.map(l=>parts(l.id)),all=P.flat();if(!all.length){CACHE={sig:sg,A:null};return null}
  // Loggia/Balkon zählt nicht zum Umriss, ihre Kanten gehören aber ins Raster: sonst endet die Terrasse eines Balkons an der Fassade
@@ -137,13 +137,14 @@ function gutters(RG){if(!RG)return[];const o=[];for(const s of RG.solids||[]){if
  const [a,b]=l01>=l12?[mul(add(q[0],q[3]),.5),mul(add(q[1],q[2]),.5)]:[mul(add(q[0],q[1]),.5),mul(add(q[3],q[2]),.5)];o.push({a:[a[0],a[1]],b:[b[0],b[1]],z:q[0][2],w:Math.min(l01,l12)})}return o}
 
 /* ---------- Fallrohre: Soll-Lage aus Rinnen und Terrassen, Bauteile in C.M.fallrohr ---------- */
+const FRA=.10;/* Fallrohr Ø 10 cm, 5 cm vor der fertigen Fassade (Christian 25.12.2026, Ausdruck 1:50: «+5») */
 function facadeNear(A,p,maxD=1e9,lvIdx){let best=null,bd=maxD;A.edges.forEach((es,li)=>{if(lvIdx!=null&&li!==lvIdx)return;for(const e of es){const u=sub(e.b,e.a),L=len(u);if(L<1e-6)continue;const v=mul(u,1/L),s=Math.max(0,Math.min(L,dot(sub(p,e.a),v))),q=add(e.a,mul(v,s)),d=len(sub(p,q));if(d<bd){bd=d;best={q,n:e.n,li,d,e}}}});return best}
 function ideal(){const A=ana(),M=C.M;if(!A)return[];const RG=C.roofGeo(),out=[],top=M.levels.length-1;
  const gs=gutters(RG);
  if(RG&&gs.length){const ar=Math.abs((RG.s1-RG.s0)*(RG.ce1-RG.ce0))||50;
   gs.forEach((g,gi)=>{const u=sub(g.b,g.a),L=len(u),v=mul(u,1/L),mid=mul(add(g.a,g.b),.5);
    // Fassade unter der Rinne (oberstes Geschoss)
-   const f=facadeNear(A,mid,3,top);if(!f)return;const off=add(f.q,mul(f.n,.08)),proj=s=>add(off,mul(v,s-dot(sub(mid,g.a),v)));
+   const f=facadeNear(A,mid,3,top);if(!f)return;const off=add(f.q,mul(f.n,FRA)),proj=s=>add(off,mul(v,s-dot(sub(mid,g.a),v)));
    // Gebäudelänge entlang der Rinne
    const es=A.edges[top].filter(e=>Math.abs(dot(e.n,f.n)-1)<1e-6&&Math.abs(dot(sub(e.a,f.q),f.n))<.02);let t0=1e9,t1=-1e9;for(const e of es)for(const q of [e.a,e.b]){const t=dot(sub(q,g.a),v);t0=Math.min(t0,t);t1=Math.max(t1,t)}
    if(t0>t1){t0=0;t1=L}const n=Math.max(1,Math.ceil(ar/gs.length/80),Math.ceil((t1-t0)/15)),pos=[];
@@ -157,9 +158,14 @@ function ideal(){const A=ana(),M=C.M;if(!A)return[];const RG=C.roofGeo(),out=[],
    if(C.gef6.frArt&&C.gef6.frArt(t,f.i)==='innen')out.push({key,p:D,lv:t.lo.id,innen:1,da:D});else{const q=rwAt(t,f.D);if(q)out.push({key,p:q,lv:t.lo.id,da:D})}}}
  // doppelte (Ecken) weg
  const o2=[];for(const x of out)if(x.innen||!o2.some(y=>!y.innen&&len(sub(x.p,y.p))<.6))o2.push(x);return o2}
-// Fallrohr zum Ablauf D: nächster Aussenrand der Terrasse, 8 cm vor der Fassade
-function rwAt(t,D){let best=null,bd=1e9;for(const e of t.outer){const u=sub(e.b,e.a),L=len(u);if(L<.6)continue;/* keine kurzen Absätze im Umriss, sonst stand das Fallrohr in der Brüstung (Christian 25.12.2026) */const v=mul(u,1/L),s=Math.max(.25,Math.min(L-.25,dot(sub(D,e.a),v))),q=add(e.a,mul(v,s)),d=len(sub(q,D));if(d<bd){bd=d;best={e,q}}}
- return best?add(best.q,mul(best.e.n,.08)):null}
+// Fallrohr nie vor einem Fenster oder einer Tür (Christian 25.12.2026, Grundriss OG: «DW vor Fenster?»): Öffnungen aller Geschosse unter der Terrasse
+function vorOeff(p,zT){for(const o of C.M.open||[]){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)continue;const lv=C.lvOf(w.lv);if(!lv||lv.z>zT-.3)continue;const I=C.infC.get(w.id);if(!I)continue;
+  const r=sub(p,I.a),dn=Math.abs(dot(r,I.n)),s=dot(r,I.u),hw=(+o.w||.9)/2;if(dn<I.T/2+.35&&s>o.t-hw-.25&&s<o.t+hw+.25)return o}return null}/* 25 cm neben der Öffnung: Leibung, Fensterbank, Storenführung */
+// Fallrohr zum Ablauf D: Aussenrand der Terrasse, 5 cm vor der Fassade; nicht vor Öffnungen, lieber in der Gebäudeecke (Büroplan 597: «DW» in der Ecke)
+function rwAt(t,D){let best=null,bc=1e9,alt=null,ad=1e9;for(const e of t.outer){const u=sub(e.b,e.a),L=len(u);if(L<.6)continue;/* keine kurzen Absätze im Umriss, sonst stand das Fallrohr in der Brüstung (Christian 25.12.2026) */const v=mul(u,1/L);
+  {const s=Math.max(.25,Math.min(L-.25,dot(sub(D,e.a),v))),q=add(e.a,mul(v,s)),d=len(sub(q,D));if(d<ad){ad=d;alt=add(q,mul(e.n,FRA))}}
+  const N=Math.max(2,Math.ceil((L-.3)/.05)),S0=[Math.max(.15,Math.min(L-.15,dot(sub(D,e.a),v)))/* genau beim Ablauf */];for(let k=0;k<=N;k++)S0.push(.15+(L-.3)*k/N);for(const s of S0){const q=add(e.a,mul(v,s)),p=add(q,mul(e.n,FRA));if(vorOeff(p,t.ok))continue;const ecke=s<.31||s>L-.31,c=len(sub(q,D))+(ecke?0:1.5)/* Ecke bis 1.5 m weiter weg vorziehen (Büroplan 911: DW in der Gebäudeecke), sonst kurze Leitung */;if(c<bc){bc=c;best=p}}}
+ return best||alt}
 // unteres Ende: auf einer Terrasse oder am Boden
 function pipeEnd(A,p,zTop){for(const t of A.terr.slice().sort((a,b)=>b.ok-a.ok)){if(t.ok>=zTop-.3)continue;const k=A.at(p);if(k>=0&&t.set[k])return{z:t.ok,terr:t}/* mod:gelaender auch über dem Dachrand: Fallrohr endet auf der Terrasse */}return{z:(C.M.levels.find(l=>Math.abs(l.z)<.05)||{z:0}).z-.22,terr:null}}
 let SYNC=false;
@@ -207,7 +213,8 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
   if(!('nue0' in t))t.nue0=t.nue;t.nue=(C.zkNue&&C.zkNue(t))||t.nue0;// mod:zargeklick Notüberlauf verschoben
   const bx=t.bx,GP=C.gelP?C.gelP(t):null,DQ=GP&&GP.deck.length?GP.deck:t.deckR.map(rectPts);/* mod:gelaender genaue Ränder, schräge Kanten ohne Abtreppung */o+=`<defs><clipPath id="${cid}"><path clip-rule="evenodd" d="${DQ.map(q=>'M'+PS(q).replace(/ /g,'L')+'Z').join('')}"/></clipPath></defs>`;
   o+=`<g clip-path="url(#${cid})" pointer-events="none"><rect x="-1e5" y="-1e5" width="2e5" height="2e5" fill="${t.s.belag==='gruen'?'#eef5e6':t.s.belag==='kies'?'#f4f2ec':'#f7f7f5'}"/>`;
-  if(t.s.belag==='platten'){let d='';for(let x=Math.ceil(bx[0]/.5)*.5;x<bx[2];x+=.5){const a=W2S([x,bx[1]]),b=W2S([x,bx[3]]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}V${b[1].toFixed(1)}`}for(let y=Math.ceil(bx[1]/.5)*.5;y<bx[3];y+=.5){const a=W2S([bx[0],y]),b=W2S([bx[2],y]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}H${b[0].toFixed(1)}`}o+=`<path d="${d}" stroke="#9a9a9a" stroke-width="${C.lw(.1)}" fill="none"/>`}
+  if(t.s.belag==='platten'&&t.s.nutz==='holz'){/* mod:rinne Holzrost: Bretter (Breite + Fuge) längs der längeren Seite */const st=Math.max(.05,(+t.s.holzB||.14)+(+t.s.holzF||.008)),qx=bx[2]-bx[0]>=bx[3]-bx[1];let d='';if(qx)for(let y=Math.ceil(bx[1]/st)*st;y<bx[3];y+=st){const a=W2S([bx[0],y]),b=W2S([bx[2],y]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}H${b[0].toFixed(1)}`}else for(let x=Math.ceil(bx[0]/st)*st;x<bx[2];x+=st){const a=W2S([x,bx[1]]),b=W2S([x,bx[3]]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}V${b[1].toFixed(1)}`}o+=`<path d="${d}" stroke="#a08a6a" stroke-width="${C.lw(.1)}" fill="none"/>`}
+  else if(t.s.belag==='platten'){let d='';for(let x=Math.ceil(bx[0]/.5)*.5;x<bx[2];x+=.5){const a=W2S([x,bx[1]]),b=W2S([x,bx[3]]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}V${b[1].toFixed(1)}`}for(let y=Math.ceil(bx[1]/.5)*.5;y<bx[3];y+=.5){const a=W2S([bx[0],y]),b=W2S([bx[2],y]);d+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}H${b[0].toFixed(1)}`}o+=`<path d="${d}" stroke="#9a9a9a" stroke-width="${C.lw(.1)}" fill="none"/>`}
   else{const step=t.s.belag==='kies'?.25:.4;let d='';const r=Math.max(.6,C.T(.25));for(let x=bx[0]+step/2;x<bx[2];x+=step)for(let y=bx[1]+step/2;y<bx[3];y+=step){const q=W2S([x+((Math.round(y/step)%2)?step/2:0),y]);d+=`M${(q[0]-r).toFixed(1)} ${q[1].toFixed(1)}h${(2*r).toFixed(1)}`}o+=`<path d="${d}" stroke="${t.s.belag==='gruen'?'#5d8a3c':'#888'}" stroke-width="${(r*1.4).toFixed(1)}" stroke-linecap="round"/>`}
   o+='</g>';
   // Trefferfläche
@@ -370,7 +377,9 @@ C.huelleIn=q=>{const A=ana();if(!A)return false;const k=A.at(q);if(k<0)return fa
 const AUF={platten:[['ub',.04,'Zementplatten 40 mm'],['luft',.03,'Stelzlager / Splitt'],['andere',.01,'Abdichtung 2-lagig'],['daemm',0,'Gefällsdämmung PUR']],
  kies:[['luft',.06,'Kies 16/32'],['andere',.01,'Schutzvlies, Abdichtung'],['daemm',0,'Gefällsdämmung PUR']],
  gruen:[['ub',.08,'Substrat extensiv'],['luft',.02,'Drainageschicht'],['andere',.01,'Abdichtung wurzelfest'],['daemm',0,'Gefällsdämmung PUR']]};
-function layersOf(t){const L=AUF[t.s.belag]||AUF.platten,fix=L.reduce((s,l)=>s+l[1],0),rest=Math.max(.06,(t.ok-t.zd)-fix);let z=t.ok;return L.map(([m,d,n])=>{const th=d||rest,o={mat:m,z1:z,z0:z-th,n};z-=th;return o})}
+// mod:rinne Holzrost statt Platten (gleich hoch, Christian 25.12.2026: «bei Holzboden könnten wir die 5 % erreichen»)
+const AUF_HOLZ=[['holz',.04,'Holzrost auf Lattung 40 mm'],['luft',.03,'Stelzlager'],['andere',.01,'Abdichtung 2-lagig'],['daemm',0,'Gefällsdämmung PUR']];
+function layersOf(t){const L=t.s.belag==='platten'&&t.s.nutz==='holz'?AUF_HOLZ:AUF[t.s.belag]||AUF.platten,fix=L.reduce((s,l)=>s+l[1],0),rest=Math.max(.06,(t.ok-t.zd)-fix);let z=t.ok;return L.map(([m,d,n])=>{const th=d||rest,o={mat:m,z1:z,z0:z-th,n};z-=th;return o})}
 function bandP(pts,r){const L=[],R=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
   let nx=-dz,nz=dx,k=1;if(i>0&&i<pts.length-1){const p=pts[i-1],q=pts[i];let ex=q[0]-p[0],ez=q[1]-p[1];const le=Math.hypot(ex,ez)||1;const cs=(-ez/le)*nx+(ex/le)*nz;k=1/Math.max(.35,cs)}
   L.push([pts[i][0]+nx*r*k,pts[i][1]+nz*r*k]);R.push([pts[i][0]-nx*r*k,pts[i][1]-nz*r*k])}return L.concat(R.reverse())}
@@ -388,6 +397,20 @@ function klemmen(cuts,v,zLo,zHi,HUE){for(let i=cuts.length-1;i>=0;i--){const c=c
 // Seiten weitergeht: trenn 'kpa' (Vorgabe) = gedämmte Fuge in der Flucht der Wanddämmung, 'unten' = Beton durch, Dämmung trennD unter der Decke
 // auf der kalten Seite über trennB, 'keine' = Beton durch (Prüfung meldet die Wärmebrücke). Felder wie mod:flachdach (M.roof.trenn …).
 const TRENN={kpa:'Kragplattenanschluss',unten:'Dämmung unter der Decke',keine:'keine (Wärmebrücke)'};
+// Wand des Geschosses darunter endet unter der Terrassendecke (abgesenkte Decke tiefer als die übrigen): sonst ragt das Mauerwerk als
+// Rechteck in die Decke (911 Schnitt B, Garagenwand unter der Loggia, Christian 25.12.2026: «Das kleine Rechteck ist falsch … Die Decke läuft durch»)
+function wandUnterDecke(t,v,cuts){for(const c of cuts){if(c.thin||c.poly||c.u0==null||c.kpa||c.mat==='beton'&&c.z0>=t.zu-.005)continue;if(c.u1<=v[0]+.001||c.u0>=v[1]-.001)continue;if(c.z0<t.zu-.005&&c.z1>t.zu+.005&&c.z1<=t.zd+.01)c.z1=t.zu}}
+// Deckenversatz: abgesenkte Terrassendecke neben der Decke innen, die sich kaum überlappen (911 Schnitt B: 7 cm) und keine Wand darunter
+// → Betonbalken unter der oberen Decke am Absatz (Christian 25.12.2026 im Ausdruck eingezeichnet), Grösse und Bewehrung nach Angabe Bauingenieur.
+const UZB=.25;
+function unterzugVersatz(t,v,cuts){for(const [j,sg] of [[v[0],-1],[v[1],1]]){const c=cuts.find(c=>!c.thin&&!c.poly&&c.mat==='beton'&&c.u0!=null&&c.z1-c.z0<.8&&(sg<0?Math.abs(c.u1-j)<.012:Math.abs(c.u0-j)<.012)&&c.z0>t.zu+.05&&c.z0<t.zd);if(!c)continue;
+  const ov=Math.min(t.zd,c.z1)-Math.max(t.zu,c.z0);if(ov>=.2)continue;const a=sg<0?j-UZB:j,b=sg<0?j:j+UZB;
+  if(cuts.some(w=>!w.thin&&!w.poly&&w.u0!=null&&w!==c&&w.z1>=t.zu-.02&&w.z0<t.zu-.5&&w.u1>a-.05&&w.u0<b+.05))continue;// Wand darunter trägt
+  if(cuts.some(w=>w.uzV&&Math.abs(w.u0-a)<.01))continue;cuts.push({u0:a,u1:b,z0:t.zu,z1:c.z0,mat:'beton',uzV:1,us:c.us,kpaL:{u:(a+b)/2,z:t.zu,art:'uz'}})}}
+// erst wenn alle Decken im Schnitt stehen (andere Module teilen die Decke innen erst danach): als letzter Haken
+setTimeout(()=>C.HOOKS.elevPost&&C.HOOKS.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut)return;const A=ana();if(!A)return;
+ for(const t of A.terr){const iv=D.cuts.filter(c=>!c.thin&&!c.poly&&c.mat==='beton'&&c.u0!=null&&!c.uzV&&Math.abs(c.z0-t.zu)<1e-4&&Math.abs(c.z1-t.zd)<1e-4).map(c=>[c.u0,c.u1]).sort((a,b)=>a[0]-b[0]);
+  const mg=[];for(const v of iv){const l=mg[mg.length-1];if(l&&v[0]<=l[1]+.002)l[1]=Math.max(l[1],v[1]);else mg.push([...v])}for(const v of mg)unterzugVersatz(t,v,D.cuts)}}),0);
 function kpaBaender(t,ivCut,U,Dp){const o=[];if(!C.masse2||!C.masse2.seite)return o;
  for(const w of C.M.walls){if(w.lv!==t.lo.id||!((C.WT[w.type]||{}).layers||[]).some(l=>l[0]==='daemm'))continue;const S=C.masse2.seite(w);if(!S||S.A.k===S.B.k)continue;const I=C.infC.get(w.id);if(!I)continue;
   C.wallPieces(w,(i,p,m)=>{if(m.l[0]!=='daemm'||m.tr)return;const iv=ivCut(p);if(iv&&iv[1]-iv[0]>.01){
@@ -396,19 +419,19 @@ function kpaBaender(t,ivCut,U,Dp){const o=[];if(!C.masse2||!C.masse2.seite)retur
  return o}
 function deckeTrennen(t,v,KP,cuts,E){const tr=t.s.trenn||'kpa';const B=KP.filter(k=>k.a>v[0]+.05&&k.b<v[1]-.05);if(!B.length)return false;
  const zu=t.zu,zd=t.zd;let u=v[0];const L=E._kpa||(E._kpa=[]);
- if(tr==='kpa'){for(const k of B.sort((x,y)=>x.a-y.a)){if(k.a>u)cuts.push({u0:u,u1:k.a,z0:zu,z1:zd,mat:'beton'});cuts.push({u0:k.a,u1:k.b,z0:zu,z1:zd,mat:'daemm',kpa:1});L.push({u:(k.a+k.b)/2,z:zu,art:'kpa'});u=k.b}
+ if(tr==='kpa'){for(const k of B.sort((x,y)=>x.a-y.a)){if(k.a>u)cuts.push({u0:u,u1:k.a,z0:zu,z1:zd,mat:'beton'});cuts.push({u0:k.a,u1:k.b,z0:zu,z1:zd,mat:'daemm',kpa:1,kpaL:{u:(k.a+k.b)/2,z:zu,art:'kpa'}});L.push({u:(k.a+k.b)/2,z:zu,art:'kpa'});u=k.b}
   if(u<v[1])cuts.push({u0:u,u1:v[1],z0:zu,z1:zd,mat:'beton'});return true}
  cuts.push({u0:v[0],u1:v[1],z0:zu,z1:zd,mat:'beton'});
  if(tr==='unten'){const d=+t.s.trennD||.1,bb=+t.s.trennB||1;for(const k of B){
    // kalte Seite: in welcher Richtung (u) liegt der kalte Raum der Wand?
    const wk=k.S.A.k==='k'?1:-1,pr=uu=>{const q=[E.O[0]+E.u[0]*uu,E.O[1]+E.u[1]*uu];return Math.sign((q[0]-k.I.a[0])*k.I.n[0]+(q[1]-k.I.a[1])*k.I.n[1])};
    let dir=pr(k.b+.3)===wk?1:pr(k.a-.3)===wk?-1:0;if(!dir)dir=1;
-   const u0=dir>0?k.a:Math.max(v[0],k.b-bb),u1=dir>0?Math.min(v[1],k.a+bb):k.b;cuts.push({u0,u1,z0:zu-d,z1:zu,mat:'daemm',kpaU:1});L.push({u:(u0+u1)/2,z:zu-d,art:'unten',d})}}
- else L.push({u:(B[0].a+B[0].b)/2,z:zu,art:'keine'});
+   const u0=dir>0?k.a:Math.max(v[0],k.b-bb),u1=dir>0?Math.min(v[1],k.a+bb):k.b;cuts.push({u0,u1,z0:zu-d,z1:zu,mat:'daemm',kpaU:1,kpaL:{u:(u0+u1)/2,z:zu-d,art:'unten',d}});L.push({u:(u0+u1)/2,z:zu-d,art:'unten',d})}}
+ else{L.push({u:(B[0].a+B[0].b)/2,z:zu,art:'keine'});cuts[cuts.length-1].kpaL={u:(B[0].a+B[0].b)/2,z:zu,art:'keine'}}
  return true}
-C.HOOKS.elevDraw&&C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E._kpa||!E._kpa.length)return'';let o='<g pointer-events="none" data-kpa="1">';const fs=Math.max(7,C.T(1.8)),seen=new Set();
- for(const x of E._kpa){const k=x.art+Math.round(x.u*10);if(seen.has(k))continue;seen.add(k);const a=C.W2S([x.u,x.z]),b=C.W2S([x.u+.35,x.z-.45]);
-  const t=x.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':x.art==='unten'?`Dämmung unter Decke ${Math.round(x.d*100)} cm, Statik nach Angabe Bauingenieur`:'Decke ohne Trennung: Wärmebrücke';
+C.HOOKS.elevDraw&&C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E)return'';/* Anschriften an den Schnittflächen: die werden zwischen den Aufrufen wiederverwendet, E nicht */const KL=(E._kpa||[]).concat((D.cuts||[]).filter(c=>c.kpaL).map(c=>c.kpaL));if(!KL.length)return'';let o='<g pointer-events="none" data-kpa="1">';const fs=Math.max(7,C.T(1.8)),seen=new Set();
+ for(const x of KL){const k=x.art+Math.round(x.u*10);if(seen.has(k))continue;seen.add(k);const a=C.W2S([x.u,x.z]),b=C.W2S([x.u+.35,x.z-.45]);
+  const t=x.art==='uz'?'Betonbalken am Deckenversatz, nach Angabe Bauingenieur':x.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':x.art==='unten'?`Dämmung unter Decke ${Math.round(x.d*100)} cm, Statik nach Angabe Bauingenieur`:'Decke ohne Trennung: Wärmebrücke';
   o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${x.art==='keine'?'#c00':'#111'}" stroke-width="${C.lw(.13)}"/><text x="${(b[0]+2).toFixed(1)}" y="${(b[1]+fs*.35).toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${x.art==='keine'?'#c00':'#111'}" paint-order="stroke" stroke="#fff" stroke-width="3">${t}</text>`}
  return o+'</g>'});
 // Brüstungskrone nach Bürodetail 26 (597): Holzauflager mit Gefälle 5 % zur Terrasse, Abdeckblech 5 cm vor beiden Seiten mit Tropfkante,
@@ -432,7 +455,7 @@ function krone(t,v,dv,cuts){const a=v[0],b=v[1],W=b-a;if(W<.03)return;
   if(z1>t.ok+.02){const x=ui+sin*.014;cuts.push({poly:bandP([[x,t.ok+.008],[x,z1+.01],[ui,z1+.02]],.0008),mat:'stahl',lw:.06,u0:Math.min(ui,x),u1:Math.max(ui,x),z0:t.ok,z1:z1+.02,krone:'sockel'})}}}
 C.krone={KRONE,kroneZ};
 function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLoch(GP.par),bl=mitLoch(GP.parX);
- if(E.cut){const KP=kpaBaender(t,ivCut,U,Dp);for(const P of mitLoch(GP.deck))for(const v of ivMit(P,U,Dp)){if(!deckeTrennen(t,v,KP,cuts,E)) cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
+ if(E.cut){const KP=kpaBaender(t,ivCut,U,Dp);for(const P of mitLoch(GP.deck))for(const v of ivMit(P,U,Dp)){if(!deckeTrennen(t,v,KP,cuts,E)) cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});wandUnterDecke(t,v,cuts);if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
   const pv=par.flatMap(P=>ivMit(P,U,Dp));
   // Brüstung je Schicht der Wand darunter, auf Gehrung wie die Wand selbst
   if(pv.length){const W=[];for(const w of C.M.walls)if(w.lv===t.lo.id&&C.infC.get(w.id)){const I=C.infC.get(w.id);C.wallPieces(w,(i,p,m)=>{const iv=ivCut(p);if(iv)W.push([iv,m.l[0],i===I.core])},{ganz:true})}
@@ -441,7 +464,11 @@ function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLo
    const tief=t.zd<z0-.01,zb=tief?t.zd:z0,HUE=/daemm|xps|eps|pir|putz|luft|sw\b/;
    if(tief)for(const v of pv)klemmen(cuts,v,t.zu,z0+.001,HUE);
    for(const v of pv){let n=0;for(const [iv,mat,kern] of W){const a=Math.max(v[0],iv[0]),b=Math.min(v[1],iv[1]);if(b-a>1e-4){if(tief&&!HUE.test(mat))cuts.push({u0:a,u1:b,z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:a,u1:b,z0:zb,z1:t.zp,mat:C.bruMat(t,mat,kern)});n++}}if(!n){if(tief)cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:v[0],u1:v[1],z0:zb,z1:t.zp,mat:'beton'})}}}
-  {const dv=mitLoch(GP.deck).flatMap(P=>ivMit(P,U,Dp));for(const v of pv)krone(t,v,dv,cuts)}}
+  {const dv=mitLoch(GP.deck).flatMap(P=>ivMit(P,U,Dp));for(const v of pv)krone(t,v,dv,cuts);
+   // Abdichtung für 1:50 als gestrichelte Linie über der Dämmung, an Brüstung (12 cm) und Wand (15 cm) hochgezogen (Christian 25.12.2026, Ausdruck 1:50)
+   const A=layersOf(t).find(l=>l.mat==='andere');if(A){(E._abd=E._abd||[]);for(const v of dv){if(v[1]-v[0]<.1)continue;const zAt=u=>{const q=add(E.O,mul(E.u,u));let z=A.z1;try{if(C.gef6&&C.gef6.zAb&&C.gef6.felder(t).length)z=C.gef6.zAb(t,q)}catch(_){}return Math.min(z,t.ok-.005)};
+    const hoch=u=>pv.some(w=>Math.abs(w[0]-u)<.06||Math.abs(w[1]-u)<.06)?KRONE.auf:.15,o=(C.scale||50)*.0008/* 0.8 mm vor der Wand, sonst liegt sie auf deren Linie */,a0=v[0]+o,a1=v[1]-o,N=Math.max(2,Math.ceil((a1-a0)/.25)),P=[[a0,t.ok+hoch(v[0])]];
+    for(let k=0;k<=N;k++){const u=a0+(a1-a0)*k/N;P.push([u,zAt(u)])}P.push([a1,t.ok+hoch(v[1])]);E._abd.push(P)}}}}
  // Ansicht: jede ganze Kante, deren Aussenseite zum Betrachter schaut (im Schnitt nur hinter der Schnittebene)
  const kanten=(Ps,f)=>{for(const P of Ps)for(const R of P)for(let i=0;i<R.length;i++){let a=R[i],b=R[(i+1)%R.length],da=Dp(a),db=Dp(b);const u=sub(b,a);if(dot([u[1],-u[0]],E.v)>=-1e-6*len(u))continue;
   if(E.cut){if(da<=0&&db<=0)continue;const m=add(a,mul(u,da/((da-db)||1)));if(da<0){a=m;da=0}else if(db<0){b=m;db=0}}
@@ -457,7 +484,7 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
  for(const t of A.terr){const GP=C.gelP?C.gelP(t):null;if(GP&&GP.deck.length){elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut});continue}
   const dq=t.deckR.map(rectPts),pq=t.parR.map(rectPts);
   if(E.cut){const dv=merge(dq.filter(crosses).map(ivCut).filter(Boolean));
-   for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;/* mod:gefaelle6 Oberfläche im Gefälle */for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
+   for(const v of dv){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});wandUnterDecke(t,v,cuts);if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;/* mod:gefaelle6 Oberfläche im Gefälle */for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
    for(const q of pq.filter(crosses)){const v=ivCut(q);if(!v)continue;
     // Brüstung je Schicht der Wand darunter
     const c=mul(add(q[0],q[2]),.5),w=M.walls.find(w=>{if(w.lv!==t.lo.id)return false;const I=C.infC.get(w.id);if(!I)return false;const s=dot(sub(c,I.a),I.u),d=dot(sub(c,I.a),I.n);return s>-I.T&&s<I.L+I.T&&d<=I.d[0]+.01&&d>=I.d[I.ly.length]-.01});
@@ -482,6 +509,19 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
   const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035,'schelle'));
   if(!g.terr)items.push(P(u-.056,u+.056,g.zBot,g.zBot+1))}}
 C.HOOKS.elevData.push(elevData);
+// 1:50: Abdichtung nur als gestrichelte Linie – auch bei Terrassen/Loggien ohne genaue Kurve (Oberkante der Schicht) und am Wandanschluss
+// (Aufbordung, mod/dach3d): dort war es ein kurzer dicker Strich auf dem Belag (Christian 25.12.2026, Ausdruck 1:50, 911 Loggia).
+const obenKante=P=>{let i0=0,i1=0;P.forEach((q,i)=>{if(q[0]<P[i0][0])i0=i;if(q[0]>P[i1][0])i1=i});const ch=(a,b)=>{const o=[];for(let i=a;;i=(i+1)%P.length){o.push(P[i]);if(i===b)break}return o},A=ch(i0,i1),B=ch(i1,i0).reverse(),m=c=>c.reduce((t,q)=>t+q[1],0)/c.length;return m(A)>=m(B)?A:B};
+// Linie je Schnittfläche am Objekt (abdL), nicht an E: Schnittflächen werden zwischen den Aufrufen wiederverwendet
+C.HOOKS.elevPost&&C.HOOKS.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut||(C.scale||50)<=20)return;
+ for(const c of D.cuts){if(c.abdL)continue;if(c.mat==='andere'&&c.thin){c.abdL=c.poly?obenKante(c.poly):[[c.u0,c.z1],[c.u1,c.z1]];c.art='luft';/* ohne Rand: Polygon mit Strich 0, Rechteck flach (us=1 hiesse «gemeinsamer Umriss» in mod/schnitt2) */if(c.poly){c.lw=1e-4;c.us=0}else{c.us=1;c.z1=c.z0}}
+  else if(c.blech===1&&c.mat==='stahl'&&c.thin&&!c.poly&&c.z1-c.z0>.05){/* etwas weg von der Wand, sonst liegt der Strich auf der Wandkante */const wl=D.cuts.some(k=>k!==c&&!k.thin&&k.u1!=null&&Math.abs(k.u1-c.u0)<.012&&k.z1>c.z0&&k.z0<c.z1),m=wl?c.u1+.008:c.u0-.008;c.abdL=[[m,c.z0],[m,c.z1]];c.mat='luft';c.us=1;c.u0=c.u1=m}
+  else if(c.blech===1&&c.mat==='frame'&&c.thin&&!c.poly){/* Kappleiste: bei 1:50 nicht (kurzer dicker Strich) */c.abdL=[];c.us=1;c.u1=c.u0;c.mat='luft'}}});
+C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E.cut||(C.scale||50)<=20)return'';/* 1:20: Abdichtung als Schicht */
+ const L=(E._abd||[]).slice(),hat=L.map(P=>[Math.min(...P.map(q=>q[0])),Math.max(...P.map(q=>q[0]))]);
+ for(const c of D.cuts){const P=c.abdL;if(!P||P.length<2)continue;const u0=Math.min(...P.map(q=>q[0])),u1=Math.max(...P.map(q=>q[0]));if(P[0][0]!==P[1][0]&&hat.some(h=>u0>=h[0]-.02&&u1<=h[1]+.02))continue;L.push(P)}
+ if(!L.length)return'';
+ return '<g pointer-events="none" data-abd="1">'+L.map(P=>`<polyline points="${P.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.6).toFixed(1)} ${C.T(.8).toFixed(1)}"/>`).join('')+'</g>'});
 C.HOOKS.elevDraw.push(D=>{const A=ana();if(!A||!D||!D.E)return'';let o='';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
  for(const t of A.terr){const pts=t.deckR.flatMap(rectPts);if(E.cut&&!pts.some(q=>Dp(q)>0))continue;const u=Math.max(...pts.map(U))+.25,c=C.W2S([u,t.ok]),k=C.T(1);
   o+=`<g pointer-events="none"><path d="M${(c[0]-k*1.2).toFixed(1)} ${(c[1]-k*1.8).toFixed(1)}h${(k*2.4).toFixed(1)}l${(-k*1.2).toFixed(1)} ${(k*1.8).toFixed(1)}z" fill="#fff" stroke="#111" stroke-width="${C.lw(.18)}"/>${C.koteStrich(c)}<text x="${(c[0]+k*2).toFixed(1)}" y="${(c[1]-k*.6).toFixed(1)}" font-size="${Math.max(8,C.T(2)).toFixed(1)}" font-family="${C.FONT}">OK ${t.s.belag==='platten'?'Terrasse':'Flachdach'} ${C.kote(t.ok)}</text></g>`}
@@ -498,7 +538,7 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;
     C.row('Grundriss',sel('bruAns',s.bruAns==='schnitt'?'schnitt':'aufsicht',[['aufsicht','Aufsicht (Oberkante, Aufbau gestrichelt)'],['schnitt','geschnitten wie eine Wand']]))+
     `<div class="btns"><button class="ib" data-hua="terr">Terrasse anwählen</button></div>`}
   return`<p class="ttl">${s.belag==='platten'?'Terrasse':'Flachdach'} über ${esc((x&&x.lo.name)||'')}</p><p class="sub">Entsteht von selbst, wo ein Geschoss über das darüberliegende hinausragt. ${t.length} Fläche(n), BF ${fm(ar)} m²${x?` · OK ${C.kote(x.ok)} · UK Decke ${C.kote(x.zu)}`:''}</p>`+
-   C.row('Belag',sel('belag',s.belag,Object.entries(BELAG)))+C.row('Rand',sel('rand',s.rand,Object.entries(RAND)))+(s.rand==='bruestung'?C.row('Brüstung',sel('bruM',s.bruM==='wand'?'wand':'beton',[['beton','Beton (Vorgabe)'],['wand','wie Wand darunter']])):'')+C.row('Aufbau m',inp('auf',s.auf,.01))+C.row('Absatz zur Wohnung m',inp('abs',s.abs,.01))+C.row('Gefälle %',inp('gef',s.gef,.5))+C.row('Gefälle in',sel('gefIn',s.gefIn==='beton'?'beton':'daemm',[['daemm','Dämmung (Gefällsdämmung)'],['beton','Beton (Dämmung gleich dick)']]))+C.row('Mindestdämmung beim Ablauf m',`<input data-hu="dmin" type="number" step="0.01" min="0" placeholder="offen" value="${s.dmin!=null&&s.dmin!==''?s.dmin:''}">`)+C.row('Trennung Decke',sel('trenn',s.trenn||'kpa',Object.entries(TRENN)))+((s.trenn||'kpa')==='unten'?C.row('Dämmung unten cm',`<input type="number" data-hu="trennD" value="${Math.round((+s.trennD||.1)*100)}" step="1">`)+C.row('Tiefe m',inp('trennB',+s.trennB||1,.1)):'')+
+   C.row('Belag',sel('belag',s.belag,Object.entries(BELAG)))+(s.belag==='platten'?C.row('Nutzschicht',sel('nutz',s.nutz==='holz'?'holz':'platten',[['platten','Zementplatten 40 mm'],['holz','Holzrost']]))+(s.nutz==='holz'?C.row('Brettbreite mm',`<input type="number" data-hu="holzB" value="${Math.round((+s.holzB||.14)*1000)}" step="5">`)+C.row('Fugenbreite mm',`<input type="number" data-hu="holzF" value="${Math.round((+s.holzF||.008)*1000)}" step="1">`)+(C.rinne?`<p class="sub" data-hu-fuge="1">${esc(C.rinne.fugeText(s))}</p>`:''):''):'')+C.row('Rand',sel('rand',s.rand,Object.entries(RAND)))+(s.rand==='bruestung'?C.row('Brüstung',sel('bruM',s.bruM==='wand'?'wand':'beton',[['beton','Beton (Vorgabe)'],['wand','wie Wand darunter']])):'')+C.row('Aufbau m',inp('auf',s.auf,.01))+C.row('Absatz zur Wohnung m',inp('abs',s.abs,.01))+C.row('Gefälle %',inp('gef',s.gef,.5))+C.row('Gefälle in',sel('gefIn',s.gefIn==='beton'?'beton':'daemm',[['daemm','Dämmung (Gefällsdämmung)'],['beton','Beton (Dämmung gleich dick)']]))+C.row('Mindestdämmung beim Ablauf m',`<input data-hu="dmin" type="number" step="0.01" min="0" placeholder="offen" value="${s.dmin!=null&&s.dmin!==''?s.dmin:''}">`)+C.row('Trennung Decke',sel('trenn',s.trenn||'kpa',Object.entries(TRENN)))+((s.trenn||'kpa')==='unten'?C.row('Dämmung unten cm',`<input type="number" data-hu="trennD" value="${Math.round((+s.trennD||.1)*100)}" step="1">`)+C.row('Tiefe m',inp('trennB',+s.trennB||1,.1)):'')+
    C.row('Decke',sel('tief',String(s.tief===2?2:s.tief?1:0),[['2','Attika eben (Decke innen dicker)'],['1','abgesenkt (schwellenlos)'],['0','durchgehend']]))+(s.tief===2&&x?`<p class="sub">Decke innen ${Math.round((+x.lo.db||.28)*100)} cm, unter der Terrasse ${Math.round((x.zd-x.zu)*100)} cm, UK überall ${C.kote(x.zu)}. Boden eben auf die Terrasse.</p>`:'')+
    (x?`<p class="sub">Aufbau von oben: ${layersOf(x).map(l=>x.s.gefIn==='beton'&&/Gefäll/.test(l.n)?`Dämmung PUR ${x.s.dmin!=null&&x.s.dmin!==''?Math.round(x.s.dmin*1000)+' mm':'(Stärke offen)'}, Beton im Gefälle`:`${esc(l.n)} ${Math.round((l.z1-l.z0)*1000)} mm`).join(', ')}, Stahlbetondecke ${Math.round((x.zd-x.zu)*1000)} mm. ${s.rand==='dachrand'?'':'Absturzsicherung 1.00 m (SIA 358). '}Dachwasserablauf (DA) mit Notüberlauf (NÜ) nach SIA 271, Fallrohr aussen.</p>`:'')}
  if(id.startsWith('GR')){const g=pipeGeo(el);if(!g)return;
@@ -509,6 +549,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.hu;if(!k)retu
  if(k==='hp'){v=+v;if(!isFinite(v))return;v=Math.max(.05,Math.min(2.5,v))}
  // Brüstung jederzeit gegen ein Geländer tauschen (Christian 25.12.2026: «statt Beton gleich Staketen … muss ich ja das können wieder ändern»)
  if(k==='bruM'&&(v==='stak'||v==='glas')){if(!C.ug6||!C.ug6.terrSichern)return;el.rand=TD.rand;el.fix=1;C.commit();const r=C.ug6.terrSichern(el.lv,v);C.commit();C.selTeil=null;if(r&&r.sel)C.select(r.sel);C.say((r&&r.msg?r.msg:'Geländer gesetzt.')+' Zurück zur Brüstung: Geländer anklicken, Rechtsklick «Statt Geländer: Brüstung».');return}
+ if(k==='holzB'||k==='holzF'){v=+v;if(!isFinite(v)||v<=0)return;v=v/1000;v=k==='holzB'?Math.max(.03,Math.min(.4,v)):Math.max(.001,Math.min(.05,v))}/* mod:rinne mm */
  if(k==='trennD'){v=+v;if(!isFinite(v))return;v=Math.max(.02,Math.min(.4,v>2?v/100:v))}if(k==='trennB'){v=+v;if(!isFinite(v))return;v=Math.max(.2,Math.min(5,v))}
  if(k==='dmin'){if(v===''||!isFinite(+v))delete el.dmin;else el.dmin=Math.max(0,Math.min(.5,+v));el.fix=1;C.commit();return}/* Bauphysik, leer = offen */if(['auf','abs','gef'].includes(k)){v=+v;if(!isFinite(v))return;if(k==='auf')v=Math.max(.12,Math.min(.8,v));if(k==='abs')v=Math.max(0,Math.min(.3,v))}if(k==='tief'){v=+v;if(attika(el,v))return}el[k]=v;el.fix=1;C.commit()});
 $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-hua]');if(!b)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;
@@ -589,6 +630,8 @@ function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)ret
 function gedeckt(r){const M=C.M;if(!r||!r.poly||r.poly.length<3||!AUSSENR.test(r.name||''))return r&&r.poly?[r.poly]:[];const li=M.levels.findIndex(l=>l.id===r.lv);if(li<=0||!PC)return[r.poly];
  const A=ana();if(!A||!A.P[li-1])return[r.poly];try{return robust(()=>{const pu=A.P[li-1].filter(q=>q.p&&q.p.length>=3&&Math.abs(C.polyArea(q.p))>1e-6).map(q=>[ringOf(q.p)]);if(!pu.length)return[];
   return PC.intersection([ringOf(r.poly)],PC.union(...pu).map(P=>[P[0]])).map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.01)})}catch(e){return[r.poly]}}
+C.HOOKS.checks.push(()=>{const o=[];try{const A=ana();if(!A||!C.M.store||!C.M.store.fallrohr)return o;for(const e of C.M.store.fallrohr){if(e.innen||e.auto)continue;const t=A.terr.find(t=>e.key&&e.key.startsWith('T|'+t.lo.id+'|'+t.ci));const zT=t?t.ok:99,x=vorOeff(e.p,zT);
+  if(x)o.push(['w',`Fallrohr steht vor ${x.kind==='fenster'?'einem Fenster':'einer Tür'} (${x.id}) – an die Gebäudeecke oder neben die Öffnung stellen.`,e.id,'Dachwasser'])}}catch(err){console.warn('fallrohr vor',err)}return o});
 C.huelle={schichten:layersOf/* mod:gelplan */,gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
 
 // Brüstung für sich anwählen (Christian 25.12.2026: «wenn ich auf die Brüstung selber klicken will, dann passiert nichts … Klick in die Fläche wählt die Brüstung an»):
