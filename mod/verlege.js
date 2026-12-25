@@ -1,4 +1,4 @@
-// mod:verlege – Verlegerichtung von Parkett, Laminat und Vinyldielen (Christian 25.12.2026: «Parkett immer parallel zu den Tritten verlegen …
+// mod:verlege – Laufrichtung von Parkett, Laminat und Vinyldielen (Christian 25.12.2026: «Parkett immer parallel zu den Tritten verlegen …
 // die Treppe gibt vor, in welche Richtung, und dann überall so … müssen wir angeben können … in den Plänen mit Bezeichnung»).
 // Eine Quelle für Plan, 3D (UV der Böden), Einteilung (mod/auswahl.js) und Beläge fürs Devis (mod/belag.js).
 // 1. Projekt: M.belRi={w,t} von Hand; t=1: Winkel ab den Tritten, sonst ab Projekt-X. Ohne Angabe parallel zu den Tritten des längsten
@@ -35,8 +35,8 @@ function lageVon(r,u,mm){// freier Platz, möglichst nah beim Raumstempel: nicht
  for(const [l,frei] of [[13,1],[9,1],[13,0],[9,0]]){const L=(l+1)*mm,h=2.6*mm;for(const c of K){const B=kasten(c,u,L,h);if(!B.ecken.every(q=>C.inPoly(q,r.poly))||trifft(B,L,h,ST.ecken))continue;if(frei&&F.some(q=>trifft(B,L,h,q)))continue;return{c,l}}}
  return{c:s,l:7}}
 function symbol(r){const u=vektor(r),mm=C.T(1)/C.pv.s,{c,l}=lageVon(r,u,mm),T=C.T,p=C.W2S(c),q=C.W2S([c[0]+u[0],c[1]+u[1]]);let d=sub(q,p);const n=len(d)||1;d=[d[0]/n,d[1]/n];if(d[0]<-1e-6||Math.abs(d[0])<1e-6&&d[1]>0)d=[-d[0],-d[1]];
- const wk=Math.atan2(d[1],d[0])/DEG,L=T(l),s=T(1.6),y=T(1.1),an=!C.PRINTING&&C.viewMode==='plan'&&C.tool==='sel',sel=an&&C.sel===r.id,zieh=DR&&DR.r===r.id,t=l<9?'':(l>=13?'Verlegerichtung ':'')+art(r)+(zieh&&DR.art==='dreh'?' '+r2(Math.abs(diff(raum(r),projekt(r).w)))+'°':'');
- return`<g data-awl="${esc(r.id)}" data-vrw="${r2(raum(r))}" transform="translate(${p[0].toFixed(2)},${p[1].toFixed(2)}) rotate(${wk.toFixed(3)})"${an?' style="cursor:move"':' pointer-events="none"'}>${an?`<rect data-vr="lage" x="${-L}" y="${-T(2.8)}" width="${2*L}" height="${T(5)}" fill="#fff" fill-opacity="0"/>`:''}<path d="M${-L} ${y}H${L}M${-L+s} ${y-s*.45}L${-L} ${y}L${-L+s} ${y+s*.45}M${L-s} ${y-s*.45}L${L} ${y}L${L-s} ${y+s*.45}" fill="none" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}" pointer-events="none"/>${t?`<text y="${y-T(.8)}" text-anchor="middle" font-size="${T(1.8)}" font-family="${C.FONT}" fill="${sel?'#0a4fa0':'#111'}" pointer-events="none">${esc(t)}</text>`:''}${sel?[-L,L].map(x=>`<circle data-vr="dreh" cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:grab"/>`).join(''):''}</g>`}
+ const wk=Math.atan2(d[1],d[0])/DEG,L=T(l),s=T(1.6),y=T(1.1),an=!C.PRINTING&&C.viewMode==='plan'&&C.tool==='sel',sel=an&&C.sel===r.id,zieh=DR&&DR.r===r.id,t=zieh&&DR.art==='dreh'?DR.wo||'':'Laufrichtung'+(l>=13?' '+art(r):'');
+ return`<g data-awl="${esc(r.id)}" data-vrw="${r2(raum(r))}" transform="translate(${p[0].toFixed(2)},${p[1].toFixed(2)}) rotate(${wk.toFixed(3)})"${an?' style="cursor:move"':' pointer-events="none"'}>${an?`<title class="hint">Laufrichtung: am Ende ziehen dreht, in der Mitte ziehen verschiebt</title><rect data-vr="lage" x="${-L}" y="${-T(2.8)}" width="${2*L}" height="${T(5)}" fill="#fff" fill-opacity="0"/>`:''}<path d="M${-L} ${y}H${L}M${-L+s} ${y-s*.45}L${-L} ${y}L${-L+s} ${y+s*.45}M${L-s} ${y-s*.45}L${L} ${y}L${L-s} ${y+s*.45}" fill="none" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}" pointer-events="none"/>${t?`<text y="${y-T(.8)}" text-anchor="middle" font-size="${T(1.8)}" font-family="${C.FONT}" fill="${sel?'#0a4fa0':'#111'}" pointer-events="none">${esc(t)}</text>`:''}${an?[-L,L].map(x=>`<circle class="grip" data-vr="dreh" cx="${x}" cy="${y}" r="${sel?7:5}" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:grab"/>`).join(''):''}</g>`}
 const zeigt=r=>!r.ab&&r.poly&&!aussen(r)&&!!art(r);
 H.planDraw.push(lv=>{if(C.scale>50)return'';let o='';for(const r of C.M.rooms)if(r.lv===lv&&zeigt(r))o+=symbol(r);return o});
 const fd=id=>C.M.rooms.find(r=>r.id===id);
@@ -45,21 +45,23 @@ H.down.unshift((e,p)=>{if(e.button!==0||C.viewMode!=='plan'||C.tool!=='sel'||C.a
 H.move.unshift((e,p)=>{if(!DR)return false;const r=fd(DR.r);if(!r)return false;if(!DR.bew&&len(sub(p,DR.p))*C.pv.s<3)return true;DR.bew=true;
  if(DR.art==='lage'){const c=[DR.c[0]+p[0]-DR.p[0],DR.c[1]+p[1]-DR.p[1]];if(C.inPoly(c,r.poly))r.vlp=c.map(v=>Math.round(v*1e3)/1e3)}
  else{r.vlp=r.vlp||DR.c;const d=sub(p,DR.c);if(len(d)<.05)return true;const P=projekt(r).w;let w=win(d);if(!e.altKey){// Fang: Projektrichtung, quer, 45°, Raumwände; sonst ganze Grad. Alt = frei
-   const K=[P,P+90,P+45,P-45];r.poly.forEach((a,i)=>{const k=sub(r.poly[(i+1)%r.poly.length],a);if(len(k)>.4)K.push(win(k),win(k)+90)});let b=null;for(const k of K){const x=Math.abs(diff(w,k));if(x<4&&(!b||x<b.x))b={x,k}}w=b?b.k:P+Math.round(diff(w,P))}
-  setzen(r,diff(w,P))}
+   const t=treppe(),K=[P,P+90,P+45,P-45];if(t!=null)K.push(t,t+90);r.poly.forEach((a,i)=>{const k=sub(r.poly[(i+1)%r.poly.length],a);if(len(k)>.4)K.push(win(k),win(k)+90)});let b=null;for(const k of K){const x=Math.abs(diff(w,k));if(x<4&&(!b||x<b.x))b={x,k}}w=b?b.k:P+Math.round(diff(w,P))}
+  setzen(r,diff(w,P));DR.wo=wohin(r)}
  C.renderPlan();return true});
-H.up.unshift(()=>{if(!DR)return false;const b=DR.bew;DR=null;if(b){C.commit();C.renderPlan();C.renderProps()}return true});
+H.up.unshift(()=>{if(!DR)return false;const {bew:b,art:a,r:id}=DR,r=fd(id);DR=null;if(b){C.commit();C.renderPlan();C.renderProps();if(a==='dreh'&&r&&r.vdr)C.say('Laufrichtung nur in diesem Raum gedreht. Rechts «Für alle Räume» übernimmt sie überall.')}return true});
 H.modelSet.push(()=>{DR=null});
 function setzen(r,g){g=r2(diff(g,0));if(Math.abs(g)<.05)delete r.vdr;else r.vdr=g}
+// Beim Drehen über dem Pfeil: wo die Richtung eingerastet ist, sonst der Winkel zu den Tritten bzw. zur Projektrichtung
+function wohin(r){const w=raum(r),t=treppe(),e=(a)=>Math.abs(diff(w,a))<.06;if(t!=null&&e(t))return'parallel zu den Tritten';if(t!=null&&e(t+90))return'quer zu den Tritten';let o='';r.poly.forEach((a,i)=>{const k=sub(r.poly[(i+1)%r.poly.length],a);if(len(k)>.4&&e(win(k)))o='parallel zur Wand'});return o||r2(Math.abs(diff(w,t!=null?t:projekt(r).w)))+'°'}
 function alle(r){const w=raum(r),t=treppe();C.M.belRi=t!=null?{w:r2(diff(w,t)),t:1}:{w:r2(w)};if(t!=null&&Math.abs(C.M.belRi.w)<.05)delete C.M.belRi;for(const x of C.M.rooms)delete x.vdr}
 
 /* ================= Eigenschaften rechts (mod/auswahl.js bodenProps) ================= */
-function props(r){if(!zeigt(r))return'';const p=projekt(r),ab=r.vdr||0;return`<p class="sub" style="margin-top:10px"><b>Verlegerichtung ${art(r)}</b></p><p class="sub">${esc(text(r))}. ${ab?'Nur dieser Raum.':p.q==='raum'?'Vorschlag, im Projekt ist noch nichts festgelegt.':p.q==='treppe'?'Gilt für alle Räume, nach der Treppe.':'Gilt für alle Räume, von Hand festgelegt.'}</p>`+
+function props(r){if(!zeigt(r))return'';const p=projekt(r),ab=r.vdr||0;return`<p class="sub" style="margin-top:10px"><b>Laufrichtung ${art(r)}</b></p><p class="sub">${esc(text(r))}. ${ab?'Nur dieser Raum.':p.q==='raum'?'Vorschlag, im Projekt ist noch nichts festgelegt.':p.q==='treppe'?'Gilt für alle Räume, nach der Treppe.':'Gilt für alle Räume, von Hand festgelegt.'}</p>`+
  C.row('Drehen °',`<input type="number" step="1" data-vrg value="${r2(ab)}" title="Abweichung dieses Raums von der Projektrichtung">`)+
  `<div class="btns"><button class="ib" data-vrk="90">90° drehen</button>${ab||p.q==='raum'?'<button class="ib" data-vrk="alle">Für alle Räume</button>':''}${ab?'<button class="ib" data-vrk="projekt">Wie übrige Räume</button>':''}${p.q==='hand'?`<button class="ib" data-vrk="auto">${p.t!=null?'Nach der Treppe':'Nach Raumseite'}</button>`:''}</div>`}
 const P=document.querySelector('#props'),cur=()=>C.viewMode==='nz'?((C.nasszelle.akt()||{}).E?C.nasszelle.geo(C.nasszelle.akt().E).r:null):fd(C.sel),fertig=()=>{C.commit();C.renderPlan();C.renderProps()};
 P.addEventListener('change',e=>{if(e.target.dataset.vrg===undefined)return;const r=cur(),n=parseFloat(e.target.value);if(!r)return;setzen(r,isFinite(n)?n:0);fertig()});
 P.addEventListener('click',e=>{const b=e.target.closest('[data-vrk]'),r=b&&cur();if(!r)return;const k=b.dataset.vrk;
  if(k==='90')setzen(r,(r.vdr||0)+90);else if(k==='projekt')delete r.vdr;else if(k==='auto')delete C.M.belRi;else alle(r);fertig();
- if(k==='alle')C.say('Verlegerichtung gilt jetzt für alle Räume.')});
+ if(k==='alle')C.say('Laufrichtung gilt jetzt für alle Räume.')});
 C.verlege={projekt,raum,vektor,text,props,treppe,zeigt,ART};

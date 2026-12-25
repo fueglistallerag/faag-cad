@@ -187,7 +187,7 @@ import './pv.js';// mod:pv PV-Anlage auf dem Dach: Module, Aufständerung, Beleg
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
 import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)
 import './sonnenschutz.js';// mod:sonnenschutz Storenkasten, Rafflamellen, Rollladen, Läden, Markise, Segel, Lamellendach; Stellung nur im 3D (Christian 25.12.2026)
-import './verlege.js';// mod:verlege Verlegerichtung Parkett nach der Treppe, Symbol im Plan (Christian 25.12.2026)
+import './verlege.js';// mod:verlege Laufrichtung Parkett nach der Treppe, Symbol im Plan (Christian 25.12.2026)
 import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
 import './lesbar.js';// mod:lesbar weit herausgezoomt verschwinden Texte und Masse von selbst (Christian 25.12.2026)
 import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Formen, Farbe von Platte und Bezug wählbar (Christian 25.12.2026)

@@ -8,8 +8,8 @@
 //    Platten, Parkett, Laminat, Vinyl, Linoleum, Teppich und fugenlose Beläge; Produkte ohne Raum bleiben in der Auswahl und gelten, sobald
 //    der Belag im Plan steht (mod/belag.js). Bürostandard Wand (Christian 25.12.2026): raumhoch, 30/60 quer; Höhe je Projekt, Bad, Wand
 //    und in der Ansicht ziehen. r.plA={m,z} = Flächen folgen dem Raum, bis eine von Hand geändert wird; r.pl[].f = eigene Platte (Mosaik, Sujet).
-// 4. Einteilung am Boden: im Grundriss bis 1:50 am Bildschirm, auf Blättern 1:20 immer, 1:50 nur mit M.belDruck (Werkpläne des Büros
-//    zeigen sie nicht). Verlegerichtung der Dielen: mod/verlege.js. Verschieben mit der Maus, Fang ganze Platte / Fuge / Platte in der Mitte.
+// 4. Einteilung am Boden: im Grundriss 1:20 immer, 1:50 nur mit M.belDruck oder beim Verschieben (Baustellenpläne
+//    zeigen sie nicht). Laufrichtung der Dielen: mod/verlege.js. Verschieben mit der Maus, Fang ganze Platte / Fuge / Platte in der Mitte.
 const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
 const DEG=Math.PI/180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=a=>Math.hypot(a[0],a[1]);
 const mod=(a,n)=>((a%n)+n)%n,r4=v=>Math.round(v*1e4)/1e4,cm=v=>String(Math.round(v*1000)/10);
@@ -238,7 +238,7 @@ const pfad=(S,abb)=>S.map(([a,b])=>{const p=abb(a),q=abb(b);return'M'+p[0].toFix
 C.HOOKS.nzBoden=X=>{const B=boden(X.r);return B&&B.S.length?`<path data-awb="${esc(X.r.id)}" d="${pfad(B.S,p=>C.W2S(X.L(p)))}" fill="none" stroke="${GRAU}" stroke-width="${C.lw(.13)}"/>`:''};
 let EV=null;// Verschieben: {r, art:'b'} im Grundriss oder in der Nasszelle, {r,art:'w'} Wandansicht
 H.planUnder.push(lv=>{let o='';for(const r of C.M.rooms){if(r.lv!==lv||!r.bod)continue;const B=boden(r),an=EV&&EV.r===r.id&&!C.PRINTING;if(!B)continue;
-  if(an||C.scale<=20||C.scale<=50&&(!C.PRINTING||C.M.belDruck))o+=`<path data-awb="${esc(r.id)}" d="${pfad(B.S,C.W2S)}" fill="none" stroke="${an?'#0a84ff':GRAU}" stroke-width="${an?1:C.lw(.09)}" pointer-events="none"/>`}return o});
+  if(an||C.scale<=20||C.scale<=50&&C.M.belDruck)o+=`<path data-awb="${esc(r.id)}" d="${pfad(B.S,C.W2S)}" fill="none" stroke="${an?'#0a84ff':GRAU}" stroke-width="${an?1:C.lw(.09)}" pointer-events="none"/>`}return o});
 H.planDraw.push(lv=>{let o='';const r=EV&&EV.art==='b'&&!C.PRINTING&&raum(EV.r);if(r&&r.lv===lv){const B=boden(r);if(B)o+=randmasse(B,C.W2S)}return o});
 // Randstreifen beim Verschieben anschreiben
 function randmasse(B,abb){const R=B.R,mu=R.u0+(R.u1-R.u0)*.3,mv=R.v0+(R.v1-R.v0)*.7,T=(x,y,t)=>{const c=abb(B.welt(x,y));return`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#0a4fa0" paint-order="stroke" stroke="#fff" stroke-width="4" pointer-events="none">${t}</text>`};let o='';
@@ -284,7 +284,7 @@ function bodenProps(r){const a=artVon(C.bwd(r)[0]);if(!a)return'';const L=bodenP
  if(!ok)return T+pw+`<div class="btns"><button class="ib" data-awp2="neu">${L.length?'Anderer Belag …':'Belag festlegen …'}</button></div>`+C.verlege.props(r);
  return T+pw+`<p class="sub">${esc(text(r,'b'))}${fuge(r)?'. '+esc('Fuge: '+fuge(r)):''}</p>`+(b.b?C.row('Breite cm',zahl('b',cm(b.b)))+C.row('Länge cm',zahl('h',cm(b.h)))+(a==='platten'?C.row('Fuge mm',zahl('fu',b.fu==null?'':r4(b.fu*1000),' placeholder="offen"')):'')+C.row('Verlegung',wahl('vb',b.vb,Object.entries(VB)))+(DIELE.has(a)?'':C.row('Drehen °',zahl('dr',r4(b.dr||0)))):'')+
   (B?`<p class="sub">Randstreifen: ${B.ru?'längs '+cm(B.ru[0])+' und '+cm(B.ru[1])+' cm, ':''}quer ${cm(B.rv[0])} und ${cm(B.rv[1])} cm</p>`:'')+
-  `<div class="btns">${b.b?`<button class="ib${an?' on':''}" data-awp2="zieh">Einteilung verschieben</button>${DIELE.has(a)?'':'<button class="ib" data-awp2="d90">90° drehen</button>'}`:''}${q?'<button class="ib" data-awp2="angb">Angaben …</button>':''}<button class="ib rot" data-awp2="weg">Entfernen</button></div>${b.b?`<label class="sub" style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" data-awe2="druck" ${C.M.belDruck?'checked':''}> Einteilung auch auf Plänen 1:50 drucken</label>`:''}`+C.verlege.props(r)}
+  `<div class="btns">${b.b?`<button class="ib${an?' on':''}" data-awp2="zieh">Einteilung verschieben</button>${DIELE.has(a)?'':'<button class="ib" data-awp2="d90">90° drehen</button>'}`:''}${q?'<button class="ib" data-awp2="angb">Angaben …</button>':''}<button class="ib rot" data-awp2="weg">Entfernen</button></div>${b.b?`<label class="sub" style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" data-awe2="druck" ${C.M.belDruck?'checked':''}> Einteilung auch im Plan 1:50 zeigen</label>`:''}`+C.verlege.props(r)}
 const PLH={hoch:'raumhoch',bis:'bis',bad:'Dusche raumhoch, sonst bis'};
 function wandProps(X,v){const r=X.r,L=(r.pl||[]).map((q,i)=>({q,i})).filter(o=>C.nasszelle.wandIn(X,v,o.q)),an=EV&&EV.art==='w',T='<p class="sub" style="margin-top:10px"><b>Wandplatten</b></p>';
  if(!(r.pl||[]).some(q=>!q.f)&&!L.length)return T+'<div class="btns"><button class="ib go" data-awp2="std">Platten nach Bürostandard</button><button class="ib" data-awp2="stda">In allen Nasszellen</button></div><p class="sub">'+(basis().wm==='hoch'?'Raumhoch':'Höhe nach Basis des Projekts')+(wandProdukte().length===1?', Platte aus dem Auswahlschein':', 30/60 quer')+'. Danach je Wand änderbar.</p><div class="btns"><button class="ib" data-awp2="pz">Fläche zeichnen</button></div>';
