@@ -65,6 +65,7 @@ const showKind=()=>has('neu')?'neu':has('gew')?'gew':has('urs')?'urs':null;
 // massgebendes Terrain relativ zu ±0.00 (ohne Terrain: Annahme −0.22 wie die Grundlinie im Schnitt)
 function tMass(p){const k=massKind();return k?hAt(k,p)-G().ref:-0.22}
 function tShow(p){const k=showKind();return k?hAt(k,p)-G().ref:null}
+C.terrZ=p=>{try{return tShow(p)}catch(e){return null}};/* Terrain an der Stelle relativ zu ±0.00 (mod:huelle Fallrohr bis an den Boden) */
 
 /* ---------- Gebäude aus dem Modell ---------- */
 function footPieces(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
