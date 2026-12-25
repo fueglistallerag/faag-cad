@@ -960,7 +960,7 @@ function renderPlan(){RUH.z++;
  RUH.n++;svg.innerHTML=vorn+pd.map((s,i)=>`<!--h${i}-->${s}<!--/h${i}-->`).join('')+o;RUH.basis=neu;RUH.pd=pd;RUH.k0=svg.firstElementChild;for(const f of HOOKS.planPost||[])f(lv);// mod:praezis Nachbearbeitung (Beschriftungen entflechten)
  $('#plbl').textContent=lvOf(lv).name+' · 1:'+scale+' ('+VX.scName(scale)+')';// mod:ansichten
 }
-function teilNeu(pd){const alt=RUH.pd;if(!alt||alt.length!==pd.length||!RUH.k0||RUH.k0.parentNode!==svg)return false;const i=[];for(let k=0;k<pd.length;k++)if(pd[k]!==alt[k])i.push(k);if(!i.length)return true;if(RUH.mv==='los')return false;/* nach dem Anwählen neue Griffe müssen zuoberst liegen: das ordnet erst das ganze Bild (planPost) */
+function teilNeu(pd){const alt=RUH.pd;if(!alt||alt.length!==pd.length||!RUH.k0||RUH.k0.parentNode!==svg)return false;const i=[];for(let k=0;k<pd.length;k++)if(pd[k]!==alt[k])i.push(k);if(!i.length)return true;if(RUH.mv==='los'&&i.some(k=>[pd[k],alt[k]].some(t=>/\sdata-/.test(t)&&!t.startsWith('<g class="hint"'))))return false;/* Griffe müssen zuoberst liegen: das ordnet erst das ganze Bild (planPost). Hinweise ohne Griff werden einzeln ersetzt */
  const a=new Map(),z=new Map();for(let c=svg.firstChild;c;c=c.nextSibling)if(c.nodeType===8){const d=c.data;if(d[0]==='h')a.set(+d.slice(1),c);else if(d[0]==='/')z.set(+d.slice(2),c)}
  for(const k of i)if(!a.has(k)||!z.has(k))return false;RUH.teil++;
  for(const k of i){const A=a.get(k),Z=z.get(k);while(A.nextSibling&&A.nextSibling!==Z)A.nextSibling.remove();if(pd[k]){const t=document.createElementNS('http://www.w3.org/2000/svg','svg');t.innerHTML=pd[k];while(t.firstChild)svg.insertBefore(t.firstChild,Z)}}return true}
@@ -1899,7 +1899,7 @@ $('#lclose').onclick=()=>$('#list').classList.remove('on');$('#list').onclick=e=
 $('#lcopy').onclick=()=>{const t=LIST.map(r=>r.join('\t')).join('\n');navigator.clipboard.writeText(t).then(()=>say('Liste kopiert – in Excel einfügen.'),()=>say('Kopieren ging nicht.'))};
 $('#hbtn').onclick=()=>$('#help').classList.add('on');$('#hclose').onclick=()=>$('#help').classList.remove('on');
 $('#help').onclick=e=>{if(e.target.id==='help')$('#help').classList.remove('on')};
-new ResizeObserver(()=>{size3();renderPlan()}).observe($('#view'));
+new ResizeObserver(()=>{size3();if(viewMode==='plan'&&RUH.key&&RUH.key===ruhKey())return;/* mod:tempo schon in dieser Grösse gezeichnet */renderPlan()}).observe($('#view'));
 
 document.addEventListener('keydown',e=>{
  if(e.target.matches('input,select,textarea')){if(e.key==='Escape')e.target.blur();
