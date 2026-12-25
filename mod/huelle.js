@@ -16,6 +16,9 @@ C.HOOKS.start.push(()=>{const M=C.M;for(const k of ['terrasse','fallrohr']){if(M
 const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
 const TD={belag:'platten',rand:'dachrand',/* mod:gelaender nie automatisch ein Geländer (Christian 20.12.2026) */auf:.30,abs:.03,tief:1,gef:1.5};
 const BELAG={platten:'Platten auf Stelzlager (begehbar)',kies:'Kies (nicht begehbar)',gruen:'extensiv begrünt'};
+/* Brüstung: tragende Schicht Beton als Vorgabe (Christian 25.12.2026: «meistens als Beton … Backstein … zu wenig stabil»), wahlweise wie die Wand darunter.
+   Grundriss (tuer5), Schnitt und Fassade nehmen alle diese eine Funktion: immer dasselbe Material (Christian: «1:1 immer genau das gleiche»). */
+const TRAG=/^(mauer|ziegel|bk|backstein|ks|kalksand|porenbeton|install)/;C.bruMat=(t,m,kern)=>t&&t.s&&t.s.bruM==='wand'?m:(kern||TRAG.test(m||'')?'beton':m);
 const RAND={dachrand:'Dachrand (Blende)',gelaender:'Dachrand + Geländer',bruestung:'Brüstung massiv'/* mod:gelaender Geländer = eigene Bauteile (mod/gelaender.js) */};
 const AUSSENR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
 function parts(id){const out=[],M=C.M;
@@ -353,12 +356,12 @@ function elevGenau(t,GP,{E,items,cuts,U,Dp,ivCut}){const z0=t.zOG-C.FA,par=mitLo
  if(E.cut){for(const P of mitLoch(GP.deck))for(const v of ivMit(P,U,Dp)){cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});if(C.gef6&&C.gef6.schnitt(t,v,layersOf(t),{E,cuts}))continue;for(const l of layersOf(t))cuts.push({u0:v[0],u1:v[1],z0:l.z0,z1:l.z1,mat:l.mat,thin:1})}
   const pv=par.flatMap(P=>ivMit(P,U,Dp));
   // Brüstung je Schicht der Wand darunter, auf Gehrung wie die Wand selbst
-  if(pv.length){const W=[];for(const w of C.M.walls)if(w.lv===t.lo.id&&C.infC.get(w.id))C.wallPieces(w,(i,p,m)=>{const iv=ivCut(p);if(iv)W.push([iv,m.l[0]])},{ganz:true});
+  if(pv.length){const W=[];for(const w of C.M.walls)if(w.lv===t.lo.id&&C.infC.get(w.id)){const I=C.infC.get(w.id);C.wallPieces(w,(i,p,m)=>{const iv=ivCut(p);if(iv)W.push([iv,m.l[0],i===I.core])},{ganz:true})}
    // Abgesenkte Terrasse: die Decke läuft auf ihrer Höhe über die Wand bis zur Aussenseite der tragenden Schicht, die Brüstung steht darauf
    // (Christian 24.12.2026: «auf der gleichen Ebene rauslaufen … und nicht bei der Wand versetzt nach oben»). Wand darunter endet unter der Decke.
    const tief=t.zd<z0-.01,zb=tief?t.zd:z0,HUE=/daemm|xps|eps|pir|putz|luft|sw\b/;
    if(tief)for(const v of pv)klemmen(cuts,v,t.zu,z0+.001,HUE);
-   for(const v of pv){let n=0;for(const [iv,mat] of W){const a=Math.max(v[0],iv[0]),b=Math.min(v[1],iv[1]);if(b-a>1e-4){if(tief&&!HUE.test(mat))cuts.push({u0:a,u1:b,z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:a,u1:b,z0:zb,z1:t.zp,mat});n++}}if(!n){if(tief)cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:v[0],u1:v[1],z0:zb,z1:t.zp,mat:'beton'})}}}
+   for(const v of pv){let n=0;for(const [iv,mat,kern] of W){const a=Math.max(v[0],iv[0]),b=Math.min(v[1],iv[1]);if(b-a>1e-4){if(tief&&!HUE.test(mat))cuts.push({u0:a,u1:b,z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:a,u1:b,z0:zb,z1:t.zp,mat:C.bruMat(t,mat,kern)});n++}}if(!n){if(tief)cuts.push({u0:v[0],u1:v[1],z0:t.zu,z1:t.zd,mat:'beton'});cuts.push({u0:v[0],u1:v[1],z0:zb,z1:t.zp,mat:'beton'})}}}
   for(const P of bl)for(const v of ivMit(P,U,Dp))cuts.push({u0:v[0],u1:v[1],z0:t.zp,z1:t.zp+.025,mat:'frame'})}
  // Ansicht: jede ganze Kante, deren Aussenseite zum Betrachter schaut (im Schnitt nur hinter der Schnittebene)
  const kanten=(Ps,f)=>{for(const P of Ps)for(const R of P)for(let i=0;i<R.length;i++){let a=R[i],b=R[(i+1)%R.length],da=Dp(a),db=Dp(b);const u=sub(b,a);if(dot([u[1],-u[0]],E.v)>=-1e-6*len(u))continue;
@@ -379,7 +382,7 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
    for(const q of pq.filter(crosses)){const v=ivCut(q);if(!v)continue;
     // Brüstung je Schicht der Wand darunter
     const c=mul(add(q[0],q[2]),.5),w=M.walls.find(w=>{if(w.lv!==t.lo.id)return false;const I=C.infC.get(w.id);if(!I)return false;const s=dot(sub(c,I.a),I.u),d=dot(sub(c,I.a),I.n);return s>-I.T&&s<I.L+I.T&&d<=I.d[0]+.01&&d>=I.d[I.ly.length]-.01});
-    if(w){const I=C.infC.get(w.id),ss=q.map(p=>dot(sub(p,I.a),I.u)),s0=Math.min(...ss),s1=Math.max(...ss);I.ly.forEach((l,k)=>{const iv=ivCut([C.pt(I,s0,I.d[k]),C.pt(I,s1,I.d[k]),C.pt(I,s1,I.d[k+1]),C.pt(I,s0,I.d[k+1])]);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0:t.zOG-C.FA,z1:t.zp,mat:l[0]})})}
+    if(w){const I=C.infC.get(w.id),ss=q.map(p=>dot(sub(p,I.a),I.u)),s0=Math.min(...ss),s1=Math.max(...ss);I.ly.forEach((l,k)=>{const iv=ivCut([C.pt(I,s0,I.d[k]),C.pt(I,s1,I.d[k]),C.pt(I,s1,I.d[k+1]),C.pt(I,s0,I.d[k+1])]);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0:t.zOG-C.FA,z1:t.zp,mat:C.bruMat(t,l[0],k===I.core)})})}
     else cuts.push({u0:v[0],u1:v[1],z0:t.zOG-C.FA,z1:t.zp,mat:'beton'});
     cuts.push({u0:v[0]-.02,u1:v[1]+.02,z0:t.zp,z1:t.zp+.025,mat:'frame'});
     if(false){/* mod:gelaender */const m=(v[0]+v[1])/2;cuts.push({u0:m-.02,u1:m+.02,z0:t.zg-.04,z1:t.zg,mat:'frame'})}}}
@@ -409,7 +412,7 @@ const inp=(k,v,st)=>`<input type="number" data-hu="${k}" value="${v}" step="${st
 C.HOOKS.props.push((el,id)=>{if(!el||!id)return;
  if(id.startsWith('GT')){const t=terrOf(el.lv),s=TS(el.lv),ar=t.reduce((a,x)=>a+x.area,0),x=t[0];
   return`<p class="ttl">${s.belag==='platten'?'Terrasse':'Flachdach'} über ${esc((x&&x.lo.name)||'')}</p><p class="sub">Entsteht von selbst, wo ein Geschoss über das darüberliegende hinausragt. ${t.length} Fläche(n), BF ${fm(ar)} m²${x?` · OK ${C.kote(x.ok)} · UK Decke ${C.kote(x.zu)}`:''}</p>`+
-   C.row('Belag',sel('belag',s.belag,Object.entries(BELAG)))+C.row('Rand',sel('rand',s.rand,Object.entries(RAND)))+C.row('Aufbau m',inp('auf',s.auf,.01))+C.row('Absatz zur Wohnung m',inp('abs',s.abs,.01))+C.row('Gefälle %',inp('gef',s.gef,.5))+
+   C.row('Belag',sel('belag',s.belag,Object.entries(BELAG)))+C.row('Rand',sel('rand',s.rand,Object.entries(RAND)))+(s.rand==='bruestung'?C.row('Brüstung',sel('bruM',s.bruM==='wand'?'wand':'beton',[['beton','Beton (Vorgabe)'],['wand','wie Wand darunter']])):'')+C.row('Aufbau m',inp('auf',s.auf,.01))+C.row('Absatz zur Wohnung m',inp('abs',s.abs,.01))+C.row('Gefälle %',inp('gef',s.gef,.5))+
    C.row('Decke',sel('tief',String(s.tief===2?2:s.tief?1:0),[['2','Attika eben (Decke innen dicker)'],['1','abgesenkt (schwellenlos)'],['0','durchgehend']]))+(s.tief===2&&x?`<p class="sub">Decke innen ${Math.round((+x.lo.db||.28)*100)} cm, unter der Terrasse ${Math.round((x.zd-x.zu)*100)} cm, UK überall ${C.kote(x.zu)}. Boden eben auf die Terrasse.</p>`:'')+
    (x?`<p class="sub">Aufbau von oben: ${layersOf(x).map(l=>`${esc(l.n)} ${Math.round((l.z1-l.z0)*1000)} mm`).join(', ')}, Stahlbetondecke ${Math.round((x.zd-x.zu)*1000)} mm. ${s.rand==='dachrand'?'':'Absturzsicherung 1.00 m (SIA 358). '}Dachwasserablauf (DA) mit Notüberlauf (NÜ) nach SIA 271, Fallrohr aussen.</p>`:'')}
  if(id.startsWith('GR')){const g=pipeGeo(el);if(!g)return;

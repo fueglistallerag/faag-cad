@@ -139,7 +139,7 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
    const n=L.length,core=I.core,mine=[];
    const cut=(P,lim)=>{if(Math.abs(pArea(ring(P)))<1e-7)return[];let G=[[ring(P)]];if(lim){const R=[C.pt(I,lim[0],-5),C.pt(I,lim[1],-5),C.pt(I,lim[1],5),C.pt(I,lim[0],5)];G=RB.intersection(G,[ring(R)])}
     const D=U.length?RB.difference(G,...U):G,o=[];for(const Q of D){const R=Q[0],ar=Math.abs(pArea(R));if(ar<2e-4||2*ar/pPer(R)<.012)continue;/* Splitter längs der Fassade */if(!R.some(inB))continue;o.push(Q)}return o};
-   L.forEach((x,k)=>{for(const Q of cut(x.p))mine.push({m:k===core||x.m==='mauer'||x.m==='install'?'beton':x.m,P:Q})});
+   L.forEach((x,k)=>{for(const Q of cut(x.p))mine.push({m:C.bruMat?C.bruMat(t,x.m,k===core):(k===core||x.m==='mauer'||x.m==='install'?'beton':x.m),P:Q})});
    if(!mine.length)continue;pieces.push(...mine);
    // Blechabdeckung: 2 cm über beide Flächen hinaus (Gehrung verlängert); wo das Geschoss darüber die Wand abschneidet, endet sie dort
    const sOf=q=>dot(sub(q,I.a),I.u);let s0=1e9,s1=-1e9,f0=1e9,f1=-1e9;for(const x of mine)for(const q of x.P[0]){const v=sOf(q);s0=Math.min(s0,v);s1=Math.max(s1,v)}
@@ -179,7 +179,7 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
        const pr=lp.flatMap(x=>x.p.map(q=>dot(sub(q,J.a),J.u)));const mn=Math.min(...pr),mx=Math.max(...pr);if(Math.abs(mn-t0)<.6||Math.abs(mx-t0)<.6)t0=Math.min(t0,mn);if(Math.abs(mx-t1)<.6||Math.abs(mn-t1)<.6)t1=Math.max(t1,mx)}
       const ly=J.ly||(C.WT[Jw.type]||{}).layers||[];for(let k=0;k<ly.length;k++){const d0=J.d[k],d1=J.d[k+1];if(!(Math.abs(d1-d0)>1e-4))continue;
        const Q=[C.pt(J,t0,d0),C.pt(J,t1,d0),C.pt(J,t1,d1),C.pt(J,t0,d1)];const D=U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]];
-       for(const G of D){if(Math.abs(pArea(G[0]))<2e-4)continue;pieces.push({m:ly[k][0]==='install'?'beton':ly[k][0]/* Material der Wand darunter wie im Schnitt (Christian 25.12.2026: Schnitt Backstein, Grundriss Beton) */,P:G,_rand:eig?1:0})}}}}
+       for(const G of D){if(Math.abs(pArea(G[0]))<2e-4)continue;pieces.push({m:C.bruMat?C.bruMat(t,ly[k][0],k===J.core):ly[k][0]/* gleiches Material wie im Schnitt (huelle C.bruMat) */,P:G,_rand:eig?1:0})}}}}
     if(vor)raus.push([ring(P)])}
    // über die Fassade geschobene Loggia: in ihrer Fläche steht keine Brüstung mehr (ausser dem neuen Rand)
    if(raus.length){for(let i=pieces.length-1;i>=0;i--){const x=pieces[i];if(x._rand)continue;
