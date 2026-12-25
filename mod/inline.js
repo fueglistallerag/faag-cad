@@ -125,7 +125,7 @@ document.addEventListener('dblclick',e=>{if(!C.svg||!C.svg.contains(e.target))re
 // Klick auf den Text eines schon gewählten Elements öffnet das Feld sofort
 // Eigene Doppelklick-Erkennung: der erste Klick wählt oft ein Element, der Plan wird neu gezeichnet und der Browser meldet dann kein dblclick
 let LASTD={t:-1e4,x:0,y:0};
-document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(e.target.closest&&e.target.closest('[data-hgm],[data-t3]'))return;// Griffe von Entwässerung und Gefällepfeil gehen dem Text darunter vor; mod:plausi Prüfmarke über dem Text des gewählten Bauteils: Marke geht vor
+document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(e.target.closest&&e.target.closest('[data-hgm],[data-t3],[data-g6g]'))return;// Griffe von Entwässerung und Gefällepfeil (auch zusätzliche Abläufe, Christian 25.12.2026) gehen dem Text darunter vor; mod:plausi Prüfmarke über dem Text des gewählten Bauteils: Marke geht vor
  if(ED&&!ED.keep&&!ED.live){edDone()}
  const now=e.timeStamp/* Zeitpunkt des Klicks, nicht der Verarbeitung */,dbl=now-LASTD.t<450&&Math.hypot(e.clientX-LASTD.x,e.clientY-LASTD.y)<6;LASTD={t:dbl?-1e4:now,x:e.clientX,y:e.clientY};
  if(!(C.viewMode==='plan'&&C.tool==='sel')&&!(dbl&&C.viewMode==='layout'))return;const el=hitTx(e.clientX,e.clientY);if(!el)return;

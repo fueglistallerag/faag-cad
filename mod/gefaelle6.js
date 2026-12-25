@@ -124,7 +124,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan')return'';const A=ana();if(!A)return'
 /* ---------- Griffe der zusätzlichen Abläufe ---------- */
 function griffe(t,el,lv){const s=g6Of(t)||{},F=felder(t);let o='';const key=`${esc(lv)}|${t.ci}`;
  const G=(p,k,tt,r=6)=>{const c=W2S(p);return`<g data-id="${esc(el.id)}" data-g6g="${key}|${k}" style="cursor:move"><title>${tt}</title><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${r}" fill="#fff" fill-opacity=".85" stroke="${BLUE}" stroke-width="1.5"/></g>`};
- for(const f of F){if(!f.i)continue;o+=G(f.D,f.i+'|d','Ablauf – ziehen: verschieben · Rechtsklick: entfernen',7)+G(f.a,f.i+'|a','Gefällepfeil Anfang – ziehen')+G(f.b,f.i+'|b','Gefällepfeil Spitze – ziehen')}
+ for(const f of F){if(!f.i)continue;{const a=W2S(f.a),b=W2S(f.b);o+=`<g data-id="${esc(el.id)}" data-g6g="${key}|${f.i}|m" style="cursor:move"><title>Gefällepfeil – ziehen: verschieben</title><line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="transparent" stroke-width="10"/></g>`}/* ganzer Pfeil greifbar wie beim ersten Ablauf */o+=G(f.D,f.i+'|d','Ablauf – ziehen: verschieben · Rechtsklick: entfernen',7)+G(f.a,f.i+'|a','Gefällepfeil Anfang – ziehen')+G(f.b,f.i+'|b','Gefällepfeil Spitze – ziehen')}
  return o}
 let DR=null;
 H.down.unshift((e,p)=>{if(C.viewMode!=='plan'||e.button!==0||C.tool!=='sel')return false;const g=e.target.closest&&e.target.closest('[data-g6g]');if(!g)return false;
@@ -132,6 +132,7 @@ H.down.unshift((e,p)=>{if(C.viewMode!=='plan'||e.button!==0||C.tool!=='sel')retu
 H.move.unshift((e,p)=>{if(!DR)return false;const A=ana(),t=A&&A.terr.find(x=>x.hi.id===DR.lv&&String(x.ci)===DR.ci);if(!t)return true;if(!DR.moved&&len(sub(p,DR.p0))*C.pv.s<3)return true;DR.moved=true;
  const s=g6Of(t,true),f=(s.f||[])[DR.i-1];if(!f)return true;const F=felder(t),x=F.find(q=>q.i===DR.i);
  if(DR.k==='d'){if(inDeck(A,t,p)){const d=sub(p,f.p);f.p=[r4(p[0]),r4(p[1])];if(f.pf)f.pf={a:add(f.pf.a,d).map(r4),b:add(f.pf.b,d).map(r4)}}}
+ else if(DR.k==='m'){if(!DR.P0)DR.P0=[x.a,x.b];const d=sub(p,DR.p0);f.pf={a:add(DR.P0[0],d).map(r4),b:add(DR.P0[1],d).map(r4)}}
  else{const a=DR.k==='a'?p:x.a,b=DR.k==='b'?p:x.b;if(len(sub(b,a))>.25)f.pf={a:a.map(r4),b:b.map(r4)}}
  C.renderPlan();return true});
 H.up.unshift((e,p)=>{if(!DR)return false;const d=DR;DR=null;if(d.moved){if(d.k==='d'){const A=ana(),t=A&&A.terr.find(x=>x.hi.id===d.lv&&String(x.ci)===d.ci);if(t)pfeileInsFeld(t)}C.commit();C.say(d.k==='d'?'Ablauf verschoben – Gefällefelder, Grate und Koten neu.':'Gefällepfeil geändert – Gefälle und Koten gelten in dieser Richtung.')}else C.renderPlan();return true});
