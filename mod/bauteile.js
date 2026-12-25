@@ -153,14 +153,10 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
     continue}
    if(!crosses(Q(lo,hi,I.d[0],I.d[n])))continue;
    const full=ivCut(Q(lo,hi,I.d[0],I.d[n]));if(!full)continue;
-   if(o.kind==='fenster'&&o.sk){// Storenkasten: Rahmenverbreiterung innen bis Decke, dahinter Kasten, Dämmung aussen verschmälert
+   if(o.kind==='fenster'&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o)){// mod:sonnenschutz Rahmenverbreiterung bis Decke statt Sturz (Nische zeichnet mod/sonnenschutz.js); höher oben bleibt der Sturz
     for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!c.poly&&(c.mat==='mauer'||c.mat==='beton')&&c.u0>=full[0]-1e-4&&c.u1<=full[1]+1e-4&&c.z0>=zt-1e-3&&c.z0<ukd-1e-4)cuts.splice(i,1)}
-    let f0;if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
-    const C2=(dA,dB,z0,z1,mat)=>{const iv=ivCut(Q(lo,hi,dA,dB));if(iv&&z1>z0)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})};
-    C2(f0,f0+.07,zt,ukd,'frame');
-    const red=.06,kA=I.d[n]+red,skh=+o.skh||.25;if(f0-kA>.04){C2(kA,f0,zt,zt+skh,'luft');const iv=ivCut(Q(lo,hi,kA,f0));if(iv){const um=(iv[0]+iv[1])/2,wd=iv[1]-iv[0];
-     if(o.sk==='roll'){const r=Math.max(.02,Math.min(wd,skh)/2-.02),zm=zt+skh/2,poly=[];for(let k=0;k<12;k++){const a=k/12*2*Math.PI;poly.push([um+r*Math.cos(a),zm+r*Math.sin(a)])}cuts.push({poly,mat:'frame',u0:um-r,u1:um+r,z0:zm-r,z1:zm+r})}
-     else cuts.push({u0:um-.015,u1:um+.015,z0:zt+.03,z1:zt+skh-.03,mat:'frame'})}}
+    let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
+    const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
    // Sturz über der Öffnung im Mauerwerk (Beton, Vorgabe 20 cm)
    if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:Math.min(ukd,zt+(+o.sturz||.2)),mat:'beton'})}}}
@@ -199,7 +195,7 @@ C.HOOKS.propsAdd.push((el,id)=>{const M=C.M;
    if(el.art==='durchbruch'||el.art==='nische')h+=row('Brüstung cm',n2('sill',cmv(el.sill||0)));
    if(el.art==='nische')h+=row('Tiefe cm',n2('tief',cmv(+el.tief||.15)))+row('Seite',o2('seite',el.seite||'i',[['i','Wandseite innen'],['a','Wandseite aussen']]));
    if(el.art==='schiebe')h+=row('Lauf',o2('lauf',el.lauf||'wand',[['wand','in der Wand'],['vor','vor der Wand']]))+`<p class="sub">Anschlag links/rechts = Richtung, in die das Blatt läuft.</p>`}
-  else h+=row('Öffnungsart',o2('oa',el.oa||(el.tpl==='HS300'?'s':'dk'),[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['s','Schiebe'],['fest','fest verglast']]))+row('Storenkasten',o2('sk',el.sk||'',[['','keiner'],['raff','Raffstoren'],['roll','Rollladen']]))+(el.sk?row('Kastenhöhe cm',n2('skh',cmv(+el.skh||.25)))+`<p class="sub">Oberer Rahmen = Rahmenverbreiterung innen bis Decke, dahinter der Kasten. Aussen nicht sichtbar, die Dämmung läuft verschmälert durch.</p>`:'');
+  else h+=row('Öffnungsart',o2('oa',el.oa||(el.tpl==='HS300'?'s':'dk'),[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['s','Schiebe'],['fest','fest verglast']]))+row('Sonnenschutz',o2('sk',el.sk||'',[['','keiner'],...Object.entries(C.sonne?C.sonne.ART:{}).map(([k,a])=>[k,a.n])]))+(C.sonne&&C.sonne.kastenArt(el)?row('Kastenhöhe cm',n2('skh',cmv(C.sonne.hoehe(el)))):'')/* mod:sonnenschutz */;
   if(I&&I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&el.art!=='nische'&&!el.sk)h+=row('Sturz cm',n2('sturz',cmv(+el.sturz||.2)));
   return h}
  if(id==='DACH'&&M.roof&&M.roof.typ==='sattel'){const RG=C.roofGeo(),df=M.roof.df||[];if(!RG)return'';let h=`<h4 class="bt-h">Dachfenster (${df.length})</h4>`;
@@ -223,7 +219,7 @@ pp.addEventListener('change',e=>{const t=e.target,M=C.M;
  const el=C.sel&&C.findAny(C.sel);if(!el)return;
  if(['form','mat','name','art','seite','lauf','oa','sk'].includes(k)){el[k]=v||undefined;if(k==='art'){el.tpl='frei';if(v==='nische'){el.tief=el.tief||.15;el.sill=el.sill||1;if(el.h>1.2)el.h=.8}else if(v==='schiebe')el.lauf=el.lauf||'wand';else if(v==='')el.sill=0}}
  if(isNaN(nv)&&!['form','mat','name','art','seite','lauf','oa','sk'].includes(k))return;
- if(['b','t','bw','h','tief','skh','sturz'].includes(k))el[k]=Math.max(.02,nv/100);
+ if(['b','t','bw','h','tief','skh','sturz'].includes(k))el[k]=Math.max(.02,nv/100);if(k==='skh')el.skm=1;// mod:sonnenschutz von Hand
  if(k==='sill')el.sill=Math.max(0,nv/100);if(k==='rot')el.rot=nv;
  if(k==='ax'||k==='ay'){const b=bbox(el.poly),x1=k==='ax'?b[0]+Math.max(.05,nv/100):b[2],y1=k==='ay'?b[1]+Math.max(.05,nv/100):b[3];el.poly=rect([b[0],b[1]],[x1,y1])}
  C.commit()});
