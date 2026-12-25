@@ -89,9 +89,9 @@ function edgeOf(el){const u0=sub(el.b,el.a),L=len(u0);if(L<.05)return null;const
  for(const t of terrsOf(el.lv))for(const e of tp(t).free){if(Math.abs(cr(u,e.u))>.08)continue;const d=Math.abs(cr(e.u,sub(m,e.a))),s=dot(sub(m,e.a),e.u);if(s<-.3||s>e.L+.3)continue;if(d<.6&&(!best||d<best.d))best={t,e,d}}return best}
 // An einer Ecke treffen sich zwei Geländer: Achsen bis zum Schnittpunkt, dort ein gemeinsamer Pfosten (gebaut wird einer, nicht zwei).
 // Der Eckpfosten gehört dem Geländer mit Pfosten, bei beiden dem ersten in der Liste.
-function geo(el){const g=geo0(el);if(!g||g.kind==='keins')return g;const G=C.M.gelaender||[],ix=G.indexOf(el),mein=spec(el),fern=[];
- for(const [i,p] of [[0,el.a],[1,el.b]])for(const q of G){if(q===el||q.id===el.id||q.lv!==el.lv||q.ab||q.ph==='b'&&el.ph!=='b')continue;const j=len(sub(q.a,p))<.06?0:len(sub(q.b,p))<.06?1:-1;if(j<0)continue;
-  const h=geo0(q);if(!h||h.kind!==g.kind||h.mont!==g.mont||Math.abs(h.top-g.top)>.005||Math.abs(h.zPost-g.zPost)>.2)continue;const w=i?mul(g.u,-1):g.u,v=j?mul(h.u,-1):h.u,co=dot(w,v);if(co<-.966||co>.7)continue;/* fast gerade oder sehr spitz: wie bisher */
+function geo(el){if(el.st)return null;/* Treppengeländer: mod/geltreppe.js */const g=geo0(el);if(!g||g.kind==='keins')return g;const G=C.M.gelaender||[],ix=G.indexOf(el),mein=spec(el),fern=[];
+ for(const [i,p] of [[0,el.a],[1,el.b]])for(const q of G){if(q===el||q.id===el.id||q.st||q.lv!==el.lv||q.ab||q.ph==='b'&&el.ph!=='b')continue;const j=len(sub(q.a,p))<.06?0:len(sub(q.b,p))<.06?1:-1;if(j<0)continue;
+  const h=q.st?null:geo0(q);if(!h||h.kind!==g.kind||h.mont!==g.mont||Math.abs(h.top-g.top)>.005||Math.abs(h.zPost-g.zPost)>.2)continue;const w=i?mul(g.u,-1):g.u,v=j?mul(h.u,-1):h.u,co=dot(w,v);if(co<-.966||co>.7)continue;/* fast gerade oder sehr spitz: wie bisher */
   const x=dot(sub(h.a,g.a),[h.u[1],-h.u[0]])/dot(g.u,[h.u[1],-h.u[0]]);if(Math.abs(x-(i?g.L:0))>.6)continue;const m=add(w,v),dein=spec(q),pI=mein.trag==='pf'||g.kind==='handlauf',pD=dein.trag==='pf'||h.kind==='handlauf',iq=G.indexOf(q);
   fern.push([i,x,{k:r4(dot(m,g.u)/dot(m,g.n)),eig:pI!==pD?pI:ix>=0&&ix<iq,pb:pI||pD?(pI&&(!pD||ix>=0&&ix<iq)?mein.pb:dein.pb):0}]);break}
  let s0=0,s1=g.L;for(const [i,x,e] of fern){if(i){s1=x;g.e1=e}else{s0=x;g.e0=e}}if(fern.length&&s1-s0>.1){const a=g.a;g.a=add(a,mul(g.u,s0));g.b=add(a,mul(g.u,s1));g.L=s1-s0}else if(fern.length){delete g.e0;delete g.e1}return g}
@@ -112,7 +112,7 @@ C.gelGeo=geo;
 // neues Geländer: an die Kante legen, je Kante nur eines (Überlappendes wird gekürzt bzw. ersetzt)
 function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1])],b:[r4(b[0]),r4(b[1])],art:opt.art||LAST.art,mont:opt.mont||LAST.mont};if(opt.n)el.n=opt.n;const sp=opt.sp||(el.art===LAST.art?LAST.sp:null);if(sp&&Object.keys(sp).length)el.sp=kopie(sp);
  const u=nrm(sub(b,a)),L=len(sub(b,a));
- for(const g of M.gelaender.slice()){if(g.lv!==lv)continue;const v=nrm(sub(g.b,g.a));if(Math.abs(cr(u,v))>.08)continue;if(Math.abs(cr(u,sub(g.a,a)))>.45)continue;
+ for(const g of M.gelaender.slice()){if(g.lv!==lv||g.st)continue;const v=nrm(sub(g.b,g.a));if(Math.abs(cr(u,v))>.08)continue;if(Math.abs(cr(u,sub(g.a,a)))>.45)continue;
   const s0=dot(sub(g.a,a),u),s1=dot(sub(g.b,a),u),lo=Math.min(s0,s1),hi=Math.max(s0,s1);if(hi<=.02||lo>=L-.02)continue;
   if(lo>=-.02&&hi<=L+.02){M.gelaender.splice(M.gelaender.indexOf(g),1);continue}
   // teilweise: auf der Seite ausserhalb behalten
@@ -120,9 +120,10 @@ function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1]
   else if(lo<0){g.a=P(lo).map(r4);g.b=P(0).map(r4)}else{g.a=P(L).map(r4);g.b=P(hi).map(r4)}}
  el.id=nidGL();M.gelaender.push(el);return el}
 const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */;
+C.gelNr=()=>nidGL();
 function nidGL(){let m=0;for(const arr of [C.M.gelaender||[],(C.M.store&&C.M.store.gelaender)||[]])for(const g of arr){const v=+String(g.id).slice(2);if(v>m)m=v}return 'GL'+(m+1)}
 // ungeschützte Abschnitte einer freien Kante
-function covered(e,lv){const iv=[];for(const g of C.M.gelaender||[]){if(g.lv!==lv)continue;const v=nrm(sub(g.b,g.a));if(Math.abs(cr(e.u,v))>.08)continue;const m=mul(add(g.a,g.b),.5);if(Math.abs(cr(e.u,sub(m,e.a)))>.6)continue;
+function covered(e,lv){const iv=[];for(const g of C.M.gelaender||[]){if(g.lv!==lv||g.st)continue;const v=nrm(sub(g.b,g.a));if(Math.abs(cr(e.u,v))>.08)continue;const m=mul(add(g.a,g.b),.5);if(Math.abs(cr(e.u,sub(m,e.a)))>.6)continue;
   const s0=dot(sub(g.a,e.a),e.u),s1=dot(sub(g.b,e.a),e.u);iv.push([Math.min(s0,s1),Math.max(s0,s1)])}
  iv.sort((x,y)=>x[0]-y[0]);const gaps=[];let s=0;for(const [a,b] of iv){if(a>s+.05)gaps.push([s,Math.min(a,e.L)]);s=Math.max(s,b)}if(s<e.L-.05)gaps.push([s,e.L]);return gaps.filter(g=>g[1]-g[0]>.25)}
 function offen(t){const g=tp(t),s=t.s,o=[];if(t.s.belag!=='platten')return o;
@@ -130,7 +131,7 @@ function offen(t){const g=tp(t),s=t.s,o=[];if(t.s.belag!=='platten')return o;
   for(const [a,b] of covered(e,t.hi.id))o.push({e,a:add(e.a,mul(e.u,a)),b:add(e.a,mul(e.u,b)),L:b-a,hA:e.hA})}return o}
 function setzen(t,opt){const o=offen(t),done=new Set();let n=0;
  for(const x of o){if(done.has(x.e))continue;done.add(x.e);// je Kante eines: bestehende Stücke derselben Kante ersetzen, Art/Montage übernehmen
-  const old=(C.M.gelaender||[]).find(g=>g.lv===t.hi.id&&Math.abs(cr(x.e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(x.e.u,sub(mul(add(g.a,g.b),.5),x.e.a)))<.6);
+  const old=(C.M.gelaender||[]).find(g=>g.lv===t.hi.id&&!g.st&&Math.abs(cr(x.e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(x.e.u,sub(mul(add(g.a,g.b),.5),x.e.a)))<.6);
   const o2=Object.assign({},opt||{});if(old){o2.art=o2.art||old.art;o2.mont=o2.mont||old.mont;if(o2.art===old.art&&old.sp)o2.sp=old.sp}place(t.hi.id,x.e.a,x.e.b,Object.assign(o2,{n:x.e.n}));n++}return n}
 
 /* ================= Alte Auto-Geländer entfernen (einmal je Modell) ================= */
@@ -213,7 +214,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
  if(t.dataset.glk){const el=C.sel&&C.findAny(C.sel);if(!el||!/^GL/.test(el.id))return;const k=t.dataset.glk;if(k==='h'){const v=parseFloat(String(t.value).replace(',','.'));if(isFinite(v)&&v>0)el.h=Math.round((v>5?v/100:v)*100)/100;else delete el.h;C.commit()}return}
  if(t.dataset.hu==='rand'){const el=C.sel&&C.findAny(C.sel);if(!el||!el.id.startsWith('GT'))return;const T=terrsOf(el.lv)[0];
   setTimeout(()=>{if(t.value==='gelaender'){el.gl=1;const n=T?setzen(T):0;C.commit();C.say(n?`Geländer an ${n} Kante(n) gesetzt – je Kante eines.`:'Alle freien Kanten haben schon ein Geländer.')}
-   else if(t.value==='dachrand'&&T){const fr=tp(T).free;const M=C.M;const n0=M.gelaender.length;M.gelaender=M.gelaender.filter(g=>!(g.lv===el.lv&&fr.some(e=>Math.abs(cr(e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(e.u,sub(mul(add(g.a,g.b),.5),e.a)))<.6)));if(M.gelaender.length!==n0){C.commit();C.say('Geländer dieser Terrasse entfernt (Dachrand mit Blende).')}}},0)}});
+   else if(t.value==='dachrand'&&T){const fr=tp(T).free;const M=C.M;const n0=M.gelaender.length;M.gelaender=M.gelaender.filter(g=>!(g.lv===el.lv&&!g.st&&fr.some(e=>Math.abs(cr(e.u,nrm(sub(g.b,g.a))))<.08&&Math.abs(cr(e.u,sub(mul(add(g.a,g.b),.5),e.a)))<.6)));if(M.gelaender.length!==n0){C.commit();C.say('Geländer dieser Terrasse entfernt (Dachrand mit Blende).')}}},0)}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gla]');if(!b)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;const t=terrsOf(el.lv)[0];if(!t)return;const n=setzen(t);C.commit();C.say(n?`Geländer an ${n} Kante(n) gesetzt (SIA 358).`:'Nichts zu tun.')});
 
 /* ================= Prüfung SIA 358 ================= */
@@ -234,16 +235,16 @@ H.commands.push(s=>{if(!/^gel(ä|ae)nder (setzen|terrasse|terrassen|überall)$/.
 /* ================= Fassade / Schnitt ================= */
 H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{
  // Zwei Geländer hintereinander (Terrasse von vorn): die Füllung des hinteren weglassen, sonst entsteht im Bild ein Muster, das es nicht gibt
- const vorn=(C.M.gelaender||[]).map(e=>{const g=geo(e);if(!g||g.kind==='keins')return null;const x=[Dp(g.a),Dp(g.b)],y=[U(g.a),U(g.b)];if(E.cut&&Math.min(...x)<=0)return null;return{id:e.id,d:Math.min(...x),m:(x[0]+x[1])/2,u0:Math.min(...y),u1:Math.max(...y),z0:g.zFill,z1:g.top}}).filter(q=>q&&q.u1-q.u0>.03);
- for(const el of C.M.gelaender||[]){const g=geo(el);if(!g||g.kind==='keins')continue;const {a,b,L,u,n}=g;
+ const alleG=(C.M.gelaender||[]).flatMap(e=>e.st?(E.cut&&!e.ab?C.gelStuecke(e):[]):[geo(e)]).filter(g=>g&&g.kind!=='keins'),vorn=alleG.filter(g=>!g.treppe).map(g=>{const e=g.el;if(g.kind==='keins')return null;const x=[Dp(g.a),Dp(g.b)],y=[U(g.a),U(g.b)];if(E.cut&&Math.min(...x)<=0)return null;return{id:e.id,d:Math.min(...x),m:(x[0]+x[1])/2,u0:Math.min(...y),u1:Math.max(...y),z0:g.zFill,z1:g.top}}).filter(q=>q&&q.u1-q.u0>.03);
+ for(const g of alleG){const el=g.el,{a,b,L,u,n}=g,dz=s=>g.T&&g.T.dz?g.T.dz(s):0;/* Treppe: Teile in der Steigung */
   const da=Dp(a),db=Dp(b);
-  const T=teile(g),nu=dot(n,E.u);
+  const T=g.T||teile(g),nu=dot(n,E.u);
   if(E.cut&&Math.min(da,db)<0&&Math.max(da,db)>0){const s0=da/(da-db)*L,uu=U(add(a,mul(u,s0)));schnittTeile(T,s0,uu,Math.abs(nu)<.2?1:nu,cuts);
    // Pfosten hinter der Schnittebene
-   const dv=(db-da)/L,H0=T.posten.filter(c=>(c-s0)*dv>.03).sort((x,y)=>(x-s0)*dv-(y-s0)*dv);if(H0.length){const c=H0[0],x=U(add(a,mul(u,c))),h=T.s.pb/2;items.push({t:'p',d:Math.abs((c-s0)*dv),pts:[[x-h,g.zPost],[x+h,g.zPost],[x+h,T.zT],[x-h,T.zT]],u0:x-h,u1:x+h,fill:'#fff',gl:el.id})}continue}
+   const dv=(db-da)/L,H0=T.posten.filter(c=>(c-s0)*dv>.03).sort((x,y)=>(x-s0)*dv-(y-s0)*dv);if(H0.length){const c=H0[0],x=U(add(a,mul(u,c))),h=T.s.pb/2,k=dz(c);items.push({t:'p',d:Math.abs((c-s0)*dv),pts:[[x-h,g.zPost+k],[x+h,g.zPost+k],[x+h,T.zT+k],[x-h,T.zT+k]],u0:x-h,u1:x+h,fill:'#fff',gl:el.id})}continue}
   if(E.cut&&Math.max(da,db)<=0)continue;const d=Math.min(da,db)-.02,ua=U(a),ub=U(b),u0=Math.min(ua,ub),u1=Math.max(ua,ub);
   if(u1-u0<.03){// genau von der Seite: Pfosten und Handlauf
-   const c=(u0+u1)/2,[hb]=hlMass(T.s),R=(x0,x1,z0,z1,dd)=>items.push({t:'p',d:d-dd,pts:[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],u0:x0,u1:x1,fill:'#fff',gl:el.id});const h=T.stiel?T.s.pb/2:.01;R(c-h,c+h,T.stiel?g.zPost:T.zF,T.zT,0);R(c-hb/2,c+hb/2,T.zT,g.top,.002);continue}
+   const c=(u0+u1)/2,[hb]=hlMass(T.s),R=(x0,x1,z0,z1,dd)=>items.push({t:'p',d:d-dd,pts:[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],u0:x0,u1:x1,fill:'#fff',gl:el.id});const h=T.stiel?T.s.pb/2:.01,k0=Math.min(0,dz(L)),k1=Math.max(0,dz(L));R(c-h,c+h,(T.stiel?g.zPost:T.zF)+k0,T.zT+k1,0);R(c-hb/2,c+hb/2,T.zT+k1,g.top+k1,.002);continue}
   // jedes Teil in wahrer Lage und Breite; das Glas bleibt durchsichtig, dahinter liegt, was dahinter ist
   const k=(ub-ua)/L,X=q=>{const w=C.W2S([ua+q[0]*k,q[1]]);return w[0].toFixed(2)+' '+w[1].toFixed(2)};
   const vz=(T.zF+T.zT)/2,V=vorn.filter(q=>q.id!==el.id&&q.m<(da+db)/2-.05&&vz>q.z0&&vz<q.z1),dahinter=s=>{const x=ua+s*k;return V.some(q=>x>q.u0&&x<q.u1)};
@@ -256,21 +257,21 @@ function schnittTeile(T,s,uu,nu,cuts){const put=(d0,d1,z0,z1,m,thin)=>{const x=[
  for(const t of T.o){if(t.k==='strich'){if(['streck','geflecht'].includes(T.s.art))continue;for(const q of t.seg){if(Math.min(q[0],q[2])-t.w>s||Math.max(q[0],q[2])+t.w<s)continue;const z=iv(segPoly(q,t.w));if(z.length>1)put(t.d0,t.d1,z[0],z[z.length-1],t.m)}continue}
   const z=[...iv(t.p),...(t.h||[]).flatMap(iv)].sort((x,y)=>x-y);for(let i=0;i+1<z.length;i+=2)put(t.d0,t.d1,z[i],z[i+1],t.m)}
  // Netz: eine Fläche von der Dicke des Drahts
- if(['streck','geflecht'].includes(T.s.art)&&T.felder.some(f=>s>f[0]&&s<f[1])){const w=(T.s.art==='streck'?T.s.ms:T.s.gs)/2;put(-w,w,T.zF+.02,T.zT-.02,'fuell')}
+ if(['streck','geflecht'].includes(T.s.art)&&T.felder.some(f=>s>f[0]&&s<f[1])){const w=(T.s.art==='streck'?T.s.ms:T.s.gs)/2,k=T.dz?T.dz(s):0;put(-w,w,T.zF+.02+k,T.zT-.02+k,'fuell')}
  // steht die Schnittebene zwischen zwei Stäben, liegt die Füllung dahinter: als Linie bis zum Handlauf
- else if(['stak','seil'].includes(T.s.art)){const w=(T.s.art==='stak'?T.s.sb:T.s.ed)/2;if(!T.o.some(t=>t.k==='strich'&&t.seg.some(q=>Math.abs(q[0]-s)<=t.w/2)))put(-w,w,T.zF,T.zT,'fuell')}}
+ else if(['stak','seil'].includes(T.s.art)){const w=(T.s.art==='stak'?T.s.sb:T.s.ed)/2,k=T.dz?T.dz(s):0;if(!T.o.some(t=>t.k==='strich'&&t.seg.some(q=>Math.abs(q[0]-s)<=t.w/2)))put(-w,w,T.zF+k,T.zT+k,'fuell')}}
 
 /* ================= 3D ================= */
 let MT=null;const mats=()=>MT||(MT={frame:new C.THREE.MeshStandardMaterial({color:0x3b4048,roughness:.45,metalness:.3}),glas:new C.THREE.MeshStandardMaterial({color:0xa9d3f0,transparent:true,opacity:.35,roughness:.05,metalness:.1}),holz:new C.THREE.MeshStandardMaterial({color:0xb98a55,roughness:.7}),sel:new C.THREE.MeshStandardMaterial({color:0x7fb6ff}),slab:new C.THREE.MeshStandardMaterial({color:0xe9e6e1,roughness:.85}),blech:new C.THREE.MeshStandardMaterial({color:0x8d9399,roughness:.4,metalness:.5})});
 const bar=(B,id,a,b,n,d0,d1,z0,z1)=>C.prism(B.a,B.ids,id,[add(a,mul(n,d0)),add(b,mul(n,d0)),add(b,mul(n,d1)),add(a,mul(n,d1))],z0,z1);
 function gl3(G,g){const id=g.el.id,isS=C.sel===id||(C.hl&&C.hl.has(id)),F=G(isS?'sel':'frame'),Gl=G(isS?'sel':'glas'),{a,b,u,n,L}=g;if(g.kind==='keins')return;
- const T=teile(g),sp=T.s,K=(k,hex)=>isS?F:G('f'+hex),Tr=K('t',farbeT(sp)),Fu=K('f',farbeF(sp)),P=s=>add(a,mul(u,s));
- for(const t of T.o){if(t.k==='loch'){LOCH.push({g,t,id,isS,hex:farbeF(sp)});continue}if(t.ge&&(t.ge[0]||t.ge[1])){const B=t.m==='holz'?G(isS?'sel':'holz'):Tr,z=t.p.map(q=>q[1]),Q=(s,d,k)=>add(add(a,mul(u,s+d*k)),mul(n,d));C.prism(B.a,B.ids,id,[Q(0,t.d0,t.ge[0]),Q(L,t.d0,t.ge[1]),Q(L,t.d1,t.ge[1]),Q(0,t.d1,t.ge[0])],Math.min(...z),Math.max(...z));continue}koerper(t.m==='glas'?Gl:t.m==='holz'?G(isS?'sel':'holz'):t.m==='fuell'?Fu:Tr,id,g,t)}
+ const T=g.T||teile(g),sp=T.s,K=(k,hex)=>isS?F:G('f'+hex),Tr=K('t',farbeT(sp)),Fu=K('f',farbeF(sp)),P=s=>add(a,mul(u,s));
+ for(const t of T.o){if(t.k==='loch'){LOCH.push({g,t,id,isS,hex:farbeF(sp)});continue}if(t.ge&&(t.ge[0]||t.ge[1])){const B=t.m==='holz'?G(isS?'sel':'holz'):Tr,z=t.p.map(q=>q[1]),Q=(s,d,k)=>add(add(a,mul(u,s+d*k)),mul(n,d));if(T.dz){const f=t.flach.map(q=>q[1]),z0=T.z0+Math.min(...f),z1=T.z0+Math.max(...f),R=[[0,t.d0,t.ge[0]],[L,t.d0,t.ge[1]],[L,t.d1,t.ge[1]],[0,t.d1,t.ge[0]]],V=z=>R.map(([s,d,k])=>[...Q(s,d,k),z+T.dz(s+d*k)]);let lo=V(z0),hi=V(z1);if(C.polyArea(lo)>0){lo.reverse();hi.reverse()}C.solid3(B.a,B.ids,id,lo,hi);continue}C.prism(B.a,B.ids,id,[Q(0,t.d0,t.ge[0]),Q(L,t.d0,t.ge[1]),Q(L,t.d1,t.ge[1]),Q(0,t.d1,t.ge[0])],Math.min(...z),Math.max(...z));continue}koerper(t.m==='glas'?Gl:t.m==='holz'?G(isS?'sel':'holz'):t.m==='fuell'?Fu:Tr,id,g,t)}
  if(g.mont==='kons'&&g.E){const m=Math.max(1,Math.ceil(L/1.3)),Ks=T.stiel?T.posten:Array.from({length:m+1},(_,k)=>Math.min(L-.03,Math.max(.03,L*k/m)));for(const s of Ks)bar(Tr,id,P(s-.03),P(s+.03),n,-g.off,0,g.zPost+.05-(T.stiel?0:.05),g.zPost+.15-(T.stiel?0:.05))}}
 let LOCH=[];
 const matF=k=>{const M3=mats();if(M3[k])return M3[k];const hex=+k.slice(1);return M3[k]=new C.THREE.MeshStandardMaterial({color:hex,roughness:.45,metalness:.3})};
 H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],ids:[]};LOCH=[];
- for(const el of M.gelaender||[]){const i=M.levels.findIndex(l=>l.id===el.lv);if(C.cutTop&&i>li)continue;const g=geo(el);if(g)gl3(G,g)}
+ for(const el of M.gelaender||[]){const i=M.levels.findIndex(l=>l.id===el.lv);if(C.cutTop&&i>li)continue;if(el.st){if(!el.ab)for(const g of C.gelStuecke(el))gl3(G,g);continue}const g=geo(el);if(g)gl3(G,g)}
  torGeo3(G,li);kragplatten(G,li);
  for(const {g,t,id,isS,hex} of LOCH){// Lochblech: eine Fläche mit Löchern im Bild (Christian: 3D darf nicht stocken)
   const m0=isS?mats().sel:lochMat(hex,t.dm,t.te),[x0,x1,z0,z1]=t.R,V=(s,z)=>C.T3(g.a[0]+g.u[0]*s,g.a[1]+g.u[1]*s,z),q=[V(x0,z0),V(x1,z0),V(x1,z1),V(x0,z1)],ge=new C.THREE.BufferGeometry(),[cx,cz]=[t.te,t.te*Math.sqrt(3)];
