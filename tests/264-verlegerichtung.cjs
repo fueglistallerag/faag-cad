@@ -36,6 +36,8 @@ ok(d.q>.99999&&d.t==='Laufrichtung quer zu den Treppentritten'&&d.t.length<=120&
 // Baustellenplan 1:50 ohne Parkett: keine Holzfarbe, keine Dielen; 1:20 mit beidem
 const pk=await ev(id=>{const C=CAD,f=t=>{C.sel=null;[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t).click();C.renderPlan();return[C.scale,document.querySelector(`#svg polygon[data-id="${id}"]`).getAttribute('fill'),document.querySelectorAll(`#plan [data-awb="${id}"]`).length,/Laufrichtung/.test(document.querySelector(`#plan [data-awl="${id}"]`).textContent)].join()},b=f('1:20'),a=f('1:50');return{a,b}},id);
 ok(pk.a==='50,#fff,0,true'&&pk.b==='20,#f3e3c8,1,true','1:50 nur Pfeil, 1:20 mit Parkett '+JSON.stringify(pk));
+// Griffe des Pfeils nur, wenn nichts anderes gewählt ist (sonst lagen sie über den Griffen des gewählten Bauteils)
+{const n=await ev(()=>{const z=()=>document.querySelectorAll('#svg [data-vr="dreh"]').length;CAD.setTool('sel');CAD.select(null);const a=z();CAD.select(CAD.M.walls.find(w=>w.lv===CAD.M.cur).id);const b=z();CAD.select(null);return[a,b]});ok(n[0]>0&&n[1]===0,'Griffe weichen dem gewählten Bauteil '+n)}
 // Ausgabe ohne blaue Griffe, mit Text
 {await p.click('text=Import/Export');const [dl]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#rb [data-rbk="ex:svg"]')]);let t=require('fs').readFileSync(await dl.path()).toString('utf8');const bl=await ev(()=>{const s=CAD.renderVP({id:'_t',v:'l:'+CAD.M.cur,sc:50}).inner;CAD.renderPlan();return s});ok(/Laufrichtung/.test(t)&&!/data-vr="dreh"/.test(t),'Export ohne Griffe');ok(/Laufrichtung/.test(bl)&&!/data-vr="dreh"/.test(bl),'Planblatt ohne Griffe')}
 // ohne Treppe: Vorschlag lange Raumseite
