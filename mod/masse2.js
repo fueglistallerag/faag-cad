@@ -204,8 +204,8 @@ H.ctx.push((el,id,p)=>{if(!el||C.kindOf(id)!=='dim'||!p||!inPlan())return null;c
 (H.ctxLeer=H.ctxLeer||[]).push(p=>{if(!inPlan())return[];const S=autoSegAt(p);return S?[{t:'Mass '+fm(S.len),key:'›',sub:()=>dimMenu(S,C.M.cur)}]:[]});
 
 /* ================= 4. Tür an schräger Wand ================= */
-function doorGeo(o,hinge,swing){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=(swing||o.swing)==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
- const hl=(hinge||o.hinge)==='r'?'r':'l',hs=hl==='l'?lo:hi,os=hl==='l'?hi:lo,h0=C.pt(I,hs,face),cd=mul(I.u,os>hs?1:-1),ld=mul(I.n,sg);return{w,I,h0,cd,ld,R:o.w,o0:C.pt(I,os,face)}}
+function doorGeo(o,hinge,swing){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=info(w),n=I.ly.length,tb=C.tuerB?C.tuerB(o):0/* mod:leibung */,lo=o.t-o.w/2+tb,hi=o.t+o.w/2-tb,sg=(swing||o.swing)==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hl=(hinge||o.hinge)==='r'?'r':'l',hs=hl==='l'?lo:hi,os=hl==='l'?hi:lo,h0=C.pt(I,hs,face),cd=mul(I.u,os>hs?1:-1),ld=mul(I.n,sg);return{w,I,h0,cd,ld,R:o.w-2*tb,o0:C.pt(I,os,face)}}
 const isDreh=o=>o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
 function doorLimit(o,hinge,swing){const G=doorGeo(o,hinge,swing);if(!G)return 90;const F=[];
  for(const x of wallsLv(G.w.lv)){if(x===G.w)continue;for(const sd of [1,-1]){const f=faceSeg(x,sd);F.push([f.a,f.b,x])}}
