@@ -23,10 +23,10 @@ H.elevDraw.push(D=>{LAST=[];if(!isElev()||!D||!D.E)return'';try{LAST=bru(D)}catc
  const T=C.T,fs=Math.max(8,T(1.8));let o='<g class="grip" data-hit="1">';
  for(const b of LAST){const s=C.W2S([b.u,b.z]),q=C.W2S([b.u1,b.z]);
   o+=`<rect data-hpg="${esc(b.id)}" x="${(s[0]-5).toFixed(1)}" y="${(s[1]-5).toFixed(1)}" width="10" height="10" fill="${b.hand?'#fde68a':'#fff'}" stroke="${BL}" stroke-width="1.5" style="cursor:ns-resize"><title>Brüstung: ziehen ändert die Höhe, Rechtsklick = zurück auf automatisch</title></rect>`;
-  o+=`<text data-tx="hp:${esc(b.id)}:h" x="${(q[0]+6).toFixed(1)}" y="${(q[1]-4).toFixed(1)}" font-size="${fs}" font-family="${C.FONT}" fill="${BL}" style="cursor:text">${b.hand?'Brüstung ':''}${C.fm(b.h)}${b.hand?' (von Hand)':''}</text>`}
+  o+=`<text data-tx="hp:${esc(b.id)}:h" x="${(q[0]+6).toFixed(1)}" y="${(q[1]-4).toFixed(1)}" font-size="${fs}" font-family="${C.FONT}" fill="${BL}" style="cursor:text">Brüstung ${C.fm(b.h)}</text>`}
  return o+'</g>'});
 
-// Höhe im Plan eintippen (Doppelklick auf die Zahl)
+// Höhe eintippen: Text «Brüstung 1.13» anklicken (Christian 25.12.2026, ohne Zusatz «von Hand»; der gelbe Griff zeigt die Handänderung)
 C.TXX.hp={get:(id)=>{const b=LAST.find(x=>x.id===id);return b?C.fm(b.h):''},
  set:(id,f,v)=>{const e=entry(id);if(!e)return;const s=String(v).trim().toLowerCase();if(s===''||s==='auto'||s==='a'){delete e.hp}else{let x=parseFloat(s.replace(',','.'));if(!isFinite(x))return;if(x>5)x/=100;e.hp=Math.max(.05,Math.min(2.5,Math.round(x*100)/100))}C.commit();C.renderPlan()}};
 

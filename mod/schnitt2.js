@@ -91,7 +91,13 @@ H.planDraw.push(()=>{if(C.viewMode!=='plan')return'';const S=SEL&&secById(SEL);i
  return o+'</g>'});
 
 const snapG=x=>{const g=C.gs?C.gs():.05;return Math.round(x/g)*g};
-const ortho=(a,b)=>{const d=sub(b,a);return Math.abs(d[0])>Math.abs(d[1])*8?[b[0],a[1]]:Math.abs(d[1])>Math.abs(d[0])*8?[a[0],b[1]]:b};
+/* Schnittlinie drehen (Christian 25.12.2026 «ja gerne so anpassen»): jeder Winkel; rastet nur eng (2°) auf waagrecht/senkrecht
+   und parallel oder rechtwinklig zu den Wänden des Geschosses (schräge Wände wie in 911). Früher sprang sie bis 7° auf gerade zurück. */
+const FANGW=2*Math.PI/180;
+const ortho=(a,b)=>{const d=sub(b,a),L=len(d);if(L<1e-6)return b;const w=Math.atan2(d[1],d[0]);const R=[0];
+ for(const x of C.M.walls)if(x.lv===C.M.cur&&x.a&&x.b){const v=sub(x.b,x.a);if(len(v)>.3)R.push(Math.atan2(v[1],v[0]))}
+ let best=null,bd=FANGW;for(const r of R)for(let k=0;k<4;k++){const t=r+k*Math.PI/2;let dd=Math.abs(((w-t)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(dd<bd){bd=dd;best=t}}
+ if(best==null)return b;const u=[Math.cos(best),Math.sin(best)],l=d[0]*u[0]+d[1]*u[1];return[a[0]+u[0]*l,a[1]+u[1]*l]};
 const snapP=p=>[snapG(p[0]),snapG(p[1])];
 function knickNeu(S,t,d){const K=ks(S);K.push({t:r3(t),d:r3(d)});S.k=K.sort((a,b)=>a.t-b.t)}
 function tiefFrage(S){Promise.resolve(C.frage?C.frage('Sichttiefe Schnitt '+S.id+' in m (Standard 1.00, bis zur nächsten Wand):',{wert:f2(tiefOf(S)),ok:'Übernehmen'}):null).then(v=>{if(v==null)return;const x=parseFloat(String(v).replace(',','.'));if(!(x>0))return C.say('Keine gültige Zahl.');setTief(S,x)})}
@@ -212,7 +218,7 @@ function umriss(arr){const SN=x=>Math.round(x*500)/500;// auf 2 mm
 
 /* ================= 5. Im Schnitt anwählen: Decke, Bodenplatte, Dach, Unterzug ================= */
 C.XK.push({k:'s2decke',pre:'SDK:',name:'Decke'});
-function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const L0=M.levels[0],zBP=L0.z-FA;
+function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const L0=M.levels[0],zBP=L0.z-(C.faOf?C.faOf(L0):FA);
  for(const c of D.cuts){if(c.mat!=='beton'||c.thin)continue;const h=c.poly?{pts:c.poly}:{u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1};
   if(c.rg)continue;
   if(Math.abs(c.z1-zBP)<.01&&c.z1-c.z0<=BPD()+.01||c.s50==='frost'){o.push(Object.assign(h,{id:'SDK:BP'}));continue}

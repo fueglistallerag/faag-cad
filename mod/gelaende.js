@@ -83,8 +83,8 @@ function footWhole(nur,ohneAussen){const out=[],M=C.M;C.joints();for(const lv of
  for(const w of M.walls.filter(w=>w.lv===lv.id)){const I=C.infC&&C.infC.get(w.id),E=C.J&&C.J.get(w.id);let ok=false;
   if(!w.arc&&I&&E&&E[0]&&E[1]&&C.pt)try{for(let i=0;i<I.ly.length;i++)out.push([C.pt(I,E[0].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][0],I.d[i]),C.pt(I,E[1].lay[i][1],I.d[i+1]),C.pt(I,E[0].lay[i][1],I.d[i+1])].map(q=>[q[0],q[1]]));ok=true}catch(e){ok=false}
   if(!ok)C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]])))}
- M.rooms.filter(r=>r.lv===lv.id&&!(ohneAussen&&AUSSENR.test(r.name||''))).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
-function umriss(nur,ohneAussen){if(!PCL)return null;const pcs=footWhole(nur,ohneAussen);if(!pcs.length)return[];const key=(nur||'*')+(ohneAussen?'h':'')+JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));UMC=UMC||{};const ck=(nur||'*')+(ohneAussen?'h':'');if(UMC[ck]&&UMC[ck].k===key)return UMC[ck].U;
+ M.rooms.filter(r=>r.lv===lv.id&&!(ohneAussen&&(ohneAussen!=='hoch'||lv.z>.5)&&AUSSENR.test(r.name||''))).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
+function umriss(nur,ohneAussen){if(!PCL)return null;const pcs=footWhole(nur,ohneAussen);if(!pcs.length)return[];const key=(nur||'*')+(ohneAussen?'h'+ohneAussen:'')+JSON.stringify(pcs.map(p=>p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4)])));UMC=UMC||{};const ck=(nur||'*')+(ohneAussen?'h'+ohneAussen:'');if(UMC[ck]&&UMC[ck].k===key)return UMC[ck].U;
  const ring=P=>{const Q=P.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);if(Q.length&&(Q[0][0]!==Q[Q.length-1][0]||Q[0][1]!==Q[Q.length-1][1]))Q.push(Q[0]);return Q};
  const geo=pcs.filter(p=>p.length>2&&Math.abs(polyArea(p))>1e-6).map(p=>[ring(p)]);let U=[];
  try{U=geo.length?PCL.union(...geo):[]}catch(e){U=[]}
@@ -355,7 +355,7 @@ function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o
  if(has('urs')){const pr=prof('urs',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#7a5a2a" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3)} ${C.T(.8)} ${C.T(.4)} ${C.T(.8)}"/>`+lab('urs','urspr. gewachsenes Terrain','#7a5a2a',1)}
  // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
  const RG=C.roofGeo(),M=C.M,top=M.levels[M.levels.length-1],zR=p=>RG?RG.zAt(p[0],p[1]):top.z+top.h,mx=bnoMax(hoehen()),src=massKind();
- if(Q.b1>Q.b0){const sat=RG&&RG.typ==='sattel',across=sat&&Math.abs(dot(Q.E.u,RG.X?[0,1]:[1,0]))>0.7,uF=Q.u0-1.95,uG=Q.u0-2.45,hl=(u0,u1,z)=>{const A=C.W2S([u0,z]),B=C.W2S([u1,z]);return`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#0a5a8a" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(.8)} ${C.T(.8)}"/>`};
+ if(Q.b1>Q.b0){const sat=RG&&RG.typ==='sattel',across=sat&&Math.abs(dot(Q.E.u,RG.X?[0,1]:[1,0]))>0.7,uF=Q.u0-1.95,uG=Q.u0-2.45,hl=(u0,u1,z)=>{const A=C.W2S([u0,z]),B=C.W2S([u1,z]);return`<line data-ivhl="1" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#0a5a8a" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(.8)} ${C.T(.8)}"/>`};
   const HH=hoehen();let tf=null;if(!D.E.cut||!sat||across){/* eine Rechnung (hoehen): Schnitt = Fassadenhöhe des Gebäudes, Fassade = höchste Stelle dieser Fassade */let e=HH&&HH.fh;if(HH&&!D.E.cut&&HH.fhE.length){const ar=HH.fhE.reduce((s,x)=>s+x.a[0]*x.b[1]-x.b[0]*x.a[1],0),sg=ar>0?1:-1,f=HH.fhE.filter(x=>{const u=sub(x.b,x.a),L=len(u),n=[sg*u[1]/L,-sg*u[0]/L];return dot(n,D.E.v)<-0.7});if(f.length)e=f.reduce((m,x)=>x.h>m.h?x:m)}
   const ub=e?Math.min(Q.b1,Math.max(Q.b0,Q.U(e.p))):Q.b0,fh=e?e.z:fhZ()(Q.P(Q.b0+0.05));tf=e?e.t:tMass(Q.P(Q.b0));const vf=fh-tf;o+=hl(uF,ub,tf)+hl(uF,ub,fh)+vDim(uF,tf,fh,'FH '+C.fm(vf)+(mx.fh!=null?' (max '+C.fm(mx.fh)+')':''),mx.fh!=null&&vf>mx.fh+0.005?'#d00':'#0a5a8a',-1)}
   let ur=Q.b0,zt=RG?RG.zF:top.z+top.h;if(across){const rp=RG.X?[(RG.s0+RG.s1)/2,RG.cm]:[RG.cm,(RG.s0+RG.s1)/2];ur=Q.U(rp)}
@@ -384,7 +384,7 @@ function build3(){const T=C.THREE,sc=C.scene;if(TG){sc.remove(TG);TG.traverse(o=
  if(ZC&&ZC.k===zk){for(let j=0;j<=ny;j++)Z[j]=ZC.Z[j]}else{for(let j=0;j<=ny;j++){Z[j]=[];for(let i=0;i<=nx;i++)Z[j][i]=hAt(k,[x0+i*st,y0+j*st])-g.ref}ZC={k:zk,Z}}
  const pos=[],uv=[],v=(i,j)=>{const x=x0+i*st,y=y0+j*st,q=C.T3(x,y,Z[j][i]);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
  // mod:huelle Gebäude genau aussparen (auch Innenecken), Randzellen fein unterteilt
- const UM=umriss(),vz=(x,y,z)=>{const q=C.T3(x,y,z);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
+ const UM=umriss(null,'hoch')/* Loggia/Balkon nicht aussparen: ein auskragender Balkon steht nicht im Terrain (Christian 25.12.2026, Loch unter dem Balkon 911) */,vz=(x,y,z)=>{const q=C.T3(x,y,z);pos.push(q.x,q.y,q.z);uv.push(x/4,y/4)};
  /* exakt: Aussparung = Hausumriss aus den Wandkanten (Christian 22.12.2026: Zacken, Loch im Terrain); Randzellen = Zelle minus Umriss, trianguliert */
  const IN=UM?q=>UM.length>0&&inUmriss(q,UM):C.huelleIn?q=>C.huelleIn(q):q=>H.length&&inPoly(q,H);
  let UB=null;if(UM&&UM.length){const a=UM.flat(2);UB=[Math.min(...a.map(q=>q[0])),Math.min(...a.map(q=>q[1])),Math.max(...a.map(q=>q[0])),Math.max(...a.map(q=>q[1]))]}
@@ -450,7 +450,7 @@ function fangGeb(d,D,e){D.fang=null;if(e&&e.shiftKey)return d;const P=D.P0,Hh=D.
   for(const h of Hh){const q=add(h,d);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],v=sub(b,a),L=len(v);if(L<.5)continue;const u=[v[0]/L,v[1]/L],n=ccw?[-u[1],u[0]]:[u[1],-u[0]];
    for(const [off,t] of [[0,'Grenzlinie'],...(D.ga>0?[[D.ga,'Grenzabstand '+D.ga.toFixed(2)+' m']]:[])]){const a2=add(a,mul(n,off)),w=sub(q,a2),s0=w[0]*u[0]+w[1]*u[1];if(s0<-tol||s0>L+tol)continue;const dn=w[0]*n[0]+w[1]*n[1];nimm(off?2:1,mul(n,-dn),t)}}}}
  if(!best)return d;D.fang=best.t;return add(d,best.v)}
-function sitMove(e,p){const g=G();if(PAN){const dx=-(e.clientX-PAN.x)/C.pv.s,dy=(e.clientY-PAN.y)/C.pv.s,q=C.SROT?RT([dx,dy],-C.SROT):[dx,dy];/* mod:projektnord Situation nach Norden gedreht */C.pv.cx=PAN.cx+q[0];C.pv.cy=PAN.cy+q[1];C.renderPlan();return true}
+function sitMove(e,p){const g=G();if(PAN){const dx=-(e.clientX-PAN.x)/C.pv.s,dy=(e.clientY-PAN.y)/C.pv.s,q=C.SROT?RT([dx,dy],-C.SROT):[dx,dy];/* mod:projektnord Situation nach Norden gedreht */C.pv.cx=PAN.cx+q[0];C.pv.cy=PAN.cy+q[1];C.sichtNeu();return true}
  if(DRAG){const s=C.gs(),sn=q=>[Math.round(q[0]/s)*s,Math.round(q[1]/s)*s];if(DRAG.k==='v')g.parz[DRAG.i]=snapS(p);if(DRAG.k==='tp'){const q=g.tp[DRAG.t][DRAG.i],r=sn(p);q[0]=r[0];q[1]=r[1]}if(DRAG.k==='sk')g.sk[DRAG.i].p=sn(p);
   if(DRAG.k==='geb'){const d=fangGeb(sn(sub(p,DRAG.p0)),DRAG,e),dd=sub(d,DRAG.last);if(len(dd)>0){siteMove(mul(dd,-1));DRAG.last=d;C.say('Grenzabstände: '+grenz().map(r=>'G'+(r.gi+1)+' '+C.fm(r.d)+(r.ok?'':' (min '+C.fm(r.req)+')')).join(' · '))}}DRAG.moved=true;C.renderPlan();return true}
  if(DR.length){HOV=snapS(p);C.renderPlan()}return true}

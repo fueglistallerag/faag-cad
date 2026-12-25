@@ -50,14 +50,14 @@ const snapP=p=>{try{return C.snapPoint(p,{faces:true}).p}catch(_){return p}};
 
 function placeDF(p){const RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1];
  if(!RG||RG.typ!=='sattel'){C.say('Dachfenster gehen nur im Satteldach.');return}
- if(C.M.cur!==top.id){C.say('Dachfenster im obersten Geschoss ('+top.name+') auf die Dachfläche setzen.');return}
+ if(C.M.cur!==top.id&&C.M.cur!=='~DA'){C.say('Dachfenster im obersten Geschoss ('+top.name+') auf die Dachfläche setzen.');return}
  const s=RG.X?p[0]:p[1],c=RG.X?p[1]:p[0],side=c<RG.cm?-1:1,ce=side<0?RG.ce0:RG.ce1;
  const R=C.M.roof;R.df=R.df||[];R.df.push({side,s:Math.max(.05,Math.min(.95,(s-RG.s0)/(RG.s1-RG.s0))),c:Math.max(.15,Math.min(.9,(c-RG.cm)/(ce-RG.cm))),w:.78,h:1.18,oa:'ks'});
  dfSel=R.df.length-1;C.commitSel('DACH');C.say('Dachfenster 78/118 gesetzt. Grösse und Lage rechts beim Dach.')}
 
 C.HOOKS.down.push((e,p)=>{
  if(C.viewMode!=='plan'||e.button!==0)return false;
- if(C.tool==='bauteil'){const M=C.M,sp=snapP(p);
+ if(C.tool==='bauteil'){const M=C.M,sp=snapP(p);if(M.cur==='~DA'&&bm!=='dachfenster'){C.say('In der Dachaufsicht geht «Dachfenster». Stützen, Unterzüge und Aussparungen zeichnest du im Geschoss darunter.');return true}// mod:dachaufsicht
   if(bm==='stuetze'||bm==='stuetze_r'){const s=bm==='stuetze_r'?{id:C.nid('BS'),lv:M.cur,p:sp,form:'rund',b:.3,rot:0,mat:C.stMat||'beton'}:{id:C.nid('BS'),lv:M.cur,p:sp,form:'eckig',b:.25,t:.25,rot:0,mat:C.stMat||'beton'};M.stuetzen.push(s);C.commitSel(s.id);C.say('Stütze 25/25 Beton gesetzt.');return true}
   if(bm==='dachfenster'){placeDF(p);return true}
   if(!pts.length){pts=[sp];C.renderPlan();return true}
@@ -95,10 +95,10 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,f
   o+=`<g data-id="${s.id}"><polygon points="${C.PL(P)}" fill="${isS&&sc===100?'#0a84ff':s.mat==='holz'?'#fff':s.mat==='stahl'?'#111':C.fillOf(s.mat)}" stroke="${col}" stroke-width="${lw(.5)}" stroke-linejoin="miter"/>${s.mat==='holz'?(s.form==='rund'?cross([P[2],P[7],P[12],P[17]],col,lw(.18)):cross(P,col,lw(.18))):''}</g>`;/* mod:einbau Holz Kreuz, Stahl schwarz voll */
   if(fs>=5){const c=C.W2S([s.p[0]+s.b/2,s.p[1]+(s.t||s.b)/2]);o+=txt([c[0]+T(1.2),c[1]-T(1.2)],C.btLabel(s),fs,0,isS?'#0a84ff':'#333','start','bt:'+s.id+':size')}}// mod:inline «Stütze 25×25» / «ST 25/25»
  // Dachfenster im obersten Geschoss
- const top=M.levels[M.levels.length-1],RG=lv===top.id?C.roofGeo():null;
+ const top=M.levels[M.levels.length-1],RG=lv===top.id||lv==='~DA'?C.roofGeo():null,auf=lv==='~DA'/* mod:dachaufsicht zeichnet sie selbst, hier nur anwählen */;
  if(RG&&RG.typ==='sattel')(M.roof.df||[]).forEach((f,i)=>{const P=dfRect(f,RG),isS=C.sel==='DACH'&&dfSel===i,col=isS?'#0a84ff':'#333';
-  o+=`<g data-bdf="${i}" style="cursor:pointer"><polygon points="${C.PL(P)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="${col}" stroke-width="${lw(.25)}" stroke-dasharray="${da}"/>${cross(P,col,lw(.13),da)}</g>`;
-  if(fs>=5){const b=bbox(P),c=C.W2S([(b[0]+b[2])/2,b[1]]);o+=txt([c[0],c[1]+T(1.8)],'DF '+cmv(f.w||.78)+'/'+cmv(f.h||1.18)+(f.roll?' RL':'')+(f.el?' el.':''),fs,0,col)}});
+  o+=`<g data-bdf="${i}" style="cursor:pointer"><polygon points="${C.PL(P)}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="${auf&&!isS?'none':col}" stroke-width="${lw(.25)}" stroke-dasharray="${da}"/>${auf?'':cross(P,col,lw(.13),da)}</g>`;
+  if(fs>=5&&!auf){const b=bbox(P),c=C.W2S([(b[0]+b[2])/2,b[1]]);o+=txt([c[0],c[1]+T(1.8)],'DF '+cmv(f.w||.78)+'/'+cmv(f.h||1.18)+(f.roll?' RL':'')+(f.el?' el.':''),fs,0,col)}});
  // Vorschau
  if(C.tool==='bauteil'&&pts.length&&cur){const sp=snapP(cur),P=bm==='aussp'?rect(pts[0],sp):uzPoly({a:pts[0],b:sp,bw:.25});o+=`<polygon points="${C.PL(P)}" fill="rgba(10,132,255,.08)" stroke="#0a84ff" stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`}
  return o});
@@ -141,8 +141,8 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
  const crosses=P=>{const ds=P.map(Dp);return E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0};
  const box=(P,z0,z1,mat)=>{const ds=P.map(Dp);if(crosses(P)){const iv=ivCut(P);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})}else if(!(E.cut&&Math.max(...ds)<=0)){const us=P.map(U),u0=Math.min(...us),u1=Math.max(...us);items.push({t:'p',d:Math.min(...ds)-.001,pts:[[u0,z0],[u1,z0],[u1,z1],[u0,z1]],u0,u1,fill:'#fff'})}};
  // Bodenplatte: Dämmung unten (XPS)
- const bp=bpOf(),l0=M.levels[0];if(bp.xps>0&&l0){const zA=l0.z-FA();for(const c of cuts.slice())if(c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zA)<1e-6&&Math.abs(c.z0-(zA-bp.d))<1e-6)cuts.push({u0:c.u0,u1:c.u1,z0:c.z0-bp.xps,z1:c.z0,mat:'daemm'})}
- for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-FA(),UKD(lv),stM(s.mat))/* mod:einbau */}
+ const bp=bpOf(),l0=M.levels[0];if(bp.xps>0&&l0){const zA=l0.z-(C.faOf?C.faOf(l0):FA());for(const c of cuts.slice())if(c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zA)<1e-6&&Math.abs(c.z0-(zA-bp.d))<1e-6)cuts.push({u0:c.u0,u1:c.u1,z0:c.z0-bp.xps,z1:c.z0,mat:'daemm'})}
+ for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-(C.faOf?C.faOf(lv):FA()),UKD(lv),stM(s.mat))/* mod:einbau */}
  for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(lv){const z1=UKD(lv);box(uzPoly(u),z1-u.h,z1,u.mat==='stahl'?'stahl':'beton')}}
  // Sturz, Storenkasten, Nische
  for(const w of M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,ukd=UKD(lv),Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)];

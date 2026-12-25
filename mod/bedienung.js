@@ -17,6 +17,7 @@ const saveO=()=>{try{localStorage.setItem('bzcad-bedienung',JSON.stringify(O))}c
 // Eigenes Element über der Zeichenfläche: nur verschieben, nie neu zeichnen. Mitte = Klickpunkt (Fangpunkt, wenn Fang greift).
 let XH=null,XV=null,XB=null,XW=null;
 const XVIEWS=new Set(['plan','schnitt','ansicht']);
+const ZEIGER="url(\"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" shape-rendering="crispEdges"><rect x=".5" y=".5" width="10" height="10" fill="none" stroke="#16181d"/></svg>')+"\") 5 5,crosshair";
 function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan||!svg||XW)return;
  const st=document.createElement('style');st.textContent=
   '#bdxh{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;display:none}'+
@@ -24,7 +25,8 @@ function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan|
   '#bdxh>.h{left:0;right:0;height:1px;top:0}#bdxh>.v{top:0;bottom:0;width:1px;left:0}'+
   '#bdxh>.b{box-sizing:border-box;width:11px;height:11px;background:none;border:1px solid #16181d;left:0;top:0}'+
   '#bdxh>.b.f{border:2px solid '+ORANGE+';width:15px;height:15px}'+/* Kreuz genau durch die Quadratmitte (Christian 13.12.2026) */
-  'body.bdxh #svg,body.bdxh #svg *{cursor:none!important}'+
+  /* mod:tempo Aussehen wie immer: durchgehende Linien und Quadrat (Christian 25.12.2026 «Ich habe es vorher besser gefunden»). Das Quadrat an der Maus ist der Mauszeiger selbst (zeichnet der Computer, läuft nie nach); nur wenn der Fang das Kreuz von der Maus wegzieht (bdxf), wird es hier gezeichnet und der Mauszeiger ist weg */
+  'body.bdxh #svg,body.bdxh #svg *{cursor:'+ZEIGER+'!important}body.bdxf #svg,body.bdxf #svg *{cursor:none!important}#bdxh>.b{display:none}body.bdxf #bdxh>.b{display:block}'+
   '#bdlv{position:absolute;z-index:60;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;min-width:250px}'+
   '#bdlv label{display:block;margin:4px 0;cursor:pointer}#bdlv .r{display:flex;gap:6px;align-items:center;margin-top:8px}#bdlv input[type=number]{width:54px}'+
   '#bdlv select{max-width:150px}#bdlv h4{margin:0 0 6px;font-size:13px}'+
@@ -39,19 +41,21 @@ function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan|
  svg.addEventListener('pointerdown',e=>{if(e.button===1||C.panSt)xhHide()},{passive:true});
 }
 function xhOn(){return O.xh&&XVIEWS.has(C.viewMode)}
-function xhHide(){if(XW)XW.style.display='none';document.body.classList.remove('bdxh')}
-let LASTXY=null;
+function xhHide(){if(XW)XW.style.display='none';document.body.classList.remove('bdxh','bdxf')}
+let LASTXY=null,XT=0;
 function xhMove(e){if(!XW)return;if(!xhOn()||C.panSt){xhHide();return}
  const svg=C.svg,r=svg.getBoundingClientRect(),pr=svg.parentNode.getBoundingClientRect();
- let x=e.clientX-r.left,y=e.clientY-r.top,f=false;
+ let x=e.clientX-r.left,y=e.clientY-r.top,f=false,weg=false;
  // Fangpunkt: aktueller Fang des Werkzeugs, wenn nahe beim Mauszeiger (Tooltipps zeigen dasselbe)
  const s=C.snapInfo;
- if(C.viewMode==='plan'&&C.tool!=='sel'&&s&&s.p){const q=C.W2S(s.p);if(Math.hypot(q[0]-x,q[1]-y)<40){x=q[0];y=q[1];f=!!(s.fang||s.kind)}}
+ if(C.viewMode==='plan'&&C.tool!=='sel'&&s&&s.p){const q=C.W2S(s.p);if(Math.hypot(q[0]-x,q[1]-y)<40){const g=!!(s.fang||s.kind);if(g||Math.hypot(q[0]-x,q[1]-y)>2){x=q[0];y=q[1];f=g;weg=true}}}
  LASTXY=[x,y,f];
  XW.style.cssText=`display:block;left:${r.left-pr.left}px;top:${r.top-pr.top}px;width:${r.width}px;height:${r.height}px`;
  XH.style.transform=`translateY(${Math.round(y)}px)`;XV.style.transform=`translateX(${Math.round(x)}px)`;
  const b=f?7:5;XB.style.transform=`translate(${Math.round(x)-b}px,${Math.round(y)-b}px)`;XB.className='b'+(f?' f':'');
- document.body.classList.add('bdxh')}
+ const k=document.body.classList;if(!k.contains('bdxh'))k.add('bdxh');
+ // Der Wechsel Zeiger ↔ gezeichnetes Quadrat kostet den Browser etwas: zurück zum Zeiger erst, wenn der Fang 0.2 s nicht mehr zieht (bis dahin folgt das gezeichnete)
+ if(weg){clearTimeout(XT);XT=0;if(!k.contains('bdxf'))k.add('bdxf')}else if(k.contains('bdxf')&&!XT)XT=setTimeout(()=>{XT=0;k.remove('bdxf')},200)}
 
 /* ---------- 2. Fang beim Vermassen ---------- */
 const PLAB={end:'Wandende',ecke:'Wandecke',mid:'Mitte',int:'Schnittpunkt',perp:'Lot',kante:'Wandkante',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};

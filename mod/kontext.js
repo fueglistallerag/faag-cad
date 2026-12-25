@@ -185,7 +185,7 @@ function openMove(e,p){const o=OD.o;if(!OD.moved&&e&&Math.hypot(e.clientX-OD.x0,
  if(pp>I.T/2+.35){const h=C.wallAt(p,.25);if(h&&h.w!==w&&h.w.lv===w.lv){const f=C.fitOpening(h.w,h.al,o.w,o);if(!f.err){o.wall=h.w.id;o.t=f.t;OD.g=0;OD.moved=true;C.joints();C.renderPlan();return}}}
  let t=dot(rel,I.u)+OD.g;const D=C.oDist(o),g=C.gs();if(D)t=D.left+Math.round((t-o.w/2-D.left)/g)*g+o.w/2;const f=C.fitOpening(w,t,o.w,o);if(f.t!==undefined&&!f.err)o.t=f.t;OD.moved=true;C.renderPlan()}
 function openDone(){const d=OD;OD=null;if(!d)return;const o=d.o;
- if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.refresh();return}
+ if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.losgelassen();return}
  C.commit();const D=C.oDist(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
 function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()}
 
@@ -193,7 +193,7 @@ function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()
 function gStart(e,p,ids){GD={ids,S:snapOf(ids),p0:p,x0:e.clientX,y0:e.clientY,moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}}
 function gMove(e,p){if(!GD.moved&&Math.hypot(e.clientX-GD.x0,e.clientY-GD.y0)<4)return;const g=C.gs();let d=sub(p,GD.p0);d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g];
  restore(GD.S);const T=movF(d);xform(GD.S,T.fp,T.fv,0,null);GD.moved=len(d)>1e-6;GD.d=d;C.joints();LIVE.p=p;LIVE.txt=GD.moved?'Δx '+fm(d[0])+' · Δy '+fm(d[1]):'';C.renderPlan()}
-function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+fm(d.d[0])+' / '+fm(d.d[1])+' m).')}else C.refresh()}
+function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+fm(d.d[0])+' / '+fm(d.d[1])+' m).')}else C.losgelassen()}
 
 /* ---------- Zeiger ---------- */
 H.down.unshift((e,p)=>{
@@ -297,7 +297,7 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
  const geo=plan&&!(k==='open'&&!multi)&&!(ids.every(i=>C.kindOf(i)==='open'))&&!['roof','pk'].includes(k)&&!(xk(id)&&FIXED.includes(xk(id).pre));
  if(geo){L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'),it('Drehen 90°',()=>doRot(ids,90)),it('Drehen frei …',()=>startRot(ids,p)),it('Spiegeln ↔',()=>doMirror(ids,90)),it('Spiegeln ↕',()=>doMirror(ids,0)))}
  else if(plan&&k==='open'&&!multi)L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'));
- if(el&&typeof el==='object'&&['wall','open','stair','kamin','room'].includes(k)||(el&&xk(id)&&!FIXED.includes(xk(id).pre)))L.push({ph:multi?'':phOf(el)});
+ if(el&&typeof el==='object'&&['wall','open','stair','kamin','room'].includes(k)||(el&&xk(id)&&!FIXED.includes(xk(id).pre))){/* Phase nur im Umbau oder wenn das Teil schon Bestand/Abbruch ist (25.12.2026) */if(!C.umbauProjekt||C.umbauProjekt()||el.ab||el.ph==='b')L.push({ph:multi?'':phOf(el)})}
  const extra=[];for(const f of H.ctx){try{const r2=f(el,id,p);if(r2&&r2.length)extra.push(...r2)}catch(err){console.warn(err)}}// Doppelte Einträge (z.B. «Drehen 90°» bei Symbolen) nur einmal: der Eintrag des Moduls ersetzt den allgemeinen
  {const ex=[];for(const e of extra){const i=e&&e.t?L.findIndex(q=>q&&q.t===e.t):-1;if(i>=0)L[i]={...L[i],...e};else ex.push(e)}extra.length=0;extra.push(...ex)}
  if(extra.length)L.push('-',...extra);
@@ -352,7 +352,7 @@ H.refresh.push(()=>{if(MENU&&!document.body.contains(MENU))MENU=null});
 
 /* ---------- Mehrfachauswahl rechts: alle Arten richtig benennen ---------- */
 H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const cnt={};for(const i of C.hl){const x=xk(i),k=C.kindOf(i);const n=x?(XN[x.pre]||x.name):({wall:'Wände',room:'Räume',open:'Öffnungen',stair:'Treppen',dim:'Masse',text:'Texte',kamin:'Kamine',roof:'Dach'})[k]||'Weitere';cnt[n]=(cnt[n]||0)+1}
- return `<p class="ttl">${C.hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+esc(a)).join(' · ')}</p>`+C.row('Phase',C.opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']]))+
+ return `<p class="ttl">${C.hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+esc(a)).join(' · ')}</p>`+(!C.umbauProjekt||C.umbauProjekt()?C.row('Phase',C.opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']])):'')+
   C.row('Verschieben x',`<input id="mdx" type="number" placeholder="cm">`)+C.row('Verschieben y',`<input id="mdy" type="number" placeholder="cm">`)+`<div class="btns"><button class="ib" data-act="mmove">Verschieben</button><button class="ib rot" data-act="mdel">Alle löschen</button><button class="ib" data-act="mclr">Auswahl aufheben</button></div><p class="sub">Shift-Klick fügt hinzu oder entfernt, Shift-Ziehen wählt mit Rahmen, Ctrl+A wählt alles. Ziehen verschiebt alle, Entf löscht, Rechtsklick = Befehle.</p>`});
 
 // für Tests und andere Erweiterungen

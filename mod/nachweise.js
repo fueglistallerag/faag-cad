@@ -25,7 +25,7 @@ const GEM={
 const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}},hw:{f100:'',f300:'',frei:'',schaden:'',mass:['','','',''],auto:null}};
 function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));if(o.bp===.3&&!o.bpH)o.bp='';return o}
 // UK Bodenplatte unter OK FB: von Hand oder aus dem Modell (Bodenaufbau + Bodenplatte, gleich wie im Schnitt; Plankontrolle 911: 0.30 statt 0.37)
-function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(+C.FA||.12)+((C.M.bp&&+C.M.bp.d)||.25)}
+function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(C.faOf&&C.M.levels[0]?C.faOf(C.M.levels[0]):(+C.FA||.12))+((C.M.bp&&+C.M.bp.d)||.25)}
 function zone(){const p=Object.assign({gem:'',zone:''},C.M.pruef||{}),g=BNO[p.gem],z=g&&g.zonen[p.zone];return{p,g,z,x:GEM[p.gem]||{},name:g&&z?g.gemeinde+' · '+z.name+' ('+p.zone+')':''}}
 const gel=()=>GEL()&&GEL().G?GEL().G():(C.M.gel||{parz:[],ref:0,tp:{}});
 function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.p));const v=parseFloat(String(z.A||'').replace(/'/g,''));return v>0?v:0}
@@ -33,11 +33,13 @@ function zukA(){const z=S().zuk||{};if(z.p&&z.p.length>2)return Math.abs(area(z.
 function parzA(){const b=parzA0(),z=zukA();if(!b)return z?{A:z,base:0,z,q:'Zukauf'}:null;return{...b,A:b.A+z,base:b.A,z}}
 // Zonen in der Parzelle (Nutzungsplanung geodienste.ch, mod/bauzone): angerechnet wird nur der Teil in der Bauzone (BauV § 32 Abs. 1,
 // IVHB 8.1). Vorbild 496: Parzelle in Kernzone und Landwirtschaftszone, Anteile im AZ-Plan.
+// Bauzone nach Hauptnutzung (Datenmodell Nutzungsplanung Bund: 11–19 Bauzonen, z. B. 16 eingeschränkte Bauzone wie «Uferschutzzone» oder «Gewässer innerhalb Bauzone»: zählt zur Grundstücksfläche,
+// 911 Villmergen 25.12.2026); nur ohne Code nach dem Namen
 const NBZ=/landwirtschaft|wald|gewässer|nichtbau|freihalte|reserve|schutzzone|naturschutz|abbau|deponie/i;let ZC={k:'',v:null};
 function zonen(){const g=gel(),N=g.npl;if(!PCL||!N||!(N.gn||[]).length||!(g.parz&&g.parz.length>2)||!g.o)return null;const k=(N.key||'')+'|'+JSON.stringify(g.parz)+'|'+g.o+'|'+(g.rot||0);if(ZC.k===k)return ZC.v;
  const a=-(g.rot||0)*Math.PI/180,loc=E=>{const x=E[0]-g.o[0],y=E[1]-g.o[1];return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]};let v=null;
  try{v=robust(()=>{const by=new Map();for(const z of N.gn){if(!z.R||z.R.length<3)continue;const X=PCL.intersection([ringPC(g.parz)],[ringPC(z.R.map(loc))]);if(!X.length)continue;const A=X.reduce((s,pg)=>s+Math.abs(area(pg[0].slice(0,-1)))-pg.slice(1).reduce((t,R)=>t+Math.abs(area(R.slice(0,-1))),0),0);if(A<.5)continue;
-  const key=z.n||z.kt||'Zone';const o=by.get(key)||{n:key,kt:z.kt||'',A:0,P:[],bau:!NBZ.test((z.n||'')+' '+(z.kt||''))};o.A+=A;o.P.push(...X.map(pg=>pg[0].slice(0,-1)));by.set(key,o)}
+  const key=z.n||z.kt||'Zone';const o=by.get(key)||{n:key,kt:z.kt||'',A:0,P:[],bau:z.hn>0?z.hn>=11&&z.hn<=19:!NBZ.test((z.n||'')+' '+(z.kt||''))};o.A+=A;o.P.push(...X.map(pg=>pg[0].slice(0,-1)));by.set(key,o)}
   const L=[...by.values()].sort((x,y)=>y.A-x.A),T=L.reduce((s,o)=>s+o.A,0);L.forEach(o=>o.pct=T?o.A/T*100:0);return L})}catch(e){v=null}
  ZC={k,v};return v}
 function parzA0(){const s=S(),v=parseFloat(String(s.parz).replace(/'/g,''));if(v>0)return{A:v,q:'von Hand'};const pp=parseFloat(String((C.M.pruef||{}).parz||'').replace(/'/g,''));if(pp>0)return{A:pp,q:'Prüfung'};
@@ -404,7 +406,8 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
 
 /* ---------- Bedienung ---------- */
 C.HOOKS.pb.push(({li,g,vm})=>g('nw','Nachweise Baugesuch',li('nwall:','+ Nachweispläne erzeugen',false)+li('nwchk:','Baueingabe vollständig?',false)+nwBlaetter().map(k=>li('nwp:'+k,BL[k].nr+' '+BL[k].name,vm==='layout'&&(C.shCur()||{}).nw===k)).join('')+li('nwcsv:','Profilpunkte als CSV',false)));
-function nwBlaetter(){const T=atCalc(),h=hangCalc().lines.length;return Object.keys(BL).filter(k=>(k!=='ga'||T)&&(k!=='hang'||h)&&(k!=='ug'||ugCalc()))}
+let NWB=null;function nwBlaetter(){if(C.tempo.ruh.wahl&&NWB&&NWB.M===C.M.store)return NWB.L;/* mod:tempo Anwählen ändert die Flächen nicht */const L=nwBlaetter0();NWB={M:C.M.store,L};return L}
+function nwBlaetter0(){const T=atCalc(),h=hangCalc().lines.length;return Object.keys(BL).filter(k=>(k!=='ga'||T)&&(k!=='hang'||h)&&(k!=='ug'||ugCalc()))}
 // Blatt des Nachweises öffnen; fehlt es, wird es erzeugt (Grundrisse/Fassaden und Berechnung auf einem Blatt)
 if(C.HOOKS.modelSet)C.HOOKS.modelSet.push(()=>{try{for(const S of C.sheets())if(S.nw&&INH[S.nw]&&S.inhalt==null)S.inhalt=INH[S.nw]}catch(e){}});
 function openBlatt(k){let S=C.sheets().find(q=>q.nw===k);if(S&&S.inhalt==null)S.inhalt=INH[k];if(!S){S=makeSheet(k);C.commit()}if(!S){C.say('Für diesen Nachweis fehlen noch Geschosse oder Wände.');return}C.M.curSheet=S.id;setView('layout');C.LPV.fit=false;C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()}
@@ -485,7 +488,11 @@ function bePruef(){const s=S(),b=s.be,Z=zone(),A=azCalc(),T=atCalc(),G=GEL(),g=g
  return items}
 C.HOOKS.checks.push(()=>{const out=[];try{for(const x of bePruef()){if(x.st===true)continue;if(x.grp==='Pläne')out.push(['w','Fehlt für die Baueingabe: '+x.t+'.',null,x.q]);else if(x.auto&&x.st===false)out.push(['f','Baueingabe: '+x.t+' nicht erfüllt.',null,x.q]);else if(x.auto)out.push(['i','Baueingabe: '+x.t+(/Parzelle fehlt/.test(x.t)?' – Parzelle im Situationsplan zeichnen.':' – im Modell noch nichts gefunden; zeichnen oder rechts unter «Nachweise» eintippen.'),null,x.q])/* mod:velo3 */}}catch(e){}return out});
 C.HOOKS.checks.push(()=>{const out=[];try{const A=azCalc(),T=atCalc(),Hc=hangCalc();
- if(A.zul!=null)out.push([A.sum>A.zul+1e-6?'f':'i',`Nachweis AZ: ${m2(A.sum)} von ${m2(A.zul)}${A.bon?' (inkl. Bonus '+Math.round(A.bon*100)+' %)':''}.`,null,'BauV AG §§ 32, 33, 35']);
+ // einzige AZ-Meldung der Prüfung (25.12.2026: mod/pruefung rechnete daneben ohne Abzüge und meldete eine Überschreitung)
+ const azq=(A.Z.x&&A.Z.x.q?A.Z.x.q+'; ':'')+'BauV AG §§ 32, 33, 35',rz=A.rows.filter(r=>r.zaehlt).map(r=>r.l.name+' '+f2(r.g.agf)).join(', ');
+ if(A.az==null)out.push(['i',`Nachweis AZ: keine Ausnützungsziffer für diese Zone (anrechenbar ${m2(A.sum)}).`,null,azq]);
+ else if(!A.pa)out.push(['i',`Nachweis AZ nicht geprüft: Parzellenfläche fehlt (anrechenbar ${m2(A.sum)}, AZ ${A.az}).`,null,azq]);
+ else out.push([A.sum>A.zul+1e-6?'f':'i',`Nachweis AZ: ${m2(A.sum)} von ${m2(A.zul)}${A.sum>A.zul+1e-6?' – überschritten':''} (AZ ${A.ist.toFixed(3)} bei ${m2(A.pa.A)}, zulässig ${A.az}${A.bon?' + Bonus '+Math.round(A.bon*100)+' %':''}; ${rz}).`,null,azq]);
  if(A.zmin!=null&&A.sum<A.zmin-1e-6)out.push(['f',`Mindestausnützung nicht erreicht: ${m2(A.sum)} < ${m2(A.zmin)} (AZ min. ${A.azMin}).`,null,A.Z.x.q||'BNO']);
  if(T){if(!T.ok)out.push(['f',`Attika ${m2(T.at.GF)} über 60 % des Vollgeschosses (${m2(T.max)}).`,null,'BauV AG § 25']);if(!T.rvOk)out.push(['w',`Attika nur ${f2(T.rv)} m zurückversetzt, verlangt auf einer Seite die Attikahöhe ${f2(T.h)} m.`,null,'BauV AG § 25 Abs. 1bis'])}
  if(Hc.mittel!=null&&Hc.R&&Hc.red)out.push(['i',`Hangneigung ${pct(Hc.mittel)}: zulässige Gesamthöhe ${f2(Hc.red)} m tiefer.`,null,Hc.Z.g.gemeinde+' '+Hc.Z.x.hangQ]);

@@ -34,13 +34,13 @@ await p.keyboard.press('Escape');await p.mouse.click(b.x+5,b.y+5);await p.waitFo
 await p.uncheck('[data-pkk="nord"]');await p.waitForTimeout(300);await p.click('[data-pa="frei"]');await p.waitForTimeout(300);
 r=await ev(()=>({st:CAD.M.sheets[0].status,err:document.querySelector('.pa-err')?.textContent||''}));ok(r.st!=='frei'&&/Nordpfeil/.test(r.err),'Freigabe ohne Nordpfeil verweigert');
 await p.check('[data-pkk="nord"]');await p.waitForTimeout(300);await p.click('[data-pa="frei"]');await p.waitForTimeout(300);
-r=await ev(()=>({st:CAD.M.sheets[0].status,fd:CAD.M.sheets[0].fdat,svg:document.querySelector('#svg').innerHTML.includes('FREIGEGEBEN')}));ok(r.st==='frei'&&r.fd&&r.svg,'Blatt freigegeben mit Datum');
+r=await ev(()=>({st:CAD.M.sheets[0].status,fd:CAD.M.sheets[0].fdat,svg:document.querySelector('#svg').innerHTML.includes('DEFINITIV')}));ok(r.st==='frei'&&r.fd&&r.svg,'Blatt freigegeben mit Datum');
 // Planliste auf dem Blatt
 await p.check('[data-pa="pliste"]');await p.waitForTimeout(400);ok(await ev(()=>!!document.querySelector('#svg [data-paliste]')),'Planliste auf dem Blatt');
 await p.screenshot({path:'/tmp/pa-3-blatt.png'});
 // 5) Planausgabe links unter «Pläne» › «Pläne ausgeben …» (mod:listen8, keine eigene Planliste mehr)
 await p.click('#pbtree [data-pb="pal:liste"]');await p.waitForTimeout(300);
-r=await ev(()=>[...document.querySelectorAll('#paList tr[data-plrow]')].map(t=>t.textContent));ok(r.length===2&&/Freigegeben/.test(r[0])&&/Entwurf/.test(r[1]),'Planliste: '+r.join(' | '));
+r=await ev(()=>[...document.querySelectorAll('#paList tr[data-plrow]')].map(t=>t.textContent));ok(r.length===2&&/Definitiv/.test(r[0])&&/Entwurf/.test(r[1]),'Planliste: '+r.join(' | '));
 await p.screenshot({path:'/tmp/pa-4-liste.png'});
 let [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-plx="csv"]')]);let s=fs.readFileSync(await d.path(),'utf8');ok(/Nr\.;Name;Format;Massstab;Index;Datum;Status/.test(s)&&s.split('\n').length>=3,'CSV');
 await p.click('[data-pl="all"]');await p.waitForTimeout(200);

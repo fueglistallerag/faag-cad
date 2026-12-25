@@ -98,10 +98,12 @@ function build(r,top,orig){const base=baseEdges(top.id);if(!base)return undefine
  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),bb=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
  const parts=convexParts(P),extra={poly:P,base:Bp,edges:base,roofEdges:roofE,vors:V,d4:1};
  if(r.typ==='flach'){const FA=C.FA,sTop=top.z+top.h-FA,zE=sTop+(+r.knie||0),d=+r.dicke||.41,z1=zE+d,solids=[];
-  for(const Q of parts)for(const q of asQuads(Q)){const bot=q.map(p=>[p[0],p[1],zE]);solids.push({mat:'daemm',dach:1,ns:1,flach4:1,bot,top:bot.map(p=>[p[0],p[1],z1])})}
+  const K=r.rand&&C.flachdach?C.flachdach.koerper(r,{zE,z1,base,roofE,V,versetzt:d=>offsetPoly(base,()=>d)}):null;// mod:flachdach Dachrand und Vordach
+  if(K)solids.push(...K.solids);
+  for(const Q of K?convexParts(Bp):parts)for(const q of asQuads(Q)){const bot=q.map(p=>[p[0],p[1],zE]);solids.push({mat:'daemm',dach:1,ns:1,flach4:1,bot,top:bot.map(p=>[p[0],p[1],z1])})}
   let aw=.36;const Aw=C.M.walls.filter(w=>w.lv===top.id&&isAW(w));if(Aw.length)aw=Math.max(...Aw.map(w=>(C.infC.get(w.id)||C.info(w)).T));
   const e=C.extents(top.id)||bb;
-  return Object.assign({typ:'flach',zE,zF:z1,zTop:z1,solids,e,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a:0,aw,dv:d,zAt:()=>z1,under:()=>zE},extra)}
+  return Object.assign({typ:'flach',zE,zF:z1,zTop:z1,solids,e,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a:0,aw,dv:d,zAt:()=>z1,under:()=>zE},K?{rand:1,zR:K.zR,innen:K.innen,zTop:K.zR}:{},extra)}
  // mod:dach4 Steildach am schrägen oder unregelmässigen Grundriss (Christian 22.12.2026, Bild 911: Dach zerfiel in Dreiecke):
  // eigene Dachflächen statt des achsparallelen Kerndachs. Jede Traufkante ist eine Ebene mit der Dachneigung, das Dach ist überall
  // die tiefste Ebene (bei Traufen, die nicht parallel sind, steigt der First). Geschlossen, folgt den Wänden.
@@ -161,19 +163,19 @@ function frei(r,top,base,roofE,P,bb){const M=C.M,FA=C.FA,WT=C.WT,d=+r.dicke||.41
 
 // Schnitt/Fassade: Umrisslinie der Dachkörper (Stücke ohne Fugen)
 H.elevPost.push(D=>{const g=D.RG;if(!g||!g.d4)return;const E=D.E,U=p=>(p[0]-E.O[0])*E.u[0]+(p[1]-E.O[1])*E.u[1],Dp=p=>(p[0]-E.O[0])*E.v[0]+(p[1]-E.O[1])*E.v[1];
- if(g.typ==='flach'){const ds=g.poly.map(Dp),us=g.poly.map(U);if(E.cut&&(Math.max(...ds)<=0||Math.min(...ds)<0))return;const u0=Math.min(...us),u1=Math.max(...us);
+ if(g.typ==='flach'){if(g.rand)return;/* mod:flachdach zeichnet Rand und Vordach selbst */const ds=g.poly.map(Dp),us=g.poly.map(U);if(E.cut&&(Math.max(...ds)<=0||Math.min(...ds)<0))return;const u0=Math.min(...us),u1=Math.max(...us);
   D.items.push({t:'p',d:Math.min(...ds)-.0105,pts:[[u0,g.zE],[u1,g.zE],[u1,g.zF],[u0,g.zF]],u0,u1,fill:'none',dach:1});return}
  for(const o of g.d4ol||[]){const ds=o.ring.map(Dp);if(E.cut&&(Math.max(...ds)<=0||Math.min(...ds)<0))continue;
   for(const dz of [0,o.dz]){const pts=o.ring.map(p=>[U(p),p[2]+dz]),us=pts.map(p=>p[0]);if(Math.abs(C.polyArea(pts))<1e-3)continue;D.items.push({t:'p',d:Math.min(...ds)-.0105,pts,u0:Math.min(...us),u1:Math.max(...us),fill:'none',dach:1})}}});
 
 /* ================= Grundriss: Griffe, Vorsprung an der Kante ================= */
-const onTop=()=>C.viewMode==='plan'&&C.M.cur===topLv().id;
+const oben=lv=>lv===topLv().id||lv==='~DA'/* mod:dachaufsicht */,onTop=()=>C.viewMode==='plan'&&oben(C.M.cur);
 const active=()=>C.sel==='DACH'&&onTop()&&R()&&R().typ!=='kein'&&C.tool==='sel';
 let DRAG=null;
 // nicht gewählt: schmales Band knapp ausserhalb der Dachkante wählt das Dach (bündiges Flachdach liegt auf der Wandkante)
-H.planDraw.push(lv=>{if(active()||C.viewMode!=='plan'||C.tool!=='sel'||!C.M.levels.length||lv!==topLv().id)return'';const g=C.roofGeo();if(!g||!g.d4)return'';const off=4/(C.pv&&C.pv.s||50),f1=v=>v.toFixed(1);
+H.planDraw.push(lv=>{if(active()||C.viewMode!=='plan'||C.tool!=='sel'||!C.M.levels.length||!oben(lv))return'';const g=C.roofGeo();if(!g||!g.d4)return'';const off=4/(C.pv&&C.pv.s||50),f1=v=>v.toFixed(1);
  return g.roofEdges.map(e=>{if(len(sub(e.b,e.a))<.05)return'';const a=C.W2S(add(e.a,mul(e.n,off))),b=C.W2S(add(e.b,mul(e.n,off)));return `<line data-id="DACH" class="d4hit" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="transparent" stroke-width="6"/>`}).join('')});
-H.planDraw.push(lv=>{if(!active()||lv!==topLv().id)return'';const g=C.roofGeo();if(!g||!g.d4)return'';const r=R(),T=C.T,S=p=>C.W2S(p),f1=v=>v.toFixed(1);let o='<g class="d4">';
+H.planDraw.push(lv=>{if(!active()||!oben(lv))return'';const g=C.roofGeo();if(!g||!g.d4)return'';const r=R(),T=C.T,S=p=>C.W2S(p),f1=v=>v.toFixed(1);let o='<g class="d4">';
  const E=g.roofEdges,N=E.length,gs=7,fs=Math.max(10,T(2));
  for(let i=0;i<N;i++){const e=E[i],a=S(e.a),b=S(e.b);if(len(sub(e.b,e.a))<.02)continue;o+=`<line data-id="DACH" data-d4e="${i}" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="transparent" stroke-width="12" style="cursor:move"/>`}
  for(let i=0;i<N;i++){const e=E[i],B=g.edges[i];if(len(sub(e.b,e.a))<.02)continue;const m=mul(add(e.a,e.b),.5),c=S(m),eig=vkFind(r,B)>=0,

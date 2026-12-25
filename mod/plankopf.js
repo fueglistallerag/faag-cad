@@ -22,14 +22,14 @@ const heute=()=>new Date().toLocaleDateString('de-CH');
 
 /* ================= Projektdaten ================= */
 const PF=[['projekt','Projekt'],['bauherr','Bauherrschaft'],['projnr','Projekt-Nr.'],['adresse','Adresse'],['parzelle','Parzelle'],['gemeinde','Gemeinde'],['buero','Büro']];
-const ALIAS={projekt:['projekt','name','titel','projektname','bezeichnung'],bauherr:['bauherr','bauherrschaft','auftraggeber','kunde'],projnr:['projnr','projektnummer','projekt_nr','nummer','nr'],
+const ALIAS={bauherradr:['bauherradr','bauherr_adresse','bauherranschrift'],/* Strasse, PLZ Ort der Bauherrschaft (Christian 25.12.2026) */projekt:['projekt','name','titel','projektname','bezeichnung'],bauherr:['bauherr','bauherrschaft','auftraggeber','kunde'],projnr:['projnr','projektnummer','projekt_nr','nummer','nr'],
  adresse:['adresse','strasse','bauort'],parzelle:['parzelle','parzellennr','parzelle_nr','kataster'],gemeinde:['gemeinde','ort','plz_ort'],buero:['buero','büro'],gez:['gez','gezeichnet','initialen']};
 const P=()=>C.pkGet();
 function projektDaten(o){const p=P();if(o&&typeof o==='object'){let n=0;
   for(const [k,al] of Object.entries(ALIAS)){const a=al.find(x=>o[x]!=null&&String(o[x]).trim()!=='');if(a){p[k]=String(o[a]).trim().slice(0,120);n++}}
   if(o.nord!=null&&isFinite(+o.nord))p.nord=+o.nord;
   if(n){p.quelle=o.quelle||'BAUZENTRO';p.qdat=heute();C.commit();if(C.viewMode==='layout')C.renderProps()}}
- return Object.fromEntries([...PF,['gez','Gezeichnet']].map(([k])=>[k,p[k]||'']).concat([['gezeichnet',gez()],['quelle',p.quelle||''],['nord_grad',nordWinkel()]]))}
+ return Object.fromEntries([...PF,['bauherradr','Adresse Bauherrschaft'],['gez','Gezeichnet']].map(([k])=>[k,p[k]||'']).concat([['gezeichnet',gez()],['quelle',p.quelle||''],['nord_grad',nordWinkel()]]))}
 C.projektDaten=projektDaten;
 
 // Initialen aus dem Benutzernamen («Christian Füglistaller» → CF, «Marc» → MA)
@@ -67,7 +67,7 @@ function kopfSvg(X0,Y0,on,nordAt){let o='';const F=C.FONT,z=ortZeile();
 C.PKEL.push(['ort','Adresse / Parzelle']);
 C.HOOKS.pkVals.push((S,c)=>{
  if(S){const v=k=>S.pk[k]!==false,ok=S.vps.some(q=>/^(l|sit):/.test(q.v));
-  const leg=v('legende')||v('phasen');let at=v('nord')&&ok?[c.X0-(leg?76:14),c.Y0+16]:null;if(at&&at[0]<30)at=[c.W-28,27];// mod:plankopf2 schmales Blatt (A4 hoch): Nordpfeil oben rechts
+  const leg=v('legende')||(v('phasen')&&(!C.umbauProjekt||C.umbauProjekt()));let at=v('nord')&&ok?[c.X0-(leg?76:14),c.Y0+16]:null;if(at&&at[0]<30)at=[c.W-28,27];// mod:plankopf2 schmales Blatt (A4 hoch): Nordpfeil oben rechts
   return{inhalt:inhalt(S),gez:gez(),nord:false,svg:kopfSvg(c.X0,c.Y0,v,at)}}
  // Blatt der aktuellen Ansicht (ohne Planblatt): Legende steht immer links vom Plankopf
  const vm=C.viewMode,t=vm==='plan'?'Grundriss '+C.lvOf(C.M.cur).name:null;
@@ -184,6 +184,7 @@ async function svgToPdf(svgText,W,H,doc){const box=document.createElement('div')
   await doc.svg(el,{x:0,y:0,width:W,height:H});return doc}finally{box.remove()}}
 const fname=s=>String(s).replace(/[^\w\-äöüÄÖÜ.]+/g,'_');
 async function pdfExport(){try{await pdfLibs()}catch(e){return'PDF-Bibliothek nicht erreichbar (offline?). Stattdessen «SVG herunterladen».'}
+ if(C.bild3&&C.viewMode==='layout'&&!await C.bild3.vorExport([C.shCur()]))return'Kein PDF erstellt.';
  const sel=C.sel,hl=new Set(C.hl);C.sel=null;C.hl.clear();let m,W,H,name;
  try{if(C.viewMode==='layout'){const S=C.shCur();if(!S)return'Kein Planblatt offen.';[W,H]=C.shDim(S);m=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`;name=S.nr+'_'+S.name}
   else{m=C.sheetMarkup();if(!m)return'Keine Ansicht zum Exportieren.';const f=C.SHEET.fmt;W=f[1];H=f[2];name=C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode}}

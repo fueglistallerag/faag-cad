@@ -75,9 +75,9 @@ function mats(){const t=pbr(),S=o=>new THREE.MeshStandardMaterial(Object.assign(
  const m={putz,dach:S({map:t.ziegel,normalMap:t.ziegelN,side:THREE.DoubleSide,roughness:.7}),holz:S({map:t.holz,normalMap:t.holzN,normalScale:new THREE.Vector2(.4,.4),roughness:.5}),
   tile:S({map:t.platte,roughness:.3}),frame:S({color:0x33373c,roughness:.38,metalness:.65}),
   glass:new THREE.MeshPhysicalMaterial({color:0xd6e8f0,roughness:.02,metalness:0,transparent:true,opacity:.42,envMapIntensity:2.2,ior:1.5,clearcoat:1,clearcoatRoughness:0}),
-  slab:S({map:t.putz,normalMap:t.putzN,color:0xebe8e2}),kamin:S({map:t.putz,normalMap:t.putzN,color:0xd9d5ce}),sel:S({color:0x7fb6ff})};
+  slab:S({map:t.putz,normalMap:t.putzN,color:0xebe8e2}),hart:S({map:t.putz,normalMap:t.putzN,normalScale:new THREE.Vector2(.25,.25),color:0xb8b7b2,roughness:.8})/* Hartbeton, Zementüberzug */,kamin:S({map:t.putz,normalMap:t.putzN,color:0xd9d5ce}),sel:S({color:0x7fb6ff})};
  const out={};for(const k of ['putz','daemm','mauer','beton','neu','giebel','andere','install','ub','luft'])out[k]=putz;
- out.dach=out.ziegel=m.dach;for(const k of ['floor','stair','door','holz'])out[k]=m.holz;out.tile=m.tile;out.frame=m.frame;out.glass=m.glass;out.slab=out.roof=m.slab;out.kamin=m.kamin;out.sel=out.roomsel=m.sel;
+ out.dach=out.ziegel=m.dach;for(const k of ['floor','stair','door','holz'])out[k]=m.holz;out.tile=m.tile;out.frame=m.frame;out.glass=m.glass;out.slab=out.roof=m.slab;out.kamin=m.kamin;out.hart=m.hart;out.sel=out.roomsel=m.sel;
  return out}
 // Glas im Foto: echtes Glas mit Durchsicht und Spiegelung
 let PTGLASS=null;const ptGlass=()=>PTGLASS||(PTGLASS=new THREE.MeshPhysicalMaterial({color:0xf2f8fa,roughness:.0,metalness:0,transmission:1,ior:1.5,thickness:.01,transparent:false}));
@@ -127,7 +127,7 @@ function senk(){if(!(KA()||cfg()).senk)return;const cam=C.cam,t=C.ctl.target,d=n
 function frame(){
  if(R.sunOn&&!R.on)applySun();
  senk();if((cfg().senk||R.eye)&&!KA()){const g=C.ground.position.y+.4;if(C.cam.position.y<g)C.cam.position.y=g}
- if(!R.on)return false;if(R.busy)return true;
+ if(R.busy)return true;/* solange ein Bild gespeichert wird, zeichnet das 3D am Bildschirm nicht dazwischen: das kostete mehr als das Bild selbst */if(!R.on)return false;
  const pt=R.pt;if(R.dirty){R.dirty=false;try{prepScene();C.cam.updateMatrixWorld();pt.setScene(C.scene,C.cam)}catch(e){fotoEnd(true);fallback('Fehler beim Aufbau ('+(e.message||e)+').');return false}R.camKey=camKey()}
  const k=camKey();if(k!==R.camKey){R.camKey=k;pt.updateCamera();R.t0=performance.now();if(R.stop)return false}
  if(R.stop)return true;
@@ -138,16 +138,18 @@ function frame(){
  status(`Foto: ${Math.floor(pt.samples)} von ${qN()} Durchgängen · ${((performance.now()-R.t0)/1000).toFixed(0)} s`,pt.samples/qN());return true}
 let lastS=0;function status(t,f){const n=performance.now();if(f!=null&&f<1&&n-lastS<250)return;lastS=n;const s=$('#rd_st');if(s)s.textContent=t;const b=$('#rd_bar');if(b)b.style.width=Math.round(Math.min(1,f||0)*100)+'%'}
 const raf=()=>new Promise(r=>setTimeout(r,0));
-async function savePic(){const r=cfg(),rz=KA()&&!(RES[r.res]||RES.screen)[1]?RES.hd:RES[r.res]||RES.screen,rd=C.renderer,nm=((C.M.name||'Projekt')+(KA()?'_'+KA().n:'')).replace(/[^\wäöüÄÖÜ -]/g,'')+(R.on?'_foto':'_visualisierung');let bl;
+async function savePic(){const kn=t=>{const b=document.querySelector('[data-rd="png"]');if(b)b.textContent=t};if(R.speichert){R.ab=true;kn('Wird abgebrochen …');return}R.speichert=true;R.ab=false;try{kn('Abbrechen');await savePic1()}finally{R.speichert=false;kn('Bild speichern')}}
+async function savePic1(){const r=cfg(),rz=KA()&&!(RES[r.res]||RES.screen)[1]?RES.hd:RES[r.res]||RES.screen,rd=C.renderer,nm=((C.M.name||'Projekt')+(KA()?'_'+KA().n:'')).replace(/[^\wäöüÄÖÜ -]/g,'')+(R.on?'_foto':'_visualisierung');let bl;
  if(R.on&&rz[1])bl=await hiPT(rz);
  else if(!R.on&&rz[1])bl=await hiRaster(rz);
  else{if(!R.on){if(C.composer)C.composer.render();else rd.render(C.scene,C.cam)}bl=await new Promise(q=>rd.domElement.toBlob(q,'image/png'))}
+ if(R.ab&&!bl){status('');say('Bild abgebrochen, nichts gespeichert.');return}
  if(bl&&await C.dl(nm+'.png',bl,'image/png'))say('Bild gespeichert'+(rz[1]?' ('+(KA()?dims(rz).join(' × '):rz[0])+')':'')+'.');else say('Bild konnte nicht gespeichert werden.')}
 function dims(rz){if(KA()){const a=C.kamera.formV(KA()),l=rz[1];return a>=1?[l,Math.round(l/a)]:[Math.round(l*a),l]}const s=C.renderer.getSize(new THREE.Vector2());return [rz[1],rz[2]||Math.round(rz[1]*s.y/s.x)]}
-async function withSize(rz,fn){const rd=C.renderer,pr=rd.getPixelRatio(),[W,H]=dims(rz),cam=C.cam,asp=cam.aspect;R.busy=true;
- try{rd.setPixelRatio(1);rd.setSize(W,H,false);cam.aspect=W/H;if(KA())C.kamera.stellen(KA(),W/H,true);cam.updateProjectionMatrix();senk();return await fn(W,H)}
+async function withSize(rz,fn,nurKamera/* das Bild entsteht daneben, die Anzeige bleibt stehen */){const rd=C.renderer,pr=rd.getPixelRatio(),[W,H]=dims(rz),cam=C.cam,asp=cam.aspect;R.busy=true;
+ try{if(!nurKamera){rd.setPixelRatio(1);rd.setSize(W,H,false)}cam.aspect=W/H;if(KA())C.kamera.stellen(KA(),W/H,true);cam.updateProjectionMatrix();senk();return await fn(W,H)}
  finally{rd.setPixelRatio(pr);cam.aspect=asp;C.size3();cam.updateProjectionMatrix();senk();R.busy=false;if(R.pt){R.pt.updateCamera();R.camKey=camKey()}}}
-function hiRaster(rz){return withSize(rz,async()=>{if(C.composer){C.composer.setSize(...dims(rz));C.composer.render()}else C.renderer.render(C.scene,C.cam);return new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'))})}
+function hiRaster(rz){const schoen=C.fein&&C.fein.S.an&&C.fein.geht();return withSize(rz,async()=>{/* mod:fein das gespeicherte Bild ist die schöne Fassung, höchstens 60 s */if(schoen){const [W,Hh]=dims(rz);try{const c=await C.fein.bild(C.cam,W,Hh,{ms:C.fein.zeit,genug:20000,ab:()=>R.ab,fortschritt:(f,r)=>status(`Bild ${W} × ${Hh} wird gerechnet … ${Math.round(f*100)} %, noch etwa ${Math.ceil(r)} s`,f)});status('');if(!c)return null;return await new Promise(q=>c.toBlob(q,'image/png'))}catch(e){console.error('Feines Bild',e);C.renderer.setSize(...dims(rz),false)}}if(C.composer){C.composer.setSize(...dims(rz));C.composer.render()}else C.renderer.render(C.scene,C.cam);return new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'))},schoen)}
 function hiPT(rz){return withSize(rz,async(W,H)=>{const pt=R.pt,N=qN();pt.renderScale=1;pt.updateCamera();
  while(pt.samples<N&&R.on){pt.renderSample();status(`Bild ${W}×${H}: ${Math.floor(pt.samples)} von ${N}`,pt.samples/N);await raf()}
  const b=await new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'));ptQual();return b})}
@@ -161,7 +163,9 @@ function goView(kind){const b=bbox();if(!b)return;const c=b.getCenter(new THREE.
  else{const dist=r*1.5+8;R.eye=false;ctl.maxPolarAngle=Math.PI*.495;cam.fov=40;ctl.target.copy(c);cam.position.set(c.x+dir.x*dist,c.y+dist*.95,c.z+dir.z*dist);cfg().senk=false}
  cam.updateProjectionMatrix();ctl.update();save();ui();say(kind==='auge'?'Standpunkt Augenhöhe 1.60 m, senkrechte Linien gerade.':'Vogelperspektive.')}
 function saveView(){const r=cfg(),cam=C.cam,t=C.ctl.target,n=($('#rd_vn')&&$('#rd_vn').value.trim())||('Standpunkt '+(r.views.length+1));
- r.views.push({n,p:cam.position.toArray().map(v=>+v.toFixed(3)),t:t.toArray().map(v=>+v.toFixed(3)),f:cam.fov,s:!!r.senk,e:!!R.eye});save();ui();say('«'+n+'» gespeichert.')}
+ r.views.push({n,p:cam.position.toArray().map(v=>+v.toFixed(3)),t:t.toArray().map(v=>+v.toFixed(3)),f:cam.fov,s:!!r.senk,e:!!R.eye,...standort()});save();ui();say('«'+n+'» gespeichert.')}
+// Kennung und Seitenverhältnis, damit der Standpunkt als Bild aufs Planblatt kann (mod/bild3.js)
+function standort(){const r=cfg(),s=C.renderer.getSize(new THREE.Vector2());return{id:'SP'+(r.views.reduce((m,v)=>Math.max(m,+String(v.id||'').slice(2)||0),0)+1),a:+Math.max(1,Math.min(2,s.x/s.y||1.5)).toFixed(3)}}
 function useView(i){const v=cfg().views[i];if(!v)return;const cam=C.cam,ctl=C.ctl;R.eye=v.e;ctl.maxPolarAngle=v.e?Math.PI*.6:Math.PI*.495;cam.position.fromArray(v.p);ctl.target.fromArray(v.t);cam.fov=v.f||40;cfg().senk=v.s;cam.updateProjectionMatrix();ctl.update();ui()}
 
 /* ---------- Oberfläche ---------- */
@@ -185,9 +189,9 @@ function ui(){let p=$('#rdp');if(!p)return;const r=cfg();$('#rd_sonne')&&$('#rd_
  /* mod:viz8 ein Fenster: Blick (3D/Foto) und Bild (Exakt/KI) */
  const V=C.vis?C.vis.V:{art:'exakt'},ki=V.art==='ki'&&!R.on;
  /* mod:kamera dasselbe Fenster, statt Standpunkt und Vogelperspektive die Einstellungen der Kamera */
- if(KA()){p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${C.vis.kopf()}${C.kamera.felder()}${sunHtml()}${ki?XH('ki'):`<div class="r"><button class="ib" data-rd="png">Bild speichern</button></div><div class="r"><label>Bildgrösse</label><select id="rd_res" title="Auflösung">${Object.entries(RES).filter(([k])=>k!=='screen').map(([k,v])=>`<option value="${k}"${(r.res==='screen'?'hd':r.res)===k?' selected':''}>${v[1]} px</option>`).join('')}</select></div><div id="rd_st"></div>`}`;return}
+ if(KA()){p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${C.vis.kopf()}${C.kamera.felder()}${sunHtml()}${ki?XH('ki'):`<div class="r"><button class="ib" data-rd="png">Bild speichern</button><button class="ib" data-b3="blatt" title="Setzt diese Ansicht auf das Planblatt. Beim PDF oder Drucken wird sie schön gerechnet.">Aufs Planblatt</button></div><div class="r"><label>Bildgrösse</label><select id="rd_res" title="Auflösung">${Object.entries(RES).filter(([k])=>k!=='screen').map(([k,v])=>`<option value="${k}"${(r.res==='screen'?'hd':r.res)===k?' selected':''}>${v[1]} px</option>`).join('')}</select></div><div id="rd_st"></div>`}`;return}
  p.innerHTML=`<h4>Visualisierung<button class="x" data-rd="zu" title="Schliessen">×</button></h4>${C.vis?C.vis.kopf():''}${XH(ki?'ki':PNL)}`+(ki?`<div class="r"><label>Standpunkt</label><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>`:
- `<div class="r"><button class="ib" data-rd="png">Bild speichern</button>${R.on?`<button class="ib" data-rd="stop">${R.stop?'Weiter':'Stopp'}</button><button class="ib" data-rd="aus">Licht beenden</button>`:`<button class="ib" id="rd_licht" data-rd="neu" title="Rechnet Licht, Schatten und Glas wie in echt (dein PC, etwa 1–5 Minuten)">Mit echtem Licht rechnen</button>`}</div>
+ `<div class="r"><button class="ib" data-rd="png">Bild speichern</button>${R.on?'':'<button class="ib" data-b3="blatt" title="Setzt diese Ansicht auf das Planblatt. Beim PDF oder Drucken wird sie schön gerechnet.">Aufs Planblatt</button>'}${R.on?`<button class="ib" data-rd="stop">${R.stop?'Weiter':'Stopp'}</button><button class="ib" data-rd="aus">Licht beenden</button>`:`<button class="ib" id="rd_licht" data-rd="neu" title="Rechnet Licht, Schatten und Glas wie in echt (dein PC, etwa 1–5 Minuten)">Mit echtem Licht rechnen</button>`}</div>
  <div id="rd_st">${PNL==='foto'&&!R.on?'Bereit.':''}</div>${PNL==='foto'?'<div class="bar"><i id="rd_bar"></i></div>':''}
  <div class="r"><label>Standpunkt</label><button class="ib" data-rd="auge">Augenhöhe</button><button class="ib" data-rd="vogel">Vogelperspektive</button></div>
  <details${R.vauf?' open':''} id="rd_mehr" style="margin-top:4px"><summary>Grösse, Standpunkte, Sonne</summary>
@@ -239,4 +243,4 @@ C.HOOKS.refresh.push(()=>{if(R.on&&C.viewMode!=='d3'&&C.viewMode!=='beide'){foto
 C.HOOKS.commands.push(s=>{if(/^(foto|fotorealistisch|rendern?)$/.test(s)){if(KA())return 'Rechnen mit echtem Licht gibt es nur für Aussenansichten. Innen: «Bild speichern» oder «Stimmung (KI)».';fotoStart();return 'Foto wird gerechnet.'}
  const m=s.match(/^(?:sonne|schatten)\s*(\d{1,2})\.(\d{1,2})\.?\s*(\d{1,2})(?::(\d\d))?/);if(m){const r=cfg();r.datum=String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');r.std=+m[3]+(+m[4]||0)/60;if(C.viewMode!=='d3'&&C.viewMode!=='beide')C.setView('d3');PNL='sonne';R.sunOn=true;sunChanged();ui();return 'Sonne am '+m[1]+'.'+m[2]+'. um '+hhmm(r.std)+'.'}});
 window.__render=R;
-C.render={panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic,cfg,licht(){R.sunOn=true;return applySun()},goView,sonne:sunNow,fotoEnde:()=>fotoEnd(true),beschaeftigt:()=>R.busy,sonneAus(){R.sunOn=false;sunDefault()}};// mod:studie Zugriff für den Prompt der Visualisierung
+C.render={standpunkt(id){const i=cfg().views.findIndex(v=>v.id===id);if(i>=0)useView(i)},standpunktNeu(){saveView();return cfg().views[cfg().views.length-1].id},mitGroesse:(W,H,fn)=>withSize([0,KA()&&W<H?H:W,H],fn),panel(k){PNL=k||'';ui()},get pnl(){return PNL},sun(){R.sunOn=true;if(!R.on)applySun();else R.dirty=true},savePic,cfg,licht(){R.sunOn=true;return applySun()},goView,sonne:sunNow,fotoEnde:()=>fotoEnd(true),beschaeftigt:()=>R.busy,sonneAus(){R.sunOn=false;sunDefault()}};// mod:studie Zugriff für den Prompt der Visualisierung
