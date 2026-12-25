@@ -116,7 +116,7 @@ function applyElev(d,du,dz,e,ax){const s=STEP(e),el=d.el;
 function axisOf(d,e){const dx=Math.abs(e.clientX-d.x0),dy=Math.abs(e.clientY-d.y0);return dx<6&&dy>=6?'v':dy<6&&dx>=6?'h':null}
 function doneMsg(d){const el=d.el;if(d.k==='open')return C.on(el)+': Lage '+f2(el.t-el.w/2)+' m ab Wandanfang, Brüstung '+mtx(el.sill||0)+', '+Math.round(el.w*100)+'/'+Math.round(el.h*100)+' cm. Ctrl+Z holt zurück.';
  if(d.wh)return 'Wandhöhe '+f2(el.h)+' m ab fertig Boden. Ctrl+Z holt zurück.';if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
-function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.refresh()}
+function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.losgelassen()}
 
 let PDES=null,LASTCLICK={t:0,id:null,x:0,y:0},PQ=null;
 H.down.push((e,p)=>{if(!isElev()||C.tool!=='sel')return false;PDES=null;

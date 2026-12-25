@@ -37,6 +37,13 @@ for(const art of ['Grundriss','Schnitt']){if(art==='Schnitt'){await p.click('#pb
  await p.mouse.wheel(0,-150);const z=await orte();await p.waitForFunction(()=>!CAD.svg.hasAttribute('viewBox'));const z2=await orte();
  if(art==='Grundriss')ok(gleich(z,z2,1.5)&&z[0][3]>f[0][3],'während und nach dem Zoomen am selben Ort')}
 
+console.log('3b. Anwählen');
+await ev(()=>{__cad.setView('plan');CAD.setLevel('OG');CAD.setTool('sel');__cad.fitPlan();CAD.renderPlan()});await p.waitForTimeout(1200);
+{const klick=async q=>{await p.mouse.move(...q);await p.waitForTimeout(150);await ev(()=>{window.Z0=CAD.tempo.ruh.n});await p.mouse.down();await p.mouse.up();return ev(()=>[CAD.sel,CAD.tempo.ruh.n-Z0])};
+ const w=await wand(3,.5);await klick(w);await p.waitForTimeout(800);const a=await klick(await wand(5,.5));ok(/^W/.test(a[0])&&a[1]<=1,'Klick auf eine Wand: gewählt, ein ganzes Bild statt zwei ('+a+')');
+ await p.waitForTimeout(700);const g=await ev(()=>{const x=[...CAD.svg.querySelectorAll('[data-ed="wl"]')].length,h0=CAD.svg.innerHTML.replace(/<text\b[^>]*data-mz="[^>]*>/g,'');CAD.renderPlan();return[x,h0===CAD.svg.innerHTML.replace(/<text\b[^>]*data-mz="[^>]*>/g,'')]});ok(g[0]>0&&g[1],'Masse der gewählten Wand stehen da, Bild gleich wie ganz neu gezeichnet ('+g+')');
+ const id=await ev(()=>CAD.sel),q0=await wand(5,.5),L=()=>ev(i=>{const w=CAD.M.walls.find(w=>w.id===i);return[...w.a,...w.b]},id),l0=await L();await p.mouse.move(...q0);await p.mouse.down();await p.mouse.move(q0[0]+12,q0[1]+14);await p.mouse.move(q0[0]+25,q0[1]+28);await p.mouse.up();await p.waitForTimeout(300);
+ ok(JSON.stringify(await L())!==JSON.stringify(l0),'Ziehen verschiebt die Wand weiterhin');await p.keyboard.press('Control+z');await p.waitForTimeout(500);ok(JSON.stringify(await L())===JSON.stringify(l0),'Ctrl+Z holt zurück')}
 console.log('4. Zeichnen: nur die Vorschau');
 await ev(()=>{__cad.setView('plan');CAD.setLevel('OG');__cad.fitPlan();CAD.renderPlan()});await p.waitForTimeout(800);
 const bild=()=>ev(()=>CAD.svg.innerHTML);
