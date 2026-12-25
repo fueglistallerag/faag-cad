@@ -6,6 +6,7 @@ const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=cl(
 // Angaben je Modell, Längen in m:
 //  kz  Höhe der Charakterlinie [Heck, Front], kt ihre Tiefe (0 = keine Kante), ta Einzug der Türen gegenüber den Radhäusern,
 //  fl  Breite des ausgestellten Radhauses, sch Tiefe der Schulter unter dem Fenster (Höhe), sw Schweller zurückgesetzt,
+//  weg Seitenflächen (Anfang der Zeichnung), die im 3D schon die Front oder das Heck um die Ecke zeigt
 //  ku  Haube: Kuppe [Höhe, Anteil der Breite], kot Kotflügel höher als die Haube, wo Wölbung der Seitenscheiben, dk Rundung der Dachkante
 const STD={kz:[.98,.92],kt:.013,ta:.028,fl:.2,sch:.055,sw:.05,ku:[.022,.62],kot:.006,wo:.012,dk:.05,dv:0,dh:0,eck:.26};
 // Bug und Heck von oben: Front flacher und breiter, dafür enger Eckradius (eck = Länge, auf der die Rundung ausläuft)
@@ -13,6 +14,18 @@ export const eckig=(k,p)=>{const K={...STD,...KAROSS[k]};return u=>1-(1-p(u))*.8
 export const KAROSS={
  fz_porsche_911:{lampe:'rund',griff:'flach',ohneAnt:1,kz:[.74,.68],kt:0,ta:.02,fl:.34,sch:.1,sw:.035,ku:[.008,.5],kot:.045,wo:.02,dk:.09,weichS:1,eck:.55,dv:0,dh:0},
  fz_tesla_y:{dh:0,dv:0,griff:'flach',nurV:1,kz:[.93,.86],kt:.004,ta:.035,fl:.26,sch:.07,sw:.055,ku:[.022,.66],kot:.016,wo:.018,dk:.07},
+ fz_audi_a5:{weg:['4.605 0.338','0.32 0.353'],kz:[.86,.8],kt:.016,fl:.26,kot:.012},
+ fz_audi_q5:{weg:['4.53 0.76','0.22 0.72'],kz:[1,.95],kt:.016,fl:.24},
+ fz_bmw_x1:{weg:['4.49 0.43','0.03 0.46'],kz:[.99,.94],kt:.02},
+ fz_bmw_x5:{weg:['4.97 0.74'],griff:'flach',kz:[1.06,1],kt:.008,ta:.024,eck:.2},
+ fz_byd_ds:{weg:['3.956 0.6'],kz:[.95,.86],kt:.02},
+ fz_kia_ev3:{griff:'flach',kz:[.98,.9],kt:.006,eck:.2,ku:[.012,.7]},
+ fz_kia_ev9:{griff:'flach',weg:['0.414 1.47'],kz:[1.08,1.02],kt:.006,eck:.2,sch:.045,ku:[.012,.72]},
+ fz_mb_cla:{weg:['4.685 0.5'],griff:'flach',kz:[.84,.78],kt:.008,fl:.28,sch:.07},
+ fz_mb_glc:{weg:['4.52 0.45','4.68 0.38','0.02 0.44'],griff:'flach',kz:[.98,.92],kt:.008,fl:.26,sch:.07},
+ fz_porsche_cayenne:{weg:['4.85 0.73','4.86 0.69','0.05 0.42'],griff:'flach',kz:[1,.93],kt:0,fl:.32,sch:.085,kot:.03,dk:.07},
+ fz_skoda_kodiaq:{weg:['4.6 0.85','4.74 0.5'],kz:[1.02,.98],kt:.024,eck:.22},
+ fz_vw_golf:{kz:[.86,.82],kt:.022,sch:.05},
  fz_vw_tiguan:{kz:[.99,.94],kt:.022,gitter:1,ta:.03,fl:.2,sch:.05,sw:.05,ku:[.026,.68],kot:.01,dv:.035,dh:.035,wo:.01,dk:.05}};
 // Stossfänger mit Absatz: was über seiner Oberkante liegt, springt um d zurück. Oberkante aus der Zeichnung (dunkle Fläche vorne bzw. hinten)
 export function stossfaenger(F0){const {m,L}=F0,K=F0.K={...STD,...KAROSS[F0.k]},T=F0.top,ry=m.rr?m.rr[0]:0,zahl=q=>q.split(',').map(p=>p.trim().split(' ').map(Number)),

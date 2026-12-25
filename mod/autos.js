@@ -84,7 +84,7 @@ function flaechen(F){const {m,L,hb,top,hx,zo,trifft,seit}=F,o=[];
  if(m.rr)for(const [t,f] of [['K',1],['N',.86],['N',.3]])teil('h',t,kreis(0,m.rr[1],m.rr[2]*f),{y:0});
  // Seite, darüber Radlauf und Rad
  const felge=FELGEN[m.rad]();
- for(const s of ['r','l']){for(const [t,q] of m.s)teil(s,t,pts(q));
+ const weg=F.K&&F.K.weg||[];for(const s of ['r','l']){for(const [t,q] of m.s)if(!weg.some(w=>q.startsWith(w)))teil(s,t,pts(q));
   for(const y of F.rad){const bo=(r,a)=>{const w=[];for(let i=0;i<=20;i++){const t=Math.PI*(a?i/20:1-i/20),z=m.r+r*Math.sin(t);w.push([y+r*Math.cos(t),z])}return w};
    const b=.27;if(m.rk)teil(s,'K',[[y-m.ra-m.rk,b]].concat(bo(m.ra+m.rk),[[y+m.ra+m.rk,b]]),{rl:y});teil(s,'D',[[y-m.ra,b]].concat(bo(m.ra),[[y+m.ra,b]]),{rl:y});
    teil(s,'P',kreis(y,m.r,m.r,48),{rad:1});teil(s,'D',kreis(y,m.r,m.r*.74),{rad:2});for(const f of felge)teil(s,'F',f.map(([a,z])=>[y+a*m.r,m.r+z*m.r]),{rad:3});teil(s,'F',kreis(y,m.r,m.r*.13,14),{rad:3})}}
