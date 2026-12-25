@@ -71,9 +71,9 @@ C.gelP=tp;
 function terrain(q){try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g)for(const k of ['neu','gew','urs'])if(g.tp[k]&&g.tp[k].length){const h=C.GEL.hAt(k,q);if(h!=null&&isFinite(h))return h-g.ref}}catch(e){}
  const v=C.M.pruef&&+C.M.pruef.ter;if(v||v===0&&C.M.pruef.ter!=='')return isFinite(v)?v:0;return 0}
 function zBelow(A,t,q){const k=A.at(q);if(k>=0){for(const t2 of A.terr)if(t2!==t&&t2.li<t.li&&t2.set[k])return t2.ok;for(let j=t.li-1;j>=0;j--)if(A.IN[j][k]){const l=C.M.levels[j];return l.z+l.h}}return terrain(q)}
-function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li],LO=A.IN[t.li+1];// LO: steht knapp dahinter schon die Fassade darüber, ist der Streifen kein begehbarer Rand
+function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li],LO=A.IN[t.li+1],LG=A.LOG&&A.LOG[t.li],gedeckt=k=>!!(LG&&LG[k]&&(t.li===0||A.IN[t.li-1][k]))/* gedeckte Loggia darunter: dort steht das Geschoss darüber auf der Decke, keine Absturzkante */;// LO: steht knapp dahinter schon die Fassade darüber, ist der Streifen kein begehbarer Rand
  for(const P of loops){const n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=len(sub(b,a));if(L<.15)continue;const u=mul(sub(b,a),1/L),nO=[u[1],-u[0]];
-   const N=Math.max(2,Math.round(L/.1)),fr=[];for(let k=0;k<N;k++){const s=(k+.5)*L/N,q=add(add(a,mul(u,s)),mul(nO,.08)),kk=A.at(q),ki=LO?A.at(add(q,mul(nO,-.23))):-1;fr.push((kk<0||!L0[kk])&&!(ki>=0&&LO[ki]))}
+   const N=Math.max(2,Math.round(L/.1)),fr=[];for(let k=0;k<N;k++){const s=(k+.5)*L/N,q=add(add(a,mul(u,s)),mul(nO,.08)),kk=A.at(q),ki=LO?A.at(add(q,mul(nO,-.23))):-1;fr.push((kk<0||!L0[kk]&&!gedeckt(kk))&&!(ki>=0&&LO[ki]))}
    let s0=-1;for(let k=0;k<=N;k++){if(k<N&&fr[k]){if(s0<0)s0=k;continue}if(s0>=0){const sa=s0*L/N,sb=k*L/N;if(sb-sa>.2){const ea=add(a,mul(u,sa<.11?0:sa)),eb=add(a,mul(u,sb>L-.11?L:sb)),m=mul(add(ea,eb),.5);
        const zb=zBelow(A,t,add(m,mul(nO,.6)));out.push({a:ea,b:eb,u,n:nO,L:len(sub(eb,ea)),hA:t.ok-zb,t})}s0=-1}}}}
  return out}
@@ -280,7 +280,27 @@ function kragplatten(G,li){const A=ana(),M=C.M;if(!A)return;const B=G('slab');
   const loops=kragLoops(i);
   const dk=+lo.db||.28;for(const L of loops)C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
 function kragLoops(i){const A=ana(),M=C.M;if(!A||i<1)return[];const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)return[];
- return traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3&&area(L)>.05)}
+ const HZ=huelleZellen(A,i);// Dämmung/Putz der Wand darüber ist keine Auskragung: die Decke endet an der tragenden Schicht (Christian 24.12.2026, Wärmebrücke)
+ return traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]&&!HZ[k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3&&area(L)>.05)}
+// Zellen unter den Schichten ausserhalb der tragenden Schicht (Dämmung, Putz) der Aussenwände eines Geschosses
+let HZC={k:'',v:null};
+function huelleZellen(A,i){const lv=C.M.levels[i],key=C.VER+'|'+lv.id+'|'+A.N;if(HZC.k===key)return HZC.v;const z=new Uint8Array(A.N);
+ for(const w of C.M.walls){if(w.lv!==lv.id||w.ab)continue;const I=C.infC.get(w.id);if(!I||!(C.WT[w.type]||{layers:[]}).layers.some(l=>l[0]==='daemm'))continue;
+  try{C.wallPieces(w,(k,P)=>{if(k<=I.core)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+   for(let b=0;b<A.ny;b++){const y=A.cy(b);if(y<y0||y>y1)continue;for(let a=0;a<A.nx;a++){const x=A.cx(a);if(x<x0||x>x1)continue;if(C.inPoly([x,y],P))z[A.K(a,b)]=1}}},{ganz:true})}catch(_){}}
+ HZC={k:key,v:z};return z}
+C.huelleZellen=huelleZellen;
+// Wärmebrücke: die Dämmung der Wand darüber steht über einer Wand ohne Aussendämmung (nichts darunter), die Deckenstirn bleibt ungedämmt
+H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)continue;const HZ=huelleZellen(A,i);
+  const WZ=new Map();for(const w of M.walls){if(w.lv!==lv.id||w.ab)continue;const I=C.infC.get(w.id);if(!I)continue;let ar=0;
+   try{C.wallPieces(w,(k,P)=>{if(k<=I.core)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+    for(let b=0;b<A.ny;b++){const y=A.cy(b);if(y<y0||y>y1)continue;for(let a=0;a<A.nx;a++){const x=A.cx(a);if(x<x0||x>x1)continue;const kk=A.K(a,b);if(HZ[kk]&&!A.IN[i-1][kk]&&C.inPoly([x,y],P))ar+=A.area(kk)}}},{ganz:true})}catch(_){}
+   if(ar>.05)WZ.set(w,ar)}
+  for(const [w,ar] of WZ){const I=C.infC.get(w.id),Lw=I.L||1;if(ar/Lw<.03)continue;// mindestens 3 cm über die ganze Länge
+   const unten=M.walls.filter(x=>x.lv===lo.id&&!x.ab).find(x=>{const J=C.infC.get(x.id);if(!J)return false;const m=mul(add(I.a,I.b),.5),d=Math.abs(dot(sub(m,J.a),J.n)),s=dot(sub(m,J.a),J.u);return d<.6&&s>-.2&&s<J.L+.2});
+   const nm=unten?`${unten.id} (${(C.WT[unten.type]||{}).name||unten.type})`:'die Wand darunter';
+   o.push(['w',`${lv.name}: Die Dämmung von ${w.id} steht über ${nm}, die keine Aussendämmung hat. Die Betondecke endet bündig mit der tragenden Wand, ihre Stirn bleibt aber ungedämmt: Wärmebrücke. Wand darunter mit Aussendämmung (Wandtyp wechseln) oder die Stirn dämmen.`,w.id,'Bauphysik (SIA 180)'])}}
+ return o});
 // Schnitt: Kragplatte geschnitten
 H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;const iv=ivCut(L);if(iv&&iv[1]-iv[0]>.01)cuts.push({u0:iv[0],u1:iv[1],z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
 // Hinweis: auskragend über dem Terrain (Anbau schwebt?)

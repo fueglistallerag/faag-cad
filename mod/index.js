@@ -128,10 +128,14 @@ import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Boge
 import './tab5.js';// mod:tab5 Tab wie Revit: Wandkette, Durchschalten übereinanderliegender Bauteile (C.unterMaus, HOOKS.unterMaus), Tab nicht mehr 3D
 import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsklick Wand/Grenze «Als Projektnorden»: Modell, Parzelle, Unterlagen drehen gemeinsam, LV95 bleibt
 import './fensterplan.js';// mod:fensterplan Fensterplan automatisch: Ansicht je Typ, nur Fenster im 3D je Geschoss, Fensterliste nach Typ, fertiges Planblatt
+import './nasszelle.js';// mod:nasszelle Nasszellenpläne 1:20 aus dem Grundriss: je Bad/DU/WC ein Blatt mit Grundriss, Wandansichten, Massen, Apparateliste; Ergänzungen von Hand bleiben (Christian 24.12.2026)
+import './vorwandstd.js';// mod:vorwandstd Vorwand 15 cm steht beim Setzen von WC/Lavabo von selbst dahinter, «Ohne Vorwand» per Rechtsklick, Hinweis mit «Beheben» in bestehenden Bädern (Christian 24.12.2026)
+import './nassaus.js';// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
 import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
 import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BYD, Kia): Draufsicht, Situation, Ansicht/Schnitt, 3D aus einer Form
 import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände übernehmen» (Beton), Raumstempel frei, Loggia SIA 358 (Brüstung/Glas/Staketen), keine Doppelketten, linke Spalte breiter
+import './balkon.js';// mod:balkon Brüstung einer Loggia nach aussen ziehen = Balkon (Boden, Decke, Seiten gehen mit), Fang an Hausecken, Hinweis Statik
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
 import './blatt7.js';// mod:blatt7 Nachweisblätter sauber: nur Gebäude und Flächen, festes Raster, Baugespann Untergrund (Wiese/Belag/Dach)
@@ -140,7 +144,8 @@ import './listen8.js';// mod:listen8 Listen ohne Doppel (Fenster, Planliste, Mat
 import './situation8.js';// mod:situation8 Situation zuoberst, leeres Projekt öffnet in der Situation
 import './winkel.js';// mod:winkel Winkel vermassen: im Werkzeug Mass zwei Linien anklicken (schräg = Winkelmass, parallel = Abstand)
 import './innenmass.js';// mod:innenmass Innenvermassung automatisch je Massstab (auch schräg, Winkel nur wenn nicht 90°), ziehen/löschen, gesetzte Ketten laufen mit
-import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './masszahl.js';// mod:masszahl Masszahlen weichen Linien und Texten aus (nach innenmass)
+import './fahne.js';// mod:fahne Raumstempel und Masszahlen mit Verbindungslinie nach aussen, von Hand ziehen
 import './ausrichten.js';// mod:ausrichten Rechtsklick auf Hausseite › «An Linie ausrichten …»: Haus dreht und rückt auf Grenzabstandslinie oder Grenze
 import './lagegriff.js';// mod:lagegriff Haus in der Situation anklicken: Drehgriff, Winkel eintippen, Hinweis Verschieben
 import './aushub.js';// mod:aushub Aushub Baugrube in LV95 (Sohle, Böschungskante, Kubatur) und Baugespann-CSV unter Gelände › Lage
@@ -161,3 +166,16 @@ import './reihe.js';// mod:reihe Küche/Einbauschrank an den Enden ziehen (Eleme
 import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verbreitern dort, Zuwachs geht in den Raum (Christian 22.12.2026)
 import './raumeinheit.js';// mod:raumeinheit Raum als Einheit: Apparate/Möbel rücken mit den Seitenwänden, Meldung wenn kein Platz (Christian 22.12.2026)
 import './badtrenn.js';// mod:badtrenn Bad-Trennwand per Rechtsklick (Christian 22.12.2026)
+import './treppenwand.js';// mod:treppenwand Absatz Beton UG / Backstein EG an der Treppe: Meldung, aufdoppeln oder Kern anpassen (Christian 23.12.2026)
+import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/aus in der Statusleiste, Prüfung nach SIA 500 (Christian 23.12.2026)
+import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
+import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
+import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Zaun, Container, Spielplatz, Wärmepumpe, Pool, Pergola, Carport) und Lift (Christian 23.12.2026)
+import './lift.js';import './liftschacht.js';// mod:lift Lift mit den Massen der Hersteller (KONE, Schindler, Otis, TK Elevator, AS Aufzüge), Grube und Schachtkopf im Schnitt (Christian 23.12.2026)
+import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)
+import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (Christian 24.12.2026)
+import './werk50.js';import './legende.js';// mod:legende Legende, Standardtexte, Akustik, VORABZUG auf den Werkplänen (Ausführungspläne, Christian 24.12.2026)
+import './detailplan.js';// mod:detailplan Treppenplan 1:20, Deckenpläne 1:100, Küchenplan 1:20 aus dem Modell (Ausführungspläne, Christian 24.12.2026)
+import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
+import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)
+import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)

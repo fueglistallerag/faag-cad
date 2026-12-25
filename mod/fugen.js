@@ -1,3 +1,4 @@
+import {pcLaden as pcHolen} from './pcladen.js';
 // mod:fugen – Fugenplan Unterlagsboden je Geschoss, automatisch aus dem Modell (Christian 19.12.2026: «Fugenplan für die
 // Fugen im Unterlagsboden und Aussparungen für Dusche oder Badwanne … automatisch erstellen»).
 // Standard (Christian 19.12.2026 «meistens Anhydrit»): Anhydrit mit Bodenheizung. Schräge Wände: Fugen rechtwinklig zur längsten Raumkante, keine Zwickel.
@@ -150,7 +151,7 @@ const CACHE=new Map();
 // Jedes Feld = eine Fläche (Zellen vereinigt und mit dem Raum geschnitten), nie Treppchen. Ist der Raum selbst noch ein
 // Zellraster-Umriss (alte Räume, Zickzack an schrägen Wänden), gilt für den Unterlagsboden die genaue Fläche zwischen den Wänden.
 let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */;
-const pcLaden=(async()=>{try{const t=await (await fetch(PCU)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}
+const pcLaden=(async()=>{try{const m={exports:await pcHolen()};PC=m.exports&&m.exports.union?m.exports:null}catch(e){PC=null}
  CACHE.clear();EXC.clear();if(PC&&C.viewMode==='fu'){try{C.renderPlan();C.renderProps()}catch(e){}}return PC})();
 const ring=P=>{const Q=P.map(q=>[Math.round(q[0]*1e6)/1e6,Math.round(q[1]*1e6)/1e6]);return Q.concat([Q[0]])};
 const mpA=mp=>{let t=0;for(const pg of mp){t+=Math.abs(area(pg[0].slice(0,-1)));for(const h of pg.slice(1))t-=Math.abs(area(h.slice(0,-1)))}return t};

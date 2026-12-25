@@ -59,8 +59,8 @@ function fenster(D,{E,U,Dp,ivCut,M}){const cuts=D.cuts,pt=C.pt;
    const FL=[[a+.032,zb+.047],[a+.07,zb+.047],[a+.07,zb+.02],[a+.092,zb+.02],[a+.092,zb+.125],[a+.032,zb+.125]];// Flügel, nach innen versetzt (Überschlag)
    add(BR,'frame');add(mir(BR),'frame');add(FL,'frame');add(mir(FL),'frame');
    if(zt-zb>.3)add([[a+.047,zb+.125],[a+.077,zb+.125],[a+.077,zt-.125],[a+.047,zt-.125]],'glas');
-   // Überdämmung Blendrahmen oben (3 cm)
-   if(I.ly.some(l=>l[0]==='daemm')&&o.lage!=='innen'&&I.d[n]<a-.02)add([[I.d[n],zt-.03],[a,zt-.03],[a,zt],[I.d[n],zt]],'daemm');
+   // Überdämmung Blendrahmen oben 8 cm wie Grundriss und Fassade (mod:werk50, vorher 3 cm)
+   if(I.ly.some(l=>l[0]==='daemm')&&o.lage!=='innen'&&I.d[n]<a-.02)add([[I.d[n],zt-.08],[a,zt-.08],[a,zt],[I.d[n],zt]],'daemm');
    if((o.sill||0)>.05){// Fensterbank aussen: stösst am Rahmen an, 4 cm vor die Fassade, Tropfkante
     const e=I.d[n]-.04;add([[a,zb],[e,zb-.02],[e,zb-.055],[e+.008,zb-.055],[e+.008,zb-.032],[a,zb-.014]],'frame',{bank:1});
     if((o.sill||0)>.3){// Fensterbrett innen: vom Rahmen bis 2 cm vor die Wand, Brüstung 2.5 cm tiefer, Montagefuge unter dem Rahmen
@@ -211,7 +211,7 @@ C.HOOKS.elevDraw.push(D=>{if(C.scale>100)return'';let o='';const L=(a,b)=>{const
 function ground(D){const others=(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');if(others)return'';
  if(!D.E.cut)return'<g data-s50="terrain-oben"/>';// Fassade: Erdreich wird nach dem Gebäude gezeichnet (Haus steht im Boden)
  let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1)return'';const z=terZ(),g0=C.W2S([u0-3,z]),g1=C.W2S([u1+3,z]);
- return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.2*C.pv.s}" fill="#eef1e8"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${C.lw(.5)}"/>`}
+ return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.2*C.pv.s}" fill="${C.scale<=50&&C.HATCH.erd?C.fillOf('erd'):'#eef1e8'/* mod:werk50 */}"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${C.lw(.5)}"/>`}
 C.HOOKS.elevGround=C.HOOKS.elevGround||[];C.HOOKS.elevGround.push(ground);
 // Fassade: Erdreich deckt alles unter dem Terrain ab, Terrainlinie mit Kote zum Anklicken (Christian 13.12.2026: «Haus geht nicht in den Boden. Terrainlinie muss definiert werden»)
 C.svg.addEventListener('pointerdown',e=>{const g=e.button===0&&e.target.closest&&e.target.closest('[data-ed="ter"]');if(!g)return;e.preventDefault();e.stopImmediatePropagation();

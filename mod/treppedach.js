@@ -45,8 +45,9 @@ function shape(st){const lv=C.lvOf(st.lv)||{h:2.8,z:0},c=C.stairCalc(st),fx=fxOf
  const at=s=>{const q=atL(s),dd=[q.d[0],t*q.d[1]],dw=add(mul(u,dd[0]),mul(nv,dd[1]));return{c:Wp(q.c),l:Wp(q.l),r:Wp(q.r),d:dw}};
  if(!ivs){ivs=[];const gg=tot/(n-1);for(let i=0;i<n-1;i++)ivs.push([i*gg,(i+1)*gg])}
  // Stützstellen zwischen s0 und s1: Teilstückgrenzen, Ecken, Bögen
- const samp=(s0,s1)=>{const ss=[s0,s1];P.forEach((p,i)=>{const o=offs[i];[o,o+p.len].forEach(x=>{if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});p.brk().forEach(b=>{const x=o+b;if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});
-   if(p.arc){const a0=Math.max(s0,o),a1=Math.min(s1,o+p.len),stp=6*DEG*p.rl;for(let x=a0+stp;x<a1-1e-6;x+=stp)ss.push(x)}});return[...new Set(ss.map(x=>Math.round(x*1e6)/1e6))].sort((a,b)=>a-b)};
+ const samp=(s0,s1)=>{let ss=[s0,s1];P.forEach((p,i)=>{const o=offs[i];[o,o+p.len].forEach(x=>{if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});p.brk().forEach(b=>{const x=o+b;if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});
+   if(p.arc){const a0=Math.max(s0,o),a1=Math.min(s1,o+p.len),stp=6*DEG*p.rl;for(let x=a0+stp;x<a1-1e-6;x+=stp)ss.push(x)}});/* mod:detailplan U-Treppe: am Podest springt die Innenkante vom Lauf zur Mitte des Treppenauges, darum beide Seiten der Grenze (sonst schräge Innenkante) */if(f==='U'){const G2=offs.slice(1);for(const b of G2){const i=ss.findIndex(x=>Math.abs(x-b)<1e-6);if(i<0)continue;ss=ss.filter(x=>Math.abs(x-b)>=1e-6);if(b>s0+1e-6)ss.push(b-1e-5);if(b<s1-1e-6)ss.push(b+1e-5)}}
+  return[...new Set(ss.map(x=>Math.round(x*1e6)/1e6))].sort((a,b)=>a-b)};
  const dedup=pts=>pts.filter((p,i)=>i===0||len(sub(p,pts[i-1]))>1e-5).filter((p,i,a)=>i<a.length-1||len(sub(p,a[0]))>1e-5);
  const band=(s0,s1)=>{const ss=samp(s0,s1),L=ss.map(s=>at(s).l),R=ss.map(s=>at(s).r).reverse();return dedup(L.concat(R))};
  const treads=ivs.map(([s0,s1],i)=>({i,s0,s1,poly:band(s0,s1),z:(i+1)*r,podest:(f==='L'||f==='U')&&i===n1-1}));
@@ -125,11 +126,17 @@ STX.elev=(st,{E,U,Dp,ivCut,items,cuts,z0,slabT})=>{const G=shape(st),r=G.r,cutT=
   items.push({t:'p',d:Math.min(...ds),pts:[[u0,z-r],[u1,z-r],[u1,z],[u0,z]],u0,u1,fill:'#fff'})}
  // geschnittene Stufen: zusammenhängende Gruppen als Laufplatte
  const grps=[];for(const q of cutT){const l=grps[grps.length-1];if(l&&q.i===l[l.length-1].i+1)l.push(q);else grps.push([q])}
- const D=r+.17;
  for(const gp of grps){const fr=q=>{const a=U(G.at(q.s0).c),b=U(G.at(q.s1).c);return b>=a?1:-1},sg=fr(gp[0]),F=q=>sg>0?q.iv[0]:q.iv[1],Bk=q=>sg>0?q.iv[1]:q.iv[0];
   const pts=[[F(gp[0]),gp[0].zz-r]];for(const q of gp)pts.push([F(q),q.zz],[Bk(q),q.zz]);const L=gp[gp.length-1];
-  if(L.i===G.treads.length-1){const zt=z0+G.n*r;pts.push([Bk(L),zt],[Bk(L),zt-Math.max(slabT,.2)])}else pts.push([Bk(L),L.zz-D]);
-  const zS=gp[0].zz-D;if(zS<z0){const A=pts[pts.length-1],fx=F(gp[0]),t=(A[1]-z0)/Math.max(1e-6,A[1]-zS),ux=A[0]+(fx-A[0])*t;pts.push([ux,z0],[fx,z0])}else pts.push([F(gp[0]),zS]);
+  // mod:detailplan Untersicht folgt dem Lauf (überall gleich starke Laufplatte), Podest waagrecht wie im 3D. Vorher eine Gerade
+  // vom ersten zum letzten Tritt samt Podest: Lauf 1 wurde 37 cm, Lauf 2 unter 2 cm stark
+  const V=.17,PD=r+.04,un=[],au=(u,z)=>{const n=un.length,a=un[n-2],b=un[n-1];if(b&&Math.abs(b[0]-u)<1e-6&&Math.abs(b[1]-z)<1e-6)return;if(a&&Math.abs((b[0]-a[0])*(z-a[1])-(u-a[0])*(b[1]-a[1]))<1e-6)un.pop();un.push([u,z])},br=q=>Math.abs(Bk(q)-F(q));
+  gp.forEach((q,k)=>{const v=gp[k-1],n=gp[k+1];if(!q.podest){au(F(q),q.zz-r-V);au(Bk(q),q.zz-V);return}
+   const a=v?Math.min(br(q)/2,(V-.04)*br(v)/r):0,b=n?Math.min(br(q)/2,(PD-V)*br(n)/r):0;au(F(q)+sg*a,q.zz-PD);au(Bk(q)-sg*b,q.zz-PD)});
+  if(L.i===G.treads.length-1){const zt=z0+G.n*r,zu=Math.min(zt-Math.max(slabT,.2),un[un.length-1][1]);pts.push([Bk(L),zt],[Bk(L),zu]);un.pop();if(!un.length||L.podest)un.push([F(L),Math.min(zu,L.zz-r-V)])}
+  const uk=un.slice().reverse();
+  for(const q of uk){const A=pts[pts.length-1];if(q[1]<z0-1e-6){const t=(A[1]-z0)/Math.max(1e-6,A[1]-q[1]);pts.push([A[0]+(q[0]-A[0])*t,z0]);break}pts.push(q)}
+  {const A=pts[pts.length-1],fx=F(gp[0]);if(Math.abs(A[0]-fx)>1e-6)pts.push([fx,Math.abs(A[1]-z0)<1e-6?z0:A[1]])}
   const us=pts.map(p=>p[0]),zs=pts.map(p=>p[1]);cuts.push({poly:pts,mat:'beton',u0:Math.min(...us),u1:Math.max(...us),z0:Math.min(...zs),z1:Math.max(...zs)})}};
 
 /* ================= 3D-Hilfen ================= */

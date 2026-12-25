@@ -46,7 +46,8 @@ const d3=await ev(I=>{const o={},n=Object.fromEntries(Object.entries(I).map(([k,
 console.log(d3);chk(Math.abs(d3.br-3.8)<1e-3&&d3.t>5,'3D: Brüstung bis +3.80, Wand bis Decke');await ev(()=>__cad.setView('plan'));await W(300);
 // 5. Höhe eintippen, zu tief am Treppenloch, beheben
 const klick=async q=>{const [x,y]=await S(q);await p.mouse.click(x,y);await W(200)};
-await klick(P(5,4.6));await p.fill('[data-wh]','0.85');await p.keyboard.press('Enter');await W(250);chk((await w(ids.br)).h===.85,'0.85 eingetippt');
+await klick(P(5.4,4.6));// neben der Masskette, die die Wand bei 5.0 kreuzt
+await p.fill('[data-wh]','0.85');await p.keyboard.press('Enter');await W(250);chk((await w(ids.br)).h===.85,'0.85 eingetippt');
 const pr=()=>ev(()=>{const o=[];for(const f of CAD.HOOKS.checks){try{o.push(...(f()||[]).filter(c=>/Brüstung \S+ |hohe Wand/.test(c[1])))}catch(_){}}return o.map(c=>c[1])});
 let c=await pr();console.log(c);chk(c.length===1&&/am Treppenloch zu tief: 0\.85 m statt mind\. 1\.00/.test(c[0]),'SIA 358 am Treppenloch gemeldet');
 await ev(()=>{const c=[].concat(...CAD.HOOKS.checks.map(f=>{try{return f()||[]}catch(_){return[]}})).find(c=>/zu tief/.test(c[1])),F=CAD.hgFix.find(([r])=>r.test(c[1]));F[2](c);CAD.commit()});chk((await w(ids.br)).h===1&&!(await pr()).length,'Beheben: 1.00 m, Meldung weg');
@@ -60,6 +61,6 @@ const n0=await ev(()=>CAD.M.walls.length);await ev(()=>CAD.select(null));chk(awa
 let q=await ev(()=>CAD.M.walls.length);const tl=await ev(()=>{const w=CAD.findAny(CAD.sel);return[w.h,CAD.info(w).L]});chk(q===n0+1&&tl[0]===1&&tl[1]<1.6,'nur das Stück ist Brüstung '+tl);await ev(()=>{CAD.select(null);CAD.renderPlan()});await bild('stueck');
 await menue(P(2,5.3),'Bis Decke');chk(await ev(()=>CAD.M.walls.length)===n0,'Bis Decke: Stücke wieder eine Wand');
 // 8. Suchfeld, leeres Feld, Rückgängig
-await klick(P(5,4.6));await p.click('#cmd');await p.keyboard.type('Wandhöhe 1.20');await p.keyboard.press('Enter');await W(400);chk((await w(ids.br)).h===1.2,'Befehl «Wandhöhe 1.20»');
+await klick(P(5.4,4.6));await p.click('#cmd');await p.keyboard.type('Wandhöhe 1.20');await p.keyboard.press('Enter');await W(400);chk((await w(ids.br)).h===1.2,'Befehl «Wandhöhe 1.20»');
 await p.fill('[data-wh]','');await p.keyboard.press('Enter');await W(250);chk((await w(ids.br)).h===undefined,'Feld leer = bis Decke');await p.keyboard.press('Escape');await p.keyboard.press('Control+z');await W(200);chk((await w(ids.br)).h===1.2,'Ctrl+Z');
 console.log('errs',errs);if(!ok||errs.length)process.exitCode=1;await zu()})();

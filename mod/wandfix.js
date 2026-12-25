@@ -14,7 +14,7 @@ const ART={
  symb:{pos:'p',m:['w','d'],ri:s=>JSON.stringify([s.s,s.rot||0,!!s.mir]),um:s=>Z.geoS(s).box,fu:()=>0,n:'Element'},
  bib:{pos:'p',m:['w','d'],ri:s=>JSON.stringify([s.rot||0]),um:s=>{if(!(+s.w>0&&+s.d>0)||!s.p)return null;const a=(s.rot||0)*Math.PI/180,u=[Math.cos(a),Math.sin(a)],n=[-u[1],u[0]];
   return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>add(s.p,add(mul(u,x*s.w/2),mul(n,y*s.d/2))))},fu:()=>0,n:'Element'}};
-const alle=()=>{const M=C.M;return[...(M.stairs||[]).map(e=>['stair',e]),...(M.symb||[]).filter(e=>e&&e.p&&!e.ut&&Z.SYM[e.s]&&!Z.SYM[e.s].el).map(e=>['symb',e]),...(M.bib||[]).filter(e=>e&&e.p).map(e=>['bib',e])]};
+const alle=()=>{const M=C.M;return[...(M.stairs||[]).map(e=>['stair',e]),...(M.symb||[]).filter(e=>e&&e.p&&!e.ut&&!e.sch/* mod:liftschacht hat eigene Wände */&&Z.SYM[e.s]&&!Z.SYM[e.s].el).map(e=>['symb',e]),...(M.bib||[]).filter(e=>e&&e.p).map(e=>['bib',e])]};
 const masse=(A,e)=>A.m.map(k=>e[k]??null);
 let ALT=new Map();
 function merken(){const N=new Map();try{for(const [k,e] of alle()){const A=ART[k],O=A.um(e);if(O&&O.length)N.set(e.id,{m:masse(A,e),pos:[...e[A.pos]],ri:A.ri(e),lv:e.lv,O:O.map(q=>[...q])})}}catch(x){console.warn('wandfix',x)}ALT=N}

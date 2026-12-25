@@ -247,15 +247,24 @@ H.fangLines.push((lv,L)=>{const M=C.M,i=M.levels.findIndex(l=>l.id===lv);if(i<=0
   if(aussenSide&&Tn>0){const dOut=aussenSide>0?I.d[0]:I.d[n],dd=dOut-aussenSide*Tn/2;if(Math.abs(dd)>0.004)L.push({a:C.pt(I,0,dd),b:C.pt(I,I.L,dd),k:'hilfs',lab:'Aussen bündig · über Wand darunter',m2:'unten'})}}});
 
 /* ================= 6. Warm / kalt, Dämmung, Aufbau umkehren ================= */
-const KALT=/garage|keller|abstell|technik|unbeheiz|carport|schopf|velo|lager|estrich|reduit|waschk/i;
-const roomKalt=r=>r.kalt!=null?!!r.kalt:KALT.test((r.name||'')+' '+(r.nutz||''));
+const AUSSR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;/* Aussenraum = nie beheizt (Plankontrolle 911 A11, 24.12.2026) */
+/* Warm oder kalt (Christian 25.12.2026: «Reduit ist nicht per se kalt … im Wohnbereich normal mit Bodenheizung und beheizt»):
+   Garage, Keller, Estrich, Carport usw. sind kalt. Reduit, Abstellraum, Lager, Technik, Waschküche nur dann, wenn das Geschoss
+   kein Wohngeschoss ist (UG mit Keller); in einem Geschoss mit Wohnräumen liegen sie in der gedämmten Hülle und gelten als beheizt.
+   Am Raum übersteuerbar (Rechtsklick «Raum warm/kalt», r.kalt). */
+const KALTFEST=/garage|keller|unbeheiz|carport|schopf|velo|estrich|einstell|unterstand/i;
+const KALTWOHN=/abstell|technik|lager|reduit|waschk|vorrat/i;
+const WOHNR=/wohn|zimmer|schlaf|küche|kueche|kochen|essen|bad|dusche|wc|büro|buero|entr[ée]e|korridor|gang|diele/i;
+const wohnGeschoss=lv=>C.M.rooms.some(q=>q.lv===lv&&!AUSSR.test(q.name||'')&&!KALTFEST.test(q.name||'')&&!KALTWOHN.test((q.name||'')+' '+(q.nutz||''))&&WOHNR.test((q.name||'')+' '+(q.nutz||'')));
+const roomKalt=r=>{if(AUSSR.test(r.name||''))return true;if(r.kalt!=null)return!!r.kalt;const n=r.name||'',t=n+' '+(r.nutz||'');
+ if(KALTFEST.test(n))return true;if(KALTWOHN.test(t))return!wohnGeschoss(r.lv);return false};
 const hasD=w=>((C.WT[w.type]||{}).layers||[]).some(l=>l[0]==='daemm');
 const isAW=w=>/^AW/.test(w.type)||(C.WT[w.type]||{}).aw;
 if(!C.WT.IWD)C.WT.IWD={name:'Innenwand Backstein 12.5 + WD 10 (gegen kalt)',kurz:'IW 12.5 + WD 10',layers:[['mauer',.125],['daemm',.10]],putz:[.01,.01]};
 function sideOf(w,sg){const I=info(w);for(const f of [.5,.25,.75]){const q=C.pt(I,I.L*f,sg*(I.T/2+.3));const r=C.M.rooms.find(r=>r.lv===w.lv&&C.inPoly(q,r.poly));if(r)return{k:roomKalt(r)?'k':'w',r}}
  return isAW(w)?{k:'k',r:null,aussen:true}:null}
 function dSide(w){const I=info(w);let s=0;I.ly.forEach((l,i)=>{if(l[0]==='daemm')s+=(I.d[i]+I.d[i+1])/2*l[1]});return Math.sign(s)}
-function thermo(w){const A=sideOf(w,1),B=sideOf(w,-1);if(!A||!B)return null;const nm=s=>s.aussen?'aussen':s.r.name;
+function thermo(w){const A=sideOf(w,1),B=sideOf(w,-1);if(!A||!B)return null;const nm=s=>s.aussen?'aussen':/\?/.test(s.r.name||'')||!s.r.name?'Raum '+(C.roomNr?C.roomNr(s.r):'')+' (ohne Namen)':s.r.name;
  if(A.k!==B.k){const warm=A.k==='w'?A:B,kalt=A.k==='w'?B:A,kS=A.k==='k'?1:-1;
   if(!hasD(w))return{art:'ohne',warm,kalt,kS,txt:`Wand ${w.id} zwischen ${nm(warm)} (warm) und ${nm(kalt)} (kalt) ohne Dämmung.`};
   const ds=dSide(w);if(ds&&ds!==kS)return{art:'falsch',warm,kalt,kS,txt:`Wand ${w.id}: Dämmung liegt auf der warmen Seite (${nm(warm)}), gehört zur kalten Seite (${nm(kalt)}).`};return null}
@@ -284,7 +293,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // Rechtsklick: Wand «Aufbau umkehren», Raum warm/kalt
 H.ctx.push((el,id)=>{if(!el||!id)return null;const k=C.kindOf(id);
  if(k==='wall'&&C.hl.size<=1)return[{t:'Aufbau umkehren',key:'Leertaste',f(){aufbauUmkehren(el)}}];
- if(k==='room'){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
+ if(k==='room'&&!AUSSR.test(el.name||'')){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
  return null});
 // Tasten: Leertaste = Aufbau umkehren (gewählte Wand), Tab = Bezug der Hilfsmasse
 H.keys.unshift((e,k)=>{if(!inPlan()||C.tool!=='sel')return false;

@@ -18,7 +18,7 @@ ok(!ex.some(x=>/Kosten nach BKP|BCF|Projektdaten|^Listen$|^Mengen$|^Apparate$/.t
 await p.click('#rb [data-rbtab="3"]');await p.waitForTimeout(150);
 const im=await knoepfe(3);console.log('Import:',im.map(x=>x.t).join(' | '));
 
-ok(['Geometer / DTM laden','Bibliothek','Bestand / Unterlage'].every(n=>im.some(x=>x.t===n)),'Import: Geometer / DTM (ein Knopf, mod:menue7), Bibliothek, Bestand/Unterlage');
+ok(['Geometer / DTM laden','Hersteller','Bestand / Unterlage'].every(n=>im.some(x=>x.t===n)),'Import: Geometer / DTM (ein Knopf, mod:menue7), Hersteller (mod:bibliothek1), Bestand/Unterlage');
 const alle=await ev(()=>[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent+' '+b.title).join(' '));
 ok(!/Revit|Archicad/.test(alle),'keine Fremdprogramm-Namen in der Leiste');
 const dtm=await ev(()=>[...document.querySelectorAll('#rb .rbb')].filter(b=>/DTM laden$/.test(b.textContent.replace(/\u00ad/g,'').trim())).length);ok(dtm===1,'DTM laden nur einmal ('+dtm+')');

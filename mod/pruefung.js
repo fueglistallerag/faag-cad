@@ -47,7 +47,7 @@ export const VKF={
 const DEF={gem:'berikon',zone:'W2',parz:'',ter:'',typ:'efh',reg:'2015',hf:true};
 const Q={UG:'BauV AG § 23; IVHB Ziff. 6.2',DG:'BauV AG § 24; IVHB Ziff. 5.3',VG:'IVHB Ziff. 6.1',H1:'IVHB Ziff. 5.1',H2:'IVHB Ziff. 5.2',GL:'IVHB Ziff. 4.1',GA:'IVHB Ziff. 7.1',
  AZ:'Büroregel AW max. 35 cm, Treppenlauf/Luftraum nicht anrechenbar',RH:'BauV AG, Wohnhygiene (lichte Höhe Wohnräume)',
- S5T:'SIA 500 (Türen, lichte Breite 80 cm)',S5B:'SIA 500 (Bewegungsfläche 1.40 × 1.40 m)',S5S:'SIA 500 (Schwellen max. 25 mm)',S5L:'SIA 500 (hindernisfreie Erschliessung)'};
+ S5T:'SIA 500 (Türen, lichte Breite 80 cm)',S5S:'SIA 500 (Schwellen max. 25 mm)',S5L:'SIA 500 (hindernisfreie Erschliessung)'};
 
 /* ---------- Hilfen ---------- */
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
@@ -61,7 +61,7 @@ const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 function terrain(p){const v=num(p.ter);if(v!=null)return{z:v,q:'von Hand'};const M=C.M,s=M.site||M.gelaende||M.terrain;if(s){const z=num(s.mittel??s.terrainMittel??s.ter??s.z);if(z!=null)return{z,q:'Gelände'}}
  /* mod:bnoregeln Terrain aus der Situation (Mittel an der Fassadenlinie, BauV § 23): vorher stand «Terrain fehlt», obwohl es geladen war */
  try{const E=C.GEL,H=E&&E.hoehen&&E.hoehen();if(H&&H.src){const F=E.footHull(),z=F.map((a,i)=>{const b=F[(i+1)%F.length];return[E.tMass([(a[0]+b[0])/2,(a[1]+b[1])/2]),Math.hypot(b[0]-a[0],b[1]-a[1])]}),L=z.reduce((n,q)=>n+q[1],0);if(L>0)return{z:z.reduce((n,q)=>n+q[0]*q[1],0)/L,q:'Gelände',gel:H}}}catch(e){}return null}
-function parcel(){const M=C.M,s=M.site||M.parzelle||{};const c=[s.parz,s.poly,s.parzelle&&s.parzelle.poly,s.parzelle,s.grenze,M.parzelle&&M.parzelle.poly];for(const x of c)if(Array.isArray(x)&&x.length>=3&&Array.isArray(x[0]))return x;return null}
+function parcel(){const M=C.M,s=M.site||M.parzelle||{};const c=[s.parz,s.poly,s.parzelle&&s.parzelle.poly,s.parzelle,s.grenze,M.parzelle&&M.parzelle.poly];for(const x of c)if(Array.isArray(x)&&x.length>=3&&Array.isArray(x[0]))return x;/* Parzelle aus Situation/Geometerplan (gleiche Quelle wie der Grenzabstand dort) */try{const g=C.GEL&&C.GEL.G();if(g&&g.parz&&g.parz.length>=3)return g.parz}catch(e){}return null}
 const isDG=l=>/dach|attika|^dg/i.test(l.id+' '+l.name);
 function levelKind(l,t){if(isDG(l))return'DG';if(t)return(l.z+l.h)-t.z<=0.80?'UG':'VG';return l.z<-0.01?'UG':'VG'}
 const anyId=lv=>{const w=C.M.walls.find(x=>x.lv===lv);return w?w.id:'lv:'+lv};
@@ -72,13 +72,6 @@ function agf(lv){const M=C.M,J=C.J;let rooms=0,luft=0,schacht=0;
  let walls=0;M.walls.filter(w=>w.lv===lv).forEach(w=>{const I=C.infC.get(w.id),E=J.get(w.id);if(!I||!E)return;let a=0;I.ly.forEach((l,i)=>{const s0=(E[0].lay[i][0]+E[0].lay[i][1])/2,s1=(E[1].lay[i][0]+E[1].lay[i][1])/2;a+=Math.max(0,s1-s0)*l[1]});walls+=isAW(w)&&I.T>.35?a*.35/I.T:a});
  let trep=0;M.stairs.filter(s=>s.lv===lv).forEach(s=>{const c=C.stairCalc(s);trep+=s.w*c.L});
  return{rooms,walls,trep,luft,schacht,A:Math.max(0,rooms+walls-trep)}}
-function inRoom(q,lv){return C.M.rooms.find(r=>r.lv===lv&&C.inPoly(q,r.poly))}
-function blocked(q,lv){return C.M.stairs.some(s=>s.lv===lv&&C.inPoly(q,C.stairGeo(s).poly))||objRects(lv).some(R=>C.inPoly(q,R))}
-// Apparate/Möbel anderer Teams (falls vorhanden): {lv,x,y,b,t} oder {lv,poly}
-function objRects(lv){const M=C.M,out=[];for(const k of ['symbole','san','sanitaer','moebel','apparate']){const a=(M.store&&M.store[k])||M[k];if(!Array.isArray(a))continue;for(const o of a){if(o.lv&&o.lv!==lv)continue;if(Array.isArray(o.poly))out.push(o.poly);else if(o.x!=null&&o.b){const b=o.b/2,t=(o.t||o.b)/2;out.push([[o.x-b,o.y-t],[o.x+b,o.y-t],[o.x+b,o.y+t],[o.x-b,o.y+t]])}}}return out}
-function squareFree(o0,u,n,lv,room,sz=1.4){const pts=[];for(const a of [0,.5,1])for(const b of [0,.5,1])pts.push(add(add(o0,mul(u,.01+a*(sz-.02))),mul(n,.025+b*(sz-.01))));return pts.every(q=>C.inPoly(q,room.poly)&&!blocked(q,lv))}
-function bathFits(r){const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
- for(let x=x0;x<=x1-1.4+1e-6;x+=.05)for(let y=y0;y<=y1-1.4+1e-6;y+=.05)if(squareFree([x,y],[1,0],[0,1],r.lv,r))return true;return false}
 
 /* ---------- Prüfung ---------- */
 export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,t,id||null,q||'']);C.joints();
@@ -111,12 +104,13 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
   add_(L>Z.z.gebaeudelaenge+0.005?'f':'i',`Gebäudelänge ${f2(L)} m${L>Z.z.gebaeudelaenge+0.005?' über ':', max. '}${f2(Z.z.gebaeudelaenge)} m.`,anyId(above[0]),bq+'; '+Q.GL)}
  // Grenzabstände
  const pa=parcel(),ga=Z&&Z.z.ga_klein;
- if(Z&&ga){if(!pa)add_('i',`Grenzabstand nicht geprüft: keine Parzelle im Modell (klein ${f2(ga)} m${Z.z.ga_gross?', gross '+f2(Z.z.ga_gross)+' m':''}).`,null,bq+'; '+Q.GA);
+ const gelGA=(()=>{try{return C.GEL&&C.GEL.G().parz.length>=3&&C.GEL.grenz().length>0}catch(e){return false}})()/* Grenzabstand misst die Situation (Fassadenlinie, § 21 BauV) und meldet ihn selbst: hier nicht doppelt */;
+ if(Z&&ga&&!gelGA){if(!pa)add_('i',`Grenzabstand nicht geprüft: keine Parzelle im Modell (klein ${f2(ga)} m${Z.z.ga_gross?', gross '+f2(Z.z.ga_gross)+' m':''}).`,null,bq+'; '+Q.GA);
   else{let best=null;for(const w of C.M.walls.filter(w=>above.includes(w.lv)&&isAW(w)))C.wallPieces(w,(i,pp)=>pp.forEach(q=>{let d=1e9;for(let k=0;k<pa.length;k++)d=Math.min(d,segDist(q,pa[k],pa[(k+1)%pa.length]));if(!C.inPoly(q,pa))d=-d;if(!best||d<best.d)best={d,w:w.id}}));
    if(best){if(best.d<0)add_('f','Gebäude ragt über die Parzellengrenze.',best.w,Q.GA);else if(best.d<ga-0.005)add_('f',`Grenzabstand ${f2(best.d)} m, mind. ${f2(ga)} m (klein).`,best.w,bq+'; '+Q.GA);else add_('i',`Grenzabstand mind. ${f2(best.d)} m (klein ${f2(ga)} m).`,best.w,bq+'; '+Q.GA)}
    if(Z.z.ga_gross&&Z.z.ga_gross>ga)add_('i',`Grosser Grenzabstand ${f2(Z.z.ga_gross)} m auf der Hauptwohnseite von Hand prüfen.`,null,bq)}}
  // Ausnützung
- const pz=num(p.parz)||(pa?Math.abs(C.polyArea(pa)):null),nicht=new Set(['UG','DG']);
+ let pz=num(p.parz);if(!pz)try{const f=C.GEL&&C.GEL.parzFl&&C.GEL.parzFl();pz=f&&f.A||null}catch(e){}if(!pz&&pa)pz=Math.abs(C.polyArea(pa));const nicht=new Set(['UG','DG']);
  if(Z){const rows=lvs.filter(l=>!nicht.has(kind.get(l.id))).map(l=>[l,agf(l.id)]),sum=rows.reduce((s,r)=>s+r[1].A,0),aq=(Z.g.azpar||bq)+'; '+Q.AZ;
   if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
   else if(!pz)add_('i',`Ausnützung nicht geprüft: Parzellenfläche fehlt (anrechenbar ${f2(sum)} m², zulässig AZ ${Z.z.az}).`,null,aq);
@@ -145,13 +139,9 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  if(t&&zTop-t.z>11)add_('w',`Gesamthöhe über 11 m: Fassade RF1 oder geprüftes System (brennbare Dämmung: Brandriegel je Geschoss).`,null,VKF.GH);
  // SIA 500 hindernisfrei (Mehrfamilienhaus)
  if(mfh&&p.hf!==false){
-  for(const o of M.open){if(o.kind!=='tuer')continue;const w=M.walls.find(x=>x.id===o.wall);if(!w)continue;const I=C.infC.get(w.id),c=C.pt(I,o.t,0),bad=[];
-   for(const s of [1,-1]){const n=mul(I.n,s),base=add(c,mul(n,I.T/2)),room=inRoom(add(base,mul(n,.3)),w.lv);if(!room)continue;let ok=false;
-    for(let k=-.7;k<=.7+1e-6&&!ok;k+=.1){const o0=add(base,mul(I.u,-.7+k));ok=squareFree(o0,I.u,n,w.lv,room)}if(!ok)bad.push(room.name)}
-   if(bad.length)add_('w',`${C.on(o)}: keine freie Bewegungsfläche 1.40 × 1.40 m in ${bad.join(' / ')}.`,o.id,Q.S5B)}
-  M.rooms.filter(r=>r.nutz==='Bad/WC').forEach(r=>{if(!bathFits(r))add_('w',`${r.lv} · ${r.name}: keine freie Bewegungsfläche 1.40 × 1.40 m.`,r.id,Q.S5B)});
+  // Freiflächen je Element, Eingangstüren, Korridore, Bad und Zimmer: mod/rollstuhl.js (Ziffern der Norm statt pauschal 1.40 × 1.40 m an jeder Tür)
   if(M.open.some(o=>o.kind==='tuer'&&isAW((M.walls.find(x=>x.id===o.wall))||{type:'x'})))add_('i','Aussentüren: Schwellen höchstens 25 mm, Zugang stufenlos (Rampe max. 6 %).',null,Q.S5S);
-  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name)))add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
+  if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name))&&!(M.symb||[]).some(s=>/lift|aufzug/i.test(s.s)&&!s.ab)/* mod:aussen */)add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
  return out}
 
 /* ---------- Quellen für die Meldungen des Kerns ---------- */
@@ -207,7 +197,7 @@ const VOR=[[/Gemeinde und Zone fehlen/,'Oben «Grundlagen» öffnen und Gemeinde
  [/ragt über die Wand/,'Öffnung schmaler machen oder an der Wand entlang verschieben.'],[/hat keine Wand/,'Öffnung löschen und neu in eine Wand setzen.'],
  [/Wand stösst in/,'Die anstossende Wand oder die Öffnung verschieben, damit die Wand neben der Öffnung anschliesst.'],[/Mauerabsatz/,'Bei beiden Wänden denselben Wandtyp wählen oder die Flucht ausrichten.'],
  [/Schrittmass/,'Treppe anklicken und Steigung oder Auftritt ändern (Regel 2 h + a = 59–65 cm).'],[/Laufbreite|Treppe .*Breite/,'Treppe anklicken und die Laufbreite erhöhen.'],
- [/lichte Breite/,'Tür anklicken und eine breitere Tür wählen.'],[/Bewegungsfläche/,'Möblierung oder Tür so verschieben, dass ein Quadrat 1.40 × 1.40 m frei bleibt.'],
+ [/lichte Breite/,'Tür anklicken und eine breitere Tür wählen.'],[/Freifläche|neben dem Griff/,'Element, Tür oder Wand verschieben, bis die rote Fläche frei ist (Statusleiste unten «Rollstuhl»).'],[/Wendefläche/,'Korridor an einer Stelle auf 1.40 × 1.70 m erweitern.'],[/je Wohnung.*erfüllt/,'Raum vergrössern (Wand verschieben).'],
  [/Fluchtweg .* max\./,'Zweite Treppe/Ausgang vorsehen oder Raum näher an die Treppe legen.'],[/Korridor/,'Korridor auf mindestens 1.20 m verbreitern (Wand verschieben).'],
  [/Kamin .*unter der Mindesthöhe/,'Kamin anklicken und die Höhe über Dach erhöhen.'],[/lichte Höhe .* mind\./,'Geschosshöhe erhöhen (Schnitt: Höhe anklicken) oder Bodenaufbau verringern.'],
  [/Vollgeschosse, zulässig/,'Ein Geschoss als Dach- oder Untergeschoss ausbilden oder streichen.'],[/Grenzabstand .* mind\.|ragt über die Parzellengrenze/,'Gebäude von der Grenze weg verschieben (alles wählen, ziehen).'],

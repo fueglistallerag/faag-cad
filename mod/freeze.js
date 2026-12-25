@@ -27,9 +27,9 @@ function nextIdx(i){if(!i)return'A';if(/^[A-Y]$/.test(i))return String.fromCharC
 const idxNeu=()=>nextIdx(FZ().length?FZ()[FZ().length-1].i:'');
 let OVL=false,INVP=false;
 
-// stabiler Text eines Bauteils (Schlüssel sortiert, _hilfsfelder weg)
+// stabiler Text eines Bauteils (Schlüssel sortiert, _hilfsfelder weg; Lage des Raumstempels stpl ist keine Änderung am Bau)
 function sj(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return'['+v.map(sj).join(',')+']';
- return'{'+Object.keys(v).filter(k=>k[0]!=='_'&&v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+sj(v[k])).join(',')+'}'}
+ return'{'+Object.keys(v).filter(k=>k[0]!=='_'&&k!=='stpl'&&v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+sj(v[k])).join(',')+'}'}
 // alle Bauteile mit ID: Listen des Modells (C.KINDS, auch Varianten), Kamine, Dach
 function allEls(){const M=C.M,o=new Map();
  for(const k of C.KINDS)for(const e of (M.store&&M.store[k])||M[k]||[])if(e&&e.id)o.set(e.id,{k,e});
@@ -142,10 +142,10 @@ function umfang(sv,id,I,st){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=el=>{if(
  const q=CSS.escape(id);if(!st)sv.querySelectorAll(`[data-id="${q}"]`).forEach(add);
  sv.querySelectorAll(`[data-tx*=":${q}:"]`).forEach(el=>{if(el.dataset.tx.split(':')[1]!==id)return;const g=el.parentNode;add(g&&g!==sv&&g.tagName==='g'&&!g.dataset.id&&!g.querySelector('[data-id]')&&g.querySelectorAll('[data-tx]').length<=12?g:el)});
  return x1>x0?[x0,y0,x1,y1]:null}
-H.planPost=H.planPost||[];H.planPost.push(()=>{const sv=C.svg,gs=sv&&sv.querySelectorAll('[data-freeze-wolke]');if(!gs||!gs.length)return;let M0=null;try{M0=sv.getScreenCTM()}catch(e){}if(!M0)return;const I=M0.inverse(),pad=Math.max(4,1.6*C.ppmm());
+H.planPost=H.planPost||[];H.start.push(()=>H.planPost.push(()=>{const sv=C.svg,gs=sv&&sv.querySelectorAll('[data-freeze-wolke]');if(!gs||!gs.length)return;let M0=null;try{M0=sv.getScreenCTM()}catch(e){}if(!M0)return;const I=M0.inverse(),pad=Math.max(4,1.6*C.ppmm());
  for(const g of gs){const id=g.dataset.freezeWolke,r=(g.dataset.frzR||'').split(',').map(Number);if(!id||r.length!==4)continue;const st=g.dataset.frzSt==='1',u=umfang(sv,id,I,st);if(!u)continue;
   const n=[Math.min(r[0],u[0]-pad),Math.min(r[1],u[1]-pad),Math.max(r[2],u[2]+pad),Math.max(r[3],u[3]+pad)];if(n.every((v,i)=>Math.abs(v-r[i])<.5))continue;
-  g.outerHTML=wolkeR(id,g.dataset.frzArt,g.dataset.frzIdx||idxNeu(),n[0],n[1],n[2],n[3],st)}});
+  g.outerHTML=wolkeR(id,g.dataset.frzArt,g.dataset.frzIdx||idxNeu(),n[0],n[1],n[2],n[3],st)}}));// nach den Raumstempeln (mod/ug6.js), die Wolke liegt um ihre endgültige Lage
 // Blätter: Wolken kommen über planDraw mit; Overlay und Bildschirm-Hinweise nicht
 {const VX=C.VX,i0=VX.vpIn,o0=VX.vpOut;VX.vpIn=vp=>{INVP=true;if(i0)i0(vp)};VX.vpOut=()=>{if(o0)o0();INVP=false}}
 H.paper.push((S,exp,W)=>{if(exp||!S.frz)return'';const b=betroffen().includes(S);if(!b)return'';const n=diff().length;

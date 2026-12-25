@@ -97,7 +97,7 @@ function kopf(S,W,Hh){const v=k=>S.pk[k]!==false&&S.pk[k]!==undefined,P=C.pkGet(
   [['Bestand'],['Abbruch','#FFBF00'],['Neu','#FF0000']].forEach(([t,c],i)=>{const y=g.ys[i];
    o+=c?R(g.x,y,g.w,g.h,c):`<rect x="${g.x}" y="${y}" width="${n(g.w/2)}" height="${g.h}" fill="#000"/><rect x="${n(g.x+g.w/2)}" y="${y}" width="${n(g.w/2)}" height="${g.h}" fill="#C8C8C8"/>`+R(g.x,y,g.w,g.h);
    o+=T(g.tx,g.tys[i],t,SZ.m)});o+='</g>'}
- if(v('legende')){const x=-50,y0=-114;o+=`<g data-pk3mat="1">`+T(x,y0,'Legende',SZ.m,'font-weight="700"');
+ if(v('legende')&&!(C.legende&&C.legende.istWerk(S)&&C.legende.platz(S))/* mod:legende */){const x=-50,y0=-114;o+=`<g data-pk3mat="1">`+T(x,y0,'Legende',SZ.m,'font-weight="700"');
   [['mauer','Backstein'],['beton','Beton'],['daemm','Wärmedämmung']].forEach(([m,t],i)=>{const y=y0+3+i*6.2;o+=R(x,y,10.75,3.68,C.HATCH&&C.HATCH[m]?C.HATCH[m].g:'#ccc')+T(x+13.86,y+2.92,t,SZ.m)});o+='</g>'}
  if(v('planart'))o+=T(G.art.x,G.art.y,S.planart||'Werkplan',SZ.g,'text-anchor="end" data-pk3art="1" data-tx="pk:S:planart"');
  if(v('buero'))o+=logoSvg(b);

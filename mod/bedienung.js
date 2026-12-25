@@ -17,6 +17,7 @@ const saveO=()=>{try{localStorage.setItem('bzcad-bedienung',JSON.stringify(O))}c
 // Eigenes Element über der Zeichenfläche: nur verschieben, nie neu zeichnen. Mitte = Klickpunkt (Fangpunkt, wenn Fang greift).
 let XH=null,XV=null,XB=null,XW=null;
 const XVIEWS=new Set(['plan','schnitt','ansicht']);
+const ZEIGER="url(\"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><path d="M12.5 0V25M0 12.5H25" stroke="#fff" stroke-width="3" stroke-opacity=".6"/><path d="M12.5 0V25M0 12.5H25" stroke="#16181d"/><rect x="7.5" y="7.5" width="10" height="10" fill="none" stroke="#16181d"/></svg>')+"\") 12 12,crosshair";
 function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan||!svg||XW)return;
  const st=document.createElement('style');st.textContent=
   '#bdxh{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;display:none}'+
@@ -24,7 +25,8 @@ function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan|
   '#bdxh>.h{left:0;right:0;height:1px;top:0}#bdxh>.v{top:0;bottom:0;width:1px;left:0}'+
   '#bdxh>.b{box-sizing:border-box;width:11px;height:11px;background:none;border:1px solid #16181d;left:0;top:0}'+
   '#bdxh>.b.f{border:2px solid '+ORANGE+';width:15px;height:15px}'+/* Kreuz genau durch die Quadratmitte (Christian 13.12.2026) */
-  'body.bdxh #svg,body.bdxh #svg *{cursor:none!important}'+
+  /* mod:tempo Der Zeiger selbst ist das kleine Kreuz mit Quadrat (zeichnet der Computer, läuft nie nach; Christian 25.12.2026 «die Maus ist langsamer, als ich fahre»). Hier folgen nur die langen Linien und das orange Quadrat am Fangpunkt */
+  'body.bdxh #svg,body.bdxh #svg *{cursor:'+ZEIGER+'!important}#bdxh>.b:not(.f){display:none}'+
   '#bdlv{position:absolute;z-index:60;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;min-width:250px}'+
   '#bdlv label{display:block;margin:4px 0;cursor:pointer}#bdlv .r{display:flex;gap:6px;align-items:center;margin-top:8px}#bdlv input[type=number]{width:54px}'+
   '#bdlv select{max-width:150px}#bdlv h4{margin:0 0 6px;font-size:13px}'+
@@ -118,13 +120,14 @@ function copyLevel(src,nl,ganz){const M=C.M,map=new Map();let cnt=0;
  const AU=ganz?null:new Set(C.aussenWaende?C.aussenWaende(src.id):M.walls.filter(w=>w.lv===src.id&&String(w.type).startsWith('AW')));/* Aussenwände aus der Lage am Umriss (mod/symbole3), nicht nach Typ */
  for(const w of M.walls.filter(w=>w.lv===src.id&&(ganz||AU.has(w)))){const c=ganz?cl(w):{a:[...w.a],b:[...w.b],type:w.type};c.id=C.nid('W');c.lv=nl.id;map.set(w.id,c.id);M.walls.push(c);cnt++}
  if(!ganz)return cnt;
+ for(const id of map.values()){const w=M.walls.find(x=>x.id===id);if(w&&w.vw&&map.has(w.vw.h))w.vw.h=map.get(w.vw.h)}// mod:vorwandstd Vorwand an der kopierten Wand
  for(const o of M.open.filter(o=>map.has(o.wall))){const c=cl(o);c.id=C.nid(o.kind==='fenster'?'F':o.kind==='tuer'?'T':(o.id.match(/^[A-Z]+/)||['F'])[0]);c.wall=map.get(o.wall);M.open.push(c);cnt++}
  const P={rooms:'R',stairs:'S',texts:'TX',dims:'D'};
  for(const k of Object.keys(P))for(const e of (M[k]||[]).filter(e=>e.lv===src.id)){const c=cl(e);c.id=C.nid(P[k]);c.lv=nl.id;M[k].push(c);cnt++}
  if(M.kamine)for(const e of M.kamine.filter(e=>e.lv===src.id)){const c=cl(e);c.id=xidNew(M.kamine,'K');c.lv=nl.id;M.kamine.push(c);cnt++}
  // Erweiterungen (2D, Symbole, Stützen …), soweit sie zum Geschoss gehören
  for(const x of C.XK){if(['walls','rooms','open','dims','texts','stairs'].includes(x.k))continue;const arr=M[x.k];if(!Array.isArray(arr))continue;
-  for(const e of arr.filter(e=>e&&e.lv===src.id)){const c=cl(e);c.id=xidNew(arr.concat(M.store&&M.store[x.k]||[]),x.pre);c.lv=nl.id;if(c.wall&&map.has(c.wall))c.wall=map.get(c.wall);arr.push(c);cnt++}}
+  for(const e of arr.filter(e=>e&&e.lv===src.id)){const c=cl(e);c.id=xidNew(arr.concat(M.store&&M.store[x.k]||[]),x.pre);c.lv=nl.id;if(c.wall&&map.has(c.wall))c.wall=map.get(c.wall);if(c.vw&&map.has(c.vw))c.vw=map.get(c.vw);if(c.wb&&map.has(c.wb.w))c.wb.w=map.get(c.wb.w);/* mod:vorwandstd Apparat hängt an der Vorwand des neuen Geschosses */arr.push(c);cnt++}}
  return cnt}
 function geschossNeu(n,ganz,srcId){const M=C.M;n=Math.max(1,Math.min(30,Math.round(n||1)));const src=C.lvOf(srcId||M.cur)||M.levels[M.levels.length-1];const made=[];
  for(let i=0;i<n;i++){const nl=newLevel(src);copyLevel(src,nl,ganz);made.push(nl)}

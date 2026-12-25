@@ -22,7 +22,7 @@ function terr(q){try{const g=G(),k=g.mass&&(g.tp[g.mass]||[]).length?g.mass:(g.t
 function calc(){const g=G(),GR=C.georef;if(!g.o)return{err:'Aushub braucht die Lage in LV95: Adresse in den Projektdaten eintragen.'};
  const L=C.M.levels.slice().sort((a,b)=>a.z-b.z),lv=L[0];if(!lv)return{err:'Kein Geschoss.'};
  const R=GR.ecken(lv,true);if(R.length<3)return{err:'Keine Gebäudeecken im untersten Geschoss – zuerst Aussenwände zeichnen.'};
- const p=par(),bp=(C.NW&&C.NW.S&&+C.NW.S().bp)||0.30,sohle=g.ref+lv.z-bp-p.mb;
+ const p=par(),bp=(C.NW&&C.NW.bpT?C.NW.bpT():(C.NW&&C.NW.S&&+C.NW.S().bp)||0.30),sohle=g.ref+lv.z-bp-p.mb;
  const S=versatz(R,p.ar),zs=S.map(terr).filter(z=>z!=null);if(!zs.length)return{err:'Für den Aushub fehlt das Terrain (Gelände › Terrain laden).'};
  const zT=zs.reduce((a,b)=>a+b,0)/zs.length,t=Math.max(0,zT-sohle),bo=t>1.5?t/p.bn:0,O=versatz(R,p.ar+bo);
  const oben=O.map(q=>({q,z:terr(q)??zT})),A1=Math.abs(area(S)),A2=Math.abs(area(O)),V=t>0?t/3*(A1+A2+Math.sqrt(A1*A2)):0;

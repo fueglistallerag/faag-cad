@@ -125,7 +125,8 @@ r3=await raumBei(43.1,3.2);ok(r3.name==='Doppelgarage','Garagentor, Breite 5.84 
 // AZ zieht beide ab
 const az=await ev(()=>{const g=CAD.NW.levelGeo('EG');return{abz:g.abz.map(a=>a.name+' '+a.A.toFixed(2)),ab:g.ab,AG:g.AG,agf:g.agf,rows:CAD.NW.azCalc().rows.map(r=>[r.l.id,r.zaehlt,r.g.agf.toFixed(2)])}});
 ok(az.abz.some(s=>/^Garage /.test(s))&&az.abz.some(s=>/^Doppelgarage /.test(s)),'AZ: Garage und Doppelgarage werden abgezogen '+JSON.stringify(az.abz));
-ok(Math.abs(az.agf-Math.max(0,az.AG-az.ab))<1e-6&&az.ab>30,'AZ EG: anrechenbar '+az.agf.toFixed(2)+' = '+az.AG.toFixed(2)+' − '+az.ab.toFixed(2));
+// Abzug nur innerhalb der anrechenbaren Fläche (Plankontrolle 911): die Garagen liegen hier ausserhalb des Hausumrisses, zählen also gar nicht
+ok(Math.abs(az.agf-Math.max(0,az.AG-az.ab))<1e-6&&az.agf<=az.AG+1e-6,'AZ EG: anrechenbar '+az.agf.toFixed(2)+' = '+az.AG.toFixed(2)+' − '+az.ab.toFixed(2));
 // Name von Hand bleibt
 await ev(id=>{const r=CAD.findAny(id);r.name='Werkstatt';CAD.commit()},r1.id);r1=await raumBei(21.8,3.2);
 ok(r1.name==='Werkstatt'&&r1.fix,'von Hand umbenannt: bleibt «Werkstatt»');

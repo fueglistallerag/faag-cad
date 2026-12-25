@@ -74,7 +74,7 @@ function fgeo(x,I,T){const n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,rt=T.rt,
  if(lg==='innen')f0=I.d[I.core]-si*rt;else if(lg==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
  const hasD=I.ly.some(l=>l[0]==='daemm');return{n,si,f0,f1:f0+si*rt,lap:lg!=='innen'&&hasD?T.ans:0,coreLap:lg!=='innen'&&hasD?.08:0,din:I.d[0],dout:I.d[n],lg}}
 function bruch(c,ang,fs,isS,x,wt,ht,extra,tx){return `<g pointer-events="none" data-ft="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})">`+
- (x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:'')+`<text y="${f1(-fs*.15)}"${tx?` data-tx="o:${x.id}:w"`:''}>${wt}</text><line x1="${f1(-fs*1.3)}" x2="${f1(fs*1.3)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${C.lw(.13)}"/><text y="${f1(fs*1.15)}"${tx?` data-tx="o:${x.id}:h"`:''}>${ht}</text>`+(extra?`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.85)}">${esc(extra)}</text>`:'')+'</g>'}
+ (x.kind==='tuer'&&C.scale<=50?C.werk50.tuerText(x,fs,BR,1):x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:'')+`<text y="${f1(-fs*.15)}"${tx?` data-tx="o:${x.id}:w"`:''}>${wt}</text><line x1="${f1(-fs*1.3)}" x2="${f1(fs*1.3)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${C.lw(.13)}"/><text y="${f1(fs*1.15)}"${tx?` data-tx="o:${x.id}:h"`:''}>${ht}</text>`+(extra?`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.85)}">${esc(extra)}</text>`:'')+'</g>'}
 
 function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fgeo(x,I,T),{si,f0,f1:fi,lap,din,dout}=G,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,col=colOf(x,w,isS),big=C.scale<=50,T_=C.T;
  const P=(pts,fill,wd,at='')=>`<polygon points="${C.PL(pts.map(q=>Q(q[0],q[1])))}" fill="${fill}" stroke="${wd?col:'none'}" stroke-width="${wd||0}" stroke-linejoin="miter"${at}/>`;
@@ -131,7 +131,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  if(big&&fs>=5&&C.fbs&&(C.chains||x.nr)){const lz=C.lvOf(w.lv).z,nr=(C.d50&&C.d50.posNr)?C.d50.posNr(x):(x.nr||''),q=k=>C.W2S(Q(x.t,dout-si*C.pm(k)));
   const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
   e+=`<g pointer-events="none" data-ft="fbs" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">`+tx(4.2,isS?'#0a84ff':BR,(nr?esc(nr)+'  ':'')+esc(T.name),` data-tx="o:${x.id}:nr"`);
-  if(C.chains)e+=tx(6.6,'#111',((x.sill||0)<.05?'OK.F.SW. ':'OK.F.FB. ')+C.kote(lz+(x.sill||0)),` font-size="${f1(fs*.9)}"`)+tx(8.8,'#111','UK.F.ST. '+C.kote(lz+(x.sill||0)+x.h),` font-size="${f1(fs*.9)}"`);e+='</g>'}
+  if(C.chains)C.d50.fkoten(x,lz).forEach((t,i)=>{e+=tx(6.3+i*2.2,'#111',t,` font-size="${f1(fs*.9)}"`)});e+='</g>'}
  // Bruch Breite/Höhe nur ohne Masskette (die Kette zeigt ihn schon), aussen vor der Fassade
  if(fs>=5&&!C.chains){const c=C.W2S(Q(x.t,dout-si*C.pm(big&&C.fbs?11:4.5)));e+=bruch(c,ang,fs,isS,{id:x.id},C.fmD(x.w),C.fmD(x.h),'',true)}
  return `<g data-id="${x.id}" data-ftyp="${esc(T.id)}">${s}${e}</g>`}
@@ -199,10 +199,13 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
  const R=(u0,u1,z0,z1,fill,wd,at='')=>`<polygon${at} points="${P(u0,z0)} ${P(u1,z0)} ${P(u1,z1)} ${P(u0,z1)}" fill="${fill}" stroke="#222" stroke-width="${lw(wd)}" pointer-events="none"/>`;
  const Ln=(a,b,c,d,wd,da='')=>`<path d="M${P(a,b)}L${P(c,d)}" fill="none" stroke="#222" stroke-width="${lw(wd)}"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`;
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1];
- for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;
+ // Was davor steht (Balkonbrüstung, Deckenstirn), verdeckt das Fenster: Maske aus den näheren Flächen (Plankontrolle 911 A8, 24.12.2026)
+ let nM=0;const vor=i=>D.items.filter(j=>(j.t==='f'||j.t==='p'&&!j.offen&&j.fill!=='none'&&j.z0!=null)&&j.d<i.d-.01&&j.u0<i.u1&&j.u1>i.u0&&(j.z0??-1e9)<i.z1&&(j.z1??1e9)>i.z0);
+ const maske=i=>{const V=vor(i);if(!V.length)return['',''];const id='ftm'+(++nM)+'_'+Math.round(i.u0*1000);return[`<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#fff"/>${V.map(j=>j.pts?`<polygon points="${j.pts.map(q=>P(q[0],q[1])).join(' ')}" fill="#000"/>`:`<polygon points="${P(j.u0,j.z0)} ${P(j.u1,j.z0)} ${P(j.u1,j.z1)} ${P(j.u0,j.z1)}" fill="#000"/>`).join('')}</mask>`,` mask="url(#${id})"`]};
+ for(const i of D.items){const x=i.o;if(!x||!x.ft||x.art||x.ea)continue;const T=typ(x.ft);if(!T)continue;const [mk,ma]=maske(i);o+=mk;
   if(i.t==='w'&&T.kind==='fenster'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,hs=T.art==='hs'||x.oa==='s',ft=(x.sill||0)<.05,oa=x.oa||T.oa,fest=oa==='fest';
    const rb=Math.min(+T.rb,(u1-u0)/4),fb=Math.min(+T.fb,(u1-u0)/6),zr=hs?z0+(+T.schw||.02):z0,nf=hs?2:fest&&!x.teil&&T.oa!=='fest'?1:Math.max(1,Math.min(6,+x.fl||T.fl||1))/* mod:raumfenster bis 6 */,stulp=hs||(!!T.stulp&&nf>1&&!fest),mull=!stulp&&nf>1?rb:0;// mod:baukasten
-   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}">`;
+   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`;
    if(i.bank&&T.fbaMat&&T.fbaMat!=='keine'){const lp=i.lap||0,th=T.fbaMat==='Stein'?.05:.03;o+=R(u0-lp-.02,u1+lp+.02,z0-th,z0,'#fff',.25,' data-ft="fba"');if(T.fbaTropf)o+=Ln(u0-lp-.02,z0-th+.012,u1+lp+.02,z0-th+.012,.1)}
    o+=R(u0,u1,z0,z1,'#fff',.25);if(hs)o+=Ln(u0,zr,u1,zr,.18);
    const W=u1-u0-2*rb,ww=(W-(nf-1)*mull)/nf,h0=zr+rb*(hs?.5:1),h1=z1-rb;
@@ -212,7 +215,7 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
    if(x.sk&&i.aus){const zt=z1+(i.lap||0);o+=R(u0-(i.lap||0),u1+(i.lap||0),zt,zt+(+x.skh||+T.skh||.25),'none',.13,` data-ft="sk" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`)}
    o+='</g>'}
   else if(i.t==='d'&&T.art==='stz'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,zf=Math.min(+T.zf,(u1-u0)/4),zfo=+T.zfo,w=C.M.walls.find(v=>v.id===x.wall),I=w&&C.infC.get(w.id);
-   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}">`+R(u0-.025,u1+.025,z0,z1+.025,'#fff',.25,' data-ft="zarge"')+R(u0+zf-.012,u1-zf+.012,z0+.008,z1-zfo+.012,'#f3ead8',.13,' data-ft="blatt"');
+   o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`+R(u0-.025,u1+.025,z0,z1+.025,'#fff',.25,' data-ft="zarge"')+R(u0+zf-.012,u1-zf+.012,z0+.008,z1-zfo+.012,'#f3ead8',.13,' data-ft="blatt"');
    if(I&&big){const hu=U(C.pt(I,x.hinge==='r'?x.t+x.w/2:x.t-x.w/2,0)),hl=Math.abs(hu-u0)<Math.abs(hu-u1),hx=hl?u0+zf:u1-zf,ox=hl?u1-zf:u0+zf,zm=(z0+z1-zfo)/2,da=`${C.T(1.2)} ${C.T(.8)}`;
     o+=Ln(ox,z0+.008,hx,zm,.13,da)+Ln(hx,zm,ox,z1-zfo,.13,da)+R(ox+(hl?-.09:.03),ox+(hl?-.03:.09),z0+1.03,z0+1.06,'#fff',.13,' data-ft="griff"')}
    o+='</g>'}}
