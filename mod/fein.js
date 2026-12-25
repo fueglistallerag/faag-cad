@@ -163,7 +163,7 @@ function himmel(z){const k=[z.sonne.x,z.sonne.y,z.sonne.z,z.tag].map(v=>v.toFixe
  if(HI)HI.dispose();HI=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);HI.mapping=T.EquirectangularReflectionMapping;HI.magFilter=HI.minFilter=T.LinearFilter;HI.needsUpdate=true;return HI}
 function um(z,fn){const sc=z.sc,rd=C.renderer,alt=[],set=(o,k,v)=>{alt.push([o,k,o[k]]);o[k]=v};
  sc.traverse(o=>{if(o.isLight){if(o.visible)set(o,'visible',false);return}if(o.isLine||o.isLineSegments||o.isSprite||o.isPoints){if(o.visible)set(o,'visible',false);return}if(!o.isMesh||!o.visible)return;const m=o.material;if(Array.isArray(m)){set(o,'material',m.map(q=>fein(q,o,z.innen)));return}
-  if(o.parent&&o.parent.name==='baeume'&&m.isMeshLambertMaterial){set(o,'material',o.geometry.type==='CylinderGeometry'?rinde(m):laub(m));return}
+  if(o.parent&&o.parent.name==='baeume'&&(m.isMeshLambertMaterial||m.isMeshStandardMaterial)){set(o,'material',o.geometry.type==='CylinderGeometry'?rinde(m):laub(m));return}
   if(o.name==='strassen'&&m.isMeshLambertMaterial){lage(o);set(o,'material',belagStr());return}
   if(m.isMeshStandardMaterial){lage(o);const f=fein(m,o,z.innen);set(o,'material',f);
    if(m===C.vmC.get('glass')){set(o,'castShadow',true);const L=lichter();set(o,'onBeforeShadow',(r,ob,c,sc2,g,dm)=>{if(!L.himmel.some(l=>l.shadow.camera===sc2)||!z.innen){dm.colorWrite=false;dm.depthWrite=false}});set(o,'onAfterShadow',(r,ob,c,sc2,g,dm)=>{dm.colorWrite=true;dm.depthWrite=true})}
