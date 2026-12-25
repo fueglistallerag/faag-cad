@@ -62,7 +62,7 @@ function zeichneDach(){const G=geo();if(!G)return null;const {RG,D,T}=G,steil=RG
  for(const R of G.dachR)o+=pfad(R,'none',.5,' data-dadach="1"').replace('#111',C.sel==='DACH'?'#0a84ff':'#111');
 
  // Dachfenster, Kamine, Lüftung, Liftüberfahrt
- for(const t of T){o+=po(t.P,'#fff',.35,' data-daauf="1"');if(t.x)o+=li([t.P[0],t.P[2]],.13)+li([t.P[1],t.P[3]],.13);hin.push(t.P);const b=Math.max(...t.P.map(p=>p[1])),c=mitte(t.P),z=t.df?t.t:'OK '+kz(t.ok);/* Name am Bildschirm schreibt mod/inline.js an (anklickbar) */const eig=t.id&&!C.PRINTING;o+=(eig?'':tx([c[0],b],t.n,2,HOF()+' text-anchor="middle"',0,-3.4))+tx([c[0],b],z,1.8,HOF()+' text-anchor="middle"',0,eig?-4:-1)}
+ for(const t of T){o+=po(t.P,'#fff',.35,' data-daauf="1"');if(t.x)o+=li([t.P[0],t.P[2]],.13)+li([t.P[1],t.P[3]],.13);hin.push(t.P);const b=Math.max(...t.P.map(p=>p[1])),c=mitte(t.P),z=t.df?t.t:'OK '+kz(t.ok);/* Name und Grösse des Kamins schreibt mod/inline.js an (anklickbar) */const eig=!!t.id;o+=(eig?'':tx([c[0],b],t.n,2,HOF()+' text-anchor="middle"',0,-3.4))+tx([c[0],b],z,1.8,HOF()+' text-anchor="middle"',0,eig&&!C.PRINTING?-4:-1)}
  // First, Grate und Höhen
  if(steil){let hi=null,ti=null;const Kn=D.flatMap(x=>x.R.flatMap(R=>kanten(sauber(R[0])).map(k=>({...k,za:x.z(k.a),zb:x.z(k.b)}))));const zM=Math.max(...Kn.flatMap(k=>[k.za,k.zb])),zT=Math.min(...Kn.flatMap(k=>[k.za,k.zb]));
   for(const k of Kn){if(Math.abs(k.za-zM)<.02&&Math.abs(k.zb-zM)<.02&&(!hi||k.L>hi.L+.01))hi=k;if(Math.abs(k.za-zT)<.02&&Math.abs(k.zb-zT)<.02&&(!ti||k.L>ti.L+.01))ti=k}
@@ -97,7 +97,7 @@ const DA='~DA';
 H.lvX=id=>{if(id!==DA)return undefined;const g=C.roofGeo(),t=top();return{id:DA,name:'Dachaufsicht',z:g&&!g.fail?(g.typ==='flach'?g.zF:g.zE)??t.z+t.h:t.z+t.h,h:1,dach:1}};
 H.extX=lv=>{if(lv!==DA)return null;const G=geo();if(!G)return C.extents(top().id);const P=G.U.flatMap(r=>r[0]);return[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))]};
 const ebene=()=>{try{return dach()?[H.lvX(DA)]:[]}catch(e){return[]}};
-H.planUnder.push(lv=>lv===DA?`<g data-da="1" pointer-events="none">${zeichneDach()||''}</g>`:'');
+H.planUnder.push(lv=>lv===DA?`<g data-da="1" data-flaeche="1" pointer-events="none">${zeichneDach()||''}</g>`:'');
 // Fang: Dachrand, First, Grate, Brüstungen, Wände darunter
 (H.fangLines=H.fangLines||[]).push((lv,L)=>{if(lv!==DA)return;const G=geo();if(!G)return;const R=[...G.D.flatMap(x=>x.R),...G.S.flatMap(s=>s.rd),...G.T.map(t=>[t.P]),...DP.wandRinge(top().id).map(r=>[r])];for(const r of R)for(const q of r)for(const k of kanten(q))L.push({a:k.a,b:k.b,k:'kante'})});
 // Wände, Räume, Öffnungen … gehören ins Geschoss: dorthin wechseln statt unsichtbar in die Dachebene zeichnen
@@ -105,9 +105,10 @@ const NICHT=new Set(['wall','room','fenster','tuer','treppe','bogen','zeichnen',
 H.toolLv=t=>{if(C.M&&C.M.cur===DA&&NICHT.has(t)&&C.viewMode==='plan'){C.setLevel(top().id);C.say('Dieses Werkzeug zeichnet im Geschoss: '+top().name+' geöffnet.')}};
 const setView=v=>(C.setView||window.__cad.setView)(v);
 function oeffnen(){if(!dach())return false;if(C.viewMode!=='plan')setView('plan');C.setLevel(DA);return true}
-H.refresh.push(()=>{/* mod:dachaufsicht */if(C.M.cur===DA&&(C.viewMode==='d3'||!dach())){C.M.cur=top().id;if(C.viewMode==='plan')C.renderPlan();C.pbUI()}});
+// 3D und Modell ohne Dach: zurück ins oberste Geschoss (3D schneidet nach dem offenen Geschoss)
+const weg=()=>{/* mod:dachaufsicht */if(C.M&&C.M.cur===DA&&(C.viewMode==='d3'||!dach())){C.M.cur=top().id;if(C.viewMode==='plan')C.renderPlan();C.pbUI()}};H.refresh.push(weg);
 H.pbClick.unshift(k=>k==='da'?(oeffnen(),true):false);
-function eintrag(){const u=document.querySelector('#pbtree>[data-g="gr"]>ul');if(!u||u.querySelector('[data-pb="da:dach"]')||!ebene().length)return;const on=C.viewMode==='plan'&&C.M.cur===DA;
+function eintrag(){weg();const u=document.querySelector('#pbtree>[data-g="gr"]>ul');if(!u||u.querySelector('[data-pb="da:dach"]')||!ebene().length)return;const on=C.viewMode==='plan'&&C.M.cur===DA;
  u.insertAdjacentHTML('afterbegin',`<li data-pb="da:dach" draggable="true" class="${on?'on':''}" title="Dachaufsicht: entsteht von selbst über dem obersten Geschoss. Dach anklicken und Rand ziehen, Dachfenster, Kamin, Masse und Text setzen.">Dachaufsicht</li>`)}
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintrag).observe(t,{childList:true});eintrag();return true};if(!los())H.start.push(los)}
 
@@ -119,7 +120,7 @@ function angaben(E,z,blk){const G=geo();if(!G)return['!Kein Dach im Modell.'];co
  z(A,'fl','Dachfläche'+(st?' (in der Neigung'+(G.GB.length?', ohne Abzug Gauben)':')'):''),C.fm(D.reduce((s,x)=>s+x.R.reduce((q,r)=>q+F(r[0])-r.slice(1).reduce((v,h)=>v+F(h),0),0)*Math.hypot(1,...x.g),0))+' m²');
  z(A,'ok',st?'First / Traufe OK':'OK Dach',st?kz(Math.max(...zs))+' / '+kz(Math.min(...zs)):kz(RG.zF));z(A,'auf','Dachaufbau',(ty&&ty.name?ty.name+', ':'')+cmT(+R.dicke||.41)+' cm');
  const B=blk('Entwässerung');if(st)z(B,'ri','Rinne',G.rinne.length?'gezeichnet':'');else{z(B,'gef','Gefälle Flachdach','');z(B,'abl','Dachwasserabläufe','');z(B,'nue','Notüberlauf','')}z(B,'dw','Fallrohre (DW)',G.dw.length?G.dw.length+' Stück':'');
- const K=blk('Ausführung');if(st){z(K,'ein','Eindeckung','');z(K,'sf','Schneefang','')}else{z(K,'ra','Dachrand (Blech, Höhe)','');z(K,'bel','Oberfläche (Kies, begrünt)','')}z(K,'abs','Absturzsicherung','');z(K,'pv','PV-Anlage','');z(K,'en','Entlüftungen',n(t=>t.n==='Lüftung')?n(t=>t.n==='Lüftung')+' gezeichnet':'');
+ const K=blk('Ausführung');if(st){z(K,'ein','Eindeckung','');z(K,'sf','Schneefang','')}else{z(K,'ra','Dachrand (Blech, Höhe)','');z(K,'bel','Oberfläche (Kies, begrünt)','')}z(K,'abs','Absturzsicherung','');z(K,'pv','PV-Anlage',(C.pvAnlage&&C.pvAnlage.text&&C.pvAnlage.text())||'');z(K,'en','Entlüftungen',n(t=>t.n==='Lüftung')?n(t=>t.n==='Lüftung')+' gezeichnet':'');
  const N=['Masse waagrecht gemessen. Tragende Wände darunter gestrichelt.'];if(st)N.push('Höhen: OK Dachfläche.');return N}
 DP.EX.a={titel:'Dachaufsicht',planart:'Werkplan',n:['Dachaufsicht','Dachaufsichten'],sc:'1:50',leer:'Noch kein Dach im Modell: zuerst das Dach setzen.',L:()=>dach()?[['a','']]:[],vp:()=>[['da:dach',50]],angaben};
 const blatt=()=>DP.bereit.then(()=>C.say(DP.plan('a')));
