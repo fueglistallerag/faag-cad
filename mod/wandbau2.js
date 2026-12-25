@@ -73,7 +73,7 @@ function hsSym(x,w,I,isS){const n=I.ly.length-1+1,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t
  o+=L(a0,ya,a1,ya,C.lw(.13))+`<polygon data-wb2="pfeil" points="${[Q(a1,ya),Q(a1-dir*ah,ya+ah*.4),Q(a1-dir*ah,ya-ah*.4)].map(P2).join(' ')}" fill="${col}" stroke="none"/>`;
  return o+'</g>'}
 H.openSym.unshift((x,w,isS)=>{if(HSG||!isHS(x))return null;const I=C.infC.get(w.id);if(!I||I.core==null)return null;HSG=true;let s;try{s=C.openSym(x,w,isS)}finally{HSG=false}
- if(!s||!/<\/g>$/.test(s))return s;let add='';try{add=hsSym(x,w,I,isS)}catch(e){console.warn('wandbau2 hs',e)}
+ if(!s||!/<\/g>$/.test(s))return s;if(s.includes('data-ft="hspfeil"'))return s;/* mod:zeichen: der Fenstertyp zeichnet Flügel und Pfeil schon selbst, sonst liegt beides doppelt */let add='';try{add=hsSym(x,w,I,isS)}catch(e){console.warn('wandbau2 hs',e)}
  // Beschriftungen (Typ, OK/UK) liegen zuletzt: Rahmen davor einsetzen, damit nichts überdeckt wird
  const k=s.search(/<g pointer-events="none"[^>]*(?:data-d50="fbs"|font-family)[^>]*>(?![\s\S]*<g pointer-events="none"[^>]*(?:data-d50="fbs"|font-family))/);
  return k>0?s.slice(0,k)+add+s.slice(k):s.slice(0,-4)+add+'</g>'});

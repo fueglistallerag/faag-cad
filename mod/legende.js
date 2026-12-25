@@ -46,6 +46,8 @@ function auto(S){if(!S||!S.pk)return false;const w=istWerk(S),h=S.pkH||{};
   const soll={unterschr:false,phasen:umbau(),legende:true,stdtext:true,akustik:mehrWhg(),tliste:S.vps.some(q=>q.v.startsWith('l:'))};for(const k of AUTO)if(!h[k])S.pk[k]=soll[k]}
  else if(S.pkW){for(const k of AUTO)if(!h[k])S.pk[k]=S.pkW[k];delete S.pkW}
  else for(const k of ['stdtext','akustik','tliste'])if(S.pk[k]===undefined||!h[k])S.pk[k]=false;
+ // Unterschriften nur bei der Baueingabe (Christian 25.12.2026: «nur bei Baueingabe»), ausser von Hand angekreuzt
+ if(!w&&!h.unterschr){if(!/eingabe/i.test(S.planart||'Werkplan')){if(S.pk.unterschr){S.pk.unterschr=false;S.pkU=1}}else if(S.pkU){S.pk.unterschr=true;delete S.pkU}}
  return w}
 $('#props').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pkk;if(!k||!AUTO.includes(k)||C.viewMode!=='layout')return;const S=C.shCur();if(S)(S.pkH=S.pkH||{})[k]=1},true);
 

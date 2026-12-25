@@ -55,9 +55,9 @@ function vorFenster(lv){if(C.scale>50||!C.chains)return[];return C.M.open.filter
  const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,h=Math.max(x.w/2,mm(12)),P=[[x.t-h,dn],[x.t+h,dn],[x.t-h,dn+s*mm(15)],[x.t+h,dn+s*mm(15)]].map(([t,d])=>C.W2S(C.pt(I,t,d))),X=P.map(q=>q[0]),Y=P.map(q=>q[1]);
  return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}).filter(Boolean)}
 const NAME={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
-// Feld schmaler als die Ziffer (Leibung 4 cm im 1:50): Zahl aussen neben das Feld, sonst laufen die Hilfslinien durch sie
-function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1];if(!(f>0)||!(l>0)||l>=f*.42)return z;
- const v=l/2+f*.6;return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
+// Feld schmaler als die Zahl (Leibung 4 oder 10 cm im 1:50): Zahl aussen neben das Feld, sonst laufen die Hilfslinien durch sie
+function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1],n=((z.match(/<text[^>]*>([\s\S]*?)<\/text>/)||[])[1]||'').replace(/<[^>]*>/g,'').length;if(!(f>0)||!(l>0)||!n||l>=f*(.56*n-.13))return z;
+ const v=l/2+f*(.28*n+.32);return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
 function planTeil(lv){let o='';const mass=!C.beschriftung||C.beschriftung.isOn('mass');// Häkchen «Massketten» unter Beschriftung
  if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
   const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+l,x.t+x.w/2-l,x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
@@ -90,12 +90,13 @@ function schnittTeil(D){const E=D.E,M=C.M;let o='';const W=D.cuts.filter(c=>wm(c
   // Raumbreiten und Wandstärken, 20 cm unter der Decke (über dem Text der Aufbauten)
   const P=RR.flatMap(q=>[q.a,q.b]);if(hoch.length){P.push(Math.min(...hoch.map(c=>c.u0),...P),Math.max(...hoch.map(c=>c.u1),...P))}
   const dl=D.cuts.filter(c=>!c.poly&&!c.thin&&c.mat==='beton'&&c.z0>lv.z+1.5&&c.z0<lv.z+lv.h+.5&&c.u1-c.u0>1).map(c=>c.z0);o+=kette(P,(dl.length?Math.min(...dl):lv.z+2.4)-.2,false,'data-w50breite');
-  for(const q of RR){const br=q.b-q.a,um=(q.a+q.b)/2;if(br<.5)continue;
+  const breit=new Map();for(const q of RR){const v=breit.get(q.r.id);if(!v||q.b-q.a>v.b-v.a)breit.set(q.r.id,q)}/* Christian 25.12.2026: Raumname je Raum nur einmal (Schnitt mit Knick oder Stütze teilt den Raum) */
+  for(const q of RR){const br=q.b-q.a,um=(q.a+q.b)/2;if(br<.5)continue;const einmal=breit.get(q.r.id)===q;
    const zAn=c=>{if(!c.poly)return c.z0;const zz=[];const p=c.poly;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((a[0]<=um&&b[0]>um)||(a[0]>um&&b[0]<=um))zz.push(a[1]+(b[1]-a[1])*(um-a[0])/(b[0]-a[0]))}return zz.length?Math.min(...zz):null};
    // Höhe an der Stelle der Kette: Decke oder Dach darüber
    const uk=(()=>{const S=D.cuts.filter(c=>!c.thin&&c.u0<=um&&c.u1>=um&&(c.mat==='beton'||c.poly)).map(c=>[zAn(c),c]).filter(([z])=>z!=null&&z>lv.z+1.2&&z<lv.z+lv.h+3).sort((a,b)=>a[0]-b[0]);return S[0]})();
    const name=(C.roomNr?C.roomNr(q.r)+'  ':'')+q.r.name,p=C.W2S([um,lv.z+1.5]);
-   if(br/mm(1)>name.length*1.35)o+=txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5));
+   if(einmal&&br/mm(1)>name.length*1.35)o+=txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5));
    const boden=D.cuts.some(c=>!c.thin&&c.mat==='beton'&&c.u0<=um&&c.u1>=um&&(c.poly?true:Math.abs(c.z1-(lv.z-(C.faOf?C.faOf(lv):FA)))<.02));
    if(uk&&br>.9){const Z=[lv.z,uk[0]];if(boden)Z.unshift(lv.z-FA);if(!uk[1].poly&&uk[1].z1-uk[1].z0<.8)Z.push(uk[1].z1);o+=kette(Z,q.a+Math.min(br*.16,mm(8)),true,'data-w50hoehe')}}}
  // Fensterkoten: aussen neben der Wand
@@ -104,7 +105,7 @@ function schnittTeil(D){const E=D.E,M=C.M;let o='';const W=D.cuts.filter(c=>wm(c
   for(const t of C.d50.fkoten(x,lv.z)){const z=t.startsWith('UK.R')?lv.z+(x.sill||0)+x.h:t.startsWith('UK.F')?lv.z+(x.sill||0)+x.h-C.d50.lapOf(x):lv.z+(x.sill||0);o+=kote(u,z,t,/\.R\./.test(t),t.startsWith('UK'),k,'data-w50fk')}}
  // Fundation
  const l0=M.levels[0],zp=l0.z-(C.faOf?C.faOf(l0):C.FA),bp=D.cuts.filter(c=>c.mat==='beton'&&Math.abs(c.z1-zp)<.02);if(bp.length){const d=(M.bp&&+M.bp.d)||.25,zU=Math.min(...bp.map(c=>c.z0)),ref=M.gel&&isFinite(+M.gel.ref)?+M.gel.ref:null,m=z=>ref!=null?' = '+(z+ref).toFixed(2)+(M.gel.refProv?' prov.':''):'';
-  const s0=D.unterbau&&(D.unterbau.zSohle||[]).find(s=>!s.li),u=s0?s0.u0+(s0.u1-s0.u0)*.62:uMin+(uMax-uMin)*.62;/* mod:unterbau unter der Platte, nicht daneben */o+=kote(u,zp-d,'UK Bodenplatte '+C.kote(zp-d)+m(zp-d),true,true,1,'data-w50fund');if(zU<zp-d-.05)o+=kote(uMin+mm(7),zU,'UK Frostriegel '+C.kote(zU)+m(zU),true,true,1,'data-w50fund')}
+  const u=Math.max(...bp.map(c=>c.u1))+mm(6);/* Christian 25.12.2026: Kote ausserhalb der Platte, Text nicht in den Schichten */o+=kote(u,zp-d,'UK Bodenplatte '+C.kote(zp-d)+m(zp-d),true,true,1,'data-w50fund');if(zU<zp-d-.05)o+=kote(Math.min(...bp.map(c=>c.u0))-mm(6),zU,'UK Frostriegel '+C.kote(zU)+m(zU),true,true,-1,'data-w50fund')}
  // mod:unterbau Aushubsohle (UK Magerbeton) und Bodenplatte im Teil ohne Keller
  {const ref=M.gel&&isFinite(+M.gel.ref)?+M.gel.ref:null,m=z=>ref!=null?' = '+(z+ref).toFixed(2)+(M.gel.refProv?' prov.':''):'';
   for(const s of (D.unterbau&&D.unterbau.zSohle)||[]){const u=s.u0+(s.u1-s.u0)*(s.li?.5:.3);o+=kote(u,s.z,'Aushubsohle '+C.kote(s.z)+m(s.z),true,true,1,'data-w50fund');
