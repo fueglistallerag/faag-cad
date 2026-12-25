@@ -122,6 +122,9 @@ const zuDuenn=()=>(C.M.symb||[]).filter(s=>s.s==='wc'&&s.p&&!s.ab).flatMap(s=>{c
 function wcVor(r){let n=0;C.joints();for(const {s,x} of zuTief(r&&r.lv)){if(r&&raumVon(s)!==r)continue;s.p=add(s.p,mul(x.F.n,-x.L.hb)).map(r5);s.vw=x.v.id;delete s.ovw;B.ausrichten(s,x.F);ort(s);n++}return n}
 H.checks.push(()=>{const o=[],t=s=>{const L=C.lvOf(s.lv),r=raumVon(s);return(L?L.name+' ':'')+(r?r.name:'')+': '};for(const {s,x} of zuTief())o.push(['w',t(s)+'WC-Spülkasten steckt '+String(Math.round(-x.L.hb*1000)/10)+' cm im Mauerwerk hinter der Vorwand.',s.id]);
  for(const {s,x} of zuDuenn())o.push(['w',t(s)+'Vorwand '+String(Math.round(x.v.vw.d*1000)/10)+' cm ist zu wenig tief für den Spülkasten ('+Math.round(B.einWC(s)*100)+' cm).',s.id]);return o});
+// Zeichnungen von früher: beim Öffnen einmal richtigstellen und sagen (Christian 25.12.2026, Probeausdruck 1:50: Spülkasten über dem Backstein).
+// M.wcv merkt es, damit Rückgängig nicht dagegen arbeitet; danach hält das Ziehen (mod/raumname.js) und die Prüfung die Regel.
+H.modelSet.push(()=>{if(!C.M||C.M.wcv)return;C.M.wcv=1;try{const n=wcVor();if(n)setTimeout(()=>C.say((n===1?'Ein WC':n+' WC')+' mit dem Spülkasten in die Vorwand gestellt, er steckte im Mauerwerk dahinter.'),900)}catch(e){console.error('wcVor',e)}});
 C.hgFix.push([/WC-Spülkasten steckt/,'In die Vorwand stellen',c=>{const s=C.findAny(c[2]);return s&&wcVor(raumVon(s))?'WC steht mit dem Spülkasten ganz in der Vorwand.':null}],
  [/zu wenig tief für den Spülkasten/,'Vorwand vertiefen',c=>{const s=C.findAny(c[2]),x=s&&vorwandVon(s);return x&&B.setTiefe(x.v,B.einWC(s))?'Vorwand vertieft, die Apparate sind mitgerückt.':null}]);
 const raumFix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
