@@ -140,8 +140,8 @@ function gKlasse(B,F,felge){const {blech,kasten,drehen,rad,fein}=B,m=F.m,r=m.r,[
   blech('lack','y',q,y0,y0+.13,{f:.014,sp:1,an:[[1,y0+.05],[1,y0+.09]],form:k});blech('kunststoff','y',q.map(([x,z])=>[lerp(x,M[0],.03),lerp(z,M[1],.03)]),y0-.012,y0+.004,{f:.004,sp:1});blech('klar','y',q.map(([x,z])=>[lerp(x,M[0],.14),lerp(z,M[1],.14)]),y0-.015,y0-.011,{f:.001,sp:1});
   blech('kunststoff','y',[[.86,1.2],[1.0,1.215],[1.0,1.245],[.85,1.25]],y0+.03,y0+.1,{f:.008,sp:1})}
  /* --- Heck: Reserverad, Leuchten, Stossfänger, Dachkante --- */
- {const [ry,rz,rr]=m.rr,n=fein?64:32;drehen('lack','y',[0,ry-.02,rz],[[rr-.02,0],[rr,.02],[rr,ry-.06],[rr-.012,ry-.035]],n,{r:-1});drehen('chrom','y',[0,ry-.02,rz],[[rr-.002,ry-.085],[rr+.003,ry-.08],[rr+.003,ry-.055],[rr-.011,ry-.031],[rr-.03,ry-.027]],n,{r:-1});
-  drehen('lack','y',[0,ry-.02,rz],[[rr-.028,ry-.035],[rr-.03,ry-.029],[rr-.05,ry-.027],[.2,ry-.022],[.001,ry-.02]],n,{r:-1});kasten('dunkel',-.18,.18,ry-.03,.43,rz-.2,rz+.2,{f:.01});drehen('kunststoff','y',[0,ry,rz],[[rr-.02,-.02],[.001,-.02]],n)}
+ {const [ry,rz,rr]=m.rr,n=fein?64:32;drehen('lack','y',[0,ry-.02,rz],[[rr-.02,0],[rr,.02],[rr,ry-.06],[rr-.012,ry-.035]],n,{r:-1});drehen('chrom','y',[0,ry-.02,rz],[[rr-.002,ry-.066],[rr+.002,ry-.062],[rr+.002,ry-.054],[rr-.011,ry-.031],[rr-.02,ry-.028]],n,{r:-1});
+  drehen('kunststoff','y',[0,ry-.02,rz],[[rr-.028,ry-.035],[rr-.03,ry-.029],[rr-.05,ry-.027],[.2,ry-.022],[.001,ry-.02]],n,{r:-1});kasten('dunkel',-.18,.18,ry-.03,.43,rz-.2,rz+.2,{f:.01});drehen('kunststoff','y',[0,ry,rz],[[rr-.02,-.02],[.001,-.02]],n)}
  kasten('kunststoff',.7,.895,.345,.44,.725,.865,{f:.01,sp:1});kasten('rot',.71,.885,.335,.37,.795,.855,{f:.008,sp:1});kasten('rot',.71,.805,.335,.37,.735,.79,{f:.008,sp:1});kasten('klar',.812,.885,.335,.37,.735,.79,{f:.008,sp:1});
  blech('lack','z',[[-.93,.5],[-.93,.36],[-.88,.31],[.88,.31],[.93,.36],[.93,.5]],.47,.67,{f:.016});kasten('kunststoff',-.6,.6,.3,.34,.42,.52,{f:.01});kasten('rot',.7,.9,.3,.32,.6,.63,{f:.004,sp:1});
  kasten('kunststoff',-.165,.165,.296,.32,.525,.665,{f:.004});kasten('schild',-.15,.15,.29,.3,.53,.66,{f:.002});
