@@ -58,6 +58,7 @@ function door(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,pc=C.phCo
  const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-2*(ZA-ZF)-.004),ht=hs+k*(ZA-ZF),d0=f+sg*.012;
  s+=poly([[ht,d0],[ht+k*.04,d0],[ht+k*.04,d0+sg*wl],[ht,d0+sg*wl]].map(q=>Q(q[0],q[1])),'#fff',lw(.25),col,' data-d50="blatt"');
  const h0=Q(ht,d0),leaf=Q(ht,d0+sg*wl),o0=Q(os-k*(ZA-ZF),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
+ s+=C.griffSym(h0,mul(I.n,sg),mul(I.u,k),wl,.04,col);
  s+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
  s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);
  // Mass als Bruch Breite/Höhe in der Öffnung, Aufschlagseite

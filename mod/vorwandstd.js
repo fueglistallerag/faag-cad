@@ -61,7 +61,10 @@ function planen(s,ohne=new Set(),neuT){const r=raumVon(s);if(!r)return{err:'kein
  function neu(V){const A=[E,...mit.filter(L=>L.t0>=lo-.15&&L.t1<=hiT+.15)];
   let ta=Math.min(...A.map(L=>L.t0))-.05,tb=Math.max(...A.map(L=>L.t1))+.05;// 5 cm Rand (Plattenstoss), nahe der Ecke bis in die Ecke
   if(V){ta=Math.min(ta,V[0]);tb=Math.max(tb,V[1])}
-  if(ta-eckL<.35)ta=eckL;if(eckR-tb<.35)tb=eckR;ta=Math.max(ta,lo);tb=Math.min(tb,hiT);if(V){ta=Math.min(ta,V[0]);tb=Math.max(tb,V[1])}
+  if(ta-eckL<.35)ta=eckL;if(eckR-tb<.35)tb=eckR;
+  // mehrere Apparate: über die ganze Wand bis in die Ecken, sofern keine Tür, kein Fenster und kein anderer Apparat dazwischen liegt (Christian 25.12.2026, wie 597/617)
+  if(new Set(A.map(L=>L.s)).size>1){if(lo===eckL&&ta-eckL<GANZ)ta=eckL;if(hiT===eckR&&eckR-tb<GANZ)tb=eckR}
+  ta=Math.max(ta,lo);tb=Math.min(tb,hiT);if(V){ta=Math.min(ta,V[0]);tb=Math.max(tb,V[1])}
   const ver=A.map(L=>[L.s,v&&L.s.vw===v.id&&!(neuT&&L.s===s)?0:d-L.hb-ein(L.s,d)]),weg=new Set(A.map(L=>L.s));
   for(const L of A){const k=ver.find(q=>q[0]===L.s)[1],box=L.b.map(c=>add(c,mul(F.n,k)));let gut=true;
    if(k>.001){const m=mul(add(add(box[0],box[1]),add(box[2],box[3])),.25);for(const c of [box[2],box[3]])if(!C.inPoly(add(c,mul(nrm(sub(m,c)),.04)),base))gut=false;
@@ -69,6 +72,7 @@ function planen(s,ohne=new Set(),neuT){const r=raumVon(s);if(!r)return{err:'kein
    if(!gut){if(L===E)return{err:'der Platz vor dem Apparat reicht nicht'};return planen(s,new Set([...ohne,L.s]),neuT)}}
   return{v,F,d,ta,tb,ver}}}
 
+const GANZ=2.5;// so viel leere Wand schliesst die Vorwand noch
 const istAuto=v=>v.vw.l!=null&&Math.abs(Math.hypot(v.a[0]-v.b[0],v.a[1]-v.b[1])-v.vw.l)<.005;
 // Vorwand anstellen oder verlängern (ohne Speichern); gibt {v} oder {err}
 function anstellen(s,neuT){const p=planen(s,undefined,neuT);if(p.err)return p;const {F,d,ta,tb,ver}=p;let v=p.v;
@@ -124,11 +128,16 @@ H.checks.push(()=>{const o=[],t=s=>{const L=C.lvOf(s.lv),r=raumVon(s);return(L?L
  for(const {s,x} of zuDuenn())o.push(['w',t(s)+'Vorwand '+String(Math.round(x.v.vw.d*1000)/10)+' cm ist zu wenig tief für den Spülkasten ('+Math.round(B.einWC(s)*100)+' cm).',s.id]);return o});
 // Zeichnungen von früher: beim Öffnen einmal richtigstellen und sagen (Christian 25.12.2026, Probeausdruck 1:50: Spülkasten über dem Backstein).
 // M.wcv merkt es, damit Rückgängig nicht dagegen arbeitet; danach hält das Ziehen (mod/raumname.js) und die Prüfung die Regel.
-H.modelSet.push(()=>{if(!C.M||C.M.wcv)return;C.M.wcv=1;try{const n=wcVor();if(n)setTimeout(()=>C.say((n===1?'Ein WC':n+' WC')+' mit dem Spülkasten in die Vorwand gestellt, er steckte im Mauerwerk dahinter.'),900)}catch(e){console.error('wcVor',e)}});
+// Stufe 2: Glaswand der Dusche an die offene Seite (mod/nassaus.js).
+H.modelSet.push(()=>{if(!C.M||C.M.wcv>=2)return;const alt=C.M.wcv||0;C.M.wcv=2;const T=[];try{if(alt<1){const n=wcVor();if(n)T.push((n===1?'Ein WC':n+' WC')+' mit dem Spülkasten in die Vorwand gestellt, er steckte im Mauerwerk dahinter.')}
+  const g=C.ausst&&C.ausst.glasRichten?C.ausst.glasRichten():0;if(g)T.push((g===1?'Glaswand der Dusche':'Glaswand bei '+g+' Duschen')+' an die offene Seite gestellt, sie stand an der Wand.')}catch(e){console.error('wcVor',e)}
+ if(T.length)setTimeout(()=>C.say(T.join(' ')),900)});
 C.hgFix.push([/WC-Spülkasten steckt/,'In die Vorwand stellen',c=>{const s=C.findAny(c[2]);return s&&wcVor(raumVon(s))?'WC steht mit dem Spülkasten ganz in der Vorwand.':null}],
  [/zu wenig tief für den Spülkasten/,'Vorwand vertiefen',c=>{const s=C.findAny(c[2]),x=s&&vorwandVon(s);return x&&B.setTiefe(x.v,B.einWC(s))?'Vorwand vertieft, die Apparate sind mitgerückt.':null}]);
 const raumFix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
 C.hgFix.push([/ohne Vorwand \(Bürostandard/,'Vorwand anstellen',raumFix(r=>{let n=0;const err=new Set();for(const s of fehlend(r)){if(vorwandVon(s))continue;const a=anstellen(s);if(a.err)err.add(nm(s)+': '+a.err);else{n++;C.joints()}}
   return(n?'Vorwand 15 cm angestellt.':'')+(err.size?(n?' ':'')+'Geht nicht bei '+[...err].join('; ')+'.':'')||null})],
  [/ohne Vorwand \(Bürostandard/,'Ohne Vorwand lassen',raumFix(r=>{for(const s of fehlend(r))s.ovw=1;return'Bleibt ohne Vorwand.'})]);
-C.vorwandstd={wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};
+// Rückseite der Vorwand: 1 = letzte Fläche (d[n]) liegt an der Wand, -1 = erste
+function rueck(v,I){const h=wand(v.vw.h);if(!h)return 0;const F=B.face(h,v.vw.s),a=k=>Math.abs(dot(sub(C.pt(I,I.L/2,I.d[k]),F.P),F.n));return a(I.ly.length)<=a(0)?1:-1}
+C.vorwandstd={rueck,wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};

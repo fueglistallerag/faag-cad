@@ -59,7 +59,7 @@ function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.m
    if(d.oa==='s'){const mov=d.hg==='l'?nf-1:0;/* wie Fassade: läuft zur Bandseite */if(f===mov){const s=d.hg==='l'?-1:1,k=ww*.32,p=Math.min(.12,ww*.12);L.push({p:[[c-s*k,mz],[c+s*k,mz]]},{p:[[c+s*(k-p),mz+p*.7],[c+s*k,mz],[c+s*(k-p),mz-p*.7]]})}}
    else{const h=nf>1?(f===0?'l':f===nf-1?'r':d.hg):d.hg;
     if(d.oa!=='k'){const hx=h==='l'?a:b,gx=h==='l'?b:a;L.push({p:[[hx,z0],[gx,mz],[hx,z1]],da:1,art:'d'})}
-    if(d.oa==='k'||(d.oa==='dk'&&(d.sill>=.05||o.oa==='dk')&&(nf===1||f===(d.hg==='l'?nf-1:0))))L.push({p:[[a,z0],[c,z1],[b,z0]],da:1,art:'k'})}}
+    if(C.kippAn({hinge:d.hg,fest:d.fest},f,nf,d.oa))L.push({p:[[a,z0],[c,z1],[b,z0]],da:1,art:'k'})}}
   out.push({a,b,z0,z1,fb,m:f>0?m:0,L})}
  return out}
 const line=(pts,w,x='')=>`<path d="M${pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}" fill="none" stroke="#222" stroke-width="${C.lw(w)}"${x}/>`;

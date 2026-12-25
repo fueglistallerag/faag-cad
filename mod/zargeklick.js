@@ -64,6 +64,7 @@ function door20(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)
  // Türblatt im Falz, 90° offen, Aufschlag
  const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-2*a+2*fb-.004),ht=hs+k*(a-fb+.002),d0=f+s*.002;
  o+=`<polygon data-zk="blatt" points="${PS([[ht,d0],[ht+k*ft,d0],[ht+k*ft,d0+s*wl],[ht,d0+s*wl]].map(q=>Q(q[0],q[1])))}" fill="#fff" stroke="${col}" stroke-width="${lw(.35)}" pointer-events="none"/>`;
+ o+=C.griffSym(Q(ht,d0),mul(I.n,s),mul(I.u,k),wl,ft,col);
  {const h0=Q(ht,d0),leaf=Q(ht,d0+s*wl),o0=Q(os-k*(a-fb),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   o+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`}
  // Bruch Rohmass Breite/Höhe, darunter Zarge und Licht
