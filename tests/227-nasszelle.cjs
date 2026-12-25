@@ -18,7 +18,7 @@ await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC'),X=r.
  const w=C.M.walls.find(w=>{const I=C.infC.get(w.id);return w.lv===r.lv&&Math.abs(I.u[0])<.01&&Math.abs(I.a[0]-x1)<.2});C.bad3.vorwandAn(w,null,.15,I0(w));function I0(w){const I=C.infC.get(w.id);return I.n[0]<0?1:-1}});
 await knopf();await p.waitForFunction(()=>CAD.viewMode==='layout'&&CAD.shCur()&&CAD.shCur().nz);
 let s=await S();ok(s.length===1&&/^Nasszelle /.test(s[0].inh),'ein Blatt: '+s[0].inh+', '+s[0].fmt);
-ok(s[0].v.map(v=>v[0].split('.')[1]).join('')==='GABCD'&&s[0].v.every(v=>v[1]===20),'Grundriss und Ansichten A–D 1:20');
+const nzV=s[0].v.filter(v=>!v[0].startsWith('b3:'));ok(nzV.map(v=>v[0].split('.')[1]).join('')==='GABCD'&&nzV.every(v=>v[1]===20),'Grundriss und Ansichten A–D 1:20');ok(s[0].v.length===6,'dazu genau ein 3D-Ausschnitt');
 let q=await p.evaluate(()=>{const S=CAD.shCur(),[W,H]=CAD.shDim(S),R=S.vps.map(v=>{const r=CAD.renderVP(v);return[v.x-r.w/2,v.y-r.h/2,v.x+r.w/2,v.y+r.h/2+14]});
  const t=document.querySelector('#plan [data-nztab]').getBBox();R.push([t.x,t.y,t.x+t.width,t.y+t.height],[W-190,H-70,W-10,H-10]);const x=[];R.forEach((a,i)=>R.forEach((b,j)=>{if(i<j&&a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])x.push([i,j])}));return{x,raus:R.some(a=>a[0]<10||a[1]<8||a[2]>W-8||a[3]>H-8)}});
 ok(!q.x.length&&!q.raus,'nichts überdeckt sich, alles im Rahmen '+JSON.stringify(q));
@@ -30,7 +30,7 @@ const hat=(L,v)=>L.some(x=>Math.abs(x-v)<.0026);await p.evaluate(()=>CAD.renderP
 const summe=(L,v)=>L.some((x,i)=>{let s=0;for(let j=i;j<L.length&&s<v+.01;j++){s+=L[j];if(Math.abs(s-v)<.0026)return true}return false});// Achse über mehrere Glieder der Kette
 ok(hat(q.G.z,q.B)&&hat(q.G.z,q.T)&&summe(q.G.z,q.wc)&&hat(q.G.z,.15),'Grundriss: Raum '+q.B.toFixed(3)+' × '+q.T.toFixed(3)+', WC-Achse '+q.wc.toFixed(3)+', Vorwand 15');
 ok(q.G.app.join()==='ZS1,ZS2,ZS3'&&q.Bv.app.join()==='ZS1,ZS2,ZS3','alle Apparate im Grundriss und in Ansicht B');
-ok(hat(q.Bv.k,.85)&&hat(q.Bv.k,.42)&&hat(q.Bv.k,q.H)&&hat(q.Bv.k,-.12),'Koten Waschtisch, WC, Decke roh, Boden roh '+q.Bv.k.join(' '));
+ok(hat(q.Bv.k,.9)&&hat(q.Bv.k,.43)&&hat(q.Bv.k,q.H)&&hat(q.Bv.k,-.12),'Koten Waschtisch, WC, Decke roh, Boden roh '+q.Bv.k.join(' '));
 ok(hat(q.A.z,.6)&&hat(q.A.z,1.5),'Ansicht A: Fenster 60/60, Brüstung 1.50');
 // Bandseite der Türe wie im Grundriss: Band in Blickrichtung Süd links oder rechts
 {const b=await p.evaluate(()=>{const C=CAD,X=C.nasszelle.geo(C.M.nz[0]),y0=Math.min(...X.r.poly.map(q=>q[1])),xs=X.r.poly.map(q=>q[0]);const o=C.M.open.find(o=>{if(o.kind!=='tuer')return false;const w=C.M.walls.find(w=>w.id===o.wall),I=C.infC.get(w.id),c=C.pt(I,o.t,0);return w.lv===X.r.lv&&Math.abs(c[1]-y0)<.2&&c[0]>Math.min(...xs)&&c[0]<Math.max(...xs)}),I=C.infC.get(o.wall),h=C.pt(I,o.hinge==='r'?o.t+o.w/2:o.t-o.w/2,0),c=C.pt(I,o.t,0);return h[0]>c[0]?'l':'r'});ok(q.C.band.join()===b,'Türe Ansicht C: Band '+q.C.band+' wie im Modell '+b)}
@@ -48,14 +48,14 @@ ok(await p.evaluate(()=>{const r=CAD.M.rooms.find(q=>q.name==='Dusche/WC');retur
 
 // 4) Ansicht B öffnen, Text am Waschtisch und Linie von Hand
 await p.evaluate(()=>{const S=CAD.shCur();CAD.openVP(S.vps.find(v=>v.v.endsWith('.B')))});await p.waitForFunction(()=>CAD.viewMode==='nz');
-const lage=()=>p.evaluate(()=>{const r=document.querySelector('#svg [data-nzapp="ZS2"] path,#plan [data-nzapp="ZS2"] path').getBoundingClientRect();return[r.left+r.width/2,r.top]});
+const lage=()=>p.evaluate(()=>{const r=document.querySelector('#beakt [data-nzapp="ZS2"] path').getBoundingClientRect();return[r.left+r.width/2,r.top]});
 await p.waitForTimeout(200);let L=await lage();await p.click('#props [data-nzt="txt"]');L=await lage();await p.mouse.click(L[0],L[1]-60);await p.waitForTimeout(150);await p.keyboard.type('Spiegelschrank bündig');await p.keyboard.press('Enter');
 await p.waitForFunction(()=>(CAD.M.nz[0].add||[]).length===1);
 ok(await p.evaluate(()=>CAD.M.nz[0].add[0].an.id==='ZS2'),'Text hängt am Waschtisch');
 await p.click('#props [data-nzt="lin"]');L=await lage();await p.mouse.click(L[0]-200,L[1]-150);await p.mouse.move(L[0]-120,L[1]-149);await p.mouse.click(L[0]-120,L[1]-149);await p.waitForFunction(()=>CAD.M.nz[0].add.length===2);
 q=await p.evaluate(()=>CAD.M.nz[0].add[1].p);ok(Math.abs(q[0][1]-q[1][1])<1e-6,'Linie rastet waagrecht');
 await p.click('#props [data-nzt="kote"]');L=await lage();await p.mouse.click(L[0]-250,L[1]-30);await p.waitForFunction(()=>CAD.M.nz[0].add.length===3);await p.keyboard.press('Delete');ok(await p.evaluate(()=>CAD.M.nz[0].add.length===2),'Entf löscht die gewählte Kote');
-const txtLage=()=>p.evaluate(()=>{const g=[...document.querySelectorAll('#plan [data-nza]')].find(g=>/Spiegelschrank/.test(g.textContent)),a=document.querySelector('#plan [data-nzapp="ZS2"] path').getBoundingClientRect(),t=g.querySelector('text').getBoundingClientRect();return[t.left-a.left,a.left]});
+const txtLage=()=>p.evaluate(()=>{const g=[...document.querySelectorAll('#beakt [data-nza]')].find(g=>/Spiegelschrank/.test(g.textContent)),a=document.querySelector('#beakt [data-nzapp="ZS2"] path').getBoundingClientRect(),t=g.querySelector('text').getBoundingClientRect();return[t.left-a.left,a.left]});
 const vor=await txtLage();
 await p.evaluate(()=>{CAD.M.symb.find(e=>e.id==='ZS2').p[1]+=.2;CAD.commit();CAD.renderPlan()});
 const nach=await txtLage();ok(Math.abs(vor[1]-nach[1])>10&&Math.abs(vor[0]-nach[0])<1,'Waschtisch verschoben: Text geht mit '+vor.map(Math.round)+' → '+nach.map(Math.round));

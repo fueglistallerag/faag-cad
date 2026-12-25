@@ -27,14 +27,14 @@ const drin=(p,A)=>A.some(R=>C.inPoly(p,R[0])&&!R.slice(1).some(r=>C.inPoly(p,r))
 // Dachflächen: Körper mit gleicher Ebene zusammengefasst {R:[Ringe],z(p),g:[dz/dx,dz/dy]}
 function flaechen(RG){const G=[];for(const S of RG.solids){if(!S.dach||S.lay)continue;const P=S.top,i=1;let e=null;for(let j=i+1;j<P.length;j++){const a=sub(P[1],P[0]),b=sub(P[j],P[0]),d=cr(a,b);if(Math.abs(d)>1e-6){const za=P[1][2]-P[0][2],zb=P[j][2]-P[0][2],gx=(za*b[1]-zb*a[1])/d,gy=(a[0]*zb-b[0]*za)/d;e={g:[gx,gy],c:P[0][2]-gx*P[0][0]-gy*P[0][1]};break}}if(!e)continue;
   const q=xy(P),x=G.find(x=>len(sub(x.g,e.g))<.002&&Math.abs(x.z(q[0])-P[0][2])<.01);if(x)x.T.push([q]);else G.push({...e,T:[[q]],z:p=>e.c+e.g[0]*p[0]+e.g[1]*p[1]})}
- for(const x of G)x.R=RG.typ==='flach'&&RG.poly&&G.length===1?[[RG.poly.slice()]]:verein(x.T);return G}
+ for(const x of G)x.R=RG.typ==='flach'&&RG.poly&&G.length===1?[[(RG.rand?RG.innen:RG.poly).slice()/* mod:flachdach Belag innerhalb des Dachrands */]]:verein(x.T);return G}
 function lifte(){const L=[];for(const e of (C.M.symb||[]).filter(e=>e.s==='lift'&&!e.ab)){const k=C.lift&&C.lift.kopf(e);if(!k)continue;const f=Y.symXf(e),[w,d]=Y.symSize(e),[a,b,c,g]=k.t,v=k.dicke;L.push({P:re(-g-v,-c-v,w+b+v,d+a+v).map(f),ok:k.ob+v,n:'Liftüberfahrt'})}return L}
 const ART={kamin:'Kamin',lueftung:'Lüftung',schacht:'Schacht'};
 let GC={k:'',v:null};
 function geo(){const RG=dach();if(!RG)return null;const key=C.VER+'|'+!!PC;if(GC.k===key&&PC)return GC.v;C.joints();
  const D=flaechen(RG),GB=(RG.gaub||[]).filter(g=>!g.err).map(g=>[[g.sA,g.cf],[g.sB,g.cf],[g.sB,g.cEnd],[g.sA,g.cEnd]].map(q=>g.X?q:[q[1],q[0]]));
  /* Aussparung unter einer Gaube ist von oben kein Loch */if(GB.length)for(const x of D)x.R=x.R.map(R=>R.filter((q,i)=>!i||!GB.some(g=>C.inPoly(mitte(g),q))));
- const dachR=verein(D.flatMap(x=>x.R)),A=C.huelle&&C.huelle.ana?C.huelle.ana():null,LV=C.M.levels,S=[];
+ const dachR=RG.rand?[[RG.poly.slice()]]/* mod:flachdach Vordach zählt zum Umriss */:verein(D.flatMap(x=>x.R)),A=C.huelle&&C.huelle.ana?C.huelle.ana():null,LV=C.M.levels,S=[];
  LV.forEach((l,i)=>{if(i)for(const t of (A?A.terr:[]).filter(t=>t.hi.id===l.id)){const g=C.gelP?C.gelP(t):null;if(!g||!g.deck.length)continue;const b=t.s.rand==='bruestung'&&C.tuer5&&C.tuer5.bruGeo?C.tuer5.bruGeo(t):null,deck=klar(verein(C.huelle.mitLoch(g.deck))),rd=klar(b?b.outline.map(P=>P.map(r=>len(sub(r[0],r[r.length-1]))<1e-9?r.slice(0,-1):r)):C.huelle.mitLoch(g.par||[]));S.push({i,l,t,deck,rd,alle:verein([...deck,...rd])})}});
  // was höher liegt, verdeckt: Geschosse darüber, Terrassen darüber, Dach
  const fuss=LV.map(l=>{try{const E=C.dach4.baseEdges(l.id);return E&&E.length>2?[[E.map(e=>[e.a[0],e.a[1]])]]:[]}catch(e){return[]}});
@@ -56,7 +56,9 @@ function zeichneDach(){const G=geo();if(!G)return null;const {RG,D,T}=G,steil=RG
    const el=(C.M.terrasse||[]).find(e=>e.lv===l.id);for(const R of s.rd)o+=pfad(R,'#fff',.25,' data-darand="1"');if(C.t3)o+=C.t3.plan(s.t,A,'#111','');if(C.gef6&&C.gef6.plan)o+=C.gef6.plan(s.t,'#111',el?el.id:'')}
   if(C.gelPlan)o+=C.gelPlan(l.id);if(G.S.some(s=>s.i<=i))for(const R of G.fuss[i])o+=pfad(R,'#fff',0)});
  for(const r of G.rinne)o+=po(r,'#fff',.18,' data-darinne="1"');
+ if(RG.rand)o+=pfad([RG.poly],'#f0efec',.18,' data-davordach="1" data-id="DACH" pointer-events="all"');
  for(const x of D)for(const R of x.R)o+=pfad(R,'#dedede',.25,' data-daflaeche="1" data-id="DACH" pointer-events="all"');
+ if(RG.rand&&C.flachdach)for(const q of RG.solids.filter(q=>q.rand))o+=po(xy(q.top),'#fff',.18,' data-dachrand="1"');
  o+=DP.wandUnten(top().id);
  for(const g of G.gaub)o+=po(g,'#cfcfcf',.25,' data-dagaube="1"');
  for(const R of G.dachR)o+=pfad(R,'none',.5,' data-dadach="1"').replace('#111',C.sel==='DACH'?'#0a84ff':'#111');
@@ -120,7 +122,7 @@ function angaben(E,z,blk){const G=geo();if(!G)return['!Kein Dach im Modell.'];co
  z(A,'fl','Dachfläche'+(st?' (in der Neigung'+(G.GB.length?', ohne Abzug Gauben)':')'):''),C.fm(D.reduce((s,x)=>s+x.R.reduce((q,r)=>q+F(r[0])-r.slice(1).reduce((v,h)=>v+F(h),0),0)*Math.hypot(1,...x.g),0))+' m²');
  z(A,'ok',st?'First / Traufe OK':'OK Dach',st?kz(Math.max(...zs))+' / '+kz(Math.min(...zs)):kz(RG.zF));z(A,'auf','Dachaufbau',(ty&&ty.name?ty.name+', ':'')+cmT(+R.dicke||.41)+' cm');
  const B=blk('Entwässerung');if(st)z(B,'ri','Rinne',G.rinne.length?'gezeichnet':'');else{z(B,'gef','Gefälle Flachdach','');z(B,'abl','Dachwasserabläufe','');z(B,'nue','Notüberlauf','')}z(B,'dw','Fallrohre (DW)',G.dw.length?G.dw.length+' Stück':'');
- const K=blk('Ausführung');if(st){z(K,'ein','Eindeckung','');z(K,'sf','Schneefang','')}else{z(K,'ra','Dachrand (Blech, Höhe)','');z(K,'bel','Oberfläche (Kies, begrünt)','')}z(K,'abs','Absturzsicherung','');z(K,'pv','PV-Anlage',(C.pvAnlage&&C.pvAnlage.text&&C.pvAnlage.text())||'');z(K,'en','Entlüftungen',n(t=>t.n==='Lüftung')?n(t=>t.n==='Lüftung')+' gezeichnet':'');
+ const K=blk('Ausführung');if(st){z(K,'ein','Eindeckung','');z(K,'sf','Schneefang','')}else{z(K,'ra','Dachrand (Blech, Höhe)',RG.rand?cmT(RG.zR-RG.zF)+' cm über OK Dachaufbau':'');z(K,'bel','Oberfläche (Kies, begrünt)','')}z(K,'abs','Absturzsicherung','');z(K,'pv','PV-Anlage',(C.pvAnlage&&C.pvAnlage.text&&C.pvAnlage.text())||'');z(K,'en','Entlüftungen',n(t=>t.n==='Lüftung')?n(t=>t.n==='Lüftung')+' gezeichnet':'');
  const N=['Masse waagrecht gemessen. Tragende Wände darunter gestrichelt.'];if(st)N.push('Höhen: OK Dachfläche.');return N}
 DP.EX.a={titel:'Dachaufsicht',planart:'Werkplan',n:['Dachaufsicht','Dachaufsichten'],sc:'1:50',leer:'Noch kein Dach im Modell: zuerst das Dach setzen.',L:()=>dach()?[['a','']]:[],vp:()=>[['da:dach',50]],angaben};
 const blatt=()=>DP.bereit.then(()=>C.say(DP.plan('a')));

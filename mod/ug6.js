@@ -243,7 +243,7 @@ function brHalten(){const L=C.M.bruestung;if(!L||!L.length)return;let n=0,m=0;
  if((n||m)&&C.say&&Date.now()-BRSAG>1500){BRSAG=Date.now();C.say(n?'Brüstung steht jetzt am Abschluss der Loggia, als Fortsetzung der Fassade und an die Seitenwände angeschlossen.':'Die Brüstung bleibt an der offenen Kante der Loggia (sie muss dort halten). Höhe und Stärke rechts ändern.')}}
 (H.vorCommit||(H.vorCommit=[])).push(()=>{try{brHalten()}catch(e){console.warn('ug6 Brüstung',e)}});
 
-C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs};
+C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs,terrSichern:(...a)=>terrSichern(...a),terrBruestung:(...a)=>terrBruestung(...a)};
 
 /* Rote Linie anklicken (Christian 22.12.2026: «die Loggia habe ich sogar angeschrieben, aber es passiert nichts … mit der Absturzsicherung
    vorne dran»): sagt, was fehlt, und bietet Brüstung, Staketen oder Glas an. Das ist der erste Vorschlag; danach durch Anklicken alles
@@ -257,6 +257,14 @@ function terrSichern(lv,art){const w=terrWahl(lv);if(!w||!w.el)return null;const
  const L=w.E.reduce((s,e)=>s+e.L,0),hA=Math.max(...w.E.map(e=>e.hA)),txt=`Terrasse – Absturzhöhe ${f2(hA)} m, ${f2(L)} m Rand ohne Absturzsicherung (SIA 358: ab 1.00 m Geländer nötig).`;
  const f=(C.hgFix||[]).find(q=>q[1]===(art==='glas'?'Glasgeländer':'Staketen')&&q[0].test(txt));if(!f)return null;const vor=new Set((C.M.gelaender||[]).map(g=>g.id));const m=f[2](['f',txt,el.id]);
  const neu=(C.M.gelaender||[]).find(g=>!vor.has(g.id));return{msg:m,sel:neu?neu.id:el.id}}
+// Geländer am Rand einer Terrasse wieder durch die Brüstung ersetzen (alle Geländer an diesem Terrassenrand)
+function gelTerr(g){if(!C.huelle||!C.huelle.ana||!C.gelP)return null;const A=C.huelle.ana();if(!A)return null;const u=nrm(sub(g.b,g.a)),m=mul(add(g.a,g.b),.5);
+ for(const t of A.terr||[]){if(!t.hi||t.hi.id!==g.lv||t.s.belag!=='platten')continue;const E=C.gelP(t).free||[];if(E.some(e=>Math.abs(cr(e.u,u))<.08&&Math.abs(cr(e.u,sub(m,e.a)))<.6))return{t,E}}return null}
+function terrBruestung(gid){const M=C.M,g=(M.gelaender||[]).find(x=>x.id===gid);if(!g)return null;const q=gelTerr(g);if(!q)return null;const el=(M.terrasse||[]).find(e=>e.lv===g.lv);if(!el)return null;
+ const auf=x=>{const u=nrm(sub(x.b,x.a)),m=mul(add(x.a,x.b),.5);return x.lv===g.lv&&q.E.some(e=>Math.abs(cr(e.u,u))<.08&&Math.abs(cr(e.u,sub(m,e.a)))<.6)};
+ const weg=M.gelaender.filter(auf);for(const x of weg){C.del?C.del(x.id):M.gelaender.splice(M.gelaender.indexOf(x),1)}el.rand='bruestung';el.fix=1;return{n:weg.length,sel:el.id}}
+(H.ctx=H.ctx||[]).push((el,id)=>{if(!el||!id||!/^GL/.test(id)||!gelTerr(el))return null;
+ return[{t:'Statt Geländer: Brüstung (Beton)',f:()=>{const r=terrBruestung(id);if(!r)return;C.commit();C.selTeil='bru';C.select(r.sel);C.say(`Brüstung Beton 1.00 m statt ${r.n} Geländer (SIA 358). Ctrl+Z holt zurück.`)}}]});
 function wahlAuf(rid,x,y){wahlZu();let E,nm,TL=null;
  if(rid.startsWith('T:')){TL=rid.slice(2);const w=terrWahl(TL);if(!w)return;E=w.E;nm=w.name}
  else{const r=C.M.rooms.find(q=>q.id===rid);if(!r)return;E=offeneKanten(r.lv).filter(e=>e.r===r&&!e.ok);nm=r.name}if(!E.length)return;
