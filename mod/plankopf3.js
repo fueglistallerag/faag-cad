@@ -93,7 +93,7 @@ function kopf(S,W,Hh){const v=k=>S.pk[k]!==false&&S.pk[k]!==undefined,P=C.pkGet(
  if(v('polygon')){const g=G.ok,q=G.pg,nr=String(P.polyNr||'').trim(),h=String(P.polyH||'').trim();
   o+=`<g data-pk3pg="1">`+R(q.x0,g.y0,q.x1-q.x0,g.y1-g.y0,'#fff')+T(q.tx,g.ty,'Polygonpunkt Nr.'+(nr||'…')+' = '+(h||'…')+' m ü. M.',passt('Polygonpunkt Nr.'+(nr||'…')+' = '+(h||'…')+' m ü. M.',SZ.m,q.x1-q.tx-.8))+'</g>'}
  if(v('nord')&&S.vps.some(q=>/^(l|sit|da):/.test(q.v)))o+=nordSvg();
- if(v('phasen')){const g=G.leg;o+=`<g data-pk3leg="1">`;
+ if(v('phasen')&&(!C.umbauProjekt||C.umbauProjekt())){const g=G.leg;o+=`<g data-pk3leg="1">`;
   [['Bestand'],['Abbruch','#FFBF00'],['Neu','#FF0000']].forEach(([t,c],i)=>{const y=g.ys[i];
    o+=c?R(g.x,y,g.w,g.h,c):`<rect x="${g.x}" y="${y}" width="${n(g.w/2)}" height="${g.h}" fill="#000"/><rect x="${n(g.x+g.w/2)}" y="${y}" width="${n(g.w/2)}" height="${g.h}" fill="#C8C8C8"/>`+R(g.x,y,g.w,g.h);
    o+=T(g.tx,g.tys[i],t,SZ.m)});o+='</g>'}

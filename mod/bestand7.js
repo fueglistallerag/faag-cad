@@ -22,6 +22,8 @@ function abschliessen(){const M=C.M;if(!M)return'Kein Projekt.';C.syncView&&C.sy
 function korrigieren(){if(!hasB())return'Es gibt noch keinen Bestand: das Projekt ist ein Neubau.';setPv('bestand');
  return'Bestand korrigieren: Änderungen gelten als Bestand, Löschen löscht ganz. Fertig: oben «Umbau».'}
 C.bestand7={abschliessen,korrigieren,hasB};
+// Christian 25.12.2026 («Phase neu. Weiss nicht»): Phase nur, wo es einen Umbau gibt. Neubau = Startfrage «Neubau» oder nichts auf Bestand/Abbruch.
+C.umbauProjekt=()=>{try{return hasB()||artOf()==='umbau'||!!(C.M&&C.M.bestandFertig)}catch(_){return false}};
 
 /* ---------- Kopf: Phase als Knöpfe ---------- */
 const css=document.createElement('style');css.textContent=
@@ -54,6 +56,13 @@ function kopf(){const h=$('#phsel');if(!h||!C.M)return;let d=$('#b7ph');
 addEventListener('resize',()=>kopf());
 let KR=0;const kopfBald=()=>{if(!KR)KR=requestAnimationFrame(()=>{KR=0;kopf()})};
 H.refresh.push(kopf);H.start.push(()=>setTimeout(kopf,0));H.planDraw.push(()=>{kopfBald();return''});
+
+/* ---------- Neubau mit Bauteilen auf Bestand/Abbruch: Meldung mit «Beheben», nie still ändern ---------- */
+const FALSCH=/^Neubau: \d+ Bauteile? (gilt|gelten) als Bestand oder Abbruch/;
+H.checks&&H.checks.push(()=>{const M=C.M;if(!M||artOf()!=='neu'||M.bestandFertig)return[];let n=0,id=null;for(const k of PK)for(const e of els(k))if(e.ph==='b'||e.ab){n++;id=id||e.id}
+ return n?[['w',`Neubau: ${n} Bauteil${n>1?'e gelten':' gilt'} als Bestand oder Abbruch und ${n>1?'werden':'wird'} in Plänen, Mengen und Kosten so gezählt. «Beheben» macht alle zu Neu.`,id]]:[]});
+if(C.hgFix)C.hgFix.push([FALSCH,'Alle zu Neu',()=>{let n=0;for(const k of PK)for(const e of els(k)){if(e.ab){delete e.ab;n++}if(e.ph==='b'){delete e.ph;n++}}for(const e of C.M.kamine||[])if(e.ph==='b'){delete e.ph;n++}
+ if(!n)return null;C.M.pv='neu';C.commit();return n+' Bauteile sind jetzt Neu.'}]);
 
 /* ---------- Befehle ---------- */
 H.commands.push(s=>/^(bestand abschliessen|bestandesplan fertig|bestand fertig|umbau starten)$/.test(s)?abschliessen():/^(bestand korrigieren|bestand bearbeiten)$/.test(s)?korrigieren():undefined);
