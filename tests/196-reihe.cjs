@@ -37,13 +37,13 @@ const id=await ev(()=>{const e=CAD.M.symb.find(s=>s.s==='schrank_e');CAD.setTool
 const E=()=>ev(id=>{const e=CAD.findAny(id),st=CAD.findAny('S1'),c=CAD.stairCalc(st),O=CAD.STX.shape(st).outline,b=CAD.SYMB.geoS(e).box,u=st.dir,sv=q=>(q[0]-st.a[0])*u[0]+(q[1]-st.a[1])*u[1],X=CAD.SYMB.symXf(e),H=CAD.reihe.hoehen(e);
  const q=b.map(q=>[sv(q),(q[0]-st.a[0])*-u[1]+(q[1]-st.a[1])*u[0]]);
  return{w:e.w,d:e.d,ut:e.ut&&e.ut.t,quer:Math.max(...q.map(x=>Math.abs(x[1]))),h:st.w/2,s:[Math.min(...q.map(x=>x[0])),Math.max(...q.map(x=>x[0]))],L:c.L,hoch:H.map(s=>s.zm),art:H.map(s=>s.art||'').join(),
-  frei:Math.min(...H.flatMap(s=>s.top.map(t=>CAD.stairUK(c,sv(X([t[0],0])))-t[1]))),n:H.length}},id);
+  frei:Math.min(...H.flatMap(s=>s.top.map(t=>CAD.STX.ukS(st)(sv(X([t[0],0])))-t[1]))),n:H.length}},id);
 let e=await E();chk(e.ut==='S1'&&Math.abs(e.quer-e.h)<1e-6&&Math.abs(e.d-1)<1e-6,'gesetzt genau unter dem Lauf: gleiche Richtung und Breite '+JSON.stringify(e));
 chk(e.frei>=-1e-6&&e.frei<.0101&&e.hoch.every((h,i)=>!i||h>e.hoch[i-1]||h<e.hoch[i-1]),'Höhen folgen der Untersicht: '+e.hoch.join(' / ')+', bis an die Laufplatte (Rundung '+e.frei.toFixed(3)+')');
 const n0=e.n;await griff('b',[1,7.05]);e=await E();chk(e.n>n0&&Math.abs(e.s[1]-e.L)<.001,'am Griff bis ans Ende des Laufs: '+n0+' → '+e.n+' Schränke');
 // Christian 23.12.2026: «sollen bis zur Treppe gehen und bis zur Decke, die obersten Fächer allenfalls mit einer Blende»
 const BL=()=>ev(id=>{const e=CAD.findAny(id),st=CAD.findAny('S1'),c=CAD.stairCalc(st),lv=CAD.M.levels[0],ud=lv.h-CAD.FA-(lv.db||.28),X=CAD.SYMB.symXf(e),u=st.dir,sv=x=>{const q=X([x,0]);return(q[0]-st.a[0])*u[0]+(q[1]-st.a[1])*u[1]},K=CAD.reihe.koerper(e);
- let m=0,n=0;for(const s of CAD.reihe.hoehen(e))for(let i=0;i<=8;i++){const x=s.x0+.003+(s.x1-s.x0-.006)*i/8,o=Math.max(...K.filter(k=>x>=k.x[0]-1e-9&&x<=k.x[1]+1e-9).map(k=>k.z[0]+(k.z[1]-k.z[0])*(x-k.x[0])/(k.x[1]-k.x[0]))),z=sv(x)>c.L?ud:Math.min(ud,CAD.stairUK(c,sv(x)));m=Math.max(m,Math.abs(o-z));n++}
+ let m=0,n=0;for(const s of CAD.reihe.hoehen(e))for(let i=0;i<=8;i++){const x=s.x0+.003+(s.x1-s.x0-.006)*i/8,o=Math.max(...K.filter(k=>x>=k.x[0]-1e-9&&x<=k.x[1]+1e-9).map(k=>k.z[0]+(k.z[1]-k.z[0])*(x-k.x[0])/(k.x[1]-k.x[0]))),z=sv(x)>c.L?ud:Math.min(ud,CAD.STX.ukS(st)(sv(x)));m=Math.max(m,Math.abs(o-z));n++}
  return{luft:m,n,ud,bl:K.filter(k=>k.bl).length,hoch:Math.max(...CAD.reihe.hoehen(e).map(s=>s.zm))}},id);
 let b=await BL();chk(b.luft<.0125&&b.bl>=e.n,'abgestuft: Blende schliesst bis an die Treppe, keine Luft '+JSON.stringify(b));
 await griff('b',[1,8.9]);e=await E();b=await BL();chk(e.s[1]>e.L+1.2&&Math.abs(b.hoch-b.ud)<.011&&b.luft<.0125,'über den Lauf hinaus bis zur Wand: dort bis unter die Decke ('+b.hoch+' von '+b.ud.toFixed(2)+' m)');

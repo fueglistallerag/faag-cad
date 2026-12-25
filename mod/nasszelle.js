@@ -152,7 +152,7 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
  return`<g data-nzz="1">${o}</g>`}
 
 // Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
-C.z20={UEB,sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,sig:S=>sig(S),pf};
+C.z20={UEB,sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
 /* ================= 4. Ansicht ================= */
 // Öffnungen an den Wänden einer Blickrichtung: p0/p1 = Leibungen auf der Wandfläche
 function anKanten(X,g){const o=[];for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||w.ab||x.ab||x.art==='nische')continue;const I=winfo(w);
@@ -339,7 +339,7 @@ const sig=S=>S.vps.map(v=>[v.v,v.sc,v.x,v.y].join()).join('|')+'#'+S.fmt;
 // 3D-Ausschnitt (mod/blatt3d.js): kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3)
 const b3V=E=>C.blatt3d.neu('nz',E.id),b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
 // Das 3D ist für den Kunden: es füllt den grössten freien Teil des Blatts, solange seine Grösse nicht von Hand gewählt ist (E.b3w = zuletzt gesetzte Grösse)
-function b3Gross(E,A,fmt){const a=A.find(o=>o.k===b3V(E));const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,R=A.filter(o=>o!==a),V=115/150,
+function b3Gross(E,A,fmt,key=b3V(E)){const a=A.find(o=>o.k===key);const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,R=A.filter(o=>o!==a),V=115/150,
  passt=(x,y,w)=>{const h=w*V+15;return x+w<=XR&&y+h<=YU&&(x+w<=PK[0]||y+h<=PK[1])&&!R.some(o=>x<o.x+o.w+G&&o.x<x+w+G&&y<o.y+o.h+G&&o.y<y+h+G)};
  let b=null;for(const x of [X0,...R.map(o=>o.x+o.w+G)])for(const y of [Y0,...R.map(o=>o.y+o.h+G)])for(let w=320;w>150&&(!b||w>b.w);w-=10)if(passt(x,y,w)){b={x,y,w};break}
  if(b)Object.assign(a,b,{h:Math.round(b.w*V)+15});a.b3={w:a.w,h:a.h-15};return a.w}
