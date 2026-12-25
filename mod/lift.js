@@ -86,7 +86,7 @@ function lage(e,E){const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],D=q=>(q[
  const iv=(t,x=0)=>{const P=[[-t[3]-x,-t[2]-x],[w+t[1]+x,-t[2]-x],[w+t[1]+x,d+t[0]+x],[-t[3]-x,d+t[0]+x]].map(X),u=[];P.forEach((p,i)=>{const q=P[(i+1)%4],a=D(p),b=D(q);if((a<=0)!==(b<=0)){const s=a/(a-b);u.push(U([p[0]+(q[0]-p[0])*s,p[1]+(q[1]-p[1])*s]))}});return u.length>1?[Math.min(...u),Math.max(...u)]:null};const r=rand(e);return{innen:iv([0,0,0,0]),aussen:iv(r),daemm:x=>iv(r,x),kopf:t=>iv(t)}}
 const platte=i=>i?(+C.M.levels[i-1].db||.28):(C.M.bp&&+C.M.bp.d)||.25;
 H.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut)return;for(const e of lifte()){if(!(e.gr>0))continue;const G=lage(e,E),{innen:n,aussen:s}=G,{d:TB,x:XD}=BPL();if(!n||!s)continue;
- const i=A.spanne(e)[0],z=C.M.levels[i].z,zb=z-e.gr,zp=z-C.FA-platte(i);
+ const i=A.spanne(e)[0],z=C.M.levels[i].z,zb=z-e.gr,zp=z-(C.faOf?C.faOf(C.M.levels[i]):C.FA)-platte(i);
  stanze(D.cuts,n[0],n[1],zb,z,()=>true);stanze(D.cuts,s[0],s[1],zb-TB,zp,c=>c.mat!=='beton');
  const be=(u0,u1,z0,z1)=>{if(z1-z0>1e-4)D.cuts.push({u0,u1,z0,z1,mat:'beton',fz:e.id,us:1})};be(s[0],s[1],zb-TB,zb);be(s[0],n[0],zb,zp);be(n[1],s[1],zb,zp);
  // Dämmung unter der Bodenplatte läuft unter der Grube und an ihren Seitenwänden weiter (Christian 23.12.2026)

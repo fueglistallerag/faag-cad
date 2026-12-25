@@ -138,6 +138,7 @@ import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fa
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
 import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BYD, Kia): Draufsicht, Situation, Ansicht/Schnitt, 3D aus einer Form
 import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände übernehmen» (Beton), Raumstempel frei, Loggia SIA 358 (Brüstung/Glas/Staketen), keine Doppelketten, linke Spalte breiter
+import './trennung.js';// mod:trennung Dämmung läuft an der Hausecke durch die Aussenwand (Loggia, kalte Räume), Christian 25.12.2026
 import './balkon.js';// mod:balkon Brüstung einer Loggia nach aussen ziehen = Balkon (Boden, Decke, Seiten gehen mit), Fang an Hausecken, Hinweis Statik
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
@@ -190,3 +191,5 @@ import './verlege.js';// mod:verlege Verlegerichtung Parkett nach der Treppe, Sy
 import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
 import './lesbar.js';// mod:lesbar weit herausgezoomt verschwinden Texte und Masse von selbst (Christian 25.12.2026)
 import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Formen, Farbe von Platte und Bezug wählbar (Christian 25.12.2026)
+import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
+import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)

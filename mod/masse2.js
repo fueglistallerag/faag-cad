@@ -319,4 +319,4 @@ H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
  if(mine&&BT(id)&&mine.querySelector('[data-m2ed^="b:"]'))C.svg.querySelectorAll('[data-b2bt]').forEach(g=>g.style.display='none');
  const s=lockButtons();if(s){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-m2locks','1');g.innerHTML=s;C.svg.appendChild(g)}
 }catch(e){console.warn(e)}});
-C.masse2={get MODE(){return MODE},set MODE(v){MODE=v},cycleMode,wallHilfs,openHilfs,btHilfs,segOf,doorLimit,doorLim,thermo,thermoFix,flipWall,roomKalt,dimSegAt,autoSegAt,dimMenu,dimSet,hsNeu};
+C.masse2={seite:w=>{const A=sideOf(w,1),B=sideOf(w,-1);return A&&B?{A,B}:null}/* mod:trennung */,get MODE(){return MODE},set MODE(v){MODE=v},cycleMode,wallHilfs,openHilfs,btHilfs,segOf,doorLimit,doorLim,thermo,thermoFix,flipWall,roomKalt,dimSegAt,autoSegAt,dimMenu,dimSet,hsNeu};

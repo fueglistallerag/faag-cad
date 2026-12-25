@@ -14,7 +14,7 @@ const MATR=['andere','daemm','holz','luft','ziegel'];
 const cfg=()=>Object.assign({fr:.8,ter:'fb'},C.M.s50||{});
 const KT=z=>Math.abs(z)<5e-4?'±0.00':C.kote(z);
 const terRel=()=>{const t=cfg().ter;return t==='fb'?0:t==='ann'?-.22:(isFinite(+t)?+t:0)};// Terrain aussen relativ zu ±0.00 (frei wählbar, Christian 13.12.2026)
-const terZ=()=>{const l0=C.M.levels[0];return(l0?l0.z:0)+terRel()};
+const terZ=()=>{const L=C.M.levels,l0=L.find(l=>l.z>-.5)||L[0];/* Terrain gilt ab ±0.00 (EG), nicht ab dem UG: sonst bekam ein UG einen Frostriegel (Christian 25.12.2026) */return(l0?l0.z:0)+terRel()};
 C.s50ter={get:terRel,set:v=>{const M=C.M;M.s50=Object.assign(cfg(),M.s50||{});M.s50.ter=Math.abs(v)<1e-4?'fb':Math.round(v*1000)/1000;C.commit();C.say('Terrain aussen '+KT(terRel())+'. Das Gebäude steht darunter im Boden.')}};
 const DK=lv=>(lv&&+lv.db)||.28,BPD=()=>(C.M.bp&&+C.M.bp.d)||.25;
 const bb=c=>{if(c.poly){const us=c.poly.map(p=>p[0]),zs=c.poly.map(p=>p[1]);c.u0=Math.min(...us);c.u1=Math.max(...us);c.z0=Math.min(...zs);c.z1=Math.max(...zs)}return c};
@@ -37,7 +37,7 @@ const isWallMat=m=>m==='mauer'||m==='beton'||m==='andere'||m==='install';
 function post(D){const E=D.E,M=C.M;if(!M||!M.levels.length)return;
  const U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1],ivCut=ivCutF(Dp,U);
  const X={E,U,Dp,ivCut,M,FA:C.FA};
- if(E.cut){fenster(D,X);const zP=M.levels[0].z-C.FA;merge(D.cuts,c=>c.mat==='beton'&&Math.abs(c.z1-zP)<1e-4&&Math.abs(c.z0-zP+BPD())<1e-4,1e3);merge(D.cuts,c=>c.mat==='daemm'&&Math.abs(c.z1-zP+BPD())<1e-4,1e3);/* Bodenplatte auch unter der Treppe durchgehend */merge(D.cuts,c=>c.mat==='beton');auflager(D,X);merge(D.cuts,c=>c.mat==='beton');frost(D,X);boden(D,X);treppe(D,X);giebel(D,X);dach(D,X)}
+ if(E.cut){fenster(D,X);const zP=M.levels[0].z-(C.faOf?C.faOf(M.levels[0]):C.FA);merge(D.cuts,c=>c.mat==='beton'&&Math.abs(c.z1-zP)<1e-4&&Math.abs(c.z0-zP+BPD())<1e-4,1e3);merge(D.cuts,c=>c.mat==='daemm'&&Math.abs(c.z1-zP+BPD())<1e-4,1e3);/* Bodenplatte auch unter der Treppe durchgehend */merge(D.cuts,c=>c.mat==='beton');auflager(D,X);merge(D.cuts,c=>c.mat==='beton');frost(D,X);boden(D,X);treppe(D,X);giebel(D,X);dach(D,X)}
  rohre(D,X)}
 
 /* ---------- Fenster ---------- */
@@ -78,7 +78,7 @@ function auflager(D,{M,FA}){const cuts=D.cuts;
     for(const c of cuts)if(!c.poly&&c.mat==='daemm'&&c.u0>=p-1e-3&&c.u1<=q+1e-3&&c.z1>zS-dk&&c.z0<zS-dk)c.z1=zS-dk}}})}
 
 /* ---------- Frostriegel, Perimeterdämmung ---------- */
-function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.levels[0],cuts=D.cuts,pt=C.pt,zP0=l0.z-FA-BPD(),zR=terZ()-k.fr;if(zR>zP0-.05)return;
+function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.levels[0],cuts=D.cuts,pt=C.pt,zP0=l0.z-(C.faOf?C.faOf(l0):FA)-BPD(),zR=terZ()-k.fr;if(zR>zP0-.05)return;
  const rg=[];
  for(const w of M.walls.filter(w=>w.lv===l0.id)){const I=C.infC.get(w.id);if(!I||!I.ly.some(l=>l[0]==='daemm'))continue;const n=I.ly.length,Q=(dA,dB)=>[pt(I,0,dA),pt(I,I.L,dA),pt(I,I.L,dB),pt(I,0,dB)];
   const ci=ivCut(Q(I.d[I.core],I.d[I.core+1])),ii=ivCut(Q(I.d[I.core+1],I.d[n]));if(!ci||!ii)continue;const out=(ii[0]+ii[1])/2>(ci[0]+ci[1])/2?1:-1,wr=Math.max(ci[1]-ci[0],.25);
@@ -106,7 +106,7 @@ function boden(D,{M,FA}){const cuts=D.cuts;
 
 /* ---------- Treppe auf die Rohdecke ---------- */
 function treppe(D,{M,FA}){const cuts=D.cuts;
- const low=(pts)=>{const zmin=Math.min(...pts.map(p=>p[1])),lv=M.levels.find(l=>Math.abs(l.z-zmin)<1e-4);if(!lv)return null;const us=[];for(const p of pts)if(Math.abs(p[1]-zmin)<1e-4){p[1]=lv.z-FA;us.push(p[0])}return{lv,a:Math.min(...us),b:Math.max(...us)}};
+ const low=(pts)=>{const zmin=Math.min(...pts.map(p=>p[1])),lv=M.levels.find(l=>Math.abs(l.z-zmin)<1e-4);if(!lv)return null;const us=[];for(const p of pts)if(Math.abs(p[1]-zmin)<1e-4){p[1]=lv.z-(C.faOf?C.faOf(lv):FA);us.push(p[0])}return{lv,a:Math.min(...us),b:Math.max(...us)}};
  const rs=[];/* mod:treppebau Fuss steht auf der Rohdecke, Fuge aus den Angaben */const fuss=c=>{if(!c.fz)return;const lv=M.levels.find(l=>Math.abs(l.z-FA-c.fz.zR)<1e-4);if(lv)rs.push({lv,a:c.fz.a,b:c.fz.b,fu:c.fu});else{const o=M.levels.find(l=>c.fz.zR<l.z-FA&&c.fz.zR>l.z-1);if(o)rs.push({lv:o,a:c.fz.a,b:c.fz.b,fu:c.fu})}};
  for(const i of D.items)if(i.t==='s'&&i.cut){if(i.tb){fuss(i);continue}const r=low(i.pts);if(r)rs.push(r)}
  for(const c of cuts)if(c.tbB)fuss(c);
@@ -213,7 +213,12 @@ C.HOOKS.elevDraw.push(D=>{if(C.scale>100)return'';let o='';const L=(a,b)=>{const
 function ground(D){const others=(C.HOOKS.elevGround||[]).filter(f=>f!==ground).map(f=>f(D)||'').join('');if(others)return'';
  if(!D.E.cut)return'<g data-s50="terrain-oben"/>';// Fassade: Erdreich wird nach dem Gebäude gezeichnet (Haus steht im Boden)
  let u0=1e9,u1=-1e9;D.items.concat(D.cuts).forEach(i=>{if(i.u0!==undefined){u0=Math.min(u0,i.u0);u1=Math.max(u1,i.u1)}});if(u0>u1)return'';const z=terZ(),g0=C.W2S([u0-3,z]),g1=C.W2S([u1+3,z]);
- return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${1.2*C.pv.s}" fill="${C.scale<=50&&C.HATCH.erd?C.fillOf('erd'):'#eef1e8'/* mod:werk50 */}"/><line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${C.lw(.5)}"/>`}
+ // mod:unterbau Erdreich bis unter die tiefste Aushubsohle, Räume unter Terrain bleiben weiss (Keller, Christian 25.12.2026)
+ let zMin=z-1.2;for(const c of D.cuts){const zz=c.poly?Math.min(...c.poly.map(q=>q[1])):c.z0;if(isFinite(zz))zMin=Math.min(zMin,zz-.4)}
+ const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp=q=>(q[0]-E.O[0])*E.v[0]+(q[1]-E.O[1])*E.v[1],iv=ivCutF(Dp,U);let weiss='';
+ for(const lv of C.M.levels){if(lv.z>=z-.05)continue;const zO=Math.min(z,lv.z+lv.h-C.FA-DK(lv)),zU=lv.z-(C.faOf?C.faOf(lv):C.FA);if(zO<=zU)continue;
+  for(const r of C.M.rooms.filter(r=>r.lv===lv.id)){const q=iv(r.poly);if(!q)continue;const a=C.W2S([q[0],zO]),b=C.W2S([q[1],zU]);weiss+=`<rect data-s50="keller" x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(b[0]-a[0])}" height="${Math.abs(b[1]-a[1])}" fill="#fff"/>`}}
+ return`<rect data-s50="terrain" x="${g0[0]}" y="${g0[1]}" width="${g1[0]-g0[0]}" height="${(z-zMin)*C.pv.s}" fill="${C.scale<=50&&C.HATCH.erd?C.fillOf('erd'):'#eef1e8'/* mod:werk50 */}"/>${weiss}<line x1="${g0[0]}" y1="${g0[1]}" x2="${g1[0]}" y2="${g1[1]}" stroke="#333" stroke-width="${C.lw(.5)}"/>`}
 C.HOOKS.elevGround=C.HOOKS.elevGround||[];C.HOOKS.elevGround.push(ground);
 // Fassade: Erdreich deckt alles unter dem Terrain ab, Terrainlinie mit Kote zum Anklicken (Christian 13.12.2026: «Haus geht nicht in den Boden. Terrainlinie muss definiert werden»)
 C.svg.addEventListener('pointerdown',e=>{const g=e.button===0&&e.target.closest&&e.target.closest('[data-ed="ter"]');if(!g)return;e.preventDefault();e.stopImmediatePropagation();
