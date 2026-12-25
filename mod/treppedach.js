@@ -320,7 +320,7 @@ C.HOOKS.build3.push((model3,{li,pick})=>{const M=C.M,bk={},sel=C.sel,hl=C.hl,cut
   let WN=Infinity;/* mod:wandhoehe */const put=(k,id,P,zb)=>{let parts=[P];for(const l of lines)parts=parts.flatMap(Q=>split(Q,l));for(const Q of parts){const b=B(k);prismV(b.a,b.ids,id,Q,zb,p=>Math.max(zb+.01,Math.min(WN,zt(p))))}};
   for(const w of M.walls.filter(w=>w.lv===top.id)){const isS=sel===w.id||hl.has(w.id),hasD=C.WT[w.type].layers.some(l=>l[0]==='daemm'),z0=top.z,i0=ti===0;WN=C.wandTief(w)?z0+w.h:Infinity;
    const key=(l)=>isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&C.hasB()&&(w.ph||'n')==='n')?'neu':l;/* mod:phasen2 */
-   C.wallPieces(w,(k,p,m)=>{if(C.noIso&&hasD&&k>m.I.core)return;put(key(m.l[0]),w.id,p,k>m.I.core&&i0?z0-slabT:z0)},{lap:true});
+   C.wallPieces(w,(k,p,m)=>{if(C.noIso&&hasD&&k>m.I.core)return;if(m.lb){const b=B(key(m.l[0])),zl=z0+(m.lb[2].sill||0);prismV(b.a,b.ids,w.id,p,zl,()=>zl+m.lb[2].h);return}/* mod:leibung */put(key(m.l[0]),w.id,p,k>m.I.core&&i0?z0-slabT:z0)},{lap:true});
    const I=C.infC.get(w.id);for(const o of C.opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;I.ly.forEach((l,k)=>{if(C.noIso&&hasD&&k>I.core)return;const p=[C.pt(I,lo,I.d[k]),C.pt(I,hi,I.d[k]),C.pt(I,hi,I.d[k+1]),C.pt(I,lo,I.d[k+1])],kk=key(l[0]);
     if(o.sill>0.01){const b=B(kk);prismV(b.a,b.ids,w.id,p,k>I.core&&i0?z0-slabT:z0,()=>z0+o.sill)}const zs=z0+o.sill+o.h;if(Math.min(WN,...p.map(zt))>zs+.01)put(kk,w.id,p,zs)})}}}
  meshes(model3,pick,bk)});

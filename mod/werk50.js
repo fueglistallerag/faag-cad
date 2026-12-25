@@ -56,7 +56,7 @@ function vorFenster(lv){if(C.scale>50||!C.chains)return[];return C.M.open.filter
  return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}).filter(Boolean)}
 const NAME={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
 function planTeil(lv){let o='';const mass=!C.beschriftung||C.beschriftung.isOn('mass');// Häkchen «Massketten» unter Beschriftung
- if(mass)for(const x of C.M.open){if(x.kind!=='fenster'||x.art||x.ea||x.ab)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
+ if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
   const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+l,x.t+x.w/2-l,x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
   if(C.M.walls.some(v=>v!==w&&v.lv===lv&&!v.ab&&(()=>{const J=inf(v),q=sub(C.pt(I,x.t,dn+s*mm(6)),J.a),a=dot(q,J.u),b=dot(q,J.n);return a>0&&a<J.L&&b>Math.min(...J.d)&&b<Math.max(...J.d)})()))continue;// Wand davor
   o+='<g data-w50="licht" pointer-events="none">';for(let i=0;i<3;i++)o+=C.dimSeg(C.pt(I,t[i],d),C.pt(I,t[i+1],d),i===1?C.pt(I,t[1],dn):null,i===1?C.pt(I,t[2],dn):null,'#111',C.fmD(t[i+1]-t[i]));o+='</g>'}
