@@ -39,7 +39,7 @@ const messen=async(sc,zoom)=>{const R=[];for(const f of FAELLE){R.push(await p.e
   const Xo=xl(face(0,so[0]),I[0].u,face(1,so[1]),I[1].u),Xi=xl(face(0,-so[0]),I[0].u,face(1,-so[1]),I[1].u);
   const mv=[Xi[0]-Xo[0],Xi[1]-Xo[1]],ml=Math.hypot(...mv),dM=q=>Math.abs(((q[0]-Xo[0])*mv[1]-(q[1]-Xo[1])*mv[0])/ml);
   let nClip=0,schief=0,dmax=0;
-  if(sc<=50)for(const cp of document.querySelectorAll('#svg clipPath polygon')){const P=cp.getAttribute('points').trim().split(/\s+/).map(s=>C.S2W(...s.split(",").map(Number)));
+  if(sc<=50)for(const cp of document.querySelectorAll('#svg clipPath:not([id^="wli"]) polygon')/* wli = mod:linieninnen, keine Schraffur */){const P=cp.getAttribute('points').trim().split(/\s+/).map(s=>C.S2W(...s.split(",").map(Number)));
    const near=P.filter(q=>Math.hypot(q[0]-f.c[0],q[1]-f.c[1])<ml*1.2+.05);if(!near.length)continue;nClip++;
    for(const q of near){const d=dM(q);dmax=Math.max(dmax,d);if(d>.0005)schief++}}
   // Wandflächen der Dämmung: Ende auf der Gehrung

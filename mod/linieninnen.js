@@ -13,13 +13,15 @@ function flaechen(lv){const ps=[];for(const w of C.M.walls){if(w.lv!==lv)continu
 function innen(ws,lv){if(C.viewMode!=='plan'&&C.viewMode!=='layout')return ws;if(C.innenLinien===false)return ws;
  const ps=flaechen(lv);if(!ps.length)return ws;
  const drin=p=>{for(const P of ps)if(p[0]>=P.bb[0]-.01&&p[0]<=P.bb[2]+.01&&p[1]>=P.bb[1]-.01&&p[1]<=P.bb[3]+.01&&inPoly(p,P.q))return true;return false};
- let zu='';const rest=ws.replace(RX,(m,x1,y1,x2,y2,sw,r)=>{if(r.includes('var(--sel)'))return m;
+ let zu='';let rest=ws.replace(RX,(m,x1,y1,x2,y2,sw,r)=>{if(r.includes('var(--sel)'))return m;
   const a=[+x1,+y1],b=[+x2,+y2],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<1e-6)return m;
   const n=[-dy/L,dx/L],o=Math.max(+sw,.6)*.5+.8,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const s1=drin([mid[0]+n[0]*o,mid[1]+n[1]*o]),s2=drin([mid[0]-n[0]*o,mid[1]-n[1]*o]);
   if(s1===s2)return m;// beide Seiten Wand (Schichtgrenze) oder freistehende Linie: unverändert
   zu+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${(2*+sw).toFixed(3)}"${r}/>`;return ''});
- if(!zu)return ws;const poly=ps.map(P=>`<polygon points="${P.q.map(v=>v[0].toFixed(2)+','+v[1].toFixed(2)).join(' ')}"/>`).join(''),id='wli'+hs(poly);
+ if(!zu)return ws;
+ // Gehrungskeile (waendezu, data-zk) gehören zu den mittig gezogenen Strichen: mit in den Schnitt, sonst stehen sie an Ecken und Spitzen über die Wand hinaus
+ const rest2=rest.replace(/<polygon data-zk="1"[^>]*\/>/g,k=>{zu+=k;return ''});rest=rest2;const poly=ps.map(P=>`<polygon points="${P.q.map(v=>v[0].toFixed(2)+','+v[1].toFixed(2)).join(' ')}"/>`).join(''),id='wli'+hs(poly);
  return rest+`<clipPath id="${id}">${poly}</clipPath><g clip-path="url(#${id})">${zu}</g>`}
 H.ws100=H.ws100||[];H.ws100.push(innen);
 C.linieninnen={innen};
