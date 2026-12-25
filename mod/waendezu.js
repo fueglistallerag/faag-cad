@@ -38,7 +38,8 @@ function layFor(X,fn){const I=X.I,pe=X.pe,out=[];
  // Schicht darf nicht über das andere Ende hinaus zurückweichen
  const far=X.e?0:X.I.L;if(out.some(([a,b])=>X.e?(a<far-1e-6||b<far-1e-6):(a>far+1e-6||b>far+1e-6)))return null;
  return out}
-function put(X,lay,kind){const E=C.J.get(X.w.id)[X.e];E.lay=lay;E.kind=kind;E.stroke='all';E.zu=1;delete E.sp}
+let BUTT=null;
+function put(X,lay,kind){const E=C.J.get(X.w.id)[X.e];E.lay=lay;E.kind=kind;E.stroke='all';E.zu=1;delete E.sp;delete E.butt}
 function cont(X){put(X,X.I.ly.map(()=>[X.pe,X.pe]),'cont')}
 
 /* ---------- Ecke (zwei Wände) ---------- */
@@ -58,8 +59,8 @@ function joinL(A,B,dry){const IA=A.I,IB=B.I;
   if(iA>=0&&iB>=0){const own=A.wi<=B.wi,[X,iX,lX,Y,iY,lY,zX,zY]=own?[A,iA,la,B,iB,lb,zA,zB]:[B,iB,lb,A,iA,la,zB,zA];
    const Lo=lineOf(Y.I,zY.out),Lc=lineOf(X.I,zX.co);
    const x0=sOn(X.I,X.I.d[iX],Lo),x1=sOn(X.I,X.I.d[iX+1],Lo),y0=sOn(Y.I,Y.I.d[iY],Lc),y1=sOn(Y.I,Y.I.d[iY+1],Lc);
-   if([x0,x1,y0,y1].every(v=>v!==null&&isFinite(v))){lX[iX]=[x0,x1];lY[iY]=[y0,y1]}}}
- if(!dry){put(A,la,'zuL');put(B,lb,'zuL')}
+   if(!dry&&[x0,x1,y0,y1].every(v=>v!==null&&isFinite(v))){BUTT=[[X,iX,[x0,x1]],[Y,iY,[y0,y1]]]}}}
+ if(!dry){put(A,la,'zuL');put(B,lb,'zuL');/* nur fürs Schraffieren: Gehrung bleibt Geometrie (Masse, Flächen) */for(const [Z,iz,sv] of BUTT||[])C.J.get(Z.w.id)[Z.e].butt={i:iz,s:sv};BUTT=null}
  return{aussen:p1,innen:p4,zA,zB}}
 
 /* ---------- T-Stoss ---------- */
@@ -107,7 +108,7 @@ function fix(){const M=C.M,J=C.J,inf=C.infC;if(!M||!M.walls)return;
    if(o.xl){E.xl=o.xl;E.zx=true}if(o.sp)E.zx=true;if(o.drop&&E.x){E.x=E.x.filter(x=>!o.drop.includes(x.o));if(!E.x.length)delete E.x}}return}
  DROP=new Map();fix0();
  const ops=new Map();for(const w of M.walls){const E=J.get(w.id);if(!E)continue;const o={e:[null,null]};let any=false;
-  for(const e of [0,1])if(E[e].zu){o.e[e]=E[e].sp?{lay:E[e].lay,kind:E[e].kind,stroke:E[e].stroke,zu:1,sp:E[e].sp}:{lay:E[e].lay,kind:E[e].kind,stroke:E[e].stroke,zu:1};any=true;if(E[e].sp)o.sp=true}
+  for(const e of [0,1])if(E[e].zu){o.e[e]=E[e].sp?{lay:E[e].lay,kind:E[e].kind,stroke:E[e].stroke,zu:1,sp:E[e].sp}:{lay:E[e].lay,kind:E[e].kind,stroke:E[e].stroke,zu:1};if(E[e].butt)o.e[e].butt=E[e].butt;any=true;if(E[e].sp)o.sp=true}
   if(E.xl){o.xl=E.xl;any=true}if(DROP.has(w.id)){o.drop=DROP.get(w.id);any=true}if(any)ops.set(w.id,o)}
  CACHE={key,ops}}
 let DROP=new Map();
