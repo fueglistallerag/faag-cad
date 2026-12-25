@@ -158,4 +158,4 @@ document.addEventListener('click',e=>{const l=AN&&e.target.closest&&e.target.clo
 if(C.RB)C.RB.ctx.ka=v=>{const K=von(v);return K?{name:K.n,ren(n){K.n=n;merken(true)},dup(){const c={...K,p:K.p.slice(),id:'KA'+(liste().reduce((m,k)=>Math.max(m,+k.id.slice(2)||0),0)+1),n:K.n+' Kopie'};liste().push(c);merken(true)},del(){loeschen(v)},blatt:false}:{}};
 H.commands.push(s=>{if(/^kamera( setzen)?$/.test(s)){beginnen();return 'Kamera: Standort klicken, dann in die Blickrichtung.'}
  const m=s.match(/^kamera (.+)$/),K=m&&liste().find(k=>k.n.toLowerCase()===m[1]);if(K){oeffnen(K.id);return 'Kamera «'+K.n+'» geöffnet.'}});
-C.kamera={get an(){return AN},get sel(){return SEL},liste,oeffnen,zu,zurueck,felder,eingabe,merken,stellen,rahmen,belichten,formV};
+C.kamera={get an(){return AN},get sel(){return SEL},liste,oeffnen,zu,zurueck,felder,eingabe,merken,stellen,rahmen,belichten,formV,leuchten};

@@ -92,6 +92,7 @@ await p.click('#cfFrage [data-f="ok"]');await p.waitForFunction(()=>!CAD.umgebun
 // 8) 3D: Nachbargebäude und Strassen
 await p.click('#pbtree >> text=3D-Ansicht');await p.waitForTimeout(1500);
 const d3=await ev(()=>{const u=CAD.scene.getObjectByName('umgebung');return u?{n:u.children.length,geb:!!u.getObjectByName('nachbargebaeude'),str:!!u.getObjectByName('strassen'),tri:u.getObjectByName('nachbargebaeude').geometry.attributes.position.count/3}:null});
+const doppelt=await ev(()=>{let n=0;CAD.scene.getObjectByName('studie')?.traverse(o=>{if(o.isMesh&&o.visible&&o.userData.nb!=null)n++});return n});ok(doppelt===0,'Nachbarhäuser im 3D nur einmal gezeichnet: '+doppelt);
 {const f=await ev(()=>({fog:!!CAD.scene.fog,far:CAD.cam?CAD.cam.far:null}));ok(!f.fog,'Arbeits-3D ohne Nebel ('+JSON.stringify(f)+')')}
 ok(d3&&d3.geb&&d3.str&&d3.tri>=3*10,'3D: Nachbargebäude als Körper und Strassen ('+JSON.stringify(d3)+')');
 {const bb=await p.locator('#view canvas').first().boundingBox().catch(()=>null);if(bb){await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);for(let i=0;i<6;i++){await p.mouse.wheel(0,400);await p.waitForTimeout(80)}}await p.waitForTimeout(600)}await p.screenshot({path:'/tmp/umgebung-3d.png'});
