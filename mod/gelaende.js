@@ -348,9 +348,11 @@ function vDim(u,z0,z1,txt,col,side){const A=C.W2S([u,z0]),B=C.W2S([u,z1]),t=C.T(
  `<text transform="translate(${A[0]+side*fs*.9} ${(A[1]+B[1])/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${C.esc(txt)}</text></g>`}
 function koteElev(u,z,txt,sel,id){const c=C.W2S([u,z]),s=Math.max(5,C.T(1.4)),fs=Math.max(10,C.T(2.2));return`<g data-ek="${id}" style="cursor:pointer"><path d="M${c[0]-s} ${c[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="${sel?'#0a84ff':'#111'}"/><line x1="${c[0]-s*1.5}" y1="${c[1]}" x2="${c[0]+s*6}" y2="${c[1]}" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}"/><text x="${c[0]+s*1.4}" y="${c[1]-s*.5}" font-size="${fs}" font-family="${C.FONT}" fill="${sel?'#0a84ff':'#111'}">${C.esc(txt)}</text></g>`}
 function ekZ(k,Q){if(k.src==='t'){const s=showKind();if(s)return hAt(s,Q.P(k.u))-G().ref}if(k.src==='lv'){const l=C.lvOf(k.lv);if(l)return l.z}return k.z}
+function elevErd(D){const k=showKind();if(!k||D.E.cut)return'';const Q=evGeo(D),pr=prof(k,Q,Q.u0-4,Q.u1+4);return earth(pr)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}
+function elevTer(D){const k=showKind();if(!k)return null;const Q=evGeo(D),r=G().ref;return u=>hAt(k,Q.P(u))-r}
 function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o='';const fs=Math.max(9,C.T(1.8)),lu=Q.u0-2.6;let nl=0;
  const lab=(kind,t,col,dn)=>{const z=hAt(kind,Q.P(lu))-g.ref,p=C.W2S([lu,z]);nl++;return`<text x="${p[0]}" y="${p[1]+fs*1.15*nl}" font-size="${fs}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${t}</text>`};
- if(k){const pr=prof(k,Q,a,b);if(!D.E.cut){const zb=Math.min(...pr.map(q=>q[1]))-0.8;o+=earth(pr,zb)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}o+=lab(k,k==='neu'?'neues Terrain':TNE[k],'#111')}
+ if(k){o+=lab(k,k==='neu'?'neues Terrain':TNE[k],'#111')}
  if(has('gew')&&k!=='gew'){const pr=prof('gew',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#444" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(2)} ${C.T(1)}"/>`+lab('gew','gewachsenes Terrain','#444',1)}
  if(has('urs')){const pr=prof('urs',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#7a5a2a" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3)} ${C.T(.8)} ${C.T(.4)} ${C.T(.8)}"/>`+lab('urs','urspr. gewachsenes Terrain','#7a5a2a',1)}
  // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
@@ -610,7 +612,7 @@ C.HOOKS.snapPts.push((p,tol)=>{if(C.viewMode!=='plan'||!C.M||C.M.cur!==grundLv()
  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if(Math.hypot(a[0]-p[0],a[1]-p[1])<tol*3)out.push(a.slice());const v=[b[0]-a[0],b[1]-a[1]],L2=v[0]*v[0]+v[1]*v[1];if(L2<1e-9)continue;
   const t=((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/L2;if(t<=0||t>=1)continue;const f=[a[0]+v[0]*t,a[1]+v[1]*t];if(Math.hypot(f[0]-p[0],f[1]-p[1])<tol)out.push(f)}
  return out});
-C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
+C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);(C.HOOKS.elevErd=C.HOOKS.elevErd||[]).push(elevErd);(C.HOOKS.elevTer=C.HOOKS.elevTer||[]).push(elevTer);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
 C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
 C.TOOLS.push(['kote','Kote','K','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();
 const nidK=()=>{let n=1;const ids=new Set(G().koten.map(k=>k.id));while(ids.has('HK'+n))n++;return'HK'+n};

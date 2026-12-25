@@ -60,7 +60,7 @@ await p.evaluate(f=>{const C=window.CAD;C.setScale(50);C.pv.cx=f.c[0]+.3;C.pv.cy
 await p.screenshot({path:'/tmp/spitz-30.png',clip:{x:box.x,y:box.y,width:Math.min(1000,box.width),height:Math.min(620,box.height)}});
 
 // Export (SVG-Blatt): gleiche Linien, gleiche Messung
-const ex=await p.evaluate(F=>{const C=window.CAD;C.setScale(50);const m=C.sheetMarkup();if(!m)return null;C.pv.s=4*1000/50;/* Blatt zeichnet mit 4 Punkten je mm, unabhängig vom Zoom */const doc=new DOMParser().parseFromString(m,'image/svg+xml');
+const ex=await p.evaluate(F=>{const C=window.CAD;C.setScale(50);const db=C.direktBlatt;C.direktBlatt=null;/* Blattansicht messen: im Planblatt liegt die Ansicht verschoben */const m=C.sheetMarkup();C.direktBlatt=db;if(!m)return null;C.pv.s=4*1000/50;/* Blatt zeichnet mit 4 Punkten je mm, unabhängig vom Zoom */const doc=new DOMParser().parseFromString(m,'image/svg+xml');
  const out=F.map(f=>{const r=C.spitz.ueberstand(f.c,1.0,doc.documentElement);return r&&{n:f.g,aus:r.aus,ueber:r.ueber,h:r.h,np:r.n}});C.setBlatt(false);return out},FAELLE);
 ok(ex&&ex.length===FAELLE.length&&ex.every(r=>r&&r.np>0),'Export: SVG-Blatt erzeugt, Ecken gefunden');
 if(ex)for(const r of ex)ok(r&&r.aus<=1.0&&r.ueber<=r.h*0.6+0.02,`Export ${r&&r.n}°: kein Überstand (aus ${r&&r.aus} mm, über ${r&&r.ueber} mm)`);

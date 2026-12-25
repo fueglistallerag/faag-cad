@@ -81,8 +81,8 @@ await p.waehlen();await p.mouse.click(...await S(1.5,5.5));await p.waitForTimeou
 ok(await p.evaluate(()=>CAD.sel&&CAD.sel.startsWith('HLN')),'Hilfslinie gewählt');await p.keyboard.press('Delete');await p.waitForTimeout(100);
 ok((await M()).hl===0,'Hilfslinie gelöscht');
 // Druck enthält Achsen, keine Hilfslinien
-const sm=await p.evaluate(()=>{CAD.fang.addHline([0,7],[1,7]);CAD.commit();return __cad.sheetMarkup()});
-ok(/AXS1/.test(sm)&&!/HLN/.test(sm),'Blatt mit Achsen, ohne Hilfslinien');
+const sm=await p.evaluate(()=>{const m0=__cad.sheetMarkup();CAD.fang.addHline([0,7],[1,7]);CAD.commit();const m1=__cad.sheetMarkup(),A=CAD.M.axes;CAD.M.axes=[];CAD.commit();const m2=__cad.sheetMarkup();CAD.M.axes=A;CAD.commit();return{n:A.length,hl:CAD.M.hlines.length,gleich:m0.replace(/\d+:\d\d/g,'')===m1.replace(/\d+:\d\d/g,''),ax:m1.length-m2.length}});console.log(JSON.stringify(sm));
+ok(sm.n>0&&sm.hl>0&&sm.gleich&&sm.ax>100,'Blatt mit Achsen, ohne Hilfslinien');
 await p.evaluate(()=>{CAD.setBlatt(false)});await cmd('Hilfslinien löschen');
 
 /* 4. Bearbeiten */
