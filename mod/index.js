@@ -185,6 +185,12 @@ import './detailplan.js';// mod:detailplan Treppenplan 1:20, Deckenpläne 1:100,
 import './dachaufsicht.js';// mod:dachaufsicht Dachaufsicht 1:50, entsteht von selbst (Christian 25.12.2026)
 import './geltreppe.js';// mod:geltreppe Geländer an der Treppe, links und rechts, in der Steigung (Christian 25.12.2026)
 import './gelplan.js';// mod:gelplan Geländerplan: Grundriss, Ansichten, Schnitt 1:20, Details 1:5, Stückliste (Christian 25.12.2026)
+import './planart.js';// mod:planart gemeinsamer Rahmen für weitere Planarten auf Planblättern
+import './tuerplan.js';// mod:tuerplan Türen und Tore 1:20 (Christian 25.12.2026)
+import './steinplan.js';// mod:steinplan Einteilungsplan Einsteinmauerwerk 1:50 (Christian 25.12.2026)
+import './abteilplan.js';// mod:abteilplan Keller- und Estrichabteile 1:50 (Christian 25.12.2026)
+import './briefplan.js';// mod:briefplan Briefkastenanlage 1:20 (Christian 25.12.2026)
+import './einfuegepunkt.js';// mod:einfuegepunkt Bezugspunkt in LV95 für andere Büros (Christian 25.12.2026)
 import './pv.js';// mod:pv PV-Anlage auf dem Dach: Module, Aufständerung, Belegung (Christian 25.12.2026)
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
 import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)

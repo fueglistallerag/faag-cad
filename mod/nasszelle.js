@@ -146,6 +146,7 @@ function oeffnung(X,x,w,HB){const I=winfo(w),n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x
  o+=l(Q(lo,I.d[0]),Q(lo,I.d[n]),.25)+l(Q(hi,I.d[0]),Q(hi,I.d[n]),.25);
  if(x.art==='durchbruch')return o+l(Q(lo,I.d[0]),Q(hi,I.d[0]),.13,da())+l(Q(lo,I.d[n]),Q(hi,I.d[n]),.13,da());
  if(x.art)return o+f([Q(lo,(D[0]+D[1])/2-.02),Q(hi,(D[0]+D[1])/2-.02),Q(hi,(D[0]+D[1])/2+.02),Q(lo,(D[0]+D[1])/2+.02)],'#fff',.25);
+ if(x.kind==='einbau')return o+l(Q(lo,I.d[0]),Q(hi,I.d[0]),.18)+l(Q(lo,I.d[n]),Q(hi,I.d[n]),.18);// mod:planart Briefkasten, Gitter und andere Einbauteile sind keine Tür
  return o+C.d20.tuer(X,x,w,HB,(C.tuer5&&C.tuer5.effAng?C.tuer5.effAng(x):90)*DEG)}
 function imWand(X,p){for(const w of waende(X.r.lv)){const I=winfo(w),q=sub(p,I.a),s=dot(q,I.u),h=dot(q,I.n);if(s>-.02&&s<I.L+.02&&h>Math.min(...I.d)-.005&&h<Math.max(...I.d)+.005)return w}return null}
 function apparat(X,e){const G=Z.geoS(e),bx=X.r&&X.r.poly&&e.s==='dusche'&&C.auswahl&&C.auswahl.artVon(C.bwd(X.r)[0])==='platten'?Math.abs(C.polyArea(G.box)):0;let o='';/* Dusche bodeneben: Bodenplatten laufen durch */for(const l of G.L){const P=l.pts.map(X.L),c=imWand(X,mitte(l.pts)),wd=l.thin||c?.13:.25;o+=l.zu?po(P,c||bx&&Math.abs(C.polyArea(P))>bx*.4?'none':l.fill?'#111':'#fff',wd,c?da():''):li(P,wd,c?da():'')}
