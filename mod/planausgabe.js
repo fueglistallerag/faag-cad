@@ -221,7 +221,7 @@ async function csv(){const q=s=>{s=String(s==null?'':s);return/[;"\n]/.test(s)?'
  const rows=[['Nr.','Name','Format','Massstab','Index','Datum','Status','Definitiv am']].concat(shs().map(S=>[S.nr,S.name,fmtOf(S),msOf(S),idxOf(S),datOf(S),S.status==='frei'?'Definitiv':S.status==='vorab'?'Vorabzug':'Entwurf',S.fdat||'']));
  const txt='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')+'\r\n';
  return await C.dl(base()+'_Planliste.csv',new Blob([txt],{type:'text/csv;charset=utf-8'}),'text/csv')?'Planliste als CSV gespeichert (Excel: Semikolon).':'CSV konnte nicht gespeichert werden.'}
-function sheetStr(S){const [W,H]=C.shDim(S);return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`}}
+function sheetStr(S){if(C.blattFit)C.blattFit(S);/* mod:blattpass */const [W,H]=C.shDim(S);return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`}}
 function render(L){if(C.viewMode==='d3')C.setView('plan');const out=L.map(S=>Object.assign({S},sheetStr(S)));C.renderPlan();return out}
 function druck(L){const R=render(L);let pb=$('#printbox');if(!pb){pb=document.createElement('div');pb.id='printbox';document.body.appendChild(pb)}
  const sz=[...new Set(R.map(r=>r.W+'x'+r.H))];

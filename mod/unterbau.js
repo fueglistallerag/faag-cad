@@ -16,9 +16,16 @@ function par(){const b=C.M.bp||{};let mb=.05;try{const g=C.GEL&&C.GEL.G&&C.GEL.G
 C.HATCH.mager=C.HATCH.mager||{g:'#fff',m:'linie',w:45,a:1.2,s:'#777',st:.1};if(C.MATNAME){C.MATNAME.kies=C.MATNAME.kies||'Kies';C.MATNAME.mager='Magerbeton'}
 // Geschoss auf Terrain mit Teil ohne Geschoss darunter → Flächen (Polygone mit Löchern)
 let GC={k:'',v:null};
+// Streifen unter 30 cm Breite sind kein Teil ohne Keller (911, 25.12.2026: Wand darüber wenige cm versetzt, ihre Dämmung liegt ausserhalb
+// des Kellers → schmale Bodenplatte mit Kies neben der Kellerwand). Öffnen: Keller um 15 cm wachsen lassen, Rest wieder um 15 cm wachsen
+// lassen und auf die echte Differenz beschneiden – grosse Flächen ohne Keller bleiben genau, angehängte Streifen fallen weg.
+function ohneStreifen(P,Hs,r){const g=globalThis.polygonClipping,G=g&&(g.union?g:g.default);if(!G||!Hs.length)return r;const d=.15,SH=[[d,0],[-d,0],[0,d],[0,-d],[d,d],[d,-d],[-d,d],[-d,-d]];
+ try{const rd=v=>Math.round(v*1000)/1000/* auf mm: polygon-clipping scheitert sonst an fast gleichen Kanten */,cl=R=>{const q=R.map(p=>[rd(p[0]),rd(p[1])]);const a=q[0],b=q[q.length-1];if(a[0]!==b[0]||a[1]!==b[1])q.push(a.slice());return q},tr=(M,dx,dy)=>M.map(F=>F.map(R=>R.map(p=>[rd(p[0]+dx),rd(p[1]+dy)]))),dil=M=>G.union(M,...SH.map(([x,y])=>tr(M,x,y)));
+  const A=[[cl(P)]],H=Hs.map(h=>[cl(h)]),base=G.difference(A,...H);if(!base.length)return[];const core=G.difference(A,dil(H));if(!core.length)return[];
+  return G.intersection(dil(core),base).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){console.warn("ohneStreifen",e);return r}}
 function grund(li){const M=C.M,lv=M.levels[li],lo=M.levels[li-1];if(!lv||!lo||lv.z>.5||lo.z>lv.z-1||!C.huelle||!C.huelle.slabEx)return[];
  const key=C.VER+'|'+li;if(GC.k===key)return GC.v;let v=[];
- try{const a=C.huelle.slabEx(li),b=C.huelle.slabEx(li-1);if(a&&a.bp.length){const Hs=b?b.bp.map(P=>P[0]):[];for(const P of a.bp){const r=Hs.length?C.huelle.minus(P[0],Hs):[[P[0]]];for(const q of r)if(q[0]&&q[0].length>=3&&Math.abs(C.polyArea(q[0]))>.3)v.push(q)}}}catch(e){v=[]}
+ try{const a=C.huelle.slabEx(li),b=C.huelle.slabEx(li-1);if(a&&a.bp.length){const Hs=b?b.bp.map(P=>P[0]):[];for(const P of a.bp){const r=Hs.length?C.huelle.minus(P[0],Hs):[[P[0]]];for(const q of ohneStreifen(P[0],Hs,r))if(q[0]&&q[0].length>=3&&Math.abs(C.polyArea(q[0]))>.3)v.push(q)}}}catch(e){v=[]}
  GC={k:key,v};return v}
 C.unterbau={par,grund,
  // Schnittintervalle der Fläche ohne Keller im Geschoss li
@@ -59,13 +66,16 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M||!M.levels.length)return
    if(rL)pts.push([rL[1],zB],[rL[1],zR],[a,zR]);else pts.push([a,zB]);
    cuts.push({poly:pts,mat:'beton',s50:'frost',grund:1});
    // XPS, Kies, Magerbeton zwischen den Riegeln
-   const x0=rL?rL[1]:a,x1=rR&&rR!==rL?rR[0]:b;if(x1-x0>.02){if(p.xps>0)cuts.push({u0:x0,u1:x1,z0:zX,z1:zB,mat:'daemm',art:'xps',grund:1});if(p.kies>0)cuts.push({u0:x0,u1:x1,z0:zK,z1:zX,mat:'kies',grund:1});if(p.mb>0)cuts.push({u0:x0,u1:x1,z0:zM,z1:zK,mat:'beton',art:'mager',grund:1})}
+   const x0=rL?rL[1]:a,x1=rR&&rR!==rL?rR[0]:b;if(x1-x0>.02){if(p.xps>0)cuts.push({u0:x0,u1:x1,z0:zX,z1:zB,mat:'daemm',art:'d_xps',grund:1});if(p.kies>0)cuts.push({u0:x0,u1:x1,z0:zK,z1:zX,mat:'kies',grund:1});if(p.mb>0)cuts.push({u0:x0,u1:x1,z0:zM,z1:zK,mat:'beton',art:'mager',grund:1})}
    for(const r of rg)if(p.mb>0)cuts.push({u0:r[0]-.05,u1:r[1]+.05,z0:zR-p.mb,z1:zR,mat:'beton',art:'mager',grund:1});
    D2.zSohle.push({u0:x0,u1:x1,z:zM,li})}});
  // 2. Unter der Bodenplatte des untersten Geschosses: Kies und Magerbeton unter dem XPS
  {const l0=M.levels[0],zT=l0.z-(C.faOf?C.faOf(l0):C.FA),zB=zT-BPD(),zX=zB-p.xps,zK=zX-p.kies,zM=zK-p.mb;
   const xs=cuts.filter(c=>!c.poly&&!c.grund&&c.mat==='daemm'&&Math.abs(c.z1-zB)<.003&&Math.abs(c.z0-zX)<.003);
-  for(const c of xs){if(p.kies>0)cuts.push({u0:c.u0,u1:c.u1,z0:zK,z1:zX,mat:'kies'});if(p.mb>0)cuts.push({u0:c.u0,u1:c.u1,z0:zM,z1:zK,mat:'beton',art:'mager'})}
+  // Ecke geschlossen (Christian 25.12.2026, Ausdruck UG unten rechts): Perimeterdämmung der Kellerwand bis UK XPS, Kies und Magerbeton bis unter sie
+  const wd=cuts.filter(c=>!c.poly&&!c.thin&&!c.grund&&c.mat==='daemm'&&c.z1-c.z0>.5&&Math.abs(c.z0-zB)<.02);
+  for(const c of xs){if(!c.art)c.art='d_xps';/* unter der Bodenplatte immer XPS (Farblegende: magenta) */let a=c.u0,b=c.u1;for(const w of wd){if(Math.abs(w.u0-c.u1)<.012){w.z0=zX;b=Math.max(b,w.u1)}else if(Math.abs(w.u1-c.u0)<.012){w.z0=zX;a=Math.min(a,w.u0)}}
+   if(p.kies>0)cuts.push({u0:a,u1:b,z0:zK,z1:zX,mat:'kies'});if(p.mb>0)cuts.push({u0:a,u1:b,z0:zM,z1:zK,mat:'beton',art:'mager'})}
   if(xs.length)D2.zSohle.push({u0:Math.min(...xs.map(c=>c.u0)),u1:Math.max(...xs.map(c=>c.u1)),z:zM,li:0});
   // Frostriegel des untersten Geschosses: Magerbeton auch darunter
   for(const c of cuts)if(c.poly&&c.s50==='frost'&&!c.grund&&p.mb>0){const zs=c.poly.map(q=>q[1]),zmin=Math.min(...zs);if(zmin<zB-.05){const us=c.poly.filter(q=>Math.abs(q[1]-zmin)<1e-4).map(q=>q[0]);

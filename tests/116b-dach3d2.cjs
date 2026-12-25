@@ -37,7 +37,7 @@ ok(rs.length===1&&Math.abs(rs[0].h-.15)<1e-6,'ein durchgehendes Anschlussblech, 
 ok(rs.length&&Math.min(rs[0].a[1],rs[0].b[1])<-.15&&Math.max(rs[0].a[1],rs[0].b[1])>6.15,'von Mauerecke zu Mauerecke (über den Dachrand)');
 ok(await p.evaluate(()=>{CAD.build3();return !!CAD.model3.getObjectByName('dach3d_blech')}),'Anschlussblech im 3D');
 await p.click('[data-pb="s:A"]');await p.waitForTimeout(600);
-const sx=await p.evaluate(()=>({t:[...document.querySelectorAll('#svg text')].some(t=>/Anschlussblech, Aufbordung 15 cm über Substrat/.test(t.textContent)),c:CAD.elevData().cuts.filter(c=>c.blech).length}));
-ok(sx.t&&sx.c>=1,'Schnitt: Anschlussblech geschnitten und beschriftet');
+const sx=await p.evaluate(()=>({t:[...document.querySelectorAll('#svg text')].some(t=>/^Aufbordung 15 cm über Substrat$/.test(t.textContent)),c:CAD.elevData().cuts.filter(c=>c.blech).length}));
+ok(sx.t&&sx.c>=1,'Schnitt: Abdichtung geschnitten, beschriftet «Aufbordung 15 cm über Substrat» (Christian 25.12.2026: «Anschlussblech» und «SIA 271» gestrichen)');
 await p.screenshot({path:'/tmp/cadtest-116b.png'});
 console.log('errs',errs);await zu()})();

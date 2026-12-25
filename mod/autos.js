@@ -125,7 +125,10 @@ const autos=()=>(C.M.symb||[]).filter(e=>e&&e.p&&MOD[e.s]&&!e.weg);
 let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href;
 (async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exports.union?m.exports:null;if(PC&&autos().length&&/^(ansicht|schnitt)$/.test(C.viewMode))C.renderPlan()}catch(e){PC=null}})();
 const r4=v=>Math.round(v*1e4)/1e4;
-function umriss(F,P){const huelle=q=>C.hull2(q),R=F.Y.map(y=>{const r=F.ring(y);return r.map(([x,z])=>P(x,y,z)).concat(r.map(([x,z])=>P(-x,y,z)))}),T=[];
+// mod:tempo Umriss je Auto merken: P ist affin (Lage und Blickrichtung), vier Punkte bestimmen ihn. Das Vereinigen brauchte bei jedem Bild rund 0.2 s
+const UMR=new Map();
+function umriss(F,P){const f=v=>v.toFixed(6),k=(PC?'':'-')+F.m.H+'|'+F.L+'|'+F.B+'|'+[[0,0,0],[1,0,0],[0,1,0],[0,0,1],[0,F.L,0]].map(q=>P(...q).map(f).join()).join('|');let M=UMR.get(F);if(!M)UMR.set(F,M=new Map());let u=M.get(k);if(!u){if(M.size>40)M.clear();M.set(k,u=umriss0(F,P))}return u.map(q=>q.map(p=>p.slice()))}
+function umriss0(F,P){const huelle=q=>C.hull2(q),R=F.Y.map(y=>{const r=F.ring(y);return r.map(([x,z])=>P(x,y,z)).concat(r.map(([x,z])=>P(-x,y,z)))}),T=[];
  for(let i=0;i<R.length-1;i++)T.push(huelle(R[i].concat(R[i+1])));
  for(const y of F.rad)for(const s of [1,-1]){const q=[];for(let i=0;i<32;i++){const a=i*Math.PI/16;for(const x of [F.hb,F.hb-.2])q.push(P(s*x,y+F.m.r*Math.cos(a),F.m.r+F.m.r*Math.sin(a)))}T.push(huelle(q))}
  for(const q of anbau(F))T.push(huelle(q.map(p=>P(...p))));

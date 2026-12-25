@@ -66,12 +66,12 @@ function extraOf(c){const s=SIZE[c.id]||{},x=JSON.parse(JSON.stringify(c.x||{}))
 // Element in eine Wand setzen. Rückgabe {o} oder {err}
 function placeIn(w,c,t){
  if(c.tpl){const r=C.placeOpening(w,'tuer',c.tpl,t);return r}
- const x=extraOf(c);const r=C.placeOpening(w,c.kind,'frei',t,x);if(r.o&&c.kind==='tuer')r.o.hinge=c.ea==='haustuer'?(x.sts==='r'?'l':'r'):'l';return r}
+ const x=extraOf(c);if(c.ea==='garage')x.dg=1;/* mod:leibung Höhe = fertig */const r=C.placeOpening(w,c.kind,'frei',t,x);if(r.o&&c.kind==='tuer')r.o.hinge=c.ea==='haustuer'?(x.sts==='r'?'l':'r'):'l';return r}
 function bkFrei(p,n){const s=bkSize(n),e={id:C.nid('EB'),lv:C.M.cur,p:[+p[0].toFixed(3),+p[1].toFixed(3)],rot:0,n:bkGrid(n).n,w:s.w,d:.4,h:s.h,uk:.9};C.M.ebk.push(e);return e}
 const labelOf=o=>{const e=o.ea;if(e==='garage')return 'GT';if(e==='haustuer')return 'HT';if(e==='briefkasten')return 'BK';if(e==='kellerfenster')return 'KF';if(e==='gitter')return 'LG';if(e==='kernbohrung')return 'KB';if(e==='glasbaustein')return 'GB';return ''};
 // Beschriftung als Teile [Text, data-tx-Schlüssel]
 function labParts(o){const W=['o:'+o.id+':w'],H=['o:'+o.id+':h'],k=labelOf(o);
- if(o.ea==='garage'||o.ea==='haustuer')return[[k+' '],[f2(o.w),...W],['/'],[f2(o.h),...H]];
+ if(o.ea==='garage'||o.ea==='haustuer')return[[k+' '],[C.leibO(o)&&o.ea==='haustuer'?C.fmD(C.tuerMass(o,'w')).replace(/<[^>]+>/g,''):f2(o.w),...W],['/'],[C.leibO(o)?C.fmD(C.tuerMass(o,'h')).replace(/<[^>]+>/g,''):f2(o.h),...H]];/* mod:leibung */
  if(o.ea==='kernbohrung')return[[k+' Ø '],[String(cmv(o.w)),...W]];
  if(o.ea==='briefkasten'&&o.her)return[[k+' '+o.her.name+' '],[String(cmv(o.w)),...W],['/'],[String(cmv(o.h)),...H]];// mod:import2
  if(o.ea==='briefkasten')return[[k+' '+(o.n||1)+' Fächer '],[String(cmv(o.w)),...W],['/'],[String(cmv(o.h)),...H]];
@@ -292,7 +292,7 @@ C.HOOKS.props.push((el,id)=>{if(!el)return'';
  if(C.kindOf(id)!=='open'||!isEa(el))return'';const w=C.M.walls.find(x=>x.id===el.wall);if(!w)return'';
  let h=`<p class="ttl">${C.esc(NAME[el.ea])}</p><p class="sub">${C.esc(labTxt(el))} · in Wand ${w.id} (${C.esc(C.WT[w.type].kurz)})</p>`;
  if(el.ea==='garage')h+=row('Torart',o2('typ',el.typ||'sek',Object.entries(GTYP)));
- if(el.ea==='kernbohrung')h+=row('Ø cm',C.num('w',cmv(el.w)));else if(el.ea!=='briefkasten'||el.her/* mod:import2 */)h+=row('Breite cm',C.num('w',Math.round(el.w*1000)/10))+row('Höhe cm',C.num('h',Math.round(el.h*1000)/10));
+ if(el.ea==='kernbohrung')h+=row('Ø cm',C.num('w',cmv(el.w)));else if(el.ea!=='briefkasten'||el.her/* mod:import2 */){const LB=el.kind==='tuer'&&C.leibO(el)/* mod:leibung */,m=k=>Math.round(C.tuerMass(el,k)*1e4)/100;h+=row(LB?el.ea==='garage'?'Breite roh cm':'Durchgang Breite cm':'Breite cm',C.num('w',m('w')))+row(LB?el.ea==='garage'?'Höhe fertig cm':'Durchgang Höhe cm':'Höhe cm',C.num('h',m('h')))}
  if(el.ea==='briefkasten'&&!el.her/* mod:import2 */)h+=row('Fächer',n2('n',el.n||1))+row('Grösse',`<output>${cmv(el.w)}/${cmv(el.h)} cm</output>`);
  if(el.ea==='haustuer')h+=row('Seitenteil cm',n2('st',cmv(+el.st||.4)))+row('Seitenteil',o2('sts',el.sts||'r',[['r','rechts'],['l','links']]))+row('Aufgehen',C.opt('swing',el.swing,[['in','zur Innenseite'],['out','zur Aussenseite']]));
  if(el.ea!=='garage'&&el.ea!=='haustuer')h+=row(el.ea==='kernbohrung'?'UK über Boden cm':'Brüstung cm',C.num('sill',cmv(el.sill||0)));
