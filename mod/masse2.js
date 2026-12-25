@@ -27,7 +27,7 @@ const numv=s=>{const v=parseFloat(String(s).replace(',','.').replace(/[^0-9.\-]/
 const info=w=>C.infC.get(w.id)||C.info(w);
 const wallsLv=lv=>C.M.walls.filter(w=>w.lv===(lv||C.M.cur));
 function sayRot(t){C.say(t);try{const x=document.querySelector('#ans .txt');if(x){x.style.color=ROT;x.dataset.m2='rot'}}catch(_){}}
-let SAYT=0,NACH=null;const sayRotMal=t=>{NACH=t;const n=Date.now();if(n-SAYT>900){SAYT=n;sayRot(t)}};
+let SAYT=0,NACH=null;const sayRotMal=t=>{if(C.still)return;/* mod:leibung */NACH=t;const n=Date.now();if(n-SAYT>900){SAYT=n;sayRot(t)}};
 // beim Loslassen die rote Meldung nochmals zeigen (andere Module melden «verschoben»)
 document.addEventListener('pointerdown',()=>{NACH=null},true);
 document.addEventListener('pointerup',()=>{if(NACH){const t=NACH;NACH=null;setTimeout(()=>sayRot(t),30)}});

@@ -151,8 +151,8 @@ function doorSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const n=I
  s+=C.griffSym(h0,mul(I.n,g),mul(I.u,k),wl,big?bl:0,col);
  s+=`<path data-ft="bogen" d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
  // Mass als Bruch auf der Aufschlagseite: Mauerlicht (ML) oder lichter Durchgang (LD)
- const fs=C.T(2.0);if(fs>=5){const mb=x.mb||T.mb,L2=mb==='ld'?ld(x,T):{w:x.w,h:x.h},c=C.W2S(Q(x.t,f+g*C.pm(big?5.4:4.5)));
-  s+=bruch(c,angOf(I),fs,isS,x,(mb==='ld'?'LD ':'')+C.fmD(L2.w),C.fmD(L2.h),big?T.ei:'',mb!=='ld')}
+ const fs=C.T(2.0);if(fs>=5){const mb=x.mb||T.mb,L2=mb==='ld'?ld(x,T):{w:C.tuerMass(x,'w'),h:C.tuerMass(x,'h')}/* mod:leibung */,c=C.W2S(Q(x.t,f+g*C.pm(big?5.4:4.5)));
+  s+=bruch(c,angOf(I),fs,isS,x,(mb==='ld'?'LD ':C.tuerLD(x))+C.fmD(L2.w),C.fmD(L2.h),big?T.ei:'',mb!=='ld')}
  return `<g data-id="${x.id}" data-ftyp="${esc(T.id)}">${s}</g>`}
 
 H.openSym.unshift((x,w,isS)=>{if(!x.ft||x.art||x.ea)return null;const T=typ(x.ft);if(!T||T.kind!==x.kind)return null;

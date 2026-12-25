@@ -52,7 +52,7 @@ function restore(o,S){Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,S)}
 function screenOf(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;C.joints();const I=C.infC.get(w.id)||C.info(w);const q=C.W2S(C.pt(I,o.t,0)),r=C.svg.getBoundingClientRect();return[r.left+q[0],r.top+q[1]]}
 function btns(k,list,cur){return `<div class="bt" data-g="${k}"><span>${esc(list.lbl)}</span>${list.map(([v,n])=>`<button type="button" data-v="${esc(v)}" class="${String(cur)===String(v)?'on':''}">${esc(n)}</button>`).join('')}</div>`}
 function body(){const o=Q.o,F=o.kind==='fenster';let h=`<div class="hd"><span>${esc(C.on(o))}</span><small>Masse in cm</small></div><div class="ms">`+
-  `<label>Breite<input data-f="w" value="${cmv(o.w)}"></label><label>Höhe<input data-f="h" value="${cmv(o.h)}"></label>`+
+  `<label>${!F&&C.tuerZu(o).w?'Durchgang':'Breite'}<input data-f="w" value="${cmv(C.tuerMass(o,'w'))}"></label><label>Höhe<input data-f="h" value="${cmv(C.tuerMass(o,'h'))}"></label>`+
   (F||o.art==='nische'||o.art==='durchbruch'?`<label>Brüstung<input data-f="sill" value="${cmv(o.sill||0)}"></label>`:'')+'</div>';
  const B=(k,lbl,list,cur)=>{list.lbl=lbl;return btns(k,list,cur)};
  if(F){h+=B('oa','Öffnung',OA(o).map(([v,n])=>[v,v==='s'?n:OAK[v]]),oaOf(o));
@@ -79,13 +79,13 @@ function openQuick(o){closeQuick(false);if(!o)return;if(C.sel!==o.id)C.select(o.
  C.say(C.on(o)+': Masse eintippen, Öffnung wählen. Enter übernimmt, Esc bricht ab.')}
 function readNum(v){const s=String(v).trim();if(!s)return null;let n=C.numv(s);if(isNaN(n))return NaN;if(n>=20||!/[.,]/.test(s)&&n>=5)n/=100;return n}// «140» = cm, «1.40» = m
 function quickOk(){if(!Q)return;const o=Q.o,S=Q.S,box=Q.box,err=[];const val={};box.querySelectorAll('input[data-f]').forEach(i=>val[i.dataset.f]=readNum(i.value));
- const w=C.M.walls.find(x=>x.id===o.wall);
+ const w=C.M.walls.find(x=>x.id===o.wall);{const z=C.tuerZu(o);for(const k of ['w','h'])if(z[k]&&val[k]>0){val[k]=Math.round((val[k]+z[k])*1e5)/1e5;if(Math.abs(val[k]-o[k])>1e-6)o.dg=1}}/* mod:leibung getippt = Durchgang */
  if(val.h!=null){if(isNaN(val.h)||val.h<.2||val.h>4)err.push('Höhe zwischen 20 und 400 cm');else if(Math.abs(val.h-o.h)>1e-6){o.h=val.h;o.tpl='frei'}}
  if(val.sill!=null){if(isNaN(val.sill)||val.sill<0||val.sill>3)err.push('Brüstung zwischen 0 und 300 cm');else if(Math.abs(val.sill-(o.sill||0))>1e-6){o.sill=val.sill;o.tpl='frei'}}
  if(val.w!=null){if(isNaN(val.w)||val.w<.3||val.w>8)err.push('Breite zwischen 30 und 800 cm');else if(Math.abs(val.w-o.w)>1e-6){const old=o.w;o.w=val.w;o.tpl='frei';const f=w?C.fitOpening(w,o.t,o.w,o):{t:o.t};
    if(f.err){if((H.openFit||[]).length)H.openFit.forEach(g=>g(o));else{o.w=old;err.push(f.err)}}else if(f.t!==undefined)o.t=f.t}}
  const changed=JSON.stringify(o)!==JSON.stringify(S);closeQuick(false);
- if(changed){C.commit();C.say(C.on(o)+': '+cmv(o.w)+'/'+cmv(o.h)+(o.kind==='fenster'?', Brüstung '+cmv(o.sill||0):'')+(err.length?' – nicht übernommen: '+err.join(', '):'')+'. Ctrl+Z holt zurück.')}
+ if(changed){C.commit();C.say(C.on(o)+': '+cmv(C.tuerMass(o,'w'))+'/'+cmv(C.tuerMass(o,'h'))+(o.kind==='fenster'?', Brüstung '+cmv(o.sill||0):'')+(err.length?' – nicht übernommen: '+err.join(', '):'')+'. Ctrl+Z holt zurück.')}
  else{C.refresh();if(err.length)C.say('Nicht übernommen: '+err.join(', ')+'.')}}
 function closeQuick(revert){if(!Q)return;const q=Q;Q=null;q.box.remove();if(revert){restore(q.o,q.S);C.refresh();C.say('Abgebrochen.')}}
 document.addEventListener('pointerdown',e=>{if(Q&&!Q.box.contains(e.target))quickOk()},true);

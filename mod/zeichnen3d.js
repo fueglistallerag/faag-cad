@@ -66,8 +66,8 @@ function openAt(e,P){const tool=C.tool,M=C.M;let w=null,al=0;
   if(id){const k=C.kindOf(id);w=k==='wall'?M.walls.find(x=>x.id===id):k==='open'?M.walls.find(x=>x.id===(M.open.find(o=>o.id===id)||{}).wall):null;
    if(w){const I=C.infC.get(w.id)||C.info(w);al=dot(sub([h.point.x,-h.point.z],I.a),I.u)}}}catch(_){}
  if(!w&&P){const r=C.wallAt([P.x,-P.z],.4);if(r){w=r.w;al=r.al}}
- if(!w)return null;const T=(tool==='fenster'?C.FTPL:C.TTPL).find(x=>x.id===(tool==='fenster'?C.ftpl:C.ttpl))||(tool==='fenster'?C.FTPL[0]:C.TTPL[0]);
- const t0=Math.round(al/C.gs())*C.gs(),f=C.fitOpening(w,t0,T.w);return{w,t:f.t??t0,T,bad:f.err}}
+ if(!w)return null;let T=(tool==='fenster'?C.FTPL:C.TTPL).find(x=>x.id===(tool==='fenster'?C.ftpl:C.ttpl))||(tool==='fenster'?C.FTPL[0]:C.TTPL[0]);
+ if(tool==='tuer')T=C.tuerRoh(w,T);/* mod:leibung */const t0=Math.round(al/C.gs())*C.gs(),f=C.fitOpening(w,t0,T.w);return{w,t:f.t??t0,T,bad:f.err}}
 
 /* ---------- Vorschau zeichnen (nur Vorschau-Meshes) ---------- */
 function show(){mk();addDom();const T=C.THREE,z=zW(),lv=lvc(),h=lv?lv.h:2.6;

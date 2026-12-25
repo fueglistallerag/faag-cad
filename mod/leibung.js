@@ -16,22 +16,50 @@ H.elevPost.push(D=>{if(!D.E||!D.E.cut)return;const cuts=D.cuts;
    const za=z(c.u0),zb=z(c.u1),d=Math.min(za,zb)-c.z1;if(d<-.03||d>.12||c.z1-c.z0<.05)continue;
    cuts[i]=Object.assign({},c,{poly:[[c.u0,c.z0],[c.u1,c.z0],[c.u1,zb],[c.u0,za]],z1:Math.max(za,zb),lb:1})}}});
 
-/* ---------- Prüfung: lichte Breite zwischen den Rahmen ---------- */
+/* ---------- Durchgangsmass der Aussentür ---------- */
+// Christian 25.12.2026: eingegeben wird der Durchgang (80 = 80 cm zwischen den Rahmen), das Rohmass folgt daraus. Umrechnung im Kern (C.tuerZu, C.tuerMass,
+// C.tuerRoh). Wo der Platz fehlt: Meldung «zu breit», Lösung 4 cm Leibungsdämmung. Bestehende Türen bleiben, bis jemand «Beheben» klickt.
 // Nutzbare Breite mindestens 0.80 m: SIA 500 Ziff. 3.3 (Procap Merkblatt A133, 09/2020). Beim Mehrfamilienhaus meldet mod/pruefung.js strenger (Fluchtweg).
-const MIN=.8,ROH=1.2,cm=v=>Math.round(v*100);
-H.checks.push(()=>(C.M.pruef||{}).typ==='mfh'?[]:C.M.open.filter(o=>!o.ab&&o.ph!=='b'&&o.ea!=='garage'&&C.leibO(o)&&C.tuerLicht(o)<MIN-.005).map(o=>['w',
- `${C.on(o)}: Durchgang nur ${cm(C.tuerLicht(o))} cm (${C.fm(o.w)} m roh, ${cm(C.lapO(o))} cm Leibungsdämmung und 2 cm Rahmen je Seite), mind. ${cm(MIN)} cm.`,o.id,'SIA 500 Ziff. 3.3 (Türen, nutzbare Breite), beim Einfamilienhaus Empfehlung']));
-if(C.hgFix)C.hgFix.push([/Durchgang nur \d+ cm .*Leibungsdämmung/,'Tür auf passendes Rohmass verbreitern',c=>{const o=C.M.open.find(x=>x.id===c[2]),w=o&&C.M.walls.find(x=>x.id===o.wall);if(!w)return null;
- const knapp=Math.ceil((o.w-C.tuerLicht(o)+MIN)*100-1e-6)/100,B=o.ea==='haustuer'||knapp>=ROH?[knapp]:[ROH,1.15,1.1,1.05,knapp].filter((b,i,a)=>b>=knapp-1e-9&&a.indexOf(b)===i),w0=o.w,t0=o.t;
- // 1.20 m wie bei 597; wo die Tür damit an eine Querwand stösst oder nicht 90° aufgeht, das nächste schmalere Mass
- const frei=()=>{const g=C.anschlag?C.anschlag(o):null,m2=C.masse2,a=o.ea||!m2?90:(m2.t5||m2).doorLimit(o)/* wie die Prüfung, ohne die 5 cm Luft der Zeichnung */;return(g==null||g>=.0995)&&a>=89.5};let grund='',erst=null;
- for(const b of B){const f=C.fitOpening(w,t0,b,o);if(f.err){grund=grund||f.err;continue}o.w=b;o.t=f.t;if(!erst)erst=[b,f.t];if(frei()){erst=[b,f.t];break}o.w=w0;o.t=t0}
- if(erst){[o.w,o.t]=erst;const ok=frei();return`${C.on(o)} auf ${C.fm(o.w)} m roh verbreitert, Durchgang ${cm(C.tuerLicht(o))} cm${Math.abs(o.t-t0)>.0005?', '+cm(Math.abs(o.t-t0))+' cm verschoben':''}.`+(ok?'':' Die Tür stösst an eine Wand: Lage oder Anschlag anpassen.')}
- return'Geht nicht: '+grund}]);
+const MIN=.8,DUENN=.04,TORH=2.125,cm=v=>Math.round(v*100),r5=v=>Math.round(v*1e5)/1e5,cm1h=v=>String(Math.round(v*1e4)/100);
+const wandOf=o=>C.M.walls.find(x=>x.id===o.wall),aussen=o=>o.kind==='tuer'&&!o.ab&&o.ph!=='b'&&o.ea!=='garage'&&!!C.leibO(o);
+// steht frei: Anschlag 10 cm neben dem Band und 90° Öffnung (wie die Prüfung, ohne die 5 cm Luft der Zeichnung)
+const frei=o=>{const g=C.anschlag?C.anschlag(o):null,m2=C.masse2,a=o.ea||!m2?90:(m2.t5||m2).doorLimit(o),D=C.oDist?C.oDist(o):null;return(g==null||g>=.0995)&&a>=89.5&&(!D||(D.lo-D.left>-.002&&D.right-D.hi>-.002))/* nicht in eine Querwand */};
+// Tür mit Durchgang b, Leibungsdämmung d und Anschlag h probeweise setzen; {w,t} wenn sie Platz hat, sonst null. Die Tür bleibt unverändert.
+function probe(o,b,d,h){const w=wandOf(o);if(!w)return null;const w0=o.w,t0=o.t,l0=o.leibd,h0=o.hinge,hat='leibd'in o;C.still=1;/* keine Meldung beim Probieren */try{if(d!=null)o.leibd=d;if(h)o.hinge=h;o.w=r5(b+C.tuerZu(o).w);const f=C.fitOpening(w,t0,o.w,o);if(f.err)return null;o.t=f.t;return frei(o)?{w:o.w,t:f.t}:null}
+ finally{C.still=0;o.w=w0;o.t=t0;o.hinge=h0;if(hat)o.leibd=l0;else delete o.leibd}}
+// grösster Durchgang bis 1.20 m auf 1 cm, der an dieser Stelle Platz hat (der Reihe nach: der Platz ist nicht stetig, etwa an schrägen Wänden)
+function platz(o,d,h){for(let b=120;b>=60;b--)if(probe(o,b/100,d,h))return b/100;return 0}
+const andere=o=>o.hinge==='r'?'l':'r';
+// was an dieser Stelle weiterhilft: dünnere Dämmung oder Anschlag wechseln, nur wenn es mehr gibt als p
+function hilft(o,p){const d=C.lapO(o),q=d>DUENN+.001?platz(o,DUENN):0,a=o.ea?0:platz(o,d,andere(o)),L=[];if(q>p+.001)L.push(`mit ${cm(DUENN)} cm Leibungsdämmung haben ${cm(q)} cm Platz`);if(a>p+.001)L.push(`mit Anschlag ${o.hinge==='r'?'links':'rechts'} haben ${cm(a)} cm Platz`);return L.join(', ')}
+const decke=o=>{const w=wandOf(o),l=w&&C.lvOf(w.lv);return l?l.h-(+C.FA||.12)-((+l.db)||.28):9};
+function setzen(o,b,d,h){const p=probe(o,b,d,h);if(!p)return null;const H0=o.dg?C.tuerMass(o,'h'):o.h;/* eingetippte Durchgangshöhe bleibt; bei bisherigen Türen gilt neu das eingetragene Mass als Durchgangshöhe */if(d!=null)o.leibd=d;if(h)o.hinge=h;o.w=p.w;o.t=p.t;o.dg=1;o.tpl='frei';const hn=r5(H0+C.tuerZu(o).h);if(hn<=o.h+1e-6||(o.sill||0)+hn<=decke(o)+1e-6){o.h=hn;return{h:''}}return{h:' Die Höhe bleibt, darüber ist kein Platz.'}}
+C.tuerPlatz=platz;C.tuerProbe=probe;
+H.checks.push(()=>{const out=[],mfh=(C.M.pruef||{}).typ==='mfh';for(const o of C.M.open){if(!aussen(o))continue;const b=C.tuerLicht(o),d=C.lapO(o),wd=C.fm(o.w);
+  if(o.dg&&b>=MIN-.005&&!frei(o)){const p=platz(o,d),x=hilft(o,p);
+   out.push(['w',`${C.on(o)}: ${cm(b)} cm Durchgang ist hier zu breit (${wd} m roh). ${p?`Platz haben höchstens ${cm(p)} cm`:'So geht die Tür nicht ganz auf'}${x?', '+x:''}.`,o.id,'Anschlag mind. 10 cm, Öffnung 90°'])}
+  else if(!mfh&&b<MIN-.005){const p=platz(o,d),x=p<MIN-.005?hilft(o,p):'';
+   out.push(['w',`${C.on(o)}: Durchgang nur ${cm(b)} cm (${wd} m roh, ${cm(d)} cm Leibungsdämmung und 2 cm Rahmen je Seite), mind. ${cm(MIN)} cm.`+(p<MIN-.005?` ${cm(MIN)} cm ist hier zu breit${x?', '+x:''}.`:''),o.id,'SIA 500 Ziff. 3.3 (Türen, nutzbare Breite), beim Einfamilienhaus Empfehlung'])}}
+ // Garagentor: die fertige Höhe ist ein Mindestmass, die Dämmung am Sturz liegt darüber
+ for(const o of C.M.open)if(o.ea==='garage'&&!o.ab&&o.ph!=='b'&&C.leibO(o)&&C.tuerMass(o,'h')<TORH-.0005)out.push(['w',`${C.on(o)}: Tor fertig nur ${cm1h(C.tuerMass(o,'h'))} cm hoch (${cm1h(o.h)} cm roh, ${cm1(C.lapO(o))} cm Dämmung am Sturz), mind. ${cm1h(TORH)} cm.`,o.id,'Bürostandard Garagentor']);
+ return out});
+if(C.hgFix)C.hgFix.push(
+ [/Tor fertig nur .* cm hoch/,'Sturz höher setzen',c=>{const o=C.M.open.find(x=>x.id===c[2]);if(!o)return null;const h=r5(TORH+C.tuerZu(o).h);if((o.sill||0)+h>decke(o)+1e-6)return`Geht nicht: roh ${cm1h(h)} cm, unter der Decke sind nur ${cm1h(decke(o))} cm.`;o.h=h;o.dg=1;o.tpl='frei';return`${C.on(o)}: Sturz roh auf ${cm1h(h)} cm, fertig ${cm1h(TORH)} cm hoch.`}],
+ [/Durchgang nur \d+ cm .*Leibungsdämmung|cm Durchgang ist hier zu breit/,'Rohmass anpassen',c=>{const o=C.M.open.find(x=>x.id===c[2]);if(!o)return null;const d=C.lapO(o),zu=!!o.dg,soll=zu?C.tuerLicht(o):Math.max(MIN,o.ea==='haustuer'?MIN:Math.min(1,o.w)),St=[1,.9,MIN].filter(b=>b<soll-.001),L=[soll,...St],t0=o.t;
+  const text=b=>`${C.on(o)}: Durchgang ${cm(b)} cm, ${C.fm(o.w)} m roh${Math.abs(o.t-t0)>.005?', '+cm(Math.abs(o.t-t0))+' cm verschoben':''}`;
+  // eingetippter Durchgang bleibt: dünnere Dämmung, sonst Anschlag wechseln. Bisherige Türen: Rohmass grösser, die Dämmung bleibt, solange es Platz hat
+  if(zu&&soll>=MIN-.005){if(d>DUENN&&setzen(o,soll,DUENN))return text(soll)+`, Leibungsdämmung ${cm(DUENN)} cm.`;if(!o.ea&&setzen(o,soll,null,andere(o)))return text(soll)+`, Anschlag ${o.hinge==='r'?'rechts':'links'}.`}
+  for(const e of d>DUENN?[null,DUENN]:[null])for(const b of L)if(b>=MIN-.001&&probe(o,b,e)){const hh=setzen(o,b,e).h,x=b<soll-.001?hilft(o,b):'';
+   return text(b)+(e!=null?`, Leibungsdämmung ${cm(e)} cm, mit ${cm(d)} cm zu breit`:'')+'.'+(b<soll-.001?` ${cm(soll)} cm ist hier zu breit${x?', '+x:''}.`:'')+hh}
+  return`Geht nicht: ${cm(MIN)} cm Durchgang ist hier auch mit ${cm(DUENN)} cm Leibungsdämmung zu breit. Lage oder Anschlag anpassen.`}]);
 
 /* ---------- Eigenschaften: Dicke der Leibungsdämmung ---------- */
 const dran=o=>{if(!o||o.kind!=='tuer')return false;if(C.leibO(o))return true;return o.leibd===0&&!!C.leibO(Object.assign({},o,{leibd:undefined}))};
 H.propsAdd=H.propsAdd||[];H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!dran(el))return'';const b=C.lapO(el);
- return`<div class="row" data-lb="leib"><label>Leibungsdämmung cm</label><input type="text" data-lbd value="${cm1(b)}" title="Dämmung mit Putz seitlich und am Sturz, bis an den Rahmen. Leer = Vorgabe"></div><p class="sub">Fertiges Licht ${C.fm(el.w-2*b)} × ${C.fm(el.h-b)} m, roh ${C.fm(el.w)} × ${C.fm(el.h)} m.${el.ea==='garage'?'':` Durchgang zwischen den Rahmen ${C.fm(C.tuerLicht(el))} m.`}</p>`});
+ const roh=`roh ${C.fmD(el.w)} × ${C.fmD(el.h)} m`;
+ return`<div class="row" data-lb="leib"><label>Leibungsdämmung cm</label><input type="text" data-lbd value="${cm1(b)}" title="Dämmung mit Putz seitlich und am Sturz, bis an den Rahmen. Leer = Vorgabe"></div><p class="sub">${el.ea==='garage'?`Fertiges Licht ${C.fm(el.w-2*b)} × ${C.fmD(el.h-b)} m, ${roh}.`:`Durchgang ${C.fm(C.tuerLicht(el))} × ${C.fm(C.tuerMass(el,'h'))} m, ${roh}.`}</p>`});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.lbd===undefined||!t.closest('#props'))return;const o=C.sel&&C.findAny(C.sel);if(!dran(o))return;
- const v=parseFloat(String(t.value).replace(',','.'));if(isFinite(v))o.leibd=Math.max(0,Math.min(.15,v/100));else delete o.leibd;C.commit();C.renderProps()});
+ const v=parseFloat(String(t.value).replace(',','.'));const m={w:C.tuerMass(o,'w'),h:C.tuerMass(o,'h')},w0=o.w,h0=o.h;if(isFinite(v))o.leibd=Math.max(0,Math.min(.15,v/100));else delete o.leibd;
+ // eingetippter Durchgang bleibt, das Rohmass folgt der Dämmung
+ if(o.dg){const z=C.tuerZu(o);o.h=r5(m.h+z.h);o.w=r5(m.w+z.w);const f=C.fitOpening(wandOf(o),o.t,o.w,o);if(f.err){o.w=w0;o.h=h0;C.say('Rohmass bleibt: '+f.err)}else o.t=f.t}
+ C.commit();C.renderProps()});
