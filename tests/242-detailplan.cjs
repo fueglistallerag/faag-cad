@@ -8,12 +8,12 @@ await p.evaluate(()=>{const C=CAD,mk=(id,lv,a,dir,fx)=>C.M.stairs.push({id,lv,a,
  C.M.symb=C.M.symb||[];C.M.symb.push({id:'ZSK',lv:'EG',s:'kueche',p:[4,6.5],rot:0,mir:false,w:3.6,mods:['h','k','s','h','g','u']});C.commit()});
 await p.evaluate(()=>CAD.detailplan.bereit);
 const blaetter=t=>p.evaluate(t=>CAD.sheets().filter(s=>s.dp&&s.dp[0]===t).map(s=>({id:s.id,name:s.name,v:s.vps.map(v=>[v.v,v.sc,v.x,v.y])})),t);
-const zeig=id=>p.evaluate(id=>{const C=CAD,S=C.sheets().find(s=>s.id===id),d=document.createElement('div');d.innerHTML='<svg>'+C.paperSvg(S,true)+'</svg>';return{T:[...d.querySelectorAll('text')].map(x=>x.textContent),loch:d.querySelectorAll('[data-dploch]').length,decke:d.querySelectorAll('[data-dpdecke="decke"]').length,terr:d.querySelectorAll('[data-dpdecke="terrasse"]').length}},id);
+const zeig=id=>p.evaluate(id=>{const C=CAD,S=C.sheets().find(s=>s.id===id),d=document.createElement('div');d.innerHTML='<svg>'+C.paperSvg(S,true)+'</svg>';C.renderPlan();return{T:[...d.querySelectorAll('text')].map(x=>x.textContent),loch:d.querySelectorAll('[data-dploch]').length,decke:d.querySelectorAll('[data-dpdecke="decke"]').length,terr:d.querySelectorAll('[data-dpdecke="terrasse"]').length}},id);
 const klick=async k=>{await p.click(`#pbtree [data-pb="${k}"]`);await p.waitForFunction(()=>CAD.viewMode==='layout'&&CAD.shCur()&&CAD.shCur().dp)};
 
 // 1) Treppen
 await klick('dptr:');let T=await blaetter('t');ok(T.length===2&&T.every(b=>b.v.every(v=>v[1]===20)),'zwei Treppen, zwei Blätter 1:20');
-const U=T.find(b=>b.v.length===3),L=T.find(b=>b.v.length===2);ok(U&&L,'U-Treppe: Grundriss und zwei Schnitte, gerade: Grundriss und ein Schnitt');
+const zahl=b=>b.v.filter(v=>!v[0].startsWith('b3:')).length;ok(T.every(b=>b.v.length===zahl(b)+1),'je Blatt ein 3D-Ausschnitt');const U=T.find(b=>zahl(b)===3),L=T.find(b=>zahl(b)===2);ok(U&&L,'U-Treppe: Grundriss und zwei Schnitte, gerade: Grundriss und ein Schnitt');
 let q=await zeig(L.id);const G=await p.evaluate(()=>{const G=CAD.STX.info(CAD.M.stairs.find(s=>s.id==='S4')).G;return{n:G.n,r:G.r}});
 ok(Array.from({length:G.n-1},(_,i)=>String(i+1)).every(n=>q.T.includes(n)),'alle Stufen nummeriert (1–'+(G.n-1)+')');
 ok(q.T.includes('25')&&!q.T.some(t=>/^Laufplatte \d/.test(t))&&q.T.some(t=>/Durchgangshöhe/.test(t))&&q.T.includes('1.10'),'Laufplatte nur als Mass 25, Durchgangshöhe und Laufbreite 1.10');
