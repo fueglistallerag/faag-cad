@@ -91,6 +91,8 @@ function rinne(e,w,d){if(!w)[w,d]=gross(e);const q=e&&e.ri||{},v=RIV[q.v]?q.v:'w
  const ab=q.ab||0,x=q.x||0;if(v==='punkt'){const cx=w/2+x,cy=q.ab!=null?O+ab:d/2;return{v,x0:cx-.075,x1:cx+.075,y0:cy-.075,y1:cy+.075}}
  if(v==='links'||v==='rechts'){const l=q.l||d-O,m=(O+d)/2+x,a=v==='links'?L+ab:R-ab-RB;return{v,x0:a,x1:a+RB,y0:m-l/2,y1:m+l/2}}
  const l=q.l||R-L,m=(L+R)/2+x;return{v,x0:m-l/2,x1:m+l/2,y0:O+ab,y1:O+ab+RB}}
+// Gefälle der Duschfläche: so viel liegt die Rinne tiefer als der Boden. Bürovorgabe 3 cm (597 31Z–33Z «Gefälle 3cm»), je Dusche s.ri.gf
+const GEF=.03,gefaelle=e=>rinne(e)?(e.ri&&e.ri.gf!=null?e.ri.gf:GEF):0;
 // Zeichnung im Symbol (mod/symbole2.js): Rinne mit Rost, Pfeil im Gefälle dorthin
 function rinneZeichnen(w,d,e){const R=e&&e.s?rinne(e,w,d):{v:'wand',x0:0,x1:w,y0:0,y1:RB};if(!R)return[];const {x0,x1,y0,y1}=R,cx=(x0+x1)/2,cy=(y0+y1)/2,o=[['r',x0,y0,x1-x0,y1-y0,1,0]];
  if(R.v==='punkt')return[...o,['c',cx,cy,.05,1],...[[0,0],[w,0],[w,d],[0,d]].map(p=>['l',[p,[cx+Math.sign(p[0]-cx)*.075,cy+Math.sign(p[1]-cy)*.075]],0,1])];
@@ -99,7 +101,7 @@ function rinneZeichnen(w,d,e){const R=e&&e.s?rinne(e,w,d):{v:'wand',x0:0,x1:w,y0
  if(l>.12)o.push(['l',[P(l,0),P(.08,0)],0,1],['f',[P(.03,0),P(.08,.022),P(.08,-.022)]]);return o}
 function rinneBlock(e){const R=rinne(e),q=e.ri||{},v=R?R.v:'ohne',f=(k,n,x)=>`<label>${n} <input data-auri="${esc(e.id)}:${k}" value="${x==null?'':cm(x)}" style="width:52px" aria-label="Rinne ${n}"></label>`;
  return`<p class="sub" style="margin-top:10px"><b>Duschrinne</b> (cm)</p><select data-auri="${esc(e.id)}:v" aria-label="Lage der Rinne">${Object.entries(RIV).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`+
-  (R?`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;margin-top:4px">${v==='punkt'?'':f('l','Länge',Math.max(R.x1-R.x0,R.y1-R.y0))}${f('ab','Abstand zur Wand',v==='punkt'&&q.ab==null?(R.y0+R.y1)/2:q.ab||0)}${f('x','Versatz',q.x||0)}</div>${v==='punkt'?'':'<p class="sub">Länge leer = von Wand zu Wand bzw. bis zum Glas.</p>'}`:'')}
+  (R?`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;margin-top:4px">${v==='punkt'?'':f('l','Länge',Math.max(R.x1-R.x0,R.y1-R.y0))}${f('ab','Abstand zur Wand',v==='punkt'&&q.ab==null?(R.y0+R.y1)/2:q.ab||0)}${f('x','Versatz',q.x||0)}${f('gf','Gefälle bis Rinne',gefaelle(e))}</div>${v==='punkt'?'':'<p class="sub">Länge leer = von Wand zu Wand bzw. bis zum Glas.</p>'}`:'')}
 function rinneSetzen(e,k,v){const q={...(e.ri||{})};if(k==='v'){if(v==='frei')Object.assign(q,{v,ab:q.ab||.10});else{for(const x of ['ab','l','x'])delete q[x];q.v=v}}else if(v==null)delete q[k];else q[k]=r4(v);
  if((q.v||'wand')==='wand'&&q.ab>.001)q.v='frei';if(q.v==='frei'&&!(q.ab>.001))q.v='wand';if(q.v!=='punkt')for(const x of ['ab','x'])if(!q[x])delete q[x];if(q.v==='wand')delete q.v;if(Object.keys(q).length)e.ri=q;else delete e.ri}
 // Ziehen im Grundriss der Nasszelle: D = Weg in der Welt, q0 = Stand beim Anfassen
@@ -133,7 +135,9 @@ function koerper(e){const a=art(e),[w,d]=gross(e),c=w/2,M=mass(e),W=wand(e);if(a
   s:[...(sk?[re(b,b+L*.62,0,u+.02)]:[]),{P:[[y0,o],...bez(...WC.seite.map(([y,z])=>[b+L*y,o-z])),[y0,u]],zu:1,w:.25},re(b,b+L*.16,o,o+.05,{w:.18}),re(b+L*.16,d,o+.004,o+.022,{w:.18}),re(b+L*.16,d,o+.028,o+.046,{w:.18})]});
  if(sk)R.unshift({k:'',x0:c-.2,x1:c+.2,y0:0,y1:b,z0:o,z1:o+.42,kote:[],v:[re(c-.2,c+.2,o,o+.42),kr(c,o+.39,.02)],s:[re(0,b,o,o+.42)]});
  return R}
-function teilForm(e,t,W){const [w,d]=gross(e),c=w/2+t.x,y=W?W.y:0,a=c-t.w/2,b=c+t.w/2,z=t.z,o=z+t.h,B={k:t.k,x0:a,x1:b,y0:y,y1:y+t.d,z0:z,z1:o,t,kote:[]};
+// versenkter Spiegelschrank steckt um diese Tiefe in der Vorwand (mod/nische.js)
+const tiefer=(e,t)=>t.ein&&C.nische?C.nische.ein(e,t):0;
+function teilForm(e,t,W){const [w,d]=gross(e),c=w/2+t.x,y=(W?W.y:0)-tiefer(e,t),a=c-t.w/2,b=c+t.w/2,z=t.z,o=z+t.h,B={k:t.k,x0:a,x1:b,y0:y,y1:y+t.d,z0:z,z1:o,t,kote:[]};
  if(t.k==='druck')return{...B,v:[re(a,b,z,o),kr(c,(z+o)/2,Math.min(t.w,t.h)*.31)],s:[re(y,y+t.d,z,o,{w:.18})]};
  if(t.k==='papier')return{...B,kote:[o],v:[re(a,b,z,o,{w:.18}),ln([[a,z+.012],[b,z+.012]],{w:.13}),re(c-.02,c+.02,o-.012,o,{w:.13})],s:[re(y,y+t.d*.4,z+.01,o,{w:.18}),ln([[y+t.d*.4,o],[y+t.d*.75,o-.01],[y+t.d,z]],{w:.18})]};
  if(t.k==='buerste'){const m=z+t.h*.62;return{...B,kote:[],v:[re(a+.005,b-.005,z,m,{w:.18}),re(c-.008,c+.008,m,o-.02,{w:.13}),re(c-.014,c+.014,o-.02,o,{w:.18})],s:[re(y,y+.015,z+.03,m-.03,{w:.18}),re(y+.015,y+t.d,z,m,{w:.18}),re(y+t.d*.57-.008,y+t.d*.57+.008,m,o,{w:.13})]}}
@@ -158,7 +162,7 @@ function halterFormen(e){return teile(e).filter(istHalt).map(t=>{const X=hX(e,t)
 
 /* ---------- Grundriss ---------- */
 function plan(e,ohneProdukt){const W=wand(e),[w]=gross(e),X=Z.symXf(e),y=W?W.y:0,o=[],R=(a,b,c,d,da)=>o.push({pts:[[a,c],[b,c],[b,d],[a,d]].map(X),zu:1,da});
- for(const t of teile(e)){if(ohneProdukt&&produkt(e,t.k))continue;/* mod/sanitas zeichnet das Produkt im Werkplan */if(istHalt(t)){const Y=hX(e,t),h=t.w/2,V=(a,b,c,d)=>o.push({pts:[[a,c],[b,c],[b,d],[a,d]].map(Y),zu:1});for(const s of [-h+.03,h-.03])V(s-.008,s+.008,0,t.d-.02);V(-h,h,t.d-.02,t.d);continue}const c=w/2+t.x,a=c-t.w/2,b=c+t.w/2;if(t.k==='spiegel')R(a,b,y,y+t.d,1);else if(t.k==='papier'||t.k==='buerste')R(a,b,y,y+t.d);else if(t.k==='unter')R(a,b,0,t.d,1);
+ for(const t of teile(e)){if(ohneProdukt&&produkt(e,t.k))continue;/* mod/sanitas zeichnet das Produkt im Werkplan */if(istHalt(t)){const Y=hX(e,t),h=t.w/2,V=(a,b,c,d)=>o.push({pts:[[a,c],[b,c],[b,d],[a,d]].map(Y),zu:1});for(const s of [-h+.03,h-.03])V(s-.008,s+.008,0,t.d-.02);V(-h,h,t.d-.02,t.d);continue}const c=w/2+t.x,a=c-t.w/2,b=c+t.w/2;if(t.k==='spiegel')R(a,b,y-tiefer(e,t),y+t.d-tiefer(e,t),1);else if(t.k==='papier'||t.k==='buerste')R(a,b,y,y+t.d);else if(t.k==='unter')R(a,b,0,t.d,1);
   else if(t.k==='arm'&&art(e)==='du'){const m=y+t.d-.12;R(a,b,y+.04,y+.08);R(c-.0125,c+.0125,y+.06,m);o.push({pts:kr(c,m,.12).P.map(X),zu:1,da:1})}}
  return o}
 H.planDraw.push(lv=>{if(C.scale>50)return'';let o='';for(const e of C.M.symb||[]){if(e.lv!==lv||!e.ausst||!e.ausst.length||e.ab)continue;const col=Z.symCol(e,C.sel===e.id);
@@ -170,7 +174,7 @@ function b3(e,S,w,d){const a=art(e),Bx=(x0,y0,x1,y1,z0,z1,f)=>['b',x0,y0,x1,y1,z
  if(e.ok&&!/^ap_/.test(e.s)){const M=mass(e);if(a==='lv')q=[Bx(0,0,w,d,M.ok-M.h,M.ok,WE)];else if(a==='wc'&&e.s==='wc'){const c=w/2,b=.15;q=[q[0],Bx(c-.16,b,c+.16,d-.04,M.ok-.34,M.ok,WE),Bx(c-.185,b,c+.185,d,M.ok,M.ok+.05,WE)]}}
  const W=wand(e),y=W?W.y:0,o=q.slice();
  for(const t of teile(e)){const P=produkt(e,t.k);if(P&&P.cad)continue;if(istHalt(t)){const c=Math.cos(t.r*DG),s=Math.sin(t.r*DG),V=(a,b,y0,y1)=>o.push(['p',[[a,y0],[b,y0],[b,y1],[a,y1]].map(([a,b])=>[t.x+a*c-b*s,t.y+a*s+b*c]),0,0,0,t.z,t.z+t.h,CH]);const h=t.w/2;V(-h,h,t.d-.02,t.d);V(-h+.02,-h+.04,0,t.d-.02);V(h-.04,h-.02,0,t.d-.02);continue}const c=w/2+t.x,x0=c-t.w/2,x1=c+t.w/2;
-  if(t.k==='spiegel')o.push(Bx(x0,y,x1,y+t.d-.005,t.z,t.z+t.h,MO),Bx(x0,y+t.d-.005,x1,y+t.d,t.z,t.z+t.h,SP));else if(t.k==='unter')o.push(Bx(x0,0,x1,t.d,t.z,t.z+t.h,MO));
+  if(t.k==='spiegel'){const v=y-tiefer(e,t);o.push(Bx(x0,v,x1,v+t.d-.005,t.z,t.z+t.h,MO),Bx(x0,v+t.d-.005,x1,v+t.d,t.z,t.z+t.h,SP))}else if(t.k==='unter')o.push(Bx(x0,0,x1,t.d,t.z,t.z+t.h,MO));
   else if(t.k==='druck'||t.k==='papier'||t.k==='buerste')o.push(Bx(x0,y,x1,y+t.d,t.z,t.z+t.h,t.k==='papier'?CH:WE));
   else if(a==='lv')for(let i=0,n=becken(e);i<n;i++){const x=w*(i+.5)/n+t.x;o.push(['e',x,.055,.019,.019,t.z,t.z+t.h,CH],Bx(x-.012,.07,x+.012,t.d,t.z+t.h*.35,t.z+t.h*.5,CH))}
   else{o.push(Bx(x0,y+.03,x1,y+.08,t.z-.02,t.z+.02,CH));if(a==='wa')o.push(Bx(c-.015,y+.08,c+.015,y+t.d,t.z-.045,t.z-.015,CH));else{const k=t.z+t.h-.05,m=y+t.d-.12;o.push(Bx(c-.012,y+.048,c+.012,y+.072,t.z,k+.035,CH),Bx(c-.012,y+.06,c+.012,m,k+.015,k+.037,CH),['e',c,m,.12,.12,k-.014,k,CH])}}}
@@ -188,8 +192,10 @@ function block(e,nur){const K=moegl(e);if(!K.length)return'';const ri=art(e)==='
  if(e.ok&&(!nur))h+=C.row(art(e)==='wc'?'OK WC':'OK Waschtisch',inp('','ok',e.ok));h=ri+h;
  for(const k of nur?[nur]:K){const t=teile(e).find(q=>q.k===k);h+=`<p style="margin:6px 0 2px"><label><input type="checkbox" data-auan="${esc(e.id)}:${k}"${t?' checked':''}> ${name(e,k)}</label></p>`;
   if(t&&istHalt(t)){const l=lageVon(e,t),b=[...new Set([.6,.8,t.w])].sort();h+=`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px"><label>Breite <select data-au="${esc(e.id)}:${k}:hw">${b.map(v=>`<option value="${cm(v)}"${v===t.w?' selected':''}>${cm(v)}</option>`).join('')}</select></label><label>OK ${inp(k,'ho',t.z+t.h)}</label>${l!=null?`<label>ab Ecke links ${inp(k,'hl',l)}</label>`:''}<button class="ib" data-auwand="${esc(e.id)}:${k}">Andere Wand</button></div>`;continue}
-  if(t&&felder(e,k))h+=`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px">${[...felder(e,k)].map(f=>`<label>${f==='z'&&k==='arm'?'Höhe':FN[f]} ${inp(k,f,t[f])}</label>`).join('')}</div>`}
- return h}
+  if(t&&felder(e,k))h+=`<div style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px">${[...felder(e,k)].map(f=>`<label>${f==='z'&&k==='arm'?'Höhe':FN[f]} ${inp(k,f,t[f])}</label>`).join('')}</div>`;
+  if(t&&k==='spiegel'&&C.nische)h+=`<label style="font-size:11px">Einbau <select data-auein="${esc(e.id)}" aria-label="Spiegelschrank Einbau"><option value="">vor der Wand</option><option value="1"${t.ein?' selected':''}>in der Vorwand versenkt</option></select></label>`}
+ return h+(!nur&&C.nische?C.nische.block(e):'')}
+document.addEventListener('change',ev=>{const id=ev.target.dataset&&ev.target.dataset.auein,e=id&&C.findAny(id),t=e&&(e.ausst||[]).find(x=>x.k==='spiegel');if(!t)return;if(!ev.target.value)delete t.ein;else{C.joints();const g=C.nische.grund(e,teile(e).find(x=>x.k==='spiegel'));if(g){C.renderProps();return C.say('Spiegelschrank lässt sich nicht versenken: '+g+'.')}t.ein=1}neu();C.say(t.ein?'Spiegelschrank in der Vorwand versenkt, Aussparung '+cm(t.w+.03)+' × '+cm(t.h+.032)+' cm.':'Spiegelschrank vor der Wand.')});
 H.propsAdd.push((el,id)=>/^ZS/.test(id||'')&&el&&el.p&&moegl(el).length?block(el):'');
 // Wand des Halters und Abstand ab der linken Ecke, vom Raum aus gesehen
 function kanteVon(e,t){const r=raum(e);if(!r||t.seite)return null;const p=hX(e,t)([0,0]);return kanten(r).find(q=>{const v=sub(p,q.a),s=dot(v,q.u);return Math.abs(dot(v,q.d))<.012&&s>-.01&&s<q.L+.01})||null}
@@ -210,4 +216,4 @@ H.ctx.push((el,id)=>el&&id&&C.kindOf(id)==='room'&&C.viewMode==='plan'&&offen(el
 H.checks.push(()=>(C.M.nz||[]).flatMap(E=>{const r=C.M.rooms.find(q=>q.id===E.r),L=r&&C.lvOf(r.lv);return r&&offen(r).length?[['i',`${L?L.name+' ':''}${r.name}: Ausstattung der Nasszelle fehlt (Armaturen, Spiegelschrank, Unterbau, Betätigungsplatte).`,r.id]]:[]}));
 const fix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
 C.hgFix.push([/Ausstattung der Nasszelle fehlt/,'Ausstattung ergänzen',fix(r=>ergaenzen([r],1))],[/Ausstattung der Nasszelle fehlt/,'Ohne lassen',fix(r=>{for(const e of offen(r))e.ausst=[];return'Bleibt ohne Ausstattung.'})]);
-C.ausst={WC,okSetzen,haltOrte,ziehen,halterFormen,teile,formen,plan,b3,block,setzen,ergaenzen,offen,mass,art,name,moegl,hatProdukt,wand,rinne,rinneZeichnen,rinneSetzen,rinneZiehen};
+C.ausst={WC,okSetzen,haltOrte,ziehen,halterFormen,teile,formen,plan,b3,block,setzen,ergaenzen,offen,mass,art,name,moegl,hatProdukt,wand,rinne,gefaelle,rinneZeichnen,rinneSetzen,rinneZiehen};

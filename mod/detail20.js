@@ -59,7 +59,12 @@ function tuer(X,x,w,HB,ang){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t
  const li_=x.hinge!=='r',hs=li_?lo:hi,k=li_?1:-1,wl=Math.max(.2,x.w-2*(za-ZF)-.004),ht=hs+k*(za-ZF),d0=v+sg*(pv+SP),B=(t,q)=>{const c=Math.cos(t),s=Math.sin(t);return[ht+k*(wl*c-q*s),d0+sg*(wl*s+q*c)]},bo=[];
  for(let i=0;i<=24;i++)bo.push(Q(...B(ang*i/24,0)));for(let i=1;i<bo.length;i++)o+=l(bo[i-1],bo[i],.13);
  const e=[Math.cos(ang),Math.sin(ang)],q=(a,b)=>[ht+k*(a*e[0]+b*e[1]),d0+sg*(a*e[1]-b*e[0])];// Blatt 4 cm, innen vom Band
- return o+f([q(0,0),q(wl,0),q(wl,.04),q(0,.04)],'#fff',.25,' data-d20="blatt"')+l(Q(lo+za-ZF,v),Q(hi-za+ZF,v),.13)}
+ return o+f([q(0,0),q(wl,0),q(wl,.04),q(0,.04)],'#fff',.25,' data-d20="blatt"')+[[.04,1],[0,-1]].map(([b0,r])=>f([q(wl-.067,b0),q(wl-.053,b0),q(wl-.053,b0+r*.05),q(wl-.185,b0+r*.05),q(wl-.185,b0+r*.036),q(wl-.067,b0+r*.036)],'#fff',.13,' data-d20="griff"')).join('')+l(Q(lo+za-ZF,v),Q(hi-za+ZF,v),.13)}
 // Ansicht: Spiegel der Zarge und Türblatt; zum Raum öffnend liegt das Blatt vor dem Falz
-function tuerAnsicht(x,a,b){const q=x.x,z0=q.sill||0,z1=z0+q.h,g=q.swing==='out'?-1:1,auf=g*dot(x.I.n,x.k.d)<0,i=auf?ZA-ZF:ZA,{po,re}=z();return po(re(a-UE,b+UE,z0,z1+UE),'#fff',.35,' data-d20="zarge"')+po(re(a+i,b-i,z0,z1-i),'#fff',.25,` data-d20="blatt" data-auf="${auf?1:0}"`)}
+function tuerAnsicht(x,a,b){const q=x.x,z0=q.sill||0,z1=z0+q.h,g=q.swing==='out'?-1:1,auf=g*dot(x.I.n,x.k.d)<0,i=auf?ZA-ZF:ZA,{po,re}=z();return po(re(a-UE,b+UE,z0,z1+UE),'#fff',.35,' data-d20="zarge"')+po(re(a+i,b-i,z0,z1-i),'#fff',.25,` data-d20="blatt" data-auf="${auf?1:0}"`)+druecker(x,a+i,b-i,z0,z1)}
+// Türdrücker mit Schlüsselrosette auf der Schlossseite, Achse 1.03 über Boden (617 WG3-037)
+const DRH=1.03;
+function druecker(x,a,b,z0,z1){if(z1-z0<1.3||b-a<.4)return'';const q=x.x,p=C.pt(x.I,q.hinge==='r'?q.t+q.w/2:q.t-q.w/2,0),links=len(sub(p,x.p1))<len(sub(p,x.p0)),s=links?-1:1,c=(links?b:a)+s*.06,h=z0+DRH,{po,re}=z();
+ const kr=(u,v,r)=>po(Array.from({length:16},(_,i)=>[u+r*Math.cos(i*Math.PI/8),v+r*Math.sin(i*Math.PI/8)]),'#fff',.13);
+ return'<g data-d20="druecker">'+kr(c,h,.026)+kr(c,h-.07,.026)+kr(c,h-.07,.009)+po(re(Math.min(c,c+s*.125),Math.max(c,c+s*.125),h-.01,h+.01),'#fff',.18)+'</g>'}
 C.d20={putz,putzGrund,putzSchnitt,sockel,fenster,tuer,tuerAnsicht,SOK,SOKD,UE};

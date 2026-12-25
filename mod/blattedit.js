@@ -105,13 +105,14 @@ H.down.unshift((e,p)=>{if(!offen())return false;const T=A();if(e.button===0&&ADD
 // Verschiebung im Bild → was am Modell erlaubt ist: {d Bildvektor, z Text}
 function zug(d,frei){const {id,k}=DR,el=C.findAny(id),T=A(),O=T.ort&&T.ort(K.a),rd=x=>frei?r4(x):r5(x),cm=x=>(x<0?'−':'+')+String(Math.round(Math.abs(x)*1000)/10)+' cm';if(!el||!O)return null;
  if(k==='open'){const w=C.M.walls.find(q=>q.id===el.wall),I=C.infC.get(w.id)||C.info(w),u=O.um(I.u);if(O.grund){const v=rd(dot(d,u));return{d:mul(u,v),dt:v,z:cm(v)}}
+  if(el.art==='nische'&&C.nische){const k=Math.sign(u[0]||1),R=C.nische.plan(el),N={...R,t:R.t+rd(d[0])*k,sill:Math.max(0,r4(R.sill+rd(d[1])))},S=frei?N:C.nische.einrasten(N,[.025,.025]);return{d:[(S.t-R.t)*k,S.sill-R.sill],dt:S.t-R.t,dz:S.sill-R.sill,z:'UK '+C.fmD(S.sill)}}// mod:nische rastet auf Fugen ein, Alt = frei
   if(el.kind==='fenster'&&el.sill>0&&Math.abs(d[1])>Math.abs(d[0])){const v=rd(Math.max(-el.sill,d[1]));return{d:[0,v],dz:v,z:'Brüstung '+C.fmD(el.sill+v)}}const v=rd(d[0]);return{d:[v,0],dt:v*Math.sign(u[0]||1),z:cm(v)}}
  if(k==='wall'){if(!O.grund)return null;const I=C.infC.get(el.id)||C.info(el),n=O.um(I.n),v=rd(dot(d,n));return{d:mul(n,v),off:v,z:cm(v)}}
  if(!el.p)return null;
  if(O.grund){const q=T.wandRicht&&T.wandRicht(K.a,el);if(q&&Math.abs(dot(d,[-q[1],q[0]]))<.12){const v=rd(dot(d,q));return{d:mul(q,v),z:cm(v)}}const v=d.map(rd);return{d:v,z:cm(v[0])+' / '+cm(v[1])}}
  if(Math.abs(d[1])>Math.abs(d[0])){if(!el.ok||!C.ausst)return{d:[0,0],z:''};const v=rd(Math.max(.1-el.ok,d[1]));return{d:[0,v],ok:r4(el.ok+v),z:'OK '+C.fmD(el.ok+v)}}const v=rd(d[0]);return{d:[v,0],z:cm(v)}}
 function fertig(){const {id,k,Z}=DR,el=C.findAny(id),O=A().ort(K.a);if(!Z||!el)return;let t='';
- if(k==='open'){if(Z.dz!=null)el.sill=r4(el.sill+Z.dz);else{const w=C.M.walls.find(q=>q.id===el.wall),f=C.fitOpening(w,el.t+Z.dt,el.w,el);if(f.err)return C.say(f.err);el.t=f.t}t=C.on(el)}
+ if(k==='open'){if(Z.dz!=null)el.sill=r4((el.sill||0)+Z.dz);if(Z.dt!=null){const w=C.M.walls.find(q=>q.id===el.wall),f=C.fitOpening(w,el.t+Z.dt,el.w,el);if(f.err)return C.say(f.err);el.t=f.t}t=C.on(el)}
  else if(k==='wall'){C.joints();const I=C.infC.get(el.id);C.refitRooms=true;C.wallDragMove(C.wallDragStart(el,I.a),Z.off);t='Wand'}
  else{if(Z.ok!=null)C.ausst.okSetzen(el,Z.ok);else el.p=add(el.p,O.zurueck(Z.d)).map(r4);t=C.nameVon?C.nameVon(id):'Teil'}
  C.commit();C.say(t+' geändert, auch in Grundriss, Schnitt und 3D.')}

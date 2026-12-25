@@ -26,6 +26,7 @@ const CAT=[
  {id:'lg',grp:'Lüftung und Durchbrüche',name:'Lüftungsgitter',kind:'einbau',ea:'gitter',w:.3,h:.2,sill:2,x:{}},
  {id:'kb',grp:'Lüftung und Durchbrüche',name:'Kernbohrung rund',kind:'einbau',ea:'kernbohrung',w:.15,h:.15,sill:.5,x:{}},
  {id:'ni',grp:'Lüftung und Durchbrüche',name:'Nische',tpl:'NI60'},
+ {id:'ni30',grp:'Lüftung und Durchbrüche',name:'Nische Dusche (Shampoo)',tpl:'NI30'},
  {id:'db',grp:'Lüftung und Durchbrüche',name:'Wanddurchbruch',tpl:'DBW100'},
  {id:'gb',grp:'Glas',name:'Glasbausteinfeld',kind:'einbau',ea:'glasbaustein',w:.95,h:.95,sill:.9,x:{}}];
 // mod:bedien2 – Stützen gehören zu «Bauteil» (Rohbau: Stütze, Unterzug, Aussparung), nicht in den Einbauteile-Katalog (Christian 14.12.2026: doppelt).
