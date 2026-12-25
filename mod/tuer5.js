@@ -179,7 +179,7 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
        const pr=lp.flatMap(x=>x.p.map(q=>dot(sub(q,J.a),J.u)));const mn=Math.min(...pr),mx=Math.max(...pr);if(Math.abs(mn-t0)<.6||Math.abs(mx-t0)<.6)t0=Math.min(t0,mn);if(Math.abs(mx-t1)<.6||Math.abs(mn-t1)<.6)t1=Math.max(t1,mx)}
       const ly=J.ly||(C.WT[Jw.type]||{}).layers||[];for(let k=0;k<ly.length;k++){const d0=J.d[k],d1=J.d[k+1];if(!(Math.abs(d1-d0)>1e-4))continue;
        const Q=[C.pt(J,t0,d0),C.pt(J,t1,d0),C.pt(J,t1,d1),C.pt(J,t0,d1)];const D=U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]];
-       for(const G of D){if(Math.abs(pArea(G[0]))<2e-4)continue;pieces.push({m:k===J.core||ly[k][0]==='mauer'||ly[k][0]==='install'?'beton':ly[k][0],P:G,_rand:eig?1:0})}}}}
+       for(const G of D){if(Math.abs(pArea(G[0]))<2e-4)continue;pieces.push({m:ly[k][0]==='install'?'beton':ly[k][0]/* Material der Wand darunter wie im Schnitt (Christian 25.12.2026: Schnitt Backstein, Grundriss Beton) */,P:G,_rand:eig?1:0})}}}}
     if(vor)raus.push([ring(P)])}
    // über die Fassade geschobene Loggia: in ihrer Fläche steht keine Brüstung mehr (ausser dem neuen Rand)
    if(raus.length){for(let i=pieces.length-1;i>=0;i--){const x=pieces[i];if(x._rand)continue;
