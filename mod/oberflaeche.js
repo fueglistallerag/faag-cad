@@ -407,6 +407,7 @@ function sideSet(open){const zu=document.body.classList.contains('rbzu');if(zu==
  document.body.classList.toggle('rbzu',!open);document.body.classList.toggle('rbside',open);const W1=sv?sv.clientWidth:0;const vm=C.viewMode;
  // Plan bleibt am Ort: Mitte um die halbe Breitenänderung nachführen
  if(W0&&W1&&W0!==W1&&vm!=='layout'&&vm!=='d3'&&C.pv&&C.pv.s)C.pv.cx-=(W0-W1)/(2*C.pv.s)}
+(H.vorWahl=H.vorWahl||[]).push(id=>{if(id)sideSet(true)});// mod:tempo rechte Spalte vor dem Zeichnen öffnen
 function sideUpd(){sideSet(sideNeed());const t=$('#sidetog');if(t){const f=document.querySelectorAll('#checks .chk.f').length,w=document.querySelectorAll('#checks .chk.w').length;
   t.innerHTML=`<span>Eigenschaften · Prüfung</span>${f?`<b title="${f} Fehler">${f}</b>`:w?`<b class="w" title="${w} Hinweise">${w}</b>`:''}`}
  const x=$('#sidex');if(x)x.style.display=SIDEPIN?'':'none'}

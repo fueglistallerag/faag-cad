@@ -47,7 +47,7 @@ const lage=o=>{const g=C.anschlag?C.anschlag(o):null,m2=C.masse2;return{g:g==nul
 function probeI(o,b,h){const w=wandOf(o);if(!w)return null;const w0=o.w,t0=o.t,h0=o.hinge;C.still=1;
  try{const V=o.art?null:lage(o),gut=()=>{const D=C.oDist?C.oDist(o):null;if(D&&!(D.lo-D.left>-.002&&D.right-D.hi>-.002))return false;if(!V)return true;const N=lage(o);return(N.g>=.0995||(!h&&N.g>=V.g-1e-6))&&(N.a>=89.5||(!h&&N.a>=V.a-.1))};
   if(h)o.hinge=h;o.w=b;for(let i=0;i<=20;i++){const v=(i%2?1:-1)*Math.ceil(i/2)/100;o.t=t0;const f=C.fitOpening(w,t0+v,b,o);if(f.err)continue;o.t=f.t;if(Math.abs(f.t-t0)<.105&&gut())return{t:f.t}}return null}finally{C.still=0;o.w=w0;o.t=t0;o.hinge=h0}}
-const QU='Bürostandard: überall mind. 80 cm Durchgang (auch SIA 500 Ziff. 3.3)';
+const QU='Bürovorgabe: überall mind. 80 cm Durchgang';
 H.checks.push(()=>{const out=[];for(const o of C.M.open){if(!aussen(o)){if(innen(o)){const b=durch(o);if(b<MIN-.0005)out.push(['w',`${C.on(o)}: Durchgang nur ${cm(b)} cm (${C.fm(o.w)} m roh${o.w-b>.001?`, Zarge ${cm((o.w-b)/2)} cm je Seite`:''}), mind. ${cm(MIN)} cm.`,o.id,QU])}continue}const b=C.tuerLicht(o),d=C.lapO(o),wd=C.fm(o.w);
   if(o.dg&&b>=MIN-.005&&!frei(o)){const p=platz(o,d),x=hilft(o,p);
    out.push(['w',`${C.on(o)}: ${cm(b)} cm Durchgang ist hier zu breit (${wd} m roh). ${p?`Platz haben höchstens ${cm(p)} cm`:'So geht die Tür nicht ganz auf'}${x?', '+x:''}.`,o.id,'Anschlag mind. 10 cm, Öffnung 90°'])}

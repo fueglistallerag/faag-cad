@@ -36,7 +36,7 @@ function setze(e,k){const m=MOD[k];gleich(e,()=>{if(!m){for(const q of ['lm','gr
  e.lm=k;delete e.rk;e.sk=m.sk;if(!m.kg){delete e.gr;delete e.tb;return}Object.assign(e,{kb:m.kb,kt:m.kt,tb:m.tb,w:m.w,d:tief(m,e),gr:m.gr})})}
 
 // Neuer Lift: Bürostandard nach Gebäudeart, auch schon in der Vorschau. Bestehende Lifte ohne Tiefe behalten 1.75 m.
-const stdK=()=>((C.M&&C.M.pruef)||{}).typ==='mfh'?'stdmfh':'stdefh';
+const stdK=()=>C.M&&C.gebArt().typ==='mfh'?'stdmfh':'stdefh';
 const roh=k=>{const m=MOD[k];return{lm:k,kb:m.kb,kt:m.kt,tb:m.tb,w:m.w,d:m.d,gr:m.gr,sk:m.sk}};
 {const S=Z.SYM.lift,z=S.draw;S.neu=e=>Object.assign(e,roh(stdK()),{sch:1});
  S.size=e=>{const s=e&&e.id?{w:1.6,d:1.75}:MOD[stdK()];return e&&e.id?[+e.w||s.w,+e.d||s.d]:[s.w,s.d]};
