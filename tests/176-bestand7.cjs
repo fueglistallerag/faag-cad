@@ -4,7 +4,7 @@
 const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,m)=>{if(!c){console.log('FEHLER',m);process.exitCode=1}else console.log('ok',m)};
 (async()=>{const {p,errs,zu}=await oeffnen({modus:null});const ev=(f,a)=>p.evaluate(f,a);const W=(t=300)=>p.waitForTimeout(t);
-await ev(()=>{const C=CAD,M=C.blank();M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}];C.setModel(M);const Q=[[0,0],[10,0],[10,8],[0,8]];
+await ev(()=>{const C=CAD,M=C.blank();M.start={a:{art:'umbau'}};/* Startfrage Umbau: nur dann der Knopf (25.12.2026) */M.levels=[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}];C.setModel(M);const Q=[[0,0],[10,0],[10,8],[0,8]];
  for(let i=0;i<4;i++)C.addWall('EG',Q[i],Q[(i+1)%4],C.M.walls.length?C.M.walls[0].type:Object.keys(C.WT||{AW36:1})[0]);C.addWall('EG',[5,0],[5,8],C.M.walls[0].type);C.commit();(C.setView||window.__cad.setView)('plan');C.fitPlan&&C.fitPlan();C.renderPlan()});await W(500);
 const red=()=>ev(()=>/#e10600/i.test(document.querySelector('#svg').innerHTML));
 // 1. Neubau: kein Rot, Kopf nur Geschoss + «Bestand abschliessen», kein «Neuzustand»

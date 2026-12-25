@@ -140,7 +140,7 @@ function dlg(id){const L=tpls();ED=ED&&L.find(t=>t.id===ED.id)||tplOf(id)||tplOf
  <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 10px;align-items:center;margin-bottom:10px">
   <label>Name</label><input data-x="name" value="${esc(t.name)}"><label>Massstab</label>${sel('sc',t.sc||'',[['','unverändert'],...SCS.map(s=>[s,'1:'+s])])}
   <label>Massketten</label>${sel('chains',t.chains?1:0,[[1,'ein'],[0,'aus']])}<label>Fensterbeschr.</label>${sel('fbs',t.fbs?1:0,[[1,'ein'],[0,'aus']])}
-  <label>Phase</label>${sel('pv',t.pv||'',[['','unverändert'],['bestand','Bestand'],['umbau','Umbau'],['neu','Neu']])}<span></span><span></span></div>
+  ${!C.umbauProjekt||C.umbauProjekt()||t.pv?`<label>Phase</label>${sel('pv',t.pv||'',[['','unverändert'],['bestand','Bestand'],['umbau','Umbau'],['neu','Neu']])}<span></span><span></span>`:''}</div>
  <p style="font-weight:600;margin:6px 0">Regeln (von oben nach unten)</p>
  <table style="width:100%;border-collapse:collapse" id="vxrules"><tr style="color:#666;text-align:left"><th>Bauteil</th><th>Eigenschaft</th><th>Wert</th><th>Darstellung</th><th></th><th></th></tr>${rows||'<tr><td colspan="6" style="color:#888;padding:6px 0">Keine Regeln: alles wie gezeichnet.</td></tr>'}</table>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button class="ib" data-y="radd">+ Regel</button><span style="color:#666;align-self:center">Beispiele:</span><button class="ib" data-y="ex1">Holz-Metall-Fenster blau</button><button class="ib" data-y="ex2">Bestandswände grau</button><button class="ib" data-y="ex3">Leichtbauwände ausblenden</button></div>

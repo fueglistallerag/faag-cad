@@ -5,7 +5,7 @@ const {oeffnen}=require('./hilfe.cjs');
 const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t);console.log(c?'ok ':'FEHLER ',t)};
 await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC'),X=r.poly.map(q=>q[0]),Y=r.poly.map(q=>q[1]),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
  const setz=(id,s,tx,ty)=>{const e={id,s,lv:r.lv,p:[0,0],rot:270,mir:false},b=C.SYMB.geoS(e).box;e.p=[tx-Math.max(...b.map(q=>q[0])),ty-(Math.min(...b.map(q=>q[1]))+Math.max(...b.map(q=>q[1])))/2];C.M.symb.push(e)};
- setz('ZS1','wc',x1,y0+1.1);setz('ZS2','lavabo',x1,y0+1.8);setz('ZS3','dusche',x1,y1-.45);C.commit();C.nasszelle.plan(r)});
+ setz('ZS1','wc',x1,y0+1.1);setz('ZS2','lavabo',x1,y0+1.8);setz('ZS3','dusche',x1,y1-.45);for(const e of C.M.symb)e.ausst=[];/* ohne Ausstattung, damit der Klick die Platten trifft */C.commit();C.nasszelle.plan(r)});
 await p.waitForFunction(()=>CAD.viewMode==='layout');
 const R=()=>p.evaluate(()=>JSON.parse(JSON.stringify(CAD.M.rooms.find(q=>q.name==='Dusche/WC'))));
 const haupt=r=>r.pl.filter(q=>!q.f);

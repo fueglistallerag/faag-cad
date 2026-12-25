@@ -22,6 +22,8 @@ function abschliessen(){const M=C.M;if(!M)return'Kein Projekt.';C.syncView&&C.sy
 function korrigieren(){if(!hasB())return'Es gibt noch keinen Bestand: das Projekt ist ein Neubau.';setPv('bestand');
  return'Bestand korrigieren: Änderungen gelten als Bestand, Löschen löscht ganz. Fertig: oben «Umbau».'}
 C.bestand7={abschliessen,korrigieren,hasB};
+// Christian 25.12.2026 («Phase neu. Weiss nicht»): Phase nur, wo es einen Umbau gibt. Neubau = Startfrage «Neubau» oder nichts auf Bestand/Abbruch.
+C.umbauProjekt=()=>{try{return hasB()||artOf()==='umbau'||!!(C.M&&C.M.bestandFertig)}catch(_){return false}};
 
 /* ---------- Kopf: Phase als Knöpfe ---------- */
 const css=document.createElement('style');css.textContent=
@@ -33,21 +35,34 @@ const css=document.createElement('style');css.textContent=
  '#phsel{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}'/* doppelt: unsichtbar, bleibt für Befehle */;
 document.addEventListener('pointerdown',e=>{const d=$('#b7ph');if(d&&d.classList.contains('auf')&&!d.contains(e.target))d.classList.remove('auf')},true);
 document.head.appendChild(css);
+// Projektart: Startfrage «Bauvorhaben» (M.start.a.art) oder BAUZENTRO (projektDaten.art), sonst unbekannt
+let FRAGE=0;const artOf=()=>{const a=C.M&&C.M.start&&C.M.start.a&&C.M.start.a.art;if(a)return a;const p=C.projektDaten&&C.projektDaten();const t=p&&(p.art||p.projektart||'');return/umbau|anbau|sanier/i.test(t)?'umbau':/neubau/i.test(t)?'neu':''};
 function kopf(){const h=$('#phsel');if(!h||!C.M)return;let d=$('#b7ph');
  if(!d||d.previousElementSibling!==h){if(!d){d=document.createElement('span');d.id='b7ph'}h.insertAdjacentElement('afterend',d);/* an Stelle des bisherigen Phasen-Schalters (Statusleiste); im Plan deckte es Griffe zu */
   d.addEventListener('click',e=>{const b=e.target.closest('[data-b7]');if(!b)return;e.stopPropagation();const v=b.dataset.b7;
    if(v==='menu'){d.classList.toggle('auf');const pp=$('#b7pop');if(pp&&d.classList.contains('auf')){const r=b.getBoundingClientRect();pp.style.left=r.left+'px';pp.style.top='';pp.style.bottom=(innerHeight-r.top+4)+'px'}return}d.classList.remove('auf');
+   if(v==='abfrage'){FRAGE=1;kopf();return}if(v==='abnein'){FRAGE=0;kopf();return}if(v==='abja'){FRAGE=0;C.say(abschliessen());kopf();return}
    if(v==='ab'){C.say(abschliessen());return}if(v==='bestand'){C.say(korrigieren());return}setPv(v);b.blur()})}
  const vm=C.viewMode,zeig=vm!=='layout';let html='';
  const NM={bestand:'Bestand',umbau:'Umbau',neu:'Neu'};
  if(zeig){if(hasB()){const pv=C.M.pv||'neu';
    html=`<button data-b7="menu" data-pv="${pv}" class="on" title="Phase: was gezeigt wird (Bestand · Umbau · Neu)">${NM[pv]} ▴</button><span id="b7pop">`+[['bestand','Bestand','Bestand korrigieren: Fehler im Bestandesplan beheben, zählt nicht als Umbau'],['umbau','Umbau','Bestand schwarz, Abbruch gelb, Neu rot'],['neu','Neu','So wird es: Abbruch ausgeblendet']]
    .map(([v,t,ti])=>`<button data-b7="${v}" class="${pv===v?'on':''}" title="${ti}"><b>${t}</b><small>${ti}</small></button>`).join('')+'</span>'}
-  else if(C.M.walls&&C.M.walls.length)html='<button data-b7="ab" title="Das Gezeichnete ist der Bestandesplan: alles wird Bestand (schwarz). Danach wird Neues rot und Abbruch gelb markiert – von selbst.">Bestand abschliessen</button>'}
+  else if(C.M.walls&&C.M.walls.length){const art=artOf();/* Christian 25.12.2026: hielt den Knopf für die Planfreigabe → beim Neubau nicht anbieten */
+   if(art==='umbau')html='<button data-b7="ab" title="Das Gezeichnete ist der Bestandesplan: alles wird Bestand (schwarz). Danach wird Neues rot und Abbruch gelb markiert – von selbst.">Bestand abschliessen</button>';
+   else if(art!=='neu')html=FRAGE?'<span data-b7frage style="font-weight:400;padding:0 4px">Alles Gezeichnete wird Bestand (Umbau).</span><button data-b7="abja">Ja, Umbau</button><button data-b7="abnein">Nein</button>'
+    :'<button data-b7="abfrage" title="Nur bei einem Umbau: das Gezeichnete ist der Bestandesplan. Mit der Planfreigabe hat das nichts zu tun.">Umbau: Bestand fertig</button>'}}
  if(d.innerHTML!==html)d.innerHTML=html;d.style.display=html?'':'none'}
 addEventListener('resize',()=>kopf());
 let KR=0;const kopfBald=()=>{if(!KR)KR=requestAnimationFrame(()=>{KR=0;kopf()})};
 H.refresh.push(kopf);H.start.push(()=>setTimeout(kopf,0));H.planDraw.push(()=>{kopfBald();return''});
+
+/* ---------- Neubau mit Bauteilen auf Bestand/Abbruch: Meldung mit «Beheben», nie still ändern ---------- */
+const FALSCH=/^Neubau: \d+ Bauteile? (gilt|gelten) als Bestand oder Abbruch/;
+H.checks&&H.checks.push(()=>{const M=C.M;if(!M||artOf()!=='neu'||M.bestandFertig)return[];let n=0,id=null;for(const k of PK)for(const e of els(k))if(e.ph==='b'||e.ab){n++;id=id||e.id}
+ return n?[['w',`Neubau: ${n} Bauteil${n>1?'e gelten':' gilt'} als Bestand oder Abbruch und ${n>1?'werden':'wird'} in Plänen, Mengen und Kosten so gezählt. «Beheben» macht alle zu Neu.`,id]]:[]});
+if(C.hgFix)C.hgFix.push([FALSCH,'Alle zu Neu',()=>{let n=0;for(const k of PK)for(const e of els(k)){if(e.ab){delete e.ab;n++}if(e.ph==='b'){delete e.ph;n++}}for(const e of C.M.kamine||[])if(e.ph==='b'){delete e.ph;n++}
+ if(!n)return null;C.M.pv='neu';C.commit();return n+' Bauteile sind jetzt Neu.'}]);
 
 /* ---------- Befehle ---------- */
 H.commands.push(s=>/^(bestand abschliessen|bestandesplan fertig|bestand fertig|umbau starten)$/.test(s)?abschliessen():/^(bestand korrigieren|bestand bearbeiten)$/.test(s)?korrigieren():undefined);

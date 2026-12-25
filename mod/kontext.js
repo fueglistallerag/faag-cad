@@ -297,7 +297,7 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
  const geo=plan&&!(k==='open'&&!multi)&&!(ids.every(i=>C.kindOf(i)==='open'))&&!['roof','pk'].includes(k)&&!(xk(id)&&FIXED.includes(xk(id).pre));
  if(geo){L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'),it('Drehen 90°',()=>doRot(ids,90)),it('Drehen frei …',()=>startRot(ids,p)),it('Spiegeln ↔',()=>doMirror(ids,90)),it('Spiegeln ↕',()=>doMirror(ids,0)))}
  else if(plan&&k==='open'&&!multi)L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'));
- if(el&&typeof el==='object'&&['wall','open','stair','kamin','room'].includes(k)||(el&&xk(id)&&!FIXED.includes(xk(id).pre)))L.push({ph:multi?'':phOf(el)});
+ if(el&&typeof el==='object'&&['wall','open','stair','kamin','room'].includes(k)||(el&&xk(id)&&!FIXED.includes(xk(id).pre))){/* Phase nur im Umbau oder wenn das Teil schon Bestand/Abbruch ist (25.12.2026) */if(!C.umbauProjekt||C.umbauProjekt()||el.ab||el.ph==='b')L.push({ph:multi?'':phOf(el)})}
  const extra=[];for(const f of H.ctx){try{const r2=f(el,id,p);if(r2&&r2.length)extra.push(...r2)}catch(err){console.warn(err)}}// Doppelte Einträge (z.B. «Drehen 90°» bei Symbolen) nur einmal: der Eintrag des Moduls ersetzt den allgemeinen
  {const ex=[];for(const e of extra){const i=e&&e.t?L.findIndex(q=>q&&q.t===e.t):-1;if(i>=0)L[i]={...L[i],...e};else ex.push(e)}extra.length=0;extra.push(...ex)}
  if(extra.length)L.push('-',...extra);
@@ -352,7 +352,7 @@ H.refresh.push(()=>{if(MENU&&!document.body.contains(MENU))MENU=null});
 
 /* ---------- Mehrfachauswahl rechts: alle Arten richtig benennen ---------- */
 H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const cnt={};for(const i of C.hl){const x=xk(i),k=C.kindOf(i);const n=x?(XN[x.pre]||x.name):({wall:'Wände',room:'Räume',open:'Öffnungen',stair:'Treppen',dim:'Masse',text:'Texte',kamin:'Kamine',roof:'Dach'})[k]||'Weitere';cnt[n]=(cnt[n]||0)+1}
- return `<p class="ttl">${C.hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+esc(a)).join(' · ')}</p>`+C.row('Phase',C.opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']]))+
+ return `<p class="ttl">${C.hl.size} Elemente gewählt</p><p class="sub">${Object.entries(cnt).map(([a,b])=>b+' '+esc(a)).join(' · ')}</p>`+(!C.umbauProjekt||C.umbauProjekt()?C.row('Phase',C.opt('mph','',[['','–'],['n','Neu'],['b','Bestand'],['ab','Abbruch']])):'')+
   C.row('Verschieben x',`<input id="mdx" type="number" placeholder="cm">`)+C.row('Verschieben y',`<input id="mdy" type="number" placeholder="cm">`)+`<div class="btns"><button class="ib" data-act="mmove">Verschieben</button><button class="ib rot" data-act="mdel">Alle löschen</button><button class="ib" data-act="mclr">Auswahl aufheben</button></div><p class="sub">Shift-Klick fügt hinzu oder entfernt, Shift-Ziehen wählt mit Rahmen, Ctrl+A wählt alles. Ziehen verschiebt alle, Entf löscht, Rechtsklick = Befehle.</p>`});
 
 // für Tests und andere Erweiterungen

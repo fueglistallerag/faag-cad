@@ -67,7 +67,7 @@ function kopfSvg(X0,Y0,on,nordAt){let o='';const F=C.FONT,z=ortZeile();
 C.PKEL.push(['ort','Adresse / Parzelle']);
 C.HOOKS.pkVals.push((S,c)=>{
  if(S){const v=k=>S.pk[k]!==false,ok=S.vps.some(q=>/^(l|sit):/.test(q.v));
-  const leg=v('legende')||v('phasen');let at=v('nord')&&ok?[c.X0-(leg?76:14),c.Y0+16]:null;if(at&&at[0]<30)at=[c.W-28,27];// mod:plankopf2 schmales Blatt (A4 hoch): Nordpfeil oben rechts
+  const leg=v('legende')||(v('phasen')&&(!C.umbauProjekt||C.umbauProjekt()));let at=v('nord')&&ok?[c.X0-(leg?76:14),c.Y0+16]:null;if(at&&at[0]<30)at=[c.W-28,27];// mod:plankopf2 schmales Blatt (A4 hoch): Nordpfeil oben rechts
   return{inhalt:inhalt(S),gez:gez(),nord:false,svg:kopfSvg(c.X0,c.Y0,v,at)}}
  // Blatt der aktuellen Ansicht (ohne Planblatt): Legende steht immer links vom Plankopf
  const vm=C.viewMode,t=vm==='plan'?'Grundriss '+C.lvOf(C.M.cur).name:null;

@@ -100,7 +100,7 @@ function ifcText(opt={}){
   // Kamine
   if(li===0)for(const K of M.kamine||[]){const top=C.kOK(K);const k=X(`IFCCHIMNEY(${G(K.id)},$,${S('Kamin '+K.id)},$,$,${plc(spl,0,0,0)},${shape([ext(C.kRect(K),-SLAB,top-lv.z+SLAB)])},${S(K.id)},.NOTDEFINED.)`);inS.push(k)}
   // Dach
-  if(li===M.levels.length-1){const RG=C.roofGeo();if(RG){const items=[];for(const So of RG.solids){if(!So.dach)continue;const b=So.bot.map(p=>P3(p[0],p[1],p[2]-lv.z)),t=So.top.map(p=>P3(p[0],p[1],p[2]-lv.z));
+  if(li===M.levels.length-1){const RG=C.roofGeo();if(RG){const items=[];for(const So of RG.solids){if(!(So.dach||So.vd||So.rand))continue;/* mod:flachdach */const b=So.bot.map(p=>P3(p[0],p[1],p[2]-lv.z)),t=So.top.map(p=>P3(p[0],p[1],p[2]-lv.z));
      const face=ps=>X(`IFCFACE((${X(`IFCFACEOUTERBOUND(${X(`IFCPOLYLOOP((${ps.join(',')}))`)},.T.)`)}))`);const fs=[face([b[3],b[2],b[1],b[0]]),face([t[0],t[1],t[2],t[3]])];for(let i=0;i<4;i++){const j=(i+1)%4;fs.push(face([b[i],b[j],t[j],t[i]]))}
      items.push(X(`IFCFACETEDBREP(${X(`IFCCLOSEDSHELL((${fs.join(',')}))`)})`))}
     if(items.length){const rf=X(`IFCROOF(${G('DACH')},$,'Dach',$,$,${plc(spl,0,0,0)},${shape(items,'Brep')},'DACH',${RG.typ==='flach'?'.FLAT_ROOF.':'.GABLE_ROOF.'})`);inS.push(rf)}}}
