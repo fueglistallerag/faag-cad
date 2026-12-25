@@ -152,7 +152,7 @@ function raeume(){const M=C.M,out=[],bn=M.nw&&M.nw.be,n=Math.max(1,Math.round(pa
 
 /* ---------- Knopf in der Statusleiste ---------- */
 let ON=false;try{ON=localStorage.getItem('bzcad-rollstuhl')==='1'}catch(e){}
-const pflicht=()=>{const p=C.M&&C.M.pruef;return !!(p&&p.typ==='mfh'&&p.hf!==false)};
+const pflicht=()=>!!(C.M&&C.sia500());
 const IC='<circle cx="10" cy="4.5" r="1.8"/><path d="M10 7.5v6h5l2.5 5.5"/><path d="M10 9.8h4.5"/><path d="M7.6 11.2a5 5 0 1 0 6.6 6.3"/>';
 function knopf(){const g=document.querySelector('#stbar [data-stg="ds"]');if(!g||g.querySelector('[data-strs]'))return;
  g.insertAdjacentHTML('beforeend',`<button type="button" class="stb" data-strs="1" aria-pressed="${ON}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC}</svg><span>Rollstuhl</span><b data-rsn></b></button>`);
@@ -182,7 +182,7 @@ H.refresh.push(()=>{knopf();sync()});
 
 /* ---------- Prüfung ---------- */
 H.checks.push(()=>{if(!C.M||!(ON||pflicht()))return[];const out=[],frei=pflicht()?'':' – beim Haus bis 3 Wohnungen freiwillig (BauV AG § 18, 37)';C.joints&&C.joints();
- for(const l of C.M.levels)for(const x of flaechen(l.id))if(!x.ok)out.push(['w',text(x),x.id,x.q+frei]);
- for(const r of raeume())out.push([r[0],r[1],r[2],r[3]+frei]);return out});
+ for(const l of C.M.levels)for(const x of flaechen(l.id))if(!x.ok)out.push([frei?'i':'w',text(x),x.id,x.q+frei]);
+ for(const r of raeume())out.push([frei?'i':r[0],r[1],r[2],r[3]+frei]);return out});
 H.commands.push(t=>{if(!/^(rollstuhl|hindernisfrei|freiflächen|freiflaechen|sia ?500)/i.test(String(t).trim()))return null;return umschalten()});
 C.rollstuhl={flaechen,raeume,umschalten,text,get an(){return ON}};

@@ -103,7 +103,7 @@ STX.hand3=(b,st,z0)=>{const T3=C.T3,N=12;for(const h of STX.hand(st)){const V=h.
   const tri=(x,y,z)=>{b.a.push(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);b.ids.push(st.id)};
   for(let i=0;i<n-1;i++)for(let j=0;j<N;j++){const m=(j+1)%N;tri(R[i][j],R[i+1][j],R[i+1][m]);tri(R[i][j],R[i+1][m],R[i][m])}
   for(let j=1;j<N-1;j++){tri(R[0][0],R[0][j],R[0][j+1]);tri(R[n-1][0],R[n-1][j+1],R[n-1][j])}}};
-const mfh=()=>C.legende&&C.legende.mehrWhg?C.legende.mehrWhg():((C.M.pruef||{}).typ==='mfh');
+const mfh=()=>C.gebArt().mfh;// erst ab Mehrfamilienhaus (mod/pruefung.js)
 H.checks.push(()=>mfh()?C.M.stairs.filter(s=>!s.ab&&s.ph!=='b'&&!(s.hl&&s.hl.l&&s.hl.r)).map(s=>['w',`Treppe ${s.id}: ${s.hl&&(s.hl.l||s.hl.r)?'Handlauf nur auf einer Seite':'kein Handlauf gewählt'}. Mehrfamilienhaus: Handlauf auf beiden Seiten, rund Ø 4 cm, OK 90 cm (bfu «Treppen», SIA 500).`,s.id]):[]);
 H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Handlauf auf beiden Seiten'))C.hgFix.push([/^Treppe .*Handlauf auf beiden Seiten/,'Handlauf auf beiden Seiten',c=>{const s=C.M.stairs.find(q=>q.id===c[2]);if(!s)return null;s.hl={l:true,r:true};C.commit();return'Handlauf links und rechts gesetzt.'}])});
 
