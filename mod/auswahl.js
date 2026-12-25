@@ -173,6 +173,9 @@ const wandF=q=>{const b=Math.min(q.b,q.h),h=Math.max(q.b,q.h),hoch=q.lage==='s',
 export function wandSetzen(r,q){const {sx,sz}=r.plf||{};r.plf={sx:sx||'a',sz:sz||'u',...wandF(q)};if(artVon(C.bwd(r)[1])!=='platten')r.fw='Platten';if(!haupt(r).length){const b=basis();r.plA={m:b.wm,z:b.wz};folgen(r)}}
 // Bürostandard ohne Produkt: raumhoch bzw. Basis des Projekts, 30/60 quer
 export function standard(r){const L=wandProdukte();if(L.length===1)return wandSetzen(r,L[0]);if(!r.plf)r.plf={fb:.6,fh:.3,fu:0,fuo:1,sx:'a',sz:'u',vb:'kreuz',vbo:1};if(!haupt(r).length){const b=basis();r.plA={m:b.wm,z:b.wz};folgen(r)}}
+// Bürostandard Boden ohne Produkt: 60/60, Kreuzfugen (597 31Z, 617 WG3-036/037); Beginn so, dass am Rand keine schmalen Streifen bleiben
+export function bodenStandard(r){if(r.bod||artVon(C.bwd(r)[0])!=='platten')return;const L=bodenProdukte('platten');if(L.length===1)bodenSetzen(r,L[0]);else r.bod={b:.6,h:.6,fu:null,vb:'kreuz',vbo:1,w:richtung(r),dr:0,ax:'l',ox:0,ay:'l',oy:0};const b=r.bod;if(!(b.b>0&&b.h>0)||b.vb!=='kreuz')return;
+ for(const [a,o,k,p] of [['ax','ox','ru',b.h],['ay','oy','rv',b.b]]){let best=null;for(const [an,ve] of [['l',0],['m',0],['m',r4(p/2)]]){b[a]=an;b[o]=ve;const B=boden(r);if(!B)return;const g=Math.min(...B[k]);if(!best||g>best.g+.01)best={g,an,ve}}b[a]=best.an;b[o]=best.ve}}
 export const bodenProdukte=a=>(C.M.bel||[]).filter(q=>q.art===a&&!q.akz&&!(q.wo==='w')),wandProdukte=()=>(C.M.bel||[]).filter(q=>q.art==='platten'&&!q.akz&&q.wo!=='b'&&q.b>0&&q.h>0);
 const haupt=r=>(r.pl||[]).filter(q=>!q.f);
 // Flächen nach Basis führen dem Raum nach (Wand verschoben, Vorwand, Raumhöhe); eigene Flächen (Mosaik, Sujet) bleiben obenauf
@@ -235,7 +238,7 @@ export function boden(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch
 const GRAU='#8d8d8d';
 const pfad=(S,abb)=>S.map(([a,b])=>{const p=abb(a),q=abb(b);return'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'L'+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
 // Zeichnung für den Grundriss 1:20 (mod/nasszelle.js), L = Welt → Blattlage in m
-C.HOOKS.nzBoden=X=>{const B=boden(X.r);return B&&B.S.length?`<path data-awb="${esc(X.r.id)}" d="${pfad(B.S,p=>C.W2S(X.L(p)))}" fill="none" stroke="${GRAU}" stroke-width="${C.lw(.13)}"/>`:''};
+C.HOOKS.nzBoden=X=>{const B=boden(X.r);return B&&B.S.length?`<path data-awb="${esc(X.r.id)}" d="${pfad(B.S,p=>C.W2S(X.L(p)))}" fill="none" stroke="${DIELE.has(artVon(C.bwd(X.r)[0]))?GRAU:'#bcbcbc'}" stroke-width="${C.lw(.1)}"/>`:''};
 let EV=null;// Verschieben: {r, art:'b'} im Grundriss oder in der Nasszelle, {r,art:'w'} Wandansicht
 H.planUnder.push(lv=>{let o='';for(const r of C.M.rooms){if(r.lv!==lv||!r.bod)continue;const B=boden(r),an=EV&&EV.r===r.id&&!C.PRINTING;if(!B)continue;
   if(an||C.scale<=20||C.scale<=50&&(!C.PRINTING||C.M.belDruck))o+=`<path data-awb="${esc(r.id)}" d="${pfad(B.S,C.W2S)}" fill="none" stroke="${an?'#0a84ff':GRAU}" stroke-width="${an?1:C.lw(.09)}" pointer-events="none"/>`}return o});
@@ -273,7 +276,7 @@ function wandSetz(r,q,ox,oz,tol,frei){const f={fu:0,...C.plattenForm(r,q)},p=f.f
 // Text für Tabelle und Eigenschaften: Format, Lage, Produkt, Eigenschaften, Verlegung, Artikel
 const lage=f=>f.fb>f.fh?' quer':f.fb<f.fh?' hoch':'';
 function wtext(f){const q=prod(f.p);return[masse({b:f.fb,h:f.fh})+lage(f),q?q.name:'Produkt offen',q&&eigen({...q,fuf:''}),f.vbo?'':VB[f.vb],q&&[q.lief,q.nr].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
-export function text(r,art){if(art!=='b')return r.plf&&(r.plf.p||r.plf.vb)?wtext(r.plf):'';const b=r.bod,q=b&&prod(b.p);if(!q||!gilt(r))return'';return[b.b?cm(b.b)+' / '+cm(b.h)+' cm':'',q.name,eigen({...q,fuf:''}),!b.b||b.vbo?'':VB[b.vb],[q.lief,q.nr].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
+export function text(r,art){if(art!=='b')return r.plf&&(r.plf.p||r.plf.vb)?wtext(r.plf):'';const b=r.bod,q=b&&prod(b.p);if(!gilt(r))return'';if(!q)return masse(b)+', Produkt offen'+(b.vbo?'':', '+VB[b.vb]);return[b.b?cm(b.b)+' / '+cm(b.h)+' cm':'',q.name,eigen({...q,fuf:''}),!b.b||b.vbo?'':VB[b.vb],[q.lief,q.nr].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
 export const kurz=q=>{const p=prod(q.f&&q.f.p);return p?(p.name||'Platte')+' '+masse(p).replace(' cm',''):'Platte offen'};
 export const weitere=r=>[...new Set((r.pl||[]).filter(q=>q.f).map(q=>wtext(q.f)))].join(' | ');
 export const prodText=id=>{const q=prod(id);return q&&(q.name||q.nr)?' '+(q.name||q.nr):''},mengText=r=>(r.bod.b?' '+cm(r.bod.b)+'×'+cm(r.bod.h):'')+prodText(r.bod.p);
@@ -349,4 +352,4 @@ $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-awp2]')
 
 if(C.RB)C.RB.extra.push(()=>({tab:'Einfügen',group:'Apparate',icon:'<path d="M4 4h16v16H4zM4 12h16M12 4v8M8 12v8M16 12v8"/>',label:'Auswahlschein laden',title:'Auswahlschein für Platten, Parkett und andere Beläge laden (PDF, Excel, Text): Format, Verlegung und Eigenschaften gehen in die Räume, die Einteilung wird gezeichnet',run:oeffnen}));
 H.commands.push(s=>/^(auswahlschein( laden)?|platteneinteilung|platten laden|parkett laden)$/.test(s)?(setTimeout(oeffnen,0),'Auswahlschein laden: Datei wählen oder Text einfügen.'):null);
-C.auswahl={ARTN,malen,artVon,prod,eigen,kurz,weitere,prodText,mengText,bodenProdukte,wandProdukte,bodenSetzen,wandSetzen,standard,fragen,bearbeiten,VB,lesen,format,raeumeAus,pruefen,oeffnen,laden,boden,flaechen,text,fuge,gilt,rahmen,get D(){return D},get EV(){return EV}};
+C.auswahl={ARTN,malen,artVon,prod,eigen,kurz,weitere,prodText,mengText,bodenProdukte,wandProdukte,bodenSetzen,wandSetzen,standard,bodenStandard,fragen,bearbeiten,VB,lesen,format,raeumeAus,pruefen,oeffnen,laden,boden,flaechen,text,fuge,gilt,rahmen,get D(){return D},get EV(){return EV}};
