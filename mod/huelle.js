@@ -262,10 +262,10 @@ function robust(fn){let err;for(const r of [0,1e6,1e5,1e4]){RN=r;try{const v=fn(
 function mitLoch(Rs){const o=Rs.filter(R=>C.polyArea(R)>0).map(R=>[R]);for(const h of Rs){if(C.polyArea(h)>=0)continue;let b=null,ba=1e18;for(const P of o){const a=C.polyArea(P[0]);if(a<ba&&a>-C.polyArea(h)&&h.some(q=>C.inPoly(q,P[0]))){b=P;ba=a}}if(b)b.push(h)}return o}
 // Umriss des Geschosses (Wände, Räume; Innenhöfe gefüllt) minus Wände; Decke zusätzlich minus Terrassen und Treppenlöcher. [[aussen, löcher…], …]
 function exakt(A,i,H){if(!PC)return null;try{return robust(()=>{const ps=A.P[i].filter(o=>o.p&&o.p.length>=3&&Math.abs(C.polyArea(o.p))>1e-6);if(!ps.length)return null;
-  const all=PC.union(...ps.map(o=>[ringOf(o.p)])),outl=all.map(P=>[P[0]]),wl=ps.filter(o=>o.t>=2);let bp=wl.length?PC.difference(outl,...wl.map(o=>[ringOf(o.p)])):outl;
+  const all=PC.union(...ps.map(o=>[ringOf(o.p)])),outl=all.map(P=>[P[0]]),wl=ps.filter(o=>o.t>=2);let bp=outl;/* Bodenplatte unter dem ganzen Umriss, auch unter den Wänden: sonst fehlt sie in Tür- und Toröffnungen (911: Rasen unter dem Garagentor, Christian 25.12.2026) */const bpW=wl.length?PC.difference(outl,...wl.map(o=>[ringOf(o.p)])):outl;
   const cut=[];for(const x of A.terr.filter(x=>x.li===i)){const GP=C.gelP?C.gelP(x):null;const qs=GP&&GP.deck&&GP.deck.length?GP.deck.concat(GP.par||[]):x.deckR.concat(x.parR).map(rectPts);for(const q of qs)if(q.length>=3&&Math.abs(C.polyArea(q))>1e-6)cut.push([ringOf(q)])}
   for(const r of H)if(r&&r.length===4&&typeof r[0]==='number')cut.push([ringOf(rectPts(r))]);
-  const dk=cut.length?PC.difference(bp,...cut):bp;
+  const dk=cut.length?PC.difference(bpW,...cut):bpW;
   const cl=mp=>mp.map(P=>P.map(R=>R.slice(0,-1))).filter(P=>P[0].length>=3&&Math.abs(C.polyArea(P[0]))>1e-4);return{bp:cl(bp),dk:cl(dk)}})}catch(e){console.warn('huelle exakt',e);return null}}
 // Prisma mit Löchern: P = [aussen, löcher…]
 function prismH(arr,ids,id,P,z0,z1){const T3=C.T3,tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};
@@ -283,7 +283,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
   {const ex=exakt(A,i,H);if(ex){// mod:huelle genau (Christian 22.12.2026: «jede Linie exakt … nicht abgezackt»): Bodenplatte und Decke als echte Flächen
    if(i===0){const bb=b('slab');ex.bp.forEach(P=>prismH(bb.a,bb.ids,'',P,lv.z-.22,lv.z))}
    if(!(cutTop&&i>=li)){const dk=+lv.db||.28,top=i===M.levels.length-1,bb=b('slab');ex.dk.forEach(P=>prismH(bb.a,bb.ids,'',P,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}return}}
-  if(i===0){const R0=rects(A,k=>inn[k]&&!t[k]),bb=b('slab');R0.forEach(r=>box(bb.a,bb.ids,'',r,lv.z-.22,lv.z))}
+  if(i===0){const R0=rects(A,k=>inn[k]),bb=b('slab');R0.forEach(r=>box(bb.a,bb.ids,'',r,lv.z-.22,lv.z))}
   if(!(cutTop&&i>=li)){const dk=+lv.db||.28,top=i===M.levels.length-1,bb=b(top?'slab':'slab');R.forEach(r=>box(bb.a,bb.ids,'',r,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}});
  // Terrassen
  for(const t of A.terr){if(cutTop&&t.li>=li)continue;const el=(M.terrasse||[]).find(e=>e.lv===t.hi.id),id=el?el.id:'',isS=C.sel===id;
