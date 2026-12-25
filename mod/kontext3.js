@@ -235,7 +235,7 @@ function ausweichen(){if(!inPlan()||!C.sel||C.kindOf(C.sel)!=='open')return;cons
    const al=cs.map(c=>dot(sub(c,I.a),I.u)),dd=cs.map(c=>sg*(dot(sub(c,I.a),I.n)-face));
    if(Math.max(...al)<o.t-o.w/2-.1||Math.min(...al)>o.t+o.w/2+.1)continue;if(Math.max(...dd)<0||Math.min(...dd)>3)continue;far=Math.max(far,...dd)}
   const k=o.id+'|'+C.scale+'|'+key,cur=Math.abs(OFF.get(k)??.45),nv=far+14/C.pv.s;if(nv>cur+.005&&nv<4){OFF.set(k,sg*nv);changed=true}}
- if(changed&&!ausweichen.busy){ausweichen.busy=true;try{C.nachfuehren()}finally{ausweichen.busy=false}}}
+ if(changed&&!ausweichen.busy){ausweichen.busy=true;try{C.renderPlan()}finally{ausweichen.busy=false}}}
 H.refresh.push(()=>requestAnimationFrame(()=>{try{ausweichen()}catch(e){console.warn(e)}}));
 
 C.kontext3={buildBar,place,reiheOpen,setAng,angNow,blockDoor,blockOn,isAW,OFF,get DG(){return DG}};

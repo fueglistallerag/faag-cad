@@ -28,12 +28,11 @@ H.planPost=H.planPost||[];H.planUnder=H.planUnder||[];
  document.head.appendChild(st)}
 
 // Die Ansicht rückt im selben Augenblick nach (wie mod/oberflaeche.js bei der rechten Spalte): die Zeichnung bleibt am Bildschirm stehen
-function breit(ohneBild){const on=!!document.querySelector('#pb.kzon #topt .bk'),B=document.body;if(B.classList.contains('ug6breit')===on)return;
+function breit(){const on=!!document.querySelector('#pb.kzon #topt .bk'),B=document.body;if(B.classList.contains('ug6breit')===on)return;
  const v=$('#view'),r0=v&&v.getBoundingClientRect();B.classList.toggle('ug6breit',on);const r1=v&&v.getBoundingClientRect();
  const pv=C.pv;if(!r0||!r1||!pv||!pv.s||C.viewMode!=='plan')return;const dx=(r1.left-r0.left)+(r1.width-r0.width)/2;if(Math.abs(dx)<.5)return;
  const A=[pv.cx,pv.cy],a=C.W2S(A),ex=C.W2S([A[0]+1,A[1]]),ey=C.W2S([A[0],A[1]+1]),j=[[ex[0]-a[0],ey[0]-a[0]],[ex[1]-a[1],ey[1]-a[1]]],det=j[0][0]*j[1][1]-j[0][1]*j[1][0];if(Math.abs(det)<1e-9)return;
- pv.cx+=(j[1][1]*dx)/det;pv.cy+=(-j[1][0]*dx)/det;if(ohneBild!==true)C.renderPlan()}
-H.vorWahl=H.vorWahl||[];H.vorWahl.push(()=>breit(true));// mod:tempo nach mod/kuerzel (Optionen der Wand)
+ pv.cx+=(j[1][1]*dx)/det;pv.cy+=(-j[1][0]*dx)/det;C.renderPlan()}
 H.start.push(()=>{const pb=$('#pb');if(pb)new MutationObserver(breit).observe(pb,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});breit()});
 
 /* ================= 1. Leeres Untergeschoss ================= */
