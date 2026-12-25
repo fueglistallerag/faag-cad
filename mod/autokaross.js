@@ -12,7 +12,7 @@ const STD={kz:[.98,.92],kt:.013,ta:.028,fl:.2,sch:.055,sw:.05,ku:[.022,.62],kot:
 // Bug und Heck von oben: Front flacher und breiter, dafür enger Eckradius (eck = Länge, auf der die Rundung ausläuft)
 export const eckig=(k,p)=>{const K={...STD,...KAROSS[k]};return u=>1-(1-p(u))*.88*Math.exp(-Math.max(0,u)/K.eck)};
 export const KAROSS={
- fz_porsche_911:{lampe:'rund',griff:'flach',ohneAnt:1,kz:[.74,.68],kt:0,ta:.02,fl:.34,sch:.1,sw:.035,ku:[.008,.5],kot:.045,wo:.02,dk:.09,weichS:1,eck:.55,dv:0,dh:0},
+ fz_porsche_911:{lampe:'rund',griff:'flach',ohneAnt:1,kz:[.74,.68],kt:0,ta:.02,fl:.34,sch:.1,sw:.035,ku:[.006,.56],kot:0,wo:.02,dk:.09,weichS:1,eck:.55,mu:[.05,3.12,3.98,4.25],vo:[.115,3.82,4.13,4.13],dv:0,dh:0},
  fz_tesla_y:{dh:0,dv:0,griff:'flach',nurV:1,kz:[.93,.86],kt:.004,ta:.035,fl:.26,sch:.07,sw:.055,ku:[.022,.66],kot:.016,wo:.018,dk:.07},
  fz_audi_a5:{weg:['4.605 0.338','0.32 0.353'],kz:[.86,.8],kt:.016,fl:.26,kot:.012},
  fz_audi_q5:{weg:['4.53 0.76','0.22 0.72'],kz:[1,.95],kt:.016,fl:.24},
@@ -35,18 +35,20 @@ export function stossfaenger(F0){const {m,L}=F0,K=F0.K={...STD,...KAROSS[F0.k]},
  return y=>{const u=L-y,w=y-ry,vo=u<w,z=vo?zv:zh,d=(vo?dv:dh),e=vo?u:w;if(!d||e>1)return T(y);const q=vo?Math.min(L,y+d*f(e)):Math.max(ry,y-d*f(e)),b=T(q);return b>z&&e>=d*.98?b:Math.min(T(y),z)}}
 export function querschnitt(F){const {m,L,hb,hw,bot,top,gu}=F,K=F.K,ry=m.rr?m.rr[0]:0,ra=m.ra,rad=F.rad;
  const nahe=y=>Math.max(...rad.map(c=>sm(1-(Math.abs(y-c)-ra*.6)/(ra*.4+K.fl+.18))));
- const ring=y=>{const W=hw(y),b=bot(y),t=top(y),h=t-b,q=W/hb,e=sm(Math.min(y-ry,L-y)/.5),s=Math.max(Math.min(gu(y),t-.075),b+h*.5),ho=sm((y-m.ws[0]+.06)/.16);// ho: 1 = Haube
+ const ring=y=>{const W=hw(y),b=bot(y),t=top(y),h=t-b,q=W/hb,e=sm(Math.min(y-ry,L-y)/.5),vo=K.vo?K.vo[0]*cl((y-K.vo[1])/(K.vo[2]-K.vo[1]),0,1)*(1-.85*cl((y-K.vo[3])/.36,0,1)):0,s=Math.max(Math.min(gu(y),t-.075-vo),b+h*.5),ho=sm((y-m.ws[0]+.06)/.16);// ho: 1 = Haube
   const zc=cl(lerp(K.kz[0],K.kz[1],y/L),b+h*.35,s-K.sch-.05),zs=Math.max(zc+.02,s-K.sch),kt=K.kt*e,ta=K.ta*(1-nahe(y))*e;
   // Einzug je Höhe: Schweller, Türmitte leicht hohl, Kante, Schulter
   const Z=[[b,.05+K.sw],[b+Math.min(.05,h*.1),K.sw*.55],[lerp(b,zc,.32),.02+.006*e],[lerp(b,zc,.55),.016+.012*e],[lerp(b,zc,.8),.008+kt*.9],[zc-.012,kt],[zc,0],[lerp(zc,zs,.5),.003+kt*.35],[zs,.012],...(K.weichS?[.2,.4,.6,.8]:[.55]).map(t=>[lerp(zs,s,t),lerp(.012,(1-m.sh)*hb,K.weichS?1-Math.sqrt(1-(t*.92)**2)+t*.09:.5)]),[s,(1-m.sh)*hb]];
   let zv=-1;const P=Z.map(([z,d],i)=>{z=Math.max(z,zv+.0015);zv=z;const o=i<8?ta*(i<2?.5:1):i<9?ta*.6:0;let g=0;if(i>1&&i<8)for(const c of rad){const r=Math.hypot(y-c,z-m.r);g=Math.max(g,sm(1-(r-ra-.03)/K.fl)*(i<6?1:i<7?.6:.3))}
    return[Math.max(W*.3,W-q*lerp(d+o,Math.min(d,.004),g)),z]});
   // Kabine: Scheibenebene leicht gewölbt bis zur Dachkante; Haube: Kotflügel, Falz, Kuppe
-  const x0=P[P.length-1][0],zk=Math.max(zv+.01,t-Math.min(K.dk,h*.15)*(1-.6*ho)),xk=x0-m.ez*(zk-s)/(F.H-m.gu[1]),N=[];
+  const x0=P[P.length-1][0],zk=Math.max(zv+.01,t-vo-Math.min(K.dk,h*.15)*(1-.6*ho)),xk=x0-m.ez*(zk-s)/(F.H-m.gu[1]),N=[];
   for(const u of [.35,.7])N.push([lerp(x0,xk,u)+K.wo*4*u*(1-u)*(1-ho),lerp(s,zk,u)]);P.push(...N,[xk,zk]);const nf=P.length-1;
   const B=xk-.028*(1-ho)-.03*ho,wd=Math.min(.03,h*.09)*(1-.35*ho),k=K.ku[0]*ho*e,uk=K.ku[1],kot=K.kot*ho*sm((L-y)/.7);
+  // mu: Haube zwischen den Kotflügeln tiefer [Tiefe, ab, bis, Ende], vo: Kotflügel fällt vorne steiler ab als die Mitte [Tiefe, ab, bis, ausgeglichen ab]
+  const mu=K.mu?K.mu[0]*sm((y-K.mu[1])/.3)*(1-sm((y-K.mu[2])/(K.mu[3]-K.mu[2]))):0;
   const dach=(u,o=0)=>[Math.max(0,B)*u,t-wd*u*u+o];
-  P.push(dach(1,kot),dach(.9,lerp(0,kot*.75,1)),dach(uk+.05,kot*.15),dach(uk,k*.9),dach(uk*.72,k),dach(uk*.36,k*.5),dach(0));
+  P.push(dach(1,kot-vo),dach(.9,kot*.75-vo*.8),dach(uk+.05,kot*.15-mu*.55-vo*.2),dach(uk,k*.9-mu*.85),dach(uk*.72,k-mu),dach(uk*.36,k*.5-mu),dach(0,-mu));
   P.nf=nf;return P};
  // Bänder: innerhalb eines Bandes werden die Normalen gemittelt, an ihrer Grenze steht eine Kante
  const R0=ring((rad[0]+rad[1])/2),n=R0.length,kanten=[1,...(K.kt>.002?[6]:[]),...(K.weichS?[]:[8]),R0.nf-3,R0.nf,...(K.ku[0]>.01?[R0.nf+3,R0.nf+4]:[])],band=Array.from({length:n-1},(_,i)=>kanten.filter(k=>i>=k).length);
