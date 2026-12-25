@@ -127,7 +127,7 @@ function senk(){if(!(KA()||cfg()).senk)return;const cam=C.cam,t=C.ctl.target,d=n
 function frame(){
  if(R.sunOn&&!R.on)applySun();
  senk();if((cfg().senk||R.eye)&&!KA()){const g=C.ground.position.y+.4;if(C.cam.position.y<g)C.cam.position.y=g}
- if(!R.on)return false;if(R.busy)return true;
+ if(R.busy)return true;/* solange ein Bild gespeichert wird, zeichnet das 3D am Bildschirm nicht dazwischen: das kostete mehr als das Bild selbst */if(!R.on)return false;
  const pt=R.pt;if(R.dirty){R.dirty=false;try{prepScene();C.cam.updateMatrixWorld();pt.setScene(C.scene,C.cam)}catch(e){fotoEnd(true);fallback('Fehler beim Aufbau ('+(e.message||e)+').');return false}R.camKey=camKey()}
  const k=camKey();if(k!==R.camKey){R.camKey=k;pt.updateCamera();R.t0=performance.now();if(R.stop)return false}
  if(R.stop)return true;
@@ -138,16 +138,18 @@ function frame(){
  status(`Foto: ${Math.floor(pt.samples)} von ${qN()} Durchgängen · ${((performance.now()-R.t0)/1000).toFixed(0)} s`,pt.samples/qN());return true}
 let lastS=0;function status(t,f){const n=performance.now();if(f!=null&&f<1&&n-lastS<250)return;lastS=n;const s=$('#rd_st');if(s)s.textContent=t;const b=$('#rd_bar');if(b)b.style.width=Math.round(Math.min(1,f||0)*100)+'%'}
 const raf=()=>new Promise(r=>setTimeout(r,0));
-async function savePic(){const r=cfg(),rz=KA()&&!(RES[r.res]||RES.screen)[1]?RES.hd:RES[r.res]||RES.screen,rd=C.renderer,nm=((C.M.name||'Projekt')+(KA()?'_'+KA().n:'')).replace(/[^\wäöüÄÖÜ -]/g,'')+(R.on?'_foto':'_visualisierung');let bl;
+async function savePic(){const kn=t=>{const b=document.querySelector('[data-rd="png"]');if(b)b.textContent=t};if(R.speichert){R.ab=true;kn('Wird abgebrochen …');return}R.speichert=true;R.ab=false;try{kn('Abbrechen');await savePic1()}finally{R.speichert=false;kn('Bild speichern')}}
+async function savePic1(){const r=cfg(),rz=KA()&&!(RES[r.res]||RES.screen)[1]?RES.hd:RES[r.res]||RES.screen,rd=C.renderer,nm=((C.M.name||'Projekt')+(KA()?'_'+KA().n:'')).replace(/[^\wäöüÄÖÜ -]/g,'')+(R.on?'_foto':'_visualisierung');let bl;
  if(R.on&&rz[1])bl=await hiPT(rz);
  else if(!R.on&&rz[1])bl=await hiRaster(rz);
  else{if(!R.on){if(C.composer)C.composer.render();else rd.render(C.scene,C.cam)}bl=await new Promise(q=>rd.domElement.toBlob(q,'image/png'))}
+ if(R.ab&&!bl){status('');say('Bild abgebrochen, nichts gespeichert.');return}
  if(bl&&await C.dl(nm+'.png',bl,'image/png'))say('Bild gespeichert'+(rz[1]?' ('+(KA()?dims(rz).join(' × '):rz[0])+')':'')+'.');else say('Bild konnte nicht gespeichert werden.')}
 function dims(rz){if(KA()){const a=C.kamera.formV(KA()),l=rz[1];return a>=1?[l,Math.round(l/a)]:[Math.round(l*a),l]}const s=C.renderer.getSize(new THREE.Vector2());return [rz[1],rz[2]||Math.round(rz[1]*s.y/s.x)]}
-async function withSize(rz,fn){const rd=C.renderer,pr=rd.getPixelRatio(),[W,H]=dims(rz),cam=C.cam,asp=cam.aspect;R.busy=true;
- try{rd.setPixelRatio(1);rd.setSize(W,H,false);cam.aspect=W/H;if(KA())C.kamera.stellen(KA(),W/H,true);cam.updateProjectionMatrix();senk();return await fn(W,H)}
+async function withSize(rz,fn,nurKamera/* das Bild entsteht daneben, die Anzeige bleibt stehen */){const rd=C.renderer,pr=rd.getPixelRatio(),[W,H]=dims(rz),cam=C.cam,asp=cam.aspect;R.busy=true;
+ try{if(!nurKamera){rd.setPixelRatio(1);rd.setSize(W,H,false)}cam.aspect=W/H;if(KA())C.kamera.stellen(KA(),W/H,true);cam.updateProjectionMatrix();senk();return await fn(W,H)}
  finally{rd.setPixelRatio(pr);cam.aspect=asp;C.size3();cam.updateProjectionMatrix();senk();R.busy=false;if(R.pt){R.pt.updateCamera();R.camKey=camKey()}}}
-function hiRaster(rz){return withSize(rz,async()=>{/* mod:fein das gespeicherte Bild ist die schöne Fassung, höchstens 60 s */if(C.fein&&C.fein.S.an&&C.fein.geht()){const [W,Hh]=dims(rz);try{const c=await C.fein.bild(C.cam,W,Hh,{ms:C.fein.zeit,genug:20000,fortschritt:(f,r)=>status(`Bild ${W} × ${Hh} wird gerechnet … ${Math.round(f*100)} %, noch etwa ${Math.ceil(r)} s`,f)});status('');return await new Promise(q=>c.toBlob(q,'image/png'))}catch(e){console.error('Feines Bild',e)}}if(C.composer){C.composer.setSize(...dims(rz));C.composer.render()}else C.renderer.render(C.scene,C.cam);return new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'))})}
+function hiRaster(rz){const schoen=C.fein&&C.fein.S.an&&C.fein.geht();return withSize(rz,async()=>{/* mod:fein das gespeicherte Bild ist die schöne Fassung, höchstens 60 s */if(schoen){const [W,Hh]=dims(rz);try{const c=await C.fein.bild(C.cam,W,Hh,{ms:C.fein.zeit,genug:20000,ab:()=>R.ab,fortschritt:(f,r)=>status(`Bild ${W} × ${Hh} wird gerechnet … ${Math.round(f*100)} %, noch etwa ${Math.ceil(r)} s`,f)});status('');if(!c)return null;return await new Promise(q=>c.toBlob(q,'image/png'))}catch(e){console.error('Feines Bild',e);C.renderer.setSize(...dims(rz),false)}}if(C.composer){C.composer.setSize(...dims(rz));C.composer.render()}else C.renderer.render(C.scene,C.cam);return new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'))},schoen)}
 function hiPT(rz){return withSize(rz,async(W,H)=>{const pt=R.pt,N=qN();pt.renderScale=1;pt.updateCamera();
  while(pt.samples<N&&R.on){pt.renderSample();status(`Bild ${W}×${H}: ${Math.floor(pt.samples)} von ${N}`,pt.samples/N);await raf()}
  const b=await new Promise(q=>C.renderer.domElement.toBlob(q,'image/png'));ptQual();return b})}
