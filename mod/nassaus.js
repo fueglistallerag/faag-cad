@@ -81,6 +81,17 @@ function platz(e,t,W){const [w]=gross(e),X=Z.symXf(e),q=x=>X([w/2+x,W?W.y:0]),r=
 function setzen(e){const a=art(e);if(!MOEGL[a]||e.ausst)return[];const W=wand(e),aus=[];if(OK[a]&&!e.ok&&!/^ap_/.test(e.s))e.ok=OK[a];e.ausst=[];e.auv=2;
  for(const k of moegl(e)){if(k==='hand'||k==='stange'){const t=halter(e,k);if(t)e.ausst.push(t);else aus.push(name(e,k)+': keine freie Wand');continue}let t=std(e,k),g=k==='arm'&&a==='lv'?'':platz(e,t,W);if(g&&(k==='papier'||k==='buerste')){const u={...t,x:-t.x};if(!platz(e,u,W)){t=u;g=''}}if(g)aus.push(name(e,k)+': '+g);else e.ausst.push(t)}
  return aus}
+/* ---------- Glaswand der Dusche: an der offenen Seite, nicht an der Wand (Christian 25.12.2026, Probeausdruck OG) ---------- */
+// Das Glas steht im Symbol bei x = Breite. true, wenn dort eine Wand ist und die andere Seite offen
+function glasAnWand(e){if(!e||e.s!=='dusche'||!e.p||e.ab)return false;const r=raum(e);if(!r)return false;const [w,d]=gross(e),X=Z.symXf(e),offen=x=>[.3,.7].some(k=>C.inPoly(X([x,d*k]),r.poly));return!offen(w+.13)&&offen(-.13)}
+// Dusche spiegeln; was an der Wand hängt (Ausstattung, Rinne), bleibt am Ort
+function glasWenden(e){const [w]=gross(e);e.mir=!e.mir;if(e.ausst)e.ausst=e.ausst.map(t=>istHalt(t)?{...t,x:r4(w-t.x),r:-t.r}:{...t,x:-t.x});
+ if(e.ri){if(e.ri.v==='links'||e.ri.v==='rechts')e.ri.v=e.ri.v==='links'?'rechts':'links';else if(e.ri.x)e.ri.x=-e.ri.x}return e}
+const glasRichten=()=>(C.M.symb||[]).filter(glasAnWand).map(glasWenden).length;
+H.symGesetzt=H.symGesetzt||[];H.symGesetzt.push(e=>{if(glasAnWand(e))glasWenden(e);return''});
+H.checks.push(()=>(C.M.symb||[]).filter(glasAnWand).map(e=>{const L=C.lvOf(e.lv),r=raum(e);return['i',(L?L.name+' ':'')+(r?r.name:'')+': Glaswand der Dusche steht an der Wand statt an der offenen Seite.',e.id]}));
+C.hgFix.push([/^.*Glaswand der Dusche steht an der Wand/,'Glas an die offene Seite',c=>{const e=C.findAny(c[2]);return glasAnWand(e)&&glasWenden(e)?'Glaswand steht an der offenen Seite.':null}]);
+
 /* ---------- Duschrinne: an der Wand, von Wand zu Wand bzw. bis zum Glas ---------- */
 // lokal zur Dusche: {v,x0,x1,y0,y1}; v = wand | links | rechts (Seitenwand) | frei | punkt | ohne
 const RB=.055,RIV={wand:'an der Wand, ganze Breite',links:'an der Seite links',rechts:'an der Seite rechts',frei:'frei verschoben',punkt:'Punktablauf',ohne:'keine (Duschtasse)'};
@@ -216,4 +227,4 @@ H.ctx.push((el,id)=>el&&id&&C.kindOf(id)==='room'&&C.viewMode==='plan'&&offen(el
 H.checks.push(()=>(C.M.nz||[]).flatMap(E=>{const r=C.M.rooms.find(q=>q.id===E.r),L=r&&C.lvOf(r.lv);return r&&offen(r).length?[['i',`${L?L.name+' ':''}${r.name}: Ausstattung der Nasszelle fehlt (Armaturen, Spiegelschrank, Unterbau, Betätigungsplatte).`,r.id]]:[]}));
 const fix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
 C.hgFix.push([/Ausstattung der Nasszelle fehlt/,'Ausstattung ergänzen',fix(r=>ergaenzen([r],1))],[/Ausstattung der Nasszelle fehlt/,'Ohne lassen',fix(r=>{for(const e of offen(r))e.ausst=[];return'Bleibt ohne Ausstattung.'})]);
-C.ausst={WC,okSetzen,haltOrte,ziehen,halterFormen,teile,formen,plan,b3,block,setzen,ergaenzen,offen,mass,art,name,moegl,hatProdukt,wand,rinne,gefaelle,rinneZeichnen,rinneSetzen,rinneZiehen};
+C.ausst={glasRichten,glasAnWand,WC,okSetzen,haltOrte,ziehen,halterFormen,teile,formen,plan,b3,block,setzen,ergaenzen,offen,mass,art,name,moegl,hatProdukt,wand,rinne,gefaelle,rinneZeichnen,rinneSetzen,rinneZiehen};

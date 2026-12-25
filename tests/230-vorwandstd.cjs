@@ -18,6 +18,9 @@ chk(/Ohne Vorwand/.test(a.say),'Meldung nennt das Weglassen: '+a.say);
 // 2. Lavabo daneben → dieselbe Vorwand, verlängert
 await setz('lavabo',[2.2,R.y0+.3]);let b=await st();
 chk(b.vw.length===1&&b.vw[0].id===a.vw[0].id&&b.vw[0].L>a.vw[0].L+.3&&b.sy.every(s=>s.vw===a.vw[0].id),'Lavabo verlängert dieselbe Vorwand ('+a.vw[0].L.toFixed(2)+' → '+b.vw[0].L.toFixed(2)+')');
+chk(Math.abs(b.vw[0].L-(R.x1-R.x0))<.02,'zwei Apparate: Vorwand über die ganze Wand ('+b.vw[0].L.toFixed(2)+')');
+{const l=await p.evaluate(()=>{const C=CAD,v=C.M.walls.find(w=>w.vw),I=C.info(v),y=d=>C.W2S(C.pt(I,I.L/2,d))[1],Y=I.d.map(y),lo=Math.min(...Y)+1,hi=Math.max(...Y)-1;return{f:C.lw(.18),in:[...document.querySelectorAll('#plan line')].map(q=>['x1','y1','x2','y2'].map(k=>+q.getAttribute(k))).filter(q=>Math.abs(q[1]-q[3])<.5&&Math.abs(q[2]-q[0])>250&&q[1]>lo&&q[1]<hi).length,d:[...document.querySelectorAll('#plan line')].filter(q=>Math.abs(+q.getAttribute('y1')-+q.getAttribute('y2'))<.5&&Y.some(v=>Math.abs(v-q.getAttribute('y1'))<.3)&&Math.abs(q.getAttribute('x2')-q.getAttribute('x1'))>250).map(q=>[+q.getAttribute('stroke-width'),!!q.closest('[clip-path]')])}});
+ chk(l.in===0&&l.d.some(q=>Math.abs(q[0]/(q[1]?2:1)-l.f)<.02),'1:50: Vorwand mit feinem Umriss, ohne Plattenschichten '+JSON.stringify(l))}
 chk(b.sy[0].p[0]===a.sy[0].p[0]&&b.sy[0].p[1]===a.sy[0].p[1],'das WC bleibt, wo es war');
 const front=await p.evaluate(()=>CAD.M.symb.map(s=>Math.min(...CAD.SYMB.geoS(s).box.map(c=>c[1]))));
 chk(Math.abs(front[1]-R.y0-.15)<.006,'Lavabo steht vor der Vorwand ('+(front[1]-R.y0).toFixed(3)+')');
