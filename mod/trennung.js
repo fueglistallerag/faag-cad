@@ -62,3 +62,36 @@ function ohneDaemm(id){const v=vorlauf().find(q=>q.w.id===id);if(!v||!C.treppenw
  if(!typOhne(w,v.sg,ly))return null;C.trennung.neu();
  const t=C.WT[w.type]||{};return`Wand ${v.ganz?'':'ab der Hausecke '}ohne Dämmung: ${t.kurz||w.type}, die Seite am Raum bleibt stehen.`}
 if(C.hgFix)C.hgFix.push([RXV,'Dämmung weglassen',c=>ohneDaemm(c[2])]);
+
+/* ================= Sockel: Aussenwand bündig über der Wand darunter ================= */
+// Christian 25.12.2026 (Ausdruck 1:50, Schnitt B): am Übergang zum XPS springen Wand, Deckenstirn und Dämmung. Ursache ist die Lage der
+// Wände: die Aussenwand oben steht einige cm hinter oder vor der Wand darunter. Meldung mit «Bündig stellen» (nie still): die obere Wand
+// rückt mit ihrer Tragschicht auf die Flucht der unteren, die anschliessenden Wände desselben Geschosses verlängern/kürzen sich mit.
+const RXS=/Wand, Deckenstirn und Dämmung springen/;
+function kernAussen(w){const I=C.infC.get(w.id);if(!I||I.core<0)return null;const di=I.ly.findIndex(l=>l[0]==='daemm');if(di<0)return null;
+ const aus=di<I.core?1:-1,f=aus>0?I.d[I.core]:I.d[I.core+1];return{I,aus,f,p:C.pt(I,0,f)}}
+// beste parallele Wand mit Dämmung auf Geschoss lvId (Tragschicht aussen auf gleicher Seite, Überlappung mind. 50 cm, Versatz bis 15 cm)
+function paar(w,lvId,min){const A=kernAussen(w);if(!A||A.I.L<.5)return null;let best=null;
+ for(const v of C.M.walls){if(v.lv!==lvId||!hasD(v))continue;const B=kernAussen(v);if(!B)continue;const c=A.I.u[0]*B.I.u[0]+A.I.u[1]*B.I.u[1];if(Math.abs(c)<.9995)continue;
+  const na=[A.I.n[0]*A.aus,A.I.n[1]*A.aus],nb=[B.I.n[0]*B.aus,B.I.n[1]*B.aus];if(na[0]*nb[0]+na[1]*nb[1]<.99)continue;
+  const s=q=>(q[0]-A.I.a[0])*A.I.u[0]+(q[1]-A.I.a[1])*A.I.u[1],s0=Math.max(0,Math.min(s(v.a),s(v.b))),s1=Math.min(A.I.L,Math.max(s(v.a),s(v.b)));if(s1-s0<.5)continue;
+  const dl=(B.p[0]-A.p[0])*na[0]+(B.p[1]-A.p[1])*na[1];/* >0: untere Wand steht weiter aussen */if(Math.abs(dl)<min||Math.abs(dl)>.15)continue;
+  if(!best||Math.abs(dl)<Math.abs(best.dl))best={v,dl,na}}
+ return best}
+function sockel(){const o=[],M=C.M;
+ for(let li=1;li<M.levels.length;li++){const lo=M.levels[li-1].id,hi=M.levels[li].id;
+  for(const w of M.walls){if(w.lv!==hi||!hasD(w))continue;const b=paar(w,lo,0);if(b&&Math.abs(b.dl)>=.005)o.push({w,...b})}}
+ return o}
+H.checks.push(()=>{const o=[];try{for(const s of sockel()){const lv=C.lvOf(s.w.lv),lu=C.lvOf(s.v.lv),cm=Math.round(Math.abs(s.dl)*1000)/10;
+  o.push(['w',`${lv?lv.name:s.w.lv}: Aussenwand steht ${String(cm).replace('.',',')} cm ${s.dl>0?'hinter':'vor'} der Wand im ${lu?lu.name:s.v.lv} – Wand, Deckenstirn und Dämmung springen ${lu&&lu.z<-.5?'am Sockel':'an der Decke'}.`,s.w.id,'Wärmeschutz'])}}catch(e){console.warn('sockel',e)}return o});
+// Die obere Wand rückt auf die Flucht der unteren, mit allen Wänden darüber, die bündig auf ihr stehen (sonst entstünde dort ein neuer
+// Sprung). Die untere Wand bleibt: sonst ragte das Geschoss darüber hinaus und gälte als «Teil ohne Keller».
+function buendig(id){const s=sockel().find(q=>q.w.id===id);if(!s)return null;const M=C.M,d=[s.na[0]*s.dl,s.na[1]*s.dl],nah=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.01,mv=p=>[p[0]+d[0],p[1]+d[1]];
+ const stapel=[s.w];for(let i=0;i<stapel.length;i++){const w=stapel[i],li=M.levels.findIndex(l=>l.id===w.lv);if(li<0||li+1>=M.levels.length)continue;const hi=M.levels[li+1].id;
+  for(const x of M.walls){if(x.lv!==hi||!hasD(x)||stapel.includes(x))continue;const b=paar(x,w.lv,0);if(b&&b.v===w&&Math.abs(b.dl)<.005)stapel.push(x)}}
+ for(const w of stapel){const a0=w.a.slice(),b0=w.b.slice();for(const x of M.walls){if(stapel.includes(x)||x.lv!==w.lv)continue;if(nah(x.a,a0)||nah(x.a,b0))x.a=mv(x.a);if(nah(x.b,a0)||nah(x.b,b0))x.b=mv(x.b)}w.a=mv(w.a);w.b=mv(w.b)}
+ C.joints();if(C.trennung&&C.trennung.neu)C.trennung.neu();
+ const lv=C.lvOf(s.w.lv),cm=String(Math.round(Math.abs(s.dl)*1000)/10).replace('.',',');
+ return`${lv?lv.name:s.w.lv}: Aussenwand${stapel.length>1?' mit '+(stapel.length-1)+(stapel.length>2?' Wänden':' Wand')+' darüber':''} um ${cm} cm ${s.dl>0?'nach aussen':'nach innen'} gerückt, bündig mit der Wand darunter. Ctrl+Z holt zurück.`}
+if(C.hgFix)C.hgFix.push([RXS,'Bündig stellen',c=>buendig(c[2])]);
+C.sockel={liste:sockel,buendig};
