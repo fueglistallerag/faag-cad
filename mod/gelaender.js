@@ -15,7 +15,7 @@
 //    auskragende Geschosse bekommen unten eine Platte mit Untersicht (vorher schwebte die Wand über nichts).
 // Daten: C.M.gelaender (GL…): {id,lv,a,b,art,mont:'stirn'|'seit'|'kons',h?:Schutzhöhe von Hand,sp?,begr?}.
 // Tragwerk, Füllung, Handlauf, eigenes Muster und Prüfung: mod/gelbau.js (eine Quelle für Ansicht, Schnitt, 3D, Mengen); Auswahl rechts: mod/geldlg.js.
-import {ART,spec,teile,sortiert,svgTeil,segPoly,koerper,lochMat,farbeF,farbeT,hlMass,text as gelText,kopie} from './gelbau.js';
+import {ART,PLATTE,spec,teile,sortiert,svgTeil,segPoly,koerper,lochMat,farbeF,farbeT,hlMass,text as gelText,kopie} from './gelbau.js';
 const C=window.CAD,H=C.HOOKS;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
 const cr=(a,b)=>a[0]*b[1]-a[1]*b[0],nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
@@ -78,7 +78,10 @@ function freeEdges(A,t,loops){const out=[],L0=A.IN[t.li],LO=A.IN[t.li+1],LG=A.LO
        const zb=zBelow(A,t,add(m,mul(nO,.6)));out.push({a:ea,b:eb,u,n:nO,L:len(sub(eb,ea)),hA:t.ok-zb,t})}s0=-1}}}}
  return out}
 // Brüstungsbreite an einer Kante: vom Aussenrand nach innen bis zur Terrassenfläche
-function parW(A,t,e){let best=0;for(const f of [.25,.5,.75]){const m=add(e.a,mul(sub(e.b,e.a),f));for(let d=.01;d<1;d+=.02){const k=A.at(add(m,mul(e.n,-d)));if(k<0)break;if(t.deck[k]){best=Math.max(best,d);break}if(!t.set[k]&&d>.06)break}}return best}
+const inR=(P,q)=>(P||[]).reduce((e,R)=>C.inPoly(q,R)?!e:e,false);
+// mod:gelplan zuerst aus den echten Flächen (am schrägen Haus und beim ausgezogenen Balkon kennen die Zellen die Brüstung nicht)
+function parW(A,t,e){const P=tp(t).par;if(P&&P.length){let w=0;for(const f of [.25,.5,.75]){const m=add(add(e.a,mul(sub(e.b,e.a),f)),mul(e.n,-.004));let ein=false,d=1e9;for(const R of P)for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],v=sub(b,a),q=cr(e.n,v);if(Math.abs(q)<1e-12)continue;/* Schnitt des Strahls m−n·x mit der Kante */const c=sub(a,m),x=-cr(c,v)/q,y=cr(c,e.n)/q;if(y>=0&&y<1&&x>0){ein=!ein;d=Math.min(d,x)}}if(ein&&d<1)w=Math.max(w,d+.004)}return w}
+ let best=0;for(const f of [.25,.5,.75]){const m=add(e.a,mul(sub(e.b,e.a),f));for(let d=.01;d<1;d+=.02){const k=A.at(add(m,mul(e.n,-d)));if(k<0)break;if(t.deck[k]){best=Math.max(best,d);break}if(!t.set[k]&&d>.06)break}}return best}
 
 /* ================= Geländer: Lage und Höhe ================= */
 const terrsOf=lv=>{const A=ana();return A?A.terr.filter(t=>t.hi.id===lv):[]};
@@ -88,21 +91,23 @@ function edgeOf(el){const u0=sub(el.b,el.a),L=len(u0);if(L<.05)return null;const
 // Der Eckpfosten gehört dem Geländer mit Pfosten, bei beiden dem ersten in der Liste.
 function geo(el){const g=geo0(el);if(!g||g.kind==='keins')return g;const G=C.M.gelaender||[],ix=G.indexOf(el),mein=spec(el),fern=[];
  for(const [i,p] of [[0,el.a],[1,el.b]])for(const q of G){if(q===el||q.id===el.id||q.lv!==el.lv||q.ab||q.ph==='b'&&el.ph!=='b')continue;const j=len(sub(q.a,p))<.06?0:len(sub(q.b,p))<.06?1:-1;if(j<0)continue;
-  const h=geo0(q);if(!h||h.kind!==g.kind||h.mont!==g.mont||Math.abs(h.top-g.top)>.005||Math.abs(h.zPost-g.zPost)>.02)continue;const w=i?mul(g.u,-1):g.u,v=j?mul(h.u,-1):h.u,co=dot(w,v);if(co<-.966||co>.7)continue;/* fast gerade oder sehr spitz: wie bisher */
+  const h=geo0(q);if(!h||h.kind!==g.kind||h.mont!==g.mont||Math.abs(h.top-g.top)>.005||Math.abs(h.zPost-g.zPost)>.2)continue;const w=i?mul(g.u,-1):g.u,v=j?mul(h.u,-1):h.u,co=dot(w,v);if(co<-.966||co>.7)continue;/* fast gerade oder sehr spitz: wie bisher */
   const x=dot(sub(h.a,g.a),[h.u[1],-h.u[0]])/dot(g.u,[h.u[1],-h.u[0]]);if(Math.abs(x-(i?g.L:0))>.6)continue;const m=add(w,v),dein=spec(q),pI=mein.trag==='pf'||g.kind==='handlauf',pD=dein.trag==='pf'||h.kind==='handlauf',iq=G.indexOf(q);
   fern.push([i,x,{k:r4(dot(m,g.u)/dot(m,g.n)),eig:pI!==pD?pI:ix>=0&&ix<iq,pb:pI||pD?(pI&&(!pD||ix>=0&&ix<iq)?mein.pb:dein.pb):0}]);break}
  let s0=0,s1=g.L;for(const [i,x,e] of fern){if(i){s1=x;g.e1=e}else{s0=x;g.e0=e}}if(fern.length&&s1-s0>.1){const a=g.a;g.a=add(a,mul(g.u,s0));g.b=add(a,mul(g.u,s1));g.L=s1-s0}else if(fern.length){delete g.e0;delete g.e1}return g}
 function geo0(el){const L=C.lvOf(el.lv);if(!L)return null;const u0=sub(el.b,el.a),Ln=len(u0);if(Ln<.05)return null;const u=mul(u0,1/Ln);const E=edgeOf(el),A=ana();
- let n=E?E.e.n:(el.n||[u[1],-u[0]]),base,zP,zu,hP=0,wP=0,bru=false;
- if(E){const t=E.t;base=t.ok;zP=t.zp;zu=t.zu;hP=zP-base;wP=A?parW(A,t,E.e):.3;bru=t.s.rand==='bruestung'}else{base=L.z;zP=base;zu=base-.22}
+ let n=E?E.e.n:(el.n||[u[1],-u[0]]),base,zP,zu,hP=0,wP=0,ueb=0,bru=false;
+ if(E){const t=E.t;base=t.ok;zP=t.zp;zu=t.zu;wP=A?parW(A,t,E.e):.3;if(wP<.03&&!(t.s.rand==='bruestung'&&inR(tp(t).par,add(mul(add(E.e.a,E.e.b),.5),mul(E.e.n,.05)))))zP=base;/* mod:gelplan kein Aufbau am Rand (Balkonplatte): Geländer ab OK Belag, nicht ab einem Dachrand, den es dort nicht gibt */hP=zP-base;ueb=wP>=.03&&hP>.02?.02:0;/* Blech steht innen 2 cm vor (gp parX) */bru=t.s.rand==='bruestung'&&hP>0}else{base=L.z;zP=base;zu=base-.22}
  n=nrm(n);
  const massiv=hP>=.25&&wP>=.2,need=+el.h>0?+el.h:massiv?.9:1.0,top=base+need,rest=top-zP;
  const kind=massiv&&rest<=.005?'keins':massiv&&rest<=.25?'handlauf':massiv?'aufsatz':'voll';
- const mont=el.mont||'stirn',off=!E?0:mont==='seit'?-(wP+.03):mont==='kons'?.11:.03;
+ // mod:gelplan Pfosten steht um die Montageplatte (10 mm) vor dem Bauteil
+ const mont=el.mont||'stirn',sp=spec(el),pf=sp.trag==='pf'||kind==='handlauf',vor=pf?sp.pb/2+PLATTE+(mont==='seit'?ueb:0):mont==='seit'&&ueb?ueb+.01+(sp.art==='glas'?sp.gd:.012)/2/* Füllung läuft 1 cm vor dem Blech durch */:.03,off=!E?0:mont==='seit'?-(wP+vor):mont==='kons'?.11:vor;
  const a=add(el.a,mul(n,off)),b=add(el.b,mul(n,off));
- const zPost=!E||mont==='seit'?base:Math.max(zu+.06,zP-.5);
+ /* innen an der Brüstung: über der Aufbordung der Abdichtung, mind. 12 cm über dem Belag (Detail 597-D07/D26) */
+ const zPost=E&&mont==='seit'&&hP>=.25?Math.max(base+.12,zP-.35):!E||mont==='seit'?base:Math.max(zu+.06,zP-.5);
  const zFill=kind==='voll'?(E&&mont!=='seit'?zP+.04:base+.08):zP+.04;
- return{el,E,t:E&&E.t,a,b,u,n,L:Ln,base,zP,zu,hP,wP,need,top,rest,kind,mont,zPost,zFill,off,art:el.art||'stak',massiv,bru}}
+ return{el,E,t:E&&E.t,a,b,u,n,L:Ln,base,zP,zu,hP,wP,ueb,need,top,rest,kind,mont,zPost,zFill,off,art:el.art||'stak',massiv,bru}}
 C.gelGeo=geo;
 // neues Geländer: an die Kante legen, je Kante nur eines (Überlappendes wird gekürzt bzw. ersetzt)
 function place(lv,a,b,opt={}){const M=C.M;const el={id:'',lv,a:[r4(a[0]),r4(a[1])],b:[r4(b[0]),r4(b[1])],art:opt.art||LAST.art,mont:opt.mont||LAST.mont};if(opt.n)el.n=opt.n;const sp=opt.sp||(el.art===LAST.art?LAST.sp:null);if(sp&&Object.keys(sp).length)el.sp=kopie(sp);

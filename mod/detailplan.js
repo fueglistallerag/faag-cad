@@ -32,9 +32,9 @@ const raumAn=(lv,p)=>C.M.rooms.find(r=>r.lv===lv&&!r.ab&&C.inPoly(p,r.poly));
 function gruppen(s){const G=[];for(const e of zeilen(s)){const r=raumAn(e.lv,zMitte(e))||null,g=r&&G.find(g=>g.r===r);if(g)g.Z.push(e);else G.push({r,lv:e.lv,Z:[e]})}return G}
 const symbVon=E=>E.t==='k'?'kueche':'schrank_e';
 const gruppe=E=>{const G=gruppen(symbVon(E));return G.find(g=>g.Z.some(e=>e.id===E.el))||E.r&&G.find(g=>g.r&&g.r.id===E.r)/* erste Zeile gelöscht */};
-// weitere Planarten (mod/dachaufsicht.js): EX[t]={titel,vp:()=>[[Ansicht,Massstab]],angaben:(E,z,blk)=>Notizen,…ARTEN}
+// weitere Planarten (mod/dachaufsicht.js, mod/gelplan.js): EX[t]={titel (Text oder E=>Text),vp:E=>[[Ansicht,Massstab]],b3 Art des 3D-Ausschnitts,angaben:(E,z,blk)=>Notizen,…ARTEN}
 const EX={};
-function titel(E){if(EX[E.t])return EX[E.t].titel;if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
+function titel(E){if(EX[E.t]){const t=EX[E.t].titel;return typeof t==='function'?t(E):t}if(E.t==='d')return'Deckenpläne';if(E.t==='t'){const st=treppe(E);if(!st)return'Treppenplan';const i=C.M.levels.findIndex(l=>l.id===st.lv),o=C.M.levels[i+1],mehr=C.M.stairs.filter(s=>s.lv===st.lv&&!s.ab).length>1;
   return'Treppe '+lvN(st.lv)+(o?' – '+o.name:'')+(mehr?' ('+st.id+')':'')}
  const g=gruppe(E);return(E.t==='k'?'Küche':'Einbauschränke')+(g?(g.r&&!/küche/i.test(g.r.name)?' '+g.r.name:'')+' '+lvN(g.lv):'')}
 
@@ -343,9 +343,9 @@ document.querySelector('#props').addEventListener('change',e=>{const f=e.target.
 
 /* ================= 8. Blatt ================= */
 const FM=['A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
-const vpDa=E=>EX[E.t]?EX[E.t].vp():E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
+const vpDa=E=>EX[E.t]?EX[E.t].vp(E):E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
 // 3D-Ausschnitt kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3). Er füllt den freien Platz, bis seine Grösse von Hand gewählt ist (E.b3w)
-const b3V=E=>/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
+const b3V=E=>EX[E.t]&&EX[E.t].b3?C.blatt3d.neu(EX[E.t].b3,E.id):/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
 function setzen(S,E){const th=tabH(E),V=vpDa(E).map(([v,sc])=>{const r=C.renderVP({id:'_dp'+v,v,sc});return{k:v,sc,w:r.w,h:r.h+15}}),da=b3Da(S,E),hand=da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w;if(b3V(E)&&(!E.b3||da)){const [w,h]=C.blatt3d.mass(hand?da:null);V.push({k:b3V(E),sc:20,w,h:h+15});E.b3=1}
  // dicht aufteilen, das 3D füllt den freien Platz (wie Nasszellen, mod/nasszelle.js)
  let A=null,f;const b3=V.find(v=>v.k===b3V(E)),t=b3&&Z.teilen(E,V.filter(v=>v!==b3),{...b3,fest:!!hand},th);if(t){A=t.A;f=t.f}else for(f of FM){A=Z.anordnen(null,f,V,th);if(A)break}
@@ -369,4 +369,4 @@ function eintragLinks(){const u=document.querySelector('#pbtree>[data-g="pl"]>ul
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintragLinks).observe(t,{childList:true});eintragLinks();return true};if(!los())H.start.push(los)}
 // Verweis «siehe Plan Nr.» im Werkplan 1:50
 if(C.werk50)C.werk50.VERW.push(r=>(C.M.dp||[]).flatMap(E=>{if(E.t==='d'||EX[E.t])return[];const S=blattVon(E.id);if(!S)return[];if(E.t==='t'){const st=treppe(E);return st&&st.lv===r.lv&&C.inPoly(C.STX.shape(st).at(.3).c,r.poly)?[{S,t:'Treppe'}]:[]}const g=gruppe(E);return g&&g.r===r?[{S,t:E.t==='k'?'Küche':'Schränke'}]:[]}));
-C.detailplan={plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};
+C.detailplan={grund,schnitt,LINKS,plan:a=>plan(a),eintrag,angaben,deckGeo,laeufe,gruppen,titel,bereit:pcDa,EX,blattVon,blattFuer,wandRinge,wandUnten,umrissMasse,platz,glatt,ring,kette};

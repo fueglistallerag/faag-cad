@@ -529,15 +529,17 @@ function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)ret
   const deck=roh.filter(P=>{if(!nurWand(P))return true;par.push(P);return false});
   // Brüstung über der offenen Seite einer Loggia (dort steht unten keine Wand): Fassade, Schnitt und 3D nehmen dieselbe Brüstung wie der
   // Grundriss (mod/tuer5 bruGeo), damit alle Ansichten dasselbe zeigen (Christian 23.12.2026)
-  let deckE=deck,parE=par;if(t.s&&t.s.rand==='bruestung'&&A.LOG&&(A.LOG[t.li]||A.LOG[t.li+1])&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.outline&&g.outline.length){
-   const O=g.outline;if(O.reduce((s2,P)=>s2+flP(P),0)>.02){parE=O;deckE=PC.difference(set,O)}}}/* ganze Brüstung, auch seitlich ausserhalb des Belags (Balkon) */
+  let deckE=deck,parE=par;if(t.s&&t.s.rand==='bruestung'&&A.LOG&&(A.LOG[t.li]||A.LOG[t.li+1])&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.koerper&&g.koerper.length){
+   const O=g.koerper;if(O.reduce((s2,P)=>s2+flP(P),0)>.02){parE=O;deckE=PC.difference(set,O)}}}
+  // Balkon mit Geländer statt Brüstung: der alte Rand in der Fassadenflucht fällt auch hier weg, der Boden läuft bis ans Haus durch
+  else if(t.s&&par.length&&A.LOG&&A.LOG[t.li+1]&&C.tuer5&&C.tuer5.bruGeo){const g=C.tuer5.bruGeo(t);if(g&&g.raus&&g.raus.length){parE=PC.difference(par,...g.raus);deckE=parE.length?PC.difference(set,parE):set}}/* ganze Brüstung, auch seitlich ausserhalb des Belags (Balkon) */
   const cl=(mp,sp)=>mp.flatMap(P=>P.map((R,i)=>{const q=sp?ohneSpitze(R.slice(0,-1)):R.slice(0,-1);return(C.polyArea(q)>0)===(i===0)?q:q.reverse()})).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.05);/* mod:tempo auch die Löcher */return{set:cl(set),deck:cl(deckE,1),par:cl(parE),up:cl(U.out)}})}catch(e){console.warn('huelle terrEx',e);return t._ex=null}}
 // Decke über einem Raum: bei einer Loggia nur über dem gedeckten Teil, d. h. über dem Umriss des Geschosses darunter; der Balkon vor der
 // Fassade hat kein Dach (Christian 24.12.2026: «hat es … den Boden vom Attika-Geschoss rausgezogen»). Für Schnitt, 3D und Deckenfelder.
 function gedeckt(r){const M=C.M;if(!r||!r.poly||r.poly.length<3||!AUSSENR.test(r.name||''))return r&&r.poly?[r.poly]:[];const li=M.levels.findIndex(l=>l.id===r.lv);if(li<=0||!PC)return[r.poly];
  const A=ana();if(!A||!A.P[li-1])return[r.poly];try{return robust(()=>{const pu=A.P[li-1].filter(q=>q.p&&q.p.length>=3&&Math.abs(C.polyArea(q.p))>1e-6).map(q=>[ringOf(q.p)]);if(!pu.length)return[];
   return PC.intersection([ringOf(r.poly)],PC.union(...pu).map(P=>[P[0]])).map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.01)})}catch(e){return[r.poly]}}
-C.huelle={gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
+C.huelle={schichten:layersOf/* mod:gelplan */,gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
 
 // Brüstung für sich anwählen (Christian 25.12.2026: «wenn ich auf die Brüstung selber klicken will, dann passiert nichts … Klick in die Fläche wählt die Brüstung an»):
 // Klick auf die Brüstung → Terrasse mit Teil «bru» (Höhe, Material, Darstellung), Klick in die Fläche → nur die Terrasse.

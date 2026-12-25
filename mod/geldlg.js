@@ -26,7 +26,7 @@ function felder(el,g){const s=spec(el),R=C.row,P=typen(),B=buero().filter(b=>!P.
  if(s.art==='muster')o+=`<div class="btns"><button class="ib" data-gba="zeichnen">${s.m?'Muster ändern':'Muster zeichnen'}</button></div>`+(s.m&&s.m.mod!=='blech'?R('Rahmen',sel('ra',[[1,'mit Rahmen'],[0,'ohne Rahmen']],+s.ra?1:0)):'');
  for(const [k,t,f,st] of FE[s.art])o+=R(t,inp(k,s[k],f,st));
  if(s.art==='geflecht')o+=R('Art',sel('gf',[['diag','Diagonalgeflecht'],['quad','Wellengitter (quadratisch)']],s.gf));if(s.art==='seil')o+=R('Richtung',sel('er',[['v','senkrecht'],['h','waagrecht (bekletterbar)']],s.er));
- o+=R('Tragwerk',sel('trag',Object.entries(TRAG),s.trag));if(s.trag==='pf')o+=R('Pfosten alle cm (max.)',inp('pa',s.pa,100,5))+R('Pfosten Breite mm',inp('pb',s.pb,1000,5));
+ o+=R('Tragwerk',sel('trag',Object.entries(TRAG),s.trag));if(s.trag==='pf')o+=R('Pfosten alle cm (max.)',inp('pa',s.pa,100,5))+R('Pfosten Breite mm',inp('pb',s.pb,1000,5))+(el.mont==='kons'?'':R('Montageplatte breit mm',inp('mb',s.mb,1000,5))+R('Montageplatte hoch mm',inp('mh',s.mh,1000,5)));
  o+=R('Handlauf',sel('hl',Object.entries(HL),s.hl))+R('Farbe',sel('fa',Object.entries(FARBE).map(([k,v])=>[k,v[0]]),s.fa));if(s.art!=='glas')o+=R('Farbe Füllung',sel('ff',[['','wie Tragwerk'],...Object.entries(FARBE).map(([k,v])=>[k,v[0]])],s.ff));
  o+=R('Montage',sel('mont',Object.entries(MONT),el.mont||'stirn','glk'));
  if(!g)return o;
@@ -49,7 +49,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
  else if(gb==='typ'){if(t.value)typAnwenden(el,t.value);else delete el.typ}
  else if(gb==='begr'){const v=t.value.trim();if(v)el.begr=v;else delete el.begr}
  else if(t.tagName==='SELECT'){setze(el,gb,gb==='ra'?+t.value:t.value);delete el.typ}
- else{const F=(FE[el.art]||[]).find(x=>x[0]===gb),f=F?F[2]:gb==='pa'?100:1000,v=num(t.value);setze(el,gb,v>0?r4(v/f):null);if(gb==='lt'||gb==='ld'){const s=spec(el);if(s.lt<s.ld*1.1)setze(el,'lt',r4(s.ld*1.5))}delete el.typ}
+ else{const F=(FE[el.art]||[]).find(x=>x[0]===gb),f=F?F[2]:gb==='pa'?100:1000,v=num(t.value);setze(el,gb,v>0||v===0&&/^m[bh]$/.test(gb)?r4(v/f):null);if(gb==='lt'||gb==='ld'){const s=spec(el);if(s.lt<s.ld*1.1)setze(el,'lt',r4(s.ld*1.5))}delete el.typ}
  fertig(z)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gba]');if(!b)return;const z=ziel(b);if(!z)return;const a=b.dataset.gba,el=z.el;
  if(a==='zeichnen'){zeichner(z);return}
