@@ -35,7 +35,7 @@ ok(hat(q.A.z,.6)&&hat(q.A.z,1.5),'Ansicht A: Fenster 60/60, Brüstung 1.50');
 // Bandseite der Türe wie im Grundriss: Band in Blickrichtung Süd links oder rechts
 {const b=await p.evaluate(()=>{const C=CAD,X=C.nasszelle.geo(C.M.nz[0]),y0=Math.min(...X.r.poly.map(q=>q[1])),xs=X.r.poly.map(q=>q[0]);const o=C.M.open.find(o=>{if(o.kind!=='tuer')return false;const w=C.M.walls.find(w=>w.id===o.wall),I=C.infC.get(w.id),c=C.pt(I,o.t,0);return w.lv===X.r.lv&&Math.abs(c[1]-y0)<.2&&c[0]>Math.min(...xs)&&c[0]<Math.max(...xs)}),I=C.infC.get(o.wall),h=C.pt(I,o.hinge==='r'?o.t+o.w/2:o.t-o.w/2,0),c=C.pt(I,o.t,0);return h[0]>c[0]?'l':'r'});ok(q.C.band.join()===b,'Türe Ansicht C: Band '+q.C.band+' wie im Modell '+b)}
 ok(await p.evaluate(()=>[...document.querySelectorAll('#plan [data-nztab] [data-tx]')].filter(e=>e.textContent==='offen').length)>8,'nicht Bekanntes steht als «offen»');
-ok(await p.evaluate(()=>!document.querySelector('#plan [data-nzpl]')),'keine erfundenen Platten');
+ok(await p.evaluate(()=>{const r=CAD.M.rooms.find(q=>q.name==='Dusche/WC');return !!document.querySelector('#plan [data-nzpl]')&&r.pl.every(q=>q.rh)&&r.plf.fb===.6&&r.plf.fh===.3&&!r.plf.p&&!CAD.M.bel}),'Bürostandard: 30/60 quer, raumhoch, Produkt offen');
 
 // 3) Angabe eintragen: Doppelklick auf «offen»
 {const b=await p.locator('#plan [data-tx$=":wandf"]').boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForFunction(()=>{const i=document.querySelector('#inlEd');return i&&i.style.display==='block'});await p.keyboard.type('30 × 60 cm, Muster grau');await p.keyboard.press('Enter');
