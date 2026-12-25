@@ -1,0 +1,35 @@
+// Nischen in Dusche und Bad, Spiegelschrank in der Vorwand versenkt (mod/nische.js, Christian 25.12.2026)
+const {oeffnen}=require('./hilfe.cjs');
+(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1600,height:1000}});const ok=(b,t)=>{if(!b)errs.push('FEHLER '+t);console.log((b?'ok  ':'FEHLER ')+t)};
+const L=await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC'),X=r.poly.map(q=>q[0]),Y=r.poly.map(q=>q[1]),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
+ const setz=(id,s,ty)=>{const e={id,s,lv:r.lv,p:[0,0],rot:270,mir:false},b=C.SYMB.geoS(e).box;e.p=[x1-Math.max(...b.map(q=>q[0])),ty-(Math.min(...b.map(q=>q[1]))+Math.max(...b.map(q=>q[1])))/2];C.M.symb.push(e);C.joints();return(C.HOOKS.symGesetzt||[]).map(f=>f(e)||'').join('')};
+ const t=[setz('ZS1','wc',y0+.45),setz('ZS2','lavabo',y0+1.25),setz('ZS3','dusche',y1-.45)];C.commit();return{t,vw:C.M.walls.filter(w=>w.vw).map(w=>w.vw.d)}});
+ok(L.vw.length===1&&L.vw[0]===.15,'Vorwand 15 cm steht');
+await p.click('#pbtree [data-g="pl"] [data-pb="nz:"]');
+const S=()=>p.evaluate(()=>{const C=CAD;return{ni:C.M.open.filter(o=>o.art==='nische').map(o=>({...o})),A:C.plA0,m:C.mengen.mengen().filter(r=>/Aussparung|Nische|Innentür 30/.test(r.text)).map(r=>r.bkp+' '+r.text),pl:C.mengen.plArea(C.M.rooms.find(q=>q.name==='Dusche/WC'))}});
+const a0=(await S()).pl;
+// Dusche auf dem Blatt anklicken, Knopf «+ Nische»
+await p.evaluate(()=>CAD.select('ZS3'));await p.click('#props [data-ninew="ZS3"]');let s=await S();ok(s.ni.length===1&&s.ni[0].w===.3&&s.ni[0].h===.3&&s.ni[0].tief===.1||s.ni.length===1&&s.ni[0].w===.2,'Nische gesetzt: '+JSON.stringify(s.ni[0]));
+const N=s.ni[0];ok(Math.abs(s.pl-a0-2*(N.w+N.h)*N.tief)<.002,'Leibungen zählen zur Plattenfläche (+'+(s.pl-a0).toFixed(3)+' m²)');ok(s.m.length===1&&/Aussparung Nische/.test(s.m[0]),'Mengen: '+s.m.join());
+ok(await p.evaluate(()=>!CAD.checks().some(c=>/Nische/.test(c[1]))),'kein Hinweis zur vorgeschlagenen Nische');
+const V=await p.evaluate(()=>{const C=CAD,S=C.shCur();return S.vps.filter(v=>/^nz:/.test(v.v)).map(v=>[v.v.slice(-1),C.renderVP(v).inner]).map(([k,t])=>[k,/data-nznische/.test(t),/>Nische</.test(t),/data-nznis=/.test(t)])});
+ok(V.find(v=>v[0]==='G')[1]&&V.some(v=>v[0]!=='G'&&v[2]),'Nische im Grundriss und in der Ansicht angeschrieben '+JSON.stringify(V));
+// 3D: Rücksprung, Wandvolumen kleiner um die Nische
+const vol=()=>p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.art==='nische'),w=C.M.walls.find(w=>w.id===(o?o.wall:C.W0));C.W0=w.id;C.build3();let v=0;C.model3.updateMatrixWorld(true);C.model3.traverse(m=>{const ids=m.userData.ids;if(!m.isMesh||!ids||m.userData.ref)return;const q=m.geometry.attributes.position;for(let i=0;i<ids.length;i++)if(ids[i]===w.id){const P=[0,1,2].map(j=>[q.getX(i*3+j),q.getY(i*3+j),q.getZ(i*3+j)]),[a,b,c]=P;v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6}});return Math.abs(v)});
+const v1=await vol();await p.evaluate(()=>{CAD.NI0=CAD.M.open;CAD.M.open=CAD.M.open.filter(o=>o.art!=='nische')});const v0=await vol();await p.evaluate(()=>{CAD.M.open=CAD.NI0});ok(Math.abs(v0-v1-N.w*N.h*N.tief)<2e-4,'3D: Rücksprung '+((v0-v1)*1000).toFixed(1)+' dm³');
+// auf dem Blatt ziehen: Höhe und Lage, rastet auf Fugen
+const kasten=async()=>{const l=p.locator(`#svg [data-nznische="${N.id}"]`);for(let i=0;i<await l.count();i++){const t=await l.nth(i).evaluate(e=>[!!e.querySelector('text')&&/T 1/.test(e.textContent)]);if(t[0])return l.nth(i).boundingBox()}};
+await p.evaluate(()=>{CAD.select(null);CAD.renderPlan()});let b=await kasten();ok(!!b,'Nische steht in der Ansicht');
+if(b){const m=[b.x+b.width/2,b.y+b.height*.8],px=b.height/N.h;await p.mouse.move(...m);await p.mouse.down();await p.mouse.up();await p.waitForTimeout(700);b=await kasten();const q=[b.x+b.width/2,b.y+b.height*.8],k=b.height/N.h;await p.mouse.move(...q);await p.mouse.down();await p.mouse.move(q[0],q[1]+.1*k,{steps:4});await p.mouse.move(q[0],q[1]+.29*k,{steps:4});await p.mouse.up();await p.waitForTimeout(300);s=await S();ok(Math.abs(s.ni[0].sill-N.sill+.3)<.011,'ziehen ändert die Höhe und rastet auf die Fuge: '+N.sill+' → '+s.ni[0].sill)}
+await p.evaluate(()=>CAD.undo());ok(Math.abs((await S()).ni[0].sill-N.sill)<1e-6,'ein Schritt zurück');
+// zweite Nische, Überschneidung und Tiefe werden gemeldet
+const T=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.art==='nische'),r=[];const c=()=>C.checks().filter(c=>/Nische/.test(c[1])).map(c=>c[1]).join('|');const w=C.M.walls.find(w=>w.vw),o0={...o};o.wall=w.id;const R=C.nische.vorschlag(C.findAny('ZS1'));Object.assign(o,{t:C.infC.get(w.id).L/2,tief:.14});r.push(c());Object.assign(o,o0);const n=C.nische.setzen(C.findAny('ZS3'));r.push(n.err||'zweite');if(n.o){r.push(c());n.o.wall=o.wall;n.o.t=o.t;n.o.sill=o.sill+.1;r.push(c());C.M.open=C.M.open.filter(x=>x!==n.o)}return r});
+ok(/zu wenig tief/.test(T[0]),'zu tiefe Nische gemeldet: '+T[0]);console.log('zweite: '+T.slice(1).join(' / '));if(T.length>3)ok(T[2]===''&&/andere Nische/.test(T[3]),'zweite Nische frei, Überschneidung gemeldet');
+// Spiegelschrank versenken
+await p.evaluate(()=>{CAD.commit();CAD.select('ZS2')});await p.selectOption('#props [data-auein="ZS2"]','1');
+const K=await p.evaluate(()=>{const C=CAD,e=C.findAny('ZS2'),t=e.ausst.find(t=>t.k==='spiegel'),v=C.M.walls.find(w=>w.vw),R=C.nische.von(v).find(r=>r.kast),F=C.ausst.formen(e).T.find(f=>f.k==='spiegel'),S=C.shCur();return{ein:t.ein,R:R&&[R.w-t.w,R.h-t.h,R.tief],vor:F.y1-C.ausst.wand(e).y,m:C.mengen.mengen().filter(r=>/Aussparung Spiegel/.test(r.text)).length,l:C.nasszelle.angaben(C.M.nz[0]).A.some(a=>/versenkt/.test(a.n)),g:S.vps.some(v=>/data-nznische="ZS2"/.test(C.renderVP(v).inner))}});
+ok(K.ein&&K.R&&Math.abs(K.R[0]-.03)<1e-3&&Math.abs(K.R[1]-.032)<1e-3&&Math.abs(K.R[2]-.105)<1e-3,'Aussparung nach Einbaurahmen +3 / +3.2, 10.5 tief');ok(Math.abs(K.vor-.015)<1e-3,'Schrank steht 1.5 cm vor');ok(K.m===1&&K.l&&K.g,'in Mengen, Apparateliste und Grundriss');
+const D=await p.evaluate(()=>{const C=CAD,v=C.M.walls.find(w=>w.vw),e=C.findAny('ZS2'),r=[];v.h=1.2;C.commit();r.push(C.checks().map(c=>c[1]).find(t=>/nicht versenken/.test(t))||'',C.nische.von(v).filter(k=>k.kast).length);C.undo();return r});ok(/zu niedrig/.test(D[0])&&D[1]===0,'halbhohe Vorwand: '+D[0]);
+// Vorwand wird kürzer: die Nische darin bleibt am Ort
+const H=await p.evaluate(()=>{const C=CAD,v=C.M.walls.find(w=>w.vw);C.joints();const L=C.info(v).L,o=C.placeOpening(v,'tuer','NI30',L-.4).o,q=()=>{const I=C.info(C.M.walls.find(w=>w.id===v.id));return C.pt(I,o.t,0)};const a=q();v.vw.l=C.info(v).L;C.vorwandstd.anstellen(C.findAny('ZS2'),true);const s=C.nische.halten(v,()=>{v.a=[v.a[0]+(v.b[0]-v.a[0])*.1,v.a[1]+(v.b[1]-v.a[1])*.1]});const b=q();return Math.hypot(a[0]-b[0],a[1]-b[1])});ok(H<.002,'Nische bleibt am Ort, wenn sich die Vorwand ändert');
+console.log('errs',JSON.stringify(errs));await zu();process.exit(errs.length?1:0)})().catch(e=>{console.log('errs ["'+String(e&&e.stack||e).slice(0,500)+'"]');process.exit(1)});

@@ -1644,11 +1644,11 @@ function bau3(){
   const top=lv.z+lv.h-DK(lv)-.02,z0=lv.z;// mod:bauteile DK
   for(const w of M.walls.filter(w=>w.lv===lv.id)){
    const isS=sel===w.id||hl.has(w.id);
-   const hasD=WT[w.type].layers.some(l=>l[0]==='daemm'),WN=wandTief(w)?z0+w.h:0;// mod:wandhoehe
+   const NIV=CAD.nische&&CAD.nische.von(w).length,hasD=WT[w.type].layers.some(l=>l[0]==='daemm'),WN=wandTief(w)?z0+w.h:0;// mod:wandhoehe
    wallPieces(w,(k,p,m)=>{
     if(noIso&&hasD&&k>m.I.core)return;
     const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&hasB()&&(w.ph||'n')==='n')?'neu':m.l[0]/* mod:phasen2 */,b=B(key);
-    const ext=k>m.I.core;prism(b.a,b.ids,w.id,p,ext&&i===0?z0-slabT:z0,WN||(ext?lv.z+lv.h:top));
+    const ext=k>m.I.core;const q0=ext&&i===0?z0-slabT:z0,q1=WN||(ext?lv.z+lv.h:top);if(NIV)CAD.nische.prismen(w,p,k,q0,q1,z0,(q,a,c)=>prism(b.a,b.ids,w.id,q,a,c));else prism(b.a,b.ids,w.id,p,q0,q1);// mod:nische Rücksprung
    },{lap:true});
    // Brüstung und Sturz
    const I=infC.get(w.id);
