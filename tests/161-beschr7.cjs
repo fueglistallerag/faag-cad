@@ -59,7 +59,7 @@ const werte=()=>ev(id=>{const C=CAD,t=C.huelle.ana().terr[0],k=C.M.gel.koten.fin
  return{ok:t.ok,soll:C.kote(C.gef6.z(t,k.p)),hk:hk&&hk.textContent,hk2:hk&&hk.nextElementSibling&&hk.nextElementSibling.textContent,
   stSoll:'OK '+C.kote(C.gef6.z(t,t.lblC)),st:st&&st.nextElementSibling&&st.nextElementSibling.textContent,
   a:(document.querySelector('text[data-tx$=".0.a"]')||{}).textContent,b:(document.querySelector('text[data-tx$=".0.b"]')||{}).textContent,
-  aSoll:C.kote(C.gef6.zAb(t,F[0].a)),bSoll:C.kote(C.gef6.zAb(t,F[0].b)),zb:C.gef6.zAb(t,F[0].b),max:C.gef6.zMax(t)}},hk.id);
+  aSoll:C.kote(C.gef6.zAb(t,F[0].H)),bSoll:C.kote(C.gef6.zAb(t,F[0].D)),zb:C.gef6.zAb(t,F[0].D),max:C.gef6.zMax(t)}},hk.id);
 let v=await werte();
 ok(v.hk===v.soll&&/OK Belag/.test(v.hk2||''),'Höhenkote = OK Belag an dieser Stelle: '+v.hk+' ('+v.hk2+'), nicht ±0.00/Terrain');
 ok(v.hk!=='±0.00'&&Math.abs(v.max-(v.ok-.07))<1e-6,'Kote real «+x.xx» (OK Terrasse '+v.ok.toFixed(2)+')');

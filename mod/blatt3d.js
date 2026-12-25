@@ -37,6 +37,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
  const wandart=new Set([...C.M.walls.map(w=>w.id),...C.M.open.map(o=>o.id)]),raeume=new Set(C.M.rooms.map(r=>r.id));
  // Grundfläche je Apparat mit Ausstattung (3 cm Rand)
  const AP=new Map();for(const e of C.M.symb||[]){if(!e.ausst||!e.ausst.length||!e.p)continue;const S=C.SYMB.geoS(e).box,m=C.SYMB.symXf(e),o=m([0,0]),R=[[1,0],[0,1]].map(v=>{const d=sub(m(v),o),l=Math.hypot(...d)||1;return mul(d,1/l)}),U=R.map(r=>{const w=S.map(p=>dot(p,r));return[mn(...w)-.03,mx(...w)+.03]});const w=mul(R[1],-1),kw=K.reduce((b,k,i)=>{if(dot(k.d,w)<.9)return b;const h=Math.abs(dot(sub(k.a,o),k.d));return!b||h<b.h?{h,i}:b},null);AP.set(e.id,{k:kw?kw.i:-1,a:C.ausst.art(e),ok:C.ausst.mass(e).ok||0,in:q=>R.every((r,i)=>{const t=dot(q,r);return t>=U[i][0]&&t<=U[i][1]})})}
+ const plB=!!(O.r&&C.auswahl&&C.auswahl.artVon(C.bwd(O.r)[0])==='platten'&&C.auswahl.boden(O.r));
  mitModell(M3=>{M3.updateMatrixWorld(true);const v=new T.Vector3();
   M3.traverse(o=>{const ids=o.userData.ids;if(!o.isMesh||!ids||o.userData.ref||o.userData.mangel)return;const p=o.geometry.attributes.position,nm=o.geometry.attributes.normal,NM=new T.Matrix3().getNormalMatrix(o.matrixWorld),ix=o.geometry.index,uv=o.geometry.attributes.uv,n=ids.length,PT=new Float32Array(n*9),SM=new Map();if((ix?ix.count:p.count)<n*3)return;
    for(let i=0;i<n;i++){let x=0,y=0;for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;v.fromBufferAttribute(p,q).applyMatrix4(o.matrixWorld);PT.set([v.x,v.y,v.z],i*9+j*3);x+=v.x;y-=v.z}const id=ids[i];if(id&&!wandart.has(id)&&!raeume.has(id)){const s=SM.get(id)||[0,0,0];s[0]+=x;s[1]+=y;s[2]+=3;SM.set(id,s)}}
@@ -45,6 +46,8 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
     const a=i*9,ys=[PT[a+1],PT[a+4],PT[a+7]];if(mn(...ys)>=zo-.004||mx(...ys)<=zu+.001)continue;
     const Q=[0,3,6].map(j=>[PT[a+j],-PT[a+j+2]]);if(B.some(b=>Q.every(q=>dot(q,b.n)>b.c+.003)))continue;
     // Halter an einer anderen Wand als ihr Apparat gehen mit dieser Wand weg
+    // Dusche bodeneben auf Plattenboden: die Platten laufen durch, nur Rinne und Glas bleiben
+    if(plB&&AP.has(id)&&AP.get(id).a==='du'&&mx(...ys)<O.z0+.05&&Math.abs((Q[1][0]-Q[0][0])*(Q[2][1]-Q[0][1])-(Q[2][0]-Q[0][0])*(Q[1][1]-Q[0][1]))>.1)continue;
     if(AP.has(id)){const b=AP.get(id),z=mn(...ys)-O.z0,an=(k,d)=>Q.every(q=>{const s=sub(q,k.a),h=dot(s,k.d),t=dot(s,k.u);return h>-d&&h<.03&&t>-.02&&t<k.L+.02});if((b.a==='du'||b.a==='wa')&&z>1.5&&z<1.95&&!o.material.transparent)g=K.findIndex((k,i)=>i!==b.k&&an(k,.15));if(g<0&&Q.every(q=>!b.in(q))){g=K.findIndex(k=>an(k,.2));if(g<0&&b.a==='wc')g=b.k}
      if(g<0&&b.k>=0&&(b.a==='du'?z>.1&&!o.material.transparent:z>b.ok+(b.a==='lv'?.2:.07)&&Q.every(q=>Math.abs(dot(sub(q,K[b.k].a),K[b.k].d))<.3)))g=b.k}
     const e=E.get(g)||E.set(g,{p:[],u:[],n:[]}).get(g);for(let j=0;j<9;j++)e.p.push(PT[a+j]);for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;if(uv)e.u.push(uv.getX(q),uv.getY(q));if(nm){v.fromBufferAttribute(nm,q).applyMatrix3(NM).normalize();e.n.push(v.x,v.y,v.z)}}}
@@ -56,7 +59,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
  R.az0=blickVon(R);BAU.set(k,R);return R}
 
 /* ================= 2. Platten und Beläge ================= */
-const PXM=240,FARBE={platten:'#d3d5d2',fuge:'#767c7c'};
+const PXM=240,FARBE={platten:'#d3d5d2',fuge:'#a3a9a8'};
 const leinwand=(w,h)=>{const k=mn(1,2048/mx(w,h)/PXM)*PXM,c=document.createElement('canvas');c.width=mx(2,Math.round(w*k));c.height=mx(2,Math.round(h*k));return[c,c.getContext('2d'),k]};
 function stoff(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.45,metalness:0,side:T.DoubleSide})}
 function tafel(P,mat,k){const g=new T.BufferGeometry(),[a,b,c,d]=P.map(p=>[p[0],p[2],-p[1]]);g.setAttribute('position',new T.Float32BufferAttribute([a,b,c,a,c,d].flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;m.userData.k=k;return m}
@@ -64,11 +67,11 @@ const BILD=new Map();function bildVon(u){let b=BILD.get(u);if(!b){b=new Image();
 function belaege(O,K){const L=[];
  // Wand: Fugenbild 4 mm vor der Wand, Öffnungen ausgespart
  for(const t of O.flaechen||[]){const i=K.findIndex(k=>dot(k.d,t.d)>.99&&Math.abs(dot(sub(t.a,k.a),k.d))<.03);if(i<0)continue;const w=t.x1-t.x0,h=t.z1-t.z0,[c,g,s]=leinwand(w,h),Y=z=>c.height-(z-t.z0)*s,X=x=>(x-t.x0)*s;
-  g.fillStyle=FARBE.platten;g.fillRect(0,0,c.width,c.height);const b=t.img&&bildVon(t.img.u);
+  g.fillStyle=t.putz?'#f3f2ee':t.sok?'#bfc2be':FARBE.platten;g.fillRect(0,0,c.width,c.height);const b=t.img&&bildVon(t.img.u);
   if(b){const k=mx(c.width/b.naturalWidth,c.height/b.naturalHeight);g.drawImage(b,(c.width-b.naturalWidth*k)/2,(c.height-b.naturalHeight*k)/2,b.naturalWidth*k,b.naturalHeight*k)}
-  else{g.strokeStyle=FARBE.fuge;g.lineWidth=mx(1,.006*s);g.beginPath();for(const z of t.Z||[]){g.moveTo(0,Y(z));g.lineTo(c.width,Y(z))}for(const [x,a,e] of t.V||[]){g.moveTo(X(x),Y(a));g.lineTo(X(x),Y(e))}g.stroke()}
+  else{g.strokeStyle=FARBE.fuge;g.lineWidth=mx(1,.004*s);g.beginPath();for(const z of t.Z||[]){g.moveTo(0,Y(z));g.lineTo(c.width,Y(z))}for(const [x,a,e] of t.V||[]){g.moveTo(X(x),Y(a));g.lineTo(X(x),Y(e))}g.stroke()}
   for(const o of C.M.open){if(!K[i].W.has(o.wall))continue;const q=C.M.walls.find(x=>x.id===o.wall),I=C.infC.get(q.id)||C.info(q),lv=C.lvOf(q.lv),U=[-1,1].map(e=>dot(sub(C.pt(I,o.t+e*o.w/2,I.d[0]),t.a),t.r)).sort((a,b)=>a-b),z=lv.z-O.z0+(o.sill||0);g.clearRect(X(U[0]),Y(z+o.h),(U[1]-U[0])*s,o.h*s)}
-  const P=(x,z)=>[...sub(add(t.a,mul(t.r,x)),mul(t.d,.004+(t.f?.002:0))),O.z0+z];L.push(tafel([P(t.x0,t.z0),P(t.x1,t.z0),P(t.x1,t.z1),P(t.x0,t.z1)],stoff(c),i))}
+  const P=(x,z)=>[...sub(add(t.a,mul(t.r,x)),mul(t.d,.004+(t.putz?-.002:t.sok?.01:t.f?.002:0))),O.z0+z];L.push(tafel([P(t.x0,t.z0),P(t.x1,t.z0),P(t.x1,t.z1),P(t.x0,t.z1)],stoff(c),i));if(t.putz)L[L.length-1].userData.putz=1}
  // Boden: Einteilung aus dem Auswahlschein, sonst bleibt der Boden wie im 3D
  const F=O.r&&C.auswahl&&C.auswahl.boden(O.r);if(F){const Q=O.r.poly,x0=mn(...Q.map(p=>p[0])),x1=mx(...Q.map(p=>p[0])),y0=mn(...Q.map(p=>p[1])),y1=mx(...Q.map(p=>p[1])),[c,g,s]=leinwand(x1-x0,y1-y0),q=p=>[(p[0]-x0)*s,c.height-(p[1]-y0)*s],art=C.auswahl.artVon(C.bwd(O.r)[0]),holz=art==='parkett'||art==='laminat';
   g.beginPath();Q.forEach((p,i)=>g[i?'lineTo':'moveTo'](...q(p)));g.closePath();g.fillStyle=holz?'#d9bd93':FARBE.platten;g.fill();g.clip();g.strokeStyle=holz?'#a98b60':FARBE.fuge;g.lineWidth=mx(1,.003*s);g.beginPath();for(const [a,b] of F.S){g.moveTo(...q(a));g.lineTo(...q(b))}g.stroke();const z=O.z0+.014;L.push(tafel([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],stoff(c),-1))}
@@ -115,11 +118,11 @@ let DR=null;const stopp=e=>{e.preventDefault();e.stopImmediatePropagation()};
 window.addEventListener('pointerdown',e=>{if(e.button!==0||C.viewMode!=='layout')return;const g=e.target.closest&&e.target.closest('#svg [data-b3g]'),v=g&&gew();if(!v)return;stopp(e);const R=bauen(v.v.slice(3)),q=st(v);if(q.az===undefined)q.az=R?R.az0:0;DR={v,q,art:g.dataset.b3g,x:e.clientX,y:e.clientY,bew:false}},true);
 window.addEventListener('pointermove',e=>{if(!DR)return;stopp(e);const dx=e.clientX-DR.x,dy=e.clientY-DR.y,{v,q}=DR;if(!DR.bew&&Math.hypot(dx,dy)<3)return;DR.bew=true;
  if(DR.art==='dreh')v.b3={...q,az:Math.round((((q.az-dx*.5)%360)+360)%360),el:Math.round(mn(88,mx(5,q.el+dy*.35)))};
- else{const m=C.lmm(e),w=mn(400,mx(50,Math.round(Math.abs(m[0]-v.x)*2/5)*5));v.b3={...q,w,h:e.shiftKey?mx(40,Math.round(Math.abs(m[1]-v.y)*2/5)*5):Math.round(w*q.h/q.w)}}
+ else{const m=C.lmm(e),w=mn(600,mx(50,Math.round(Math.abs(m[0]-v.x)*2/5)*5));v.b3={...q,w,h:e.shiftKey?mx(40,Math.round(Math.abs(m[1]-v.y)*2/5)*5):Math.round(w*q.h/q.w)}}
  if(DR.rf)return;DR.rf=requestAnimationFrame(()=>{if(!DR)return;DR.rf=0;if(DR.art==='dreh'){try{machen(v,'zug');zeigen(v)}catch(x){console.error('3D-Ausschnitt',x)}}else{C.VC.delete(v.id);C.renderPlan()}})},true);
 window.addEventListener('pointerup',e=>{if(!DR)return;stopp(e);const d=DR;DR=null;if(d.bew){C.commit();C.renderProps()}},true);
-{const U0=C.VX.vpUI;C.VX.vpUI=vp=>{if(!istB3(vp))return U0?U0(vp):'';const q=st(vp),R=bauen(vp.v.slice(3)),z=(k,v,a,b)=>`<input type="number" class="n" data-b3f="${k}" value="${Math.round(v)}" min="${a}" max="${b}">`;return C.row('Blickrichtung °',z('az',q.az===undefined?R?R.az0:0:q.az,0,360))+C.row('Von oben °',z('el',q.el,5,88))+C.row('Breite mm',z('w',q.w,50,400))+C.row('Höhe mm',z('h',q.h,40,400))+(vp.b3&&vp.b3.az!==undefined?'<div class="btns"><button class="ib" data-b3zur="1">Blick zurücksetzen</button></div>':'')+'<p class="sub">Auf dem Blatt dreht «Blick drehen», die Ecken ändern die Grösse. Das Bild folgt jeder Änderung am Modell. Farben sind neutral, solange kein Produkt eingetragen ist.</p>'}}
-$('#props').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.b3f,v=k&&gew();if(!v||!isFinite(+e.target.value)||e.target.value==='')return;const G={az:[0,360],el:[5,88],w:[50,400],h:[40,400]}[k];v.b3={...(v.b3||{}),[k]:mn(G[1],mx(G[0],+e.target.value))};C.commit();C.renderProps()});
+{const U0=C.VX.vpUI;C.VX.vpUI=vp=>{if(!istB3(vp))return U0?U0(vp):'';const q=st(vp),R=bauen(vp.v.slice(3)),z=(k,v,a,b)=>`<input type="number" class="n" data-b3f="${k}" value="${Math.round(v)}" min="${a}" max="${b}">`;return C.row('Blickrichtung °',z('az',q.az===undefined?R?R.az0:0:q.az,0,360))+C.row('Von oben °',z('el',q.el,5,88))+C.row('Breite mm',z('w',q.w,50,600))+C.row('Höhe mm',z('h',q.h,40,500))+(vp.b3&&vp.b3.az!==undefined?'<div class="btns"><button class="ib" data-b3zur="1">Blick zurücksetzen</button></div>':'')+'<p class="sub">Auf dem Blatt dreht «Blick drehen», die Ecken ändern die Grösse. Das Bild folgt jeder Änderung am Modell. Farben sind neutral, solange kein Produkt eingetragen ist.</p>'}}
+$('#props').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.b3f,v=k&&gew();if(!v||!isFinite(+e.target.value)||e.target.value==='')return;const G={az:[0,360],el:[5,88],w:[50,600],h:[40,500]}[k];v.b3={...(v.b3||{}),[k]:mn(G[1],mx(G[0],+e.target.value))};C.commit();C.renderProps()});
 $('#props').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.b3zur&&gew();if(!v)return;delete v.b3.az;delete v.b3.el;C.commit();C.renderProps()});
 
 // neu(art,id): Ansicht für ein Blatt; mass: Platzbedarf in mm

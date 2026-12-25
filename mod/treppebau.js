@@ -4,7 +4,9 @@
 //  - Antritt: Lauf steht auf der Rohdecke, hinten senkrecht (30 cm hoch), damit man schalen und den Unterlagsboden anziehen kann.
 //    Beginnt der Lauf an einem Deckenloch, geht er wie in 597-097 bis UK Decke.
 //  - Austritt: oberste Stirn bis OK fertig Boden, sie deckt Decke und Bodenaufbau am Loch ab (597-098)
-//  - Laufplatte rechtwinklig ab einspringender Betonecke (597: 25 cm), Untersicht wahlweise verputzt
+//  - Laufplatte rechtwinklig ab einspringender Betonecke. Ohne Eintrag so stark, dass die fertige Untersicht ohne Absatz genau in die
+//    Unterkante der Decke läuft (Christian 25.12.2026: «kein Absatz, muss durch Treppe ausgeglichen werden»)
+//  - Handlauf rund Ø 4 cm nach bfu «Treppen» 2.007.01 / SIA 500: hand() – Grundriss, Schnitt, 3D und Tabelle lesen dasselbe
 // Angaben stehen am Element (st.bau, Texte aus der Tabelle «Ausführung» des Treppenplans), ältere Pläne: Text im Planeintrag (M.dp).
 // Ein Ort für die Form: profil() – Schnitt, Treppenplan, 3D und Betonmenge lesen dasselbe.
 // Dazu die Schräge an der Deckenunterkante beim Treppenloch (st.schr = Restdicke an der Lochkante in m), parallel zum Lauf.
@@ -21,9 +23,14 @@ const mass=t=>{const m=String(t||'').replace(',','.').match(/(\d+(?:\.\d+)?)\s*(
 const nein=t=>/^\s*(nein|kein|ohne|-)/i.test(t);
 function bau(st){const b=txt(st,'bel'),bh=mass(txt(st,'belh')),u0=mass(txt(st,'ueb')),be=bh??(u0!=null?Math.max(0,STD.belag-u0):STD.belag),ue=nein(txt(st,'ueb'))?0:u0??Math.max(0,STD.belag-be),un=txt(st,'unt'),tr=txt(st,'tri'),h=txt(st,'hl');
  const klemm=(v,a,z)=>Math.max(a,Math.min(z,v));
- return{be:klemm(be,0,.08),ue:klemm(ue,0,.1),t:klemm(be,0,.08)+klemm(ue,0,.1),mat:/parkett|holz|eiche|buche|laminat/i.test(b)?'holz':'luft',lp:klemm(mass(txt(st,'lp'))??STD.lp,.08,.6),hf:klemm(mass(txt(st,'hf'))??STD.hf,0,1),
-  fu:nein(tr)?0:klemm(mass(tr)??STD.fu,0,.05),putz:/putz|gips/i.test(un)&&!/unverputzt/i.test(un)&&!nein(un)?klemm(mass(un)??STD.putz,.002,.04):0,
+ const t=klemm(be,0,.08)+klemm(ue,0,.1),putz=/putz|gips/i.test(un)&&!/unverputzt/i.test(un)&&!nein(un)?klemm(mass(un)??STD.putz,.002,.04):0,la=lpAuto(st,t,putz),le=mass(txt(st,'lp')),hd=mass(h);
+ return{be:klemm(be,0,.08),ue:klemm(ue,0,.1),t,mat:/parkett|holz|eiche|buche|laminat/i.test(b)?'holz':'luft',lp:klemm(le??la.lp,.08,.6),lpA:la.lp,lpGenau:la.genau,hd:hd>=.025&&hd<=.06?hd:.04,hf:klemm(mass(txt(st,'hf'))??STD.hf,0,1),
+  fu:nein(tr)?0:klemm(mass(tr)??STD.fu,0,.05),putz,
   hl:!!(st.hl&&(st.hl.l||st.hl.r))||(!!h&&!nein(h)),hlSeite:!!(st.hl&&(st.hl.l||st.hl.r))}}
+
+// Stärke, bei der die fertige Untersicht (mit Putz) genau an der Deckenkante auf UK Decke trifft; mindestens 15 cm
+function lpAuto(st,t,putz){const G=STX.shape(st),lv=C.lvOf(st.lv);if(!lv||G.P[G.P.length-1].k!=='s')return{lp:STD.lp,genau:false};
+ const v=(FA+DK(lv)-G.r+(Math.max(FUGE(st),t)-t)*G.r/G.g-t)*cosG(G)-putz,lp=Math.max(.15,Math.min(.6,v));return{lp,genau:Math.abs(v-lp)<1e-9}}
 
 /* ================= 2. Form ================= */
 const liOf=st=>C.M.levels.findIndex(l=>l.id===st.lv);
@@ -47,7 +54,7 @@ function profil(st,G,gp,z0){const B=bau(st),lv=C.lvOf(st.lv),sg=gp[0].Bk>=gp[0].
  const zUK=zT-FA-DK(lv);
  if(oben){// bis an die Deckenstirn; liegt die Untersicht über UK Decke, läuft sie dort waagrecht aus (597-098)
   const n=un.length,p=un[n-1],o=un[n-2]||[a0.F,p[1]],m=(p[1]-o[1])/((p[0]-o[0])||1),ze=p[1]+m*(uE-p[0]);un[n-1]=[uE,ze];
-  if(ze>zUK+1e-6){const uc=Math.abs(m)>1e-6?uE+(zUK-ze)/m:o[0];if((uc-o[0])*sg>0){un[n-1]=[uc,zUK];un.push([uE,zUK])}else{un[n-1]=[uE,zUK];un[n-2]=[o[0],Math.min(o[1],zUK)]}}}
+  if(ze-B.putz/cosG(G)>zUK+1e-6){/* bündig verputzt: Beton um den Putz höher */const uc=Math.abs(m)>1e-6?uE+(zUK-ze)/m:o[0];if((uc-o[0])*sg>0){un[n-1]=[uc,zUK];un.push([uE,zUK])}else{un[n-1]=[uE,zUK];un[n-2]=[o[0],Math.min(o[1],zUK)]}}}
  let zu=un[0][1],fz=null;
  if(unten){const f=fuss(st,G),zR=z0+f.z,x0=a0.F+sg*t*k(a0);zu=zR;let uh=null;
   // Schnitt der Untersicht mit der Höhe zR + hf
@@ -71,8 +78,34 @@ const stufen=(G,T,z0)=>T.map(q=>({i:q.i,s0:q.s0,s1:q.s1,F:q.s0,Bk:q.s1,z:z0+q.z,
 // Gerade Läufe ohne Podest als Gruppen, alles andere einzeln
 function teile(G){const L=[];let o=0;for(const p of G.P){if(p.k==='s'&&p.len>.05)L.push([o,o+p.len]);o+=p.len}const A=[];for(const T of G.treads){const j=T.podest?-1:L.findIndex(l=>T.s0>=l[0]-1e-4&&T.s1<=l[1]+1e-4),e=A[A.length-1];if(j>=0&&e&&e.j===j)e.T.push(T);else A.push({j,T:[T]})}return A}
 // Untersicht über OK fertig Boden an der Laufposition s, mit Putz (für Schränke unter der Treppe)
-STX.ukS=st=>{const G=STX.shape(st),B=bau(st),m=G.r/G.g,z0=-(B.t+B.lp/cosG(G)+B.putz/cosG(G))-m*B.t,zUK=G.n*G.r-FA-DK(C.lvOf(st.lv))-B.putz;return s=>Math.min(z0+m*s,zUK)};
+STX.ukS=st=>{const G=STX.shape(st),B=bau(st),m=G.r/G.g,z0=-(B.t+B.lp/cosG(G)+B.putz/cosG(G))-m*B.t,zU=G.n*G.r-FA-DK(C.lvOf(st.lv)),zUK=z0+m*(G.tot+kante(st,G,B))>zU+1e-6?zU-B.putz:zU;return s=>Math.min(z0+m*s,zUK)};
 STX.bau=bau;STX.profil=st=>{const G=STX.shape(st);return profil(st,G,stufen(G,G.treads,0),0)};
+
+/* ================= 2b. Handlauf ================= */
+// bfu «Treppen»: rund, Ø 4 cm, OK 90 cm ab Stufenvorderkante, licht 5 cm zur Wand, 30 cm waagrecht über An- und Austritt (bis 5 cm vor eine Wand)
+const HAND={ok:.9,frei:.05,ueber:.3};
+function platz(lv,p,d,m){for(const w of C.M.walls){if(w.lv!==lv||w.arc||w.ab)continue;const I=C.infC.get(w.id)||C.info(w);if(!I||!I.d)continue;const c=dot(d,I.n);if(Math.abs(c)<.05)continue;const p0=dot(sub(p,I.a),I.n);
+  for(const q of [Math.min(...I.d),Math.max(...I.d)]){const t=(q-p0)/c,s=dot(sub(add(p,mul(d,t)),I.a),I.u);if(t>-.05&&s>-.02&&s<I.L+.02)m=Math.min(m,t-HAND.frei)}}return m}
+// [{k:'l'|'r', d Durchmesser, P:[{s,p,z}]}], z = Rohrachse über OK fertig unten
+STX.hand=(st,offen)=>{const G=STX.shape(st),B=bau(st),lv=C.lvOf(st.lv),up=C.M.levels[liOf(st)+1],r=B.hd/2,hl=st.hl||{},K=['l','r'].filter(k=>hl[k]);if(!K.length&&offen&&B.hl)K.push('l');
+ return K.map(k=>{const E=k==='l'?G.edgeL:G.edgeR,at=s=>{const q=G.at(s),v=sub(q.c,q[k]),l=len(v)||1;return add(q[k],mul(v,(HAND.frei+r)/l))},z=s=>G.zAtS(s)+HAND.ok-r,P=[...new Set([0,...E.map(q=>q[0]).filter(s=>s>1e-6&&s<G.tot-1e-6),G.tot])].map(s=>({s,p:at(s),z:z(s)}));
+  const a=P[0],b=P[P.length-1],da=mul(G.at(1e-6).d,-1),db=G.at(G.tot-1e-6).d,ea=platz(st.lv,a.p,da,HAND.ueber),eb=up?platz(up.id,b.p,db,HAND.ueber):HAND.ueber;
+  if(ea>.02)P.unshift({s:-ea,p:add(a.p,mul(da,ea)),z:a.z});if(eb>.02)P.push({s:G.tot+eb,p:add(b.p,mul(db,eb)),z:b.z});return{k,d:B.hd,P}})};
+// Umriss eines Rohrs entlang der Punkte
+STX.rohr=(pts,d)=>{const Q=pts.filter((p,i)=>!i||len(sub(p,pts[i-1]))>1e-4);if(Q.length<2)return[];return versatz(Q,d/2,1).concat(versatz(Q,-d/2,1).reverse())};
+// Grundriss: bis zur Schnittlinie sC als Rohr, darüber Achse gestrichelt; sC null = ganz (Detailplan)
+STX.handSvg=(st,sC,col)=>STX.hand(st).map(h=>{const pl=(P,w,x)=>P.length>1?`<polyline data-hand="${h.k}" points="${P.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"${x}/>`:'';
+ const c=sC==null?1e9:sC,i=h.P.findIndex(q=>q.s>c),mid=i>0?(()=>{const a=h.P[i-1],b=h.P[i],t=(c-a.s)/(b.s-a.s);return add(a.p,mul(sub(b.p,a.p),t))})():null,lo=(i<0?h.P:h.P.slice(0,i)).map(q=>q.p).concat(mid?[mid]:[]),hi=mid?[mid,...h.P.slice(i).map(q=>q.p)]:[],R=STX.rohr(lo,h.d);
+ return(R.length?`<polygon data-hand="${h.k}" points="${R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.18)}" stroke-linejoin="round"/>`:'')+pl(hi,C.lw(.18),` stroke-dasharray="${C.T(1.2)} ${C.T(.8)}"`)}).join('');
+// 3D: rundes Rohr
+STX.hand3=(b,st,z0)=>{const T3=C.T3,N=12;for(const h of STX.hand(st)){const V=h.P.map(q=>T3(q.p[0],q.p[1],z0+q.z)).filter((v,i,A)=>!i||v.distanceTo(A[i-1])>1e-4),n=V.length,oben=T3(0,0,1).sub(T3(0,0,0)).normalize();if(n<2)continue;
+  const R=V.map((v,i)=>{const t=V[Math.min(n-1,i+1)].clone().sub(V[Math.max(0,i-1)]).normalize(),x=t.clone().cross(oben).normalize(),y=x.clone().cross(t).normalize();return Array.from({length:N},(_,j)=>{const a=j/N*2*Math.PI;return v.clone().addScaledVector(x,Math.cos(a)*h.d/2).addScaledVector(y,Math.sin(a)*h.d/2)})});
+  const tri=(x,y,z)=>{b.a.push(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);b.ids.push(st.id)};
+  for(let i=0;i<n-1;i++)for(let j=0;j<N;j++){const m=(j+1)%N;tri(R[i][j],R[i+1][j],R[i+1][m]);tri(R[i][j],R[i+1][m],R[i][m])}
+  for(let j=1;j<N-1;j++){tri(R[0][0],R[0][j],R[0][j+1]);tri(R[n-1][0],R[n-1][j+1],R[n-1][j])}}};
+const mfh=()=>C.legende&&C.legende.mehrWhg?C.legende.mehrWhg():((C.M.pruef||{}).typ==='mfh');
+H.checks.push(()=>mfh()?C.M.stairs.filter(s=>!s.ab&&s.ph!=='b'&&!(s.hl&&s.hl.l&&s.hl.r)).map(s=>['w',`Treppe ${s.id}: ${s.hl&&(s.hl.l||s.hl.r)?'Handlauf nur auf einer Seite':'kein Handlauf gewählt'}. Mehrfamilienhaus: Handlauf auf beiden Seiten, rund Ø 4 cm, OK 90 cm (bfu «Treppen», SIA 500).`,s.id]):[]);
+H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Handlauf auf beiden Seiten'))C.hgFix.push([/^Treppe .*Handlauf auf beiden Seiten/,'Handlauf auf beiden Seiten',c=>{const s=C.M.stairs.find(q=>q.id===c[2]);if(!s)return null;s.hl={l:true,r:true};C.commit();return'Handlauf links und rechts gesetzt.'}])});
 
 /* ================= 3. Schnitt ================= */
 const E0=STX.elev;
