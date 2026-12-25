@@ -50,7 +50,9 @@ function fenster(X,x,w,HB){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+
   if(!fest)o+=f([[t+k*.047,a+.032],[t+k*.125,a+.032],[t+k*.125,a+.092],[t+k*.02,a+.092],[t+k*.02,a+.07],[t+k*.047,a+.07]],'#fff',.25,' data-d20="fluegel"')}
  const ww=(x.w-.14)/nf;for(let j=1;j<nf;j++){const c=lo+.07+j*ww;o+=f([[c-.055,a+.032],[c+.055,a+.032],[c+.055,a+.092],[c-.055,a+.092]],'#fff',.25,' data-d20="stulp"')+l(Q(c,a+.032),Q(c,a+.092),.18);G.push(c-.055,c+.055)}G.push(hi-(fest?.06:.125));
  for(let j=0;j<G.length;j+=2)if(G[j+1]-G[j]>.02)o+=f([[G[j],a+.047],[G[j+1],a+.047],[G[j+1],a+.077],[G[j],a+.077]],'#d6e8f5',.18,' data-d20="glas"')+l(Q(G[j],a+.062),Q(G[j+1],a+.062),.13);
- if(x.sk&&x.lage!=='innen'){const s=Math.sign(a-I.d[n])||1,dA=I.d[n]+s*.06;if((a-dA)*s>.04)o+=f([[lo-.04,dA],[hi+.04,dA],[hi+.04,a],[lo-.04,a]],'none',.13,z().da())}// Storenkasten darüber, gestrichelt
+ // Storenkasten darüber gestrichelt, Führungsschienen geschnitten (mod:sonnenschutz)
+ const K=x.sk&&C.sonne&&C.sonne.nische(x);if(K)o+=f([[lo+lap,K.kF],[hi-lap,K.kF],[hi-lap,K.kB],[lo+lap,K.kB]],'none',.13,z().da());
+ if(x.sk&&C.sonne)for(const P of C.sonne.schienen(x))o+=f(P,'#fff',.18,' data-d20="schiene"');
  return o}
 // Umfassungszarge: Spiegel auf beiden Seiten 2 cm über die Leibung, Falz auf der Aufschlagseite
 const ZA=.04,ZF=.015,UE=.02,SP=.012;
