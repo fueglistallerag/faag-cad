@@ -47,7 +47,7 @@ const tuerText=(x,fs,BR,typ)=>{const n=tuerNr(x),b=typ?'':brand(x);return n?`<te
 const VERW=[];VERW.push(r=>(C.M.nz||[]).filter(e=>e.r===r.id&&e.lv===r.lv).map(e=>({S:C.sheets().find(S=>S.nz===e.id),t:'Nasszelle'})));
 const verweise=r=>VERW.flatMap(f=>{try{return f(r)||[]}catch(e){return[]}}).filter(v=>v&&v.S);
 H.stampRows=H.stampRows||[];H.stampRows.push((r,rows)=>{if(!an())return;const V=verweise(r);if(V.length)rows.push(['→',V.map(v=>v.t+' siehe Plan Nr. '+v.S.nr).join(', ')])});
-H.planPost=H.planPost||[];H.planPost.push(()=>{if(!an()||C.viewMode!=='plan')return;for(const t of C.svg.querySelectorAll('text'))if(/siehe Plan Nr\. /.test(t.textContent)){t.setAttribute('fill',C.massF());t.setAttribute('data-w50','verweis')}});
+H.planPost=H.planPost||[];H.planPost.push(()=>{if(!an()||C.viewMode!=='plan')return;for(const t of C.svg.querySelectorAll('text'))if(/siehe Plan Nr\. /.test(t.textContent)){t.setAttribute('fill',C.legF());t.setAttribute('data-w50','verweis')}});
 
 /* ================= Grundriss ================= */
 // Felder in px vor den Fenstern, belegt durch Koten und Kette «fertiges Licht» (Terrassenstempel weicht aus, mod/masse3.js)
@@ -55,16 +55,19 @@ function vorFenster(lv){if(C.scale>50||!C.chains)return[];return C.M.open.filter
  const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,h=Math.max(x.w/2,mm(12)),P=[[x.t-h,dn],[x.t+h,dn],[x.t-h,dn+s*mm(15)],[x.t+h,dn+s*mm(15)]].map(([t,d])=>C.W2S(C.pt(I,t,d))),X=P.map(q=>q[0]),Y=P.map(q=>q[1]);
  return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}).filter(Boolean)}
 const NAME={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
+// Feld schmaler als die Ziffer (Leibung 4 cm im 1:50): Zahl aussen neben das Feld, sonst laufen die Hilfslinien durch sie
+function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1];if(!(f>0)||!(l>0)||l>=f*.42)return z;
+ const v=l/2+f*.6;return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
 function planTeil(lv){let o='';const mass=!C.beschriftung||C.beschriftung.isOn('mass');// Häkchen «Massketten» unter Beschriftung
- if(mass)for(const x of C.M.open){if(x.kind!=='fenster'||x.art||x.ea||x.ab)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
+ if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
   const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+l,x.t+x.w/2-l,x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
   if(C.M.walls.some(v=>v!==w&&v.lv===lv&&!v.ab&&(()=>{const J=inf(v),q=sub(C.pt(I,x.t,dn+s*mm(6)),J.a),a=dot(q,J.u),b=dot(q,J.n);return a>0&&a<J.L&&b>Math.min(...J.d)&&b<Math.max(...J.d)})()))continue;// Wand davor
-  o+='<g data-w50="licht" pointer-events="none">';for(let i=0;i<3;i++)o+=C.dimSeg(C.pt(I,t[i],d),C.pt(I,t[i+1],d),i===1?C.pt(I,t[1],dn):null,i===1?C.pt(I,t[2],dn):null,'#111',C.fmD(t[i+1]-t[i]));o+='</g>'}
+  o+='<g data-w50="licht" pointer-events="none">';for(let i=0;i<3;i++){const A=C.pt(I,t[i],d),B=C.pt(I,t[i+1],d),z=C.dimSeg(A,B,i===1?C.pt(I,t[1],dn):null,i===1?C.pt(I,t[2],dn):null,'#111',C.fmD(t[i+1]-t[i]));o+=i===1?z:schmal(z,i?A:B,i?B:A)}o+='</g>'}
  // Fassadenpfeile ausserhalb der äussersten Kette
  const e=C.M.levels.slice(0,C.M.levels.findIndex(l=>l.id===lv)+1).map(l=>C.extents(l.id)).filter(Boolean).reduce((a,b)=>a?[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]:b,null);if(e){const off=C.kettenLage(lv,'pfeil',3)+mm(4),cx=(e[0]+e[2])/2,cy=(e[1]+e[3])/2;
   for(const [k,n,p] of [['sued',[0,1],[cx+(e[2]-e[0])*.22,e[1]-off]],['nord',[0,-1],[cx+(e[2]-e[0])*.22,e[3]+off]],['west',[1,0],[e[0]-off,cy+(e[3]-e[1])*.22]],['ost',[-1,0],[e[2]+off,cy+(e[3]-e[1])*.22]]]){
    const u=[n[1],-n[0]],P=(a,b)=>C.W2S(add(p,add(mul(u,mm(a)),mul(n,mm(b))))),q=[P(-2.6,0),P(2.6,0),P(0,3.6)],c=P(0,-3.2),r=P(1,-3.2);let g=Math.atan2(r[1]-c[1],r[0]-c[0])*180/Math.PI;if(g>89.5)g-=180;if(g<=-90.5)g+=180;
-   o+=`<g data-w50="pfeil" pointer-events="none"><polygon points="${q.map(z=>f1(z[0])+','+f1(z[1])).join(' ')}" fill="none" stroke="${C.massF()}" stroke-width="${lw(.25)}"/><text transform="translate(${f1(c[0])} ${f1(c[1])}) rotate(${f1(g)})" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(6,T(2.2)))}" font-family="${C.FONT}" fill="${C.massF()}">Fassade ${NAME[k]}</text></g>`}}
+   o+=`<g data-w50="pfeil" pointer-events="none"><polygon points="${q.map(z=>f1(z[0])+','+f1(z[1])).join(' ')}" fill="none" stroke="${C.legF()}" stroke-width="${lw(.25)}"/><text transform="translate(${f1(c[0])} ${f1(c[1])}) rotate(${f1(g)})" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(6,T(2.2)))}" font-family="${C.FONT}" fill="${C.legF()}">Fassade ${NAME[k]}</text></g>`}}
  // Erdbebenwand angeschrieben
  for(const w of C.M.walls){if(w.lv!==lv||w.ab||!w.erdb)continue;const I=inf(w),c=C.W2S(C.pt(I,I.L/2,(I.d[0]+I.d[I.ly.length])/2)),a=C.W2S(I.a),b=C.W2S(add(I.a,I.u));let g=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(g>89.5)g-=180;if(g<=-90.5)g+=180;
   if(I.L/mm(1)<52)continue;o+=`<text data-w50="erdb" pointer-events="none" transform="translate(${f1(c[0])} ${f1(c[1])}) rotate(${f1(g)})" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(5,T(1.7)))}" font-family="${C.FONT}" fill="${ROT}"${HOF()}>Keine Einlagen/Aussparungen erlaubt!</text>`}

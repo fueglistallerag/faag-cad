@@ -147,8 +147,10 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
  if(x.ea==='garage'){const typ=x.typ||'sek',dep=typ==='roll'?.38:typ==='kipp'?x.h*.8:(C.torET?C.torET(x):x.h+.75);/* mod:gelaender Einbautiefe = RM + 750 */
   // Leibung, Torblatt geschlossen (innen am Mauerwerk), offen gestrichelt nach innen (unter der Decke)
   s+=Poly(Q(lo,hi,dIn,dIn+sgIn*.05),'#fff',col,lw(big?.35:.25));
-  s+=Poly(Q(lo+.02,hi-.02,dIn+sgIn*.06,dIn+sgIn*dep),'none',col,lw(.18),da);
-  if(typ!=='roll'){/* mod:gelaender Laufschienen immer */s+=L(pt(I,lo-.04,dIn),pt(I,lo-.04,dIn+sgIn*dep),lw(.13),da)+L(pt(I,hi+.04,dIn),pt(I,hi+.04,dIn+sgIn*dep),lw(.13),da)}// Laufschienen
+  // Christian 25.12.2026 (Probeausdruck: «Linie sieht punktiert aus»): Laufschienen lagen 4 cm ausserhalb der Öffnung auf der Wandlinie und
+  // doppelt neben dem gestrichelten Torblatt. Jetzt ein einziges gestricheltes Rechteck 4 cm innerhalb der Leibung: Längsseiten = Laufschienen.
+  if(typ!=='roll'){/* mod:gelaender Laufschienen immer */const a0=lo+.04,a1=hi-.04,d0=dIn+sgIn*.06,d1=dIn+sgIn*dep;s+=L(pt(I,a0,dIn),pt(I,a0,d1),lw(.18),da)+L(pt(I,a1,dIn),pt(I,a1,d1),lw(.18),da)+L(pt(I,a0,d0),pt(I,a1,d0),lw(.18),da)+L(pt(I,a0,d1),pt(I,a1,d1),lw(.18),da)}
+  else s+=Poly(Q(lo+.02,hi-.02,dIn+sgIn*.06,dIn+sgIn*dep),'none',col,lw(.18),da);
   if(typ==='kipp'){const a=C.W2S(pt(I,lo+.3,dIn)),b=C.W2S(pt(I,lo+.3,dIn+sgIn*dep*.5));s+=`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${b[0].toFixed(1)} ${a[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/>`}
   lc=inLab(Math.min(dep,1.2)/2+.06)}
  else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),stR=(x.sts||'r')==='r',dLo=stR?lo:lo+st,dHi=stR?hi-st:hi,sLo=stR?hi-st:lo,sHi=stR?hi:lo+st,wd=dHi-dLo;
@@ -157,7 +159,7 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
   const A=C.W2S(leaf),B=C.W2S(o0),r=wd*C.pv.s,cr=(a,b)=>a[0]*b[1]-a[1]*b[0],sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   s+=`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sw} ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
   s+=Poly(Q(sLo,sHi,mC-.035,mC+.035),'#fff',col,lw(.35));if(big)s+=L(pt(I,sLo+.05,mC),pt(I,sHi-.05,mC),lw(.13));// Seitenteil fest verglast
-  s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,I.d[n]),lw(.13));
+  {const LB=C.leibO(x);s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,LB&&Math.abs(sLo-lo)<1e-6?LB.d0:I.d[n]),lw(.13))}// mod:leibung
   lc=outLab(4)}
  else if(x.ea==='briefkasten'){const g=bkGrid(x.n||1);
   if(cuts){s+=Poly(Q(lo,hi,dOut,dIn),'#fff',col,lw(.35));s+=L(pt(I,lo,dOut),pt(I,hi,dOut),lw(.5));// Front aussen kräftig

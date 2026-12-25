@@ -61,7 +61,7 @@ function slanted(lv,e){const groups=slantGroups(lv),pts=[],info=[];let s='';
  for(const G of groups){const ends=uniq(G.ends),lo=ends[0],hi=ends[ends.length-1];if(hi-lo<0.05)continue;
   const Pq=(t,off)=>add(add(mul(G.u,t),mul(G.n,G.c)),mul(G.n,off));
   const LL=C.chains?[[G.ends.concat(G.ops),true,0]]:[];if(C.chains&&ends.length>2)LL.push([G.ends,false,1]);LL.push([[lo,hi],false,2]);
-  const seen=new Set(),fe=[...G.hs.values()].some(o=>o.kind==='fenster');let k=0;const rows=[];
+  const seen=new Set(),fe=[...G.hs.values()].some(o=>o.kind==='fenster'||C.leibO(o)/* mod:leibung */);let k=0;const rows=[];
   for(const [ts0,lab,ro] of LL){const ts=uniq(ts0),key=ts.join(',');if(seen.has(key))continue;seen.add(key);const ak='s:'+G.walls[0]+':'+ro,off=C.kettenLage(lv,ak,k,fe);k++;rows.push({off,ts});let z='';
    for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;const A=Pq(ts[i],off),B=Pq(ts[i+1],off),o=lab?G.hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
     z+=C.dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',C.fmD(Math.round((ts[i+1]-ts[0])*200)/200-Math.round((ts[i]-ts[0])*200)/200)/* mod:ug6 Summe = Gesamtmass */,o?C.fmD(o.h):'');pts.push(A,B)}

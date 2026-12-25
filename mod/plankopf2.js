@@ -90,7 +90,7 @@ $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-pk2]');
 const SCN=[200,100,50,20],scIdx=s=>s>=150?0:s>=75?1:s>=30?2:3;// gleiche Stufen wie mod/ansichten.js
 const PEN0=[[.10,.13,.18,.25],[.13,.18,.25,.35],[.18,.25,.35,.50],[.25,.35,.50,.70],[.35,.50,.70,1.0],[.50,.70,1.0,1.4],[.70,1.0,1.4,2.0],[.13,.13,.13,.18],[.18,.18,.18,.25]];
 const PENN=['sehr fein','fein','mittel','kräftig','stark','sehr stark','Umriss','Hilfslinie (fest)','Beschriftung (fest)'];
-const MATPEN0={beton:5,mauer:4,holz:3,andere:2,ub:2};// ergibt genau die bisherigen Strichstärken
+const MATPEN0={beton:3,mauer:3,holz:2,andere:1,ub:1};// ergibt genau LWDEF in mod/ansichten.js (feiner seit 25.12.2026, Büropläne 597/617)
 const LS0=[['punkt','punktiert',[.3,1]],['verdeckt','verdeckte Kante',[1.5,1]],['achse','Achse / Mittellinie',[8,1.5,1,1.5]],['strich2p','Strich-Zweipunkt',[6,1,.4,1,.4,1]],
  ['grenze','Parzellengrenze',[8,1.5,.4,1.5,.4,1.5]],['baulinie','Baulinie',[10,2,2,2]],['abbruchl','Abbruch',[2,1]],['lang','Strich lang',[10,3]],['feinstr','fein gestrichelt',[1,.8]],
  ['leitung','Leitung',[5,1,1,1]],['hkurve','Höhenkurve',[4,1]],['profil','Profilierung',[3,1,3,3]],['schnittl','Schnittlinie',[12,2,1,2]],['unterird','unterirdisch',[2,2]],['zaun','Zaun',[4,1,.1,1]],

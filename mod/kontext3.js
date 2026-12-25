@@ -198,7 +198,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
  let s=`<polygon data-id="${x.id}" points="${PS([[lo,I.d[0]],[hi,I.d[0]],[hi,I.d[n]],[lo,I.d[n]]])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
- s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));
+ if(!(C.leibO&&C.leibO(x)))s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));// mod:leibung sonst zeichnet die Wand die Leibung
  // Blockrahmen mit Falz (Falz innen, Türblatt schlägt nach innen auf)
  for(const [t0,k] of [[lo,1],[hi,-1]])s+=P([[t0,kIn],[t0+k*BB,kIn],[t0+k*BB,kIn-si*(BT-.045)],[t0+k*(BB-FA),kIn-si*(BT-.045)],[t0+k*(BB-FA),dB],[t0,dB]],'#fff',lw(.25),' data-k3="blockrahmen"');
  // Schwelle aussen

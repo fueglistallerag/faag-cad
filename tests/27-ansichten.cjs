@@ -31,7 +31,7 @@ for(const s of [200,20,50]){await p.click(`#ssel [data-s="${s}"]`);await p.waitF
  if(s===200){await p.screenshot({path:'/tmp/cad27-1zu200.png'});ok(await p.locator('[data-putz]').count()===0,'kein Putz 1:200')}}
 // Ecke im 1:50: Mauerwerk dick, Dämmung fein
 await p.screenshot({path:'/tmp/cad27-1zu50.png'});
-const lw=await p.evaluate(()=>{const C=window.CAD;return [C.VX.mlw('mauer',0),C.VX.mlw('daemm',0),C.VX.mlw('beton',0)]});ok(lw[0]>lw[1]&&lw[2]>lw[0],'Strich Beton > Backstein > Dämmung '+lw);
+const lw=await p.evaluate(()=>{const C=window.CAD;return [C.VX.mlw('mauer',0),C.VX.mlw('daemm',0),C.VX.mlw('beton',0)]});ok(lw[0]>lw[1]&&lw[2]>=lw[0],'Strich Beton ≥ Backstein > Dämmung (Büropläne 597/617: beide 0.35 bei 1:50) '+lw);
 // Darstellung Elektro über Leiste
 await p.evaluate(()=>{window.__cad.fitPlan();window.__cad.renderPlan()});
 await p.selectOption('#vtpl','el');await p.waitForTimeout(300);
