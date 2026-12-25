@@ -143,7 +143,7 @@ const TD={
   wallT(g,P,zb,-fa-P.db,{td:[zb,zbk],pa:[zb,zbk]});g.R(P.tm,zb,P.tm+P.pi,-fa-P.db,'putz');
   g.A([[(xk)/2,(zbk+zt)/2]],['Kragplattenanschluss nach Ingenieur']);g.A([[xk,(zt-.03)]],['Abdichtung Flüssigkunststoff hochgezogen']);g.A([[xk-.08,-P.stufe-.01]],['Rinne gelocht vor Schwelle']);g.A([[(xb+xk)/2,-P.stufe-.02]],['Zementplatten 40 auf Stelzlager']);g.A([[(xb+xk)/2,zt-.12]],['Balkonplatte Beton im Gefälle 1.5 %']);g.A([[.035,-fa/2]],['Schwellenprofil / Rahmenverbreiterung']);
   g.DV([-P.stufe,0],xb-.08);g.DH([-P.td,0,P.tm],zb-.1);g.K(xi-.25,0,'FB');g.txt.push({p:[xb,zbk-.12],t:'Absatz Schwelle ≤ 25 mm (SIA 500)'});return g}},
- leibung:{n:'Fensterleibung im Grundriss',k:'F',plan:1,par:['tm','td','pa','pi'],draw(P){const g=B(),y1=.7,y0=-.55,lap=.08,xo=-P.td-P.pa;
+ leibung:{n:'Fensterleibung im Grundriss',k:'F',plan:1,par:['tm','td','pa','pi'],draw(P){const g=B(),y1=.7,y0=-.55,lap=.065/* 2 cm Rahmen bleiben sichtbar, wie C.lapO */,xo=-P.td-P.pa;
   g.R(0,0,P.tm,y1,P.kern);g.R(-P.td,-lap,0,y1,'daemm');g.R(xo,-lap-P.pa,-P.td,y1,'putz');g.R(-P.td,-lap-P.pa,0,-lap,'putz');
   g.R(0,-.085,.07,-.01,'frame');g.R(0,-.01,.07,0,'daemm',{fill:'#fff3c4'});g.R(.005,-.15,.065,-.085,'frame');g.R(.03,y0,.04,-.15,'glas');
   g.R(.07,-P.pi,P.tm,0,'putz');g.R(P.tm,-P.pi,P.tm+P.pi,y1,'putz');

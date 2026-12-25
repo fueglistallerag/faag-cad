@@ -32,7 +32,7 @@ function posNr(x){if(!x)return'';if(x.nr)return String(x.nr);const M=C.M;
 const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebefenster':x.sill<0.05?((+x.fl||(x.w>1.6?2:1))>=2?'Tür 2 tlg - DrehKipp':'Tür 1 tlg - DrehKipp'):(+x.fl||(x.w>1.6?2:1))>=2?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
 // mod:werk50 Rohkoten: Öffnung im Modell = Rohmass (Mauerlicht). Fertig Sturz = roher Sturz minus Überdeckung des Rahmens durch die
 // Aussendämmung; ohne Überdeckung (innen bündig, keine Dämmung) steht nur der rohe Sturz.
-function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;const T=x.ft&&C.ftypen&&C.ftypen.typ?C.ftypen.typ(x.ft):null;return T&&isFinite(+T.ans)?+T.ans:.08}
+function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;return C.lapO(x)}
 function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapOf(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
 const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
 
@@ -75,9 +75,9 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
  // Rahmen: innen abdecken, Blendrahmen und Flügel mit Anschlag, Glas grau, Stulp
  if(x.w>.3){const fm=(f0+f1_)/2,a0=f0+.012,a1=f1_-.008,fest=x.oa==='fest',nf=fest&&!x.teil?1:Math.max(1,Math.min(6,+x.fl||(x.w>1.6?2:1)))/* mod:raumfenster bis 6 */;// mod:baukasten
   e+=poly([[lo+.05,f0+.002],[hi-.05,f0+.002],[hi-.05,f1_-.002],[lo+.05,f1_-.002]].map(q=>Q(q[0],q[1])),'#fff','0',col,' stroke="none"');
-  for(const [t0,k] of [[lo,1],[hi,-1]]){e+=poly([[t0,f0],[t0+k*.055,f0],[t0+k*.055,fm],[t0+k*.04,fm],[t0+k*.04,f1_],[t0,f1_]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="rahmen"');
-   if(!fest)e+=poly([[t0+k*.04,fm],[t0+k*.055,fm],[t0+k*.055,a0],[t0+k*.1,a0],[t0+k*.1,a1],[t0+k*.04,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)}
-  const fr=.06,wf=(x.w-2*fr)/nf,ed=[lo+(fest?.055:.1)];for(let j=1;j<nf;j++){const tm=lo+fr+j*wf;e+=poly([[tm-.05,a0],[tm+.05,a0],[tm+.05,a1],[tm-.05,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)+line(Q(tm,a0),Q(tm,a1),lw(.13),col);ed.push(tm-.05,tm+.05)}ed.push(hi-(fest?.055:.1));
+  for(const [t0,k] of [[lo,1],[hi,-1]]){e+=poly([[t0,f0],[t0+k*.07,f0],[t0+k*.07,fm],[t0+k*.045,fm],[t0+k*.045,f1_],[t0,f1_]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="rahmen"');
+   if(!fest)e+=poly([[t0+k*.045,fm],[t0+k*.07,fm],[t0+k*.07,a0],[t0+k*.125,a0],[t0+k*.125,a1],[t0+k*.045,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)}
+  const fr=.06,wf=(x.w-2*fr)/nf,ed=[lo+(fest?.07:.125)];for(let j=1;j<nf;j++){const tm=lo+fr+j*wf;e+=poly([[tm-.05,a0],[tm+.05,a0],[tm+.05,a1],[tm-.05,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)+line(Q(tm,a0),Q(tm,a1),lw(.13),col);ed.push(tm-.05,tm+.05)}ed.push(hi-(fest?.07:.125));
   const gm=(a0+a1)/2;for(let j=0;j<ed.length;j+=2)if(ed[j+1]-ed[j]>.02)e+=poly([[ed[j],gm-.011],[ed[j+1],gm-.011],[ed[j+1],gm+.011],[ed[j],gm+.011]].map(q=>Q(q[0],q[1])),'#8e959c',lw(.1),col,' data-d50="glas"')}
  // Storenkasten in der Dämmung
  const NI=x.sk&&C.sonne&&C.sonne.nische(x);/* mod:sonnenschutz über der Schnittebene: gestrichelt */if(NI){const dA=NI.kF,dB=NI.kB,lp=lapOf(x);{e+=poly([[lo+lp,dA],[hi-lp,dA],[hi-lp,dB],[lo+lp,dB]].map(q=>Q(q[0],q[1])),'none',lw(.13),col,` data-d50="raf" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"`);

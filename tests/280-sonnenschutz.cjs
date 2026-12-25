@@ -12,13 +12,20 @@ await wahl('Sonnenschutz:','ganzes Haus');ok(await p.evaluate(()=>CAD.M.open.fil
 ok(await p.evaluate(()=>/RAF/.test(document.querySelector('#svg').textContent)&&!!document.querySelector('#svg [data-d50="raf"][stroke-dasharray],#svg [data-ft="sk"][stroke-dasharray]')),'Grundriss 1:50: Kasten gestrichelt mit «RAF»');
 // 2 Kasten: in der Dämmung, Höhe nach Fensterhöhe, übersteuerbar
 const K=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F1'),h0=CAD.sonne.hoehe(o);o.h=2.9;const h1=CAD.sonne.hoehe(o);o.h=2.3;o.sk='roll';const h2=CAD.sonne.hoehe(o);o.sk='raff';o.skh=.3;const h3=CAD.sonne.hoehe(o);delete o.skh;const k=CAD.sonne.kasten(o),G=CAD.sonne.geo(o);return{h0,h1,h2,h3,s:k.sicht,z:k.z0-G.zt,vorn:k.kF-G.a}});
-ok(K.h0===.27&&K.h1===.3&&K.h2===.38&&K.h3===.3,'Kastenhöhe automatisch (27, 30, Rollladen 38) und von Hand '+JSON.stringify(K));ok(!K.s&&nah(K.z,-.08)&&K.vorn>.02,'Kasten verdeckt, Unterkante = UK fertig Sturz');
+ok(K.h0===.27&&K.h1===.3&&K.h2===.38&&K.h3===.3,'Kastenhöhe automatisch (27, 30, Rollladen 38) und von Hand '+JSON.stringify(K));ok(!K.s&&nah(K.z,-.05)&&nah(K.vorn,.002,.0005),'Kasten hinter der Blende, Unterkante = UK fertig Sturz');
 // 3 Schnitt durch das Fenster: Nische frei, keine Dämmung darin, Rahmenverbreiterung bis Decke
 const S=await p.evaluate(()=>{CAD.M.sec={a:[3,-3],b:[3,11]};__cad.setView('schnitt');const D=CAD.elevData(),k=CAD.sonne.kasten(CAD.M.open.find(o=>o.id==='F1')),N=D.cuts.filter(c=>c.nische&&c.z0<3),n=N[0],m=n&&[(n.u0+n.u1)/2,(n.z0+n.z1)/2];
  const drin=(P,[x,y])=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
  return{n:N.length,h:n&&n.z1-n.z0,b:n&&n.u1-n.u0,voll:n?D.cuts.filter(c=>c!==n&&c.mat==='daemm'&&(c.poly?drin(c.poly,m):m[0]>c.u0&&m[0]<c.u1&&m[1]>c.z0&&m[1]<c.z1)).length:-1,rv:D.cuts.filter(c=>c.mat==='frame'&&nah(c.z0,2.3)&&nah(c.z1,2.4)).length};function nah(a,b){return Math.abs(a-b)<.005}});
 ok(S.n===1&&nah(S.h,.27)&&nah(S.b,.13)&&S.voll===0,'Schnitt: Nische 13 × 27 cm, Dämmung ausgespart '+JSON.stringify(S));ok(S.rv===1,'Schnitt: Rahmenverbreiterung bis UK Decke');
-ok(await p.evaluate(()=>!!document.querySelector('#svg [data-ss="paket"]')),'Schnitt 1:50: Storenpaket im Kasten');await p.screenshot({path:'/tmp/t280-schnitt.png'});
+ok(await p.evaluate(()=>!!document.querySelector('#svg [data-ss="paket"]')),'Schnitt 1:50: Storenpaket im Kasten');
+// Christian 25.12.2026 13:18/13:23: Welle rund mit Kreuz, Führungsschiene in der Kastenmitte, 2 cm Rahmen sichtbar, Dämmung hinter dem Kasten
+{const W=await p.evaluate(()=>{const q=s=>document.querySelectorAll('#svg '+s).length,o=CAD.M.open.find(o=>o.id==='F1'),S=CAD.sonne,K=S.kasten(o),G=S.geo(o),r=S.schienen(o),D=r.map(P=>{const d=P.map(v=>v[1]);return(Math.min(...d)+Math.max(...d))/2});
+ const a=CAD.lapO(o);o.frei=.015;const b=CAD.lapO(o);delete o.frei;const c=CAD.HOOKS.checks.flatMap(f=>f()||[]).filter(x=>/Hinter dem Storenkasten/.test(x[1]));
+ return{w:q('[data-ss="welle"]'),k:q('[data-ss="kreuz"]'),s:q('[data-ss="schiene"]'),n:r.length,m:D.every(d=>Math.abs(d-(K.kF+K.kB)/2)<.001),a,b,rest:K.rest,bis:Math.abs(K.kB+K.rest-G.f0),c:c.map(x=>x[1])}});
+ok(W.w>=1&&W.k>=1&&W.s>=1,'Welle als Kreis mit Kreuz, Führungsschiene im Schnitt');ok(W.n===2&&W.m,'Grundriss: zwei Führungsschienen in der Kastenmitte');
+ok(nah(W.a,.05,.001)&&nah(W.b,.055,.001),'2 cm Rahmen sichtbar, je Fenster einstellbar');ok(W.rest>.02&&W.bis<.001,'Dämmung hinter dem Kasten bis zum Rahmen '+W.rest);
+ok(W.c.length>=1&&/Beton mit nur 2\.8 cm/.test(W.c[0])&&/A: Fenster/.test(W.c[0])&&/B: Aussendämmung mind\. 20 cm/.test(W.c[0]),'Meldung Beton hinter dem Kasten: '+W.c[0])}await p.screenshot({path:'/tmp/t280-schnitt.png'});
 // 4 3D: alle runter, einzelnes Fenster, gemischt; Pläne unverändert
 const plan=()=>p.evaluate(()=>{__cad.setView('ansicht');const s=JSON.stringify(CAD.elevData().items.filter(i=>i.ss).map(i=>[i.fz,i.pts]));return s});const vor=await plan();
 await p.evaluate(()=>__cad.setView('d3'));await p.waitForTimeout(400);
@@ -37,4 +44,8 @@ const B=await p.evaluate(()=>{const Z=CAD.SYMB,pl=Z.symPlace([3,-1.5],{s:'markis
  __cad.setView('d3');const y=()=>{const T=CAD.model3.children.filter(m=>m.name==='sonnenschutz');let v=0;for(const m of T)m.userData.ids.forEach((id,i)=>{if(id==='ZS901'){const a=m.geometry.attributes.position;for(let j=0;j<3;j++)v=Math.max(v,a.getZ(i*3+j))}});return v};CAD.sonne.setzen(['ZS901'],0);CAD.sonne.neu3();const a=y();CAD.sonne.setzen(['ZS901'],1);CAD.sonne.neu3();const b=y();return{wand:!!pl.wall,a,b,g:new Set(['markise','sonnensegel','lamellendach','lamellendach_w'].map(k=>Z.SYM[k]&&Z.SYM[k].g)).size}});
 ok(B.wand&&B.a===0&&nah(B.b,3.17,.03)&&B.g===1,'Markise an der Wand, ausgefahren 3.00 m ab Fassade '+JSON.stringify(B));
 ok(await p.evaluate(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).some(c=>c[2]==='ZS903'&&/Lamellendach/.test(c[1]))),'Prüfung: Lamellendach breiter als 5 m');
+// Beheben A: alle betroffenen Fenster tiefer, danach steht kein Beton mehr hinter dem Kasten
+{const A=await p.evaluate(()=>{const L=()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).filter(x=>/Hinter dem Storenkasten .*A: Fenster/.test(x[1])),F=CAD.hgFix.find(f=>f[1]==='A: Fenster tiefer setzen');let n=0,t='';for(let c;(c=L()[0])&&n<5;n++){t=F[2](c);CAD.commit()}
+ return{n,t,rest:L().length,bet:CAD.M.open.filter(o=>CAD.sonne.kastenArt(o)&&!o.ab).filter(o=>{const G=CAD.sonne.geo(o),B=CAD.sonne.beton(o,G,CAD.sonne.kasten(o,G));return B&&!B.st}).length}});
+ok(A.n>=1&&A.rest===0&&A.bet===0,'«Beheben» A: Rahmen bis zur Decke hinter dem Kasten '+JSON.stringify(A))}
 console.log('errs '+JSON.stringify(errs));await zu();if(rot)process.exit(1)})().catch(e=>{console.log('FEHLER',e.message);process.exit(1)});
