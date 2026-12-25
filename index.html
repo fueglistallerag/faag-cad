@@ -929,6 +929,7 @@ function renderPlan0(){RUH.z++;
  if(XV[viewMode])return XV[viewMode].render();// mod:details
  if(viewMode==='schnitt'||viewMode==='ansicht')return renderElev();
  if(basis&&RUH.mv==='frei'&&!drag&&VORSCHAU.has(tool)&&k0===rk){const pd=HOOKS.planDraw.map(f=>f(M.cur)||'');pd.push(previewSvg()+boxSvg());if(teilNeu(pd)){RUH.basis=basis;RUH.pd=pd;return}}
+ if(window.CAD&&CAD.ruhelage)CAD.ruhelage.vorher(renderPlan);// mod:ruhelage Lage der Zahlen und Stempel unabhängig vom Zoom
  joints();
  const lv=M.cur,k=ppmm();let o='<defs>'+patDefs()+'</defs>';
  const Wd=svg.clientWidth,Hd=svg.clientHeight;
@@ -1237,7 +1238,7 @@ function wDist(w){const I=infC.get(w.id),res=[];for(const sg of [1,-1]){let best
  if(best)res.push({sg,...best})}return res}
 function edLab(p,txt,key){const c=W2S(p),wd=txt.length*7.4+12;return `<g data-ed="${key}" style="cursor:text"><rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="#0a84ff" stroke-width="1.5"/><text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="#0a84ff">${esc(txt)}</text></g>`}
 function edDim(a,b,key,off=0){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),p=W2S(A),q=W2S(B),pa=W2S(a),pb=W2S(b);const c='#0a84ff';
- return `<g pointer-events="none"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/></g>`+edLab(mul(add(A,B),.5),(window.CAD&&window.CAD.fmMm?window.CAD.fmMm(len(sub(b,a))):fm(len(sub(b,a))))/* mod:eingabe halbe cm hochgestellt */,key)}
+ return `<g pointer-events="none" data-edl="1"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/></g>`+edLab(mul(add(A,B),.5),(window.CAD&&window.CAD.fmMm?window.CAD.fmMm(len(sub(b,a))):fm(len(sub(b,a))))/* mod:eingabe halbe cm hochgestellt */,key)}
 function tempDims(){if(!sel||drag)return'';const el=findAny(sel),k=kindOf(sel);let s='',s2='';
  if(k==='open'){const D=oDist(el);if(!D)return'';const {I}=D,f=I.d[0];if(D.lo-D.left>0.005)s+=edDim(pt(I,D.left,f),pt(I,D.lo,f),'ol',HOOKS.edOff.reduce((v,g)=>g('ol',el,v),.45));if(D.right-D.hi>0.005)s+=edDim(pt(I,D.hi,f),pt(I,D.right,f),'or',HOOKS.edOff.reduce((v,g)=>g('or',el,v),.45));/* mod:kontext3 */s+=edDim(pt(I,D.lo,I.d[I.ly.length]),pt(I,D.hi,I.d[I.ly.length]),'ow',HOOKS.edOff.reduce((v,f)=>f('ow',el,v),-.45))}/* mod:kontext3 Auswahlmass weicht Beschriftungen aus */
  if(k==='wall'){const I=infC.get(el.id);for(const d of wDist(el)){const a=pt(I,d.m,d.sg*I.T/2);s+=edDim(a,add(a,mul(I.n,d.sg*d.gap)),'wg'+(d.sg>0?'p':'m'))}const [lo,hi]=clear(el);const nn=I.ly.length;s+=edDim(pt(I,0,0),pt(I,I.L,0),'wl',0)}

@@ -19,7 +19,7 @@ const stoesst=(a,b,f)=>{const d=(a.r+b.r)*f,d2=d*d;for(const p of a.P)for(const 
 // Dreieck (und Strich) einer Kote, die im Blatt direkt vor ihrem Text stehen
 function zeichen(t){const L=[];let v=t.previousElementSibling;if(v&&v.tagName==='line'){L.push(v);v=v.previousElementSibling}return v&&v.tagName==='path'&&/^M\S+ \S+h[\d.]+l-/.test(v.getAttribute('d')||'')?[...L,v]:[]}
 
-function lesbar(vm){const svg=C.svg;if(!svg||C.PRINTING||C.blatt||C.inVP||vm==='layout')return;const s=stufe(vm);if(!s){WEG.delete(vm);return}
+function lesbar(vm){const svg=C.svg;if(!svg||C.PRINTING||C.blatt||C.inVP||C.ruhelage&&C.ruhelage.probe||vm==='layout')return;const s=stufe(vm);if(!s){WEG.delete(vm);return}
  const elev=vm==='schnitt'||vm==='ansicht',alt=WEG.get(vm)||new Set(),neu=new Set(),E=new Map(),gew=new Set([C.sel,...C.hl].filter(Boolean));
  // Koten, die mod/koten.js weit weggeschoben hat, damit alle Platz haben, stehen wieder an ihrem Ort: was keinen Platz hat, verschwindet
  if(elev)for(const t of svg.querySelectorAll('[data-kotdy]')){t.setAttribute('transform',(t.getAttribute('transform')||'').replace(/translate\(0 [-\d.]+\) ?/,'').trim());t.removeAttribute('data-kotdy');if(!t.getAttribute('transform'))t.removeAttribute('transform')}
