@@ -6,7 +6,7 @@
 //    kommen wieder, sobald Platz ist. Einzelne von Hand weglassen: Doppelklick auf das Modul oder Rechtsklick.
 // 3. Masse und Quellen. Module: Datenblätter und Offerten des Büros. Flachdach: K2 D-Dome 6.10 (First 0.227, Gang 0.14–0.45, Rand ≥ 0.60,
 //    Höhe ca. 0.265), S-Dome; Gründach: UK Modul ≥ 0.30 über Substrat, Gang ≥ 0.60, Gegenkante ≥ 0.10 (suissetec/Gebäudehülle/Swissolar);
-//    novotegra Gründach 10°, Rand 0.50 zur Brüstung, 1.50 ohne. ANNAHMEN: Schrägdach Rand 0.30, Höhe UK 0.12, Abstand zu Aufbauten 0.20.
+//    novotegra Gründach 10°, Rand 0.50 zur Brüstung, 1.50 ohne. Bürovorgabe (Christian 25.12.2026 «PV passt»): Schrägdach Rand 0.30, Höhe UK 0.12, Abstand zu Aufbauten 0.20.
 // 4. Meldung statt Baubewilligung: Art. 32a RPV (Schrägdach ≤ 0.20 über Dachfläche; Flachdach ≤ 1.00 über Dachrand und 45° zurückversetzt).
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB,THREE=C.THREE,DEG=Math.PI/180;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]);
@@ -171,7 +171,7 @@ H.propsAdd.push((e,id)=>{if(!e||e.s!=='pv'||!id)return'';const r=raster(e),M=r.M
  h+=sel('Montage','art',Object.entries(ART).filter(([k])=>!D.F||flachA(k)!==D.F.steil),e.art)+sel('Module','hoch',[['1','hochkant'],['0','quer']],e.hoch?'1':'0')+ein('Module je Reihe','nx',NX(e))+ein(e.art==='ow'?'Doppelreihen':'Reihen','ny',NY(e));
  if(F)h+=sel('Untergrund','gr',[['kies','Kies oder Folie'],['gruen','begrünt']],e.gr||'kies')+ein('Neigung °','neig',w(e,'neig'))+ein('Gang zwischen den Reihen cm','gang',cm(w(e,'gang')))+(e.art==='ow'?ein('Abstand am First cm','first',cm(w(e,'first'))):'');
  h+=ein('Fuge zwischen Modulen cm','fuge',cm(w(e,'fuge')))+(e.art==='indach'?'':ein('UK Modul über Dach cm','hu',cm(w(e,'hu'))))+ein('Randabstand cm','rand',cm(w(e,'rand')))+ein('Abstand zu Aufbauten cm','hind',cm(w(e,'hind')));
- h+=`<p class="sub">OK Modul ${cm(okUeber(e))} cm über Dach. ${F?(e.gr==='gruen'?'Vorgabe begrünt: UK 30 cm über Substrat, Gang 60 cm (suissetec, Swissolar). Rand 50 cm zur Brüstung, ohne Brüstung 150 cm (novotegra Gründach).':'Vorgabe nach K2 Dome 6.10: Rand mind. 60 cm.')+' Ballast und Windlast rechnet der Lieferant.':'Randabstand und Höhe sind Annahmen: mit dem Lieferanten abstimmen.'}</p>`;
+ h+=`<p class="sub">OK Modul ${cm(okUeber(e))} cm über Dach. ${F?(e.gr==='gruen'?'Vorgabe begrünt: UK 30 cm über Substrat, Gang 60 cm (suissetec, Swissolar). Rand 50 cm zur Brüstung, ohne Brüstung 150 cm (novotegra Gründach).':'Vorgabe nach K2 Dome 6.10: Rand mind. 60 cm.')+' Ballast und Windlast rechnet der Lieferant.':'Bürovorgabe: Rand 30 cm, UK 12 cm über Dach. Befestigung mit dem Lieferanten abstimmen.'}</p>`;
  return h+'<button type="button" class="ib" data-pvneu="1">Dachfläche ganz belegen</button></div>'});
 const GR={neig:[0,45],gang:[0,5],first:[0,2],fuge:[0,.5],hu:[0,2],rand:[0,5],hind:[0,5],ml:[.3,3],mb:[.3,2],mt:[.003,.1],wp:[10,1000],nx:[1,80],ny:[1,80]},MM=new Set(['gang','first','fuge','hu','rand','hind','ml','mb','mt']);
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.pvw){WZ[t.dataset.pvw]=t.value;vorschau.k='';VS=null;C.toolOpt();return}
