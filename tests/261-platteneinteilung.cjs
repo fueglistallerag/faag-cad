@@ -42,7 +42,7 @@ await p.evaluate(()=>{const r=CAD.M.rooms.find(q=>q.name==='Dusche/WC');CAD.nass
 let t=await p.evaluate(()=>{const E=CAD.M.nz[0],o={};for(const q of CAD.nasszelle.angaben(E).PL)o[q.k]=q.v;return o});ok(/60 \/ 60 cm.*188\/6060\.025-00/.test(t.bodenf)&&/30 \/ 60 cm quer/.test(t.wandf)&&t.fuge==='Boden 2 mm','Tabelle im Nasszellenplan: '+t.bodenf+' | '+t.wandf+' | '+t.fuge);
 ok(await p.evaluate(()=>!!document.querySelector('#plan [data-awb]')&&!!document.querySelector('#plan [data-nzpl]')),'Blatt 1:20 mit Boden und Wänden');
 await p.evaluate(()=>CAD.nasszelle.oeffnen(CAD.M.nz[0].id+'.B'));await p.waitForFunction(()=>CAD.viewMode==='nz');
-await p.click('[data-awp2="ziehw"]');const bb=await p.evaluate(()=>{const e=document.querySelector('#plan [data-nzpl] path').getBoundingClientRect();return[e.left+e.width*.4,e.top+e.height*.3,CAD.pv.s,+document.querySelector('#plan [data-nzpl]').dataset.nzpl]});
+await p.click('[data-awp2="ziehw"]');const bb=await p.evaluate(()=>{const e=document.querySelector('#beakt [data-nzpl] path').getBoundingClientRect();return[e.left+e.width*.4,e.top+e.height*.3,CAD.pv.s,+document.querySelector('#beakt [data-nzpl]').dataset.nzpl]});
 await p.keyboard.down('Alt');await p.mouse.move(bb[0],bb[1]);await p.mouse.down();await p.mouse.move(bb[0]+.05*bb[2],bb[1]);await p.mouse.move(bb[0]+.1*bb[2],bb[1]-.2*bb[2]);await p.mouse.up();await p.keyboard.up('Alt');
 d=await R('Dusche/WC');ok(Math.abs(d.r.pl[bb[3]].ox-.1)<.01&&Math.abs(d.r.pl[bb[3]].oz-.2)<.01&&d.r.pl.filter(q=>q.ox).length===1,'Wandeinteilung verschoben, nur diese Fläche '+bb[3]+JSON.stringify(d.r.pl));
 await p.keyboard.press('Escape');

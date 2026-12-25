@@ -24,6 +24,7 @@ const overSvg=()=>{if(!C.svg||MS.x<0)return false;const r=C.svg.getBoundingClien
 
 /* ---------- Namen ---------- */
 const KN={wall:'Wand',room:'Raum',stair:'Treppe',kamin:'Kamin',dim:'Masskette',text:'Text',roof:'Dach'};
+C.nameVon=id=>nameOf(id);// auch für Meldungen anderer Erweiterungen (mod:blattedit)
 function nameOf(id){if(/^SDK:/.test(id)){const k=id.slice(4);if(k==='BP')return'Bodenplatte';const lv=C.lvOf(k);return'Geschossdecke über '+(lv?lv.name:k)}
  const k=C.kindOf(id),el=C.findAny(id);
  if(k==='wall')return'Wand '+id+(el&&el.type?' · '+el.type:'');
