@@ -150,7 +150,7 @@ function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.l
   if(C.viz&&k==='abbr')continue;const base=C.viz?C.vizMat(k):k==='abbr'?mat(0xf2c200,{transparent:true,opacity:.45}):mat(MCOL[k]??(C.COL3[k]||0xdddddd));
   const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,k);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);pick.push(m)}}
 function stair3(bk,st,z0,isS){const G=shape(st),B=k=>bk[k]=bk[k]||{a:[],ids:[]},b=B(isS?'sel':'stair'),r=G.r;
- for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.uvRi(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
+ for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.boxUV.ri(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
  if(G.spindel){const ps=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;ps.push(add(G.spindel.C,[Math.cos(a)*G.spindel.r0,Math.sin(a)*G.spindel.r0]))}prismV(b.a,b.ids,st.id,ps,z0,()=>z0+G.n*r+.9)}
  // Handlauf: Rohr 5/5 cm, OK 90 cm über Stufenvorderkante, folgt der Lauflinie
  const hb=B('frame');for(const [k,E] of [['l',G.edgeL],['r',G.edgeR]])if(st.hl&&st.hl[k]){const ss=[0,...E.map(q=>q[0]).filter(x=>x>1e-6&&x<G.tot-1e-6),G.tot];
