@@ -252,7 +252,7 @@ H.tool3.push(t=>{if(C.viewMode==='d3'&&!TL.has(t)&&t!=='sel'){const n=((C.TOOLS|
 // Linke Liste «Grundrisse › Geschoss» öffnet weiterhin den Plan (bestehende Abläufe); im 3D wechseln Statusleiste und Bild auf/ab das Geschoss.
 
 /* ---------- Start, je Bild ---------- */
-H.start.push(()=>{navHook();if(LSG('bzcad-modus')!=='plan')setV('d3')});
+H.start.push(()=>{navHook();const z=C.zuletzt&&C.zuletzt.ziel();/* mod:zuletzt weiss es besser */if(z?z.vm==='d3':LSG('bzcad-modus')!=='plan')setV('d3')});
 H.frame3.push(()=>{if(FLY)flyStep(performance.now());
  if(TOP.on){const d=C.cam.position.distanceTo(C.ctl.target),n=Math.max(.1,d*.2);if(Math.abs(n-C.cam.near)>n*.1){C.cam.near=n;C.cam.updateProjectionMatrix()}}
  if(CUT.plane&&cutNow())CUT.plane.constant=cutZ();
