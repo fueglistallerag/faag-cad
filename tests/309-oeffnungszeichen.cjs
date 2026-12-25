@@ -14,6 +14,9 @@ ok(a.dk2[0]===1&&a.dk2[2]===2,'zweiflüglig: zwei Bogen, ein Flügel kippt');ok(
 ok(a.typ[0]===1&&a.typ[2]===2,'Fenstertyp Dreh-Kipp mit Stulp');ok(a.typk[0]===2&&a.typk[2]===0,'Fenstertyp auf Kipp gestellt: jeder Flügel kippt');
 ok(['T1','T2','TA','TH'].every(k=>a[k][1]===2),'Türgriff auf beiden Seiten: Innentür, Aussentür, Haustür');ok(['TS','TD','TG'].every(k=>a[k][1]===0),'Schiebetür, Durchbruch und Garagentor ohne Griff');
 const b=await zahl(100);ok(Object.values(b).every(v=>v[0]===0),'1:100: kein Kippwinkel');ok(['T1','T2','TA','TH'].every(k=>b[k][1]===2),'1:100: Türgriff wie im Büro (841)');const c=await zahl(200);ok(Object.values(c).every(v=>v[1]===0),'1:200: kein Türgriff');
+// Hebeschiebe mit Fenstertyp: genau ein Pfeil (vorher lagen zwei übereinander), ohne Typ ebenfalls
+const pf=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(x=>x.id==='hs'),w=C.M.walls.find(w=>w.id===o.wall),n=()=>{C.scale=50;C.renderPlan();return(C.openSym(o,w,false).match(/data-ft="hspfeil"|data-wb2="pfeil"/g)||[]).length},a=n(),alt=JSON.stringify(o),t=C.ftypen.typ('HS2');C.ftypen.applyType(o,t);const b=n();for(const k in o)delete o[k];Object.assign(o,JSON.parse(alt));return[a,b,!!t]});
+ok(pf[0]===1&&pf[1]===1&&pf[2],'Hebeschiebe: genau ein Pfeil, ohne und mit Fenstertyp '+JSON.stringify(pf));
 // Lage: Kippwinkel im Raum, Spitze 25 cm vor dem Rahmen; Griff am Schlossende des Blatts, 5 cm vor dem Blatt
 const g=await p.evaluate(()=>{CAD.scale=50;CAD.renderPlan();const C=CAD,o=id=>C.M.open.find(x=>x.id===id),s=id=>C.openSym(o(id),C.M.walls.find(w=>w.id===o(id).wall),false),S=C.pv.s,n=t=>t.match(/-?[\d.]+/g).map(Number);const k=n(s('dk').match(/data-kipp="1" d="([^"]+)"/)[1]),I=C.infC.get(o('dk').wall),mi=C.W2S(C.pt(I,o('dk').t,0));
  const T=s('T1'),G=[...T.matchAll(/data-griff="1" points="([^"]+)"/g)].map(m=>n(m[1])),bl=n(T.match(/<polygon data-d50="blatt"[^>]*points="([^"]+)"/)?.[1]||T.match(/points="([^"]+)"[^>]*data-d50="blatt"/)[1]);
