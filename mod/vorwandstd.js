@@ -115,8 +115,17 @@ H.start.push(merken);H.modelSet=H.modelSet||[];H.modelSet.push(()=>{try{C.joints
 const fehlend=r=>(C.M.symb||[]).filter(s=>s.lv===r.lv&&s.p&&!s.ab&&!s.ovw&&loestAus(s)&&raumVon(s)===r&&!vorwandVon(s)&&!planen(s).err);// nur, wo eine Platz hat (nicht vor Fenstern und Türen)
 H.checks.push(()=>{const o=[];if(!(C.M.symb||[]).some(loestAus))return o;for(const r of C.M.rooms){const A=fehlend(r);if(!A.length||!nass(r))continue;const L=C.lvOf(r.lv);
   o.push(['i',`${L?L.name+' ':''}${r.name}: ${[...new Set(A.map(nm))].join(' und ')} ohne Vorwand (Bürostandard 15 cm Gipsständer).`,r.id])}return o});
+// Spülkasten steckt hinter der Vorwand im Mauerwerk, oder die Vorwand ist weniger tief als er (Christian 25.12.2026: «in dieser Vorwand ist ein WC drin
+// und nicht vertieft nach einer Backsteinwand dahinter»)
+const zuTief=lv=>(C.M.symb||[]).filter(s=>s.s==='wc'&&s.p&&!s.ab&&(!lv||s.lv===lv)).flatMap(s=>{const x=vorwandVon(s);return x&&x.L.hb<-.002?[{s,x}]:[]});
+const zuDuenn=()=>(C.M.symb||[]).filter(s=>s.s==='wc'&&s.p&&!s.ab).flatMap(s=>{const x=vorwandVon(s);return x&&x.v.vw.d<B.einWC(s)-.002?[{s,x}]:[]});
+function wcVor(r){let n=0;C.joints();for(const {s,x} of zuTief(r&&r.lv)){if(r&&raumVon(s)!==r)continue;s.p=add(s.p,mul(x.F.n,-x.L.hb)).map(r5);s.vw=x.v.id;delete s.ovw;B.ausrichten(s,x.F);ort(s);n++}return n}
+H.checks.push(()=>{const o=[],t=s=>{const L=C.lvOf(s.lv),r=raumVon(s);return(L?L.name+' ':'')+(r?r.name:'')+': '};for(const {s,x} of zuTief())o.push(['w',t(s)+'WC-Spülkasten steckt '+String(Math.round(-x.L.hb*1000)/10)+' cm im Mauerwerk hinter der Vorwand.',s.id]);
+ for(const {s,x} of zuDuenn())o.push(['w',t(s)+'Vorwand '+String(Math.round(x.v.vw.d*1000)/10)+' cm ist zu wenig tief für den Spülkasten ('+Math.round(B.einWC(s)*100)+' cm).',s.id]);return o});
+C.hgFix.push([/WC-Spülkasten steckt/,'In die Vorwand stellen',c=>{const s=C.findAny(c[2]);return s&&wcVor(raumVon(s))?'WC steht mit dem Spülkasten ganz in der Vorwand.':null}],
+ [/zu wenig tief für den Spülkasten/,'Vorwand vertiefen',c=>{const s=C.findAny(c[2]),x=s&&vorwandVon(s);return x&&B.setTiefe(x.v,B.einWC(s))?'Vorwand vertieft, die Apparate sind mitgerückt.':null}]);
 const raumFix=f=>c=>{const r=C.M.rooms.find(x=>x.id===c[2]);return r?f(r):null};
 C.hgFix.push([/ohne Vorwand \(Bürostandard/,'Vorwand anstellen',raumFix(r=>{let n=0;const err=new Set();for(const s of fehlend(r)){if(vorwandVon(s))continue;const a=anstellen(s);if(a.err)err.add(nm(s)+': '+a.err);else{n++;C.joints()}}
   return(n?'Vorwand 15 cm angestellt.':'')+(err.size?(n?' ':'')+'Geht nicht bei '+[...err].join('; ')+'.':'')||null})],
  [/ohne Vorwand \(Bürostandard/,'Ohne Vorwand lassen',raumFix(r=>{for(const s of fehlend(r))s.ovw=1;return'Bleibt ohne Vorwand.'})]);
-C.vorwandstd={wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend};
+C.vorwandstd={wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};

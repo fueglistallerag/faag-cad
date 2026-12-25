@@ -128,6 +128,9 @@ import './tuer5.js';// mod:tuer5 Türaufschlag 5 cm vor der Wand, Blatt und Boge
 import './tab5.js';// mod:tab5 Tab wie Revit: Wandkette, Durchschalten übereinanderliegender Bauteile (C.unterMaus, HOOKS.unterMaus), Tab nicht mehr 3D
 import './projektnord.js';// mod:projektnord Situation echt nach Norden; Rechtsklick Wand/Grenze «Als Projektnorden»: Modell, Parzelle, Unterlagen drehen gemeinsam, LV95 bleibt
 import './fensterplan.js';// mod:fensterplan Fensterplan automatisch: Ansicht je Typ, nur Fenster im 3D je Geschoss, Fensterliste nach Typ, fertiges Planblatt
+import './blattedit.js';// mod:blattedit Detailpläne 1:20 direkt auf dem Blatt bearbeiten: Teil anklicken, ziehen, ändern, löschen, Text/Linie/Mass ergänzen; das Modell zieht mit (Christian 25.12.2026)
+import './detail20.js';// mod:detail20 Detaillierung 1:20: Verputz, Fensterrahmen und Flügel, Türzarge, Sockelleiste
+import './blatt3d.js';// mod:blatt3d 3D-Ausschnitt auf den Detailplänen 1:20: Raum ohne Decke und vordere Wände, auf dem Blatt drehbar, folgt dem Modell, scharf im PDF
 import './nasszelle.js';// mod:nasszelle Nasszellenpläne 1:20 aus dem Grundriss: je Bad/DU/WC ein Blatt mit Grundriss, Wandansichten, Massen, Apparateliste; Ergänzungen von Hand bleiben (Christian 24.12.2026)
 import './vorwandstd.js';// mod:vorwandstd Vorwand 15 cm steht beim Setzen von WC/Lavabo von selbst dahinter, «Ohne Vorwand» per Rechtsklick, Hinweis mit «Beheben» in bestehenden Bädern (Christian 24.12.2026)
 import './nassaus.js';// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
