@@ -26,4 +26,4 @@ ok(JSON.stringify(r.plan)===JSON.stringify(r.sch)&&JSON.stringify(r.plan)===JSON
 // Auswahl in den Eigenschaften
 const sel=await ev(()=>{const C=CAD,t=(C.M.store.terrasse||C.M.terrasse)[0];C.select(t.id);return !!document.querySelector('#props select[data-hu="bruM"]')});
 ok(sel,'Terrasse: Feld «Brüstung» Beton / wie Wand darunter');
-if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('235-material-gleich.cjs: errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();

@@ -37,4 +37,4 @@ let h=await pos();ok(!!h,'Griff am Pfeil des zweiten Ablaufs');
 if(h){await p.mouse.move(h[0],h[1]);await W(250);h=await pos();const b0=await ev(()=>JSON.stringify(CAD.M.terrasse.find(e=>e.lv==='DG').t3));
  await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(h[0]+i*5,h[1]-i*3);await W(30)}await p.mouse.up();await W(400);
  const b1=await ev(()=>JSON.stringify(CAD.M.terrasse.find(e=>e.lv==='DG').t3));ok(b0!==b1,'Pfeil des zweiten Ablaufs lässt sich ziehen');}
-if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('234-attika-terrasse.cjs: errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();

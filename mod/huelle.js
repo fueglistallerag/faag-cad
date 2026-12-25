@@ -190,7 +190,7 @@ function arrow(a,b,col){const A=W2S(a),B=W2S(b),u=nrm(sub(B,A)),h=Math.max(5,C.T
  return`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${B[0].toFixed(1)} ${B[1].toFixed(1)}" stroke="${col}" stroke-width="${C.lw(.18)}" fill="none"/><path d="M${B[0].toFixed(1)} ${B[1].toFixed(1)}l${(-u[0]*h+n[0]*h*.35).toFixed(1)} ${(-u[1]*h+n[1]*h*.35).toFixed(1)}l${(-n[0]*h*.7).toFixed(1)} ${(-n[1]*h*.7).toFixed(1)}z" fill="${col}"/>`}
 function daSym(p,col){const r=.15,q=W2S(p),R=r*C.pv.s,c=.08*C.pv.s;return`<rect x="${(q[0]-R).toFixed(1)}" y="${(q[1]-R).toFixed(1)}" width="${(2*R).toFixed(1)}" height="${(2*R).toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${c.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${C.lw(.18)}"/><path d="M${q[0]-c*.7} ${q[1]-c*.7}L${q[0]+c*.7} ${q[1]+c*.7}M${q[0]+c*.7} ${q[1]-c*.7}L${q[0]-c*.7} ${q[1]+c*.7}" stroke="${col}" stroke-width="${C.lw(.13)}"/>`}
 function terrPlan(lv){let o='';const A=ana();if(!A)return'';
- for(const t of A.terr.filter(t=>t.hi.id===lv)){const el=(C.M.terrasse||[]).find(e=>e.lv===lv),id=el?el.id:'',isS=C.sel===id||C.hl.has(id),col=isS?'#0a84ff':'#111',cid=`hucl_${lv}_${t.ci}`;
+ for(const t of A.terr.filter(t=>t.hi.id===lv)){const el=(C.M.terrasse||[]).find(e=>e.lv===lv),id=el?el.id:'',isS=C.sel===id||C.hl.has(id),col=isS&&C.selTeil!=='bru'?'#0a84ff':'#111',colB=isS&&C.selTeil==='bru'?'#0a84ff':'#111'/* Brüstung für sich angewählt (Christian 25.12.2026) */,cid=`hucl_${lv}_${t.ci}`;
   if(!('nue0' in t))t.nue0=t.nue;t.nue=(C.zkNue&&C.zkNue(t))||t.nue0;// mod:zargeklick Notüberlauf verschoben
   const bx=t.bx,GP=C.gelP?C.gelP(t):null,DQ=GP&&GP.deck.length?GP.deck:t.deckR.map(rectPts);/* mod:gelaender genaue Ränder, schräge Kanten ohne Abtreppung */o+=`<defs><clipPath id="${cid}"><path clip-rule="evenodd" d="${DQ.map(q=>'M'+PS(q).replace(/ /g,'L')+'Z').join('')}"/></clipPath></defs>`;
   o+=`<g clip-path="url(#${cid})" pointer-events="none"><rect x="-1e5" y="-1e5" width="2e5" height="2e5" fill="${t.s.belag==='gruen'?'#eef5e6':t.s.belag==='kies'?'#f4f2ec':'#f7f7f5'}"/>`;
@@ -198,9 +198,9 @@ function terrPlan(lv){let o='';const A=ana();if(!A)return'';
   else{const step=t.s.belag==='kies'?.25:.4;let d='';const r=Math.max(.6,C.T(.25));for(let x=bx[0]+step/2;x<bx[2];x+=step)for(let y=bx[1]+step/2;y<bx[3];y+=step){const q=W2S([x+((Math.round(y/step)%2)?step/2:0),y]);d+=`M${(q[0]-r).toFixed(1)} ${q[1].toFixed(1)}h${(2*r).toFixed(1)}`}o+=`<path d="${d}" stroke="${t.s.belag==='gruen'?'#5d8a3c':'#888'}" stroke-width="${(r*1.4).toFixed(1)}" stroke-linecap="round"/>`}
   o+='</g>';
   // Trefferfläche
-  o+=`<g data-id="${id}" data-terr="${lv}"><path d="${DQ.map(q=>'M'+PS(q).replace(/ /g,'L')+'Z').join('')}" fill-rule="evenodd" fill="${isS?'#0a84ff14':'transparent'}"/></g>`;
+  o+=`<g data-id="${id}" data-terr="${lv}"><path d="${DQ.map(q=>'M'+PS(q).replace(/ /g,'L')+'Z').join('')}" fill-rule="evenodd" fill="${isS&&C.selTeil!=='bru'?'#0a84ff14':'transparent'}"/></g>`;
   // Brüstung / Dachrand: Ansicht (unter der Schnitthöhe)
-  const t5b=C.tuer5&&C.tuer5.bruPlan?C.tuer5.bruPlan(t,col):null;/* mod:tuer5 Brüstung genau aus den Aussenwänden, geschlossen, mit Aufbau */if(t5b)o+='<g pointer-events="none">'+t5b;else o+=`<g pointer-events="none">${GP&&GP.par.length?`<path d="${GP.par.map(r=>'M'+PS(r).replace(/ /g,'L')+'Z').join('')}" fill="#fff" fill-rule="evenodd" data-terrpar="${lv}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}"/>`/* mod:tempo Ring mit Loch: sonst deckt eine rundum laufende Terrasse die Attika zu */+'<path d="':t.parR.map(r=>`<polygon points="${PS(rectPts(r))}" fill="#fff"/>`).join('')+'<path d="'+segPath(bnd(ana(),k=>t.par[k]))}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}" fill="none"/>`;
+  const t5b=C.tuer5&&C.tuer5.bruPlan?C.tuer5.bruPlan(t,colB,id):null;/* mod:tuer5 Brüstung genau aus den Aussenwänden, geschlossen, mit Aufbau */if(t5b)o+='<g pointer-events="none">'+t5b;else o+=`<g pointer-events="none">${GP&&GP.par.length?`<path d="${GP.par.map(r=>'M'+PS(r).replace(/ /g,'L')+'Z').join('')}" fill="#fff" fill-rule="evenodd" data-terrpar="${lv}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}"/>`/* mod:tempo Ring mit Loch: sonst deckt eine rundum laufende Terrasse die Attika zu */+'<path d="':t.parR.map(r=>`<polygon points="${PS(rectPts(r))}" fill="#fff"/>`).join('')+'<path d="'+segPath(bnd(ana(),k=>t.par[k]))}" stroke="${col}" stroke-width="${C.lw(t.s.rand==='bruestung'?.35:.25)}" fill="none"/>`;
   if(false){// mod:gelaender Geländer zeichnet mod/gelaender.js (eines je Kante)
    let d='';for(const r of t.parR){const w=r[2]-r[0],h=r[3]-r[1];if(Math.max(w,h)<.4)continue;const a=w>=h?[r[0],(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]],b=w>=h?[r[2],(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[3]];const A2=W2S(a),B2=W2S(b);d+=`M${A2[0].toFixed(1)} ${A2[1].toFixed(1)}L${B2[0].toFixed(1)} ${B2[1].toFixed(1)}`}
    o+=`<path d="${d}" stroke="${col}" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3).toFixed(1)} ${C.T(1).toFixed(1)}" fill="none"/>`}
@@ -411,6 +411,11 @@ const sel=(k,v,arr)=>`<select data-hu="${k}">${arr.map(([a,b])=>`<option value="
 const inp=(k,v,st)=>`<input type="number" data-hu="${k}" value="${v}" step="${st}">`;
 C.HOOKS.props.push((el,id)=>{if(!el||!id)return;
  if(id.startsWith('GT')){const t=terrOf(el.lv),s=TS(el.lv),ar=t.reduce((a,x)=>a+x.area,0),x=t[0];
+  if(C.selTeil==='bru'&&s.rand==='bruestung'&&x){const hp=s.hp!=null&&isFinite(+s.hp)?+s.hp:1;
+   return`<p class="ttl">Brüstung über ${esc(x.lo.name)}</p><p class="sub">OK Brüstung ${C.kote(x.ok+hp)} · ${Math.round(hp*100)} cm über OK Terrasse. Aufbau wie die Wand darunter, tragend ${s.bruM==='wand'?'wie die Wand':'Beton'}.</p>`+
+    C.row('Höhe m',`<input type="number" data-hu="hp" value="${hp}" step=".01">`)+C.row('Tragend',sel('bruM',s.bruM==='wand'?'wand':'beton',[['beton','Beton (Vorgabe)'],['wand','wie Wand darunter']]))+
+    C.row('Grundriss',sel('bruAns',s.bruAns==='schnitt'?'schnitt':'aufsicht',[['aufsicht','Aufsicht (Oberkante, Aufbau gestrichelt)'],['schnitt','geschnitten wie eine Wand']]))+
+    `<div class="btns"><button class="ib" data-hua="terr">Terrasse anwählen</button></div>`}
   return`<p class="ttl">${s.belag==='platten'?'Terrasse':'Flachdach'} über ${esc((x&&x.lo.name)||'')}</p><p class="sub">Entsteht von selbst, wo ein Geschoss über das darüberliegende hinausragt. ${t.length} Fläche(n), BF ${fm(ar)} m²${x?` · OK ${C.kote(x.ok)} · UK Decke ${C.kote(x.zu)}`:''}</p>`+
    C.row('Belag',sel('belag',s.belag,Object.entries(BELAG)))+C.row('Rand',sel('rand',s.rand,Object.entries(RAND)))+(s.rand==='bruestung'?C.row('Brüstung',sel('bruM',s.bruM==='wand'?'wand':'beton',[['beton','Beton (Vorgabe)'],['wand','wie Wand darunter']])):'')+C.row('Aufbau m',inp('auf',s.auf,.01))+C.row('Absatz zur Wohnung m',inp('abs',s.abs,.01))+C.row('Gefälle %',inp('gef',s.gef,.5))+
    C.row('Decke',sel('tief',String(s.tief===2?2:s.tief?1:0),[['2','Attika eben (Decke innen dicker)'],['1','abgesenkt (schwellenlos)'],['0','durchgehend']]))+(s.tief===2&&x?`<p class="sub">Decke innen ${Math.round((+x.lo.db||.28)*100)} cm, unter der Terrasse ${Math.round((x.zd-x.zu)*100)} cm, UK überall ${C.kote(x.zu)}. Boden eben auf die Terrasse.</p>`:'')+
@@ -420,8 +425,10 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;
    C.row('Material',sel('mat',el.mat||'Titanzink',[['Titanzink','Titanzink'],['Kupfer','Kupfer'],['Chromstahl','Chromstahl'],['PE','PE (innenliegend)']]))+
    `<div class="btns">${el.auto?'':'<button class="ib" data-hua="auto">Lage automatisch</button>'}<button class="ib rot" data-hua="del">Löschen</button></div>`}});
 $('#props').addEventListener('change',e=>{const k=e.target.dataset.hu;if(!k)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;let v=e.target.value;
+ if(k==='hp'){v=+v;if(!isFinite(v))return;v=Math.max(.05,Math.min(2.5,v))}
  if(['auf','abs','gef'].includes(k)){v=+v;if(!isFinite(v))return;if(k==='auf')v=Math.max(.12,Math.min(.8,v));if(k==='abs')v=Math.max(0,Math.min(.3,v))}if(k==='tief'){v=+v;if(attika(el,v))return}el[k]=v;el.fix=1;C.commit()});
 $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-hua]');if(!b)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;
+ if(b.dataset.hua==='terr'){C.selTeil=null;C.select(el.id);return}
  if(b.dataset.hua==='auto'){el.auto=1;C.commit();frSync()&&C.refresh()}if(b.dataset.hua==='del'){C.del(el.id);C.sel=null;C.commit()}});
 
 /* ---------- Fallrohr ziehen: bleibt an der Fassade ---------- */
@@ -492,3 +499,8 @@ function gedeckt(r){const M=C.M;if(!r||!r.poly||r.poly.length<3||!AUSSENR.test(r
  const A=ana();if(!A||!A.P[li-1])return[r.poly];try{return robust(()=>{const pu=A.P[li-1].filter(q=>q.p&&q.p.length>=3&&Math.abs(C.polyArea(q.p))>1e-6).map(q=>[ringOf(q.p)]);if(!pu.length)return[];
   return PC.intersection([ringOf(r.poly)],PC.union(...pu).map(P=>[P[0]])).map(P=>P[0].slice(0,-1)).filter(R=>R.length>=3&&Math.abs(C.polyArea(R))>.01)})}catch(e){return[r.poly]}}
 C.huelle={gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters};
+
+// Brüstung für sich anwählen (Christian 25.12.2026: «wenn ich auf die Brüstung selber klicken will, dann passiert nichts … Klick in die Fläche wählt die Brüstung an»):
+// Klick auf die Brüstung → Terrasse mit Teil «bru» (Höhe, Material, Darstellung), Klick in die Fläche → nur die Terrasse.
+C.selTeil=null;
+document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target))return;const nt=e.target.closest&&e.target.closest('[data-terrbru]')?'bru':null;if(nt!==C.selTeil){C.selTeil=nt;setTimeout(()=>{if(C.sel&&/^GT/.test(C.sel))C.refresh()},0)}},true);

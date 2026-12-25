@@ -13,4 +13,4 @@ ok((await meld()).length===0,'gleich hoch: keine Meldung');
 await ev(()=>{const C=CAD,A=C.huelle.ana(),t=A.terr[0];const el=C.M.terrasse[0];el.tief=0;el.auf=.5;el.abs=0;C.commit()});
 const z=await ev(()=>{const t=CAD.huelle.ana().terr[0];return[t.ok,t.zOG]});
 const m=await meld();ok(z[0]>z[1]+.002&&m.length===1&&/cm über dem Boden innen/.test(m[0]),'Aufbau 50 cm durchgehend: Terrasse höher als innen, Meldung '+JSON.stringify([z,m]));
-if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('237-terrasse-hoch.cjs: errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();

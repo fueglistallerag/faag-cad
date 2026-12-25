@@ -117,7 +117,19 @@ const isAWall=w=>{const T=C.WT[w.type]||{};return /^AW/.test(w.type||'')||!!T.aw
 function pArea(R){let a=0;for(let i=0;i<R.length-1;i++)a+=R[i][0]*R[i+1][1]-R[i+1][0]*R[i][1];return a/2}
 // Spitzen/Kerben aus Rundung weg (Dreieck < 0.2 cm²), Ring bleibt geschlossen
 function clean(R){let P=R.slice(0,-1),ch=true;while(ch&&P.length>3){ch=false;for(let i=0;i<P.length;i++){const a=P[(i-1+P.length)%P.length],b=P[i],c=P[(i+1)%P.length];
- if(Math.abs(cr(sub(b,a),sub(c,a)))<4e-5&&(len(sub(b,a))<.06||len(sub(c,b))<.06||dot(sub(b,a),sub(c,b))>0)){P.splice(i,1);ch=true;break}}}P.push(P[0]);return P}
+ if(Math.abs(cr(sub(b,a),sub(c,a)))<4e-5&&(len(sub(b,a))<.06||len(sub(c,b))<.06||dot(sub(b,a),sub(c,b))>0)){P.splice(i,1);ch=true;break}
+ // Schlitze (Rand läuft hinein und auf derselben Linie zurück): zeigten sich als Strich «wie ein Verputzstab» mitten in der Brüstung (Christian 25.12.2026)
+ const u=sub(b,a),v=sub(c,b),lu=len(u),lv=len(v);if(lv<.004&&P.length>3){P.splice((i+1)%P.length,1);ch=true;break}
+ if(lu>1e-9&&lv>1e-9&&dot(u,v)/(lu*lv)<-.995){P.splice(i,1);ch=true;break}}}P.push(P[0]);return P}
+// kleine Versätze an Ecken (Wände darunter 1–2 cm verschieden dick): Rand der kürzeren Seite bis zur Flucht der anderen verlängern
+// (Christian 25.12.2026: «ein paar unschöne Abschlüsse und Ecken», Ecke unten rechts schliesst nicht sauber)
+function jogs(R){let P=R.slice(0,-1);const par=(u,v)=>{const l=len(u)*len(v);return l>1e-12&&Math.abs(cr(u,v))/l<.02&&dot(u,v)>0};
+ const isx=(a,b,c,d)=>{const r=sub(b,a),q=sub(d,c),den=cr(r,q);if(Math.abs(den)<1e-12)return null;const t=cr(sub(c,a),q)/den;return add(a,mul(r,t))};
+ for(let pass=0;pass<2;pass++){let ch=true;while(ch&&P.length>4){ch=false;const n=P.length;
+  for(let i=0;i<n;i++){const a=P[(i-1+n)%n],b=P[i],c=P[(i+1)%n],d=P[(i+2)%n],e=P[(i+3)%n],ab=sub(b,a),cd=sub(d,c);
+   if(len(sub(c,b))<.03&&len(cd)<.3&&len(ab)>len(cd)&&par(ab,cd)&&!par(ab,sub(e,d))&&Math.abs(cr(ab,sub(e,d)))>1e-9){const X=isx(a,b,d,e);
+    if(X&&len(sub(X,d))<.35){const k=[i,(i+1)%n,(i+2)%n].sort((x,y)=>y-x);for(const j of k)P.splice(j,1);P.splice(Math.min(i,P.length),0,X);ch=true;break}}}}
+  P.reverse()}P.push(P[0]);return P}
 function pPer(R){let s=0;for(let i=0;i<R.length-1;i++)s+=Math.hypot(R[i+1][0]-R[i][0],R[i+1][1]-R[i][1]);return s}
 // Grundriss des Geschosses darüber (Wände ohne Öffnungslücken + Räume), nur Aussenringe
 /* polygon-clipping scheitert bei schrägen Wänden an fast kollinearen Kanten («Unable to complete output ring», Christian 22.12.2026:
@@ -186,10 +198,24 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
      // Blechabdeckung der Wand darunter, die am Balkon endet: liegt sonst als loses Stück quer an der Ecke (911, Christian 24.12.2026)
      if(x.m==='blech'&&x.P[0].some(q=>raus.some(R=>dRing(q,R[0])<.4))){pieces.splice(i,1);continue}
      const D=RB.difference([x.P],...raus);pieces.splice(i,1,...D.filter(G=>Math.abs(pArea(G[0]))>=2e-4).map(G=>({m:x.m,P:G})))}}}
-  if(pieces.length){const O=RB.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
+  if(pieces.length){const O=RB.union(...pieces.map(x=>x.P)).map(P=>P.filter((R,i)=>!i||Math.abs(pArea(R))>1e-3).map(clean).map(jogs));res={pieces,outline:O,U}}}catch(e){console.warn('tuer5 Brüstung',e);res=null}
  t._t5bru=res;return res}
 const PSs=R=>R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
-function bruPlan(t,col){if(!t||!t.s||t.s.rand!=='bruestung')return null;const g=bruGeo(t);if(!g)return null;const isS=col!=='#111';let o='<g data-t5bru="1" pointer-events="none">';
+// Darstellung im Grundriss (Christian 25.12.2026): Vorgabe Aufsicht – Oberkante als Ansichtslinie, Aufbau darunter gestrichelt; umstellbar auf «geschnitten wie eine Wand».
+// Anklickbar (data-id der Terrasse, data-terrbru): wählt die Brüstung für sich an (mod/huelle C.selTeil).
+function bruPlan(t,col,id){if(!t||!t.s||t.s.rand!=='bruestung')return null;const g=bruGeo(t);if(!g)return null;const isS=col!=='#111',auf=t.s.bruAns!=='schnitt';
+ const Dp=P=>P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');
+ let o=`<g data-t5bru="1"${id?` data-id="${id}" data-terrbru="1"`:''} pointer-events="${id?'visiblePainted':'none'}">`;
+ if(auf){for(const P of g.outline)o+=`<path d="${Dp(P)}" fill="#fff" fill-rule="evenodd" stroke="none"/>`;
+  const dash=`${C.T(1.2).toFixed(1)} ${C.T(.8).toFixed(1)}`;
+  // je Material zusammengefasst: an den Ecken keine Kreuze aus den Gehrungsfugen der einzelnen Wände
+  if(!g._auf){const by={};for(const x of g.pieces)if(x.m!=='blech'&&!/putz/.test(x.m))(by[x.m]=by[x.m]||[]).push(x.P);g._auf=[];
+   // die grösste Fläche (tragend) nicht: ihre Grenzen zeichnen die Nachbarn, sonst liegen zwei Strichlinien versetzt übereinander und wirken durchgezogen
+   const sA=P=>Math.abs(P.reduce((a,R,i)=>a+(i?-1:1)*Math.abs(pArea(R)),0)),ms=Object.keys(by).map(m=>[m,by[m].reduce((a,P)=>a+sA(P),0)]).sort((x,y)=>y[1]-x[1]);
+   for(const [m] of ms.slice(1)){let U=by[m];if(PC&&U.length>1){try{U=RB.union(...U)}catch(_){}}g._auf.push(...U)}}
+  for(const P of g._auf)o+=`<path d="${Dp(P)}" fill="none" stroke="${col}" stroke-width="${C.lw(.1)}" stroke-dasharray="${dash}" stroke-opacity=".7"/>`;
+  for(const P of g.outline)o+=`<path d="${Dp(P)}" fill="none" stroke="${col}" stroke-width="${C.lw(.25)}" stroke-linejoin="miter" data-t5bru="umriss"/>`;
+  return o+'</g>'}
  for(const x of g.pieces){const f=x.m==='blech'?'#fff':C.fillOf(x.m),d=x.P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');
   o+=`<path d="${d}" fill="${f}" fill-rule="evenodd" stroke="${x.m==='blech'?col:'none'}" stroke-width="${C.lw(.13)}"/>`}
  // Schichtgrenzen dünn, Umriss kräftig (geschnitten wie eine Wand)

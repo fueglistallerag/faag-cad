@@ -16,4 +16,4 @@ await ev(()=>{const C=CAD;C.M.levels[0].db=.28;C.commit()});
 ok((await meld()).length===0,'Decke 28 cm: keine Meldung');
 await p.selectOption('select[data-gr="kwl"]','nein');await W(200);await ev(()=>{const C=CAD;C.M.levels[0].db=.24;C.commit()});
 ok((await meld()).length===0,'«nein»: keine Meldung');
-if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('236-kwl.cjs: errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
+if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
