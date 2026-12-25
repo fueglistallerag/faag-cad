@@ -129,8 +129,14 @@ ok(dl&&/Profilpunkte/.test(dl.suggestedFilename()),'Profilpunkte als CSV herunte
 // Vorbild 496: Parzelle teils in der Landwirtschaftszone → nur der Teil in der Bauzone ist anrechenbar, Anteile im AZ-Plan
 r=await ev(()=>{const C=CAD,g=C.GEL.G(),P=g.parz;if(!P||P.length<3)return{fehlt:true};const o=g.o||[2600000,1200000];g.o=o;const rot=g.rot||0,a=rot*Math.PI/180,LV=q=>[o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a),o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)];
  const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs)-5,x1=Math.max(...xs)+5,y0=Math.min(...ys)-5,y1=Math.max(...ys)+5,ym=y1-5-3;// 3 m Streifen oben = Landwirtschaftszone
- const vor=C.NW.azCalc().pa.A;g.npl=Object.assign({},g.npl||{},{key:'test496',gn:[{n:'Wohnzone W2',kt:'Wohnzone',R:[[x0,y0],[x1,y0],[x1,ym],[x0,ym]].map(LV)},{n:'Landwirtschaftszone',kt:'Landwirtschaftszone',R:[[x0,ym],[x1,ym],[x1,y1],[x0,y1]].map(LV)}]});
- const Z=C.NW.zonen(),A=C.NW.azCalc();return{vor,nach:A.pa.A,nb:A.pa.nb,Z:Z&&Z.map(z=>z.n+' '+z.A.toFixed(1)+' '+z.bau)}});
+ const vor=C.NW.azCalc().pa.A;g.npl=Object.assign({},g.npl||{},{key:'test496',gn:[{n:'Wohnzone W2',kt:'Wohnzone',hn:11,R:[[x0,y0],[x1,y0],[x1,ym],[x0,ym]].map(LV)},{n:'Landwirtschaftszone',kt:'Landwirtschaftszone',hn:21,R:[[x0,ym],[x1,ym],[x1,y1],[x0,y1]].map(LV)}]});
+ const Z=C.NW.zonen(),A=C.NW.azCalc();
+ // 911 Villmergen: «Uferschutzzone altrechtlich» mit Hauptnutzung 16 = eingeschränkte Bauzone → zählt zur Grundstücksfläche
+ g.npl=Object.assign({},g.npl,{key:'test911',gn:[{n:'Wohnzone I',kt:'Wohnzone 2',hn:11,R:[[x0,y0],[x1,y0],[x1,ym],[x0,ym]].map(LV)},{n:'Uferschutzzone',kt:'Uferschutzzone altrechtlich',hn:16,R:[[x0,ym],[x1,ym],[x1,y1],[x0,y1]].map(LV)}]});
+ const A2=C.NW.azCalc();return{vor,nach:A.pa.A,nb:A.pa.nb,Z:Z&&Z.map(z=>z.n+' '+z.A.toFixed(1)+' '+z.bau),ufer:A2.pa.A,uferNb:A2.pa.nb||0}});
+ok(Math.abs(r.ufer-r.vor)<.01&&!r.uferNb,'Uferschutzzone als eingeschränkte Bauzone (Code 16) zählt ganz zur Grundstücksfläche wie bei 911 ('+r.ufer+')');
+await ev(()=>{const C=CAD,g=C.GEL.G(),P=g.parz,o=g.o,a=(g.rot||0)*Math.PI/180,LV=q=>[o[0]+q[0]*Math.cos(a)-q[1]*Math.sin(a),o[1]+q[0]*Math.sin(a)+q[1]*Math.cos(a)],xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),x0=Math.min(...xs)-5,x1=Math.max(...xs)+5,y0=Math.min(...ys)-5,y1=Math.max(...ys)+5,ym=y1-5-3;
+ g.npl=Object.assign({},g.npl,{key:'test496',gn:[{n:'Wohnzone W2',kt:'Wohnzone',hn:11,R:[[x0,y0],[x1,y0],[x1,ym],[x0,ym]].map(LV)},{n:'Landwirtschaftszone',kt:'Landwirtschaftszone',hn:21,R:[[x0,ym],[x1,ym],[x1,y1],[x0,y1]].map(LV)}]})});
 ok(!r.fehlt&&r.Z&&r.Z.length===2&&r.nb>1&&Math.abs(r.vor-r.nach-r.nb)<.01,'Nichtbauzone in der Parzelle nicht anrechenbar ('+JSON.stringify(r)+')');
 await p.click('[data-pb="nwp:az"]');await p.waitForTimeout(900);
 ok(await ev(()=>document.querySelectorAll('#svg [data-nwnbz]').length>0&&/Zonen der Parzelle/.test(document.querySelector('#svg').textContent)),'AZ-Plan zeigt den Teil in der Landwirtschaftszone und die Anteile');
