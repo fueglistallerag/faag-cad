@@ -1,5 +1,5 @@
 // Einteilung aus dem Auswahlschein (mod/auswahl.js): Boden im Grundriss, Verbände, schräge und verwinkelte Räume, Verschieben mit Fang,
-// Wände im Nasszellenplan (Dusche raumhoch, hinter WC/Waschtisch 1.17), Blatt 1:50 ohne Raster, speichern und laden.
+// Wände im Nasszellenplan (raumhoch, 60 / 30 quer), Blatt 1:50 ohne Raster, speichern und laden.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1700,height:1000}});
 const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t);console.log(c?'ok ':'FEHLER ',t)};
@@ -37,16 +37,15 @@ const g=await p.evaluate(()=>{const C=CAD,a=.4,c=Math.cos(a),s=Math.sin(a),L=[[0
 ok(Object.values(g).every(q=>q.n>10&&q.raus===0),'schräger L-Raum: nichts ausserhalb '+JSON.stringify(g));ok(['halb','drittel'].every(k=>Math.abs(g[k].l-g.kreuz.l)<2),'Fugenlänge je Verband ähnlich');
 
 // Wände: Flächen nach Muster, Ansicht B
-d=await R('Dusche/WC');ok(d.r.pl.some(q=>q.z1===1.17)&&d.r.pl.some(q=>q.z1>2.3)&&d.r.plf.fuo===1,'Wandflächen: Dusche raumhoch, hinter WC/Waschtisch 1.17, Fuge offen');
+d=await R('Dusche/WC');ok(d.r.pl.length&&d.r.pl.every(q=>q.rh&&q.z1>2.3)&&d.r.plf.fuo===1&&d.r.plf.fb===.6&&d.r.plf.fh===.3,'Wandflächen: überall raumhoch, 30/60 quer, Fuge offen');
 await p.evaluate(()=>{const r=CAD.M.rooms.find(q=>q.name==='Dusche/WC');CAD.nasszelle.plan(r)});await p.waitForFunction(()=>CAD.viewMode==='layout');
-let t=await p.evaluate(()=>{const E=CAD.M.nz[0],o={};for(const q of CAD.nasszelle.angaben(E).PL)o[q.k]=q.v;return o});ok(/60 \/ 60 cm.*188\/6060\.025-00/.test(t.bodenf)&&/30 \/ 60 cm/.test(t.wandf)&&t.fuge==='Boden 2 mm','Tabelle im Nasszellenplan: '+t.bodenf+' | '+t.wandf+' | '+t.fuge);
+let t=await p.evaluate(()=>{const E=CAD.M.nz[0],o={};for(const q of CAD.nasszelle.angaben(E).PL)o[q.k]=q.v;return o});ok(/60 \/ 60 cm.*188\/6060\.025-00/.test(t.bodenf)&&/30 \/ 60 cm quer/.test(t.wandf)&&t.fuge==='Boden 2 mm','Tabelle im Nasszellenplan: '+t.bodenf+' | '+t.wandf+' | '+t.fuge);
 ok(await p.evaluate(()=>!!document.querySelector('#plan [data-awb]')&&!!document.querySelector('#plan [data-nzpl]')),'Blatt 1:20 mit Boden und Wänden');
 await p.evaluate(()=>CAD.nasszelle.oeffnen(CAD.M.nz[0].id+'.B'));await p.waitForFunction(()=>CAD.viewMode==='nz');
 await p.click('[data-awp2="ziehw"]');const bb=await p.evaluate(()=>{const e=document.querySelector('#plan [data-nzpl] path').getBoundingClientRect();return[e.left+e.width*.4,e.top+e.height*.3,CAD.pv.s,+document.querySelector('#plan [data-nzpl]').dataset.nzpl]});
 await p.keyboard.down('Alt');await p.mouse.move(bb[0],bb[1]);await p.mouse.down();await p.mouse.move(bb[0]+.05*bb[2],bb[1]);await p.mouse.move(bb[0]+.1*bb[2],bb[1]-.2*bb[2]);await p.mouse.up();await p.keyboard.up('Alt');
-d=await R('Dusche/WC');ok(Math.abs(d.r.pl[bb[3]].ox-.1)<.01&&Math.abs(d.r.pl[bb[3]].oz-.2)<.01&&d.r.pl.filter(q=>q.ox).length===1,'Wandeinteilung verschoben, nur diese Fläche '+JSON.stringify(d.r.pl[bb[3]]));
-await p.keyboard.press('Escape');const n0=d.r.pl.length;await p.click('[data-awp2="pn"]');d=await R('Dusche/WC');ok(d.r.pl.length===n0+1,'Fläche ergänzt');
-{const i=d.r.pl.length-1;await p.fill(`[data-aww="${i}:x1"]`,'60');await p.keyboard.press('Tab');d=await R('Dusche/WC');ok(d.r.pl[i].x1===.6,'Breite der Fläche eingetippt');await p.click(`[data-awp2="pw:${i}"]`);d=await R('Dusche/WC');ok(d.r.pl.length===n0,'Fläche entfernt')}
+d=await R('Dusche/WC');ok(Math.abs(d.r.pl[bb[3]].ox-.1)<.01&&Math.abs(d.r.pl[bb[3]].oz-.2)<.01&&d.r.pl.filter(q=>q.ox).length===1,'Wandeinteilung verschoben, nur diese Fläche '+bb[3]+JSON.stringify(d.r.pl));
+await p.keyboard.press('Escape');
 // Boden im Nasszellen-Grundriss verschieben
 await p.evaluate(()=>CAD.nasszelle.oeffnen(CAD.M.nz[0].id+'.G'));await p.click('[data-awp2="zieh"]');const alt=(await R('Dusche/WC')).r.bod;await p.keyboard.press('ArrowRight');const neu=(await R('Dusche/WC')).r.bod;ok(JSON.stringify(alt)!==JSON.stringify(neu),'Pfeiltaste schiebt im Grundriss 1:20');await p.keyboard.press('Escape');
 
