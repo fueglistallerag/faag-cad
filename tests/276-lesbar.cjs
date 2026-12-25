@@ -21,7 +21,7 @@ console.log('2. Kein Flackern');
 {const G=await ev(()=>CAD.lesbar.GRENZE.plan[0]);await L(40);const a=await L(G*1.05);await L(G*.95);const b=await L(G*1.05);const c=await L(G*1.05);const d=await L(G*1.2);
  ok(a.stufe===0&&b.stufe===1&&d.stufe===0&&d.weg===0,'Grenze beim Heranzoomen später als beim Wegzoomen');ok(b.texte===c.texte,'zweimal gezeichnet gibt dasselbe')}
 console.log('3. Angewähltes bleibt');
-{const id=await ev(()=>{const C=CAD,w=C.M.walls.find(w=>w.lv==='OG'),id='D276';(C.M.store||C.M).dims.push({id,lv:'OG',pts:[[...w.a],[...w.b]],off:.4});C.select(id);C.pv.s=6;C.renderPlan();return id});
+{const id=await ev(()=>{const C=CAD,w=C.M.walls.find(w=>w.lv==='OG'),id='D276',l=Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]),u=[(w.b[0]-w.a[0])/l,(w.b[1]-w.a[1])/l];C.M.dims.push({id,lv:'OG',pts:[[...w.a],[...w.b]],dir:u,base:[w.a[0]-u[1],w.a[1]+u[0]]});C.select(id);C.pv.s=6;C.renderPlan();return id});
  const v=()=>ev(id=>{const g=CAD.svg.querySelector(`[data-id="${id}"]`);return!!g&&g.getClientRects().length>0},id);ok(await v(),'gewählte Masskette sichtbar');await ev(()=>{CAD.select(null);CAD.renderPlan()});ok(!await v(),'nicht mehr gewählt: ausgeblendet')}
 console.log('4. Druck und Planblatt vollständig');
 {const r=await ev(()=>{const C=CAD;C.pv.s=5;C.renderPlan();const n=(C.svg.querySelectorAll('[data-lesb]').length);C.PRINTING=true;C.renderPlan();const d=C.svg.querySelectorAll('[data-lesb]').length,t=[...C.svg.querySelectorAll('text[data-mz]')].filter(t=>t.getClientRects().length).length;C.PRINTING=false;C.renderPlan();return[n,d,t]});

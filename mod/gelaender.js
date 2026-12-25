@@ -158,6 +158,7 @@ function planGl(g){const el=g.el,isS=C.sel===el.id||(C.hl&&C.hl.has(el.id)),col=
 // Hilfslinien der automatischen Masse laufen oft genau auf der Kante des Geländers und fingen den Klick ab
 H.hitPick=H.hitPick||[];H.hitPick.push(e=>{if(C.viewMode!=='plan')return;const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-autodim]')||L[0].tagName!=='line')return;const g=L.find(n=>!n.closest('[data-autodim]'));const q=g&&g.closest('[data-gl]');return q?q.dataset.id:undefined});
 let PREV=null;// Werkzeug: {a, cur, e}
+C.gelPlan=lv=>(C.M.gelaender||[]).filter(e=>e.lv===lv).map(geo).filter(Boolean).map(planGl).join('');// mod:dachaufsicht
 H.planDraw.push(lv=>{let o='';
  for(const el of C.M.gelaender||[]){if(el.lv!==lv)continue;const g=geo(el);if(g)o+=planGl(g)}
  // ungeschützte Kanten (Prüfung) rot gestrichelt, nicht im Druck

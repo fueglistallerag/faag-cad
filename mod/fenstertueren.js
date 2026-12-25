@@ -123,8 +123,8 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
    const yA=fi+si*.06,a=mov[0]+(mov[1]-mov[0])*(toL?.75:.25),b=mov[0]+(mov[1]-mov[0])*(toL?.25:.75),A=C.W2S(Q(a,yA)),B=C.W2S(Q(b,yA)),u=[B[0]-A[0],B[1]-A[1]],l=Math.hypot(u[0],u[1])||1,k=Math.min(8,l*.25),ux=u[0]/l,uy=u[1]/l;
    e+=`<path data-ft="hspfeil" d="M${f1(A[0])} ${f1(A[1])}L${f1(B[0])} ${f1(B[1])}M${f1(B[0]-ux*k-uy*k*.6)} ${f1(B[1]-uy*k+ux*k*.6)}L${f1(B[0])} ${f1(B[1])}L${f1(B[0]-ux*k+uy*k*.6)} ${f1(B[1]-uy*k-ux*k*.6)}" fill="none" stroke="${col}" stroke-width="${lw(.18)}"/>`}
   // Storenkasten / Rahmenverbreiterung in der Dämmung: über der Schnittebene, gestrichelt
-  if(x.sk&&G.lg!=='innen'){const dA=dout+si*.06;if((f0-dA)*si<-.04||(dA-f0)*si>.04){e+=P(R(lo-.04,hi+.04,dA,f0),'none',lw(.18),` data-ft="sk" stroke-dasharray="${da}"`);
-   const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+f0)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(f0-dA)*C.pv.s*.8))}" fill="#111">${x.sk==='roll'?'RL':'RAF'}</text>`}}}
+  const NI=x.sk&&C.sonne&&C.sonne.nische(x);/* mod:sonnenschutz Kasten liegt über der Schnittebene: gestrichelt */if(NI){const dA=NI.kF,dB=NI.kB;{e+=P(R(lo+lap,hi-lap,dA,dB),'none',lw(.13),` data-ft="sk" stroke-dasharray="${da}"`);
+   const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+dB)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(dB-dA)*C.pv.s*.8))}" fill="#111">${C.sonne.ART[x.sk].kurz}</text>`}}}
  }
  // Beschriftung wie im Werkplan (braun Nummer und Typ, Koten) und Mass als Bruch innen
  const fs=C.T(2.0),ang=angOf(I);
@@ -212,7 +212,7 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
    for(let f=0;f<nf;f++){const a=u0+rb+f*(ww+mull),b=a+ww;if(f>0&&mull)o+=R(a-mull,a,h0,h1,'#fff',.13,' data-ft="pfosten"');
     if(!fest){o+=R(a,b,h0,h1,'#fff',.13,' data-ft="fluegel"');o+=R(a+fb,b-fb,h0+fb,h1-fb,'#e3eef7',.13)}else o+=R(a,b,h0,h1,'#e3eef7',.13);
     const wx=(H.winElev||[]).map(g=>{try{return g(i,{f,nf,g0:a,g1:b,h0,h1,ft,hs})}catch(_){return null}}).find(r=>r!=null);if(wx)o+=wx}
-   if(x.sk&&i.aus){const zt=z1+(i.lap||0);o+=R(u0-(i.lap||0),u1+(i.lap||0),zt,zt+(+x.skh||+T.skh||.25),'none',.13,` data-ft="sk" stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`)}
+   // mod:sonnenschutz: der Kasten liegt unsichtbar in der Dämmung und steht darum nicht in der Fassade (Christian 25.12.2026)
    o+='</g>'}
   else if(i.t==='d'&&T.art==='stz'){const u0=i.u0,u1=i.u1,z0=i.z0,z1=i.z1,zf=Math.min(+T.zf,(u1-u0)/4),zfo=+T.zfo,w=C.M.walls.find(v=>v.id===x.wall),I=w&&C.infC.get(w.id);
    o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`+R(u0-.025,u1+.025,z0,z1+.025,'#fff',.25,' data-ft="zarge"')+R(u0+zf-.012,u1-zf+.012,z0+.008,z1-zfo+.012,'#f3ead8',.13,' data-ft="blatt"');
@@ -235,7 +235,7 @@ const FIELDS=[// [Schlüssel, Bezeichnung, Art, Auswahl, für Arten, Gruppe]
  ['fbiMat','Fensterbank innen','sel',[['keine','keine'],['Stein','Stein'],['Holz','Holz'],['Metall','Metall']],'fe hs','Fensterbank'],['fbiUe','Überstand innen cm','cm',null,'fe hs','Fensterbank'],
  ['fbaMat','Fensterbank aussen','sel',[['keine','keine'],['Metall','Metall'],['Stein','Stein']],'fe hs','Fensterbank'],['fbaUe','Überstand aussen cm (3–4)','cm',null,'fe hs','Fensterbank'],
  ['fbaTropf','Tropfnase','bool',null,'fe hs','Fensterbank'],['fbaNeig','Neigung aussen °','n',null,'fe hs','Fensterbank'],
- ['sk','Sonnenschutz','sel',[['','keiner'],['raff','Raffstoren'],['roll','Rollladen']],'fe hs','Sonnenschutz'],['skh','Rahmenverbreiterung cm','cm',null,'fe hs','Sonnenschutz'],
+ ['sk','Sonnenschutz','sel',[['','keiner'],['raff','Rafflamellen'],['roll','Rollladen'],['zip','Senkrechtmarkise'],['schieb','Schiebeladen'],['falt','Faltladen']],'fe hs','Sonnenschutz'],['skh','Kastenhöhe cm (25 = automatisch)','cm',null,'fe hs','Sonnenschutz'],
  ['zf','Zargenfalz seitlich cm','cm',null,'stz','Zarge'],['zfo','Zargenfalz oben cm','cm',null,'stz','Zarge'],['blatt','Türblatt cm','cm',null,'stz','Zarge'],
  ['ei','Feuerwiderstand (VKF)','sel',[['','keiner'],['EI 30','EI 30'],['EI 60','EI 60']],'stz','Zarge'],['mb','Grösse über','sel',[['ml','Mauerlichtmass (ML)'],['ld','lichten Durchgang (LD)']],'stz','Zarge'],['besch','Beschläge','txt',null,'stz','Zarge'],
  ['mat','Material','sel',null,'fe hs stz','Material']];

@@ -16,7 +16,7 @@ const b=await p.locator('#svg [data-hpg]').boundingBox();const c=[b.x+b.width/2,
 const px=await ev(()=>{const a=CAD.W2S([0,0]),b=CAD.W2S([0,.2]);return Math.abs(a[1]-b[1])});
 await p.mouse.move(c[0],c[1]);await p.mouse.down();await p.mouse.move(c[0],c[1]+px/2,{steps:3});await p.mouse.move(c[0],c[1]+px,{steps:3});await p.mouse.up();await W(300);
 I=await info();ok(Math.abs(I.h-.8)<.011&&Math.abs(I.hp-.8)<.011,'Griff gezogen: Brüstung von Hand 0.80 '+JSON.stringify(I));
-ok(await ev(()=>/von Hand/.test(document.querySelector('#svg [data-tx^="hp:"]').textContent)),'Beschriftung zeigt «von Hand»');
+ok(await ev(()=>{const t=document.querySelector('#svg [data-tx^="hp:"]').textContent;return /Brüstung 0\.80/.test(t)&&!/von Hand/.test(t)}),'Beschriftung «Brüstung 0.80», ohne «(von Hand)» (Christian 25.12.2026)');
 // Zahl eintippen
 const t=await p.locator('#svg [data-tx^="hp:"]').boundingBox();await p.mouse.dblclick(t.x+t.width/2,t.y+t.height/2);await W(150);
 await p.keyboard.press('Control+A');await p.keyboard.type('1.10');await p.keyboard.press('Enter');await W(300);

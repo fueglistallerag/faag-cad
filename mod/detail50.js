@@ -80,8 +80,8 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
   const fr=.06,wf=(x.w-2*fr)/nf,ed=[lo+(fest?.055:.1)];for(let j=1;j<nf;j++){const tm=lo+fr+j*wf;e+=poly([[tm-.05,a0],[tm+.05,a0],[tm+.05,a1],[tm-.05,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)+line(Q(tm,a0),Q(tm,a1),lw(.13),col);ed.push(tm-.05,tm+.05)}ed.push(hi-(fest?.055:.1));
   const gm=(a0+a1)/2;for(let j=0;j<ed.length;j+=2)if(ed[j+1]-ed[j]>.02)e+=poly([[ed[j],gm-.011],[ed[j+1],gm-.011],[ed[j+1],gm+.011],[ed[j],gm+.011]].map(q=>Q(q[0],q[1])),'#8e959c',lw(.1),col,' data-d50="glas"')}
  // Storenkasten in der Dämmung
- if(x.sk&&x.lage!=='innen'){const dA=I.d[n]+sgo*.06;if((f0-dA)*sgo>.04){e+=poly([[lo-.04,dA],[hi+.04,dA],[hi+.04,f0],[lo-.04,f0]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="raf"');
-  const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+f0)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(f0-dA)*C.pv.s*.8))}" fill="#111">${x.sk==='roll'?'RL':'RAF'}</text>`}}}
+ const NI=x.sk&&C.sonne&&C.sonne.nische(x);/* mod:sonnenschutz über der Schnittebene: gestrichelt */if(NI){const dA=NI.kF,dB=NI.kB,lp=lapOf(x);{e+=poly([[lo+lp,dA],[hi-lp,dA],[hi-lp,dB],[lo+lp,dB]].map(q=>Q(q[0],q[1])),'none',lw(.13),col,` data-d50="raf" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"`);
+  const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+dB)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(dB-dA)*C.pv.s*.8))}" fill="#111">${C.sonne.ART[x.sk].kurz}</text>`}}}
  // Beschriftung wie im Werkplan: braun Nummer und Typ, darunter UK Sturz und OK Brüstung/Schwelle zweizeilig
  const fs=C.T(2.0);if(hadLbl&&fs>=5){const lz=C.lvOf(w.lv).z,ang=angOf(I),q=k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))),nr=posNr(x);
   const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
@@ -127,7 +127,6 @@ H.elevKote.push((t,z)=>{const s=R();if(s.aus===true||s.muem===false)return;const
 
 /* ---------- Befehle, Leiste ---------- */
 H.commands.push(s=>{let m;
- if(/^(raffstoren|storen|storenkasten) (alle|überall)$/.test(s)){let k=0;for(const o of C.M.open)if(o.kind==='fenster'&&!o.art&&!o.ea&&!o.sk&&o.w>=.5){o.sk='raff';k++}C.commit();return k?`Raffstorenkasten bei ${k} Fenstern gesetzt (im 1:50 «RAF» in der Dämmung, im Schnitt Kasten über dem Fenster).`:'Alle Fenster haben schon einen Storenkasten.'}
  if((m=s.match(/^hauskürzel\s+(.+)$/))){const v=m[1].trim();S().haus=/^(aus|kein|keins|-)$/.test(v)?undefined:v.toUpperCase().slice(0,6);C.commit();return S().haus?`Koten mit Hauskürzel «${S().haus}», z.B. «OG ${S().haus} +2.80 = …».`:'Koten ohne Hauskürzel.'}
  if((m=s.match(/^(?:koten )?m ?ü\.? ?m\.? (ein|aus)$/))){S().muem=m[1]==='ein'?undefined:false;C.commit();return m[1]==='ein'?'Koten mit m ü. M.':'Koten nur relativ.'}
  if((m=s.match(/^(?:büro|werkplan|bürodarstellung)(?: 1:50)? (ein|aus)$/))){S().aus=m[1]==='aus'?true:undefined;C.commit();return m[1]==='aus'?'Bürodarstellung 1:50 aus (einfache Symbole).':'Bürodarstellung 1:50 ein: Zarge, Rahmen, Bruchmass, Beschriftung braun.'}

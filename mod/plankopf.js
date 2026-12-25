@@ -22,14 +22,14 @@ const heute=()=>new Date().toLocaleDateString('de-CH');
 
 /* ================= Projektdaten ================= */
 const PF=[['projekt','Projekt'],['bauherr','Bauherrschaft'],['projnr','Projekt-Nr.'],['adresse','Adresse'],['parzelle','Parzelle'],['gemeinde','Gemeinde'],['buero','Büro']];
-const ALIAS={projekt:['projekt','name','titel','projektname','bezeichnung'],bauherr:['bauherr','bauherrschaft','auftraggeber','kunde'],projnr:['projnr','projektnummer','projekt_nr','nummer','nr'],
+const ALIAS={bauherradr:['bauherradr','bauherr_adresse','bauherranschrift'],/* Strasse, PLZ Ort der Bauherrschaft (Christian 25.12.2026) */projekt:['projekt','name','titel','projektname','bezeichnung'],bauherr:['bauherr','bauherrschaft','auftraggeber','kunde'],projnr:['projnr','projektnummer','projekt_nr','nummer','nr'],
  adresse:['adresse','strasse','bauort'],parzelle:['parzelle','parzellennr','parzelle_nr','kataster'],gemeinde:['gemeinde','ort','plz_ort'],buero:['buero','büro'],gez:['gez','gezeichnet','initialen']};
 const P=()=>C.pkGet();
 function projektDaten(o){const p=P();if(o&&typeof o==='object'){let n=0;
   for(const [k,al] of Object.entries(ALIAS)){const a=al.find(x=>o[x]!=null&&String(o[x]).trim()!=='');if(a){p[k]=String(o[a]).trim().slice(0,120);n++}}
   if(o.nord!=null&&isFinite(+o.nord))p.nord=+o.nord;
   if(n){p.quelle=o.quelle||'BAUZENTRO';p.qdat=heute();C.commit();if(C.viewMode==='layout')C.renderProps()}}
- return Object.fromEntries([...PF,['gez','Gezeichnet']].map(([k])=>[k,p[k]||'']).concat([['gezeichnet',gez()],['quelle',p.quelle||''],['nord_grad',nordWinkel()]]))}
+ return Object.fromEntries([...PF,['bauherradr','Adresse Bauherrschaft'],['gez','Gezeichnet']].map(([k])=>[k,p[k]||'']).concat([['gezeichnet',gez()],['quelle',p.quelle||''],['nord_grad',nordWinkel()]]))}
 C.projektDaten=projektDaten;
 
 // Initialen aus dem Benutzernamen («Christian Füglistaller» → CF, «Marc» → MA)
