@@ -36,9 +36,9 @@ function wt(w,d,n=1){const o=[R(0,0,w,d,0,.015)],bw=w/n;
   o.push(R(bx,y0,bb,y1-y0,1,mn(.08,bb*.22,(y1-y0)*.4)),...arm(cx,y0*.5,y0+.07),K(cx,y0+(y1-y0)*.58,.016))}
  return o}
 // Dusche bodeneben: Fläche dünn, Rinne mit Rost an der Wand, Gefälle zur Rinne, Glaswand als eine Linie von der Wand bis ganz nach vorn
-function du(w,d){const o=[R(0,0,w,d,1)],rl=mx(.2,w-.16);
- o.push(R((w-rl)/2,.03,rl,.055,1),L([[(w-rl)/2+.02,.0575],[(w+rl)/2-.02,.0575]],0,1));
- const ax=w/2,ay=mn(d*.62,d-.12);o.push(L([[ax,ay],[ax,.16]],0,1),F([[ax,.115],[ax-.022,.165],[ax+.022,.165]]));
+function du(w,d,e){const o=[R(0,0,w,d,1)];
+ if(C.ausst)o.push(...C.ausst.rinneZeichnen(w,d,e));// Rinne an der Wand, Lage und Länge an der Dusche (mod/nassaus.js)
+ else o.push(R(0,0,w,.055,1));
  o.push(L([[w,0],[w,d]],0,0));return o}
 // Badewanne: Wannenrand, Innenwanne mit engem Fussende (Ablauf), Ablauf – ohne Rechteck an der Wand
 function rr2(x0,y0,x1,y1,rl,rr){return[...arc(x1-rr,y0+rr,rr,rr,-90,0,8),...arc(x1-rr,y1-rr,rr,rr,0,90,8),...arc(x0+rl,y1-rl,rl,rl,90,180,8),...arc(x0+rl,y0+rl,rl,rl,180,270,8)]}
@@ -116,7 +116,7 @@ put('wcsk',{g:'Sanitär',n:'WC mit Spülkasten (aufgesetzt)',w:.5,d:.72,wand:1,s
 put('lavabo',{pd:1,draw:(w,d)=>wt(w,d,1)});
 put('lavabo2',{pd:1,draw:(w,d)=>wt(w,d,2)});
 if(SYM.lavabom)put('lavabom',{n:'Waschtisch 60/47 mit Möbel',pd:1,draw:(w,d)=>wt(w,d,1)});// ohne gestrichelte Möbellinie (Christian)
-put('dusche',{n:'Dusche bodeneben mit Rinne',w:.9,d:.9,vw:1,vd:1,wand:1,pd:1,draw:(w,d)=>du(w,d),b3:(w,d)=>[BX(0,0,w,d||.9,0,.01,WE),BX(w-.01,0,w,d||.9,0,2,GL)]});
+put('dusche',{n:'Dusche bodeneben mit Rinne',w:.9,d:.9,vw:1,vd:1,wand:1,pd:1,draw:(w,d,e)=>du(w,d,e),b3:(w,d)=>[BX(0,0,w,d||.9,0,.01,WE),BX(w-.01,0,w,d||.9,0,2,GL)]});
 delete SYM.dusche120;// in die eine Dusche überführt (umwandeln siehe unten)
 put('wanne',{pd:1,draw:(w,d)=>wa(w,d)});
 put('spuele',{pd:1,draw:(w,d)=>sp(w,d)});

@@ -41,7 +41,8 @@ const waende=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.ab);
 function stapel(lv,p,d){const S=[];for(const w of waende(lv)){const I=winfo(w),n=dot(I.n,d);if(Math.abs(n)<.3)continue;const q=sub(p,I.a),h=dot(q,I.n),ts=[Math.min(...I.d),Math.max(...I.d)].map(x=>(x-h)/n).sort((a,b)=>a-b),tm=(ts[0]+ts[1])/2,s=dot(add(q,mul(d,tm)),I.u);
   if(ts[1]<.004||s<-.25||s>I.L+.25)continue;S.push([ts[0],ts[1],w])}
  S.sort((a,b)=>a[0]-b[0]);const o=[];let t=0;for(const x of S){if(x[0]>t+.03)break;if(x[1]>t){o.push([Math.max(0,x[0]),x[1],x[2]]);t=x[1]}}return o}
-const dicke=(lv,p,d)=>{const s=stapel(lv,p,d);return Math.min(.6,s.length?s[s.length-1][1]:.1)};
+const dicke=(lv,p,d)=>{const s=stapel(lv,p,d);return Math.min(.9,s.length?s[s.length-1][1]:.1)};
+const UEB=.15;// so weit läuft die Zeichnung über die ganze Wand, Decke und Bodenplatte hinaus (Christian 25.12.2026: 10 bis 20 cm in den nächsten Raum, auch nach oben und unten)
 
 let GC=new Map(),GV=-1,GM=null;
 function geo(E){if(GV!==C.VER||GM!==C.M){GC.clear();GV=C.VER;GM=C.M}const c=GC.get(E.id);if(c)return c;C.joints();
@@ -96,8 +97,8 @@ function flaechen(L){// gleiche Schichten verschmelzen: keine Fugen an Ecken und
  for(const g of G.values()){let R=null;if(PC)try{R=PC.union(...g.map(x=>[[...x.p.map(q=>q.map(v=>Math.round(v*5000)/5000))]]))}catch(e){R=null}
   if(R)for(const pg of R)o.push({...g[0],ringe:pg.map(q=>q.slice(0,-1))});else for(const x of g)o.push({...x,ringe:[x.p]})}return o}
 function zGrund(X){const lv=X.r.lv,L=X.L,HB=[];let o='';X.pts=[];
- // Ausschnitt: Raum und die Wände ringsum bis zu ihrer Aussenkante
- for(const g of X.G){const n=rot(g.d,X.a),mx=Math.max(...X.P.map(p=>dot(L(p),n)));let t=0;for(const k of g.K)for(const f of [.1,.5,.9])t=Math.max(t,dot(sub(k.a,X.P[0]),g.d)-Math.max(...X.P.map(p=>dot(sub(p,X.P[0]),g.d)))+dicke(lv,add(k.a,mul(k.u,k.L*f)),g.d));g.n=n;g.aus=mx+t;HB.push({n,c:mx+t})}
+ // Ausschnitt: Raum, die Wände ringsum in ganzer Stärke und UEB darüber hinaus
+ for(const g of X.G){const n=rot(g.d,X.a),mx=Math.max(...X.P.map(p=>dot(L(p),n)));let t=0;for(const k of g.K)for(const f of [.1,.5,.9])t=Math.max(t,dot(sub(k.a,X.P[0]),g.d)-Math.max(...X.P.map(p=>dot(sub(p,X.P[0]),g.d)))+dicke(lv,add(k.a,mul(k.u,k.L*f)),g.d));g.n=n;g.aus=mx+t+UEB;HB.push({n,c:mx+t+UEB})}
  for(const n of [[1,0],[-1,0],[0,1],[0,-1]])if(!HB.some(h=>dot(h.n,n)>.94))HB.push({n,c:Math.max(...X.P.map(p=>dot(L(p),n)))+.4});
  // Boden, Wände, Öffnungen
  const T=[];for(const w of waende(lv))C.wallPieces(w,(i,p,mt)=>{const q=schneid(p.map(L),HB);if(q.length>2)T.push({k:mt.l[0]+'|'+(mt.l[5]||'')+'|'+(C.wandTief(w)?w.id:''),mat:mt.l[0],art:mt.l[5],p:q})});
@@ -140,7 +141,8 @@ function oeffnung(X,x,w,HB){const I=winfo(w),n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x
  return o+f([h0,h1,add(h1,mul(dq,sgn)),add(h0,mul(dq,sgn))],'#fff',.25)}
 function imWand(X,p){for(const w of waende(X.r.lv)){const I=winfo(w),q=sub(p,I.a),s=dot(q,I.u),h=dot(q,I.n);if(s>-.02&&s<I.L+.02&&h>Math.min(...I.d)-.005&&h<Math.max(...I.d)+.005)return w}return null}
 function apparat(X,e){const G=Z.geoS(e);let o='';for(const l of G.L){const P=l.pts.map(X.L),c=imWand(X,mitte(l.pts)),wd=l.thin||c?.13:.25;o+=l.zu?po(P,c?'none':l.fill?'#111':'#fff',wd,c?da():''):li(P,wd,c?da():'')}
- for(const t of G.T||[])if(t.s)o+=tx(X.L(t.p),esc(t.s),1.8,' text-anchor="middle" dominant-baseline="middle"');if(C.ausst)for(const l of C.ausst.plan(e))o+=po(l.pts.map(X.L),l.da?'none':'#fff',.13,l.da?da():'');return`<g data-nzapp="${esc(e.id)}">${o}</g>`}
+ for(const t of G.T||[])if(t.s)o+=tx(X.L(t.p),esc(t.s),1.8,' text-anchor="middle" dominant-baseline="middle"');if(C.ausst)for(const l of C.ausst.plan(e))o+=po(l.pts.map(X.L),l.da?'none':'#fff',.13,l.da?da():'');if(e.s==='dusche'&&C.ausst&&C.viewMode==='nz'&&!RK){const R=C.ausst.rinne(e);if(R){const q=[[R.x0,R.y0],[R.x1,R.y1]].map(Z.symXf(e)).map(X.L),s=i=>q.map(p=>p[i]).sort((a,b)=>a-b);o+=`<g data-nzaus="${esc(e.id)}:rinne">${griff(e,'rinne',...s(0),...s(1))}</g>`}}
+ return`<g data-nzapp="${esc(e.id)}">${o}</g>`}
 // Zeiger A B C D an der freiesten Stelle des Raums
 function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.L));for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||x.kind!=='tuer'||x.art)continue;const I=winfo(w),sg=x.swing==='out'?-1:1,f=sg>0?I.d[0]:I.d[I.ly.length],q=(s,d)=>X.L(C.pt(I,s,d));hin.push([q(x.t-x.w/2,f),q(x.t+x.w/2,f),q(x.t+x.w/2,f+sg*x.w),q(x.t-x.w/2,f+sg*x.w)])}
  const P=X.P.map(X.L),ab=(p,Q)=>{let d=1e9;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],v=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/(dot(v,v)||1)));d=Math.min(d,len(sub(p,add(a,mul(v,t)))))}return d};let best=null;
@@ -164,7 +166,10 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  const px=uu=>add(mul(V.r,V.ua+uu),mul(V.d,V.s)),DA=schnittdaten(px(0),px(B));
  // lichte Höhe roh: Unterkante der Decke, die wirklich über dem Raum liegt (dickeres Deckenfeld, tiefere Decke unter der Terrasse)
  const uk=DA.cuts.filter(c=>!c.poly&&c.mat==='beton'&&c.u0<B*.5&&c.u1>B*.5&&c.z0-z0>1.5&&c.z0-z0<X.lv.h+.5).map(c=>c.z0-z0),Hh=X.H=uk.length?Math.min(...uk):X.H;
- const tl=dicke(lv,px(.01),mul(V.r,-1)),tr=dicke(lv,px(B-.01),V.r),U0=-tl,U1=B+tr,Z0=-FA-.08,Z1=Hh+.08;
+ const tl=dicke(lv,px(.01),mul(V.r,-1)),tr=dicke(lv,px(B-.01),V.r),U0=-tl-UEB,U1=B+tr+UEB,
+  // Decke und Bodenplatte ebenso ganz: Beton in Raummitte, oben und unten UEB darüber hinaus
+  st=(z,s)=>{let t=z;for(const c of DA.cuts){if(c.mat!=='beton'||c.u0>B*.5||c.u1<B*.5)continue;let L=[c.z0,c.z1];if(c.poly){L=[];c.poly.forEach((a,i)=>{const b=c.poly[(i+1)%c.poly.length];if((a[0]<=B*.5)!==(b[0]<=B*.5))L.push(a[1]+(b[1]-a[1])*(B*.5-a[0])/(b[0]-a[0]))});if(L.length<2)continue;L.sort((a,b)=>a-b)}
+   const [a,b]=s>0?[L[0]-z0,L[1]-z0]:[z0-L[1],z0-L[0]];if(a<=s*z+.03&&b>s*t)t=s*Math.min(b,s*z+.6)}return t},Z1=st(Hh,1)+UEB,Z0=st(-FA,-1)-UEB;
  const kl=(a,b)=>[Math.max(0,Math.min(a,b)),Math.min(B,Math.max(a,b))];
  // Wandflächen, von hinten nach vorn
  const flaeche=(a,b,z1,off)=>{const x=D(a)-V.s,y=D(b)-V.s;if(x<=0&&y<=0)return;if(x<0)a=add(a,mul(sub(b,a),x/(x-y)));if(y<0)b=add(b,mul(sub(a,b),y/(y-x)));const [u0,u1]=kl(u(a),u(b));if(u1-u0>.002)O.push({t:(D(a)+D(b))/2+off,s:()=>po(re(u0,u1,0,z1),'#fff',.25)});return[u0,u1]};
@@ -172,7 +177,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  for(const k of X.K){if(dot(k.d,V.d)<.02)continue;const mi=stapel(lv,mul(add(k.a,k.b),.5),k.d),w=mi.length&&mi[0][2],tief=w&&C.wandTief(w)?w.h:0;if(tief)flaeche(k.a,k.b,Hh,mi[0][1]+.001);const q=flaeche(k.a,k.b,tief||Hh,0);if(q)ecken.push(...q)}
  for(const w of waende(lv)){if(!C.wandTief(w))continue;const I=winfo(w),P=[[0,I.d[0]],[I.L,I.d[0]],[I.L,I.d[I.d.length-1]],[0,I.d[I.d.length-1]]].map(q=>C.pt(I,...q));if(!C.inPoly(mitte(P),X.r.poly))continue;const mt=Math.min(...P.map(D));if(mt<V.s-.01)continue;const [a,b]=kl(Math.min(...P.map(u)),Math.max(...P.map(u)));if(b-a>.01)O.push({t:mt,s:()=>po(re(a,b,0,w.h),'#fff',.25)})}
  // Plattenflächen, nur wenn sie im Raum eingetragen sind (Wandabwicklung), mit dem eingetragenen Format
- X.plF=[];for(const t of platten(X)){if(dot(t.d,V.d)<.5||D(t.a)<V.s)continue;const f=x=>u(add(t.a,mul(t.r,x))),[a,b]=kl(f(t.x0),f(t.x1));if(b-a<.01)continue;X.plF.push({i:t.i,a,b,z0:t.z0,z1:t.z1,f0:f(0),f1:f(1)});
+ X.plF=[];for(const t of platten(X)){const sr=dot(t.d,V.d);if(sr<.05||Math.max(D(add(t.a,mul(t.r,t.x0))),D(add(t.a,mul(t.r,t.x1))))<V.s+.01||sr>=.5&&D(t.a)<V.s)continue;const f=x=>u(add(t.a,mul(t.r,x))),[a,b]=kl(f(t.x0),f(t.x1));if(b-a<.01)continue;if(sr>=.5)/* schräge Seitenwand: verkürzt zeichnen, nicht vermassen */X.plF.push({i:t.i,a,b,z0:t.z0,z1:t.z1,f0:f(0),f1:f(1)});
   // eigene Platte (Mosaik, Sujet) liegt über der Grundfläche: hinten nach vorn in der Reihenfolge der Liste
   O.push({t:D(add(t.a,mul(t.r,(t.x0+t.x1)/2)))-.0004-t.i*1e-6,s:()=>{let q=po(re(a,b,t.z0,t.z1),t.f?'#f4f4f4':'#e4e4e4',t.f?.25:.18);if(t.img)q+=sujet(t.img,a,b,t.z0,t.z1);else{for(const [x,za,zb] of t.V){const v=f(x);if(v>a&&v<b)q+=li([[v,za],[v,zb]],.13)}for(const z of t.Z)q+=li([[a,z],[b,z]],.13)}
    if(t.f&&t.nm)q+=tx([(a+b)/2,t.z1],esc(t.nm),1.8,' text-anchor="middle"'+HOF(),0,2.6);return`<g data-nzpl="${t.i}">${q}</g>`}})}
@@ -208,7 +213,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  for(const q of X.plF){if(q.z1<Hh-.02)o+=kote(Math.max(m(3.5),Math.min(B-m(3.5),q.b-m(4))),q.z1);if(q.z0>.02)o+=kote(Math.max(m(3.5),Math.min(B-m(3.5),q.b-m(4))),q.z0,{unter:1})}// Höhe der Platten, wenn nicht raumhoch
  const vorn=app.filter(a=>a.an),TT=app.flatMap(a=>a.T),hs=[...new Set(TT.flatMap(t=>t.ko?[...t.ko,...t.ku]:[t.z1]).map(r4))].filter(z=>z>.05&&z<Hh-.02);
  for(const a of app){const da=new Set();for(const t of a.T){if(t.ko){if(!a.an&&t.k)continue;const wc=C.raumname.art(a.e)==='wc',br=t.b-t.a;// neben dem WC, beim Waschtisch und Schrank im linken Viertel, bei Armaturen daneben
-   const uk=!a.an&&!t.k?(a.wl?t.b+m(4):t.a-m(4)):wc&&!t.k?(t.a>m(8)?t.a-m(4):t.b+m(4)):br>m(16)?t.a+m(4.5):t.b+m(4),x=Math.max(m(3.5),Math.min(B-m(3.5),uk));for(const z of t.ko)o+=kote(x,z);for(const z of t.ku)o+=kote(x,z,{unter:1});continue}const k=Math.round(t.z1*100);if(t.z1>.05&&t.z1<Hh-.02&&!da.has(k)){da.add(k);const r=B>m(8)?m(3.5):0;o+=kote(Math.max(r,Math.min(B-r,(t.a+t.b)/2)),t.z1)}}}
+   const uk=!a.an&&!t.k?(a.wl?t.b+m(4):t.a-m(4)):wc&&!t.k?(t.a>m(8)&&!a.T.some(q=>q.k==='buerste'&&q.a<t.a)?t.a-m(4):t.b+m(4)):br>m(16)?t.a+m(4.5):t.b+m(4),x=Math.max(m(3.5),Math.min(B-m(3.5),uk));for(const z of t.ko)o+=kote(x,z);for(const z of t.ku)o+=kote(x,z,{unter:1});continue}const k=Math.round(t.z1*100);if(t.z1>.05&&t.z1<Hh-.02&&!da.has(k)){da.add(k);const r=B>m(8)?m(3.5):0;o+=kote(Math.max(r,Math.min(B-r,(t.a+t.b)/2)),t.z1)}}}
  if(hs.length)o+=kette([U1+m(6),0],up,[0,...hs,Hh]);
  for(const [x,t] of NOT)o+=tx([Math.max(m(20),Math.min(B-m(20),x)),Hh-m(4)],esc(t),2,' text-anchor="middle" fill="#d00000" data-nzwarn="1"'+HOF());// passt nicht: sichtbar sagen statt verschieben
  // Breiten unten
@@ -291,16 +296,16 @@ async function gesetzt(){const {E,v}=akt(),A=ADD;ADD=null;MAUS=null;const a={id:
 H.down.unshift((e,p)=>{if(!offen())return false;if(e.button===0&&ADD){ADD.p.push(fang(p,e.altKey));if(ADD.p.length>=NP[ADD.t])gesetzt();else{C.say(TN[ADD.t]+': '+HIL[ADD.t][ADD.p.length]+'.');C.renderPlan()}return true}
  try{C.svg.setPointerCapture(e.pointerId)}catch(_){}const h=e.button===0&&e.target.closest&&e.target.closest('[data-nza]'),{E}=akt();
  const au=!h&&e.button===0&&e.target.closest&&(e.target.closest('[data-nzaus]')||e.target.closest('[data-nzapp]'));
- if(au&&E&&C.ausst){const [id,k]=(au.dataset.nzaus||au.dataset.nzapp+':').split(':'),s=C.findAny(id);SEL=null;AUS={id,k};const T=ausTeil();DR=T&&T.t&&akt().v!=='G'?{p,au:1,t0:{...T.t},bew:false}:null;if(s){C.renderPlan();C.renderProps();return true}}
+ if(au&&E&&C.ausst){const [id,k]=(au.dataset.nzaus||au.dataset.nzapp+':').split(':'),s=C.findAny(id);SEL=null;AUS={id,k};const T=ausTeil();DR=k==='rinne'&&s?{p,au:1,ri:s,q0:s.ri&&{...s.ri},bew:false}:T&&T.t&&akt().v!=='G'?{p,au:1,t0:{...T.t},bew:false}:null;if(s){C.renderPlan();C.renderProps();return true}}
  if(AUS&&e.button===0)AUS=null,C.renderPlan(),C.renderProps();
  if(h&&E){SEL=(E.add||[]).find(a=>a.id===h.dataset.nza)||null;DR={p,a:SEL,p0:SEL.p.map(q=>q.slice()),bew:false};C.renderPlan();C.renderProps();return true}
  if(SEL&&e.button===0){SEL=null;C.renderPlan();C.renderProps()}PAN={x:e.clientX,y:e.clientY,cx:C.pv.cx,cy:C.pv.cy};return true});
-H.move.unshift((e,p)=>{if(!offen())return false;if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan()}else if(DR){const d=sub(p,DR.p);if(DR.bew||len(d)*C.pv.s>3){DR.bew=true;if(DR.au){ausZiehen(d,e.altKey);C.renderPlan();return true}DR.a.p=DR.p0.map(q=>add(q,d).map(r4));C.renderPlan()}}else if(ADD){MAUS=fang(p,e.altKey);C.renderPlan()}return true});
+H.move.unshift((e,p)=>{if(!offen())return false;if(PAN){C.pv.cx=PAN.cx-(e.clientX-PAN.x)/C.pv.s;C.pv.cy=PAN.cy+(e.clientY-PAN.y)/C.pv.s;C.renderPlan()}else if(DR){const d=sub(p,DR.p);if(DR.bew||len(d)*C.pv.s>3){DR.bew=true;if(DR.ri){C.ausst.rinneZiehen(DR.ri,DR.q0,rot(d,-geo(akt().E).a),x=>e.altKey?r4(x):Math.round(x*200)/200);C.renderPlan();return true}if(DR.au){ausZiehen(d,e.altKey);C.renderPlan();return true}DR.a.p=DR.p0.map(q=>add(q,d).map(r4));C.renderPlan()}}else if(ADD){MAUS=fang(p,e.altKey);C.renderPlan()}return true});
 H.up.unshift(()=>{if(!offen())return false;PAN=null;if(DR){const d=DR;DR=null;if(d.bew&&d.au){C.commit();C.renderPlan();C.renderProps()}else if(d.bew){const X=geo(akt().E);const P=pkte(X,d.a);d.a.p=P.map(q=>q.map(r4));binden(X,d.a);C.commit();C.renderPlan();C.renderProps()}}return true});
 H.dbl.unshift(()=>{if(!offen())return false;if(SEL&&SEL.t==='txt')textAendern();return true});
 async function textAendern(){const a=SEL,s=await C.frage('Text',{wert:a.s,ok:'Übernehmen'});if(s&&String(s).trim()){a.s=String(s).trim();C.commit();C.renderPlan();C.renderProps()}}
 function loeschen(){const {E}=akt();if(!SEL||!E)return;E.add=(E.add||[]).filter(a=>a!==SEL);SEL=null;C.commit();C.renderPlan();C.renderProps();C.say('Ergänzung gelöscht. Ctrl+Z holt sie zurück.')}
-H.keys.unshift((e,k)=>{if(!offen())return false;if(k==='escape'){if(ADD||SEL||AUS){ADD=null;SEL=null;AUS=null;MAUS=null;C.renderPlan();C.renderProps()}else zumBlatt();return true}if((k==='delete'||k==='backspace')&&SEL){e.preventDefault&&e.preventDefault();loeschen();return true}if((k==='delete'||k==='backspace')&&AUS&&AUS.k){const T=ausTeil();if(T&&T.t){e.preventDefault&&e.preventDefault();T.e.ausst=T.e.ausst.filter(t=>t!==T.t);const n=C.ausst.name(T.e,AUS.k);AUS=null;C.commit();C.renderPlan();C.renderProps();C.say(n+' weggelassen. Ctrl+Z holt es zurück.')}return true}return false});
+H.keys.unshift((e,k)=>{if(!offen())return false;if(k==='escape'){if(ADD||SEL||AUS){ADD=null;SEL=null;AUS=null;MAUS=null;C.renderPlan();C.renderProps()}else zumBlatt();return true}if((k==='delete'||k==='backspace')&&SEL){e.preventDefault&&e.preventDefault();loeschen();return true}if((k==='delete'||k==='backspace')&&AUS&&AUS.k){if(AUS.k==='rinne'){const s=C.findAny(AUS.id);C.ausst.rinneSetzen(s,'v','ohne');AUS=null;C.commit();C.renderPlan();C.renderProps();C.say('Duschrinne weggelassen. Ctrl+Z holt sie zurück.');return true}const T=ausTeil();if(T&&T.t){e.preventDefault&&e.preventDefault();T.e.ausst=T.e.ausst.filter(t=>t!==T.t);const n=C.ausst.name(T.e,AUS.k);AUS=null;C.commit();C.renderPlan();C.renderProps();C.say(n+' weggelassen. Ctrl+Z holt es zurück.')}return true}return false});
 const blattVon=id=>C.sheets().find(S=>S.nz===id);
 function zumBlatt(){const S=blattVon(akt().E&&akt().E.id);if(!S)return setView('plan');C.M.curSheet=S.id;C.LSEL=null;C.LPV.fit=false;setView('layout');C.renderProps()}
 H.props.unshift(()=>{if(C.viewMode!=='nz')return'';const {E,v}=akt(),X=E&&geo(E);if(!X)return'<p class="ttl">Nasszelle</p><p class="sub">Raum nicht mehr im Modell.</p>';const kb=k=>`<button class="ib${ADD&&ADD.t===k?' on':''}" data-nzt="${k}">${TN[k]}</button>`;
@@ -315,13 +320,13 @@ document.querySelector('#props').addEventListener('click',e=>{const b=e.target.c
 
 /* ================= 8. Angaben: Platten und Apparate ================= */
 const OFFEN='offen';
-const DAZU={wc:[['druck','WC Betätigungsplatte'],['sitz','WC Sitz'],['papier','Papierhalter']],lv:[['arm','Armatur Waschtisch'],['unter','Unterbau'],['spiegel','Spiegelschrank'],['hand','Handtuchhalter']],du:[['arm','Duschsystem / Armatur'],['rinne','Duschrinne'],['wand','Duschtrennwand'],['stange','Duschtuchhalter']],wa:[['arm','Armatur Wanne'],['stange','Duschtuchhalter']]};
+const DAZU={wc:[['druck','WC Betätigungsplatte'],['sitz','WC Sitz'],['papier','Papierhalter'],['buerste','WC-Bürste']],lv:[['arm','Armatur Waschtisch'],['unter','Unterbau'],['spiegel','Spiegelschrank'],['hand','Handtuchhalter']],du:[['arm','Duschsystem / Armatur'],['rinne','Duschrinne'],['wand','Duschtrennwand'],['stange','Duschtuchhalter']],wa:[['arm','Armatur Wanne'],['stange','Duschtuchhalter']]};
 const cmT=v=>String(Math.round(v*1000)/10);
 function angaben(E){const X=geo(E),T=E.txt||{},A=[],PL=[];if(!X)return{A,PL};const z=(L,k,n,auto)=>L.push({k,n,v:T[k]||auto||'',auto:auto||''}),bw=C.bwd(X.r),f=X.r.pl&&X.r.pl.some(q=>!q.f)&&X.r.plf,aw=C.auswahl;
  z(PL,'boden','Boden',bw[0]);z(PL,'bodenf',(a=>a&&a!=='platten'?C.auswahl.ARTN[a]+' Format, Produkt':'Bodenplatten Format, Produkt')(aw&&aw.artVon(bw[0])),aw?aw.text(X.r,'b'):'');z(PL,'wand','Wände',bw[1]);z(PL,'wandf','Wandplatten Format, Produkt',aw&&f&&aw.text(X.r,'w')||(f?cmT(f.fb)+' × '+cmT(f.fh)+' cm':''));z(PL,'wandh','Plattenhöhe',X.r.pl&&X.r.pl.some(q=>!q.f)?(L=>L.length===1&&L[0][0]?'raumhoch':L.map(q=>q[1]+(q[0]?' (raumhoch)':'')).join(' / ')+' m')([...new Map(X.r.pl.filter(q=>!q.f).map(q=>{const z=q.rh?X.H:Math.min(q.z1,X.H);return[C.fm(z),[q.rh||z>=X.H-.005,C.fm(z)]]})).values()]):'');if(aw&&aw.weitere(X.r))z(PL,'wandx','Weitere Wandplatten',aw.weitere(X.r));z(PL,'fuge','Fugen',aw?aw.fuge(X.r):'');z(PL,'decke','Decke',bw[2]);
  const nr={};for(const e of X.S){const a=C.raumname.art(e);if(!a||!DAZU[a])continue;const S=Z.SYM[e.s],[w,d]=Z.symSize(e),n=X.S.filter(q=>C.raumname.art(q)===a).length;nr[a]=(nr[a]||0)+1;const s=n>1?' '+nr[a]:'';const pr=/^ap_/.test(e.s)&&C.sanitas?C.sanitas.prod(e.s.slice(3)):null,bei=(e.app||[]).map(i=>C.sanitas&&C.sanitas.prod(i)).filter(Boolean),be=q=>C.sanitas.label(q)+(q.artnr?', '+q.artnr:'');
   z(A,e.id,({wc:'WC',lv:'Waschtisch',du:'Dusche',wa:'Badewanne'})[a]+s+(pr?'':', '+cmT(w)+' × '+cmT(d)+' cm'),pr?be(pr):'');
-  for(const [k,t] of DAZU[a]){const q=bei.find(q=>k==='arm'?/armatur|showerpipe/.test(q.typ):k==='spiegel'?q.typ==='spiegel':k==='unter'?q.typ==='moebel':k==='wand'?q.typ==='trennwand':false);const au=C.ausst&&C.ausst.teile(e).find(y=>y.k===k),mt=au&&(k==='hand'||k==='stange')?', '+cmT(au.w)+' cm breit':au&&k!=='arm'?', '+cmT(au.w)+' × '+cmT(au.h)+(k==='unter'||k==='spiegel'?' × '+cmT(au.d):'')+' cm':'';z(A,e.id+'_'+k,t+s+mt,q?be(q):'')}}
+  const RI=a==='du'&&C.ausst&&e.s==='dusche'?C.ausst.rinne(e):1;for(const [k,t] of DAZU[a]){if(k==='rinne'&&!RI)continue;const q=bei.find(q=>k==='arm'?/armatur|showerpipe/.test(q.typ):k==='spiegel'?q.typ==='spiegel':k==='unter'?q.typ==='moebel':k==='wand'?q.typ==='trennwand':false);const au=C.ausst&&C.ausst.teile(e).find(y=>y.k===k),mt=au&&(k==='hand'||k==='stange')?', '+cmT(au.w)+' cm breit':au&&k!=='arm'?', '+cmT(au.w)+' × '+cmT(au.h)+(k==='unter'||k==='spiegel'?' × '+cmT(au.d):'')+' cm':k==='rinne'&&RI!==1?(RI.v==='punkt'?', Punktablauf':', '+cmT(r4(Math.max(RI.x1-RI.x0,RI.y1-RI.y0)))+' cm lang'):'';z(A,e.id+'_'+k,t+s+mt,q?be(q):'')}}
  return{A,PL}}
 C.TXX=C.TXX||{};C.TXX.nz={get:(id,f)=>{const E=eintrag(id);return E?((E.txt||{})[f]||(angaben(E).A.concat(angaben(E).PL).find(q=>q.k===f)||{}).auto||''):null},
  set:(id,f,t)=>{const E=eintrag(id);if(!E)return;const q=angaben(E).A.concat(angaben(E).PL).find(x=>x.k===f);E.txt=E.txt||{};if(!t||t===OFFEN||(q&&t===q.auto))delete E.txt[f];else E.txt[f]=t;C.commit();C.renderPlan()}};
@@ -347,8 +352,11 @@ const sig=S=>S.vps.map(v=>[v.v,v.sc,v.x,v.y].join()).join('|')+'#'+S.fmt;
 function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});let A=null,f;for(f of FM){A=anordnen(E,f,V);if(A)break}
  S.fmt=f;S.hoch=false;if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.nzeng=1}else delete S.nzeng;
  const alt=new Map(S.vps.map(v=>[v.v,v]));S.vps=[];A.forEach((a,i)=>{if(a.k==='T'){S.nzt=[Math.round(a.x),Math.round(a.y)];return}const o=alt.get(a.k);S.vps.push(Object.assign(o||{id:'V'+Date.now().toString(36)+'n'+E.id+i,v:a.k,sc:SC},{x:Math.round(a.x+a.w/2),y:Math.round(a.y+(a.h-15)/2)}))});S.nzs=sig(S)}
-function eintragFuer(r){const L=C.M.nz=C.M.nz||[];let E=L.find(e=>{const q=raumVon(e);return q===r});if(!E){let n=1;while(L.some(e=>e.id==='N'+n))n++;E={id:'N'+n,r:r.id,lv:r.lv,p:C.centroid(r.poly).map(r4)};L.push(E);if(C.auswahl&&!(r.pl&&r.pl.length)&&C.auswahl.artVon(C.bwd(r)[1])==='platten')C.auswahl.standard(r)/* Bürostandard: raumhoch, 30/60 quer (Christian 25.12.2026) */}merken(E);return E}
-function blattFuer(r){const E=eintragFuer(r),neu=!blattVon(E.id);let S=blattVon(E.id);if(neu){S=C.newSheet('A2');S.nz=E.id;S.name='Nasszelle '+r.name+' '+lvN(r.lv);S.inhalt=S.name;S.planart='Detailplan';S.pk3i=1;Object.assign(S.pk,{unterschr:false,polygon:false,legende:false,aend:true,phasen:false,balken:false,bueroadr:true});setzen(S,E)}
+function eintragFuer(r){const L=C.M.nz=C.M.nz||[];let E=L.find(e=>{const q=raumVon(e);return q===r});if(!E){let n=1;while(L.some(e=>e.id==='N'+n))n++;E={id:'N'+n,r:r.id,lv:r.lv,p:C.centroid(r.poly).map(r4)};L.push(E)}
+ // Bürostandard Platten raumhoch, 30/60 quer, auch auf Blättern von früher (Christian 25.12.2026). E.pls: einmal gesetzt, danach gelöschte Flächen bleiben weg
+ if(!E.pls&&C.auswahl&&C.auswahl.artVon(C.bwd(r)[1])==='platten'){if(!(r.pl&&r.pl.length))C.auswahl.standard(r);E.pls=1}
+ merken(E);return E}
+function blattFuer(r){if(C.vorwandstd)C.vorwandstd.wcVor(r);if(C.ausst)C.ausst.ergaenzen([r],1);GC.clear();const E=eintragFuer(r),neu=!blattVon(E.id);let S=blattVon(E.id);if(neu){S=C.newSheet('A2');S.nz=E.id;S.name='Nasszelle '+r.name+' '+lvN(r.lv);S.inhalt=S.name;S.planart='Detailplan';S.pk3i=1;Object.assign(S.pk,{unterschr:false,polygon:false,legende:false,aend:true,phasen:false,balken:false,bueroadr:true});setzen(S,E)}
  else if(sig(S)===S.nzs)setzen(S,E);// nichts von Hand verschoben: Format und Lage nachführen
  else{const X=geo(E);for(const g of X.G){const v='nz:'+E.id+'.'+g.k;if(!S.vps.some(q=>q.v===v)){const vp={id:'V'+Date.now().toString(36)+'x'+g.k,v,sc:SC,x:0,y:0},p=C.vpFree(S,C.renderVP(vp));vp.x=Math.round(p[0]);vp.y=Math.round(p[1]);S.vps.push(vp)}}}
  return{S,neu,E}}

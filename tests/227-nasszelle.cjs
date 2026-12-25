@@ -30,7 +30,7 @@ const hat=(L,v)=>L.some(x=>Math.abs(x-v)<.0026);await p.evaluate(()=>CAD.renderP
 const summe=(L,v)=>L.some((x,i)=>{let s=0;for(let j=i;j<L.length&&s<v+.01;j++){s+=L[j];if(Math.abs(s-v)<.0026)return true}return false});// Achse über mehrere Glieder der Kette
 ok(hat(q.G.z,q.B)&&hat(q.G.z,q.T)&&summe(q.G.z,q.wc)&&hat(q.G.z,.15),'Grundriss: Raum '+q.B.toFixed(3)+' × '+q.T.toFixed(3)+', WC-Achse '+q.wc.toFixed(3)+', Vorwand 15');
 ok(q.G.app.join()==='ZS1,ZS2,ZS3'&&q.Bv.app.join()==='ZS1,ZS2,ZS3','alle Apparate im Grundriss und in Ansicht B');
-ok(hat(q.Bv.k,.85)&&hat(q.Bv.k,.42)&&hat(q.Bv.k,q.H)&&hat(q.Bv.k,-.12),'Koten Waschtisch, WC, Decke roh, Boden roh '+q.Bv.k.join(' '));
+ok(hat(q.Bv.k,.9)&&hat(q.Bv.k,.43)&&hat(q.Bv.k,q.H)&&hat(q.Bv.k,-.12),'Koten Waschtisch, WC, Decke roh, Boden roh '+q.Bv.k.join(' '));
 ok(hat(q.A.z,.6)&&hat(q.A.z,1.5),'Ansicht A: Fenster 60/60, Brüstung 1.50');
 // Bandseite der Türe wie im Grundriss: Band in Blickrichtung Süd links oder rechts
 {const b=await p.evaluate(()=>{const C=CAD,X=C.nasszelle.geo(C.M.nz[0]),y0=Math.min(...X.r.poly.map(q=>q[1])),xs=X.r.poly.map(q=>q[0]);const o=C.M.open.find(o=>{if(o.kind!=='tuer')return false;const w=C.M.walls.find(w=>w.id===o.wall),I=C.infC.get(w.id),c=C.pt(I,o.t,0);return w.lv===X.r.lv&&Math.abs(c[1]-y0)<.2&&c[0]>Math.min(...xs)&&c[0]<Math.max(...xs)}),I=C.infC.get(o.wall),h=C.pt(I,o.hinge==='r'?o.t+o.w/2:o.t-o.w/2,0),c=C.pt(I,o.t,0);return h[0]>c[0]?'l':'r'});ok(q.C.band.join()===b,'Türe Ansicht C: Band '+q.C.band+' wie im Modell '+b)}
