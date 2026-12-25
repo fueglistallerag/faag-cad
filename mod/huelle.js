@@ -305,7 +305,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
  const B={};const b=k=>B[k]=B[k]||{a:[],ids:[]};
  // Lücken: Bodenplatte und Decken auch dort, wo kein Raum gezeichnet ist (sonst sieht man Rasen im Haus)
  M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;const inn=A.IN[i],t=A.T[i],terr=new Uint8Array(A.N);A.terr.filter(x=>x.li===i).forEach(x=>x.cells.forEach(k=>terr[k]=1));
-  const H=holesFor(lv.id),cell=k=>inn[k]&&!t[k]&&!terr[k]&&!inH([A.cx(k%A.nx),A.cy((k/A.nx)|0)],H),R=rects(A,cell);
+  const H=holesFor(lv.id).concat(STX.keile?STX.keile(lv.id):[])/* mod:schraeg schräge Deckenstirn, auch am Loch */,cell=k=>inn[k]&&!t[k]&&!terr[k]&&!inH([A.cx(k%A.nx),A.cy((k/A.nx)|0)],H),R=rects(A,cell);
   {const ex=exakt(A,i,H);if(ex){// mod:huelle genau (Christian 22.12.2026: «jede Linie exakt … nicht abgezackt»): Bodenplatte und Decke als echte Flächen
    if(i===0){const bb=b('slab');ex.bp.forEach(P=>prismH(bb.a,bb.ids,'',P,lv.z-.22,lv.z))}else if(C.unterbau){const bb=b('slab'),fa=C.faOf?C.faOf(lv):C.FA,d=(M.bp&&+M.bp.d)||.25;for(const P of C.unterbau.grund(i))prismH(bb.a,bb.ids,'',P,lv.z-fa-d,lv.z-fa)/* mod:unterbau Bodenplatte im Teil ohne Keller */}
    if(!(cutTop&&i>=li)){const dk=+lv.db||.28,top=i===M.levels.length-1,bb=b('slab');ex.dk.forEach(P=>prismH(bb.a,bb.ids,'',P,lv.z+lv.h-dk-.02,lv.z+lv.h+(top?.08:0)))}return}}

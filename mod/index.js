@@ -182,6 +182,7 @@ import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (
 import './werk50.js';import './legende.js';// mod:legende Legende, Standardtexte, Akustik, VORABZUG auf den Werkplänen (Ausführungspläne, Christian 24.12.2026)
 import './treppebau.js';// mod:treppebau Betontreppe wie gebaut: Belag, Überzug, Beton, Antritt und Austritt, Schräge an der Decke; eine Form für Schnitt, 3D, Plan und Mengen (Christian 25.12.2026)
 import './detailplan.js';// mod:detailplan Treppenplan 1:20, Deckenpläne 1:100, Küchenplan 1:20 aus dem Modell (Ausführungspläne, Christian 24.12.2026)
+import './schraeg.js';// mod:schraeg Beton am Antritt und an der Decke darunter schräg abschneiden: zwei Punkte, Griffe, Masse (Christian 25.12.2026)
 import './dachaufsicht.js';// mod:dachaufsicht Dachaufsicht 1:50, entsteht von selbst (Christian 25.12.2026)
 import './geltreppe.js';// mod:geltreppe Geländer an der Treppe, links und rechts, in der Steigung (Christian 25.12.2026)
 import './gelplan.js';// mod:gelplan Geländerplan: Grundriss, Ansichten, Schnitt 1:20, Details 1:5, Stückliste (Christian 25.12.2026)

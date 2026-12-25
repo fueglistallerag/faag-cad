@@ -61,7 +61,10 @@ function profil(st,G,gp,z0){const B=bau(st),lv=C.lvOf(st.lv),sg=gp[0].Bk>=gp[0].
   const zh=f.loch?null:zR+Math.max(B.hf,.02);for(let i=0;i<un.length-1;i++){const a=un[i],b=un[i+1];if(f.loch){const x=x0+sg*.2*k(a0);if((x-a[0])*sg>=-1e-9&&(b[0]-x)*sg>0){uh=[x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]),i];break}}
    else if(a[1]<=zh+1e-9&&b[1]>zh&&Math.abs(b[1]-a[1])>1e-9){uh=[a[0]+(b[0]-a[0])*(zh-a[1])/(b[1]-a[1]),zh,i];break}}
   if(!uh){const p=un[un.length-1];uh=[p[0],Math.max(p[1],zR),un.length-1]}
-  if(uh[1]<zR)uh[1]=zR;un.splice(0,uh[2]+1,[uh[0],zR],[uh[0],uh[1]]);fz={a:Math.min(x0,uh[0]),b:Math.max(x0,uh[0]),x0,uh:uh[0],zR,zh:uh[1],loch:f.loch}}
+  if(uh[1]<zR)uh[1]=zR;un.splice(0,uh[2]+1,[uh[0],zR],[uh[0],uh[1]]);fz={a:Math.min(x0,uh[0]),b:Math.max(x0,uh[0]),x0,uh:uh[0],zR,zh:uh[1],loch:f.loch};
+  // mod:schraeg Schräg abgeschnitten: die Linie ersetzt die senkrechte Fläche, vom Rücken des Laufs bis auf die Rohdecke
+  const A=!f.loch&&STX.ascLinie(st);if(A){const kk=k(a0),sz=z=>a0.F+sg*kk*(A.s(z-z0)-a0.s0),h=p=>(p[0]-sz(p[1]))*sg,R=sz(zR);
+   if(h(un[0])>1e-4&&(R-x0)*sg>=.05-1e-9)for(let i=0;i<un.length-1;i++){const p=un[i],q=un[i+1],a=h(p),b=h(q);if(b>1e-9)continue;const E=add(p,mul(sub(q,p),a/(a-b)));un.splice(0,i+1,[R,zR],E);fz.asc=E;fz.ascR=R;fz.ascZ=sz;break}}}
  const ob=weg(t,zu);if(oben)ob[ob.length-1][0]=uE;
  const dd=P=>P.filter((p,i)=>{const q=P[(i+P.length-1)%P.length];return Math.abs(p[0]-q[0])>1e-6||Math.abs(p[1]-q[1])>1e-6});
  const beton=dd(ob.concat(un.slice().reverse())),belag=[],ueb=[];
@@ -79,6 +82,8 @@ const stufen=(G,T,z0)=>T.map(q=>({i:q.i,s0:q.s0,s1:q.s1,F:q.s0,Bk:q.s1,z:z0+q.z,
 function teile(G){const L=[];let o=0;for(const p of G.P){if(p.k==='s'&&p.len>.05)L.push([o,o+p.len]);o+=p.len}const A=[];for(const T of G.treads){const j=T.podest?-1:L.findIndex(l=>T.s0>=l[0]-1e-4&&T.s1<=l[1]+1e-4),e=A[A.length-1];if(j>=0&&e&&e.j===j)e.T.push(T);else A.push({j,T:[T]})}return A}
 // Untersicht über OK fertig Boden an der Laufposition s, mit Putz (für Schränke unter der Treppe)
 STX.ukS=st=>{const G=STX.shape(st),B=bau(st),m=G.r/G.g,z0=-(B.t+B.lp/cosG(G)+B.putz/cosG(G))-m*B.t,zU=G.n*G.r-FA-DK(C.lvOf(st.lv)),zUK=z0+m*(G.tot+kante(st,G,B))>zU+1e-6?zU-B.putz:zU;return s=>Math.min(z0+m*s,zUK)};
+// Gerade des schrägen Schnitts {k, s(z)}, z über OK fertig Boden; null ohne Schnitt (mod/schraeg.js)
+STX.ascLinie=st=>{const P=st.asc&&st.asc.p;if(!P||P.length!==2)return null;const [o,u]=P,d=o[1]-u[1],k=(o[0]-u[0])/d;return d>.02&&k>-1e-6&&k<6?{k:Math.max(0,k),s:z=>u[0]+k*(z-u[1])}:null};
 STX.bau=bau;STX.profil=st=>{const G=STX.shape(st);return profil(st,G,stufen(G,G.treads,0),0)};
 
 /* ================= 2b. Handlauf ================= */
@@ -123,7 +128,7 @@ STX.elev=(st,X)=>{const {E,U,Dp,ivCut,items,cuts,z0}=X,G=STX.shape(st),ger=G.f==
  if(!off.length)return;
  // dahinter: gerader Lauf in der Seitenansicht als eine Fläche, sonst die Stufen
  if(ger&&off.length===G.treads.length&&laengs(G.treads[0])){const P=profil(st,G,stufen(G,G.treads,z0),z0),A=U(G.at(0).c),e=dot(G.at(0).d,E.u),um=s=>A+e*s,B=P.B,g=G.treads,p=[[um(0),P.fz.loch?P.fz.zR:z0]];for(const T of g)p.push([um(T.s0),z0+T.z],[um(T.s1),z0+T.z]);p.push([um(G.tot),z0+G.n*G.r],[um(P.uE),z0+G.n*G.r]);
-  for(const q of P.un.slice().reverse())p.push([um(q[0]),Math.max(q[1],P.fz.loch?-1e9:z0)]);items.push({t:'s',d:Math.min(...G.outline.map(Dp)),pts:p,cut:false});return}
+  for(const q of P.un.slice().reverse())p.push(P.fz.asc&&q===P.un[0]?[um(P.fz.ascZ(z0)),z0]/* mod:schraeg */:[um(q[0]),Math.max(q[1],P.fz.loch?-1e9:z0)]);items.push({t:'s',d:Math.min(...G.outline.map(Dp)),pts:p,cut:false});return}
  if(ger&&!E.cut)return;
  for(const T of off){const us=T.poly.map(U),u0=Math.min(...us),u1=Math.max(...us),z=z0+T.z;if(u1-u0<.01)continue;items.push({t:'p',d:Math.min(...T.poly.map(Dp)),pts:[[u0,z-G.r],[u1,z-G.r],[u1,z],[u0,z]],u0,u1,fill:'#fff'})}};
 function quer(st,G,T,iv,z0,tag){const B=bau(st),V=B.lp/cosG(G),m=T.podest?T.z-B.t-B.lp:T.z-B.t-V-G.r/2,zb=T.i<2||m<-FA?Math.max(-FA,Math.min(m,T.z-B.t-.05)):m,R=(a,b)=>[[iv[0],z0+a],[iv[1],z0+a],[iv[1],z0+b],[iv[0],z0+b]];
@@ -165,7 +170,7 @@ H.elevPost.push(D=>{const E=D.E;if(!E.cut)return;const n=[-E.u[1],E.u[0]];for(co
 /* ================= 6b. Wand quer unter dem Lauf ================= */
 // Christian 25.12.2026 (911, Wand W15 unter dem Austritt): Die Wand lief durch Lauf und Tritt bis zur Decke hinauf. Sie endet an der
 // Untersicht des Laufs, im Treppenloch gibt es über ihr keine Decke. Gilt für Schnitt, Treppenplan und 3D.
-const schnittP=(P,K)=>{let R=P;const s=Math.sign(C.polyArea(K))||1;for(let i=0;i<K.length&&R.length;i++){const a=K[i],e=sub(K[(i+1)%K.length],a),f=q=>s*(e[0]*(q[1]-a[1])-e[1]*(q[0]-a[0])),N=[];R.forEach((q,j)=>{const w=R[(j+1)%R.length],x=f(q),y=f(w);if(x>=0)N.push(q);if(x*y<0)N.push(add(q,mul(sub(w,q),x/(x-y))))});R=N}return R};
+const schnittP=(P,K)=>{let R=P;const s=Math.sign(C.polyArea(K))||1;for(let i=0;i<K.length&&R.length;i++){const a=K[i],e=sub(K[(i+1)%K.length],a),f=q=>s*(e[0]*(q[1]-a[1])-e[1]*(q[0]-a[0])),N=[];R.forEach((q,j)=>{const w=R[(j+1)%R.length],x=f(q),y=f(w);if(x>=0)N.push(q);if(x*y<0)N.push(add(q,mul(sub(w,q),x/(x-y))))});R=N}return R};STX.schnittP=schnittP;
 // Stücke des Laufs {poly, z(p) = Untersicht über OK fertig Boden}; gerader Lauf als Ganzes bis zur Deckenkante
 function unter(st){const G=STX.shape(st),z=STX.ukS(st),B=bau(st),f=FUGE(st)+.001;
  if(G.f==='gerade'){const n=[-st.dir[1],st.dir[0]],L=G.tot+kante(st,G,B),q=(s,d)=>add(add(st.a,mul(st.dir,s)),mul(n,d)),h=G.h+f;return[{poly:[q(0,-h),q(L,-h),q(L,h),q(0,h)],z:p=>z(dot(sub(p,st.a),st.dir))}]}
