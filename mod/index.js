@@ -180,3 +180,4 @@ import './dachaufsicht.js';// mod:dachaufsicht Dachaufsicht 1:50, entsteht von s
 import './pv.js';// mod:pv PV-Anlage auf dem Dach: Module, Aufständerung, Belegung (Christian 25.12.2026)
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
 import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)
+import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
