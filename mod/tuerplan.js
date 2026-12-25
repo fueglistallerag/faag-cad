@@ -91,7 +91,7 @@ function angaben(E,z,blk){const X=lage(E);if(!X)return['!Tür nicht mehr im Mode
 /* ================= 5. Anmelden ================= */
 C.planart({t:'v',k:'tp',lage,b3:X=>{const v=X.tor?1.2:.9,q=[[-X.h2-.5,-v],[X.h2+.5,-v],[X.h2+.5,0],[-X.h2-.5,0]].map(p=>add(X.p0,rot(p,-X.a)));return{lv:X.lv.id,r:null,poly:q,az:Math.atan2(-X.aus[1],-X.aus[0])*180/Math.PI+32,z0:X.lv.z,z1:X.lv.z+X.lv.h-FA-X.DK,flaechen:[],ohne:id=>id!==X.o.id&&id!==X.w.id}},
  name:E=>{const o=C.M.open.find(x=>x.id===E.el);return o?art(o)+' '+nr(o)+' '+(C.lvOf((wandVon(o)||{}).lv)||{name:''}).name:'Türplan'},bauteil:X=>({id:X.o.id,lv:X.lv.id}),
- ansichten:X=>[['G','Grundriss',20],['A','Ansicht A von '+(X.S[0]?nameS(X,0):'innen'),20],['B','Ansicht B von '+nameS(X,1),20],['S','Schnitt S',20]],
+ ansichten:X=>[['G','Grundriss',20],['A','Ansicht A von innen',20],['B','Ansicht B von '+(X.RA||X.tor?'aussen':'der Gegenseite'),20],['S','Schnitt S',20]],
  zeichne:(X,v,greif)=>v==='G'?zGrund(X,greif):v==='S'?zSchnitt(X,greif):zAnsicht(X,greif,v==='A'?1:-1),
  L:da=>gruppen().map(g=>{const e=da.find(E=>g.some(o=>o.id===E.el));return['v',e?e.el:g[0].id]}),n:['Tür- oder Torplan','Tür- und Torpläne'],leer:'Keine Aussentür, kein Tor und keine Tür mit Brandschutz im Modell. Innentüren stehen in der Türliste.',angaben,
  link:['tu','+ Türen und Tore 1:20','Türen- und Torpläne 1:20: je verschiedene Aussentür, Haustür, Garagentor und Brandschutztür ein Blatt mit Grundriss, Ansicht innen und aussen, Schnitt, Rohlicht, Rahmen und Durchgang. Nochmals klicken führt sie nach.']});
