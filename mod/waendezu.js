@@ -52,6 +52,13 @@ function joinL(A,B,dry){const IA=A.I,IB=B.I;
  const cB=lineOf(IB,zB.co),cA=lineOf(IA,zA.ci);
  const la=layFor(A,i=>zA.zo(i)?(Mo||cB):zA.zi(i)?(Mi||cB):cB),lb=layFor(B,i=>zB.zo(i)?(Mo||cA):zB.zi(i)?(Mi||cA):cA);
  if(!la||!lb)return null;
+ // Christian 25.12.2026: Dämmung an der Ecke stumpf statt auf Gehrung, Schraffur läuft durch die Ecke (kein weisser Zwickel)
+ {const one=(I,z)=>{const k=[];for(let i=0;i<I.ly.length;i++)if(z.zo(i))k.push(i);return k.length===1&&I.ly[k[0]][0]==='daemm'?k[0]:-1};
+  const iA=one(IA,zA),iB=one(IB,zB);
+  if(iA>=0&&iB>=0){const own=A.wi<=B.wi,[X,iX,lX,Y,iY,lY,zX,zY]=own?[A,iA,la,B,iB,lb,zA,zB]:[B,iB,lb,A,iA,la,zB,zA];
+   const Lo=lineOf(Y.I,zY.out),Lc=lineOf(X.I,zX.co);
+   const x0=sOn(X.I,X.I.d[iX],Lo),x1=sOn(X.I,X.I.d[iX+1],Lo),y0=sOn(Y.I,Y.I.d[iY],Lc),y1=sOn(Y.I,Y.I.d[iY+1],Lc);
+   if([x0,x1,y0,y1].every(v=>v!==null&&isFinite(v))){lX[iX]=[x0,x1];lY[iY]=[y0,y1]}}}
  if(!dry){put(A,la,'zuL');put(B,lb,'zuL')}
  return{aussen:p1,innen:p4,zA,zB}}
 
