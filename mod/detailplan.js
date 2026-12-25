@@ -117,7 +117,7 @@ function zTreppeS(E,st,j){const S0=lageS(st,j);if(!S0)return'';const {G,l,lv,up,
   if(I.s>=l.s0-1e-6&&I.s<=l.s1+1e-6&&I.dh<4){const k=kette([W(I.s),0],[0,1],[I.zD-I.dh,I.zD],I.dach?()=>'Dach':undefined);o+=`<g data-dpdh="${I.dh.toFixed(3)}">${I.dh<2.1-1e-3?k.replace(new RegExp(F,'g'),'#d00000'):k}</g>`}}
  // ein Tritt mit Auftritt und Steigung, dazu die Anzahl Steigungen des Laufs über der Linie der Stufenvorderkanten
  {const T=l.T,k=T[Math.min(T.length-1,Math.max(1,Math.floor(T.length*.3)))],x0=W(k.s0),x1=W(k.s1),y=k.z+G.r,ho=y+m(5),li_=x0-m(4),i=Math.floor(T.length*.68),q=T[Math.min(i,T.length-1)],a=(l.s1-l.s0)/T.length;
-  o+=`<g data-dptritt="S">${li([[x0,k.z],[x0,ho]],.09)+li([[x1,y],[x1,ho]],.09)+li([[x0,k.z],[li_,k.z]],.09)+li([[x1,y],[li_,y]],.09)+kette([0,ho],[1,0],[x0,x1])+kette([li_,0],[0,1],[k.z,y])}</g>`;
+  o+=`<g data-dptritt="S">${li([[x0,k.z],[x0,ho]],.09)+li([[x1,y],[x1,ho]],.09)+li([[x0,k.z],[li_,k.z]],.09)+li([[x1,y],[li_,y]],.09)+kette([0,ho],[1,0],[x0,x1])+kette([li_,0],[0,1],[k.z,y]).replace(/(<text data-nzm[^>]*>).*?<\/text>/,(_,q)=>q+cmT(G.r)+'</text>')/* gleich wie angeschrieben, nicht auf halbe cm */}</g>`;
   o+=txD([W(q.s0),q.z],[a,G.r],stgText(n.stg,G,a),Z.zt(),3.5,` data-dpstg="${j+1}"`)}
  // Antritt: Höhe der senkrechten Fläche hinten; Schräge der Decke: Restdicke an der Lochkante
  const fz=PR.fz;if(fz&&!fz.loch&&fz.zh-fz.zR>.02)o+=kette([W(fz.uh)+m(7),0],[0,1],[fz.zR,fz.zh]);
