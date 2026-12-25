@@ -421,7 +421,7 @@ const ROOMCOL={HNF:'#fbf7ee',NNF:'#eef6f8',VF:'#f4f4f4',FF:'#f3eef6'};
 
 /* ---------- Modell ---------- */
 let M, sel=null, hl=new Set(), undoS=[], redoS=[];
-const lvOf=id=>M.levels.find(l=>l.id===id);
+const lvOf=id=>M.levels.find(l=>l.id===id)||(HOOKS.lvX?HOOKS.lvX(id):undefined)/* mod:dachaufsicht Ebene über dem obersten Geschoss */;
 const nid=p=>{let m=0;for(const arr of (M.store?KINDS.map(k=>M.store[k]).concat([M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs]):[M.walls,M.rooms,M.open,M.dims,M.texts,M.stairs||[]]))for(const x of arr)if(x.id.startsWith(p)&&/^\d+$/.test(x.id.slice(p.length)))m=Math.max(m,+x.id.slice(p.length));return p+(m+1)};
 function blank(){return{roof:{typ:'flach',neig:35,first:'x',vor:.5,knie:0,dicke:.41,df:[]}/* Christian 22.12.2026: neues Projekt nie von selbst ein Schrägdach */,ulKey:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)/* mod:unterlage Unterlagen gehören zum Projekt */,seq:0,levels:[{id:'EG',name:'Erdgeschoss',z:0,h:2.8}],walls:[],rooms:[],open:[],dims:[],texts:[],stairs:[],cur:'EG'}}
 function sample(){
@@ -790,7 +790,7 @@ const TOOLS=[
  ['mass','Vermassen','M','<path d="M3 16h18M3 12v8M21 12v8"/><path d="M8 8h8M12 4v4"/>'],
  ['text','Text','N','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>']];// mod:fehler Text eigenes Werkzeug (vorher Umschalter im Mass-Werkzeug)
 function toolsUI(){$('#tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg viewBox="0 0 24 24">${t[3]}</svg><span class="tl">${t[1]}</span><kbd>${t[2]}</kbd></button>`).join('')}toolsUI();
-function setTool(t){if(t!=='sel'&&(viewMode==='schnitt'||viewMode==='ansicht'))setView('plan');tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3'&&!(HOOKS.tool3||[]).some(f=>f(t)))setView('plan');/* mod:zeichnen3d Werkzeug bleibt im 3D */toolOpt();hint();renderPlan()}
+function setTool(t){if(HOOKS.toolLv)HOOKS.toolLv(t);/* mod:dachaufsicht Wände und Räume gehören ins Geschoss */if(t!=='sel'&&(viewMode==='schnitt'||viewMode==='ansicht'))setView('plan');tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3'&&!(HOOKS.tool3||[]).some(f=>f(t)))setView('plan');/* mod:zeichnen3d Werkzeug bleibt im 3D */toolOpt();hint();renderPlan()}
 function toolOpt(){
  const o=$('#topt');let h='';
  if(tool==='fenster')h='<h4>Fenster-Vorlage</h4>'+FTPL.map(t=>`<button class="tpl ${t.id===ftpl?'on':''}" data-ft="${t.id}">${t.name}<small>Brüstung ${cm(t.sill)} cm</small></button>`).join('');
@@ -1093,7 +1093,7 @@ function idsInBox(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Ma
  M.texts.filter(t=>t.lv===lv&&In(t.p)).forEach(t=>out.push(t.id));(M.kamine||[]).filter(k=>In([k.x,k.y])).forEach(k=>out.push(k.id));for(const f of HOOKS.boxIds)f(In,lv,out);/* mod:kontext */return out}
 function grpStart(){return[...hl].map(id=>{const e=findAny(id);return e?[e,JSON.parse(JSON.stringify(e))]:null}).filter(Boolean)}
 function grpMove(g,d){const A=p=>[p[0]+d[0],p[1]+d[1]];for(const [e,o] of g){if(o.a&&o.b&&!o.dir){e.a=A(o.a);e.b=A(o.b)}else if(o.dir&&o.a)e.a=A(o.a);if(o.poly)e.poly=o.poly.map(A);if(o.pts)e.pts=o.pts.map(A);if(o.base)e.base=A(o.base);if(o.p)e.p=A(o.p);if(o.x!==undefined&&o.b!==undefined&&o.t!==undefined&&e.id[0]==='K'){e.x=o.x+d[0];e.y=o.y+d[1]}}}
-function extents(lv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,p)=>p.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])})));return x0<x1?[x0,y0,x1,y1]:null}
+function extents(lv){const ex=HOOKS.extX&&HOOKS.extX(lv);if(ex)return ex;/* mod:dachaufsicht */let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.walls.filter(w=>w.lv===lv).forEach(w=>wallPieces(w,(i,p)=>p.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])})));return x0<x1?[x0,y0,x1,y1]:null}
 let chains=true,fbs=true;
 // mod:masse3 Abstände der Masslinien (Papier-mm, Bürostandard, Einstellungen): Fassade – erste Kette, Kette – Kette
 const MASS0={wand:15,linie:10};let MASSC={k:null,v:MASS0};
@@ -1596,7 +1596,7 @@ function build3(){D3=false;const alt=IN3B;IN3B=true;N3B++;try{bau3()}finally{IN3
 function bau3(){
  joints();
  model3.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(model3);model3=new THREE.Group();scene.add(model3);pick=[];
- const li=M.levels.findIndex(l=>l.id===M.cur);
+ let li=M.levels.findIndex(l=>l.id===M.cur);if(li<0)li=M.levels.length-1;/* mod:dachaufsicht */
  const buckets={};const B=(k)=>buckets[k]=buckets[k]||{a:[],ids:[]};
  const slabT=.22;
  M.levels.forEach((lv,i)=>{
@@ -2015,7 +2015,7 @@ svg.addEventListener('pointerup',e=>{if(viewMode!=='layout')return;e.stopImmedia
 svg.addEventListener('dblclick',e=>{if(viewMode!=='layout')return;e.stopImmediatePropagation();const S=shCur();let tg=e.target.closest&&e.target.closest('[data-vp]');if(!tg){const el=document.elementFromPoint(e.clientX,e.clientY);tg=el&&el.closest&&el.closest('[data-vp]')}/* der erste Klick zeichnet das Blatt neu: das Ziel des Doppelklicks ist dann nicht mehr die Ansicht */const i=tg?+tg.dataset.vp:-1;if(S&&S.vps[i])openVP(S.vps[i])},true);
 svg.addEventListener('wheel',e=>{if(viewMode!=='layout')return;e.preventDefault();e.stopImmediatePropagation();const r=svg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,p=lmm(e),f=wheelF(e);LPV.s=Math.max(.2,Math.min(60,LPV.s*f));LPV.ox=mx-p[0]*LPV.s;LPV.oy=my-p[1]*LPV.s;renderPlan()},{capture:true,passive:false});
 svg.addEventListener('dragover',e=>{if(viewMode==='layout'){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
-svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^([lsa]|sit|det|abw):/.test(v))return;/* mod:gelaende */if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
+svg.addEventListener('drop',e=>{if(viewMode!=='layout')return;e.preventDefault();const v=e.dataTransfer.getData('text/plain');if(!/^([lsa]|sit|det|abw|da):/.test(v))return;/* mod:gelaende */if(!shCur()){newSheet('A1')}vpAdd(v,lmm(e))});
 /* ---------- Export ---------- */
 function sheetMarkup(){if(viewMode==='layout'){const S=shCur();if(!S)return null;const [W,H]=shDim(S);SHEET={x:0,y:0,w:W,h:H,fmt:[S.fmt,W,H]};return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${paperSvg(S,true)}</svg>`}
  if(!blatt)setBlatt(true);const s0=pv.s;let cl=null;try{pv.s=LK*1000/scale;renderPlan();if(SHEET)cl=svg.cloneNode(true)}finally{pv.s=s0}if(!cl)return null;// gleiche Auflösung wie das Planblatt, sonst fehlten je nach Zoom die Raumangaben

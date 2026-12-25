@@ -203,7 +203,7 @@ const IC={
 const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const SB=(k,lab,title,txt)=>`<button type="button" class="stb" data-st="${k}" data-pb="st:${k}" title="${esc(title)}">${svgI(IC[k])}${txt?`<span>${esc(lab)}</span>`:`<span style="display:none">${esc(lab)}</span>`}</button>`;
 let BAR=null,LAST2D='plan';
-function lvOpts(){const M=C.M;return M.levels.slice().sort((a,b)=>b.z-a.z).map(l=>`<option value="${esc(l.id)}"${l.id===M.cur?' selected':''}>${esc(l.name||l.id)}</option>`).join('')}
+function lvOpts(){const M=C.M;return[...(C.dachaufsicht&&C.viewMode!=='d3'?C.dachaufsicht.ebene():[]),...M.levels.slice().sort((a,b)=>b.z-a.z)].map(l=>`<option value="${esc(l.id)}"${l.id===M.cur?' selected':''}>${esc(l.name||l.id)}</option>`).join('')}
 function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stbar';BAR.setAttribute('role','toolbar');BAR.setAttribute('aria-label','Statusleiste: Ansicht schnell wechseln');
  BAR.innerHTML=`<div class="stg" data-stg="lay">${SB('einz','Einzeln','Eine Ansicht',0)}${SB('neben','Nebeneinander','Zwei Ansichten nebeneinander (z.B. Grundriss und 3D)',0)}${SB('ueber','Übereinander','Zwei Ansichten übereinander',0)}${SB('varv','Varianten vergleichen','Basis und Variante nebeneinander: Plan, Flächen, Kosten, Unterschiede farbig',0)}${SB('blatt','Planblatt','Aktuelle Ansicht auf ein Planblatt mit FAAG-Plankopf',0)}</div>`+
   `<div class="stg" data-stg="lv"><select id="stlv" title="Geschoss (Bild auf/ab)" aria-label="Geschoss"></select><span data-stslot="addlv"></span>${SB('haus','Ganzes Haus','3D: ganzes Haus zeigen statt über dem Geschoss abschneiden (Schnitt 1.20 m über OK Rohdecke)',1)}</div>`+
@@ -256,7 +256,7 @@ H.down.unshift(e=>{if(C.viewMode!=='plan'||C.tool!=='sel'||e.button!==0)return f
  SECK={id:S.id,t:now,x:e.clientX,y:e.clientY};return false});
 
 /* ---------- Bild auf / Bild ab: Geschoss wechseln ---------- */
-H.keys.push((e,k)=>{if(k!=='pageup'&&k!=='pagedown')return false;const L=C.M.levels.slice().sort((a,b)=>a.z-b.z),i=L.findIndex(l=>l.id===C.M.cur);
+H.keys.push((e,k)=>{if(k!=='pageup'&&k!=='pagedown')return false;const L=[...C.M.levels.slice().sort((a,b)=>a.z-b.z),...(C.dachaufsicht&&C.viewMode!=='d3'?C.dachaufsicht.ebene():[])],i=L.findIndex(l=>l.id===C.M.cur);
  const j=Math.max(0,Math.min(L.length-1,i+(k==='pageup'?1:-1)));e.preventDefault();if(j!==i){if(C.viewMode==='d3'&&C.sketch)C.sketch.lv3(L[j].id);/* mod:sketch */else{C.setLevel(L[j].id);C.say((L[j].name||L[j].id)+'.')}}barSync();return true});
 
 /* ---------- Befehle ---------- */
