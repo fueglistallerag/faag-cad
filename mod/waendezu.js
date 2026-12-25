@@ -252,7 +252,7 @@ function doppelt(lv){const M=C.M,out=[];C.joints();const inf=C.infC;
    if(!art)continue;
    // Raum auf der Kernseite (weg von der Dämmung): kalt (Garage …)? true/false, ohne Raum null
    const kalt=(W,J,k)=>{const m0=add(I.a,mul(I.u,(s0+s1)/2)),mid=add(J.a,mul(J.u,dot(sub(m0,J.a),J.u))),side=(J.d[k]+J.d[k+1])>0?-1:1,q=add(mid,mul(J.n,side*(J.T/2+.4)));
-    const r=M.rooms.find(r=>r.lv===W.lv&&C.inPoly(q,r.poly));return r?KALT.test((r.name||'')+' '+(r.nutz||'')):null};
+    const r=M.rooms.find(r=>r.lv===W.lv&&C.inPoly(q,r.poly));return r?(C.masse2?C.masse2.roomKalt(r)/* gleiche Regel wie die Prüfung (Reduit im Wohngeschoss warm) */:KALT.test((r.name||'')+' '+(r.nutz||''))):null};
    const kw=kalt(w,I,a.k),ko=kalt(o,O,b0.k);let los;
    if(kw===true&&ko!==true)los='w';else if(ko===true&&kw!==true)los='o';else los=I.L<O.L-1e-6?'w':'o';
    const [keep,lose,LI,lk]=los==='w'?[o,w,I,a.k]:[w,o,O,b0.k];

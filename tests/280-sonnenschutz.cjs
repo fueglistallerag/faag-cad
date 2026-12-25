@@ -1,4 +1,4 @@
-// Test 270 (mod:sonnenschutz, Christian 25.12.2026): Storenkasten mit Rafflamellen/Rollladen, Läden, Markise, Segel, Lamellendach.
+// Test 280 (mod:sonnenschutz, Christian 25.12.2026): Storenkasten mit Rafflamellen/Rollladen, Läden, Markise, Segel, Lamellendach.
 // Im Plan immer versorgt; die Stellung (alle, einzeln, gemischt) wirkt nur im 3D.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});let rot=0;const ok=(c,t)=>{console.log((c?'ok ':'FEHLER ')+t);if(!c)rot++};
@@ -18,7 +18,7 @@ const S=await p.evaluate(()=>{CAD.M.sec={a:[3,-3],b:[3,11]};__cad.setView('schni
  const drin=(P,[x,y])=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
  return{n:N.length,h:n&&n.z1-n.z0,b:n&&n.u1-n.u0,voll:n?D.cuts.filter(c=>c!==n&&c.mat==='daemm'&&(c.poly?drin(c.poly,m):m[0]>c.u0&&m[0]<c.u1&&m[1]>c.z0&&m[1]<c.z1)).length:-1,rv:D.cuts.filter(c=>c.mat==='frame'&&nah(c.z0,2.3)&&nah(c.z1,2.4)).length};function nah(a,b){return Math.abs(a-b)<.005}});
 ok(S.n===1&&nah(S.h,.27)&&nah(S.b,.13)&&S.voll===0,'Schnitt: Nische 13 × 27 cm, Dämmung ausgespart '+JSON.stringify(S));ok(S.rv===1,'Schnitt: Rahmenverbreiterung bis UK Decke');
-ok(await p.evaluate(()=>!!document.querySelector('#svg [data-ss="paket"]')),'Schnitt 1:50: Storenpaket im Kasten');await p.screenshot({path:'/tmp/t270-schnitt.png'});
+ok(await p.evaluate(()=>!!document.querySelector('#svg [data-ss="paket"]')),'Schnitt 1:50: Storenpaket im Kasten');await p.screenshot({path:'/tmp/t280-schnitt.png'});
 // 4 3D: alle runter, einzelnes Fenster, gemischt; Pläne unverändert
 const plan=()=>p.evaluate(()=>{__cad.setView('ansicht');const s=JSON.stringify(CAD.elevData().items.filter(i=>i.ss).map(i=>[i.fz,i.pts]));return s});const vor=await plan();
 await p.evaluate(()=>__cad.setView('d3'));await p.waitForTimeout(400);
@@ -27,7 +27,7 @@ const n0=await N3();await p.click('#ss_btn');await p.click('[data-ssb="ab"]');co
 await p.click('[data-ssb="auf"]');const n2=await N3();ok(n2.F1===n0.F1&&n2.F9===n0.F9,'«Alle rauf»: nur die Führungsschienen');
 await p.evaluate(()=>CAD.select('F1'));await p.waitForTimeout(200);await p.locator('#ssp [data-ssp="sel"]').fill('100');await p.waitForTimeout(200);const n3=await N3();ok(n3.F1===n1.F1&&n3.F9===n0.F9,'nur das gewählte Fenster unten');
 await p.click('[data-ssb="spiel"]');ok(await p.evaluate(()=>new Set(CAD.M.open.filter(CAD.sonne.hat).map(CAD.sonne.stellung)).size>=3),'«Gemischt»: verschiedene Stellungen');
-await p.screenshot({path:'/tmp/t270-3d.png'});ok(await plan()===vor,'Fassade unverändert: im Plan versorgt');
+await p.screenshot({path:'/tmp/t280-3d.png'});ok(await plan()===vor,'Fassade unverändert: im Plan versorgt');
 await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.sonne&&CAD.M&&CAD.M.open);ok(await p.evaluate(()=>new Set(CAD.M.open.filter(CAD.sonne.hat).map(CAD.sonne.stellung)).size>=3),'Stellung nach dem Neuladen noch da');
 // 5 Läden: offen neben dem Fenster in Grundriss und Fassade, ohne Kasten
 const L=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F2');o.sk='schieb';CAD.M.open.find(o=>o.id==='F9').sk='falt';CAD.commit();const G=CAD.sonne.geo(o),b=CAD.sonne.koerper(o,0,0,false).filter(k=>k.blatt),z=CAD.sonne.koerper(o,1,0,false).filter(k=>k.blatt);__cad.setView('plan');return{k:CAD.sonne.kasten(o),n:b.length,neben:b.every(k=>Math.max(...k.p.map(q=>q[0]))<=G.v0||Math.min(...k.p.map(q=>q[0]))>=G.v1),zu:Math.min(...z.flatMap(k=>k.p.map(q=>q[0])))<=G.v0&&Math.max(...z.flatMap(k=>k.p.map(q=>q[0])))>=G.v1,svg:!!document.querySelector('#svg [data-ssart="schieb"] polygon')}});
