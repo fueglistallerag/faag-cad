@@ -6,7 +6,7 @@ async function ulPunkt(p){return p.evaluate(()=>{const u=UNTERLAGE.cur(),b=UNTER
   let best=null;for(let i=1;i<20&&!best;i++)for(let j=1;j<20;j++){const x=x0+(x1-x0)*i/20,y=y0+(y1-y0)*j/20,e=document.elementFromPoint(x,y);
    if(e&&e.closest('#svg')&&!e.closest('[data-id]')&&!e.closest('#rvc,#vcube,.vcube')){best=[x,y];break}}
   return best||[(x0+x1)/2,(y0+y1)/2]})}
-async function ulMenu(p,item,sub){const s=await ulPunkt(p);await p.mouse.move(s[0],s[1]);await p.mouse.click(s[0],s[1],{button:'right'});await p.waitForSelector('#kxMenu',{timeout:5000});
+async function ulMenu(p,item,sub){await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));/* Plan erst fertig gezeichnet, sonst trifft der Rechtsklick ins Leere (GitHub 24.12.2026) */const s=await ulPunkt(p);await p.mouse.move(s[0],s[1]);await p.mouse.click(s[0],s[1],{button:'right'});await p.waitForSelector('#kxMenu',{timeout:5000});
  const it=t=>p.locator('#kxMenu .it',{hasText:t}).first();
  if(!await it(item).count()&&await it('Unterlage').count())await it('Unterlage').click();
  await it(item).click();if(sub)await it(sub).click();await p.waitForTimeout(150)}

@@ -45,6 +45,6 @@ ok(t.fl<1,'Belagsfläche wie angeschrieben (Abweichung '+t.fl.toFixed(2)+' m²)'
 ok(t.rule==='evenodd'&&t.loch===2,'im Plan mit Loch gezeichnet');
 console.log('7. Terrassenrand in Fassade und Schnitt (Christian: «jede Linie exakt, nie gezackt»)');
 for(const v of ['ansicht','schnitt']){await ev(v=>__cad.setView(v),v);await p.waitForTimeout(300);
- const r=await ev(()=>{const C=CAD,D=C.elevData(),t=C.huelle.ana().terr.find(t=>t.hi.id==='AT'),n=x=>Math.abs(x-t.zp)<1e-6,f=D.items.filter(i=>i.t==='f'&&n(i.z1)),b=D.items.filter(i=>i.t==='p'&&i.pts&&n(i.pts[0][1])&&Math.abs(i.pts[2][1]-t.zp-.025)<1e-6);return{f:f.length,b:b.length,cut:D.cuts.filter(c=>c.mat==='frame'&&!c.thin&&n(c.z0)).length}});
+ const r=await ev(()=>{const C=CAD,D=C.elevData(),t=C.huelle.ana().terr.find(t=>t.hi.id==='AT'),n=x=>Math.abs(x-t.zp)<1e-6,f=D.items.filter(i=>i.t==='f'&&n(i.z1)),b=D.items.filter(i=>i.t==='p'&&i.pts&&n(i.pts[0][1])&&Math.abs(i.pts[2][1]-t.zp-(C.krone?C.krone.KRONE.hO+C.krone.KRONE.bl:.025))<1e-6/* Abdeckblech Detail 26 */);return{f:f.length,b:b.length,cut:D.cuts.filter(c=>c.mat==='frame'&&!c.thin&&n(c.z0)).length}});
  ok(r.f>=2&&r.f<=4&&r.b>=2&&r.b<=4,v+': Rand aus ganzen Kanten, keine kurzen Striche ('+r.f+' Flächen, '+r.b+' Bleche)');if(v==='schnitt')ok(r.cut===2,'Schnitt: Blech auf jeder Seite einmal geschnitten ('+r.cut+')')}
 if(bad)errs.push(bad+' Prüfungen falsch');console.log('errs',JSON.stringify(errs));await zu()})();

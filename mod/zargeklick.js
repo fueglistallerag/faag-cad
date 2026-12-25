@@ -64,6 +64,7 @@ function door20(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)
  // Türblatt im Falz, 90° offen, Aufschlag
  const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-2*a+2*fb-.004),ht=hs+k*(a-fb+.002),d0=f+s*.002;
  o+=`<polygon data-zk="blatt" points="${PS([[ht,d0],[ht+k*ft,d0],[ht+k*ft,d0+s*wl],[ht,d0+s*wl]].map(q=>Q(q[0],q[1])))}" fill="#fff" stroke="${col}" stroke-width="${lw(.35)}" pointer-events="none"/>`;
+ o+=C.griffSym(Q(ht,d0),mul(I.n,s),mul(I.u,k),wl,ft,col);
  {const h0=Q(ht,d0),leaf=Q(ht,d0+s*wl),o0=Q(os-k*(a-fb),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   o+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`}
  // Bruch Rohmass Breite/Höhe, darunter Zarge und Licht
@@ -161,7 +162,15 @@ C.TXX.tn={get:(id,f)=>{const t=terrBy(id,f);if(!t)return null;return zkName(t)||
 function onRand(t,p){let best=null,bd=1e9;for(const e of t.outer||[]){const u=sub(e.b,e.a),L=len(u);if(L<.45)continue;const v=mul(u,1/L),s=Math.max(.2,Math.min(L-.2,dot(sub(p,e.a),v))),q=add(e.a,mul(v,s)),d=len(sub(q,p));if(d<bd){bd=d;best={p:q,n:e.n,v}}}return best}
 C.zkNue=t=>{const e=entry(t,false);return e&&e.nue?onRand(t,e.nue):null};
 // Erweiterungen (gezogene Kanten) für das Geschoss darunter
-C.zkExt=lvId=>{const M=C.M,i=M.levels.findIndex(l=>l.id===lvId),hi=M.levels[i+1];if(!hi)return[];const el=(M.terrasse||[]).find(e=>e.lv===hi.id);return el&&Array.isArray(el.ext)?el.ext:[]};
+// Loggia/Balkon (Raum als Aussenraum angeschrieben) hat eigene Kanten (mod/balkon): eine gezogene Terrassenfläche darüber oder daneben gilt nicht
+// (Christian 24.12.2026, 911: graue Flächen ohne Plattenraster in Loggia und Wohnraum, Löcher in der Balkonbrüstung, Platte unter dem Balkon –
+// beim Ziehen des angewählten Balkons hatte die Terrasse Flächen angehängt)
+const AUSR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;
+const bbR=P=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}return[x0,y0,x1,y1]};
+const ovR=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+const loggienAuf=ids=>C.M.rooms.filter(r=>ids.includes(r.lv)&&AUSR.test(r.name||'')&&r.poly&&r.poly.length>2).map(r=>bbR(r.poly));
+const anLoggia=(R,ids)=>{const A=(R[2]-R[0])*(R[3]-R[1]);return A>0&&loggienAuf(ids).some(b=>ovR(R,b)>A*.2)};
+C.zkExt=lvId=>{const M=C.M,i=M.levels.findIndex(l=>l.id===lvId),hi=M.levels[i+1];if(!hi)return[];const el=(M.terrasse||[]).find(e=>e.lv===hi.id);return el&&Array.isArray(el.ext)?el.ext.filter(R=>!anLoggia(R,[lvId,hi.id])):[]};
 
 // Zeichnen: NÜ-Griff, Kantengriffe mit Mass
 const SP=p=>C.W2S(p);
@@ -169,6 +178,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan')return'';const A=A_();if(!A)return''
  for(const t of A.terr){if(t.hi.id!==lv)continue;const el=elOf(t);if(!el)continue;const isS=C.sel===el.id;
   const N=C.t3?null/* mod:terrasse3 Griffe dort */:t.nue;if(N){const c=SP(add(N.p,mul(N.n,.05)));o+=`<g data-zknue="${esc(lv)}|${t.ci}" style="cursor:move"><title>Notüberlauf (NÜ) – ziehen: dem Rand entlang verschieben</title><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${isS?6:9}" fill="${isS?'#fff':'transparent'}" stroke="${isS?BLUE:'none'}" stroke-width="1.5"/></g>`}
   if(!isS||C.blatt)continue;
+  if(t.bx&&anLoggia(t.bx,[t.lo.id,t.hi.id]))continue;/* Terrasse einer Loggia/eines Balkons: Kanten zieht mod/balkon */
   const lng={};(t.deckB||[]).forEach((e,i)=>{const k=e.n.join(','),L=len(sub(e.b,e.a));if(!lng[k]||L>lng[k][1])lng[k]=[i,L]});// je Seite ein Mass (an der längsten Kante)
   (t.deckB||[]).forEach((e,i)=>{const L=len(sub(e.b,e.a));if(L<.6)return;const m=mul(add(e.a,e.b),.5),c=SP(m),hz=Math.abs(e.n[1])>.5,db=dbox(t),ext=hz?db[3]-db[1]:db[2]-db[0];
    const q=SP(add(m,mul(e.n,-Math.min(.45,ext*.2))));

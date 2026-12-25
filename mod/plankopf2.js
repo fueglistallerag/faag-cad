@@ -48,7 +48,7 @@ H.pkVals.unshift((S,c)=>{if(!S)return{};const r={aend:false};// eigene Änderung
  if(c.W<300)r.legOff=[184,-53];// A4 hoch: Legende rechts über dem Plankopf
  return r});
 function inhaltVon(S){return String(S.inhalt||'').trim()||[...new Set(S.vps.map(C.vpTitle))].join(', ')||S.name}
-function praesKopf(S,X0,Y0){const P=C.pkGet(),F=C.FONT,v=k=>S.pk[k]!==false,ms=[...new Set(S.vps.map(q=>'1:'+q.sc))].join(' / ');
+function praesKopf(S,X0,Y0){const P=C.pkGet(),F=C.FONT,v=k=>S.pk[k]!==false,ms=[...new Set(S.vps.filter(q=>!C.vpOhneM(q)).map(q=>'1:'+q.sc))].join(' / ');
  const t=(x,y,s,h,o='')=>`<text x="${x}" y="${y}" font-size="${h}" font-family="${F}" ${o}>${esc(s)}</text>`;
  let o=`<g data-pk="1" data-pk2praes="1"><line x1="${X0}" y1="${Y0}" x2="${X0+180}" y2="${Y0}" stroke="#111" stroke-width=".35"/>`;
  if(v('projekt'))o+=t(X0,Y0+9,P.projekt||'',4.6,'font-weight="700"');
@@ -90,7 +90,7 @@ $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-pk2]');
 const SCN=[200,100,50,20],scIdx=s=>s>=150?0:s>=75?1:s>=30?2:3;// gleiche Stufen wie mod/ansichten.js
 const PEN0=[[.10,.13,.18,.25],[.13,.18,.25,.35],[.18,.25,.35,.50],[.25,.35,.50,.70],[.35,.50,.70,1.0],[.50,.70,1.0,1.4],[.70,1.0,1.4,2.0],[.13,.13,.13,.18],[.18,.18,.18,.25]];
 const PENN=['sehr fein','fein','mittel','kräftig','stark','sehr stark','Umriss','Hilfslinie (fest)','Beschriftung (fest)'];
-const MATPEN0={beton:5,mauer:4,holz:3,andere:2,ub:2};// ergibt genau die bisherigen Strichstärken
+const MATPEN0={beton:3,mauer:3,holz:2,andere:1,ub:1};// ergibt genau LWDEF in mod/ansichten.js (feiner seit 25.12.2026, Büropläne 597/617)
 const LS0=[['punkt','punktiert',[.3,1]],['verdeckt','verdeckte Kante',[1.5,1]],['achse','Achse / Mittellinie',[8,1.5,1,1.5]],['strich2p','Strich-Zweipunkt',[6,1,.4,1,.4,1]],
  ['grenze','Parzellengrenze',[8,1.5,.4,1.5,.4,1.5]],['baulinie','Baulinie',[10,2,2,2]],['abbruchl','Abbruch',[2,1]],['lang','Strich lang',[10,3]],['feinstr','fein gestrichelt',[1,.8]],
  ['leitung','Leitung',[5,1,1,1]],['hkurve','Höhenkurve',[4,1]],['profil','Profilierung',[3,1,3,3]],['schnittl','Schnittlinie',[12,2,1,2]],['unterird','unterirdisch',[2,2]],['zaun','Zaun',[4,1,.1,1]],
@@ -148,15 +148,17 @@ const fname=s=>String(s).replace(/[^\w\-äöüÄÖÜ.]+/g,'_');
 const isoD=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
 // Seiten erzeugen (Profil aktiv); scope: 'blatt' | 'alle' | 'ansicht'
 function profPages(P,scope){const keep={chains:C.chains,fbs:C.fbs,pv:C.M.pv,scale:C.scale,sel:C.sel,hl:new Set(C.hl)},pages=[],hinw=[];
+ /* mod:planblatt Ansicht = ihr Planblatt, vor dem Umschalten aufs Profil anlegen */const DS=C.viewMode!=='layout'&&scope!=='alle'&&C.direktBlatt?C.direktBlatt(P.sc):null;
  ACT=P;STV++;C.chains=P.chains;C.fbs=P.fbs;if(P.umbau&&C.hasB()&&C.M.pv==='bestand')C.M.pv='umbau';if(!P.umbau&&C.hasB())C.M.pv='neu';C.sel=null;C.hl.clear();
- try{const L=scope==='ansicht'||C.viewMode!=='layout'&&scope!=='alle'?null:scope==='alle'?C.sheets():[C.shCur()].filter(Boolean);
+ try{const L=DS?[DS]:scope==='ansicht'||C.viewMode!=='layout'&&scope!=='alle'?null:scope==='alle'?C.sheets():[C.shCur()].filter(Boolean);
   if(!L){if(C.viewMode==='layout')throw new Error('Kein Planblatt offen.');C.scale=P.sc;const m=C.sheetMarkup();if(!m)throw new Error('Keine Ansicht zum Exportieren.');const f=C.SHEET.fmt;pages.push({svg:m,W:f[1],H:f[2],name:C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode})}
   else for(const S of L){const pa=S.planart;S.planart=P.planart;const [W,Hh]=C.shDim(S);
    pages.push({svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}mm" height="${Hh}mm">${C.paperSvg(S,true)}</svg>`,W,H:Hh,name:S.nr+'_'+S.name});S.planart=pa;
-   const ab=S.vps.filter(q=>q.sc!==P.sc);if(ab.length)hinw.push('Plan '+S.nr+': '+ab.map(q=>C.vpTitle(q)+' 1:'+q.sc).join(', '))}}
+   const ab=S.vps.filter(q=>q.sc!==P.sc&&!C.vpOhneM(q));if(ab.length)hinw.push('Plan '+S.nr+': '+ab.map(q=>C.vpTitle(q)+' 1:'+q.sc).join(', '))}}
  finally{ACT=null;STV++;C.chains=keep.chains;C.fbs=keep.fbs;C.M.pv=keep.pv;C.scale=keep.scale;C.sel=keep.sel;C.hl=keep.hl;C.renderPlan()}
  return{pages,hinw}}
 async function profPdf(id,scope){const P=profs()[id];if(!P)return'Profil unbekannt.';let r;
+ if(C.bild3&&!await C.bild3.vorExport(scope==='alle'?C.sheets():C.viewMode==='layout'?[C.shCur()]:[]))return'Kein PDF erstellt.';
  try{r=profPages(P,scope||'blatt')}catch(e){return e.message}if(!r.pages.length)return'Kein Planblatt vorhanden: zuerst unter «Pläne» ein Blatt anlegen.';
  try{await pdfLibs()}catch(e){return'PDF-Bibliothek nicht erreichbar (offline?).'}
  let doc=null;const box=document.createElement('div');box.style.cssText='position:absolute;left:-30000px;top:0;width:800px;height:600px;overflow:hidden';document.body.appendChild(box);

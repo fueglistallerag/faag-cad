@@ -188,7 +188,7 @@ function drawZ(e,isS){const col=colOf(e,isS);let o='';
 function drawS(e,isS){const G=geoS(e);if(!G.box)return'';/* mod:symbole2 unbekanntes Symbol */const col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */const lo=!isS&&C.symbole3&&C.symbole3.lose(e);/* mod:symbole3 lose Möbel fein und gestrichelt */let o=`<g data-sym="${e.s}"${lo?' data-lose="1"':''}>`;
  o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
  for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
-  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="${l.fu?col:'none'}"${l.fu?` fill-opacity="${l.fu}"`:''} stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin===1||l.thin===2?.13:.25)}"${da||(lo&&l.thin!==2?(l.thin?'':` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`):'')||(l.thin===3?dash('strich'):l.thin===4?dash('strichpunkt'):l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
+  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="${l.fu?col:'none'}"${l.fu?` fill-opacity="${l.fu}"`:''} stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin===1||l.thin===2?.13:.25)}"${da||(lo&&l.thin!==2?` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`/* Christian 25.12.2026: loses Möbel ganz gestrichelt, auch Kissen und Decke */:'')||(l.thin===3?dash('strich'):l.thin===4?dash('strichpunkt'):l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
  for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="${t.a||'middle'}" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}/* mod:symbole2 */
  return o+'</g>'}
 const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
@@ -256,7 +256,7 @@ function clickZ(q,e){const t=st.zt,p=st.pts;
   const el=mk(t==='text'?{t,pts,txt:'Text',h:2.5,sw:.18}:{t,pts,la:st.la,sw:st.sw});
   if(t==='text'){C.setTool('sel');C.select(el.id);setTimeout(()=>{const i=$('#props [data-zk="txt"]');if(i){i.focus();i.select()}},30)}}
  zHint();C.renderPlan()}
-function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'. Anklicken: Pfeil dreht, ziehen verschiebt.')}
+function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);let zus='';for(const f of C.HOOKS.symGesetzt||[])zus+=f(e)||'';/* mod:vorwandstd */C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'.'+zus+' Anklicken: Pfeil dreht, ziehen verschiebt.')}
 
 C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
  const g=e.target.closest&&e.target.closest('[data-zg]');
@@ -284,7 +284,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
 C.HOOKS.up.push((e,p)=>{if(!st.drag)return false;const d=st.drag;st.drag=null;
  if(d.i==='rot'&&!d.moved){d.el.rot=(Math.round((d.el.rot||0)/90)*90+90)%360;C.commit();C.say('Um 90° gedreht. Pfeil ziehen = frei drehen.');return true}// mod:symbole
  if(d.i==='mir'){if(symMir(d.el)){C.commit();C.say('Gespiegelt.')}else C.refresh();return true}
- if(d.moved)C.commit();else C.refresh();return true});
+ if(d.moved)C.commit();else C.losgelassen();return true});
 C.HOOKS.dbl.push((e,p)=>{if(C.tool!=='zeichnen')return false;if(st.zt==='pline'||st.zt==='schraff'){// Doppelklick setzt zwei Punkte am selben Ort
  while(st.pts.length>1&&len(sub(st.pts[st.pts.length-1],st.pts[st.pts.length-2]))<1e-4)st.pts.pop();finish()}return true});
 C.HOOKS.keys.push((e,k)=>{
@@ -341,9 +341,9 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)retu
 const MAT=new Map();
 /* ---------- 3D: einfache Körper für Sanitär, Küche, Möbel ---------- */
 C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
- for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
-  for(const q of S.b3(w,dd)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
-   const poly=q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
+ for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3||C.formen3&&C.formen3.hat(e)/* mod:formen3 echte Formen */)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
+  for(const q of C.ausst?C.ausst.b3(e,S,w,dd):S.b3(w,dd)){/* mod:nassaus */const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
+   const poly=q[0]==='p'?q[1].map(X):q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===WE?.35:.8,metalness:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,'sym'+col);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;model3.add(m);pick.push(m)}});
 

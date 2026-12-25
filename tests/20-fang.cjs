@@ -81,8 +81,8 @@ await p.waehlen();await p.mouse.click(...await S(1.5,5.5));await p.waitForTimeou
 ok(await p.evaluate(()=>CAD.sel&&CAD.sel.startsWith('HLN')),'Hilfslinie gewählt');await p.keyboard.press('Delete');await p.waitForTimeout(100);
 ok((await M()).hl===0,'Hilfslinie gelöscht');
 // Druck enthält Achsen, keine Hilfslinien
-const sm=await p.evaluate(()=>{CAD.fang.addHline([0,7],[1,7]);CAD.commit();return __cad.sheetMarkup()});
-ok(/AXS1/.test(sm)&&!/HLN/.test(sm),'Blatt mit Achsen, ohne Hilfslinien');
+const sm=await p.evaluate(()=>{const m0=__cad.sheetMarkup();CAD.fang.addHline([0,7],[1,7]);CAD.commit();const m1=__cad.sheetMarkup(),A=CAD.M.axes;CAD.M.axes=[];CAD.commit();const m2=__cad.sheetMarkup();CAD.M.axes=A;CAD.commit();return{n:A.length,hl:CAD.M.hlines.length,gleich:m0.replace(/\d+:\d\d/g,'')===m1.replace(/\d+:\d\d/g,''),ax:m1.length-m2.length}});console.log(JSON.stringify(sm));
+ok(sm.n>0&&sm.hl>0&&sm.gleich&&sm.ax>100,'Blatt mit Achsen, ohne Hilfslinien');
 await p.evaluate(()=>{CAD.setBlatt(false)});await cmd('Hilfslinien löschen');
 
 /* 4. Bearbeiten */
@@ -112,7 +112,10 @@ await p.evaluate(()=>CAD.select(null));await p.mouse.click(...await S(6.02,3.5))
 const nW2=(await M()).walls.length;r=await cmd('reihe 2 1.00');ok((await M()).walls.length===nW2+2,'reihe: '+r);
 // Stutzen: schräge Wand 0,0 → 30° (2 m) bis an die Wand x=6 verlängern
 const sl=await p.evaluate(()=>CAD.M.walls.find(w=>Math.abs(Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])*180/Math.PI-30)<.01).id);
-await p.evaluate(id=>CAD.select(id),sl);await p.click('[data-fx="stutzen"]');await p.mouse.click(...await S(6.0,1.5));await p.waitForTimeout(150);
+await p.evaluate(id=>CAD.select(id),sl);await p.click('[data-fx="stutzen"]');
+// auf die Wand x = 6 klicken, wo sie frei liegt (die Bearbeiten-Leiste weicht den Fensterkoten aus und kann über y = 1.5 stehen)
+let ziel=null;for(const y of [1.5,2.2,2.9,0.8]){const q=await S(6.0,y);if(await p.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);return!!(e&&e.closest('#svg'))},q)){ziel=q;break}}
+await p.mouse.click(...ziel);await p.waitForTimeout(150);
 const st=await p.evaluate(id=>CAD.M.walls.find(w=>w.id===id),sl);ok(Math.abs(Math.max(st.a[0],st.b[0])-6)<1e-6,'verlängert bis Achse x = 6 ('+st.b+')');
 // Ausrichten: neue Wand parallel y=2.9 an Flucht der Wand y=0 (Innenseite)
 await p.evaluate(()=>{const w=CAD.addWall(CAD.M.cur,[1,-3],[4,-3],'IW15');CAD.commit();CAD.select(w.id)});

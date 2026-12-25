@@ -58,7 +58,7 @@ ok(await p.evaluate(()=>{const s=CAD.M.symb.find(x=>x.s==='lavabo');return s.ab&
 await p.keyboard.press('Escape');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-sym="lavabo"] path')].some(x=>x.getAttribute('stroke')==='#c9a000'&&x.getAttribute('stroke-dasharray'))),'Abbruch gelb gestrichelt');
 // Ziehen: WC entlang der Wand, bleibt an der Wand
-{const a=await S([5.6,6.1]),b=await S([5.3,6.8]);await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move(b[0],b[1],{steps:8});await p.mouse.up();await p.waitForTimeout(150)}
+{const a=await S([5.42,6.1]),b=await S([5.12,6.8])/* neben der Masszahl der Kette (Vorwand, mod:vorwandstd) */;await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move(b[0],b[1],{steps:8});await p.mouse.up();await p.waitForTimeout(150)}
 w=(await sym('wc'))[0];ok(near(w.p[0],5.9275-.345)&&w.p[1]>6.5&&w.rot===270,'WC ziehen bleibt an der Wand '+JSON.stringify(w));
 // Linie zeichnen fängt die Ecke eines Symbols
 await p.keyboard.press('Escape');await p.keyboard.press('l');await p.waitForTimeout(100);
@@ -67,7 +67,7 @@ await klick([ec[0]+.03,ec[1]+.02]);await klick([ec[0]+.8,ec[1]+.4]);
 ok(await p.evaluate(ec=>{const z=CAD.M.zeich[CAD.M.zeich.length-1];return z&&Math.hypot(z.pts[0][0]-ec[0],z.pts[0][1]-ec[1])<.005},ec),'Fang an Symbolecke');
 await p.keyboard.press('Control+z');await p.waitForTimeout(100);
 await p.evaluate(()=>CAD.select(null));await p.keyboard.press('Escape');await zoom(4.95,6.25,140);await p.screenshot({path:'/tmp/cadtest-sym-bad50b.png'});
-await p.click('text=1:100');await p.waitForTimeout(200);await zoom(4.95,6.25,70);await p.screenshot({path:'/tmp/cadtest-sym-bad100.png'});
+await p.click('#ssel [data-s="100"]');await p.waitForTimeout(200);await zoom(4.95,6.25,70);await p.screenshot({path:'/tmp/cadtest-sym-bad100.png'});
 // Parkplätze Kante an Kante, nummeriert; Velo
 await p.keyboard.press('y');await p.waitForTimeout(150);await zoom(16,3,40);
 await p.click('#topt [data-zsym="pp"]');await klick([14,3]);await klick([16.42,3.08]);await klick([18.95,2.95]);

@@ -95,7 +95,7 @@ function selShapes(ids){// Bildschirm-Polygone der gewählten Elemente
  return out}
 const inPoly=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 function obstRects(s){const out=[];// Massbeschriftungen, Griffe, Texte im Plan (Bildschirm, relativ zum SVG)
- for(const el of document.querySelectorAll('#svg [data-ed], #svg [data-grip], #svg [data-door], #svg text, #svg [data-k3ang]')){const r=el.getBoundingClientRect();if(!r.width||r.width>900)continue;out.push([r.left-s.left-8,r.top-s.top-8,r.right-s.left+8,r.bottom-s.top+8])}
+ for(const el of document.querySelectorAll('#svg [data-ed], #svg [data-grip], #svg [data-door], #svg text:not([data-awl] text), #svg [data-k3ang]')){const r=el.getBoundingClientRect();if(!r.width||r.width>900)continue;out.push([r.left-s.left-8,r.top-s.top-8,r.right-s.left+8,r.bottom-s.top+8])}
  return out}
 function place(){const d=document.getElementById('fxbar');if(!d||!d.classList.contains('k3bar'))return;
  if(busy()||!inPlan()){d.classList.add('weg');return}
@@ -160,8 +160,8 @@ H.commands.unshift(s=>{const m=s.match(/^reihe\s+(\d+)\s+(-?\d+(?:[.,]\d+)?)$/);
 
 /* ================================================================ 3. Türaufschlag: Griff und Eintippen */
 const isDreh=o=>o&&o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
-function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
- const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w}}
+function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,tb=C.tuerB?C.tuerB(o):0/* mod:leibung */,lo=o.t-o.w/2+tb,hi=o.t+o.w/2-tb,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w-2*tb}}
 const lim=o=>{try{return C.masse2?C.masse2.doorLimit(o):90}catch(_){return 90}};
 const angNow=o=>Math.min(lim(o),o.ang>0?o.ang:90);
 let DG=null;
@@ -194,11 +194,11 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const si=innenSeite(w,I,x);
  // innen wandbündig: Blockrahmen bündig mit der inneren Fläche des Mauerwerks (Putz läuft an den Rahmen)
  const kIn=si>0?I.d[I.core]:I.d[I.core+1];
- const BT=.11,BB=.06,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
+ const BT=.11,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
  let s=`<polygon data-id="${x.id}" points="${PS([[lo,I.d[0]],[hi,I.d[0]],[hi,I.d[n]],[lo,I.d[n]]])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
- s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));
+ if(!(C.leibO&&C.leibO(x)))s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));// mod:leibung sonst zeichnet die Wand die Leibung
  // Blockrahmen mit Falz (Falz innen, Türblatt schlägt nach innen auf)
  for(const [t0,k] of [[lo,1],[hi,-1]])s+=P([[t0,kIn],[t0+k*BB,kIn],[t0+k*BB,kIn-si*(BT-.045)],[t0+k*(BB-FA),kIn-si*(BT-.045)],[t0+k*(BB-FA),dB],[t0,dB]],'#fff',lw(.25),' data-k3="blockrahmen"');
  // Schwelle aussen
@@ -208,6 +208,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const a=Math.max(10,angNow(x))*DEG,cd=mul(I.u,k),ld=mul(I.n,si),h0=Q(ht,d0),dir=add(mul(cd,Math.cos(a)),mul(ld,Math.sin(a))),nd=add(mul(cd,-Math.sin(a)),mul(ld,Math.cos(a))),tB=.068;
  const leaf=[h0,add(h0,mul(dir,wl)),add(add(h0,mul(dir,wl)),mul(nd,-tB)),add(h0,mul(nd,-tB))];
  s+=`<polygon data-ft="blatt" points="${C.PL(leaf)}" fill="#fff" stroke="${col}" stroke-width="${lw(.25)}" pointer-events="none"/>`;
+ s+=C.griffSym(h0,dir,mul(nd,-1),wl,tB,col);
  const tip=C.W2S(add(h0,mul(dir,wl))),o0=C.W2S(Q(os-k*(BB-FA),d0)),r=wl*C.pv.s,sw=cr(mul(dir,wl),sub(Q(os-k*(BB-FA),d0),h0))>0?0:1;
  s+=`<path data-ft="bogen" d="M${f1(tip[0])} ${f1(tip[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(o0[0])} ${f1(o0[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`;
  // Bruch Breite/Höhe auf der Innenseite

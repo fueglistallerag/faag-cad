@@ -79,7 +79,7 @@ function angSvg(g,P,c,id,live){const W=C.W2S,lw=C.lw,T=C.T,pm=C.pm,fs=Math.max(7
  if(id&&!live)o+=`<polyline points="${PS}" fill="none" stroke="transparent" stroke-width="12" style="cursor:move"/>`;
  return o}
 function elSvg(el){const P=lagen(el);const g=geo(P[0].L,P[1].L,el.s,el.rad);if(!g)return'';
- const isS=C.sel===el.id||(C.hl&&C.hl.has&&C.hl.has(el.id));return `<g data-id="${el.id}" data-winkel="${(Math.round(g.wert*10)/10).toFixed(1)}">${angSvg(g,P,isS?'#0a84ff':'#111',el.id)}</g>`}
+ const isS=C.sel===el.id||(C.hl&&C.hl.has&&C.hl.has(el.id));return `<g data-id="${el.id}" data-winkel="${(Math.round(g.wert*10)/10).toFixed(1)}">${angSvg(g,P,isS?'#0a84ff':C.massF(),el.id)}</g>`}
 
 /* ---------- Werkzeug Mass: zwei Linien ---------- */
 let AW=null;// {l1, p1, wall, l2?, m}

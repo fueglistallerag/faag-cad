@@ -16,7 +16,7 @@ console.log(G);ok(G.L>10.3&&G.L<10.9&&Math.abs(G.dO-G.dA-.05)<1e-6&&G.n===10&&G.
 ok(await p.evaluate(()=>document.querySelectorAll('#svg g[data-id="VH1"] polygon').length)>10,'Grundriss 1:50: Profile geschnitten');
 await p.screenshot({path:'/tmp/vh-63-plan50.png'});
 // 1:100
-await p.click('text=1:100');await p.waitForTimeout(300);ok(await p.evaluate(()=>document.querySelector('#svg [data-vhl="VH1"]').textContent)==='PR 1.25/1.50','Rastertext «PR 1.25/1.50» 1:100');
+await p.click('#ssel [data-s="100"]');await p.waitForTimeout(300);ok(await p.evaluate(()=>document.querySelector('#svg [data-vhl="VH1"]').textContent)==='PR 1.25/1.50','Rastertext «PR 1.25/1.50» 1:100');
 await p.screenshot({path:'/tmp/vh-63-plan100.png'});
 // 2. Fassade Süd zeigt Pfosten
 await p.click('#pbtree >> text=Fassade Süd');await p.waitForTimeout(500);

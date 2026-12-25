@@ -13,12 +13,13 @@
 const C=window.CAD,H=C.HOOKS;
 H.vpx=H.vpx||[];H.view=H.view||[];
 const esc=s=>C.esc(String(s??'')),f1=v=>(+v).toFixed(1),dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
-const BR='#9a5b13',GL='#e3eef7';
+const BR='#111'/* schwarz, Christian 25.12.2026 */,GL='#e3eef7';
 const setView=v=>(C.setView||window.__cad.setView)(v);
 const typ=o=>{try{return o.ft&&C.ftypen?C.ftypen.typ(o.ft):null}catch(e){return null}};
 const wand=o=>C.M.walls.find(w=>w.id===o.wall);
 
 /* ================= 1. Fenster und Positionen ================= */
+const skN=d=>d.sk==='raff'?'Raffstoren':C.sonne&&C.sonne.ART[d.sk]?C.sonne.ART[d.sk].n:d.sk,skT=d=>skN(d)+(d.skh?', Kasten '+cm1(d.skh)+' cm':''),cm1=v=>Math.round(v*1000)/10;// mod:sonnenschutz
 const OAN={dk:'Dreh-Kipp',d:'Dreh',k:'Kipp',fest:'Festverglasung',s:'Schiebe'};
 // Von aussen gesehen: liegt t=0 der Wand rechts, ist das Fenster gespiegelt (Wandrichtung ist zufällig, das Fenster nicht)
 function gespiegelt(I){const n=I.ly.length,s=Math.sign(I.d[n]-I.d[0])||1,aus=[I.n[0]*s,I.n[1]*s],re=[-aus[1],aus[0]];return dot(I.u,re)<0}
@@ -26,7 +27,7 @@ function daten(o,w,I){const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.t
  const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(o.w>1.6?2:1)));
  const sp=v=>v==='l'?(flip?'r':'l'):v==='r'?(flip?'l':'r'):'';
  return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:.07,fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
-  sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:o.sk?(+o.skh||(T&&+T.skh)||.25):0,lv:w.lv}}
+  sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
 // Umbau: zu bestellen sind die neuen Fenster. Gibt es keine neuen, zeigt der Plan die bestehenden (Bestandesaufnahme).
 const brauchbar=o=>o.kind==='fenster'&&!o.art&&!o.ea&&!o.ab;
 const nurBestand=()=>!C.M.open.some(o=>brauchbar(o)&&o.ph!=='b');
@@ -58,7 +59,7 @@ function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.m
    if(d.oa==='s'){const mov=d.hg==='l'?nf-1:0;/* wie Fassade: läuft zur Bandseite */if(f===mov){const s=d.hg==='l'?-1:1,k=ww*.32,p=Math.min(.12,ww*.12);L.push({p:[[c-s*k,mz],[c+s*k,mz]]},{p:[[c+s*(k-p),mz+p*.7],[c+s*k,mz],[c+s*(k-p),mz-p*.7]]})}}
    else{const h=nf>1?(f===0?'l':f===nf-1?'r':d.hg):d.hg;
     if(d.oa!=='k'){const hx=h==='l'?a:b,gx=h==='l'?b:a;L.push({p:[[hx,z0],[gx,mz],[hx,z1]],da:1,art:'d'})}
-    if(d.oa==='k'||(d.oa==='dk'&&(d.sill>=.05||o.oa==='dk')&&(nf===1||f===(d.hg==='l'?nf-1:0))))L.push({p:[[a,z0],[c,z1],[b,z0]],da:1,art:'k'})}}
+    if(C.kippAn({hinge:d.hg,fest:d.fest},f,nf,d.oa))L.push({p:[[a,z0],[c,z1],[b,z0]],da:1,art:'k'})}}
   out.push({a,b,z0,z1,fb,m:f>0?m:0,L})}
  return out}
 const line=(pts,w,x='')=>`<path d="M${pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}" fill="none" stroke="#222" stroke-width="${C.lw(w)}"${x}/>`;
@@ -73,7 +74,7 @@ const txt=(p,s,mm,x='')=>`<text x="${f1(p[0])}" y="${f1(p[1])}" font-size="${f1(
 const mm=v=>v*C.scale/1000;// mm auf dem Blatt → m im Modell
 function zeilen(p){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.get(x.lv)||0)+1);
  const g=[...by].map(([lv,n])=>lv+' '+n).join(', ');
- return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(d.sk?[(d.sk==='roll'?'Rollladen':'Raffstoren')+', Kasten '+Math.round(d.skh*100)+' cm']:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
+ return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(d.sk?[skT(d)]:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
 const breit=s=>s.length*2*.55;// Textbreite in mm bei 2 mm Schrift
 function kopfZeilen(p){const a=p.nr.split(', '),out=[''];for(const n of a){const l=out[out.length-1];if(l&&(l+', '+n).length>22)out.push(n);else out[out.length-1]=l?l+', '+n:n}return out}
 function raster(br){const Z=positionen().map(p=>{const z=zeilen(p),k=kopfZeilen(p);return{p,z,k,b:Math.max(p.d.o.w+mm(16),mm(Math.max(...z.map(breit),...k.map(s=>s.length*3.2*.6))+6))}}),R=[];let r=null;
@@ -88,7 +89,7 @@ function drawTyp(br){const G=raster(br);let s='';
  for(const r of G.R){s+=line([C.W2S([0,r.y]),C.W2S([r.b,r.y])],.18)+txt(C.W2S([0,r.y-mm(2.4)]),'OK fertig Boden',1.6,' fill="#666"');
   for(const c of r.L){const d=c.p.d,B=d.o.w,x0=c.x+mm(13),z0=r.y+d.sill,P=(u,z)=>C.W2S([x0+u,z0+z]);
    s+=`<g data-fenpos="${esc(c.p.nr)}">`+bild(d,P,.35);
-   if(d.sk)s+=poly([P(0,d.o.h),P(B,d.o.h),P(B,d.o.h+d.skh),P(0,d.o.h+d.skh)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
+   if(d.skh)s+=poly([P(0,d.o.h),P(B,d.o.h),P(B,d.o.h+d.skh),P(0,d.o.h+d.skh)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
    c.k.forEach((k,i)=>{s+=txt(C.W2S([x0,z0+d.o.h+d.skh+mm(2.5+(c.k.length-1-i)*4)]),esc(k),3.2,` font-weight="700" fill="${BR}"`)});
    const xm=x0-mm(4);s+=mass([xm,z0],[xm,z0+d.o.h],C.fmD(d.o.h),true);if(d.sill>.005)s+=mass([xm,r.y],[xm,z0],C.fmD(d.sill),true);
    s+=mass([x0,r.y-mm(5.5)],[x0+B,r.y-mm(5.5)],C.fmD(B));
@@ -132,7 +133,7 @@ H.views.fen3=Object.assign({title:a=>'Fenster 3D '+lvN(a),sc:100,open(a){setView
 /* ================= 3. Liste je Position und Geschoss ================= */
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function zeilenListe(){const out=[];for(const p of positionen()){const by=new Map();for(const d of p.L)(by.get(d.lv)||by.set(d.lv,[]).get(d.lv)).push(d);
-  for(const [lv,L] of by){const d=p.d,n=L.length,nrn=[...new Set(L.map(x=>x.o.nr).filter(Boolean))];out.push({id:n===1?L[0].o.id:null,ids:L.map(x=>x.o.id),lv,v:{kz:nrn.length?nrn.join(', '):p.nr,gs:lvN(lv),n,typ:artText(d),b:r3(d.o.w),h:r3(d.o.h),br:r3(d.sill),A:r2(n*r2(d.o.w*d.o.h)),U:r2(n*2*(d.o.w+d.o.h)),mat:d.mat,glas:d.glas,sk:d.sk?(d.sk==='roll'?'Rollladen':'Raffstoren'):''}})}}
+  for(const [lv,L] of by){const d=p.d,n=L.length,nrn=[...new Set(L.map(x=>x.o.nr).filter(Boolean))];out.push({id:n===1?L[0].o.id:null,ids:L.map(x=>x.o.id),lv,v:{kz:nrn.length?nrn.join(', '):p.nr,gs:lvN(lv),n,typ:artText(d),b:r3(d.o.w),h:r3(d.o.h),br:r3(d.sill),A:r2(n*r2(d.o.w*d.o.h)),U:r2(n*2*(d.o.w+d.o.h)),mat:d.mat,glas:d.glas,sk:d.sk?skN(d):''}})}}
  return out.sort((a,b)=>lvI(a.lv)-lvI(b.lv))}
 if(C.listen&&C.listen.LISTS)C.listen.LISTS.fensterpos={name:'Fensterliste nach Typ',rows:zeilenListe,cols:[{k:'n',n:'Anzahl',z:1,s:1},{k:'gs',n:'Geschoss'},{k:'kz',n:'Kennzeichen'},{k:'typ',n:'Typ'},{k:'b',n:'Breite (m)',z:1,d:3},{k:'h',n:'Höhe (m)',z:1,d:3},{k:'br',n:'Brüstung (m)',z:1,d:3},{k:'A',n:'Fläche (m²)',z:1,s:1,d:2},{k:'U',n:'Umfang (m)',z:1,s:1,d:2},{k:'mat',n:'Material'},{k:'sk',n:'Sonnenschutz'},{k:'glas',n:'Glas',aus:true}]};
 
@@ -181,7 +182,7 @@ async function ansichtPngTyp(p){const {w,h,svg}=ansichtSvg(p),im=new Image();im.
  const b=mitDpi(new Uint8Array(await bl.arrayBuffer()));let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return'data:image/png;base64,'+btoa(t)}
 async function devisDaten(){const g=C.pkGet(),typen=[];
  for(const p of positionen()){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.get(x.lv)||0)+1);
-  typen.push({nr:p.nr,typ:artText(d),anzahl:p.L.length,breite:r3(d.o.w),hoehe:r3(d.o.h),bruestung:r3(d.sill),material:String(d.mat||''),glas:String(d.glas||''),sonnenschutz:d.sk?(d.sk==='roll'?'Rollladen':'Raffstoren')+', Kasten '+Math.round(d.skh*100)+' cm':'',absturz:String(d.o.bsk||''),uw:String(d.o.uw??''),
+  typen.push({nr:p.nr,typ:artText(d),anzahl:p.L.length,breite:r3(d.o.w),hoehe:r3(d.o.h),bruestung:r3(d.sill),material:String(d.mat||''),glas:String(d.glas||''),sonnenschutz:d.sk?skT(d):'',absturz:String(d.o.bsk||''),uw:String(d.o.uw??''),
    geschosse:[...by].map(([lv,anzahl])=>({name:lvN(lv),anzahl})),bild:await ansichtPngTyp(p)})}
  return{format:'bauzentro-fenster',version:1,projekt:{nummer:String(g.projnr||''),name:String(g.projekt||'')},typen}}
 async function devis(){if(!fenster().length){C.say('Im Modell sind noch keine Fenster.');return}

@@ -26,6 +26,7 @@ const CAT=[
  {id:'lg',grp:'Lüftung und Durchbrüche',name:'Lüftungsgitter',kind:'einbau',ea:'gitter',w:.3,h:.2,sill:2,x:{}},
  {id:'kb',grp:'Lüftung und Durchbrüche',name:'Kernbohrung rund',kind:'einbau',ea:'kernbohrung',w:.15,h:.15,sill:.5,x:{}},
  {id:'ni',grp:'Lüftung und Durchbrüche',name:'Nische',tpl:'NI60'},
+ {id:'ni30',grp:'Lüftung und Durchbrüche',name:'Nische Dusche (Shampoo)',tpl:'NI30'},
  {id:'db',grp:'Lüftung und Durchbrüche',name:'Wanddurchbruch',tpl:'DBW100'},
  {id:'gb',grp:'Glas',name:'Glasbausteinfeld',kind:'einbau',ea:'glasbaustein',w:.95,h:.95,sill:.9,x:{}}];
 // mod:bedien2 – Stützen gehören zu «Bauteil» (Rohbau: Stütze, Unterzug, Aussparung), nicht in den Einbauteile-Katalog (Christian 14.12.2026: doppelt).
@@ -146,17 +147,19 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
  if(x.ea==='garage'){const typ=x.typ||'sek',dep=typ==='roll'?.38:typ==='kipp'?x.h*.8:(C.torET?C.torET(x):x.h+.75);/* mod:gelaender Einbautiefe = RM + 750 */
   // Leibung, Torblatt geschlossen (innen am Mauerwerk), offen gestrichelt nach innen (unter der Decke)
   s+=Poly(Q(lo,hi,dIn,dIn+sgIn*.05),'#fff',col,lw(big?.35:.25));
-  s+=Poly(Q(lo+.02,hi-.02,dIn+sgIn*.06,dIn+sgIn*dep),'none',col,lw(.18),da);
-  if(typ!=='roll'){/* mod:gelaender Laufschienen immer */s+=L(pt(I,lo-.04,dIn),pt(I,lo-.04,dIn+sgIn*dep),lw(.13),da)+L(pt(I,hi+.04,dIn),pt(I,hi+.04,dIn+sgIn*dep),lw(.13),da)}// Laufschienen
+  // Christian 25.12.2026 (Probeausdruck: «Linie sieht punktiert aus»): Laufschienen lagen 4 cm ausserhalb der Öffnung auf der Wandlinie und
+  // doppelt neben dem gestrichelten Torblatt. Jetzt ein einziges gestricheltes Rechteck 4 cm innerhalb der Leibung: Längsseiten = Laufschienen.
+  if(typ!=='roll'){/* mod:gelaender Laufschienen immer */const a0=lo+.04,a1=hi-.04,d0=dIn+sgIn*.06,d1=dIn+sgIn*dep;s+=L(pt(I,a0,dIn),pt(I,a0,d1),lw(.18),da)+L(pt(I,a1,dIn),pt(I,a1,d1),lw(.18),da)+L(pt(I,a0,d0),pt(I,a1,d0),lw(.18),da)+L(pt(I,a0,d1),pt(I,a1,d1),lw(.18),da)}
+  else s+=Poly(Q(lo+.02,hi-.02,dIn+sgIn*.06,dIn+sgIn*dep),'none',col,lw(.18),da);
   if(typ==='kipp'){const a=C.W2S(pt(I,lo+.3,dIn)),b=C.W2S(pt(I,lo+.3,dIn+sgIn*dep*.5));s+=`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${b[0].toFixed(1)} ${a[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/>`}
   lc=inLab(Math.min(dep,1.2)/2+.06)}
- else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),stR=(x.sts||'r')==='r',dLo=stR?lo:lo+st,dHi=stR?hi-st:hi,sLo=stR?hi-st:lo,sHi=stR?hi:lo+st,wd=dHi-dLo;
+ else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),stR=(x.sts||'r')==='r',rA=C.leibO(x)?C.tuerR(x):0/* mod:leibung Rahmen neben der Leibungsdämmung */,dLo=stR?lo+rA:lo+st,dHi=stR?hi-st:hi-rA,sLo=stR?hi-st:lo+rA,sHi=stR?hi-rA:lo+st,wd=dHi-dLo;
   const sg=x.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n],dir=sg>0?sgIn:-sgIn,hs=stR?dLo:dHi,os=stR?dHi:dLo;// Band auf der Gegenseite des Seitenteils
-  const h0=pt(I,hs,face),leaf=pt(I,hs,face+dir*wd),o0=pt(I,os,face);s+=L(h0,leaf,lw(.35));
+  const h0=pt(I,hs,face),leaf=pt(I,hs,face+dir*wd),o0=pt(I,os,face);s+=L(h0,leaf,lw(.35))+C.griffSym(h0,mul(I.n,dir),mul(I.u,stR?1:-1),wd,0,col);
   const A=C.W2S(leaf),B=C.W2S(o0),r=wd*C.pv.s,cr=(a,b)=>a[0]*b[1]-a[1]*b[0],sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   s+=`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sw} ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
-  s+=Poly(Q(sLo,sHi,mC-.035,mC+.035),'#fff',col,lw(.35));if(big)s+=L(pt(I,sLo+.05,mC),pt(I,sHi-.05,mC),lw(.13));// Seitenteil fest verglast
-  s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,I.d[n]),lw(.13));
+  s+=Poly(Q(sLo,sHi,mC-.035,mC+.035),'#fff',col,lw(.35));if(rA)s+=Poly(Q(lo,lo+rA,mC-.035,mC+.035),'#fff',col,lw(.25))+Poly(Q(hi-rA,hi,mC-.035,mC+.035),'#fff',col,lw(.25));if(big)s+=L(pt(I,sLo+.05,mC),pt(I,sHi-.05,mC),lw(.13));// Seitenteil fest verglast
+  {const LB=C.leibO(x);if(!LB||stR)s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,I.d[n]),lw(.13))}// mod:leibung
   lc=outLab(4)}
  else if(x.ea==='briefkasten'){const g=bkGrid(x.n||1);
   if(cuts){s+=Poly(Q(lo,hi,dOut,dIn),'#fff',col,lw(.35));s+=L(pt(I,lo,dOut),pt(I,hi,dOut),lw(.5));// Front aussen kräftig
@@ -244,11 +247,11 @@ C.HOOKS.elevDraw.push(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.
    else if(typ==='roll'){const st=big?.1:.2;for(let z=z0+st;z<z1-fr-.01;z+=st)o+=L(u0+fr,z,u1-fr,z,.1)}
    else{const nv=Math.max(4,Math.round((u1-u0)/.25));for(let k=1;k<nv;k++){const u=u0+fr+k*(u1-u0-2*fr)/nv;o+=L(u,z0,u,z1-fr,.1)}}
    if(typ!=='roll')o+=R((u0+u1)/2-.1,z0+.95,(u0+u1)/2+.1,z0+1.0,'#222',.1)}
-  else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),hinR=(x.sts||'r')==='r'===(i.aus!==false),fr=.06;
+  else if(x.ea==='haustuer'){const lb=C.lapO(x),st=Math.max(.2,Math.min(x.w-.6,+x.st||.4))-lb,hinR=(x.sts||'r')==='r'===(i.aus!==false),fr=.06,fa=lb?C.tuerR(x)-lb:fr/* mod:leibung sichtbarer Rahmen */;
    const sA=hinR?u1-st:u0,sB=hinR?u1:u0+st,dA=hinR?u0:u0+st,dB=hinR?u1-st:u1;
-   o+=R(u0,z0,u1,z1,'#fff',.25)+R(dA+fr,z0,dB-fr,z1-fr,'#efe3cc',.13)+R(sA+fr,z0+fr,sB-fr,z1-fr,'#e3eef7',.13);
-   const gx=hinR?dB-fr-.12:dA+fr+.08;o+=R(gx,z0+1.0,gx+.04,z0+1.1,'#222',.1);
-   if(big){const ha=hinR?dA+fr:dB-fr,ox=hinR?dB-fr:dA+fr;o+=L(ox,z0,ha,(z0+z1-fr)/2,.13,`${C.T(1.2)} ${C.T(.8)}`)+L(ha,(z0+z1-fr)/2,ox,z1-fr,.13,`${C.T(1.2)} ${C.T(.8)}`)}}
+   const d0=dA+(hinR?fa:fr),d1=dB-(hinR?fr:fa);o+=R(u0,z0,u1,z1,'#fff',.25)+R(d0,z0,d1,z1-fa,'#efe3cc',.13)+R(sA+(hinR?fr:fa),z0+fr,sB-(hinR?fa:fr),z1-fa,'#e3eef7',.13);
+   const gx=hinR?d1-.12:d0+.08;o+=R(gx,z0+1.0,gx+.04,z0+1.1,'#222',.1);
+   if(big){const ha=hinR?d0:d1,ox=hinR?d1:d0;o+=L(ox,z0,ha,(z0+z1-fa)/2,.13,`${C.T(1.2)} ${C.T(.8)}`)+L(ha,(z0+z1-fa)/2,ox,z1-fa,.13,`${C.T(1.2)} ${C.T(.8)}`)}}
   else if(x.ea==='briefkasten'){o+=R(u0,z0,u1,z1,'#fff',.25)+(x.her?''/* mod:import2 */:bk(u0,u1,z0,z1,x.n||1))}
   else if(x.ea==='gitter'){o+=R(u0,z0,u1,z1,'#fff',.18);const st=Math.max(.025,(z1-z0)/8);for(let z=z0+st;z<z1-.005;z+=st)o+=L(u0+.015,z,u1-.015,z,.13)}
   else if(x.ea==='glasbaustein'){const nu=Math.max(1,Math.round((u1-u0)/.19)),nz=Math.max(1,Math.round((z1-z0)/.19));for(let k=1;k<nu;k++){const u=u0+k*(u1-u0)/nu;o+=L(u,z0,u,z1,.1)}for(let k=1;k<nz;k++){const z=z0+k*(z1-z0)/nz;o+=L(u0,z,u1,z,.1)}o+=R(u0,z0,u1,z1,'none',.25)}
@@ -260,7 +263,8 @@ C.HOOKS.open3.push((o,{I,lo,hi,z0,B,prism,isO})=>{if(!isEa(o)||o.ea==='kellerfen
  const R=(s0,s1,a0,a1)=>[pt(I,s0,a0),pt(I,s1,a0),pt(I,s1,a1),pt(I,s0,a1)],zb=z0+(o.sill||0),zt=zb+o.h,K=k=>B(isO?'sel':k);
  const box=(k,s0,s1,a0,a1,za,zz)=>{const b=K(k);prism(b.a,b.ids,o.id,R(s0,s1,Math.min(a0,a1),Math.max(a0,a1)),za,zz)};
  if(o.ea==='garage'){const typ=o.typ||'sek';box('frame',lo,hi,dIn,dIn+sgIn*.04,zb,zt);if(typ==='sek'){const np=Math.max(3,Math.round(o.h/.53));for(let k=1;k<np;k++){const z=zb+k*o.h/np;box('frame',lo,hi,dIn-sgIn*.005,dIn,z-.01,z+.01)}}}
- else if(o.ea==='haustuer'){const st=Math.max(.2,Math.min(o.w-.6,+o.st||.4)),r=(o.sts||'r')==='r',sA=r?hi-st:lo,sB=r?hi:lo+st,dA=r?lo:lo+st,dB=r?hi-st:hi;
+ else if(o.ea==='haustuer'){const st=Math.max(.2,Math.min(o.w-.6,+o.st||.4)),r=(o.sts||'r')==='r',q=C.leibO(o)?C.tuerR(o)-.03:0,sA=r?hi-st:lo+q,sB=r?hi-q:lo+st,dA=r?lo+q:lo+st,dB=r?hi-st:hi-q;
+  if(q){box('frame',lo,lo+q+.03,mC-.04,mC+.04,zb,zt);box('frame',hi-q-.03,hi,mC-.04,mC+.04,zb,zt);box('frame',lo+q,hi-q,mC-.04,mC+.04,zt-q-.03,zt)}// mod:leibung Rahmen
   box('door',dA+.03,dB-.03,mC-.03,mC+.03,zb,zt-.03);box('frame',sA,sA+.06,mC-.04,mC+.04,zb,zt);box('frame',sB-.06,sB,mC-.04,mC+.04,zb,zt);box('frame',sA,sB,mC-.04,mC+.04,zt-.06,zt);box('frame',sA,sB,mC-.04,mC+.04,zb,zb+.06);box('glass',sA+.06,sB-.06,mC-.005,mC+.005,zb+.06,zt-.06)}
  else if(o.ea==='briefkasten'){box('frame',lo,hi,dOut,dOut+sgIn*.03,zb,zt);box('frame',lo,hi,dIn,dIn-sgIn*.02,zb,zt)}
  else if(o.ea==='gitter'){const st=Math.max(.025,o.h/8);for(let z=zb+st/2;z<zt;z+=st)box('frame',lo,hi,dOut,dOut+sgIn*.03,z-.005,z+.005)}

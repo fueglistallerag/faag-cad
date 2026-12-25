@@ -59,10 +59,10 @@ const werte=()=>ev(id=>{const C=CAD,t=C.huelle.ana().terr[0],k=C.M.gel.koten.fin
  return{ok:t.ok,soll:C.kote(C.gef6.z(t,k.p)),hk:hk&&hk.textContent,hk2:hk&&hk.nextElementSibling&&hk.nextElementSibling.textContent,
   stSoll:'OK '+C.kote(C.gef6.z(t,t.lblC)),st:st&&st.nextElementSibling&&st.nextElementSibling.textContent,
   a:(document.querySelector('text[data-tx$=".0.a"]')||{}).textContent,b:(document.querySelector('text[data-tx$=".0.b"]')||{}).textContent,
-  aSoll:C.kote(C.gef6.z(t,F[0].a)),bSoll:C.kote(C.gef6.z(t,F[0].b)),zb:C.gef6.z(t,F[0].b),max:C.gef6.zMax(t)}},hk.id);
+  aSoll:C.kote(C.gef6.zAb(t,F[0].H)),bSoll:C.kote(C.gef6.zAb(t,F[0].D)),zb:C.gef6.zAb(t,F[0].D),max:C.gef6.zMax(t)}},hk.id);
 let v=await werte();
 ok(v.hk===v.soll&&/OK Belag/.test(v.hk2||''),'Höhenkote = OK Belag an dieser Stelle: '+v.hk+' ('+v.hk2+'), nicht ±0.00/Terrain');
-ok(v.hk!=='±0.00'&&Math.abs(v.max-v.ok)<1e-6,'Kote real «+x.xx» (OK Terrasse '+v.ok.toFixed(2)+')');
+ok(v.hk!=='±0.00'&&Math.abs(v.max-(v.ok-.07))<1e-6,'Kote real «+x.xx» (OK Terrasse '+v.ok.toFixed(2)+')');
 ok(v.st&&v.st.endsWith(v.stSoll),'Stempel der Terrasse: '+v.st+' = OK Belag am Stempel ('+v.stSoll+')');
 ok(v.a===v.aSoll&&v.b===v.bSoll,'Gefällekoten '+v.a+' / '+v.b+' = Modell');
 // Kote an der Spitze von Hand eintippen (2 cm tiefer), dann Geschosshöhe EG ändern (Grundlagen): alles geht mit
@@ -125,7 +125,8 @@ r3=await raumBei(43.1,3.2);ok(r3.name==='Doppelgarage','Garagentor, Breite 5.84 
 // AZ zieht beide ab
 const az=await ev(()=>{const g=CAD.NW.levelGeo('EG');return{abz:g.abz.map(a=>a.name+' '+a.A.toFixed(2)),ab:g.ab,AG:g.AG,agf:g.agf,rows:CAD.NW.azCalc().rows.map(r=>[r.l.id,r.zaehlt,r.g.agf.toFixed(2)])}});
 ok(az.abz.some(s=>/^Garage /.test(s))&&az.abz.some(s=>/^Doppelgarage /.test(s)),'AZ: Garage und Doppelgarage werden abgezogen '+JSON.stringify(az.abz));
-ok(Math.abs(az.agf-Math.max(0,az.AG-az.ab))<1e-6&&az.ab>30,'AZ EG: anrechenbar '+az.agf.toFixed(2)+' = '+az.AG.toFixed(2)+' − '+az.ab.toFixed(2));
+// Abzug nur innerhalb der anrechenbaren Fläche (Plankontrolle 911): die Garagen liegen hier ausserhalb des Hausumrisses, zählen also gar nicht
+ok(Math.abs(az.agf-Math.max(0,az.AG-az.ab))<1e-6&&az.agf<=az.AG+1e-6,'AZ EG: anrechenbar '+az.agf.toFixed(2)+' = '+az.AG.toFixed(2)+' − '+az.ab.toFixed(2));
 // Name von Hand bleibt
 await ev(id=>{const r=CAD.findAny(id);r.name='Werkstatt';CAD.commit()},r1.id);r1=await raumBei(21.8,3.2);
 ok(r1.name==='Werkstatt'&&r1.fix,'von Hand umbenannt: bleibt «Werkstatt»');

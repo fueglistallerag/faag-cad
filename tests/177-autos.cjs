@@ -71,6 +71,26 @@ ok(!haut.length,'3D: Leuchten, Scheiben und Linien liegen bei allen Modellen auf
 // Rückspiegel: links und rechts je ein Gehäuse mit Glas, Aussenkante = Breite mit Spiegeln, auf Höhe der Seitenscheibe, nicht im Türblech
 const spi=await ev(()=>{const A=CAD.autos,o=[];for(const k in A.MOD){const F=A.form(k),S=A.spiegel(F);if(S.length!==2||S.some(q=>{const x=q.alle.map(p=>Math.abs(p[0])),z=q.alle.map(p=>p[2]),b=Math.max(...x)-Math.min(...x),h=Math.max(...z)-Math.min(...z);return Math.abs(Math.max(...x)-F.m.BS/2)>.002||b<.12||b>.34||h<.11||h>.24||Math.min(...z)<F.gu(q.y)||Math.max(...z)>F.m.H-.08}))o.push(k)}return o});
 ok(!spi.length,'Rückspiegel bei allen Modellen: Breite mit Spiegeln, Grösse und Höhe plausibel '+spi.join(', '));
+// G-Klasse aus einzelnen Teilen (autobau.js): Masse wie in der Liste, leichte Fassung zum Zeichnen, feine mit Klarlack, Glas deckend
+const gk=await ev(()=>{const C=CAD,A=C.autos,f=C.HOOKS.build3.find(f=>/autos\(\)/.test(f)&&/'auto'/.test(f)),S=C.M.symb,alt=S.slice(),o={};S.length=0;S.push({id:'GK',lv:C.M.levels[0].id,s:'fz_mb_g',p:[0,0],rot:0});
+ for(const s of ['leicht','fein']){A.stufe(s);const g=new C.THREE.Group();f(g,{li:0,pick:[]});g.updateMatrixWorld(true);const v=new C.THREE.Box3().setFromObject(g).getSize(new C.THREE.Vector3());o[s]={v:[v.x,v.y,v.z],n:g.children.reduce((q,m)=>q+m.userData.ids.length,0),nan:g.children.some(m=>[...m.geometry.attributes.normal.array].some(w=>!isFinite(w))),lack:g.children.some(m=>m.material.clearcoat>0),durch:g.children.some(m=>m.material.transparent),netze:g.children.length}}
+ A.stufe('leicht');S.length=0;S.push(...alt);const m=A.MOD.fz_mb_g;o.soll=[m.BS,m.H,m.L];return o});
+ok(['leicht','fein'].every(s=>gk[s].v.every((v,i)=>Math.abs(v-gk.soll[i])<.012)&&!gk[s].nan&&!gk[s].durch&&gk[s].netze<16)&&gk.leicht.n<26000&&gk.fein.n>gk.leicht.n&&gk.fein.lack&&!gk.leicht.lack,'G-Klasse aus Teilen: Masse, leichte und feine Fassung '+JSON.stringify(gk));
+// Die übrigen Modelle (autorelief.js): Leuchten, Scheiben, Öffnungen mit Tiefe, Räder im offenen Radkasten
+const re=await ev(()=>{const C=CAD,A=C.autos,f=C.HOOKS.build3.find(f=>/autos\(\)/.test(f)&&/'auto'/.test(f)),S=C.M.symb,alt=S.slice(),o=[];
+ for(const k of Object.keys(A.MOD).filter(k=>!A.MOD[k].neutral&&k!=='fz_mb_g')){const m=A.MOD[k];let n0=0;S.length=0;S.push({id:'RE',lv:C.M.levels[0].id,s:k,p:[0,0],rot:0});
+  for(const s of ['leicht','fein']){A.stufe(s);const g=new C.THREE.Group();f(g,{li:0,pick:[]});g.updateMatrixWorld(true);const v=new C.THREE.Box3().setFromObject(g).getSize(new C.THREE.Vector3()),n=g.children.reduce((q,x)=>q+x.userData.ids.length,0),R=g.children.map(x=>x.userData.std.userData.rolle),e=[];
+   [m.BS,m.H,m.L].forEach((w,i)=>{if(Math.abs([v.x,v.y,v.z][i]-w)>.015)e.push('Mass '+i+' '+[v.x,v.y,v.z][i].toFixed(3)+' statt '+w)});
+   if(g.children.some(x=>[...x.geometry.attributes.normal.array,...x.geometry.attributes.position.array].some(w=>!isFinite(w))))e.push('NaN');if(R.some(x=>!x))e.push('Fläche ohne Werkstoff');for(const w of ['lack','glas','gummi','felge','licht','rot','dunkel'])if(!R.some(x=>x===w||w==='felge'&&x==='felged'))e.push('ohne '+w);
+   if(g.children.some(x=>x.material.transparent))e.push('durchsichtig');if(g.children.length>=18)e.push(g.children.length+' Netze');if(s==='leicht'){n0=n;if(n>60000)e.push(n+' Dreiecke')}else if(n<=n0)e.push('fein nicht feiner');
+   if(e.length)o.push(k+' '+s+': '+e.join(', '))}}
+ A.stufe('leicht');S.length=0;S.push(...alt);return o});
+ok(!re.length,'fünfzehn Modelle mit Tiefe: Masse, Werkstoffe, leichte und feine Fassung '+re.join(' | '));
+// Christian 25.12.2026: «viele gleiche Elemente … nicht genau weiss, ob es jetzt das ein oder andere Auto ist»: Front und Heck je Modell eigen
+const ei=await ev(()=>{const A=CAD.autos,ks=Object.keys(A.MOD).filter(k=>!A.MOD[k].neutral&&k!=='fz_mb_g'),K=ks.map(k=>A.form(k,1).K),o=[];for(const [w,f] of [['Leuchten vorne',q=>q.vorn||q.lampe],['Leuchten hinten',q=>q.hinten]]){const v=K.map(q=>JSON.stringify(f(q)));v.forEach((x,i)=>{if(!x||v.indexOf(x)!==i)o.push(ks[i]+' '+w)})}
+ // Porsche: Haube in der Mitte höchstens 2 cm unter der Zeichnung und nach aussen gewölbt, keine Delle
+ const F=A.form('fz_porsche_911',1);for(let y=3.2;y<3.9;y+=.1){const m=F.ring(y).at(-1);if(F.top(y)-m[1]>.02)o.push('Haube 911 bei '+y.toFixed(1)+' '+(F.top(y)-m[1]).toFixed(3))}const f=A.MOD;if(new Set(ks.map(k=>f[k].f)).size!==ks.length)o.push('gleiche Farbe');return o});
+ok(!ei.length,'jedes Modell mit eigenen Leuchten vorne und hinten und eigener Farbe, Haube des 911 ohne Delle '+ei.join(', '));
 await W(500);await ev(()=>{const C=CAD;C.cam.position.set(-3,5,16);C.ctl.target.set(8,.3,3);C.ctl.update()});await W(800);await bild('3d');
 }catch(e){fehl=e;console.log('FEHLER',e.stack)}
 await zu();if(fehl||process.exitCode)errs.push('Test 177 rot');console.log('errs',errs)})();

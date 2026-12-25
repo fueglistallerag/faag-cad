@@ -3,10 +3,10 @@
 // - Tür: Zarge mit Anschlag an beiden Leibungen, Türblatt als Fläche (4 cm), Aufschlag dünn, Mass «Breite/Höhe» als Bruch
 //   in der Öffnung auf der Aufschlagseite (wie «88/2.10»)
 // - Fenster: Blend- und Flügelrahmen mit Anschlag, Glas grau, Stulp bei zwei Flügeln; Raffstoren-/Rollladenkasten «RAF»/«RL»
-//   in der Dämmung; Beschriftung braun «3  Fenster 1 tlg - DrehKipp», darunter «UK.F.ST.» und «OK.F.FB.» (Fenstertür «OK.F.SW.»)
+//   in der Dämmung; Beschriftung braun «3  Fenster 1 tlg - DrehKipp», darunter «OK.R.BR.», «UK.R.ST.» und «UK.F.ST.» (Fenstertür «OK.F.SW.»)
 //   zweizeilig; Fensternummern automatisch je Typ, wo keine Nummer gesetzt ist
 // - Treppe: im Grundriss «2s + a», Podestkote; im Schnitt Treppenverhältnis und Handlauf
-// - Fassade: UK.F.ST / OK.F.FB je Fenster, Fensternummer braun im Fenster
+// - Fassade: UK.F.ST / OK.R.BR je Fenster, Fensternummer braun im Fenster
 // - Koten im Schnitt und in der Fassade «+2.80 = 455.10» (relativ = m ü. M., Bezug unter Gelände), optional mit Hauskürzel
 const C=window.CAD;const H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},cr=(a,b)=>a[0]*b[1]-a[1]*b[0];
@@ -30,7 +30,11 @@ function posNr(x){if(!x)return'';if(x.nr)return String(x.nr);const M=C.M;
   NC={M,v:C.VER,n:M.open.length,map}}
  return NC.map.get(x.id)||''}
 const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s'?'Schiebefenster':x.oa==='d'?'Fenster - Dreh':x.tpl==='HS300'?'Hebeschiebefenster':x.sill<0.05?((+x.fl||(x.w>1.6?2:1))>=2?'Tür 2 tlg - DrehKipp':'Tür 1 tlg - DrehKipp'):(+x.fl||(x.w>1.6?2:1))>=2?'Fenster 2 tlg - DrehKipp':'Fenster 1 tlg - DrehKipp';
-const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.F.FB. ')+C.kote(lz+(x.sill||0));
+// mod:werk50 Rohkoten: Öffnung im Modell = Rohmass (Mauerlicht). Fertig Sturz = roher Sturz minus Überdeckung des Rahmens durch die
+// Aussendämmung; ohne Überdeckung (innen bündig, keine Dämmung) steht nur der rohe Sturz.
+function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(x.kind==='tuer')return C.lapO(x);if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;return C.lapO(x)}
+function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapOf(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
+const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
 
 /* ---------- Grundriss: Tür und Fenster (Haken openSym, umhüllt die Kerndarstellung) ---------- */
 let INW=false;
@@ -54,11 +58,12 @@ function door(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,pc=C.phCo
  const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-2*(ZA-ZF)-.004),ht=hs+k*(ZA-ZF),d0=f+sg*.012;
  s+=poly([[ht,d0],[ht+k*.04,d0],[ht+k*.04,d0+sg*wl],[ht,d0+sg*wl]].map(q=>Q(q[0],q[1])),'#fff',lw(.25),col,' data-d50="blatt"');
  const h0=Q(ht,d0),leaf=Q(ht,d0+sg*wl),o0=Q(os-k*(ZA-ZF),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
+ s+=C.griffSym(h0,mul(I.n,sg),mul(I.u,k),wl,.04,col);
  s+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
  s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);
  // Mass als Bruch Breite/Höhe in der Öffnung, Aufschlagseite
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+g*C.pm(5.4))),ang=angOf(I);
-  s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
+  s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${C.werk50.tuerText(x,fs,BR)}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
  return`<g data-id="${x.id}">${s}</g>`}
 
 function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,pc=C.phCol(x),col=isS?'#0a84ff':(pc&&pc!==C.phCol(w))?pc:'#111';
@@ -71,18 +76,18 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
  // Rahmen: innen abdecken, Blendrahmen und Flügel mit Anschlag, Glas grau, Stulp
  if(x.w>.3){const fm=(f0+f1_)/2,a0=f0+.012,a1=f1_-.008,fest=x.oa==='fest',nf=fest&&!x.teil?1:Math.max(1,Math.min(6,+x.fl||(x.w>1.6?2:1)))/* mod:raumfenster bis 6 */;// mod:baukasten
   e+=poly([[lo+.05,f0+.002],[hi-.05,f0+.002],[hi-.05,f1_-.002],[lo+.05,f1_-.002]].map(q=>Q(q[0],q[1])),'#fff','0',col,' stroke="none"');
-  for(const [t0,k] of [[lo,1],[hi,-1]]){e+=poly([[t0,f0],[t0+k*.055,f0],[t0+k*.055,fm],[t0+k*.04,fm],[t0+k*.04,f1_],[t0,f1_]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="rahmen"');
-   if(!fest)e+=poly([[t0+k*.04,fm],[t0+k*.055,fm],[t0+k*.055,a0],[t0+k*.1,a0],[t0+k*.1,a1],[t0+k*.04,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)}
-  const fr=.06,wf=(x.w-2*fr)/nf,ed=[lo+(fest?.055:.1)];for(let j=1;j<nf;j++){const tm=lo+fr+j*wf;e+=poly([[tm-.05,a0],[tm+.05,a0],[tm+.05,a1],[tm-.05,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)+line(Q(tm,a0),Q(tm,a1),lw(.13),col);ed.push(tm-.05,tm+.05)}ed.push(hi-(fest?.055:.1));
+  for(const [t0,k] of [[lo,1],[hi,-1]]){e+=poly([[t0,f0],[t0+k*.07,f0],[t0+k*.07,fm],[t0+k*.045,fm],[t0+k*.045,f1_],[t0,f1_]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="rahmen"');
+   if(!fest)e+=poly([[t0+k*.045,fm],[t0+k*.07,fm],[t0+k*.07,a0],[t0+k*.125,a0],[t0+k*.125,a1],[t0+k*.045,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)}
+  const fr=.06,wf=(x.w-2*fr)/nf,ed=[lo+(fest?.07:.125)];for(let j=1;j<nf;j++){const tm=lo+fr+j*wf;e+=poly([[tm-.05,a0],[tm+.05,a0],[tm+.05,a1],[tm-.05,a1]].map(q=>Q(q[0],q[1])),'#fff',lw(.13),col)+line(Q(tm,a0),Q(tm,a1),lw(.13),col);ed.push(tm-.05,tm+.05)}ed.push(hi-(fest?.07:.125));
   const gm=(a0+a1)/2;for(let j=0;j<ed.length;j+=2)if(ed[j+1]-ed[j]>.02)e+=poly([[ed[j],gm-.011],[ed[j+1],gm-.011],[ed[j+1],gm+.011],[ed[j],gm+.011]].map(q=>Q(q[0],q[1])),'#8e959c',lw(.1),col,' data-d50="glas"')}
  // Storenkasten in der Dämmung
- if(x.sk&&x.lage!=='innen'){const dA=I.d[n]+sgo*.06;if((f0-dA)*sgo>.04){e+=poly([[lo-.04,dA],[hi+.04,dA],[hi+.04,f0],[lo-.04,f0]].map(q=>Q(q[0],q[1])),'#fff',lw(.18),col,' data-d50="raf"');
-  const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+f0)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(f0-dA)*C.pv.s*.8))}" fill="#111">${x.sk==='roll'?'RL':'RAF'}</text>`}}}
+ const NI=x.sk&&C.sonne&&C.sonne.nische(x);/* mod:sonnenschutz über der Schnittebene: gestrichelt */if(NI){const dA=NI.kF,dB=NI.kB,lp=lapOf(x);{e+=poly([[lo+lp,dA],[hi-lp,dA],[hi-lp,dB],[lo+lp,dB]].map(q=>Q(q[0],q[1])),'none',lw(.13),col,` data-d50="raf" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"`);
+  const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+dB)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(dB-dA)*C.pv.s*.8))}" fill="#111">${C.sonne.ART[x.sk].kurz}</text>`}}}
  // Beschriftung wie im Werkplan: braun Nummer und Typ, darunter UK Sturz und OK Brüstung/Schwelle zweizeilig
  const fs=C.T(2.0);if(hadLbl&&fs>=5){const lz=C.lvOf(w.lv).z,ang=angOf(I),q=k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))),nr=posNr(x);
   const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
   e+=`<g pointer-events="none" data-d50="fbs" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">`+tx(4.2,isS?'#0a84ff':BR,(nr?esc(nr)+'  ':'')+typOf(x),` data-tx="o:${x.id}:nr"`);
-  if(hadKt)e+=tx(6.6,'#111',fbTxt(x,lz),` font-size="${f1(fs*.9)}"`)+tx(8.8,'#111','UK.F.ST. '+C.kote(lz+(x.sill||0)+x.h),` font-size="${f1(fs*.9)}"`);e+='</g>'}
+  if(hadKt)fkoten(x,lz).forEach((t,i)=>{e+=tx(6.3+i*2.2,'#111',t,` font-size="${f1(fs*.9)}"`)});e+='</g>'}
  return s.slice(0,-4)+e+'</g>'}
 
 /* ---------- Grundriss: Treppe «2s + a», Podestkoten ---------- */
@@ -105,16 +110,17 @@ H.elevDraw.push(D=>{if(!on())return'';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1
    const za=L.z,zb=L.z+L.h,uq=ub+(ua-ub)*.06,zq=za+.9,p=C.W2S([uq,zq]),lh=fs*1.25,anc=ua>ub?'start':'end';// unter dem Lauf beim Austritt (dort ist die Durchgangshöhe frei)
    const lines=[['Treppenverhältnis',' font-weight="700"'],['2s + a = rund 63',''],[`2 × ${(c.r*100).toFixed(1)} + ${(c.g*100).toFixed(1)} = ${(2*c.r*100+c.g*100).toFixed(1)}`,''],[`${c.n} Stg. à ${(c.r*100).toFixed(1)} cm`,'']];
    o+=`<g data-d50="tv" pointer-events="none" text-anchor="${anc}">`+lines.map((l,j)=>`<text x="${f1(p[0])}" y="${f1(p[1]+j*lh)}" font-size="${f1(fs)}" font-family="${F}"${l[1]} paint-order="stroke" stroke="#fff" stroke-width="${f1(fs*.25)}">${l[0]}</text>`).join('')+'</g>';
+   // mod:treppebau rundes Rohr mit Verlängerung an An- und Austritt; nur gerade Treppen
    const straight=!(C.STX&&C.STX.on&&C.STX.on(st));
-   if(straight&&st.hl&&(st.hl.l||st.hl.r)){const A=[ua,za+c.r+.9],B=[ub,zb+.9-c.r*.0];const a=C.W2S(A),b=C.W2S(B);
-    o+=`<g data-d50="handlauf" pointer-events="none"><line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#111" stroke-width="${lw(.35)}"/>`+T_(ua+(ub-ua)*.18,A[1]+(B[1]-A[1])*.18+.1,'Handlauf',` text-anchor="middle"`)+'</g>'}}}
+   if(straight&&st.hl&&(st.hl.l||st.hl.r)){const h=C.STX.hand(st)[0],Q=h.P.map(q=>[U(q.p),za+q.z]),R=C.STX.rohr(Q,h.d),m=Q[Math.floor(Q.length/2)-1],n=Q[Math.floor(Q.length/2)];
+    if(R.length&&Math.abs(n[0]-m[0])>.3)o+=`<g data-d50="handlauf" pointer-events="none"><polygon points="${R.map(q=>C.W2S(q).map(f1).join(',')).join(' ')}" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`+T_(m[0]+(n[0]-m[0])*.18,m[1]+(n[1]-m[1])*.18+.1,'Handlauf',` text-anchor="middle"`)+'</g>'}}}
  else{// Fassade
   for(const it of D.items){if(it.t!=='w'||!it.o||it.o.kind!=='fenster')continue;const x=it.o,w=C.M.walls.find(v=>v.id===x.wall),L=w&&C.lvOf(w.lv),I=w&&C.infC.get(w.id);if(!L||!I)continue;
    const sn=Math.sign(I.d[I.ly.length]-I.d[0])||1;if((I.n[0]*E.v[0]+I.n[1]*E.v[1])*sn>-.5)continue;// nur Fenster der Fassade zum Betrachter
-   const tri=(u,z,dn)=>{const p=C.W2S([u,z]),a=Math.max(3,C.T(1.1));return dn?`<path d="M${f1(p[0]-a)} ${f1(p[1]-a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(a*1.4)}z" fill="#111"/>`:`<path d="M${f1(p[0]-a)} ${f1(p[1]+a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(-a*1.4)}z" fill="#111"/>`};
-   const ul=Math.min(it.u0,it.u1),ur=Math.max(it.u0,it.u1),uc=(ul+ur)/2,zt=L.z+(x.sill||0)+x.h,zb=L.z+(x.sill||0),a=Math.max(3,C.T(1.1));
-   o+=`<g data-d50="fkote" pointer-events="none">${tri(ul+.08,zt,true)}${T_(ul+.08,zt,'UK.F.ST '+C.kote(zt),'',a*1.6,-a*.4)}${tri(ul+.08,zb-(it.bank?.05:0),false)}${T_(ul+.08,zb-(it.bank?.05:0),fbTxt(x,L.z).replace('. ',' ').replace('F.SW.','F.SW').replace('F.FB.','F.FB'),'',a*1.6,fs*1.1)}</g>`;
-   const nr=posNr(x);if(nr){const p=C.W2S([uc,(zt+zb)/2]);o+=`<text data-d50="fnr" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(8,C.T(2.5)))}" font-family="${F}" fill="${BR}" pointer-events="none" paint-order="stroke" stroke="#fff" stroke-width="2">${esc(nr)}</text>`}}}
+   const tri=(u,z,dn)=>{const p=C.W2S([u,z]),a=Math.max(3,C.T(1.1));return dn?`<path d="M${f1(p[0]-a)} ${f1(p[1]-a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(a*1.4)}z" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`:`<path d="M${f1(p[0]-a)} ${f1(p[1]+a*1.4)}h${f1(2*a)}l${f1(-a)} ${f1(-a*1.4)}z" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`};
+   const ul=Math.min(it.u0,it.u1),ur=Math.max(it.u0,it.u1),uc=(ul+ur)/2,zt=it.z1/* mod:werk50 fertig Sturz = wie gezeichnet */,zb=L.z+(x.sill||0),a=Math.max(3,C.T(1.1));
+   o+=`<g data-d50="fkote" pointer-events="none">${tri(ul+.08,zt,true)}${T_(ul+.08,zt,'UK.F.ST '+C.kote(zt),'',a*1.6,-a*.4)}${(x.sill||0)<.05?tri(ul+.08,zb,false):tri(ul+.08,zb-(it.bank?.05:0),false).replace('fill="#fff"','fill="#111"')/* rohe Brüstung: gefüllt */}${T_(ul+.08,zb-(it.bank?.05:0),fbTxt(x,L.z).replace('. ',' ').replace('F.SW.','F.SW').replace('R.BR.','R.BR'),'',a*1.6,fs*1.1)}</g>`;
+   const nr=posNr(x);if(nr){const p=C.W2S([uc,C.werk50?C.werk50.sicht(D,it):(zt+zb)/2]);o+=`<text data-d50="fnr" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="middle" dominant-baseline="middle" font-size="${f1(Math.max(8,C.T(2.5)))}" font-family="${F}" fill="#111" pointer-events="none" paint-order="stroke" stroke="#fff" stroke-width="2">${esc(nr)}</text>`}}}
  return o});
 
 /* ---------- Koten: relativ = m ü. M. (Haken elevKote im Kern) ---------- */
@@ -123,10 +129,9 @@ H.elevKote.push((t,z)=>{const s=R();if(s.aus===true||s.muem===false)return;const
 
 /* ---------- Befehle, Leiste ---------- */
 H.commands.push(s=>{let m;
- if(/^(raffstoren|storen|storenkasten) (alle|überall)$/.test(s)){let k=0;for(const o of C.M.open)if(o.kind==='fenster'&&!o.art&&!o.ea&&!o.sk&&o.w>=.5){o.sk='raff';k++}C.commit();return k?`Raffstorenkasten bei ${k} Fenstern gesetzt (im 1:50 «RAF» in der Dämmung, im Schnitt Kasten über dem Fenster).`:'Alle Fenster haben schon einen Storenkasten.'}
  if((m=s.match(/^hauskürzel\s+(.+)$/))){const v=m[1].trim();S().haus=/^(aus|kein|keins|-)$/.test(v)?undefined:v.toUpperCase().slice(0,6);C.commit();return S().haus?`Koten mit Hauskürzel «${S().haus}», z.B. «OG ${S().haus} +2.80 = …».`:'Koten ohne Hauskürzel.'}
  if((m=s.match(/^(?:koten )?m ?ü\.? ?m\.? (ein|aus)$/))){S().muem=m[1]==='ein'?undefined:false;C.commit();return m[1]==='ein'?'Koten mit m ü. M.':'Koten nur relativ.'}
  if((m=s.match(/^(?:büro|werkplan|bürodarstellung)(?: 1:50)? (ein|aus)$/))){S().aus=m[1]==='aus'?true:undefined;C.commit();return m[1]==='aus'?'Bürodarstellung 1:50 aus (einfache Symbole).':'Bürodarstellung 1:50 ein: Zarge, Rahmen, Bruchmass, Beschriftung braun.'}
 });
 C.RB&&C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<rect x="4" y="4" width="16" height="16"/><path d="M4 9h5v11M20 9h-4" /><path d="M9 9a7 7 0 0 1 7 7" stroke-dasharray="2 2"/>',label:'Werkplan 1:50',title:'Türen, Fenster, Treppen und Koten im 1:50 wie die Büropläne (Zarge, Rahmen, Bruchmass, Beschriftung braun, m ü. M.)',run(){S().aus=S().aus===true?undefined:true;C.commit();C.say(S().aus?'Bürodarstellung 1:50 aus.':'Bürodarstellung 1:50 ein.');if(C.RB.render)C.RB.render()},on:()=>R().aus!==true}));
-C.d50={posNr,typOf};
+C.d50={posNr,typOf,lapOf,fkoten};

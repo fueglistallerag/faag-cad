@@ -7,8 +7,9 @@ const C=window.CAD,VX=C.VX,$=s=>document.querySelector(s),esc=C.esc;
 // Massiv tragend (Beton, Backstein) kräftig, Dämmung fein, Schichtgrenzen nach dem kräftigeren Nachbarn.
 const SCS=[200,100,50,20];
 const LWDEF={
- beton:[.35,.5,.7,1.0],mauer:[.25,.35,.5,.7],holz:[.18,.25,.35,.5],andere:[.13,.18,.25,.35],
- daemm:[.13,.13,.18,.25],install:[.13,.13,.13,.18],putz:[.13,.13,.13,.18],ub:[.13,.18,.25,.35],
+ // Christian 25.12.2026 (Probeausdruck 1:50 «feiner»): wie Büropläne 597/617, geschnittene Bauteile 1:50 = 0.35 mm
+ beton:[.18,.25,.35,.5],mauer:[.18,.25,.35,.5],holz:[.13,.18,.25,.35],andere:[.10,.13,.18,.25],
+ daemm:[.13,.13,.18,.25],install:[.13,.13,.13,.18],putz:[.13,.13,.13,.18],ub:[.10,.13,.18,.25],
  ziegel:[.13,.13,.18,.25],luft:[.13,.13,.13,.13],glas:[.13,.13,.13,.18]};
 let LWT=null;
 function lwTab(){if(!LWT){let u=null;try{u=JSON.parse(localStorage.getItem('bzcad-strich'))}catch(e){}LWT=JSON.parse(JSON.stringify(LWDEF));if(u)for(const k in u)if(LWT[k]&&Array.isArray(u[k]))LWT[k]=LWT[k].map((v,i)=>+u[k][i]>0?+u[k][i]:v)}return LWT}
@@ -22,12 +23,12 @@ C.HOOKS.planUnder.push(lv=>{
  if(C.scale>20)return'';let a='',f='';
  for(const w of C.M.walls){if(w.lv!==lv||C.wandhoehe&&C.wandhoehe.inAnsicht(w))continue;const P=C.WT[w.type]&&C.WT[w.type].putz;if(!P)continue;const g=VX.gx('walls',w);if(g&&g.hide)continue;
   const RD=w.bg&&C.waende?C.waende.rund(w):null;
-  C.wallPieces(w,(i,p,m)=>{const I=m.I,n=I.ly.length;
+  C.wallPieces(w,(i,p,m)=>{if(m.lb)return;/* mod:leibung */const I=m.I,n=I.ly.length;
    const strip=(s0,s1,d,t,sg)=>{if(RD){const [a,b]=sg>0?[p[0],p[1]]:[p[3],p[2]],Z=RD.G.Z,off=q=>{const v=[q[0]-Z[0],q[1]-Z[1]],r=Math.hypot(v[0],v[1]),o=(v[0]*I.n[0]+v[1]*I.n[1]>0?1:-1)*sg*t;return[Z[0]+v[0]*(r+o)/r,Z[1]+v[1]*(r+o)/r]};return C.PL(RD.kante(a,b).concat(RD.kante(off(b),off(a))))}// Bogenwand rund
     const q=[C.pt(I,s0,d),C.pt(I,s1,d),C.pt(I,s1,d+sg*t),C.pt(I,s0,d+sg*t)];return C.PL(q)};
    if(i===0&&P[0]>0){const t=P[0];const pp=strip(m.s[0]-(m.A.s===null?t:0),m.s[1]+(m.B.s===null?t:0),I.d[0],t,1);a+=`<polygon points="${pp}"/>`;f+=`<polygon points="${pp}"/>`}
    if(i===n-1&&P[1]>0){const t=P[1];const pp=strip(m.s[3]-(m.A.s===null?t:0),m.s[2]+(m.B.s===null?t:0),I.d[n],t,-1);a+=`<polygon points="${pp}"/>`;f+=`<polygon points="${pp}"/>`}
-  });
+  },{lap:true});/* Aussenputz bis an die Dämmkante */
  }
  if(!a)return'';const sw=C.lw(VX.mlw('putz',.13));
  // Umriss der Vereinigung: erst mit doppeltem Strich, dann Flächen ohne Strich darüber
@@ -140,7 +141,7 @@ function dlg(id){const L=tpls();ED=ED&&L.find(t=>t.id===ED.id)||tplOf(id)||tplOf
  <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 10px;align-items:center;margin-bottom:10px">
   <label>Name</label><input data-x="name" value="${esc(t.name)}"><label>Massstab</label>${sel('sc',t.sc||'',[['','unverändert'],...SCS.map(s=>[s,'1:'+s])])}
   <label>Massketten</label>${sel('chains',t.chains?1:0,[[1,'ein'],[0,'aus']])}<label>Fensterbeschr.</label>${sel('fbs',t.fbs?1:0,[[1,'ein'],[0,'aus']])}
-  <label>Phase</label>${sel('pv',t.pv||'',[['','unverändert'],['bestand','Bestand'],['umbau','Umbau'],['neu','Neu']])}<span></span><span></span></div>
+  ${!C.umbauProjekt||C.umbauProjekt()||t.pv?`<label>Phase</label>${sel('pv',t.pv||'',[['','unverändert'],['bestand','Bestand'],['umbau','Umbau'],['neu','Neu']])}<span></span><span></span>`:''}</div>
  <p style="font-weight:600;margin:6px 0">Regeln (von oben nach unten)</p>
  <table style="width:100%;border-collapse:collapse" id="vxrules"><tr style="color:#666;text-align:left"><th>Bauteil</th><th>Eigenschaft</th><th>Wert</th><th>Darstellung</th><th></th><th></th></tr>${rows||'<tr><td colspan="6" style="color:#888;padding:6px 0">Keine Regeln: alles wie gezeichnet.</td></tr>'}</table>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button class="ib" data-y="radd">+ Regel</button><span style="color:#666;align-self:center">Beispiele:</span><button class="ib" data-y="ex1">Holz-Metall-Fenster blau</button><button class="ib" data-y="ex2">Bestandswände grau</button><button class="ib" data-y="ex3">Leichtbauwände ausblenden</button></div>

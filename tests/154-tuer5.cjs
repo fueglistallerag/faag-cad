@@ -61,7 +61,7 @@ try{
   const R=q=>{const a=17*Math.PI/180;return[q[0]*Math.cos(a)-q[1]*Math.sin(a),q[0]*Math.sin(a)+q[1]*Math.cos(a)]};
   const Wl=(lv,P)=>{P=P.map(R);for(let i=0;i<P.length;i++)M.walls.push({id:C.nid('W'),lv,a:P[i],b:P[(i+1)%P.length],type:'AW36'})};
   Wl('EG',[[0,0],[20,0],[20,13],[0,10]]);Wl('OG',[[6,1.2],[20,1.2],[20,13],[6,10.9]]);
-  C.commit();const e=M.terrasse[0];if(e){e.rand='bruestung';C.commit()}C.select(null);C.setLevel('OG');C.setScale(50);C.pv.cx=5;C.pv.cy=7;C.pv.s=40;C.renderPlan()});
+  C.commit();const e=M.terrasse[0];if(e){e.rand='bruestung';e.bruAns='schnitt'/* geschnitten dargestellt (Vorgabe ist Aufsicht, 25.12.2026) */;C.commit()}C.select(null);C.setLevel('OG');C.setScale(50);C.pv.cx=5;C.pv.cy=7;C.pv.s=40;C.renderPlan()});
  await p.waitForFunction(()=>CAD.tuer5.PC,null,{timeout:15000});await ev(()=>CAD.renderPlan());await W(400);
  const B=await ev(()=>{const C=CAD,A=C.huelle.ana(),t=A.terr.find(t=>t.hi.id==='OG');if(!t)return{err:'keine Terrasse'};const g=C.tuer5.bruGeo(t);if(!g)return{err:'keine Brüstung'};
   const R=g.outline[0][0],ds=(p,a,b)=>{const u=[b[0]-a[0],b[1]-a[1]],L2=u[0]*u[0]+u[1]*u[1],k=Math.max(0,Math.min(1,((p[0]-a[0])*u[0]+(p[1]-a[1])*u[1])/L2));return Math.hypot(p[0]-a[0]-u[0]*k,p[1]-a[1]-u[1]*k)};

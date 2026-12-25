@@ -148,7 +148,7 @@ const MAT=new Map();
 function dreh(b,id,X,x,y,prof){const N=prof.reduce((m,q)=>Math.max(m,q[0]),0)<.05?12:28,P=(r,z,i)=>{const t=i/N*2*Math.PI,q=X([x+r*Math.cos(t),y+r*Math.sin(t)]);return C.T3(q[0],q[1],z)},tri=(...v)=>{for(const p of v)b.a.push(p.x,p.y,p.z);b.ids.push(id)};
  for(let j=0;j<prof.length-1;j++){const [r0,z0]=prof[j],[r1,z1]=prof[j+1];for(let i=0;i<N;i++){const A=P(r0,z0,i),B=P(r0,z0,i+1),D=P(r1,z1,i+1),E=P(r1,z1,i);if(r0>1e-6)tri(A,D,B);if(r1>1e-6)tri(A,E,D)}}}
 H.build3.push((model3,{li:top,pick})=>{const by=new Map(),B=c=>by.get(c)||by.set(c,{a:[],ids:[]}).get(c);
- for(const e of alle()){const i=li(e.lv);if(i<0||(C.cutTop&&i>top))continue;const X=Z.symXf(e);for(const S of koerper(e)){if(S.ug)continue;const b=B(S.c);
+ for(const e of alle()){const i=li(e.lv);if(i<0||(C.cutTop&&i>top)||C.formen3&&C.formen3.hat(e)/* mod:formen3 */)continue;const X=Z.symXf(e);for(const S of koerper(e)){if(S.ug)continue;const b=B(S.c);
   if(S.k){const [x,y,z,r,h]=S.k;dreh(b,e.id,X,x,y,Array.from({length:9},(_,j)=>{const t=(j/8-.5)*Math.PI;return[r*Math.cos(t),z+h*Math.sin(t)]}))}
   else if(S.r)dreh(b,e.id,X,S.r[0],S.r[1],S.r[2]);
   else if(S.s)dreh(b,e.id,X,S.s[0],S.s[1],[[0,S.s[2]],[S.s[4],S.s[2]],[0,S.s[3]]]);else C.prism(b.a,b.ids,e.id,S.p.map(X),S.z0,S.z1)}}

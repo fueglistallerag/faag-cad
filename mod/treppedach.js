@@ -45,8 +45,9 @@ function shape(st){const lv=C.lvOf(st.lv)||{h:2.8,z:0},c=C.stairCalc(st),fx=fxOf
  const at=s=>{const q=atL(s),dd=[q.d[0],t*q.d[1]],dw=add(mul(u,dd[0]),mul(nv,dd[1]));return{c:Wp(q.c),l:Wp(q.l),r:Wp(q.r),d:dw}};
  if(!ivs){ivs=[];const gg=tot/(n-1);for(let i=0;i<n-1;i++)ivs.push([i*gg,(i+1)*gg])}
  // Stützstellen zwischen s0 und s1: Teilstückgrenzen, Ecken, Bögen
- const samp=(s0,s1)=>{const ss=[s0,s1];P.forEach((p,i)=>{const o=offs[i];[o,o+p.len].forEach(x=>{if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});p.brk().forEach(b=>{const x=o+b;if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});
-   if(p.arc){const a0=Math.max(s0,o),a1=Math.min(s1,o+p.len),stp=6*DEG*p.rl;for(let x=a0+stp;x<a1-1e-6;x+=stp)ss.push(x)}});return[...new Set(ss.map(x=>Math.round(x*1e6)/1e6))].sort((a,b)=>a-b)};
+ const samp=(s0,s1)=>{let ss=[s0,s1];P.forEach((p,i)=>{const o=offs[i];[o,o+p.len].forEach(x=>{if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});p.brk().forEach(b=>{const x=o+b;if(x>s0+1e-6&&x<s1-1e-6)ss.push(x)});
+   if(p.arc){const a0=Math.max(s0,o),a1=Math.min(s1,o+p.len),stp=6*DEG*p.rl;for(let x=a0+stp;x<a1-1e-6;x+=stp)ss.push(x)}});/* mod:detailplan U-Treppe: am Podest springt die Innenkante vom Lauf zur Mitte des Treppenauges, darum beide Seiten der Grenze (sonst schräge Innenkante) */if(f==='U'){const G2=offs.slice(1);for(const b of G2){const i=ss.findIndex(x=>Math.abs(x-b)<1e-6);if(i<0)continue;ss=ss.filter(x=>Math.abs(x-b)>=1e-6);if(b>s0+1e-6)ss.push(b-1e-5);if(b<s1-1e-6)ss.push(b+1e-5)}}
+  return[...new Set(ss.map(x=>Math.round(x*1e6)/1e6))].sort((a,b)=>a-b)};
  const dedup=pts=>pts.filter((p,i)=>i===0||len(sub(p,pts[i-1]))>1e-5).filter((p,i,a)=>i<a.length-1||len(sub(p,a[0]))>1e-5);
  const band=(s0,s1)=>{const ss=samp(s0,s1),L=ss.map(s=>at(s).l),R=ss.map(s=>at(s).r).reverse();return dedup(L.concat(R))};
  const treads=ivs.map(([s0,s1],i)=>({i,s0,s1,poly:band(s0,s1),z:(i+1)*r,podest:(f==='L'||f==='U')&&i===n1-1}));
@@ -102,11 +103,10 @@ STX.svg=(st,isS,above)=>{const G=shape(st),T=C.T,lw=C.lw,col=isS?'#0a84ff':'#111
   const q=[pE[0]-ux[0]*ar*1.7-ux[1]*ar*.6,pE[1]-ux[1]*ar*1.7+ux[0]*ar*.6],q2=[pE[0]-ux[0]*ar*1.7+ux[1]*ar*.6,pE[1]-ux[1]*ar*1.7-ux[0]*ar*.6];
   s+=`<polygon points="${pE[0]},${pE[1]} ${q[0]},${q[1]} ${q2[0]},${q2[1]}" fill="${above?gc:col}"/>`;
   if(!above){const c0=C.W2S(G.at(.1).c);s+=`<circle cx="${c0[0]}" cy="${c0[1]}" r="${Math.max(2.5,T(.9))}" fill="none" stroke="${col}" stroke-width="${lw(.18)}"/>`}}
- // Handlauf (alle Formen)
- if(!above)for(const [k,side,E] of [['l',1,G.edgeL],['r',-1,G.edgeR]])if(st.hl&&st.hl[k]){const off=s0=>{const q=G.at(s0),p=k==='l'?q.l:q.r;return add(p,mul(nrm(sub(q.c,p)),.05))};
-  const ss=E.map(([x])=>x),lo=[0,...ss.filter(x=>x<sC),sC].map(off),hi=[sC,...ss.filter(x=>x>sC),G.tot].map(off);s+=pl(lo,lw(.35),false,col)+pl(hi,lw(.18),true,col);const e0=C.W2S(off(0));s+=`<circle cx="${e0[0]}" cy="${e0[1]}" r="${Math.max(1.5,T(.5))}" fill="${col}"/>`}
+ // Handlauf (alle Formen): mod:treppebau
+ if(!above)s+=STX.handSvg(st,sC,col);
  // Stufennummern auf der Lauflinie
- const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)G.treads.forEach((Tq,k)=>{if(above&&Tq.s1<=sC)return;const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
+ const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)if(!above)/* Treppe aus dem Geschoss darunter ohne Nummern: sie standen doppelt neben denen der Treppe dieses Geschosses (Christian 25.12.2026, Ausdruck 911) */G.treads.forEach((Tq,k)=>{const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
   s+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-family="${C.FONT}" fill="${above?gc:isS?'#0a84ff':'#333'}" pointer-events="none">${k+1}</text>`});
  if(!above&&C.pv.s>25){const c=C.stairCalc(st),m=G.at(Math.min(G.tot*.25,G.sCut*.5)),p=C.W2S(add(m.c,mul(sub(m.l,m.c),.5)));s+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.max(8,T(1.7))}" font-family="${C.FONT}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${c.n} × ${(c.r*100).toFixed(1)} / ${(c.g*100).toFixed(1)}</text>`}
  return above?s:`<g data-id="${st.id||''}">${s}</g>`};
@@ -125,11 +125,17 @@ STX.elev=(st,{E,U,Dp,ivCut,items,cuts,z0,slabT})=>{const G=shape(st),r=G.r,cutT=
   items.push({t:'p',d:Math.min(...ds),pts:[[u0,z-r],[u1,z-r],[u1,z],[u0,z]],u0,u1,fill:'#fff'})}
  // geschnittene Stufen: zusammenhängende Gruppen als Laufplatte
  const grps=[];for(const q of cutT){const l=grps[grps.length-1];if(l&&q.i===l[l.length-1].i+1)l.push(q);else grps.push([q])}
- const D=r+.17;
  for(const gp of grps){const fr=q=>{const a=U(G.at(q.s0).c),b=U(G.at(q.s1).c);return b>=a?1:-1},sg=fr(gp[0]),F=q=>sg>0?q.iv[0]:q.iv[1],Bk=q=>sg>0?q.iv[1]:q.iv[0];
   const pts=[[F(gp[0]),gp[0].zz-r]];for(const q of gp)pts.push([F(q),q.zz],[Bk(q),q.zz]);const L=gp[gp.length-1];
-  if(L.i===G.treads.length-1){const zt=z0+G.n*r;pts.push([Bk(L),zt],[Bk(L),zt-Math.max(slabT,.2)])}else pts.push([Bk(L),L.zz-D]);
-  const zS=gp[0].zz-D;if(zS<z0){const A=pts[pts.length-1],fx=F(gp[0]),t=(A[1]-z0)/Math.max(1e-6,A[1]-zS),ux=A[0]+(fx-A[0])*t;pts.push([ux,z0],[fx,z0])}else pts.push([F(gp[0]),zS]);
+  // mod:detailplan Untersicht folgt dem Lauf (überall gleich starke Laufplatte), Podest waagrecht wie im 3D. Vorher eine Gerade
+  // vom ersten zum letzten Tritt samt Podest: Lauf 1 wurde 37 cm, Lauf 2 unter 2 cm stark
+  const V=.17,PD=r+.04,un=[],au=(u,z)=>{const n=un.length,a=un[n-2],b=un[n-1];if(b&&Math.abs(b[0]-u)<1e-6&&Math.abs(b[1]-z)<1e-6)return;if(a&&Math.abs((b[0]-a[0])*(z-a[1])-(u-a[0])*(b[1]-a[1]))<1e-6)un.pop();un.push([u,z])},br=q=>Math.abs(Bk(q)-F(q));
+  gp.forEach((q,k)=>{const v=gp[k-1],n=gp[k+1];if(!q.podest){au(F(q),q.zz-r-V);au(Bk(q),q.zz-V);return}
+   const a=v?Math.min(br(q)/2,(V-.04)*br(v)/r):0,b=n?Math.min(br(q)/2,(PD-V)*br(n)/r):0;au(F(q)+sg*a,q.zz-PD);au(Bk(q)-sg*b,q.zz-PD)});
+  if(L.i===G.treads.length-1){const zt=z0+G.n*r,zu=Math.min(zt-Math.max(slabT,.2),un[un.length-1][1]);pts.push([Bk(L),zt],[Bk(L),zu]);un.pop();if(!un.length||L.podest)un.push([F(L),Math.min(zu,L.zz-r-V)])}
+  const uk=un.slice().reverse();
+  for(const q of uk){const A=pts[pts.length-1];if(q[1]<z0-1e-6){const t=(A[1]-z0)/Math.max(1e-6,A[1]-q[1]);pts.push([A[0]+(q[0]-A[0])*t,z0]);break}pts.push(q)}
+  {const A=pts[pts.length-1],fx=F(gp[0]);if(Math.abs(A[0]-fx)>1e-6)pts.push([fx,Math.abs(A[1]-z0)<1e-6?z0:A[1]])}
   const us=pts.map(p=>p[0]),zs=pts.map(p=>p[1]);cuts.push({poly:pts,mat:'beton',u0:Math.min(...us),u1:Math.max(...us),z0:Math.min(...zs),z1:Math.max(...zs)})}};
 
 /* ================= 3D-Hilfen ================= */
@@ -139,18 +145,13 @@ function prismV(arr,ids,id,pts,zb,ztOf){let P=pts.slice();if(C.polyArea(P)<0)P.r
  for(const [a,b,c] of idx){tri(top[a],top[b],top[c]);tri(bot[a],bot[c],bot[b])}for(let i=0;i<n;i++){const j=(i+1)%n;tri(bot[i],bot[j],top[j]);tri(bot[i],top[j],top[i])}}
 const MATS=new Map(),mat=(c,o={})=>{const k=c+JSON.stringify(o);if(!MATS.has(k))MATS.set(k,new C.THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o)));return MATS.get(k)};
 const MCOL={sel:0x7fb6ff,neu:0xe8625a,frame:0x3b4048,stair:0xd9c3a0};
-function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.length)continue;const THREE=C.THREE,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();C.boxUV(g);
+function meshes(model3,pick,bk){for(const [k,b] of Object.entries(bk)){if(!b.a.length)continue;const THREE=C.THREE,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();C.boxUV(g,b.uv);
   if(C.viz&&k==='abbr')continue;const base=C.viz?C.vizMat(k):k==='abbr'?mat(0xf2c200,{transparent:true,opacity:.45}):mat(MCOL[k]??(C.COL3[k]||0xdddddd));
   const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,k);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;model3.add(m);pick.push(m)}}
 function stair3(bk,st,z0,isS){const G=shape(st),B=k=>bk[k]=bk[k]||{a:[],ids:[]},b=B(isS?'sel':'stair'),r=G.r;
- for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16));prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
+ if(STX.bau3)STX.bau3(st,G,z0,B,isS,prismV);/* mod:treppebau */else for(const Tq of G.treads){const zt=z0+Tq.z,zb=Math.max(z0,zt-r-(Tq.podest?.04:.16)),v=G.at(Tq.s0+1e-4);C.boxUV.ri(b,sub(v.r,v.l),[...v.l,zt-r]);/* mod:verlege Holz parallel zur Trittkante */prismV(b.a,b.ids,st.id,Tq.poly,zb,()=>zt)}
  if(G.spindel){const ps=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;ps.push(add(G.spindel.C,[Math.cos(a)*G.spindel.r0,Math.sin(a)*G.spindel.r0]))}prismV(b.a,b.ids,st.id,ps,z0,()=>z0+G.n*r+.9)}
- // Handlauf: Rohr 5/5 cm, OK 90 cm über Stufenvorderkante, folgt der Lauflinie
- const hb=B('frame');for(const [k,E] of [['l',G.edgeL],['r',G.edgeR]])if(st.hl&&st.hl[k]){const ss=[0,...E.map(q=>q[0]).filter(x=>x>1e-6&&x<G.tot-1e-6),G.tot];
-  const off=s0=>{const q=G.at(s0),p=k==='l'?q.l:q.r;return add(p,mul(nrm(sub(q.c,p)),.05))};
-  for(let i=0;i<ss.length-1;i++){const a=off(ss[i]),b=off(ss[i+1]),d=nrm(sub(b,a)),nn=mul([-d[1],d[0]],.025),za=z0+G.zAtS(ss[i])+.9,zb2=z0+G.zAtS(ss[i+1])+.9;if(len(sub(b,a))<1e-4)continue;
-   const q=[add(a,nn),add(b,nn),sub(b,nn),sub(a,nn)],zt=[za,zb2,zb2,za];const T3=C.T3,V=(p,z)=>T3(p[0],p[1],z),bo=q.map((p,j)=>V(p,zt[j])),to=q.map((p,j)=>V(p,zt[j]+.05));
-   const tri=(x,y,z)=>{hb.a.push(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);hb.ids.push(st.id)},quad=(x,y,z,w)=>{tri(x,y,z);tri(x,z,w)};quad(bo[0],bo[3],bo[2],bo[1]);quad(to[0],to[1],to[2],to[3]);for(let j=0;j<4;j++){const m=(j+1)%4;quad(bo[j],bo[m],to[m],to[j])}}}}
+ STX.hand3(B('frame'),st,z0)}// mod:treppebau Handlauf rund
 
 /* ================= Dach: Walm, Pult, Gauben, Dachgeschoss ================= */
 const TYPN={sattel:'Satteldach',walm:'Walmdach',pult:'Pultdach',flach:'Flachdach'};
@@ -253,13 +254,19 @@ STX.elevPost=D=>{const R=C.M.roof;if(!R||!D.RG||!D.RG.mine)return;
 /* ================= Haken ================= */
 STX.chk=true;
 // Decke/Dach über einem Punkt einer Treppe (Unterkante)
-function ceilAt(st,p){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return Infinity;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),inH=holes.some(b=>STX.inHole?STX.inHole(b,p):p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);// mod:treppe3
- let z=Infinity;const last=li===M.levels.length-1,R=M.roof,RG=last?C.roofGeo():null,dg=last&&R&&R.dg&&RG&&RG.a>0;
- CEILR=false;if(!inH&&!dg)z=lv.z+lv.h-C.FA-DB;if(RG&&RG.a>0&&(dg||inH)){const zr=roofUnder(RG,p[0],p[1]);if(zr<z){z=zr;CEILR=true}}return z}let CEILR=false;// mod:treppe2 CEILR: Dach begrenzt
-function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st);let dh=Infinity,at=0,dach=false;
- for(const Tq of G.treads){const pts=[G.at(Tq.s0+.02).c,G.at((Tq.s0+Tq.s1)/2).c,G.at(Tq.s0+.02).l,G.at(Tq.s0+.02).r];for(const p of pts){const z=ceilAt(st,p)-(lv.z+Tq.z);if(z<dh){dh=z;at=Tq.i+1;dach=CEILR}}}
+function decke(st){const M=C.M,li=M.levels.findIndex(l=>l.id===st.lv),lv=M.levels[li];if(!lv)return null;const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(STX.holes),last=li===M.levels.length-1,R=M.roof,RG=last?C.roofGeo():null,dg=last&&R&&R.dg&&RG&&RG.a>0;
+ // mod:treppebau echte Deckenstärke (Feld, sonst Geschoss) und Schräge am Loch, vorher immer 28 cm
+ let F=[];try{F=C.decken?C.decken.felder(lv.id).filter(f=>f.dbT||!f.auto&&+f.db):[]}catch(e){}const S=STX.schr?STX.schr(st):null;
+ const inH=p=>holes.some(b=>STX.inHole?STX.inHole(b,p):p[0]>b[0]-1e-6&&p[0]<b[2]+1e-6&&p[1]>b[1]-1e-6&&p[1]<b[3]+1e-6);// mod:treppe3
+ return{inH,z(p,s){const h=inH(p);let z=Infinity,dach=false;if(!h&&!dg){const f=F.find(f=>C.inPoly(p,f.poly));z=lv.z+lv.h-C.FA-(f?f.dbT||+f.db:+lv.db||DB);if(S&&s<=S.k+.002)z=Math.max(z,lv.z+S.z(s))}
+  if(RG&&RG.a>0&&(dg||h)){const zr=roofUnder(RG,p[0],p[1]);if(zr<z){z=zr;dach=true}}return{z,dach}}}}
+// Durchgangshöhe lotrecht über der Linie der Stufenvorderkanten (wie 597-097/-098), auch genau an der Deckenkante, wo man den Kopf anschlägt
+function stairInfo(st){const G=shape(st),lv=C.lvOf(st.lv),c=C.stairCalc(st),D=decke(st);let dh=Infinity,at=0,dach=false,sm=0,zd=0;
+ const mess=s=>{const q=G.at(s);for(const p of [q.c,add(q.l,mul(sub(q.c,q.l),.02)),add(q.r,mul(sub(q.c,q.r),.02))]){const d=D.z(p,s),h=d.z-lv.z-G.zAtS(s);if(h<dh-1e-9){dh=h;sm=s;zd=d.z-lv.z;dach=d.dach}}},offen=s=>D.inH(G.at(s).c);
+ if(D){const N=Math.max(8,Math.ceil(G.tot/.07));let s0=0,h0=offen(1e-4);mess(1e-4);for(let i=1;i<=N;i++){const s=Math.min(G.tot-1e-4,G.tot*i/N),h=offen(s);mess(s);if(h!==h0){let a=s0,b=s;for(let k=0;k<14;k++){const m=(a+b)/2;if(offen(m)===h0)a=m;else b=m}mess(h?a:b)}s0=s;h0=h}for(const T of G.treads)mess(T.s0+1e-4)}
+ if(isFinite(dh)){const T=G.treads.find(T=>sm<T.s1-1e-6)||G.treads[G.treads.length-1];at=T.i+1}
  let inner=Infinity;if(G.f==='v4'||G.f==='v2'||G.f==='wendel')for(const Tq of G.treads){const a=G.at(Tq.s0).l,b=G.at(Tq.s1).l;inner=Math.min(inner,len(sub(b,a)))}
- return{G,c,sm:2*c.r+c.g,dh,at,inner,dach}}
+ return{G,c,sm:2*c.r+c.g,dh,at,inner,dach,s:sm,zD:zd}}
 STX.info=stairInfo;// mod:treppe2
 C.HOOKS.checks.push(()=>{const out=[];for(const st of C.M.stairs){const I=stairInfo(st),c=I.c,f=FNAME[fxOf(st).form]||'Treppe';
  if(I.sm<0.62-1e-4||I.sm>0.64+1e-4)out.push(['w',`Treppe ${st.id}: Schrittmass ${(I.sm*100).toFixed(1)} cm ausserhalb 62–64 cm (2 h + a) – Auftritt anpassen.`,st.id]);
@@ -298,7 +305,7 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M,top=M.levels[M.levels.length-1];if(!top||
 
 // 3D: Sonderformen der Treppen, Dachgeschoss-Wände bis unter das Dach
 C.HOOKS.build3.push((model3,{li,pick})=>{const M=C.M,bk={},sel=C.sel,hl=C.hl,cutTop=C.cutTop;
- M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;for(const st of M.stairs.filter(x=>x.lv===lv.id&&STX.on(x)))stair3(bk,st,lv.z,sel===st.id||hl.has(st.id))});
+ M.levels.forEach((lv,i)=>{if(cutTop&&i>li)return;for(const st of M.stairs.filter(x=>x.lv===lv.id&&(STX.bau3||STX.on(x))))stair3(bk,st,lv.z,sel===st.id||hl.has(st.id))});
  const R=M.roof,ti=M.levels.length-1,top=M.levels[ti],RG=R&&R.dg?C.roofGeo():null;
  if(RG&&RG.mine&&RG.a>0&&!(cutTop&&ti>li)){const slabT=.22,zW=top.z+top.h-slabT,ids=new Set(M.walls.filter(w=>w.lv===top.id).map(w=>w.id));
   // Kern-Geometrie der obersten Wände und der Decke darüber ausblenden
@@ -313,7 +320,7 @@ C.HOOKS.build3.push((model3,{li,pick})=>{const M=C.M,bk={},sel=C.sel,hl=C.hl,cut
   let WN=Infinity;/* mod:wandhoehe */const put=(k,id,P,zb)=>{let parts=[P];for(const l of lines)parts=parts.flatMap(Q=>split(Q,l));for(const Q of parts){const b=B(k);prismV(b.a,b.ids,id,Q,zb,p=>Math.max(zb+.01,Math.min(WN,zt(p))))}};
   for(const w of M.walls.filter(w=>w.lv===top.id)){const isS=sel===w.id||hl.has(w.id),hasD=C.WT[w.type].layers.some(l=>l[0]==='daemm'),z0=top.z,i0=ti===0;WN=C.wandTief(w)?z0+w.h:Infinity;
    const key=(l)=>isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&C.hasB()&&(w.ph||'n')==='n')?'neu':l;/* mod:phasen2 */
-   C.wallPieces(w,(k,p,m)=>{if(C.noIso&&hasD&&k>m.I.core)return;put(key(m.l[0]),w.id,p,k>m.I.core&&i0?z0-slabT:z0)},{lap:true});
+   C.wallPieces(w,(k,p,m)=>{if(C.noIso&&hasD&&k>m.I.core)return;if(m.lb){const b=B(key(m.l[0])),zl=z0+(m.lb[2].sill||0);prismV(b.a,b.ids,w.id,p,zl,()=>zl+m.lb[2].h);return}/* mod:leibung */put(key(m.l[0]),w.id,p,k>m.I.core&&i0?z0-slabT:z0)},{lap:true});
    const I=C.infC.get(w.id);for(const o of C.opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;I.ly.forEach((l,k)=>{if(C.noIso&&hasD&&k>I.core)return;const p=[C.pt(I,lo,I.d[k]),C.pt(I,hi,I.d[k]),C.pt(I,hi,I.d[k+1]),C.pt(I,lo,I.d[k+1])],kk=key(l[0]);
     if(o.sill>0.01){const b=B(kk);prismV(b.a,b.ids,w.id,p,k>I.core&&i0?z0-slabT:z0,()=>z0+o.sill)}const zs=z0+o.sill+o.h;if(Math.min(WN,...p.map(zt))>zs+.01)put(kk,w.id,p,zs)})}}}
  meshes(model3,pick,bk)});
@@ -331,9 +338,9 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
   if(f==='wendel')h+=C.row('Spindel Ø cm',inp('stsp',Math.round((fx.sp??.20)*100)));
   h+=C.row('Breite cm',C.num('sw',C.cm(el.w)))+C.row('Auftritt cm',C.num('sg',(c.g*100).toFixed(1),.5))+C.row('Steigung',`<output>${(c.r*100).toFixed(1)} cm</output>`)+
    C.row('Schrittmass',`<output style="color:${ok?'#1a7f37':'#b42318'}">${(I.sm*100).toFixed(1)} cm ${ok?'✓':'(62–64)'}</output>`)+C.row('Lauflinie',`<output>${C.fm(G.tot)} m</output>`)+
-   C.row('Durchgangshöhe',`<output style="color:${I.dh>=2.1-1e-3?'#1a7f37':'#b42318'}">${isFinite(I.dh)?C.fm(I.dh)+' m':'frei'}</output>`)+C.row('Deckenloch ab Stufe',inp('stloch',+el.loch||1))+
+   C.row('Durchgangshöhe',`<output style="color:${I.dh>=2.1-1e-3?'#1a7f37':'#b42318'}">${isFinite(I.dh)?C.fm(I.dh)+' m':'frei'}</output>`)+C.row('Deckenloch ab Stufe',inp('stloch',+el.loch||1))+(STX.bauProps?STX.bauProps(el):'')/* mod:treppebau */+
    `<div class="btns"><button class="ib${el.hl&&el.hl.l?' on':''}" data-act="hll">Handlauf links</button><button class="ib${el.hl&&el.hl.r?' on':''}" data-act="hlr">Handlauf rechts</button></div><div class="btns">${f==='gerade'?'<button class="ib" data-act="turn">Laufrichtung drehen</button>':'<button class="ib" data-txa="mir">Spiegeln</button>'}<button class="ib rot" data-act="del">Löschen</button></div>`+
-   `<p class="sub">Schrittmass 2 h + a = 62–64 cm, Steigung höchstens 19 cm, Durchgangshöhe 2.10 m über der Lauflinie.</p>`;return h}
+   `<p class="sub">Schrittmass 2 h + a = 62–64 cm, Steigung höchstens 19 cm, Durchgangshöhe 2.10 m lotrecht über den Stufenvorderkanten.</p>`;return h}
  if(k==='roof'){const R=el,RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1],st=R.typ==='sattel'||R.typ==='walm'||R.typ==='pult';
   let h=`<p class="ttl">Dach</p><p class="sub">${RG?(RG.lbl||(TYPN[RG.typ]||'Dach'))+' über '+C.esc(top.name):'kein Dach'}</p>`+C.row('Dachform',C.opt('rtyp',R.typ,[['sattel','Satteldach'],['walm','Walmdach'],['pult','Pultdach'],['flach','Flachdach'],['kein','kein Dach']]));
   if(st){h+=C.row('Neigung °',C.num('rneig',R.neig));if(R.typ==='sattel')h+=C.row('First',C.opt('rfirst',R.first,[['x','Ost–West'],['y','Nord–Süd']]));
@@ -355,7 +362,8 @@ props.addEventListener('change',e=>{const k=e.target.dataset.tx;if(!k)return;con
  else if(k==='stdr'){el.fx=el.fx||{form:'gerade'};el.fx.dr=v}
  else if(k==='stn1'){const f=fxOf(el).form;el.fx.n1=Math.max(0,+v||0)+(f==='L'||f==='U'?1:0)}
  else if(k==='stau'){el.fx.au=Math.max(.02,(+v||0)/100)}else if(k==='stsp'){el.fx.sp=Math.max(.1,(+v||0)/100)}
- else if(k==='stloch'){el.loch=Math.max(1,Math.round(+v||1))}
+ else if(k==='stloch'){el.loch=Math.max(1,Math.round(+v||1));delete el.lochA}
+ else if(k==='stschr'){const m=(+v||0)/100;if(m>0)el.schr=Math.max(.05,m);else delete el.schr}
  else if(k==='rhoch'){el.first=v[0];el.hoch=v[1]==='-'?-1:1}
  else if(k.startsWith('gb:')){const [,i,f]=k.split(':'),g=(el.gb||[])[+i];if(!g)return;if(f==='typ')g.typ=v;if(f==='side')g.side=+v;if(f==='s')g.s=Math.max(0,Math.min(1,(+v||0)/100));if(f==='w')g.w=Math.max(.8,(+v||0)/100);if(f==='h')g.h=Math.max(.8,(+v||0)/100)}
  else return;C.commit()});

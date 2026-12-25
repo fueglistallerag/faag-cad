@@ -112,7 +112,8 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  // Ausnützung
  let pz=num(p.parz);if(!pz)try{const f=C.GEL&&C.GEL.parzFl&&C.GEL.parzFl();pz=f&&f.A||null}catch(e){}if(!pz&&pa)pz=Math.abs(C.polyArea(pa));const nicht=new Set(['UG','DG']);
  if(Z){const rows=lvs.filter(l=>!nicht.has(kind.get(l.id))).map(l=>[l,agf(l.id)]),sum=rows.reduce((s,r)=>s+r[1].A,0),aq=(Z.g.azpar||bq)+'; '+Q.AZ;
-  if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
+  if(C.NW&&C.NW.azCalc){}/* AZ meldet nur noch der Nachweis (mod/nachweise, mit Abzügen Garage/Loggia/Treppe und Bonus), 25.12.2026 */
+  else if(Z.z.az==null)add_('i',`${zn}: keine Ausnützungsziffer (anrechenbare Geschossfläche ${f2(sum)} m²).`,null,aq);
   else if(!pz)add_('i',`Ausnützung nicht geprüft: Parzellenfläche fehlt (anrechenbar ${f2(sum)} m², zulässig AZ ${Z.z.az}).`,null,aq);
   else{const az=sum/pz;add_(az>Z.z.az+1e-4?'f':'i',`AZ ${az.toFixed(3)} (${f2(sum)} m² / ${f2(pz)} m²)${az>Z.z.az+1e-4?' über ':', zulässig '}${Z.z.az} – ${rows.map(r=>r[0].id+' '+f2(r[1].A)).join(', ')} m².`,null,aq)}
   rows.forEach(([l,a])=>{if(a.schacht)add_('i',`${l.name}: Schächte ${f2(a.schacht)} m² abgezogen (je nach Grösse anrechenbar, von Hand prüfen).`,anyId(l.id),aq)})}
@@ -132,7 +133,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
   const nOG=lvs.filter(l=>l.z>0.01&&kind.get(l.id)!=='UG').length,nUG=lvs.filter(l=>kind.get(l.id)==='UG').length,tmin=nOG<=1&&nUG<=1?tr.klein:tr.gerade;
   M.stairs.forEach(s=>{if(s.w<tmin-0.005)add_('f',`Treppe ${s.id}: Laufbreite ${cm(s.w)} cm, im Fluchtweg mind. ${cm(tmin)} cm.`,s.id,tr.q)});
   M.rooms.filter(r=>r.nutz==='Verkehr').forEach(r=>{const xs=r.poly.map(q=>q[0]),ys=r.poly.map(q=>q[1]),b=Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));if(b<br.kor-0.005)add_('w',`${r.lv} · ${r.name}: Korridor ${cm(b)} cm breit, Fluchtweg mind. ${cm(br.kor)} cm.`,r.id,br.q)});
-  M.open.filter(o=>o.kind==='tuer').forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);if(w&&isAW(w)&&o.w<br.tuer-0.005)add_('f',`${C.on(o)} (Ausgang): lichte Breite ${cm(o.w)} cm, mind. ${cm(br.tuer)} cm.`,o.id,br.q)});
+  M.open.filter(o=>o.kind==='tuer').forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);const lb=C.leibO(o)?C.tuerLicht(o):o.w;/* mod:leibung zwischen den Rahmen */if(w&&isAW(w)&&o.ea!=='garage'&&lb<br.tuer-0.005)add_('f',`${C.on(o)} (Ausgang): lichte Breite ${cm(lb)} cm, mind. ${cm(br.tuer)} cm.`,o.id,br.q)});
   add_('i','Brandabschnitte: jede Wohnung, Treppenhaus und Korridor eigener Abschnitt; Wände EI 30, Decken REI 30 (≤ 11 m) / REI 60, Türen zum Treppenhaus EI 30 bzw. E 30.',null,VKF.BA[reg])}
  if((M.kamine||[]).length)add_('i',`Kamin: eigener Schacht EI 30, RF1, keine Fremdleitungen; nicht unter Vordach ausmünden.`,M.kamine[0].id,VKF.KA);
  M.rooms.filter(r=>/heiz|feuer/i.test(r.name)).forEach(r=>add_('i',`${r.name}: Heizraum EI 30 (über 70 kW EI 60), Tür EI 30.`,r.id,VKF.FE));

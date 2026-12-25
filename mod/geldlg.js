@@ -26,7 +26,7 @@ function felder(el,g){const s=spec(el),R=C.row,P=typen(),B=buero().filter(b=>!P.
  if(s.art==='muster')o+=`<div class="btns"><button class="ib" data-gba="zeichnen">${s.m?'Muster ändern':'Muster zeichnen'}</button></div>`+(s.m&&s.m.mod!=='blech'?R('Rahmen',sel('ra',[[1,'mit Rahmen'],[0,'ohne Rahmen']],+s.ra?1:0)):'');
  for(const [k,t,f,st] of FE[s.art])o+=R(t,inp(k,s[k],f,st));
  if(s.art==='geflecht')o+=R('Art',sel('gf',[['diag','Diagonalgeflecht'],['quad','Wellengitter (quadratisch)']],s.gf));if(s.art==='seil')o+=R('Richtung',sel('er',[['v','senkrecht'],['h','waagrecht (bekletterbar)']],s.er));
- o+=R('Tragwerk',sel('trag',Object.entries(TRAG),s.trag));if(s.trag==='pf')o+=R('Pfosten alle cm (max.)',inp('pa',s.pa,100,5))+R('Pfosten Breite mm',inp('pb',s.pb,1000,5));
+ o+=R('Tragwerk',sel('trag',Object.entries(TRAG),s.trag));if(s.trag==='pf')o+=R('Pfosten alle cm (max.)',inp('pa',s.pa,100,5))+R('Pfosten Breite mm',inp('pb',s.pb,1000,5))+(el.mont==='kons'?'':R('Montageplatte breit mm',inp('mb',s.mb,1000,5))+R('Montageplatte hoch mm',inp('mh',s.mh,1000,5)));
  o+=R('Handlauf',sel('hl',Object.entries(HL),s.hl))+R('Farbe',sel('fa',Object.entries(FARBE).map(([k,v])=>[k,v[0]]),s.fa));if(s.art!=='glas')o+=R('Farbe Füllung',sel('ff',[['','wie Tragwerk'],...Object.entries(FARBE).map(([k,v])=>[k,v[0]])],s.ff));
  o+=R('Montage',sel('mont',Object.entries(MONT),el.mont||'stirn','glk'));
  if(!g)return o;
@@ -49,7 +49,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
  else if(gb==='typ'){if(t.value)typAnwenden(el,t.value);else delete el.typ}
  else if(gb==='begr'){const v=t.value.trim();if(v)el.begr=v;else delete el.begr}
  else if(t.tagName==='SELECT'){setze(el,gb,gb==='ra'?+t.value:t.value);delete el.typ}
- else{const F=(FE[el.art]||[]).find(x=>x[0]===gb),f=F?F[2]:gb==='pa'?100:1000,v=num(t.value);setze(el,gb,v>0?r4(v/f):null);if(gb==='lt'||gb==='ld'){const s=spec(el);if(s.lt<s.ld*1.1)setze(el,'lt',r4(s.ld*1.5))}delete el.typ}
+ else{const F=(FE[el.art]||[]).find(x=>x[0]===gb),f=F?F[2]:gb==='pa'?100:1000,v=num(t.value);setze(el,gb,v>0||v===0&&/^m[bh]$/.test(gb)?r4(v/f):null);if(gb==='lt'||gb==='ld'){const s=spec(el);if(s.lt<s.ld*1.1)setze(el,'lt',r4(s.ld*1.5))}delete el.typ}
  fertig(z)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gba]');if(!b)return;const z=ziel(b);if(!z)return;const a=b.dataset.gba,el=z.el;
  if(a==='zeichnen'){zeichner(z);return}
@@ -65,9 +65,15 @@ function speichern(el,name,fuerAlle){const mu=el.art==='muster'?musterOf((el.sp|
 
 /* ================= Prüfung ================= */
 H.checks.push(()=>{const o=[];for(const el of C.M.gelaender||[]){if(el.ab||el.ph==='b')continue;const g=C.gelGeo(el);if(!g)continue;let p;try{p=pruefen(g)}catch(e){console.warn('gelbau Prüfung',e);continue}
-  for(const x of p.o)o.push([el.begr?'i':x.s,`Geländer ${el.id} (${text(el)}): ${x.t}${el.begr?' – bewusst abweichend: '+el.begr:''}.`,el.id,'SIA 358 (Geländer und Brüstungen), BFU-Fachdokumentation 2.003'])}return o});
+  for(const x of p.o)o.push([el.begr?'i':x.s,`Geländer ${el.id} (${text(el)}): ${x.t}${el.begr?' – bewusst abweichend: '+el.begr:''}.`,el.id,'SIA 358 (Geländer und Brüstungen), BFU-Fachdokumentation 2.003']);
+  // seitlich: Lücke bis zur Wand, zur Brüstung oder zum nächsten Geländer
+  if(g.kind!=='keins')for(const [E,p,k,wo] of [[g.e0,g.a,-1,'a'],[g.e1,g.b,1,'b']]){if(E)continue;const d=C.gelSpalt(p,[g.u[0]*k,g.u[1]*k],el.lv,el.id);if(d>.1205)o.push([el.begr?'i':'f',`Geländer ${el.id} (${text(el)}): Lücke ${cm(d)} cm am ${wo==='a'?'Anfang':'Ende'} bis zum nächsten Bauteil, keine Kugel Ø 12 cm darf durchpassen.${el.begr?' Bewusst abweichend: '+el.begr+'.':''}`,el.id,'SIA 358 Ziffer 3 22, BFU-Fachdokumentation 2.003'])}
+  // Dachrand vor dem Geländer, breit genug zum Stehen: Hinweis, nie still höher (Entscheid beim Büro)
+  if(g.soll>1&&g.need<g.soll-.0005)o.push([el.begr?'i':'w',`Rand vor Geländer ${el.id}: ${C.fm(g.hP)} m hoch und begehbar, die Schutzhöhe zählt ab dort. Nötig ${C.fm(g.soll)} m ab Belag, gezeichnet ${C.fm(g.need)} m.${el.begr?' Bewusst abweichend: '+el.begr+'.':''}`,el.id,'SIA 358 Ziffer 3 12, BFU-Fachdokumentation 2.003 Kap. 6.1'])}return o});
 if(C.hgFix){const F=(re,t,f)=>C.hgFix.push([re,t,c=>{const el=C.findAny(c[2]);if(!el||!isGL(c[2])||el.begr)return null;return f(el)}]);
- F(/^Geländer GL\d+ .*: Höhe .*nötig/,'Höhe nach SIA 358',el=>{delete el.h;return 'Schutzhöhe nach SIA 358 gesetzt.'});
+ for(const RH of [/^Geländer GL\d+ .*: Höhe .*nötig/,/^Rand vor Geländer GL\d+: /])F(RH,'Höhe nach SIA 358',el=>{delete el.h;const g=C.gelGeo(el);if(g&&g.soll>g.need+.0005)el.h=Math.ceil(g.soll*200-1e-6)/200;return `Schutzhöhe ${C.fm(g?Math.max(g.soll,g.need):1)} m nach SIA 358 gesetzt.`});
+ C.hgFix.push([/^Geländer GL\d+ .*: Lücke .* am (Anfang|Ende)/,'Bis zum Bauteil verlängern',c=>{const el=C.findAny(c[2]),g=el&&C.gelGeo(el);if(!g)return null;const k=/am Anfang/.test(c[1])?-1:1,d=C.gelSpalt(k<0?g.a:g.b,[g.u[0]*k,g.u[1]*k],el.lv,el.id);if(!d)return null;const L=Math.hypot(el.b[0]-el.a[0],el.b[1]-el.a[1])||1,v=[(el.b[0]-el.a[0])/L*k*d,(el.b[1]-el.a[1])/L*k*d],P=k<0?'a':'b';el[P]=[Math.round((el[P][0]+v[0])*1e4)/1e4,Math.round((el[P][1]+v[1])*1e4)/1e4];return `Geländer um ${cm(d)} cm verlängert.`}]);
+ F(/^Geländer GL\d+ .*: Spalt /,'Stirnseitig montieren',el=>{if((el.mont||'stirn')==='stirn')return null;el.mont='stirn';return 'Geländer stirnseitig, nah an der Kante.'});
  F(/^Geländer GL\d+ \(Staketen\): Öffnung/,'Lichter Abstand 12 cm',el=>{setze(el,'sa',null);return 'Staketen mit höchstens 12 cm lichtem Abstand.'});
  F(/^Geländer GL\d+ \(Seile .*\): (Öffnung|Bekletterbar)/,'Seile senkrecht, 10 cm',el=>{setze(el,'er',null);setze(el,'ea',null);return 'Seile senkrecht, alle 10 cm.'});
  F(/^Geländer GL\d+ \((Streckmetall|Drahtgeflecht)\): Maschenweite/,'Masche verkleinern',el=>{for(const k of ['ml','mk','gw'])setze(el,k,null);return 'Maschenweite unter 40 mm.'});

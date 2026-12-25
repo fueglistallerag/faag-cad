@@ -111,7 +111,7 @@ function stempelFrei(){const svg=C.svg;if(!svg||!C.M||C.viewMode!=='plan')return
   if(best.k>0){const eng=1;best.k=fest(best.c)+linien(best.c,eng);best.w=best.k+(Math.abs(best.dy)*1.15+Math.abs(best.dx))/(maxR*2.2+1)*.9;const b0=best,f=Math.max(1.5,st/6);for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const dx=b0.dx+i*f,dy=b0.dy+j*f,c={x0:B.x0+dx,y0:B.y0+dy,x1:B.x1+dx,y1:B.y1+dy};if(!i&&!j||!inP(c))continue;
    const weg=(Math.abs(dy)*1.15+Math.abs(dx))/(maxR*2.2+1)*.9;let v=fest(c);if(v+weg>=best.w)continue;v+=linien(c,eng);if(v+weg<best.w)best={k:v,w:v+weg,c,dx,dy}}}
   // zu gross für den Raum: nach dem Platzieren der übrigen neben das Haus. Ist die Schrift am Bildschirm grösser als auf dem Papier (weit weg), bleibt sie im Raum
-  if(aus(best.c)&&C.T(2.2)>=5.5){raus.push(x);x.innen=best;continue}
+  if(aus(best.c)&&C.T(2.2)>=5.5&&!(C.NW&&C.NW.imNachweis&&C.NW.imNachweis())/* Nachweispläne: Stempel bleibt im Raum (Plankontrolle 911: «Zimmer 3» auf der Terrasse) */){raus.push(x);x.innen=best;continue}
   if(best.dx||best.dy){ruecken(x,best.dx,best.dy);n++}LG[r.id]=[best.dx,best.dy];
   // kein freier Platz: weisser Hof hält die Schrift lesbar
   if(best.k>0)for(const t of g.tagName==='text'?[g]:g.querySelectorAll('text')){if(t.hasAttribute('paint-order'))continue;const b0=bx(t);if(!linien({x0:b0.x0+LUFT,x1:b0.x1-LUFT,y0:b0.y0+LUFT,y1:b0.y1-LUFT})&&!hin.some(h=>drauf(b0,h,0)))continue;
@@ -164,7 +164,7 @@ H.planPost.push(()=>{try{doppelWeg()}catch(e){console.warn('ug6 Ketten',e)}try{s
  try{const m=C.svg&&C.svg.querySelector(':scope>.hgmarks'),h=[...C.svg.querySelectorAll(':scope>.d4hit')].pop();if(m&&h&&(m.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING))h.after(m)}catch(e){}});
 
 /* ================= 4. Loggia/Balkon als Raum: Absturzsicherung SIA 358 ================= */
-const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m auf massiver Brüstung ≥ 20 cm)';
+const QS='SIA 358 (Absturzsicherung ab Absturzhöhe 1.00 m, Schutzhöhe 1.00 m, 0.90 m nur für die massive Brüstung ≥ 20 cm selbst)';
 const RXL=/ohne Absturzsicherung \(Loggia\)/;
 C.KINDS.push('bruestung');C.XK.push({k:'bruestung',pre:'BR',name:'Brüstung'});
 const brList=()=>C.M.bruestung||(C.M.bruestung=[]);// Sicht des Kerns (Phase/Variante), beim commit in M.store übernommen
@@ -217,7 +217,7 @@ H.props.push((el,id)=>{if(!el||!/^BR\d/.test(id||''))return;const L=len(sub(el.b
   C.row('Höhe OK über Boden cm',`<input type="number" step="1" data-ug6br="h" value="${Math.round(h*100)}">`)+
   C.row('Stärke cm',`<input type="number" step="1" data-ug6br="d" value="${Math.round((el.d||.2)*100)}">`)+
   C.row('Material',`<select data-ug6br="mat">${[['beton','Beton'],['mauer','Mauerwerk']].map(([k,n])=>`<option value="${k}" ${k===mat?'selected':''}>${n}</option>`).join('')}</select>`)+
-  `<p class="sub" style="${h<1-1e-6?'color:#d0021b':''}">${h<1-1e-6?'Unter 1.00 m: SIA 358 verlangt 1.00 m Schutzhöhe (0.90 m nur mit Handlauf auf massiver Brüstung ≥ 20 cm).':'SIA 358: Schutzhöhe 1.00 m erfüllt.'}</p>`});
+  `<p class="sub" style="${h<1-1e-6?'color:#d0021b':''}">${h<1-1e-6?'Unter 1.00 m: SIA 358 verlangt 1.00 m Schutzhöhe (0.90 m genügt nur bei massiver Brüstung ab 20 cm Dicke).':'SIA 358: Schutzhöhe 1.00 m erfüllt.'}</p>`});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.ug6br)return;const g=brList().find(x=>x.id===C.sel);if(!g)return;const k=t.dataset.ug6br;
  if(k==='mat')g.mat=t.value;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;if(k==='h')g.h=Math.max(.3,Math.min(2,v/100));if(k==='d')g.d=Math.max(.1,Math.min(.5,v/100))}C.commit()});
 H.build3.push((model3,{li,pick})=>{const M=C.M,THREE=C.THREE;if(!THREE)return;for(const g of brList()){const i=M.levels.findIndex(l=>l.id===g.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,n=g.n||[0,1],d=g.d||.2;
@@ -243,7 +243,7 @@ function brHalten(){const L=C.M.bruestung;if(!L||!L.length)return;let n=0,m=0;
  if((n||m)&&C.say&&Date.now()-BRSAG>1500){BRSAG=Date.now();C.say(n?'Brüstung steht jetzt am Abschluss der Loggia, als Fortsetzung der Fassade und an die Seitenwände angeschlossen.':'Die Brüstung bleibt an der offenen Kante der Loggia (sie muss dort halten). Höhe und Stärke rechts ändern.')}}
 (H.vorCommit||(H.vorCommit=[])).push(()=>{try{brHalten()}catch(e){console.warn('ug6 Brüstung',e)}});
 
-C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs};
+C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs,terrSichern:(...a)=>terrSichern(...a),terrBruestung:(...a)=>terrBruestung(...a)};
 
 /* Rote Linie anklicken (Christian 22.12.2026: «die Loggia habe ich sogar angeschrieben, aber es passiert nichts … mit der Absturzsicherung
    vorne dran»): sagt, was fehlt, und bietet Brüstung, Staketen oder Glas an. Das ist der erste Vorschlag; danach durch Anklicken alles
@@ -257,6 +257,14 @@ function terrSichern(lv,art){const w=terrWahl(lv);if(!w||!w.el)return null;const
  const L=w.E.reduce((s,e)=>s+e.L,0),hA=Math.max(...w.E.map(e=>e.hA)),txt=`Terrasse – Absturzhöhe ${f2(hA)} m, ${f2(L)} m Rand ohne Absturzsicherung (SIA 358: ab 1.00 m Geländer nötig).`;
  const f=(C.hgFix||[]).find(q=>q[1]===(art==='glas'?'Glasgeländer':'Staketen')&&q[0].test(txt));if(!f)return null;const vor=new Set((C.M.gelaender||[]).map(g=>g.id));const m=f[2](['f',txt,el.id]);
  const neu=(C.M.gelaender||[]).find(g=>!vor.has(g.id));return{msg:m,sel:neu?neu.id:el.id}}
+// Geländer am Rand einer Terrasse wieder durch die Brüstung ersetzen (alle Geländer an diesem Terrassenrand)
+function gelTerr(g){if(!C.huelle||!C.huelle.ana||!C.gelP)return null;const A=C.huelle.ana();if(!A)return null;const u=nrm(sub(g.b,g.a)),m=mul(add(g.a,g.b),.5);
+ for(const t of A.terr||[]){if(!t.hi||t.hi.id!==g.lv||t.s.belag!=='platten')continue;const E=C.gelP(t).free||[];if(E.some(e=>Math.abs(cr(e.u,u))<.08&&Math.abs(cr(e.u,sub(m,e.a)))<.6))return{t,E}}return null}
+function terrBruestung(gid){const M=C.M,g=(M.gelaender||[]).find(x=>x.id===gid);if(!g)return null;const q=gelTerr(g);if(!q)return null;const el=(M.terrasse||[]).find(e=>e.lv===g.lv);if(!el)return null;
+ const auf=x=>{const u=nrm(sub(x.b,x.a)),m=mul(add(x.a,x.b),.5);return x.lv===g.lv&&q.E.some(e=>Math.abs(cr(e.u,u))<.08&&Math.abs(cr(e.u,sub(m,e.a)))<.6)};
+ const weg=M.gelaender.filter(auf);for(const x of weg){C.del?C.del(x.id):M.gelaender.splice(M.gelaender.indexOf(x),1)}el.rand='bruestung';el.fix=1;return{n:weg.length,sel:el.id}}
+(H.ctx=H.ctx||[]).push((el,id)=>{if(!el||!id||!/^GL/.test(id)||!gelTerr(el))return null;
+ return[{t:'Statt Geländer: Brüstung (Beton)',f:()=>{const r=terrBruestung(id);if(!r)return;C.commit();C.selTeil='bru';C.select(r.sel);C.say(`Brüstung Beton 1.00 m statt ${r.n} Geländer (SIA 358). Ctrl+Z holt zurück.`)}}]});
 function wahlAuf(rid,x,y){wahlZu();let E,nm,TL=null;
  if(rid.startsWith('T:')){TL=rid.slice(2);const w=terrWahl(TL);if(!w)return;E=w.E;nm=w.name}
  else{const r=C.M.rooms.find(q=>q.id===rid);if(!r)return;E=offeneKanten(r.lv).filter(e=>e.r===r&&!e.ok);nm=r.name}if(!E.length)return;

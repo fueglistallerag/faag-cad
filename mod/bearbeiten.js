@@ -77,13 +77,19 @@ H.elevDraw.push(D=>{if(!isElev()||!D||!D.E||!LH.length)return '';const L=LH;
   o+=`<text data-bbtip="1" x="${(q[0]+12).toFixed(1)}" y="${(q[1]-34).toFixed(1)}" font-size="12" font-family="${C.FONT}" fill="${BL}" paint-order="stroke" stroke="#fff" stroke-width="3" pointer-events="none">${DRAG.buf?'Verschiebung '+C.esc(DRAG.buf)+' m · Enter':'Zahl tippen = genau (m)'}</text>`}
  return o+'</g>'});
 
+// Schichtgrenzen im Schnitt: die eigene Wand (fu) und die Wände der Geschosse darunter und darüber (tu)
+function flaechen(w,E){const {U,Dp}=geo(E),li=C.M.levels.findIndex(l=>l.id===w.lv),nb=new Set([li-1,li+1].filter(i=>i>=0&&i<C.M.levels.length).map(i=>C.M.levels[i].id));
+ const grenzen=x=>{const o=[];try{C.wallPieces(x,(i,P)=>{const ds=P.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))return;const iv=ivCut(P,U,Dp);if(iv)o.push(iv[0],iv[1])},{ganz:true})}catch(_){}return o};
+ const fu=grenzen(w),tu=[];for(const x of C.M.walls)if(nb.has(x.lv)&&!x.ab)tu.push(...grenzen(x));return{fu,tu}}
+H.elevDraw.push(D=>{if(!DRAG||DRAG.k!=='wall'||DRAG.fangU==null||!DRAG.moved)return'';const a=C.W2S([DRAG.fangU,(D.zTop||8)+.5]),b=C.W2S([DRAG.fangU,-1]);
+ return `<line data-wandfang="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${BL}" stroke-width="1" stroke-dasharray="6 4" pointer-events="none"/>`});
 /* ---------- Ziehen (Fassade/Schnitt) ---------- */
 function snapModel(){return C.lastSnap}
 function cancelDrag(){if(!DRAG)return;const d=DRAG;DRAG=null;tip(null);if(d.moved){C.setModel(JSON.parse(snapModel()));C.sel=d.id}if(d.is3){C.ctl.enabled=true}C.refresh();C.say('Abgebrochen.')}
 function startElev(e,p,id,grip){const el=C.findAny(id);if(!el)return false;const k=C.kindOf(id),E=LASTD?LASTD.E:C.elevSetup();
  const d={id,k,el,E,grip,p0:[...p],x0:e.clientX,y0:e.clientY,moved:false,buf:null,o0:JSON.parse(JSON.stringify(el))};
  if(k==='open'){const F=openFrame(el,E);if(!F)return false;Object.assign(d,F)}
- else if(k==='wall'){const I=C.infC.get(el.id);if(!I)return false;d.I=I;d.kn=dot(I.n,E.u);if(grip==='top'&&C.wandTief(el)){d.wh=el.h}else if(grip==='top'){const lv=C.lvOf(el.lv);d.lv=lv;d.h0=lv.h;d.zs=C.M.levels.map(l=>[l,l.z])}else if(Math.abs(d.kn)>.5)d.wd=C.wallDragStart(el,el.a,false)}
+ else if(k==='wall'){const I=C.infC.get(el.id);if(!I)return false;d.I=I;d.kn=dot(I.n,E.u);if(grip==='top'&&C.wandTief(el)){d.wh=el.h}else if(grip==='top'){const lv=C.lvOf(el.lv);d.lv=lv;d.h0=lv.h;d.zs=C.M.levels.map(l=>[l,l.z])}else if(Math.abs(d.kn)>.5){d.wd=C.wallDragStart(el,el.a,false);if(E.cut)Object.assign(d,flaechen(el,E))}}
  else if(id[0]==='K'&&C.M.kamine&&C.M.kamine.includes(el)){d.km=[el.x,el.y]}
  else if(el.poly&&el.art){d.poly=el.poly.map(q=>[...q])}
  DRAG=d;try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true}
@@ -99,13 +105,18 @@ function applyElev(d,du,dz,e,ax){const s=STEP(e),el=d.el;
   if(ax!=='h'&&(o.kind==='fenster'||o.art==='nische'||o.art==='durchbruch')){const si=Math.max(0,snapV((d.o0.sill||0)+dz,s));if(si+o.h<=d.lv.h)o.sill=r4(si)}
   return}
  if(d.k==='wall'){if(d.wh){const v=C.wandhoehe.licht(el);el.h=r4(Math.max(.1,Math.min(v-.01,snapV(d.wh+dz,s))));return}/* mod:wandhoehe */if(d.lv){const h=Math.max(2,Math.min(6,snapV(d.h0+dz,s))),dd=h-d.h0;d.lv.h=r4(h);d.zs.forEach(([l,z])=>{if(z>d.lv.z+1e-6)l.z=r4(z+dd)});return}
-  if(d.wd){C.refitRooms=true;const off=snapV(du*d.kn,s);C.wallDragMove(d.wd,off);C.joints()}return}
+  if(d.wd){C.refitRooms=true;let off=snapV(du*d.kn,s);d.fangU=null;
+   // Fang: eine Schichtgrenze der Wand rastet auf eine Schichtgrenze der Wand darunter/darüber ein (Christian 24.12.2026: «die Linie greifen und auf den Eckpunkt schieben, dass das exakt stimmt»)
+   if(d.fu&&d.fu.length&&d.tu&&d.tu.length&&!(e&&e.exact)){const px=Math.abs(C.W2S([1,0])[0]-C.W2S([0,0])[0])||100,tol=Math.min(.015,Math.max(.004,8/px))/* Fang nur auf die letzten Zentimeter, ein bewusster Versatz bleibt */;let b=null;
+    for(const f of d.fu)for(const t of d.tu){const x=t-f;if(Math.abs(x-du)<tol&&(!b||Math.abs(x-du)<Math.abs(b.x-du)))b={x,t}}
+    if(b){off=r4(b.x/d.kn);d.fangU=b.t}}
+   C.wallDragMove(d.wd,off);C.joints()}return}
  if(d.km){const m=snapV(du,s);el.x=r4(d.km[0]+d.E.u[0]*m);el.y=r4(d.km[1]+d.E.u[1]*m);return}
  if(d.poly){const m=snapV(du,s);el.poly=d.poly.map(q=>[r4(q[0]+d.E.u[0]*m),r4(q[1]+d.E.u[1]*m)]);return}}
 function axisOf(d,e){const dx=Math.abs(e.clientX-d.x0),dy=Math.abs(e.clientY-d.y0);return dx<6&&dy>=6?'v':dy<6&&dx>=6?'h':null}
 function doneMsg(d){const el=d.el;if(d.k==='open')return C.on(el)+': Lage '+f2(el.t-el.w/2)+' m ab Wandanfang, Brüstung '+mtx(el.sill||0)+', '+Math.round(el.w*100)+'/'+Math.round(el.h*100)+' cm. Ctrl+Z holt zurück.';
  if(d.wh)return 'Wandhöhe '+f2(el.h)+' m ab fertig Boden. Ctrl+Z holt zurück.';if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
-function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.refresh()}
+function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.losgelassen()}
 
 let PDES=null,LASTCLICK={t:0,id:null,x:0,y:0},PQ=null;
 H.down.push((e,p)=>{if(!isElev()||C.tool!=='sel')return false;PDES=null;

@@ -66,6 +66,12 @@ ok(/Geländer/.test(await p.textContent('#props .ttl')),'Eigenschaften Geländer
 await p.selectOption('[data-glk="art"]','glas');await W(300);await p.selectOption('[data-glk="mont"]','kons');await W(300);
 const e1=await p.evaluate(id=>{const e=CAD.M.gelaender.find(x=>x.id===id),g=CAD.gelGeo(e);return{art:e.art,mont:e.mont,need:g.need,top:g.top,ok:g.base,kind:g.kind}},eid);
 console.log('  Glas',JSON.stringify(e1));ok(e1.art==='glas'&&e1.mont==='kons','Art Glas, Montage Konsole');ok(Math.abs(e1.need-1)<1e-6&&e1.kind==='voll','Schutzhöhe 1.00 m ab Belag (Dachrand ist keine Brüstung)');
+// SIA 358 Ziffer 3 12: auf dem Dachrand davor kann man stehen, darum gemeldet statt still erhöht; «Beheben» setzt die Höhe ab dem Rand
+const rd=await p.evaluate(id=>{const C=CAD,e=C.M.gelaender.find(x=>x.id===id),F=()=>C.CHK.find(c=>c[2]===id&&/^Rand vor Geländer .*begehbar/.test(c[1])),h0=e.h,c=F(),g=C.gelGeo(e);if(!c)return null;C.hgFix.find(q=>q[0].test(c[1]))[2](c);C.commit();const r=[g.hP,C.gelGeo(e).need,!F()];if(h0==null)delete e.h;else e.h=h0;C.commit();return r},eid);
+ok(rd&&rd[1]>=1+rd[0]-1e-6&&rd[1]<1.006+rd[0]&&rd[2],'begehbarer Rand wird gemeldet, «Beheben» setzt '+JSON.stringify(rd));
+// Innen an einer 40 cm hohen Brüstung: 1.00 m, nicht 0.90 m (SIA 358 Ziffer 3 14 gilt nur für die Brüstung selbst). Geländerplan zeigt die Montageplatte
+const nb=await p.evaluate(async id=>{const C=CAD,t=C.M.terrasse[0],e=C.M.gelaender.find(x=>x.id===id),alt=[t.rand,t.hp,e.art,e.mont];await C.detailplan.bereit;t.rand='bruestung';t.hp=.4;e.art='stak';e.mont='seit';C.commit();const g=C.gelGeo(e),r=[g.hP,g.need,g.soll];C.detailplan.plan('g');const S=C.sheets().filter(S=>S.dp&&S.dp[0]==='g'),h=S.map(s=>C.paperSvg(s,true)).join('');r.push(/Detail 6 Montageplatte/.test(h)&&/Lochbild: offen \(Metallbauer\)/.test(h));[t.rand,t.hp,e.art,e.mont]=alt;if(alt[1]==null)delete t.hp;const lv=e.lv;C.M.sheets=C.M.sheets.filter(s=>!(s.dp&&s.dp[0]==='g'));__cad.setView('plan');C.M.cur=lv;C.commit();C.renderPlan();return r},eid);
+ok(Math.abs(nb[0]-.4)<1e-6&&nb[1]===1&&nb[2]===1,'Geländer innen an 40 cm Brüstung: 1.00 m '+JSON.stringify(nb));ok(nb[3],'Geländerplan: Ansicht der Montageplatte, Lochbild offen');
 // 6) massive Brüstung: nur noch der Rest (hier keiner nötig)
 await p.keyboard.press('Escape');await p.evaluate(()=>CAD.select(CAD.M.terrasse[0].id));await W(300);
 await p.selectOption('[data-hu="rand"]','bruestung');await W(500);

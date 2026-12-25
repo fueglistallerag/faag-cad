@@ -63,7 +63,7 @@ function edOpen(o){mount();edClose();const pl=$('#plan').getBoundingClientRect()
  inp.value=o.value;if(o.hint){hintEl.textContent=o.hint;Object.assign(hintEl.style,{display:'block',left:Math.round(o.x-pl.left)+'px',top:Math.round(o.y-pl.top+h+2)+'px'})}else hintEl.style.display='none';
  inp.focus();inp.select();setTimeout(()=>{if(ED&&document.activeElement!==inp){inp.focus();inp.select()}},0)}
 function edClose(){const e=ED;ED=null;inp.style.display='none';hintEl.style.display='none';if(document.activeElement===inp)inp.blur();return e}
-function edDone(){const e=ED;if(!e)return;const v=inp.value;edClose();e.onDone&&e.onDone(v,v!==e.v0)}
+function edDone(){const e=ED;if(!e)return;const v=inp.value;edClose();e.onDone&&e.onDone(v,v!==e.v0,false,!e.pristine)}
 function edCancel(){const e=ED;if(!e)return;edClose();e.onCancel&&e.onCancel()}
 const SIZEKEY=/^[0-9.,x×*\/øØ⌀dmc ]$/i;
 inp.addEventListener('keydown',ev=>{if(!ED)return;
@@ -104,7 +104,7 @@ function txSet(key,v){const [k,id,f]=split(key),M=C.M,t=String(v).trim();if(C.TX
  if(k==='pk'){const P=C.pkGet();
   if(id==='S'){const S=C.shCur();if(!S)return;const m={inhalt:'inhalt',plannr:'nr',datum:'datum',planart:'planart',index:'idx'}[f];if(m)S[m]=t||undefined;else P[f]=t}
   else P[f]=t;C.commit();return C.say('Plankopf geändert.')}}
-function hitTx(cx,cy){let best=null,ba=1e12;for(const el of C.svg.querySelectorAll('[data-tx]')){const r=el.getBoundingClientRect();if(!r.width)continue;const p=3;if(cx<r.left-p||cx>r.right+p||cy<r.top-p||cy>r.bottom+p)continue;const a=r.width*r.height;if(a<ba){ba=a;best=el}}return best}
+function hitTx(cx,cy){let best=null,ba=1e12;for(const el of C.svg.querySelectorAll('[data-tx]')){const r=el.getBoundingClientRect();if(!r.width)continue;const p=3;if(cx<r.left-p||cx>r.right+p||cy<r.top-p||cy>r.bottom+p)continue;const a=r.width*r.height+(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom?1e9:0);/* genau getroffen geht vor «knapp daneben»: in Tabellen auf dem Blatt stehen die Zeilen nur 4 px auseinander */if(a<ba){ba=a;best=el}}return best}
 function txOpen(el){const key=el.dataset.tx,[k,id,f]=split(key);const v=txGet(key);
  if(v==null){if(k==='pk'&&AUTO[f])C.say(AUTO[f]);else if(k==='pk')C.say('Kommt automatisch. Auf dem Planblatt (Pläne) lässt es sich ändern.');return false}
  const r=el.getBoundingClientRect(),cs=getComputedStyle(el),m=el.getScreenCTM(),sc=m?Math.hypot(m.a,m.b):1,fs=(parseFloat(cs.fontSize)||12)*sc;
@@ -114,22 +114,22 @@ function txOpen(el){const key=el.dataset.tx,[k,id,f]=split(key);const v=txGet(ke
  const x=rot||anc==='middle'?cx-w/2:anc==='end'?r.right-w+fs:r.left-4;
  const grp=[...C.svg.querySelectorAll('[data-tx]')].map(e=>e.dataset.tx).filter((q,i,a)=>q.startsWith(k+':'+id+':')&&a.indexOf(q)===i&&txGet(q)!=null);
  edOpen({x,y:cy-hh/2,w,fs,weight:cs.fontWeight,value:String(v),key,hint:k==='bt'?'z.B. 30×30, 25/40, 0.6×0.4, Ø 30 · Enter':grp.length>1?'Enter übernimmt · Tab nächstes Feld · Esc':'Enter übernimmt · Esc',
-  onDone:(val,ch)=>{if(ch)txSet(key,val)},
+  onDone:(val,ch,tab,getippt)=>{if(ch)txSet(key,val);else if(getippt&&C.belag&&/^r:.*:[bw]$/.test(key))C.belag.nochmals(split(key)[1],split(key)[2])},/* gleicher Belag nochmals getippt: Produkt aus dem Auswahlschein übernehmen (mod/belag.js) */
   onTab:back=>{const i=grp.indexOf(key),nx=grp[(i+(back?grp.length-1:1))%grp.length];if(!nx||nx===key)return;requestAnimationFrame(()=>{const e2=C.svg.querySelector(`[data-tx="${CSS.escape(nx)}"]`);if(e2)txOpen(e2)})}});
  return true}
 C.inlineEdit=key=>{const e=C.svg.querySelector(`[data-tx="${CSS.escape(key)}"]`);return e?txOpen(e):false};
-const ownerOf=key=>{const [k,id]=split(key);return k==='pk'&&id===''?'PK':k==='pk'||k==='vp'?null:id};
+const ownerOf=key=>{const [k,id]=split(key);if(k==='balk'&&C.sel&&(C.M.terrasse||[]).some(t=>t.id===C.sel))return C.sel;/* mod:balkon Klick auf den Balkon wählt die Terrasse: Zahl gehört auch ihr */return k==='pk'&&id===''?'PK':k==='pk'||k==='vp'?null:id};
 document.addEventListener('dblclick',e=>{if(!C.svg||!C.svg.contains(e.target))return;if(ED){e.stopImmediatePropagation();e.preventDefault();return}
  if(C.viewMode!=='layout'&&C.tool!=='sel')return;const el=hitTx(e.clientX,e.clientY);if(!el)return;
  if(txOpen(el)){e.stopImmediatePropagation();e.preventDefault()}},true);
 // Klick auf den Text eines schon gewählten Elements öffnet das Feld sofort
 // Eigene Doppelklick-Erkennung: der erste Klick wählt oft ein Element, der Plan wird neu gezeichnet und der Browser meldet dann kein dblclick
 let LASTD={t:-1e4,x:0,y:0};
-document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(e.target.closest&&e.target.closest('[data-hgm],[data-t3]'))return;// Griffe von Entwässerung und Gefällepfeil gehen dem Text darunter vor; mod:plausi Prüfmarke über dem Text des gewählten Bauteils: Marke geht vor
+document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(e.target.closest&&e.target.closest('[data-hgm],[data-t3],[data-g6g]'))return;// Griffe von Entwässerung und Gefällepfeil (auch zusätzliche Abläufe, Christian 25.12.2026) gehen dem Text darunter vor; mod:plausi Prüfmarke über dem Text des gewählten Bauteils: Marke geht vor
  if(ED&&!ED.keep&&!ED.live){edDone()}
  const now=e.timeStamp/* Zeitpunkt des Klicks, nicht der Verarbeitung */,dbl=now-LASTD.t<450&&Math.hypot(e.clientX-LASTD.x,e.clientY-LASTD.y)<6;LASTD={t:dbl?-1e4:now,x:e.clientX,y:e.clientY};
- if(!(C.viewMode==='plan'&&C.tool==='sel')&&!(dbl&&C.viewMode==='layout'))return;const el=hitTx(e.clientX,e.clientY);if(!el)return;
- if(!dbl&&(!C.sel||ownerOf(el.dataset.tx)!==C.sel||/^t:/.test(el.dataset.tx)))return;// mod:fehler freier Text: Einzelklick wählt/zieht, erst Doppelklick ändert
+ const elev=C.tool==='sel'&&(C.viewMode==='schnitt'||C.viewMode==='ansicht');if(!(C.viewMode==='plan'&&C.tool==='sel')&&!(dbl&&C.viewMode==='layout')&&!elev)return;const el=hitTx(e.clientX,e.clientY);if(!el)return;if(elev&&!/^hp:/.test(el.dataset.tx))return;/* Schnitt/Ansicht: Brüstungshöhe antippen */
+ if(!dbl&&!/^hp:/.test(el.dataset.tx)/* Brüstungshöhe im Schnitt: ein Klick genügt */&&(!C.sel||ownerOf(el.dataset.tx)!==C.sel||/^t:/.test(el.dataset.tx)))return;// mod:fehler freier Text: Einzelklick wählt/zieht, erst Doppelklick ändert
  if(txOpen(el)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 /* ================= 2./3. Bauteile mit Grösse ================= */
