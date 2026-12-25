@@ -160,8 +160,8 @@ H.commands.unshift(s=>{const m=s.match(/^reihe\s+(\d+)\s+(-?\d+(?:[.,]\d+)?)$/);
 
 /* ================================================================ 3. Türaufschlag: Griff und Eintippen */
 const isDreh=o=>o&&o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
-function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
- const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w}}
+function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,tb=C.tuerB?C.tuerB(o):0/* mod:leibung */,lo=o.t-o.w/2+tb,hi=o.t+o.w/2-tb,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w-2*tb}}
 const lim=o=>{try{return C.masse2?C.masse2.doorLimit(o):90}catch(_){return 90}};
 const angNow=o=>Math.min(lim(o),o.ang>0?o.ang:90);
 let DG=null;

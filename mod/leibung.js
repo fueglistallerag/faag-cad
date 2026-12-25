@@ -22,8 +22,11 @@ const MIN=.8,ROH=1.2,cm=v=>Math.round(v*100);
 H.checks.push(()=>(C.M.pruef||{}).typ==='mfh'?[]:C.M.open.filter(o=>!o.ab&&o.ph!=='b'&&o.ea!=='garage'&&C.leibO(o)&&C.tuerLicht(o)<MIN-.005).map(o=>['w',
  `${C.on(o)}: Durchgang nur ${cm(C.tuerLicht(o))} cm (${C.fm(o.w)} m roh, ${cm(C.lapO(o))} cm Leibungsdämmung und 2 cm Rahmen je Seite), mind. ${cm(MIN)} cm.`,o.id,'SIA 500 Ziff. 3.3 (Türen, nutzbare Breite), beim Einfamilienhaus Empfehlung']));
 if(C.hgFix)C.hgFix.push([/Durchgang nur \d+ cm .*Leibungsdämmung/,'Tür auf passendes Rohmass verbreitern',c=>{const o=C.M.open.find(x=>x.id===c[2]),w=o&&C.M.walls.find(x=>x.id===o.wall);if(!w)return null;
- const knapp=Math.ceil((o.w-C.tuerLicht(o)+MIN)*100-1e-6)/100;let grund='';
- for(const b of o.ea==='haustuer'||knapp>ROH?[knapp]:[ROH,knapp]){const f=C.fitOpening(w,o.t,b,o);if(f.err){grund=f.err;continue}o.w=b;o.t=f.t;return`${C.on(o)} auf ${C.fm(b)} m roh verbreitert, Durchgang ${cm(C.tuerLicht(o))} cm.`}
+ const knapp=Math.ceil((o.w-C.tuerLicht(o)+MIN)*100-1e-6)/100,B=o.ea==='haustuer'||knapp>=ROH?[knapp]:[ROH,1.15,1.1,1.05,knapp].filter((b,i,a)=>b>=knapp-1e-9&&a.indexOf(b)===i),w0=o.w,t0=o.t;
+ // 1.20 m wie bei 597; wo die Tür damit an eine Querwand stösst oder nicht 90° aufgeht, das nächste schmalere Mass
+ const frei=()=>{const g=C.anschlag?C.anschlag(o):null,m2=C.masse2,a=o.ea||!m2?90:(m2.t5||m2).doorLimit(o)/* wie die Prüfung, ohne die 5 cm Luft der Zeichnung */;return(g==null||g>=.0995)&&a>=89.5};let grund='',erst=null;
+ for(const b of B){const f=C.fitOpening(w,t0,b,o);if(f.err){grund=grund||f.err;continue}o.w=b;o.t=f.t;if(!erst)erst=[b,f.t];if(frei()){erst=[b,f.t];break}o.w=w0;o.t=t0}
+ if(erst){[o.w,o.t]=erst;const ok=frei();return`${C.on(o)} auf ${C.fm(o.w)} m roh verbreitert, Durchgang ${cm(C.tuerLicht(o))} cm${Math.abs(o.t-t0)>.0005?', '+cm(Math.abs(o.t-t0))+' cm verschoben':''}.`+(ok?'':' Die Tür stösst an eine Wand: Lage oder Anschlag anpassen.')}
  return'Geht nicht: '+grund}]);
 
 /* ---------- Eigenschaften: Dicke der Leibungsdämmung ---------- */

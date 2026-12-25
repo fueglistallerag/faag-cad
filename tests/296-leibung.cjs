@@ -29,4 +29,7 @@ await p.fill('#props [data-lbd]','');await p.press('#props [data-lbd]','Tab');aw
 // Durchgang zwischen den Rahmen: 1.00 roh = 76 cm → Hinweis, «Beheben» auf 1.20 roh; Haustür mit Seitenteil 1.40 = 82 cm ohne Hinweis
 const h=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.id==='T92'),F=()=>C.CHK.filter(c=>/Durchgang nur/.test(c[1])),a=F(),l0=C.tuerLicht(o),x=C.hgFix.find(([r])=>r.test(a[0][1])),t=x[2](a[0]);C.commit();return{n:a.length,id:a[0][2],l0,t,w:o.w,l1:C.tuerLicht(o),ht:C.tuerLicht(C.M.open.find(o=>o.id==='T93')),n1:F().length,tpl:C.TTPL.some(t=>t.w===1.2)}});
 ok(h.n===1&&h.id==='T92'&&near(h.l0,.76),'Hinweis bei 1.00 m roh: Durchgang 76 cm');ok(h.w===1.2&&near(h.l1,.96)&&h.n1===0,'Beheben: '+h.t);ok(near(h.ht,.82)&&h.tpl,'Haustür mit Seitenteil 82 cm, Vorlage 1.20 vorhanden');
+// Gang 1.06 m breit, Querwand 8 cm neben der rohen Öffnung: der Anschlag zählt ab Band (Rahmen 12 cm), «Beheben» nimmt das grösste Mass, das Platz hat und keine neue Meldung bringt
+const q=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.id==='T92');o.w=1;o.t=5.655;C.commit();const F=r=>C.CHK.filter(c=>c[2]==='T92'&&r.test(c[1])),N=/Anschlag nur|geht nur/,a=F(/Durchgang nur/),n0=F(N).length,an=C.anschlag(o),t=C.hgFix.find(([r])=>r.test(a[0][1]))[2](a[0]);C.commit();return{t,w:o.w,an,n0,n1:F(N).map(c=>c[1])}});
+ok(near(q.an,.188)&&q.n0===0,'Anschlag ab Band: '+q.an);ok(q.w===1.04&&!q.n1.length,'Enge Stelle: '+q.t+JSON.stringify(q.n1));
 console.log('errs',JSON.stringify(errs));if(f||errs.length)process.exitCode=1;await zu()})();
