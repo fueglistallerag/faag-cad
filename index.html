@@ -1097,7 +1097,7 @@ function dimSvg(a,b,off,isS,id,below){
  return `<g ${id?`data-id="${id}"`:''}><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".6"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".6"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".9"/>${tk(p)}${tk(q)}<text transform="translate(${m[0]},${m[1]}) rotate(${ang})" y="-4" text-anchor="middle" font-size="${Math.max(10,Math.min(14,pv.s*.2))}" fill="${c}">${fm(t)}</text>${id?`<line data-id="${id}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="transparent" stroke-width="10"/>`:''}</g>`;
 }
 // eine Masslinie (Papiermass: Schrägstrich, Schrift 2.2 mm, Hilfslinie mit Abstand)
-/* mod:legende Werkplan (bis 1:50): Schnittmarken, Fassadenpfeile und Planverweise grün wie in den Büroplänen (legF). Masse schwarz seit Christians Probeausdruck 25.12.2026; zurück auf grün: MASS_GRUEN=true */const MASS_GRUEN=false,legF=()=>scale<=50?'#007a1f':'#111',massF=()=>MASS_GRUEN?legF():'#111';
+/* mod:legende Werkplan (bis 1:50): Schnittmarken, Fassadenpfeile und Planverweise grün wie in den Büroplänen (legF). Masse schwarz seit Christians Probeausdruck 25.12.2026; zurück auf grün: MASS_GRUEN=true */const MASS_GRUEN=true/* Christian 25.12.2026 23:00: «Masse in grün ist ok, lassen wir» – überall, reines Grün #008000 wie 617 */,legF=()=>scale<=50?'#008000':'#111',massF=()=>MASS_GRUEN?'#008000':'#111';
 function dimSeg(A,B,a,b,c,txt,below){if(c==='#111')c=massF();const p=W2S(A),q=W2S(B),m=W2S(mul(add(A,B),.5)),k=T(1);let ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
  const tk=x=>{const d=Math.max(2.5,k*.9);return `<line x1="${x[0]-d}" y1="${x[1]+d}" x2="${x[0]+d}" y2="${x[1]-d}" stroke="${c}" stroke-width="${lw(.25)}"/>`};
  const ext=(w,Pp)=>{if(!w||len(sub(Pp,w))<1e-6)return'';const v=nrm(sub(Pp,w)),g1=W2S(add(w,mul(v,pm(1.5)))),e1=W2S(add(Pp,mul(v,pm(1.2))));return `<line x1="${g1[0]}" y1="${g1[1]}" x2="${e1[0]}" y2="${e1[1]}" stroke="${c}" stroke-width="${lw(.1)}"/>`};
@@ -2322,7 +2322,15 @@ window.addEventListener('error',e=>{if(!started&&/\/mod\//.test(e.filename||''))
 setTimeout(()=>{if(!started)ladeFehler('Das Laden dauerte zu lange.')},window.BZ_SERVER?90000:60000);
 </script>
 <!-- Erweiterungen: je Funktionsbereich eine Datei in mod/, Reihenfolge egal -->
-<script type="module" src="mod/index.js?v=20261225-2132" onerror="window.CAD&&window.CAD.ladeFehler('Die Datei mod/index.js kam nicht an.')"></script>
-<script type="module">if(window.CAD){if(window.__modOK)window.CAD.start();else window.CAD.ladeFehler()}</script>
+<script>/* Laden mit Neuversuch (Christian 25.12.2026 23:00: «mod/index.js kam nicht an»): fehlt eine der rund 200 Dateien, lädt das CAD einmal von selbst neu; erst danach nennt die Meldung die Datei, die wirklich fehlt */
+window.__cadLadeFehler=async function(){const V=((document.querySelector('script[src*="mod/index.js"]')||{}).src||'').split('?v=')[1]||'',NV='cadNeuversuch';let n=0;try{n=+sessionStorage.getItem(NV)||0}catch(x){}
+ if(n<1){try{sessionStorage.setItem(NV,String(n+1))}catch(x){}setTimeout(()=>location.reload(),800);return}
+ try{sessionStorage.removeItem(NV)}catch(x){}
+ const fehlt=async()=>{const ges=new Set(),q=['index.js'];while(q.length){const f=q.shift();if(ges.has(f))continue;ges.add(f);let r;try{r=await fetch('mod/'+f+'?v='+V,{cache:'no-store'})}catch(e){return'mod/'+f+' (keine Verbindung)'}if(!r.ok)return'mod/'+f+' (Status '+r.status+')';const t=await r.text();for(const m of t.matchAll(/(?:from|import)\s*\(?\s*'\.\/([\w.-]+\.js)'/g))if(!ges.has(m[1]))q.push(m[1])}return null};
+ const f=await fehlt().catch(()=>null),t=f?'Die Datei '+f+' kam nicht an.':'Ein Teil des CAD liess sich nicht laden.';
+ if(window.CAD&&window.CAD.ladeFehler)window.CAD.ladeFehler(t+' Bitte neu laden.');else console.error(t)};
+</script>
+<script type="module" src="mod/index.js?v=20261225-2310" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
+<script type="module">if(window.CAD){if(window.__modOK){window.CAD.start();try{sessionStorage.removeItem('cadNeuversuch')}catch(e){}}else if(!window.__cadLadeNeu)window.CAD.ladeFehler()}</script>
 </body>
 </html>
