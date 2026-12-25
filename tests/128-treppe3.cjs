@@ -89,7 +89,7 @@ const {oeffnen}=require('./hilfe.cjs');
   const inside=(p,Q)=>{for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<-1e-9)return false}return true};
   const edges=P.map((a,i)=>{const b=P[(i+1)%P.length];return[b[0]-a[0],b[1]-a[1]]});
   const ar=Math.abs(P.reduce((s,a,i)=>{const b=P[(i+1)%P.length];return s+a[0]*b[1]-b[0]*a[1]},0)/2);
-  const s0=G.treads[k0].s0,lr=G.tot-s0;
+  const s0=G.treads[k0].s0,lr=G.tot-s0+(st.lochA||0);// Loch auf den cm genau (mod:treppebau)
   return{n:P.length,allIn:pts.every(q=>inside(q,P)),par:edges.every(e=>Math.abs(e[0]*st.dir[1]-e[1]*st.dir[0])/Math.hypot(...e)<1e-6||Math.abs(e[0]*st.dir[0]+e[1]*st.dir[1])/Math.hypot(...e)<1e-6),ar,soll:(lr+.04)*(st.w+.04),loch:st.loch}},s2);
  ok(L&&L.n===4&&L.allIn&&L.par,'Treppenloch: Vieleck mit 4 Ecken, gedreht wie der Lauf, alle Stufen darin');
  ok(L&&Math.abs(L.ar-L.soll)<1e-3,'Treppenloch = Lauf ab Stufe '+(L&&L.loch)+' + Fuge 2 cm ringsum ('+(L&&L.ar.toFixed(3))+' m², soll '+(L&&L.soll.toFixed(3))+')');
