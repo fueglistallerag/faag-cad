@@ -43,7 +43,7 @@ function baueingabe(opt={}){const M=C.M,sc=100,A=ansichten(),gr=A.gr.map(v=>mass
  if(lay){made.push(blatt('alle','Grundrisse, Fassaden, Schnitte',lay,101));const alt=C.sheets().filter(s=>s.be==='gr'||s.be==='el');for(const s of alt)M.sheets.splice(M.sheets.indexOf(s),1)}
  else{const a=layout([gr]),b=layout([el]);const alt=C.sheets().find(s=>s.be==='alle');if(alt)M.sheets.splice(M.sheets.indexOf(alt),1);
   if(a)made.push(blatt('gr','Grundrisse',a,101));if(b&&el.length)made.push(blatt('el','Fassaden, Schnitte',b,101));
-  if(!a||!b)C.say('Baueingabe: Ansichten 1:100 passen auch einzeln nicht auf A0 – von Hand aufteilen.')}
+  C.say(!a||!b?'Baueingabe: Ansichten 1:100 passen auch einzeln nicht auf A0 – von Hand aufteilen.':'Baueingabe: Nicht alles passt auf ein A0. Vorschlag: zwei Blätter (Grundrisse / Fassaden, Schnitte) – bitte anschauen.');opt._zwei=true}
  // Situation 1:500 (eigenes Blatt), sobald eine Parzelle da ist
  let sit=null;try{const g=C.GEL&&C.GEL.G();if(g&&g.parz&&g.parz.length>2){const m=mass('sit:A',500);if(m){const l2=layout([[m]]);if(l2)sit=blatt('sit','Situation',l2,100)}}}catch(e){}
  if(sit)made.unshift(sit);
@@ -51,7 +51,7 @@ function baueingabe(opt={}){const M=C.M,sc=100,A=ansichten(),gr=A.gr.map(v=>mass
  let nw=[];if(opt.nachweise!==false&&C.NW&&C.NW.makeAll){try{nw=C.NW.makeAll()||[]}catch(e){}}
  C.commit();const S0=made.find(s=>s.be==='alle'||s.be==='gr')||made[0];if(S0){M.curSheet=S0.id;setView('layout');C.LPV.fit=false;C.LSEL=null;C.renderPlan();C.renderProps();C.pbUI&&C.pbUI()}
  const fehlt=(()=>{try{return C.NW&&C.NW.bePruef?C.NW.bePruef().filter(x=>x.grp!=='Pläne'&&x.auto&&x.st===false).length:0}catch(e){return 0}})();
- C.say('Baueingabe: '+made.map(s=>'Plan '+s.nr+' '+s.name+' '+s.fmt).join(', ')+(nw.length?' und '+nw.length+' Nachweispläne':'')+'.'+(fehlt?' Prüfliste «Baueingabe vollständig?»: '+fehlt+' Punkte offen.':''));
+ if(!opt._zwei)C.say('Baueingabe: '+made.map(s=>'Plan '+s.nr+' '+s.name+' '+s.fmt).join(', ')+(nw.length?' und '+nw.length+' Nachweispläne':'')+'.'+(fehlt?' Prüfliste «Baueingabe vollständig?»: '+fehlt+' Punkte offen.':''));
  return{made,nw}}
 C.baueingabe=baueingabe;
 H.pb.push(({li,g})=>g('be','Baueingabe',li('beall:','+ Baueingabepläne erzeugen',false)+C.sheets().filter(s=>s.be).sort((a,b)=>String(a.nr).localeCompare(String(b.nr))).map(s=>li('p:'+s.id,s.nr+' '+s.name,C.viewMode==='layout'&&C.M.curSheet===s.id)).join('')));
