@@ -18,6 +18,8 @@ const ids=await p.evaluate(()=>CAD.M.gelaender.map(g=>g.id));ok(ids.length===3,'
 const sued=await p.evaluate(()=>CAD.M.gelaender.find(g=>Math.abs(g.a[1]-g.b[1])<.01&&g.a[1]<1).id);
 await p.evaluate(()=>{const C=CAD;C.pv.cx=12.5;C.pv.cy=2.5;C.pv.s=70;C.renderPlan()});
 let c=await chk();ok(c.length===0,'Staketen-Standard hält SIA 358 ein: '+JSON.stringify(c));
+// Kugel Ø 12 cm auch seitlich: Geländer 20 cm zu kurz bis zur Hauswand wird gemeldet, «Beheben» verlängert es; 10 cm sind erlaubt
+{const q=await p.evaluate(id=>{const C=CAD,e=C.M.gelaender.find(g=>g.id===id),a0=e.a.slice(),g=C.gelGeo(e),k=g.e0?'b':'a',alt=e[k].slice(),r=[],F=()=>C.CHK.find(c=>c[2]===id&&/Lücke/.test(c[1]));for(const d of [.1,.2]){const s=k==='a'?1:-1;e[k]=[alt[0]+g.u[0]*s*d,alt[1]+g.u[1]*s*d];C.commit();r.push(!!F())}const c=F();if(c){C.hgFix.find(q=>q[0].test(c[1]))[2](c);C.commit()}r.push(!F(),C.gelSpalt(C.gelGeo(e)[k],[g.u[0]*(k==='a'?-1:1),g.u[1]*(k==='a'?-1:1)],e.lv,e.id));e[k]=alt;C.commit();return r},sued);ok(!q[0]&&q[1]&&q[2]&&q[3]===0,'Lücke bis zur Wand: 10 cm gut, 20 cm gemeldet und behoben '+JSON.stringify(q))}
 // Ecken: Achsen treffen sich, genau ein Pfosten je Ecke, Handlauf auf Gehrung
 const eck=()=>p.evaluate(()=>{const G=CAD.M.gelaender.map(e=>CAD.gelGeo(e)),P=[];for(const g of G)for(const s of CAD.gelbau.teile(g).posten)P.push([g.a[0]+g.u[0]*s,g.a[1]+g.u[1]*s]);const E=G.flatMap(g=>[g.a,g.b]),K=[];for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++)if(Math.hypot(E[i][0]-E[j][0],E[i][1]-E[j][1])<1e-4)K.push(E[i]);
  return{ecken:K.length,pf:K.map(k=>P.filter(q=>Math.hypot(q[0]-k[0],q[1]-k[1])<.2).length),geh:G.flatMap(g=>[g.e0,g.e1]).filter(Boolean).map(e=>+Math.abs(e.k).toFixed(2))}});
