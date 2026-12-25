@@ -123,7 +123,7 @@ const KRONE=[];function krone(i){if(KRONE[i])return KRONE[i];const T=C.THREE,g=n
  for(let n=0;n<p.count;n++){v.fromBufferAttribute(p,n);const r=1-.16+.2*f(v.x,v.y,v.z,3.1)+.12*f(v.y,v.z,v.x,6.7)+.07*f(v.z,v.x,v.y,14);v.multiplyScalar(Math.min(1.05,r));p.setXYZ(n,v.x,v.y,v.z)}g.computeVertexNormals();g.userData.fest=1;return KRONE[i]=g}
 H.build3.push(()=>{const T=C.THREE,sc=C.scene;if(!T||!sc)return;setTimeout(planeBaeume,0);if(BG){sc.remove(BG);BG.traverse(o=>{if(o.geometry&&!o.geometry.userData.fest)o.geometry.dispose()});BG=null}
  const g=G();if(!g||!g.baeume||!g.baeume.L.length)return;BG=new T.Group();BG.name='baeume';
- const mS=new T.MeshLambertMaterial({color:0x6b4f36}),mL=new T.MeshLambertMaterial({color:0x6b8f4e}),mN=new T.MeshLambertMaterial({color:0x2f5d34});
+ const mS=new T.MeshStandardMaterial({color:0x6b4f36,roughness:1,metalness:0}),mL=new T.MeshStandardMaterial({color:0x6b8f4e,roughness:1,metalness:0}),mN=new T.MeshStandardMaterial({color:0x2f5d34,roughness:1,metalness:0});
  const tz=p=>{try{return C.GEL.tMass(p)}catch(e){return 0}};
  for(const t of g.baeume.L){const z0=tz(t.p),baum=t.b!==false;
   // Form: Einzelbaum = Stamm + Krone (Krone nie flacher als 0.7 × Radius, Stamm mind. 1 m); Gebüsch/Hecke = Busch am Boden, ohne Stamm
