@@ -170,9 +170,9 @@ function entfernen(id){for(const r of C.M.rooms){if(r.bod&&r.bod.p===id)delete r
 export function bodenSetzen(r,q){const alt=r.bod||{},D1=DIELE.has(q.art);r.bod={p:q.id,b:q.b||0,h:q.h||0,fu:q.fu==null?null:q.fu,vb:q.vb||(D1?'schiff':'kreuz'),w:alt.w!==undefined?alt.w:richtung(r),dr:alt.dr||0,ax:alt.ax||'l',ox:alt.ox||0,ay:alt.ay||'l',oy:alt.oy||0};if(!q.vb)r.bod.vbo=1;
  if(artVon(C.bwd(r)[0])!==q.art){r.fb=ARTN[q.art];r.belag=q.art==='platten'?'Platten':q.art==='parkett'||q.art==='laminat'?'Parkett':'Hart'}}
 const wandF=q=>{const b=Math.min(q.b,q.h),h=Math.max(q.b,q.h),hoch=q.lage==='s',f={fb:hoch?b:h,fh:hoch?h:b,fu:q.fu||0,p:q.id,vb:q.vb==='halb'||q.vb==='drittel'?q.vb:'kreuz'};if(q.fu==null)f.fuo=1;if(!q.vb)f.vbo=1;return f};
-export function wandSetzen(r,q){const {sx,sz}=r.plf||{};r.plf={sx:sx||'l',sz:sz||'u',...wandF(q)};if(artVon(C.bwd(r)[1])!=='platten')r.fw='Platten';if(!haupt(r).length){const b=basis();r.plA={m:b.wm,z:b.wz};folgen(r)}}
+export function wandSetzen(r,q){const {sx,sz}=r.plf||{};r.plf={sx:sx||'a',sz:sz||'u',...wandF(q)};if(artVon(C.bwd(r)[1])!=='platten')r.fw='Platten';if(!haupt(r).length){const b=basis();r.plA={m:b.wm,z:b.wz};folgen(r)}}
 // Bürostandard ohne Produkt: raumhoch bzw. Basis des Projekts, 30/60 quer
-export function standard(r){const L=wandProdukte();if(L.length===1)return wandSetzen(r,L[0]);if(!r.plf)r.plf={fb:.6,fh:.3,fu:0,fuo:1,sx:'l',sz:'u',vb:'kreuz',vbo:1};if(!haupt(r).length){const b=basis();r.plA={m:b.wm,z:b.wz};folgen(r)}}
+export function standard(r){const L=wandProdukte();if(L.length===1)return wandSetzen(r,L[0]);if(!r.plf)r.plf={fb:.6,fh:.3,fu:0,fuo:1,sx:'a',sz:'u',vb:'kreuz',vbo:1};if(!haupt(r).length){const b=basis();r.plA={m:b.wm,z:b.wz};folgen(r)}}
 export const bodenProdukte=a=>(C.M.bel||[]).filter(q=>q.art===a&&!q.akz&&!(q.wo==='w')),wandProdukte=()=>(C.M.bel||[]).filter(q=>q.art==='platten'&&!q.akz&&q.wo!=='b'&&q.b>0&&q.h>0);
 const haupt=r=>(r.pl||[]).filter(q=>!q.f);
 // Flächen nach Basis führen dem Raum nach (Wand verschoben, Vorwand, Raumhöhe); eigene Flächen (Mosaik, Sujet) bleiben obenauf
@@ -273,7 +273,7 @@ H.keys.unshift((e,k)=>{if(!EV)return false;if(k==='escape'){ende();return true}c
  if(EV.art==='w'){const q=r.pl&&r.pl[EV.i];if(!q)return true;wandSetz(r,q,(q.ox||0)+w[0],(q.oz||0)+w[1],0,true)}else{const b=r.bod,R=rahmen(r),N=nzX(),d=N?C.z20.rot(w,-N.X.a):w;setzB(r,start(b.ax,b.ox,R.u0,R.u1)+dot(d,R.u),start(b.ay,b.oy,R.v0,R.v1)+dot(d,R.v),0,true)}C.commit();C.renderPlan();C.renderProps();return true});
 H.modelSet.push(()=>{EV=null;DR=null});
 // Versatz einer Wandfläche ab dem Start des Raums (sx/sz in mod/mengen.js)
-function wandSetz(r,q,ox,oz,tol,frei){const f={fu:0,...C.plattenForm(r,q)},p=f.fb+(f.fu||0),h=f.fh+(f.fu||0),n=(o,W,k)=>{if(!frei){const s0=k==='x'?(f.sx==='m'?W/2:f.sx==='p'?W/2-p/2:0):(f.sz==='o'?W:0),P=k==='x'?p:h,c=[0,W,W/2,W/2+P/2];let b=null;for(const x of c){const d=mod(s0+o-x,P),e=Math.min(d,P-d),v=d<P-d?-d:P-d;if(e<tol&&(!b||e<b.e-1e-9))b={e,v}}if(b)o+=b.v}const P=k==='x'?p:h;o=mod(o,P);return o<5e-5||P-o<5e-5?0:r4(o)};
+function wandSetz(r,q,ox,oz,tol,frei){const f={fu:0,...C.plattenForm(r,q)},p=f.fb+(f.fu||0),h=f.fh+(f.fu||0),n=(o,W,k)=>{if(!frei){const s0=k==='x'?(f.sx==='a'&&f.xa!==undefined?f.xa-q.x0:f.sx==='m'?W/2:f.sx==='p'?W/2-p/2:0):(f.sz==='o'?W:0),P=k==='x'?p:h,c=[0,W,W/2,W/2+P/2];let b=null;for(const x of c){const d=mod(s0+o-x,P),e=Math.min(d,P-d),v=d<P-d?-d:P-d;if(e<tol&&(!b||e<b.e-1e-9))b={e,v}}if(b)o+=b.v}const P=k==='x'?p:h;o=mod(o,P);return o<5e-5||P-o<5e-5?0:r4(o)};
  const x=n(ox,q.x1-q.x0,'x'),z=n(oz,q.z1-q.z0,'z');if(x)q.ox=x;else delete q.ox;if(z)q.oz=z;else delete q.oz}
 
 /* ================= 5. Eigenschaften rechts ================= */
@@ -348,7 +348,7 @@ $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-awp2]')
  if(a==='d90'){r.bod.w=r4(mod((r.bod.w||0)+90,180));r.bod.ax=r.bod.ay='l';r.bod.ox=r.bod.oy=0}else if(a==='weg'){delete r.bod;EV=null}else if(a.startsWith('pw:'))return flWeg(r,+a.slice(3));
  else if(a==='angb')return bearbeiten(r.bod.p);else if(a==='angw')return bearbeiten(r.plf.p);else if(a.startsWith('bild:'))return bildLaden(r.id,+a.slice(5));
  else if(a.startsWith('bildx:'))delete r.pl[+a.slice(6)].img;else if(a.startsWith('fdreh:')){const f=r.pl[+a.slice(6)].f;[f.fb,f.fh]=[f.fh,f.fb]}
- else if(a==='wdreh'){const f=r.plf=r.plf||{fb:.6,fh:.3,fu:0,fuo:1,sx:'l',sz:'u',vb:'kreuz',vbo:1};[f.fb,f.fh]=[f.fh,f.fb];for(const q of r.pl||[])if(!q.f){delete q.ox;delete q.oz}}
+ else if(a==='wdreh'){const f=r.plf=r.plf||{fb:.6,fh:.3,fu:0,fuo:1,sx:'a',sz:'u',vb:'kreuz',vbo:1};[f.fb,f.fh]=[f.fh,f.fb];for(const q of r.pl||[])if(!q.f){delete q.ox;delete q.oz}}
  else if(a==='std')standard(r);else if(a==='stda'){for(const x of C.nasszelle.raeume())if(!haupt(x).length&&artVon(C.bwd(x)[1])==='platten')standard(x)}
  else if(a==='alle'){C.M.belH={...r.plA};for(const x of C.M.rooms)if(x.plA)x.plA={...r.plA};C.say('Plattenhöhe gilt jetzt als Basis für alle Bäder, die nicht von Hand geändert sind.')}
  else if(a==='pz'){ZF=ZF?null:{};FS=null;EV=null;C.nasszelle.los();C.renderPlan();C.renderProps();if(ZF)C.say('Rechteck auf der Wand aufziehen. Es rastet an Wandenden, Decke, Apparaten und anderen Flächen ein, Alt = frei.');return}
