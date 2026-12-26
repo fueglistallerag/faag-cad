@@ -107,6 +107,7 @@ Export-Menü: Knopf in `#expm` einfügen.
 - Was beim Anwählen Spalten auf- oder zuklappt, gehört in `HOOKS.vorWahl` (läuft vor dem Zeichnen), sonst wird der Plan zweimal gezeichnet.
 - Test 313 misst jede Ansicht am grossen Testprojekt gegen eine feste Rechenaufgabe: Wer etwas ans Zeichnen hängt (`planPost`, `elevAfter`, `elevData` …), lässt ihn vor der Übergabe laufen.
 - Test 197 zählt die Arbeit je Handgriff. Zeiten messen: `node tests/tempo-messen.cjs [Drosselung] [nur=Tür|Fenster]` am Testprojekt `tests/tempo-modell.cjs`.
+- Schnitt/Fassade kommen beim Wechsel immer ins Bild (`CAD.insBild()`, 26.12.2026). Zusätze (HOOKS.planUnder/planDraw, elevData/elevPost/elevGround/elevErd/elevDraw) laufen einzeln abgesichert: Bricht einer ab, fehlt nur er und die Meldung unten sagt es; beim Drucken bricht es weiterhin ab. Bricht der Kern ab, bleibt das letzte Bild. Fadenkreuz: Quadrat und Linien sind ein Element (#bdxh), der Mauszeiger ist über dem Plan ausgeblendet. Test 336.
 
 ## Regeln
 - Deutsch (Schweiz), «ss», Schweizer Normen (SIA, BauG/BauV AG, VKF). Bedienung ohne Schulung verständlich.
