@@ -4,6 +4,10 @@
 //    Küche + Tisch + Sofa = «Wohnen/Essen/Küche», Küche + Tisch = «Küche/Essen», Küche + Sofa = «Wohnen/Küche», Tisch + Sofa = «Wohnen/Essen»,
 //    nur Sofa «Wohnen», nur Tisch «Essen», nur Küche «Küche». Ohne Symbole nach Grösse/Lage: im UG «Keller» (mit Elektroverteilung
 //    «Technik»), unter 4 m² «Reduit», lang und schmal mit mind. 2 Türen «Gang»; sonst bleibt der Grundname («Raum ?» bzw. «Zimmer n»).
+//    Christian 26.12.2026 «Schreibtisch und Bürostuhl geben Raum: Büro»: Schreibtisch oder Bürostuhl = «Büro», auch mit Besprechungstisch oder
+//    Sofa; Bett = «Zimmer», mit Küche oder mit Esstisch und Sofa bleibt es der Wohnraum. Kinderbett = Zimmer, Sessel/Couchtisch/TV-Möbel allein
+//    = «Wohnen», Kochinsel/Steamer-Hochschrank = Küche, Garderobe = «Entrée». Nur im UG: Waschmaschine/Tumbler = «Waschküche», Heizung/Boiler/
+//    Lüftung/Batterie = «Technik» (im Wohngeschoss nicht: diese Namen fallen aus der AZ, das soll kein Gerät im Reduit auslösen).
 //    Nutzung (SIA 416) folgt dem Namen, damit auch die Bodenbeläge (Kern BWD). Ändert sich der Inhalt, passt sich der Name an.
 //    Von Hand eingetippter Name bleibt fix (r.nameFix); Name löschen (Entf, «Raum ?») macht ihn wieder automatisch.
 //    Automatisch sind nur Räume «Raum ?» und neu gezeichnete Räume mit Grundnamen «Zimmer n» – bestehende Namen bleiben unberührt.
@@ -18,16 +22,21 @@ const ZIM=/^Zimmer \d+$/;
 
 /* ================= 1. Raumname aus dem Inhalt ================= */
 const NUTZ_VON={'DU/WC':'Bad/WC'/* mod:schieben6 */,Dusche:'Bad/WC',Bad:'Bad/WC',WC:'Bad/WC','Wohnen/Essen/Küche':'Wohnen','Wohnen/Küche':'Wohnen','Wohnen/Essen':'Wohnen',Wohnen:'Wohnen',Essen:'Wohnen',
- 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik',Lift:'Verkehr'/* mod:lift Schacht */};
+ 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik',Büro:'Wohnen'/* zählt zur AZ, wie mod/ki.js */,'Entrée':'Verkehr',Waschküche:'Abstellen'/* SIA 416 NNF */,Lift:'Verkehr'/* mod:lift Schacht */};
 function art(e){const s=e.s||'',S=Z&&Z.SYM[s];let n='';if(/^ap_/.test(s)&&S){try{n=String(S.n||'')}catch(x){}}
  if(/^(wc|wcsk|urinal)$/.test(s)||n&&/\bWC\b|klosett|tiefspül|urinal/i.test(n))return'wc';
  if(/^dusche/.test(s)||n&&/dusch/i.test(n)&&!/armatur|brause|stange|showerpipe|rinne|thermostat|ablauf/i.test(n))return'du';
  if(s==='wanne'||n&&/badewanne/i.test(n))return'wa';
  if(/^(lavabo|lavabo2|lavabom|trog)$/.test(s)||n&&/waschtisch|lavabo|handwasch/i.test(n))return'lv';
- if(/^(kueche|spuele|herd|kuehl)$/.test(s))return'ku';
+ if(/^(kueche|spuele|herd|kuehl|herdinsel|hs_steamer)$/.test(s))return'ku';
  if(/^tisch/.test(s))return'ti';
  if(/^(sofa|sofa2|ecksofa)$/.test(s))return'so';
- if(/^bett/.test(s))return'be';
+ if(/^bett|^kinderbett$/.test(s))return'be';
+ if(/^(schreibtisch|buerostuhl)$/.test(s))return'bu';
+ if(/^(sessel|couchtisch|tvm)$/.test(s))return'se';
+ if(s==='garderobe')return'ga';
+ if(/^(wm|tu)$/.test(s))return'wm';
+ if(/^(wp_innen|boiler|pufferspeicher|lueftung|batterie|wechselrichter)$/.test(s))return'te';
  if(s==='verteiler')return'el';
  return''}
 function inhalt(r){const k=new Set();for(const e of C.M.symb||[]){if(e.lv!==r.lv||!e.p||e.ab)continue;const a=art(e);if(a&&C.inPoly(e.p,r.poly))k.add(a)}return k}
@@ -40,12 +49,15 @@ function ausInhalt(k){const wc=k.has('wc'),du=k.has('du'),wa=k.has('wa'),lv=k.ha
  if(k.has('be'))return'Zimmer';
  if(wa)return'Bad';if(du)return wc?'DU/WC':'Dusche';if(wc)return'WC';// mod:schieben6 Dusche + WC = «DU/WC» (Christian 21.12.2026)
  const ku=k.has('ku'),ti=k.has('ti'),so=k.has('so');
+ if(k.has('bu')&&!ku&&!(ti&&so))return'Büro';
  if(ku&&ti&&so)return'Wohnen/Essen/Küche';if(ku&&ti)return'Küche/Essen';if(ku&&so)return'Wohnen/Küche';if(ku)return'Küche';
  if(ti&&so)return'Wohnen/Essen';if(so)return'Wohnen';if(ti)return'Essen';
+ if(k.has('se'))return'Wohnen';
  return null}
 // Name aus Grösse und Lage (oder null)
 function ausForm(r,k){const A=Math.abs(C.polyArea(r.poly));if(A<.5)return null;
- if(istUG(r.lv))return k.has('el')?'Technik':'Keller';
+ if(istUG(r.lv))return k.has('el')||k.has('te')?'Technik':k.has('wm')?'Waschküche':'Keller';
+ if(k.has('ga'))return'Entrée';
  if(A<4)return'Reduit';
  let P=0;for(let i=0;i<r.poly.length;i++){const a=r.poly[i],b=r.poly[(i+1)%r.poly.length];P+=Math.hypot(b[0]-a[0],b[1]-a[1])}
  const s=P/2,dis=s*s-4*A,b=dis>0?(s-Math.sqrt(dis))/2:s/2,l=s-b;// Breite/Länge eines gleichwertigen Rechtecks
