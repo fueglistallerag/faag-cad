@@ -72,7 +72,7 @@ function door(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,pc=C.phCo
  const h0=Q(ht,d0),leaf=Q(ht,d0+sg*wl),o0=Q(os-k*(ZA-ZF),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
  s+=C.griffSym(h0,mul(I.n,sg),mul(I.u,k),wl,.04,col);
  s+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
- s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);
+ if(!(C.tuerBelag&&C.tuerBelag.innen(x)))s+=line(Q(lo+ZA-ZF,f),Q(hi-ZA+ZF,f),lw(.13),col);// mod:tuerbelag zwischen Räumen nur beim Belagswechsel, unter dem Blatt
  // Mass als Bruch Breite/Höhe in der Öffnung, Aufschlagseite
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+g*C.pm(5.4))),ang=angOf(I);
   s+=`<g pointer-events="none" data-d50="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${C.werk50.tuerText(x,fs,BR)}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.tuerLD(x)}${C.fmD(C.tuerMass(x,'w'))}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(C.tuerMass(x,'h'))}</text>${C.tuerZeile(x,fs)/* mod:leibung */}</g>`}

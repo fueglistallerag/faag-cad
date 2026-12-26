@@ -959,8 +959,9 @@ function renderPlan0(){RUH.z++;
  /* nur beim Zeichnen von Wänden und Räumen, nie im Druck (Christian 22.12.2026: «Unten sieht man immer noch den Grundriss vom EG») */
  if(li>0&&(tool==='wall'||tool==='room')&&!(window.CAD&&(CAD.PRINTING||CAD.blatt))){const below=M.levels[li-1].id;let u='';M.walls.filter(w=>w.lv===below).forEach(w=>wallPieces(w,(i,p,m)=>{if(i===0||i===m.I.ly.length-1)u+=`<polygon points="${PL(p)}"/>`}));o+=`<g fill="none" stroke="${tool==='wall'||tool==='room'?'#8fa6bf':'#c9d3de'}" stroke-width="1" stroke-dasharray="4 3">${u}</g>`}
  // Räume
+ const rFarbe=r=>{const g=VX.gx('rooms',r);return g&&g.hide?'':sel===r.id?'#dbeafe':hl.has(r.id)?'#fff3c4':g&&g.fill?g.fill:scale>=100?'#fff':roomFillCol(r)};if(CAD.tuerBelag)o+=CAD.tuerBelag.flaechen(lv,rFarbe);// mod:tuerbelag
  for(const r of M.rooms.filter(r=>r.lv===lv)){const isS=sel===r.id,isH=hl.has(r.id),gR=VX.gx('rooms',r);if(gR&&gR.hide)continue;// mod:ansichten
-  o+=`<polygon data-id="${r.id}" points="${PL(CAD.waende&&CAD.waende.rundPoly?CAD.waende.rundPoly(lv,r.poly):r.poly)}" fill="${isS?'#dbeafe':isH?'#fff3c4':gR&&gR.fill?gR.fill:scale>=100?'#fff':roomFillCol(r)}" stroke="${isS?'var(--sel)':'none'}" stroke-width="2"/>`}
+  o+=`<polygon data-id="${r.id}" points="${PL(CAD.waende&&CAD.waende.rundPoly?CAD.waende.rundPoly(lv,r.poly):r.poly)}" fill="${rFarbe(r)}" stroke="${isS?'var(--sel)':'none'}" stroke-width="2"/>`}
  o+=hk(HOOKS.planUnder,lv).join('');// mod:unterlage mod:ansichten – Unterlage unter den Wänden
  // Wände
  let wf='',ws='',wt='',zz='',cl='',gr='';let ci=0;
@@ -1795,7 +1796,7 @@ function bau3(){
   if(showTop){const b=B(i===M.levels.length-1?'roof':'slab');fp.forEach(p=>prism(b.a,b.ids,'',p,top,lv.z+lv.h+(i===M.levels.length-1?.08:0)))}
   // Bodenbelag
   const below=i>0?M.levels[i-1].id:null,hb2=M.stairs.filter(x=>x.lv===below).flatMap(stHoles).concat(below?HX(below):[]);// mod:treppedach mod:bauteile
-  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':bodenMat(r));if(CAD.verlege)uvRi(b,CAD.verlege.vektor(r));let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01))});
+  M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{const b=B(sel===r.id||hl.has(r.id)?'roomsel':bodenMat(r));if(CAD.verlege)uvRi(b,CAD.verlege.vektor(r));let parts=[r.poly];for(const hb of hb2)parts=parts.flatMap(q=>rectCut(q,hb));parts.forEach(q=>prism(b.a,b.ids,r.id,q,z0,z0+.01));if(CAD.tuerBelag)for(const t of CAD.tuerBelag.von(r))prism(b.a,b.ids,r.id,t.P,z0,z0+.01)/* mod:tuerbelag */});
  });
  {const RG=cutTop?null:roofGeo();if(RG)for(const S of RG.solids){if(S.lay)continue;const b=B(sel==='DACH'?'sel':S.giebel?'giebel':S.schwelle?'door':S.rinne||S.rohr?'frame':S.dfen?'glass':'dach');solid3(b.a,b.ids,'DACH',S.bot,S.top)}
   const lc=M.levels[li]||M.levels[0];for(const K of M.kamine||[]){const b=B(sel===K.id||hl.has(K.id)?'sel':'kamin');prism(b.a,b.ids,K.id,kRect(K),M.levels[0].z-.22,cutTop?lc.z+lc.h:kOK(K))}}

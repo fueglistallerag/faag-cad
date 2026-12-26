@@ -81,6 +81,7 @@ import './dach3d.js';// mod:dach3d Dach im 3D, Dachgeschoss automatisch, Wandans
 import './schienen.js';// mod:schienen Vorhangschienen am Fenster (Rechtsklick, Schnellfeld, Grundriss, 3D, Mengen)
 import './unterlage2.js';// mod:unterlage2 Unterlage einfacher: gesperrt, erkannt, Rechtsklick-Korrekturen, Raumnamen aus dem PDF
 import './fugen.js';// mod:fugen Fugenplan Unterlagsboden je Geschoss (SIA 251), Aussparungen Dusche/Wanne
+import './tuerbelag.js';// mod:tuerbelag Bodenbelag in Türöffnungen und Fenstertüren, Wechsel unter dem Türblatt
 import './spitz.js';// mod:spitz spitze Wandecken ohne Überstand der Linien (Messung C.spitz.ueberstand)
 import './raumfenster.js';// mod:raumfenster Raum bleibt beim Löschen des Namens, Flügel aus Breite, 3D-Hilfetext/AR-Link, Texte in der Leiste
 import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzellen, -gebäude (Situation, 3D), Strassen, Gelände swissALTI3D, Gebäude ins Baufeld
