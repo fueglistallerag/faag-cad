@@ -22,7 +22,7 @@ const GEM={
  villmergen:{q:'BNO Villmergen',azOhne:['UG','DG','AT'],azOhneQ:'BNO § 35',hang:[[10,20,.5],[20,1e9,1]],hangQ:'BNO § 7 (Gesamthöhe)',boniQ:'BNO § 36',boniTxt:'Parkierung unterirdisch (mind. 2/3 der Pflichtparkplätze)',boniMax:.05,spiel:.15,spielQ:'BNO § 49',spielBez:'aGF',spielMFH:1}};
 // mod:velo3 – Spiel-/Grünfläche nur, wenn die BNO der Projektgemeinde sie regelt: spiel (Anteil), spielBez 'aGF', spielMFH (nur Mehrfamilienhaus), spielAb (ab n Wohnungen, sonst MFH);
 //   gruen (Anteil), gruenBez 'frei' (nicht überbaute Fläche) oder 'parz' (Parzelle), gruenZ (nur in diesen Zonen). Nicht geregelt → kein Hinweis.
-const DEF={boni:{minergie:false,regen:false},winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}},hw:{f100:'',f300:'',frei:'',schaden:'',mass:['','','',''],auto:null}};
+const DEF={boni:{minergie:false,regen:false},nebenAbz:false,winter:0,sitz:0,parz:'',bp:'',hangN:4,hangL:null,hangM:'geb',azOhne:null,bgTer:'',zuk:{A:'',p:null,txt:'Zukauf Strassenabschnitt'},be:{gruen:'',spiel:'',velo:'',zimmer:'',whg:'',klein:'',ews:false,ok:{}},hw:{f100:'',f300:'',frei:'',schaden:'',mass:['','','',''],auto:null}};
 function S(){const M=C.M;if(!M.nw)M.nw={};const o=M.nw;for(const k in DEF)if(o[k]===undefined)o[k]=JSON.parse(JSON.stringify(DEF[k]));if(o.bp===.3&&!o.bpH)o.bp='';return o}
 // UK Bodenplatte unter OK FB: von Hand oder aus dem Modell (Bodenaufbau + Bodenplatte, gleich wie im Schnitt; Plankontrolle 911: 0.30 statt 0.37)
 function bpT(){const v=S().bp;if(v!==''&&v!=null&&isFinite(+v))return+v;return(C.faOf&&C.M.levels[0]?C.faOf(C.M.levels[0]):(+C.FA||.12))+((C.M.bp&&+C.M.bp.d)||.25)}
@@ -68,6 +68,10 @@ function clean(R){const o=[];for(let i=0;i<R.length;i++){const a=R[(i+R.length-1
 function hullOf(lv){const pts=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>p.forEach(q=>pts.push(q))));return pts.length>2?C.hull2(pts):null}
 // Geschoss: Umriss aussen (Geschossfläche SIA 416), Umriss für die AZ (Aussenwand höchstens 35 cm, BauV § 33), Abzüge (BauV § 32 Abs. 2)
 /* nicht angerechnet (BauV § 32 Abs. 2; Loggia: Christian 21.12.2026, wie Balkon/Sitzplatz) */
+// BauV § 32 Abs. 2 lit. a Ziff. 1: «zu Wohnungen gehörende Keller-, Estrich-, Wasch- und Trockenräume; in Attika-, ausgebauten Dach- und
+// natürlich belichteten Vollgeschossen ist ein Abzug für solche Nebennutzflächen nicht möglich» → dort angerechnet (Entscheid 26.12.2026),
+// ausser die Gemeinde regelt es abweichend (§ 32 Abs. 3): Häkchen «nebenAbz» im Nachweis, einzelner Raum über r.az.
+const NEBEN=/keller|estrich|wasch|trock/i;
 const NICHT=/treppenhaus|lift|aufzug|schacht|luftraum|keller|estrich|wasch|trock|velo|kinderwagen|einstell|garage|carport|unterstand|autoabstell|parkier|^gar\.?$|gemeinschaft|technik|heizung|elektro|lüftung|reduit.?keller|loggia|balkon|sitzplatz|terrasse/i;
 // Fläche P geschnitten mit der anrechenbaren Fläche, ohne die Flächen Hs (polygon-clipping; ohne Bibliothek: ganze Fläche wie bisher)
 let PCL=null;import('./pcladen.js').then(m=>m.pcLaden()).then(x=>{PCL=x&&x.intersection?x:null}).catch(()=>{});
@@ -76,9 +80,31 @@ let RND=1e4;const ringPC=P=>{const k=RND,r=P.map(q=>[Math.round(q[0]*k)/k,Math.r
 const robust=f=>{for(const k of [1e4,1e3,2e2]){RND=k;try{const r=f();RND=1e4;return r}catch(e){}}RND=1e4;throw new Error('polygon-clipping')};
 function innen(P,F,Hs){const voll={poly:P,rings:null,A:Math.abs(area(P))};if(!PCL||!F||F.length<3)return voll;
  try{return robust(()=>innen1(P,F,Hs))}catch(e){return voll}}
-function innen1(P,F,Hs){{let g=PCL.intersection([ringPC(P)],[ringPC(F)]);const H=Hs.filter(h=>h&&h.length>2).map(h=>[ringPC(h)]);if(H.length&&g.length)g=PCL.difference(g,...H);
+function innen1(P,F,Hs,G,HM){{let g=PCL.intersection(G||[ringPC(P)],[ringPC(F)]);const H=Hs.filter(h=>h&&h.length>2).map(h=>[ringPC(h)]);if(H.length&&g.length)g=PCL.difference(g,...H);if(HM&&HM.length&&g.length)g=PCL.difference(g,...HM);
   const ar=R=>Math.abs(area(R.slice(0,-1)));let A=0,big=null,bA=0;for(const pg of g){const a=ar(pg[0])-pg.slice(1).reduce((s,R)=>s+ar(R),0);A+=a;if(a>bA){bA=a;big=pg[0].slice(0,-1)}}
   g=g.filter(pg=>ar(pg[0])>.05);return{poly:big||P,rings:g.flatMap(pg=>pg.map(R=>R.slice(0,-1))),A:A<.05?0:A}}}
+// Nicht angerechneter Raum samt den Wänden ringsum (Christian 26.12.2026: «die Wände ausserhalb, wo die Garage umschliessen, nach
+// aussen, und bei der Loggia die einzelne Wand, die einfach nach vorne läuft, die müssen nicht zur AZ gerechnet werden. Also nur der
+// beheizte Bereich»): Wandstücke, die den Raum berühren, soweit sie längs seiner Kanten liegen, in ihrer Stärke (höchstens 0.60 m).
+// Die gemeinsame Wand zu einem angerechneten Raum zählt («die muss schon berechnet werden»): was im Wandband eines angerechneten
+// Raums liegt (R), bleibt angerechnet. Aussenwände über 35 cm sind schon durch agfP begrenzt (BauV § 33). G für innen1(…, G).
+function mitWaenden(P,WP,WI){if(!PCL)return null;const D=.6,n=P.length;
+ const dps=(c,a,b)=>{const u=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(c,a),u)/Math.max(dot(u,u),1e-12)));return len(sub(c,add(a,mul(u,t))))};
+ const nah=(A,B)=>A.some(c=>B.some((a,i)=>dps(c,a,B[(i+1)%B.length])<.03));
+ // eine Wand ganz (alle Schichten), sobald eine ihrer Schichten den Raum berührt
+ const ids=new Set(WP.map((w,i)=>nah(w,P)||nah(P,w)?WI[i]:null).filter(x=>x!=null)),T=WP.filter((w,i)=>ids.has(WI[i]));if(!T.length)return null;
+ // Wandtiefe je Kante: an fünf Stellen der Kante (Tor/Tür dazwischen) nach aussen, solange eine dieser Wände getroffen wird (höchstens 0.60 m)
+ const sg=area(P)>0?1:-1,nO=(a,b)=>{const u=sub(b,a),L=len(u)||1;return[u[1]/L*sg,-u[0]/L*sg]},inW=q=>T.some(w=>C.inPoly(q,w));
+ const tief=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],o=nO(a,b);let d=0;
+  const es=[];for(const f of [.1,.3,.5,.7,.9]){const m=add(a,mul(sub(b,a),f));let e=0;for(let t=.005;t<=D;t+=.005){if(inW(add(m,mul(o,t))))e=t;else if(t>e+.03)break}if(e>0)es.push(e)}
+  // Mittelwert der getroffenen Stellen (Median): Tor/Tür dazwischen gibt 0, eine anstossende Querwand zu viel
+  es.sort((x,y)=>x-y);d=es.length?es[(es.length-1)>>1]:0;tief.push(d)}
+ const band=[[ringPC(P)]];
+ for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],d=tief[i];if(d<.01||len(sub(b,a))<1e-6)continue;const q=mul(nO(a,b),d+.003);band.push([ringPC([a,b,add(b,q),add(a,q)])])}
+ // Ecken: nur das Feld ausserhalb beider Kanten, so tief wie die Wände dort (Wandecke, nicht weiter der Wand entlang)
+ for(let i=0;i<n;i++){const h=(i+n-1)%n,a=P[h],b=P[i],c=P[(i+1)%n],d1=tief[h],d2=tief[i];if(d1<.01||d2<.01)continue;if((sub(b,a)[0]*sub(c,b)[1]-sub(b,a)[1]*sub(c,b)[0])*sg<=0)continue;
+  const n1=mul(nO(a,b),d1+.003),n2=mul(nO(b,c),d2+.003);band.push([ringPC([b,add(b,n1),add(add(b,n1),n2),add(b,n2)])])}
+ const W=PCL.union(...T.map(w=>[ringPC(w)]));return{G:PCL.intersection(PCL.union(...band),PCL.union([ringPC(P)],W)),T,R:PCL.intersection(PCL.union(...band),W)}}
 // Umriss ohne geschlossene Fassade (Plankontrolle 911, 24.12.2026: Loggia im OG gegen aussen offen, Balkon davor → Umriss fiel auf die
 // konvexe Hülle zurück und schnitt schräg ab). Umriss = Vereinigung von Wänden, Räumen und Loggias, soweit diese im Hausvolumen
 // (innerhalb der Hülle der Wände) liegen; ein Balkon über die Fassade hinaus zählt nicht (Christian 24.12.2026). Für die AZ wird an
@@ -105,14 +131,21 @@ function loggiaVol(lv,gf){if(!PCL)return 0;try{return robust(()=>{const W=[];C.M
 function levelGeo(lv){C.joints();const aw=C.M.walls.filter(w=>w.lv===lv&&isAW(w)),Fs=aw.map(w=>[w,faces(w)]).filter(x=>x[1]);
  const out=chain(Fs.map(([w,F])=>faceSeg(F,F.d[F.outer]))),cap=[],caps=chain(Fs.map(([w,F])=>{const di=F.d[F.inner],dO=F.d[F.outer],T=Math.abs(dO-di);if(T>.35+.005){const off=di+Math.sign(dO-di)*.35,sg=faceSeg(F,off);cap.push({p:mul(add(sg[0],sg[1]),.5),T,w:w.id});return sg}return faceSeg(F,dO)}));
  let gf=out,agfP=caps||out;if(!out){const U=vereint(lv,Fs,cap);if(U){gf=U.gf;agfP=U.agfP}else gf=agfP=hullOf(lv)}const kind=levelKind(C.lvOf(lv)),abz=[];
- const RS=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2),isN=r=>r.az===false||(r.az!==true&&(NICHT.test(r.name)||r.nutz==='Technik'||(kind==='UG'&&r.nutz==='Abstellen')));
+ const RS=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2),nvg=r=>kind!=='UG'&&!S().nebenAbz&&NEBEN.test(r.name)&&!/techn|heiz|velo|kinderwagen|garage|einstell/i.test(r.name)&&r.nutz!=='Technik',
+  isN=r=>r.az===false||(r.az!==true&&!nvg(r)&&(NICHT.test(r.name)||r.nutz==='Technik'||(kind==='UG'&&r.nutz==='Abstellen')));
  // Abzug nur, was innerhalb der anrechenbaren Fläche liegt und nicht zu einem angerechneten Raum gehört (Plankontrolle 911: Abzug Loggia
  // enthielt den Balkon ausserhalb der Fassade und einen Streifen Essbereich → Nachweis zu günstig)
- const ja=RS.filter(r=>!isN(r)),WP=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)WP.push(p)},{ganz:true}));for(const r of RS.filter(isN)){const k=innen(r.poly,agfP,ja.map(x=>x.poly).concat(WP));abz.push({name:r.name,poly:k.poly,rings:k.rings,A:k.A,id:r.id,voll:Math.abs(C.polyArea(r.poly))})}
+ const ja=RS.filter(r=>!isN(r)),WP=[],WI=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2){WP.push(p);WI.push(w.id)}},{ganz:true}));for(const r of RS.filter(isN)){const H=ja.map(x=>x.poly).concat(abz.flatMap(a=>a.rings||[a.poly]));let k=null;
+  if(PCL&&agfP&&agfP.length>2)try{k=robust(()=>{const M=mitWaenden(r.poly,WP,WI);if(!M)return null;
+   // gemeinsame Wände: Wandband der angerechneten Räume in der Nähe bleibt angerechnet
+   const bb=P=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}return[x0,y0,x1,y1]},B=bb(r.poly),zu=P=>{const b=bb(P);return b[0]<B[2]+1&&b[2]>B[0]-1&&b[1]<B[3]+1&&b[3]>B[1]-1};
+   const GM=ja.filter(x=>zu(x.poly)).map(x=>mitWaenden(x.poly,WP,WI)).filter(Boolean).map(m=>m.R);
+   const H2=ja.map(x=>x.poly).concat(abz.flatMap(a=>a.rings||[a.poly]));return innen1(r.poly,agfP,H2,M.G,GM)})}catch(e){k=null}
+  if(!k)k=innen(r.poly,agfP,H.concat(WP));abz.push({name:r.name,poly:k.poly,rings:k.rings,A:k.A,id:r.id,voll:Math.abs(C.polyArea(r.poly))})}
  const L0=lvs(),li=L0.findIndex(l=>l.id===lv),below=li>0?L0[li-1].id:null;
  for(const s of C.M.stairs.filter(s=>s.lv===lv||s.lv===below)){const P=C.stairGeo(s).poly,c=C.centroid?C.centroid(P):P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);if(abz.some(a=>C.inPoly(c,a.poly)))continue;const k=innen(P,agfP,[]);abz.push({name:s.lv===lv?'Treppe':'Treppenloch',poly:k.poly,rings:k.rings,A:k.A,id:s.id})}
  const GF=gf?Math.abs(area(gf)):0,AG=agfP?Math.abs(area(agfP)):0,ab=abz.reduce((s,a)=>s+a.A,0);
- return{lv,kind,gf,GF,agfP,AG,abz,ab,agf:Math.max(0,AG-ab),cap,ok:!!out}}
+ return{lv,kind,gf,GF,agfP,AG,abz,ab,agf:Math.max(0,AG-ab),cap,ok:!!out,neben:RS.filter(r=>r.az!==true&&r.az!==false&&nvg(r)).map(r=>r.name)}}
 // Geschossart: UG (OK FB darüber im Mittel ≤ 0.80 m über Terrain, BauV § 23), AT (Attika), DG (Dach), VG
 function terMittel(){try{const G=GEL();if(!G||!G.footHull)return null;const H=G.footHull();if(!H.length)return null;const g=gel();const k=g.mass||'gew';if(!(g.tp&&g.tp[k]&&g.tp[k].length))return null;const z=H.map(q=>G.hAt(k,q)).filter(v=>v!=null);return z.length?z.reduce((a,b)=>a+b,0)/z.length-g.ref:null}catch(e){return null}}
 function levelKind(l){if(!l)return'VG';if(/attika/i.test(l.id+' '+l.name))return'AT';if(/dach|^dg/i.test(l.id+' '+l.name))return'DG';const U=UGK.size?null:ugCalc();if(U&&U.lv===l.id)return U.ok?'UG':'VG';const t=terMittel();if(t!=null)return(l.z+l.h)-t<=.80?'UG':'VG';return l.z<-.01?'UG':'VG'}
@@ -379,6 +412,7 @@ C.HOOKS.paper.push((Sh,exp,W,H,X0,Y0)=>{if(!Sh.nw)return'';const F=C.FONT,t=(x,y
   const gr=[['Grundlagen'+(A.Z.name?' · '+A.Z.name:''),null,true],['AZ',A.az!=null?String(A.az):'– (Gemeinde/Zone in der Prüfung wählen)']];if(A.azMin)gr.push(['AZ Minimum',String(A.azMin)]);
   if(S().boni.regen)gr.push(['AZ Bonus 5 %',(A.Z.x.boniTxt||'Regenwassernutzung (Tank ≥ 5000 l)')+' ('+(A.Z.x.boniQ||'BNO')+')']);if(S().boni.minergie)gr.push(['AZ Bonus '+(+S().miProz||10)+' %','MINERGIE-P (BauV § 35)'+(S().boniQ?' · '+S().boniQ:'')]);
   {const Z=zonen();if(Z&&Z.length>1){gr.push(['Zonen der Parzelle',null,true]);Z.forEach(o=>gr.push(['  '+o.n,m2(o.A)+' · '+o.pct.toFixed(1)+' %'+(o.bau?'':' nicht anrechenbar (BauV § 32)')]))}}
+  {const nb=A.rows.filter(r=>r.zaehlt).flatMap(r=>(r.g.neben||[]).map(n=>n+' ('+r.l.name+')'));if(nb.length)gr.push(['Angerechnet',nb.join(', ')+': Nebennutzfläche im Vollgeschoss (BauV § 32 Abs. 2 lit. a Ziff. 1)'])}
   if(A.pa&&A.pa.z)gr.push(['Parzelle',m2(A.pa.base)+' + '+(S().zuk.txt||'Zukauf')+' '+m2(A.pa.z)+' = '+m2(A.pa.A)]);if(A.pa)gr.push(['Grundstücksfläche',m2(A.pa.A)+' × '+(A.az!=null?(A.az*(1+A.bon)).toFixed(3):'–')+' = '+(A.zul!=null?m2(A.zul):'–')]);
   if(A.zul!=null)gr.push([f2(A.zul)+' − '+f2(A.sum),'= '+m2(Math.abs(A.rest))+(A.rest>=0?' Restfläche':' zu viel'),true]);if(A.zmin!=null)gr.push(['Minimum '+m2(A.zmin),A.sum>=A.zmin?'erfüllt':'nicht erfüllt']);
   gr.push(['Nicht angerechnet',A.ohne.map(k=>KN[k]).join(', ')+' ('+(A.Z.x.azOhneQ||'Annahme')+')']);{const ab={};A.rows.filter(r=>r.zaehlt).forEach(r=>r.g.abz.forEach(x=>{const n=/garage|carport|einstell|parkier/i.test(x.name)?'Garage/Einstellraum':/loggia|balkon|sitzplatz|terrasse/i.test(x.name)?'Loggia/Balkon':/treppe/i.test(x.name)?'Treppe':/technik|heizung|elektro|lüftung/i.test(x.name)?'Technik':/keller|estrich|wasch|trock|reduit/i.test(x.name)?'Keller/Nebenraum':x.name;ab[n]=(ab[n]||0)+x.A}));for(const n in ab)if(ab[n]>.05)gr.push(['  − '+n,m2(ab[n])+' nicht angerechnet (BauV § 32 Abs. 2)'])}gr.push(['Aussenwand','max. 35 cm angerechnet (BauV § 33)']);o+=lines(gr,2.3)}
@@ -424,7 +458,7 @@ function csv(){const B=bgCalc(),rows=[['Nr','steht auf','zeigt','E','N','x lokal
 function nwPanel(only){const s=S(),A=azCalc(),T=atCalc(),K=kubCalc(),Hc=hangCalc(),B=bgCalc(),ck=(k,on,l)=>`<label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" data-nwk="${k}" ${on?'checked':''}>${esc(l)}</label>`;
  const res=(ok,t)=>`<p style="margin:4px 0;font-size:12px;color:${ok===true?'#1a7f37':ok===false?'#d00':'#555'}" data-nwres="1">${esc(t)}</p>`;
  const P={};P.kopf=`<p class="ttl">Nachweise Baugesuch</p><p class="sub">${esc(A.Z.name||'Gemeinde und Zone: Register Grundlagen › «Zone und Brandschutz»')}</p>`;
- P.az=`<h4>Ausnützung</h4>`+C.row('Parzelle [m²]',`<input data-nwf="parz" type="number" step="0.01" value="${esc(s.parz)}" placeholder="${A.pa?f2(A.pa.A):''}">`)+C.row('Zukauf [m²]',`<input data-nwf="zuk.A" type="number" step="0.01" value="${esc(s.zuk.p&&s.zuk.p.length>2?zukA().toFixed(2):s.zuk.A)}" ${s.zuk.p&&s.zuk.p.length>2?'disabled title="aus der gezeichneten Fläche"':''}>`)+C.row('Bezeichnung',`<input data-nwf="zuk.txt" value="${esc(s.zuk.txt)}">`)+`<div class="btns"><button class="ib" data-nwa="zuk">Zukauffläche zeichnen</button>${s.zuk.p?'<button class="ib" data-nwa="zukdel">Fläche löschen</button>':''}</div>`+ck('boni.regen',s.boni.regen,'Bonus '+((A.Z&&A.Z.x&&A.Z.x.boniTxt)||'Regenwasser')+' +5 %')+(s.boniQ?`<p class="sub" data-minergie="bz">${s.boni.minergie?'Bonus MINERGIE-P +'+(s.miProz||10)+' %':'Kein MINERGIE-P-Bonus'} (aus der BAUZENTRO-Vorkalkulation, dort ändern)</p>`:ck('boni.minergie',s.boni.minergie,'Bonus MINERGIE-P +10 %'))+(s.vkFl&&A.pa&&Math.abs(s.vkFl-A.pa.A)>0.5?`<p class="sub" data-vkfl="1" style="color:#b26b00">Vorkalkulation BAUZENTRO: Grundstück ${f2(s.vkFl)} m², hier ${f2(A.pa.A)} m² (${esc(A.pa.q)}). In der Vorkalkulation nachführen.</p>`:'')+
+ P.az=`<h4>Ausnützung</h4>`+C.row('Parzelle [m²]',`<input data-nwf="parz" type="number" step="0.01" value="${esc(s.parz)}" placeholder="${A.pa?f2(A.pa.A):''}">`)+C.row('Zukauf [m²]',`<input data-nwf="zuk.A" type="number" step="0.01" value="${esc(s.zuk.p&&s.zuk.p.length>2?zukA().toFixed(2):s.zuk.A)}" ${s.zuk.p&&s.zuk.p.length>2?'disabled title="aus der gezeichneten Fläche"':''}>`)+C.row('Bezeichnung',`<input data-nwf="zuk.txt" value="${esc(s.zuk.txt)}">`)+`<div class="btns"><button class="ib" data-nwa="zuk">Zukauffläche zeichnen</button>${s.zuk.p?'<button class="ib" data-nwa="zukdel">Fläche löschen</button>':''}</div>`+ck('boni.regen',s.boni.regen,'Bonus '+((A.Z&&A.Z.x&&A.Z.x.boniTxt)||'Regenwasser')+' +5 %')+(s.boniQ?`<p class="sub" data-minergie="bz">${s.boni.minergie?'Bonus MINERGIE-P +'+(s.miProz||10)+' %':'Kein MINERGIE-P-Bonus'} (aus der BAUZENTRO-Vorkalkulation, dort ändern)</p>`:ck('boni.minergie',s.boni.minergie,'Bonus MINERGIE-P +10 %'))+(s.vkFl&&A.pa&&Math.abs(s.vkFl-A.pa.A)>0.5?`<p class="sub" data-vkfl="1" style="color:#b26b00">Vorkalkulation BAUZENTRO: Grundstück ${f2(s.vkFl)} m², hier ${f2(A.pa.A)} m² (${esc(A.pa.q)}). In der Vorkalkulation nachführen.</p>`:'')+ck('nebenAbz',s.nebenAbz,'Keller/Wasch/Trocken auch in Vollgeschossen abziehen (Gemeinde regelt abweichend, BauV § 32 Abs. 3)')+
  res(A.status==='erfüllt'?true:A.status==='nicht erfüllt'?false:null,'aGF '+m2(A.sum)+(A.zul!=null?' · zulässig '+m2(A.zul)+' · '+A.status:''));
  P.ga=(T?`<h4>Attika</h4>`+res(T.ok&&T.rvOk,`${m2(T.at.GF)} von max. ${m2(T.max)} (60 %) · Rückversetzung ${f2(T.rv)} m`):'');
  P.kub=`<h4>Kubisch</h4>`+C.row('UK Bodenplatte [m]',`<input data-nwf="bp" type="number" step="0.01" value="${esc(s.bp)}" placeholder="${f2(bpT())}" title="unter OK FB; leer = aus dem Modell (Bodenaufbau + Bodenplatte)">`)+res(null,'Gebäudevolumen '+m3(K.V))+`<table class="nw416"><tr><th>SIA 416</th><th>NGF</th><th>KF</th><th>GF</th></tr>${sia416(K).map(z=>`<tr title="HNF ${f2(z.HNF)} · NNF ${f2(z.NNF)} · VF ${f2(z.VF)} · FF ${f2(z.FF)} m²"><td>${esc(z.l.name)}</td><td>${f2(z.NGF)}</td><td>${z.KF==null?'–':f2(z.KF)}</td><td>${f2(z.GF)}</td></tr>`).join('')}</table>`;

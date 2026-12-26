@@ -26,7 +26,7 @@ function gespiegelt(I){const n=I.ly.length,s=Math.sign(I.d[n]-I.d[0])||1,aus=[I.
 function daten(o,w,I){const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.tpl==='HS300'?'s':'dk'),hs=oa==='s'||o.tpl==='HS300'||!!(T&&T.art==='hs');
  const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(o.w>1.6?2:1)));
  const sp=v=>v==='l'?(flip?'r':'l'):v==='r'?(flip?'l':'r'):'';
- return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:.07,fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
+ return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:(C.rbStd?C.rbStd():.07),fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
   sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
 // Umbau: zu bestellen sind die neuen Fenster. Gibt es keine neuen, zeigt der Plan die bestehenden (Bestandesaufnahme).
 const brauchbar=o=>o.kind==='fenster'&&!o.art&&!o.ea&&!o.ab;

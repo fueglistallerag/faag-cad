@@ -5,7 +5,7 @@ const {oeffnen}=require('./hilfe.cjs');
 await ev(()=>{const C=CAD;C.setModel(C.blank());const W=(a,b)=>C.addWall('EG',a,b,'AW36');const s=W([0,0],[12,0]);W([12,0],[12,8]);W([12,8],[0,8]);W([0,8],[0,0]);
  const id=(s&&s.id)||C.M.walls[0].id;[1.5,4,6.5,9.5].forEach((t,i)=>C.M.open.push({id:'FX'+i,kind:'fenster',wall:id,tpl:'F120',t,w:1.2,h:i===3?1:1.4,sill:i===3?1.3:.9,mat:'Holz-Metall',lage:'mw',hinge:'l',swing:'in',ph:'n'}));
  C.commit();C.M.ans='sued';__cad.setView('ansicht');C.scale=50;C.chains=true;C.pv.cx=6;C.pv.cy=1.5;C.pv.s=75;C.renderPlan()});await p.waitForTimeout(400);
-const lies=()=>ev(()=>{const q=s=>document.querySelectorAll('#svg '+s);return{k:q('[data-d50="fkote"]').length,n:q('[data-d50="fnr"]').length,t:q('[data-w50="ftext"]').length,h:[...q('text')].filter(t=>t.textContent==='1.35').length}});
+const lies=()=>ev(()=>{const q=s=>document.querySelectorAll('#svg '+s);return{k:q('[data-d50="fkote"]').length,n:q('[data-d50="fnr"]').length,t:q('[data-w50="ftext"]').length,h:[...q('text')].filter(t=>t.textContent===(1.4-CAD.rbStd()+.02).toFixed(2)).length}});
 let r=await lies();ok(r.k===2&&r.h===1&&r.n===4&&r.t===4,'drei gleiche und ein anderes Fenster: Koten zweimal, Höhe 1.35 einmal, Nummer und Grösse an allen vier '+JSON.stringify(r));
 const links=await ev(()=>{const x=e=>e.getBoundingClientRect().left;return x(document.querySelector('#svg [data-d50="fkote"]'))<x([...document.querySelectorAll('#svg [data-d50="fnr"]')].sort((a,b)=>x(a)-x(b))[1])});ok(links,'Masse stehen am ersten Fenster von links');
 const blatt=await ev(()=>{const C=CAD,S=C.newSheet('A1');S.vps=[{id:'v1',v:'a:sued',sc:50,x:250,y:250}];const n=(C.paperSvg(S,true).match(/data-d50="fkote"/g)||[]).length;return n});ok(blatt===2,'Planblatt und Druck gleich ('+blatt+')');

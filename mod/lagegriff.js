@@ -1,5 +1,5 @@
 // mod:lagegriff – Haus in der Situation direkt drehen und schieben (Christian 22.12.2026: «Im Panel steht per Winkel drin, das sehe ich
-// auch nicht. Pfeiltasten schieben sehe ich auch nicht.»). Haus in der Situation anklicken: Drehgriff ⟳ über dem Haus (ziehen = drehen,
+// auch nicht. Pfeiltasten schieben sehe ich auch nicht.»). Haus in der Situation anklicken: Drehgriff ⟳ in der Mitte des Hauses (ziehen = drehen,
 // rastet parallel zu Grenzabstandslinie und Parzellengrenze ein, Shift = ganze Grad), daneben ein Kästchen mit eintippbarem Winkel und
 // dem Hinweis fürs Verschieben (Haus ziehen fängt an Grenzabstand und Grenze, Pfeiltasten 1 cm / Shift 10 cm).
 // Gedreht wird wie im Panel «Lage drehen °» (C.GEL.lageSetzen): das Haus bleibt im Modell, Parzelle und Umgebung drehen darunter.
@@ -22,14 +22,13 @@ function zeigen(){let k=$('#lgKnopf'),b=$('#lgBox');const on=SEL&&C.viewMode==='
  if(!k){k=document.createElement('div');k.id='lgKnopf';k.title='Ziehen: Haus drehen (rastet parallel zu Grenzabstand und Grenze ein, Shift = ganze Grad)';k.textContent='⟳';document.body.appendChild(k);k.addEventListener('pointerdown',rotStart)}
  if(!b){b=document.createElement('div');b.id='lgBox';b.innerHTML=`<b>Lage des Hauses</b><label>Drehen <input id="lgWinkel" type="number" step="0.1"> °</label><div class="h">⟳ ziehen: drehen · Haus ziehen: verschieben, fängt an Grenzabstand und Grenze · Pfeiltasten 1 cm, Shift 10 cm · Rechtsklick auf eine Hausseite: an Linie ausrichten</div>`;document.body.appendChild(b);
   const w=b.querySelector('#lgWinkel');w.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){GEL().lageSetzen(w.value);w.select();zeigen()}if(e.key==='Escape')w.blur()});w.addEventListener('change',()=>{GEL().lageSetzen(w.value);zeigen()});b.addEventListener('pointerdown',e=>e.stopPropagation())}
- k.style.left=(L.c[0]-14)+'px';k.style.top=(Math.max(L.top-44,4))+'px';
+ k.style.left=(L.c[0]-14)+'px';k.style.top=(L.c[1]-14)+'px';/* in der Mitte wie bei allen Elementen (Christian 26.12.2026) */
  const r=C.svg.getBoundingClientRect();let bx=L.right+18,by=L.c[1]-40;if(bx+250>r.right)bx=Math.max(r.left+6,L.c[0]-125),by=L.bottom+14;b.style.left=bx+'px';b.style.top=Math.min(Math.max(by,r.top+4),r.bottom-120)+'px';
  const w=b.querySelector('#lgWinkel');if(document.activeElement!==w)w.value=GEL().lageW().toFixed(2)}
-function rotStart(e){e.preventDefault();e.stopPropagation();const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const L=lage();if(!L)return;const a=Math.atan2(e.clientY-L.c[1],e.clientX-L.c[0])*180/Math.PI;
- ROT={c:L.c,a0:a,w0:GEL().lageW(),s:null,ziel:zielWinkel(),moved:false};
+function rotStart(e){e.preventDefault();e.stopPropagation();const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const L=lage();if(!L)return;ROT={c:L.c,a0:null,w0:GEL().lageW(),s:null,ziel:zielWinkel(),moved:false};
  const mv=ev=>rotMove(ev),up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);const R=ROT;ROT=null;if(R&&R.moved){C.commit();C.say('Haus gedreht: '+GEL().lageW().toFixed(2)+'°'+(R.fang?' · parallel zur '+R.fang:'')+'.')}zeigen()};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)}
-function rotMove(e){if(!ROT)return;let a=Math.atan2(e.clientY-ROT.c[1],e.clientX-ROT.c[0])*180/Math.PI,d=a-ROT.a0;while(d>180)d-=360;while(d<-180)d+=360;
+function rotMove(e){if(!ROT)return;if(ROT.a0==null){const x=e.clientX-ROT.c[0],y=e.clientY-ROT.c[1];if(Math.hypot(x,y)<24)return;ROT.a0=Math.atan2(y,x)*180/Math.PI}let a=Math.atan2(e.clientY-ROT.c[1],e.clientX-ROT.c[0])*180/Math.PI,d=a-ROT.a0;while(d>180)d-=360;while(d<-180)d+=360;
  // Richtung am Bildschirm einmal bestimmen: 1° Drehung und schauen, wohin die Hausseite wandert
  if(ROT.s==null){const rel=()=>{const z=zielWinkel(),h=hausWinkel();return z.length&&h.length?h[0]-z[0]:h[0]||0};const h0=rel();setW(ROT.w0+1);const h1=rel();setW(ROT.w0);let dd=(h1-h0);while(dd>180)dd-=360;while(dd<-180)dd+=360;ROT.s=dd>=0?1:-1}
  let w=ROT.w0+ROT.s*d;w=e.shiftKey?Math.round(w):Math.round(w*10)/10;ROT.fang=null;

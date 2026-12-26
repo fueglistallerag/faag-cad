@@ -4,7 +4,7 @@
 // 2. Prüfung: abgehakte (✓) oder bewusst akzeptierte (×, «Abhaken» an der Marke) Meldungen verschwinden aus Liste, Zähler und Plan.
 //    Erst wenn sich das betroffene Element ändert (Signatur), kommen sie wieder. Haken HOOKS.chkFilter im Kern (checks()).
 // 3. Möbel (lose, nicht eingebaut: Bett, Tisch, Stuhl, Sofa, TV-Möbel, Sideboard, Schrank frei stehend): im Plan fein und gestrichelt,
-//    automatisch nach Art (mod/zeichnen2d.js drawS fragt C.symbole3.lose). Einbauten (Küche, Sanitär, Einbauschrank) bleiben normal.
+//    automatisch nach Art (mod/zeichnen2d.js drawS fragt C.symbole3.fein). Seit 26.12.2026 auch Einbauschränke, je Element umstellbar. Küche und Sanitär bleiben normal.
 // 4. An der Wand ausrichten: Betten und Schränke drehen sich beim Ziehen an eine Wand auf die Wandrichtung (auch schräg, wie WC/Lavabo),
 //    Tische/Stühle drehen sich nahe einer Wand auf deren Flucht. Minileiste (mod/kontext3.js) auch für Symbole: Drehen, Spiegeln,
 //    «An Wand ausrichten».
@@ -23,13 +23,24 @@ const S3=C.symbole3={};
 
 /* ================================================================ 3. Möbel lose / eingebaut */
 if(SYM.schrank)Object.assign(SYM.schrank,{n:'Schrank frei stehend',kw:'kasten garderobe'});
-if(SYM.schrank&&!SYM.schrank_e){// Einbauschrank: gleich gezeichnet, aber eingebaut (normale Linien)
+if(SYM.schrank&&!SYM.schrank_e){// Einbauschrank: gleich gezeichnet, aber eingebaut (kein Hindernis wie loses Möbel, mod/rollstuhl.js)
  const e=Object.entries(SYM),i=e.findIndex(x=>x[0]==='schrank');
  e.splice(i+1,0,['schrank_e',{...SYM.schrank,n:'Einbauschrank',einbau:1,kw:'wandschrank einbau garderobe reduit'}]);
  for(const [k] of e)delete SYM[k];for(const [k,v] of e)SYM[k]=v}
 // lose = Möbel, nicht eingebaut
 const lose=e=>{const S=e&&SYM[e.s];return !!(S&&S.g==='Möbel'&&!S.einbau)};
 S3.lose=lose;
+// Strichart im Plan: lose Möbel und Schränke fein gestrichelt, je Element umstellbar auf ausgezogen, z. B. wenn der Schrank erstellt wird (Christian 26.12.2026).
+// Im eigenen Schrankplan 1:20 (mod/detailplan.js) bleibt der Schrank ausgezogen.
+const kann=e=>!!e&&(lose(e)||e.s==='schrank_e'),fein=e=>kann(e)&&!e.az;
+S3.fein=fein;
+const schrankNr=e=>/^schrank/.test(e.s);
+function strich(E,az){for(const e of E)if(az)e.az=1;else delete e.az;C.commit();C.renderProps()}
+H.propsAdd=H.propsAdd||[];H.propsAdd.push((el,id)=>{if(!isSym(id)||!kann(el))return'';const n=schrankNr(el)?(C.M.symb||[]).filter(e=>schrankNr(e)&&!!e.az!==!!el.az).length:0;
+ return C.row('Linie im Plan',`<select data-s3az="${esc(id)}"><option value="">gestrichelt</option><option value="1"${el.az?' selected':''}>ausgezogen</option></select>`)+(n?`<div class="btns"><button class="ib" data-s3azalle="${esc(id)}">Für alle Schränke</button></div>`:'')});
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.s3az,el=id&&C.findAny(id);if(!el)return;strich([el],!!e.target.value);C.say(el.az?'Ausgezogen gezeichnet.':'Gestrichelt gezeichnet.')});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-s3azalle]'),el=b&&C.findAny(b.dataset.s3azalle);if(!el)return;const E=(C.M.symb||[]).filter(schrankNr);strich(E,!!el.az);C.say(E.length+' Schränke '+(el.az?'ausgezogen':'gestrichelt')+' gezeichnet.')});
+H.ctx.push((el,id)=>el&&isSym(id)&&kann(el)?[{t:el.az?'Gestrichelt zeichnen':'Ausgezogen zeichnen',f:()=>{strich([el],!el.az);C.say(el.az?'Ausgezogen gezeichnet.':'Gestrichelt gezeichnet.')}}]:null);
 // Betten und frei stehende Schränke stehen mit der Rückseite (Kopfende) an der Wand
 for(const k of Object.keys(SYM))if(/^bett/.test(k))SYM[k].wand=1;
 

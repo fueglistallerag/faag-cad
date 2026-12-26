@@ -94,7 +94,7 @@ const modeItem=()=>({t:C.aufTab()?'Aufbauten im Plan beschriften':'Aufbauten als
 let RCL=null;
 const onLabel=e=>{for(const g of C.svg.querySelectorAll('[data-aufbau],[data-aufk]')){const b=g.getBoundingClientRect();if(e.clientX>=b.left-2&&e.clientX<=b.right+2&&e.clientY>=b.top-2&&e.clientY<=b.bottom+2)return true}return false};
 H.down.unshift((e,p)=>{if(e.button!==2||!['plan','schnitt'].includes(C.viewMode))return false;if(!onLabel(e))return false;RCL={x:e.clientX,y:e.clientY};return true});
-H.up.unshift((e,p)=>{if(e.button!==2||!RCL)return false;const r=RCL;RCL=null;menu(r.x+2,r.y+2,[modeItem()]);return true});
+H.up.unshift((e,p)=>{if(e.button!==2||!RCL)return false;const r=RCL;RCL=null;menu(r.x+2,r.y+2,[...(C.aufort?C.aufort.menu(r.x,r.y):[]),modeItem()]);return true});
 H.ctx.push((el,id)=>{const k=id&&C.kindOf(id);if(k==='room')return[{t:'Oberflächen …',f:()=>{const ids=[...new Set([id,...[...C.hl].filter(i=>C.kindOf(i)==='room')])];openOfl(ids)}},modeItem()];if(k==='wall')return[modeItem()];return[]});
 
 /* ---------- Oberflächen je Raum ---------- */

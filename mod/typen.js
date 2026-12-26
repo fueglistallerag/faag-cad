@@ -60,7 +60,7 @@ const BUILTIN=[
  D('DUG','decke','DE UG-EG','Decke UG–EG Schichtex 10 / BE 55 / Aufbau 24',[['holz',.02,'Bodenbelag','aufbau'],['ub',.08,'Unterlagsboden','aufbau'],['daemm',.04,'Trittschalldämmung','aufbau'],['daemm',.10,'Wärmedämmung','aufbau'],['beton',.55,'Stahlbeton'],['daemm',.10,'Schichtex (unten)']]),
  ...[.20,.22,.25,.30].map(t=>D('B'+Math.round(t*100),'decke','DE '+Math.round(t*100+12),'Decke Beton '+Math.round(t*100)+' / Bodenaufbau 12',[...A11,['beton',t,'Stahlbeton']])),
  D('DBK','balkon','BK 28','Balkonplatte Beton 28',[['beton',.28,'Stahlbeton']]),
- D('BP25','boden','BP 25','Bodenplatte Beton 25 / Bodenaufbau 12 / Dämmung nach Energienachweis (Bürostandard)',[...A11,['beton',.25,'Bodenplatte Beton'],['daemm',.12,'XPS unten (nach Energienachweis)']]),
+ D('BP25','boden','BP 25','Bodenplatte Beton 25 / Bodenaufbau 12 / XPS 12 (Bürostandard)',[...A11,['beton',.25,'Bodenplatte Beton'],['daemm',.12,'XPS']]),
  D('DFU','boden','BP 48','Fundament XPS 20 / BE 25 / ZU 3',[['ub',.03,'Zementüberzug (ZU)','aufbau'],['beton',.25,'Bodenplatte Beton'],['daemm',.20,'XPS (unten)']]),
  // Dächer (von oben nach unten)
  {k:'DAG',cat:'dach',gr:'flach',kurz:'FD 78.5','name':'Flachdach Beton 35 / PIR 30 / ext. Begrünung 12',ly:[['substrat',.12,'Extensive Begrünung','aufbau'],['abd',.01,'Abdichtung 2-lagig'],['daemm',.30,'PIR'],['abd',.005,'Dampfsperre'],['beton',.35,'Stahlbeton']]},
@@ -80,7 +80,9 @@ const proj=()=>{const M=C.M;if(!M.typen)M.typen={};return M.typen};
 /* Bürostandard je Projekt festgehalten (Christian 22.12.2026, mod:buerostd): ein Projekt zeichnet mit dem Bürostand, den es zuletzt
    übernommen hat (M.bueroTypen); ändert sich der Bürostandard bei verwendeten Typen, fragt der Hinweis «Bürostandard geändert», nie still. */
 const bstd=()=>{const M=C.M;return M&&M.bueroTypen?M.bueroTypen:office()};
-function all(){const o={};for(const d of BUILTIN)o[d.k]=d;const of=bstd();for(const k in of)o[k]=of[k];const p=(C.M&&C.M.typen)||{};for(const k in p)o[k]=p[k];return o}
+// Zusatz in älteren Projekt- und Bürotypen weglassen (Christian 26.12.2026 «nach Energienachweis kann man löschen, dies muss so oder so so sein»)
+const ENW=/( unten)?\s*\(?\s*nach Energienachweis\s*\)?/i;
+function all(){const o={};for(const d of BUILTIN)o[d.k]=d;const of=bstd();for(const k in of)o[k]=of[k];const p=(C.M&&C.M.typen)||{};for(const k in p)o[k]=p[k];for(const k in o)if(o[k].ly&&o[k].ly.some(l=>ENW.test(l[2])))o[k]={...o[k],ly:o[k].ly.map(l=>ENW.test(l[2])?Object.assign(l.slice(),{2:l[2].replace(ENW,'')}):l)};return o}
 const get=k=>all()[k];
 const sumT=d=>d.ly.reduce((s,l)=>s+(+l[1]||0),0);
 const tragI=d=>{let i=d.ly.findIndex(l=>fnOf(l)==='trag');if(i<0){let b=-1;d.ly.forEach((l,j)=>{if(l[1]>b){b=l[1];i=j}})}return i};
@@ -334,7 +336,7 @@ function importJSON(txt){if(!admin()){C.say('Bürovorgaben importieren: nur für
   const B=BUILTIN.find(q=>q.k===x.k);if(B&&JSON.stringify(B)===JSON.stringify(x))continue;o[x.k]=clone(x);n++}
  setOffice(o);changed(n+' Bürovorgabe'+(n===1?'':'n')+' importiert.');return n}
 // Beschriftung Boden im Schnitt (mod/details.js): Schichten unter dem Bodenaufbau
-function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const d=get((M.bp&&M.bp.dt)||defBp()||'');/* ohne gewählten Typ: Bürostandard BP 25 (mit XPS unten), Christian 25.12.2026 «Text zeigt alle Schichten» */if(d){const p=parts(d);return[[p.trag[2]||'Bodenplatte Beton',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Bodenplatte Beton',(M.bp&&+M.bp.d)||.25]]}
+function floor(li){const M=C.M,lv=M.levels[li];if(!lv)return[];if(li===0){const d=get((M.bp&&M.bp.dt)||defBp()||'');/* ohne gewählten Typ: Bürostandard BP 25 (mit XPS), Christian 25.12.2026 «Text zeigt alle Schichten» */if(d){const p=parts(d);return[[p.trag[2]||'Bodenplatte Beton',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Bodenplatte Beton',(M.bp&&+M.bp.d)||.25]]}
  const lo=M.levels[li-1],d=lo.dt&&get(lo.dt);if(d){const p=parts(d);return[['Betondecke',+p.trag[1]],...p.unten.map(l=>[l[2]||C.MATNAME[l[0]],+l[1]])]}return[['Betondecke',DK(lo)]]}
 // wie weit Schichten unter der Decke und Untersichten in das Geschoss reichen (für Beschriftungen)
 function tiefe(lv){let t=unterDeck(lv);for(const r of C.M.rooms)if(r.lv===lv.id&&r.us&&get(r.us))t=Math.max(t,ukRoh(lv)+unterDeck(lv)-ukUnter(r)-0);return t}

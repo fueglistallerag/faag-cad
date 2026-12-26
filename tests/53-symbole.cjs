@@ -43,9 +43,8 @@ ok(await p.evaluate(g0=>document.querySelector('#svg g[data-sym="dusche"]').inne
 // Dreh-Griff: Klick = 90°, Ziehen = frei mit 15°
 {const b=await p.locator('[data-zg="rot"] circle').boundingBox();await p.mouse.click(b.x+b.width/2,b.y+b.height/2);await p.waitForTimeout(150)}
 ok((await sym('dusche'))[0].rot===180,'Dreh-Griff Klick 90° '+(await sym('dusche'))[0].rot);
-{const b=await p.locator('[data-zg="rot"] circle').boundingBox();const c=await S((await sym('dusche'))[0].p);await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();
- // um den Mittelpunkt auf «nach Südosten» ziehen
- await p.mouse.move(c[0]+80,c[1]+60,{steps:5});await p.mouse.move(c[0]+100,c[1]+100,{steps:5});await p.mouse.up();await p.waitForTimeout(150)}
+// Griff sitzt in der Mitte (Christian 26.12.2026): herausziehen, dann um 60° schwenken
+{const b=await p.locator('[data-zg="rot"] circle').boundingBox();const c=await S((await sym('dusche'))[0].p);await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();await p.mouse.move(c[0]+100,c[1],{steps:4});await p.mouse.move(c[0]+50,c[1]+87,{steps:6});await p.mouse.up();await p.waitForTimeout(150)}
 {const r=(await sym('dusche'))[0].rot;ok(r%15===0&&r!==180,'Dreh-Griff ziehen '+r)}
 await p.keyboard.press('Control+z');await p.waitForTimeout(150);
 // Waschtisch: symmetrisch → Spiegeln gesperrt, kein Spiegel-Griff
