@@ -231,3 +231,4 @@ import './leistenfarbe.js';// mod:leistenfarbe Symbole der Leiste in den Materia
 import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D in der Leiste oben statt über der Zeichnung (Christian 26.12.2026)
 import './wandmoebel.js';// mod:wandmoebel Garderobe, Regal, Wandmöbel: füllen die Nische, Breite am Rand ziehen, «Beheben»
 import './messen.js';// mod:messen Messen in Schnitt, Fassade und Situation am Ort, Werkzeuge wechseln die Ansicht nur, wenn es nötig ist (Christian 26.12.2026)
+import './insel.js';// mod:insel Kücheninsel: Abstand zur Zeile 1.20 m, Kochfeld-Tausch mit der Zeile, Überstand, Seite wechseln (Christian 26.12.2026)
