@@ -34,13 +34,14 @@ const DNS=[100,125,150,200,250,300],R_SPENDE=.03,SCHACHT_DROP=.03,ES_MAX=40;
 // Christian 26.12.2026: «Kanalisation gibt es leider nicht einen Standard. Je nach bestehender Kanalisationsleitung und Schächten muss die Höhe
 // angepasst werden. Die Position vom Schacht zur Fassade ebenfalls.» → Startwerte; Schacht im Plan ziehen (es/esR), Abstand abst,
 // Sohle der bestehenden Leitung zA/zAR (m ü. M.): Netz und Gefälle der Grundstücksleitung richten sich danach.
-const KADEF={sys:'trenn',mat:'PP',gef:2,t0:.85,ueb:.8,abst:1,es:null,esR:null,zA:null,zAR:null,anschl:null,anschlR:null,lt:[]};
+const KADEF={sys:'trenn',mat:'PP',gef:2,t0:.85,ueb:.8,abst:1,es:null,esR:null,zA:null,zAR:null,anschl:null,anschlR:null,lt:[],gem:null,gemdn:null};
 const K=()=>Object.assign({},KADEF,C.M.kanal||{});
 const KS=()=>{if(!C.M.kanal)C.M.kanal={};if(!Array.isArray(C.M.kanal.lt))C.M.kanal.lt=[];return C.M.kanal};
 function qmax(dn,g){const T=QMAX[dn];if(!T)return 0;const x=Math.max(1,Math.min(5,g));for(let i=1;i<GEF.length;i++)if(x<=GEF[i]){const k=(x-GEF[i-1])/(GEF[i]-GEF[i-1]);return T[i-1]+k*(T[i]-T[i-1])}return T[T.length-1]}
 const dnFall=(du,wc)=>{let d=150;for(const [m,dn] of FALL)if(du<=m){d=dn;break}return wc?Math.max(100,d):d};
 function esD(h,n){if(h<=.6)return .8;if(h<=1.5)return n>=3?1:.8;return 1}
-const FARBE={s:'#e07b00',r:'#00a6d6',m:'#8e44ad'},NAME={s:'Schmutzwasser',r:'Regenwasser',m:'Mischabwasser'};
+const FARBE={s:'#e07b00',r:'#00a6d6',m:'#8e44ad',g:'#555'},NAME={s:'Schmutzwasser',r:'Regenwasser',m:'Mischabwasser',g:'Gemeindekanalisation'},
+ KZ={s:'WAS',r:'WAR-R',m:'WA'};// Kürzel der Leitungsart an der Linie (SIA 400 B.8.10.3)
 
 /* ================= Zustand ================= */
 const KA={an:false,vp:false,draw:null,art:'s',anschl:0,maus:null,hov:null,sel:null};
@@ -116,7 +117,10 @@ function anBaum(p,segs,F,ax,erlaubt){let best=null;for(const s of segs){if(!erla
  return best?best.W:null}
 function auto(Q,F,X){const k=K(),ax=F?achsen(F):{u:[1,0],v:[0,1]},R=F?versatz(glatt(F),Math.max(.3,+k.abst||1)):null,out=[];
  // Anschlusspunkt: von Hand oder vorläufig 4 m vor der längsten Südseite («offen»)
- let Aq=k.anschl,offen=!Aq;if(!Aq){if(F){let b=null;for(let i=0;i<F.length;i++){const a=F[i],c=F[(i+1)%F.length],d=sub(c,a),n=nrm([d[1],-d[0]]),w=len(d)*(.5-n[1]);if(!b||w>b.w)b={w,p:add(mul(add(a,c),.5),mul(n,4))}}Aq=b.p}else Aq=[0,-4]}
+ let Aq=k.anschl,offen=!Aq;const GP=k.gem&&k.gem.P&&k.gem.P.length>1?k.gem.P:null;X.gem=GP;
+ // bestehende Gemeindeleitung eingegeben: Anschluss am nächsten Punkt der Leitung (fix, nicht ziehbar)
+ if(!Aq&&GP&&F){const c=mul(F.reduce((s,q)=>add(s,q),[0,0]),1/F.length);let b=null;for(let i=0;i+1<GP.length;i++){const a=GP[i],d=sub(GP[i+1],a),t=Math.max(0,Math.min(1,dot(sub(c,a),d)/(dot(d,d)||1e-12))),q=add(a,mul(d,t)),e=dist(c,q);if(!b||e<b.e)b={e,q}}Aq=b.q;offen=false;X.gemAuto=true}
+ if(!Aq){if(F){let b=null;for(let i=0;i<F.length;i++){const a=F[i],c=F[(i+1)%F.length],d=sub(c,a),n=nrm([d[1],-d[0]]),w=len(d)*(.5-n[1]);if(!b||w>b.w)b={w,p:add(mul(add(a,c),.5),mul(n,4))}}Aq=b.p}else Aq=[0,-4]}
  const sS=R?aufRing(R,k.es||Aq):null,ES=k.es?k.es.slice():sS?sS.q:Aq;X.ES=ES;X.esHand=!!k.es;X.Aq=Aq;X.offen=offen;X.R=R;
  // Schmutzwasser: Hausaustritt → Baum unter der Bodenplatte
  if(Q.FS.length){const ex=F?nahAmUmriss(F,ES).q:ES,segs=[{a:ex,b:ES,art:'s',aus:1}];
@@ -154,10 +158,11 @@ function rechnen(){const key=[C.VER,C.tempo&&C.tempo.geoKey?C.tempo.geoKey():'',
   if(dist(add(a,mul(d,t)),N[i].p)<.03){E=E.filter(x=>x!==e);E.push({a:e.a,b:i,art:e.art,hand:e.hand},{a:i,b:e.b,art:e.art,hand:e.hand});ch=true;break}}if(ch)break}}
  {const seen=new Set();E=E.filter(e=>{const k=e.art+(e.a<e.b?e.a+'-'+e.b:e.b+'-'+e.a);if(seen.has(k))return false;seen.add(k);return true})}// doppelte Strecken (Ringstücke übereinander)
  // Richtungswechsel 50°–150° als zwei Bogen (90° = 2 × 45°, Christian 26.12.2026: «Ecken 2x45° Bogen»), nicht am Schacht und nicht an einer Quelle
- {const fest=[X.ES,X.ER,k.es,k.esR].filter(Boolean);for(let i=0,n0=N.length;i<n0;i++){const nd=N[i];if(nd.src.length||fest.some(q=>dist(q,nd.p)<.05))continue;const es=E.filter(e=>e.a===i||e.b===i);if(es.length!==2)continue;
+ {const fest=[X.ES,X.ER,k.es,k.esR].filter(Boolean);for(let i=0,n0=N.length;i<n0;i++){const nd=N[i];if(fest.some(q=>dist(q,nd.p)<.05))continue;const es=E.filter(e=>e.a===i||e.b===i);if(es.length!==2)continue;
   const o=es.map(e=>N[e.a===i?e.b:e.a].p),L1=dist(o[0],nd.p),L2=dist(o[1],nd.p);if(L1<.1||L2<.1)continue;const u1=mul(sub(o[0],nd.p),1/L1),u2=mul(sub(o[1],nd.p),1/L2),wk=Math.acos(Math.max(-1,Math.min(1,dot(u1,u2))))*180/Math.PI,dreh=180-wk;
   if(dreh<50||dreh>150)continue;const r=Math.min(FASE,.4*L1,.4*L2),p1=add(nd.p,mul(u1,r)),p2=add(nd.p,mul(u2,r));N.push({p:p1,art:nd.art,src:[],in:[],out:null,fase:1},{p:p2,art:nd.art,src:[],in:[],out:null,fase:1});const j1=N.length-2,j2=N.length-1;
-  for(const [e,j] of [[es[0],j1],[es[1],j2]]){if(e.a===i)e.a=j;else e.b=j}E.push({a:j1,b:j2,art:nd.art,hand:es[0].hand||es[1].hand,bogen:1});nd.leer=1}}
+  for(const [e,j] of [[es[0],j1],[es[1],j2]]){if(e.a===i)e.a=j;else e.b=j}if(nd.src.length){/* Fallstrang genau auf der Ecke: Bogen bleibt, der Strang mündet in der Bogenmitte (unter dem Kreis) */const m=N.length;N.push({p:mul(add(p1,p2),.5),art:nd.art,src:[],in:[],out:null,fase:1});E.push({a:j1,b:m,art:nd.art,bogen:1},{a:m,b:j2,art:nd.art,bogen:1},{a:i,b:m,art:nd.art,stich:1})}
+  else{E.push({a:j1,b:j2,art:nd.art,hand:es[0].hand||es[1].hand,bogen:1});nd.leer=1}}}
  // Wurzel je Art: Schacht aussen; Mischsystem: Regen endet im ES Schmutzwasser
  const wurzel=art=>{const cand=N.map((n,i)=>({n,i})).filter(x=>x.n.art===art&&!x.n.leer);if(!cand.length)return -1;const ziel=art==='s'?X.ES:(X.ER||X.ES);
   const aus=cand.filter(x=>!imHaus(F,x.n.p));return(aus.length?aus:cand).sort((a,b)=>dist(a.n.p,ziel)-dist(b.n.p,ziel))[0].i};
@@ -236,13 +241,14 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
  for(const e of E){if(e.red)continue;const a=N[e.a].p,b=N[e.b].p,c=FARBE[e.art];o+=linie(a,b,c,e.DN>=150?.7:.5,e.dn===undefined?`${T(1.2)} ${T(.8)}`:'')}
  for(const g of GL)o+=linie(g.a,g.b,FARBE[g.art],.6,X.offen?`${T(2)} ${T(1)}`:'');
  // Beschriftung der Leitungen: Gefälle, Material, DN, Fliessrichtung
+ const kz=(a,b,s,c)=>{const d=sub(b,a),P=S(a),Q2=S(b),ang=Math.atan2(Q2[1]-P[1],Q2[0]-P[0])*180/Math.PI,flip=ang>90||ang<-90,n=nrm([-d[1],d[0]]),m=add(add(a,mul(d,.5)),mul(n,-.22*(flip?-1:1)));return txt(m,s,{fs:1.8,rot:flip?ang+180:ang,fill:c})};
  const lab=(a,b,s,c)=>{const d=sub(b,a),L=len(d);if(L<1.2)return'';const P=S(a),Q2=S(b),ang=Math.atan2(Q2[1]-P[1],Q2[0]-P[0])*180/Math.PI,flip=ang>90||ang<-90,rot=flip?ang+180:ang,n=nrm([-d[1],d[0]]),m=add(mul(add(a,b),.5),mul(n,.22*(flip?-1:1)));
   return txt(m,flip?'← '+s:s+' →',{fs:2,rot,fill:c})};
  // je gerade Strecke einmal (an Knoten geteilte Linien von Hand bekommen sonst nur kurze Stücke ohne Text)
  {const gl=(e,f)=>{if(!e||!f||e.red||f.red||e.DN!==f.DN||e.gef!==f.gef||e.art!==f.art)return false;const u=nrm(sub(N[e.dn].p,N[e.up].p)),v=nrm(sub(N[f.dn].p,N[f.up].p));return dot(u,v)>.9986};
   for(const e of E){if(e.dn===undefined||e.red)continue;if(N[e.up].in.some(x=>gl(x,e))&&!N[e.up].sch)continue;let f=e;for(let g=0;g<500;g++){const nx=N[f.dn];if(nx.sch||!gl(f,nx.out))break;f=nx.out}
-   o+=lab(N[e.up].p,N[f.dn].p,`${e.gef} % ${k.mat} ${e.DN}`,FARBE[e.art])}}
- for(const g of GL)o+=lab(g.a,g.b,`${g.gef} % ${k.mat} ${g.DN}`,FARBE[g.art]);
+   o+=lab(N[e.up].p,N[f.dn].p,`${e.gef} % ${k.mat} ${e.DN}`,FARBE[e.art]);if(dist(N[e.up].p,N[f.dn].p)>=2.5)o+=kz(N[e.up].p,N[f.dn].p,KZ[e.art],FARBE[e.art])}}
+ for(const g of GL){o+=lab(g.a,g.b,`${g.gef} % ${k.mat} ${g.DN}`,FARBE[g.art]);if(g.L>=2.5)o+=kz(g.a,g.b,KZ[g.art],FARBE[g.art])}
  // Fallstränge: Kreis mit Kreuz, Kasten mit Apparaten und Sohle
  const ax=X.R?achsen(umriss()):{u:[1,0],v:[0,1]};
  for(const n of N)for(const s of n.src){if(s.k!=='fs')continue;const q=S(s.p),r=Math.max(2,.11*C.pv.s),dd=r*.7;o+=`<g data-kafs="${s.n}"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${FARBE.s}" stroke-width="${LW(.35)}"/><path d="M${q[0]-dd} ${q[1]-dd}L${q[0]+dd} ${q[1]+dd}M${q[0]+dd} ${q[1]-dd}L${q[0]-dd} ${q[1]+dd}" stroke="${FARBE.s}" stroke-width="${LW(.25)}"/>`;
@@ -258,6 +264,10 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
   Ein.forEach((z,i)=>Z.push(`E${Ein.length>1?i+1:''} = ${kote(z)}`));Z.push(`A = S = ${kote(n.z)}`,`H = ${f2(n.H)} m${n.steig?' · Steigeisen':''}`);
   const nh=X.R?nahAmUmriss(umriss(),n.p).n:[0,-1];o+=kasten(n.p,add(n.p,add(mul(nh,1.4),mul([-nh[1],nh[0]],1.2))),Z,c);
   const F=umriss();if(F){const h=nahAmUmriss(F,n.p);if(h.e<6)o+=mass(h.q,n.p,0)}o+='</g>'}
+ // bestehende Gemeindeleitung (nur aus Eingabe): Doppellinie, Ø oder rot «offen»
+ if(X.gem){const P=X.gem,c=FARBE[k.sys==='misch'?'m':'s'];for(let i=0;i+1<P.length;i++){const d=sub(P[i+1],P[i]),n=mul(nrm([-d[1],d[0]]),.1);o+=`<g data-kagem="1">`+linie(add(P[i],n),add(P[i+1],n),c,.35)+linie(sub(P[i],n),sub(P[i+1],n),c,.35)+'</g>'}
+  let b=0;for(let i=1;i+1<P.length;i++)if(dist(P[i],P[i+1])>dist(P[b],P[b+1]))b=i;const a=P[b],e=P[b+1],dd=sub(e,a),Pa=S(a),Pe=S(e),ang=Math.atan2(Pe[1]-Pa[1],Pe[0]-Pa[0])*180/Math.PI,fl=ang>90||ang<-90,nn=nrm([-dd[1],dd[0]]);
+  o+=txt(add(add(a,mul(dd,.3)),mul(nn,.35*(fl?-1:1))),'bestehende Kanalisation '+(k.gemdn?'Ø '+k.gemdn:'Ø offen'),{fs:1.8,rot:fl?ang+180:ang,fill:k.gemdn?c:'#d70015'})}
  // Anschlusspunkt
  if(X.Aq){const q=S(X.Aq),r=Math.max(3,.2*C.pv.s),c=X.offen?'#d70015':FARBE[k.sys==='misch'?'m':'s'];o+=`<g data-kaanschl="1"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${c}" stroke-width="${LW(.35)}"/>`;
   const g=GL.find(x=>x.art!=='r');o+=kasten(X.Aq,add(X.Aq,[1.2,-1]),[{t:'Anschluss Gemeindekanalisation (bestehend, fix)'},X.offen?{t:'Lage und Tiefe offen',rot:true}:{t:k.sys==='misch'?'Mischsystem':'Trennsystem'},...(g?[g.zA!=null?`Sohle bestehend = ${kote(g.zA)}`:{t:`Sohle ca. ${kote(g.z1)} – bestehend offen`,rot:true}]:[])],c)+'</g>'}
@@ -289,7 +299,8 @@ H.move.unshift((e,p)=>{if(!KA.an||KA.zug||KA.anschl||C.tool===TOOL)return false;
 H.move.unshift((e,p)=>{if(!KA.zug)return false;KS()[KA.zug.key]=[+p[0].toFixed(3),+p[1].toFixed(3)];KA.zug.bew=true;C.renderPlan();return true});
 H.up.unshift((e,p)=>{const z=KA.zug;if(!z)return false;KA.zug=null;if(z.bew){C.commit();C.say(({es:'Schacht Schmutzwasser',esR:'Schacht Regenwasser'})[z.key]+' verschoben: Leitungen, Gefälle und Koten neu gerechnet.');C.renderProps&&C.renderProps()}else KS()[z.key]=JSON.parse(z.alt);C.renderPlan();return true});
 H.move.push((e,p)=>{if(C.tool!==TOOL||!KA.draw)return false;KA.maus=fang(p);C.renderPlan();return false});
-function fertig(){const d=KA.draw;KA.draw=null;KA.maus=null;if(!d||d.P.length<2){C.renderPlan();return}const ks=KS();ks.lt.push({id:'KL'+Date.now().toString(36),art:d.art,P:d.P.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)])});C.commit();C.say(`Leitung ${NAME[d.art]} gezeichnet: Gefälle, DN und Schächte neu gerechnet.`);C.renderPlan()}
+function fertig(){const d=KA.draw;KA.draw=null;KA.maus=null;if(!d||d.P.length<2){C.renderPlan();return}const ks=KS();
+ if(d.art==='g'){ks.gem={P:d.P.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)])};KA.art='s';C.commit();C.say('Bestehende Gemeindeleitung eingetragen: Anschluss daran, Ø und Sohle rechts eintragen.');C.setTool&&C.setTool('sel');C.renderPlan();C.renderProps&&C.renderProps();return}ks.lt.push({id:'KL'+Date.now().toString(36),art:d.art,P:d.P.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)])});C.commit();C.say(`Leitung ${NAME[d.art]} gezeichnet: Gefälle, DN und Schächte neu gerechnet.`);C.renderPlan()}
 H.dbl.unshift((e,p)=>{if(C.tool!==TOOL||!KA.draw)return false;fertig();return true});
 H.keys.unshift((e,k)=>{if(KA.anschl&&k==='Escape'){KA.anschl=0;C.renderProps&&C.renderProps();return true}if(!KA.draw)return false;if(k==='Enter'){fertig();return true}if(k==='Escape'){KA.draw=null;KA.maus=null;C.renderPlan();return true}return false});
 
@@ -307,20 +318,22 @@ H.props.push((el,id)=>{if(!KA.an||el||C.viewMode!=='plan')return null;const k=K(
  <label>Material <input data-kaset="mat" value="${esc(k.mat)}" size="6"></label><label>Gefälle % <input data-kaset="gef" type="number" step="0.5" min="0.5" max="5" value="${k.gef}"></label>
  <label>Grundleitung unter FB m <input data-kaset="t0" type="number" step="0.05" value="${k.t0}"></label><label>Überdeckung aussen m <input data-kaset="ueb" type="number" step="0.05" value="${k.ueb}"></label>
  <label>Schacht vor Fassade m <input data-kaset="abst" type="number" step="0.1" min="0.3" value="${k.abst}"></label>
- <label>Sohle bestehende Leitung${k.sys==='misch'?'':' Schmutzwasser'} m ü. M. <input data-kaset="zA" type="number" step="0.01" value="${k.zA??''}" placeholder="offen"></label>${k.sys==='misch'?'':`<label>Sohle bestehende Leitung Regenwasser m ü. M. <input data-kaset="zAR" type="number" step="0.01" value="${k.zAR??''}" placeholder="wie Schmutzwasser"></label>`}
+ ${k.gem?`<label>Ø Gemeindeleitung mm <input data-kaset="gemdn" type="number" step="50" value="${k.gemdn??''}" placeholder="offen"></label>`:''}<label>Sohle bestehende Leitung${k.sys==='misch'?'':' Schmutzwasser'} m ü. M. <input data-kaset="zA" type="number" step="0.01" value="${k.zA??''}" placeholder="offen"></label>${k.sys==='misch'?'':`<label>Sohle bestehende Leitung Regenwasser m ü. M. <input data-kaset="zAR" type="number" step="0.01" value="${k.zAR??''}" placeholder="wie Schmutzwasser"></label>`}
  <p class="sub">Eigene Schächte im Plan anklicken und ziehen (blau hervorgehoben). Der Anschluss an die Gemeindekanalisation ist fix: Lage mit «Anschluss setzen», Sohle oben eintragen. Gefälle und Koten rechnen nach.</p>
- <div class="btns"><button class="ib${C.tool===TOOL&&KA.art==='s'?' on':''}" data-kabtn="zs">Leitung Schmutzwasser</button><button class="ib${C.tool===TOOL&&KA.art==='r'?' on':''}" data-kabtn="zr">Leitung Regenwasser</button><button class="ib${KA.anschl===1?' on':''}" data-kabtn="anschl">Anschluss setzen</button>${k.anschl?'<button class="ib" data-kabtn="anschlweg">Anschluss offen</button>':''}<button class="ib" data-kabtn="uebern" title="Das automatische Netz als Linien von Hand übernehmen, um es anzupassen">Netz zum Anpassen übernehmen</button>${hand?'<button class="ib" data-kabtn="handweg">Linien von Hand löschen</button>':''}${k.es||k.esR?'<button class="ib" data-kabtn="esweg">Schacht wieder automatisch</button>':''}<button class="ib" data-kabtn="blatt">Planblatt</button></div>${liste(v)}</div>`});
+ <div class="btns"><button class="ib${C.tool===TOOL&&KA.art==='s'?' on':''}" data-kabtn="zs">Leitung Schmutzwasser</button><button class="ib${C.tool===TOOL&&KA.art==='r'?' on':''}" data-kabtn="zr">Leitung Regenwasser</button><button class="ib${KA.anschl===1?' on':''}" data-kabtn="anschl">Anschluss setzen</button><button class="ib${C.tool===TOOL&&KA.art==='g'?' on':''}" data-kabtn="gem" title="Bestehende Leitung der Gemeinde aus dem Werkleitungsplan nachzeichnen">Gemeindeleitung zeichnen</button>${k.gem?'<button class="ib" data-kabtn="gemweg">Gemeindeleitung löschen</button>':''}${k.anschl?'<button class="ib" data-kabtn="anschlweg">Anschluss offen</button>':''}<button class="ib" data-kabtn="uebern" title="Das automatische Netz als Linien von Hand übernehmen, um es anzupassen">Netz zum Anpassen übernehmen</button>${hand?'<button class="ib" data-kabtn="handweg">Linien von Hand löschen</button>':''}${k.es||k.esR?'<button class="ib" data-kabtn="esweg">Schacht wieder automatisch</button>':''}<button class="ib" data-kabtn="blatt">Planblatt</button></div>${liste(v)}</div>`});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kaart],[data-kabtn]');if(!t)return;
  if(t.dataset.kaart){KA.art=t.dataset.kaart;if(KA.draw)KA.draw.art=KA.art;C.toolOpt();return}const b=t.dataset.kabtn,ks=KS();
  if(b==='zs'||b==='zr'){KA.art=b==='zs'?'s':'r';if(KA.draw)KA.draw.art=KA.art;if(C.tool!==TOOL)C.setTool(TOOL);else C.toolOpt();C.renderProps&&C.renderProps();C.say('Leitung '+NAME[KA.art]+': Punkte klicken, Doppelklick oder Enter beendet.')}
  else if(b==='anschl'){KA.anschl=1;C.say('Anschluss der öffentlichen Kanalisation in den Plan klicken (Esc bricht ab).');C.renderProps&&C.renderProps()}
+ else if(b==='gem'){KA.art='g';KA.draw=null;if(C.tool!==TOOL)C.setTool(TOOL);else C.toolOpt();C.renderProps&&C.renderProps();C.say('Bestehende Gemeindeleitung: Punkte klicken (aus dem Werkleitungsplan), Doppelklick oder Enter beendet.')}
+ else if(b==='gemweg'){ks.gem=null;C.commit();C.renderPlan();C.renderProps&&C.renderProps()}
  else if(b==='anschlweg'){ks.anschl=null;C.commit();C.renderPlan();C.renderProps&&C.renderProps()}
  else if(b==='uebern'){const v=rechnen();if(!v)return;const L=[];for(const art of ['s','r']){const es=v.E.filter(x=>x.art===art&&x.dn!==undefined);for(const x of es)L.push({id:'KL'+Date.now().toString(36)+L.length,art,P:[N2(v,x.up),N2(v,x.dn)]})}ks.lt=L;C.commit();C.say('Netz übernommen: Linien mit «Kanalleitung» ergänzen, mit Auswahl und Löschen ändern.');C.renderPlan();C.renderProps&&C.renderProps()}
  else if(b==='esweg'){ks.es=null;ks.esR=null;C.commit();C.renderPlan();C.renderProps&&C.renderProps()}
  else if(b==='handweg'){ks.lt=[];C.commit();C.say('Linien von Hand gelöscht: Netz wieder automatisch.');C.renderPlan();C.renderProps&&C.renderProps()}
  else if(b==='blatt')blatt()});
 const N2=(v,i)=>v.N[i].p.map(x=>+x.toFixed(3));
-document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-kaset]');if(!t)return;const ks=KS(),k=t.dataset.kaset;let v=t.value;if(k!=='sys'&&k!=='mat'){if(String(v).trim()===''&&(k==='zA'||k==='zAR')){ks[k]=null;C.commit();C.renderPlan();C.renderProps&&C.renderProps();return}v=parseFloat(String(v).replace(',','.'));if(!isFinite(v))return}ks[k]=v;C.commit();C.renderPlan();C.renderProps&&C.renderProps()});
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-kaset]');if(!t)return;const ks=KS(),k=t.dataset.kaset;let v=t.value;if(k!=='sys'&&k!=='mat'){if(String(v).trim()===''&&(k==='zA'||k==='zAR'||k==='gemdn')){ks[k]=null;C.commit();C.renderPlan();C.renderProps&&C.renderProps();return}v=parseFloat(String(v).replace(',','.'));if(!isFinite(v))return}ks[k]=v;C.commit();C.renderPlan();C.renderProps&&C.renderProps()});
 
 /* ================= Grundrisse › Kanalisation, Planblatt, Prüfung ================= */
 const hat=()=>{try{return!!rechnen()}catch(e){return false}};
