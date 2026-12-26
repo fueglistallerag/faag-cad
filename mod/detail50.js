@@ -3,7 +3,7 @@
 // - Tür: Zarge mit Anschlag an beiden Leibungen, Türblatt als Fläche (4 cm), Aufschlag dünn, Mass «Breite/Höhe» als Bruch
 //   in der Öffnung auf der Aufschlagseite (wie «88/2.10»)
 // - Fenster: Blend- und Flügelrahmen mit Anschlag, Glas grau, Stulp bei zwei Flügeln; Raffstoren-/Rollladenkasten «RAF»/«RL»
-//   in der Dämmung; Beschriftung nur Koten (Typ und Nummer in Fassade, Fensterplan, Liste), «OK.R.BR.», «UK.R.ST.» und «UK.F.ST.» (Fenstertür «OK.F.SW.»)
+//   in der Dämmung; Beschriftung Nummer im Kreis und Typ braun, «OK.R.BR.», «UK.R.ST.» und «UK.F.ST.» (Fenstertür «OK.F.SW.»)
 //   zweizeilig; Fensternummern automatisch je Typ, wo keine Nummer gesetzt ist
 // - Treppe: im Grundriss «2s + a», Podestkote; im Schnitt Treppenverhältnis und Handlauf
 // - Fassade: UK.F.ST / OK.R.BR je Fenster, Fensternummer braun im Fenster
@@ -41,13 +41,20 @@ const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0))
 /* ---------- Fensterbeschriftung im Grundriss: ein Block vor der Öffnung ---------- */
 // Zeilen parallel zur Fassade (auch bei gedrehtem Plan, C.txtW). at(k) = Bildpunkt k mm vor der Fassade.
 // data-fb = Richtung nach aussen und halbe Öffnung (Bildpunkte): mod/masszahl.js rückt den Block damit an eine freie Stelle.
-// Zuoberst braun die Fensternummer («unbedingt», Christian 26.12.2026), darunter UK Sturz und OK Brüstung wie 597/617. Der Typ steht in Fensterplan und Liste.
-function fbsBlock(x,w,I,koten,isS,at){const fs=C.T(2.0);if(fs<5)return'';const lz=C.lvOf(w.lv).z,ang=f1(angOf(I)),licht=(x.w-2*lapOf(x))*C.pv.s,K=koten?fkoten(x,lz).reverse()/* wie 597-11Z: Sturz fertig, Sturz roh, Schwelle oder Brüstung */:[],nr=posNr(x),k0=4.2,dk=2.2,dn=nr&&K.length?.35:0/* Luft unter der Nummer */;if(!K.length&&!nr)return'';
- const z=(k,[fill,t,a])=>{const c=at(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${ang})" dominant-baseline="middle" fill="${fill}"${a}>${esc(t)}</text>`};
- // von oben nach unten gelesen: der Sturz zuerst. Liegt aussen oben, steht die letzte Zeile zunächst an der Fassade
- const a=at(0),b=at(1),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,aus=[(b[0]-a[0])/l,(b[1]-a[1])/l],w0=+ang*Math.PI/180,oben=-aus[0]*Math.sin(w0)+aus[1]*Math.cos(w0)<0,
-  L=[...(nr?[[isS?'#0a84ff':BR,nr,` font-size="${f1(fs*1.2)}" data-tx="o:${x.id}:nr"`]]:[]),...K.map(t=>[isS?'#0a84ff':'#111',t,` font-size="${f1(fs*.9)}"`])];
- const o=L.map((q,i)=>z(k0+(oben?L.length-1-i:i)*dk+(oben?!i:i)*dn,q)).join('');
+// Christian 26.12.2026: Nummer im Kreis («damit dies klarer ist, was die Nummer ist»), daneben braun die Bezeichnung («soll wieder rein»), darunter
+// UK Sturz und OK Brüstung wie 597/617. Der Kreis steht links vom Text; ist die Öffnung dafür zu schmal, bricht die Bezeichnung um.
+function zweiZeilen(t){const m=t.lastIndexOf(' - ');if(m>0)return[t.slice(0,m),t.slice(m+3)];let b=-1;for(let i=t.indexOf(' ');i>0;i=t.indexOf(' ',i+1))if(b<0||Math.abs(i-t.length/2)<Math.abs(b-t.length/2))b=i;return b>0?[t.slice(0,b),t.slice(b+1)]:[t]}
+function fbsBlock(x,w,I,name,koten,isS,at){const fs=C.T(2.0);if(fs<5)return'';const lz=C.lvOf(w.lv).z,ang=f1(angOf(I)),nr=posNr(x),licht=(x.w-2*lapOf(x))*C.pv.s,BL='#0a84ff',
+  K=(koten?fkoten(x,lz).reverse()/* wie 597-11Z: Sturz fertig, Sturz roh, Schwelle oder Brüstung */:[]).map(t=>[isS?BL:'#111',t,fs*.9]),
+  a=at(0),b=at(1),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,aus=[(b[0]-a[0])/l,(b[1]-a[1])/l],w0=+ang*Math.PI/180,ux=Math.cos(w0),uy=Math.sin(w0),oben=-aus[0]*uy+aus[1]*ux<0,
+  r=nr?Math.max(fs*.8,nr.length*fs*.3+fs*.3):0,luft=fs*.45,halb=L=>Math.max(...L.map(q=>q[1].length*q[2]*.26)),kopf=Z=>[...Z.map(t=>[isS?BL:BR,t,fs]),...K];
+ const Z=2*halb(kopf([name]))+(nr?2*r+luft:0)>licht?zweiZeilen(name):[name];
+ // Zeilen von oben nach unten gelesen, y in mm auf dem Papier. Liegt aussen oben, steht die letzte Zeile zunächst an der Fassade
+ const L=kopf(Z),eng=L.length>4,dk=eng?2.05:2.2,Y=L.map((_,i)=>i*dk+(i>=Z.length?.15:0)),ende=Y[Y.length-1],k0=eng?3.4:4.2,s=nr?r+luft/2:0,
+  ort=(y,s,v=0)=>{const c=at(k0+(oben?ende-y:y));return[c[0]+ux*s-uy*v,c[1]+uy*s+ux*v]},
+  text=(c,fill,t,g,m='')=>`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${ang})" dominant-baseline="middle" fill="${fill}" font-size="${f1(g)}"${m}>${esc(t)}</text>`;
+ let o='';if(nr){const y=(Z.length-1)*dk/2,sk=-halb(L)-luft/2,c=ort(y,sk),g=fs*1.1;o=`<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r)}" fill="none" stroke="${isS?BL:BR}" stroke-width="${C.lw(.18)}"/>`+text(ort(y,sk,g*.36),isS?BL:BR,nr,g,` data-tx="o:${x.id}:nr"`).replace(' dominant-baseline="middle"','')/* halbe Höhe der Ziffer: am Bildschirm und im PDF genau in der Kreismitte */}
+ o+=L.map((q,i)=>text(ort(Y[i],s),q[0],q[1],q[2])).join('');
  return`<g pointer-events="none" data-d50="fbs" data-fb="${aus.map(v=>v.toFixed(4)).join(',')},${f1(licht/2)}" data-fbo="${x.id}" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">${o}</g>`}
 
 /* ---------- Grundriss: Tür und Fenster (Haken openSym, umhüllt die Kerndarstellung) ---------- */
@@ -98,7 +105,7 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
  const NI=x.sk&&C.sonne&&C.sonne.nische(x);/* mod:sonnenschutz über der Schnittebene: gestrichelt */if(NI){const dA=NI.kF,dB=NI.kB,lp=lapOf(x);{e+=poly([[lo+lp,dA],[hi-lp,dA],[hi-lp,dB],[lo+lp,dB]].map(q=>Q(q[0],q[1])),'none',lw(.13),col,` data-d50="raf" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"`);
   const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+dB)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(dB-dA)*C.pv.s*.8))}" fill="#111">${C.sonne.ART[x.sk].kurz}</text>`}}}
  // Beschriftung wie im Werkplan: UK Sturz und OK Brüstung/Schwelle zweizeilig
- if(hadLbl)e+=fbsBlock(x,w,I,hadKt,isS,k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))));
+ if(hadLbl)e+=fbsBlock(x,w,I,typOf(x),hadKt,isS,k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))));
  return s.slice(0,-4)+e+'</g>'}
 
 /* ---------- Grundriss: Treppe «2s + a», Podestkoten ---------- */

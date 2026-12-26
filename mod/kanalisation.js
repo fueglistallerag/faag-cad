@@ -43,7 +43,7 @@ function esD(h,n){if(h<=.6)return .8;if(h<=1.5)return n>=3?1:.8;return 1}
 const FARBE={s:'#e07b00',r:'#00a6d6',m:'#8e44ad'},NAME={s:'Schmutzwasser',r:'Regenwasser',m:'Mischabwasser'};
 
 /* ================= Zustand ================= */
-const KA={an:false,vp:false,draw:null,art:'s',anschl:0,maus:null};
+const KA={an:false,vp:false,draw:null,art:'s',anschl:0,maus:null,hov:null,sel:null};
 const L0=()=>C.M.levels[0];
 const zeigen=lv=>{if(!C.M||!L0()||lv!==L0().id)return false;if(C.PRINTING)return KA.vp;return KA.an};
 
@@ -85,15 +85,17 @@ const kote=z=>{const r=ref(),rel=Math.abs(z)<5e-4?'±0.00':(z>0?'+':'−')+f2(Ma
 /* ================= Quellen ================= */
 function naechsteWand(p,lvs){let best=null;for(const w of C.M.walls){if(!lvs.includes(w.lv)||w.ab||!w.a||!w.b)continue;const d=sub(w.b,w.a),L=len(d);if(L<.2)continue;const t=Math.max(0,Math.min(1,dot(sub(p,w.a),d)/(L*L))),q=add(w.a,mul(d,t)),e=dist(p,q);
  if(!best||e<best.e)best={e,q,w,n:nrm([-d[1],d[0]])}}return best}
+// Vorwand (bad3: Wand mit w.vw, Achse in der Mitte): Fallstrang hinter dem WC in der Vorwand (Christian 26.12.2026)
+function vorwand(p,lvs){let best=null;for(const w of C.M.walls){if(!w.vw||!lvs.includes(w.lv)||w.ab||!w.a||!w.b)continue;const d=sub(w.b,w.a),L=len(d);if(L<.2)continue;const m=Math.min(.1,L/4)/L,t=Math.max(m,Math.min(1-m,dot(sub(p,w.a),d)/(L*L))),q=add(w.a,mul(d,t)),e=dist(p,q);if(e<1.2&&(!best||e<best.e))best={e,q,w}}return best}
 function quellen(){const A=(C.M.symb||[]).filter(e=>e.p&&!e.ab&&DU[C.raumname.art(e)]),n=A.length,par=A.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(dist(A[i].p,A[j].p)<=1.6)par[f(i)]=f(j);
  const G=new Map();A.forEach((e,i)=>{const k=f(i);if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
  const lvZ=id=>{const l=C.lvOf(id);return l?l.z:0},FS=[];
  for(const g of G.values()){const cnt={};let du=0,mx=0;for(const e of g){const a=C.raumname.art(e);cnt[a]=(cnt[a]||0)+1;du+=DU[a];mx=Math.max(mx,DU[a])}
   const wc=g.find(e=>C.raumname.art(e)==='wc'),p0=wc?wc.p:mul(g.reduce((s,e)=>add(s,e.p),[0,0]),1/g.length),lvs=[...new Set(g.map(e=>e.lv))],W=naechsteWand(p0,lvs);
-  let p=p0;if(W&&W.e<1.5){const t=(C.tw?C.tw(W.w):.2)||.2,sg=dot(sub(p0,W.q),W.n)>=0?1:-1;p=add(W.q,mul(W.n,sg*(t/2+.1)))}
+  let p=p0;const VW=vorwand(p0,lvs);if(VW)p=VW.q;else if(W&&W.e<1.5){const t=(C.tw?C.tw(W.w):.2)||.2,sg=dot(sub(p0,W.q),W.n)>=0?1:-1;p=add(W.q,mul(W.n,sg*(t/2+.1)))}
   const top=lvs.map(id=>C.lvOf(id)).filter(Boolean).sort((a,b)=>b.z-a.z)[0];
-  FS.push({k:'fs',p,du,mx,cnt,wc:!!wc,lvs,zTop:top?top.z+top.h:0,top:top?top.name:'',ids:g.map(e=>e.id)})}
+  FS.push({k:'fs',p,vw:!!VW,du,mx,cnt,wc:!!wc,lvs,zTop:top?top.z+top.h:0,top:top?top.name:'',ids:g.map(e=>e.id)})}
  FS.sort((a,b)=>b.p[1]-a.p[1]||a.p[0]-b.p[0]);FS.forEach((s,i)=>{s.n=i+1;s.dn=dnFall(s.du,s.wc)});
  // Dachwasser: Fläche des Dachs (waagrecht) gleich auf die Fallrohre am Dach verteilt; Terrassen: Fläche offen
  const P=(C.huelle&&C.huelle.pipes?C.huelle.pipes():[]),dachP=P.filter(x=>x.g.via==='rinne'||x.g.via==='flachdach');let AD=0;
@@ -103,8 +105,13 @@ function quellen(){const A=(C.M.symb||[]).filter(e=>e.p&&!e.ab&&DU[C.raumname.ar
 
 /* ================= Netz (automatisch oder von Hand) ================= */
 // Rechtwinklig (Hausachsen) von p an den Baum; nur Ziele im Haus (unter der Bodenplatte)
+// Anschluss mit 45° in Fliessrichtung: senkrecht auf die Leitung zu, das letzte Stück schräg (Christian 26.12.2026: «Fallstrang auch mit 45° in Hauptleitung»)
+const SCHRAEG=.5,FASE=.3;function schraeg(p,a,b){const d=sub(b,a),L=len(d);if(L<.3)return null;const u=mul(d,1/L),n=[-u[1],u[0]],h=dot(sub(p,a),n),t=dot(sub(p,a),u);if(Math.abs(h)<.03)return null;
+ const dl=Math.min(Math.abs(h),SCHRAEG),tq=t+dl;if(t<-.01||tq>L-.05)return null;const q=add(a,mul(u,tq)),c=sub(p,mul(n,Math.sign(h)*(Math.abs(h)-dl)));return dist(p,c)>.01?[p,c,q]:[p,q]}
 function anBaum(p,segs,F,ax,erlaubt){let best=null;for(const s of segs){if(!erlaubt(s))continue;const d=sub(s.b,s.a),L2=dot(d,d)||1e-12,t=Math.max(0,Math.min(1,dot(sub(p,s.a),d)/L2)),q=add(s.a,mul(d,t));
-  const du=dot(sub(q,p),ax.u),dv=dot(sub(q,p),ax.v);let wege;if(Math.abs(du)<.02||Math.abs(dv)<.02)wege=[[p,q]];else{const c1=add(p,mul(ax.u,du)),c2=add(p,mul(ax.v,dv));wege=[[p,c1,q],[p,c2,q]]}
+  const du=dot(sub(q,p),ax.u),dv=dot(sub(q,p),ax.v);let wege;const sw=schraeg(p,s.a,s.b);if(sw)wege=[sw];else if(Math.abs(du)<.02||Math.abs(dv)<.02)wege=[[p,q]];else{const c1=add(p,mul(ax.u,du)),c2=add(p,mul(ax.v,dv));wege=[[p,c1,q],[p,c2,q]];
+   // über Eck auf eine Leitung: zuerst rechtwinklig bis vor die Leitung, dann 45°
+   for(const c of [c1,c2]){const w2=schraeg(c,s.a,s.b);if(w2)wege.push([p,...w2])}}
   for(const W of wege){let aus=0;for(let i=0;i+1<W.length;i++){const m=mul(add(W[i],W[i+1]),.5);if(F&&!C.inPoly(m,F))aus+=10}const c=W.reduce((s,x,i)=>i?s+dist(W[i-1],x):0,0)+aus;if(!best||c<best.c)best={c,W}}}
  return best?best.W:null}
 function auto(Q,F,X){const k=K(),ax=F?achsen(F):{u:[1,0],v:[0,1]},R=F?versatz(glatt(F),Math.max(.3,+k.abst||1)):null,out=[];
@@ -118,8 +125,10 @@ function auto(Q,F,X){const k=K(),ax=F?achsen(F):{u:[1,0],v:[0,1]},R=F?versatz(gl
  // Regenwasser: im Ring zum ES (Trennsystem eigener ES 1.5 m daneben, Mischsystem in den ES Schmutzwasser)
  const DW=Q.DW;if(DW.length){let ER=ES,sR=sS;if(k.sys!=='misch'&&R&&Q.FS.length){if(k.esR){sR=aufRing(R,k.esR);ER=k.esR.slice()}else{sR=aufRing(R,ringStueck(R,sS.s,sS.s+1.5).pop());ER=sR.q}}X.ER=ER;
   if(R&&dist(sR.q,ER)>.02)out.push({a:sR.q,b:ER,art:'r'});// Schacht von Hand neben dem Ring: Stich vom Ring
-  if(R){const T=sR.L;for(const d of DW){const pr=aufRing(R,d.p);if(dist(d.p,pr.q)>.01)out.push({a:d.p,b:pr.q,art:'r'});let ds=pr.s-sR.s;ds=((ds%T)+T)%T;
-    const W=ds<=T/2?ringStueck(R,sR.s,pr.s):ringStueck(R,pr.s,sR.s);for(let i=0;i+1<W.length;i++)if(dist(W[i],W[i+1])>.01)out.push({a:W[i],b:W[i+1],art:'r'})}}
+  if(R){const T=sR.L;for(const d of DW){const pr=aufRing(R,d.p);let ds=pr.s-sR.s;ds=((ds%T)+T)%T;
+    let W=ds<=T/2?ringStueck(R,sR.s,pr.s).reverse():ringStueck(R,pr.s,sR.s);// W fliesst vom Fallrohr zum Schacht
+    const sw=W.length>1&&dist(d.p,pr.q)>.03?schraeg(d.p,W[0],W[1]):null;if(sw){for(let i=0;i+1<sw.length;i++)out.push({a:sw[i],b:sw[i+1],art:'r'});W=[sw[sw.length-1],...W.slice(1)]}else if(dist(d.p,pr.q)>.01)out.push({a:d.p,b:pr.q,art:'r'});
+    for(let i=0;i+1<W.length;i++)if(dist(W[i],W[i+1])>.01)out.push({a:W[i],b:W[i+1],art:'r'})}}
   else for(const d of DW)out.push({a:d.p,b:ER,art:'r'})}
  return out}
 // Linien von Hand (M.kanal.lt: {id,art:'s'|'r',P}) als Strecken
@@ -135,17 +144,34 @@ function rechnen(){const key=[C.VER,C.tempo&&C.tempo.geoKey?C.tempo.geoKey():'',
  let E=[];for(const s of segs){const a=knoten(s.a,s.art),b=knoten(s.b,s.art);if(a!==b)E.push({a,b,art:s.art,hand:s.hand})}
  // Quellen anhängen: am Knoten, sonst an die nächste Strecke (gerade Leitung, «von Hand» bleibt sichtbar)
  const haengen=(s,art)=>{let best=null;for(let i=0;i<N.length;i++)if(N[i].art===art){const e=dist(N[i].p,s.p);if(!best||e<best.e)best={e,i}}
-  if(best&&best.e<.05){N[best.i].src.push(s);return}let bs=null;for(const e of E){if(e.art!==art)continue;const a=N[e.a].p,b=N[e.b].p,d=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(s.p,a),d)/(dot(d,d)||1e-12))),q=add(a,mul(d,t)),dd=dist(s.p,q);if(!bs||dd<bs.dd)bs={dd,q}}
-  if(!bs){const i=knoten(s.p,art);N[i].src.push(s);return}const i=knoten(s.p,art),j=knoten(bs.q,art);N[i].src.push(s);if(i!==j)E.push({a:i,b:j,art,auto:1})};
+  if(best&&best.e<.05){N[best.i].src.push(s);return}let bs=null;for(const e of E){if(e.art!==art)continue;const a=N[e.a].p,b=N[e.b].p,d=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(s.p,a),d)/(dot(d,d)||1e-12))),q=add(a,mul(d,t)),dd=dist(s.p,q);if(!bs||dd<bs.dd)bs={dd,q,e}}
+  if(!bs){const i=knoten(s.p,art);N[i].src.push(s);return}const i=knoten(s.p,art);N[i].src.push(s);
+  {const zi=art==='s'?X.ES:(X.ER||X.ES),[a,b]=dist(N[bs.e.a].p,zi)<dist(N[bs.e.b].p,zi)?[N[bs.e.b].p,N[bs.e.a].p]:[N[bs.e.a].p,N[bs.e.b].p],sw=zi?schraeg(s.p,a,b):null;
+   if(sw){let v=i;for(let m=1;m<sw.length;m++){const w=knoten(sw[m],art);if(w!==v)E.push({a:v,b:w,art,auto:1});v=w}return}}
+  const j=knoten(bs.q,art);if(i!==j)E.push({a:i,b:j,art,auto:1})};
  for(const s of Q.FS)haengen(s,'s');for(const d of Q.DW)haengen(d,'r');
  for(let ch=true;ch;){ch=false;for(const e of E){const a=N[e.a].p,b=N[e.b].p,d=sub(b,a),L2=dot(d,d);for(let i=0;i<N.length;i++){if(i===e.a||i===e.b||N[i].art!==e.art)continue;const t=dot(sub(N[i].p,a),d)/L2;if(t<=.001||t>=.999)continue;
   if(dist(add(a,mul(d,t)),N[i].p)<.03){E=E.filter(x=>x!==e);E.push({a:e.a,b:i,art:e.art,hand:e.hand},{a:i,b:e.b,art:e.art,hand:e.hand});ch=true;break}}if(ch)break}}
  {const seen=new Set();E=E.filter(e=>{const k=e.art+(e.a<e.b?e.a+'-'+e.b:e.b+'-'+e.a);if(seen.has(k))return false;seen.add(k);return true})}// doppelte Strecken (Ringstücke übereinander)
+ // Richtungswechsel 50°–150° als zwei Bogen (90° = 2 × 45°, Christian 26.12.2026: «Ecken 2x45° Bogen»), nicht am Schacht und nicht an einer Quelle
+ {const fest=[X.ES,X.ER,k.es,k.esR].filter(Boolean);for(let i=0,n0=N.length;i<n0;i++){const nd=N[i];if(nd.src.length||fest.some(q=>dist(q,nd.p)<.05))continue;const es=E.filter(e=>e.a===i||e.b===i);if(es.length!==2)continue;
+  const o=es.map(e=>N[e.a===i?e.b:e.a].p),L1=dist(o[0],nd.p),L2=dist(o[1],nd.p);if(L1<.1||L2<.1)continue;const u1=mul(sub(o[0],nd.p),1/L1),u2=mul(sub(o[1],nd.p),1/L2),wk=Math.acos(Math.max(-1,Math.min(1,dot(u1,u2))))*180/Math.PI,dreh=180-wk;
+  if(dreh<50||dreh>150)continue;const r=Math.min(FASE,.4*L1,.4*L2),p1=add(nd.p,mul(u1,r)),p2=add(nd.p,mul(u2,r));N.push({p:p1,art:nd.art,src:[],in:[],out:null,fase:1},{p:p2,art:nd.art,src:[],in:[],out:null,fase:1});const j1=N.length-2,j2=N.length-1;
+  for(const [e,j] of [[es[0],j1],[es[1],j2]]){if(e.a===i)e.a=j;else e.b=j}E.push({a:j1,b:j2,art:nd.art,hand:es[0].hand||es[1].hand,bogen:1});nd.leer=1}}
  // Wurzel je Art: Schacht aussen; Mischsystem: Regen endet im ES Schmutzwasser
- const wurzel=art=>{const cand=N.map((n,i)=>({n,i})).filter(x=>x.n.art===art);if(!cand.length)return -1;const ziel=art==='s'?X.ES:(X.ER||X.ES);
+ const wurzel=art=>{const cand=N.map((n,i)=>({n,i})).filter(x=>x.n.art===art&&!x.n.leer);if(!cand.length)return -1;const ziel=art==='s'?X.ES:(X.ER||X.ES);
   const aus=cand.filter(x=>!imHaus(F,x.n.p));return(aus.length?aus:cand).sort((a,b)=>dist(a.n.p,ziel)-dist(b.n.p,ziel))[0].i};
  const RT={s:wurzel('s'),r:wurzel('r')},ord=[];
- for(const art of ['s','r']){const r=RT[art];if(r<0)continue;const seen=new Set([r]),qq=[r];while(qq.length){const i=qq.shift();ord.push(i);for(const e of E){const j=e.a===i?e.b:e.b===i?e.a:-1;if(j<0||seen.has(j))continue;seen.add(j);N[j].out=e;e.dn=i;e.up=j;N[i].in.push(e);qq.push(j)}}}
+ const bfs=()=>{ord.length=0;for(const n of N){n.in=[];n.out=null}for(const e of E){delete e.dn;delete e.up}
+  for(const art of ['s','r']){const r=RT[art];if(r<0)continue;const seen=new Set([r]),qq=[r];while(qq.length){const i=qq.shift();ord.push(i);for(const e of E){const j=e.a===i?e.b:e.b===i?e.a:-1;if(j<0||seen.has(j))continue;seen.add(j);N[j].out=e;e.dn=i;e.up=j;N[i].in.push(e);qq.push(j)}}}};
+ bfs();
+ // Abzweig mit 45° in Fliessrichtung: kommt eine Leitung quer (> 46°) in eine durchgehende, wird ihr letztes Stück schräg nach unten geführt (Christian 26.12.2026)
+ {let neu=false;const dir=(a,b)=>nrm(sub(N[b].p,N[a].p));for(const i of ord.slice()){const n=N[i],o=n.out;if(!o||n.sch||n.in.length<2||[X.ES,X.ER].some(q=>q&&dist(q,n.p)<.05))continue;const od=dir(i,o.dn),Lo=dist(n.p,N[o.dn].p);
+   const ws=n.in.map(e=>({e,w:Math.acos(Math.max(-1,Math.min(1,dot(dir(e.up,i),od))))*180/Math.PI})).sort((x,y)=>x.w-y.w);let mid=null;
+   for(const {e,w} of ws.slice(1)){if(w<=46||w>=150)continue;const Le=dist(N[e.up].p,n.p),dl=Math.min(SCHRAEG,.4*Le,.4*Lo);if(dl<.1)continue;
+    if(mid===null){mid=N.length;N.push({p:add(n.p,mul(od,dl)),art:n.art,src:[],in:[],out:null});const j=o.dn;E=E.filter(x=>x!==o);E.push({a:i,b:mid,art:o.art,hand:o.hand},{a:mid,b:j,art:o.art,hand:o.hand})}
+    const c=N.length;N.push({p:add(n.p,mul(dir(i,e.up),dl)),art:n.art,src:[],in:[],out:null});if(e.a===i)e.a=c;else e.b=c;E.push({a:c,b:mid,art:n.art,hand:e.hand,bogen:1});neu=true}}
+  if(neu)bfs()}
  // Strecke, deren beide Enden schon am Netz sind (Ring an kleinen Hausvorsprüngen doppelt, 911 Kellertreppe 26.12.2026): überzählig, nicht «abgehängt»
  {const am=new Set(ord);for(const e of E)if(e.dn===undefined){if(am.has(e.a)&&am.has(e.b))e.red=1;else W.push(['w','Kanalisation: '+(e.hand?'gezeichnete ':'')+'Leitung '+NAME[e.art]+' hängt nicht am Netz.'])}}
  // Abfluss von oben nach unten
@@ -212,7 +238,10 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
  // Beschriftung der Leitungen: Gefälle, Material, DN, Fliessrichtung
  const lab=(a,b,s,c)=>{const d=sub(b,a),L=len(d);if(L<1.2)return'';const P=S(a),Q2=S(b),ang=Math.atan2(Q2[1]-P[1],Q2[0]-P[0])*180/Math.PI,flip=ang>90||ang<-90,rot=flip?ang+180:ang,n=nrm([-d[1],d[0]]),m=add(mul(add(a,b),.5),mul(n,.22*(flip?-1:1)));
   return txt(m,flip?'← '+s:s+' →',{fs:2,rot,fill:c})};
- for(const e of E){if(e.dn===undefined)continue;const up=N[e.up].p,dn=N[e.dn].p;o+=lab(up,dn,`${e.gef} % ${k.mat} ${e.DN}`,FARBE[e.art])}
+ // je gerade Strecke einmal (an Knoten geteilte Linien von Hand bekommen sonst nur kurze Stücke ohne Text)
+ {const gl=(e,f)=>{if(!e||!f||e.red||f.red||e.DN!==f.DN||e.gef!==f.gef||e.art!==f.art)return false;const u=nrm(sub(N[e.dn].p,N[e.up].p)),v=nrm(sub(N[f.dn].p,N[f.up].p));return dot(u,v)>.9986};
+  for(const e of E){if(e.dn===undefined||e.red)continue;if(N[e.up].in.some(x=>gl(x,e))&&!N[e.up].sch)continue;let f=e;for(let g=0;g<500;g++){const nx=N[f.dn];if(nx.sch||!gl(f,nx.out))break;f=nx.out}
+   o+=lab(N[e.up].p,N[f.dn].p,`${e.gef} % ${k.mat} ${e.DN}`,FARBE[e.art])}}
  for(const g of GL)o+=lab(g.a,g.b,`${g.gef} % ${k.mat} ${g.DN}`,FARBE[g.art]);
  // Fallstränge: Kreis mit Kreuz, Kasten mit Apparaten und Sohle
  const ax=X.R?achsen(umriss()):{u:[1,0],v:[0,1]};
@@ -223,6 +252,7 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
  for(const n of N)for(const s of n.src){if(s.k!=='dw')continue;const q=S(s.p),r=Math.max(1.6,.08*C.pv.s);o+=`<circle data-kadw="${s.n}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${FARBE.r}" stroke="#fff" stroke-width="${LW(.1)}"/>`+txt(add(s.p,mul(ax.v,-.35)),'DW',{fs:1.8,fill:FARBE.r})}
  // Schächte
  let nES=0;for(const n of N){if(!n.sch&&!n.Ezu)continue;nES++;const q=S(n.p),r=Math.max(3,(n.dm||.8)/2*C.pv.s),c=FARBE[n.Ezu?'m':n.art];
+  const hk=n.art==='r'?'esR':'es',hl=!C.PRINTING&&!n.Ezu&&(KA.hov===hk||KA.sel===hk);if(hl)o+=`<circle data-kahl="${hk}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r+6).toFixed(1)}" fill="#0a84ff" fill-opacity=".18" stroke="#0a84ff" stroke-width="2"/>`+(KA.hov===hk&&KA.sel!==hk?`<text x="${(q[0]+r+9).toFixed(1)}" y="${(q[1]-r-6).toFixed(1)}" font-size="12" fill="#0a84ff" style="paint-order:stroke" stroke="#fff" stroke-width="3">Schacht ziehen zum Verschieben</text>`:'');
   o+=`<g data-kaes="${nES}"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="${c}" stroke-width="${LW(.5)}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r*.6/((n.dm||.8)/1)).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${LW(.18)}"/>`;
   const Ein=(n.E||[]).map(x=>x.z).concat(n.Ezu?[n.Ezu.z]:[]).sort((a,b)=>b-a),Z=[{t:`ES ${nES} Konus Ø 60/${Math.round((n.dm||.8)*100)}`},{t:`D = ${kote(n.D)}`+(n.Dok?'':' (Terrain prüfen)'),rot:!n.Dok}];
   Ein.forEach((z,i)=>Z.push(`E${Ein.length>1?i+1:''} = ${kote(z)}`));Z.push(`A = S = ${kote(n.z)}`,`H = ${f2(n.H)} m${n.steig?' · Steigeisen':''}`);
@@ -230,7 +260,7 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
   const F=umriss();if(F){const h=nahAmUmriss(F,n.p);if(h.e<6)o+=mass(h.q,n.p,0)}o+='</g>'}
  // Anschlusspunkt
  if(X.Aq){const q=S(X.Aq),r=Math.max(3,.2*C.pv.s),c=X.offen?'#d70015':FARBE[k.sys==='misch'?'m':'s'];o+=`<g data-kaanschl="1"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${c}" stroke-width="${LW(.35)}"/>`;
-  const g=GL.find(x=>x.art!=='r');o+=kasten(X.Aq,add(X.Aq,[1.2,-1]),[{t:'Anschluss öffentliche Kanalisation'},X.offen?{t:'Lage und Tiefe offen',rot:true}:{t:k.sys==='misch'?'Mischsystem':'Trennsystem'},...(g?[g.zA!=null?`Sohle bestehend = ${kote(g.zA)}`:{t:`Sohle ca. ${kote(g.z1)} – bestehend offen`,rot:true}]:[])],c)+'</g>'}
+  const g=GL.find(x=>x.art!=='r');o+=kasten(X.Aq,add(X.Aq,[1.2,-1]),[{t:'Anschluss Gemeindekanalisation (bestehend, fix)'},X.offen?{t:'Lage und Tiefe offen',rot:true}:{t:k.sys==='misch'?'Mischsystem':'Trennsystem'},...(g?[g.zA!=null?`Sohle bestehend = ${kote(g.zA)}`:{t:`Sohle ca. ${kote(g.z1)} – bestehend offen`,rot:true}]:[])],c)+'</g>'}
  // Legende, Annahmen
  const e0=C.extents(L0().id)||[0,0,10,8],lp=[e0[2]+3,e0[3]],r=ref(),L=[{t:'Kanalisation'},`orange ${NAME.s}`,`cyan ${NAME.r}`+(k.sys==='misch'?'':' (Versickerung/Anschluss nach GEP prüfen)'),...(k.sys==='misch'?['violett Mischabwasser']:[]),
   `Leitungen ${k.mat}, Gefälle ${k.gef} %, Grundleitung ${f2(k.t0)} m unter FB (Annahme, prüfen)`,`Werte SN 592 000:2012 / Geberit (Ausgabe 2024 prüfen)`,`Regen r = ${R_SPENDE} l/(s·m²), C = 1.0 (Regenspende 2024 prüfen)`,
@@ -252,10 +282,12 @@ H.down.unshift((e,p)=>{/* zuerst: Anschluss setzen und Kanalleitung sind eigene 
  if(C.tool!==TOOL)return false;/* Doppelklick selbst erkennen: das Neuzeichnen nach dem ersten Klick ersetzt das Element unter der Maus, dann kommt kein dblclick */const t0=KA.last;KA.last={t:e.timeStamp,x:e.clientX,y:e.clientY};if(KA.draw&&t0&&e.timeStamp-t0.t<400&&Math.hypot(e.clientX-t0.x,e.clientY-t0.y)<6){KA.last=null;fertig();return true}const q=fang(p);if(!KA.draw)KA.draw={art:KA.art,P:[]};const P=KA.draw.P;if(!P.length||dist(P[P.length-1],q)>.02)P.push(q);C.renderPlan();return true});
 // Schacht oder Anschlusspunkt im Plan ziehen (Lage nicht genormt, Christian 26.12.2026)
 function griff(p){const v=rechnen();if(!v)return null;const tol=12/(C.pv.s||1);let best=null;const t=(q,key,r)=>{const e=dist(q,p);if(e<=Math.max(r,tol)&&(!best||e<best.e))best={e,key}};
- for(const n of v.N)if(n.sch||n.Ezu)t(n.p,n.art==='r'?'esR':'es',(n.dm||.8)/2);if(v.X.Aq)t(v.X.Aq,'anschl',.2);return best&&best.key}
-H.down.unshift((e,p)=>{if(!KA.an||e.button!==0||KA.anschl||C.tool===TOOL)return false;const g=griff(p);if(!g)return false;KA.zug={key:g,alt:JSON.stringify(KS()[g]??null),bew:false};return true});
+ for(const n of v.N)if(n.sch||n.Ezu)t(n.p,n.art==='r'?'esR':'es',(n.dm||.8)/2);/* Anschluss Gemeindekanalisation: fix, nur über «Anschluss setzen» (Christian 26.12.2026) */return best&&best.key}
+H.down.unshift((e,p)=>{if(!KA.an||e.button!==0||KA.anschl||C.tool===TOOL)return false;const g=griff(p);if(!g){if(KA.sel){KA.sel=null;C.renderPlan()}return false}KA.sel=g;KA.zug={key:g,alt:JSON.stringify(KS()[g]??null),bew:false};C.renderPlan();return true});
+// Schacht beim Überfahren und Anklicken hervorheben, Mauszeiger «verschieben» (Christian 26.12.2026: «wusste gar nicht, dass ich ihn schieben kann»)
+H.move.unshift((e,p)=>{if(!KA.an||KA.zug||KA.anschl||C.tool===TOOL)return false;const g=griff(p);if(g!==KA.hov){KA.hov=g;if(C.svg)C.svg.style.cursor=g?'move':'';C.renderPlan()}return false});
 H.move.unshift((e,p)=>{if(!KA.zug)return false;KS()[KA.zug.key]=[+p[0].toFixed(3),+p[1].toFixed(3)];KA.zug.bew=true;C.renderPlan();return true});
-H.up.unshift((e,p)=>{const z=KA.zug;if(!z)return false;KA.zug=null;if(z.bew){C.commit();C.say(({es:'Schacht Schmutzwasser',esR:'Schacht Regenwasser',anschl:'Anschluss'})[z.key]+' verschoben: Leitungen, Gefälle und Koten neu gerechnet.');C.renderProps&&C.renderProps()}else KS()[z.key]=JSON.parse(z.alt);C.renderPlan();return true});
+H.up.unshift((e,p)=>{const z=KA.zug;if(!z)return false;KA.zug=null;if(z.bew){C.commit();C.say(({es:'Schacht Schmutzwasser',esR:'Schacht Regenwasser'})[z.key]+' verschoben: Leitungen, Gefälle und Koten neu gerechnet.');C.renderProps&&C.renderProps()}else KS()[z.key]=JSON.parse(z.alt);C.renderPlan();return true});
 H.move.push((e,p)=>{if(C.tool!==TOOL||!KA.draw)return false;KA.maus=fang(p);C.renderPlan();return false});
 function fertig(){const d=KA.draw;KA.draw=null;KA.maus=null;if(!d||d.P.length<2){C.renderPlan();return}const ks=KS();ks.lt.push({id:'KL'+Date.now().toString(36),art:d.art,P:d.P.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)])});C.commit();C.say(`Leitung ${NAME[d.art]} gezeichnet: Gefälle, DN und Schächte neu gerechnet.`);C.renderPlan()}
 H.dbl.unshift((e,p)=>{if(C.tool!==TOOL||!KA.draw)return false;fertig();return true});
@@ -276,7 +308,7 @@ H.props.push((el,id)=>{if(!KA.an||el||C.viewMode!=='plan')return null;const k=K(
  <label>Grundleitung unter FB m <input data-kaset="t0" type="number" step="0.05" value="${k.t0}"></label><label>Überdeckung aussen m <input data-kaset="ueb" type="number" step="0.05" value="${k.ueb}"></label>
  <label>Schacht vor Fassade m <input data-kaset="abst" type="number" step="0.1" min="0.3" value="${k.abst}"></label>
  <label>Sohle bestehende Leitung${k.sys==='misch'?'':' Schmutzwasser'} m ü. M. <input data-kaset="zA" type="number" step="0.01" value="${k.zA??''}" placeholder="offen"></label>${k.sys==='misch'?'':`<label>Sohle bestehende Leitung Regenwasser m ü. M. <input data-kaset="zAR" type="number" step="0.01" value="${k.zAR??''}" placeholder="wie Schmutzwasser"></label>`}
- <p class="sub">Schacht und Anschluss im Plan ziehen. Gefälle und Koten rechnen nach.</p>
+ <p class="sub">Eigene Schächte im Plan anklicken und ziehen (blau hervorgehoben). Der Anschluss an die Gemeindekanalisation ist fix: Lage mit «Anschluss setzen», Sohle oben eintragen. Gefälle und Koten rechnen nach.</p>
  <div class="btns"><button class="ib${C.tool===TOOL&&KA.art==='s'?' on':''}" data-kabtn="zs">Leitung Schmutzwasser</button><button class="ib${C.tool===TOOL&&KA.art==='r'?' on':''}" data-kabtn="zr">Leitung Regenwasser</button><button class="ib${KA.anschl===1?' on':''}" data-kabtn="anschl">Anschluss setzen</button>${k.anschl?'<button class="ib" data-kabtn="anschlweg">Anschluss offen</button>':''}<button class="ib" data-kabtn="uebern" title="Das automatische Netz als Linien von Hand übernehmen, um es anzupassen">Netz zum Anpassen übernehmen</button>${hand?'<button class="ib" data-kabtn="handweg">Linien von Hand löschen</button>':''}${k.es||k.esR?'<button class="ib" data-kabtn="esweg">Schacht wieder automatisch</button>':''}<button class="ib" data-kabtn="blatt">Planblatt</button></div>${liste(v)}</div>`});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kaart],[data-kabtn]');if(!t)return;
  if(t.dataset.kaart){KA.art=t.dataset.kaart;if(KA.draw)KA.draw.art=KA.art;C.toolOpt();return}const b=t.dataset.kabtn,ks=KS();
@@ -292,7 +324,10 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
 
 /* ================= Grundrisse › Kanalisation, Planblatt, Prüfung ================= */
 const hat=()=>{try{return!!rechnen()}catch(e){return false}};
-H.pbClick.unshift(k=>{if(k==='ka'){an(true);return true}if(KA.an&&k!=='ka'){KA.an=false}return false});
+// «ka:plan» ist die Kanalisation, «ka:KA1» eine Kamera (Christian 26.12.2026: «springt der Plan auf die Kanalisation»)
+H.pbClick.unshift((k,v)=>{if(k==='ka'&&v==='plan'){an(true);return true}return false});
+// jeder andere Eintrag links verlässt sie, auch das Geschoss selbst
+document.addEventListener('click',e=>{const l=KA.an&&e.target.closest&&e.target.closest('#pbtree [data-pb]');if(l&&l.dataset.pb!=='ka:plan'){KA.an=false;KA.draw=null}},true);
 function eintrag(){const u=document.querySelector('#pbtree>[data-g="gr"]>ul');if(!u||u.querySelector('[data-pb="ka:plan"]'))return;const on=KA.an&&C.viewMode==='plan';
  u.insertAdjacentHTML('beforeend',`<li data-pb="ka:plan" draggable="true" class="${on?'on':''}" title="Kanalisation: Netz von selbst aus Apparaten und Fallrohren im untersten Geschoss. Linien von Hand mit «Kanalleitung».">Kanalisation</li>`);
  if(on)u.querySelectorAll(`[data-pb="l:${L0().id}"]`).forEach(x=>x.classList.remove('on'))}

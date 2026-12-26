@@ -99,6 +99,9 @@ try{
  await ev(()=>{CAD.select(null);CAD.setScale(50);CAD.renderPlan()});
  ok(await ev(()=>!!document.querySelector('#svg [data-k3block] [data-k3="blockrahmen"]')),'1:50: Eingangstür mit Blockrahmen');
  ok(await ev(()=>{const g=document.querySelector('#svg [data-id="T1"][data-k3block]');return !!g&&!g.querySelector('[data-d50="zarge"]')}),'kein Zargenprofil an der Aussentür');
+ // Christian 26.12.2026: «Blockrahmen so dick wie Türe nich dicker»
+ const dk=await ev(()=>{const g=document.querySelector('#svg [data-id="T1"][data-k3block]'),o=CAD.findAny('T1'),w=CAD.M.walls.find(x=>x.id===o.wall),I=CAD.info(w),L=CAD.leibO(o),pt=e=>e.getAttribute('points').trim().split(/\s+/).map(q=>q.split(',').map(Number)),A=CAD.W2S([0,0]),B=CAD.W2S(I.n),n=[B[0]-A[0],B[1]-A[1]],l2=n[0]**2+n[1]**2,d=pt(g.querySelector('[data-k3="blockrahmen"]')).map(q=>(q[0]*n[0]+q[1]*n[1])/l2),b=pt(g.querySelector('[data-ft="blatt"]'));return{rahmen:Math.max(...d)-Math.min(...d),blatt:Math.hypot(b[1][0]-b[2][0],b[1][1]-b[2][1])/Math.sqrt(l2),leib:L?Math.abs(L.d0-L.f0):null}});
+ ok(Math.abs(dk.rahmen-dk.blatt)<.003&&(dk.leib==null||Math.abs(dk.leib-dk.blatt)<.003),'Blockrahmen so dick wie das Türblatt '+JSON.stringify(dk));
  ok(await ev(()=>{const o=CAD.M.open.find(o=>o.id==='T2');const g=document.querySelector('#svg g[data-id="T2"]');return !!g&&!g.hasAttribute('data-k3block')}),'Innentür behält die Zarge');
  const tq1=await ev(()=>{const o=CAD.M.open.find(o=>o.id==='T1'),w=CAD.M.walls.find(x=>x.id===o.wall),I=CAD.info(w);return CAD.pt(I,o.t,0)});
  await ev(([x,y])=>{CAD.pv.cx=x;CAD.pv.cy=y+.4;CAD.pv.s=150;CAD.renderPlan()},tq1);await p.waitForTimeout(150);
