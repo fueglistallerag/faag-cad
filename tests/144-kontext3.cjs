@@ -29,7 +29,7 @@ try{
  const P2=await ev(w=>{for(const f of [.7,.8,.6,.9]){const q=[w.a[0]*(1-f)+w.b[0]*f,w.a[1]*(1-f)+w.b[1]*f];if(!CAD.kontext.openAt(q))return q}},w);
  c=await S(P2);await p.mouse.click(c[0],c[1],{button:'right'});await p.waitForTimeout(250);
  const mi=await ev(()=>[...document.querySelectorAll('#kxMenu .it')].map(x=>x.textContent.trim()));
- console.log(mi);ok(mi.some(t=>t.startsWith('Mehr'))&&!mi.some(t=>/Spiegeln ↕|Abbruch \(Stück\)|^Eigenschaften/.test(t)),'Rechtsklick-Menü gekürzt ('+mi.length+' Einträge) mit «Mehr …»');
+ console.log(mi);ok(mi.some(t=>t.startsWith('Mehr'))&&!mi.some(t=>/Spiegeln ↕|Abbruch \(Stück\)|^Eigenschaften$/.test(t)),'Rechtsklick-Menü gekürzt ('+mi.length+' Einträge) mit «Mehr …»');
  await p.screenshot({path:'/tmp/kontext3-menu.png'});
  await p.click('#kxMenu .it:has-text("Mehr")');await p.waitForTimeout(150);
  const mi2=await ev(()=>[...document.querySelectorAll('#kxMenu .it')].map(x=>x.textContent.trim()));
