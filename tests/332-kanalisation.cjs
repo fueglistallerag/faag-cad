@@ -103,6 +103,14 @@ ok(await ev(()=>[...document.querySelectorAll('#plan [data-kanal] text')].some(t
 // 4d) Fallstrang genau auf einer Ecke einer Linie von Hand: trotzdem 2 × 45°
 q=await ev(()=>{const C=CAD,v=C.kanal.rechnen(),f=v.Q.FS.find(s=>!s.wc),es=v.X.ES;C.M.kanal.lt=[{id:'KLe',art:'s',P:[[f.p[0],f.p[1]+3],f.p,[es[0],f.p[1]],es]}];C.commit();const w=C.kanal.rechnen();const r={st:w.E.filter(e=>e.stich).length,lose:w.E.filter(e=>e.dn===undefined).length};C.M.kanal.lt=[];C.commit();return r});
 ok(q.st>=1&&q.lose===0,'Fallstrang auf der Ecke: Bogen, Strang in der Bogenmitte '+JSON.stringify(q));
+// 4e) Werkleitungen aus der Planauskunft nachzeichnen (Christian 26.12.2026), Farben SIA GEO405, ohne Eingabe «offen»
+await zu0();q=await ev(()=>[...document.querySelectorAll('#plan [data-kalegende] text')].map(t=>t.textContent));
+ok(['Wasser','Elektra','Swisscom','UPC'].every(m=>q.includes(m+': Lage offen (Planauskunft fehlt)')),'Werkleitungen ohne Planauskunft rot «offen»');
+await p.click('[data-kawl="wasser"]');{const a=await px([12,-3]),b=await px([12,6]);await p.mouse.click(a[0],a[1]);await p.waitForTimeout(450);await p.mouse.click(b[0],b[1]);await p.mouse.click(b[0],b[1])}
+q=await ev(()=>({wl:CAD.M.kanal.wl,g:[...document.querySelectorAll('#plan [data-kawlg="wasser"] line')].map(l=>l.getAttribute('stroke')),T:[...document.querySelectorAll('#plan [data-kanal] text')].map(t=>t.textContent)}));
+ok(q.wl&&q.wl.length===1&&q.wl[0].med==='wasser'&&q.g.length&&q.g.every(c=>c==='#0000ff')&&q.T.includes('Wasser bestehend')&&q.T.includes('Wasser: bestehend')&&q.T.includes('Elektra: Lage offen (Planauskunft fehlt)'),'Wasserleitung nachgezeichnet: blau, angeschrieben, Legende');
+await p.fill('[data-kawldn]','50');await p.press('[data-kawldn]','Tab');ok(await ev(()=>[...document.querySelectorAll('#plan [data-kanal] text')].some(t=>t.textContent==='Wasser bestehend Ø 50')),'Ø der Werkleitung angeschrieben');
+await p.click('[data-kawlweg]');ok(await ev(()=>!(CAD.M.kanal.wl||[]).length),'Werkleitung gelöscht');
 ok(await ev(()=>(CAD.HOOKS.vpx||[]).some(x=>x.k==='ka'&&x.list().length)),'Ansicht «Kanalisationsplan» fürs Planblatt');
 await p.click('[data-kabtn="blatt"]');await p.waitForFunction(()=>CAD.viewMode==='layout');await p.waitForTimeout(600);
 q=await ev(()=>{const S=CAD.shCur();return{n:S&&S.name,vp:S&&S.vps.map(v=>v.v+'@'+v.sc),k:!!document.querySelector('#plan [data-kanal], svg [data-kanal]')}});
