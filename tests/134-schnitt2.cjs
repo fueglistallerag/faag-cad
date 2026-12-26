@@ -99,7 +99,7 @@ let a=await S(uW+(await p.evaluate(id=>{const E=CAD.elevData().E,I=CAD.infC.get(
 await p.mouse.click(...a);await W(200);ok(await p.evaluate(()=>CAD.sel)===wOG,'OG-Wand im Schnitt angewählt: '+wOG);
 await drag(a,[a[0]-.05*140,a[1]]);
 const vs=await p.evaluate(()=>CAD.schnitt2.versaetze().map(x=>[x.w.id,+x.r.off.toFixed(3)]));
-const msg=await p.evaluate(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).filter(c=>/Wand steht nicht auf Wand darunter/.test(c[1])).map(c=>c[1]));
+const msg=await p.evaluate(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).filter(c=>/Deckenstirn und Dämmung springen/.test(c[1])).map(c=>c[1]));
 ok(vs.some(v=>v[0]===wOG&&Math.abs(Math.abs(v[1])-.05)<.011)&&msg.length>=1,'Prüfmeldung: '+msg[0]);
 ok(await p.evaluate(()=>!!document.querySelector('#svg [data-s2bu]')),'Griff «bündig» im Schnitt');
 await p.screenshot({path:'/tmp/cadtest-s2-4.png'});
@@ -107,8 +107,8 @@ const bu=await p.locator('#svg [data-s2bu] rect').boundingBox();await p.mouse.cl
 ok(!(await p.evaluate(id=>CAD.schnitt2.versaetze().some(x=>x.w.id===id),wOG)),'Griff «bündig»: Wand steht wieder auf der Wand darunter');
 // Schnellkorrektur über die Prüfung
 await p.evaluate(id=>{const w=CAD.M.walls.find(x=>x.id===id),I=CAD.infC.get(id);const dr=CAD.wallDragStart(w,w.a);CAD.wallDragMove(dr,.04);CAD.commit()},wOG);
-const fx=await p.evaluate(()=>{const c=CAD.HOOKS.checks.flatMap(f=>f()||[]).find(c=>/Wand steht nicht auf Wand darunter/.test(c[1]));const F=(CAD.hgFix||[]).find(f=>f[0].test(c[1]));return F?F[1]:null});
-ok(fx==='Bündig setzen','Schnellkorrektur «Bündig setzen» in der Prüfung');
+const fx=await p.evaluate(()=>{const c=CAD.HOOKS.checks.flatMap(f=>f()||[]).find(c=>/Deckenstirn und Dämmung springen/.test(c[1]));const F=(CAD.hgFix||[]).find(f=>f[0].test(c[1]));return F?F[1]:null});
+ok(fx==='Bündig stellen','Schnellkorrektur «Bündig stellen» in der Prüfung');
 
 // 10) Doppelte Decke: abgesenkte Terrasse über einem Raum, der kein Rechteck ist
 await p.click('[data-pb="l:EG"]');await W(200);await view(11,3,45);

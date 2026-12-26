@@ -5,9 +5,22 @@
 // · Apparate und Symbole, die an einer Wand hängen (Vorwand, WC, Lavabo, Küche), bewegen sich nur entlang dieser Wand – auch schräg.
 //   Links/Rechts bzw. Auf/Ab wirken entlang der Wand, je nachdem, welche Richtung am Bildschirm näher liegt; quer dazu bleibt das Element an der Wand
 //   (lösen durch Ziehen mit der Maus).
+// · Richtung immer wie am Bildschirm, auch bei gedrehtem Plan (Christian 26.12.2026: «Links klicke schob das Sofa nach oben»).
 // · In der Situation behält mod/gelaende.js die eigene Belegung (Lage des Hauses).
 const C=window.CAD;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],r6=v=>Math.round(v*1e6)/1e6;
+// Richtungen am Bildschirm (x nach rechts, y nach oben) ↔ Modell, bei jeder Drehung des Plans; ungedreht ist beides gleich
+const r9=v=>Math.round(v*1e9)/1e9||0;
+const achsen=()=>{const o=C.S2W(200,200),q=C.S2W(300,200),x=q[0]-o[0],y=q[1]-o[1],l=Math.hypot(x,y)||1;return{r:[x/l,y/l],h:[-y/l,x/l]}};
+C.schirm={
+ zuModell:d=>{const {r,h}=achsen();return[r9(r[0]*d[0]+h[0]*d[1]),r9(r[1]*d[0]+h[1]*d[1])]},
+ vonModell:d=>{const {r,h}=achsen();return[r9(dot(d,r)),r9(dot(d,h))]},
+ winkel:a=>{const {r}=achsen();return a+Math.round(Math.atan2(r[1],r[0])*180/Math.PI*1e6)/1e6},// Winkel am Bildschirm → Winkel im Modell (Grad)
+ vonWinkel:a=>{const {r}=achsen();return a-Math.round(Math.atan2(r[1],r[0])*180/Math.PI*1e6)/1e6},
+ // Breite × Tiefe eines Rechtecks: am Bildschirm waagrecht × senkrecht, im Modell immer parallel zu dessen Achsen (nächste Vierteldrehung)
+ viertel:(d,zurueck)=>{const {r}=achsen(),k=((Math.round(Math.atan2(r[1],r[0])/(Math.PI/2))*(zurueck?-1:1))%4+4)%4;return k===0?[d[0],d[1]]:k===1?[-d[1],d[0]]:k===2?[-d[0],-d[1]]:[d[1],-d[0]]},
+ gerade:d=>{const s=C.schirm.vonModell(d);return C.schirm.zuModell(Math.abs(s[0])>Math.abs(s[1])?[s[0],0]:[0,s[1]])}// nur waagrecht oder senkrecht
+};
 let T=null,N=0;
 function ids(){const s=C.hl&&C.hl.size?[...C.hl]:C.sel?[C.sel]:[];return s.filter(id=>C.findAny(id)&&id!=='PK'&&id!=='DACH')}
 function verschieben(id,v){const el=C.findAny(id),k=C.kindOf(id);if(!el)return false;const f=q=>[r6(q[0]+v[0]),r6(q[1]+v[1])];
@@ -29,15 +42,15 @@ document.addEventListener('keydown',e=>{
  const L=ids();if(!L.length)return;
  e.preventDefault();e.stopImmediatePropagation();
  const st=e.shiftKey?.10:.01,h=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,vv=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;
- const v0=[h*st,vv*st];let n=0,quer=0;
+ const v0=C.schirm.zuModell([h*st,vv*st]);let n=0,quer=0;
  // Wände: wie mod/schieben6 (Anschlüsse nachgeführt, T-Stösse bleiben), Richtung relativ zum Bildschirm, aber 1 cm und Speichern erst nach dem letzten Druck
- if(C.schieben6&&L.some(id=>C.kindOf(id)==='wall')){const s0=C.S2W(200,200),s1=C.S2W(200+h*100,200-vv*100),dx=s1[0]-s0[0],dy=s1[1]-s0[1],l=Math.hypot(dx,dy)||1;
-  const W=L.filter(id=>C.kindOf(id)!=='open');C.schieben6.verschieben(W,[r6(dx/l*st),r6(dy/l*st)],false);C.refitRooms=true;n=W.length;
+ if(C.schieben6&&L.some(id=>C.kindOf(id)==='wall')){
+  const W=L.filter(id=>C.kindOf(id)!=='open');C.schieben6.verschieben(W,v0.map(r6),false);C.refitRooms=true;n=W.length;
   N++;if(C.renderPlan)C.renderPlan();clearTimeout(T);T=setTimeout(()=>{T=null;C.commit();C.say&&C.say('Verschoben ('+(e.shiftKey?'10':'1')+' cm je Pfeil, Shift = 10 cm), Anschlüsse nachgeführt.')},300);return}
  for(const id of L){let v=v0;const u=L.length===1?wandU(id):null;
   if(u){// entlang der Wand: die Pfeilachse, die am Bildschirm näher an der Wand liegt
-   const horiz=Math.abs(u[0])>=Math.abs(u[1]);if((horiz&&!h)||(!horiz&&!vv)){quer++;continue}
-   const s=horiz?Math.sign(u[0])*h:Math.sign(u[1])*vv;v=[u[0]*st*s,u[1]*st*s]}
+   const b=C.schirm.vonModell(u),horiz=Math.abs(b[0])>=Math.abs(b[1]);if((horiz&&!h)||(!horiz&&!vv)){quer++;continue}
+   const s=horiz?Math.sign(b[0])*h:Math.sign(b[1])*vv;v=[u[0]*st*s,u[1]*st*s]}
   if(verschieben(id,v))n++}
  if(quer&&!n){C.say&&C.say('Hängt an der Wand: Pfeile verschieben entlang der Wand. Lösen durch Ziehen mit der Maus.');return}
  if(!n)return;N++;

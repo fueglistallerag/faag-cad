@@ -5,7 +5,7 @@ for(const v of ['l:EG','l:OG']){console.log('opts',await p.evaluate(()=>[...docu
 await p.click('[data-pb^="p:"]');await p.waitForTimeout(300);
 await p.selectOption('#lvadd','a:sued');await p.click('[data-la="vadd"]');await p.waitForTimeout(400);
 // Drag & Drop aus Liste
-await p.dragAndDrop('[data-pb="s:A"]','#plan svg',{targetPosition:{x:500,y:550}}).catch(e=>console.log('dnd',e.message.slice(0,80)));await p.waitForTimeout(400);
+await p.dragAndDrop('[data-pb="s:A"]','#plan svg',{targetPosition:{x:500,y:480}}).catch(e=>console.log('dnd',e.message.slice(0,80)));await p.waitForTimeout(400);
 console.log(await p.evaluate(()=>JSON.stringify(__cad.M.sheets.map(s=>({fmt:s.fmt,vps:s.vps.map(v=>[v.v,v.sc,v.x,v.y])})))));
 await p.screenshot({path:'/tmp/cadtest-l1.png'});
 // Ansicht anklicken und verschieben

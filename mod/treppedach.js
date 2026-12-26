@@ -331,13 +331,13 @@ const sel_=(k,v,arr)=>`<select data-tx="${k}">${arr.map(([a,b])=>`<option value=
 const inp=(k,v,step=1)=>`<input type="number" data-tx="${k}" value="${v}" step="${step}">`;
 C.HOOKS.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
  if(k==='stair'){const I=stairInfo(el),c=I.c,fx=fxOf(el),f=fx.form,ok=I.sm>=0.62-1e-4&&I.sm<=0.64+1e-4,G=I.G;
-  let h=`<p class="ttl">Treppe ${C.esc(el.id)}</p><p class="sub">${FNAME[f]}, ${c.n} Steigungen</p>`+C.row('Form',sel_('stf',f,FORMS));
+  let h=`<p class="ttl">Treppe ${C.esc(el.id)}</p><p class="sub">${c.n} Steigungen</p>`+C.row('Form',sel_('stf',f,FORMS))+C.row('Breite cm',C.num('sw',C.cm(el.w)))+C.row('Auftritt cm',C.num('sg',(c.g*100).toFixed(1),.5));/* mod:spalte das Häufige zuoberst */
   if(TURN(f)||f==='wendel')h+=C.row('Drehung',sel_('stdr',fx.dr||'l',[['l','links (Gegenuhrzeiger)'],['r','rechts (Uhrzeiger)']]));
   if(TURN(f))h+=C.row(f==='L'||f==='U'?'Podest nach Stufe':'Stufen vor Wendelung',inp('stn1',f==='L'||f==='U'?G.n1-1:G.n1));
   if(f==='U'||f==='v2')h+=C.row('Treppenauge cm',inp('stau',Math.round((fx.au??.20)*100)));
   if(f==='v4')h+=C.row('Innenradius cm',inp('stau',Math.round((fx.au??.12)*100)));
   if(f==='wendel')h+=C.row('Spindel Ø cm',inp('stsp',Math.round((fx.sp??.20)*100)));
-  h+=C.row('Breite cm',C.num('sw',C.cm(el.w)))+C.row('Auftritt cm',C.num('sg',(c.g*100).toFixed(1),.5))+C.row('Steigung',`<output>${(c.r*100).toFixed(1)} cm</output>`)+
+  h+=C.row('Steigung',`<output>${(c.r*100).toFixed(1)} cm</output>`)+
    C.row('Schrittmass',`<output style="color:${ok?'#1a7f37':'#b42318'}">${(I.sm*100).toFixed(1)} cm ${ok?'✓':'(62–64)'}</output>`)+C.row('Lauflinie',`<output>${C.fm(G.tot)} m</output>`)+
    C.row('Durchgangshöhe',`<output style="color:${I.dh>=2.1-1e-3?'#1a7f37':'#b42318'}">${isFinite(I.dh)?C.fm(I.dh)+' m':'frei'}</output>`)+C.row('Deckenloch ab Stufe',inp('stloch',+el.loch||1))+(STX.bauProps?STX.bauProps(el):'')/* mod:treppebau */+
    `<div class="btns"><button class="ib${el.hl&&el.hl.l?' on':''}" data-act="hll">Handlauf links</button><button class="ib${el.hl&&el.hl.r?' on':''}" data-act="hlr">Handlauf rechts</button></div><div class="btns">${f==='gerade'?'<button class="ib" data-act="turn">Laufrichtung drehen</button>':'<button class="ib" data-txa="mir">Spiegeln</button>'}<button class="ib rot" data-act="del">Löschen</button></div>`+
@@ -359,9 +359,9 @@ C.HOOKS.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
   return h+`<p class="sub">Masse in cm. Dachflächen und Giebel passen sich dem obersten Geschoss an. Kamin: Mindesthöhe nach VKF/LRV für jede Dachform.</p>`}});
 const props=document.getElementById('props');
 props.addEventListener('change',e=>{const k=e.target.dataset.tx;if(!k)return;const id=C.sel,el=id&&C.findAny(id),v=e.target.value;if(!el)return;
- if(k==='stf'){if(v==='gerade'){delete el.fx}else{el.fx={...(el.fx||{}),form:v,dr:(el.fx&&el.fx.dr)||'l'};delete el.fx.n1}}
+ if(k==='stf'){if(v==='gerade'){delete el.fx}else{const neu=!el.fx||!el.fx.dr;el.fx={...(el.fx||{}),form:v,dr:(el.fx&&el.fx.dr)||'l'};delete el.fx.n1;if(neu&&C.treppe2)C.treppe2.freieSeite(el)/* mod:treppe2 nicht durch die Wand */}}
  else if(k==='stdr'){el.fx=el.fx||{form:'gerade'};el.fx.dr=v}
- else if(k==='stn1'){const f=fxOf(el).form;el.fx.n1=Math.max(0,+v||0)+(f==='L'||f==='U'?1:0)}
+ else if(k==='stn1'){const f=fxOf(el).form,n=C.stairCalc(el).n;if((f==='L'||f==='U')&&!(+v>=1&&+v<=n-3)){C.say(`Podest nach Stufe 1 bis ${n-3}: Vor und nach dem Podest braucht es Stufen.`);C.renderProps();return}el.fx.n1=Math.max(0,+v||0)+(f==='L'||f==='U'?1:0)}
  else if(k==='stau'){el.fx.au=Math.max(.02,(+v||0)/100)}else if(k==='stsp'){el.fx.sp=Math.max(.1,(+v||0)/100)}
  else if(k==='stloch'){el.loch=Math.max(1,Math.round(+v||1));delete el.lochA}
  else if(k==='stschr'){const m=(+v||0)/100;if(m>0)el.schr=Math.max(.05,m);else delete el.schr}

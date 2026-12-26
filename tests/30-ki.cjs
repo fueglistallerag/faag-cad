@@ -13,7 +13,7 @@ await p.screenshot({path:'/tmp/cadtest-ki1.png'});
 await p.click('#kiGo');await p.waitForTimeout(400);ok(await nOpen()===n0+1,'ausgeführt');
 ok((await p.textContent('#kiHist')).includes('KI: 1 Fenster gesetzt'),'Verlauf mit Bezeichnung');
 // Rückgängig über den Verlauf: ein Schritt
-await p.click('[data-kiu]');await p.waitForTimeout(400);ok(await nOpen()===n0,'rückgängig ein Schritt');
+await p.click('[data-rbk="x:Grundlagen/Verlauf"]');await p.click('#kiHist [data-kiu]');await p.click('#vlDlg [data-vlx]');await p.waitForTimeout(400);ok(await nOpen()===n0,'rückgängig ein Schritt');
 // 2) Abbrechen mit Esc
 await cmd('Wand von 20/0 bis 26/0 bis 26/4 AW36');ok(await p.isVisible('#kiPrev'),'Vorschau Wand');const w0=await p.evaluate(()=>CAD.M.walls.length);
 await p.keyboard.press('Escape');await p.waitForTimeout(300);ok(!(await p.isVisible('#kiPrev')),'abgebrochen');ok(await p.evaluate(()=>CAD.M.walls.length)===w0,'nichts geändert');

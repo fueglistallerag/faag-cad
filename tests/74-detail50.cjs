@@ -29,8 +29,8 @@ const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F
 
  return{r:g.querySelectorAll('[data-d50="rahmen"]').length,gl:g.querySelectorAll('[data-d50="glas"]').length,t:lb?[...lb.querySelectorAll('text')].map(t=>({t:t.textContent,f:t.getAttribute('fill')})):[]}});
 ok(fe&&fe.r===2&&fe.gl>=1,'Fenster mit Blendrahmen (2) und Glas');
-// 4 Beschriftung: nur Koten wie 597/617, Typ und Nummer in Fassade, Fensterplan und Liste (26.12.2026)
-ok(fe&&fe.t.length===3&&!fe.t.some(x=>/tlg/.test(x.t)),'Grundriss ohne Typzeile: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
+// 4 Beschriftung: Nummer (Christian 26.12.2026 «unbedingt») und Koten, Typ in Fensterplan und Liste
+ok(fe&&fe.t.length===4&&/^\d+$/.test(fe.t[0].t)&&fe.t[0].f==='#9a5b13'&&!fe.t.some(x=>/tlg/.test(x.t)),'Fensternummer braun über den Koten, ohne Typ: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
 ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.24')&&fe.t.some(x=>x.t==='UK.R.ST. +2.30')&&fe.t.some(x=>x.t==='OK.R.BR. +0.90'),'Sturz fertig und roh, Brüstung roh je auf eigener Zeile');
 const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg [data-d50="fbs"][data-fbo="F1"] text')].map(t=>t.textContent));
 ok(ft.some(t=>/^OK\.F\.SW\. /.test(t)),'Hebeschiebefenster: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));

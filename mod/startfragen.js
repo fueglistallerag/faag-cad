@@ -91,7 +91,7 @@ function klick(e){const b=e.target.closest('button');if(!b)return;
  if(b.dataset.sfbest){C.say(bestaetigen());draw();return}
  if(b.dataset.sfzu){schliessen();C.say('Startfragen später unter Grundlagen › «Startfragen».');return}
  if(b.dataset.sfok)C.say(anwenden())}
-function oeffnen(auto){AUTO=auto===true;NEU=false;WEG=null;const M=C.M;A=Object.assign({},(M&&M.start&&M.start.a)||{});OPEN=true;draw()}
+function oeffnen(auto){AUTO=auto===true;NEU=false;WEG=null;const M=C.M;A=Object.assign({},(M&&M.start&&M.start.a)||{});OPEN=true;if(!AUTO&&C.grundlagen&&C.grundlagen.offen)C.grundlagen.schliessen();/* mod:spalte Felder liegen nie übereinander */ draw()}
 function schliessen(){OPEN=false;draw();const M=C.M;if(M&&!M.start){M.start={a:{},spaeter:true}}}
 // Geschosse für ein leeres Projekt: EG bleibt, darüber og Vollgeschosse und Attika/DG, darunter UG
 function geschosse(a){const M=C.M,eg=M.levels.find(l=>Math.abs(l.z)<1e-6)||M.levels[0];if(!eg)return'';const h=eg.h||2.8,L=[];

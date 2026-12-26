@@ -142,6 +142,7 @@ H.dbl.unshift(e=>{const t=document.elementFromPoint(e.clientX,e.clientY)/* nach 
 H.keys.push((e,k)=>{if(C.tool==='kamera'&&e.key==='Escape'){if(SETZ){SETZ=null;C.renderPlan()}else C.setTool('sel');return true}
  if(SEL&&!AN&&!C.sel&&imPlan()&&(e.key==='Delete'||e.key==='Backspace')){loeschen(SEL);return true}
  if(SEL&&!AN&&e.key==='Escape'){SEL=null;C.refresh(false);return true}return false});
+(H.auswahl=H.auswahl||[]).push(()=>{const K=!AN&&SEL&&imPlan()&&von(SEL);return K&&K.lv===C.M.cur?'KA:'+SEL:null});// mod:spalte Eigenschaften links
 H.props.unshift((el,sel)=>{if(sel||el||AN||!SEL||!imPlan())return'';const K=von(SEL);if(!K||K.lv!==C.M.cur)return'';
  return`<p class="ttl">Kamera «${C.esc(K.n)}»</p><p class="sub">Ziehen verschiebt, der Punkt vorne dreht. Wird nicht gedruckt.</p>${C.row('Augenhöhe',`<output>${K.h.toFixed(2)} m</output>`)}<div class="btns"><button class="ib" data-kap="auf">Ansicht öffnen</button><button class="ib rot" data-kap="weg">Löschen</button></div>`});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-kap]');if(!b||!SEL)return;if(b.dataset.kap==='auf')oeffnen(SEL);else loeschen(SEL)});

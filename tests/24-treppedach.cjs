@@ -46,15 +46,15 @@ const nCut=await p.evaluate(()=>CAD.elevData().cuts.filter(c=>c.poly&&c.mat==='b
 
 // 3) Dach: Walm, Pult, Gauben, Dachgeschoss
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(200);await p.click('[data-pb="r:"]');await p.waitForTimeout(300);
-await p.selectOption('[data-k="rtyp"]','walm');await p.waitForTimeout(300);
+await p.click('#topt [data-d4f="walm"]');await p.waitForTimeout(300);
 console.log('walm',await p.textContent('#props .sub'),await cmd('kamin prüfen'));
 await p.screenshot({path:'/tmp/cadtest-td7.png'});
 await p.click('[data-pb="a:sued"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-td8.png'});
-await p.click('[data-pb="r:"]');await p.waitForTimeout(300);await p.selectOption('[data-k="rtyp"]','pult');await p.waitForTimeout(300);
+await p.click('[data-pb="r:"]');await p.waitForTimeout(300);await p.selectOption('#props [data-k="rtyp"]','pult');await p.waitForTimeout(300);
 console.log('pult',await p.evaluate(()=>CAD.M.roof.neig),await cmd('kamin prüfen'));
 await p.click('[data-pb="a:ost"]');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/cadtest-td9.png'});
-await p.click('[data-pb="r:"]');await p.waitForTimeout(300);await p.selectOption('[data-k="rtyp"]','sattel');await p.waitForTimeout(300);
-await p.fill('[data-k="rneig"]','38');await p.press('[data-k="rneig"]','Enter');await p.waitForTimeout(300);await p.click('[data-txa="gb+:schlepp"]');await p.waitForTimeout(300);await p.click('[data-txa="gb+:giebel"]');await p.waitForTimeout(300);
+await p.click('[data-pb="r:"]');await p.waitForTimeout(300);await p.selectOption('#props [data-k="rtyp"]','sattel');await p.waitForTimeout(300);
+await p.fill('#props [data-k="rneig"]','38');await p.press('#props [data-k="rneig"]','Enter');await p.waitForTimeout(300);await p.click('[data-txa="gb+:schlepp"]');await p.waitForTimeout(300);await p.click('[data-txa="gb+:giebel"]');await p.waitForTimeout(300);
 await p.fill('[data-tx="gb:1:s"]','75');await p.press('[data-tx="gb:1:s"]','Enter');await p.waitForTimeout(300);
 console.log('gauben',await p.evaluate(()=>JSON.stringify(CAD.M.roof.gb)),await cmd('kamin prüfen'));
 if(await p.evaluate(()=>(CAD.M.roof.gb||[]).length)!==2)fail('Gauben fehlen');

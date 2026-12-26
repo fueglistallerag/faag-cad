@@ -26,7 +26,7 @@ await nimm(bo.id,bo.p);await tipp('hz','90');ok(nah(await z(bo.id),.9),'Höhe ab
 // Batterie an der Wand, Rückseite an der Wandfläche
 const ba=await setz('batterie',[9,7.5]);ok(ba.rot===0&&ba.p[1]!==7.5,'Batteriespeicher richtet sich an der Nordwand aus '+ba.rot+' '+ba.p);
 // Kellerabteile
-await wahl('kellerabteil');await zug(await S([1,3]),await S([7,3]));const ka=await letzt();ok(ka.s==='kellerabteil'&&ka.n===3&&nah(ka.g[0],6)&&nah(ka.g[1],2.5),'Kellerabteile gezogen: 3 Stück, 6.00 × 2.50');
+await wahl('kellerabteil');await zug(await S([1,3]),await S([7,3]));const ka=await letzt();ok(ka.s==='kellerabteil'&&ka.n===3&&ka.g[0]>=6&&ka.g[1]>=2.5&&await p.evaluate(id=>{const g=CAD.abteilplan.luecken(CAD.findAny(id));return[g.l,g.r,g.h].every(v=>v==null||v>1.9)},ka.id),'Kellerabteile gezogen: 3 Stück, bis an die Wand, wo weniger als ein Abteil frei ist '+ka.g);
 await nimm(ka.id,[1.5,1]);await tipp('rb','150');let k=await el(ka.id);ok(nah(k.g[0],4.5),'Breite je Abteil 150 cm: 4.50 m');await p.keyboard.press('Control+z');await W(150);await bild('wohnen');
 // Person nie rot, auch im Umbau; Möbel nicht in der Fassade, Person schon
 const pe=await setz('person_a',[-3,-2]);ok(await ev(id=>{const M=CAD.M,a=M.pv;M.pv='umbau';const c=CAD.SYMB.symCol(CAD.findAny(id));M.pv=a;return c},pe.id)==='#111','Person im Umbau schwarz');

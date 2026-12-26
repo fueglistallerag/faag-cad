@@ -13,7 +13,7 @@ try{
  const tippen=async v=>{await p.waitForFunction(()=>{const i=document.getElementById('txtin');return i.style.display==='block'&&document.activeElement===i});
   await p.keyboard.press('Control+a');await p.keyboard.type(v);await p.waitForTimeout(80);};
  const area=n=>ev(n=>{const r=CAD.M.rooms.find(r=>r.lv==='EG'&&r.name===n);let a=0;const P=r.poly;for(let i=0;i<P.length;i++){const q=P[i],s=P[(i+1)%P.length];a+=q[0]*s[1]-s[0]*q[1]}return Math.abs(a/2)},n);
- await view(5,4,50);await p.waitForTimeout(200);
+ await view(5,3.4,50);await p.waitForTimeout(200);
  const W0=await W();const k0=await area('Küche');
  const f4x0=await ev(()=>{const o=CAD.findAny('F4'),w=CAD.findAny(o.wall);return w.a[0]+(w.b[0]-w.a[0])/Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])*o.t});
  /* ---------- 1. Gesamtmass Süd antippen ---------- */
@@ -84,7 +84,7 @@ try{
  ok(am==='aussen 10.33⁵','Zusatzmass aussen mit halbem cm: '+am);
  wl=await box('#svg [data-ed="wl"]');await p.mouse.click(wl[0],wl[1]);await p.waitForTimeout(150);
  const vals=[];for(let i=0;i<3;i++){vals.push(await ev(()=>[CAD.aussenmass.ED.mode,document.getElementById('txtin').value,document.getElementById('amTag').textContent]));await p.keyboard.press('Tab');await p.waitForTimeout(80)}
- ok(vals[0][0]==='achse'&&vals[1][0]==='innen'&&vals[2][0]==='aussen'&&vals[2][1]==='10.335'&&/aussen · Tab/.test(vals[2][2]),'Tab: Achse → innen → aussen '+JSON.stringify(vals.map(v=>v.slice(0,2))));
+ ok(vals[0][0]==='achse'&&vals[1][0]==='innen'&&vals[2][0]==='aussen'&&vals[2][1]==='10.33⁵'&&/aussen · Tab/.test(vals[2][2]),'Tab: Achse → innen → aussen '+JSON.stringify(vals.map(v=>v.slice(0,2))));
  await p.keyboard.press('Escape');await p.waitForTimeout(100);
  const ab=await box('#svg [data-amed="aussen"]');await p.mouse.click(ab[0],ab[1]);await p.waitForTimeout(150);
  ok(await ev(()=>CAD.aussenmass.ED.mode==='aussen'),'Zusatzmass antippen: Eingabe aussen');

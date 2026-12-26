@@ -14,7 +14,7 @@ ok(r.it===0,'Innentür ohne Leibungsdämmung');ok(near(r.fe,await p.evaluate(()=
 ok(r.st.length===6&&r.n===0,'je Öffnung zwei Streifen vor dem Mauerwerk, nur in der Darstellung ('+r.st.length+'/'+r.n+')');
 // Grundriss 1:50: Kette «fertiges Licht»
 const pl=await p.evaluate(()=>{__cad.setView('plan');CAD.scale=50;CAD.chains=true;CAD.renderPlan();return[...document.querySelectorAll('#svg [data-w50="licht"]')].map(g=>g.textContent).join('|')});
-ok(/62\.886/.test(pl)&&/127612/.test(pl)&&/82/.test(pl),'Kette: Tor fertig 2.88, Aussentür Durchgang 76, Haustür Durchgang 82 ('+pl.slice(0,80)+')');
+ok(/62\.886/.test(pl)&&/127612/.test(pl)&&/88/.test(pl),'Kette: Tor fertig 2.88, Aussentür Durchgang 76, Haustür Durchgang 88 ('+pl.slice(0,80)+')');
 // Schnitt durch Tor und Fenster
 const cut=(a,b)=>p.evaluate(([a,b])=>{CAD.M.sec={a,b};__cad.setView('schnitt');CAD.scale=50;return CAD.elevData().cuts.map(c=>({m:c.mat,z0:c.z0,z1:c.z1,u0:c.u0,u1:c.u1,poly:c.poly,lb:c.lb,bank:c.bank,ft:c.ft}))},[a,b]);
 let c=await cut([2.5,-2],[2.5,10]);ok(c.some(x=>x.m==='daemm'&&Math.abs(x.z1-2.2)<1e-3&&Math.abs(x.z0-2.14)<1e-3&&x.u1-x.u0>.3),'Schnitt am Tor: Dämmung 6 cm unter dem Sturz über die ganze Wandtiefe');
@@ -26,10 +26,10 @@ await p.evaluate(()=>{__cad.setView('plan');CAD.select('T92')});await W(300);
 await p.fill('#props [data-lbd]','4');await p.press('#props [data-lbd]','Tab');await W(300);ok(await p.evaluate(()=>CAD.lapO(CAD.M.open.find(o=>o.id==='T92')))===.04,'Dicke von Hand 4 cm');
 await p.fill('#props [data-lbd]','0');await p.press('#props [data-lbd]','Tab');await W(300);ok(await p.evaluate(()=>CAD.lapO(CAD.M.open.find(o=>o.id==='T92'))===0&&!!document.querySelector('#props [data-lbd]')),'0 = ohne, Feld bleibt');
 await p.fill('#props [data-lbd]','');await p.press('#props [data-lbd]','Tab');await W(300);ok(near(await p.evaluate(()=>CAD.lapO(CAD.M.open.find(o=>o.id==='T92'))),.1),'leer = Vorgabe');
-// Alte Tür (ohne dg): 1.00 roh = 76 cm → Hinweis, «Beheben» nimmt 1.00 als Durchgang = 1.24 roh, 2.10 → 2.22 hoch; Haustür mit Seitenteil 82 cm ohne Hinweis
+// Alte Tür (ohne dg): 1.00 roh = 76 cm → Hinweis, «Beheben» nimmt 1.00 als Durchgang = 1.24 roh, 2.10 → 2.22 hoch; Haustür mit Seitenteil 88 cm ohne Hinweis
 await p.evaluate(()=>{window.FX=(id,r)=>{const C=CAD,c=C.CHK.find(c=>c[2]===id&&r.test(c[1]));if(!c)return null;const t=C.hgFix.find(([q])=>q.test(c[1]))[2](c);C.commit();return t};window.OP=id=>CAD.M.open.find(o=>o.id===id)});
 const h=await p.evaluate(()=>{const C=CAD,o=OP('T92'),F=()=>C.CHK.filter(c=>/Durchgang nur/.test(c[1])),a=F(),l0=C.tuerLicht(o),w0=o.w,t=FX('T92',/Durchgang nur/);return{n:a.length,id:a[0][2],l0,w0,t,w:o.w,h:o.h,dg:o.dg,l1:C.tuerLicht(o),ht:C.tuerLicht(OP('T93')),n1:F().length}});
-ok(h.n===1&&h.id==='T92'&&near(h.l0,.76)&&h.w0===1,'Bestehende Tür bleibt 1.00 m roh, Hinweis: Durchgang 76 cm');ok(near(h.w,1.24)&&near(h.l1,1)&&near(h.h,2.22)&&h.dg===1&&h.n1===0,'Beheben: '+h.t);ok(near(h.ht,.82),'Haustür mit Seitenteil 82 cm');
+ok(h.n===1&&h.id==='T92'&&near(h.l0,.76)&&h.w0===1,'Bestehende Tür bleibt 1.00 m roh, Hinweis: Durchgang 76 cm');ok(near(h.w,1.24)&&near(h.l1,1)&&near(h.h,2.22)&&h.dg===1&&h.n1===0,'Beheben: '+h.t);ok(near(h.ht,.88),'Haustür mit Seitenteil 88 cm: der Pfosten steht im Seitenteil, der doppelte Rahmen (6 cm) fällt weg');
 // Eingabe = Durchgang: Eigenschaften, Mass im Plan, Schnellfeld, Vorlage; andere Dämmung → Durchgang bleibt
 await p.evaluate(()=>CAD.select('T92'));await W(200);
 ok(await p.evaluate(()=>/Durchgang Breite/.test(document.querySelector('#props').textContent)&&document.querySelector('#props [data-k="w"]').value==='100'),'Eigenschaften: «Durchgang Breite» 100');

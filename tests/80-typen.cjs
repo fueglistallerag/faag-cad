@@ -58,9 +58,9 @@ try{
  box=await p.locator('#svg').boundingBox();// mod:btypen: Register «Ändern» ist ohne KI-Gruppe niedriger, der Plan rückt hoch – Lage neu messen
  await p.mouse.click(...await S(5.2,0));await p.waitForTimeout(150);
  ok(await p.evaluate(()=>CAD.sel==='W1'),'Wand gewählt');
- ok(await p.evaluate(()=>document.querySelectorAll('#props select[data-k="type"] optgroup').length===4),'Wandtyp-Auswahl nach Aussen/Innen/Leicht/Holz');
- await p.selectOption('#props select[data-k="type"]',nk);await p.waitForTimeout(150);
- ok(await p.evaluate(k=>CAD.M.walls.find(w=>w.id==='W1').type===k&&document.querySelector('#props').innerText.includes('Steinwolle'),nk),'Wand hat den eigenen Typ, Schichten mit Bezeichnung');
+ ok(await p.evaluate(()=>document.querySelectorAll('#topt .bkli i').length>=4),'Wandtyp-Auswahl links nach Gruppen');
+ await p.click('#topt [data-bkf="find"]');await p.click(`#topt .bkli [data-wt="${nk}"]`);await p.waitForTimeout(150);
+ ok(await p.evaluate(k=>CAD.M.walls.find(w=>w.id==='W1').type===k&&document.querySelector('#kzCtx').innerText.includes('Steinwolle'),nk),'Wand hat den eigenen Typ, Schichten mit Bezeichnung');
 
  // 5) Decke über EG: Typ Schichtex 14 / Beton 28 / Bodenaufbau 12
  await p.keyboard.press('Escape');await p.mouse.click(box.x+5,box.y+5);await p.waitForTimeout(100);await p.keyboard.press('Escape');await p.waitForTimeout(150);

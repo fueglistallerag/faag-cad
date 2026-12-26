@@ -33,7 +33,7 @@ function inWand(s){const E=ecken(s);if(!E)return null;const vw=new Set(C.M.walls
  for(const w of C.M.walls){if(w.lv!==s.lv||(s.wb&&w.id===s.wb.w)||vw.has(w.id)||w.h&&w.h<.95)continue;const K=wandKoerper(w);if(K&&kreuzt(E,K))return w}return null}
 let MELD=[];
 function nachfuehren(){const M=C.M;if(!M||!M.symb||!M.symb.length)return;MELD=[];
- for(const s of M.symb){if(!s||!s.p||s.lv==null||(s.wb&&s.wb.e)||s.sch/* mod:liftschacht */)continue;
+ for(const s of M.symb){if(!s||!s.p||s.lv==null||(s.wb&&s.wb.e)||s.ein/* mod:wandmoebel */||s.sch/* mod:liftschacht */)continue;
   const z=s.wz;if(!z||z.r!==(s.rot||0)){binden(s);continue}
   const PW=s.wb&&M.walls.find(w=>w.id===s.wb.w),PA=PW&&achse(PW);
   const geaendert=z.k.some(k=>{const w=M.walls.find(x=>x.id===k.w);return !w||wandSnap(w)!==k.z});
@@ -52,7 +52,7 @@ function nachfuehren(){const M=C.M;if(!M||!M.symb||!M.symb.length)return;MELD=[]
  if(MELD.length){const t=MELD.join(' ');setTimeout(()=>{const a=document.querySelector('#ans .txt'),w=a&&/^Achtung/.test(a.textContent.trim())&&!/bitte prüfen\.$/.test(a.textContent.trim())?a.textContent.trim()+' · ':'';C.say(w+'Achtung: '+t)},0)}}
 H.vorCommit.push(()=>{try{nachfuehren()}catch(e){console.warn('raumeinheit',e)}});
 // Prüfung: was in einer Wand steht, als Fehler am Element
-H.checks.push(()=>{const out=[];for(const s of C.M.symb||[]){if(!s||s.lv!==C.M.cur||!s.wz)continue;const w=inWand(s);if(w)out.push(['f',nm(s)+' steht in der Wand '+(w.nr||w.id)+' (zu wenig Platz)',s.id])}return out});
+H.checks.push(()=>{const out=[];for(const s of C.M.symb||[]){if(!s||s.lv!==C.M.cur||!s.wz||C.wandmoebel&&C.wandmoebel.ragt(s)/* mod:wandmoebel meldet es mit «Beheben» */)continue;const w=inWand(s);if(w)out.push(['f',nm(s)+' steht in der Wand '+(w.nr||w.id)+' (zu wenig Platz)',s.id])}return out});
 // stösst an ein anderes Element (Bett, WC …)?
 function anElement(s){const E=ecken(s);if(!E)return null;for(const o of C.M.symb||[]){if(!o||o===s||o.lv!==s.lv||!o.p)continue;const F=ecken(o);if(F&&kreuzt(E,F))return o}return null}
 C.raumeinheit={binden,nachfuehren,inWand,spalt,get meld(){return MELD}};

@@ -69,15 +69,16 @@ function start(ids,p0,copy){if(!inPlan())return false;const all=ids||[];ids=filt
  C.say(tx);setTimeout(()=>{if(MV)C.say(tx)},0);barWeg();fokusFrei();feldZeigen();C.renderPlan();return true}
 function snapAt(p){let s=null;try{s=C.snapPoint(p,{ends:true,faces:true})}catch(e){}if(!s||!s.p)return{p,fk:null,lab:''};
  const fk=s.fk||(s.kind==='pt'?'ecke':null);return{p:s.p,fk:s.fang||s.kind==='pt'?fk:null,lab:s.lab||(s.kind==='pt'?'Ecke':''),track:s.track}}
+const dxy=(d,z=fm)=>{const s=C.schirm.vonModell(d);return'Δx '+z(s[0])+' · Δy '+z(s[1])};// wie am Bildschirm
 function zielD(e,p){const s=snapAt(p);MV.hov=s;let d=sub(s.p,MV.base);
  if(!s.fk){const g=C.gs();d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g]}
- if(e&&e.shiftKey){if(Math.abs(d[0])>Math.abs(d[1]))d[1]=0;else d[0]=0}
+ if(e&&e.shiftKey)d=C.schirm.gerade(d);// waagrecht/senkrecht am Bildschirm
  MV.d=[r9(d[0]),r9(d[1])]}
 function done(d){const m=MV;MV=null;barWeg();feldZu();if(!m)return;d=d||m.vor||m.d;const ae=document.activeElement;if(ae&&ae.id==='cmd')setTimeout(()=>ae.blur(),0);
  if(len(d)<1e-9){if(m.copy)abbruchKopie(m);C.refresh();const t=m.copy?'Keine Kopie (Weg 0).':'Nicht verschoben (Weg 0).';C.say(t);return t}
  const n=verschieben(m.ids,d,m.copy);C.refitRooms=true;C.commit();
  C.hl=new Set(m.ids.filter(id=>C.findAny(id)));C.sel=null;if(C.hl.size===1){C.sel=[...C.hl][0];C.hl.clear()}C.refresh();
- const tx=(m.copy?'Kopiert':'Verschoben')+': Δx '+fm(d[0])+' · Δy '+fm(d[1])+' m ('+fm(len(d))+' m)'+(n?', '+n+(n===1?' angeschlossene Wand':' angeschlossene Wände')+' nachgeführt':'')+'. Ctrl+Z holt zurück.';C.say(tx);return tx}
+ const tx=(m.copy?'Kopiert':'Verschoben')+': '+dxy(d)+' m ('+fm(len(d))+' m)'+(n?', '+n+(n===1?' angeschlossene Wand':' angeschlossene Wände')+' nachgeführt':'')+'. Ctrl+Z holt zurück.';C.say(tx);return tx}
 function abbruchKopie(m){const ids=new Set(m.ids);C.M.open=C.M.open.filter(o=>!ids.has(o.wall));for(const id of m.ids)try{C.del(id,true)}catch(e){}C.sel=null;C.hl.clear();C.joints()}
 function cancel(){const m=MV;MV=null;barWeg();feldZu();if(!m)return;if(m.copy)abbruchKopie(m);C.refresh();C.say('Abgebrochen.')}
 function barWeg(){document.body.classList.toggle('s6mv',!!MV);const d=document.getElementById('fxbar');if(d&&MV)d.classList.add('weg')}
@@ -122,7 +123,7 @@ function feldZeigen(){const o=od();if(!MV&&!o)return feldZu();const d=feldEl(),i
  const fang=MV&&MV.hov&&MV.hov.fk?(LABN[MV.hov.fk]||MV.hov.lab):'',basis=MV&&MV.stage==='base',weg=MV?len(v):o.o.wall===o.S.wall?Math.abs(o.o.t-o.S.t):null;
  d.querySelector('[data-s6l]').textContent=basis&&!tip?'Basispunkt anklicken'+(fang?': '+fang:''):MV&&MV.copy?'Kopieren um':'Verschieben um';i.style.display=basis&&!tip?'none':'';d.querySelector('[data-s6u]').textContent=basis&&!tip?'':C.einheit&&C.einheit()==='cm'?'cm':'m';
  if(document.activeElement!==i)i.value=weg==null?'':zahl(weg);
- d.querySelector('[data-s6z]').textContent=basis&&!tip?'oder Weg tippen · Esc bricht ab':tip?(MV&&MV.vorF)||'Enter setzt · Esc bricht ab':(fang?fang+' · ':'')+(MV?'Δx '+zahl(v[0])+' · Δy '+zahl(v[1])+' · ':'')+'Zahl tippen + Enter';
+ d.querySelector('[data-s6z]').textContent=basis&&!tip?'oder Weg tippen · Esc bricht ab':tip?(MV&&MV.vorF)||'Enter setzt · Esc bricht ab':(fang?fang+' · ':'')+(MV?dxy(v,zahl)+' · ':'')+'Zahl tippen + Enter';
  d.style.display='block';const p=$('#plan').getBoundingClientRect(),s=C.svg.getBoundingClientRect(),q=MV?MV.cur:C.cursor,c=q?C.W2S(q):[s.width/2,s.height/2];
  let x=c[0]+s.left-p.left+22,y=c[1]+s.top-p.top+20;if(x+d.offsetWidth>p.width-6)x=c[0]+s.left-p.left-22-d.offsetWidth;if(y+d.offsetHeight>p.height-6)y=c[1]+s.top-p.top-20-d.offsetHeight;
  d.style.left=Math.max(4,x)+'px';d.style.top=Math.max(4,y)+'px'}
@@ -141,9 +142,9 @@ H.refresh.push(()=>{if(!MV&&!od())feldZu()});
 function wegAus(q){if(!MV)return null;const t=String(q).trim().toLowerCase().replace(/,(?=\d)/g,'.').replace(/[δΔ]?[xy]\s*=?\s*/g,'');
  const cm=x=>{let v=+x[1];if(x[2]==='cm'||(!x[2]&&C.einheit&&C.einheit()==='cm'))v/=100;else if(x[2]==='mm')v/=1000;return v};
  let r=t.match(/^(-?\d+(?:\.\d+)?)\s*(cm|mm|m)?\s*[\s;\/]\s*(-?\d+(?:\.\d+)?)\s*(cm|mm|m)?$/);
- if(r&&!/°/.test(t)){const dx=cm([0,r[1],r[2]]),dy=cm([0,r[3],r[4]||r[2]]);return[r9(dx),r9(dy)]}
+ if(r&&!/°/.test(t)){const dx=cm([0,r[1],r[2]]),dy=cm([0,r[3],r[4]||r[2]]);return C.schirm.zuModell([dx,dy])}
  r=t.match(/^(.+?)(?:\s+(-?\d+(?:\.\d+)?)\s*°)?$/);const L=r&&C.lenEin?C.lenEin(r[1]):null;if(L==null)return null;
- let u;if(r[2]!=null){const a=+r[2]*DEG;u=[Math.cos(a),Math.sin(a)]}else{u=richtung();if(!u)return 'Zuerst mit der Maus die Richtung zeigen (oder Basispunkt klicken), dann den Abstand tippen – oder «Δx Δy».'}
+ let u;if(r[2]!=null){const a=+r[2]*DEG;u=C.schirm.zuModell([Math.cos(a),Math.sin(a)])}else{u=richtung();if(!u)return 'Zuerst mit der Maus die Richtung zeigen (oder Basispunkt klicken), dann den Abstand tippen – oder «Δx Δy».'}
  return[r9(u[0]*L),r9(u[1]*L)]}
 // Richtung: Basispunkt → Maus; ohne Basispunkt: Ausgangspunkt (Klick aufs Element) → Maus. Von Hand gezeigt ist sie nie genau, darum
 // rastet sie auf waagrecht/senkrecht, das Lot zur gewählten Wand oder deren Richtung (was am nächsten liegt); eine Referenzlinie geht immer quer oder längs zu sich selbst.
@@ -151,8 +152,8 @@ function richtung(){const v=MV.stage==='ziel'?MV.d:(MV.p0&&MV.cur?sub(MV.cur,MV.
  const n=nrm(v),e=MV.ids.length===1&&C.findAny(MV.ids[0]),li=e&&strecke(e);
  const na=(ax,gr)=>{let b=null,bd=Math.cos(gr*DEG);for(const a of ax)for(const s of [1,-1]){const c=s*dot(a,n);if(c>=bd-1e-9){bd=c;b=mul(a,s)}}return b};
  const u=li&&nrm(sub(li[1],li[0])),ax=li?[u,[-u[1],u[0]]]:[];if(li&&C.kindOf(MV.ids[0])==='refl')return na(ax,45.01);
- const g=na([...ax,[1,0],[0,1]],10);if(g)return g;// die nächstliegende Richtung
- const a0=Math.atan2(v[1],v[0]),a=Math.round(a0/(15*DEG))*15*DEG;return Math.abs(a0-a)<2*DEG?[Math.cos(a),Math.sin(a)]:n}
+ const g=na([...ax,C.schirm.zuModell([1,0]),C.schirm.zuModell([0,1])],10);if(g)return g;// die nächstliegende Richtung
+ const s=C.schirm.vonModell(v),a0=Math.atan2(s[1],s[0]),a=Math.round(a0/(15*DEG))*15*DEG;return Math.abs(a0-a)<2*DEG?C.schirm.zuModell([Math.cos(a),Math.sin(a)]):n}
 const strecke=e=>Array.isArray(e.a)&&Array.isArray(e.b)&&e.a.length===2&&e.b.length===2&&isFinite(e.a[0])&&isFinite(e.b[0])&&!e.poly&&!e.arc?[e.a,e.b]:null;
 function tippen(q){const r=wegAus(q);return Array.isArray(r)?done(r):r}
 // vor mod/ki.js (Vorschau) und den übrigen Befehlen: der Weg wird sofort ausgeführt
@@ -200,7 +201,7 @@ H.keys.unshift((e,k)=>{if(!/^arrow(left|right|up|down)$/.test(k))return false;if
  const n=verschieben(ids,d,false);C.refitRooms=true;C.commit();if(serie)C.undoS.pop();
  SER={key,t:now,n:C.undoS.length,sum:serie?add(SER.sum,d):d};
  C.hl=new Set(ids);C.sel=null;if(ids.length===1){C.sel=ids[0];C.hl.clear()}C.refresh();
- C.say('Geschoben um '+(st*100).toFixed(1).replace('.0','')+' cm (Shift = 10 cm) · gesamt Δx '+fm(SER.sum[0])+' · Δy '+fm(SER.sum[1])+' m'+(n?', Anschlüsse nachgeführt':'')+'. Ctrl+Z holt die ganze Serie zurück.');return true});
+ C.say('Geschoben um '+(st*100).toFixed(1).replace('.0','')+' cm (Shift = 10 cm) · gesamt '+dxy(SER.sum)+' m'+(n?', Anschlüsse nachgeführt':'')+'. Ctrl+Z holt die ganze Serie zurück.');return true});
 
 /* ================================================================ 4. Minileiste: Drehen-Knopf */
 const ROT='M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.2h-3.2';

@@ -122,9 +122,9 @@ await klick([1.6,3.2]);await klick([4.6,3.2]);
 const fz=await p.evaluate(()=>CAD.M.symb.filter(s=>s.s==='fz_pw').map(s=>({id:s.id,rot:s.rot||0,sz:CAD.SYMB.symSize(s)})));
 ok(fz.length===2&&Math.abs(fz[0].sz[0]-1.8)<1e-6&&Math.abs(fz[0].sz[1]-4.7)<1e-6,'zwei Personenwagen 1.80×4.70 frei gesetzt');
 await p.keyboard.press('Escape');await p.keyboard.press('v');await W(150);
-// Auto drehen (Klick auf den Drehpfeil) und Rechtsklick › An Wand ausrichten
+// Auto drehen (Knopf «Drehen 90°»; «Drehen» daneben startet das freie Drehen mit wählbarem Drehpunkt, Test 357) und Rechtsklick › An Wand ausrichten
 await p.evaluate(id=>CAD.select(id),fz[0].id);await W(200);
-await p.click('#props [data-za="rot"]');await W(250);
+await p.click('#fxbar [data-bfa="r9"]');await W(250);
 let r1=await p.evaluate(id=>CAD.findAny(id).rot||0,fz[0].id);
 ok(Math.abs(r1-90)<1e-6||Math.abs(r1-270)<1e-6,'Auto gedreht: '+r1+'°');
 await p.evaluate(([id,r])=>{const e=CAD.findAny(id);e.rot=r;CAD.commit()},[fz[0].id,80]);await W(200);

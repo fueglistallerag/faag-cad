@@ -111,7 +111,7 @@ function oeffnen(){if(!dach())return false;if(C.viewMode!=='plan')setView('plan'
 const weg=()=>{/* mod:dachaufsicht */if(C.M&&C.M.cur===DA&&(C.viewMode==='d3'||!dach())){C.M.cur=top().id;if(C.viewMode==='plan')C.renderPlan();C.pbUI()}};H.refresh.push(weg);
 H.pbClick.unshift(k=>k==='da'?(oeffnen(),true):false);
 function eintrag(){weg();const u=document.querySelector('#pbtree>[data-g="gr"]>ul');if(!u||u.querySelector('[data-pb="da:dach"]')||!ebene().length)return;const on=C.viewMode==='plan'&&C.M.cur===DA;
- u.insertAdjacentHTML('afterbegin',`<li data-pb="da:dach" draggable="true" class="${on?'on':''}" title="Dachaufsicht: entsteht von selbst über dem obersten Geschoss. Dach anklicken und Rand ziehen, Dachfenster, Kamin, Masse und Text setzen.">Dachaufsicht</li>`)}
+ const ad=u.querySelector(':scope>li.p2add');(ad||u).insertAdjacentHTML(ad?'afterend':'afterbegin',`<li data-pb="da:dach" draggable="true" class="${on?'on':''}" title="Dachaufsicht: entsteht von selbst über dem obersten Geschoss. Dach anklicken und Rand ziehen, Dachfenster, Kamin, Masse und Text setzen.">Dachaufsicht</li>`)}
 {const los=()=>{const t=document.getElementById('pbtree');if(!t)return false;new MutationObserver(eintrag).observe(t,{childList:true});eintrag();return true};if(!los())H.start.push(los)}
 
 /* ================= 4. Planblatt ================= */

@@ -28,7 +28,7 @@ const A=await lv();ok(Math.max(...A.ang)>7,'Ausgang: Wände 8° schräg');
 await p.click('[data-pb="l:EG"]').catch(()=>{});await p.waitForTimeout(300);
 const pos=await ev(id=>{const w=CAD.M.walls.find(x=>x.id===id),m=[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2],s=CAD.W2S(m),r=CAD.svg.getBoundingClientRect();return[r.left+s[0],r.top+s[1]]},A.id);
 await p.mouse.click(pos[0],pos[1],{button:'right'});await p.waitForTimeout(300);
-const it=p.locator('text=Als Projektnorden');ok(await it.count()>0,'Rechtsklick auf die schräge Wand: «Als Projektnorden»');
+const it=p.locator('#kxMenu >> text=Als Projektnorden');ok(await it.count()>0,'Rechtsklick auf die schräge Wand: «Als Projektnorden»');
 if(await it.count()){await it.first().click();await p.waitForTimeout(200);const u=p.locator('text=Unten im Plan');ok(await u.count()>0,'Untermenü: Unten im Plan (Vorgabe), oben, links, rechts');await u.first().click()}else await ev(id=>CAD.projektnord.drehen(CAD.projektnord.winkelZu(CAD.M.walls.find(x=>x.id===id).a,CAD.M.walls.find(x=>x.id===id).b),'Wand'),A.id);
 await p.waitForTimeout(400);
 const B=await lv();
