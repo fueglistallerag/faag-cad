@@ -297,10 +297,13 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],
 function kragplatten(G,li){const A=ana(),M=C.M;if(!A)return;const B=G('slab');
  for(let i=1;i<M.levels.length;i++){if(C.cutTop&&i>li)continue;const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)continue;
   const loops=kragLoops(i);
-  const dk=+lo.db||.28;for(const L of loops)C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
+  const dk=+lo.db||.28;for(const L of loops)if(L.loch.length)C.huelle.prismH(B.a,B.ids,'',[L,...L.loch],lv.z-dk-.02,lv.z+.005);else C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
 function kragLoops(i){const A=ana(),M=C.M;if(!A||i<1)return[];const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)return[];
  const HZ=huelleZellen(A,i);// Dämmung/Putz der Wand darüber ist keine Auskragung: die Decke endet an der tragenden Schicht (Christian 24.12.2026, Wärmebrücke)
- return traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]&&!HZ[k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3&&area(L)>.05)}
+ const R=traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]&&!HZ[k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3),o=R.filter(L=>area(L)>.05);
+ // Kragt das Geschoss rundum aus (dickere Wand auf dünnerer), ist die Fläche ein Ring: das Loch darin gehört nicht zur Platte, sonst deckt sie Treppenloch und Liftschacht zu
+ for(const L of o)L.loch=R.filter(h=>area(h)<-.05&&C.inPoly(h[0],L));return o}
+const ringA=L=>Math.abs(area(L))-(L.loch||[]).reduce((s,h)=>s+Math.abs(area(h)),0);
 // Zellen unter den Schichten ausserhalb der tragenden Schicht (Dämmung, Putz) der Aussenwände eines Geschosses
 let HZC={k:'',v:null};
 function huelleZellen(A,i){const lv=C.M.levels[i],key=C.VER+'|'+lv.id+'|'+A.N;if(HZC.k===key)return HZC.v;const z=new Uint8Array(A.N);
@@ -321,10 +324,10 @@ H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.level
    o.push(['w',`${lv.name}: Die Dämmung von ${w.id} steht über ${nm}, die keine Aussendämmung hat. Die Betondecke endet bündig mit der tragenden Wand, ihre Stirn bleibt aber ungedämmt: Wärmebrücke. Wand darunter mit Aussendämmung (Wandtyp wechseln) oder die Stirn dämmen.`,w.id,'Bauphysik (SIA 180)'])}}
  return o});
 // Schnitt: Kragplatte geschnitten
-H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;const iv=ivCut(L);if(iv&&iv[1]-iv[0]>.01)cuts.push({u0:iv[0],u1:iv[1],z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
+H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;let iv=[ivCut(L)].filter(Boolean);for(const h of L.loch){const q=ivCut(h);if(q)iv=iv.flatMap(([a,b])=>[[a,Math.min(b,q[0])],[Math.max(a,q[1]),b]].filter(([x,y])=>y>x))}for(const [a,b] of iv)if(b-a>.01)cuts.push({u0:a,u1:b,z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
 // Hinweis: auskragend über dem Terrain (Anbau schwebt?)
 H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i];for(const L of kragLoops(i)){let c=[0,0];L.forEach(q=>c=add(c,q));c=mul(c,1/L.length);const h=lv.z-terrain(c);
-  if(h>.6)o.push(['i',`${lv.name}: ${f2(Math.abs(area(L)))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
+  if(h>.6)o.push(['i',`${lv.name}: ${f2(ringA(L))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
 C.gelKrag=()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){let ar=0;for(let k=0;k<A.N;k++)if(A.IN[i][k]&&!A.IN[i-1][k]&&!A.T[i-1][k])ar+=A.area(k);if(ar>.05)o.push({lv:M.levels[i].id,area:ar})}return o};
 
 /* ================= Stütze: nur bis Unterkante Decke / Terrassenplatte ================= */

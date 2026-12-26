@@ -47,8 +47,12 @@ const idVon=i=>[i.bid,i.gl,i.fz,i.reihe,i.tb,i.eao&&i.eao.id,i.eab&&i.eab.id].fi
 const eckig=i=>i.pts||i.poly||(i.z0!==undefined&&i.u0!==undefined?[[i.u0,i.z0],[i.u1,i.z0],[i.u1,i.z1],[i.u0,i.z1]]:null);
 function huelle(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),h=L=>{const r=[];for(const q of L){while(r.length>1&&cr(r[r.length-2],r[r.length-1],q)<=1e-12)r.pop();r.push(q)}r.pop();return r};return h(Q).concat(h(Q.reverse()))}
 function weitere(D,out){const E=D.E,G=new Map(),W=out.filter(h=>h.wall&&h.d>=0);
+ // Fassade: liegt die Fläche überall hinter Wänden, ist sie nicht zu sehen und nicht anwählbar
+ const hinten=(P,d)=>{if(E.cut)return false;const V=W.filter(w=>w.d<d-.3);if(!V.length)return false;const us=P.map(q=>q[0]),zs=P.map(q=>q[1]),a=Math.min(...us),b=Math.max(...us),c=Math.min(...zs),e=Math.max(...zs);
+  for(const u of [.1,.5,.9]){const x=a+(b-a)*u,Q=V.filter(w=>w.u0<=x&&w.u1>=x);if(!Q.length)return false;const z0=Math.min(...Q.map(w=>w.z0))/* darunter Sockel und Boden */;
+   for(let k=1;k<10;k++){const z=c+(e-c)*k/10;if(z>z0&&!Q.some(w=>w.z0-.01<=z&&w.z1+.01>=z))return false}}return true};
  const nimm=(i,d)=>{const id=idVon(i),P=id&&eckig(i);if(!P||P.length<2||P.some(q=>!isFinite(q[0]+q[1])))return;const teil=i.teil||null;
-  if(i.bid){if(P.length>2)out.push({id,teil,d,pts:P,x:1});return}// Brüstung, Rohr, Stütze: jede Fläche genau
+  if(i.bid){if(P.length>2&&!hinten(P,d))out.push({id,teil,d,pts:P,x:1});return}// Brüstung, Rohr, Stütze: jede Fläche genau
   const g=G.get(id)||{id,d:1e9,P:[]};g.d=Math.min(g.d,d);for(const q of P)g.P.push(q);G.set(id,g)};// Geländer, Möbel, Storen: Umriss über alle Teile
  for(const i of D.items)if(i.d!==undefined)nimm(i,i.d);if(E.cut)for(const c of D.cuts||[])nimm(c,-1.2);
  for(const g of G.values()){const pts=huelle(g.P);if(pts.length<3)continue;
@@ -142,7 +146,7 @@ function applyElev(d,du,dz,e,ax){const s=STEP(e),el=d.el;
 function axisOf(d,e){const dx=Math.abs(e.clientX-d.x0),dy=Math.abs(e.clientY-d.y0);return dx<6&&dy>=6?'v':dy<6&&dx>=6?'h':null}
 function doneMsg(d){const el=d.el;if(d.k==='open')return C.on(el)+': Lage '+f2(el.t-el.w/2)+' m ab Wandanfang, Brüstung '+mtx(el.sill||0)+', '+Math.round(el.w*100)+'/'+Math.round(el.h*100)+' cm. Ctrl+Z holt zurück.';
  if(d.wh)return 'Wandhöhe '+f2(el.h)+' m ab fertig Boden. Ctrl+Z holt zurück.';if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';if(d.hp!==undefined)return 'Brüstung '+f2(el.hp)+' m über Belag. Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
-function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.losgelassen()}
+function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved&&d.k==='fallrohr'&&Math.hypot(d.el.p[0]-d.pp[0],d.el.p[1]-d.pp[1])<.03){Object.assign(d.el,d.o0);C.refresh();C.say('Das Fallrohr steht an einer anderen Fassade oder schon an der Ecke. Dort oder im Grundriss ziehen.')}else if(d.moved){C.commit();C.say(doneMsg(d))}else C.losgelassen()}
 
 let PDES=null,LASTCLICK={t:0,id:null,x:0,y:0},PQ=null;
 H.down.push((e,p)=>{if(!isElev()||C.tool!=='sel')return false;PDES=null;
