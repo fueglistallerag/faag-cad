@@ -81,8 +81,8 @@ H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut)return'';const L=(D.cuts||[]).filter(c
   // Rost (Gitter) bündig mit dem Belag
   o+=`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#111" stroke-width="${lw(.25)}"/>`;
   // Anschrift zur Terrasse hin nach oben (nicht durch die Decke)
-  const fs=Math.max(7,C.T(1.8)),k=C.T(1),dir=x.dir,m=C.W2S([(x.u0+x.u1)/2,x.z1-.02]),an=dir>0?'start':'end';
-  o+=`<g font-family="${C.FONT}" font-size="${f1(fs)}" fill="#111"><path d="M${f1(m[0])} ${f1(m[1])}l${f1(dir*k*6)} ${f1(-k*9)}h${f1(dir*k*3)}" stroke="#111" stroke-width="${lw(.13)}" fill="none"/>`+
+  const fs=C.T(1.8),k=C.T(1),dir=x.dir,m=C.W2S([(x.u0+x.u1)/2,x.z1-.02]),an=dir>0?'start':'end';
+  o+=`<g data-aufort="${C.esc(JSON.stringify({id:'rinne',n:1,A:[[[+((x.u0+x.u1)/2).toFixed(3),+(x.z1-.02).toFixed(3)]]]}))}" font-family="${C.FONT}" font-size="${f1(fs)}" fill="#111"><path d="M${f1(m[0])} ${f1(m[1])}l${f1(dir*k*6)} ${f1(-k*9)}h${f1(dir*k*3)}" stroke="#111" stroke-width="${lw(.13)}" fill="none"/>`+
    `<text x="${f1(m[0]+dir*k*9.6)}" y="${f1(m[1]-k*9.4-fs*.6)}" text-anchor="${an}">Rinne mit Rost, direkt entwässert</text>`+
    `<text x="${f1(m[0]+dir*k*9.6)}" y="${f1(m[1]-k*9.4+fs*.6)}" text-anchor="${an}">Dämmung unter der Schwelle ≥ 350 kPa</text></g>`}
  return o+'</g>'});

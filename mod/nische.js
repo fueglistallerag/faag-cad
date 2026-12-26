@@ -44,7 +44,7 @@ function pruefen(R){const w=wand(R.wall),o=[];if(!w)return['keine Wand'];const I
   if(!R.kast&&k==='lv'){const t=schrank(s),q=t&&t.ein&&kastR(s,t);if(q&&q.wall===w.id&&auf(a,b,q.t-q.w/2,q.t+q.w/2)&&auf(z0,z1,q.sill,q.sill+q.h))o.push('überschneidet den Spiegelschrank')}
   const lg=x=>{const p=sub(X([x,W.y]),I.a);return[dot(p,I.u),Math.abs(dot(p,I.n)-vorn(I,R.seite))]};
   if(k==='wc'&&w.vw&&W.v&&W.v.id===w.id){const [t]=lg(sw/2);if(auf(a,b,t-WCB,t+WCB)&&z0<WCH)o.push('dort sitzt der Spülkasten')}
-  if(k==='du'||k==='wa'){const A=(s.ausst||[]).find(t=>t.k==='arm');if(!A)continue;const [t,d]=lg(sw/2+A.x);if(d<.06&&auf(a,b,t-A.w/2,t+A.w/2)&&auf(z0,z1,A.z-.1,A.z+(k==='du'?A.h:.05)))o.push('dort ist die Armatur')}}
+  if(k==='du'||k==='wa'){const A=(s.ausst||[]).find(t=>t.k==='arm');if(!A)continue;const [t,d]=A.r!=null?(p=>[dot(p,I.u),Math.abs(dot(p,I.n)-vorn(I,R.seite))])(sub(X([A.x,A.y]),I.a)):lg(sw/2+A.x);if(d<.06&&auf(a,b,t-A.w/2,t+A.w/2)&&auf(z0,z1,A.z-.1,A.z+(k==='du'?A.h:.05)))o.push('dort ist die Armatur')}}
  return[...new Set(o)]}
 /* ---------- Lage zu Raum und Apparat ---------- */
 // Rücksprünge an einer Raumkante k {a,b,u,d,L}: p0/p1 auf der Wandfläche
@@ -64,7 +64,7 @@ function einrasten(R,tol){const w=wand(R.wall),I=info(w),n=mul(I.n,rein(I,R.seit
  const nah=(F,A,l)=>{let b=null;for(const f of F)for(const a of A){const d=f-a;if(Math.abs(d)<=l&&(b===null||Math.abs(d)<Math.abs(b)-1e-6))b=d}return b||0},dz=nah(T.Z,[R.sill,R.sill+R.h],tol[1]),x=dot(sub(p,T.a),T.r),z=R.sill+dz+R.h/2,
   dx=nah(T.V.filter(v=>z>v[1]-.01&&z<v[2]+.01).map(v=>v[0]),[x-R.w/2,x+R.w/2],tol[0]);return{...R,sill:r4(R.sill+dz),t:R.t+dx*dot(T.r,I.u)}}
 /* ---------- Vorschlag und Setzen ---------- */
-function vorschlag(e){C.joints();const G=Z.geoS(e).box,k=C.raumname.art(e),A=(e.ausst||[]).find(t=>t.k==='arm'),[sw]=Z.symSize(e),X=Z.symXf(e),W=C.ausst.wand(e),pa=X([sw/2+(A?A.x:0),W?W.y:0]),O=[],nein=new Set();
+function vorschlag(e){C.joints();const G=Z.geoS(e).box,k=C.raumname.art(e),A=(e.ausst||[]).find(t=>t.k==='arm'),[sw]=Z.symSize(e),X=Z.symXf(e),W=C.ausst.wand(e),pa=X(A&&A.r!=null?[A.x,A.y]:[sw/2+(A?A.x:0),W?W.y:0]),O=[],nein=new Set();
  for(const w of C.M.walls){if(w.lv!==e.lv||w.ab||w.arc)continue;const I=info(w);for(const s of ['i','a']){const f=vorn(I,s),q=rein(I,s),h=G.map(p=>-(dot(sub(p,I.a),I.n)-f)*q),t=G.map(p=>dot(sub(p,I.a),I.u));if(Math.min(...h)>.12||Math.min(...h)<-.2||(h[0]+h[1]+h[2]+h[3])/4<.1)continue;
    const g=[0,1,2,3].filter(i=>h[i]<Math.min(...h)+.08);if(g.length<2)continue;// eine Seite des Apparats liegt an dieser Fläche
    const lo=Math.max(0,Math.min(...g.map(i=>t[i]))),hi=Math.min(I.L,Math.max(...g.map(i=>t[i])));if(hi-lo<.26)continue;

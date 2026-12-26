@@ -96,7 +96,7 @@ function schnittTeil(D){const E=D.E,M=C.M;let o='';const W=D.cuts.filter(c=>wm(c
    // Höhe an der Stelle der Kette: Decke oder Dach darüber
    const uk=(()=>{const S=D.cuts.filter(c=>!c.thin&&c.u0<=um&&c.u1>=um&&(c.mat==='beton'||c.poly)).map(c=>[zAn(c),c]).filter(([z])=>z!=null&&z>lv.z+1.2&&z<lv.z+lv.h+3).sort((a,b)=>a[0]-b[0]);return S[0]})();
    const name=(C.roomNr?C.roomNr(q.r)+'  ':'')+q.r.name,p=C.W2S([um,lv.z+1.5]);
-   if(einmal&&br/mm(1)>name.length*1.35)o+=txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5));
+   if(einmal&&br/mm(1)>name.length*1.35)o+=`<g data-aufort="${esc(JSON.stringify({id:'raum'+q.r.id,A:[[[+um.toFixed(3),+(lv.z+1.5).toFixed(3)]]],r:[q.a,q.b,lv.z+.1,uk?uk[0]:lv.z+2.4].map(v=>+v.toFixed(3))}))}">`+txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5))+'</g>';/* mod:aufort neben Türen, Möbel und Autos */
    const boden=D.cuts.some(c=>!c.thin&&c.mat==='beton'&&c.u0<=um&&c.u1>=um&&(c.poly?true:Math.abs(c.z1-(lv.z-(C.faOf?C.faOf(lv):FA)))<.02));
    if(uk&&br>.9){const Z=[lv.z,uk[0]];if(boden)Z.unshift(lv.z-FA);if(!uk[1].poly&&uk[1].z1-uk[1].z0<.8)Z.push(uk[1].z1);o+=kette(Z,q.a+Math.min(br*.16,mm(8)),true,'data-w50hoehe')}}}
  // Fensterkoten: aussen neben der Wand

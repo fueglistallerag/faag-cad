@@ -42,7 +42,7 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(d0.join()==='1,0'&&d1.join()==='0,1','Klick auf Drehgriff: 90° gedreht ('+d0+' → '+d1+')');
  // ziehen mit Shift: 15°-Schritte
  rg=await box('#svg [data-tr2="rot"]');const cc=await S(await ev(id=>{const st=CAD.M.stairs.find(s=>s.id===id),P=CAD.STX.shape(st).outline,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]},sid));
- {const r=Math.hypot(rg[0]-cc[0],rg[1]-cc[1]),a0=Math.atan2(rg[1]-cc[1],rg[0]-cc[0]);await p.keyboard.down('Shift');await p.mouse.move(rg[0],rg[1]);await p.mouse.down();
+ {const r=150,a0=-Math.PI/2;/* Griff sitzt in der Mitte (Christian 26.12.2026): herausziehen, dann schwenken */await p.keyboard.down('Shift');await p.mouse.move(rg[0],rg[1]);await p.mouse.down();await p.mouse.move(cc[0],cc[1]-r,{steps:3});
   for(let i=1;i<=6;i++){const a=a0-i*(31/6)*Math.PI/180;await p.mouse.move(cc[0]+r*Math.cos(a),cc[1]+r*Math.sin(a));await W(30)}await p.mouse.up();await p.keyboard.up('Shift');await W(300)}
  const an=await ev(id=>{const d=CAD.M.stairs.find(s=>s.id===id).dir;return Math.round(Math.atan2(d[1],d[0])*180/Math.PI)},sid);
  ok(an===120,'Drehgriff mit Shift ziehen: 15°-Schritte (jetzt '+an+'°)');

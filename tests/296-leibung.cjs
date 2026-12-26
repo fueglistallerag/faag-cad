@@ -10,7 +10,7 @@ const r=await p.evaluate(()=>{const C=CAD,o=id=>C.M.open.find(x=>x.id===id),w=C.
  return{gt:C.lapO(o('T91')),at:C.lapO(o('T92')),ht:C.lapO(o('T93')),it:C.lapO(o('T94')),fe:C.lapO(o('F91')),st,n:n.length,w:o('T91').w}});
 const near=(a,b)=>Math.abs(a-b)<1e-6;
 ok(near(r.gt,.06)&&near(r.at,.1)&&near(r.ht,.1),'Tor 6 cm, Aussentür und Haustür 10 cm');
-ok(r.it===0,'Innentür ohne Leibungsdämmung');ok(near(r.fe,.05),'Fenster unverändert 5 cm');ok(r.w===3,'Rohmass bleibt');
+ok(r.it===0,'Innentür ohne Leibungsdämmung');ok(near(r.fe,await p.evaluate(()=>CAD.rbStd()-.02)),'Fenster unverändert (Rahmen − 2 cm sichtbar)');ok(r.w===3,'Rohmass bleibt');
 ok(r.st.length===6&&r.n===0,'je Öffnung zwei Streifen vor dem Mauerwerk, nur in der Darstellung ('+r.st.length+'/'+r.n+')');
 // Grundriss 1:50: Kette «fertiges Licht»
 const pl=await p.evaluate(()=>{__cad.setView('plan');CAD.scale=50;CAD.chains=true;CAD.renderPlan();return[...document.querySelectorAll('#svg [data-w50="licht"]')].map(g=>g.textContent).join('|')});

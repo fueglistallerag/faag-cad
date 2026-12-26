@@ -229,7 +229,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.s
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ssproj===undefined||!t.closest('#props'))return;if(t.value)C.M.sonnk=t.value;else delete C.M.sonnk;C.commit();C.renderProps()});
 
 // Sichtbarer Blendrahmen: für jedes Fenster mit Aussendämmung davor, mit und ohne Sonnenschutz
-H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!fen(el))return'';const G=geo(el);if(!G||el.lage==='innen'||!G.I.ly.slice(G.I.core+1).some(l=>l[0]==='daemm'))return'';const T=el.ft&&C.ftypen?C.ftypen.typ(el.ft):null,rb=T?+T.rb:C.RAHMEN;
+H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!fen(el))return'';const G=geo(el);if(!G||el.lage==='innen'||!G.I.ly.slice(G.I.core+1).some(l=>l[0]==='daemm'))return'';const T=el.ft&&C.ftypen?C.ftypen.typ(el.ft):null,rb=T?+T.rb:(C.rbStd?C.rbStd():C.RAHMEN);
  return`<div class="row" data-ss="frei"><label>Rahmen sichtbar cm</label><input type="text" data-ssfrei value="${cm1(rb-G.lap)}" title="So viel Blendrahmen bleibt aussen neben und über der Dämmung frei"></div><p class="sub">Fertiges Licht ${C.fm(G.v1-G.v0)} × ${C.fm(G.zf-G.zb)} m.</p>`});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ssfrei===undefined||!t.closest('#props'))return;const o=C.sel&&C.findAny(C.sel);if(!fen(o))return;const v=parseFloat(String(t.value).replace(',','.'));for(const x of auswahl(o)){if(isFinite(v))x.frei=cl(v/100,0,.07);else delete x.frei}C.commit();C.renderProps()});
 

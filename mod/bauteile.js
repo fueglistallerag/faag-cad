@@ -159,10 +159,11 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
     let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=C.kF(o,I);
     const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
-   // Sturz über der Öffnung im Mauerwerk (Beton, Vorgabe 20 cm)
-   if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv){let z1=Math.min(ukd,zt+(+o.sturz||.2));if(ukd-z1<.12)z1=ukd/* Rest unter 12 cm: Sturz bis UK Decke statt Backsteinstreifen (Christian 25.12.2026, Ausdruck 1:50) */;
+   // Betonsturz über die ganze Mauerdicke, meist bis UK Decke: eine Regel für Schnitt, 3D und Mengen in mod/backstein.js (Christian 26.12.2026)
+   const S=C.sturzO&&C.sturzO(o,w);if(S){const iv=ivCut(Q(lo,hi,S.d0,S.d1));if(iv){const z1=S.z1;
      // Mauerwerk unter dem Sturz weg, sonst liegt dessen Umriss als Strich im Sturz (Christian 25.12.2026: «Anschlüsse unsauber»)
      for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='mauer'||c.u0<iv[0]-1e-4||c.u1>iv[1]+1e-4||c.z0<zt-1e-3||c.z0>=z1-1e-4)continue;if(c.z1<=z1+1e-4)cuts.splice(i,1);else c.z0=z1}
+     if(S.d1>I.d[S.b+1]+1e-4){const v=ivCut(Q(lo,hi,S.d1,I.d[S.b+1]));for(const c of cuts.slice())if(v&&!c.poly&&c.mat==='mauer'&&c.z0>=zt-1e-3&&c.z0<z1-1e-4&&c.u0<=Math.min(iv[0],v[0])+1e-4&&c.u1>=Math.max(iv[1],v[1])-1e-4){const zz=c.z1;c.z1=Math.min(zz,z1);if(zz>z1+1e-4)cuts.push({...c,z0:z1,z1:zz});c.u0=v[0];c.u1=v[1]}}// Sturz nur innen (Einsteinmauerwerk): davor bleibt das Mauerwerk
      cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1,mat:'beton'})}}}}
  // Durchbruch in der Ansicht: ohne Türblatt, nur die Öffnung
  for(let i=0;i<items.length;i++){const it=items[i];if(it.t==='d'&&it.o&&it.o.art==='durchbruch')items[i]={t:'p',d:it.d,pts:[[it.u0,it.z0],[it.u1,it.z0],[it.u1,it.z1],[it.u0,it.z1]],u0:it.u0,u1:it.u1,fill:'#f4f4f4'}}
@@ -200,7 +201,7 @@ C.HOOKS.propsAdd.push((el,id)=>{const M=C.M;
    if(el.art==='nische')h+=row('Tiefe cm',n2('tief',cmv(+el.tief||.15)))+row('Seite',o2('seite',el.seite||'i',[['i','Wandseite innen'],['a','Wandseite aussen']]));
    if(el.art==='schiebe')h+=row('Lauf',o2('lauf',el.lauf||'wand',[['wand','in der Wand'],['vor','vor der Wand']]))+`<p class="sub">Anschlag links/rechts = Richtung, in die das Blatt läuft.</p>`}
   else h+=row('Öffnungsart',o2('oa',el.oa||(el.tpl==='HS300'?'s':'dk'),[['dk','Dreh-Kipp'],['d','Dreh'],['k','Kipp'],['s','Schiebe'],['fest','fest verglast']]))+row('Sonnenschutz',o2('sk',el.sk||'',[['','keiner'],...Object.entries(C.sonne?C.sonne.ART:{}).map(([k,a])=>[k,a.n])]))+(C.sonne&&C.sonne.kastenArt(el)?row('Kastenhöhe cm',n2('skh',cmv(C.sonne.hoehe(el)))):'')/* mod:sonnenschutz */;
-  if(I&&I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&el.art!=='nische'&&!el.sk)h+=row('Sturz cm',n2('sturz',cmv(+el.sturz||.2)));
+  if(I&&I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&el.art!=='nische'&&!el.sk){const S=C.sturzO&&C.sturzO(el);if(S&&S.voll)h+=row('Sturz',`<span class="sub" data-sturz="voll">Beton bis ${el.wall&&(M.walls.find(q=>q.id===el.wall)||{}).h>0?'OK Wand':'Decke'}, ${cmv(S.z1-S.zt)} cm</span>`);else if(S)h+=row('Sturz cm',n2('sturz',cmv(+el.sturz||.2)))}
   return h}
  if(id==='DACH'&&M.roof&&M.roof.typ==='sattel'){const RG=C.roofGeo(),df=M.roof.df||[];if(!RG)return'';let h=`<h4 class="bt-h">Dachfenster (${df.length})</h4>`;
   df.forEach((f,i)=>{const ce=(f.side||-1)<0?RG.ce0:RG.ce1,L=Math.abs(ce-RG.cm),dT=(1-(f.c??.5))*L/Math.cos(RG.a),dG=(RG.s1-RG.s0)*(f.s??.5);
