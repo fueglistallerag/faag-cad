@@ -61,5 +61,10 @@ await ev(()=>{const C=CAD;C.setLevel('O2');C.setScale(50);C.pv.cx=6;C.pv.cy=0;C.
 const ue=await ev(()=>{const T=[...document.querySelectorAll('#svg text')].filter(e=>/^DA$|%$|^[+-]?\d+\.\d\d$/.test(e.textContent.trim())&&e.getBoundingClientRect().width>0).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim(),r:[r.left,r.top,r.right,r.bottom]}});const o=[];
  for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i].r,b=T[j].r;if(a[0]<b[2]-1&&b[0]<a[2]-1&&a[1]<b[3]-1&&b[1]<a[3]-1)o.push(T[i].t+'|'+T[j].t)}return{n:T.length,o}});
 ok(ue.n>=2&&ue.o.length===0,'Texte beim Ablauf überdecken sich nicht '+JSON.stringify(ue));
+// Entwässerte Fläche je Fallrohr für den Kanalisationsplan (g.flaeche m²): Terrasse aus den Gefällsfeldern, Summe = Terrassenfläche
+{const f=await ev(()=>{const C=CAD,A=C.huelle.ana(),L=C.huelle.pipes(),T=L.filter(x=>x.g.via==='terrasse');let deck=0;for(const t of A.terr){const F=C.gef6.felder(t);if(!F.length||!F.every(f=>L.some(x=>x.g.da&&Math.hypot(x.g.da[0]-f.D[0],x.g.da[1]-f.D[1])<.05)))continue;const ex=C.huelle.terrEx(t);for(const R of ex.deck)deck+=Math.abs(C.polyArea(R))*(C.inPoly(R[0],R)?1:1)}
+  return{n:T.length,f:T.map(x=>[x.g.flaeche,x.g.flaecheArt]),sum:T.filter(x=>x.g.flaecheArt==='gefaelle').reduce((s,x)=>s+x.g.flaeche,0),deck}});
+ ok(f.n>0&&f.f.every(x=>x[0]>0&&x[1]),'jedes Fallrohr der Terrasse hat seine entwässerte Fläche '+JSON.stringify(f.f));
+ ok(!f.deck||Math.abs(f.sum-f.deck)<f.deck*.03+.2,'Flächen der Abläufe ergeben zusammen die Terrasse ('+f.sum.toFixed(2)+' / '+f.deck.toFixed(2)+' m²)')}
 }catch(e){console.log('FEHLER Ausnahme',e.message);fehler.push(e.message)}
 if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();

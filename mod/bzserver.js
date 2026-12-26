@@ -45,7 +45,9 @@ function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.nam
 /* ================= KI-Bild ================= */
 const ARTEN=[['aussen','Aussenansicht'],['innen','Innenraum'],['draufsicht','Draufsicht möbliert (Verkaufsplan)'],['weiss','Weissmodell']];
 // Innenraum: nichts dazu erfinden (Christian 22.12.2026)
-const INNEN='INTERIOR, STRICT: the room is exactly as drawn. Keep every wall, ceiling, window, door, stair and every piece of furniture at its position, size and number. Do not add furniture, lamps, plants, pictures, curtains, rugs or decoration. An empty room stays empty. Only make materials, light and surfaces look real.';
+const INNEN='INTERIOR, STRICT: the room is exactly as drawn. Keep every wall, ceiling, window, door, stair and every piece of furniture at its position, size and number. Do not add furniture, lamps, plants, pictures, curtains, rugs or decoration. An empty room stays empty. Only make materials, light and surfaces look real.'
+ // «Nachbarhäuser wurden erfunden» (Christian 25.12.2026): auch der Blick aus dem Fenster kommt aus dem Modell
+ +' VIEW THROUGH THE WINDOWS, STRICT: show outside only what the input shows there: the same balcony, railing, terrain and the same buildings with the same outlines, as plain volumes without windows. Where the input shows only sky or bright light, show only sky or bright light. Never invent neighbouring houses, streets, trees or a landscape.';
 const KI={art:'aussen',vorher:null,nachher:null,blob:null,laeuft:false,satz:''};
 // was der Architekt selbst dazuschreibt, und nur das (Christian 23.12.2026: Vase auf dem Tisch, Lichtstimmung)
 const auftrag=()=>KI.art!=='innen'?KI.satz:INNEN+(KI.satz?` EXCEPTION, the architect asks for this in addition (may be in German): «${KI.satz}». Add exactly this in realistic scale and nothing else, without changing or covering windows and doors.`:'');
