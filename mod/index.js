@@ -226,6 +226,8 @@ import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick
 import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell: Fallstränge, Grundleitung, Schächte, Rechnung SN 592 000 (Christian 26.12.2026)
 import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)
 import './spalte.js';// mod:spalte alles zum Gewählten links, rechts nur die Prüfung, beide Spalten in der Breite ziehbar (Christian 26.12.2026)
+import './fensterfarbe.js';// mod:fensterfarbe Farbe aussen je Fenster, im 3D und im Fensterplan (Christian 26.12.2026)
+import './stift.js';// mod:stift Stift «Eigenschaften übertragen»: Vorlage anklicken, dann Ziele oder «Alle» (Christian 26.12.2026)
 import './befehle.js';// mod:befehle Befehle des gewählten Bauteils fix in der Leiste oben (Christian 26.12.2026)
 import './leistenfarbe.js';// mod:leistenfarbe Symbole der Leiste in den Materialfarben der Pläne (Christian 26.12.2026)
 import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D in der Leiste oben statt über der Zeichnung (Christian 26.12.2026)
