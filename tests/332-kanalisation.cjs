@@ -28,6 +28,14 @@ ok(q.GL.length===2&&q.GL.every(g=>g.DN>=125),'Grundstücksleitungen mind. DN 125
 ok(q.T.some(t=>/^2 % PP 1\d\d →$|^← 2 % PP 1\d\d$/.test(t)),'Leitung beschriftet «2 % PP 100 →»');
 ok(q.T.some(t=>/^ES \d Konus Ø 60\/(80|100)$/.test(t))&&q.T.some(t=>/^D = /.test(t))&&q.T.some(t=>/^A = S = /.test(t))&&q.T.some(t=>/^H = /.test(t))&&q.T.some(t=>/^E\d? = /.test(t)),'Schachtkasten mit Konus, D, E, A/S, H');
 ok(q.T.some(t=>/^FS 1 /.test(t))&&q.T.some(t=>/WC/.test(t)),'Fallstrang mit Apparaten angeschrieben');
+// 1b) Richtungswechsel 2 × 45°, Abzweig mit 45° in Fliessrichtung (Christian 26.12.2026)
+const winkel=()=>ev(()=>{const v=CAD.kanal.rechnen(),N=v.N,d=(e)=>{const a=N[e.up].p,b=N[e.dn].p,L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L]},w=(u,x)=>Math.acos(Math.max(-1,Math.min(1,u[0]*x[0]+u[1]*x[1])))*180/Math.PI;let mx=0,bo=0;
+ for(const n of N){if(!n.out||n.sch||n.src.length)continue;const o=d(n.out);for(const e of n.in){const t=w(d(e),o);mx=Math.max(mx,t)}}for(const e of v.E)if(e.bogen)bo++;return{mx,bo}});
+{const w=await winkel();ok(w.mx<=46&&w.bo>0,'Richtungswechsel höchstens 45° je Bogen, Abzweige mit 45°: max '+w.mx.toFixed(1)+'°, Bogen '+w.bo)}
+// 1c) Fallstrang in der Vorwand der Nasszelle
+{const q=await ev(()=>{const C=CAD,wc=C.M.symb.find(e=>e.id==='KS1');let b=null;for(const w of C.M.walls){if(w.lv!=='EG'||!w.a||!w.b)continue;const d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),t=Math.max(0,Math.min(1,((wc.p[0]-w.a[0])*d[0]+(wc.p[1]-w.a[1])*d[1])/(L*L))),e=Math.hypot(wc.p[0]-w.a[0]-d[0]*t,wc.p[1]-w.a[1]-d[1]*t);if(!b||e<b.e)b={e,w}}
+ wc.p=[2.0,7.45];const vw=C.bad3.vorwandAn(b.w,wc.p);C.select(null);C.commit();const v=C.kanal.rechnen(),s=v.Q.FS.find(s=>s.wc),w=C.M.walls.find(x=>x.vw&&x.id===(vw&&vw.id))||C.M.walls.find(x=>x.vw),d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),e=Math.abs(((s.p[0]-w.a[0])*d[1]-(s.p[1]-w.a[1])*d[0])/L);return{vw:s.vw,e,lose:v.E.filter(e=>e.dn===undefined).length}});
+ok(q.vw&&q.e<.01&&q.lose===0,'Fallstrang in der Vorwand (Achse '+(q.e*100).toFixed(1)+' cm), Netz hängt')}
 ok(q.T.some(t=>/Lage und Tiefe offen/.test(t)),'Anschluss ohne Angabe rot «offen»');
 ok(await ev(()=>document.querySelectorAll('#plan [data-kamass]').length>0),'Fallstränge zur Wand vermasst');
 
@@ -35,6 +43,9 @@ ok(await ev(()=>document.querySelectorAll('#plan [data-kamass]').length>0),'Fall
 await p.click('[data-kabtn="anschl"]');const A=await px([5,-2.5]);await p.mouse.click(A[0],A[1]);
 q=await ev(()=>({a:CAD.M.kanal&&CAD.M.kanal.anschl,T:[...document.querySelectorAll('#plan [data-kanal] text')].map(t=>t.textContent)}));
 ok(q.a&&Math.hypot(q.a[0]-5,q.a[1]+2.5)<.3&&!q.T.some(t=>/Lage und Tiefe offen/.test(t)),'Anschluss gesetzt, nicht mehr «offen»');
+// Anschluss Gemeindekanalisation lässt sich nicht ziehen (fix)
+{const a0=await ev(()=>CAD.M.kanal.anschl.slice()),a=await px(a0),b=await px([a0[0]+2,a0[1]-1]);await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move(b[0],b[1]);await p.mouse.up();
+ const a1=await ev(()=>CAD.M.kanal.anschl);ok(Math.hypot(a1[0]-a0[0],a1[1]-a0[1])<1e-6,'Anschluss Gemeindekanalisation fix (nicht verschiebbar)')}
 
 // 3) Mischsystem: Regen erst im Schacht aussen zum Schmutzwasser
 await p.selectOption('[data-kaset="sys"]','misch');
@@ -57,9 +68,12 @@ await p.click('[data-kabtn="handweg"]');ok(await ev(()=>!(CAD.M.kanal.lt||[]).le
 const es=()=>ev(()=>{const v=CAD.kanal.rechnen(),n=v.N.find(n=>n.sch&&n.art==='s'),F=v.F;let e=1e9;for(let i=0;i<F.length;i++){const a=F[i],b=F[(i+1)%F.length],d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),t=Math.max(0,Math.min(1,((n.p[0]-a[0])*d[0]+(n.p[1]-a[1])*d[1])/(L*L)));e=Math.min(e,Math.hypot(n.p[0]-a[0]-d[0]*t,n.p[1]-a[1]-d[1]*t))}return{p:n.p,f:e,z:n.z,H:n.H}});
 let s0=await es();ok(Math.abs(s0.f-1)<.05,'Schacht 1.00 m vor der Fassade (Startwert): '+s0.f.toFixed(2));
 await p.fill('[data-kaset="abst"]','1.8');await p.press('[data-kaset="abst"]','Tab');let s1=await es();ok(Math.abs(s1.f-1.8)<.05,'Feld «Schacht vor Fassade» 1.80 m: '+s1.f.toFixed(2));
-{const a=await px(s1.p),b=await px([s1.p[0]+1.5,s1.p[1]-.8]);await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move((a[0]+b[0])/2,(a[1]+b[1])/2);await p.mouse.move(b[0],b[1]);await p.mouse.up()}
+{const a=await px(s1.p),b=await px([s1.p[0]+1.5,s1.p[1]-.8]);await p.mouse.move(a[0]+40,a[1]+40);await p.mouse.move(a[0],a[1]);
+ {const h=await ev(()=>({hl:!!document.querySelector('#plan [data-kahl="es"]'),cur:CAD.svg.style.cursor,T:[...document.querySelectorAll('#plan text')].some(t=>/Schacht ziehen/.test(t.textContent))}));ok(h.hl&&h.cur==='move'&&h.T,'Schacht beim Überfahren blau hervorgehoben, Zeiger «verschieben»')}
+await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move((a[0]+b[0])/2,(a[1]+b[1])/2);await p.mouse.move(b[0],b[1]);await p.mouse.up()}
 s1=await es();q=await ev(()=>CAD.M.kanal.es);ok(q&&Math.hypot(s1.p[0]-q[0],s1.p[1]-q[1])<.01&&Math.hypot(s1.p[0]-(s0.p[0]),s1.p[1]-s0.p[1])>.5,'Schacht mit der Maus gezogen, Netz folgt');
 ok(await ev(()=>CAD.kanal.rechnen().E.every(e=>e.dn!==undefined)),'nach dem Ziehen hängt alles am Netz');
+{const b=await px([s1.p[0]+4,s1.p[1]+4]);await p.mouse.move(b[0],b[1]);ok(await ev(()=>!!document.querySelector('#plan [data-kahl="es"]')),'angeklickter Schacht bleibt hervorgehoben')}
 const ref=await ev(()=>CAD.GEL.G().ref);
 // bestehende Leitung tiefer: steilere Grundstücksleitung bis zur Sohle
 await p.fill('[data-kaset="zA"]',String((ref+s1.z-1.0).toFixed(2)));await p.press('[data-kaset="zA"]','Tab');
