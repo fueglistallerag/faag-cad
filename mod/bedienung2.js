@@ -322,12 +322,12 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target||e.target.
 },true);
 function ends(w){const r={a:false,b:false};for(const o of wallsLv(w.lv)){if(o===w)continue;const I=C.infC.get(o.id)||C.info(o);for(const k of ['a','b']){const P=w[k];if(C.near(o.a,P,0.02)||C.near(o.b,P,0.02)){r[k]=true;continue}const rel=sub(P,I.a),al=dot(rel,I.u);if(al>-0.02&&al<I.L+0.02&&Math.abs(cr(I.u,rel))<=I.T/2+0.02)r[k]=true}}return r}
 let OC=null,BC=null,UNDO0=0,BUSY=false;
-function openCache(){const id=C.sel;if(!id||C.kindOf(id)!=='open'){OC=null;return}const o=C.findAny(id);const D=o&&C.oDist(o);if(!D){OC=null;return}OC={id,w:o.w,t:o.t,dl:D.lo-D.left,dr:D.right-D.hi}}
+function openCache(){const id=C.sel;if(!id||C.kindOf(id)!=='open'){OC=null;return}const o=C.findAny(id);const D=o&&C.oMass(o);if(!D){OC=null;return}OC={id,w:o.w,t:o.t,dl:D.lo-D.left,dr:D.right-D.hi}}
 function bauteilCache(force){const id=C.sel;const P=id&&footprint(id);if(!P){BC=null;return}const B=bb(P);BC={id,df:DFI,B,w:B[2]-B[0],h:B[3]-B[1]}}
 function mergeCommit(){BUSY=true;try{C.commit();if(C.undoS&&C.undoS.length)C.undoS.pop()}finally{BUSY=false}}
 function fixCheck(){if(BUSY||!C.M)return;const grew=C.undoS&&C.undoS.length>UNDO0;UNDO0=C.undoS?C.undoS.length:0;
  // Öffnung
- if(OC&&grew&&C.sel===OC.id){const o=C.findAny(OC.id);if(o&&Math.abs(o.w-OC.w)>0.0005&&(o.b2fl||o.b2fr)){const D=C.oDist(o);if(D){let t=null,msg='';
+ if(OC&&grew&&C.sel===OC.id){const o=C.findAny(OC.id);if(o&&Math.abs(o.w-OC.w)>0.0005&&(o.b2fl||o.b2fr)){const D=C.oMass(o);if(D){let t=null,msg='';
    if(o.b2fl&&o.b2fr){t=D.left+OC.dl+o.w/2;delete o.b2fr;msg='Beide Abstände waren fixiert: links bleibt '+fm(OC.dl)+' m, rechts ist jetzt frei.'}
    else if(o.b2fl){t=D.left+OC.dl+o.w/2;msg='Abstand links '+fm(OC.dl)+' m ist fixiert – die Öffnung wächst nach rechts.'}
    else{t=D.right-OC.dr-o.w/2;msg='Abstand rechts '+fm(OC.dr)+' m ist fixiert – die Öffnung wächst nach links.'}

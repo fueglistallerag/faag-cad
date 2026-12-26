@@ -186,7 +186,7 @@ function openMove(e,p){const o=OD.o;if(!OD.moved&&e&&Math.hypot(e.clientX-OD.x0,
  let t=dot(rel,I.u)+OD.g;const D=C.oDist(o),g=C.gs();if(D)t=D.left+Math.round((t-o.w/2-D.left)/g)*g+o.w/2;const f=C.fitOpening(w,t,o.w,o);if(f.t!==undefined&&!f.err)o.t=f.t;OD.moved=true;C.renderPlan()}
 function openDone(){const d=OD;OD=null;if(!d)return;const o=d.o;
  if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.losgelassen();return}
- C.commit();const D=C.oDist(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
+ C.commit();const D=C.oMass(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
 // Weg der Wand entlang eintippen (mod:schieben6 Feld am Zeiger): Richtung nach der Maus, ab der alten Lage. Gibt den Grund zurück, wenn es nicht geht
 function openWeg(L,setzen){const o=OD.o,S=OD.S,w=C.M.walls.find(x=>x.id===S.wall);if(!w)return'Die Wand fehlt.';const dir=o.wall===S.wall&&o.t<S.t-1e-9?-1:1,nt=S.t+dir*L,alt=[o.wall,o.t];
  o.wall=S.wall;const f=C.fitOpening(w,nt,o.w,o);if(f.err||Math.abs(f.t-nt)>1e-4){[o.wall,o.t]=alt;return f.err||'So viel Platz hat es in der Wand nicht.'}
@@ -340,7 +340,7 @@ function liveLab(){if(!LIVE.txt||!LIVE.p)return'';const q=C.W2S(LIVE.p),w=LIVE.t
  return `<g pointer-events="none"><rect x="${q[0]+14}" y="${q[1]+12}" width="${w}" height="20" rx="10" fill="#0a84ff" opacity=".93"/><text x="${q[0]+22}" y="${q[1]+26}" font-size="12" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(LIVE.txt)}</text></g>`}
 function dimLine(a,b,off,lab){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),pa=C.W2S(a),pb=C.W2S(b),p=C.W2S(A),q=C.W2S(B),m=C.W2S(mul(add(A,B),.5)),c='#0a84ff';
  return `<g pointer-events="none"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.3"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/><text x="${m[0]}" y="${m[1]-5}" text-anchor="middle" font-size="12.5" font-weight="600" fill="${c}" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="${C.FONT}">${lab}</text></g>`}
-function odDims(){if(!OD)return'';const D=C.oDist(OD.o);if(!D)return'';const {I}=D,f=I.d[0];let s='';
+function odDims(){if(!OD)return'';const D=C.oMass(OD.o);if(!D)return'';const {I}=D,f=I.d[0];let s='';
  if(D.lo-D.left>.004)s+=dimLine(C.pt(I,D.left,f),C.pt(I,D.lo,f),.45,fm(D.lo-D.left));if(D.right-D.hi>.004)s+=dimLine(C.pt(I,D.hi,f),C.pt(I,D.right,f),.45,fm(D.right-D.hi));return s}
 function arcPath(G,t0,t1,r){const n=Math.max(2,Math.ceil(Math.abs(t1-t0)/(1.5*DEG)));let s='';for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,v=nrm(sub(G.P(t),G.Z)),q=C.W2S(add(G.Z,mul(v,r)));s+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s}
 H.planDraw.push(lv=>{let o='';if(lv!==C.M.cur||C.viewMode!=='plan')return o;
