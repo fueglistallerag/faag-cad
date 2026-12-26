@@ -564,8 +564,10 @@ C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E.cut||(C.scale||50)<=20)return
  for(const c of D.cuts){const P=c.abdL;if(!P||P.length<2)continue;const u0=Math.min(...P.map(q=>q[0])),u1=Math.max(...P.map(q=>q[0]));if(P[0][0]!==P[1][0]&&hat.some(h=>u0>=h[0]-.02&&u1<=h[1]+.02))continue;L.push(P)}
  if(!L.length)return'';
  return '<g pointer-events="none" data-abd="1">'+L.map(P=>`<polyline points="${P.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.6).toFixed(1)} ${C.T(.8).toFixed(1)}"/>`).join('')+'</g>'});
+const okOrt=(t,E)=>Math.max(...t.deckR.flatMap(rectPts).map(q=>dot(sub(q,E.O),E.u)))+.25;
+C.okTerrassen=D=>{const A=ana();return A&&D&&D.E?A.terr.map(t=>[okOrt(t,D.E),t.ok]):[]};// Stellen der Koten «OK Terrasse» in der Ansicht (mod:werk50 weicht aus)
 C.HOOKS.elevDraw.push(D=>{const A=ana();if(!A||!D||!D.E)return'';let o='';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
- for(const t of A.terr){const pts=t.deckR.flatMap(rectPts);if(E.cut&&!pts.some(q=>Dp(q)>0))continue;const u=Math.max(...pts.map(U))+.25,c=C.W2S([u,t.ok]),k=C.T(1);
+ for(const t of A.terr){const pts=t.deckR.flatMap(rectPts);if(E.cut&&!pts.some(q=>Dp(q)>0))continue;const u=okOrt(t,E),c=C.W2S([u,t.ok]),k=C.T(1);
   o+=`<g pointer-events="none"><path d="M${(c[0]-k*1.2).toFixed(1)} ${(c[1]-k*1.8).toFixed(1)}h${(k*2.4).toFixed(1)}l${(-k*1.2).toFixed(1)} ${(k*1.8).toFixed(1)}z" fill="#fff" stroke="#111" stroke-width="${C.lw(.18)}"/>${C.koteStrich(c)}<text x="${(c[0]+k*2).toFixed(1)}" y="${(c[1]-k*.6).toFixed(1)}" font-size="${Math.max(8,C.T(2)).toFixed(1)}" font-family="${C.FONT}">OK ${t.s.belag==='platten'?'Terrasse':'Flachdach'} ${C.kote(t.ok)}</text></g>`}
  return o});
 
