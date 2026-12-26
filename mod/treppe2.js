@@ -176,7 +176,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
 /* ================= Rechtsklick ================= */
 H.ctx.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='stair')return[];const st=el,f=fxOf(st).form,L=[],done=t=>{C.commit();C.say(t)};
  L.push({t:'Drehen 90°',f:()=>{rotate(st,90);snapWalls(st,.05);done('Treppe um 90° gedreht.')}});
- L.push({t:'Spiegeln ↔',f:()=>{mirror(st,90);done('Treppe gespiegelt.')}},{t:'Spiegeln ↕',f:()=>{mirror(st,0);done('Treppe gespiegelt.')}});
+ L.push({t:'Spiegeln ↔',f:()=>{mirror(st,C.schirm.winkel(90));done('Treppe gespiegelt.')}},{t:'Spiegeln ↕',f:()=>{mirror(st,C.schirm.winkel(0));done('Treppe gespiegelt.')}});
  L.push({t:'Spiegeln links/rechts',f:()=>{const t=mirror(st,null);done(t?'Treppe gespiegelt: dreht jetzt nach '+(st.fx.dr==='r'?'rechts':'links')+', Antritt bleibt.':'Gerade Treppe: Handlauf auf die andere Seite.')}});
  if(f!=='gerade')L.push({t:'Treppe umdrehen',f:()=>{reverse(st);done('Treppe umgedreht: Antritt jetzt am anderen Ende, Laufrichtung umgekehrt.')}});
  L.push({t:'Form ('+FN[f]+')',key:'›',sub:()=>FORMS.map(([k,n])=>({t:n+(k===f?' ✓':''),f:()=>{setForm(st,k);done('Treppe: '+n+'. Zum Ausprobieren – Ctrl+Z holt die vorige Form zurück.')}}))});

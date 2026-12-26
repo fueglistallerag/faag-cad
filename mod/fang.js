@@ -284,7 +284,7 @@ function opVersatz(d,side){const ids=selIds().filter(id=>C.kindOf(id)==='wall');
  const out=[];for(const id of ids){const w=C.findAny(id),I=C.info(w);let sg=1;if(side){sg=dot(sub(side,w.a),I.n)>=0?1:-1}const c=cloneEl(id);const T=movF(mul(I.n,sg*d));apply(c,T.fp,T.fv,false);out.push(c)}
  return done(out.length+' Wand'+(out.length>1?'e':'')+' im Abstand '+fm(d)+' m kopiert.',out)}
 function opReihe(n,d,dir){const ids=movable(selIds());if(!ids.length)return 'Zuerst Bauteile wählen.';n=Math.max(1,Math.min(50,Math.round(n)));
- if(!dir){const w=ids.length===1&&C.kindOf(ids[0])==='wall'?C.findAny(ids[0]):null;dir=w?C.info(w).n:[1,0]}dir=nrm(dir);const out=[];
+ if(!dir){const w=ids.length===1&&C.kindOf(ids[0])==='wall'?C.findAny(ids[0]):null;dir=w?C.info(w).n:C.schirm.zuModell([1,0])}dir=nrm(dir);const out=[];
  for(let i=1;i<=n;i++)for(const id of ids){const c=cloneEl(id);if(!c)continue;const T=movF(mul(dir,d*i));apply(c,T.fp,T.fv,false);out.push(c)}
  return done(n+' Kopie'+(n>1?'n':'')+' im Abstand '+fm(d)+' m.',ids)}
 function opTeilen(w,s){if(!w)return 'Zuerst eine Wand wählen.';const I=C.info(w);if(s<.05||s>I.L-.05)return 'So nahe am Wandende lässt sich nicht teilen.';
@@ -313,7 +313,7 @@ function fxClick(e,p){const op=FX.op,s=C.snapPoint(p,{ends:true,faces:true}),q=s
  if(op==='dreh'){FX=null;r=opDreh(val('fx_w',90),q)}
  else if(op==='spiegeln'){if(!FX.pts.length){FX.pts.push(q);FXBASE=q;C.say('Zweiten Punkt der Spiegelachse anklicken.');return}const a=FX.pts[0];FX=null;r=opSpiegel(a,q,!!(document.getElementById('fx_k')||{}).checked)}
  else if(op==='versatz'){FX=null;r=opVersatz(val('fx_d',120)/100,p)}
- else if(op==='reihe'){const c=FXBASE;FX=null;let d=sub(q,c);if(len(d)<1e-3)d=[1,0];const an=Math.round(Math.atan2(d[1],d[0])/(15*DEG))*15*DEG;r=opReihe(val('fx_n',3),val('fx_a',250)/100,[Math.cos(an),Math.sin(an)])}
+ else if(op==='reihe'){const c=FXBASE;FX=null;let d=C.schirm.vonModell(sub(q,c));if(len(d)<1e-3)d=[1,0];const an=Math.round(Math.atan2(d[1],d[0])/(15*DEG))*15*DEG;r=opReihe(val('fx_n',3),val('fx_a',250)/100,C.schirm.zuModell([Math.cos(an),Math.sin(an)]))}
  else if(op==='stutzen'||op==='ausrichten'){const w=wallUnder(e,p);if(!w){C.say('Dort ist keine Wand. '+FXTXT[op]);return}FX=null;r=op==='stutzen'?opStutzen(w):opAusrichten(w,p)}
  else if(op==='teilen'){let w=C.sel&&C.kindOf(C.sel)==='wall'?C.findAny(C.sel):null;const u=wallUnder(e,p);if(u)w=u;if(!w){C.say('Dort ist keine Wand. '+FXTXT.teilen);return}FX=null;r=opTeilen(w,Math.round(sOf(w,q)/C.gs())*C.gs())}
  FXBASE=null;C.snapInfo=null;if(r)C.say(r);C.renderPlan()}
@@ -363,11 +363,11 @@ H.commands.push((s,q)=>{
  // Bearbeiten
  if((m=s.match(new RegExp('^dreh(?:en)?\\s+'+N+'\\s*°?$'))))return opDreh(nv(m[1]));
  if(/^dreh(en)?$/.test(s))return fxStart('dreh');
- if((m=s.match(/^spiegeln?\s+(x|y|senkrecht|waagrecht)(\s+kopie)?$/))){const c=center(movable(selIds()));if(!c)return 'Zuerst Bauteile wählen.';const v=m[1]==='x'||m[1]==='waagrecht';return opSpiegel(c,add(c,v?[1,0]:[0,1]),!!m[2])}
+ if((m=s.match(/^spiegeln?\s+(x|y|senkrecht|waagrecht)(\s+kopie)?$/))){const c=center(movable(selIds()));if(!c)return 'Zuerst Bauteile wählen.';const v=m[1]==='x'||m[1]==='waagrecht';return opSpiegel(c,add(c,C.schirm.zuModell(v?[1,0]:[0,1])),!!m[2])}
  if(/^spiegeln?( kopie)?$/.test(s)){const r=fxStart('spiegeln');if(/kopie/.test(s))setTimeout(()=>{const k=document.getElementById('fx_k');if(k)k.checked=true});return r}
  if((m=s.match(new RegExp('^versatz\\s+'+N+'$')))){const d=nv(m[1]);return opVersatz(Math.abs(d),C.cursor&&d>=0?C.cursor:null)}
  if(/^versatz$/.test(s))return fxStart('versatz');
- if((m=s.match(new RegExp('^reihe\\s+(\\d+)\\s+'+N+'(?:\\s+(-?x|-?y|nord|süd|ost|west))?$')))){const D={x:[1,0],'-x':[-1,0],y:[0,1],'-y':[0,-1],ost:[1,0],west:[-1,0],nord:[0,1],'süd':[0,-1]};return opReihe(+m[1],nv(m[2]),m[3]?D[m[3]]:null)}
+ if((m=s.match(new RegExp('^reihe\\s+(\\d+)\\s+'+N+'(?:\\s+(-?x|-?y|nord|süd|ost|west))?$')))){const S=C.schirm.zuModell,D={x:S([1,0]),'-x':S([-1,0]),y:S([0,1]),'-y':S([0,-1]),ost:[1,0],west:[-1,0],nord:[0,1],'süd':[0,-1]};return opReihe(+m[1],nv(m[2]),m[3]?D[m[3]]:null)}
  if(/^reihe$/.test(s))return fxStart('reihe');
  if((m=s.match(new RegExp('^teilen\\s+'+N+'$')))){const w=C.sel&&C.kindOf(C.sel)==='wall'?C.findAny(C.sel):null;return opTeilen(w,nv(m[1]))}
  if(/^teilen$/.test(s))return fxStart('teilen');

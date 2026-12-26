@@ -59,7 +59,7 @@ function xfEl(e,id,fp,fv,an,mir){const k=C.kindOf(id);
  // Erweiterungen: alle Punktfelder
  for(const key of Object.keys(e)){const v=e[key];if(key==='n'||key==='dir'||key==='u')continue;if(isPt(v))e[key]=fp(v);else if(isPts(v))e[key]=v.map(fp)}
  if(isPt(e.n))e.n=nrm(fv(e.n));
- if(typeof e.rot==='number'||/^(ZS|BS)/.test(id)){const r=+e.rot||0;if(mir!=null){e.rot=((2*mir-r)%360+360)%360;if('mir' in e||id.startsWith('ZS'))e.mir=!e.mir}else if(an)e.rot=((r+an)%360+360)%360}
+ if(typeof e.rot==='number'||/^(ZS|BS)/.test(id)){const r=+e.rot||0;if(mir!=null){const m='mir' in e||id.startsWith('ZS');e.rot=((2*mir-r+(m?180:0))%360+360)%360;/* «mir» tauscht links/rechts im Symbol, darum 180° dazu */if(m)e.mir=!e.mir}else if(an)e.rot=((r+an)%360+360)%360}
  if(mir!=null&&Array.isArray(e.poly)&&e.poly.length>2)e.poly.reverse()}
 function xform(S,fp,fv,an,mir){for(const [e,,id] of S){if(id!==e.id&&!isSperr(id))continue;if(C.kindOf(id)==='open'&&S.some(x=>x[0].id===e.wall))continue;xfEl(e,id,fp,fv,an,mir)}}
 const movF=d=>({fp:q=>[q[0]+d[0],q[1]+d[1]],fv:v=>v});// mod:genau nur der Verschiebevektor rastet, Endpunkte nie einzeln (sonst kippt eine schräge Wand)
@@ -126,9 +126,10 @@ function startMove(ids,p0,copy){if(C.schieben6&&C.schieben6.start(ids,p0,copy))r
 function startRot(ids,p){if(C.tool!=='sel')C.setTool('sel');ids=expand(ids);const c=center(ids);if(!c){C.say('Nichts zum Drehen.');return}
  MODE={k:'rot',ids,S:snapOf(ids),c,a0:len(sub(p,c))>.15?Math.atan2(p[1]-c[1],p[0]-c[0]):null,an:0};LIVE.p=p;
  C.say('Drehen: Maus um den Mittelpunkt bewegen (rastet 15°, Alt = frei), klicken setzt. Winkel tippen «30» + Enter. Esc bricht ab.');C.renderPlan()}
+const dxy=d=>{const s=C.schirm.vonModell(d);return'Δx '+fm(s[0])+' · Δy '+fm(s[1])};
 function modeMove(e,p){if(!MODE)return;LIVE.p=p;
- if(MODE.k==='mov'){const q=C.snapPoint(p,{ends:true,faces:true}).p;let d=sub(q,MODE.p0);if(e&&e.shiftKey){if(Math.abs(d[0])>Math.abs(d[1]))d[1]=0;else d[0]=0}
-  MODE.d=d;restore(MODE.S);const T=movF(d);xform(MODE.S,T.fp,T.fv,0,null);C.joints();LIVE.txt='Δx '+fm(d[0])+' · Δy '+fm(d[1])+' · '+fm(len(d))+' m'}
+ if(MODE.k==='mov'){const q=C.snapPoint(p,{ends:true,faces:true}).p;let d=sub(q,MODE.p0);if(e&&e.shiftKey)d=C.schirm.gerade(d);
+  MODE.d=d;restore(MODE.S);const T=movF(d);xform(MODE.S,T.fp,T.fv,0,null);C.joints();LIVE.txt=dxy(d)+' · '+fm(len(d))+' m'}
  else if(MODE.k==='rot'){const c=MODE.c;if(len(sub(p,c))<.15){C.renderPlan();return}const a=Math.atan2(p[1]-c[1],p[0]-c[0]);if(MODE.a0===null)MODE.a0=a;
   let an=(a-MODE.a0)/DEG;an=((an+540)%360)-180;const st=e&&e.altKey?1:15;an=Math.round(an/st)*st;rotTo(an)}
  else if(MODE.k==='bend')bendMove(p);
@@ -192,8 +193,8 @@ function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()
 /* ---------- Ziehen ohne eigenes Modul (Sonderbauteil, Achse, Hilfslinie, Text, Gruppen) ---------- */
 function gStart(e,p,ids){GD={ids,S:snapOf(ids),p0:p,x0:e.clientX,y0:e.clientY,moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}}
 function gMove(e,p){if(!GD.moved&&Math.hypot(e.clientX-GD.x0,e.clientY-GD.y0)<4)return;const g=C.gs();let d=sub(p,GD.p0);d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g];
- restore(GD.S);const T=movF(d);xform(GD.S,T.fp,T.fv,0,null);GD.moved=len(d)>1e-6;GD.d=d;C.joints();LIVE.p=p;LIVE.txt=GD.moved?'Δx '+fm(d[0])+' · Δy '+fm(d[1]):'';C.renderPlan()}
-function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+fm(d.d[0])+' / '+fm(d.d[1])+' m).')}else C.losgelassen()}
+ restore(GD.S);const T=movF(d);xform(GD.S,T.fp,T.fv,0,null);GD.moved=len(d)>1e-6;GD.d=d;C.joints();LIVE.p=p;LIVE.txt=GD.moved?dxy(d):'';C.renderPlan()}
+function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+dxy(d.d)+' m).')}else C.losgelassen()}
 
 /* ---------- Zeiger ---------- */
 H.down.unshift((e,p)=>{
@@ -269,7 +270,7 @@ function showProps(){const p=$('#props');if(!p)return;p.scrollIntoView({block:'n
 function doCopy(p){const ids=selIds();if(!ids.length)return;
  if(ids.length===1&&C.kindOf(ids[0])==='open'){C.CLIP=JSON.parse(JSON.stringify(C.findAny(ids[0])));C.CLIP._k='open';C.paste();return}
  const nids=cloneIds(ids);if(!nids.length){C.say('Das lässt sich nicht kopieren.');return}C.joints();setSel(nids);startMove(nids,p||center(nids),true)}
-function doMirror(ids,ax){const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
+function doMirror(ids,ax){if(ids.length&&ids.every(id=>/^ZS/.test(id))){C.say(C.symbole3.spiegel(ids,ax===0));return}ax=C.schirm.winkel(ax);/* Achse wie am Bildschirm */const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
 function doRot(ids,an){const c=center(ids);if(!c)return;const S=snapOf(ids),T=rotF(c,an);xform(S,T.fp,T.fv,an,null);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Um '+fmA(an)+' gedreht.')}
 const it=(t,f,key,cls)=>({t,f,key,cls});
 function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.p,L=[];

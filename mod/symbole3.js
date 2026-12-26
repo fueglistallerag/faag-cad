@@ -113,12 +113,15 @@ H.refresh.push(()=>{const fx=document.getElementById('fxbar');if(!fx||!fx.classL
 function dreh(ids,an){const els=ids.map(C.findAny).filter(Boolean);if(!els.length)return;
  const c=els.length>1?mul(els.reduce((s,e)=>add(s,e.p),[0,0]),1/els.length):els[0].p,co=Math.cos(an*DEG),si=Math.sin(an*DEG);
  for(const e of els){const v=sub(e.p,c);e.p=[r5(c[0]+v[0]*co-v[1]*si),r5(c[1]+v[0]*si+v[1]*co)];e.rot=Math.round((((e.rot||0)+an)%360+360)%360*100)/100}C.commit()}
+// Spiegeln wie am Bildschirm, auch bei gedrehtem Plan und gedrehtem Symbol (Christian 26.12.2026); was an einer Wand hängt, bleibt an der Wand und tauscht links/rechts
 function spiegel(ids,waag){const els=ids.map(C.findAny).filter(Boolean);if(!els.length)return 'Nichts gewählt.';let n=0;
- const c=mul(els.reduce((s,e)=>add(s,e.p),[0,0]),1/els.length);
- for(const e of els){if(els.length>1){if(waag)e.p=[e.p[0],r5(2*c[1]-e.p[1])];else e.p=[r5(2*c[0]-e.p[0]),e.p[1]]}
-  const S=SYM[e.s]||{};// waagrechte Achse = vorne/hinten tauschen (180° und links/rechts)
-  if(waag){e.rot=((e.rot||0)+180)%360;if(!S.sy&&!S.el)e.mir=!e.mir;n++}else if(!S.sy&&!S.el){e.mir=!e.mir;n++}}
+ const c=mul(els.reduce((s,e)=>add(s,e.p),[0,0]),1/els.length),ax=C.schirm.winkel(waag?0:90);
+ for(const e of els){const S=SYM[e.s]||{},fest=S.sy||S.el,r0=e.rot||0;
+  if(els.length===1&&C.pfeil.wandU(e.id)){if(!fest){e.mir=!e.mir;n++}continue}
+  if(els.length>1){const v=C.schirm.vonModell(sub(e.p,c)),q=C.schirm.zuModell(waag?[v[0],-v[1]]:[-v[0],v[1]]);e.p=[r5(c[0]+q[0]),r5(c[1]+q[1])];n++}
+  e.rot=((Math.round((2*ax-r0+180)*1e4)/1e4)%360+360)%360;if(!fest)e.mir=!e.mir;if(!fest||e.rot!==r0)n++}
  C.commit();return n?'Gespiegelt.':'Symmetrisch – Spiegeln ändert nichts.'}
+S3.spiegel=spiegel;
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#fxbar [data-fx="dreh"],#fxbar [data-fx="spiegeln"],#fxbar [data-f2fx="spw"],#fxbar [data-s3al]');if(!t)return;const ids=symIds();if(!ids)return;
  e.stopImmediatePropagation();e.preventDefault();
  if(t.dataset.fx==='dreh'){const v=C.numv?C.numv((document.getElementById('fx_w')||{}).value||'90'):parseFloat((document.getElementById('fx_w')||{}).value||'90');const an=isNaN(v)?90:v;dreh(ids,an);C.say('Um '+an+'° gedreht.');return}
