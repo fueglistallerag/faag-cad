@@ -211,7 +211,23 @@ function leitZ(t,D){let za=t.ok;try{if(C.gef6&&C.gef6.zAb)za=C.gef6.zAb(t,D)}cat
 function ohneFr(t){const F=C.gef6&&C.gef6.felder?C.gef6.felder(t):[],DS=F.length?F.map(f=>f.D):t.rw?[t.rw]:[];return DS.filter(D=>!(C.M.fallrohr||[]).some(e=>len(sub(e.p,D))<3||(e.da&&len(sub(e.da,D))<.05)))}
 // gelöschte Fallrohre einer Terrasse wieder automatisch setzen (Beheben und Klick auf «DW fehlt»)
 function frSetzen(el){const A=ana();if(!el||!A)return false;const pre=A.terr.filter(t=>t.hi.id===el.lv).map(t=>'T|'+t.lo.id+'|'+t.ci);C.M.huelle=C.M.huelle||{done:[]};C.M.huelle.done=(C.M.huelle.done||[]).filter(k=>!pre.some(x=>k===x||k.startsWith(x+'|')));frSync();C.commit();return true}
-function pipes(){return(C.M.fallrohr||[]).map(e=>({e,g:pipeGeo(e)})).filter(x=>x.g)}
+function pipes(){const L=(C.M.fallrohr||[]).map(e=>({e,g:pipeGeo(e)})).filter(x=>x.g);try{flaechen(L)}catch(_){}return L}
+// Entwässerte Fläche je Fallrohr in m² (g.flaeche, für den Kanalisationsplan): Terrasse aus den Gefällsfeldern (jede Stelle zum Ablauf, zu dem
+// sie fällt; g.flaecheArt 'gefaelle'), ohne Felder die Terrassenfläche geteilt durch ihre Fallrohre ('geteilt'); Dach: jede Stelle der
+// Dachfläche (Grundriss mit Vorsprung) zum nächsten Dach-Fallrohr ('naechstes'). Raster 10 cm.
+function flaechen(L){const A=ana();if(!A)return;const key=sig()+JSON.stringify(C.M.fallrohr||[])+JSON.stringify(C.M.terrasse||[])+JSON.stringify(C.M.roof||{});if(FL.k===key){for(const x of L){const v=FL.m.get(x.e.id);if(v){x.g.flaeche=v[0];x.g.flaecheArt=v[1]}}return}/* einmal je Modellstand */const S=.1,raster=(rings,f)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const R of rings)for(const q of R){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
+  for(let x=x0+S/2;x<x1;x+=S)for(let y=y0+S/2;y<y1;y+=S){const q=[x,y];let n=0;for(const R of rings)if(C.inPoly(q,R))n++;if(n%2)f(q)}};
+ for(const t of A.terr){const my=L.filter(x=>x.g.via==='terrasse'||x.g.via==='innen').filter(x=>{const F=C.gef6&&C.gef6.felder?C.gef6.felder(t):[];return x.g.da?F.some(f=>len(sub(f.D,x.g.da))<.05):x.g.via==='terrasse'&&t.outer.some(ed=>{const u=sub(ed.b,ed.a),Lg=len(u),v=mul(u,1/Lg),s2=dot(sub(x.e.p,ed.a),v);return s2>-.1&&s2<Lg+.1&&Math.abs(dot(sub(x.e.p,ed.a),ed.n))<.3})});
+  if(!my.length)continue;const ex=terrEx(t);const rings=ex&&ex.deck&&ex.deck.length?ex.deck:null;if(!rings)continue;const F=C.gef6&&C.gef6.felder?C.gef6.felder(t):[];
+  const mitDa=my.filter(x=>x.g.da),ohne=my.filter(x=>!x.g.da);let tot=0;const proF=new Map();
+  raster(rings,q=>{tot+=S*S;if(F.length){const i=C.gef6.feld(t,q,F),f=F.find(f=>f.i===i);if(f){const k=mitDa.find(x=>len(sub(f.D,x.g.da))<.05);if(k)proF.set(k,(proF.get(k)||0)+S*S)}}});
+  for(const x of mitDa){x.g.flaeche=Math.round((proF.get(x)||0)*100)/100;x.g.flaecheArt='gefaelle'}
+  if(ohne.length){const rest=Math.max(0,tot-mitDa.reduce((s2,x)=>s2+(x.g.flaeche||0),0));for(const x of ohne){x.g.flaeche=Math.round(rest/ohne.length*100)/100;x.g.flaecheArt='geteilt'}}}
+ const RG=C.roofGeo(),dach=L.filter(x=>x.g.via==='rinne'||x.g.via==='flachdach');if(RG&&RG.poly&&dach.length){const m=new Map();
+  raster([RG.poly],q=>{let b=null,bd=1e9;for(const x of dach){const d=len(sub(x.g.o||x.e.p,q));if(d<bd){bd=d;b=x}}m.set(b,(m.get(b)||0)+S*S)});
+  for(const x of dach){x.g.flaeche=Math.round((m.get(x)||0)*100)/100;x.g.flaecheArt='naechstes'}}
+ FL.k=key;FL.m=new Map(L.filter(x=>x.g.flaeche!=null).map(x=>[x.e.id,[x.g.flaeche,x.g.flaecheArt]]))}
+const FL={k:null,m:null};
 
 /* ---------- Grundriss ---------- */
 const W2S=p=>C.W2S(p),PS=ps=>ps.map(q=>W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
