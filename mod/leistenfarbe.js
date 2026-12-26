@@ -16,7 +16,7 @@ const SYM={
  't:zeichnen':'<path d="M4 20l1-4L16 5l3 3L8 19z" fill="#8fd3cf"/><path d="M14 7l3 3"/>',
  't:symbol':'<path d="M4 11h16v7H4z" fill="#a9d8b0"/><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4z" fill="#cdeacf"/><path d="M6 18v2M18 18v2"/>',
  't:refl':'<path d="M4 20L20 4" stroke-dasharray="4 2 1 2" stroke="#d17b00" stroke-width="1.8"/>',
- // Laden blau, Ausgeben gelb bis grün, Gelände grün/braun, Koordinaten blau; nie reines Rot
+ // Laden blau, Ausgeben gelb bis grün, Gelände grün/braun, Koordinaten blau; Rot nur für die Sperrzone
  't:stutzen':'<path d="M3 17h11V4" stroke="#a0522d" stroke-width="2"/><path d="M14 17h7" stroke-dasharray="2 2.5"/><path d="M6 14l-3 3 3 3"/>',
  't:runden':'<path d="M4 20v-7a9 9 0 0 1 9-9h7" stroke="#a0522d" stroke-width="2"/><path d="M4 9V4h5" stroke-dasharray="2 2.5"/>',
  't:abbr':'<rect x="3" y="8" width="18" height="8" fill="#ffe08a"/><path d="M4 4l16 16M20 4L4 20"/>',
@@ -48,7 +48,7 @@ const SYM={
  'x:Ausgabe/Exportprofile AP/BP/VP':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#f0b8a2"/><path d="M9 9.5h3M9 13h7M9 17h7"/>',
  'pb:geo:abst':'<path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z" fill="#f0b8a2"/><circle cx="12" cy="10" r="2" fill="#fff"/>',
  'pb:geo:dxf':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#a9d8b0"/><path d="M9 17l3-6 3 6M12 11v-2" stroke="#2e7d32" stroke-width="1.6"/>',
- 't:sperr':'<rect x="4" y="6" width="16" height="12" fill="#ffe08a" stroke-dasharray="3 2"/><path d="M4 6l16 12M20 6L4 18"/>',
+ 't:sperr':'<rect x="4" y="6" width="16" height="12" fill="#fbd5d5" stroke="#d0021b" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M4 6l16 12M20 6L4 18" stroke="#d0021b" stroke-width="1.6"/>',// rot: Christian 26.12.2026
  'pb:xa:bcf':'<path d="M4 5h16v11H9l-5 4z" fill="#bfe0f7"/><path d="M8 9h8M8 12h5"/>',
  'pb:xa:koll':'<rect x="3" y="8" width="11" height="11" fill="#f0b8a2"/><rect x="10" y="4" width="11" height="11" fill="#bfe0f7"/><path d="M10 8h4v7h-4z" fill="#d17b00"/>',
  'pb:xa:ifc':'<path d="M12 3l8 4.5-8 4.5-8-4.5z" fill="#bfe0f7"/><path d="M4 7.5l8 4.5v9l-8-4.5z" fill="#cfd4da"/><path d="M20 7.5L12 12v9l8-4.5z" fill="#fff"/>',
