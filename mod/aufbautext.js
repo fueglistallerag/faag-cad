@@ -13,6 +13,5 @@ function auf(g,x,y){zu();const key=g.dataset.aufed||'';const li=+key.split(':')[
  const ok=()=>{const r=C.typen&&C.typen.aufText?C.typen.aufText(li,ta.value.split('\n'),tx):{err:'Typen fehlen.'};if(r.err){d.querySelector('.aufErr').textContent=r.err;return}zu();C.commit();C.say(r.msg)};
  d.addEventListener('click',e=>{const b=e.target.closest('[data-auf]');if(!b)return;if(b.dataset.auf==='ja')ok();else zu()});
  ta.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();zu()}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();ok()}e.stopPropagation()})}
-document.addEventListener('pointerdown',e=>{if(ED&&!ED.contains(e.target)&&!e.target.closest('[data-aufed]')){zu();return}const g=e.target.closest&&e.target.closest('[data-aufed]');if(!g||e.button!==0)return;
- e.stopImmediatePropagation();e.preventDefault();auf(g,e.clientX+8,e.clientY+8)},true);
+document.addEventListener('pointerdown',e=>{if(ED&&!ED.contains(e.target))zu()},true);// Klick auf den Text öffnet, Ziehen verschiebt ihn: mod/aufort
 C.aufbautext={auf,zu};

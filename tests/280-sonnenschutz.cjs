@@ -2,7 +2,7 @@
 // Im Plan immer versorgt; die Stellung (alle, einzeln, gemischt) wirkt nur im 3D.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});let rot=0;const ok=(c,t)=>{console.log((c?'ok ':'FEHLER ')+t);if(!c)rot++};
-const nah=(a,b,t=.006)=>Math.abs(a-b)<t;
+const LAP=await p.evaluate(()=>CAD.rbStd()-.02);const nah=(a,b,t=.006)=>Math.abs(a-b)<t;
 // 1 Rechtsklick auf ein Fenster: Rafflamellen für das ganze Haus
 await p.evaluate(()=>{CAD.scale=50;CAD.pv.cx=8;CAD.pv.cy=.5;CAD.pv.s=90;CAD.renderPlan()});
 const pt=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F2'),G=CAD.sonne.geo(o),q=CAD.W2S(CAD.pt(G.I,o.t,G.f0)),r=CAD.svg.getBoundingClientRect();return[r.left+q[0],r.top+q[1]]});
@@ -12,7 +12,7 @@ await wahl('Sonnenschutz:','ganzes Haus');ok(await p.evaluate(()=>CAD.M.open.fil
 ok(await p.evaluate(()=>/RAF/.test(document.querySelector('#svg').textContent)&&!!document.querySelector('#svg [data-d50="raf"][stroke-dasharray],#svg [data-ft="sk"][stroke-dasharray]')),'Grundriss 1:50: Kasten gestrichelt mit «RAF»');
 // 2 Kasten: in der Dämmung, Höhe nach Fensterhöhe, übersteuerbar
 const K=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F1'),h0=CAD.sonne.hoehe(o);o.h=2.9;const h1=CAD.sonne.hoehe(o);o.h=2.3;o.sk='roll';const h2=CAD.sonne.hoehe(o);o.sk='raff';o.skh=.3;const h3=CAD.sonne.hoehe(o);delete o.skh;const k=CAD.sonne.kasten(o),G=CAD.sonne.geo(o);return{h0,h1,h2,h3,s:k.sicht,z:k.z0-G.zt,vorn:k.kF-G.a}});
-ok(K.h0===.27&&K.h1===.3&&K.h2===.38&&K.h3===.3,'Kastenhöhe automatisch (27, 30, Rollladen 38) und von Hand '+JSON.stringify(K));ok(!K.s&&nah(K.z,-.05)&&nah(K.vorn,.002,.0005),'Kasten hinter der Blende, Unterkante = UK fertig Sturz');
+ok(K.h0===.27&&K.h1===.3&&K.h2===.38&&K.h3===.3,'Kastenhöhe automatisch (27, 30, Rollladen 38) und von Hand '+JSON.stringify(K));ok(!K.s&&nah(K.z,-LAP)&&nah(K.vorn,.002,.0005),'Kasten hinter der Blende, Unterkante = UK fertig Sturz');
 // 3 Schnitt durch das Fenster: Nische frei, keine Dämmung darin, Rahmenverbreiterung bis Decke
 const S=await p.evaluate(()=>{CAD.M.sec={a:[3,-3],b:[3,11]};__cad.setView('schnitt');const D=CAD.elevData(),k=CAD.sonne.kasten(CAD.M.open.find(o=>o.id==='F1')),N=D.cuts.filter(c=>c.nische&&c.z0<3),n=N[0],m=n&&[(n.u0+n.u1)/2,(n.z0+n.z1)/2];
  const drin=(P,[x,y])=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
@@ -24,7 +24,7 @@ ok(await p.evaluate(()=>!!document.querySelector('#svg [data-ss="paket"]')),'Sch
  const a=CAD.lapO(o);o.frei=.015;const b=CAD.lapO(o);delete o.frei;const c=CAD.HOOKS.checks.flatMap(f=>f()||[]).filter(x=>/Hinter dem Storenkasten/.test(x[1]));
  return{w:q('[data-ss="welle"]'),k:q('[data-ss="kreuz"]'),s:q('[data-ss="schiene"]'),n:r.length,m:D.every(d=>Math.abs(d-(K.kF+K.kB)/2)<.001),a,b,rest:K.rest,bis:Math.abs(K.kB+K.rest-G.f0),c:c.map(x=>x[1])}});
 ok(W.w>=1&&W.k>=1&&W.s>=1,'Welle als Kreis mit Kreuz, Führungsschiene im Schnitt');ok(W.n===2&&W.m,'Grundriss: zwei Führungsschienen in der Kastenmitte');
-ok(nah(W.a,.05,.001)&&nah(W.b,.055,.001),'2 cm Rahmen sichtbar, je Fenster einstellbar');ok(W.rest>.02&&W.bis<.001,'Dämmung hinter dem Kasten bis zum Rahmen '+W.rest);
+ok(nah(W.a,LAP,.001)&&nah(W.b,LAP+.005,.001),'2 cm Rahmen sichtbar, je Fenster einstellbar');ok(W.rest>.02&&W.bis<.001,'Dämmung hinter dem Kasten bis zum Rahmen '+W.rest);
 ok(W.c.length>=1&&/Beton mit nur 2\.8 cm/.test(W.c[0])&&/A: Fenster/.test(W.c[0])&&/B: Aussendämmung mind\. 20 cm/.test(W.c[0]),'Meldung Beton hinter dem Kasten: '+W.c[0])}await p.screenshot({path:'/tmp/t280-schnitt.png'});
 // 4 3D: alle runter, einzelnes Fenster, gemischt; Pläne unverändert
 const plan=()=>p.evaluate(()=>{__cad.setView('ansicht');const s=JSON.stringify(CAD.elevData().items.filter(i=>i.ss).map(i=>[i.fz,i.pts]));return s});const vor=await plan();

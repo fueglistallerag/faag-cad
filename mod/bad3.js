@@ -149,7 +149,7 @@ let RT=null;
 function fluchten(el){const o=[];for(const w of C.M.walls){if(w.lv!==el.lv||w.arc)continue;const I=winfo(w);const dmin=Math.min(dist(el.p,I.a),dist(el.p,I.b),(()=>{const t=Math.max(0,Math.min(I.L,dot(sub(el.p,I.a),I.u)));return dist(el.p,add(I.a,mul(I.u,t)))})());if(dmin>2.5)continue;
  const b=Math.atan2(I.u[1],I.u[0])/DEG;for(let k=0;k<4;k++)o.push(((b+k*90)%360+360)%360)}return o}
 H.move.unshift((e,p)=>{if(!RT)return false;const el=RT.el;if(!RT.moved&&dist(p,RT.p0)*C.pv.s<5)return true;RT.moved=true;
- const v=sub(p,el.p);let a=((Math.atan2(v[1],v[0])/DEG+90)%360+360)%360,lab='';
+ const z=C.SYMB.drehZug(RT,el.p,p);if(z==null)return true;let a=((RT.rot0+z)%360+360)%360,lab='';
  if(!e.altKey){let best=null;for(const f of fluchten(el)){const df=Math.abs(((a-f)%360+540)%360-180);if(df<6&&(!best||df<best.df))best={f,df}}
   if(best){a=best.f;lab=' (Wandflucht)'}else a=Math.round(a/15)*15}
  el.rot=Math.round(((a%360)+360)%360*100)/100;C.say('Drehung '+el.rot+'°'+lab);C.renderPlan();return true});
