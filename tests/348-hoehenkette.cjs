@@ -1,4 +1,4 @@
-// Test 340 (mod:werk50, Christian 26.12.2026 «Vermassung könnte auch zusammengezogen werden und durchgängig sein»): Fassade 1:50 mit
+// Test 348 (mod:werk50, Christian 26.12.2026 «Vermassung könnte auch zusammengezogen werden und durchgängig sein»): Fassade 1:50 mit
 // einer durchgehenden Höhenkette über alle Geschosse, die kein Fenster und keine Kote schneidet. Abweichendes Fenster: eigene Kette.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const ok=(c,t)=>{console.log((c?'ok ':'FEHLER ')+t);if(!c)process.exitCode=1},ev=(f,a)=>p.evaluate(f,a);
@@ -13,6 +13,6 @@ ok(r.K.length===2&&r.K.some(k=>k===['90','1.35',oben,'90','1.35'].join('|')),'ei
 ok(r.K.some(k=>k==='1.30|95'),'abweichendes Fenster mit eigener Kette');ok(r.quer===0,'keine Kette über Fenster, Koten oder Text');
 const s=await ev(()=>{const C=CAD,S=C.newSheet('A1');S.vps=[{id:'v1',v:'a:sued',sc:50,x:250,y:250}];return(C.paperSvg(S,true).match(/data-w50fh/g)||[]).length});ok(s===2,'Planblatt und Druck gleich');
 // Fenster auf der ganzen Breite versetzt: keine freie Linie, dann je Achse wie bisher
-await ev(()=>{const C=CAD,o=C.M.open;for(const x of o){const eg=/EG/.test(x.id),i=+x.id.slice(-1);x.sill=.9;x.h=1.4;x.w=eg?3.7:5.1;x.t=eg?[2,5.97,9.95][i]:[3,8.9][i]}C.commit()});await p.waitForTimeout(300);r=await lies();
+await ev(()=>{const C=CAD,o=C.M.open;for(const x of o){const eg=/EG/.test(x.id),i=+x.id.slice(-1);x.sill=.9;x.h=1.4;x.w=eg?3.75:5.1;x.t=eg?[2,5.97,9.95][i]:[3,9.4][i]}C.commit()});await p.waitForTimeout(300);r=await lies();
 ok(r.K.length===2&&r.K.join('|').split('1.35').length>=3,'ohne freie Linie bleibt jedes Mass erhalten '+JSON.stringify(r.K));
 console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.log('FEHLER',e.message);process.exit(1)});
