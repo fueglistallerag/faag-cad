@@ -657,6 +657,12 @@ function terrEx(t){const A=ana();if(!PC||!A)return null;if(t._ex!==undefined)ret
         if(lr.some(r=>r.poly.some((q,i)=>{const b=r.poly[(i+1)%r.poly.length];for(let k=0;k<=4;k++)if(nah([q[0]+(b[0]-q[0])*k/4,q[1]+(b[1]-q[1])*k/4]))return true;return false})))lgw.add(w.id)}}
       return{out:PC.union(...ps.map(o=>[ringOf(o.p)]),...lg).map(P=>[P[0]]),wl:li===t.li?ps.filter(o=>o.t===2&&!(o.w&&lgw.has(o.w.id))&&amRand(o.p)).map(o=>[ringOf(o.p)]):[],aw:ps.filter(o=>o.t===2).map(o=>[ringOf(o.p)])}};
   const L=pl(t.li),U=pl(t.li+1);if(!L||!U)return null;let set=PC.difference(L.out,U.out);
+  // Mauerkrone zwischen der Fassade darüber und der Aussenkante (bis 32 cm, gleiche Regel wie im Zellraster) ist keine Terrasse, auch wenn sie an
+  // einer hängt: Stück zwischen den zwei gleichlaufenden Kanten weg, sonst läuft ein Dachrand der Fassade entlang (Test 132)
+  const kan=mp=>mp.flatMap(P=>P.flatMap(R=>R.slice(0,-1).map((a,i)=>{const b=R[i+1],l=len(sub(b,a));return{a,b,l,u:mul(sub(b,a),1/(l||1))}}))).filter(e=>e.l>.05),UK=kan(U.out),kr=[];
+  for(const e of kan(L.out))for(const f of UK){if(dot(e.u,f.u)<.998)continue;const n=[-f.u[1],f.u[0]],h=q=>dot(sub(q,f.a),n),x=q=>dot(sub(q,f.a),f.u),xa=x(e.a),xb=x(e.b),lo=Math.max(0,xa),hi=Math.min(f.l,xb);if(hi-lo<.05)continue;
+   const hy=v=>h(e.a)+(h(e.b)-h(e.a))*(v-xa)/(xb-xa),p=(v,y)=>add(add(f.a,mul(f.u,v)),mul(n,y)),y0=hy(lo),y1=hy(hi);if(Math.min(Math.abs(y0),Math.abs(y1))<1e-4||y0*y1<0||Math.max(Math.abs(y0),Math.abs(y1))>.32)continue;kr.push([ringOf([p(lo,0),p(hi,0),p(hi,y1),p(lo,y0)])])}
+  if(kr.length&&set.length)set=PC.difference(set,...kr);
   const cc=t.cells.map(k=>[A.cx(k%A.nx),A.cy((k/A.nx)|0)]),inR=(q,R)=>C.inPoly(q,R.slice(0,-1));set=set.filter(P=>cc.some(q=>inR(q,P[0])&&!P.slice(1).some(h=>inR(q,h))));if(!set.length)return null;
   const W=L.wl.length?PC.union(...L.wl):[],roh=W.length?PC.difference(set,W):set,par=W.length?PC.intersection(set,W):[];
   // Stücke, die nur aus Aussenwand bestehen (schmaler Keil vor der Fassade darüber), sind Mauerkrone und keine Terrassenfläche
