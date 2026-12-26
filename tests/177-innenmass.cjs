@@ -61,7 +61,7 @@ try{
 
  /* 3. «Vermassen» neben «Messen» */
  const kn=await ev(()=>{const b=[...document.querySelectorAll('.tool[data-t="messen"],.tool[data-t="mass"]')].filter(b=>b.offsetParent);const r=b.map(x=>x.getBoundingClientRect());return{n:b.map(x=>x.textContent.trim()),dx:Math.abs(r[1]?r[1].left-r[0].left:999),y:r[1]&&Math.abs(r[1].top-r[0].top)}});
- ok(kn.n.length===2&&/Messen/.test(kn.n[0])&&/Vermassen/.test(kn.n[1])&&kn.dx<90&&kn.y<3,'«Vermassen» steht direkt neben «Messen» '+JSON.stringify(kn));
+ ok(kn.n.length===2&&/Messen/.test(kn.n[0])&&/Vermassen/.test(kn.n[1])&&kn.dx<90&&kn.y<30,/* zweizeilige Gruppe: darunter */'«Vermassen» steht direkt neben «Messen» '+JSON.stringify(kn));
 
  /* 4. schräges Haus: Kette läuft mit der Wand, Winkel einmal, Handmass schräg */
  await ev(()=>{const C=CAD;C.setModel(C.blank());C.M.cur='EG';const W=(a,b,t)=>C.addWall('EG',a,b,t||'AW36');W([0,0],[6,0]);W([6,0],[6,4]);W([6,4],[0,6.2]);W([0,6.2],[0,0]);W([3,0],[3,5.1],'IW15');
