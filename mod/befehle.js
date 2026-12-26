@@ -10,7 +10,7 @@ const C=window.CAD,H=C.HOOKS,K=C.kontext,$=s=>document.querySelector(s),esc=s=>C
 const I0=C.kontext3.ICON;
 const ALLG=[['mv','Verschieben',/^Verschieben$/],['co','Kopieren',/^Kopieren$/],0,
  ['r9','Drehen 90°',/^Drehen 90°$/],['ro','Drehen frei',/^Drehen frei/],['dp','Drehen um Punkt',/^Drehen um Punkt/],0,
- ['mm','Spiegeln ↔',/^Spiegeln( ↔)?$/],['mw','Spiegeln ↕',/^Spiegeln ↕$/],['ma','Spiegeln an Achse',/^Spiegeln an Achse/],['kop','Beim Spiegeln das Original behalten',/^Spiegeln an Achse/],0,
+ ['mm','Spiegeln ↔',/^Spiegeln( ↔)?$/],['mw','Spiegeln ↕',/^Spiegeln ↕$/],['ma','Spiegeln an Achse',/^Spiegeln an Achse/],['kop','Beim Drehen und Spiegeln das Original behalten',/^Spiegeln an Achse/],0,
  ['of','Versetzen',/^Versetzen/],['ar','Reihe',/^Reihe/],0,
  ['tr','Stutzen / Verlängern',/^(Stutzen|Verbinden)/],['ab','Abrunden',/^Abrunden/],['sl','Teilen',/^(Teilen|Wand teilen)/],['al','Ausrichten',/^Ausrichten an/],0,
  ['del','Löschen',/^(Löschen|Abbruch \(gelb\))$/]];
@@ -110,7 +110,7 @@ new ResizeObserver(()=>passe()).observe(F);
 /* ---------- Bedienung ---------- */
 function klick(e){const b=e.target.closest('button');if(!b||b.disabled||b.closest('#bfv'))return;/* Knöpfe der Ansicht: mod/ansichtsbefehle.js */const q=b.getBoundingClientRect(),d=b.dataset,klein=!!b.closest('#fxbar');
  b.blur();// sonst löst Enter nach dem getippten Abstand den Knopf nochmals aus
- if(d.bfa==='kop'||d.bfkop){const k=$('#fx_k');k.checked=!k.checked;bald();C.say(k.checked?'Spiegeln behält das Original (Kopie).':'Spiegeln ohne Kopie.');return}
+ if(d.bfa==='kop'||d.bfkop){const k=$('#fx_k');k.checked=!k.checked;bald();C.say(k.checked?'Drehen und Spiegeln behalten das Original (Kopie).':'Drehen und Spiegeln ohne Kopie.');return}
  if(K.MODE)K.modeCancel();if(C.schieben6&&C.schieben6.MV)C.schieben6.cancel();// ein angefangenes Verschieben/Drehen zuerst abbrechen
  zeichne();if(!M0)return;const m=M0;
  const auf=(hd,L)=>K.menu({hd,L,id:m.id,ids:m.ids},q.left-2,q.bottom+1);

@@ -181,6 +181,12 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Raum tippen: Ecke klicken, «4 x 3.5», Enter (mod/eingabe.js `raumZiel`, Test 345), Nettomass innen.
 - Innenwand über ein Mass oder mit der Maus verschieben: anschliessende Innenwände behalten ihre Richtung und gleiten nach (`gleitet` in index.html, Test 346). Beim Eintippen ist die Wand, die sich bewegt, blau (`bewegteWand` in mod/aussenmass.js).
 - Fang an 2D-Zeichnungen (Linien, Kreise, Bogen: Schnittpunkt, Mittelpunkt, Quadrant): `kreise` in mod/fang.js, Test 347.
+
+### Richtungen am Bildschirm, Drehpunkt (Christian 26.12.2026, Tests 356, 357)
+- Der Plan kann gedreht sein (`C.VROT`). Alles, was der Benutzer als links/rechts/oben/unten oder als Winkel meint (Pfeiltasten, getippter Weg und Winkel, Spiegeln, Shift), läuft über `C.schirm` (mod/pfeil.js: `zuModell`, `vonModell`, `winkel`, `vonWinkel`, `viertel`, `gerade`). Nie direkt in Modell-x/y rechnen.
+- Getippte Länge gilt in der Richtung der gezeigten Vorschau (`richt` in mod/eingabe.js). Neue Zeichenwerkzeuge müssen ihr Vorschauende dort liefern.
+- Drehen mit wählbarem Drehpunkt: `rtStart(ids,{auto:true})` in mod/treppe3.js. Seine Handler liegen zuvorderst (H.start), die Griffe des Elements sind so lange aus (`body.t3dreh`). Der Drehgriff am Element selbst dreht um die Mitte.
+
 - «Rechtwinklig stellen» an einer Innenwand richtet alle zusammenhängenden schiefen Innenwände (`alle` in mod/rechtwinklig.js, Test 351); Bezug ist die Aussenwand, Möbel und Apparate an der Wand drehen mit.
 - «Beheben» ohne Kreis (Christian 26.12.2026, 911 W19): Alle Listen rufen `C.beheben(F,c)` (mod/hintergrund.js) auf, nie `F[2](c)` direkt. Bleibt die Meldung unverändert, würde aus einer Warnung ein Fehler oder hebt es ein früheres «Beheben» auf, wird alles zurückgestellt und der Grund gesagt; neue Warnungen werden genannt; Abgehaktes bleibt abgehakt (`C.symbole3.halten`). Wand über Wand hat nur noch eine Prüfung (`C.sockel` in mod/trennung.js, Bezug Aussenfläche der Tragschicht, gemessen an beiden Enden); mod/schnitt2.js nutzt sie für Griff und Befehl. Wände quer verschieben mit gleitenden Nachbarn: `C.sockel.quer(w,dx)`. Backstein nie aufdoppeln: `loesungen()` in mod/treppenwand.js wählt eine Steinstärke 12.5/15/17.5/20/25. Tests 341, 200.
 ## KI-Leiste: Probelauf und Prüfung (mod/kimass.js, mod/ki.js)

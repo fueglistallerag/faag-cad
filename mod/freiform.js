@@ -91,7 +91,7 @@ function snap(p,e){let q;try{const s=C.snapPoint(p,{faces:true,ends:true});q=s&&
  if(!q){const g=C.gs();q=[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]}else q=[q[0],q[1]];
  if(e&&e.shiftKey&&D&&D.pts.length&&OPT.form!=='rund'){const a=D.pts[D.pts.length-1],d=sub(p,a);// rechtwinklig: nur die Richtung, Länge vom Cursor
   if(OPT.form==='rect'){const s=Math.max(Math.abs(d[0]),Math.abs(d[1]));q=[a[0]+Math.sign(d[0]||1)*s,a[1]+Math.sign(d[1]||1)*s]}// Quadrat
-  else q=Math.abs(d[0])>=Math.abs(d[1])?[q[0],a[1]]:[a[0],q[1]]}
+  else{const g=C.schirm.gerade(sub(q,a));q=[a[0]+g[0],a[1]+g[1]]}}
  return q}
 function dirOf(){const P=D.pts,a=P[P.length-1];if(!D.cur)return[1,0];const d=sub(D.cur,a);if(len(d)<1e-6)return[1,0];const st=D.shift?Math.PI/2:Math.PI/12;const an=Math.round(Math.atan2(d[1],d[0])/st)*st;return[Math.cos(an),Math.sin(an)]}
 function cancel(){D=null;fldClose();C.renderPlan()}

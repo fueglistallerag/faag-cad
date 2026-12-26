@@ -65,7 +65,7 @@ await klick([3.3,1.6]);const tid=await p.evaluate(()=>CAD.sel);
 ok(await p.evaluate(()=>CAD.findAny(CAD.sel).s==='tisch4'),'Tisch angewählt');
 const r0=await p.evaluate(()=>CAD.findAny(CAD.sel).rot||0);
 ok(await p.locator('#fxbar [data-fx="dreh"]').isVisible(),'Minileiste: Drehen sichtbar');
-await p.click('#fxbar [data-fx="dreh"]');await p.waitForTimeout(150);
+await p.click('#fxbar [data-bfa="r9"]');await p.waitForTimeout(150);
 ok(await p.evaluate(([id,r0])=>CAD.findAny(id).rot===(r0+90)%360,[tid,r0]),'Minileiste: Tisch um 90° gedreht');
 await p.evaluate(id=>{const e=CAD.findAny(id);e.rot=20;e.p=[4.2,1.6];CAD.commit();CAD.select(id)},tid);await p.waitForTimeout(150);
 ok(await p.locator('#fxbar [data-s3al]').isEnabled(),'Minileiste: Ausrichten auch für Symbole');

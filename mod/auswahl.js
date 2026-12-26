@@ -271,7 +271,7 @@ H.down.unshift((e,p)=>{if(!EV||e.button!==0)return false;const r=raum(EV.r);if(!
 H.move.unshift((e,p)=>{if(!DR)return false;const w=sub(p,DR.p),r=raum(EV&&EV.r);if(!r)return false;if(!DR.bew&&len(w)*C.pv.s<3)return true;DR.bew=true;const tol=7/C.pv.s;
  if(DR.q){wandSetz(r,DR.q,DR.ox+w[0],DR.oz+w[1],tol,e.altKey)}else{const d=DR.d(w);setzB(r,DR.su+dot(d,DR.R.u),DR.sv+dot(d,DR.R.v),tol,e.altKey)}neuMalen();return true});
 H.up.unshift(()=>{if(!DR)return false;const d=DR;DR=null;if(d.bew){C.commit();C.renderPlan();C.renderProps()}return true});
-H.keys.unshift((e,k)=>{if(!EV)return false;if(k==='escape'){ende();return true}const D4={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,1],arrowdown:[0,-1]}[k],r=raum(EV.r);if(!D4||!r)return false;e.preventDefault&&e.preventDefault();const s=e.shiftKey?.05:.005,w=[D4[0]*s,D4[1]*s];
+H.keys.unshift((e,k)=>{if(!EV)return false;if(k==='escape'){ende();return true}const D4={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,1],arrowdown:[0,-1]}[k],r=raum(EV.r);if(!D4||!r)return false;e.preventDefault&&e.preventDefault();const s=e.shiftKey?.05:.005,w=EV.art==='w'?[D4[0]*s,D4[1]*s]:C.schirm.zuModell([D4[0]*s,D4[1]*s]);
  if(EV.art==='w'){const q=r.pl&&r.pl[EV.i];if(!q)return true;wandSetz(r,q,(q.ox||0)+w[0],(q.oz||0)+w[1],0,true)}else{const b=r.bod,R=rahmen(r),N=nzX(),d=N?C.z20.rot(w,-N.X.a):w;setzB(r,start(b.ax,b.ox,R.u0,R.u1)+dot(d,R.u),start(b.ay,b.oy,R.v0,R.v1)+dot(d,R.v),0,true)}C.commit();C.renderPlan();C.renderProps();return true});
 H.modelSet.push(()=>{EV=null;DR=null});
 // Versatz einer Wandfläche ab dem Start des Raums (sx/sz in mod/mengen.js)

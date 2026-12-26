@@ -285,7 +285,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
   C.renderPlan();return true}
  if(C.tool!=='zeichnen'&&C.tool!=='symbol')return false;
  if(C.tool==='symbol'){st.cur=p;st.snap=null;st.pl=symPlace(p,{s:st.sym,rot:st.rot,mir:st.mir,w:SYM[st.sym].w,free:e.altKey});C.renderPlan();return true}// mod:symbole
- const s=mySnap(p,e);st.cur=s.p;st.snap=s;C.renderPlan();return true});
+ C.cursor=p;const s=mySnap(p,e);st.cur=s.p;st.snap=s;C.renderPlan();return true});
 C.HOOKS.up.push((e,p)=>{if(!st.drag)return false;const d=st.drag;st.drag=null;
  if(d.i==='rot'&&!d.moved){d.el.rot=(Math.round((d.el.rot||0)/90)*90+90)%360;C.commit();C.say('Um 90° gedreht. Pfeil ziehen = frei drehen.');return true}// mod:symbole
  if(d.i==='mir'){if(symMir(d.el)){C.commit();C.say('Gespiegelt.')}else C.refresh();return true}

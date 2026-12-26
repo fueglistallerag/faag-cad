@@ -95,7 +95,7 @@ C.TXX.dk={get:(id)=>{const f=getField(id);return f?cm(dbOf(f)):null},
 /* ---------- Ziehen, Teilen ---------- */
 const snap=(p,e)=>{if(e&&e.shiftKey)return p;const g=C.gs?C.gs():.01;return[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]};
 H.down.unshift((e,p)=>{if(!ON||C.viewMode!=='plan'||e.button!==0)return false;
- if(SPLIT){const q=snap(p,e);if(!SPLIT.a){SPLIT.a=q;SPLIT.cur=q;C.renderPlan();return true}let b=q;if(!e.shiftKey){const d=sub(q,SPLIT.a);b=Math.abs(d[0])>Math.abs(d[1])?[q[0],SPLIT.a[1]]:[SPLIT.a[0],q[1]]}teilen(SPLIT.id,SPLIT.a,b);SPLIT=null;return true}
+ if(SPLIT){const q=snap(p,e);if(!SPLIT.a){SPLIT.a=q;SPLIT.cur=q;C.renderPlan();return true}let b=q;if(!e.shiftKey){const d=C.schirm.gerade(sub(q,SPLIT.a));b=[SPLIT.a[0]+d[0],SPLIT.a[1]+d[1]]}teilen(SPLIT.id,SPLIT.a,b);SPLIT=null;return true}
  const g=e.target.closest&&e.target.closest('[data-dfg],[data-dfm]');
  if(g){const s0=g.dataset.dfg||g.dataset.dfm,id=s0.slice(0,s0.lastIndexOf(':')),i=s0.slice(s0.lastIndexOf(':')+1);
   let f=getField(id);if(!f)return false;f=eigen(f);let k=+i;if(g.dataset.dfm){f.poly.splice(k+1,0,mul(add(f.poly[k],f.poly[(k+1)%f.poly.length]),.5));k=k+1}
