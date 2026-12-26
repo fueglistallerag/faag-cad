@@ -53,6 +53,29 @@ ok(q.lose===0&&q.sch===1,'Küche hängt sich an die Linie, Schacht am Ende ausse
 await p.keyboard.press('Escape');await p.waitForTimeout(100);
 await p.click('[data-kabtn="handweg"]');ok(await ev(()=>!(CAD.M.kanal.lt||[]).length),'Linien von Hand gelöscht: wieder automatisch');
 
+// 4b) Je Projekt anpassbar (Christian 26.12.2026 «nicht einen Standard»): Abstand Schacht, Schacht ziehen, Sohle bestehende Leitung
+const es=()=>ev(()=>{const v=CAD.kanal.rechnen(),n=v.N.find(n=>n.sch&&n.art==='s'),F=v.F;let e=1e9;for(let i=0;i<F.length;i++){const a=F[i],b=F[(i+1)%F.length],d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),t=Math.max(0,Math.min(1,((n.p[0]-a[0])*d[0]+(n.p[1]-a[1])*d[1])/(L*L)));e=Math.min(e,Math.hypot(n.p[0]-a[0]-d[0]*t,n.p[1]-a[1]-d[1]*t))}return{p:n.p,f:e,z:n.z,H:n.H}});
+let s0=await es();ok(Math.abs(s0.f-1)<.05,'Schacht 1.00 m vor der Fassade (Startwert): '+s0.f.toFixed(2));
+await p.fill('[data-kaset="abst"]','1.8');await p.press('[data-kaset="abst"]','Tab');let s1=await es();ok(Math.abs(s1.f-1.8)<.05,'Feld «Schacht vor Fassade» 1.80 m: '+s1.f.toFixed(2));
+{const a=await px(s1.p),b=await px([s1.p[0]+1.5,s1.p[1]-.8]);await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move((a[0]+b[0])/2,(a[1]+b[1])/2);await p.mouse.move(b[0],b[1]);await p.mouse.up()}
+s1=await es();q=await ev(()=>CAD.M.kanal.es);ok(q&&Math.hypot(s1.p[0]-q[0],s1.p[1]-q[1])<.01&&Math.hypot(s1.p[0]-(s0.p[0]),s1.p[1]-s0.p[1])>.5,'Schacht mit der Maus gezogen, Netz folgt');
+ok(await ev(()=>CAD.kanal.rechnen().E.every(e=>e.dn!==undefined)),'nach dem Ziehen hängt alles am Netz');
+const ref=await ev(()=>CAD.GEL.G().ref);
+// bestehende Leitung tiefer: steilere Grundstücksleitung bis zur Sohle
+await p.fill('[data-kaset="zA"]',String((ref+s1.z-1.0).toFixed(2)));await p.press('[data-kaset="zA"]','Tab');
+q=await ev(()=>{const v=CAD.kanal.rechnen(),g=v.GL.find(g=>g.art==='s');return{gef:g.gef,z1:g.z1,zA:g.zA,z0:g.z0,L:g.L,T:[...document.querySelectorAll('#plan [data-kanal] text')].map(t=>t.textContent)}});
+ok(Math.abs(q.z1-q.zA)<1e-6&&Math.abs(q.gef-Math.round((q.z0-q.zA)/q.L*1000)/10)<1e-6&&q.gef>2,'Sohle bestehend tiefer: Gefälle Grundstücksleitung '+q.gef+' % bis zur Sohle');
+ok(q.T.some(t=>/^Sohle bestehend = /.test(t)),'Anschluss: «Sohle bestehend» angeschrieben');
+// bestehende Leitung höher: Netz wird angehoben, Schacht weniger tief
+await p.fill('[data-kaset="zA"]',String((ref+s1.z+.3).toFixed(2)));await p.press('[data-kaset="zA"]','Tab');let s2=await es();
+q=await ev(()=>{const g=CAD.kanal.rechnen().GL.find(g=>g.art==='s');return{gef:g.gef,hoch:g.hoch}});
+ok(q.gef===2&&q.hoch>.3&&s2.z>s1.z+.3&&s2.H<s1.H,'Sohle bestehend höher: Netz '+(q.hoch||0).toFixed(2)+' m angehoben, Grundstücksleitung 2 %');
+// zu hoch: Hebeanlage
+await p.fill('[data-kaset="zA"]',String((ref+.2).toFixed(2)));await p.press('[data-kaset="zA"]','Tab');
+ok(await ev(()=>CAD.kanal.rechnen().W.some(w=>w[0]==='f'&&/Hebeanlage/.test(w[1]))),'Leitung höher als der Boden: Fehler «Hebeanlage»');
+await p.fill('[data-kaset="zA"]','');await p.press('[data-kaset="zA"]','Tab');await p.click('[data-kabtn="esweg"]');
+ok(await ev(()=>!CAD.M.kanal.es&&CAD.M.kanal.zA==null),'Sohle leer und «Schacht wieder automatisch»');
+
 // 5) Planblatt 1:100
 ok(await ev(()=>(CAD.HOOKS.vpx||[]).some(x=>x.k==='ka'&&x.list().length)),'Ansicht «Kanalisationsplan» fürs Planblatt');
 await p.click('[data-kabtn="blatt"]');await p.waitForFunction(()=>CAD.viewMode==='layout');await p.waitForTimeout(600);
