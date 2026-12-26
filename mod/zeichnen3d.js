@@ -100,7 +100,7 @@ function click(e){const tool=C.tool,M=C.M;
  if(tool==='fenster'||tool==='tuer'){const o=s.open;if(!o){C.say('In eine bestehende Wand klicken.');return}if(o.bad){C.say(o.bad);return}
   if(o.w.lv!==M.cur)M.cur=o.w.lv;const r=C.placeOpening(o.w,tool,tool==='fenster'?C.ftpl:C.ttpl,o.t,tool==='tuer'?{hinge:C.doorHinge}:{});if(r.err){C.say(r.err);return}C.commitSel(r.o.id);return}
  const sp=s.p,dp=C.drawPts;
- if(tool==='wall'){if(dp.length){const a=dp[dp.length-1];if(len(sub(sp,a))>.05){C.splitRoomsByWall(C.addWall(M.cur,a,sp,C.wtype));C.commit()}}C.drawPts.push(sp);C.hint();return}
+ if(tool==='wall'){if(dp.length&&C.bedienung2){C.bedienung2.placeSeg(sp);C.hint();return}/* gleiche Bezugslinie wie im Grundriss */if(dp.length){const a=dp[dp.length-1];if(len(sub(sp,a))>.05){C.splitRoomsByWall(C.addWall(M.cur,a,sp,C.wtype));C.commit()}}C.drawPts.push(sp);C.hint();return}
  if(tool==='room'){if(!dp.length){C.drawPts=[sp];C.hint();return}const a=dp[0];if(len(sub(sp,a))<.3)return;if(Math.abs(sp[0]-a[0])<.3||Math.abs(sp[1]-a[1])<.3){C.say('Der Raum ist zu schmal.');return}
   const r=C.addRoom(M.cur,[a,[sp[0],a[1]],sp,[a[0],sp[1]]],null,'Wohnen',C.rtype);C.drawPts=[];C.commit();if(r)C.select(r.id);C.hint();return}
  if(tool==='treppe'){if(!dp.length){C.drawPts=[sp];C.hint();return}const a=dp[0];if(len(sub(sp,a))<.3)return;const d=sub(sp,a),an=Math.round(Math.atan2(d[1],d[0])/(Math.PI/2))*(Math.PI/2);

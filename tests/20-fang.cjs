@@ -38,6 +38,7 @@ ok((await M()).walls.length===n0,'Rückgängig');
 /* 2. Leeres Blatt: Fang und Winkel */
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=3;CAD.pv.s=60;CAD.renderPlan()});
+await p.evaluate(()=>{CAD.bedienung2.REF='achse'});// Masse unten sind Achsmasse
 await p.click('[data-t="wall"]');await p.click('[data-wfang="15"]');
 await p.mouse.click(...await S(0,0));await p.mouse.click(...await S(6,0));await p.mouse.click(...await S(6,4));await p.keyboard.press('Escape');await p.keyboard.press('Escape');/* mod:enteresc: 1. Esc beendet den Zug, 2. das Werkzeug */
 // Mittelpunkt
@@ -95,7 +96,7 @@ ok(await p.evaluate(id=>CAD.sel===id,w0),'Wand gewählt');
 ok(await p.isVisible('#fxbar'),'Werkzeugleiste Bearbeiten sichtbar');
 await p.screenshot({path:'/tmp/cadtest-fang-bar.png'});
 // Versatz 1.20 auf die Südseite
-await p.fill('#fx_d','120');await p.click('[data-fx="versatz"]');await p.mouse.click(...await S(3,-2));await p.waitForTimeout(150);
+await p.click('[data-fx="versatz"]');await p.fill('#fx_d','120');/* Feld kommt nach dem Knopf (mod:befehle) */await p.mouse.click(...await S(3,-2));await p.waitForTimeout(150);
 m=await M();const off=m.walls.find(w=>Math.abs(w.a[1]+1.2)<1e-6&&Math.abs(w.b[1]+1.2)<1e-6);ok(off,'Versatz-Kopie bei y = -1.20');
 ok(off&&m.open.some(o=>o.wall===off.id),'Fenster mitkopiert');
 // Drehen 90° per Befehl (Kopie ist gewählt)

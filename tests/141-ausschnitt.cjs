@@ -69,6 +69,9 @@ await p.click('[data-pb="sit:A"]');await p.waitForTimeout(600);
 const s=await ev(()=>({ga:document.querySelectorAll('#svg [data-galinie]').length,gat:[...document.querySelectorAll('#svg [data-gatxt]')].map(t=>t.textContent),gw:document.querySelectorAll('#svg [data-gewraum]').length,hw:document.querySelectorAll('#svg [data-hwzone]').length,
  box:(document.querySelector('[data-bzbox]')||{}).textContent||''}));console.log(JSON.stringify(s));
 ok(s.ga===1&&s.gat.length===4&&s.gat.every(t=>t==='GA 5.00')&&s.gw===1&&s.hw===1,'Situation: Grenzabstandslinie mit «GA 5.00» je Grenze, Gewässerraum schraffiert, Hochwasserzone');
+const nah=await ev(()=>{const S=document.querySelector('#svg'),L=[...S.querySelectorAll('[data-galinie]')].map(e=>e.getAttribute('points').trim().split(/\s+/).map(q=>q.split(',').map(Number)));const d=(q,a,b)=>{const v=[b[0]-a[0],b[1]-a[1]],l2=v[0]*v[0]+v[1]*v[1]||1,t=Math.max(0,Math.min(1,((q[0]-a[0])*v[0]+(q[1]-a[1])*v[1])/l2));return Math.hypot(q[0]-a[0]-v[0]*t,q[1]-a[1]-v[1]*t)};
+ return [...S.querySelectorAll('[data-gatxt]')].map(t=>{const q=[+t.getAttribute('x'),+t.getAttribute('y')],fs=+t.getAttribute('font-size');let m=1e9;for(const P of L)for(let k=1;k<P.length;k++)m=Math.min(m,d(q,P[k-1],P[k]));return m/fs})});
+console.log('nah',JSON.stringify(nah));ok(nah.length&&nah.every(v=>v>.6&&v<1.6),'«GA» steht direkt neben seiner Linie (Christian 26.12.2026)');
 ok(/Wohnzone II/.test(s.box)&&/BNO Villmergen § 7/.test(s.box)&&/Grenzabstand 5\.00 m/.test(s.box)&&/Gewässerraum/.test(s.box),'Box rechts: Zone, BNO-Werte, Gewässerraum');
 await p.mouse.move(5,5);await p.screenshot({path:'/tmp/ausschnitt-sit.png'});
 // Gebäude in den Gewässerraum schieben → Fehler in der Prüfung

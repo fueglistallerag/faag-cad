@@ -68,7 +68,7 @@ function door20(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)
  {const h0=Q(ht,d0),leaf=Q(ht,d0+s*wl),o0=Q(os-k*(a-fb),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   o+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`}
  // Bruch Rohmass Breite/Höhe, darunter Zarge und Licht
- const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+s*C.pm(5.4)));let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const m=zMass(x);
+ const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+s*C.pm(5.4)));const ang=C.txtW(I.u);const m=zMass(x);
   o+=`<g pointer-events="none" data-zk="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?BLUE:'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.tuerLD(x)}${C.fmD(C.tuerMass(x,'w'))}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(C.tuerMass(x,'h'))}</text>${C.leibO&&C.leibO(x)?C.tuerZeile(x,fs)/* mod:leibung */:`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.72)}" fill="#555" data-zk="zlbl">Zarge ${esc(z.k)} · roh ${cm(m.rb)}/${cm(m.rh)}</text>`}</g>`}
  return `<g data-id="${x.id}" data-zarge="${esc(z.id)}">${o}</g>`}
 // zuerst: im 1:20 jede Tür (auch mit Typ «Stahlzarge»)
@@ -81,9 +81,10 @@ function setZt(o,id){const z0=zt(o),z1=ZT.find(z=>z.id===id)||ZT[0];if(z0.id===z
  C.commit();const m=zMass(o);C.say(`Zarge ${z1.k}: Licht ${cm(m.lb)}/${cm(m.lh)}, Rohmass ${cm(m.rb)}/${cm(m.rh)} (B ${z1.b} mm, A ${z1.a} mm).`)}
 const zOpts=o=>{const cur=zt(o).id,op=L=>L.map(z=>`<option value="${z.id}"${z.id===cur?' selected':''}>${esc(z.n)} · B ${z.b} / A ${z.a}</option>`).join('');
  return`<optgroup label="Normstandard">${op(ZT.filter(z=>z.std))}</optgroup><optgroup label="Weitere">${op(ZT.filter(z=>!z.std))}</optgroup>`};
-H.props.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!isDoor(el)||C.leibO&&C.leibO(el)/* mod:leibung Aussentür hat einen Blockrahmen: Kernfelder mit Durchgang */)return;const m=zMass(el);
+// mod:spalte: Zusatz unter den Kernfeldern (Durchgang, Anschlag, Status, Abstand); vorher ersetzte er sie
+H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!isDoor(el)||C.leibO&&C.leibO(el)/* mod:leibung Aussentür hat einen Blockrahmen */)return'';const m=zMass(el);
  if(!fein())return`<p class="sub" data-zk="zinfo"><b>Zarge</b>: Normzarge UD (Umfassungszarge, automatisch) · Licht ${cm(m.lb)}/${cm(m.lh)} · Rohmass ${cm(m.rb)}/${cm(m.rh)}. Typ wählbar im <a href="#" data-zka="m20">Massstab 1:20</a>.</p>`;
- return`<p class="ttl">Zarge</p>`+C.row('Typ',`<select data-zk="zt">${zOpts(el)}</select>`)+
+ return`<h4>Zarge</h4>`+C.row('Typ',`<select data-zk="zt">${zOpts(el)}</select>`)+
   `<p class="sub" data-zk="zinfo">Rohmass ${cm(m.rb)}/${cm(m.rh)} = Licht ${cm(m.lb)}/${cm(m.lh)} + B ${m.z.b} / A ${m.z.a} mm · Bodeneinstand 40 mm · Zargentiefe ${Math.round(m.ztief*1000)} mm (Wand ${Math.round(m.wst*1000)} + 30) · Falz auf der Aufschlagseite.</p>`});
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-zk="zt"]');if(!s)return;const o=C.sel&&C.findAny(C.sel);if(isDoor(o))setZt(o,s.value)});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-zka="m20"]');if(!a)return;e.preventDefault();zuMst20(C.sel)});
@@ -112,7 +113,7 @@ function stack(cx,cy){if(!C.svg)return[];const els=document.elementsFromPoint(cx
  const out=[];for(const id of ids){let i=out.findIndex(r=>inside(id,r));if(i<0)out.push(id);else out.splice(i,0,id)}return out}
 const GRIP='[data-door],[data-grip],[data-ed],[data-sec],[data-hgm],[data-zkk],[data-zknue],.grip,[data-b2ed],[data-bdf],[data-zg],[data-kxbg]';// Griffe gehen vor
 let LAST={x:-99,y:-99,ids:[],tUp:0},PEND=null;const MEMO=new WeakMap();
-const planSel=()=>C.viewMode==='plan'&&!C.blatt&&C.tool==='sel';
+const planSel=()=>C.viewMode==='plan'&&!C.blatt&&C.tool==='sel'&&!(C.schieben6&&C.schieben6.MV);/* beim Verschieben/Kopieren setzt der Klick den Punkt */
 H.hitPick.push(e=>{if(!e||e.clientX==null||!planSel())return undefined;if(MEMO.has(e))return MEMO.get(e);
  const top=document.elementFromPoint(e.clientX,e.clientY);if(!top||!C.svg.contains(top)||!top.closest('[data-id]')||top.closest(GRIP))return undefined;
  const L=stack(e.clientX,e.clientY);let r;

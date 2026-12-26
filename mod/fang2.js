@@ -141,7 +141,7 @@ function mitte(ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=[];
 function dreh(an,c){const ids=selIds();if(!ids.length)return 'Zuerst Bauteile wählen.';if(!an)return 'Winkel 0° – nichts gedreht.';
  const A=anschluesse(ids);c=c||mitte(ids);const r=C.fang.opDreh(an,c);const n=schliessen(A);if(n){C.refitRooms=true;C.commit()}
  return r+(n?' Anschlüsse wieder geschlossen ('+n+').':'')}
-function spiegel(axDeg){const ids=selIds();if(!ids.length)return 'Zuerst Bauteile wählen.';const c=mitte(ids),k=[Math.cos(axDeg*DEG),Math.sin(axDeg*DEG)];
+function spiegel(axDeg){const ids=selIds();if(!ids.length)return 'Zuerst Bauteile wählen.';const c=mitte(ids),k=C.schirm.zuModell([Math.cos(axDeg*DEG),Math.sin(axDeg*DEG)]);
  const A=anschluesse(ids),copy=!!(document.getElementById('fx_k')||{}).checked;const r=C.fang.opSpiegel(c,add(c,k),copy);const n=copy?0:schliessen(A);if(n){C.refitRooms=true;C.commit()}
  return r.replace(/\.$/,'')+' an der Mitte ('+(axDeg===90?'senkrechte':'waagrechte')+' Achse).'+(n?' Anschlüsse wieder geschlossen ('+n+').':'')}
 // Knöpfe im Feld «Bearbeiten» (mod/fang.js) übernehmen: sofort statt Punkt klicken

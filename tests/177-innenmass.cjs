@@ -61,7 +61,7 @@ try{
 
  /* 3. «Vermassen» neben «Messen» */
  const kn=await ev(()=>{const b=[...document.querySelectorAll('.tool[data-t="messen"],.tool[data-t="mass"]')].filter(b=>b.offsetParent);const r=b.map(x=>x.getBoundingClientRect());return{n:b.map(x=>x.textContent.trim()),dx:Math.abs(r[1]?r[1].left-r[0].left:999),y:r[1]&&Math.abs(r[1].top-r[0].top)}});
- ok(kn.n.length===2&&/Messen/.test(kn.n[0])&&/Vermassen/.test(kn.n[1])&&kn.dx<90&&kn.y<3,'«Vermassen» steht direkt neben «Messen» '+JSON.stringify(kn));
+ ok(kn.n.length===2&&/Messen/.test(kn.n[0])&&/Vermassen/.test(kn.n[1])&&kn.dx<90&&kn.y<30,/* zweizeilige Gruppe: darunter */'«Vermassen» steht direkt neben «Messen» '+JSON.stringify(kn));
 
  /* 4. schräges Haus: Kette läuft mit der Wand, Winkel einmal, Handmass schräg */
  await ev(()=>{const C=CAD;C.setModel(C.blank());C.M.cur='EG';const W=(a,b,t)=>C.addWall('EG',a,b,t||'AW36');W([0,0],[6,0]);W([6,0],[6,4]);W([6,4],[0,6.2]);W([0,6.2],[0,0]);W([3,0],[3,5.1],'IW15');
@@ -69,14 +69,14 @@ try{
  await ev(()=>{const C=CAD;[[1.5,2],[4.5,2]].concat([[1.5,2.5],[5,2.5]].map(([x,y])=>{const a=Math.PI/9;return[9+x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]})).forEach((q,i)=>{if(C.M.rooms.some(r=>C.inPoly(q,r.poly)))return;const f=C.raum5.felder('EG').F.find(f=>C.inPoly(q,f.poly));C.addRoom('EG',f.poly,null,'Zimmer '+(i+1),'auto')});C.commit()});
  await mst(50);L=await txt();
  ok(L.some(k=>k.t.join('|')==='335|2.77|125|3.77|335'&&Math.abs(k.u[1]/k.u[0]-Math.tan(Math.PI/9))<1e-3),'Kette im 20° gedrehten Teil läuft mit der Wand');
- ok(L.filter(k=>k.art==='winkel').length===2&&await ev(()=>document.querySelectorAll('#svg [data-iawinkel]').length)===2,'Winkel an beiden schiefen Aussenecken (Christian 25.12.2026), innen nicht nochmals, rechte Winkel ohne Angabe');
+ ok(L.filter(k=>k.art==='winkel').length===3&&await ev(()=>document.querySelectorAll('#svg [data-iawinkel]').length)===3,'Winkel an beiden schiefen Aussenecken und an der Innenwand, je Wandpaar einmal, rechte Winkel ohne Angabe (Christian 26.12.2026)');
  ok(await ev(()=>/^(110\.1|69\.9)$/.test(document.querySelector('#svg [data-iawinkel]').dataset.iawinkel)),'Winkel stimmt');
  ok(L.some(k=>k.t.join('|')==='2.95|135|2.95'),'schräge Wand: eine Masslinie mit beiden Räumen, keine parallelen Zwischenmasse');
  ok(L.filter(k=>k.art==='kette').every(k=>k.keys.every(x=>x.startsWith('m:')))&&L.filter(k=>k.art==='kette').length<=await ev(()=>CAD.M.walls.length),'höchstens eine Kette je Wand');
  // Winkel ziehen → bleibendes Winkelmass, automatisches weg
  q=await ev(()=>{const h=document.querySelector('#svg [data-iawinkel] [data-iahit]').getAttribute('points').split(' ')[8].split(',').map(Number),r=CAD.svg.getBoundingClientRect();return[r.left+h[0],r.top+h[1]]});
  await p.mouse.move(...q);await p.mouse.down();await p.mouse.move(q[0]-8,q[1]+14,{steps:4});await p.mouse.up();await p.waitForTimeout(200);
- ok(await ev(()=>CAD.M.angs.length===1&&document.querySelectorAll('#svg [data-iawinkel]').length===1),'Winkel gezogen: bleibt als Winkelmass, an dieser Ecke kein zweiter, die andere Ecke behält ihren');
+ ok(await ev(()=>CAD.M.angs.length===1&&document.querySelectorAll('#svg [data-iawinkel]').length===2),'Winkel gezogen: bleibt als Winkelmass, an dieser Ecke kein zweiter, die anderen behalten ihren');
  // Handmass zwischen zwei Ecken der schrägen Wand: Kette parallel zur Wand
  const E=await ev(()=>{const r=CAD.M.rooms.find(r=>r.name==='Zimmer 4')||CAD.M.rooms[CAD.M.rooms.length-1];const P=r.poly;let b=[0,0];for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>b[0])b=[l,a,c]}return b});
  await ev(()=>{CAD.select(null);CAD.setTool('mass');CAD.fitPlan();CAD.renderPlan()});await p.waitForTimeout(400);await ev(()=>{CAD.fitPlan();CAD.renderPlan()});for(const x of [E[1],E[2]]){const s=await S(x);await p.mouse.move(...s);await p.waitForTimeout(60);await p.mouse.click(...s);await p.waitForTimeout(120)}

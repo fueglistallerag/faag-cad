@@ -75,7 +75,7 @@ await p.screenshot({path:'/tmp/cadtest-bed-mass2.png'});
 await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 
 /* 6. Abbruch an gezeichneten Wänden */
-await p.click('[data-t="wall"]');await p.mouse.click(...await S(1,3));await p.mouse.click(...await S(6,3));await p.keyboard.press('Escape');await p.keyboard.press('Escape');
+await p.evaluate(()=>{CAD.bedienung2.REF='achse'});/* Achsmasse */await p.click('[data-t="wall"]');await p.mouse.click(...await S(1,3));await p.mouse.click(...await S(6,3));await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 const fw=await p.evaluate(()=>CAD.M.walls.find(w=>Math.abs(w.a[1]-3)<1e-6&&Math.abs(w.b[1]-3)<1e-6).id);
 await p.click('[data-t="fenster"]');await p.mouse.move(...await S(4.5,3));await p.waitForTimeout(80);await p.mouse.click(...await S(4.5,3));await p.waitForTimeout(150);await p.keyboard.press('Escape');
 const nOp=await p.evaluate(id=>CAD.M.open.filter(o=>o.wall===id).length,fw);ok(nOp===1,'Fenster in freier Wand');

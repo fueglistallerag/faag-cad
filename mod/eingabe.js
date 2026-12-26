@@ -27,7 +27,7 @@ function einheit(){const s=window.BZ_SERVER&&String(window.BZ_SERVER.einheit||''
 function setEinheit(u){try{if(u==='cm')localStorage.setItem(EKEY,'cm');else localStorage.removeItem(EKEY)}catch(_){}C.refresh&&C.refresh(false)}
 // «923cm», «9.23 m», «9,23», «17'225 mm», «-0.5» → Meter; ohne Einheit = Büro-Einheit
 const NUMRE=/^([-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+))(mm|cm|dm|m)?$/;
-function teile(s){s=String(s??'').trim().toLowerCase().replace(/[’'`´\s]/g,'').replace(/meter$/,'m').replace(/zentimeter$/,'cm').replace(/millimeter$/,'mm');
+function teile(s){s=String(s??'').trim().toLowerCase().replace(/^([-+]?\d+)⁵\s*(?:cm)?$/,'$1.5cm').replace(/⁵/g,'5')/* «17.57⁵» und «33⁵» wie auf dem Plan */.replace(/[’'`´\s]/g,'').replace(/meter$/,'m').replace(/zentimeter$/,'cm').replace(/millimeter$/,'mm');
  const m=s.match(NUMRE);if(!m)return null;const v=parseFloat(m[1].replace(',','.'));if(!isFinite(v))return null;return{v,u:m[2]||null,dez:/[.,]/.test(m[1])}}
 const UF={mm:.001,cm:.01,dm:.1,m:1};
 function lenParse(s,u){const t=teile(s);if(!t)return null;return r6(t.v*UF[t.u||u||einheit()])}
@@ -41,10 +41,13 @@ const aufMm=v=>Math.abs(v*1000-Math.round(v*1000))<2e-3;
 function lenIn(m,u){u=u||einheit();if(!isFinite(+m))return'';if(!aufMm(+m))m=Math.round(m*100)/100;if(u==='cm'){const c=Math.round(m*1000)/10;return String(c)}
  const mm=Math.round(m*1000);return mm%10?(mm/1000).toFixed(3):(mm/1000).toFixed(2)}
 // Anzeige wie Plan-Mass: 17.225 → «17.22⁵», 17.227 → «17.227», 17.23 → «17.23»
-function fmMm(m){if(!isFinite(+m))return'';if(!aufMm(+m))return(Math.round(m*100)/100).toFixed(2);const mm=Math.round(Math.abs(m)*1000),sg=m<0&&mm?'-':'',r=mm%10;
+// Alles andere rundet wie die Vermassung auf den halben cm (Christian 26.12.2026: «zeigt auch eine andere Zahl an als die Vermassung»)
+function fmPlan(m){if(!isFinite(+m))return'';const h=Math.round(Math.abs(m)*200),sg=m<0&&h?'-':'';return sg+(Math.floor(h/2)/100).toFixed(2)+(h%2?'⁵':'')}
+const nahMm=v=>Math.abs(v*1000-Math.round(v*1000))<.05;
+function fmMm(m){if(!isFinite(+m))return'';if(!nahMm(+m))return fmPlan(m);const mm=Math.round(Math.abs(m)*1000),sg=m<0&&mm?'-':'',r=mm%10;
  if(!r)return sg+(mm/1000).toFixed(2);if(r===5)return sg+((mm-5)/1000).toFixed(2)+'⁵';return sg+(mm/1000).toFixed(3)}
 const fmGrad=d=>(Math.round(d*100)/100).toFixed(2)+'°';
-Object.assign(C,{einheit,setEinheit,lenParse,lenEin,lenIn,fmMm,fmGrad});
+Object.assign(C,{einheit,setEinheit,lenParse,lenEin,lenIn,fmMm,fmPlan,fmGrad});
 
 // Einstellungen: Masseinheit (Büro)
 {const orig=C.einstellungen;if(orig)C.einstellungen=function(...a){const r=orig.apply(this,a);try{einstZeile()}catch(e){console.warn(e)}return r}}
@@ -63,26 +66,40 @@ function boxEl(){let d=$('#egIn');if(d)return d;d=document.createElement('div');
  inp.addEventListener('input',()=>boxVorschau());inp.addEventListener('blur',()=>setTimeout(()=>{if(BOX&&document.activeElement!==inp)boxZu()},0));
  d.addEventListener('pointerdown',e=>e.stopPropagation());return d}
 function boxAuf(kind,ch,label,hint){const d=boxEl(),inp=d.querySelector('input');BOX={kind,d,inp};
- d.querySelector('[data-egl]').textContent=label;d.querySelector('[data-egu]').textContent=kind==='z:rechteck'?einheit()+' (B x T)':einheit();d.querySelector('[data-egh]').textContent=hint||'Enter setzt · Esc bricht ab · «923cm» oder «9.23m» geht auch';
+ d.querySelector('[data-egl]').textContent=label;d.querySelector('[data-egu]').textContent=kind==='z:rechteck'||kind==='raum'?einheit()+' (B x T)':einheit();d.querySelector('[data-egh]').textContent=hint||'Enter setzt · Esc bricht ab · «923cm» oder «9.23m» geht auch';
  inp.value=ch||'';d.style.display='block';boxPos();inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);boxVorschau()}
 function boxPos(){if(!BOX)return;const pl=$('#plan').getBoundingClientRect(),sr=C.svg.getBoundingClientRect(),q=C.cursor;const c=q?C.W2S(q):[sr.width/2,sr.height/2];
  BOX.d.style.left=Math.max(4,Math.min(pl.width-250,c[0]+sr.left-pl.left+22))+'px';BOX.d.style.top=Math.max(4,Math.min(pl.height-64,c[1]+sr.top-pl.top+22))+'px'}
 function boxZu(){if(!BOX)return;BOX.d.style.display='none';const f=document.activeElement;const b=BOX;BOX=null;if(f===b.inp)f.blur()}
 const Z=()=>C.zeichnen2d;
-// Richtung vom Ausgangspunkt zum Cursor
-function richt(a){const c=C.cursor;let d=c?sub(c,a):[1,0];if(len(d)<1e-6)d=[1,0];return nrm(d)}
+// Richtung vom Ausgangspunkt zum Ende der gezeigten Vorschau (Christian 26.12.2026: «wenn ich … ein Mass eingebe springt sie in die andere Richtung»)
+function richt(a,c){let d=c?sub(c,a):[0,0];if(len(d)<1e-6)d=C.schirm.zuModell([1,0]);return nrm(d)}
+// Breite × Tiefe wie am Bildschirm, Seite nach dem Zeiger
+function eckZiel(a,c,b,h){const s=c?C.schirm.viertel(sub(c,a),true):[1,1];return add(a,C.schirm.viertel([(Math.sign(s[0])||1)*b,(Math.sign(s[1])||1)*h]))}
 function zZiel(v){const z=Z(),st=z.st,p=st.pts;if(!p.length)return null;const a=p[p.length-1];
  if(st.zt==='rechteck'){const t=String(v||'').toLowerCase().split(/\s*(?:x|×|\*|\/|;)\s*|\s+/).filter(Boolean);const b=lenParse(t[0]);if(b==null||b<=0)return null;const h=t[1]!=null?lenParse(t[1]):b;if(h==null||h<=0)return null;
-  const c=C.cursor||add(a,[1,1]),sx=Math.sign(c[0]-a[0])||1,sy=Math.sign(c[1]-a[1])||1;return{p:add(a,[sx*b,sy*h]),txt:fmMm(b)+' × '+fmMm(h)+' m'}}
- const L=lenParse(v);if(L==null||L<=0)return null;const c0=st.zt==='kreis'?p[0]:a;return{p:add(c0,mul(richt(c0),L)),txt:(st.zt==='kreis'?'Radius ':'Länge ')+fmMm(L)+' m'}}
-function msZiel(v){const MS=C.bedienung2&&C.bedienung2.MS;if(!MS||MS.fix)return null;const L=lenParse(v);if(L==null||L<=0)return null;return{p:add(MS.a,mul(richt(MS.a),L)),L}}
+  return{p:eckZiel(a,st.cur,b,h),txt:fmMm(b)+' × '+fmMm(h)+' m'}}
+ const L=lenParse(v);if(L==null||L<=0)return null;const c0=st.zt==='kreis'?p[0]:a;return{p:add(c0,mul(richt(c0,st.cur),L)),txt:(st.zt==='kreis'?'Radius ':'Länge ')+fmMm(L)+' m'}}
+function msZiel(v){const MS=C.bedienung2&&C.bedienung2.MS;if(!MS||MS.fix)return null;const L=lenParse(v);if(L==null||L<=0)return null;return{p:add(MS.a,mul(richt(MS.a,MS.b),L)),L}}
+function rfZiel(v){const R=C.referenz&&C.referenz.start,s=C.snapInfo;if(!R)return null;const L=lenParse(v);if(L==null||L<=0)return null;return{p:add(R,mul(richt(R,C.referenz.ziel||s&&s.p||C.cursor),L)),L}}
+// Raum: zweite Ecke aus «17.24 x 6.71» (Nettomass innen), Seite nach der Maus. Nur eine Zahl: Breite, die Tiefe kommt vom Zeiger
+function raumZiel(v){const a=C.drawPts[0];if(!a)return null;const t=String(v||'').toLowerCase().split(/\s*(?:x|×|\*|\/|;)\s*|\s+/).filter(Boolean),b=lenParse(t[0]),c=C.cursor;if(b==null||b<=0)return null;
+ const h=t[1]!=null?lenParse(t[1]):c?Math.abs(C.schirm.viertel(sub(c,a),true)[1]):1;if(h==null||h<=0)return null;return{p:eckZiel(a,c,b,h),b,h}}
 function boxVorschau(){if(!BOX)return;const v=BOX.inp.value;
+ if(BOX.kind==='raum'){const r=raumZiel(v);if(r){C.preview={type:'room',pts:[C.drawPts[0],r.p]};C.renderPlan()}return}
  if(BOX.kind.startsWith('z:')){const r=Z()&&zZiel(v);if(r){Z().st.cur=r.p;C.renderPlan()}}
- else if(BOX.kind==='messen'){const r=msZiel(v);if(r){C.bedienung2.MS.b=r.p;C.renderPlan()}}}
+ else if(BOX.kind==='messen'){const r=msZiel(v);if(r){C.bedienung2.MS.b=r.p;C.renderPlan()}}
+ else if(BOX.kind==='refl'){const r=rfZiel(v);if(r){C.referenz.ziel=r.p;C.renderPlan()}}}
+// Maus bewegt, während das Feld offen ist: neue Richtung, die getippte Länge bleibt stehen
+H.move.unshift(()=>{if(BOX){if(BOX.kind==='refl')C.referenz.ziel=null;queueMicrotask(boxVorschau)}return false});
 function boxOk(){if(!BOX)return;const k=BOX.kind,v=BOX.inp.value.trim();
  if(k.startsWith('z:')){const r=zZiel(v);if(!r){C.say(k==='z:rechteck'?'Grösse nicht erkannt – z. B. 4 x 3, 400 x 300 cm oder 4.5.':'Zahl nicht erkannt – z. B. 9.23, 923cm oder 9,23.');BOX.inp.select();return}
   boxZu();Z().clickZ(r.p);C.say(r.txt+' gesetzt.'+(['pline','schraff'].includes(Z().st.zt)?' Weiter klicken oder nächste Länge tippen, Enter = fertig.':''));C.renderPlan();return}
- if(k==='messen'){const r=msZiel(v);boxZu();if(!r){C.say('Zahl nicht erkannt – z. B. 3.5 oder 350cm.');return}const MS=C.bedienung2.MS;MS.b=r.p;MS.fix=true;C.drawPts=[];const d=sub(MS.b,MS.a);
+ if(k==='raum'){const r=raumZiel(v);if(!r||r.b<.3||r.h<.3){C.say(r?'Der Raum ist zu schmal.':'Grösse nicht erkannt – z. B. 4 x 3.5 oder 400 x 350 cm.');BOX.inp.select();return}
+  const a=C.drawPts[0];boxZu();const x=C.addRoom(C.M.cur,[a,[r.p[0],a[1]],r.p,[a[0],r.p[1]]],null,'Wohnen',C.rtype);C.drawPts=[];C.preview=null;if(x)C.commitSel(x.id);else C.commit();C.hint();
+  if(x){const X=x.poly.map(q=>q[0]),Y=x.poly.map(q=>q[1]),B=Math.max(...X)-Math.min(...X),D=Math.max(...Y)-Math.min(...Y);C.say('Raum '+fmMm(B)+' × '+fmMm(D)+' m gesetzt (Nettomass innen).'+(Math.abs(B-r.b)+Math.abs(D-r.h)>.001?' Getippt war '+fmMm(r.b)+' × '+fmMm(r.h)+': an die bestehende Wand daneben angeschlossen.':''))}return}
+ if(k==='refl'){const r=rfZiel(v);boxZu();if(!r){C.referenz.ziel=null;C.say('Zahl nicht erkannt – z. B. 3.5 oder 350cm.');return}C.referenz.setze(r.p);return}
+ if(k==='messen'){const r=msZiel(v);boxZu();if(!r){C.say('Zahl nicht erkannt – z. B. 3.5 oder 350cm.');return}const MS=C.bedienung2.MS;MS.b=r.p;MS.fix=true;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));
   C.say('Gemessen: '+fmMm(r.L)+' m · Δx '+fmMm(Math.abs(d[0]))+' · Δy '+fmMm(Math.abs(d[1]))+' · '+fmGrad(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.');C.renderPlan();return}
  boxZu()}
 let SAGTE=0;
@@ -97,6 +114,8 @@ function zahlTaste(e,k){if(/^[mc]$/i.test(e.key)&&C.tool&&C.tool!=='sel'&&perfor
   if(!st.pts.length)return schlucken(e,'Zuerst den '+(st.zt==='kreis'?'Mittelpunkt':'Anfangspunkt')+' klicken, dann die Zahl tippen.');
   const lab=st.zt==='kreis'?'Radius':st.zt==='rechteck'?'Grösse':'Länge';e.preventDefault();boxAuf('z:'+st.zt,e.key,lab);return true}
  if(C.tool==='messen'){const MS=C.bedienung2&&C.bedienung2.MS;if(MS&&!MS.fix){e.preventDefault();boxAuf('messen',e.key,'Länge');return true}return schlucken(e,'Messen: zuerst den Anfangspunkt klicken, dann eine Länge tippen.')}
+ if(C.tool==='refl'&&C.viewMode==='plan'){if(!C.referenz.start)return schlucken(e,'Referenzlinie: zuerst den Anfangspunkt klicken, dann eine Länge tippen.');e.preventDefault();boxAuf('refl',e.key,'Länge');return true}
+ if(C.tool==='room'&&C.viewMode==='plan'&&!(C.waende&&C.waende.RF&&C.waende.RF!=='rect')){if(C.drawPts.length!==1)return schlucken(e,'Raum: zuerst eine Ecke klicken, dann Breite x Tiefe tippen.');e.preventDefault();boxAuf('raum',e.key,'Raum innen','Breite x Tiefe, z. B. 4 x 3.5 · Enter setzt · Esc bricht ab');return true}
  // alle anderen Werkzeuge: keine Kürzel (3 = 3D …), nur schlucken
  return schlucken(e)}
 function keysHook(e,k){return zahlTaste(e,k)}
@@ -107,7 +126,7 @@ window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;c
  const B=C.bearbeiten&&C.bearbeiten.DRAG,D=C.praezis&&C.praezis.DF;if(!((B&&B.buf)||(D&&D.buf)))return;
  if(/^[a-zäöü ]$/i.test(e.key)){e.preventDefault();e.stopPropagation()}},true);
 // Feld folgt dem Cursor nicht (bleibt stehen), aber nach Werkzeugwechsel zu
-H.refresh.push(()=>{if(BOX&&((BOX.kind.startsWith('z:')&&C.tool!=='zeichnen')||(BOX.kind==='messen'&&C.tool!=='messen')))boxZu()});
+H.refresh.push(()=>{if(BOX&&((BOX.kind.startsWith('z:')&&C.tool!=='zeichnen')||(BOX.kind==='messen'&&C.tool!=='messen')||(BOX.kind==='refl'&&C.tool!=='refl')||(BOX.kind==='raum'&&C.tool!=='room')))boxZu()});
 
 /* ================= 4. Winkel messen ================= */
 const wallsLv=()=>(C.M.walls||[]).filter(w=>w.lv===C.M.cur);

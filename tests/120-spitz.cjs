@@ -8,7 +8,7 @@ const box=await p.locator('#svg').boundingBox();
 const S=async q=>{const s=await p.evaluate(q=>CAD.W2S(q),q);return[box.x+s[0],box.y+s[1]]};
 // leeres Projekt, Werkplan 1:50
 await p.evaluate(()=>{const C=window.CAD;C.sel=null;C.M=C.blank();C.setModel(C.M);C.commit();C.setScale(50);C.pv.cx=12;C.pv.cy=1;C.pv.s=45;C.renderPlan()});
-await p.keyboard.press('Escape');
+await p.keyboard.press('Escape');await p.evaluate(()=>{CAD.bedienung2.REF='achse'});// auch Dämmung im spitzen Winkel innen prüfen
 const typ=async cmd=>{await p.fill('#cmd',cmd);await p.press('#cmd','Enter');await p.waitForTimeout(300);
  if(await p.locator('#kiPrev').isVisible().catch(()=>false)){await p.locator('#kiPrev button',{hasText:'Ausführen'}).first().click();await p.waitForTimeout(300)}
  return p.evaluate(()=>CAD.wtype)};
@@ -22,8 +22,8 @@ for(const f of FAELLE){f.typ=await typ(f.cmd);
  for(const q of [A,c,B]){const s=await S(q);const tb=await p.locator("#topt").boundingBox().catch(()=>null);if(tb&&s[0]>=tb.x&&s[0]<=tb.x+tb.width&&s[1]>=tb.y&&s[1]<=tb.y+tb.height)console.log("FEHLER: Klickpunkt unter dem Werkzeugfeld");await p.mouse.move(s[0],s[1],{steps:4});await p.waitForTimeout(60);await p.mouse.click(s[0],s[1]);await p.waitForTimeout(120)}
  await p.keyboard.press('Escape');await p.waitForTimeout(150);
  f.ids=await p.evaluate(n0=>CAD.M.walls.slice(n0).map(w=>w.id),n0);
- const ang=await p.evaluate(ids=>{const ws=ids.map(id=>CAD.M.walls.find(w=>w.id===id));if(ws.length!==2)return null;const u=w=>{const v=[w.b[0]-w.a[0],w.b[1]-w.a[1]],l=Math.hypot(...v);return[v[0]/l,v[1]/l]};const a=u(ws[0]),b=u(ws[1]);return Math.acos(-(a[0]*b[0]+a[1]*b[1]))*180/Math.PI},f.ids);
- f.ang=ang;f.c=await p.evaluate(ids=>{const w=CAD.M.walls.find(w=>w.id===ids[0]);return[...w.b]},f.ids);
+ const ang=await p.evaluate(ids=>{const ws=ids.map(id=>CAD.M.walls.find(w=>w.id===id));if(ws.length!==2)return null;const u=w=>{const v=[w.b[0]-w.a[0],w.b[1]-w.a[1]],l=Math.hypot(...v);return[v[0]/l,v[1]/l]};const g=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.02,[v,w]=ws,c=g(v.a,w.a)||g(v.a,w.b)?v.a:v.b,r=x=>{const e=u(x);return g(x.a,c)?e:[-e[0],-e[1]]},a=r(v),b=r(w);return Math.acos(a[0]*b[0]+a[1]*b[1])*180/Math.PI},f.ids);
+ f.ang=ang;f.c=await p.evaluate(ids=>{const [w,v]=ids.map(id=>CAD.M.walls.find(w=>w.id===id)),nah=q=>Math.min(Math.hypot(q[0]-v.a[0],q[1]-v.a[1]),Math.hypot(q[0]-v.b[0],q[1]-v.b[1]));return[...(nah(w.a)<nah(w.b)?w.a:w.b)]},f.ids);
  ok(ang!==null&&Math.abs(ang-f.g)<1.5,`${f.g}° (${await p.evaluate(t=>CAD.WT[t].kurz,f.typ)}): zwei Wände gezeichnet, Winkel ${ang&&ang.toFixed(1)}°`)}
 await p.keyboard.press('Escape');
 

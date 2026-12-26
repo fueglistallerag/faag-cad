@@ -132,26 +132,27 @@ H.start.push(()=>{umwandeln()});
 H.refresh.push(()=>{if((C.M&&C.M.symb||[]).some(e=>e.s==='dusche120')&&umwandeln())setTimeout(()=>C.renderPlan(),0)});
 
 /* ---------- Grösse eintippen: Mass am gewählten Symbol (Dusche, Küche, Schrank …) ---------- */
+const cm1=v=>String(Math.round(v*1000)/10);// mod:wandmoebel halbe cm bleiben sichtbar (114.5)
 const isSym=id=>typeof id==='string'&&id.startsWith('ZS');
 function setGr(e,w,d){const S=SYM[e.s];if(!S)return 'Unbekanntes Symbol.';if(w!=null&&C.reihe&&C.reihe.ist(e)){const r=C.reihe.tippen(e,w);if(d==null||r.err)return r.t}/* mod:reihe Küche/Einbauschrank: am freien Ende länger */const X0=Z.symXf(e),a0=X0([0,0]);
  if(w!=null&&!(C.reihe&&C.reihe.ist(e))){if(!(w>=.2&&w<=(S.mx||12)))return `Breite zwischen 20 und ${(S.mx||12)*100} cm.`/* mod:aussen Zaun, Hecke länger */;e.w=Math.round(w*1000)/1000}
  if(d!=null){if(!(d>=.2&&d<=12))return 'Tiefe zwischen 20 und 1200 cm.';e.d=Math.round(d*1000)/1000}
  const a1=Z.symXf(e)([0,0]);e.p=[e.p[0]+a0[0]-a1[0],e.p[1]+a0[1]-a1[1]];// Ecke an der Wand bleibt stehen
- C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+Math.round(ww*100)+'×'+Math.round(dd*100)+' cm.'}
+ C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+cm1(ww)+'×'+cm1(dd)+' cm.'}
 const num=t=>{let n=parseFloat(String(t).replace(',','.'));if(!isFinite(n))return NaN;return n>=20?n/100:n};// 90 = 90 cm, 0.9 = 0.90 m
 C.TXX=C.TXX||{};
-C.TXX.zs={get:(id,f)=>{const e=C.findAny(id);if(!e||!SYM[e.s])return null;const [w,d]=Z.symSize(e);return String(Math.round((f==='d'?d:w)*100))},
+C.TXX.zs={get:(id,f)=>{const e=C.findAny(id);if(!e||!SYM[e.s])return null;const [w,d]=Z.symSize(e);return cm1(f==='d'?d:w)},
  set:(id,f,t)=>{const e=C.findAny(id);if(!e)return;const n=num(t);if(isNaN(n))return C.say('Mass nicht erkannt (z.B. 120).');C.say(f==='d'?setGr(e,null,n):setGr(e,n,null))}};
 H.planDraw.push(lv=>{if(C.viewMode!=='plan'||!isSym(C.sel))return'';const e=C.findAny(C.sel);const S=e&&SYM[e.s];if(!S||e.lv!==lv||!(S.vw||S.vd))return'';
  const [w,d]=Z.symSize(e),X=Z.symXf(e),k=1/C.pv.s,fs=12,o=[];
  const lab=(q,f,t)=>{const c=C.W2S(q);o.push(`<g data-symmass="${f}"><rect x="${c[0]-22}" y="${c[1]-9}" width="44" height="17" rx="4" fill="#fff" stroke="#0a84ff" stroke-width="1"/><text data-tx="zs:${e.id}:${f}" x="${c[0]}" y="${c[1]+4}" font-size="${fs}" font-family="${C.FONT}" text-anchor="middle" fill="#0a84ff">${t}</text><title>Antippen und Mass eintippen (cm)</title></g>`)};
  // neben die Griffe (Drehpfeil vorne Mitte, Spiegeln rechts): Abstand je nach Richtung am Bildschirm, damit nichts überdeckt
  const off=(q0,q1,gap)=>{const a=C.W2S(q0),b=C.W2S(q1),v=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...v)||1,u=[v[0]/l,v[1]/l],e=Math.abs(u[0])*22+Math.abs(u[1])*9+gap;return C.S2W(a[0]+u[0]*e,a[1]+u[1]*e)};
- if(S.vw)lab(off(X([w/2,d]),X([w/2,d+1]),31),'w',Math.round(w*100));
- if(S.vd)lab(off(X([0,d/2]),X([-1,d/2]),6),'d',Math.round(d*100));
+ if(S.vw)lab(off(X([w/2,d]),X([w/2,d+1]),31),'w',cm1(w));
+ if(S.vd)lab(off(X([0,d/2]),X([-1,d/2]),6),'d',cm1(d));
  return o.join('')});
 async function groesse(id){const e=C.findAny(id),S=e&&SYM[e.s];if(!S)return;const [w,d]=Z.symSize(e);
- const v=await C.frage({titel:'Grösse '+S.n,text:S.vd?'Breite × Tiefe in cm, z.B. 120×90':'Breite in cm',wert:S.vd?Math.round(w*100)+'×'+Math.round(d*100):String(Math.round(w*100))});if(v==null)return;
+ const v=await C.frage({titel:'Grösse '+S.n,text:S.vd?'Breite × Tiefe in cm, z.B. 120×90':'Breite in cm',wert:S.vd?cm1(w)+'×'+cm1(d):cm1(w)});if(v==null)return;
  const m=String(v).split(/\s*[x×\/*; ]\s*/).filter(Boolean).map(num);if(!m.length||m.some(isNaN))return C.say('Mass nicht erkannt (z.B. 120×90).');
  C.say(setGr(e,S.vw?m[0]:null,S.vd&&m.length>1?m[1]:null))}
 C.symbole2.groesse=groesse;C.symbole2.setGr=setGr;

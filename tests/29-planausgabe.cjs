@@ -39,7 +39,7 @@ r=await ev(()=>({st:CAD.M.sheets[0].status,fd:CAD.M.sheets[0].fdat,svg:document.
 await p.check('[data-pa="pliste"]');await p.waitForTimeout(400);ok(await ev(()=>!!document.querySelector('#svg [data-paliste]')),'Planliste auf dem Blatt');
 await p.screenshot({path:'/tmp/pa-3-blatt.png'});
 // 5) Planausgabe links unter «Pläne» › «Pläne ausgeben …» (mod:listen8, keine eigene Planliste mehr)
-await p.click('#pbtree [data-pb="pal:liste"]');await p.waitForTimeout(300);
+await p.click('#rb [data-pb="pal:liste"]');await p.waitForTimeout(300);
 r=await ev(()=>[...document.querySelectorAll('#paList tr[data-plrow]')].map(t=>t.textContent));ok(r.length===2&&/Definitiv/.test(r[0])&&/Vorabzug/.test(r[1]),'Planliste: '+r.join(' | '));
 await p.screenshot({path:'/tmp/pa-4-liste.png'});
 let [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-plx="csv"]')]);let s=fs.readFileSync(await d.path(),'utf8');ok(/Nr\.;Name;Format;Massstab;Index;Datum;Status/.test(s)&&s.split('\n').length>=3,'CSV');

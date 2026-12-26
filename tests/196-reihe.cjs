@@ -49,7 +49,7 @@ let b=await BL();chk(b.luft<1e-4&&!b.bl,'Vorgabe: Schränke bis an die Unterkant
 await ev(id=>{CAD.findAny(id).ut.ob='absatz';CAD.commit()},id);e=await E();b=await BL();chk(b.luft<.0125&&b.bl>=e.n,'abgestuft: Blende schliesst bis an die Treppe, keine Luft '+JSON.stringify(b));
 await griff('b',[1,8.9]);e=await E();b=await BL();chk(e.s[1]>e.L+1.2&&Math.abs(b.hoch-b.ud)<.011&&b.luft<.0125,'über den Lauf hinaus bis zur Wand: dort bis unter die Decke ('+b.hoch+' von '+b.ud.toFixed(2)+' m)');
 const wa=await ev(id=>{const e=CAD.findAny(id),L=CAD.reihe.wandEnde(e,'b');return L.x-e.w},id);chk(Math.abs(wa)<.03,'steht an der Wand, nicht darin ('+wa.toFixed(4)+')');
-await griff('b',[1,7.05]);e=await E();chk(Math.abs(e.s[1]-e.L)<.001,'zurück auf das Ende des Laufs');
+await ev(()=>{CAD.pv.cy+=.8;CAD.renderPlan()});/* oberer Griff wieder im Bild, Plan 32 px kürzer (mod:befehle) */await griff('b',[1,7.05]);e=await E();chk(Math.abs(e.s[1]-e.L)<.001,'zurück auf das Ende des Laufs');
 await griff('a',[1,2.4]);e=await E();chk(Math.min(...e.hoch)>=.35&&/auszug/.test(e.art)&&e.s[0]>.5,'tiefes Ende: Auszüge, ab 35 cm Schluss, Antritt frei ('+e.hoch.join('/')+')');
 await p.screenshot({path:'/tmp/193-treppe.png'});
 await ev(()=>{CAD.select('S1')});{const i=p.locator('#props [data-k="sw"]');await i.fill('120');await i.press('Tab');await W(200)}

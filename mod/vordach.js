@@ -67,5 +67,6 @@ function angaben(E,z,blk){const X=lage(E);if(!X)return['!Vordach nicht mehr im M
  N.push('Gezeichnet: Glas 2 cm, Träger 5 × 8 cm, U-Profil 8 × 11 cm.','!Bemessung und Profile durch den Metallbauer (SIA 261).','!Masse vor Ort kontrollieren.');return N}
 C.planart({t:'o',k:'vo',lage,name:E=>{const L=planE(),i=L.findIndex(q=>q.id===E.el);return'Vordach'+(L.length>1&&i>=0?' '+(i+1):'')},bauteil:X=>({id:X.e.id,lv:X.lv.id}),ansichten:()=>[['G','Dachaufsicht',20],['S','Schnitt S',20],['A','Ansicht',20]],
  zeichne:(X,v,g)=>v==='G'?zAuf(X,g):v==='S'?zSchnitt(X,g):zAnsicht(X,g),L:()=>planE().map(e=>['o',e.id]),n:['Vordachplan','Vordachpläne'],leer:'Kein Glasvordach gezeichnet: Bibliothek › Glasvordach.',angaben,
+ b3:X=>{const b=X.w/2;return{lv:X.lv.id,r:null,poly:[[-b-.6,-X.d-.5],[b+.6,-X.d-.5],[b+.6,0],[-b-.6,0]].map(p=>P(X,...p)),az:Math.atan2(-X.hin[1],-X.hin[0])*180/Math.PI+30,z0:X.lv.z,z1:X.lv.z+X.uk+mx(X.vz,.2)+.45,flaechen:[],decken:true,ohne:()=>false}},
  link:['vo','+ Vordach 1:20','Vordachplan 1:20: je Glasvordach Dachaufsicht, Schnitt und Ansicht mit Trägerachsen, Höhen und Ausladung. Nochmals klicken führt ihn nach.',()=>planE().length>0]});
 C.vordach={alle,achsen,schraeg,lage};

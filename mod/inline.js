@@ -120,12 +120,12 @@ function txOpen(el){const key=el.dataset.tx,[k,id,f]=split(key);const v=txGet(ke
 C.inlineEdit=key=>{const e=C.svg.querySelector(`[data-tx="${CSS.escape(key)}"]`);return e?txOpen(e):false};
 const ownerOf=key=>{const [k,id]=split(key);if(k==='balk'&&C.sel&&(C.M.terrasse||[]).some(t=>t.id===C.sel))return C.sel;/* mod:balkon Klick auf den Balkon wählt die Terrasse: Zahl gehört auch ihr */return k==='pk'&&id===''?'PK':k==='pk'||k==='vp'?null:id};
 document.addEventListener('dblclick',e=>{if(!C.svg||!C.svg.contains(e.target))return;if(ED){e.stopImmediatePropagation();e.preventDefault();return}
- if(C.viewMode!=='layout'&&C.tool!=='sel')return;const el=hitTx(e.clientX,e.clientY);if(!el)return;
+ if(C.viewMode!=='layout'&&C.tool!=='sel')return;if(document.elementsFromPoint(e.clientX,e.clientY).some(x=>x.closest('[data-ka]')))return;/* Kamera über dem Raumnamen: Kamera öffnen */const el=hitTx(e.clientX,e.clientY);if(!el)return;
  if(txOpen(el)){e.stopImmediatePropagation();e.preventDefault()}},true);
 // Klick auf den Text eines schon gewählten Elements öffnet das Feld sofort
 // Eigene Doppelklick-Erkennung: der erste Klick wählt oft ein Element, der Plan wird neu gezeichnet und der Browser meldet dann kein dblclick
 let LASTD={t:-1e4,x:0,y:0};
-document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(e.target.closest&&e.target.closest('[data-hgm],[data-t3],[data-g6g]'))return;// Griffe von Entwässerung und Gefällepfeil (auch zusätzliche Abläufe, Christian 25.12.2026) gehen dem Text darunter vor; mod:plausi Prüfmarke über dem Text des gewählten Bauteils: Marke geht vor
+document.addEventListener('pointerdown',e=>{if(e.button!==0||!C.svg||!C.svg.contains(e.target)||e.shiftKey)return;if(e.target.closest&&e.target.closest('[data-hgm],[data-t3],[data-g6g],[data-ka]'))return;// Griffe von Entwässerung und Gefällepfeil (auch zusätzliche Abläufe, Christian 25.12.2026) gehen dem Text darunter vor; mod:plausi Prüfmarke über dem Text des gewählten Bauteils: Marke geht vor
  if(ED&&!ED.keep&&!ED.live){edDone()}
  const now=e.timeStamp/* Zeitpunkt des Klicks, nicht der Verarbeitung */,dbl=now-LASTD.t<450&&Math.hypot(e.clientX-LASTD.x,e.clientY-LASTD.y)<6;LASTD={t:dbl?-1e4:now,x:e.clientX,y:e.clientY};
  const elev=C.tool==='sel'&&(C.viewMode==='schnitt'||C.viewMode==='ansicht');if(!(C.viewMode==='plan'&&C.tool==='sel')&&!(dbl&&C.viewMode==='layout')&&!elev)return;const el=hitTx(e.clientX,e.clientY);if(!el)return;if(elev&&!/^hp:/.test(el.dataset.tx))return;/* Schnitt/Ansicht: Brüstungshöhe antippen */

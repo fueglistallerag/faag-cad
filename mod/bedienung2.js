@@ -5,7 +5,8 @@
 //  2. Wand zeichnen: Zahl tippen öffnet am Cursor «Länge | Winkel»; Tab wechselt, Winkel relativ zur vorigen Wand
 //     (auf der Seite des Cursors), erste Wand ab Osten. Enter setzt die Wand.
 //  3. Esc beendet das Werkzeug, danach Enter = letztes Werkzeug wieder.
-//  4. Bezugslinie beim Wandzeichnen: Achse (Standard), Leertaste wechselt links bündig / Achse / rechts bündig,
+//  4. Bezugslinie beim Wandzeichnen: Aussenwand = Aussenkante (getippte Länge ist das Aussenmass, wie es die Vermassung zeigt;
+//     Christian 26.12.2026: «ich gebe ein 10.56, gezeichnet wird es mit 10.555»), Innenwand = Achse. Leertaste wechselt Achse / links / rechts,
 //     Anzeige am Cursor und gestrichelte Bezugslinie.
 //  5. Temporäre Hilfsmasse: beim Ansetzen einer Wand an eine Wand der Abstand zu den nächsten Wänden links/rechts;
 //     Stütze, Schacht, Kamin, Briefkasten, Unterzug, Aussparung, Treppe, Dachfenster, Bibliotheksobjekt zeigen beim
@@ -43,7 +44,7 @@ function ray(p,d,tmin,F,max=15){let best=null;for(const f of F){const seg=sub(f.
 
 /* temporäres Mass (gleiches Aussehen wie im Kern: blau, Wert im Kästchen); key = anklickbar */
 function tdim(a,b,key,off=0,col=BLAU){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),p=C.W2S(A),q=C.W2S(B),pa=C.W2S(a),pb=C.W2S(b);
- const L=dist(a,b);if(L<0.004)return'';const t=C.fmMm?C.fmMm(L):fm(L),/* mod:eingabe mm-genau, 17.22⁵ */c=C.W2S(mul(add(A,B),.5)),wd=t.length*7.4+12,fx=key&&FIXSHOW(key);
+ const L=dist(a,b);if(L<0.004)return'';const t=C.fmPlan?C.fmPlan(L):fm(L),/* mod:eingabe mm-genau, 17.22⁵ */c=C.W2S(mul(add(A,B),.5)),wd=t.length*7.4+12,fx=key&&FIXSHOW(key);
  let o=`<g pointer-events="none" class="hint"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${col}"/></g>`;
  o+=key?`<g data-b2ed="${esc(key)}" class="hint" style="cursor:text"><title>Mass anklicken und neuen Wert tippen</title>`:'<g pointer-events="none" class="hint">';
  o+=`<rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="${col}" stroke-width="${fx?2.4:1.5}"/><text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}" font-family="${C.FONT}">${esc(t)}</text>`;
@@ -110,17 +111,56 @@ const toolName=t=>{const x=C.TOOLS.find(q=>q[0]===t);return x?x[1]:t};
 function toolWatch(){const t=C.tool;if(t===TOOLSEEN)return;TOOLSEEN=t;if(t&&t!=='sel')LASTTOOL=t;if(t!=='wall'){inClose();CHAIN=null}if(t!=='messen'){MS=null}}
 
 /* =============== 2./4. Wand: Länge|Winkel tippen, Bezugslinie =============== */
-let REF='achse';// 'links' | 'achse' | 'rechts'
-const REFNAME={links:'links bündig',achse:'Achse',rechts:'rechts bündig'};
-const REFSEQ=['achse','links','rechts'];
+let REF='auto';// 'auto' (Aussenwand: aussen, sonst Achse) | 'links' | 'achse' | 'rechts'
+const REFNAME={aussen:'aussen',links:'links bündig',achse:'Achse',rechts:'rechts bündig'};
+const istAW=()=>/^AW/.test(C.wtype||'')||!!(C.WT[C.wtype]&&(C.WT[C.wtype].aw||(C.WT[C.wtype].layers||[]).some(l=>l[0]==='daemm')));
+// Zug beginnt auf einem Schnittpunkt des Achsrasters: die Rasterachse ist die Wandachse
+const aufRaster=()=>{const q=C.drawPts&&C.drawPts[0],X=q&&(C.M.raster||[]).length?(C.M.axes||[]).filter(a=>a.a&&a.b&&Math.abs(cr(nrm(sub(a.b,a.a)),sub(q,a.a)))<.002):[];return X.some(x=>X.some(y=>Math.abs(cr(nrm(sub(x.b,x.a)),nrm(sub(y.b,y.a))))>.1))};
+const ref=()=>REF==='auto'?(istAW()&&!aufRaster()?'aussen':'achse'):REF;
 const wT=()=>{try{return C.tw({type:C.wtype})}catch(_){return .2}};
 // Achse aus Bezugslinie a→b: links bündig = Wand rechts der Linie
-function refOff(u){const n=[-u[1],u[0]],T=wT();return REF==='links'?mul(n,-T/2):REF==='rechts'?mul(n,T/2):[0,0]}
-function axisSeg(a,b){if(dist(a,b)<1e-6)return[a,b];const o=refOff(nrm(sub(b,a)));return[add(a,o),add(b,o)]}
+function refOff(u){const n=[-u[1],u[0]],T=wT();const r=ref();return r==='links'?mul(n,-T/2):r==='rechts'?mul(n,T/2):[0,0]}
+/* Aussenwand auf ihrer Aussenkante zeichnen. Alle Punkte des Zugs sind Hausecken aussen; die Achse liegt T/2 innen, an den Ecken im Schnitt
+   der Achsen. So ist jede getippte Länge genau das Aussenmass, auch neben einer schrägen Wand, in jeder Reihenfolge und Richtung. */
+const aws=()=>C.M.walls.filter(w=>w.lv===C.M.cur&&!w.arc&&!w.vw&&C.aussenmass&&C.aussenmass.isAW(w));
+const winf=w=>C.info(w);
+function aussenK(w){const I=winf(w),s=C.aussenmass.outSide(w);const d=s>0?Math.max(...I.d):s<0?Math.min(...I.d):null;return d==null?null:{I,d,a:C.pt(I,0,d),b:C.pt(I,I.L,d)}}
+// Hausecke aussen am Wandende w[k]: Schnitt der Aussenkanten zweier Wände, bei einem freien Ende die Kante selbst
+function eckeAussen(w,k,W=aws()){const K=aussenK(w);if(!K)return null;for(const o of W){if(o===w)continue;for(const j of ['a','b'])if(dist(o[j],w[k])<.015){const O=aussenK(o);if(!O||Math.abs(cr(O.I.u,K.I.u))<.02)continue;const X=lineX(K.a,K.b,O.a,O.b);if(X)return X}}return K[k]}
+// Fang auf ein Wandende (Achse) meint die Hausecke
+function aussenPkt(q){if(ref()!=='aussen'||!q)return q;const W=aws();for(const w of W)for(const k of ['a','b'])if(dist(w[k],q)<.015)return eckeAussen(w,k,W)||q;return q}
+(H.snapPts=H.snapPts||[]).push(()=>{if(C.tool!=='wall'||!inPlan()||ref()!=='aussen')return[];const W=aws();return W.flatMap(w=>['a','b'].map(k=>eckeAussen(w,k,W)).filter(Boolean))});
+// Aussenseite einer neuen Kante a→b: +1 rechts, -1 links. Innen ist, wo die übrigen Aussenwände stehen; die erste Wand allein: rechts aussen
+function seite(a,b,ohne){const u=nrm(sub(b,a));let s=0,n=0;for(const w of aws()){if(w===ohne)continue;for(const q of [w.a,w.b]){s+=cr(u,sub(q,a));n++}}s=n?s/n:0;return s<-.25?-1:1}
+const aussenAchse=(a,b,s)=>{const u=nrm(sub(b,a)),o=mul([-u[1],u[0]],s*wT()/2);return[add(a,o),add(b,o)]};
+// Dämmung auf die Aussenseite: s wie in seite(), Wand notfalls umkehren
+function daemmAussen(w,a,b,s){const I=winf(w);let m=0;I.ly.forEach((l,i)=>{if(l[0]==='daemm')m+=(I.d[i]+I.d[i+1])/2*l[1]});if(!m)return;const u=nrm(sub(b,a)),aus=mul([-u[1],u[0]],-s);
+ if(dot(mul(I.n,Math.sign(m)),aus)<0){[w.a,w.b]=[w.b,w.a];for(const o of C.M.open)if(o.wall===w.id)o.t=I.L-o.t}}
+let ERSTE=null;// allein stehende erste Aussenwand {id,a,b,wa,wb}: ihre Aussenseite ist erst mit der zweiten Wand klar
+function setzeAussen(a,b){// steht die zweite Wand rechts der ersten, liegt das Haus rechts: die erste wechselt an der gleichen Kante die Seite
+ {const e=ERSTE,W=aws(),w=e&&W.length===1&&W[0].id===e.id&&W[0];if(w&&dist(w.a,e.wa)<1e-6&&dist(w.b,e.wb)<1e-6&&cr(nrm(sub(e.b,e.a)),sub(mul(add(a,b),.5),e.a))<-.1){[w.a,w.b]=aussenAchse(e.a,e.b,-1);daemmAussen(w,e.a,e.b,-1)}ERSTE=null}
+ // frei begonnen und auf einer Hausecke geendet: die ganze Wand rückt die Millimeter nach, Länge und Winkel bleiben
+ {const W=aws(),nah=q=>{for(const o of W)for(const j of ['a','b']){const E=eckeAussen(o,j,W);if(E&&dist(E,q)<=.02)return E}return null};const E=nah(b);if(E&&!nah(a)){a=add(a,sub(E,b));b=[...E]}}
+ const W=aws(),solo=!W.length,s=seite(a,b),[A,B]=aussenAchse(a,b,s),an=[];
+ for(const [P,Q,k] of [[a,A,'a'],[b,B,'b']])for(const o of W)for(const j of ['a','b']){const E=eckeAussen(o,j,W);if(!E||dist(E,P)>.02)continue;
+  const frei=!W.some(x=>x!==o&&['a','b'].some(z=>dist(x[z],o[j])<.015)),X=lineX(o.a,o.b,A,B);an.push({k,o,j,frei,X:X&&dist(X,Q)<1.5?X:null});break}
+ const w=C.addWall(C.M.cur,A,B,C.wtype);if(!w)return null;
+ // Enden genau: Ecke im Schnitt der Achsen, freies getipptes Ende dort, wo es getippt ist
+ for(const [k,Q] of [['a',A],['b',B]]){const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(z.length)w[k]=[...z[0].o[z[0].j]];else if(dist(w[k],Q)<.03){// stösst mitten an eine Wand: genau auf deren Achse, sonst blieb ein Spalt von Millimetern (Test 132)
+   const T=C.M.walls.filter(x=>x!==w&&x.lv===w.lv&&!x.arc).map(x=>{const I=winf(x),r=sub(Q,x.a),h=dot(r,I.u);return h>-.01&&h<I.L+.01&&Math.abs(cr(I.u,r))<.03?lineX(x.a,x.b,A,B):null}).find(X=>X&&dist(X,Q)<.05);w[k]=T?[...T]:[...Q]}}
+ daemmAussen(w,a,b,s);if(solo)ERSTE={id:w.id,a:[...a],b:[...b],wa:[...w.a],wb:[...w.b]};C.joints();return{w,b}}
+function axisSeg(a,b){if(dist(a,b)<1e-6)return[a,b];if(ref()==='aussen')return aussenAchse(a,b,seite(a,b));const o=refOff(nrm(sub(b,a)));return[add(a,o),add(b,o)]}
+// Aussenwand gelöscht: die Nachbarn reichen wieder bis zur Hausecke. Sonst endeten sie auf der Achse der gelöschten Wand, ihr Aussenmass
+// schrumpfte um die halbe Wandstärke, und die neu gezeichnete Wand begann am falschen Ort
+(H.vorWandWeg=H.vorWandWeg||[]).push(w=>{if(!C.aussenmass||w.arc||!C.aussenmass.isAW(w))return;const W=C.M.walls.filter(x=>x.lv===w.lv&&!x.arc&&!x.vw&&C.aussenmass.isAW(x)),Z=[];
+ for(const k of ['a','b']){const L=C.M.walls.filter(x=>x!==w&&x.lv===w.lv).flatMap(x=>['a','b'].filter(j=>dist(x[j],w[k])<.015).map(j=>({x,j})));if(L.length!==1||!W.includes(L[0].x))continue;const {x,j}=L[0],E=eckeAussen(x,j,W);if(!E)continue;
+  const I=winf(x),P=add(x.a,mul(I.u,dot(sub(E,x.a),I.u)));if(dist(P,x[j])<1)Z.push([x,j,P])}
+ for(const [x,j,P] of Z){const d=j==='a'?dot(sub(P,x.a),nrm(sub(x.b,x.a))):0;x[j]=P;if(d)for(const o of C.M.open)if(o.wall===x.id)o.t-=d}});
 let CHAIN=null;// {w: letzte Wand dieser Kette}
 const lineX=(a1,b1,a2,b2)=>{const d1=sub(b1,a1),d2=sub(b2,a2),den=cr(d1,d2);if(Math.abs(den)<1e-9*len(d1)*len(d2))return null;return add(a1,mul(d1,cr(sub(a2,a1),d2)/den))};
 function placeSeg(b){const dp=C.drawPts,a=dp[dp.length-1];if(dist(a,b)<0.05){return null}
- let [A,B]=axisSeg(a,b);const pw=CHAIN&&CHAIN.w&&C.M.walls.includes(CHAIN.w)?CHAIN.w:null;
+ if(ref()==='aussen'){const r=setzeAussen(a,b);if(!r)return null;try{C.splitRoomsByWall(r.w)}catch(_){}CHAIN={w:r.w,start:[...a],end:[...r.b],aus:true};dp.push([...r.b]);C.commit();return r.w}
+ let [A,B]=axisSeg(a,b);const pw=CHAIN&&!CHAIN.aus&&CHAIN.w&&C.M.walls.includes(CHAIN.w)?CHAIN.w:null;
  if(pw&&dist(pw.b,CHAIN.end)<1e-6){const X=lineX(pw.a,pw.b,A,B);
   if(X&&dist(X,A)<1.5){pw.b=[X[0],X[1]];/* mod:genau */A=pw.b.slice()}else if(!X&&dist(pw.b,A)<1.5)A=pw.b.slice()}
  /* mod:genau Enden nicht einzeln runden: eingetippter Winkel bleibt exakt */
@@ -129,7 +169,7 @@ function placeSeg(b){const dp=C.drawPts,a=dp[dp.length-1];if(dist(a,b)<0.05){ret
 // Ziel aus getippter Länge/Winkel und Cursor
 function wallTarget(){const dp=C.drawPts;if(!dp.length)return null;const a=dp[dp.length-1];const sp=CUR_SP||C.cursor||add(a,[1,0]);let dir=nrm(sub(sp,a));if(dist(sp,a)<1e-6)dir=[1,0];
  const Lv=IN&&(C.lenEin?C.lenEin(IN.l.value,{heur:false}):parseNum(IN.l.value)),/* mod:eingabe Einheit, «923cm» */Av=IN&&parseNum(IN.a.value);let rel=null;
- if(Av!=null){if(dp.length>=2){const u=nrm(sub(a,dp[dp.length-2]));const side=Math.sign(cr(u,dir))||1;dir=rot(u,side*Av*DEG);rel=side*Av}else dir=[Math.cos(Av*DEG),Math.sin(Av*DEG)]}
+ if(Av!=null){if(dp.length>=2){const u=nrm(sub(a,dp[dp.length-2]));const side=Math.sign(cr(u,dir))||1;dir=rot(u,side*Av*DEG);rel=side*Av}else dir=C.schirm.zuModell([Math.cos(Av*DEG),Math.sin(Av*DEG)])}
  const L=Lv!=null?Lv:Math.max(0,dot(sub(sp,a),dir));return{a,b:add(a,mul(dir,L)),dir,L,rel}}
 const parseNum=s=>{s=String(s||'').trim().replace(',','.');if(!s)return null;const v=parseFloat(s);return isNaN(v)?null:v};
 let IN=null,CUR_SP=null;
@@ -147,8 +187,8 @@ function inKey(e){e.stopPropagation();const k=e.key;
  if(k===' '){e.preventDefault();refCycle();inPreview();return}
  if(k==='Escape'){e.preventDefault();inClose();C.renderPlan();return}
  if(k==='Enter'){e.preventDefault();const T=wallTarget();inClose();if(!T||T.L<0.05){C.say('Länge fehlt – zuerst eine Zahl tippen.');return}
-  const w=placeSeg(T.b);if(w)C.say('Wand '+fm(T.L)+' m'+(T.rel!=null?', '+fmA(Math.abs(T.rel))+' zur vorigen Wand':'')+' gesetzt ('+REFNAME[REF]+'). Weiter zeichnen oder Esc.');return}}
-function refCycle(){REF=REFSEQ[(REFSEQ.indexOf(REF)+1)%3];C.say('Bezugslinie: '+REFNAME[REF]+' (Leertaste wechselt).');C.renderPlan()}
+  const w=placeSeg(T.b);if(w)C.say('Wand '+(C.fmMm||fm)(T.L)+' m'+(T.rel!=null?', '+fmA(Math.abs(T.rel))+' zur vorigen Wand':'')+' gesetzt ('+REFNAME[ref()]+'). Weiter zeichnen oder Esc.');return}}
+function refCycle(){const Q=istAW()?['auto','achse','links','rechts']:['achse','links','rechts'],i=Q.indexOf(REF==='auto'&&!istAW()?'achse':REF);REF=Q[(i+1)%Q.length];ERSTE=null;C.say('Bezugslinie: '+REFNAME[ref()]+' (Leertaste wechselt).');C.renderPlan()}
 // Tasten vor dem Kern abfangen (der Kern schickt Ziffern sonst in die Befehlszeile)
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(isInput(e.target))return;
  if(!inPlan()&&C.viewMode!=='d3')return;
@@ -161,12 +201,12 @@ H.keys.push((e,k)=>{if(k!=='enter'||C.tool!=='sel'||!LASTTOOL||LASTTOOL==='sel')
  if(document.getElementById('kxDel')||(C.kontext&&(C.kontext.MENU||C.kontext.MODE)))return false;
  e.preventDefault();const t=LASTTOOL;C.setTool(t);C.say('Werkzeug «'+toolName(t)+'» wieder aufgenommen (Enter). Esc beendet.');return true});
 let LASTP=null,LASTE=null;
-function wallMoveAt(p){if(!p)return;const sp=C.wallSnap(p,LASTE||{altKey:false});CUR_SP=sp;C.cursor=p;C.preview=null;
+function wallMoveAt(p){if(!p)return;const sp=aussenPkt(C.wallSnap(p,LASTE||{altKey:false}));CUR_SP=sp;C.cursor=p;C.preview=null;
  if(C.drawPts.length){if(IN){const T=wallTarget();C.preview={type:'wall',pts:axisSeg(T.a,T.b)}}else C.preview={type:'wall',pts:axisSeg(C.drawPts[C.drawPts.length-1],sp)}}
  if(IN)inPos();C.renderPlan()}
 H.down.push((e,p)=>{if(!inPlan()||C.tool!=='wall'||e.button!==0)return false;
  if(IN){const T=wallTarget();inClose();if(T&&T.L>=0.05){placeSeg(T.b);C.renderPlan();return true}}
- const sp=C.wallSnap(p,e);if(!C.drawPts.length){C.drawPts.push(sp);CHAIN=null;C.hint();C.renderPlan();return true}
+ const sp=aussenPkt(C.wallSnap(p,e));if(!C.drawPts.length){C.drawPts.push(sp);CHAIN=null;C.hint();C.renderPlan();return true}
  if(dist(sp,C.drawPts[C.drawPts.length-1])<0.05){C.drawPts.push(sp);return true}// Doppelklick: zweiter Klick am selben Ort
  placeSeg(sp);C.hint();C.renderPlan();return true});
 H.move.push((e,p)=>{LASTP=p;LASTE=e;if(!inPlan()||C.tool!=='wall'||C.panSt||BOX||C.drag)return false;wallMoveAt(p);return true});
@@ -175,11 +215,11 @@ H.keys.unshift((e,k)=>{if(k==='escape'&&C.tool==='wall'){CHAIN=null;inClose()}re
 // Anzeige: Bezugslinie gestrichelt, Seite am Cursor, Hilfsmasse zu den Nachbarwänden
 function wallDraw(){if(C.tool!=='wall'||!inPlan())return'';const sp=CUR_SP;if(!sp)return'';let o='';const dp=C.drawPts;
  const T=dp.length?(IN?wallTarget():{a:dp[dp.length-1],b:sp}):null;
- if(T&&dist(T.a,T.b)>0.02){const A=C.W2S(T.a),B=C.W2S(T.b);o+=`<line class="hint" data-b2refline="${REF}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${ORANGE}" stroke-width="1.3" stroke-dasharray="7 3 2 3" pointer-events="none"/>`;
+ if(T&&dist(T.a,T.b)>0.02){const A=C.W2S(T.a),B=C.W2S(T.b);o+=`<line class="hint" data-b2refline="${ref()}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${ORANGE}" stroke-width="1.3" stroke-dasharray="7 3 2 3" pointer-events="none"/>`;
   // Winkel zur vorigen Wand
   if(dp.length>=2){const u=nrm(sub(T.a,dp[dp.length-2])),v=nrm(sub(T.b,T.a)),an=Math.atan2(cr(u,v),dot(u,v))/DEG;if(Math.abs(an)>0.05&&Math.abs(Math.abs(an)-180)>0.05){const c=C.W2S(add(T.a,mul(nrm(add(u,v)),0.0001)));
    o+=pill([C.W2S(T.a)[0]+12,C.W2S(T.a)[1]+10],'∠ '+fmA(Math.abs(an))+' zur vorigen Wand','#6b7280')}}}
- const c=C.W2S(sp);o+=pill([c[0]+14,c[1]+34],'Bezug: '+REFNAME[REF]+' · Leertaste',REF==='achse'?'#16181d':ORANGE);
+ const c=C.W2S(sp);o+=pill([c[0]+14,c[1]+34],'Bezug: '+REFNAME[ref()]+' · Leertaste',REF==='auto'||REF==='achse'?'#16181d':ORANGE);
  o+=hostDims(sp,T&&dist(T.a,T.b)>0.05?sub(T.b,T.a):null);
  if(T&&dp.length&&dist(T.a,T.b)>0.05)o+=hostDims(T.a,sub(T.b,T.a),true);
  return o}
@@ -282,12 +322,12 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target||e.target.
 },true);
 function ends(w){const r={a:false,b:false};for(const o of wallsLv(w.lv)){if(o===w)continue;const I=C.infC.get(o.id)||C.info(o);for(const k of ['a','b']){const P=w[k];if(C.near(o.a,P,0.02)||C.near(o.b,P,0.02)){r[k]=true;continue}const rel=sub(P,I.a),al=dot(rel,I.u);if(al>-0.02&&al<I.L+0.02&&Math.abs(cr(I.u,rel))<=I.T/2+0.02)r[k]=true}}return r}
 let OC=null,BC=null,UNDO0=0,BUSY=false;
-function openCache(){const id=C.sel;if(!id||C.kindOf(id)!=='open'){OC=null;return}const o=C.findAny(id);const D=o&&C.oDist(o);if(!D){OC=null;return}OC={id,w:o.w,t:o.t,dl:D.lo-D.left,dr:D.right-D.hi}}
+function openCache(){const id=C.sel;if(!id||C.kindOf(id)!=='open'){OC=null;return}const o=C.findAny(id);const D=o&&C.oMass(o);if(!D){OC=null;return}OC={id,w:o.w,t:o.t,dl:D.lo-D.left,dr:D.right-D.hi}}
 function bauteilCache(force){const id=C.sel;const P=id&&footprint(id);if(!P){BC=null;return}const B=bb(P);BC={id,df:DFI,B,w:B[2]-B[0],h:B[3]-B[1]}}
 function mergeCommit(){BUSY=true;try{C.commit();if(C.undoS&&C.undoS.length)C.undoS.pop()}finally{BUSY=false}}
 function fixCheck(){if(BUSY||!C.M)return;const grew=C.undoS&&C.undoS.length>UNDO0;UNDO0=C.undoS?C.undoS.length:0;
  // Öffnung
- if(OC&&grew&&C.sel===OC.id){const o=C.findAny(OC.id);if(o&&Math.abs(o.w-OC.w)>0.0005&&(o.b2fl||o.b2fr)){const D=C.oDist(o);if(D){let t=null,msg='';
+ if(OC&&grew&&C.sel===OC.id){const o=C.findAny(OC.id);if(o&&Math.abs(o.w-OC.w)>0.0005&&(o.b2fl||o.b2fr)){const D=C.oMass(o);if(D){let t=null,msg='';
    if(o.b2fl&&o.b2fr){t=D.left+OC.dl+o.w/2;delete o.b2fr;msg='Beide Abstände waren fixiert: links bleibt '+fm(OC.dl)+' m, rechts ist jetzt frei.'}
    else if(o.b2fl){t=D.left+OC.dl+o.w/2;msg='Abstand links '+fm(OC.dl)+' m ist fixiert – die Öffnung wächst nach rechts.'}
    else{t=D.right-OC.dr-o.w/2;msg='Abstand rechts '+fm(OC.dr)+' m ist fixiert – die Öffnung wächst nach links.'}
@@ -305,13 +345,13 @@ const tm=['messen','Messen','','<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2
 let MS=null;// {a, b, fix}
 function msSnap(p){const s=C.snapPoint(p,{ends:true,faces:true});C.snapInfo=s;return s.p}
 H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||e.button!==0)return false;const q=msSnap(p);
- if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.drawPts=[];const d=sub(MS.b,MS.a);const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
+ if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
  C.renderPlan();return true});
 H.move.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||C.panSt)return false;C.cursor=p;const q=msSnap(p);if(MS&&!MS.fix)MS.b=q;C.preview=null;C.renderPlan();return true});
 H.keys.unshift((e,k)=>{if(C.tool==='messen'&&k==='escape'&&MS&&!MS.fix){MS=null;C.drawPts=[];C.renderPlan();return true}return false});
-function msDraw(){if(C.tool!=='messen'||!MS||!inPlan())return'';const a=MS.a,b=MS.b,d=sub(b,a),L=len(d);const A=C.W2S(a),B=C.W2S(b);let o=`<g class="hint" pointer-events="none" data-b2mess="${MS.fix?'fix':'live'}">`;
+function msDraw(){if(C.tool!=='messen'||!MS||!inPlan())return'';const a=MS.a,b=MS.b,d=C.schirm.vonModell(sub(b,a)),L=len(d);const A=C.W2S(a),B=C.W2S(b);let o=`<g class="hint" pointer-events="none" data-b2mess="${MS.fix?'fix':'live'}">`;
  o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="6 3"/>`;
- if(Math.abs(d[0])>0.01&&Math.abs(d[1])>0.01){const K=C.W2S([b[0],a[1]]);o+=`<path d="M${A[0]} ${A[1]}L${K[0]} ${K[1]}L${B[0]} ${B[1]}" fill="none" stroke="#7c3aed" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>`}
+ if(Math.abs(d[0])>0.01&&Math.abs(d[1])>0.01){const K=[B[0],A[1]];o+=`<path d="M${A[0]} ${A[1]}L${K[0]} ${K[1]}L${B[0]} ${B[1]}" fill="none" stroke="#7c3aed" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>`}
  for(const q of [A,B])o+=`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>`;
  if(L>0.004){const F=C.fmMm||fm/* mod:eingabe */,t='L '+F(L)+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360);const m=[(A[0]+B[0])/2,(A[1]+B[1])/2],w=t.length*6.6+14;
   o+=`<rect x="${m[0]-w/2}" y="${m[1]-26}" width="${w}" height="20" rx="6" fill="#7c3aed"/><text x="${m[0]}" y="${m[1]-12}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}
@@ -370,7 +410,7 @@ H.start.push(()=>{touchInit();
  try{const L=C.leiste;if(L&&L.cfg&&Array.isArray(L.cfg.o)){const i=L.cfg.o.indexOf('t:messen');if(i!==0){if(i>0)L.cfg.o.splice(i,1);L.cfg.o.unshift('t:messen');L.apply()}/* mod:innenmass Vermassen direkt daneben, auch in gespeicherten Leisten */const j=L.cfg.o.indexOf('t:mass');if(j!==1){if(j>1)L.cfg.o.splice(j,1);L.cfg.o.splice(1,0,'t:mass');L.apply()}}}catch(_){}
  UNDO0=C.undoS?C.undoS.length:0});
 H.commands.push(s=>{
- const m=s.match(/^bezug(?:slinie)?\s+(links|achse|mitte|rechts)/);if(m){REF=m[1]==='mitte'?'achse':m[1];C.toolOpt();return 'Bezugslinie beim Wandzeichnen: '+REFNAME[REF]+'.'}
+ const m=s.match(/^bezug(?:slinie)?\s+(links|achse|mitte|rechts|aussen)/);if(m){REF=m[1]==='mitte'?'achse':m[1]==='aussen'?'auto':m[1];C.toolOpt();return 'Bezugslinie beim Wandzeichnen: '+REFNAME[ref()]+'.'}
  if(/^messen$/.test(s)){C.setTool('messen');return 'Messen: zwei Punkte anklicken.'}
  return null});
-C.bedienung2={get REF(){return REF},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};
+C.bedienung2={get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};

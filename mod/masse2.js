@@ -19,7 +19,7 @@ const C=window.CAD,H=C.HOOKS;
 H.vorCommit=H.vorCommit||[];H.planPost=H.planPost||[];H.ctx=H.ctx||[];H.fangLines=H.fangLines||[];H.fitLim=H.fitLim||[];H.propsAdd=H.propsAdd||[];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,fm=v=>C.fmMm?C.fmMm(v):C.fm(v)/* halbe cm hochgestellt (Christian 21.12.2026: 17.575 statt 17.58) */,esc=s=>C.esc(String(s??''));
+const r4=v=>Math.round(v*1e5)/1e5/* mod:genau Geometrie auf 0.01 mm */,fm=v=>C.fmPlan?C.fmPlan(v):C.fm(v)/* halbe cm hochgestellt (Christian 21.12.2026: 17.575 statt 17.58) */,esc=s=>C.esc(String(s??''));
 const BLAU='#0a84ff',ROT='#c0392b',MIN_ECKE=0.10;
 const onm=o=>o.ea==='garage'?'Garagentor':C.on(o);
 const inPlan=()=>C.viewMode==='plan'&&!C.blattLayout;
@@ -179,8 +179,8 @@ function autoSegAt(p){const t=RCT;if(!t||!t.closest||t.tagName!=='text'||t.close
  if(!ln)return null;const A=C.S2W(ln[0],ln[1]),B=C.S2W(ln[2],ln[3]),u=nrm(sub(B,A)),tp=dot(p,u),end=Math.abs(tp-dot(A,u))<Math.abs(tp-dot(B,u))?0:1;
  return{u,act:end?B:A,oth:end?A:B,len:Math.abs(dot(sub(B,A),u)),auto:true}}
 // Wand, auf deren Linie der Masspunkt liegt (quer zur Messrichtung; Masskette darf neben der Wand liegen)
-function wallAtPt(q,u,lv){let best=null;for(const w of wallsLv(lv)){const I=info(w);if(Math.abs(dot(I.u,u))>0.2)continue;const rel=sub(q,I.a),al=dot(rel,I.u),off=dot(rel,I.n);
-  if(Math.abs(off)>I.T/2+0.006)continue;const out=al<0?-al:al>I.L?al-I.L:0;if(out>6)continue;const sc=out+Math.abs(off)*.1;if(!best||sc<best.sc)best={w,I,off,al,sc}}return best}
+function wallAtPt(q,u,lv){let best=null;for(const w of wallsLv(lv)){const I=info(w);if(Math.abs(dot(I.u,u))>0.75)continue;const rel=sub(q,I.a),al=dot(rel,I.u),off=dot(rel,I.n);
+  if(Math.abs(off)>I.T/2+0.006)continue;const out=al<0?-al:al>I.L?al-I.L:0;if(out>6)continue;const sc=out+Math.abs(off)*.1+(Math.abs(dot(I.u,u))>.2?1:0);if(!best||sc<best.sc)best={w,I,off,al,sc}}return best}
 function edgeLines(W,dirIn){// Lage (entlang n) von Aussenkante / Achse / Rohbau innen; dirIn zeigt ins Mass hinein
  const I=W.I,n=I.ly.length,sIn=Math.sign(dot(I.n,dirIn))||1,inner=sIn>0?I.d[0]:I.d[n];
  const layIn=sIn>0?I.ly[0]:I.ly[n-1];let roh=inner;if(layIn&&layIn[0]==='daemm')roh=sIn>0?I.d[I.core]:I.d[I.core+1];
@@ -196,6 +196,7 @@ function ask(S,W,k,E){const cur=W?Math.abs(dot(sub(add(S.act,mul(W.I.n,E[k]-dot(
  C.frage({titel:'Mass bis '+(k?KN[k]:'Masspunkt')+': '+fm(cur)+' m',text:W?'Neuer Wert – Wand '+W.w.id+' verschiebt sich, das andere Ende bleibt.':'Kein Wandbezug: der Masspunkt verschiebt sich.',wert:fm(cur),ok:'Übernehmen'}).then(v=>{if(v==null)return;let x=numv(v);if(x==null)return;if(x>=20)x/=100;dimSet(S,W,k,E,cur,x)})}
 function dimRef(S,W,off){const cur=dot(sub(S.act,W.I.a),W.I.n),m=mul(W.I.n,off-cur);S.d.pts=S.d.pts.map(q=>dist(q,S.act)<1e-6?add(q,m):q)}
 function dimSet(S,W,k,E,cur,v){const dd=v-cur;if(Math.abs(dd)<1e-5)return;const away=nrm(sub(S.act,S.oth)),mv=mul(away,dd);
+ if(W&&C.aussenmass&&Math.abs(dot(W.I.u,S.u))>0.002){const P=add(S.oth,mul(away,cur));return C.aussenmass.apply({art:'seg',key:null,A:P,B:S.oth,mi:0},v)}/* schräge Ecke: nur die Ecke bewegt sich */
  if(W){C.joints();const off=dot(mv,W.I.n);if(S.d){dimRef(S,W,E[k]);S.d.pts=S.d.pts.map(q=>{const o=dot(sub(q,W.I.a),W.I.n);return Math.abs(o)<=W.I.T/2+0.006?add(q,mul(W.I.n,off)):q})}
   const dr=C.wallDragStart(W.w,W.w.a);C.wallDragMove(dr,off);C.refitRooms=true}
  else if(S.d)S.d.pts=S.d.pts.map(q=>dist(q,S.act)<1e-6?add(q,mv):q);else return;
@@ -271,7 +272,7 @@ function thermo(w){if(C.ugHuelle&&C.ugHuelle(w.lv))return null;/* UG ganz in der
  if(A.k==='w'&&B.k==='w'&&hasD(w)&&!isAW(w))return{art:'unnoetig',txt:`Wand ${w.id} zwischen ${nm(A)} und ${nm(B)} (beide warm) ist gedämmt – braucht es nicht.`};
  return null}
 function flipWall(w){[w.a,w.b]=[w.b,w.a];const L=len(sub(w.b,w.a));C.M.open.filter(o=>o.wall===w.id).forEach(o=>{o.t=r4(L-o.t);if(o.kind==='tuer'){o.hinge=o.hinge==='r'?'l':'r';o.swing=o.swing==='out'?'in':'out'}})}
-function aufbauUmkehren(w){flipWall(w);C.commit();C.say('Aufbau umgekehrt: Wand '+w.id+' – Dämmung jetzt auf der anderen Seite.')}
+function aufbauUmkehren(w){flipWall(w);C.commit();C.say('Innen und aussen getauscht: Wand '+w.id+' – Dämmung jetzt auf der anderen Seite.')}
 function thermoFix(w,T){if(T.art==='falsch'){flipWall(w);return 'Aufbau umgekehrt: Dämmung jetzt auf der kalten Seite.'}
  if(T.art==='ohne'){const nt=isAW(w)?'AW36':'IWD';w.type=nt;C.joints();const I=C.info(w);if(dSide(w)!==T.kS)flipWall(w);return 'Gedämmte Wand eingesetzt ('+C.WT[w.type].kurz+'), Dämmung auf der kalten Seite.'}
  if(T.art==='unnoetig'){w.type='IW15';return 'Ungedämmte Innenwand eingesetzt (IW 12.5).'}return null}
@@ -292,7 +293,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(!r)return;C.refitRooms=true;C.commit();C.refresh&&C.refresh();C.say(r)},true);
 // Rechtsklick: Wand «Aufbau umkehren», Raum warm/kalt
 H.ctx.push((el,id)=>{if(!el||!id)return null;const k=C.kindOf(id);
- if(k==='wall'&&C.hl.size<=1)return[{t:'Aufbau umkehren',key:'Leertaste',f(){aufbauUmkehren(el)}}];
+ if(k==='wall'&&C.hl.size<=1)return[{t:'Innen/Aussen tauschen',key:'Leertaste',f(){aufbauUmkehren(el)}}];
  if(k==='room'&&!AUSSR.test(el.name||'')){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
  return null});
 // Tasten: Leertaste = Aufbau umkehren (gewählte Wand), Tab = Bezug der Hilfsmasse

@@ -82,9 +82,9 @@ try{
  await p.click('[data-pb="a:sued"]');await W(500);await p.screenshot({path:'/tmp/rf/fenster-fassade.png'});await p.click('[data-pb="l:EG"]');await W(300);
 
  /* ---------- 4. Leiste oben: Texte unter jedem Symbol ---------- */
- const leiste=async(t)=>{const n=await ev(()=>document.querySelectorAll('#rb [data-rbtab]').length);const bad=[];
-  for(let i=0;i<n;i++){await p.click(`#rb [data-rbtab="${i}"]`);await W(120);
-   bad.push(...await ev(i=>{const out=[],pn=document.querySelector(`#rb .rbp[data-rbp="${i}"]`);for(const b of pn.querySelectorAll('.rbb')){if(!b.offsetParent)continue;/* in einem Aufklapp-Menü ▾ (mod/leiste.js) */const s=b.querySelector(':scope>span'),r=s&&s.getBoundingClientRect(),br=b.getBoundingClientRect();
+ const leiste=async(t)=>{const n=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b=>b.dataset.rbtab));const bad=[];
+  for(const i of n){await p.click(`#rb [data-rbtab="${i}"]`);await W(120);
+   bad.push(...await ev(i=>{const out=[],pn=document.querySelector(`#rb .rbp[data-rbp="${i}"]`);for(const b of pn.querySelectorAll('.rbb')){if(!b.offsetParent)continue;/* in einem Aufklapp-Menü ▾ (mod/leiste.js) */if((b.matches('.klar')&&b.getAttribute('aria-label')||b.id==='lsGear')&&b.title&&b.getBoundingClientRect().right<=innerWidth)continue;/* ganz klare Symbole ohne Text, Name im Hinweis (Christian 26.12.2026) */const s=b.querySelector(':scope>span'),r=s&&s.getBoundingClientRect(),br=b.getBoundingClientRect();
     if(!s||!r.width||!r.height||getComputedStyle(s).display==='none'||br.right>innerWidth+1||r.right>br.right+2)out.push(i+':'+(b.title||b.textContent).slice(0,30))}return out},i))}
   ok(!bad.length,t+': jeder Knopf mit sichtbarem Text unter dem Symbol'+(bad.length?' – fehlt: '+bad.join(', '):''))};
  await p.setViewportSize({width:1280,height:800});await W(300);await leiste('1280×800');

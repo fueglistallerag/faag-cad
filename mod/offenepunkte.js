@@ -55,7 +55,7 @@ function wechsel(e){const t=e.target;
  if(t.dataset.op==='zeigen'){localStorage.setItem(PKEY(),t.checked?'1':'0');C.say(t.checked?'Offene Punkte kommen beim Öffnen eines Projekts.':'Offene Punkte kommen nicht mehr von selbst; unter Grundlagen › «Offene Punkte» jederzeit.');return}
  if(t.dataset.opn){const n=notizen().find(x=>x.id===t.dataset.opn);if(!n)return;n.erl=t.checked;if(t.checked){n.erlVon=wer();n.erlAm=heute()}else{delete n.erlVon;delete n.erlAm}C.commit();draw()}}
 function springen(i){const el=document.querySelector('#checks [data-i="'+i+'"]');if(el){schliessen();el.click()}}
-function oeffnen(auto){AUTO=auto===true;ALLE=false;OPEN=true;draw()}
+function oeffnen(auto){AUTO=auto===true;ALLE=false;OPEN=true;if(!AUTO&&C.grundlagen&&C.grundlagen.offen)C.grundlagen.schliessen();/* mod:spalte Felder liegen nie übereinander */ draw()}
 function schliessen(){OPEN=false;draw()}
 // beim Öffnen eines Projekts: einmal je Projekt, nur wenn etwas offen ist und die Startfragen nicht schon von selbst kommen
 let PID=null;

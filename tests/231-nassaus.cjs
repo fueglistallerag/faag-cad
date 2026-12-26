@@ -15,8 +15,8 @@ await p.evaluate(()=>{for(const e of CAD.M.symb)delete e.ausst,delete e.ok,delet
 ok(await p.evaluate(()=>{CAD.checks();return CAD.CHK.some(c=>/Ausstattung der Nasszelle fehlt/.test(c[1]))}),'Hinweis in der Prüfung');
 await p.click('#props [data-auerg]');await p.waitForFunction(()=>CAD.M.symb.find(e=>e.id==='ZS1').ausst);
 const k=async id=>((await S(id)).ausst||[]).map(t=>t.k).sort().join();
-ok(await k('ZS1')==='buerste,druck,papier'&&await k('ZS2')==='arm,hand,spiegel,unter'&&await k('ZS3')==='arm,stange','ein Klick ergänzt das ganze Bad: '+[await k('ZS1'),await k('ZS2'),await k('ZS3')].join(' | '));
-const h=await T('ZS2','hand'),d=await T('ZS3','stange');ok([.8,.6,.4].includes(h.w)&&[.8,.6].includes(d.w)&&Math.abs(d.z+d.h-1.8)<.001,'Halter '+h.w+' / '+d.w+', Duschtuch OK 1.80');
+ok(await k('ZS1')==='buerste,druck,papier'&&await k('ZS2')==='arm,spiegel,unter'&&await k('ZS3')==='arm,stange','ein Klick ergänzt das ganze Bad: '+[await k('ZS1'),await k('ZS2'),await k('ZS3')].join(' | '));
+const d=await T('ZS3','stange');ok([.8,.6].includes(d.w)&&Math.abs(d.z+d.h-1.8)<.001,'Duschtuchhalter '+d.w+', OK 1.80; kein zweiter beim Waschtisch (Christian 26.12.2026)');
 ok(await p.evaluate(()=>{const C=CAD,r=C.M.rooms.find(q=>q.name==='Dusche/WC');return C.M.symb.filter(e=>e.ausst).every(e=>C.ausst.halterFormen(e).every(F=>[F.x0,F.x1].every(x=>C.inPoly(F.X([x,.03]),r.poly))))}),'Halter im Raum');
 ok((await S('ZS2')).ok===.9&&(await S('ZS1')).ok===.43,'Waschtisch OK 90, WC OK 43');
 const l=await p.evaluate(()=>[...document.querySelectorAll('#plan [data-nztab] text')].map(t=>t.textContent));ok(l.some(t=>/^Spiegelschrank, 60 × 74.5 × 12 cm/.test(t))&&l.some(t=>/^Duschtuchhalter, [68]0 cm breit/.test(t)),'Apparateliste mit Massen');

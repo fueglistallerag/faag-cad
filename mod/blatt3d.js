@@ -42,7 +42,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
   M3.traverse(o=>{const ids=o.userData.ids;if(!o.isMesh||!ids||o.userData.ref||o.userData.mangel)return;const p=o.geometry.attributes.position,nm=o.geometry.attributes.normal,NM=new T.Matrix3().getNormalMatrix(o.matrixWorld),ix=o.geometry.index,uv=o.geometry.attributes.uv,n=ids.length,PT=new Float32Array(n*9),SM=new Map();if((ix?ix.count:p.count)<n*3)return;
    for(let i=0;i<n;i++){let x=0,y=0;for(let j=0;j<3;j++){const q=ix?ix.getX(i*3+j):i*3+j;v.fromBufferAttribute(p,q).applyMatrix4(o.matrixWorld);PT.set([v.x,v.y,v.z],i*9+j*3);x+=v.x;y-=v.z}const id=ids[i];if(id&&!wandart.has(id)&&!raeume.has(id)){const s=SM.get(id)||[0,0,0];s[0]+=x;s[1]+=y;s[2]+=3;SM.set(id,s)}}
    const ok=new Map();for(const [id,s] of SM)ok.set(id,!!(O.mit&&O.mit(id))||C.inPoly([s[0]/s[2],s[1]/s[2]],O.poly));
-   const E=new Map();for(let i=0;i<n;i++){const id=ids[i];let g=-1;if(!id)continue;{if(wandart.has(id)){if(!zuK.has(id))continue;g=zuK.get(id)}else if(raeume.has(id)){if(!O.r||id!==O.r.id)continue}else if(!ok.get(id)||O.ohne&&O.ohne(id))continue}
+   const E=new Map();for(let i=0;i<n;i++){const id=ids[i];let g=-1;if(!id){if(!O.decken||id!=='')continue}/* Geschossdecken nur, wo der Plan durch mehrere Geschosse geht (Lift, Vordach) */else{if(wandart.has(id)){if(!zuK.has(id))continue;g=zuK.get(id)}else if(raeume.has(id)){if(!O.r||id!==O.r.id)continue}else if(!ok.get(id)||O.ohne&&O.ohne(id))continue}
     const a=i*9,ys=[PT[a+1],PT[a+4],PT[a+7]];if(mn(...ys)>=zo-.004||mx(...ys)<=zu+.001)continue;
     const Q=[0,3,6].map(j=>[PT[a+j],-PT[a+j+2]]);if(B.some(b=>Q.every(q=>dot(q,b.n)>b.c+.003)))continue;
     // Halter an einer anderen Wand als ihr Apparat gehen mit dieser Wand weg

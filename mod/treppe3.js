@@ -118,7 +118,7 @@ function rtStart(ids,o){if(!K()||!K().snapOf){C.say('Drehen nicht verfügbar.');
  if(C.tool!=='sel')C.setTool('sel');AL=null;RT={ids,S:K().snapOf(ids),A:C.fang2?C.fang2.anschluesse(ids):null,step:1,c:null,r:null,an:0,cur:null};
  // Symbol «Drehen» (Christian 22.12.2026 «ich will das selber drehen können»): Drehpunkt = Mitte, die Auswahl dreht sofort mit der Maus;
  // Klick auf den Drehpunkt setzt ihn neu (Ecken fangen), Klick sonst setzt die Drehung
- if(o&&o.auto){const c=centerOf(ids);if(c){RT.c=c;RT.step=3;RT.auto=1;C.say('Drehen: Maus bewegen – rastet bei 45°/90° und parallel zu Wänden und Parzellengrenze (Alt = frei). Klick setzt, Winkel tippen + Enter. Drehpunkt anklicken = neu setzen. Esc bricht ab.');C.renderPlan();return}}
+ if(o&&o.auto){const c=centerOf(ids);if(c){RT.c=c;RT.step=3;RT.auto=1;C.say('Drehen: Maus bewegen – rastet bei 45°/90° und parallel zu Wänden und Parzellengrenze (Alt = frei). Klick setzt, Winkel tippen + Enter. Drehpunkt (oranger Kreis) an eine Ecke ziehen oder anklicken = neu setzen. Esc bricht ab.');C.renderPlan();return}}
  C.say('Drehen: 1. Drehpunkt klicken (Ecken fangen) · 2. Punkt am Element · 3. Ziel, z.B. auf der Wandkante. Oder Winkel tippen + Enter. Esc bricht ab.');C.renderPlan()}
 function alStart(ids){if(!K()||!K().snapOf)return;ids=K().expand?K().expand(ids):ids;if(!ids.length)return;if(C.tool!=='sel')C.setTool('sel');RT=null;AL={ids,S:K().snapOf(ids),cur:null};
  C.say('An Wand ausrichten: Wand anklicken – das Bauteil dreht sich parallel dazu. Esc bricht ab.');C.renderPlan()}
@@ -130,6 +130,8 @@ function snapDir(c,q,free){let a=Math.atan2(q[1]-c[1],q[0]-c[0])/DEG;if(free)ret
  if(best)return{a:best.b,k:best.k};const r4=Math.round(a/45)*45;if(Math.abs(a-r4)<2.5)return{a:r4,k:''};const r=Math.round(a/15)*15;if(Math.abs(a-r)<1.5)return{a:r,k:''};return{a,k:''}}
 function rtMove(e,p){if(AL){AL.cur=p;C.renderPlan();return}
  const m=RT;m.cur=p;
+ if(m.zug){if(!m.zug.bew&&len(sub(p,m.zug.p))<px(4))return;m.zug.bew=1;m.snap=pktSnap(p,m.ids);m.c=[...m.snap.p];C.renderPlan();return}// Drehpunkt ziehen (Christian 26.12.2026: «bei drehen will ich den Drehpunkt wählen»)
+ if(m.step===1&&m.auto){m.snap=pktSnap(p,m.ids);C.renderPlan();return}
  if(m.step===1||m.step===2){m.snap=rtSnap(p,m.ids,false);C.renderPlan();return}
  if(m.step===3&&!m.r){if(len(sub(p,m.c))<px(14)){C.renderPlan();return}m.r=[...p];m.a0r=null}
  if(m.step===3&&m.auto){const a0=Math.atan2(m.r[1]-m.c[1],m.r[0]-m.c[0])/DEG,an=normA(Math.atan2(p[1]-m.c[1],p[0]-m.c[0])/DEG-a0),f=autoSnap(m,an,e&&e.altKey);m.snap={p,k:f.k};apply(f.an);C.renderPlan();return}
@@ -138,12 +140,20 @@ function rtMove(e,p){if(AL){AL.cur=p;C.renderPlan();return}
 function rtDown(e,p){if(e.button===2){rtCancel();return true}if(e.button!==0)return true;
  if(AL){alDone(p);return true}
  const m=RT;
+ if(m.step===1&&m.auto){m.c=[...pktSnap(p,m.ids).p];pktDa(m);return true}
  if(m.step===1){m.c=rtSnap(p,m.ids,false).p;m.step=2;C.say('Drehpunkt gesetzt. 2. Punkt am Element klicken (z.B. auf der Kante) – oder Winkel tippen + Enter.');C.renderPlan();return true}
  if(m.step===2){const r=rtSnap(p,m.ids,false).p;if(len(sub(r,m.c))<.02){C.say('Bezugspunkt muss neben dem Drehpunkt liegen.');return true}m.r=r;m.step=3;C.say('3. Ziel klicken – fängt Wandkanten und Wandrichtungen (Alt = frei). Oder Winkel tippen + Enter.');rtMove(e,p);return true}
- if(m.step===3&&m.auto&&len(sub(p,m.c))<px(12)){K().restore(m.S);C.joints();m.step=1;m.r=null;m.auto=0;C.say('Neuen Drehpunkt klicken (Ecken fangen), dann Punkt am Element und Ziel – oder Winkel tippen + Enter.');C.renderPlan();return true}
+ if(m.step===3&&m.auto&&len(sub(p,m.c))<px(12)){K().restore(m.S);C.joints();m.an=0;m.r=null;m.zug={p,c:m.c,bew:0};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true}
  if(m.step===3&&!m.r)return true;
- if(m.step===3){rtMove(e,p);rtDone();return true}
+ if(m.step===3){rtMove(e,p);rtDone(!!(e.ctrlKey||e.metaKey));return true}
  return true}
+// Drehpunkt: Ecken der Auswahl, sonst jeder Fangpunkt (Endpunkt, Mitte, Schnittpunkt, Wandkante), sonst frei
+function pktSnap(p,ids){const tol=px(12);let b=null,bd=tol;const c=centerOf(ids);for(const q of [...ids.flatMap(elPts),...(c?[c]:[])]){const d=len(sub(q,p));if(d<bd){bd=d;b={p:[...q],k:q===c?'Mitte':'Ecke'}}}
+ if(b)return b;let s=null;try{s=C.snapPoint(p,{ends:true,faces:true})}catch(_){}
+ return s&&s.p&&(s.kind==='pt'||s.fang)?{p:[...s.p],k:s.lab||'Ecke'}:{p:[...p],k:''}}
+function pktDa(m){m.step=3;m.r=null;m.an=0;m.snap=null;m.zug=null;C.say('Drehpunkt gesetzt. Maus bewegen dreht, Klick setzt, Winkel tippen + Enter. Ctrl beim Klick behält das Original. Esc bricht ab.');C.renderPlan()}
+H.up.unshift(()=>{const m=RT;if(!m||!m.zug)return false;const z=m.zug;m.zug=null;if(z.bew){pktDa(m);return true}
+ m.step=1;C.say('Neuen Drehpunkt klicken (Ecken, Endpunkte und Schnittpunkte fangen).');C.renderPlan();return true});
 // Fang beim Drehen mit der Maus: Vielfache von 45°, und jede Drehung, nach der das Element parallel/rechtwinklig zu einer Wand oder zur Parzellengrenze steht
 function autoSnap(m,an,free){if(free)return{an:Math.round(an*10)/10,k:''};if(!m.fang){const set=new Set(m.ids),md=x=>((x%90)+90)%90,own=[...new Set(m.ids.slice(0,8).map(mainDir).filter(v=>v!=null).map(md))],ref=[];
   for(const w of C.M.walls)if(!set.has(w.id)&&w.lv===C.M.cur&&len(sub(w.b,w.a))>.3)ref.push([md(Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])/DEG),'parallel zu Wand']);
@@ -152,10 +162,15 @@ function autoSnap(m,an,free){if(free)return{an:Math.round(an*10)/10,k:''};if(!m.
  let best=null,bd=2.5;for(let k=-8;k<=8;k++){const v=k*45;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,v%90?'45°':'90°']}}
  for(const [f,k] of m.fang)for(let j=-2;j<=2;j++){const v=f+j*90;if(Math.abs(an-v)<bd){bd=Math.abs(an-v);best=[v,k]}}
  return best?{an:Math.round(best[0]*100)/100,k:best[1]}:{an:Math.round(an*2)/2,k:''}}
-function rtDone(){const m=RT;RT=null;if(!m)return;
+function rtDone(kopie){const m=RT;RT=null;if(!m)return;
+ if(m.an&&(kopie||(document.getElementById('fx_k')||{}).checked)){K().restore(m.S);C.joints();const n=K().cloneIds(m.ids);if(n.length){const T=K().rotF(m.c,m.an);K().xform(K().snapOf(n),T.fp,T.fv,m.an,null);C.refitRooms=true;C.commit();C.sel=n.length===1?n[0]:null;C.hl=new Set(n.length>1?n:[]);C.refresh();C.say('Kopie um '+fmA(m.an)+' gedreht, das Original bleibt.');return}}
  const zu=m.an&&m.A&&C.fang2?C.fang2.schliessen(m.A):0;// gedrehte Wände schliessen wieder an ihre Nachbarn (wie Enter im Winkelfeld, mod/fang2)
  C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
  C.say('Um '+fmA(m.an)+' gedreht.'+(zu?' Anschlüsse wieder geschlossen ('+zu+').':''))}
+// Während des Drehens zuvorderst (nach allen Modulen) und ohne die Griffe des Elements: sonst fängt der Griff in der Mitte den Drehpunkt ab
+H.start.push(()=>{H.down.unshift((e,p)=>RT||AL?rtDown(e,p):false);H.move.unshift((e,p)=>{if(!RT&&!AL)return false;LASTP=p;rtMove(e,p);return true});
+ document.head.insertAdjacentHTML('beforeend','<style>body.t3dreh #svg .grip,body.t3dreh #svg [data-zg],body.t3dreh #svg [data-tr2]{display:none}</style>')});
+H.planDraw.push(()=>{document.body.classList.toggle('t3dreh',!!(RT||AL));return''});
 function rtCancel(){const m=RT||AL;RT=null;AL=null;if(!m)return;K().restore(m.S);C.joints();C.refresh();C.say('Drehen abgebrochen.')}
 // Hauptrichtung eines Elements (Grad)
 function mainDir(id){const e=C.findAny(id),k=C.kindOf(id);if(!e)return null;
@@ -178,7 +193,7 @@ H.commands.unshift((s,q)=>{if(!RT)return null;const t=(q||s).trim().replace(/,/g
 // Rechtsklick: «Drehen frei …» ersetzt den allgemeinen Eintrag, dazu «An Wand ausrichten»
 H.ctx=H.ctx||[];
 H.ctx.push((el,id)=>{if(!id||!inPlan()||!K())return[];const k=C.kindOf(id);if(k==='open'||k==='roof'||k==='pk')return[];const ids=()=>K().selIds?K().selIds():[id];
- return[{t:'Drehen frei …',f:()=>rtStart(ids())},{t:'An Wand ausrichten',f:()=>alStart(ids())}]});
+ return[{t:'Drehen frei …',f:()=>rtStart(ids())},{t:k==='sym'||/^ZS/.test(id)?'An gewählte Wand ausrichten …':'An Wand ausrichten',f:()=>alStart(ids())}]});
 // Revit-Kürzel RO (mod/plankopf2.js) und andere Aufrufer
 if(C.kontext){C.kontext.startRot=(ids,o)=>rtStart(ids,o&&o.auto?o:null)}
 H.commands.push(s=>{if(/^(drehen frei|drehen)$/.test(s)){const ids=K()&&K().selIds?K().selIds():[];if(!ids.length)return'Zuerst etwas wählen.';rtStart(ids);return'Drehen: Drehpunkt klicken.'}
@@ -196,7 +211,7 @@ H.planDraw.push(lv=>{if(!inPlan()||lv!==C.M.cur)return'';let o='';
   if(PV.K)o+=mark(PV.K.X,'')}
  if(C.tool==='bauteil')o+=stzSvg();
  if(RT){const m=RT;if(m.snap&&m.step<3)o+=mark(m.snap.p,m.snap.k);
-  if(m.c){const c=SP(m.c);o+=`<g pointer-events="none" data-t3rot="${m.step}"><circle cx="${c[0]}" cy="${c[1]}" r="5" fill="${BLUE}" stroke="#fff" stroke-width="1.5"/></g>`;
+  if(m.c){const c=SP(m.c);o+=`<g pointer-events="none" data-t3rot="${m.step}"><circle cx="${c[0]}" cy="${c[1]}" r="${m.auto?7:5}" fill="${m.auto?'#e8590c':BLUE}" stroke="#fff" stroke-width="1.5"/>${m.auto&&m.step===3&&!m.r&&!m.zug?pill([c[0]+12,c[1]+10],'Drehpunkt, ziehen oder anklicken','#e8590c'):''}</g>`;if(m.zug&&m.snap)o+=mark(m.snap.p,m.snap.k);
    if(m.step===2&&m.cur)o+=line(m.c,m.snap?m.snap.p:m.cur,true);
    if(m.step===3&&m.r&&(m.snap||m.cur)){const rr=len(sub(m.r,m.c)),r1=add(m.c,mul(nrm(sub(m.r,m.c)),rr));o+=line(m.c,r1,true,'#888');const tg=m.snap?m.snap.p:m.cur;
     o+=line(m.c,add(m.c,mul(nrm(sub(tg,m.c)),Math.max(rr,len(sub(tg,m.c))))),false);if(m.snap&&m.snap.k)o+=mark(m.snap.p,m.snap.k);

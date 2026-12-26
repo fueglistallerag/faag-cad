@@ -30,7 +30,7 @@ try{
  // schräge Nachbarwand
  await ev(()=>{CAD.M.walls.find(w=>w.id==='W2').b=[10.6,8];CAD.commit()});await p.keyboard.press('Escape');
  await p.mouse.click(...await S(6.77,4.0));await p.waitForTimeout(250);r=await m2();
- ok(r['w:-1']&&+r['w:-1']>3.0&&+r['w:-1']<3.4,'Hilfsmass zur schrägen Nachbarwand '+JSON.stringify(r));
+ ok(r['w:-1']&&parseFloat(r['w:-1'])>3.0&&parseFloat(r['w:-1'])<3.4,'Hilfsmass zur schrägen Nachbarwand '+JSON.stringify(r));
  await p.keyboard.press('Control+z');await p.keyboard.press('Control+z');await p.waitForTimeout(200);
  r=await ev(()=>[CAD.findAny('W6').a[0],CAD.findAny('W2').b[0]]);ok(near(r[0],6.2)&&r[1]===10,'Ctrl+Z holt zurück '+r);
  await p.keyboard.press('Escape');
@@ -43,7 +43,7 @@ try{
  ok(/stoppt/.test(await ans())&&await ev(()=>document.querySelector('#ans .txt').style.color!==''),'rote Meldung «stoppt»');
  // Abstand rechts eintippen = gesperrt; Verschieben wird abgelehnt
  await klick('#svg [data-ed="or"] rect');await tippe('0.50');
- r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oDist(o);return{r:D.right-D.hi,fr:o.b2fr,t:o.t}});ok(near(r.r,0.5)&&r.fr,'Abstand rechts 0.50 eingetippt, sofort verschoben, gesperrt '+JSON.stringify(r));
+ r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oMass(o);return{r:D.right-D.hi,fr:o.b2fr,t:o.t}});ok(near(r.r,0.5)&&r.fr,'Abstand rechts 0.50 eingetippt, sofort verschoben, gesperrt '+JSON.stringify(r));
  a0=await S(r.t,0);a1=await S(r.t-1,0);await p.mouse.move(...a0);await p.mouse.down();await p.mouse.move(a1[0],a1[1],{steps:8});await p.mouse.up();await p.waitForTimeout(250);
  const r2=await ev(()=>CAD.findAny('F2').t);ok(near(r2,r.t)&&/Mass gesperrt/.test(await ans()),'Verschieben abgelehnt: «Mass gesperrt» '+r2);
  // Schloss links antippen, Wand W2 verschieben → beide gesperrt: Breite passt sich an
@@ -53,13 +53,13 @@ try{
  await p.keyboard.press('Escape');await view(8,3,60);
  await p.mouse.click(...await S(10,3));await p.waitForTimeout(250);ok(await ev(()=>CAD.sel==='W2'),'Wand W2 gewählt');
  r=await m2();const g0=+r['w:1'];await klick('#svg [data-m2ed="w:1"]');await tippe((g0+0.3).toFixed(2));
- r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oDist(o);return{w:o.w,l:D.lo-D.left,r:D.right-D.hi,x:CAD.findAny('W2').a[0]}});
+ r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oMass(o);return{w:o.w,l:D.lo-D.left,r:D.right-D.hi,x:CAD.findAny('W2').a[0]}});
  ok(near(r.x,10.3)&&near(r.w,w0+0.3)&&near(r.r,0.5),'beide Seiten gesperrt: Wand +30 cm → Fenster 30 cm breiter '+JSON.stringify(r));
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);await p.keyboard.press('Escape');
  // Tür T4 (W5): Abstand eintippen ändert sofort die Lage
  await view(8,4.6,70);await p.mouse.click(...await S(8,4.6));await p.waitForTimeout(200);ok(await ev(()=>CAD.sel==='T4'),'Tür T4 gewählt');
  await klick('#svg [data-ed="ol"] rect');await tippe('0.40');
- r=await ev(()=>{const o=CAD.findAny('T4'),D=CAD.oDist(o);return D.lo-D.left});ok(near(r,0.4),'Tür: Abstand links 0.40 eingetippt → sofort verschoben '+r);
+ r=await ev(()=>{const o=CAD.findAny('T4'),D=CAD.oMass(o);return D.lo-D.left});ok(near(r,0.4),'Tür: Abstand links 0.40 eingetippt → sofort verschoben '+r);
  await p.keyboard.press('Escape');
  // Garagentor in der Westwand: lässt sich nicht über die Innenwand W5 schieben
  await ev(()=>{const C=CAD;C.M.open=C.M.open.filter(o=>o.id!=='F3');C.M.open.push({id:'T9',kind:'tuer',ea:'garage',wall:'W4',tpl:'frei',t:1.7,w:2.4,h:2.13,sill:0,mat:'Metall',lage:'mw',hinge:'l',swing:'in'});C.commit()});
@@ -121,7 +121,7 @@ try{
  await p.mouse.move(...await S(5,6.5));await p.keyboard.press(' ');await p.waitForTimeout(200);
  r=await ev(()=>CAD.masse2.thermo(CAD.findAny('W7')));ok(r&&r.art==='falsch','Leertaste kehrt den Aufbau um → Dämmung warme Seite gemeldet');
  // Rechtsklick an der Wand: «Aufbau umkehren»
- await p.mouse.click(...await S(3.9,6.5),{button:'right'});await p.waitForTimeout(250);ok(await it('Aufbau umkehren'),'Rechtsklick «Aufbau umkehren»');
+ await p.mouse.click(...await S(3.9,6.5),{button:'right'});await p.waitForTimeout(250);ok(await it('Innen/Aussen tauschen'),'Rechtsklick «Innen/Aussen tauschen»');
  ok(await ev(()=>!CAD.masse2.thermo(CAD.findAny('W7'))),'Dämmung wieder auf der kalten Seite');
  // Raum: Rechtsklick warm/kalt
  await p.keyboard.press('Escape');await p.mouse.click(...await S(2,7),{button:'right'});await p.waitForTimeout(250);ok(await it('Raum warm (beheizt)'),'Rechtsklick Raum: warm (beheizt)');
@@ -130,7 +130,7 @@ try{
  await p.keyboard.press('Escape');
  await ev(()=>{CAD.scale=50;CAD.renderPlan()});await view(3,0,150);await p.waitForTimeout(200);
  let tx2=await ev(()=>[...document.querySelectorAll('#svg text')].map(t=>t.textContent));
- ok(tx2.some(t=>/Hebeschiebefenster/.test(t))&&!tx2.some(t=>/Hebeschiebetür|Hebe-Schiebe/.test(t)),'Beschriftung «Hebeschiebefenster»');
+ ok(tx2.some(t=>/^OK\.F\.SW\. /.test(t))&&!tx2.some(t=>/tlg|Hebeschiebe|Hebe-Schiebe/.test(t)),'Grundriss: nur Koten, kein Typ (steht im Fensterplan, 26.12.2026)');
  ok(await ev(()=>[...document.querySelectorAll('#help td')].some(t=>/Masse und Wände/.test(t.textContent))),'Hilfe-Zeile');
  // Koten: im OG UK.F.ST. über OK.F.SW. (2.80 + 2.30); mit EG nicht auf z 0 bleibt der Bezug ±0.00 = OK FB EG
  r=await ev(()=>{const C=CAD,L=C.M.levels;const a=C.kote(2.8+2.3),b=C.kote(2.8);L.forEach(l=>l.z+=2.6);const c=C.kote(L.find(l=>l.id==='EG').z),d=C.kote(L.find(l=>l.id==='OG').z+2.3);L.forEach(l=>l.z-=2.6);return[a,b,c,d]});

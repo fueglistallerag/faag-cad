@@ -36,7 +36,7 @@ async function oeffnen(opts={}){
   p.waitForTimeout=async ms=>{await pause(ms);let t;await Promise.race([ev(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))).catch(()=>{}),new Promise(r=>{t=setTimeout(r,10000)})]);clearTimeout(t)}}
  // mod:oberflaeche – liegt das Ziel in einem verdeckten Register der Leiste oder in der eingeklappten rechten Spalte,
  // zuerst (echt) das Register bzw. den Streifen anklicken, wie es ein Mensch täte.
- for(const m of ['click','dblclick','fill','check','uncheck','selectOption','hover','setInputFiles']){const o=p[m].bind(p);p[m]=async(sel,...a)=>{if(typeof sel==='string'){try{const t=await p.evaluate(s=>window.CAD&&CAD.rbReveal?CAD.rbReveal(s):null,sel);if(t){await p.click(t);await p.waitForTimeout(60)}}catch(e){}}return o(sel,...a)}}
+ for(const m of ['click','dblclick','fill','check','uncheck','selectOption','hover','setInputFiles']){const o=p[m].bind(p);p[m]=async(sel,...a)=>{if(typeof sel==='string'){try{for(let i=0;i<2;i++){/* Register, dann «Mehr» */const t=await p.evaluate(s=>window.CAD&&CAD.rbReveal?CAD.rbReveal(s):null,sel);if(!t||t===sel)break;await p.click(t);await p.waitForTimeout(60)}}catch(e){}}return o(sel,...a)}}
  // mod:kuerzel – eine getippte Einzeltaste, die Anfang eines Revit-Kürzels ist (W → WA), wartet auf die zweite Taste. Wie ein Mensch,
  // der kurz innehält: vor jedem Nachsehen/Klicken/Warten wird die wartende Taste aufgelöst (CAD.kuerzel.aufloesen), ohne echte 600 ms.
  {let offen=false;const kb=p.keyboard,ev0=p.evaluate.bind(p);const lauf=async()=>{if(!offen)return;offen=false;try{await ev0(()=>window.CAD&&CAD.kuerzel&&CAD.kuerzel.aufloesen())}catch(e){}};

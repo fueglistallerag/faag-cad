@@ -103,6 +103,16 @@ function flaechen(L){// gleiche Schichten verschmelzen: keine Fugen an Ecken und
  const G=new Map();for(const x of L)(G.get(x.k)||G.set(x.k,[]).get(x.k)).push(x);const o=[];
  for(const g of G.values()){let R=null;if(PC)try{R=PC.union(...g.map(x=>[[...x.p.map(q=>q.map(v=>Math.round(v*5000)/5000))]]))}catch(e){R=null}
   if(R)for(const pg of R)o.push({...g[0],ringe:pg.map(q=>q.slice(0,-1))});else for(const x of g)o.push({...x,ringe:[x.p]})}return o}
+// Geschnittenes zeichnen: Beton an Beton (und Dämmung an gleicher Dämmung) ist eine Fläche mit einem Umriss, keine Linie dazwischen
+// (Christian 26.12.2026 «keine Linien zwischen Beton und Beton», wie im Schnitt 1:50 mod/schnitt2.js). Mauerwerk bleibt je Stück, dort liegt eine Lagerfuge.
+// L = [{q Polygon im Rahmen, mt Material/Schraffur, wd Strich, eins}] in Zeichenreihenfolge; was später kommt, deckt das Frühere
+const einsMat=c=>/^(beton|daemm)/.test(c.mat)&&!c.thin&&!c.tb&&!c.lw;
+function geschnitten(L,HB){const rand=(r,w)=>r.map((a,i)=>{const b=r[(i+1)%r.length];return amRand(a,b,HB)?'':li([a,b],w,' stroke-linecap="square"')}).join(''),
+  rg=p=>[p.map(q=>q.map(v=>Math.round(v*1000)/1000))],G=new Map();let o='';
+ if(PC&&L.some(x=>x.eins))try{for(const x of L){const R=rg(x.q);for(const [k,g] of G)if(k!==x.mt||!x.eins)g.v=PC.difference(g.v,[R]);if(x.eins){const g=G.get(x.mt);if(g)g.v=PC.union(g.v,[R]);else G.set(x.mt,{v:PC.union([R]),wd:x.wd})}}}catch(e){G.clear()}
+ for(const x of L)if(!(x.eins&&G.has(x.mt)))o+=po(x.q,C.fillOf(x.mt),0)+rand(x.q,x.wd);
+ for(const [mt,g] of [...G].sort((a,b)=>a[1].wd-b[1].wd))for(const pg of g.v){const R=pg.map(q=>q.slice(0,-1));o+=`<path data-eins="${mt}" d="${R.map(q=>'M'+q.map(pf).join('L')+'Z').join('')}" fill="${C.fillOf(mt)}" fill-rule="evenodd" stroke="none"/>`+R.map(q=>rand(q,g.wd)).join('')}
+ return o}
 const huelle=P=>{const x=P.map(p=>p[0]),y=P.map(p=>p[1]);return re(Math.min(...x),Math.max(...x),Math.min(...y),Math.max(...y))};
 function zGrund(X){const lv=X.r.lv,L=X.L,HB=[];let o='';X.pts=[];
  // Ausschnitt: Raum, die Wände ringsum in ganzer Stärke und UEB darüber hinaus
@@ -113,7 +123,7 @@ function zGrund(X){const lv=X.r.lv,L=X.L,HB=[];let o='';X.pts=[];
  const F=flaechen(T);const rg=(r,x)=>'M'+r.map(pf).join('L')+'Z';
  for(const f of F)o+=`<path d="${f.ringe.map(rg).join('')}" fill="${C.fillOf(f.art&&C.HATCH[f.art]?f.art:f.mat)}" fill-rule="evenodd" stroke="none"/>`;
  if(!RK){o+=C.blattEdit.greifGrund(lv,L,HB,X.um);for(const e of X.S)X.um[e.id]=[huelle(Z.geoS(e).box.map(L))]}
- const BP=C.auswahl&&C.auswahl.artVon(C.bwd(X.r)[0])==='platten';if(BP)o+=`<path d="${rg(X.P.map(L))}" fill="${PLF}" stroke="none" data-nzbf="1"/>`;
+ const BP=C.auswahl&&C.auswahl.artVon(C.bwd(X.r)[0])==='platten';if(BP)o+=`<path d="${rg(X.P.map(L))}" fill="${PLF}" stroke="none" data-nzbf="1"/>`+(C.tuerBelag?C.tuerBelag.von(X.r).map(t=>`<path d="${rg(t.P.map(L))}" fill="${PLF}" stroke="none" data-nzbt="1"/>`).join(''):'');/* mod:tuerbelag */
  if(H.nzBoden)o+=H.nzBoden(X);// mod:auswahl Einteilung Boden, unter den Apparaten
  for(const e of X.S)o+=apparat(X,e);// vor den Wandlinien, damit sie voll bleiben
  for(const dick of [0,1])for(const f of F)if(kern(f.mat)==!!dick)for(const r of f.ringe)r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(!amRand(a,b,HB))o+=li([a,b],dick?.5:.18,' stroke-linecap="square"')});
@@ -171,7 +181,7 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
 function kpaText(DA,dz,x0,x1,zu,z1){let o='',n=0;for(const c of DA.cuts){const k=c.kpaL;if(!k||k.u<x0||k.u>x1||c.z1-dz<zu||c.z0-dz>z1)continue;const s=k.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':k.art==='unten'?`Dämmung unter Decke ${cmT(k.d)} cm, Statik nach Angabe Bauingenieur`:k.art==='uz'?'Betonbalken nach Angabe Bauingenieur':'Decke ohne Trennung: Wärmebrücke',re_=k.u>(x0+x1)/2,z=z1+m(2+n++*4),r=k.art==='keine';
   o+=li([[k.u,(Math.max(c.z0,dz+zu)+Math.min(c.z1,dz+z1))/2-dz],[k.u,z]],.13)+tx([k.u,z],s,2.8,` text-anchor="${re_?'end':'start'}"${r?' fill="#c00"':''} data-nzkpa="1"`,re_?-1:1,0)}return o}
 // Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
-C.z20={kpaText,UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
+C.z20={geschnitten,einsMat,kpaText,UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
 /* ================= 4. Ansicht ================= */
 // Öffnungen an den Wänden einer Blickrichtung: p0/p1 = Leibungen auf der Wandfläche
 function anKanten(X,g){const o=[];for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||w.ab||x.ab||x.art==='nische')continue;const I=winfo(w);
@@ -239,7 +249,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  const cz=[];
  for(const c of DA.cuts){if(c.poly){cz.push({P:c.poly.map(q=>[q[0],q[1]-z0]),c});continue}cz.push({P:re(c.u0,c.u1,c.z0-z0,c.z1-z0),c})}
  const HB=[{n:[1,0],c:U1},{n:[-1,0],c:-U0},{n:[0,1],c:Z1},{n:[0,-1],c:-Z0}];
- for(const {P,c} of cz){const q=schneid(P,HB);if(q.length<3)continue;const br=q.map(z=>z[0]);if(Math.max(...br)-Math.min(...br)<.015&&(Math.min(...br)<U0+.002||Math.max(...br)>U1-.002))continue;/* angeschnittener Rest am Rand */const mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:kern(c.mat)?.5:.18;o+=po(q,C.fillOf(mt),0);q.forEach((a,i)=>{const b=q[(i+1)%q.length];if(!amRand(a,b,HB))o+=li([a,b],wd,' stroke-linecap="square"')})}
+ const GS=[];for(const {P,c} of cz){const q=schneid(P,HB);if(q.length<3)continue;const br=q.map(z=>z[0]);if(Math.max(...br)-Math.min(...br)<.015&&(Math.min(...br)<U0+.002||Math.max(...br)>U1-.002))continue;/* angeschnittener Rest am Rand */const mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:kern(c.mat)?.5:.18;GS.push({q,mt,wd,eins:einsMat(c)})}o+=geschnitten(GS,HB);
  {const seite=s=>{const p=px(s?B-.01:.01),k=X.K.find(k=>Math.abs(dot(k.d,mul(V.r,s?1:-1)))>.7&&dot(k.d,mul(V.r,s?1:-1))>0&&Math.abs(dot(sub(p,k.a),k.d))<.05&&dot(sub(p,k.a),k.u)>-.01&&dot(sub(p,k.a),k.u)<k.L+.01);if(!k||!(sh>0))return false;const t=dot(sub(p,k.a),k.u);return frei(k).some(([a,b])=>t>a&&t<b)};seite.h=sh;o+=C.d20.putzSchnitt(DA,lv,z0,px,B,V.r,Hh,HB,seite)}
  // Duschfläche fällt bis zur Rinne: verdeckte Linie unter OK Boden, Rinne mit Kote (mod/nassaus.js gefaelle)
  if(C.ausst)for(const e of X.S){if(e.s!=='dusche')continue;const R=C.ausst.rinne(e),gf=C.ausst.gefaelle(e),bx=Z.geoS(e).box;if(!R||!(gf>0)||D(mitte(bx))<V.s)continue;
@@ -352,7 +362,7 @@ function angaben(E){const X=geo(E),T=E.txt||{},A=[],PL=[];if(!X)return{A,PL};con
  z(PL,'boden','Boden',bw[0]);z(PL,'bodenf',(a=>a&&a!=='platten'?C.auswahl.ARTN[a]+' Format, Produkt':'Bodenplatten Format, Produkt')(aw&&aw.artVon(bw[0])),aw?aw.text(X.r,'b'):'');z(PL,'wand','Wände',bw[1]);z(PL,'wandf','Wandplatten Format, Produkt',aw&&f&&aw.text(X.r,'w')||(f?cmT(f.fb)+' × '+cmT(f.fh)+' cm':''));z(PL,'wandh','Plattenhöhe',X.r.pl&&X.r.pl.some(q=>!q.f)?(L=>L.length===1&&L[0][0]?'raumhoch':L.map(q=>q[1]+(q[0]?' (raumhoch)':'')).join(' / ')+' m')([...new Map(X.r.pl.filter(q=>!q.f).map(q=>{const z=q.rh?X.H:Math.min(q.z1,X.H);return[C.fm(z),[q.rh||z>=X.H-.005,C.fm(z)]]})).values()]):'');if(aw&&aw.weitere(X.r))z(PL,'wandx','Weitere Wandplatten',aw.weitere(X.r));{const L=X.K.length&&X.G.length?C.d20.sockel(X.r):0,voll=X.r.pl&&X.r.pl.length&&X.K.every(k=>platten(X).some(t=>t.z0<.01&&dot(t.d,k.d)>.99&&Math.abs(dot(sub(t.a,k.a),k.d))<.02));z(PL,'sockel',PS(X)?'Plattensockel':'Sockelleiste',voll?'keine, Platten bis auf den Boden':L?cmT(L)+' cm hoch'+(PS(X)?', wie Bodenplatten':', Material offen'):'keine')}z(PL,'fuge','Fugen',aw?aw.fuge(X.r):'');z(PL,'decke','Decke',bw[2]);
  const nr={};for(const e of X.S){const a=C.raumname.art(e);if(!a||!DAZU[a])continue;const S=Z.SYM[e.s],[w,d]=Z.symSize(e),n=X.S.filter(q=>C.raumname.art(q)===a).length;nr[a]=(nr[a]||0)+1;const s=n>1?' '+nr[a]:'';const pr=/^ap_/.test(e.s)&&C.sanitas?C.sanitas.prod(e.s.slice(3)):null,bei=(e.app||[]).map(i=>C.sanitas&&C.sanitas.prod(i)).filter(Boolean),be=q=>C.sanitas.label(q)+(q.artnr?', '+q.artnr:'');
   z(A,e.id,({wc:'WC',lv:'Waschtisch',du:'Dusche',wa:'Badewanne'})[a]+s+(pr?'':', '+cmT(w)+' × '+cmT(d)+' cm'),pr?be(pr):'');
-  const RI=a==='du'&&C.ausst&&e.s==='dusche'?C.ausst.rinne(e):1;for(const [k,t] of DAZU[a]){if(k==='rinne'&&!RI)continue;const q=bei.find(q=>k==='arm'?/armatur|showerpipe/.test(q.typ):k==='spiegel'?q.typ==='spiegel':k==='unter'?q.typ==='moebel':k==='wand'?q.typ==='trennwand':false);const au=C.ausst&&C.ausst.teile(e).find(y=>y.k===k),mt=au&&(k==='hand'||k==='stange')?', '+cmT(au.w)+' cm breit':au&&k!=='arm'?', '+cmT(au.w)+' × '+cmT(au.h)+(k==='unter'||k==='spiegel'?' × '+cmT(au.d):'')+' cm'+(k==='spiegel'&&au.ein&&C.nische&&C.nische.ein(e,au)?', in Vorwand versenkt':''):k==='rinne'&&RI!==1?(RI.v==='punkt'?', Punktablauf':', '+cmT(r4(Math.max(RI.x1-RI.x0,RI.y1-RI.y0)))+' cm lang'):'';z(A,e.id+'_'+k,t+s+mt,q?be(q):'');if(k==='spiegel'&&au&&au.ein&&C.nische&&C.nische.ein(e,au)){const K=C.nische.kastR(e,au);z(A,e.id+'_rahmen','Einbaurahmen zu Spiegelschrank'+s+(K?', '+cmT(K.w)+' × '+cmT(K.h)+' × '+cmT(K.tief)+' cm':''),'')}}
+  const RI=a==='du'&&C.ausst&&e.s==='dusche'?C.ausst.rinne(e):1;for(const [k,t] of DAZU[a]){if(k==='rinne'&&!RI)continue;const q=bei.find(q=>k==='arm'?/armatur|showerpipe/.test(q.typ):k==='spiegel'?q.typ==='spiegel':k==='unter'?q.typ==='moebel':k==='wand'?q.typ==='trennwand':false);const au=C.ausst&&C.ausst.teile(e).find(y=>y.k===k),mt=au&&au.hk?'':au&&(k==='hand'||k==='stange')?', '+cmT(au.w)+' cm breit':au&&k!=='arm'?', '+cmT(au.w)+' × '+cmT(au.h)+(k==='unter'||k==='spiegel'?' × '+cmT(au.d):'')+' cm'+(k==='spiegel'&&au.ein&&C.nische&&C.nische.ein(e,au)?', in Vorwand versenkt':''):k==='rinne'&&RI!==1?(RI.v==='punkt'?', Punktablauf':', '+cmT(r4(Math.max(RI.x1-RI.x0,RI.y1-RI.y0)))+' cm lang'):'';z(A,e.id+'_'+k,(au&&au.hk?C.ausst.name(e,k):t)+s+mt,q?be(q):'');if(k==='spiegel'&&au&&au.ein&&C.nische&&C.nische.ein(e,au)){const K=C.nische.kastR(e,au);z(A,e.id+'_rahmen','Einbaurahmen zu Spiegelschrank'+s+(K?', '+cmT(K.w)+' × '+cmT(K.h)+' × '+cmT(K.tief)+' cm':''),'')}}
   if(C.nische)C.nische.beiApparat(e).forEach((o,i)=>z(A,o.id,'Nische'+s+', '+cmT(o.w)+' × '+cmT(o.h)+' × '+cmT(+o.tief||.15)+' cm',X.r.pl&&X.r.pl.length?'Platten wie Wand':''))}
  return{A,PL}}
 C.TXX=C.TXX||{};C.TXX.nz={get:(id,f)=>{const E=eintrag(id);return E?((E.txt||{})[f]||(angaben(E).A.concat(angaben(E).PL).find(q=>q.k===f)||{}).auto||''):null},
@@ -370,36 +380,42 @@ document.querySelector('#props').addEventListener('change',e=>{const k=e.target.
 document.querySelector('#props').addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.nzf,S=f&&C.shCur();if(S&&S.nz)C.TXX.nz.set(S.nz,f,e.target.value.trim())});
 
 /* ================= 9. Blatt ================= */
-const FM=['A2','A1','A0'];
-function anordnen(E,fmt,V,tH){const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,th=tH||tabH(E),out=[{k:'T',x:Wb-194,y:PK[1]-th-2,w:TB+6,h:th}];if(out[0].y<Y0)return null;
- const frei=(x,y,w,h)=>x+w<=XR+.01&&y+h<=YU+.01&&(x+w<=PK[0]||y+h<=PK[1])&&!out.some(o=>x<o.x+o.w+G&&o.x<x+w+G&&y<o.y+o.h+G&&o.y<y+h+G);
- // zuerst in Zeilen wie die Büropläne (Grundriss, A, B / C, D), sonst wo Platz ist
- const T=out.slice();{let x=X0,y=Y0,yn=Y0,ok=true;for(const v of V){if(!frei(x,y,v.w,v.h)){x=X0;y=yn+G;if(!frei(x,y,v.w,v.h)){ok=false;break}}out.push({...v,x,y});x+=v.w+G;yn=Math.max(yn,y+v.h)}if(ok)return out;out.length=0;out.push(...T)}
- for(const v of V){const xs=[X0,...out.map(o=>o.x+o.w+G)].sort((a,b)=>a-b),ys=[Y0,...out.map(o=>o.y+o.h+G)].sort((a,b)=>a-b);let ok=false;for(const y of ys){for(const x of xs)if(frei(x,y,v.w,v.h)){out.push({...v,x,y});ok=true;break}if(ok)break}if(!ok)return null}return out}
+const FM=['A3','A2','A1','A0'];
+// Gemeinsame Aufteilung aller Detailpläne (Christian 26.12.2026: «Layout (bei allen anderen Plänen ebenfalls) blattoptimiert erstellen. Grundriss kann auch
+// unter Schnitt und Ansicht stehen, damit nicht so viel weiss auf dem Blatt ist»). Viele feste Reihenfolgen werden dicht gepackt (kein Zufall: gleiches
+// Modell, gleiches Blatt), die Tabelle steht am liebsten über dem Plankopf, der Grundriss am liebsten oben links, sonst wo er Platz spart.
+const PLATZ=fmt=>{const [Wb,Hb]=C.shDim({fmt});return{Wb,Hb,X0:26,Y0:13,XR:Wb-14,YU:Hb-26,PK:[Wb-200,Hb-86]}},LUFT=7;
+const stoss=(a,b,g=LUFT)=>a.x<b.x+b.w+g&&b.x<a.x+a.w+g&&a.y<b.y+b.h+g&&b.y<a.y+a.h+g;
+const innen=(o,P)=>o.x>=P.X0-.01&&o.y>=P.Y0-.01&&o.x+o.w<=P.XR+.01&&o.y+o.h<=P.YU+.01&&(o.x+o.w<=P.PK[0]||o.y+o.h<=P.PK[1]);
+function reihen(V){let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,O=[V,V.length>1?[...V.slice(1),V[0]]:V,...[o=>o.w*o.h,o=>o.h,o=>o.w].map(f=>V.slice().sort((a,b)=>f(b)-f(a)))],n=V.length<3?5:V.length<8?160:60;
+ while(O.length<n){const L=V.slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[L[i],L[j]]=[L[j],L[i]]}O.push(L)}return O}
+// Alle dichten Lagen auf einem Format: [Liste, Abzug für unübliche Lage]
+function lagen(fmt,V,th){const P=PLATZ(fmt),o=[],da=new Set(),T0={k:'T',x:P.Wb-194,y:P.PK[1]-th-2,w:TB+6,h:th};
+ for(const L of reihen(V))for(const art of [0,1])for(const ecke of [1,0]){if(ecke&&!innen(T0,P))continue;const A=ecke?[T0]:[];let ok=true;
+  for(const v of ecke?L:[...L,{k:'T',w:TB+6,h:th}]){let b=null;const xs=[P.X0,...A.map(q=>q.x+q.w+LUFT)],ys=[P.Y0,...A.map(q=>q.y+q.h+LUFT)];if(v.k==='T'){xs.push(P.PK[0]-v.w-6);ys.push(P.YU-th)}
+   for(const x of xs)for(const y of ys){const q={...v,x,y},w=art?x+v.w+y*.01:y+v.h+x*.01;if((!b||w<b.w)&&innen(q,P)&&!A.some(r=>stoss(q,r)))b={q,w}}if(!b){ok=false;break}A.push(b.q)}
+  if(!ok)continue;const id=A.map(q=>q.k+Math.round(q.x)+','+Math.round(q.y)).sort().join();if(da.has(id))continue;da.add(id);
+  // Ansichten in der gewohnten Folge: lesen von links nach rechts, von oben nach unten
+  const pl=V.map(v=>A.find(q=>q.k===v.k));let ab=ecke?0:14;if(pl[0]&&(pl[0].x>P.X0+1||pl[0].y>P.Y0+1))ab+=8;for(let i=1;i+1<pl.length;i++){const a=pl[i],b=pl[i+1];if(b.y+b.h<a.y||b.x+b.w<a.x&&b.y<a.y+a.h)ab+=4}
+  A.sort((a,b)=>(a.k==='T'?-1:V.findIndex(v=>v.k===a.k))-(b.k==='T'?-1:V.findIndex(v=>v.k===b.k)));o.push([A,ab])}
+ return o}
+// ohne 3D-Ausschnitt: die gewohnteste Lage, bei Gleichstand die kompaktere
+function anordnen(E,fmt,V,tH){let b=null;for(const [A,ab] of lagen(fmt,V,tH||tabH(E))){const R=A.filter(o=>o.k!=='T'),p=ab+(Math.max(...R.map(o=>o.x+o.w))+Math.max(...R.map(o=>o.y+o.h)))*.02;if(!b||p<b.p)b={A,p}}return b&&b.A}
 const sig=S=>S.vps.map(v=>[v.v,v.sc,v.x,v.y].join()).join('|')+'#'+S.fmt;
 // 3D-Ausschnitt (mod/blatt3d.js): kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3)
 const b3V=E=>C.blatt3d.neu('nz',E.id),b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
 // Das 3D ist für den Kunden: es füllt den grössten freien Teil des Blatts, solange seine Grösse nicht von Hand gewählt ist (E.b3w = zuletzt gesetzte Grösse)
-function b3Gross(E,A,fmt,key=b3V(E)){const a=A.find(o=>o.k===key);const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,R=A.filter(o=>o!==a),V=115/150,
+function b3Gross(E,A,fmt,key=b3V(E)){const a=A.find(o=>o.k===key);const {X0,Y0,XR,YU,PK}=PLATZ(fmt),G=LUFT,R=A.filter(o=>o!==a),V=115/150,
  passt=(x,y,w)=>{const h=w*V+15;return x+w<=XR&&y+h<=YU&&(x+w<=PK[0]||y+h<=PK[1])&&!R.some(o=>x<o.x+o.w+G&&o.x<x+w+G&&y<o.y+o.h+G&&o.y<y+h+G)};
  let b=null;for(const x of [X0,...R.map(o=>o.x+o.w+G)])for(const y of [Y0,...R.map(o=>o.y+o.h+G)])for(let w=400;w>150&&(!b||w>b.w);w-=10)if(passt(x,y,w)){b={x,y,w};break}
  if(b)Object.assign(a,b,{h:Math.round(b.w*V)+15});a.b3={w:a.w,h:a.h-15};return a.w}
-// Aufteilung mit möglichst grossem 3D und wenig freier Fläche: Grundriss zuerst oder zuletzt, alle Zeilenumbrüche, Tabelle über oder neben dem Plankopf.
-// a3: Vorgabe des 3D ({k,w,h,fest}), fest = Grösse von Hand. Liefert die Liste wie anordnen() oder null, wenn das 3D unter min mm Breite bliebe.
-function verteilen(E,fmt,V,a3,min=200,tH){if(V.length>9)return null;const [Wb,Hb]=C.shDim({fmt}),X0=26,Y0=13,XR=Wb-14,YU=Hb-26,PK=[Wb-200,Hb-86],G=7,th=tH||tabH(E),n=V.length;let best=null;
- const stoss=(a,b,g=G)=>a.x<b.x+b.w+g&&b.x<a.x+a.w+g&&a.y<b.y+b.h+g&&b.y<a.y+a.h+g,innen=o=>o.x>=X0-.01&&o.y>=Y0-.01&&o.x+o.w<=XR+.01&&o.y+o.h<=YU+.01&&(o.x+o.w<=PK[0]||o.y+o.h<=PK[1]);
- for(const [rf,L] of [V,[...V.slice(1),V[0]]].entries())for(let br=0;br<1<<n-1;br++){let x=X0,y=Y0,yn=Y0,ok=true;const P=[];L.forEach((v,i)=>{if(i&&br>>i-1&1){x=X0;y=yn+G}const o={...v,x,y};if(!innen(o))ok=false;P.push(o);x+=v.w+G;yn=Math.max(yn,y+v.h)});if(!ok)continue;
-  const TP=[[Wb-194,PK[1]-th-2],[PK[0]-TB-12,YU-th],...P.map(o=>[o.x+o.w+G,YU-th])];
-  TP.forEach(([tx0,ty],ti)=>{const T={k:'T',x:tx0,y:ty,w:TB+6,h:th};if(!innen(T)||P.some(o=>stoss(T,o,4)))return;const A=[T,...P,{...a3}],q=A[A.length-1];let w;
-   if(a3.fest){const R=A.slice(0,-1);w=0;for(const x of [X0,...R.map(o=>o.x+o.w+G)])for(const y of [Y0,...R.map(o=>o.y+o.h+G)]){const o={...q,x,y};if(!w&&innen(o)&&!R.some(r=>stoss(o,r))){q.x=x;q.y=y;w=q.w}}if(!w)return}
-   else{q.x=undefined;b3Gross(E,A,fmt,a3.k);if(q.x===undefined)return;w=q.w}
-   const pkt=w-(ti?14:0)-(rf?8:0);if(w>=(a3.fest?0:min)&&(!best||pkt>best.pkt+1e-6))best={pkt,A}})}
- if(!best)return null;
- // 3D in der Mitte seines freien Platzes
- const A=best.A,q=A[A.length-1],R=A.slice(0,-1),frei=(dx,dy)=>{const o={...q,x:q.x+dx,y:q.y+dy};return innen(o)&&!R.some(r=>stoss(o,r))};for(const [dx,dy] of [[1,0],[0,1]]){let s=0;while(s<200&&frei(dx*(s+2),dy*(s+2)))s+=2;q.x+=dx*s/2;q.y+=dy*s/2}
- return A}
-// kleinstes Format, auf dem das 3D mindestens 20 cm breit wird; sonst wo es überhaupt Platz hat
-function teilen(E,V,b3,tH){for(const min of [200,0])for(const f of FM){const A=verteilen(E,f,V,b3,min,tH);if(A)return{A,f}}return null}
+// Lage mit möglichst grossem 3D auf einem Format. a3: Vorgabe des 3D ({k,w,h,fest}), fest = Grösse von Hand. Liste wie anordnen() oder null
+function verteilen(E,fmt,V,a3,tH){const P=PLATZ(fmt);let best=null;for(const [A0,ab] of lagen(fmt,a3.fest?[...V,a3]:V,tH||tabH(E))){let A=A0,w=a3.w;if(!a3.fest){const q={...a3,x:undefined};A=[...A0,q];b3Gross(E,A,fmt,a3.k);if(q.x===undefined)continue;w=q.w}if(!best||w-ab>best.p+1e-6)best={A,p:w-ab,w}}
+ if(!best)return null;const A=best.A,q=A.find(o=>o.k===a3.k),R=A.filter(o=>o!==q),frei=(dx,dy)=>{const o={...q,x:q.x+dx,y:q.y+dy};return innen(o,P)&&!R.some(r=>stoss(o,r))};
+ for(const [dx,dy] of [[1,0],[0,1]]){let s=0;while(s<200&&frei(dx*(s+2),dy*(s+2)))s+=2;q.x+=dx*s/2;q.y+=dy*s/2}// 3D in der Mitte seines freien Platzes
+ return{A,w:best.w,voll:A.reduce((s,o)=>s+o.w*o.h,0)/((P.XR-P.X0)*(P.YU-P.Y0)-186*60)}}
+// kleinstes Format, auf dem das 3D 20 cm breit wird. Mit 16 bis 20 cm bleibt es beim kleineren Blatt, wenn das nächste halb leer wäre
+function teilen(E,V,b3,tH){let klein=null;for(const f of FM){const r=verteilen(E,f,V,b3,tH);if(!r)continue;if(b3.fest||r.w>=200)return klein&&r.voll<.6?klein:{A:r.A,f};if(!klein)klein={A:r.A,f}}return klein}
 // nurLage (mod/blattpass.js): Aufteilung nachführen, ohne ein 3D neu dazuzunehmen
 function setzen(S,E,nurLage){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3&&!nurLage||b3Da(S,E)){const da=b3Da(S,E),[w,h]=C.blatt3d.mass(da&&da.b3&&da.b3.w+'x'+da.b3.h===E.b3w?null:da);V.push({k:b3V(E),w,h:h+15});E.b3=1}const da=b3Da(S,E),b3=V.find(v=>v.k===b3V(E));let A=null,f;
  if(b3){const fest=!!(da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w),R=V.filter(v=>v!==b3);const t=teilen(E,R,{...b3,fest});if(t){A=t.A;f=t.f}if(A&&!fest){const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}}

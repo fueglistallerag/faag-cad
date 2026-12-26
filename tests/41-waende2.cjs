@@ -57,7 +57,7 @@ await view(0,1.25,120);await p.keyboard.press('Escape');
 const fid=await p.evaluate(()=>window.CAD.M.open[0].id);
 await p.mouse.click(...await S(0,0.9));await p.waitForTimeout(150);
 ok(await p.evaluate(id=>window.CAD.sel===id,fid),'Fenster mit Klick gewählt');
-await p.selectOption('#props select[data-k="tpl"]','HS300');await p.waitForTimeout(200);
+await p.click('#topt [data-kzvl]');await p.click('#topt [data-kzft="HS300"]');await p.waitForTimeout(200);
 r=await p.evaluate(()=>{const C=window.CAD,o=C.M.open[0],w=C.M.walls[0];C.joints();const [lo,hi]=C.clear(w);return{w:o.w,t:o.t,lo,hi,tpl:o.tpl,ans:document.querySelector('#ans').textContent,chk:(C.checks(),C.CHK||[]).filter(c=>/ragt|stösst/.test(c[1])).length}});
 ok(r.tpl==='HS300'&&r.w<3&&r.t-r.w/2>=r.lo-1e-6&&r.t+r.w/2<=r.hi+1e-6&&r.chk===0,'Hebeschiebetür bleibt in der Wand: '+Math.round(r.w*100)+' cm zwischen '+r.lo.toFixed(2)+'–'+r.hi.toFixed(2));
 ok(/begrenzt/.test(r.ans),'Meldung: '+r.ans.slice(0,120));

@@ -10,6 +10,7 @@ const view=(cx,cy,s)=>p.evaluate(([cx,cy,s])=>{const C=window.CAD;C.pv.cx=cx;C.p
 const cmd=async q=>{await p.fill('#cmd',q);await p.press('#cmd','Enter');await p.waitForTimeout(300);return (await p.textContent('#ans'))};
 // 1) EG nach Osten vergrössern: Aussenwände mit Klicks (kein Raum gezeichnet – wie beim Inhaber)
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(200);await view(11,3,45);
+await p.evaluate(()=>{CAD.bedienung2.REF='achse'});/* Achsmasse */
 await p.keyboard.press('Escape');await p.keyboard.press('w');await p.click('.tpl[data-wt="AW36"]').catch(()=>{});
 for(const q of [[10,0],[14,0],[14,5],[10,5]])await p.mouse.click(...await S(...q));
 await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.waitForTimeout(400);

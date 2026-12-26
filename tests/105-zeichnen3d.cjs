@@ -1,6 +1,7 @@
 // Test 105 (mod:zeichnen3d): im 3D Wände zeichnen, Länge tippen, Fang an Wandecke, Fenster setzen, Rückgängig, Drehen mit gedrücktem Rad (mod:sketch).
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
+await p.evaluate(()=>{CAD.bedienung2.REF='achse'});// Masse unten sind Achsmasse
 const F=m=>{console.log('FEHLER',m)};
 await p.click('#pbtree >> text=3D-Ansicht');await p.waitForTimeout(1500);
 // Bildschirmpunkt eines Grundrisspunkts auf Höhe z

@@ -67,7 +67,10 @@ function curSym(x){const m=x.match(/<p class="sub">([^<]*?)(?: · [^<]*)?<\/p>/)
 for(let i=0;i<H.props.length;i++){const f=H.props[i];H.props[i]=(el,id)=>{const h=f(el,id);return (!el&&C.tool==='symbol'&&typeof h==='string'&&h.startsWith('<p class="ttl">Symbole</p>'))?null:h}}
 // gewähltes Symbol: dieselbe Liste zum Tauschen
 const einSym=()=>C.tool==='sel'&&C.viewMode==='plan'&&!C.blatt&&isSym(C.sel)&&!(C.hl&&C.hl.size)&&C.findAny(C.sel);
-H.toolOpt.push(t=>{if(t!=='sel')return'';const e=einSym();if(!e||!SYM[e.s])return'';return `<h4>Symbol: ${esc(SYM[e.s].n)}</h4>`+liste(e.s,true)});
+H.toolOpt.push(t=>{if(t!=='sel')return'';const e=einSym();if(!e||!SYM[e.s])return'';return `<details class="s3td"${TAUF===e.id?' open':''}><summary>Symbol tauschen</summary>${liste(e.s,true)}</details>`});
+// zugeklappt, damit die Eigenschaften darüber sichtbar bleiben; offen nur, solange dasselbe Symbol gewählt ist
+let TAUF=null;
+document.addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches||!d.matches('#topt .s3td')||!d.isConnected)return;const e=einSym();TAUF=d.open&&e?e.id:null;if(d.open)filtern(d)},true);
 let SELK=null;
 H.refresh.push(()=>{const e=einSym(),k=e?e.id+'|'+e.s:null;if(k!==SELK){SELK=k;if(C.tool==='sel')C.toolOpt()}filtern($('#topt'))});
 // aktuelles Symbol des Werkzeugs merken (für die Markierung)
@@ -121,18 +124,18 @@ H.refresh.push(()=>{const fx=document.getElementById('fxbar');if(!fx||!fx.classL
  for(const k of ['drehpkt','spa'])fx.querySelectorAll(`[data-f2fx="${k}"]`).forEach(b=>{b.style.display='none'});
  const lab=fx.querySelector('#fx_k');if(lab&&lab.closest('label'))lab.closest('label').style.display='none';
  const al=fx.querySelector('[data-fx="ausrichten"]');if(al){al.disabled=false;al.title='An Wand ausrichten: Rückseite an die nächste Wand, parallel zur Wandflucht (AL)';al.dataset.s3al='1'}});
-function dreh(ids,an){const els=ids.map(C.findAny).filter(Boolean);if(!els.length)return;
- const c=els.length>1?mul(els.reduce((s,e)=>add(s,e.p),[0,0]),1/els.length):els[0].p,co=Math.cos(an*DEG),si=Math.sin(an*DEG);
- for(const e of els){const v=sub(e.p,c);e.p=[r5(c[0]+v[0]*co-v[1]*si),r5(c[1]+v[0]*si+v[1]*co)];e.rot=Math.round((((e.rot||0)+an)%360+360)%360*100)/100}C.commit()}
+// Spiegeln wie am Bildschirm, auch bei gedrehtem Plan und gedrehtem Symbol (Christian 26.12.2026); was an einer Wand hängt, bleibt an der Wand und tauscht links/rechts
 function spiegel(ids,waag){const els=ids.map(C.findAny).filter(Boolean);if(!els.length)return 'Nichts gewählt.';let n=0;
- const c=mul(els.reduce((s,e)=>add(s,e.p),[0,0]),1/els.length);
- for(const e of els){if(els.length>1){if(waag)e.p=[e.p[0],r5(2*c[1]-e.p[1])];else e.p=[r5(2*c[0]-e.p[0]),e.p[1]]}
-  const S=SYM[e.s]||{};// waagrechte Achse = vorne/hinten tauschen (180° und links/rechts)
-  if(waag){e.rot=((e.rot||0)+180)%360;if(!S.sy&&!S.el)e.mir=!e.mir;n++}else if(!S.sy&&!S.el){e.mir=!e.mir;n++}}
+ const c=mul(els.reduce((s,e)=>add(s,e.p),[0,0]),1/els.length),ax=C.schirm.winkel(waag?0:90);
+ for(const e of els){const S=SYM[e.s]||{},fest=S.sy||S.el,r0=e.rot||0;
+  if(els.length===1&&C.pfeil.wandU(e.id)){if(!fest){e.mir=!e.mir;n++}continue}
+  if(els.length>1){const v=C.schirm.vonModell(sub(e.p,c)),q=C.schirm.zuModell(waag?[v[0],-v[1]]:[-v[0],v[1]]);e.p=[r5(c[0]+q[0]),r5(c[1]+q[1])];n++}
+  e.rot=((Math.round((2*ax-r0+180)*1e4)/1e4)%360+360)%360;if(!fest)e.mir=!e.mir;if(!fest||e.rot!==r0)n++}
  C.commit();return n?'Gespiegelt.':'Symmetrisch – Spiegeln ändert nichts.'}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#fxbar [data-fx="dreh"],#fxbar [data-fx="spiegeln"],#fxbar [data-f2fx="spw"],#fxbar [data-s3al]');if(!t)return;const ids=symIds();if(!ids)return;
+S3.spiegel=spiegel;
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#fxbar [data-fx="spiegeln"],#fxbar [data-f2fx="spw"],#fxbar [data-s3al]');if(!t)return;const ids=symIds();if(!ids)return;
  e.stopImmediatePropagation();e.preventDefault();
- if(t.dataset.fx==='dreh'){const v=C.numv?C.numv((document.getElementById('fx_w')||{}).value||'90'):parseFloat((document.getElementById('fx_w')||{}).value||'90');const an=isNaN(v)?90:v;dreh(ids,an);C.say('Um '+an+'° gedreht.');return}
+ // «Drehen» startet wie bei allen Bauteilen das Drehen mit wählbarem Drehpunkt (mod/treppe3), daneben steht «Drehen 90°»
  if(t.dataset.fx==='spiegeln'){C.say(spiegel(ids,false));return}
  if(t.dataset.f2fx==='spw'){C.say(spiegel(ids,true));return}
  if(t.dataset.s3al){const r=ids.map(id=>anWand(C.findAny(id)));C.say(r[r.length-1])}},true);
@@ -152,6 +155,14 @@ H.chkFilter.push(L=>{const M=C.M;if(!M)return L;
  const out=[];for(const c of L){if(quittiert(c))continue;const k=qKey(c);if(q[k])delete q[k];out.push(c)}
  return out});
 function abhaken(cs){const q=QS();for(const c of cs)q[qKey(c)]={sig:sigOf(c),t:c[1]};C.CHK=(C.CHK||[]).filter(c=>!quittiert(c));C.commit()}
+// Haken über ein «Beheben» hinweg behalten (mod/hintergrund.js C.beheben): war die Meldung abgehakt und ist sie danach praktisch dieselbe
+// (Zahlen höchstens 10 % oder 0.05 anders), bleibt sie abgehakt, auch wenn das Bauteil um Zentimeter mitgerückt ist
+const zahlen=t=>(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.'));
+const aehnlich=(a,b)=>{const x=zahlen(a),y=zahlen(b);return x.length===y.length&&x.every((v,i)=>Math.abs(v-y[i])<=Math.max(.05,Math.abs(v)*.1)+1e-9)};
+S3.halten=()=>{const alt=new Map();for(const [k,s] of Object.entries(C.M.pruefQuitt||{})){const id=k.split('|')[1];if(s.sig===sigOf([,s.t,id]))alt.set(k,s)}
+ return L=>{const q=QS();let n=0;const weg=new Set();for(const c of L){const k=qKey(c),s=alt.get(k);if(s&&aehnlich(s.t,c[1])){q[k]={...s,sig:sigOf(c),t:c[1]};weg.add(c);n++}}
+  const da=new Set(L.map(qKey));for(const [k,s] of alt)if(!da.has(k)&&(!q[k]||q[k].sig===s.sig)){const sig=sigOf([,s.t,k.split('|')[1]]);if(sig!==s.sig){q[k]={...s,sig};n++}}
+  if(!n)return L;const R=L.filter(c=>!weg.has(c));C.lastSnap=C.snap();C.save(C.lastSnap);C.checks();return R}};
 S3.abhaken=abhaken;S3.quittiert=quittiert;/* mod:schluss */
 // Liste rechts: ✓ und × wirken sofort als «abgehakt» (verschwindet), unten «n abgehakt · zeigen» mit «wieder anzeigen»
 let ZEIGQ=false;

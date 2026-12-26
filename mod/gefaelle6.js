@@ -238,7 +238,7 @@ H.build3.push((model3,{pick,li})=>{const A=ana();if(!A)return;const arr=[],ids=[
 H.checks.push(()=>{const A=ana(),o=[];if(!A)return o;for(const t of A.terr){const F=felder(t);if(!F.length)continue;const el=elOf(t),id=el&&el.id,nm=t.hi.name;
   const zx=zMax(t),zn=zMin(t);if(zx>t.zOG-.0001+.005)o.push(['w',`${nm}: Gefälle – der höchste Punkt (${C.kote(zx)}) liegt über OK Boden innen (${C.kote(t.zOG)}). Gefälle oder Koten anpassen.`,id]);
   const dm=dminOf(t),obenW=WAAG(t)?t.ok-STZ:t.ok,fehlt=Math.ceil(Math.round((zx-obenW)*1000)/10-1e-6)/100;
-  if(dm==null)o.push(['i',`${nm}: Mindeststärke der Gefällsdämmung beim Ablauf offen (Angabe Bauphysik) – Terrasse anwählen, rechts «Mindestdämmung beim Ablauf» eintragen.`,id]);
+  if(dm==null)o.push(['i',`${nm}: Mindeststärke der Gefällsdämmung beim Ablauf offen (Angabe Bauphysik) – Terrasse anwählen, links «Mindestdämmung beim Ablauf» eintragen.`,id]);
   if(fehlt>0&&!F.some(f=>f.Z!=null))o.push(['w',`${nm}: Aufbau zu knapp – von der Rohdecke aus gerechnet${dm!=null?` (beim Ablauf ${Math.round(dm*100)} cm Dämmung)`:''} fehlen ${Math.round(fehlt*100)} cm bis OK Terrasse. Beheben: Aufbau um ${Math.round(fehlt*100)} cm erhöhen${t.s.tief===2?' (Attika und darüber steigen mit, Decke innen dicker)':t.s.tief?' (Rohdecke unter der Terrasse tiefer)':''}.`,id,'g6auf:'+Math.round(fehlt*100)]);
   for(const f of F)if(f.g<1.5-1e-6&&t.s.belag!=='gruen')o.push(['i',`${nm}: Gefällefeld ${f.i+1} hat ${fmG(f.g)} % – für Flachdächer mit Abdichtung sind mind. 1.5 % üblich (SIA 271).`,id])}
  return o});
@@ -405,7 +405,7 @@ H.move.unshift((ev,p)=>{if(!EPULL)return false;if(Math.hypot(ev.clientX-EPULL.x0
  else C.say('Einbauschrank: entlang einer Wand ziehen.');C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!EPULL)return false;const d=EPULL;EPULL=null;let e;
  if(d.cur){const r=d.cur;e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:r.p,rot:r.rot,mir:false,w:r.w,es:1};if(r.ww)e.ww=1;if(r.ut){e.ut=r.ut;e.d=r.d;if(r.seq)e.seq=r.seq}}
- else{const pl=ZS().symPlace(d.p0,{s:'schrank_e',rot:ZS().st.rot,mir:false,w:1.2,free:ev.altKey});e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:pl.p,rot:pl.rot,mir:false,w:1.2,es:1}}
+ else{const pl=ZS().symPlace(d.p0,{s:'schrank_e',rot:ZS().st.rot,mir:false,w:1.2,free:ev.altKey});e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:pl.p,rot:pl.rot,mir:false,w:pl.w||1.2,es:1};if(pl.w)e.ww=1;/* mod:wandmoebel */}
  C.M.symb.push(e);C.commit();const S=esSeg(e),rs=S.find(x=>x.k==='r');
  C.say(`Einbauschrank: ${S.filter(x=>x.k==='s').length} Elemente à 60 cm`+(rs?`, Abschluss ${RT[rs.rt]} ${Math.round((rs.x1-rs.x0)*100)} cm (Rechtsklick: umstellen)`:'')+'. Ziehen verschiebt die Reihe, am Griff ziehen macht sie länger.');return true});
 H.planDraw.push(lv=>{if(!EPULL||!EPULL.cur||lv!==C.M.cur)return'';const r=EPULL.cur,e={id:null,lv,s:'schrank_e',w:r.w,p:r.p,rot:r.rot,...(r.ut?{ut:r.ut,d:r.d,seq:r.seq}:{})},G=ZS().geoS(e);

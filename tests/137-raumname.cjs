@@ -65,8 +65,8 @@ await setze('sofa',15,4);await p.keyboard.press('Escape');
 r=await raumBei(16,5);ok(r.name==='Gästezimmer','nach Sofa bleibt der Name von Hand: '+r.name);
 // wieder automatisch (Knopf rechts)
 await ev(id=>CAD.select(id),r.id);await W(250);
-ok(await p.locator('#side [data-rnauto]').count()>0,'Eigenschaften: «wieder automatisch»');
-await p.click('#side [data-rnauto]');await W(300);r=await raumBei(16,5);ok(r.name==='Zimmer 1'&&!r.fix,'wieder automatisch → «Zimmer 1»: '+r.name);
+ok(await p.locator('#kzCtx [data-rnauto]').count()>0,'Eigenschaften: «wieder automatisch»');
+await p.click('#kzCtx [data-rnauto]');await W(300);r=await raumBei(16,5);ok(r.name==='Zimmer 1'&&!r.fix,'wieder automatisch → «Zimmer 1»: '+r.name);
 
 // 5. Küche + Tisch + Sofa, Reduit, bestehende Namen unberührt
 await zeichneRaum([19,0],[24,4]);
@@ -78,5 +78,36 @@ await zeichneRaum([19,5],[20.6,6.8]);r=await raumBei(19.8,6);ok(r&&r.name==='Red
 await p.keyboard.press('Escape');await ev(()=>CAD.undo());await W(200);ok(!(await raumBei(19.8,6)),'Ctrl+Z nimmt den letzten Raum zurück');
 await ev(s0=>{CAD.sel=null;CAD.pv.cx=19;CAD.pv.cy=3.4;CAD.pv.s=s0;CAD.refresh()},s0);await W(300);
 await p.screenshot({path:'/tmp/raumname-ergebnis.png'});
+// 6. Schreibtisch und Bürostuhl → «Büro» (Christian 26.12.2026), auch wo der Raum vorher «Keller» hiess; Bett → Zimmer; Name von Hand bleibt
+await p.click('#dmenu');await p.click('#dmenuL [data-dm="neu-leer"]');await W(400);
+await ev(s0=>{CAD.pv.cx=19;CAD.pv.cy=3.4;CAD.pv.s=s0;CAD.renderPlan()},s0);await W();
+await zeichneRaum([14,0],[18,4]);
+const L0=await ev(()=>{const l=CAD.lvOf(CAD.M.cur),n=l.name;l.name='Untergeschoss';CAD.commit();return n});
+const da=()=>raumBei(16.9,3.6);const weg=async e=>{await ev(id=>CAD.select(id),e.id);await p.keyboard.press('Shift+Delete');await W(300)};
+const belag=()=>ev(()=>CAD.bwd(CAD.M.rooms.find(r=>r.lv===CAD.M.cur&&CAD.inPoly([16.9,3.6],r.poly)))[0]);
+r=await da();ok(r.name==='Keller'&&r.nutz==='Abstellen','leerer Raum im UG → «Keller»: '+JSON.stringify(r));
+let wm=await setze('wm',14.5,.5);r=await da();ok(r.name==='Waschküche'&&r.nutz==='Abstellen','UG + Waschmaschine → «Waschküche»: '+r.name);
+let bo=await setze('boiler',17.4,.5);r=await da();ok(r.name==='Technik'&&r.nutz==='Technik','UG + Boiler → «Technik»: '+r.name);
+await weg(bo);await weg(wm);r=await da();ok(r.name==='Keller','Geräte weg → wieder «Keller»: '+r.name);
+const st=await setze('schreibtisch',16,1.2);ok(st&&st.s==='schreibtisch','Schreibtisch gesetzt');const bs=await setze('buerostuhl',16,2.2);ok(bs&&bs.s==='buerostuhl','Bürostuhl gesetzt');
+r=await da();ok(r.name==='Büro'&&r.nutz==='Wohnen','Schreibtisch + Bürostuhl → «Büro» statt «Keller»: '+r.name+' / '+r.nutz);
+ok(await ev(id=>{const t=document.querySelector(`#svg [data-tx="r:${id}:name"]`);return t&&t.textContent},r.id)==='Büro','Stempel zeigt «Büro»');
+await ev(n=>{CAD.lvOf(CAD.M.cur).name=n;CAD.commit()},L0);r=await da();ok(r.name==='Büro'&&await belag()==='Parkett','im Erdgeschoss «Büro», Belag Parkett: '+r.name+' / '+await belag());
+const az=()=>ev(()=>{const g=CAD.NW.levelGeo(CAD.M.cur);return{kind:g.kind,agf:g.agf,abz:g.abz.map(a=>a.name)}});
+const az1=await az();ok(az1.kind==='VG'&&!az1.abz.includes('Büro')&&az1.agf>15.9,'Büro zählt zur AZ: '+JSON.stringify(az1));
+const az2=await ev(id=>{const r=CAD.findAny(id),n=r.name;r.name='Technik';const g=CAD.NW.levelGeo(r.lv);r.name=n;return g.agf},r.id);ok(az2<az1.agf-15,'als «Technik» wäre er abgezogen: '+az2);
+ok(await ev(id=>CAD.CHK.some(c=>c[2]===id&&/kein Fenster/.test(c[1])),r.id),'Büro ohne Fenster wird gemeldet wie ein Wohnraum');
+await p.screenshot({path:'/tmp/raumname-buero.png'});
+const bt=await setze('bett90',14.8,2.6);r=await da();ok(/^Zimmer \d+$/.test(r.name)&&r.nutz==='Schlafen','mit Bett → «Zimmer n»: '+r.name);
+await weg(bt);r=await da();ok(r.name==='Büro','Bett weg → wieder «Büro»: '+r.name);
+await weg(st);await weg(bs);r=await da();ok(r.name!=='Büro'&&r.name!=='Keller','Möbel weg → Grundname: '+r.name);
+// Waschküche auch im Wohngeschoss, zählt dort zur AZ (BauV § 32 Abs. 2); mit WC oder Küche nicht; unter 4 m² Reduit
+wm=await setze('tu',14.5,.5);r=await da();ok(r.name==='Waschküche'&&r.nutz==='Abstellen','EG + Tumbler allein → «Waschküche»: '+r.name);
+const az3=await az();ok(az3.kind==='VG'&&!az3.abz.includes('Waschküche')&&az3.agf>15.9,'Waschküche im Vollgeschoss zählt zur AZ: '+JSON.stringify(az3));
+const wc2=await setze('wc',17.6,2);r=await da();ok(r.name==='WC','Tumbler + WC → «WC»: '+r.name);await weg(wc2);
+const kue=await setze('kueche',16,.4);r=await da();ok(r.name==='Küche','Tumbler + Küche → «Küche»: '+r.name);await weg(kue);
+await weg(wm);r=await da();ok(r.name!=='Waschküche','Tumbler weg → Grundname: '+r.name);
+await zeichneRaum([20,0],[21.7,2]);await setze('wm',20.5,.5);r=await raumBei(21.4,1.7);ok(r&&r.name==='Reduit','Waschmaschine in 3.4 m² → «Reduit»: '+(r&&r.name));
+await ev(id=>{const r=CAD.findAny(id);r.name='Archiv';CAD.commit()},(await da()).id);await setze('schreibtisch',16,1.2);r=await da();ok(r.name==='Archiv','Name von Hand bleibt trotz Schreibtisch: '+r.name);
 console.log(fehler.length?'FEHLER '+fehler.length:'alles ok');
 console.log('errs',errs);await zu()})();
