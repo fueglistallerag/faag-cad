@@ -438,10 +438,17 @@ function wandUnterDecke(t,v,cuts){for(const c of cuts){if(c.thin||c.poly||c.u0==
 // Deckenversatz: abgesenkte Terrassendecke neben der Decke innen, die sich kaum überlappen (911 Schnitt B: 7 cm) und keine Wand darunter
 // → Betonbalken unter der oberen Decke am Absatz (Christian 25.12.2026 im Ausdruck eingezeichnet), Grösse und Bewehrung nach Angabe Bauingenieur.
 const UZB=.25;
+// Überlappung der beiden Decken (Christian 26.12.2026: «Überlappung … vermassen und verschiebbar machen. Würde mal als Standard 40cm nehmen»):
+// je Terrasse von Hand (M.terrasse[].ueb), sonst Bürovorgabe des Projekts (M.deckUeb, neue Projekte 40 cm), ältere Zeichnungen ohne Wert 25 cm
+const UEB_STD=.4;
+function uebOf(t){const e=(C.M.terrasse||[]).find(e=>e.lv===t.hi.id);if(e&&+e.ueb>0)return +e.ueb;return +C.M.deckUeb>0?+C.M.deckUeb:UZB}
+function uebSet(lvId,v){const M=C.M;if(!M.terrasse)M.terrasse=[];let e=M.terrasse.find(e=>e.lv===lvId);if(!e){e={lv:lvId};M.terrasse.push(e)}
+ if(v==null)delete e.ueb;else e.ueb=Math.max(.1,Math.min(2,Math.round(v*200)/200));C.commit()}
+const uebApi={uebOf:lvId=>{const A=ana();const t=A&&A.terr.find(t=>t.hi.id===lvId);return t?uebOf(t):(+C.M.deckUeb>0?+C.M.deckUeb:UZB)},uebSet,UEB_STD};
 function unterzugVersatz(t,v,cuts){for(const [j,sg] of [[v[0],-1],[v[1],1]]){const c=cuts.find(c=>!c.thin&&!c.poly&&c.mat==='beton'&&c.u0!=null&&c.z1-c.z0<.8&&(sg<0?Math.abs(c.u1-j)<.012:Math.abs(c.u0-j)<.012)&&c.z0>t.zu+.05&&c.z0<t.zd);if(!c)continue;
-  const ov=Math.min(t.zd,c.z1)-Math.max(t.zu,c.z0);if(ov>=.2)continue;const a=sg<0?j-UZB:j,b=sg<0?j:j+UZB;
+  const ov=Math.min(t.zd,c.z1)-Math.max(t.zu,c.z0);if(ov>=.2)continue;const ue=uebOf(t),a=sg<0?j-ue:j,b=sg<0?j:j+ue;
   if(cuts.some(w=>!w.thin&&!w.poly&&w.u0!=null&&w!==c&&w.z1>=t.zu-.02&&w.z0<t.zu-.5&&w.u1>a-.05&&w.u0<b+.05))continue;// Wand darunter trägt
-  if(cuts.some(w=>w.uzV&&Math.abs(w.u0-a)<.01))continue;cuts.push({u0:a,u1:b,z0:t.zu,z1:c.z0,mat:'beton',uzV:1,us:c.us,kpaL:{u:(a+b)/2,z:t.zu,art:'uz'}})}}
+  if(cuts.some(w=>w.uzV&&Math.abs(w.u0-a)<.01))continue;cuts.push({u0:a,u1:b,z0:t.zu,z1:c.z0,mat:'beton',uzV:1,uzLv:t.hi.id,us:c.us,kpaL:{u:b-.05,z:t.zu,art:'uz'}})}}
 // erst wenn alle Decken im Schnitt stehen (andere Module teilen die Decke innen erst danach): als letzter Haken
 setTimeout(()=>C.HOOKS.elevPost&&C.HOOKS.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut)return;const A=ana();if(!A)return;
  for(const t of A.terr){const iv=D.cuts.filter(c=>!c.thin&&!c.poly&&c.mat==='beton'&&c.u0!=null&&!c.uzV&&Math.abs(c.z0-t.zu)<1e-4&&Math.abs(c.z1-t.zd)<1e-4).map(c=>[c.u0,c.u1]).sort((a,b)=>a[0]-b[0]);
@@ -464,6 +471,21 @@ function deckeTrennen(t,v,KP,cuts,E){const tr=t.s.trenn||'kpa';const B=KP.filter
    const u0=dir>0?k.a:Math.max(v[0],k.b-bb),u1=dir>0?Math.min(v[1],k.a+bb):k.b;cuts.push({u0,u1,z0:zu-d,z1:zu,mat:'daemm',kpaU:1,kpaL:{u:(u0+u1)/2,z:zu-d,art:'unten',d}});L.push({u:(u0+u1)/2,z:zu-d,art:'unten',d})}}
  else{L.push({u:(B[0].a+B[0].b)/2,z:zu,art:'keine'});cuts[cuts.length-1].kpaL={u:(B[0].a+B[0].b)/2,z:zu,art:'keine'}}
  return true}
+// Überlappung am Deckenversatz vermasst, Masszahl anklicken = eintippen (Christian 26.12.2026)
+C.HOOKS.elevDraw&&C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E.cut||!D.cuts)return'';let o='';const seen=new Set(),fs=Math.max(9,C.T(2.2)),mf=C.massF?C.massF():'#0a7d2c';
+ const G=[];for(const c of D.cuts.filter(c=>c.uzV&&c.uzLv).sort((x,y)=>x.u0-y.u0)){const l=G.find(g=>g.uzLv===c.uzLv&&Math.abs(g.u1-c.u0)<.005);if(l){l.u1=c.u1;l.z0=Math.min(l.z0,c.z0)}else G.push({uzLv:c.uzLv,u0:c.u0,u1:c.u1,z0:c.z0})}
+ for(const c of G){const k=c.uzLv+Math.round(c.u0*100);if(seen.has(k))continue;seen.add(k);const z=c.z0-.05,a=C.W2S([c.u0,z]),b=C.W2S([c.u1,z]),h=C.T(1.2);
+  const tk=q=>`<line x1="${(q[0]-h).toFixed(1)}" y1="${(q[1]+h).toFixed(1)}" x2="${(q[0]+h).toFixed(1)}" y2="${(q[1]-h).toFixed(1)}" stroke="${mf}" stroke-width="${C.lw(.35)}"/>`;
+  const m=[(a[0]+b[0])/2,a[1]+fs*1.15]/* Zahl unter der Masslinie: darüber liegt die Decke */,t=Math.round((c.u1-c.u0)*100);
+  o+=`<g data-ueb="${c.uzLv}"><line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${mf}" stroke-width="${C.lw(.18)}"/>${tk(a)}${tk(b)}`
+   +`<g data-ed="dueb:${c.uzLv}" style="cursor:text"><rect x="${(m[0]-fs*1.1).toFixed(1)}" y="${(m[1]-fs).toFixed(1)}" width="${(fs*2.2).toFixed(1)}" height="${(fs*1.25).toFixed(1)}" fill="#fff" stroke="#0a84ff" stroke-width="1" rx="2"/><text x="${m[0].toFixed(1)}" y="${(m[1]-fs*.12).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" fill="#0a84ff" font-family="${C.FONT||'sans-serif'}">${t}</text></g></g>`}
+ return o});
+(C.HOOKS.edK=C.HOOKS.edK||{}).dueb={get:k=>C.huelle.uebOf(k.slice(5)),set:(k,v)=>{if(v>=5)v/=100;/* «55» = 55 cm */uebSet(k.slice(5),v);C.say&&C.say(`Überlappung der Decken ${Math.round(v*100)} cm.`)}};
+// Hinweis für ältere Zeichnungen ohne Bürovorgabe: nichts still ändern, «Beheben» übernimmt 40 cm
+C.HOOKS.checks.push(()=>{const M=C.M;if(!M||+M.deckUeb>0)return[];const A=ana();if(!A)return[];
+ const tief=A.terr.some(t=>t.zd!=null&&t.hi&&t.zd<t.hi.z-(C.faOf?C.faOf(t.hi):C.FA)-.05);if(!tief)return[];
+ return[['h',`Überlappung am Deckenversatz ${Math.round(UZB*100)} cm (alte Vorgabe), Bürovorgabe ist ${Math.round(UEB_STD*100)} cm.`,null,'Grundlagen']]});
+C.HOOKS.start.push(()=>{(C.hgFix=C.hgFix||[]).push([/^Überlappung am Deckenversatz .* Bürovorgabe ist/,'Überlappung 40 cm',()=>{C.M.deckUeb=UEB_STD;C.commit();return'Überlappung am Deckenversatz 40 cm übernommen.'}])});
 C.HOOKS.elevDraw&&C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E)return'';/* Anschriften an den Schnittflächen: die werden zwischen den Aufrufen wiederverwendet, E nicht */const KL=(E._kpa||[]).concat((D.cuts||[]).filter(c=>c.kpaL).map(c=>c.kpaL));if(!KL.length)return'';let o='<g pointer-events="none" data-kpa="1">';const fs=C.T(1.8),seen=new Set();
  for(const x of KL){const k=x.art+Math.round(x.u*10);if(seen.has(k))continue;seen.add(k);const a=C.W2S([x.u,x.z]),b=C.W2S([x.u+.35,x.z-.45]);
   const t=x.art==='uz'?'Betonbalken am Deckenversatz, nach Angabe Bauingenieur':x.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':x.art==='unten'?`Dämmung unter Decke ${Math.round(x.d*100)} cm, Statik nach Angabe Bauingenieur`:'Decke ohne Trennung: Wärmebrücke';
@@ -690,7 +712,7 @@ function rohrZu(el,p,vorschau){if(typeof el==='string')el=C.findAny(el);const A=
 function inEcke(el){const A=ana();if(!el||!A)return null;const f=facadeNear(A,el.p,1);if(!f)return null;const ed=f.e,u=sub(ed.b,ed.a),L=len(u),v=mul(u,1/L),zT=zTOf(A,el),s=dot(sub(f.q,ed.a),v);
  const cand=[s<L/2?.15:L-.15,s<L/2?L-.15:.15].map(t=>add(add(ed.a,mul(v,t)),mul(f.n,FRA))).filter(q=>!vorOeff(q,zT));if(!cand.length)return null;el.p=[r4(cand[0][0]),r4(cand[0][1])];el.auto=0;return el.p}
 C.HOOKS.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='In die Gebäudeecke'))C.hgFix.push([/Fallrohr \(DW\) steht vor/,'In die Gebäudeecke',c=>{const el=C.findAny(c[2]);if(!inEcke(el))return null;C.commit();return'Fallrohr in die Gebäudeecke gestellt.'}])});
-C.huelle={prismH,schichten:layersOf/* mod:gelplan */,gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters,rohrZu};
+C.huelle={...uebApi,prismH,schichten:layersOf/* mod:gelplan */,gedeckt,terrLoch:myHoles/* mod:detailplan Terrassen sind im Deckenplan kein Loch */,mitLoch,attika,deckIv:(t,U,Dp)=>{const g=C.gelP?C.gelP(t):null;return(g&&g.deck.length?mitLoch(g.deck):t.deckR.map(r=>[rectPts(r)])).flatMap(P=>ivMit(P,U,Dp))},terrEx,minus:(P,Hs)=>{try{return robust(()=>PC.difference([ringOf(P)],...Hs.map(h=>[ringOf(h)]))).map(F=>F.map(R=>R.slice(0,-1)))}catch(e){return[[P]]}}/* mod:tempo Fläche minus Löcher */,slabEx:li=>{const A=ana();return A?exakt(A,li,holesFor(C.M.levels[li].id)):null},ana,pipes,pipeGeo,terr:terrOf,sync:frSync,gutters,rohrZu};
 
 // Brüstung für sich anwählen (Christian 25.12.2026: «wenn ich auf die Brüstung selber klicken will, dann passiert nichts … Klick in die Fläche wählt die Brüstung an»):
 // Klick auf die Brüstung → Terrasse mit Teil «bru» (Höhe, Material, Darstellung), Klick in die Fläche → nur die Terrasse.
