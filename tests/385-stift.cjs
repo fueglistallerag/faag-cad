@@ -82,6 +82,7 @@ ok('Knopf im Register Zeichnen',await E(()=>[...document.querySelectorAll('#rb b
 await E(()=>{CAD.select(null);window.__cad.setView('d3')});await pause(1500);
 ok('Rahmen im 3D in der Farbe',await E(()=>{CAD.build3();let n=0;CAD.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes('F1')&&o.material.color&&o.material.color.getHex()===0x383e42)n++});return n===1}));
 const FB=(id,hex)=>E(([id,hex])=>{CAD.build3();let n=0;CAD.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes(id)&&o.material.color&&o.material.color.getHex()===hex)n++});return n},[id,hex]);
+ok('ohne jede Farbangabe bleibt der Rahmen im 3D wie bisher',await E(()=>{const o=CAD.findAny('F1'),x={...o};delete x.fa;delete x.fi;return CAD.fenFa(x)===''&&CAD.fenFi(x)===''}));
 ok('innen gilt das Material: Holz-Metall zeigt innen Holz',await FB('F1',0xd9b98a)===1);
 await E(()=>{const o=CAD.findAny('F1');o.fi='weiss';CAD.commit();CAD.stift.starten('F1');CAD.stift.klick('F4');CAD.stift.ende(0)});
 ok('Farbe innen geht mit und steht im 3D, aussen bleibt',await E(()=>CAD.findAny('F4').fi==='weiss')&&await FB('F4',0xf1efe8)===1&&await FB('F4',0x383e42)===1);

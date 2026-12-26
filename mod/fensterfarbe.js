@@ -4,13 +4,13 @@
 const C=window.CAD;
 export const FARBEN={weiss:['Weiss RAL 9010',0xf1efe8],vweiss:['Verkehrsweiss RAL 9016',0xf6f7f5],hgrau:['Lichtgrau RAL 7035',0xcbd0cc],alu:['Weissaluminium RAL 9006',0xa5a8a6],galu:['Graualuminium RAL 9007',0x8b8b88],
  quarz:['Quarzgrau RAL 7039',0x6b685e],anth:['Anthrazitgrau RAL 7016',0x383e42],umbra:['Umbragrau RAL 7022',0x4b4a44],braun:['Graubraun RAL 8019',0x3d3635],schw:['Tiefschwarz RAL 9005',0x15171a],natur:['Alu farblos eloxiert',0xc5c7c6],bronze:['Alu bronze eloxiert',0x6e5a44]};
-// Innen: ohne Angabe gilt das Material (Holz und Holz-Metall: Holz, Kunststoff: weiss, Metall: wie aussen). h = nur bei Fenstern mit Holz
+// Innen: ist nur aussen eine Farbe gewählt, gilt innen das Material (Holz und Holz-Metall: Holz, Kunststoff: weiss, Metall: wie aussen). Ganz ohne Angabe bleibt das 3D, wie es war. h = nur bei Fenstern mit Holz
 export const INNEN={weiss:['Weiss RAL 9010',0xf1efe8],vweiss:['Verkehrsweiss RAL 9016',0xf6f7f5],hgrau:['Lichtgrau RAL 7035',0xcbd0cc],anth:['Anthrazitgrau RAL 7016',0x383e42],schw:['Tiefschwarz RAL 9005',0x15171a],fichte:['Fichte natur',0xe3c08d,1],laerche:['Lärche natur',0xcf9a66,1],eiche:['Eiche natur',0xbd9464,1]};
 for(const [k,f] of Object.entries(FARBEN))C.COL3['fa_'+k]=f[1];
 for(const [k,f] of Object.entries(INNEN))C.COL3['fi_'+k]=f[1];C.COL3.fi_holz=0xd9b98a;
 const matVon=o=>o.mat||((C.ftypen&&C.ftypen.typ(o.ft))||{}).mat||'Holz-Metall';
 const innen=o=>{const f=passt(o)&&INNEN[o.fi];return f&&(!f[2]||/holz/i.test(matVon(o)))?f:null};
-C.fenFi=o=>{if(!passt(o))return'';if(innen(o))return'fi_'+o.fi;const m=matVon(o);return/holz/i.test(m)?'fi_holz':/kunststoff/i.test(m)?'fi_vweiss':C.fenFa(o)};
+C.fenFi=o=>{if(!passt(o))return'';if(innen(o))return'fi_'+o.fi;if(!C.fenFa(o))return'';/* nichts angegeben: Rahmen wie bisher, auch im Innenbild */const m=matVon(o);return/holz/i.test(m)?'fi_holz':/kunststoff/i.test(m)?'fi_vweiss':C.fenFa(o)};
 C.fenFiText=o=>innen(o)?innen(o)[0]:'';
 const passt=o=>!!o&&o.kind==='fenster'&&!o.ea&&!o.art;
 C.fenFa=o=>passt(o)&&FARBEN[o.fa]?'fa_'+o.fa:'';// Schlüssel fürs 3D
