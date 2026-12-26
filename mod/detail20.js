@@ -85,8 +85,8 @@ function aussentuer(X,x,w,HB,ang){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,
   // Torblatt und Führung sind zwei Elemente: das Blatt läuft hinter der Öffnung, die Führung steht daneben an der Wand
   o+=RE(lo,hi,y(.052),y(.01),'#fff',.35,' data-d20="tor"');for(const [t,k] of [[lo,-1],[hi,1]]){const a=t+k*.012,b=t+k*SCHIENE,Z_=[[a,y(0)],[b,y(0)],[b,y(.1)],[b-k*.02,y(.1)],[b-k*.02,y(.012)],[a,y(.012)]];o+=f(Z_,'#fff',.25,' data-d20="fuehrung"')+f([[t+k*.02,y(.02)],[t+k*.055,y(.02)],[t+k*.055,y(.075)],[t+k*.02,y(.075)],[t+k*.02,y(.07)],[t+k*.05,y(.07)],[t+k*.05,y(.025)],[t+k*.02,y(.025)]],'#fff',.18,' data-d20="schiene"')}
   const c=.045;return o+[[lo-c,lo-c,y(.1),e],[hi+c,hi+c,y(.1),e],[lo-c,hi+c,e,e]].map(([s0,s1,d0,d1])=>l(Q(s0,d0),Q(s1,d1),.18,q)).join('')}
- let A=lo+R,B=hi-R,r0=LB?LB.f0:I.d[I.core],r1=LB?LB.d0:I.d[I.core]+sa*.07,li_=x.hinge!=='r',T=null;const PF=C.tueran?C.tueran.PF:.08;
- if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),r=(x.sts||'r')==='r';r0=mC-sa*.035;r1=mC+sa*.035;T=r?[hi-st,hi-R]:[lo+R,lo+st];if(r)B=hi-st;else A=lo+st;li_=r}
+ let A=lo+R,B=hi-R,r0=LB?LB.f0:I.d[I.core],r1=LB?LB.d0:I.d[I.core]+sa*C.TUERD,li_=x.hinge!=='r',T=null;const PF=C.tueran?C.tueran.PF:.08;
+ if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),r=(x.sts||'r')==='r';r0=mC-sa*C.TUERD/2;r1=mC+sa*C.TUERD/2;T=r?[hi-st,hi-R]:[lo+R,lo+st];if(r)B=hi-st;else A=lo+st;li_=r}
  // Querschnitt: v = Tiefe ab der Bandseite des Rahmens, positiv zum Aufgehen hin
  const s_=x.swing==='out'?1:-1,bs=s_>0?r1:r0,D=sa*s_,dep=Math.abs(r1-r0),V=v=>bs+D*v,{f:F,t:FT,u:U,d:UD,l:LU}=AF;
  // Rahmenprofil am Türblatt: von der Wand- oder Glasseite a bis zum Durchgang e, k zeigt zum Blatt

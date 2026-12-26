@@ -202,18 +202,18 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const si=innenSeite(w,I,x);
  // innen wandbündig: Blockrahmen bündig mit der inneren Fläche des Mauerwerks (Putz läuft an den Rahmen)
  const LA=C.leibO?C.leibO(x):null,kIn=LA&&LA.as?LA.f0/* mod:tueranschluss Rahmen hinter dem Anschlagstein */:si>0?I.d[I.core]:I.d[I.core+1];
- const BT=.11,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
+ const BT=C.TUERD,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012,FT=.05;// Rahmentiefe = Türblatt, Rahmenbreite, Falz, Falztiefe
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
  let s=`<polygon data-id="${x.id}" points="${PS([[lo,I.d[0]],[hi,I.d[0]],[hi,I.d[n]],[lo,I.d[n]]])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
  if(!(C.leibO&&C.leibO(x)))s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));// mod:leibung sonst zeichnet die Wand die Leibung
  // Blockrahmen mit Falz (Falz innen, Türblatt schlägt nach innen auf)
- for(const [t0,k] of [[lo,1],[hi,-1]])s+=P([[t0,kIn],[t0+k*BB,kIn],[t0+k*BB,kIn-si*(BT-.045)],[t0+k*(BB-FA),kIn-si*(BT-.045)],[t0+k*(BB-FA),dB],[t0,dB]],'#fff',lw(.25),' data-k3="blockrahmen"');
+ for(const [t0,k] of [[lo,1],[hi,-1]])s+=P([[t0,kIn],[t0+k*(BB-FA),kIn],[t0+k*(BB-FA),kIn-si*FT],[t0+k*BB,kIn-si*FT],[t0+k*BB,dB],[t0,dB]],'#fff',lw(.25),' data-k3="blockrahmen"');
  // Schwelle aussen
- s+=Ln([lo+BB-FA,dB],[hi-BB+FA,dB],lw(.18));
+ s+=Ln([lo+BB,dB],[hi-BB,dB],lw(.18));
  // Türblatt 6.8 cm, nach innen offen (Winkel aus mod/masse2: Anschlag an der Wand)
- const hs=x.hinge==='r'?hi:lo,os=x.hinge==='r'?lo:hi,k=x.hinge==='r'?-1:1,wl=Math.max(.3,x.w-2*BB+.02),ht=hs+k*(BB-FA),d0=kIn-si*(BT-.045);
- const a=Math.max(10,angNow(x))*DEG,cd=mul(I.u,k),ld=mul(I.n,si),h0=Q(ht,d0),dir=add(mul(cd,Math.cos(a)),mul(ld,Math.sin(a))),nd=add(mul(cd,-Math.sin(a)),mul(ld,Math.cos(a))),tB=.068;
+ const hs=x.hinge==='r'?hi:lo,os=x.hinge==='r'?lo:hi,k=x.hinge==='r'?-1:1,wl=Math.max(.3,x.w-2*BB+.02),ht=hs+k*(BB-FA),d0=kIn;
+ const a=Math.max(10,angNow(x))*DEG,cd=mul(I.u,k),ld=mul(I.n,si),h0=Q(ht,d0),dir=add(mul(cd,Math.cos(a)),mul(ld,Math.sin(a))),nd=add(mul(cd,-Math.sin(a)),mul(ld,Math.cos(a))),tB=C.TUERD;
  const leaf=[h0,add(h0,mul(dir,wl)),add(add(h0,mul(dir,wl)),mul(nd,-tB)),add(h0,mul(nd,-tB))];
  s+=`<polygon data-ft="blatt" points="${C.PL(leaf)}" fill="#fff" stroke="${col}" stroke-width="${lw(.25)}" pointer-events="none"/>`;
  s+=C.griffSym(h0,dir,mul(nd,-1),wl,tB,col,C.tueran&&C.tueran.aussen(x,w)&&C.tueran.griff(x)==='s'?1:0);
@@ -227,7 +227,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
 const blockHook=(x,w,isS)=>{if(!blockOn(x,w)||(C.M.d50&&C.M.d50.aus===true))return null;try{return blockDoor(x,w,isS)}catch(e){console.warn(e);return null}};
 H.start.push(()=>{const L=H.openSym;if(!L.includes(blockHook))L.unshift(blockHook)});// vor allen: mod/masse2 lässt Blockrahmentüren aus, der Winkel kommt hier aus angNow()
 H.propsAdd=H.propsAdd||[];H.propsAdd.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='open'||el.kind!=='tuer')return '';const w=C.M.walls.find(x=>x.id===el.wall);if(!w||!isAW(w)||el.art||el.ea)return '';
- return `<p class="sub" data-k3="blockinfo"><b>Blockrahmen</b> (Aussentür, automatisch): innen wandbündig, Falz innen, Schwelle aussen. Sichtbar ab 1:50.</p>`});
+ return `<p class="sub" data-k3="blockinfo"><b>Blockrahmen</b> (Aussentür, automatisch): innen wandbündig, so dick wie das Türblatt (6.8 cm), Falz innen, Schwelle aussen. Sichtbar ab 1:50.</p>`});
 
 /* ================================================================ 5. Auswahlmasse weichen Beschriftungen aus */
 const OFF=new Map();// Schlüssel id|Massstab|key → Versatz (m)
