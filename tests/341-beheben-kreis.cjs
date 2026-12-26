@@ -36,9 +36,13 @@ ok(L.length===1&&/Aufbau aussen hat eine andere Stärke .* springt 4 cm vor/.tes
 if(L.length){const r=await ev(t=>{const c=CAD.CHK.find(c=>c[1]===t),F=CAD.hgFix.filter(F=>F[0].test(t));return[F.map(f=>f[1]).join(),CAD.beheben(F[0],c)]},L[0][0]);ok(r[0]==='Wandaufbau angleichen'&&/Wandaufbau wie bei der Wand darunter/.test(r[1]),'«Wandaufbau angleichen» '+r[1])}
 ok((await M()).length===0,'danach ruhig');
 // 3) «Beheben», das nichts löst oder einen Fehler schafft, lässt die Zeichnung, wie sie war
-const X=await ev(()=>{const C=CAD;C.checks();const c=C.CHK.find(c=>c[0]==='f')||C.CHK[0],s=C.snap(),u=C.undoS.length;const a=C.beheben([/./,'x',()=>'Wand verschoben.'],c),gA=C.snap()===s&&C.undoS.length===u;
+const X=await ev(()=>{const C=CAD;C.checks();const c=C.CHK.find(c=>c[0]!=='f'&&C.M.rooms.some(r=>r.id===c[2]))||C.CHK.find(c=>c[0]!=='f'),s=C.snap(),u=C.undoS.length;const a=C.beheben([/./,'x',()=>'Wand verschoben.'],c),gA=C.snap()===s&&C.undoS.length===u;
  const b=C.beheben([/./,'y',c=>{C.M.store.rooms.push({id:'R91',lv:'EG',name:'Falsch',nutz:'Wohnen',poly:[[40,40],[44,40],[44,44],[40,44]]});const r=C.M.rooms.find(r=>r.id===c[2]);if(r)r.name+=' neu';return 'Fertig.'}],c);return{a,gA,b,gB:C.snap()===s&&C.undoS.length===u}});
 ok(/^Nichts geändert/.test(X.a)&&X.gA,'Meldung bliebe: nichts geändert '+X.a);ok(/^Nichts geändert, sonst käme ein neuer Fehler dazu/.test(X.b)&&X.gB,'neuer Fehler: nichts geändert '+X.b);
+// zwei Prüfungen, die sich gegenseitig aufheben (künstlich): das zweite «Beheben» wird abgelehnt
+const G=await ev(()=>{const C=CAD,H=C.HOOKS;C.M.kreisT=0;const f=()=>[C.M.kreisT?['w','Probe B steht falsch.','TW1']:['w','Probe A steht falsch.','TW2']];H.checks.push(f);C.commit();const l=re=>C.CHK.find(c=>re.test(c[1]));
+ const a=C.beheben([/./,'a',()=>{C.M.kreisT=1;return'A gerichtet.'}],l(/Probe A/)),b=C.beheben([/./,'b',()=>{C.M.kreisT=0;return'B gerichtet.'}],l(/Probe B/)),t=C.M.kreisT;H.checks.splice(H.checks.indexOf(f),1);delete C.M.kreisT;C.commit();return{a,b,t}});
+ok(/^A gerichtet\. Neu in der Prüfung: Probe B/.test(G.a)&&/macht ein früheres rückgängig/.test(G.b)&&G.t===1,'Kreis aus zwei «Beheben» wird erkannt '+JSON.stringify(G));
 // 4) alle «Beheben» der Reihe nach, bis keines mehr etwas tut: nie zweimal dasselbe
 const K=await ev(()=>{const C=CAD,z=new Map(),aus=new Set(),kreis=[];let n=0;for(;n<60;n++){C.checks();let h=null;for(const c of C.CHK){const F=C.hgFix.find(F=>F[0].test(c[1])&&!aus.has(F[1]+c[1]+c[2]));if(F){h=[F,c];break}}if(!h)break;const [F,c]=h,k=F[1]+c[1]+c[2],s=C.snap(),r=C.beheben(F,c);if(r==null||C.snap()===s){aus.add(k);continue}if(z.has(k)){kreis.push(k);aus.add(k)}z.set(k,1)}return{n,kreis}});
 ok(K.n<60&&!K.kreis.length,'alle «Beheben» durchgeklickt, kein Kreis '+JSON.stringify(K));
