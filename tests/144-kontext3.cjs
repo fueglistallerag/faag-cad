@@ -49,7 +49,7 @@ try{
  /* ---------- 4. Versetzen mit Abstand (OF) ---------- */
  c=await S(P);await p.mouse.click(c[0],c[1]);await p.waitForTimeout(250);
  const n0=await ev(()=>CAD.M.walls.length);
- await p.fill('#fxbar #fx_d','80');await p.click('#fxbar [data-fx="versatz"]');await p.waitForTimeout(100);console.log('FX',await ev(()=>JSON.stringify([CAD.fang.FX,CAD.sel,document.getElementById('ans').textContent])));
+ await p.click('#fxbar [data-fx="versatz"]');await p.fill('#fx_d','80');await p.waitForTimeout(100);console.log('FX',await ev(()=>JSON.stringify([CAD.fang.FX,CAD.sel,document.getElementById('ans').textContent])));
  let s2=null;for(const dy of [-1.2,-2,1.2,2,-3]){const q=await S([P[0],P[1]+dy]);if(await ev(([x,y])=>{const e=document.elementFromPoint(x,y);return !!e&&!e.closest('#fxbar')&&!!e.closest('#svg')},q)){s2=q;break}}await p.mouse.click(s2[0],s2[1]);await p.waitForTimeout(300);
  console.log('n0',n0,await ev(()=>document.getElementById('ans').textContent));const nw=await ev(()=>{const w=CAD.M.walls[CAD.M.walls.length-1];return{n:CAD.M.walls.length,a:w.a,b:w.b}});
  ok(nw.n===n0+1&&Math.abs(Math.abs(nw.a[1]-w.a[1])-.8)<1e-6,'OF: Kopie im Abstand 0.80 m '+JSON.stringify(nw));
@@ -61,7 +61,7 @@ try{
  c=await S(fw.q);await p.mouse.click(c[0],c[1]);await p.waitForTimeout(250);
  ok(await ev(()=>CAD.sel==='F6'),'Fenster angeklickt');
  ok(await ev(()=>!!document.querySelector('#fxbar [data-k3="arop"]')),'Leiste beim Fenster: Reihe der Wand entlang');
- await p.fill('#fxbar #fx_n','1');await p.fill('#fxbar #fx_a','100');await p.click('#fxbar [data-k3="arop"]');await p.waitForTimeout(250);
+ await p.click('#fxbar [data-k3="arop"]');await p.fill('#fx_n','1');await p.fill('#fx_a','100');await p.press('#fx_a','Enter');await p.waitForTimeout(250);
  const fn=await ev(()=>CAD.M.open.length);console.log('AR',fw.n,await ev(()=>document.getElementById('ans').textContent));ok(fn===fw.n+1,'AR: Fenster-Kopie im Abstand 1.00 m ('+fn+')');
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);
 

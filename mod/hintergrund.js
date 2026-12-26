@@ -107,13 +107,40 @@ const FIX=[
 const fixOf=c=>FIX.find(([r])=>r.test(c[1]));
 const fixesOf=c=>FIX.filter(([r])=>r.test(c[1]));// mod:plausi mehrere Schnellkorrekturen je Meldung
 const popL=id=>(origGet()||[]).filter(c=>c[2]===id).sort((a,b)=>'fwi'.indexOf(a[0])-'fwi'.indexOf(b[0]));// mod:plausi auch Hinweise
+// «Beheben» ausführen, für alle Listen gleich (Christian 26.12.2026: «ich habe schon x mal beheben gedrückt, die Meldung kommt aber immer wieder»).
+// Danach wird sofort geprüft: steht dieselbe Meldung unverändert da, würde aus einer Warnung ein Fehler oder hebt es ein früheres «Beheben» auf, bleibt die Zeichnung, wie sie war, und
+// der Grund wird gesagt. Neue Warnungen werden genannt. Abgehaktes kommt nicht zurück, nur weil «Beheben» etwas um Zentimeter verschoben hat.
+// Rückgabe: Text, oder null (nicht automatisch behebbar)
+const gleichK=c=>c[0]+'|'+(c[2]||'')+'|'+String(c[1]).replace(/[\d.,]+/g,'#');
+const FOLGE=new Set();
+// Kreise über mehrere «Beheben» (auch an derselben Wand): Warnungen und Fehler, die behoben wurden, seit zuletzt von Hand gezeichnet wurde.
+// Käme eine davon durch ein weiteres «Beheben» wieder, bleibt die Zeichnung, wie sie ist. Hinweise (Rundung auf cm) dürfen wiederkommen.
+// Wandnamen zählen mit (W5 zu W12 ist nicht W5 zu W14), Masse nicht.
+const loesK=c=>c[0]+'|'+(c[2]||'')+'|'+String(c[1]).replace(/(^|[^A-Za-z\d.,])\d[\d.,]*/g,'$1#');
+let GELOEST=new Set(),NACH=null;
+C.beheben=(F,c)=>{const vor=(C.CHK||[]).slice(),hat=vor.some(q=>q[1]===c[1]&&q[2]===c[2]),K=new Set(vor.map(gleichK)),s0=C.snap(),l0=C.lastSnap,u0=C.undoS.slice(),r0=C.redoS.slice(),halt=C.symbole3&&C.symbole3.halten?C.symbole3.halten():null;
+ const zurueck=()=>{C.setModel(JSON.parse(s0));C.undoS=u0;C.redoS=r0;C.lastSnap=l0;C.save(l0);C.refresh(true)};
+ if(s0!==NACH)GELOEST=new Set();let r=null;try{r=F[2](c)}catch(e){console.warn('Beheben',e);if(C.snap()!==s0)zurueck();return null}if(r==null)return null;C.commit();
+ let nach=(C.CHK||[]).slice();if(halt)nach=halt(nach);
+ const neu=nach.filter(q=>!K.has(gleichK(q))&&q[2]!==c[2]&&q[0]!=='i'),art=q=>String(q[1]).replace(/^.*?·[^:]*:/,'').replace(/[\d.,]+/g,'#'),zahl=(L,q)=>L.filter(x=>x[0]==='f'&&art(x)===art(q)).length,
+  /* automatischer Raumname wandert von einem Raum zum andern: derselbe Fehler am Nachbarraum ist kein neuer, solange es nicht mehr werden (Test 351) */nf=neu.find(q=>q[0]==='f'&&zahl(nach,q)>zahl(vor,q));
+ if(hat&&nach.some(q=>q[1]===c[1]&&q[2]===c[2])){zurueck();return/^(Geht nicht|Kein )/.test(r)?r:'Nichts geändert: So lässt sich die Meldung hier nicht beheben, bitte von Hand anpassen.'}
+ // aus einem Fehler darf ein anderer werden (er wird genannt, z. B. Garagentor weg → «Zimmer 1: kein Fenster»), aus einer Warnung kein Fehler
+ if(nf&&c[0]!=='f'){zurueck();return'Nichts geändert, sonst käme ein neuer Fehler dazu: '+nf[1]}
+ // zwei «Beheben», die sich gegenseitig rückgängig machen
+ const kreis=neu.find(q=>FOLGE.has(gleichK(q)+'>'+gleichK(c)));if(kreis){zurueck();return'Nichts geändert: Dieses «Beheben» macht ein früheres rückgängig, danach käme wieder: '+kreis[1]}
+ const oft=nach.find(q=>q[0]!=='i'&&!K.has(gleichK(q))&&loesK(q)!==loesK(c)&&GELOEST.has(loesK(q)));if(oft){zurueck();return'Nichts geändert: Dieses «Beheben» macht ein früheres rückgängig, danach käme wieder: '+oft[1]}
+ for(const q of neu)FOLGE.add(gleichK(c)+'>'+gleichK(q));
+ GELOEST.add(loesK(c));NACH=C.snap();
+ if(C.viewMode==='plan')C.renderPlan();/* die Prüfung oben lief sofort, die Marken im Plan stammen noch von vorher */
+ return r.replace(/\s*Ctrl\+Z holt zurück\.$/,'').replace(/([^.!?])$/,'$1.')+(neu.length?` Neu in der Prüfung: ${neu[0][1]}${neu.length>1?` (und ${neu.length-1} weitere)`:''}`:'')+' Ctrl+Z holt zurück.'};
 C.hgFix=FIX;// mod:treppe – andere Module hängen eigene «Beheben» an
 function quelle(c){return c[3]||(C.pruefInfo?C.pruefInfo.srcOf(c):'')}
 function vorschlag(c){return C.pruefInfo?C.pruefInfo.vorschlag(c):''}
 function pop(id,anchorEl){let d=$('#hgpop');if(!d){d=document.createElement('div');d.id='hgpop';$('#plan').appendChild(d);
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!=null){d.remove();return}
    if(b.dataset.zeig){const el=C.findAny(b.dataset.zeig);d.remove();if(el)C.select(b.dataset.zeig);return}
-   if(b.dataset.fix!=null){const [fi,fk]=String(b.dataset.fix).split(':').map(Number),c=popL(d.dataset.id)[fi];const F=c&&fixesOf(c)[fk||0];/* mod:plausi */if(!F)return;const r=F[2](c);d.remove();if(r==null)return C.say('Nicht automatisch behebbar.');C.commit();C.say(r)}})}
+   if(b.dataset.fix!=null){const [fi,fk]=String(b.dataset.fix).split(':').map(Number),c=popL(d.dataset.id)[fi];const F=c&&fixesOf(c)[fk||0];/* mod:plausi */if(!F)return;const r=C.beheben(F,c);d.remove();C.say(r==null?'Nicht automatisch behebbar.':r)}})}
  const L=popL(id);d.dataset.id=id;/* mod:plausi */
  d.innerHTML=`<div class="hgph"><b>Prüfung</b><span>${esc(id)}</span><button data-x title="Schliessen">×</button></div>`+L.map((c,i)=>{const FF=fixesOf(c),v=vorschlag(c);/* mod:plausi */return`<div class="hgpi ${c[0]}"><div class="hgpt">${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}</div><div class="hgpb">${esc(c[1])}</div><div class="hgpq"><span>Regel</span> ${esc(quelle(c)||'–')}</div>${v?`<div class="hgpv"><span>Vorschlag</span> ${esc(v)}</div>`:''}${FF.map((F,k)=>`<button class="hgfix" data-fix="${i}:${k}">${FF.length>1?'':'Beheben: '}${esc(F[1])}</button> `).join('')}</div>`}).join('')+`<div class="hgpf"><button data-zeig="${esc(id)}">Bauteil anwählen</button></div>`;
  const pr=$('#plan').getBoundingClientRect(),ar=anchorEl.getBoundingClientRect();let x=ar.right-pr.left+8,y=ar.top-pr.top-8;

@@ -21,7 +21,7 @@ function fugeText(s){const F=fuge(s),p=(F.ant*100).toFixed(1).replace('.',',');r
 const braucht=t=>!(t.s.belag==='platten'&&t.s.nutz==='holz'&&fuge(t.s).ok);
 
 // Rahmen aussen wie mod/detail50 (Lage innen / in der Dämmung / aussen am Kern)
-function rahmen(x,I){const n=I.ly.length;let f0;const fd=.07;if(x.lage==='innen')f0=I.d[I.core]-fd;else if(x.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];return f0}
+function rahmen(x,I){const n=I.ly.length;let f0;const fd=.07;if(x.lage==='innen')f0=I.d[I.core]-fd;else if(x.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=C.kF(x,I);return f0}
 
 let CA={k:'',L:[]};
 // alle Fenstertüren (Brüstung unter 10 cm) zu einer Terrasse, mit h = Abdichtungsanschluss über dem Belag und gedeckt ja/nein
@@ -93,3 +93,34 @@ H.checks.push(()=>{const o=[];try{const A=C.huelle&&C.huelle.ana();if(!A)return 
   o.push(['w',`${t.hi.name}: Holzrost mit Fuge ${Math.round(F.f*1000)} mm und Fugenanteil ${(F.ant*100).toFixed(1).replace('.',',')} % lässt zu wenig Wasser durch (mind. 8 mm und 5 %) – vor ${n} Fenstertür${n>1?'en':''} ist eine Rinne gezeichnet. Mit breiteren Fugen entfällt sie.`,el&&el.id])}}catch(e){console.warn('rinne',e)}return o});
 
 C.rinne={liste,alle,tueren,ohneTueren,fuge,fugeText,an:id=>{const r=liste().find(r=>r.o.id===id);return r?{s0:r.s0,s1:r.s1,d0:r.d0,d1:r.d1,sTxt:r.sTxt}:null}};
+
+// ---------- Fenstertür auf der abgesenkten Decke: Rahmen bis auf den Beton, Dämmung bis an den Rahmen ----------
+// Christian 26.12.2026 («Fensterrahmen bis Beton … sonst haben wir eine Wärmebrücke», Skizze 911 Schnitt A): unter der Tür stand der Beton der
+// Decke innen bis zur Aussenkante, also eine Wärmebrücke. Neu: der Absatz der Decke liegt an der Innenkante des Rahmens, darunter läuft die
+// abgesenkte Decke durch; der Rahmen (Verbreiterung) geht bis auf sie hinunter, die Dämmung (druckfest, ≥ 350 kPa) unter der Rinne bis an den
+// Rahmen. Nur in der Öffnung: wo daneben eine Wand steht, bleibt ihr Auflager. Statik nach Angabe Bauingenieur.
+const FD=.07/* Bautiefe Rahmen wie rahmen() */;
+setTimeout(()=>H.elevPost&&H.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut||!D.cuts)return;const U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
+ const ivc=p=>{const us=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null};
+ let rs;try{rs=tueren()}catch(e){return}
+ for(const r of rs){if(r.ged)continue;const iv=ivc(r.reveal);if(!iv||iv[1]-iv[0]<.02)continue;
+  const f0=rahmen(r.o,r.I),uFo=U(C.pt(r.I,r.o.t,f0)),uFi=U(C.pt(r.I,r.o.t,f0+r.sgo*FD)),uO=U(C.pt(r.I,r.o.t,r.dO)),sg=Math.sign(uFi-uO)||1;
+  const a=Math.min(uO,uFi),b=Math.max(uO,uFi),zA=r.zB;
+  // abgesenkte Decke aussen vor der Tür: Oberkante
+  const out=D.cuts.filter(c=>!c.poly&&!c.thin&&c.mat==='beton'&&c.z1<zA-.05&&(sg>0?c.u1>uO-.03&&c.u1<uO+.03:c.u0>uO-.03&&c.u0<uO+.03)).sort((x,y)=>y.z1-x.z1)[0];if(!out)continue;const zL=out.z1;
+  // Decke innen reicht unter der Tür höher hinauf? sonst nichts zu tun
+  const hoch=D.cuts.filter(c=>!c.poly&&!c.thin&&c.mat==='beton'&&c.u1>a+.003&&c.u0<b-.003&&c.z1>zL+.02&&c.z1<=zA+.002);if(!hoch.length)continue;
+  const zT=Math.max(...hoch.map(c=>c.z1));
+  // Bodenaufbau innen bis an den Rahmen (die innere Leibung unter der Tür war leer)
+  for(const c of D.cuts){if(!c.thin||c.poly||c.rinne||c.ftUnten||c.z0<zT-.005||c.z0>zT+.2)continue;if(sg>0){if(c.u0>uFi+.003&&c.u0<uFi+.25&&c.u1>c.u0)c.u0=uFi}else if(c.u1<uFi-.003&&c.u1>uFi-.25)c.u1=uFi}
+  for(const c of hoch){const i=D.cuts.indexOf(c);const R=[];if(c.u0<a-1e-4)R.push({...c,u1:a});if(c.u1>b+1e-4)R.push({...c,u0:b});const m0=Math.max(c.u0,a),m1=Math.min(c.u1,b);if(c.z0<zL-1e-4)R.push({...c,u0:m0,u1:m1,z1:zL});D.cuts.splice(i,1,...R)}
+  // alte dünne Dämmung unter der Rinne zwischen Aussenkante und Rahmen weg
+  for(let i=D.cuts.length-1;i>=0;i--){const c=D.cuts[i];if(c.rinne===2&&c.mat==='daemm'&&c.u0>=a-.003&&c.u1<=b+.003)D.cuts.splice(i,1)}
+  const xa=Math.min(uO,uFo),xb=Math.max(uO,uFo),fa=Math.min(uFo,uFi),fb=Math.max(uFo,uFi);
+  if(xb-xa>.003&&zA-.01-zL>.003)D.cuts.push({u0:xa,u1:xb,z0:zL,z1:zA-.01,mat:'daemm',art:'d_xps',thin:1,rinne:2,ftUnten:1});
+  if(fb-fa>.003)D.cuts.push({u0:fa,u1:fb,z0:zL,z1:zA,mat:'frame',thin:1,ftUnten:2});
+  (E._ftU||(E._ftU=[])).push({u:(xa+xb)/2,z:zL,o:r.o.id})}}),20);
+// Rahmen bis auf den Beton als ein Profil (Christian 26.12.2026: «Sichtbar dass dies der Rahmen vom Fenster ist, sollte durchgehende Linie
+// sein»): die Querlinie zwischen Verbreiterung und Rahmen darüber wird überdeckt, die Seitenlinien laufen durch
+H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut||!D.cuts)return'';let o='';for(const c of D.cuts){if(c.ftUnten!==2)continue;const sw=C.lw(.25),a=C.W2S([c.u0,c.z1]),b=C.W2S([c.u1,c.z1]),x0=Math.min(a[0],b[0])+sw*.6,x1=Math.max(a[0],b[0])-sw*.6;if(x1-x0<1)continue;
+ o+=`<rect data-ftdurch="1" x="${x0.toFixed(2)}" y="${(a[1]-sw*1.2).toFixed(2)}" width="${(x1-x0).toFixed(2)}" height="${(sw*2.4).toFixed(2)}" fill="#fff" stroke="none" pointer-events="none"/>`}return o});

@@ -3,10 +3,10 @@
 // Jede Funktion an genau einem Ort (Einordnung der Knöpfe: Tabelle ORT in mod/oberflaeche.js). Hier:
 // 1. «IFC importieren» (Import › Modelle): nach der Dateiwahl eine Frage – als Referenz einblenden (nicht bearbeitbar,
 //    Rolle Architektur/Ingenieur/Fachplaner aus dem Inhalt) oder als eigene Bauteile übernehmen (mod/importe.js).
-// 2. «Listen» (Beschriften › Listen): ein Dialog mit Registern Kosten BKP, Mengen, Apparate, Türen, Fenster, Räume,
+// 2. «Listen» (Zeichnen › Listen): ein Dialog mit Registern Kosten BKP, Mengen, Apparate, Türen, Fenster, Räume,
 //    Pläne, AZ, GF, Material. Die Listen selbst bleiben in ihren Modulen (austausch, mengen, sanitas, listen); hier nur
 //    die gemeinsame Registerleiste darüber. Export CSV/Excel steht in der jeweiligen Liste.
-// 3. «Beschriftung» (Beschriften › Darstellung): Häkchen je Beschriftungsart, Vorgabe automatisch je Massstab,
+// 3. «Beschriftung» (Zeichnen › Darstellung): Häkchen je Beschriftungsart, Vorgabe automatisch je Massstab,
 //    Häkchen übersteuern, gespeichert je Grundriss bzw. Planblatt (C.M.beschr), «Automatisch» setzt zurück.
 // 4. Benutzer (C.benutzer {name, kuerzel}) kommt aus BAUZENTRO; Datei › Einstellungen zeigt ihn an.
 const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(s==null?'':s));
@@ -188,6 +188,6 @@ if(C.RB)C.RB.extra.push(()=>({tab:'Beschriften',group:'Darstellung',icon:'<path 
 C.beschriftung={KAT,isOn,auto,offen:menuAuf,zu:menuZu,set(k,v){const M=C.M,key=vkey();M.beschr=M.beschr||{};(M.beschr[key]=M.beschr[key]||{})[k]=!!v;C.commit()},automatisch(){if(C.M.beschr)delete C.M.beschr[vkey()];C.commit()}};
 H.commands.push(s=>{const m=s.match(/^(massketten|masse|fensterbeschriftung|raumnamen?|raumstempel|baubeschrieb|koten|texte|achsen|wolken) (aus|ein)(blenden)?$/);if(!m)return null;
  const k={massketten:'mass',masse:'mass',fensterbeschriftung:'oeff',raumname:'rname',raumnamen:'rname',raumstempel:'rstempel',baubeschrieb:'bb',koten:'koten',texte:'texte',achsen:'achsen',wolken:'wolken'}[m[1]];
- C.beschriftung.set(k,m[2]==='ein');return (KAT.find(x=>x[0]===k)||[,k])[1]+' '+(m[2]==='ein'?'eingeblendet':'ausgeblendet')+' ('+ortName()+'). Beschriften › Beschriftung › «Automatisch» setzt zurück.'});
+ C.beschriftung.set(k,m[2]==='ein');return (KAT.find(x=>x[0]===k)||[,k])[1]+' '+(m[2]==='ein'?'eingeblendet':'ausgeblendet')+' ('+ortName()+'). Zeichnen › Beschriftung › «Automatisch» setzt zurück.'});
 // mod:aufr Ctrl+P = Drucken / PDF (wie bisher über Export › Drucken; die Kopfzeile hat kein «Export ▾» mehr)
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='p'){const b=document.querySelector('#expm [data-ex="print"]');if(!b)return;e.preventDefault();e.stopPropagation();b.click()}},true);

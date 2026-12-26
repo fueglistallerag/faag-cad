@@ -18,23 +18,11 @@ const r4=v=>Math.round(v*1e5)/1e5,esc=s=>C.esc(String(s??'')),f2=v=>(+v).toFixed
 const $=s=>document.querySelector(s);
 H.planPost=H.planPost||[];H.planUnder=H.planUnder||[];
 
-/* ================= 6. Linke Spalte breiter (Wand zusammenstellen) ================= */
+/* Spaltenbreite: mod/spalte.js */
 {const st=document.createElement('style');st.textContent=
- /* nur solange «Wand zusammenstellen» offen ist (Werkzeug Wand oder Wand gewählt), sonst bleibt die Spalte schmal */
- /* nur solange «Wand zusammenstellen» offen ist (Werkzeug Wand oder Wand gewählt); kein Menü über dem Plan (Test 133) */
- 'html body.ug6breit #app{grid-template-columns:236px minmax(0,1fr) var(--sw,250px)!important}'+
  '#ug6bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #cfd6de;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:6px 8px 6px 12px;font-size:12.5px;color:#333;white-space:nowrap}'+
  '#ug6bar button{font:inherit;font-size:12.5px;border:0;border-radius:7px;padding:5px 10px;cursor:pointer;background:var(--akzent,#0a84ff);color:#fff}#ug6bar button.sek{background:#fff;color:var(--akzent,#0a84ff);border:1px solid #cfd6de}';
  document.head.appendChild(st)}
-
-// Die Ansicht rückt im selben Augenblick nach (wie mod/oberflaeche.js bei der rechten Spalte): die Zeichnung bleibt am Bildschirm stehen
-function breit(ohneBild){const on=!!document.querySelector('#pb.kzon #topt .bk'),B=document.body;if(B.classList.contains('ug6breit')===on)return;
- const v=$('#view'),r0=v&&v.getBoundingClientRect();B.classList.toggle('ug6breit',on);const r1=v&&v.getBoundingClientRect();
- const pv=C.pv;if(!r0||!r1||!pv||!pv.s||C.viewMode!=='plan')return;const dx=(r1.left-r0.left)+(r1.width-r0.width)/2;if(Math.abs(dx)<.5)return;
- const A=[pv.cx,pv.cy],a=C.W2S(A),ex=C.W2S([A[0]+1,A[1]]),ey=C.W2S([A[0],A[1]+1]),j=[[ex[0]-a[0],ey[0]-a[0]],[ex[1]-a[1],ey[1]-a[1]]],det=j[0][0]*j[1][1]-j[0][1]*j[1][0];if(Math.abs(det)<1e-9)return;
- pv.cx+=(j[1][1]*dx)/det;pv.cy+=(-j[1][0]*dx)/det;if(ohneBild!==true)C.renderPlan()}
-H.vorWahl=H.vorWahl||[];H.vorWahl.push(()=>breit(true));// mod:tempo nach mod/kuerzel (Optionen der Wand)
-H.start.push(()=>{const pb=$('#pb');if(pb)new MutationObserver(breit).observe(pb,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});breit()});
 
 /* ================= 1. Leeres Untergeschoss ================= */
 const wallsOf=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.bg);
@@ -250,7 +238,7 @@ function brHalten(){const L=C.M.bruestung;if(!L||!L.length)return;let n=0,m=0;
   if(!best)continue;const [a,b]=best;const ein=Math.abs(cr(nrm(sub(b,a)),sub(g.a,a)))<.01&&Math.abs(cr(nrm(sub(b,a)),sub(g.b,a)))<.01;
   g.r=r.id;if(ein&&Math.min(dst(g.a,a)+dst(g.b,b),dst(g.a,b)+dst(g.b,a))<.01)continue;
   const ve=nrm(sub(b,a));let nO=[ve[1],-ve[0]];if(dot(sub(cen(P),a),nO)>0)nO=mul(nO,-1);g.a=a.map(r4);g.b=b.map(r4);g.n=nO.map(r4);m++}
- if((n||m)&&C.say&&Date.now()-BRSAG>1500){BRSAG=Date.now();C.say(n?'Brüstung steht jetzt am Abschluss der Loggia, als Fortsetzung der Fassade und an die Seitenwände angeschlossen.':'Die Brüstung bleibt an der offenen Kante der Loggia (sie muss dort halten). Höhe und Stärke rechts ändern.')}}
+ if((n||m)&&C.say&&Date.now()-BRSAG>1500){BRSAG=Date.now();C.say(n?'Brüstung steht jetzt am Abschluss der Loggia, als Fortsetzung der Fassade und an die Seitenwände angeschlossen.':'Die Brüstung bleibt an der offenen Kante der Loggia (sie muss dort halten). Höhe und Stärke links ändern.')}}
 (H.vorCommit||(H.vorCommit=[])).push(()=>{try{brHalten()}catch(e){console.warn('ug6 Brüstung',e)}});
 
 C.ug6={quelle,uebernehmen,stempelFrei,doppelWeg,offeneKanten,sichern,autoSegs,terrSichern:(...a)=>terrSichern(...a),terrBruestung:(...a)=>terrBruestung(...a)};

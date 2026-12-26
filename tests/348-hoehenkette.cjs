@@ -8,7 +8,7 @@ const z=await ev(()=>{const C=CAD;C.setModel(C.blank());if(!C.M.levels.some(l=>l
 const lies=()=>ev(()=>{const box=e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]},K=[...document.querySelectorAll('#svg [data-w50fh]')].map(g=>({t:[...g.querySelectorAll('text')].map(t=>t.textContent),b:box(g)})),
   F=[...document.querySelectorAll('#svg [data-d50="fkote"] text,#svg [data-w50="ftext"],#svg [data-id^="F"],#svg [data-fassmat]')].map(box);
  return{K:K.map(k=>k.t.join('|')),quer:K.filter(k=>F.some(f=>f[0]<k.b[2]-1&&f[2]>k.b[0]+1&&f[1]<k.b[3]-1&&f[3]>k.b[1]+1)).length}});
-let r=await lies();const oben=(z-2.24)/* Fensterrahmen 8 cm (26.12.2026): Rohbauhöhe 1.34 statt 1.35 */.toFixed(2).replace(/^0\./,'');
+let r=await lies();const oben=(z-2.24)/* Fensterrahmen 8 cm (26.12.2026): fertiges Licht 1.34 statt 1.35 (roh bleibt 1.40) */.toFixed(2).replace(/^0\./,'');
 ok(r.K.length===2&&r.K.some(k=>k===['90','1.34',oben,'90','1.34'].join('|')),'eine Kette durch beide Geschosse '+JSON.stringify(r.K));
 ok(r.K.some(k=>k==='1.30|94'),'abweichendes Fenster mit eigener Kette');ok(r.quer===0,'keine Kette über Fenster, Koten oder Text');
 const s=await ev(()=>{const C=CAD,S=C.newSheet('A1');S.vps=[{id:'v1',v:'a:sued',sc:50,x:250,y:250}];return(C.paperSvg(S,true).match(/data-w50fh/g)||[]).length});ok(s===2,'Planblatt und Druck gleich');

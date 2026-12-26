@@ -20,7 +20,7 @@ await p.evaluate(()=>CAD.select('ZS8'));await p.selectOption('#props [data-s3az]
 ok(!await strich('ZS8')&&await strich('ZS9'),'nur dieser Schrank ausgezogen');
 await p.evaluate(()=>CAD.select('ZS8'));await p.click('#props [data-s3azalle]');await p.evaluate(()=>CAD.select(null));ok(!await strich('ZS8')&&!await strich('ZS9'),'für alle Schränke');
 // 2. Dreh- und Spiegelwerkzeug: viermal klicken, ohne die Maus zu bewegen
-await p.evaluate(()=>{const e={id:'ZS7',s:'ecksofa',lv:CAD.M.cur,p:M0.slice(),rot:0,mir:false};CAD.M.symb=CAD.M.symb.filter(s=>s.id!=='ZS8'&&s.id!=='ZS9').concat(e);CAD.commit();CAD.select('ZS7')});await W(100);
+await p.evaluate(()=>{const e={id:'ZS7',s:'ecksofa',lv:CAD.M.cur,p:M0.slice(),rot:0,mir:false};CAD.M.symb=CAD.M.symb.filter(s=>s.id!=='ZS8'&&s.id!=='ZS9').concat(e);CAD.commit();CAD.select('ZS7')});await W(500);/* Einblenden der Leiste abwarten */
 const leiste=()=>p.evaluate(()=>{const b=document.getElementById('fxbar').getBoundingClientRect();return[b.left,b.top]});
 const g0=await ort('[data-zg="rot"] circle'),m0=await ort('[data-zg="mir"] circle'),b0=await leiste(),mi=await S((await el('ZS7')).p);ok(Math.hypot(g0[0]-mi[0],g0[1]-mi[1])<14,'Drehwerkzeug in der Mitte');
 const w=[];for(let i=0;i<4;i++){await p.mouse.click(...g0);await W(60);w.push((await el('ZS7')).rot)}

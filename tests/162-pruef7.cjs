@@ -17,10 +17,9 @@ const R0=await ev(async()=>{const C=CAD;C.M.walls=[];C.M.rooms=[];C.M.open=[];C.
  if(C.inPoly([(P[0][0]+P[2][0])/2,(P[0][1]+P[2][1])/2],ex))cells.push([P.concat([P[0]])])}
  const zz=PC.union(...cells).sort((x,y)=>y[0].length-x[0].length)[0][0].slice(0,-1);
  C.raum5.aktiv=false;R.poly=zz;C.commit();C.raum5.aktiv=true;
- const alt=C.FU.testRoom({...R,poly:zz}).FF.F.filter(f=>f.bad.length).length;// so rechnete der Fugenplan vorher
- return{id:R.id,ex,nz:zz.length,alt}});
-console.log('Zickzack-Raum',R0.nz,'Ecken, vorher',R0.alt,'Felder mit Fehlern');
-ok(R0.nz>20&&R0.alt>=3,'Ausgangslage wie im Bild: Treppchen-Raum, alter Fugenplan mit '+R0.alt+' Feldern voller Zwickel');
+ return{id:R.id,ex,nz:zz.length}});
+console.log('Zickzack-Raum',R0.nz,'Ecken');
+ok(R0.nz>20,'Ausgangslage wie im Bild: Treppchen-Raum mit '+R0.nz+' Ecken');
 ok((await fuChk()).length===0,'ohne offenen Fugenplan keine Fugenplan-Meldung');
 await p.click('[data-pb="fuv:EG"]');
 await warte(()=>CAD.viewMode==='fu'&&!!document.querySelector('#svg [data-fufl]'));

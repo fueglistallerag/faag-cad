@@ -17,7 +17,7 @@ await p.mouse.click(pt[0],pt[1],{button:'right'});await p.waitForTimeout(300);
 const menu=await p.evaluate(()=>document.body.innerText.split('\n').map(t=>t.trim()).filter(t=>/^Bad-Trennwand/.test(t)));
 ok(menu.some(t=>/Vorwand beidseitig/.test(t))&&menu.some(t=>/zwei Gipsständerwände/.test(t)),'Rechtsklick: Bad-Trennwand '+JSON.stringify([...new Set(menu)]).slice(0,160));
 await p.screenshot({path:'/tmp/cadtest-199a.png'});
-await p.click('text=Bad-Trennwand: Vorwand beidseitig');await p.waitForTimeout(400);
+await p.click('#kxMenu >> text=Bad-Trennwand: Vorwand beidseitig');await p.waitForTimeout(400);
 let r=await p.evaluate(()=>{const C=CAD;return{vw:C.M.walls.filter(w=>w.vw).map(w=>w.vw.s),wc:C.M.symb.map(s=>[s.id,s.vw||null])}});
 ok(r.vw.length===2&&r.vw.includes(1)&&r.vw.includes(-1),'Vorwand auf beiden Seiten '+JSON.stringify(r));
 ok(r.wc.every(x=>x[1]),'beide WC hängen an ihrer Vorwand');

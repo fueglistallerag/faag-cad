@@ -14,7 +14,7 @@ function boxen(S){return S.vps.map(v=>{const r=C.renderVP(v);return{v,x0:v.x-r.w
 function mass(S,streng){const [W,Hb]=C.shDim(S),o=[],B=boxen(S),g=streng?0:TOL;for(const b of B){const n=C.vpTitle(b.v),q=[['oben',RAND-b.y0],['links',RAND-b.x0],['rechts',b.x1-(W-RAND)],['unten',b.y1-(Hb-RAND)]].filter(([,d])=>d>g).sort((a,c)=>c[1]-a[1])[0];
   if(q)o.push([b.v,`${n} ragt ${q[0]} über den Rand`]);else if(mitKopf(S)&&S.pk3i&&b.x1>W-190+g&&b.y1-TITEL>Hb-70+g)o.push([b.v,`${n} läuft in den Plankopf`])}
  return{o,B}}
-const ueberein=B=>B.some((a,i)=>B.slice(i+1).some(b=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>2&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>2));
+const ueberein=(B,g=2)=>B.some((a,i)=>B.slice(i+1).some(b=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>g&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>g));
 const teil=S=>S.nz&&C.nasszelle.eintrag(S.nz)?{E:C.nasszelle.eintrag(S.nz),setzen:C.nasszelle.setzen,sig:'nzs'}:S.dp&&C.detailplan&&C.detailplan.eintrag(S.dp)?{E:C.detailplan.eintrag(S.dp),setzen:C.detailplan.setzen,sig:'dps'}:null;
 // von Hand verschoben (Signatur) oder 3D-Ausschnitt von Hand vergrössert (E.b3w = zuletzt selbst gesetzte Grösse)
 const vonHand=(S,T)=>C.z20.sig(S)!==S[T.sig]||S.vps.some(v=>v.b3&&T.E.b3w&&v.b3.w+'x'+v.b3.h!==T.E.b3w);
@@ -23,12 +23,12 @@ function auf(S){if(!S||!S.vps||!S.vps.length||ZU)return false;if(MM!==C.M){MM=C.
  let m=mass(S),neu=false;const T=teil(S);
  if(T&&!vonHand(S,T)&&(m.o.length||ueberein(m.B))){const key=C.VER+'|'+S[T.sig];if(auf.mal.get(S)!==key){ZU=S;const f=S.fmt;try{T.setzen(S,T.E,true);if(!T.E.b3&&/^A[01]$/.test(S.fmt))T.setzen(S,T.E)/* mehr Platz: der 3D-Ausschnitt füllt ihn */}finally{ZU=null}auf.mal.set(S,C.VER+'|'+S[T.sig]);neu=true;m=mass(S);
    C.say(`Plan ${S.nr} neu aufgeteilt, weil die Ansichten grösser geworden sind${f!==S.fmt?` (neu ${S.fmt} statt ${f})`:''}.`)}}
- merken(S,m.o);return neu}
+ merken(S,T&&ueberein(m.B,10)?[...m.o,[null,'Ansichten liegen übereinander']]:m.o);return neu}
 auf.mal=new WeakMap();
 H.blattAuf=H.blattAuf||[];H.blattAuf.push(auf);
 // vor der Ausgabe: das Format muss stimmen, bevor die Blattgrösse gelesen wird
 C.blattFit=S=>{let n=false;for(const f of H.blattAuf)n=f(S)||n;return n};
-const RX=/^Plan .* ragt .* über den Rand|^Plan .* läuft in den Plankopf/;
+const RX=/^Plan .* ragt .* über den Rand|^Plan .* läuft in den Plankopf|^Plan .* liegen übereinander/;
 H.checks.push(()=>MM!==C.M?[]:C.sheets().filter(S=>RES.has(S.id)).map(S=>['w',`Plan ${S.nr} ${S.name}: ${RES.get(S.id)}`,S.id,'Pläne']));
 // Planblatt: Ansichten hineinrücken; erst wenn sie zusammen nicht Platz haben, das nächste Format
 function einpassen(S){const F=['A4','A3','A2','A1','A0'],f0=S.fmt;for(let i=Math.max(0,F.indexOf(S.fmt));i<F.length;i++){S.fmt=F[i];const [W,Hb]=C.shDim(S),B=boxen(S);
@@ -42,4 +42,7 @@ function beheben(id){const S=C.sheets().find(q=>q.id===id);if(!S)return null;con
 H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Blatt neu aufteilen'))C.hgFix.push([RX,'Blatt neu aufteilen',c=>beheben(c[2])])});
 // mod:schluss teilt sich dieses Blatt vor der Ausgabe noch selbst neu auf? (dann ist es kein Mangel)
 const selbst=S=>{const T=teil(S);return !!T&&!vonHand(S,T)&&auf.mal.get(S)!==C.VER+'|'+S[T.sig]};
+// Christian 26.12.2026: Blätter platzsparend aufteilen. Von Hand verschobene bleiben, hier lassen sie sich neu aufteilen
+H.sheetProps=H.sheetProps||[];H.sheetProps.push(S=>{const T=teil(S);return T&&vonHand(S,T)?'<div class="btns" style="margin-top:10px"><button class="ib" data-bpneu="1" title="Ansichten platzsparend anordnen, kleinstes passendes Format">Blatt neu aufteilen</button></div><p class="sub">Ansichten wurden von Hand verschoben und bleiben sonst, wie sie sind.</p>':''});
+document.querySelector('#props').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bpneu]'),S=b&&C.shCur();if(!S)return;const t=beheben(S.id);C.commit();C.renderProps();if(t)C.say(t)});
 C.blattpass={mass,auf,beheben,boxen,selbst};

@@ -48,11 +48,11 @@ try{
  const r100=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"][data-ftyp="DKS"]');return g&&{lines:g.querySelectorAll('line').length,prof:g.querySelectorAll('[data-ft="rahmen"]').length}});
  ok(r100&&r100.lines>=4&&r100.prof===0,'1:100: zwei Linien, kein Rahmenprofil');
  await p.evaluate(()=>{CAD.setScale(50)});await view(8,0,170);
- const r50=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"][data-ftyp="DKS"]'),n=k=>g.querySelectorAll(`[data-ft="${k}"]`).length;return{r:n('rahmen'),fl:n('fluegel'),st:n('stulp'),gl:n('glas'),fbi:n('fbi'),fba:n('fba'),auf:g.querySelectorAll('[data-ft="aufschlag"][stroke-dasharray]').length,lbl:[...document.querySelectorAll('#svg [data-ft="fbs"]')].filter(e=>e.querySelector('[data-tx^="o:F2:"]')||g.contains(e)).map(e=>e.textContent).join(' ')}});
+ const r50=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"][data-ftyp="DKS"]'),n=k=>g.querySelectorAll(`[data-ft="${k}"]`).length;return{r:n('rahmen'),fl:n('fluegel'),st:n('stulp'),gl:n('glas'),fbi:n('fbi'),fba:n('fba'),auf:g.querySelectorAll('[data-ft="aufschlag"][stroke-dasharray]').length,lbl:[...document.querySelectorAll('#svg [data-ft="fbs"]')].filter(e=>e.dataset.fbo==='F2').map(e=>e.textContent).join(' ')}});
  console.log(JSON.stringify(r50));
  ok(r50.r===2&&r50.fl===4&&r50.st===1&&r50.gl===2,'1:50: Blendrahmen, 2 Flügel mit Stulp, Glas');
  ok(r50.fbi===1&&r50.fba===1&&r50.auf===2,'1:50: Fensterbank innen/aussen, Flügel gestrichelt');
- ok(/FE 2tlg DrehKipp mit Stulp/.test(r50.lbl),'Beschriftung mit Typname');
+ ok(/UK\.F\.ST\./.test(r50.lbl)&&!/tlg/.test(r50.lbl),'Beschriftung nur mit Koten, Typ steht im Fensterplan');
  await p.screenshot({path:'/tmp/ft/fenster50.png'});
 
  // 4) HS300 (F1): Eigenschaften › Typ «FE 2tlg Hebeschiebefenster»

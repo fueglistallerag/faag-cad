@@ -118,5 +118,5 @@ H.keys.unshift((e,k)=>{if(!inView())return false;
 H.keys.push((e,k)=>{if(e.key!=='Tab'||isInput(document.activeElement))return false;if(C.viewMode==='d3'){e.preventDefault();return true}if(!inView())return false;e.preventDefault();
  if(C.tool==='sel'&&!(C.drawPts&&C.drawPts.length)&&overSvg())startPre(e.shiftKey);return true});
 // Decke (automatisch) nicht löschen
-H.keys.unshift((e,k)=>{if((k==='delete'||k==='backspace')&&C.sel&&/^SDK:/.test(C.sel)&&!isInput(document.activeElement)){C.say('Die Geschossdecke entsteht automatisch aus dem Geschoss – Stärke und Aufbau rechts ändern, nicht löschen.');return true}return false});
+H.keys.unshift((e,k)=>{if((k==='delete'||k==='backspace')&&C.sel&&/^SDK:/.test(C.sel)&&!isInput(document.activeElement)){C.say('Die Geschossdecke entsteht automatisch aus dem Geschoss – Stärke und Aufbau links ändern, nicht löschen.');return true}return false});
 C.tab5={unterMaus,kette,get PRE(){return PRE},endPre,get CH(){return CH}};

@@ -42,6 +42,7 @@ export const VKF={
  TR:{'2015':{q:'VKF BSR 16-15 Z. 2.4.5, 3.2.2 (AH Wohnbauten Ziff. 7.4.2)',gerade:1.2,klein:.9},'2026':{q:'BSV 2026 E Art. 187',gerade:1.2,klein:.9}},
  BA:{'2015':'VKF BSR 15-15 (AH Wohnbauten Ziff. 6.4)','2026':'BSV 2026 E Brandabschnitte'},
  WB:{'2015':'VKF AH Wohnbauten Ziff. 6.3.2; AH 1000-15','2026':'BSV 2026 E Art. 442–445'},
+ ZF:'VKF BSR 15-15 (Stand 2017) Z. 3.2.3, 3.3.1, 3.4, 3.7.1, 3.7.3; BSR 10-15 «Einliegerwohnung» (AH Wohnbauten Ziff. 2.3, 6.3, 6.4)',
  KA:'BSV 2026 E Art. 502; BSR 15-15 Z. 3.6.4',FE:'VKF BSR 24-15 Z. 3.3 (AH Wohnbauten Ziff. 10.2.1)',GH:'VKF BSR 14-15 Z. 3.2 (AH Wohnbauten Ziff. 4.2.2)'
 };
 const DEF={gem:'berikon',zone:'W2',parz:'',ter:'',typ:'efh',reg:'2015',hf:true};
@@ -132,7 +133,14 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  const FA=C.FA!=null?C.FA:.12,DB=.28,lmin=Z&&Z.g.lichte?Z.g.lichte:2.4;
  for(const r of M.rooms){if(!['Wohnen','Schlafen','Kochen'].includes(r.nutz))continue;const l=C.lvOf(r.lv);if(!l||kind.get(l.id)==='UG')continue;const lh=l.h-FA-DB;if(lh<lmin-0.005)add_('f',`${l.id} · ${r.name}: lichte Höhe ${f2(lh)} m, Wohnräume mind. ${f2(lmin)} m.`,r.id,Z&&Z.g.lichte?bq:Q.RH)}
  // VKF Brandschutz
- if(!mfh){add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, Treppen- und Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg])}
+ if(!mfh){const zfh=reg==='2015'&&C.gebArt().whg===2;/* BSV 2026 E Art. 444: bei höchstens 2 Wohnungen ohne Trennung und ohne Vorgabe zur Treppe */
+  if(!zfh)add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, Treppen- und Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg]);
+  // Zweifamilienhaus nach geltendem Recht (BSR 15-15 Z. 3.7.3): befreit ist nur das Einfamilienhaus mit untergeordneter Einliegerwohnung, sonst ist jede Wohnung ein Brandabschnitt
+  else{const nG=lvs.filter(l=>kind.get(l.id)!=='UG').length,nU=lvs.length-nG,hoch=zTop-(t?t.z:0)>11,r=hoch?60:30,zwei=nG<=2;
+   add_('w',`Zweifamilienhaus: Zwei gleichwertige Wohnungen sind eigene Brandabschnitte. Wohnungstrennwände EI 30, Decken zwischen den Wohnungen ${zwei&&!hoch?'EI 30':'REI '+r}, gemeinsames Treppenhaus REI ${r}, Wohnungstüren EI 30, Tragwerk ${zwei&&!hoch?'ohne Anforderung':'R '+r+' (oberstes Geschoss ohne)'}${nU?', im UG R 60 / EI 60':''}. Nur bei untergeordneter Einliegerwohnung entfällt das; Einstufung mit der Gebäudeversicherung klären.`,null,VKF.ZF)}
+  if(zfh){const nO=lvs.filter(l=>l.z>0.01&&kind.get(l.id)!=='UG').length,nU=lvs.filter(l=>kind.get(l.id)==='UG').length;
+   M.stairs.forEach(s=>{const f=(s.fx&&s.fx.form)||'gerade',m=['gerade','L','U'].includes(f)&&nO<=1&&nU<=1?VKF.TR[reg].klein:VKF.TR[reg].gerade;
+    if(s.w<m-0.005)add_('w',`Treppe ${s.id}: Laufbreite ${cm(s.w)} cm. Erschliesst sie beide Wohnungen, sind mind. ${cm(m)} cm verlangt; innerhalb einer Wohnung gibt es keine Vorgabe.`,s.id,VKF.TR[reg].q)})}}
  else{const fw=VKF.FW[reg],br=VKF.BR[reg],tr=VKF.TR[reg];
   // Fluchtwege: weitester Raumpunkt bis Treppe bzw. Ausgang (Luftlinie)
   for(const l of lvs){const tg=[];M.stairs.forEach(s=>{const G=C.stairGeo(s);if(s.lv===l.id){tg.push(s.a)}const i=lvs.indexOf(C.lvOf(s.lv));if(lvs[i+1]===l)tg.push(G.P(G.c.L,0))});
@@ -168,31 +176,31 @@ const css=document.createElement('style');css.textContent=`
 #pq{margin:2px 0 4px}#pq .pqb{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 #pq .pqb button{font:inherit;font-size:11px;border:1px solid #ccc;background:#fff;border-radius:12px;padding:2px 8px;cursor:pointer}
 #pq .pqb button.off{opacity:.45;text-decoration:line-through}#pq .pqb button.f{border-color:#c0392b}#pq .pqb button.w{border-color:#d4a017}#pq .pqb button.i{border-color:#6a9bd1}
-#pq .pqb .sp{flex:1}#pq .pqs{display:none;border:1px solid #e3e3e3;border-radius:8px;padding:6px;margin-top:4px;background:#fafafa}#pq.open .pqs{display:block}
-#pq .pqs label{display:grid;grid-template-columns:92px 1fr;gap:4px;align-items:center;margin:3px 0;font-size:11px}#pq .pqs select,#pq .pqs input{font:inherit;font-size:11px;width:100%;box-sizing:border-box}
-#pq .pqz{font-size:11px;color:#555;margin-top:4px;line-height:1.4}
+#zbBox label{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;align-items:center;margin:4px 0;font-size:12px}#zbBox select,#zbBox input:not([type=checkbox]){font:inherit;width:100%;box-sizing:border-box;padding:3px 5px;border:1px solid var(--rand);border-radius:6px;background:#fff}
+#zbBox .pqz{font-size:11px;color:#555;margin-top:4px;line-height:1.4}
 #checks .chk small{display:block;color:#777;font-size:10px;margin-top:1px;pointer-events:none}#checks .chk b{pointer-events:none}`;
 document.head.appendChild(css);
 
 function panel(){let d=document.getElementById('pq');if(!d){d=document.createElement('div');d.id='pq';const ch=document.getElementById('checks');ch.parentNode.insertBefore(d,ch);
-  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pf){FL[b.dataset.pf]=!FL[b.dataset.pf];draw();return}if(b.dataset.pa==='set'){d.classList.toggle('open');return}if(b.dataset.pa==='rep')bericht()});
-  d.addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;const M=C.M;{const t=(M.pruef||{}).typ;M.pruef=Object.assign({},DEF,M.pruef||{});if(!t)delete M.pruef.typ/* folgt weiter dem Projekt */}M.pruef[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
-   if(k==='gem'){const g=BNO[M.pruef.gem];if(g&&!g.zonen[M.pruef.zone])M.pruef.zone=Object.keys(g.zonen)[0]}settings(true);C.commit()})}
+  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pf){FL[b.dataset.pf]=!FL[b.dataset.pf];draw()}})}
  return d}
-function settings(force){const d=panel(),p=P();if(!force&&d.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
+// mod:spalte Gemeinde, Zone, Parzelle, Brandschutz-Angaben: Feld «Grundlagen» (Register Grundlagen), nicht mehr über der Prüfliste
+const ZB=document.createElement('div');ZB.id='zbBox';ZB.dataset.grsec='zone';ZB.innerHTML='<h4>Zone und Brandschutz</h4><div id="pqs"></div>';C.zoneBox=ZB;
+{const d=ZB.querySelector('#pqs');d.addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;const M=C.M;{const t=(M.pruef||{}).typ;M.pruef=Object.assign({},DEF,M.pruef||{});if(!t)delete M.pruef.typ/* folgt weiter dem Projekt */}M.pruef[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+   if(k==='gem'){const g=BNO[M.pruef.gem];if(g&&!g.zonen[M.pruef.zone])M.pruef.zone=Object.keys(g.zonen)[0]}settings(true);C.commit()})}
+function settings(force){const d=ZB.querySelector('#pqs'),p=P();if(!force&&d.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
  const g=BNO[p.gem],Z=zoneOf(p),o=(k,v,arr)=>`<select data-pk="${k}">${arr.map(([a,b])=>`<option value="${C.esc(a)}"${a==v?' selected':''}>${C.esc(b)}</option>`).join('')}</select>`;
  const z=Z&&Z.z,vals=z?[z.az!=null?'AZ '+z.az:'',z.vg!=null?z.vg+' VG':'',z.gesamthoehe!=null?'Gesamthöhe '+f2(z.gesamthoehe)+' m':'',z.firsthoehe!=null?'Firsthöhe '+f2(z.firsthoehe)+' m':'',z.fassadenhoehe!=null?'Fassadenhöhe '+f2(z.fassadenhoehe)+' m':'',z.gebaeudehoehe!=null?'Gebäudehöhe '+f2(z.gebaeudehoehe)+' m':'',z.ga_klein?'GA '+z.ga_klein+(z.ga_gross?' / '+z.ga_gross:'')+' m':'',z.gebaeudelaenge?'Länge '+z.gebaeudelaenge+' m':'',z.kniestock_max!=null?'Kniestock '+f2(z.kniestock_max)+' m':'',z.dach?'Dach '+z.dach.min+'–'+z.dach.max+'°':''].filter(Boolean).join(' · '):'';
- const open=d.classList.contains('open'),cnt=countAll();
- d.innerHTML=`<div class="pqb">${['f','w','i'].map(k=>`<button data-pf="${k}" class="${k}${FL[k]?'':' off'}" title="ein-/ausblenden">${{f:'Fehler',w:'Warnung',i:'Hinweis'}[k]} ${cnt[k]}</button>`).join('')}<span class="sp"></span><button data-pa="set" title="Gemeinde, Zone, Parzelle, Terrain">Grundlagen</button><button data-pa="rep" title="Prüfbericht drucken / als PDF speichern">Bericht</button></div>
- <div class="pqs"><label>Gemeinde ${o('gem',p.gem,Object.entries(BNO).map(([k,v])=>[k,v.gemeinde]))}</label>
+ const cnt=countAll();
+ panel().innerHTML=`<div class="pqb">${['f','w','i'].map(k=>`<button data-pf="${k}" class="${k}${FL[k]?'':' off'}" title="ein-/ausblenden">${{f:'Fehler',w:'Warnung',i:'Hinweis'}[k]} ${cnt[k]}</button>`).join('')}</div>`;
+ d.innerHTML=`<label>Gemeinde ${o('gem',p.gem,Object.entries(BNO).map(([k,v])=>[k,v.gemeinde]))}</label>
  <label>Zone ${o('zone',p.zone,g?Object.entries(g.zonen).map(([k,v])=>[k,k+' '+v.name]):[])}</label>
  <label>Parzelle m² <input data-pk="parz" type="number" step="0.1" value="${C.esc(p.parz)}" placeholder="${parcel()?'aus Situation':'z. B. 800'}"></label>
  <label>Terrain mittel <input data-pk="ter" type="number" step="0.01" value="${C.esc(p.ter)}" placeholder="m zu ±0.00, z. B. -0.30"></label>
  <label>Gebäude ${o('typ',p.typ,[['efh','Wohnhaus bis 2 Wohnungen'],['mfh','Mehrfamilienhaus']])}</label>
  <label>Brandschutz ${o('reg',p.reg,[['2015','VKF 2015 (geltend)'],['2026','BSV 2026 (Entwurf)']])}</label>
  <label>SIA 500 <span><input data-pk="hf" type="checkbox" style="width:auto"${p.hf!==false?' checked':''}> hindernisfrei prüfen (Pflicht ab 4 Wohnungen)</span></label>
- <div class="pqz">${C.esc(g?g.par:'')}${vals?'<br>'+C.esc(vals):''}</div></div>`;
- if(open)d.classList.add('open')}
+ <div class="pqz">${C.esc(g?g.par:'')}${vals?'<br>'+C.esc(vals):''}</div>`}
 function countAll(){const n={f:0,w:0,i:0};(C.CHK||[]).forEach(c=>n[c[0]]=(n[c[0]]||0)+1);return n}
 const ORD={f:0,w:1,i:2};
 // mod:raster – Prüfliste zum Abarbeiten: Kopf mit Erklärung und Zähler, nach Thema gruppiert, Vorschlag je Eintrag,
@@ -203,7 +211,7 @@ const THEMA=[['Brandschutz',/VKF|BSV|Brand|Flucht|Kamin|Heizraum|LRV/i],['Hinder
  ['Pläne und Details',/Detail|Plan(blatt)?\b|Blatt/i],['Bauteile und Geometrie',/./]];
 // Gruppe «Hindernisfrei» nur, wo SIA 500 gilt oder die Rollstuhl-Flächen eingeschaltet sind; Meldungen zur Treppe stehen immer bei «Treppen», auch wenn die Quelle SIA 500 oder VKF nennt
 const themaOf=c=>{const t=c[1]+' '+srcOf(c),h=(C.sia500()||C.rollstuhl&&C.rollstuhl.an);if(/^Treppe /.test(c[1])&&!THEMA[0][1].test(c[1]))return'Treppen';return(THEMA.find(([n,r])=>(h||!/^Hindernisfrei/.test(n))&&r.test(t))||THEMA[THEMA.length-1])[0]};
-const VOR=[[/Gemeinde und Zone fehlen/,'Oben «Grundlagen» öffnen und Gemeinde und Zone wählen.'],[/Kein Terrain erfasst|Terrain fehlt/,'Oben «Grundlagen» öffnen und «Terrain mittel» eintragen (oder Situation › Höhenpunkte).'],
+const VOR=[[/Gemeinde und Zone fehlen/,'Register Grundlagen › «Zone und Brandschutz»: Gemeinde und Zone wählen.'],[/Kein Terrain erfasst|Terrain fehlt/,'Register Grundlagen › «Zone und Brandschutz»: «Terrain mittel» eintragen (oder Situation › Höhenpunkte).'],
  [/Parzellenfläche fehlt|keine Parzelle/,'Parzelle in der Situation zeichnen oder die Fläche in den Grundlagen eintragen.'],
  [/kein Fenster/,'Fenster einsetzen: Werkzeug Fenster (F), dann auf die Aussenwand klicken.'],[/unter 1\/10 der Bodenfläche/,'Fenster vergrössern (Breite/Höhe rechts) oder ein zweites Fenster einsetzen.'],
  [/keine Tür/,'Tür einsetzen: Werkzeug Tür (T) und auf die Wand zum Gang klicken.'],[/Anschlag nur/,'Tür an der Wand entlang ziehen, bis neben dem Band 10 cm Wand bleiben.'],
@@ -235,7 +243,7 @@ document.head.appendChild(css2);
 function draw(){const ch=document.getElementById('checks');if(!ch)return;settings();const ok=OKS(),all=(C.CHK||[]).map((c,i)=>[c,i]);
  const st=c=>ok[keyOf(c)]||'',offen=all.filter(([c])=>!st(c)),n={f:0,w:0,i:0};offen.forEach(([c])=>n[c[0]]++);const nErl=all.filter(([c])=>st(c)==='ok').length,nAus=all.filter(([c])=>st(c)==='aus').length;
  const d=panel();let k=d.querySelector('.pqk');if(!k){k=document.createElement('div');k.className='pqk';d.appendChild(k)}
- k.innerHTML=`Automatische Kontrolle des Modells. <b>Offen:</b> ${n.f} Fehler, ${n.w} Warnungen, ${n.i} Hinweise${nErl?' · '+nErl+' erledigt':''}. Eintrag anklicken zeigt das Bauteil; <b>✓</b> = erledigt/geprüft, <b>×</b> = ausblenden.`;
+ k.textContent='Anklicken zeigt das Bauteil.'+(nErl?' '+nErl+' erledigt.':'');k.title='✓ = erledigt/geprüft, × = ausblenden';
  d.querySelectorAll('[data-pf]').forEach(b=>{const t=b.dataset.pf;b.textContent={f:'Fehler',w:'Warnung',i:'Hinweis'}[t]+' '+n[t]});
  const L=all.filter(([c])=>FL[c[0]]&&(ZEIG||st(c)!=='aus'));const G=new Map();
  for(const x of L){const t=themaOf(x[0]);if(!G.has(t))G.set(t,[]);G.get(t).push(x)}
@@ -271,7 +279,7 @@ function wire(){document.addEventListener('click',e=>{const ch=document.getEleme
  const b=e.target.closest('[data-pqa]'),d=e.target.closest('.chk');
  if(b&&b.dataset.pqa==='zeig'){ZEIG=!ZEIG;draw();return}
  const c=d&&(C.CHK||[])[d.dataset.i];if(!c)return;
- const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;let r=null;try{r=F[2](c)}catch(err){console.warn(err)}if(r==null){C.say('Nicht automatisch behebbar – Vorschlag beachten.');return}C.commit();C.say(r+' Ctrl+Z holt zurück.');return}// mod:pruef7
+ const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;const r=C.beheben(F,c);C.say(r==null?'Nicht automatisch behebbar – Vorschlag beachten.':r);return}// mod:pruef7
  if(b){const k=keyOf(c),ok=OKS();if(b.dataset.pqa==='zu')delete ok[k];else ok[k]=b.dataset.pqa;C.save();draw();C.say(b.dataset.pqa==='ok'?'Als erledigt abgehakt (bleibt gespeichert).':b.dataset.pqa==='aus'?'Ausgeblendet. Unten «zeigen» holt sie zurück.':'Wieder offen.');return}
  zeige(c)},true)}
 
@@ -293,4 +301,4 @@ C.HOOKS.commands.push(s=>{if(!/^(prüf|pruef)/.test(s))return;const n=countAll()
 C.TOOLDEFS&&C.TOOLDEFS.push({name:'pruefung',description:'Regelprüfung (BNO, BauV AG, VKF, SIA 500) ausführen und Meldungen zurückgeben',inputSchema:{type:'object',properties:{}},execute(){C.refresh(false);return (C.CHK||[]).map(c=>c[0]+': '+c[1]+' ['+srcOf(c)+']').join('\n')||'Keine Meldungen.'}});
 // mod:hintergrund – Prüfung läuft entprellt im Leerlauf: nach jeder fertigen Rechnung die Liste neu zeichnen; Quelle/Vorschlag für die Marken im Plan
 C.HOOKS.chkDone=C.HOOKS.chkDone||[];C.HOOKS.chkDone.push(draw);
-C.pruefInfo={srcOf,vorschlag,themaOf,zeige/* mod:schluss */};
+C.pruefInfo={bericht/* mod:spalte: Knopf in der Schlusskontrolle */,srcOf,vorschlag,themaOf,zeige/* mod:schluss */};

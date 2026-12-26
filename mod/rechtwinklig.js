@@ -30,25 +30,39 @@ function liste(lv){const A=C.aussenmass,out=new Map();if(!A||!A.wallAtEnd)return
    if(N1){S=at.o;sk=e?e.j:'a';N=w}
    const g=Math.asin(c)/DEG;if(!out.has(S.id)||out.get(S.id).g<g)out.set(S.id,{w:S,k:sk,N,g})}}
  return[...out.values()]}
+// Apparate und Möbel, die an w ausgerichtet sind (nicht an der Vorwand oder der Bezugswand), drehen mit
+function geraete(w,N){const I=info(w),B=info(N),t=.001,o=[];for(const s of [...(C.M.symb||[]),...(C.M.bib||[])]){if(s.lv!==w.lv||s.vw||!Array.isArray(s.p)||typeof s.p[0]!=='number')continue;const g=(s.rot||0)*DEG,u=[Math.cos(g),Math.sin(g)],pl=v=>Math.min(Math.abs(cr(v,u)),Math.abs(dot(v,u)))<t;
+  if(!pl(I.u)||pl(B.u))continue;const r=sub(s.p,w.a),q=dot(r,I.u);if(Math.abs(cr(I.u,r))<I.T/2+.6&&q>-.1&&q<I.L+.1)o.push([s,[...s.p]])}return o}
+function mitGeraete(L,P,v0,v1){const d=Math.atan2(cr(v0,v1),dot(v0,v1)),c=Math.cos(d),k=Math.sin(d);for(const [s,p] of L){const r=sub(p,P);s.p=add(P,[r[0]*c-r[1]*k,r[0]*k+r[1]*c]);s.rot=(s.rot||0)+d/DEG}}
 // ausrichten: um das Ende k drehen, bis die Wand rechtwinklig zu N steht
 function ausrichten(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return null;const f=liste(w.lv).find(x=>x.w===w);if(!f)return null;const A=C.aussenmass,j=andere(f.k);
  const n=info(f.N).u,P=w[f.k],F=w[j],r=sub(F,P);let q=[-n[1],n[0]];if(dot(q,r)<0)q=mul(q,-1);
  const e=A.eckeAn(w,j),t=e?null:A.wallAtEnd(w,j);let Q=add(P,mul(q,dist(P,F)));
- if(t){const O=t.O,den=cr(q,O.u);if(Math.abs(den)>1e-6)Q=add(P,mul(q,cr(sub(O.a,P),O.u)/den))}
+ const nb0=e&&!A.isAW(e.o)&&!e.o.arc?{O:info(e.o),o:e.o}:t;// Innenwand am anderen Ende behält ihre Richtung, sie wird nur länger oder kürzer
+ if(nb0){const t=nb0,O=t.O,den=cr(q,O.u);if(Math.abs(den)>1e-6)Q=add(P,mul(q,cr(sub(O.a,P),O.u)/den))}
  const nb=[w,...['a','b'].map(k=>A.eckeAn(w,k)).filter(Boolean).map(x=>x.o),...(e?['a','b'].map(k=>A.eckeAn(e.o,k)).filter(Boolean).map(x=>x.o):[])];
  const soll=[...new Set(nb)].filter(x=>A.isAW(x)).map(x=>({x,v:A.wlVal(x,'aussen')}));
- A.eckeNach(w.lv,[[...F],Q]);C.joints();
+ const dst=A.drehStand(w.lv);// Innenwände an der schrägen Wand drehen mit
+ const ger=geraete(w,f.N);
+ A.eckeNach(w.lv,[[...F],Q]);C.joints();mitGeraete(ger,P,r,sub(Q,P));
  // Aussenmasse zurückholen: schräge Wand am anderen Ende gibt nach; ohne schräge Wand nur die ausgerichtete Wand und ihre Bezugswand
  const X=e&&!A.recht(info(w).u,info(e.o).u)?e.o:null,ende=x=>{for(const k of ['a','b']){const z=A.eckeAn(x,k);if(z&&(z.o===w||(X&&z.o===X&&x!==w)))return k}return null};
  const reihe=soll.filter(z=>z.x!==X&&(X||z.x===w||z.x===f.N)).sort((p,r)=>(p.x===w)-(r.x===w));
  for(let i=0;i<3;i++)for(const z of reihe){const k=z.x===w?(e?j:null):ende(z.x);if(k&&Math.abs(A.wlVal(z.x,'aussen')-z.v)>1e-7)A.laengeSetzen(z.x,k,'aussen',z.v)}
- C.joints();C.refitRooms=true;const fm=C.fmPlan||C.fm;
+ A.mitdrehen(dst);C.joints();C.refitRooms=true;const fm=C.fmPlan||C.fm;
  const anders=soll.filter(z=>z.x!==X&&fm(A.wlVal(z.x,'aussen'))!==fm(z.v));
  return `Wand ${wn(w)} steht rechtwinklig zu Wand ${wn(f.N)} (vorher ${gr(f.g)}° daneben).${anders.length?' Aussenmass angepasst: '+anders.map(z=>'Wand '+wn(z.x)+' '+fm(z.v)+' → '+fm(A.wlVal(z.x,'aussen'))).join(', ')+'.':' Die Aussenmasse sind gleich geblieben.'}`}
+/* Ein Klick für den ganzen Raum (Christian 26.12.2026, kleines WC: «müsste 90° sein»): nach der angeklickten Innenwand auch die fast
+   rechtwinkligen Innenwände, die mit ihr zusammenhängen. Zuerst die an einer Aussenwand, dann die daran anschliessenden. */
+const verbunden=(x,y)=>{const A=C.aussenmass;return[[x,y],[y,x]].some(([p,q])=>['a','b'].some(k=>{const z=A.wallAtEnd(p,k);return z&&z.o===q}))};
+function alle(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return null;const innen=!C.aussenmass.isAW(w);let G=[w];
+ if(innen){const K=liste(w.lv).map(f=>f.w).filter(x=>!C.aussenmass.isAW(x)),alleI=C.M.walls.filter(x=>x.lv===w.lv&&gerade(x)&&!C.aussenmass.isAW(x));const Z=[w];for(let i=0;i<Z.length;i++)for(const x of alleI)if(!Z.includes(x)&&(K.includes(x)||K.includes(Z[i]))&&verbunden(Z[i],x))Z.push(x);G=Z.filter(x=>x===w||K.includes(x))}
+ const fertig=[];let msg=null;for(let n=0;n<=2*G.length;n++){const L=liste(w.lv).filter(f=>G.includes(f.w)&&!fertig.includes(f.w)).sort((p,q)=>rang(q.N)-rang(p.N)||(q.w===w)-(p.w===w));if(!L.length)break;const m=ausrichten(L[0].w.id);if(!m)break;fertig.push(L[0].w);msg=msg||m;C.joints()}
+ if(fertig.length<2)return msg;return `${fertig.length} Innenwände stehen jetzt rechtwinklig: ${fertig.map(wn).join(', ')}.`}
 H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of liste(L.id))
  o.push(['w',`${L.name}: Wand ${wn(f.w)} steht ${gr(f.g)}° neben dem rechten Winkel zu Wand ${wn(f.N)} – wohl nicht gewollt.`,f.w.id,'Wandanschluss'])}catch(e){console.warn('rechtwinklig',e)}return o});
-if(C.hgFix)C.hgFix.push([/neben dem rechten Winkel zu Wand/,'Rechtwinklig stellen',c=>ausrichten(c[2])]);
-C.rechtwinklig={liste,ausrichten};
+if(C.hgFix)C.hgFix.push([/neben dem rechten Winkel zu Wand/,'Rechtwinklig stellen',c=>alle(c[2])]);
+C.rechtwinklig={liste,fest,ausrichten,alle};
 
 /* ================= Aussenmass, das nicht auf den halben cm aufgeht ================= */
 // Christian 26.12.2026: 10.56 eingetippt, 10.557 gezeichnet, vermasst 10.55⁵. Wände von vor der Korrektur (und frei gezogene) tragen solche
@@ -56,7 +70,11 @@ C.rechtwinklig={liste,ausrichten};
 // Die schräge Wand zählt nicht: ihre Länge folgt aus den anderen.
 const rest=v=>Math.abs(v*200-Math.round(v*200))/200;
 function krumm(lv){const A=C.aussenmass,o=[];if(!A||!A.wlVal)return o;for(const w of C.M.walls){if(w.lv!==lv||!gerade(w)||!A.isAW(w))continue;const I=info(w);
-  const E=['a','b'].map(k=>A.eckeAn(w,k));if(E.some(e=>!e||e.o.arc))continue;if(!E.some(e=>Math.abs(dot(I.u,e.O.u))<MIN()))continue;const v=A.wlVal(w,'aussen');if(rest(v)>.0002)o.push({w,v})}return o}
+  const E=['a','b'].map(k=>A.eckeAn(w,k));if(E.some(e=>!e||e.o.arc))continue;if(!E.some(e=>Math.abs(dot(I.u,e.O.u))<MIN()))continue;const v=A.wlVal(w,'aussen');if(rest(v)>.0002&&!folgt(w,E,v))o.push({w,v})}return o}
+// Gegenüberliegende Wand zwischen denselben zwei Nachbarn geht schon auf: diese Länge folgt daraus (auf 1.5 mm gleich, im Plan dieselbe Zahl).
+// Beide auf den Millimetern nachzustellen ging im Kreis (Test 341).
+function folgt(w,E,v){const A=C.aussenmass;for(const x of C.M.walls){if(x===w||x.lv!==w.lv||!gerade(x)||!A.isAW(x))continue;const X=['a','b'].map(k=>A.eckeAn(x,k));if(X.some(e=>!e)||!E.every(e=>X.some(z=>z.o===e.o)))continue;
+  const y=A.wlVal(x,'aussen');if(rest(y)<=.0002&&Math.abs(y-v)<.0015)return true}return false}
 function runden(id,st){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return null;const A=C.aussenmass,v=A.wlVal(w,'aussen'),z=Math.round(v*st)/st,fm=C.fmPlan;
  // die schräge Ecke gibt nach, sonst das obere/rechte Ende
  const E=['a','b'].filter(k=>{const e=A.eckeAn(w,k);return e&&Math.abs(dot(info(w).u,e.O.u))>=MIN()}),I=info(w),k=E.length===1?E[0]:(I.b[1]-I.a[1]+(I.b[0]-I.a[0])>0?'b':'a');

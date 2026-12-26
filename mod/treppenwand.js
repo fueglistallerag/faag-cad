@@ -4,7 +4,7 @@
 // · Prüfung: Wand im unteren und Wand im oberen Geschoss laufen parallel an derselben Treppe entlang, verschieden stark, Gegenseite
 //   (meist aussen) bündig, Flächen zur Treppe nicht bündig → Meldung «Absatz x cm an der Treppenwand».
 // · Schnellkorrektur (Prüfliste und Eigenschaften der Wand), immer an der Wand, die zurückspringt bzw. vorsteht:
-//   «Aufdoppeln» (Schicht im Material des Kerns auf der Treppenseite), «Kern auf N cm» (dünnere Wand dicker),
+//   «Backstein/Beton N cm» (dünnere Wand dicker, Backstein nur in Steinstärken, nie aufgedoppelt; Beton auch «Aufdoppeln» an der Wand),
 //   «Kern auf N cm» der dickeren Wand (dünner, nur wenn tragend genug: Beton ≥ 18 cm, Mauerwerk ≥ 12.5 cm).
 //   Die Gegenseite der Wand (meist die Aussenseite) bleibt, wo sie ist; der Typ wird als Projekttyp abgeleitet.
 const C=window.CAD,H=C.HOOKS;
@@ -38,7 +38,7 @@ const RX=/Absatz .* an der Treppenwand/;
 let LAST=new Map();
 H.checks.push(()=>{const o=[];LAST=new Map();try{for(const r of absaetze()){const zur=r.off>0?r.w:r.x,vor=r.off>0?r.x:r.w;LAST.set(zur.id,r);LAST.set(vor.id,r);
   const n=(w,I)=>`${(C.WT[w.type]||{}).kurz||w.type}`;
-  o.push(['w',`${r.lo.name}/${r.hi.name}: Absatz ${cm1(Math.abs(r.off))} cm an der Treppenwand – ${r.w.id} (${n(r.w)}) und ${r.x.id} (${n(r.x)}) darüber sind zur Treppe nicht bündig. Wand aufdoppeln oder den Kern anpassen.`,zur.id,'Werkplan (Treppe)'])}}catch(e){console.warn('treppenwand',e)}return o});
+  o.push(['w',`${r.lo.name}/${r.hi.name}: Absatz ${cm1(Math.abs(r.off))} cm an der Treppenwand – ${r.w.id} (${n(r.w)}) und ${r.x.id} (${n(r.x)}) darüber sind zur Treppe nicht bündig. Breiteren Backstein bzw. dickeren Beton wählen.`,zur.id,'Werkplan (Treppe)'])}}catch(e){console.warn('treppenwand',e)}return o});
 
 // Typ der Wand ändern, Gegenseite bleibt fest
 function kernI(ly){let k=-1,b=-1;ly.forEach((l,i)=>{if((l[0]==='beton'||l[0]==='mauer')&&+l[1]>b){b=+l[1];k=i}});return k}
@@ -47,24 +47,32 @@ function setLy(w,s,ly,was){const M=C.M,I=C.infC.get(w.id),old=C.WT[w.type];if(!I
  const k2=(w.type.replace(/~.*$/,''))+'~'+ly.map(l=>l[0][0]+Math.round(l[1]*1000)).join('');
  if(!C.WT[k2]){const d=C.typen&&C.typen.get(w.type);const def=Object.assign({},d?JSON.parse(JSON.stringify(d)):{cat:'wand',gr:old.gr||(aw?'aussen':'innen'),putz:(old.putz||[0,0]).slice()},
    {k:k2,ly:ly.map(l=>l.slice()),kurz:(aw?'AW ':'IW ')+cm1(T)+' '+(kern[0]==='beton'?'BE':'BA'),name:(old.name||w.type)+' – '+was});
+  // Baukasten (def.bk) und Name müssen die neue Stärke tragen, sonst zeigt der Baukasten die alte
+  const kt=+kern[1],kn=(MATN[kern[0]]||kern[0])+' '+cm1(kt),n0=String(old.name||w.type).replace(/ – (Backstein|Beton|aufgedoppelt) [\d.]+(?= – |$)/g,'');if(def.bk&&def.bk.k===kern[0])def.bk.d=kt;
+  const n1=n0.replace(/(Backstein|Beton) \d+(?:[.,]\d+)?/,kn);def.name=/^(Backstein|Beton) /.test(was)?(n1.includes(kn)?n1:n1+' – '+kn):n0+' – '+was;
   if(!M.typen)M.typen={};M.typen[k2]=def;if(C.typen)C.typen.sync();if(!C.WT[k2])C.WT[k2]={name:def.name,kurz:def.kurz,layers:def.ly.map(l=>l.slice()),putz:def.putz.slice(),gr:def.gr,ty:1}}
- w.type=k2;C.joints();const J=C.infC.get(w.id);const dx=gegen-face(J,-s);if(Math.abs(dx)>1e-6){const dr=C.wallDragStart(w,w.a);C.wallDragMove(dr,dx);C.joints()}return true}
+ w.type=k2;C.joints();const J=C.infC.get(w.id);const dx=gegen-face(J,-s);if(Math.abs(dx)>1e-6){C.sockel.quer(w,dx);C.joints();C.refitRooms=true}return true}
+// Backstein gibt es nur in ganzen Steinstärken und nie aufgedoppelt (Christian 26.12.2026: «Es gibt keine Backsteinaufdoppelung. Dann ist es
+// einfach ein breiterer Backstein»). Beton geht in jeder Stärke.
+const STEIN=[.125,.15,.175,.2,.25],stein=(m,t)=>m!=='mauer'||STEIN.some(x=>Math.abs(x-t)<.0015);
+// Kern mit direkt anliegenden Schichten aus demselben Material (alte Aufdoppelung) als eine Schicht
+function eins(ly){const k=kernI(ly);if(k<0)return ly;const m=ly[k][0];let a=k,b=k;while(a>0&&ly[a-1][0]===m)a--;while(b<ly.length-1&&ly[b+1][0]===m)b++;if(a===b)return ly;
+ const t=Math.round(ly.slice(a,b+1).reduce((s,l)=>s+(+l[1]),0)*1000)/1000;return[...ly.slice(0,a),[m,t,(MATN[m]||m)+' '+cm1(t)],...ly.slice(b+1)]}
 function loesungen(id){const r=absaetze().find(q=>q.w.id===id||q.x.id===id);if(!r)return[];
  const d=Math.abs(r.off),zw=r.off>0?r.w:r.x,zI=r.off>0?r.I:r.J,zs=r.off>0?r.s:r.sJ,vw=r.off>0?r.x:r.w,vI=r.off>0?r.J:r.I,vs=r.off>0?r.sJ:r.s;
- const o=[],zl=C.WT[zw.type].layers.map(l=>l.slice()),vl=C.WT[vw.type].layers.map(l=>l.slice()),zk=kernI(zl),vk=kernI(vl);
+ const o=[],zl=eins(C.WT[zw.type].layers.map(l=>l.slice())),vl=eins(C.WT[vw.type].layers.map(l=>l.slice())),zk=kernI(zl),vk=kernI(vl);
  // Schicht auf der Treppenseite: Index 0 liegt auf +n (info im Kern)
  const seiteIdx=(I,s)=>s>0?0:-1;// d[0]=+T/2: erste Schicht auf +n
  if(zk>=0){const m=zl[zk][0],dd=Math.round(d*1000)/1000;
-  o.push({t:`Aufdoppeln: ${MATN[m]||m} ${cm1(dd)} cm`+(zw.id!==id?` (${zw.lv===r.lo.id?'Wand darunter':'Wand darüber'})`:''),f:()=>{const ly=zl.map(l=>l.slice()),L=[m,dd,(MATN[m]||m)+' '+cm1(dd)+' (Aufdoppelung)'];if(seiteIdx(zI,zs)===0)ly.unshift(L);else ly.push(L);return setLy(zw,zs,ly,'aufgedoppelt '+cm1(dd))?`${zw.id} zur Treppe um ${cm1(dd)} cm aufgedoppelt (${MATN[m]||m}). Die Treppenwand läuft bündig durch.`:null}});
-  const n=Math.round((+zl[zk][1]+d)*1000)/1000;o.push({t:`${MATN[m]||m} ${cm1(n)} cm statt ${cm1(+zl[zk][1])}`+(zw.id!==id?` (${zw.lv===r.lo.id?'Wand darunter':'Wand darüber'})`:''),f:()=>{const ly=zl.map(l=>l.slice());ly[zk][1]=n;ly[zk][2]=(MATN[m]||m)+' '+cm1(n);return setLy(zw,zs,ly,(MATN[m]||m)+' '+cm1(n))?`${zw.id}: ${MATN[m]||m} ${cm1(n)} cm. Die Treppenwand läuft bündig durch.`:null}})}
- if(vk>=0){const m=vl[vk][0],n=Math.round((+vl[vk][1]-d)*1000)/1000;if(n>0&&tragend(m,n))o.push({t:`${MATN[m]||m} ${cm1(n)} cm statt ${cm1(+vl[vk][1])}`+(vw.id!==id?` (${vw.lv===r.lo.id?'Wand darunter':'Wand darüber'})`:''),f:()=>{const ly=vl.map(l=>l.slice());ly[vk][1]=n;ly[vk][2]=(MATN[m]||m)+' '+cm1(n);return setLy(vw,vs,ly,(MATN[m]||m)+' '+cm1(n))?`${vw.id}: ${MATN[m]||m} ${cm1(n)} cm. Die Treppenwand läuft bündig durch.`:null}})}
+  if(m!=='mauer')o.push({k:'auf',t:`Aufdoppeln: ${MATN[m]||m} ${cm1(dd)} cm`+(zw.id!==id?` (${zw.lv===r.lo.id?'Wand darunter':'Wand darüber'})`:''),f:()=>{const ly=zl.map(l=>l.slice()),L=[m,dd,(MATN[m]||m)+' '+cm1(dd)+' (Aufdoppelung)'];if(seiteIdx(zI,zs)===0)ly.unshift(L);else ly.push(L);return setLy(zw,zs,ly,'aufgedoppelt '+cm1(dd))?`${zw.id} zur Treppe um ${cm1(dd)} cm aufgedoppelt (${MATN[m]||m}). Die Treppenwand läuft bündig durch.`:null}});
+  const n=Math.round((+zl[zk][1]+d)*1000)/1000;if(stein(m,n))o.push({k:'dick',t:`${MATN[m]||m} ${cm1(n)} cm statt ${cm1(+zl[zk][1])}`+(zw.id!==id?` (${zw.lv===r.lo.id?'Wand darunter':'Wand darüber'})`:''),f:()=>{const ly=zl.map(l=>l.slice());ly[zk][1]=n;ly[zk][2]=(MATN[m]||m)+' '+cm1(n);return setLy(zw,zs,ly,(MATN[m]||m)+' '+cm1(n))?`${zw.id}: ${MATN[m]||m} ${cm1(n)} cm. Die Treppenwand läuft bündig durch.`:null}})}
+ if(vk>=0){const m=vl[vk][0],n=Math.round((+vl[vk][1]-d)*1000)/1000;if(n>0&&tragend(m,n)&&stein(m,n))o.push({k:'duenn',t:`${MATN[m]||m} ${cm1(n)} cm statt ${cm1(+vl[vk][1])}`+(vw.id!==id?` (${vw.lv===r.lo.id?'Wand darunter':'Wand darüber'})`:''),f:()=>{const ly=vl.map(l=>l.slice());ly[vk][1]=n;ly[vk][2]=(MATN[m]||m)+' '+cm1(n);return setLy(vw,vs,ly,(MATN[m]||m)+' '+cm1(n))?`${vw.id}: ${MATN[m]||m} ${cm1(n)} cm. Die Treppenwand läuft bündig durch.`:null}})}
  return o}
 // Schnellkorrektur in der Prüfliste
-const FIX=[[RX,'Aufdoppeln',c=>{const L=loesungen(c[2]).find(q=>/^Aufdoppeln/.test(q.t));return L?L.f():null}],
- [RX,'Kern dicker',c=>{const L=loesungen(c[2])[1];return L?L.f():null}],
- [RX,'Andere Wand dünner',c=>{const L=loesungen(c[2])[2];return L?L.f():null}]];
+const loese=k=>c=>{const L=loesungen(c[2]).find(q=>q.k===k);return L?L.f():null};
+const FIX=[[RX,'Breiterer Backstein bzw. dickerer Beton',loese('dick')],[RX,'Andere Wand dünner',loese('duenn')]];
 const fixAdd=()=>{if(C.hgFix)for(const f of FIX)if(!C.hgFix.includes(f))C.hgFix.push(f)};fixAdd();H.start.push(fixAdd);
-if(C.pruefInfo){const v0=C.pruefInfo.vorschlag;C.pruefInfo.vorschlag=c=>RX.test(c[1])?'Die dünnere Wand zur Treppe aufdoppeln oder ihren Kern dicker machen (z. B. Backstein 25 cm wie der Beton darunter); die Aussenseite bleibt.':v0(c)}
+if(C.pruefInfo){const v0=C.pruefInfo.vorschlag;C.pruefInfo.vorschlag=c=>RX.test(c[1])?'Für die dünnere Wand einen breiteren Backstein bzw. dickeren Beton wählen (z. B. Backstein 25 cm wie der Beton darunter); die Aussenseite bleibt.':v0(c)}
 // an der angewählten Wand: Knöpfe mit genauer Beschriftung
 (H.propsAdd=H.propsAdd||[]).push((el,id)=>{if(!el||!id||!C.M.walls.some(w=>w.id===id))return'';const r=absaetze().find(q=>q.w.id===id||q.x.id===id);if(!r)return'';const L=loesungen(id);if(!L.length)return'';
  return`<p class="sub" data-twab="1" style="color:#b45309"><b>Absatz ${cm1(Math.abs(r.off))} cm an der Treppenwand</b> (${C.esc(r.lo.name)}/${C.esc(r.hi.name)}). Bündig machen:</p><div class="btns">${L.map((q,i)=>`<button class="ib" data-twfix="${i}">${C.esc(q.t)}</button>`).join('')}</div>`});

@@ -81,6 +81,7 @@ import './dach3d.js';// mod:dach3d Dach im 3D, Dachgeschoss automatisch, Wandans
 import './schienen.js';// mod:schienen Vorhangschienen am Fenster (Rechtsklick, Schnellfeld, Grundriss, 3D, Mengen)
 import './unterlage2.js';// mod:unterlage2 Unterlage einfacher: gesperrt, erkannt, Rechtsklick-Korrekturen, Raumnamen aus dem PDF
 import './fugen.js';// mod:fugen Fugenplan Unterlagsboden je Geschoss (SIA 251), Aussparungen Dusche/Wanne
+import './tuerbelag.js';// mod:tuerbelag Bodenbelag in Türöffnungen und Fenstertüren, Wechsel unter dem Türblatt
 import './spitz.js';// mod:spitz spitze Wandecken ohne Überstand der Linien (Messung C.spitz.ueberstand)
 import './raumfenster.js';// mod:raumfenster Raum bleibt beim Löschen des Namens, Flügel aus Breite, 3D-Hilfetext/AR-Link, Texte in der Leiste
 import './umgebung.js';// mod:umgebung Umgebung aus der Adresse: Nachbarparzellen, -gebäude (Situation, 3D), Strassen, Gelände swissALTI3D, Gebäude ins Baufeld
@@ -101,6 +102,7 @@ import './dach4.js';// mod:dach4 Dach bearbeitbar: Umriss = Aussenkante (auch sc
 import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb von Terrasse/Vordach, Gesamtkette x/y
 import './raumname.js';// mod:raumname Raumname aus dem Inhalt (Dusche, Bad, WC, Zimmer, Wohnen/Essen/Küche …), WC in die Wand schieben
 import './aussenmass.js';// mod:aussenmass Masse antippen treibt die Wand: Massketten (Gesamt/Teil), Aussenmass der Wand, feste Seite mit Pin (F)
+import './kimass.js';// mod:kimass Wandmasse aus einem Satz, Prüfung jeder KI-Änderung
 import './parzelle.js';// mod:parzelle Projektstart über die Parzelle (BAUZENTRO/Projektdaten → geo.admin.ch), Geometer-Höhen ins Gelände, Deckung prüfen
 import './fang2.js';
 import './wandbau2.js';// mod:wandbau2 Putz unabhängig, Haarlinien ohne Überstand/Keile, Öffnung schneidet auch darüberliegende Wände
@@ -216,8 +218,15 @@ import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb d
 import './deckenband.js';// mod:deckenband Dämmband der Wand trennt die durchlaufende Decke (Christian 25.12.2026)
 import './blattpass.js';// mod:blattpass Zeichnungen bleiben ganz auf dem Blatt: neu aufteilen oder melden (Christian 25.12.2026)
 import './leibung.js';// mod:leibung Dämmung bis unter die Fensterbank, Leibungsdämmung an Aussentür und Garagentor (zuletzt: nach allen Schnitt-Haken)
+import './tueranschluss.js';// mod:tueranschluss Rahmen bis Decke und Boden, Anschlagstein, Schwelle und Aussenbelag, Stossgriff (Christian 26.12.2026)
+import './einstein.js';// mod:einstein Einsteinmauerwerk: Dämmung und Stein vor der Deckenstirn, Stahltonsturz, Fenster hinter Anschlag (Christian 26.12.2026)
 import './stempelluecke.js';// mod:stempelluecke Autos/Möbel unter dem Raumstempel unterbrochen (Christian 25.12.2026)
 import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahlen (Christian 25.12.2026 Probeausdruck)
 import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick
 import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell: Fallstränge, Grundleitung, Schächte, Rechnung SN 592 000 (Christian 26.12.2026)
 import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)
+import './spalte.js';// mod:spalte alles zum Gewählten links, rechts nur die Prüfung, beide Spalten in der Breite ziehbar (Christian 26.12.2026)
+import './befehle.js';// mod:befehle Befehle des gewählten Bauteils fix in der Leiste oben (Christian 26.12.2026)
+import './leistenfarbe.js';// mod:leistenfarbe Symbole der Leiste in den Materialfarben der Pläne (Christian 26.12.2026)
+import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D in der Leiste oben statt über der Zeichnung (Christian 26.12.2026)
+import './wandmoebel.js';// mod:wandmoebel Garderobe, Regal, Wandmöbel: füllen die Nische, Breite am Rand ziehen, «Beheben»

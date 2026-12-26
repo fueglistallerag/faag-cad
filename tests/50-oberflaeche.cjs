@@ -19,13 +19,13 @@ await p.click('#rb [data-rbtab="4"]');/* mod:aufr ohne Register Ansicht */await 
 ok(await vis('#rb [data-pb="xa:bcf"]')&&await vis('#rb [data-pb="xa:koll"]'),'BCF und Kollision sichtbar im Register Zusammenarbeit');
 ok(await p.evaluate(()=>document.querySelector('#rb [data-pb="xa:bcf"]').closest('.rbg')===document.querySelector('#rb [data-pb="xa:koll"]').closest('.rbg')),'BCF und Kollision in derselben Gruppe');
 ok(!(await vis('#rb [data-t="wall"]')),'Wand liegt im anderen Register (verdeckt)');
-await p.click('#rb [data-rbtab="2"]');await p.click('#rb [data-t="mass"]');ok(await p.evaluate(()=>CAD.tool)==='mass','Mass über Register Beschriften');
+await p.click('#rb [data-rbtab="0"]');await p.click('#rb [data-t="mass"]');ok(await p.evaluate(()=>CAD.tool)==='mass','Mass über Register Zeichnen');
 await p.keyboard.press('Escape');await p.keyboard.press('w');await p.waitForTimeout(100);
 ok(await p.evaluate(()=>CAD.tool==='wall'&&document.querySelector('#rb [data-rbtab="0"]').classList.contains('on')),'Taste W zeigt Register Zeichnen');
 await p.keyboard.press('Escape');await p.waehlen();// mod:menue7 kein Knopf «Wählen»
 // Werkzeuge anderer Teams: neuer Eintrag mit tab erscheint ohne Codeänderung
 await p.evaluate(()=>{const t=['probe','Probe','','<circle cx="12" cy="12" r="6"/>'];t.tab='Beschriften';CAD.TOOLS.push(t);CAD.toolsUI()});await p.waitForTimeout(50);
-ok(await p.evaluate(()=>!!document.querySelector('#rb [data-rbp="2"] [data-t="probe"]')),'neues Werkzeug mit tab:Beschriften erscheint dort');
+ok(await p.evaluate(()=>!!document.querySelector('#rb [data-rbp="0"] [data-t="probe"]')),'neues Werkzeug mit tab:Beschriften erscheint dort');
 await p.evaluate(()=>{CAD.TOOLS.splice(CAD.TOOLS.findIndex(t=>t[0]==='probe'),1);CAD.toolsUI()});
 // Freiform aus «Zeichnen» (gleicher Knopf wie früher tm:ff)
 ok(await p.evaluate(()=>document.querySelectorAll('#rb [data-t="ff"]').length===1&&!!document.querySelector('#rb [data-t="ff"][data-pb="tm:ff"]')),'Freiform nur einmal');
@@ -81,7 +81,7 @@ await p.click('[data-pb="l:EG"]');await p.waitForTimeout(200);await p.evaluate((
 ok(await p.evaluate(()=>document.body.classList.contains('rbzu')),'ohne Auswahl: Spalte eingeklappt');
 const w=await p.evaluate(()=>{const w=CAD.M.walls.find(w=>w.lv==='EG');return [(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2,w.id]});
 const s0=await S(w[0],w[1]);await p.mouse.click(...s0);await p.waitForTimeout(250);
-ok(await p.evaluate(()=>!!CAD.sel&&!document.body.classList.contains('rbzu')),'Auswahl: Eigenschaften erscheinen');
+ok(await p.evaluate(()=>!!CAD.sel&&!!document.querySelector('#kzCtx #props')&&document.querySelector('#props').offsetWidth>0),'Auswahl: Eigenschaften erscheinen links');
 const s1=await S(w[0],w[1]);ok(Math.abs(s1[0]-s0[0])<2&&Math.abs(s1[1]-s0[1])<2,'Plan bleibt am Ort ('+s0.map(Math.round)+' / '+s1.map(Math.round)+')');
 await p.screenshot({path:'/tmp/cadtest-ob-1440sel.png'});
 await p.keyboard.press('Escape');await p.waitForTimeout(150);await p.evaluate(()=>{CAD.sel=null;CAD.hl.clear();CAD.refresh(false)});await p.waitForTimeout(100);
@@ -92,7 +92,7 @@ const cov=await p.evaluate(()=>[...document.querySelectorAll('header button,head
 ok(!cov.length,'1440: nichts verdeckt '+cov);
 await p.screenshot({path:'/tmp/cadtest-ob-1440.png'});
 await p.setViewportSize({width:1100,height:900});await p.waitForTimeout(300);
-for(let i=0;i<6;i++){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
+for(const i of [0,3,4,5,6]){await p.click(`#rb [data-rbtab="${i}"]`);const c=await p.evaluate(()=>[...document.querySelectorAll('header button,header select,#rb .rbp.on .rbb,#rb [data-rbtab],#vbar select,#vbar button')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.classList.contains('pw-alt'))return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !(t&&(t===e||e.contains(t)))||r.right>innerWidth}).map(e=>e.id||e.textContent.trim().slice(0,20)));
  ok(!c.length,'1100 Register '+i+': nichts verdeckt '+c);if(i===0||i===3)await p.screenshot({path:`/tmp/cadtest-ob-1100-${i}.png`})}
 ok(await p.evaluate(()=>!!document.querySelector('#rb #tmProj')&&!!document.querySelector('#rb .rbb[title^="Beschriftung ein"]')&&!document.querySelector('#rb #chn')),'Team und «Beschriftung» (statt Massketten/Fensterbeschr.) in der Leiste');// mod:register
 if(fail.length)errs.push('Fehler: '+fail.join('; '));

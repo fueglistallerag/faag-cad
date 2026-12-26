@@ -22,6 +22,6 @@ await p.click('#ls8typ [data-ls8="fenster"]');await W(300);ok(await p.evaluate((
 await p.click('#pbtree [data-pb="lst:mat"]');await W(300);
 const g=await p.evaluate(()=>[...new Set(CAD.listen.rowsOf('mat').map(r=>r.v.grp))].join(','));ok(/Wände/.test(g)||g==='','Materialliste nach Gruppen ('+g+')');
 const li=await p.evaluate(()=>[...document.querySelectorAll('#pbtree [data-g="lst"] li')].map(l=>l.dataset.pb).join(','));ok(!/lst:(plan|fensterpos|mw|md|mt)\b/.test(li),'keine Planliste, Fensterliste nach Typ, drei Materiallisten links ('+li+')');
-ok(await p.evaluate(()=>!!document.querySelector('#pbtree [data-g="pl"] [data-pb="pal:liste"]')),'Pläne › «Pläne ausgeben …»');
+ok(await p.evaluate(()=>!document.querySelector('#pbtree [data-pb="pal:liste"],#pbtree [data-pb="sk:auf"]')&&!!document.querySelector('#rb [data-pb="pal:liste"]')),'«Pläne ausgeben» und «Schlusskontrolle» oben, links nicht mehr');
 await p.mouse.move(5,5);await p.screenshot({path:'/tmp/situation8-ergebnis.png'});
 console.log('errs',errs);await zu()})();

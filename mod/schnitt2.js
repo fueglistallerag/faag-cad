@@ -163,7 +163,7 @@ H.elevPost.push(D=>{const E=D&&D.E;if(!E)return;
  // demselben Beton steht eine Linie (Hinweis Grundlagen-Thread 25.12.2026, Ausdruck 911)
  for(const c of D.cuts){if(!c.poly||c.poly.length!==4||c.rg)continue;const P=c.poly,ach=P.every((q,i)=>{const r=P[(i+1)%4];return Math.abs(q[0]-r[0])<1e-6||Math.abs(q[1]-r[1])<1e-6});if(!ach)continue;
   const us=P.map(q=>q[0]),zs=P.map(q=>q[1]);c.u0=Math.min(...us);c.u1=Math.max(...us);c.z0=Math.min(...zs);c.z1=Math.max(...zs);if(c.u1-c.u0<1e-4||c.z1-c.z0<1e-4)continue;delete c.poly}
- for(const c of D.cuts)if(!c.poly&&!c.thin&&!['frame','glas','luft','holz'].includes(c.mat))c.us=1});
+ for(const c of D.cuts)if(!c.poly&&!c.thin&&c.art!=='mager'/* Magerbeton trägt nicht: eigene feine Linie (Christian 26.12.2026) */&&!['frame','glas','luft','holz'].includes(c.mat))c.us=1});
 
 // 6. doppelte Decke
 function deckeDoppelt(D){const M=C.M,FA=C.FA,cuts=D.cuts,E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
@@ -206,7 +206,7 @@ function verdeckung(D){const E=D.E,its=D.items;if(!its||!its.length)return;const
 H.elevDraw.unshift(D=>{if(!D||!D.cuts)return'';const g=new Map();for(const c of D.cuts){if(!c.us)continue;if(!g.has(c.mat))g.set(c.mat,[]);g.get(c.mat).push(c)}
  let o='';for(const [mat,arr] of g){const d=umriss(arr);if(!d)continue;
   // Dicke Linie ganz innerhalb des Bauteils (Christian 25.12.2026: «kein Absatz beim Fenster nach aussen und in der Decke nach oben»): doppelt so breit, auf die Schnittfläche zugeschnitten → Aussenkante der Linie = Bauteilkante
-  const fl=flaeche(arr),id='s2c'+hs2(mat+fl);o+=`<clipPath id="${id}"><path d="${fl}"/></clipPath><path data-s2um="${mat}" d="${d}" fill="none" stroke="#111" stroke-width="${(2*C.lw(VX.mlw(mat,C.scale>=100?.35:.13))).toFixed(3)}" clip-path="url(#${id})" pointer-events="none"/>`}
+  const fl=flaeche(arr),id='s2c'+hs2(mat+fl);o+=`<clipPath id="${id}"><path d="${fl}"/></clipPath><path data-s2um="${mat}" d="${d}" fill="none" stroke="#111" stroke-width="${(2*C.lw(VX.mlw(mat,C.scale>=100?.35:.13))).toFixed(3)}" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#${id})" pointer-events="none"/>`}
  // Knick des abgesetzten Schnitts: dünne Strichpunktlinie
  const E=D.E;if(E&&E.cut&&E.knicke&&E.knicke.length){let z0=1e9,z1=-1e9;for(const c of D.cuts){z0=Math.min(z0,c.z0);z1=Math.max(z1,c.z1)}if(z0<z1)for(const t of E.knicke)for(const [za,zb] of [[z0-.8,z0-.15],[z1+.15,z1+.8]]){/* Christian 25.12.2026 «?»: Knick nur oben und unten markieren, nie durch Bauteile */const a=C.W2S([t,za]),b=C.W2S([t,zb]);o+=`<line data-s2knick="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(6).toFixed(1)} ${C.T(1.5).toFixed(1)} ${C.T(.6).toFixed(1)} ${C.T(1.5).toFixed(1)}" pointer-events="none"/>`}}
  return o});
@@ -220,9 +220,19 @@ function umriss(arr){const SN=x=>Math.round(x*500)/500;// auf 2 mm
  for(const c of arr){const a0=iu.get(SN(c.u0)),a1=iu.get(SN(c.u1)),b0=iz.get(SN(c.z0)),b1=iz.get(SN(c.z1));for(let a=a0;a<a1;a++)for(let b=b0;b<b1;b++)F[a*nz+b]=1}
  const G=(a,b)=>a>=0&&b>=0&&a<nu&&b<nz&&F[a*nz+b];let d='';
  const L=(u0,z0,u1,z1)=>{const p=C.W2S([u0,z0]),q=C.W2S([u1,z1]);d+=`M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`};
- // senkrechte Kanten zusammenhängend
- for(let a=0;a<=nu;a++){let s=-1;for(let b=0;b<=nz;b++){const e=b<nz&&(!!G(a-1,b)!==!!G(a,b));if(e&&s<0)s=b;if(!e&&s>=0){L(us[a],zs[s],us[a],zs[b]);s=-1}}}
- for(let b=0;b<=nz;b++){let s=-1;for(let a=0;a<=nu;a++){const e=a<nu&&(!!G(a,b-1)!==!!G(a,b));if(e&&s<0)s=a;if(!e&&s>=0){L(us[s],zs[b],us[a],zs[b]);s=-1}}}
+ // Umriss als geschlossene Ringe mit Gehrung (Christian 26.12.2026 «Ecken sind nicht sauber»): einzelne Striche hatten an inneren
+ // Ecken eine Kerbe, weil die doppelt breite, zugeschnittene Linie dort ohne Verbindung endete
+ const E=new Map(),key=(a,b)=>a*(nz+1)+b,add=(a0,b0,a1,b1)=>{const k=key(a0,b0);if(!E.has(k))E.set(k,[]);E.get(k).push([a1,b1])};
+ for(let a=0;a<nu;a++)for(let b=0;b<nz;b++){if(!G(a,b))continue;
+  if(!G(a,b-1))add(a,b,a+1,b);if(!G(a+1,b))add(a+1,b,a+1,b+1);if(!G(a,b+1))add(a+1,b+1,a,b+1);if(!G(a-1,b))add(a,b+1,a,b)}
+ const P=(a,b)=>{const q=C.W2S([us[a],zs[b]]);return q[0].toFixed(1)+' '+q[1].toFixed(1)};
+ for(const [k0,l0] of E){while(l0.length){let a=Math.floor(k0/(nz+1)),b=k0%(nz+1);const pts=[[a,b]];let n=l0.pop(),pd=null,g=0;
+  while(n&&g++<1e6){const d=[Math.sign(n[0]-a),Math.sign(n[1]-b)];if(pd&&pd[0]===d[0]&&pd[1]===d[1])pts[pts.length-1]=n;else pts.push(n);pd=d;a=n[0];b=n[1];
+   const L=E.get(key(a,b));if(!L||!L.length)break;n=L.length>1?(L.find(q=>{const e=[Math.sign(q[0]-a),Math.sign(q[1]-b)];return e[0]===-d[1]&&e[1]===d[0]})||L[0]):L[0];L.splice(L.indexOf(n),1)}
+  if(pts.length>2&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();
+  // erster Punkt auf einer Geraden: weglassen
+  if(pts.length>3){const m=pts.length,q0=pts[m-1],q1=pts[0],q2=pts[1];if((q0[0]===q1[0]&&q1[0]===q2[0])||(q0[1]===q1[1]&&q1[1]===q2[1]))pts.shift()}
+  d+='M'+pts.map(q=>P(q[0],q[1])).join('L')+'Z'}}
  return d}
 
 /* ================= 5. Im Schnitt anwählen: Decke, Bodenplatte, Dach, Unterzug ================= */
@@ -260,26 +270,13 @@ H.props.push((el,id)=>{if(!id||typeof id!=='string'||!id.startsWith('SDK:'))retu
 
 /* ================= 7. Wand über Wand ================= */
 const hasD=w=>((C.WT[w.type]||{}).layers||[]).some(l=>l[0]==='daemm');
-function aussen(I){const k=I.ly.findIndex(l=>l[0]==='daemm');if(k<0)return null;const sg=(I.d[k]+I.d[k+1])/2>0?1:-1,n=I.ly.length;return{sg,d:sg>0?Math.max(I.d[0],I.d[n]):Math.min(I.d[0],I.d[n])}}
-// Versatz der Aussenkante gegenüber der Wand darunter (positiv = steht vor)
-function versatzOf(w){const M=C.M,i=M.levels.findIndex(l=>l.id===w.lv);if(i<1)return null;const lo=M.levels[i-1],I=C.infC.get(w.id);if(!I)return null;const au=aussen(I);if(!au)return null;
- const nU=mul(I.n,au.sg);let best=null;
- for(const x of M.walls){if(x.lv!==lo.id||x.ab||!hasD(x))continue;const J=C.infC.get(x.id);if(!J)continue;const al=aussen(J);if(!al)continue;const nL=mul(J.n,al.sg);
-  if(Math.abs(dot(I.u,J.u))<.999||dot(nU,nL)<.99)continue;
-  const s0=dot(sub(C.pt(I,0,au.d),J.a),J.u),s1=dot(sub(C.pt(I,I.L,au.d),J.a),J.u),ov=Math.min(Math.max(s0,s1),J.L)-Math.max(Math.min(s0,s1),0);if(ov<.3)continue;
-  const sm=(Math.max(Math.min(s0,s1),0)+Math.min(Math.max(s0,s1),J.L))/2,pU=C.pt(I,dot(sub(C.pt(J,sm,al.d),I.a),I.u),au.d),off=dot(sub(pU,C.pt(J,sm,al.d)),nL);
-  if(Math.abs(off)<.3&&(!best||Math.abs(off)<Math.abs(best.off)))best={off,x,J,al,nL,sm}}
- return best}
-function versaetze(){const out=[];try{C.joints()}catch(_){}for(const w of C.M.walls){if(w.ab||!hasD(w))continue;const r=versatzOf(w);if(r&&Math.abs(r.off)>.005)out.push({w,r})}return out}
-const RX=/Wand steht nicht auf Wand darunter/;
-H.checks.push(()=>versaetze().map(({w,r})=>{const lv=C.lvOf(w.lv);return['w',`${lv?lv.name:w.lv}, Wand ${w.id}: Wand steht nicht auf Wand darunter (Versatz ${Math.round(Math.abs(r.off)*100)} cm${r.off>0?', steht vor':', springt zurück'}). Die Dämmung läuft nicht durch.`,w.id,'Werkplan (Wand über Wand)']}));
-function buendig(id){const w=C.M.walls.find(x=>x.id===id);if(!w)return null;C.joints();const r=versatzOf(w);if(!r||Math.abs(r.off)<=.005)return null;const I=C.infC.get(w.id);
- const disp=mul(r.nL,-r.off),x=dot(disp,I.n);C.refitRooms=true;const dr=C.wallDragStart(w,w.a);C.wallDragMove(dr,x);C.joints();
- return`Wand ${w.id} bündig auf die Wand darunter gesetzt (${Math.round(Math.abs(r.off)*100)} cm verschoben). Die Dämmung läuft durch.`}
-const FIX=[RX,'Bündig setzen',c=>buendig(c[2])];
-const fixAdd=()=>{if(C.hgFix&&!C.hgFix.includes(FIX))C.hgFix.push(FIX)};fixAdd();H.start.push(fixAdd);
+// Prüfung und «Beheben» stehen nur noch in mod/trennung.js (C.sockel): zwei Prüfungen mit verschiedenem Bezug drehten sich im Kreis (Christian 26.12.2026)
+// Versatz gegenüber der Wand darunter (positiv = steht vor)
+function versatzOf(w){const b=C.sockel&&C.sockel.versatz(w);return b?{off:-b.dl,x:b.v,J:b.B.I,al:{d:b.B.f}}:null}
+function versaetze(){try{C.joints()}catch(_){}return C.sockel?C.sockel.liste().map(s=>({w:s.w,r:versatzOf(s.w)})):[]}
+const buendig=id=>C.sockel?C.sockel.buendig(id):null;
 // im Schnitt: Griff «bündig» an der gewählten Wand
-function buendigGriff(D){const id=C.sel,w=id&&C.M.walls.find(x=>x.id===id);if(!w)return'';const r=versatzOf(w);if(!r||Math.abs(r.off)<=.005)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
+function buendigGriff(D){const id=C.sel,w=id&&C.M.walls.find(x=>x.id===id);if(!w)return'';const r=versatzOf(w);if(!r||Math.abs(r.off)<.005)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
  const J=r.J,f=s=>Dp(C.pt(J,s,r.al.d)),f0=f(0),f1=f(J.L);if(Math.abs(f1-f0)<1e-9)return'';const s=-f0/(f1-f0)*J.L;if(s<-.01||s>J.L+.01)return'';
  const u=U(C.pt(J,s,r.al.d)),lv=C.lvOf(w.lv),z=lv.z-C.FA,a=C.W2S([u,z-.6]),b=C.W2S([u,z+1.2]),c=C.W2S([u,z+.5]),cm=Math.round(Math.abs(r.off)*100);
  return`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${OR}" stroke-width="1.2" stroke-dasharray="5 3" pointer-events="none"/>`+

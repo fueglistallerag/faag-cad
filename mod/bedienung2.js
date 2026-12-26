@@ -114,7 +114,9 @@ function toolWatch(){const t=C.tool;if(t===TOOLSEEN)return;TOOLSEEN=t;if(t&&t!==
 let REF='auto';// 'auto' (Aussenwand: aussen, sonst Achse) | 'links' | 'achse' | 'rechts'
 const REFNAME={aussen:'aussen',links:'links bündig',achse:'Achse',rechts:'rechts bündig'};
 const istAW=()=>/^AW/.test(C.wtype||'')||!!(C.WT[C.wtype]&&(C.WT[C.wtype].aw||(C.WT[C.wtype].layers||[]).some(l=>l[0]==='daemm')));
-const ref=()=>REF==='auto'?(istAW()?'aussen':'achse'):REF;
+// Zug beginnt auf einem Schnittpunkt des Achsrasters: die Rasterachse ist die Wandachse
+const aufRaster=()=>{const q=C.drawPts&&C.drawPts[0],X=q&&(C.M.raster||[]).length?(C.M.axes||[]).filter(a=>a.a&&a.b&&Math.abs(cr(nrm(sub(a.b,a.a)),sub(q,a.a)))<.002):[];return X.some(x=>X.some(y=>Math.abs(cr(nrm(sub(x.b,x.a)),nrm(sub(y.b,y.a))))>.1))};
+const ref=()=>REF==='auto'?(istAW()&&!aufRaster()?'aussen':'achse'):REF;
 const wT=()=>{try{return C.tw({type:C.wtype})}catch(_){return .2}};
 // Achse aus Bezugslinie a→b: links bündig = Wand rechts der Linie
 function refOff(u){const n=[-u[1],u[0]],T=wT();const r=ref();return r==='links'?mul(n,-T/2):r==='rechts'?mul(n,T/2):[0,0]}
@@ -144,7 +146,8 @@ function setzeAussen(a,b){// steht die zweite Wand rechts der ersten, liegt das 
   const frei=!W.some(x=>x!==o&&['a','b'].some(z=>dist(x[z],o[j])<.015)),X=lineX(o.a,o.b,A,B);an.push({k,o,j,frei,X:X&&dist(X,Q)<1.5?X:null});break}
  const w=C.addWall(C.M.cur,A,B,C.wtype);if(!w)return null;
  // Enden genau: Ecke im Schnitt der Achsen, freies getipptes Ende dort, wo es getippt ist
- for(const [k,Q] of [['a',A],['b',B]]){const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(z.length)w[k]=[...z[0].o[z[0].j]];else if(dist(w[k],Q)<.03)w[k]=[...Q]}
+ for(const [k,Q] of [['a',A],['b',B]]){const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(z.length)w[k]=[...z[0].o[z[0].j]];else if(dist(w[k],Q)<.03){// stösst mitten an eine Wand: genau auf deren Achse, sonst blieb ein Spalt von Millimetern (Test 132)
+   const T=C.M.walls.filter(x=>x!==w&&x.lv===w.lv&&!x.arc).map(x=>{const I=winf(x),r=sub(Q,x.a),h=dot(r,I.u);return h>-.01&&h<I.L+.01&&Math.abs(cr(I.u,r))<.03?lineX(x.a,x.b,A,B):null}).find(X=>X&&dist(X,Q)<.05);w[k]=T?[...T]:[...Q]}}
  daemmAussen(w,a,b,s);if(solo)ERSTE={id:w.id,a:[...a],b:[...b],wa:[...w.a],wb:[...w.b]};C.joints();return{w,b}}
 function axisSeg(a,b){if(dist(a,b)<1e-6)return[a,b];if(ref()==='aussen')return aussenAchse(a,b,seite(a,b));const o=refOff(nrm(sub(b,a)));return[add(a,o),add(b,o)]}
 // Aussenwand gelöscht: die Nachbarn reichen wieder bis zur Hausecke. Sonst endeten sie auf der Achse der gelöschten Wand, ihr Aussenmass
@@ -166,7 +169,7 @@ function placeSeg(b){const dp=C.drawPts,a=dp[dp.length-1];if(dist(a,b)<0.05){ret
 // Ziel aus getippter Länge/Winkel und Cursor
 function wallTarget(){const dp=C.drawPts;if(!dp.length)return null;const a=dp[dp.length-1];const sp=CUR_SP||C.cursor||add(a,[1,0]);let dir=nrm(sub(sp,a));if(dist(sp,a)<1e-6)dir=[1,0];
  const Lv=IN&&(C.lenEin?C.lenEin(IN.l.value,{heur:false}):parseNum(IN.l.value)),/* mod:eingabe Einheit, «923cm» */Av=IN&&parseNum(IN.a.value);let rel=null;
- if(Av!=null){if(dp.length>=2){const u=nrm(sub(a,dp[dp.length-2]));const side=Math.sign(cr(u,dir))||1;dir=rot(u,side*Av*DEG);rel=side*Av}else dir=[Math.cos(Av*DEG),Math.sin(Av*DEG)]}
+ if(Av!=null){if(dp.length>=2){const u=nrm(sub(a,dp[dp.length-2]));const side=Math.sign(cr(u,dir))||1;dir=rot(u,side*Av*DEG);rel=side*Av}else dir=C.schirm.zuModell([Math.cos(Av*DEG),Math.sin(Av*DEG)])}
  const L=Lv!=null?Lv:Math.max(0,dot(sub(sp,a),dir));return{a,b:add(a,mul(dir,L)),dir,L,rel}}
 const parseNum=s=>{s=String(s||'').trim().replace(',','.');if(!s)return null;const v=parseFloat(s);return isNaN(v)?null:v};
 let IN=null,CUR_SP=null;
@@ -319,12 +322,12 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target||e.target.
 },true);
 function ends(w){const r={a:false,b:false};for(const o of wallsLv(w.lv)){if(o===w)continue;const I=C.infC.get(o.id)||C.info(o);for(const k of ['a','b']){const P=w[k];if(C.near(o.a,P,0.02)||C.near(o.b,P,0.02)){r[k]=true;continue}const rel=sub(P,I.a),al=dot(rel,I.u);if(al>-0.02&&al<I.L+0.02&&Math.abs(cr(I.u,rel))<=I.T/2+0.02)r[k]=true}}return r}
 let OC=null,BC=null,UNDO0=0,BUSY=false;
-function openCache(){const id=C.sel;if(!id||C.kindOf(id)!=='open'){OC=null;return}const o=C.findAny(id);const D=o&&C.oDist(o);if(!D){OC=null;return}OC={id,w:o.w,t:o.t,dl:D.lo-D.left,dr:D.right-D.hi}}
+function openCache(){const id=C.sel;if(!id||C.kindOf(id)!=='open'){OC=null;return}const o=C.findAny(id);const D=o&&C.oMass(o);if(!D){OC=null;return}OC={id,w:o.w,t:o.t,dl:D.lo-D.left,dr:D.right-D.hi}}
 function bauteilCache(force){const id=C.sel;const P=id&&footprint(id);if(!P){BC=null;return}const B=bb(P);BC={id,df:DFI,B,w:B[2]-B[0],h:B[3]-B[1]}}
 function mergeCommit(){BUSY=true;try{C.commit();if(C.undoS&&C.undoS.length)C.undoS.pop()}finally{BUSY=false}}
 function fixCheck(){if(BUSY||!C.M)return;const grew=C.undoS&&C.undoS.length>UNDO0;UNDO0=C.undoS?C.undoS.length:0;
  // Öffnung
- if(OC&&grew&&C.sel===OC.id){const o=C.findAny(OC.id);if(o&&Math.abs(o.w-OC.w)>0.0005&&(o.b2fl||o.b2fr)){const D=C.oDist(o);if(D){let t=null,msg='';
+ if(OC&&grew&&C.sel===OC.id){const o=C.findAny(OC.id);if(o&&Math.abs(o.w-OC.w)>0.0005&&(o.b2fl||o.b2fr)){const D=C.oMass(o);if(D){let t=null,msg='';
    if(o.b2fl&&o.b2fr){t=D.left+OC.dl+o.w/2;delete o.b2fr;msg='Beide Abstände waren fixiert: links bleibt '+fm(OC.dl)+' m, rechts ist jetzt frei.'}
    else if(o.b2fl){t=D.left+OC.dl+o.w/2;msg='Abstand links '+fm(OC.dl)+' m ist fixiert – die Öffnung wächst nach rechts.'}
    else{t=D.right-OC.dr-o.w/2;msg='Abstand rechts '+fm(OC.dr)+' m ist fixiert – die Öffnung wächst nach links.'}
@@ -342,13 +345,13 @@ const tm=['messen','Messen','','<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2
 let MS=null;// {a, b, fix}
 function msSnap(p){const s=C.snapPoint(p,{ends:true,faces:true});C.snapInfo=s;return s.p}
 H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||e.button!==0)return false;const q=msSnap(p);
- if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.drawPts=[];const d=sub(MS.b,MS.a);const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
+ if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
  C.renderPlan();return true});
 H.move.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||C.panSt)return false;C.cursor=p;const q=msSnap(p);if(MS&&!MS.fix)MS.b=q;C.preview=null;C.renderPlan();return true});
 H.keys.unshift((e,k)=>{if(C.tool==='messen'&&k==='escape'&&MS&&!MS.fix){MS=null;C.drawPts=[];C.renderPlan();return true}return false});
-function msDraw(){if(C.tool!=='messen'||!MS||!inPlan())return'';const a=MS.a,b=MS.b,d=sub(b,a),L=len(d);const A=C.W2S(a),B=C.W2S(b);let o=`<g class="hint" pointer-events="none" data-b2mess="${MS.fix?'fix':'live'}">`;
+function msDraw(){if(C.tool!=='messen'||!MS||!inPlan())return'';const a=MS.a,b=MS.b,d=C.schirm.vonModell(sub(b,a)),L=len(d);const A=C.W2S(a),B=C.W2S(b);let o=`<g class="hint" pointer-events="none" data-b2mess="${MS.fix?'fix':'live'}">`;
  o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="6 3"/>`;
- if(Math.abs(d[0])>0.01&&Math.abs(d[1])>0.01){const K=C.W2S([b[0],a[1]]);o+=`<path d="M${A[0]} ${A[1]}L${K[0]} ${K[1]}L${B[0]} ${B[1]}" fill="none" stroke="#7c3aed" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>`}
+ if(Math.abs(d[0])>0.01&&Math.abs(d[1])>0.01){const K=[B[0],A[1]];o+=`<path d="M${A[0]} ${A[1]}L${K[0]} ${K[1]}L${B[0]} ${B[1]}" fill="none" stroke="#7c3aed" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>`}
  for(const q of [A,B])o+=`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>`;
  if(L>0.004){const F=C.fmMm||fm/* mod:eingabe */,t='L '+F(L)+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360);const m=[(A[0]+B[0])/2,(A[1]+B[1])/2],w=t.length*6.6+14;
   o+=`<rect x="${m[0]-w/2}" y="${m[1]-26}" width="${w}" height="20" rx="6" fill="#7c3aed"/><text x="${m[0]}" y="${m[1]-12}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}

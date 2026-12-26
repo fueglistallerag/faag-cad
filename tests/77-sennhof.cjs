@@ -81,7 +81,7 @@ ok(/Zubehör/.test(pr.txt)&&/Ablaufventil ClickClack/.test(pr.txt)&&/Möbelsifon
 // Drehen/Spiegeln gehen weiter (Dusche asymmetrisch)
 await p.keyboard.press('Escape');await klick([4.3,5.0]);await p.waitForTimeout(150);
 ok(await p.evaluate(id=>CAD.sel===id,id('dusche')),'Dusche (Produkt) wählen');
-await p.click('#props [data-za="mir"]');await p.waitForTimeout(150);
+await p.click('#fxbar [data-fx="spiegeln"]');await p.waitForTimeout(150);
 ok(await p.evaluate(id=>CAD.findAny(id).mir===true,id('dusche')),'Spiegeln am Produkt');
 await p.keyboard.press('Control+z');await p.waitForTimeout(150);
 /* ---------- Liste «Apparate»: Zubehör in der Summe, Accessoire setzen ---------- */
