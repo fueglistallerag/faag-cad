@@ -16,7 +16,7 @@ const lies=(rot,z)=>ev(([rot,z])=>{const C=CAD;C.M.planRot=rot||undefined;C.VROT
 const gerade=v=>Math.min(v,180-v)<.2;let r;
 for(const rot of [0,90,37,180,-120]){r=await lies(rot,1.5);ok(r.R.length===5&&r.R.every(f=>gerade(f.w)),`Plan ${rot}°: Schrift parallel zur Wand `+r.R.map(f=>f.w0).join(' '));
  ok(r.R.every(f=>f.ab>.85),`Plan ${rot}°: Zeilen untereinander, von oben nach unten gelesen `+JSON.stringify(r.R.map(f=>[f.id,+f.ab.toFixed(2),f.t])));ok(gerade(r.tuer),`Plan ${rot}°: Türmass dreht mit`);ok(r.R.every(f=>f.w0>-90.01&&f.w0<=90.01),`Plan ${rot}°: nie auf dem Kopf`)}
-r=await lies(0,1.5);ok(r.R.every(f=>/^UK\.F\.ST\. \S+ \| UK\.R\.ST\. \S+ \| OK\.(R\.BR|F\.SW)\. \S+$/.test(f.t)),'nur Koten in der Reihenfolge der Werkpläne, ohne Typzeile');
+r=await lies(0,1.5);ok(r.R.every(f=>/^\d+ \| UK\.F\.ST\. \S+ \| UK\.R\.ST\. \S+ \| OK\.(R\.BR|F\.SW)\. \S+$/.test(f.t)),'Nummer, darunter die Koten in der Reihenfolge der Werkpläne, ohne Typ');
 for(const rot of [0,90]){const a=await lies(rot,1.5),b=await lies(rot,3.2);ok(a.R.every((f,i)=>Math.hypot(f.ort[0]-b.R[i].ort[0],f.ort[1]-b.R[i].ort[1])<.03),`Plan ${rot}°: beim Zoomen gleicher Ort`)}
 // Bodenplatten: Fugen folgen der Drehung und enden vor dem Text
 for(const rot of [0,30]){const g=await ev(rot=>{const C=CAD;__cad.setView('plan');C.M.planRot=rot||undefined;C.VROT=rot;C.fitPlan();C.pv.s*=1.5;C.renderPlan();const f=document.querySelector('#svg g[data-fb]'),b=f.getBBox(),v=f.transform.baseVal.consolidate(),c=[b.x+b.width/2+(v?v.matrix.e:0),b.y+b.height/2+(v?v.matrix.f:0)],w=C.S2W(...c),P=(x,y)=>C.W2S([w[0]+x,w[1]+y]),S=[P(-3,.02),P(3,.02)],e=document.createElementNS('http://www.w3.org/2000/svg','path');

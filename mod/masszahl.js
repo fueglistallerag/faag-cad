@@ -83,11 +83,11 @@ function tuergroessen(R,D){const TL=[];for(const g of D){const m=(g.getAttribute
 // nach aussen 3 mm; nur wenn dort eine Linie durch den Text liefe, weiter (höchstens 17 mm). Die Masszahlen der Ketten zählen als Hindernis.
 const fbSetzen=(g,x,y)=>x||y?g.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)})`):g.removeAttribute('transform');
 function fbLesen(g){const X=[...g.querySelectorAll('text')].map(lesen).filter(Boolean),d=(g.getAttribute('data-fb')||'').split(',').map(Number);if(!X.length||d.length!==3)return null;
- const z=X[0],G=zahl(g.getAttribute('font-size')),q=X.map(t=>-(t.x-z.x)*z.uy+(t.y-z.y)*z.ux),b=Math.max(...X.map(t=>t.t.textContent.length*(zahl(t.t.getAttribute('font-size'))||G)*.25)),o=Math.min(...q)-G*.62,u=Math.max(...q)+G*.42;/* «middle» meint die halbe x-Höhe, Grossbuchstaben ragen weiter hinauf */
+ const z=X[0],G=zahl(g.getAttribute('font-size')),q=X.map(t=>[-(t.x-z.x)*z.uy+(t.y-z.y)*z.ux,zahl(t.t.getAttribute('font-size'))||G]),b=Math.max(...X.map((t,i)=>t.t.textContent.length*q[i][1]*.25)),o=Math.min(...q.map(e=>e[0]-e[1]*.65)),u=Math.max(...q.map(e=>e[0]+e[1]*.5));/* «middle» meint die halbe x-Höhe, Grossbuchstaben ragen weiter hinauf */
  return{x:z.x,y:z.y,ux:z.ux,uy:z.uy,fs:G,hl:b,hh:(u-o)/2,m:[z.x-z.uy*(o+u)/2,z.y+z.ux*(o+u)/2],aus:d,key:'f:'+g.getAttribute('data-fbo')}}
 function fensterbloecke(R,E,T){const FL=[],MZ=T.map(lesen).filter(Boolean).map(z=>({m:mitte(z,0,z.dy),r:z.b/2+z.fs*.4}));
  for(const g of E){const f=fbLesen(g);if(!f)continue;const an=(s,v)=>[f.m[0]+f.ux*s+f.aus[0]*v,f.m[1]+f.uy*s+f.aus[1]*v],nah=MZ.filter(z=>Math.hypot(z.m[0]-f.m[0],z.m[1]-f.m[1])<f.hl*2+f.hh*2+f.aus[2]),
-   ko=(s,v)=>{const c=an(s,v);return treffer(R,c,f.ux,f.uy,f.hl+RAND*.5,f.hh+RAND*.25)+2*nah.filter(z=>{const p=[z.m[0]-c[0],z.m[1]-c[1]];return Math.abs(p[0]*f.ux+p[1]*f.uy)<f.hl+z.r&&Math.abs(-p[0]*f.uy+p[1]*f.ux)<f.hh+f.fs*.5}).length};
+   ko=(s,v)=>{const c=an(s,v);return treffer(R,c,f.ux,f.uy,f.hl+RAND*.5,f.hh+RAND*.75)+2*nah.filter(z=>{const p=[z.m[0]-c[0],z.m[1]-c[1]];return Math.abs(p[0]*f.ux+p[1]*f.uy)<f.hl+z.r&&Math.abs(-p[0]*f.uy+p[1]*f.ux)<f.hh+f.fs*.5}).length};
   let best={k:ko(0,0),s:0,v:0};if(best.k>0){const sm=Math.max(f.fs,f.aus[2]-f.hl),C2=[];for(let i=-8;i<=8;i++)for(let j=-2;j<=6;j++)if(i||j)C2.push([sm*i/8,j*f.fs*.25]);C2.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
    for(const [s,v] of C2){const e=Math.hypot(s,v)/f.fs*.05,k=ko(s,v)+e;if(k<best.k-1e-6)best={k,s,v};if(best.k<=e)break}
    // eine Masskette läuft mitten durch (Loggia): über die Kette hinaus, wenn dort Platz ist
