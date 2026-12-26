@@ -18,23 +18,15 @@ function alleIds(){const out=[],M=C.M;for(const k of ['walls','rooms','open','st
 function art(id){const k=C.kindOf(id),el=C.findAny(id);if(k==='open'&&el)return 'open:'+el.kind;return k}
 function typOf(id){const el=C.findAny(id),k=C.kindOf(id);if(!el)return '';if(k==='wall')return el.type;if(k==='open')return el.kind+'|'+(el.ft||el.tpl||'');if(k==='room')return el.nutz||'';return el.typ||el.type||el.art||''}
 
-/* ---------- Spiegeln (Achse wählen) und Typ übertragen: Klickmodus ---------- */
-let MODE=null;// {k:'mm'|'ma', src}
+/* ---------- Spiegeln (Achse wählen): Klickmodus. Eigenschaften übertragen (MA): mod/stift.js ---------- */
+let MODE=null;// {k:'mm'}
 const modus=()=>MODE;
 function modusEnde(t){MODE=null;if(t)C.say(t);C.renderPlan()}
 function hitId(e){const t=e.target&&e.target.closest&&e.target.closest('#svg [data-id]');return t?t.dataset.id:null}
 function down(e,p){if(!MODE||e.button!==0||C.viewMode!=='plan')return false;const id=hitId(e);
  if(MODE.k==='mm'){const el=id&&C.findAny(id);if(!el||!el.a||!el.b){C.say('Spiegeln: eine Wand oder Linie als Achse anklicken (Esc bricht ab).');return true}
   const r=C.fang&&C.fang.opSpiegel?C.fang.opSpiegel(el.a,el.b,false):'Spiegeln nicht verfügbar.';modusEnde(r);return true}
- if(MODE.k==='ma'){if(!id){C.say('Typ übertragen: ein Bauteil anklicken (Esc beendet).');return true}
-  if(!MODE.src){MODE.src=id;C.say('Quelle: '+id+'. Jetzt die Bauteile anklicken, die den gleichen Typ bekommen (Esc beendet).');return true}
-  const r=typUebertragen(MODE.src,id);C.say(r);return true}
  return false}
-const OHNE=new Set(['id','lv','a','b','poly','wall','t','pts','dir','base','ph','nr','ks','hide','pin','name','c','p','pos','x','y','rot','hinge','kind','loch','hl','auto']);
-function typUebertragen(src,dst){if(src===dst)return 'Das ist die Quelle selbst.';const a=C.findAny(src),b=C.findAny(dst);if(!a||!b)return 'Bauteil nicht gefunden.';
- if(art(src)!==art(dst))return 'Nur gleiche Bauteilart: Quelle ist '+(KTEXT[C.kindOf(src)]||art(src))+'.';
- let n=0;for(const [k,v] of Object.entries(a)){if(OHNE.has(k))continue;if(JSON.stringify(b[k])!==JSON.stringify(v)){b[k]=JSON.parse(JSON.stringify(v));n++}}
- if(!n)return 'Hat schon den gleichen Typ.';C.commit();return 'Typ übertragen ('+n+' Eigenschaft'+(n>1?'en':'')+'). Weitere anklicken oder Esc.'}
 
 /* ---------- Sperren (PN/UP) ---------- */
 const GEO=['a','b','poly','t','wall','dir','c','p','pos','x','y','rot','pts','base'];
@@ -131,7 +123,7 @@ const CMDS=[
  R('offset',['OF'],'Versatz','Ändern',cmd('versatz'),{rv:['ID_OFFSET','Offset','Versatz']}),
  R('array',['AR'],'Reihe','Ändern',cmd('reihe'),{rv:['ID_EDIT_CREATE_PATTERN','Array','Reihe']}),
  R('similar',['CS'],'Ähnliches erstellen','Ändern',aehnlich,{rv:['ID_OBJECTS_CREATE_SIMILAR','Create Similar','Ähnliches erstellen']}),
- R('matchtype',['MA'],'Typ anpassen (Eigenschaften übertragen)','Ändern',()=>{const ids=selIds();MODE={k:'ma',src:ids.length===1?ids[0]:null};C.say(MODE.src?'Typ übertragen: Ziele anklicken (Esc beendet).':'Typ übertragen: zuerst die Quelle anklicken.')},{rv:['ID_MATCH_TYPE','Match Type Properties','Typeneigenschaften anpassen','Typ anpassen']}),
+ R('matchtype',['MA'],'Eigenschaften übertragen (Typ anpassen)','Ändern',()=>{const ids=selIds();C.stift.starten(ids.length===1?ids[0]:null)},{rv:['ID_MATCH_TYPE','Match Type Properties','Typeneigenschaften anpassen','Typ anpassen']}),
  R('delete',['DE'],'Löschen','Ändern',loeschen,{rv:['ID_BUTTON_DELETE','Delete','Löschen']}),
  R('pin',['PN'],'Sperren','Ändern',()=>pin(true),{rv:['ID_PIN_ELEMENTS','Pin','Fixieren','Sperren']}),
  R('unpin',['UP'],'Sperrung aufheben','Ändern',()=>pin(false),{rv:['ID_UNPIN_ELEMENTS','Unpin','Lösen','Sperrung aufheben']}),

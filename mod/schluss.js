@@ -79,6 +79,7 @@ function massEnden(K){const o=[],M=C.M,S=new Map();
   return L};
  for(const d of M.dims||[]){if(!da(d)||!Array.isArray(d.pts))continue;const L=kanten(d.lv);let n=0,m=0;for(const p of d.pts){let b=1e9;for(const [a,c] of L){const q=segD(p,a,c);if(q<b)b=q;if(b<.005)break}if(b>=.005){n++;m=Math.max(m,b)}}
   if(n)o.push(['f',`${lvN(d.lv)}: Mass ${d.id} endet an keinem Bauteil (${n===1?'ein Punkt':n+' Punkte'}${m<1e8?', '+(m<1?cmT(m):m.toFixed(2)+' m')+' daneben':''}).`,d.id])}
+ if(C.schnittmass)for(const {d,n,weg} of C.schnittmass.lose()){const wo=d.v[0]==='s'?'Schnitt '+d.v.slice(2):'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[d.v.slice(2)]||d.v.slice(2));o.push(['f',weg?`${wo}: Mass ${d.id} wird nicht mehr gezeichnet, ${weg==='gedreht'?'die Schnittlinie ist gedreht':'der Schnitt ist gelöscht'}. Neu setzen.`:`${wo}: Mass ${d.id} endet an keinem Bauteil (${n===1?'ein Punkt':n+' Punkte'}).`,d.id])}
  return o}
 // Reicht die Vermassung? Freie Wandenden zählen nur, wenn wirklich keine Wand anschliesst
 function massFehlt(){const o=[];if(!C.innenmass)return o;const sc=C.scale,cur=C.M.cur;try{C.scale=50;for(const l of C.M.levels){if(!C.M.walls.some(w=>w.lv===l.id))continue;C.M.cur=l.id;let L=[];try{L=C.innenmass.pruefung(l.id)}catch(e){continue}
@@ -93,7 +94,7 @@ function planGegenListe(lv,zeilen,fen){const o=[],d=gezeichnet('l:'+lv,50),P=new
  d.querySelectorAll('[data-tx^="o:"]').forEach(t=>{const [,id,f]=t.getAttribute('data-tx').split(':');if(!P.has(id))P.set(id,{});P.get(id)[f]=t.textContent.trim()});
  for(const z of zeilen){if(z.lv!==lv)continue;const x=C.M.open.find(q=>q.id===z.id);if(!da(x))continue;const p=P.get(x.id)||{},n=x.kind==='fenster'?'Fenster':'Tür',b=`${lvN(lv)}: ${n} ${z.v.nr||x.id} (${z.v.b}/${z.v.h} cm)`;
   if(z.v.nr){if(x.kind==='fenster')fen.push([z,x,b]);if(p.nr===undefined)o.push(['w',`${b} hat in der Liste eine Nummer, im Plan steht keine.`,x.id]);else{const t=p.nr.split(/\s{2,}/)[0];if(t!==String(z.v.nr))o.push(['f',`${b} heisst im Plan «${t}», in der Liste «${z.v.nr}».`,x.id])}}
-  for(const [f,k,t] of [['w','b','breit'],['h','h','hoch']]){if(p[f]===undefined||x.art==='nische')continue;const i=zahl(p[f]),S=[+z.v[k]];try{S.push(C.tuerMass(x,f)*100)}catch(e){}try{S.push(C.tuerLicht(x)*100)}catch(e){}try{const l=x.kind==='tuer'?C.tuerO(x).l:C.lapO(x);if(f==='h'&&l>0)S.push(+z.v.h-l*100)}catch(e){}if(z.v.dg)S.push(...String(z.v.dg).split('/').map(Number));
+  for(const [f,k,t] of [['w','b','breit'],['h','h','hoch']]){if(p[f]===undefined||x.art==='nische')continue;const i=zahl(p[f]),S=[+z.v[k]];try{S.push(C.tuerMass(x,f)*100)}catch(e){}try{S.push(C.tuerLicht(x)*100)}catch(e){}try{const l=x.kind==='tuer'?C.tuerO(x).l:C.lapU(x);if(f==='h'&&l>0)S.push(+z.v.h-l*100)}catch(e){}if(z.v.dg)S.push(...String(z.v.dg).split('/').map(Number));
    if(i!=null&&!S.some(s=>Math.abs(s-i)<1.01))o.push(['f',`${b} ist im Plan ${p[f]} ${t}, in der Liste ${z.v[k]} cm.`,x.id])}}
  return o}
 // Fensternummer ausserhalb des Grundrisses: sie muss auch im Fensterplan stehen und in jeder Fassade, die das Fenster von vorne zeigt

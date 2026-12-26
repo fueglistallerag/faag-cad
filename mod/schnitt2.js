@@ -243,7 +243,7 @@ function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const
   if(Math.abs(c.z1-zBP)<.01&&c.z1-c.z0<=BPD()+.01||c.s50==='frost'){o.push(Object.assign(h,{id:'SDK:BP'}));continue}
   if(c.poly||c.z1-c.z0>.45)continue;
   const lv=M.levels.find(l=>{const top=l.z+l.h-FA-DK(l);return c.z0>=top-.6&&c.z1<=l.z+l.h+.01&&c.z1>top+.05});if(lv)o.push(Object.assign(h,{id:'SDK:'+lv.id}))}
- for(const c of D.cuts)if(c.rg&&c.poly)o.push({pts:c.poly,id:'DACH'});
+ for(const c of D.cuts)if((c.rg||c.gef/* mod:dachwasser Schicht im Gefälle */)&&c.poly)o.push({pts:c.poly,id:'DACH'});
  /* Bodenaufbau und Flachdachaufbau anklickbar (Christian 21.12.2026): Bodenschichten gehören zur Decke darunter (EG: Bodenplatte), Schichten über der obersten Decke zum Dach */
  const LT=M.levels[M.levels.length-1],zD=LT?LT.z+LT.h:1e9,flach=M.roof&&M.roof.typ==='flach';
  for(const c of D.cuts){if(c.poly||c.rg||c.bid/* Terrasse: mod:bearbeiten */||c.mat==='beton'||c.u1-c.u0<.3||c.z1-c.z0>.6)continue;const h={u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1};

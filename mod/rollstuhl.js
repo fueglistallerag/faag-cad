@@ -28,7 +28,7 @@ const KEIN=/^(pp|velo|rw|da|ah|speier|ba|kb|ks|dusche)/;
 const symVon=s=>C.SYMB&&C.SYMB.SYM[s.s];
 // Grundart eines Symbols; Apparate aus der Apparateliste (ap_…) über ihren Typ
 function art(s){let k=String(s.s||'');if(k.startsWith('ap_')){const p=C.M.apparate&&(C.M.apparate.items||[]).find(x=>x.id===s.ap||'ap_'+x.id===k);k=String(s.s0||p&&p.typ||k)}
- for(const [a,r] of [['wc',/^wc/],['lavabo',/^lavabo/],['dusche',/^dusche/],['wanne',/^wanne/],['wm',/^(wm|tu)(\d|_|$)/],['kueche',/^kueche$/],['spuele',/^spuele/],['herd',/^herd/],['lift',/lift|aufzug/i]])if(r.test(k))return a;return ''}
+ for(const [a,r] of [['wc',/^wc/],['lavabo',/^lavabo/],['dusche',/^dusche/],['wanne',/^wanne/],['wm',/^(wm|tu)(\d|_|$)/],['kueche',/^(kueche|herdinsel)$/],['spuele',/^spuele/],['herd',/^herd/],['lift',/lift|aufzug/i]])if(r.test(k))return a;return ''}
 function hindernisse(lv){const M=C.M,out=[];
  for(const w of M.walls){if(w.lv!==lv||w.ab)continue;// Abbruch steht nicht mehr im Weg
  const I=C.infC.get(w.id)||C.info(w);if(!I||!I.L)continue;const n=I.ly.length;

@@ -19,7 +19,7 @@ await wahl([4,4.2]);ok(await ev(()=>CAD.sel===__i[5]),'Innenwand gewählt');
 const zahl=()=>ev(()=>[...document.querySelectorAll('#svg [data-m2ed]')].map(g=>g.querySelector('text').textContent)),wl=()=>ev(()=>document.querySelector('#svg [data-ed="wl"]').textContent);
 let L=await licht(IW),soll=await ev(v=>CAD.fmPlan(v),L);ok((await wl()).includes(soll),'blaue Länge = Wandkante '+soll+' / '+await wl());
 const vor=await zahl();ok(vor.length===2,'zwei Abstände '+JSON.stringify(vor));
-await p.screenshot({path:'/tmp/t402-wahl.png'});
+await p.screenshot({path:'/tmp/t407-wahl.png'});
 // Punkt am Mass anklicken schaltet nicht mehr um
 const pt=await box('#svg [data-m2pt]');if(pt){await p.mouse.click(...pt);await W(200);await p.keyboard.press('Escape')}
 await wahl([4,4.2]);ok(JSON.stringify(await zahl())===JSON.stringify(vor),'Punkt angeklickt: Masse bleiben ab Wandkante');
@@ -34,7 +34,7 @@ ok(nah(x,3.2),'Abstand 3.20 getippt gilt ab Wandkante '+x);ok((await zahl()).inc
 await klick('#svg [data-ed="wl"]');ok(await ev(()=>CAD.aussenmass.ED.mode==='innen'),'Eingabe ab Wandkante');
 const neu=Math.round((await licht(IW))*20)/20-.1;await p.keyboard.press('Control+a');await p.keyboard.type(neu.toFixed(2));await p.keyboard.press('Enter');await W(350);
 L=await licht(IW);ok(nah(L,neu),'Länge '+neu.toFixed(2)+' getippt = Licht '+L);ok((await wl()).includes(neu.toFixed(2)),'Anzeige '+await wl());
-await p.screenshot({path:'/tmp/t402-laenge.png'});
+await p.screenshot({path:'/tmp/t407-laenge.png'});
 // Zeichnen: Start auf der Kante und auf der Achse der Querwand, 1.50 getippt = 1.50 ab Kante
 await ev(()=>{CAD.bedienung2.REF='auto'});
 for(const [x0,y0] of [[6.5,2.925],[7.8,3]]){const n=await ev(()=>{CAD.select(null);CAD.setTool('wall');CAD.wtype='IW15';CAD.renderPlan();return CAD.M.walls.length});let q=await S([x0,y0]);await p.mouse.move(q[0]+8,q[1]+8);await p.mouse.move(...q,{steps:4});await W(100);await p.mouse.click(...q);q=await S([x0,1.8]);await p.mouse.move(...q,{steps:5});await p.keyboard.type('1.50');await W(80);

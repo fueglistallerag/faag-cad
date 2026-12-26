@@ -135,7 +135,7 @@ import './detail20.js';// mod:detail20 Detaillierung 1:20: Verputz, Fensterrahme
 import './blatt3d.js';// mod:blatt3d 3D-Ausschnitt auf den Detailplänen 1:20: Raum ohne Decke und vordere Wände, auf dem Blatt drehbar, folgt dem Modell, scharf im PDF
 import './nasszelle.js';// mod:nasszelle Nasszellenpläne 1:20 aus dem Grundriss: je Bad/DU/WC ein Blatt mit Grundriss, Wandansichten, Massen, Apparateliste; Ergänzungen von Hand bleiben (Christian 24.12.2026)
 import './vorwandstd.js';// mod:vorwandstd Vorwand 15 cm steht beim Setzen von WC/Lavabo von selbst dahinter, «Ohne Vorwand» per Rechtsklick, Hinweis mit «Beheben» in bestehenden Bädern (Christian 24.12.2026)
-import './nassaus.js';import './badplatz.js';/* mod:badplatz Meldung mit Mass, wenn im Bad der Platz nicht reicht (Christian 26.12.2026) */import './nische.js';import './garnitur.js';/* mod:garnitur Handtuchstange, Papierhalter usw. im Grundriss anwählen und verschieben *//* mod:nische Nischen in Dusche und Bad, versenkter Spiegelschrank (Christian 25.12.2026) */// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
+import './nassaus.js';import './badplatz.js';import './apmass.js';/* mod:apmass Masslinien am gewählten Apparat, WC rastet bei 45 cm (Christian 26.12.2026) *//* mod:badplatz Meldung mit Mass, wenn im Bad der Platz nicht reicht (Christian 26.12.2026) */import './nische.js';import './garnitur.js';/* mod:garnitur Handtuchstange, Papierhalter usw. im Grundriss anwählen und verschieben *//* mod:nische Nischen in Dusche und Bad, versenkter Spiegelschrank (Christian 25.12.2026) */// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
 import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster
 import './rechtwinklig.js';// mod:rechtwinklig fast rechtwinklige Wand melden, «Beheben» richtet sie aus, Aussenmasse bleiben (Christian 26.12.2026)
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
@@ -145,6 +145,7 @@ import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände überne
 import './trennung.js';// mod:trennung Dämmung läuft an der Hausecke durch die Aussenwand (Loggia, kalte Räume), Christian 25.12.2026
 import './rinne.js';// mod:rinne Rinne vor Fenstertüren auf Terrassen (Christian 25.12.2026, Merkblatt GH FD 1/11)
 import './balkon.js';// mod:balkon Brüstung einer Loggia nach aussen ziehen = Balkon (Boden, Decke, Seiten gehen mit), Fang an Hausecken, Hinweis Statik
+import './loggia.js';// mod:loggia offene Nische im Geschoss = Raum «Loggia» (wenn gedeckt), Lücke in der Raumkante melden, Christian 26.12.2026
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
 import './blatt7.js';// mod:blatt7 Nachweisblätter sauber: nur Gebäude und Flächen, festes Raster, Baugespann Untergrund (Wiese/Belag/Dach)
@@ -182,6 +183,7 @@ import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Variante
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
 import './aussen.js';// mod:aussen Bibliothek Umgebung (Bäume, Hecke, Mauern, Zaun, Container, Spielplatz, Wärmepumpe, Pool, Pergola, Carport) und Lift (Christian 23.12.2026)
 import './flachdach.js';// mod:flachdach ein Flachdach für Schnitt, Ansicht, 3D und Dachaufsicht, Dachrand und Vordach nach Bürodetail (Christian 25.12.2026)
+import './dachwasser.js';// mod:dachwasser Gefälle, Rinne, Dachablauf und Notüberlauf auf dem Flachdach (Christian 26.12.2026)
 import './lift.js';import './liftschacht.js';// mod:lift Lift mit den Massen der Hersteller (KONE, Schindler, Otis, TK Elevator, AS Aufzüge), Grube und Schachtkopf im Schnitt (Christian 23.12.2026)
 import './einrichtung.js';// mod:einrichtung Bibliothek Wohnung, Deko, Bad/Küche, Technik, Brandschutz, Personen, Gartenmöbel, Baustelle (Christian 23.12.2026)
 import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (Christian 24.12.2026)
@@ -214,6 +216,7 @@ import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön
 import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
 import './aufort.js';// mod:aufort Bauteiltexte im Schnitt an freier Stelle, Punkte wo der ganze Aufbau vorhanden ist (Christian 26.12.2026)
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
+import './frostterrain.js';// mod:frostterrain Frostriegel ab Terrain, Sockel-XPS 60 cm über Terrain (Christian 26.12.2026)
 import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb des Bauteils, kein Absatz an Fenster und Decke (Christian 25.12.2026)
 import './deckenband.js';// mod:deckenband Dämmband der Wand trennt die durchlaufende Decke (Christian 25.12.2026)
 import './blattpass.js';// mod:blattpass Zeichnungen bleiben ganz auf dem Blatt: neu aufteilen oder melden (Christian 25.12.2026)
@@ -226,8 +229,15 @@ import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick
 import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell: Fallstränge, Grundleitung, Schächte, Rechnung SN 592 000 (Christian 26.12.2026)
 import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)
 import './spalte.js';// mod:spalte alles zum Gewählten links, rechts nur die Prüfung, beide Spalten in der Breite ziehbar (Christian 26.12.2026)
+import './fensterfarbe.js';// mod:fensterfarbe Farbe aussen je Fenster, im 3D und im Fensterplan (Christian 26.12.2026)
+import './stift.js';// mod:stift Stift «Eigenschaften übertragen»: Vorlage anklicken, dann Ziele oder «Alle» (Christian 26.12.2026)
 import './befehle.js';// mod:befehle Befehle des gewählten Bauteils fix in der Leiste oben (Christian 26.12.2026)
 import './leistenfarbe.js';// mod:leistenfarbe Symbole der Leiste in den Materialfarben der Pläne (Christian 26.12.2026)
 import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D in der Leiste oben statt über der Zeichnung (Christian 26.12.2026)
 import './wandmoebel.js';// mod:wandmoebel Garderobe, Regal, Wandmöbel: füllen die Nische, Breite am Rand ziehen, «Beheben»
+import './treppenloch.js';// mod:treppenloch Treppenloch im oberen Geschoss anwählen und ziehen, Absturzsicherung am Lochrand (Christian 26.12.2026)
 import './messen.js';// mod:messen Messen in Schnitt, Fassade und Situation am Ort, Werkzeuge wechseln die Ansicht nur, wenn es nötig ist (Christian 26.12.2026)
+import './schnittmass.js';// mod:schnittmass Bleibende Masse in Schnitt und Fassade (Christian 26.12.2026)
+import './rahmenverb.js';// mod:rahmenverb Rahmenverbreiterung über dem Fenster, einstellbar in Schnitt und Grundriss (Christian 26.12.2026)
+import './insel.js';// mod:insel Kücheninsel: Abstand zur Zeile 1.20 m, Kochfeld-Tausch mit der Zeile, Überstand, Seite wechseln (Christian 26.12.2026)
+import './nachttisch.js';// mod:nachttisch zwei Nachttische 35/35 neben dem Doppelbett, gehen mit dem Bett mit (Christian 26.12.2026)

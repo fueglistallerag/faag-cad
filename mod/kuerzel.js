@@ -115,7 +115,7 @@ const OPTAN=['plan','schnitt','ansicht','d3','beide'];// mod:spalte Aufbau und V
 function selEl(){if(C.tool!=='sel'||!OPTAN.includes(C.viewMode)||!C.sel||C.hl.size)return null;const id=C.sel,k=C.kindOf(id),el=C.findAny(id);
  if(!el||!['wall','open','room','stair'].includes(k))return null;if(k==='open'&&!['fenster','tuer'].includes(el.kind))return null;return{id,k,el}}
 let VOFF=null;// Vorlagenliste offen für dieses Bauteil
-function elTitel(s){if(s.k==='wall'){const t=C.WT[s.el.type];return 'Wand '+(t?t.kurz||s.el.type:s.el.type)}if(s.k==='open')return s.el.kind==='fenster'?'Fenster':'Tür';if(s.k==='room')return 'Raum '+(s.el.name||'');return 'Treppe'}
+function elTitel(s){if(s.k==='stair'&&C.treppenloch&&C.treppenloch.an())return'Treppenloch';if(s.k==='wall'){const t=C.WT[s.el.type];return 'Wand '+(t?t.kurz||s.el.type:s.el.type)}if(s.k==='open')return s.el.kind==='fenster'?'Fenster':'Tür';if(s.k==='room')return 'Raum '+(s.el.name||'');return 'Treppe'}
 // Optionen des gewählten Elements (in #topt, über HOOKS.toolOpt)
 function elOpt(){const s=selEl();
  if(!s||s.k!=='wall'){if(SELW){SELW=null;if(WT0&&C.WT[WT0])C.wtype=WT0;WT0=null}}
@@ -140,7 +140,7 @@ function ctxClick(e){const b=e.target.closest('[data-kzft],[data-kznutz],[data-k
 // Vorlage wechseln: ein Weg für linke Spalte, Rechtsklick und Leiste
 function vorlage(o,v){let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return false;
  const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd,ans:o.ans||0,bl:o.bl});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};
- const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();return true}/* breiter als der Platz: openFit (mod:waende2) begrenzt und sagt es */
+ const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(o.kind==='fenster')C.rahmenverb.dazu(o);/* mod:rahmenverb */if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();return true}/* breiter als der Platz: openFit (mod:waende2) begrenzt und sagt es */
 C.vorlage=vorlage;
 function ctxChange(e){const i=e.target.closest('[data-kzf]');if(!i)return;const s=selEl();if(!s)return;const f=i.dataset.kzf;
  if(f==='rn'){s.el.name=i.value.trim()||s.el.name;C.commit();C.toolOpt();return}

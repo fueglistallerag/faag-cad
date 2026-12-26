@@ -13,13 +13,13 @@ for(const typ of ['AW36','AW38','AWC'])for(const [art,q,soll] of [['aussen',[.01
  const l=await klick(q);await klick([q[0],-1.3]);await p.keyboard.press('Escape');await W(150);const z=await lage(n);
  ok(l&&l.includes(art==='kern'?'Kern bündig':art+' bündig')&&z&&Math.abs(z[art]-soll)<1e-6&&z.schief<1e-9,`${typ} ${art}: «${l}», Kante ${z&&z[art].toFixed(4)}`);
  if(art==='aussen'){const s=await ev(n=>{const C=CAD,o=[];const w=C.M.walls[n];for(const x of C.M.walls)C.wallPieces(x,(i,q)=>{if(C.infC.get(x.id).ly[i][0]!=='daemm')o.push(x.id===w.id?['N',q]:['H',q])});const X=o.filter(z=>z[0]==='H').map(z=>z[1]).filter(q=>q.every(v=>v[1]<.36));return Math.min(...X.flat().map(v=>v[0]))},n);
-  ok(s<.336,`${typ}: Hausecke bleibt im Kern geschlossen (ab ${s.toFixed(3)})`);await p.screenshot({path:`/tmp/t396-${typ}.png`})}}
+  ok(s<.336,`${typ}: Hausecke bleibt im Kern geschlossen (ab ${s.toFixed(3)})`);await p.screenshot({path:`/tmp/t403-${typ}.png`})}}
 // 2. vorhandener Versatz: Knopf links, Fenster bleibt am Ort
 await haus();await ev(()=>{const C=CAD;C.M.store.walls.push({id:'W81',lv:'EG',type:'AW38',a:[.08,.1675],b:[.08,-3]},{id:'W82',lv:'EG',type:'AW38',a:[.08,-3],b:[3,-3]});C.commit();const w=C.findAny('W81');C.M.store.open.push({id:'F9',wall:'W81',type:'fenster',t:1.6,w:1,h:1.2,sill:1});C.commit();C.select('W81')});await W(500);
-await p.screenshot({path:'/tmp/t396-v0.png'});const b=p.locator('#props [data-bustell]');ok(await b.count()===1,'Knopf «Aussen bündig stellen» bei der versetzten Wand');if(await b.count()){await b.click();await W(400)}
+await p.screenshot({path:'/tmp/t403-v0.png'});const b=p.locator('#props [data-bustell]');ok(await b.count()===1,'Knopf «Aussen bündig stellen» bei der versetzten Wand');if(await b.count()){await b.click();await W(400)}
 const v=await ev(()=>{const C=CAD;C.joints();const f=C.M.open.find(o=>o.id==='F9'),w=C.findAny('W81'),x=C.findAny('W82'),I=C.info(w);return{a:w.a,b:w.b,xa:x.a,xb:x.b,fy:f&&w.a[1]+I.u[1]*f.t,aus:Math.min(...I.d.map(d=>I.a[0]+I.n[0]*d)),h:C.M.walls[0].a}});console.log(JSON.stringify(v));
 ok(Math.abs(v.aus)<1e-6&&Math.abs(v.b[0]-v.a[0])<1e-9,'V1 steht aussen bündig');ok(Math.hypot(v.b[0]-v.xa[0],v.b[1]-v.xa[1])<1e-6&&Math.abs(v.xb[0]-3)<1e-9,'V2 schliesst weiter an');ok(v.fy!=null&&Math.abs(v.fy-(.1675-1.6))<1e-4,'Fenster bleibt am Ort');
-ok(await p.locator('#props [data-bustell]').count()===0,'danach kein Knopf mehr');await p.screenshot({path:'/tmp/t396-v1.png'});await p.keyboard.press('Control+z');await W(300);ok(await ev(()=>Math.abs(CAD.findAny('W81').a[0]-.08)<1e-9),'Ctrl+Z holt zurück');
+ok(await p.locator('#props [data-bustell]').count()===0,'danach kein Knopf mehr');await p.screenshot({path:'/tmp/t403-v1.png'});await p.keyboard.press('Control+z');await W(300);ok(await ev(()=>Math.abs(CAD.findAny('W81').a[0]-.08)<1e-9),'Ctrl+Z holt zurück');
 // 3. neue Innenwand ab einer 0.5° schiefen Innenwand, frei und auf einen Punkt der Aussenwand
 const schief=id=>ev(id=>{const C=CAD,w=typeof id==='number'?C.M.walls[id]:C.findAny(id);C.joints();const u=C.info(w).u;return Math.asin(Math.min(Math.abs(u[0]),Math.abs(u[1])))*180/Math.PI},id);
 const T=Math.tan(.5*Math.PI/180);

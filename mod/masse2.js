@@ -237,7 +237,7 @@ function thermo(w){if(C.ugHuelle&&C.ugHuelle(w.lv))return null;/* UG ganz in der
   const ds=dSide(w);if(ds&&ds!==kS)return{art:'falsch',warm,kalt,kS,txt:`Wand ${w.id}: Dämmung liegt auf der warmen Seite (${nm(warm)}), gehört zur kalten Seite (${nm(kalt)}).`};return null}
  if(A.k==='w'&&B.k==='w'&&hasD(w)&&!isAW(w))return{art:'unnoetig',txt:`Wand ${w.id} zwischen ${nm(A)} und ${nm(B)} (beide warm) ist gedämmt – braucht es nicht.`};
  return null}
-function flipWall(w){[w.a,w.b]=[w.b,w.a];const L=len(sub(w.b,w.a));C.M.open.filter(o=>o.wall===w.id).forEach(o=>{o.t=r4(L-o.t);if(o.kind==='tuer'){o.hinge=o.hinge==='r'?'l':'r';o.swing=o.swing==='out'?'in':'out'}})}
+function flipWall(w){[w.a,w.b]=[w.b,w.a];const L=len(sub(w.b,w.a));C.M.open.filter(o=>o.wall===w.id).forEach(o=>{o.t=r4(L-o.t);C.rahmenverb.tausch(o);if(o.kind==='tuer'){o.hinge=o.hinge==='r'?'l':'r';o.swing=o.swing==='out'?'in':'out'}})}
 function aufbauUmkehren(w){flipWall(w);C.commit();C.say('Innen und aussen getauscht: Wand '+w.id+' – Dämmung jetzt auf der anderen Seite.')}
 function thermoFix(w,T){if(T.art==='falsch'){flipWall(w);return 'Aufbau umgekehrt: Dämmung jetzt auf der kalten Seite.'}
  if(T.art==='ohne'){const nt=isAW(w)?'AW36':'IWD';w.type=nt;C.joints();const I=C.info(w);if(dSide(w)!==T.kS)flipWall(w);return 'Gedämmte Wand eingesetzt ('+C.WT[w.type].kurz+'), Dämmung auf der kalten Seite.'}
@@ -276,7 +276,7 @@ function hsMigrate(){const M=C.M;if(!M)return;for(const t of M.ftypen||[])if(t&&
 H.start.push(hsMigrate);
 
 /* ================= Zeichnen ================= */
-H.planDraw.push(lv=>{if(lv!==C.M.cur)return'';try{return hilfsDraw()}catch(e){console.warn(e);return''}});
+H.planDraw.push(lv=>{if(lv!==C.M.cur||C.treppenloch&&C.treppenloch.an())return'';try{return hilfsDraw()}catch(e){console.warn(e);return''}});
 H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
  const id=C.sel,k=id&&C.kindOf(id);
  // eigene Hilfsmasse ersetzen die gleichen Masse von Kern/mod:bedienung2

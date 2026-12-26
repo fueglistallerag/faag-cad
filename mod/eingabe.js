@@ -144,7 +144,7 @@ function winkelText(inn){return 'Innen '+fmGrad(inn)+' · Aussen '+fmGrad(360-in
 function bogen(P,u1,u2,r){const a1=Math.atan2(u1[1],u1[0]),a2=Math.atan2(u2[1],u2[0]);let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
  const pts=[];for(let i=0;i<=24;i++){const t=a1+d*i/24;pts.push(C.W2S(add(P,[Math.cos(t)*r,Math.sin(t)*r])))}return pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}
 function pillSvg(c,t,col){const w=t.length*6.4+14;return `<rect x="${c[0]}" y="${c[1]}" width="${w}" height="19" rx="6" fill="${col}"/><text x="${c[0]+7}" y="${c[1]+13.5}" font-size="11.5" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}
-H.planDraw.push(()=>{if(C.tool!=='messen'||C.viewMode!=='plan')return'';let o='';const MS=C.bedienung2&&C.bedienung2.MS;
+(H.planOben=H.planOben||[]).push(()=>{if(C.tool!=='messen'||C.viewMode!=='plan')return'';let o='';const MS=C.bedienung2&&C.bedienung2.MS;
  if(!MS||MS.fix){const E=ecke(C.cursor);if(E){const r=Math.max(0.35,30/C.pv.s),q=C.W2S(E.P);
   o+=`<g class="hint" pointer-events="none" data-egwinkel="${E.inn.toFixed(2)}"><polyline points="${bogen(E.P,E.u1,E.u2,r)}" fill="none" stroke="#7c3aed" stroke-width="1.6"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#7c3aed"/>${pillSvg([q[0]+14,q[1]+12],'∠ '+winkelText(E.inn),'#7c3aed')}</g>`}}
  if(WIN&&MS&&MS.fix&&dist(MS.a,WIN.a)<1e-9&&dist(MS.b,WIN.b)<1e-9){const m=C.W2S(mul(add(MS.a,MS.b),.5));o+=`<g class="hint" pointer-events="none" data-egwinkel2="${WIN.inn.toFixed(2)}">${pillSvg([m[0]-60,m[1]+4],'∠ Wände '+fmGrad(WIN.inn)+' / '+fmGrad(180-WIN.inn),'#5b21b6')}</g>`}
