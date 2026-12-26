@@ -27,6 +27,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `elevDraw` | `(D)` im Schnitt/in der Fassade (`D=elevData()`) | SVG-Text |
 | `props` | `(el, selId)` beim Eigenschaftenfeld: gewähltes Bauteil links (`#kzCtx`), offene Ansicht rechts (mod/spalte.js) | HTML oder nichts |
 | `toolOpt` | `(tool)` Optionen des gewählten Werkzeugs | HTML |
+| `toolAnsicht` | `(tool)` Werkzeug in Schnitt/Fassade gewählt (mod/messen.js) | `true` = bleibt dort, `'sel'` = eigener Modus übernimmt, nichts = Wechsel in den Grundriss mit Meldung |
 | `down`/`move`/`up`/`dbl` | `(event, punktInMetern)` im Grundriss | `true` = erledigt, Kern macht nichts mehr |
 | `keys` | `(event, taste)` | `true` = erledigt |
 | `commands` | `(textKlein, textOriginal)` Befehlszeile | Antworttext oder nichts |
