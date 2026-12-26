@@ -134,7 +134,8 @@ window.addEventListener('pointerup',e=>{const now=Date.now(),gap=now-LAST.tUp;LA
 // vor mod/masse2.js (Tab = Bezug der Hilfsmasse): nur wenn am letzten Klickpunkt mehrere Elemente liegen
 H.keys.unshift((e,k)=>{if(e.key!=='Tab'||!planSel()||C.drawPts&&C.drawPts.length)return false;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;
  if(!C.sel||LAST.ids.length<2||!LAST.ids.includes(C.sel))return false;e.preventDefault();cycle(LAST.ids,e.shiftKey);return true});
-C.durchklicken={stack};
+// halt(): der Klick hat schon etwas gewählt (Modul der Küche, mod/reihe.js), nicht aufs nächste Element weiterschalten
+C.durchklicken={stack,halt:()=>clearTimeout(TMR)};
 
 /* ================= 3.–5. Terrassen ================= */
 const A_=()=>C.huelle&&C.huelle.ana();

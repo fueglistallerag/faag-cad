@@ -1,4 +1,4 @@
-// Test 397 (mod:insel, Christian 26.12.2026): Kücheninsel an gedrehtem, erfundenem Grundriss. Abstand 1.20 m beim Setzen, Masslinie eintippen,
+// Test 400 (mod:insel, Christian 26.12.2026): Kücheninsel an gedrehtem, erfundenem Grundriss. Abstand 1.20 m beim Setzen, Masslinie eintippen,
 // Kochfeld 5 cm vom Rand an der Seite der Küchenzeile, Tausch mit dem Kochfeld der Zeile und zurück, Module, Überstand, Seite wechseln, 3D, Küchenplan
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)process.exitCode=1};const ev=(f,a)=>p.evaluate(f,a);

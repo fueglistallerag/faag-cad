@@ -1,4 +1,4 @@
-// Test 398 (mod:reihe, Christian 26.12.2026 «Schrank bis ans Ende schliessen auch wenn Wand schräg ist»): Schränke unter der Treppe bis zur schrägen Wand,
+// Test 402 (mod:reihe, Christian 26.12.2026 «Schrank bis ans Ende schliessen auch wenn Wand schräg ist»): Schränke unter der Treppe bis zur schrägen Wand,
 // erfundener, gedrehter Grundriss. Blende in Plan, 3D und Schnitt, genau bis zur Wand
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)process.exitCode=1};const ev=(f,a)=>p.evaluate(f,a),W=t=>p.waitForTimeout(t);

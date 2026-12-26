@@ -25,7 +25,7 @@ ok(Math.abs(z.reduce((a,c)=>a+c[1],0)-.12)<.001,'Bodenaufbau bleibt 12 cm');
 ok(await ev(()=>CAD.lvOf(CAD.M.levels.find(l=>l.z>=0).id).dt==='D28'),'Decke hat jetzt Typ DE 40 (Projekt)');
 // Flachdach
 const top=L[L.length-1];
-const pr=await ev(z=>{const c=CAD.elevData().cuts.find(c=>c.mat==='daemm'&&c.z0>=z-.01&&c.u1-c.u0>3);const s=CAD.W2S([(c.u0+c.u1)/2,c.poly?CAD.dachw.mitteZ(c,(c.u0+c.u1)/2):(c.z0+c.z1)/2]);/* Dämmung im Gefälle: Polygon (26.12.2026) */const q=document.querySelector('#svg').createSVGPoint();q.x=s[0];q.y=s[1];const o=q.matrixTransform(document.querySelector('#svg').getScreenCTM());return[o.x,o.y]},top[1]+2.8-.12);
+const pr=await ev(z=>{const c=CAD.elevData().cuts.find(c=>c.mat==='daemm'&&c.z0>=z-.01&&c.u1-c.u0>3&&!c.poly);const s=CAD.W2S([(c.u0+c.u1)/2,(c.z0+c.z1)/2]);const q=document.querySelector('#svg').createSVGPoint();q.x=s[0];q.y=s[1];const o=q.matrixTransform(document.querySelector('#svg').getScreenCTM());return[o.x,o.y]},top[1]+2.8-.12);
 await p.mouse.click(pr[0],pr[1]);await W(400);
 ok(await ev(()=>CAD.sel)==='DACH','Klick auf Flachdachaufbau wählt das Dach: '+await ev(()=>CAD.sel));
 ok(await ev(()=>/Dachaufbau/.test(document.querySelector('#props').textContent)&&!!document.querySelector('#props table.lyed')),'Dachaufbau mit Schichtliste');
