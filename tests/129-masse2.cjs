@@ -43,7 +43,7 @@ try{
  ok(/stoppt/.test(await ans())&&await ev(()=>document.querySelector('#ans .txt').style.color!==''),'rote Meldung «stoppt»');
  // Abstand rechts eintippen = gesperrt; Verschieben wird abgelehnt
  await klick('#svg [data-ed="or"] rect');await tippe('0.50');
- r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oDist(o);return{r:D.right-D.hi,fr:o.b2fr,t:o.t}});ok(near(r.r,0.5)&&r.fr,'Abstand rechts 0.50 eingetippt, sofort verschoben, gesperrt '+JSON.stringify(r));
+ r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oMass(o);return{r:D.right-D.hi,fr:o.b2fr,t:o.t}});ok(near(r.r,0.5)&&r.fr,'Abstand rechts 0.50 eingetippt, sofort verschoben, gesperrt '+JSON.stringify(r));
  a0=await S(r.t,0);a1=await S(r.t-1,0);await p.mouse.move(...a0);await p.mouse.down();await p.mouse.move(a1[0],a1[1],{steps:8});await p.mouse.up();await p.waitForTimeout(250);
  const r2=await ev(()=>CAD.findAny('F2').t);ok(near(r2,r.t)&&/Mass gesperrt/.test(await ans()),'Verschieben abgelehnt: «Mass gesperrt» '+r2);
  // Schloss links antippen, Wand W2 verschieben → beide gesperrt: Breite passt sich an
@@ -53,13 +53,13 @@ try{
  await p.keyboard.press('Escape');await view(8,3,60);
  await p.mouse.click(...await S(10,3));await p.waitForTimeout(250);ok(await ev(()=>CAD.sel==='W2'),'Wand W2 gewählt');
  r=await m2();const g0=+r['w:1'];await klick('#svg [data-m2ed="w:1"]');await tippe((g0+0.3).toFixed(2));
- r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oDist(o);return{w:o.w,l:D.lo-D.left,r:D.right-D.hi,x:CAD.findAny('W2').a[0]}});
+ r=await ev(()=>{const o=CAD.findAny('F2'),D=CAD.oMass(o);return{w:o.w,l:D.lo-D.left,r:D.right-D.hi,x:CAD.findAny('W2').a[0]}});
  ok(near(r.x,10.3)&&near(r.w,w0+0.3)&&near(r.r,0.5),'beide Seiten gesperrt: Wand +30 cm → Fenster 30 cm breiter '+JSON.stringify(r));
  await p.keyboard.press('Control+z');await p.waitForTimeout(200);await p.keyboard.press('Escape');
  // Tür T4 (W5): Abstand eintippen ändert sofort die Lage
  await view(8,4.6,70);await p.mouse.click(...await S(8,4.6));await p.waitForTimeout(200);ok(await ev(()=>CAD.sel==='T4'),'Tür T4 gewählt');
  await klick('#svg [data-ed="ol"] rect');await tippe('0.40');
- r=await ev(()=>{const o=CAD.findAny('T4'),D=CAD.oDist(o);return D.lo-D.left});ok(near(r,0.4),'Tür: Abstand links 0.40 eingetippt → sofort verschoben '+r);
+ r=await ev(()=>{const o=CAD.findAny('T4'),D=CAD.oMass(o);return D.lo-D.left});ok(near(r,0.4),'Tür: Abstand links 0.40 eingetippt → sofort verschoben '+r);
  await p.keyboard.press('Escape');
  // Garagentor in der Westwand: lässt sich nicht über die Innenwand W5 schieben
  await ev(()=>{const C=CAD;C.M.open=C.M.open.filter(o=>o.id!=='F3');C.M.open.push({id:'T9',kind:'tuer',ea:'garage',wall:'W4',tpl:'frei',t:1.7,w:2.4,h:2.13,sill:0,mat:'Metall',lage:'mw',hinge:'l',swing:'in'});C.commit()});

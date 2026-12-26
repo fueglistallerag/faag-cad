@@ -190,3 +190,4 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Neue Claude-Werkzeuge, die nur zeigen: in `NURZEIGEN` (ki.js) eintragen; solche, die neu zeichnen oder löschen, in `NEUBAU`.
 - Terrassenfläche (`terrEx`, mod/huelle.js): die Mauerkrone zwischen der Fassade darüber und der Aussenkante (bis 32 cm) gehört nie dazu, sonst läuft ein Dachrand der Fassade entlang (Test 132).
 - Tests, die Aussenwände mit Klicks auf runde Koordinaten zeichnen und danach Achsen prüfen: vorher `CAD.bedienung2.REF='achse'`. Beginnt ein Zug auf einem Schnittpunkt des Achsrasters, gilt die Achse von selbst.
+- Abstand Öffnung bis Hausecke (Anzeige, Eingabe): `C.oMass` = bis zur raumseitigen Fläche wie in der Masskette; `C.oDist` = Platz in der Wand (Einpassen, Schlösser m2l/m2r). Test 352.
