@@ -74,7 +74,7 @@ function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.F
  if(M.levels.some(l=>l.z<-.5)){const ud=(M.grund||{}).ugD||'';/* Bürostandard Christian 25.12.2026: UG immer rundum gedämmt, auch kalter Keller und unter der Bodenplatte */
   h+=`<div class="grrow" data-grsec="ugd"><label>Dämmung UG</label><select data-gr="ugD">${[['','rundum'],['beheizt','nur beheizte Räume']].map(([a,t])=>`<option value="${a}" ${ud===a?'selected':''}>${t}</option>`).join('')}</select><small class="sub">${ud?'Kalte Kellerwände ohne Dämmung möglich.':'Bürostandard: ganzes UG in der Dämmhülle, auch unter der Bodenplatte.'}</small></div>`}
  h+=`<h4>Bodenaufbau (gehört zum Raum)</h4><div class="grly">${FAUF.map(l=>`<div><span>${cm(+l[1])} cm</span>${esc(l[2]==='Unterlagsboden'?'Unterlagsboden Anhydrit':l[2]==='Belag'?'Belag (Platten / Parkett)':l[2])}</div>`).join('')}<div><span><b>${cm(fa)} cm</b></span><b>Total</b> (Bürostandard)</div></div>`;
- if(C.FU){const k=C.FU.klein(),b=C.fugKlein();/* mod:fugen Christian 26.12.2026: «bei Räumen bis 12m2 keine Unterteilung» */
+ if(C.FU){const k=C.FU.klein(),b=C.fugKlein();/* mod:fugen Christian 26.12.2026: Räume bis 15 m² keine Unterteilung */
   h+=`<div class="grrow" data-grsec="fug"><label>Fugen im Unterlagsboden: Räume ganz bis m²</label><input data-gr="fugk" value="${k}"><small class="sub">Grössere Räume werden an den Raumecken geteilt. ${k===b?'Bürostandard.':`Nur dieses Projekt, Bürostandard ${b} m². <button class="ib" data-grb="fugb">Als Bürostandard für alle</button>`}</small></div>`}
  h+=`<h4 data-grsec="bp">Bodenplatte und Fundation</h4>`+
   `<div class="grrow"><label>Typ</label>${typOpt('bp',b.dt||'','decke',['boden'],'– Beton/Dämmung von Hand –')}</div>`+

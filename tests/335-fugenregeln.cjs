@@ -1,5 +1,5 @@
 // Fugenplan nach den Regeln vom 26.12.2026 (Christian, mod/fugen.js): Fuge an der Türe unter dem geschlossenen Türblatt (geht beim
-// Schwenken mit), Räume bis 12 m² ohne Unterteilung (Grundlagen, einstellbar), grössere an den Raumecken geteilt, auch senkrecht in
+// Schwenken mit), Räume bis 15 m² ohne Unterteilung (Grundlagen, einstellbar), grössere an den Raumecken geteilt, auch senkrecht in
 // einem Raum mit schräger Wand; Treppenloch ohne Unterlagsboden mit Abschalung am Austritt; Texte liegen nicht übereinander.
 const {oeffnen}=require('./hilfe.cjs');
 const fehler=[];const ok=(c,m)=>{if(!c){console.log('FEHLER',m);fehler.push(m);process.exitCode=1}else console.log('ok',m)};
@@ -22,10 +22,11 @@ const tuer=()=>ev(()=>{const C=CAD,P=C.FU.levelPlan('EG');return P.D.filter(d=>d
 let T=await tuer();ok(T.length>=3&&T.every(t=>Math.abs(t.ab-.02)<1e-6&&t.in),'Türfugen Mitte Türblatt, 2 cm hinter der Wandfläche der Aufschlagseite ('+T.length+')');
 const id=T[0].id;await ev(id=>{const o=CAD.M.store.open?CAD.M.store.open.find(q=>q.id===id):CAD.M.open.find(q=>q.id===id);o.swing=o.swing==='in'?'out':'in';CAD.commit()},id);
 const T2=(await tuer()).find(t=>t.id===id);ok(Math.abs(T2.ab-.02)<1e-6&&Math.abs(T2.df-T[0].df)>.05,'Türe geschwenkt: die Fuge geht auf die andere Wandseite mit');
-// 3. Räume: bis 12 m² ganz, sonst an der Ecke
+// 3. Räume: bis 15 m² ganz, sonst an der Ecke
 const form=(P,kl)=>ev(([P,kl])=>{const F=CAD.FU.S();if(kl!=null)F.klein=kl;const x=CAD.FU.testRoom({id:'TT'+Math.random(),lv:'EG',name:'T',poly:P});delete F.klein;return{n:x.FF.F.length,bad:x.FF.F.filter(f=>f.bad.length).length,hin:x.FF.F.filter(f=>f.hin).length,cuts:x.cuts.map(c=>[c.p,c.q])}},[P,kl]);
 r=await form([[0,0],[1.2,0],[1.2,7],[0,7]]);ok(r.n===1&&!r.bad&&r.hin===1,'Gang 1.20 × 7.00 m bleibt ganz, das Seitenverhältnis ist nur ein Hinweis');
 r=await form([[0,0],[4,0],[4,2],[2,2],[2,4],[0,4]]);ok(r.n===1&&!r.bad,'L-Raum 12 m² bleibt ganz');
+r=await form([[0,0],[2.75,0],[2.75,4.95],[0,4.95]]);ok(r.n===1&&!r.bad,'langes Zimmer 13.6 m² bleibt ganz');
 r=await form([[0,0],[4,0],[4,2],[2,2],[2,4],[0,4]],8);ok(r.n===2,'mit Vorgabe 8 m² wird derselbe Raum an der Ecke geteilt');
 r=await form([[0,0],[5,0],[5,3],[2.5,3],[2.5,6],[0,6]]);ok(r.n===2&&r.cuts.length===1&&r.cuts[0].some(q=>Math.hypot(q[0]-2.5,q[1]-3)<.01),'L-Raum 22.5 m²: eine Fuge ab der einspringenden Ecke');
 // schräge Westwand: die Fugen gehen von der Ecke aus, eine davon senkrecht nach oben
@@ -34,10 +35,10 @@ ok(r.n===3&&!r.bad&&r.cuts.every(c=>Math.hypot(c[0][0]-5.4,c[0][1]-7)<.01)&&r.cu
 // 4. Grundlagen: Vorgabe ändern, für alle übernehmen
 await ev(()=>CAD.grundlagen?CAD.grundlagen.oeffnen():null);const da=await ev(()=>!!document.querySelector('[data-gr="fugk"]'));
 if(!da){await p.click('.rbtab:has-text("Grundlagen"),[data-rt="GL"],button:has-text("Grundlagen")').catch(()=>{});await ev(()=>{const b=document.querySelector('[data-grund="open"]');b&&b.click()})}
-await warte(()=>!!document.querySelector('[data-gr="fugk"]'));ok(await ev(()=>document.querySelector('[data-gr="fugk"]').value==='12'),'Grundlagen: Vorgabe 12 m²');
+await warte(()=>!!document.querySelector('[data-gr="fugk"]'));ok(await ev(()=>document.querySelector('[data-gr="fugk"]').value==='15'),'Grundlagen: Vorgabe 15 m²');
 await p.fill('[data-gr="fugk"]','10');await p.keyboard.press('Tab');await warte(()=>CAD.M.fugen.klein===10);
 await p.click('[data-grb="fugb"]');await warte(()=>CAD.fugKlein()===10&&CAD.M.fugen.klein===undefined);ok(await ev(()=>CAD.FU.klein()===10),'als Bürostandard für alle übernommen');
-await ev(()=>{CAD.fugKlein(12);const b=document.querySelector('[data-grb="x"]');b&&b.click()});
+await ev(()=>{CAD.fugKlein(15);const b=document.querySelector('[data-grb="x"]');b&&b.click()});
 // 5. Texte nicht übereinander
 await p.click('[data-pb="fuv:EG"]');await warte(()=>CAD.viewMode==='fu'&&!!document.querySelector('#svg [data-fufeld]'));
 r=await ev(()=>{const B=[...document.querySelectorAll('#svg [data-fufeld],#svg [data-fuabt],#svg [data-futrt],#svg [data-fuausst],#svg text[data-tx$=":name"]')].map(e=>{const b=e.getBoundingClientRect();return[b.left,b.top,b.right,b.bottom,e.textContent]});const o=[];B.forEach((a,i)=>B.forEach((b,j)=>{if(j>i&&a[0]+1<b[2]&&b[0]+1<a[2]&&a[1]+2<b[3]&&b[1]+2<a[3])o.push(a[4]+' / '+b[4])}));return{n:B.length,o}});

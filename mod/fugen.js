@@ -6,7 +6,7 @@ import {pcLaden as pcHolen} from './pcladen.js';
 //  Zement-UB mit Bodenheizung Feld ≤ 30 m², Seite ≤ 6 m, 1:1.5; ohne 40 m², 8 m, 1:2. Anhydrit mit Bodenheizung 40 m², 8 m, 1:1.5; ohne frei.
 // Einteilung (Christian 26.12.2026 am Fugenplan 911: «Fugen bei Türen dort wo der Türanschlag ist», «Raumecken, bei Räumen bis 12m2
 //  keine Unterteilung», «Bei Treppenaustritt kommt eine Abschalung hin»; Muster Büro 617 (WG2) 039):
-//  Bewegungsfuge an jeder Türe genau unter dem geschlossenen Türblatt; Räume bis 12 m² (Bürovorgabe, Grundlagen) bleiben ganz,
+//  Bewegungsfuge an jeder Türe genau unter dem geschlossenen Türblatt; Räume bis 15 m² (Bürovorgabe, Grundlagen; Christian 26.12.2026 08:23, vorher 12) bleiben ganz,
 //  grössere werden an einspringenden Raumecken geteilt. Feldgrösse und Seitenlänge werden eingehalten, das Seitenverhältnis ist ein
 //  Richtwert und nur ein Hinweis. Im Treppenloch gibt es keinen Unterlagsboden, sein freier Rand ist abgeschalt, ebenso der von
 //  Dusche und Wanne. Randdämmstreifen an allen Wänden.
@@ -148,8 +148,8 @@ function treppenOf(lv){const o=[],L=C.M.levels.slice().sort((a,b)=>a.z-b.z),k=L.
   if(st.lv===lv)try{const G=C.STX.shape(st),z=C.STX.profil(st).fz;if(!z||z.loch)continue;const s1=Math.min(1.6,Math.max(z.a,z.ascR||0,z.asc?0:z.b)),A=G.at(0),B=G.at(s1);if(s1>.05&&A.l&&B.l)o.push({id:st.id,art:'antritt',poly:[A.l,A.r,B.r,B.l]})}catch(e){}}
  return o}
 const klein=()=>{const v=+(S().klein);if(v>=0&&S().klein!=null)return v;return C.fugKlein()};
-// Bürovorgabe (Grundlagen): Räume bis zu dieser Fläche ohne Unterteilung, Standard 12 m² (Christian 26.12.2026)
-C.fugKlein=neu=>{let b={};try{b=JSON.parse(localStorage.getItem('bzcad-buero'))||{}}catch(e){}if(neu!==undefined){if(neu===12)delete b.fugKlein;else b.fugKlein=neu;try{localStorage.setItem('bzcad-buero',JSON.stringify(b))}catch(e){}}const v=+b.fugKlein;return b.fugKlein!=null&&v>=0?v:12};
+// Bürovorgabe (Grundlagen): Räume bis zu dieser Fläche ohne Unterteilung, Standard 15 m² (Christian 26.12.2026: «sollte auch bis 15m2 gehen», ersetzt 12)
+C.fugKlein=neu=>{let b={};try{b=JSON.parse(localStorage.getItem('bzcad-buero'))||{}}catch(e){}if(neu!==undefined){if(neu===15)delete b.fugKlein;else b.fugKlein=neu;try{localStorage.setItem('bzcad-buero',JSON.stringify(b))}catch(e){}}const v=+b.fugKlein;return b.fugKlein!=null&&v>=0?v:15};
 const achse=(c,F)=>{const a=F.toL(c.p),b=F.toL(c.q);if(Math.abs(a[0]-b[0])<.004)return{...c,a:'x',c:r3((a[0]+b[0])/2),s0:r3(Math.min(a[1],b[1])),s1:r3(Math.max(a[1],b[1]))};if(Math.abs(a[1]-b[1])<.004)return{...c,a:'y',c:r3((a[1]+b[1])/2),s0:r3(Math.min(a[0],b[0])),s1:r3(Math.max(a[0],b[0]))};return{...c,a:'s'}};
 const vonAlt=(c,F)=>c.p?{p:c.p.slice(),q:c.q.slice()}:c.a==='x'?{p:F.toW([c.c,c.s0]),q:F.toW([c.c,c.s1])}:{p:F.toW([c.s0,c.c]),q:F.toW([c.s1,c.c])};
 function roomPlan(r,A,HL,TR,TS){const P=ccw(r.poly),F=frame(P),L=P.map(F.toL).map(q=>q.map(r3)),g=limOf(r),kl=klein();
@@ -405,5 +405,5 @@ H.checks.push(()=>{const out=[];try{if(!C.M.fugen)return out;for(const l of C.M.
 // «Beheben»: Raum wieder automatisch einteilen (Prüfliste und Marke)
 if(C.hgFix)C.hgFix.push([/^Fugenplan .*«Beheben» passt den Raum an die Wände an/,'Raum an die Wände anpassen',c=>{const r=C.M.rooms.find(q=>q.id===c[2]);if(!r||!C.raum5)return null;const s=C.raum5.anpassen(r.lv);if(!s)return null;delete S().rooms[r.id];return'Raumfläche an die Wände angepasst ('+(r.name||'Raum')+').'}],[/^Fugenplan .*«Beheben» teilt den Raum/,'Raum neu einteilen',c=>{if(!c[2])return null;delete S().rooms[c[2]];const r=C.M.rooms.find(q=>q.id===c[2]);return'Fugenplan: '+((r&&r.name)||'Raum')+' wieder automatisch eingeteilt.'}]);
 H.mengenRows=H.mengenRows||[];
-H.mengenRows.push(put=>{for(const l of C.M.levels){const P=levelPlan(l.id);if(!P.nF)continue;put('281.0','Unterlagsboden: Bewegungsfugen (Laufmeter)',l.name+' · Fugenplan',Math.round(P.fugL*10)/10,'m',[],l.id);put('281.0','Unterlagsboden: Randdämmstreifen min. 8 mm (Laufmeter)',l.name+' · Fugenplan',Math.round(P.randL*10)/10,'m',[],l.id);if(P.abL>.05)put('281.0','Unterlagsboden: Abschalung am Treppenloch und an Aussparungen (Laufmeter)',l.name+' · Fugenplan',Math.round(P.abL*10)/10,'m',[],l.id)}});
+H.mengenRows.push(put=>{for(const l of C.M.levels){const P=levelPlan(l.id);if(!P.nF)continue;put('281.0','Unterlagsboden: Bewegungsfugen (Laufmeter)',l.name+' · Fugenplan',Math.round(P.fugL*10)/10,'m',[],l.id);put('281.0','Unterlagsboden: Randdämmstreifen min. 8 mm (Laufmeter)',l.name+' · Fugenplan',Math.round(P.randL*10)/10,'m',[],l.id);if(P.abL>.05)put('281.0','Unterlagsboden: Abschalung an Treppenloch, Dusche und Wanne (Laufmeter)',l.name+' · Fugenplan',Math.round(P.abL*10)/10,'m',[],l.id)}});
 C.FU={levelPlan,openFU,S,GR,klein,testRoom:r=>roomPlan(r,[],[],[],[]),get cur(){return CUR}};
