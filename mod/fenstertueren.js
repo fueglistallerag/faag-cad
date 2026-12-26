@@ -130,7 +130,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  const fs=C.T(2.0),ang=angOf(I);
  if(big&&C.fbs&&(C.chains||x.nr))e+=C.d50.fbsBlock(x,w,I,T.name,C.chains,isS,k=>C.W2S(Q(x.t,dout-si*C.pm(k)))).replace('data-d50="fbs"','data-ft="fbs"');
  // Bruch Breite/Höhe nur ohne Masskette (die Kette zeigt ihn schon), aussen vor der Fassade
- if(fs>=5&&!C.chains){const c=C.W2S(Q(x.t,dout-si*C.pm(big&&C.fbs?11:4.5)));e+=bruch(c,ang,fs,isS,{id:x.id},C.fmD(x.w),C.fmD(x.h),'',true)}
+ if(fs>=5&&!C.chains){const c=C.W2S(Q(x.t,dout-si*C.pm(big&&C.fbs?11:4.5)));e+=bruch(c,ang,fs,isS,{id:x.id},C.fmD(x.w),C.fmD(C.rohF(x).h),'',true)}
  return `<g data-id="${x.id}" data-ftyp="${esc(T.id)}">${s}${e}</g>`}
 
 function doorSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,col=colOf(x,w,isS),big=C.scale<=50;

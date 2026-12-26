@@ -64,7 +64,7 @@ function slanted(lv,e){const groups=slantGroups(lv),pts=[],info=[];let s='';
   const seen=new Set(),fe=[...G.hs.values()].some(o=>o.kind==='fenster'||C.leibO(o)/* mod:leibung */);let k=0;const rows=[];
   for(const [ts0,lab,ro] of LL){const ts=uniq(ts0),key=ts.join(',');if(seen.has(key))continue;seen.add(key);const ak='s:'+G.walls[0]+':'+ro,off=C.kettenLage(lv,ak,k,fe);k++;rows.push({off,ts});let z='';
    for(let i=0;i<ts.length-1;i++){if(ts[i+1]-ts[i]<0.004)continue;const A=Pq(ts[i],off),B=Pq(ts[i+1],off),o=lab?G.hs.get(Math.round((ts[i]+ts[i+1])*500)):null;
-    z+=C.dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',C.fmD(Math.round((ts[i+1]-ts[0])*200)/200-Math.round((ts[i]-ts[0])*200)/200)/* mod:ug6 Summe = Gesamtmass */,o?C.fmD(o.h):'');pts.push(A,B)}
+    z+=C.dimSeg(A,B,Pq(ts[i],0),Pq(ts[i+1],0),'#111',C.fmD(Math.round((ts[i+1]-ts[0])*200)/200-Math.round((ts[i]-ts[0])*200)/200)/* mod:ug6 Summe = Gesamtmass */,o?C.fmD(C.rohF(o).h):'');pts.push(A,B)}
    s+=C.ketteSvg(ak,Pq(ts[0],off),Pq(ts[ts.length-1],off),G.n,G.c,z,ts.map(t=>Pq(t,0)))}
   info.push({walls:G.walls,n:G.n,rows})}
  return{s,pts,info}}

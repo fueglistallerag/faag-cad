@@ -24,9 +24,9 @@ const glasOf=o=>o.glas||(o.kind==='fenster'?'3-fach IV':(o.art==='durchbruch'||o
 const uOf=o=>{const u=o.uw!=null?o.uw:o.u;return u!=null&&u!==''?+u:''};
 
 /* ---------- Listen (Spalten: k Schlüssel, n Name, z Zahl, s Summe, d Nachkommastellen, aus = anfangs ausgeblendet) ---------- */
-function oeffnungen(kind){C.joints();const out=[];
+function oeffnungen(kind){const H=o=>C.rohF?C.rohF(o).h:o.h;/* mod:rahmenverb Rohmass wie gezeichnet */C.joints();const out=[];
  for(const o of C.M.open){if(o.kind!==kind||o.art==='nische'&&C.nische&&C.nische.imBad(o))continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w)continue;const r=C.roomOfOpen?C.roomOfOpen(o):null;
-  out.push({id:o.id,lv:w.lv,v:{nr:o.nr||(C.werk50?kind==='tuer'?C.werk50.tuerNr(o):C.d50.posNr(o):'')/* mod:werk50 gleiche Nummer wie im Plan */,gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(o.h),dg:kind==='tuer'&&C.durchgang&&C.durchgang(o)!=null?cmv(C.durchgang(o))+'/'+cmv(C.durchgang(o,'h')):''/* mod:leibung */,br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
+  out.push({id:o.id,lv:w.lv,v:{nr:o.nr||(C.werk50?kind==='tuer'?C.werk50.tuerNr(o):C.d50.posNr(o):'')/* mod:werk50 gleiche Nummer wie im Plan */,gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(H(o)),dg:kind==='tuer'&&C.durchgang&&C.durchgang(o)!=null?cmv(C.durchgang(o))+'/'+cmv(C.durchgang(o,'h')):''/* mod:leibung */,br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
    bs:bsOf(o),glas:glasOf(o),u:uOf(o),mat:o.mat||'',wand:(C.WT[w.type]||{}).kurz||'',lage:o.kind==='fenster'?({mw:'aussen bündig',daemm:'aussen bündig (Dämmung)',innen:'innen bündig'})[o.lage||'mw']:'',bem:[o.bem||(o.ab?'Abbruch':''),C.rahmenverb?C.rahmenverb.text(o):''].filter(Boolean).join(', ')}})}
  return out}
 const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'typ',n:'Typ'},{k:'b',n:'MLM B cm',z:1},{k:'h',n:'MLM H cm',z:1},...(kind==='tuer'?[{k:'dg',n:'Durchgang cm'}]:[]),{k:'br',n:kind==='fenster'?'Brüstung cm':'Schwelle cm',z:1,aus:kind!=='fenster'},
