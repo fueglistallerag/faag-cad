@@ -24,7 +24,7 @@ try{
  const fertig=async()=>{await p.keyboard.press('Escape');await W(80);await p.keyboard.press('Escape');await W(80);await p.waehlen();await W(120)};
  const typ=async t=>{if(await p.$('[data-wt="'+t+'"]')){await p.click('[data-wt="'+t+'"]');await W(100)}};
  // 1. Aussenwände: Süd, Ost per Klick, schräge Nordwand getippt, West zurück zum Anfang
- await p.click('[data-t="wall"]');await W(150);await typ('AW36');
+ await p.click('[data-t="wall"]');await W(150);await typ('AW36');await p.fill('#cmd','bezug achse');await p.press('#cmd','Enter');await W(150);// die Masse unten sind Achsmasse
  await klick([0,0]);await klick([17.6,0]);await klick([17.6,7.1]);await tipp('@-17.6,3.5');await klick([0,0]);await fertig();
  let n=await p.evaluate(()=>CAD.M.walls.length);ok(n===4,'4 Aussenwände ('+n+')');
  ok(await p.evaluate(()=>{const w=CAD.M.walls[2];return Math.abs(w.b[0])<1e-6&&Math.abs(w.b[1]-10.6)<1e-5}),'Nordwand schräg bis (0 / 10.60)');
