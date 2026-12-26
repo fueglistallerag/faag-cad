@@ -163,6 +163,10 @@ function rtDone(kopie){const m=RT;RT=null;if(!m)return;
  const zu=m.an&&m.A&&C.fang2?C.fang2.schliessen(m.A):0;// gedrehte Wände schliessen wieder an ihre Nachbarn (wie Enter im Winkelfeld, mod/fang2)
  C.refitRooms=true;C.commit();if(m.ids.length===1)C.select(m.ids[0]);else{C.sel=null;C.hl=new Set(m.ids);C.refresh()}
  C.say('Um '+fmA(m.an)+' gedreht.'+(zu?' Anschlüsse wieder geschlossen ('+zu+').':''))}
+// Während des Drehens zuvorderst (nach allen Modulen) und ohne die Griffe des Elements: sonst fängt der Griff in der Mitte den Drehpunkt ab
+H.start.push(()=>{H.down.unshift((e,p)=>RT||AL?rtDown(e,p):false);H.move.unshift((e,p)=>{if(!RT&&!AL)return false;LASTP=p;rtMove(e,p);return true});
+ document.head.insertAdjacentHTML('beforeend','<style>body.t3dreh #svg .grip,body.t3dreh #svg [data-zg],body.t3dreh #svg [data-tr2]{display:none}</style>')});
+H.planDraw.push(()=>{document.body.classList.toggle('t3dreh',!!(RT||AL));return''});
 function rtCancel(){const m=RT||AL;RT=null;AL=null;if(!m)return;K().restore(m.S);C.joints();C.refresh();C.say('Drehen abgebrochen.')}
 // Hauptrichtung eines Elements (Grad)
 function mainDir(id){const e=C.findAny(id),k=C.kindOf(id);if(!e)return null;

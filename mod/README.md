@@ -171,3 +171,8 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Raum tippen: Ecke klicken, «4 x 3.5», Enter (mod/eingabe.js `raumZiel`, Test 345), Nettomass innen.
 - Innenwand über ein Mass oder mit der Maus verschieben: anschliessende Innenwände behalten ihre Richtung und gleiten nach (`gleitet` in index.html, Test 346). Beim Eintippen ist die Wand, die sich bewegt, blau (`bewegteWand` in mod/aussenmass.js).
 - Fang an 2D-Zeichnungen (Linien, Kreise, Bogen: Schnittpunkt, Mittelpunkt, Quadrant): `kreise` in mod/fang.js, Test 347.
+
+### Richtungen am Bildschirm, Drehpunkt (Christian 26.12.2026, Tests 356, 357)
+- Der Plan kann gedreht sein (`C.VROT`). Alles, was der Benutzer als links/rechts/oben/unten oder als Winkel meint (Pfeiltasten, getippter Weg und Winkel, Spiegeln, Shift), läuft über `C.schirm` (mod/pfeil.js: `zuModell`, `vonModell`, `winkel`, `vonWinkel`, `viertel`, `gerade`). Nie direkt in Modell-x/y rechnen.
+- Getippte Länge gilt in der Richtung der gezeigten Vorschau (`richt` in mod/eingabe.js). Neue Zeichenwerkzeuge müssen ihr Vorschauende dort liefern.
+- Drehen mit wählbarem Drehpunkt: `rtStart(ids,{auto:true})` in mod/treppe3.js. Seine Handler liegen zuvorderst (H.start), die Griffe des Elements sind so lange aus (`body.t3dreh`). Der Drehgriff am Element selbst dreht um die Mitte.
