@@ -218,3 +218,4 @@ import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahle
 import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick
 import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell: Fallstränge, Grundleitung, Schächte, Rechnung SN 592 000 (Christian 26.12.2026)
 import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)
+import './wandmoebel.js';// mod:wandmoebel Garderobe, Regal, Wandmöbel: füllen die Nische, Breite am Rand ziehen, «Beheben»

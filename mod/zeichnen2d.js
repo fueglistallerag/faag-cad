@@ -195,7 +195,7 @@ const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${
 const isMine=id=>id&&(id.startsWith('ZE')||id.startsWith('ZS'));
 function preview(){if(!st.cur||!((C.tool==='zeichnen')||(C.tool==='symbol')))return'';let o='<g class="grip hint" pointer-events="none">';const cur=st.cur;
  if(st.snap&&st.snap.kind){const c=C.W2S(cur);o+=`<rect x="${c[0]-5}" y="${c[1]-5}" width="10" height="10" fill="none" stroke="#e5484d" stroke-width="1.5"/>`}
- if(C.tool==='symbol'){const pl=st.pl||{p:cur,rot:st.rot};o+=drawS({id:'_',s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir,w:SYM[st.sym]&&SYM[st.sym].w},false).replace(/data-id="_"/,'');if(pl.lab){const c=C.W2S(cur);o+=`<text x="${c[0]+12}" y="${c[1]-10}" font-size="11" font-family="${C.FONT}" fill="#0a84ff">${pl.lab}</text>`}return o+'</g>'}// mod:symbole
+ if(C.tool==='symbol'){const pl=st.pl||{p:cur,rot:st.rot};o+=drawS({id:'_',s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir,w:pl.w||SYM[st.sym]&&SYM[st.sym].w},false).replace(/data-id="_"/,'');if(pl.lab){const c=C.W2S(cur);o+=`<text x="${c[0]+12}" y="${c[1]-10}" font-size="11" font-family="${C.FONT}" fill="#0a84ff">${pl.lab}</text>`}return o+'</g>'}// mod:symbole
  const p=st.pts.concat([cur]);if(st.pts.length){const t=st.zt;let e={t,pts:p,la:st.la,sw:st.sw,sch:st.sch,txt:'Text',h:2.5};
   if(t==='bogen'&&p.length===2)e={t:'linie',pts:p,la:st.la,sw:st.sw};if(t==='text')e.pts=p;
   o+=drawZ(Object.assign({id:'_'},e),true).replace(/data-id="_"/g,'')}
@@ -256,7 +256,7 @@ function clickZ(q,e){const t=st.zt,p=st.pts;
   const el=mk(t==='text'?{t,pts,txt:'Text',h:2.5,sw:.18}:{t,pts,la:st.la,sw:st.sw});
   if(t==='text'){C.setTool('sel');C.select(el.id);setTimeout(()=>{const i=$('#props [data-zk="txt"]');if(i){i.focus();i.select()}},30)}}
  zHint();C.renderPlan()}
-function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);let zus='';for(const f of C.HOOKS.symGesetzt||[])zus+=f(e)||'';/* mod:vorwandstd */C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'.'+zus+' Anklicken: Pfeil dreht, ziehen verschiebt.')}
+function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=pl.w||S.w;if(C.wandmoebel)C.wandmoebel.setzen(e,pl);/* mod:wandmoebel */if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);let zus='';for(const f of C.HOOKS.symGesetzt||[])zus+=f(e)||'';/* mod:vorwandstd */C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'.'+zus+' Anklicken: Pfeil dreht, ziehen verschiebt.')}
 
 C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
  const g=e.target.closest&&e.target.closest('[data-zg]');
@@ -273,7 +273,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
  if(st.drag){const d=st.drag,el=d.el;let q;
   if(d.i==='mir')return true;
   if(d.i==='rot'){if(!d.moved&&len(sub(p,d.p0))*C.pv.s<5)return true;const v=sub(p,el.p);let a=Math.atan2(v[1],v[0])/DEGR+90;if(!e.altKey)a=Math.round(a/15)*15;el.rot=Math.round(((a%360)+360)%360*100)/100;d.moved=true;C.say('Drehung '+el.rot+'°');C.renderPlan();return true}
-  if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:el.w,d:el.d/* mod:symbole2 */,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;el.p=pl.p;el.rot=pl.rot;d.moved=true;C.renderPlan();return true}// mod:symbole
+  if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:C.wandmoebel.zugW(el)/* mod:wandmoebel */,d:el.d/* mod:symbole2 */,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;C.wandmoebel.zug(el,pl);el.p=pl.p;el.rot=pl.rot;C.wandmoebel.setzen(el,pl);d.moved=true;C.renderPlan();return true}// mod:symbole
   if(d.i==='all'||d.i==='m'){let v=sub(p,d.p0);v=[Math.round(v[0]/C.gs())*C.gs(),Math.round(v[1]/C.gs())*C.gs()];if(len(v)<1e-6&&!d.moved)return true;
    if(d.o.pts)el.pts=d.o.pts.map(x=>add(x,v));if(d.o.p)el.p=add(d.o.p,v);d.moved=true}
   else{q=mySnap(p,e,el).p;const i=+d.i;if(el.t==='kreis'&&i===0){const v=sub(q,d.o.pts[0]);el.pts=d.o.pts.map(x=>add(x,v))}else el.pts[i]=q;d.moved=true}
@@ -308,7 +308,7 @@ C.HOOKS.props.push((el,id)=>{
  if(!el&&C.tool==='symbol')return palette();
  if(!el||!isMine(id))return null;
  if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// mod:symbole: Drehen/Spiegeln nur hier (eine Zeile), im Plan über die Griffe
-  row('Drehung °',`<span class="zrot">${numI('rot',el.rot||0,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*100))):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
+  row('Drehung °',`<span class="zrot">${numI('rot',Math.round((el.rot||0)*100)/100,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*1000)/10,.5)):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*1000)/10,.5)):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
   `<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Im Plan: Pfeil anklicken = 90°, ziehen = frei drehen${S.sy?'':', ⇋ = spiegeln'}. Symbol ziehen verschiebt (fängt an Wand, Ecken, Kanten).</p>`;return h}
  const nm=(SUB.find(s=>s[0]===el.t)||[0,el.t])[1];let h=`<p class="ttl">${esc(nm)}</p><p class="sub">2D-Zeichnung, nur im Grundriss</p>`;
  if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));
