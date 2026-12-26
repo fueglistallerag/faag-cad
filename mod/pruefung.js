@@ -293,4 +293,4 @@ C.HOOKS.commands.push(s=>{if(!/^(prüf|pruef)/.test(s))return;const n=countAll()
 C.TOOLDEFS&&C.TOOLDEFS.push({name:'pruefung',description:'Regelprüfung (BNO, BauV AG, VKF, SIA 500) ausführen und Meldungen zurückgeben',inputSchema:{type:'object',properties:{}},execute(){C.refresh(false);return (C.CHK||[]).map(c=>c[0]+': '+c[1]+' ['+srcOf(c)+']').join('\n')||'Keine Meldungen.'}});
 // mod:hintergrund – Prüfung läuft entprellt im Leerlauf: nach jeder fertigen Rechnung die Liste neu zeichnen; Quelle/Vorschlag für die Marken im Plan
 C.HOOKS.chkDone=C.HOOKS.chkDone||[];C.HOOKS.chkDone.push(draw);
-C.pruefInfo={srcOf,vorschlag,themaOf};
+C.pruefInfo={srcOf,vorschlag,themaOf,zeige/* mod:schluss */};
