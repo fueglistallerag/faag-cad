@@ -178,7 +178,7 @@ H.move.unshift((ev,p)=>{if(!DR)return false;const q=fang(p,ev),E={altKey:ev.altK
  if(Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<6)return true;DR.cur=lage(DR.k,DR.a,q,null,E);if(Z.st){Z.st.cur=null;Z.st.pl=null}if(DR.cur)C.say(text(DR.k,DR.cur));C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!DR)return false;const D=DR;DR=null;if(D.e){if(D.zug)C.commit();else C.renderPlan();return true}
  const A=AU[D.k];let o=D.cur;if(!o){const w=A.rh?undefined:A.w,pl=Z.symPlace(D.roh,{s:D.k,rot:Z.st.rot,mir:false,w,free:ev.altKey});o={p:pl.p,rot:pl.rot};if(w)o.w=w}
- const e=Object.assign({id:C.nid('ZS'),lv:C.M.cur,s:D.k,mir:false},o);C.M.symb.push(e);C.commit();C.say(A.n+' gesetzt. Anklicken: '+(A.fl?'Griff an der Ecke':'Griffe an den Enden')+' ziehen, Masse antippen und eintippen.');return true});
+ const e=Object.assign({id:C.nid('ZS'),lv:C.M.cur,s:D.k,mir:false},o);C.M.symb.push(e);const zus=A.nach?A.nach(e):'';C.commit();C.say(A.n+' gesetzt.'+zus+' Anklicken: '+(A.fl?'Griff an der Ecke':'Griffe an den Enden')+' ziehen, Masse antippen und eintippen.');return true});
 H.keys.unshift((ev,k)=>{if(!DR||k!=='escape')return false;if(DR.e){for(const x of Object.keys(DR.e))delete DR.e[x];Object.assign(DR.e,DR.alt)}DR=null;C.renderPlan();return true});
 H.planDraw.push(lv=>{let o='';if(DR&&DR.cur&&lv===C.M.cur){const G=Z.geoS(Object.assign({id:null,s:DR.k},DR.cur));o+='<g class="grip hint" pointer-events="none" data-aussen="vorschau">'+G.L.map(l=>`<path d="${pfad(l,C.P)}" fill="none" stroke="#0a84ff" stroke-width="1"/>`).join('')+'</g>'}
  const e=C.viewMode==='plan'&&C.tool==='sel'&&C.sel&&C.findAny(C.sel),A=au(e);if(!A||e.lv!==lv||!(A.lin||A.fl))return o;const X=Z.symXf(e),[w,d]=Z.symSize(e);
