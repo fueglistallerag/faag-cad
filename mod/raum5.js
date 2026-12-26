@@ -130,4 +130,4 @@ H.start.push(()=>{nachLaden()});H.refresh.push(()=>{if(C.M&&(C.M.ulKey||'ohne')!
 C.raum5={felder,anpassen,kappen,schief,lauf,bereit:()=>laden,get aktiv(){return AKTIV&&!!PC},set aktiv(v){AKTIV=!!v},offset};
 // Vorschau der Befehlszeile (#kiPrev, «Ausführen») nie unter der Minileiste: solange sie offen ist, Minileiste ausblenden
 // (fiel auf, als ein zusammengelegter Raum die Auswahl und damit die Lage der Minileiste änderte; Test 92)
-{const s=document.createElement('style');s.textContent='body:has(#kiPrev[style*="block"]) #fxbar.k3bar{display:none!important}';document.head.appendChild(s)}
+{const s=document.createElement('style');s.textContent='body:has(#kiPrev #kiNo) #fxbar.k3bar{display:none!important}';document.head.appendChild(s)}
