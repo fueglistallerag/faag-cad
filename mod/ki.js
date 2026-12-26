@@ -300,7 +300,7 @@ function derive(L,inner){const g=G(),tol=.03,R=L.rooms,ops=[],warn=[],okk=[];
  const gang=R.find(r=>r.nutz==='Verkehr');const wohn=R.find(r=>r.nutz==='Wohnen'&&/Wohnen/.test(r.name));
  const door=(rm,tpl,w)=>{const tgt=[gang,wohn].concat(R).find(o=>o&&o!==rm&&adj(rm,o));if(!tgt){warn.push(rm.name+' ohne Zugang');return}const e=adj(rm,tgt);
   const lenE=e.s1-e.s0;const s=lenE>w+.5?e.s0+.25+w/2:(e.s0+e.s1)/2;ops.push({kind:'tuer',tpl,w,p:ptOf(e,s),ax:e.ax,room:rm.name})};
- for(const rm of R){if(rm===gang)continue;if(rm===wohn&&!gang)continue;door(rm,rm===wohn?'T90':'T80',rm===wohn?.9:.8)}
+ for(const rm of R){if(rm===gang)continue;if(rm===wohn&&!gang)continue;door(rm,rm===wohn?'T90':'T80',rm===wohn?.98:.88)/* mod:leibung Rohmass */}
  // Haustür
  const outer=rm=>{const r=rm.r,o=[];if(Math.abs(r[1]-inner[1])<.01)o.push({ax:'x',c:r[1],s0:r[0],s1:r[2],side:'sued'});if(Math.abs(r[3]-inner[3])<.01)o.push({ax:'x',c:r[3],s0:r[0],s1:r[2],side:'nord'});
   if(Math.abs(r[0]-inner[0])<.01)o.push({ax:'y',c:r[0],s0:r[1],s1:r[3],side:'west'});if(Math.abs(r[2]-inner[2])<.01)o.push({ax:'y',c:r[2],s0:r[1],s1:r[3],side:'ost'});return o};
