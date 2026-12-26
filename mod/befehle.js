@@ -25,6 +25,8 @@ const BILD=[[/^Typ wechseln/,'M2 3h12v3H2zM2 10h12v3H2zM5 6v4M11 6v4'],[/^Tiefe 
  [/^Vorhangschiene/,'M1 3h14M3 3v11q2-3 0-11M7 3v11q2-3 0-11M12 3v11q2-3 0-11'],[/^Sonnenschutz/,'M2 2h12M3 5h10M3 8h10M3 11h10M8 11v3'],[/^Vorlage/,'M3 1h7l3 3v11H3zM10 1v3h3'],[/^Typ:/,'M2 2h6l6 6-6 6-6-6zM5 5h.01'],[/^Zarge/,'M3 14V2h10v12M5 14V4h6v10'],
  [/^Bogen erstellen|^Stich/,'M2 12a7 7 0 0 1 12 0'],[/^Gerade machen/,'M2 12L14 4'],[/^Vorhangfassade/,'M2 2h12v12H2zM6 2v12M10 2v12M2 8h12'],[/^An Wand ausrichten/,'M2 1v14M5 4h7v8H5z'],[/^Vorwand anstellen/,'M2 1h3v14H2zM8 3h5v10H8z'],[/^Als Projektnorden/,'M8 1l4 13-4-3-4 3z'],[/^An Linie ausrichten/,'M1 13L15 3M4 14l7-5'],[/^Bad-Trennwand: Vorwand/,'M7 1h2v14H7zM2 3h3v10H2zM11 3h3v10h-3z'],[/^Bad-Trennwand: zwei/,'M4 1h3v14H4zM9 1h3v14H9z'],
  [/^Oberflächen/,'M2 2h12v12H2zM2 8h12M8 2v6M5 8v6M11 8v6'],[/^Untersicht/,'M1 3h14M3 6h10M5 9h6'],[/^Raum (kalt|warm|beheizt)/,'M8 1v14M2 4.5l12 7M14 4.5l-12 7'],[/^Treppe umdrehen/,'M2 13h3v-3h3V7h3V4h3M3 5l2-2 2 2M5 3v4'],[/^Antritt/,'M2 14h4v-4h4V6h4M2 2h5v5H2z'],[/^Spiegeln links/,'M8 1v14M2 12h2v-3h2M14 12h-2v-3h-2'],[/^Form/,'M2 14V6h8V2h4M6 14v-4h8V6'],[/^Wandabstand/,'M2 1v14M5 8h9M7 6L5 8l2 2M14 3v10'],[/^Ummauern/,'M1 1h14v14H1zM5 5h6v6H5z'],
+ [/^Einfügen/,'M5 3H3v11h10V3h-2M5 1.5h6v3H5zM8 7v5M5.5 9.5L8 12l2.5-2.5'],[/^Alles wählen/,'M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3M5 5h6v6H5z'],[/^Plan drehen/,'M13 5a6 6 0 1 0 1 4M13 1v4H9M6 6h4v4H6z'],[/^Plan gerade/,'M2 2h12v12H2zM8 11V5M6 7l2-2 2 2'],[/^Mit Umgebung/,'M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4M4 8l4-3 4 3v4H4z'],
+ [/^Geometerplan ganz/,'M2 2h12v12H2zM2 9l5-3 7 4M7 2v4'],[/^Ausschnitt/,'M4 1v11h11M1 4h11v11'],[/^Hausseite/,'M1 13L15 3M4 14l7-5'],
  [/^Typ bearbeiten/,'M2 14l1-4 8-8 3 3-8 8z'],[/^Eigenschaften/,'M2 4h12M2 8h12M2 12h12M5 2.5v3M10 6.5v3M6 10.5v3'],[/^(Ausgezogen|Gestrichelt)/,'M1 5h14M1 11h3M6.5 11h3M12 11h3']];
 const bild=t=>{const b=BILD.find(b=>b[0].test(t));return b?b[1]:''};
 const sv=d=>`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -47,7 +49,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="bflcss">
 #bfl .bfa{padding:0 5px}/* klare Symbole ohne Text (Christian 26.12.2026), Name im Hinweis */#bfl .bfa svg{width:16px;height:16px}#bfl .bfa~.bfsep{margin:0 4px}
 #bfl button.an,#fxbar.k3bar button.an{background:var(--akz2);border-color:var(--akzent)}
 #fxbar.k3bar button[hidden],#fxbar.k3bar .k3c:has(>button[hidden]),#fxbar.k3bar .k3r:has(>#fxK:only-child:empty){display:none}
-#bfw{position:fixed;z-index:58;display:none;align-items:center;gap:5px;background:#fff;border:1px solid var(--akzent);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:5px 8px;font-size:12px;white-space:nowrap}#bfw.auf{display:flex}
+#bfw{position:fixed;z-index:58;display:none;align-items:center;gap:5px;background:#fff;border:1px solid var(--akzent);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:5px 8px;font-size:12px;white-space:nowrap}#bfw.auf{display:flex}#bfw{pointer-events:none}#bfw input,#bfw button{pointer-events:auto}/* daneben geht der Klick in den Plan */
 #bfw label{display:none;align-items:center;gap:4px}#bfw.reihe .r,#bfw.versatz .v{display:inline-flex}#bfw input[type=number]{width:58px;height:24px;padding:0 4px;font:inherit;border:1px solid #d5dbe2;border-radius:5px;margin:0}#bfw input#fx_n{width:44px}#bfw span{color:var(--leise)}
 </style>`);
 const Z=document.createElement('div');Z.id='bfl';Z.setAttribute('role','toolbar');Z.setAttribute('aria-label','Befehle zum gewählten Bauteil');
@@ -56,30 +58,37 @@ $('#rb').appendChild(Z);
 const F=$('#bfK');
 
 /* ---------- Inhalt ---------- */
+let WL=null,LV='';// letzter Klick auf eine leere Stelle, dazu die Ansicht
 let M0=null,BEF=[],REST=[],KEY='',WO=null;// Menü der Auswahl, sichtbare Befehle, Rest für «Mehr»
-document.addEventListener('pointerdown',e=>{if(e.button===0&&e.target.closest&&e.target.closest('#svg')){const r=C.svg.getBoundingClientRect();WO=C.viewMode==='plan'?C.S2W(e.clientX-r.left,e.clientY-r.top):null}},true);
+document.addEventListener('pointerdown',e=>{if(e.button===0&&e.target.closest&&e.target.closest('#svg')){const r=C.svg.getBoundingClientRect();WO=C.viewMode==='plan'?C.S2W(e.clientX-r.left,e.clientY-r.top):null;
+ WL=C.tool==='sel'&&!e.target.closest('[data-id]')?C.S2W(e.clientX-r.left,e.clientY-r.top):null;LV=C.viewMode}},true);
+document.addEventListener('pointerup',e=>{if(e.button===0&&WL)bald()},true);
 const ANS=['plan','schnitt','ansicht','d3'];
 function menue(){if(!ANS.includes(C.viewMode)||C.blatt||C.tool!=='sel')return null;const ids=K.selIds();if(!ids.length)return null;
  // Bezugspunkt wie beim Rechtsklick: dort, wo das Bauteil angeklickt wurde
  return K.itemsFor({id:ids[0],p:WO||K.center(ids)||[0,0]})}
+// Nichts gewählt: die Befehle vom Rechtsklick auf die leere Fläche (Christian 26.12.2026). Was schon einen Knopf hat (Rückgängig oben,
+// «Alles» unten), steht nicht doppelt; «hierher» braucht die Stelle unter der Maus und bleibt im Rechtsklick.
+function leer(){if(!['plan','schnitt','ansicht','sit'].includes(C.viewMode)||C.blatt||C.tool!=='sel'||K.selIds().length)return null;
+ const m=K.itemsFor({id:null,p:WL&&LV===C.viewMode?WL:[1e7,1e7]});m.L=m.L.filter(r=>r&&r.t&&!/^(Rückgängig|Alles zeigen|Auswahl aufheben)$|hierher/.test(r.t));return m.L.length?m:null}
 const mehrL=m=>{const r=m&&m.L.find(r=>r&&r.t&&r.t.startsWith('Mehr')&&r.sub);return r?r.sub():[]};
 const allg=(m,re)=>m&&[...m.L,...mehrL(m)].find(r=>r&&r.t&&re.test(r.t))||null;
 const fxK=k=>document.querySelector(`#fxbar.k3bar [data-bfk="${k}"]`);// gleicher Befehl in der Minileiste
-function zeichne(){const m=menue();M0=m;
+function zeichne(){const m=menue(),l=m?null:leer();M0=m||l;
  const nurO=m&&m.ids.every(i=>C.kindOf(i)==='open'),kop=$('#fx_k').checked;
  for(const [k,n,re] of AL){const b=Z.querySelector(`[data-bfa="${k}"]`),x=fxK(k),r=allg(m,re);b.disabled=!r;
   if(x){x.disabled=!r;x.hidden=!r&&nurO}
   b.title=r?(x&&x.title||n+(r.key?' ('+r.key+')':'')):n+(m?': geht hier nicht':': zuerst ein Bauteil anklicken');
   if(k==='kop'){b.classList.toggle('an',kop);if(x)x.classList.toggle('an',kop)}}
- const eig=m?m.L.filter(r=>r&&r!=='-'&&r.t&&!r.t.startsWith('Mehr')&&!AL.some(a=>a[2].test(r.t))):[];
+ const eig=l?l.L:m?m.L.filter(r=>r&&r!=='-'&&r.t&&!r.t.startsWith('Mehr')&&!AL.some(a=>a[2].test(r.t))):[];
  const mehr=mehrL(m).filter(r=>!r.t||!AL.some(a=>a[2].test(r.t))),ph=m?m.L.filter(r=>r&&r.ph!==undefined):[];
- const S=eig.map((r,i)=>[rang(r.t),i,r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
+ const S=eig.map((r,i)=>[l?0:rang(r.t),i,r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
  const rot=S.filter(r=>r.cls==='rot');BEF=S.filter(r=>r.cls!=='rot');
  const immer=[...ph,...mehr,...rot];
- const h=m?`<span class="bfn" title="${esc(m.hd)}">${esc(m.hd)}</span>`+BEF.map((r,i)=>`<button type="button" data-bf="${i}" title="${esc(r.t)}${r.key&&r.key!=='›'?' ('+esc(r.key)+')':''}">${bild(r.t)?sv(bild(r.t)):''}${esc(kurz(r.t))}${r.sub?'<i>▾</i>':''}</button>`).join('')+'<button type="button" data-bfm="1" title="Weitere Befehle">Mehr<i>▾</i></button>'
+ const h=M0?(l?'<span class="bfn leer">Nichts gewählt</span>':`<span class="bfn" title="${esc(m.hd)}">${esc(m.hd)}</span>`)+BEF.map((r,i)=>`<button type="button" data-bf="${i}" title="${esc(r.t)}${r.key&&r.key!=='›'?' ('+esc(r.key)+')':''}">${bild(r.t)?sv(bild(r.t)):''}${esc(kurz(r.t))}${r.sub?'<i>▾</i>':''}</button>`).join('')+'<button type="button" data-bfm="1" title="Weitere Befehle">Mehr<i>▾</i></button>'
   :'<span class="bfn leer">Bauteil anklicken: hier stehen seine Befehle</span>';
  if(h!==KEY){KEY=h;F.innerHTML=h}
- passe(immer);mini(immer)}
+ passe(immer);if(!l)mini(immer)}
 // Minileiste am Bauteil: dieselben Befehle in derselben Reihenfolge, nur Symbole
 let RMINI=[];
 function mini(immer){const F2=$('#fxK');if(!F2)return;const zeig=BEF.map((r,i)=>[r,i]).filter(([r])=>bild(r.t)).slice(0,8),da=new Set(zeig.map(z=>z[0])),zu=BEF.filter(r=>!da.has(r));RMINI=[...zu,...(zu.length&&immer.length?['-']:[]),...immer];
@@ -95,6 +104,7 @@ function passe(immer){if(immer)IMM=immer;REST=IMM;const mb=F.querySelector('[dat
 // Erst nach dem Bild: das Anwählen wartet nie auf die Leiste
 let RQ=0;function bald(){if(RQ)return;RQ=requestAnimationFrame(()=>{RQ=0;if(C.drag||K.MODE)return;try{zeichne()}catch(e){console.warn('Befehlsleiste',e)}})}
 H.refresh.push(()=>{/* mod:befehle */bald()});
+new MutationObserver(bald).observe($('#view'),{attributes:true,attributeFilter:['class']});// Ansicht gewechselt
 new ResizeObserver(()=>passe()).observe(F);
 
 /* ---------- Bedienung ---------- */
@@ -121,7 +131,8 @@ document.body.insertAdjacentHTML('beforeend','<div id="bfw"><label class="r">Anz
 const BW=$('#bfw');
 function werte(op){OP=op;const offen=op==='arop',b=WO2&&WO2.isConnected&&WO2.offsetWidth?WO2:fxK(op==='versatz'?'of':'ar')||Z;WO2=null;
  BW.className='auf '+(op==='versatz'?'versatz':'reihe');BW.querySelector('span').textContent=offen?'':op==='versatz'?'dann Seite im Plan anklicken':'dann Richtung im Plan anklicken';BW.querySelector('button').hidden=!offen;
- const q=b.getBoundingClientRect(),oben=!!b.closest('#bfl');BW.style.left=Math.max(4,Math.min(q.left,innerWidth-BW.offsetWidth-6))+'px';BW.style.top=(oben||q.top<50?q.bottom+4:q.top-BW.offsetHeight-6)+'px';
+ const q=b.getBoundingClientRect(),oben=!!b.closest('#bfl');BW.style.left=Math.max(4,Math.min(q.left,innerWidth-BW.offsetWidth-6))+'px';const L=(oben?b:b.closest('#fxbar')||b).getBoundingClientRect(),u=L.bottom+4;BW.style.top=(oben||u+BW.offsetHeight<innerHeight-8?u:L.top-BW.offsetHeight-6)+'px';// unter der Leiste, damit die Seite am Bauteil anklickbar bleibt
+
  const f=$(op==='versatz'?'#fx_d':'#fx_n');f.focus();f.select()}
 function werteZu(){BW.classList.remove('auf');OP=''}
 function reihe(){const n=C.kontext3.zahl('fx_n'),a=C.kontext3.zahl('fx_a')/100;werteZu();C.say(C.kontext3.reiheOpen(n,a))}

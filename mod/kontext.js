@@ -276,7 +276,7 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
  if(!id){
   if(C.CLIP)L.push(it('Einfügen',()=>C.paste(),'Ctrl+V'));
   if(C.viewMode==='plan')L.push(it('Alles wählen',()=>{C.hl=new Set(C.idsInBox([-1e4,-1e4],[1e4,1e4]));C.sel=null;C.refresh();C.say(C.hl.size+' Elemente im Geschoss gewählt.')},'Ctrl+A'));
-  L.push(it('Ganzes Blatt zeigen',()=>{if(C.viewMode==='plan'){C.fitPlan();C.renderPlan()}else if(C.fitElev){C.fitElev();C.renderPlan()}}));
+  L.push(it('Alles zeigen',()=>C.allesZeigen(),'Pos1'));/* gleicher Name und gleiche Wirkung wie «Alles» unten (26.12.2026) */
   L.push(it('Rückgängig',()=>C.undo(),'Ctrl+Z'));
   if(C.sel||C.hl.size)L.push(it('Auswahl aufheben',()=>C.select(null),'Esc'));
   {const ex=[];for(const f of (H.ctxLeer||[])){try{const r2=f(p);if(r2&&r2.length)ex.push(...r2)}catch(err){console.warn(err)}}if(ex.length)L.push('-',...ex.map(e=>e.sub?e:it(e.t,e.f,e.key,e.cls)))}/* mod:unterlage2 Untermenü (sub) auch im leeren Plan */// mod:aufr HOOKS.ctxLeer: Einträge im leeren Plan (z.B. «Plan drehen …»)

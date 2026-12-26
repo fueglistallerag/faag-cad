@@ -38,7 +38,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `start` | `()` nach dem Laden des Modells | – |
 | `dimPos` | `(kette, gezogeneKette\|null, punkt)` nach dem Berechnen der Lage einer neuen/gezogenen Masskette (mod/fehler.js: Fang) | – (darf `kette.base` ändern) |
 | `dimSet` | `(kette)` nach dem Setzen/Verschieben einer Masskette, vor `commit` (mod/fehler.js: Ketten verschmelzen) | – |
-| `ctxLeer` | `(punkt)` Rechtsklick in den leeren Plan (mod/kontext.js; mod:aufr «Plan drehen …») | Liste `[{t:'Name',f(){…}}]` |
+| `ctxLeer` | `(punkt)` Rechtsklick in den leeren Plan (mod/kontext.js; mod:aufr «Plan drehen …»); erscheint auch oben in der Leiste, wenn nichts gewählt ist (mod/befehle.js) | Liste `[{t:'Name',f(){…}}]` |
 | `run` | `(text)` Befehlszeile, vor `local()` (async, nicht in HOOKS vorbelegt: `C.HOOKS.run=C.HOOKS.run||[]`) | `true` = erledigt (mod/ki.js: Vorschau) |
 | `rdpExtra` | `(panel)` Feld Visualisierung/Foto im 3D (`#rdp`, mod/render.js; mod:studie Prompt «Wie soll es aussehen?») | HTML |
 | `jointsNach` | `()` am Ende von `joints()` (mod/waendezu.js: Ecken jeder Winkel, T mit Toleranz, mehrere Wände an einem Punkt; nicht in HOOKS vorbelegt) | – (ändert `C.J`) |

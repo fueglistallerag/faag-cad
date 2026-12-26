@@ -10,7 +10,7 @@ const knoepfe=i=>ev(i=>[...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb
 try{
 // ---------- 1. Register Import / Export ----------
 const tabs=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b=>b.textContent));
-ok(tabs[3]==='Import/Export'&&!tabs.includes('Import')&&!tabs.includes('Export')&&!tabs.includes('Einfügen')&&!tabs.includes('Ausgabe'),'ein Register Import/Export (Christian 19.12.2026) '+tabs.join(','));
+ok(tabs[1]==='Import/Export'&&!tabs.includes('Import')&&!tabs.includes('Export')&&!tabs.includes('Einfügen')&&!tabs.includes('Ausgabe'),'ein Register Import/Export (Christian 19.12.2026) '+tabs.join(','));
 await p.click('#rb [data-rbtab="3"]');await p.waitForTimeout(150);
 const ex=await knoepfe(3);console.log('Export:',ex.map(x=>x.t).join(' | '));
 ok(ex.filter(x=>/^IFC/.test(x.t)).length===2&&ex.some(x=>x.t==='IFC')&&ex.some(x=>x.t==='IFC importieren'),'Import/Export: genau «IFC» und «IFC importieren»');
