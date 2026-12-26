@@ -102,6 +102,9 @@ Export-Menü: Knopf in `#expm` einfügen.
 - Anwählen: `C.select(id)` zeichnet einmal; beim Loslassen ohne Bewegung `C.losgelassen()` statt `C.refresh()` (zeichnet nur, wenn das Bild nicht mehr stimmt). Während des Anwählens ist `C.tempo.ruh.wahl` wahr: am Modell hat sich nichts geändert, Berechnungen nicht wiederholen.
 - Der Zeiger im Plan ist ein echter Mauszeiger (CSS `cursor:url`), nie ausblenden und selber zeichnen: Selbst gezeichnetes läuft der Hand nach. Test 275. Aussehen fix (Christian 25.12.2026): durchgehende Linien, kleines Quadrat, am Fangpunkt orange, kein zweiter Zeiger. Zieht der Fang das Kreuz von der Maus weg (Klasse `bdxf`), wird das Quadrat gezeichnet und der Mauszeiger ist weg.
 - Weit herausgezoomt blendet `mod/lesbar.js` am Bildschirm Texte und Masse aus (Christian 25.12.2026), gestuft nach `C.pv.s`; Planblatt, Druck und Export bleiben vollständig. Neue Massketten als eine Gruppe mit `data-ak` zeichnen, dann verschwinden sie als Ganzes. Test 277.
+- Platzsuche für Texte (`mod/masszahl.js`): zuerst Kästen vergleichen, beim ersten Hindernis aufhören, `isPointInFill` nur in Flächen, deren Kasten den Punkt enthält. Am 25.12.2026 standen Schnitte sonst Sekunden still (Test 312).
+- Was beim Anwählen Spalten auf- oder zuklappt, gehört in `HOOKS.vorWahl` (läuft vor dem Zeichnen), sonst wird der Plan zweimal gezeichnet.
+- Test 313 misst jede Ansicht am grossen Testprojekt gegen eine feste Rechenaufgabe: Wer etwas ans Zeichnen hängt (`planPost`, `elevAfter`, `elevData` …), lässt ihn vor der Übergabe laufen.
 - Test 197 zählt die Arbeit je Handgriff. Zeiten messen: `node tests/tempo-messen.cjs [Drosselung] [nur=Tür|Fenster]` am Testprojekt `tests/tempo-modell.cjs`.
 
 ## Regeln

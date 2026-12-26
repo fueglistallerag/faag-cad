@@ -206,4 +206,5 @@ import './leibung.js';// mod:leibung Dämmung bis unter die Fensterbank, Leibung
 import './stempelluecke.js';// mod:stempelluecke Autos/Möbel unter dem Raumstempel unterbrochen (Christian 25.12.2026)
 import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahlen (Christian 25.12.2026 Probeausdruck)
 import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick
+import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell: Fallstränge, Grundleitung, Schächte, Rechnung SN 592 000 (Christian 26.12.2026)
 import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)

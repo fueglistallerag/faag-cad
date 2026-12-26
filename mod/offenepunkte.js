@@ -16,7 +16,7 @@ const wer=()=>{try{const b=window.BZ_SERVER&&window.BZ_SERVER.benutzer;if(b&&b.k
 const PKEY=()=>'bzcad-op-zeigen-'+wer();
 const zeigenBeimOeffnen=()=>localStorage.getItem(PKEY())!=='0';
 const heute=()=>new Date().toLocaleDateString('de-CH');
-const notizen=()=>{const M=C.M;if(!M)return[];if(!Array.isArray(M.notizen))M.notizen=[];return M.notizen};
+const notizen=neu=>{const M=C.M;if(!M)return[];if(!Array.isArray(M.notizen)){if(!neu)return[];/* nur lesen ändert die Zeichnung nicht, sonst fragt BAUZENTRO nach F5 grundlos nach zwei Ständen */M.notizen=[]}return M.notizen};
 
 function startPunkte(){const M=C.M,o=[];if(!M)return o;const g=C.GEL&&C.GEL.G&&C.GEL.G();
  const st=M.start,leer=!st||st.spaeter||!Object.keys(st.a||{}).length;
@@ -42,7 +42,7 @@ function draw(){let P=$('#opP');if(!OPEN){if(P)P.remove();return}const host=$('#
   `<label class="opz"><input type="checkbox" data-op="zeigen"${zeigenBeimOeffnen()?' checked':''}> Beim Öffnen eines Projekts zeigen, wenn etwas offen ist</label>`}
 const notiz=n=>`<div class="opn${n.erl?' erl':''}"><input type="checkbox" data-opn="${esc(n.id)}"${n.erl?' checked':''} title="${n.erl?'wieder offen':'erledigt'}"><span>${esc(n.t)}<small>${esc(n.von||'')} ${esc(n.am||'')}${n.erl?' · erledigt '+esc(n.erlVon||'')+' '+esc(n.erlAm||''):''}</small></span><button type="button" class="opx" data-opdel="${esc(n.id)}" title="Notiz löschen">×</button></div>`;
 function neu(){const i=$('#opNeu'),t=i&&i.value.replace(/\s+/g,' ').trim();if(!t){if(i)i.focus();return}
- notizen().push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.slice(0,400),von:wer(),am:heute(),erl:false});C.commit();draw();const j=$('#opNeu');if(j)j.focus();C.say('Notiz gespeichert: «'+t+'».')}
+ notizen(true).push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.slice(0,400),von:wer(),am:heute(),erl:false});C.commit();draw();const j=$('#opNeu');if(j)j.focus();C.say('Notiz gespeichert: «'+t+'».')}
 function klick(e){const r=e.target.closest('[data-opi]');if(r&&!e.target.closest('button')){springen(+r.dataset.opi);return}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.opdel){const L=notizen(),i=L.findIndex(n=>n.id===b.dataset.opdel);if(i>=0){const t=L[i].t;L.splice(i,1);C.commit();draw();C.say('Notiz gelöscht: «'+t+'» (Ctrl+Z holt sie zurück).')}return}
@@ -66,7 +66,7 @@ function pruefen(){const M=C.M;if(!M)return;const id=M.projId||M.ulKey||'';if(id
 document.addEventListener('pointerdown',e=>{if(!OPEN||!AUTO)return;const P=$('#opP');if(P&&P.contains(e.target))return;schliessen()},true);
 H.start.push(()=>setTimeout(pruefen,900));H.refresh.push(()=>{setTimeout(pruefen,0);if(OPEN&&!document.activeElement?.closest?.('#opP'))draw()});
 H.commands.push(s=>{s=String(s).trim();if(/^(offene punkte|pendenzen|notizen|was ist offen\??)$/i.test(s)){oeffnen();return'Offene Punkte: Startfragen, Prüfung und Notizen zum Plan.'}
- const m=s.match(/^notiz[:\s]+(.+)$/i);if(m){notizen().push({id:'n'+Date.now().toString(36),t:m[1].trim().slice(0,400),von:wer(),am:heute(),erl:false});C.commit();if(OPEN)draw();return'Notiz gespeichert: «'+m[1].trim()+'».'}return null});
+ const m=s.match(/^notiz[:\s]+(.+)$/i);if(m){notizen(true).push({id:'n'+Date.now().toString(36),t:m[1].trim().slice(0,400),von:wer(),am:heute(),erl:false});C.commit();if(OPEN)draw();return'Notiz gespeichert: «'+m[1].trim()+'».'}return null});
 try{if(C.RB)C.RB.extra.push({tab:'Grundlagen',group:'Projekt',icon:'<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',label:'Offene Punkte',title:'Offene Punkte: Startfragen, Fehler aus der Prüfung, eigene Notizen zum Plan',run:()=>oeffnen()})}catch(e){}
 document.head.insertAdjacentHTML('beforeend',`<style>
 #opP{position:absolute;top:10px;left:10px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border:1px solid var(--rand,#ddd);border-radius:12px;box-shadow:0 6px 24px #0002;z-index:2;/* unter Startfragen (3) und Unterlage (4) */padding:10px 12px;font-size:13px}
