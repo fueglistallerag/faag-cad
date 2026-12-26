@@ -33,8 +33,9 @@ console.log(JSON.stringify({doors:r.doors,dj:r.dj,L:r.L,H:r.H,nF:r.nF,fL:r.fL,rL
 ok(r.doors.length>=5&&r.doors.every(d=>r.dj.includes(d)),'Fuge in jeder Türöffnung ('+r.dj.length+' von '+r.doors.length+')');
 ok(r.L>=2&&r.Lc.length>=1,'L-Raum an der einspringenden Ecke geteilt ('+r.L+' Felder)');
 ok(r.H>=2,'Halle 9.7 m lang geteilt ('+r.H+' Felder)');
-const zuviel=r.all.filter(f=>f.A>40.005||Math.max(f.w,f.h)>8.005||(Math.min(f.w,f.h)>=.6&&Math.max(f.w,f.h)/Math.min(f.w,f.h)>1.505)||!f.rect);
-ok(r.all.length>=8&&!zuviel.length,'Anhydrit: alle '+r.all.length+' Felder ≤ 40 m², ≤ 8 m, ≤ 1:1.5, rechteckig '+JSON.stringify(zuviel));
+// Räume bis 12 m² bleiben ganz (Christian 26.12.2026), das Seitenverhältnis ist dort nur ein Hinweis
+const zuviel=r.all.filter(f=>f.A>40.005||Math.max(f.w,f.h)>8.005||(f.A>12&&(Math.max(f.w,f.h)/Math.min(f.w,f.h)>1.555||!f.rect))||f.bad.length);
+ok(r.all.length>=8&&!zuviel.length,'Anhydrit: alle '+r.all.length+' Felder ≤ 40 m², ≤ 8 m, über 12 m² ≤ 1:1.5 und rechteckig '+JSON.stringify(zuviel));
 ok(r.du===1&&r.duR===1,'Dusche bodeneben: Aussparung schraffiert');
 ok(r.leg&&/SIA 251:2008/.test(r.legT)&&/Anhydrit-UB \(Calciumsulfat\) mit Bodenheizung/.test(r.legT)&&/Feld max. 40 m², Seite max. 8 m, Seitenverhältnis max. 1:1.5/.test(r.legT)&&/Randdämmstreifen min. 8 mm/.test(r.legT)&&r.rand>20,'Legende (Fugen, Randstreifen, Aussparung, Grundlage) und Randstreifen');
 ok(await ev(()=>!!document.querySelector('[data-fuprops]')&&/Bewegungsfugen/.test(document.querySelector('[data-fuprops]').textContent)),'rechts Übersicht mit Laufmetern');
@@ -47,7 +48,7 @@ await warte(()=>!!document.querySelector('#fuMenu'));
 await p.click('#fuMenu .it:has-text("Unterlagsboden: Zement")');
 await warte(()=>CAD.M.fugen&&CAD.M.fugen.ub==='z'&&/Zement-UB mit Bodenheizung/.test((document.querySelector('#svg [data-fulegende]')||{}).textContent||''));
 r=await ev(()=>{const P=CAD.FU.levelPlan('EG'),all=P.R.filter(x=>!x.ohne&&!x.sl).flatMap(x=>x.FF.F);return{nF:P.nF,L:P.R.find(x=>x.r.name==='Atelier').FF.F.length,
- bad:all.filter(f=>f.A>30.005||Math.max(f.w,f.h)>6.005||(Math.min(f.w,f.h)>=.6&&Math.max(f.w,f.h)/Math.min(f.w,f.h)>1.505)).length}});
+ bad:all.filter(f=>f.A>12&&(f.A>30.005||Math.max(f.w,f.h)>6.005)).length}});
 ok(r.L>=3&&r.nF>r0nF&&r.bad===0,'Zement: Teilung feiner (Atelier '+r.L+' Felder, total '+r.nF+' statt '+r0nF+'), alle ≤ 30 m², ≤ 6 m');
 // Fuge in der Halle ziehen (0.5 m nach Osten)
 const H0=await ev(()=>{const x=CAD.FU.levelPlan('EG').R.find(x=>x.r.name==='Halle');const i=x.cuts.findIndex(c=>c.a==='x');return{id:x.r.id,i,c:x.cuts[i].c,s:CAD.pv.s}});
