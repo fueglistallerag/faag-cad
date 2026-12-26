@@ -37,7 +37,12 @@ C.trennung={karte,neu:()=>{CA.t=0;CA.k=''}};
 // Dämmung ausserhalb der Dämmhülle (Christian 25.12.2026: «wenn sie vorläuft und nicht wärmetechnisch relevant ist, dann muss sie nicht isoliert sein»):
 // Wandstück mit Dämmung, das auf beiden Seiten an Kaltes grenzt (Aussenluft, Loggia, unbeheizter Raum). Meldung mit «Beheben»:
 // Stück abtrennen (an der Trennung, sonst wo die warme Seite aufhört) und Typ ohne Dämmung, die Seite am Raum bleibt stehen. Nie still.
-function kaltBei(w,I,s,sg){const q=C.pt(I,s,sg*(I.T/2+.3)),r=C.M.rooms.find(r=>r.lv===w.lv&&r.poly&&r.poly.length>2&&C.inPoly(q,r.poly));if(!r)return{k:true,r:null};return{k:!!(C.masse2&&C.masse2.roomKalt(r)),r}}
+// Christian 26.12.2026 «Wieso das Loch?»: hinter der Aussenwand stand eine Innenwand mit Vorwänden (45 cm ohne Raum). Ein Punkt in einer
+// anderen Wand ist nie «kalt», sonst schlug die Prüfung dort «Dämmung weglassen» vor und es entstand ein Loch in der Dämmung.
+function stoesst(w,v){const I=C.infC.get(w.id);if(!I)return false;const d=p=>{const r=[p[0]-I.a[0],p[1]-I.a[1]],al=r[0]*I.u[0]+r[1]*I.u[1];return al>-.05&&al<I.L+.05&&Math.abs(I.u[0]*r[1]-I.u[1]*r[0])<=I.T/2+.05};return d(v.a)||d(v.b)}
+// nur Wände, die an diese Wand stossen (Innenwand) oder Vorwände an einer solchen Wand – Brüstungen und parallele Wände bleiben aussen vor
+function inWand(w,q){for(const v of C.M.walls){if(v===w||v.lv!==w.lv||hasD(v))continue;/* gedämmte Wand = Grenze der Dämmhülle, bleibt wie bisher */const h=v.vw&&C.M.walls.find(x=>x.id===v.vw.h);if(!stoesst(w,v)&&!(h&&stoesst(w,h)))continue;const J=C.infC.get(v.id);if(!J)continue;const rel=[q[0]-J.a[0],q[1]-J.a[1]],al=rel[0]*J.u[0]+rel[1]*J.u[1],pp=Math.abs(J.u[0]*rel[1]-J.u[1]*rel[0]);if(al>-.05&&al<J.L+.05&&pp<=J.T/2+.05)return true}return false}
+function kaltBei(w,I,s,sg){const q=C.pt(I,s,sg*(I.T/2+.3)),r=C.M.rooms.find(r=>r.lv===w.lv&&r.poly&&r.poly.length>2&&C.inPoly(q,r.poly));if(!r)return{k:!inWand(w,q),r:null};return{k:!!(C.masse2&&C.masse2.roomKalt(r)),r}}
 function vorlauf(){const o=[];if(!C.masse2||!C.masse2.roomKalt)return o;
  for(const w of C.M.walls){if(!hasD(w)||(C.ugHuelle&&C.ugHuelle(w.lv)))continue;/* UG rundum gedämmt (Bürostandard) */const I=C.infC.get(w.id);if(!I||I.L<.5)continue;const st=[];let rA=null,rB=null;
   for(let s=.05;s<I.L-.02;s+=.1){const A=kaltBei(w,I,s,1),B=kaltBei(w,I,s,-1);st.push(A.k&&B.k);if(A.k&&B.k){rA=rA||A.r;rB=rB||B.r}}
@@ -62,6 +67,25 @@ function ohneDaemm(id){const v=vorlauf().find(q=>q.w.id===id);if(!v||!C.treppenw
  if(!typOhne(w,v.sg,ly))return null;C.trennung.neu();
  const t=C.WT[w.type]||{};return`Wand ${v.ganz?'':'ab der Hausecke '}ohne Dämmung: ${t.kurz||w.type}, die Seite am Raum bleibt stehen.`}
 if(C.hgFix)C.hgFix.push([RXV,'Dämmung weglassen',c=>ohneDaemm(c[2])]);
+// Loch in der Dämmung: ein Wandstück ohne Dämmung zwischen zwei gedämmten Stücken derselben Flucht (frühere Korrektur «Dämmung weglassen»
+// an einer Innenwand). Meldung mit «Dämmung durchziehen»: Stück bekommt den Typ der Nachbarn, rückt auf ihre Flucht, alles wird eine Wand.
+const near=(p,q,t)=>Math.hypot(p[0]-q[0],p[1]-q[1])<=t;
+function nachbarn(w){const I=C.infC.get(w.id);if(!I)return null;let A=null,B=null;
+ for(const v of C.M.walls){if(v===w||v.lv!==w.lv||!hasD(v))continue;const J=C.infC.get(v.id);if(!J||Math.abs(I.u[0]*J.u[1]-I.u[1]*J.u[0])>.01||I.u[0]*J.u[0]+I.u[1]*J.u[1]<0)continue;
+  if(near(v.b,w.a,.12))A=v;else if(near(v.a,w.b,.12))B=v}
+ return A&&B&&A.type===B.type?{A,B}:null}
+function loecher(){const o=[];for(const w of C.M.walls){if(hasD(w)||!/~/.test(w.type))continue;const I=C.infC.get(w.id);if(!I||I.L>1.2)continue;const n=nachbarn(w);if(!n)continue;
+ if(vorlauf().some(v=>v.w===w))continue;o.push({w,...n})}return o}
+const RXL=/Loch in der Dämmung/;
+H.checks.push(()=>{const o=[];try{for(const v of loecher()){const lv=C.lvOf(v.w.lv);o.push(['w',`${lv?lv.name:''}: Loch in der Dämmung – Aussenwand auf ${C.infC.get(v.w.id).L.toFixed(2)} m ohne Dämmung, beidseits gedämmt.`,v.w.id,'Wärmeschutz'])}}catch(e){console.warn('loch',e)}return o});
+function durchziehen(id){const v=loecher().find(q=>q.w.id===id);if(!v)return null;const {w,A,B}=v,JA=C.infC.get(A.id),u=JA.u;
+ const LA=JA.L,LW=C.infC.get(w.id).L;
+ C.M.open.forEach(x=>{if(x.wall===w.id){x.wall=A.id;x.t+=LA}});const LAW=Math.hypot(B.a[0]-A.a[0],B.a[1]-A.a[1]);
+ const sB=(B.a[0]-A.a[0])*u[0]+(B.a[1]-A.a[1])*u[1];C.M.open.forEach(x=>{if(x.wall===B.id){x.wall=A.id;x.t+=sB}});
+ const L=(B.b[0]-A.a[0])*u[0]+(B.b[1]-A.a[1])*u[1];A.b=[A.a[0]+u[0]*L,A.a[1]+u[1]*L];
+ C.M.walls=C.M.walls.filter(x=>x!==w&&x!==B);C.joints();
+ return `Dämmung durchgezogen: ${C.WT[A.type]&&C.WT[A.type].kurz||A.type} läuft wieder als eine Wand durch.`}
+if(C.hgFix)C.hgFix.push([RXL,'Dämmung durchziehen',c=>durchziehen(c[2])]);
 
 /* ================= Sockel: Aussenwand bündig über der Wand darunter ================= */
 // Christian 25.12.2026 (Ausdruck 1:50, Schnitt B): am Übergang zum XPS springen Wand, Deckenstirn und Dämmung. Ursache ist die Lage der
