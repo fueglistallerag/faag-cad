@@ -464,10 +464,10 @@ function deckeTrennen(t,v,KP,cuts,E){const tr=t.s.trenn||'kpa';const B=KP.filter
    const u0=dir>0?k.a:Math.max(v[0],k.b-bb),u1=dir>0?Math.min(v[1],k.a+bb):k.b;cuts.push({u0,u1,z0:zu-d,z1:zu,mat:'daemm',kpaU:1,kpaL:{u:(u0+u1)/2,z:zu-d,art:'unten',d}});L.push({u:(u0+u1)/2,z:zu-d,art:'unten',d})}}
  else{L.push({u:(B[0].a+B[0].b)/2,z:zu,art:'keine'});cuts[cuts.length-1].kpaL={u:(B[0].a+B[0].b)/2,z:zu,art:'keine'}}
  return true}
-C.HOOKS.elevDraw&&C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E)return'';/* Anschriften an den Schnittflächen: die werden zwischen den Aufrufen wiederverwendet, E nicht */const KL=(E._kpa||[]).concat((D.cuts||[]).filter(c=>c.kpaL).map(c=>c.kpaL));if(!KL.length)return'';let o='<g pointer-events="none" data-kpa="1">';const fs=Math.max(7,C.T(1.8)),seen=new Set();
+C.HOOKS.elevDraw&&C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E)return'';/* Anschriften an den Schnittflächen: die werden zwischen den Aufrufen wiederverwendet, E nicht */const KL=(E._kpa||[]).concat((D.cuts||[]).filter(c=>c.kpaL).map(c=>c.kpaL));if(!KL.length)return'';let o='<g pointer-events="none" data-kpa="1">';const fs=C.T(1.8),seen=new Set();
  for(const x of KL){const k=x.art+Math.round(x.u*10);if(seen.has(k))continue;seen.add(k);const a=C.W2S([x.u,x.z]),b=C.W2S([x.u+.35,x.z-.45]);
   const t=x.art==='uz'?'Betonbalken am Deckenversatz, nach Angabe Bauingenieur':x.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':x.art==='unten'?`Dämmung unter Decke ${Math.round(x.d*100)} cm, Statik nach Angabe Bauingenieur`:'Decke ohne Trennung: Wärmebrücke';
-  o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${x.art==='keine'?'#c00':'#111'}" stroke-width="${C.lw(.13)}"/><text x="${(b[0]+2).toFixed(1)}" y="${(b[1]+fs*.35).toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${x.art==='keine'?'#c00':'#111'}" paint-order="stroke" stroke="#fff" stroke-width="3">${t}</text>`}
+  o+=`<g data-aufort="${C.esc(JSON.stringify({id:'kpa'+t,n:1,f:x.art==='keine'?'#c00':'#111',A:[[[+x.u.toFixed(3),+x.z.toFixed(3)]]]}))}"><line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${x.art==='keine'?'#c00':'#111'}" stroke-width="${C.lw(.13)}"/><text x="${(b[0]+2).toFixed(1)}" y="${(b[1]+fs*.35).toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT}" fill="${x.art==='keine'?'#c00':'#111'}" paint-order="stroke" stroke="#fff" stroke-width="3">${t}</text></g>`}
  return o+'</g>'});
 // Brüstungskrone nach Bürodetail 26 (597): Holzauflager mit Gefälle 5 % zur Terrasse, Abdeckblech 5 cm vor beiden Seiten mit Tropfkante,
 // Abdichtung innen hochgezogen bis 12 cm über Belag (SIA 271) mit Sockelschutzblech und Bitumenkeil. 1:50 und gröber nur der Umriss
@@ -563,8 +563,10 @@ C.HOOKS.elevDraw.push(D=>{const E=D&&D.E;if(!E||!E.cut||(C.scale||50)<=20)return
  for(const c of D.cuts){const P=c.abdL;if(!P||P.length<2)continue;const u0=Math.min(...P.map(q=>q[0])),u1=Math.max(...P.map(q=>q[0]));if(P[0][0]!==P[1][0]&&hat.some(h=>u0>=h[0]-.02&&u1<=h[1]+.02))continue;L.push(P)}
  if(!L.length)return'';
  return '<g pointer-events="none" data-abd="1">'+L.map(P=>`<polyline points="${P.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="${C.lw(.35)}" stroke-dasharray="${C.T(1.6).toFixed(1)} ${C.T(.8).toFixed(1)}"/>`).join('')+'</g>'});
+const okOrt=(t,E)=>Math.max(...t.deckR.flatMap(rectPts).map(q=>dot(sub(q,E.O),E.u)))+.25;
+C.okTerrassen=D=>{const A=ana();return A&&D&&D.E?A.terr.map(t=>[okOrt(t,D.E),t.ok]):[]};// Stellen der Koten «OK Terrasse» in der Ansicht (mod:werk50 weicht aus)
 C.HOOKS.elevDraw.push(D=>{const A=ana();if(!A||!D||!D.E)return'';let o='';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
- for(const t of A.terr){const pts=t.deckR.flatMap(rectPts);if(E.cut&&!pts.some(q=>Dp(q)>0))continue;const u=Math.max(...pts.map(U))+.25,c=C.W2S([u,t.ok]),k=C.T(1);
+ for(const t of A.terr){const pts=t.deckR.flatMap(rectPts);if(E.cut&&!pts.some(q=>Dp(q)>0))continue;const u=okOrt(t,E),c=C.W2S([u,t.ok]),k=C.T(1);
   o+=`<g pointer-events="none"><path d="M${(c[0]-k*1.2).toFixed(1)} ${(c[1]-k*1.8).toFixed(1)}h${(k*2.4).toFixed(1)}l${(-k*1.2).toFixed(1)} ${(k*1.8).toFixed(1)}z" fill="#fff" stroke="#111" stroke-width="${C.lw(.18)}"/>${C.koteStrich(c)}<text x="${(c[0]+k*2).toFixed(1)}" y="${(c[1]-k*.6).toFixed(1)}" font-size="${Math.max(8,C.T(2)).toFixed(1)}" font-family="${C.FONT}">OK ${t.s.belag==='platten'?'Terrasse':'Flachdach'} ${C.kote(t.ok)}</text></g>`}
  return o});
 

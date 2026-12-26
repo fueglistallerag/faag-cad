@@ -173,6 +173,7 @@ import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verb
 import './raumeinheit.js';// mod:raumeinheit Raum als Einheit: Apparate/Möbel rücken mit den Seitenwänden, Meldung wenn kein Platz (Christian 22.12.2026)
 import './badtrenn.js';// mod:badtrenn Bad-Trennwand per Rechtsklick (Christian 22.12.2026)
 import './treppenwand.js';// mod:treppenwand Absatz Beton UG / Backstein EG an der Treppe: Meldung, aufdoppeln oder Kern anpassen (Christian 23.12.2026)
+import './backstein.js';// mod:backstein Betonsturz über die ganze Mauerdicke bis zur Decke, ein breiterer Stein statt Aufdoppelung (Christian 26.12.2026)
 import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/aus in der Statusleiste, Prüfung nach SIA 500 (Christian 23.12.2026)
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)
@@ -208,6 +209,7 @@ import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Form
 import './fein.js';// mod:fein Visualisierung im Stillstand fast wie ein Foto: Tageslicht, weiche Schatten, feine Materialien (Christian 25.12.2026)
 import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön gerechnet (Christian 25.12.2026)
 import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
+import './aufort.js';// mod:aufort Bauteiltexte im Schnitt an freier Stelle, Punkte wo der ganze Aufbau vorhanden ist (Christian 26.12.2026)
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
 import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb des Bauteils, kein Absatz an Fenster und Decke (Christian 25.12.2026)
 import './deckenband.js';// mod:deckenband Dämmband der Wand trennt die durchlaufende Decke (Christian 25.12.2026)

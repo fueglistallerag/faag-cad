@@ -71,6 +71,8 @@ function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.F
  h+=`</table><p class="sub">Bürostandard: Decke 28 cm, über Tiefgarage 35 cm («DE 47 TG»). Im Schnitt lassen sich Geschosshöhe und Kote auch direkt anklicken.</p>`;
  {const kw=(M.grund||{}).kwl,kq=(M.grund||{}).kwlQ;
   h+=`<div class="grrow" data-grsec="kwl"><label>Kontrollierte Lüftung</label><select data-gr="kwl">${[['','– offen –'],['ja','ja'],['nein','nein']].map(([a,t])=>`<option value="${a}" ${(kw||'')===a?'selected':''}>${t}</option>`).join('')}</select><small class="sub">${kq?'aus BAUZENTRO (Entscheid Lüftung). ':''}${kw==='ja'?'Decken mind. '+cm(KWLMIN)+' cm Beton (Lüftungsrohre in der Decke), darunter Meldung.':''}</small></div>`}
+ {const rb=C.rbStd?C.rbStd():.08;/* Christian 26.12.2026: Fensterrahmen 8 cm als Grundlage */
+  h+=`<div class="grrow" data-grsec="frahmen"><label>Fensterrahmen cm</label><input data-gr="fRahmen" inputmode="decimal" size="4" value="${cm(rb)}"><small class="sub">Blendrahmen, davon 2 cm sichtbar, der Rest ist von der Dämmung überdeckt. Bürovorgabe 8 cm. Eigene Werte je Fenstertyp bleiben.</small></div>`}
  if(M.levels.some(l=>l.z<-.5)){const ud=(M.grund||{}).ugD||'';/* Bürostandard Christian 25.12.2026: UG immer rundum gedämmt, auch kalter Keller und unter der Bodenplatte */
   h+=`<div class="grrow" data-grsec="ugd"><label>Dämmung UG</label><select data-gr="ugD">${[['','rundum'],['beheizt','nur beheizte Räume']].map(([a,t])=>`<option value="${a}" ${ud===a?'selected':''}>${t}</option>`).join('')}</select><small class="sub">${ud?'Kalte Kellerwände ohne Dämmung möglich.':'Bürostandard: ganzes UG in der Dämmhülle, auch unter der Bodenplatte.'}</small></div>`}
  h+=`<h4>Bodenaufbau (gehört zum Raum)</h4><div class="grly">${FAUF.map(l=>`<div><span>${cm(+l[1])} cm</span>${esc(l[2]==='Unterlagsboden'?'Unterlagsboden Anhydrit':l[2]==='Belag'?'Belag (Platten / Parkett)':l[2])}</div>`).join('')}<div><span><b>${cm(fa)} cm</b></span><b>Total</b> (Bürostandard)</div></div>`;
@@ -125,9 +127,11 @@ function setKote(id,z){const M=C.M,i=M.levels.findIndex(l=>l.id===id);if(i<0||!i
  else{const nh=lv.h-d;if(M.levels.length>1&&(nh<2-1e-6||nh>6+1e-6))return C.say(`${lv.name} würde ${C.fm(nh)} m hoch – Geschosshöhe zwischen 2.00 und 6.00 m.`);
   lv.z=Math.round(z*1e4)/1e4;if(M.levels.length>1)lv.h=Math.round(nh*1e4)/1e4}
  C.commit();C.say(`${lv.name}: OK FB ${kote(lv.z)}${i>0?', '+M.levels[i-1].name+' '+C.fm(M.levels[i-1].h)+' m hoch, darüber verschoben':''}.`)}
+function rahmenSetzen(v){const M=C.M;if(!(v>=.04&&v<=.2))return C.say('Fensterrahmen zwischen 4 und 20 cm.');M.fRahmen=Math.round(v*1000)/1000;C.commit();C.say(`Fensterrahmen ${cm(M.fRahmen)} cm: Licht, Grundriss, Schnitt, Fassade, 3D und Fensterliste angepasst.`);return true}
 function onChange(e){const t=e.target,a=t.dataset&&t.dataset.gr;if(!a)return;const M=C.M,[k,id]=a.split(':'),v=t.value,n=num(v),lv=id&&C.lvOf(id);
  if(k==='z'){const s0=String(v).trim();if(/^±?0([.,]0*)?$/.test(s0))setKote(id,C.kz0?C.kz0():0);else if(isFinite(n))setKote(id,n+(C.kz0?C.kz0():0));return draw()}
  if(k==='nn'){setNN(n);return draw()}
+ if(k==='fRahmen'){if(isFinite(n))rahmenSetzen(n/100);return draw()}
  if(k==='ugD'){M.grund=Object.assign({},M.grund||{});if(v)M.grund.ugD=v;else delete M.grund.ugD;C.commit();C.say(v?'Dämmung UG nur um beheizte Räume.':'Dämmung UG rundum (Bürostandard).');return draw()}
  if(k==='kwl'){M.grund=Object.assign({},M.grund||{});if(v)M.grund.kwl=v;else delete M.grund.kwl;delete M.grund.kwlQ;C.commit();C.say(v==='ja'?'Kontrollierte Lüftung: Decken mind. '+cm(KWLMIN)+' cm.':v==='nein'?'Ohne kontrollierte Lüftung.':'Lüftung offen.');return draw()}
  if(k==='h'){if(isFinite(n)&&lv)C.setLvH(id,n>20?n/100:n);return draw()}
@@ -173,6 +177,9 @@ H.commands.push(s=>{if(/^(grundlagen|geschosse|geschosshöhen?)$/.test(s)){oeffn
 C.grundlagen={oeffnen,schliessen,setKote,hinweis,get offen(){return OPEN}};
 
 // Meldung: Decke dünner als das Minimum mit kontrollierter Lüftung
+// ältere Zeichnung mit 7 cm Fensterrahmen: Hinweis mit «Beheben», nie still umstellen
+C.HOOKS.checks.push(()=>{const M=C.M;if(!M||+M.fRahmen>0||!M.open.some(o=>o.kind==='fenster'&&!o.ab))return[];return[['h',`Fensterrahmen ${cm(C.rbStd())} cm (alte Vorgabe), Bürovorgabe ist ${cm(C.RAHMEN_STD)} cm.`,null,'Grundlagen']]});
+C.HOOKS.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Fensterrahmen 8 cm'))C.hgFix.push([/^Fensterrahmen .* Bürovorgabe ist/,'Fensterrahmen 8 cm',()=>{rahmenSetzen(C.RAHMEN_STD);return'Fensterrahmen 8 cm übernommen.'}])});
 C.HOOKS.checks.push(()=>{const mn=C.kwl();if(!mn)return[];const out=[],M=C.M,top=M.levels[M.levels.length-1];
  for(const lv of M.levels){if(lv===top||topFlach(lv))continue;const d=DK(lv);if(d<mn-.004)out.push(['w',`Decke über ${lv.name}: Beton ${cm(d)} cm, mit kontrollierter Lüftung mind. ${cm(mn)} cm (Grundlagen).`,null])}
  const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(A)for(const t of A.terr){const d=t.zd-t.zu;if(d<mn-.004)out.push(['w',`Decke unter der Terrasse ${t.hi?t.hi.name:''}: Beton ${cm(d)} cm, mit kontrollierter Lüftung mind. ${cm(mn)} cm.`,null])}

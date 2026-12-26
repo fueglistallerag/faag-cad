@@ -7,7 +7,7 @@
 // Bedienelemente (anklickbare Masse mit Rahmen, data-ed) und Hinweise (.hint) bleiben unberührt.
 const C=window.CAD,H=C.HOOKS;H.elevAfter=H.elevAfter||[];
 function boxes(svg){const out=[];
- for(const t of svg.querySelectorAll('text')){if(t.closest('[data-ed],.hint,defs,clipPath,pattern,[data-nokot]'))continue;if(!t.textContent.trim())continue;
+ for(const t of svg.querySelectorAll('text')){if(t.closest('[data-ed],.hint,defs,clipPath,pattern,[data-nokot],[data-aufort]'))continue;if(!t.textContent.trim())continue;
   let b;try{b=t.getBBox()}catch(_){continue}if(!b||!b.width||!b.height)continue;
   const m=t.getCTM(),sm=svg.getCTM();if(!m||!sm)continue;const k=sm.inverse().multiply(m);
   // Box in SVG-Koordinaten; gedrehte Texte (z.B. senkrechte Beschriftungen) bleiben stehen und gelten als Hindernis

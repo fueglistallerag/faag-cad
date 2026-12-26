@@ -4,7 +4,7 @@
 //            der Tür, Fassadenpfeile mit Namen, «Siehe Plan Nr. …» im Raumstempel, Türliste auf dem Blatt, Erdbebenwand (Rechtsklick).
 // Schnitt:   Raumnummer und Name, lichte Höhe roh/fertig mit Bodenaufbau und Decke, Raumbreiten und Wandstärken je Geschoss, Fensterkoten
 //            roh und fertig, UK Bodenplatte/Frostriegel, Erdreich schraffiert.
-// Fassade:   Fensterbreiten je Geschoss und Fensterhöhen je Achse, Decken, Innenwände und Fundation dahinter gestrichelt, Fenstertext.
+// Fassade:   Fensterbreiten je Geschoss und Fensterhöhen in einer durchgehenden Kette, Decken, Innenwände und Fundation dahinter gestrichelt, Fenstertext.
 // Gezeichnet wird nur, was im Modell steht. Öffnungsmasse des Modells sind Rohmasse (C.d50.fkoten).
 const C=window.CAD,H=C.HOOKS,VX=C.VX;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
@@ -96,7 +96,7 @@ function schnittTeil(D){const E=D.E,M=C.M;let o='';const W=D.cuts.filter(c=>wm(c
    // Höhe an der Stelle der Kette: Decke oder Dach darüber
    const uk=(()=>{const S=D.cuts.filter(c=>!c.thin&&c.u0<=um&&c.u1>=um&&(c.mat==='beton'||c.poly)).map(c=>[zAn(c),c]).filter(([z])=>z!=null&&z>lv.z+1.2&&z<lv.z+lv.h+3).sort((a,b)=>a[0]-b[0]);return S[0]})();
    const name=(C.roomNr?C.roomNr(q.r)+'  ':'')+q.r.name,p=C.W2S([um,lv.z+1.5]);
-   if(einmal&&br/mm(1)>name.length*1.35)o+=txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5));
+   if(einmal&&br/mm(1)>name.length*1.35)o+=`<g data-aufort="${esc(JSON.stringify({id:'raum'+q.r.id,A:[[[+um.toFixed(3),+(lv.z+1.5).toFixed(3)]]],r:[q.a,q.b,lv.z+.1,uk?uk[0]:lv.z+2.4].map(v=>+v.toFixed(3))}))}">`+txt(p,esc(name),` text-anchor="middle" font-weight="700" data-w50raum="${esc(q.r.id)}"`,0,0,T(2.5))+'</g>';/* mod:aufort neben Türen, Möbel und Autos */
    const boden=D.cuts.some(c=>!c.thin&&c.mat==='beton'&&c.u0<=um&&c.u1>=um&&(c.poly?true:Math.abs(c.z1-(lv.z-(C.faOf?C.faOf(lv):FA)))<.02));
    if(uk&&br>.9){const Z=[lv.z,uk[0]];if(boden)Z.unshift(lv.z-FA);if(!uk[1].poly&&uk[1].z1-uk[1].z0<.8)Z.push(uk[1].z1);o+=kette(Z,q.a+Math.min(br*.16,mm(8)),true,'data-w50hoehe')}}}
  // Fensterkoten: aussen neben der Wand
@@ -127,6 +127,29 @@ H.ctx.push((el,id)=>{if(!el||!ansicht()||!ZULETZT||C.kindOf(id)!=='open')return 
  return[{t:el.fmass?'Masse hier weglassen (wie Nachbarfenster)':'Masse auch an diesem Fenster',f(){if(el.fmass)delete el.fmass;else el.fmass=1;C.commit();C.say(el.fmass?'Höhenmasse und Koten stehen auch an diesem Fenster.':'Höhenmasse und Koten stehen nur noch am ersten Fenster der Reihe.')}}]});
 function reihen(D){const F=fenster(D),R=[];for(const l of C.M.levels){const L=F.filter(i=>lvF(i)===l.id);if(!L.length)continue;const V=D.items.filter(i=>i.t==='f'&&i.wid&&(wand(i.wid)||{}).lv===l.id);const a=[...V,...L],P=rund([Math.min(...a.map(i=>i.u0)),Math.max(...a.map(i=>i.u1)),...L.flatMap(i=>[i.u0,i.u1])]),g=R.find(r=>r.P.length===P.length&&r.P.every((v,i)=>Math.abs(v-P[i])<.006));if(g)g.n.push(l.name);else R.push({P,n:[l.name]})}return R}
 C.werk50FassZeilen=D=>an()&&ansicht()&&D&&D.E&&!D.E.cut?reihen(D):[];// mod:fassmass: Platz unter den Ketten
+// Fensterhöhen zusammengezogen (Christian 26.12.2026 «Vermassung könnte auch zusammengezogen werden und durchgängig sein»):
+// je Geschoss zählt die Reihe mit den meisten gleichen Fenstern, dazu die OK Boden jedes Geschosses. Die Linie steht dort, wo sie über die ganze
+// Höhe kein Fenster, keine Tür, kein Rohr und keine Kote trifft, möglichst nahe bei den angeschriebenen Fenstern. Gibt es keine solche Stelle,
+// bleibt es bei einer Kette je Fensterachse.
+const HOEHEN=new WeakMap();
+function hoehen(D){let R=HOEHEN.get(D);if(R)return R;const F=fenster(D),M=C.M,REP=F.filter(i=>!ohneMass(D,i)),
+  achsen=L=>{const A=[];for(const i of L){const g=A.find(g=>Math.abs(g.u0-i.u0)<.06&&Math.abs(g.u1-i.u1)<.06);if(g)g.L.push(i);else A.push({u0:i.u0,u1:i.u1,L:[i]})}
+   return A.map(g=>{const l=C.lvOf(lvF(g.L.slice().sort((a,b)=>a.z0-b.z0)[0])),Z=g.L.flatMap(i=>[i.z0,i.z1]);if(l)Z.push(l.z);return{u:g.u0-mm(4),Z}})};
+ const HAUPT=[];for(const l of M.levels){const n=new Map();for(const i of F)if(lvF(i)===l.id){const k=gleich(i),v=n.get(k)||{n:0,i};v.n++;if(i.u0<v.i.u0)v.i=i;n.set(k,v)}const v=[...n.values()].sort((a,b)=>b.n-a.n||a.i.u0-b.i.u0)[0];if(v)HAUPT.push(v.i)}
+ R={k:null,E:achsen(REP)};if(HAUPT.length){const E=achsen(REP.filter(i=>!HAUPT.includes(i))),za=Math.min(...HAUPT.map(i=>C.lvOf(lvF(i)).z)),zb=Math.max(...HAUPT.map(i=>i.z1)),Z=[...M.levels.map(l=>l.z).filter(z=>z>=za-.001&&z<zb),...HAUPT.flatMap(i=>[i.z0,i.z1])];
+  const X=[],zu=(u0,u1,z0,z1)=>{if(z1>za&&z0<zb)X.push([u0,u1])},zp=i=>i.z0!=null?[i.z0,i.z1]:i.pts&&i.pts.length?[Math.min(...i.pts.map(q=>q[1])),Math.max(...i.pts.map(q=>q[1]))]:null;
+  for(const i of D.items){const z=zp(i);if(!z||!isFinite(i.u0))continue;if(i.t==='w'||i.t==='d'||i.s50==='rohr'||i.t==='p'&&i.u1-i.u0<.4&&z[1]-z[0]>.4)zu(i.u0,i.u1,...z)}
+  for(const i of REP)zu(i.u0,i.u0+.08+mm(18),i.z0-mm(4),i.z1+mm(3));// Koten «UK.F.ST», «OK.R.BR»
+  for(const [u,z] of C.okTerrassen?C.okTerrassen(D):[])zu(u-mm(2),u+mm(21),z,z+mm(4));// Kote «OK Terrasse»
+  for(const g of E)zu(g.u-mm(3.5),g.u+mm(1.5),Math.min(...g.Z),Math.max(...g.Z));
+  // Kette mit den Zahlen links davon; auf jedem Geschoss muss dort Fassade sein
+  const WF=D.items.filter(q=>q.t==='f'&&q.wid),wo=u=>HAUPT.every(i=>WF.some(q=>(wand(q.wid)||{}).lv===lvF(i)&&q.u0<=u-mm(3.4)&&q.u1>=u+mm(1.5))),
+   frei=u=>!X.some(x=>x[0]<u+mm(1.5)&&x[1]>u-mm(3.4)),kn=[...HAUPT.map(i=>i.u0-mm(4)),...X.flatMap(x=>[x[0]-mm(4),x[1]+mm(4)])],
+   weg=u=>HAUPT.reduce((s,i)=>s+Math.min(Math.abs(u-i.u0),Math.abs(u-i.u1)+mm(8)),0),
+   u=kn.filter(u=>frei(u)&&wo(u)).sort((a,b)=>weg(a)-weg(b))[0];
+  if(u!=null)R={k:{u,Z},E}}
+ HOEHEN.set(D,R);return R}
+C.werk50Hoehe=D=>an()&&ansicht()&&C.chains&&D&&D.E&&!D.E.cut?hoehen(D).k:null;// mod:fassmass: Materialangabe daneben
 function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
  // Decken, Innenwände, Fundation dahinter: wie im Muster (617 WG3-026, 597 21Z/24Z) nur kurz angedeutet, an der Hausecke und wo eine Wand auf die Decke trifft
  const ECK=.8,KURZ=.4,DECK=[],WAND=[];
@@ -143,9 +166,8 @@ function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(s
   const S=[];for(const [x,y] of D.S.map(q=>[Math.max(D.a,q[0]),Math.min(D.b,q[1])]).filter(q=>q[1]>q[0]).sort((p,q)=>p[0]-q[0])){const e=S[S.length-1];if(e&&x<=e[1])e[1]=Math.max(e[1],y);else S.push([x,y])}
   for(const [x,y] of S)for(const z of D.Z)o+=ln([x,z],[y,z])}
  o=`<g data-w50="hinten" pointer-events="none">${o}</g>`;
- // Fensterhöhen je Achse, links neben dem Fenster
- const A=[];for(const i of F){if(ohneMass(D,i))continue;const g=A.find(g=>Math.abs(g.u0-i.u0)<.06&&Math.abs(g.u1-i.u1)<.06);if(g)g.L.push(i);else A.push({u0:i.u0,u1:i.u1,L:[i]})}
- for(const g of A){const l=C.lvOf(lvF(g.L.slice().sort((a,b)=>a.z0-b.z0)[0])),Z=g.L.flatMap(i=>[i.z0,i.z1]);if(l)Z.push(l.z);const u=g.u0-mm(4);o+=kette(Z,u,true,'data-w50fh')}
+ // Fensterhöhen: eine durchgehende Kette über alle Geschosse, abweichende Fenster mit eigener Kette links daneben
+ const HK=hoehen(D);if(HK.k)o+=kette(HK.k.Z,HK.k.u,true,'data-w50fh');for(const g of HK.E)o+=kette(g.Z,g.u,true,'data-w50fh');
  // Fenstertext: Rohmass und Öffnungsart unter der Nummer
  const OA={fest:'fest',k:'Kipp',s:'Schiebe',d:'Dreh',dk:'Dreh-Kipp'};for(const i of F){const x=i.o,t=(+x.w).toFixed(2)+' / '+(+x.h).toFixed(2),b=(i.u1-i.u0)/mm(1);if(b<15)continue;const T0=x.ft&&C.ftypen?C.ftypen.typ(x.ft):null,oa=x.oa||(T0&&T0.oa)||'dk',c=C.W2S([(i.u0+i.u1)/2,sicht(D,i)]);
   o+=`<g data-w50="ftext" pointer-events="none">`+txt(c,'roh '+t,` text-anchor="middle" fill="#111"${HOF()}`,0,T(3.6),T(1.8))+txt(c,OA[oa]||'',` text-anchor="middle" fill="#111"${HOF()}`,0,T(6),T(1.8))+'</g>'}
