@@ -116,7 +116,7 @@ function feldEl(){let d=$('#s6ein');if(d)return d;d=document.createElement('div'
  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();feldOk()}else if(e.key==='Escape'){e.preventDefault();od()?(K().openCancel(),feldZu(),C.say('Abgebrochen.')):cancel()}});
  i.addEventListener('input',()=>{vorschau();feldZeigen();C.renderPlan()});return d}
 const getippt=()=>{const i=$('#s6in');return i&&document.activeElement===i&&i.value.trim()?i.value:''};
-function feldTippen(ch){const i=feldEl().querySelector('input');feldZeigen();i.focus();i.value=ch;vorschau();feldZeigen();C.renderPlan()}
+function feldTippen(ch){const i=feldEl().querySelector('input');feldZeigen();i.style.display='';/* ohne Basispunkt ist das Feld noch weg, unsichtbar nimmt es keinen Cursor an */i.focus();i.value=ch;vorschau();feldZeigen();C.renderPlan()}
 function feldZu(){const d=$('#s6ein');if(!d)return;d.style.display='none';const i=d.querySelector('input');i.value='';if(document.activeElement===i)i.blur()}
 function feldZeigen(){const o=od();if(!MV&&!o)return feldZu();const d=feldEl(),i=d.querySelector('input'),tip=getippt(),v=MV?MV.vor||MV.d:null,zahl=C.fmMm||fm;
  const fang=MV&&MV.hov&&MV.hov.fk?(LABN[MV.hov.fk]||MV.hov.lab):'',basis=MV&&MV.stage==='base',weg=MV?len(v):o.o.wall===o.S.wall?Math.abs(o.o.t-o.S.t):null;
@@ -146,12 +146,12 @@ function wegAus(q){if(!MV)return null;const t=String(q).trim().toLowerCase().rep
  let u;if(r[2]!=null){const a=+r[2]*DEG;u=[Math.cos(a),Math.sin(a)]}else{u=richtung();if(!u)return 'Zuerst mit der Maus die Richtung zeigen (oder Basispunkt klicken), dann den Abstand tippen – oder «Δx Δy».'}
  return[r9(u[0]*L),r9(u[1]*L)]}
 // Richtung: Basispunkt → Maus; ohne Basispunkt: Ausgangspunkt (Klick aufs Element) → Maus. Von Hand gezeigt ist sie nie genau, darum
-// rastet sie auf waagrecht/senkrecht und auf das Lot zur gewählten Wand; eine Referenzlinie geht immer quer oder längs zu sich selbst.
+// rastet sie auf waagrecht/senkrecht, das Lot zur gewählten Wand oder deren Richtung (was am nächsten liegt); eine Referenzlinie geht immer quer oder längs zu sich selbst.
 function richtung(){const v=MV.stage==='ziel'?MV.d:(MV.p0&&MV.cur?sub(MV.cur,MV.p0):[0,0]);if(len(v)<1e-6)return null;
  const n=nrm(v),e=MV.ids.length===1&&C.findAny(MV.ids[0]),li=e&&strecke(e);
  const na=(ax,gr)=>{let b=null,bd=Math.cos(gr*DEG);for(const a of ax)for(const s of [1,-1]){const c=s*dot(a,n);if(c>=bd-1e-9){bd=c;b=mul(a,s)}}return b};
- if(li){const u=nrm(sub(li[1],li[0])),ax=[u,[-u[1],u[0]]],r=na(ax,C.kindOf(MV.ids[0])==='refl'?45:10);if(r)return r}
- const g=na([[1,0],[0,1]],10);if(g)return g;
+ const u=li&&nrm(sub(li[1],li[0])),ax=li?[u,[-u[1],u[0]]]:[];if(li&&C.kindOf(MV.ids[0])==='refl')return na(ax,45.01);
+ const g=na([...ax,[1,0],[0,1]],10);if(g)return g;// die nächstliegende Richtung
  const a0=Math.atan2(v[1],v[0]),a=Math.round(a0/(15*DEG))*15*DEG;return Math.abs(a0-a)<2*DEG?[Math.cos(a),Math.sin(a)]:n}
 const strecke=e=>Array.isArray(e.a)&&Array.isArray(e.b)&&e.a.length===2&&e.b.length===2&&isFinite(e.a[0])&&isFinite(e.b[0])&&!e.poly&&!e.arc?[e.a,e.b]:null;
 function tippen(q){const r=wegAus(q);return Array.isArray(r)?done(r):r}

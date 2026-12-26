@@ -788,6 +788,7 @@ function placeOpening(w,kind,tpl,t,extra={}){
 }
 function del(id,hart){
  if(id==='PK')return false;
+ if((HOOKS.vorWandWeg||[]).length){const w=M.walls.find(x=>x.id===id);if(w)HOOKS.vorWandWeg.forEach(f=>f(w))}// mod:bedienung2 Nachbarn bis zur Hausecke
  if(!hart&&/^R\d+$/.test(id||'')){const r=M.rooms.find(x=>x.id===id);if(r&&(HOOKS.raumDel||[]).some(f=>f(r)))return true}// mod:raumfenster Raum bleibt (nur Name weg), hart = wirklich löschen
  {const x=XK.find(x=>id&&id.startsWith(x.pre));if(x){const n=(M[x.k]||[]).length;M[x.k]=(M[x.k]||[]).filter(e=>e.id!==id);return n!==M[x.k].length}}
  if(id==='DACH'){M.roof.typ='kein';return true}if(id&&id[0]==='K'){const n=(M.kamine||[]).length;M.kamine=(M.kamine||[]).filter(k=>k.id!==id);return n!==M.kamine.length}
