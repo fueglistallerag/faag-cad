@@ -53,13 +53,13 @@ H.refresh.push(()=>{syncTpl();if(!C.M||!C.M.open)return;for(const o of C.M.open)
 
 /* Typ einer Öffnung zuweisen, Parameter in die Öffnung übernehmen */
 function fitW(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return;const f=C.fitOpening(w,o.t,o.w,o);if(f&&f.err){if(H.openFit.length)H.openFit.forEach(g=>g(o))}else if(f&&f.t!==undefined)o.t=f.t}
-function applyType(o,T,keepSize){o.ft=T.id;o.tpl='FT_'+T.id;if(!keepSize){o.w=T.w;o.h=T.h}
+function applyType(o,T,keepSize){o.ft=T.id;o.tpl='FT_'+T.id;if(!keepSize){o.w=T.w;o.h=T.h+(T.kind==='fenster'&&+o.rvo||0)}
  if(T.kind==='fenster'){if(!keepSize)o.sill=T.sill;o.fl=T.fl;o.oa=T.oa;o.lage=T.lage;o.mat=T.mat;if(T.sk){o.sk=T.sk;o.skh=T.skh}else delete o.sk}
  else{o.sill=0;if(!o.mb)o.mb=T.mb;delete o.art}
  fitW(o)}
 // Änderung am Typ → alle Öffnungen mit diesem Typ nachführen (nur die Felder, die die Öffnung selbst trägt)
 const INST={w:'w',h:'h',sill:'sill',fl:'fl',oa:'oa',lage:'lage',mat:'mat',sk:'sk',skh:'skh'};
-function propagate(T,k){if(!INST[k])return;for(const o of users(T.id)){if(T.kind!=='fenster'&&!['w','h'].includes(k))continue;if(k==='sk'&&!T.sk)delete o.sk;else o[INST[k]]=T[k];if(k==='w')fitW(o)}}
+function propagate(T,k){if(!INST[k])return;for(const o of users(T.id)){if(T.kind!=='fenster'&&!['w','h'].includes(k))continue;if(k==='sk'&&!T.sk)delete o.sk;else o[INST[k]]=k==='h'?T.h+C.rvO(o):T[k];if(k==='w')fitW(o)}}
 function ownType(id){if(!C.M.ftypen)C.M.ftypen=[];let u=C.M.ftypen.find(t=>t.id===id);if(!u){const T=typ(id);u=JSON.parse(JSON.stringify(T));C.M.ftypen.push(u)}return u}
 function setParam(id,k,v){const u=ownType(id);u[k]=v;propagate(typ(id),k);syncTpl(true)}
 function dupType(id){const T=typ(id);if(!T)return null;let n=1;const ids=new Set(allTypes().map(t=>t.id));while(ids.has('U'+n))n++;const u=JSON.parse(JSON.stringify(T));u.id='U'+n;u.name=T.name+' Kopie';
@@ -165,9 +165,9 @@ H.elevPost.push(D0=>{const E=D0.E,cuts=D0.cuts;if(!E||!E.cut||!cuts)return;const
  const rng=c=>c.poly?[Math.min(...c.poly.map(q=>q[0])),Math.max(...c.poly.map(q=>q[0])),Math.min(...c.poly.map(q=>q[1])),Math.max(...c.poly.map(q=>q[1]))]:[c.u0,c.u1,c.z0,c.z1];
  for(const o of M.open){if(!o.ft||o.art||o.ea)continue;const T=typ(o.ft);if(!T)continue;const w=M.walls.find(x=>x.id===o.wall);if(!w||!M.walls.includes(w))continue;const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;
   const n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,Qr=(dA,dB)=>[pt(I,lo,dA),pt(I,hi,dA),pt(I,hi,dB),pt(I,lo,dB)],full=Qr(I.d[0]-.2,I.d[n]+.2);const ds=full.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;
-  const zb=lv.z+(o.sill||0),zt=zb+o.h,iv=ivCut(full);if(!iv)continue;
+  const zb=lv.z+(o.sill||0),zo=zb+o.h,rv=C.rvO(o),zt=zo-rv/* mod:rahmenverb */,iv=ivCut(full);if(!iv)continue;
   for(let k=cuts.length-1;k>=0;k--){const c=cuts[k];if(c.ft)continue;const mine=c.s50==='fen'||(!c.poly&&['frame','glas','holz'].includes(c.mat));if(!mine)continue;const r=rng(c);
-   if(r[0]>=iv[0]-.08&&r[1]<=iv[1]+.08&&r[2]>=zb-.12&&r[3]<=zt+.05)cuts.splice(k,1)}
+   if(r[0]>=iv[0]-.08&&r[1]<=iv[1]+.08&&r[2]>=zb-.12&&r[3]<=zo+.05)cuts.splice(k,1)}
   const A=(dA,dB,z0,z1,mat)=>{const j=ivCut(Qr(dA,dB));if(j&&z1>z0)cuts.push({u0:j[0],u1:j[1],z0,z1,mat,ft:o.id})};
   const uAt=d=>{const j=ivCut(Qr(d-.0005,d+.0005));return j?(j[0]+j[1])/2:null};
   if(T.kind==='fenster'){const G=fgeo(o,I,T),{si,f0,f1:fi,din,dout}=G,rb=+T.rb,fb=+T.fb,hs=T.art==='hs'||o.oa==='s',fest=(o.oa||T.oa)==='fest';
@@ -179,8 +179,7 @@ H.elevPost.push(D0=>{const E=D0.E,cuts=D0.cuts;if(!E||!E.cut||!cuts)return;const
    else{A(f0,fi,zb,zb+rb,'frame');A(f0,fi,zt-rb,zt,'frame');
     const s0=f0+si*Math.abs(fi-f0)*.18,s1=fi-si*.006,gm=(s0+s1)/2,gd=/3-fach|3fach|dreifach/i.test(T.glas||'')?.022:.012;
     if(!fest){A(s0,s1,zb+rb,zb+rb+fb,'frame');A(s0,s1,zt-rb-fb,zt-rb,'frame');A(gm-gd,gm+gd,zb+rb+fb,zt-rb-fb,'glas')}else A(gm-gd,gm+gd,zb+rb,zt-rb,'glas')}
-   // Anschlag: Dämmung überdeckt den Blendrahmen oben
-   if(G.lap>0&&Math.abs(f0-dout)>.02)A(dout,f0,zt-G.lap,zt,'daemm');
+   if(rv>.002)A(f0,fi,zt,zo,'frame');// Rahmenverbreiterung; die Dämmung davor kommt in einem Stück aus dem Kern
    // Fensterbank aussen: Neigung, Überstand, Tropfnase
    if((o.sill||0)>.05&&T.fbaMat&&T.fbaMat!=='keine'){const st=T.fbaMat==='Stein',th=st?.04:.012,dI=f0+si*.02,dO=dout-si*(+T.fbaUe||0),uI=uAt(dI),uO=uAt(dO);
     if(uI!=null&&uO!=null){const drop=Math.abs(dI-dO)*Math.tan((+T.fbaNeig||0)*Math.PI/180),zI=zb-.003,zO=zI-drop,sg=Math.sign(uO-uI)||1,tn=T.fbaTropf?(st?.015:.03):0;
@@ -206,7 +205,7 @@ H.elevDraw.unshift(D=>{let o='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toF
    o+=`<g data-ft="ansicht" data-ftyp="${esc(T.id)}"${ma}>`;
    if(i.bank&&T.fbaMat&&T.fbaMat!=='keine'){const lp=i.lap||0,th=T.fbaMat==='Stein'?.05:.03;o+=R(u0-lp-.02,u1+lp+.02,z0-th,z0,'#fff',.25,' data-ft="fba"');if(T.fbaTropf)o+=Ln(u0-lp-.02,z0-th+.012,u1+lp+.02,z0-th+.012,.1)}
    o+=R(u0,u1,z0,z1,'#fff',.25);if(hs)o+=Ln(u0,zr,u1,zr,.18);
-   const W=u1-u0-2*rb,ww=(W-(nf-1)*mull)/nf,h0=zr+rp*(hs?.5:1),h1=z1-rb;
+   const W=u1-u0-2*rb,ww=(W-(nf-1)*mull)/nf,h0=zr+rp*(hs?.5:1),h1=z1-rb-Math.max(0,C.rvO(x)-((i.lapT||0)-(i.lap||0)))/* mod:rahmenverb nicht überdeckt */;
    for(let f=0;f<nf;f++){const a=u0+rb+f*(ww+mull),b=a+ww;if(f>0&&mull)o+=R(a-mull,a,h0,h1,'#fff',.13,' data-ft="pfosten"');
     if(!fest){o+=R(a,b,h0,h1,'#fff',.13,' data-ft="fluegel"');o+=R(a+fb,b-fb,h0+fb,h1-fb,'#e3eef7',.13)}else o+=R(a,b,h0,h1,'#e3eef7',.13);
     const wx=(H.winElev||[]).map(g=>{try{return g(i,{f,nf,g0:a,g1:b,h0,h1,ft,hs})}catch(_){return null}}).find(r=>r!=null);if(wx)o+=wx}

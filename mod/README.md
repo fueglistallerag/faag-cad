@@ -203,3 +203,4 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - KI-Lauf (`RUN` in ki.js): die Person zeichnet weiter. Beim Übernehmen spielt `nachspielen()` die geprüften Schritte (`gut`) auf den heutigen Stand nach, Kennungen neuer Bauteile werden umgesetzt. Nie `afterSnap` über einen neueren Stand legen.
 - Grenze der Brücke: 12 Schritte je Durchgang. claudeRun macht mit dem erreichten Stand bis zu 3 Durchgänge, 4 Fehler in Folge beenden den Auftrag; Gelungenes kommt trotzdem in die Vorschau.
 - Verlauf der Aufträge: `buch()`, localStorage `bzcad-ki-verlauf:<Projekt>`, Knopf neben «Ausführen» und Grundlagen › Verlauf.
+- Rahmenverbreiterung am Fenster (`o.rvo`, `o.rvd` = bis Decke, mod/rahmenverb.js) ist in `o.h` enthalten: Fensterhöhe = `o.h - C.rvO(o)`. Überdeckung durch die Dämmung oben `C.lapU(o)`, seitlich `C.lapO(o)`. Die Dämmung vor dem Rahmen kommt im Schnitt in einem Stück aus dem Kern (elevData), kein eigenes Teil zeichnen. Test 386.
