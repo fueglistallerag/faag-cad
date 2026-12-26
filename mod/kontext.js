@@ -52,7 +52,7 @@ function xfEl(e,id,fp,fv,an,mir){const k=C.kindOf(id);
   if(mir!=null){[e.a,e.b]=[e.b,e.a];const L=len(sub(e.b,e.a));C.M.open.forEach(o=>{if(o.wall===e.id){o.t=L-o.t;if(o.hinge)o.hinge=o.hinge==='l'?'r':'l'}});
    if(e.arc){const A=e.arc,sw=C.waende.arcGeo(A).sw;e.arc={...A,a:A.b,b:A.a,fix:(A.fix||[]).map(x=>({...x,t:sw-x.t}))}}}return}
  if(k==='room'){e.poly=e.poly.map(fp);if(mir!=null)e.poly.reverse();return}
- if(k==='stair'){e.a=fp(e.a);e.dir=nrm(fv(e.dir));if(mir!=null&&e.hl)[e.hl.l,e.hl.r]=[e.hl.r,e.hl.l];return}
+ if(k==='stair'){e.a=fp(e.a);e.dir=nrm(fv(e.dir));if(mir!=null)C.treppe2.gespiegelt(e);/* mod:treppe2 samt Drehsinn */return}
  if(k==='dim'){C.chainNorm(e);e.pts=e.pts.map(fp);e.base=fp(e.base);e.dir=nrm(fv(e.dir));return}
  if(k==='text'){e.p=fp(e.p);return}
  if(k==='kamin'){const q=fp([e.x,e.y]);e.x=q[0];e.y=q[1];const v=fv([1,0]);if(Math.abs(v[1])>.7)[e.b,e.t]=[e.t,e.b];return}
@@ -274,7 +274,7 @@ function showProps(){if(C.spalte)C.spalte.zeigen();const p=$('#props');if(!p)ret
 function doCopy(p){const ids=selIds();if(!ids.length)return;
  if(ids.length===1&&C.kindOf(ids[0])==='open'){C.CLIP=JSON.parse(JSON.stringify(C.findAny(ids[0])));C.CLIP._k='open';C.paste();return}
  const nids=cloneIds(ids);if(!nids.length){C.say('Das lässt sich nicht kopieren.');return}C.joints();setSel(nids);startMove(nids,p||center(nids),true)}
-function doMirror(ids,ax){if(ids.length&&ids.every(id=>/^ZS/.test(id))){C.say(C.symbole3.spiegel(ids,ax===0));return}ax=C.schirm.winkel(ax);/* Achse wie am Bildschirm */const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
+function doMirror(ids,ax){if(ids.length&&ids.every(id=>/^ZS/.test(id))){C.say(C.symbole3.spiegel(ids,ax===0));return}ax=C.schirm.winkel(ax);/* Achse wie am Bildschirm */if(ids.length===1&&C.kindOf(ids[0])==='stair')ax=C.treppe2.achse(C.findAny(ids[0]),ax);const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
 function doRot(ids,an){const c=center(ids);if(!c)return;if(($('#fx_k')||{}).checked){ids=cloneIds(ids);if(!ids.length)return;C.joints()}const S=snapOf(ids),T=rotF(c,an);xform(S,T.fp,T.fv,an,null);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Um '+fmA(an)+' gedreht.')}
 const it=(t,f,key,cls)=>({t,f,key,cls});
 function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.p,L=[];
