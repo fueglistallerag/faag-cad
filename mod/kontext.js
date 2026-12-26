@@ -34,7 +34,7 @@ function nameOf(id){if(isSperr(id))return 'Sperrzone';const el=C.findAny(id),k=C
 // Klick auf eine Fenster-/Türöffnung trifft immer die Öffnung, nie die Wand dahinter
 function openAt(p){if(!p)return null;C.joints();for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==C.M.cur)continue;const I=C.infC.get(w.id);if(!I)continue;
   const rel=sub(p,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<=I.T/2+.02&&Math.abs(al-o.t)<=o.w/2)return o}return null}
-function hitAt(e,p){let id=null;try{id=C.hitId(e)}catch(_){}
+function hitAt(e,p){let id=null;if(C.sel&&e.target.closest&&e.target.closest('[data-zg],[data-tr2]'))return C.sel;/* Dreh- und Spiegelknopf liegen auf dem Element */try{id=C.hitId(e)}catch(_){}
  if(C.viewMode==='plan'&&(!id||C.kindOf(id)==='wall')){const o=openAt(p);if(o)return o.id}
  return id}
 

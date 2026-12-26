@@ -111,7 +111,8 @@ H.down.unshift((e,p)=>{
  if(C.tool==='bauteil'&&uzOn())return uzDown(e,p);
  const g=e.target.closest&&e.target.closest('[data-tr2]');
  if(g){const st=selSt();if(!st)return false;e.preventDefault();try{C.svg.setPointerCapture(e.pointerId)}catch(_){}const k=g.dataset.tr2;
-  if(k==='rot'){const c=center(st);DR={k,st,c,a0:[...st.a],d0:[...st.dir],an0:Math.atan2(p[1]-c[1],p[0]-c[0]),x0:e.clientX,y0:e.clientY,moved:false,q:0};return true}
+  if(k==='rot'){const c=center(st);DR={k,st,c,a0:[...st.a],d0:[...st.dir],x0:e.clientX,y0:e.clientY,moved:false,q:0};return true}
+  if(k==='mir'){mirror(st,90);C.commit();C.say('Treppe gespiegelt.');return true}
   if(k==='pod'){DR={k,st,o:JSON.stringify(st.fx),x0:e.clientX,y0:e.clientY,moved:false};return true}
   return false}
  const ed=e.target.closest&&e.target.closest('[data-tr2ed]');
@@ -126,7 +127,7 @@ H.move.unshift((e,p)=>{CUR=p;
  if(PU){PU.shift=e.shiftKey;C.renderPlan();return false}
  if(!DR)return false;if(!DR.moved&&Math.hypot(e.clientX-DR.x0,e.clientY-DR.y0)<4)return true;DR.moved=true;const st=DR.st;
  if(DR.k==='mv'){let d=sub(p,DR.p0);const g=C.gs();d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g];st.a=add(DR.a0,d);DR.snap=snapWalls(st,tolPx(14));C.renderPlan();return true}
- if(DR.k==='rot'){const an=(Math.atan2(p[1]-DR.c[1],p[0]-DR.c[0])-DR.an0)/DEG,step=e.shiftKey?15:90,q=Math.round(an/step)*step;st.a=[...DR.a0];st.dir=[...DR.d0];if(q)rotate(st,q,DR.c);DR.q=q;C.renderPlan();return true}
+ if(DR.k==='rot'){const an=C.SYMB.drehZug(DR,DR.c,p);if(an==null)return true;const step=e.shiftKey?15:90,q=Math.round(an/step)*step;st.a=[...DR.a0];st.dir=[...DR.d0];if(q)rotate(st,q,DR.c);DR.q=q;C.renderPlan();return true}
  if(DR.k==='pod'){podFromPoint(st,p);C.renderPlan();return true}
  return true});
 H.up.unshift(()=>{if(!DR)return false;const d=DR;DR=null;const st=d.st;
@@ -162,9 +163,9 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
   o+=`<g pointer-events="none"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${BLUE}" stroke-width="2"/><line x1="${(a[0]+b[0])/2}" y1="${(a[1]+b[1])/2}" x2="${m[0].toFixed(1)}" y2="${m[1].toFixed(1)}" stroke="${BLUE}" stroke-width=".8"/></g>`;
   o+=lab(m,f1(Math.max(0,x.gap))+' cm','fg:'+x.w.id,'Wandabstand (Fuge) antippen und eintippen')}
  if(DR&&DR.k==='mv')return o;
- // Drehgriff oben rechts neben der Treppe
- {const ps=G.outline.map(SP),X=Math.max(...ps.map(q=>q[0])),Y=Math.min(...ps.map(q=>q[1])),c=[X+20,Y-20];
-  o+=`<g data-tr2="rot" style="cursor:grab"><title>Drehen: ziehen (90°-Schritte, Shift 15°) · Klick = 90°</title><circle cx="${c[0]}" cy="${c[1]}" r="12" fill="${BLUE}" stroke="#fff" stroke-width="2"/><path d="M${c[0]-5} ${c[1]+3}a6 6 0 1 1 5 3" fill="none" stroke="#fff" stroke-width="2"/><path d="M${c[0]-8} ${c[1]}l3 4 3-4" fill="#fff" stroke="#fff" stroke-width="1"/></g>`}
+ // Drehen und Spiegeln in der Mitte, bleiben beim Drehen am gleichen Ort (Christian 26.12.2026)
+ {const b=G.outline,q=[0,1].map(i=>Math.max(...b.map(p=>p[i]))-Math.min(...b.map(p=>p[i])));
+  o+=C.SYMB.mittenGriffe(SP(center(st)),Math.hypot(...q)/2*C.pv.s,'data-tr2="rot"','data-tr2="mir"','Drehen: ziehen (90°-Schritte, Shift 15°) · Klick = 90°')}
  // Podest-Griff und Stufenzahl je Lauf
  const R=runInfo(st);if(R){const pp=podPt(st);if(pp){const c=SP(pp);o+=`<rect data-tr2="pod" x="${c[0]-7}" y="${c[1]-7}" width="14" height="14" rx="2" fill="#fff" stroke="${BLUE}" stroke-width="2.2" style="cursor:move"><title>${R.f==='L'||R.f==='U'?'Podest':'Wendelung'} verschieben – Stufen springen um</title></rect>`}
   const P0=G.P[0].len,o2=P0+G.P[1].len,txt=v=>R.f==='L'||R.f==='U'?v+' Stufen':v+' gerade';

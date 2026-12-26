@@ -99,7 +99,7 @@ const zahl=(z,e)=>{let s=z.replace(/\s/g,'').replace(',','.'),h=0;if(/⁵$/.test
 // null = kein reiner Masswunsch; sonst {Z:[{seite,wert,bezug}],schraeg}
 function satz(q){let s=' '+String(q).toLowerCase().trim().replace(/[!?]+$|\.$/,'').replace(/\s+/g,' ')+' ';if(!/\d/.test(s)||/[\/x×]\s*\d/.test(s))return null;
  if(!new RegExp('wand|w[äa]nde|\\b('+SW+')\\b').test(s))return null;const t0=s.replace(/schr[äa]g\w*/g,'');if(VERBOTEN.test(t0))return null;
- const Z=[];let schraeg=false,wand=/wand|w[äa]nde/.test(s),bzAlle=null;
+ const Z=[];let vage=false,schraeg=false,wand=/wand|w[äa]nde/.test(s),bzAlle=null;
  for(let t of s.split(/,(?!\d)|;|\bund\b|\bsowie\b|\bdann\b/)){t=t.trim();if(!t)continue;
   if(!/\d/.test(t)){if(/schr[äa]g/.test(t)&&/pass|folg|mit|dreh|entsprech/.test(t)){schraeg=true;continue}
    if(/^((der|die|das) )?(ganze )?(rest|andere\w*|übrige\w*)( w[äa]nde| masse)? (bleib\w*|gleich|unver[äa]ndert)( (gleich|so|unver[äa]ndert|wie (es|sie) (ist|sind)))?$/.test(t))continue;
@@ -117,10 +117,10 @@ function satz(q){let s=' '+String(q).toLowerCase().trim().replace(/[!?]+$|\.$/,'
   rest=rest.replace(/\b(diese\w*|gew[äa]hlte\w*)/g,()=>{ok=nimm('gewaehlt')&&ok;return ' '});
   if(!ok)return null;
   rest=rest.replace(/\b(die|der|das|den|wand|w[äa]nde|seite|l[äa]nge|lang|mass|auf|soll\w*|muss|m[üu]ss\w*|es|sie|ist|sind|sein|wird|werden|haben|hat|mach\w*|setz\w*|[äa]nder\w*|bitte|neu|genau|exakt|statt|zu|in|an|ich|m[öo]chte|will|h[äa]tte|gern\w*|jetzt|dort)(?=\s)/g,' ').trim();
-  if(rest)return null;if(!seite){if(C.sel&&C.kindOf(C.sel)==='wall')seite='gewaehlt';else if(wand)return{frage:'Welche Wand soll '+fm(wert)+' m lang werden? Bitte die Seite nennen (rechts, links, oben, unten) oder die Wand anklicken.'};else return null}
+  if(rest)return null;if(!seite){vage=true;if(C.sel&&C.kindOf(C.sel)==='wall')seite='gewaehlt';else if(wand)return{vage,frage:'Welche Wand soll '+fm(wert)+' m lang werden? Bitte die Seite nennen (rechts, links, oben, unten) oder die Wand anklicken.'};else return null}
   Z.push({seite,wert,bezug})}
  if(!Z.length||(!wand&&!Z.some(z=>z.bezug)&&Z.length<2))return null;
- return{Z:Z.map(z=>({...z,bezug:z.bezug||bzAlle})),schraeg}}
+ return{Z:Z.map(z=>({...z,bezug:z.bezug||bzAlle})),schraeg,vage}}
 // Satz anwenden (ohne Speichern): {ok,…} | {ok:false,grund}
 function anwenden(S){if(S.frage)return{ok:false,frage:true,grund:S.frage};const Z=[];for(const z of S.Z){const f=finde(z.seite);if(!f.w)return{ok:false,frage:true,grund:f.frage,ids:f.ids};Z.push({id:f.w.id,wert:z.wert,bezug:z.bezug})}
  return setzen(Z,{schraeg:S.schraeg})}

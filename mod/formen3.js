@@ -76,6 +76,9 @@ const kurve=(a,b,c,d,n=8)=>Array.from({length:n+1},(_,i)=>{const t=i/n,s=1-t;ret
 function thermostat(N,c,y,z,w){N.rohr('chrom',[[c-w/2,y,z],[c+w/2,y,z]],.02,12);for(const s of [-1,1]){N.rohr('chrom',[[c+s*w*.5,y,z],[c+s*(w*.5-.032),y,z]],.0225,12);N.rohr('chrom',[[c+s*w*.26,y-.06,z],[c+s*w*.26,y-.045,z]],.034,16);N.rohr('chrom',[[c+s*w*.26,y-.05,z],[c+s*w*.26,y,z]],.014)}}
 function ausstattung(N,w,d,e){if(!e.ausst)return;const W=C.ausst.wand(e),y=W?W.y:0,a=C.ausst.art(e);
  for(const t of C.ausst.teile(e)){const P=pr(e,t.k);if(P)continue;if(t.k==='hand'||t.k==='stange'){stange(N,t);continue}
+  if(t.r!=null){const q=t.r*PI/180,c=Math.cos(q),s=Math.sin(q);N.mit(p=>[t.x+p[0]*c-p[1]*s,t.y+p[0]*s+p[1]*c,p[2]],()=>teil(N,{...t,x:-w/2},w,e,a,0));continue}/* an einer anderen Wand */
+  teil(N,t,w,e,a,y)}}
+function teil(N,t,w,e,a,y){
   const c=w/2+t.x,x0=c-t.w/2,x1=c+t.w/2,z=t.z,o=z+t.h;
   if(t.k==='druck'){N.mit(p=>[p[0],y+p[2],z+p[1]],()=>{N.kissen('taste',x0,0,0,x1,t.h,t.d*.75,.003,.006);N.scheibe('taste',c,t.h/2,t.d*.75,t.d,mn(t.w,t.h)*.31,28)})}
   else if(t.k==='papier'){N.quader('chrom',c-.02,y,o-.03,c+.02,y+t.d*.4,o);N.gitter('chrom',[[x0,y+t.d*.4,o],[x0,y+t.d*.75,o-.01],[x0,y+t.d,z]].map(p=>[p,[x1,p[1],p[2]]]));N.rohr('chrom',[[x0,y+t.d*.4,z+.012],[x1,y+t.d*.4,z+.012]],.005);N.rohr('chrom',[[x0+.004,y+t.d*.4,z+.012],[x0+.004,y+t.d*.4,o]],.004)}
@@ -86,7 +89,7 @@ function ausstattung(N,w,d,e){if(!e.ausst)return;const W=C.ausst.wand(e),y=W?W.y
   else if(a==='wa'){thermostat(N,c,y+.06,z,t.w);N.rohr('chrom',[[c,y+.06,z],[c,y+t.d-.03,z-.02],[c,y+t.d-.01,z-.03],[c,y+t.d-.01,z-.055]],.013,10)}
   else{const k=o-.05,hb=z+(k-z)*.62,m=y+.06,ya=y+t.d-.12,xs=c+.035;thermostat(N,c,m,z,t.w);N.rohr('chrom',[[c,m,z],[c,m,k-.01],[c,m+.012,k+.016],[c,m+.04,k+.026],[c,ya-.02,k+.026],[c,ya,k+.02],[c,ya,k]],.0115,10);N.scheibe('chrom',c,ya,k-.014,k,.12,32);N.rohr('chrom',[[c,y,k-.1],[c,m,k-.1]],.01);
    N.rohr('chrom',[[c,m,hb-.05],[c,m,hb]],.02,12);N.rohr('chrom',[[c,m,hb-.02],[xs,m+.012,hb-.02]],.01);N.rohr('chrom',[[xs,m+.01,hb-.03],[xs,m+.045,hb+.08],[xs,m+.09,hb+.14]],[.01,.013],10);N.rohr('chrom',[[xs,m+.085,hb+.155],[xs,m+.105,hb+.135]],.052,20);
-   N.rohr('chrom',[[c,m,z-.02],[c,m,z-.2],...kurve([c,m,z-.22],[c,m,z-.42],[c+.21,m+.02,z-.42],[c+.21,m+.02,z-.24]),...kurve([c+.21,m+.02,z-.24],[c+.2,m,z+.12],[xs,m+.005,z+.3],[xs,m+.01,hb-.03]).slice(1)],.007,6)}}}
+   N.rohr('chrom',[[c,m,z-.02],[c,m,z-.2],...kurve([c,m,z-.22],[c,m,z-.42],[c+.21,m+.02,z-.42],[c+.21,m+.02,z-.24]),...kurve([c+.21,m+.02,z-.24],[c+.2,m,z+.12],[xs,m+.005,z+.3],[xs,m+.01,hb-.03]).slice(1)],.007,6)}}
 const pr=(e,k)=>{const S=C.sanitas,R={arm:/^(showerpipe|armatur)$/,spiegel:/^spiegel$/,unter:/^moebel$/}[k];if(!S||!R)return null;for(const i of e.app||[]){const P=S.prod(i);if(P&&P.cad&&R.test(P.typ))return P}return null};
 // Rinne: Lage aus C.ausst.rinne (mod/nassaus.js): {v,x0,x1,y0,y1}, null = Duschtasse ohne Rinne
 const rinne=(e,w,d)=>C.ausst.rinne?C.ausst.rinne(e,w,d):{v:'wand',x0:.08,x1:mx(.28,w-.08),y0:.03,y1:.085};

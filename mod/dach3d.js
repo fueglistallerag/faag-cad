@@ -246,7 +246,7 @@ H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const rs=runs();if(!rs.length)retu
 H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut)return'';const rs=runs();if(!rs.length)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
  for(const x of rs){const ds=[x.a,x.b].map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0)){const q=quad(x.a,x.b,x.n,0,.014).map(Dp);if(!(Math.min(...q)<0&&Math.max(...q)>0))continue}
   const t=-ds[0]/(ds[1]-ds[0]),p=add(x.a,mul(sub(x.b,x.a),isFinite(t)?Math.max(0,Math.min(1,t)):.5)),u=U(add(p,mul(x.n,-.014))),s=C.W2S([u,x.z1+.006]),k=C.T(1),dir=dot(mul(x.n,-1),E.u)>=0?1:-1;
-  o+=`<g pointer-events="none" font-family="${C.FONT}" font-size="${Math.max(7,C.T(1.8)).toFixed(1)}" fill="#111"><path d="M${s[0].toFixed(1)} ${s[1].toFixed(1)}l${(dir*k*4).toFixed(1)} ${(-k*4).toFixed(1)}h${(dir*k*3).toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" fill="none"/>`+
+  o+=`<g data-aufort="${C.esc(JSON.stringify({id:'aufb',n:1,A:[[[+u.toFixed(3),+(x.z1+.006).toFixed(3)]]]}))}" pointer-events="none" font-family="${C.FONT}" font-size="${C.T(1.8).toFixed(1)}" fill="#111"><path d="M${s[0].toFixed(1)} ${s[1].toFixed(1)}l${(dir*k*4).toFixed(1)} ${(-k*4).toFixed(1)}h${(dir*k*3).toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" fill="none"/>`+
    `<text x="${(s[0]+dir*k*7.6).toFixed(1)}" y="${(s[1]-k*3.4).toFixed(1)}" text-anchor="${dir>0?'start':'end'}">Aufbordung ${Math.round(AUFB*100)} cm über ${x.t.s.belag==='gruen'?'Substrat':'Belag'}</text></g>`}
  return o});
 // Eigenschaften Terrasse/Flachdach: Hinweis auf den Wandanschluss; Dach: Dachgeschoss/Kaltdach, Masse

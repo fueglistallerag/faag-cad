@@ -126,14 +126,16 @@ async function hookRun(q){
   if(/^(nein|abbrechen|stopp|verwerfen)$/.test(s)){cancelPend();return true}
   cancelPend(true)}
  if(BUSY)return true;
+ if(ZULETZT&&!/^(rückgängig|zurück|undo|wiederholen|redo)$/.test(s)){ZULETZT=null;panelUI()}// neuer Befehl: Karte «Ausgeführt» schliessen, Ctrl+Z und Verlauf bleiben
  if(/^(rückgängig|zurück|undo|wiederholen|redo)$/.test(s))return false;
  if(C.tool==='wall'&&C.drawPts.length&&/^[0-9]+([.,][0-9]+)?$/.test(s))return false;// Länge beim Zeichnen: sofort
  if(C.treppe3&&C.treppe3.RT&&/^-?[0-9]+([.,][0-9]+)?°?$/.test(String(s).trim()))return false;// Winkel beim Drehen: sofort, auch wenn Nachbarwände mitlaufen
  const st0=capture();let r=null;
- {const S=C.kimass&&C.viewMode!=='layout'&&C.kimass.satz(q);if(S){massSatz(q,S,st0);return true}}// mod:kimass Wandmasse versteht das CAD selbst
+ const S=C.kimass&&C.viewMode!=='layout'?C.kimass.satz(q):null;if(S&&!S.vage){massSatz(q,S,st0);return true}// mod:kimass Wandmasse versteht das CAD selbst
  DRY++;
  try{r=C.local(q)}catch(e){console.error(e);r=null}finally{DRY--}
  if(r==null||r===false){if(storeKey()!==st0.sk)restore(st0);
+  if(S){massSatz(q,S,st0);return true}// ohne Seite («wände 15»): zuerst die bestehenden Befehle, dort kann es die Wandstärke sein
   const sm=await samp();if(!sm){C.say('Diesen Befehl kenne ich noch nicht. «Befehle» zeigt, was die Befehlszeile kann, z. B. «Fenster 120/140 in die Südwand von Zimmer 1», «Wand von 0/0 bis 6/0», «Raum Polygon 0/0 4/0 4/3 0/3 Büro», «Treppe bei 2/3 nach Norden», «Grundriss Vorschläge 4.5 Zimmer». Freie Aufträge erledigt Claude, sobald die Seite in claude.ai offen ist.');return true}
   await claudeRun(q,sm,st0);return true}
  finish(q,st0,String(r),null,null);return true}
