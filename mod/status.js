@@ -218,7 +218,9 @@ function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stba
  new ResizeObserver(fitBar).observe(BAR)}
 function slots(){if(!BAR)return;for(const s of BAR.querySelectorAll('[data-stslot]')){const el=document.getElementById(s.dataset.stslot);if(el){if(el.id==='addlv'){el.textContent='+';el.title='Neues Geschoss oben (Aussenwände werden übernommen)';el.classList.remove('ib')}
    if(el.id==='hgmb')el.classList.remove('ib');if(el.tagName==='SELECT')el.classList.remove('ib');s.replaceWith(el)}}}
-function fitBar(){if(!BAR)return;BAR.classList.remove('eng','eng2','eng3','eng4','eng5','eng6');for(const c of ['eng','eng2','eng3','eng5','eng6','eng4'])/* mod:spalte Mausposition zuletzt weglassen */{if(BAR.scrollWidth<=BAR.clientWidth+1)break;BAR.classList.add(c)}}
+// Zweite Zeile einmal nötig: bei dieser Breite behalten, sonst springt die Zeichnung bei jedem Wechsel Grundriss/Fassade um 24 px und wird doppelt gezeichnet
+let ZWEI=0;function fitBar(){if(!BAR)return;const W=BAR.clientWidth;if(ZWEI&&ZWEI!==W)ZWEI=0;fitStufen();if(BAR.classList.contains('eng6'))ZWEI=W;else if(ZWEI)BAR.classList.add('eng6')}
+function fitStufen(){BAR.classList.remove('eng','eng2','eng3','eng4','eng5','eng6');for(const c of ['eng','eng2','eng3','eng5','eng6','eng4'])/* mod:spalte Mausposition zuletzt weglassen */{if(BAR.scrollWidth<=BAR.clientWidth+1)break;BAR.classList.add(c)}}
 function layoutState(){const vg=C.vergleich,vv=C.varvergleich;if(C.viewMode==='layout')return'blatt';if(vv&&vv.st&&vv.st.on)return'varv';if(vg&&vg.on)return vg.dir==='v'?'ueber':'neben';return'einz'}
 function act(k){const vm=C.viewMode,vg=C.vergleich,vv=C.varvergleich,ls=layoutState();
  const vvZu=()=>{if(vv&&vv.st&&vv.st.on)vv.close()},vgZu=()=>{if(vg&&vg.on)vg.close()},blattZu=()=>{if(C.viewMode==='layout')setView(LAST2D||'plan')};
