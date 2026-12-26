@@ -2441,7 +2441,7 @@ window.__cadLadeFehler=async function(){const V=((document.querySelector('script
  const f=await fehlt().catch(()=>null),t=f?'Die Datei '+f+' kam nicht an.':'Ein Teil des CAD liess sich nicht laden.';
  if(window.CAD&&window.CAD.ladeFehler)window.CAD.ladeFehler(t+' Bitte neu laden.');else console.error(t)};
 </script>
-<script type="module" src="mod/index.js?v=20261226-2125" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
+<script type="module" src="mod/index.js?v=20261226-2214" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
 <script type="module">if(window.CAD){if(window.__modOK){window.CAD.start();try{sessionStorage.removeItem('cadNeuversuch')}catch(e){}}else if(!window.__cadLadeNeu)window.CAD.ladeFehler()}</script>
 </body>
 </html>
