@@ -197,3 +197,5 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Terrassenfläche (`terrEx`, mod/huelle.js): die Mauerkrone zwischen der Fassade darüber und der Aussenkante (bis 32 cm) gehört nie dazu, sonst läuft ein Dachrand der Fassade entlang (Test 132).
 - Tests, die Aussenwände mit Klicks auf runde Koordinaten zeichnen und danach Achsen prüfen: vorher `CAD.bedienung2.REF='achse'`. Beginnt ein Zug auf einem Schnittpunkt des Achsrasters, gilt die Achse von selbst.
 - Abstand Öffnung bis Hausecke (Anzeige, Eingabe): `C.oMass` = bis zur raumseitigen Fläche wie in der Masskette; `C.oDist` = Platz in der Wand (Einpassen, Schlösser m2l/m2r). Test 352.
+- Innenwände stehen nie ungewollt schief: Liegt ein Punktfang (Ecke, Wandende) bis 3° und 15 cm neben ∥/⟂ einer berührten Wand, gilt beim Zeichnen und beim Ziehen am Griff die Richtung (`C.fang2.geradeAus`), Alt = genau auf den Punkt. Aussenwände und das Schliessen auf den ersten Punkt sind ausgenommen. Test 391.
+- «Rechtwinklig stellen»: Aussenwände bis 1°, Innenwände bis 3° neben 90°. Vorwand samt Apparaten liegt immer parallel zu ihrer Wand (`nachfuehren` in mod/schieben6.js).

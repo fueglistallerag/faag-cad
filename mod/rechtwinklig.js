@@ -1,12 +1,12 @@
 // mod:rechtwinklig – fast rechtwinklige Wand melden und ausrichten (Christian 26.12.2026, Sollbild 911: rechte Wand stand 0.3° schief)
-// Eine Wand, die weniger als 1° neben dem rechten Winkel zur Anschlusswand steht, ist nie so gewollt: auf der Baustelle fällt es erst beim
+// Eine Wand, die weniger als 1° (Innenwand 3°, Christian 26.12.2026: Bad 88.9° «ist es eigentlich auch 90°») neben dem rechten Winkel zur Anschlusswand steht, ist nie so gewollt: auf der Baustelle fällt es erst beim
 // Abstecken auf. Meldung an der Wand mit «Beheben»: sie dreht um die Ecke, an der sie rechtwinklig sein soll, die schräge Wand am anderen
 // Ende passt sich an. Die Aussenmasse der ausgerichteten Wand und ihrer Nachbarn bleiben (mod/aussenmass.js laengeSetzen).
 // Welche der beiden Wände schief steht: die, zu der im Haus weniger Wandlänge parallel oder rechtwinklig verläuft.
 const C=window.CAD,H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const DEG=Math.PI/180,MAX=Math.sin(1*DEG),andere=k=>k==='a'?'b':'a';
+const DEG=Math.PI/180,MAX=Math.sin(1*DEG),MAXI=Math.sin(3*DEG),andere=k=>k==='a'?'b':'a';
 // gleiche Grenze wie die Winkelbeschriftung im Plan (mod/innenmass.js): was dort angeschrieben steht, wird hier gemeldet
 const MIN=()=>Math.sin((C.winkelTol||.005)*DEG);
 const info=w=>C.infC.get(w.id)||C.info(w),wn=w=>w.nr||w.id;
@@ -21,15 +21,18 @@ function fest(w,r){const m=MIN(),A=C.aussenmass,u=info(w).u;for(const x of C.M.w
   for(const [p,q] of [[w,x],[x,w]])for(const k of ['a','b']){const z=A.wallAtEnd(p,k);if(z&&z.o===q)return true}}return false}
 function liste(lv){const A=C.aussenmass,out=new Map();if(!A||!A.wallAtEnd)return[];
  for(const w of C.M.walls){if(w.lv!==lv||!gerade(w))continue;const I=info(w);
-  for(const k of ['a','b']){const at=A.wallAtEnd(w,k);if(!at||!gerade(at.o))continue;const c=Math.abs(dot(I.u,at.O.u));if(c<MIN()||c>MAX)continue;
+  for(const k of ['a','b']){const at=A.wallAtEnd(w,k);if(!at||!gerade(at.o))continue;const c=Math.abs(dot(I.u,at.O.u));if(c<MIN()||c>(A.isAW(w)&&A.isAW(at.o)?MAX:MAXI))continue;
    // schief steht die schlechter eingebundene Wand; beim T-Stoss dreht die durchlaufende um ihren Anfang
    let S=w,sk=k,N=at.o;const e=A.eckeAn(w,k),ra=rang(w),rn=rang(at.o),hw=halt(w,I.u),hn=halt(at.o,at.O.u);
    let N1=ra===rn?hn<hw-1e-6||(e&&Math.abs(hn-hw)<1e-6&&at.O.L<I.L):ra>rn;// N1: die Anschlusswand steht schief
    // wer schon genau rechtwinklig an einer mindestens so wichtigen Wand steht, bleibt; gilt das für beide, ist hier nichts zu richten (sonst Kreis)
    const fw=fest(w,rn),fn=fest(at.o,ra);if(N1?fn:fw){if((N1?fw:fn)||ra!==rn)continue;N1=!N1}
    if(N1){S=at.o;sk=e?e.j:'a';N=w}
-   const g=Math.asin(c)/DEG;if(!out.has(S.id)||out.get(S.id).g<g)out.set(S.id,{w:S,k:sk,N,g})}}
+   const g=Math.asin(c)/DEG;const r=rang(N),z=out.get(S.id);/* Bezug: die wichtigere Wand (Aussenwand vor Innenwand), bei gleichen die grössere Abweichung */if(!z||z.r<r||z.r===r&&z.g<g)out.set(S.id,{w:S,k:sk,N,g,r})}}
  return[...out.values()]}
+// Vorwände an w drehen mit w, samt den Apparaten daran (Bad 88.9°)
+function vorwaende(w){const V=C.M.walls.filter(v=>v.vw&&v.vw.h===w.id),S=(C.M.symb||[]).filter(s=>s.vw&&V.some(v=>v.id===s.vw)&&Array.isArray(s.p)&&typeof s.p[0]==='number');return{V:V.map(v=>[v,[...v.a],[...v.b]]),S:S.map(s=>[s,[...s.p]])}}
+function mitVorwand(L,P,v0,v1){const d=Math.atan2(cr(v0,v1),dot(v0,v1)),c=Math.cos(d),k=Math.sin(d),dr=p=>{const r=sub(p,P);return add(P,[r[0]*c-r[1]*k,r[0]*k+r[1]*c])};for(const [v,a,b] of L.V){v.a=dr(a);v.b=dr(b)}mitGeraete(L.S,P,v0,v1)}
 // Apparate und Möbel, die an w ausgerichtet sind (nicht an der Vorwand oder der Bezugswand), drehen mit
 function geraete(w,N){const I=info(w),B=info(N),t=.001,o=[];for(const s of [...(C.M.symb||[]),...(C.M.bib||[])]){if(s.lv!==w.lv||s.vw||!Array.isArray(s.p)||typeof s.p[0]!=='number')continue;const g=(s.rot||0)*DEG,u=[Math.cos(g),Math.sin(g)],pl=v=>Math.min(Math.abs(cr(v,u)),Math.abs(dot(v,u)))<t;
   if(!pl(I.u)||pl(B.u))continue;const r=sub(s.p,w.a),q=dot(r,I.u);if(Math.abs(cr(I.u,r))<I.T/2+.6&&q>-.1&&q<I.L+.1)o.push([s,[...s.p]])}return o}
@@ -43,8 +46,8 @@ function ausrichten(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)re
  const nb=[w,...['a','b'].map(k=>A.eckeAn(w,k)).filter(Boolean).map(x=>x.o),...(e?['a','b'].map(k=>A.eckeAn(e.o,k)).filter(Boolean).map(x=>x.o):[])];
  const soll=[...new Set(nb)].filter(x=>A.isAW(x)).map(x=>({x,v:A.wlVal(x,'aussen')}));
  const dst=A.drehStand(w.lv);// Innenwände an der schrägen Wand drehen mit
- const ger=geraete(w,f.N);
- A.eckeNach(w.lv,[[...F],Q]);C.joints();mitGeraete(ger,P,r,sub(Q,P));
+ const ger=geraete(w,f.N),vor=vorwaende(w);
+ A.eckeNach(w.lv,[[...F],Q]);C.joints();mitGeraete(ger,P,r,sub(Q,P));mitVorwand(vor,P,r,sub(Q,P));
  // Aussenmasse zurückholen: schräge Wand am anderen Ende gibt nach; ohne schräge Wand nur die ausgerichtete Wand und ihre Bezugswand
  const X=e&&!A.recht(info(w).u,info(e.o).u)?e.o:null,ende=x=>{for(const k of ['a','b']){const z=A.eckeAn(x,k);if(z&&(z.o===w||(X&&z.o===X&&x!==w)))return k}return null};
  const reihe=soll.filter(z=>z.x!==X&&(X||z.x===w||z.x===f.N)).sort((p,r)=>(p.x===w)-(r.x===w));
