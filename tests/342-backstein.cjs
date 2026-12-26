@@ -34,4 +34,4 @@ const r=await fx('Stein 25');await W(300);const t=await p.evaluate(()=>{const k=
 ok(r&&t[2]==='mauer0.25,daemm0.16'&&/Backstein 25/.test(t[1])&&!/17\.5|aufgedoppelt/.test(t[1]),'«Beheben»: eine Schicht 25 cm, Name stimmt ('+t[1]+')');ok(g0===await geo(),'Wandstärke, Lage und Öffnungen unverändert');
 ok((await fx('18 cm'))===null&&(await chk()).length===1,'18 cm: keine erfundene Steinstärke, Meldung bleibt');
 await p.evaluate(()=>{const C=CAD,m=JSON.parse(JSON.stringify(C.M));m.typen=C.M.typen;C.setModel(m);C.commit()});await W(300);ok(await p.evaluate(()=>{const w=CAD.M.walls[0];return CAD.WT[w.type].layers[0][1]===.25}),'nach neuem Laden bleibt der Typ');
-console.log('errs',errs);console.log(f?'FEHLER '+f:'alles ok');await zu();if(f||errs.length)process.exit(1)})();
+if(f)console.log('FEHLER '+f);console.log('errs',errs);await zu();if(f||errs.length)process.exit(1)})();
