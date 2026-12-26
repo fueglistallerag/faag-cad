@@ -39,7 +39,9 @@ C.trennung={karte,neu:()=>{CA.t=0;CA.k=''}};
 // Stück abtrennen (an der Trennung, sonst wo die warme Seite aufhört) und Typ ohne Dämmung, die Seite am Raum bleibt stehen. Nie still.
 // Christian 26.12.2026 «Wieso das Loch?»: hinter der Aussenwand stand eine Innenwand mit Vorwänden (45 cm ohne Raum). Ein Punkt in einer
 // anderen Wand ist nie «kalt», sonst schlug die Prüfung dort «Dämmung weglassen» vor und es entstand ein Loch in der Dämmung.
-function inWand(w,q){for(const v of C.M.walls){if(v===w||v.lv!==w.lv)continue;const J=C.infC.get(v.id);if(!J)continue;const rel=[q[0]-J.a[0],q[1]-J.a[1]],al=rel[0]*J.u[0]+rel[1]*J.u[1],pp=Math.abs(J.u[0]*rel[1]-J.u[1]*rel[0]);if(al>-.05&&al<J.L+.05&&pp<=J.T/2+.05)return true}return false}
+function stoesst(w,v){const I=C.infC.get(w.id);if(!I)return false;const d=p=>{const r=[p[0]-I.a[0],p[1]-I.a[1]],al=r[0]*I.u[0]+r[1]*I.u[1];return al>-.05&&al<I.L+.05&&Math.abs(I.u[0]*r[1]-I.u[1]*r[0])<=I.T/2+.05};return d(v.a)||d(v.b)}
+// nur Wände, die an diese Wand stossen (Innenwand) oder Vorwände an einer solchen Wand – Brüstungen und parallele Wände bleiben aussen vor
+function inWand(w,q){for(const v of C.M.walls){if(v===w||v.lv!==w.lv||hasD(v))continue;/* gedämmte Wand = Grenze der Dämmhülle, bleibt wie bisher */const h=v.vw&&C.M.walls.find(x=>x.id===v.vw.h);if(!stoesst(w,v)&&!(h&&stoesst(w,h)))continue;const J=C.infC.get(v.id);if(!J)continue;const rel=[q[0]-J.a[0],q[1]-J.a[1]],al=rel[0]*J.u[0]+rel[1]*J.u[1],pp=Math.abs(J.u[0]*rel[1]-J.u[1]*rel[0]);if(al>-.05&&al<J.L+.05&&pp<=J.T/2+.05)return true}return false}
 function kaltBei(w,I,s,sg){const q=C.pt(I,s,sg*(I.T/2+.3)),r=C.M.rooms.find(r=>r.lv===w.lv&&r.poly&&r.poly.length>2&&C.inPoly(q,r.poly));if(!r)return{k:!inWand(w,q),r:null};return{k:!!(C.masse2&&C.masse2.roomKalt(r)),r}}
 function vorlauf(){const o=[];if(!C.masse2||!C.masse2.roomKalt)return o;
  for(const w of C.M.walls){if(!hasD(w)||(C.ugHuelle&&C.ugHuelle(w.lv)))continue;/* UG rundum gedämmt (Bürostandard) */const I=C.infC.get(w.id);if(!I||I.L<.5)continue;const st=[];let rA=null,rB=null;
