@@ -37,7 +37,7 @@ const gl=await ev(()=>{const A=CAD.autos,ks=Object.keys(A.MOD).filter(k=>!A.MOD[
  const sil=ks.map(k=>{const F=A.form(k);return Array.from({length:19},(_,i)=>F.top(F.L*(i+1)/20)/F.L)});for(let i=0;i<ks.length;i++)for(let j=0;j<i;j++)if(Math.max(...sil[i].map((v,q)=>Math.abs(v-sil[j][q])))<.004)o.push('Silhouette '+ks[j]+'/'+ks[i]);return o});
 ok(!gl.length,'jedes Modell mit eigener Silhouette, eigenen Fenstern, Leuchten und Felgen '+gl.join(', '));
 // Tesla quer stellen: Seitenansicht in der Südfassade
-await ev(id=>CAD.select(id),T.id);await W(200);ok(await ev(()=>/1\.92 \/ 2\.13 m/.test(document.querySelector('#props [data-auto]').textContent)),'Eigenschaften: Breite ohne / mit Spiegeln, Höhe, Quelle');await p.click('#fxbar [data-fx="dreh"]');await W(250);
+await ev(id=>CAD.select(id),T.id);await W(200);ok(await ev(()=>/1\.92 \/ 2\.13 m/.test(document.querySelector('#props [data-auto]').textContent)),'Eigenschaften: Breite ohne / mit Spiegeln, Höhe, Quelle');await p.click('#fxbar [data-bfa="r9"]');await W(250);
 // Fassade Süd
 const maske=()=>ev(()=>{const D=CAD.elevData(),o={};for(const i of D.items)if(i.fz){const x=o[i.fz]=o[i.fz]||{s:CAD.M.symb.find(e=>e.id===i.fz).s,n:0};x.n++;if(i.u0!==undefined){const z=i.pts.map(q=>q[1]);x.b=i.u1-i.u0;x.z0=Math.min(...z);x.z1=Math.max(...z)}}return Object.values(o)});
 await ev(()=>{CAD.select(null);CAD.M.ans='sued';window.__cad.setView('ansicht')});await W(700);await ev(()=>CAD.renderPlan());
