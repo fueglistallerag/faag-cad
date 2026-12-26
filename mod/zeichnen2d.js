@@ -335,7 +335,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)retu
  if(k==='txt')el.txt=v;else if(k==='la'||k==='sch')el[k]=v;else if(k==='sw'||k==='h')el[k]=+v;else if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;// mod:symbole Abbruch, Ansicht so stellen, dass man die Farbe sieht
   const pv=C.M.pv,ps=document.getElementById('phsel');if((v==='n'&&pv==='bestand')||(v==='ab'&&pv!=='umbau')){const id=el.id;C.commit();if(ps){ps.value='umbau';ps.onchange({target:{value:'umbau'}})}else{C.M.pv='umbau';C.refresh()}C.select(id);C.say(v==='ab'?'Abbruch: Ansicht auf Umbau gestellt, damit du es gelb siehst.':'Neu: Ansicht auf Umbau gestellt, damit du es rot siehst.');return}}
  else if(k==='nr')el.nr=v.trim();
- else if(k==='rot'&&isFinite(n))el.rot=((n%360)+360)%360;else if(k==='w'&&n>0)el.w=n/100;else if(k==='d'&&n>0)el.d=n/100;/* mod:symbole2 */
+ else if(k==='rot'&&isFinite(n))el.rot=((n%360)+360)%360;else if(k==='w'&&n>0){el.w=n/100;const h=C.wandmoebel&&C.wandmoebel.einrichten(el);if(h)C.say(h)}else if(k==='d'&&n>0)el.d=n/100;/* mod:symbole2 */
  else if(k==='len'&&n>0){const u=sub(el.pts[1],el.pts[0]),L0=len(u)||1;el.pts[1]=add(el.pts[0],mul(u,n/100/L0))}
  else if(k==='rad'&&n>0){const u=sub(el.pts[1],el.pts[0]),L0=len(u)||1;el.pts[1]=add(el.pts[0],mul(u,n/100/L0))}
  else if((k==='rb'||k==='rh')&&n>0){const ax=k==='rb'?0:1,sg=Math.sign(el.pts[1][ax]-el.pts[0][ax])||1;el.pts[1][ax]=el.pts[0][ax]+sg*n/100}
