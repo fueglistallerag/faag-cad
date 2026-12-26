@@ -79,6 +79,13 @@ async function laden(){if(!R5())return;await R5().bereit();const k=C.M&&(C.M.ulK
  try{merke();const f=C.M.levels.some(l=>nischen(l.id).some(n=>n.ged>=.5&&!raeume(l.id).some(r=>deckt(r,n))&&!weg().some(w=>w.lv===l.id&&C.inPoly(w.p,n.poly))));if(f)C.commit();else if(C.M.levels.some(l=>nischen(l.id).length)&&C.checks)C.checks()/* Prüfung lief vor den Raumfeldern */}catch(e){console.warn('loggia',e)}}
 H.start.push(()=>{setTimeout(laden,0)});H.refresh.push(()=>{if(C.M&&(C.M.ulKey||'ohne')!==LM)setTimeout(laden,0)});
 
+/* ---------- Mengen: massive Brüstung von Loggia und Terrasse in Laufmetern (fehlte) ---------- */
+const schlank=R=>{const P=R.slice(0,-1),A=flaeche(P);let u=0;P.forEach((q,i)=>u+=len(sub(P[(i+1)%P.length],q)));const h=u/4,d=Math.max(0,h*h-A);return{A,L:h+Math.sqrt(d)}};// lange Seite eines schmalen Streifens
+function brLaenge(t){const g=t.s.rand==='bruestung'&&C.tuer5&&C.tuer5.bruGeo(t);if(!g)return null;const by={};for(const x of g.pieces){if(x.m==='blech'||/putz|daemm/.test(x.m))continue;const q=schlank(x.P[0]);if(q.A/q.L<.08)continue;/* Splitter neben der Fassade darüber */const b=by[x.m]=by[x.m]||{A:0,d:0};b.A+=q.A;if(q.L>.5)b.d=Math.max(b.d,q.A/q.L)}
+ const e=Object.entries(by).sort((a,b)=>b[1].A-a[1].A)[0];return e&&e[1].d>0?{m:e[0],L:e[1].A/e[1].d/* Reste unter der Fassade zählen nur mit ihrer Fläche */,d:e[1].d}:null}
+H.mengenRows=H.mengenRows||[];H.mengenRows.push(put=>{const A=C.huelle&&C.huelle.ana();if(A)for(const t of A.terr){const b=brLaenge(t);if(!b)continue;
+ put(b.m==='beton'?'211.5':'211.6',`Brüstung massiv ${b.m==='beton'?'Beton':'Mauerwerk'} ca. ${Math.round(b.d*100)} cm, Höhe ${f2(+t.s.hp||1)} m ab Belag (SIA 358)`,t.hi.name||t.hi.id,Math.round(b.L*100)/100,'m',[],t.hi.id)}});
+
 /* ---------- Prüfung ---------- */
 // offene Länge der Raumkante (Stücke ohne Wand)
 function offen(r){const P=r.poly,ws=waende(r.lv);let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=len(sub(b,a)),N=Math.max(1,Math.ceil(L/.1));
