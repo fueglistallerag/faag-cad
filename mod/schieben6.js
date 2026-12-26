@@ -59,7 +59,7 @@ function verschieben(ids,d,copy){const Kx=K();const S=Kx.snapOf(ids);const alt=n
 
 /* ================================================================ 2. Modus Verschieben/Kopieren */
 let MV=null;// {ids,copy,stage:'base'|'ziel',base,hov,d,cur}
-function filterIds(ids){const lv=C.M.cur;return K().expand(ids).filter(id=>{if(id==='PK')return false;const l=lvOfId(id);return l==null||l===lv})}
+function filterIds(ids){const lv=C.M.cur;return K().expand(ids).filter(id=>{if(id==='PK')return false;const l=lvOfId(id);return l==null||l===lv||C.kindOf(id)==='stair'&&C.treppe2.vonUnten(C.findAny(id))/* mod:treppe2 Treppe von unten */})}
 function start(ids,p0,copy){if(!inPlan())return false;const all=ids||[];ids=filterIds(all);
  if(!ids.length){if(all.length){C.say('Die Auswahl liegt in einem anderen Geschoss – dort wählen, dann verschieben.');return true}return false}
  if(ids.length===1&&C.kindOf(ids[0])==='open')return false;// Fenster/Tür: der Wand entlang (mod/kontext.js)
@@ -245,6 +245,9 @@ function nachfuehren(){const M=C.M;if(!M||!M.walls||!C.bad3)return 0;let n=0;
  C.joints();
  // Vorwand bleibt an ihrer Wand (die Wand wurde verschoben → Vorwand rückt mit)
  for(const v of M.walls){if(!v.vw||!v.vw.h)continue;const h=M.walls.find(x=>x.id===v.vw.h);if(!h)continue;const F=face(h,v.vw.s);if(!F)continue;
+  // Wand gedreht (Ende gezogen, rechtwinklig gestellt): Vorwand und ihre Apparate drehen mit, sie liegt immer parallel (Test 391)
+  {const u=sub(v.b,v.a),L=len(u)||1,si=cr(u,F.u)/L*(dot(u,F.u)<0?-1:1);if(Math.abs(si)>1e-6&&Math.abs(si)<Math.sin(30*DEG)){const an=Math.asin(si),co=Math.cos(an),m=mul(add(v.a,v.b),.5),dr=p=>{const r=sub(p,m);return add(m,[r[0]*co-r[1]*si,r[0]*si+r[1]*co]).map(r9)};
+   v.a=dr(v.a);v.b=dr(v.b);for(const s of M.symb||[])if(s&&(s.vw===v.id||s.wb&&s.wb.w===v.id)&&Array.isArray(s.p)){s.p=dr(s.p);s.rot=(s.rot||0)+an/DEG;if(s.wb){s.wb.p=s.p.slice();s.wb.r=s.rot}}n++}}
   const cur=dot(sub(mul(add(v.a,v.b),.5),F.P),F.n),sh=v.vw.d/2-cur;if(Math.abs(sh)>1e-6&&Math.abs(sh)<3){v.a=add(v.a,mul(F.n,sh)).map(r9);v.b=add(v.b,mul(F.n,sh)).map(r9);n++}}
  if(n)C.joints();
  for(const s of M.symb||[]){if(!s||!s.p||s.lv==null||!bindbar(s))continue;

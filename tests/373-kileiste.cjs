@@ -62,9 +62,44 @@ if(await da('#kiGo')){await p.click('#kiGo');await W(300);ok(await ev(()=>!CAD.M
 await bau();a=await ki(`async T=>{await T('wandmass_setzen',{masse:[{wand_id:'W2',mass_m:7.05},{wand_id:'W4',mass_m:10.56}],schraege_anpassen:true})}`,'Mach die Wand rechts bitte so, dass sie auf 7.05 kommt, die gegenüber auf 10.56');
 ok(await da('#kiGo'),'Vorschau über Claude');await p.click('#kiGo');await W(300);m=await M();ok(nah(m.re,7.05)&&nah(m.li,10.56)&&m.win&&m.n===4,'Claude nutzt dieselbe Funktion');
 ok(await ev(()=>/"aussen_m":7\.05/.test(CAD.kimass.fuerKI())&&/Aussenmass/.test(PROMPT)),'Claude bekommt Aussenmasse und Regeln');
-// während Claude arbeitet weitergezeichnet → Auftrag verfällt, Zeichnung bleibt
-await bau();await ev(()=>{window.KI=async(q,o)=>{await o.tools.find(t=>t.name==='wandmass_setzen').execute({masse:[{wand_id:'W2',mass_m:7.05}]});await new Promise(r=>setTimeout(r,900));return{text:'ok'}}});
-await p.fill('#cmd','Wand rechts bitte irgendwie auf 7.05 bringen');await p.press('#cmd','Enter');await W(200);await ev(()=>{CAD.addWall(CAD.M.cur,[20,0],[24,0],'IW15');CAD.commit()});await W(1200);ok(/weitergezeichnet/.test(await say())&&(await M()).n===5&&!(await da('#kiGo')),'eigene Arbeit geht vor');
+// während Claude arbeitet weitergezeichnet → beides bleibt: die eigene Wand und das Ergebnis der KI
+// Attrappe mit zwei Toren statt Wartezeiten: Tor 1 lässt die KI ihren Schritt machen, Tor 2 lässt sie antworten. So hängt nichts davon ab, wie schnell der Rechner ist
+const kiTor=schritte=>ev(f=>{window.TOR={};const t=[1,2].map(i=>new Promise(r=>TOR[i]=r));window.KI=async(q,o)=>{const T=(n,a)=>o.tools.find(t=>t.name===n).execute(a);await t[0];await (new Function('T','return ('+f+')(T)'))(T);await t[1];return{text:'ok'}}},schritte);
+const tor=i=>ev(i=>TOR[i](),i),bis=(id,re)=>p.waitForFunction(([id,re])=>{const e=document.querySelector(id);return e&&getComputedStyle(e).display!=='none'&&new RegExp(re).test(e.textContent)},[id,re],{timeout:15000}).then(()=>true,()=>false),karte=re=>bis('#kiPrev',re),sagt=re=>bis('#ans',re);
+const auftrag=async q=>{await p.fill('#cmd',q);await p.press('#cmd','Enter');return karte('KI arbeitet')};
+const eigene=(x=30)=>ev(x=>{CAD.addWall(CAD.M.cur,[x,0],[x+4,0],'IW15');CAD.commit()},x);
+const VELO=`async T=>{await T('raum_anlegen',{x0:25,y0:0,breite:4,tiefe:3,name:'Velo'})}`,hat=()=>ev(()=>({velo:CAD.M.rooms.filter(r=>r.name==='Velo').length,kel:CAD.M.rooms.some(r=>r.name==='Keller'),eigen:CAD.M.walls.filter(w=>Math.min(w.a[0],w.b[0])>=29.9).length,ids:new Set(CAD.M.walls.map(w=>w.id)).size===CAD.M.walls.length}));
+await bau();await kiTor(VELO);await auftrag('Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');
+ok(await da('#kiStop')&&/KI arbeitet/.test(await p.textContent('#kiPrev'))&&/weiterzeichnen/.test(await p.textContent('#kiPrev')),'Anzeige, solange die KI arbeitet');await p.screenshot({path:'/tmp/t373-6.png'});
+await eigene();await p.fill('#cmd','noch ein Auftrag bitte');await p.press('#cmd','Enter');await W(100);ok(await p.inputValue('#cmd')==='noch ein Auftrag bitte'&&/arbeitet noch/.test(await say()),'zweiter Auftrag geht nicht verloren');await p.fill('#cmd','');
+await tor(1);ok(await karte('✓.*Schritt 2'),'Schritt sichtbar');await tor(2);await karte('Ich werde');let h=await hat();ok(await da('#kiGo')&&h.eigen===1&&h.velo===0,'Vorschau neben der eigenen Arbeit '+JSON.stringify(h));
+// nach der Vorschau nochmals weitergezeichnet, dann ausführen
+await eigene(40);await p.click('#kiGo');await W(500);h=await hat();ok(h.eigen===2&&h.velo===1&&h.kel&&h.ids,'Ausführen behält alles, was inzwischen gezeichnet wurde '+JSON.stringify(h));
+await p.click('#kiZur');await W(400);h=await hat();ok(h.eigen===2&&h.velo===0&&h.kel,'Rückgängig nimmt nur den Auftrag zurück '+JSON.stringify(h));
+// Masse ohne KI: nach der Vorschau weitergezeichnet → neue Vorschau, nichts verloren
+await bau();await cmd(SATZ);await eigene();await p.click('#kiGo');await W(600);if(await da('#kiGo')){await p.click('#kiGo');await W(400)}{const m=await M();ok(nah(m.re,7.05)&&nah(m.li,10.56)&&(await hat()).eigen===1,'Masse und eigene Wand bleiben')}
+// Gegenstand inzwischen gelöscht → sagen, nichts zerstören
+await bau({iw:1});await kiTor(`async T=>{await T('bauteil_aendern',{id:'W9',wandtyp:'IW20'})}`);await auftrag('Mach die Innenwand bitte aus Beton');await ev(()=>{CAD.del('W9');CAD.commit()});await tor(1);await tor(2);await sagt('Nichts geändert');ok(/Nichts geändert/.test(await say())&&/weitergezeichnet/.test(await say())&&!(await da('#kiGo')),'gelöschte Wand: Hinweis');
+// mitten im Wandzug: angefangene Wand bleibt
+await bau();await kiTor(VELO);await auftrag('Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');await ev(()=>{CAD.setTool('wall');CAD.drawPts.push([30,0])});await tor(1);await tor(2);await karte('Ich werde');ok(await ev(()=>CAD.tool==='wall'&&CAD.drawPts.length===1)&&await da('#kiGo'),'angefangener Wandzug läuft weiter');await ev(()=>CAD.setTool('sel'));await p.click('#kiNo');await W(200);
+// Abbrechen
+await bau();{const v=await snap();await kiTor(VELO);await auftrag('Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');await tor(1);await karte('Schritt 2');await p.click('#kiStop');await tor(2);await sagt('Abgebrochen');await W(300);ok(/Abgebrochen/.test(await say())&&!(await da('#kiPrev'))&&await snap()===v,'Abbrechen: nichts geändert')}
+// Grenze der Brücke (12 Schritte): mit dem Erreichten weiter, bis der Auftrag fertig ist
+await bau();await ev(()=>{window.N=0;window.PR=[];window.KI=async(q,o)=>{const T=(n,a)=>o.tools.find(t=>t.name===n).execute(a);PR.push(q);N++;if(N===1){for(let i=0;i<11;i++){await T('raum_anlegen',{x0:25+i*5,y0:0,breite:4,tiefe:3,name:'Abteil '+(i+1)});await new Promise(r=>setTimeout(r,2))}return{text:'Abgebrochen: zu viele Schritte.'}}await T('raum_anlegen',{x0:80,y0:0,breite:4,tiefe:3,name:'Abteil 12'});return{text:'Zwölf Abteile angelegt.'}}});
+await p.fill('#cmd','Leg rechts zwölf Veloabteile an, je 4 auf 3 Meter');await p.press('#cmd','Enter');await p.waitForSelector('#kiGo',{timeout:20000});await p.click('#kiGo');await W(500);ok(await ev(()=>N===2&&/schon erledigt/.test(PR[1])&&/Abteil 11/.test(PR[1])&&CAD.M.rooms.filter(r=>/^Abteil/.test(r.name)).length===12),'grosser Auftrag in zwei Durchgängen');
+// Teil gelungen, Rest nicht: das Gelungene zeigen und den Grund nennen
+await bau();await ev(()=>{window.KI=async(q,o)=>{const T=(n,a)=>o.tools.find(t=>t.name===n).execute(a);await T('raum_anlegen',{x0:25,y0:0,breite:4,tiefe:3,name:'Velo'});for(let i=0;i<30;i++)try{await T('bauteil_aendern',{id:'gibtsnicht'+i,name:'x'})}catch(e){}return{text:'fertig'}}});
+await p.fill('#cmd','Leg rechts daneben einen Veloraum an und noch etwas');await p.press('#cmd','Enter');await W(900);ok(await da('#kiGo')&&/Nicht alles fertig/.test(await say()),'Teilergebnis mit Hinweis');await p.click('#kiNo');
+// abgeschnittener Aufruf ohne Angaben: die KI erfährt, was fehlt
+await bau();await ev(()=>{window.KI=async(q,o)=>{const T=(n,a)=>o.tools.find(t=>t.name===n).execute(a);try{await T('raum_anlegen',{})}catch(e){window.FE=e.message}await T('raum_anlegen',{x0:25,y0:0,breite:4,tiefe:3,name:'Velo'});window.AN=await T('raum_anlegen',{x0:25,y0:0,breite:4,tiefe:3,name:'Velo'});return{text:'ok'}}});
+await p.fill('#cmd','Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');await p.press('#cmd','Enter');await W(700);ok(await ev(()=>/es fehlt: x0/.test(FE)&&/Schon ausgeführt/.test(JSON.stringify(AN)))&&await da('#kiGo'),'unvollständiger und doppelter Aufruf');await p.click('#kiGo');await W(400);ok((await hat()).velo===1,'nur einmal gezeichnet');
+// Raum ans Haus angebaut: lichtes Mass genau, Wände bis an die Hauswand (auch nahe der Hausecke)
+for(const y of [-.055,.2,3]){await bau();await kiTor(`async T=>{await T('raum_anlegen',{x0:17.38,y0:${y},breite:4,tiefe:3,name:'Velo'})}`);await auftrag('Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');await tor(1);await tor(2);await karte('Ich werde');await p.click('#kiGo');await W(300);
+ const v=await ev(()=>{const r=CAD.M.rooms.find(r=>r.name==='Velo'),X=r.poly.map(p=>p[0]),Y=r.poly.map(p=>p[1]);return{b:Math.max(...X)-Math.min(...X),t:Math.max(...Y)-Math.min(...Y),li:CAD.M.walls.slice(4).flatMap(w=>[w.a[0],w.b[0]]).filter(x=>x<20)}});ok(nah(v.b,4)&&nah(v.t,3)&&v.li.length===2&&v.li.every(x=>x<17.381),'Anbau bei y '+y+': '+JSON.stringify(v))}
+// Verlauf: jeder Auftrag mit Ergebnis, auch nach F5
+await p.click('#kiVlB');await W(200);{const v=await p.textContent('#kiVl');ok(/Ausgeführt/.test(v)&&/Abgebrochen/.test(v)&&/Nichts geändert/.test(v)&&/Veloabteile/.test(v),'Verlauf mit Ergebnissen')}await p.screenshot({path:'/tmp/t373-7.png'});
+await p.click('#kiVl [data-kin="0"]');ok(/Veloraum/.test(await p.inputValue('#cmd'))&&!(await p.isVisible('#kiVl')),'Nochmals setzt den Text ein');await p.fill('#cmd','');
+ok(await ev(()=>JSON.parse(localStorage.getItem('bzcad-ki-verlauf:'+(CAD.M.projId||''))).length>5),'Verlauf gespeichert');
 // Raum anlegen über Claude geht weiterhin
 await bau();a=await ki(`async T=>{await T('raum_anlegen',{x0:25,y0:0,breite:4,tiefe:3,name:'Velo'})}`,'Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');ok(await da('#kiGo'),'neuer Raum: Vorschau');await p.click('#kiGo');await W(300);ok(await ev(()=>CAD.M.rooms.some(r=>r.name==='Velo')&&CAD.M.rooms.some(r=>r.name==='Keller')),'neuer Raum angelegt, Keller bleibt');
 // im 3D sind Vorschau und «Rückgängig» auch da (vorher lag die Karte im ausgeblendeten Plan, Enter führte trotzdem aus)

@@ -191,5 +191,27 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(u1.lv==='EG'&&u1.a[0]-u0.a[0]>1&&Math.abs(u1.a[1]-u0.a[1])<.3,'im oberen Geschoss verschoben, bleibt im EG');
  await griff('mir');ok((await im()).lv==='EG','im oberen Geschoss gespiegelt');
  await p.keyboard.press('Delete');await W(300);ok(!await im(),'im oberen Geschoss gelöscht');
+ // Fang an der Treppe (Christian 26.12.2026: «Die Treppe hat aber keinen Fangpunkt. Die Wand davor konnte ich nur ungefähr setzen»)
+ const s7=await ev(()=>{const C=CAD,l=Math.hypot(.6,2);C.setLevel('EG');const st=C.mkStair('EG',[73,3],[73.6,5],1.0);st.dir=[.6/l,2/l];st.fx={form:'L',dr:'r',n1:8};C.M.stairs.push(st);C.commit();C.pv.cx=74;C.pv.cy=5;C.pv.s=80;C.renderPlan();return st.id});
+ const ecken=()=>ev(id=>{const C=CAD,G=C.STX.shape(C.M.stairs.find(s=>s.id===id)),t=G.treads.find(t=>t.podest),A=G.at(0),E=G.at(G.tot);return{al:A.l,ar:A.r,el:E.l,er:E.r,pl:G.at(t.s0).l,pr:G.at(t.s0).r,d:E.d,F:.02}},s7);
+ const E7=await ecken(),fg7=(q,o)=>ev(([q,o])=>{const s=CAD.snapPoint(q,o);return{p:s.p,lab:s.lab||''}},[q,o]),d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ for(const [nm,q] of [['Antritt links',E7.al],['Antritt rechts',E7.ar],['Austritt links',E7.el],['Austritt rechts',E7.er],['Podest links',E7.pl],['Podest rechts',E7.pr]])for(const o of [{ends:true,faces:false},{faces:true}]){const r=await fg7([q[0]+.05,q[1]-.04],o);ok(d2(r.p,q)<1e-6&&/Treppe|Schnitt/.test(r.lab),'Fang '+nm+' ('+r.lab+')')}
+ {const m=[E7.pl[0]*.3+E7.al[0]*.7,E7.pl[1]*.3+E7.al[1]*.7],r=await fg7([m[0]+.04,m[1]+.03],{faces:true});ok(/Wange/.test(r.lab)&&Math.abs((r.p[0]-E7.al[0])*(E7.pl[1]-E7.al[1])-(r.p[1]-E7.al[1])*(E7.pl[0]-E7.al[0]))<1e-6,'Fang auf der Wange ('+r.lab+')')}
+ // Wand zeichnen: beide Punkte ungefähr angeklickt, die Wand sitzt genau
+ await ev(()=>{CAD.select(null);CAD.setTool('wall');if(CAD.bedienung2)CAD.bedienung2.REF='achse'});const n7=await ev(()=>CAD.M.walls.length);
+ for(const q of [E7.el,E7.er]){const c=await S([q[0]+.04,q[1]+.03]);await p.mouse.move(...c);await p.mouse.click(...c);await W(150)}
+ await p.keyboard.press('Escape');await p.keyboard.press('Escape');await W(150);const w7=await ev(n=>CAD.M.walls.slice(n).map(w=>[w.id,w.a,w.b]),n7);
+ ok(w7.length===1&&d2(w7[0][1],E7.el)<1e-4&&d2(w7[0][2],E7.er)<1e-4,'Wand vor den Austritt gezeichnet: genau auf den Ecken');
+ // Wand verschieben: rastet mit der Fuge vor dem Austritt ein
+ const mv7=async(lv)=>{const st=await ev(([id,E,lv])=>{const C=CAD,w=C.M.walls.find(w=>w.id===id);w.lv=lv;const q=[E.d[0]*.6,E.d[1]*.6];w.a=[E.el[0]+q[0],E.el[1]+q[1]];w.b=[E.er[0]+q[0],E.er[1]+q[1]];C.setLevel(lv);C.setTool('sel');C.commit();C.pv.cx=E.el[0];C.pv.cy=E.el[1];C.pv.s=80;C.select(id);C.renderPlan();return C.tw(w)},[w7[0][0],E7,lv]);
+  const m=[(E7.el[0]+E7.er[0])/2+E7.d[0]*.6,(E7.el[1]+E7.er[1])/2+E7.d[1]*.6],z=[m[0]-E7.d[0]*(.6-st/2-.07),m[1]-E7.d[1]*(.6-st/2-.07)],A=await S([m[0]*.7+(E7.el[0]+E7.d[0]*.6)*.3,m[1]*.7+(E7.el[1]+E7.d[1]*.6)*.3]),M=await S(m),Z=await S(z);
+  await p.mouse.move(...A);await p.mouse.down();for(let i=1;i<=6;i++)await p.mouse.move(A[0]+(Z[0]-M[0])*i/6,A[1]+(Z[1]-M[1])*i/6);const lab=await ev(()=>(CAD.bedienung2.WSNAP||{}).lab||'');await p.mouse.up();await W(250);
+  const g=await ev(([id,E])=>{const w=CAD.M.walls.find(w=>w.id===id);return(w.a[0]-E.el[0])*E.d[0]+(w.a[1]-E.el[1])*E.d[1]},[w7[0][0],E7]);ok(Math.abs(g-st/2-.02)<2e-3&&/Austritt/.test(lab),'Wand im '+lv+' an den Austritt geschoben: 2 cm Fuge ('+lab+', '+g.toFixed(3)+')')};
+ await mv7('EG');const ob=await ev(()=>CAD.M.levels[CAD.M.levels.findIndex(l=>l.id==='EG')+1].id);await mv7(ob);await ev(id=>{CAD.M.walls=CAD.M.walls.filter(w=>w.id!==id);CAD.sel=null;CAD.commit()},w7[0][0]);
+ // im Geschoss darüber: Fang an der Treppe von unten und am Treppenloch, Befehl «Verschieben»
+ for(const q of [E7.el,E7.er]){const r=await fg7([q[0]-E7.d[0]*.03,q[1]-E7.d[1]*.03],{ends:true,faces:false});ok(d2(r.p,q)<1e-6&&/Austritt/.test(r.lab),'im oberen Geschoss: Fang am Austritt der Treppe von unten ('+r.lab+')')}
+ ok(await ev(l=>CAD.treppe2.kanten(l).some(k=>k.art==='Treppenloch'),ob),'im oberen Geschoss: Kanten des Treppenlochs fangen');
+ ok(await ev(id=>{CAD.schieben6.start([id]);const r=!!(CAD.schieben6.MV&&CAD.schieben6.MV.ids.includes(id));return r},s7),'Verschieben mit Basispunkt geht auch für die Treppe von unten');
+ await p.keyboard.press('Escape');
  }catch(e){console.log('FEHLER '+e.stack)}
  console.log('errs',JSON.stringify(errs));await zu()})();

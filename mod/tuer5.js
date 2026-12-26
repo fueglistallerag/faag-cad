@@ -232,4 +232,4 @@ function bruPlan(t,col,id){if(!t||!t.s||t.s.rand!=='bruestung')return null;const
  for(const P of g.outline){const d=P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');o+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${C.lw(.35)}" stroke-linejoin="miter" data-t5bru="umriss"/>`}
  return o+'</g>'}
 
-C.tuer5={get busy(){return BUSY},lim5,effAng,geo,patch,bruGeo,bruPlan,get PC(){return PC}};
+C.tuer5={get busy(){return BUSY},isDreh,lim5,effAng,geo,patch,bruGeo,bruPlan,get PC(){return PC}};

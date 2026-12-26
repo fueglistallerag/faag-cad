@@ -343,9 +343,9 @@ function fixCheck(){if(BUSY||!C.M)return;const grew=C.undoS&&C.undoS.length>UNDO
 /* =============== 6. Messen =============== */
 const tm=['messen','Messen','','<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'];tm.tab='Zeichnen';tm.group='Messen';C.TOOLS.push(tm);
 let MS=null;// {a, b, fix}
-function msSnap(p){const s=C.snapPoint(p,{ends:true,faces:true});C.snapInfo=s;return s.p}
+function msSnap(p){const s=C.snapPoint(p,{ends:true,faces:true,von:MS&&!MS.fix?MS.a:null});C.snapInfo=s;return s.p}
 H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||e.button!==0)return false;const q=msSnap(p);
- if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
+ if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.snapInfo=null;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
  C.renderPlan();return true});
 H.move.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||C.panSt)return false;C.cursor=p;const q=msSnap(p);if(MS&&!MS.fix)MS.b=q;C.preview=null;C.renderPlan();return true});
 H.keys.unshift((e,k)=>{if(C.tool==='messen'&&k==='escape'&&MS&&!MS.fix){MS=null;C.drawPts=[];C.renderPlan();return true}return false});
@@ -353,7 +353,7 @@ function msDraw(){if(C.tool!=='messen'||!MS||!inPlan())return'';const a=MS.a,b=M
  o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="6 3"/>`;
  if(Math.abs(d[0])>0.01&&Math.abs(d[1])>0.01){const K=[B[0],A[1]];o+=`<path d="M${A[0]} ${A[1]}L${K[0]} ${K[1]}L${B[0]} ${B[1]}" fill="none" stroke="#7c3aed" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>`}
  for(const q of [A,B])o+=`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>`;
- if(L>0.004){const F=C.fmMm||fm/* mod:eingabe */,t='L '+F(L)+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360);const m=[(A[0]+B[0])/2,(A[1]+B[1])/2],w=t.length*6.6+14;
+ if(L>0.004){const F=C.fmMm||fm/* mod:eingabe */,t=(C.messen&&C.messen.istDurchmesser(a,b)?'Ø ':'L ')+F(L)+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360);const w=t.length*6.6+14,E=C.messen.schild(A,B,w),m=[E[0]+w/2,E[1]+26];
   o+=`<rect x="${m[0]-w/2}" y="${m[1]-26}" width="${w}" height="20" rx="6" fill="#7c3aed"/><text x="${m[0]}" y="${m[1]-12}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}
  return o+'</g>'}
 
@@ -364,6 +364,14 @@ function wallMoveSnap(dr,p){const w=dr.wall,I0={a:dr.a0,b:dr.b0,u:dr.u,n:dr.n},r
  const own=wlines(w).out,skip=new Set([w.id,...dr.ends.map(e=>e.o.id)]);let best=null;
  for(const x of wallsLv()){if(skip.has(x.id))continue;const X=C.infC.get(x.id)||C.info(x);if(Math.abs(cr(I0.u,X.u))>0.01)continue;const sg=Math.sign(dot(X.n,I0.n))||1;const base=dot(sub(X.a,I0.a),I0.n);
   for(const L of wlines(x).out){const q=base+L.d*sg;for(const m of own){const off=q-m.d;const dd=Math.abs(off-raw);if(dd<tol&&(!best||dd<best.dd))best={dd,off,x,X,L,m}}}}
+ // mod:treppe2 Wand an die Treppe schieben: davor/daneben mit der Fuge der Treppe, unter ihr bündig mit Antritt, Austritt, Podest
+ {const D=own.filter(m=>!m.ax).map(m=>m.d),lo=Math.min(...D),hi=Math.max(...D),wl=len(sub(I0.b,I0.a));
+  for(const k of C.treppe2.kanten(C.M.cur)){const kd=sub(k.b,k.a),kl=len(kd);if(kl<.15||Math.abs(cr(I0.u,kd))/kl>.01)continue;
+   const t=[k.a,k.b].map(q=>dot(sub(q,I0.a),I0.u));if(Math.max(...t)<-.3||Math.min(...t)>wl+.3)continue;
+   const q=dot(sub(k.a,I0.a),I0.n),s=dot(k.n,I0.n)>0?1:-1,nm=k.art==='Treppenloch'?k.art:k.art+' Treppe';
+   for(const [off,lab,d] of [[q-s*(k.art==='Treppenloch'?0:k.F)-(s>0?hi:lo),nm+(k.art==='Treppenloch'||!k.F?'':' · Fuge '+String(Math.round(k.F*1000)/10)+' cm'),1],...(k.art==='Wange'||k.art==='Treppenloch'?[]:[[q-(s>0?lo:hi),'bündig mit '+nm,1.2]])]){
+    const dd=Math.abs(off-raw)*d;if(dd<tol&&(!best||dd<best.dd-1e-9))best={dd,off,tr:{line:[k.a,k.b],lab}}}}}
+ if(best&&best.tr){WSNAP=best.tr;return best.off}
  if(best){const lab=best.L.kern&&best.m.kern?'Kern auf Kern bündig':best.L.ax&&best.m.ax?'Achse auf Achse':best.m.ax?'Achse auf '+best.L.lab:best.L.ax?best.m.lab+' auf Achse':(best.m.lab==='Kante'||best.m.lab==='Kante/Kern')&&(best.L.lab==='Kante'||best.L.lab==='Kante/Kern')?'Kante bündig':best.m.lab+' auf '+best.L.lab;
   const X=best.X,sg=Math.sign(dot(X.n,I0.n))||1,la=add(X.a,mul(X.n,best.L.d)),lb=add(X.b,mul(X.n,best.L.d));WSNAP={line:[la,lb],lab:'Flucht · '+lab};return best.off}
  WSNAP=null;return Math.round(raw/.01)*.01}
@@ -373,7 +381,8 @@ H.move.unshift((e,p)=>{const d=C.drag;if(!d||!inPlan()||C.panSt)return false;
   let s=null;try{C.M.walls=all.filter(w=>!skip.has(w.id));C.drawPts=[d.fix];s=C.snapPoint(p,{ends:true,faces:true})}finally{C.M.walls=all;C.drawPts=dp0}
   WSNAP=null;const PT=new Set(['end','ecke','mid','int','perp']);const v0=sub(s.p,d.fix),an=Math.atan2(v0[1],v0[0]);let r=Math.round(an/(Math.PI/4))*(Math.PI/4),u=[Math.cos(r),Math.sin(r)],own=false;
   {const o=sub(d.P0,d.fix),lo=len(o);if(lo>1e-6){const ro=Math.atan2(o[1],o[0]),df=Math.abs(Math.atan2(Math.sin(an-ro),Math.cos(an-ro)));if(df<.14&&df<=Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))){r=ro;u=[o[0]/lo,o[1]/lo];own=!e.altKey}}}// mod:genau Wandende ziehen hält die eigene Richtung (schräge Wand kippt nicht aufs Raster)
-  if(s.kind==='pt'||(s.fang&&PT.has(s.fk))){sp=s.p;C.snapInfo={...s,fang:true,lab:s.lab||'Endpunkt',fk:s.fk||'end'}}
+  if(s.kind==='pt'||(s.fang&&PT.has(s.fk))){// Innenwand kippt nicht um 1–3°, weil eine Ecke knapp neben ihrer Flucht liegt (Christian 26.12.2026)
+   const g=C.fang2&&!d.gw.vw&&!d.gw.arc&&!(C.aussenmass&&C.aussenmass.isAW(d.gw))?C.fang2.geradeAus(d.fix,s,e,skip):null;if(g){sp=g.p;C.snapInfo=g}else{sp=s.p;C.snapInfo={...s,fang:true,lab:s.lab||'Endpunkt',fk:s.fk||'end'}}}
   else if(s.fang&&(s.edge||s.track)&&!e.altKey&&Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))<.14){const ln=s.edge?s.edge:{a:s.track[0][0],b:s.track[0][1]};const X=lineX(d.fix,add(d.fix,u),ln.a,ln.b);
    if(X&&dist(X,s.p)<30/C.pv.s){sp=X;C.snapInfo={p:X,kind:null,fang:true,fk:s.fk,lab:(s.lab||'Kante')+' · '+fmA(((r/DEG)+360)%360),polar:[d.fix,X],track:s.track}}else{sp=s.p;C.snapInfo=s}}
   else if(s.fang&&!own){sp=s.p;C.snapInfo=s}
@@ -396,8 +405,9 @@ function wdragDraw(){const d=C.drag;if(!d||!inPlan())return'';let o='';
 H.planDraw.push(lv=>{if(lv!==C.M.cur)return'';toolWatch();let o='';
  try{o+=wallDraw()}catch(e){console.warn(e)}
  try{if(!C.drag||C.drag.km||C.drag.st)o+=bauteilDims()}catch(e){console.warn(e)}
- try{o+=msDraw()+wdragDraw()+placeDims()+boxSvg()}catch(e){console.warn(e)}
+ try{o+=wdragDraw()+placeDims()+boxSvg()}catch(e){console.warn(e)}
  return o});
+(H.planOben=H.planOben||[]).push(msDraw);// mod:messen zuoberst, sonst liegt die Zahl hinter den Rohren (Christian 26.12.2026)
 H.planPost=H.planPost||[];
 H.planPost.push(()=>{try{const s=lockSvg();if(s){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-b2locks','1');g.innerHTML=s;C.svg.appendChild(g)}}catch(_){}});
 H.refresh.push(()=>{toolWatch();if(C.sel!=='DACH')DFI=-1;fixCheck()});

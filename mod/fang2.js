@@ -33,7 +33,7 @@ function richtungen(a,q){const lv=C.M.cur,R=Math.max(8,60/C.pv.s),out=[];
 // a = Startpunkt, s = Fangergebnis am Cursor; liefert Fangergebnis oder null
 function richt(a,s,e,raw){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return null;const cp=raw||s.p;
  const v=sub(cp,a),L=len(v);if(L<.08)return null;const an=Math.atan2(v[1],v[0])/DEG;
- const Lpx=L*C.pv.s,tol=Math.min(4,Math.max(.8,Math.atan2(16,Lpx)/DEG));
+ const Lpx=L*C.pv.s,tol=Math.min(4,Math.max(1.5,Math.atan2(16,Lpx)/DEG));
  let best=null;
  for(const c of richtungen(a,cp)){const b0=Math.atan2(c.u[1],c.u[0])/DEG;
   for(let k=0;k<4;k++){const b=b0+k*90,df=Math.abs(normA(an-b));if(df>tol)continue;const sc=df+c.d*.02+(k%2?.05:0);if(!best||sc<best.sc)best={sc,b,w:c.w,par:k%2===0,df}}}
@@ -45,6 +45,19 @@ function richt(a,s,e,raw){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return nul
  if(!q){const g=C.gs?C.gs():.01,Ln=Math.round(dot(v,u)/g)*g;q=add(a,mul(u,Ln))}
  q=[r6(q[0]),r6(q[1])];
  const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+extra/* Christian 22.12.2026: keine Grad zur Waagrechten, der Winkel zur Wand steht am Bogen */,polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
+ LAST=r;return r}
+// Punktfang (Ecke, Wandende) knapp neben ∥/⟂: eine Wand zwischen a und p stünde bis 3° schief, das ist nie gewollt (Christian 26.12.2026,
+// Bad 88.9°: Ecke lag 5 cm neben dem rechten Winkel). Die Richtung gilt vor dem Punkt; die Wand endet auf der Achse der Wand, an der p liegt.
+// Bezug sind nur Wände, die a oder p berühren; steht die Linie zu einer davon schon genau, bleibt der Punkt. Alt = frei.
+const SCHIEF=3,VERSATZ=.15;
+function geradeAus(a,s,e,ohne){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return null;const p=s.p,v=sub(p,a),L=len(v);if(L<.3)return null;const an=Math.atan2(v[1],v[0])/DEG,tol0=C.winkelTol||.005;
+ const ws=C.M.walls.filter(w=>w.lv===C.M.cur&&!w.arc&&!w.bg&&!w.vw&&!(ohne&&ohne.has(w.id))&&dist(w.a,w.b)>.3);let best=null;
+ for(const w of ws){const I=winfo(w),r=I.T/2+.03;if(Math.min(segDist(a,w.a,w.b),segDist(p,w.a,w.b))>r)continue;const b0=Math.atan2(I.u[1],I.u[0])/DEG;
+  for(let k=0;k<4;k++){const b=b0+k*90,df=Math.abs(normA(an-b));if(df<=tol0)return null;if(df>SCHIEF||L*Math.sin(df*DEG)>VERSATZ)continue;if(!best||df<best.df)best={b,df,w,par:k%2===0}}}
+ if(!best)return null;const u=[Math.cos(best.b*DEG),Math.sin(best.b*DEG)];let q=null;
+ for(const w of ws){const I=winfo(w);if(Math.abs(cr(u,I.u))<.2||segDist(p,w.a,w.b)>.03)continue;const X=xInf(a,u,I.a,I.u);if(X&&dist(X,p)<VERSATZ*2&&(!q||dist(X,p)<dist(q,p)))q=X}
+ if(!q)q=add(a,mul(u,dot(v,u)));q=[r6(q[0]),r6(q[1])];
+ const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+' · Alt = genau auf den Punkt',polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
  LAST=r;return r}
 // Linie aus a durch das ganze Fenster
 function infLine(a,u){const A=C.W2S(a),B=C.W2S(add(a,u)),d=nrm(sub(B,A)),R=(C.svg.clientWidth+C.svg.clientHeight)*2;return[sub(A,mul(d,R)),add(A,mul(d,R))]}
@@ -205,4 +218,4 @@ H.commands.unshift((s)=>{let m;
  if(/^(stutzen|verlängern|stutzen\/verlängern|tr)$/.test(s)){if(C.abrunden&&C.hl.size===2&&[...C.hl].every(id=>C.kindOf(id)==='wall')){C.abrunden.start('stutzen');return ' '}/* mod:abrunden zwei gewählte Wände: immer zur Ecke, wie Revit */const ids=paarAktuell();if(ids)return verbinden(ids,0);return}
  if((m=s.match(/^(verbinden|abrunden)(?:\s+(?:r\s*)?(\d+(?:[.,]\d+)?)\s*(cm|m)?)?$/))){let r=m[2]?C.numv(m[2]):0;if(m[3]!=='m'&&r)r=r/100;if(m[1]==='abrunden'&&!paarAktuell()){C.abrunden.start('runden',m[2]?r:null);return 'Abrunden: zwei Wände anklicken, Radius '+C.fmMm(C.abrunden.R)+' m.'}return verbinden(null,m[1]==='abrunden'&&!m[2]?C.abrunden.R:r)}});
 
-C.fang2={richt,richtungen,trLayout,dreh,spiegel,verbinden,anschluesse,schliessen,mitte,get PAIR(){return PAIR},get LAST(){return LAST}};
+C.fang2={richt,geradeAus,richtungen,trLayout,dreh,spiegel,verbinden,anschluesse,schliessen,mitte,get PAIR(){return PAIR},get LAST(){return LAST}};

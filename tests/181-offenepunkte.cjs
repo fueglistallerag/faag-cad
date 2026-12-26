@@ -23,6 +23,15 @@ await p.click('#rb [data-rbtab]:has-text("Grundlagen")');await W(200);await p.cl
 ok(await p.locator('#opP').isVisible(),'Grundlagen › Offene Punkte öffnet das Fenster');
 ok(await ev(()=>CAD.VER)===v0,'Öffnen ändert die Zeichnung nicht');
 ok(await ev(()=>/EG-Kote \(±0\.00\) noch nicht bestätigt: 441\.20/.test(document.querySelector('#opP').textContent)),'EG-Kote provisorisch als offener Punkt');
+// Werkleitungsauskunft älter als 3 Monate (Christian 26.12.2026), Datum aus dem Kanalisations-Import (M.kanal.wl[].datum)
+ok(await ev(()=>{const alt=new Date();alt.setMonth(alt.getMonth()-4);const d=alt.toISOString().slice(0,10),n=new Date().toISOString().slice(0,10);
+ CAD.M.kanal=Object.assign({},CAD.M.kanal||{},{wl:[{med:'swisscom',datum:d,imp:'a'},{med:'upc',datum:n,imp:'b'},{med:'swisscom',datum:null,imp:'c'}]});
+ const L=CAD.offenePunkteWl();return L.length===1&&/Swisscom vom \d\d\.\d\d\.\d{4} ist älter als 3 Monate/.test(L[0].t)}),'Swisscom-Auskunft älter als 3 Monate gemeldet, frische Sunrise nicht');
+ok(await ev(()=>{CAD.M.kanal.wl.push({med:'swisscom',datum:new Date().toISOString().slice(0,10)});return CAD.offenePunkteWl().length===0}),'neuere Swisscom-Auskunft: keine Meldung mehr');
+await ev(()=>{CAD.M.kanal.wl[0].datum='2026-01-05';CAD.M.kanal.wl.pop()});await p.click('#opP [data-opzu], #opP [data-op="zu"]').catch(()=>{});await W(100);
+await p.click('#rb [data-rbk="x:Grundlagen/Offene Punkte"]').catch(()=>{});await W(300);
+ok(await ev(()=>/Werkleitungen[\s\S]*Swisscom vom 05\.01\.2026/.test(document.querySelector('#opP').textContent)),'Fenster zeigt die Werkleitungen als eigenen Abschnitt');
+await ev(()=>{delete CAD.M.kanal.wl});
 await p.fill('#opNeu','Fenster Süd mit Bauherr klären');await p.press('#opNeu','Enter');await W(300);
 const n=await ev(()=>CAD.M.notizen);ok(n.length===1&&n[0].t==='Fenster Süd mit Bauherr klären'&&n[0].von&&/\d+\.\d+\.\d{4}/.test(n[0].am),'Notiz mit Initialen und Datum im Projekt');
 await p.click('#opP [data-opn]');await W(300);

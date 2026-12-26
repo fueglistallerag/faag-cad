@@ -74,13 +74,20 @@ const {oeffnen}=require('./hilfe.cjs');
  // Türflügel vor dem Antritt
  await p.evaluate(()=>{const C=CAD,M=C.M,w=M.walls.find(w=>w.lv==='EG'&&w.a[0]===38&&w.b[0]===38);M.open.push({id:C.nid('T'),kind:'tuer',wall:w.id,tpl:'T90',t:2.5,w:.9,h:2.1,sill:0,hinge:'l',swing:'in',lage:'mw'});
   const st=M.stairs[M.stairs.length-1];st.a=[37.3,2.5];C.commit()});
- await p.waitForTimeout(900);
- const m4=await tm(fid);console.log('  '+m4.join(' | '));
- ok(m4.some(c=>/vor dem Antritt steht der Türflügel/.test(c)),'Antritt vor einer aufschlagenden Tür: Meldung «Türflügel»');
+ // Christian 26.12.2026: «Türe ist nicht unbedingt ein Problem beim Podest. ist ja nur kurz, dass das Feld belegt ist.»
+ const tu=()=>p.evaluate(id=>CAD.CHK.filter(c=>c[2]===id&&/Türe|Türflügel|Antritt|Austritt/.test(c[1])).map(c=>c[0]+': '+c[1]),fid),
+  stell=(t,x,o)=>p.evaluate(([id,t,x,o])=>{const C=CAD,d=C.M.open[C.M.open.length-1],st=C.M.stairs.find(s=>s.id===id);for(const k of ['ea','typ','art'])delete d[k];Object.assign(d,{t,hinge:'l'},o||{});st.a=[x,2.5];C.commit();C.select(id);C.renderPlan();return[C.trEnds(st).an.free,C.trEnds(st).need,document.querySelectorAll('#svg polygon.hint[stroke="#f08c00"]').length]},[fid,t,x,o]);
+ let z=await stell(2.5,36.88);await p.waitForTimeout(900);let m4=await tu();
+ ok(m4.length===0&&z[0]>=z[1]-1e-6,'Türschwenk über das Antrittsfeld: keine Meldung, Feld gilt als frei: '+m4.join(' | '));
+ ok(z[2]===0,'kein oranges Feld im Plan');
+ // offene Türe mitten im Lauf: verengt den Durchgang dauernd
+ for(const h of ['l','r']){await stell(h==='l'?2.95:2.05,36.9,{hinge:h});await p.waitForTimeout(900);m4=await tu();
+  ok(m4.length===1&&/^w: .*offene Türe .* beim Antritt nur 0\.\d+ m Durchgang, nötig 0\.80 m/.test(m4[0]),'offene Türe mitten vor der Treppe, Band '+h+': '+m4.join(' | '))}
+ // Flügel über der Stufe
+ await stell(2.5,37.5);await p.waitForTimeout(900);m4=await tu();ok(m4.some(c=>/^w: .*schwenkt beim Antritt über eine Stufe/.test(c)),'Flügel über einer Stufe: '+m4.join(' | '));
  // ohne Drehflügel keine Meldung: Garagentor, Schiebetür, Durchbruch
  for(const [x,n] of [[{ea:'garage',typ:'sek'},'Garagentor'],[{art:'schiebe'},'Schiebetür'],[{art:'durchbruch'},'Durchbruch']]){
-  await p.evaluate(x=>{const o=CAD.M.open[CAD.M.open.length-1];delete o.ea;delete o.typ;delete o.art;Object.assign(o,x);CAD.commit()},x);await p.waitForTimeout(900);
-  ok(!(await tm(fid)).some(c=>/Türflügel/.test(c)),n+' vor dem Antritt: kein Türflügel gemeldet')}
+  await stell(2.5,37.5,x);await p.waitForTimeout(900);ok(!(await tu()).some(c=>/Türe|Türflügel/.test(c)),n+' vor dem Antritt: keine Türe gemeldet')}
  // Eingetipptes gilt (Christian 26.12.2026 «116 springt auf 120 zurück»): alle Formen, Enter/Tab/Pfeile, Neuzeichnen während der Eingabe
  const feld=k=>p.locator(`#props input[data-k=${k}],#props input[data-tx=${k}]`).first(),neu=f=>p.evaluate(([id,f])=>{const s=CAD.findAny(id);s.w=1.2;s.g=.28;if(f==='gerade')delete s.fx;else s.fx={form:f,dr:'r'};CAD.commit();CAD.select(id);CAD.renderProps()},[fid,f]),
   br=()=>p.evaluate(id=>[CAD.findAny(id).w,(document.querySelector('#props input[data-k=sw]')||{}).value],fid),ist=(b,t)=>ok(Math.abs(b[0]-1.16)<1e-9&&b[1]==='116',t+': '+b.join(' / '));

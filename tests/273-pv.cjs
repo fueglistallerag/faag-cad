@@ -60,7 +60,9 @@ ok(await ev(()=>{const k=[...CAD.svg.children],d=k.map(e=>e.hasAttribute('data-d
 await haus('flach',{vor:.6,dt:'DAK',rand:{h:.04}});await W(300);await werkzeug();await p.mouse.click(...await S([6,4]));await W(300);
 {const q=await ev(()=>{const g=CAD.roofGeo(),e=CAD.M.symb.find(e=>e.s==='pv'),D=CAD.pvAnlage.module(e),x=g.innen.map(p=>p[0]),y=g.innen.map(p=>p[1]);return{dt:CAD.typen.get('DAK').name,rand:g.rand,ra:D.F.ra,gr:e.gr,ok:CAD.pvAnlage.okUeber(e),B:[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]}}),k=(await pv())[0];
  console.log('Dachrand',JSON.stringify(q));ok(q.rand&&nah(q.ra,.04,.001),'OK Dachrand 4 cm über OK Belag');ok(k.anz>0&&k.M.every(m=>rand(m,q.B)>=.599),k.anz+' Module, mind. 0.60 m ab Innenkante Dachrand');
- await waehle(k.p);await setze('hu','60');q.ok=(await pv())[0].ok;const t=await ev(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).map(c=>c[1]).find(c=>/45°/.test(c))||'');ok(t.includes((q.ok-q.ra).toFixed(2)+' m')&&/ab OK Dachrand/.test(t),'45° ab OK Dachrand: '+t);
+ await waehle(k.p);const lage=async()=>{const k=(await pv())[0];return{ue:k.ok-q.ra,ab:Math.min(...k.M.map(m=>rand(m,q.B))),t:await ev(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).map(c=>c[1]).find(c=>/45°/.test(c))||'')}};
+ // das Brett steht 31 cm vor der Fassade: bei 60 cm reicht der Abstand noch, bei 80 cm nicht mehr
+ await setze('hu','60');const l0=await lage();ok((l0.ab<l0.ue-1e-3)===!!l0.t,'45°-Meldung genau dann, wenn der Abstand nicht reicht '+JSON.stringify(l0));await setze('hu','80');const l1=await lage();ok(l1.ab<l1.ue&&!!l1.t,'zu hoch aufgeständert: Meldung '+JSON.stringify(l1));q.ok=(await pv())[0].ok;const t=await ev(()=>CAD.HOOKS.checks.flatMap(f=>f()||[]).map(c=>c[1]).find(c=>/45°/.test(c))||'');ok(t.includes((q.ok-q.ra).toFixed(2)+' m')&&/ab OK Dachrand/.test(t),'45° ab OK Dachrand: '+t);
  await setze('hu','8');await bild('dachrand');await ev(()=>{const S=CAD.secGet();S.a=[-3,4.6];S.b=[15,4.6];CAD.commit();__cad.setView('schnitt')});await W(500);await bild('dachrand-schnitt')}
 }catch(x){ok(false,x.stack)}
 await zu();console.log('errs',JSON.stringify(errs))})();

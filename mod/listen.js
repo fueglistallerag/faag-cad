@@ -27,7 +27,7 @@ const uOf=o=>{const u=o.uw!=null?o.uw:o.u;return u!=null&&u!==''?+u:''};
 function oeffnungen(kind){C.joints();const out=[];
  for(const o of C.M.open){if(o.kind!==kind||o.art==='nische'&&C.nische&&C.nische.imBad(o))continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w)continue;const r=C.roomOfOpen?C.roomOfOpen(o):null;
   out.push({id:o.id,lv:w.lv,v:{nr:o.nr||(C.werk50?kind==='tuer'?C.werk50.tuerNr(o):C.d50.posNr(o):'')/* mod:werk50 gleiche Nummer wie im Plan */,gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(o.h),dg:kind==='tuer'&&C.durchgang&&C.durchgang(o)!=null?cmv(C.durchgang(o))+'/'+cmv(C.durchgang(o,'h')):''/* mod:leibung */,br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
-   bs:bsOf(o),glas:glasOf(o),u:uOf(o),mat:o.mat||'',wand:(C.WT[w.type]||{}).kurz||'',lage:o.kind==='fenster'?({mw:'aussen bündig',daemm:'aussen bündig (Dämmung)',innen:'innen bündig'})[o.lage||'mw']:'',bem:o.bem||(o.ab?'Abbruch':'')}})}
+   bs:bsOf(o),glas:glasOf(o),u:uOf(o),mat:o.mat||'',wand:(C.WT[w.type]||{}).kurz||'',lage:o.kind==='fenster'?({mw:'aussen bündig',daemm:'aussen bündig (Dämmung)',innen:'innen bündig'})[o.lage||'mw']:'',bem:[o.bem||(o.ab?'Abbruch':''),C.rahmenverb?C.rahmenverb.text(o):''].filter(Boolean).join(', ')}})}
  return out}
 const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'typ',n:'Typ'},{k:'b',n:'MLM B cm',z:1},{k:'h',n:'MLM H cm',z:1},...(kind==='tuer'?[{k:'dg',n:'Durchgang cm'}]:[]),{k:'br',n:kind==='fenster'?'Brüstung cm':'Schwelle cm',z:1,aus:kind!=='fenster'},
  {k:'oa',n:'Öffnungsart'},{k:'band',n:'Bandseite'},{k:'bs',n:'Brandschutz'},{k:'glas',n:'Glas',aus:kind!=='fenster'},{k:'u',n:'U-Wert W/m²K',z:1,d:2,aus:kind!=='fenster'},{k:'mat',n:'Material',aus:kind!=='fenster'},{k:'wand',n:'Wand',aus:true},{k:'lage',n:'Lage',aus:true},{k:'bem',n:'Bemerkung'}];
@@ -55,8 +55,11 @@ const GCOLS=[{k:'gs',n:'Geschoss'},{k:'hnf',n:'HNF m²',z:1,s:1,d:2},{k:'nnf',n:
 // Materialliste Wände: je Wandtyp, Schicht und Geschoss Fläche (Achslänge × lichte Höhe ohne Öffnungen) und Volumen
 function matWaende(){C.joints();const ix=new Map(),out=[];
  for(const w of C.M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const hw=C.wandHm(w,lv.h-DK(lv)),ops=C.opsOf(w)||[],A=Math.max(0,I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0));
-  const pz=T.putz||[0,0],aw=isAW(w),L=[];if(pz[0])L.push([aw?'Innenputz':'Putz',pz[0]]);for(const l of T.layers)L.push([C.MATNAME[l[0]]||l[0],l[1]]);if(pz[1])L.push([aw?'Aussenputz':'Putz',pz[1]]);
-  L.forEach(([m,t],i)=>{const k=w.type+'|'+i+'|'+w.lv;let r=ix.get(k);if(!r){r={id:null,ids:[],lv:w.lv,v:{typ:T.kurz,name:T.name,gs:lv.name,pos:i+1,schicht:m,st:r2(t*100),A:0,V:0}};ix.set(k,r);out.push(r)}r.v.A+=A;r.v.V+=A*t;r.ids.push(w.id)})}
+  const pz=T.putz||[0,0],aw=isAW(w),L=[];if(pz[0])L.push([aw?'Innenputz':'Putz',pz[0]]);for(const l of T.layers)L.push([C.MATNAME[l[0]]||l[0],l[1],l[0]==='daemm']);if(pz[1])L.push([aw?'Aussenputz':'Putz',pz[1]]);
+  // mod:frostterrain Wanddämmung bis 60 cm über Terrain ist XPS (Sockel), eigene Zeile
+  const As=aw&&C.frostT?Math.min(A,C.frostT.sockelA(w,lv.z,lv.z+hw)):0;
+  L.forEach(([m,t,isD],i)=>{if(isD&&As>1e-6){const k='xps|'+t+'|'+w.lv;let r=ix.get(k);if(!r){r={id:null,ids:[],lv:w.lv,v:{typ:'Sockel',name:'Sockeldämmung bis 60 cm über Terrain',gs:lv.name,pos:'',schicht:'Wärmedämmung XPS',st:r2(t*100),A:0,V:0}};ix.set(k,r);out.push(r)}r.v.A+=As;r.v.V+=As*t;r.ids.push(w.id)}
+   const A0=A;{const A=isD?A0-As:A0;const k=w.type+'|'+i+'|'+w.lv;let r=ix.get(k);if(!r){r={id:null,ids:[],lv:w.lv,v:{typ:T.kurz,name:T.name,gs:lv.name,pos:i+1,schicht:m,st:r2(t*100),A:0,V:0}};ix.set(k,r);out.push(r)}r.v.A+=A;r.v.V+=A*t;r.ids.push(w.id)}})}
  out.forEach(r=>{r.v.A=r2(r.v.A);r.v.V=r3(r.v.V)});return out}
 const MWCOLS=[{k:'typ',n:'Typ'},{k:'name',n:'Bezeichnung',aus:true},{k:'gs',n:'Geschoss'},{k:'pos',n:'Pos.',z:1,aus:true},{k:'schicht',n:'Schicht'},{k:'st',n:'Stärke cm',z:1,d:1},{k:'A',n:'Fläche m²',z:1,s:1,d:2},{k:'V',n:'Volumen m³',z:1,s:1,d:3}];
 // Materialliste Decken: Betondecke je Geschoss (Umriss GF ohne Aussparungen), Bodenaufbau je Raum (netto), Bodenplatte
@@ -71,6 +74,10 @@ function matDecken(){const out=[],M=C.M,L=M.levels.slice().sort((a,b)=>a.z-b.z),
   else if(C.unterbau){/* mod:unterbau Bodenplatte im Teil ohne Keller (Teilunterkellerung) */const Ag=C.unterbau.grund(i).reduce((s,P)=>s+Math.abs(area(P[0]))-P.slice(1).reduce((t,h)=>t+Math.abs(area(h)),0),0);if(Ag>.1){const bp=M.bp||{},ub=C.unterbau.par(),nm='Bodenplatte ohne Keller';put(nm,l.id,'Beton',(+bp.d)||.25,Ag,[]);if(ub.xps>0)put(nm,l.id,'Wärmedämmung XPS',ub.xps,Ag,[]);if(ub.kies>0)put(nm,l.id,'Kies',ub.kies,Ag,[]);if(ub.mb>0)put(nm,l.id,'Magerbeton',ub.mb,Ag,[])}}
   if(i<L.length-1||flach){const asp=(M.aussp||[]).filter(a=>a.lv===l.id).reduce((s,a)=>s+area(a.poly),0);put('Decke über '+l.name,l.id,'Beton',DK(l),Math.max(0,gf-asp-loch),[]);if(C.treppebau)for(const s of M.stairs)if(s.lv===l.id&&s.schr){const V=C.treppebau.keil(s),r=out.find(q=>q.v.bt==='Decke über '+l.name);if(r)r.v.V-=V}/* mod:treppebau Schräge am Loch */if(C.schraeg)for(const q of C.schraeg.decke(l.id)){const r=out.find(x=>x.v.bt==='Decke über '+l.name);if(r)r.v.V-=q.V}/* mod:schraeg */}
   for(const r of M.rooms.filter(r=>r.lv===l.id&&r.name!=='Lift')){const A=area(r.poly);for(const [m,t,n] of (C.FAUF||[]))put('Bodenaufbau',l.id,n==='Belag'?C.bwd(r)[0]:n,t,A,[r.id])}});
+ // mod:frostterrain Frostriegel: Unterkante je Wand ab dem tiefsten Terrain entlang der Wand − Frosttiefe (Christian 26.12.2026)
+ if(C.frostT){const mb=C.unterbau&&C.unterbau.par?(+C.unterbau.par().mb||0):0;for(const g of C.frostT.riegel()){const lv=C.lvOf(g.lv);if(!lv)continue;put('Frostriegel',g.lv,'Beton',g.b,g.L*(g.zT-g.uk),[g.w.id]);if(g.t>0)put('Frostriegel',g.lv,'Wärmedämmung XPS',g.t,g.L*(lv.z-g.uk),[g.w.id]);if(mb>0)put('Frostriegel',g.lv,'Magerbeton',mb,g.L*(g.b+g.t),[g.w.id])}}
+ // mod:dachwasser Flachdach: Schichten, Vordachplatte, Kragplatte
+ const DW=flach&&C.dachw&&C.dachw.mengen();if(DW){const l=L[L.length-1].id;for(const q of DW.lagen)put('Flachdach',l,q.n,q.t,q.A,[]);if(DW.vd>.01)put('Vordach',l,'Dreischichtplatte, mit Auflage auf der Decke',C.flachdach.plD(M.roof),DW.vd+DW.auf,[]);if(DW.kr>.01)put('Kragplatte Dach',l,'Beton',C.flachdach.kragD(M.roof),DW.kr,[])}
  out.forEach(r=>{r.v.A=r2(r.v.A);r.v.V=r3(r.v.V)});return out}
 const MDCOLS=[{k:'bt',n:'Bauteil'},{k:'gs',n:'Geschoss'},{k:'schicht',n:'Schicht'},{k:'st',n:'Stärke cm',z:1,d:1},{k:'A',n:'Fläche m²',z:1,s:1,d:2},{k:'V',n:'Volumen m³',z:1,s:1,d:3}];
 // Materialliste Teile: Stützen, Unterzüge, Treppen, Kamine, Fenster und Türen je Grösse
@@ -81,6 +88,7 @@ function matTeile(){const out=[],M=C.M;const put=(teil,bez,lv,mat,n,L,V,id)=>{co
   if(C.STX.menge){const m=C.STX.menge(s);if(m.be>1e-4)put('Treppenbelag',(C.treppebau.txt(s,'bel')||'Belag offen')+' '+(m.be*100).toFixed(1)+' cm, '+m.A.toFixed(1)+' m²',s.lv,C.treppebau.txt(s,'bel'),1,0,m.A*m.be,s.id)}/* mod:treppebau */}
  for(const k of M.kamine||[])put('Kamin',k.name||'Kamin',k.lv||'',k.mat||'',1,0,0,k.id);
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;put(o.kind==='fenster'?'Fenster':'Tür',tplName(o)+' '+cmv(o.w)+'/'+cmv(o.h),w.lv,o.kind==='fenster'?o.mat||'':bsOf(o),1,0,0,o.id)}
+ const DW=M.roof&&M.roof.typ==='flach'&&C.dachw&&C.dachw.mengen();if(DW){const l=M.levels.reduce((a,b)=>b.z>a.z?b:a).id;put('Dachrand','Konstruktionsbrett mit Blechabdeckung',l,'Holz / Blech',1,DW.rand,0);if(DW.abl)put('Dachablauf','mit Kieskorb, gedämmt',l,'nach Sanitärplaner',DW.abl,0,0);if(DW.nue)put('Notüberlauf',cmv(C.dachw.NUE.b)+'/'+cmv(C.dachw.NUE.h),l,'nach Sanitärplaner',DW.nue,0,0)}/* mod:dachwasser */
  out.forEach(r=>{r.v.L=r2(r.v.L);r.v.V=r3(r.v.V);if(!r.v.L)r.v.L='';if(!r.v.V)r.v.V=''});return out}
 const MTCOLS=[{k:'teil',n:'Teil'},{k:'bez',n:'Bezeichnung'},{k:'gs',n:'Geschoss'},{k:'mat',n:'Material / Klasse'},{k:'n',n:'Anzahl',z:1,s:1},{k:'L',n:'Länge m',z:1,s:1,d:2},{k:'V',n:'Volumen m³',z:1,s:1,d:3}];
 

@@ -25,9 +25,12 @@ const ZUF=`uvec4 zs;void zstart(uvec2 p,uint n){zs=uvec4(p,n,p.x+p.y*7919u);}
  vec4 zuf(){zs=zs*1664525u+1013904223u;zs.x+=zs.y*zs.w;zs.y+=zs.z*zs.x;zs.z+=zs.x*zs.y;zs.w+=zs.y*zs.z;zs^=zs>>16u;zs.x+=zs.y*zs.w;zs.y+=zs.z*zs.x;zs.z+=zs.x*zs.y;zs.w+=zs.y*zs.z;return vec4(zs)*(1./4294967296.);}
  vec3 quer(vec3 n){return normalize(abs(n.y)<.9?cross(vec3(0.,1.,0.),n):cross(vec3(1.,0.,0.),n));}
 `;
+// Der Baum steht für ein Modell nur einmal: beim Umschauen mit der Kamera wird er wiederverwendet, sonst stockte jede Bewegung
+let RA=null;function raum(B,o){const k=C.model3.uuid+'|'+C.VER+'|'+o.fest.length+'|'+o.innen;if(RA&&RA.k===k)return RA;if(RA)for(const x of[RA.bvh,RA.tN,RA.tF,RA.G])x.dispose();
+ const G=netz(o.fest,o.farbe),baum=new B.MeshBVH(G,{maxLeafTris:4,strategy:B.SAH&&G.attributes.position.count<9e5?B.SAH:B.CENTER}),bvh=new B.MeshBVHUniformStruct(),tN=new B.FloatVertexAttributeTexture(),tF=new B.FloatVertexAttributeTexture();
+ bvh.updateFrom(baum);tN.updateFrom(G.attributes.normal);tF.updateFrom(G.attributes.color);return RA={k,G,bvh,tN,tF}}
 // o: {fest,farbe(m,i),cam,W,H,sonne,sE,tag,bodenL,HIMMEL,SONNE,LAMPE,fenster,lampen,innen}
-export async function strahlen(o){if(C.strahlen.stoerung)throw new Error('Strahlen abgeschaltet (Test)');const B=await laden(),t0=performance.now(),G=netz(o.fest,o.farbe),baum=new B.MeshBVH(G,{maxLeafTris:4,strategy:B.SAH&&G.attributes.position.count<9e5?B.SAH:B.CENTER}),bvh=new B.MeshBVHUniformStruct(),tN=new B.FloatVertexAttributeTexture(),tF=new B.FloatVertexAttributeTexture();
- bvh.updateFrom(baum);tN.updateFrom(G.attributes.normal);tF.updateFrom(G.attributes.color);const dreiecke=G.attributes.position.count/3;
+export async function strahlen(o){if(C.strahlen.stoerung)throw new Error('Strahlen abgeschaltet (Test)');const B=await laden(),t0=performance.now(),{G,bvh,tN,tF}=raum(B,o);const dreiecke=G.attributes.position.count/3;
  const w=Math.ceil(o.W/2),h=Math.ceil(o.H/2),GB=ziel(w,h,2);let a=ziel(w,h),b=ziel(w,h),n=0;const cam=o.cam,v3=()=>new T.Vector3(),V4=()=>new T.Vector4();
  /* nur Fenster des Raums und offen anschliessender Räume: hinter einer Wand wären die gezielten Strahlen verloren */const FE=o.fenster.filter(q=>q.offen).sort((x,y)=>y.g-x.g).slice(0,MF),LA=o.lampen.slice().sort((x,y)=>y.g-x.g).slice(0,ML),reihe=(L,m,f,d)=>[...Array(m)].map((_,i)=>L[i]?f(L[i]):d());
  const ecke=(q,u,v)=>q.pkt(u,v);
@@ -81,7 +84,7 @@ export async function strahlen(o){if(C.strahlen.stoerung)throw new Error('Strahl
    E=W>1e-3?E/W:en;/* Innenaufnahme: dunkle Ecken (Treppenhaus) etwas aufgehellt, helle Stellen am Fenster gedämpft, wie es jede Innenraumfotografie macht */if(em>0.){float r=em/max(1e-6,dot(E,vec3(.2126,.7152,.0722)));/* dazwischen unverändert, damit die Schatten unter den Möbeln bleiben */E*=r>1.5?min(3.2,pow(r/1.5,.55)):r<.6?max(.6,pow(r/.6,.45)):1.;}}
   o=vec4(mix(A.rgb,F.rgb*E*ws/3.14159265,k),1.);}`);
  const KL=mat({a:{value:null}},'uniform sampler2D a;layout(location=0) out vec4 o;void main(){o=texture(a,q);}');/* vorab übersetzen, sonst steht das Fenster still */for(const m of[S1,S2,S3,S4]){QM.material=m;const r=C.renderer,q=r.getRenderTarget();r.setRenderTarget(m===S1?GB:a);const p=r.compileAsync(QS,QC);r.setRenderTarget(q);await Promise.race([p,new Promise(f=>setTimeout(f,30000))])}
- quad(S1,GB);const weg=[KL,a,b,GB,S1,S2,S3,S4,bvh,tN,tF,G];
+ quad(S1,GB);const weg=[KL,a,b,GB,S1,S2,S3,S4];
  return{dreiecke,bau:performance.now()-t0,w,h,get n(){return n},
   // ein Strahl je Punkt, als Streifen i von k (die Grafikkarte darf nie lange am Stück belegt sein)
   schritt(i=0,k=1){S2.uniforms.n.value=n;S2.uniforms.alt.value=a.texture;const y0=Math.floor(h*i/k),y1=Math.floor(h*(i+1)/k);b.scissorTest=k>1;b.scissor.set(0,y0,w,y1-y0);quad(S2,b);if(i===k-1){[a,b]=[b,a];n++}},
