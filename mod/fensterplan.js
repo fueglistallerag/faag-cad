@@ -27,7 +27,7 @@ function daten(o,w,I){const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.t
  const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(o.w>1.6?2:1)));
  const sp=v=>v==='l'?(flip?'r':'l'):v==='r'?(flip?'l':'r'):'';
  return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:(C.rbStd?C.rbStd():.07),fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
-  sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
+  rv:C.rvO(o),sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
 // Umbau: zu bestellen sind die neuen Fenster. Gibt es keine neuen, zeigt der Plan die bestehenden (Bestandesaufnahme).
 const brauchbar=o=>o.kind==='fenster'&&!o.art&&!o.ea&&!o.ab;
 const nurBestand=()=>!C.M.open.some(o=>brauchbar(o)&&o.ph!=='b');
@@ -38,7 +38,7 @@ const ab='abcdefghijklmnopqrstuvwxyz';
 let PC=null;
 function positionen(){if(PC&&PC.M===C.M&&PC.v===C.VER&&PC.n===C.M.open.length)return PC.P;
  const G=new Map();for(const d of fenster()){// Bandseite zählt nur, wo sie etwas ändert (zweiflüglig: Kippflügel)
-  const seite=d.oa==='fest'||d.oa==='k'?'':d.hg,k=[Math.round(d.o.w*1000),Math.round(d.o.h*1000),Math.round(d.sill*1000),d.oa,d.nf,seite,d.fest,d.rb,d.fb,d.rt,d.stulp,d.glas,d.mat,d.sk,d.skh,d.o.bsk||'',d.o.uw??''].join('|');
+  const seite=d.oa==='fest'||d.oa==='k'?'':d.hg,k=[Math.round(d.o.w*1000),Math.round(d.o.h*1000),Math.round(d.sill*1000),d.oa,d.nf,seite,d.fest,d.rb,d.fb,d.rt,d.stulp,d.glas,d.mat,d.sk,d.skh,Math.round(d.rv*1000),d.o.bsk||'',d.o.uw??''].join('|');
   let p=G.get(k);if(!p)G.set(k,p={d,L:[]});p.L.push(d)}
  const P=[...G.values()];
  for(const p of P){p.L.sort((a,b)=>lvI(a.lv)-lvI(b.lv)||String(a.o.nr||'').localeCompare(String(b.o.nr||''),'de',{numeric:true}));p.nrn=[...new Set(p.L.map(d=>d.o.nr).filter(Boolean))];p.tn=p.nrn.length?'':String(C.d50&&C.d50.posNr?C.d50.posNr(p.d.o)||'':'')}
@@ -53,7 +53,7 @@ const artText=d=>(d.hs?(d.sill<.05?'Hebeschiebefenster':'Schiebefenster'):(d.sil
 /* ================= 2. Fenster zeichnen ================= */
 // Felder und Öffnungslinien in Fensterkoordinaten: u von links (von aussen), z ab UK Rahmen. Regeln wie mod/fenstermenu.js:
 // Dreh = Spitze zur Griffseite, Kipp = Spitze oben, Schiebe = Pfeil in Laufrichtung, Festteil ohne Symbol.
-function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.min(rb,B/4),m=!d.stulp&&!hs&&nf>1?r:0,ww=(B-2*r-(nf-1)*m)/nf,z0=hs?r*.5:r,z1=Hh-r,out=[];
+function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.min(rb,B/4),m=!d.stulp&&!hs&&nf>1?r:0,ww=(B-2*r-(nf-1)*m)/nf,z0=hs?r*.5:r,z1=Hh-(d.rv||0)-r,out=[];
  for(let f=0;f<nf;f++){const a=r+f*(ww+m),b=a+ww,ft=(d.fest==='l'&&f===0)||(d.fest==='r'&&f===nf-1),fb=fest?0:Math.min(d.fb,ww/6),L=[];const c=(a+b)/2,mz=(z0+z1)/2;
   if(!fest&&!ft){
    if(d.oa==='s'){const mov=d.hg==='l'?nf-1:0;/* wie Fassade: läuft zur Bandseite */if(f===mov){const s=d.hg==='l'?-1:1,k=ww*.32,p=Math.min(.12,ww*.12);L.push({p:[[c-s*k,mz],[c+s*k,mz]]},{p:[[c+s*(k-p),mz+p*.7],[c+s*k,mz],[c+s*(k-p),mz-p*.7]]})}}
@@ -65,7 +65,7 @@ function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.m
 const line=(pts,w,x='')=>`<path d="M${pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}" fill="none" stroke="#222" stroke-width="${C.lw(w)}"${x}/>`;
 const poly=(pts,fill,w,x='')=>`<polygon points="${pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')}" fill="${fill}" stroke="#222" stroke-width="${C.lw(w)}" stroke-linejoin="round"${x}/>`;
 function bild(d,P,w0){const B=d.o.w,Hh=d.o.h,R=(a,b,z0,z1,fi,w)=>poly([P(a,z0),P(b,z0),P(b,z1),P(a,z1)],fi,w),da=` stroke-dasharray="${C.T(1.2)} ${C.T(.8)}"`;
- let s=R(0,B,0,Hh,'#fff',w0);
+ let s=R(0,B,0,Hh,'#fff',w0);if(d.rv)s+=R(0,B,Hh-d.rv,Hh,'#fff',.18);// mod:rahmenverb
  for(const F of felder(d)){if(F.m)s+=R(F.a-F.m,F.a,F.z0,F.z1,'#fff',.13);if(F.fb)s+=R(F.a,F.b,F.z0,F.z1,'#fff',.13);s+=R(F.a+F.fb,F.b-F.fb,F.z0+F.fb,F.z1-F.fb,GL,.13);for(const l of F.L)s+=line(l.p.map(q=>P(q[0],q[1])),l.da?.13:.18,(l.da?da:'')+(l.art?` data-fp="${l.art}"`:''))}
  return s}
 const txt=(p,s,mm,x='')=>`<text x="${f1(p[0])}" y="${f1(p[1])}" font-size="${f1(C.T(mm))}" font-family="${C.FONT}"${x}>${s}</text>`;
@@ -74,7 +74,7 @@ const txt=(p,s,mm,x='')=>`<text x="${f1(p[0])}" y="${f1(p[1])}" font-size="${f1(
 const mm=v=>v*C.scale/1000;// mm auf dem Blatt → m im Modell
 function zeilen(p){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.get(x.lv)||0)+1);
  const g=[...by].map(([lv,n])=>lv+' '+n).join(', ');
- return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(d.sk?[skT(d)]:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
+ return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(d.rv?['Rahmenverbreiterung oben '+cm1(d.rv)+' cm']:[]),...(d.sk?[skT(d)]:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
 const breit=s=>s.length*2*.55;// Textbreite in mm bei 2 mm Schrift
 function kopfZeilen(p){const a=p.nr.split(', '),out=[''];for(const n of a){const l=out[out.length-1];if(l&&(l+', '+n).length>22)out.push(n);else out[out.length-1]=l?l+', '+n:n}return out}
 function raster(br){const Z=positionen().map(p=>{const z=zeilen(p),k=kopfZeilen(p);return{p,z,k,b:Math.max(p.d.o.w+mm(16),mm(Math.max(...z.map(breit),...k.map(s=>s.length*3.2*.6))+6))}}),R=[];let r=null;
