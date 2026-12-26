@@ -117,7 +117,7 @@ function satz(q){let s=' '+String(q).toLowerCase().trim().replace(/[!?]+$|\.$/,'
   rest=rest.replace(/\b(diese\w*|gew[äa]hlte\w*)/g,()=>{ok=nimm('gewaehlt')&&ok;return ' '});
   if(!ok)return null;
   rest=rest.replace(/\b(die|der|das|den|wand|w[äa]nde|seite|l[äa]nge|lang|mass|auf|soll\w*|muss|m[üu]ss\w*|es|sie|ist|sind|sein|wird|werden|haben|hat|mach\w*|setz\w*|[äa]nder\w*|bitte|neu|genau|exakt|statt|zu|in|an|ich|m[öo]chte|will|h[äa]tte|gern\w*|jetzt|dort)(?=\s)/g,' ').trim();
-  if(rest)return null;if(!seite){vage=true;if(C.sel&&C.kindOf(C.sel)==='wall')seite='gewaehlt';else if(wand)return{vage,frage:'Welche Wand soll '+fm(wert)+' m lang werden? Bitte die Seite nennen (rechts, links, oben, unten) oder die Wand anklicken.'};else return null}
+  if(rest)return null;if(!seite){vage=!/[.,]\d\d/.test(m[1])&&!/^m/.test(m[2]||'')&&!/\bl[äa]ng/.test(t);/* «wände 15», «wand 36.5» = Stärke, «wand 7.05» = Länge */if(C.sel&&C.kindOf(C.sel)==='wall')seite='gewaehlt';else if(wand)return{vage,frage:'Welche Wand soll '+fm(wert)+' m lang werden? Bitte die Seite nennen (rechts, links, oben, unten) oder die Wand anklicken.'};else return null}
   Z.push({seite,wert,bezug})}
  if(!Z.length||(!wand&&!Z.some(z=>z.bezug)&&Z.length<2))return null;
  return{Z:Z.map(z=>({...z,bezug:z.bezug||bzAlle})),schraeg,vage}}
