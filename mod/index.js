@@ -214,6 +214,7 @@ import './deckenband.js';// mod:deckenband Dämmband der Wand trennt die durchla
 import './blattpass.js';// mod:blattpass Zeichnungen bleiben ganz auf dem Blatt: neu aufteilen oder melden (Christian 25.12.2026)
 import './leibung.js';// mod:leibung Dämmung bis unter die Fensterbank, Leibungsdämmung an Aussentür und Garagentor (zuletzt: nach allen Schnitt-Haken)
 import './tueranschluss.js';// mod:tueranschluss Rahmen bis Decke und Boden, Anschlagstein, Schwelle und Aussenbelag, Stossgriff (Christian 26.12.2026)
+import './einstein.js';// mod:einstein Einsteinmauerwerk: Dämmung und Stein vor der Deckenstirn, Stahltonsturz, Fenster hinter Anschlag (Christian 26.12.2026)
 import './stempelluecke.js';// mod:stempelluecke Autos/Möbel unter dem Raumstempel unterbrochen (Christian 25.12.2026)
 import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahlen (Christian 25.12.2026 Probeausdruck)
 import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick

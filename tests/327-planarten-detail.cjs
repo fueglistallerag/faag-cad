@@ -4,16 +4,17 @@ const {oeffnen}=require('./hilfe.cjs'),{haus}=require('./mfhaus.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1700,height:1000}});const fehler=[];const ok=(c,t)=>{console.log((c?'    ok ':'FEHLER ')+t);if(!c)fehler.push(t)};
 await p.evaluate(()=>CAD.detailplan.bereit);await haus(p);
 const blatt=t=>p.evaluate(t=>{CAD.detailplan.plan(t==='s'?'k':t);const S=CAD.sheets().filter(s=>s.dp&&s.dp[0]===t);return S.map(s=>{const d=document.createElement('div');d.innerHTML='<svg>'+CAD.paperSvg(s,true)+'</svg>';const B=CAD.blattpass.boxen(s),m=CAD.blattpass.mass(s).o.length,q=x=>d.querySelectorAll(x).length;
- return{id:s.id,fmt:s.fmt,v:s.vps.map(v=>[v.v,v.sc]),T:[...d.querySelectorAll('text')].map(x=>x.textContent),m,stoss:B.some((a,i)=>B.slice(i+1).some(b=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>2&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>2)),schub:q('[data-kinn="schublade"]'),abf:q('[data-kinn="abfall"]'),l:q('[data-kart="l"]'),r:q('[data-kart="r"]'),auf:q('[data-kart="auf"]'),zug:q('[data-kart="zug"]'),fu:q('[data-stfuge20]')}})},t);
+ return{id:s.id,fmt:s.fmt,v:s.vps.map(v=>[v.v,v.sc]),T:[...d.querySelectorAll('text')].map(x=>x.textContent),m,stoss:B.some((a,i)=>B.slice(i+1).some(b=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>2&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>2)),schub:q('[data-kinn="schublade"]'),abf:q('[data-kinn="abfall"]'),l:q('[data-kart="l"]'),r:q('[data-kart="r"]'),auf:q('[data-kart="auf"]'),griff:q('[data-kart="griff"]'),k:q('[data-kinnen]'),fu:q('[data-stfuge20]')}})},t);
 // 1) Küche: Modell und Plan
 const K=await p.evaluate(()=>{const M=CAD.M;M.symb.push({id:'ZS9K',lv:'EG',s:'kueche',p:[3,6.5],rot:0,mir:false,w:3,d:.6,mods:['s','g','u','k','u'],kl:3});CAD.commit();const e=M.symb.find(q=>q.id==='ZS9K'),B=CAD.moebel.k3(e,3);return{so:B.filter(b=>b[5]===0&&b[6]===.1).length,os:B.filter(b=>b[5]===1.45&&b[6]===2.1).length,opt:[0,2,4].map(i=>CAD.moebel.opt(e,i,e.mods[i]))}});
 ok(K.so===1,'Sockel ist ein Körper über die ganze Küche ('+K.so+')');ok(K.os===5,'Oberschränke einzeln, auch im 3D ('+K.os+')');ok(K.opt[0].ab===1||K.opt[0].ab===true,'Abfall unter der Spüle als Vorgabe');
 let A=(await blatt('k')).find(b=>b.abf);ok(A&&A.abf===2&&A.schub===2&&A.T.includes('Abfall'),'Plan: Abfall und Innenschubladen gestrichelt '+(A&&[A.abf,A.schub]));
-ok(A&&A.zug===4&&A.l+A.r>=6&&!A.m&&!A.stoss,'Auszüge mit Griff, Drehtüren mit Band, nichts übereinander '+(A&&[A.zug,A.l,A.r]));
+ok(A&&A.griff===0&&A.l+A.r>=6&&!A.m&&!A.stoss,'Vorgabe Griffleiste ohne Griffe, Drehtüren mit Band, nichts übereinander '+(A&&[A.griff,A.l,A.r]));
 // Öffnungsart von Hand über die Eigenschaften, wandert mit dem Schrank
 await p.evaluate(()=>{window.__cad.setView('plan');CAD.M.cur='EG';CAD.renderPlan();CAD.select('ZS9K');CAD.renderProps()});await p.click('#props .mbk2 summary');
 await p.selectOption('#props [data-mbo="4:a"]','3');await p.selectOption('#props [data-mbo="0:o"]','k');await p.selectOption('#props [data-mbo="0:ab"]','0');
-A=(await blatt('k')).find(b=>b.zug);ok(A.abf===0&&A.zug===5&&A.auf===1,'von Hand: drei Auszüge, Klappe oben, ohne Abfall '+[A.abf,A.zug,A.auf]);
+A=(await blatt('k')).find(b=>b.k);ok(A.abf===0&&A.auf===1,'von Hand: Klappe oben, ohne Abfall '+[A.abf,A.auf]);
+ok(await p.evaluate(()=>{const e=CAD.M.symb.find(q=>q.id==='ZS9K');return CAD.moebel.fronten(e,{m:'u',i:4,x0:2.4,x1:3}).F.length===3}),'drei Auszüge ergeben drei Fronten');
 const W=await p.evaluate(()=>{const e=CAD.M.symb.find(q=>q.id==='ZS9K');e.mods=['s','g','u','u','k'];CAD.commit();return[2,3].map(i=>CAD.moebel.opt(e,i,'u').a)});ok(W.join()==='2,3','Angabe bleibt beim verschobenen Schrank '+W);
 // 2) Einteilung mit Aufbauschnitt
 const E=await blatt('e');ok(E.length===2&&E[0].v.filter(v=>v[1]===20).length===2&&E[0].fu===2,'Aufbauschnitt Wand und Fenster 1:20 mit Lagerfugen');ok(!E[0].m&&!E[0].stoss&&E[0].T.filter(t=>t==='25').length>=18,'jede Schicht vermasst');

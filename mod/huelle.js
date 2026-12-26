@@ -326,6 +326,7 @@ function exakt(A,i,H){if(!PC)return null;try{return robust(()=>{const ps=A.P[i].
   const all=PC.union(...ps.map(o=>[ringOf(o.p)])),outl=all.map(P=>[P[0]]),wl=ps.filter(o=>o.t>=2);let bp=outl;/* Bodenplatte unter dem ganzen Umriss, auch unter den Wänden: sonst fehlt sie in Tür- und Toröffnungen (911: Rasen unter dem Garagentor, Christian 25.12.2026) */const bpW=wl.length?PC.difference(outl,...wl.map(o=>[ringOf(o.p)])):outl;
   const cut=[];for(const x of A.terr.filter(x=>x.li===i)){const GP=C.gelP?C.gelP(x):null;const qs=GP&&GP.deck&&GP.deck.length?GP.deck.concat(GP.par||[]):x.deckR.concat(x.parR).map(rectPts);for(const q of qs)if(q.length>=3&&Math.abs(C.polyArea(q))>1e-6)cut.push([ringOf(q)])}
   for(const r of H)if(r&&r.length===4&&typeof r[0]==='number')cut.push([ringOf(rectPts(r))]);
+  if(C.einst)for(const B of C.einst.baender(C.M.levels[i].id))cut.push([ringOf(B.pst)],[ringOf(B.pwd)],...B.eck.map(e=>[ringOf(e[1])]));// mod:einstein Decke endet am Auflager
   const dk=cut.length?PC.difference(bpW,...cut):bpW;
   const cl=mp=>mp.map(P=>P.map(R=>R.slice(0,-1))).filter(P=>P[0].length>=3&&Math.abs(C.polyArea(P[0]))>1e-4);return{bp:cl(bp),dk:cl(dk)}})}catch(e){console.warn('huelle exakt',e);return null}}
 // Prisma mit Löchern: P = [aussen, löcher…]

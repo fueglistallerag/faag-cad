@@ -39,7 +39,7 @@ C.griff3=(o,{I,lo,hi,z0,d,dA,B,prism,isO})=>{if(griff(o)!=='s'||!aussen(o))retur
  k(s-GD/2,s+GD/2,f+sa*(GV-GD/2),f+sa*(GV+GD/2),a0,a1);for(const z of [a0+.1,a1-.1])k(s-.01,s+.01,f,f+sa*GV,z-.01,z+.01)};
 
 /* ================= 3. Unten ================= */
-const SCHW={beton:'Betonschwelle',blech:'Blech auf druckfester Dämmung',platten:'Aussenplatten bis an den Rahmen, Rinne'},ABEL={platten:'Platten in Splitt',asphalt:'Asphalt',beton:'Beton'};
+const SCHW={blech:'Blech auf druckfester Dämmung',platten:'Aussenplatten bis an den Rahmen, Rinne',beton:'Betonschwelle, auf Dämmung getrennt'},ABEL={platten:'Platten in Splitt',asphalt:'Asphalt',beton:'Beton'};
 const ABS=.02,GEF=.02;
 // ebenerdig: aussen kein Raum und das Terrain (oder ±0) auf Höhe des Geschosses. Terrassen und Balkone zeichnet mod/huelle
 function eben(o){const w=wandOf(o),lv=w&&C.lvOf(w.lv);if(!lv)return false;const I=winfo(w),n=I.d.length-1,s=Math.sign(I.d[n]-I.d[0])||1,p=C.pt(I,o.t,I.d[n]+s*.5);if(C.M.rooms.some(r=>r.lv===lv.id&&r.poly&&!r.ab&&C.inPoly(p,r.poly)))return false;const z=C.terrZ?C.terrZ(p):null;return(o.sill||0)<.02&&(z!=null&&isFinite(z)?Math.abs(z-lv.z)<.6:Math.abs(lv.z)<.05)}
@@ -71,7 +71,7 @@ function imSchnitt(D){const E=D&&D.E;if(!E||!E.cut)return;const dot=(a,b)=>a[0]*
   if(!P.A.length)continue;const Yf=P.tor?0:P.Y1;
   // was aussen im Weg steht (Sockeldämmung), endet unter dem Belag
   const tief=y=>{let t=0;for(const a of P.A){const ys=a.poly.map(p=>p[0]);if(y>Math.min(...ys)-.001&&y<Math.max(...ys)+.001)t=Math.min(t,...a.poly.map(p=>p[1]))}return t};
-  if(o.schw||belagArt(o))for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.pts||c.thin||c.z1>zb+.06||c.z1<zb-.3||c.mat==='frame')continue;const a=(c.u0-u0)*r,b=(c.u1-u0)*r,lo=Math.min(a,b),hi=Math.max(a,b);if(lo<Yf-.01||hi>P.T+.35)continue;const z=zb+tief((lo+hi)/2);if(c.z1>z){if(c.z0>=z-.002)cuts.splice(i,1);else c.z1=z}}
+  if(o.schw||belagArt(o))for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.pts||c.thin||c.z1>zb+.06||c.z1<zb-.3||c.mat==='frame')continue;const a=(c.u0-u0)*r,b=(c.u1-u0)*r,lo=Math.min(a,b),hi=Math.max(a,b);if(lo<P.Y0-.01||hi>P.T+.35)continue;const z=zb+tief((lo+hi)/2);if(c.z1>z){if(c.z0>=z-.002)cuts.splice(i,1);else c.z1=z}}
   for(const a of P.A){const poly=a.poly.map(([y,z])=>[U(y),zb+z]),us=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);const c={u0:Math.min(...us),u1:Math.max(...us),z0:Math.min(...zs),z1:Math.max(...zs),mat:a.mat,tb:a.tb,tbo:o.id};if(a.art)c.art=a.art;if(c.z1-c.z0>.0001&&(zs[0]!==zs[1]||zs[2]!==zs[3]))c.poly=poly;cuts.push(c)}}}
 H.start.push(()=>setTimeout(()=>H.elevPost.push(imSchnitt),0));
 
@@ -81,11 +81,11 @@ const fehltOben=o=>ein(o)&&!o.os&&o.bl==null,fehltAns=o=>ein(o)&&o.ans==null;
 H.checks.push(()=>{const out=[];for(const o of C.M.open){if(!aussen(o))continue;const a=fehltOben(o),b=fehltAns(o);
   if(a||b)out.push(['i',`${C.on(o)}: Anschluss im Einsteinmauerwerk: ${[a&&'Türrahmen bis an die Decke',b&&'Anschlagstein seitlich'].filter(Boolean).join(' und ')} fehlt.`,o.id,QE]);
   if(o.ea==='haustuer'&&(+o.st||.4)-PF-C.tuerR(o)<.1)out.push(['w',`${C.on(o)}: Seitenteil zu schmal, zwischen Pfosten und Rahmen bleiben ${cm(Math.max(0,(+o.st||.4)-PF-C.tuerR(o)))} cm Glas.`,o.id,'Pfosten '+cm(PF)+' cm für Schloss und Schliessblech']);
-  if(eben(o)){if(o.ea==='garage'){if(!o.abel)out.push(['i',`${C.on(o)}: Aussenbelag bis unter das Tor nicht gewählt.`,o.id,QS])}else if(!o.schw)out.push(['i',`${C.on(o)}: Schwelle aussen nicht gewählt (Betonschwelle, Blech oder Aussenplatten).`,o.id,QS])}}return out});
+  if(eben(o)){if(o.ea==='garage'){if(!o.abel)out.push(['i',`${C.on(o)}: Aussenbelag bis unter das Tor nicht gewählt.`,o.id,QS])}else if(!o.schw)out.push(['i',`${C.on(o)}: Schwelle aussen nicht gewählt (Blech, Aussenplatten oder Betonschwelle).`,o.id,QS])}}return out});
 const ge=c=>C.M.open.find(x=>x.id===c[2]);
 if(C.hgFix)C.hgFix.push(
  [/Anschluss im Einsteinmauerwerk/,'Bis Decke, mit Anschlagstein',c=>{const o=ge(c);if(!o)return null;let t='';if(fehltAns(o)){const r=setzeAns(o,C.ANSB);if(r.err){o.ans=0;t=` Der Anschlagstein hat keinen Platz: ${r.err}`}else t=` Anschlagstein ${cm(C.ANSB)} cm je Seite.`}if(fehltOben(o))setzeOben(o,1);return`${C.on(o)}: Rahmen bis Decke, roh ${C.fm(o.w)} × ${C.fm(o.h)} m, der Durchgang bleibt.${t}`}],
- [/Schwelle aussen nicht gewählt/,'Betonschwelle setzen',c=>{const o=ge(c);if(!o)return null;o.schw='beton';if(!o.abel)o.abel='platten';return`${C.on(o)}: Betonschwelle, davor Platten. In den Eigenschaften der Tür änderbar.`}],
+ [/Schwelle aussen nicht gewählt/,'Blech auf Dämmung setzen',c=>{const o=ge(c);if(!o)return null;o.schw='blech';if(!o.abel)o.abel='platten';return`${C.on(o)}: Blech auf druckfester Dämmung, davor Platten. In den Eigenschaften der Tür änderbar.`}],
  [/Aussenbelag bis unter das Tor/,'Platten setzen',c=>{const o=ge(c);if(!o)return null;o.abel='platten';return`${C.on(o)}: Platten bis unter das Tor. In den Eigenschaften änderbar.`}]);
 const sel=(k,t,v,L)=>`<div class="row"><label>${t}</label><select data-ta="${k}">${L.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`,num=(k,t,v,x)=>`<div class="row"><label>${t}</label><input type="text" data-ta="${k}" value="${v}" title="${x}"></div>`;
 H.propsAdd=H.propsAdd||[];H.propsAdd.push((o,id)=>{if(!id||C.kindOf(id)!=='open'||!aussen(o))return'';const tor=o.ea==='garage',E=ein(o),eb=eben(o)||o.schw||o.abel;let h='';

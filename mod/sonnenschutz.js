@@ -24,12 +24,12 @@ const FARBEN=[['#a9adb0','Weissaluminium'],['#e9e9e5','Weiss'],['#6d6a64','Quarz
 const fen=o=>o&&o.kind==='fenster'&&!o.art&&!o.ea,hat=o=>fen(o)&&!!ART[o.sk],kastenArt=o=>hat(o)&&!!ART[o.sk].kasten;
 
 /* ================= Geometrie ================= */
-function lapVon(o,I){return I.ly.slice(I.core+1).some(l=>l[0]==='daemm')?C.lapO(o):0}
+function lapVon(o,I){return C.deckt(o,I)?C.lapO(o):0}
 const hoeheAuto=(o,lap)=>{const h=o.h-lap;return ART[o.sk].HS.find(q=>h<=q[0]+1e-6)[1]};
 const vonHand=o=>+o.skh>0&&(o.skm||Math.abs(o.skh-.25)>1e-6);// .25 war die alte Vorgabe und gilt nur, wenn von Hand eingetippt
 function hoehe(o){if(!kastenArt(o))return 0;const w=C.M.walls.find(x=>x.id===o.wall),I=w&&(C.infC.get(w.id)||C.info(w));return vonHand(o)?+o.skh:hoeheAuto(o,I?lapVon(o,I):C.lapO(o))}
 function geo(o){const w=C.M.walls.find(x=>x.id===o.wall),lv=w&&C.lvOf(w.lv);if(!w||!lv)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,a=I.d[n];
- const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[I.core+1],lap=lapVon(o,I),lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
+ const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(o,I),lap=lapVon(o,I),lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
  return{o,w,lv,I,n,a,f0,lap,da:o.lage!=='innen'&&I.ly.slice(I.core+1).some(l=>l[0]==='daemm'),lo,hi,v0:lo+lap,v1:hi-lap,zb,zt,zf:zt-lap}}
 // Kasten: in der Dämmung mit fassadenbündiger Blechblende, die ganze Restdämmung liegt dahinter auf Fensterrahmen und Beton
 // (Christian 25.12.2026, 13:23); reicht die Tiefe nicht, sichtbar vor der Fassade. rest = Dämmung hinter dem Kasten.
@@ -104,7 +104,7 @@ function bauen(m3,li,pick){for(const c of m3.children.filter(c=>c.name==='sonnen
 H.build3.push(function sonnenschutz(m3,{li,pick}){bauen(m3,li,pick)});
 function neu3(){if(!['d3','beide'].includes(C.viewMode)&&!C.model3)return;bauen(C.model3,C.M.levels.findIndex(l=>l.id===C.M.cur),C.pick);if(C.shadow3)C.shadow3();if(C.wake3)C.wake3()}
 // Dämmung und Putz überdecken den Rahmen oben 8 cm, wie seitlich (fehlte im 3D) – darunter kommt der Storen heraus
-H.fenster3.unshift((o,{I,lo,hi,z0,B,prism,isO})=>{if(!fen(o)||C.noIso)return false;const l=lapVon(o,I),n=I.ly.length;if(!l)return false;const f0=o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[I.core+1],zt=z0+(o.sill||0)+o.h;
+H.fenster3.unshift((o,{I,lo,hi,z0,B,prism,isO})=>{if(!fen(o)||C.noIso)return false;const l=lapVon(o,I),n=I.ly.length;if(!l)return false;const f0=o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(o,I),zt=z0+(o.sill||0)+o.h;
  for(let k=I.core+1;k<n;k++){const i=Math.min(I.d[k],f0);if(i-I.d[k+1]<.002)continue;const b=B(isO?'sel':I.ly[k][0]);prism(b.a,b.ids,o.wall,[[lo,i],[hi,i],[hi,I.d[k+1]],[lo,I.d[k+1]]].map(q=>C.pt(I,q[0],q[1])),zt-l,zt)}
  return false});
 

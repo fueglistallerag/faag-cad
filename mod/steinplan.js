@@ -52,17 +52,17 @@ function zUebersicht(X,greif){let q='';const P=[];for(const w of C.M.walls)if(w.
 function zWand(X,i,greif){const w=X.W[i],Q=w&&lageW(w,X.E);if(!Q)return'';const {B,O,hm,hM,sch:S,lv}=Q,DK=+lv.db||.28,z0=lv.z-FA;let q='';
  const ob=Q.schr?Q.oben:[[0,hm],[B,hm]];q+=po([[0,0],[B,0],...ob.slice().reverse()],'#fff',.35);
  // Decken und Querwände dahinter gestrichelt
- q+=li([[0,-DK],[B,-DK]],.18,da())+(Q.schr?'':li([[0,hm+DK],[B,hm+DK]],.18,da()));for(const [a,b] of Q.Q)for(const v of [a,b])if(v>.01&&v<B-.01)q+=li([[v,0],[v,hm]],.18,da()).replace(/#111/g,BRAUN);
+ const EB=!Q.schr&&C.einst.band(w.w||w);q+=li([[0,-DK],[B,-DK]],.18,da())+(Q.schr?'':EB?`<g data-stvor="1">${po(re(0,B,hm,hm+DK),'#fff',.25)}${tx([m(2),hm+DK/2],'Deckenvormauerstein '+cm(EB.t.st)+' cm, h = '+cm(DK),zt(),'',0,zt()*.35)}</g>`:li([[0,hm+DK],[B,hm+DK]],.18,da()));for(const [a,b] of Q.Q)for(const v of [a,b])if(v>.01&&v<B-.01)q+=li([[v,0],[v,hm]],.18,da()).replace(/#111/g,BRAUN);
  // Lagerfugen, an den Öffnungen unterbrochen; unter einer Schräge laufen die ganzen Schichten weiter
  const V=vorgabe(X.E),F=S?S.F.slice(1):[];if(S&&Q.schr){F.length=0;for(let z=V.mu;z<hM-.02;z+=V.sh)F.push(z)}
  const grenze=z=>{if(!Q.schr||z<=hm)return[[0,B]];const o=[];for(let j=0;j<ob.length-1;j++){const [a,za]=ob[j],[b,zb]=ob[j+1];if(za<z&&zb<z)continue;const s=Math.abs(zb-za)<1e-9?a:a+(z-za)/(zb-za)*(b-a);o.push(za>=z&&zb>=z?[a,b]:za>=z?[a,s]:[s,b])}return o};
  let fu='';for(const z of F)for(let [a,b] of grenze(z)){for(const o of O)if(o.z0<z-1e-4&&o.z1>z+1e-4&&o.b>a&&o.a<b){if(o.a>a+.001)fu+=li([[a,z],[o.a,z]],.13);a=o.b}if(b>a+.001)fu+=li([[a,z],[b,z]],.13)}q+=`<g data-stfuge="${F.length}">${fu.replace(/#111/g,BLAU)}</g>`;
- for(const o of O){const r=re(o.a,o.b,Math.max(0,o.z0),o.z1),b=(o.b-o.a)/m(1),mm=Math.min(zt(),b/8.5),c=(o.a+o.b)/2,h=(o.z1-Math.max(0,o.z0))/m(1);const an=C.tueran&&o.o.kind==='tuer'&&(L=>L&&L.as?L.b:0)(C.leibO(o.o));q+=po(r,'#fff',.35)+(an?`<g data-stans="${esc(o.o.id)}">${li([[o.a+an,Math.max(0,o.z0)],[o.a+an,o.z1]],.18)+li([[o.b-an,Math.max(0,o.z0)],[o.b-an,o.z1]],.18)}</g>`:'')+greif(o.o.id,r);
+ for(const o of O){const r=re(o.a,o.b,Math.max(0,o.z0),o.z1),b=(o.b-o.a)/m(1),mm=Math.min(zt(),b/8.5),c=(o.a+o.b)/2,h=(o.z1-Math.max(0,o.z0))/m(1);const an=(L=>L&&L.as?L.b:0)(C.leibO(o.o)||C.ansF(o.o));q+=po(r,'#fff',.35)+(an?`<g data-stans="${esc(o.o.id)}">${li([[o.a+an,Math.max(0,o.z0)],[o.a+an,o.z1]],.18)+li([[o.b-an,Math.max(0,o.z0)],[o.b-an,o.z1]],.18)}</g>`:'')+greif(o.o.id,r);
   if(h>mm*4.6){const t=(z,s,dy)=>tx([c,z],s,mm,' text-anchor="middle"',0,dy);q+=t(o.z1,'UK '+kz(z0+o.z1),mm*1.3)+t((Math.max(0,o.z0)+o.z1)/2,esc(o.o.nr||'')+' '+cm(o.b-o.a)+'/'+cm(o.z1-o.z0),mm*.35)+t(Math.max(0,o.z0),'OK '+kz(z0+Math.max(0,o.z0)),-mm*.6)}}
  q+=greif(w.id,re(0,B,-.02,.12));
  // Masse: Öffnungen und Länge unten, Schichten rechts, Rohhöhe links
  const y=-DK-m(6);q+=kette([0,y],[1,0],[0,...O.flatMap(o=>[o.a,o.b]),B])+(O.length?kette([0,y-m(zt()+5)],[1,0],[0,B]):'');
- if(S&&!Q.schr){const f=S.F,g=f[1+S.n],T=[0,f[1],g,...f.slice(2+S.n),hm],xr=B+m(8);q+=kette([xr,0],[0,1],T,(...a)=>undefined);q+=`<text data-ststapel="1" transform="translate(${C.W2S([B+m(8+zt()+4.5),(f[1]+g)/2]).map(v=>v.toFixed(1)).join(',')}) rotate(-90)" text-anchor="middle" font-size="${C.T(zt()).toFixed(1)}" font-family="${C.FONT}" fill="${C.massF()}">${S.n} × ${cm(V.sh)}</text>`+kette([B+m(8+2*zt()+8),0],[0,1],[0,hm]);
+ if(S&&!Q.schr){const f=S.F,g=f[1+S.n],T=[0,f[1],g,...f.slice(2+S.n),hm],xr=B+m(8);q+=kette([xr,0],[0,1],T,(...a)=>undefined);q+=`<text data-ststapel="1" transform="translate(${C.W2S([B+m(8+zt()+4.5),(f[1]+g)/2]).map(v=>v.toFixed(1)).join(',')}) rotate(-90)" text-anchor="middle" font-size="${C.T(zt()).toFixed(1)}" font-family="${C.FONT}" fill="${C.massF()}">${S.n} × ${cm(V.sh)}</text>`+kette([B+m(8+2*zt()+8),0],[0,1],EB?[0,hm,hm+DK]:[0,hm]);
   if(S.r)q+=tx([B+m(3),hm],'Rest '+cm(S.r)+' cm',zt(),' fill="#d00000"',0,-1.6)}
  else q+=kette([B+m(8),0],[0,1],[0,Q.oben[Q.oben.length-1][1]]);
  if(Q.schr)q+=kette([-m(26),0],[0,1],[0,Q.oben[0][1]]);
@@ -73,7 +73,16 @@ function zWand(X,i,greif){const w=X.W[i],Q=w&&lageW(w,X.E);if(!Q)return'';const 
 // Fenster. Geschnitten wird das Modell, die Lagerfugen kommen aus der Einteilung. Wand: gerade Oberkante zuerst, mit Fenster zuerst
 function schnittWand(X){const L=X.W.map(w=>({w,Q:lageW(w,X.E)})).filter(q=>q.Q&&q.Q.sch),F=q=>q.Q.O.find(o=>o.o.kind==='fenster'),g=L.filter(q=>!q.Q.schr),b=g.find(F)||g[0]||L[0];if(!b)return null;const {Q}=b,fr=v=>!Q.O.some(o=>v>o.a-.25&&v<o.b+.25)&&!Q.Q.some(([a,c])=>v>a-.3&&v<c+.3);
  let voll=null;for(let i=0;i<40&&voll==null;i++){const v=Q.B/2+(i%2?1:-1)*Math.ceil(i/2)*Q.B/42;if(v>.3&&v<Q.B-.3&&fr(v))voll=v}const f=F(b);return{...b,voll,f,fx:f?(f.a+f.b)/2:null}}
-function zAufbau(X,art,greif){const G=schnittWand(X);if(!G)return'';const {w,Q}=G,xs=art==='1'?G.voll:G.fx;if(xs==null)return'';const {I,k,aus,lv,B,O,sch:S}=Q,us=dot([-aus[1],aus[0]],I.u)>0?1:-1,TT=Math.abs(I.d[I.d.length-1]-I.d[0]),dI=I.d.reduce((a,b)=>dot(mul(I.n,b),aus)<dot(mul(I.n,a),aus)?b:a),li_=.6,re_=.35;
+// Deckenrand angeschrieben (Christian 26.12.2026: «Detail Einsteinmauerwerk Deckenanschluss»), dazu Verputz innen und aussen
+function deckenrand(EB,{TT,hm,DK,o,z,w,HB}){const {st,wd,au}=EB.t,pz=C.d20.putz(w),T=TT,zM=hm+DK,L=[[T-st/2,'Deckenvormauerstein '+cm(st)],[au+wd/2,'Deckenstirndämmung '+cm(wd)],[au/2,'Auflager Betondecke '+cm(au)]];let q='<g data-stdecke="1">';
+ const fahne=(p,zt_,t)=>li([p,[p[0]+.02,zt_],[T+.07,zt_]],.13)+po(Array.from({length:10},(_,i)=>[p[0]+.006*Math.cos(i*Math.PI/5),p[1]+.006*Math.sin(i*Math.PI/5)]),'#111',0)+tx([T+.08,zt_],esc(t),zt(),'',0,zt()*.35);
+ L.forEach(([x,t],i)=>q+=fahne([x,hm+DK*(.78-.28*i)],zM+.02-i*.1,t));
+ const oo=o&&o.o,A=oo&&(C.leibO(oo)||C.ansF(oo));if(A&&A.as){const u=(+oo.sill||0)+oo.h+FA-(oo.kind==='tuer'?C.tuerO(oo).l:C.lapO(oo))+A.p;q+=fahne([T-st/2,u+C.einst.STURZ/2],u-.1,'Stahltonsturz '+cm(st)+' × '+cm(C.einst.STURZ))+tx([T+.08,u-.2],'nach Angabe Bauingenieur',zt(),'',0,zt()*.35)}
+ // Verputz: aussen durchgehend, an der Öffnung bis an den Rahmen; innen bis unter die Decke
+ const zo=HB[2].c,zu=-HB[3].c,x=T+pz[1],s0=o?o.z0:null;if(pz[1]>0){if(o){q+=li([[x,Math.max(zu,-.05)],[x,s0-.02]],.13);if(A&&A.as){const u=(+oo.sill||0)+oo.h+FA-C.lapO(oo);q+=li([[Math.abs(A.d0-A.I.d[0]),u],[x,u],[x,zo]],.13)}else q+=li([[x,o.z1],[x,zo]],.13)}else q+=li([[x,Math.max(zu,-.05)],[x,zo]],.13)}
+ if(pz[0]>0){const y=-pz[0];for(const [a,b] of o?[[FA,s0-.02],[o.z1,hm]]:[[FA,hm]])if(b-a>.02)q+=li([[y,a],[y,b]],.13)}
+ return q+'</g>'+kette([0,zo+m(6)],[1,0],[0,au,au+wd,T])}
+function zAufbau(X,art,greif){const G=schnittWand(X);if(!G)return'';const {w,Q}=G,xs=art==='1'?G.voll:G.fx;if(xs==null)return'';const {I,k,aus,lv,B,O,sch:S}=Q,us=dot([-aus[1],aus[0]],I.u)>0?1:-1,TT=Math.abs(I.d[I.d.length-1]-I.d[0]),dI=I.d.reduce((a,b)=>dot(mul(I.n,b),aus)<dot(mul(I.n,a),aus)?b:a),li_=.6,EB=C.einst.band(w),re_=EB?1.15:.35;
  // s-Nullpunkt wie in lageW: linkes Ende des Mauerwerks
  const K=[];C.wallPieces(w,(i,p)=>{if(i===k)K.push(...p)},{ganz:1});const dA=[I.d[k],I.d[k+1]].reduce((a,b)=>dot(mul(I.n,b),aus)>dot(mul(I.n,a),aus)?b:a),T=K.filter(p=>Math.abs(dot(sub(p,I.a),I.n)-dA)<.02).map(p=>dot(sub(p,I.a),I.u)),sP=us>0?xs+Math.min(...T):Math.max(...T)-xs;
  const P=y=>add(C.pt(I,sP,dI),mul(aus,y)),z0=lv.z-FA,DK=+lv.db||.28,zo=lv.h+.55+FA,HB=box(-li_,TT+re_,-DK-.3,Math.max(zo,Q.hM+DK+.5)),D=Z.schnittdaten(P(-li_),P(TT+re_)),v=c=>c.poly?{...c,poly:c.poly.map(q=>[q[0]-li_,q[1]])}:c.pts?{...c,pts:c.pts.map(q=>[q[0]-li_,q[1]])}:{...c,u0:c.u0-li_,u1:c.u1-li_};
@@ -81,6 +90,7 @@ function zAufbau(X,art,greif){const G=schnittWand(X);if(!G)return'';const {w,Q}=
  // Lagerfugen über die Steinbreite, an der Öffnung unterbrochen; unten und oben das Mörtelbett
  const kd=[I.d[k],I.d[k+1]].map(d=>Math.abs(d-dI)),a=Math.min(...kd),b=Math.max(...kd),o=art==='2'&&G.f,hier=O.find(p=>xs>p.a&&xs<p.b),frei=z=>!hier||z<hier.z0-1e-4||z>hier.z1+1e-4,hz=(()=>{const u=D.cuts.filter(c=>c.mat==='beton'&&!c.poly&&!c.pts&&hier&&Math.abs(c.z0-z0-hier.z1)<.02&&c.u0-li_<b-.02&&c.u1-li_>a+.02);return u.length?Math.max(...u.map(c=>c.z1-z0)):0})(),V=vorgabe(X.E);
  let fu='';for(const z of S.F.slice(1))if(frei(z)&&!(hz&&z>hier.z1&&z<hz+.001))fu+=li([[a,z],[b,z]],.18);q+=`<g data-stfuge20="${S.F.length-1}">${fu.replace(/#111/g,BLAU)}</g>`;
+ if(EB)q+=deckenrand(EB,{TT,hm:Q.hm,DK,o,z:frei,w,HB});
  // Reste, die der Sturz oder die Brüstung nicht trifft: roher Rand neben der Fuge
  const y=TT+re_+m(7);q+=kette([y,0],[0,1],[...new Set([0,...S.F,Q.schr?S.F[S.F.length-1]:Q.hm].map(z=>+z.toFixed(4)))].sort((p,q)=>p-q))+kette([y+m(zt()+5),0],[0,1],[0,Q.schr?S.F[S.F.length-1]:Q.hm,...(Q.schr?[]:[Q.hm+DK])]);
  if(o)q+=kette([-li_-m(16),0],[0,1],[0,...[o.z0,o.z1].filter(z=>z>.01),Q.schr?S.F[S.F.length-1]:Q.hm]);
@@ -90,13 +100,13 @@ function zAufbau(X,art,greif){const G=schnittWand(X);if(!G)return'';const {w,Q}=
 
 /* ================= 4. Angaben ================= */
 function angaben(E,z,blk){const X=lage(E);if(!X)return['!Kein Einsteinmauerwerk mehr in diesem Geschoss.'];const L=X.W.map(w=>lageW(w,E)),ok=L.filter(Boolean),A=blk('Mauerwerk'),N=[],V=vorgabe(E);
- z(A,'st','Stein, Wandstärke',[...new Set(ok.map(q=>q.mat+', '+cm(q.d)+' cm'))].join(' / '));z(A,'mu','Anlegemörtel unten cm',VOR.mu);z(A,'sh','Schichthöhe cm',VOR.sh);z(A,'ag','Ausgleichssteine cm',VOR.ag);z(A,'mo','Mörtel oben cm',VOR.mo);z(A,'sl','Steinlänge, Verband','');z(A,'ls','Sturz, Auflager','');z(A,'ds','Deckenstirn','');
+ z(A,'st','Stein, Wandstärke',[...new Set(ok.map(q=>q.mat+', '+cm(q.d)+' cm'))].join(' / '));z(A,'mu','Anlegemörtel unten cm',VOR.mu);z(A,'sh','Schichthöhe cm',VOR.sh);z(A,'ag','Ausgleichssteine cm',VOR.ag);z(A,'mo','Mörtel oben cm',VOR.mo);z(A,'sl','Steinlänge, Verband','');{const B=ok.map(q=>C.einst.band(q.w)).find(Boolean),as=ok.some(q=>q.O.some(o=>(C.leibO(o.o)||C.ansF(o.o)||{}).as));z(A,'ls','Sturz aussen',B&&as?'Stahltonsturz '+cm(B.t.st)+' × '+cm(C.einst.STURZ)+' cm bis an den Rahmen, nach Angabe Bauingenieur':'');z(A,'ds','Deckenstirn',B?'Auflager '+cm(B.t.au)+', Dämmung '+cm(B.t.wd)+', Deckenvormauerstein '+cm(B.t.st)+' cm':'')}
  const H=new Map();ok.forEach(q=>{if(q.schr||!q.sch)return;const t='Rohhöhe '+C.fm(q.hm)+' m: '+[cm(V.mu),q.sch.n+' × '+cm(V.sh),...q.sch.A.map(cm),cm(V.mo)].join(' + ')+' cm'+(q.sch.r?', Rest '+cm(q.sch.r)+' cm offen':'');(H.get(t)||H.set(t,[]).get(t)).push(buch(X.W.indexOf(q.w)))});
  for(const [t,B] of H)N.push((/offen/.test(t)?'!':'')+'Ansicht '+B.join(', ')+': '+t+'.');
  // Öffnungen, deren Brüstung oder Sturz nicht auf einer Lagerfuge liegt
  const neb=[];ok.forEach(q=>{if(!q.sch)return;const F=q.schr?Array.from({length:40},(_,i)=>V.mu+i*V.sh):q.sch.F;for(const o of q.O)for(const [n,v] of [['Brüstung',o.z0],['Sturz',o.z1]]){if(v<.03||v>q.hm)continue;const f=F.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);if(Math.abs(f-v)>.006)neb.push((o.o.nr||'Öffnung '+cm(o.b-o.a))+' '+n+' '+cm(Math.abs(v-f))+' cm '+(v>f?'über':'unter')+' der Fuge')}});
  if(neb.length)N.push('!Nicht auf einer Lagerfuge: '+[...new Set(neb)].join('; ')+'.');if(ok.some(q=>q.ueber))N.push('!Mauerwerk über der Decke (Giebel, Kniestock): Ansicht '+ok.filter(q=>q.ueber).map(q=>buch(X.W.indexOf(q.w))).join(', ')+', Einteilung offen.');if(ok.some(q=>q.schr))N.push('!Unter dem Schrägdach: obere Schichten nach Dachneigung schneiden, Ausgleich offen.');
- {const A=ok.flatMap(q=>q.O).filter(o=>o.o.kind==='tuer'&&(L=>L&&L.as)(C.leibO(o.o)));if(A.length)N.push('Anschlagsteine beidseitig: '+A.map(o=>(o.o.nr||'Tür')+' '+cm(C.leibO(o.o).b)+' cm').join(', ')+'.')}
+ {const A=ok.flatMap(q=>q.O).filter(o=>(L=>L&&L.as)(C.leibO(o.o)||C.ansF(o.o)));if(A.length)N.push('Anschlagsteine beidseitig: '+A.map(o=>(o.o.nr||'Tür')+' '+cm((C.leibO(o.o)||C.ansF(o.o)).b)+' cm').join(', ')+'.')}
  N.push('Ansichten von aussen, Rohmasse. Höhen im Bild ab ±0.00.','!Steinhöhen und Ausgleich mit dem Lieferanten prüfen.');return N}
 
 C.planart({t:'e',k:'ep',sc:'1:50',lage,name:E=>'Einteilung Mauerwerk '+(C.lvOf(E.el)||{name:''}).name,bauteil:X=>({id:X.W[0].id,lv:X.lv.id}),

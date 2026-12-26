@@ -98,7 +98,7 @@ function drawTyp(br){const G=raster(br);let s='';
 
 /* ---------- 3D: nur die Fenster eines Geschosses, Isometrie (Achsen in wahrer Länge) ---------- */
 const K30=Math.cos(Math.PI/6),iso=(q,z)=>[(q[0]-q[1])*K30,(q[0]+q[1])*.5+z];
-function f0von(d){const {o,I,T}=d,n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,lg=o.lage||(T&&T.lage)||'mw',co=I.core!=null?I.core:0;let f=lg==='innen'?I.d[co]-si*d.rt:lg==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[Math.min(n,co+1)];return[f,f+si*d.rt]}
+function f0von(d){const {o,I,T}=d,n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,lg=o.lage||(T&&T.lage)||'mw',co=I.core!=null?I.core:0;let f=lg==='innen'?I.d[co]-si*d.rt:lg==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.ansF(o)?C.kF(o,I):I.d[Math.min(n,co+1)];return[f,f+si*d.rt]}
 function iso3d(lv){const L=fenster().filter(d=>d.lv===lv),P=positionen(),W=C.M.walls.filter(w=>w.lv===lv&&!w.ab&&((C.WT[w.type]||{layers:[]}).layers.some(l=>l[0]==='daemm')||L.some(d=>d.w===w))),pts=[];
  const linien=W.map(w=>{const I=C.infC.get(w.id);if(!I)return null;const n=I.ly.length,E=C.J&&C.J.get(w.id);let a=0,b=I.L;try{a=E[0].lay[n-1][1];b=E[1].lay[n-1][1]}catch(e){}return[C.pt(I,a,I.d[n]),C.pt(I,b,I.d[n])].map(q=>iso(q,0))}).filter(Boolean);
  for(const l of linien)pts.push(...l);

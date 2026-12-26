@@ -89,7 +89,7 @@ const kLen=e=>e&&e.w||SYM.kueche.w||2.4;
 const plOf=e=>e&&e.pl>0?e.pl:0,nMod=(e,w)=>Math.max(0,Math.floor((w-plOf(e))/MW+1e-6));
 const modsOf=(e,w)=>{w=w||kLen(e);const m=e&&Array.isArray(e.mods)?e.mods:null;return m&&m.length===nMod(e,w)?m:fitMods(m,nMod(e,w)*MW)};
 // Abschnitte: [{m,i,x0,x1}] inkl. Passstücke am Anfang/Ende; i = Nummer des Moduls (Passstück -1)
-function kSeg(e,w){const ms=modsOf(e,w),o=[];let x=plOf(e);if(x>.005)o.push({m:'p',i:-1,x0:0,x1:x});ms.forEach((m,i)=>{if(x+MW>w+1e-6)return;o.push({m,i,x0:x,x1:x+MW});x+=MW});if(w-x>.005)o.push({m:'p',i:-1,x0:x,x1:w});return o}
+function kSeg(e,w){const ms=modsOf(e,w),o=[];let x=plOf(e);if(x>.005)o.push({m:'p',i:-1,k:'a',x0:0,x1:x});ms.forEach((m,i)=>{if(x+MW>w+1e-6)return;o.push({m,i,x0:x,x1:x+MW});x+=MW});if(w-x>.005)o.push({m:'p',i:-1,k:'b',x0:x,x1:w});return o}
 // mod:reihe schräge Wand am Ende: Überstand der Platte über den letzten Schrank hinaus in der Tiefe y (e.xa links, e.xb rechts: {b hinten, f vorne})
 const ueb=(e,k,y)=>{const x=e&&e[k];return x?Math.max(0,x.b+(x.f-x.b)*y/.6):0};
 // Läufe mit Arbeitsplatte (ohne Hochschränke): [x0,x1]; ein Passstück neben einem Hochschrank bekommt keine Platte
@@ -106,25 +106,48 @@ const KFR={weiss:['Weiss matt',KU],schwarz:['Schwarz matt',0x2d2e30],anthrazit:[
  KPL={standard:['Wie bisher',AB],hell:['Stein hell',0xcdc8bf],dunkel:['Stein dunkel',0x55585b],schwarz:['Schwarz',0x2a2b2c],weiss:['Weiss',0xefeeea]};
 const frontVon=e=>KFR[e&&e.kfr]||KFR.weiss,platteVon=e=>KPL[e&&e.kpl]||KPL.standard;
 function kFarbe(e,s,k){if(s==='kfr'?k==='weiss':k==='standard')delete e[s];else e[s]=k;C.commit();C.renderProps();C.say((s==='kfr'?'Küchenfront: ':'Arbeitsplatte: ')+(s==='kfr'?KFR:KPL)[k][0]+'. Sichtbar im 3D und in der Visualisierung.')}
-/* Öffnungsart und Innenausbau je Modul (Christian 26.12.2026, Küchenplan 1:20): e.mo[i] = {a: l/r Drehtür Band links/rechts (von vorn gesehen), k Klappe, 1/2/3 Auszüge,
-   n: Innenschubladen, ab: 0 = kein Abfall unter der Spüle, o: Oberschrank l/r/k}. Ohne Angabe gilt eine übliche Vorgabe, die der Küchenbauer bestätigt. */
+/* Öffnungsart und Innenausbau je Modul (Christian 26.12.2026, Küchenplan 1:20): e.mo[i] = {a: l/r Drehtür Band links/rechts (von vorn gesehen), 1/2/3 Auszüge,
+   n: Innenschubladen, t: Tablare hinter der Türe, ab: 0 = kein Abfall unter der Spüle, o: Oberschrank l/r/k, to: Tablare im Oberschrank, gr: 1 Griffe / 0 Griffleiste}.
+   Die schmalen Schränke am Anfang (a) und Ende (b) der Reihe stehen in e.mop. Ohne Angabe gilt eine übliche Vorgabe, die der Küchenbauer bestätigt. */
 const ART={l:'Drehtür, Band links',r:'Drehtür, Band rechts',k:'Klappe',1:'1 Auszug',2:'2 Auszüge',3:'3 Auszüge'},ARTU=['l','r','1','2','3'],ARTH=['l','r'],ARTO=['l','r','k'];
-function opt(e,i,m){const o=e&&Array.isArray(e.mo)&&e.mo[i]||{},s=i%2?'r':'l',a=m==='g'?'k':m==='k'?'':o.a||(m==='u'?'2':s);return{a:String(a),n:m==='u'&&/\d/.test(a)?(o.n!=null?+o.n:1):0,ab:m==='s'&&o.ab!==0,o:o.o||s}}
-// Höhen der Fronten zwischen 10 und 86 cm
-const fronten=a=>a==='2'?[.1,.48,.86]:a==='3'?[.1,.4,.7,.86]:[.1,.86];
+const PASS=.15;// schmaler ist es eine Passleiste ohne Türe (Annahme)
+const roh=(e,i)=>e&&(typeof i==='string'?e.mop&&e.mop[i]:Array.isArray(e.mo)&&e.mo[i])||{};
+function opt(e,i,m){const o=roh(e,i),s=i==='a'?'l':i==='b'||i%2?'r':'l',a=m==='g'?'k':m==='k'?'':o.a||(m==='u'?'2':s),tuer=a==='l'||a==='r';
+ return{a:String(a),n:m==='u'&&/\d/.test(a)?(o.n!=null?+o.n:1):0,t:!tuer||m==='s'||m==='kh'?0:o.t!=null?+o.t:m==='h'?4:1,ab:m==='s'&&o.ab!==0,o:o.o||s,to:o.to!=null?+o.to:2,gr:o.gr!=null?!!+o.gr:!!(e&&e.gr)}}
+/* Griffleiste (Christian 26.12.2026: «nur Griffleisten zeichnen, Griffe nur auf Wunsch Bauherrschaft»): Mulde 5 cm hoch unter der obersten Front,
+   durchgehend auch über Spüle und Geschirrspüler; Masse nach Büroplan Küche 1:20. Der Backofen hat seinen eigenen Griff und unterbricht sie. */
+const LEI={h:.05,o:.73};
+// Fronten eines Unterschranks von unten nach oben [{z0,z1,t}], t: l/r Türe, zug Auszug, fest, g Geschirrspüler; mul = Mulden [z0,z1]
+function fronten(e,s){const q=opt(e,s.k||s.i,s.m),a=q.a,u=.1,o=.86;
+ if(s.m==='k')return{F:[{z0:u,z1:o,t:'bo'}],mul:[]};
+ if(s.m==='p'&&s.x1-s.x0<PASS)return{F:[{z0:u,z1:o,t:'pass'}],mul:[]};
+ if(q.gr){const Z=a==='2'?[u,.48,o]:a==='3'?[u,.4,.7,o]:[u,o],t=s.m==='g'?'g':/\d/.test(a)?'zug':a;return{F:Z.slice(1).map((z,j)=>({z0:Z[j],z1:z,t})),mul:[],gr:1}}
+ const m0=LEI.o-LEI.h,mul=[[m0,LEI.o]],F=[];
+ if(s.m==='g')F.push({z0:u,z1:m0,t:'g'},{z0:LEI.o,z1:o,t:'g'});
+ else{if(a==='3'){const c=(u+m0-LEI.h)/2;mul.push([c,c+LEI.h]);F.push({z0:u,z1:c,t:'zug'},{z0:c+LEI.h,z1:m0,t:'zug'})}else F.push({z0:u,z1:m0,t:/\d/.test(a)?'zug':a});
+  F.push({z0:LEI.o,z1:o,t:s.m==='s'||a==='1'?'fest':'zug'})}
+ return{F,mul}}
 // Module getauscht, dazugekommen oder weggefallen: die Angaben bleiben beim gleichen Schrank (n-ter seiner Art)
 function moFit(e){if(!Array.isArray(e.mo))return;const A=e.moM||[],B=e.mods||[];if(A.join()===B.join())return;const nr=(L,i)=>L[i]+L.slice(0,i).filter(m=>m===L[i]).length,K=new Map(A.map((m,i)=>[nr(A,i),e.mo[i]]));e.mo=B.map((m,i)=>K.get(nr(B,i))||null);e.moM=B.slice()}
-function setOpt(e,i,k,v){const [w]=Z.symSize(e),ms=modsOf(e,w);moFit(e);if(!Array.isArray(e.mo))e.mo=ms.map(()=>null);e.moM=ms.slice();const o={...(e.mo[i]||{})};if(v===null)delete o[k];else o[k]=v;e.mo[i]=o;C.commit()}
-// Oberschränke einzeln: [{x0,x1,i,p Passstück}] in lokalen Koordinaten
-function ober(e,w){if(e&&e.os===false)return[];const S=kSeg(e,w),o=[];for(const [a0,a1] of osRuns(e,laeufe(S)))if(a1-a0>.1)for(const s of S){const x0=Math.max(a0,s.x0),x1=Math.min(a1,s.x1);if(x1-x0>.02)o.push({x0,x1,i:s.i,p:s.m==='p'||x1-x0<.2})}return o}
+function setOpt(e,i,k,v){if(typeof i==='string'){e.mop={...(e.mop||{}),[i]:{...((e.mop||{})[i]||{}),[k]:v}};C.commit();return}const [w]=Z.symSize(e),ms=modsOf(e,w);moFit(e);if(!Array.isArray(e.mo))e.mo=ms.map(()=>null);e.moM=ms.slice();const o={...(e.mo[i]||{})};if(v===null)delete o[k];else o[k]=v;e.mo[i]=o;C.commit()}
+// Oberschränke einzeln: [{x0,x1,i,k Schlüssel für opt,p Passleiste ohne Türe}] in lokalen Koordinaten
+function ober(e,w){if(e&&e.os===false)return[];const S=kSeg(e,w),o=[];for(const [a0,a1] of osRuns(e,laeufe(S)))if(a1-a0>.1)for(const s of S){const x0=Math.max(a0,s.x0),x1=Math.min(a1,s.x1);if(x1-x0>.02)o.push({x0,x1,i:s.i,k:s.k||s.i,p:x1-x0<PASS})}return o}
+// Griffe auf Wunsch der Bauherrschaft: [x0,x1,z0,z1,Tiefe] lokal, quer auf Auszug und Klappe, senkrecht auf der Griffseite der Türe
+function griffe(e,w){const S=kSeg(e,w),R=laeufe(S),o=[],q=(a,b,z,t,y)=>{const c=(a+b)/2,li=(t==='r')!==!!e.mir;if(t==='l'||t==='r'){const x=li?a+.04:b-.04;o.push([x-.005,x+.005,z-.07,z+.07,y])}else o.push([c-.07,c+.07,z-.005,z+.005,y])};
+ for(const s of S){if(s.m==='h'||s.m==='kh'){const O=opt(e,s.i,s.m);if(O.gr)q(s.x0,s.x1,1.05,O.a,.58);continue}if(!R.some(([a,b])=>s.x0>=a-1e-6&&s.x1<=b+1e-6))continue;const {F,gr}=fronten(e,s);if(gr)for(const f of F)if(f.t!=='pass')q(s.x0,s.x1,f.t==='l'||f.t==='r'?f.z1-.12:f.z1-.035,f.t,.58)}
+ for(const s of ober(e,w))if(!s.p){const O=opt(e,s.k,'');if(O.gr)q(s.x0,s.x1,O.o==='k'?1.485:1.57,O.o,.35)}
+ return o}
 // 3D-Körper der Küche in lokalen Koordinaten; [8] = Front eines Auszugs: u unterste, o oberste, m dazwischen
 function k3(e,w){const FR=frontVon(e)[1],PF=platteVon(e)[1],S=kSeg(e,w),o=[],gp=.003,V=(pts,z0,z1,c)=>['v',pts,0,0,0,z0,z1,c];
  const hoch=s=>!!(s&&MODS[s.m]&&MODS[s.m].hoch),zOb=S.map((s,i)=>hoch(s)||(s.m==='p'&&(hoch(S[i-1])||hoch(S[i+1])))?2.1:.86);
  S.forEach((s,i)=>{const {x0,x1}=s,cx=(x0+x1)/2;
   if(zOb[i]>1){o.push(BX(x0+gp,0,x1-gp,.58,.1,2.1,FR));if(s.m==='bh')o.push(BX(x0+.04,.58,x1-.04,.585,.9,1.5,GLS));return}
-  const F=s.m==='u'?fronten(opt(e,s.i,'u').a):[.1,.86],nF=F.length-1;for(let j=0;j<nF;j++){const b=BX(x0+gp,0,x1-gp,.58,F[j]+(j?gp:0),F[j+1],s.m==='g'&&!e.kfr?0xe4e4e2:FR);if(nF>1)b[8]=(j?'':'u')+(j<nF-1?'':'o')||'m';o.push(b)}
+  const {F}=fronten(e,s),n=F.length;F.forEach((f,j)=>{const b=BX(x0+gp,0,x1-gp,.58,f.z0+(j?gp:0),f.z1,s.m==='g'&&!e.kfr?0xe4e4e2:FR);if(n>1)b[8]=(j?'':'u')+(j<n-1?'':'o')||'m';o.push(b)});
   if(s.m==='s'){o.push(BX(x0+.05,.07,x1-.05,.51,.9,.902,NI),BX(x0+.09,.1,x1-.09,.48,.902,.903,NID),EX(cx,.05,.016,.016,.9,1.16,NI),BX(cx-.012,.05,cx+.012,.21,1.13,1.155,NI))}
   if(s.m==='k'){o.push(BX(x0+.03,.04,x1-.03,.54,.9,.905,GLS));for(const [ax,by,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(EX(x0+.03+ax,.04+by-.01,r,r,.905,.906,PL));o.push(BX(x0+.04,.58,x1-.04,.585,.18,.78,GLS))}});
+ for(const g of griffe(e,w)){const b=BX(g[0],g[4],g[1],g[4]+.03,g[2],g[3],NI);b[9]='griff';o.push(b)}
+ // Griffleiste: ein Profil je zusammenhängende Strecke, 3 cm hinter der Front
+ {const R=[];S.forEach((s,i)=>{if(zOb[i]>1)return;for(const [a,b] of fronten(e,s).mul){const l=R.find(q=>Math.abs(q.x1-s.x0)<1e-6&&Math.abs(q.z0-a)<1e-6);if(l)l.x1=s.x1;else R.push({x0:s.x0,x1:s.x1,z0:a,z1:b})}});for(const q of R){const b=BX(q.x0,0,q.x1,.55,q.z0,q.z1,NI);b[9]='mulde';o.push(b)}}
  if(S.length)o.push(BX(0,0,w,.54,0,.1,SO));// Sockel läuft durch (Christian 26.12.2026)
  const L=laeufe(S);
  // Platte: am Ende an der schrägen Wand genau bis zur Wand
@@ -151,12 +174,17 @@ let OFF=false;document.getElementById('props').addEventListener('toggle',e=>{if(
 H.propsAdd.push((el,id)=>{if(!el||!id||!String(id).startsWith('ZS')||el.s!=='kueche')return '';const [w]=Z.symSize(el),ms=modsOf(el,w),rest=w-ms.length*MW;
  return`<div class="mbk"><p class="sub" style="margin:6px 0 2px"><b>Module</b> (60 cm${rest>.005?', Passstück '+Math.round(rest*100)+' cm':''}) – im Plan Rechtsklick auf ein Modul tauscht es.</p>`+
   ms.map((m,i)=>`<div class="mbkr"><span>${i+1}</span><select data-mbmod="${i}">${MOD_ORD.map(k=>`<option value="${k}" ${k===m?'selected':''}>${esc(MODS[k].n)}</option>`).join('')}</select></div>`).join('')+
-  `<details class="mbk2"${OFF?' open':''}><summary>Öffnung und Innenausbau</summary>`+ms.map((m,i)=>{const q=opt(el,i,m),L=m==='u'?ARTU:m==='s'?ARTU.slice(0,3):MODS[m].hoch?ARTH:null,s=(k,v,A)=>`<select data-mbo="${i}:${k}">${A.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('')}</select>`,os=ober(el,w).some(z=>z.i===i&&!z.p);
-    return(L?`<div class="mbkr"><span>${i+1}</span>${s('a',q.a,L.map(a=>[a,ART[a]]))}${m==='u'&&/\d/.test(q.a)?s('n',q.n,[[0,'ohne Innenschublade'],[1,'1 Innenschublade'],[2,'2 Innenschubladen']]):''}${m==='s'?s('ab',q.ab?1:0,[[1,'mit Abfall'],[0,'ohne Abfall']]):''}</div>`:'')+(os?`<div class="mbkr"><span>${i+1}</span>${s('o',q.o,ARTO.map(a=>[a,'Oben: '+ART[a]]))}</div>`:'')}).join('')+'</details>'+
+  `<details class="mbk2"${OFF?' open':''}><summary>Öffnung und Innenausbau</summary>`+`<div class="mbkr"><span></span><select data-mbgr="1"><option value="0"${el.gr?'':' selected'}>Griffleisten (Vorgabe)</option><option value="1"${el.gr?' selected':''}>Griffe (Wunsch Bauherrschaft)</option></select></div>`+
+   [...ms.map((m,i)=>[i,m]),...kSeg(el,w).filter(z=>z.k&&z.x1-z.x0>=PASS).map(z=>[z.k,'p'])].map(([i,m])=>{const q=opt(el,i,m),nr=m==='p'?(i==='a'?'A':'E'):i+1,L=m==='u'?ARTU:m==='s'?ARTU.slice(0,3):m==='p'||MODS[m].hoch?ARTH:null,
+     s=(k,v,A)=>`<select data-mbo="${i}:${k}">${A.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('')}</select>`,tab=(k,v,N)=>s(k,v,Array.from({length:N+1},(_,n)=>[n,n===1?'1 Tablar':n?n+' Tablare':'ohne Tablar'])),os=ober(el,w).some(z=>z.k===i&&!z.p);
+    return(L?`<div class="mbkr"${m==='p'?' title="Schmaler Schrank am '+(i==='a'?'Anfang':'Ende')+' der Reihe"':''}><span>${nr}</span>${s('a',q.a,L.map(a=>[a,ART[a]]))}${m==='u'&&/\d/.test(q.a)?s('n',q.n,[[0,'ohne Innenschublade'],[1,'1 Innenschublade'],[2,'2 Innenschubladen']]):''}${!/\d/.test(q.a)&&m!=='s'&&m!=='kh'?tab('t',q.t,6):''}${m==='s'?s('ab',q.ab?1:0,[[1,'mit Abfall'],[0,'ohne Abfall']]):''}</div>`:'')+
+     (m==='u'||m==='s'||m==='g'||m==='p'?`<div class="mbkr"><span></span>${s('gr',q.gr?1:0,[[0,'mit Griffleiste'],[1,'mit Griff']])}</div>`:'')+
+     (os?`<div class="mbkr"><span>${nr}</span>${s('o',q.o,ARTO.map(a=>[a,'Oben: '+ART[a]]))}${tab('to',q.to,4)}</div>`:'')}).join('')+'</details>'+
   `<label class="mbkr"><input type="checkbox" data-mbos="1" ${el.os===false?'':'checked'}> Oberschränke</label>`+[['kfr','Front',KFR,frontVon(el)],['kpl','Arbeitsplatte',KPL,platteVon(el)]].map(([s,n,L,a])=>`<p class="sub" style="margin:8px 0 3px"><b>${n}</b> (3D): ${a[0]}</p><div class="fo3r">${Object.entries(L).map(([k,v])=>`<button data-mbfa="${s}:${k}" class="${a===v?'on':''}" title="${v[0]}" aria-label="${n} ${v[0]}" style="background:#${v[1].toString(16).padStart(6,'0')}"></button>`).join('')}</div>`).join('')+'</div>'});
 document.getElementById('props').addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('button[data-mbfa]');if(!b)return;const el=C.sel&&C.findAny(C.sel);if(!el||el.s!=='kueche')return;const [s,k]=b.dataset.mbfa.split(':');kFarbe(el,s,k)});
-document.getElementById('props').addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||(!t.dataset.mbmod&&!t.dataset.mbos&&!t.dataset.mbo))return;const el=C.sel&&C.findAny(C.sel);if(!el||el.s!=='kueche')return;ev.stopPropagation();
- if(t.dataset.mbo){const [i,k]=t.dataset.mbo.split(':');setOpt(el,+i,k,/^(n|ab)$/.test(k)?+t.value:t.value);C.renderProps();return}
+document.getElementById('props').addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||(!t.dataset.mbmod&&!t.dataset.mbos&&!t.dataset.mbo&&!t.dataset.mbgr))return;const el=C.sel&&C.findAny(C.sel);if(!el||el.s!=='kueche')return;ev.stopPropagation();
+ if(t.dataset.mbo){const [i,k]=t.dataset.mbo.split(':');setOpt(el,/\d/.test(i)?+i:i,k,/^(n|ab|t|to|gr)$/.test(k)?+t.value:t.value);C.renderProps();return}
+ if(t.dataset.mbgr){if(t.value==='1')el.gr=1;else delete el.gr;for(const o of [...(el.mo||[]),...Object.values(el.mop||{})])if(o)delete o.gr;C.commit();C.renderProps();return}
  if(t.dataset.mbos){el.os=t.checked?undefined:false;C.commit();return}setMod(el,+t.dataset.mbmod,t.value)},true);
 document.head.insertAdjacentHTML('beforeend','<style id="mbcss">.mbk .mbkr{display:flex;gap:6px;align-items:center;margin:2px 0;font-size:12px}.mbk .mbkr span{width:16px;color:var(--leise);text-align:right}.mbk .mbkr select{flex:1;min-width:0;font-size:12px}.mbk2 summary{font-size:12px;font-weight:600;margin:8px 0 3px;cursor:pointer}'+
  '#lsGal .mbsuch{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid #eef1f4}#lsGal .mbsuch input{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #cfd6de;border-radius:6px}#lsGal .mbsuch input:focus{outline:2px solid var(--akzent,#0a84ff);outline-offset:-1px}#lsGal .mbsuch small{color:var(--leise);white-space:nowrap}#lsGal .mbleer{padding:14px 10px;color:var(--leise);font-size:12px}#lsGal .lsgi .mbn{position:absolute;top:3px;left:4px;font-size:10px;color:#fff;background:#6b7b8e;border-radius:7px;padding:0 5px;line-height:14px}</style>');
@@ -177,7 +205,7 @@ H.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===NI||col===GLS?.3:.75,metalness:col===NI?.4:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat?C.capMat(base,'mbk'+col):base;m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;m.userData.moebel='kueche';model3.add(m);pick.push(m)}});
 
-C.moebel={opt,setOpt,fronten,ober,ART,MW,MODS,defMods,fitMods,modsOf,nMod,kSeg,modAt,setMod,stuhl3,k3,lokal,ueb,laeufe,osRuns};
+C.moebel={PASS,LEI,griffe,opt,setOpt,fronten,ober,ART,MW,MODS,defMods,fitMods,modsOf,nMod,kSeg,modAt,setMod,stuhl3,k3,lokal,ueb,laeufe,osRuns};
 }
 
 /* ================= Phase neuer Elemente ================= */

@@ -28,6 +28,6 @@ const O=await p.evaluate(()=>{const P=CAD.tueran.teile(T('TG'));return{b:P.A.fil
 await p.evaluate(()=>CAD.detailplan.plan('v'));const B=await p.evaluate(()=>CAD.sheets().filter(s=>s.dp&&s.dp[0]==='v').map(s=>{const d=document.createElement('div');d.innerHTML='<svg>'+CAD.paperSvg(s,true)+'</svg>';const n=q=>d.querySelectorAll(q).length;return{name:s.name,T:[...d.querySelectorAll('text')].map(x=>x.textContent),bl:n('[data-tptor="blatt"]'),fu:n('[data-tptor="fuehrung"]'),r:n('[data-tpraum]')}}));
 const TB=B.find(b=>/ektionaltor/.test(b.name)),HB=B.find(b=>/Haustür/.test(b.name));
 ok(TB&&TB.bl>=2&&TB.fu>=2&&TB.r===1&&TB.T.some(t=>/^Ansicht A von innen/.test(t)),'Torplan: Blatt und Führung getrennt, Decke und Wände in der Ansicht von innen');
-ok(HB&&HB.T.includes('Betonschwelle')===false&&HB.T.some(t=>/Stossgriff/.test(t))&&HB.T.includes('8 cm je Seite'),'Haustürplan: Schwelle noch offen, Stossgriff, Anschlagstein 8 cm');
+ok(HB&&HB.T.includes('Betonschwelle')===false&&HB.T.some(t=>/Stossgriff/.test(t))&&HB.T.some(t=>/^8 cm je Seite/.test(t)),'Haustürplan: Schwelle noch offen, Stossgriff, Anschlagstein 8 cm');
 await p.evaluate(()=>window.__cad.setView('d3'));await p.waitForFunction(()=>CAD.viewMode==='d3');
 if(fehler.length)errs.push(fehler.length+' Fehler');console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
