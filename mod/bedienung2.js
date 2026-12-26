@@ -364,6 +364,14 @@ function wallMoveSnap(dr,p){const w=dr.wall,I0={a:dr.a0,b:dr.b0,u:dr.u,n:dr.n},r
  const own=wlines(w).out,skip=new Set([w.id,...dr.ends.map(e=>e.o.id)]);let best=null;
  for(const x of wallsLv()){if(skip.has(x.id))continue;const X=C.infC.get(x.id)||C.info(x);if(Math.abs(cr(I0.u,X.u))>0.01)continue;const sg=Math.sign(dot(X.n,I0.n))||1;const base=dot(sub(X.a,I0.a),I0.n);
   for(const L of wlines(x).out){const q=base+L.d*sg;for(const m of own){const off=q-m.d;const dd=Math.abs(off-raw);if(dd<tol&&(!best||dd<best.dd))best={dd,off,x,X,L,m}}}}
+ // mod:treppe2 Wand an die Treppe schieben: davor/daneben mit der Fuge der Treppe, unter ihr bündig mit Antritt, Austritt, Podest
+ {const D=own.filter(m=>!m.ax).map(m=>m.d),lo=Math.min(...D),hi=Math.max(...D),wl=len(sub(I0.b,I0.a));
+  for(const k of C.treppe2.kanten(C.M.cur)){const kd=sub(k.b,k.a),kl=len(kd);if(kl<.15||Math.abs(cr(I0.u,kd))/kl>.01)continue;
+   const t=[k.a,k.b].map(q=>dot(sub(q,I0.a),I0.u));if(Math.max(...t)<-.3||Math.min(...t)>wl+.3)continue;
+   const q=dot(sub(k.a,I0.a),I0.n),s=dot(k.n,I0.n)>0?1:-1,nm=k.art==='Treppenloch'?k.art:k.art+' Treppe';
+   for(const [off,lab,d] of [[q-s*(k.art==='Treppenloch'?0:k.F)-(s>0?hi:lo),nm+(k.art==='Treppenloch'||!k.F?'':' · Fuge '+String(Math.round(k.F*1000)/10)+' cm'),1],...(k.art==='Wange'||k.art==='Treppenloch'?[]:[[q-(s>0?lo:hi),'bündig mit '+nm,1.2]])]){
+    const dd=Math.abs(off-raw)*d;if(dd<tol&&(!best||dd<best.dd-1e-9))best={dd,off,tr:{line:[k.a,k.b],lab}}}}}
+ if(best&&best.tr){WSNAP=best.tr;return best.off}
  if(best){const lab=best.L.kern&&best.m.kern?'Kern auf Kern bündig':best.L.ax&&best.m.ax?'Achse auf Achse':best.m.ax?'Achse auf '+best.L.lab:best.L.ax?best.m.lab+' auf Achse':(best.m.lab==='Kante'||best.m.lab==='Kante/Kern')&&(best.L.lab==='Kante'||best.L.lab==='Kante/Kern')?'Kante bündig':best.m.lab+' auf '+best.L.lab;
   const X=best.X,sg=Math.sign(dot(X.n,I0.n))||1,la=add(X.a,mul(X.n,best.L.d)),lb=add(X.b,mul(X.n,best.L.d));WSNAP={line:[la,lb],lab:'Flucht · '+lab};return best.off}
  WSNAP=null;return Math.round(raw/.01)*.01}
