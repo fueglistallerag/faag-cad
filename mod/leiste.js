@@ -38,7 +38,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="lscss">
 #rb .rbp[data-rbp="0"]{min-height:62.6px}/* flach: die Befehlszeile darunter hat zwei Reihen, die Zeichnung bleibt gleich hoch (26.12.2026) */
 .rbb#lsGear svg{stroke-width:1.5}.rbb#lsGear>span{display:none}
 #rb .rbp[data-rbp="0"] .rbg{padding:0 5px;flex:none}#rb .rbp[data-rbp="0"] .rbb{min-width:44px}
-#rb .rbp:not([data-rbp="0"]){height:64px}#rb .rbp:not([data-rbp="0"]) .rbb,#rb .rbp .rbb#tmProj{padding:1px 3px;gap:1px;line-height:1.05}#rb .rbp:not([data-rbp="0"]):not(.eng) .rbb{max-width:96px}#rb .rbp:not(.eng) .rbb[data-rbk^="x:Einfügen/Plan übernehmen"]{max-width:112px}#rb .rbp:not([data-rbp="0"]) .rbb svg{width:20px;height:20px}/* alle Register gleich hoch: der Wechsel verschiebt den Plan nicht */
+#rb .rbp:not([data-rbp="0"]){height:64px}#rb .rbp:not([data-rbp="0"]) .rbb,#rb .rbp .rbb#tmProj{padding-top:1px;padding-bottom:1px;gap:1px;line-height:1.05}#rb .rbp:not([data-rbp="0"]):not(.eng) .rbb{max-width:96px}#rb .rbp.eng:not([data-rbp="0"]) .rbb{max-width:70px}#rb .rbp:not(.eng) .rbb[data-rbk^="x:Einfügen/Plan übernehmen"]{max-width:112px}#rb .rbp:not([data-rbp="0"]) .rbb svg{width:20px;height:20px}/* alle Register gleich hoch: der Wechsel verschiebt den Plan nicht */
 #rb .rbp[data-rbp="0"] #lsGear{min-width:36px;justify-content:center;min-height:47px}
 #rb .rbk>div{display:grid;grid-template-rows:24px 24px;grid-auto-flow:column;gap:0 2px;align-content:start;justify-content:start}
 #rb .rbp[data-rbp="0"] .rbk .rbb{flex-direction:row;justify-content:flex-start;gap:4px;min-width:0;max-width:none;min-height:0;height:23px;padding:0 5px;white-space:nowrap;font-size:11.5px}
