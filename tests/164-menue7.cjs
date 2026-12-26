@@ -74,7 +74,7 @@ await ev(()=>{for(const o of CAD.M.open)if(o.kind==='fenster')o.nr='';CAD.commit
 await p.click('#pbtree [data-pb="lst:fenster"]');await p.waitForSelector('#lsP',{state:'visible'});
 a=await ev(()=>({sel:document.querySelector('#lsP [data-lssel]').value,nr:CAD.M.open.filter(o=>o.kind==='fenster').every(o=>o.nr),on:!!document.querySelector('#pbtree [data-pb="lst:fenster"].on')}));
 ok(a.sel==='fenster'&&a.nr&&a.on,'Fensterliste öffnet, Fensternummern automatisch, Eintrag links markiert');
-await p.click('#pbtree [data-pb="pal:liste"]');await W(250);ok(await p.isVisible('#paList'),'Pläne › «Pläne ausgeben …» (PDF, Druck, ZIP, Freigabe)');
+await p.click('#rb [data-pb="pal:liste"]');await W(250);ok(await p.isVisible('#paList'),'oben «Pläne ausgeben» (PDF, Druck, ZIP, Freigabe)');
 await ev(()=>{const o=document.querySelector('#paList');if(o)o.style.display='none';CAD.listen.schliessen()});
 // aufs Planblatt ziehen
 await p.click('#pbtree [data-pb="p+:"]');await p.waitForFunction(()=>CAD.viewMode==='layout');await W(300);

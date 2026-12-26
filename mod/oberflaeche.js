@@ -142,6 +142,8 @@ footer{grid-row:4}
 .rbt>button[data-rbtab].on{background:var(--panel);border-color:var(--rand);color:var(--akzent)}
 .rbt .rbfix{margin-left:auto;display:flex;gap:4px;align-items:center;padding-bottom:3px}
 .rbt>button[data-rbtab]{flex:none}
+/* Schlusskontrolle und Pläne ausgeben: in jedem Register und jeder Ansicht rechts oben (Christian 26.12.2026) */
+.rbpl{display:flex;gap:4px;align-items:center;align-self:center;flex:none}.rbpl button{display:inline-flex;align-items:center;gap:5px;height:25px;padding:0 9px;border:1px solid var(--rand);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}.rbpl button:hover{background:var(--akz2)}.rbpl svg{width:16px;height:16px;fill:none;stroke:var(--akzent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #rb #vbar{margin-left:auto;flex:none}#rb #vbar select{max-width:112px;padding:3px 4px}#rb #vbar .seg button{padding:3px 7px}
 .rbw{display:flex;align-items:stretch;gap:0;padding:4px 6px 2px;min-height:70px;overflow:hidden}
 .rbp{display:none;align-items:stretch;gap:0;min-width:0}.rbp.on{display:flex}
@@ -199,7 +201,7 @@ header .pjname{flex:0 0 auto}header #hdrv{flex:1 1 0;min-width:0}header .pjst{fl
 @media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)!important}#view{grid-column:1!important}}
 </style>`);
 const rb=document.createElement('div');rb.id='rb';
-rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>OHNE.includes(i)?'':`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div></div><div class="rbw"><div id="rbps" style="display:contents"></div></div>`;// mod:menue7 kein Knopf «Wählen» mehr (Christian 21.12.2026): Esc oder erneuter Klick auf das aktive Werkzeug
+rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>OHNE.includes(i)?'':`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div><div class="rbpl"><button type="button" data-pb="sk:auf" title="Alle Pläne auf einmal prüfen, mit kurzem Bericht">${svgI('<path d="M5 3h10l4 4v14H5z"/><path d="M8.5 13.5l2.5 2.5 4.5-5.5"/>')}<span>Schlusskontrolle</span></button><button type="button" data-pb="pal:liste" title="Blätter freigeben, als PDF, Druck oder ZIP ausgeben">${svgI(IC.print)}<span>Pläne ausgeben</span></button></div></div><div class="rbw"><div id="rbps" style="display:contents"></div></div>`;// mod:menue7 kein Knopf «Wählen» mehr (Christian 21.12.2026): Esc oder erneuter Klick auf das aktive Werkzeug
 $('header').after(rb);// vor #tools: so trifft '[data-t=…]' zuerst den sichtbaren Knopf der Leiste
 let TAB=0;try{const t=+localStorage.getItem('bzcad-rbtab');if(t>=0&&t<TABS.length&&!OHNE.includes(t))TAB=t}catch(e){}
 function setTab(i){if(OHNE.includes(i))i=0;TAB=i;try{localStorage.setItem('bzcad-rbtab',String(i))}catch(e){}rb.querySelectorAll('[data-rbtab]').forEach(b=>{const on=+b.dataset.rbtab===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rb.querySelectorAll('.rbp').forEach(p=>p.classList.toggle('on',+p.dataset.rbp===i));eng();requestAnimationFrame(eng)}

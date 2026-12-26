@@ -172,9 +172,7 @@ function drucken(){const pk=(C.pkGet&&C.pkGet())||{},E=esc;let pb=$('#printbox')
  setTimeout(()=>{try{window.print()}catch(e){C.say('Drucken ist hier gesperrt.')}},50)}
 
 /* ================= Wo sie steht ================= */
-// links unter «Pläne»: vor «Pläne ausgeben …»
-function eintrag(){const a=document.querySelector('#pbtree>[data-g="pl"]>ul [data-pb="pal:liste"]');if(!a||a.parentNode.querySelector('[data-pb="sk:auf"]'))return;a.insertAdjacentHTML('beforebegin','<li data-pb="sk:auf" title="Alle Pläne auf einmal prüfen, mit kurzem Bericht">Schlusskontrolle</li>')}
-{const los=()=>{const t=$('#pbtree');if(t){new MutationObserver(eintrag).observe(t,{childList:true,subtree:true});eintrag()}};if($('#pbtree'))los();else H.start.push(los)}
+// oben rechts in der Leiste, neben «Pläne ausgeben» (Knopf data-pb="sk:auf" in mod/oberflaeche.js)
 H.pbClick.push(k=>{if(k!=='sk')return false;starten();return true});
 // im Fenster «Pläne ausgeben …»: eine Zeile mit dem Ergebnis, bevor gedruckt wird
 function status(){const o=$('#paList');if(!o||o.style.display==='none')return;const b=o.querySelector('[data-plx="pdf"]');let z=o.querySelector('#skz');if(!b){if(z)z.remove();return}

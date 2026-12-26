@@ -21,9 +21,9 @@ try{
  await p.click('#lsDlg [data-lsc="t:tuer"]');await W(150);
  await p.click('#lsDlg li[data-lsr="t:ff"] [data-lsm="-1"]');await W(150);
  let r1=await reihe();console.log(r1);ok(/Einbauteile/.test(r1)&&!/Tür,/.test(r1)&&/^Messen,Vermassen,Raum,Freiform,Wand/.test(r1),'Einbauteile ein, Tür aus, Freiform vor Wand');
- // ziehen: Referenzlinie ganz nach vorn
- await p.dragAndDrop('#lsDlg li[data-lsr="t:refl"] .grip','#lsDlg li[data-lsr="t:room"]');await W(200);
- r1=await reihe();console.log(r1);ok(/^(Messen,Vermassen,)?Referenzlinie,(Messen,Vermassen,)?Raum/.test(r1),'Ziehen ändert die Reihenfolge');
+ // ziehen: Zeichnen ganz nach vorn
+ await p.dragAndDrop('#lsDlg li[data-lsr="t:zeichnen"] .grip','#lsDlg li[data-lsr="t:room"]');await W(200);
+ r1=await reihe();console.log(r1);ok(/^(Messen,Vermassen,)?Zeichnen,(Messen,Vermassen,)?Raum/.test(r1),'Ziehen ändert die Reihenfolge');
  await p.click('#lsDlg .pri');await W(150);
  await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await W(900);
  await p.click('#rb [data-rbtab="0"]');await W(150);

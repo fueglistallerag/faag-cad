@@ -24,7 +24,4 @@ function panel(){const p=document.getElementById('lsP');if(!p)return;const cur=C
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ls8]');if(!b)return;e.stopPropagation();C.listen.oeffnen(b.dataset.ls8)},true);
 new MutationObserver(()=>{const p=document.getElementById('lsP');if(p&&!p.dataset.l8){p.dataset.l8=1;new MutationObserver(panel).observe(p,{childList:true,subtree:true})}panel()}).observe(document.getElementById('view')||document.body,{childList:true});
 C.listen8={VERSTECKT};
-// Ausgabe/Freigabe der Pläne (PDF, Druck, ZIP) bleibt erreichbar: Eintrag in der Gruppe «Pläne» statt über die Planliste
-function plaeneAusgabe(){const ul=document.querySelector('#pbtree>[data-g="pl"]>ul');if(!ul||ul.querySelector('[data-pb="pal:liste"]')||!C.planausgabe)return;
- ul.insertAdjacentHTML('beforeend','<li data-pb="pal:liste" title="Blätter freigeben, als PDF, Druck oder ZIP ausgeben">Pläne ausgeben …</li>')}
-{const t=document.getElementById('pbtree');if(t){new MutationObserver(plaeneAusgabe).observe(t,{childList:true});plaeneAusgabe()}else C.HOOKS.start.push(()=>{const t2=document.getElementById('pbtree');if(t2)new MutationObserver(plaeneAusgabe).observe(t2,{childList:true});plaeneAusgabe()})}
+// «Pläne ausgeben» steht oben in der Leiste neben «Schlusskontrolle» (mod/oberflaeche.js, Christian 26.12.2026)
