@@ -208,6 +208,7 @@ import './formen3.js';// mod:formen3 Badapparate und Möbel im 3D als echte Form
 import './fein.js';// mod:fein Visualisierung im Stillstand fast wie ein Foto: Tageslicht, weiche Schatten, feine Materialien (Christian 25.12.2026)
 import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön gerechnet (Christian 25.12.2026)
 import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
+import './aufort.js';// mod:aufort Bauteiltexte im Schnitt an freier Stelle, Punkte wo der ganze Aufbau vorhanden ist (Christian 26.12.2026)
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
 import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb des Bauteils, kein Absatz an Fenster und Decke (Christian 25.12.2026)
 import './deckenband.js';// mod:deckenband Dämmband der Wand trennt die durchlaufende Decke (Christian 25.12.2026)
