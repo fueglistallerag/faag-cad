@@ -27,7 +27,7 @@ function einheit(){const s=window.BZ_SERVER&&String(window.BZ_SERVER.einheit||''
 function setEinheit(u){try{if(u==='cm')localStorage.setItem(EKEY,'cm');else localStorage.removeItem(EKEY)}catch(_){}C.refresh&&C.refresh(false)}
 // «923cm», «9.23 m», «9,23», «17'225 mm», «-0.5» → Meter; ohne Einheit = Büro-Einheit
 const NUMRE=/^([-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+))(mm|cm|dm|m)?$/;
-function teile(s){s=String(s??'').trim().toLowerCase().replace(/[’'`´\s]/g,'').replace(/meter$/,'m').replace(/zentimeter$/,'cm').replace(/millimeter$/,'mm');
+function teile(s){s=String(s??'').trim().toLowerCase().replace(/^([-+]?\d+)⁵\s*(?:cm)?$/,'$1.5cm').replace(/⁵/g,'5')/* «17.57⁵» und «33⁵» wie auf dem Plan */.replace(/[’'`´\s]/g,'').replace(/meter$/,'m').replace(/zentimeter$/,'cm').replace(/millimeter$/,'mm');
  const m=s.match(NUMRE);if(!m)return null;const v=parseFloat(m[1].replace(',','.'));if(!isFinite(v))return null;return{v,u:m[2]||null,dez:/[.,]/.test(m[1])}}
 const UF={mm:.001,cm:.01,dm:.1,m:1};
 function lenParse(s,u){const t=teile(s);if(!t)return null;return r6(t.v*UF[t.u||u||einheit()])}
@@ -41,10 +41,13 @@ const aufMm=v=>Math.abs(v*1000-Math.round(v*1000))<2e-3;
 function lenIn(m,u){u=u||einheit();if(!isFinite(+m))return'';if(!aufMm(+m))m=Math.round(m*100)/100;if(u==='cm'){const c=Math.round(m*1000)/10;return String(c)}
  const mm=Math.round(m*1000);return mm%10?(mm/1000).toFixed(3):(mm/1000).toFixed(2)}
 // Anzeige wie Plan-Mass: 17.225 → «17.22⁵», 17.227 → «17.227», 17.23 → «17.23»
-function fmMm(m){if(!isFinite(+m))return'';if(!aufMm(+m))return(Math.round(m*100)/100).toFixed(2);const mm=Math.round(Math.abs(m)*1000),sg=m<0&&mm?'-':'',r=mm%10;
+// Alles andere rundet wie die Vermassung auf den halben cm (Christian 26.12.2026: «zeigt auch eine andere Zahl an als die Vermassung»)
+function fmPlan(m){if(!isFinite(+m))return'';const h=Math.round(Math.abs(m)*200),sg=m<0&&h?'-':'';return sg+(Math.floor(h/2)/100).toFixed(2)+(h%2?'⁵':'')}
+const nahMm=v=>Math.abs(v*1000-Math.round(v*1000))<.05;
+function fmMm(m){if(!isFinite(+m))return'';if(!nahMm(+m))return fmPlan(m);const mm=Math.round(Math.abs(m)*1000),sg=m<0&&mm?'-':'',r=mm%10;
  if(!r)return sg+(mm/1000).toFixed(2);if(r===5)return sg+((mm-5)/1000).toFixed(2)+'⁵';return sg+(mm/1000).toFixed(3)}
 const fmGrad=d=>(Math.round(d*100)/100).toFixed(2)+'°';
-Object.assign(C,{einheit,setEinheit,lenParse,lenEin,lenIn,fmMm,fmGrad});
+Object.assign(C,{einheit,setEinheit,lenParse,lenEin,lenIn,fmMm,fmPlan,fmGrad});
 
 // Einstellungen: Masseinheit (Büro)
 {const orig=C.einstellungen;if(orig)C.einstellungen=function(...a){const r=orig.apply(this,a);try{einstZeile()}catch(e){console.warn(e)}return r}}
