@@ -34,7 +34,7 @@ function nameOf(id){if(isSperr(id))return 'Sperrzone';const el=C.findAny(id),k=C
 // Klick auf eine Fenster-/Türöffnung trifft immer die Öffnung, nie die Wand dahinter
 function openAt(p){if(!p)return null;C.joints();for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==C.M.cur)continue;const I=C.infC.get(w.id);if(!I)continue;
   const rel=sub(p,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<=I.T/2+.02&&Math.abs(al-o.t)<=o.w/2)return o}return null}
-function hitAt(e,p){let id=null;try{id=C.hitId(e)}catch(_){}
+function hitAt(e,p){let id=null;if(C.sel&&e.target.closest&&e.target.closest('[data-zg],[data-tr2]'))return C.sel;/* Dreh- und Spiegelknopf liegen auf dem Element */try{id=C.hitId(e)}catch(_){}
  if(C.viewMode==='plan'&&(!id||C.kindOf(id)==='wall')){const o=openAt(p);if(o)return o.id}
  return id}
 
@@ -108,7 +108,7 @@ function newId(pre){let n=1;while(exists(pre+n))n++;return pre+n}
 function cloneIds(ids){const out=[],bgMap={};
  for(const id of expand(ids)){const k=C.kindOf(id);if(k==='open'||isSperr(id))continue;const e=C.findAny(id);if(!e)continue;const c=JSON.parse(JSON.stringify(e));delete c.hide;delete c.nr;
   const x=xk(id);let arr;
-  if(x){c.id=newId(x.pre);arr=C.M[x.k]=C.M[x.k]||[]}
+  if(x){c.id=newId(x.pre);if(x.pre==='RL')c.name=/^Ref \d+$/.test(e.name||'')?'Ref '+c.id.slice(2):(e.name||'Ref')+' Kopie';arr=C.M[x.k]=C.M[x.k]||[]}
   else{const pre={wall:'W',room:'R',stair:'S',text:'TX',dim:'D',kamin:'K'}[k];if(!pre)continue;c.id=newId(pre);arr=C.M[{wall:'walls',room:'rooms',stair:'stairs',text:'texts',dim:'dims',kamin:'kamine'}[k]]=C.M[{wall:'walls',room:'rooms',stair:'stairs',text:'texts',dim:'dims',kamin:'kamine'}[k]]||[]}
   if(k==='wall'&&e.bg){c.bg=bgMap[e.bg]=bgMap[e.bg]||('BG'+Date.now().toString(36)+Math.floor(Math.random()*1e3))}
   if(k==='room')c.name=(e.name||'Raum')+' Kopie';
@@ -188,6 +188,10 @@ function openMove(e,p){const o=OD.o;if(!OD.moved&&e&&Math.hypot(e.clientX-OD.x0,
 function openDone(){const d=OD;OD=null;if(!d)return;const o=d.o;
  if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.losgelassen();return}
  C.commit();const D=C.oDist(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
+// Weg der Wand entlang eintippen (mod:schieben6 Feld am Zeiger): Richtung nach der Maus, ab der alten Lage. Gibt den Grund zurück, wenn es nicht geht
+function openWeg(L,setzen){const o=OD.o,S=OD.S,w=C.M.walls.find(x=>x.id===S.wall);if(!w)return'Die Wand fehlt.';const dir=o.wall===S.wall&&o.t<S.t-1e-9?-1:1,nt=S.t+dir*L,alt=[o.wall,o.t];
+ o.wall=S.wall;const f=C.fitOpening(w,nt,o.w,o);if(f.err||Math.abs(f.t-nt)>1e-4){[o.wall,o.t]=alt;return f.err||'So viel Platz hat es in der Wand nicht.'}
+ o.t=nt;OD.moved=true;if(setzen)openDone();else C.renderPlan();return''}
 function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()}
 
 /* ---------- Ziehen ohne eigenes Modul (Sonderbauteil, Achse, Hilfslinie, Text, Gruppen) ---------- */
@@ -271,7 +275,7 @@ function doCopy(p){const ids=selIds();if(!ids.length)return;
  if(ids.length===1&&C.kindOf(ids[0])==='open'){C.CLIP=JSON.parse(JSON.stringify(C.findAny(ids[0])));C.CLIP._k='open';C.paste();return}
  const nids=cloneIds(ids);if(!nids.length){C.say('Das lässt sich nicht kopieren.');return}C.joints();setSel(nids);startMove(nids,p||center(nids),true)}
 function doMirror(ids,ax){if(ids.length&&ids.every(id=>/^ZS/.test(id))){C.say(C.symbole3.spiegel(ids,ax===0));return}ax=C.schirm.winkel(ax);/* Achse wie am Bildschirm */const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
-function doRot(ids,an){const c=center(ids);if(!c)return;const S=snapOf(ids),T=rotF(c,an);xform(S,T.fp,T.fv,an,null);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Um '+fmA(an)+' gedreht.')}
+function doRot(ids,an){const c=center(ids);if(!c)return;if(($('#fx_k')||{}).checked){ids=cloneIds(ids);if(!ids.length)return;C.joints()}const S=snapOf(ids),T=rotF(c,an);xform(S,T.fp,T.fv,an,null);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Um '+fmA(an)+' gedreht.')}
 const it=(t,f,key,cls)=>({t,f,key,cls});
 function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.p,L=[];
  if(!id){
@@ -358,4 +362,4 @@ H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const
 // für Tests und andere Erweiterungen
 // mod:sketch – Rechtsklick im 3D: Element → dieselben Einträge wie im Grundriss, leer → Einträge des 3D (leer=[{t,f,key}])
 function menu3(r,x,y,leer){closeMenu();const m=r.id&&(exists(r.id)||isSperr(r.id))?itemsFor(r):{hd:'3D',L:(leer||[]).map(e=>it(e.t,e.f,e.key)),id:null};if(m.L.length)renderMenu(m,x,y)}
-C.kontext={menu3,menu:(m,x,y)=>{closeMenu();renderMenu(m,x,y)}/* mod:befehle dieselbe Liste unter einem Knopf der Leiste */,get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,modeDone,modeCancel/* mod:kontext3 */,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel
+C.kontext={menu3,menu:(m,x,y)=>{closeMenu();renderMenu(m,x,y)}/* mod:befehle dieselbe Liste unter einem Knopf der Leiste */,get MENU(){return MENU},get MODE(){return MODE},get OD(){return OD},openWeg,openCancel,openDone,openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,modeDone,modeCancel/* mod:kontext3 */,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center,cloneIds};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel

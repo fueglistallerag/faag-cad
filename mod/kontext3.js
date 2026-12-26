@@ -64,7 +64,7 @@ function barHtml(ids){const k=ids.map(C.kindOf),walls=k.filter(x=>x==='wall').le
  const mv=B('mv','data-k3="mv"',opens?'Verschieben – der Wand entlang, Abstand tippen':'Verschieben – Richtung mit der Maus, Abstand tippen «1.20» + Enter',kz('move','MV'))+B('co','data-k3="co"','Kopieren – Richtung zeigen, Abstand tippen',kz('copy','CO'));
  if(opens)return `<div class="k3r">${mv}${sep}${B('ar','data-k3="arop"','Reihe: Kopien der Wand entlang (Anzahl × Abstand, negativ = andere Richtung)',kz('array','AR'))}${sep}${del}</div><div class="k3r">${K}</div>`;
  return `<div class="k3r">${mv}${sep}${B('r9','data-bfa="r9"','Drehen 90°')}${B('ro','data-fx="dreh"','Drehen mit der Maus um die Mitte: rastet bei 45°/90° und parallel zu Wänden und Parzelle, Winkel tippen + Enter',kz('rotate','RO'))}<input type="hidden" id="fx_w" value="90">${B('dp','data-f2fx="drehpkt"','Drehpunkt im Plan klicken, dann drehen')}${sep}`+
-  `${B('mm','data-fx="spiegeln"','Spiegeln an der senkrechten Achse durch die Mitte',kz('mirrorpick','MM'))}${B('mw','data-f2fx="spw"','Spiegeln an der waagrechten Achse')}${B('ma','data-f2fx="spa"','Spiegeln: Achse aus zwei Punkten klicken')}${B('kop','data-bfkop="1"','Beim Spiegeln das Original behalten')}${sep}`+
+  `${B('mm','data-fx="spiegeln"','Spiegeln an der senkrechten Achse durch die Mitte',kz('mirrorpick','MM'))}${B('mw','data-f2fx="spw"','Spiegeln an der waagrechten Achse')}${B('ma','data-f2fx="spa"','Spiegeln: Achse aus zwei Punkten klicken')}${B('kop','data-bfkop="1"','Beim Drehen und Spiegeln das Original behalten')}${sep}`+
   `${B('of','data-fx="versatz"','Versetzen: Kopie parallel im Abstand – Abstand tippen, dann Seite klicken',kz('offset','OF'))}${B('ar','data-fx="reihe"','Reihe: Kopien im gleichen Abstand – Anzahl × Abstand, dann Richtung klicken',kz('array','AR'))}</div>`+
   `<div class="k3r">${B('tr','data-fx="stutzen"',walls===2?'Verbinden: beide Wände bis Ecke/T':'Stutzen/Verlängern bis an eine andere Wand (zwei Wände gewählt = Verbinden)',kz('trim','TR'))}${B('ab','data-fx="runden"','Abrunden: zweite Wand anklicken – Radius 0 = Ecke, Radius tippen = Bogenwand',kz('fillet','AB'))}${B('sl','data-fx="teilen"','Teilen: Punkt auf der Wand klicken',kz('split','SL'))}${B('al','data-fx="ausrichten"','Ausrichten an der Flucht einer anderen Wand',kz('align','AL'))}${sep}${del}${sep}${K}</div>`}
 function busy(){const m=C.kontext&&(C.kontext.MODE||C.kontext.MENU);return !!(SHIFT||m||C.drag||(C.kuerzelListe&&C.kuerzelListe.modus&&C.kuerzelListe.modus())||DG)}
@@ -92,13 +92,18 @@ function selShapes(ids){// Bildschirm-Polygone der gewählten Elemente
  return out}
 const inPoly=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 function obstRects(s){const out=[];// Massbeschriftungen, Griffe, Texte im Plan (Bildschirm, relativ zum SVG)
- for(const el of document.querySelectorAll('#svg [data-ed], #svg [data-grip], #svg [data-door], #svg text:not([data-awl] text), #svg [data-k3ang]')){const r=el.getBoundingClientRect();if(!r.width||r.width>900)continue;out.push([r.left-s.left-8,r.top-s.top-8,r.right-s.left+8,r.bottom-s.top+8])}
+ for(const el of document.querySelectorAll('#svg [data-ed], #svg [data-amed], #svg [data-m2ed], #svg [data-b2ed], #svg [data-grip], #svg [data-door], #svg [data-zg], #svg [data-tr2], #svg text:not([data-awl] text), #svg [data-k3ang]')){const r=el.getBoundingClientRect();if(!r.width||r.width>900)continue;out.push([r.left-s.left-8,r.top-s.top-8,r.right-s.left+8,r.bottom-s.top+8])}
  return out}
+// Gleiche Auswahl, gleiche Mitte, gleicher Ausschnitt: die Leiste bleibt stehen, auch nach Drehen und Spiegeln (Christian 26.12.2026: «immer am gleichen Ort»)
+// Nur bei Elementen mit dem Werkzeug in der Mitte oder nach einem Klick in die Leiste selbst; sonst sucht sie wie bisher den besten Platz (nicht im Weg beim Weiterzeichnen).
+let FEST=null,INLEISTE=false;document.addEventListener('pointerdown',e=>{INLEISTE=!!(e.target.closest&&e.target.closest('#fxbar'))},true);
 function place(){const d=document.getElementById('fxbar');if(!d||!d.classList.contains('k3bar'))return;
  if(busy()||!inPlan()){d.classList.add('weg');return}
  const ids=(d.dataset.ids||'').split(',').filter(Boolean);if(!ids.length){d.classList.add('weg');return}
  const s=C.svg.getBoundingClientRect(),W=d.offsetWidth,Hh=d.offsetHeight;if(!W)return;
  const shapes=selShapes(ids);if(!shapes.length){d.classList.add('weg');return}
+ const dg=document.querySelector('#svg [data-zg="rot"] circle,#svg [data-tr2="rot"] circle'),MI=dg?C.S2W(+dg.getAttribute('cx'),+dg.getAttribute('cy')):C.kontext&&C.kontext.center?C.kontext.center(ids):null,KEY=ids.join()+'|'+[C.pv.s,...C.W2S([0,0]),s.width,s.height,s.left,s.top,W,Hh,document.querySelectorAll('#svg [data-f2verb]').length/* Knopf «Verbinden» kommt dazu: Leiste weicht aus */].map(v=>Math.round(v*10)/10).join();
+ if(FEST&&MI&&(dg||INLEISTE)&&FEST.key===KEY&&dist(FEST.mi,MI)<.06){FEST.mi=MI;d.style.left=FEST.x;d.style.top=FEST.y;d.dataset.pen=FEST.pen;d.classList.remove('weg');return}
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const P of shapes)for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}
  x0=Math.max(x0,0);y0=Math.max(y0,0);x1=Math.min(x1,s.width);y1=Math.min(y1,s.height);
  let A=LASTCLICK?[LASTCLICK[0]-s.left,LASTCLICK[1]-s.top]:null;
@@ -112,7 +117,7 @@ function place(){const d=document.getElementById('fxbar');if(!d||!d.classList.co
   for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const p=[cx+W*i/N,cy+Hh*j/M];for(const P of shapes)if(inPoly(p,P)){pen+=3;break}}
   for(const r of R){const ox=Math.min(cx+W,r[2])-Math.max(cx,r[0]),oy=Math.min(cy+Hh,r[3])-Math.max(cy,r[1]);if(ox>0&&oy>0)pen+=1+ox*oy/400}
   const sc=pen*1000+Math.hypot(cx+W/2-A[0],cy+Hh/2-A[1]);if(!best||sc<best.sc)best={sc,cx,cy,pen}}
- d.style.left=Math.round(s.left+best.cx)+'px';d.style.top=Math.round(s.top+best.cy)+'px';d.classList.remove('weg');d.dataset.pen=best.pen}
+ d.style.left=Math.round(s.left+best.cx)+'px';d.style.top=Math.round(s.top+best.cy)+'px';d.classList.remove('weg');d.dataset.pen=best.pen;FEST=MI?{key:KEY,mi:MI,x:d.style.left,y:d.style.top,pen:best.pen}:null}
 window.addEventListener('resize',()=>requestAnimationFrame(place));
 
 // Knöpfe ohne Gegenstück in mod/fang.js/fang2.js

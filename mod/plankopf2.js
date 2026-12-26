@@ -303,7 +303,9 @@ C.referenz={add:addRef,list:refl};
 H.toolOpt.push(t=>t==='refl'?'<h4>Referenzlinie</h4><p class="sub">Zwei Punkte klicken. Gilt in allen Geschossen, wird nicht gedruckt, Wände und Bauteile fangen daran (Kante, Endpunkte, Schnittpunkte). Anklicken: Name ändern, Entf löscht. Revit-Kürzel RP.</p>':'');
 let RP=null;const snapAt=p=>{const s=C.snapPoint(p,{ends:true,faces:true});C.snapInfo=s;return s.p};
 H.down.unshift((e,p)=>{if(C.tool!=='refl'||e.button!==0||C.viewMode!=='plan')return false;const q=snapAt(p);
- if(!RP){RP=q;C.drawPts=[q]}else{const x=addRef(RP,q);RP=null;C.drawPts=[];if(x){C.commitSel(x.id);C.say('Referenzlinie «'+x.name+'» gesetzt: in allen Geschossen sichtbar, nicht im Druck, fangbar.')}}C.renderPlan();return true});
+ if(!RP){RP=q;C.referenz.ziel=null;C.drawPts=[q];C.renderPlan()}else setze(q);return true});
+function setze(q){const x=addRef(RP,q);RP=null;C.referenz.ziel=null;C.drawPts=[];if(x){C.commitSel(x.id);C.say('Referenzlinie «'+x.name+'» gesetzt: in allen Geschossen sichtbar, nicht im Druck, fangbar.')}C.renderPlan()}
+Object.defineProperty(C.referenz,'start',{get:()=>C.tool==='refl'?RP:null});C.referenz.setze=setze;// Länge eintippen: mod/eingabe.js
 H.move.unshift((e,p)=>{if(C.tool!=='refl'||C.viewMode!=='plan')return false;C.cursor=p;snapAt(p);C.preview=null;C.renderPlan();return true});
 H.keys.push((e,k)=>{if(k==='escape'&&RP){RP=null;C.drawPts=[];C.renderPlan();return true}return false});
 const GR='#16a34a';
@@ -313,7 +315,7 @@ H.planDraw.push(lv=>{let o='';const L=refl();if(!L.length&&!RP)return'';
   o+=`<g class="hint" data-id="${x.id}" data-pk2ref="1"><line x1="${A2[0]}" y1="${A2[1]}" x2="${B2[0]}" y2="${B2[1]}" stroke="${on?'#0a84ff':GR}" stroke-width="${on?1.8:1.2}" stroke-dasharray="10 3 2 3"/>`+
    `<line x1="${A2[0]}" y1="${A2[1]}" x2="${B2[0]}" y2="${B2[1]}" stroke="rgba(0,0,0,0)" stroke-width="10" pointer-events="stroke"/>`+
    `<text x="${B2[0]+d[0]*4}" y="${B2[1]+d[1]*4+4}" font-size="11" font-family="${C.FONT}" fill="${on?'#0a84ff':GR}" pointer-events="none">${esc(x.name)}</text></g>`}
- if(RP&&C.tool==='refl'){const s=C.snapInfo,cp=s?s.p:C.cursor;if(cp){const A=C.W2S(RP),B=C.W2S(cp);o+=`<line class="hint" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${GR}" stroke-width="1.2" stroke-dasharray="10 3 2 3" pointer-events="none"/>`}}
+ if(RP&&C.tool==='refl'){const s=C.snapInfo,cp=C.referenz.ziel||(s?s.p:C.cursor);if(cp){const A=C.W2S(RP),B=C.W2S(cp);o+=`<line class="hint" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${GR}" stroke-width="1.2" stroke-dasharray="10 3 2 3" pointer-events="none"/>`}}
  return o});
 // Fang: unendliche Linie, Endpunkte und Mitte
 (H.fangLines=H.fangLines||[]).push((lv,L)=>{for(const x of refl())L.push({a:x.a,b:x.b,k:'hilfs',inf:true,x,lab:'Referenzlinie «'+x.name+'»',pts:[[x.a,'end',1],[x.b,'end',1],[[(x.a[0]+x.b[0])/2,(x.a[1]+x.b[1])/2],'mid',1.25]]})});

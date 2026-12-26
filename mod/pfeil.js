@@ -16,6 +16,9 @@ C.schirm={
  zuModell:d=>{const {r,h}=achsen();return[r9(r[0]*d[0]+h[0]*d[1]),r9(r[1]*d[0]+h[1]*d[1])]},
  vonModell:d=>{const {r,h}=achsen();return[r9(dot(d,r)),r9(dot(d,h))]},
  winkel:a=>{const {r}=achsen();return a+Math.round(Math.atan2(r[1],r[0])*180/Math.PI*1e6)/1e6},// Winkel am Bildschirm → Winkel im Modell (Grad)
+ vonWinkel:a=>{const {r}=achsen();return a-Math.round(Math.atan2(r[1],r[0])*180/Math.PI*1e6)/1e6},
+ // Breite × Tiefe eines Rechtecks: am Bildschirm waagrecht × senkrecht, im Modell immer parallel zu dessen Achsen (nächste Vierteldrehung)
+ viertel:(d,zurueck)=>{const {r}=achsen(),k=((Math.round(Math.atan2(r[1],r[0])/(Math.PI/2))*(zurueck?-1:1))%4+4)%4;return k===0?[d[0],d[1]]:k===1?[-d[1],d[0]]:k===2?[-d[0],-d[1]]:[d[1],-d[0]]},
  gerade:d=>{const s=C.schirm.vonModell(d);return C.schirm.zuModell(Math.abs(s[0])>Math.abs(s[1])?[s[0],0]:[0,s[1]])}// nur waagrecht oder senkrecht
 };
 let T=null,N=0;

@@ -22,8 +22,8 @@ await p.click('#lgWinkel',{clickCount:3});await p.keyboard.type('0');await p.key
 // Drehgriff ziehen, nahe an die Parzelle (8° bzw. −8°): rastet parallel ein
 const K=await p.locator('#lgKnopf').boundingBox(),cx=K.x+14,cy=K.y+14;
 const cc=await ev(()=>{const U=CAD.GEL.umriss()[0][0],c=[U.reduce((s,q)=>s+q[0],0)/U.length,U.reduce((s,q)=>s+q[1],0)/U.length],s=CAD.W2S(c),r=CAD.svg.getBoundingClientRect();return[r.left+s[0],r.top+s[1]]});
-const rad=Math.hypot(cx-cc[0],cy-cc[1]),a0=Math.atan2(cy-cc[1],cx-cc[0]);
-await p.mouse.move(cx,cy);await p.mouse.down();
+ok(Math.hypot(cx-cc[0],cy-cc[1])<25,'Drehgriff in der Mitte des Hauses (Christian 26.12.2026)');const rad=150,a0=-Math.PI/2;
+await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cc[0],cc[1]-rad,{steps:3});// herausziehen, dann schwenken
 for(let i=1;i<=10;i++){const a=a0-(i/10)*7.5*Math.PI/180;await p.mouse.move(cc[0]+rad*Math.cos(a),cc[1]+rad*Math.sin(a));await W(30)}
 await p.mouse.up();await W(300);
 const w=await ev(()=>CAD.GEL.lageW());console.log('w',w);
