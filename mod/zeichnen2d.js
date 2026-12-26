@@ -124,7 +124,7 @@ function faces(lv,ign){const o=[];for(const w of C.M.walls){if(w.lv!==lv||ign&&w
 function xLn(f,g){const den=f.u[0]*g.u[1]-f.u[1]*g.u[0];if(Math.abs(den)<1e-6)return null;const r=[g.a[0]-f.a[0],g.a[1]-f.a[1]],t=(r[0]*g.u[1]-r[1]*g.u[0])/den,s=(r[0]*f.u[1]-r[1]*f.u[0])/den;
  if(t<-g.T-.05||t>f.L+g.T+.05||s<-f.T-.05||s>g.L+f.T+.05)return null;return[f.a[0]+f.u[0]*t,f.a[1]+f.u[1]*t]}
 // Eckpunkte und Kantenmitten aller Symbole (Fang), ohne ign
-function symPts(lv,ign){const o=[];for(const s of C.M[KS]||[]){if(s.lv!==lv||s===ign||s.id===(ign&&ign.id))continue;const b=geoS(s).box;if(!b)continue;
+function symPts(lv,ign){const o=[];for(const s of C.M[KS]||[]){if(s.lv!==lv||s===ign||s.id===(ign&&ign.id)||ign&&s.bt&&s.bt===ign.id/* mod:nachttisch fährt mit */)continue;const b=geoS(s).box;if(!b)continue;
  for(let i=0;i<4;i++){o.push(b[i],mul(add(b[i],b[(i+1)%4]),.5))}}return o}
 // Symbol an der Stelle p setzen: an Wand ausrichten (Rückseite an die Wandkante) und mit Ecken/Kanten fangen
 function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.M.cur,tol=10/C.pv.s;let e={s:o.s,p:[...p],rot:o.rot||0,mir:!!o.mir,w:o.w,d:o.d};/* mod:symbole2 d */const [w,d]=symSize(e);let lab='',wall=null;
@@ -278,7 +278,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
  if(st.drag){const d=st.drag,el=d.el;let q;
   if(d.i==='mir')return true;
   if(d.i==='rot'){if(!d.moved&&len(sub(p,d.p0))*C.pv.s<5)return true;const z=drehZug(d,el.p,p);if(z==null)return true;let a=(d.o.rot||0)+z;if(!e.altKey)a=Math.round(a/15)*15;el.rot=Math.round(((a%360)+360)%360*100)/100;d.moved=true;C.say('Drehung '+el.rot+'°');C.renderPlan();return true}
-  if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:C.wandmoebel.zugW(el)/* mod:wandmoebel */,d:el.d/* mod:symbole2 */,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;C.wandmoebel.zug(el,pl);el.p=pl.p;el.rot=pl.rot;C.wandmoebel.setzen(el,pl);d.moved=true;C.renderPlan();return true}// mod:symbole
+  if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:C.wandmoebel.zugW(el)/* mod:wandmoebel */,d:el.d/* mod:symbole2 */,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;C.wandmoebel.zug(el,pl);el.p=pl.p;el.rot=pl.rot;C.wandmoebel.setzen(el,pl);if(C.nachttisch)C.nachttisch.zug(el);d.moved=true;C.renderPlan();return true}// mod:symbole
   if(d.i==='all'||d.i==='m'){let v=sub(p,d.p0);v=[Math.round(v[0]/C.gs())*C.gs(),Math.round(v[1]/C.gs())*C.gs()];if(len(v)<1e-6&&!d.moved)return true;
    if(d.o.pts)el.pts=d.o.pts.map(x=>add(x,v));if(d.o.p)el.p=add(d.o.p,v);d.moved=true}
   else{q=mySnap(p,e,el).p;const i=+d.i;if(el.t==='kreis'&&i===0){const v=sub(q,d.o.pts[0]);el.pts=d.o.pts.map(x=>add(x,v))}else el.pts[i]=q;d.moved=true}

@@ -240,3 +240,4 @@ import './messen.js';// mod:messen Messen in Schnitt, Fassade und Situation am O
 import './schnittmass.js';// mod:schnittmass Bleibende Masse in Schnitt und Fassade (Christian 26.12.2026)
 import './rahmenverb.js';// mod:rahmenverb Rahmenverbreiterung über dem Fenster, einstellbar in Schnitt und Grundriss (Christian 26.12.2026)
 import './insel.js';// mod:insel Kücheninsel: Abstand zur Zeile 1.20 m, Kochfeld-Tausch mit der Zeile, Überstand, Seite wechseln (Christian 26.12.2026)
+import './nachttisch.js';// mod:nachttisch zwei Nachttische 35/35 neben dem Doppelbett, gehen mit dem Bett mit (Christian 26.12.2026)
