@@ -23,7 +23,7 @@ const skN=d=>d.sk==='raff'?'Raffstoren':C.sonne&&C.sonne.ART[d.sk]?C.sonne.ART[d
 const OAN={dk:'Dreh-Kipp',d:'Dreh',k:'Kipp',fest:'Festverglasung',s:'Schiebe'};
 // Von aussen gesehen: liegt t=0 der Wand rechts, ist das Fenster gespiegelt (Wandrichtung ist zufällig, das Fenster nicht)
 function gespiegelt(I){const n=I.ly.length,s=Math.sign(I.d[n]-I.d[0])||1,aus=[I.n[0]*s,I.n[1]*s],re=[-aus[1],aus[0]];return dot(I.u,re)<0}
-function daten(o,w,I){const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.tpl==='HS300'?'s':'dk'),hs=oa==='s'||o.tpl==='HS300'||!!(T&&T.art==='hs');
+function daten(o,w,I){o=C.rohF(o);/* mod:rahmenverb Rahmen hinter dem Storenkasten zählt mit */const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.tpl==='HS300'?'s':'dk'),hs=oa==='s'||o.tpl==='HS300'||!!(T&&T.art==='hs');
  const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(C.fenL(o).w>1.6?2:1)));
  const sp=v=>v==='l'?(flip?'r':'l'):v==='r'?(flip?'l':'r'):'';
  return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:(C.rbStd?C.rbStd():.07),fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
@@ -77,10 +77,11 @@ function zeilen(p){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.g
  const g=[...by].map(([lv,n])=>lv+' '+n).join(', ');
  return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(rvText(d)?rvText(d).length>34?['Rahmenverbreiterung',rvText(d).slice(20)]:[rvText(d)]:[]),...(d.sk?[skT(d)]:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
 const breit=s=>s.length*2*.55;// Textbreite in mm bei 2 mm Schrift
+const oben=d=>Math.max(d.o.h,d.o.h-d.rv+d.skh);// der Kasten beginnt über dem Fenster selbst, die Rahmenverbreiterung liegt dahinter
 function kopfZeilen(p){const a=p.nr.split(', '),out=[''];for(const n of a){const l=out[out.length-1];if(l&&(l+', '+n).length>22)out.push(n);else out[out.length-1]=l?l+', '+n:n}return out}
 function raster(br){const Z=positionen().map(p=>{const z=zeilen(p),k=kopfZeilen(p);return{p,z,k,b:Math.max(p.d.o.w+mm(16),mm(Math.max(...z.map(breit),...k.map(s=>s.length*3.2*.6))+6))}}),R=[];let r=null;
  for(const c of Z){if(!r||r.b+c.b>mm(br)){r={L:[],b:0};R.push(r)}r.L.push(c);r.b+=c.b}
- let y=0;for(const r of R){r.o=Math.max(...r.L.map(c=>c.p.d.sill+c.p.d.o.h+c.p.d.skh+mm(5+c.k.length*4)));r.u=mm(9+Math.max(...r.L.map(c=>c.z.length))*3.1);y-=r.o;r.y=y;y-=r.u+mm(5);let x=0;for(const c of r.L){c.x=x;x+=c.b}}
+ let y=0;for(const r of R){r.o=Math.max(...r.L.map(c=>c.p.d.sill+oben(c.p.d)+mm(5+c.k.length*4)));r.u=mm(9+Math.max(...r.L.map(c=>c.z.length))*3.1);y-=r.o;r.y=y;y-=r.u+mm(5);let x=0;for(const c of r.L){c.x=x;x+=c.b}}
  return{R,b:Math.max(1,...R.map(r=>r.b)),h:Math.max(1,-y)}}
 function mass(a,b,t,quer){return massS(C.W2S(a),C.W2S(b),t,quer)}
 function massS(A,B,t,quer){const k=C.T(.9),st=q=>line([[q[0]-k,q[1]+k],[q[0]+k,q[1]-k]],.25),c=[(A[0]+B[0])/2,(A[1]+B[1])/2],o=C.T(.8);
@@ -90,8 +91,8 @@ function drawTyp(br){const G=raster(br);let s='';
  for(const r of G.R){s+=line([C.W2S([0,r.y]),C.W2S([r.b,r.y])],.18)+txt(C.W2S([0,r.y-mm(2.4)]),'OK fertig Boden',1.6,' fill="#666"');
   for(const c of r.L){const d=c.p.d,B=d.o.w,x0=c.x+mm(13),z0=r.y+d.sill,P=(u,z)=>C.W2S([x0+u,z0+z]);
    s+=`<g data-fenpos="${esc(c.p.nr)}">`+bild(d,P,.35);
-   if(d.skh)s+=poly([P(0,d.o.h),P(B,d.o.h),P(B,d.o.h+d.skh),P(0,d.o.h+d.skh)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
-   c.k.forEach((k,i)=>{s+=txt(C.W2S([x0,z0+d.o.h+d.skh+mm(2.5+(c.k.length-1-i)*4)]),esc(k),3.2,` font-weight="700" fill="${BR}"`)});
+   if(d.skh)s+=poly([P(d.rl,d.o.h-d.rv),P(B-d.rr,d.o.h-d.rv),P(B-d.rr,d.o.h-d.rv+d.skh),P(d.rl,d.o.h-d.rv+d.skh)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
+   c.k.forEach((k,i)=>{s+=txt(C.W2S([x0,z0+oben(d)+mm(2.5+(c.k.length-1-i)*4)]),esc(k),3.2,` font-weight="700" fill="${BR}"`)});
    const xm=x0-mm(4);s+=mass([xm,z0],[xm,z0+d.o.h],C.fmD(d.o.h),true);if(d.sill>.005)s+=mass([xm,r.y],[xm,z0],C.fmD(d.sill),true);
    s+=mass([x0,r.y-mm(5.5)],[x0+B,r.y-mm(5.5)],C.fmD(B));
    c.z.forEach((z,i)=>{s+=txt(C.W2S([x0,r.y-mm(10+i*3.1)]),esc(z),2,i?'':' font-weight="700"')});s+='</g>'}}
@@ -168,8 +169,8 @@ function plan(){if(!fenster().length)return'Im Modell sind noch keine Fenster.';
 // Je Typ eine Position in Stück mit Bild (Christian 21.12.2026). Gegenstück: BAUZENTRO src/lib/cad-fenster.ts (Format 1),
 // Ausschreibung Fenster › «Fenster aus CAD». Leere Angaben bleiben leer. Das Bild ist 1:50 bei 300 dpi, die Auflösung steht im PNG.
 const DPI=300;
-function ansichtSvg(p){const alt=C.scale;C.scale=50;try{const d=p.d,k=C.T(1)*1000/50,B=d.o.w,Hh=d.o.h,sk=d.sk?d.skh:0,l=C.T(8),r=C.T(2),o=C.T(2),u=C.T(7),W=B*k+l+r,Z=(Hh+sk)*k+o+u,P=(a,z)=>[l+a*k,Z-u-z*k];
- let s=bild(d,P,.35);if(sk)s+=poly([P(0,Hh),P(B,Hh),P(B,Hh+sk),P(0,Hh+sk)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
+function ansichtSvg(p){const alt=C.scale;C.scale=50;try{const d=p.d,k=C.T(1)*1000/50,B=d.o.w,Hh=d.o.h,sk=d.sk?d.skh:0,l=C.T(8),r=C.T(2),o=C.T(2),u=C.T(7),W=B*k+l+r,zk=Hh-d.rv,Z=Math.max(Hh,zk+sk)*k+o+u,P=(a,z)=>[l+a*k,Z-u-z*k];
+ let s=bild(d,P,.35);if(sk)s+=poly([P(d.rl,zk),P(B-d.rr,zk),P(B-d.rr,zk+sk),P(d.rl,zk+sk)],'none',.13,` stroke-dasharray="${C.T(1.5)} ${C.T(.8)}"`);
  const y=C.T(4);s+=massS([l-y,Z-u],[l-y,Z-u-Hh*k],C.fmD(Hh),true)+massS([l,Z-u+C.T(5)],[l+B*k,Z-u+C.T(5)],C.fmD(B));
  const px=q=>Math.max(1,Math.round(q/C.T(1)/25.4*DPI)),w=px(W),h=px(Z);
  return{w,h,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${f1(W)} ${f1(Z)}"><rect width="100%" height="100%" fill="#fff"/>${s}</svg>`}}finally{C.scale=alt}}

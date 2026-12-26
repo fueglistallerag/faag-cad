@@ -223,9 +223,9 @@ function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,tex
    if(plat>1e-6){if(pa)for(const t of plTeile(r))put('282.4','Wandbelag Platten '+kurzF(t.f)+(C.auswahl?C.auswahl.prodText(t.f.p):''),ort,t.A,'m²',[r.id],lv.id);else put('282.4','Wandbelag Platten (raumhoch)',ort,plat,'m²',[r.id],lv.id)}
    if(kw[1])put(kw[1],'Wand '+wn,ort,rest,'m²',[r.id],lv.id)}
   if(kd[1])put(kd[1],'Decke '+o.d,ort,A,'m²',[r.id],lv.id)}
- for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(o.h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
+ for(const w of M.walls){if(w.ab)continue;const lv=C.lvOf(w.lv),I=C.info(w),T=C.WT[w.type];if(!lv||!I||!T)continue;const ops=C.opsOf(w)||[],hw=C.wandHm(w,lv.h-DB),A=I.L*hw-ops.reduce((s,o)=>s+o.w*Math.min(C.rohF(o).h,hw),0),core=T.layers.find(l=>l[0]==='mauer'||l[0]==='beton');
   put(core?(core[0]==='beton'?'211.5':'211.6'):'271.1','Wand '+T.kurz+' – '+T.name,lv.id,A,'m²',[w.id],lv.id)}
- for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab||o.art==='nische')continue;/* mod:nische eigene Zeile */const nm=Math.round(o.w*100)+'/'+Math.round(o.h*100);
+ for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab||o.art==='nische')continue;/* mod:nische eigene Zeile */const nm=Math.round(o.w*100)+'/'+Math.round(C.rohF(o).h*100);
   if(o.kind==='fenster')put('221.0','Fenster '+nm+(o.mat?' '+o.mat:''),w.lv,1,'Stk',[o.id],w.lv);else if(o.li)put('261.0','Schachttüre Lift '+nm,w.lv,1,'Stk',[o.id],w.lv);/* mod:liftschacht */else if(isAW(w.type))put('221.6','Aussentür '+nm,w.lv,1,'Stk',[o.id],w.lv);else put('273.0','Innentür '+nm,w.lv,1,'Stk',[o.id],w.lv)}
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(w&&!o.ab)for(const [b,l] of C.rahmenverb.stuecke(o))put('221.0','Rahmenverbreiterung '+(Math.round(b*1000)/10)+' cm',w.lv,l,'m',[o.id],w.lv)}// mod:rahmenverb
  for(const f of H.mengenRows||[])f(put);// mod:schienen weitere Mengen (Vorhangschienen)

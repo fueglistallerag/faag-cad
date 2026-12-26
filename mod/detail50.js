@@ -36,7 +36,7 @@ function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id
 // Höhe, um die die Dämmung den Rahmen oben überdeckt (Tür mit Rahmen bis Decke: samt Verbreiterung, Anschlagstein: nichts)
 const lapSe=(x,k)=>lapOf(x)>0?C.lapS(x,k):0;// Seite l/r samt Verbreiterung (mod:rahmenverb)
 const lapH=x=>x.kind==='tuer'?C.tuerO(x).l:lapOf(x)>0?C.lapU(x):0;
-function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapH(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
+function fkoten(x,lz){x=C.rohF(x);/* mod:rahmenverb */const u=lz+(x.sill||0),o=u+x.h,l=lapH(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
 const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
 
 /* ---------- Fensterbeschriftung im Grundriss: ein Block vor der Öffnung ---------- */
