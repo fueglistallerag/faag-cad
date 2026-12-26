@@ -76,6 +76,8 @@ function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.F
  if(M.levels.some(l=>l.z<-.5)){const ud=(M.grund||{}).ugD||'';/* Bürostandard Christian 25.12.2026: UG immer rundum gedämmt, auch kalter Keller und unter der Bodenplatte */
   h+=`<div class="grrow" data-grsec="ugd"><label>Dämmung UG</label><select data-gr="ugD">${[['','rundum'],['beheizt','nur beheizte Räume']].map(([a,t])=>`<option value="${a}" ${ud===a?'selected':''}>${t}</option>`).join('')}</select><small class="sub">${ud?'Kalte Kellerwände ohne Dämmung möglich.':'Bürostandard: ganzes UG in der Dämmhülle, auch unter der Bodenplatte.'}</small></div>`}
  h+=`<h4>Bodenaufbau (gehört zum Raum)</h4><div class="grly">${FAUF.map(l=>`<div><span>${cm(+l[1])} cm</span>${esc(l[2]==='Unterlagsboden'?'Unterlagsboden Anhydrit':l[2]==='Belag'?'Belag (Platten / Parkett)':l[2])}</div>`).join('')}<div><span><b>${cm(fa)} cm</b></span><b>Total</b> (Bürostandard)</div></div>`;
+ if(C.FU){const k=C.FU.klein(),b=C.fugKlein();/* mod:fugen Christian 26.12.2026: Räume bis 15 m² keine Unterteilung */
+  h+=`<div class="grrow" data-grsec="fug"><label>Fugen im Unterlagsboden: Räume ganz bis m²</label><input data-gr="fugk" value="${k}"><small class="sub">Grössere Räume werden an den Raumecken geteilt. ${k===b?'Bürostandard.':`Nur dieses Projekt, Bürostandard ${b} m². <button class="ib" data-grb="fugb">Als Bürostandard für alle</button>`}</small></div>`}
  h+=`<h4 data-grsec="bp">Bodenplatte und Fundation</h4>`+
   `<div class="grrow"><label>Typ</label>${typOpt('bp',b.dt||'','decke',['boden'],'– Beton/Dämmung von Hand –')}</div>`+
   `<div class="grrow"><label>Beton cm</label><input data-gr="bpd" value="${cm(+b.d||SBP)}"></div>`+
@@ -134,6 +136,7 @@ function onChange(e){const t=e.target,a=t.dataset&&t.dataset.gr;if(!a)return;con
  if(k==='fRahmen'){if(isFinite(n))rahmenSetzen(n/100);return draw()}
  if(k==='ugD'){M.grund=Object.assign({},M.grund||{});if(v)M.grund.ugD=v;else delete M.grund.ugD;C.commit();C.say(v?'Dämmung UG nur um beheizte Räume.':'Dämmung UG rundum (Bürostandard).');return draw()}
  if(k==='kwl'){M.grund=Object.assign({},M.grund||{});if(v)M.grund.kwl=v;else delete M.grund.kwl;delete M.grund.kwlQ;C.commit();C.say(v==='ja'?'Kontrollierte Lüftung: Decken mind. '+cm(KWLMIN)+' cm.':v==='nein'?'Ohne kontrollierte Lüftung.':'Lüftung offen.');return draw()}
+ if(k==='fugk'){const F=C.FU.S();if(!isFinite(n)||n<0||n>200){C.say('Fläche 0 bis 200 m².');return draw()}if(n===C.fugKlein())delete F.klein;else F.klein=n;C.commit();C.say('Räume bis '+n+' m² ohne Fugen im Raum.');return draw()}
  if(k==='h'){if(isFinite(n)&&lv)C.setLvH(id,n>20?n/100:n);return draw()}
  if(k==='dt'&&lv){lv.dt=v||undefined;ty().sync();C.commit();if(v)C.say('Decke über '+lv.name+': '+ty().get(v).name+'.');return draw()}
  if(k==='db'&&lv){if(!isFinite(n)||n<10||n>80){C.say('Betonstärke 10 bis 80 cm.');return draw()}lv.db=n/100;lv.dt=undefined;C.commit();C.say('Decke über '+lv.name+': Beton '+cm(lv.db)+' cm.');return draw()}
@@ -143,6 +146,7 @@ function onChange(e){const t=e.target,a=t.dataset&&t.dataset.gr;if(!a)return;con
  if(k==='fr'||k==='ter'){M.s50=Object.assign(s50(),M.s50||{});M.s50[k]=k==='fr'||isFinite(+v)?+v:v;C.commit();
   C.say(k==='fr'?(+v?'Frostriegel '+Math.round(+v*100)+' cm unter Terrain.':'Ohne Frostriegel.'):'Terrain aussen '+(v==='fb'?'gleich Boden innen.':'geändert.'));return draw()}}
 function onClick(e){const b=e.target.closest('[data-grb]');if(!b)return;const a=b.dataset.grb;
+ if(a==='fugb'){const F=C.FU.S(),k=C.FU.klein();C.fugKlein(k);delete F.klein;C.commit();C.say('Bürostandard: Räume bis '+k+' m² ohne Fugen im Raum.');return draw()}
  if(a==='x')return schliessen();if(a==='nnmit'){nnMit();return draw()}if(a==='nnbleibt'){nnBleibt();return draw()}if(a==='hvor'){const hv=C.georef&&C.georef.hvor;if(hv!=null)setNN(hv);return draw()}if(a==='ok')return bestaetigen();if(a==='typen'&&C.typen&&C.typen.open)return C.typen.open(null)}
 
 /* ---------- Eigenschaften «nichts gewählt»: nur noch eine Zeile ---------- */
