@@ -77,11 +77,12 @@ function auflager(D,{M,FA}){const cuts=D.cuts;
     for(const c of cuts)if(!c.poly&&c.mat==='daemm'&&c.u0>=p-1e-3&&c.u1<=q+1e-3&&c.z1>zS-dk&&c.z0<zS-dk)c.z1=zS-dk}}})}
 
 /* ---------- Frostriegel, Perimeterdämmung ---------- */
-function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.levels[0],cuts=D.cuts,pt=C.pt,zP0=l0.z-(C.faOf?C.faOf(l0):FA)-BPD(),zR=terZ()-k.fr;if(zR>zP0-.05)return;
+function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.levels[0],cuts=D.cuts,pt=C.pt,zP0=l0.z-(C.faOf?C.faOf(l0):FA)-BPD(),zR0=terZ()-k.fr;
  const rg=[];
  for(const w of M.walls.filter(w=>w.lv===l0.id)){const I=C.infC.get(w.id);if(!I||!I.ly.some(l=>l[0]==='daemm'))continue;const n=I.ly.length,Q=(dA,dB)=>[pt(I,0,dA),pt(I,I.L,dA),pt(I,I.L,dB),pt(I,0,dB)];
   const ci=ivCut(Q(I.d[I.core],I.d[I.core+1])),ii=ivCut(Q(I.d[I.core+1],I.d[n]));if(!ci||!ii)continue;const out=(ii[0]+ii[1])/2>(ci[0]+ci[1])/2?1:-1,wr=Math.max(ci[1]-ci[0],.25);
-  const r=out>0?[ci[1]-wr,ci[1]]:[ci[0],ci[0]+wr];rg.push(r);
+  const zR=C.frostT?C.frostT.uk(w):zR0;/* mod:frostterrain UK ab dem tiefsten Terrain entlang der Wand (Christian 26.12.2026) */if(zR>zP0-.05)continue;
+  const r=out>0?[ci[1]-wr,ci[1]]:[ci[0],ci[0]+wr];r.z=zR;rg.push(r);
   for(const c of cuts)if(!c.poly&&c.mat==='daemm'&&c.u0>=ii[0]-1e-3&&c.u1<=ii[1]+1e-3&&c.z0<zP0+.2&&c.z0>zR)c.z0=zR;// Perimeterdämmung bis UK Frostriegel
   // XPS unter der Platte nur innerhalb des Riegels
   for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='daemm'||Math.abs(c.z1-zP0)>1e-4)continue;const lim=out>0?r[0]:r[1];
@@ -89,7 +90,7 @@ function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.leve
  if(!rg.length)return;
  // Platte und Riegel als ein Betonkörper (ohne Trennlinie)
  for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='beton'||Math.abs(c.z0-zP0)>1e-4)continue;const mine=rg.filter(r=>r[1]>c.u0-.01&&r[0]<c.u1+.01).sort((a,b)=>b[0]-a[0]);if(!mine.length)continue;
-  const pts=[[c.u0,c.z1],[c.u1,c.z1],[Math.max(c.u1,mine[0][1]),c.z0]];for(const r of mine){pts.push([r[1],c.z0],[r[1],zR],[r[0],zR],[r[0],c.z0])}pts.push([Math.min(c.u0,mine[mine.length-1][0]),c.z0]);
+  const pts=[[c.u0,c.z1],[c.u1,c.z1],[Math.max(c.u1,mine[0][1]),c.z0]];for(const r of mine){pts.push([r[1],c.z0],[r[1],r.z],[r[0],r.z],[r[0],c.z0])}pts.push([Math.min(c.u0,mine[mine.length-1][0]),c.z0]);
   const q=pts.filter((p,j)=>j===0||Math.hypot(p[0]-pts[j-1][0],p[1]-pts[j-1][1])>1e-6);cuts.splice(i,1,P(q,'beton',{s50:'frost'}))}}
 
 /* ---------- Bodenaufbau: Randdämmstreifen ---------- */
