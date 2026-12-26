@@ -12,6 +12,7 @@ const side=$('#side'),pb=$('#pb'),props=$('#props'),app=$('#app');
 
 {const s=document.createElement('style');s.textContent=`
 #side,#pb{position:relative}
+#side #props>.grhin,#side #props>.ttl:first-child:has(+.sub+.grhin),#side #props>.sub:has(+.grhin){display:none}/* nichts gewählt */
 #side.ohne #propsh,#side.ohne #props{display:none}
 #side h3{display:flex;align-items:center}#sidex{margin-left:auto;border:0;background:none;cursor:pointer;color:var(--leise);font-size:17px;line-height:1;padding:2px 6px;border-radius:5px}#sidex:hover{color:var(--ink);background:var(--akz2)}
 aside#side{padding:8px 12px;font-size:12.5px}
@@ -43,7 +44,7 @@ function ort(st){ST=st;const wz=!!st&&!st.el&&st.key!=='t:sel'&&!leer()/* Werkze
 
 /* ================= Rechte Spalte auf/zu ================= */
 let AUF=(ls('bzcad-spalte')||(innerWidth<1600?'zu':'auf'))==='auf';/* Laptop, Tablet: zuerst zu, sonst bleibt zu wenig Plan */
-const muss=()=>C.viewMode==='layout'||!LINKS&&!leer();
+const muss=()=>C.viewMode==='layout'||!LINKS&&!leer()&&!/^(schnitt|ansicht|plan|d3|beide)$/.test(C.viewMode);/* Schnitt und Fassade zeigen rechts nur Höhen zum Nachlesen: geht nicht von selbst auf */
 // Plan bleibt am Ort: ändert eine Spalte ihre Breite, rückt die Mitte der Ansicht um den halben Unterschied nach
 function halten(f){const v=$('#view'),a=v.getBoundingClientRect();f();const b=v.getBoundingClientRect(),pv=C.pv,vm=C.viewMode;if(!pv||!pv.s||vm==='layout'||vm==='d3')return;
  const dx=(b.left-a.left)+(b.width-a.width)/2;if(Math.abs(dx)<.5)return;const A=[pv.cx,pv.cy],o=C.W2S(A),ex=C.W2S([A[0]+1,A[1]]),ey=C.W2S([A[0],A[1]+1]),
