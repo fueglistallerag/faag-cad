@@ -24,10 +24,10 @@ const OAN={dk:'Dreh-Kipp',d:'Dreh',k:'Kipp',fest:'Festverglasung',s:'Schiebe'};
 // Von aussen gesehen: liegt t=0 der Wand rechts, ist das Fenster gespiegelt (Wandrichtung ist zufällig, das Fenster nicht)
 function gespiegelt(I){const n=I.ly.length,s=Math.sign(I.d[n]-I.d[0])||1,aus=[I.n[0]*s,I.n[1]*s],re=[-aus[1],aus[0]];return dot(I.u,re)<0}
 function daten(o,w,I){const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.tpl==='HS300'?'s':'dk'),hs=oa==='s'||o.tpl==='HS300'||!!(T&&T.art==='hs');
- const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(o.w>1.6?2:1)));
+ const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(C.fenL(o).w>1.6?2:1)));
  const sp=v=>v==='l'?(flip?'r':'l'):v==='r'?(flip?'l':'r'):'';
  return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:(C.rbStd?C.rbStd():.07),fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
-  rv:C.rvO(o),sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
+  rv:C.rvO(o),rl:C.rvS(o,flip?'r':'l'),rr:C.rvS(o,flip?'l':'r'),ru:C.rvS(o,'u')/* mod:rahmenverb von aussen gesehen */,sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:o.mat||(T&&T.mat)||'',sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
 // Umbau: zu bestellen sind die neuen Fenster. Gibt es keine neuen, zeigt der Plan die bestehenden (Bestandesaufnahme).
 const brauchbar=o=>o.kind==='fenster'&&!o.art&&!o.ea&&!o.ab;
 const nurBestand=()=>!C.M.open.some(o=>brauchbar(o)&&o.ph!=='b');
@@ -38,7 +38,7 @@ const ab='abcdefghijklmnopqrstuvwxyz';
 let PC=null;
 function positionen(){if(PC&&PC.M===C.M&&PC.v===C.VER&&PC.n===C.M.open.length)return PC.P;
  const G=new Map();for(const d of fenster()){// Bandseite zählt nur, wo sie etwas ändert (zweiflüglig: Kippflügel)
-  const seite=d.oa==='fest'||d.oa==='k'?'':d.hg,k=[Math.round(d.o.w*1000),Math.round(d.o.h*1000),Math.round(d.sill*1000),d.oa,d.nf,seite,d.fest,d.rb,d.fb,d.rt,d.stulp,d.glas,d.mat,d.sk,d.skh,Math.round(d.rv*1000),d.o.bsk||'',d.o.uw??''].join('|');
+  const seite=d.oa==='fest'||d.oa==='k'?'':d.hg,k=[Math.round(d.o.w*1000),Math.round(d.o.h*1000),Math.round(d.sill*1000),d.oa,d.nf,seite,d.fest,d.rb,d.fb,d.rt,d.stulp,d.glas,d.mat,d.sk,d.skh,Math.round(d.rv*1000),Math.round(d.rl*1000),Math.round(d.rr*1000),Math.round(d.ru*1000),d.o.bsk||'',d.o.uw??''].join('|');
   let p=G.get(k);if(!p)G.set(k,p={d,L:[]});p.L.push(d)}
  const P=[...G.values()];
  for(const p of P){p.L.sort((a,b)=>lvI(a.lv)-lvI(b.lv)||String(a.o.nr||'').localeCompare(String(b.o.nr||''),'de',{numeric:true}));p.nrn=[...new Set(p.L.map(d=>d.o.nr).filter(Boolean))];p.tn=p.nrn.length?'':String(C.d50&&C.d50.posNr?C.d50.posNr(p.d.o)||'':'')}
@@ -48,13 +48,14 @@ function positionen(){if(PC&&PC.M===C.M&&PC.v===C.VER&&PC.n===C.M.open.length)re
  P.sort((a,b)=>a.nr.localeCompare(b.nr,'de',{numeric:true}));
  const M=new Map();for(const p of P)for(const d of p.L)M.set(d.o.id,p);P.von=id=>M.get(id);
  PC={M:C.M,v:C.VER,n:C.M.open.length,P};return P}
-const artText=d=>(d.hs?(d.sill<.05?'Hebeschiebefenster':'Schiebefenster'):(d.sill<.05?'Fenstertür ':'Fenster ')+(OAN[d.oa]||d.oa))+(d.nf>1?' '+d.nf+(d.oa==='fest'?' Felder':'-flg.'):'')+(d.fest?', Festteil '+(d.fest==='l'?'links':'rechts'):'');
+const rvText=d=>{const L=[['oben',d.rv],['unten',d.ru],['links',d.rl],['rechts',d.rr]].filter(q=>q[1]>.0005);return L.length?'Rahmenverbreiterung '+L.map(q=>q[0]+' '+cm1(q[1])+' cm').join(', '):''};
+const artText=d=>(d.hs?(d.sill+d.ru<.05?'Hebeschiebefenster':'Schiebefenster'):(d.sill+d.ru<.05?'Fenstertür ':'Fenster ')+(OAN[d.oa]||d.oa))+(d.nf>1?' '+d.nf+(d.oa==='fest'?' Felder':'-flg.'):'')+(d.fest?', Festteil '+(d.fest==='l'?'links':'rechts'):'');
 
 /* ================= 2. Fenster zeichnen ================= */
 // Felder und Öffnungslinien in Fensterkoordinaten: u von links (von aussen), z ab UK Rahmen. Regeln wie mod/fenstermenu.js:
 // Dreh = Spitze zur Griffseite, Kipp = Spitze oben, Schiebe = Pfeil in Laufrichtung, Festteil ohne Symbol.
-function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.min(rb,B/4),m=!d.stulp&&!hs&&nf>1?r:0,ww=(B-2*r-(nf-1)*m)/nf,z0=hs?r*.5:r,z1=Hh-(d.rv||0)-r,out=[];
- for(let f=0;f<nf;f++){const a=r+f*(ww+m),b=a+ww,ft=(d.fest==='l'&&f===0)||(d.fest==='r'&&f===nf-1),fb=fest?0:Math.min(d.fb,ww/6),L=[];const c=(a+b)/2,mz=(z0+z1)/2;
+function felder(d){const {o,nf,rb,hs}=d,B=o.w-d.rl-d.rr,Hh=o.h,fest=d.oa==='fest',r=Math.min(rb,B/4),m=!d.stulp&&!hs&&nf>1?r:0,ww=(B-2*r-(nf-1)*m)/nf,z0=d.ru+(hs?r*.5:r),z1=Hh-(d.rv||0)-r,out=[];
+ for(let f=0;f<nf;f++){const a=d.rl+r+f*(ww+m),b=a+ww,ft=(d.fest==='l'&&f===0)||(d.fest==='r'&&f===nf-1),fb=fest?0:Math.min(d.fb,ww/6),L=[];const c=(a+b)/2,mz=(z0+z1)/2;
   if(!fest&&!ft){
    if(d.oa==='s'){const mov=d.hg==='l'?nf-1:0;/* wie Fassade: läuft zur Bandseite */if(f===mov){const s=d.hg==='l'?-1:1,k=ww*.32,p=Math.min(.12,ww*.12);L.push({p:[[c-s*k,mz],[c+s*k,mz]]},{p:[[c+s*(k-p),mz+p*.7],[c+s*k,mz],[c+s*(k-p),mz-p*.7]]})}}
    else{const h=nf>1?(f===0?'l':f===nf-1?'r':d.hg):d.hg;
@@ -65,7 +66,7 @@ function felder(d){const {o,nf,rb,hs}=d,B=o.w,Hh=o.h,fest=d.oa==='fest',r=Math.m
 const line=(pts,w,x='')=>`<path d="M${pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L')}" fill="none" stroke="#222" stroke-width="${C.lw(w)}"${x}/>`;
 const poly=(pts,fill,w,x='')=>`<polygon points="${pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')}" fill="${fill}" stroke="#222" stroke-width="${C.lw(w)}" stroke-linejoin="round"${x}/>`;
 function bild(d,P,w0){const B=d.o.w,Hh=d.o.h,R=(a,b,z0,z1,fi,w)=>poly([P(a,z0),P(b,z0),P(b,z1),P(a,z1)],fi,w),da=` stroke-dasharray="${C.T(1.2)} ${C.T(.8)}"`;
- let s=R(0,B,0,Hh,'#fff',w0);if(d.rv)s+=R(0,B,Hh-d.rv,Hh,'#fff',.18);// mod:rahmenverb
+ let s=R(0,B,0,Hh,'#fff',w0);if(d.rv||d.rl||d.rr||d.ru)s+=R(d.rl,B-d.rr,d.ru,Hh-d.rv,'#fff',.18);// mod:rahmenverb
  for(const F of felder(d)){if(F.m)s+=R(F.a-F.m,F.a,F.z0,F.z1,'#fff',.13);if(F.fb)s+=R(F.a,F.b,F.z0,F.z1,'#fff',.13);s+=R(F.a+F.fb,F.b-F.fb,F.z0+F.fb,F.z1-F.fb,GL,.13);for(const l of F.L)s+=line(l.p.map(q=>P(q[0],q[1])),l.da?.13:.18,(l.da?da:'')+(l.art?` data-fp="${l.art}"`:''))}
  return s}
 const txt=(p,s,mm,x='')=>`<text x="${f1(p[0])}" y="${f1(p[1])}" font-size="${f1(C.T(mm))}" font-family="${C.FONT}"${x}>${s}</text>`;
@@ -74,7 +75,7 @@ const txt=(p,s,mm,x='')=>`<text x="${f1(p[0])}" y="${f1(p[1])}" font-size="${f1(
 const mm=v=>v*C.scale/1000;// mm auf dem Blatt → m im Modell
 function zeilen(p){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.get(x.lv)||0)+1);
  const g=[...by].map(([lv,n])=>lv+' '+n).join(', ');
- return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(d.rv?['Rahmenverbreiterung oben '+cm1(d.rv)+' cm']:[]),...(d.sk?[skT(d)]:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
+ return[p.L.length+' Stück'+(by.size?' ('+g+')':''),artText(d),...(d.mat?[d.mat]:[]),...(d.glas?String(d.glas).split(/,\s*/):[]),...(rvText(d)?rvText(d).length>34?['Rahmenverbreiterung',rvText(d).slice(20)]:[rvText(d)]:[]),...(d.sk?[skT(d)]:[]),...(d.o.bsk?[String(d.o.bsk)]:[]),...(d.o.uw!=null&&d.o.uw!==''?['Uw '+d.o.uw+' W/m²K']:[])]}
 const breit=s=>s.length*2*.55;// Textbreite in mm bei 2 mm Schrift
 function kopfZeilen(p){const a=p.nr.split(', '),out=[''];for(const n of a){const l=out[out.length-1];if(l&&(l+', '+n).length>22)out.push(n);else out[out.length-1]=l?l+', '+n:n}return out}
 function raster(br){const Z=positionen().map(p=>{const z=zeilen(p),k=kopfZeilen(p);return{p,z,k,b:Math.max(p.d.o.w+mm(16),mm(Math.max(...z.map(breit),...k.map(s=>s.length*3.2*.6))+6))}}),R=[];let r=null;
@@ -133,7 +134,7 @@ H.views.fen3=Object.assign({title:a=>'Fenster 3D '+lvN(a),sc:100,open(a){setView
 /* ================= 3. Liste je Position und Geschoss ================= */
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function zeilenListe(){const out=[];for(const p of positionen()){const by=new Map();for(const d of p.L)(by.get(d.lv)||by.set(d.lv,[]).get(d.lv)).push(d);
-  for(const [lv,L] of by){const d=p.d,n=L.length,nrn=[...new Set(L.map(x=>x.o.nr).filter(Boolean))];out.push({id:n===1?L[0].o.id:null,ids:L.map(x=>x.o.id),lv,v:{kz:nrn.length?nrn.join(', '):p.nr,gs:lvN(lv),n,typ:artText(d),b:r3(d.o.w),h:r3(d.o.h),br:r3(d.sill),A:r2(n*r2(d.o.w*d.o.h)),U:r2(n*2*(d.o.w+d.o.h)),mat:d.mat,glas:d.glas,sk:d.sk?skN(d):''}})}}
+  for(const [lv,L] of by){const d=p.d,n=L.length,nrn=[...new Set(L.map(x=>x.o.nr).filter(Boolean))];out.push({id:n===1?L[0].o.id:null,ids:L.map(x=>x.o.id),lv,v:{kz:nrn.length?nrn.join(', '):p.nr,gs:lvN(lv),n,typ:artText(d)+(rvText(d)?', '+rvText(d):''),b:r3(d.o.w),h:r3(d.o.h),br:r3(d.sill),A:r2(n*r2(d.o.w*d.o.h)),U:r2(n*2*(d.o.w+d.o.h)),mat:d.mat,glas:d.glas,sk:d.sk?skN(d):''}})}}
  return out.sort((a,b)=>lvI(a.lv)-lvI(b.lv))}
 if(C.listen&&C.listen.LISTS)C.listen.LISTS.fensterpos={name:'Fensterliste nach Typ',rows:zeilenListe,cols:[{k:'n',n:'Anzahl',z:1,s:1},{k:'gs',n:'Geschoss'},{k:'kz',n:'Kennzeichen'},{k:'typ',n:'Typ'},{k:'b',n:'Breite (m)',z:1,d:3},{k:'h',n:'Höhe (m)',z:1,d:3},{k:'br',n:'Brüstung (m)',z:1,d:3},{k:'A',n:'Fläche (m²)',z:1,s:1,d:2},{k:'U',n:'Umfang (m)',z:1,s:1,d:2},{k:'mat',n:'Material'},{k:'sk',n:'Sonnenschutz'},{k:'glas',n:'Glas',aus:true}]};
 
@@ -182,7 +183,7 @@ async function ansichtPngTyp(p){const {w,h,svg}=ansichtSvg(p),im=new Image();im.
  const b=mitDpi(new Uint8Array(await bl.arrayBuffer()));let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return'data:image/png;base64,'+btoa(t)}
 async function devisDaten(){const g=C.pkGet(),typen=[];
  for(const p of positionen()){const d=p.d,by=new Map();for(const x of p.L)by.set(x.lv,(by.get(x.lv)||0)+1);
-  typen.push({nr:p.nr,typ:artText(d),anzahl:p.L.length,breite:r3(d.o.w),hoehe:r3(d.o.h),bruestung:r3(d.sill),material:String(d.mat||''),glas:String(d.glas||''),sonnenschutz:d.sk?skT(d):'',absturz:String(d.o.bsk||''),uw:String(d.o.uw??''),
+  typen.push({nr:p.nr,typ:artText(d)+(rvText(d)?', '+rvText(d):''),anzahl:p.L.length,breite:r3(d.o.w),hoehe:r3(d.o.h),bruestung:r3(d.sill),material:String(d.mat||''),glas:String(d.glas||''),sonnenschutz:d.sk?skT(d):'',absturz:String(d.o.bsk||''),uw:String(d.o.uw??''),
    geschosse:[...by].map(([lv,anzahl])=>({name:lvN(lv),anzahl})),bild:await ansichtPngTyp(p)})}
  return{format:'bauzentro-fenster',version:1,projekt:{nummer:String(g.projnr||''),name:String(g.projekt||'')},typen}}
 async function devis(){if(!fenster().length){C.say('Im Modell sind noch keine Fenster.');return}

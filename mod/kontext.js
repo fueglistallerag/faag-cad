@@ -49,7 +49,7 @@ function restore(S){for(const [e,o] of S){Object.keys(e).forEach(k=>delete e[k])
 function xfEl(e,id,fp,fv,an,mir){const k=C.kindOf(id);
  if(k==='open')return;// Öffnungen wandern mit ihrer Wand
  if(k==='wall'){e.a=fp(e.a);e.b=fp(e.b);if(e.arc){e.arc={...e.arc,a:fp(e.arc.a),b:fp(e.arc.b)}}
-  if(mir!=null){[e.a,e.b]=[e.b,e.a];const L=len(sub(e.b,e.a));C.M.open.forEach(o=>{if(o.wall===e.id){o.t=L-o.t;if(o.hinge)o.hinge=o.hinge==='l'?'r':'l'}});
+  if(mir!=null){[e.a,e.b]=[e.b,e.a];const L=len(sub(e.b,e.a));C.M.open.forEach(o=>{if(o.wall===e.id){o.t=L-o.t;C.rahmenverb.tausch(o);if(o.hinge)o.hinge=o.hinge==='l'?'r':'l'}});
    if(e.arc){const A=e.arc,sw=C.waende.arcGeo(A).sw;e.arc={...A,a:A.b,b:A.a,fix:(A.fix||[]).map(x=>({...x,t:sw-x.t}))}}}return}
  if(k==='room'){e.poly=e.poly.map(fp);if(mir!=null)e.poly.reverse();return}
  if(k==='stair'){e.a=fp(e.a);e.dir=nrm(fv(e.dir));if(mir!=null&&e.hl)[e.hl.l,e.hl.r]=[e.hl.r,e.hl.l];return}

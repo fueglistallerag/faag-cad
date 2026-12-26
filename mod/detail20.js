@@ -44,22 +44,23 @@ const sockel=r=>r.sok===undefined?SOK:Math.max(0,+r.sok||0);
 function helfer(X,w,HB){const I=winfo(w),Q=(s,d)=>X.L(C.pt(I,s,d));return{I,n:I.ly.length,Q,l:(a,b,wd,q)=>{const s=z().strecke(a,b,HB);return s?z().li(s,wd,q):''},f:(P,fi,wd,q)=>{const p=z().schneid(P.map(c=>Q(c[0],c[1])),HB);return p.length>2?z().po(p,fi,wd,q):''}}}
 // Anschlagstein vor dem Rahmen, je Seite ein Stein
 function stein(A,x,{Q,l,f}){const D=A.I.ly[A.i],fi=C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]);let o='';for(const [t,k] of [[x.t-x.w/2,1],[x.t+x.w/2,-1]]){const u=t+k*A.b;o+=f([[t,A.d0],[u,A.d0],[u,A.dn],[t,A.dn]],fi,0,' data-d20="anschlag"')+l(Q(t,A.d0),Q(t,A.dn),.18)+l(Q(t,A.d0),Q(u,A.d0),.35)+l(Q(u,A.d0),Q(u,A.dn),.35)+l(Q(t,A.dn),Q(u,A.dn),.35)}return o}
-function fenster(X,x,w,HB){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2;let a,o='';if(x.lage==='innen')a=I.d[I.core]-.07;else if(x.lage==='daemm')a=I.d[I.ly[n-1][0]==='putz'?n-1:n];else a=C.kF(x,I);
- const AN=anschlag(x),lap=C.d50?C.d50.lapOf(x):0,iD=I.ly.findIndex((q,i)=>i>I.core&&q[0]==='daemm'),D=iD>=0&&I.ly[iD];
+function fenster(X,x,w,HB){const {I,n,Q,l,f}=helfer(X,w,HB),LO=x.t-x.w/2,HI=x.t+x.w/2,FL=C.fenL(x)/* mod:rahmenverb */,lo=FL.t-FL.w/2,hi=FL.t+FL.w/2;let a,o='';if(x.lage==='innen')a=I.d[I.core]-.07;else if(x.lage==='daemm')a=I.d[I.ly[n-1][0]==='putz'?n-1:n];else a=C.kF(x,I);
+ const AN=anschlag(x),lap=C.d50?C.d50.lapSe(x,'l'):0,lapR=C.d50?C.d50.lapSe(x,'r'):0,iD=I.ly.findIndex((q,i)=>i>I.core&&q[0]==='daemm'),D=iD>=0&&I.ly[iD];
  // Überdämmung des Blendrahmens: Dämmung läuft vor den Rahmen
- if(lap>0&&D&&Math.abs(I.d[n]-a)>.02)for(const [t,k] of [[lo,1],[hi,-1]])o+=f([[t,a],[t+k*lap,a],[t+k*lap,I.d[n]],[t,I.d[n]]],C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]),0)+l(Q(t+k*lap,a),Q(t+k*lap,I.d[n]),.18)+l(Q(t,I.d[n]),Q(t+k*lap,I.d[n]),.18);
+ if(lap>0&&D&&Math.abs(I.d[n]-a)>.02)for(const [t,k,lap_] of [[LO,1,lap],[HI,-1,lapR]])o+=f([[t,a],[t+k*lap_,a],[t+k*lap_,I.d[n]],[t,I.d[n]]],C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]),0)+l(Q(t+k*lap_,a),Q(t+k*lap_,I.d[n]),.18)+l(Q(t,I.d[n]),Q(t+k*lap_,I.d[n]),.18);
  if(AN)o+=stein(AN,x,{Q,l,f});
- if(x.sill>0)o+=l(Q(lo,I.d[0]),Q(hi,I.d[0]),.18)+l(Q(lo+lap,I.d[n]),Q(hi-lap,I.d[n]),.18);
- if(x.sill>.3)o+=l(Q(lo,I.d[0]+.02),Q(hi,I.d[0]+.02),.18)+l(Q(lo,I.d[0]),Q(lo,I.d[0]+.02),.18)+l(Q(hi,I.d[0]),Q(hi,I.d[0]+.02),.18);// Fensterbrett 2 cm vor der Wand
- const fest=x.oa==='fest',nf=fest&&!x.teil?1:Math.max(1,Math.min(6,+x.fl||(x.w>1.6?2:1)));
- if(x.w<.3)return o+f([[lo,a],[hi,a],[hi,a+.07],[lo,a+.07]],'#fff',.35);
+ if(x.sill>0)o+=l(Q(LO,I.d[0]),Q(HI,I.d[0]),.18)+l(Q(LO+lap,I.d[n]),Q(HI-lapR,I.d[n]),.18);
+ if(x.sill>.3)o+=l(Q(LO,I.d[0]+.02),Q(HI,I.d[0]+.02),.18)+l(Q(LO,I.d[0]),Q(LO,I.d[0]+.02),.18)+l(Q(HI,I.d[0]),Q(HI,I.d[0]+.02),.18);// Fensterbrett 2 cm vor der Wand
+ for(const [p,q] of [[LO,lo],[hi,HI]])if(q-p>.002)o+=f([[p,a],[q,a],[q,a+.07],[p,a+.07]],'#fff',.35,' data-d20="rv"');
+ const fest=x.oa==='fest',nf=fest&&!x.teil?1:Math.max(1,Math.min(6,+x.fl||(FL.w>1.6?2:1)));
+ if(FL.w<.3)return o+f([[lo,a],[hi,a],[hi,a+.07],[lo,a+.07]],'#fff',.35);
  o+=f([[lo+.05,a],[hi-.05,a],[hi-.05,a+.07],[lo+.05,a+.07]],'#fff',0);const G=[lo+(fest?.06:.125)];
  for(const [t,k] of [[lo,1],[hi,-1]]){o+=f([[t,a],[t+k*.07,a],[t+k*.07,a+.03],[t+k*.045,a+.03],[t+k*.045,a+.07],[t,a+.07]],'#fff',.35,' data-d20="rahmen"');
   if(!fest)o+=f([[t+k*.047,a+.032],[t+k*.125,a+.032],[t+k*.125,a+.092],[t+k*.02,a+.092],[t+k*.02,a+.07],[t+k*.047,a+.07]],'#fff',.25,' data-d20="fluegel"')}
- const ww=(x.w-.14)/nf;for(let j=1;j<nf;j++){const c=lo+.07+j*ww;o+=f([[c-.055,a+.032],[c+.055,a+.032],[c+.055,a+.092],[c-.055,a+.092]],'#fff',.25,' data-d20="stulp"')+l(Q(c,a+.032),Q(c,a+.092),.18);G.push(c-.055,c+.055)}G.push(hi-(fest?.06:.125));
+ const ww=(FL.w-.14)/nf;for(let j=1;j<nf;j++){const c=lo+.07+j*ww;o+=f([[c-.055,a+.032],[c+.055,a+.032],[c+.055,a+.092],[c-.055,a+.092]],'#fff',.25,' data-d20="stulp"')+l(Q(c,a+.032),Q(c,a+.092),.18);G.push(c-.055,c+.055)}G.push(hi-(fest?.06:.125));
  for(let j=0;j<G.length;j+=2)if(G[j+1]-G[j]>.02)o+=f([[G[j],a+.047],[G[j+1],a+.047],[G[j+1],a+.077],[G[j],a+.077]],'#d6e8f5',.18,' data-d20="glas"')+l(Q(G[j],a+.062),Q(G[j+1],a+.062),.13);
  // Storenkasten darüber gestrichelt, Führungsschienen geschnitten (mod:sonnenschutz)
- const K=x.sk&&C.sonne&&C.sonne.nische(x);if(K)o+=f([[lo+lap,K.kF],[hi-lap,K.kF],[hi-lap,K.kB],[lo+lap,K.kB]],'none',.13,z().da());
+ const K=x.sk&&C.sonne&&C.sonne.nische(x);if(K)o+=f([[LO+lap,K.kF],[HI-lapR,K.kF],[HI-lapR,K.kB],[LO+lap,K.kB]],'none',.13,z().da());
  if(x.sk&&C.sonne)for(const P of C.sonne.schienen(x))o+=f(P,'#fff',.18,' data-d20="schiene"');
  return o}
 // Umfassungszarge: Spiegel auf beiden Seiten 2 cm über die Leibung, Falz auf der Aufschlagseite

@@ -39,7 +39,7 @@ function befund(o){if(!(isGar(o)||isTuer(o)||isFen(o)))return null;const g=geo(o
  if(isGar(o))return{k:'gar',g,hA};
  if(o.asi)return null;
  if(isTuer(o))return{k:'tuer',g,hA};
- const sill=+o.sill||0;if(sill<need(o,g)-.005)return{k:'fen',g,hA,sill,bt:sill<.3};
+ const sill=(+o.sill||0)+C.rvS(o,'u')/* mod:rahmenverb UK Fenster */;if(sill<need(o,g)-.005)return{k:'fen',g,hA,sill,bt:sill<.3};
  return null}
 const nm=o=>C.on(o);
 function msg(b,o){const L=b.g.L;
@@ -129,7 +129,7 @@ H.planDraw.push(lv=>{const M=C.M;let o='';
 
 /* ---------- Fassade / Schnitt ---------- */
 H.elevData.push(({items})=>{const add_=[];for(const it of items){if((it.t!=='w'&&it.t!=='d')||!it.o||!it.o.asi)continue;const o=it.o,g=geo(o);if(!g)continue;
-  const z0=g.L.z,z1=z0+SH,vor=o.asi==='bru'?!it.aus:it.aus,ex=o.asi==='bru'?0:.03,u0=it.u0-ex-(it.lap||0),u1=it.u1+ex+(it.lap||0);
+  const z0=g.L.z,z1=z0+SH,vor=o.asi==='bru'?!it.aus:it.aus,ex=o.asi==='bru'?0:.03,u0=it.u0-ex-(it.l0??it.lap??0),u1=it.u1+ex+(it.l1??it.lap??0);
   add_.push({t:'p',d:vor?it.d-.04:it.d+.02,pts:[[u0,z0+.02],[u1,z0+.02],[u1,z1],[u0,z1]],u0,u1,z0,z1,fill:o.asi==='stak'?'none':'#d6e8f5',plasi:o,vor})}
  items.push(...add_)});
 H.elevDraw.push(D=>{let s='';const lw=C.lw,P=(u,z)=>C.W2S([u,z]).map(v=>v.toFixed(1)).join(','),L=(a,b,c,d,wd)=>`<path d="M${P(a,b)}L${P(c,d)}" fill="none" stroke="#222" stroke-width="${lw(wd)}" pointer-events="none"/>`;

@@ -54,6 +54,7 @@ function wasOf(k,o,n){const out=[],ks=new Set([...Object.keys(o),...Object.keys(
  if(ks.has('w')&&ch('w')&&typeof n.w==='number'&&typeof o.w==='number')out.push((n.w>o.w?'breiter ':'schmaler ')+f2(o.w)+' → '+f2(n.w));
  if(ks.has('h')&&ch('h')&&typeof n.h==='number'&&typeof o.h==='number')out.push((n.h>o.h?'höher ':'niedriger ')+f2(o.h)+' → '+f2(n.h));
  if(ch('sill')&&typeof n.sill==='number')out.push('Brüstung '+f2(o.sill||0)+' → '+f2(n.sill));
+ for(const [q,t] of [['rvo','oben'],['rvu','unten'],['rvl','seitlich'],['rvr','seitlich']])if(ch(q))out.push('Rahmenverbreiterung '+t+' '+f2(o[q]||0)+' → '+f2(n[q]||0));/* mod:rahmenverb */
  for(const q of ['type','tpl','typ','ft','art','mat'])if(ks.has(q)&&ch(q)&&!(q==='tpl'&&n[q]==='frei'))out.push((q==='mat'?'Material ':'Typ ')+(o[q]||'–')+' → '+(n[q]||'–'));
  if((ch('ph')||ch('ab'))&&(k==='walls'||k==='open'||k==='stairs'||k==='symb'||o.ph||n.ph))out.push('Phase '+PH(o)+' → '+PH(n));
  if(ch('name'))out.push('umbenannt «'+(o.name||'')+'» → «'+(n.name||'')+'»');

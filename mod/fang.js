@@ -287,7 +287,7 @@ function cloneEl(id){const el=C.findAny(id),k=C.kindOf(id),arr=ARR[k];if(!arr)re
  return c.id}
 // fp: Punktabbildung, fv: Richtungsabbildung, mir: spiegelnd
 function apply(id,fp,fv,mir){const el=C.findAny(id),k=C.kindOf(id);if(!el)return;
- if(k==='wall'){el.a=fp(el.a);el.b=fp(el.b);if(mir){[el.a,el.b]=[el.b,el.a];const L=dist(el.a,el.b);C.M.open.forEach(o=>{if(o.wall===el.id){o.t=L-o.t;if(o.kind==='tuer')o.hinge=o.hinge==='l'?'r':'l'}})}}
+ if(k==='wall'){el.a=fp(el.a);el.b=fp(el.b);if(mir){[el.a,el.b]=[el.b,el.a];const L=dist(el.a,el.b);C.M.open.forEach(o=>{if(o.wall===el.id){o.t=L-o.t;C.rahmenverb.tausch(o);if(o.kind==='tuer')o.hinge=o.hinge==='l'?'r':'l'}})}}
  else if(k==='axes'||k==='hlines'){el.a=fp(el.a);el.b=fp(el.b)}
  else if(k==='room'){el.poly=el.poly.map(fp);if(mir)el.poly.reverse()}
  else if(k==='stair'){el.a=fp(el.a);el.dir=nrm(fv(el.dir));if(mir&&el.hl)[el.hl.l,el.hl.r]=[el.hl.r,el.hl.l]}
