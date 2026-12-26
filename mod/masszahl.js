@@ -83,13 +83,18 @@ function tuergroessen(R,D){const TL=[];for(const g of D){const m=(g.getAttribute
 // nach aussen 3 mm; nur wenn dort eine Linie durch den Text liefe, weiter (höchstens 17 mm). Die Masszahlen der Ketten zählen als Hindernis.
 const fbSetzen=(g,x,y)=>x||y?g.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)})`):g.removeAttribute('transform');
 function fbLesen(g){const X=[...g.querySelectorAll('text')].map(lesen).filter(Boolean),d=(g.getAttribute('data-fb')||'').split(',').map(Number);if(!X.length||d.length!==3)return null;
- const z=X[0],G=zahl(g.getAttribute('font-size')),q=X.map(t=>[-(t.x-z.x)*z.uy+(t.y-z.y)*z.ux,zahl(t.t.getAttribute('font-size'))||G]),b=Math.max(...X.map((t,i)=>t.t.textContent.length*q[i][1]*.25)),o=Math.min(...q.map(e=>e[0]-e[1]*.65)),u=Math.max(...q.map(e=>e[0]+e[1]*.5));/* «middle» meint die halbe x-Höhe, Grossbuchstaben ragen weiter hinauf */
- return{x:z.x,y:z.y,ux:z.ux,uy:z.uy,fs:G,hl:b,hh:(u-o)/2,m:[z.x-z.uy*(o+u)/2,z.y+z.ux*(o+u)/2],aus:d,key:'f:'+g.getAttribute('data-fbo')}}
+ const z=X[0],G=zahl(g.getAttribute('font-size')),B=[],quer=(x,y)=>[(x-z.x)*z.ux+(y-z.y)*z.uy,-(x-z.x)*z.uy+(y-z.y)*z.ux];// Kasten um alle Zeilen und den Nummernkreis, entlang und quer zur Schrift
+ for(const t of X){if(/:nr$/.test(t.t.getAttribute('data-tx')||''))continue;/* steht im Kreis */const f=zahl(t.t.getAttribute('font-size'))||G,h=t.t.textContent.length*f*.26,[p,q]=quer(t.x,t.y);B.push([p-h,p+h,q-f*.65,q+f*.5])}/* «middle» meint die halbe x-Höhe, Grossbuchstaben ragen weiter hinauf */
+ for(const k of g.querySelectorAll('circle')){const r=zahl(k.getAttribute('r')),[p,q]=quer(zahl(k.getAttribute('cx')),zahl(k.getAttribute('cy')));B.push([p-r,p+r,q-r,q+r])}
+ const l=Math.min(...B.map(b=>b[0])),r=Math.max(...B.map(b=>b[1])),o=Math.min(...B.map(b=>b[2])),u=Math.max(...B.map(b=>b[3])),p=(l+r)/2,q=(o+u)/2;
+ return{x:z.x,y:z.y,ux:z.ux,uy:z.uy,fs:G,hl:(r-l)/2,hh:(u-o)/2,m:[z.x+z.ux*p-z.uy*q,z.y+z.uy*p+z.ux*q],aus:d,key:'f:'+g.getAttribute('data-fbo')}}
 function fensterbloecke(R,E,T){const FL=[],MZ=T.map(lesen).filter(Boolean).map(z=>({m:mitte(z,0,z.dy),r:z.b/2+z.fs*.4}));
- for(const g of E){const f=fbLesen(g);if(!f)continue;const an=(s,v)=>[f.m[0]+f.ux*s+f.aus[0]*v,f.m[1]+f.uy*s+f.aus[1]*v],nah=MZ.filter(z=>Math.hypot(z.m[0]-f.m[0],z.m[1]-f.m[1])<f.hl*2+f.hh*2+f.aus[2]),
+ for(const g of E){const f=fbLesen(g);if(!f)continue;const an=(s,v)=>[f.m[0]+f.ux*s+f.aus[0]*v,f.m[1]+f.uy*s+f.aus[1]*v],nah=MZ.filter(z=>Math.hypot(z.m[0]-f.m[0],z.m[1]-f.m[1])<f.hl*2+f.hh*2+f.aus[2]+f.fs*9),
    ko=(s,v)=>{const c=an(s,v);return treffer(R,c,f.ux,f.uy,f.hl+RAND*.5,f.hh+RAND*.75)+2*nah.filter(z=>{const p=[z.m[0]-c[0],z.m[1]-c[1]];return Math.abs(p[0]*f.ux+p[1]*f.uy)<f.hl+z.r&&Math.abs(-p[0]*f.uy+p[1]*f.ux)<f.hh+f.fs*.5}).length};
   let best={k:ko(0,0),s:0,v:0};if(best.k>0){const sm=Math.max(f.fs,f.aus[2]-f.hl),C2=[];for(let i=-8;i<=8;i++)for(let j=-2;j<=6;j++)if(i||j)C2.push([sm*i/8,j*f.fs*.25]);C2.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
    for(const [s,v] of C2){const e=Math.hypot(s,v)/f.fs*.05,k=ko(s,v)+e;if(k<best.k-1e-6)best={k,s,v};if(best.k<=e)break}
+   // schmale Öffnung, Text breiter als das Licht: gleich daneben, ausserhalb der Masshilfslinien
+   if(best.k>=1&&f.hl>f.aus[2])for(let j=-2;j<=6;j++)for(let i=0;i<=6;i++)for(const a of [1,-1]){const s=a*(f.aus[2]+f.hl+f.fs*(1+i*.25)),v=j*f.fs*.25,k=ko(s,v)+Math.hypot(i*.25,j*.25)*.05;if(k<best.k-1e-6)best={k,s,v}}
    // eine Masskette läuft mitten durch (Loggia): über die Kette hinaus, wenn dort Platz ist
    if(best.k>=1)for(let j=7;j<=34&&best.k>=1;j++)for(const i of [0,1,-1,2,-2]){const v=j*f.fs*.25,s=sm*i/2,k=ko(s,v)+Math.hypot(s,v)/f.fs*.02;if(k<best.k-.2)best={k,s,v}}}
   const x=f.ux*best.s+f.aus[0]*best.v,y=f.uy*best.s+f.aus[1]*best.v;fbSetzen(g,x,y);FL.push([f.key,{ort:C.S2W(f.x,f.y),x:x/C.pv.s,y:y/C.pv.s}]);

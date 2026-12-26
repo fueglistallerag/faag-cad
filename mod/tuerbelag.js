@@ -23,7 +23,7 @@ function liste(lv){const o=[],T=C.FU?C.FU.tuerOf(lv):[];
   T.push({op:x,I,d0,dn,h:x.w/2,df:rahmen(x,I),fix:1,side:[C.pt(I,x.t,d0+s*.1),C.pt(I,x.t,dn-s*.1)]})}
  for(const t of T){const {op,I,h}=t,w=wand(op.wall);if(!w||w.ab||op.art==='nische')continue;const R=t.side.map(q=>raumBei(lv,q));if(!R[0]&&!R[1])continue;
   let df=t.df;if(!(R[0]&&R[1])&&!t.fix){const di=R[0]?t.d0:t.dn,da=R[0]?t.dn:t.d0,s=Math.sign(di-da);
-   if(daemm(w)){const kI=s>0?I.d[I.core]:I.d[I.core+1],k=Math.abs(kI-di)<Math.abs(I.d[I.core]+I.d[I.core+1]-kI-di)?kI:I.d[I.core]+I.d[I.core+1]-kI;df=k-s*(op.ea==='garage'?0:.11)/* Blockrahmen innen bündig, 11 cm tief (mod/kontext3.js): Schwelle; Garagentor: am Torblatt */}
+   if(daemm(w)){const kI=s>0?I.d[I.core]:I.d[I.core+1],k=Math.abs(kI-di)<Math.abs(I.d[I.core]+I.d[I.core+1]-kI-di)?kI:I.d[I.core]+I.d[I.core+1]-kI;df=k-s*(op.ea==='garage'?0:C.TUERD)/* Blockrahmen innen bündig, so dick wie das Blatt (mod/kontext3.js): Schwelle; Garagentor: am Torblatt */}
    else if(Math.abs(df-di)>Math.abs(da-di)/2)df=(di+da)/2}
   const q=(s,d)=>C.pt(I,op.t+s*h,d),S=[];[t.d0,t.dn].forEach((d,k)=>{if(!R[k]||Math.abs(d-df)<.002)return;const e=d+Math.sign(d-df)*PUTZ;S.push({r:R[k],P:[q(-1,e),q(1,e),q(1,df),q(-1,df)],m2:op.w*Math.abs(d-df)})});
   const zwei=!!(R[0]&&R[1]);o.push({op,R,S,df,gleich:zwei&&gleich(R[0],R[1]),durch:zwei&&durch(R[0],R[1]),zwei,a:q(-1,df),b:q(1,df)})}

@@ -135,13 +135,13 @@ function schliessen(list){
  for(const w of C.M.walls){const L=dist(w.a,w.b);C.M.open=C.M.open.filter(o=>o.wall!==w.id||(o.t-o.w/2>-.001&&o.t+o.w/2<L+.001))}
  return n}
 function selIds(){const s=C.hl.size?[...C.hl]:C.sel?[C.sel]:[];return s.filter(id=>C.findAny(id)&&id!=='PK'&&id!=='DACH'&&C.kindOf(id)!=='open')}
-function mitte(ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=[];
+function mitte(ids){if(ids.length===1&&C.kindOf(ids[0])==='stair'&&C.treppe2)return C.treppe2.mitte(C.findAny(ids[0]));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const P=[];
  for(const id of ids){const e=C.findAny(id),k=C.kindOf(id);if(k==='wall')P.push(e.a,e.b);else if(k==='stair'){try{P.push(...C.STX.shape(e).outline)}catch(_){P.push(e.a)}}else if(e.poly)P.push(...e.poly);else if(e.pts)P.push(...e.pts);else if(e.p)P.push(e.p);else if(e.a)P.push(e.a);if(e.b&&k!=='wall'&&Array.isArray(e.b))P.push(e.b)}
  for(const q of P){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}return x0<=x1?[(x0+x1)/2,(y0+y1)/2]:null}
 function dreh(an,c){const ids=selIds();if(!ids.length)return 'Zuerst Bauteile wählen.';if(!an)return 'Winkel 0° – nichts gedreht.';
  const A=anschluesse(ids);c=c||mitte(ids);const r=C.fang.opDreh(an,c);const n=schliessen(A);if(n){C.refitRooms=true;C.commit()}
  return r+(n?' Anschlüsse wieder geschlossen ('+n+').':'')}
-function spiegel(axDeg){const ids=selIds();if(!ids.length)return 'Zuerst Bauteile wählen.';const c=mitte(ids),k=C.schirm.zuModell([Math.cos(axDeg*DEG),Math.sin(axDeg*DEG)]);
+function spiegel(axDeg){const ids=selIds();if(!ids.length)return 'Zuerst Bauteile wählen.';const c=mitte(ids),tr=ids.length===1&&C.kindOf(ids[0])==='stair'?C.treppe2.achse(C.findAny(ids[0]),C.schirm.winkel(axDeg))*DEG:null,k=tr!=null?[Math.cos(tr),Math.sin(tr)]/* mod:treppe2 längs oder quer zur Treppe */:C.schirm.zuModell([Math.cos(axDeg*DEG),Math.sin(axDeg*DEG)]);
  const A=anschluesse(ids),copy=!!(document.getElementById('fx_k')||{}).checked;const r=C.fang.opSpiegel(c,add(c,k),copy);const n=copy?0:schliessen(A);if(n){C.refitRooms=true;C.commit()}
  return r.replace(/\.$/,'')+' an der Mitte ('+(axDeg===90?'senkrechte':'waagrechte')+' Achse).'+(n?' Anschlüsse wieder geschlossen ('+n+').':'')}
 // Knöpfe im Feld «Bearbeiten» (mod/fang.js) übernehmen: sofort statt Punkt klicken
