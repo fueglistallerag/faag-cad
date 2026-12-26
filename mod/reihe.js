@@ -19,7 +19,7 @@ const EW=.6,DEG=Math.PI/180,BLAU='#0a84ff',r9=v=>Math.round(v*1e9)/1e9,r6=v=>Mat
 const ZMIN=.35,ZAUSZ=1,HMAX=2.3,BLD=.02;// HMAX nur frei stehende Einbauschränke; BLD = Stärke der Blende
 // UK Rohdecke über OK Boden (wie die Kote «UK Decke» im Schnitt)
 const ukDecke=lv=>lv.h-C.FA-(+lv.db||.28);
-const ist=e=>!!(e&&(e.s==='kueche'||e.s==='schrank_e')),isK=e=>e.s==='kueche',alle=()=>(C.M.symb||[]).filter(e=>ist(e)&&e.p&&e.lv!=null);
+const ist=e=>!!(e&&(MB.isK(e)||e.s==='schrank_e')),isK=MB.isK,nK=e=>MB.isI(e)?'Insel':isK(e)?'Küche':'Einbauschrank',alle=()=>(C.M.symb||[]).filter(e=>ist(e)&&e.p&&e.lv!=null);
 const lokal=MB.lokal,W=e=>Z.symSize(e)[0],D=e=>Z.symSize(e)[1];
 H.vorCommit=H.vorCommit||[];H.ctx=H.ctx||[];H.symPlaceNach=H.symPlaceNach||[];
 const same=(a,b)=>a&&b&&Math.abs(a[0]-b[0])<1e-6&&Math.abs(a[1]-b[1])<1e-6;
@@ -35,8 +35,8 @@ function wandEnde(e,end,nur){const X=Z.symXf(e),w=W(e),sg=end==='a'?-1:1,o=X([0,
    if(!nur&&sg*(x-w/2)<=0)continue;if(!best||sg*(x-best.x)<0)best={w:wa.id,s,b,f,x,nr:wa.nr||wa.id}}}
  return best}
 // Überstand Platte/Blende an einem Ende, das die Wand berührt
-function ueber(e){const w=W(e);for(const [end,k] of [['a','xa'],['b','xb']]){const L=e.ut?null:wandEnde(e,end),x=end==='a'?0:w,sg=end==='a'?-1:1;
-  if(L&&Math.abs(L.x-x)<.004){const b=Math.max(0,sg*(L.b-x)),f=Math.max(0,sg*(L.f-x));if(b>.002||f>.002){const v={b:r6(b),f:r6(f)};if(JSON.stringify(e[k])!==JSON.stringify(v))e[k]=v;continue}}
+function ueber(e){const w=W(e);for(const [end,k] of [['a','xa'],['b','xb']]){const L=wandEnde(e,end),x=end==='a'?0:w,sg=end==='a'?-1:1;
+  if(L&&Math.abs(L.x-x)<(e.ut?.03:.004)/* unter der Treppe hält der Lauf 1 cm Abstand zur Wand */){const b=Math.max(0,sg*(L.b-x)),f=Math.max(0,sg*(L.f-x));if(b>.002||f>.002){const v={b:r6(b),f:r6(f)};if(JSON.stringify(e[k])!==JSON.stringify(v))e[k]=v;continue}}
   if(e[k])delete e[k]}}
 
 /* ================= Länge ändern ================= */
@@ -66,7 +66,7 @@ function tippen(e,L){if(!(L>=.3&&L<=12))return{err:1,t:'Länge zwischen 30 und 1
  if(!isK(e)&&!zu){const n=Math.max(1,Math.floor(L/EW+1e-6));r=laenge(e,end,n*EW)}else r=laenge(e,end,zu?mx:L,zu,true);
  if(r.err||r.halt){// kürzer als bis zum letzten Apparat: Module wie bisher zusammenrücken
   Object.assign(e,v);neuW(e,L,end);delete e.pl;e.mods=MB.fitMods(e.mods,L);e.kl=e.w;r={n:e.mods.length,rest:L-e.mods.length*EW}}
- bind(e,end,zu&&!G.treppe&&!G.ut?G:null);C.commit();return{t:(isK(e)?'Küche: ':'Einbauschrank: ')+text(e,r)+'.'}}
+ bind(e,end,zu&&!G.treppe&&!G.ut?G:null);C.commit();return{t:nK(e)+': '+text(e,r)+'.'}}
 
 // Gewähltes Element geht vor: läuft eine Schnittlinie darüber, zieht man das Element und nicht die Linie
 {const st=document.createElement('style');st.textContent='#svg.symbVor [data-sec]{pointer-events:none}';document.head.appendChild(st);
@@ -182,12 +182,12 @@ const fertig=d=>{bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d
 // Griff an einem Ende, auf dem Detailplan 1:20 gezogen (mod/detailplan.js); p in Weltkoordinaten
 const griff={an(e,end){DR={e,end,o:JSON.parse(JSON.stringify(e)),G:grenze(e,end),moved:true,blatt:1,t:''}},zieh(p,alt){ziehen(p,alt);return DR.t},ab(){const d=DR;DR=null;if(d&&d.t)fertig(d)}};
 H.up.unshift((ev,p)=>{if(DR&&!DR.blatt){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}fertig(d);return true}
- if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
+ if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){if(modul(k.id)!==k.i&&C.durchklicken)C.durchklicken.halt();/* neu gewähltes Modul: nicht zum Raum dahinter weiterschalten, erst der nächste Klick */MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
  return false});
 H.refresh.push(()=>{if(MS&&C.sel!==MS.id)MS=null});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape'||!DR)return;const {e,o}=DR;for(const k of Object.keys(e))if(!(k in o))delete e[k];Object.assign(e,o);DR=null;ev.stopImmediatePropagation();ev.preventDefault();C.renderPlan();C.say('Abgebrochen.')},true);
 H.planDraw.push(lv=>{const e=gewaehlt();if(!e||e.lv!==lv)return'';const X=Z.symXf(e),[w,d]=Z.symSize(e),S=q=>C.W2S(X(q));let o='';
- const i=modul(e.id);if(i>=0){const s=(isK(e)?MB.kSeg(e,w):C.einbau6.seg(e)).find(s=>s.i===i);if(s)o+=`<polygon class="hint" data-rhmod="${i}" pointer-events="none" points="${[[s.x0,0],[s.x1,0],[s.x1,d],[s.x0,d]].map(q=>S(q).map(v=>v.toFixed(2)).join(',')).join(' ')}" fill="${BLAU}" fill-opacity=".16" stroke="${BLAU}" stroke-width="2"/>`}
+ const i=modul(e.id);if(i>=0){const s=(isK(e)?MB.kSeg(e,w):C.einbau6.seg(e)).find(s=>s.i===i);if(s)o+=`<polygon class="hint" data-rhmod="${i}" pointer-events="none" points="${[[s.x0,MB.yo(e)],[s.x1,MB.yo(e)],[s.x1,d],[s.x0,d]].map(q=>S(q).map(v=>v.toFixed(2)).join(',')).join(' ')}" fill="${BLAU}" fill-opacity=".16" stroke="${BLAU}" stroke-width="2"/>`}
  const a0=S([0,0]),a1=S([1,0]),dg=Math.atan2(a1[1]-a0[1],a1[0]-a0[0])/DEG;
  for(const [k,x] of [['a',0],['b',w]]){const c=S([x,d/2]);o+=`<g class="grip" data-rh="${k}" transform="translate(${c[0].toFixed(2)} ${c[1].toFixed(2)}) rotate(${dg.toFixed(3)})" style="cursor:ew-resize"><title>Ziehen: weitere Elemente dazu oder weg, rastet an der Wand ein</title><rect x="-8" y="-14" width="16" height="28" fill="transparent"/><rect x="-5" y="-12" width="10" height="24" rx="5" fill="#fff" stroke="${BLAU}" stroke-width="2"/><path d="M-1.5 -4v8M1.5 -4v8" stroke="${BLAU}" stroke-width="1.2" fill="none"/></g>`}
  if(DR&&DR.moved&&DR.e===e){const c=S([DR.end==='a'?0:w,0]),t=DR.t,b=t.length*6.6+16;o+=`<g class="hint" data-rhtext="1" pointer-events="none"><rect x="${c[0]-b/2}" y="${c[1]-40}" width="${b}" height="22" rx="6" fill="#1f2a37"/><text x="${c[0]}" y="${c[1]-25}" text-anchor="middle" font-size="12" fill="#fff" font-family="${C.FONT}">${C.esc(t)}</text></g>`}
@@ -196,7 +196,7 @@ H.ctx.push(el=>{if(!ist(el)||!el.ut)return[];return[{t:el.ut.ob!=='absatz'?'Ober
 H.propsAdd.push(el=>{if(!ist(el)||!el.ut)return'';const S=hoehen(el);return`<p class="sub" data-rhut><b>Unter der Treppe</b>, Höhen: ${S.map(s=>(s.art==='auszug'?'Auszug ':'')+Math.round(s.zm*100)).join(' · ')} cm${S.some(s=>s.bl)?', darüber Blende bis an Treppe oder Decke':', bis an Treppe oder Decke'}. Rechtsklick: Oberkante schräg oder abgestuft.</p>`});
 
 /* ================= Körper: 3D unter der Treppe, Schnitt ================= */
-// Körper in lokalen Koordinaten: {P: Grundfläche, z0, top:[[x,z]…]} – top gilt entlang x
+// Körper in lokalen Koordinaten: {P: Grundfläche, z0, top:[[x,z]…]} – top gilt entlang x; wb = Blende bis an die Wand
 function koerper(e){const w=W(e),d=D(e),R=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
  if(isK(e))return MB.k3(e,w).filter(q=>q[0]!=='e'&&q[9]!=='griff'&&q[6]-q[5]>.015).map(q=>({P:q[0]==='v'?q[1]:R(q[1],q[2],q[3],q[4]),z0:q[5],z1:q[6]})).concat([]);
  // unter der Treppe: Schrank, darüber Blende vorne (und an den offenen Enden) bis an Treppe oder Decke
@@ -204,6 +204,9 @@ function koerper(e){const w=W(e),d=D(e),R=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1
   if(s.bl){const st=s.zm;for(let i=0;i<s.uk.length-1;i++){const [a,b]=[s.uk[i],s.uk[i+1]];if(b[0]-a[0]<1e-4)continue;const zz=[Math.max(st,a[1]),Math.max(st,b[1])],an=x=>zz[0]+(zz[1]-zz[0])*(x-a[0])/(b[0]-a[0]);
     o.push({P:R(a[0],d-BLD,b[0],d),z0:st,z:zz,x:[a[0],b[0]],el:s.i,bl:1});
     for(const [x0,x1] of [[0,BLD],[w-BLD,w]])if(x0>=a[0]-1e-6&&x1<=b[0]+1e-6&&Math.max(an(x0),an(x1))-st>.012)o.push({P:R(x0,0,x1,d-BLD),z0:st,z:[an(x0),an(x1)],x:[x0,x1],el:s.i,bl:1})}}}
+ // Rest bis an die schräge Wand (Christian 26.12.2026: «Schrank bis ans Ende schliessen auch wenn Wand schräg ist»): Blende in der Front, so hoch wie der Schrank daneben
+ for(const [k,x,sg] of [['xa',0,-1],['xb',w,1]]){const U=y=>MB.ueb(e,k,y);if(U(d)<=.003)continue;const n=o.filter(q=>q.x&&!q.bl&&Math.abs(q.x[sg<0?0:1]-x)<1e-6)[0],zz=Math.max(n?n.z[sg<0?0:1]:0,...o.filter(q=>q.bl&&Math.abs(q.x[sg<0?0:1]-x)<1e-6).map(q=>q.z[sg<0?0:1]));if(!(zz>0))continue;
+  const P=[[x,d-BLD],[x+sg*U(d-BLD),d-BLD],[x+sg*U(d),d],[x,d]],xe=x+sg*Math.max(U(d),U(d-BLD)),u=e.ut&&utLage(e),ze=u?u.uk(u.x2s(xe)):zz,zw=ze>.05&&ze<zz?ze:zz;o.push({P,z0:0,z:sg>0?[zz,zw]:[zw,zz],x:sg>0?[x,xe]:[xe,x],el:-1,wb:1})}
  return o}
 H.build3.push((model3,{pick,li})=>{const M=C.M,a=[],ids=[];for(const e of alle()){if(!e.ut)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=Z.symXf(e);
   for(const k of koerper(e)){let P=k.P.map((q,j)=>[...X([q[0]+(j===0||j===3?1:-1)*Math.min(.002,(k.x[1]-k.x[0])/4),q[1]]),q[0]===k.x[0]?k.z[0]:k.z[1]]);if(C.polyArea(P)>0)P=P.reverse();C.solid3(a,ids,e.id,P.map(q=>[q[0],q[1],z+k.z0+(k.bl?.004:0)]),P.map(q=>[q[0],q[1],z+q[2]]))}}

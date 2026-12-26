@@ -77,13 +77,21 @@ function skImport(text,name){let list=null;
 
 /* ================= KI-Befehl mit Vorschau ================= */
 let ZULETZT=null;// mod:kimass zuletzt ausgeführter Schritt, Knopf «Rückgängig» bleibt stehen
-let PEND=null,BUSY=false,DRY=0;const HIST=[];
+let PEND=null,BUSY=false,DRY=0,RUN=null;const HIST=[];
+let DOWN=false;for(const [e,v] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])window.addEventListener(e,()=>{DOWN=v},true);window.addEventListener('blur',()=>{DOWN=false});
+const frei=()=>new Promise(r=>{const f=()=>DOWN?setTimeout(f,60):r();f()});// Schritte der KI warten, solange die Person etwas zieht
+/* Verlauf der Aufträge je Projekt, nur in diesem Browser (Christian 26.12.2026: «sehe ich einen Verlauf?») */
+let LOG=null,LOGK='';const logKey=()=>'bzcad-ki-verlauf:'+(C.M&&C.M.projId||'');
+function logs(){const k=logKey();if(!LOG||LOGK!==k){LOGK=k;try{LOG=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){LOG=[]}if(!Array.isArray(LOG))LOG=[];for(const l of LOG)if(l.erg==='vorschau')l.erg='offen'}return LOG}
+function logSp(){try{localStorage.setItem(LOGK,JSON.stringify(logs().slice(0,50),(k,v)=>k==='h'?undefined:v))}catch(e){}histUI()}
+function buch(q,erg,text,x={}){const L=logs(),l={t:Date.now(),q,erg,text:String(text||'').replace(/\*\*/g,'').slice(0,600),...x};L.unshift(l);if(L.length>50)L.length=50;logSp();return l}
+const mmss=ms=>{const t=Math.round(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const KN={walls:['Wand','Wände'],rooms:['Raum','Räume'],stairs:['Treppe','Treppen'],dims:['Masskette','Massketten'],texts:['Text','Texte'],kamine:['Kamin','Kamine'],fenster:['Fenster','Fenster'],tuer:['Tür','Türen']};
 const kinds=()=>C.KINDS.concat(['kamine']);
 const clone=x=>JSON.parse(JSON.stringify(x));
 function viewState(){const M=C.M,o={};for(const k of C.KINDS)o[k]=clone(M[k]||[]);o.kamine=clone(M.kamine||[]);o.roof=JSON.stringify(M.roof||null);o.levels=JSON.stringify(M.levels||[]);return o}
 const storeKey=()=>{const M=C.M;return JSON.stringify([C.KINDS.map(k=>(M.store&&M.store[k])||M[k]||[]),M.kamine||[],M.roof||null,M.levels||[]])};
-function capture(){return{av:C.M.av,pv:C.M.pv,sk:storeKey(),snap:C.snap(),last:C.lastSnap,undo:C.undoS.slice(),redo:C.redoS.slice(),view:viewState(),sel:C.sel}}
+function capture(){return{proj:C.M.projId,av:C.M.av,pv:C.M.pv,sk:storeKey(),snap:C.snap(),last:C.lastSnap,undo:C.undoS.slice(),redo:C.redoS.slice(),view:viewState(),sel:C.sel}}
 function restore(st){C.setModel(JSON.parse(st.snap));C.undoS=st.undo;C.redoS=st.redo;C.lastSnap=st.last;C.sel=null;C.VER=C.VER+1;C.save()}
 function kn(k,e){if(k==='open')return KN[e.kind]||['Öffnung','Öffnungen'];const x=C.XK.find(x=>x.k===k);return KN[k]||(x?[x.name,x.name]:['Bauteil','Bauteile'])}
 function desc(k,e){try{
@@ -125,7 +133,7 @@ async function hookRun(q){
  if(PEND){if(/^(ja|ok|ausführen|los|mach( es)?|übernehmen)$/.test(s)){execPend();return true}
   if(/^(nein|abbrechen|stopp|verwerfen)$/.test(s)){cancelPend();return true}
   cancelPend(true)}
- if(BUSY)return true;
+ if(BUSY){const f=$('#cmd');if(f&&!f.value)f.value=q;C.say('Die KI arbeitet noch an «'+(RUN?RUN.q:'')+'». Zeichnen kannst du weiter, der nächste Auftrag geht danach oder nach «Abbrechen».','KI');return true}
  if(ZULETZT&&!/^(rückgängig|zurück|undo|wiederholen|redo)$/.test(s)){ZULETZT=null;panelUI()}// neuer Befehl: Karte «Ausgeführt» schliessen, Ctrl+Z und Verlauf bleiben
  if(/^(rückgängig|zurück|undo|wiederholen|redo)$/.test(s))return false;
  if(C.tool==='wall'&&C.drawPts.length&&/^[0-9]+([.,][0-9]+)?$/.test(s))return false;// Länge beim Zeichnen: sofort
@@ -141,16 +149,16 @@ async function hookRun(q){
  finish(q,st0,String(r),null,null);return true}
 /* ---------- mod:kimass Probelauf neben der Zeichnung (Christian 26.12.2026: Wände verschwanden, während die KI rechnete) ----------
    Die Werkzeuge arbeiten an einer Kopie. Zeichnung, Bildschirm und Speicher bleiben bis «Ausführen» unverändert. */
-let RUHE=0;{const f=C.say;C.say=(t,w)=>{if((BUSY||C.STILL||performance.now()<RUHE)&&w!=='Claude'&&w!=='KI')return;return f(t,w==='KI'?undefined:w)}}// Meldungen aus dem Probelauf («Name gelöscht» …) gelten nicht der Zeichnung
+let RUHE=0;{const f=C.say;C.say=(t,w)=>{if((C.STILL||performance.now()<RUHE)&&w!=='Claude'&&w!=='KI')return;return f(t,w==='KI'?undefined:w)}}// Meldungen aus dem Probelauf («Name gelöscht» …) gelten nicht der Zeichnung
 function probe(P,fn){const M0=C.M,u=C.undoS,r=C.redoS,l=C.lastSnap,s=C.sel,h=C.hl,v=C.VER;C.STILL++;DRY++;
- const zu=()=>{C.setModel(M0);C.undoS=u;C.redoS=r;C.lastSnap=l;C.sel=s;C.hl=h;C.VER=v;C.STILL--;DRY--;RUHE=performance.now()+150;C.joints()};
+ const zu=()=>{C.setModel(M0);C.undoS=u;C.redoS=r;C.lastSnap=l;C.sel=s;C.hl=h;C.VER=v;C.STILL--;DRY--;RUHE=performance.now()+600;C.joints()};
  const merk=x=>{P.snap=C.snap();P.cur=C.M.cur;return x};let x;
  try{C.setModel(JSON.parse(P.snap));C.undoS=[];C.redoS=[];C.lastSnap=P.snap;C.hl=new Set();x=fn()}catch(e){zu();throw e}
  if(x&&typeof x.then==='function')return x.then(merk).finally(zu);
  try{return merk(x)}finally{zu()}}
 // Vergleichsstand der Prüfung: was das CAD bei jedem Schritt ohnehin selbst nachführt, gilt nicht als Schaden der KI
 function basis(P){probe(P,()=>{C.commit();P.basis=viewState()});return P}
-function nein(q,G,ctext){C.hl=new Set();panelUI();C.refresh(false);C.say((ctext?ctext+'\n\n':'')+'**Nichts geändert.** '+G,'KI')}
+function nein(q,G,ctext){buch(q,'nichts',G,RUN?RUN.log():{});C.hl=new Set();panelUI();C.refresh(false);C.say((ctext?ctext+'\n\n':'')+'**Nichts geändert.** '+G,'KI')}
 // Wandmasse direkt aus dem Satz, ohne Claude
 function massSatz(q,S,st0){const P={snap:C.snap(),cur:C.M.cur};let R;
  try{basis(P);R=probe(P,()=>{const r=C.kimass.anwenden(S);if(r.ok)C.commit();return r})}catch(e){console.error(e);R={ok:false,grund:'Das Mass liess sich nicht setzen ('+(e&&e.message||e)+').'}}
@@ -158,15 +166,34 @@ function massSatz(q,S,st0){const P={snap:C.snap(),cur:C.M.cur};let R;
  fertig(q,st0,P,null,null,R.masse,R.zeilen)}
 // Ergebnis des Probelaufs prüfen und als Vorschau zeigen
 function fertig(q,st0,P,ctext,calls,masse,zeilen,fehl){
- if(C.lastSnap!==st0.last){nein(q,'Während die KI rechnete, hast du weitergezeichnet. Bitte den Auftrag nochmals geben.');return}
+ const weiter=C.lastSnap!==st0.last;// die Person hat inzwischen gezeichnet: Schritte auf den neuen Stand übertragen
+ if(weiter&&calls&&storeKey()!==st0.sk&&RUN&&RUN.gut.length){try{const N=nachspielen(RUN.gut,q,RUN.cur0);P=N.P;st0=N.st0;masse=[];zeilen=zeilen&&[...new Set(zeilen)]}catch(e){nein(q,'Du hast inzwischen weitergezeichnet, und der Auftrag passt nicht mehr dazu: '+(e&&(e.kurz||e.message)||e)+'. Deine Zeichnung ist, wie sie war.');return}}
  let after,sk,G=[],av,pv;probe({snap:P.snap},()=>{after=viewState();sk=storeKey();av=C.M.av;pv=C.M.pv;G=C.kimass?C.kimass.pruefe(P.basis||st0.view,after,q,{masse}):[]});
  const d=diff(st0.view,after);if((av!==st0.av||pv!==st0.pv)&&sk===st0.sk)d.any=false;
  if(!d.any){if(fehl&&fehl.length&&sk===st0.sk){nein(q,fehl[fehl.length-1].replace(/^\w/,c=>c.toUpperCase())+(/[.!?]$/.test(fehl[fehl.length-1])?'':'.')+' Bitte genauer sagen, was sich ändern soll.');return}// Claudes Text gilt hier nicht: kein Schritt wurde übernommen
   if(calls&&C.kimass&&C.kimass.nurMass(q)&&!(masse&&masse.length)){nein(q,'Die Wände sind, wie sie waren.',ctext);return}
-  if(masse&&masse.length&&!ctext)C.say('Die Masse stimmen schon: '+masse.map(m=>m.name+' '+(C.fmMm?C.fmMm(m.wert):m.wert)+' m').join(', ')+'.','KI');else C.say(ctext||'Nichts zu ändern.',ctext?'Claude':'KI');
+  if(masse&&masse.length&&!ctext)C.say('Die Masse stimmen schon: '+masse.map(m=>m.name+' '+(C.fmMm?C.fmMm(m.wert):m.wert)+' m').join(', ')+'.','KI');else C.say(ctext||'Nichts zu ändern.',ctext?'Claude':'KI');buch(q,'antwort',ctext||'Nichts zu ändern.',RUN?RUN.log():{});
   if(sk===st0.sk&&P.snap!==st0.snap&&calls&&(av!==st0.av||calls.some(c=>/planblatt|variante|nachweis/.test(c[0]))))uebernehmen({afterSnap:P.snap,before:st0});return}
  if(G.length){nein(q,'Das Ergebnis wäre falsch: '+G.join('; ')+'.'+(ctext?'':' Bitte genauer sagen, was sich ändern soll.'));return}
- zeigen({q,d,steps:zeilen&&zeilen.length?zeilen:steps(d),label:masse&&masse.length?'KI: '+masse.map(m=>m.name+' '+(C.fmMm?C.fmMm(m.wert):m.wert)+' m').join(', '):labelOf(d),afterSnap:P.snap,afterCur:P.cur,after,before:st0,r:null,ctext,calls,masse})}
+ zeigen({q,d,steps:zeilen&&zeilen.length?zeilen:steps(d),label:masse&&masse.length?'KI: '+masse.map(m=>m.name+' '+(C.fmMm?C.fmMm(m.wert):m.wert)+' m').join(', '):labelOf(d),afterSnap:P.snap,afterCur:P.cur,after,before:st0,r:null,ctext,calls,masse,gut:RUN?RUN.gut:null,cur0:RUN?RUN.cur0:null,sanft:weiter||C.drawPts.length>0,xlog:RUN?RUN.log():{}})}
+// andere Zeichnung offen (Projekt gewechselt, neu, geladen)? dann passt nichts mehr
+const fremd=st=>{const a=idsVon(st.view),b=new Set(idsVon(viewState()));return(st.proj||'')!==(C.M.projId||'')||a.length>0&&!a.some(i=>b.has(i))};
+// Neue Raumwände nahe einer Hausecke endeten bis 18 cm vor der bestehenden Wand (Veloraum, 26.12.2026): bis auf deren Achse führen
+const RAUMWZ=new Set(['raum_anlegen','raum_polygon','raum_vieleck']);
+function anschliessen(alt){const W=C.M.walls,neu=W.filter(w=>!alt.has(w.id)&&!w.arc);let n=0;
+ for(const w of neu)for(const k of ['a','b']){const e=w[k],f=w[k==='a'?'b':'a'],u=nrm(sub(e,f));if(neu.some(o=>o!==w&&(len(sub(o.a,e))<.02||len(sub(o.b,e))<.02)))continue;let best=null;
+  for(const o of W){if(o===w||o.arc||o.lv!==w.lv||!alt.has(o.id))continue;const v=nrm(sub(o.b,o.a)),den=cr(u,v);if(Math.abs(den)<.2)continue;const T=C.tw(o),d=sub(o.a,e),x=cr(d,v)/den,y=cr(d,u)/den,L=len(sub(o.b,o.a));
+   if(x>1e-4&&x<T/2+C.tw(w)+.15&&y>-1e-6&&y<L+1e-6&&(!best||x<best))best=x}
+  if(best){w[k]=add(e,mul(u,best)).map(x=>Math.round(x*1e6)/1e6);n++}}
+ if(n){C.joints();C.commit()}}
+const fuehre=(t,a)=>{if(!RAUMWZ.has(t.name))return t.execute(a);const alt=new Set(C.M.walls.map(w=>w.id)),x=t.execute(a);anschliessen(alt);return x};
+// Dieselben Schritte auf dem heutigen Stand der Zeichnung nochmals ausführen und prüfen; neue Bauteile heissen dort evtl. anders
+const idsVon=V=>{const o=[];for(const k of kinds())for(const e of V[k]||[])if(e&&e.id!=null)o.push(String(e.id));return o};
+function nachspielen(gut,q,cur0){const st=capture(),P={snap:C.snap(),cur:C.M.cur},map={};if(cur0&&C.lvOf(cur0))probe(P,()=>{C.M.cur=cur0});basis(P);
+ const um=v=>typeof v==='string'?(map[v]||v):Array.isArray(v)?v.map(um):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,um(x)])):v;
+ for(const g of gut)probe(P,()=>{const A=viewState(),x=fuehre(g.t,um(g.a));if(x&&typeof x.then==='function')throw new Error('der Schritt «'+wn(g.t.name)+'» lässt sich nicht übertragen');
+  const B=viewState(),G=C.kimass?C.kimass.pruefe(A,B,q,{}):[];if(G.length)throw new Error(G.join('; '));const da=new Set(idsVon(A)),neu=idsVon(B).filter(i=>!da.has(i));if(g.neu.length!==neu.length&&g.neu.length)throw new Error('der Schritt «'+wn(g.t.name)+'» ergäbe etwas anderes');g.neu.forEach((i,n)=>map[i]=neu[n])});
+ return{P,st0:st}}
 function finish(q,st0,r,ctext,calls){
  const after=viewState(),d=diff(st0.view,after);
  // Wechsel von Variante/Phase ist keine Modelländerung
@@ -176,26 +203,42 @@ function finish(q,st0,r,ctext,calls){
  const P={q,d,steps:steps(d),label:labelOf(d),afterSnap,afterCur,after,before:st0,r,ctext,calls};
  DRY++;try{restore(st0)}finally{DRY--}
  zeigen(P)}
-function zeigen(P){const {q,d,ctext,calls,afterCur}=P;PEND=P;ZULETZT=null;
- const nCh=(d.add||[]).length+(d.chg||[]).length+(d.del||[]).length;
+function zeigen(P){const {q,d,ctext,calls,afterCur}=P;PEND=P;ZULETZT=null;P.log=buch(q,'vorschau',ctext||P.label.replace(/^KI: /,''),{steps:P.steps.slice(0,12),...(P.xlog||{})});
+ const eig=L=>(L||[]).filter(it=>!(it[0]==='fallrohr'&&it[1].auto)),nCh=eig(d.add).length+eig(d.chg).length+eig(d.del).length;// Fallrohre, die das CAD selbst nachführt, sind keine Änderung des Befehls
  const nW=(String(q).match(/[A-Za-zÄÖÜäöüé]{2,}/g)||[]).length;
- if(!OPT.preview&&!d.del.length||(!calls&&!ctext&&!P.masse&&nCh<5&&nW<=3)){execPend();return}// kurze, klare Befehle (z. B. «L 2 W 30», «dreh 90») sofort; Sätze, Claude-Aufträge und grössere Änderungen mit Vorschau
+ if(!OPT.preview&&!eig(d.del).length||(!calls&&!ctext&&!P.masse&&nCh<5&&nW<=3)){execPend();return}// kurze, klare Befehle (z. B. «L 2 W 30», «dreh 90») sofort; Sätze, Claude-Aufträge und grössere Änderungen mit Vorschau
+ const ids=new Set();d.chg.concat(d.del).forEach(it=>ids.add(it[1].id));
+ if(!P.sanft){// wer gerade zeichnet, behält Geschoss, Ansicht und Auswahl
  if(C.M.levels.some(l=>l.id===afterCur))C.M.cur=afterCur;
- const ids=new Set();d.chg.concat(d.del).forEach(it=>ids.add(it[1].id));C.hl=ids;C.sel=null;
- if(C.viewMode==='schnitt'||C.viewMode==='ansicht'||C.viewMode==='layout')C.setView('plan');
+ C.hl=ids;C.sel=null;
+ if(C.viewMode==='schnitt'||C.viewMode==='ansicht'||C.viewMode==='layout')C.setView('plan')}
  DRY++;try{C.refresh(true)}finally{DRY--}
  panelUI();C.say((ctext?ctext+'\n\n':'')+'**Vorschau:** '+P.label.slice(4)+'. «Ausführen» oder Enter übernimmt, Esc bricht ab.',ctext?'Claude':'KI')}
 function uebernehmen(P){C.setModel(JSON.parse(P.afterSnap));C.undoS.push(P.before.last);if(C.undoS.length>100)C.undoS.shift();C.redoS=[];C.lastSnap=C.snap();C.VER=C.VER+1;C.save();C.refresh(true)}
-function execPend(){const P=PEND;if(!P)return;PEND=null;
- C.setModel(JSON.parse(P.afterSnap));C.undoS.push(P.before.last);if(C.undoS.length>100)C.undoS.shift();C.redoS=[];C.lastSnap=C.snap();C.VER=C.VER+1;C.save();C.hl=new Set();{const k=P.before&&P.before.sel;C.sel=k&&C.findAny(k)?k:null}// Auswahl bleibt, wenn das Bauteil noch da ist
+function execPend(){let P=PEND;if(!P)return;PEND=null;
+ if(C.lastSnap!==P.before.last){// seit der Vorschau weitergezeichnet: nie den alten Stand darüberlegen
+  const l=P.log;if(l){const i=logs().indexOf(l);if(i>=0)logs().splice(i,1)}
+  if(!P.gut||!P.gut.length){C.hl=new Set();panelUI();C.refresh(false);hookRun(P.q);return}
+  try{const N=nachspielen(P.gut,P.q,P.cur0);let after;probe({snap:N.P.snap},()=>{after=viewState()});const d=diff(N.st0.view,after),L=x=>JSON.stringify([labelOf(x),x.del.map(([k,e])=>e.id)]),gleich=L(d)===L(P.d);
+   P={...P,d,after,afterSnap:N.P.snap,afterCur:C.M.cur,before:N.st0,steps:steps(d),label:labelOf(d),sanft:true};
+   if(!gleich){zeigen(P);C.say('Du hast inzwischen weitergezeichnet, darum ist die Vorschau neu. Bitte nochmals prüfen.','KI');return}
+   P.log=buch(P.q,'vorschau',P.ctext||P.label,{steps:P.steps.slice(0,12),...(P.xlog||{})});P.cur=C.M.cur}
+  catch(e){nein(P.q,'Du hast inzwischen weitergezeichnet, und der Auftrag passt nicht mehr dazu: '+(e&&(e.kurz||e.message)||e)+'. Deine Zeichnung ist, wie sie war.');return}}
+ {const cu=P.sanft?C.M.cur:null;C.setModel(JSON.parse(P.afterSnap));if(cu&&C.lvOf(cu))C.M.cur=cu}C.undoS.push(P.before.last);if(C.undoS.length>100)C.undoS.shift();C.redoS=[];C.lastSnap=C.snap();C.VER=C.VER+1;C.save();C.hl=new Set();{const k=P.before&&P.before.sel;C.sel=k&&C.findAny(k)?k:null}// Auswahl bleibt, wenn das Bauteil noch da ist
  HIST.unshift({label:P.label,q:P.q,steps:P.steps,pos:C.undoS.length,ref:C.undoS[C.undoS.length-1],t:new Date()});
- ZULETZT=HIST[0];C.refresh(true);panelUI();C.say('Ausgeführt – '+P.label+'.'+(P.r&&!/^Vorschau/.test(P.r)?' '+P.r:'')+' Rückgängig: Knopf unten rechts im Plan oder Ctrl+Z, alles in einem Schritt.')}
-function cancelPend(silent){if(!PEND)return;PEND=null;C.hl=new Set();panelUI();C.refresh(false);if(!silent)C.say('Abgebrochen – nichts geändert.')}
-function addHist(label,q,stepsL){HIST.unshift({label,q,steps:stepsL||[],pos:C.undoS.length,ref:C.undoS[C.undoS.length-1],t:new Date()});histUI()}
+ ZULETZT=HIST[0];if(P.log){P.log.erg='ausgefuehrt';P.log.h=HIST[0];logSp()}C.refresh(true);panelUI();C.say('Ausgeführt – '+P.label+'.'+(P.r&&!/^Vorschau/.test(P.r)?' '+P.r:'')+' Rückgängig: Knopf unten rechts im Plan oder Ctrl+Z, alles in einem Schritt.')}
+function cancelPend(silent){if(!PEND)return;if(PEND.log){PEND.log.erg='abgebrochen';logSp()}PEND=null;C.hl=new Set();panelUI();C.refresh(false);if(!silent)C.say('Abgebrochen – nichts geändert.')}
+function addHist(label,q,stepsL){HIST.unshift({label,q,steps:stepsL||[],pos:C.undoS.length,ref:C.undoS[C.undoS.length-1],t:new Date()});buch(q||label,'ausgefuehrt',String(label).replace(/^KI: /,''),{steps:(stepsL||[]).slice(0,12),h:HIST[0]})}
 const hState=h=>C.undoS.length>=h.pos&&C.undoS[h.pos-1]===h.ref?(C.undoS.length===h.pos?'top':'ok'):'undone';
-function histUI(){const el=$('#kiHist');if(!el)return;
- el.innerHTML=(HIST.length?'<ol class="kih">'+HIST.slice(0,12).map((h,i)=>{const st=hState(h);return `<li class="${st==='undone'?'zu':''}" title="${esc(h.q)}${h.steps.length?'\n'+esc(h.steps.join('\n')):''}"><span>${esc(h.label)}</span><small>${String(h.t.getHours()).padStart(2,'0')}:${String(h.t.getMinutes()).padStart(2,'0')}${st==='undone'?' · rückgängig gemacht':''}</small>${st==='top'?`<button class="ib" data-kiu="${i}">↶ Rückgängig</button>`:''}</li>`}).join('')+'</ol>':'<p class="sub">Noch keine KI-Schritte. Aufträge unten in die Befehlszeile schreiben.</p>')}// mod:btypen – Bürostandards nur unter Datei › Einstellungen, Grundriss-Vorschläge entfernt
+const ERG={ausgefuehrt:['✓','Ausgeführt'],abgebrochen:['×','Abgebrochen'],nichts:['–','Nichts geändert'],antwort:['i','Antwort'],vorschau:['…','Vorschau offen'],offen:['×','Nicht ausgeführt'],fehler:['!','Fehler']};
+function histHtml(){const L=logs();if(!L.length)return '<p class="sub">Noch keine Aufträge. Unten in die Befehlszeile schreiben.</p>';const heute=new Date().toDateString();
+ return '<ol class="kih">'+L.map((l,i)=>{const h=l.h,st=h?hState(h):'',E=ERG[l.erg]||ERG.offen,d=new Date(l.t),zeit=(d.toDateString()===heute?'':d.getDate()+'.'+(d.getMonth()+1)+'. ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const det=[...(l.steps||[]).map(x=>`<li>${esc(x)}</li>`),...(l.wz||[]).filter(w=>w[1]).map(w=>`<li class="kiwz">${esc(w[0])}: ${esc(w[1])}</li>`)].join('');
+  return `<li class="${st==='undone'?'zu':''}"><b>${esc(l.q)}</b><span class="kierg ${esc(l.erg)}">${E[0]} ${E[1]}${st==='undone'?', rückgängig gemacht':''}</span> <span>${esc(h?h.label.replace(/^KI: /,''):l.text)}</span><small>${zeit}${l.ms?' · '+mmss(l.ms)+' min':''}${l.n?' · '+l.n+(l.n===1?' Schritt':' Schritte'):''}</small>${det?`<details><summary>Einzelheiten</summary><ul>${det}</ul></details>`:''}<div class="kihb">${st==='top'?`<button type="button" class="ib" data-kiu="${HIST.indexOf(h)}">↶ Rückgängig</button>`:''}<button type="button" class="ib" data-kin="${i}" title="Text wieder in die Befehlszeile setzen">Nochmals</button></div></li>`}).join('')+'</ol>'}
+function histUI(){const a=$('#kiHist');if(a)a.innerHTML=histHtml();const b=$('#kiVlL');if(b&&$('#kiVl').classList.contains('on'))b.innerHTML=histHtml()}
+function vlOpen(an){let el=$('#kiVl');if(!el){el=document.createElement('div');el.id='kiVl';el.setAttribute('role','dialog');el.setAttribute('aria-label','Verlauf der Aufträge');el.innerHTML='<div class="vlk"><b>Verlauf der Aufträge</b><button type="button" class="ib" id="kiVlX" title="Schliessen (Esc)">×</button></div><div id="kiVlL"></div>';$('#view').appendChild(el)}el.classList.toggle('on',an==null?!el.classList.contains('on'):an);histUI()}
 function panelUI(){let el=$('#kiPrev');if(!el){el=document.createElement('div');el.id='kiPrev';$('#view').appendChild(el)}// im gemeinsamen Rahmen, damit Vorschau und «Rückgängig» auch im 3D sichtbar sind
+ if(!PEND&&RUN){el.style.display='block';el.innerHTML=laufHtml();return}
  if(!PEND&&ZULETZT&&hState(ZULETZT)==='top'){el.style.display='block';el.innerHTML=`<b>Ausgeführt</b> <span class="sub">${esc(ZULETZT.label.replace(/^KI: /,''))}</span><div class="btns"><button class="ib pri" id="kiZur">↶ Rückgängig</button><button class="ib" id="kiGut">Behalten</button></div>`;return}
  if(!PEND){ZULETZT=null;el.style.display='none';el.innerHTML='';return}
  const P=PEND;el.style.display='block';
@@ -222,47 +265,80 @@ function ghost(lv){if(!PEND)return '';const P=PEND,A=P.after,B=P.before.view,d=P
 
 /* ---------- Claude mit Bürostandards ---------- */
 let SM=null;async function samp(){if(SM!==null)return SM;try{SM=window.claude&&window.claude.use?await window.claude.use('sample'):false}catch(e){SM=false}return SM}
-function sysPrompt(q){const W=C.WT;return `Du bist der Assistent im BAUZENTRO | CAD eines Schweizer Architekturbüros. Antworte kurz auf Deutsch (Schweiz, «ss» statt «ß»), höchstens 3 Sätze. Führe Aufträge mit den Werkzeugen aus statt zu erklären; die Person sieht danach eine Vorschau und bestätigt. Koordinaten in Metern. Im Plan: oben = +y, rechts = +x. Nur Schweizer Normen (SIA 400, SIA 416, SIA 500, BauG/BauV AG, VKF).
+function umriss(){const X=[],Y=[];C.joints();for(const w of C.M.walls)if(w.lv===C.M.cur){const h=(C.WT[w.type]?C.tw(w):.2)/2;for(const p of [w.a,w.b]){X.push(p[0]-h,p[0]+h);Y.push(p[1]-h,p[1]+h)}}
+ return X.length?`x ${fm(Math.min(...X))} bis ${fm(Math.max(...X))}, y ${fm(Math.min(...Y))} bis ${fm(Math.max(...Y))}. Raum daneben: x0/y0 ist die lichte Ecke. Die bestehende Hauswand gilt als gemeinsame Wand: das lichte Mass beginnt genau an ihrer Aussenkante (nicht mit Abstand). Die übrigen Wände entstehen ausserhalb des lichten Masses`:'noch keine Wände'}
+function sysPrompt(q,schon){const W=C.WT;return `Du bist der Assistent im BAUZENTRO | CAD eines Schweizer Architekturbüros. Antworte kurz auf Deutsch (Schweiz, «ss» statt «ß»), höchstens 3 Sätze. Führe Aufträge mit den Werkzeugen aus statt zu erklären; die Person sieht danach eine Vorschau und bestätigt. Koordinaten in Metern. Im Plan: oben = +y, rechts = +x. Nur Schweizer Normen (SIA 400, SIA 416, SIA 500, BauG/BauV AG, VKF).
 Feste Regeln:
 - Ändere nur, was verlangt ist. Bestehende Wände und Räume bleiben; nie löschen und neu zeichnen, um etwas zu ändern. Löschen nur, wenn der Auftrag es ausdrücklich sagt.
 - Wandmasse nur mit wandmass_setzen, alle in einem Aufruf. Ohne Zusatz gilt bei Aussenwänden das Aussenmass. «Aussen» heisst aussen, nie durch ein lichtes Mass ersetzen.
 - Geht etwas nicht genau wie verlangt oder ist der Auftrag mehrdeutig: nichts ändern, kurz sagen warum, oder eine kurze Frage stellen.
 - Behaupte nur Änderungen, die ein Werkzeug bestätigt hat.
+- Möglichst wenige Schritte. Das Modell steht unten vollständig, frag es nicht nochmals ab. Jedes Werkzeug meldet, was entstanden ist; kontrolliere nicht nach. Ist der Auftrag erfüllt, sofort mit einem Satz antworten, ohne weiteres Werkzeug. Nicht Verlangtes (Tür, Fenster, Masse) nicht ergänzen, höchstens im Satz erwähnen.
 Bürostandards des Büros (verbindlich, gehen allgemeinen Gewohnheiten vor):
 ${skText()}
 Werkzeuge u.a.: wandmass_setzen (Wandlänge ändern), wand_zeichnen (Punkte), raum_anlegen (Rechteck), raum_polygon, fenster_oder_tuer_setzen, treppe_setzen, dach, kamin, vermassen, kettenmass, auswahl, loeschen, bauteil_aendern, ansicht, planblatt_neu, variante, werkzeug_waehlen, grundriss_vorschlaege.
 Wandtypen: ${Object.entries(W).map(([k,t])=>k+' = '+t.name).join('; ')}.
 Wände des aktuellen Geschosses mit Lage im Plan und Massen: ${C.kimass?C.kimass.fuerKI():'–'}
+Umriss des aktuellen Geschosses (Aussenkanten): ${umriss()}
 Modell (JSON): ${C.modelSummary()}
-Auftrag: ${q}`}
+Auftrag: ${q}${schon||''}`}
 // Werkzeuge, die nur zeigen oder die Bedienung umstellen: laufen an der echten Zeichnung
 const NURZEIGEN=new Set(['ansicht','markieren','werkzeug','werkzeug_waehlen','export']);
 // bei einem reinen Masswunsch nicht dabei: neu zeichnen, löschen, verschieben
 const NEUBAU=new Set(['raum_anlegen','raum_polygon','raum_vieleck','wand_zeichnen','bogenwand','loeschen','auswahl','cad_api','variante','unterlage']);
-async function claudeRun(q,sm,st0){BUSY=true;const go=$('#go');if(go)go.disabled=true;C.say('…','Claude');
- const calls=[],P={snap:C.snap(),cur:C.M.cur},P0=P.snap,masse=[],zeilen=[],fehl=[],nur=C.kimass&&C.kimass.nurMass(q);let kette=Promise.resolve(),stopp=false;
- const lauf=(t,a)=>{if(stopp)throw new Error('Auftrag beendet');calls.push([t.name,a]);
+const WN={wandmass_setzen:'Wandmasse setzen',raum_anlegen:'Raum anlegen',raum_polygon:'Raum anlegen',raum_vieleck:'Raum anlegen',wand_zeichnen:'Wand zeichnen',bogenwand:'Bogenwand zeichnen',fenster_oder_tuer_setzen:'Fenster oder Tür setzen',bauteil_aendern:'Bauteil ändern',treppe_setzen:'Treppe setzen',loeschen:'Löschen',vermassen:'Vermassen',kettenmass:'Masskette setzen',dach:'Dach',kamin:'Kamin setzen',cad_api:'Modell lesen oder ändern',liste_lesen:'Liste lesen',pruefung:'Prüfung lesen',auswahl:'Auswählen',ansicht:'Ansicht wechseln'};
+const wn=n=>WN[n]||n.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+// Anzeige, solange die KI arbeitet (Christian 26.12.2026: «Irgend eine Anzeige wie lange oder das etwas passiert»)
+const meist=()=>{const t=logs().filter(l=>l.ms&&l.wz).slice(0,10).map(l=>l.ms).sort((a,b)=>a-b);return t.length>2?' · meist etwa '+Math.max(1,Math.round(t[t.length>>1]/1000))+' s':''};
+function laufHtml(){const R=RUN,z=R.zeilen.slice(-4);return `<b><span class="kidreh"></span> KI arbeitet</b> <span class="sub" id="kiZt">${mmss(Date.now()-R.t0)}${R.meist}</span><p class="sub">«${esc(R.q.length>90?R.q.slice(0,90)+' …':R.q)}»</p>${z.length?`<ul class="kilz">${z.map(x=>`<li class="${x[1]?'':'zu'}">${x[1]?'✓':'–'} ${esc(x[0])}</li>`).join('')}</ul>`:''}<p>Schritt ${R.nr+1}: ${esc(R.tut)} …</p><p class="sub">Du kannst weiterzeichnen. Es ändert sich nichts, bis du die Vorschau ausführst.</p><div class="btns"><button type="button" class="ib" id="kiStop">Abbrechen</button></div>`}
+const RUNDEN=3,FEHL_FOLGE=4;
+async function claudeRun(q,sm,st0){BUSY=true;
+ const calls=[],P={snap:C.snap(),cur:C.M.cur},P0=P.snap,masse=[],zeilen=[],fehl=[],nur=C.kimass&&C.kimass.nurMass(q);let kette=Promise.resolve(),folge=0,batch=0,offen=false,halt;
+ const R=RUN={q,st0,t0:Date.now(),nr:0,zeilen:[],tut:'denkt nach',stop:false,gut:[],cur0:C.M.cur,wz:[],meist:meist(),log:()=>({ms:Date.now()-R.t0,n:R.nr,wz:R.wz.slice(-20)})},ruht=new Promise(r=>halt=r);R.halt=x=>{if(R.stop)return;R.stop=x;halt({halt:x})};
+ const zeig=()=>{if(RUN===R&&!PEND)panelUI()},uhr=setInterval(()=>{const z=$('#kiZt');if(z)z.textContent=mmss(Date.now()-R.t0)+R.meist},1000);C.say('Die KI arbeitet, du kannst weiterzeichnen.','KI');zeig();
+ const lauf=(t,a)=>{if(R.stop)return new Promise(()=>{});// beendet: keine Antwort mehr, damit auch die KI nicht weiterläuft
+  R.nr++;R.tut=wn(t.name);zeig();calls.push([t.name,a]);
+  const fehlt=((t.inputSchema||{}).required||[]).filter(k=>a[k]===undefined);if(fehlt.length)throw new Error('Angaben unvollständig, es fehlt: '+fehlt.join(', ')+'. Bitte denselben Aufruf vollständig und ohne lange Überlegung nochmals schicken.');
   if(NURZEIGEN.has(t.name)){DRY++;try{const x=t.execute(a);if(a&&a.geschoss&&C.lvOf(a.geschoss))probe(P,()=>{C.M.cur=a.geschoss});return x}finally{DRY--}}
+  const key=JSON.stringify([t.name,a]);if(R.gut.some(g=>g.key===key))return okR('Schon ausgeführt, nicht nochmals. Ist der Auftrag erfüllt, jetzt mit einem Satz antworten.');
   // jeder Schritt wird für sich geprüft; ein schlechter gilt nicht, Claude bekommt den Grund
   if(!P.basis){basis(P);P.leer=P.snap}
-  const vor={snap:P.snap,cur:P.cur};let A;const pr=x=>{const G=C.kimass?C.kimass.pruefe(A,viewState(),q,{masse:t.name==='wandmass_setzen'?[]:masse}):[];if(G.length)throw Object.assign(new Error('Nicht übernommen: '+G.join('; ')+'. Bestehende Bauteile ändern statt neu anlegen; geht es nicht genau wie verlangt, nichts ändern und das sagen.'),{kurz:'Das Ergebnis wäre falsch: '+G.join('; ')});return x};
-  const zur=e=>{P.snap=vor.snap;P.cur=vor.cur;fehl.push(e&&(e.kurz||e.message)||String(e));throw e};
-  try{const x=probe(P,()=>{A=viewState();const y=t.execute(a);return y&&typeof y.then==='function'?y.then(pr):pr(y)});return x&&typeof x.then==='function'?x.catch(zur):x}catch(e){zur(e)}};
- const T=C.TOOLDEFS.filter(t=>!nur||!NEUBAU.has(t.name)).map(t=>({...t,execute(a){const x=kette.then(()=>lauf(t,a||{}));kette=x.catch(()=>{});return x}}));
- if(C.kimass){const t={name:'wandmass_setzen',description:'Ändert die Länge BESTEHENDER Wände auf ein genaues Mass (Meter). Der einzige Weg für Masswünsche wie «Wand rechts 7.05». Alle verlangten Masse in einem Aufruf. bezug: aussen (Vorgabe bei Aussenwänden, wie in der Masskette), innen (licht), achse. Schräge Nachbarwände passen sich an, rechte Winkel und andere Masse bleiben. schraege_anpassen: true, wenn der Auftrag das verlangt.',
+  const vor={snap:P.snap,cur:P.cur};let A;
+  const pr=x=>{const B=viewState(),G=C.kimass?C.kimass.pruefe(A,B,q,{masse:t.name==='wandmass_setzen'?[]:masse}):[];if(G.length)throw Object.assign(new Error('Nicht übernommen: '+G.join('; ')+'. Bestehende Bauteile ändern statt neu anlegen; geht es nicht genau wie verlangt, nichts ändern und das sagen.'),{kurz:'Das Ergebnis wäre falsch: '+G.join('; ')});
+   const d=diff(A,B);if(!d.any)return x;const da=new Set(idsVon(A)),neu=idsVon(B).filter(i=>!da.has(i));R.gut.push({t,a,key,neu});R.zeilen.push([steps(d).slice(0,2).join(' · ').slice(0,90),true]);
+   return okR((x&&x.info||'erledigt')+'. '+steps(d).join('. ')+(neu.length?'. Neue Bauteile: '+neu.join(', '):'')+'. Ist der Auftrag damit erfüllt, jetzt mit einem Satz antworten, ohne weiteres Werkzeug.')};
+  const zur=e=>{P.snap=vor.snap;P.cur=vor.cur;throw e};
+  try{const x=probe(P,()=>{A=viewState();const y=fuehre(t,a);return y&&typeof y.then==='function'?y.then(pr):pr(y)});
+   if(x&&typeof x.then==='function'){document.body.classList.add('kiwarte');return x.catch(zur).finally(()=>document.body.classList.remove('kiwarte'))}return x}catch(e){zur(e)}};
+ // ein Schritt nach dem andern, nie mitten in einer Mausbewegung der Person
+ const exec=t=>({...t,execute(a){if(!offen){offen=true;batch++;setTimeout(()=>{offen=false},0)}
+  const x=kette.then(frei).then(()=>lauf(t,a||{})).then(y=>{folge=0;R.wz.push([wn(t.name),'']);R.tut='denkt nach';zeig();return y},e=>{const g=(e&&(e.kurz||e.message)||String(e)).replace(/^unbekannt$/,'das Bauteil gibt es nicht (mehr)');folge++;fehl.push(g);R.wz.push([wn(t.name),g.slice(0,200)]);R.zeilen.push([wn(t.name)+' ging so nicht, sucht einen anderen Weg',false]);R.tut='denkt nach';zeig();if(folge>=FEHL_FOLGE)R.halt('fehler');throw e});kette=x.catch(()=>{});return x}});
+ const T=C.TOOLDEFS.filter(t=>!nur||!NEUBAU.has(t.name)).map(exec);
+ if(C.kimass)T.push(exec({name:'wandmass_setzen',description:'Ändert die Länge BESTEHENDER Wände auf ein genaues Mass (Meter). Der einzige Weg für Masswünsche wie «Wand rechts 7.05». Alle verlangten Masse in einem Aufruf. bezug: aussen (Vorgabe bei Aussenwänden, wie in der Masskette), innen (licht), achse. Schräge Nachbarwände passen sich an, rechte Winkel und andere Masse bleiben. schraege_anpassen: true, wenn der Auftrag das verlangt.',
    inputSchema:{type:'object',properties:{masse:{type:'array',items:{type:'object',properties:{wand_id:{type:'string'},mass_m:{type:'number'},bezug:{enum:['aussen','innen','achse']}},required:['wand_id','mass_m']}},schraege_anpassen:{type:'boolean'}},required:['masse']},
    execute(a){const r=C.kimass.setzen((a.masse||[]).map(m=>({id:m.wand_id,wert:m.mass_m,bezug:m.bezug})),{schraeg:!!a.schraege_anpassen});if(!r.ok)throw new Error(r.grund);C.commit();
     const G=C.kimass.pruefe(viewState(),viewState(),q,{masse:r.masse});if(G.length)throw new Error(G.join('; '));
-    for(const m of r.masse){const i=masse.findIndex(x=>x.id===m.id&&x.bezug===m.bezug);if(i>=0)masse[i]=m;else masse.push(m)}zeilen.push(...r.zeilen);return okR(r.zeilen.join('; '))}};
-  T.push({...t,execute(a){const x=kette.then(()=>lauf(t,a||{}));kette=x.catch(()=>{});return x}})}
- const ende=()=>{stopp=true;BUSY=false;if(go)go.disabled=false};
- let txt='';try{const r=await sm(sysPrompt(q),{tools:T,modelTier:'default',cache:false,onText:({text})=>C.say(text||'…','Claude')});txt=r&&r.text||'';await kette}
- catch(e){ende();C.say((e&&e.code==='not_granted'?'Claude ist für diese Seite nicht freigegeben.':e&&e.code==='rate_limited'?'Gerade zu viele Anfragen – bitte kurz warten.':'Claude ist gerade nicht erreichbar.')+' Es ist nichts geändert.','KI');return}
+    for(const m of r.masse){const i=masse.findIndex(x=>x.id===m.id&&x.bezug===m.bezug);if(i>=0)masse[i]=m;else masse.push(m)}zeilen.push(...r.zeilen);return okR(r.zeilen.join('; '))}}));
+ const ende=()=>{clearInterval(uhr);BUSY=false};const fort=f=>{try{f()}finally{if(RUN===R)RUN=null;panelUI()}};
+ let txt='',unfertig=false;
+ try{for(let runde=1;;runde++){batch=0;const g0=R.gut.length;
+   const schon=runde>1?'\nDavon ist im Modell oben schon erledigt: '+R.zeilen.filter(z=>z[1]).map(z=>z[0]).join('; ')+'. Nur noch ausführen, was fehlt. Fehlt nichts, mit einem Satz antworten.':'';
+   const text=schon?probe({snap:P.snap},()=>sysPrompt(q,schon)):sysPrompt(q);
+   const r=await Promise.race([sm(text,{tools:T,modelTier:'default',cache:false,onText:()=>{}}),ruht]);
+   if(R.stop)break;txt=r&&r.text||'';await Promise.race([kette,ruht]);if(R.stop)break;
+   const grenze=/(^|\n)Abgebrochen: zu viele Schritte\.?\s*$/.test(txt);txt=txt.replace(/(^|\n)Abgebrochen: zu viele Schritte\.?\s*$/,'').trim();// Grenze der Brücke: 12 Schritte je Durchgang, dann mit dem erreichten Stand weiter
+   if(!grenze&&batch<11)break;
+   if(runde>=RUNDEN||R.gut.length===g0){unfertig=grenze;break}}}
+ catch(e){ende();fort(()=>{const g=(e&&e.code==='not_granted'?'Claude ist für diese Seite nicht freigegeben.':e&&e.code==='rate_limited'?'Gerade zu viele Anfragen – bitte kurz warten.':'Claude ist gerade nicht erreichbar.')+' Es ist nichts geändert.';buch(q,'fehler',g+(e&&e.message?' ('+e.message+')':''),R.log());C.say(g,'KI')});return}
  ende();
- if(/^Abgebrochen: zu viele Schritte|\nAbgebrochen: zu viele Schritte/.test(txt)){nein(q,'Der Auftrag war zu gross für einen Durchgang. Bitte in kleineren Schritten geben.');return}
+ if(R.stop==='abbruch'||R.stop==='fremd'||C.lastSnap!==st0.last&&fremd(st0)){const g=R.stop==='abbruch'?'Abgebrochen – nichts geändert.':'Der Auftrag an die KI ist beendet, weil eine andere Zeichnung offen ist. Nichts geändert.';fort(()=>{buch(q,'abgebrochen',g,R.log());C.say(g,'KI')});return}
+ if(R.stop==='fehler')unfertig=true;
  if(P.leer&&P.snap===P.leer)P.snap=P0;// kein Schritt übernommen: auch das Nachgeführte nicht
- const nurM=calls.filter(c=>!NURZEIGEN.has(c[0])).every(c=>c[0]==='wandmass_setzen');
- fertig(q,st0,P,txt||'Erledigt.',calls,masse,nurM?zeilen:null,fehl)}
+ const grund=fehl.length?fehl[fehl.length-1].replace(/[.!?]+$/,''):'';
+ if(unfertig&&!R.gut.length){fort(()=>nein(q,'Die KI kam mit diesem Auftrag nicht weiter.'+(grund?' Letzter Grund: '+grund+'.':'')+' Einzelheiten stehen im Verlauf.'));return}
+ if(unfertig)txt='**Nicht alles fertig.** Die Vorschau zeigt, was gelungen ist.'+(grund?' Offen blieb: '+grund+'.':'');
+ const nurM=R.gut.length>0&&R.gut.every(g=>g.t.name==='wandmass_setzen');
+ fort(()=>fertig(q,st0,P,txt||'Erledigt.',calls,masse,nurM?zeilen:null,fehl))}
 
 /* ---------- zusätzliche Befehle (Befehlszeile und Sprache) ---------- */
 function pts(s){const out=[];const re=/\(?\s*(-?\d+(?:[.,]\d+)?)\s*[\/;|]\s*(-?\d+(?:[.,]\d+)?)\s*\)?/g;let m;while((m=re.exec(s)))out.push([num(m[1]),num(m[2])]);return out}
@@ -484,14 +560,16 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)retur
  if(id==='kiGrGo'){grGen();return}
  if(t.dataset&&t.dataset.gtake!=null){grTake(+t.dataset.gtake);return}
  if(id==='kiSkB'){skOpen();return}
+ if(id==='kiStop'){if(RUN)RUN.halt('abbruch');return}if(id==='kiVlB'){vlOpen();return}if(id==='kiVlX'){vlOpen(false);return}if(t.dataset&&t.dataset.kin!=null){const l=logs()[+t.dataset.kin],f=$('#cmd');if(l&&f){f.value=l.q;vlOpen(false);f.focus()}return}
  if(id==='kiZur'){if(ZULETZT&&hState(ZULETZT)==='top'){const h=ZULETZT;ZULETZT=null;C.undo();panelUI();C.say('Rückgängig: '+h.label.replace(/^KI: /,'')+'. Die Zeichnung ist wieder wie vorher.')}return}if(id==='kiGut'){ZULETZT=null;panelUI();return}
  if(id==='kiGo'){execPend();return}if(id==='kiNo'){cancelPend();return}
  if(t.dataset&&t.dataset.kiu!=null){const h=HIST[+t.dataset.kiu];if(h&&hState(h)==='top'){C.undo();C.say('Rückgängig: '+h.label+'.')}return}});
-// Enter (leere Zeile) = Ausführen, Esc = Abbrechen
+// Enter (leere Zeile) = Ausführen, Esc = Abbrechen; wer gerade zeichnet, beendet damit nur sein Werkzeug
+const zeichnet=()=>C.drawPts.length>0||C.tool!=='sel';
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){for(const m of ['#kiSk','#kiGr'])if($(m)&&$(m).classList.contains('on')){$(m).classList.remove('on');e.stopPropagation();e.preventDefault();return}
-  if(PEND){cancelPend();e.stopPropagation();e.preventDefault()}return}
- if(e.key==='Enter'&&PEND&&(e.target.id==='cmd'&&!e.target.value.trim()||e.target===document.body)){e.preventDefault();e.stopPropagation();execPend()}},true);
+ if(e.key==='Escape'){if($('#kiVl')&&$('#kiVl').classList.contains('on')){vlOpen(false);e.stopPropagation();e.preventDefault();return}for(const m of ['#kiSk','#kiGr'])if($(m)&&$(m).classList.contains('on')){$(m).classList.remove('on');e.stopPropagation();e.preventDefault();return}
+  if(PEND&&(!zeichnet()||e.target.id==='cmd')){cancelPend();e.stopPropagation();e.preventDefault()}return}
+ if(e.key==='Enter'&&PEND&&(e.target.id==='cmd'&&!e.target.value.trim()||e.target===document.body&&!zeichnet())){e.preventDefault();e.stopPropagation();execPend()}},true);
 
 /* ================= Einhängen ================= */
 C.HOOKS.run=C.HOOKS.run||[];C.HOOKS.run.push(hookRun);
@@ -501,7 +579,9 @@ C.HOOKS.pbClick.push((k,v)=>{if(k!=='ki')return false;if(v==='sk')skOpen();retur
 C.kiSk={open:skOpen,get list(){return SKILLS}};
 let SEEN=null;
 C.HOOKS.refresh.push(()=>{
- if(PEND&&!DRY&&C.lastSnap!==PEND.before.last){PEND=null;C.hl=new Set();panelUI();C.say('Vorschau verworfen – das Modell wurde inzwischen geändert.')}
+ // Vorschau bleibt, wenn weitergezeichnet wurde (execPend rechnet sie neu); eine andere Zeichnung verwirft sie
+ if(PEND&&!DRY&&C.lastSnap!==PEND.before.last&&fremd(PEND.before)){if(PEND.log){PEND.log.erg='abgebrochen'}PEND=null;C.hl=new Set();panelUI();C.say('Vorschau verworfen – eine andere Zeichnung ist offen.','KI')}
+ if(RUN&&!DRY&&!C.STILL&&C.lastSnap!==RUN.st0.last&&fremd(RUN.st0))RUN.halt('fremd');
  // Voreinstellungen aus den Bürostandards für neue Fenster
  if(neueOeffnungen()&&!DRY){C.lastSnap=C.snap();C.save(C.lastSnap)}
  if(ZULETZT&&!PEND&&!DRY&&hState(ZULETZT)!=='top')panelUI();
@@ -513,6 +593,11 @@ C.HOOKS.start.push(()=>{
  (C.M.store?C.M.store.open:C.M.open).forEach(o=>o.ks=1);SEEN=true;// ks = Voreinstellung geprüft
  const st=document.createElement('style');st.textContent=`
 #kiPrev{position:absolute;right:10px;bottom:38px;z-index:6;background:#fff;border:2px solid var(--sel);border-radius:12px;box-shadow:0 6px 24px #0002;padding:10px 12px;max-width:360px;font-size:13px;display:none}
+#kiVl{display:none;position:absolute;left:10px;bottom:38px;z-index:7;width:min(460px,calc(100% - 20px));max-height:calc(100% - 60px);overflow:auto;background:#fff;border:1px solid var(--rand);border-radius:12px;box-shadow:0 6px 24px #0002;padding:10px 14px;font-size:13px}#kiVl.on{display:block}#kiVl .vlk{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#kiVlB svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;pointer-events:none}
+.kierg{font-size:12px;font-weight:600;color:var(--leise)}.kierg.ausgefuehrt{color:var(--ok)}.kierg.fehler{color:#b3261e}ol.kih .kihb{display:flex;gap:6px;margin-top:3px}ol.kih details{font-size:12px;color:var(--leise)}ol.kih details ul{margin:2px 0;padding-left:16px}
+.kidreh{display:inline-block;width:12px;height:12px;border:2px solid var(--rand);border-top-color:var(--sel);border-radius:50%;vertical-align:-2px;animation:kidreh 1s linear infinite}@keyframes kidreh{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.kidreh{animation-duration:4s}}
+#kiPrev p{margin:4px 0}#kiPrev .kilz{list-style:none;margin:4px 0;padding:0}#kiPrev .kilz .zu{color:var(--leise)}body.kiwarte #plan,body.kiwarte #three{pointer-events:none}
 #kiPrev .kiweg{color:#b3261e;font-weight:600;margin:6px 0}#kiPrev ol{margin:6px 0 4px;padding-left:20px}#kiPrev li{margin:2px 0}#kiPrev .sub,.kimodal .sub{color:var(--leise);font-size:12px;margin:4px 0}
 .ib.pri{background:var(--akzent);color:#fff;border-color:var(--akzent)}.ib.pri:hover{background:#163a5c}
 .kisw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 6px}.kisw.b{background:#0a84ff}.kisw.r{background:#d32f2f}
@@ -527,4 +612,4 @@ ol.kih{margin:0;padding-left:18px}ol.kih li{margin:0 0 5px}ol.kih li span{displa
 .kipt{border-collapse:collapse;font-size:12px;width:100%}.kipt td{border-top:1px solid #eef1f4;padding:3px 5px}.kipt .ok{color:var(--ok)}.kipt .leise{color:var(--leise)}
 .kigrf{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}.kigrf label{display:block;font-size:13px;margin:3px 0}.kigrf b{display:block;font-size:13px;margin-bottom:3px}.kigrf input[type=text],.kigrf #kiGrP{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--rand);border-radius:8px}.kigrf input[size]{padding:3px 5px;border:1px solid var(--rand);border-radius:6px}
 .kigrl{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.kigrc{border:1px solid var(--rand);border-radius:12px;padding:8px;width:232px;display:flex;flex-direction:column;gap:2px}.kigrc:hover{border-color:var(--akzent)}.kigrc small{font-size:11px;color:var(--leise)}.kigrc small.ok{color:var(--ok)}.kigrc small.wa{color:var(--warn)}.kigrc b{font-size:13px}.kigrc .ib{margin-top:6px;align-self:flex-start}.kith{background:#fafbfc;border-radius:6px}`;
- document.head.appendChild(st);histUI()});
+ document.head.appendChild(st);const go=$('#go');if(go&&!$('#kiVlB'))go.insertAdjacentHTML('beforebegin','<button type="button" class="ib" id="kiVlB" title="Verlauf der Aufträge" aria-label="Verlauf der Aufträge"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></button>');histUI()});

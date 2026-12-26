@@ -49,15 +49,15 @@ try{
  let wl=await box('#svg [data-ed="wl"]');await p.mouse.click(wl[0],wl[1]);await p.waitForTimeout(150);
  ok(await ev(()=>CAD.aussenmass.ED&&CAD.aussenmass.ED.art==='wl'),'blaues Wandmass öffnet die Eingabe mit Pin');
  const pinY=await ev(()=>{const g=document.querySelector('#svg [data-ampin]');return CAD.S2W(...(g.getAttribute('transform').match(/[-\d.]+/g).map(Number)))[1]});
- ok(Math.abs(pinY)<0.05,'Pin unten (untere Wand bleibt fest) '+pinY+' '+JSON.stringify(await ev(()=>CAD.aussenmass.ED)));
- await tippen('7.99');await p.keyboard.press('Enter');await p.waitForTimeout(250);
+ ok(Math.abs(pinY)<0.2,'Pin unten (untere Wand bleibt fest) '+pinY+' '+JSON.stringify(await ev(()=>CAD.aussenmass.ED)));
+ await tippen('7.655')/* innen ab Wandkante = Achse 7.99 */;await p.keyboard.press('Enter');await p.waitForTimeout(250);
  W1=await W();ok(nah(W1.W1.a[1],0)&&nah(W1.W1.b[1],0),'untere Wand bleibt exakt');
  ok(nah(W1.W3.a[1],7.99)&&nah(W1.W3.b[1],7.99)&&nah(W1.W4.a[1],7.99)&&nah(W1.W2.b[1],7.99),'obere Wand wandert nach unten, Ecken geschlossen');
  await p.keyboard.press('Control+z');await p.waitForTimeout(250);
  await clickW('W4',.5);wl=await box('#svg [data-ed="wl"]');await p.mouse.click(wl[0],wl[1]);await p.waitForTimeout(150);
  await p.keyboard.press('f');await p.waitForTimeout(100);
  ok(await ev(()=>CAD.aussenmass.ED.mi===1),'Taste F wechselt die feste Seite');
- await tippen('7.99');await p.keyboard.press('Enter');await p.waitForTimeout(250);
+ await tippen('7.655')/* innen ab Wandkante = Achse 7.99 */;await p.keyboard.press('Enter');await p.waitForTimeout(250);
  W1=await W();ok(nah(W1.W3.a[1],8)&&nah(W1.W1.a[1],0.01)&&nah(W1.W4.b[1],0.01),'jetzt bleibt oben, untere Wand wandert');
  await p.keyboard.press('Control+z');await p.waitForTimeout(250);
  /* ---------- 4. Hilfsmass zwischen zwei parallelen Wänden, nahe der oberen Wand angetippt ---------- */
@@ -78,13 +78,13 @@ try{
  await tippen(nv.toFixed(3));await p.keyboard.press('Enter');await p.waitForTimeout(250);
  W1=await W();ok(nah(W1.W3.a[1],8)&&nah(W1.W5.a[1],4.61),'Pin angetippt: obere bleibt, untere (W5) wandert');
  await p.keyboard.press('Control+z');await p.waitForTimeout(250);
- /* ---------- 5. Aussenwand: Zusatzmass aussen, Tab wechselt Achse/innen/aussen ---------- */
+ /* ---------- 5. Aussenwand: Zusatzmass aussen, Tab wechselt innen/aussen (nie Achse, Christian 26.12.2026) ---------- */
  await clickW('W1',.55);ok(await ev(()=>CAD.sel==='W1'),'Südwand angewählt');
  const am=await ev(()=>{const g=document.querySelector('#svg [data-amed="aussen"]');return g&&g.querySelector('text').textContent});
  ok(am==='aussen 10.33⁵','Zusatzmass aussen mit halbem cm: '+am);
  wl=await box('#svg [data-ed="wl"]');await p.mouse.click(wl[0],wl[1]);await p.waitForTimeout(150);
  const vals=[];for(let i=0;i<3;i++){vals.push(await ev(()=>[CAD.aussenmass.ED.mode,document.getElementById('txtin').value,document.getElementById('amTag').textContent]));await p.keyboard.press('Tab');await p.waitForTimeout(80)}
- ok(vals[0][0]==='achse'&&vals[1][0]==='innen'&&vals[2][0]==='aussen'&&vals[2][1]==='10.33⁵'&&/aussen · Tab/.test(vals[2][2]),'Tab: Achse → innen → aussen '+JSON.stringify(vals.map(v=>v.slice(0,2))));
+ ok(vals[0][0]==='innen'&&vals[1][0]==='aussen'&&vals[2][0]==='innen'&&vals[1][1]==='10.33⁵'&&/aussen · Tab/.test(vals[1][2]),'Tab: innen ↔ aussen, nie Achse '+JSON.stringify(vals.map(v=>v.slice(0,2))));
  await p.keyboard.press('Escape');await p.waitForTimeout(100);
  const ab=await box('#svg [data-amed="aussen"]');await p.mouse.click(ab[0],ab[1]);await p.waitForTimeout(150);
  ok(await ev(()=>CAD.aussenmass.ED.mode==='aussen'),'Zusatzmass antippen: Eingabe aussen');

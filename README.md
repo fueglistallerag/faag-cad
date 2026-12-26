@@ -47,3 +47,4 @@ Test 108/109 «Browser abgestürzt» war in Wahrheit unsere Grenze von 240 s je 
 `tests/hilfe.cjs` wartet für alle Tests mindestens 30 s auf ein Ergebnis und lässt die Seite nach einer Pause fertig zeichnen.
 Wird ein Test nur manchmal rot, zuerst einen Fehler im CAD suchen, nicht die Wartezeit verlängern: Test 76 war ein echter
 Fehler (Cursor sprang in den Projektdaten ins falsche Feld). Neue Bibliotheken vom CDN auch in `tests/cdn-holen.sh` eintragen.
+- mod/treppenloch.js (Christian 26.12.2026): Treppenloch im oberen Geschoss. Klick auf die Stufen wählt die Treppe von unten, Klick in den leeren Teil das Loch (C.treppenloch.an()), Länge am Griff oder als Zahl. Prüfung SIA 358 am Lochrand (offen(st)): Wand, Brüstung oder Geländer nötig ab 1.00 m Absturzhöhe, Austritt ausgenommen; Geländer nur über «Beheben». Test 114.

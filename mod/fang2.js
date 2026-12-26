@@ -24,16 +24,23 @@ function segDist(p,a,b){const d=sub(b,a),dd=dot(d,d)||1e-12,t=Math.max(0,Math.mi
 
 /* ================= 1. Richtungsfang an Wänden ================= */
 // Kandidaten: Wände im aktuellen Geschoss in der Nähe von Start oder Cursor (gerade Wände und Bogenstücke ausgenommen)
+// Bezugsrichtung einer Wand: steht eine Innenwand selbst nur fast ∥/⟂ (bis 3°) zur Aussenwand, an der sie hängt, gilt die Aussenwand. Sonst
+// erbt jede neue Wand den Fehler der alten (Christian 26.12.2026: «öfters mal nicht 90°»).
+function bezug(w){const I=winfo(w),A=C.aussenmass,ich={w,u:I.u,r:1};if(!A||!A.isAW)return ich;if(A.isAW(w))return{w,u:I.u,r:2};let b=null;
+ for(const o of C.M.walls){if(o===w||o.lv!==w.lv||o.arc||o.bg||!A.isAW(o))continue;const O=winfo(o);if(O.L<.3)continue;
+  const nah=['a','b'].some(k=>segDist(w[k],o.a,o.b)<O.T/2+.03||segDist(o[k],w.a,w.b)<I.T/2+.03);if(!nah)continue;
+  const s=Math.min(Math.abs(cr(I.u,O.u)),Math.abs(dot(I.u,O.u))),df=Math.asin(Math.min(1,s))/DEG;if(df<=(C.winkelTol||.005))return ich;if(df<=3&&(!b||df<b.df))b={w:o,u:O.u,r:1,df}}
+ return b||ich}
 let LAST=null;// letzter Richtungsfang (für die Anzeige)
 function richtungen(a,q){const lv=C.M.cur,R=Math.max(8,60/C.pv.s),out=[];
  for(const w of C.M.walls){if(w.lv!==lv||w.arc||w.bg)continue;const L=dist(w.a,w.b);if(L<.3)continue;
-  const d=Math.min(segDist(a,w.a,w.b),segDist(q,w.a,w.b));if(d>R)continue;out.push({w,u:nrm(sub(w.b,w.a)),d})}
+  const d=Math.min(segDist(a,w.a,w.b),segDist(q,w.a,w.b));if(d>R)continue;const B=bezug(w);out.push({w:B.w,u:B.u,d})}
  for(const f of H.f2Richt||[])f(a,q,out);
  return out}
 // a = Startpunkt, s = Fangergebnis am Cursor; liefert Fangergebnis oder null
 function richt(a,s,e,raw){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return null;const cp=raw||s.p;
  const v=sub(cp,a),L=len(v);if(L<.08)return null;const an=Math.atan2(v[1],v[0])/DEG;
- const Lpx=L*C.pv.s,tol=Math.min(4,Math.max(.8,Math.atan2(16,Lpx)/DEG));
+ const Lpx=L*C.pv.s,tol=Math.min(4,Math.max(1.5,Math.atan2(16,Lpx)/DEG));
  let best=null;
  for(const c of richtungen(a,cp)){const b0=Math.atan2(c.u[1],c.u[0])/DEG;
   for(let k=0;k<4;k++){const b=b0+k*90,df=Math.abs(normA(an-b));if(df>tol)continue;const sc=df+c.d*.02+(k%2?.05:0);if(!best||sc<best.sc)best={sc,b,w:c.w,par:k%2===0,df}}}
@@ -45,6 +52,19 @@ function richt(a,s,e,raw){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return nul
  if(!q){const g=C.gs?C.gs():.01,Ln=Math.round(dot(v,u)/g)*g;q=add(a,mul(u,Ln))}
  q=[r6(q[0]),r6(q[1])];
  const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+extra/* Christian 22.12.2026: keine Grad zur Waagrechten, der Winkel zur Wand steht am Bogen */,polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
+ LAST=r;return r}
+// Punktfang (Ecke, Wandende) knapp neben ∥/⟂: eine Wand zwischen a und p stünde bis 3° schief, das ist nie gewollt (Christian 26.12.2026,
+// Bad 88.9°: Ecke lag 5 cm neben dem rechten Winkel). Die Richtung gilt vor dem Punkt; die Wand endet auf der Achse der Wand, an der p liegt.
+// Bezug sind nur Wände, die a oder p berühren; steht die Linie zu einer davon schon genau, bleibt der Punkt (Aussenwand geht vor). Alt = frei.
+const SCHIEF=3,VERSATZ=.15;
+function geradeAus(a,s,e,ohne){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return null;const p=s.p,v=sub(p,a),L=len(v);if(L<.3)return null;const an=Math.atan2(v[1],v[0])/DEG,tol0=C.winkelTol||.005;
+ const ws=C.M.walls.filter(w=>w.lv===C.M.cur&&!w.arc&&!w.bg&&!w.vw&&!(ohne&&ohne.has(w.id))&&dist(w.a,w.b)>.3);let best=null,genau=0;
+ for(const x of ws){const I=winfo(x),r=I.T/2+.03;if(Math.min(segDist(a,x.a,x.b),segDist(p,x.a,x.b))>r)continue;const B=bezug(x),w=B.w,b0=Math.atan2(B.u[1],B.u[0])/DEG;
+  for(let k=0;k<4;k++){const b=b0+k*90,df=Math.abs(normA(an-b));if(df<=tol0){genau=Math.max(genau,B.r);continue}if(df>SCHIEF||L*Math.sin(df*DEG)>VERSATZ)continue;if(!best||B.r>best.r||B.r===best.r&&df<best.df)best={b,df,w,r:B.r,par:k%2===0}}}
+ if(!best||genau>=best.r)return null;/* Aussenwand geht vor Innenwand */const u=[Math.cos(best.b*DEG),Math.sin(best.b*DEG)];let q=null;
+ for(const w of ws){const I=winfo(w);if(Math.abs(cr(u,I.u))<.2||segDist(p,w.a,w.b)>.03)continue;const X=xInf(a,u,I.a,I.u);if(X&&dist(X,p)<VERSATZ*2&&(!q||dist(X,p)<dist(q,p)))q=X}
+ if(!q)q=add(a,mul(u,dot(v,u)));q=[r6(q[0]),r6(q[1])];
+ const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+' · Alt = genau auf den Punkt',polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
  LAST=r;return r}
 // Linie aus a durch das ganze Fenster
 function infLine(a,u){const A=C.W2S(a),B=C.W2S(add(a,u)),d=nrm(sub(B,A)),R=(C.svg.clientWidth+C.svg.clientHeight)*2;return[sub(A,mul(d,R)),add(A,mul(d,R))]}
@@ -96,7 +116,7 @@ function trLayout(r,p,outl){try{
  st.bm={lm:+lm.toFixed(4),fuge:fu,wA:A.F.w.id,wB:B.F.w.id,schief:+wn.toFixed(2)};
  r.k='zwischen';r.f2={A:A.F,B:B.F,lm,w,schief:wn};
  }catch(_){}return r}
-H.propsAdd.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='stair')return'';const b=el.bm;
+H.propsAdd.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='stair'||C.treppenloch&&C.treppenloch.an())return'';const b=el.bm;
  if(!b)return `<p class="sub" data-f2breite>Breite = Stufenlänge aussen über die Wangen (Umriss der Treppe). Zwischen zwei Wänden gesetzt: Lichtmass roh − 2 × 2 cm Fuge.</p>`;
  return `<p class="sub" data-f2breite>Breite gemessen: Lichtmass roh zwischen Wand ${esc(b.wA)} und ${esc(b.wB)} (engste Stelle) ${fm(b.lm)} m − 2 × ${Math.round(b.fuge*100)} cm Fuge = ${fm(b.lm-2*b.fuge)} m${Math.abs(el.w-(b.lm-2*b.fuge))>.0015&&(!el.fx||el.fx.form==='gerade'||el.fx.form==='L')?`. Von Hand: ${fm(el.w)} m, zusammen ${Math.round((b.lm-el.w)*1000)/10} cm Luft zu den Wänden`:' = Treppe aussen'}.${b.schief>.05?` <b style="color:#b42318">Die Wände sind nicht parallel (${(Math.round(b.schief*10)/10)}°)</b> – Treppe folgt Wand ${esc(b.wA)}.`:''}</p>`});
 
@@ -205,4 +225,4 @@ H.commands.unshift((s)=>{let m;
  if(/^(stutzen|verlängern|stutzen\/verlängern|tr)$/.test(s)){if(C.abrunden&&C.hl.size===2&&[...C.hl].every(id=>C.kindOf(id)==='wall')){C.abrunden.start('stutzen');return ' '}/* mod:abrunden zwei gewählte Wände: immer zur Ecke, wie Revit */const ids=paarAktuell();if(ids)return verbinden(ids,0);return}
  if((m=s.match(/^(verbinden|abrunden)(?:\s+(?:r\s*)?(\d+(?:[.,]\d+)?)\s*(cm|m)?)?$/))){let r=m[2]?C.numv(m[2]):0;if(m[3]!=='m'&&r)r=r/100;if(m[1]==='abrunden'&&!paarAktuell()){C.abrunden.start('runden',m[2]?r:null);return 'Abrunden: zwei Wände anklicken, Radius '+C.fmMm(C.abrunden.R)+' m.'}return verbinden(null,m[1]==='abrunden'&&!m[2]?C.abrunden.R:r)}});
 
-C.fang2={richt,richtungen,trLayout,dreh,spiegel,verbinden,anschluesse,schliessen,mitte,get PAIR(){return PAIR},get LAST(){return LAST}};
+C.fang2={richt,geradeAus,richtungen,trLayout,dreh,spiegel,verbinden,anschluesse,schliessen,mitte,get PAIR(){return PAIR},get LAST(){return LAST}};

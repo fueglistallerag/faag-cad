@@ -3,7 +3,7 @@
 //     die Wand (bzw. die Öffnung) am beweglichen Ende verschiebt sich, angeschlossene Wände wandern mit (Ecken bleiben zu),
 //     Öffnungen behalten ihren Abstand zur festen Seite, Räume werden nachgeführt.
 //  2. Angewählte Aussenwand: blaues Zusatzmass «aussen» (Rohbau aussen). Im Eingabefeld der Wandlänge wechselt
-//     Tab/Leertaste Achse → innen → aussen; eingetipptes Aussenmass setzt die Wand so, dass aussen genau das Mass entsteht.
+//     Tab/Leertaste innen ↔ aussen (nie Achse, Christian 26.12.2026); eingetipptes Aussenmass setzt die Wand so, dass aussen genau das Mass entsteht.
 //  3. Anzeige mit hochgestelltem halben cm (C.fmPlan, gleiche Zahl wie die Vermassung), Eingabe tolerant (C.lenEin, m/cm nach Büroeinstellung).
 //  4. Feste Seite für alle eintippbaren Masse (Wandlänge, Hilfsmasse, Massketten, Raummasse): das Ende näher beim Klick
 //     bewegt sich, das andere bleibt fest (Pin-Symbol). Pin antippen oder Taste F wechselt die feste Seite, Vorschau sofort.
@@ -43,6 +43,11 @@ function wlSeg(w,mode){const I=info(w);if(mode==='achse')return{a:I.a,b:I.b};
  let os=outSide(w);if(!os){const f1=faceSeg(w,1),f2=faceSeg(w,-1);os=f1.L>=f2.L?1:-1}// unbekannt: längere Fläche = aussen
  const f=faceSeg(w,mode==='aussen'?os:-os);return{a:f.a,b:f.b}}
 const wlVal=(w,mode)=>{const s=wlSeg(w,mode);return dist(s.a,s.b)};
+/* Blaues Wandmass und Eigenschaften: immer die Wandkante, nie die Achse (Christian 26.12.2026: «Wieso wird auf die Achse vermasst? Es soll
+   immer die Wandkante sein.»). Sind beide Seiten gleich lang, gibt es nur ein Mass, sonst wechselt Tab innen ↔ aussen. */
+const zweiMasse=w=>Math.abs(wlVal(w,'innen')-wlVal(w,'aussen'))>.0005;
+// Strecke der inneren Wandkante, auf die Mitte der Wand gelegt (dort wird sie gezeichnet)
+function kante(w){const I=info(w),s=wlSeg(w,'innen'),q=p=>C.pt(I,dot(sub(p,I.a),I.u),0);return[q(s.a),q(s.b)]}
 
 /* ================= Wand am Masspunkt ================= */
 // Wand, auf deren Fläche/Achse der Punkt q liegt (quer zur Messrichtung u)
@@ -67,7 +72,7 @@ function tag(){let t=document.getElementById('amTag');if(!t){t=document.createEl
   t.style.cssText='position:absolute;z-index:6;background:#16181d;color:#fff;opacity:.88;border-radius:9px;padding:2px 8px;font:600 11px/16px '+(C.FONT||'sans-serif')+';pointer-events:none;white-space:nowrap';
   document.getElementById('plan').appendChild(t)}return t}
 function tagSet(){const t=tag(),inp=document.getElementById('txtin');if(!ED){t.style.display='none';return}
- const m=ED.art==='wl'?MN[ED.mode]+' · Tab · ':ED.hilfs&&C.masse2?'bis '+({roh:'Rohbau innen',achse:'Achse',aussen:'aussen'}[C.masse2.MODE]||'')+' · Tab · ':'';
+ const w=ED.art==='wl'&&C.findAny(ED.id),m=w&&zweiMasse(w)?MN[ED.mode]+' · Tab · ':ED.hilfs?'ab Wandkante · ':'';
  t.textContent=m+'Blau bewegt sich · Pin = feste Seite · F wechselt';t.style.left=inp.style.left;const y=parseFloat(inp.style.top),ph=document.getElementById('plan').clientHeight;
  t.style.top=(y+34>ph-70?y-22:y+34)+'px';t.style.display='block'}
 function close(){const inp=document.getElementById('txtin');ED=null;if(inp){inp.style.display='none';delete inp.dataset.m2;delete inp.dataset.b2;delete inp.dataset.am;inp.oninput=null;inp.onblur=null}tagSet();try{C.renderPlan()}catch(_){}}
@@ -86,9 +91,7 @@ function open(ed,g){const inp=document.getElementById('txtin'),pl=document.getEl
  C.renderPlan()}
 function flip(){if(!ED)return;ED.mi=1-ED.mi;C.renderPlan();const E=ends();C.say('Feste Seite gewechselt: '+(E?sideName(E[1-ED.mi],E[ED.mi]):'')+' bleibt stehen.')}
 function cycle(){if(!ED)return;const inp=document.getElementById('txtin');
- if(ED.art==='wl'){ED.mode=MODES[(MODES.indexOf(ED.mode)+1)%3];const v=curVal();inp.value=feld(v);ED.start=inp.value;inp.select();tagSet();C.renderPlan();return}
- if(ED.hilfs&&C.masse2&&ED.key){const {key,mi}=ED;ED=null;inp.style.display='none';C.masse2.cycleMode();
-  const g=C.svg.querySelector(`[data-m2ed="${key}"]`);if(g){const S=m2Seg(g.closest('[data-m2dim]'));if(S)open({art:'seg',key,A:S.A,B:S.B,mi,hilfs:true,sel:C.sel},g)}else tagSet()}}
+ if(ED.art==='wl'){const w=C.findAny(ED.id);if(!w||!zweiMasse(w))return;ED.mode=ED.mode==='innen'?'aussen':'innen';const v=curVal();inp.value=feld(v);ED.start=inp.value;inp.select();tagSet();C.renderPlan();return}}
 // Name der Seite eines Punkts relativ zum anderen (Norden/Süden/Osten/Westen)
 function sideName(P,Q){const d=sub(P,Q);return Math.abs(d[1])>=Math.abs(d[0])?(d[1]>0?'oben':'unten'):(d[0]>0?'rechts':'links')}
 // bewegliches Ende aus dem Klickpunkt: näher beim Klick bewegt sich; Mitte → oben/rechts (oder Vorgabe def)
@@ -185,7 +188,7 @@ function setzeMass(id,wert,{bezug='aussen',ende=1,fest=[]}={}){const w=C.M.walls
 function applyWl(E,v){const w=C.findAny(E.id);if(!w)return;const msg=setzen(w,E.mi?'b':'a',E.mode,v);if(msg==null)return;
  // mod:genau Wandenden nicht runden (Richtung bleibt exakt)
  C.refitRooms=true;C.commit();const I=info(w);
- C.say('Wandlänge '+MN[E.mode]+' '+fm(v)+' m: '+msg+'. Fest: '+sideName(E.mi?I.a:I.b,E.mi?I.b:I.a)+'. Ctrl+Z holt zurück.')}
+ C.say('Wandlänge '+(zweiMasse(w)?MN[E.mode]+' ':'')+fm(v)+' m: '+msg+'. Fest: '+sideName(E.mi?I.a:I.b,E.mi?I.b:I.a)+'. Ctrl+Z holt zurück.')}
 /* Mass einer ganzen Wand in der Masskette (die Kette steht neben dem Haus): Wand parallel dazu, deren Aussen-, Innen- oder
    Achsmass genau dort beginnt und endet. An schrägen Ecken fand die Suche am Masspunkt sonst keine Wand, und es geschah nichts. */
 function ganzeWand(A,B,lv){const u=nrm(sub(B,A)),L=dist(A,B);let best=null;C.joints();
@@ -239,7 +242,7 @@ H.down.unshift((e,p)=>{if(e.button!==0||!inPlan()||!e.target||!e.target.closest|
  if(ED&&!t.closest('#txtin'))close();
  // Wandlänge (Kern) und Zusatzmass aussen
  const wl=t.closest('[data-ed="wl"],[data-amed]');
- if(wl&&C.sel&&C.kindOf(C.sel)==='wall'){e.preventDefault();const w=C.findAny(C.sel);const mode=wl.dataset.amed||'achse';const s=wlSeg(w,mode);
+ if(wl&&C.sel&&C.kindOf(C.sel)==='wall'){e.preventDefault();const w=C.findAny(C.sel);const mode=wl.dataset.amed||'innen';const s=wlSeg(w,mode);
   const mi=pickEnd(s.a,s.b,null);setTimeout(()=>open({art:'wl',id:w.id,mode,mi},wl),0);return true}
  // Hilfsmass mod:masse2 (Wand) – Zahl oder Masslinie
  const m2=t.closest('[data-m2ed^="w:"],[data-amhit^="m2:"]');
@@ -262,7 +265,7 @@ H.keys.unshift((e,k)=>{if(k==='escape'&&ED){close();return true}return false});
 // Zusatzmass aussen an der angewählten Aussenwand
 function aussenDim(){const id=C.sel;if(!id||C.hl.size>1||C.drag||kxMode()||!inPlan()||C.kindOf(id)!=='wall')return'';const w=C.findAny(id);if(!w||!isAW(w))return'';
  const os=outSide(w);if(!os)return'';C.joints();const I=info(w),f=faceSeg(w,os),L=f.L;if(L<0.05)return'';
- const t='aussen '+fm(L),wd=t.length*7+12,w1=fm(I.L).length*7.4+12;
+ const t='aussen '+fm(L),wd=t.length*7+12,w1=fm(wlVal(w,'innen')).length*7.4+12;
  // Abstand so, dass die Zahl nicht auf dem blauen Wandmass (Mitte der Achse) liegt
  const nx=Math.abs(I.n[0]),ny=Math.abs(I.n[1]),kpx=Math.min(nx>0.05?((wd+w1)/2+6)/nx:1e9,ny>0.05?26/ny:1e9),dm=Math.max(0.45,kpx/C.pv.s-Math.abs(f.d));
  const off=mul(I.n,os*dm),A=add(f.a,off),B=add(f.b,off),pa=C.W2S(f.a),pb=C.W2S(f.b),p=C.W2S(A),q=C.W2S(B),c=C.W2S(mul(add(A,B),.5));
@@ -319,4 +322,4 @@ H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
 // Auswahl gewechselt → Eingabe schliessen
 H.refresh.push(()=>{if(ED&&ED.art==='wl'&&C.sel!==ED.id)close();else if(ED&&ED.sel&&C.sel!==ED.sel)close()});
 
-C.aussenmass={drehStand,mitdrehen,setzeMass,laengeSetzen,eckeNach,eckeAn,recht,isAW,vergessen(){GETIPPT.clear()},get ED(){return ED},apply,faceSeg,outSide,wlSeg,wlVal,wallAtPt,wallAtEnd,pickEnd,flip,close};
+C.aussenmass={kante,zweiMasse,drehStand,mitdrehen,setzeMass,laengeSetzen,eckeNach,eckeAn,recht,isAW,vergessen(){GETIPPT.clear()},get ED(){return ED},apply,faceSeg,outSide,wlSeg,wlVal,wallAtPt,wallAtEnd,pickEnd,flip,close};

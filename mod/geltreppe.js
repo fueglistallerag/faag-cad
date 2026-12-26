@@ -64,7 +64,7 @@ function planEl(el,sC){const isS=C.sel===el.id||(C.hl&&C.hl.has(el.id)),col=isS?
  return o?`<g data-id="${el.id}" data-gl="1" data-gltr="${el.seite}">${tr}<g pointer-events="none">${o}</g></g>`:''}
 
 /* ================= Eigenschaften ================= */
-H.propsAdd.push((el,id)=>{if(!el||!id||!(C.M.stairs||[]).includes(el))return'';const kn=k=>{const g=C.gelVonTreppe(el,k);return`<button class="ib${g?' on':''}" data-gelt="${k}">Geländer ${k==='l'?'links':'rechts'}</button>`};return`<div class="btns">${kn('l')}${kn('r')}</div>`});
+H.propsAdd.push((el,id)=>{if(!el||!id||!(C.M.stairs||[]).includes(el)||C.treppenloch&&C.treppenloch.an())return'';const kn=k=>{const g=C.gelVonTreppe(el,k);return`<button class="ib${g?' on':''}" data-gelt="${k}">Geländer ${k==='l'?'links':'rechts'}</button>`};return`<div class="btns">${kn('l')}${kn('r')}</div>`});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gelt]');if(!b)return;const st=C.sel&&(C.M.stairs||[]).find(s=>s.id===C.sel);if(!st)return;const k=b.dataset.gelt,g=C.gelVonTreppe(st,k),wo=k==='l'?'links':'rechts';
  if(g){C.sel=g.id;C.renderPlan();C.renderProps();C.say(`Geländer ${wo}: Füllung, Pfosten und Farbe links wählen, Löschen mit der Taste Entf.`);return}
  const L=C.gelLast||{art:'stak'},el={id:C.gelNr(),lv:st.lv,st:st.id,seite:k,art:L.art==='loch'?'stak':L.art,mont:'stirn'};if(L.sp&&Object.keys(L.sp).length)el.sp=JSON.parse(JSON.stringify(L.sp));st.hl=st.hl||{};const neuH=!st.hl[k];st.hl[k]=true;C.M.gelaender=C.M.gelaender||[];C.M.gelaender.push(el);

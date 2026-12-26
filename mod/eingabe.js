@@ -42,7 +42,7 @@ function lenIn(m,u){u=u||einheit();if(!isFinite(+m))return'';if(!aufMm(+m))m=Mat
  const mm=Math.round(m*1000);return mm%10?(mm/1000).toFixed(3):(mm/1000).toFixed(2)}
 // Anzeige wie Plan-Mass: 17.225 → «17.22⁵», 17.227 → «17.227», 17.23 → «17.23»
 // Alles andere rundet wie die Vermassung auf den halben cm (Christian 26.12.2026: «zeigt auch eine andere Zahl an als die Vermassung»)
-function fmPlan(m){if(!isFinite(+m))return'';const h=Math.round(Math.abs(m)*200),sg=m<0&&h?'-':'';return sg+(Math.floor(h/2)/100).toFixed(2)+(h%2?'⁵':'')}
+function fmPlan(m){if(!isFinite(+m))return'';const h=Math.round(Math.abs(m)*200+.0025)/* genau zwischen zwei halben cm: überall gleich aufrunden */,sg=m<0&&h?'-':'';return sg+(Math.floor(h/2)/100).toFixed(2)+(h%2?'⁵':'')}
 const nahMm=v=>Math.abs(v*1000-Math.round(v*1000))<.05;
 function fmMm(m){if(!isFinite(+m))return'';if(!nahMm(+m))return fmPlan(m);const mm=Math.round(Math.abs(m)*1000),sg=m<0&&mm?'-':'',r=mm%10;
  if(!r)return sg+(mm/1000).toFixed(2);if(r===5)return sg+((mm-5)/1000).toFixed(2)+'⁵';return sg+(mm/1000).toFixed(3)}
@@ -144,7 +144,7 @@ function winkelText(inn){return 'Innen '+fmGrad(inn)+' · Aussen '+fmGrad(360-in
 function bogen(P,u1,u2,r){const a1=Math.atan2(u1[1],u1[0]),a2=Math.atan2(u2[1],u2[0]);let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
  const pts=[];for(let i=0;i<=24;i++){const t=a1+d*i/24;pts.push(C.W2S(add(P,[Math.cos(t)*r,Math.sin(t)*r])))}return pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}
 function pillSvg(c,t,col){const w=t.length*6.4+14;return `<rect x="${c[0]}" y="${c[1]}" width="${w}" height="19" rx="6" fill="${col}"/><text x="${c[0]+7}" y="${c[1]+13.5}" font-size="11.5" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}
-H.planDraw.push(()=>{if(C.tool!=='messen'||C.viewMode!=='plan')return'';let o='';const MS=C.bedienung2&&C.bedienung2.MS;
+(H.planOben=H.planOben||[]).push(()=>{if(C.tool!=='messen'||C.viewMode!=='plan')return'';let o='';const MS=C.bedienung2&&C.bedienung2.MS;
  if(!MS||MS.fix){const E=ecke(C.cursor);if(E){const r=Math.max(0.35,30/C.pv.s),q=C.W2S(E.P);
   o+=`<g class="hint" pointer-events="none" data-egwinkel="${E.inn.toFixed(2)}"><polyline points="${bogen(E.P,E.u1,E.u2,r)}" fill="none" stroke="#7c3aed" stroke-width="1.6"/><circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#7c3aed"/>${pillSvg([q[0]+14,q[1]+12],'∠ '+winkelText(E.inn),'#7c3aed')}</g>`}}
  if(WIN&&MS&&MS.fix&&dist(MS.a,WIN.a)<1e-9&&dist(MS.b,WIN.b)<1e-9){const m=C.W2S(mul(add(MS.a,MS.b),.5));o+=`<g class="hint" pointer-events="none" data-egwinkel2="${WIN.inn.toFixed(2)}">${pillSvg([m[0]-60,m[1]+4],'∠ Wände '+fmGrad(WIN.inn)+' / '+fmGrad(180-WIN.inn),'#5b21b6')}</g>`}

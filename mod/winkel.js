@@ -39,6 +39,7 @@ function linien(lv){const L=[],M=C.M;try{C.joints()}catch(_){}
  for(const b of M.baul||[]){const Q=b.p||[];for(let i=0;i+1<Q.length;i++)L.push({a:Q[i],b:Q[i+1],ref:{k:'b',id:b.id,i},name:b.n||'Baulinie'})}
  for(const h of M.hlines||[])if(h.lv===lv)L.push({a:h.a,b:h.b,ref:{k:'h',id:h.id},name:'Hilfslinie',inf:true});
  for(const x of M.refl||[])if(x.a&&x.b&&(!x.lv||x.lv===lv))L.push({a:x.a,b:x.b,ref:{k:'r',id:x.id},name:'Referenzlinie',inf:true});
+ for(const [i,k] of ((C.messen&&C.messen.rohre())||{kanten:[]}).kanten.entries())L.push({a:k[0],b:k[1],ref:{k:'ro',i},name:'Rohrkante'});// mod:messen Rohre der Kanalisation, nur für Abstände
  for(const l of L)l.key=RK(l.ref);
  return L.filter(l=>dist(l.a,l.b)>1e-4)}
 function foot(p,l){const d=sub(l.b,l.a),dd=dot(d,d)||1e-12;let t=dot(sub(p,l.a),d)/dd;if(!l.inf)t=Math.max(0,Math.min(1,t));return{q:add(l.a,mul(d,t)),t}}
@@ -114,8 +115,8 @@ H.down.unshift((e,p)=>{if(!imPlan()||e.button!==0)return false;
   C.drawPts=[];C.renderPlan();hintSetzen();return true}
  const h=pick(p,AW.l1.key);
  if(h&&!istPunkt(p,h.l)){const u1=nrm(sub(AW.l1.b,AW.l1.a)),u2=nrm(sub(h.l.b,h.l.a));
-  if(Math.abs(cr(u1,u2))>PAR){AW.l2=h.l;AW.m=p;C.dimPlace=null;C.drawPts=[];C.preview=null;C.renderPlan();hintSetzen();return true}
-  if(Math.abs(cr(u1,sub(h.q,AW.l1.a)))>.005){abstand(AW.l1,h,p);return true}}
+  if(Math.abs(cr(u1,u2))>PAR&&AW.l1.ref.k!=='ro'&&h.l.ref.k!=='ro'){AW.l2=h.l;AW.m=p;C.dimPlace=null;C.drawPts=[];C.preview=null;C.renderPlan();hintSetzen();return true}
+  if(Math.abs(cr(u1,u2))<=PAR&&Math.abs(cr(u1,sub(h.q,AW.l1.a)))>.005){abstand(AW.l1,h,p);return true}}
  const w=AW.wall,p1=AW.p1;AW=null;if(w)return false;// Kern setzt die ganze Wand bzw. macht mit Punkten weiter
  C.drawPts=[p1];return false});
 H.move.unshift((e,p)=>{if(!AW||!imPlan())return false;AW.m=p;if(AW.l2){C.cursor=p;C.renderPlan();return true}return false});
@@ -140,8 +141,9 @@ H.planDraw.push(lv=>{let o='';
  if(AW&&AW.wall&&!AW.l2&&!C.dimPlace&&!C.drawPts.length)AW=null;
  if(AW&&C.tool!=='mass')AW=null;
  const L=angs().filter(a=>a.lv===lv);if(L.length){const gD=C.VX&&C.VX.gx?C.VX.gx('dims',null):null;if(!(gD&&gD.hide))for(const el of L)o+=elSvg(el)}
- if(lv===C.M.cur&&!C.inVP){o+=previewSvg();hintSetzen()}
+ if(lv===C.M.cur&&!C.inVP)hintSetzen();
  return o});
+(H.planOben=H.planOben||[]).push(previewSvg);// mod:messen über der Zeichnung
 H.boxIds.push((In,lv,out)=>{for(const el of angs()){if(el.lv!==lv||out.includes(el.id))continue;const P=lagen(el),g=geo(P[0].L,P[1].L,el.s,el.rad);if(!g)continue;
  const tm=g.t1+g.dt/2;if(In(add(g.X,[Math.cos(tm)*g.rad,Math.sin(tm)*g.rad])))out.push(el.id)}});
 H.props.push((el,id)=>{if(!el||!id||!String(id).startsWith('MW'))return;const P=lagen(el),w=wertOf(el),fehlt=P.filter(x=>!x.ok).length;

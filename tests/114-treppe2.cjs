@@ -191,5 +191,48 @@ const {oeffnen}=require('./hilfe.cjs');
  ok(u1.lv==='EG'&&u1.a[0]-u0.a[0]>1&&Math.abs(u1.a[1]-u0.a[1])<.3,'im oberen Geschoss verschoben, bleibt im EG');
  await griff('mir');ok((await im()).lv==='EG','im oberen Geschoss gespiegelt');
  await p.keyboard.press('Delete');await W(300);ok(!await im(),'im oberen Geschoss gelöscht');
+ // Fang an der Treppe (Christian 26.12.2026: «Die Treppe hat aber keinen Fangpunkt. Die Wand davor konnte ich nur ungefähr setzen»)
+ const s7=await ev(()=>{const C=CAD,l=Math.hypot(.6,2);C.setLevel('EG');const st=C.mkStair('EG',[73,3],[73.6,5],1.0);st.dir=[.6/l,2/l];st.fx={form:'L',dr:'r',n1:8};C.M.stairs.push(st);C.commit();C.pv.cx=74;C.pv.cy=5;C.pv.s=80;C.renderPlan();return st.id});
+ const ecken=()=>ev(id=>{const C=CAD,G=C.STX.shape(C.M.stairs.find(s=>s.id===id)),t=G.treads.find(t=>t.podest),A=G.at(0),E=G.at(G.tot);return{al:A.l,ar:A.r,el:E.l,er:E.r,pl:G.at(t.s0).l,pr:G.at(t.s0).r,d:E.d,F:.02}},s7);
+ const E7=await ecken(),fg7=(q,o)=>ev(([q,o])=>{const s=CAD.snapPoint(q,o);return{p:s.p,lab:s.lab||''}},[q,o]),d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ for(const [nm,q] of [['Antritt links',E7.al],['Antritt rechts',E7.ar],['Austritt links',E7.el],['Austritt rechts',E7.er],['Podest links',E7.pl],['Podest rechts',E7.pr]])for(const o of [{ends:true,faces:false},{faces:true}]){const r=await fg7([q[0]+.05,q[1]-.04],o);ok(d2(r.p,q)<1e-6&&/Treppe|Schnitt/.test(r.lab),'Fang '+nm+' ('+r.lab+')')}
+ {const m=[E7.pl[0]*.3+E7.al[0]*.7,E7.pl[1]*.3+E7.al[1]*.7],r=await fg7([m[0]+.04,m[1]+.03],{faces:true});ok(/Wange/.test(r.lab)&&Math.abs((r.p[0]-E7.al[0])*(E7.pl[1]-E7.al[1])-(r.p[1]-E7.al[1])*(E7.pl[0]-E7.al[0]))<1e-6,'Fang auf der Wange ('+r.lab+')')}
+ // Wand zeichnen: beide Punkte ungefähr angeklickt, die Wand sitzt genau
+ await ev(()=>{CAD.select(null);CAD.setTool('wall');if(CAD.bedienung2)CAD.bedienung2.REF='achse'});const n7=await ev(()=>CAD.M.walls.length);
+ for(const q of [E7.el,E7.er]){const c=await S([q[0]+.04,q[1]+.03]);await p.mouse.move(...c);await p.mouse.click(...c);await W(150)}
+ await p.keyboard.press('Escape');await p.keyboard.press('Escape');await W(150);const w7=await ev(n=>CAD.M.walls.slice(n).map(w=>[w.id,w.a,w.b]),n7);
+ ok(w7.length===1&&d2(w7[0][1],E7.el)<1e-4&&d2(w7[0][2],E7.er)<1e-4,'Wand vor den Austritt gezeichnet: genau auf den Ecken');
+ // Wand verschieben: rastet mit der Fuge vor dem Austritt ein
+ const mv7=async(lv)=>{const st=await ev(([id,E,lv])=>{const C=CAD,w=C.M.walls.find(w=>w.id===id);w.lv=lv;const q=[E.d[0]*.6,E.d[1]*.6];w.a=[E.el[0]+q[0],E.el[1]+q[1]];w.b=[E.er[0]+q[0],E.er[1]+q[1]];C.setLevel(lv);C.setTool('sel');C.commit();C.pv.cx=E.el[0];C.pv.cy=E.el[1];C.pv.s=80;C.select(id);C.renderPlan();return C.tw(w)},[w7[0][0],E7,lv]);
+  const m=[(E7.el[0]+E7.er[0])/2+E7.d[0]*.6,(E7.el[1]+E7.er[1])/2+E7.d[1]*.6],z=[m[0]-E7.d[0]*(.6-st/2-.07),m[1]-E7.d[1]*(.6-st/2-.07)],A=await S([m[0]*.7+(E7.el[0]+E7.d[0]*.6)*.3,m[1]*.7+(E7.el[1]+E7.d[1]*.6)*.3]),M=await S(m),Z=await S(z);
+  await p.mouse.move(...A);await p.mouse.down();for(let i=1;i<=6;i++)await p.mouse.move(A[0]+(Z[0]-M[0])*i/6,A[1]+(Z[1]-M[1])*i/6);const lab=await ev(()=>(CAD.bedienung2.WSNAP||{}).lab||'');await p.mouse.up();await W(250);
+  const g=await ev(([id,E])=>{const w=CAD.M.walls.find(w=>w.id===id);return(w.a[0]-E.el[0])*E.d[0]+(w.a[1]-E.el[1])*E.d[1]},[w7[0][0],E7]);ok(Math.abs(g-st/2-.02)<2e-3&&/Austritt/.test(lab),'Wand im '+lv+' an den Austritt geschoben: 2 cm Fuge ('+lab+', '+g.toFixed(3)+')')};
+ await mv7('EG');const ob=await ev(()=>CAD.M.levels[CAD.M.levels.findIndex(l=>l.id==='EG')+1].id);await mv7(ob);await ev(id=>{CAD.M.walls=CAD.M.walls.filter(w=>w.id!==id);CAD.sel=null;CAD.commit()},w7[0][0]);
+ // im Geschoss darüber: Fang an der Treppe von unten und am Treppenloch, Befehl «Verschieben»
+ for(const q of [E7.el,E7.er]){const r=await fg7([q[0]-E7.d[0]*.03,q[1]-E7.d[1]*.03],{ends:true,faces:false});ok(d2(r.p,q)<1e-6&&/Austritt/.test(r.lab),'im oberen Geschoss: Fang am Austritt der Treppe von unten ('+r.lab+')')}
+ ok(await ev(l=>CAD.treppe2.kanten(l).some(k=>k.art==='Treppenloch'),ob),'im oberen Geschoss: Kanten des Treppenlochs fangen');
+ ok(await ev(id=>{CAD.schieben6.start([id]);const r=!!(CAD.schieben6.MV&&CAD.schieben6.MV.ids.includes(id));return r},s7),'Verschieben mit Basispunkt geht auch für die Treppe von unten');
+ await p.keyboard.press('Escape');
+ // Treppenloch im oberen Geschoss anwählen (Christian 26.12.2026: «Griff an Treppe hat es nicht, ist nur das Treppenloch»)
+ const s6=await ev(()=>{const C=CAD,L=C.M.levels,o=L[L.findIndex(l=>l.id==='EG')+1].id;C.setTool('sel');C.M.stairs=C.M.stairs.filter(s=>s.a[0]<69);const aw=Object.keys(C.WT).find(k=>C.WT[k].aw),P=[[90,0],[98,0],[98,9],[90,9]];
+  for(const lv of ['EG',o])P.forEach((a,i)=>C.M.walls.push({id:C.nid('W'),lv,a,b:P[(i+1)%4],type:aw}));C.setLevel(o);C.commit();C.addRoomAt&&C.addRoomAt([92,2]);
+  const st=C.mkStair('EG',[94,2],[94,4],1.0);delete st.fx;C.M.stairs.push(st);C.M.rooms.push({id:C.nid('R'),lv:o,name:'Test 114',poly:[[90.3,.3],[97.7,.3],[97.7,8.7],[90.3,8.7]]});C.commit();C.select(null);C.pv.cx=94;C.pv.cy=4;C.pv.s=70;C.renderPlan();return st.id});
+ const pt6=(wo,q=.6)=>ev(([id,wo,q])=>{const C=CAD,G=C.STX.shape(C.M.stairs.find(s=>s.id===id)),l=C.STX.lochS(C.M.stairs.find(s=>s.id===id)),a=G.at(wo==='stufe'?(G.sCut+G.tot)/2:(l+G.sCut)/2);return[a.c[0]*q+a.r[0]*(1-q),a.c[1]*q+a.r[1]*(1-q)]},[s6,wo,q]);
+ const z6=()=>ev(id=>{const C=CAD,s=C.M.stairs.find(s=>s.id===id);return{sel:C.sel,loch:!!C.treppenloch.an(),l:+(C.treppenloch.ende(s)-C.STX.lochS(s)).toFixed(3),hand:!!s.lochHand,a:String(s.a),grund:!!document.querySelector('#svg [data-tr2]'),griff:!!document.querySelector('#svg [data-trlg]'),t:(document.querySelector('.kzct')||{}).textContent}},s6);
+ const klick6=async wo=>{const q=await S(await pt6(wo));await p.mouse.click(...q);await W(350);return z6()};
+ const a6=await klick6('leer');ok(a6.sel===s6&&a6.loch&&a6.griff&&!a6.grund&&a6.t==='Treppenloch','Klick in den leeren Teil: Treppenloch gewählt, eigener Griff, Titel «'+a6.t+'»');
+ const b6=await klick6('stufe');ok(b6.sel===s6&&!b6.loch&&b6.grund&&!b6.griff&&b6.t==='Treppe','Klick auf die Stufen: Treppe mit Griffen, Titel «'+b6.t+'»');
+ await klick6('leer');const g6=await box('#svg [data-trlg] circle'),r6=await ev(()=>CAD.pv.s);await p.mouse.move(...g6);await p.mouse.down();for(let i=1;i<=5;i++)await p.mouse.move(g6[0],g6[1]+(-.4*r6)*i/5);await p.mouse.up();await W(300);const c6=await z6();
+ ok(c6.hand&&Math.abs(Math.abs(c6.l-a6.l)-.4)<.02&&c6.a===a6.a&&c6.loch,'Griff ziehen: Loch '+a6.l+' → '+c6.l+' m, Treppe bleibt am Ort');
+ await p.fill('[data-trl="l"]','3.00');await p.keyboard.press('Enter');await W(300);const d6=await z6();ok(Math.abs(d6.l-3)<.006,'Länge eingetippt: '+d6.l+' m');
+ await p.click('button[data-trl="auto"]');await W(300);const e6=await z6();ok(!e6.hand&&e6.l===a6.l,'wieder automatisch: '+e6.l+' m');
+ await ev(()=>document.activeElement&&document.activeElement.blur());await p.keyboard.press('Delete');await W(200);ok(await ev(id=>CAD.M.stairs.some(s=>s.id===id),s6),'Entf am Treppenloch löscht die Treppe nicht');
+ // Absturzsicherung am Lochrand: gemeldet, nie von selbst gesetzt; «Geländer setzen» und Wände räumen die Meldung weg
+ const m6=()=>ev(id=>{const c=CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).filter(c=>/Treppenloch der Treppe/.test(c[1])&&c[2]===id);return{n:c.length,t:c[0]&&c[0][1],q:c[0]&&c[0][3],gl:(CAD.M.gelaender||[]).length}},s6);
+ const f6=await m6();ok(f6.n===1&&/nicht gesichert/.test(f6.t)&&/SIA 358/.test(f6.q),'Lochrand ohne Geländer gemeldet: '+f6.t);
+ const h6=await ev(id=>CAD.treppenloch.offen(CAD.M.stairs.find(s=>s.id===id)).map(x=>[x.hA,x.n]),s6),dir6=await ev(id=>CAD.M.stairs.find(s=>s.id===id).dir,s6);
+ ok(h6.length===3&&h6.every(x=>x[0]>1&&x[1][0]*dir6[0]+x[1][1]*dir6[1]<.9),'drei Seiten offen, der Austritt zählt nicht');
+ const fx6=await ev(id=>{const C=CAD,c=C.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).find(c=>/Treppenloch der Treppe/.test(c[1])&&c[2]===id),f=C.hgFix.find(f=>f[0].test(c[1]));const r=f[2](c);C.commit();return[f[1],r]},s6),i6=await m6();
+ ok(fx6[0]==='Geländer setzen'&&i6.n===0&&i6.gl===f6.gl+3,'Beheben: '+fx6[1]);await p.screenshot({path:'/tmp/114-loch.png'});
  }catch(e){console.log('FEHLER '+e.stack)}
  console.log('errs',JSON.stringify(errs));await zu()})();

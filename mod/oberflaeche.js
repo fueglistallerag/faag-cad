@@ -45,7 +45,7 @@ const ORT={'pb:xa:kosten':0,'pb:ein:ul':0,'pb:pkd:open':0,'pb:ein:ifc':['Import'
  'ex:bcf':0,'ex:kcsv':0,'ex:laden':0,'ex:imp':0,
  // mod:aufr – Bauablauf 4D und «+ Variante …» in der Statusleiste (mod/status.js), Stifte und Muster unter Datei › Einstellungen: Büro (mod/btypen.js)
  'pb:tm:4d':0,'x:Ansicht/Variante aus diesem Stand':0,'x:Ansicht/Stifte und Muster':0,'x:Ansicht/Geografischer Norden':0};
-const LBL={'t:schnitt':'Schnittlinie','pb:ein:ifc':'IFC importieren',/* mod:aufr */'pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
+const LBL={'x:Gelände/Projekt-norden':'Projekt­norden','t:schnitt':'Schnittlinie','pb:ein:ifc':'IFC importieren',/* mod:aufr */'pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
 const TTL={'pb:ein:ifc':'IFC-Datei wählen, danach: als Referenz einblenden oder als eigene Bauteile übernehmen',
  'pb:xa:bcf':'BCF-Themen = Rückfragen/Mängel mit Ansicht und Bauteil, Austauschformat zwischen Planern',
  'pb:xa:ifc':'Geladene Referenzmodelle (Fachplaner, Ingenieur): im 3D zeigen, Bauteile übernehmen, entfernen',
@@ -106,7 +106,7 @@ const IC={
  d3:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
  viz:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
  lv:'<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>',
- team:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15 14.2a5 5 0 0 1 6 4.8"/>',
+ team:'<path d="M15 14.2a5 5 0 0 1 6 4.8" fill="none"/><circle cx="17" cy="9" r="2.5" fill="#f0b8a2"/><path d="M3 20a6 6 0 0 1 12 0z" fill="#bfe0f7"/><circle cx="9" cy="8" r="3" fill="#bfe0f7"/>',
  chn:'<path d="M3 8h18M3 5v6M9 5v6M15 5v6M21 5v6"/><path d="M5 17h14" opacity=".5"/>',
  fbs:'<rect x="4" y="9" width="10" height="11"/><path d="M9 9v11M4 14.5h10"/><path d="M16 5h5M16 9h5M16 13h3"/>',
  sit:'<path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/>',
@@ -234,7 +234,7 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
   add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(RB.sym[kk]||t[3])}<span data-k="${esc(KZ(kk,LBL[kk]||t[1]))}">${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
  for(const e of PBX){if(ALIAS[e.key]&&C.TOOLS.some(t=>t[0]===ALIAS[e.key]))continue;const [tab,g]=pbPlace(e);const lab=e.label.replace(/^\+\s*/,'').replace(/\s*…$/,'');
   const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(RB.sym[kk]||IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span data-k="${esc(KZ(kk,LBL[kk]||lab))}">${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
- const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&ICK[key])ic=ICK[key];/* mod:raumfenster */if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span data-k="${esc(KZ(key,lab))}">${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
+ const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&ICK[key])ic=ICK[key];if(key){const sy=RB.sym[key]||RB.symG&&RB.symG(key);if(sy)ic=sy}/* mod:leistenfarbe *//* mod:raumfenster */if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span data-k="${esc(KZ(key,lab))}">${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());
  const vm=C.viewMode;

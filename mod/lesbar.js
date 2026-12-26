@@ -44,7 +44,7 @@ function lesbar(vm){const svg=C.svg;if(!svg||C.PRINTING||C.blatt||C.inVP||C.ruhe
    if(!weg)weg=u.Q.some(q=>da.some(d=>stoesst(q,d,f)));
    if(!weg&&u.art===1)weg=u.Q.some((q,i)=>u.Q.some((d,k)=>k<i&&stoesst(q,d,f*.85)))}
   if(!weg){da.push(...u.Q);continue}
-  neu.add(u.key);const el=u.e.hasAttribute('data-id')&&C.kindOf(u.e.getAttribute('data-id'))!=='dim'?u.T:[u.e];for(const x of el){x.setAttribute('data-lesb','weg');x.style.display='none';const v=x.previousElementSibling;if(v&&(v.hasAttribute('data-fahner')||v.hasAttribute('data-fahne')))v.style.display='none';if(elev&&x.parentNode===svg)for(const z of zeichen(x))z.style.display='none'}}
+  neu.add(u.key);const el=u.e.hasAttribute('data-id')&&!/^(dim|smass)$/.test(C.kindOf(u.e.getAttribute('data-id')))?u.T:[u.e];for(const x of el){x.setAttribute('data-lesb','weg');x.style.display='none';const v=x.previousElementSibling;if(v&&(v.hasAttribute('data-fahner')||v.hasAttribute('data-fahne')))v.style.display='none';if(elev&&x.parentNode===svg)for(const z of zeichen(x))z.style.display='none'}}
  if(elev&&s>1)for(const g of svg.querySelectorAll('[data-hkette],[data-fassmass],[data-ivhl]'))g.style.display='none';
  WEG.set(vm,neu)}
 const an=()=>{try{lesbar(C.viewMode)}catch(e){console.warn('lesbar',e)}};

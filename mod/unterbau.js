@@ -46,7 +46,8 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M||!M.levels.length)return
    cuts.splice(i,1,...parts.filter(([a,b])=>b-a>.005).map(([a,b])=>Object.assign({},c,{u0:a,u1:b})))}
   // Dämmung der Kellerwand: läuft hinauf bis unter das XPS der Platte, nicht durch den Boden
   for(const c of cuts){if(c.poly||c.mat!=='daemm'||c.z1-c.z0<.5||c.z1<=zX)continue;if(ivs.some(iv=>c.u0<iv[1]+.03&&c.u1>iv[0]-.03)&&c.z0<zX)c.z1=zX}
-  const fr=(C.M.s50&&C.M.s50.fr!=null?+C.M.s50.fr:.8),zR=Math.min(zB,(C.s50ter?C.s50ter.get():0)-fr);
+  const fr=(C.M.s50&&C.M.s50.fr!=null?+C.M.s50.fr:.8),zR0=Math.min(zB,(C.s50ter?C.s50ter.get():0)-fr);
+  const ukR=r=>C.frostT?Math.min(zB,C.frostT.ukSchnitt(lv.id,r,{E,items:D.items,cuts,ivCut})):zR0;/* mod:frostterrain UK ab Terrain, nicht ab EG-Kote (Christian 26.12.2026) */
   const kel=u=>cuts.some(c=>!c.poly&&!c.thin&&(c.mat==='beton'||c.mat==='mauer')&&c.z0<zT-dkLo-.3&&c.u0<u+.4&&c.u1>u-.4&&c.z1>zT-dkLo-.1);
   for(const iv of ivs){// Enden: aussen (kein Keller daneben) → Frostriegel unter der Wand
    let a=iv[0],b=iv[1];const rg=[];
@@ -55,19 +56,19 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M||!M.levels.length)return
    {const l=dk.filter(c=>c.u1<=a+.005&&c.u1>a-.35).sort((x,y)=>y.u1-x.u1)[0];if(l&&kel(a))a=l.u1;const r=dk.filter(c=>c.u0>=b-.005&&c.u0<b+.35).sort((x,y)=>x.u0-y.u0)[0];if(r&&kel(b))b=r.u0}
    for(const [u,sg] of [[a,1],[b,-1]]){if(kel(u))continue;// Wandkern an diesem Ende (Wand des Geschosses, die auf der Platte steht)
     const w=cuts.filter(c=>!c.poly&&!c.thin&&(c.mat==='mauer'||c.mat==='beton')&&Math.abs(c.z0-zT)<.02&&c.z1-c.z0>.5&&(sg>0?c.u0<u+.6&&c.u1>u-.05:c.u1>u-.6&&c.u0<u+.05)).sort((x,y)=>sg>0?x.u0-y.u0:y.u1-x.u1)[0];
-    const r=w?[w.u0,w.u1]:sg>0?[u,u+.25]:[u-.25,u];if(r[1]-r[0]<.25){if(sg>0)r[1]=r[0]+.25;else r[0]=r[1]-.25}const ro=sg>0?r[0]:r[1];
+    const r=w?[w.u0,w.u1]:sg>0?[u,u+.25]:[u-.25,u];if(r[1]-r[0]<.25){if(sg>0)r[1]=r[0]+.25;else r[0]=r[1]-.25}const ro=sg>0?r[0]:r[1];const zR=ukR(r);r.z=zR;
     rg.push(r);// Perimeterdämmung der Fassade bis UK Frostriegel
     for(const c of cuts)if(!c.poly&&c.mat==='daemm'&&c.z1-c.z0>.3&&(sg>0?c.u1<=r[0]+.02&&c.u0>r[0]-.4:c.u0>=r[1]-.02&&c.u1<r[1]+.4)&&c.z0<lv.z+.6&&c.z0>zR)c.z0=zR;// Putz/Sockel aussen ebenso
     for(const c of cuts)if(!c.poly&&c.mat==='putz'&&c.z1-c.z0>.3&&(sg>0?c.u1<=r[0]-.05&&c.u0>r[0]-.5:c.u0>=r[1]+.05&&c.u1<r[1]+.5)&&c.z0<lv.z+.6&&c.z0>zR)c.z0=Math.max(zR,c.z0);
     if(sg>0)a=ro;else b=ro/* Platte endet an der Aussenseite des Wandkerns, die Dämmung läuft aussen hinunter */}
    // Platte + Riegel als ein Betonkörper
    const pts=[[a,zT],[b,zT]];const R=rg.slice().sort((x,y)=>y[0]-x[0]);const rR=R.find(r=>r[1]>=b-.02),rL=R.find(r=>r[0]<=a+.02);
-   if(rR&&rR!==rL)pts.push([b,zR],[rR[0],zR],[rR[0],zB]);else pts.push([b,zB]);
-   if(rL)pts.push([rL[1],zB],[rL[1],zR],[a,zR]);else pts.push([a,zB]);
+   if(rR&&rR!==rL)pts.push([b,rR.z],[rR[0],rR.z],[rR[0],zB]);else pts.push([b,zB]);
+   if(rL)pts.push([rL[1],zB],[rL[1],rL.z],[a,rL.z]);else pts.push([a,zB]);
    cuts.push({poly:pts,mat:'beton',s50:'frost',grund:1});
    // XPS, Kies, Magerbeton zwischen den Riegeln
    const x0=rL?rL[1]:a,x1=rR&&rR!==rL?rR[0]:b;if(x1-x0>.02){if(p.xps>0)cuts.push({u0:x0,u1:x1,z0:zX,z1:zB,mat:'daemm',art:'d_xps',grund:1});if(p.kies>0)cuts.push({u0:x0,u1:x1,z0:zK,z1:zX,mat:'kies',grund:1});if(p.mb>0)cuts.push({u0:x0,u1:x1,z0:zM,z1:zK,mat:'beton',art:'mager',grund:1})}
-   for(const r of rg)if(p.mb>0){const m=mbBreite(cuts,r[0],r[1],zR);cuts.push({u0:m[0],u1:m[1],z0:zR-p.mb,z1:zR,mat:'beton',art:'mager',grund:1})}
+   for(const r of rg)if(p.mb>0){const m=mbBreite(cuts,r[0],r[1],r.z);cuts.push({u0:m[0],u1:m[1],z0:r.z-p.mb,z1:r.z,mat:'beton',art:'mager',grund:1})}
    D2.zSohle.push({u0:x0,u1:x1,z:zM,li})}});
  // 2. Unter der Bodenplatte des untersten Geschosses: Kies und Magerbeton unter dem XPS
  {const l0=M.levels[0],zT=l0.z-(C.faOf?C.faOf(l0):C.FA),zB=zT-BPD(),zX=zB-p.xps,zK=zX-p.kies,zM=zK-p.mb;

@@ -190,11 +190,16 @@ function bruGeo(t){if(t._t5bru!==undefined)return t._t5bru;if(!PC)return null;le
       // bis an die Wände an den Enden (deren äusserste Schicht)
       if(!eig)for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w===Jw)continue;const K=C.infC.get(w.id);if(!K||Math.abs(dot(K.u,J.u))>.1)continue;const lp=layerPolys(w).L;if(!lp.length)continue;
        const pr=lp.flatMap(x=>x.p.map(q=>dot(sub(q,J.a),J.u)));const mn=Math.min(...pr),mx=Math.max(...pr);if(Math.abs(mn-t0)<.6||Math.abs(mx-t0)<.6)t0=Math.min(t0,mn);if(Math.abs(mx-t1)<.6||Math.abs(mn-t1)<.6)t1=Math.max(t1,mx)}
+      // Wandstück in derselben Flucht (kurze Wand neben der offenen Seite): genau bis an sein Ende, keine Fuge (Christian 26.12.2026 «Die Brüstung hört einfach auf»)
+      if(!eig)for(const w of C.M.walls){if(w.lv!==t.lo.id||w.ab||w.arc||!isAWall(w))continue;const K=C.infC.get(w.id);if(!K||Math.abs(dot(K.u,J.u))<.999||Math.abs(dot(sub(K.a,J.a),J.n))>.05)continue;
+       for(const q of [K.a,C.pt(K,K.L,0)]){const v=dot(sub(q,J.a),J.u);if(Math.abs(v-t0)<.3)t0=v;if(Math.abs(v-t1)<.3)t1=v}}
       // Balkon (eig): bis an das Ende der Wand in derselben Flucht, gerade und mit allen Schichten (911, Christian 25.12.2026 «Brüstung wieder
       // nicht gut»: Rest der Hausecke darunter stand mit Gehrung schräg vor, daneben ein schmaler Streifen)
       if(eig){const lp=layerPolys(Jw).L;if(lp.length){const pr=lp.flatMap(x=>x.p.map(q=>dot(sub(q,J.a),J.u)));const mn=Math.min(...pr),mx=Math.max(...pr);
        if(t0>mx-.01&&t0-mx<.5)t0=mx;if(t1<mn+.01&&mn-t1<.5)t1=mn}
        const d0=Math.min(...J.d),d1=Math.max(...J.d);DECK.push([ring([C.pt(J,t0,d0),C.pt(J,t1,d0),C.pt(J,t1,d1),C.pt(J,t0,d1)])])}
+      if(!eig){const n=J.d.length-1,z=Math.sign(J.d[0]-J.d[n])||1;for(const [x,y] of [[J.d[0],J.d[0]+z*Math.abs(BLECH)],[J.d[n],J.d[n]-z*Math.abs(BLECH)]]){const Q=[C.pt(J,t0,x),C.pt(J,t1,x),C.pt(J,t1,y),C.pt(J,t0,y)];/* Blechabdeckung wie auf der Wand daneben */
+       for(const G of (U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]]))if(Math.abs(pArea(G[0]))>=2e-4)pieces.push({m:'blech',P:G})}}
       const ly=J.ly||(C.WT[Jw.type]||{}).layers||[];for(let k=0;k<ly.length;k++){const d0=J.d[k],d1=J.d[k+1];if(!(Math.abs(d1-d0)>1e-4))continue;
        const Q=[C.pt(J,t0,d0),C.pt(J,t1,d0),C.pt(J,t1,d1),C.pt(J,t0,d1)];const D=U.length?RB.difference([[ring(Q)]],...U):[[ring(Q)]];
        for(const G of D){if(Math.abs(pArea(G[0]))<2e-4)continue;pieces.push({m:C.bruMat?C.bruMat(t,ly[k][0],k===J.core):ly[k][0]/* gleiches Material wie im Schnitt (huelle C.bruMat) */,P:G,_rand:eig?1:0})}}}}
@@ -232,4 +237,4 @@ function bruPlan(t,col,id){if(!t||!t.s||t.s.rand!=='bruestung')return null;const
  for(const P of g.outline){const d=P.map(R=>'M'+PSs(R.slice(0,-1)).replace(/ /g,'L')+'Z').join('');o+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${C.lw(.35)}" stroke-linejoin="miter" data-t5bru="umriss"/>`}
  return o+'</g>'}
 
-C.tuer5={get busy(){return BUSY},lim5,effAng,geo,patch,bruGeo,bruPlan,get PC(){return PC}};
+C.tuer5={get busy(){return BUSY},isDreh,lim5,effAng,geo,patch,bruGeo,bruPlan,get PC(){return PC}};

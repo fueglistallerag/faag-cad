@@ -22,7 +22,7 @@ for(const [k,name] of [['a:','Fassade'],['s:','Schnitt']]){await auf(k);const v0
 // andere Ansicht: altes Mass weg
 await werk('messen');const q=await S([1,1]);await p.mouse.click(...q);await auf('a:');ok(!await mt(),'Wechsel der Ansicht nimmt das Gemessene mit weg');await ev(()=>CAD.setTool('sel'));
 // übrige Werkzeuge
-await auf('s:');for(const [t,f,w] of [['kote',()=>/Kote setzen/.test(document.querySelector('#svg').textContent),'Kote'],['detail',()=>true,'Detail'],['wolke',()=>CAD.tool==='wolke','Wolke'],['mass',()=>CAD.tool==='messen','Vermassen misst hier']]){await ev(t=>CAD.setTool(t),t);await W(150);ok(await vm()==='schnitt'&&await ev(f),w+' bleibt im Schnitt');await p.keyboard.press('Escape');await W(80);await ev(()=>CAD.setTool('sel'))}
+await auf('s:');for(const [t,f,w] of [['kote',()=>/Kote setzen/.test(document.querySelector('#svg').textContent),'Kote'],['detail',()=>true,'Detail'],['wolke',()=>CAD.tool==='wolke','Wolke'],['mass',()=>CAD.tool==='mass','Vermassen']]){await ev(t=>CAD.setTool(t),t);await W(150);ok(await vm()==='schnitt'&&await ev(f),w+' bleibt im Schnitt');await p.keyboard.press('Escape');await W(80);await ev(()=>CAD.setTool('sel'))}
 await ev(()=>CAD.setTool('wall'));await W(200);ok(await vm()==='plan'&&await ev(()=>/Wand.*nur im Grundriss/.test(document.querySelector('#ans').textContent)),'Wand: wechselt in den Grundriss und sagt es');
 await ev(()=>CAD.setTool('messen'));await W(100);const u=await S([0,0]),w2=await S([3,0]);await p.mouse.click(...u);await p.mouse.move(w2[0],w2[1],{steps:3});await p.mouse.click(...w2);ok(await ev(()=>!!document.querySelector('#svg [data-b2mess="fix"]')&&!document.querySelector('#svg [data-messen]')),'Grundriss misst wie bisher');
 await zu();console.log('errs',JSON.stringify(errs))})();

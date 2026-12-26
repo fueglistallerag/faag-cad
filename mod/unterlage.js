@@ -122,7 +122,7 @@ function mainAngle(ents){let x=0,y=0;for(const e of ents){if(e.x||e.a)continue;f
 let BUSY='';
 function busy(t){BUSY=t||'';if(t)C.say(t);if(box)panel()}
 const KB=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-async function loadFile(file){
+async function loadFile(file,welt){
  if(C.viewMode!=='plan')C.setView('plan');
  if(C.tool!=='unterlage')C.setTool('unterlage');
  const name=file.name||'Unterlage',ext=name.toLowerCase().split('.').pop();
@@ -144,12 +144,23 @@ async function loadFile(file){
   else if(/^(png|jpe?g|gif|webp|bmp)$/.test(ext)||(file.type||'').startsWith('image/')){step='Bild lesen';busy(`Lese Bild «${esc(name)}» (${KB(file.size)}) …`);let dpi=null;try{dpi=dpiOf(new Uint8Array(await file.slice(0,65536).arrayBuffer()))}catch(e){}
    const src0=await readURL(file),w0=(await imgOf(src0)).naturalWidth,src=await shrink(src0);const im=await imgOf(src);
    const u={...base,kind:'img',img:{src,w:im.naturalWidth,h:im.naturalHeight},cal:false};if(dpi)u.dpi=dpi*im.naturalWidth/w0;
-   const e=C.extents(C.M.cur);u.s=e?Math.max(e[2]-e[0],e[3]-e[1])*1.3/Math.max(u.img.w,u.img.h):20/Math.max(u.img.w,u.img.h);place(u);busy();add1(u);
-   C.say(`Bild «${esc(name)}» als Unterlage (gesperrt). `+await auto(u))}
+   const e=C.extents(C.M.cur);u.s=e?Math.max(e[2]-e[0],e[3]-e[1])*1.3/Math.max(u.img.w,u.img.h):20/Math.max(u.img.w,u.img.h);
+   // World-Datei (.pgw/.jgw/.wld) daneben: Bild lagerichtig in LV95 unter das Projekt (Planauskunft der Werke, geoag.ch; Christian 26.12.2026)
+   const wt=welt?weltLage(await welt.text(),w0/im.naturalWidth,u):'';if(!wt)place(u);busy();add1(u);
+   C.say(`Bild «${esc(name)}» als Unterlage (gesperrt). `+(wt||await auto(u)))}
   else{busy();C.say(`Das Format «.${esc(ext)}» kenne ich nicht. Möglich sind DXF, PDF, PNG und JPG (DWG bitte als DXF exportieren).`)}
  }catch(e){console.warn(e);busy();const m=String(e&&e.message||e||'');
   C.say(`Die Datei «${esc(name)}» liess sich nicht laden (${esc(step||'lesen')}${m?': '+esc(m.slice(0,120)):''}).`+(ext==='pdf'?' Tipp: PDF als PNG speichern und das Bild laden.':''))}
 }
+// World-Datei: A D B E C F (Pixelgrösse, Drehung, Mitte des Pixels oben links). Bildkoordinaten f = (px, −py) → LV95 = Ecke + A·f
+function weltLage(txt,k,u){const v=String(txt).trim().split(/\s+/).map(Number);if(v.length<6||!v.every(isFinite))return'';const [A,D,B,E,Cx,Fy]=v;if(Math.abs(D)>1e-9||Math.abs(B)>1e-9||Math.abs(A+E)>Math.abs(A)*1e-6)return'World-Datei gedreht oder verzerrt: bitte mit «Einpassen 2 Punkte» setzen.';
+ const O=[Cx-A/2,Fy-E/2];if(!(O[0]>2.4e6&&O[0]<2.9e6&&O[1]>1.05e6&&O[1]<1.35e6))return'World-Datei nicht in LV95: bitte mit «Einpassen 2 Punkte» setzen.';
+ const g=C.GEL&&C.GEL.G();if(!(g&&g.o&&isFinite(g.o[0])))return'Bild hat LV95-Lage, das Projekt aber noch keine: zuerst die Parzelle laden.';
+ const r=-(g.rot||0)*Math.PI/180,dx=O[0]-g.o[0],dy=O[1]-g.o[1],d=Math.hypot(dx,dy);if(d>3000)return'';
+ u.s=A*k;u.r=r;u.t=[dx*Math.cos(r)-dy*Math.sin(r),dx*Math.sin(r)+dy*Math.cos(r)];u.cal=true;u.geo={art:'LV95',o:O,welt:1,lage:1};return`Mit World-Datei lagerichtig (LV95) unter das Projekt gesetzt, 1 Pixel = ${(A*100).toFixed(1)} cm.`}
+// mehrere Dateien: Bild und gleichnamige World-Datei zusammen, sonst die erste Datei wie bisher
+function mitWelt(fs){const st=n=>n.replace(/\.[^.]+$/,'').toLowerCase(),W=fs.filter(f=>/\.(pgw|jgw|wld|pngw|jpgw)$/i.test(f.name)),R=fs.filter(f=>!W.includes(f));if(!R.length)return C.say('Nur eine World-Datei gewählt: bitte das Bild (PNG/JPG) zusammen mit der World-Datei wählen.');
+ (async()=>{for(const f of R.slice(0,W.length?R.length:1)){await loadFile(f,W.find(w=>st(w.name)===st(f.name))||(R.length===1&&W.length===1?W[0]:null))}})()}
 function add1(u){prep(u);if(u.lock===false&&!u._frei)u.lock=true;/* mod:unterlage2 gleich gesperrt */u._am=Date.now();list(u.lv).push(u);act=u.id;det=null;mode=null;pts=[];save();fitTo(u);panel();C.renderPlan()}
 function place(u){u.t=[0,0];const b=modelBox(u),e=C.extents(refLv());/* mod:unterlage2 leeres Geschoss: am Geschoss mit Wänden */
  if(e)u.t=[(e[0]+e[2])/2-(b[0]+b[2])/2,(e[1]+e[3])/2-(b[1]+b[3])/2];else u.t=[-b[0],-b[1]]}
@@ -303,7 +314,7 @@ function panel(){
 #ulp button.on{background:#dbe7ff;border-color:#3b6fb6}#ulp button.go{background:#1f6feb;color:#fff;border-color:#1f6feb}#ulp .u{border:1px solid #e4e6ea;border-radius:8px;padding:5px 6px;margin:4px 0;cursor:pointer}#ulp .u.on{border-color:#3b6fb6;background:#f3f7ff}
 #ulp .ly{max-height:110px;overflow:auto;border:1px solid #eee;border-radius:6px;padding:3px}#ulp .ly label{display:block;white-space:nowrap}#ulp small{color:#667}#ulp .warn{color:#b35c00}#ulp input[type=number]{width:70px}#ulp .det{background:#f8f9fb;border-radius:8px;padding:6px;margin-top:6px}#ulp .un{display:flex;align-items:center;gap:4px}#ulp .un b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ulp button.ic{padding:2px 4px;line-height:0;background:#fff;color:#667}#ulp button.ic:hover{color:#c92a2a;border-color:#e03131}#ulp button.kl{font-size:11px;padding:3px 7px;color:#445}#ulp details summary{cursor:pointer;color:#445}`;
   document.head.appendChild(st);
-  const fi=document.createElement('input');fi.type='file';fi.id='ul_file';fi.accept='.dxf,.pdf,.png,.jpg,.jpeg,.gif,.webp,.dwg,.ifc,.rvt,.pln,image/*,application/pdf';fi.style.display='none';fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)loadFile(f)};document.body.appendChild(fi);
+  const fi=document.createElement('input');fi.type='file';fi.id='ul_file';fi.accept='.dxf,.pdf,.png,.jpg,.jpeg,.gif,.webp,.dwg,.ifc,.rvt,.pln,.pgw,.jgw,.wld,image/*,application/pdf';fi.multiple=true;fi.style.display='none';fi.onchange=()=>{const fs=[...fi.files];fi.value='';mitWelt(fs)};document.body.appendChild(fi);
   box.addEventListener('click',onClick);box.addEventListener('change',onChange);box.addEventListener('input',onInput);
   box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ul_len'){e.preventDefault();applyLen()}});
  }
@@ -648,7 +659,7 @@ C.HOOKS.refresh.push(()=>{if(ULK!==null&&projWechsel())C.renderPlan()});
 C.HOOKS.start.push(()=>{load();
  const pl=document.querySelector('#plan');
  pl.addEventListener('dragover',e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
- pl.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();loadFile(f)});
+ pl.addEventListener('drop',e=>{const fs=e.dataTransfer&&e.dataTransfer.files?[...e.dataTransfer.files]:[];if(!fs.length)return;e.preventDefault();mitWelt(fs)});
 });
 C.TOOLDEFS.push({name:'unterlage',description:'Unterlage (alter Plan als DXF/PDF/Bild) im aktuellen Geschoss: aktion erkennen (Wände/Öffnungen als Vorschau), uebernehmen (als echte Wände, Öffnungen, Räume), aus, ein, sperren, loeschen. Optional aussenwand (AW36|AW38) und innenwand (IW15|IW20|LW10) für die Zuordnung.',
  inputSchema:{type:'object',properties:{aktion:{enum:['erkennen','uebernehmen','aus','ein','sperren','loeschen']},aussenwand:{type:'string'},innenwand:{type:'string'}},required:['aktion']},

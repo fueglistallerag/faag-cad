@@ -377,7 +377,7 @@ function esDraw(w,d,e){const o=[],hide=EDR&&EDR.e===e&&EDR.moved?EDR.i:-1,RH=C.r
   if(s.zm!=null&&s.zm<1.2){if(s.art==='auszug')ln([x0+.03,d-.05],[x1-.03,d-.05],1);continue}// niedriger als die Schnittebene: kein Kreuz; Auszug mit Frontlinie
   ln([x0,0],[x1,d],0);ln([x1,0],[x0,d],0)}// wie Hochschrank: Kontur und Kreuz
  // Blende bis an die schräge Wand
- if(C.moebel&&C.moebel.ueb)for(const [k,x,sg] of [['xa',0,-1],['xb',w,1]]){const U=y=>C.moebel.ueb(e,k,y);if(U(d)>.003)o.push(Ln([[x,d],[x+sg*U(d),d]],0,0),Ln([[x,d-.02],[x+sg*U(d-.02),d-.02]],0,1))}
+ if(C.moebel&&C.moebel.ueb)for(const [k,x,sg] of [['xa',0,-1],['xb',w,1]]){const U=y=>C.moebel.ueb(e,k,y);if(U(d)>.003){ln([x,d],[x+sg*U(d),d],0);ln([x,d-.02],[x+sg*U(d-.02),d-.02],1)}}
  return o}
 function esInstall(){const S=SYMS();if(!S||!S.schrank_e)return;Object.assign(S.schrank_e,{n:'Einbauschrank (aufziehen, à 60 cm)',w:1.2,d:ED,vw:1,vd:1,wand:1,es6:1,draw:(w,d,e)=>esDraw(w,d,e)});delete S.schrank_e.b3}
 esInstall();
