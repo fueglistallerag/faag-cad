@@ -3,7 +3,7 @@
 //  · Automatisch, bei jedem Zeichnen aus dem Modell gerechnet (nichts wird gespeichert, darum immer aktuell):
 //    je Wand    eine Masslinie parallel zur Wand auf die Eckpunkte beider Wandseiten, durchlaufend über mehrere Räume (Christian 24.12.2026)
 //    bis 1:50   dazu die Türen (Breite oben, Höhe unten), Dicken der Querwände, am Ende die Fassade · 1:100 nur die Längen · kleiner: keine
-//    Winkel     nur wenn nicht 90°, je Richtungspaar und Geschoss einmal
+//    Winkel     jeder ausser 90°, je Ecke zweier Wände einmal
 //  · Kein Mass doppelt: was schon eine gesetzte Kette (M.dims) oder ein Winkelmass (M.angs) zeigt, fällt weg.
 //  · Anpassen: Masslinie anklicken (blau), ziehen = wird zu einer bleibenden Kette am neuen Ort, Entf = bleibt weg (M.innenAus).
 //  · Gesetzte Ketten laufen mit: jeder Masspunkt merkt sich seine Öffnung/Wandflucht (d._r) und wird beim Speichern neu gelesen.
@@ -11,7 +11,7 @@ import {system,Loeser} from './bestimmt.js';
 const C=window.CAD,H=C.HOOKS,NS='http://www.w3.org/2000/svg';
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
-const DEG=Math.PI/180,SENK=.002,WINKEL=.005,WANDMAX=.65;// SENK: Toleranz parallel (0.1°), WINKEL: ab 0.3° neben 90° wird der Winkel angeschrieben, WANDMAX: dickste Wand zwischen zwei Räumen einer Kette
+const DEG=Math.PI/180,SENK=.002,WINKEL=.005*DEG,WANDMAX=.65;// SENK: Toleranz parallel (0.1°), WINKEL: bis 0.005° neben 90° ist genau rechtwinklig (C.winkelTol), alles andere wird angeschrieben, WANDMAX: dickste Wand zwischen zwei Räumen einer Kette
 const mod=(a,m)=>((a%m)+m)%m;
 const infOf=w=>C.infC.get(w.id)||C.info(w);
 
@@ -208,24 +208,23 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
   fertigK.push({u,v,v0,t0:T[0].t,t1:T[T.length-1].t});
   setzen({art:'kette',keys:F.W.map(w=>(K.key||'m:')+w.id),u,seg,tuer:O.length>0,pts:T.map(q=>q.p),hilfs})}
 
- /* 2. Winkel, wo es nicht 90° ist: jede Ecke der Aussenwände, innen je Richtungspaar einmal */
- const PLATZ=2.4;// höchstens eine dünne Linie unter der Gradzahl, nie ein Text, Möbel oder Apparat
- const PA=new Map(),paar=(u1,u2)=>{const a=fam(u1),b=fam(u2);return[FAM.indexOf(a),FAM.indexOf(b)].sort().join('/')};const fertig=new Set();
- for(const a of C.M.angs||[]){if(a.lv!==lv)continue;const P=C.winkel.lagen(a);fertig.add(paar(nrm(sub(P[0].L[1],P[0].L[0])),nrm(sub(P[1].L[1],P[1].L[0]))))}
+ /* 2. Jeder Winkel, der nicht 90° ist: ohne Angabe gilt rechtwinklig (Christian 26.12.2026). Je Paar zweier Wände einmal, am T-Stoss ergibt sich
+       der zweite Winkel aus dem ersten. */
+ const PA=new Map(),hand=new Set((C.M.angs||[]).filter(a=>a.lv===lv&&a.r).map(a=>a.r.map(x=>x&&x.id).sort().join(':')));
  for(const R of RR)R.E.forEach((e,i)=>{const v=R.E[(i+R.E.length-1)%R.E.length];if(e.bg||v.bg||!e.w||!v.w||e.w===v.w||e.L<.3||v.L<.3)return;if(Math.abs(dot(e.u,v.u))<=WINKEL||Math.abs(cr(e.u,v.u))<=WINKEL)return;
-  const inn=Math.PI-Math.atan2(cr(v.u,e.u),dot(v.u,e.u));const p=paar(e.u,v.u),key='w:'+[v.w.id,e.w.id].sort().join(':');
-  if(!PA.has(p))PA.set(p,[]);PA.get(p).push({v,e,key,inn:inn/DEG,X:e.a})});
+  const inn=Math.PI-Math.atan2(cr(v.u,e.u),dot(v.u,e.u)),key='w:'+[v.w.id,e.w.id].sort().join(':');if(aus.has(key)||hand.has(key.slice(2)))return;
+  if(!PA.has(key))PA.set(key,[]);PA.get(key).push({v,e,key,inn:inn/DEG,X:e.a})});
  // bester Bogen für eine Ecke; über 180° (einspringende Ecke) der gleich grosse Gegenwinkel im Raum
- const bogen=k=>{let best=null;const um=k.inn>180?-1:1,d1=mul(k.v.u,-um),d2=mul(k.e.u,um),m=nrm(add(d1,d2));for(const mm of [9,12,14,16,18,20,22,24,26,28,30,32,34,36,40]){const r=pm(mm);if(r>Math.min(k.v.L,k.e.L)*.9)continue;
-   const tp=add(k.X,mul(m,r+fs)),q=[-m[1],m[0]],b=box(tp,q,breite('00.0°')/2,fs/2),t=kostenText(b,true),c=t+mm*.06+(k.inn<30?1:0);if(!best||c<best.c)best={c,t,k,r,b,um}}return best};
- const winkel=({k,r,b,um})=>{texte.push(b);out.push({art:'winkel',keys:[k.key],r:[{k:'w',id:k.v.w.id,f:k.v.f},{k:'w',id:k.e.w.id,f:k.e.f}],L:[[k.v.a,k.v.b],[k.e.a,k.e.b]],s:[-um,um],rad:r})};
- // jede schiefe Ecke von zwei Aussenwänden, solange Platz ist (Christian 25.12.2026: «Bei der Ecke im Keller kein Mass vom Winkel»)
- const hand=new Set((C.M.angs||[]).filter(a=>a.lv===lv&&a.r).map(a=>a.r.map(x=>x&&x.id).sort().join(':')));
- for(const [p,K] of PA)for(const k of K){if(!istAussen(k.v.w)||!istAussen(k.e.w))continue;if(aus.has(k.key)||hand.has(k.key.slice(2))){fertig.add(p);continue}const x=bogen(k);if(!x||x.t>=PLATZ)continue;winkel(x);fertig.add(p)}
- // übrige Richtungspaare (Innenwände) einmal
- for(const [p,K] of PA){if(fertig.has(p)||K.some(k=>aus.has(k.key)))continue;let best=null;
-  for(const k of K){if(k.inn>180)continue;const x=bogen(k);if(x&&(!best||x.c<best.c))best=x}
-  if(best)winkel(best)}
+ const bogen=k=>{let best=null;const um=k.inn>180?-1:1,d1=mul(k.v.u,-um),d2=mul(k.e.u,um),a1=Math.atan2(d1[1],d1[0]);let da=Math.atan2(d2[1],d2[0])-a1;da=mod(da+Math.PI,2*Math.PI)-Math.PI;
+  for(const mm of [9,12,14,16,18,20,22,24,26,28,30,32,34,36,40]){const r=pm(mm);if(r>Math.min(k.v.L,k.e.L)*.9)continue;
+   for(const f of [.5,.35,.65,.22,.78]){const m=[Math.cos(a1+da*f),Math.sin(a1+da*f)],tp=add(k.X,mul(m,r+fs)),q=[-m[1],m[0]],b=box(tp,q,breite('00.00°')/2,fs/2),t=kostenText(b,true),c=t+mm*.06+Math.abs(f-.5)*2+(k.inn<30?1:0);if(!best||c<best.c)best={c,t,k,r,b,um,f}}}return best};
+ const winkel=({k,r,b,um,f})=>{texte.push(b);out.push({art:'winkel',keys:[k.key],r:[{k:'w',id:k.v.w.id,f:k.v.f},{k:'w',id:k.e.w.id,f:k.e.f}],L:[[k.v.a,k.v.b],[k.e.a,k.e.b]],s:[-um,um],rad:r,f})};
+ // Aussenwände zuerst, dann die Innenwände, jeweils an der freiesten Seite
+ const aw=K=>K.some(k=>istAussen(k.v.w)&&istAussen(k.e.w));
+ // Vorwand und Wand dahinter (oder zwei Vorwände an derselben Wand) treffen dieselbe Wand im gleichen Winkel: eine Angabe reicht
+ const vw=w=>/^VW/.test(w.type),da=[],GL=[...PA.values()].sort((a,b)=>aw(b)-aw(a)||K_vw(a)-K_vw(b));function K_vw(K){return vw(K[0].v.w)||vw(K[0].e.w)}
+ const wie=(K,G)=>K.some(k=>G.some(g=>dist(k.X,g.X)<1&&[[k.v,k.e],[k.e,k.v]].some(([a,b])=>vw(a.w)&&[[g.v,g.e],[g.e,g.v]].some(([c,d])=>b.w===d.w&&Math.abs(cr(a.u,c.u))<=WINKEL))));
+ for(const K of GL){if(K_vw(K)&&da.some(G=>wie(K,G)))continue;da.push(K);let best=null;for(const k of K){const x=bogen(k);if(x&&(!best||x.c<best.c))best=x}if(best)winkel(best)}
  return out;
 
  // Texte festlegen: passt die Zahl nicht in ihr Feld, steht sie unter der Linie (wie im Büroplan)
@@ -241,8 +240,8 @@ function istAussen(w){const T=C.WT[w.type];return !!T&&(T.aw||T.layers.some(l=>l
 let WAHL=null;// gewähltes automatisches Mass: {lv, keys}
 const gewaehlt=(K,lv)=>!!(WAHL&&WAHL.lv===lv&&K.keys.join()===WAHL.keys.join());
 function kSvg(K,i,on){const c=on?'#0a84ff':C.massF();let o='';
- if(K.art==='winkel'){const g=C.winkel.geo(K.L[0],K.L[1],K.s,K.rad);if(!g)return'';const pt=[];for(let j=0;j<=16;j++){const t=g.t1+g.dt*j/16;pt.push(C.W2S(add(g.X,[Math.cos(t)*g.rad,Math.sin(t)*g.rad])).map(v=>v.toFixed(1)).join(','))}
-  return `<g data-iawinkel="${g.wert.toFixed(1)}">${C.winkel.angSvg(g,K.L.map(L=>({L})),c,null,true)}<polyline data-iahit="${i}" class="grip" points="${pt.join(' ')}" fill="none" stroke="transparent" stroke-width="12" style="cursor:move"/></g>`}
+ if(K.art==='winkel'){const g=C.winkel.geo(K.L[0],K.L[1],K.s,K.rad);if(!g)return'';g.f=K.f;const pt=[];for(let j=0;j<=16;j++){const t=g.t1+g.dt*j/16;pt.push(C.W2S(add(g.X,[Math.cos(t)*g.rad,Math.sin(t)*g.rad])).map(v=>v.toFixed(1)).join(','))}
+  return `<g data-iawinkel="${C.winkel.zahl(g.wert)}">${C.winkel.angSvg(g,K.L.map(L=>({L})),c,null,true)}<polyline data-iahit="${i}" class="grip" points="${pt.join(' ')}" fill="none" stroke="transparent" stroke-width="12" style="cursor:move"/></g>`}
  for(const s of K.seg){let z=C.dimSeg(s.a,s.b,null,null,c,s.t,s.h||'');
   if(s.unten)z=z.replace(/(<text [^>]*?) y="[-\d.]+"/,(m,a)=>`${a} y="${(Math.max(7,C.T(2.2))*1.05).toFixed(1)}"`);
   z=z.replace(/<line /g,'<line pointer-events="none" ');// Klick geht auf die breite Trefferlinie darunter
@@ -357,10 +356,10 @@ H.dimPos.unshift((D,self,p)=>{if(self||D!==C.dimPlace||D.fixed||!p||D.pts.length
 
 /* ---------- DXF: Innenketten und Winkel ---------- */
 H.dxf=H.dxf||[];H.dxf.push((lv,{LN,TX,O,pre})=>{const l=pre+'MASS',tk=(q,u)=>{const v=mul(nrm(add(u,[-u[1],u[0]])),.08);LN(l,O(add(q,v)),O(sub(q,v)))};
- const winkel=(L,s,rad)=>{const g=C.winkel.geo(L[0],L[1],s,rad);if(!g)return;const N=Math.max(6,Math.ceil(Math.abs(g.dt)/DEG/6)),P=t=>add(g.X,[Math.cos(t)*rad,Math.sin(t)*rad]);for(let i=0;i<N;i++)LN(l,O(P(g.t1+g.dt*i/N)),O(P(g.t1+g.dt*(i+1)/N)));
-  const m=g.t1+g.dt/2;TX(l,O(add(g.X,mul([Math.cos(m),Math.sin(m)],rad+.12))),.12,(Math.round(g.wert*10)/10).toFixed(1)+'%%d')};
+ const winkel=(L,s,rad,f=.5)=>{const g=C.winkel.geo(L[0],L[1],s,rad);if(!g)return;const N=Math.max(6,Math.ceil(Math.abs(g.dt)/DEG/6)),P=t=>add(g.X,[Math.cos(t)*rad,Math.sin(t)*rad]);for(let i=0;i<N;i++)LN(l,O(P(g.t1+g.dt*i/N)),O(P(g.t1+g.dt*(i+1)/N)));
+  const m=g.t1+g.dt*f;TX(l,O(add(g.X,mul([Math.cos(m),Math.sin(m)],rad+.12))),.12,C.winkel.zahl(g.wert)+'%%d')};
  for(const a of C.M.angs||[])if(a.lv===lv.id)winkel(C.winkel.lagen(a).map(x=>x.L),a.s,a.rad);
- if(!C.chains)return;for(const K of layout(lv.id)){if(K.art==='winkel'){winkel(K.L,K.s,K.rad);continue}LN(l,O(K.a),O(K.b));tk(K.seg[0].a,K.u);
+ if(!C.chains)return;for(const K of layout(lv.id)){if(K.art==='winkel'){winkel(K.L,K.s,K.rad,K.f);continue}LN(l,O(K.a),O(K.b));tk(K.seg[0].a,K.u);
   for(const s of K.seg){tk(s.b,K.u);const m=mul(add(s.a,s.b),.5),ob=oben(K.u);TX(l,O(add(m,mul(ob,s.unten?-.18:.06))),.12,s.t);if(s.h)TX(l,O(add(m,mul(ob,-.18))),.12,s.h)}}});
 
 H.innenmasse=lv=>{zurueck(lv);HCACHE.clear();return layout(lv).filter(K=>K.art==='kette').length};H.innenWeg=alleWeg;
