@@ -141,7 +141,7 @@ H.chkFilter.push(L=>{const M=C.M;if(!M)return L;
  const out=[];for(const c of L){if(quittiert(c))continue;const k=qKey(c);if(q[k])delete q[k];out.push(c)}
  return out});
 function abhaken(cs){const q=QS();for(const c of cs)q[qKey(c)]={sig:sigOf(c),t:c[1]};C.CHK=(C.CHK||[]).filter(c=>!quittiert(c));C.commit()}
-S3.abhaken=abhaken;
+S3.abhaken=abhaken;S3.quittiert=quittiert;/* mod:schluss */
 // Liste rechts: ✓ und × wirken sofort als «abgehakt» (verschwindet), unten «n abgehakt · zeigen» mit «wieder anzeigen»
 let ZEIGQ=false;
 function quittListe(){const ch=$('#checks');if(!ch||!C.M)return;const q=C.M.pruefQuitt||{},ks=Object.keys(q);let d=ch.querySelector('.s3q');
