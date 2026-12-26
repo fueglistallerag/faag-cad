@@ -26,7 +26,7 @@ const FENSTER=[
  {id:'glas',n:'Glas',k:['glas','uw','bsk'],t:['glas'],x:o=>String(o.glas||TT(o,'glas')||'').split(',')[0]},
  {id:'sonne',n:'Sonnenschutz',k:['sk','skh','skm','skl','skv','vs'],t:['sk','skh'],x:o=>o.sk?'':'keiner'},
  {id:'lage',n:'Lage in der Wand',k:['lage','frei'],t:['lage','frei'],x:o=>({mw:'aussen',daemm:'in der Dämmung',innen:'innen'})[o.lage||'mw']||''},
- {id:'verb',n:'Rahmenverbreiterung',k:['rvo','rvd'],h:()=>!!C.rahmenverb,x:o=>o.rvd?'bis Decke':o.rvo>0?cm(o.rvo)+' cm':'ohne'},// mod/rahmenverb.js rechnet am Ziel
+ {id:'verb',n:'Rahmenverbreiterung',k:['rvo','rvd','rvl','rvr','rvu'],h:()=>!!C.rahmenverb,x:o=>{const v=verbVon(o),S=v.S||{};return joinT([v.rvd?'oben bis Decke':v.rvo>0&&'oben '+cm(v.rvo),...SEITEN.map(k=>S[k]>0&&k+' '+cm(S[k]))])||'ohne'}},// mod/rahmenverb.js rechnet am Ziel
  {id:'rest',n:'Übriges',rest:1},
  {id:'oeff',n:'Öffnungsart',k:['oa','fl','flFix','teil','fest','typ','bib','biblio','stuff'],t:['stulp'],aus:1,x:o=>(o.fl||1)+' Flügel'},
  {id:'gross',n:'Grösse',k:['w','h','sill','fmass'],aus:1,x:o=>`${cm(o.w)} × ${cm(o.h)} cm`}];
@@ -98,17 +98,26 @@ function anschluss(s,o){const A=C.tueran;let err='';if((+s.ans||0)!==(+o.ans||0)
  if(!o.ea||o.ea==='haustuer'){if((s.bl!=null)!==(o.bl!=null))A.setzeOben(o,s.bl!=null?1:0);setze(o,s,'os')}
  for(const k of ['schw','abel','az','gra'])setze(o,s,k);return err}
 
-// Fenster: Verbreiterung oben, «bis Decke» aus Brüstung und Geschoss des Ziels, das Fenster selber bleibt gleich hoch
-function verbreiterung(s,o){const r=C.rahmenverb.setze(o,s.rvo||0,!!s.rvd);if(r&&r.err)return r.err;if(s.rvo===undefined)delete o.rvo;return''}
+// Fenster: Rahmenverbreiterung (mod/rahmenverb). Nie Felder kopieren: sie stecken in Breite, Höhe, Brüstung und Lage, links/rechts gilt von
+// aussen gesehen, «bis Decke» rechnet mit Brüstung und Geschoss des Ziels. Das Fenster selber bleibt gleich gross am Ort.
+const SEITEN=['links','rechts','unten'];
+const verbVon=o=>({rvo:o.rvo,rvd:o.rvd,S:C.rahmenverb.seiten?kopie(C.rahmenverb.seiten(o)):null});
+function verbSetzen(o,v){const R=C.rahmenverb;let err='';if(v.S&&R.setzeSeite)for(const k of SEITEN){const r=R.setzeSeite(o,k,v.S[k]||0);if(r&&r.err)err=r.err}
+ const r=R.setze(o,v.rvo||0,!!v.rvd);if(r&&r.err)return r.err;if(v.rvo===undefined)delete o.rvo;return err}
+// Fenstergrösse ohne Verbreiterung übernehmen, die Verbreiterung des Ziels kommt danach wieder dazu
+function fensterGroesse(s,o){const R=C.rahmenverb,v=verbVon(o),L=C.fenL?C.fenL(s):{w:s.w,h:R.licht(s)};verbSetzen(o,{rvo:0,S:{}});o.w=L.w;o.h=L.h;o.sill=r5((s.sill||0)+(+s.rvu||0));return v}
 
 // Eine Vorlage auf ein Ziel. true = geändert, false = war schon gleich, Text = geht nicht
 function aufEins(q,z){const s=q.el,o=z.el,vor=J(o),L=q.gr.filter(g=>an(q,g)&&(!g.h||g.h(s)));let err='';
  if(q.k==='open'){typSetzen(q,o,L);
-  for(const g of L){if(g.id==='gross')continue;if(g.id==='anschl'){if(q.rolle===z.rolle)err=anschluss(s,o)||err;continue}if(g.id==='verb'){err=verbreiterung(s,o)||err;continue}
+  for(const g of L){if(g.id==='gross')continue;if(g.id==='anschl'){if(q.rolle===z.rolle)err=anschluss(s,o)||err;continue}if(g.id==='verb')continue
    for(const k of g.rest?restK(q,o):g.k||[])setze(o,s,k);
    if(g.id==='oeff'&&o.kind==='fenster'&&!o.flFix)delete o.fl}
-  if(L.some(g=>g.id==='gross')){const alt={w:o.w,h:o.h,t:o.t,sill:o.sill};for(const k of ['w','h','bh','et','dg'])setze(o,s,k);if(o.kind==='fenster'){o.sill=s.sill;if(C.rahmenverb)o.h=r5(C.rahmenverb.licht(s)+C.rvO(o))}const lv=C.lvOf(lvVon(o)),f=C.fitOpening(wandOf(o),o.t,o.w,o);
-   if(f.err||(lv&&(o.sill||0)+o.h>lv.h+1e-6)){Object.assign(o,alt);err=f.err||'zu hoch für das Geschoss'}else o.t=f.t}}
+  const passt=()=>{const lv=C.lvOf(lvVon(o)),f=C.fitOpening(wandOf(o),o.t,o.w,o);if(f.err||(lv&&(o.sill||0)+o.h>lv.h+1e-6))return f.err||'zu hoch für das Geschoss';o.t=f.t;return''};
+  const RV=o.kind==='fenster'&&C.rahmenverb,verb=RV&&L.some(g=>g.id==='verb');
+  if(L.some(g=>g.id==='gross')){const alt=kopie(o);let v=null;if(RV)v=fensterGroesse(s,o);else{for(const k of ['w','h','bh','et','dg'])setze(o,s,k);if(o.kind==='fenster')o.sill=s.sill}
+   let e=passt();if(!e&&v&&!verb)e=verbSetzen(o,v);if(e){for(const k of Object.keys(o))delete o[k];Object.assign(o,alt);err=e}}
+  if(verb)err=verbSetzen(o,verbVon(s))||err}
  else for(const g of L){for(const k of g.alles?[...new Set([...Object.keys(s),...Object.keys(o)])].filter(k=>!OHNE.has(k)):g.k)setze(o,s,k);
   if(q.k==='room'&&g.id==='boden'){// Format und Verlegung gehen mit, Richtung und Beginn gehören zum Raum
    if(s.bod){const a=o.bod||{},n=kopie(s.bod);for(const k of ['w','dr','ax','ox','ay','oy'])if(a[k]!==undefined)n[k]=a[k];else if(k==='ox'||k==='oy')n[k]=0;o.bod=n}else delete o.bod}
