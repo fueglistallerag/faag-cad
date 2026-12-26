@@ -109,7 +109,10 @@ STX.svg=(st,isS,above)=>{const G=shape(st),T=C.T,lw=C.lw,col=isS?'#0a84ff':'#111
  const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)if(!above)/* Treppe aus dem Geschoss darunter ohne Nummern: sie standen doppelt neben denen der Treppe dieses Geschosses (Christian 25.12.2026, Ausdruck 911) */G.treads.forEach((Tq,k)=>{const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
   s+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-family="${C.FONT}" fill="${above?gc:isS?'#0a84ff':'#333'}" pointer-events="none">${k+1}</text>`});
  if(!above&&C.pv.s>25){const c=C.stairCalc(st),m=G.at(Math.min(G.tot*.25,G.sCut*.5)),p=C.W2S(add(m.c,mul(sub(m.l,m.c),.5)));s+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.max(8,T(1.7))}" font-family="${C.FONT}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${c.n} × ${(c.r*100).toFixed(1)} / ${(c.g*100).toFixed(1)}</text>`}
- return above?s:`<g data-id="${st.id||''}">${s}</g>`};
+ // Striche der Treppe von unten fangen keinen Klick ab (sonst traf man auf der Lauflinie nichts); gewählt wird sie über STX.untenHit
+ return above?`<g pointer-events="none">${s}</g>`:`<g data-id="${st.id||''}">${s}</g>`};
+// Treppe des Geschosses darunter: der sichtbare Teil ist anklickbar, unter der eigenen Treppe des Geschosses (Christian 26.12.2026)
+STX.untenHit=st=>{const G=shape(st);return `<g data-id="${st.id}" data-unten="1">`+G.treads.filter(q=>q.s1>G.sCut).map(q=>`<polygon points="${PLn(q.poly)}" fill="none" stroke="none" pointer-events="all"/>`).join('')+'</g>'};
 // Umriss der Vereinigung von Rechtecken (ohne innere Linien)
 function holeOutline(R,wd,col){if(!R.length)return'';const xs=[...new Set(R.flatMap(r=>[r[0],r[2]]).map(v=>Math.round(v*1e4)/1e4))].sort((a,b)=>a-b),ys=[...new Set(R.flatMap(r=>[r[1],r[3]]).map(v=>Math.round(v*1e4)/1e4))].sort((a,b)=>a-b);
  const F=(i,j)=>{if(i<0||j<0||i>=xs.length-1||j>=ys.length-1)return false;const cx=(xs[i]+xs[i+1])/2,cy=(ys[j]+ys[j+1])/2;return R.some(r=>cx>r[0]&&cx<r[2]&&cy>r[1]&&cy<r[3])};let d='';
