@@ -329,7 +329,7 @@ function renderMenu(m,x,y,sub,st){const d=MENU||document.createElement('div');d.
  const W=window.innerWidth,Hh=window.innerHeight,r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,W-r.width-6))+'px';d.style.top=Math.max(4,Math.min(y,Hh-r.height-6))+'px'}
 function applyTpl(o,id){if(C.sel!==o.id)C.select(o.id);const s=document.querySelector('#props select[data-k="tpl"]');
  if(s&&[...s.options].some(x=>x.value===id)){s.value=id;s.dispatchEvent(new Event('change',{bubbles:true}))}
- else{let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id);if(!T)return;if(o.kind==='tuer'){T=C.tuerRoh(C.M.walls.find(w=>w.id===o.wall),T,{leibd:o.leibd});if(T.dg)o.dg=1;else delete o.dg}/* mod:leibung */Object.assign(o,{tpl:id,w:T.w,h:T.h,sill:T.sill||0},T.x||{});C.commit()}
+ else{let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id);if(!T)return;if(o.kind==='tuer'){T=C.tuerRoh(C.M.walls.find(w=>w.id===o.wall),T,{leibd:o.leibd,ans:o.ans||0,bl:o.bl});if(T.dg)o.dg=1;else delete o.dg}/* mod:leibung */Object.assign(o,{tpl:id,w:T.w,h:T.h,sill:T.sill||0},T.x||{});C.commit()}
  C.say(C.on(o)+': Vorlage '+((o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id)||{name:id}).name+'.')}
 function openMenu(r,e){if(!['plan','schnitt','ansicht','sit'].includes(C.viewMode))return;if(C.viewMode==='sit')r={...r,id:null};/* mod:ausrichten Situation: nur Einträge für die Lage (Ausrichten, Projektnorden) */closeMenu();const m=itemsFor(r);if(!m.L.length)return;renderMenu(m,e.clientX+2,e.clientY+2)}
 document.addEventListener('pointerdown',e=>{if(MENU&&!MENU.contains(e.target))closeMenu()},true);

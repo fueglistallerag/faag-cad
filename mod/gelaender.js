@@ -294,10 +294,12 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],
 
 /* ================= Kragplatte unter auskragenden Geschossen ================= */
 // Ein Geschoss, das über das darunterliegende hinausragt, hatte unten keine Platte (Wand schwebte über nichts).
-function kragplatten(G,li){const A=ana(),M=C.M;if(!A)return;const B=G('slab');
- for(let i=1;i<M.levels.length;i++){if(C.cutTop&&i>li)continue;const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)continue;
+function kragplatten(G,li){const A=ana(),M=C.M;if(!A)return;for(let i=1;i<M.levels.length;i++){if(C.cutTop&&i>li)continue;const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)continue;
   const loops=kragLoops(i);
-  const dk=+lo.db||.28;for(const L of loops)if(L.loch.length)C.huelle.prismH(B.a,B.ids,'',[L,...L.loch],lv.z-dk-.02,lv.z+.005);else C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
+  const dk=+lo.db||.28;for(const L of loops){const B=G(schmal(L)?'daemm':'slab');if(L.loch.length)C.huelle.prismH(B.a,B.ids,'',[L,...L.loch],lv.z-dk-.02,lv.z+.005);else C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}}
+// Schmaler Überstand (Wand oben dicker als unten, z. B. Einstein 42.5 über gedämmter UG-Wand 38): keine Kragplatte, sondern Dämmung bis unter die Wand
+// (Christian 26.12.2026: «Kein Beton ausserhalb der Isolation»). Breite = Fläche durch halben Umfang
+const schmal=L=>{const um=[L,...(L.loch||[])].reduce((s,R)=>s+R.reduce((t,p,i)=>t+len(sub(R[(i+1)%R.length],p)),0),0);return ringA(L)/(um/2)<.25};
 function kragLoops(i){const A=ana(),M=C.M;if(!A||i<1)return[];const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)return[];
  const HZ=huelleZellen(A,i);// Dämmung/Putz der Wand darüber ist keine Auskragung: die Decke endet an der tragenden Schicht (Christian 24.12.2026, Wärmebrücke)
  const R=traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]&&!HZ[k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3),o=R.filter(L=>area(L)>.05);
@@ -324,10 +326,10 @@ H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.level
    o.push(['w',`${lv.name}: Die Dämmung von ${w.id} steht über ${nm}, die keine Aussendämmung hat. Die Betondecke endet bündig mit der tragenden Wand, ihre Stirn bleibt aber ungedämmt: Wärmebrücke. Wand darunter mit Aussendämmung (Wandtyp wechseln) oder die Stirn dämmen.`,w.id,'Bauphysik (SIA 180)'])}}
  return o});
 // Schnitt: Kragplatte geschnitten
-H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;let iv=[ivCut(L)].filter(Boolean);for(const h of L.loch){const q=ivCut(h);if(q)iv=iv.flatMap(([a,b])=>[[a,Math.min(b,q[0])],[Math.max(a,q[1]),b]].filter(([x,y])=>y>x))}for(const [a,b] of iv)if(b-a>.01)cuts.push({u0:a,u1:b,z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
+H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;let iv=[ivCut(L)].filter(Boolean);for(const h of L.loch){const q=ivCut(h);if(q)iv=iv.flatMap(([a,b])=>[[a,Math.min(b,q[0])],[Math.max(a,q[1]),b]].filter(([x,y])=>y>x))}for(const [a,b] of iv)if(b-a>.01)cuts.push(schmal(L)?{u0:a,u1:b,z0:lv.z-(C.faOf?C.faOf(lv):C.FA)-dk,z1:lv.z-(C.faOf?C.faOf(lv):C.FA),mat:'daemm',art:'d_xps',ueb:1}:{u0:a,u1:b,z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
 // Hinweis: auskragend über dem Terrain (Anbau schwebt?)
 H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i];for(const L of kragLoops(i)){let c=[0,0];L.forEach(q=>c=add(c,q));c=mul(c,1/L.length);const h=lv.z-terrain(c);
-  if(h>.6)o.push(['i',`${lv.name}: ${f2(ringA(L))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
+  if(h>.6&&!schmal(L))o.push(['i',`${lv.name}: ${f2(ringA(L))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
 C.gelKrag=()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){let ar=0;for(let k=0;k<A.N;k++)if(A.IN[i][k]&&!A.IN[i-1][k]&&!A.T[i-1][k])ar+=A.area(k);if(ar>.05)o.push({lv:M.levels[i].id,area:ar})}return o};
 
 /* ================= Stütze: nur bis Unterkante Decke / Terrassenplatte ================= */
@@ -337,29 +339,47 @@ C.stTop=(s,lv,top)=>{const A=ana();if(!A||!s.p)return top;const k=A.at(s.p);if(k
 // Einbautiefe ET = Richtmass Höhe (RM) + 750 mm (Hörmann, Beschlag N/L), Sturzhöhe = Platz über dem Tor für Welle/Laufschiene.
 const torRM=o=>C.tuerMass?C.tuerMass(o,'h'):o.h;// mod:leibung Rastermass = fertige Torhöhe, nicht das Rohmass
 export const torET=o=>+o.et>0?+o.et:Math.round((torRM(o)+.75)*1000)/1000;
-export const torBH=o=>+o.bh>0?+o.bh:.21;
+// Normalbeschlag N 21 cm, Niedrigsturz-Beschlag L 11.5 cm mit Antrieb (Hörmann Garagen-Sectionaltore 85184). Fabrikat offen, darum Annahme
+const BH={n:.21,l:.115};
+export const torBH=o=>+o.bh>0?+o.bh:o.bes==='l'?BH.l:BH.n;
 C.torET=torET;C.torBH=torBH;
 function torG(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),L=C.lvOf(w.lv);if(!I||!L)return null;const n=I.ly.length,sgIn=Math.sign(I.d[0]-I.d[n])||1;
  const lo=o.t-o.w/2,hi=o.t+o.w/2,ET=torET(o),dIn=I.d[0];const P=(s,d)=>C.pt(I,s,d);
  const zone=[P(lo-.1,dIn),P(hi+.1,dIn),P(hi+.1,dIn+sgIn*ET),P(lo-.1,dIn+sgIn*ET)];
- const DK=+L.db||.28,ukd=L.z+L.h-(+C.FA||.12)/* mod:leibung Bodenaufbau darüber, sonst 12 cm zu viel Platz */-DK,need=L.z+(+o.sill||0)+torRM(o)+torBH(o);return{w,I,L,lo,hi,ET,dIn,sgIn,P,zone,ukd,need}}
+ const DK=+L.db||.28;let ukd=L.z+L.h-(+C.FA||.12)/* mod:leibung Bodenaufbau darüber, sonst 12 cm zu viel Platz */-DK,tief='';
+ // Tiefste Decke über Tor, Führung und offenem Blatt: abgesenkte Decke unter einer Terrasse, dickeres Deckenfeld (Christian 26.12.2026: «Führung in Betondecke geht nicht, Fehlermeldung muss hier kommen»)
+ {const A=ana(),fe=(C.M.dfeld||[]).filter(f=>f.lv===L.id&&f.poly&&+f.db>DK);if(A||fe.length)for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){const p=P(lo-.09+(hi-lo+.18)*i/6,dIn+sgIn*(.05+(ET-.05)*j/6)),k=A?A.at(p):-1;if(k>=0)for(const t of A.terr)if(t.lo.id===L.id&&t.set[k]&&t.zu<ukd-.001){ukd=t.zu;tief='abgesenkte Decke'}for(const f of fe)if(C.inPoly(p,f.poly)){const z=L.z+L.h-(+C.FA||.12)-(+f.db);if(z<ukd-.001){ukd=z;tief='dickere Decke'}}}}
+ const need=L.z+(+o.sill||0)+torRM(o)+torBH(o);return{w,I,L,lo,hi,ET,dIn,sgIn,P,zone,ukd,tief,need}}
 const inPoly=(p,P)=>C.inPoly(p,P);
 function polyHit(P,Q){for(const q of Q)if(inPoly(q,P))return true;for(const q of P)if(inPoly(q,Q))return true;
  for(let i=0;i<P.length;i++)for(let j=0;j<Q.length;j++){const a=P[i],b=P[(i+1)%P.length],c=Q[j],d=Q[(j+1)%Q.length],d1=cr(sub(b,a),sub(c,a)),d2=cr(sub(b,a),sub(d,a)),d3=cr(sub(d,c),sub(a,c)),d4=cr(sub(d,c),sub(b,c));if(d1*d2<0&&d3*d4<0)return true}return false}
-function torCheck(o){const g=torG(o);if(!g)return[];const out=[],nm=`Sektionaltor ${f2(o.w)}/${f2(torRM(o))}`;
- if(g.ukd<g.need-.005)out.push(['f',`${nm}: Decke zu tief – Torhöhe ${f2(torRM(o))} m + Sturz ${cmv(torBH(o))} cm braucht ${f2(g.need-g.L.z)} m, lichte Höhe ${f2(g.ukd-g.L.z)} m.`,o.id,'Herstellerangabe Sektionaltor (Sturzhöhe, Einbautiefe RM + 750 mm)']);
+function torCheck(o){const g=torG(o);if(!g)return[];const out=[],f3=v=>v.toFixed(3).replace(/0$/,''),nm=`Sektionaltor ${f3(o.w)}/${f3(torRM(o))}`;
+ const QT='Herstellerangabe Sektionaltor (Hörmann: Sturzhöhe Normalbeschlag 21 cm, Niedrigsturz-Beschlag mit Antrieb 11.5 cm, seitlich 9 cm, Einbautiefe RM + 75 cm; Fabrikat offen)',c1=v=>String(Math.round(v*1000)/10);
+ // Platz über dem fertigen Tor: vorhanden, nötig, fehlt. Unter 2.12⁵ fertig zählt zusätzlich, was mit der Mindesthöhe übrig bleibt
+ if(g.ukd<g.need-.005){const RM=torRM(o),fr=g.ukd-g.L.z-(+o.sill||0),pl=fr-RM,mi=2.125,zuT=RM<mi-.0005,L_=torBH(o)>BH.l+.001&&!(+o.bh>0),lOk=L_&&fr-Math.max(RM,mi)>=BH.l-.005,dn=Math.max(RM,mi)+BH.l-fr;
+  out.push(['f',`${nm}: Decke zu tief${g.tief?' ('+g.tief+')':''} – Torhöhe ${f3(RM)} m + Sturz ${c1(torBH(o))} cm braucht ${f3(g.need-g.L.z)} m, lichte Höhe ${f3(g.ukd-g.L.z)} m. Führung und Welle: vorhanden ${c1(pl)} cm, nötig ${c1(torBH(o))} cm, es fehlen ${c1(torBH(o)-pl)} cm.`+
+   (zuT?` Mit 2.12⁵ m fertigem Licht fehlen ${c1(mi+torBH(o)-fr)} cm.`:'')+(lOk?' Ein Niedrigsturz-Beschlag (11.5 cm) hat Platz.':dn>0?` Auch mit Niedrigsturz-Beschlag (11.5 cm) fehlen${zuT?' bei 2.12⁵ m':''} ${c1(dn)} cm. Möglich: Decke über dem Tor anheben oder dünner, Garagenboden tiefer, andere Torart.`:''),o.id,QT])}
+ // Wände in der Führung: seitlich 9 cm neben der Öffnung, in der Tiefe das offene Blatt
+ for(const v of C.M.walls){if(v===g.w||v.lv!==g.L.id||v.ab||v.ph==='a')continue;const J=C.infC.get(v.id)||C.info(v);if(!J||v.arc)continue;const Q=[C.pt(J,0,J.d[0]),C.pt(J,J.L,J.d[0]),C.pt(J,J.L,J.d[J.d.length-1]),C.pt(J,0,J.d[J.d.length-1])],T=(s0,s1,d0,d1)=>polyHit([[s0,d0],[s1,d0],[s1,d1],[s0,d1]].map(([s,d])=>g.P(s,g.dIn+g.sgIn*d)),Q);
+  if(T(g.lo+.02,g.hi-.02,.06,g.ET)){const ds=Q.map(q=>dot(sub(q,g.I.a),g.I.n)*g.sgIn-g.dIn*g.sgIn).filter(d=>d>.02),fr=ds.length?Math.min(...ds):0;if(fr<g.ET-.005)out.push(['f',`${nm}: Wand ${v.id} steht im Weg des offenen Tors – Tiefe vorhanden ${f3(fr)} m, nötig ${f3(g.ET)} m, es fehlen ${c1(g.ET-fr)} cm.`,o.id,QT]);continue}
+  for(const [s0,s1,k] of [[g.lo-.09,g.lo,'links'],[g.hi,g.hi+.09,'rechts']])if(T(s0+.005,s1-.005,.02,.6)){const ss=Q.map(q=>dot(sub(q,g.I.a),g.I.u)),fr=k==='links'?g.lo-Math.max(...ss.filter(s=>s<=g.lo+.02),g.lo-.09):Math.min(...ss.filter(s=>s>=g.hi-.02),g.hi+.09)-g.hi;if(fr<.085)out.push(['f',`${nm}: seitlich kein Platz für die Führung, Wand ${v.id} – vorhanden ${c1(Math.max(0,fr))} cm, nötig 9 cm, es fehlen ${c1(.09-Math.max(0,fr))} cm.`,o.id,QT])}}
  for(const u of C.M.unterzuege||[]){if(u.lv!==g.L.id)continue;const d=nrm(sub(u.b,u.a)),n=[-d[1],d[0]],h=(+u.bw||.25)/2,Q=[add(u.a,mul(n,h)),add(u.b,mul(n,h)),add(u.b,mul(n,-h)),add(u.a,mul(n,-h))];
   if(polyHit(g.zone,Q)&&g.ukd-(+u.h||.3)<g.need-.005)out.push(['f',`${nm}: Unterzug ${u.id} kollidiert mit den Laufschienen (UK ${C.kote(g.ukd-(+u.h||.3))}, nötig ${C.kote(g.need)}).`,o.id,'Herstellerangabe Sektionaltor']);}
- for(const s of C.M.symb||[]){if(s.lv!==g.L.id||!s.p||!/lampe|leucht|einbau$|spot/i.test(String(s.s||'')))continue;if(inPoly(s.p,g.zone))out.push(['w',`${nm}: Leuchte im Bereich der Laufschienen (Einbautiefe ${f2(g.ET)} m) – seitlich verschieben.`,o.id,'Herstellerangabe Sektionaltor'])}
+ for(const s of C.M.symb||[]){if(s.lv!==g.L.id||!s.p||!/lampe|leucht|einbau$|spot/i.test(String(s.s||'')))continue;if(inPoly(s.p,g.zone))out.push(['w',`${nm}: Leuchte im Bereich der Laufschienen (Einbautiefe ${f3(g.ET)} m) – seitlich verschieben.`,o.id,'Herstellerangabe Sektionaltor'])}
  return out}
 function torGeo3(G,li){const M=C.M,F=G('blech');for(const o of M.open){if(o.ea!=='garage'||(o.typ||'sek')!=='sek')continue;const g=torG(o);if(!g)continue;const i=M.levels.indexOf(g.L);if(C.cutTop&&i>li)continue;
-  const z=g.L.z+(+o.sill||0)+o.h+.06;for(const s of [g.lo-.05,g.hi+.05]){const a=g.P(s-.025,g.dIn),b=g.P(s+.025,g.dIn),dir=mul(sub(g.P(s,g.dIn+g.sgIn),g.P(s,g.dIn)),1);
+  const z=Math.min(g.L.z+(+o.sill||0)+o.h+.06,g.ukd-.05)/* nie in der Decke */;for(const s of [g.lo-.05,g.hi+.05]){const a=g.P(s-.025,g.dIn),b=g.P(s+.025,g.dIn),dir=mul(sub(g.P(s,g.dIn+g.sgIn),g.P(s,g.dIn)),1);
    C.prism(F.a,F.ids,o.id,[a,b,add(b,mul(dir,g.ET)),add(a,mul(dir,g.ET))],z,z+.04)}
   // Torwelle über dem Tor
-  C.prism(F.a,F.ids,o.id,[g.P(g.lo,g.dIn+g.sgIn*.05),g.P(g.hi,g.dIn+g.sgIn*.05),g.P(g.hi,g.dIn+g.sgIn*.12),g.P(g.lo,g.dIn+g.sgIn*.12)],z+.02,Math.min(z+.12,g.ukd))}}
+  C.prism(F.a,F.ids,o.id,[g.P(g.lo,g.dIn+g.sgIn*.05),g.P(g.hi,g.dIn+g.sgIn*.05),g.P(g.hi,g.dIn+g.sgIn*.12),g.P(g.lo,g.dIn+g.sgIn*.12)],z+.02,Math.max(z+.021,Math.min(z+.12,g.ukd-.005)))}}
+// UK Decke über dem Punkt s entlang der Wand, 1 m hinter dem Tor
+const torUk=(o,s)=>{const g=torG(o);if(!g)return null;const p=g.P(s,g.dIn+g.sgIn),A=ana(),k=A?A.at(p):-1;let z=g.L.z+g.L.h-(+C.FA||.12)-(+g.L.db||.28);if(k>=0)for(const t of A.terr)if(t.lo.id===g.L.id&&t.set[k])z=Math.min(z,t.zu);for(const f of C.M.dfeld||[])if(f.lv===g.L.id&&f.poly&&+f.db>0&&C.inPoly(p,f.poly))z=Math.min(z,g.L.z+g.L.h-(+C.FA||.12)-f.db);return z};
+C.tor={g:torG,check:torCheck,uk:torUk};
+if(C.hgFix)C.hgFix.push([/Niedrigsturz-Beschlag \(11\.5 cm\) hat Platz/,'Niedrigsturz-Beschlag',c=>{const o=C.M.open.find(x=>x.id===c[2]);if(!o)return null;o.bes='l';return'Tor mit Niedrigsturz-Beschlag: Sturzhöhe 11.5 cm mit Antrieb. Fabrikat und Masse mit dem Torbauer bestätigen.'}]);
 H.propsAdd.push((el,id)=>{if(!el||el.ea!=='garage'||(el.typ||'sek')!=='sek')return'';const g=torG(el);
- return`<h4 class="bt-h">Sektionaltor</h4>`+C.row('Sturzhöhe cm',`<input type="number" data-glt2="bh" value="${cmv(torBH(el))}" step="1">`)+C.row('Einbautiefe cm',`<input type="number" data-glt2="et" value="${cmv(torET(el))}" step="1" title="Vorgabe: Torhöhe + 75 cm">`)+
+ return`<h4 class="bt-h">Sektionaltor</h4>`+C.row('Beschlag',`<select data-torbes><option value="n"${el.bes==='l'?'':' selected'}>normal, Sturz 21 cm</option><option value="l"${el.bes==='l'?' selected':''}>Niedrigsturz, 11.5 cm</option></select>`)+C.row('Sturzhöhe cm',`<input type="number" data-glt2="bh" value="${cmv(torBH(el))}" step="1">`)+C.row('Einbautiefe cm',`<input type="number" data-glt2="et" value="${cmv(torET(el))}" step="1" title="Vorgabe: Torhöhe + 75 cm">`)+
   (g?`<p class="sub">Einbautiefe = Torhöhe (RM) ${cmv(torRM(el))} + 75 cm. Laufschienen im Grundriss gestrichelt. Platz bis UK Decke ${f2(g.ukd-g.L.z)} m, nötig ${f2(g.need-g.L.z)} m.</p>`:'')});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.torbes===undefined)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;if(t.value==='l')el.bes='l';else delete el.bes;delete el.bh;C.commit();C.renderProps()});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.glt2)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;const v=parseFloat(String(t.value).replace(',','.'));const k=t.dataset.glt2;
  if(isFinite(v)&&v>0){const m=v>8?v/100:v;if(k==='et'&&Math.abs(m-(torRM(el)+.75))<.005)delete el.et;else el[k]=Math.round(m*1000)/1000}else delete el[k];C.commit()});
 

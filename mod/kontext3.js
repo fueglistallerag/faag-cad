@@ -198,7 +198,7 @@ const blockOn=(x,w)=>x&&x.kind==='tuer'&&!x.art&&!x.ea&&x.oa!=='s'&&!/schiebe|HS
 function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return null;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)=>C.pt(I,t,d),lw=C.lw,pc=C.phCol(x),col=isS?BLAU:(pc&&pc!==C.phCol(w))?pc:'#111';
  const si=innenSeite(w,I,x);
  // innen wandbündig: Blockrahmen bündig mit der inneren Fläche des Mauerwerks (Putz läuft an den Rahmen)
- const kIn=si>0?I.d[I.core]:I.d[I.core+1];
+ const LA=C.leibO?C.leibO(x):null,kIn=LA&&LA.as?LA.f0/* mod:tueranschluss Rahmen hinter dem Anschlagstein */:si>0?I.d[I.core]:I.d[I.core+1];
  const BT=.11,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
@@ -213,7 +213,7 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const a=Math.max(10,angNow(x))*DEG,cd=mul(I.u,k),ld=mul(I.n,si),h0=Q(ht,d0),dir=add(mul(cd,Math.cos(a)),mul(ld,Math.sin(a))),nd=add(mul(cd,-Math.sin(a)),mul(ld,Math.cos(a))),tB=.068;
  const leaf=[h0,add(h0,mul(dir,wl)),add(add(h0,mul(dir,wl)),mul(nd,-tB)),add(h0,mul(nd,-tB))];
  s+=`<polygon data-ft="blatt" points="${C.PL(leaf)}" fill="#fff" stroke="${col}" stroke-width="${lw(.25)}" pointer-events="none"/>`;
- s+=C.griffSym(h0,dir,mul(nd,-1),wl,tB,col);
+ s+=C.griffSym(h0,dir,mul(nd,-1),wl,tB,col,C.tueran&&C.tueran.aussen(x,w)&&C.tueran.griff(x)==='s'?1:0);
  const tip=C.W2S(add(h0,mul(dir,wl))),o0=C.W2S(Q(os-k*(BB-FA),d0)),r=wl*C.pv.s,sw=cr(mul(dir,wl),sub(Q(os-k*(BB-FA),d0),h0))>0?0:1;
  s+=`<path data-ft="bogen" d="M${f1(tip[0])} ${f1(tip[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(o0[0])} ${f1(o0[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`;
  // Bruch Breite/Höhe auf der Innenseite

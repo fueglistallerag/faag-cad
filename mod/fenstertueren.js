@@ -73,8 +73,8 @@ function setDin(o,d){if(dinOf(o)!==d)o.hinge=o.hinge==='r'?'l':'r'}
 /* ================= Grundriss ================= */
 const colOf=(x,w,isS)=>{const pc=C.phCol(x);return isS?'#0a84ff':(pc&&pc!==C.phCol(w))?pc:'#111'};
 function fgeo(x,I,T){const n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,rt=T.rt,lg=x.lage||T.lage||'mw';let f0;
- if(lg==='innen')f0=I.d[I.core]-si*rt;else if(lg==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
- const hasD=I.ly.some(l=>l[0]==='daemm');return{n,si,f0,f1:f0+si*rt,lap:hasD?C.lapO(x):0,din:I.d[0],dout:I.d[n],lg}}
+ if(lg==='innen')f0=I.d[I.core]-si*rt;else if(lg==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=C.kF(x,I);
+ const hasD=C.deckt(x,I);return{n,si,f0,f1:f0+si*rt,lap:hasD?C.lapO(x):0,din:I.d[0],dout:I.d[n],lg}}
 function bruch(c,ang,fs,isS,x,wt,ht,extra,tx){return `<g pointer-events="none" data-ft="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})">`+
  (x.kind==='tuer'&&C.scale<=50?C.werk50.tuerText(x,fs,BR,1):x.nr?`<text y="${f1(-fs*1.3)}" fill="${BR}" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:'')+`<text y="${f1(-fs*.15)}"${tx?` data-tx="o:${x.id}:w"`:''}>${wt}</text><line x1="${f1(-fs*1.3)}" x2="${f1(fs*1.3)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${C.lw(.13)}"/><text y="${f1(fs*1.15)}"${tx?` data-tx="o:${x.id}:h"`:''}>${ht}</text>`+(extra?`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.85)}">${esc(extra)}</text>`:'')+'</g>'}
 

@@ -77,7 +77,7 @@ function ifcText(opt={}){
    for(const o of C.opsOf(w)){
     const opl=plc(wpl,o.t,0,o.sill),op=X(`IFCOPENINGELEMENT(${G('OEFF:'+o.id)},$,'Öffnung',$,$,${opl},${shape([rectExt(0,0,o.w,I.T+.2,0,o.h)])},$,.OPENING.)`);
     X(`IFCRELVOIDSELEMENT(${G('VOID:'+o.id)},$,$,$,${wl},${op})`);
-    const n=I.ly.length,f0=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1])+.035:I.d[I.core]-.035;
+    const n=I.ly.length,f0=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:C.kF(o,I))+.035:I.d[I.core]-.035;
     const fpl=plc(opl,0,0,0),nm=o.nr||((o.kind==='fenster'?'Fenster ':'Tür ')+Math.round(o.w*100)+'/'+Math.round(o.h*100)),shp=shape([rectExt(0,f0,o.w,o.kind==='fenster'?.07:.05,0,o.h)]);
     const fi=o.kind==='fenster'?X(`IFCWINDOW(${G(o.id)},$,${S(nm)},$,${S(o.mat||'')},${fpl},${shp},${S(o.id)},${R(o.h)},${R(o.w)},.WINDOW.,$,$)`)
      :X(`IFCDOOR(${G(o.id)},$,${S(nm)},$,$,${fpl},${shp},${S(o.id)},${R(o.h)},${R(o.w)},.DOOR.,${o.hinge==='r'?'.SINGLE_SWING_RIGHT.':'.SINGLE_SWING_LEFT.'},$)`);

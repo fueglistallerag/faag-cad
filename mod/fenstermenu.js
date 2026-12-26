@@ -126,7 +126,7 @@ H.winElev.push((i,{f,nf,g0,g1,h0,h1,ft})=>{const o=i.o;if(!o)return null;if(C.sc
 /* ---------- Grundriss 1:100: gewähltes Fenster zeigt Flügel ---------- */
 H.planDraw.push(lv=>{if(C.viewMode!=='plan'||lv!==C.M.cur||C.scale<=50)return '';const ids=new Set([C.sel,...C.hl]);if(Q)ids.add(Q.o.id);let s='';
  for(const x of C.M.open){if(!ids.has(x.id)||x.kind!=='fenster')continue;const oa=oaOf(x);if(oa==='fest'||oa==='k'||oa==='s')continue;const w=C.M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;C.joints();const I=C.infC.get(w.id);if(!I)continue;
-  const n=I.ly.length,f0=x.lage==='innen'?I.d[I.core]-.07:x.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[I.core+1];
+  const n=I.ly.length,f0=x.lage==='innen'?I.d[I.core]-.07:x.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(x,I);
   const lo=x.t-x.w/2,sg=Math.sign(I.d[0]-I.d[n])||-1,inD=mul(I.n,sg),fr=.06,nf=flOf(x),wf=(x.w-2*fr)/nf,col='#0a84ff',da=`stroke-dasharray="4 3"`;
   for(let f=0;f<nf;f++){if(nf>1&&((x.fest==='l'&&f===0)||(x.fest==='r'&&f===nf-1)))continue;/* mod:raumfenster Festteil */const a=lo+fr+f*wf,b=a+wf,hl=nf>=2?(f===0?'l':f===nf-1?'r':(x.hinge||'l')):(x.hinge||'l'),ht=hl==='l'?a:b,ot=hl==='l'?b:a,h0=C.pt(I,ht,f0),le=add(h0,mul(inD,wf)),o0=C.pt(I,ot,f0);
    const A=C.W2S(h0),Bq=C.W2S(le),O=C.W2S(o0),r=wf*C.pv.s,sw=(cr(sub(le,h0),sub(o0,h0))>0)?0:1;

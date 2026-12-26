@@ -341,7 +341,7 @@ function geoOf(lib){const o=libOf(lib);if(!o||!o.geo||!o.geo.v)return null;/* mo
 // Dreiecke in einen Eimer des Kerns: map(x,y,z lokal in m) → [x,y,z] Welt
 function triIn(bk,id,g,map){const v=g.v,ix=g.ix;for(let k=0;k+2<ix.length;k+=3){for(let q=0;q<3;q++){const j=ix[k+q]*3,P=map(v[j]/1000,v[j+1]/1000,v[j+2]/1000),V=C.T3(P[0],P[1],P[2]);bk.a.push(V.x,V.y,V.z)}bk.ids.push(id)}}
 function oeff3(o,{I,lo,hi,z0,B,isO}){if(!o.bib)return false;const g=geoOf(o.bib.lib);if(!g)return false;const m=g.m,n=I.ly.length,kx=o.w/(m.w||1),kz=o.h/(m.h||1);
- let f0;if(o.kind==='fenster'){if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=I.d[I.core+1];f0+=.035}else f0=I.d[I.core]-.035;
+ let f0;if(o.kind==='fenster'){if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=C.kF(o,I);f0+=.035}else f0=I.d[I.core]-.035;
  const zb=z0+(o.kind==='fenster'?(o.sill||0):0);triIn(B(isO?'sel':o.kind==='fenster'?'frame':'door'),o.id,g,(x,y,z)=>{const q=C.pt(I,lo+x*kx,f0+(y-m.d/2));return[q[0],q[1],zb+z*kz]});return true}
 H.open3=H.open3||[];H.open3.push(oeff3);
 H.fenster3=H.fenster3||[];H.fenster3.push(oeff3);
