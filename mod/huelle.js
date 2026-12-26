@@ -151,7 +151,7 @@ function ideal(){const A=ana(),M=C.M;if(!A)return[];const RG=C.roofGeo(),out=[],
    if(n===1){const c=[t0+.3,t1-.3].map(s=>({s,p:proj(s)}));const land=c.map(x=>pipeEnd(A,x.p,99).terr?1:0);pos.push(land[0]<=land[1]?c[0]:c[1])}
    else for(let k=0;k<n;k++){const s=t0+.3+(t1-t0-.6)*k/(n-1);pos.push({s,p:proj(s)})}
    pos.forEach((x,k)=>out.push({key:'R'+gi+'.'+k,p:x.p,n:f.n,lv:M.levels[top].id}))})}
- else if(RG&&RG.entw&&C.dachw)for(const x of C.dachw.soll(RG))out.push({key:x.key,p:x.p,n:x.n,lv:M.levels[top].id});/* mod:dachwasser am Ablauf */
+ else if(RG&&RG.entw&&C.dachw){if(C.dachw.zu())for(const x of C.dachw.soll(RG))out.push({key:x.key,p:x.p,n:x.n,lv:M.levels[top].id})}/* mod:dachwasser am Ablauf, sobald der Umriss geschlossen ist */
  else if(RG&&RG.typ==='flach'){const e=RG.e;[[e[0],e[1],[-1,0]],[e[2],e[3],[1,0]]].forEach((c,k)=>{const f=facadeNear(A,[c[0],c[1]],2,top);if(f)out.push({key:'F'+k,p:add(add(f.q,mul(f.n,.08)),mul([f.n[1],-f.n[0]],k?.3:-.3)),n:f.n,lv:M.levels[top].id})})}
  // Christian 25.12.2026: je Ablauf (auch verschobene und zusätzliche) ein Fallrohr, aussen an der Fassade (Vorgabe) oder innen; Leitung vom Einlauf dorthin, geht beim Verschieben mit
  for(const t of A.terr){const F=C.gef6&&C.gef6.felder?C.gef6.felder(t):[];if(!F.length){if(t.rw)out.push({key:'T|'+t.lo.id+'|'+t.ci,p:t.rw,lv:t.lo.id});continue}

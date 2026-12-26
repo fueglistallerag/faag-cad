@@ -43,6 +43,8 @@ function vorOeffnung(p){for(const o of C.M.open||[]){const w=C.M.walls.find(x=>x
 function soll(RG){const E=RG&&RG.entw;if(!E)return[];const o=[];E.ketten.forEach((k,ci)=>{const S=[];for(const i of k.K){const e=RG.edges[i],L=len(sub(e.b,e.a));if(L<.8)continue;for(let s=.35;s<=L-.35+1e-9;s+=.05)S.push({i,e,L,s,q:add(e.a,mul(e.u,s))})}if(!S.length)return;
   const tief=q=>k.s*dot(q,E.d),mx=Math.max(...S.map(x=>tief(x.q))),sum=k.K.reduce((a,i)=>a+len(sub(RG.edges[i].b,RG.edges[i].a)),0),n=Math.max(1,Math.ceil(sum/15)),ziel=n>1?Array.from({length:n},(_,j)=>S[Math.round(j*(S.length-1)/(n-1))].q):[null];
   ziel.forEach((z,j)=>{let b=null,bc=1e9;for(const x of S){const p=add(x.q,mul(x.e.n,FRA)),c=(z?len(sub(z,x.q)):(mx-tief(x.q))*20+Math.min(x.s,x.L-x.s))+(vorOeffnung(p)?1000:0)+((RG.platten||[]).some(q=>q.i===x.i&&x.s>q.s0-.2&&x.s<q.s1+.2)?500:0)/* nicht durch die Kragplatte */;if(c<bc-1e-9){bc=c;b={p,x}}}o.push({key:'D'+ci+(j?'.'+j:''),p:b.p,n:b.x.e.n,ci})})});return o}
+// Umriss des obersten Geschosses geschlossen (es gibt einen Raum): vorher keine Fallrohre, sonst springen sie bei jeder Wand mit, die man zeichnet (Test 153)
+const zu=()=>{const M=C.M,t=M.levels[M.levels.length-1];return!!t&&M.rooms.some(r=>r.lv===t.id)};
 // Stelle am tiefen Rand zu einem Punkt vor der Fassade
 function stelle(RG,p,mx=.6){let b=null;const E=RG.entw;E.ketten.forEach((k,ci)=>{for(const i of k.K){const e=RG.edges[i],L=len(sub(e.b,e.a)),s=dot(sub(p,e.a),e.u),d=Math.abs(dot(sub(p,e.a),e.n));if(s<-.1||s>L+.1||d>mx||(b&&d>=b.d))continue;
   const a=innenAb(RG,i),q=add(e.a,mul(e.u,Math.max(.2,Math.min(L-.2,s)))),w=dot(sub(p,e.a),e.n),B=RG.brettV[i],// Brett vor der Fassade: der Ablauf sitzt senkrecht über dem Fallrohr, solange er in der Rinne Platz hat
@@ -125,7 +127,7 @@ function rohrSetzen(){const h=C.M.huelle=C.M.huelle||{done:[]};h.done=(h.done||[
 H.checks.push(()=>{const o=[],RG=C.roofGeo(),E=RG&&RG.entw,r=R();if(!RG||RG.typ!=='flach'||!RG.rand)return o;if(!E){if(r&&r.entw&&r.entw.g===0)o.push(['w','Flachdach ohne Gefälle: SIA 271 verlangt mindestens 1.5 %. Dach anwählen, Gefälle eintippen.','DACH','Dachwasser']);return o}
  if(E.g<G0-1e-9)o.push(['w',`Flachdach: Gefälle ${pz(E.g)} %, SIA 271 verlangt mindestens 1.5 %.`,'DACH','Dachwasser']);
  if(E.mind<DMIN-1e-6)o.push(['w',`Flachdach: beim Ablauf bleiben ${cm(Math.max(0,E.mind))} cm Dämmung (mindestens 12 cm). Dickere Dämmung oder Gefälle nach zwei Seiten.`,'DACH','Dachwasser']);
- if(abl(RG).D.some(a=>!a.id))o.push(['w','Dachablauf ohne Fallrohr: «Beheben» setzt es wieder.','DACH','Dachwasser']);
+ if(zu()&&abl(RG).D.some(a=>!a.id))o.push(['w','Dachablauf ohne Fallrohr: «Beheben» setzt es wieder.','DACH','Dachwasser']);
  o.push(['i',`Flachdach nach Bürostandard entwässert: Gefälle ${pz(E.g)} % nach ${E.ketten.length>1&&E.art===2?'zwei Seiten':RI(E.d)}, Dämmung ${cm(E.mind)} bis ${cm(E.dMax)} cm. Ablauf und Notüberlauf bemisst der Sanitärplaner, U-Wert mit mittlerer Dämmstärke rechnen.`,'DACH','Dachwasser']);return o});
 H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Fallrohr am Dachablauf'))C.hgFix.push([/^Dachablauf ohne Fallrohr/,'Fallrohr am Dachablauf',()=>rohrSetzen()])});
 // Mengen für die Materiallisten: Schichten innerhalb des Dachrands (Dämmung mit mittlerer Stärke), Vordach, Kragplatte, Rand, Abläufe
@@ -137,4 +139,4 @@ function mengen(){const RG=C.roofGeo&&C.roofGeo(),E=RG&&RG.entw,t=C.flachdach.ty
  // Dreischichtplatte in einem Stück: Vordach und Auflage auf der Decke (Fassadendämmung + 60 cm)
  const auf=RG.edges.reduce((s,e,i)=>s+(RG.vors[i]>.02?Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1])*(C.flachdach.aussenD(e)+C.flachdach.VD.anker):0),0);
  return{lagen,auf,vd:Math.max(0,Math.abs(C.polyArea(RG.poly))-Math.abs(C.polyArea(RG.base))-kv),kr,rand:RG.redges.reduce((s,e)=>s+Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1]),0),abl:a?a.D.length:0,nue:a?a.N.length:0}}
-C.dachw={mengen,gefaelle,teile,rinnen,soll,rohr,abl,zuRohr,schnitt,mitteZ,plan,koerper3,schichten,RINNE,NUE,halb};
+C.dachw={mengen,gefaelle,teile,rinnen,zu,soll,rohr,abl,zuRohr,schnitt,mitteZ,plan,koerper3,schichten,RINNE,NUE,halb};
