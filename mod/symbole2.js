@@ -39,7 +39,8 @@ function wt(w,d,n=1){const o=[R(0,0,w,d,0,.015)],bw=w/n;
 function du(w,d,e){const o=[R(0,0,w,d,1)];
  if(C.ausst)o.push(...C.ausst.rinneZeichnen(w,d,e));// Rinne an der Wand, Lage und Länge an der Dusche (mod/nassaus.js)
  else o.push(R(0,0,w,.055,1));
- o.push(L([[w,0],[w,d]],0,0));return o}
+ if(!(e&&e.ein))o.push(L([[w,0],[w,d]],0,0));// von Wand zu Wand eingepasst (mod/wandmoebel.js): keine Glaswand an der Mauer
+ return o}
 // Badewanne: Wannenrand, Innenwanne mit engem Fussende (Ablauf), Ablauf – ohne Rechteck an der Wand
 function rr2(x0,y0,x1,y1,rl,rr){return[...arc(x1-rr,y0+rr,rr,rr,-90,0,8),...arc(x1-rr,y1-rr,rr,rr,0,90,8),...arc(x0+rl,y1-rl,rl,rl,90,180,8),...arc(x0+rl,y0+rl,rl,rl,180,270,8)]}
 function wa(w,d){const m=mn(.05,d*.07),y0=m,y1=d-m,x0=m,x1=w-m,hh=y1-y0;return[R(0,0,w,d,0,.02),L(rr2(x0,y0,x1,y1,mn(.07,hh*.25),mn(hh*.45,.3)),1,1),K(x0+mn(.13,w*.08),d/2,.022)]}
@@ -116,7 +117,7 @@ put('wcsk',{g:'Sanitär',n:'WC mit Spülkasten (aufgesetzt)',w:.5,d:.72,wand:1,s
 put('lavabo',{pd:1,draw:(w,d)=>wt(w,d,1)});
 put('lavabo2',{pd:1,draw:(w,d)=>wt(w,d,2)});
 if(SYM.lavabom)put('lavabom',{n:'Waschtisch 60/47 mit Möbel',pd:1,draw:(w,d)=>wt(w,d,1)});// ohne gestrichelte Möbellinie (Christian)
-put('dusche',{n:'Dusche bodeneben mit Rinne',w:.9,d:.9,vw:1,vd:1,wand:1,pd:1,draw:(w,d,e)=>du(w,d,e),b3:(w,d)=>[BX(0,0,w,d||.9,0,.01,WE),BX(w-.01,0,w,d||.9,0,2,GL)]});
+put('dusche',{n:'Dusche bodeneben mit Rinne',w:.9,d:.9,vw:1,vd:1,wand:1,pd:1,draw:(w,d,e)=>du(w,d,e),b3:(w,d,e)=>[BX(0,0,w,d||.9,0,.01,WE),...(e&&e.ein?[]:[BX(w-.01,0,w,d||.9,0,2,GL)])]});
 delete SYM.dusche120;// in die eine Dusche überführt (umwandeln siehe unten)
 put('wanne',{pd:1,draw:(w,d)=>wa(w,d)});
 put('spuele',{pd:1,draw:(w,d)=>sp(w,d)});
@@ -138,7 +139,8 @@ function setGr(e,w,d){const S=SYM[e.s];if(!S)return 'Unbekanntes Symbol.';if(w!=
  if(w!=null&&!(C.reihe&&C.reihe.ist(e))){if(!(w>=.2&&w<=(S.mx||12)))return `Breite zwischen 20 und ${(S.mx||12)*100} cm.`/* mod:aussen Zaun, Hecke länger */;e.w=Math.round(w*1000)/1000}
  if(d!=null){if(!(d>=.2&&d<=12))return 'Tiefe zwischen 20 und 1200 cm.';e.d=Math.round(d*1000)/1000}
  const a1=Z.symXf(e)([0,0]);e.p=[e.p[0]+a0[0]-a1[0],e.p[1]+a0[1]-a1[1]];// Ecke an der Wand bleibt stehen
- C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+cm1(ww)+'×'+cm1(dd)+' cm.'}
+ const hw=w!=null&&C.wandmoebel?C.wandmoebel.einrichten(e):'';/* mod:wandmoebel nicht in die Seitenwand wachsen */
+ C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+cm1(ww)+'×'+cm1(dd)+' cm.'+(hw?' '+hw:'')}
 const num=t=>{let n=parseFloat(String(t).replace(',','.'));if(!isFinite(n))return NaN;return n>=20?n/100:n};// 90 = 90 cm, 0.9 = 0.90 m
 C.TXX=C.TXX||{};
 C.TXX.zs={get:(id,f)=>{const e=C.findAny(id);if(!e||!SYM[e.s])return null;const [w,d]=Z.symSize(e);return cm1(f==='d'?d:w)},

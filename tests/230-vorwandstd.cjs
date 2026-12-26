@@ -45,7 +45,7 @@ chk(d.vw.length===1&&d.sy.every(s=>s.vw)&&!d.hin.length&&c.n.length===2,'«Beheb
 // 7. Fenster hinter dem Lavabo / enger Raum: nichts zeichnen, sagen warum
 R=await bau();await p.evaluate(()=>{const C=CAD,w=C.M.walls[0];C.M.open.push({id:C.nid('F'),kind:'fenster',wall:w.id,t:1.7,w:.9,h:1.2,sill:1});C.commit()});
 await setz('lavabo',[2.15,R.y0+.3]);c=await st();chk(c.sy.length===1&&!c.vw.length&&/Fenster steht im Weg/.test(c.say),'Fenster: keine Vorwand davor ('+c.say+')');
-await setz('wc',[.7,R.y0+.3]);c=await st();chk(c.vw.length===1&&c.vw[0].L<1.75,'WC neben dem Fenster: Vorwand endet davor ('+(c.vw[0]&&c.vw[0].L.toFixed(2))+')');
+await setz('wc',[.7,R.y0+.3]);c=await st();chk(c.vw.length===1&&c.vw[0].L<1.26,'WC neben dem Fenster: Vorwand endet davor ('+(c.vw[0]&&c.vw[0].L.toFixed(2))+')');
 R=await bau(3,.7);await setz('lavabo',[1.5,R.y0+.2]);c=await st();chk(!c.vw.length&&/Platz/.test(c.say),'zu eng: keine Vorwand ('+c.say+')');
 // 8. Dusche in der Ecke an der Nachbarwand bleibt stehen, Vorwand endet davor
 R=await bau();await p.evaluate(x0=>{const C=CAD;C.M.symb.push({id:C.nid('ZS'),lv:C.M.levels[0].id,s:'dusche',p:[x0+.45,.55],rot:270});C.commit()},R.x0);const du=(await st()).sy[0];

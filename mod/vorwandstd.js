@@ -45,10 +45,10 @@ function planen(s,ohne=new Set(),neuT){const r=raumVon(s);if(!r)return{err:'kein
  let lo=eckL,hiT=eckR,v=da&&da.v;
  if(!v)for(const x of C.M.walls)if(x.vw&&x.vw.h===F.w.id&&x.vw.s===F.s){const V=bereich(x,F);if(V[1]>lo+.01&&V[0]<hiT-.01&&(!v||Math.abs(V[0]+V[1]-E.t0-E.t1)<Math.abs(bereich(v,F)[0]+bereich(v,F)[1]-E.t0-E.t1)))v=x}
  const d=v?v.vw.d:B.VWD,V=v&&!istAuto(v)?bereich(v,F):null,V0=v&&bereich(v,F),sperr=[],mit=[];
- for(const o of C.M.open)if(o.wall===F.w.id)sperr.push([o.t,o.t+o.w,o.kind==='fenster'?'das Fenster':'die Tür']);
+ for(const o of C.M.open)if(o.wall===F.w.id)sperr.push([o.t-o.w/2,o.t+o.w/2,o.kind==='fenster'?'das Fenster':'die Tür']);
  // Tür oder Fenster der Querwand direkt neben der Ecke: die Vorwand darf nicht davor stehen
  for(const o of C.M.open){const w=o.wall!==F.w.id&&wand(o.wall);if(!w||w.lv!==s.lv||w.arc)continue;const I=C.infC.get(w.id)||C.info(w);if(Math.abs(cr(I.u,F.u))<.25)continue;
-  const q=[o.t,o.t+o.w].map(t=>sub(C.pt(I,t,0),F.P)),h=q.map(p=>dot(p,F.n));if(Math.min(...h)>d-.01||Math.max(...h)<.01)continue;
+  const q=[o.t-o.w/2,o.t+o.w/2].map(t=>sub(C.pt(I,t,0),F.P)),h=q.map(p=>dot(p,F.n));if(Math.min(...h)>d-.01||Math.max(...h)<.01)continue;
   const t=dot(q[0],F.u);for(const [k,e] of [[-1,eckL],[1,eckR]])if(Math.abs(t-e)<I.T+.1)sperr.push(k<0?[e-1,e+.6,'die Öffnung neben der Ecke']:[e-.6,e+1,'die Öffnung neben der Ecke'])}
  for(const x of C.M.walls){if(!x.vw||x===v||x.lv!==s.lv)continue;const I=C.infC.get(x.id)||C.info(x),q=[I.a,I.b].flatMap(p=>I.d.length?[Math.min(...I.d),Math.max(...I.d)].map(k=>add(p,mul(I.n,k))):[p]);
   const h=q.map(p=>dot(sub(p,F.P),F.n)),t=q.map(p=>dot(sub(p,F.P),F.u));if(Math.max(...h)>.01&&Math.min(...h)<d-.01)sperr.push([Math.min(...t),Math.max(...t),'die andere Vorwand'])}
@@ -140,4 +140,7 @@ C.hgFix.push([/ohne Vorwand \(Bürostandard/,'Vorwand anstellen',raumFix(r=>{let
  [/ohne Vorwand \(Bürostandard/,'Ohne Vorwand lassen',raumFix(r=>{for(const s of fehlend(r))s.ovw=1;return'Bleibt ohne Vorwand.'})]);
 // Rückseite der Vorwand: 1 = letzte Fläche (d[n]) liegt an der Wand, -1 = erste
 function rueck(v,I){const h=wand(v.vw.h);if(!h)return 0;const F=B.face(h,v.vw.s),a=k=>Math.abs(dot(sub(C.pt(I,I.L/2,I.d[k]),F.P),F.n));return a(I.ly.length)<=a(0)?1:-1}
-C.vorwandstd={rueck,wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};
+// Ende der Vorwand stösst an eine Wand: deren Linie genügt, die eigene Endlinie lag knapp daneben (Christian 26.12.2026: «Dicke Linie und Ecke nicht schön»)
+function stumpf(v,A,B){if(!v.vw)return false;for(const w of C.M.walls){if(w===v||w.vw||w.arc||w.lv!==v.lv||w.id===v.vw.h||w.ab)continue;const I=C.infC.get(w.id);if(!I||!I.d)continue;const lo=Math.min(...I.d)-.012,hi=Math.max(...I.d)+.012;
+  if([A,B].every(q=>{const p=sub(q,I.a),t=dot(p,I.u),h=dot(p,I.n);return t>-.02&&t<I.L+.02&&h>lo&&h<hi&&!C.M.open.some(o=>o.wall===w.id&&Math.abs(t-o.t)<o.w/2-.01)}))return true}return false}
+C.vorwandstd={deckt,stumpf,rueck,wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};

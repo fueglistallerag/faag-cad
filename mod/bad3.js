@@ -143,7 +143,7 @@ function wandVon(s){const b=Z.geoS(s).box;if(!b)return null;const back=mul(add(b
   const fr=dot(sub(mul(add(b[2],b[3]),.5),back),F.n);if(fr<=0)continue;// Vorderseite schaut in den Raum
   const sc=Math.abs(h)+sn;if(!best||sc<best.sc)best={F,sc}}return best&&best.F}
 let DRAG=false;
-H.vorCommit.push(()=>{if(DRAG)return;try{for(const s of C.M.symb||[]){if(!APP(s)||s.lv==null)continue;const F=wandVon(s);if(F)ausrichten(s,F)}}catch(e){console.warn('bad3 ausrichten',e)}});
+H.vorCommit.push(()=>{if(DRAG)return;try{for(const s of C.M.symb||[]){if(!APP(s)||s.lv==null||s.ein/* mod:wandmoebel hält sie genau an der Nische */)continue;const F=wandVon(s);if(F)ausrichten(s,F)}}catch(e){console.warn('bad3 ausrichten',e)}});
 // Drehpfeil: Klick +90° behält die Wandflucht, Ziehen rastet auf Wandfluchten (vor den 15°-Schritten)
 H.down.unshift((e,p)=>{const g=e.target.closest&&e.target.closest('[data-zg="rot"]');if(!g||e.button!==0||!C.sel)return false;const el=C.findAny(C.sel);if(!el||!el.s||!SYM[el.s])return false;
  RT={el,p0:p,rot0:el.rot||0,moved:false};C.svg.setPointerCapture(e.pointerId);return true});
