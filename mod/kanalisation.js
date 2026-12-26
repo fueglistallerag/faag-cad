@@ -275,7 +275,10 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
  if(X.Aq){const q=S(X.Aq),r=Math.max(3,.2*C.pv.s),c=X.offen?'#d70015':FARBE[k.sys==='misch'?'m':'s'];o+=`<g data-kaanschl="1"><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${c}" stroke-width="${LW(.35)}"/>`;
   const g=GL.find(x=>x.art!=='r');o+=kasten(X.Aq,add(X.Aq,[1.2,-1]),[{t:'Anschluss Gemeindekanalisation (bestehend, fix)'},X.offen?{t:'Lage und Tiefe offen',rot:true}:{t:k.sys==='misch'?'Mischsystem':'Trennsystem'},...(g?[g.zA!=null?`Sohle bestehend = ${kote(g.zA)}`:{t:`Sohle ca. ${kote(g.z1)} – bestehend offen`,rot:true}]:[])],c)+'</g>'}
  // Werkleitungen (nachgezeichnet aus den Planauskünften der Werke): bestehend gestrichelt, neu ausgezogen
- const WLs=k.wl||[];for(const w of WLs){const m=WL[w.med];if(!m||!w.P||w.P.length<2)continue;const P=w.P,neu=w.st==='neu',da=neu?(m.da?`${T(3)} ${T(.6)} ${T(.6)} ${T(.6)}`:''):(m.da?`${T(1.5)} ${T(.6)} ${T(.4)} ${T(.6)}`:`${T(1.5)} ${T(.8)}`);
+ const WLs=k.wl||[];
+ for(const w of WLs){const m=WL[w.med];if(!m)continue;if(w.k==='k'){const q=S(w.p);o+=`<circle data-kawlg="${w.med}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(1.5,w.r*C.pv.s).toFixed(1)}" fill="none" stroke="${m.c}" stroke-width="${LW(.25)}"/>`}
+  else if(w.k==='t'){const q=S(w.p),a=(w.a||0)*Math.PI/180,q2=S(add(w.p,[Math.cos(a),Math.sin(a)])),ang=Math.atan2(q2[1]-q[1],q2[0]-q[0])*180/Math.PI;o+=`<text data-kawlg="${w.med}" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" font-size="${Math.max(6,(w.h||.3)*C.pv.s).toFixed(1)}" font-family="${C.FONT||'Inter,Arial'}" fill="${m.c}" transform="rotate(${ang.toFixed(2)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})">${esc(w.t)}</text>`}}
+ for(const w of WLs){const m=WL[w.med];if(!m||w.k||!w.P||w.P.length<2)continue;if(w.imp){const neu=w.st==='neu';for(let i=0;i+1<w.P.length;i++)o+=`<g data-kawlg="${w.med}">`+linie(w.P[i],w.P[i+1],m.c,.3,m.da?`${T(1.5)} ${T(.6)} ${T(.4)} ${T(.6)}`:'')+'</g>';continue}const P=w.P,neu=w.st==='neu',da=neu?(m.da?`${T(3)} ${T(.6)} ${T(.6)} ${T(.6)}`:''):(m.da?`${T(1.5)} ${T(.6)} ${T(.4)} ${T(.6)}`:`${T(1.5)} ${T(.8)}`);
   o+=`<g data-kawlg="${w.med}" data-kawlid="${w.id}">`;for(let i=0;i+1<P.length;i++)o+=linie(P[i],P[i+1],m.c,neu?.5:.3,da);
   let b=0;for(let i=1;i+1<P.length;i++)if(dist(P[i],P[i+1])>dist(P[b],P[b+1]))b=i;const a=P[b],e=P[b+1],dd=sub(e,a),Pa=S(a),Pe=S(e),ang=Math.atan2(Pe[1]-Pa[1],Pe[0]-Pa[0])*180/Math.PI,fl=ang>90||ang<-90,nn=nrm([-dd[1],dd[0]]);
   o+=txt(add(add(a,mul(dd,.5)),mul(nn,.25*(fl?-1:1))),`${m.n} ${neu?'neu':'bestehend'}${w.dn?' Ø '+w.dn:''}`,{fs:1.8,rot:fl?ang+180:ang,fill:m.c})+'</g>'}
@@ -337,7 +340,9 @@ function werkUI(k){const W=k.wl||[];return`<p class="ttl" style="margin-top:8px"
  <div class="btns"><button class="ib" data-kabtn="wlpdf">Planauskunft laden</button></div>
  <label>Zustand <select data-kawst><option value="best"${KA.wst!=='neu'?' selected':''}>bestehend</option><option value="neu"${KA.wst==='neu'?' selected':''}>neu (Hausanschluss)</option></select></label>
  <div class="btns">${Object.keys(WL).map(m=>`<button class="ib${C.tool===TOOL&&KA.art==='w:'+m?' on':''}" data-kawl="${m}" style="border-left:4px solid ${WL[m].c}">${WL[m].n}</button>`).join('')}</div>
- ${W.length?'<table class="kat">'+W.map(w=>`<tr><td style="color:${(WL[w.med]||{}).c}">${esc((WL[w.med]||{}).n||w.med)}</td><td>${w.st==='neu'?'neu':'bestehend'}</td><td><input data-kawldn="${w.id}" size="4" placeholder="Ø" value="${w.dn??''}"></td><td><button class="ib" data-kawlweg="${w.id}">Löschen</button></td></tr>`).join('')+'</table>':''}`}
+ <div class="btns"><button class="ib" data-kabtn="wldxf" title="DXF des Werks in LV95 (z. B. Swisscom-Netzauskunft): Linien, Schächte und Texte so übernehmen, wie sie im DXF stehen">Werkleitungen aus DXF</button><label>als <select data-kawlmed>${Object.keys(WL).map(m=>`<option value="${m}"${(KA.wlmed||'swisscom')===m?' selected':''}>${WL[m].n}</option>`).join('')}</select></label></div>
+ ${[...new Set(W.filter(w=>w.imp).map(w=>w.imp))].map(id=>{const g=W.filter(w=>w.imp===id),m=WL[g[0].med]||{};return`<p class="sub"><span style="color:${m.c}">■</span> ${esc(m.n||'')} aus DXF «${esc(g[0].datei||'')}»: ${g.filter(w=>!w.k).length} Linien, ${g.filter(w=>w.k==='k').length} Schächte, ${g.filter(w=>w.k==='t').length} Texte. Tiefen nicht enthalten. <button class="ib" data-kawlimpweg="${id}">Löschen</button></p>`}).join('')}
+ ${W.filter(w=>!w.imp).length?'<table class="kat">'+W.filter(w=>!w.imp).map(w=>`<tr><td style="color:${(WL[w.med]||{}).c}">${esc((WL[w.med]||{}).n||w.med)}</td><td>${w.st==='neu'?'neu':'bestehend'}</td><td><input data-kawldn="${w.id}" size="4" placeholder="Ø" value="${w.dn??''}"></td><td><button class="ib" data-kawlweg="${w.id}">Löschen</button></td></tr>`).join('')+'</table>':''}`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kawl],[data-kawlweg]');if(!t||!KA.an)return;const ks=KS();
  if(t.dataset.kawl){KA.art='w:'+t.dataset.kawl;KA.draw=null;if(C.tool!==TOOL)C.setTool(TOOL);else C.toolOpt();C.renderProps&&C.renderProps();C.say(`${WL[t.dataset.kawl].n}: Punkte der Leitung aus der Planauskunft klicken, Doppelklick oder Enter beendet.`);return}
  ks.wl=(ks.wl||[]).filter(w=>w.id!==t.dataset.kawlweg);C.commit();C.renderPlan();C.renderProps&&C.renderProps()});
@@ -375,3 +380,27 @@ function blatt(){const DP=C.detailplan;if(!DP||!DP.EX){C.say('Planblatt: Ansicht
   angaben:(E,z,blk)=>{const v=rechnen(),A=blk('Kanalisation'),k=K();z(A,'sys','System',k.sys==='misch'?'Mischsystem':'Trennsystem');z(A,'mat','Leitungen',k.mat+', '+k.gef+' %');z(A,'an','Anschluss',v&&!v.X.offen?'gesetzt':'');return['Werte SN 592 000:2012 / Geberit, Ausgabe 2024 prüfen.','Grundleitung '+f2(k.t0)+' m unter FB (Annahme).']}};
  DP.bereit.then(()=>C.say(DP.plan('kan')))}
 C.kanal={rechnen,an,umriss,quellen,get offen(){return KA.an},blatt,KA};
+
+/* ================= Werkleitungen aus DXF (LV95) übernehmen ================= */
+// Swisscom-Netzauskunft u. a. liefern DXF in LV95-Metern (26.12.2026). Übernommen wird nur, was im DXF steht: Linien (LWPOLYLINE, LINE),
+// Schächte/Punkte (CIRCLE) und Texte (TEXT) als bestehende Leitung des gewählten Werks. Tiefen enthält das DXF nicht.
+function dxfWerk(txt){const L=String(txt).split(/\r?\n/),E=[];let sec='',e=null,neuSec=false;
+ for(let i=0;i+1<L.length;i+=2){const c=L[i].trim(),v=L[i+1].trim();if(c==='0'&&v==='SECTION'){neuSec=true;continue}if(c==='2'&&neuSec){sec=v;neuSec=false;continue}if(sec!=='ENTITIES')continue;
+  if(c==='0'){e={t:v,g:[]};E.push(e)}else if(e)e.g.push([+c,v])}
+ const out=[];for(const e of E){const g=e.g,ly=(g.find(x=>x[0]===8)||[])[1]||'',num=k=>{const x=g.find(y=>y[0]===k);return x?+x[1]:NaN};
+  if(e.t==='LWPOLYLINE'){const P=[];let x=null;for(const [c,v] of g){if(c===10)x=+v;else if(c===20&&x!=null){P.push([x,+v]);x=null}}if(P.length>1)out.push({k:'',ly,P})}
+  else if(e.t==='LINE'){const P=[[num(10),num(20)],[num(11),num(21)]];if(P.flat().every(isFinite))out.push({k:'',ly,P})}
+  else if(e.t==='CIRCLE'){const p=[num(10),num(20)];if(p.every(isFinite))out.push({k:'k',ly,p,r:num(40)||.3})}
+  else if(e.t==='TEXT'){const p=[num(10),num(20)],t=(g.find(x=>x[0]===1)||[])[1];if(p.every(isFinite)&&t)out.push({k:'t',ly,p,t,h:num(40)||.3,a:num(50)||0})}}
+ return out}
+function werkDxfLaden(file){const g=C.GEL&&C.GEL.G();if(!(g&&g.o&&isFinite(g.o[0]))){C.say('Das Projekt hat noch keine Lage in LV95: zuerst die Parzelle laden.');return}
+ file.text().then(txt=>{const D=dxfWerk(txt);if(!D.length){C.say('Im DXF habe ich keine Linien gefunden.');return}
+  const lv=q=>q[0]>2.4e6&&q[0]<2.9e6&&q[1]>1.05e6&&q[1]<1.35e6;const alle=D.flatMap(d=>d.P||[d.p]);if(!alle.every(lv)){C.say('Das DXF liegt nicht in LV95-Koordinaten: bitte als Unterlage laden und nachzeichnen.');return}
+  const r=-(g.rot||0)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),M=q=>{const dx=q[0]-g.o[0],dy=q[1]-g.o[1];return[+(dx*cs-dy*sn).toFixed(3),+(dx*sn+dy*cs).toFixed(3)]};
+  const med=KA.wlmed||(D.some(d=>/^SC/i.test(d.ly))?'swisscom':'swisscom'),imp='WD'+Date.now().toString(36),ks=KS();if(!Array.isArray(ks.wl))ks.wl=[];
+  for(const d of D){const w={id:imp+'_'+ks.wl.length,med,st:'best',imp,datei:file.name,ly:d.ly};if(d.k==='k'){w.k='k';w.p=M(d.p);w.r=d.r}else if(d.k==='t'){w.k='t';w.p=M(d.p);w.t=d.t;w.h=d.h;w.a=d.a+r*180/Math.PI}else w.P=d.P.map(M);ks.wl.push(w)}
+  C.commit();C.say(`${WL[med].n} aus «${file.name}»: ${D.filter(d=>!d.k).length} Linien, ${D.filter(d=>d.k==='k').length} Schächte, ${D.filter(d=>d.k==='t').length} Texte übernommen (bestehend, lagerichtig LV95). Tiefen stehen nicht im DXF.`);C.renderPlan();C.renderProps&&C.renderProps()})}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kabtn="wldxf"],[data-kawlimpweg]');if(!t||!KA.an)return;
+ if(t.dataset.kawlimpweg){const ks=KS();ks.wl=(ks.wl||[]).filter(w=>w.imp!==t.dataset.kawlimpweg);C.commit();C.renderPlan();C.renderProps&&C.renderProps();return}
+ let fi=document.getElementById('ka_wldxf');if(!fi){fi=document.createElement('input');fi.type='file';fi.id='ka_wldxf';fi.accept='.dxf';fi.style.display='none';fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)werkDxfLaden(f)};document.body.appendChild(fi)}fi.click()});
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-kawlmed]'))KA.wlmed=t.value});
