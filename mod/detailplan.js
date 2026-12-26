@@ -209,7 +209,7 @@ function zDecke(lv){const D=deckGeo(lv),kz=z=>C.kote(z).replace(/^\+0\.00$/,'±0
 /* ================= 5. Küche, Einbauschränke ================= */
 // Richtung nach hinten (zur Wand) und nach rechts, wenn man davor steht
 function lage(e){const f=Y.symXf(e),[w,d]=Y.symSize(e),b=nrm(sub(f([0,0]),f([0,1]))),r=[b[1],-b[0]],q=f([0,0]),p=f([w,0]),l=dot(q,r)<=dot(p,r)?q:p;return{f,w,d,b,r,l,sp:l!==q}}
-const teile=e=>{const {w,d}=lage(e);if(e.s!=='kueche')return C.reihe.koerper(e).map(k=>({P:k.P,z0:k.z0,z1:k.z?Math.max(...k.z):k.z1,s:k.z&&k.x?{x:k.x,z:k.z}:null}));return C.moebel.k3(e,w).map(b=>b[0]==='v'?{P:b[1],z0:b[5],z1:b[6],c:b[7]}:b[0]==='e'?{P:re(b[1]-b[3],b[1]+b[3],b[2]-b[4],b[2]+b[4]),z0:b[5],z1:b[6],c:b[7],rund:1}:{P:re(b[1],b[3],b[2],b[4]),z0:b[5],z1:b[6],c:b[7]}).filter(t=>t.z1-t.z0>.004)};
+const teile=e=>{const {w,d}=lage(e);if(e.s!=='kueche')return C.reihe.koerper(e).map(k=>({P:k.P,z0:k.z0,z1:k.z?Math.max(...k.z):k.z1,s:k.z&&k.x?{x:k.x,z:k.z}:null}));return C.moebel.k3(e,w).map(b=>b[8]?{P:re(b[1],b[3],b[2],b[4]),z0:b[5],z1:b[6],c:b[7],fr:b[8]}:b[0]==='v'?{P:b[1],z0:b[5],z1:b[6],c:b[7]}:b[0]==='e'?{P:re(b[1]-b[3],b[1]+b[3],b[2]-b[4],b[2]+b[4]),z0:b[5],z1:b[6],c:b[7],rund:1}:{P:re(b[1],b[3],b[2],b[4]),z0:b[5],z1:b[6],c:b[7]}).filter(t=>t.z1-t.z0>.004)};
 const segm=e=>e.s==='kueche'?C.moebel.kSeg(e,lage(e).w):C.reihe.hoehen(e,lage(e).w);
 const KURZ={u:'Unterschrank',s:'Spüle',k:'Kochfeld, Backofen',g:'Geschirrspüler',h:'Hochschrank',kh:'Kühlschrank',bh:'Backofen',p:''};
 // Überschneidung zweier Zeilen ab 3 cm (Trennachsen)
@@ -233,6 +233,19 @@ function zKuecheG(E,g){const A=g.Z.map(lage),a=winkelK(g),L=p=>rot(p,a),b=kasten
   // Zeiger mit Buchstabe der Ansicht
   const c=add(add(p0,mul(u,x.w/2)),mul(n,-x.d-.55)),q=(s,t)=>add(c,add(mul(u,s),mul(n,t))),h=m(3.2);o+=po([q(-h,-h),q(h,-h),q(h,h*.4),q(0,h*1.7),q(-h,h*.4)],'#fff',.18)+tx(q(0,-h*.2),buch(i),2.6,' text-anchor="middle" dominant-baseline="central"')});
  return o}
+// Öffnungsart (gestrichelt, die Spitze zeigt zum Band), Griffstrich je Auszug, Innenschubladen und Abfall gestrichelt (Christian 26.12.2026)
+function kuecheInnen(e,x,S,R){const M=C.moebel,D=da(2.2,1.1),I=da(1.2,.8);let o='';
+ const dreh=(a,b,z0,z1,t)=>{const g=.012;a+=g;b-=g;z0+=g;z1-=g;const P=t==='l'?[[b,z0],[a,(z0+z1)/2],[b,z1]]:t==='r'?[[a,z0],[b,(z0+z1)/2],[a,z1]]:t==='auf'?[[a,z0],[(a+b)/2,z1],[b,z0]]:[[a,z1],[(a+b)/2,z0],[b,z1]];return li(P,.13,D+` data-kart="${t}"`)},
+  griff=(a,b,z)=>li([[(a+b)/2-.07,z],[(a+b)/2+.07,z]],.25,' data-kart="zug"');
+ for(const s of S){if(s.m==='p')continue;const q=M.opt(e,s.i,s.m),hoch=M.MODS[s.m].hoch;if(s.m==='k')continue;if(s.m==='g'){o+=dreh(s.a,s.b,.1,.86,'ab');continue}
+  if(hoch){if(s.m==='bh')o+=dreh(s.a,s.b,.1,.88,q.a)+dreh(s.a,s.b,1.52,2.1,q.a);else o+=dreh(s.a,s.b,.1,2.1,q.a);continue}
+  if(/\d/.test(q.a)){const F=s.m==='u'?M.fronten(q.a):[.1,.86];for(let j=0;j+1<F.length;j++)o+=griff(s.a,s.b,F[j+1]-.035);
+   // Innenschubladen im obersten Auszug, der hoch genug ist
+   if(q.n){let j=F.length-2;while(j>0&&F[j+1]-F[j]<.25)j--;const h=Math.min(.11,(F[j+1]-F[j]-.12)/q.n-.015);for(let k=0;k<q.n;k++){const z=F[j+1]-.06-(k+1)*h-k*.015;o+=po(re(s.a+.03,s.b-.03,z,z+h),'none',.13,I+' data-kinn="schublade"')}}}
+  else o+=dreh(s.a,s.b,.1,.86,q.a);
+  if(q.ab){const a=s.a+.07,b=s.b-.07,c=(a+b)/2;for(const [p,r] of [[a,c-.01],[c+.01,b]])o+=po(re(p,r,.14,.5),'none',.18,I+' data-kinn="abfall"');o+=tx([c,.525],'Abfall',2.6,' text-anchor="middle"'+HOF())}}
+ for(const q of M.ober(e,x.w))if(!q.p){const a=(x.sp?x.w-q.x1:q.x0)+R,b=(x.sp?x.w-q.x0:q.x1)+R,t=M.opt(e,q.i,'').o;o+=dreh(a,b,1.45,2.1,t==='k'?'auf':t)}
+ return`<g data-kinnen="${esc(e.id)}">${o}</g>`}
 // Ansicht einer Zeile: 0 = linker Rand, R/RR Ränder links und rechts, Schnittebene 25 cm vor der Zeile
 function lageA(g,i){const e=g.Z[i];if(!e)return null;const x=lage(e),pk=(s,t)=>add(x.l,add(mul(x.r,s),mul(x.b,-t))),v=mul(x.r,-1),up=C.M.levels[li0(g.lv)+1],lvs=[g.lv,...(up?[up.id]:[])],q=s=>[pk(s,x.d+.25),pk(s,x.d/2)],R=weite(lvs,q(0),v,.5),RR=weite(lvs,q(x.w),x.r,.5);return{e,x,pk,v,R,RR,W0:x.w+R+RR,up}}
 function zKuecheA(E,g,i){const A0=lageA(g,i);if(!A0)return'';const {e,x,pk,v,R,RR,W0,up}=A0,lv=C.lvOf(g.lv),DA=Z.schnittdaten(pk(-R,x.d+.25),pk(x.w+RR,x.d+.25)),um=R+x.w/2;
@@ -247,9 +260,11 @@ function zKuecheA(E,g,i){const A0=lageA(g,i);if(!A0)return'';const {e,x,pk,v,R,R
   const A=C.pt(I,q.t-q.w/2,0),B=C.pt(I,q.t+q.w/2,0),s=[A,B].map(p=>dot(sub(p,x.l),x.r)+R).sort((a,b)=>a-b);if(s[1]<0||s[0]>W0)continue;const [p0,p1]=dot(I.u,x.r)>0?[B,A]:[A,B];const oa=Math.max(0,s[0]),ob=Math.min(W0,s[1]),zz=re(oa,ob,q.sill||0,(q.sill||0)+q.h);o+=Z.oeffAnsicht({x:q,I,p0,p1,k:{d:x.b}},oa,ob)+greif(q.id,zz);punkte(zz)}
  // Körper der Zeile von hinten nach vorn
  const T=teile(e).map(t=>{const s=t.P.map(p=>x.sp?x.w-p[0]:p[0]);return{...t,a:Math.min(...s)+R,b:Math.max(...s)+R,v:Math.max(...t.P.map(p=>p[1]))}}).filter(t=>t.b-t.a>.004).sort((a,b)=>a.v-b.v);
+ // Sockel als ein Element, auch mit der Blende an der schrägen Wand
+ if(e.s==='kueche'){const K=T.filter(t=>t.z0<.001&&Math.abs(t.z1-.1)<.001);if(K.length>1){K[0].a=Math.min(...K.map(t=>t.a));K[0].b=Math.max(...K.map(t=>t.b));for(const t of K.slice(1))T.splice(T.indexOf(t),1)}}
  for(const t of T)o+=po(t.s?t.s.x.map((v,i)=>[(x.sp?x.w-v:v)+R,t.s.z[i]]).reverse().concat([[(x.sp?x.w-t.s.x[0]:t.s.x[0])+R,t.z0],[(x.sp?x.w-t.s.x[1]:t.s.x[1])+R,t.z0]]):re(t.a,t.b,t.z0,t.z1),'#fff',.18);
- const S=segm(e).map(s=>({...s,a:(x.sp?x.w-s.x1:s.x0)+R,b:(x.sp?x.w-s.x0:s.x1)+R}));
- for(const s of S){const n=e.s==='kueche'?KURZ[s.m]:'';if(!n)continue;const hoch=C.moebel.MODS[s.m]&&C.moebel.MODS[s.m].hoch,wo=[(s.a+s.b)/2,hoch?1.25:.5];n.split(', ').forEach((z,k)=>{o+=tx(wo,z,Math.min(2.8,(s.b-s.a)/m(1)/z.length*1.7),' text-anchor="middle"'+HOF(),0,k*3.6)})}
+ const S=segm(e).map(s=>({...s,a:(x.sp?x.w-s.x1:s.x0)+R,b:(x.sp?x.w-s.x0:s.x1)+R}));if(e.s==='kueche')o+=kuecheInnen(e,x,S,R);
+ for(const s of S){const n=e.s==='kueche'?KURZ[s.m]:'';if(!n)continue;const hoch=C.moebel.MODS[s.m]&&C.moebel.MODS[s.m].hoch,wo=[(s.a+s.b)/2,hoch?1.25:s.m==='s'?.7:s.m==='u'?(F=>(F[0]+F[1])/2)(C.moebel.fronten(C.moebel.opt(e,s.i,'u').a)):.5];n.split(', ').forEach((z,k)=>{o+=tx(wo,z,Math.min(2.8,(s.b-s.a)/m(1)/z.length*1.7),' text-anchor="middle"'+HOF(),0,k*3.6)})}
  if(ED){for(const t of T)o+=greif(e.id,re(t.a,t.b,t.z0,t.z1));for(const s of S)punkte(re(s.a,s.b,0,.9));punkte(T.flatMap(t=>re(t.a,t.b,t.z0,t.z1)))}
  o+=schnitt(DA,lv.z,HB,0,c=>c.mat==='andere'&&!c.poly&&c.u0>=R-.01&&c.u1<=W0-RR+.01);
  {const so=()=>sh>0;so.h=sh;const px=s=>pk(s-R,x.d+.25);o+=C.d20.putzSchnitt(DA,g.lv,lv.z,px,wr<W0?wr:null,x.r,hh,HB,so,wl>0?wl:null)}
@@ -257,7 +272,7 @@ function zKuecheA(E,g,i){const A0=lageA(g,i);if(!A0)return'';const {e,x,pk,v,R,R
  // Masse: Breiten unten, Höhen rechts, Raumhöhe links
  const br=[R,x.w+R,...S.flatMap(s=>[s.a,s.b])];o+=kette([0,Z0-m(6)],[1,0],br);if(new Set(br.map(v=>Math.round(v*500))).size>2)o+=kette([0,Z0-m(15)],[1,0],[R,x.w+R]);
  const innen=t=>T.some(q=>q!==t&&q.a<=t.a+.001&&q.b>=t.b-.001&&q.z0<t.z0-.01&&q.z1>t.z1+.01);/* Türe, Glas im Schrank */
- const hz0=[...new Set(T.filter(t=>t.b-t.a>.12&&t.z1-t.z0>.03&&!t.rund&&!innen(t)).flatMap(t=>[t.z0,t.z1]).map(z=>Math.round(z*200)/200))].sort((p,q)=>p-q).filter((z,i,A)=>z>.02&&z<hh-.01&&!(i&&z-A[i-1]<.012));
+ const hz0=[...new Set(T.filter(t=>t.b-t.a>.12&&t.z1-t.z0>.03&&!t.rund&&!innen(t)).flatMap(t=>t.fr?[/u/.test(t.fr)&&t.z0,/o/.test(t.fr)&&t.z1].filter(Boolean):[t.z0,t.z1]).map(z=>Math.round(z*200)/200))].sort((p,q)=>p-q).filter((z,i,A)=>z>.02&&z<hh-.01&&!(i&&z-A[i-1]<.012));
  o+=kette([W0+m(7),0],[0,1],[0,...hz0,hh]);o+=kette([-m(7),0],[0,1],[-FA,0,hh]);o+=kote(-m(17),0)+kote(-m(17),-FA,{voll:1,unter:1})+kote(-m(17),hh,{voll:1});return o}
 
 // mod:planart Schnitt durch einen Einbauschrank (Christian 25.12.2026, Vorlage Büro: Grundriss, Ansicht, Schnitt): Mitte des höchsten Elements
@@ -353,7 +368,7 @@ function angaben(E){const T={...E.txt},B=[],z=(L,k,n,auto)=>L.push({k,n,v:T[k]||
   if(E.t==='k'){const A=blk('Geräte');if(M.has('s')){z(A,'sp','Spülbecken','');z(A,'ar','Armatur','')}if(M.has('g'))z(A,'gs','Geschirrspüler','');if(M.has('k'))z(A,'kf','Kochfeld','');if(M.has('k')||M.has('bh'))z(A,'bo','Backofen','');if(M.has('k'))z(A,'da','Dunstabzug','');z(A,'ks','Kühlschrank','');
    const F=blk('Material');z(F,'ap','Arbeitsplatte','');z(F,'fr','Fronten','');z(F,'gr','Griffe','');z(F,'rw','Rückwand','');z(F,'so','Sockel','')}
   else{const F=blk('Material');z(F,'fr','Fronten','');z(F,'gr','Griffe','');z(F,'in','Innenausbau','');z(F,'so','Sockel','')}
-  const D=blk('Anschlüsse, Wohnung');z(D,'el','Steckdosen, Anschlüsse',el?el+' im Grundriss gezeichnet':'');z(D,'wo','Gilt für Wohnung / gespiegelt','');N=['Schrankmasse aus dem Grundriss. Höhen ab OK fertig Boden, 0 = '+C.kote(C.lvOf(g.lv).z).replace(/^\+0\.00$/,'±0.00')+'.','Einteilung in Schubladen und Türen legt der Küchenbauer fest.'];if(E.t!=='k')N[1]='Innere Einteilung legt der Schreiner fest.';
+  const D=blk('Anschlüsse, Wohnung');z(D,'el','Steckdosen, Anschlüsse',el?el+' im Grundriss gezeichnet':'');z(D,'wo','Gilt für Wohnung / gespiegelt','');N=['Schrankmasse aus dem Grundriss. Höhen ab OK fertig Boden, 0 = '+C.kote(C.lvOf(g.lv).z).replace(/^\+0\.00$/,'±0.00')+'.','Gestrichelte Spitze = Band der Türe, Strich oben = Auszug. Innenschubladen und Abfall gestrichelt.','Küchenbauer bestätigt Einteilung und Öffnungsart.'];if(E.t!=='k')N.splice(1,2,'Innere Einteilung legt der Schreiner fest.');
   if(g.Z.some((e,i)=>g.Z.slice(i+1).some(q=>ueberlappt(e,q))))N.push('!Zeilen überlappen sich im Grundriss: dort verschieben.')}
  return{B,N}}
 const alleA=E=>angaben(E).B.flatMap(b=>b.L);
