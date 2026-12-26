@@ -41,6 +41,7 @@ function hits(D){const E=D.E,{U,Dp}=geo(E),out=[];C.joints();
   const z0=LV[a].z+(f.z0||0),z1=f.lv1?LV[b].z+LV[b].h:z0+(f.h||1),cut=E.cut&&Math.min(...ds)<0;let u0,u1;if(cut){const iv=ivCut(f.poly,U,Dp);if(!iv)continue;[u0,u1]=iv}else{const us=f.poly.map(U);u0=Math.min(...us);u1=Math.max(...us)}
   out.push({id:f.id,d:cut?-1.5:Math.min(...ds)-.01,u0,u1,z0,z1})}
  return weitere(D,out).sort((a,b)=>b.d-a.d)}
+C.ansichtTreffer=hits;// mod:schnittmass
 // Alles andere Gezeichnete (Christian 25.12.2026: «dass ich hier alles anwählen kann, also z.B. auch die Brüstung und das Dachwasser»).
 // Die zeichnenden Erweiterungen schreiben die Id des Bauteils an ihre Teile: bid (teil 'bru' = Brüstung für sich), gl, fz, reihe, tb, eao, eab.
 const idVon=i=>[i.bid,i.gl,i.fz,i.reihe,i.tb,i.eao&&i.eao.id,i.eab&&i.eab.id].find(x=>typeof x==='string'&&C.findAny(x));
