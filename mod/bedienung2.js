@@ -373,7 +373,8 @@ H.move.unshift((e,p)=>{const d=C.drag;if(!d||!inPlan()||C.panSt)return false;
   let s=null;try{C.M.walls=all.filter(w=>!skip.has(w.id));C.drawPts=[d.fix];s=C.snapPoint(p,{ends:true,faces:true})}finally{C.M.walls=all;C.drawPts=dp0}
   WSNAP=null;const PT=new Set(['end','ecke','mid','int','perp']);const v0=sub(s.p,d.fix),an=Math.atan2(v0[1],v0[0]);let r=Math.round(an/(Math.PI/4))*(Math.PI/4),u=[Math.cos(r),Math.sin(r)],own=false;
   {const o=sub(d.P0,d.fix),lo=len(o);if(lo>1e-6){const ro=Math.atan2(o[1],o[0]),df=Math.abs(Math.atan2(Math.sin(an-ro),Math.cos(an-ro)));if(df<.14&&df<=Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))){r=ro;u=[o[0]/lo,o[1]/lo];own=!e.altKey}}}// mod:genau Wandende ziehen hält die eigene Richtung (schräge Wand kippt nicht aufs Raster)
-  if(s.kind==='pt'||(s.fang&&PT.has(s.fk))){sp=s.p;C.snapInfo={...s,fang:true,lab:s.lab||'Endpunkt',fk:s.fk||'end'}}
+  if(s.kind==='pt'||(s.fang&&PT.has(s.fk))){// Innenwand kippt nicht um 1–3°, weil eine Ecke knapp neben ihrer Flucht liegt (Christian 26.12.2026)
+   const g=C.fang2&&!d.gw.vw&&!d.gw.arc&&!(C.aussenmass&&C.aussenmass.isAW(d.gw))?C.fang2.geradeAus(d.fix,s,e,skip):null;if(g){sp=g.p;C.snapInfo=g}else{sp=s.p;C.snapInfo={...s,fang:true,lab:s.lab||'Endpunkt',fk:s.fk||'end'}}}
   else if(s.fang&&(s.edge||s.track)&&!e.altKey&&Math.abs(Math.atan2(Math.sin(an-r),Math.cos(an-r)))<.14){const ln=s.edge?s.edge:{a:s.track[0][0],b:s.track[0][1]};const X=lineX(d.fix,add(d.fix,u),ln.a,ln.b);
    if(X&&dist(X,s.p)<30/C.pv.s){sp=X;C.snapInfo={p:X,kind:null,fang:true,fk:s.fk,lab:(s.lab||'Kante')+' · '+fmA(((r/DEG)+360)%360),polar:[d.fix,X],track:s.track}}else{sp=s.p;C.snapInfo=s}}
   else if(s.fang&&!own){sp=s.p;C.snapInfo=s}
