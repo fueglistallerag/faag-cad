@@ -118,7 +118,7 @@ function txOpen(el){const key=el.dataset.tx,[k,id,f]=split(key);const v=txGet(ke
   onTab:back=>{const i=grp.indexOf(key),nx=grp[(i+(back?grp.length-1:1))%grp.length];if(!nx||nx===key)return;requestAnimationFrame(()=>{const e2=C.svg.querySelector(`[data-tx="${CSS.escape(nx)}"]`);if(e2)txOpen(e2)})}});
  return true}
 C.inlineEdit=key=>{const e=C.svg.querySelector(`[data-tx="${CSS.escape(key)}"]`);return e?txOpen(e):false};
-const ownerOf=key=>{const [k,id]=split(key);if(k==='vw'&&(C.M.symb||[]).some(s=>s.id===C.sel&&s.vw===id))return C.sel;/* mod:bad3 Tiefe der Vorwand gehört auch dem Apparat daran */if(k==='balk'&&C.sel&&(C.M.terrasse||[]).some(t=>t.id===C.sel))return C.sel;/* mod:balkon Klick auf den Balkon wählt die Terrasse: Zahl gehört auch ihr */return k==='pk'&&id===''?'PK':k==='pk'||k==='vp'?null:id};
+const ownerOf=key=>{const [k,id]=split(key);if(k==='balk'&&C.sel&&(C.M.terrasse||[]).some(t=>t.id===C.sel))return C.sel;/* mod:balkon Klick auf den Balkon wählt die Terrasse: Zahl gehört auch ihr */return k==='pk'&&id===''?'PK':k==='pk'||k==='vp'?null:id};
 document.addEventListener('dblclick',e=>{if(!C.svg||!C.svg.contains(e.target))return;if(ED){e.stopImmediatePropagation();e.preventDefault();return}
  if(C.viewMode!=='layout'&&C.tool!=='sel')return;if(document.elementsFromPoint(e.clientX,e.clientY).some(x=>x.closest('[data-ka]')))return;/* Kamera über dem Raumnamen: Kamera öffnen */const el=hitTx(e.clientX,e.clientY);if(!el)return;
  if(txOpen(el)){e.stopImmediatePropagation();e.preventDefault()}},true);

@@ -1,15 +1,15 @@
 // mod:badplatz – Platz im Bad (Christian 26.12.2026: «in der Nasszelle sollte sicher noch eine Fehlermeldung kommen, dass es keinen Platz hat»).
 // Meldet mit Mass, was fehlt; keine Sperre, am Modell ändert sich nichts. Je Sachverhalt eine Meldung:
 //  1. Apparat steht im anderen (z. B. WC in der Dusche).
-//  2. Neben dem WC: mindestens 40 cm ab Achse, üblich 45 (Christian 26.12.2026), bis Lavabo, Glaswand, Wand, Waschmaschine; reicht es beidseits nicht, eine Meldung. Neben dem Lavabo: 15 cm bis Glaswand, Badewanne oder Wand
+//  2. Neben dem WC: 40 cm ab Achse bis Lavabo, Glaswand, Wand, Waschmaschine. Neben dem Lavabo: 15 cm bis Glaswand, Badewanne oder Wand
 //     (ganz an der Wand = Nische, gilt als gewollt). Büromass: kleinste gebaute Abstände in den Büroplänen 617 (40.5 ab WC-Achse, 16 bis Glas) und 597 (41).
 //  3. Davor: 60 cm vor WC, Lavabo, Badewanne und am Einstieg der Dusche (Annahme; 617 hat 65 am Glas vorbei), 60 cm hinter der Tür.
 // Nicht hier: Tür schlägt an einen Apparat (mod/aufschlag.js), Apparat in der Wand (mod/raumeinheit.js, wandmoebel.js), Rollstuhl-Flächen nach SIA 500
 // (mod/rollstuhl.js) – meldet jene Prüfung die Fläche vor demselben Apparat schon, schweigt diese.
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB;
-export const MASS={wc:.40,wcUeblich:.45,lv:.15,vor:.60};
+export const MASS={wc:.40,lv:.15,vor:.60};
 const T=.005,sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
-const Q1='Büromass (kleinste Abstände in 597 und 617)',QW='Büromass: üblich 45 cm, mindestens 40 cm ab Achse',Q2='Annahme Büro: 60 cm Bewegungsfläche';
+const Q1='Büromass (kleinste Abstände in 597 und 617)',Q2='Annahme Büro: 60 cm Bewegungsfläche';
 const NAME={wc:'WC',lv:'Lavabo',du:'Dusche',wa:'Badewanne'},IN={wc:'im WC',lv:'im Lavabo',du:'in der Dusche',wa:'in der Badewanne'};
 const KEIN=/^(pp|velo|rw|da|ah|speier|ba|kb|ks)/;
 const art=s=>s&&s.s?C.ausst.art(s):'';
@@ -21,13 +21,7 @@ const ring=P=>P.map((a,i)=>[a,P[(i+1)%P.length]]);
 function streifen([a,b],k,lo,hi){const d=b[k]-a[k];let t0=0,t1=1;if(Math.abs(d)<1e-9){if(a[k]<lo||a[k]>hi)return null}else{const u=(lo-a[k])/d,v=(hi-a[k])/d;t0=Math.max(0,Math.min(u,v));t1=Math.min(1,Math.max(u,v));if(t1-t0<1e-9)return null}
  const q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];return[q(t0),q(t1)]}
 // nächstes Hindernis ab der Linie «Achse n = von» in Richtung s (±1), im Streifen lo..hi der anderen Achse
-function nah(L,O,n,s,von,lo,hi){let b={g:9,o:null,y:0};for(const o of O)for(const e of o.seg){const c=streifen(e.map(L),1-n,lo,hi);if(!c)continue;const G=c.map(p=>(p[n]-von)*s),g=Math.min(...G);if(g>-T&&g<b.g-1e-6)b={g:Math.max(0,g),o,y:c[G.indexOf(g)][1-n]}}return b}
-// Abstand neben dem Apparat (s = -1/1), gemessen der Wand entlang; WC, Bidet und Urinal ab Achse. Gleiche Zahl für Prüfung und Masslinie (mod/apmass.js).
-// Der Spülkasten steckt in der Vorwand und zählt nicht: sonst gälte das Ende der eigenen Vorwand als Wand daneben.
-// y = Tiefe, auf der die Masslinie liegt: vorne am Apparat, neben einer schrägen Wand an der engsten Stelle
-const abAchse=e=>art(e)==='wc'||/^(bidet|urinal)/.test(e.s);
-const seitlich=(e,s,O)=>{const [w,d]=Z.symSize(e),L=lokal(e),von=abAchse(e)?w/2:s<0?0:w,q=nah(L,O,0,s,von,Math.min(d-.1,Math.max(.1,C.raumname.einTiefe(e)+.03)),d),v=d-.06,k=q.o&&nah(L,[q.o],0,s,von,v-.005,v+.005);return{...q,s,von,y:k&&k.o&&Math.abs(k.g-q.g)<.002?v:q.y}};
-const seite=(e,s,r)=>seitlich(e,s,hindernisse(r).filter(o=>o.id!==e.id));
+function nah(L,O,n,s,von,lo,hi){let b={g:9,o:null};for(const o of O)for(const e of o.seg){const c=streifen(e.map(L),1-n,lo,hi);if(!c)continue;const g=Math.min(...c.map(p=>(p[n]-von)*s));if(g>-T&&g<b.g-1e-6)b={g:Math.max(0,g),o}}return b}
 // tiefste freie Fläche von 60 cm Breite vor der Front a..b
 function front(L,O,n,s,von,a,b){const w=Math.min(MASS.vor,b-a);let best={g:-1,o:null};for(let x=a;x<=b-w+1e-6;x+=.05){const q=nah(L,O,n,s,von,x+.01,x+w-.01);if(q.g>best.g)best=q}return best}
 function schnitt(P,Q){let R=P;const fl=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-p[1]*q[0]},0),g=Math.sign(fl(Q))||1;
@@ -53,12 +47,9 @@ function pruefeRaum(r){const A=(C.M.symb||[]).filter(e=>e.lv===r.lv&&e.p&&!e.ab&
  const ohne=e=>O.filter(o=>o.id!==e.id&&!paar.has(key(o.id,e.id)));
  for(const e of A){const a=art(e),[w,d]=Z.symSize(e),L=lokal(e),H0=ohne(e);
   // 2. seitlich
-  const [ql,qr]=a==='wc'?[-1,1].map(s=>seitlich(e,s,H0)):[];
-  if(ql&&ql.o&&qr.o&&ql.g+qr.g<2*MASS.wc-T){const n=q=>q.o.wand?'Wand':'«'+q.o.name+'»',g=ql.g+qr.g;for(const q of [ql,qr])if(q.o.id&&q.o.art!=='du')paar.add(key(e.id,q.o.id));
-   out.push(['w',`${wo}Zu wenig Platz neben dem WC: zwischen ${n(ql)} und ${n(qr)} sind es ${cm(g)} cm, mindestens ${cm(2*MASS.wc)} cm (je ${cm(MASS.wc)} cm ab Achse, üblich ${cm(MASS.wcUeblich)}), es fehlen ${cm(2*MASS.wc-g)} cm.`,e.id,QW])}
-  else if(a==='wc'||a==='lv')for(const s of [-1,1]){const F=a==='wc'?H0:H0.filter(o=>o.wand||o.art==='du'||o.art==='wa'),q=seitlich(e,s,F),m=MASS[a];
+  if(a==='wc'||a==='lv')for(const s of [-1,1]){const von=a==='wc'?w/2:s<0?0:w,F=a==='wc'?H0:H0.filter(o=>o.wand||o.art==='du'||o.art==='wa'),q=nah(L,F,0,s,von,.1,d),m=MASS[a];
    if(!q.o||q.g>=m-T||a==='lv'&&q.o.wand&&q.g<.01)continue;if(q.o.id&&paar.has(key(e.id,q.o.id)))continue;if(q.o.id&&q.o.art!=='du')paar.add(key(e.id,q.o.id));
-   out.push(['w',`${wo}Zu wenig Platz neben ${a==='wc'?'dem WC':'dem Lavabo'} bis ${q.o.wand?'zur Wand':'«'+q.o.name+'»'}: ${cm(q.g)} cm${a==='wc'?' ab Achse, mindestens '+cm(m)+' cm (üblich '+cm(MASS.wcUeblich)+')':', üblich '+cm(m)+' cm'}, es fehlen ${cm(m-q.g)} cm.`,e.id,a==='wc'?QW:Q1])}
+   out.push(['w',`${wo}Zu wenig Platz neben ${a==='wc'?'dem WC':'dem Lavabo'} bis ${q.o.wand?'zur Wand':'«'+q.o.name+'»'}: ${cm(q.g)} cm${a==='wc'?' ab Achse':''}, üblich ${cm(m)} cm, es fehlen ${cm(m-q.g)} cm.`,e.id,Q1])}
   // 3. davor
   if(rs.has(e.id))continue;let q;const V=ohne(e);
   if(a==='wc'||a==='lv')q=nah(L,V,1,1,d,Math.min(.05,w/4),w-Math.min(.05,w/4));
@@ -73,5 +64,5 @@ function pruefeRaum(r){const A=(C.M.symb||[]).filter(e=>e.lv===r.lv&&e.p&&!e.ab&
 export function pruefen(){const M=C.M,o=[];if(!M||!C.ausst||!(M.symb||[]).length)return o;C.joints();for(const r of M.rooms||[])if(r.poly&&r.poly.length>2)try{o.push(...pruefeRaum(r))}catch(e){console.warn('badplatz',e)}return o}
 H.checks.push(pruefen);
 // beim Setzen gleich sagen, was fehlt
-H.symGesetzt=H.symGesetzt||[];H.symGesetzt.push(e=>{if(!NAME[art(e)])return'';C.joints();if(C.apmass)C.apmass.nachSetzen(e);const r=raum(e),m=r&&pruefeRaum(r).find(c=>c[2]===e.id);return m?' '+m[1]:''});
-C.badplatz={pruefen,pruefeRaum,MASS,seite,abAchse,raum};
+H.symGesetzt=H.symGesetzt||[];H.symGesetzt.push(e=>{if(!NAME[art(e)])return'';C.joints();const r=raum(e),m=r&&pruefeRaum(r).find(c=>c[2]===e.id);return m?' '+m[1]:''});
+C.badplatz={pruefen,pruefeRaum,MASS};
