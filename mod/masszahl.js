@@ -46,7 +46,7 @@ function hindernisse(svg,eigene,nurText){let fs=0;for(const t of eigene)if(t.tag
  const ort=(M,q)=>M?[M.a*q[0]+M.c*q[1]+M.e,M.b*q[0]+M.d*q[1]+M.f]:q;
  if(!nurText)for(const e of svg.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
   if(e.closest('defs,clipPath,pattern,.hint,.grip,[data-hit],.sheet,.blmask')||MESS&&e.closest(MESS)||e.getAttribute('clip-path')||e.parentNode===svg&&e.tagName==='rect'&&!e.hasAttribute('data-id')&&zahl(e.getAttribute('width'))>=svg.clientWidth-1)continue;// Schraffuren zählen nicht
-  if(eigene.has(e)||eigene.has(e.parentNode)||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
+  if(eigene.has(e)||eigene.has(e.parentNode)||e.hasAttribute('data-platten')/* Belagsfugen enden vor dem Text, mod/stempelluecke.js */||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
   const Z=zuege(e);let n=0;for(const P of Z)n+=P.length;if(n>400)continue;const M=lage(e),fein=Z.length>12?.4:1,rund=e.tagName==='path'&&/[ACQSTacqst]/.test(e.getAttribute('d')||'');// Plattenraster: weniger wichtig als eine Bauteillinie
   for(const P of Z)for(let i=1;i<P.length;i++){const a=ort(M,P[i-1]),b=ort(M,P[i]);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>.3*K1)leg(a,b,fein,null,rund)}}
  // Texte: Mittellinien ihres Kastens, schwerer als Linien
@@ -83,7 +83,7 @@ function tuergroessen(R,D){const TL=[];for(const g of D){const m=(g.getAttribute
 // nach aussen 3 mm; nur wenn dort eine Linie durch den Text liefe, weiter (höchstens 17 mm). Die Masszahlen der Ketten zählen als Hindernis.
 const fbSetzen=(g,x,y)=>x||y?g.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)})`):g.removeAttribute('transform');
 function fbLesen(g){const X=[...g.querySelectorAll('text')].map(lesen).filter(Boolean),d=(g.getAttribute('data-fb')||'').split(',').map(Number);if(!X.length||d.length!==3)return null;
- const z=X[0],G=zahl(g.getAttribute('font-size')),q=X.map(t=>-(t.x-z.x)*z.uy+(t.y-z.y)*z.ux),b=Math.max(...X.map(t=>t.t.textContent.length*(zahl(t.t.getAttribute('font-size'))||G)*.25)),o=Math.min(...q)-G*.42,u=Math.max(...q)+G*.42;
+ const z=X[0],G=zahl(g.getAttribute('font-size')),q=X.map(t=>-(t.x-z.x)*z.uy+(t.y-z.y)*z.ux),b=Math.max(...X.map(t=>t.t.textContent.length*(zahl(t.t.getAttribute('font-size'))||G)*.25)),o=Math.min(...q)-G*.62,u=Math.max(...q)+G*.42;/* «middle» meint die halbe x-Höhe, Grossbuchstaben ragen weiter hinauf */
  return{x:z.x,y:z.y,ux:z.ux,uy:z.uy,fs:G,hl:b,hh:(u-o)/2,m:[z.x-z.uy*(o+u)/2,z.y+z.ux*(o+u)/2],aus:d,key:'f:'+g.getAttribute('data-fbo')}}
 function fensterbloecke(R,E,T){const FL=[],MZ=T.map(lesen).filter(Boolean).map(z=>({m:mitte(z,0,z.dy),r:z.b/2+z.fs*.4}));
  for(const g of E){const f=fbLesen(g);if(!f)continue;const an=(s,v)=>[f.m[0]+f.ux*s+f.aus[0]*v,f.m[1]+f.uy*s+f.aus[1]*v],nah=MZ.filter(z=>Math.hypot(z.m[0]-f.m[0],z.m[1]-f.m[1])<f.hl*2+f.hh*2+f.aus[2]),
