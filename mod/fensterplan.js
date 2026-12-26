@@ -112,7 +112,7 @@ function drawIso(lv){const {F,linien}=iso3d(lv);let s=linien.map(l=>line(l.map(C
   // sichtbare Stirnseite: dort, wo die Tiefe seitlich über das Fenster hinausläuft
   const dx=q0h[0]-q0[0],ue=dx*e>0?B:0;
   s+=`<g data-fen3d="${d.o.id}">`+poly([S(ue,0,vorn),S(ue,Hh,vorn),S(ue,Hh,hint),S(ue,0,hint)],'#c9cdd2',.18)+poly([S(0,Hh,vorn),S(B,Hh,vorn),S(B,Hh,hint),S(0,Hh,hint)],'#dfe2e6',.18)+bild(d,(u,z)=>S(u,z,vorn),.3)+'</g>';
-  const c=C.W2S(Q(B/2,Hh,hint));t+=txt([c[0],c[1]-C.T(1.6)],esc(d.o.nr||(p?p.nr:'')),2.4,` text-anchor="middle" font-weight="700" fill="${BR}" paint-order="stroke" stroke="#fff" stroke-width="${C.T(.7)}"`)}
+  const c=C.W2S(Q(B/2,Hh,hint));t+=txt([c[0],c[1]-C.T(1.6)],esc(d.o.nr||(p?p.nr:'')),2.4,` data-fnr="${d.o.id}" text-anchor="middle" font-weight="700" fill="${BR}" paint-order="stroke" stroke="#fff" stroke-width="${C.T(.7)}"`)}
  return s+t}
 
 /* ---------- Ansichten anmelden ---------- */

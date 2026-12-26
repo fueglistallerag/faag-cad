@@ -87,12 +87,25 @@ function massFehlt(){const o=[];if(!C.innenmass)return o;const sc=C.scale,cur=C.
    for(const w of W)o.push(['w',`${l.name}: Lage von Wand ${nm(w)} ist aus den Massen im Plan 1:50 nicht ganz bestimmt.`,w.id])}}finally{C.scale=sc;C.M.cur=cur}return o}
 // Türen und Fenster: was im gezeichneten Plan 1:50 steht, gegen die Liste
 const zahl=t=>{const s=String(t).replace(/[^\d.,]/g,'').replace(',','.');if(!s)return null;const v=parseFloat(s);return s.includes('.')&&v<10?Math.round(v*1000)/10:v<10?v*100:v};
-function planGegenListe(lv,zeilen){const o=[],r=C.renderVP({id:'schluss_'+lv,v:'l:'+lv,sc:50}),d=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+r.inner+'</svg>','text/html'),P=new Map();
+const gezeichnet=(v,sc)=>new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+C.renderVP({id:'schluss_'+v,v,sc}).inner+'</svg>','text/html');
+// Ob der Grundriss Fensternummern zeigt, sagt die Zeichnung selbst (Beschriftungsblöcke [data-fbo] aus C.d50.fbsBlock): trägt keiner eine Nummer,
+// steht sie nach Büroregel nur in Fassade und Fensterplan und wird dort geprüft (fensterNummern). Trägt einer eine, müssen alle eine haben.
+function nrImPlan(d,P){const B=[...d.querySelectorAll('[data-fbo]')];return B.length?B.some(b=>b.querySelector('[data-tx$=":nr"]')):[...P].some(([id,p])=>p.nr!==undefined&&(C.M.open.find(q=>q.id===id)||{}).kind==='fenster')}
+function planGegenListe(lv,zeilen,ohne){const o=[],d=gezeichnet('l:'+lv,50),P=new Map();
  d.querySelectorAll('[data-tx^="o:"]').forEach(t=>{const [,id,f]=t.getAttribute('data-tx').split(':');if(!P.has(id))P.set(id,{});P.get(id)[f]=t.textContent.trim()});
+ const fnr=nrImPlan(d,P);
  for(const z of zeilen){if(z.lv!==lv)continue;const x=C.M.open.find(q=>q.id===z.id);if(!da(x))continue;const p=P.get(x.id)||{},n=x.kind==='fenster'?'Fenster':'Tür',b=`${lvN(lv)}: ${n} ${z.v.nr||x.id} (${z.v.b}/${z.v.h} cm)`;
-  if(z.v.nr){if(p.nr===undefined)o.push(['w',`${b} hat in der Liste eine Nummer, im Plan steht keine.`,x.id]);else{const t=p.nr.split(/\s{2,}/)[0];if(t!==String(z.v.nr))o.push(['f',`${b} heisst im Plan «${t}», in der Liste «${z.v.nr}».`,x.id])}}
+  if(z.v.nr){if(p.nr===undefined&&x.kind==='fenster'&&!fnr)ohne.push([z,x,b]);else if(p.nr===undefined)o.push(['w',`${b} hat in der Liste eine Nummer, im Plan steht keine.`,x.id]);else{const t=p.nr.split(/\s{2,}/)[0];if(t!==String(z.v.nr))o.push(['f',`${b} heisst im Plan «${t}», in der Liste «${z.v.nr}».`,x.id])}}
   for(const [f,k,t] of [['w','b','breit'],['h','h','hoch']]){if(p[f]===undefined||x.art==='nische')continue;const i=zahl(p[f]),S=[+z.v[k]];try{S.push(C.tuerMass(x,f)*100)}catch(e){}try{S.push(C.tuerLicht(x)*100)}catch(e){}try{const l=x.kind==='tuer'?C.tuerO(x).l:C.lapO(x);if(f==='h'&&l>0)S.push(+z.v.h-l*100)}catch(e){}if(z.v.dg)S.push(...String(z.v.dg).split('/').map(Number));
    if(i!=null&&!S.some(s=>Math.abs(s-i)<1.01))o.push(['f',`${b} ist im Plan ${p[f]} ${t}, in der Liste ${z.v[k]} cm.`,x.id])}}
+ return o}
+// Fenster ohne Nummer im Grundriss: sie muss im Fensterplan stehen und in jeder Fassade, die das Fenster von vorne zeigt
+function fensterNummern(ohne){const o=[];if(!ohne.length)return o;
+ const lies=v=>{const m=new Map();for(const q of v)gezeichnet(...q).querySelectorAll('[data-fnr]').forEach(t=>m.set(t.getAttribute('data-fnr'),t.textContent.trim()));return m},
+  soll=new Set(C.fensterplan.fenster().map(f=>f.o.id)),FP=lies([...new Set(ohne.map(q=>q[1]).filter(x=>soll.has(x.id)).map(x=>C.M.walls.find(w=>w.id===x.wall).lv))].map(l=>['fen3:'+l,100])),FA=lies(['nord','ost','sued','west'].map(a=>['a:'+a,50]));
+ for(const [z,x,b] of ohne){const wo=[];if(soll.has(x.id)&&!/[^–]/.test(FP.get(x.id)||''))wo.push('im Fensterplan');if(FA.has(x.id)&&!FA.get(x.id))wo.push('in der Fassade');
+  if(wo.length)o.push(['w',`${b} hat in der Liste eine Nummer, ${wo.join(' und ')} steht keine.`,x.id]);
+  for(const [t,n] of [[FA.get(x.id),'in der Fassade'],[x.nr&&FP.get(x.id),'im Fensterplan']])if(t&&/[^–]/.test(t)&&t!==String(z.v.nr))o.push(['f',`${b} heisst ${n} «${t}», in der Liste «${z.v.nr}».`,x.id])}
  return o}
 function nummern(zeilen){const o=[],T=new Map(),F=new Map();for(const z of zeilen){const x=C.M.open.find(q=>q.id===z.id);if(!da(x)||!z.v.nr)continue;const n=String(z.v.nr);
   if(x.kind==='tuer'){if(T.has(n))o.push(['f',`Tür-Nr. ${n} ist zweimal vergeben (${lvN(T.get(n).lv)} und ${lvN(z.lv)}).`,x.id]);else T.set(n,z)}
@@ -124,7 +137,8 @@ const S3=()=>C.symbole3||{};
 async function kontrolle(){if(LAUF)return LAUF;return LAUF=(async()=>{const M=C.M,v=C.VER,t0=performance.now(),P=[],add=(g,n,L)=>P.push({g,n,L}),schritt=async t=>{FORT=t;zeichnen();await pause();if(C.M!==M||C.VER!==v)throw 0};
  try{await schritt('Wände und Treppen');const K=koerper(),W=waende(K);add('Zeichnung','Wände überschneiden sich nicht',W.X);add('Zeichnung','Treppen sind frei',treppen(K));add('Zeichnung','Nichts liegt doppelt',doppelt(W.D));
   await schritt('Masse');add('Masse','Gesetzte Masse enden an einem Bauteil',massEnden(K));await schritt('Vermassung');add('Masse','Vermassung reicht zum Bauen (1:50)',massFehlt());
-  const Z=[...C.listen.LISTS.tuer.rows(),...C.listen.LISTS.fenster.rows()],pl=[];for(const l of M.levels){await schritt('Türen und Fenster '+l.name);if(M.walls.some(w=>w.lv===l.id))pl.push(...ohneSpur(()=>planGegenListe(l.id,Z)))}
+  const Z=[...C.listen.LISTS.tuer.rows(),...C.listen.LISTS.fenster.rows()],pl=[],ohne=[];for(const l of M.levels){await schritt('Türen und Fenster '+l.name);if(M.walls.some(w=>w.lv===l.id))pl.push(...ohneSpur(()=>planGegenListe(l.id,Z,ohne)))}
+  if(ohne.length){await schritt('Fensternummern');pl.push(...ohneSpur(()=>fensterNummern(ohne)))}
   add('Türen und Fenster','Plan und Liste stimmen überein',pl);add('Türen und Fenster','Nummern sind eindeutig',nummern(Z));
   const f=[],r=[];for(const S of C.sheets().slice()){await schritt('Plan '+S.nr);const b=ohneSpur(()=>blatt(S));f.push(...b.f);r.push(...b.r)}
   if(!C.sheets().length)f.push(['w','Noch kein Planblatt angelegt.',null]);add('Pläne','Blätter sind vollständig',f);add('Pläne','Zeichnungen liegen im Blattrahmen',r);
