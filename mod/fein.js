@@ -332,16 +332,16 @@ function verfolgtZeigen(){const h=hell(),rd=C.renderer;if((S.vb||S.neben)&&S.vh!
  if(S.vb){if(rd.info.render.frame!==S.fr){ZB.uniforms.a.value=S.vb;quad(ZB,null);S.fr=rd.info.render.frame}return true}
  if(S.neben||S.n<NEBEN||!S.z.innen||!(C.kamera&&C.kamera.an)||C.fein.pfad===false||S.ohne||performance.now()-(S.vt||0)<RUHE)return false;
  const D=rd.getDrawingBufferSize(new T.Vector2()),o=S.neben={weg:false};S.vh=h;let J;(async()=>{try{J=auftrag(C.cam,D.x,D.y);const c=await J.lauf({ms:S.nebenMs||60000,genug:1,ruhig:()=>true,ab:()=>o.weg,fortschritt:f=>{if(!o.weg)anzeige('Licht wird gerechnet … '+Math.round(f*100)+' %')}});
-   if(!c||o.weg)return;if(!c.verfolgt){anzeige('');return}const t=new T.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;S.vb=t;S.neben=null;S.fr=-1;anzeige('');C.wake3&&C.wake3()}
-  catch(e){console.warn('Verfolgtes Licht am Bildschirm geht nicht',e);C.fein.pfad=false;if(!o.weg)anzeige('')}finally{if(J)J.frei()}})();return false}
+   if(o.weg)return;if(!c||!c.verfolgt){anzeige('');S.neben=null;S.vt=Infinity;return}const t=new T.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;S.vb=t;S.neben=null;S.fr=-1;anzeige('');C.wake3&&C.wake3()}
+  catch(e){console.warn('Verfolgtes Licht am Bildschirm geht nicht',e);C.fein.pfad=false;if(!o.weg){anzeige('');S.neben=null}}finally{if(J)J.frei()}})();return false}
 // Kurze Probe, einmal: eine kleine, rechenlastige Fläche. Eine Grafikkarte braucht dafür wenige ms, ein Rechner ohne sie ein Vielfaches. Dann bleibt am Bildschirm das schnelle Bild, ohne dass es je gewartet hat
 function probe(){if(S.probe!==undefined)return S.probe;const rd=C.renderer,Z=ziel(384,384,T.FloatType,false),m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:'varying vec2 q;void main(){vec3 c=vec3(q,.5);for(int i=0;i<160;i++)c=fract(sin(c.yzx*12.9+c)*43.7);gl_FragColor=vec4(c,1.);}',depthTest:false,depthWrite:false,toneMapped:false});
  let t=0;for(let i=0;i<2;i++){t=performance.now();quad(m,Z);rd.readRenderTargetPixels(Z,0,0,1,1,EINS);t=performance.now()-t}/* der erste Durchgang übersetzt noch */Z.dispose();m.dispose();S.probe=t;if(t>25)S.langsam=S.ohne=true;return t}
 H.frame3.push(()=>{if(!darf()){ende();S.key='';return false}C.cam.updateMatrixWorld();const k=schluessel(),t=performance.now();if(k!==S.key){S.key=k;S.t=t;ende();return false}if(t-S.t<RUHE)return false;if(S.probe===undefined){probe();if(S.langsam)return false}
  const rd=C.renderer,D=rd.getDrawingBufferSize(new T.Vector2());
  try{const P=puffer(D.x,D.y);if(!S.z){const z=S.z=vorbereiten(C.cam,{});S.n=0;S.da=0;bereitmachen(z,C.cam,P.bild).then(()=>{if(S.z===z){S.da=1;C.wake3&&C.wake3()}}).catch(e=>{console.error('Feines Bild',e);S.an=false})}
-  if(!S.da)return false;if(S.da===1){umgebung(S.z);ebenen(S.z,C.cam);S.da=2}if(verfolgtZeigen())return true;
-  if(S.n<N_BILD){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
+  if(!S.da)return false;if(S.da===1){umgebung(S.z);ebenen(S.z,C.cam);S.da=2}if(verfolgtZeigen())return true;const ruht=!!S.neben;/* solange das verfolgte Licht rechnet, nicht auch noch verfeinern: beides zusammen dauerte fast doppelt so lange */
+  if(S.n<N_BILD&&!ruht){const t1=performance.now();schritt(S.z,C.cam,P,S.n++);
    // schafft die Grafikkarte einen Durchgang nicht in 0.2 s, bleibt am Bildschirm das schnelle Bild: Klicks sollen nie warten. Bild speichern und Planblatt rechnen trotzdem schön
    if(S.gemessen<4){rd.readRenderTargetPixels(P.a,0,0,1,1,EINS);const d=performance.now()-t1;/* die ersten übersetzen noch und dauern auch auf schnellen Rechnern lange: es zählt der schnellste, über Ansichten hinweg */S.schnellste=Math.min(S.schnellste||1e9,d);if(++S.gemessen===4&&S.schnellste>(S.grenze||200)){S.langsam=true;ende();return false}}
    if([1,4,12,40,120,N_BILD].includes(S.n))belichtung(S.z,P);
