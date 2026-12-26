@@ -59,7 +59,15 @@ const dash=()=>`stroke-dasharray="${f1(Math.max(2,C.T(1)))} ${f1(Math.max(1.5,C.
 // Text neben einem Auslass: in Richtung n, Ausrichtung nach Richtung
 function lblAt(p,n,s,col){const q=W2S(p),dn=[n[0],-n[1]],fs=Math.max(7,C.T(2.2)),anc=Math.abs(dn[0])>.5?(dn[0]>0?'start':'end'):'middle',dy=dn[1]>.5?fs*.9:dn[1]<-.5?-fs*.2:fs*.35;
  return`<text x="${f1(q[0]+dn[0]*fs*.3)}" y="${f1(q[1]+dy)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" pointer-events="none" data-t3l="1">${s}</text>`}
-function itemSvg(x,col,t){if(x.art==='einlauf'){const fr=q=>!t||frei(t,q);/* «DA» nicht auf die Brüstung schreiben */const r=fr(add(x.p,[.45,0])),l=!r&&fr(add(x.p,[-.45,0]));return daSym(x.p,col)+(r||!l?txt(add(x.p,[.2,-.06]),'DA',1.8,`fill="${col}"`):txt(add(x.p,[-.36,-.06]),'DA',1.8,`fill="${col}"`))}
+// «DA» neben dem Ablauf (Christian 25.12.2026 22:00: «Abdichtung 1.5 %», «DA», Pfeil und Kote übereinander): rechts, links, oben oder unten am Bildschirm,
+// nicht auf der Brüstung und nicht auf der Seite, von der der Gefällepfeil kommt
+function daTxt(x,col,t){const q=W2S(x.p),R=.15*C.pv.s,fs=Math.max(7,C.T(1.8)),b1=sub(W2S(add(x.p,[1,0])),q),b2=sub(W2S(add(x.p,[0,1])),q),det=b1[0]*b2[1]-b1[1]*b2[0]||1,
+  wOf=d=>[x.p[0]+(d[0]*b2[1]-d[1]*b2[0])/det,x.p[1]+(b1[0]*d[1]-b1[1]*d[0])/det];let ar=null;
+ try{const F=t&&C.gef6&&C.gef6.felder?C.gef6.felder(t):[];const f=F.find(f=>f.D&&len(sub(f.D,x.p))<.05);if(f&&f.a&&f.b){const A=W2S(f.a),B=W2S(f.b),u=sub(B,A),l=len(u);if(l>1)ar=[u[0]/l,u[1]/l]}}catch(_){}
+ const K=[[[R+3,fs*.35],'start',[1,0]],[[-(R+3),fs*.35],'end',[-1,0]],[[0,-(R+4)],'middle',[0,-1]],[[0,R+fs+2],'middle',[0,1]]];let best=K[0],bs=-1e9;
+ K.forEach((k,i)=>{const c=[k[0][0]+k[2][0]*fs*.6,k[0][1]-fs*.3];let sc=-i*.1;if(t&&!frei(t,wOf(c)))sc-=10;if(ar&&dot(k[2],ar)<-.5)sc-=5;if(sc>bs){bs=sc;best=k}});
+ return`<text data-t3da="1" x="${f1(q[0]+best[0][0])}" y="${f1(q[1]+best[0][1])}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${best[1]}" pointer-events="none">DA</text>`}
+function itemSvg(x,col,t){if(x.art==='einlauf'){const fr=q=>!t||frei(t,q);/* «DA» nicht auf die Brüstung schreiben */return daSym(x.p,col)+daTxt(x,col,t)}
  const {p,n,v,w}=x,b=x.art==='nue'?.06:.05,ins=add(p,mul(n,-w)),out=add(p,mul(n,x.art==='nue'?.12:.3));
  const Q=(a,c)=>[add(a,mul(v,-b)),add(c,mul(v,-b)),add(c,mul(v,b)),add(a,mul(v,b))];let o='';
  if(x.art==='nue'){// unter der Brüstung: nur gestrichelt, nichts überdeckt

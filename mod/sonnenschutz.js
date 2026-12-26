@@ -271,5 +271,5 @@ H.checks.push(()=>{const o=[];for(const x of amFenster()){if(x.ab)continue;const
  for(const e of frei()){const [w,d]=C.SYMB.symSize(e);if(/^lamellendach/.test(e.s)&&(w>5+1e-6||d>7.05+1e-6||w*d>35+1e-6))o.push(['w',`Lamellendach ${C.fm(w)} × ${C.fm(d)} m: üblich bis 5.00 × 7.05 m und 35 m² je Feld, teilen.`,e.id,'Herstellerangabe storen.ch LD 6']);if(e.s==='markise'&&(w>6+1e-6||d>4+1e-6))o.push(['w',`Markise ${C.fm(w)} × ${C.fm(d)} m: üblich bis 6.00 m breit und 4.00 m Ausfall.`,e.id,'Herstellerangabe storen.ch KGM 6'])}
  for(const V of kaelte())o.push(['w',kaelteText(V),V[0].x.id,'Bürodetails 597, 617']);
  return o});
-C.sonne={ART,ausf,beton,schienen,hat,kastenArt,hoehe,kasten,nische,geo,koerper,stellung,setzen,spiel,geben,haus,neu3,ui};
+C.sonne={segelP,segelKante,eck,huelle,ART,ausf,beton,schienen,hat,kastenArt,hoehe,kasten,nische,geo,koerper,stellung,setzen,spiel,geben,haus,neu3,ui};
 if(C.hgFix)C.hgFix.push([/Hinter dem Storenkasten .* A: Fenster/,'A: Fenster tiefer setzen',c=>{const V=kaelte().find(V=>V[0].x.id===c[2]);if(!V)return null;let n=0,d=0;for(const {x} of V){const t=tiefer(x);if(t.d>0){x.tpl='frei';n++;d=t.d}}return n?`${n>1?n+' Fenster: ':''}Sturz ${cm1(d)} cm tiefer, der Rahmen reicht hinter dem Kasten bis zur Decke.`:null}]);

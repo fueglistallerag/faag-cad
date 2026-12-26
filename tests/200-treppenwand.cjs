@@ -15,7 +15,7 @@ const innen=()=>ev(()=>{CAD.joints();const f=(id,s)=>{const I=CAD.infC.get(id);r
 const klickWand=async id=>{const q=await ev(id=>{const C=CAD,I=(C.joints(),C.infC.get(id)),m=[I.a[0]+I.u[0]*I.L*.1,I.a[1]+I.u[1]*I.L*.1],s=C.W2S(m),r=CAD.svg.getBoundingClientRect();return[r.left+s[0],r.top+s[1]]},id);await p.mouse.click(q[0],q[1]);await W(400)};
 await bau();await p.click('[data-pb="l:'+await ev(()=>OG)+'"]').catch(()=>{});await W(500);
 let m=await chk('Treppenwand');ok(m.length===1&&/Absatz 2\.5 cm/.test(m[0]),'Meldung Absatz 2.5 cm ('+m[0]+')');
-ok((await chk('Wand steht nicht auf Wand darunter')).length===0,'aussen bündig (keine Meldung Wand über Wand)');
+ok((await chk('Deckenstirn und Dämmung springen')).length===0,'aussen bündig (keine Meldung Wand über Wand)');
 await klickWand('WO1');ok(await ev(()=>CAD.sel)==='WO1','Wand oben angeklickt');
 const t=await p.locator('#props [data-twfix]').allTextContents();console.log(JSON.stringify(t));ok(t.length===2,'zwei Lösungen an der Wand (Beton nicht unter 18 cm)');
 ok(t.some(x=>/^Aufdoppeln: Backstein 2\.5 cm/.test(x))&&t.some(x=>/Backstein 20 cm statt 17\.5/.test(x))&&t.some(x=>/Beton 17\.5 cm/.test(x))===false,'Aufdoppeln, Backstein 20 cm; Beton nicht unter 18 cm');
@@ -23,7 +23,7 @@ const vor=await innen();
 // Lösung 2: Backstein dicker
 await p.locator('#props [data-twfix]',{hasText:'Backstein 20 cm'}).click();await W(400);
 let n=await innen();ok(Math.abs(n.io-n.iu)<.002,'innen bündig ('+n.io.toFixed(3)+' / '+n.iu.toFixed(3)+')');ok(Math.abs(n.ao-vor.ao)<.002,'aussen bleibt');
-ok((await chk('Treppenwand')).length===0&&(await chk('Wand steht nicht auf Wand darunter')).length===0,'keine Meldung mehr');
+ok((await chk('Treppenwand')).length===0&&(await chk('Deckenstirn und Dämmung springen')).length===0,'keine Meldung mehr');
 ok(await ev(()=>/Backstein 20/.test(JSON.stringify(CAD.WT[CAD.M.walls.find(w=>w.id==='WO1').type].layers))),'Typ mit Backstein 20 cm');
 ok(await ev(()=>CAD.M.walls.find(w=>w.id==='WO2').type==='AW36'),'andere Wände unverändert');ok(await p.locator('#props [data-twab]').count()===0,'Hinweis an der Wand weg');
 await p.screenshot({path:'/tmp/tw1.png'});

@@ -61,7 +61,10 @@ function profil(st,G,gp,z0){const B=bau(st),lv=C.lvOf(st.lv),sg=gp[0].Bk>=gp[0].
   const zh=f.loch?null:zR+Math.max(B.hf,.02);for(let i=0;i<un.length-1;i++){const a=un[i],b=un[i+1];if(f.loch){const x=x0+sg*.2*k(a0);if((x-a[0])*sg>=-1e-9&&(b[0]-x)*sg>0){uh=[x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]),i];break}}
    else if(a[1]<=zh+1e-9&&b[1]>zh&&Math.abs(b[1]-a[1])>1e-9){uh=[a[0]+(b[0]-a[0])*(zh-a[1])/(b[1]-a[1]),zh,i];break}}
   if(!uh){const p=un[un.length-1];uh=[p[0],Math.max(p[1],zR),un.length-1]}
-  if(uh[1]<zR)uh[1]=zR;un.splice(0,uh[2]+1,[uh[0],zR],[uh[0],uh[1]]);fz={a:Math.min(x0,uh[0]),b:Math.max(x0,uh[0]),x0,uh:uh[0],zR,zh:uh[1],loch:f.loch}}
+  if(uh[1]<zR)uh[1]=zR;un.splice(0,uh[2]+1,[uh[0],zR],[uh[0],uh[1]]);fz={a:Math.min(x0,uh[0]),b:Math.max(x0,uh[0]),x0,uh:uh[0],zR,zh:uh[1],loch:f.loch};
+  // mod:schraeg Schräg abgeschnitten: die Linie ersetzt die senkrechte Fläche, vom Rücken des Laufs bis auf die Rohdecke
+  const A=!f.loch&&STX.ascLinie(st);if(A){const kk=k(a0),sz=z=>a0.F+sg*kk*(A.s(z-z0)-a0.s0),h=p=>(p[0]-sz(p[1]))*sg,R=sz(zR);
+   if(h(un[0])>1e-4&&(R-x0)*sg>=.05-1e-9)for(let i=0;i<un.length-1;i++){const p=un[i],q=un[i+1],a=h(p),b=h(q);if(b>1e-9)continue;const E=add(p,mul(sub(q,p),a/(a-b)));un.splice(0,i+1,[R,zR],E);fz.asc=E;fz.ascR=R;fz.ascZ=sz;break}}}
  const ob=weg(t,zu);if(oben)ob[ob.length-1][0]=uE;
  const dd=P=>P.filter((p,i)=>{const q=P[(i+P.length-1)%P.length];return Math.abs(p[0]-q[0])>1e-6||Math.abs(p[1]-q[1])>1e-6});
  const beton=dd(ob.concat(un.slice().reverse())),belag=[],ueb=[];
@@ -79,6 +82,8 @@ const stufen=(G,T,z0)=>T.map(q=>({i:q.i,s0:q.s0,s1:q.s1,F:q.s0,Bk:q.s1,z:z0+q.z,
 function teile(G){const L=[];let o=0;for(const p of G.P){if(p.k==='s'&&p.len>.05)L.push([o,o+p.len]);o+=p.len}const A=[];for(const T of G.treads){const j=T.podest?-1:L.findIndex(l=>T.s0>=l[0]-1e-4&&T.s1<=l[1]+1e-4),e=A[A.length-1];if(j>=0&&e&&e.j===j)e.T.push(T);else A.push({j,T:[T]})}return A}
 // Untersicht über OK fertig Boden an der Laufposition s, mit Putz (für Schränke unter der Treppe)
 STX.ukS=st=>{const G=STX.shape(st),B=bau(st),m=G.r/G.g,z0=-(B.t+B.lp/cosG(G)+B.putz/cosG(G))-m*B.t,zU=G.n*G.r-FA-DK(C.lvOf(st.lv)),zUK=z0+m*(G.tot+kante(st,G,B))>zU+1e-6?zU-B.putz:zU;return s=>Math.min(z0+m*s,zUK)};
+// Gerade des schrägen Schnitts {k, s(z)}, z über OK fertig Boden; null ohne Schnitt (mod/schraeg.js)
+STX.ascLinie=st=>{const P=st.asc&&st.asc.p;if(!P||P.length!==2)return null;const [o,u]=P,d=o[1]-u[1],k=(o[0]-u[0])/d;return d>.02&&k>-1e-6&&k<6?{k:Math.max(0,k),s:z=>u[0]+k*(z-u[1])}:null};
 STX.bau=bau;STX.profil=st=>{const G=STX.shape(st);return profil(st,G,stufen(G,G.treads,0),0)};
 
 /* ================= 2b. Handlauf ================= */
@@ -123,7 +128,7 @@ STX.elev=(st,X)=>{const {E,U,Dp,ivCut,items,cuts,z0}=X,G=STX.shape(st),ger=G.f==
  if(!off.length)return;
  // dahinter: gerader Lauf in der Seitenansicht als eine Fläche, sonst die Stufen
  if(ger&&off.length===G.treads.length&&laengs(G.treads[0])){const P=profil(st,G,stufen(G,G.treads,z0),z0),A=U(G.at(0).c),e=dot(G.at(0).d,E.u),um=s=>A+e*s,B=P.B,g=G.treads,p=[[um(0),P.fz.loch?P.fz.zR:z0]];for(const T of g)p.push([um(T.s0),z0+T.z],[um(T.s1),z0+T.z]);p.push([um(G.tot),z0+G.n*G.r],[um(P.uE),z0+G.n*G.r]);
-  for(const q of P.un.slice().reverse())p.push([um(q[0]),Math.max(q[1],P.fz.loch?-1e9:z0)]);items.push({t:'s',d:Math.min(...G.outline.map(Dp)),pts:p,cut:false});return}
+  for(const q of P.un.slice().reverse())p.push(P.fz.asc&&q===P.un[0]?[um(P.fz.ascZ(z0)),z0]/* mod:schraeg */:[um(q[0]),Math.max(q[1],P.fz.loch?-1e9:z0)]);items.push({t:'s',d:Math.min(...G.outline.map(Dp)),pts:p,cut:false});return}
  if(ger&&!E.cut)return;
  for(const T of off){const us=T.poly.map(U),u0=Math.min(...us),u1=Math.max(...us),z=z0+T.z;if(u1-u0<.01)continue;items.push({t:'p',d:Math.min(...T.poly.map(Dp)),pts:[[u0,z-G.r],[u1,z-G.r],[u1,z],[u0,z]],u0,u1,fill:'#fff'})}};
 function quer(st,G,T,iv,z0,tag){const B=bau(st),V=B.lp/cosG(G),m=T.podest?T.z-B.t-B.lp:T.z-B.t-V-G.r/2,zb=T.i<2||m<-FA?Math.max(-FA,Math.min(m,T.z-B.t-.05)):m,R=(a,b)=>[[iv[0],z0+a],[iv[1],z0+a],[iv[1],z0+b],[iv[0],z0+b]];
@@ -161,6 +166,40 @@ H.elevPost.push(D=>{const E=D.E;if(!E.cut)return;const n=[-E.u[1],E.u[0]];for(co
   const s0=dot(sub(E.O,st.a),st.dir),us=s=>(s-s0)/e,pa=add(E.O,mul(E.u,us(S.k-.01)));if(!C.inPoly(pa,S.poly))continue;const uk=us(S.k),ur=us(S.k-S.run),z=lv.z+S.uk,sg=Math.sign(e);
   for(const c of D.cuts){if(c.poly||c.mat!=='beton'||Math.abs(c.z0-z)>.004||Math.abs(c.z1-z-S.D)>.02)continue;const nah=sg>0?c.u1:c.u0,fern=sg>0?c.u0:c.u1;if(Math.abs(nah-uk)>.03)continue;const zn=z+S.D-S.rest;
    const x=(fern-ur)*sg>0?fern:ur,zx=z+Math.max(0,(x-ur)*sg*S.m*Math.abs(e));c.poly=[[fern,c.z1],[nah,c.z1],[nah,zn],[x,zx]];if(Math.abs(x-fern)>1e-4)c.poly.push([fern,z]);c.schr=st.id;c.us=0}}});
+
+/* ================= 6b. Wand quer unter dem Lauf ================= */
+// Christian 25.12.2026 (911, Wand W15 unter dem Austritt): Die Wand lief durch Lauf und Tritt bis zur Decke hinauf. Sie endet an der
+// Untersicht des Laufs, im Treppenloch gibt es über ihr keine Decke. Gilt für Schnitt, Treppenplan und 3D.
+const schnittP=(P,K)=>{let R=P;const s=Math.sign(C.polyArea(K))||1;for(let i=0;i<K.length&&R.length;i++){const a=K[i],e=sub(K[(i+1)%K.length],a),f=q=>s*(e[0]*(q[1]-a[1])-e[1]*(q[0]-a[0])),N=[];R.forEach((q,j)=>{const w=R[(j+1)%R.length],x=f(q),y=f(w);if(x>=0)N.push(q);if(x*y<0)N.push(add(q,mul(sub(w,q),x/(x-y))))});R=N}return R};STX.schnittP=schnittP;
+// Stücke des Laufs {poly, z(p) = Untersicht über OK fertig Boden}; gerader Lauf als Ganzes bis zur Deckenkante
+function unter(st){const G=STX.shape(st),z=STX.ukS(st),B=bau(st),f=FUGE(st)+.001;
+ if(G.f==='gerade'){const n=[-st.dir[1],st.dir[0]],L=G.tot+kante(st,G,B),q=(s,d)=>add(add(st.a,mul(st.dir,s)),mul(n,d)),h=G.h+f;return[{poly:[q(0,-h),q(L,-h),q(L,h),q(0,h)],z:p=>z(dot(sub(p,st.a),st.dir))}]}
+ return G.treads.map(T=>{const m=G.at((T.s0+T.s1)/2),v=G.at(T.s0+1e-4),c=T.z-B.t-B.lp-B.putz;return{poly:T.poly,z:T.podest?()=>c:p=>z(T.s0+Math.max(0,Math.min(T.s1-T.s0,dot(sub(p,v.c),m.d))))}})}
+// Wände des Geschosses, die den Lauf wirklich queren (nicht die Wangen daneben): Umriss reicht mehr als 10 cm in die Laufbreite
+const wandP=w=>{const I=C.infC.get(w.id);if(!I||w.arc)return null;const n=I.d.length-1;return[C.pt(I,0,I.d[0]),C.pt(I,I.L,I.d[0]),C.pt(I,I.L,I.d[n]),C.pt(I,0,I.d[n])]};
+function quert(st,w){const P=wandP(w);if(!P)return false;const G=STX.shape(st);if(G.f==='wendel')return false;for(const T of G.treads){const m=(T.s0+T.s1)/2,q=G.at(m),b=len(sub(q.l,q.r)),v=mul(sub(q.r,q.l),.1/b),K=[...[T.s0+.001,T.s1-.001].map(s=>add(G.at(s).l,v)),...[T.s1-.001,T.s0+.001].map(s=>sub(G.at(s).r,v))];if(b>.25){const R=schnittP(P,K);if(R.length>2&&Math.abs(C.polyArea(R))>.004)return true}}return false}
+C.trQuer=()=>{let n=0;for(const st of C.M.stairs){const up=!st.ab&&C.M.levels[liOf(st)+1];if(up)for(const w of C.M.walls)if(w.lv===up.id&&!w.ab&&quert(st,w))n++}return n};// Wände quer im Treppenloch (mod/treppe.js «Beheben»)
+const laeufe=w=>w.ab?[]:C.M.stairs.filter(s=>s.lv===w.lv&&!s.ab&&quert(s,w));
+STX.unterLauf=(w,p)=>{let L=[p];for(const st of laeufe(w))for(const h of STX.holes(st))L=L.flatMap(q=>C.rectCut(q,h));return L};
+STX.wand3=(b,w,p,zu,zo,z0)=>{const S=laeufe(w);if(!S.length)return false;let L=[p];for(const st of S)for(const u of unter(st)){const N=[];for(const q of L){const R=schnittP(q,u.poly);if(R.length<3||Math.abs(C.polyArea(R))<1e-6){N.push(q);continue}N.push(...C.rectCut(q,{poly:u.poly}));if(R.some(x=>z0+u.z(x)>zu+.005))STX.prismV(b.a,b.ids,w.id,R,zu,x=>Math.max(zu,Math.min(zo,z0+u.z(x))))}L=N}
+ for(const q of L)STX.prismV(b.a,b.ids,w.id,q,zu,()=>zo);return true};
+// Schnitt: geschnittene Schichten dieser Wände unter die Untersicht kürzen
+H.elevPost.push(D=>{const E=D.E;if(!E.cut)return;const Dp=E.Dp||(q=>dot(sub(q,E.O),E.v)),U=q=>dot(sub(q,E.O),E.u),iv=P=>{const us=[];P.forEach((a,i)=>{const b=P[(i+1)%P.length],x=Dp(a),y=Dp(b);if(x<=0!==y<=0)us.push(U(add(a,mul(sub(b,a),x/(x-y)))))});return us.length>1?[Math.min(...us),Math.max(...us)]:null};
+ for(const w of C.M.walls){const S=laeufe(w);if(!S.length)continue;const wi=iv(wandP(w)),lv=C.lvOf(w.lv);if(!wi)continue;
+  for(const st of S)for(const u of unter(st)){const v=iv(u.poly);if(!v)continue;const a=Math.max(v[0],wi[0]-.001),b=Math.min(v[1],wi[1]+.001);if(b-a<1e-3)continue;const z=x=>lv.z+u.z(add(E.O,add(mul(E.u,x),mul(E.v,0))));
+   for(let i=D.cuts.length-1;i>=0;i--){const c=D.cuts[i];if(c.poly||c.tb||c.fz||c.gl||c.bid||c.reihe||c.thin||c.u0<wi[0]-.002||c.u1>wi[1]+.002||c.z0<lv.z-FA-.02||c.z1>lv.z+lv.h+.01)continue;const x0=Math.max(a,c.u0),x1=Math.min(b,c.u1);if(x1-x0<1e-4||c.z1<=Math.min(z(x0),z(x1))+1e-4)continue;
+    const N=[];if(x0-c.u0>1e-3)N.push({...c,u1:x0});if(c.u1-x1>1e-3)N.push({...c,u0:x1});const za=Math.min(c.z1,z(x0)),zb=Math.min(c.z1,z(x1));if(Math.max(za,zb)>c.z0+.002)N.push({...c,us:0,u0:x0,u1:x1,z1:Math.max(za,zb),poly:[[x0,c.z0],[x1,c.z0],[x1,Math.max(c.z0,zb)],[x0,Math.max(c.z0,za)]]});D.cuts.splice(i,1,...N)}}}
+ // Wand des oberen Geschosses im Treppenloch: darunter ist keine Decke (mod:schnitt50 «Auflager» nur, wo eine ist)
+ for(const st of C.M.stairs){const li=liOf(st),up=C.M.levels[li+1];if(!up||st.ab)continue;for(const w of C.M.walls){if(w.lv!==up.id||w.ab||!quert(st,w))continue;const wi=iv(wandP(w));if(wi)for(const h of STX.holes(st)){const v=iv(h.poly||[[h[0],h[1]],[h[2],h[1]],[h[2],h[3]],[h[0],h[3]]]);if(!v)continue;for(let i=D.cuts.length-1;i>=0;i--){const c=D.cuts[i];if(c.s50!=='aufl'||c.u0<wi[0]-.002||c.u1>wi[1]+.002||Math.abs(c.z1-(up.z-FA))>.01||c.u1<=v[0]||c.u0>=v[1])continue;
+    const N=[];if(v[0]-c.u0>.005)N.push({...c,u1:v[0]});if(c.u1-v[1]>.005)N.push({...c,u0:v[1]});D.cuts.splice(i,1,...N)}}}}
+ // Ortbeton: Lauf und Decke sind ein Stück, dazwischen gibt es keine Linie. Beim Element (Angabe «Konstruktion») bleibt sie.
+ D.naht=[];for(const i of D.items){if(i.t!=='s'||!i.cut||!i.tb||!i.pts)continue;const st=C.M.stairs.find(s=>s.id===i.tb);if(!st||/element|vorfab|fertig/i.test(txt(st,'kon')))continue;
+  i.pts.forEach((a,k)=>{const b=i.pts[(k+1)%i.pts.length];if(Math.abs(a[0]-b[0])>1e-4)return;const zu=Math.min(a[1],b[1]),zo=Math.max(a[1],b[1]);for(const c of D.cuts)if(!c.poly&&!c.thin&&!c.tb&&c.mat==='beton'&&Math.min(Math.abs(c.u0-a[0]),Math.abs(c.u1-a[0]))<.003){const p=Math.max(zu,c.z0),q=Math.min(zo,c.z1);if(q-p>.03)D.naht.push([a[0],p,q])}})}});
+// Rechteck in Betonschraffur über der Naht; d Randlinie, die oben und unten stehen bleibt
+STX.nahtR=(D,d)=>(D.naht||[]).map(([u,p,q])=>[[u-d,p+d],[u+d,p+d],[u+d,q-d],[u-d,q-d]]);
+H.elevDraw.push(D=>D&&D.E&&D.E.cut&&D.naht&&D.naht.length?STX.nahtR(D,(+C.lw(.35)+.3)/Math.abs(C.W2S([1,0])[0]-C.W2S([0,0])[0]||1)).map(P=>`<polygon data-naht="1" points="${P.map(q=>C.W2S(q).map(v=>v.toFixed(2)).join(',')).join(' ')}" fill="${C.fillOf('beton')}" stroke="none" pointer-events="none"/>`).join(''):'');
+// Eine Wand des oberen Geschosses im Treppenloch hat nichts unter sich und versperrt den Lauf
+H.checks.push(()=>{const o=[];for(const st of C.M.stairs){if(st.ab)continue;const up=C.M.levels[liOf(st)+1];if(!up)continue;for(const w of C.M.walls)if(w.lv===up.id&&!w.ab&&quert(st,w))o.push(['w',`Wand ${w.id} (${up.name}) steht quer im Treppenloch der Treppe ${st.id}: Sie versperrt den Lauf und hat keine Decke unter sich.`,w.id])}return o});
 
 /* ================= 7. Bedienung ================= */
 STX.bauProps=el=>{const S=STX.schr(el),f=(el.fx&&el.fx.form)||'gerade';return f==='gerade'||f==='L'||f==='U'?C.row('Decke am Loch schräg: Restdicke cm',`<input type="number" data-tx="stschr" min="0" step="1" value="${el.schr?Math.round(el.schr*100):''}" placeholder="gerade" title="Beton an der Lochkante unten parallel zum Lauf abschalen. Leer = Decke gerade.">`)+(el.schr&&!S?'<p class="sub">Die Decke ist nicht dicker als die Restdicke: keine Schräge.</p>':S?`<p class="sub">Schräge ${Math.round(S.run*100)} cm lang. Restdicke und Bewehrung nach Angabe Bauingenieur.</p>`:''):''};

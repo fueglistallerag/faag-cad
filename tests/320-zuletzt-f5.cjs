@@ -10,7 +10,7 @@ const SRV={v:1,b:null,posts:0,warte:0};
 // Zeichnung: zwei Geschosse, zwei Schnitte, zwei Blätter, eine Kamera
 const m=await p.evaluate(id=>{const C=CAD,M=C.M;C.secGet();if(M.levels.length<2)throw new Error('ein Geschoss');M.secs=[M.secs[0],{id:'B',a:[2,-3],b:[2,9]}];const lv=M.levels[0].id;
  for(const n of [1,2])C.RB.pbRun('p+:');M.sheets.forEach((S,i)=>{S.id='S'+(i+1)});M.curSheet='S1';__cad.setView('plan');
- M.kameras=[{id:'KA1',n:'Wohnen',lv,p:[3,2],r:40,neig:0,h:1.6,w:74,f:'3:2',senk:true,datum:'06-21',std:15,hell:0,kunst:false}];M.bzId=id;return JSON.parse(C.snap())},ID);
+ M.kameras=[{id:'KA1',n:'Wohnen',lv,p:[3,2],r:40,neig:0,h:1.6,w:74,f:'3:2',senk:true,datum:'06-21',std:15,hell:0,kunst:false}];M.bzId=id;M.projId='BZ'+id;/* wie jede in BAUZENTRO gespeicherte Zeichnung */return JSON.parse(C.snap())},ID);
 SRV.b=zlib.gzipSync(JSON.stringify({format:'bzcad-stand',modell:m,anlagen:[]}));
 const kopf=()=>({id:'s',version:SRV.v,am:'2026-12-25T10:00:00Z',ich:true,von:'E',info:{}});
 await p.route(u=>u.pathname.startsWith('/api/cad/stand'),async r=>{const q=r.request(),J=o=>r.fulfill({contentType:'application/json',body:JSON.stringify(o)});if(SRV.warte)await new Promise(x=>setTimeout(x,SRV.warte));if(q.method()==='POST'){SRV.posts++;SRV.v++;SRV.b=q.postDataBuffer();return J({stand:kopf()})}return /[?&]id=/.test(q.url())?r.fulfill({body:SRV.b,contentType:'application/octet-stream'}):J({aktuell:kopf()})});

@@ -141,6 +141,14 @@ H.chkFilter.push(L=>{const M=C.M;if(!M)return L;
  const out=[];for(const c of L){if(quittiert(c))continue;const k=qKey(c);if(q[k])delete q[k];out.push(c)}
  return out});
 function abhaken(cs){const q=QS();for(const c of cs)q[qKey(c)]={sig:sigOf(c),t:c[1]};C.CHK=(C.CHK||[]).filter(c=>!quittiert(c));C.commit()}
+// Haken über ein «Beheben» hinweg behalten (mod/hintergrund.js C.beheben): war die Meldung abgehakt und ist sie danach praktisch dieselbe
+// (Zahlen höchstens 10 % oder 0.05 anders), bleibt sie abgehakt, auch wenn das Bauteil um Zentimeter mitgerückt ist
+const zahlen=t=>(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.'));
+const aehnlich=(a,b)=>{const x=zahlen(a),y=zahlen(b);return x.length===y.length&&x.every((v,i)=>Math.abs(v-y[i])<=Math.max(.05,Math.abs(v)*.1)+1e-9)};
+S3.halten=()=>{const alt=new Map();for(const [k,s] of Object.entries(C.M.pruefQuitt||{})){const id=k.split('|')[1];if(s.sig===sigOf([,s.t,id]))alt.set(k,s)}
+ return L=>{const q=QS();let n=0;const weg=new Set();for(const c of L){const k=qKey(c),s=alt.get(k);if(s&&aehnlich(s.t,c[1])){q[k]={...s,sig:sigOf(c),t:c[1]};weg.add(c);n++}}
+  const da=new Set(L.map(qKey));for(const [k,s] of alt)if(!da.has(k)&&(!q[k]||q[k].sig===s.sig)){const sig=sigOf([,s.t,k.split('|')[1]]);if(sig!==s.sig){q[k]={...s,sig};n++}}
+  if(!n)return L;const R=L.filter(c=>!weg.has(c));C.lastSnap=C.snap();C.save(C.lastSnap);C.checks();return R}};
 S3.abhaken=abhaken;S3.quittiert=quittiert;/* mod:schluss */
 // Liste rechts: ✓ und × wirken sofort als «abgehakt» (verschwindet), unten «n abgehakt · zeigen» mit «wieder anzeigen»
 let ZEIGQ=false;

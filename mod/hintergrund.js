@@ -99,7 +99,7 @@ const FIX=[
   const ws=C.windowsOfRoom(r).filter(o=>o.kind==='fenster').sort((a,b)=>b.w-a.w);let fa=ws.reduce((s,o)=>s+o.w*o.h,0);
   for(const o of ws){const w=M.walls.find(x=>x.id===o.wall);while(fa<need-1e-6){const nw=Math.round((o.w+.05)*100)/100,f=C.fitOpening(w,o.t,nw,o);if(f.err)break;fa+=(nw-o.w)*o.h;o.w=nw;o.t=f.t}if(fa>=need-1e-6)break}
   return fa>=need-1e-6?`Fenster vergrössert: ${f2(fa)} m² ≥ ${f2(need)} m².`:'Fenster so weit vergrössert, wie die Wand es zulässt ('+f2(fa)+' m²) – zweites Fenster nötig.'}],
- [/lichte Breite \d+ cm/,'Tür verbreitern',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const m=c[1].match(/mind\. (\d+) cm/),soll=(m?+m[1]/100:.8)+(C.leibO(o)&&/Ausgang/.test(c[1])?o.w-C.tuerLicht(o):0)/* mod:leibung roh = licht + Rahmen */;const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;
+ [/lichte Breite \d+ cm/,'Tür verbreitern',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const m=c[1].match(/mind\. (\d+) cm/),soll=(m?+m[1]/100:.8)+o.w-((C.durchgang&&C.durchgang(o))??o.w)/* mod:leibung roh = licht + Rahmen */;const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;
   const f=C.fitOpening(w,o.t,soll,o);if(f.err)return 'Geht nicht: '+f.err;o.w=soll;o.t=f.t;return `${C.on(o)} auf ${Math.round(soll*100)} cm verbreitert.`}],
  [/Anschlag nur/,'Tür verschieben',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o||!C.anschlag)return null;const w=M.walls.find(x=>x.id===o.wall),t0=o.t;/* mod:pruef7 Aufschlagseite wie die Prüfung, schrittweise (schräge Wand: Abstand wächst nicht 1:1) */
   for(let k=0;k<60;k++){const g=C.anschlag(o);if(g>=.0995)return `${C.on(o)} um ${Math.round(Math.abs(o.t-t0)*100)} cm verschoben (Anschlag ${Math.round(g*100)} cm).`;const sg=o.hinge!=='r'?1:-1,t=o.t+sg*Math.max(.02,.10-g+.005),f=C.fitOpening(w,t,o.w,o);if(f.err||f.t===undefined||(f.t-o.t)*sg<1e-4)break;o.t=f.t}
@@ -107,13 +107,26 @@ const FIX=[
 const fixOf=c=>FIX.find(([r])=>r.test(c[1]));
 const fixesOf=c=>FIX.filter(([r])=>r.test(c[1]));// mod:plausi mehrere Schnellkorrekturen je Meldung
 const popL=id=>(origGet()||[]).filter(c=>c[2]===id).sort((a,b)=>'fwi'.indexOf(a[0])-'fwi'.indexOf(b[0]));// mod:plausi auch Hinweise
+// «Beheben» ausführen, für alle Listen gleich (Christian 26.12.2026: «ich habe schon x mal beheben gedrückt, die Meldung kommt aber immer wieder»).
+// Danach wird sofort geprüft: steht dieselbe Meldung unverändert da oder käme ein neuer Fehler dazu, bleibt die Zeichnung, wie sie war, und
+// der Grund wird gesagt. Neue Warnungen werden genannt. Abgehaktes kommt nicht zurück, nur weil «Beheben» etwas um Zentimeter verschoben hat.
+// Rückgabe: Text, oder null (nicht automatisch behebbar)
+const gleichK=c=>c[0]+'|'+(c[2]||'')+'|'+String(c[1]).replace(/[\d.,]+/g,'#');
+C.beheben=(F,c)=>{const vor=(C.CHK||[]).slice(),hat=vor.some(q=>q[1]===c[1]&&q[2]===c[2]),K=new Set(vor.map(gleichK)),s0=C.snap(),l0=C.lastSnap,u0=C.undoS.slice(),r0=C.redoS.slice(),halt=C.symbole3&&C.symbole3.halten?C.symbole3.halten():null;
+ const zurueck=()=>{C.setModel(JSON.parse(s0));C.undoS=u0;C.redoS=r0;C.lastSnap=l0;C.save(l0);C.refresh(true)};
+ let r=null;try{r=F[2](c)}catch(e){console.warn('Beheben',e);if(C.snap()!==s0)zurueck();return null}if(r==null)return null;C.commit();
+ let nach=(C.CHK||[]).slice();if(halt)nach=halt(nach);
+ const neu=nach.filter(q=>!K.has(gleichK(q))&&q[2]!==c[2]&&q[0]!=='i'),nf=neu.find(q=>q[0]==='f');
+ if(hat&&nach.some(q=>q[1]===c[1]&&q[2]===c[2])){zurueck();return/^(Geht nicht|Kein )/.test(r)?r:'Nichts geändert: So lässt sich die Meldung hier nicht beheben, bitte von Hand anpassen.'}
+ if(nf){zurueck();return'Nichts geändert, sonst käme ein neuer Fehler dazu: '+nf[1]}
+ return r.replace(/\s*Ctrl\+Z holt zurück\.$/,'').replace(/([^.!?])$/,'$1.')+(neu.length?` Neu in der Prüfung: ${neu[0][1]}${neu.length>1?` (und ${neu.length-1} weitere)`:''}`:'')+' Ctrl+Z holt zurück.'};
 C.hgFix=FIX;// mod:treppe – andere Module hängen eigene «Beheben» an
 function quelle(c){return c[3]||(C.pruefInfo?C.pruefInfo.srcOf(c):'')}
 function vorschlag(c){return C.pruefInfo?C.pruefInfo.vorschlag(c):''}
 function pop(id,anchorEl){let d=$('#hgpop');if(!d){d=document.createElement('div');d.id='hgpop';$('#plan').appendChild(d);
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!=null){d.remove();return}
    if(b.dataset.zeig){const el=C.findAny(b.dataset.zeig);d.remove();if(el)C.select(b.dataset.zeig);return}
-   if(b.dataset.fix!=null){const [fi,fk]=String(b.dataset.fix).split(':').map(Number),c=popL(d.dataset.id)[fi];const F=c&&fixesOf(c)[fk||0];/* mod:plausi */if(!F)return;const r=F[2](c);d.remove();if(r==null)return C.say('Nicht automatisch behebbar.');C.commit();C.say(r)}})}
+   if(b.dataset.fix!=null){const [fi,fk]=String(b.dataset.fix).split(':').map(Number),c=popL(d.dataset.id)[fi];const F=c&&fixesOf(c)[fk||0];/* mod:plausi */if(!F)return;const r=C.beheben(F,c);d.remove();C.say(r==null?'Nicht automatisch behebbar.':r)}})}
  const L=popL(id);d.dataset.id=id;/* mod:plausi */
  d.innerHTML=`<div class="hgph"><b>Prüfung</b><span>${esc(id)}</span><button data-x title="Schliessen">×</button></div>`+L.map((c,i)=>{const FF=fixesOf(c),v=vorschlag(c);/* mod:plausi */return`<div class="hgpi ${c[0]}"><div class="hgpt">${c[0]==='f'?'Fehler':c[0]==='w'?'Warnung':'Hinweis'}</div><div class="hgpb">${esc(c[1])}</div><div class="hgpq"><span>Regel</span> ${esc(quelle(c)||'–')}</div>${v?`<div class="hgpv"><span>Vorschlag</span> ${esc(v)}</div>`:''}${FF.map((F,k)=>`<button class="hgfix" data-fix="${i}:${k}">${FF.length>1?'':'Beheben: '}${esc(F[1])}</button> `).join('')}</div>`}).join('')+`<div class="hgpf"><button data-zeig="${esc(id)}">Bauteil anwählen</button></div>`;
  const pr=$('#plan').getBoundingClientRect(),ar=anchorEl.getBoundingClientRect();let x=ar.right-pr.left+8,y=ar.top-pr.top-8;

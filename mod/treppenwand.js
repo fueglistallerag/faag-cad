@@ -48,7 +48,7 @@ function setLy(w,s,ly,was){const M=C.M,I=C.infC.get(w.id),old=C.WT[w.type];if(!I
  if(!C.WT[k2]){const d=C.typen&&C.typen.get(w.type);const def=Object.assign({},d?JSON.parse(JSON.stringify(d)):{cat:'wand',gr:old.gr||(aw?'aussen':'innen'),putz:(old.putz||[0,0]).slice()},
    {k:k2,ly:ly.map(l=>l.slice()),kurz:(aw?'AW ':'IW ')+cm1(T)+' '+(kern[0]==='beton'?'BE':'BA'),name:(old.name||w.type)+' – '+was});
   if(!M.typen)M.typen={};M.typen[k2]=def;if(C.typen)C.typen.sync();if(!C.WT[k2])C.WT[k2]={name:def.name,kurz:def.kurz,layers:def.ly.map(l=>l.slice()),putz:def.putz.slice(),gr:def.gr,ty:1}}
- w.type=k2;C.joints();const J=C.infC.get(w.id);const dx=gegen-face(J,-s);if(Math.abs(dx)>1e-6){const dr=C.wallDragStart(w,w.a);C.wallDragMove(dr,dx);C.joints()}return true}
+ w.type=k2;C.joints();const J=C.infC.get(w.id);const dx=gegen-face(J,-s);if(Math.abs(dx)>1e-6){C.sockel.quer(w,dx);C.joints();C.refitRooms=true}return true}
 function loesungen(id){const r=absaetze().find(q=>q.w.id===id||q.x.id===id);if(!r)return[];
  const d=Math.abs(r.off),zw=r.off>0?r.w:r.x,zI=r.off>0?r.I:r.J,zs=r.off>0?r.s:r.sJ,vw=r.off>0?r.x:r.w,vI=r.off>0?r.J:r.I,vs=r.off>0?r.sJ:r.s;
  const o=[],zl=C.WT[zw.type].layers.map(l=>l.slice()),vl=C.WT[vw.type].layers.map(l=>l.slice()),zk=kernI(zl),vk=kernI(vl);

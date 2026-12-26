@@ -144,7 +144,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
   const nOG=lvs.filter(l=>l.z>0.01&&kind.get(l.id)!=='UG').length,nUG=lvs.filter(l=>kind.get(l.id)==='UG').length,tmin=nOG<=1&&nUG<=1?tr.klein:tr.gerade;
   M.stairs.forEach(s=>{if(s.w<tmin-0.005)add_('f',`Treppe ${s.id}: Laufbreite ${cm(s.w)} cm, im Fluchtweg mind. ${cm(tmin)} cm.`,s.id,tr.q)});
   M.rooms.filter(r=>r.nutz==='Verkehr').forEach(r=>{const xs=r.poly.map(q=>q[0]),ys=r.poly.map(q=>q[1]),b=Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));if(b<br.kor-0.005)add_('w',`${r.lv} · ${r.name}: Korridor ${cm(b)} cm breit, Fluchtweg mind. ${cm(br.kor)} cm.`,r.id,br.q)});
-  M.open.filter(o=>o.kind==='tuer').forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);const lb=C.leibO(o)?C.tuerLicht(o):o.w;/* mod:leibung zwischen den Rahmen */if(w&&isAW(w)&&o.ea!=='garage'&&lb<br.tuer-0.005)add_('f',`${C.on(o)} (Ausgang): lichte Breite ${cm(lb)} cm, mind. ${cm(br.tuer)} cm.`,o.id,br.q)});
+  M.open.filter(o=>o.kind==='tuer').forEach(o=>{const w=M.walls.find(x=>x.id===o.wall);const lb=(C.durchgang&&C.durchgang(o))??o.w;/* mod:leibung zwischen den Rahmen */if(w&&isAW(w)&&o.ea!=='garage'&&lb<br.tuer-0.005)add_('f',`${C.on(o)} (Ausgang): lichte Breite ${cm(lb)} cm, mind. ${cm(br.tuer)} cm.`,o.id,br.q)});
   add_('i','Brandabschnitte: jede Wohnung, Treppenhaus und Korridor eigener Abschnitt; Wände EI 30, Decken REI 30 (≤ 11 m) / REI 60, Türen zum Treppenhaus EI 30 bzw. E 30.',null,VKF.BA[reg])}
  if((M.kamine||[]).length)add_('i',`Kamin: eigener Schacht EI 30, RF1, keine Fremdleitungen; nicht unter Vordach ausmünden.`,M.kamine[0].id,VKF.KA);
  M.rooms.filter(r=>/heiz|feuer/i.test(r.name)).forEach(r=>add_('i',`${r.name}: Heizraum EI 30 (über 70 kW EI 60), Tür EI 30.`,r.id,VKF.FE));
@@ -271,7 +271,7 @@ function wire(){document.addEventListener('click',e=>{const ch=document.getEleme
  const b=e.target.closest('[data-pqa]'),d=e.target.closest('.chk');
  if(b&&b.dataset.pqa==='zeig'){ZEIG=!ZEIG;draw();return}
  const c=d&&(C.CHK||[])[d.dataset.i];if(!c)return;
- const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;let r=null;try{r=F[2](c)}catch(err){console.warn(err)}if(r==null){C.say('Nicht automatisch behebbar – Vorschlag beachten.');return}C.commit();C.say(r+' Ctrl+Z holt zurück.');return}// mod:pruef7
+ const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;const r=C.beheben(F,c);C.say(r==null?'Nicht automatisch behebbar – Vorschlag beachten.':r);return}// mod:pruef7
  if(b){const k=keyOf(c),ok=OKS();if(b.dataset.pqa==='zu')delete ok[k];else ok[k]=b.dataset.pqa;C.save();draw();C.say(b.dataset.pqa==='ok'?'Als erledigt abgehakt (bleibt gespeichert).':b.dataset.pqa==='aus'?'Ausgeblendet. Unten «zeigen» holt sie zurück.':'Wieder offen.');return}
  zeige(c)},true)}
 

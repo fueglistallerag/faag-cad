@@ -16,6 +16,6 @@ const s=await blatt('s:A',50);ok(/Erdreich/.test(s.t)&&/Ortbeton/.test(s.t),'Sch
 const b=await blatt('l:EG',100);ok(!/Rohbaumasse/.test(b.t)&&!/rohe Höhe/.test(b.t),'1:100: keine Werkplan-Texte');ok(b.h.includes('#008000'),'1:100: Masse grün (Christian 25.12.2026)');
 await p.evaluate(()=>CAD.legende.textSet('stdtext','Eigener Bürotext für den Test.'));
 const e=await blatt('l:OG',50);ok(/Eigener Bürotext/.test(e.t)&&!/Rohbaumasse/.test(e.t),'geänderter Bürotext gilt auf jedem Werkplan');
-const v=await blatt('l:EG',50,{status:'vorab',vdat:'24.12.2026'});ok(/VORABZUG 24\.12\.2026/.test(v.t),'Stempel VORABZUG mit Datum');
+const v=await blatt('l:EG',50,{status:'vorab',vdat:'24.12.2026'});ok(v.t.includes('VORABZUG '+await p.evaluate(()=>new Date().toLocaleDateString('de-CH'))),'Stempel VORABZUG mit Datum der Ausgabe');
 const a4=await p.evaluate(()=>{const C=CAD,S=C.newSheet('A4');S.hoch=true;S.vps=[{id:'v1',v:'l:EG',sc:50,x:60,y:100}];C.paperSvg(S,true);return C.legende.fehlt(S)});ok(a4.includes('Standardtexte'),'zu schmales Blatt: Hinweis statt stiller Lücke '+a4);
 if(fehler.length)console.log('FEHLER gesamt: '+fehler.length);console.log('errs',JSON.stringify(errs));await zu();if(fehler.length)process.exit(1)})();
