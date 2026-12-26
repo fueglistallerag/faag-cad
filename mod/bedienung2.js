@@ -43,7 +43,7 @@ function ray(p,d,tmin,F,max=15){let best=null;for(const f of F){const seg=sub(f.
 
 /* temporäres Mass (gleiches Aussehen wie im Kern: blau, Wert im Kästchen); key = anklickbar */
 function tdim(a,b,key,off=0,col=BLAU){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),p=C.W2S(A),q=C.W2S(B),pa=C.W2S(a),pb=C.W2S(b);
- const L=dist(a,b);if(L<0.004)return'';const t=C.fmMm?C.fmMm(L):fm(L),/* mod:eingabe mm-genau, 17.22⁵ */c=C.W2S(mul(add(A,B),.5)),wd=t.length*7.4+12,fx=key&&FIXSHOW(key);
+ const L=dist(a,b);if(L<0.004)return'';const t=C.fmPlan?C.fmPlan(L):fm(L),/* mod:eingabe mm-genau, 17.22⁵ */c=C.W2S(mul(add(A,B),.5)),wd=t.length*7.4+12,fx=key&&FIXSHOW(key);
  let o=`<g pointer-events="none" class="hint"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${col}"/></g>`;
  o+=key?`<g data-b2ed="${esc(key)}" class="hint" style="cursor:text"><title>Mass anklicken und neuen Wert tippen</title>`:'<g pointer-events="none" class="hint">';
  o+=`<rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="${col}" stroke-width="${fx?2.4:1.5}"/><text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}" font-family="${C.FONT}">${esc(t)}</text>`;

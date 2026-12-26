@@ -95,7 +95,7 @@ function selShapes(ids){// Bildschirm-Polygone der gewählten Elemente
  return out}
 const inPoly=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 function obstRects(s){const out=[];// Massbeschriftungen, Griffe, Texte im Plan (Bildschirm, relativ zum SVG)
- for(const el of document.querySelectorAll('#svg [data-ed], #svg [data-grip], #svg [data-door], #svg text:not([data-awl] text), #svg [data-k3ang]')){const r=el.getBoundingClientRect();if(!r.width||r.width>900)continue;out.push([r.left-s.left-8,r.top-s.top-8,r.right-s.left+8,r.bottom-s.top+8])}
+ for(const el of document.querySelectorAll('#svg [data-ed], #svg [data-amed], #svg [data-m2ed], #svg [data-b2ed], #svg [data-grip], #svg [data-door], #svg text:not([data-awl] text), #svg [data-k3ang]')){const r=el.getBoundingClientRect();if(!r.width||r.width>900)continue;out.push([r.left-s.left-8,r.top-s.top-8,r.right-s.left+8,r.bottom-s.top+8])}
  return out}
 function place(){const d=document.getElementById('fxbar');if(!d||!d.classList.contains('k3bar'))return;
  if(busy()||!inPlan()){d.classList.add('weg');return}

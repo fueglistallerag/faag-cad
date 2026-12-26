@@ -6,7 +6,7 @@
 //    Früher: nur die Wand selbst wanderte (Anschlüsse rissen auf, Räume wurden zusammengelegt) und der erste Klick setzte schon ab.
 // 2. Basispunkt anklicken (Fang: Endpunkt, Ecke, Mitte, Wandflucht, Schnittpunkt – Symbol sichtbar), dann Zielpunkt (mit Fang).
 //    Ohne Fang rastet der Weg im Zeichenraster, Shift = nur waagrecht/senkrecht. Eintippen: «1.20» (Richtung der Maus),
-//    «1.20 45°», «x y» (Δx Δy). Kopieren (CO/CC, Ctrl+D) gleich. Vorschau als Geisterbild, das Modell ändert erst beim Absetzen.
+//    «1.20 45°», «x y» (Δx Δy) in ein Feld am Zeiger (Christian 26.12.2026: «kann ich auch das Mass eingeben»), Vorschau sofort. Kopieren (CO/CC, Ctrl+D) gleich. Vorschau als Geisterbild, das Modell ändert erst beim Absetzen.
 // 3. Pfeiltasten schieben die Auswahl um 0.5 cm (Shift: 10 cm), relativ zum Bildschirm. Eine Serie = ein Rückgängig-Schritt.
 // 4. Minileiste: Drehen-Knopf (Klick = 90° um die Mitte); Zahl tippen + Enter (Maus auf dem Knopf oder gleich nach dem Klick) dreht sofort.
 // 5. Apparate (Sanitär, Küche) sind an ihre Wand gebunden (s.wb: Wand, Seite, Abstand). Wand verschoben → sie rücken mit;
@@ -66,20 +66,20 @@ function start(ids,p0,copy){if(!inPlan())return false;const all=ids||[];ids=filt
  if(C.tool!=='sel')C.setTool('sel');
  MV={ids,copy:!!copy,stage:'base',base:null,hov:null,d:[0,0],p0:p0||C.cursor,cur:p0||C.cursor,t0:performance.now()};
  const tx=(copy?'Kopieren':'Verschieben')+': Basispunkt anklicken (Fang: Endpunkt, Ecke, Mitte, Wandflucht) – oder Weg tippen «Δx Δy» + Enter. Esc bricht ab.';
- C.say(tx);setTimeout(()=>{if(MV)C.say(tx)},0);barWeg();C.renderPlan();return true}
+ C.say(tx);setTimeout(()=>{if(MV)C.say(tx)},0);barWeg();fokusFrei();feldZeigen();C.renderPlan();return true}
 function snapAt(p){let s=null;try{s=C.snapPoint(p,{ends:true,faces:true})}catch(e){}if(!s||!s.p)return{p,fk:null,lab:''};
  const fk=s.fk||(s.kind==='pt'?'ecke':null);return{p:s.p,fk:s.fang||s.kind==='pt'?fk:null,lab:s.lab||(s.kind==='pt'?'Ecke':''),track:s.track}}
 function zielD(e,p){const s=snapAt(p);MV.hov=s;let d=sub(s.p,MV.base);
  if(!s.fk){const g=C.gs();d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g]}
  if(e&&e.shiftKey){if(Math.abs(d[0])>Math.abs(d[1]))d[1]=0;else d[0]=0}
  MV.d=[r9(d[0]),r9(d[1])]}
-function done(d){const m=MV;MV=null;barWeg();if(!m)return;d=d||m.d;const ae=document.activeElement;if(ae&&ae.id==='cmd')setTimeout(()=>ae.blur(),0);
+function done(d){const m=MV;MV=null;barWeg();feldZu();if(!m)return;d=d||m.vor||m.d;const ae=document.activeElement;if(ae&&ae.id==='cmd')setTimeout(()=>ae.blur(),0);
  if(len(d)<1e-9){if(m.copy)abbruchKopie(m);C.refresh();const t=m.copy?'Keine Kopie (Weg 0).':'Nicht verschoben (Weg 0).';C.say(t);return t}
  const n=verschieben(m.ids,d,m.copy);C.refitRooms=true;C.commit();
  C.hl=new Set(m.ids.filter(id=>C.findAny(id)));C.sel=null;if(C.hl.size===1){C.sel=[...C.hl][0];C.hl.clear()}C.refresh();
  const tx=(m.copy?'Kopiert':'Verschoben')+': Δx '+fm(d[0])+' · Δy '+fm(d[1])+' m ('+fm(len(d))+' m)'+(n?', '+n+(n===1?' angeschlossene Wand':' angeschlossene Wände')+' nachgeführt':'')+'. Ctrl+Z holt zurück.';C.say(tx);return tx}
 function abbruchKopie(m){const ids=new Set(m.ids);C.M.open=C.M.open.filter(o=>!ids.has(o.wall));for(const id of m.ids)try{C.del(id,true)}catch(e){}C.sel=null;C.hl.clear();C.joints()}
-function cancel(){const m=MV;MV=null;barWeg();if(!m)return;if(m.copy)abbruchKopie(m);C.refresh();C.say('Abgebrochen.')}
+function cancel(){const m=MV;MV=null;barWeg();feldZu();if(!m)return;if(m.copy)abbruchKopie(m);C.refresh();C.say('Abgebrochen.')}
 function barWeg(){document.body.classList.toggle('s6mv',!!MV);const d=document.getElementById('fxbar');if(d&&MV)d.classList.add('weg')}
 {const st=document.createElement('style');st.textContent='body.s6mv #fxbar{visibility:hidden!important;pointer-events:none!important}';document.head.appendChild(st)}
 
@@ -87,30 +87,74 @@ H.down.unshift((e,p)=>{if(!MV)return false;
  if(e.button===2){cancel();return true}
  if(e.button!==0)return true;
  if(MV.stage==='base'){const s=snapAt(p);MV.base=s.p;MV.stage='ziel';MV.d=[0,0];MV.hov=s;
-  C.say((MV.copy?'Kopieren':'Verschieben')+': Zielpunkt anklicken (Fang wie beim Basispunkt, Shift = gerade) – oder Abstand tippen «1.20» + Enter. Esc bricht ab.');C.renderPlan();return true}
- zielD(e,p);done();return true});
-H.move.unshift((e,p)=>{if(!MV)return false;MV.cur=p;if(MV.stage==='base')MV.hov=snapAt(p);else zielD(e,p);barWeg();C.renderPlan();return true});
+  C.say((MV.copy?'Kopieren':'Verschieben')+': Zielpunkt anklicken (Fang wie beim Basispunkt, Shift = gerade) – oder Abstand tippen «1.20» + Enter. Esc bricht ab.');feldZeigen();C.renderPlan();return true}
+ zielD(e,p);vorschau();done();return true});
+H.move.unshift((e,p)=>{if(!MV)return false;MV.cur=p;if(MV.stage==='base')MV.hov=snapAt(p);else zielD(e,p);barWeg();vorschau();feldZeigen();C.renderPlan();return true});
 H.up.unshift((e,p)=>!!MV);
 // Tasten: Esc, Zahlen in die Befehlszeile, Enter
 H.keys.unshift((e,k)=>{if(!MV)return false;
  if(k==='escape'){cancel();return true}
- if(/^[0-9.,\-]$/.test(e.key)){const c=$('#cmd');if(c){c.focus();c.value=e.key;e.preventDefault()}return true}
+ if(/^[0-9.,\-]$/.test(e.key)){e.preventDefault();feldTippen(e.key);return true}
  if(k==='enter'&&MV.stage==='ziel'&&len(MV.d)>1e-9){done();return true}
  return false});
-document.addEventListener('keydown',e=>{if(!MV||e.key!=='Escape'||!e.target||e.target.id!=='cmd')return;e.target.value='';e.target.blur();cancel()},true);
+// Esc bricht ab, egal wo der Cursor steht (Befehlszeile, Feld in der Spalte links, Auswahlliste)
+window.addEventListener('keydown',e=>{if(!MV||e.key!=='Escape'||!e.target||!e.target.matches||!e.target.matches('input,select,textarea'))return;
+ if(e.target.id==='cmd')e.target.value='';e.target.blur();e.preventDefault();e.stopImmediatePropagation();cancel()},true);
+// Tasten gehören nach einem Klick in den Plan dem Plan: Knopf, Auswahlliste oder Feld links verliert den Cursor, im BAUZENTRO-Fenster
+// kommt er ins CAD (sonst landete Esc beim Fenster rundum und der Befehl lief weiter, Christian 26.12.2026)
+function fokusFrei(){try{if(window!==window.top)window.focus()}catch(_){}const a=document.activeElement;if(a&&a!==document.body&&a.matches&&a.matches('button,select,input[type=checkbox],input[type=radio],iframe'))a.blur()}
+C.svg.addEventListener('pointerdown',fokusFrei,true);
+// läuft ein Befehl und fährt die Maus über den Plan, gehören die Tasten dem CAD, auch wenn zuletzt im BAUZENTRO-Rahmen geklickt wurde
+C.svg.addEventListener('pointermove',()=>{try{if(window!==window.top&&!document.hasFocus()&&(MV||od()||(C.tool&&C.tool!=='sel')))window.focus()}catch(_){}},true);
+
+/* ---------- Feld am Zeiger ---------- */
+const LABN={end:'Endpunkt',ecke:'Ecke',mid:'Mitte',int:'Schnittpunkt',perp:'Lot',kante:'Wandflucht',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
+// zeigt beim Verschieben/Kopieren laufend den Weg; Ziffer tippen schreibt hinein, Enter setzt, Esc bricht ab. Gilt auch für Fenster/Türen (mod/kontext.js OD).
+const od=()=>{const o=K()&&K().OD;return o&&o.click?o:null};
+function feldEl(){let d=$('#s6ein');if(d)return d;d=document.createElement('div');d.id='s6ein';d.innerHTML='<label><span data-s6l></span><input id="s6in" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Weg"><span data-s6u></span></label><small data-s6z></small>';
+ $('#plan').appendChild(d);const i=d.querySelector('input');
+ i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();feldOk()}else if(e.key==='Escape'){e.preventDefault();od()?(K().openCancel(),feldZu(),C.say('Abgebrochen.')):cancel()}});
+ i.addEventListener('input',()=>{vorschau();feldZeigen();C.renderPlan()});return d}
+const getippt=()=>{const i=$('#s6in');return i&&document.activeElement===i&&i.value.trim()?i.value:''};
+function feldTippen(ch){const i=feldEl().querySelector('input');feldZeigen();i.focus();i.value=ch;vorschau();feldZeigen();C.renderPlan()}
+function feldZu(){const d=$('#s6ein');if(!d)return;d.style.display='none';const i=d.querySelector('input');i.value='';if(document.activeElement===i)i.blur()}
+function feldZeigen(){const o=od();if(!MV&&!o)return feldZu();const d=feldEl(),i=d.querySelector('input'),tip=getippt(),v=MV?MV.vor||MV.d:null,zahl=C.fmMm||fm;
+ const fang=MV&&MV.hov&&MV.hov.fk?(LABN[MV.hov.fk]||MV.hov.lab):'',basis=MV&&MV.stage==='base',weg=MV?len(v):o.o.wall===o.S.wall?Math.abs(o.o.t-o.S.t):null;
+ d.querySelector('[data-s6l]').textContent=basis&&!tip?'Basispunkt anklicken'+(fang?': '+fang:''):MV&&MV.copy?'Kopieren um':'Verschieben um';i.style.display=basis&&!tip?'none':'';d.querySelector('[data-s6u]').textContent=basis&&!tip?'':C.einheit&&C.einheit()==='cm'?'cm':'m';
+ if(document.activeElement!==i)i.value=weg==null?'':zahl(weg);
+ d.querySelector('[data-s6z]').textContent=basis&&!tip?'oder Weg tippen · Esc bricht ab':tip?(MV&&MV.vorF)||'Enter setzt · Esc bricht ab':(fang?fang+' · ':'')+(MV?'Δx '+zahl(v[0])+' · Δy '+zahl(v[1])+' · ':'')+'Zahl tippen + Enter';
+ d.style.display='block';const p=$('#plan').getBoundingClientRect(),s=C.svg.getBoundingClientRect(),q=MV?MV.cur:C.cursor,c=q?C.W2S(q):[s.width/2,s.height/2];
+ let x=c[0]+s.left-p.left+22,y=c[1]+s.top-p.top+20;if(x+d.offsetWidth>p.width-6)x=c[0]+s.left-p.left-22-d.offsetWidth;if(y+d.offsetHeight>p.height-6)y=c[1]+s.top-p.top-20-d.offsetHeight;
+ d.style.left=Math.max(4,x)+'px';d.style.top=Math.max(4,y)+'px'}
+function feldOk(){const t=getippt();if(!t)return;if(od()){const v=C.lenEin(t);if(v==null){C.say('Zahl nicht erkannt – z. B. 1.20 oder 120 cm.');return}
+  const f=K().openWeg(v,true);if(f)C.say('Nicht verschoben: '+f);else feldZu();return}
+ const r=tippen(t);if(MV){$('[data-s6z]').textContent=r||'Zahl nicht erkannt';C.say(r||'Weg nicht erkannt – «1.20» (Richtung der Maus), «1.20 45°» oder «Δx Δy».')}}
+// eingetippte Zahl: Geisterbild steht schon dort, wo Enter setzt
+function vorschau(){if(!MV)return;MV.vor=null;MV.vorF='';const t=getippt();if(!t)return;const r=wegAus(t);if(!r)MV.vorF='Zahl nicht erkannt';else if(typeof r==='string')MV.vorF='Mit der Maus die Richtung zeigen';else MV.vor=r}
+H.keys.unshift((e,k)=>{if(!od()||!/^[0-9.,\-]$/.test(e.key))return false;e.preventDefault();feldTippen(e.key);return true});
+H.move.unshift(()=>{if(!MV&&od())setTimeout(()=>{if(od())feldZeigen()},0);return false});
+H.down.push(()=>{if(!MV)feldZu();return false});
+H.refresh.push(()=>{if(!MV&&!od())feldZu()});
+{const st=document.createElement('style');st.textContent='#s6ein{position:absolute;display:none;z-index:7;pointer-events:none;background:#16181d;color:#fff;border-radius:8px;padding:5px 9px;font:600 12.5px/1.35 '+(C.FONT||'sans-serif')+';box-shadow:0 3px 12px rgba(0,0,0,.25);white-space:nowrap}#s6ein label{display:flex;align-items:center;gap:6px;color:#fff;margin:0}#s6ein input{width:74px;font:600 13px/1.3 inherit;font-family:inherit;color:#16181d;background:#fff;border:1.5px solid #fff;border-radius:5px;padding:2px 6px;margin:0}#s6ein input:focus{border-color:'+BLAU+';outline:none}#s6ein small{display:block;font-weight:400;font-size:11px;opacity:.85;margin-top:2px}';document.head.appendChild(st)}
 // eingetippter Weg
-function tippen(q){if(!MV)return null;const t=String(q).trim().toLowerCase().replace(/,(?=\d)/g,'.').replace(/[δΔ]?[xy]\s*=?\s*/g,'');
+// → Weg [dx,dy], Hinweistext oder null (nicht erkannt)
+function wegAus(q){if(!MV)return null;const t=String(q).trim().toLowerCase().replace(/,(?=\d)/g,'.').replace(/[δΔ]?[xy]\s*=?\s*/g,'');
  const cm=x=>{let v=+x[1];if(x[2]==='cm'||(!x[2]&&C.einheit&&C.einheit()==='cm'))v/=100;else if(x[2]==='mm')v/=1000;return v};
  let r=t.match(/^(-?\d+(?:\.\d+)?)\s*(cm|mm|m)?\s*[\s;\/]\s*(-?\d+(?:\.\d+)?)\s*(cm|mm|m)?$/);
- if(r&&!/°/.test(t)){const dx=cm([0,r[1],r[2]]),dy=cm([0,r[3],r[4]||r[2]]);return done([r9(dx),r9(dy)])}
- r=t.match(/^(-?\d+(?:\.\d+)?)\s*(cm|mm|m)?(?:\s+(-?\d+(?:\.\d+)?)\s*°)?$/);if(!r)return null;
- const L=cm(r);let u;
- if(r[3]!=null){const a=+r[3]*DEG;u=[Math.cos(a),Math.sin(a)]}
- else{// Richtung: Basispunkt → Maus; ohne Basispunkt: Ausgangspunkt (Klick aufs Element) → Maus (wie bisher «Richtung zeigen, Abstand tippen»)
-  const v=MV.stage==='ziel'?MV.d:(MV.p0&&MV.cur?sub(MV.cur,MV.p0):[0,0]);
-  if(len(v)<1e-6)return 'Zuerst mit der Maus die Richtung zeigen (oder Basispunkt klicken), dann den Abstand tippen – oder «Δx Δy».';
-  const a0=Math.atan2(v[1],v[0]),a=Math.round(a0/(15*DEG))*15*DEG;u=Math.abs(a0-a)<2*DEG?[Math.cos(a),Math.sin(a)]:nrm(v)}
- return done([r9(u[0]*L),r9(u[1]*L)])}
+ if(r&&!/°/.test(t)){const dx=cm([0,r[1],r[2]]),dy=cm([0,r[3],r[4]||r[2]]);return[r9(dx),r9(dy)]}
+ r=t.match(/^(.+?)(?:\s+(-?\d+(?:\.\d+)?)\s*°)?$/);const L=r&&C.lenEin?C.lenEin(r[1]):null;if(L==null)return null;
+ let u;if(r[2]!=null){const a=+r[2]*DEG;u=[Math.cos(a),Math.sin(a)]}else{u=richtung();if(!u)return 'Zuerst mit der Maus die Richtung zeigen (oder Basispunkt klicken), dann den Abstand tippen – oder «Δx Δy».'}
+ return[r9(u[0]*L),r9(u[1]*L)]}
+// Richtung: Basispunkt → Maus; ohne Basispunkt: Ausgangspunkt (Klick aufs Element) → Maus. Von Hand gezeigt ist sie nie genau, darum
+// rastet sie auf waagrecht/senkrecht und auf das Lot zur gewählten Wand; eine Referenzlinie geht immer quer oder längs zu sich selbst.
+function richtung(){const v=MV.stage==='ziel'?MV.d:(MV.p0&&MV.cur?sub(MV.cur,MV.p0):[0,0]);if(len(v)<1e-6)return null;
+ const n=nrm(v),e=MV.ids.length===1&&C.findAny(MV.ids[0]),li=e&&strecke(e);
+ const na=(ax,gr)=>{let b=null,bd=Math.cos(gr*DEG);for(const a of ax)for(const s of [1,-1]){const c=s*dot(a,n);if(c>=bd-1e-9){bd=c;b=mul(a,s)}}return b};
+ if(li){const u=nrm(sub(li[1],li[0])),ax=[u,[-u[1],u[0]]],r=na(ax,C.kindOf(MV.ids[0])==='refl'?45:10);if(r)return r}
+ const g=na([[1,0],[0,1]],10);if(g)return g;
+ const a0=Math.atan2(v[1],v[0]),a=Math.round(a0/(15*DEG))*15*DEG;return Math.abs(a0-a)<2*DEG?[Math.cos(a),Math.sin(a)]:n}
+const strecke=e=>Array.isArray(e.a)&&Array.isArray(e.b)&&e.a.length===2&&e.b.length===2&&isFinite(e.a[0])&&isFinite(e.b[0])&&!e.poly&&!e.arc?[e.a,e.b]:null;
+function tippen(q){const r=wegAus(q);return Array.isArray(r)?done(r):r}
 // vor mod/ki.js (Vorschau) und den übrigen Befehlen: der Weg wird sofort ausgeführt
 H.run=H.run||[];H.run.unshift(q=>{if(!MV)return false;const r=tippen(q);if(r==null){C.say('Weg nicht erkannt – «1.20» (Richtung der Maus), «1.20 45°» oder «Δx Δy», z. B. «0 0.25». Esc bricht ab.');return true}if(r)C.say(r);return true});
 
@@ -122,12 +166,11 @@ function sym(c,k){const [x,y]=c,s=8;
  if(k==='perp')return `<path d="M${x-s} ${y+s}H${x+s}M${x} ${y+s}V${y-s}" fill="none"/>`;
  if(k==='kante'||k==='achse'||k==='raster'||k==='hilfs')return `<path d="M${x} ${y-s}L${x+s} ${y}L${x} ${y+s}L${x-s} ${y}Z" fill="none"/>`;
  return `<path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" fill="none" stroke-width="1.4"/>`}
-function tip(c,t,col='#16181d'){const w=t.length*6.6+12;return `<rect x="${f1(c[0]+12)}" y="${f1(c[1]+10)}" width="${f1(w)}" height="18" rx="4" fill="${col}" opacity=".88"/><text x="${f1(c[0]+18)}" y="${f1(c[1]+23)}" text-anchor="start" font-size="11.5" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}
-const LABN={end:'Endpunkt',ecke:'Ecke',mid:'Mitte',int:'Schnittpunkt',perp:'Lot',kante:'Wandflucht',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
 function ghost(d){const s=C.svg.getBoundingClientRect();let o='';const P=q=>C.W2S(add(q,d)),pl=a=>a.map(q=>{const v=P(q);return f1(v[0])+','+f1(v[1])}).join(' ');
  const sd0=C.W2S([0,0]),sd1=C.W2S(d),sv=[sd1[0]-sd0[0],sd1[1]-sd0[1]];
  for(const id of MV.ids){const k=C.kindOf(id),e=C.findAny(id);if(!e)continue;
   if(k==='wall'){const I=winfo(e),d0=Math.min(...I.d),d1=Math.max(...I.d);o+=`<polygon points="${pl([C.pt(I,0,d0),C.pt(I,I.L,d0),C.pt(I,I.L,d1),C.pt(I,0,d1)])}" fill="${BLAU}" fill-opacity=".14" stroke="${BLAU}" stroke-width="1.4" stroke-dasharray="5 3"/>`;continue}
+  const li=strecke(e);if(li){const A=P(li[0]),B=P(li[1]);o+=`<line data-s6linie="${esc(id)}" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${BLAU}" stroke-width="1.8" stroke-dasharray="7 4"/>`;continue}
   if(k==='room'&&e.poly){o+=`<polygon points="${pl(e.poly)}" fill="none" stroke="${BLAU}" stroke-width="1" stroke-dasharray="3 3"/>`;continue}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const g of document.querySelectorAll(`#svg [data-id="${CSS.escape(id)}"]`)){const r=g.getBoundingClientRect();if(!r.width&&!r.height||r.width>3000)continue;x0=Math.min(x0,r.left-s.left);y0=Math.min(y0,r.top-s.top);x1=Math.max(x1,r.right-s.left);y1=Math.max(y1,r.bottom-s.top)}
   if(x0<x1)o+=`<rect x="${f1(x0+sv[0])}" y="${f1(y0+sv[1])}" width="${f1(x1-x0)}" height="${f1(y1-y0)}" fill="${BLAU}" fill-opacity=".1" stroke="${BLAU}" stroke-width="1.2" stroke-dasharray="5 3"/>`}
@@ -137,12 +180,13 @@ function ghost(d){const s=C.svg.getBoundingClientRect();let o='';const P=q=>C.W2
  return o}
 H.planDraw.push(lv=>{if(!MV||lv!==C.M.cur||!inPlan())return '';let o=`<g class="hint" data-s6mv="${MV.stage}" pointer-events="none">`;
  const hv=MV.hov;
- if(MV.stage==='ziel'){const B=C.W2S(MV.base),T=C.W2S(add(MV.base,MV.d));o+=ghost(MV.d);
+ const w=MV.vor||(MV.stage==='ziel'?MV.d:null);
+ if(w)o+=ghost(w);
+ if(MV.stage==='ziel'){const B=C.W2S(MV.base),T=C.W2S(add(MV.base,w));
   o+=`<line x1="${f1(B[0])}" y1="${f1(B[1])}" x2="${f1(T[0])}" y2="${f1(T[1])}" stroke="${OR}" stroke-width="1.2" stroke-dasharray="6 3"/>`+
    `<circle cx="${f1(B[0])}" cy="${f1(B[1])}" r="4" fill="#fff" stroke="${OR}" stroke-width="1.6"/>`;
-  if(hv&&hv.fk)o+=`<g stroke="${OR}" stroke-width="2">${sym(T,hv.fk)}</g>`;
-  o+=tip(T,(hv&&hv.fk?(LABN[hv.fk]||hv.lab)+' · ':'')+'Δx '+fm(MV.d[0])+' · Δy '+fm(MV.d[1])+' · '+fm(len(MV.d))+' m',MV.copy?'#2b7a3d':'#16181d')}
- else if(hv){const c=C.W2S(hv.p);if(hv.fk)o+=`<g stroke="${OR}" stroke-width="2">${sym(c,hv.fk)}</g>`;o+=tip(c,'Basispunkt'+(hv.fk?': '+(LABN[hv.fk]||hv.lab):''),MV.copy?'#2b7a3d':'#16181d')}
+  if(hv&&hv.fk&&!MV.vor)o+=`<g stroke="${OR}" stroke-width="2">${sym(T,hv.fk)}</g>`}
+ else if(hv&&hv.fk)o+=`<g stroke="${OR}" stroke-width="2">${sym(C.W2S(hv.p),hv.fk)}</g>`;
  return o+'</g>'});
 
 /* ================================================================ 3. Pfeiltasten: Feinschieben */

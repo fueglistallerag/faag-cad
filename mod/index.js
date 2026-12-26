@@ -135,6 +135,7 @@ import './nasszelle.js';// mod:nasszelle Nasszellenpläne 1:20 aus dem Grundriss
 import './vorwandstd.js';// mod:vorwandstd Vorwand 15 cm steht beim Setzen von WC/Lavabo von selbst dahinter, «Ohne Vorwand» per Rechtsklick, Hinweis mit «Beheben» in bestehenden Bädern (Christian 24.12.2026)
 import './nassaus.js';import './nische.js';/* mod:nische Nischen in Dusche und Bad, versenkter Spiegelschrank (Christian 25.12.2026) */// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
 import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster
+import './rechtwinklig.js';// mod:rechtwinklig fast rechtwinklige Wand melden, «Beheben» richtet sie aus, Aussenmasse bleiben (Christian 26.12.2026)
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
 import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BYD, Kia): Draufsicht, Situation, Ansicht/Schnitt, 3D aus einer Form
 import './ruhelage.js';// mod:ruhelage Masszahlen und Raumstempel bleiben beim Zoomen am Ort (Christian 25.12.2026)
