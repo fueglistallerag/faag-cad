@@ -1,7 +1,6 @@
 // mod:masse2 – Masse und Wände (Christian 20.12.2026):
 //  1. Hilfsmasse beim Anwählen einer Wand: Abstand zu den Nachbarwänden auf beiden Seiten (auch schräge Wände),
-//     gemessen bis zur raumseitigen Rohbau-Oberfläche der Nachbarwand. Tab oder Klick auf den Masspunkt schaltet
-//     um: Rohbau innen → Achse → aussen (gilt auch für Öffnungen und Bauteile). Mass antippen, Wert tippen,
+//     gemessen bis zur raumseitigen Rohbau-Oberfläche der Nachbarwand, nie bis zur Achse. Mass antippen, Wert tippen,
 //     Enter: das Element verschiebt sich.
 //  2. Öffnungen bleiben in ihrer Wand: zwischen den anstossenden Wänden, mit 10 cm Abstand zur Ecke (Tor stoppt,
 //     rote Meldung). Gesperrtes Mass (Schloss, antippen = sperren/lösen) hält: Verschieben, das es verletzt, wird
@@ -38,10 +37,8 @@ document.addEventListener('pointerup',()=>{if(NACH){const t=NACH;NACH=null;setTi
  document.head.appendChild(st)}
 
 /* ================= Referenzlinien einer Wand ================= */
-// Modus: roh = raumseitige Rohbau-Oberfläche (Fläche zum Element hin), achse, aussen = Fläche auf der anderen Seite
-const MODES=['roh','achse','aussen'],MN={roh:'Rohbau innen',achse:'Achse',aussen:'aussen'};
-let MODE='roh';
-function cycleMode(){MODE=MODES[(MODES.indexOf(MODE)+1)%3];C.renderPlan();C.say('Hilfsmasse bis: '+MN[MODE]+' (Masspunkt antippen wechselt).')}// mod:tab5 Tab bei Wand = Kette
+// Hilfsmasse gelten immer bis zur Wandkante (Rohbau, Fläche zum Element hin). Die Umschaltung auf Achse/aussen über den Masspunkt ist weg:
+// ein Klick neben die Wand stellte sie unbemerkt um (Christian 26.12.2026: «Es soll immer die Wandkante sein»).
 // Strecke einer Wandfläche (an den Ecken gestutzt)
 function faceSeg(w,side){const I=info(w),n=I.ly.length,E=C.J&&C.J.get(w.id);const li=side>0?0:n-1,sd=side>0?0:1,d=side>0?I.d[0]:I.d[n];
  let s0=0,s1=I.L;if(E&&E[0]&&E[0].lay&&E[1]&&E[1].lay&&E[0].lay[li]){s0=E[0].lay[li][sd];s1=E[1].lay[li][sd]}return{a:C.pt(I,s0,d),b:C.pt(I,s1,d),d,s0,s1}}
@@ -54,46 +51,21 @@ function nextWall(p,dir,skip,lv,max=25){let best=null;
   const ta=rayHit(p,dir,w.a,w.b);let near=Math.min(...ts),far=t0!=null&&t1!=null?Math.max(t0,t1):near+I.T*Math.abs(1/(Math.abs(dot(dir,I.n))||1));
   const axis=ta!=null?ta:(near+far)/2;if(!best||near<best.near)best={w,near,far:Math.max(far,near),axis}}
  return best}
-const refT=(h,m)=>m==='achse'?h.axis:m==='aussen'?h.far:h.near;
 
 /* ================= 1. Hilfsmasse Wand ================= */
 function wallHilfs(w){const I=info(w),out=[];
  for(const sg of [1,-1]){const dir=mul(I.n,sg);let best=null;
   for(const f of (I.L>1.2?[.3,.7]:[.5])){const s=I.L*f,p0=C.pt(I,s,0);const h=nextWall(p0,dir,new Set([w.id]),w.lv);if(h&&h.near>I.T/2+0.004&&(!best||h.near<best.h.near))best={h,s}}
-  if(!best)continue;const own=MODE==='achse'?0:I.T/2,tt=refT(best.h,MODE),g=tt-own;if(g<0.004)continue;
+  if(!best)continue;const own=I.T/2,tt=best.h.near,g=tt-own;if(g<0.004)continue;
   out.push({sg,s:best.s,g,a:C.pt(I,best.s,sg*own),b:C.pt(I,best.s,sg*tt),nb:best.h.w})}
  return out}
 function mdim(a,b,key,col=BLAU){const p=C.W2S(a),q=C.W2S(b),L=dist(a,b);if(L<0.004)return'';const t=fm(L),c=C.W2S(mul(add(a,b),.5)),wd=t.length*7.4+12;
  return `<g class="hint" data-m2dim="${esc(key)}"><g pointer-events="none"><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="1.2"/></g>`+
-  `<circle data-m2pt="${esc(key)}" cx="${q[0]}" cy="${q[1]}" r="5" fill="#fff" stroke="${col}" stroke-width="1.6" style="cursor:pointer"><title>Bezug wechseln (${MN[MODE]})</title></circle><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}" pointer-events="none"/>`+
+  `<circle data-m2pt="${esc(key)}" cx="${q[0]}" cy="${q[1]}" r="5" fill="#fff" stroke="${col}" stroke-width="1.6" pointer-events="none"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}" pointer-events="none"/>`+
   `<g data-m2ed="${esc(key)}" style="cursor:text"><title>Mass antippen und neuen Wert tippen</title><rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="${col}" stroke-width="1.5"/><text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}" font-family="${C.FONT}">${esc(t)}</text></g></g>`}
-function modePill(p){const t='bis '+MN[MODE]+' · Tab',w=t.length*6.2+12,c=C.W2S(p);
- return `<g class="hint" pointer-events="none" data-m2mode="${MODE}"><rect x="${c[0]+12}" y="${c[1]+12}" width="${w}" height="18" rx="9" fill="#16181d" opacity=".82"/><text x="${c[0]+18}" y="${c[1]+25}" font-size="11" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text></g>`}
-
-/* Öffnungen: Abstände entlang der Wand (nur Achse/aussen; Rohbau zeigt der Kern) */
-function crossRefs(o){// links/rechts nächste anstossende Wand: Werte entlang der Wand (near, axis, far)
- const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=info(w),lo=o.t-o.w/2,hi=o.t+o.w/2,res={w,I};
- for(const [k,dir,start] of [['l',mul(I.u,-1),lo],['r',I.u,hi]]){const p=C.pt(I,start,0);const h=nextWall(p,dir,new Set([w.id]),w.lv,40);
-  if(h)res[k]={near:h.near,axis:h.axis,far:h.far,nb:h.w}}
- return res}
-function openHilfs(o){if(MODE==='roh')return[];const R=crossRefs(o);if(!R)return[];const I=R.I,f=I.d[0]+.45,out=[];
- for(const k of ['l','r']){const h=R[k];if(!h)continue;const g=refT(h,MODE);if(g<0.004)continue;const e=k==='l'?o.t-o.w/2:o.t+o.w/2,sg=k==='l'?-1:1;
-  out.push({k,g,a:C.pt(I,e,f),b:C.pt(I,e+sg*g,f)})}
- return out}
-/* Bauteile (Treppe, Stütze, Symbol …): vier Richtungen, nur Achse/aussen (Rohbau zeigt mod/bedienung2) */
-const DIRS={xp:[1,0],xm:[-1,0],yp:[0,1],ym:[0,-1]};
-function btHilfs(id){if(MODE==='roh'||!C.bedienung2||!C.bedienung2.footprint)return[];const P=C.bedienung2.footprint(id);if(!P)return[];
- const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),B=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],c=[(B[0]+B[2])/2,(B[1]+B[3])/2],out=[];
- const half={xp:(B[2]-B[0])/2,xm:(B[2]-B[0])/2,yp:(B[3]-B[1])/2,ym:(B[3]-B[1])/2};
- for(const k of Object.keys(DIRS)){const d=DIRS[k],p=add(c,mul(d,half[k]));const h=nextWall(p,d,null,C.M.cur,15);if(!h||h.near<-0.001)continue;const g=refT(h,MODE);if(g<0.004)continue;out.push({k,g,a:p,b:add(p,mul(d,g))})}
- return out}
 const BT=id=>{if(!id||typeof id!=='string'||id==='DACH')return false;const k=C.kindOf(id);return !['wall','open','room','dim','text','pk','roof',null,undefined].includes(k)};
-function hilfsDraw(){const id=C.sel;if(!id||C.hl.size>1||C.drag||!inPlan())return'';const el=C.findAny(id);if(!el)return'';const k=C.kindOf(id);let o='',P=null;
- if(k==='wall'){for(const g of wallHilfs(el)){o+=mdim(g.a,g.b,'w:'+g.sg);P=P||g.b}}
- else if(k==='open'){for(const g of openHilfs(el)){o+=mdim(g.a,g.b,'o:'+g.k);P=P||g.b}if(!P){const D=C.oDist(el);if(D)P=C.pt(D.I,el.t,D.I.d[0]+.9)}}
- else if(BT(id)){for(const g of btHilfs(id)){o+=mdim(g.a,g.b,'b:'+g.k);P=P||g.b}if(!P&&C.bedienung2&&C.bedienung2.footprint){const F=C.bedienung2.footprint(id);if(F)P=F[2]}}
- else return'';
- if(P)o+=modePill(P);
+function hilfsDraw(){const id=C.sel;if(!id||C.hl.size>1||C.drag||!inPlan())return'';const el=C.findAny(id);if(!el)return'';const k=C.kindOf(id);let o='';
+ if(k!=='wall')return'';for(const g of wallHilfs(el))o+=mdim(g.a,g.b,'w:'+g.sg);
  return o?`<g data-m2hilfs="${esc(id)}">${o}</g>`:''}
 const hasHilfs=()=>{const id=C.sel;if(!id||C.hl.size>1||!inPlan())return false;const k=C.kindOf(id);return k==='wall'||k==='open'||BT(id)};
 // Eingabe
@@ -103,20 +75,14 @@ function edOpen(key,g){const inp=document.getElementById('txtin'),pl=document.ge
  setTimeout(()=>{inp.focus();inp.select()},0);
  const close=()=>{inp.style.display='none';delete inp.dataset.m2;delete inp.dataset.b2};
  inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();let v=numv(inp.value);close();if(v==null)return;if(v>=20)v/=100;applyVal(key,id,v)}
-  if(ev.key==='Escape')close();if(ev.key==='Tab'){ev.preventDefault();close();cycleMode()}};
+  if(ev.key==='Escape')close();if(ev.key==='Tab'){ev.preventDefault();close()}};
  inp.onblur=close}
 function valOf(key,el){const [t,k]=key.split(':');
  if(t==='w'){const g=wallHilfs(el).find(x=>String(x.sg)===k);return g?g.g:null}
- if(t==='o'){const g=openHilfs(el).find(x=>x.k===k);return g?g.g:null}
- if(t==='b'){const g=btHilfs(C.sel).find(x=>x.k===k);return g?g.g:null}return null}
+ return null}
 function applyVal(key,id,v){const el=C.findAny(id);if(!el)return;const [t,k]=key.split(':'),cur=valOf(key,el);if(cur==null)return;const d=cur-v;if(Math.abs(d)<1e-5)return;
- if(t==='w'){const sg=+k;C.joints();const dr=C.wallDragStart(el,el.a);C.wallDragMove(dr,sg*d);C.refitRooms=true;C.commit();C.say('Wand verschoben: '+fm(v)+' m bis '+MN[MODE]+' der Nachbarwand.');return}
- if(t==='o'){const w=C.M.walls.find(x=>x.id===el.wall),sg=k==='l'?-1:1;const nt=el.t+sg*d;TYPING=true;const f=C.fitOpening(w,nt,el.w,el);TYPING=false;
-  if(f.err||Math.abs(f.t-nt)>0.001)return sayRot((f.err||'So viel Platz hat es nicht')+' – '+C.on(el)+' bleibt.');el.t=r4(f.t);if(k==='l')el.b2fl=1;else el.b2fr=1;TYPING=true;try{C.commit()}finally{TYPING=false}
-  C.say(C.on(el)+': '+fm(v)+' m bis '+MN[MODE]+' – Mass gesperrt (Schloss).');return}
- if(t==='b'){C.bedienung2.moveBy(id,mul(DIRS[k],d));C.commit();C.say('Verschoben: '+fm(v)+' m bis '+MN[MODE]+' der Wand.')}}
+ if(t==='w'){const sg=+k;C.joints();const dr=C.wallDragStart(el,el.a);C.wallDragMove(dr,sg*d);C.refitRooms=true;C.commit();C.say('Wand verschoben: '+fm(v)+' m ab Wandkante.');return}}
 H.down.unshift((e)=>{if(e.button!==0)return false;const t=e.target;if(!t.closest)return false;
- const pt=t.closest('[data-m2pt]');if(pt){e.preventDefault();cycleMode();return true}
  const g=t.closest('[data-m2ed]');if(g){e.preventDefault();const key=g.dataset.m2ed;setTimeout(()=>edOpen(key,g),0);return true}
  const lk=t.closest('[data-m2lock]');if(lk){e.preventDefault();lockToggle(lk.dataset.m2lock);return true}
  return false});
@@ -296,10 +262,10 @@ H.ctx.push((el,id)=>{if(!el||!id)return null;const k=C.kindOf(id);
  if(k==='wall'&&C.hl.size<=1)return[{t:'Innen/Aussen tauschen',key:'Leertaste',f(){aufbauUmkehren(el)}}];
  if(k==='room'&&!AUSSR.test(el.name||'')){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
  return null});
-// Tasten: Leertaste = Aufbau umkehren (gewählte Wand), Tab = Bezug der Hilfsmasse
+// Tasten: Leertaste = Aufbau umkehren (gewählte Wand), Tab bleibt in der Ansicht
 H.keys.unshift((e,k)=>{if(!inPlan()||C.tool!=='sel')return false;
  if((k===' '||k==='space')&&C.sel&&C.hl.size<=1&&C.kindOf(C.sel)==='wall'){e.preventDefault();aufbauUmkehren(C.findAny(C.sel));return true}
- if(k==='tab'&&!e.shiftKey&&hasHilfs()){e.preventDefault();cycleMode();return true}
+ if(k==='tab'&&!e.shiftKey&&hasHilfs()){e.preventDefault();return true}/* Tab wechselt hier nicht die Ansicht */
  return false});
 
 /* ================= 7. Hebeschiebefenster ================= */
@@ -320,4 +286,4 @@ H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
  if(mine&&BT(id)&&mine.querySelector('[data-m2ed^="b:"]'))C.svg.querySelectorAll('[data-b2bt]').forEach(g=>g.style.display='none');
  const s=lockButtons();if(s){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-m2locks','1');g.innerHTML=s;C.svg.appendChild(g)}
 }catch(e){console.warn(e)}});
-C.masse2={seite:w=>{const A=sideOf(w,1),B=sideOf(w,-1);return A&&B?{A,B}:null}/* mod:trennung */,get MODE(){return MODE},set MODE(v){MODE=v},cycleMode,wallHilfs,openHilfs,btHilfs,segOf,doorLimit,doorLim,thermo,thermoFix,flipWall,roomKalt,dimSegAt,autoSegAt,dimMenu,dimSet,hsNeu};
+C.masse2={seite:w=>{const A=sideOf(w,1),B=sideOf(w,-1);return A&&B?{A,B}:null}/* mod:trennung */,wallHilfs,segOf,doorLimit,doorLim,thermo,thermoFix,flipWall,roomKalt,dimSegAt,autoSegAt,dimMenu,dimSet,hsNeu};

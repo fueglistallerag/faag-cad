@@ -210,11 +210,16 @@ function placeSeg(b){const dp=C.drawPts,a=dp[dp.length-1];if(dist(a,b)<0.05){ret
  /* mod:genau Enden nicht einzeln runden: eingetippter Winkel bleibt exakt */
  const w=C.addWall(C.M.cur,A,B,C.wtype);if(!w)return null;try{C.splitRoomsByWall(w)}catch(_){}
  CHAIN={w,end:w.b.slice()};dp.push(b);C.commit();return w}
+// Beginnt eine Innenwand in einer bestehenden Wand (Fang auf der Achse), zählt ihre Länge ab deren Wandkante
+// (Christian 26.12.2026: «Es soll immer die Wandkante sein»). Liefert die Strecke vom Startpunkt bis zur Kante.
+function abKante(a,dir){if(ref()==='aussen'||C.drawPts.length>1)return 0;const h=hostAt(a);if(!h)return 0;const I=h.I,T=I.T,c=dot(dir,I.n);if(Math.abs(c)<.3||h.al<.012||h.al>I.L-.012)return 0;
+ const r=(T/2-dot(sub(a,I.a),I.n)*Math.sign(c))/Math.abs(c);return r>1e-6&&r<1.5?r:0}
+const vorschau=(a,b)=>({type:'wall',pts:axisSeg(a,b),L:Math.max(0,dist(a,b)-(dist(a,b)>1e-6?abKante(a,nrm(sub(b,a))):0))});
 // Ziel aus getippter Länge/Winkel und Cursor
 function wallTarget(){const dp=C.drawPts;if(!dp.length)return null;const a=dp[dp.length-1];const sp=CUR_SP||C.cursor||add(a,[1,0]);let dir=nrm(sub(sp,a));if(dist(sp,a)<1e-6)dir=[1,0];
  const Lv=IN&&(C.lenEin?C.lenEin(IN.l.value,{heur:false}):parseNum(IN.l.value)),/* mod:eingabe Einheit, «923cm» */Av=IN&&parseNum(IN.a.value);let rel=null;
  if(Av!=null){if(dp.length>=2){const u=nrm(sub(a,dp[dp.length-2]));const side=Math.sign(cr(u,dir))||1;dir=rot(u,side*Av*DEG);rel=side*Av}else dir=C.schirm.zuModell([Math.cos(Av*DEG),Math.sin(Av*DEG)])}
- const L=Lv!=null?Lv:Math.max(0,dot(sub(sp,a),dir));return{a,b:add(a,mul(dir,L)),dir,L,rel}}
+ const L=Lv!=null?Lv+abKante(a,dir):Math.max(0,dot(sub(sp,a),dir));return{a,b:add(a,mul(dir,L)),dir,L,rel}}
 const parseNum=s=>{s=String(s||'').trim().replace(',','.');if(!s)return null;const v=parseFloat(s);return isNaN(v)?null:v};
 let IN=null,CUR_SP=null;
 function inEl(){let d=document.getElementById('b2in');if(d)return d;d=document.createElement('div');d.id='b2in';
@@ -225,7 +230,7 @@ function inOpen(ch){const d=inEl();{const u=d.querySelector('[data-egu]');if(u&&
 function inPos(){if(!IN)return;const dp=C.drawPts,pl=document.getElementById('plan').getBoundingClientRect(),sr=C.svg.getBoundingClientRect();const q=CUR_SP||C.cursor||dp[dp.length-1];if(!q)return;const c=C.W2S(q);
  IN.d.style.left=Math.max(4,Math.min(pl.width-240,c[0]+sr.left-pl.left+22))+'px';IN.d.style.top=Math.max(4,Math.min(pl.height-60,c[1]+sr.top-pl.top+22))+'px'}
 function inClose(){if(!IN)return;IN.d.style.display='none';const f=document.activeElement;IN=null;if(f&&f.closest&&f.closest('#b2in'))f.blur()}
-function inPreview(){if(!IN||!C.drawPts.length)return;const T=wallTarget();if(!T)return;C.preview={type:'wall',pts:axisSeg(T.a,T.b)};C.renderPlan()}
+function inPreview(){if(!IN||!C.drawPts.length)return;const T=wallTarget();if(!T)return;C.preview=vorschau(T.a,T.b);C.renderPlan()}
 function inKey(e){e.stopPropagation();const k=e.key;
  if(k==='Tab'){e.preventDefault();(document.activeElement===IN.l?IN.a:IN.l).focus();const f=document.activeElement;f.select();return}
  if(k===' '){e.preventDefault();refCycle();inPreview();return}
@@ -246,7 +251,7 @@ H.keys.push((e,k)=>{if(k!=='enter'||C.tool!=='sel'||!LASTTOOL||LASTTOOL==='sel')
  e.preventDefault();const t=LASTTOOL;C.setTool(t);C.say('Werkzeug «'+toolName(t)+'» wieder aufgenommen (Enter). Esc beendet.');return true});
 let LASTP=null,LASTE=null;
 function wallMoveAt(p){if(!p)return;const sp=aussenPkt(C.wallSnap(p,LASTE||{altKey:false}));CUR_SP=sp;C.cursor=p;C.preview=null;
- if(C.drawPts.length){if(IN){const T=wallTarget();C.preview={type:'wall',pts:axisSeg(T.a,T.b)}}else C.preview={type:'wall',pts:axisSeg(C.drawPts[C.drawPts.length-1],sp)}}
+ if(C.drawPts.length){if(IN){const T=wallTarget();C.preview=vorschau(T.a,T.b)}else C.preview=vorschau(C.drawPts[C.drawPts.length-1],sp)}
  if(IN)inPos();C.renderPlan()}
 H.down.push((e,p)=>{if(!inPlan()||C.tool!=='wall'||e.button!==0)return false;
  if(IN){const T=wallTarget();inClose();if(T&&T.L>=0.05){placeSeg(T.b);C.renderPlan();return true}}

@@ -16,7 +16,7 @@ try{
  await mst(50);let L=await txt();
  ok(await imPlan()===L.length&&L.length===3,'1:50 ohne Befehl: '+L.length+' Innenketten im Plan');
  ok(L.some(k=>k.t.join('|')==='335|4.37|125|3.17|335'),'Kette je Wand mit Raumecken und Wandstärken bis zur Aussenseite');
- ok(L.some(k=>k.tuer&&k.t.join('|')==='335|2.635|80|235|125|935|80|235|125|75|125|1.285|90|1.385|335'&&k.h.join('|')==='2.00|2.00|2.10'),'Wand mit drei Türen: eine einzige Kette mit Ecken, Türbreite und Höhe');
+ ok(L.some(k=>k.tuer&&k.t.join('|')==='335|2.635|80|24|125|94|80|24|125|75|125|1.29|90|1.385|335'&&k.h.join('|')==='2.00|2.00|2.10'),'Wand mit drei Türen: eine einzige Kette mit Ecken, Türbreite und Höhe');
  const seg=L.flatMap(k=>k.t.map(t=>k.keys.join()+t));ok(new Set(L.flatMap(k=>k.keys)).size===L.flatMap(k=>k.keys).length,'kein Mass doppelt');
  ok(await ev(()=>['T2','T3','T4','T5'].every(id=>document.querySelectorAll(`#svg [data-tx="o:${id}:w"]`).length===1)),'Türgrösse je Innentür nur einmal');
  ok(await ev(()=>!CAD.M.dims.length),'nichts davon ist gespeichert (rechnet laufend)');
