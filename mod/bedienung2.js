@@ -114,7 +114,9 @@ function toolWatch(){const t=C.tool;if(t===TOOLSEEN)return;TOOLSEEN=t;if(t&&t!==
 let REF='auto';// 'auto' (Aussenwand: aussen, sonst Achse) | 'links' | 'achse' | 'rechts'
 const REFNAME={aussen:'aussen',links:'links bündig',achse:'Achse',rechts:'rechts bündig'};
 const istAW=()=>/^AW/.test(C.wtype||'')||!!(C.WT[C.wtype]&&(C.WT[C.wtype].aw||(C.WT[C.wtype].layers||[]).some(l=>l[0]==='daemm')));
-const ref=()=>REF==='auto'?(istAW()?'aussen':'achse'):REF;
+// Zug beginnt auf einem Schnittpunkt des Achsrasters: die Rasterachse ist die Wandachse
+const aufRaster=()=>{const q=C.drawPts&&C.drawPts[0],X=q&&(C.M.raster||[]).length?(C.M.axes||[]).filter(a=>a.a&&a.b&&Math.abs(cr(nrm(sub(a.b,a.a)),sub(q,a.a)))<.002):[];return X.some(x=>X.some(y=>Math.abs(cr(nrm(sub(x.b,x.a)),nrm(sub(y.b,y.a))))>.1))};
+const ref=()=>REF==='auto'?(istAW()&&!aufRaster()?'aussen':'achse'):REF;
 const wT=()=>{try{return C.tw({type:C.wtype})}catch(_){return .2}};
 // Achse aus Bezugslinie a→b: links bündig = Wand rechts der Linie
 function refOff(u){const n=[-u[1],u[0]],T=wT();const r=ref();return r==='links'?mul(n,-T/2):r==='rechts'?mul(n,T/2):[0,0]}
@@ -144,7 +146,8 @@ function setzeAussen(a,b){// steht die zweite Wand rechts der ersten, liegt das 
   const frei=!W.some(x=>x!==o&&['a','b'].some(z=>dist(x[z],o[j])<.015)),X=lineX(o.a,o.b,A,B);an.push({k,o,j,frei,X:X&&dist(X,Q)<1.5?X:null});break}
  const w=C.addWall(C.M.cur,A,B,C.wtype);if(!w)return null;
  // Enden genau: Ecke im Schnitt der Achsen, freies getipptes Ende dort, wo es getippt ist
- for(const [k,Q] of [['a',A],['b',B]]){const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(z.length)w[k]=[...z[0].o[z[0].j]];else if(dist(w[k],Q)<.03)w[k]=[...Q]}
+ for(const [k,Q] of [['a',A],['b',B]]){const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(z.length)w[k]=[...z[0].o[z[0].j]];else if(dist(w[k],Q)<.03){// stösst mitten an eine Wand: genau auf deren Achse, sonst blieb ein Spalt von Millimetern (Test 132)
+   const T=C.M.walls.filter(x=>x!==w&&x.lv===w.lv&&!x.arc).map(x=>{const I=winf(x),r=sub(Q,x.a),h=dot(r,I.u);return h>-.01&&h<I.L+.01&&Math.abs(cr(I.u,r))<.03?lineX(x.a,x.b,A,B):null}).find(X=>X&&dist(X,Q)<.05);w[k]=T?[...T]:[...Q]}}
  daemmAussen(w,a,b,s);if(solo)ERSTE={id:w.id,a:[...a],b:[...b],wa:[...w.a],wb:[...w.b]};C.joints();return{w,b}}
 function axisSeg(a,b){if(dist(a,b)<1e-6)return[a,b];if(ref()==='aussen')return aussenAchse(a,b,seite(a,b));const o=refOff(nrm(sub(b,a)));return[add(a,o),add(b,o)]}
 // Aussenwand gelöscht: die Nachbarn reichen wieder bis zur Hausecke. Sonst endeten sie auf der Achse der gelöschten Wand, ihr Aussenmass

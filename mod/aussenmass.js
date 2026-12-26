@@ -293,7 +293,8 @@ function pinSvg(){const E=ends();if(!E)return'';const mi=ED.mi,P=E[mi],F=E[1-mi]
  return `<g data-ampins="1">${o}</g>`}
 /* Blaue Masszahlen am angewählten Bauteil überdecken sich nie und stehen immer im Bild (Christian 26.12.2026: «aussen 7.05» lag auf 6.74):
    jede Zahl rutscht ihrer Masslinie entlang, bis sie frei ist; reicht das nicht, quer dazu. */
-function zahlenFrei(){const G=[...C.svg.querySelectorAll('[data-ed],[data-amed],[data-m2ed],[data-b2ed]')].filter(g=>g.querySelector('rect'));if(!G.length)return;
+function zahlenFrei(){if(C.tool!=='sel')return;// beim Setzen von Türen und Fenstern nie eine Zahl über die nächste Wand schieben, sie finge den Klick ab (Test 197)
+ const G=[...C.svg.querySelectorAll('[data-ed],[data-amed],[data-m2ed],[data-b2ed]')].filter(g=>g.querySelector('rect'));if(!G.length)return;
  const V=C.svg.getBoundingClientRect(),W=V.width,Hh=V.height,fest=[...C.svg.querySelectorAll('[data-m2mode] rect,[data-m2pt]')].map(e=>{const b=e.getBoundingClientRect();return[b.left-V.left,b.top-V.top,b.right-V.left,b.bottom-V.top]});
  const linie=g=>{let L=[];const m=g.closest('[data-m2dim]');if(m)L=[...m.querySelectorAll('line')].slice(0,1);else for(let e=g.previousElementSibling,i=0;e&&i<3&&!L.length;e=e.previousElementSibling,i++)L=e.tagName==='line'?[e]:[...e.querySelectorAll('line')];
   const l=L[L.length-1];return l?[+l.getAttribute('x1'),+l.getAttribute('y1'),+l.getAttribute('x2'),+l.getAttribute('y2')]:null};

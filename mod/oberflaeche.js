@@ -361,7 +361,7 @@ let CTX=null;
 function ctxZu(){const m=$('#rbctx');if(m)m.classList.remove('on');CTX=null}
 const sheets=()=>C.sheets?C.sheets():(C.M.sheets||[]);
 function ops(key){const [k,v]=key.split(/:(.*)/s),M=C.M,o={open:true,blatt:VIEWRX.test(key)};
- if(k==='l'){const L=C.lvOf(v);if(L){o.name=L.name;o.ren=n=>{L.name=n;C.commit()};o.dup=()=>{if(C.bedienung&&C.bedienung.geschossNeu)return C.say(C.bedienung.geschossNeu(1,true,v));C.say('Duplizieren braucht mod/bedienung.')};if(M.levels.length>1)o.del=()=>delLevel(v)}}
+ if(k==='l'){const L=C.lvOf(v);if(L){o.name=L.name;o.ren=n=>lvUmbenennen(L,n);o.dup=()=>{if(C.bedienung&&C.bedienung.geschossNeu)return C.say(C.bedienung.geschossNeu(1,true,v));C.say('Duplizieren braucht mod/bedienung.')};if(M.levels.length>1)o.del=()=>delLevel(v)}}
  else if(k==='s'){const q=(M.secs||[]).find(x=>x.id===v);if(q){o.name='Schnitt '+q.id;o.dup=()=>dupSec(q);if(M.secs.length>1)o.del=()=>delSec(q)}}
  else if(k==='p'){const S=sheets().find(x=>x.id===v);if(S){o.name=S.name;o.blatt=false;o.ren=n=>{S.name=n;C.commit()};o.dup=()=>dupSheet(S);o.del=()=>{M.sheets=sheets().filter(x=>x!==S);if(M.curSheet===S.id)M.curSheet=null;if(C.LSEL!==undefined)C.LSEL=null;C.commit();C.say('Plan '+S.nr+' gelöscht.')}}}
  else if(k==='det'){const L=M.details||[],d=L.find(x=>x.id===v);if(d){o.name=d.name||'';o.ren=n=>{d.name=n;C.commit()};o.dup=()=>{const n=L.reduce((m,x)=>Math.max(m,x.nr||0),0)+1,c=JSON.parse(JSON.stringify(d));c.id='D'+n+'_'+Date.now().toString(36).slice(-3);c.nr=n;L.push(c);C.commit();C.say('Detail '+n+' als Kopie angelegt.')};o.del=()=>{M.details=L.filter(x=>x!==d);dropVps(key);C.commit();C.say('Detail gelöscht.')}}}
@@ -397,7 +397,7 @@ $('#rbctx').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function rename(key,o){const li=document.querySelector(`#pbtree [data-pb="${CSS.escape(key)}"]`);if(!li)return;const r=li.getBoundingClientRect();
  let inp=$('#rbren');if(!inp){inp=document.createElement('input');inp.id='rbren';document.body.appendChild(inp)}
  inp.value=o.name||li.textContent;inp.style.cssText=`left:${r.left}px;top:${r.top-2}px;width:${Math.max(140,r.width)}px;display:block`;inp.focus();inp.select();
- const done=ok=>{inp.onkeydown=inp.onblur=null;inp.style.display='none';const v=inp.value.trim();if(ok&&v&&v!==o.name){o.ren(v);C.say('Umbenannt in «'+v+'».')}};
+ const done=ok=>{inp.onkeydown=inp.onblur=null;inp.style.display='none';const v=inp.value.trim();if(ok&&v&&v!==o.name){if(o.ren(v)!==false)C.say('Umbenannt in «'+v+'».')}};
  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(true);else if(e.key==='Escape')done(false)};inp.onblur=()=>done(true)}
 RB.ops=ops;
 
@@ -435,3 +435,12 @@ H.start.push(()=>{const fix=$('#rbfix'),vb=$('#vbar');
  setTab(TAB);render();head();sideUpd()});
 H.refresh.push(()=>{render();checkSaved();head();sideUpd()});
 new MutationObserver(()=>render()).observe($('#expm'),{childList:true});
+
+// Geschoss umbenennen: Name und Bedeutung gehören zusammen (Christian 26.12.2026: «statt Untergeschoss Erdgeschoss geschrieben, es schreibt aber
+// immer noch Keller im Plan … wenn ich Geschoss darunter wähle, kommt 2. UG»). «Erdgeschoss» = OK FB ±0.00: das Geschoss rückt mit allem auf ±0.00,
+// Raumnamen und «Geschoss darunter» folgen. Zwei Erdgeschosse gibt es nicht.
+function lvUmbenennen(L,n){const M=C.M,EGR=/^\s*erdgeschoss\s*$/i;
+ if(EGR.test(n)){const andere=M.levels.find(x=>x!==L&&(x.id==='EG'||/erdgeschoss/i.test(x.name||'')));
+  if(andere){C.say(`Es gibt schon ein Erdgeschoss («${andere.name}»). Zuerst jenes umbenennen, z. B. in «Obergeschoss».`);return false}
+  L.name=n.trim();const z0=C.kz0?C.kz0():0;if(Math.abs(L.z-z0)>.005&&C.grundlagen&&C.grundlagen.setKote){C.grundlagen.setKote(L.id,z0);C.say(`«${L.name}» liegt jetzt auf ±0.00 (OK fertig Boden), alles im Geschoss ist mitgerückt.`);return false}}
+ else L.name=n;C.commit()}

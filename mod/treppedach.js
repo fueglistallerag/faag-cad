@@ -361,7 +361,7 @@ const props=document.getElementById('props');
 props.addEventListener('change',e=>{const k=e.target.dataset.tx;if(!k)return;const id=C.sel,el=id&&C.findAny(id),v=e.target.value;if(!el)return;
  if(k==='stf'){if(v==='gerade'){delete el.fx}else{el.fx={...(el.fx||{}),form:v,dr:(el.fx&&el.fx.dr)||'l'};delete el.fx.n1}}
  else if(k==='stdr'){el.fx=el.fx||{form:'gerade'};el.fx.dr=v}
- else if(k==='stn1'){const f=fxOf(el).form;el.fx.n1=Math.max(0,+v||0)+(f==='L'||f==='U'?1:0)}
+ else if(k==='stn1'){const f=fxOf(el).form,n=C.stairCalc(el).n;if((f==='L'||f==='U')&&!(+v>=1&&+v<=n-3)){C.say(`Podest nach Stufe 1 bis ${n-3}: Vor und nach dem Podest braucht es Stufen.`);C.renderProps();return}el.fx.n1=Math.max(0,+v||0)+(f==='L'||f==='U'?1:0)}
  else if(k==='stau'){el.fx.au=Math.max(.02,(+v||0)/100)}else if(k==='stsp'){el.fx.sp=Math.max(.1,(+v||0)/100)}
  else if(k==='stloch'){el.loch=Math.max(1,Math.round(+v||1));delete el.lochA}
  else if(k==='stschr'){const m=(+v||0)/100;if(m>0)el.schr=Math.max(.05,m);else delete el.schr}

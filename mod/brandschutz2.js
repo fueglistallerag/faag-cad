@@ -16,7 +16,7 @@ const Q={
  TW:{'2015':['VKF BSR 16-15 Z. 2.4.5','VKF BSR 16-15 Z. 2.4.5, 3.2.2 (AH Wohnbauten Ziff. 7.4.2)','TR-01'],'2026':['BSV 2026 E Art. 187','BSV 2026 E Art. 187, 444 Abs. 2 Bst. c','TR-02']},
  AB:{'2015':['VKF BSR 15-15 Z. 2.2','VKF BSR 15-15 Z. 2.2, 2.3 (AH Wohnbauten Ziff. 5.1, 5.2)','AB-01'],'2026':['BSV 2026 E Art. 130','BSV 2026 E Art. 59, 130, 132, 134, 444 Abs. 1','AB-02, AB-03']},
  BA:{'2015':['VKF BSR 15-15 Z. 3.3','VKF BSR 15-15 Z. 3.3–3.7 (AH Wohnbauten Ziff. 6.3–6.4.7)','BA-01'],'2026':['BSV 2026 E Art. 61','BSV 2026 E Art. 61, 151, 444, 445','BA-02']},
- GA:{'2015':['VKF BSR 15-15 Brandabschnitte','VKF BSR 15-15 (Brandabschnitte: Einstellraum zum Wohnteil EI 30) – Büroregel, Ziffer im Original prüfen','Garage'],'2026':['BSV 2026 E Art. 61','BSV 2026 E Art. 61 (Brandabschnitte, Abschlüsse EI 30) – Büroregel, Ziffer im Original prüfen','Garage']},
+ GA:{'2015':['VKF BSR 15-15 Z. 3.7.12','VKF BSR 15-15 Z. 3.7.12 (Einstellraum eigener Brandabschnitt); beim Einfamilienhaus nicht verlangt, dort Büroregel','Garage'],'2026':['BSV 2026 E Art. 61','BSV 2026 E Art. 61 (Brandabschnitte, Abschlüsse EI 30) – Büroregel, Ziffer im Original prüfen','Garage']},
  FE:['VKF BSR 24-15 Z. 3.3','VKF BSR 24-15 Z. 3.3 (AH Wohnbauten Ziff. 10.2.1)','FE-01'],
  K2:['BSV 2026 E Abb. 38; LRV Ziff. 3.2','BSV 2026 E Anhang 5 Abb. 38; BAFU Kamin-Empfehlungen 2018 Ziff. 3.2 Tab. 1','KA-02, KA-04'],
  K3:['BSV 2026 E Art. 498 Abs. 4','BSV 2026 E Art. 498 Abs. 3 und 4','KA-03'],
