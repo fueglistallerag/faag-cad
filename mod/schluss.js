@@ -79,6 +79,7 @@ function massEnden(K){const o=[],M=C.M,S=new Map();
   return L};
  for(const d of M.dims||[]){if(!da(d)||!Array.isArray(d.pts))continue;const L=kanten(d.lv);let n=0,m=0;for(const p of d.pts){let b=1e9;for(const [a,c] of L){const q=segD(p,a,c);if(q<b)b=q;if(b<.005)break}if(b>=.005){n++;m=Math.max(m,b)}}
   if(n)o.push(['f',`${lvN(d.lv)}: Mass ${d.id} endet an keinem Bauteil (${n===1?'ein Punkt':n+' Punkte'}${m<1e8?', '+(m<1?cmT(m):m.toFixed(2)+' m')+' daneben':''}).`,d.id])}
+ if(C.schnittmass)for(const {d,n,weg} of C.schnittmass.lose()){const wo=d.v[0]==='s'?'Schnitt '+d.v.slice(2):'Fassade '+({nord:'Nord',ost:'Ost',sued:'Süd',west:'West'}[d.v.slice(2)]||d.v.slice(2));o.push(['f',weg?`${wo}: Mass ${d.id} wird nicht mehr gezeichnet, ${weg==='gedreht'?'die Schnittlinie ist gedreht':'der Schnitt ist gelöscht'}. Neu setzen.`:`${wo}: Mass ${d.id} endet an keinem Bauteil (${n===1?'ein Punkt':n+' Punkte'}).`,d.id])}
  return o}
 // Reicht die Vermassung? Freie Wandenden zählen nur, wenn wirklich keine Wand anschliesst
 function massFehlt(){const o=[];if(!C.innenmass)return o;const sc=C.scale,cur=C.M.cur;try{C.scale=50;for(const l of C.M.levels){if(!C.M.walls.some(w=>w.lv===l.id))continue;C.M.cur=l.id;let L=[];try{L=C.innenmass.pruefung(l.id)}catch(e){continue}

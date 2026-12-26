@@ -343,9 +343,9 @@ function fixCheck(){if(BUSY||!C.M)return;const grew=C.undoS&&C.undoS.length>UNDO
 /* =============== 6. Messen =============== */
 const tm=['messen','Messen','','<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'];tm.tab='Zeichnen';tm.group='Messen';C.TOOLS.push(tm);
 let MS=null;// {a, b, fix}
-function msSnap(p){const s=C.snapPoint(p,{ends:true,faces:true});C.snapInfo=s;return s.p}
+function msSnap(p){const s=C.snapPoint(p,{ends:true,faces:true,von:MS&&!MS.fix?MS.a:null});C.snapInfo=s;return s.p}
 H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||e.button!==0)return false;const q=msSnap(p);
- if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
+ if(!MS||MS.fix){MS={a:q,b:q,fix:false};C.drawPts=[q]}else{MS.b=q;MS.fix=true;C.snapInfo=null;C.drawPts=[];const d=C.schirm.vonModell(sub(MS.b,MS.a));const F=C.fmMm||fm;/* mod:eingabe */C.say('Gemessen: '+F(len(d))+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360)+'. Nur Anzeige, kein Mass gesetzt.')}
  C.renderPlan();return true});
 H.move.unshift((e,p)=>{if(!inPlan()||C.tool!=='messen'||C.panSt)return false;C.cursor=p;const q=msSnap(p);if(MS&&!MS.fix)MS.b=q;C.preview=null;C.renderPlan();return true});
 H.keys.unshift((e,k)=>{if(C.tool==='messen'&&k==='escape'&&MS&&!MS.fix){MS=null;C.drawPts=[];C.renderPlan();return true}return false});
@@ -353,7 +353,7 @@ function msDraw(){if(C.tool!=='messen'||!MS||!inPlan())return'';const a=MS.a,b=M
  o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="6 3"/>`;
  if(Math.abs(d[0])>0.01&&Math.abs(d[1])>0.01){const K=[B[0],A[1]];o+=`<path d="M${A[0]} ${A[1]}L${K[0]} ${K[1]}L${B[0]} ${B[1]}" fill="none" stroke="#7c3aed" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>`}
  for(const q of [A,B])o+=`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>`;
- if(L>0.004){const F=C.fmMm||fm/* mod:eingabe */,t='L '+F(L)+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360);const m=[(A[0]+B[0])/2,(A[1]+B[1])/2],w=t.length*6.6+14;
+ if(L>0.004){const F=C.fmMm||fm/* mod:eingabe */,t=(C.messen&&C.messen.istDurchmesser(a,b)?'Ø ':'L ')+F(L)+' m · Δx '+F(Math.abs(d[0]))+' · Δy '+F(Math.abs(d[1]))+' · '+(C.fmGrad||fmA)(((Math.atan2(d[1],d[0])/DEG)+360)%360);const w=t.length*6.6+14,E=C.messen.schild(A,B,w),m=[E[0]+w/2,E[1]+26];
   o+=`<rect x="${m[0]-w/2}" y="${m[1]-26}" width="${w}" height="20" rx="6" fill="#7c3aed"/><text x="${m[0]}" y="${m[1]-12}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(t)}</text>`}
  return o+'</g>'}
 
@@ -397,8 +397,9 @@ function wdragDraw(){const d=C.drag;if(!d||!inPlan())return'';let o='';
 H.planDraw.push(lv=>{if(lv!==C.M.cur)return'';toolWatch();let o='';
  try{o+=wallDraw()}catch(e){console.warn(e)}
  try{if(!C.drag||C.drag.km||C.drag.st)o+=bauteilDims()}catch(e){console.warn(e)}
- try{o+=msDraw()+wdragDraw()+placeDims()+boxSvg()}catch(e){console.warn(e)}
+ try{o+=wdragDraw()+placeDims()+boxSvg()}catch(e){console.warn(e)}
  return o});
+(H.planOben=H.planOben||[]).push(msDraw);// mod:messen zuoberst, sonst liegt die Zahl hinter den Rohren (Christian 26.12.2026)
 H.planPost=H.planPost||[];
 H.planPost.push(()=>{try{const s=lockSvg();if(s){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-b2locks','1');g.innerHTML=s;C.svg.appendChild(g)}}catch(_){}});
 H.refresh.push(()=>{toolWatch();if(C.sel!=='DACH')DFI=-1;fixCheck()});

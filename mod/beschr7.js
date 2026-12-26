@@ -19,7 +19,7 @@ const CFG={
  flaeche:['[data-flaeche]','g[clip-path^="url(#hucl_"]','g[data-terr]'],
  // Beschriftungen
  beschr:['[data-beschr]','text[data-tx^="r:"]','text[data-tx^="tn:"]','[data-g6]','[data-t3pf]','[data-t3l]','[data-t3h]','.pa-wolke',
-  '[data-hk]','[data-pruef]','.hgmarks','[data-autodim]','[data-wsel]'],
+  '[data-hk]','[data-pruef]','.hgmarks','[data-autodim]','[data-wsel]','g[data-winkel]'],
  // Griffe bleiben zuoberst (sonst lägen anklickbare Masse darüber)
  griff:['[data-grip]','.grip','[style*="cursor:move"]','[data-t3]','[data-g6g]','[data-dfg]','[data-dfm]']};
 C.beschr7={cfg:CFG};

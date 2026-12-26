@@ -102,7 +102,8 @@ function massDraw(){if(C.tool!=='mass'||C.mmode!=='mass'||C.viewMode!=='plan'||C
    o+=chainPrev(pts,u,nOut,.6)}
   o+=pill(c[0]+14,c[1]-34,(st.ok?'✓ ':'')+st.txt,st.ok)}
  return o+'</g>'}
-H.planDraw.push(lv=>{if(lv!==C.M.cur)return '';const o=massDraw();const el=document.getElementById('bdmass');if(el){const st=C.tool==='mass'&&massState();if(st){el.textContent=(st.ok?'✓ ':'')+st.txt;el.className='bdstat '+(st.ok?'ok':'no')}}return o});
+H.planDraw.push(lv=>{if(lv!==C.M.cur)return '';const el=document.getElementById('bdmass');if(el){const st=C.tool==='mass'&&massState();if(st){el.textContent=(st.ok?'✓ ':'')+st.txt;el.className='bdstat '+(st.ok?'ok':'no')}}return ''});
+(H.planOben=H.planOben||[]).push(massDraw);// mod:messen zuoberst wie das Messen
 H.toolOpt.push(t=>{
  if(t==='mass'&&C.mmode==='mass')return '<p class="bdstat no" id="bdmass">Maus auf eine Ecke oder Wand führen.</p><p class="sub">Grün = gefangen (Ecke, Fenster- oder Türkante, Wand). Grau = kein Fang, Punkt im Raster. Blaue Quadrate = gesetzte Punkte.</p>';
  if(t==='abbr'){const pv=C.M.pv;return '<p class="bdstat '+(pv==='umbau'?'ok':'wa')+'" id="bdabbr">'+(pv==='umbau'?'Ansicht Umbau: Abbruch gelb gestrichelt, Neu rot, Bestand schwarz.':pv==='neu'?'Ansicht Neuzustand: Abbruch ist hier ausgeblendet. Beim Markieren wechselt die Ansicht auf Umbau.':'Ansicht Bestand: Abbruch erscheint schwarz wie Bestand. Beim Markieren wechselt die Ansicht auf Umbau.')+'</p>'}
