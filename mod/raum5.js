@@ -40,14 +40,16 @@ const bbOv=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
 // Felder eines Geschosses: [{poly, A, bb}] und Vereinigung der Wände (U0, MultiPolygon)
 const FC=new Map();
 function felder(lv){if(!PC)return null;C.joints();const ws=wallsOf(lv);const sig=ws.map(w=>w.id+':'+w.a+':'+w.b+':'+(w.type||'')).join('|');const c=FC.get(lv);if(c&&c.sig===sig)return c.res;
- const R=ws.flatMap(wallRings).map(clean).filter(P=>P.length>=3&&Math.abs(area(P))>1e-6);let res={F:[],U0:[],walls:R};
+ const res=rechnen(ws.flatMap(wallRings));FC.set(lv,{sig,res});return res}
+// Felder aus Wandumrissen; mod/loggia ruft es mit einem Stück mehr (geschlossene offene Seite) auf
+function rechnen(R0){const R=R0.map(clean).filter(P=>P.length>=3&&Math.abs(area(P))>1e-6);let res={F:[],U0:[],walls:R};
  if(R.length>=3){try{
   const U0=PC.union(...R.map(geo)),U=PC.union(...R.map(P=>geo(offset(P,GAP))));res.U0=U0;
   for(const pg of U)for(const h of pg.slice(1)){const hr=open_(h);if(Math.abs(area(hr))<AMIN*.5)continue;
    let g=PC.union(geo(offset(hr,GAP)));g=PC.difference(g,U0);let best=null,ba=0;for(const q of g){const a=Math.abs(area(open_(q[0])));if(a>ba){ba=a;best=q}}
    if(!best||ba<AMIN)continue;let poly=clean(open_(best[0])).map(q=>[r5(q[0]),r5(q[1])]);if(area(poly)<0)poly.reverse();
    res.F.push({poly,A:mpArea([best]),geo:[best],bb:bb(poly)})}}catch(e){console.warn('raum5 Felder',e);res={F:[],U0:[],walls:R,err:1}}}
- FC.set(lv,{sig,res});return res}
+ return res}
 // Fast deckungsgleiche Flächen (Rest in der 7. Stelle) lassen die Bibliothek scheitern; 0 hiess «kein Raum im Feld» und gab einen zweiten «Raum ?» über dem Zimmer
 const runde=(g,n)=>g.map(x=>Array.isArray(x[0])?runde(x,n):[Math.round(x[0]*n)/n,Math.round(x[1]*n)/n]);
 const inter=(a,b)=>{for(const n of [0,1e5,1e4,1e3]){try{return mpArea(PC.intersection(n?runde(a,n):a,n?runde(b,n):b))}catch(e){}}return 0};
@@ -93,7 +95,10 @@ function anpassen(lv,NEU,nurNeu){NEU=NEU||new Set();const fx=felder(lv);if(!fx||
   if(nurNeu&&named(keep)&&ov.get(keep)<.5*Math.abs(area(keep.poly)))return;/* liegt mehr als die Hälfte ausserhalb (Loggia, Balkon): Form bleibt */
   if(JSON.stringify(keep.poly)!==JSON.stringify(f.poly)){keep.poly=f.poly.map(q=>[...q]);form++;delete keep.vwBase;delete keep.vwPoly}});
  // Räume ohne Feld: über Wänden/ausserhalb liegende Reste weg; frei gezeichnete Räume ohne Wände ringsum bleiben
+ // Raum mit Namen, dessen Wände aufgegangen sind (Wand gelöscht, gekürzt, verschoben): Name und Angaben bleiben, die Lücke meldet mod/loggia
+ // (Christian 26.12.2026, 911: «Loggia ist auch komplett rausgefallen und es hat keine Raumbezeichnung mehr»)
  for(const r of rs){if(home.has(r)||drop.has(r)||NEU.has(r.id))continue;const g=geo(area(r.poly)<0?r.poly.slice().reverse():r.poly);const aw=fx.U0.length?inter(g,fx.U0):0;
+  if(named(r)&&ov.get(r)+aw<.3*Math.abs(area(r.poly)))continue;
   if(!named(r)||(!nurNeu&&(aw>.02||ov.get(r)>0)))drop.add(r)}
  if(drop.size){if(C.sel&&[...drop].some(r=>r.id===C.sel))C.sel=null;M.rooms=M.rooms.filter(r=>!drop.has(r));weg=drop.size-zus}
  return{neu,weg,form,zus}}
@@ -129,7 +134,7 @@ async function nachLaden(){await laden;if(!PC||!C.M)return;const k=C.M.ulKey||'o
  const lvs=M.levels.map(l=>l.id).filter(lv=>{try{return schief(lv)}catch(e){return false}});if(!lvs.length)return;
  let kp=0;for(const l of lvs)kp+=kappen(l);/* Loggia über einer Wand: zurückschneiden, nie löschen */const s=lauf(lvs,null,true);if(kp&&!(s.form||s.neu||s.weg||s.zus))s.form=kp;/* beim Laden nur fehlende Räume ergänzen, nie etwas löschen oder umformen (911: Loggia samt Balkon weg) */if(s.form||s.neu||s.weg||s.zus){C.commit();setTimeout(()=>C.say(s.neu&&!s.weg&&!s.zus?s.neu+(s.neu===1?' Fläche':' Flächen')+' zwischen Wänden ohne Raum: wieder als «'+RAUM0+'» eingesetzt. Namen antippen und eintippen.':'Raumflächen an die Wände angepasst ('+lvs.length+(lvs.length===1?' Geschoss':' Geschosse')+'). Ctrl+Z holt zurück.'),0)}}
 H.start.push(()=>{nachLaden()});H.refresh.push(()=>{if(C.M&&(C.M.ulKey||'ohne')!==LM)setTimeout(nachLaden,0)});// anderes Projekt geladen (Rückgängig behält ulKey)
-C.raum5={felder,anpassen,kappen,schief,lauf,bereit:()=>laden,get aktiv(){return AKTIV&&!!PC},set aktiv(v){AKTIV=!!v},offset};
+C.raum5={felder,rechnen,wallRings,inter:(a,b)=>PC?inter(a,b):0,geo:P=>geo(area(P)<0?P.slice().reverse():P),named,aussen,get PC(){return PC},anpassen,kappen,schief,lauf,bereit:()=>laden,get aktiv(){return AKTIV&&!!PC},set aktiv(v){AKTIV=!!v},offset};
 // Vorschau der Befehlszeile (#kiPrev, «Ausführen») nie unter der Minileiste: solange sie offen ist, Minileiste ausblenden
 // (fiel auf, als ein zusammengelegter Raum die Auswahl und damit die Lage der Minileiste änderte; Test 92)
 {const s=document.createElement('style');s.textContent='body:has(#kiPrev #kiNo) #fxbar.k3bar{display:none!important}';document.head.appendChild(s)}

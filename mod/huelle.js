@@ -26,7 +26,7 @@ function parts(id){const out=[],M=C.M;
   C.wallPieces(w,(k,p)=>out.push({p:p.map(q=>[q[0],q[1]]),t:ex,w}),{ganz:true})}// mod:tempo Öffnungen zählen zur Wand: eine neue Tür ändert den Umriss nicht
  /* Aussenräume (Loggia, Balkon, Terrasse … als Raum angeschrieben) füllen den Umriss nicht: sie werden Terrasse mit Aufbau, Gefälle und Entwässerung (Christian 22.12.2026: «die Loggia habe ich sogar angeschrieben, aber es passiert nichts mit der Bodenfläche») */
  for(const r of M.rooms.filter(r=>r.lv===id&&!AUSSENR.test(r.name||'')))out.push({p:r.poly,t:1});
- for(const r of (C.zkExt?C.zkExt(id):[]))out.push({p:[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]],t:1});// mod:zargeklick Terrasse gezogen
+ for(const r of (C.zkExt?C.zkExt(id):[]))out.push({p:[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]],t:1,ex:1});// mod:zargeklick Terrasse gezogen
  out.forEach(o=>o.b=C.bbox(o.p));return out}
 function axis(vals){const a=[...new Set(vals.map(r4))].sort((x,y)=>x-y),u=[];for(const v of a)if(!u.length||v-u[u.length-1]>.003)u.push(v);
  if(!u.length)return u;const o=[u[0]-.3];for(let i=0;i<u.length;i++){if(i){const g=u[i]-u[i-1],n=Math.ceil(g/.1-1e-9);for(let k=1;k<n;k++)o.push(u[i-1]+g*k/n)}o.push(u[i])}o.push(u[u.length-1]+.3);return o}
@@ -59,6 +59,10 @@ function ana(){const sg=sig();if(CACHE.sig===sg&&CACHE.A)return CACHE.A;C.joints
     const xm=Math.max(...X);for(let i=i0;i<=i1;i++){const x=cx(i);if(x<x0||x>x1)continue;if(x>=xm)break;const k=K(i,j);if(RANK[t[k]]>=rk)continue;let c=false;for(let s=0;s<X.length;s++)if(x<X[s])c=!c;if(c)t[k]=o.t}}}
   // von aussen füllen: alles, was nicht erreicht wird, liegt im Umriss
   const out=new Uint8Array(N),st=[];for(let i=0;i<nx;i++)for(const j of [0,ny-1])if(!t[K(i,j)]){out[K(i,j)]=1;st.push(K(i,j))}for(let j=0;j<ny;j++)for(const i of [0,nx-1])if(!t[K(i,j)]&&!out[K(i,j)]){out[K(i,j)]=1;st.push(K(i,j))}
+  // Loggia: eine über sie gezogene Terrassenfläche (Geschoss darüber) schliesst sie nicht zum Innenraum, Boden und Brüstung bleiben
+  // (Christian 26.12.2026, 911: «Loggia ist auch komplett rausgefallen … Die Brüstung hört einfach auf»)
+  {const lv=M.levels[T.length].id;if(ps.some(o=>o.ex))for(const r of M.rooms){if(r.lv!==lv||!AUSSENR.test(r.name||'')||!r.poly||r.poly.length<3)continue;const b=bb(r.poly);
+   for(let j=0;j<ny;j++){const y=cy(j);if(y<b[1]||y>b[3])continue;for(let i=0;i<nx;i++){const x=cx(i),k=K(i,j);if(x<b[0]||x>b[2]||t[k]>1||out[k]||!C.inPoly([x,y],r.poly))continue;t[k]=0;out[k]=1;st.push(k)}}}}
   {const geh=q=>{if(!out[q]&&!t[q]){out[q]=1;st.push(q)}};while(st.length){const k=st.pop(),i=k%nx;if(i+1<nx)geh(k+1);if(i>0)geh(k-1);if(k+nx<N)geh(k+nx);if(k>=nx)geh(k-nx)}}
   const inn=new Uint8Array(N);for(let k=0;k<N;k++)inn[k]=out[k]?0:1;T.push(t);IN.push(inn)}
  const sx=suche(xs),sy=suche(ys),at2=(x,y)=>{const i=sx(x)-1,j=sy(y)-1;return i<0||j<0||i>=nx||j>=ny?-1:j*nx+i};
