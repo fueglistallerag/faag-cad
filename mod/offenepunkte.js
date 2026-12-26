@@ -25,9 +25,19 @@ function startPunkte(){const M=C.M,o=[];if(!M)return o;const g=C.GEL&&C.GEL.G&&C
  else if(eig.length)o.push({t:eig.length===1?'Eigene Startfrage offen: «'+eig[0].frage+'»':eig.length+' eigene Startfragen offen',k:'start'});
  if(g&&g.o&&(g.refProv||!(g.refHand||g.refOk)))o.push({t:'EG-Kote (±0.00) noch nicht bestätigt'+(isFinite(+g.ref)?': '+(+g.ref).toFixed(2)+' m ü. M. provisorisch':''),k:'kote'});
  return o}
+/* Werkleitungsauskunft (Christian 26.12.2026): die eingelesenen Leitungen (M.kanal.wl, Kanalisations-Strang)
+   tragen das Datum der Auskunft. Swisscom gilt 3 Monate: danach vor dem Aushub neu holen. */
+const WLNAME={swisscom:'Swisscom',upc:'Sunrise',sunrise:'Sunrise'};
+function wlPunkte(heuteD){const M=C.M,wl=M&&M.kanal&&Array.isArray(M.kanal.wl)?M.kanal.wl:[],o=[],per=new Map();
+ const h=heuteD||new Date();
+ wl.forEach(l=>{if(!l||!/^\d{4}-\d{2}-\d{2}$/.test(l.datum||''))return;const k=String(l.med||l.datei||'?');const v=per.get(k);if(!v||l.datum>v)per.set(k,l.datum)});
+ per.forEach((d,k)=>{const ab=new Date(d+'T12:00:00');ab.setMonth(ab.getMonth()+3);if(ab<h){const t=d.split('-').reverse().join('.');
+  o.push({t:'Werkleitungsauskunft '+(WLNAME[k]||k)+' vom '+t+' ist älter als 3 Monate: vor dem Aushub neu holen',k:'wl'})}});
+ return o}
+C.offenePunkteWl=wlPunkte;
 // Nur Fehler, gleicher Text (ohne Geschoss davor) einmal
 function pruefPunkte(){const L=C.CHK||[],seen=new Map();L.forEach((c,i)=>{if(!c||c[0]!=='f')return;const t=String(c[1]||'').replace(/^[A-Z0-9.]{1,5} · /,'');if(!seen.has(t))seen.set(t,{t,i,n:1});else seen.get(t).n++});return[...seen.values()]}
-function anzahl(){return startPunkte().length+pruefPunkte().length+notizen().filter(n=>!n.erl).length}
+function anzahl(){return startPunkte().length+wlPunkte().length+pruefPunkte().length+notizen().filter(n=>!n.erl).length}
 
 function draw(){let P=$('#opP');if(!OPEN){if(P)P.remove();return}const host=$('#plan')||document.body;
  if(!P){P=document.createElement('div');P.id='opP';host.appendChild(P);P.addEventListener('click',klick);P.addEventListener('change',wechsel);P.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -35,6 +45,7 @@ function draw(){let P=$('#opP');if(!OPEN){if(P)P.remove();return}const host=$('#
  const S=startPunkte(),F=pruefPunkte(),N=notizen(),No=N.filter(n=>!n.erl),Ne=N.filter(n=>n.erl),FZ=ALLE?F:F.slice(0,8);
  P.innerHTML=`<div class="opk"><b>Offene Punkte</b><button type="button" class="opx" data-op="zu" title="Schliessen">×</button></div>`+
   `<h5>Startfragen</h5>`+(S.length?S.map(p=>`<div class="opr"><span>${esc(p.t)}</span><button type="button" data-op="${p.k}">${p.k==='kote'?'Bestätigen …':'Öffnen'}</button></div>`).join(''):'<p class="opok">Alles beantwortet.</p>')+
+  (()=>{const L=wlPunkte();return L.length?`<h5>Werkleitungen</h5>`+L.map(p=>`<div class="opr" data-opwl><span>${esc(p.t)}</span></div>`).join(''):''})()+
   `<h5>Aus der Prüfung</h5>`+(F.length?FZ.map(p=>`<div class="opr opf" data-opi="${p.i}" title="Zur Stelle springen"><span>${esc(p.t)}${p.n>1?` <small>(${p.n}×)</small>`:''}</span></div>`).join('')+(F.length>FZ.length?`<button type="button" class="opl" data-op="alle">${F.length-FZ.length} weitere anzeigen</button>`:''):'<p class="opok">Keine Fehler.</p>')+
   `<h5>Notizen zum Plan</h5>`+No.map(n=>notiz(n)).join('')+
   `<div class="opneu"><input id="opNeu" placeholder="Notiz für das nächste Mal, z. B. Fenster Süd mit Bauherr klären"><button type="button" data-op="neu">Hinzufügen</button></div>`+
