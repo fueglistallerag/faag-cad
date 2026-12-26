@@ -14,7 +14,7 @@ b=await bad([['ZS3','dusche',.4,du],['ZS2','lavabo',.8+.16+.3],['ZS1','wc',.8+.1
 // Achse 32 statt 40, Glas 6 statt 15
 b=await bad([['ZS3','dusche',.4,{...du,mir:true}],['ZS2','lavabo',.8+.06+.3],['ZS1','wc',.8+.06+.6+.32]]);
 const g=b.m.find(t=>/Glaswand/.test(t)),g2=b.m.filter(t=>/«Lavabo»|«WC»/.test(t));console.log(b.m);
-ok(g2.length===1&&/ZS1 .*neben dem WC bis «Lavabo»: 32 cm ab Achse, üblich 40 cm, es fehlen 8 cm/.test(g2[0]),'WC und Lavabo: eine Meldung mit Mass');
+ok(g2.length===1&&/ZS1 .*neben dem WC bis «Lavabo»: 32 cm ab Achse, mindestens 40 cm \(üblich 45\), es fehlen 8 cm/.test(g2[0]),'WC und Lavabo: eine Meldung mit Mass');
 if(!g)b=await bad([['ZS3','dusche',.4,du],['ZS2','lavabo',.8+.06+.3],['ZS1','wc',.8+.06+.6+.32]]);
 ok(b.m.some(t=>/ZS2 .*neben dem Lavabo bis «Glaswand»: 6 cm, üblich 15 cm, es fehlen 9 cm/.test(t)),'Lavabo und Glaswand: '+b.m.find(t=>/Glaswand/.test(t)));
 // WC steht in der Dusche (Christians Bild): Fehler, und nicht noch als Abstand
