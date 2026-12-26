@@ -65,7 +65,7 @@ function zAnsicht(X,greif,f){const {o,h2,b,R,h,s,OB}=X,HD=X.tor?X.uk:X.lv.h-FA-X
   if(OB.r-vo>.12)q+=li([[x(-h2+v),okT+.06],[x(h2-v),okT+.06]],.18);/* Verbreiterung bis Decke */
   // Blatt: auf der Bandseite deckt der Überschlag den Rahmen, auf der Gegenseite steht das Blatt hinter dem Rahmen
   const band=innen!==X.raus,u=band?C.d20.AF.f+C.d20.AF.u:0;q+=po(r(X.B0-u,X.B1+u,s+.006,okT+u),'#fff',.25,' data-tpblatt="1"');
-  if(X.ST){const [g0,g1]=X.ST;q+=`<g data-tpglas="1">${li([[x(g0),s],[x(g0),okT]],0)}${po(r(g0,g1,s+X.PF,okT),'#e3eef7',.25)}${po(r(g0+.015,g1-.015,s+X.PF+.015,okT-.015),'none',.13)}</g>`;const p0=X.B1<g0?X.B1:g1,p1=X.B1<g0?g0:X.B0;if(band)q+='';else q+=li([[x(p0),s],[x(p0),okT]],.18)+li([[x(p1),s],[x(p1),okT]],.18)}}
+  if(X.ST){const [g0,g1]=X.ST;q+=`<g data-tpglas="1">${po(r(g0,g1,s+X.PF,okT),'#e3eef7',.25)}${po(r(g0+.015,g1-.015,s+X.PF+.015,okT-.015),'none',.13)}</g>`;/* Rahmen ums Glas aus einem Stück: keine Linie bis zum Boden (Christian 26.12.2026) */}}
  else q+=po(r(-h2-.02,h2+.02,s,h+.02),'#fff',.35)+po(r(-h2+X.za,h2-X.za,s,h-X.za),'#fff',.25);
  q+=greif(o.id,r(-h2,h2,s,h));
  if(!X.tor){const g=X.bandL?X.B1:X.B0,ba=X.bandL?X.B0:X.B1,t=X.bandL?1:-1;q+=li([[x(ba),s],[x(g),s+(okT-s)/2],[x(ba),okT]],.13,da());

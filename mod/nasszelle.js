@@ -103,6 +103,16 @@ function flaechen(L){// gleiche Schichten verschmelzen: keine Fugen an Ecken und
  const G=new Map();for(const x of L)(G.get(x.k)||G.set(x.k,[]).get(x.k)).push(x);const o=[];
  for(const g of G.values()){let R=null;if(PC)try{R=PC.union(...g.map(x=>[[...x.p.map(q=>q.map(v=>Math.round(v*5000)/5000))]]))}catch(e){R=null}
   if(R)for(const pg of R)o.push({...g[0],ringe:pg.map(q=>q.slice(0,-1))});else for(const x of g)o.push({...x,ringe:[x.p]})}return o}
+// Geschnittenes zeichnen: Beton an Beton (und Dämmung an gleicher Dämmung) ist eine Fläche mit einem Umriss, keine Linie dazwischen
+// (Christian 26.12.2026 «keine Linien zwischen Beton und Beton», wie im Schnitt 1:50 mod/schnitt2.js). Mauerwerk bleibt je Stück, dort liegt eine Lagerfuge.
+// L = [{q Polygon im Rahmen, mt Material/Schraffur, wd Strich, eins}] in Zeichenreihenfolge; was später kommt, deckt das Frühere
+const einsMat=c=>/^(beton|daemm)/.test(c.mat)&&!c.thin&&!c.tb&&!c.lw;
+function geschnitten(L,HB){const rand=(r,w)=>r.map((a,i)=>{const b=r[(i+1)%r.length];return amRand(a,b,HB)?'':li([a,b],w,' stroke-linecap="square"')}).join(''),
+  rg=p=>[p.map(q=>q.map(v=>Math.round(v*1000)/1000))],G=new Map();let o='';
+ if(PC&&L.some(x=>x.eins))try{for(const x of L){const R=rg(x.q);for(const [k,g] of G)if(k!==x.mt||!x.eins)g.v=PC.difference(g.v,[R]);if(x.eins){const g=G.get(x.mt);if(g)g.v=PC.union(g.v,[R]);else G.set(x.mt,{v:PC.union([R]),wd:x.wd})}}}catch(e){G.clear()}
+ for(const x of L)if(!(x.eins&&G.has(x.mt)))o+=po(x.q,C.fillOf(x.mt),0)+rand(x.q,x.wd);
+ for(const [mt,g] of [...G].sort((a,b)=>a[1].wd-b[1].wd))for(const pg of g.v){const R=pg.map(q=>q.slice(0,-1));o+=`<path data-eins="${mt}" d="${R.map(q=>'M'+q.map(pf).join('L')+'Z').join('')}" fill="${C.fillOf(mt)}" fill-rule="evenodd" stroke="none"/>`+R.map(q=>rand(q,g.wd)).join('')}
+ return o}
 const huelle=P=>{const x=P.map(p=>p[0]),y=P.map(p=>p[1]);return re(Math.min(...x),Math.max(...x),Math.min(...y),Math.max(...y))};
 function zGrund(X){const lv=X.r.lv,L=X.L,HB=[];let o='';X.pts=[];
  // Ausschnitt: Raum, die Wände ringsum in ganzer Stärke und UEB darüber hinaus
@@ -171,7 +181,7 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
 function kpaText(DA,dz,x0,x1,zu,z1){let o='',n=0;for(const c of DA.cuts){const k=c.kpaL;if(!k||k.u<x0||k.u>x1||c.z1-dz<zu||c.z0-dz>z1)continue;const s=k.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':k.art==='unten'?`Dämmung unter Decke ${cmT(k.d)} cm, Statik nach Angabe Bauingenieur`:k.art==='uz'?'Betonbalken nach Angabe Bauingenieur':'Decke ohne Trennung: Wärmebrücke',re_=k.u>(x0+x1)/2,z=z1+m(2+n++*4),r=k.art==='keine';
   o+=li([[k.u,(Math.max(c.z0,dz+zu)+Math.min(c.z1,dz+z1))/2-dz],[k.u,z]],.13)+tx([k.u,z],s,2.8,` text-anchor="${re_?'end':'start'}"${r?' fill="#c00"':''} data-nzkpa="1"`,re_?-1:1,0)}return o}
 // Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
-C.z20={kpaText,UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
+C.z20={geschnitten,einsMat,kpaText,UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
 /* ================= 4. Ansicht ================= */
 // Öffnungen an den Wänden einer Blickrichtung: p0/p1 = Leibungen auf der Wandfläche
 function anKanten(X,g){const o=[];for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||w.ab||x.ab||x.art==='nische')continue;const I=winfo(w);
@@ -239,7 +249,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  const cz=[];
  for(const c of DA.cuts){if(c.poly){cz.push({P:c.poly.map(q=>[q[0],q[1]-z0]),c});continue}cz.push({P:re(c.u0,c.u1,c.z0-z0,c.z1-z0),c})}
  const HB=[{n:[1,0],c:U1},{n:[-1,0],c:-U0},{n:[0,1],c:Z1},{n:[0,-1],c:-Z0}];
- for(const {P,c} of cz){const q=schneid(P,HB);if(q.length<3)continue;const br=q.map(z=>z[0]);if(Math.max(...br)-Math.min(...br)<.015&&(Math.min(...br)<U0+.002||Math.max(...br)>U1-.002))continue;/* angeschnittener Rest am Rand */const mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:kern(c.mat)?.5:.18;o+=po(q,C.fillOf(mt),0);q.forEach((a,i)=>{const b=q[(i+1)%q.length];if(!amRand(a,b,HB))o+=li([a,b],wd,' stroke-linecap="square"')})}
+ const GS=[];for(const {P,c} of cz){const q=schneid(P,HB);if(q.length<3)continue;const br=q.map(z=>z[0]);if(Math.max(...br)-Math.min(...br)<.015&&(Math.min(...br)<U0+.002||Math.max(...br)>U1-.002))continue;/* angeschnittener Rest am Rand */const mt=c.art&&C.HATCH[c.art]?c.art:c.mat,wd=c.thin?.13:kern(c.mat)?.5:.18;GS.push({q,mt,wd,eins:einsMat(c)})}o+=geschnitten(GS,HB);
  {const seite=s=>{const p=px(s?B-.01:.01),k=X.K.find(k=>Math.abs(dot(k.d,mul(V.r,s?1:-1)))>.7&&dot(k.d,mul(V.r,s?1:-1))>0&&Math.abs(dot(sub(p,k.a),k.d))<.05&&dot(sub(p,k.a),k.u)>-.01&&dot(sub(p,k.a),k.u)<k.L+.01);if(!k||!(sh>0))return false;const t=dot(sub(p,k.a),k.u);return frei(k).some(([a,b])=>t>a&&t<b)};seite.h=sh;o+=C.d20.putzSchnitt(DA,lv,z0,px,B,V.r,Hh,HB,seite)}
  // Duschfläche fällt bis zur Rinne: verdeckte Linie unter OK Boden, Rinne mit Kote (mod/nassaus.js gefaelle)
  if(C.ausst)for(const e of X.S){if(e.s!=='dusche')continue;const R=C.ausst.rinne(e),gf=C.ausst.gefaelle(e),bx=Z.geoS(e).box;if(!R||!(gf>0)||D(mitte(bx))<V.s)continue;
