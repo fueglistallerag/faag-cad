@@ -1024,6 +1024,7 @@ function renderPlan0(){RUH.z++;
  for(const x of M.open){const w=M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;const gO=VX.gx('open',x);if(gO&&gO.hide||(VX.gx('walls',w)||{}).hide)continue;op+=VX.col(openSym(x,w,sel===x.id||hl.has(x.id)),gO)}// mod:ansichten
  o+=op;
  // Treppen
+ if(li>0&&STX.untenHit)for(const st of M.stairs)if(st.lv===M.levels[li-1].id)o+=STX.untenHit(st);// mod:treppedach Klickfläche der Treppe von unten
  for(const st of M.stairs.filter(x=>x.lv===lv)){const gS=VX.gx('stairs',st);if(!(gS&&gS.hide))o+=VX.col(stairSvg(st,sel===st.id||hl.has(st.id),false),gS)}// mod:ansichten
  if(li>0)for(const st of M.stairs.filter(x=>x.lv===M.levels[li-1].id))o+=stairSvg(st,false,true);
  o+=roofPlan(lv);
