@@ -97,7 +97,10 @@ function kernAussen(w){const I=C.infC.get(w.id);if(!I||I.core<0)return null;cons
 // Christian 26.12.2026 (911, W19): «ich habe schon x mal beheben gedrückt, die Meldung kommt aber immer wieder». Zwei Prüfungen massen dieselbe
 // Wand an verschiedenen Stellen, und die Wand stand schief über der unteren. Darum gibt es nur noch diese eine Prüfung (auch für den Griff im
 // Schnitt, mod/schnitt2.js): Bezug ist die Aussenfläche der Tragschicht (Deckenstirn), gemessen an BEIDEN Enden der gemeinsamen Länge.
-const ZU=.005,MAXV=.3;// ab 5 mm melden; mehr als 30 cm ist ein gewollter Rücksprung
+const ZU=.005,MAXV=.3;// bis 5 mm gilt als bündig; mehr als 30 cm ist ein gewollter Rücksprung
+// Gemeldet wird erst ab 8 mm: rechter Winkel (bis HALB) und Länge auf ganze cm (bis 5 mm) dürfen eine bündige Wand so weit verschieben, ohne dass
+// «Bündig stellen» sie wieder zurückholt (911, W19: Bündig, Rechtwinklig und Auf ganzen cm drehten sich im Kreis, 26.12.2026)
+const MELD=.008,HALB=.0025;
 // beste parallele Wand mit Dämmung auf Geschoss lvId. d0/d1: Abstand am Anfang/Ende der Überlappung, > 0 = untere Wand steht weiter aussen; dl: der grössere
 function paar(w,lvId){const A=kernAussen(w);if(!A||A.I.L<.3)return null;let best=null;const I=A.I,na=[I.n[0]*A.aus,I.n[1]*A.aus];
  for(const v of C.M.walls){if(v.lv!==lvId||v.ab||!hasD(v))continue;const B=kernAussen(v);if(!B||Math.abs(dot(I.u,B.I.u))<.999)continue;
@@ -108,7 +111,7 @@ function paar(w,lvId){const A=kernAussen(w);if(!A||A.I.L<.3)return null;let best
  return best}
 const unter=w=>{const i=C.M.levels.findIndex(l=>l.id===w.lv);return i<1?null:C.M.levels[i-1]};
 function versatz(w){const lu=unter(w);if(!lu||w.ab||!hasD(w))return null;return paar(w,lu.id)}
-function sockel(){const o=[];for(const w of C.M.walls){const b=versatz(w);if(b&&Math.abs(b.dl)>=ZU)o.push({w,...b})}return o}
+function sockel(){const o=[];for(const w of C.M.walls){const b=versatz(w);if(b&&Math.abs(b.dl)>=MELD)o.push({w,...b})}return o}
 const cmT=x=>String(Math.round(Math.abs(x)*1000)/10).replace('.',','),schief=s=>Math.abs(s.d1-s.d0)>=ZU;
 H.checks.push(()=>{const o=[];try{for(const s of sockel()){const lv=C.lvOf(s.w.lv),lu=C.lvOf(s.v.lv),un=lu?lu.name:s.v.lv,lage=x=>Math.abs(x)<.0005?'bündig':cmT(x)+' cm '+(x>0?'dahinter':'davor');
   o.push(['w',`${lv?lv.name:s.w.lv}: Aussenwand steht ${schief(s)?`schief über der Wand im ${un} (an einem Ende ${lage(s.d0)}, am anderen ${lage(s.d1)})`:`${cmT(s.dl)} cm ${s.dl>0?'hinter':'vor'} der Wand im ${un}`} – Wand, Deckenstirn und Dämmung springen ${lu&&lu.z<-.5?'am Sockel':'an der Decke'}.`,s.w.id,'Wärmeschutz'])}}catch(e){console.warn('sockel',e)}return o});
@@ -118,7 +121,15 @@ const nah=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.012;
 const schnitt=(p,u,q,v)=>{const den=cr(u,v);if(Math.abs(den)<.1)return null;const t=cr(sub(q,p),v)/den;return[p[0]+u[0]*t,p[1]+u[1]*t]};
 function setzen(x,k,P){const I=C.infC.get(x.id),q=x[k];if(k==='a'&&I){const da=dot(sub(P,q),I.u);if(Math.abs(da)>1e-9)for(const o of C.M.open)if(o.wall===x.id)o.t-=da}x[k]=P}
 function ausrichten(w,v,fertig){C.joints();const A=kernAussen(w),B=kernAussen(v);if(!A||!B||fertig.has(w))return;const I=A.I,sg=dot(I.u,B.I.u)<0?-1:1,u=[B.I.u[0]*sg,B.I.u[1]*sg],n=[-u[1],u[0]],hn=dot(n,I.n)<0?-1:1;n[0]*=hn;n[1]*=hn;
+ const r=rechteRichtung(w,v,u);if(r){const k=dot(sub(r.m,B.p),B.I.u),m=[B.p[0]+B.I.u[0]*k,B.p[1]+B.I.u[1]*k],h=dot([-r.u[1],r.u[0]],n)<0?-1:1,nr=[-r.u[1]*h,r.u[0]*h];return legen(w,[m[0]-nr[0]*A.f,m[1]-nr[1]*A.f],r.u,nr,fertig)}
  legen(w,[B.p[0]-n[0]*A.f,B.p[1]-n[1]*A.f],u,n,fertig)}
+// Steht die untere Wand selbst nicht genau rechtwinklig, behält (oder bekommt) die obere ihren rechten Winkel und liegt in der Mitte bündig, solange
+// das an den Enden höchstens HALB ausmacht. u: Richtung der unteren Wand. Rückgabe: Richtung und Mitte der gemeinsamen Länge, sonst null.
+function rechteRichtung(w,v,u){const R=C.rechtwinklig,b=paar(w,v.lv);if(!R||!b||b.v!==v)return null;const f=R.liste(w.lv).find(x=>x.w===w),Q=[],lot=x=>{const N=C.infC.get(x.id);if(N)Q.push([-N.u[1],N.u[0]])};
+ if(f){lot(f.N);for(const k of ['a','b']){const z=C.aussenmass.wallAtEnd(w,k);if(z&&!z.o.arc)lot(z.o)}}else if(R.fest(w,0))Q.push(b.A.I.u.slice());
+ // erste Richtung (Bezug der Winkelprüfung, dann die Nachbarn), die nah genug an der unteren Wand liegt; genau gleich: nichts zu tun
+ const g=q=>Math.abs(cr(q,u)),q=Q.map(q=>dot(q,u)<0?[-q[0],-q[1]]:q).find(q=>g(q)*(b.s1-b.s0)/2<=HALB);if(!q||g(q)<1e-7)return null;
+ return{u:q,m:C.pt(b.A.I,(b.s0+b.s1)/2,b.A.f)}}
 // Achse von w auf die Gerade durch P0 (Richtung u, Normale n) legen. allein: nur diese Wand (Fortsetzungen und Wände darüber bleiben)
 function legen(w,P0,u,n,fertig,allein){const M=C.M,I=C.infC.get(w.id);fertig.add(w);
  // vorher merken, was darüber bündig steht
@@ -148,7 +159,7 @@ if(C.hgFix)C.hgFix.push([RXS,'Bündig stellen',c=>buendig(c[2])]);
 // nicht gemeldet, dort ist der Rücksprung der Sockeldämmung üblich.
 const dick=A=>{const n=A.I.ly.length,e=A.aus>0?Math.max(A.I.d[0],A.I.d[n]):Math.min(A.I.d[0],A.I.d[n]);return Math.abs(e-A.f)};
 const kern=A=>{const l=A.I.ly[A.I.core];return l[0]+Math.round(l[1]*1000)};
-function aufbau(){const o=[];for(const w of C.M.walls){const b=versatz(w);if(!b||Math.abs(b.dl)>=ZU)continue;const lu=unter(w);if(lu.z<-.5)continue;const d=dick(b.A)-dick(b.B);if(Math.abs(d)>=ZU)o.push({w,v:b.v,d,gleich:kern(b.A)===kern(b.B)})}return o}
+function aufbau(){const o=[];for(const w of C.M.walls){const b=versatz(w);if(!b||Math.abs(b.dl)>=MELD)continue;const lu=unter(w);if(lu.z<-.5)continue;const d=dick(b.A)-dick(b.B);if(Math.abs(d)>=ZU)o.push({w,v:b.v,d,gleich:kern(b.A)===kern(b.B)})}return o}
 H.checks.push(()=>{const o=[];try{for(const s of aufbau()){const lv=C.lvOf(s.w.lv),lu=C.lvOf(s.v.lv);
   o.push(['w',`${lv?lv.name:s.w.lv}: Aufbau aussen hat ${s.gleich?'eine':'(auch in der Tragschicht) eine'} andere Stärke als bei der Wand im ${lu?lu.name:s.v.lv}, die Fassade springt ${cmT(s.d)} cm ${s.d>0?'vor':'zurück'}.${s.gleich?'':' Wandtyp rechts von Hand wählen.'}`,s.w.id,'Wärmeschutz'])}}catch(e){console.warn('aufbau',e)}return o});
 // Typ der unteren Wand übernehmen, die Tragschicht bleibt stehen; Wände darüber mit dem gleichen Typ gehen mit
