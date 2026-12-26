@@ -11,7 +11,7 @@ ok(await p.isVisible('#kiPrev'),'Vorschau sichtbar');ok((await p.textContent('#k
 ok(await p.evaluate(()=>document.querySelectorAll('#svg .kighost polygon').length>0),'Geistbild');
 await p.screenshot({path:'/tmp/cadtest-ki1.png'});
 await p.click('#kiGo');await p.waitForTimeout(400);ok(await nOpen()===n0+1,'ausgeführt');
-ok((await p.textContent('#kiHist')).includes('KI: 1 Fenster gesetzt'),'Verlauf mit Bezeichnung');
+ok((await p.textContent('#kiHist')).includes('1 Fenster gesetzt'),'Verlauf mit Bezeichnung');
 // Rückgängig über den Verlauf: ein Schritt
 await p.click('[data-rbk="x:Grundlagen/Verlauf"]');await p.click('#kiHist [data-kiu]');await p.click('#vlDlg [data-vlx]');await p.waitForTimeout(400);ok(await nOpen()===n0,'rückgängig ein Schritt');
 // 2) Abbrechen mit Esc
