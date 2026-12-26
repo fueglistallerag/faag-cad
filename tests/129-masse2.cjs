@@ -30,7 +30,7 @@ try{
  // schräge Nachbarwand
  await ev(()=>{CAD.M.walls.find(w=>w.id==='W2').b=[10.6,8];CAD.commit()});await p.keyboard.press('Escape');
  await p.mouse.click(...await S(6.77,4.0));await p.waitForTimeout(250);r=await m2();
- ok(r['w:-1']&&+r['w:-1']>3.0&&+r['w:-1']<3.4,'Hilfsmass zur schrägen Nachbarwand '+JSON.stringify(r));
+ ok(r['w:-1']&&parseFloat(r['w:-1'])>3.0&&parseFloat(r['w:-1'])<3.4,'Hilfsmass zur schrägen Nachbarwand '+JSON.stringify(r));
  await p.keyboard.press('Control+z');await p.keyboard.press('Control+z');await p.waitForTimeout(200);
  r=await ev(()=>[CAD.findAny('W6').a[0],CAD.findAny('W2').b[0]]);ok(near(r[0],6.2)&&r[1]===10,'Ctrl+Z holt zurück '+r);
  await p.keyboard.press('Escape');

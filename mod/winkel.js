@@ -12,7 +12,10 @@ const C=window.CAD,H=C.HOOKS;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
  cr=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]},dist=(a,b)=>len(sub(a,b));
 const DEG=Math.PI/180,PAR=Math.sin(0.5*DEG);
-const fg=v=>(Math.round(v*10)/10).toFixed(1)+'°';
+// Bis TOL (Grad) neben 90° oder 180° gilt ein Winkel als genau: das ist Rechengenauigkeit. Alles andere ist schief und wird angeschrieben, nie als
+// «90.0°», sondern mit zwei Stellen (Christian 26.12.2026: «Wenn 90 Grad keine Anzeichnung, alles andere wird vermasst»). Dieselbe Grenze: C.winkelTol.
+const TOL=.005,zahl=v=>{const t=v.toFixed(1),r=+t;if((r===90||r===180||r===0)&&Math.abs(v-r)>TOL){const z=v.toFixed(2);return +z===r?(r+Math.sign(v-r)*.01).toFixed(2):z}return t};C.winkelTol=TOL;
+const fg=v=>zahl(v)+'°';
 const f1=v=>(+v).toFixed(1);
 
 /* ---------- Daten ---------- */
@@ -73,13 +76,13 @@ function angSvg(g,P,c,id,live){const W=C.W2S,lw=C.lw,T=C.T,pm=C.pm,fs=Math.max(7
  const tk=Math.max(2.5,T(1)*.9);[[pts[0],pts[1],g.d1],[pts[n],pts[n-1],g.d2]].forEach(([e,nb,d])=>{const tg=nrm(sub(nb,e)),rs=nrm(sub(W(add(g.X,mul(d,g.rad*1.01+1e-3))),e)),v=nrm(add(tg,rs));
   o+=`<line x1="${f1(e[0]-v[0]*tk)}" y1="${f1(e[1]-v[1]*tk)}" x2="${f1(e[0]+v[0]*tk)}" y2="${f1(e[1]+v[1]*tk)}" stroke="${c}" stroke-width="${lw(.25)}"/>`});
  // Gradzahl ausserhalb des Bogens, tangential, lesbar
- const tm=g.t1+g.dt/2,M0=W(add(g.X,[Math.cos(tm)*g.rad,Math.sin(tm)*g.rad])),Xs=W(g.X),out=nrm(sub(M0,Xs));let an=Math.atan2(out[0],-out[1])*180/Math.PI;if(an>90)an-=180;if(an<=-90)an+=180;
+ const tm=g.t1+g.dt*(g.f||.5)/* mod:innenmass: Zahl weicht dem Bogen entlang aus */,M0=W(add(g.X,[Math.cos(tm)*g.rad,Math.sin(tm)*g.rad])),Xs=W(g.X),out=nrm(sub(M0,Xs));let an=Math.atan2(out[0],-out[1])*180/Math.PI;if(an>90)an-=180;if(an<=-90)an+=180;
  const tp=add(M0,mul(out,fs*.95));const txt=fg(g.wert);
  o+=`<text data-winkeltxt="1" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(an)})" text-anchor="middle" dominant-baseline="middle" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${c}" stroke="#fff" stroke-width="${f1(Math.max(1.5,fs*.25))}" stroke-linejoin="round" paint-order="stroke">${txt}</text>`;
  if(id&&!live)o+=`<polyline points="${PS}" fill="none" stroke="transparent" stroke-width="12" style="cursor:move"/>`;
  return o}
 function elSvg(el){const P=lagen(el);const g=geo(P[0].L,P[1].L,el.s,el.rad);if(!g)return'';
- const isS=C.sel===el.id||(C.hl&&C.hl.has&&C.hl.has(el.id));return `<g data-id="${el.id}" data-winkel="${(Math.round(g.wert*10)/10).toFixed(1)}">${angSvg(g,P,isS?'#0a84ff':C.massF(),el.id)}</g>`}
+ const isS=C.sel===el.id||(C.hl&&C.hl.has&&C.hl.has(el.id));return `<g data-id="${el.id}" data-winkel="${zahl(g.wert)}">${angSvg(g,P,isS?'#0a84ff':C.massF(),el.id)}</g>`}
 
 /* ---------- Werkzeug Mass: zwei Linien ---------- */
 let AW=null;// {l1, p1, wall, l2?, m}
@@ -154,4 +157,4 @@ H.down.push((e,p)=>{if(C.tool!=='messen'||C.viewMode!=='plan'||e.button!==0)retu
 /* ---------- Tooltip ---------- */
 if(C.RB&&C.RB.ttl){C.RB.ttl['t:mass']='Vermassen (bleibt im Plan): Punkte anklicken = Kette · Wand anklicken = ganze Wand · zwei schräge Linien anklicken = Winkelmass';C.RB.ttl['t:messen']='Messen: zwei Punkte = Länge · zwei schräge Linien = Winkel (nur Anzeige)'}
 
-C.winkel={linien,pick,lineOf,geo,sektor,wertOf,lagen,angSvg/* mod:innenmass */,get AW(){return AW},get DRAG(){return DRAG}};
+C.winkel={linien,pick,lineOf,geo,sektor,wertOf,lagen,angSvg/* mod:innenmass */,zahl,get AW(){return AW},get DRAG(){return DRAG}};

@@ -113,7 +113,7 @@ function stack(cx,cy){if(!C.svg)return[];const els=document.elementsFromPoint(cx
  const out=[];for(const id of ids){let i=out.findIndex(r=>inside(id,r));if(i<0)out.push(id);else out.splice(i,0,id)}return out}
 const GRIP='[data-door],[data-grip],[data-ed],[data-sec],[data-hgm],[data-zkk],[data-zknue],.grip,[data-b2ed],[data-bdf],[data-zg],[data-kxbg]';// Griffe gehen vor
 let LAST={x:-99,y:-99,ids:[],tUp:0},PEND=null;const MEMO=new WeakMap();
-const planSel=()=>C.viewMode==='plan'&&!C.blatt&&C.tool==='sel';
+const planSel=()=>C.viewMode==='plan'&&!C.blatt&&C.tool==='sel'&&!(C.schieben6&&C.schieben6.MV);/* beim Verschieben/Kopieren setzt der Klick den Punkt */
 H.hitPick.push(e=>{if(!e||e.clientX==null||!planSel())return undefined;if(MEMO.has(e))return MEMO.get(e);
  const top=document.elementFromPoint(e.clientX,e.clientY);if(!top||!C.svg.contains(top)||!top.closest('[data-id]')||top.closest(GRIP))return undefined;
  const L=stack(e.clientX,e.clientY);let r;

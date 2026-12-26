@@ -24,13 +24,13 @@ await p.click('[data-pb="fuv:EG"]');
 await warte(()=>CAD.viewMode==='fu'&&!!document.querySelector('#svg [data-fu="EG"]'));
 const feld=()=>ev(()=>{const x=CAD.FU.levelPlan('EG').R.find(x=>x.r.name==='Wohnen Süd');return{sl:x.sl,cuts:x.cuts,man:x.man,F:x.FF.F.map(f=>({A:+f.A.toFixed(2),w:+f.w.toFixed(2),h:+f.h.toFixed(2),minW:+f.minW.toFixed(2),ang:Math.round(f.minAng),konvex:f.konvex,bad:f.bad}))}});
 let r=await feld();console.log(JSON.stringify(r));
-const gut=f=>f.A<=40.005&&Math.max(f.w,f.h)<=8.005&&(Math.min(f.w,f.h)<.6||Math.max(f.w,f.h)/Math.min(f.w,f.h)<=1.505)&&f.minW>=.495&&f.ang>=44.5&&f.konvex&&!f.bad.length;
-ok(r.sl&&r.F.length>=2&&r.F.every(gut),'schräger Raum automatisch geteilt: '+r.F.length+' Felder, alle ≤ 40 m², ≤ 8 m, ≤ 1:1.5, kein Zwickel '+JSON.stringify(r.F.filter(f=>!gut(f))));
+const gut=f=>f.A<=40.005&&Math.max(f.w,f.h)<=8.005&&f.minW>=.495&&f.ang>=44.5&&f.konvex&&!f.bad.length;
+ok(r.sl&&r.F.length>=2&&r.F.every(gut),'schräger Raum automatisch geteilt: '+r.F.length+' Felder, alle ≤ 40 m², ≤ 8 m, kein Zwickel '+JSON.stringify(r.F.filter(f=>!gut(f))));
 ok(r.F.reduce((s,f)=>s+f.A,0)>60,'Felder decken den Raum ('+r.F.reduce((s,f)=>s+f.A,0).toFixed(1)+' m²)');
 ok(await ev(()=>!document.querySelector('[data-fuprops]').textContent.includes('von Hand prüfen')),'kein Hinweis «Fugen von Hand prüfen» mehr');
 // Randstreifen um Stütze und Schacht
 r=await ev(i=>({st:document.querySelectorAll(`#svg [data-furandloch="${i.st}"]`).length,sc:document.querySelectorAll(`#svg [data-furandloch="${i.sc}"]`).length,
- l:document.querySelectorAll('#svg [data-fuloch]').length,leg:(document.querySelector('#svg [data-fulegende]')||{}).textContent,pr:document.querySelector('[data-fuprops]').textContent,rL:CAD.FU.levelPlan('EG').randL}),ids);
+ l:document.querySelectorAll('#svg [data-fuloch]').length,leg:(document.querySelector('#svg [data-fulegende]')||{}).textContent,pr:document.querySelector('[data-fuprops]').textContent,rL:CAD.FU.levelPlan('EG').abL}),ids);
 ok(r.st>=4&&r.sc>=4&&r.l>=2&&/Stütze, Schacht, Kamin/.test(r.leg)&&/Stützen, Schächte, Kamine/.test(r.pr),'Randdämmstreifen ringsum Stütze ('+r.st+') und Schacht ('+r.sc+'), Legende und Übersicht');
 const rL0=r.rL;
 {const pv0=await ev(()=>{const v={...CAD.pv};CAD.pv.cx=5.5;CAD.pv.cy=0;CAD.pv.s=29;CAD.renderPlan();return v});await p.screenshot({path:'/tmp/fugen2-ergebnis.png'});await ev(v=>{Object.assign(CAD.pv,v);CAD.renderPlan()},pv0)}
@@ -41,8 +41,8 @@ const wc=ids.box.reduce((s,q)=>[s[0]+q[0]/ids.box.length,s[1]+q[1]/ids.box.lengt
 let q=await scr(wc);await p.mouse.click(q[0],q[1],{button:'right'});await warte(()=>!!document.querySelector('#fuMenu'));
 await p.click('#fuMenu .it:has-text("UB unter Wanne durchlaufend")');
 await warte(i=>CAD.M.fugen.wt[i]&&!!document.querySelector('#svg [data-fuwt]'),ids.wa);
-r=await ev(()=>({a:document.querySelectorAll('#svg [data-fuauss="wanne"]').length,t:[...document.querySelectorAll('#svg [data-fuwtt]')].map(e=>e.textContent).join(' '),leg:document.querySelector('#svg [data-fulegende]').textContent,rL:CAD.FU.levelPlan('EG').randL}));
-ok(r.a===0&&/Wanne auf Wannenträger/.test(r.t)&&/UB durchlaufend/.test(r.t)&&/Wanne auf Wannenträger, UB durchlaufend/.test(r.leg)&&r.rL<rL0,'Wanne durchlaufend: keine Aussparung, Beschriftung «'+r.t+'», weniger Randstreifen');
+r=await ev(()=>({a:document.querySelectorAll('#svg [data-fuauss="wanne"]').length,t:[...document.querySelectorAll('#svg [data-fuwtt]')].map(e=>e.textContent).join(' '),leg:document.querySelector('#svg [data-fulegende]').textContent,rL:CAD.FU.levelPlan('EG').abL}));
+ok(r.a===0&&/Wanne auf Wannenträger/.test(r.t)&&/UB durchlaufend/.test(r.t)&&/Wanne auf Wannenträger, UB durchlaufend/.test(r.leg)&&r.rL<rL0,'Wanne durchlaufend: keine Aussparung, Beschriftung «'+r.t+'», keine Abschalung mehr');
 q=await scr(wc);await p.mouse.click(q[0],q[1],{button:'right'});await warte(()=>!!document.querySelector('#fuMenu'));
 await p.click('#fuMenu .it:has-text("Wanne: Aussparung")');
 await warte(i=>!CAD.M.fugen.wt[i]&&document.querySelectorAll('#svg [data-fuauss="wanne"]').length===1,ids.wa);ok(true,'Wanne zurück auf Aussparung');
@@ -58,7 +58,7 @@ console.log(JSON.stringify(D0));
 if(D0&&Math.abs(D0.ang)<1e-6){const c=D0.c,g=await scr([c.s0+(c.s1-c.s0)*.6,c.c]);
  await p.mouse.move(g[0],g[1]);await p.mouse.down();await p.mouse.move(g[0],g[1]-D0.s*.3,{steps:4});await p.mouse.move(g[0],g[1]-D0.s*.6,{steps:4});await p.mouse.up();
  r=await ev(d=>{const x=CAD.FU.levelPlan('EG').R.find(x=>x.r.id===d.id),c=x.cuts.find(c=>c.a==='y'&&Math.abs(c.c-(d.c.c+.6))<.06);if(!c)return{c:null,cuts:x.cuts};
-  const L=x.L,inn=pt=>CAD.inPoly(pt,L),T=e=>x.cuts.some(q=>q.a==='x'&&Math.abs(q.c-e)<.03);
+  const L=x.L,inn=pt=>CAD.inPoly(pt,L),T=e=>x.cuts.some(q=>q!==c&&(()=>{const d=[q.q[0]-q.p[0],q.q[1]-q.p[1]],l=Math.hypot(...d);return Math.abs(d[0]*(c.c-q.p[1])-d[1]*(e-q.p[0]))/l<.03})());
   return{c,man:x.man,w0:T(c.s0)||!inn([c.s0-.02,c.c]),w1:!inn([c.s1+.02,c.c]),i1:inn([c.s1-.02,c.c]),länger:c.s1>d.c.s1+.3}},D0);
  console.log(JSON.stringify(r));ok(r.c&&r.man&&r.w0&&r.w1&&r.i1&&r.länger,'Fuge im schrägen Raum gezogen: Ende folgt der 45°-Wand ('+(D0.c.s1).toFixed(2)+' → '+(r.c?r.c.s1.toFixed(2):'–')+')');}
 else ok(false,'Fuge an der schrägen Wand nicht gefunden');

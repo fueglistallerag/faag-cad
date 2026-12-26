@@ -162,7 +162,7 @@ function zeichnen(){status();let d=$('#sk');if(!AUF){if(d)d.remove();return}if(!
 function klick(e){const t=e.target;if(t.closest('[data-skx]')){AUF=false;zeichnen();return}if(t.closest('[data-skneu]')){starten();return}if(t.closest('[data-skdr]')){drucken();return}if(t.closest('[data-skpb]')){C.pruefInfo.bericht();return}/* mod:spalte */
  const q=t.closest('[data-ske]');if(!q||!R)return;const [i,k]=q.dataset.ske.split(':').map(Number),c=R.P[i].L[k];if(!c)return;
  if(t.closest('[data-skok]')){const war=!alt();S3().abhaken([c]);if(war)R.v=C.VER;zeichnen();return}
- const b=t.closest('[data-skfix]');if(b){const F=fixe(c)[+b.dataset.skfix];let r=null;try{r=F&&F[2](c)}catch(x){console.warn(x)}if(r==null){C.say('Nicht automatisch behebbar.');return}C.commit();C.say(r+' Ctrl+Z holt zurück.');starten();return}
+ const b=t.closest('[data-skfix]');if(b){const F=fixe(c)[+b.dataset.skfix];const r=F?C.beheben(F,c):null;if(r==null){C.say('Nicht automatisch behebbar.');return}C.say(r);starten();return}
  const S=C.sheets().find(s=>s.id===c[2]);if(S){C.M.curSheet=S.id;C.LPV.fit=false;C.LSEL=null;window.__cad.setView('layout');C.renderProps();C.pbUI();C.say(c[1]);return}
  const l=C.M.levels.find(l=>c[1].startsWith(l.name+': '));C.pruefInfo.zeige(l?[c[0],c[1].slice(l.name.length+2),c[2],c[3]]:c)}
 function starten(){AUF=true;FEHL='';const p=kontrolle();zeichnen();return p}

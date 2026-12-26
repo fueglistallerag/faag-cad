@@ -52,7 +52,7 @@ await p.keyboard.press('i');await W(200);await zoom(4.5,3.5,90,50);await p.scree
 for(const id of ids.r)ok(!(await farben(id)).includes(ROT),'Haarlinien: Aussenwand '+id+' nicht rot');
 await p.keyboard.press('i');await W(150);
 // danach neu gezeichnete Wand: rot
-await p.keyboard.press('Escape');await p.click('.tool[data-t="wall"]');await W(150);
+await p.evaluate(()=>{CAD.bedienung2.REF='achse'});/* Achsmasse */await p.keyboard.press('Escape');await p.click('.tool[data-t="wall"]');await W(150);
 await zoom(4.5,3.5,60,100);
 await klick([5,2.5]);await klick([8.5,2.5]);await p.keyboard.press('Escape');await W(200);
 const nw=await p.evaluate(()=>{const C=window.CAD,w=C.M.store.walls.find(w=>Math.abs(w.a[1]-2.5)<.05&&Math.abs(w.b[1]-2.5)<.05);return w&&{ph:w.ph,col:C.phCol(w),id:w.id}});

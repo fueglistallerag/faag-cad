@@ -142,14 +142,20 @@ function gaLokal(P,r){
   const out=[pts[0]];for(let q=1;q<pts.length-1;q++){const a=out[out.length-1],b=pts[q],c=pts[q+1];const cr=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));if(cr>st*st*.02)out.push(b)}out.push(pts[pts.length-1]);
   if(out.length>1)L.push({p:out,zu:ch[0]===ch[ch.length-1]})}
  return L}
-// Beschriftung je Grenze: in der Mitte, um den verlangten Abstand nach innen
-function gaTexte(){const g=G(),P=g.parz,r=reqs(),sg=area(P)>0?1:-1,out=[];
- // längste Grenzen zuerst, kurze (Bögen) und dicht beieinander liegende nicht doppelt
- const I=P.map((a,i)=>i).sort((x,y)=>len(sub(P[(y+1)%P.length],P[y]))-len(sub(P[(x+1)%P.length],P[x])));
- for(const i of I){const a=P[i],b=P[(i+1)%P.length],v=sub(b,a),L=len(v);if(!r[i]||L<6)continue;const nI=mul([-v[1]*sg,v[0]*sg],1/L),m=add(mul(add(a,b),.5),mul(nI,r[i]+.9));
-  if(!inPoly(m,P)||out.some(o=>len(sub(o.m,m))<9))continue;
-  const e=g.edges[i]||{};let ang=Math.atan2(v[1],v[0])*180/Math.PI;out.push({m,ang,t:(e.t==='s'?'Strassenabstand ':e.gross&&(g.bno||{}).gag!==(g.bno||{}).gak?'gr. GA ':'GA ')+f2(r[i])})}return out}
-
+// Beschriftung direkt an der Grenzabstandslinie (Christian 26.12.2026: «GA muss direkt bei der Grenze stehen»):
+// je gerades Stück der Linie (Bögen zusammengefasst) ein Text in der Mitte, parallel, auf der Seite zur Grenze
+function gaTexte(){const g=G(),P=g.parz,r=reqs(),out=[];if(P.length<3)return out;
+ const segD=(q,a,b)=>{const v=sub(b,a),L2=v[0]*v[0]+v[1]*v[1]||1,t=Math.max(0,Math.min(1,((q[0]-a[0])*v[0]+(q[1]-a[1])*v[1])/L2));return len(sub(q,add(a,mul(v,t))))};
+ for(const l of gaLinie()){const p=l.p.filter((q,k)=>k===0||len(sub(q,l.p[k-1]))>.05);if(p.length<2)continue;
+  // Stücke: Richtung ändert sich weniger als 20° je Knick
+  const runs=[];let cur=[p[0],p[1]];for(let k=2;k<p.length;k++){const a=sub(cur[cur.length-1],cur[cur.length-2]),b=sub(p[k],p[k-1]),c=(a[0]*b[0]+a[1]*b[1])/((len(a)*len(b))||1);if(c>Math.cos(20*Math.PI/180))cur.push(p[k]);else{runs.push(cur);cur=[p[k-1],p[k]]}}runs.push(cur);
+  for(const R of runs){let L=0;for(let k=1;k<R.length;k++)L+=len(sub(R[k],R[k-1]));if(L<4)continue;
+   let h=L/2,m=R[0],v=sub(R[1],R[0]);for(let k=1;k<R.length;k++){const d=len(sub(R[k],R[k-1]));if(h<=d){v=sub(R[k],R[k-1]);m=add(R[k-1],mul(v,h/d));break}h-=d}
+   const u=mul(v,1/(len(v)||1));let n=[-u[1],u[0]];/* zur Grenze: weg vom bebaubaren Bereich innerhalb der Linie */if(l.zu&&inPoly(add(m,mul(n,.3)),p))n=mul(n,-1);else if(!l.zu&&inPoly(add(m,mul(n,.3)),P)&&!inPoly(add(m,mul(n,-.3)),P))n=mul(n,-1);
+   let bi=0,bd=1e9;for(let k=0;k<P.length;k++){const d=segD(m,P[k],P[(k+1)%P.length]);if(d<bd){bd=d;bi=k}}if(!r[bi])continue;
+   if(out.some(o=>o.r===r[bi]&&len(sub(o.m,m))<6))continue;
+   const e=g.edges[bi]||{};out.push({m,n,r:r[bi],ang:Math.atan2(u[1],u[0])*180/Math.PI,t:(e.t==='s'?'Strassenabstand ':e.gross&&(g.bno||{}).gag!==(g.bno||{}).gak?'gr. GA ':'GA ')+f2(r[bi])})}}
+ return out}
 /* ================= Zeichnen ================= */
 const COL={ga:'#c2410c',gw:'#1f78b4',uf:'#1f78b4',hw:'#e67e22'};
 function zeichnen(W,lw,fs,clipId,ohneGA,druck){const g=G();let o='';const pp=R=>R.map(q=>{const s=W(q);return s[0].toFixed(1)+','+s[1].toFixed(1)}).join(' ');
@@ -162,7 +168,7 @@ function zeichnen(W,lw,fs,clipId,ohneGA,druck){const g=G();let o='';const pp=R=>
    // Beschriftung: eine je Art, an der Stelle nahe der Parzelle
    const lab=new Set();for(const z of gw){if(druck||lab.has(z.n))continue;lab.add(z.n);const L=z.R.map(toLoc),c=C.labelPt?C.labelPt(L):L[0],s=W(c);o+=`<text data-gewtxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" font-size="${fs.toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.gw}" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(kurz(z.n))}</text>`}}}
  if(g.parz.length>2&&!ohneGA/* mod:ug6 Grenzabstandslinie nur in der Situation, nie im Grundriss */){for(const l of gaLinie())o+=`<polyline data-galinie="1" points="${pp(l.p)}" fill="none" stroke="${COL.ga}" stroke-width="${lw(.13)}" stroke-dasharray="5 3"/>`/* feiner, Christian 24.12.2026 */;
-  for(const t of gaTexte()){const s=W(t.m),a=W(add(t.m,RT([1,0],t.ang))),ang=Math.atan2(a[1]-s[1],a[0]-s[0])*180/Math.PI,an=ang>90?ang-180:ang<-90?ang+180:ang;
+  for(const t of gaTexte()){const s0=W(t.m),a=W(add(t.m,RT([1,0],t.ang))),nn=W(add(t.m,t.n)),nd=[nn[0]-s0[0],nn[1]-s0[1]],nl=Math.hypot(nd[0],nd[1])||1,off=fs*.9*1.05/* eine Schrifthöhe: ganz neben der Linie, auch wo das Haus auf der Linie steht; am Bildschirm fest */,s=[s0[0]+nd[0]/nl*off,s0[1]+nd[1]/nl*off],ang=Math.atan2(a[1]-s0[1],a[0]-s0[0])*180/Math.PI,an=ang>90?ang-180:ang<-90?ang+180:ang;
    o+=`<text data-gatxt="1" x="${s[0].toFixed(1)}" y="${s[1].toFixed(1)}" transform="rotate(${an.toFixed(1)} ${s[0].toFixed(1)} ${s[1].toFixed(1)})" font-size="${(fs*.9).toFixed(1)}" font-family="${C.FONT||'Arial'}" fill="${COL.ga}" text-anchor="middle" dominant-baseline="middle">${esc(t.t)}</text>`}}
  return o?`<g data-bauzone="1" pointer-events="none">${o}</g>`:''}
 const kurz=n=>String(n).replace(/\s*\((orientierend)\)/i,' (orientierend)').replace(/aus Linie abgeleitet\s*/i,'');

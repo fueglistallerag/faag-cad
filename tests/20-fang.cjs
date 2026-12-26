@@ -38,6 +38,7 @@ ok((await M()).walls.length===n0,'Rückgängig');
 /* 2. Leeres Blatt: Fang und Winkel */
 await p.selectOption('#proj','leer');await p.waitForTimeout(300);
 await p.evaluate(()=>{CAD.pv.cx=4;CAD.pv.cy=3;CAD.pv.s=60;CAD.renderPlan()});
+await p.evaluate(()=>{CAD.bedienung2.REF='achse'});// Masse unten sind Achsmasse
 await p.click('[data-t="wall"]');await p.click('[data-wfang="15"]');
 await p.mouse.click(...await S(0,0));await p.mouse.click(...await S(6,0));await p.mouse.click(...await S(6,4));await p.keyboard.press('Escape');await p.keyboard.press('Escape');/* mod:enteresc: 1. Esc beendet den Zug, 2. das Werkzeug */
 // Mittelpunkt
