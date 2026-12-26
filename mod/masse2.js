@@ -310,7 +310,7 @@ function hsMigrate(){const M=C.M;if(!M)return;for(const t of M.ftypen||[])if(t&&
 H.start.push(hsMigrate);
 
 /* ================= Zeichnen ================= */
-H.planDraw.push(lv=>{if(lv!==C.M.cur)return'';try{return hilfsDraw()}catch(e){console.warn(e);return''}});
+H.planDraw.push(lv=>{if(lv!==C.M.cur||C.treppenloch&&C.treppenloch.an())return'';try{return hilfsDraw()}catch(e){console.warn(e);return''}});
 H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
  const id=C.sel,k=id&&C.kindOf(id);
  // eigene Hilfsmasse ersetzen die gleichen Masse von Kern/mod:bedienung2
