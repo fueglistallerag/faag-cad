@@ -195,7 +195,7 @@ function addHist(label,q,stepsL){HIST.unshift({label,q,steps:stepsL||[],pos:C.un
 const hState=h=>C.undoS.length>=h.pos&&C.undoS[h.pos-1]===h.ref?(C.undoS.length===h.pos?'top':'ok'):'undone';
 function histUI(){const el=$('#kiHist');if(!el)return;
  el.innerHTML=(HIST.length?'<ol class="kih">'+HIST.slice(0,12).map((h,i)=>{const st=hState(h);return `<li class="${st==='undone'?'zu':''}" title="${esc(h.q)}${h.steps.length?'\n'+esc(h.steps.join('\n')):''}"><span>${esc(h.label)}</span><small>${String(h.t.getHours()).padStart(2,'0')}:${String(h.t.getMinutes()).padStart(2,'0')}${st==='undone'?' · rückgängig gemacht':''}</small>${st==='top'?`<button class="ib" data-kiu="${i}">↶ Rückgängig</button>`:''}</li>`}).join('')+'</ol>':'<p class="sub">Noch keine KI-Schritte. Aufträge unten in die Befehlszeile schreiben.</p>')}// mod:btypen – Bürostandards nur unter Datei › Einstellungen, Grundriss-Vorschläge entfernt
-function panelUI(){let el=$('#kiPrev');if(!el){el=document.createElement('div');el.id='kiPrev';$('#plan').appendChild(el)}
+function panelUI(){let el=$('#kiPrev');if(!el){el=document.createElement('div');el.id='kiPrev';$('#view').appendChild(el)}// im gemeinsamen Rahmen, damit Vorschau und «Rückgängig» auch im 3D sichtbar sind
  if(!PEND&&ZULETZT&&hState(ZULETZT)==='top'){el.style.display='block';el.innerHTML=`<b>Ausgeführt</b> <span class="sub">${esc(ZULETZT.label.replace(/^KI: /,''))}</span><div class="btns"><button class="ib pri" id="kiZur">↶ Rückgängig</button><button class="ib" id="kiGut">Behalten</button></div>`;return}
  if(!PEND){ZULETZT=null;el.style.display='none';el.innerHTML='';return}
  const P=PEND;el.style.display='block';
@@ -512,7 +512,7 @@ C.HOOKS.start.push(()=>{
  ORIG={sill:C.FTPL.map(t=>t.sill)};skLoad();skApply();addToolDefs();
  (C.M.store?C.M.store.open:C.M.open).forEach(o=>o.ks=1);SEEN=true;// ks = Voreinstellung geprüft
  const st=document.createElement('style');st.textContent=`
-#kiPrev{position:absolute;right:10px;bottom:10px;z-index:4;background:#fff;border:2px solid var(--sel);border-radius:12px;box-shadow:0 6px 24px #0002;padding:10px 12px;max-width:360px;font-size:13px;display:none}
+#kiPrev{position:absolute;right:10px;bottom:38px;z-index:6;background:#fff;border:2px solid var(--sel);border-radius:12px;box-shadow:0 6px 24px #0002;padding:10px 12px;max-width:360px;font-size:13px;display:none}
 #kiPrev .kiweg{color:#b3261e;font-weight:600;margin:6px 0}#kiPrev ol{margin:6px 0 4px;padding-left:20px}#kiPrev li{margin:2px 0}#kiPrev .sub,.kimodal .sub{color:var(--leise);font-size:12px;margin:4px 0}
 .ib.pri{background:var(--akzent);color:#fff;border-color:var(--akzent)}.ib.pri:hover{background:#163a5c}
 .kisw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 6px}.kisw.b{background:#0a84ff}.kisw.r{background:#d32f2f}

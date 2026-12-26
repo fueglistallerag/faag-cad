@@ -67,4 +67,7 @@ await bau();await ev(()=>{window.KI=async(q,o)=>{await o.tools.find(t=>t.name===
 await p.fill('#cmd','Wand rechts bitte irgendwie auf 7.05 bringen');await p.press('#cmd','Enter');await W(200);await ev(()=>{CAD.addWall(CAD.M.cur,[20,0],[24,0],'IW15');CAD.commit()});await W(1200);ok(/weitergezeichnet/.test(await say())&&(await M()).n===5&&!(await da('#kiGo')),'eigene Arbeit geht vor');
 // Raum anlegen über Claude geht weiterhin
 await bau();a=await ki(`async T=>{await T('raum_anlegen',{x0:25,y0:0,breite:4,tiefe:3,name:'Velo'})}`,'Leg rechts daneben einen Veloraum an, 4 auf 3 Meter');ok(await da('#kiGo'),'neuer Raum: Vorschau');await p.click('#kiGo');await W(300);ok(await ev(()=>CAD.M.rooms.some(r=>r.name==='Velo')&&CAD.M.rooms.some(r=>r.name==='Keller')),'neuer Raum angelegt, Keller bleibt');
+// im 3D sind Vorschau und «Rückgängig» auch da (vorher lag die Karte im ausgeblendeten Plan, Enter führte trotzdem aus)
+await bau();const d0=await M();await p.click('#pbtree >> text=3D-Ansicht');await W(800);await cmd(SATZ);ok(await da('#kiGo'),'3D: Vorschau sichtbar');await p.screenshot({path:'/tmp/t373-5.png'});await p.click('#kiGo');await W(500);const d1=await M();ok(nah(d1.re,7.05)&&nah(d1.li,10.56),'3D: ausgeführt');
+await p.click('#kiZur');await W(500);const d2=await M();ok(d2.re===d0.re&&d2.li===d0.li,'3D: Rückgängig');
 console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.error(e);process.exit(1)});
