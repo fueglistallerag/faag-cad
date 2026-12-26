@@ -170,3 +170,4 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Raum tippen: Ecke klicken, «4 x 3.5», Enter (mod/eingabe.js `raumZiel`, Test 345), Nettomass innen.
 - Innenwand über ein Mass oder mit der Maus verschieben: anschliessende Innenwände behalten ihre Richtung und gleiten nach (`gleitet` in index.html, Test 346). Beim Eintippen ist die Wand, die sich bewegt, blau (`bewegteWand` in mod/aussenmass.js).
 - Fang an 2D-Zeichnungen (Linien, Kreise, Bogen: Schnittpunkt, Mittelpunkt, Quadrant): `kreise` in mod/fang.js, Test 347.
+- «Rechtwinklig stellen» an einer Innenwand richtet alle zusammenhängenden schiefen Innenwände (`alle` in mod/rechtwinklig.js, Test 351); Bezug ist die Aussenwand, Möbel und Apparate an der Wand drehen mit.
