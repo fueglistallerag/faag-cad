@@ -119,6 +119,13 @@ await p.click('[data-kawlweg]');ok(await ev(()=>!(CAD.M.kanal.wl||[]).length),'W
  await p.setInputFiles('#ul_file',[path.join(dir,'plan.png'),path.join(dir,'plan.pgw')]);await p.waitForFunction(()=>Object.values(UNTERLAGE.UL).flat().some(u=>u.name==='plan.png'),null,{timeout:15000});
  q=await ev(()=>{const u=Object.values(UNTERLAGE.UL).flat().find(u=>u.name==='plan.png');return{s:u.s,t:u.t,r:u.r,geo:u.geo}});
  ok(Math.abs(q.s-.5)<1e-9&&Math.abs(q.t[0]-10)<1e-6&&Math.abs(q.t[1]+4.5)<1e-6&&q.r===0&&q.geo&&q.geo.welt,'Planauskunft mit World-Datei lagerichtig gesetzt '+JSON.stringify(q));
+// 4g) Werkleitungen aus DXF in LV95 direkt übernehmen (Swisscom-Netzauskunft): nur was im DXF steht
+ await p.click('#pbtree [data-pb="ka:plan"]');await p.waitForFunction(()=>!!document.querySelector('[data-kapanel]'));await zu0();
+ fs.writeFileSync(path.join(dir,'netz.dxf'),['0','SECTION','2','ENTITIES','0','LWPOLYLINE','8','SCZ161U-MLU1','90','2','10','2600002','20','1199996','10','2600012','20','1199996','0','CIRCLE','8','SCZ162N-MSU0','10','2600005','20','1199997','40','0.3','0','TEXT','8','SCZ161U-T---','10','2600006','20','1199996.5','40','0.36','1','2 x K100','50','0','0','ENDSEC','0','EOF'].join('\n'));
+ await p.selectOption('[data-kawlmed]','swisscom');await p.click('[data-kabtn="wldxf"]');await p.setInputFiles('#ka_wldxf',path.join(dir,'netz.dxf'));await p.waitForFunction(()=>(CAD.M.kanal.wl||[]).some(w=>w.imp));
+ q=await ev(()=>{const W=CAD.M.kanal.wl.filter(w=>w.imp);return{n:W.length,l:W.find(w=>!w.k),c:W.find(w=>w.k==='k'),t:W.find(w=>w.k==='t'),T:[...document.querySelectorAll('#plan [data-kanal] text')].map(t=>t.textContent)}});
+ ok(q.n===3&&q.l.med==='swisscom'&&q.l.st==='best'&&Math.abs(q.l.P[0][0]-2)<1e-6&&Math.abs(q.l.P[0][1]+4)<1e-6&&q.c.p[0]===5&&q.t.t==='2 x K100'&&q.T.includes('2 x K100')&&q.T.includes('Swisscom: bestehend'),'Swisscom-DXF übernommen: Linie, Schacht, Text lagerichtig '+JSON.stringify({n:q.n}));
+ await p.click('[data-kawlimpweg]');ok(await ev(()=>!(CAD.M.kanal.wl||[]).some(w=>w.imp)),'DXF-Übernahme gelöscht');
  await ev(()=>{const g=CAD.GEL.G();g.o=null});await p.click('#pbtree [data-pb="ka:plan"]');await p.waitForFunction(()=>!!document.querySelector('[data-kapanel]'));await zu0()}
 ok(await ev(()=>(CAD.HOOKS.vpx||[]).some(x=>x.k==='ka'&&x.list().length)),'Ansicht «Kanalisationsplan» fürs Planblatt');
 await p.click('[data-kabtn="blatt"]');await p.waitForFunction(()=>CAD.viewMode==='layout');await p.waitForTimeout(600);
