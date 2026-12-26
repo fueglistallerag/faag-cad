@@ -155,6 +155,7 @@ function ideal(){const A=ana(),M=C.M;if(!A)return[];const RG=C.roofGeo(),out=[],
    if(n===1){const c=[t0+.3,t1-.3].map(s=>({s,p:proj(s)}));const land=c.map(x=>pipeEnd(A,x.p,99).terr?1:0);pos.push(land[0]<=land[1]?c[0]:c[1])}
    else for(let k=0;k<n;k++){const s=t0+.3+(t1-t0-.6)*k/(n-1);pos.push({s,p:proj(s)})}
    pos.forEach((x,k)=>out.push({key:'R'+gi+'.'+k,p:x.p,n:f.n,lv:M.levels[top].id}))})}
+ else if(RG&&RG.entw&&C.dachw){if(C.dachw.zu())for(const x of C.dachw.soll(RG))out.push({key:x.key,p:x.p,n:x.n,lv:M.levels[top].id})}/* mod:dachwasser am Ablauf, sobald der Umriss geschlossen ist */
  else if(RG&&RG.typ==='flach'){const e=RG.e;[[e[0],e[1],[-1,0]],[e[2],e[3],[1,0]]].forEach((c,k)=>{const f=facadeNear(A,[c[0],c[1]],2,top);if(f)out.push({key:'F'+k,p:add(add(f.q,mul(f.n,.08)),mul([f.n[1],-f.n[0]],k?.3:-.3)),n:f.n,lv:M.levels[top].id})})}
  // Christian 25.12.2026: je Ablauf (auch verschobene und zusätzliche) ein Fallrohr, aussen an der Fassade (Vorgabe) oder innen; Leitung vom Einlauf dorthin, geht beim Verschieben mit
  for(const t of A.terr){const F=C.gef6&&C.gef6.felder?C.gef6.felder(t):[];if(!F.length){if(t.rw)out.push({key:'T|'+t.lo.id+'|'+t.ci,p:t.rw,lv:t.lo.id});continue}
@@ -187,7 +188,7 @@ function frSync(){if(SYNC)return false;SYNC=true;try{const M=C.M;if(!M.store||!M
   if(done.has(w.key)&&!w.innen)continue;if(M.store.fallrohr.some(x=>!x.auto&&len(sub(x.p,w.p))<1))continue;
   M.store.fallrohr.push({id:C.nid('GR'),key:w.key,lv:w.lv,p:[r4(w.p[0]),r4(w.p[1])],auto:1,mat:'Titanzink',...(w.innen?{innen:1}:{}),...(w.da?{da:w.da}:{})});done.add(w.key);ch=true}
  for(const e of M.store.fallrohr.slice())if(e.auto&&!want.some(w=>w.key===e.key)){M.store.fallrohr.splice(M.store.fallrohr.indexOf(e),1);ch=true}
- M.huelle.done=[...done];if(ch){C.buildView();C.lastSnap=C.snap();C.save()}return ch}finally{SYNC=false}}
+ M.huelle.done=[...done];if(ch){C.syncView();/* noch nicht übernommene Bauteile nicht verlieren (Test 194) */C.buildView();C.lastSnap=C.snap();C.save()}return ch}finally{SYNC=false}}
 // Nie frei hängend (Christian 25.12.2026 22:42: «Entweder einen Pfosten oder an die Fassade nach hinten»): steht das Rohr in einem Geschoss nicht vor einer Fassade
 // (Loggia/Balkon kragt aus), läuft es unter der Platte zum Pfosten (e.weg 'pfosten', Vorgabe wenn einer da ist) oder an die Fassade dahinter ('fassade'), nicht vor eine Öffnung.
 // Ein Pfosten wird nie dazugezeichnet. Rückgabe null (steht an der Fassade), {p2,zK,art,pf} oder {frei:1} (nichts in der Nähe → Meldung).
@@ -203,12 +204,13 @@ function weg(A,e,p,zTop,zBot){const M=C.M;let li0=-1;
 // Lage und Höhen eines Fallrohrs (für Plan, Schnitt, 3D)
 function pipeGeo(e){const A=ana();if(!A)return null;const M=C.M,RG=C.roofGeo(),p=e.p;let zTop=null,o=null,via='';
  if(e.innen){const t=A.terr.find(t=>{const k=A.at(p);return k>=0&&t.deck[k]});if(t){const zt=t.zd,end=pipeEnd(A,p,zt-.3);return{p,zTop:zt,zBot:end.z,o:null,via:'innen',terr:end.terr,n:null,wall:null,da:e.da||null,innen:1}}}
+ const DWR=C.dachw&&C.dachw.rohr(e,RG);if(DWR){zTop=DWR.zTop;via='flachdach'}/* mod:dachwasser */
  for(const g of gutters(RG)){const u=sub(g.b,g.a),L=len(u),v=mul(u,1/L),s=dot(sub(p,g.a),v);if(s<-.2||s>L+.2)continue;const q=add(g.a,mul(v,Math.max(0,Math.min(L,s)))),d=len(sub(q,p));if(d<1.6&&(zTop==null||g.z>zTop)){zTop=g.z;o=q;via='rinne'}}
  if(zTop==null)for(const t of A.terr){const f=t.outer.some(ed=>{const u=sub(ed.b,ed.a),L=len(u),v=mul(u,1/L),s=dot(sub(p,ed.a),v);return s>-.1&&s<L+.1&&Math.abs(dot(sub(p,ed.a),ed.n))<.3});if(f&&(zTop==null||t.ok>zTop)){zTop=e.da?leitZ(t,e.da):t.ok+.05;via='terrasse'}}
  if(zTop==null&&RG&&RG.typ==='flach'){zTop=RG.zTop-.1;via='flachdach'}
  if(zTop==null){const f=facadeNear(A,p,.5);const l=f?M.levels[f.li]:M.levels[M.levels.length-1];zTop=l.z+l.h-.1;via='frei'}
  let end=pipeEnd(A,p,zTop);const f=facadeNear(A,p,.6),w=end.terr?null:weg(A,e,p,zTop,end.z);let n2=null;if(w&&w.p2){end=pipeEnd(A,w.p2,w.zK);const f2=facadeNear(A,w.p2,.6,w.li);n2=f2?f2.n:null}
- return{p,zTop,zBot:end.z,o,via,terr:end.terr,n:f?f.n:null,wall:f?f.q:null,da:via==='terrasse'&&e.da?e.da:null,weg:w&&w.p2?{...w,n:n2||(f?f.n:null)}:null,frei:!!(w&&w.frei)}}
+ return{p,zTop,zBot:end.z,o,via,terr:end.terr,n:f?f.n:null,wall:f?f.q:null,da:DWR?DWR.da:via==='terrasse'&&e.da?e.da:null,...(DWR&&DWR.ohneKasten?{ohneK:1}:{}),weg:w&&w.p2?{...w,n:n2||(f?f.n:null)}:null,frei:!!(w&&w.frei)}}
 // Höhe der Leitung vom Einlauf zum Fallrohr: unter der Abdichtung beim Ablauf (Ablaufkörper mit seitlichem Abgang), durch die Brüstung in den Wasserfangkasten (Christian 25.12.2026 «kein DW-Anschluss»)
 function leitZ(t,D){let za=t.ok;try{if(C.gef6&&C.gef6.zAb)za=C.gef6.zAb(t,D)}catch(_){}return Math.max(t.zd+.05,za-.1)}
 // Abläufe ohne Fallrohr in der Nähe (gleiche Regel wie die Prüfung)
@@ -228,8 +230,9 @@ function flaechen(L){const A=ana();if(!A)return;const key=sig()+JSON.stringify(C
   for(const x of mitDa){x.g.flaeche=Math.round((proF.get(x)||0)*100)/100;x.g.flaecheArt='gefaelle'}
   if(ohne.length){const rest=Math.max(0,tot-mitDa.reduce((s2,x)=>s2+(x.g.flaeche||0),0));for(const x of ohne){x.g.flaeche=Math.round(rest/ohne.length*100)/100;x.g.flaecheArt='geteilt'}}}
  const RG=C.roofGeo(),dach=L.filter(x=>x.g.via==='rinne'||x.g.via==='flachdach');if(RG&&RG.poly&&dach.length){const m=new Map();
-  raster([RG.poly],q=>{let b=null,bd=1e9;for(const x of dach){const d=len(sub(x.g.o||x.e.p,q));if(d<bd){bd=d;b=x}}m.set(b,(m.get(b)||0)+S*S)});
-  for(const x of dach){x.g.flaeche=Math.round((m.get(x)||0)*100)/100;x.g.flaecheArt='naechstes'}}
+  if(RG.entw&&dach.some(x=>x.g.da)){/* mod:dachwasser Gefälle: Dachfläche bis zum Dachrand, das Vordach tropft aussen ab */raster([RG.innen],q=>{const b=C.dachw.zuRohr(RG,q,dach.filter(x=>x.g.da));m.set(b,(m.get(b)||0)+S*S)})}
+  else raster([RG.poly],q=>{let b=null,bd=1e9;for(const x of dach){const d=len(sub(x.g.o||x.e.p,q));if(d<bd){bd=d;b=x}}m.set(b,(m.get(b)||0)+S*S)});
+  for(const x of dach){x.g.flaeche=Math.round((m.get(x)||0)*100)/100;x.g.flaecheArt=RG.entw&&x.g.da?'gefaelle':'naechstes'}}
  FL.k=key;FL.m=new Map(L.filter(x=>x.g.flaeche!=null).map(x=>[x.e.id,[x.g.flaeche,x.g.flaecheArt]]))}
 const FL={k:null,m:null};
 
@@ -373,7 +376,7 @@ function build3(model3,{pick,li}){const A=ana(),M=C.M;if(!A)return;const cutTop=
    const zt2=zk-.06,sr=b(isS?'sel':'blech');cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+1],[p[0],p[1],zt2],.05);const n=W0.n||g.n||[0,-1];for(let z=zb0+1.4;z<zt2-.2;z+=2){cyl(zb.a,zb.ids,e.id,[p[0],p[1],z],[p[0],p[1],z+.035],.06);if(W0.art==='fassade')cyl(zb.a,zb.ids,e.id,[p[0]-n[0]*.05,p[1]-n[1]*.05,z+.017],[p[0]-n[0]*.1,p[1]-n[1]*.1,z+.017],.008,6)}
    cyl(sr.a,sr.ids,e.id,[p[0],p[1],zb0],[p[0],p[1],zb0+1],.056);box(sr.a,sr.ids,e.id,[p[0]-.17,p[1]-.17,p[0]+.17,p[1]+.17],zb0-.02,zb0+.03);
    if(g.da&&!g.innen){cyl(zb.a,zb.ids,e.id,[g.da[0],g.da[1],g.zTop],[g.p[0],g.p[1],g.zTop],.05);box(zb.a,zb.ids,e.id,[g.p[0]-.11,g.p[1]-.11,g.p[0]+.11,g.p[1]+.11],g.zTop-.2,g.zTop+.1)}continue}
-  const kes=g.da&&!g.innen,zt=g.o?g.zTop-.3:kes?g.zTop-.2:g.zTop;
+  const kes=g.da&&!g.innen&&!g.ohneK,zt=g.o?g.zTop-.3:kes?g.zTop-.2:g.zTop;if(g.ohneK)cyl(zb.a,zb.ids,e.id,[g.da[0],g.da[1],g.zTop],[p[0],p[1],g.zTop],.05);
   if(kes){/* Leitung vom Einlauf durch die Brüstung in den Wasserfangkasten */cyl(zb.a,zb.ids,e.id,[g.da[0],g.da[1],g.zTop],[p[0],p[1],g.zTop],.05);box(zb.a,zb.ids,e.id,[p[0]-.11,p[1]-.11,p[0]+.11,p[1]+.11],g.zTop-.2,g.zTop+.1)}
   if(zt-zb0<.1)continue;cyl(zb.a,zb.ids,e.id,[p[0],p[1],zb0+(g.terr?.12:0)],[p[0],p[1],zt],.05);
   if(g.o){cyl(zb.a,zb.ids,e.id,[p[0],p[1],zt],[g.o[0],g.o[1],g.zTop-.08],.05);cyl(zb.a,zb.ids,e.id,[g.o[0],g.o[1],g.zTop-.1],[g.o[0],g.o[1],g.zTop+.02],.055)}
@@ -564,16 +567,16 @@ function elevData({E,items,cuts,U,Dp,ivCut}){const A=ana();if(!A)return;const M=
     for(let k=0;k<=n;k++){const u=u0+.03+(u1-u0-.06)*k/n;items.push({t:'p',d:d-.011,pts:[[u-.02,t.zp+.025],[u+.02,t.zp+.025],[u+.02,t.zg-.04],[u-.02,t.zg-.04]],u0:u-.02,u1:u+.02,fill:'#fff'})}}}}
  // Fallrohre in der Ansicht
  for(const {e:{id:bid},g} of pipes()){const kes=g.da&&!g.innen;if(kes&&E.cut){const da=Dp(g.da),dp=Dp(g.p);if((da<0)!==(dp<0)){/* Schnitt durch die Leitung: Rohr geschnitten */const k=da/((da-dp)||1),uc=U(add(g.da,mul(sub(g.p,g.da),k)));cuts.push({u0:uc-.05,u1:uc+.05,z0:g.zTop-.05,z1:g.zTop+.05,mat:'frame',bid})}}
-  const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:kes?g.zTop-.2:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e,t)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t,bid});
+  const d=Dp(g.p);if(E.cut&&d<=.06)continue;const u=U(g.p),zt=g.o?g.zTop-.3:kes&&!g.ohneK?g.zTop-.2:g.zTop,z0=g.zBot+(g.terr?.12:0),P=(a,b,c,e,t)=>({t:'p',d:d-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t,bid});
   if(zt-z0<.1)continue;
   if(g.weg){/* Verzug unter der Platte zum Pfosten/an die Fassade (Christian 25.12.2026 22:42) */const W0=g.weg,d2=Dp(W0.p2),dd=Math.min(d,d2);if(E.cut&&Math.max(d,d2)<=.06)continue;const u2=U(W0.p2),zk=W0.zK,P2=(a,b,c,e,t)=>({t:'p',d:dd-.06,pts:[[a,c],[b,c],[b,e],[a,e]],u0:a,u1:b,fill:'#f2f2f2',s50:t});
    const poly=bandP([[u2,g.zBot],[u2,zk-.06],[u,zk],[u,zt]],.05),uu=poly.map(q=>q[0]);items.push({t:'p',d:dd-.06,pts:poly,u0:Math.min(...uu),u1:Math.max(...uu),fill:'#f2f2f2',s50:'rohr',uP:u2});
-   if(kes)items.push(P(u-.11,u+.11,g.zTop-.2,g.zTop+.1,'kessel'));for(let z=g.zBot+1.4;z<zk-.3;z+=2)items.push(P2(u2-.065,u2+.065,z,z+.035,'schelle'));items.push(P2(u2-.056,u2+.056,g.zBot,g.zBot+1));continue}
+   if(kes&&!g.ohneK)items.push(P(u-.11,u+.11,g.zTop-.2,g.zTop+.1,'kessel'));for(let z=g.zBot+1.4;z<zk-.3;z+=2)items.push(P2(u2-.065,u2+.065,z,z+.035,'schelle'));items.push(P2(u2-.056,u2+.056,g.zBot,g.zBot+1));continue}
   // Rohr als ein Band mit gleichem Durchmesser, auch im schrägen Etagenbogen (Christian 13.12.2026: «Leitung hat immer den gleichen Durchmesser auch in der Schräge»)
   const line=[[u,z0],[u,zt]];let uo=null,zo=null;if(g.o){uo=U(g.o);zo=g.zTop-.08;line.push([uo,zo])}
   const poly=bandP(line,.05),uu=poly.map(q=>q[0]);items.push({t:'p',d:d-.06,pts:poly,u0:Math.min(...uu),u1:Math.max(...uu),fill:'#f2f2f2',s50:'rohr',uP:u,bid});
   if(g.o)items.push(P(uo-.055,uo+.055,zo,g.zTop+.02));
-  if(kes)items.push(P(u-.11,u+.11,g.zTop-.2,g.zTop+.1,'kessel'));/* Wasserfangkasten, darin endet die Leitung aus der Brüstung */
+  if(kes&&!g.ohneK)items.push(P(u-.11,u+.11,g.zTop-.2,g.zTop+.1,'kessel'));/* Wasserfangkasten, darin endet die Leitung aus der Brüstung */
   const st=Math.min(2,(zt-g.zBot-.6)/Math.max(1,Math.ceil((zt-g.zBot-.6)/2)));for(let z=g.zBot+.6;z<zt-.2;z+=st)items.push(P(u-.065,u+.065,z,z+.035,'schelle'));
   if(!g.terr)items.push(P(u-.056,u+.056,g.zBot,g.zBot+1))}}
 C.HOOKS.elevData.push(elevData);

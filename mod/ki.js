@@ -204,9 +204,9 @@ function finish(q,st0,r,ctext,calls){
  DRY++;try{restore(st0)}finally{DRY--}
  zeigen(P)}
 function zeigen(P){const {q,d,ctext,calls,afterCur}=P;PEND=P;ZULETZT=null;P.log=buch(q,'vorschau',ctext||P.label.replace(/^KI: /,''),{steps:P.steps.slice(0,12),...(P.xlog||{})});
- const nCh=(d.add||[]).length+(d.chg||[]).length+(d.del||[]).length;
+ const eig=L=>(L||[]).filter(it=>!(it[0]==='fallrohr'&&it[1].auto)),nCh=eig(d.add).length+eig(d.chg).length+eig(d.del).length;// Fallrohre, die das CAD selbst nachführt, sind keine Änderung des Befehls
  const nW=(String(q).match(/[A-Za-zÄÖÜäöüé]{2,}/g)||[]).length;
- if(!OPT.preview&&!d.del.length||(!calls&&!ctext&&!P.masse&&nCh<5&&nW<=3)){execPend();return}// kurze, klare Befehle (z. B. «L 2 W 30», «dreh 90») sofort; Sätze, Claude-Aufträge und grössere Änderungen mit Vorschau
+ if(!OPT.preview&&!eig(d.del).length||(!calls&&!ctext&&!P.masse&&nCh<5&&nW<=3)){execPend();return}// kurze, klare Befehle (z. B. «L 2 W 30», «dreh 90») sofort; Sätze, Claude-Aufträge und grössere Änderungen mit Vorschau
  const ids=new Set();d.chg.concat(d.del).forEach(it=>ids.add(it[1].id));
  if(!P.sanft){// wer gerade zeichnet, behält Geschoss, Ansicht und Auswahl
  if(C.M.levels.some(l=>l.id===afterCur))C.M.cur=afterCur;
