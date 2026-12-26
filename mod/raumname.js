@@ -41,7 +41,7 @@ function art(e){const s=e.s||'',S=Z&&Z.SYM[s];let n='';if(/^ap_/.test(s)&&S){try
  if(s==='verteiler')return'el';
  return''}
 function inhalt(r){const k=new Set();for(const e of C.M.symb||[]){if(e.lv!==r.lv||!e.p||e.ab)continue;const a=art(e);if(a&&C.inPoly(e.p,r.poly))k.add(a)}return k}
-function istUG(lv){const L=C.lvOf(lv);if(!L)return false;return /^(UG|\d*\.?\s*UG|KG)$/i.test(L.id)||/unter|keller/i.test(L.name||'')||(L.z!=null&&L.z<-1)}
+function istUG(lv){const L=C.lvOf(lv);if(!L)return false;if(/erdgeschoss|obergeschoss|attika|dach/i.test(L.name||''))return false/* umbenannt: der Name gilt (Christian 26.12.2026) */;return /^(UG|\d*\.?\s*UG|KG)$/i.test(L.id)||/unter|keller/i.test(L.name||'')||(L.z!=null&&L.z<-1)}
 function bdDist(p,poly){let m=1e9;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],v=sub(b,a),l2=dot(v,v)||1e-12,t=Math.max(0,Math.min(1,dot(sub(p,a),v)/l2));m=Math.min(m,Math.hypot(p[0]-a[0]-v[0]*t,p[1]-a[1]-v[1]*t))}return m}
 function tueren(r){let n=0;for(const o of C.M.open||[]){if(o.kind!=='tuer')continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==r.lv)continue;
   let I;try{I=C.infC.get(w.id)||C.info(w)}catch(x){continue}const q=C.pt(I,o.t+(o.w||0)/2,0),q2=C.pt(I,o.t,0);if(Math.min(bdDist(q,r.poly),bdDist(q2,r.poly))<(I.T||.3)/2+.12)n++}return n}

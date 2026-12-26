@@ -44,7 +44,7 @@ const css=document.createElement('style');css.textContent=
 document.head.appendChild(css);
 let ADD=null;// Knopf merken: das Neuzeichnen der Liste hängt ihn aus dem Dokument
 function addlvHin(){const b=ADD=document.getElementById('addlv')||ADD,ul=$('#pbtree [data-g="gr"] ul');if(!b||!ul)return;
- let li=ul.querySelector('li.p2add');if(li&&li.firstChild===b)return;
+ let li=ul.querySelector('li.p2add');if(li&&li.firstChild===b){if(ul.firstChild!==li)ul.insertBefore(li,ul.firstChild)/* immer zuoberst, über der Dachaufsicht (Christian 26.12.2026) */;return}
  if(!li){li=document.createElement('li');li.className='p2add';ul.insertBefore(li,ul.firstChild)}
  li.appendChild(b);b.className='';b.textContent='+ Geschoss darüber';b.title='Neues Geschoss oben: nur Aussenwände oder ganzes Geschoss 1:1 kopieren, auch mehrfach'}
 H.refresh.push(addlvHin);H.start.push(()=>{setTimeout(addlvHin,0);const t=$('#pbtree');if(t)new MutationObserver(addlvHin).observe(t,{childList:true})});

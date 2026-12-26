@@ -190,3 +190,18 @@ C.HOOKS.checks.push(()=>{const mn=C.kwl();if(!mn)return[];const out=[],M=C.M,top
  for(const lv of M.levels){if(lv===top||topFlach(lv))continue;const d=DK(lv);if(d<mn-.004)out.push(['w',`Decke über ${lv.name}: Beton ${cm(d)} cm, mit kontrollierter Lüftung mind. ${cm(mn)} cm (Grundlagen).`,null])}
  const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(A)for(const t of A.terr){const d=t.zd-t.zu;if(d<mn-.004)out.push(['w',`Decke unter der Terrasse ${t.hi?t.hi.name:''}: Beton ${cm(d)} cm, mit kontrollierter Lüftung mind. ${cm(mn)} cm.`,null])}
  return out});
+
+/* ---------- Kote je Geschoss links in der Liste (Christian 26.12.2026: «Wo kann ich denn einstellen, auf welcher Höhe das Erdgeschoss ist
+   oder wo ich jetzt meine Wände einzeichne?») – derselbe Wert wie in der Tabelle oben, anklicken = eintippen ---------- */
+{const css=document.createElement('style');css.textContent='#pbtree li[data-pb^="l:"] .lvk::after{content:attr(data-k)}#pbtree li[data-pb^="l:"] .lvk{float:right;min-width:8px;min-height:12px;font-size:11px;color:#667;margin-left:6px;padding:0 4px;border-radius:3px;cursor:text}#pbtree li[data-pb^="l:"] .lvk:hover{background:#e8f0ff;color:#0a5bd8}#pbtree li.on .lvk{color:inherit;opacity:.85}';document.head.appendChild(css)}
+function lvKoten(){const t=document.getElementById('pbtree');if(!t||!C.M)return;const z0=C.kz0?C.kz0():0;
+ for(const li of t.querySelectorAll('li[data-pb^="l:"]')){const id=li.dataset.pb.slice(2),L=C.lvOf(id);if(!L)continue;const tx=Math.abs(L.z-z0)<.005?'±0.00':kote(L.z);let s=li.querySelector('.lvk');
+  if(s&&s.dataset.k===tx)continue;if(!s){s=document.createElement('span');s.className='lvk';s.dataset.lvk=id;s.title='OK fertig Boden: anklicken und eintippen (gleich wie im Register Grundlagen)';li.appendChild(s)}s.dataset.k=tx/* als ::after, nicht im Text des Geschossnamens */}}
+document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest('#pbtree .lvk');if(!s)return;e.preventDefault();e.stopPropagation();
+ const id=s.dataset.lvk,L=C.lvOf(id);if(!L)return;const r=s.getBoundingClientRect(),inp=document.createElement('input');inp.value=s.dataset.k||'';inp.className='lvkin';
+ Object.assign(inp.style,{position:'fixed',left:(r.left-4)+'px',top:(r.top-3)+'px',width:'72px',zIndex:3000,font:'12px system-ui',padding:'2px 4px'});document.body.appendChild(inp);inp.select();inp.focus();
+ let fertig=false;const zu=ok=>{if(fertig)return;fertig=true;const v=inp.value.trim();inp.remove();if(!ok)return;const n=num(v);const z0=C.kz0?C.kz0():0;
+  if(/^±?0([.,]0*)?$/.test(v))setKote(id,z0);else if(isFinite(n))setKote(id,n+z0);C.refresh&&C.refresh();lvKoten()};
+ inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')zu(true);if(ev.key==='Escape')zu(false)});inp.addEventListener('blur',()=>zu(false))},true);
+for(const ty of ['click','mousedown','dblclick'])document.addEventListener(ty,e=>{if(e.target.closest&&e.target.closest('#pbtree .lvk')){e.stopPropagation();e.preventDefault()}},true);
+H.refresh.push(lvKoten);H.start.push(()=>{const t=document.getElementById('pbtree');if(t)new MutationObserver(()=>lvKoten()).observe(t,{childList:true,subtree:false});lvKoten()});
