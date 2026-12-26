@@ -979,7 +979,7 @@ function renderPlan0(){RUH.z++;
    if(scale<=50||outer(i+1))kLine(p[3],p[2],lw(VX.wb(I,i+1,outer(i+1)?.5:.13)))}
    const endLine=(a,b,wd)=>{if(VL)wd=lw(VX.mlw('andere',.18));ws+=`<line x1="${W2S(a)[0]}" y1="${W2S(a)[1]}" x2="${W2S(b)[0]}" y2="${W2S(b)[1]}" stroke-width="${wd}"${sk}/>`};
    for(const [c,a,b] of [[m.A,p[0],p[3]],[m.B,p[1],p[2]]]){
-    if(c.s!==null){if(c.tr){if(!m.tr&&mat!=='daemm')endLine(a,b,lw(.25))}/* mod:trennung Fuge zur Dämmung dünn, Dämmung läuft ohne Strich durch */else{const LB=i<=I.core&&c.o&&c.o.wall===w.id?leibO(c.o):null;/* mod:leibung vor dem Mauerwerk liegt Dämmung: dort dünner Strich wie zwischen den Schichten */if(LB&&(LB.dK-LB.d0)*LB.sg>.005&&(I.d[i+1]-LB.d0)*LB.sg>.005){const sq=c.s,dm=(I.d[i]-LB.d0)*LB.sg>0?I.d[i]:LB.d0,q=pt(I,sq,dm);if(dm!==I.d[i])endLine(a,q,lw(VX.mlw(mat,.5)));endLine(q,b,lw(.13))}else endLine(a,b,lw(VX.mlw(mat,.5)))}}
+    if(c.s!==null){if(c.tr){if(!m.tr&&mat!=='daemm')endLine(a,b,lw(VX.mlw(mat,.5)))}/* mod:trennung Dämmung läuft ohne Strich durch; Christian 26.12.2026: Mauerwerk behält an der Trennung seine Strichstärke */else{const LB=i<=I.core&&c.o&&c.o.wall===w.id?leibO(c.o):null;/* mod:leibung vor dem Mauerwerk liegt Dämmung: dort dünner Strich wie zwischen den Schichten */if(LB&&(LB.dK-LB.d0)*LB.sg>.005&&(I.d[i+1]-LB.d0)*LB.sg>.005){const sq=c.s,dm=(I.d[i]-LB.d0)*LB.sg>0?I.d[i]:LB.d0,q=pt(I,sq,dm);endLine(a,b,lw(VX.mlw(mat,.5)))/* Christian 26.12.2026: Strich des Mauerwerks läuft durch, auch wo Leibungsdämmung davor liegt */}else endLine(a,b,lw(VX.mlw(mat,.5)))}}
     else{const E=c===m.A?m.E[0]:m.E[1];if(E.stroke==='all')endLine(a,b,lw(VX.mlw(mat,.5)));else if(E.stroke==='core'&&i===I.core&&scale<=50)endLine(a,b,lw(.25))}
    }
   },{lap:true});
