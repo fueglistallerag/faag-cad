@@ -16,7 +16,7 @@ const ALLG=[['mv','Verschieben',/^Verschieben$/],['co','Kopieren',/^Kopieren$/],
  ['del','Löschen',/^(Löschen|Abbruch \(gelb\))$/]];
 const AL=ALLG.filter(Boolean);
 // Reihenfolge der Bauteil-Befehle: Wichtiges zuerst, Seltenes zuletzt (landet bei wenig Platz unter «Mehr»)
-const VORN=[/^Typ wechseln/,/^Tiefe Vorwand/,/^Innen\/Aussen tauschen/,/^Als Brüstung/,/^Öffnungsart/,/^Flügel/,/^Masse und Öffnung/,/^Aufgehrichtung/,/^Anschlag/,/^Form /];
+const VORN=[/^Typ wechseln/,/^Tiefe Vorwand/,/^Innen\/Aussen tauschen/,/^Als Brüstung/,/^Öffnungsart/,/^Flügel/,/^Masse und Öffnung/,/^Eigenschaften übertragen/,/^Aufgehrichtung/,/^Anschlag/,/^Form /];
 const HINTEN=[/Projektnorden/,/^An Linie ausrichten/,/^Bad-Trennwand/,/^Nur dieses Stück/,/^Vorhangfassade/,/^Abbruch \(Stück\)/];
 const rang=t=>{let i=VORN.findIndex(r=>r.test(t));if(i>=0)return i;i=HINTEN.findIndex(r=>r.test(t));return i>=0?200+i:100};
 // Symbol je Befehl des Bauteils, für die Minileiste ohne Text. Ohne Symbol steht der Befehl dort unter «⋯».
@@ -27,7 +27,7 @@ const BILD=[[/^Typ wechseln/,'M2 3h12v3H2zM2 10h12v3H2zM5 6v4M11 6v4'],[/^Tiefe 
  [/^Oberflächen/,'M2 2h12v12H2zM2 8h12M8 2v6M5 8v6M11 8v6'],[/^Untersicht/,'M1 3h14M3 6h10M5 9h6'],[/^Raum (kalt|warm|beheizt)/,'M8 1v14M2 4.5l12 7M14 4.5l-12 7'],[/^Treppe umdrehen/,'M2 13h3v-3h3V7h3V4h3M3 5l2-2 2 2M5 3v4'],[/^Antritt/,'M2 14h4v-4h4V6h4M2 2h5v5H2z'],[/^Spiegeln links/,'M8 1v14M2 12h2v-3h2M14 12h-2v-3h-2'],[/^Form/,'M2 14V6h8V2h4M6 14v-4h8V6'],[/^Wandabstand/,'M2 1v14M5 8h9M7 6L5 8l2 2M14 3v10'],[/^Ummauern/,'M1 1h14v14H1zM5 5h6v6H5z'],
  [/^Einfügen/,'M5 3H3v11h10V3h-2M5 1.5h6v3H5zM8 7v5M5.5 9.5L8 12l2.5-2.5'],[/^Alles wählen/,'M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3M5 5h6v6H5z'],[/^Plan drehen/,'M13 5a6 6 0 1 0 1 4M13 1v4H9M6 6h4v4H6z'],[/^Plan gerade/,'M2 2h12v12H2zM8 11V5M6 7l2-2 2 2'],[/^Mit Umgebung/,'M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4M4 8l4-3 4 3v4H4z'],
  [/^Geometerplan ganz/,'M2 2h12v12H2zM2 9l5-3 7 4M7 2v4'],[/^Ausschnitt/,'M4 1v11h11M1 4h11v11'],[/^Hausseite/,'M1 13L15 3M4 14l7-5'],
- [/^Typ bearbeiten/,'M2 14l1-4 8-8 3 3-8 8z'],[/^Eigenschaften/,'M2 4h12M2 8h12M2 12h12M5 2.5v3M10 6.5v3M6 10.5v3'],[/^(Ausgezogen|Gestrichelt)/,'M1 5h14M1 11h3M6.5 11h3M12 11h3']];
+ [/^Typ bearbeiten/,'M2 14l1-4 8-8 3 3-8 8z'],[/^Eigenschaften übertragen/,'M3 13l.8-3L10.7 3 13 5.3 6 12.2zM9.2 4.5l2.3 2.3'],[/^Eigenschaften/,'M2 4h12M2 8h12M2 12h12M5 2.5v3M10 6.5v3M6 10.5v3'],[/^(Ausgezogen|Gestrichelt)/,'M1 5h14M1 11h3M6.5 11h3M12 11h3']];
 const bild=t=>{const b=BILD.find(b=>b[0].test(t));return b?b[1]:''};
 const sv=d=>`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const kurz=t=>t.length>24?t.replace(/\s*\([^)]*\)\s*$/,''):t;
