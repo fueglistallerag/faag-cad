@@ -46,21 +46,20 @@ function fenster(D,{E,U,Dp,ivCut,M}){const cuts=D.cuts,pt=C.pt;
   for(const o of C.opsOf(w)){if(o.kind!=='fenster')continue;const lo=o.t-o.w/2,hi=o.t+o.w/2;let f0;
    if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=C.kF(o,I);
    const ds=Q(lo,hi,f0,f0+.07).map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;
-   const full=ivCut(Q(lo,hi,I.d[0]+.06,I.d[n]-.08));if(!full)continue;const zb=lv.z+(o.sill||0),zt=zb+o.h,a=f0;
+   const full=ivCut(Q(lo,hi,I.d[0]+.06,I.d[n]-.08));if(!full)continue;const zb=lv.z+(o.sill||0),zo=zb+o.h,rv=C.rvO(o),zt=zo-rv/* mod:rahmenverb OK Fenster ohne Verbreiterung */,a=f0;
    // Lage einer Tiefe d auf der Schnittlinie
    const ud=d=>{const f=s=>Dp(pt(I,s,d)),f0_=f(0),f1=f(1);if(Math.abs(f1-f0_)<1e-9)return null;const s=-f0_/(f1-f0_);return U(pt(I,s,d))};if(ud(a)===null)continue;
    const inR=c=>!c.poly&&c.u0>=full[0]-1e-3&&c.u1<=full[1]+1e-3;
    for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!inR(c))continue;
-    if(['frame','glas','holz'].includes(c.mat)&&c.z0>=zb-.06&&c.z1<=zt+1e-4)cuts.splice(i,1);
-    else if(c.mat==='daemm'&&Math.abs(c.z1-zt)<1e-4&&c.z0>zt-.1&&c.z0<zt-1e-3)cuts.splice(i,1)}// Überdämmung des Kerns neu
+    if(['frame','glas','holz'].includes(c.mat)&&c.z0>=zb-.06&&c.z1<=zo+1e-4)cuts.splice(i,1)}
    const add=(pts,mat,x)=>{const q=pts.map(([d,z])=>[ud(d),z]);cuts.push(P(q,mat,Object.assign({s50:'fen'},x||{})))};
    const mir=pts=>pts.map(([d,z])=>[d,zb+zt-z]);
    const BR=[[a,zb],[a+.07,zb],[a+.07,zb+.045],[a+.03,zb+.045],[a+.03,zb+.07],[a,zb+.07]];// Blendrahmen mit Anschlag
    const FL=[[a+.032,zb+.047],[a+.07,zb+.047],[a+.07,zb+.02],[a+.092,zb+.02],[a+.092,zb+.125],[a+.032,zb+.125]];// Flügel, nach innen versetzt (Überschlag)
    add(BR,'frame');add(mir(BR),'frame');add(FL,'frame');add(mir(FL),'frame');
    if(zt-zb>.3)add([[a+.047,zb+.125],[a+.077,zb+.125],[a+.077,zt-.125],[a+.047,zt-.125]],'glas');
-   // Überdämmung Blendrahmen oben wie Grundriss und Fassade: 2 cm Rahmen bleiben sichtbar (C.lapO)
-   {const lp=C.lapO(o);if(lp>.002&&I.ly.some(l=>l[0]==='daemm')&&I.d[n]<a-.02)add([[I.d[n],zt-lp],[a,zt-lp],[a,zt],[I.d[n],zt]],'daemm')}
+   if(rv>.002)add([[a,zt],[a+.07,zt],[a+.07,zo],[a,zo]],'frame',{rvo:1});
+   // Die Überdämmung des Blendrahmens (2 cm bleiben sichtbar, C.lapU) kommt mit der Dämmung darüber in einem Stück aus dem Kern
    if((o.sill||0)>.05){// Fensterbank aussen: stösst am Rahmen an, 4 cm vor die Fassade, Tropfkante
     const e=I.d[n]-.04;add([[a,zb],[e,zb-.02],[e,zb-.055],[e+.008,zb-.055],[e+.008,zb-.032],[a,zb-.014]],'frame',{bank:1});
     if((o.sill||0)>.3){// Fensterbrett innen: vom Rahmen bis 2 cm vor die Wand, Brüstung 2.5 cm tiefer, Montagefuge unter dem Rahmen
@@ -78,11 +77,12 @@ function auflager(D,{M,FA}){const cuts=D.cuts;
     for(const c of cuts)if(!c.poly&&c.mat==='daemm'&&c.u0>=p-1e-3&&c.u1<=q+1e-3&&c.z1>zS-dk&&c.z0<zS-dk)c.z1=zS-dk}}})}
 
 /* ---------- Frostriegel, Perimeterdämmung ---------- */
-function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.levels[0],cuts=D.cuts,pt=C.pt,zP0=l0.z-(C.faOf?C.faOf(l0):FA)-BPD(),zR=terZ()-k.fr;if(zR>zP0-.05)return;
+function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.levels[0],cuts=D.cuts,pt=C.pt,zP0=l0.z-(C.faOf?C.faOf(l0):FA)-BPD(),zR0=terZ()-k.fr;
  const rg=[];
  for(const w of M.walls.filter(w=>w.lv===l0.id)){const I=C.infC.get(w.id);if(!I||!I.ly.some(l=>l[0]==='daemm'))continue;const n=I.ly.length,Q=(dA,dB)=>[pt(I,0,dA),pt(I,I.L,dA),pt(I,I.L,dB),pt(I,0,dB)];
   const ci=ivCut(Q(I.d[I.core],I.d[I.core+1])),ii=ivCut(Q(I.d[I.core+1],I.d[n]));if(!ci||!ii)continue;const out=(ii[0]+ii[1])/2>(ci[0]+ci[1])/2?1:-1,wr=Math.max(ci[1]-ci[0],.25);
-  const r=out>0?[ci[1]-wr,ci[1]]:[ci[0],ci[0]+wr];rg.push(r);
+  const zR=C.frostT?C.frostT.uk(w):zR0;/* mod:frostterrain UK ab dem tiefsten Terrain entlang der Wand (Christian 26.12.2026) */if(zR>zP0-.05)continue;
+  const r=out>0?[ci[1]-wr,ci[1]]:[ci[0],ci[0]+wr];r.z=zR;rg.push(r);
   for(const c of cuts)if(!c.poly&&c.mat==='daemm'&&c.u0>=ii[0]-1e-3&&c.u1<=ii[1]+1e-3&&c.z0<zP0+.2&&c.z0>zR)c.z0=zR;// Perimeterdämmung bis UK Frostriegel
   // XPS unter der Platte nur innerhalb des Riegels
   for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='daemm'||Math.abs(c.z1-zP0)>1e-4)continue;const lim=out>0?r[0]:r[1];
@@ -90,7 +90,7 @@ function frost(D,{M,FA,ivCut}){const k=cfg();if(!(k.fr>0))return;const l0=M.leve
  if(!rg.length)return;
  // Platte und Riegel als ein Betonkörper (ohne Trennlinie)
  for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='beton'||Math.abs(c.z0-zP0)>1e-4)continue;const mine=rg.filter(r=>r[1]>c.u0-.01&&r[0]<c.u1+.01).sort((a,b)=>b[0]-a[0]);if(!mine.length)continue;
-  const pts=[[c.u0,c.z1],[c.u1,c.z1],[Math.max(c.u1,mine[0][1]),c.z0]];for(const r of mine){pts.push([r[1],c.z0],[r[1],zR],[r[0],zR],[r[0],c.z0])}pts.push([Math.min(c.u0,mine[mine.length-1][0]),c.z0]);
+  const pts=[[c.u0,c.z1],[c.u1,c.z1],[Math.max(c.u1,mine[0][1]),c.z0]];for(const r of mine){pts.push([r[1],c.z0],[r[1],r.z],[r[0],r.z],[r[0],c.z0])}pts.push([Math.min(c.u0,mine[mine.length-1][0]),c.z0]);
   const q=pts.filter((p,j)=>j===0||Math.hypot(p[0]-pts[j-1][0],p[1]-pts[j-1][1])>1e-6);cuts.splice(i,1,P(q,'beton',{s50:'frost'}))}}
 
 /* ---------- Bodenaufbau: Randdämmstreifen ---------- */

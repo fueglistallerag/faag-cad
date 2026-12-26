@@ -34,7 +34,7 @@ const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s
 // Aussendämmung; ohne Überdeckung (innen bündig, keine Dämmung) steht nur der rohe Sturz.
 function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(x.kind==='tuer')return C.lapO(x);if(!I||x.kind!=='fenster'||x.lage==='innen'||!C.deckt(x,I))return 0;return C.lapO(x)}
 // Höhe, um die die Dämmung den Rahmen oben überdeckt (Tür mit Rahmen bis Decke: samt Verbreiterung, Anschlagstein: nichts)
-const lapH=x=>x.kind==='tuer'?C.tuerO(x).l:lapOf(x);
+const lapH=x=>x.kind==='tuer'?C.tuerO(x).l:lapOf(x)>0?C.lapU(x):0;
 function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapH(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
 const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
 

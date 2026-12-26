@@ -22,8 +22,9 @@ C.buerotypen={T};
    Terrain = Terrain aussen (Grundlagen › Fundation), bezogen auf OK FB Erdgeschoss. */
 const SOCKEL=.6;
 function terrainZ(){const L=C.M.levels,eg=L.find(l=>l.id==='EG')||L[0];return (eg?eg.z:0)+(C.s50ter?C.s50ter.get():0)}
-C.HOOKS.elevData.push(({cuts})=>{const zs=terrainZ()+SOCKEL,neu=[];
+C.HOOKS.elevData.push(X=>{const {cuts}=X,z0=terrainZ()+SOCKEL,neu=[];
  for(const c of cuts){if(c.mat!=='daemm'||c.poly||c.z1-c.z0<.5||c.art==='d_xps'||c.u1-c.u0>.6)continue;// nur stehende Dämmung (Wand), nicht Bodenaufbau
+  const zs=C.frostT?C.frostT.sockelZ(c,X):z0;/* mod:frostterrain 60 cm über dem echten Terrain an der Wand */
   if(c.z0>=zs-1e-4)continue;if(c.z1<=zs+1e-4){c.art='d_xps';c.sockel=1;continue}
   neu.push(Object.assign({},c,{z1:zs,art:'d_xps',sockel:1}));c.z0=zs}
  cuts.push(...neu)});

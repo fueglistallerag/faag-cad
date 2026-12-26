@@ -26,7 +26,9 @@ function geo(E){return{U:q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],Dp:E.Dp||(
 function ivCut(P,U,Dp){const us=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=Dp(a),db=Dp(b);if((da<=0&&db>0)||(da>0&&db<=0)){const t=da/(da-db);us.push(U(add(a,mul(sub(b,a),t))))}}return us.length>=2?[Math.min(...us),Math.max(...us)]:null}
 // Trefferflächen: {id,d,u0,u1,z0,z1} oder {id,d,pts}; d = Tiefe (klein = vorne)
 function hits(D){const E=D.E,{U,Dp}=geo(E),out=[];C.joints();
- for(const i of D.items){if(!i.o||(i.t!=='w'&&i.t!=='d'))continue;const l=i.lap||0;out.push({id:i.o.id,d:i.d,u0:i.u0-l,u1:i.u1+l,z0:i.z0,z1:i.z1+l})}
+ for(const i of D.items){if(!i.o||(i.t!=='w'&&i.t!=='d'))continue;const l=i.lap||0;out.push({id:i.o.id,d:i.d,u0:i.u0-l,u1:i.u1+l,z0:i.z0,z1:i.z1+(i.lapT??l)})}
+ // geschnittenes Fenster, geschnittene Tür: vor der Wand anklickbar (Christian 26.12.2026: «Im Schnitt wenn ich auf das Fenster klicke»)
+ if(E.cut)for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id),lv=w&&C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,a=o.t-o.w/2,b=o.t+o.w/2,iv=ivCut([C.pt(I,a,I.d[0]),C.pt(I,b,I.d[0]),C.pt(I,b,I.d[n]),C.pt(I,a,I.d[n])],U,Dp);if(iv)out.push({id:o.id,d:-1.1,u0:iv[0],u1:iv[1],z0:lv.z+(o.sill||0),z1:lv.z+(o.sill||0)+o.h})}
  for(const w of C.M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length;
   const P=[C.pt(I,0,I.d[0]),C.pt(I,I.L,I.d[0]),C.pt(I,I.L,I.d[n]),C.pt(I,0,I.d[n])],ds=P.map(Dp),z0=lv.z,z1=C.wandTief(w)?lv.z+w.h:lv.z+lv.h;
   if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(P,U,Dp);if(iv)out.push({id:w.id,d:-1,u0:iv[0],u1:iv[1],z0,z1,wall:w});continue}
