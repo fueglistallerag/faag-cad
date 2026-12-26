@@ -42,7 +42,7 @@ function lenIn(m,u){u=u||einheit();if(!isFinite(+m))return'';if(!aufMm(+m))m=Mat
  const mm=Math.round(m*1000);return mm%10?(mm/1000).toFixed(3):(mm/1000).toFixed(2)}
 // Anzeige wie Plan-Mass: 17.225 → «17.22⁵», 17.227 → «17.227», 17.23 → «17.23»
 // Alles andere rundet wie die Vermassung auf den halben cm (Christian 26.12.2026: «zeigt auch eine andere Zahl an als die Vermassung»)
-function fmPlan(m){if(!isFinite(+m))return'';const h=Math.round(Math.abs(m)*200),sg=m<0&&h?'-':'';return sg+(Math.floor(h/2)/100).toFixed(2)+(h%2?'⁵':'')}
+function fmPlan(m){if(!isFinite(+m))return'';const h=Math.round(Math.abs(m)*200+.0025)/* genau zwischen zwei halben cm: überall gleich aufrunden */,sg=m<0&&h?'-':'';return sg+(Math.floor(h/2)/100).toFixed(2)+(h%2?'⁵':'')}
 const nahMm=v=>Math.abs(v*1000-Math.round(v*1000))<.05;
 function fmMm(m){if(!isFinite(+m))return'';if(!nahMm(+m))return fmPlan(m);const mm=Math.round(Math.abs(m)*1000),sg=m<0&&mm?'-':'',r=mm%10;
  if(!r)return sg+(mm/1000).toFixed(2);if(r===5)return sg+((mm-5)/1000).toFixed(2)+'⁵';return sg+(mm/1000).toFixed(3)}
