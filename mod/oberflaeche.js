@@ -54,7 +54,7 @@ const TTL={'pb:ein:ifc':'IFC-Datei wählen, danach: als Referenz einblenden oder
  'pb:pal:liste':'Planliste: Blätter wählen, als PDF, Druck oder ZIP ausgeben','pb:pal:aend':'Änderungsliste der Wolken (Index, Datum, Grund)'};
 // Gruppen, die links bleiben (Pläne und Ansichten). Weitere: C.RB.keep.add('id') oder Einträge mit draggable (Ansichten fürs Blatt).
 const KEEP=new Set(['gr','sn','fa','d3','pl','sit','dt']);
-const RB={tab:null,keep:KEEP,pb:PM,tools:TT,groups:GROUPS,ctx:{},extra:[],ort:ORT,lbl:LBL,ttl:TTL/* mod:winkel Tooltips von aussen */};// mod:register ort/lbl
+const RB={tab:null,keep:KEEP,pb:PM,tools:TT,groups:GROUPS,ctx:{},extra:[],ort:ORT,lbl:LBL,ttl:TTL/* mod:winkel Tooltips von aussen */,sym:{}/* mod:leistenfarbe Symbol je Schlüssel */};// mod:register ort/lbl
 C.RB=RB;
 const tabOfName=(n,def)=>{n=String(n||'');
  if(/zusammen|extern|bcf|kollision|team|fachplan|koordin/i.test(n))return EXT;
@@ -232,9 +232,9 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
  const tl=t=>`title="${esc(t[1])} (${esc(t[2])})"`;
  const aliasOf={};for(const e of PBX)if(ALIAS[e.key])aliasOf[ALIAS[e.key]]=e;
  for(const t of C.TOOLS){if(t[0]==='sel')continue;const [tab,g]=toolPlace(t);const a=aliasOf[t[0]],kk='t:'+t[0];
-  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(t[3])}<span data-k="${esc(KZ(kk,LBL[kk]||t[1]))}">${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
+  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(RB.sym[kk]||t[3])}<span data-k="${esc(KZ(kk,LBL[kk]||t[1]))}">${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
  for(const e of PBX){if(ALIAS[e.key]&&C.TOOLS.some(t=>t[0]===ALIAS[e.key]))continue;const [tab,g]=pbPlace(e);const lab=e.label.replace(/^\+\s*/,'').replace(/\s*…$/,'');
-  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span data-k="${esc(KZ(kk,LBL[kk]||lab))}">${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
+  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(RB.sym[kk]||IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span data-k="${esc(KZ(kk,LBL[kk]||lab))}">${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
  const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&ICK[key])ic=ICK[key];/* mod:raumfenster */if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span data-k="${esc(KZ(key,lab))}">${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());

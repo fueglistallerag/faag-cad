@@ -293,7 +293,7 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
   L.push('-')}
  if(!multi&&k==='open'){const o=el;
   if(o.kind==='tuer'||o.hinge)L.push(it('Aufgehrichtung wechseln',()=>{o.swing=o.swing==='out'?'in':'out';C.commit();C.say(o.swing==='out'?'Öffnet nach aussen.':'Öffnet nach innen.')}),it('Anschlag links/rechts',()=>{o.hinge=o.hinge==='r'?'l':'r';C.commit();C.say('Anschlag '+(o.hinge==='l'?'links':'rechts')+'.')}));
-  L.push(it('Vorlage …',null,'›','sub'));L.push('-')}
+  L.push({t:'Vorlage …',key:'›',sub:()=>(o.kind==='fenster'?C.FTPL:C.TTPL).map(T=>it(T.name+(o.tpl===T.id?' ✓':''),()=>applyTpl(o,T.id)))});L.push('-')}
  const geo=plan&&!(k==='open'&&!multi)&&!(ids.every(i=>C.kindOf(i)==='open'))&&!['roof','pk'].includes(k)&&!(xk(id)&&FIXED.includes(xk(id).pre));
  if(geo){L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'),it('Drehen 90°',()=>doRot(ids,90)),it('Drehen frei …',()=>startRot(ids,p)),it('Spiegeln ↔',()=>doMirror(ids,90)),it('Spiegeln ↕',()=>doMirror(ids,0)))}
  else if(plan&&k==='open'&&!multi)L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'));
@@ -320,7 +320,6 @@ function renderMenu(m,x,y,sub,st){const d=MENU||document.createElement('div');d.
   if(b.dataset.kx==='back'){renderMenu(m,x,y);return}
   const a=acts[+b.dataset.kx];if(!a)return;
   if(a.sub){renderMenu(m,x,y,a.sub(),a.t);return}// mod:fenstermenu – Untermenü aus HOOKS.ctx: {t,sub:()=>[items],key:'›'}
-  if(a.cls==='sub'){const o=C.findAny(m.id),list=o.kind==='fenster'?C.FTPL:C.TTPL;renderMenu(m,x,y,list.map(T=>it(T.name+(o.tpl===T.id?' ✓':''),()=>applyTpl(o,T.id))));return}
   closeMenu();if(a.f)a.f()};
  const W=window.innerWidth,Hh=window.innerHeight,r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,W-r.width-6))+'px';d.style.top=Math.max(4,Math.min(y,Hh-r.height-6))+'px'}
 function applyTpl(o,id){if(C.sel!==o.id)C.select(o.id);const s=document.querySelector('#props select[data-k="tpl"]');
@@ -358,4 +357,4 @@ H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const
 // für Tests und andere Erweiterungen
 // mod:sketch – Rechtsklick im 3D: Element → dieselben Einträge wie im Grundriss, leer → Einträge des 3D (leer=[{t,f,key}])
 function menu3(r,x,y,leer){closeMenu();const m=r.id&&(exists(r.id)||isSperr(r.id))?itemsFor(r):{hd:'3D',L:(leer||[]).map(e=>it(e.t,e.f,e.key)),id:null};if(m.L.length)renderMenu(m,x,y)}
-C.kontext={menu3,get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,modeDone,modeCancel/* mod:kontext3 */,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel
+C.kontext={menu3,menu:(m,x,y)=>{closeMenu();renderMenu(m,x,y)}/* mod:befehle dieselbe Liste unter einem Knopf der Leiste */,get MENU(){return MENU},get MODE(){return MODE},openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,modeDone,modeCancel/* mod:kontext3 */,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel
