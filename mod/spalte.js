@@ -36,7 +36,8 @@ body.spzieh,body.spzieh *{cursor:col-resize!important;user-select:none!important
 /* .grhin = Geschosshöhe und Decke, steht im Register Grundlagen */
 const leer=()=>{const s=props.querySelector('.sub');return !!(s&&/^Nichts gewählt/.test(s.textContent)&&![...props.children].some(e=>!e.matches('.ttl,.sub,.grhin')))||props.textContent.trim()===''};
 let LINKS=false,ST=null,WZ=false;
-function ort(st){ST=st;const wz=!!st&&!st.el&&st.key!=='t:sel'&&!leer()/* Werkzeug mit eigenen Einstellungen, z. B. Parkfeld */,l=!!(st&&st.el)||wz;if(l!==LINKS){LINKS=l;if(l)$('#kzCtx .kzcb').appendChild(props);else $('#propsh').after(props)}
+function ort(st){ST=st;const wz=!!st&&!st.el&&st.key!=='t:sel'&&!leer()/* Werkzeug mit eigenen Einstellungen, z. B. Parkfeld */,l=!!(st&&st.el)||wz;if(l!==LINKS||l&&props.parentNode.lastElementChild!==props)C.feldOffen();/* Umhängen nähme dem Feld den Fokus: Eingabe gilt vorher noch für das bisherige Bauteil */
+ if(l!==LINKS){LINKS=l;if(l)$('#kzCtx .kzcb').appendChild(props);else $('#propsh').after(props)}
  if(l){const cb=$('#kzCtx .kzcb'),t=$('#topt'),sym=/^ZS/.test(C.sel||'')||wz;if(sym?cb.lastElementChild!==t:cb.lastElementChild!==props)cb.appendChild(sym?t:props)}/* Symbol: zuerst die Masse, dann die Liste zum Tauschen */
  if(wz&&!WZ){pb.scrollTop=0;$('#kzCtx .kzcb').scrollTop=0}/* sonst stehen die Einstellungen über der weit gescrollten Liste */WZ=wz;
  auf()}
