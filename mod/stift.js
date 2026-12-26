@@ -204,5 +204,5 @@ addEventListener('resize',()=>{if(ST)platz()});
 /* ---------- Zugänge ---------- */
 const TEXT='Eigenschaften übertragen';
 H.ctx.push((el,id)=>{if(!info(id))return null;return[{t:TEXT,key:'MA',f:()=>starten(id)}]});
-if(C.RB)C.RB.extra.push(()=>({tab:'Zeichnen',group:'Ändern',icon:PEN,label:TEXT,title:TEXT+' (MA): das richtige Bauteil anklicken, dann die Bauteile, die gleich werden sollen, oder «Alle»',run(){if(ST)return ende();const L=C.kontext.selIds();starten(L.length===1?L[0]:null)},on:()=>!!ST}));
+if(C.RB)C.RB.extra.push(()=>({tab:'Zeichnen',group:'Ändern',icon:PEN,label:'Übertragen',title:TEXT+' (MA): das richtige Bauteil anklicken, dann die Bauteile, die gleich werden sollen, oder «Alle»',run(){if(ST)return ende();const L=C.kontext.selIds();starten(L.length===1?L[0]:null)},on:()=>!!ST}));
 C.stift={starten,ende,klick,info,ziele,anwenden,AN,get ST(){return ST}};
