@@ -6,8 +6,9 @@
 //    «Technik»), unter 4 m² «Reduit», lang und schmal mit mind. 2 Türen «Gang»; sonst bleibt der Grundname («Raum ?» bzw. «Zimmer n»).
 //    Christian 26.12.2026 «Schreibtisch und Bürostuhl geben Raum: Büro»: Schreibtisch oder Bürostuhl = «Büro», auch mit Besprechungstisch oder
 //    Sofa; Bett = «Zimmer», mit Küche oder mit Esstisch und Sofa bleibt es der Wohnraum. Kinderbett = Zimmer, Sessel/Couchtisch/TV-Möbel allein
-//    = «Wohnen», Kochinsel/Steamer-Hochschrank = Küche, Garderobe = «Entrée». Nur im UG: Waschmaschine/Tumbler = «Waschküche», Heizung/Boiler/
-//    Lüftung/Batterie = «Technik» (im Wohngeschoss nicht: diese Namen fallen aus der AZ, das soll kein Gerät im Reduit auslösen).
+//    = «Wohnen», Kochinsel/Steamer-Hochschrank = Küche, Garderobe = «Entrée». Waschmaschine/Tumbler ohne Bad, Küche oder Wohnmöbel = «Waschküche»,
+//    im Wohngeschoss ab 4 m² (darunter Reduit); zählt dort zur AZ (BauV § 32 Abs. 2, mod/nachweise.js). Nur im UG: Heizung/Boiler/Lüftung/
+//    Batterie = «Technik» (im Wohngeschoss nicht: Technik fällt aus der AZ, das soll kein Gerät im Reduit auslösen).
 //    Nutzung (SIA 416) folgt dem Namen, damit auch die Bodenbeläge (Kern BWD). Ändert sich der Inhalt, passt sich der Name an.
 //    Von Hand eingetippter Name bleibt fix (r.nameFix); Name löschen (Entf, «Raum ?») macht ihn wieder automatisch.
 //    Automatisch sind nur Räume «Raum ?» und neu gezeichnete Räume mit Grundnamen «Zimmer n» – bestehende Namen bleiben unberührt.
@@ -59,6 +60,7 @@ function ausForm(r,k){const A=Math.abs(C.polyArea(r.poly));if(A<.5)return null;
  if(istUG(r.lv))return k.has('el')||k.has('te')?'Technik':k.has('wm')?'Waschküche':'Keller';
  if(k.has('ga'))return'Entrée';
  if(A<4)return'Reduit';
+ if(k.has('wm'))return'Waschküche';
  let P=0;for(let i=0;i<r.poly.length;i++){const a=r.poly[i],b=r.poly[(i+1)%r.poly.length];P+=Math.hypot(b[0]-a[0],b[1]-a[1])}
  const s=P/2,dis=s*s-4*A,b=dis>0?(s-Math.sqrt(dis))/2:s/2,l=s-b;// Breite/Länge eines gleichwertigen Rechtecks
  if(b<=1.8&&l/b>=2.2&&tueren(r)>=2)return'Gang';
