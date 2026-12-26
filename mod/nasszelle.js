@@ -113,7 +113,7 @@ function zGrund(X){const lv=X.r.lv,L=X.L,HB=[];let o='';X.pts=[];
  const F=flaechen(T);const rg=(r,x)=>'M'+r.map(pf).join('L')+'Z';
  for(const f of F)o+=`<path d="${f.ringe.map(rg).join('')}" fill="${C.fillOf(f.art&&C.HATCH[f.art]?f.art:f.mat)}" fill-rule="evenodd" stroke="none"/>`;
  if(!RK){o+=C.blattEdit.greifGrund(lv,L,HB,X.um);for(const e of X.S)X.um[e.id]=[huelle(Z.geoS(e).box.map(L))]}
- const BP=C.auswahl&&C.auswahl.artVon(C.bwd(X.r)[0])==='platten';if(BP)o+=`<path d="${rg(X.P.map(L))}" fill="${PLF}" stroke="none" data-nzbf="1"/>`;
+ const BP=C.auswahl&&C.auswahl.artVon(C.bwd(X.r)[0])==='platten';if(BP)o+=`<path d="${rg(X.P.map(L))}" fill="${PLF}" stroke="none" data-nzbf="1"/>`+(C.tuerBelag?C.tuerBelag.von(X.r).map(t=>`<path d="${rg(t.P.map(L))}" fill="${PLF}" stroke="none" data-nzbt="1"/>`).join(''):'');/* mod:tuerbelag */
  if(H.nzBoden)o+=H.nzBoden(X);// mod:auswahl Einteilung Boden, unter den Apparaten
  for(const e of X.S)o+=apparat(X,e);// vor den Wandlinien, damit sie voll bleiben
  for(const dick of [0,1])for(const f of F)if(kern(f.mat)==!!dick)for(const r of f.ringe)r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(!amRand(a,b,HB))o+=li([a,b],dick?.5:.18,' stroke-linecap="square"')});
