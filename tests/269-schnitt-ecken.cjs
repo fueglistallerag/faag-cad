@@ -22,6 +22,12 @@ ok((await g.locator('text').textContent())==='40','Masszahl 40');
 await g.click();await W(200);await p.keyboard.press('Control+A');await p.keyboard.type('55');await p.keyboard.press('Enter');await W(600);
 b=await BK();ok(Math.abs(b-.55)<.002,'eingetippt 55 cm: Balken 55 cm ('+b.toFixed(3)+')');
 ok(await ev(()=>(CAD.M.terrasse||[]).some(e=>Math.abs(e.ueb-.55)<1e-6)),'gilt für diese Terrasse (M.terrasse[].ueb)');
+// Fenstertür auf die Terrasse: Rahmen bis auf die abgesenkte Decke, Dämmung bis an den Rahmen («Fensterrahmen bis Beton … sonst haben wir eine Wärmebrücke»)
+await ev(()=>{const C=CAD,M=C.M,w=M.walls.find(x=>x.lv==='OG'&&x.a[1]===6&&x.b[1]===6);M.open.push({id:'FT1',kind:'fenster',wall:w.id,t:6,w:1.2,h:2.3,sill:0});C.commit();C.renderElev()});await W(500);
+const FT=await ev(()=>{const D=CAD.elevData(),fr=D.cuts.find(c=>c.ftUnten===2),x=D.cuts.find(c=>c.ftUnten===1);if(!fr||!x)return{fr:!!fr,x:!!x};
+ const a=Math.min(fr.u0,x.u0),b=Math.max(fr.u1,x.u1),zL=fr.z0;const unten=D.cuts.find(c=>c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zL)<.003&&c.u0<a+.003&&c.u1>b-.003);
+ const drin=D.cuts.filter(c=>c.mat==='beton'&&!c.poly&&!c.thin&&c.u1>a+.003&&c.u0<b-.003&&c.z1>zL+.01&&c.z0<fr.z1-.01);return{fr:true,x:true,unten:!!unten,drin:drin.length,xps:x.art,hz:+(fr.z1-fr.z0).toFixed(3)}});
+ok(FT.fr&&FT.x&&FT.unten&&FT.drin===0&&FT.xps==='d_xps','Fenstertür: Rahmen und XPS bis auf die abgesenkte Decke, kein Beton unter der Tür '+JSON.stringify(FT));
 // Umriss geschlossen, eine Fläche je Material
 const U=await ev(()=>{const u=document.querySelector('#svg [data-s2um="beton"]'),d=u?u.getAttribute('d'):'';return{m:(d.match(/M/g)||[]).length,z:(d.match(/Z/g)||[]).length,lj:u&&u.getAttribute('stroke-linejoin'),f:document.querySelectorAll('#svg [data-usf="beton"]').length}});
 ok(U.m>0&&U.m===U.z&&U.lj==='miter','Beton-Umriss als geschlossene Ringe mit Gehrung '+JSON.stringify(U));
