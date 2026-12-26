@@ -88,12 +88,14 @@ document.getElementById('props')&&document.getElementById('props').addEventListe
 // Zahl der Tiefe an der Vorwand (am Bildschirm, wenn die Vorwand oder ein Apparat daran gewählt ist)
 H.planDraw.push(lv=>{if(!inPlan()||C.printing)return '';let o='';
  for(const v of C.M.walls){if(v.lv!==lv||!v.vw)continue;const selA=C.sel&&(C.sel===v.id||(C.M.symb||[]).some(s=>s.id===C.sel&&s.vw===v.id));if(!selA)continue;
-  const I=winfo(v),m=add(I.a,mul(I.u,I.L/2)),h=C.M.walls.find(x=>x.id===v.vw.h),n=h?face(h,v.vw.s).n:I.n;
-  const A=C.W2S(add(m,mul(n,-v.vw.d/2))),B=C.W2S(add(m,mul(n,v.vw.d/2))),q=C.W2S(add(m,mul(n,v.vw.d/2+.12)));
+  // Mass quer über die Vorwand, neben dem gewählten Apparat, angeschrieben und auf der Mauerseite (Christian 26.12.2026: «was heisst 15 beim WC?»)
+  const I=winfo(v),h=C.M.walls.find(x=>x.id===v.vw.h),n=h?face(h,v.vw.s).n:I.n,ap=C.sel!==v.id&&C.findAny(C.sel);let t=I.L/2;
+  if(ap){const T=Z.geoS(ap).box.map(c=>dot(sub(c,I.a),I.u)),l=Math.max(0,Math.min(...T)),r=Math.min(I.L,Math.max(...T));t=I.L-r>l?(r+Math.min(I.L,r+.5))/2:(l+Math.max(0,l-.5))/2}
+  const m=add(I.a,mul(I.u,t)),A=C.W2S(add(m,mul(n,-v.vw.d/2))),B=C.W2S(add(m,mul(n,v.vw.d/2))),l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,e=[(A[0]-B[0])/l,(A[1]-B[1])/l],txt='Vorwand '+Math.round(v.vw.d*1000)/10,bw=txt.length*6.4+12,ab=Math.abs(e[0])*bw/2+Math.abs(e[1])*9+7,q=[A[0]+e[0]*ab,A[1]+e[1]*ab];
   o+=`<g data-bad3vwm="${v.id}"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${BLAU}" stroke-width="1.2" pointer-events="none"/>`+
    `<circle cx="${A[0]}" cy="${A[1]}" r="2.2" fill="${BLAU}" pointer-events="none"/><circle cx="${B[0]}" cy="${B[1]}" r="2.2" fill="${BLAU}" pointer-events="none"/>`+
-   `<rect x="${q[0]-16}" y="${q[1]-10}" width="32" height="18" rx="4" fill="#fff" stroke="${BLAU}" pointer-events="none"/>`+
-   `<text data-tx="vw:${v.id}:d" x="${q[0]}" y="${q[1]+4}" text-anchor="middle" font-size="12" fill="${BLAU}" font-family="${C.FONT}" style="cursor:text">${Math.round(v.vw.d*1000)/10}</text></g>`}
+   `<rect x="${q[0]-bw/2}" y="${q[1]-9}" width="${bw}" height="18" rx="4" fill="#fff" stroke="${BLAU}" pointer-events="none"/>`+
+   `<text data-tx="vw:${v.id}:d" x="${q[0]}" y="${q[1]+4}" text-anchor="middle" font-size="12" fill="${BLAU}" font-family="${C.FONT}" style="cursor:text">${txt}<title>Tiefe der Vorwand in cm: anklicken und eintippen</title></text></g>`}
  return o});
 // Raumfläche: Vorwände aus dem Raumumriss ausschneiden (Grundumriss bleibt in r.vwBase)
 function notch(poly,v){const h=C.M.walls.find(x=>x.id===v.vw.h);if(!h)return poly;const F=face(h,v.vw.s);
