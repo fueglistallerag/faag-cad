@@ -21,8 +21,7 @@ const DEF=['t:messen','t:mass'/* mod:innenmass Vermassen neben Messen */,'t:room
 // Was auf schmalen Bildschirmen keinen Platz hat, steht von hinten her unter «Mehr ▾»; die Leiste bleibt gleich hoch.
 const GRP={};for(const [g,L] of [['Messen','t:messen t:mass'],['Ändern','t:stutzen t:runden t:abbr x:Bauteiltypen'],['Beschriften','t:text x:Beschriftung t:kote t:achse t:hilfsl t:refl'],['Schnitt und Detail','t:schnitt t:detail t:kamera t:kanal'],['Revision','t:wolke pb:pal:aend x:Freeze pb:beall:']])for(const k of L.split(' '))GRP[k]=g;
 const GROSS=new Set(DEF.slice(2,12).concat('pb:tm:vf','t:einbau','t:gelaender','pb:k+:'));
-// «Die ganz klaren Symbole brauchen keinen Text»: Name nur im Hinweis beim Darüberfahren
-const KLAR=new Set(['t:messen','t:fenster','t:tuer','t:treppe','pb:r:','t:text','t:kamera','x:Rückgängig','x:Wiederholen']);
+// Jeder Knopf mit Text (Christian 26.12.2026 nachmittags «überall Text», ersetzt «klare Symbole ohne Text» vom Morgen)
 const DEFHID=['x:Rückgängig','x:Wiederholen'/* stehen oben in der Kopfzeile */,'pb:tm:vf','t:einbau','t:gelaender'/* mod:gelaender unter Bauteil ▾ */,'x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
 const GAL={'t:wall':'wand','t:fenster':'fenster','t:tuer':'tuer','t:bauteil':'bauteil','pb:r:':'dach','t:symbol':'symbol'};
 let CFG=null;// {o:[Schlüssel in Reihenfolge], h:[ausgeblendet]}
@@ -39,7 +38,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="lscss">
 #rb .rbp[data-rbp="0"]{min-height:74.64px}/* gleiche Höhe wie vorher: Plan springt nicht */
 .rbb#lsGear svg{stroke-width:1.5}.rbb#lsGear>span{display:none}
 #rb .rbp[data-rbp="0"] .rbg{padding:0 5px;flex:none}#rb .rbp[data-rbp="0"] .rbb{min-width:44px}
-#rb .rbp[data-rbp="0"] .rbb.klar,#rb .rbp[data-rbp="0"] #lsGear{min-width:36px;justify-content:center;min-height:50px}#rb .rbb.klar>span{display:none}#rb .rbb.klar svg{width:29px;height:29px}
+#rb .rbp[data-rbp="0"] #lsGear{min-width:36px;justify-content:center;min-height:50px}
 #rb .rbk>div{display:grid;grid-template-rows:27px 27px;grid-auto-flow:column;gap:0 2px;align-content:start;justify-content:start}
 #rb .rbp[data-rbp="0"] .rbk .rbb{flex-direction:row;justify-content:flex-start;gap:4px;min-width:0;max-width:none;min-height:0;height:26px;padding:0 5px;white-space:nowrap;font-size:11.5px}
 #rb .rbp[data-rbp="0"] .rbk .rbb svg{width:19px;height:19px}
@@ -160,7 +159,7 @@ const labOf=b=>((b.querySelector('span')||b).textContent||'').replace(/\u00ad/g,
 let ITEMS=[];// [{k,lab,svg,grp}] für den Dialog
 function apply(){const P=P0();if(!P)return;
  const bs=[...P.querySelectorAll('.rbb')].filter(b=>b.id!=='lsGear');
- const map=new Map();for(const b of bs){const k=keyOf(b);if(!k||map.has(k))continue;if(!b.dataset.lsg){const g=b.closest('.rbg');b.dataset.lsg=GRP[k]||(g&&g.querySelector(':scope>small')?g.querySelector(':scope>small').textContent:'Weitere')}if(KLAR.has(k)){b.classList.add('klar');b.setAttribute('aria-label',labOf(b))}map.set(k,b)}
+ const map=new Map();for(const b of bs){const k=keyOf(b);if(!k||map.has(k))continue;if(!b.dataset.lsg){const g=b.closest('.rbg');b.dataset.lsg=GRP[k]||(g&&g.querySelector(':scope>small')?g.querySelector(':scope>small').textContent:'Weitere')}map.set(k,b)}
  // Reihenfolge: gespeicherte, dann neue Werkzeuge (sichtbar) in ihrer Reihenfolge
  const ord=CFG.o.filter(k=>map.has(k));for(const k of map.keys())if(!ord.includes(k))ord.push(k);
  const hid=new Set(CFG.h);ITEMS=ord.map(k=>{const b=map.get(k);return{k,lab:labOf(b),svg:(b.querySelector('svg')||{}).outerHTML||'',grp:b.dataset.lsg}});
