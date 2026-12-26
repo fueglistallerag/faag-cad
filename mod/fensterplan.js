@@ -27,7 +27,7 @@ function daten(o,w,I){const T=typ(o),flip=gespiegelt(I),oa=o.oa||(T&&T.oa)||(o.t
  const nf=oa==='fest'&&!o.teil?1:hs?Math.max(2,+o.fl||2):Math.max(1,Math.min(6,+o.fl||(T&&+T.fl)||(o.w>1.6?2:1)));
  const sp=v=>v==='l'?(flip?'r':'l'):v==='r'?(flip?'l':'r'):'';
  return{o,w,I,T,flip,oa:hs?'s':oa,hs,nf,hg:sp(o.hinge||'l'),fest:sp(o.fest||''),rb:T?+T.rb:(C.rbStd?C.rbStd():.07),fb:T?+T.fb:.055,rt:T?+T.rt:.07,stulp:!hs&&!!(T&&T.stulp)&&nf>1&&oa!=='fest',
-  sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:(o.mat||(T&&T.mat)||'')+(C.fenFaText&&C.fenFaText(o)?', aussen '+C.fenFaText(o):'')/* mod:fensterfarbe */,sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
+  sill:o.sill||0,glas:o.glas||(T&&T.glas)||'',mat:(o.mat||(T&&T.mat)||'')+(C.fenFaText&&C.fenFaText(o)?', aussen '+C.fenFaText(o):'')+(C.fenFiText&&C.fenFiText(o)?', innen '+C.fenFiText(o):'')/* mod:fensterfarbe */,sk:o.sk||'',skh:C.sonne?C.sonne.hoehe(o):0/* mod:sonnenschutz 0 = Laden ohne Kasten */,lv:w.lv}}
 // Umbau: zu bestellen sind die neuen Fenster. Gibt es keine neuen, zeigt der Plan die bestehenden (Bestandesaufnahme).
 const brauchbar=o=>o.kind==='fenster'&&!o.art&&!o.ea&&!o.ab;
 const nurBestand=()=>!C.M.open.some(o=>brauchbar(o)&&o.ph!=='b');
