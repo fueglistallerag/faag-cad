@@ -101,6 +101,7 @@ import './dach4.js';// mod:dach4 Dach bearbeitbar: Umriss = Aussenkante (auch sc
 import './masse3.js';// mod:masse3 Massketten an schrägen Fassaden, ausserhalb von Terrasse/Vordach, Gesamtkette x/y
 import './raumname.js';// mod:raumname Raumname aus dem Inhalt (Dusche, Bad, WC, Zimmer, Wohnen/Essen/Küche …), WC in die Wand schieben
 import './aussenmass.js';// mod:aussenmass Masse antippen treibt die Wand: Massketten (Gesamt/Teil), Aussenmass der Wand, feste Seite mit Pin (F)
+import './kimass.js';// mod:kimass Wandmasse aus einem Satz, Prüfung jeder KI-Änderung
 import './parzelle.js';// mod:parzelle Projektstart über die Parzelle (BAUZENTRO/Projektdaten → geo.admin.ch), Geometer-Höhen ins Gelände, Deckung prüfen
 import './fang2.js';
 import './wandbau2.js';// mod:wandbau2 Putz unabhängig, Haarlinien ohne Überstand/Keile, Öffnung schneidet auch darüberliegende Wände

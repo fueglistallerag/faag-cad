@@ -17,6 +17,10 @@ await p.evaluate(()=>{const C=CAD,s=C.findAny(S),I=C.infC.get(C.M.walls[3].id),i
 await breite(120);g=await gap();const t=await p.evaluate(()=>document.body.innerText.match(/Kein Platz[^\n]*/)?.[0]||'');const soll=await p.evaluate(()=>{const C=CAD,I=C.infC.get(C.M.walls[3].id),J=C.infC.get(C.M.walls[4].id);return Math.abs((J.a[0]-I.a[0])*I.n[0]+(J.a[1]-I.a[1])*I.n[1])-Math.max(...I.d.map(Math.abs))-Math.max(...J.d.map(Math.abs))-.04});const nenn=+(t.match(/höchstens ([\d,]+)/)||[0,'0'])[1].replace(',','.')/100;chk(Math.abs(nenn-soll)<.002,'grösste Breite stimmt mit dem Lichtmass − 2 × 2 cm: '+nenn+' / '+soll.toFixed(4));chk(g.w===.9&&/höchstens/.test(t),'zwischen zwei Wänden: Meldung, Breite bleibt ('+t+')');
 await p.screenshot({path:'/tmp/wandfix2.png'});
 await p.keyboard.press('Control+z');
+// Podest L zwischen zwei Wänden, zweiter Lauf quert die Gegenwand (Christian 26.12.2026: 116 springt auf 120 zurück)
+for(const f of ['L','v4','U','v2'])for(const dr of ['l','r']){await p.evaluate(([f,dr])=>{const C=CAD,s=C.findAny(S);s.w=1.0;s.fx={form:f,dr};C.commit();C.select(S)},[f,dr]);const v=await gap();await breite(96);const n=await gap();
+ chk(n.w===.96,`${f} ${dr}: 96 cm eingetippt, bleibt 96 (${n.w})`);if(f==='L')chk(v.g[3]<-.005&&Math.abs(n.g[3]-.02)<.001||Math.abs(n.g[3]-v.g[3])<.0015||Math.abs(n.g[4]-v.g[4])<.0015,`${f} ${dr}: eine Wandseite bleibt `+JSON.stringify([v.g,n.g]))}
+await p.evaluate(()=>{const s=CAD.findAny(S);delete s.fx;CAD.commit()});
 // Apparat: Dusche in der Ecke verbreitern → bleibt an beiden Wänden
 const d=await p.evaluate(()=>{const C=CAD,lv=C.M.levels[0].id,I=C.infC.get(C.M.walls[0].id),inn=Math.max(...I.d.map(Math.abs)),X=7-inn,a=-.21*180/Math.PI;const e={id:C.nid('ZS'),lv,s:'dusche',p:R([X-.45,inn+.45]),rot:180+a,mir:false,w:.9,d:.9};C.M.symb.push(e);C.commit();
  const m=()=>C.wandfix.abst(C.SYMB.geoS(e).box,lv,e.p).map(x=>[C.M.walls.indexOf(x.w),+x.g.toFixed(4)]).filter(x=>x[0]<2);const v=m();C.symbole2.setGr(e,1.2,1);return{v,n:m(),w:e.w,d:e.d}});

@@ -70,7 +70,11 @@ C.rechtwinklig={liste,ausrichten,alle};
 // Die schräge Wand zählt nicht: ihre Länge folgt aus den anderen.
 const rest=v=>Math.abs(v*200-Math.round(v*200))/200;
 function krumm(lv){const A=C.aussenmass,o=[];if(!A||!A.wlVal)return o;for(const w of C.M.walls){if(w.lv!==lv||!gerade(w)||!A.isAW(w))continue;const I=info(w);
-  const E=['a','b'].map(k=>A.eckeAn(w,k));if(E.some(e=>!e||e.o.arc))continue;if(!E.some(e=>Math.abs(dot(I.u,e.O.u))<MIN()))continue;const v=A.wlVal(w,'aussen');if(rest(v)>.0002)o.push({w,v})}return o}
+  const E=['a','b'].map(k=>A.eckeAn(w,k));if(E.some(e=>!e||e.o.arc))continue;if(!E.some(e=>Math.abs(dot(I.u,e.O.u))<MIN()))continue;const v=A.wlVal(w,'aussen');if(rest(v)>.0002&&!folgt(w,E,v))o.push({w,v})}return o}
+// Gegenüberliegende Wand zwischen denselben zwei Nachbarn geht schon auf: diese Länge folgt daraus (auf 1.5 mm gleich, im Plan dieselbe Zahl).
+// Beide auf den Millimetern nachzustellen ging im Kreis (Test 341).
+function folgt(w,E,v){const A=C.aussenmass;for(const x of C.M.walls){if(x===w||x.lv!==w.lv||!gerade(x)||!A.isAW(x))continue;const X=['a','b'].map(k=>A.eckeAn(x,k));if(X.some(e=>!e)||!E.every(e=>X.some(z=>z.o===e.o)))continue;
+  const y=A.wlVal(x,'aussen');if(rest(y)<=.0002&&Math.abs(y-v)<.0015)return true}return false}
 function runden(id,st){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return null;const A=C.aussenmass,v=A.wlVal(w,'aussen'),z=Math.round(v*st)/st,fm=C.fmPlan;
  // die schräge Ecke gibt nach, sonst das obere/rechte Ende
  const E=['a','b'].filter(k=>{const e=A.eckeAn(w,k);return e&&Math.abs(dot(info(w).u,e.O.u))>=MIN()}),I=info(w),k=E.length===1?E[0]:(I.b[1]-I.a[1]+(I.b[0]-I.a[0])>0?'b':'a');

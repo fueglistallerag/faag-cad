@@ -67,7 +67,7 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M||!M.levels.length)return
    cuts.push({poly:pts,mat:'beton',s50:'frost',grund:1});
    // XPS, Kies, Magerbeton zwischen den Riegeln
    const x0=rL?rL[1]:a,x1=rR&&rR!==rL?rR[0]:b;if(x1-x0>.02){if(p.xps>0)cuts.push({u0:x0,u1:x1,z0:zX,z1:zB,mat:'daemm',art:'d_xps',grund:1});if(p.kies>0)cuts.push({u0:x0,u1:x1,z0:zK,z1:zX,mat:'kies',grund:1});if(p.mb>0)cuts.push({u0:x0,u1:x1,z0:zM,z1:zK,mat:'beton',art:'mager',grund:1})}
-   for(const r of rg)if(p.mb>0)cuts.push({u0:r[0]-.05,u1:r[1]+.05,z0:zR-p.mb,z1:zR,mat:'beton',art:'mager',grund:1});
+   for(const r of rg)if(p.mb>0){const m=mbBreite(cuts,r[0],r[1],zR);cuts.push({u0:m[0],u1:m[1],z0:zR-p.mb,z1:zR,mat:'beton',art:'mager',grund:1})}
    D2.zSohle.push({u0:x0,u1:x1,z:zM,li})}});
  // 2. Unter der Bodenplatte des untersten Geschosses: Kies und Magerbeton unter dem XPS
  {const l0=M.levels[0],zT=l0.z-(C.faOf?C.faOf(l0):C.FA),zB=zT-BPD(),zX=zB-p.xps,zK=zX-p.kies,zM=zK-p.mb;
@@ -79,5 +79,10 @@ H.elevPost.push(D=>{const E=D.E,M=C.M;if(!E||!E.cut||!M||!M.levels.length)return
   if(xs.length)D2.zSohle.push({u0:Math.min(...xs.map(c=>c.u0)),u1:Math.max(...xs.map(c=>c.u1)),z:zM,li:0});
   // Frostriegel des untersten Geschosses: Magerbeton auch darunter
   for(const c of cuts)if(c.poly&&c.s50==='frost'&&!c.grund&&p.mb>0){const zs=c.poly.map(q=>q[1]),zmin=Math.min(...zs);if(zmin<zB-.05){const us=c.poly.filter(q=>Math.abs(q[1]-zmin)<1e-4).map(q=>q[0]);
-   for(let i=0;i+1<us.length;i+=2){const a=Math.min(us[i],us[i+1]),b=Math.max(us[i],us[i+1]);cuts.push({u0:a-.05,u1:b+.05,z0:zmin-p.mb,z1:zmin,mat:'beton',art:'mager'})}}}}});
+   for(let i=0;i+1<us.length;i+=2){const a=Math.min(us[i],us[i+1]),b=Math.max(us[i],us[i+1]),m=mbBreite(cuts,a,b,zmin);cuts.push({u0:m[0],u1:m[1],z0:zmin-p.mb,z1:zmin,mat:'beton',art:'mager'})}}}}});
 
+
+// Magerbeton unter dem Frostriegel so breit wie Beton und Aussendämmung zusammen, beidseitig bündig (Christian 26.12.2026): vorher 5 cm
+// Überstand nach innen und aussen, die Perimeterdämmung stand aussen darüber hinaus
+function mbBreite(cuts,a,b,z){let l=a,r=b;for(const c of cuts){if(c.poly||c.mat!=='daemm'||c.z1-c.z0<.3||Math.abs(c.z0-z)>.03)continue;
+  if(Math.abs(c.u1-a)<.012)l=Math.min(l,c.u0);else if(Math.abs(c.u0-b)<.012)r=Math.max(r,c.u1)}return[l,r]}
