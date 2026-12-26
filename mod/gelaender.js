@@ -66,7 +66,7 @@ function offLoop(P,d){const n=P.length,sg=area(P)>0?1:-1,o=[];for(let i=0;i<n;i+
 function tp(t){if(t._gp)return t._gp;const A=ana();if(!A)return{deck:[],par:[],set:[],free:[]};const lines=faceLines([t.lo.id,t.hi.id]);
  const linesO=faceLines([t.lo.id,t.hi.id],1),okS=q=>[[0,0],[.03,0],[-.03,0],[0,.03],[0,-.03]].some(d=>{const k=A.at(add(q,d));return k>=0&&t.set[k]}),sm=(f,ls)=>traceLoops(A,f).map(L=>snapLoop(dpClosed(L,.12),ls||lines,ls?okS:null)).filter(L=>L.length>=3&&Math.abs(area(L))>.01);
  const ex=C.huelle&&C.huelle.terrEx?C.huelle.terrEx(t):null;/* mod:huelle genau, sonst Zellen geglättet */
- const g=ex&&ex.deck.length?{deck:ex.deck,par:ex.par,set:ex.set}:{deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,area(L)<0?-.02:.02))/* Blech steht auf beiden Seiten 2 cm vor, auch am Loch */;t._gp=g;return g}
+ const g=ex&&ex.deck.length?{deck:ex.deck,par:ex.par,set:ex.set}:{deck:sm(k=>t.deck[k],linesO)/* mod:terrasse3 */,par:sm(k=>t.par[k]),set:sm(k=>t.set[k])};g.free=freeEdges(A,t,g.set);g.parX=g.par.map(L=>offLoop(L,area(L)<0?-.05:.05))/* Bürodetail 26: Abdeckblech 5 cm vor *//* Blech steht auf beiden Seiten 5 cm vor, auch am Loch */;t._gp=g;return g}
 C.gelP=tp;
 function terrain(q){try{const g=C.GEL&&C.GEL.G&&C.GEL.G();if(g)for(const k of ['neu','gew','urs'])if(g.tp[k]&&g.tp[k].length){const h=C.GEL.hAt(k,q);if(h!=null&&isFinite(h))return h-g.ref}}catch(e){}
  const v=C.M.pruef&&+C.M.pruef.ter;if(v||v===0&&C.M.pruef.ter!=='')return isFinite(v)?v:0;return 0}
@@ -297,10 +297,13 @@ H.build3.push((model3,{li,pick})=>{const M=C.M,grp={},G=k=>grp[k]=grp[k]||{a:[],
 function kragplatten(G,li){const A=ana(),M=C.M;if(!A)return;const B=G('slab');
  for(let i=1;i<M.levels.length;i++){if(C.cutTop&&i>li)continue;const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)continue;
   const loops=kragLoops(i);
-  const dk=+lo.db||.28;for(const L of loops)C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
+  const dk=+lo.db||.28;for(const L of loops)if(L.loch.length)C.huelle.prismH(B.a,B.ids,'',[L,...L.loch],lv.z-dk-.02,lv.z+.005);else C.prism(B.a,B.ids,'',L,lv.z-dk-.02,lv.z+.005)}}
 function kragLoops(i){const A=ana(),M=C.M;if(!A||i<1)return[];const lv=M.levels[i],lo=M.levels[i-1];if(Math.abs(lo.z+lo.h-lv.z)>.35)return[];
  const HZ=huelleZellen(A,i);// Dämmung/Putz der Wand darüber ist keine Auskragung: die Decke endet an der tragenden Schicht (Christian 24.12.2026, Wärmebrücke)
- return traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]&&!HZ[k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3&&area(L)>.05)}
+ const R=traceLoops(A,k=>A.IN[i][k]&&!A.IN[i-1][k]&&!HZ[k]).map(L=>snapLoop(dpClosed(L,.12),faceLines([lv.id,lo.id]))).filter(L=>L.length>=3),o=R.filter(L=>area(L)>.05);
+ // Kragt das Geschoss rundum aus (dickere Wand auf dünnerer), ist die Fläche ein Ring: das Loch darin gehört nicht zur Platte, sonst deckt sie Treppenloch und Liftschacht zu
+ for(const L of o)L.loch=R.filter(h=>area(h)<-.05&&C.inPoly(h[0],L));return o}
+const ringA=L=>Math.abs(area(L))-(L.loch||[]).reduce((s,h)=>s+Math.abs(area(h)),0);
 // Zellen unter den Schichten ausserhalb der tragenden Schicht (Dämmung, Putz) der Aussenwände eines Geschosses
 let HZC={k:'',v:null};
 function huelleZellen(A,i){const lv=C.M.levels[i],key=C.VER+'|'+lv.id+'|'+A.N;if(HZC.k===key)return HZC.v;const z=new Uint8Array(A.N);
@@ -321,10 +324,10 @@ H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.level
    o.push(['w',`${lv.name}: Die Dämmung von ${w.id} steht über ${nm}, die keine Aussendämmung hat. Die Betondecke endet bündig mit der tragenden Wand, ihre Stirn bleibt aber ungedämmt: Wärmebrücke. Wand darunter mit Aussendämmung (Wandtyp wechseln) oder die Stirn dämmen.`,w.id,'Bauphysik (SIA 180)'])}}
  return o});
 // Schnitt: Kragplatte geschnitten
-H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;const iv=ivCut(L);if(iv&&iv[1]-iv[0]>.01)cuts.push({u0:iv[0],u1:iv[1],z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
+H.elevData.push(({E,cuts,Dp,ivCut})=>{if(!E.cut)return;const M=C.M;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i],dk=+M.levels[i-1].db||.28;for(const L of kragLoops(i)){const ds=L.map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;let iv=[ivCut(L)].filter(Boolean);for(const h of L.loch){const q=ivCut(h);if(q)iv=iv.flatMap(([a,b])=>[[a,Math.min(b,q[0])],[Math.max(a,q[1]),b]].filter(([x,y])=>y>x))}for(const [a,b] of iv)if(b-a>.01)cuts.push({u0:a,u1:b,z0:lv.z-dk-.02,z1:lv.z,mat:'beton'})}}});
 // Hinweis: auskragend über dem Terrain (Anbau schwebt?)
 H.checks.push(()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){const lv=M.levels[i];for(const L of kragLoops(i)){let c=[0,0];L.forEach(q=>c=add(c,q));c=mul(c,1/L.length);const h=lv.z-terrain(c);
-  if(h>.6)o.push(['i',`${lv.name}: ${f2(Math.abs(area(L)))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
+  if(h>.6)o.push(['i',`${lv.name}: ${f2(ringA(L))} m² kragen aus (nichts darunter, ${f2(h)} m über Terrain) – Kragplatte mit Untersicht. Steht der Bauteil auf dem Terrain, Geschoss oder Höhe prüfen.`,'lv:'+lv.id,'Plausibilität (Büroregel)'])}}return o});
 C.gelKrag=()=>{const A=ana(),M=C.M,o=[];if(!A)return o;for(let i=1;i<M.levels.length;i++){let ar=0;for(let k=0;k<A.N;k++)if(A.IN[i][k]&&!A.IN[i-1][k]&&!A.T[i-1][k])ar+=A.area(k);if(ar>.05)o.push({lv:M.levels[i].id,area:ar})}return o};
 
 /* ================= Stütze: nur bis Unterkante Decke / Terrassenplatte ================= */
@@ -332,18 +335,19 @@ C.stTop=(s,lv,top)=>{const A=ana();if(!A||!s.p)return top;const k=A.at(s.p);if(k
 
 /* ================= Sektionaltor ================= */
 // Einbautiefe ET = Richtmass Höhe (RM) + 750 mm (Hörmann, Beschlag N/L), Sturzhöhe = Platz über dem Tor für Welle/Laufschiene.
-export const torET=o=>+o.et>0?+o.et:Math.round((o.h+.75)*1000)/1000;
+const torRM=o=>C.tuerMass?C.tuerMass(o,'h'):o.h;// mod:leibung Rastermass = fertige Torhöhe, nicht das Rohmass
+export const torET=o=>+o.et>0?+o.et:Math.round((torRM(o)+.75)*1000)/1000;
 export const torBH=o=>+o.bh>0?+o.bh:.21;
 C.torET=torET;C.torBH=torBH;
 function torG(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),L=C.lvOf(w.lv);if(!I||!L)return null;const n=I.ly.length,sgIn=Math.sign(I.d[0]-I.d[n])||1;
  const lo=o.t-o.w/2,hi=o.t+o.w/2,ET=torET(o),dIn=I.d[0];const P=(s,d)=>C.pt(I,s,d);
  const zone=[P(lo-.1,dIn),P(hi+.1,dIn),P(hi+.1,dIn+sgIn*ET),P(lo-.1,dIn+sgIn*ET)];
- const DK=+L.db||.28,ukd=L.z+L.h-DK,need=L.z+(+o.sill||0)+o.h+torBH(o);return{w,I,L,lo,hi,ET,dIn,sgIn,P,zone,ukd,need}}
+ const DK=+L.db||.28,ukd=L.z+L.h-(+C.FA||.12)/* mod:leibung Bodenaufbau darüber, sonst 12 cm zu viel Platz */-DK,need=L.z+(+o.sill||0)+torRM(o)+torBH(o);return{w,I,L,lo,hi,ET,dIn,sgIn,P,zone,ukd,need}}
 const inPoly=(p,P)=>C.inPoly(p,P);
 function polyHit(P,Q){for(const q of Q)if(inPoly(q,P))return true;for(const q of P)if(inPoly(q,Q))return true;
  for(let i=0;i<P.length;i++)for(let j=0;j<Q.length;j++){const a=P[i],b=P[(i+1)%P.length],c=Q[j],d=Q[(j+1)%Q.length],d1=cr(sub(b,a),sub(c,a)),d2=cr(sub(b,a),sub(d,a)),d3=cr(sub(d,c),sub(a,c)),d4=cr(sub(d,c),sub(b,c));if(d1*d2<0&&d3*d4<0)return true}return false}
-function torCheck(o){const g=torG(o);if(!g)return[];const out=[],nm=`Sektionaltor ${f2(o.w)}/${f2(o.h)}`;
- if(g.ukd<g.need-.005)out.push(['f',`${nm}: Decke zu tief – Torhöhe ${f2(o.h)} m + Sturz ${cmv(torBH(o))} cm braucht ${f2(g.need-g.L.z)} m, lichte Höhe ${f2(g.ukd-g.L.z)} m.`,o.id,'Herstellerangabe Sektionaltor (Sturzhöhe, Einbautiefe RM + 750 mm)']);
+function torCheck(o){const g=torG(o);if(!g)return[];const out=[],nm=`Sektionaltor ${f2(o.w)}/${f2(torRM(o))}`;
+ if(g.ukd<g.need-.005)out.push(['f',`${nm}: Decke zu tief – Torhöhe ${f2(torRM(o))} m + Sturz ${cmv(torBH(o))} cm braucht ${f2(g.need-g.L.z)} m, lichte Höhe ${f2(g.ukd-g.L.z)} m.`,o.id,'Herstellerangabe Sektionaltor (Sturzhöhe, Einbautiefe RM + 750 mm)']);
  for(const u of C.M.unterzuege||[]){if(u.lv!==g.L.id)continue;const d=nrm(sub(u.b,u.a)),n=[-d[1],d[0]],h=(+u.bw||.25)/2,Q=[add(u.a,mul(n,h)),add(u.b,mul(n,h)),add(u.b,mul(n,-h)),add(u.a,mul(n,-h))];
   if(polyHit(g.zone,Q)&&g.ukd-(+u.h||.3)<g.need-.005)out.push(['f',`${nm}: Unterzug ${u.id} kollidiert mit den Laufschienen (UK ${C.kote(g.ukd-(+u.h||.3))}, nötig ${C.kote(g.need)}).`,o.id,'Herstellerangabe Sektionaltor']);}
  for(const s of C.M.symb||[]){if(s.lv!==g.L.id||!s.p||!/lampe|leucht|einbau$|spot/i.test(String(s.s||'')))continue;if(inPoly(s.p,g.zone))out.push(['w',`${nm}: Leuchte im Bereich der Laufschienen (Einbautiefe ${f2(g.ET)} m) – seitlich verschieben.`,o.id,'Herstellerangabe Sektionaltor'])}
@@ -355,9 +359,9 @@ function torGeo3(G,li){const M=C.M,F=G('blech');for(const o of M.open){if(o.ea!=
   C.prism(F.a,F.ids,o.id,[g.P(g.lo,g.dIn+g.sgIn*.05),g.P(g.hi,g.dIn+g.sgIn*.05),g.P(g.hi,g.dIn+g.sgIn*.12),g.P(g.lo,g.dIn+g.sgIn*.12)],z+.02,Math.min(z+.12,g.ukd))}}
 H.propsAdd.push((el,id)=>{if(!el||el.ea!=='garage'||(el.typ||'sek')!=='sek')return'';const g=torG(el);
  return`<h4 class="bt-h">Sektionaltor</h4>`+C.row('Sturzhöhe cm',`<input type="number" data-glt2="bh" value="${cmv(torBH(el))}" step="1">`)+C.row('Einbautiefe cm',`<input type="number" data-glt2="et" value="${cmv(torET(el))}" step="1" title="Vorgabe: Torhöhe + 75 cm">`)+
-  (g?`<p class="sub">Einbautiefe = Torhöhe (RM) ${cmv(el.h)} + 75 cm. Laufschienen im Grundriss gestrichelt. Platz bis UK Decke ${f2(g.ukd-g.L.z)} m, nötig ${f2(g.need-g.L.z)} m.</p>`:'')});
+  (g?`<p class="sub">Einbautiefe = Torhöhe (RM) ${cmv(torRM(el))} + 75 cm. Laufschienen im Grundriss gestrichelt. Platz bis UK Decke ${f2(g.ukd-g.L.z)} m, nötig ${f2(g.need-g.L.z)} m.</p>`:'')});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.glt2)return;const el=C.sel&&C.findAny(C.sel);if(!el)return;const v=parseFloat(String(t.value).replace(',','.'));const k=t.dataset.glt2;
- if(isFinite(v)&&v>0){const m=v>8?v/100:v;if(k==='et'&&Math.abs(m-(el.h+.75))<.005)delete el.et;else el[k]=Math.round(m*1000)/1000}else delete el[k];C.commit()});
+ if(isFinite(v)&&v>0){const m=v>8?v/100:v;if(k==='et'&&Math.abs(m-(torRM(el)+.75))<.005)delete el.et;else el[k]=Math.round(m*1000)/1000}else delete el[k];C.commit()});
 
 /* ================= Befehl: Hilfe ================= */
 H.commands.push(s=>{if(!/^gel(ä|ae)nder (zeichnen|werkzeug)$/.test(s))return;C.setTool('gelaender');return 'Werkzeug Geländer: zwei Punkte entlang der Kante klicken, Doppelklick = ganze Kante.'});

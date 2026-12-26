@@ -65,6 +65,7 @@ const showKind=()=>has('neu')?'neu':has('gew')?'gew':has('urs')?'urs':null;
 // massgebendes Terrain relativ zu ±0.00 (ohne Terrain: Annahme −0.22 wie die Grundlinie im Schnitt)
 function tMass(p){const k=massKind();return k?hAt(k,p)-G().ref:-0.22}
 function tShow(p){const k=showKind();return k?hAt(k,p)-G().ref:null}
+C.terrZ=p=>{try{return tShow(p)}catch(e){return null}};/* Terrain an der Stelle relativ zu ±0.00 (mod:huelle Fallrohr bis an den Boden) */
 
 /* ---------- Gebäude aus dem Modell ---------- */
 function footPieces(){const out=[],M=C.M;C.joints();for(const lv of M.levels){if(lv.z+lv.h<0.05)continue;M.walls.filter(w=>w.lv===lv.id).forEach(w=>C.wallPieces(w,(i,p)=>out.push(p.map(q=>[q[0],q[1]]))));M.rooms.filter(r=>r.lv===lv.id).forEach(r=>out.push(r.poly.map(q=>[q[0],q[1]])))}return out}
@@ -207,8 +208,9 @@ function fhZ(){const M=C.M,RG=C.roofGeo(),top=M.levels[M.levels.length-1],zR0=p=
  const Hf=footHull(),cc=cen(Hf);
  /* Flachdach mit Terrasse: bis OK Brüstung bzw. Geländer (BNR-Erläuterungen AG Rz 208 zu IVHB 5.2: auch durchbrochene Abschlüsse
     wie Geländer zählen, ausser um ein von der Gemeinde festgelegtes Mass zurückversetzt). Nur was gezeichnet ist, nichts erfunden. */
+ let AN;const TE=new Map(),ana=()=>AN===undefined?AN=C.huelle&&C.huelle.ana()||null:AN,terr=id=>{if(!TE.has(id))TE.set(id,C.huelle.terr(id)||[]);return TE.get(id)};/* mod:tempo je Rechnung einmal statt je Punkt */
  const brTop=(p,lv)=>{let z=-1e9;const li=M.levels.findIndex(l=>l.id===lv.id),hi=M.levels[li+1];if(!hi)return z;const v=sub(cc,p),l=len(v),q=l>1e-6?add(p,mul(v,Math.min(.4,l)/l)):p;
-  try{const A=C.huelle&&C.huelle.ana();if(A){const k=A.at(q);for(const t of (C.huelle.terr(hi.id)||[]))if(t.lo&&t.lo.id===lv.id&&k>=0&&(t.set[k]||(t.par&&t.par[k])))z=Math.max(z,t.zp)}}catch(e){}
+  try{const A=ana();if(A){const k=A.at(q);for(const t of terr(hi.id))if(t.lo&&t.lo.id===lv.id&&k>=0&&(t.set[k]||(t.par&&t.par[k])))z=Math.max(z,t.zp)}}catch(e){}
   for(const el of M.gelaender||[]){if(el.lv!==hi.id||!el.a||!el.b)continue;if(len(sub(p,segFoot(p,el.a,el.b)))>0.6)continue;try{const g=C.gelGeo&&C.gelGeo(el);if(g&&isFinite(g.top))z=Math.max(z,g.top)}catch(e){}}
   return z};
  const isAt=LH.length>1&&/attika/i.test((LH[0].lv.id||'')+' '+(LH[0].lv.name||''));
@@ -348,9 +350,14 @@ function vDim(u,z0,z1,txt,col,side){const A=C.W2S([u,z0]),B=C.W2S([u,z1]),t=C.T(
  `<text transform="translate(${A[0]+side*fs*.9} ${(A[1]+B[1])/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${C.esc(txt)}</text></g>`}
 function koteElev(u,z,txt,sel,id){const c=C.W2S([u,z]),s=Math.max(5,C.T(1.4)),fs=Math.max(10,C.T(2.2));return`<g data-ek="${id}" style="cursor:pointer"><path d="M${c[0]-s} ${c[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="${sel?'#0a84ff':'#111'}"/><line x1="${c[0]-s*1.5}" y1="${c[1]}" x2="${c[0]+s*6}" y2="${c[1]}" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}"/><text x="${c[0]+s*1.4}" y="${c[1]-s*.5}" font-size="${fs}" font-family="${C.FONT}" fill="${sel?'#0a84ff':'#111'}">${C.esc(txt)}</text></g>`}
 function ekZ(k,Q){if(k.src==='t'){const s=showKind();if(s)return hAt(s,Q.P(k.u))-G().ref}if(k.src==='lv'){const l=C.lvOf(k.lv);if(l)return l.z}return k.z}
+function elevErd(D){const k=showKind();if(!k||D.E.cut)return'';const Q=evGeo(D),pr=prof(k,Q,Q.u0-4,Q.u1+4);return earth(pr)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}
+// Umriss des Terrains zum Anwählen (mod:bearbeiten): Oberkante und 50 cm Erdreich darunter, im Schnitt nur ausserhalb des Gebäudes
+C.gelBand=D=>{const Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4,z=-.22,pr=k?prof(k,Q,a,b):[[a,z],[b,z]],T=D.E.cut?(k?[pr.filter(q=>q[0]<=Q.b0),pr.filter(q=>q[0]>=Q.b1)]:[[[a,z],[Q.b0,z]],[[Q.b1,z],[b,z]]]):[pr];
+ return T.filter(L=>L.length>1).map(L=>[...L,...L.slice().reverse().map(q=>[q[0],q[1]-.5])])};
+function elevTer(D){const k=showKind();if(!k)return null;const Q=evGeo(D),r=G().ref;return u=>hAt(k,Q.P(u))-r}
 function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o='';const fs=Math.max(9,C.T(1.8)),lu=Q.u0-2.6;let nl=0;
  const lab=(kind,t,col,dn)=>{const z=hAt(kind,Q.P(lu))-g.ref,p=C.W2S([lu,z]);nl++;return`<text x="${p[0]}" y="${p[1]+fs*1.15*nl}" font-size="${fs}" font-family="${C.FONT}" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="2.5">${t}</text>`};
- if(k){const pr=prof(k,Q,a,b);if(!D.E.cut){const zb=Math.min(...pr.map(q=>q[1]))-0.8;o+=earth(pr,zb)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}o+=lab(k,k==='neu'?'neues Terrain':TNE[k],'#111')}
+ if(k){o+=lab(k,k==='neu'?'neues Terrain':TNE[k],'#111')}
  if(has('gew')&&k!=='gew'){const pr=prof('gew',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#444" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(2)} ${C.T(1)}"/>`+lab('gew','gewachsenes Terrain','#444',1)}
  if(has('urs')){const pr=prof('urs',Q,a,b);o+=`<polyline points="${PZ(pr)}" fill="none" stroke="#7a5a2a" stroke-width="${C.lw(.25)}" stroke-dasharray="${C.T(3)} ${C.T(.8)} ${C.T(.4)} ${C.T(.8)}"/>`+lab('urs','urspr. gewachsenes Terrain','#7a5a2a',1)}
  // Fassaden- und Gesamthöhe nach IVHB gegen das massgebende Terrain (links neben den Koten, Hilfslinien zum Messort)
@@ -549,7 +556,7 @@ function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z)
 function kProps(k){const g=G();if(k.p){const v=kVal(k);return`<p class="ttl">Höhenkote</p><p class="sub">${v.t}, automatisch aus ${v.t==='Terrain'?'dem Geländemodell':v.t==='OK Belag'?'der Terrasse (Belag mit Gefälle)'/* mod:beschr7 */:'dem Geschoss'}</p>`+row('relativ',`<output>${rel(v.z)}</output>`)+row('m ü. M.',`<output>${f2(v.z+g.ref)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
  return`<p class="ttl">Höhenkote</p>`+row('Höhe',`<output>${rel(k.z||0)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
 C.HOOKS.props.push((el)=>{if(C.viewMode==='sit')return sitProps();if(KSEL){const k=G().koten.find(x=>x.id===KSEL);if(k&&!C.sel)return kProps(k)}});
-function elevPanel(){if(!['schnitt','ansicht'].includes(C.viewMode)||C.sel||KSEL)return;const p=$('#props');if(!p||p.querySelector('[data-gel]'))return;const d=document.createElement('div');d.dataset.gel='1';
+function elevPanel(){if(!['schnitt','ansicht'].includes(C.viewMode)||C.sel&&C.sel!=='TERR:'||KSEL)return;const p=$('#props');if(!p||p.querySelector('[data-gel]'))return;const d=document.createElement('div');d.dataset.gel='1';
  d.innerHTML=`<p class="sub" style="margin-top:12px"><b>Gelände und Höhen</b></p>`+hoehenHtml()+`<div class="btns">${btn('ek','Höhenkote setzen (H)',EKMODE)}${btn('gsit','Situation / Gelände')}</div>`;p.appendChild(d)}
 $('#props').addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||t.dataset.gk!=='rot')return;
  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();lageSetzen(t.value,true);return}
@@ -610,7 +617,7 @@ C.HOOKS.snapPts.push((p,tol)=>{if(C.viewMode!=='plan'||!C.M||C.M.cur!==grundLv()
  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if(Math.hypot(a[0]-p[0],a[1]-p[1])<tol*3)out.push(a.slice());const v=[b[0]-a[0],b[1]-a[1]],L2=v[0]*v[0]+v[1]*v[1];if(L2<1e-9)continue;
   const t=((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/L2;if(t<=0||t>=1)continue;const f=[a[0]+v[0]*t,a[1]+v[1]*t];if(Math.hypot(f[0]-p[0],f[1]-p[1])<tol)out.push(f)}
  return out});
-C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
+C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);(C.HOOKS.elevErd=C.HOOKS.elevErd||[]).push(elevErd);(C.HOOKS.elevTer=C.HOOKS.elevTer||[]).push(elevTer);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
 C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
 C.TOOLS.push(['kote','Kote','K','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();
 const nidK=()=>{let n=1;const ids=new Set(G().koten.map(k=>k.id));while(ids.has('HK'+n))n++;return'HK'+n};

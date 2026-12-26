@@ -36,7 +36,8 @@ function felder(t){if(!C.t3)return[];const it=C.t3.items(t),da=it.find(x=>x.k===
  (s.f||[]).forEach((f,k)=>{if(!f||!f.p)return;const D=f.p;let a,b;if(f.pf&&f.pf.a&&f.pf.b){a=f.pf.a;b=f.pf.b}else{const u=nrm(sub(D,F[0].D));b=add(D,mul(u,-.45));a=add(D,mul(u,-1.45))}
   F.push({i:k+1,D,a,b,g:isFinite(+f.g)&&f.g!=null?+f.g:g0,Z:f.z,art:'einlauf',hp:f.hp})});
  for(const f of F){f.u=f.hp&&len(sub(f.D,f.hp))>.3?nrm(sub(f.D,f.hp)):nrm(sub(f.b,f.a));/* Hochpunkt von Hand: Gefälle läuft von dort zum Ablauf */const u=f.u,D=f.D,g=f.g/100;f.h=p=>g*Math.abs((p[0]-D[0])*u[0]+(p[1]-D[1])*u[1])}
- if(F.length===1){const f=F[0],g=f.g/100;let mp=-1e9;for(const p of samples(t))mp=Math.max(mp,dot(sub(p,f.D),f.u));if(mp<.6){f.flach=1;f.h=p=>g*Math.max(0,-dot(sub(p,f.D),f.u))}}/* Streifen hinter dem Ablauf schmaler als 60 cm: eben, keine Kehle (Christian 25.12.2026: «keine Ahnung, was das für eine gestrichelte Linie ist») */
+ {const S=samples(t),lab=F.length>1?S.map(p=>feldAt(t,p,F)):null,mp=F.map(()=>-1e9);S.forEach((p,k)=>{const i=lab?F.findIndex(f=>f.i===lab[k]):0;if(i>=0)mp[i]=Math.max(mp[i],dot(sub(p,F[i].D),F[i].u))});
+  F.forEach((f,i)=>{if(mp[i]<.6){const g=f.g/100;f.flach=1;f.h=p=>g*Math.max(0,-dot(sub(p,f.D),f.u))}})}/* je Ablauf, auch bei mehreren (Christian 25.12.2026, zweiter Ablauf) *//* Streifen hinter dem Ablauf schmaler als 60 cm: eben, keine Kehle (Christian 25.12.2026: «keine Ahnung, was das für eine gestrichelte Linie ist») */
  let mx=0;for(const p of samples(t)){let m=1e9;for(const f of F)m=Math.min(m,f.h(p));if(m>mx)mx=m}
  /* Christian 25.12.2026: «von dort her aufrechnen und nicht runter» – beim Ablauf mindestens Mindestdämmung (Bauphysik) über der Rohdecke;
     reicht der Aufbau weiter, bleibt der höchste Punkt auf OK Terrasse (wie bisher), sonst Meldung «Aufbau zu knapp» mit Beheben */
@@ -105,7 +106,9 @@ function lblAlong(a,b,at,side,s,col,tx,anc='middle'){const A=W2S(a),B=W2S(b),u=n
  const fs=Math.max(7,C.T(1.8)),nn=[Math.sin(an*Math.PI/180),-Math.cos(an*Math.PI/180)],q=add(W2S(at),mul(nn,side>0?fs*.45:-fs*1.15));
  return`<text x="${f1(q[0])}" y="${f1(q[1])}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" transform="rotate(${an.toFixed(2)} ${f1(q[0])} ${f1(q[1])})" pointer-events="none"${tx?` data-tx="${tx}"`:''}>${s}</text>`}
 function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.${w}`;let o='';
- if(extra){o+=daSym(f.D,col)+`<text x="${f1(W2S(f.D)[0]+.2*C.pv.s)}" y="${f1(W2S(f.D)[1]-.06*C.pv.s)}" font-size="${f1(Math.max(7,C.T(1.8)))}" font-family="${C.FONT}" fill="${col}" pointer-events="none">DA</text>`;
+ // Christian 25.12.2026 22:00: «Abdichtung 1.5 %», «DA», Pfeil und Kote lagen übereinander → DA hinter dem Ablauf (in Pfeilrichtung weiter), Kote am Ablauf unter dem Pfeil
+ const pA=W2S(f.a),pB=W2S(f.b),pu=nrm(sub(pB,pA));let pan=Math.atan2(pu[1],pu[0]);if(pan>Math.PI/2)pan-=Math.PI;if(pan<=-Math.PI/2)pan+=Math.PI;const nUeber=[Math.sin(pan),-Math.cos(pan)]/* Seite des Pfeiltexts */;
+ if(extra){const dq0=W2S(f.D),R0=.15*C.pv.s,fs0=Math.max(7,C.T(1.8)),vv=len(sub(pB,pA))>1?pu:[1,0],tp=add(dq0,mul(vv,R0+fs0*.35));o+=daSym(f.D,col)+`<text data-g6da="1" x="${f1(tp[0])}" y="${f1(tp[1]+fs0*.35)}" font-size="${f1(fs0)}" font-family="${C.FONT}" fill="${col}" text-anchor="${Math.abs(vv[0])<.35?'middle':vv[0]>0?'start':'end'}" pointer-events="none">DA</text>`;
   o+=arrowSvg(f.a,f.b,col)+lblAlong(f.a,f.b,mul(add(f.a,f.b),.5),1,fmG(f.g)+' %',col,tx('g'))}
  // Koten am Anfang und an der Spitze (unter der Linie, nach aussen)
 /* Stelzlager: Koten am Pfeil = Höhe der Abdichtung (Pfeiltext «Abdichtung …»), Belag waagrecht im Stempel */
@@ -116,16 +119,19 @@ function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.$
  /* nicht auf eine Schnittlinie: Richtung drehen, bis der Text frei liegt */
  const segs=(C.M.secs||[]).filter(x=>x&&x.a&&x.b).map(x=>{const A=W2S(x.a),B=W2S(x.b),u=nrm(sub(B,A)),E=1e4;return[sub(A,mul(u,E)),add(B,mul(u,E))]}),
   dseg=(q,[A,B])=>{const ab=sub(B,A),k=Math.max(0,Math.min(1,dot(sub(q,A),ab)/(dot(ab,ab)||1)));return len(sub(q,add(A,mul(ab,k))))},
-  frei=(q,w,d)=>{const c=[q[0]+w[0]*d,q[1]+w[1]*d];return segs.every(S=>dseg(c,S)>fs*1.1)},
+  frei=(q,w,d)=>{const c=[q[0]+w[0]*d,q[1]+w[1]*d];return segs.every(S=>dseg(c,S)>C.T(1.8)*1.1)},
   rot=(w,a)=>[w[0]*Math.cos(a)-w[1]*Math.sin(a),w[0]*Math.sin(a)+w[1]*Math.cos(a)],
   wahl=(q,w,d)=>{for(const a of [0,.6,-.6,1.2,-1.2,1.57,-1.57]){const w2=rot(w,a);if(frei(q,w2,d))return w2}return w};
  const at=(q,w,d)=>{const x=q[0]+w[0]*d,y=q[1]+w[1]*d+fs*.35;return[x,y]},kp=(q,txt,w,ww,d)=>{const [x,y]=at(q,ww,d);return`<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${Math.abs(ww[0])<.35?'middle':ww[0]>0?'start':'end'}" pointer-events="none" data-g6kt="${w}" data-tx="${tx(w)}">${txt}</text>`};
- {const dA=Math.max(12,r*2)+fs*1.1,dB=Math.max(14,R+8)+fs*1.1;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,v,dA),dA)+kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,mul(v,-1),dB),dB)}
+ {const k1=C.ruhelage?C.ruhelage.k():1/* fester Abstand auf dem Papier, gleicher Ort bei jedem Zoom */,dA=Math.max(12*k1,r*2)+C.T(1.8)*1.1,dB=Math.max(14*k1,R+8*k1)+C.T(1.8)*1.1;const unter=mul(nUeber,-1),auf=Math.abs(dot(v,pu))>.7/* liegt der Pfeil auf der Linie Hochpunkt–Ablauf: Kote unter den Pfeil */,vb=auf?unter:mul(v,-1),va=auf?unter:v;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,va,dA),dA);
+  if(auf&&len(sub(pB,pA))>fs*3){/* Kote am Ablauf unter die Pfeilspitze vor dem Ablauf, Schrift endet dort (frei von DA, Brüstung und Pfeiltext) */const q=add(add(dq,mul(pu,-(R+4*k1))),mul(unter,fs*1.05)),an=pu[0]>=0?'end':'start';o+=`<text x="${f1(q[0])}" y="${f1(q[1]+fs*.35)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${an}" pointer-events="none" data-g6kt="b" data-tx="${tx('b')}">${C.kote(zAt(t,f.D,F))}</text>`}
+  else o+=kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,vb,dB),dB)}
  return o}
 function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g pointer-events="none" data-g6="'+esc(id)+'">';const {grat,kehle}=linien(t,F);
  const T=C.T,dashG=`stroke-dasharray="${f1(Math.max(3,T(4)))} ${f1(Math.max(1.5,T(.8)))} ${f1(Math.max(.6,T(.3)))} ${f1(Math.max(1.5,T(.8)))}"`,dashK=`stroke-dasharray="${f1(Math.max(2,T(1.5)))} ${f1(Math.max(1.5,T(.8)))}"`;
  if(grat.length)o+=`<path data-g6l="grat" d="${grat.map(([a,b])=>{const A=W2S(a),B=W2S(b);return`M${f1(A[0])} ${f1(A[1])}L${f1(B[0])} ${f1(B[1])}`}).join('')}" stroke="${col}" stroke-width="${C.lw(.18)}" fill="none" ${dashG}/>`;
  for(const [a,b] of kehle){const A=W2S(a),B=W2S(b);o+=`<path data-g6l="kehle" d="M${f1(A[0])} ${f1(A[1])}L${f1(B[0])} ${f1(B[1])}" stroke="${col}" stroke-width="${C.lw(.18)}" fill="none" ${dashK}/>`}
+ if(kehle.length){/* angeschrieben, sonst ist die gestrichelte Linie nicht lesbar (Christian 25.12.2026) */const [a,b]=kehle.reduce((m,k)=>len(sub(k[1],k[0]))>len(sub(m[1],m[0]))?k:m,kehle[0]);if(len(sub(b,a))>.6){const u=nrm(sub(b,a));o+=lblAlong(a,b,add(a,mul(u,Math.min(.8,len(sub(b,a))*.3))),1,'Kehle',col,'')}}
  for(const f of F){o+=feldSvg(t,f,F,col,id,f.i>0);
   if(f.beid){// andere Seite der Kehle: gleiches Gefälle zum Ablauf hin, Pfeil gespiegelt (sonst stünde dort kein Gefälle)
    const A=ana(),v=[-f.u[1],f.u[0]],sa=Math.sign(dot(sub(mul(add(f.a,f.b),.5),f.D),f.u))||-1,so=-sa;let far=0;

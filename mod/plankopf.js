@@ -43,7 +43,7 @@ function inhaltAuto(S){const seen=new Set(),G={};for(const vp of S.vps){if(seen.
  const out=[],n=k=>(G[k]||[]).length;
  if(n('sit'))out.push('Situation');
  if(n('l'))out.push(n('l')>1?'Grundrisse':'Grundriss '+(C.lvOf(G.l[0])||{name:''}).name);
- if(n('s'))out.push(n('s')>1?'Schnitte':'Schnitt');
+ if(n('s'))out.push(n('s')>1?'Schnitte':C.vpTitle({v:'s:'+G.s[0]}));
  if(n('a'))out.push(n('a')>1?'Fassaden':'Fassade '+(FASN[G.a[0]]||''));
  if(n('det'))out.push(n('det')>1?'Details':'Detail');
  if(n('abw'))out.push(n('abw')>1?'Abwicklungen':C.vpTitle({v:'abw:'+G.abw[0]}));
@@ -145,10 +145,15 @@ function pdfZeichen(root){const w=document.createTreeWalker(root,NodeFilter.SHOW
 // Pattern-Füllungen in echte Linien mit Clip umwandeln (svg2pdf zeigt Pattern oft nicht); Bedienelemente entfernen.
 function pdfFlatten(root){root.querySelectorAll('.hint,.grip,[data-hit],.blmask,[data-ed],#pkDlg').forEach(n=>n.remove());
  // svg2pdf kennt paint-order nicht: weisser Hof als eigener Text darunter, sonst deckt er die Zahl zu
- root.querySelectorAll('text[paint-order="stroke"][stroke]').forEach(t=>{const h=t.cloneNode(true);h.setAttribute('fill',t.getAttribute('stroke'));h.removeAttribute('paint-order');t.before(h);for(const a of ['stroke','stroke-width','stroke-linejoin','paint-order'])t.removeAttribute(a)});
+ root.querySelectorAll('text[paint-order="stroke"][stroke]').forEach(t=>{const w=/^(#fff|#ffffff|white)$/i.test(t.getAttribute('stroke')||'');if(!w){const h=t.cloneNode(true);h.setAttribute('fill',t.getAttribute('stroke'));h.removeAttribute('paint-order');t.before(h)}for(const a of ['stroke','stroke-width','stroke-linejoin','paint-order'])t.removeAttribute(a)});// weisser Hof fällt weg (Christian 25.12.2026 «ohne Weiss»), farbiger bleibt als Text darunter
  // svg2pdf rechnet Schriftgrössen in % nicht um: die hochgestellte 5 (halbe cm) fiel weg, 1.97⁵ stand als 1.97 auf dem Plan
  root.querySelectorAll('tspan[font-size$="%"]').forEach(t=>{const p=parseFloat(t.getAttribute('font-size'))/100,f=parseFloat(getComputedStyle(t.parentNode).fontSize)||0;if(!f)return;t.setAttribute('font-size',+(f*p).toFixed(4));const d=t.getAttribute('dy')||'';if(/em$/.test(d))t.setAttribute('dy',+(parseFloat(d)*f*p).toFixed(4))});
  pdfZeichen(root);
+ // Christian 25.12.2026 (Probeausdruck «weniger präzise als ein CAD-Plan»): fast schwarze Linien (#111 = 93 % Schwarz) rastert der Drucker in Punkte.
+ // Im PDF darum reines Schwarz, wie in den Büroplänen 597/617 (0 0 0 RG).
+ const FAST=v=>{v=(v||'').trim().toLowerCase();let c=null,m;if(m=v.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/))c=[m[1],m[2],m[3]].map(h=>parseInt(h+h,16));else if(m=v.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/))c=[m[1],m[2],m[3]].map(h=>parseInt(h,16));else if(m=v.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/))c=[+m[1],+m[2],+m[3]];
+  return !!c&&Math.max(...c)<=0x30&&Math.max(...c)-Math.min(...c)<=8};// nur fast schwarzes Grau, keine dunklen Farben
+ for(const e of root.querySelectorAll('*'))for(const k of ['stroke','fill']){const v=e.getAttribute(k);if(v&&FAST(v))e.setAttribute(k,'#000');else if(!v&&e.style&&e.style[k]&&FAST(e.style[k]))e.style[k]='#000'}
  // svg2pdf kennt nur normal/bold: 500–900 → bold (sonst Ersatzschrift Times)
  root.querySelectorAll('[font-weight]').forEach(t=>{const w=+t.getAttribute('font-weight');if(w)t.setAttribute('font-weight',w>=600?'bold':'normal')});
  const pats=new Map();root.querySelectorAll('pattern').forEach(p=>pats.set(p.id,p));if(!pats.size)return 0;let n=0,uid=0,budget=60000;
@@ -186,8 +191,8 @@ const fname=s=>String(s).replace(/[^\w\-äöüÄÖÜ.]+/g,'_');
 async function pdfExport(){try{await pdfLibs()}catch(e){return'PDF-Bibliothek nicht erreichbar (offline?). Stattdessen «SVG herunterladen».'}
  if(C.bild3&&C.viewMode==='layout'&&!await C.bild3.vorExport([C.shCur()]))return'Kein PDF erstellt.';
  const sel=C.sel,hl=new Set(C.hl);C.sel=null;C.hl.clear();let m,W,H,name;
- try{if(C.viewMode==='layout'){const S=C.shCur();if(!S)return'Kein Planblatt offen.';[W,H]=C.shDim(S);m=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`;name=S.nr+'_'+S.name}
-  else{m=C.sheetMarkup();if(!m)return'Keine Ansicht zum Exportieren.';const f=C.SHEET.fmt;W=f[1];H=f[2];name=C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode}}
+ try{if(C.viewMode==='layout'){const S=C.shCur();if(!S)return'Kein Planblatt offen.';if(C.blattFit)C.blattFit(S);/* mod:blattpass */[W,H]=C.shDim(S);m=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm">${C.paperSvg(S,true)}</svg>`;name=S.nr+'_'+S.name}
+  else{m=C.sheetMarkup();if(!m)return'Keine Ansicht zum Exportieren.';const f=C.SHEET.fmt;W=f[1];H=f[2];const S=C.SHEET.S;name=S?S.nr+'_'+S.name:C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode}}
  finally{C.sel=sel;C.hl=hl;C.renderPlan()}
  try{const doc=await svgToPdf(m,W,H);const nm=fname((P().projnr||'plan')+'_'+name)+'.pdf';
   return await C.dl(nm,doc.output('blob'),'application/pdf')?'PDF gespeichert: '+nm+' ('+(W>H?'quer':'hoch')+', '+W+' × '+H+' mm).':'PDF konnte nicht gespeichert werden.'}

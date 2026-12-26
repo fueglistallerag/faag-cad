@@ -20,11 +20,14 @@ function kurve(P){const n=P.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((P[i+1
  m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
  return y=>{if(y<=P[0][0])return P[0][1];if(y>=P[n-1][0])return P[n-1][1];let i=0;while(y>P[i+1][0])i++;const h=P[i+1][0]-P[i][0],t=(y-P[i][0])/h,a=t*t,b=a*t;
   return(2*b-3*a+1)*P[i][1]+(b-2*a+t)*h*m[i]+(3*a-2*b)*P[i+1][1]+(b-a)*h*m[i+1]}}
+// Haube als eine einzige ruhige Kurve (Polynom 3. Grades, Ausgleichung, Enden fest): aus den Einzelpunkten allein wird das Blech wellig
+function ruhig(f,R){const S=R.filter(([a,b])=>b-a>.3).map(([a,b])=>{const n=40,A=f(a),B=f(b);let m=[[0,0],[0,0]],r=[0,0];for(let i=1;i<n;i++){const t=i/n,u=[t*(1-t),t*t*(1-t)],d=f(lerp(a,b,t))-lerp(A,B,t);for(const j of [0,1]){r[j]+=u[j]*d;for(const k of [0,1])m[j][k]+=u[j]*u[k]}}
+  const D=m[0][0]*m[1][1]-m[0][1]**2,c=[(r[0]*m[1][1]-r[1]*m[0][1])/D,(r[1]*m[0][0]-r[0]*m[0][1])/D];return[a,b,y=>{const t=(y-a)/(b-a);return lerp(A,B,t)+t*(1-t)*(c[0]+c[1]*t)}]});return y=>{for(const [a,b,g] of S)if(y>a&&y<b)return g(y);return f(y)}}
 const pts=t=>t.split(',').map(q=>q.trim().split(' ').map(Number));
 const FORM=new Map();
 // blech: Form fürs 3D mit den Kanten eines echten Autos (autokaross.js); sonst die einfache Form der Zeichnungen
 function form(k,blech){const fk=blech?k+'|3'+blech:k;if(FORM.has(fk))return FORM.get(fk);const m=MOD[k],{L,B,H:Ho}=m,hb=B/2;
- let S0;const [ry,rz,rr]=m.rr||[0],rad=y=>rr&&y<ry,to=kurve(pts(m.top)),bo=kurve(pts(m.bot)),pv0=kurve(pts(m.pv)),ph0=kurve(pts(m.ph)),pv=blech&&!m.neutral?eckig(k,pv0):pv0,ph=blech&&!m.neutral?eckig(k,ph0):ph0;// rad: Reserverad am Heck
+ let S0;const [ry,rz,rr]=m.rr||[0],rad=y=>rr&&y<ry,to=m.neutral||rr?kurve(pts(m.top)):ruhig(kurve(pts(m.top)),[[m.ws[0]+.12,L-.34]]),bo=kurve(pts(m.bot)),pv0=kurve(pts(m.pv)),ph0=kurve(pts(m.ph)),pv=blech&&!m.neutral?eckig(k,pv0):pv0,ph=blech&&!m.neutral?eckig(k,ph0):ph0;// rad: Reserverad am Heck
  const to3=blech&&!m.neutral?stossfaenger(S0={m,L,k,top:to}):to,top=y=>rad(y)?rz+rr:to3(y),bot=y=>rad(y)?rz-rr:bo(y),hw=y=>rad(y)?rr:hb*Math.min(pv(L-y),ph(y-ry));// halbe Breite im Grundriss
  const gu=y=>lerp(m.gu[0],m.gu[1],cl((y-m.sf[0])/(m.sf[1]-m.sf[0]),0,1));
  // Querschnitt rechts, von unten nach oben (x ab Mitte): Schweller, Flanke, Schulter, Kabine bzw. Haube, Dach
@@ -37,7 +40,7 @@ function form(k,blech){const fk=blech?k+'|3'+blech:k;if(FORM.has(fk))return FORM
  const seit=(y,z)=>Math.max(hx(y,Math.min(z,top(y)-.08)),hw(y)*.6);// Flanke von der Seite gesehen (y,z) → x
  const zo=(x,y)=>{const r=ring(y);x=Math.abs(x);for(let i=r.length-1;i>0;i--)if(x<=r[i-1][0])return lerp(r[i][1],r[i-1][1],(x-r[i][0])/(r[i-1][0]-r[i][0]||1));return r[3][1]};
  const Y=[];const nY=blech===2?40:64;for(let i=0;i<=nY;i++)Y.push(L*(1-Math.cos(Math.PI*i/nY))/2);if(rr)Y.push(ry-.001,ry+.001,...pts(m.top).map(q=>q[0]).filter(y=>y>ry&&y<L));Y.sort((a,b)=>a-b);// Stationen: an Front und Heck dichter
- const F={m,k,L,B,hb,H:Ho,top,bot,hw,gu,hx,zo,trifft,seit,Y,ring,rad:[m.uh,m.uh+m.R],ex:m.ex.map(e=>({p:C.hull2(pts(e.p)),x:e.x}))};if(blech){F.K=S0.K;F.stufen=S0.stufen;Q=querschnitt(F);F.ring=Q.ring;F.band=Q.band;F.nf=Q.nf;F.quer=querkanten(F);for(const y of F.quer)Y.push(y);for(const y of F.stufen)Y.push(y-.0015,y+.0015);for(const c of F.rad)for(let i=-7;i<=7;i+=blech===2?2:1)Y.push(c+i*.085);Y.sort((a,b)=>a-b);for(let i=Y.length-2;i>0;i--)if(Y[i]-Y[i-1]<(blech===2?.035:.012)&&!F.quer.includes(Y[i])&&!F.stufen.some(s=>Math.abs(s-Y[i])<.002))Y.splice(i,1)}
+ const F={kurve,m,k,L,B,hb,H:Ho,top,bot,hw,gu,hx,zo,trifft,seit,Y,ring,rad:[m.uh,m.uh+m.R],ex:m.ex.map(e=>({p:C.hull2(pts(e.p)),x:e.x}))};if(blech){F.K=S0.K;F.stufen=S0.stufen;Q=querschnitt(F);F.ring=Q.ring;F.band=Q.band;F.nf=Q.nf;F.quer=querkanten(F);for(const y of F.quer)Y.push(y);for(const y of F.stufen)Y.push(y-.0015,y+.0015);for(const c of F.rad)for(let i=-7;i<=7;i+=blech===2?2:1)Y.push(c+i*.085);Y.sort((a,b)=>a-b);for(let i=Y.length-2;i>0;i--)if(Y[i]-Y[i-1]<(blech===2?.035:.012)&&!F.quer.includes(Y[i])&&!F.stufen.some(s=>Math.abs(s-Y[i])<.002))Y.splice(i,1)}
  F.fl=flaechen(F);FORM.set(fk,F);return F}
 
 // Felge als Flächen in Einheiten des Reifenradius (Rand bei .74), je Modell anders
@@ -122,7 +125,10 @@ const autos=()=>(C.M.symb||[]).filter(e=>e&&e.p&&MOD[e.s]&&!e.weg);
 let PC=null;const PCU=new URL('./polygon-clipping.min.js',import.meta.url).href;
 (async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exports.union?m.exports:null;if(PC&&autos().length&&/^(ansicht|schnitt)$/.test(C.viewMode))C.renderPlan()}catch(e){PC=null}})();
 const r4=v=>Math.round(v*1e4)/1e4;
-function umriss(F,P){const huelle=q=>C.hull2(q),R=F.Y.map(y=>{const r=F.ring(y);return r.map(([x,z])=>P(x,y,z)).concat(r.map(([x,z])=>P(-x,y,z)))}),T=[];
+// mod:tempo Umriss je Auto merken: P ist affin (Lage und Blickrichtung), vier Punkte bestimmen ihn. Das Vereinigen brauchte bei jedem Bild rund 0.2 s
+const UMR=new Map();
+function umriss(F,P){const f=v=>v.toFixed(6),k=(PC?'':'-')+F.m.H+'|'+F.L+'|'+F.B+'|'+[[0,0,0],[1,0,0],[0,1,0],[0,0,1],[0,F.L,0]].map(q=>P(...q).map(f).join()).join('|');let M=UMR.get(F);if(!M)UMR.set(F,M=new Map());let u=M.get(k);if(!u){if(M.size>40)M.clear();M.set(k,u=umriss0(F,P))}return u.map(q=>q.map(p=>p.slice()))}
+function umriss0(F,P){const huelle=q=>C.hull2(q),R=F.Y.map(y=>{const r=F.ring(y);return r.map(([x,z])=>P(x,y,z)).concat(r.map(([x,z])=>P(-x,y,z)))}),T=[];
  for(let i=0;i<R.length-1;i++)T.push(huelle(R[i].concat(R[i+1])));
  for(const y of F.rad)for(const s of [1,-1]){const q=[];for(let i=0;i<32;i++){const a=i*Math.PI/16;for(const x of [F.hb,F.hb-.2])q.push(P(s*x,y+F.m.r*Math.cos(a),F.m.r+F.m.r*Math.sin(a)))}T.push(huelle(q))}
  for(const q of anbau(F))T.push(huelle(q.map(p=>P(...p))));
@@ -177,9 +183,15 @@ const vek=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],kreuz=(a,b)=>[a[1]*b[2]-a[2]*b[
 function koerper(F){if(F.koerper)return F.koerper;const o=[],m=F.m,ry=m.rr?m.rr[0]:0,R=F.Y.map(y=>F.ring(y).map(([x,z])=>[x,y,z])),n=R[0].length,sp=p=>[-p[0],p[1],p[2]],
   // Schürze unter der Karosserie: an Bug und Heck so tief wie die Zeichnung reicht (sichtbar, dunkel), sonst nur Träger der Radläufe
   zt=['h','v'].map(s=>Math.min(...F.fl.filter(q=>q.s===s&&q.t!=='P'&&q.y==null).flatMap(q=>q.e.map(p=>p[1])))),bug=y=>{const d=Math.min(y-ry,F.L-y),a=cl((.46-d)/.2,0,1),v=y>F.L/2?1:0;return a?Math.max(.002,(F.bot(y)-Math.max(zt[v],F.bot(v?F.L:ry+.002)-.14))*a):0},tief=p=>[p[0],p[1],p[2]-(bug(p[1])||.14)];
- let bd=0;const tri=(art,a,b,c)=>{const k=kreuz(vek(a,b),vek(a,c)),fl=Math.hypot(...k);if(fl>1e-8)o.push({art,bd,sb:art==='s'&&[a,b,c].every(p=>bug(p[1]))&&Math.max(a[1],b[1],c[1])>=ry,p:[a,b,c],f:k.map(v=>v/fl),fl,rad:Math.max(a[1],b[1],c[1])<ry})},quad=(art,a,b,c,d)=>{tri(art,a,b,c);tri(art,a,c,d)};
+ let bd=0,rn=null;const tri=(art,a,b,c)=>{const k=kreuz(vek(a,b),vek(a,c)),fl=Math.hypot(...k);if(fl>1e-8)o.push({art,bd,sb:art==='s'&&[a,b,c].every(p=>bug(p[1]))&&Math.max(a[1],b[1],c[1])>=ry,p:[a,b,c],r3:rn,f:k.map(v=>v/fl),fl,rad:Math.max(a[1],b[1],c[1])<ry})},quad=(art,a,b,c,d)=>{tri(art,a,b,c);tri(art,a,c,d)};
+ // Normalen aus dem Netz selbst (Tangenten quer und längs, je Blechstreifen): gemittelte Dreiecke geben entlang der Kanten kleine Wellen im Licht
+ const st=(q,j)=>F.band[q]===F.band[j],kn=F.band?R.map(r=>F.quer.some(y=>Math.abs(r[0][1]-y)<1e-6)||(F.stufen||[]).some(y=>Math.abs(r[0][1]-y)<.0016)):[];
+ function netzN(j,q){return p=>{const s=p[0]<0?-1:1,ab=(i,h)=>{const P=R[i][h];return Math.abs(P[0]-s*p[0])+Math.abs(P[1]-p[1])+Math.abs(P[2]-p[2])<1e-7};let i=-1,h=-1;for(const a of [j,j+1])for(const b of [q,q+1])if(i<0&&ab(a,b)){i=a;h=b}if(i<0)return null;
+  const h0=h>0&&(h===q+1||st(h-1,q))?h-1:h,h1=h<n-1&&(h===q||st(h,q))?h+1:h,i0=i>0&&(i===j+1||!kn[i])?i-1:i,i1=i<R.length-1&&(i===j||!kn[i])?i+1:i;
+  const u=vek(R[i][h0],R[i][h1]),v=(a,b)=>{const w=vek(R[a][h],R[b][h]),d=w[1]||1;return w.map(c=>c/d)};let w;if(i0<i&&i1>i){const a=v(i0,i),b=v(i,i1),da=R[i][h][1]-R[i0][h][1],db=R[i1][h][1]-R[i][h][1];w=a.map((c,k)=>(c*db+b[k]*da)/(da+db))}else w=v(i0,i1);
+  let N=kreuz(w,u);if(h===n-1)N=kreuz(w,[-1,0,0]);const l=Math.hypot(...N);if(!(l>1e-9))return null;N=N.map(c=>c/l);if(N[0]<-.2&&N[2]<0)N=N.map(c=>-c);return[s*N[0],N[1],N[2]]}}
  const enden=[[R[0],0],[R[R.length-1],1]];// Reserverad und Karosserie sind zwei Körper
- for(let j=0;j<R.length-1;j++){const A=R[j],B=R[j+1];if(ry&&A[0][1]<ry&&B[0][1]>=ry){enden.push([B,0]);continue}for(let q=0;q<n-1;q++){const art=q<(F.nf||5)?'f':'o';bd=F.band?F.band[q]+(art==='o'?'|'+F.quer.filter(y=>A[q][1]>=y-1e-6).length:''):0;quad(art,A[q],B[q],B[q+1],A[q+1]);quad(art,sp(A[q]),sp(A[q+1]),sp(B[q+1]),sp(B[q]))}bd=0;
+ for(let j=0;j<R.length-1;j++){const A=R[j],B=R[j+1];if(ry&&A[0][1]<ry&&B[0][1]>=ry){enden.push([B,0]);continue}for(let q=0;q<n-1;q++){const art=q<(F.nf||5)?'f':'o';bd=F.band?F.band[q]+(art==='o'?'|'+F.quer.filter(y=>A[q][1]>=y-1e-6).length:''):0;rn=F.band?netzN(j,q,bd):null;quad(art,A[q],B[q],B[q+1],A[q+1]);quad(art,sp(A[q]),sp(A[q+1]),sp(B[q+1]),sp(B[q]));rn=null}bd=0;
   quad('b',sp(A[0]),sp(B[0]),B[0],A[0]);quad('s',tief(A[0]),tief(B[0]),B[0],A[0]);quad('s',sp(A[0]),sp(B[0]),tief(sp(B[0])),tief(sp(A[0])))}
  for(const [r,vo] of enden){for(let q=0;q<n-1;q++){const a=r[q],b=r[q+1];if(vo)quad('k',a,b,sp(b),sp(a));else quad('k',a,sp(a),sp(b),b)}
   const a=r[0],b=sp(a);if(vo)quad('s',tief(a),a,b,tief(b));else quad('s',a,tief(a),tief(b),b)}
@@ -189,7 +201,7 @@ function koerper(F){if(F.koerper)return F.koerper;const o=[],m=F.m,ry=m.rr?m.rr[
  const E=new Map(),key=p=>p.map(v=>Math.round(v*2e4)).join();for(const t of o)if(t.art!=='s'&&t.art!=='b')for(const p of t.p){const k=key(p);(E.get(k)||E.set(k,[]).get(k)).push(t)}
  const mittel=(L,f)=>ein(L.reduce((s,u)=>s.map((v,i)=>v+u.f[i]*f(u)),[0,0,0]));
  for(const t of o){const g=p=>E.get(key(p))||[t];if(t.art==='s'||t.art==='b'){t.n=[t.f,t.f,t.f];t.d=t.p.map(p=>mittel(E.get(key(p))||E.get(key([p[0],p[1],F.bot(p[1])]))||[t],()=>1));continue}
-  t.n=t.p.map(p=>mittel(g(p).filter(u=>u.bd===t.bd&&skal(u.f,t.f)>.6),u=>u.fl));t.d=t.p.map(p=>mittel(g(p),()=>1))}
+  t.n=t.p.map(p=>{const N=t.r3&&t.r3(p);if(N){const c=skal(N,t.f);if(Math.abs(c)>.55)return c<0?N.map(v=>-v):N}return mittel(g(p).filter(u=>u.bd===t.bd&&skal(u.f,t.f)>.6),u=>u.fl)});t.d=t.p.map(p=>mittel(g(p),()=>1))}
  return F.koerper=o}
 // Scheiben, Leuchten, Öffnungen und Fugen: jede Fläche wird in ihrer Blickrichtung auf die Dreiecke der Karosserie zugeschnitten und liegt genau
 // darauf (wenige mm abgehoben). So bleibt jeder Rand so gerade oder rund wie gezeichnet und nichts verschwindet in der Karosserie.

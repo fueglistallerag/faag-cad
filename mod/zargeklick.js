@@ -64,11 +64,12 @@ function door20(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)
  // Türblatt im Falz, 90° offen, Aufschlag
  const hs=x.hinge==='l'?lo:hi,os=x.hinge==='l'?hi:lo,k=x.hinge==='l'?1:-1,wl=Math.max(.2,x.w-2*a+2*fb-.004),ht=hs+k*(a-fb+.002),d0=f+s*.002;
  o+=`<polygon data-zk="blatt" points="${PS([[ht,d0],[ht+k*ft,d0],[ht+k*ft,d0+s*wl],[ht,d0+s*wl]].map(q=>Q(q[0],q[1])))}" fill="#fff" stroke="${col}" stroke-width="${lw(.35)}" pointer-events="none"/>`;
+ o+=C.griffSym(Q(ht,d0),mul(I.n,s),mul(I.u,k),wl,ft,col);
  {const h0=Q(ht,d0),leaf=Q(ht,d0+s*wl),o0=Q(os-k*(a-fb),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   o+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`}
  // Bruch Rohmass Breite/Höhe, darunter Zarge und Licht
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+s*C.pm(5.4)));let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const m=zMass(x);
-  o+=`<g pointer-events="none" data-zk="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?BLUE:'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text><text y="${f1(fs*2.3)}" font-size="${f1(fs*.72)}" fill="#555" data-zk="zlbl">Zarge ${esc(z.k)} · Licht ${cm(m.lb)}/${cm(m.lh)}</text></g>`}
+  o+=`<g pointer-events="none" data-zk="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?BLUE:'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.tuerLD(x)}${C.fmD(C.tuerMass(x,'w'))}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(C.tuerMass(x,'h'))}</text>${C.leibO&&C.leibO(x)?C.tuerZeile(x,fs)/* mod:leibung */:`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.72)}" fill="#555" data-zk="zlbl">Zarge ${esc(z.k)} · roh ${cm(m.rb)}/${cm(m.rh)}</text>`}</g>`}
  return `<g data-id="${x.id}" data-zarge="${esc(z.id)}">${o}</g>`}
 // zuerst: im 1:20 jede Tür (auch mit Typ «Stahlzarge»)
 H.openSym.unshift((x,w,isS)=>{if(!fein()||!isDoor(x)||(C.M.d50&&C.M.d50.aus===true))return null;const I=C.infC.get(w.id);if(!I)return null;try{return door20(x,w,I,isS)}catch(e){console.warn(e);return null}});
@@ -80,7 +81,7 @@ function setZt(o,id){const z0=zt(o),z1=ZT.find(z=>z.id===id)||ZT[0];if(z0.id===z
  C.commit();const m=zMass(o);C.say(`Zarge ${z1.k}: Licht ${cm(m.lb)}/${cm(m.lh)}, Rohmass ${cm(m.rb)}/${cm(m.rh)} (B ${z1.b} mm, A ${z1.a} mm).`)}
 const zOpts=o=>{const cur=zt(o).id,op=L=>L.map(z=>`<option value="${z.id}"${z.id===cur?' selected':''}>${esc(z.n)} · B ${z.b} / A ${z.a}</option>`).join('');
  return`<optgroup label="Normstandard">${op(ZT.filter(z=>z.std))}</optgroup><optgroup label="Weitere">${op(ZT.filter(z=>!z.std))}</optgroup>`};
-H.props.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!isDoor(el))return;const m=zMass(el);
+H.props.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!isDoor(el)||C.leibO&&C.leibO(el)/* mod:leibung Aussentür hat einen Blockrahmen: Kernfelder mit Durchgang */)return;const m=zMass(el);
  if(!fein())return`<p class="sub" data-zk="zinfo"><b>Zarge</b>: Normzarge UD (Umfassungszarge, automatisch) · Licht ${cm(m.lb)}/${cm(m.lh)} · Rohmass ${cm(m.rb)}/${cm(m.rh)}. Typ wählbar im <a href="#" data-zka="m20">Massstab 1:20</a>.</p>`;
  return`<p class="ttl">Zarge</p>`+C.row('Typ',`<select data-zk="zt">${zOpts(el)}</select>`)+
   `<p class="sub" data-zk="zinfo">Rohmass ${cm(m.rb)}/${cm(m.rh)} = Licht ${cm(m.lb)}/${cm(m.lh)} + B ${m.z.b} / A ${m.z.a} mm · Bodeneinstand 40 mm · Zargentiefe ${Math.round(m.ztief*1000)} mm (Wand ${Math.round(m.wst*1000)} + 30) · Falz auf der Aufschlagseite.</p>`});

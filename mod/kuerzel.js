@@ -126,7 +126,7 @@ function elOpt(){const s=selEl();
   return (bx?bx.replace('Wand zusammenstellen','Diese Wand'):'')+'<p class="sub kzsub">Länge, Lage und Öffnungen direkt im Plan (Griffe, Masse antippen).</p>'}
  if(s.k==='open'){const o=s.el,T=o.kind==='fenster'?C.FTPL:C.TTPL;
   return `<h4>${o.kind==='fenster'?'Fenster-Vorlage':'Tür-Vorlage'}</h4>`+T.map(t=>`<button class="tpl ${t.id===o.tpl?'on':''}" data-kzft="${esc(t.id)}">${esc(t.name)}${t.sill!=null&&o.kind==='fenster'?`<small>Brüstung ${Math.round(t.sill*100)} cm</small>`:''}</button>`).join('')+
-   `<div class="kzrow"><label>Breite <input data-kzf="w" value="${Math.round(o.w*100)}"> cm</label><label>Höhe <input data-kzf="h" value="${Math.round(o.h*100)}"> cm</label></div>`+
+   `<div class="kzrow"><label>${C.tuerZu(o).w?'Durchgang':'Breite'} <input data-kzf="w" value="${Math.round(C.tuerMass(o,'w')*1e3)/10}"> cm</label><label>Höhe <input data-kzf="h" value="${Math.round(C.tuerMass(o,'h')*1e3)/10}"> cm</label></div>`+/* mod:leibung */
    (o.kind==='tuer'?`<button class="tpl" data-kzft="!hinge">Anschlag wechseln<small>jetzt ${o.hinge==='r'?'rechts':'links'}</small></button>`:'')}
  if(s.k==='stair'){const t=s.el;return `<h4>Treppe</h4><div class="kzrow"><label>Breite <input data-kzf="sw" value="${Math.round((t.w||1)*100)}"> cm</label></div><p class="sub kzsub">Steigungen aus der Geschosshöhe. Form und Lauf rechts unter Eigenschaften.</p>`}
  if(s.k==='room'){const r=s.el;return `<h4>Raum</h4><div class="kzrow"><label style="flex:1">Name <input data-kzf="rn" value="${esc(r.name||'')}" style="width:100%"></label></div><h4>Nutzung</h4>`+Object.keys(C.NUTZ||{}).map(n=>`<button class="tpl ${r.nutz===n?'on':''}" data-kznutz="${esc(n)}">${esc(n)}<small>${esc(C.NUTZ[n])}</small></button>`).join('')}
@@ -135,14 +135,14 @@ H.toolOpt.push(t=>t==='sel'?elOpt():'');
 function ctxClick(e){const b=e.target.closest('[data-kzft],[data-kznutz]');if(!b)return;const s=selEl();if(!s)return;
  if(b.dataset.kznutz){s.el.nutz=b.dataset.kznutz;C.commit();C.toolOpt();return}
  const v=b.dataset.kzft,o=s.el;if(v==='!hinge'){o.hinge=o.hinge==='r'?'l':'r';C.commit();C.toolOpt();return}
- const T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return;
- const w=C.findAny(o.wall),f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};if(f&&f.err){C.say(f.err);return}
- const hg=o.hinge,sw=o.swing;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();C.toolOpt();C.say(o.kind==='fenster'?'Fenster: '+T.name+'.':'Tür: '+T.name+'.')}
+ let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return;
+ const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};if(f&&f.err){C.say(f.err);return}
+ const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();C.toolOpt();C.say(o.kind==='fenster'?'Fenster: '+T.name+'.':'Tür: '+T.name+'.')}
 function ctxChange(e){const i=e.target.closest('[data-kzf]');if(!i)return;const s=selEl();if(!s)return;const f=i.dataset.kzf,v=C.lenEin?C.lenEin(i.value,{heur:true}):parseFloat(String(i.value).replace(',','.'))/100;
  if(f==='rn'){s.el.name=i.value.trim()||s.el.name;C.commit();C.toolOpt();return}
  if(!(v>0)){C.say('Zahl nicht erkannt – z. B. 120 oder 1.20.');return}
  const m=v>=8&&!C.lenEin?v/100:v;
- if(f==='w'||f==='h'){s.el[f]=m;C.commit()}if(f==='sw'){s.el.w=m;C.commit()}C.toolOpt()}
+ if(f==='w'||f==='h'){const z=C.tuerZu(s.el)[f];if(z)s.el.dg=1;s.el[f]=Math.round((m+z)*1e5)/1e5;C.commit()}/* mod:leibung */if(f==='sw'){s.el.w=m;C.commit()}C.toolOpt()}
 function ctxEnsure(){let c=$('#kzCtx');if(c)return c;const pb=$('#pb');if(!pb)return null;
  c=document.createElement('div');c.id='kzCtx';c.innerHTML='<div class="kzch"><button type="button" class="kzback" data-kzback title="Zurück zu Plänen und Ansichten (Esc)">‹ Pläne</button><b class="kzct"></b></div><div class="kzcb"></div>';
  pb.insertBefore(c,pb.firstChild);const o=document.createElement('button');o.type='button';o.id='kzOpen';o.dataset.kzopen='';pb.insertBefore(o,c.nextSibling);
@@ -161,6 +161,7 @@ function ctxUpdate(){if(ctxBusy)return;const c=ctxEnsure();if(!c)return;const st
  if(pb.classList.contains('kzon')!==on){pb.classList.toggle('kzon',on);if(on)pb.scrollTop=0}}
 let SELK=null;
 function selWatch(){const s=selEl(),k=s?s.id+'|'+(s.k==='wall'?s.el.type:''):null;if(k!==SELK){SELK=k;if(C.tool==='sel'){ctxBusy=true;try{C.toolOpt()}finally{ctxBusy=false}}}ctxUpdate()}
+(C.HOOKS.vorWahl=C.HOOKS.vorWahl||[]).unshift(()=>selWatch());// mod:tempo linke Spalte vor dem Zeichnen umstellen
 
 /* ================================================================ temporär ausblenden / isolieren, feine Linien, Zoom zurück, Fang einmalig */
 const TMP={hide:new Set(),iso:null,rh:false};

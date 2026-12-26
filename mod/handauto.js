@@ -13,10 +13,11 @@ let DRAG=null,LAST=[];
 // Brüstungen im aktuellen Schnitt / in der aktuellen Fassade: aus den Abdeckungen (Schnitt) bzw. den Flächen (Fassade)
 function bru(D){const out=[];if(!C.huelle||!D||!D.E)return out;
  for(const lv of C.M.levels)for(const t of C.huelle.terr(lv.id)){const e=entry(t.s.id)||(C.M.terrasse||[]).find(x=>x.lv===t.hi.id);if(!e)continue;
-  const segs=D.E.cut?D.cuts.filter(c=>c.mat==='frame'&&Math.abs(c.z0-t.zp)<1e-6&&Math.abs(c.z1-c.z0-.025)<1e-6)
-   :D.items.filter(i=>i.t==='p'&&i.fill==='#fff'&&i.pts&&Math.abs(i.pts[0][1]-t.zp)<1e-6&&Math.abs(i.pts[2][1]-t.zp-.025)<1e-6);
+  const kh=C.krone?C.krone.KRONE.hO+C.krone.KRONE.bl:.025/* Abdeckblech nach Detail 26 */;
+  const segs=D.E.cut?D.cuts.filter(c=>(c.krone===1||c.krone==='holz'||(c.mat==='frame'&&Math.abs(c.z1-c.z0-.025)<1e-6))&&Math.abs(c.z0-t.zp)<1e-6)
+   :D.items.filter(i=>i.t==='p'&&i.fill==='#fff'&&i.pts&&Math.abs(i.pts[0][1]-t.zp)<1e-6&&Math.abs(i.pts[2][1]-t.zp-kh)<1e-6);
   if(!segs.length)continue;const s=segs.reduce((a,b)=>(b.u1-b.u0)>(a.u1-a.u0)?b:a);
-  out.push({id:e.id,t,u:(s.u0+s.u1)/2,u1:s.u1,z:t.zp+.025,hand:e.hp!=null,h:t.zp-t.ok})}
+  out.push({id:e.id,t,u:(s.u0+s.u1)/2,u1:s.u1,z:t.zp+kh,hand:e.hp!=null,h:t.zp-t.ok})}
  return out}
 
 H.elevDraw.push(D=>{LAST=[];if(!isElev()||!D||!D.E)return'';try{LAST=bru(D)}catch(e){return''}if(!LAST.length)return'';

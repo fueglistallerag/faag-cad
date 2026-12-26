@@ -24,12 +24,12 @@ try{
  ok(await p.evaluate(()=>!document.querySelector('#eakat.on')),'Katalog zu nach Wahl');
  let t=await free(2.5);ok(t!=null,'Platz für Garagentor');
  let q=await onWall(t);await p.mouse.move(q[0]-20,q[1]);await p.mouse.move(...q,{steps:3});await p.mouse.click(...q);await p.waitForTimeout(250);
- const gt=await p.evaluate(()=>CAD.M.open.find(o=>o.ea==='garage'));
- ok(gt&&gt.kind==='tuer'&&Math.abs(gt.w-2.5)<1e-6&&Math.abs(gt.h-2.125)<1e-6&&gt.typ==='sek','Garagentor 2.50×2.125 gesetzt');
+ const gt=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.ea==='garage');return o&&{...o,fh:CAD.tuerMass(o,'h')}});
+ ok(gt&&gt.kind==='tuer'&&Math.abs(gt.w-2.5)<1e-6&&Math.abs(gt.fh-2.125)<1e-6&&gt.h>=gt.fh&&gt.typ==='sek','Garagentor 2.50×2.125 (fertig) gesetzt');
  ok(await p.evaluate(([id,oid])=>CAD.opsOf(CAD.M.walls.find(w=>w.id===id)).some(o=>o.id===oid),[W.id,gt.id]),'Wand ausgespart (Öffnung der Wand)');
  const lab=await p.evaluate(id=>[...document.querySelectorAll(`#svg [data-id="${id}"] text`)].map(e=>e.textContent).join('|'),gt.id);
- ok(/GT 2\.50\/2\.13/.test(lab),'Beschriftung «GT 2.50/2.13»: '+lab);
- ok(await p.evaluate(id=>!!document.querySelector(`#svg [data-id="${id}"] polygon[stroke-dasharray]`),gt.id),'Torblatt gestrichelt nach innen');
+ ok(/GT 2\.50\/2\.125/.test(lab),'Beschriftung «GT 2.50/2.125»: '+lab);
+ ok(await p.evaluate(id=>!!document.querySelector(`#svg [data-id="${id}"] polygon[stroke-dasharray],[data-id="${id}"] line[stroke-dasharray]`),gt.id),'Torblatt gestrichelt nach innen');
  // Grösse am Text anklicken (Element ist gewählt): Breite 3.00
  await p.keyboard.press('v');await p.waitForTimeout(100);
  await p.evaluate(id=>CAD.select(id),gt.id);await p.waitForTimeout(150);

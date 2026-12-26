@@ -160,8 +160,8 @@ H.commands.unshift(s=>{const m=s.match(/^reihe\s+(\d+)\s+(-?\d+(?:[.,]\d+)?)$/);
 
 /* ================================================================ 3. Türaufschlag: Griff und Eintippen */
 const isDreh=o=>o&&o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
-function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
- const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w}}
+function dGeo(o){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,tb=C.tuerB?C.tuerB(o):0/* mod:leibung */,lo=o.t-o.w/2+tb,hi=o.t+o.w/2-tb,sg=o.swing==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hs=o.hinge==='r'?hi:lo,os=o.hinge==='r'?lo:hi;return{I,h0:C.pt(I,hs,face),cd:mul(I.u,os>hs?1:-1),ld:mul(I.n,sg),R:o.w-2*tb}}
 const lim=o=>{try{return C.masse2?C.masse2.doorLimit(o):90}catch(_){return 90}};
 const angNow=o=>Math.min(lim(o),o.ang>0?o.ang:90);
 let DG=null;
@@ -194,11 +194,11 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const si=innenSeite(w,I,x);
  // innen wandbündig: Blockrahmen bündig mit der inneren Fläche des Mauerwerks (Putz läuft an den Rahmen)
  const kIn=si>0?I.d[I.core]:I.d[I.core+1];
- const BT=.11,BB=.06,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
+ const BT=.11,BB=C.tuerR?C.tuerR(x):.06/* mod:leibung */,FA=.012;// Rahmentiefe, Rahmenbreite, Falz
  const PS=pts=>C.PL(pts.map(q=>Q(q[0],q[1]))),P=(pts,fill,sw,extra='')=>`<polygon points="${PS(pts)}" fill="${fill}" stroke="${col}" stroke-width="${sw}" stroke-linejoin="miter"${extra} pointer-events="none"/>`,Ln=(a,b,sw)=>{const A=C.W2S(Q(a[0],a[1])),B=C.W2S(Q(b[0],b[1]));return `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="${sw}" pointer-events="none"/>`};
  const dB=kIn-si*BT;// Rahmen von kIn bis dB (in die Wand)
  let s=`<polygon data-id="${x.id}" points="${PS([[lo,I.d[0]],[hi,I.d[0]],[hi,I.d[n]],[lo,I.d[n]]])}" fill="${isS?'#dbeafe':'#fff'}" fill-opacity="${isS?.6:.01}" stroke="none"/>`;
- s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));
+ if(!(C.leibO&&C.leibO(x)))s+=Ln([lo,I.d[0]],[lo,I.d[n]],lw(.25))+Ln([hi,I.d[0]],[hi,I.d[n]],lw(.25));// mod:leibung sonst zeichnet die Wand die Leibung
  // Blockrahmen mit Falz (Falz innen, Türblatt schlägt nach innen auf)
  for(const [t0,k] of [[lo,1],[hi,-1]])s+=P([[t0,kIn],[t0+k*BB,kIn],[t0+k*BB,kIn-si*(BT-.045)],[t0+k*(BB-FA),kIn-si*(BT-.045)],[t0+k*(BB-FA),dB],[t0,dB]],'#fff',lw(.25),' data-k3="blockrahmen"');
  // Schwelle aussen
@@ -208,11 +208,12 @@ function blockDoor(x,w,isS){const I=C.infC.get(w.id)||C.info(w);if(!I)return nul
  const a=Math.max(10,angNow(x))*DEG,cd=mul(I.u,k),ld=mul(I.n,si),h0=Q(ht,d0),dir=add(mul(cd,Math.cos(a)),mul(ld,Math.sin(a))),nd=add(mul(cd,-Math.sin(a)),mul(ld,Math.cos(a))),tB=.068;
  const leaf=[h0,add(h0,mul(dir,wl)),add(add(h0,mul(dir,wl)),mul(nd,-tB)),add(h0,mul(nd,-tB))];
  s+=`<polygon data-ft="blatt" points="${C.PL(leaf)}" fill="#fff" stroke="${col}" stroke-width="${lw(.25)}" pointer-events="none"/>`;
+ s+=C.griffSym(h0,dir,mul(nd,-1),wl,tB,col);
  const tip=C.W2S(add(h0,mul(dir,wl))),o0=C.W2S(Q(os-k*(BB-FA),d0)),r=wl*C.pv.s,sw=cr(mul(dir,wl),sub(Q(os-k*(BB-FA),d0),h0))>0?0:1;
  s+=`<path data-ft="bogen" d="M${f1(tip[0])} ${f1(tip[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(o0[0])} ${f1(o0[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`;
  // Bruch Breite/Höhe auf der Innenseite
  const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,kIn+si*C.pm(5.4)));let ang=Math.atan2(-I.u[1],I.u[0])/DEG;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-  s+=`<g pointer-events="none" data-k3="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?BLAU:'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.fmD(x.w)}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(x.h)}</text></g>`}
+  s+=`<g pointer-events="none" data-k3="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?BLAU:'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${C.scale<=50&&x.kind==='tuer'&&C.werk50?C.werk50.tuerText(x,fs,'#9a5b13')/* mod:schluss Aussentür: gleiche Nummer wie in der Türliste */:x.nr?`<text y="${f1(-fs*1.3)}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.tuerLD(x)}${C.fmD(C.tuerMass(x,'w'))}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(C.tuerMass(x,'h'))}</text>${C.tuerZeile(x,fs)/* mod:leibung */}</g>`}
  return `<g data-id="${x.id}" data-k3block="1">${s}</g>`}
 // Reihenfolge: vor mod/zargeklick (1:20) und mod/detail50 (1:50)
 const blockHook=(x,w,isS)=>{if(!blockOn(x,w)||(C.M.d50&&C.M.d50.aus===true))return null;try{return blockDoor(x,w,isS)}catch(e){console.warn(e);return null}};
@@ -234,7 +235,7 @@ function ausweichen(){if(!inPlan()||!C.sel||C.kindOf(C.sel)!=='open')return;cons
    const al=cs.map(c=>dot(sub(c,I.a),I.u)),dd=cs.map(c=>sg*(dot(sub(c,I.a),I.n)-face));
    if(Math.max(...al)<o.t-o.w/2-.1||Math.min(...al)>o.t+o.w/2+.1)continue;if(Math.max(...dd)<0||Math.min(...dd)>3)continue;far=Math.max(far,...dd)}
   const k=o.id+'|'+C.scale+'|'+key,cur=Math.abs(OFF.get(k)??.45),nv=far+14/C.pv.s;if(nv>cur+.005&&nv<4){OFF.set(k,sg*nv);changed=true}}
- if(changed&&!ausweichen.busy){ausweichen.busy=true;try{C.renderPlan()}finally{ausweichen.busy=false}}}
+ if(changed&&!ausweichen.busy){ausweichen.busy=true;try{C.nachfuehren()}finally{ausweichen.busy=false}}}
 H.refresh.push(()=>requestAnimationFrame(()=>{try{ausweichen()}catch(e){console.warn(e)}}));
 
 C.kontext3={buildBar,place,reiheOpen,setAng,angNow,blockDoor,blockOn,isAW,OFF,get DG(){return DG}};

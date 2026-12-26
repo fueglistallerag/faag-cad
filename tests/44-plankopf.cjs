@@ -61,11 +61,12 @@ ok(pd.slice(0,4).toString()==='%PDF'&&!(await ev(()=>window.__gedruckt)),'Blatt-
 r=await ev(()=>{const b=document.createElement('div');b.style.cssText='position:absolute;left:-30000px';document.body.appendChild(b);const S=CAD.shCur(),[W,H]=CAD.shDim(S);b.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${CAD.paperSvg(S,true)}</svg>`;const el=b.firstElementChild;const vor=el.querySelectorAll('[fill^="url("]').length;const n=CAD.pdfFlatten(el);const nach=el.querySelectorAll('[fill^="url("]').length,cl=el.querySelectorAll('[clip-path^="url(#pkclip"]').length;b.remove();return{vor,n,nach,cl}});
 ok(r.vor>0&&r.n>0&&r.nach===0&&r.cl===r.n,'Schraffuren umgewandelt '+JSON.stringify(r));
 // Grundriss ohne Blatt
+const nSh=await ev(()=>CAD.sheets().length);
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);await ev(()=>{CAD.sel=CAD.M.walls[0].id;CAD.renderPlan()});
 [d]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click('#rb [data-rbk="ex:pdf"]')/* mod:aufr */]);
 pd=fs.readFileSync(await d.path());fs.writeFileSync('/tmp/pk-grundriss.pdf',pd);
 ok(pd.slice(0,4).toString()==='%PDF'&&/Grundriss_Erdgeschoss/.test(d.suggestedFilename()),'Grundriss-PDF ohne Blatt: '+d.suggestedFilename());
-ok(await ev(()=>!!document.querySelector('#svg [data-pknord]')&&/Grundriss Erdgeschoss/.test(document.querySelector('#svg [data-id="PK"]').textContent)),'Ansichtsblatt: Nordpfeil beim Plankopf, Planinhalt «Grundriss Erdgeschoss»');
+ok(await p.evaluate(n=>{const S=CAD.sheets().find(S=>S.vps.length===1&&S.vps[0].v==='l:EG');return!!S&&CAD.sheets().length<=n+1&&CAD.viewMode==='plan'&&/data-pknord/.test(CAD.paperSvg(S,true))&&CAD.pkInhalt(S)==='Grundriss Erdgeschoss'},nSh),'eigenes Planblatt angelegt, Ansicht bleibt offen, Nordpfeil beim Plankopf, Planinhalt «Grundriss Erdgeschoss»');
 ok(await ev(()=>CAD.sel===CAD.M.walls[0].id),'Auswahl nach Export wieder da');
 await p.screenshot({path:'/tmp/pk-grundriss.png'});
 

@@ -39,7 +39,7 @@ const messen=async(sc,zoom)=>{const R=[];for(const f of FAELLE){R.push(await p.e
   const Xo=xl(face(0,so[0]),I[0].u,face(1,so[1]),I[1].u),Xi=xl(face(0,-so[0]),I[0].u,face(1,-so[1]),I[1].u);
   const mv=[Xi[0]-Xo[0],Xi[1]-Xo[1]],ml=Math.hypot(...mv),dM=q=>Math.abs(((q[0]-Xo[0])*mv[1]-(q[1]-Xo[1])*mv[0])/ml);
   let nClip=0,schief=0,dmax=0;
-  if(sc<=50)for(const cp of document.querySelectorAll('#svg clipPath polygon')){const P=cp.getAttribute('points').trim().split(/\s+/).map(s=>C.S2W(...s.split(",").map(Number)));
+  if(sc<=50)for(const cp of document.querySelectorAll('#svg clipPath:not([id^="wli"]) polygon')/* wli = mod:linieninnen, keine Schraffur */){const P=cp.getAttribute('points').trim().split(/\s+/).map(s=>C.S2W(...s.split(",").map(Number)));
    const near=P.filter(q=>Math.hypot(q[0]-f.c[0],q[1]-f.c[1])<ml*1.2+.05);if(!near.length)continue;nClip++;
    for(const q of near){const d=dM(q);dmax=Math.max(dmax,d);if(d>.0005)schief++}}
   // Wandflächen der Dämmung: Ende auf der Gehrung
@@ -60,7 +60,7 @@ await p.evaluate(f=>{const C=window.CAD;C.setScale(50);C.pv.cx=f.c[0]+.3;C.pv.cy
 await p.screenshot({path:'/tmp/spitz-30.png',clip:{x:box.x,y:box.y,width:Math.min(1000,box.width),height:Math.min(620,box.height)}});
 
 // Export (SVG-Blatt): gleiche Linien, gleiche Messung
-const ex=await p.evaluate(F=>{const C=window.CAD;C.setScale(50);const m=C.sheetMarkup();if(!m)return null;C.pv.s=4*1000/50;/* Blatt zeichnet mit 4 Punkten je mm, unabhängig vom Zoom */const doc=new DOMParser().parseFromString(m,'image/svg+xml');
+const ex=await p.evaluate(F=>{const C=window.CAD;C.setScale(50);const db=C.direktBlatt;C.direktBlatt=null;/* Blattansicht messen: im Planblatt liegt die Ansicht verschoben */const m=C.sheetMarkup();C.direktBlatt=db;if(!m)return null;C.pv.s=4*1000/50;/* Blatt zeichnet mit 4 Punkten je mm, unabhängig vom Zoom */const doc=new DOMParser().parseFromString(m,'image/svg+xml');
  const out=F.map(f=>{const r=C.spitz.ueberstand(f.c,1.0,doc.documentElement);return r&&{n:f.g,aus:r.aus,ueber:r.ueber,h:r.h,np:r.n}});C.setBlatt(false);return out},FAELLE);
 ok(ex&&ex.length===FAELLE.length&&ex.every(r=>r&&r.np>0),'Export: SVG-Blatt erzeugt, Ecken gefunden');
 if(ex)for(const r of ex)ok(r&&r.aus<=1.0&&r.ueber<=r.h*0.6+0.02,`Export ${r&&r.n}°: kein Überstand (aus ${r&&r.aus} mm, über ${r&&r.ueber} mm)`);

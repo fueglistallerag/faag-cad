@@ -46,6 +46,8 @@ function auto(S){if(!S||!S.pk)return false;const w=istWerk(S),h=S.pkH||{};
   const soll={unterschr:false,phasen:umbau(),legende:true,stdtext:true,akustik:mehrWhg(),tliste:S.vps.some(q=>q.v.startsWith('l:'))};for(const k of AUTO)if(!h[k])S.pk[k]=soll[k]}
  else if(S.pkW){for(const k of AUTO)if(!h[k])S.pk[k]=S.pkW[k];delete S.pkW}
  else for(const k of ['stdtext','akustik','tliste'])if(S.pk[k]===undefined||!h[k])S.pk[k]=false;
+ // Unterschriften nur bei der Baueingabe (Christian 25.12.2026: «nur bei Baueingabe»), ausser von Hand angekreuzt
+ if(!w&&!h.unterschr){if(!/eingabe/i.test(S.planart||'Werkplan')){if(S.pk.unterschr){S.pk.unterschr=false;S.pkU=1}}else if(S.pkU){S.pk.unterschr=true;delete S.pkU}}
  return w}
 $('#props').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pkk;if(!k||!AUTO.includes(k)||C.viewMode!=='layout')return;const S=C.shCur();if(S)(S.pkH=S.pkH||{})[k]=1},true);
 
@@ -89,9 +91,8 @@ const platz=S=>C.shDim(S)[0]-SP.x>=20;const SP={x:203.7,b:192};// Spalte ab rech
 // Ansichten samt Titel als Rechtecke
 const felder=S=>S.vps.map(vp=>{const r=C.renderVP(vp);return[vp.x-r.w/2,vp.y-r.h/2,vp.x+r.w/2,vp.y+r.h/2+16]});
 H.paper.push((S,exp,W,Hh)=>{if(!S.pk||S.id==='_blatt')return'';const v=k=>S.pk[k]===true;let o='';FEHLT.delete(S.id);
- if(S.status==='vorab')o+=`<text data-vorabzug="1" style="cursor:pointer" x="${f2(W-11)}" y="${f2(Hh-78.5)}" text-anchor="end" font-size="8" font-weight="700" fill="#d00000" font-family="${C.FONT}">VORABZUG ${esc(S.vdat||'')}</text>`;
  if(!istWerk(S)||!(C.pk3&&C.pk3.aktiv(S)))return o;
- const x=W-SP.x,F=felder(S),weg=[];let y=Hh-(v('unterschr')?122:S.status==='vorab'?90:84);if(!platz(S)){const w=[['stdtext','Standardtexte'],['akustik','Vorgaben Akustik']].filter(q=>v(q[0])).map(q=>q[1]);if(w.length)FEHLT.set(S.id,w);return o}// A4: nur die kleine Legende im Plankopf
+ const x=W-SP.x,F=felder(S),weg=[];let y=Hh-(v('unterschr')?122:S.status!=='frei'?90:84);if(!platz(S)){const w=[['stdtext','Standardtexte'],['akustik','Vorgaben Akustik']].filter(q=>v(q[0])).map(q=>q[1]);if(w.length)FEHLT.set(S.id,w);return o}// A4: nur die kleine Legende im Plankopf
  for(const [k,n,f] of [['stdtext','Standardtexte',()=>txtSvg(x,0,SP.b)],['legende','Legende',()=>legSvg(S,x,0)],['akustik','Vorgaben Akustik',()=>akuSvg(x,0,SP.b)]]){if(!v(k))continue;const b=f(),y0=y-b.h;
   if(y0<12||F.some(q=>q[0]<x+SP.b&&q[2]>x-3&&q[1]<y&&q[3]>y0)){weg.push(n);continue}
   o+=`<g pointer-events="none" transform="translate(0 ${f2(y0)})">${b.svg}</g>`;y=y0-8}

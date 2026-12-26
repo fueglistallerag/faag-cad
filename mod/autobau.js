@@ -9,7 +9,7 @@ const lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ================= Werkstoffe ================= */
 // Rolle → Aussehen; lack bekommt die Wagenfarbe. leicht = zum Zeichnen, fein = Klarlack und Glanz für Bilder
 export const STOFF={lack:{metalness:.35,roughness:.34,fein:{metalness:.55,roughness:.36,clearcoat:1,clearcoatRoughness:.05}},
- glas:{color:0x10161b,metalness:.1,roughness:.08,fein:{metalness:0,roughness:.06,specularIntensity:.14}},
+ glas:{color:0x10161b,metalness:.1,roughness:.08,fein:{metalness:0,roughness:.06,specularIntensity:.3}},
  gummi:{color:0x17181a,roughness:.88},kunststoff:{color:0x1d1f22,roughness:.62},dunkel:{color:0x07080a,roughness:.95},
  chrom:{color:0xd4d8dc,metalness:.95,roughness:.16},felge:{color:0xa9aeb4,metalness:.8,roughness:.28},felged:{color:0x2b2e32,metalness:.6,roughness:.32},bremse:{color:0x7b7f84,metalness:.8,roughness:.42},
  sattel:{color:0x9c1c1c,roughness:.4},licht:{color:0xf4f8fc,roughness:.12,emissive:0xdfeaf5,emissiveIntensity:.3},klar:{color:0x9aa5ad,metalness:.45,roughness:.1},

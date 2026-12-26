@@ -92,7 +92,7 @@ await p.click('#topt button[data-kzft="!hinge"]');await W(150);
 const h1=await p.evaluate(id=>CAD.findAny(id).hinge,T0.id);
 await p.click('#topt button.tpl[data-kzft="T90"]');await W(200);
 const T1=await p.evaluate(id=>{const o=CAD.findAny(id);return{tpl:o.tpl,w:o.w,t:o.t,hinge:o.hinge,swing:o.swing,wall:o.wall}},T0.id);
-ok(T1.tpl==='T90'&&Math.abs(T1.w-.9)<1e-6,'Typ getauscht auf T90');
+ok(T1.tpl==='T90'&&Math.abs(T1.w-.98)<1e-6,'Typ getauscht auf T90: 90 Durchgang, 98 roh');
 ok(T1.wall===T0.wall&&Math.abs(T1.t-T0.t)<.15&&T1.hinge===h1&&T1.swing===T0.swing,'Lage und Anschlag bleiben '+JSON.stringify([T0,T1,h1]));
 ok(await p.evaluate(()=>document.querySelector('#topt button.tpl.on[data-kzft="T90"] svg')!==null),'gewählte Vorlage markiert, mit Symbol');
 // Fenster

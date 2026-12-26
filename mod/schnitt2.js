@@ -56,19 +56,19 @@ H.elevTeile=(E,run)=>{const items=[],cuts=[];let zTop=-1e9,RG=null,s2={tief:0,ve
 VX.secMark=S=>{const {u,v,L}=base(S),T=C.T,pm=C.pm,sg=segs(S),A=P(S,0,0),dl=dLast(S),B=P(S,L,dl);
  const Ln=(p,q,w,x='')=>{const a=C.W2S(p),b=C.W2S(q);return`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke-width="${w}" ${x}/>`};
  const pts=[];sg.forEach(([t0,t1,d])=>{pts.push(P(S,t0,d),P(S,t1,d))});const PL=pts.map(q=>C.W2S(q).map(x=>x.toFixed(1)).join(',')).join(' ');
- let o=`<g data-sec="${C.esc(S.id)}" style="cursor:move" stroke="${C.massF()}" font-family="${C.FONT}"><polyline points="${PL}" fill="none" stroke="transparent" stroke-width="14"/>`;
+ let o=`<g data-sec="${C.esc(S.id)}" style="cursor:move" stroke="${C.legF()}" font-family="${C.FONT}"><polyline points="${PL}" fill="none" stroke="transparent" stroke-width="14"/>`;
  o+=`<polyline points="${PL}" fill="none" stroke-width="${C.lw(.18)}" stroke-dasharray="${T(6).toFixed(1)} ${T(1.5).toFixed(1)} ${T(.6).toFixed(1)} ${T(1.5).toFixed(1)}" opacity=".7"/>`;
  // Knick: kräftig wie die Enden (SIA 400)
- for(let i=1;i<sg.length;i++){const t=sg[i][0];o+=Ln(P(S,t-pm(3),sg[i-1][2]),P(S,t,sg[i-1][2]),C.lw(.7))+Ln(P(S,t,sg[i-1][2]),P(S,t,sg[i][2]),C.lw(.7))+Ln(P(S,t,sg[i][2]),P(S,t+pm(3),sg[i][2]),C.lw(.7))}
- const fs=Math.max(9,T(3.5));
+ for(let i=1;i<sg.length;i++){const t=sg[i][0];o+=Ln(P(S,t-pm(3),sg[i-1][2]),P(S,t,sg[i-1][2]),C.lw(.35))+Ln(P(S,t,sg[i-1][2]),P(S,t,sg[i][2]),C.lw(.35))+Ln(P(S,t,sg[i][2]),P(S,t+pm(3),sg[i][2]),C.lw(.35))}
+ const fs=Math.max(8,T(2.5));// Christian 25.12.2026 Probeausdruck: Schnittmarke «weniger fett» (Striche 0.35, Dreieck und Buchstabe kleiner, nicht fett)
  for(const [q,dir] of [[A,1],[B,-1]]){
-  o+=Ln(q,add(q,mul(u,dir*pm(10))),C.lw(.7),'stroke-linecap="butt"');
-  const m=add(q,mul(u,dir*pm(5))),t1=C.W2S(add(m,mul(u,-pm(2.2)))),t2=C.W2S(add(m,mul(u,pm(2.2)))),t3=C.W2S(add(m,mul(v,pm(4.5))));
-  o+=Ln(m,add(m,mul(v,pm(2))),C.lw(.35));
+  o+=Ln(q,add(q,mul(u,dir*pm(10))),C.lw(.35),'stroke-linecap="butt"');
+  const m=add(q,mul(u,dir*pm(5))),t1=C.W2S(add(m,mul(u,-pm(1.5)))),t2=C.W2S(add(m,mul(u,pm(1.5)))),t3=C.W2S(add(m,mul(v,pm(3))));
+  o+=Ln(m,add(m,mul(v,pm(2))),C.lw(.18));
   // Dreieck anklicken = Blickrichtung drehen (grössere unsichtbare Trefferfläche)
-  const c=C.W2S(add(m,mul(v,pm(2))));o+=`<g data-s2flip="${C.esc(S.id)}" style="cursor:pointer"><title>Klick: Blickrichtung drehen</title><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.max(7,T(2.8)).toFixed(1)}" fill="transparent" stroke="none"/><polygon points="${t1} ${t2} ${t3}" fill="${C.massF()}" stroke="none"/></g>`;
+  const c=C.W2S(add(m,mul(v,pm(2))));o+=`<g data-s2flip="${C.esc(S.id)}" style="cursor:pointer"><title>Klick: Blickrichtung drehen</title><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.max(7,T(2.8)).toFixed(1)}" fill="transparent" stroke="none"/><polygon points="${t1} ${t2} ${t3}" fill="${C.legF()}" stroke="none"/></g>`;
   const tl=C.W2S(add(add(q,mul(u,-dir*pm(4))),mul(v,pm(2))));
-  o+=`<text x="${tl[0]}" y="${tl[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="700" fill="${C.massF()}" stroke="none">${C.esc(S.id)}</text>`}
+  o+=`<text x="${tl[0]}" y="${tl[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="400" fill="${C.legF()}" stroke="none">${C.esc(S.id)}</text>`}
  return o+'</g>'};
 
 /* ================= Griffe und Tiefenrahmen (gewählte Schnittlinie) ================= */
@@ -159,6 +159,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')absZu()});
 H.elevPost.push(D=>{const E=D&&D.E;if(!E)return;
  if(E.cut){try{deckeDoppelt(D)}catch(err){console.warn('schnitt2 decke',err)}}
  try{verdeckung(D)}catch(err){console.warn('schnitt2 verdeckung',err)}
+ // Rechteckige Polygone (Sturz, abgesenkte Decke) als Rechteck: sonst bekommen sie einen eigenen Rand und zwischen Sturz und Decke aus
+ // demselben Beton steht eine Linie (Hinweis Grundlagen-Thread 25.12.2026, Ausdruck 911)
+ for(const c of D.cuts){if(!c.poly||c.poly.length!==4||c.rg)continue;const P=c.poly,ach=P.every((q,i)=>{const r=P[(i+1)%4];return Math.abs(q[0]-r[0])<1e-6||Math.abs(q[1]-r[1])<1e-6});if(!ach)continue;
+  const us=P.map(q=>q[0]),zs=P.map(q=>q[1]);c.u0=Math.min(...us);c.u1=Math.max(...us);c.z0=Math.min(...zs);c.z1=Math.max(...zs);if(c.u1-c.u0<1e-4||c.z1-c.z0<1e-4)continue;delete c.poly}
  for(const c of D.cuts)if(!c.poly&&!c.thin&&!['frame','glas','luft','holz'].includes(c.mat))c.us=1});
 
 // 6. doppelte Decke
@@ -200,10 +204,15 @@ function verdeckung(D){const E=D.E,its=D.items;if(!its||!its.length)return;const
 /* ================= Zeichnen im Schnitt ================= */
 // 4. ein Umriss je Material (gleiches Material ohne Fuge) – direkt über den Schnittflächen, unter allen Beschriftungen
 H.elevDraw.unshift(D=>{if(!D||!D.cuts)return'';const g=new Map();for(const c of D.cuts){if(!c.us)continue;if(!g.has(c.mat))g.set(c.mat,[]);g.get(c.mat).push(c)}
- let o='';for(const [mat,arr] of g){const d=umriss(arr);if(d)o+=`<path data-s2um="${mat}" d="${d}" fill="none" stroke="#111" stroke-width="${C.lw(VX.mlw(mat,C.scale>=100?.35:.13))}" stroke-linecap="square" pointer-events="none"/>`}
+ let o='';for(const [mat,arr] of g){const d=umriss(arr);if(!d)continue;
+  // Dicke Linie ganz innerhalb des Bauteils (Christian 25.12.2026: «kein Absatz beim Fenster nach aussen und in der Decke nach oben»): doppelt so breit, auf die Schnittfläche zugeschnitten → Aussenkante der Linie = Bauteilkante
+  const fl=flaeche(arr),id='s2c'+hs2(mat+fl);o+=`<clipPath id="${id}"><path d="${fl}"/></clipPath><path data-s2um="${mat}" d="${d}" fill="none" stroke="#111" stroke-width="${(2*C.lw(VX.mlw(mat,C.scale>=100?.35:.13))).toFixed(3)}" clip-path="url(#${id})" pointer-events="none"/>`}
  // Knick des abgesetzten Schnitts: dünne Strichpunktlinie
- const E=D.E;if(E&&E.cut&&E.knicke&&E.knicke.length){let z0=1e9,z1=-1e9;for(const c of D.cuts){z0=Math.min(z0,c.z0);z1=Math.max(z1,c.z1)}if(z0<z1)for(const t of E.knicke){const a=C.W2S([t,z0-.3]),b=C.W2S([t,z1+.3]);o+=`<line data-s2knick="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(6).toFixed(1)} ${C.T(1.5).toFixed(1)} ${C.T(.6).toFixed(1)} ${C.T(1.5).toFixed(1)}" pointer-events="none"/>`}}
+ const E=D.E;if(E&&E.cut&&E.knicke&&E.knicke.length){let z0=1e9,z1=-1e9;for(const c of D.cuts){z0=Math.min(z0,c.z0);z1=Math.max(z1,c.z1)}if(z0<z1)for(const t of E.knicke)for(const [za,zb] of [[z0-.8,z0-.15],[z1+.15,z1+.8]]){/* Christian 25.12.2026 «?»: Knick nur oben und unten markieren, nie durch Bauteile */const a=C.W2S([t,za]),b=C.W2S([t,zb]);o+=`<line data-s2knick="1" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" stroke-dasharray="${C.T(6).toFixed(1)} ${C.T(1.5).toFixed(1)} ${C.T(.6).toFixed(1)} ${C.T(1.5).toFixed(1)}" pointer-events="none"/>`}}
  return o});
+const hs2=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return (h>>>0).toString(36)};
+// Schnittflächen eines Materials als Pfad (Rechtecke, nonzero = Vereinigung), für den Zuschnitt der dicken Linie
+function flaeche(arr){const SN=x=>Math.round(x*500)/500;let d='';for(const c of arr){const p=C.W2S([SN(c.u0),SN(c.z0)]),q=C.W2S([SN(c.u1),SN(c.z1)]),x0=Math.min(p[0],q[0]),x1=Math.max(p[0],q[0]),y0=Math.min(p[1],q[1]),y1=Math.max(p[1],q[1]);d+=`M${x0.toFixed(1)} ${y0.toFixed(1)}H${x1.toFixed(1)}V${y1.toFixed(1)}H${x0.toFixed(1)}Z`}return d}
 function umriss(arr){const SN=x=>Math.round(x*500)/500;// auf 2 mm
  const us=[...new Set(arr.flatMap(c=>[SN(c.u0),SN(c.u1)]))].sort((a,b)=>a-b),zs=[...new Set(arr.flatMap(c=>[SN(c.z0),SN(c.z1)]))].sort((a,b)=>a-b);
  const nu=us.length-1,nz=zs.length-1;if(nu<1||nz<1)return'';if(nu*nz>250000)return'';
@@ -227,7 +236,7 @@ function slabHits(D){const M=C.M,FA=C.FA,E=D.E,o=[];if(!E||!E.cut)return o;const
  for(const c of D.cuts)if(c.rg&&c.poly)o.push({pts:c.poly,id:'DACH'});
  /* Bodenaufbau und Flachdachaufbau anklickbar (Christian 21.12.2026): Bodenschichten gehören zur Decke darunter (EG: Bodenplatte), Schichten über der obersten Decke zum Dach */
  const LT=M.levels[M.levels.length-1],zD=LT?LT.z+LT.h:1e9,flach=M.roof&&M.roof.typ==='flach';
- for(const c of D.cuts){if(c.poly||c.rg||c.mat==='beton'||c.u1-c.u0<.3||c.z1-c.z0>.6)continue;const h={u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1};
+ for(const c of D.cuts){if(c.poly||c.rg||c.bid/* Terrasse: mod:bearbeiten */||c.mat==='beton'||c.u1-c.u0<.3||c.z1-c.z0>.6)continue;const h={u0:c.u0,u1:c.u1,z0:c.z0,z1:c.z1};
   if(flach&&c.z0>=zD-FA-.011&&c.z1<=zD+1.2){o.push(Object.assign(h,{id:'DACH'}));continue}
   const i=M.levels.findIndex(l=>c.z1<=l.z+.011&&c.z0>=l.z-FA-.011);if(i<0)continue;o.push(Object.assign(h,{id:i===0?'SDK:BP':'SDK:'+M.levels[i-1].id}))}
  // Unterzüge (mod/bauteile.js)

@@ -28,7 +28,7 @@ function putzGrund(lv,L,HB){const T=[],G=[];
 function putzSchnitt(DA,lv,z0,px,B,r,Hh,HB,sockel,A=0,zu=0){let o='';const F=[];
  for(const [x0,s] of [[A,-1],[B,1]]){if(x0===null)continue;const S=z().stapel(lv,px(x0-s*.01),mul(r,s));S.forEach(([a,b,w],i)=>{const I=winfo(w),P=putz(w),vor=dot(I.n,mul(r,s))>0,aussen=I.ly.slice(I.core+1).some(l=>l[0]==='daemm');
    if(!i)F.push({x:x0,n:-s,s:P[vor?0:1],innen:1});if(i===S.length-1)F.push({x:x0+s*(b-.01),n:s,s:P[vor?1:0],innen:0,ganz:aussen})})}
- for(const f of F){if(!f.s&&!f.innen)continue;const T=[];for(const c of DA.cuts){if(c.poly||c.thin||/^(frame|glas)$/.test(c.mat))continue;if(Math.min(Math.abs(c.u0-f.x),Math.abs(c.u1-f.x))<.004&&(f.n>0?c.u1<f.x+.004:c.u0>f.x-.004))T.push([c.z0-z0,c.z1-z0])}
+ for(const f of F){if(!f.s&&!f.innen)continue;const T=[];for(const c of DA.cuts){if(c.poly||c.thin||c.kpa||/^(frame|glas)$/.test(c.mat))continue;if(Math.min(Math.abs(c.u0-f.x),Math.abs(c.u1-f.x))<.004&&(f.n>0?c.u1<f.x+.004:c.u0>f.x-.004))T.push([c.z0-z0,c.z1-z0])}
   T.sort((a,b)=>a[0]-b[0]);const V=[];for(const [a,b] of T){const l=V[V.length-1];if(l&&a<l[1]+.003)l[1]=Math.max(l[1],b);else V.push([a,b])}
   for(let [a,b] of V){if(!f.ganz){a=Math.max(a,zu);b=Math.min(b,Hh)}if(b-a<.02)continue;const x=f.x+f.n*f.s,q=f.s&&z().strecke([x,a],[x,b],HB);if(q)o+=z().li(q,.13)+[a,b].filter(v=>!f.ganz&&v>zu+.002&&v<Hh-.002).map(v=>z().li([[f.x,v],[x,v]],.13)).join('');
    if(f.innen&&a<zu+.005&&sockel(f.n>0?0:1))o+=z().po(z().re(x,x+f.n*SOKD,zu,zu+sockel.h),'#dcdcdc',.18,' data-sockel="s"')}}
@@ -56,12 +56,28 @@ function fenster(X,x,w,HB){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+
  return o}
 // Umfassungszarge: Spiegel auf beiden Seiten 2 cm über die Leibung, Falz auf der Aufschlagseite
 const ZA=.04,ZF=.015,UE=.02,SP=.012;
-function tuer(X,x,w,HB,ang){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2,g=x.swing==='out'?-1:1,v=g>0?I.d[0]:I.d[n],T=Math.abs(I.d[n]-I.d[0]),sg=g,za=Math.min(ZA,x.w/4),P=putz(w),pv=g>0?P[0]:P[1],ph=g>0?P[1]:P[0];let o='';
+function tuer(X,x,w,HB,ang){if(aussen(x,w))return aussentuer(X,x,w,HB,ang);const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2,g=x.swing==='out'?-1:1,v=g>0?I.d[0]:I.d[n],T=Math.abs(I.d[n]-I.d[0]),sg=g,za=Math.min(ZA,x.w/4),P=putz(w),pv=g>0?P[0]:P[1],ph=g>0?P[1]:P[0];let o='';
  for(const [t,k] of [[lo,1],[hi,-1]]){const d0=v+sg*(pv+SP),d1=v-sg*(T+ph+SP);o+=f([[t-k*UE,d0],[t+k*(za-ZF),d0],[t+k*(za-ZF),v-sg*.04],[t+k*za,v-sg*.04],[t+k*za,d1],[t-k*UE,d1],[t-k*UE,v-sg*(T+ph)],[t,v-sg*(T+ph)],[t,v+sg*pv],[t-k*UE,v+sg*pv]],'#fff',.25,' data-d20="zarge"')}
  const li_=x.hinge!=='r',hs=li_?lo:hi,k=li_?1:-1,wl=Math.max(.2,x.w-2*(za-ZF)-.004),ht=hs+k*(za-ZF),d0=v+sg*(pv+SP),B=(t,q)=>{const c=Math.cos(t),s=Math.sin(t);return[ht+k*(wl*c-q*s),d0+sg*(wl*s+q*c)]},bo=[];
  for(let i=0;i<=24;i++)bo.push(Q(...B(ang*i/24,0)));for(let i=1;i<bo.length;i++)o+=l(bo[i-1],bo[i],.13);
  const e=[Math.cos(ang),Math.sin(ang)],q=(a,b)=>[ht+k*(a*e[0]+b*e[1]),d0+sg*(a*e[1]-b*e[0])];// Blatt 4 cm, innen vom Band
  return o+f([q(0,0),q(wl,0),q(wl,.04),q(0,.04)],'#fff',.25,' data-d20="blatt"')+[[.04,1],[0,-1]].map(([b0,r])=>f([q(wl-.067,b0),q(wl-.053,b0),q(wl-.053,b0+r*.05),q(wl-.185,b0+r*.05),q(wl-.185,b0+r*.036),q(wl-.067,b0+r*.036)],'#fff',.13,' data-d20="griff"')).join('')+l(Q(lo+za-ZF,v),Q(hi-za+ZF,v),.13)}
+// Türen in der Aussenwand haben einen Rahmen, auch im Einsteinmauerwerk ohne Leibungsdämmung
+const aussen=(x,w)=>{const t=C.WT[(w||{}).type];return!!(x.ea||C.leibO(x)||t&&(t.gr==='aussen'||/^FWA/.test(w.type)||t.aw||t.layers.some(l=>l[0]==='daemm')))};
+// Aussentür, Haustür, Tor in der gedämmten Wand: Leibungsdämmung bis an den Rahmen, Rahmen und Blatt wie im 1:50 und 3D (Kern C.leibO, mod/einbau.js)
+function aussentuer(X,x,w,HB,ang){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2,LB=C.leibO(x),sa=Math.sign(I.d[n]-I.d[0])||1,mC=(I.d[I.core]+I.d[I.core+1])/2,tor=x.ea==='garage',R=tor?0:C.d20.rahmenR(x);let o='';
+ const RE=(a,b,c,d,fi,wd,q)=>f([[a,c],[b,c],[b,d],[a,d]],fi,wd,q);
+ if(LB){const D=I.ly[LB.i],fi=C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]),d0=x.ea==='haustuer'?mC+sa*.035:LB.d0;for(const [t,k] of [[lo,1],[hi,-1]])o+=RE(t,t+k*LB.b,d0,LB.dn,fi,0,' data-d20="leibung"')+l(Q(t,d0),Q(t,LB.dn),.18)+l(Q(t+k*LB.b,d0),Q(t+k*LB.b,LB.dn),.25)+l(Q(t,LB.dn),Q(t+k*LB.b,LB.dn),.25)}
+ o+=l(Q(lo,I.d[0]),Q(hi,I.d[0]),.13)+l(Q(lo+(LB?LB.b:0),I.d[n]),Q(hi-(LB?LB.b:0),I.d[n]),.13);
+ if(tor){const e=I.d[0]-sa*((x.typ||'sek')==='roll'?.38:C.torET?C.torET(x):x.h+.75),a=I.d[0]-sa*.05,q=z().da();o+=RE(lo,hi,a,I.d[0],'#fff',.35,' data-d20="tor"');return o+[[lo+.04,lo+.04,a,e],[hi-.04,hi-.04,a,e],[lo+.04,hi-.04,e,e]].map(([s0,s1,d0,d1])=>l(Q(s0,d0),Q(s1,d1),.18,q)).join('')}
+ let A=lo+R,B=hi-R,r0=I.d[I.core],r1=LB?LB.d0:I.d[I.core]+sa*.07,li_=x.hinge!=='r',T=null;
+ if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),r=(x.sts||'r')==='r';r0=mC-sa*.035;r1=mC+sa*.035;T=r?[hi-st,hi-R]:[lo+R,lo+st];if(r)B=hi-st;else A=lo+st;li_=r}
+ for(const [a,b] of [[lo,lo+R],[hi-R,hi]])o+=RE(a,b,r0,r1,'#fff',.35,' data-d20="rahmen"');
+ if(T)o+=RE(T[0],T[0]+.06,r0,r1,'#fff',.35)+RE(T[1]-.06,T[1],r0,r1,'#fff',.35)+RE(T[0]+.06,T[1]-.06,mC-.015,mC+.015,'#d6e8f5',.18,' data-d20="glas"');
+ // Blatt offen, 5 cm wie im 3D, Drehpunkt an der Bandseite des Rahmens
+ const s_=x.swing==='out'?1:-1,d0=s_>0?r1:r0,k=li_?1:-1,h=li_?A:B,wl=B-A,D=sa*s_,q=(a,b)=>[h+k*(a*Math.cos(ang)+b*Math.sin(ang)),d0+D*(a*Math.sin(ang)-b*Math.cos(ang))],bo=[];
+ for(let i=0;i<=24;i++)bo.push(Q(h+k*wl*Math.cos(ang*i/24),d0+D*wl*Math.sin(ang*i/24)));for(let i=1;i<bo.length;i++)o+=l(bo[i-1],bo[i],.13);
+ return o+f([q(0,0),q(wl,0),q(wl,.05),q(0,.05)],'#fff',.25,' data-d20="blatt"')}
 // Ansicht: Spiegel der Zarge und Türblatt; zum Raum öffnend liegt das Blatt vor dem Falz
 function tuerAnsicht(x,a,b){const q=x.x,z0=q.sill||0,z1=z0+q.h,g=q.swing==='out'?-1:1,auf=g*dot(x.I.n,x.k.d)<0,i=auf?ZA-ZF:ZA,{po,re}=z();return po(re(a-UE,b+UE,z0,z1+UE),'#fff',.35,' data-d20="zarge"')+po(re(a+i,b-i,z0,z1-i),'#fff',.25,` data-d20="blatt" data-auf="${auf?1:0}"`)+druecker(x,a+i,b-i,z0,z1)}
 // Türdrücker mit Schlüsselrosette auf der Schlossseite, Achse 1.03 über Boden (617 WG3-037)
@@ -69,4 +85,4 @@ const DRH=1.03;
 function druecker(x,a,b,z0,z1){if(z1-z0<1.3||b-a<.4)return'';const q=x.x,p=C.pt(x.I,q.hinge==='r'?q.t+q.w/2:q.t-q.w/2,0),links=len(sub(p,x.p1))<len(sub(p,x.p0)),s=links?-1:1,c=(links?b:a)+s*.06,h=z0+DRH,{po,re}=z();
  const kr=(u,v,r)=>po(Array.from({length:16},(_,i)=>[u+r*Math.cos(i*Math.PI/8),v+r*Math.sin(i*Math.PI/8)]),'#fff',.13);
  return'<g data-d20="druecker">'+kr(c,h,.026)+kr(c,h-.07,.026)+kr(c,h-.07,.009)+po(re(Math.min(c,c+s*.125),Math.max(c,c+s*.125),h-.01,h+.01),'#fff',.18)+'</g>'}
-C.d20={putz,putzGrund,putzSchnitt,sockel,fenster,tuer,tuerAnsicht,SOK,SOKD,UE};
+C.d20={aussen,rahmenR:x=>C.leibO(x)?C.tuerR(x):.06,putz,putzGrund,putzSchnitt,sockel,fenster,tuer,tuerAnsicht,SOK,SOKD,UE};

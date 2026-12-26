@@ -106,7 +106,7 @@ STX.svg=(st,isS,above)=>{const G=shape(st),T=C.T,lw=C.lw,col=isS?'#0a84ff':'#111
  // Handlauf (alle Formen): mod:treppebau
  if(!above)s+=STX.handSvg(st,sC,col);
  // Stufennummern auf der Lauflinie
- const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)G.treads.forEach((Tq,k)=>{if(above&&Tq.s1<=sC)return;const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
+ const fs=Math.max(T(1.7),3.5);if(T(1.7)>=2.5)if(!above)/* Treppe aus dem Geschoss darunter ohne Nummern: sie standen doppelt neben denen der Treppe dieses Geschosses (Christian 25.12.2026, Ausdruck 911) */G.treads.forEach((Tq,k)=>{const m=G.at((Tq.s0+Tq.s1)/2),p=add(m.c,mul(sub(m.r,m.c),Tq.podest?0:.45));const q=C.W2S(p);
   s+=`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-family="${C.FONT}" fill="${above?gc:isS?'#0a84ff':'#333'}" pointer-events="none">${k+1}</text>`});
  if(!above&&C.pv.s>25){const c=C.stairCalc(st),m=G.at(Math.min(G.tot*.25,G.sCut*.5)),p=C.W2S(add(m.c,mul(sub(m.l,m.c),.5)));s+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.max(8,T(1.7))}" font-family="${C.FONT}" fill="${isS?'#0a84ff':'#555'}" pointer-events="none">${c.n} × ${(c.r*100).toFixed(1)} / ${(c.g*100).toFixed(1)}</text>`}
  return above?s:`<g data-id="${st.id||''}">${s}</g>`};
@@ -140,6 +140,7 @@ STX.elev=(st,{E,U,Dp,ivCut,items,cuts,z0,slabT})=>{const G=shape(st),r=G.r,cutT=
 
 /* ================= 3D-Hilfen ================= */
 // konvexes oder einfaches Polygon als Prisma mit eigener Höhe je Ecke oben
+STX.prismV=(...a)=>prismV(...a);// mod:treppebau
 function prismV(arr,ids,id,pts,zb,ztOf){let P=pts.slice();if(C.polyArea(P)<0)P.reverse();const n=P.length,T3=C.T3,top=P.map(p=>T3(p[0],p[1],ztOf(p))),bot=P.map(p=>T3(p[0],p[1],zb));
  const tri=(a,b,c)=>{arr.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);ids.push(id)};const idx=C.THREE.ShapeUtils.triangulateShape(P.map(p=>new C.THREE.Vector2(p[0],p[1])),[]);
  for(const [a,b,c] of idx){tri(top[a],top[b],top[c]);tri(bot[a],bot[c],bot[b])}for(let i=0;i<n;i++){const j=(i+1)%n;tri(bot[i],bot[j],top[j]);tri(bot[i],top[j],top[i])}}
@@ -320,7 +321,7 @@ C.HOOKS.build3.push((model3,{li,pick})=>{const M=C.M,bk={},sel=C.sel,hl=C.hl,cut
   let WN=Infinity;/* mod:wandhoehe */const put=(k,id,P,zb)=>{let parts=[P];for(const l of lines)parts=parts.flatMap(Q=>split(Q,l));for(const Q of parts){const b=B(k);prismV(b.a,b.ids,id,Q,zb,p=>Math.max(zb+.01,Math.min(WN,zt(p))))}};
   for(const w of M.walls.filter(w=>w.lv===top.id)){const isS=sel===w.id||hl.has(w.id),hasD=C.WT[w.type].layers.some(l=>l[0]==='daemm'),z0=top.z,i0=ti===0;WN=C.wandTief(w)?z0+w.h:Infinity;
    const key=(l)=>isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&C.hasB()&&(w.ph||'n')==='n')?'neu':l;/* mod:phasen2 */
-   C.wallPieces(w,(k,p,m)=>{if(C.noIso&&hasD&&k>m.I.core)return;put(key(m.l[0]),w.id,p,k>m.I.core&&i0?z0-slabT:z0)},{lap:true});
+   C.wallPieces(w,(k,p,m)=>{if(C.noIso&&hasD&&k>m.I.core)return;if(m.lb){const b=B(key(m.l[0])),zl=z0+(m.lb[2].sill||0);prismV(b.a,b.ids,w.id,p,zl,()=>zl+m.lb[2].h);return}/* mod:leibung */put(key(m.l[0]),w.id,p,k>m.I.core&&i0?z0-slabT:z0)},{lap:true});
    const I=C.infC.get(w.id);for(const o of C.opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;I.ly.forEach((l,k)=>{if(C.noIso&&hasD&&k>I.core)return;const p=[C.pt(I,lo,I.d[k]),C.pt(I,hi,I.d[k]),C.pt(I,hi,I.d[k+1]),C.pt(I,lo,I.d[k+1])],kk=key(l[0]);
     if(o.sill>0.01){const b=B(kk);prismV(b.a,b.ids,w.id,p,k>I.core&&i0?z0-slabT:z0,()=>z0+o.sill)}const zs=z0+o.sill+o.h;if(Math.min(WN,...p.map(zt))>zs+.01)put(kk,w.id,p,zs)})}}}
  meshes(model3,pick,bk)});
