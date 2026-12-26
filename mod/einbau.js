@@ -162,12 +162,13 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!isEa(x)||x.ea==='kellerfenster')return null
   if(typ==='kipp'){const a=C.W2S(pt(I,lo+.3,dIn)),b=C.W2S(pt(I,lo+.3,dIn+sgIn*dep*.5));s+=`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${b[0].toFixed(1)} ${a[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" stroke-dasharray="${da}"/>`}
   lc=inLab(Math.min(dep,1.2)/2+.06)}
  else if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),stR=(x.sts||'r')==='r',rA=C.leibO(x)?C.tuerR(x):0/* mod:leibung Rahmen neben der Leibungsdämmung */,dLo=stR?lo+rA:lo+st,dHi=stR?hi-st:hi-rA,sLo=stR?hi-st:lo+rA,sHi=stR?hi-rA:lo+st,wd=dHi-dLo;
-  const sg=x.swing==='out'?-1:1,face=mC-sgIn*sg*-.035/* mod:tueranschluss das Blatt hängt am Rahmen */,dir=sg>0?sgIn:-sgIn,hs=stR?dLo:dHi,os=stR?dHi:dLo;// Band auf der Gegenseite des Seitenteils
-  const h0=pt(I,hs,face),leaf=pt(I,hs,face+dir*wd),o0=pt(I,os,face);s+=L(h0,leaf,lw(.35))+C.griffSym(h0,mul(I.n,dir),mul(I.u,stR?1:-1),wd,0,col,C.tueran.griff(x)==='s'?sg:0);
+  const sg=x.swing==='out'?-1:1,face=mC-sgIn*sg*-C.TUERD/2/* mod:tueranschluss das Blatt hängt am Rahmen */,dir=sg>0?sgIn:-sgIn,hs=stR?dLo:dHi,os=stR?dHi:dLo;// Band auf der Gegenseite des Seitenteils
+  const h0=pt(I,hs,face),leaf=pt(I,hs,face+dir*wd),o0=pt(I,os,face);const tB=C.scale<=50?C.TUERD:0,q=mul(I.u,(stR?1:-1)*tB);// bis 1:50 das Blatt in seiner Dicke, so dick wie der Rahmen
+  s+=(tB?`<polygon data-ft="blatt" points="${C.PL([h0,leaf,add(leaf,q),add(h0,q)])}" fill="#fff" stroke="${col}" stroke-width="${lw(.25)}"/>`:L(h0,leaf,lw(.35)))+C.griffSym(h0,mul(I.n,dir),mul(I.u,stR?1:-1),wd,tB,col,C.tueran.griff(x)==='s'?sg:0);
   const A=C.W2S(leaf),B=C.W2S(o0),r=wd*C.pv.s,cr=(a,b)=>a[0]*b[1]-a[1]*b[0],sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   s+=`<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sw} ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${lw(.13)}"/>`;
   // mod:tueranschluss je Wand ein Rahmen, Pfosten zwischen Blatt und Glas (Christian 26.12.2026)
-  {const R=C.tuerR(x),PF=C.tueran.PF,pA=stR?hi-st:lo+st-PF,gA=stR?hi-st+PF:lo+R,gB=stR?hi-R:lo+st-PF,rh=(a,b,sw)=>Poly(Q(a,b,mC-.035,mC+.035),'#fff',col,lw(sw));s+=rh(lo,lo+R,.25)+rh(hi-R,hi,.25)+rh(pA,pA+PF,.25);if(gB-gA>.02)s+=Poly(Q(gA,gB,mC-.015,mC+.015),'#fff',col,lw(.18))+(big?L(pt(I,gA,mC),pt(I,gB,mC),lw(.13)):'')}// Seitenteil fest verglast
+  {const R=C.tuerR(x),PF=C.tueran.PF,pA=stR?hi-st:lo+st-PF,gA=stR?hi-st+PF:lo+R,gB=stR?hi-R:lo+st-PF,rh=(a,b,sw)=>Poly(Q(a,b,mC-C.TUERD/2,mC+C.TUERD/2),'#fff',col,lw(sw));s+=rh(lo,lo+R,.25)+rh(hi-R,hi,.25)+rh(pA,pA+PF,.25);if(gB-gA>.02)s+=Poly(Q(gA,gB,mC-.015,mC+.015),'#fff',col,lw(.18))+(big?L(pt(I,gA,mC),pt(I,gB,mC),lw(.13)):'')}// Seitenteil fest verglast
   {const LB=C.leibO(x);if(!LB||stR)s+=L(pt(I,sLo,I.d[0]),pt(I,sLo,I.d[n]),lw(.13))}// mod:leibung
   lc=outLab(4)}
  else if(x.ea==='briefkasten'){const g=bkG(x);
@@ -232,7 +233,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
    const add=(dA,dB,z0,z1,mat)=>{const iv=ivCut(Q(lo,hi,dA,dB));if(iv&&z1>z0)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})};
    const sgIn=Math.sign(I.d[0]-I.d[n])||1,dIn=I.d[0],dOut=I.d[n],mC=(I.d[I.core]+I.d[I.core+1])/2;
    if(o.ea==='garage'){add(dIn,dIn+sgIn*.05,zb,zt-.02,'frame');add(dIn+sgIn*.05,dIn+sgIn*.3,zt-.04,zt+.02,'luft')}
-   else if(o.ea==='haustuer')add(mC-.035,mC+.035,zb,zt,'frame');/* mod:tueranschluss Rahmen in Wandmitte wie im Grundriss */
+   else if(o.ea==='haustuer')add(mC-C.TUERD/2,mC+C.TUERD/2,zb,zt,'frame');/* mod:tueranschluss Rahmen in Wandmitte wie im Grundriss */
    else if(o.ea==='briefkasten'){add(dOut,dIn,zb,zb+.02,'frame');add(dOut,dIn,zt-.02,zt,'frame');add(dOut,dOut+sgIn*.02,zb,zt,'frame');add(dIn-sgIn*.02,dIn,zb,zt,'frame')}
    else if(o.ea==='gitter')add(dOut,dOut+sgIn*.03,zb,zt,'frame');
    else if(o.ea==='glasbaustein')add(mC-.04,mC+.04,zb,zt,'glas')}}
@@ -273,10 +274,10 @@ C.HOOKS.open3.push((o,{I,lo,hi,z0,B,prism,isO})=>{if(!isEa(o)||o.ea==='kellerfen
  const box=(k,s0,s1,a0,a1,za,zz)=>{const b=K(k);prism(b.a,b.ids,o.id,R(s0,s1,Math.min(a0,a1),Math.max(a0,a1)),za,zz)};
  if(o.ea==='garage'){const typ=o.typ||'sek';box('frame',lo,hi,dIn,dIn+sgIn*.04,zb,zt);if(typ==='sek'){const np=Math.max(3,Math.round(o.h/.53));for(let k=1;k<np;k++){const z=zb+k*o.h/np;box('frame',lo,hi,dIn-sgIn*.005,dIn,z-.01,z+.01)}}}
  else if(o.ea==='haustuer'){/* mod:tueranschluss Rahmen je Wand, oben bis Decke oder unter die Dämmung, Pfosten am Glas, Stossgriff */
-  const st=Math.max(.2,Math.min(o.w-.6,+o.st||.4)),r=(o.sts||'r')==='r',R1=C.tuerR(o),PF=C.tueran.PF,zf=zt-C.tuerO(o).r,dA=r?lo+R1:lo+st,dB=r?hi-st:hi-R1,pA=r?hi-st:lo+st-PF,gA=r?pA+PF:lo+R1,gB=r?hi-R1:pA,m0=mC-.04,m1=mC+.04;
-  box('frame',lo,lo+R1,m0,m1,zb,zt);box('frame',hi-R1,hi,m0,m1,zb,zt);box('frame',lo+R1,hi-R1,m0,m1,zf,zt);box('frame',pA,pA+PF,m0,m1,zb,zf);box('door',dA,dB,mC-.03,mC+.03,zb,zf);
+  const st=Math.max(.2,Math.min(o.w-.6,+o.st||.4)),r=(o.sts||'r')==='r',R1=C.tuerR(o),PF=C.tueran.PF,zf=zt-C.tuerO(o).r,dA=r?lo+R1:lo+st,dB=r?hi-st:hi-R1,pA=r?hi-st:lo+st-PF,gA=r?pA+PF:lo+R1,gB=r?hi-R1:pA,m0=mC-C.TUERD/2,m1=mC+C.TUERD/2;
+  box('frame',lo,lo+R1,m0,m1,zb,zt);box('frame',hi-R1,hi,m0,m1,zb,zt);box('frame',lo+R1,hi-R1,m0,m1,zf,zt);box('frame',pA,pA+PF,m0,m1,zb,zf);box('door',dA,dB,m0,m1,zb,zf);
   if(gB-gA>.02){box('frame',gA,gB,m0,m1,zb,zb+.1);box('frame',gA,gB,m0,m1,zf-.04,zf);box('glass',gA,gB,mC-.005,mC+.005,zb+.1,zf-.04)}
-  C.griff3(o,{I,lo:dA,hi:dB,z0:zb,d:mC-.03,dA:mC+.03,B,prism,isO})}
+  C.griff3(o,{I,lo:dA,hi:dB,z0:zb,d:m0,dA:m1,B,prism,isO})}
  else if(o.ea==='briefkasten'){box('aluk',lo,hi,dOut,dOut+sgIn*.03,zb,zt);box('aluk',lo,hi,dIn,dIn-sgIn*.02,zb,zt);if(!o.her){const re=sgIn*(C.pt(I,1,0)[0]-C.pt(I,0,0)[0])*I.n[1]-sgIn*(C.pt(I,1,0)[1]-C.pt(I,0,0)[1])*I.n[0]>0;/* links und rechts von aussen gesehen */for(const t of bkTeile(hi-lo,o.h,bkG(o)).T){const v=BKV(t.art);box(v[0],re?lo+t.x0:hi-t.x1,re?lo+t.x1:hi-t.x0,dOut,dOut-sgIn*v[1],zb+t.z0,zb+t.z1)}}}
  else if(o.ea==='gitter'){const st=Math.max(.025,o.h/8);for(let z=zb+st/2;z<zt;z+=st)box('frame',lo,hi,dOut,dOut+sgIn*.03,z-.005,z+.005)}
  else if(o.ea==='glasbaustein')box('glass',lo,hi,mC-.04,mC+.04,zb,zt);

@@ -46,7 +46,7 @@ function eben(o){const w=wandOf(o),lv=w&&C.lvOf(w.lv);if(!lv)return false;const 
 const belagArt=o=>o.schw==='platten'?'platten':o.abel;
 // Tiefe des Rahmens ab Innenseite der Wand, nach aussen positiv
 function rahmenY(o){const w=wandOf(o),I=winfo(w),n=I.d.length-1,s=Math.sign(I.d[n]-I.d[0])||1,Y=d=>(d-I.d[0])*s,L=C.leibO(o),mC=(I.d[I.core]+I.d[I.core+1])/2;
- if(o.ea==='garage')return[-.052,-.01];if(o.ea==='haustuer')return[Y(mC)-.035,Y(mC)+.035];return L?[Y(L.f0),Y(L.d0)]:[Y(I.d[I.core]),Y(I.d[I.core])+.07]}
+ if(o.ea==='garage')return[-.052,-.01];if(o.ea==='haustuer')return[Y(mC)-C.TUERD/2,Y(mC)+C.TUERD/2];return L?[Y(L.f0),Y(L.d0)]:[Y(I.d[I.core]),Y(I.d[I.core])+C.TUERD]}
 // Teile unter und vor der Tür: y ab Innenseite Wand, z ab OK fertig Boden
 function teile(o,ta=.4){const w=wandOf(o),I=winfo(w),n=I.d.length-1,T=Math.abs(I.d[n]-I.d[0]),tor=o.ea==='garage',[Y0,Y1]=rahmenY(o),A=[],B=belagArt(o),az=+o.az>=0?+o.az:ABS;
  const vier=(a,b,za,zb,d,mat,x)=>A.push({poly:[[a,za-d],[b,zb-d],[b,zb],[a,za]],mat,...x}),re=(a,b,z0,z1,mat,x)=>z1-z0>.004&&A.push({poly:[[a,z0],[b,z0],[b,z1],[a,z1]],mat,...x});
