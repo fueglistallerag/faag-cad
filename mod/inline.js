@@ -85,7 +85,7 @@ const AUTO={massstab:'Der Massstab kommt aus den Ansichten auf dem Blatt.',forma
 function txGet(key){const [k,id,f]=split(key),M=C.M;if(C.TXX&&C.TXX[k])return C.TXX[k].get(id,f);/* mod:symbole2 eigene Felder (C.TXX[art]={get,set}) */
  if(k==='r'){const r=M.rooms.find(x=>x.id===id);if(!r)return null;if(f==='name')return r.name;if(f==='nr')return C.roomNr(r);const i='bwd'.indexOf(f);return i>=0?C.bwd(r)[i]:null}
  if(k==='t'){const t=M.texts.find(x=>x.id===id);return t?t.txt:null}
- if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return null;if(f==='nr')return o.nr||'';if(f==='w')return C.fmD(o.w).replace(/<[^>]+>/g,'');if(f==='h')return C.fmD(o.h).replace(/<[^>]+>/g,'');/* mod:einbau ohne Hochzahl-Markup */return null}
+ if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return null;if(f==='nr')return o.nr||'';if(f==='w')return C.fmD(C.tuerMass(o,'w')).replace(/<[^>]+>/g,'');if(f==='h')return C.fmD(C.tuerMass(o,'h')).replace(/<[^>]+>/g,'');/* mod:einbau ohne Hochzahl-Markup */return null}
  if(k==='bt'){const el=C.findAny(id);return el?btSize(el):null}
  if(k==='vp'){const S=C.shCur(),vp=S&&S.vps[+id];return vp?C.vpTitle(vp):null}
  if(k==='pk'){const P=C.pkGet();if(AUTO[f])return null;
@@ -97,8 +97,8 @@ function txSet(key,v){const [k,id,f]=split(key),M=C.M,t=String(v).trim();if(C.TX
  if(k==='t'){const x=M.texts.find(q=>q.id===id);if(!x)return;if(!t){M.texts=M.texts.filter(q=>q!==x);C.commit();return C.say('Text gelöscht.')}x.txt=t;C.commit();return}
  if(k==='o'){const o=M.open.find(x=>x.id===id);if(!o)return;if(f==='nr'){o.nr=t||undefined;C.commit();return}
   let n=C.numv(t);if(isNaN(n))return C.say('Mass nicht erkannt.');if(n>=20)n/=100;
-  if(f==='w'){const s0=C.sel;C.sel=o.id;C.edApply('ow',n);if(s0!==o.id)C.sel=s0;return}
-  if(f==='h'){if(n<.2||n>4)return C.say('Höhe zwischen 0.20 und 4.00 m.');o.h=n;o.tpl='frei';C.commit();return}}
+  if(f==='w'){const s0=C.sel;C.sel=o.id;const z=C.tuerZu(o).w;if(z)o.dg=1;/* mod:leibung getippt = Durchgang */C.edApply('ow',n+z);if(s0!==o.id)C.sel=s0;return}
+  if(f==='h'){if(n<.2||n>4)return C.say('Höhe zwischen 0.20 und 4.00 m.');{const z=C.tuerZu(o).h;if(z)o.dg=1;o.h=Math.round((n+z)*1e5)/1e5}o.tpl='frei';C.commit();return}}
  if(k==='bt'){const el=C.findAny(id);if(!el)return;const err=applySize(el,parseSize(t));if(err)return C.say(err);rememberSize(el);C.commit();return C.say(NAMES[bk(id)]+' '+btSize(el)+'.')}
  if(k==='vp'){const S=C.shCur(),vp=S&&S.vps[+id];if(!vp)return;delete vp.tt;const auto=C.vpTitle(vp);vp.tt=t&&t!==auto?t:undefined;C.commit();return}
  if(k==='pk'){const P=C.pkGet();

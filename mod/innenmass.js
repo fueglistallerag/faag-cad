@@ -58,6 +58,10 @@ function fluchten(W,RR){const FL=[],von=new Map();FL.von=von;const G=W.filter(w=
 const FS=()=>C.pm(2.2),breite=t=>String(t).replace(/<[^>]*>/g,'').length*FS()*.56;
 // Rechteck in Richtung u: Mitte c, halbe Länge a, halbe Höhe b
 const box=(c,u,a,b)=>({c,u,a,b});
+// Schräg stehende Treppen und Möbel: nicht der Kasten zählt, sondern der Umriss (nur für die Gradzahl)
+function umriss(h,b){if(h.U===undefined){const o=C.svg.getBoundingClientRect(),U=h.e.isConnected?C.masszahl.huelle(h.e,[o.left,o.top]):null;h.U=U&&U.map(q=>C.S2W(q[0],q[1]))}if(!h.U)return true;
+ const v=[-b.u[1],b.u[0]],K=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>add(b.c,add(mul(b.u,i*b.a),mul(v,j*b.b)))),X=[b.u,v];h.U.forEach((q,i)=>{const d=sub(h.U[(i+1)%h.U.length],q);X.push([-d[1],d[0]])});
+ return X.every(x=>{const A=K.map(q=>dot(q,x)),B=h.U.map(q=>dot(q,x));return Math.max(...A)>Math.min(...B)&&Math.min(...A)<Math.max(...B)})}
 const LUFT=()=>FS()*.18;// Abstand zwischen zwei Beschriftungen
 function treffen(A,B){for(const ax of [A.u,[-A.u[1],A.u[0]],B.u,[-B.u[1],B.u[0]]]){const r=o=>Math.abs(dot(o.u,ax))*o.a+Math.abs(cr(o.u,ax))*o.b;if(Math.abs(dot(sub(B.c,A.c),ax))>=r(A)+r(B)-1e-4)return false}return true}
 const linie=(p,q)=>box(mul(add(p,q),.5),nrm(sub(q,p)),dist(p,q)/2,.001);
@@ -73,19 +77,20 @@ function hindernisse(lv){const out=[],svg=C.svg;for(const q of C.M.secs||[])if(q
  if(!svg||lv!==C.M.cur)return out;const sr=svg.getBoundingClientRect(),VR=C.VROT||0;
  const nimm=(el,art,p=0)=>{const r=el.getBoundingClientRect();if(r.width<1||r.height<1)return;const a=C.S2W(r.left-sr.left-p,r.top-sr.top-p),b=C.S2W(r.right-sr.left+p,r.bottom-sr.top+p);if(VR)return;
   out.push({...box(mul(add(a,b),.5),[1,0],Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2),art})};
- for(const e of svg.querySelectorAll('[data-id]')){const id=e.getAttribute('data-id'),k=C.kindOf(id);if(!HIND.has(k))continue;const el=C.findAny(id);if(el&&el.lv&&el.lv!==lv)continue;nimm(e,'ding')}
- for(const r of C.M.rooms){if(r.lv!==lv)continue;const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]'))g=nm;nimm(g,'stempel',2)}
+ for(const e of svg.querySelectorAll('[data-id]')){const id=e.getAttribute('data-id'),k=C.kindOf(id);if(!HIND.has(k))continue;const el=C.findAny(id);if(el&&el.lv&&el.lv!==lv)continue;const n=out.length;nimm(e,'ding');if(out.length>n&&C.masszahl)out[n].e=e}
+ for(const r of C.M.rooms){if(r.lv!==lv)continue;const nm=svg.querySelector(`[data-tx="r:${r.id}:name"]`);if(!nm)continue;let g=nm.closest('g[pointer-events="none"]');if(!g||!g.contains(nm)||g.querySelector('[data-id]'))g=nm;nimm(g,'stempel',2*C.ruhelage.k())}
  for(const e of svg.querySelectorAll('[data-bdf]'))nimm(e,'ding');
- for(const e of svg.querySelectorAll('text'))if(/[A-Za-z]{2}/.test(e.textContent)&&!e.closest('[data-id],[data-tx],[data-autodim],[data-innen],.hint,.sheet,defs')&&!(e.parentNode.querySelector&&e.parentNode!==svg&&e.parentNode.querySelector('[data-tx^="r:"]')))nimm(e,'text',1);
- for(const {t,g,id} of brueche(svg)){const n=out.length;nimm(g&&g.contains(t)&&!g.getAttribute('data-id')?g:t,'bruch',1);if(out.length>n)out[n].oid=id}
+ for(const e of svg.querySelectorAll('text'))if(/[A-Za-z]{2}/.test(e.textContent)&&!e.closest('[data-id],[data-tx],[data-autodim],[data-innen],.hint,.sheet,defs')&&!(e.parentNode.querySelector&&e.parentNode!==svg&&e.parentNode.querySelector('[data-tx^="r:"]')))nimm(e,'text',C.ruhelage.k());
+ for(const {t,g,id} of brueche(svg)){const n=out.length;nimm(g&&g.contains(t)&&!g.getAttribute('data-id')?g:t,'bruch',C.ruhelage.k());if(out.length>n)out[n].oid=id}
  return out}
 
 /* ---------- Anordnen ---------- */
 const HCACHE=new Map();
 function sig(lv,HI){const M=C.M,L=x=>x.lv===lv;return JSON.stringify([C.scale,C.massAbst().wand,lv,M.pv,M.av,M.walls.filter(L).map(w=>[w.id,w.type,w.a,w.b,w.ab,w.bg]),M.rooms.filter(L).map(r=>[r.id,r.poly,r.name,r.lp]),
  M.open.map(o=>[o.id,o.wall,o.t,o.w,o.h,o.swing,o.hinge,o.kind]),M.dims.filter(L).map(d=>[d.pts,d.dir,d.base,d.ia]),(M.angs||[]).filter(L).map(a=>[a.r,a.L,a.s]),M.innenAus,HI.map(h=>[Math.round(h.c[0]*10),Math.round(h.c[1]*10),Math.round(h.a*10),Math.round(h.b*10),h.oid])])}
-function layout(lv,ohneCache){const HI=hindernisse(lv),s=sig(lv,HI),z=HCACHE.get(lv+'|'+C.scale);if(z&&z.s===s&&z.M===C.M&&!ohneCache)return z.L;C.joints();let L=[];try{L=rechnen(lv,HI)}catch(e){console.warn('innenmass',e)}
- HCACHE.set(lv+'|'+C.scale,{s,L,M:C.M});return L}
+function layout(lv,ohneCache){/* mod:ruhelage beim Zoomen die gleichen Ketten, solange Wände, Räume und Öffnungen stimmen */const RL=C.ruhelage,s0=lv===C.M.cur&&!ohneCache?sig(lv,[]):null,m=s0&&RL.lesen('innen');if(m&&m.s===s0)return m.L;const fertig=L=>{if(s0)RL.merken('innen',{s:s0,L});return L};
+ const HI=hindernisse(lv),s=sig(lv,HI),z=HCACHE.get(lv+'|'+C.scale);if(z&&z.s===s&&z.M===C.M&&!ohneCache)return fertig(z.L);C.joints();let L=[];try{L=rechnen(lv,HI)}catch(e){console.warn('innenmass',e)}
+ HCACHE.set(lv+'|'+C.scale,{s,L,M:C.M});return fertig(L)}
 /* ---------- Reicht die Vermassung? (mod/bestimmt.js) ---------- */
 const gleichungen=lv=>system(C.M.walls.filter(w=>w.lv===lv&&!w.ab),{inf:infOf,ops:w=>C.opsOf(w).filter(o=>!o.ab),pt:C.pt,winkel:WINKEL});
 // Aussenketten: Fusspunkte auf den wirklichen Punkt der Fassade legen (Ecke oder Leibung an derselben Stelle der Kette)
@@ -143,7 +148,7 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
  const W=C.M.walls.filter(w=>w.lv===lv&&!w.ab),texte=[],linien=[];
  const tueren=[];for(const w of W){const I=infOf(w);for(const o of C.opsOf(w))if(o.kind==='tuer'&&!o.ab)tueren.push({o,w,I,...schwenk(o,I)})}
  const inKette=new Set();
- const kostenText=b0=>{const b=box(b0.c,b0.u,b0.a+LUFT(),b0.b+LUFT());let k=0;for(const t of texte)if(treffen(t,b))k+=6;for(const l of linien)if(treffen(l,b))k+=1.2;for(const h of HI)if(treffen(h,b))k+=h.oid&&inKette.has(h.oid)?0:{stempel:8,bruch:6,schnitt:4,text:5}[h.art]||2.5;for(const t of tueren)if(treffen(t.b,b))k+=1.2;return k};
+ const kostenText=(b0,genau)=>{const b=box(b0.c,b0.u,b0.a+LUFT(),b0.b+LUFT());let k=0;for(const t of texte)if(treffen(t,b))k+=6;for(const l of linien)if(treffen(l,b))k+=1.2;for(const h of HI)if(treffen(h,b)&&(!genau||!h.e||umriss(h,b)))k+=h.oid&&inKette.has(h.oid)?0:{stempel:8,bruch:6,schnitt:4,text:5}[h.art]||2.5;for(const t of tueren)if(treffen(t.b,b))k+=1.2;return k};
  const eng=pm(5.5);// zwei gleichlaufende Masslinien nie dicht aufeinander
  const kostenLinie=l=>{let k=0;for(const m of linien)if(Math.abs(cr(m.u,l.u))<SENK&&Math.abs(cr(l.u,sub(m.c,l.c)))<eng&&Math.abs(dot(l.u,sub(m.c,l.c)))<m.a+l.a-.05)k+=6;for(const t of texte)if(treffen(t,l))k+=1.2;for(const h of HI)if(treffen(h,l))k+=h.oid&&inKette.has(h.oid)?0:{stempel:7,bruch:4,schnitt:0,text:1.5}[h.art]??.8;return k};
  const manuell=C.M.dims.filter(d=>d.lv===lv).map(d=>({d,G:C.chainGeo(d)}));
@@ -201,16 +206,24 @@ function rechnen(lv,HI){const mst=C.scale;if(mst>100)return[];const gross=mst<=5
   fertigK.push({u,v,v0,t0:T[0].t,t1:T[T.length-1].t});
   setzen({art:'kette',keys:F.W.map(w=>(K.key||'m:')+w.id),u,seg,tuer:O.length>0,pts:T.map(q=>q.p),hilfs})}
 
- /* 2. Winkel, wo es nicht 90° ist: je Richtungspaar einmal */
+ /* 2. Winkel, wo es nicht 90° ist: jede Ecke der Aussenwände, innen je Richtungspaar einmal */
+ const PLATZ=2.4;// höchstens eine dünne Linie unter der Gradzahl, nie ein Text, Möbel oder Apparat
  const PA=new Map(),paar=(u1,u2)=>{const a=fam(u1),b=fam(u2);return[FAM.indexOf(a),FAM.indexOf(b)].sort().join('/')};const fertig=new Set();
  for(const a of C.M.angs||[]){if(a.lv!==lv)continue;const P=C.winkel.lagen(a);fertig.add(paar(nrm(sub(P[0].L[1],P[0].L[0])),nrm(sub(P[1].L[1],P[1].L[0]))))}
  for(const R of RR)R.E.forEach((e,i)=>{const v=R.E[(i+R.E.length-1)%R.E.length];if(e.bg||v.bg||!e.w||!v.w||e.w===v.w||e.L<.3||v.L<.3)return;if(Math.abs(dot(e.u,v.u))<=WINKEL||Math.abs(cr(e.u,v.u))<=WINKEL)return;
   const inn=Math.PI-Math.atan2(cr(v.u,e.u),dot(v.u,e.u));const p=paar(e.u,v.u),key='w:'+[v.w.id,e.w.id].sort().join(':');
   if(!PA.has(p))PA.set(p,[]);PA.get(p).push({v,e,key,inn:inn/DEG,X:e.a})});
+ // bester Bogen für eine Ecke; über 180° (einspringende Ecke) der gleich grosse Gegenwinkel im Raum
+ const bogen=k=>{let best=null;const um=k.inn>180?-1:1,d1=mul(k.v.u,-um),d2=mul(k.e.u,um),m=nrm(add(d1,d2));for(const mm of [9,12,14,16,18,20,22,24,26,28,30,32,34,36,40]){const r=pm(mm);if(r>Math.min(k.v.L,k.e.L)*.9)continue;
+   const tp=add(k.X,mul(m,r+fs)),q=[-m[1],m[0]],b=box(tp,q,breite('00.0°')/2,fs/2),t=kostenText(b,true),c=t+mm*.06+(k.inn<30?1:0);if(!best||c<best.c)best={c,t,k,r,b,um}}return best};
+ const winkel=({k,r,b,um})=>{texte.push(b);out.push({art:'winkel',keys:[k.key],r:[{k:'w',id:k.v.w.id,f:k.v.f},{k:'w',id:k.e.w.id,f:k.e.f}],L:[[k.v.a,k.v.b],[k.e.a,k.e.b]],s:[-um,um],rad:r})};
+ // jede schiefe Ecke von zwei Aussenwänden, solange Platz ist (Christian 25.12.2026: «Bei der Ecke im Keller kein Mass vom Winkel»)
+ const hand=new Set((C.M.angs||[]).filter(a=>a.lv===lv&&a.r).map(a=>a.r.map(x=>x&&x.id).sort().join(':')));
+ for(const [p,K] of PA)for(const k of K){if(!istAussen(k.v.w)||!istAussen(k.e.w))continue;if(aus.has(k.key)||hand.has(k.key.slice(2))){fertig.add(p);continue}const x=bogen(k);if(!x||x.t>=PLATZ)continue;winkel(x);fertig.add(p)}
+ // übrige Richtungspaare (Innenwände) einmal
  for(const [p,K] of PA){if(fertig.has(p)||K.some(k=>aus.has(k.key)))continue;let best=null;
-  for(const k of K){if(k.inn>180)continue;const d1=mul(k.v.u,-1),d2=k.e.u,m=nrm(add(d1,d2));for(const mm of [9,12,16,20]){const r=pm(mm);if(r>Math.min(k.v.L,k.e.L)*.9)continue;
-    const tp=add(k.X,mul(m,r+fs)),q=[-m[1],m[0]],b=box(tp,q,breite('00.0°')/2,fs/2);const c=kostenText(b)+mm*.06+(C.inPoly(tp,k.e.__P||[])?0:0)+(k.inn<30?1:0);if(!best||c<best.c)best={c,k,r,b}}}
-  if(!best)continue;const {k,r,b}=best;texte.push(b);out.push({art:'winkel',keys:[k.key],r:[{k:'w',id:k.v.w.id,f:k.v.f},{k:'w',id:k.e.w.id,f:k.e.f}],L:[[k.v.a,k.v.b],[k.e.a,k.e.b]],s:[-1,1],rad:r})}
+  for(const k of K){if(k.inn>180)continue;const x=bogen(k);if(x&&(!best||x.c<best.c))best=x}
+  if(best)winkel(best)}
  return out;
 
  // Texte festlegen: passt die Zahl nicht in ihr Feld, steht sie unter der Linie (wie im Büroplan)
@@ -238,7 +251,7 @@ function kSvg(K,i,on){const c=on?'#0a84ff':C.massF();let o='';
  const A=C.W2S(K.a),B=C.W2S(K.b);
  return `<g data-iakette="${K.tuer?'tuer':'raum'}" data-iakey="${K.keys[0]}"><line data-iahit="${i}" class="grip" x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="transparent" stroke-width="10" style="cursor:move"/>${o}</g>`}
 // Lage im Bild: gleich nach den Aussenmassen, alles Bedienbare (Schnitt, Marken, Hilfsmasse, Griffe) bleibt darüber
-const OBEN='[data-b2ed],[data-m2ed],[data-amed],[data-k3ang]';
+const OBEN='[data-ed="ol"],[data-ed="or"],[data-ed="ow"],[data-b2ed],[data-m2ed],[data-amed],[data-k3ang]';
 function einreihen(g,au){const L=[...C.svg.children];au.after(g);
  let nach=g;for(const e of L)if((e.matches(OBEN)||e.querySelector(OBEN))&&(e.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)){nach.after(e);nach=e}}
 // Wem gilt der Klick? Zahl unter der breiten Trefferlinie des Schnitts: der Zahl. Masslinie über einer Marke oder einem Griff: der Marke. Rechtsklick auf eine Masslinie: dem Bauteil darunter.
@@ -249,10 +262,13 @@ function genau(e,l){const m=l.getScreenCTM(),P=k=>new DOMPoint(+l.getAttribute('
 function symVor(x,e,t){const s=t.closest('[data-iahit]')&&x.closest('[data-sym]'),d=s&&x.closest('[data-id]');return !!d&&(d.dataset.id===C.sel||t.tagName==='line')}
 // kurzes Mass quer über eine Wand: der Klick auf die Wand meint die Wand, die Zahl das Mass
 function wandVor(x,t){const g=t.tagName==='line'&&t.closest('[data-iakey^="q:"]'),d=g&&x.closest('[data-id]');return !!d&&C.kindOf(d.dataset.id)==='wall'}
+// genau auf der Schnittlinie (2 px) gilt der Klick dem Schnitt, auch wenn weit weg eine Zahl daneben bis an die Linie reicht
+function aufSchnitt(e,t){const l=t.closest('[data-sec]').querySelector('polyline');if(!l)return false;const m=l.getScreenCTM(),P=[...l.points].map(q=>new DOMPoint(q.x,q.y).matrixTransform(m));
+ return P.some((b,i)=>{if(!i)return false;const a=P[i-1],dx=b.x-a.x,dy=b.y-a.y,k=Math.max(0,Math.min(1,((e.clientX-a.x)*dx+(e.clientY-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(e.clientX-a.x-dx*k,e.clientY-a.y-dy*k)<=2})}
 H.start.push(()=>H.down.unshift(e=>{const t=e.target;if(C.tool!=='sel'||!imPlan()||!t||!t.closest)return false;const inn=!!t.closest('[data-innen],[data-akhit]'),da=()=>document.elementsFromPoint(e.clientX,e.clientY),ziel=x=>{if(x)Object.defineProperty(e,'target',{value:x,configurable:true})};
  if(e.button===2&&inn)ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')));
  else if(e.button===0&&inn&&t.closest('[data-iahit],[data-akhit]'))ziel(da().find(x=>!x.closest('[data-innen],[data-akhit]')&&(x.closest(MARKE)||x.closest('[data-id="DACH"]')&&t.closest('[data-akhit]')&&!genau(e,t)||symVor(x,e,t)||wandVor(x,t))));
- else if(e.button===0&&t.closest('[data-sec]')&&t.tagName!=='text')ziel(da().find(x=>x.tagName==='text'&&x.closest('[data-innen]')));
+ else if(e.button===0&&t.closest('[data-sec]')&&t.tagName!=='text'&&!aufSchnitt(e,t))ziel(da().find(x=>x.tagName==='text'&&x.closest('[data-innen]')));
  return false}));
 // Rechtsklick und Darüberfahren meinen das Bauteil unter dem Mass
 (H.hitPick=H.hitPick||[]).unshift(e=>{if(!e||e.clientX==null||!imPlan())return undefined;if(e.button===0&&/down$/.test(e.type||'')){const t=e.target;if(!t||!t.closest)return undefined;if(t.closest('.d4hit'))return'DACH';const s=Object.hasOwn(e,'target')&&t.closest('[data-id]');return s&&(t.closest('[data-sym]')||C.kindOf(s.dataset.id)==='wall')?s.dataset.id:undefined}const L=document.elementsFromPoint(e.clientX,e.clientY);if(!L[0]||!L[0].closest('[data-innen],[data-akhit]'))return undefined;
@@ -274,7 +290,7 @@ const imPlan=()=>C.viewMode==='plan'&&!C.inVP;
 H.down.unshift(e=>{if(WAHL&&e.button===0&&!(e.target&&e.target.closest&&e.target.closest('[data-iahit]')))WAHL=null;return false});
 // zuhinterst: was gerade gesetzt oder gezogen wird (Möbel, Symbol, Detail …), geht dem Mass vor
 H.down.push((e,p)=>{const h=e.target&&e.target.closest&&e.target.closest('[data-iahit]');if(!h||e.button!==0||C.tool!=='sel'||!imPlan())return false;
- const K=layout(C.M.cur)[+h.dataset.iahit];if(!K)return false;C.select(null);WAHL={lv:C.M.cur,keys:K.keys};ZUG={K,p0:p,el:null};C.renderPlan();
+ const K=layout(C.M.cur)[+h.dataset.iahit];if(!K)return false;WAHL={lv:C.M.cur,keys:K.keys};ZUG={K,p0:p,el:null};C.select(null);
  C.say(K.art==='winkel'?'Winkel gewählt: ziehen = anderer Ort, Entf = weg.':'Innenmass gewählt: ziehen = anderer Ort, Entf = weg. Zahl anklicken = Mass ändern.');return true});
 function fest(K,lv){// automatisches Mass → bleibendes Element am gleichen Ort
  if(K.art==='winkel'){const el={id:C.nid('MW'),lv,r:K.r,s:K.s.slice(),rad:+K.rad.toFixed(4),L:K.L.map(l=>l.map(q=>q.slice())),ia:K.keys.slice()};if(!C.M.angs)C.M.angs=[];C.M.angs.push(el);return el}

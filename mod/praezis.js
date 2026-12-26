@@ -237,7 +237,7 @@ H.elevDraw.push(D=>{if(C.viewMode!=='ansicht'||!D||!D.E||D.E.cut||!D.RG||!D.RG.s
 /* ================= 5. Beschriftungen ohne Überlagerung ================= */
 const ov=(a,b,m=1)=>a.x0<b.x1-m&&a.x1>b.x0+m&&a.y0<b.y1-m&&a.y1>b.y0+m;
 function declutter(){const svg=C.svg;if(!svg||C.viewMode!=='plan'||!C.M)return;const its=items(C.M.cur);if(!its.length)return;
- const sr=svg.getBoundingClientRect();if(!sr.width)return;const near=Math.max(30,C.pv.s*.6);
+ const sr=svg.getBoundingClientRect();if(!sr.width)return;const RL=C.ruhelage,K1=RL.k(),near=Math.max(30*K1,C.pv.s*.6),alt=RL.lesen('entflechten'),neu=new Map(),nr=new Map();// mod:ruhelage gleiche Lage bei jedem Zoom
  const ob=its.map(x=>{const B=bboxP(x.g.ring.map(C.W2S));return{x0:B[0]-near,y0:B[1]-near,x1:B[2]+near,y1:B[3]+near}});
  const T=[...svg.querySelectorAll('text')].filter(t=>!t.closest('.hint,defs,clipPath,pattern,mask')&&t.textContent.trim()&&!(t.parentNode!==svg&&t.parentNode.querySelector('[data-tx^="r:"]')));// Raumstempel rückt als Ganzes (mod/ug6.js stempelFrei)
  const bx=[];for(const t of T){const r=t.getBoundingClientRect();if(!r.width||!r.height)continue;const b={t,x0:r.left-sr.left,y0:r.top-sr.top,x1:r.right-sr.left,y1:r.bottom-sr.top};
@@ -245,12 +245,16 @@ function declutter(){const svg=C.svg;if(!svg||C.viewMode!=='plan'||!C.M)return;c
  const placed=bx.filter(b=>!b.mv),wd=C.lw?C.lw(.13):.6;let n=0;
  // Umrisse der Elemente sind ebenfalls Hindernisse (ausser dem, in dem die Beschriftung schon steht)
  const obj=its.map(x=>{const B=bboxP(x.g.ring.map(C.W2S));return{x0:B[0]-2,y0:B[1]-2,x1:B[2]+2,y1:B[3]+2}});
- for(const b of bx){if(!b.mv)continue;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,hin=obj.filter(o=>!(cx>o.x0&&cx<o.x1&&cy>o.y0&&cy<o.y1)),hit=c=>placed.some(q=>ov(c,q))||hin.some(o=>ov(c,o,0));
-  if(!hit(b)){placed.push(b);continue}
-  const h=b.y1-b.y0+2,w=b.x1-b.x0;let best=null;
+ // Text und Stelle im Modell (auf 1 dm), von mehreren gleichen der nächste
+ const schl=b=>{if(b.key)return b.key;const t=b.t.closest('[data-id]'),k=(t?t.getAttribute('data-id'):'')+'|'+b.t.textContent,i=nr.get(k)||0;nr.set(k,i+1);return b.key=k+'|'+i};
+ for(const b of bx){if(!b.mv)continue;schl(b);const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,hin=obj.filter(o=>!(cx>o.x0&&cx<o.x1&&cy>o.y0&&cy<o.y1)),hit=c=>placed.some(q=>ov(c,q))||hin.some(o=>ov(c,o,0));
+  if(alt?!alt.has(schl(b)):!hit(b)){placed.push(b);continue}
+  const h=b.y1-b.y0+2*K1,w=b.x1-b.x0;let best=null;const key=schl(b);
+  if(alt){const e=alt.get(key);if(e){const dx=e[0]*C.pv.s,dy=e[1]*C.pv.s;best={c:{x0:b.x0+dx,y0:b.y0+dy,x1:b.x1+dx,y1:b.y1+dy},dx,dy}}}else
   for(let k=1;k<=8&&!best;k++)for(const [dx,dy] of [[0,k*h],[0,-k*h],[k*w*.6,0],[-k*w*.6,0],[k*w*.5,k*h],[-k*w*.5,k*h],[k*w*.5,-k*h],[-k*w*.5,-k*h]]){
-   const c={x0:b.x0+dx,y0:b.y0+dy,x1:b.x1+dx,y1:b.y1+dy};if(c.x0<0||c.y0<0||c.x1>sr.width||c.y1>sr.height)continue;if(!hit(c)){best={c,dx,dy};break}}
+   const c={x0:b.x0+dx,y0:b.y0+dy,x1:b.x1+dx,y1:b.y1+dy};if(!hit(c)){best={c,dx,dy};break}}
   if(!best){placed.push(b);continue}
+  neu.set(key,[best.dx/C.pv.s,best.dy/C.pv.s]);
   const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform',`translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})`);g.setAttribute('data-pzlab','1');
   b.t.parentNode.insertBefore(g,b.t);g.appendChild(b.t);n++;
   if(Math.hypot(best.dx,best.dy)>h*1.4){const c=best.c,o0=[(b.x0+b.x1)/2,(b.y0+b.y1)/2],P=[clamp(o0[0],c.x0,c.x1),best.dy>0?c.y0:best.dy<0?c.y1:(c.y0+c.y1)/2];if(best.dy===0)P[0]=best.dx>0?c.x0:c.x1;
@@ -258,6 +262,7 @@ function declutter(){const svg=C.svg;if(!svg||C.viewMode!=='plan'||!C.M)return;c
    for(const [k,v] of [['x1',A[0]],['y1',A[1]],['x2',P[0]],['y2',P[1]],['stroke','#555'],['stroke-width',wd],['pointer-events','none'],['data-pzlead','1']])ln.setAttribute(k,typeof v==='number'?v.toFixed(1):v);
    g.parentNode.insertBefore(ln,g)}
   placed.push(best.c)}
+ if(!alt)RL.merken('entflechten',neu);
  return n}
 H.planPost.push(()=>{try{declutter()}catch(e){console.warn(e)}});
 

@@ -52,7 +52,18 @@ const Q={UG:'BauV AG § 23; IVHB Ziff. 6.2',DG:'BauV AG § 24; IVHB Ziff. 5.3',V
 /* ---------- Hilfen ---------- */
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
 const f2=x=>(+x).toFixed(2),cm=x=>Math.round(x*100);
-const P=()=>{const M=C.M;if(!M.pruef)M.pruef={};return Object.assign({},DEF,M.pruef)};
+/* Gebäudeart (Christian 25.12.2026: «911 ist ein ZFH, Handlauf erst ab MFH»): von Hand gewählt, sonst aus Wohnungszahl, Projektdaten oder Küchen im Modell.
+   typ = Auswahl «bis 2 Wohnungen» / Mehrfamilienhaus (Brandschutz); mfh = Mehrfamilienhaus nach BauV AG § 18 (vier und mehr Wohneinheiten),
+   erst dort gilt SIA 500 (BauV § 37) und der Handlauf auf beiden Seiten. */
+C.gebArt=()=>{const M=C.M,pr=M.pruef||{},be=M.nw&&M.nw.be,w=parseFloat(String(be&&be.whg||'').replace(',','.')),n0=isFinite(w)?w:null,pk=C.pkGet?C.pkGet():{},
+  tx=[pk.projekt,pk.art,pk.gebaeudeart].filter(Boolean).join(' '),kue=(M.rooms||[]).filter(r=>/küche|kochen/i.test(r.name||'')).length;
+ const txM=/\bMFH\b|mehrfamilien/i.test(tx),txE=/\b(EFH|DEFH|ZFH|REFH|RFH)\b|(ein|zwei)[- ]?familien|doppel/i.test(tx);
+ const whg=n0!=null?n0:txE&&!txM?(/\bZFH\b|zwei[- ]?familien/i.test(tx)?2:null):(kue||null);
+ const a=n0!=null?{typ:n0>=3?'mfh':'efh',mfh:n0>=4,q:n0+' Wohnungen'}:txM?{typ:'mfh',mfh:true,q:'MFH (Projektdaten)'}:txE?{typ:'efh',mfh:false,q:(whg===2?'ZFH':'EFH')+' (Projektdaten)'}:{typ:kue>=3?'mfh':'efh',mfh:kue>=4,q:kue+' Wohnungen im Modell'};
+ if(!pr.typ)return{...a,whg};
+ return{typ:pr.typ,mfh:pr.typ==='mfh'&&(n0==null||n0>=4),q:pr.typ==='mfh'?'Mehrfamilienhaus':'kein MFH',whg}};
+C.sia500=()=>C.gebArt().mfh&&(C.M.pruef||{}).hf!==false;
+const P=()=>{const M=C.M;if(!M.pruef)M.pruef={};const p=Object.assign({},DEF,M.pruef);if(!M.pruef.typ)p.typ=C.gebArt().typ;return p};
 const zoneOf=p=>{const g=BNO[p.gem];return g&&g.zonen[p.zone]?{g,z:g.zonen[p.zone]}:null};
 const isAW=w=>C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
 const segDist=(p,a,b)=>{const ab=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),ab)/(dot(ab,ab)||1)));return len(sub(p,add(a,mul(ab,t))))};
@@ -139,7 +150,7 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  M.rooms.filter(r=>/heiz|feuer/i.test(r.name)).forEach(r=>add_('i',`${r.name}: Heizraum EI 30 (über 70 kW EI 60), Tür EI 30.`,r.id,VKF.FE));
  if(t&&zTop-t.z>11)add_('w',`Gesamthöhe über 11 m: Fassade RF1 oder geprüftes System (brennbare Dämmung: Brandriegel je Geschoss).`,null,VKF.GH);
  // SIA 500 hindernisfrei (Mehrfamilienhaus)
- if(mfh&&p.hf!==false){
+ if(C.sia500()){
   // Freiflächen je Element, Eingangstüren, Korridore, Bad und Zimmer: mod/rollstuhl.js (Ziffern der Norm statt pauschal 1.40 × 1.40 m an jeder Tür)
   if(M.open.some(o=>o.kind==='tuer'&&isAW((M.walls.find(x=>x.id===o.wall))||{type:'x'})))add_('i','Aussentüren: Schwellen höchstens 25 mm, Zugang stufenlos (Rampe max. 6 %).',null,Q.S5S);
   if(lvs.filter(l=>kind.get(l.id)!=='UG').length>1&&!M.rooms.some(r=>/lift|aufzug/i.test(r.name))&&!(M.symb||[]).some(s=>/lift|aufzug/i.test(s.s)&&!s.ab)/* mod:aussen */)add_('w','Mehrere Geschosse ohne Lift: hindernisfreie Erschliessung (Lift oder Rampe) nachweisen.',null,Q.S5L)}
@@ -165,7 +176,7 @@ document.head.appendChild(css);
 
 function panel(){let d=document.getElementById('pq');if(!d){d=document.createElement('div');d.id='pq';const ch=document.getElementById('checks');ch.parentNode.insertBefore(d,ch);
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pf){FL[b.dataset.pf]=!FL[b.dataset.pf];draw();return}if(b.dataset.pa==='set'){d.classList.toggle('open');return}if(b.dataset.pa==='rep')bericht()});
-  d.addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;const M=C.M;M.pruef=Object.assign({},DEF,M.pruef||{});M.pruef[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  d.addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;const M=C.M;{const t=(M.pruef||{}).typ;M.pruef=Object.assign({},DEF,M.pruef||{});if(!t)delete M.pruef.typ/* folgt weiter dem Projekt */}M.pruef[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
    if(k==='gem'){const g=BNO[M.pruef.gem];if(g&&!g.zonen[M.pruef.zone])M.pruef.zone=Object.keys(g.zonen)[0]}settings(true);C.commit()})}
  return d}
 function settings(force){const d=panel(),p=P();if(!force&&d.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
@@ -179,7 +190,7 @@ function settings(force){const d=panel(),p=P();if(!force&&d.contains(document.ac
  <label>Terrain mittel <input data-pk="ter" type="number" step="0.01" value="${C.esc(p.ter)}" placeholder="m zu ±0.00, z. B. -0.30"></label>
  <label>Gebäude ${o('typ',p.typ,[['efh','Wohnhaus bis 2 Wohnungen'],['mfh','Mehrfamilienhaus']])}</label>
  <label>Brandschutz ${o('reg',p.reg,[['2015','VKF 2015 (geltend)'],['2026','BSV 2026 (Entwurf)']])}</label>
- <label>SIA 500 <span><input data-pk="hf" type="checkbox" style="width:auto"${p.hf!==false?' checked':''}> hindernisfrei prüfen (MFH)</span></label>
+ <label>SIA 500 <span><input data-pk="hf" type="checkbox" style="width:auto"${p.hf!==false?' checked':''}> hindernisfrei prüfen (Pflicht ab 4 Wohnungen)</span></label>
  <div class="pqz">${C.esc(g?g.par:'')}${vals?'<br>'+C.esc(vals):''}</div></div>`;
  if(open)d.classList.add('open')}
 function countAll(){const n={f:0,w:0,i:0};(C.CHK||[]).forEach(c=>n[c[0]]=(n[c[0]]||0)+1);return n}
@@ -190,7 +201,8 @@ const THEMA=[['Brandschutz',/VKF|BSV|Brand|Flucht|Kamin|Heizraum|LRV/i],['Hinder
  ['Baurecht (BNO, BauV)',/BNO|BauV|IVHB|Vollgeschoss|Untergeschoss|Grenzabstand|Ausnützung|AZ |Gemeinde|Gesamthöhe|Fassadenhöhe|Firsthöhe|Gebäudehöhe|Gebäudelänge|Kniestock|Dachneigung|Terrain|Parzelle/i],
  ['Belichtung und Raumhöhe',/Fenster(fläche)?.*Boden|kein Fenster|lichte Höhe|Wohnhygiene/i],['Treppen',/Treppe|Schrittmass/i],
  ['Pläne und Details',/Detail|Plan(blatt)?\b|Blatt/i],['Bauteile und Geometrie',/./]];
-const themaOf=c=>{const t=c[1]+' '+srcOf(c);return(THEMA.find(([,r])=>r.test(t))||THEMA[THEMA.length-1])[0]};
+// Gruppe «Hindernisfrei» nur, wo SIA 500 gilt oder die Rollstuhl-Flächen eingeschaltet sind; Meldungen zur Treppe stehen immer bei «Treppen», auch wenn die Quelle SIA 500 oder VKF nennt
+const themaOf=c=>{const t=c[1]+' '+srcOf(c),h=(C.sia500()||C.rollstuhl&&C.rollstuhl.an);if(/^Treppe /.test(c[1])&&!THEMA[0][1].test(c[1]))return'Treppen';return(THEMA.find(([n,r])=>(h||!/^Hindernisfrei/.test(n))&&r.test(t))||THEMA[THEMA.length-1])[0]};
 const VOR=[[/Gemeinde und Zone fehlen/,'Oben «Grundlagen» öffnen und Gemeinde und Zone wählen.'],[/Kein Terrain erfasst|Terrain fehlt/,'Oben «Grundlagen» öffnen und «Terrain mittel» eintragen (oder Situation › Höhenpunkte).'],
  [/Parzellenfläche fehlt|keine Parzelle/,'Parzelle in der Situation zeichnen oder die Fläche in den Grundlagen eintragen.'],
  [/kein Fenster/,'Fenster einsetzen: Werkzeug Fenster (F), dann auf die Aussenwand klicken.'],[/unter 1\/10 der Bodenfläche/,'Fenster vergrössern (Breite/Höhe rechts) oder ein zweites Fenster einsetzen.'],

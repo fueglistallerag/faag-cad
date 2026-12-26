@@ -59,8 +59,8 @@ const NAME={nord:'Nord',ost:'Ost',sued:'Süd',west:'West'};
 function schmal(z,innen,aussen){const a=C.W2S(innen),b=C.W2S(aussen),l=Math.hypot(b[0]-a[0],b[1]-a[1]),f=+(z.match(/<text[^>]*font-size="([\d.]+)"/)||[])[1],n=((z.match(/<text[^>]*>([\s\S]*?)<\/text>/)||[])[1]||'').replace(/<[^>]*>/g,'').length;if(!(f>0)||!(l>0)||!n||l>=f*(.56*n-.13))return z;
  const v=l/2+f*(.28*n+.32);return z.replace(/(<text transform="translate\()([-\d.e]+),([-\d.e]+)/g,(m,p,x,y)=>p+(+x+(b[0]-a[0])/l*v)+','+(+y+(b[1]-a[1])/l*v))}
 function planTeil(lv){let o='';const mass=!C.beschriftung||C.beschriftung.isOn('mass');// Häkchen «Massketten» unter Beschriftung
- if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;
-  const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+l,x.t+x.w/2-l,x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
+ if(mass)for(const x of C.M.open){if(x.art||x.ab||(x.kind!=='fenster'||x.ea)&&!C.leibO(x)/* mod:leibung Aussentür und Tor */)continue;const w=wand(x.wall);if(!w||w.lv!==lv||w.ab)continue;const l=C.d50.lapOf(x);if(!(l>0)||x.w<.3)continue;const dgT=x.kind==='tuer'&&x.ea!=='garage',rT=dgT?C.tuerR(x):l,ht=x.ea==='haustuer',sR=(x.sts||'r')==='r',q=ht?x.w-rT-C.tuerLicht(x):rT;/* mod:leibung Aussentür: Durchgang zwischen den Rahmen, Tor und Fenster: fertiges Licht */
+  const I=inf(w),dn=I.d[I.ly.length],s=Math.sign(dn-I.d[0])||1,t=[x.t-x.w/2,x.t-x.w/2+(ht&&!sR?q:rT),x.t+x.w/2-(ht&&sR?q:rT),x.t+x.w/2],d=dn+s*mm(C.massAbst().wand-.4);
   if(C.M.walls.some(v=>v!==w&&v.lv===lv&&!v.ab&&(()=>{const J=inf(v),q=sub(C.pt(I,x.t,dn+s*mm(6)),J.a),a=dot(q,J.u),b=dot(q,J.n);return a>0&&a<J.L&&b>Math.min(...J.d)&&b<Math.max(...J.d)})()))continue;// Wand davor
   o+='<g data-w50="licht" pointer-events="none">';for(let i=0;i<3;i++){const A=C.pt(I,t[i],d),B=C.pt(I,t[i+1],d),z=C.dimSeg(A,B,i===1?C.pt(I,t[1],dn):null,i===1?C.pt(I,t[2],dn):null,'#111',C.fmD(t[i+1]-t[i]));o+=i===1?z:schmal(z,i?A:B,i?B:A)}o+='</g>'}
  // Fassadenpfeile ausserhalb der äussersten Kette
@@ -117,6 +117,14 @@ function fenster(D){return D.items.filter(i=>i.t==='w'&&i.aus&&i.o&&i.o.kind==='
 // Höhe, auf der ein Fenster angeschrieben wird: Mitte des Teils, der nicht hinter einer Brüstung liegt
 function sicht(D,i){const um=(i.u0+i.u1)/2;let z0=i.z0;for(const j of D.items)if(j!==i&&(j.t==='f'||j.t==='p'&&!j.offen&&j.fill!=='none')&&j.d<i.d-.02&&j.z0!=null&&j.u0<=um&&j.u1>=um&&j.z0<=z0+.02&&j.z1>z0&&j.z1<i.z1-.2)z0=j.z1;return(z0+i.z1)/2}
 const lvF=i=>{const w=wand(i.o.wall);return w&&w.lv};
+// Gleiche Fenster einer Reihe (gleiches Geschoss, gleiche Höhen und Breite): Masse und Koten nur am ersten von links
+// (Christian 25.12.2026 «wenn zwei gleiche nebeneinander sind, reicht es»). Von Hand auch an weiteren: Rechtsklick, o.fmass.
+const REIHE=new WeakMap();let ZULETZT=null;
+const gleich=i=>[lvF(i),i.z0.toFixed(2),i.z1.toFixed(2),(+i.o.sill||0).toFixed(3),(+i.o.w).toFixed(3),(+i.o.h).toFixed(3)].join('|');
+function ohneMass(D,i){if(i.o.fmass)return false;let R=REIHE.get(D);if(!R){R=new Map();for(const f of fenster(D)){const k=gleich(f),v=R.get(k);if(!v||f.u0<v.u0)R.set(k,f)}REIHE.set(D,R);if(ansicht())ZULETZT=D}
+ const v=R.get(gleich(i));return !!v&&v.o!==i.o}
+H.ctx.push((el,id)=>{if(!el||!ansicht()||!ZULETZT||C.kindOf(id)!=='open')return null;const i=ZULETZT.items.find(q=>q.t==='w'&&q.o&&q.o.id===id);if(!i||!el.fmass&&!ohneMass(ZULETZT,i))return null;
+ return[{t:el.fmass?'Masse hier weglassen (wie Nachbarfenster)':'Masse auch an diesem Fenster',f(){if(el.fmass)delete el.fmass;else el.fmass=1;C.commit();C.say(el.fmass?'Höhenmasse und Koten stehen auch an diesem Fenster.':'Höhenmasse und Koten stehen nur noch am ersten Fenster der Reihe.')}}]});
 function reihen(D){const F=fenster(D),R=[];for(const l of C.M.levels){const L=F.filter(i=>lvF(i)===l.id);if(!L.length)continue;const V=D.items.filter(i=>i.t==='f'&&i.wid&&(wand(i.wid)||{}).lv===l.id);const a=[...V,...L],P=rund([Math.min(...a.map(i=>i.u0)),Math.max(...a.map(i=>i.u1)),...L.flatMap(i=>[i.u0,i.u1])]),g=R.find(r=>r.P.length===P.length&&r.P.every((v,i)=>Math.abs(v-P[i])<.006));if(g)g.n.push(l.name);else R.push({P,n:[l.name]})}return R}
 C.werk50FassZeilen=D=>an()&&ansicht()&&D&&D.E&&!D.E.cut?reihen(D):[];// mod:fassmass: Platz unter den Ketten
 function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);
@@ -136,7 +144,7 @@ function fassTeil(D,z0){const E=D.E,M=C.M,F=fenster(D);let o='';const U=q=>dot(s
   for(const [x,y] of S)for(const z of D.Z)o+=ln([x,z],[y,z])}
  o=`<g data-w50="hinten" pointer-events="none">${o}</g>`;
  // Fensterhöhen je Achse, links neben dem Fenster
- const A=[];for(const i of F){const g=A.find(g=>Math.abs(g.u0-i.u0)<.06&&Math.abs(g.u1-i.u1)<.06);if(g)g.L.push(i);else A.push({u0:i.u0,u1:i.u1,L:[i]})}
+ const A=[];for(const i of F){if(ohneMass(D,i))continue;const g=A.find(g=>Math.abs(g.u0-i.u0)<.06&&Math.abs(g.u1-i.u1)<.06);if(g)g.L.push(i);else A.push({u0:i.u0,u1:i.u1,L:[i]})}
  for(const g of A){const l=C.lvOf(lvF(g.L.slice().sort((a,b)=>a.z0-b.z0)[0])),Z=g.L.flatMap(i=>[i.z0,i.z1]);if(l)Z.push(l.z);const u=g.u0-mm(4);o+=kette(Z,u,true,'data-w50fh')}
  // Fenstertext: Rohmass und Öffnungsart unter der Nummer
  const OA={fest:'fest',k:'Kipp',s:'Schiebe',d:'Dreh',dk:'Dreh-Kipp'};for(const i of F){const x=i.o,t=(+x.w).toFixed(2)+' / '+(+x.h).toFixed(2),b=(i.u1-i.u0)/mm(1);if(b<15)continue;const T0=x.ft&&C.ftypen?C.ftypen.typ(x.ft):null,oa=x.oa||(T0&&T0.oa)||'dk',c=C.W2S([(i.u0+i.u1)/2,sicht(D,i)]);
@@ -164,4 +172,4 @@ H.paper=H.paper||[];H.paper.push((S,exp,W,Hh)=>{if(!S.pk||!C.legende||!C.legende
  R.forEach(z=>{let a=x;z.forEach((s,j)=>{const n=Math.floor(SPT[j][2]/1.12);s=String(s);o+=t(a+1,yy+2.9,s.length>n?s.slice(0,n-1)+'…':s);a+=SPT[j][2]});o+=`<line x1="${x}" y1="${f1(yy+zh)}" x2="${x+b}" y2="${f1(yy+zh)}" stroke="#111" stroke-width=".1"/>`;yy+=zh});
  let a=x;for(const q of [0,...SPT.map(q=>q[2])]){a+=q;o+=`<line x1="${f1(a)}" y1="${f1(y+5)}" x2="${f1(a)}" y2="${f1(yy)}" stroke="#111" stroke-width=".1"/>`}
  return`<g data-w50="tliste" pointer-events="none">${o}<line x1="${x}" y1="${f1(y+5)}" x2="${x+b}" y2="${f1(y+5)}" stroke="#111" stroke-width=".25"/></g>`});
-C.werk50={vorFenster,sicht,tuerNr,tuerText,verweise,VERW,tliste,reihen,kette,kote,spur};
+C.werk50={vorFenster,ohneMass,sicht,tuerNr,tuerText,verweise,VERW,tliste,reihen,kette,kote,spur};

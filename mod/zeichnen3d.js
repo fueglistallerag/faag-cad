@@ -66,8 +66,8 @@ function openAt(e,P){const tool=C.tool,M=C.M;let w=null,al=0;
   if(id){const k=C.kindOf(id);w=k==='wall'?M.walls.find(x=>x.id===id):k==='open'?M.walls.find(x=>x.id===(M.open.find(o=>o.id===id)||{}).wall):null;
    if(w){const I=C.infC.get(w.id)||C.info(w);al=dot(sub([h.point.x,-h.point.z],I.a),I.u)}}}catch(_){}
  if(!w&&P){const r=C.wallAt([P.x,-P.z],.4);if(r){w=r.w;al=r.al}}
- if(!w)return null;const T=(tool==='fenster'?C.FTPL:C.TTPL).find(x=>x.id===(tool==='fenster'?C.ftpl:C.ttpl))||(tool==='fenster'?C.FTPL[0]:C.TTPL[0]);
- const t0=Math.round(al/C.gs())*C.gs(),f=C.fitOpening(w,t0,T.w);return{w,t:f.t??t0,T,bad:f.err}}
+ if(!w)return null;let T=(tool==='fenster'?C.FTPL:C.TTPL).find(x=>x.id===(tool==='fenster'?C.ftpl:C.ttpl))||(tool==='fenster'?C.FTPL[0]:C.TTPL[0]);
+ if(tool==='tuer')T=C.tuerRoh(w,T);/* mod:leibung */const t0=Math.round(al/C.gs())*C.gs(),f=C.fitOpening(w,t0,T.w);return{w,t:f.t??t0,T,bad:f.err}}
 
 /* ---------- Vorschau zeichnen (nur Vorschau-Meshes) ---------- */
 function show(){mk();addDom();const T=C.THREE,z=zW(),lv=lvc(),h=lv?lv.h:2.6;
@@ -252,7 +252,7 @@ H.tool3.push(t=>{if(C.viewMode==='d3'&&!TL.has(t)&&t!=='sel'){const n=((C.TOOLS|
 // Linke Liste «Grundrisse › Geschoss» öffnet weiterhin den Plan (bestehende Abläufe); im 3D wechseln Statusleiste und Bild auf/ab das Geschoss.
 
 /* ---------- Start, je Bild ---------- */
-H.start.push(()=>{navHook();if(LSG('bzcad-modus')!=='plan')setV('d3')});
+H.start.push(()=>{navHook();const z=C.zuletzt&&C.zuletzt.ziel();/* mod:zuletzt weiss es besser */if(z?z.vm==='d3':LSG('bzcad-modus')!=='plan')setV('d3')});
 H.frame3.push(()=>{if(FLY)flyStep(performance.now());
  if(TOP.on){const d=C.cam.position.distanceTo(C.ctl.target),n=Math.max(.1,d*.2);if(Math.abs(n-C.cam.near)>n*.1){C.cam.near=n;C.cam.updateProjectionMatrix()}}
  if(CUT.plane&&cutNow())CUT.plane.constant=cutZ();

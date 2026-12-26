@@ -117,11 +117,11 @@ function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.$
  /* nicht auf eine Schnittlinie: Richtung drehen, bis der Text frei liegt */
  const segs=(C.M.secs||[]).filter(x=>x&&x.a&&x.b).map(x=>{const A=W2S(x.a),B=W2S(x.b),u=nrm(sub(B,A)),E=1e4;return[sub(A,mul(u,E)),add(B,mul(u,E))]}),
   dseg=(q,[A,B])=>{const ab=sub(B,A),k=Math.max(0,Math.min(1,dot(sub(q,A),ab)/(dot(ab,ab)||1)));return len(sub(q,add(A,mul(ab,k))))},
-  frei=(q,w,d)=>{const c=[q[0]+w[0]*d,q[1]+w[1]*d];return segs.every(S=>dseg(c,S)>fs*1.1)},
+  frei=(q,w,d)=>{const c=[q[0]+w[0]*d,q[1]+w[1]*d];return segs.every(S=>dseg(c,S)>C.T(1.8)*1.1)},
   rot=(w,a)=>[w[0]*Math.cos(a)-w[1]*Math.sin(a),w[0]*Math.sin(a)+w[1]*Math.cos(a)],
   wahl=(q,w,d)=>{for(const a of [0,.6,-.6,1.2,-1.2,1.57,-1.57]){const w2=rot(w,a);if(frei(q,w2,d))return w2}return w};
  const at=(q,w,d)=>{const x=q[0]+w[0]*d,y=q[1]+w[1]*d+fs*.35;return[x,y]},kp=(q,txt,w,ww,d)=>{const [x,y]=at(q,ww,d);return`<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${Math.abs(ww[0])<.35?'middle':ww[0]>0?'start':'end'}" pointer-events="none" data-g6kt="${w}" data-tx="${tx(w)}">${txt}</text>`};
- {const dA=Math.max(12,r*2)+fs*1.1,dB=Math.max(14,R+8)+fs*1.1;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,v,dA),dA)+kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,mul(v,-1),dB),dB)}
+ {const k1=C.ruhelage?C.ruhelage.k():1/* fester Abstand auf dem Papier, gleicher Ort bei jedem Zoom */,dA=Math.max(12*k1,r*2)+C.T(1.8)*1.1,dB=Math.max(14*k1,R+8*k1)+C.T(1.8)*1.1;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,v,dA),dA)+kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,mul(v,-1),dB),dB)}
  return o}
 function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g pointer-events="none" data-g6="'+esc(id)+'">';const {grat,kehle}=linien(t,F);
  const T=C.T,dashG=`stroke-dasharray="${f1(Math.max(3,T(4)))} ${f1(Math.max(1.5,T(.8)))} ${f1(Math.max(.6,T(.3)))} ${f1(Math.max(1.5,T(.8)))}"`,dashK=`stroke-dasharray="${f1(Math.max(2,T(1.5)))} ${f1(Math.max(1.5,T(.8)))}"`;

@@ -108,18 +108,18 @@ await p.click('#pbtree >> text=Erdgeschoss');await W(400);
 // 11) Sektionaltor: Einbautiefe = Torhöhe + 75 cm, Laufschienen gestrichelt, Kollision
 await view(2,5,45);console.log('  '+await cmd('sektionaltor 2.5x2.125'));
 m=await S([0,5.5]);await p.mouse.move(m[0],m[1]);await W(150);await p.mouse.click(m[0],m[1]);await W(500);
-const tor=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.ea==='garage');return o&&{id:o.id,h:o.h,et:CAD.torET(o),bh:CAD.torBH(o)}});console.log('  Tor',JSON.stringify(tor));
-ok(tor&&Math.abs(tor.et-(tor.h+.75))<1e-6,'Einbautiefe = Torhöhe + 75 cm');
+const tor=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.ea==='garage');return o&&{id:o.id,h:CAD.tuerMass(o,'h'),roh:o.h,et:CAD.torET(o),bh:CAD.torBH(o)}});console.log('  Tor',JSON.stringify(tor));
+ok(tor&&Math.abs(tor.h-2.125)<1e-6&&Math.abs(tor.et-(tor.h+.75))<1e-6,'Einbautiefe = fertige Torhöhe 2.125 + 75 cm');
 if(tor){await p.keyboard.press('Escape');await p.evaluate(id=>CAD.select(id),tor.id);await W(300);
  ok(await p.locator('#props [data-glt2="bh"]').count()===1&&await p.locator('#props [data-glt2="et"]').count()===1,'Eigenschaften: Sturzhöhe und Einbautiefe');
- await p.fill('#props [data-glt2="bh"]','35');await p.press('#props [data-glt2="bh"]','Enter');await W(300);
- ok(await p.evaluate(id=>CAD.torBH(CAD.findAny(id)),tor.id)===.35,'Sturzhöhe eingetippt (35 cm; unter der Bürodecke 28 cm bleibt 2.52 m)');
+ await p.fill('#props [data-glt2="bh"]','25');await p.press('#props [data-glt2="bh"]','Enter');await W(300);
+ ok(await p.evaluate(id=>CAD.torBH(CAD.findAny(id)),tor.id)===.25,'Sturzhöhe eingetippt (25 cm; UK Decke 28 cm unter 12 cm Bodenaufbau = 2.40 m)');
  const dash=await p.evaluate(()=>[...document.querySelectorAll('#svg [stroke-dasharray]')].length);ok(dash>0,'Laufschienen gestrichelt im Grundriss');
  c=await chk(/Sektionaltor/);ok(!c.some(x=>x.s==='f'),'ohne Hindernis keine Kollision');
  await p.evaluate(()=>{const C=CAD;C.M.unterzuege.push({id:'BU9',lv:'EG',a:[1.5,3.5],b:[1.5,8.5],bw:.25,h:.45,mat:'beton'});C.M.symb.push({id:'ZS99',lv:'EG',s:'lampe',p:[2.2,5.5],rot:0});C.commit()});await W(500);
  c=await chk(/Sektionaltor/);console.log('  '+JSON.stringify(c.map(x=>x.t)));
  ok(c.some(x=>x.s==='f'&&/Unterzug/.test(x.t)),'Kollision mit Unterzug gemeldet');ok(c.some(x=>/Leuchte/.test(x.t)),'Leuchte im Bereich der Laufschienen gemeldet');
- await p.evaluate(id=>{const o=CAD.findAny(id);o.h=2.5;CAD.commit()},tor.id);await W(300);c=await chk(/Decke zu tief/);ok(c.length===1,'Decke zu tief für Tor 2.50 + Sturz 35 cm')}
+ await p.evaluate(id=>{const o=CAD.findAny(id);o.h=2.5;CAD.commit()},tor.id);await W(300);c=await chk(/Decke zu tief/);ok(c.length===1,'Decke zu tief für Tor 2.50 + Sturz 25 cm')}
 // 12) alte Modelle: Auto-Geländer am Terrassen-Rand werden entfernt
 await p.evaluate(()=>{const C=CAD;C.M.gelaender.splice(0);C.M.terrasse[0].rand='gelaender';delete C.M.terrasse[0].gl;delete C.M.terrasse[0].fix;C.commit()});await W(400);
 await p.reload();await p.waitForFunction(()=>window.CAD&&window.CAD.M&&window.CAD.M.terrasse,null,{timeout:20000});await W(1500);

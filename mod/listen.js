@@ -26,10 +26,10 @@ const uOf=o=>{const u=o.uw!=null?o.uw:o.u;return u!=null&&u!==''?+u:''};
 /* ---------- Listen (Spalten: k Schlüssel, n Name, z Zahl, s Summe, d Nachkommastellen, aus = anfangs ausgeblendet) ---------- */
 function oeffnungen(kind){C.joints();const out=[];
  for(const o of C.M.open){if(o.kind!==kind||o.art==='nische'&&C.nische&&C.nische.imBad(o))continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w)continue;const r=C.roomOfOpen?C.roomOfOpen(o):null;
-  out.push({id:o.id,lv:w.lv,v:{nr:o.nr||(C.werk50?kind==='tuer'?C.werk50.tuerNr(o):C.d50.posNr(o):'')/* mod:werk50 gleiche Nummer wie im Plan */,gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(o.h),br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
+  out.push({id:o.id,lv:w.lv,v:{nr:o.nr||(C.werk50?kind==='tuer'?C.werk50.tuerNr(o):C.d50.posNr(o):'')/* mod:werk50 gleiche Nummer wie im Plan */,gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(o.h),dg:kind==='tuer'&&o.ea!=='garage'&&C.leibO(o)?cmv(C.tuerMass(o,'w'))+'/'+cmv(C.tuerMass(o,'h')):''/* mod:leibung */,br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
    bs:bsOf(o),glas:glasOf(o),u:uOf(o),mat:o.mat||'',wand:(C.WT[w.type]||{}).kurz||'',lage:o.kind==='fenster'?({mw:'aussen bündig',daemm:'aussen bündig (Dämmung)',innen:'innen bündig'})[o.lage||'mw']:'',bem:o.bem||(o.ab?'Abbruch':'')}})}
  return out}
-const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'typ',n:'Typ'},{k:'b',n:'MLM B cm',z:1},{k:'h',n:'MLM H cm',z:1},{k:'br',n:kind==='fenster'?'Brüstung cm':'Schwelle cm',z:1,aus:kind!=='fenster'},
+const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'typ',n:'Typ'},{k:'b',n:'MLM B cm',z:1},{k:'h',n:'MLM H cm',z:1},...(kind==='tuer'?[{k:'dg',n:'Durchgang cm'}]:[]),{k:'br',n:kind==='fenster'?'Brüstung cm':'Schwelle cm',z:1,aus:kind!=='fenster'},
  {k:'oa',n:'Öffnungsart'},{k:'band',n:'Bandseite'},{k:'bs',n:'Brandschutz'},{k:'glas',n:'Glas',aus:kind!=='fenster'},{k:'u',n:'U-Wert W/m²K',z:1,d:2,aus:kind!=='fenster'},{k:'mat',n:'Material',aus:kind!=='fenster'},{k:'wand',n:'Wand',aus:true},{k:'lage',n:'Lage',aus:true},{k:'bem',n:'Bemerkung'}];
 const SIA={HNF:'HNF',NNF:'NNF',VF:'VF',FF:'FF'};
 function raeume(){return C.M.rooms.map(r=>{const lv=C.lvOf(r.lv),A=area(r.poly),u=C.NUTZ[r.nutz]||'HNF',[b,w,d]=C.bwd(r);

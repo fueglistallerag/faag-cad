@@ -79,7 +79,9 @@ const m=mmP=>mmP*C.scale/1000;// mm auf dem Papier → m
 // Schrifthöhe der Masszahlen und Koten in mm: alle Detailpläne 1:20 (Nasszelle, Treppe, Küche, Schränke) gleich, nur hier ändern.
 // 3.5 mm wie auf den Büroplänen 597 31Z–33Z und 617 WG3-036/037; Pläne 1:50 und kleiner 2 mm
 const SCHRIFT=3.5;const zt=()=>C.scale<=25||C.z20&&C.z20.gross?SCHRIFT:2;
-function kette(O,u,T,txt){T=T.slice().sort((a,b)=>a-b).filter((t,i,A)=>!i||t-A[i-1]>.0045);if(T.length<2)return'';const Q=t=>add(O,mul(u,t)),q0=W(Q(T[0])),q1=W(Q(T[T.length-1])),e=C.T(1.5),dx=nrm(sub(q1,q0));let o='',ang=Math.atan2(dx[1],dx[0])/DEG;if(ang>89.5)ang-=180;if(ang<=-90.5)ang+=180;/* senkrechte Masse von unten nach oben lesbar */
+// Masse in der Farbe aller Pläne (index.html massF, Christian 25.12.2026: wieder grün)
+const kette=(...a)=>{const F=C.massF(),s=ketteS(...a);return s&&`<g fill="${F}">${s.replace(/#111/g,F)}</g>`};
+function ketteS(O,u,T,txt){T=T.slice().sort((a,b)=>a-b).filter((t,i,A)=>!i||t-A[i-1]>.0045);if(T.length<2)return'';const Q=t=>add(O,mul(u,t)),q0=W(Q(T[0])),q1=W(Q(T[T.length-1])),e=C.T(1.5),dx=nrm(sub(q1,q0));let o='',ang=Math.atan2(dx[1],dx[0])/DEG;if(ang>89.5)ang-=180;if(ang<=-90.5)ang+=180;/* senkrechte Masse von unten nach oben lesbar */
  const ln=(a,b,w)=>`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="#111" stroke-width="${C.lw(w)}"/>`,nn=[Math.sin(ang*DEG),-Math.cos(ang*DEG)];
  o+=ln(sub(q0,mul(dx,e)),add(q1,mul(dx,e)),.13);let eng=0;
  T.forEach((t,i)=>{const q=W(Q(t)),s=mul(nrm(add(dx,nn)),C.T(1));o+=ln(sub(q,mul(nn,C.T(1.6))),add(q,mul(nn,C.T(1.6))),.13)+ln(sub(q,s),add(q,s),.35);if(!i)return;
@@ -164,8 +166,11 @@ function zeiger(X){const hin=[];for(const e of X.S)hin.push(Z.geoS(e).box.map(X.
   if(q)o+=tx(q.p,'Bodenplatten: Format offen',1.8,' text-anchor="middle" dominant-baseline="central" fill="#c00" data-nzbod="1"')}
  return`<g data-nzz="1">${o}</g>`}
 
+// Anschrift der Deckentrennung (mod/huelle.js, mod/deckenband.js) über dem Bild; x0..x1 = Bildbreite, z1 = Oberkante, dz = Bezugshöhe der Schnittdaten
+function kpaText(DA,dz,x0,x1,zu,z1){let o='',n=0;for(const c of DA.cuts){const k=c.kpaL;if(!k||k.u<x0||k.u>x1||c.z1-dz<zu||c.z0-dz>z1)continue;const s=k.art==='kpa'?'Kragplattenanschluss nach Angabe Bauingenieur':k.art==='unten'?`Dämmung unter Decke ${cmT(k.d)} cm, Statik nach Angabe Bauingenieur`:k.art==='uz'?'Betonbalken nach Angabe Bauingenieur':'Decke ohne Trennung: Wärmebrücke',re_=k.u>(x0+x1)/2,z=z1+m(2+n++*4),r=k.art==='keine';
+  o+=li([[k.u,(Math.max(c.z0,dz+zu)+Math.min(c.z1,dz+z1))/2-dz],[k.u,z]],.13)+tx([k.u,z],s,2.8,` text-anchor="${re_?'end':'start'}"${r?' fill="#c00"':''} data-nzkpa="1"`,re_?-1:1,0)}return o}
 // Zeichenhilfen 1:20 auch für Treppen-, Decken- und Küchenplan (mod/detailplan.js)
-C.z20={UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
+C.z20={kpaText,UEB,zt,teilen:(...a)=>teilen(...a),sauber,kanten,gruppen,rot,wink,stapel,li,po,re,da,tx,HOF,m,kette,kote,hz,schneid,amRand,strecke,kern,flaechen,oeffnung,oeffAnsicht,apparat,schnittdaten,anordnen,b3Gross:(...a)=>b3Gross(...a),sig:S=>sig(S),pf};
 /* ================= 4. Ansicht ================= */
 // Öffnungen an den Wänden einer Blickrichtung: p0/p1 = Leibungen auf der Wandfläche
 function anKanten(X,g){const o=[];for(const x of C.M.open){const w=C.M.walls.find(q=>q.id===x.wall);if(!w||w.lv!==X.r.lv||w.ab||x.ab||x.art==='nische')continue;const I=winfo(w);
@@ -245,7 +250,7 @@ function zAnsicht(X,g){const lv=X.r.lv,z0=X.lv.z,V=blick(X,g),{u,D,B}=V,O=[];let
  if(!RK){// geschnittene Wände, Decke und Boden zum Anwählen
   const g=(id,P)=>{const q=schneid(P,HB);if(q.length>2){(X.um[id]=X.um[id]||[]).push(q);o+=C.blattEdit.flaeche(id,q)}},li0=C.M.levels.findIndex(l=>l.id===lv);g('SDK:'+lv,re(U0,U1,Hh,Z1));g(li0>0?'SDK:'+C.M.levels[li0-1].id:'SDK:BP',re(U0,U1,Z0,0));
   for(const [p,s] of [[px(.01),-1],[px(B-.01),1]])for(const [a,b,w] of stapel(lv,p,mul(V.r,s)))g(w.id,s<0?re(-b,-a,0,Hh):re(B+a,B+b,0,Hh))}
- o+=li([[0,0],[B,0]],.35)+li([[0,Hh],[B,Hh]],.35);
+ o+=li([[0,0],[B,0]],.35)+li([[0,Hh],[B,Hh]],.35)+kpaText(DA,z0,U0,U1,Hh-.05,Z1);
  // Höhen links: roh/fertig; zweite Kette mit den Öffnungen
  const hh=[...new Set(OE.filter(x=>!x.neben).flatMap(x=>[x.x.sill||0,(x.x.sill||0)+x.x.h]).map(r4))].filter(z=>z>.01&&z<Hh-.005),k1=U0-m(7),up=[0,1],k2=hh.length?U0-m(16):k1,kk=(hh.length?k2:k1)-m(11);
  o+=kette([k1,0],up,hh.length?[0,...hh,Hh]:[-FA,0,Hh]);if(hh.length)o+=kette([k2,0],up,[-FA,0,Hh]);
@@ -394,7 +399,8 @@ function verteilen(E,fmt,V,a3,min=200,tH){if(V.length>9)return null;const [Wb,Hb
  return A}
 // kleinstes Format, auf dem das 3D mindestens 20 cm breit wird; sonst wo es überhaupt Platz hat
 function teilen(E,V,b3,tH){for(const min of [200,0])for(const f of FM){const A=verteilen(E,f,V,b3,min,tH);if(A)return{A,f}}return null}
-function setzen(S,E){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3||b3Da(S,E)){const da=b3Da(S,E),[w,h]=C.blatt3d.mass(da&&da.b3&&da.b3.w+'x'+da.b3.h===E.b3w?null:da);V.push({k:b3V(E),w,h:h+15});E.b3=1}const da=b3Da(S,E),b3=V.find(v=>v.k===b3V(E));let A=null,f;
+// nurLage (mod/blattpass.js): Aufteilung nachführen, ohne ein 3D neu dazuzunehmen
+function setzen(S,E,nurLage){const X=geo(E),V=['G',...X.G.map(g=>g.k)].map(k=>{const v='nz:'+E.id+'.'+k,r=C.renderVP({id:'_nz'+E.id+k,v,sc:SC});return{k:v,w:r.w,h:r.h+15}});if(!E.b3&&!nurLage||b3Da(S,E)){const da=b3Da(S,E),[w,h]=C.blatt3d.mass(da&&da.b3&&da.b3.w+'x'+da.b3.h===E.b3w?null:da);V.push({k:b3V(E),w,h:h+15});E.b3=1}const da=b3Da(S,E),b3=V.find(v=>v.k===b3V(E));let A=null,f;
  if(b3){const fest=!!(da&&da.b3&&da.b3.w+'x'+da.b3.h!==E.b3w),R=V.filter(v=>v!==b3);const t=teilen(E,R,{...b3,fest});if(t){A=t.A;f=t.f}if(A&&!fest){const a=A.find(o=>o.k===b3.k);E.b3w=a.w+'x'+(a.h-15)}}
  if(!A)for(f of FM){A=anordnen(E,f,V);if(A)break}
  S.fmt=f;S.hoch=false;if(!A){let x=26;A=[{k:'T',x:C.shDim({fmt:f})[0]-194,y:20}];for(const v of V){A.push({...v,x,y:16});x+=v.w+7}S.nzeng=1}else delete S.nzeng;
@@ -412,7 +418,7 @@ function plan(nur){C.joints();const R=nur?[nur]:raeume();if(!R.length)return'Kei
  const L=R.map(blattFuer),n=L.filter(x=>x.neu).length;C.M.curSheet=L[0].S.id;C.LSEL=null;C.commit();if(C.LPV)C.LPV.fit=false;setView('layout');C.renderProps();C.pbUI&&C.pbUI();
  const of=L.reduce((s,x)=>{const q=angaben(x.E);return s+q.A.concat(q.PL).filter(z=>!z.v).length},0);
  return(n?n+(n===1?' Nasszellenplan':' Nasszellenpläne')+' 1:20 gezeichnet':L.length+(L.length===1?' Nasszellenplan':' Nasszellenpläne')+' nachgeführt, deine Ergänzungen bleiben')+' (Pläne '+L.map(x=>x.S.nr).join(', ')+'). '+(of?of+' Angaben sind noch offen (rot): Doppelklick trägt sie ein. ':'')+'Teile direkt auf dem Blatt anklicken und ziehen, das Modell zieht mit.'}
-C.nasszelle={plan:r=>C.say(plan(r)),raeume,geo,eintrag,angaben,oeffnen,blick,akt,wandIn,wandNr,wandLage,zeichnet:()=>C.blattEdit.zeichnet(),los(){AUS=null;C.blattEdit.los()}};
+C.nasszelle={setzen,plan:r=>C.say(plan(r)),raeume,geo,eintrag,angaben,oeffnen,blick,akt,wandIn,wandNr,wandLage,zeichnet:()=>C.blattEdit.zeichnet(),los(){AUS=null;C.blattEdit.los()}};
 H.ctx=H.ctx||[];H.ctx.push((el,id)=>el&&id&&C.kindOf(id)==='room'&&C.viewMode==='plan'&&istNass(el)?[{t:'Nasszellenplan 1:20',f:()=>C.say(plan(el))}]:null);
 H.commands.unshift(s=>/^(nasszellen?(pl[aä]ne?)?|bad ?pl[aä]ne?)( (erstellen|zeichnen|machen))?$/.test(s)?plan():null);
 // Links unter «Pläne» (Christian 24.12.2026: ist ein Plan 1:20, keine Liste); einziger Ort, dazu Rechtsklick auf den Raum
