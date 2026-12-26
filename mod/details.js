@@ -373,7 +373,7 @@ const lyN=(n,t)=>{const m=String(n).match(/^(.*\D)\s+(\d+(?:[.,]\d+)?)\s*(cm)?$/
 /* mod:unterbau Teil ohne Keller (gr): Bodenplatte mit Unterbau statt Geschossdecke; unter jeder Bodenplatte Kies und Magerbeton (Christian 25.12.2026) */
 function bodenZeilen(r,li,gr){const lv=C.M.levels[li],L=[];for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));
  let FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];const UB=C.unterbau,pu=UB?UB.par():null;
- if(gr)FL=[['Bodenplatte Beton',(C.M.bp&&+C.M.bp.d)||.25],['XPS (nach Energienachweis)',pu.xps]];if(pu&&(li===0||gr))FL=FL.concat([['Kies',pu.kies],['Magerbeton',pu.mb]]);
+ if(gr)FL=[['Bodenplatte Beton',(C.M.bp&&+C.M.bp.d)||.25],['XPS',pu.xps]];if(pu&&(li===0||gr))FL=FL.concat([['Kies',pu.kies],['Magerbeton',pu.mb]]);
  for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&!gr&&FL.length<2)L.push('Weissputz 10');return{L,FL}}
 C.bodenZeilen=bodenZeilen;
 function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,T=C.T,fs=T(2),lh=fs*1.2,f1=v=>v.toFixed(1),E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
@@ -392,7 +392,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
  for(const [type,arr] of byT)for(const run of runs(arr.map(x=>x.li))){const wt=C.WT[type],pz=wt.putz||[.01,.01],L=[];
   const pkt=(x,zc)=>{const sg=Math.sign(x.uOut-x.uIn),X=[];if(pz[0]>1e-4)X.push([x.uIn-sg*pz[0]/2,zc]);let u=x.uIn;for(const [,t] of wt.layers){if(!(t>1e-4))continue;X.push([u+sg*t/2,zc]);u+=sg*t}if(pz[1]>1e-4)X.push([u+sg*pz[1]/2,zc]);return X};
   if(pz[0]>1e-4)L.push('Innenputz '+mm(pz[0]));for(const [m,t,n] of wt.layers)if(t>1e-4)L.push(lyN(n||matN(m),t)+' '+mm(t));/* mod:typen; mod:grundlagen keine 0-mm-Schicht, Stärke nicht doppelt */if(pz[1]>1e-4)L.push('Aussenputz '+mm(pz[1]));L.reverse();
-  const stellen=st=>arr.filter(x=>run.includes(x.li)).flatMap(x=>{const lv=LV[x.li],A=[];for(let z=lv.z+.2;z<lv.z+lv.h-.35;z+=.15)if(ganz(D.cuts,x,z,st))A.push(pkt(x,z));return A});let A=stellen(true);if(!A.length)A=stellen(false);
+  const stellen=st=>arr.filter(x=>run.includes(x.li)).flatMap(x=>{const lv=LV[x.li],A=[];const zo=lv.z+lv.h-(+C.FA||.12)-(+lv.db||.28)-.13;/* unter der Decke, nicht an ihrer Stirn */for(let z=lv.z+.2;z<zo;z+=.15)if(ganz(D.cuts,x,z,st))A.push(pkt(x,z));return A});let A=stellen(true);if(!A.length)A=stellen(false);
   o+=blk(A,L,'Aussenwand '+rng(run.map(i=>LV[i]))+':',C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();

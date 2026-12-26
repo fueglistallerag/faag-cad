@@ -27,10 +27,12 @@ function karte(D,G){const svg=C.svg,k=C.ppmm(),MZ=C.masszahl,o=C.W2S([0,0]),eige
  const inMm=()=>{const s=Z/k;x.setTransform(s,0,0,s,-(o[0]/k+x0)*Z,-(o[1]/k+y0)*Z)},lies=()=>{const p=x.getImageData(0,0,W,Hh).data,U=new Uint8Array(W*Hh);for(let i=0;i<U.length;i++)U[i]=p[i*4+3]>40?1:0;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,Hh);return U};
  x.fillStyle=x.strokeStyle='#000';
  // Flächen: alles Gefüllte, dazu weisse Möbel, Geräte und Autos
- inMm();for(const e of MZ.flaechen(svg)){if(eigen.has(e))continue;const t=e.tagName;let p=null;
+ inMm();for(const e of MZ.flaechen(svg,1)){if(eigen.has(e))continue;const t=e.tagName;let p=null;
    if(t==='rect'){const w=+e.getAttribute('width'),h=+e.getAttribute('height');p=new Path2D();p.rect(+e.getAttribute('x')||0,+e.getAttribute('y')||0,w||0,h||0)}
    else if(t==='path')p=new Path2D(e.getAttribute('d')||'');else{const P=(e.getAttribute('points')||'').trim();if(P)p=new Path2D('M'+P.replace(/\s+/g,'L')+'Z')}
-   if(p)x.fill(p)}
+   // Weiss räumt, was darunter liegt: ein Keller vor dem Terrain ist frei
+   if(p){x.globalCompositeOperation=/^(#fff(fff)?|white)$/i.test(MZ.geerbt(e,'fill'))?'destination-out':'source-over';x.fill(p)}}
+ x.globalCompositeOperation='source-over';
  for(const e of svg.querySelectorAll('g[data-sauto]')){try{const r=e.getBBox();if(r.width)x.fillRect(r.x,r.y,r.width,r.height)}catch(err){}}
  for(const i of D.items){if(i.t!=='p'&&i.t!=='d'&&i.t!=='w'&&i.t!=='s'&&i.t!=='k')continue;const P=i.pts||(i.u0!==undefined?[[i.u0,i.z0],[i.u1,i.z0],[i.u1,i.z1],[i.u0,i.z1]]:null);if(!P||P.length<3)continue;const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);
    if((Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys))>8)continue;x.beginPath();P.forEach((q,j)=>{const s=C.W2S(q);j?x.lineTo(s[0],s[1]):x.moveTo(s[0],s[1])});x.fill()}

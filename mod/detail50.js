@@ -116,7 +116,7 @@ H.elevDraw.push(D=>{if(!on())return'';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1
    // mod:treppebau rundes Rohr mit Verlängerung an An- und Austritt; nur gerade Treppen
    const straight=!(C.STX&&C.STX.on&&C.STX.on(st));
    if(straight&&st.hl&&(st.hl.l||st.hl.r)){const h=C.STX.hand(st)[0],Q=h.P.map(q=>[U(q.p),za+q.z]),R=C.STX.rohr(Q,h.d),m=Q[Math.floor(Q.length/2)-1],n=Q[Math.floor(Q.length/2)];
-    if(R.length&&Math.abs(n[0]-m[0])>.3)o+=`<g data-d50="handlauf" pointer-events="none"><polygon points="${R.map(q=>C.W2S(q).map(f1).join(',')).join(' ')}" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`+T_(m[0]+(n[0]-m[0])*.18,m[1]+(n[1]-m[1])*.18+.1,'Handlauf',` text-anchor="middle"`)+'</g>'}}}
+    if(R.length&&Math.abs(n[0]-m[0])>.3)o+=`<g data-d50="handlauf" pointer-events="none"><polygon points="${R.map(q=>C.W2S(q).map(f1).join(',')).join(' ')}" fill="#fff" stroke="#111" stroke-width="${lw(.18)}"/>`+'</g>'+`<g data-aufort="${C.esc(JSON.stringify({id:'handlauf',n:1,A:[.2,.5,.8].map(t=>[[+(m[0]+(n[0]-m[0])*t).toFixed(3),+(m[1]+(n[1]-m[1])*t).toFixed(3)]])}))}" fill="#111">`+T_(m[0]+(n[0]-m[0])*.2,m[1]+(n[1]-m[1])*.2+.1,'Handlauf','')+'</g>'}}}
  else{// Fassade
   for(const it of D.items){if(it.t!=='w'||!it.o||it.o.kind!=='fenster')continue;const x=it.o,w=C.M.walls.find(v=>v.id===x.wall),L=w&&C.lvOf(w.lv),I=w&&C.infC.get(w.id);if(!L||!I)continue;
    const sn=Math.sign(I.d[I.ly.length]-I.d[0])||1;if((I.n[0]*E.v[0]+I.n[1]*E.v[1])*sn>-.5)continue;// nur Fenster der Fassade zum Betrachter
