@@ -16,10 +16,10 @@ const KEY='bzcad-leiste';
 
 /* ---------- Standard der Leiste ---------- */
 const DEF=['t:messen','t:mass'/* mod:innenmass Vermassen neben Messen */,'t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol',// mod:bedienung2 Messen vorne
- 't:stutzen','t:runden','t:abbr','x:Bauteiltypen','t:text','x:Beschriftung','t:kote','t:achse','t:hilfsl','t:refl','t:schnitt','t:detail','t:kamera','t:kanal','t:wolke','pb:pal:aend','x:Freeze','pb:beall:','x:Listen','x:Fensterplan','x:Fenster fürs Devis','x:Beläge fürs Devis'];
+ 't:stutzen','t:runden','t:abbr','x:Bauteiltypen','x:Übertragen','t:text','x:Beschriftung','t:kote','t:achse','t:hilfsl','t:refl','t:schnitt','t:detail','t:kamera','t:kanal','t:wolke','pb:pal:aend','x:Freeze','pb:beall:','x:Listen','x:Fensterplan','x:Fenster fürs Devis','x:Beläge fürs Devis'];
 // Zeichnen, Ändern und Beschriften in einem Register (Christian 26.12.2026): Zeichnen gross, der Rest klein in zwei Reihen.
 // Was auf schmalen Bildschirmen keinen Platz hat, steht von hinten her unter «Mehr ▾»; die Leiste bleibt gleich hoch.
-const GRP={};for(const [g,L] of [['Messen','t:messen t:mass'],['Ändern','t:stutzen t:runden t:abbr x:Bauteiltypen'],['Beschriften','t:text x:Beschriftung t:kote t:achse t:hilfsl t:refl'],['Schnitt und Detail','t:schnitt t:detail t:kamera t:kanal'],['Revision','t:wolke pb:pal:aend x:Freeze pb:beall:']])for(const k of L.split(' '))GRP[k]=g;
+const GRP={};for(const [g,L] of [['Messen','t:messen t:mass'],['Ändern','t:stutzen t:runden t:abbr x:Bauteiltypen x:Übertragen'],['Beschriften','t:text x:Beschriftung t:kote t:achse t:hilfsl t:refl'],['Schnitt und Detail','t:schnitt t:detail t:kamera t:kanal'],['Revision','t:wolke pb:pal:aend x:Freeze pb:beall:']])for(const k of L.split(' '))GRP[k]=g;
 const GROSS=new Set(DEF.slice(2,12).concat('pb:tm:vf','t:einbau','t:gelaender','pb:k+:'));
 // Jeder Knopf mit Text (Christian 26.12.2026 nachmittags «überall Text», ersetzt «klare Symbole ohne Text» vom Morgen)
 const DEFHID=['x:Rückgängig','x:Wiederholen'/* stehen oben in der Kopfzeile */,'pb:tm:vf','t:einbau','t:gelaender'/* mod:gelaender unter Bauteil ▾ */,'x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];

@@ -34,5 +34,6 @@ H.keys.unshift((e,k)=>{if(!GW||!an()||!da())return false;
 H.modelSet.push(weg);
 H.planDraw.unshift(()=>{if(GW&&(C.sel||C.hl.size||!an()||!da()))weg();return''});
 H.props.unshift(el=>{if(el||!GW||!an()||!da())return null;const e=app();return`<p class="ttl">${C.esc(nam())}</p><p class="sub">Gehört zu: ${C.esc(C.SYMB.SYM[e.s].n)}. Ziehen verschiebt, auch an eine andere Wand. Gleich in Grundriss, Nasszellenplan und 3D.</p>`+A.block(e,GW.k)});
+(H.auswahlWeg=H.auswahlWeg||[]).push(()=>{const w=!!GW;GW=null;return w});
 (H.auswahl=H.auswahl||[]).push(()=>GW&&an()&&da()?'GA:'+GW.id+':'+GW.k:null);// mod:spalte Eigenschaften links
 C.garnitur={ist:(id,k)=>!!GW&&GW.id===id&&GW.k===k,treffer,get wahl(){return GW}};

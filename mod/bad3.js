@@ -163,6 +163,7 @@ H.up.unshift((e,p)=>{if(!RT)return false;const r=RT;RT=null;if(!r.moved){r.el.ro
 if(C.moebel&&SYM.kueche){const MB=C.moebel,MODS=MB.MODS;
  const R=(x,y,w,h,thin,rr)=>['r',x,y,w,h,thin,rr||0],L=(pts,zu,thin)=>['l',pts,zu,thin],K=(cx,cy,r,thin=1)=>['c',cx,cy,r,thin],Tt=(x,y,s,h,a)=>['t',x,y,s,h,a];
 // Plan = Modulliste, Modul für Modul. Hochschrank: volle Kontur und Kreuz von Ecke zu Ecke, ohne Arbeitsplatte und Oberschrank.
+ const BO=(cx,cy)=>Tt(cx,cy,'BO',.09);
  function kDraw(w,d,e){const D=.6,S=MB.kSeg(e,w),o=[],hide=KD&&KD.e===e&&KD.moved?KD:null,Lf=MB.laeufe(S),U=(k,y)=>MB.ueb(e,k,y);
   // Arbeitsplatte je Lauf, an einer schrägen Wand genau bis zur Wand
   for(const [a0,a1] of Lf){const l=a0<1e-6,r=a1>w-1e-6;const xl=l?U('xa',0)+U('xa',D):0,xr=r?U('xb',0)+U('xb',D):0;if(!xl&&!xr){o.push(R(a0,0,a1-a0,D,0));continue}o.push(L([[a0-(l?U('xa',0):0),0],[a1+(r?U('xb',0):0),0],[a1+(r?U('xb',D):0),D],[a0-(l?U('xa',D):0),D]],1,0))}
@@ -172,19 +173,28 @@ if(C.moebel&&SYM.kueche){const MB=C.moebel,MODS=MB.MODS;
    if(M_&&M_.hoch){o.push(R(x0,0,x1-x0,D,0),L([[x0,0],[x1,D]],0,0),L([[x1,0],[x0,D]],0,0));if(M_.k)o.push(R(cx-.13,D*.5-.07,.26,.13,1),Tt(cx,D*.5,M_.k,.09));return}
    if(s.m==='s')o.push(R(x0+.06,.08,.48,.42,0,.05),K(cx,.3,.02),K(cx,.04,.022,0),R(cx-.011,.055,.022,.07,0,.01));
    else if(s.m==='k'){o.push(R(x0+.03,.04,.54,.5,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(K(x0+.03+a,.04+b-.01,r))}
-   else if(s.m==='g')o.push(Tt(cx,D*.62,'GS',.09));
+   else if(s.m==='g')o.push(Tt(cx,D*.62,'GS',.09));else if(s.m==='bo')o.push(BO(cx,D*.62));
    if(s.m==='p'&&!inL(cx))o.push(R(x0,0,x1-x0,D,0));// Passstück am Hochschrank: Blende auf voller Höhe
    if(inL(x0))o.push(L([[x0,0],[x0,D]],0,1))});// Teilung
   // Blende zwischen rechtwinkligem Schrank und schräger Wand
   for(const [k,x,sg] of [['xa',0,-1],['xb',w,1]])if(U(k,0)>.003||U(k,D)>.003){o.push(L([[x,0],[x,D]],0,1));if(U(k,.58)>.003)o.push(L([[x,.58],[x+sg*U(k,.58),.58]],0,1),L([[x,D],[x+sg*U(k,D),D]],0,0))}
   if(!(e&&e.os===false))for(const [a0,a1] of MB.osRuns(e,Lf))if(a1-a0>.1)o.push(L([[a0,0],[a0,.35],[a1,.35],[a1,0]],0,2));
   return o}
- SYM.kueche.draw=(w,d,e)=>kDraw(w,d,e);}
+ SYM.kueche.draw=(w,d,e)=>kDraw(w,d,e);
+ // Kücheninsel (mod/insel.js): eine Platte, Module an der Front, Kochfeld 5 cm vom Rand, Kante unter dem Überstand gestrichelt
+ function iDraw(w,d,e){if(!e||!e.s)e={s:'herdinsel',w,d};const y=Math.max(0,d-.6),U=(k,q)=>MB.ueb(e,k,q),o=[],hide=KD&&KD.e===e&&KD.moved?KD:null,S=MB.kSeg(e,w);
+  o.push(L([[-U('xa',0),0],[w+U('xb',0),0],[w+U('xb',d),d],[-U('xa',d),d]],1,0));if(y>.02)o.push(L([[0,y],[w,y]],0,1));if(e.us>.005&&e.us<=y+1e-6)o.push(L([[0,e.us],[w,e.us]],0,2));
+  S.forEach((s,n)=>{const {x0,x1}=s,cx=(x0+x1)/2;if(n)o.push(L([[x0,y],[x0,d]],0,1));if(hide&&s.i===hide.i&&s.i>=0)return;
+   if(s.m==='s')o.push(R(x0+.06,y+.08,.48,.42,0,.05),K(cx,y+.3,.02),K(cx,y+.04,.022,0),R(cx-.011,y+.055,.022,.07,0,.01));
+   else if(s.m==='k'){o.push(R(x0+.03,y+.05,.54,.5,1));for(const [a,b,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(K(x0+.03+a,y+.05+b-.01,r))}
+   else if(s.m==='g')o.push(Tt(cx,y+.37,'GS',.09));else if(s.m==='bo')o.push(BO(cx,y+.37))});
+  return o}
+ C.moebel.iDraw=iDraw;}
 let KD=null;// Modul ziehen {e,i,j,p,...} – nur ein vorher angeklicktes Modul (mod:reihe); sonst verschiebt Ziehen die ganze Küche
 function kLokal(e,p){const [w,d]=Z.symSize(e),a=(e.rot||0)*DEG,c=Math.cos(a),s=Math.sin(a),m=e.mir?-1:1,vx=p[0]-e.p[0],vy=p[1]-e.p[1];const x=c*vx+s*vy,y=-s*vx+c*vy;return[x/m+w/2,d/2-y]}
-H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='sel'||e.button!==0||e.shiftKey||!C.sel||!C.moebel)return false;const el=C.findAny(C.sel);if(!el||el.s!=='kueche')return false;
+H.down.unshift((e,p)=>{if(!inPlan()||C.tool!=='sel'||e.button!==0||e.shiftKey||!C.sel||!C.moebel)return false;const el=C.findAny(C.sel);if(!C.moebel.isK(el))return false;const y0=C.moebel.yo(el);
  if(e.target.closest&&e.target.closest('[data-zg],[data-tx],.grip'))return false;
- const q=kLokal(el,p);const [w]=Z.symSize(el);if(q[0]<0||q[0]>w||q[1]<-.05||q[1]>.65)return false;const i=C.moebel.modAt(el,p);if(i<0||!C.reihe||C.reihe.modul(el.id)!==i)return false;
+ const q=kLokal(el,p);const [w]=Z.symSize(el);if(q[0]<0||q[0]>w||q[1]<y0-.05||q[1]>y0+.65)return false;const i=C.moebel.modAt(el,p);if(i<0||!C.reihe||C.reihe.modul(el.id)!==i)return false;
  KD={e:el,i,j:i,p0:p,q0:q,moved:false};C.svg.setPointerCapture(e.pointerId);return true});
 H.move.unshift((e,p)=>{if(!KD)return false;const q=kLokal(KD.e,p);if(!KD.moved&&dist(p,KD.p0)*C.pv.s<4)return true;KD.moved=true;KD.q=q;
  const n=C.moebel.modsOf(KD.e).length;KD.j=Math.max(0,Math.min(n-1,Math.floor((q[0]-(KD.e.pl||0))/.6)));C.renderPlan();return true});
@@ -193,9 +203,9 @@ H.up.unshift((e,p)=>{if(!KD)return false;const k=KD;KD=null;if(!k.moved){C.rende
  C.say(k.i===k.j?'Modul bleibt.':'Modul '+(C.moebel.MODS[m]||{n:m}).n+' an Stelle '+(k.j+1)+' – die anderen sind nachgerückt.');return true});
 H.planDraw.push(lv=>{if(!KD||!KD.moved||KD.e.lv!==lv)return '';const e=KD.e,X=Z.symXf(e),[w,d]=Z.symSize(e);
  // Einfügestelle und gezogenes Modul (Vorschau)
- const ms=C.moebel.modsOf(e,w),xi=(e.pl||0)+KD.j*.6+(KD.j>KD.i?.6:0),A=C.W2S(X([xi,0])),B=C.W2S(X([xi,.6]));
- const x0=Math.max(0,Math.min(w-.6,KD.q[0]-.3)),pts=[[x0,0],[x0+.6,0],[x0+.6,.6],[x0,.6]].map(X).map(C.W2S);
- const nm=(C.moebel.MODS[ms[KD.i]]||{n:''}).n;const c=C.W2S(X([x0+.3,.3]));
+ const ms=C.moebel.modsOf(e,w),xi=(e.pl||0)+KD.j*.6+(KD.j>KD.i?.6:0),Y=C.moebel.yo(e),A=C.W2S(X([xi,Y])),B=C.W2S(X([xi,Y+.6]));
+ const x0=Math.max(0,Math.min(w-.6,KD.q[0]-.3)),pts=[[x0,Y],[x0+.6,Y],[x0+.6,Y+.6],[x0,Y+.6]].map(X).map(C.W2S);
+ const nm=(C.moebel.MODS[ms[KD.i]]||{n:''}).n;const c=C.W2S(X([x0+.3,Y+.3]));
  return`<g pointer-events="none" class="hint"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${BLAU}" stroke-width="3"/>`+
   `<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${BLAU}" fill-opacity=".18" stroke="${BLAU}" stroke-width="1.5"/>`+
   `<text x="${c[0]}" y="${c[1]+4}" text-anchor="middle" font-size="11" fill="${BLAU}" font-family="${C.FONT}">${esc(nm)}</text></g>`});

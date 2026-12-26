@@ -19,6 +19,11 @@ const an=()=>C.tool==='mass'&&elev()&&!C.PRINTING;
 const null0=E=>dot(E.O,E.u);// s = u + null0
 function bezuege(D){const o=null0(D.E),T=new Map();
  for(const h of C.ansichtTreffer(D)){if(h.pts||h.x)continue;const t=T.get(h.id);if(!t)T.set(h.id,{id:h.id,wand:!!h.wall,cut:h.d<0,s0:h.u0+o,s1:h.u1+o,z0:h.z0,z1:h.z1});else{t.s0=Math.min(t.s0,h.u0+o);t.s1=Math.max(t.s1,h.u1+o);t.z0=Math.min(t.z0,h.z0);t.z1=Math.max(t.z1,h.z1)}}
+ // geschnittene Fenster und Türen selbst bestimmen: Das Mass vom Sturz hängt an der Öffnung, auch wenn sie im Schnitt nicht anklickbar ist
+ if(D.E.cut){const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1]-E.O[1])*E.u[1],v=E.v||[-E.u[1],E.u[0]],Dp=E.Dp||(q=>(q[0]-E.O[0])*v[0]+(q[1]-E.O[1])*v[1]);
+  for(const x of C.M.open){if(T.has(x.id))continue;const w=C.M.walls.find(w=>w.id===x.wall),I=w&&C.infC.get(w.id),lv=w&&C.lvOf(w.lv);if(!I||!lv||w.ab||x.ab)continue;const n=I.ly.length,a=x.t-x.w/2,b=x.t+x.w/2,P=[[a,0],[b,0],[b,n],[a,n]].map(([t,i])=>C.pt(I,t,I.d[i])),us=[];
+   for(let i=0;i<4;i++){const p=P[i],q=P[(i+1)%4],da=Dp(p),db=Dp(q);if(da<=0!==db<=0){const t=da/(da-db);us.push(U(p)+(U(q)-U(p))*t)}}
+   if(us.length>1){const z0=lv.z+(x.sill||0);T.set(x.id,{id:x.id,wand:false,cut:true,s0:Math.min(...us)+o,s1:Math.max(...us)+o,z0,z1:z0+x.h})}}}
  const Z=[];for(const l of C.M.levels)Z.push([l.id+':ok',l.z],[l.id+':uk',l.z+l.h-C.FA-(+l.db||.28)],[l.id+':ob',l.z+l.h]);if(isFinite(D.zTop))Z.push(['DACH:ob',D.zTop]);
  return{T,Z:new Map(Z)}}
 function bezug([s,z],B){const L=[...B.T.values()].sort((a,b)=>a.wand-b.wand),nah=(a,b)=>Math.abs(a-b)<GENAU,inn=(v,a,b,t)=>v>a-t&&v<b+t;let rs=null,rz=null;
