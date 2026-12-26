@@ -19,6 +19,11 @@ const ty=()=>C.typen||{all:()=>({}),get:()=>null,sync(){}};
 const SBP=.25,SFR=.8;// Bürostandard Bodenplatte, Frostriegel
 const kote=z=>C.kote?C.kote(z):(z>=0?'+':'−')+Math.abs(z).toFixed(2);
 const DK=lv=>(lv&&+lv.db)||.28;
+// Kontrollierte Lüftung (Christian 25.12.2026): «Da wir kontrollierte Lüftung haben, wird der Beton nicht weniger als 28 cm sein … bei den Grundeinstellungen vom Projekt».
+// M.grund.kwl 'ja'|'nein'; aus BAUZENTRO (Entscheid «technik.lueftung», mod/bzserver) übernommen, wenn noch offen. Bei Gefälle im Beton gilt das Minimum am Tiefpunkt.
+// UG in der Dämmhülle (Bürostandard rundum); Geschoss unter Terrain = OK FB unter −0.50
+C.ugHuelle=id=>{const M=C.M;if(!M||(M.grund||{}).ugD==='beheizt')return false;const l=C.lvOf(id);return!!(l&&l.z<-.5)};
+const KWLMIN=.28;C.kwl=()=>((C.M.grund||{}).kwl==='ja'?KWLMIN:0);
 const istEG=lv=>lv&&(lv.id==='EG'||/erdgeschoss/i.test(lv.name||''));
 const keller=()=>{const L=C.M.levels;return L.length>0&&!istEG(L[0])};
 const s50=()=>Object.assign({fr:SFR,ter:'fb'},C.M.s50||{});
@@ -64,6 +69,10 @@ function html(){const M=C.M,L=M.levels.slice().reverse(),b=bp(),k=s50(),FAUF=C.F
    (fl?`<td colspan="2" class="sub">gehört zum Flachdach (${esc(fl.kurz)})</td>`:`<td>${typOpt('dt:'+lv.id,lv.dt||'','decke',['decke','balkon'],'– nur Betonstärke –')}</td><td><input data-gr="db:${esc(lv.id)}" value="${cm(DK(lv))}"></td>`)+
    `<td>${kote(ukr)}</td></tr>`}
  h+=`</table><p class="sub">Bürostandard: Decke 28 cm, über Tiefgarage 35 cm («DE 47 TG»). Im Schnitt lassen sich Geschosshöhe und Kote auch direkt anklicken.</p>`;
+ {const kw=(M.grund||{}).kwl,kq=(M.grund||{}).kwlQ;
+  h+=`<div class="grrow" data-grsec="kwl"><label>Kontrollierte Lüftung</label><select data-gr="kwl">${[['','– offen –'],['ja','ja'],['nein','nein']].map(([a,t])=>`<option value="${a}" ${(kw||'')===a?'selected':''}>${t}</option>`).join('')}</select><small class="sub">${kq?'aus BAUZENTRO (Entscheid Lüftung). ':''}${kw==='ja'?'Decken mind. '+cm(KWLMIN)+' cm Beton (Lüftungsrohre in der Decke), darunter Meldung.':''}</small></div>`}
+ if(M.levels.some(l=>l.z<-.5)){const ud=(M.grund||{}).ugD||'';/* Bürostandard Christian 25.12.2026: UG immer rundum gedämmt, auch kalter Keller und unter der Bodenplatte */
+  h+=`<div class="grrow" data-grsec="ugd"><label>Dämmung UG</label><select data-gr="ugD">${[['','rundum'],['beheizt','nur beheizte Räume']].map(([a,t])=>`<option value="${a}" ${ud===a?'selected':''}>${t}</option>`).join('')}</select><small class="sub">${ud?'Kalte Kellerwände ohne Dämmung möglich.':'Bürostandard: ganzes UG in der Dämmhülle, auch unter der Bodenplatte.'}</small></div>`}
  h+=`<h4>Bodenaufbau (gehört zum Raum)</h4><div class="grly">${FAUF.map(l=>`<div><span>${cm(+l[1])} cm</span>${esc(l[2]==='Unterlagsboden'?'Unterlagsboden Anhydrit':l[2]==='Belag'?'Belag (Platten / Parkett)':l[2])}</div>`).join('')}<div><span><b>${cm(fa)} cm</b></span><b>Total</b> (Bürostandard)</div></div>`;
  h+=`<h4 data-grsec="bp">Bodenplatte und Fundation</h4>`+
   `<div class="grrow"><label>Typ</label>${typOpt('bp',b.dt||'','decke',['boden'],'– Beton/Dämmung von Hand –')}</div>`+
@@ -119,6 +128,8 @@ function setKote(id,z){const M=C.M,i=M.levels.findIndex(l=>l.id===id);if(i<0||!i
 function onChange(e){const t=e.target,a=t.dataset&&t.dataset.gr;if(!a)return;const M=C.M,[k,id]=a.split(':'),v=t.value,n=num(v),lv=id&&C.lvOf(id);
  if(k==='z'){const s0=String(v).trim();if(/^±?0([.,]0*)?$/.test(s0))setKote(id,C.kz0?C.kz0():0);else if(isFinite(n))setKote(id,n+(C.kz0?C.kz0():0));return draw()}
  if(k==='nn'){setNN(n);return draw()}
+ if(k==='ugD'){M.grund=Object.assign({},M.grund||{});if(v)M.grund.ugD=v;else delete M.grund.ugD;C.commit();C.say(v?'Dämmung UG nur um beheizte Räume.':'Dämmung UG rundum (Bürostandard).');return draw()}
+ if(k==='kwl'){M.grund=Object.assign({},M.grund||{});if(v)M.grund.kwl=v;else delete M.grund.kwl;delete M.grund.kwlQ;C.commit();C.say(v==='ja'?'Kontrollierte Lüftung: Decken mind. '+cm(KWLMIN)+' cm.':v==='nein'?'Ohne kontrollierte Lüftung.':'Lüftung offen.');return draw()}
  if(k==='h'){if(isFinite(n)&&lv)C.setLvH(id,n>20?n/100:n);return draw()}
  if(k==='dt'&&lv){lv.dt=v||undefined;ty().sync();C.commit();if(v)C.say('Decke über '+lv.name+': '+ty().get(v).name+'.');return draw()}
  if(k==='db'&&lv){if(!isFinite(n)||n<10||n>80){C.say('Betonstärke 10 bis 80 cm.');return draw()}lv.db=n/100;lv.dt=undefined;C.commit();C.say('Decke über '+lv.name+': Beton '+cm(lv.db)+' cm.');return draw()}
@@ -160,3 +171,9 @@ H.commands.push(s=>{if(/^(grundlagen|geschosse|geschosshöhen?)$/.test(s)){oeffn
  const m=s.match(/^kote\s+(\S+)\s+([-−+]?\d+(?:[.,]\d+)?)$/);if(m){const lv=C.M.levels.find(l=>l.id.toLowerCase()===m[1]||String(l.name).toLowerCase()===m[1]);if(!lv)return;setKote(lv.id,num(m[2]));return'Kote '+lv.name+' '+kote(lv.z)+'.'}});
 
 C.grundlagen={oeffnen,schliessen,setKote,hinweis,get offen(){return OPEN}};
+
+// Meldung: Decke dünner als das Minimum mit kontrollierter Lüftung
+C.HOOKS.checks.push(()=>{const mn=C.kwl();if(!mn)return[];const out=[],M=C.M,top=M.levels[M.levels.length-1];
+ for(const lv of M.levels){if(lv===top||topFlach(lv))continue;const d=DK(lv);if(d<mn-.004)out.push(['w',`Decke über ${lv.name}: Beton ${cm(d)} cm, mit kontrollierter Lüftung mind. ${cm(mn)} cm (Grundlagen).`,null])}
+ const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(A)for(const t of A.terr){const d=t.zd-t.zu;if(d<mn-.004)out.push(['w',`Decke unter der Terrasse ${t.hi?t.hi.name:''}: Beton ${cm(d)} cm, mit kontrollierter Lüftung mind. ${cm(mn)} cm.`,null])}
+ return out});

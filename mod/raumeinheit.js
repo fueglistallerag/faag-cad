@@ -33,7 +33,7 @@ function inWand(s){const E=ecken(s);if(!E)return null;const vw=new Set(C.M.walls
  for(const w of C.M.walls){if(w.lv!==s.lv||(s.wb&&w.id===s.wb.w)||vw.has(w.id)||w.h&&w.h<.95)continue;const K=wandKoerper(w);if(K&&kreuzt(E,K))return w}return null}
 let MELD=[];
 function nachfuehren(){const M=C.M;if(!M||!M.symb||!M.symb.length)return;MELD=[];
- for(const s of M.symb){if(!s||!s.p||s.lv==null||(s.wb&&s.wb.e))continue;
+ for(const s of M.symb){if(!s||!s.p||s.lv==null||(s.wb&&s.wb.e)||s.sch/* mod:liftschacht */)continue;
   const z=s.wz;if(!z||z.r!==(s.rot||0)){binden(s);continue}
   const PW=s.wb&&M.walls.find(w=>w.id===s.wb.w),PA=PW&&achse(PW);
   const geaendert=z.k.some(k=>{const w=M.walls.find(x=>x.id===k.w);return !w||wandSnap(w)!==k.z});

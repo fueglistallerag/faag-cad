@@ -29,7 +29,7 @@ const tolPx=px=>Math.max(.04,px/C.pv.s);
 
 /* ================= 1. Treppe: drehen, spiegeln, umdrehen, Form ================= */
 function rotate(st,deg,c){c=c||center(st);const a=deg*DEG;st.a=add(c,rotv(sub(st.a,c),a));st.dir=nrm(rotv(st.dir,a))}
-const swapHl=st=>{if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l]};
+const swapHl=st=>{if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l];if(C.gelSeiten)C.gelSeiten(st)};
 // Spiegeln: axDeg = Achse durch die Mitte (0 = waagrecht, 90 = senkrecht); ohne Achse: links/rechts (am ersten Lauf)
 function mirror(st,axDeg){const f=fxOf(st).form,turns=TURN(f)||f==='wendel';
  if(axDeg!=null){const c=center(st),k=[Math.cos(axDeg*DEG),Math.sin(axDeg*DEG)],rp=p=>{const r=sub(p,c);return add(c,sub(mul(k,2*dot(r,k)),r))},rv=v=>sub(mul(k,2*dot(v,k)),v);
@@ -74,17 +74,26 @@ function podFromPoint(st,p){const R=runInfo(st);if(!R)return false;const G=R.G,s
 
 /* ================= 4. Treppenloch automatisch ================= */
 const H0=STX.holes,CAND=new Map(),LOCH=new Map();
-function effLoch(st){if(st.lochHand)return Math.max(1,Math.round(+st.loch||1));if(!STX.info)return 1;
- const M=C.M,R=M.roof||{},key=JSON.stringify([st.a,st.dir,st.w,st.g,st.fx||0,M.levels.map(l=>[l.id,l.z,l.h]),[R.typ,R.neig,R.dg,R.knie,R.vor,R.dicke,R.first,R.hoch]]),hit=LOCH.get(st.id);
- if(hit&&hit.key===key){st.loch=hit.k;return hit.k}
- const n=C.stairCalc(st).n;let k=1;
- try{for(let c=n-1;c>=1;c--){CAND.set(st.id,c);const I=STX.info(st);if(I.dh>=2.1-1e-3){k=c;break}}}finally{CAND.delete(st.id)}
- LOCH.set(st.id,{key,k});st.loch=k;return k}
-STX.holes=st=>{if(CAND.has(st.id))return H0({...st,loch:CAND.get(st.id)});if(CAND.size)return H0({...st,loch:st.lochHand?st.loch:1});return H0({...st,loch:effLoch(st)})};
-const lochZuKurz=st=>{if(!st.lochHand||!STX.info)return null;const I=STX.info(st);return I.dh<2.1-1e-3&&!I.dach?I:null};
-function lochAuto(st){delete st.lochHand;LOCH.delete(st.id);effLoch(st)}
+function effLoch(st){if(st.lochHand||st.lochAlt)return Math.max(1,Math.round(+st.loch||1));if(!STX.info)return 1;
+ const M=C.M,R=M.roof||{},key=JSON.stringify([st.a,st.dir,st.w,st.g,st.fx||0,M.levels.map(l=>[l.id,l.z,l.h,l.db]),st.schr,st.fuge,(M.decken||[]).length?M.decken:0,[R.typ,R.neig,R.dg,R.knie,R.vor,R.dicke,R.first,R.hoch]]),hit=LOCH.get(st.id);
+ if(hit&&hit.key===key){st.loch=hit.k;setA(st,hit.a);return hit.k}
+ const n=C.stairCalc(st).n;let k=1,a=0;
+ const gut=(c,x)=>{CAND.set(st.id,[c,x]);return STX.info(st).dh>=2.1-1e-3};
+ // mod:treppebau auf 1 cm genau: das Loch beginnt, wo 2.10 m erreicht sind, nicht erst an der nächsten Stufe
+ try{for(let c=n-1;c>=1;c--)if(gut(c,0)){k=c;if(c<n-1){let lo=0,hi=Math.round(C.stairCalc(st).g*100);while(hi-lo>1){const m=(lo+hi)>>1;if(gut(c+1,m/100))hi=m;else lo=m}if(hi<Math.round(C.stairCalc(st).g*100)){k=c+1;a=hi/100}}break}}finally{CAND.delete(st.id)}
+ LOCH.set(st.id,{key,k,a});st.loch=k;setA(st,a);st.lochV=2;return k}
+const setA=(st,a)=>{if(a)st.lochA=a;else delete st.lochA};
+// Loch um lochA vor die Stufe verlängern; Belag dicker als die Fuge: Loch am Austritt entsprechend weiter
+const H1=st=>{const R=H0(st),a=+st.lochA||0,B=STX.bau?STX.bau(st):null,f=Math.max(.005,st.fuge??FUGE),e=B?Math.max(0,B.t-f):0;if(!R.length||a<1e-6&&e<1e-6)return R;const G=shape(st);
+ const zieh=(b,s,d,x)=>{if(!b.poly)return b;const q=G.at(s),n=[-q.d[1],q.d[0]],v=[q.d[0]*d*x,q.d[1]*d*x],mx=Math.max(...b.poly.map(p=>dot(sub(p,q.c),q.d)*d)),P=b.poly.map(p=>dot(sub(p,q.c),q.d)*d>mx-1e-6?add(p,v):p);const o=[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))];o.poly=P;return o};
+ if(a>1e-6)R[0]=zieh(R[0],G.treads[Math.max(0,Math.min(G.treads.length-1,(+st.loch||1)-1))].s0,-1,a);if(e>1e-6)R[R.length-1]=zieh(R[R.length-1],G.tot,1,e);return R};
+// Gespeicherte Zeichnungen: Loch bleibt, wie es war (Meldung mit «Beheben»), nie still grösser oder kleiner
+H.modelSet.push(M=>{for(const st of(M.store&&M.store.stairs||[]).concat(M.stairs||[]))if(!st.lochV&&!st.lochHand&&+st.loch>0)st.lochAlt=1});
+STX.holes=st=>{if(CAND.has(st.id)){const [loch,lochA]=CAND.get(st.id);return H1({...st,loch,lochA})}if(CAND.size)return H1(st.lochHand||st.lochAlt?st:{...st,loch:1,lochA:0});effLoch(st);return H1(st)};
+const lochZuKurz=st=>{if(!st.lochHand&&!st.lochAlt||!STX.info)return null;const I=STX.info(st);return I.dh<2.1-1e-3&&!I.dach?I:null};
+function lochAuto(st){delete st.lochHand;delete st.lochAlt;LOCH.delete(st.id);effLoch(st)}
 // «Deckenloch ab Stufe» rechts von Hand geändert → von Hand (vor mod/treppedach.js, das danach speichert)
-document.getElementById('props').addEventListener('change',e=>{const k=e.target.dataset.tx,el=C.sel&&C.findAny(C.sel);if(!el||C.kindOf(C.sel)!=='stair')return;if(k==='stloch')el.lochHand=true;if((k==='stn1'||k==='stf')&&el.fx)delete el.fx.l1},true);
+document.getElementById('props').addEventListener('change',e=>{const k=e.target.dataset.tx,el=C.sel&&C.findAny(C.sel);if(!el||C.kindOf(C.sel)!=='stair')return;if(k==='stloch'){el.lochHand=true;delete el.lochAlt}if((k==='stn1'||k==='stf')&&el.fx)delete el.fx.l1},true);
 if(C.hgFix)C.hgFix.push([/^Treppe \S+: Über Stufe \d+ stösst man den Kopf an der Decke an/,'Treppenloch anpassen',c=>{const st=C.M.stairs.find(s=>s.id===c[2]);if(!st)return null;lochAuto(st);return 'Treppenloch passt sich wieder der Treppe an: ab Stufe '+st.loch+', Kopfhöhe 2.10 m überall.'}]);
 if(C.pruefInfo){const v0=C.pruefInfo.vorschlag;C.pruefInfo.vorschlag=c=>/Treppenloch zu kurz/.test(c[1])?'Rechtsklick auf die Treppe › «Treppenloch anpassen»: das Loch in der Decke darüber wird so lang, dass man überall 2.10 m Kopfhöhe hat.':/^Unterzug \S+: .*liegt frei/.test(c[1])?'Unterzug bis zur nächsten Wand oder Stütze verlängern (Beheben) oder dort eine Stütze setzen.':v0(c)}
 
@@ -141,7 +150,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
  // Treppenloch zu kurz (von Hand): Stufe rot, nötiges Loch gestrichelt
  for(const st of C.M.stairs){let I=null;try{I=lochZuKurz(st)}catch(_){}if(!I)continue;const li=C.M.levels.findIndex(l=>l.id===st.lv),up=C.M.levels[li+1];
   if(st.lv===lv){const T=I.G.treads[I.at-1];if(T){o+=`<polygon points="${T.poly.map(SP).join(' ')}" fill="${RED}" fill-opacity=".18" stroke="${RED}" stroke-width="1.6" pointer-events="none"/>`;const c=SP(bboxC(T.poly));o+=`<text x="${c[0]}" y="${c[1]-12}" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="${RED}" pointer-events="none">Kopf stösst an</text>`}}
-  if(up&&up.id===lv){const hs=H0({...st,loch:autoK(st)});for(const b of hs){const q=(b.poly||[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]).map(SP).join(' ');/* mod:treppe3 */o+=`<polygon points="${q}" fill="none" stroke="${RED}" stroke-width="1.2" stroke-dasharray="6 3" pointer-events="none"/>`}}}
+  if(up&&up.id===lv){const hs=H1(autoK(st));for(const b of hs){const q=(b.poly||[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]).map(SP).join(' ');/* mod:treppe3 */o+=`<polygon points="${q}" fill="none" stroke="${RED}" stroke-width="1.2" stroke-dasharray="6 3" pointer-events="none"/>`}}}
  // Unterzug: freie Enden
  for(const u of C.M.unterzuege||[]){if(u.lv!==lv)continue;for(const e of freeEnds(u)){const c=SP(e.p);o+=`<g pointer-events="none"><circle cx="${c[0]}" cy="${c[1]}" r="7" fill="none" stroke="${RED}" stroke-width="1.8"/><path d="M${c[0]-4} ${c[1]-4}l8 8M${c[0]+4} ${c[1]-4}l-8 8" stroke="${RED}" stroke-width="1.6"/><text x="${c[0]+10}" y="${c[1]-8}" font-size="11" font-family="Arial,sans-serif" fill="${RED}">liegt frei</text></g>`}}
  if(PU&&lv===C.M.cur)o+=uzPreview();
@@ -176,13 +185,13 @@ H.ctx.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='stair')return[];const st=el,f=
   L.push({t:st.fx.rund?'Auge eckig':'Auge rund',f:()=>{if(st.fx.rund)delete st.fx.rund;else st.fx.rund=true;done(st.fx.rund?'Innenecke gerundet.':'Innenecke eckig.')}})}
  L.push({t:'Wandabstand … ('+f1(st.fuge??FUGE)+' cm)',f:async()=>{const v=await C.frage({titel:'Wandabstand der Treppe',text:'Fuge zwischen Treppe und Wand in cm',wert:f1(st.fuge??FUGE),ok:'Übernehmen'});if(v==null)return;const m=C.numv(v)/100;if(!(m>=0&&m<=1))return C.say('Wandabstand in cm, z.B. 2.');
   const old=st.fuge??FUGE;st.fuge=m;const near=wallGaps(st).filter(x=>Math.abs(x.gap-old)<.06);snapWalls(st,.08+Math.abs(m-old));done('Wandabstand '+f1(m)+' cm'+(near.length?'':' (gilt beim nächsten Verschieben an eine Wand)')+'.')}});
- if(st.lochHand)L.push({t:'Treppenloch anpassen',f:()=>{lochAuto(st);done('Treppenloch passt sich wieder der Treppe an (ab Stufe '+st.loch+', Kopfhöhe 2.10 m).')}});
+ if(st.lochHand||st.lochAlt)L.push({t:'Treppenloch anpassen',f:()=>{lochAuto(st);done('Treppenloch passt sich wieder der Treppe an (ab Stufe '+st.loch+', Kopfhöhe 2.10 m).')}});
  return L});
 
 /* ================= Eigenschaften ================= */
 H.propsAdd.push((el,id)=>{if(!el||!id)return'';
  if(C.kindOf(id)==='stair'){const k=effLoch(el),bad=lochZuKurz(el);
-  return `<p class="sub" data-tr2loch>${el.lochHand?`Treppenloch von Hand ab Stufe ${k}${bad?' – <b style="color:#b42318">zu kurz</b>':''} <button class="ib" data-tr2a="loch">automatisch</button>`:`Treppenloch automatisch ab Stufe ${k} (Kopfhöhe 2.10 m)`}. Treppe ziehen: rastet an der Wand mit ${f1(el.fuge??FUGE)} cm Fuge. Rechtsklick: Drehen, Spiegeln, Umdrehen, Form.</p>`}
+  return `<p class="sub" data-tr2loch>${el.lochHand||el.lochAlt?`Treppenloch ${el.lochHand?'von Hand':'wie gespeichert'} ab Stufe ${k}${bad?' – <b style="color:#b42318">zu kurz</b>':''} <button class="ib" data-tr2a="loch">automatisch</button>`:`Treppenloch automatisch ab Stufe ${k}${el.lochA?', '+Math.round(el.lochA*100)+' cm länger':''} (Kopfhöhe 2.10 m)`}. Treppe ziehen: rastet an der Wand mit ${f1(el.fuge??FUGE)} cm Fuge. Rechtsklick: Drehen, Spiegeln, Umdrehen, Form.</p>`}
  if(/^BU\d/.test(id)){const u=el,fe=freeEnds(u),A=supOf(u,'a'),B=supOf(u,'b'),nm=s=>s?(s.k==='w'?'Wand '+s.id:'Stütze '+s.id):'<b style="color:#b42318">frei</b>';
   return C.row('Auflager',`<output>${nm(A)} · ${nm(B)}</output>`)+C.row('Spannweite',`<output>${C.fm(spanOf(u))} m</output>`)+C.row('Einbindung cm',`<input type="number" data-tr2p="ein" value="${u.ein!=null?Math.round(u.ein*100):''}" placeholder="½ Wand" step="1">`)+
    (fe.length?`<div class="btns"><button class="ib" data-tr2a="uzfix">Bis zum Auflager verlängern</button></div>`:'')+`<p class="sub">Ein Unterzug liegt von Auflager zu Auflager (Wand oder Stütze). Einbindung leer = halbe Wandstärke.</p>`}});
@@ -267,7 +276,7 @@ function uzPreview(){if(!PU||!CUR)return'';let L;try{L=uzLayout(CUR,PU.shift)}ca
  const m=SP(mul(add(L.a,L.b),.5)),u={...L},sp=spanOf(u);o+=`<text x="${m[0]}" y="${m[1]-12}" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="${L.aufA&&L.aufB?BLUE:RED}" pointer-events="none">${L.aufA&&L.aufB?'Spannweite '+C.fm(sp)+' m':'Ende frei – auf Wand oder Stütze klicken'}</text>`;return o}
 H.refresh.push(()=>{for(const st of C.M.stairs||[])effLoch(st)});// mod:tempo Loch gleich nachführen (früher nebenbei beim 3D-Aufbau): sonst sieht es die Befehlszeile erst mitten im nächsten Befehl als Änderung an der Treppe
 H.refresh.push(()=>{if(PU&&!(C.tool==='bauteil'&&uzOn()))PU=null});
-function autoK(st){const h=st.lochHand,l=st.loch;delete st.lochHand;LOCH.delete(st.id);const k=effLoch(st);if(h){st.lochHand=h;st.loch=l;LOCH.delete(st.id)}return k}
+function autoK(st){const q={...st};delete q.lochHand;delete q.lochAlt;LOCH.delete(st.id);effLoch(q);LOCH.delete(st.id);return q}
 
 /* ================= Befehle ================= */
 H.commands.push(s=>{const st=C.M.stairs.find(x=>x.id===C.sel);

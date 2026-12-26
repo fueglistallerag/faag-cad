@@ -1,3 +1,4 @@
+import {pcLaden} from './pcladen.js';
 // mod:bad3 – Bad und Küche direkt im Plan (Christian 21.12.2026)
 // 1. Vorwand: Rechtsklick auf eine Wand › «Vorwand anstellen». Gipsständer-Vorwand (Standard 15 cm) über die Länge der Apparate
 //    an dieser Wand (WC mit Spülkasten, Lavabo, Dusche; nahe einer Ecke bis in die Ecke), Apparate hängen an der Vorwand.
@@ -53,6 +54,7 @@ function vorwandAn(w,p,d,sF){d=d||VWD;const s=sF||sideFor(w,p),F=face(w,s),A=app
   // Raumecke: nächste Querwand-Fläche auf der Raumseite der Apparate (Apparat darf leicht in die Wand ragen)
   const lo=cs.filter(t=>t<=a0+.15),hi=cs.filter(t=>t>=a1-.15);const c0=lo.length?Math.max(...lo):tlo,c1=hi.length?Math.min(...hi):thi;
   if(ta-c0<.35)ta=c0;if(c1-tb<.35)tb=c1}
+ {const da=C.M.walls.find(x=>x.vw&&x.vw.h===w.id&&x.vw.s===s&&[x.a,x.b].map(q=>dot(sub(q,F.P),F.u)).sort((a,b)=>a-b).every((t,i)=>i?t>ta+.02:t<tb-.02));if(da){C.select(da.id);C.say('Hier steht schon eine Vorwand.');return da}}// mod:vorwandstd nie zwei hintereinander
  if(tb-ta<.2){C.say('Hier hat es keinen Platz für eine Vorwand.');return null}
  const k=ensureT(d);
  // Achse in der Mitte der Vorwand; Richtung so, dass Schicht 0 (Gipsplatte) zum Raum schaut (+n der Wand = Raum)
@@ -61,7 +63,7 @@ function vorwandAn(w,p,d,sF){d=d||VWD;const s=sF||sideFor(w,p),F=face(w,s),A=app
  const v={id:C.nid('W'),lv:w.lv,a:a.map(r4),b:b.map(r4),type:k,vw:{h:w.id,s,d}};
  if(w.h)v.h=w.h;C.M.walls.push(v);
  // Apparate an die Vorwand: Rückseite an die Vorderkante
- let n=0;for(const ap of A){const sh=d-ap.hmin-Math.min(einWC(ap.s),d);ap.s.p=add(ap.s.p,mul(F.n,sh)).map(r4);ap.s.vw=v.id;ausrichten(ap.s,F);n++}
+ let n=0;for(const ap of A){const sh=d-ap.hmin-Math.min(einWC(ap.s),d);ap.s.p=add(ap.s.p,mul(F.n,sh)).map(r4);ap.s.vw=v.id;delete ap.s.ovw;ausrichten(ap.s,F);n++}
  C.commit();C.select(v.id);
  C.say('Vorwand '+Math.round(d*100)+' cm (Gipsständer) angestellt'+(n?', '+n+(n===1?' Apparat hängt':' Apparate hängen')+' daran':'')+'. Tiefe: Zahl an der Vorwand antippen und eintippen.');
  return v}
@@ -80,7 +82,7 @@ C.TXX.vw={get:(id)=>{const v=C.M.walls.find(x=>x.id===id);return v&&v.vw?String(
 H.ctx.push((el,id,p)=>{if(!el||!id||C.kindOf(id)!=='wall'||!inPlan())return null;
  if(el.vw)return[{t:'Tiefe Vorwand ('+Math.round(el.vw.d*100)+' cm) …',f:async()=>{const r=C.frage?await C.frage({titel:'Tiefe Vorwand',text:'Tiefe in cm (Gipsständer). Die Apparate rücken mit.',wert:String(Math.round(el.vw.d*100))}):null;if(r!=null){const d=parseD(r);if(d>=.05&&d<=.6)setTiefe(el,d);else C.say('Tiefe zwischen 5 und 60 cm eintippen.')}}}];
  return[{t:'Vorwand anstellen (Gipsständer 15 cm)',f:()=>vorwandAn(el,p)}]});
-H.propsAdd.push((el,id)=>{if(!el||!id||!el.vw)return '';return`<div class="row"><label>Tiefe Vorwand</label><input data-bad3vw="1" value="${Math.round(el.vw.d*1000)/10}" style="width:70px"> cm</div><p class="sub">Apparate an der Vorwand rücken mit. Auch im Plan: Zahl an der Vorwand antippen.</p>`});
+H.propsAdd.push((el,id)=>{if(!el||!id||!el.vw||!el.vw.d)return '';return`<div class="row"><label>Tiefe Vorwand</label><input data-bad3vw="1" value="${Math.round(el.vw.d*1000)/10}" style="width:70px"> cm</div><p class="sub">Apparate an der Vorwand rücken mit. Auch im Plan: Zahl an der Vorwand antippen.</p>`});
 document.getElementById('props')&&document.getElementById('props').addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.bad3vw)return;ev.stopPropagation();
  const v=C.sel&&C.M.walls.find(x=>x.id===C.sel);const d=parseD(t.value);if(v&&d>=.05&&d<=.6)setTiefe(v,d);else C.say('Tiefe zwischen 5 und 60 cm eintippen.')},true);
 // Zahl der Tiefe an der Vorwand (am Bildschirm, wenn die Vorwand oder ein Apparat daran gewählt ist)
@@ -110,7 +112,7 @@ function notch(poly,v){const h=C.M.walls.find(x=>x.id===v.vw.h);if(!h)return pol
  return poly}
 const pj=p=>JSON.stringify(p);
 // Fläche: Raum minus Vorwand mit polygon-clipping (zur Laufzeit vom CDN), sonst Kante einkerben (notch)
-let PC=null;(async()=>{try{const t=await (await fetch(new URL('./polygon-clipping.min.js',import.meta.url).href/* lokal (claude.ai-Fenster lädt keine fremden Adressen) */)).text();const m={exports:{}};new Function('module','exports',t)(m,m.exports);PC=m.exports&&m.exports.difference?m.exports:null}catch(e){PC=null}})();
+let PC=null;(async()=>{try{const m={exports:await pcLaden()};PC=m.exports&&m.exports.difference?m.exports:null}catch(e){PC=null}})();
 function vwQuad(v,back){const I=winfo(v),h=C.M.walls.find(x=>x.id===v.vw.h);const n=h?face(h,v.vw.s).n:I.n,m=add(I.a,mul(I.u,I.L/2)),c=v.vw.d/2;
  // Hinten bis ins Mauerwerk (back), seitlich 2 mm Zugabe
  const a=sub(I.a,mul(I.u,.002)),b=add(I.b,mul(I.u,.002));return[add(a,mul(n,-c-back)),add(b,mul(n,-c-back)),add(b,mul(n,c)),add(a,mul(n,c))]}
@@ -248,4 +250,4 @@ H.planDraw.push(lv=>{const r=C.bad3F2;if(!r||!r.f2||C.tool!=='zeichnen'||!inPlan
  const A=C.W2S(add(a,mul(u,-200))),B=C.W2S(add(a,mul(u,200))),q=C.W2S(r.p);
  return`<g class="hint" pointer-events="none" data-bad3f2="${par?'par':'perp'}"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#e8590c" stroke-width="1" stroke-dasharray="6 4"/><text x="${q[0]+12}" y="${q[1]-10}" font-size="13" font-weight="700" fill="#e8590c" font-family="${C.FONT}">${par?'∥':'⟂'}</text></g>`});
 H.toolOpt.push(t=>{if(t!=='zeichnen')C.bad3F2=null;return ''});
-C.bad3={querPunkte,querKette,querAlle,get PC(){return PC},raeume,vorwandAn,setTiefe,face,appsAt,notch,ausrichten,wandVon,VWD};
+C.bad3={querPunkte,querKette,querAlle,get PC(){return PC},raeume,vorwandAn,setTiefe,face,appsAt,notch,ausrichten,wandVon,VWD,ensureT,cuts,einWC/* mod:vorwandstd */};

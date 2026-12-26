@@ -21,6 +21,8 @@ await p.fill('[data-pk3f="polyNr"]','7');await p.press('[data-pk3f="polyNr"]','T
 await p.fill('[data-pk3f="polyH"]','472.646');await p.press('[data-pk3f="polyH"]','Tab');
 await p.fill('[data-lk="nr"]','019');await p.press('[data-lk="nr"]','Tab');await p.waitForTimeout(300);
 await p.selectOption('[data-pk2f]','A3:0');await p.waitForTimeout(400);
+ok(await ev(()=>!document.querySelector('#svg [data-pk3sig]')),'Werkplan: Unterschriften von selbst aus (gehören zur Baueingabe)');
+for(const k of ['unterschr','phasen'])await p.check(`[data-pkk="${k}"]`);await p.waitForTimeout(300);
 const txt=()=>ev(()=>{const g=document.querySelector('#svg [data-pk3]');return g?g.textContent.replace(/\s+/g,' '):''});
 let t=await txt();const sc=await ev(()=>CAD.shCur().vps[0].sc);
 ok(/Projektnummer/.test(t)&&/822/.test(t)&&/Plannummer/.test(t)&&/019/.test(t),'Projekt-Nr. und Plan-Nr.');

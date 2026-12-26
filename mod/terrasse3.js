@@ -26,11 +26,22 @@ function parW(t,q,n){const A=ana();if(!A)return .3;for(let d=.01;d<1.2;d+=.01){c
 // Elemente einer Terrasse: Ablauf (da) und Notüberlauf (nue), Art umschaltbar
 function items(t){const e=ent(t,false)||{},out=[];
  const zk=(()=>{try{return C.t3zk?C.t3zk(t):null}catch(_){return null}})();
- for(const k of ['da','nue']){const s=e[k]||{},art=s.art||(k==='da'?'einlauf':'nue');let p=s.p||(k==='da'?daIn(t):(zk&&zk.p)||(t.nue0||t.nue||{}).p);if(!p)continue;
+ for(const k of ['da','nue']){const s=e[k]||{},art=s.art||(k==='da'?'einlauf':'nue');let p=s.p||(k==='da'?daIn(t):(zk&&zk.p)||(t.nue0||t.nue||{}).p);if(!p||k==='nue'&&!s.p&&C.randWeg&&C.randWeg(t,p))continue;
   if(art==='einlauf'){out.push({k,art,p})}else{const q=onEdge(t,p);if(q)out.push({k,art,p:q.p,n:q.n,v:q.v,w:q.w})}}
  return out}
 // Ablauf automatisch: mindestens 30 cm von jedem Rand (sonst lag er auf der Brüstung)
-function daIn(t){if(t._t3da)return t._t3da;const A=ana();if(!t.da0)t.da0=t.da;let q=t.da0;if(!A||!q)return q;let c=[0,0],n=0;for(const k of t.cells)if(t.deck[k]){c=add(c,[A.cx(k%A.nx),A.cy((k/A.nx)|0)]);n++}c=mul(c,1/(n||1));
+// Ablauf ganz auf der Fläche, in der Ecke 20 cm von beiden Rändern (Christian 25.12.2026: «kann nicht in der Betonwand rein sein»)
+function inP(p,R){let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const a=R[i],b=R[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function dSeg(p,a,b){const v=sub(b,a),L=dot(v,v)||1e-12,r=Math.max(0,Math.min(1,dot(sub(p,a),v)/L));return len(sub(p,add(a,mul(v,r))))}
+function daEcke(t,q,m=.2){const G=C.gelP?C.gelP(t):null;if(!G||!G.deck||!G.deck.length||!q)return null;let best=null,bd=1e9;
+ const ring=P=>Array.isArray(P[0]&&P[0][0])?P[0]:P,D=G.deck.map(ring).filter(R=>R&&R.length>2),Pa=(G.par||[]).map(ring).filter(R=>R&&R.length>2),all=D.concat(Pa);
+ const odd=(x,Rs)=>Rs.reduce((c,R)=>c!==inP(x,R),false),ok=x=>odd(x,D)&&!odd(x,Pa)&&all.every(h=>h.every((a,i)=>dSeg(x,a,h[(i+1)%h.length])>m-.005));
+ for(const R of D){const ar=R.reduce((s,a,i)=>s+cr(a,R[(i+1)%R.length]),0)/2,sg=ar>0?1:-1,n=R.length;
+  for(let i=0;i<n;i++){const a=R[(i+n-1)%n],c=R[i],b=R[(i+1)%n],e1=nrm(sub(c,a)),e2=nrm(sub(b,c));if(cr(e1,e2)*sg<=1e-6)continue;/* nur konvexe Ecken */
+   const n1=[-e1[1]*sg,e1[0]*sg],n2=[-e2[1]*sg,e2[0]*sg],k=m/(1+dot(n1,n2)),x=add(c,add(mul(n1,k),mul(n2,k)));if(!ok(x))continue;const d=len(sub(x,q));if(d<bd){bd=d;best=x}}}
+ return best}
+function frei(t,x){const G=C.gelP?C.gelP(t):null;if(!G)return true;const ring=P=>Array.isArray(P[0]&&P[0][0])?P[0]:P;return !(G.par||[]).map(ring).filter(R=>R&&R.length>2).reduce((c,R)=>c!==inP(x,R),false)}
+function daIn(t){if(t._t3da)return t._t3da;const A=ana();if(!t.da0)t.da0=t.da;let q=t.da0;if(!A||!q)return q;{const e=daEcke(t,q);if(e&&len(sub(e,q))<1.5){t._t3da=e;return e}}let c=[0,0],n=0;for(const k of t.cells)if(t.deck[k]){c=add(c,[A.cx(k%A.nx),A.cy((k/A.nx)|0)]);n++}c=mul(c,1/(n||1));
  const ok=p=>{for(let i=0;i<8;i++){const a=i*Math.PI/4;if(!inSet(A,t,add(p,[Math.cos(a)*.32,Math.sin(a)*.32]),true))return false}return true};
  for(let i=0;i<60&&!ok(q);i++)q=add(q,mul(nrm(sub(c,q)),.05));t._t3da=q;return q}
 // Gefällepfeil: [Ende, Spitze]
@@ -48,7 +59,15 @@ const dash=()=>`stroke-dasharray="${f1(Math.max(2,C.T(1)))} ${f1(Math.max(1.5,C.
 // Text neben einem Auslass: in Richtung n, Ausrichtung nach Richtung
 function lblAt(p,n,s,col){const q=W2S(p),dn=[n[0],-n[1]],fs=Math.max(7,C.T(2.2)),anc=Math.abs(dn[0])>.5?(dn[0]>0?'start':'end'):'middle',dy=dn[1]>.5?fs*.9:dn[1]<-.5?-fs*.2:fs*.35;
  return`<text x="${f1(q[0]+dn[0]*fs*.3)}" y="${f1(q[1]+dy)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" pointer-events="none" data-t3l="1">${s}</text>`}
-function itemSvg(x,col){if(x.art==='einlauf')return daSym(x.p,col)+txt(add(x.p,[.2,-.06]),'DA',1.8,`fill="${col}"`);
+// «DA» neben dem Ablauf (Christian 25.12.2026 22:00: «Abdichtung 1.5 %», «DA», Pfeil und Kote übereinander): rechts, links, oben oder unten am Bildschirm,
+// nicht auf der Brüstung und nicht auf der Seite, von der der Gefällepfeil kommt
+function daTxt(x,col,t){const q=W2S(x.p),R=.15*C.pv.s,fs=Math.max(7,C.T(1.8)),b1=sub(W2S(add(x.p,[1,0])),q),b2=sub(W2S(add(x.p,[0,1])),q),det=b1[0]*b2[1]-b1[1]*b2[0]||1,
+  wOf=d=>[x.p[0]+(d[0]*b2[1]-d[1]*b2[0])/det,x.p[1]+(b1[0]*d[1]-b1[1]*d[0])/det];let ar=null;
+ try{const F=t&&C.gef6&&C.gef6.felder?C.gef6.felder(t):[];const f=F.find(f=>f.D&&len(sub(f.D,x.p))<.05);if(f&&f.a&&f.b){const A=W2S(f.a),B=W2S(f.b),u=sub(B,A),l=len(u);if(l>1)ar=[u[0]/l,u[1]/l]}}catch(_){}
+ const K=[[[R+3,fs*.35],'start',[1,0]],[[-(R+3),fs*.35],'end',[-1,0]],[[0,-(R+4)],'middle',[0,-1]],[[0,R+fs+2],'middle',[0,1]]];let best=K[0],bs=-1e9;
+ K.forEach((k,i)=>{const c=[k[0][0]+k[2][0]*fs*.6,k[0][1]-fs*.3];let sc=-i*.1;if(t&&!frei(t,wOf(c)))sc-=10;if(ar&&dot(k[2],ar)<-.5)sc-=5;if(sc>bs){bs=sc;best=k}});
+ return`<text data-t3da="1" x="${f1(q[0]+best[0][0])}" y="${f1(q[1]+best[0][1])}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${best[1]}" pointer-events="none">DA</text>`}
+function itemSvg(x,col,t){if(x.art==='einlauf'){const fr=q=>!t||frei(t,q);/* «DA» nicht auf die Brüstung schreiben */return daSym(x.p,col)+daTxt(x,col,t)}
  const {p,n,v,w}=x,b=x.art==='nue'?.06:.05,ins=add(p,mul(n,-w)),out=add(p,mul(n,x.art==='nue'?.12:.3));
  const Q=(a,c)=>[add(a,mul(v,-b)),add(c,mul(v,-b)),add(c,mul(v,b)),add(a,mul(v,b))];let o='';
  if(x.art==='nue'){// unter der Brüstung: nur gestrichelt, nichts überdeckt
@@ -62,7 +81,7 @@ function pfSvg(t,col){const P=pfeil(t);if(!P)return'';const [a,b]=P,A=W2S(a),B=W
  const m=mul(add(A,B),.5),fs=Math.max(7,C.T(1.8)),nn=[Math.sin(an*Math.PI/180),-Math.cos(an*Math.PI/180)],q=add(m,mul(nn,fs*.45));
  return arrowSvg(a,b,col)+`<text x="${f1(q[0])}" y="${f1(q[1])}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle" transform="rotate(${an.toFixed(2)} ${f1(q[0])} ${f1(q[1])})" pointer-events="none" data-t3pf="txt">${C.fm(+t.s.gef||1.5).replace(/0$/,'')} %</text>`}
 // Kern-Haken aus mod/huelle.js terrPlan
-function plan(t,A,col,id){let o='<g pointer-events="none">';for(const x of items(t))o+=itemSvg(x,col);o+=pfSvg(t,col)+'</g>';t.arrowLine=(()=>{const P=pfeil(t);return P?[P[0],P[1]]:null})();
+function plan(t,A,col,id){let o='<g pointer-events="none">';for(const x of items(t))o+=itemSvg(x,col,t);o+=pfSvg(t,col)+'</g>';t.arrowLine=(()=>{const P=pfeil(t);return P?[P[0],P[1]]:null})();
  // gleiche Lage auch für Schnitt/3D
  const da=items(t).find(x=>x.k==='da'&&x.art==='einlauf');if(da){if(!t.da0)t.da0=t.da;t.da=da.p}
  return o}

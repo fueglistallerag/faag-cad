@@ -16,15 +16,21 @@ const aktiv=()=>!!(window.BZ_SERVER||bz());
 const setView=v=>(C.setView||window.__cad.setView)(v);
 
 /* ================= Projektdaten und Benutzer ================= */
-let PROJ=null;
-async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;
- try{PROJ=await b.projekt()}catch(e){C.say('Projektdaten aus BAUZENTRO nicht geladen: '+(e&&e.message||e));return null}
+let PROJ=null,ZP=0,WP=0;
+// Kommt BAUZENTRO gerade nicht, holt es die Projektdaten (Parzelle, Adresse, Zonenwerte) später von selbst nach (24.12.2026)
+async function projektHolen(){const b=bz();if(!b||!b.projekt)return null;clearTimeout(ZP);ZP=0;
+ try{PROJ=await b.projekt();WP=0}catch(e){const st=e&&e.status,nein=st===400||st===403||st===404;if(!WP)C.say('Projektdaten aus BAUZENTRO nicht geladen: '+(e&&e.message||e)+(nein?'':' – wird von selbst nochmals versucht.'));
+  if(!nein){WP=Math.min(120e3,(WP||2500)*2);ZP=setTimeout(projektHolen,WP)}return null}
  if(!PROJ)return null;
- const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',adresse:PROJ.adresse||'',
+ // erst wenn die Zeichnung offen ist: vorher eingetragen, ersetzt der geladene Stand Parzelle und Adresse wieder (24.12.2026)
+ while(C.bzSpeicher&&window.BZ_SERVER&&window.BZ_SERVER.projekt&&!C.bzSpeicher.S.bereit){if(C.bzSpeicher.S.defekt)return PROJ;await new Promise(q=>setTimeout(q,200))}
+ const o={projekt:PROJ.name||'',projnr:PROJ.nummer||'',bauherr:PROJ.bauherr||'',bauherradr:Array.isArray(PROJ.bauherrAnschrift)?PROJ.bauherrAnschrift.filter(Boolean).join(' | '):(PROJ.bauherrAnschrift||''),adresse:PROJ.adresse||'',
   gemeinde:[PROJ.plz,PROJ.ort].filter(Boolean).join(' ')||PROJ.gemeinde||'',parzelle:PROJ.parzelle||'',quelle:'BAUZENTRO'};
+ // Lüftung aus dem Entscheid «technik.lueftung» (BAUZENTRO), nur wenn im Projekt noch offen; von Hand gewählt bleibt (Christian 25.12.2026)
+ {const lu=String(PROJ.lueftung||'');const M=C.M;if(lu&&!(M.grund&&M.grund.kwl)){M.grund=Object.assign({},M.grund||{},{kwl:/komfort|kontrolliert/i.test(lu)?'ja':'nein',kwlQ:'BAUZENTRO'})}}
  {const q=C.pkGet();if(PROJ.egrid&&!q.egrid)q.egrid=String(PROJ.egrid).trim();if(PROJ.bfs&&!q.bfs)q.bfs=String(PROJ.bfs)}// vor der Parzellensuche (mod:parzelle prüft Nummer ↔ EGRID)
- const p=C.pkGet(),anders=['projekt','projnr','bauherr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
- if(anders&&C.projektDaten){C.projektDaten(o);C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
+ const p=C.pkGet(),anders=['projekt','projnr','bauherr','bauherradr','adresse','gemeinde','parzelle'].some(k=>o[k]&&String(p[k]||'')!==o[k]);
+ if(anders&&C.projektDaten){try{C.projektDaten(o)}catch(e){console.warn('bzserver: Zeichnen',e)}C.say(`Projekt ${esc(o.projnr)} «${esc(o.projekt)}» aus BAUZENTRO übernommen${o.adresse?' – die Adresse wird bei geo.admin.ch gesucht.':'.'}`)}
  if(PROJ.egrid&&!p.egrid)p.egrid=PROJ.egrid;
  /* Vorkalkulation (Christian 21.12.2026: Minergie-P «ist in der Vorkalkulation in BAUZENTRO drin»): Bonus nur dort pflegen, CAD übernimmt */
  if(PROJ.zonen&&C.bzZonen)try{C.bzZonen(PROJ.zonen,PROJ.bfs)}catch(e){console.warn('Zonenwerte BAUZENTRO',e)}// Einstellungen › Akquise = Quelle (22.12.2026)
@@ -39,32 +45,39 @@ function benutzer(){const s=window.BZ_SERVER;if(!s||!s.benutzer||!s.benutzer.nam
 /* ================= KI-Bild ================= */
 const ARTEN=[['aussen','Aussenansicht'],['innen','Innenraum'],['draufsicht','Draufsicht möbliert (Verkaufsplan)'],['weiss','Weissmodell']];
 // Innenraum: nichts dazu erfinden (Christian 22.12.2026)
-const INNEN='INTERIOR, STRICT: the room is exactly as drawn. Keep every wall, ceiling, window, door, stair and every piece of furniture at its position, size and number. Do not add furniture, lamps, plants, pictures, curtains, rugs or decoration. An empty room stays empty. Only make materials, light and surfaces look real.';
+const INNEN='INTERIOR, STRICT: the room is exactly as drawn. Keep every wall, ceiling, window, door, stair and every piece of furniture at its position, size and number. Do not add furniture, lamps, plants, pictures, curtains, rugs or decoration. An empty room stays empty. Only make materials, light and surfaces look real.'
+ // «Nachbarhäuser wurden erfunden» (Christian 25.12.2026): auch der Blick aus dem Fenster kommt aus dem Modell
+ +' VIEW THROUGH THE WINDOWS, STRICT: show outside only what the input shows there: the same balcony, railing, terrain and the same buildings with the same outlines, as plain volumes without windows. Where the input shows only sky or bright light, show only sky or bright light. Never invent neighbouring houses, streets, trees or a landscape.';
 const KI={art:'aussen',vorher:null,nachher:null,blob:null,laeuft:false,satz:''};
-function satz(){const i=$('#st_vp');return i?i.value.trim():KI.satz}
+// was der Architekt selbst dazuschreibt, und nur das (Christian 23.12.2026: Vase auf dem Tisch, Lichtstimmung)
+const auftrag=()=>KI.art!=='innen'?KI.satz:INNEN+(KI.satz?` EXCEPTION, the architect asks for this in addition (may be in German): «${KI.satz}». Add exactly this in realistic scale and nothing else, without changing or covering windows and doors.`:'');
+const kam=()=>C.kamera&&C.kamera.an;
+// Kameraansicht = Innenraum, sonst Aussenansicht; von Hand gewählt (KI.wahl) bleibt, solange die Ansicht gleich bleibt
+function artNach(inn){if(KI.wahl===inn)return;KI.wahl=null;if(inn){if(KI.art==='aussen')KI.art='innen'}else if(KI.art==='innen')KI.art='aussen'}
+function satz(){const i=$('#st_vp');return i?i.value.trim():kam()?kam().zus||'':KI.satz}
 // quelle: liefert {blob, vorgabe, karte, vorher?, zurueck?}; ohne Angabe die 3D-Ansicht (mod/viz8.js), sonst das eigene Foto (mod/fotoab.js)
 async function kiBild(neuSatz,quelle,nochmals){if(KI.laeuft)return;const b=bz();
  const nein=t=>{C.say(t);if(quelle||nochmals){dlg();stat(t,true)}};
  if(!b||!b.bild)return nein('Stimmungsbilder gibt es im BAUZENTRO unter CAD (Projekt › Pläne › «CAD (Test)»). «Exakt (Modell)» geht überall.');
  if(window.BZ_SERVER&&window.BZ_SERVER.ki===false)return nein('Das Modul «Sprachmodell» ist in BAUZENTRO ausgeschaltet – damit auch das Stimmungsbild.');
  if(!quelle&&!nochmals&&C.viewMode!=='d3'&&C.viewMode!=='beide')setView('d3');
- if(!nochmals){const inn=!quelle&&C.kamera&&C.kamera.an;if(KI.wahl!==!!inn){KI.wahl=null;if(inn){if(KI.art==='aussen')KI.art='innen'}else if(KI.art==='innen')KI.art='aussen'}}// mod:kamera Kameraansicht = Innenraum
- KI.laeuft=true;KI.pr=null;if(neuSatz!=null)KI.satz=neuSatz;else KI.satz=satz();dlg();stat('Stimmungsbild wird erstellt … (meist 20–60 Sekunden)');
+ if(!nochmals)artNach(!quelle&&!!kam());
+ KI.laeuft=true;KI.pr=null;if(neuSatz!=null){KI.satz=neuSatz.trim();if(!quelle&&kam()&&(kam().zus||'')!==KI.satz){kam().zus=KI.satz;C.kamera.merken(true);C.render.panel(C.render.pnl)}}else KI.satz=satz();dlg();stat('Stimmungsbild wird erstellt … (meist 20–60 Sekunden)');
  try{if(!nochmals||!KI.A){await new Promise(q=>setTimeout(q,30));KI.quelle=quelle||null;const A=KI.A=quelle?await quelle():await C.vis.aufnahme();if(KI.vorher)URL.revokeObjectURL(KI.vorher);KI.vorher=URL.createObjectURL(A.vorher||A.blob);KI.korr=''}
-  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:KI.satz+(KI.art==='innen'?' '+INNEN:'')+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
+  dlg();const A=KI.A,r=await b.bild(A.blob,{prompt:auftrag()+(KI.korr?' '+KI.korr:''),art:KI.art,vorgabe:A.vorgabe,ansicht:A.foto?'foto':'modell'});
   const e=await C.vis.pruefen(r.blob,A.karte);let blob=r.blob,zus='';
   if(A.zurueck){const z=e.anders?null:await A.zurueck(r.blob);if(!z)throw new Error('Die KI hat den Bildausschnitt verändert, das Haus würde nicht mehr am richtigen Ort stehen. Nochmals versuchen oder «Exakt (Modell)» verwenden.');blob=z;zus=' Die Umgebung ist dein Originalfoto.'}
   KI.blob=blob;KI.pr=e;if(KI.nachher)URL.revokeObjectURL(KI.nachher);KI.nachher=URL.createObjectURL(blob);
   KI.info=`${r.anbieter==='GEMINI'?'Google Gemini':'OpenAI'}${r.modell?' · '+r.modell:''}${r.kosten!=null?' · ca. CHF '+Number(r.kosten).toFixed(2):''}`;
   KI.korr=korrektur(e);KI.laeuft=false;dlg();
   if(e.anders)stat('Fertig, aber die KI hat den Bildausschnitt verändert. Ein Vergleich mit dem Modell ist nicht möglich: bitte selbst genau anschauen.',true);
-  else if(e.text)stat(`Weicht vom Modell ab: ${e.text} (rot markiert). So nicht verwenden, «Nochmals» schickt die Korrektur mit.${zus}`,true);
+  else if(e.text)stat(`Weicht vom Modell ab: ${e.text} (rot markiert). ${KI.art==='innen'&&KI.satz?'Ist es deine Ergänzung, stimmt es. Sonst nicht verwenden':'So nicht verwenden'}, «Nochmals» schickt die Korrektur mit.${zus}`,true);
   else stat('Fertig. Beim Vergleich mit dem Modell keine Abweichung an Fenstern, Türen und Umriss gefunden. Trotzdem kurz selbst anschauen.'+zus);
   C.say('Stimmungsbild erstellt ('+KI.info+').')}
  catch(e){KI.laeuft=false;const t=String(e&&e.message||e);dlg();stat(t,true);C.say('Stimmungsbild: '+t)}}
 // was beim letzten Mal falsch war, geht beim «Nochmals» mit
 function korrektur(e){if(!e||e.anders||!e.text)return'';const T=[],lage=b=>`${Math.round((b.x+b.w/2)/e.W*100)}%/${Math.round((b.y+b.h/2)/e.H*100)}%`;
- if(e.neu.length)T.push('CORRECTION: the previous result invented openings in the main building at (x/y of image) '+e.neu.slice(0,6).map(lage).join(', ')+'. There is only plain wall there.');
+ if(e.neu.length&&!(KI.art==='innen'&&KI.satz))T.push('CORRECTION: the previous result invented openings in the main building at (x/y of image) '+e.neu.slice(0,6).map(lage).join(', ')+'. There is only plain wall there.');
  if(e.weg.length)T.push('CORRECTION: the previous result removed windows or doors at '+e.weg.slice(0,6).map(lage).join(', ')+'. Keep them.');
  if(e.nachbar.length)T.push('CORRECTION: the neighbouring houses must stay blank, without any windows.');return T.join(' ')}
 function stat(t,err){const s=$('#bzKiSt');if(s){s.textContent=t;s.style.color=err?'#b00020':'#444'}}
@@ -104,6 +117,7 @@ async function speichern(){if(!KI.blob)return;const nm=(C.pkGet().projnr||'proje
 H.rdpExtra=H.rdpExtra||[];
 H.rdpExtra.push(k=>{if(k!=='ki')return'';
  if(!aktiv())return`<div class="r" data-bzki="aus" style="color:#8a6100">Stimmungsbilder gibt es im BAUZENTRO unter CAD.</div>`;
+ if(!KI.laeuft)artNach(!!kam());
  return`<div class="r" style="gap:4px;flex-wrap:wrap" data-bzki="zeile"><select id="bz_kiart" title="Vorlage">${ARTEN.map(([v,n])=>`<option value="${v}"${KI.art===v?' selected':''}>${n}</option>`).join('')}</select>
   <button class="ib" data-bzki="go" title="Aktuelle 3D-Ansicht als Vorlage, Text aus «Wie soll es aussehen?»">Stimmungsbild erstellen</button></div>`});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bzki="go"]');if(!b)return;const s=$('#bz_kiart');if(s)KI.art=s.value;kiBild()});
@@ -169,7 +183,7 @@ function ausErgebnis(E,u,ras,mp,x,d0){if(!E||!Array.isArray(E.waende)||!E.waende
 function projektModell(){const S=window.BZ_SERVER,P=S&&S.projekt;if(!P||!P.id)return false;
  // gehört das zuletzt offene Modell einem anderen Projekt und hat dieses noch keinen eigenen Stand: dort sichern
  const id=C.M&&C.M.bzId;if(id&&id!==P.id)try{if(!localStorage.getItem('bzcad-bz-m-'+id))localStorage.setItem('bzcad-bz-'+id,C.snap())}catch(e){}
- if(!C.bzSpeicher.start())return false;C.sel=null;if(C.hl)C.hl.clear();C.commit();
+ if(!C.bzSpeicher.start())return false;C.sel=null;if(C.hl)C.hl.clear();try{C.commit()}catch(e){console.warn('bzserver: Zeichnen',e)}/* sonst fehlen Projektliste und Projektdaten */
  if(!(C.M.walls||[]).length)try{setView('sit')}catch(e){}
  try{window.__cad.fitPlan();C.renderPlan()}catch(e){}return true}
 function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArray(L)||!L.length||$('#bzProj'))return;
@@ -177,7 +191,7 @@ function projektListe(){const S=window.BZ_SERVER,L=S&&S.projekte;if(!Array.isArr
  sel.innerHTML=(cur?'':'<option value="">Projekt wählen …</option>')+L.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.nummer+' '+p.name+(p.ort?' · '+p.ort:''))}</option>`).join('');
  sel.onchange=async()=>{const id=sel.value;if(!id||id===cur)return;await C.bzSpeicher.vorWechsel();const u=new URL(location.href);u.searchParams.set('projekt',id);location.href=u.toString()};
  const pj=$('#proj');if(pj){pj.style.display='none';pj.after(sel)}else{const n=$('#pjst');if(n)n.after(sel)}}
-H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0)});
+H.start.push(()=>{if(!aktiv())return;benutzer();projektModell();projektListe();setTimeout(()=>{projektHolen()},0);window.addEventListener('online',()=>{if(ZP)projektHolen()})});
 H.commands.push(s=>{if(/^(ki[- ]?bild|ki bild erstellen|visualisierung ki)$/.test(s)){kiBild();return aktiv()?'Stimmungsbild wird erstellt …':'Stimmungsbilder gibt es im BAUZENTRO unter CAD.'}
  if(/^(projekt aus bauzentro|projektdaten aus bauzentro)$/.test(s)){if(!aktiv())return 'Nur im BAUZENTRO unter CAD.';projektHolen();return 'Hole die Projektdaten aus BAUZENTRO …'}});
 C.bzserver={aktiv,kiBild,erkennenUL,ausErgebnis,projektHolen,get KI(){return KI},dlg,zu};

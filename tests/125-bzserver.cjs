@@ -78,7 +78,7 @@ await p.selectOption('#bz_kiart','innen');
 await p.click('#rdp [data-bzki="go"]');
 await p.waitForSelector('#bzKiDlg #bzKiN',{timeout:10000}).catch(()=>F('kein KI-Bild im Fenster'));await W(200);
 let L=await ev(()=>window.__bz.bild);console.log('Bild-Aufrufe',JSON.stringify(L));
-if(L.length!==1||L[0].art!=='innen'||!/^Holzfassade, Abendlicht INTERIOR/.test(L[0].prompt)||L[0].type!=='image/png'||L[0].size<1000)F('Aufruf KI-Bild falsch');
+if(L.length!==1||L[0].art!=='innen'||!/^INTERIOR.*«Holzfassade, Abendlicht»/.test(L[0].prompt)||L[0].type!=='image/png'||L[0].size<1000)F('Aufruf KI-Bild falsch');
 await p.screenshot({path:'/tmp/t125-kibild.png'});
 // Schieber ziehen wie ein Mensch
 const sl=await p.locator('#bzKiSl').boundingBox();await p.mouse.move(sl.x+sl.width*.5,sl.y+sl.height/2);await p.mouse.down();await p.mouse.move(sl.x+sl.width*.2,sl.y+sl.height/2,{steps:6});await p.mouse.up();await W(100);
@@ -87,7 +87,7 @@ if(!(clip.v<35)||!/inset\(0(px)? 0(px)? 0(px)? (\d+)%\)/.test(clip.c)||+clip.c.m
 // Nochmals mit geändertem Satz
 await p.fill('#bzKiSatz','Klinker, Winter');await p.click('#bzKiDlg [data-bzk="nochmals"]');
 await p.waitForFunction(()=>window.__bz.bild.length===2&&!window.CAD.bzserver.KI.laeuft,null,{timeout:8000}).catch(()=>F('Nochmals ruft nicht'));
-L=await ev(()=>window.__bz.bild);if(!L[1]||!/^Klinker, Winter INTERIOR/.test(L[1].prompt)||L[1].art!=='innen')F('Nochmals mit falschem Satz: '+JSON.stringify(L[1]));
+L=await ev(()=>window.__bz.bild);if(!L[1]||!/^INTERIOR.*«Klinker, Winter»/.test(L[1].prompt)||L[1].art!=='innen')F('Nochmals mit falschem Satz: '+JSON.stringify(L[1]));
 // Speichern als PNG
 await ev(()=>{window.__dl=[];window.CAD.dl=async(n,b,t)=>{window.__dl.push({n,t,size:b&&b.size||0});return true}});
 await p.click('#bzKiDlg [data-bzk="png"]');await W(300);const d=await ev(()=>window.__dl);console.log('Download',JSON.stringify(d));

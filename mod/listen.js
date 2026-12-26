@@ -15,9 +15,9 @@ const lvSort=id=>{const i=C.M.levels.findIndex(l=>l.id===id);return i<0?99:i};
 
 /* ---------- Werte der Öffnungen ---------- */
 const OAN={dk:'Dreh-Kipp',d:'Dreh',k:'Kipp',fest:'Fest',s:'Schiebe'};
-function tplName(o){const L=o.kind==='fenster'?C.FTPL:C.TTPL,t=(L||[]).find(q=>q.id===o.tpl);return o.typName||o.fam||(t?t.name.replace(/\s*\d+\/\d+$/,''):o.kind==='fenster'?'Fenster':'Tür')}
+function tplName(o){const L=o.kind==='fenster'?C.FTPL:C.TTPL,t=(L||[]).find(q=>q.id===o.tpl);return o.typName||o.fam||(o.li?'Schachttüre Lift':'')||(t?t.name.replace(/\s*\d+\/\d+$/,''):o.kind==='fenster'?'Fenster':'Tür')}
 function oaOf(o){if(o.kind==='fenster'){const a=o.oa||(o.tpl==='HS300'?'s':'dk');if(a==='fest')return 'Fest'+(o.teil&&+o.fl>1?', '+o.fl+' Felder':'');/* mod:baukasten */return(a==='s'&&o.sill<.05?'Hebeschiebe':OAN[a]||a)+((+o.fl||(o.w>1.6?2:1))>1?' '+(+o.fl||2)+'-flg.'+(o.fest?', Festteil '+(o.fest==='l'?'links':'rechts'):''):'')}/* mod:raumfenster Festteil */
- return({schiebe:'Schiebetür',durchbruch:'Durchbruch',nische:'Nische'})[o.art]||('Drehflügel'+(o.swing==='aus'?', nach aussen':''))}
+ if(o.li)return'Teleskop-Schiebetür';/* mod:liftschacht */return({schiebe:'Schiebetür',durchbruch:'Durchbruch',nische:'Nische'})[o.art]||('Drehflügel'+(o.swing==='aus'?', nach aussen':''))}
 const bandOf=o=>o.kind==='fenster'&&!o.hinge?'':o.hinge==='l'?'links':o.hinge==='r'?'rechts':o.kind==='tuer'?'rechts':'';
 const bsOf=o=>o.bsk?String(o.bsk).replace(/^EI(\d)/,'EI $1').replace(/^E(\d)/,'E $1'):'';
 const glasOf=o=>o.glas||(o.kind==='fenster'?'3-fach IV':(o.art==='durchbruch'||o.art==='nische'?'':''));
@@ -25,11 +25,11 @@ const uOf=o=>{const u=o.uw!=null?o.uw:o.u;return u!=null&&u!==''?+u:''};
 
 /* ---------- Listen (Spalten: k Schlüssel, n Name, z Zahl, s Summe, d Nachkommastellen, aus = anfangs ausgeblendet) ---------- */
 function oeffnungen(kind){C.joints();const out=[];
- for(const o of C.M.open){if(o.kind!==kind)continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w)continue;const r=C.roomOfOpen?C.roomOfOpen(o):null;
-  out.push({id:o.id,lv:w.lv,v:{nr:o.nr||'',gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(o.h),br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
+ for(const o of C.M.open){if(o.kind!==kind||o.art==='nische'&&C.nische&&C.nische.imBad(o))continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w)continue;const r=C.roomOfOpen?C.roomOfOpen(o):null;
+  out.push({id:o.id,lv:w.lv,v:{nr:o.nr||(C.werk50?kind==='tuer'?C.werk50.tuerNr(o):C.d50.posNr(o):'')/* mod:werk50 gleiche Nummer wie im Plan */,gs:lvName(w.lv),raum:r?r.name:'',typ:tplName(o),b:cmv(o.w),h:cmv(o.h),dg:kind==='tuer'&&C.durchgang&&C.durchgang(o)!=null?cmv(C.durchgang(o))+'/'+cmv(C.durchgang(o,'h')):''/* mod:leibung */,br:kind==='fenster'?cmv(o.sill||0):cmv(o.sill||0),oa:oaOf(o),band:bandOf(o),
    bs:bsOf(o),glas:glasOf(o),u:uOf(o),mat:o.mat||'',wand:(C.WT[w.type]||{}).kurz||'',lage:o.kind==='fenster'?({mw:'aussen bündig',daemm:'aussen bündig (Dämmung)',innen:'innen bündig'})[o.lage||'mw']:'',bem:o.bem||(o.ab?'Abbruch':'')}})}
  return out}
-const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'typ',n:'Typ'},{k:'b',n:'MLM B cm',z:1},{k:'h',n:'MLM H cm',z:1},{k:'br',n:kind==='fenster'?'Brüstung cm':'Schwelle cm',z:1,aus:kind!=='fenster'},
+const OCOLS=kind=>[{k:'nr',n:'Nr.'},{k:'gs',n:'Geschoss'},{k:'raum',n:'Raum'},{k:'typ',n:'Typ'},{k:'b',n:'MLM B cm',z:1},{k:'h',n:'MLM H cm',z:1},...(kind==='tuer'?[{k:'dg',n:'Durchgang cm'}]:[]),{k:'br',n:kind==='fenster'?'Brüstung cm':'Schwelle cm',z:1,aus:kind!=='fenster'},
  {k:'oa',n:'Öffnungsart'},{k:'band',n:'Bandseite'},{k:'bs',n:'Brandschutz'},{k:'glas',n:'Glas',aus:kind!=='fenster'},{k:'u',n:'U-Wert W/m²K',z:1,d:2,aus:kind!=='fenster'},{k:'mat',n:'Material',aus:kind!=='fenster'},{k:'wand',n:'Wand',aus:true},{k:'lage',n:'Lage',aus:true},{k:'bem',n:'Bemerkung'}];
 const SIA={HNF:'HNF',NNF:'NNF',VF:'VF',FF:'FF'};
 function raeume(){return C.M.rooms.map(r=>{const lv=C.lvOf(r.lv),A=area(r.poly),u=C.NUTZ[r.nutz]||'HNF',[b,w,d]=C.bwd(r);
@@ -40,8 +40,8 @@ const RCOLS=[{k:'nr',n:'Nr.'},{k:'name',n:'Name'},{k:'gs',n:'Geschoss'},{k:'nutz
  {k:'boden',n:'Bodenbelag'},{k:'wand',n:'Wand'},{k:'decke',n:'Decke'},{k:'hoehe',n:'Lichte Höhe m',z:1,d:2},{k:'umf',n:'Umfang m',z:1,d:2,aus:true}];
 const shs=()=>C.sheets?C.sheets():(C.M.sheets||[]);
 function plaene(){const P=C.pkGet?C.pkGet():{};const pi=P.index&&P.index!=='-'?P.index:'';
- return shs().map(S=>({id:S.id,sheet:1,v:{nr:S.nr,name:S.name,inhalt:[...new Set(S.vps.map(q=>C.vpTitle?C.vpTitle(q):q.v))].join(', ')||S.name,ms:[...new Set(S.vps.map(q=>'1:'+q.sc))].join(' / '),
-  fmt:S.fmt+(S.hoch?' hoch':' quer'),idx:S.idx||pi,dat:S.adat||S.fdat||S.datum||S.cdat||'',art:S.planart||'Werkplan',stat:S.status==='frei'?'freigegeben':'Entwurf'}}))}
+ return shs().map(S=>({id:S.id,sheet:1,v:{nr:S.nr,name:S.name,inhalt:[...new Set(S.vps.map(q=>C.vpTitle?C.vpTitle(q):q.v))].join(', ')||S.name,ms:[...new Set(S.vps.filter(q=>!C.vpOhneM(q)).map(q=>'1:'+q.sc))].join(' / '),
+  fmt:S.fmt+(S.hoch?' hoch':' quer'),idx:S.idx||pi,dat:S.adat||S.fdat||S.datum||S.cdat||'',art:S.planart||'Werkplan',stat:S.status==='frei'?'Definitiv':'Vorabzug'}}))}
 const PCOLS=[{k:'nr',n:'Plan-Nr.'},{k:'name',n:'Name',aus:true},{k:'inhalt',n:'Planinhalt'},{k:'ms',n:'Massstab'},{k:'fmt',n:'Format'},{k:'idx',n:'Index'},{k:'dat',n:'Datum'},{k:'art',n:'Planart',aus:true},{k:'stat',n:'Status',aus:true}];
 const KN={UG:'Untergeschoss',VG:'Vollgeschoss',AT:'Attikageschoss',DG:'Dachgeschoss'};
 function azListe(){if(!C.NW)return[];const A=C.NW.azCalc();return A.rows.map(r=>({id:null,lv:r.l.id,v:{gs:r.l.name,art:KN[r.g.kind]||r.g.kind,gf:r2(r.g.GF),ag:r2(r.g.AG),ab:r2(r.g.ab),agf:r2(r.g.agf),zaehlt:r.zaehlt?'ja':'nein',anr:r.zaehlt?r2(r.g.agf):0}}))}
@@ -63,16 +63,22 @@ const MWCOLS=[{k:'typ',n:'Typ'},{k:'name',n:'Bezeichnung',aus:true},{k:'gs',n:'G
 function matDecken(){const out=[],M=C.M,L=M.levels.slice().sort((a,b)=>a.z-b.z),flach=M.roof&&M.roof.typ==='flach';
  const put=(bt,lv,sch,t,A,ids)=>{if(A<=1e-6)return;const k=bt+'|'+sch+'|'+lv;let r=out.find(q=>q.k===k);if(!r){r={k,id:null,ids:[],lv,v:{bt,gs:lvName(lv),schicht:sch,st:r2(t*100),A:0,V:0}};out.push(r)}r.v.A+=A;r.v.V+=A*t;r.ids.push(...ids)};
  L.forEach((l,i)=>{let gf=0;try{gf=C.NW?C.NW.levelGeo(l.id).GF:0}catch(e){}if(!gf){const e=C.extents(l.id);gf=e?(e[2]-e[0])*(e[3]-e[1]):0}
-  if(i===0){const bp=M.bp||{};put('Bodenplatte',l.id,'Beton',(+bp.d)||.25,gf,[]);const x=bp.xps!=null?+bp.xps:.12;if(x>0)put('Bodenplatte',l.id,'Wärmedämmung XPS',x,gf,[])}
-  if(i<L.length-1||flach){const asp=(M.aussp||[]).filter(a=>a.lv===l.id).reduce((s,a)=>s+area(a.poly),0);put('Decke über '+l.name,l.id,'Beton',DK(l),Math.max(0,gf-asp),[])}
-  for(const r of M.rooms.filter(r=>r.lv===l.id)){const A=area(r.poly);for(const [m,t,n] of (C.FAUF||[]))put('Bodenaufbau',l.id,n==='Belag'?C.bwd(r)[0]:n,t,A,[r.id])}});
+  // mod:lift Schacht ausgespart, Grube und Überfahrt eigene Bauteile
+  const k0=M.levels.indexOf(l),LM=C.lift?C.lift.alle().map(e=>[e,C.lift.mengen(e)]):[],loch=LM.reduce((s,[,m])=>s+(k0>=m.a&&(k0<m.b||m.kopf)&&k0<=m.b?m.innen:0),0);
+  for(const [e,m] of LM){if(m.grube&&m.a===k0){const g=m.grube;put('Liftgrube',l.id,'Beton Boden',...g.boden,[e.id]);for(const [t,A] of g.waende)put('Liftgrube',l.id,'Beton Wand '+cmv(t)+' cm',t,A,[e.id]);for(const [t,A] of g.daemm)put('Liftgrube',l.id,'Wärmedämmung XPS',t,A,[e.id])}
+   if(m.kopf&&m.b===k0){const g=m.kopf;for(const [t,A] of g.waende)put('Liftüberfahrt',l.id,'Beton Wand '+cmv(t)+' cm',t,A,[e.id]);put('Liftüberfahrt',l.id,'Beton Decke',...g.deckel,[e.id]);for(const [mt,t,A] of g.ly)put('Liftüberfahrt',l.id,(C.MATNAME[mt]||mt)+' '+cmv(t)+' cm',t,A,[e.id])}}
+  if(i===0){const gr=LM.filter(([,m])=>m.grube&&m.a===k0),bp=M.bp||{};put('Bodenplatte',l.id,'Beton',(+bp.d)||.25,gf-gr.reduce((s,[,m])=>s+m.innen,0),[]);const x=bp.xps!=null?+bp.xps:.12;if(x>0)put('Bodenplatte',l.id,'Wärmedämmung XPS',x,gf-gr.reduce((s,[,m])=>s+m.grube.loch,0),[]);const ub=C.unterbau&&C.unterbau.par();if(ub){if(ub.kies>0)put('Bodenplatte',l.id,'Kies',ub.kies,gf,[]);if(ub.mb>0)put('Bodenplatte',l.id,'Magerbeton',ub.mb,gf,[])}}
+  else if(C.unterbau){/* mod:unterbau Bodenplatte im Teil ohne Keller (Teilunterkellerung) */const Ag=C.unterbau.grund(i).reduce((s,P)=>s+Math.abs(area(P[0]))-P.slice(1).reduce((t,h)=>t+Math.abs(area(h)),0),0);if(Ag>.1){const bp=M.bp||{},ub=C.unterbau.par(),nm='Bodenplatte ohne Keller';put(nm,l.id,'Beton',(+bp.d)||.25,Ag,[]);if(ub.xps>0)put(nm,l.id,'Wärmedämmung XPS',ub.xps,Ag,[]);if(ub.kies>0)put(nm,l.id,'Kies',ub.kies,Ag,[]);if(ub.mb>0)put(nm,l.id,'Magerbeton',ub.mb,Ag,[])}}
+  if(i<L.length-1||flach){const asp=(M.aussp||[]).filter(a=>a.lv===l.id).reduce((s,a)=>s+area(a.poly),0);put('Decke über '+l.name,l.id,'Beton',DK(l),Math.max(0,gf-asp-loch),[]);if(C.treppebau)for(const s of M.stairs)if(s.lv===l.id&&s.schr){const V=C.treppebau.keil(s),r=out.find(q=>q.v.bt==='Decke über '+l.name);if(r)r.v.V-=V}/* mod:treppebau Schräge am Loch */if(C.schraeg)for(const q of C.schraeg.decke(l.id)){const r=out.find(x=>x.v.bt==='Decke über '+l.name);if(r)r.v.V-=q.V}/* mod:schraeg */}
+  for(const r of M.rooms.filter(r=>r.lv===l.id&&r.name!=='Lift')){const A=area(r.poly);for(const [m,t,n] of (C.FAUF||[]))put('Bodenaufbau',l.id,n==='Belag'?C.bwd(r)[0]:n,t,A,[r.id])}});
  out.forEach(r=>{r.v.A=r2(r.v.A);r.v.V=r3(r.v.V)});return out}
 const MDCOLS=[{k:'bt',n:'Bauteil'},{k:'gs',n:'Geschoss'},{k:'schicht',n:'Schicht'},{k:'st',n:'Stärke cm',z:1,d:1},{k:'A',n:'Fläche m²',z:1,s:1,d:2},{k:'V',n:'Volumen m³',z:1,s:1,d:3}];
 // Materialliste Teile: Stützen, Unterzüge, Treppen, Kamine, Fenster und Türen je Grösse
 function matTeile(){const out=[],M=C.M;const put=(teil,bez,lv,mat,n,L,V,id)=>{const k=teil+'|'+bez+'|'+lv+'|'+mat;let r=out.find(q=>q.k===k);if(!r){r={k,id:null,ids:[],lv,v:{teil,bez,gs:lvName(lv),mat,n:0,L:0,V:0}};out.push(r)}r.v.n+=n;r.v.L+=L;r.v.V+=V;if(id)r.ids.push(id)};
  for(const s of M.stuetzen||[]){const lv=C.lvOf(s.lv);if(!lv)continue;const h=lv.h-DK(lv),q=s.form==='rund'?Math.PI*(s.b/2)**2:s.b*(s.t||s.b);put('Stütze',s.form==='rund'?'Ø '+cmv(s.b):cmv(s.b)+'/'+cmv(s.t||s.b),s.lv,C.MATNAME[s.mat]||s.mat||'Beton',1,h,q*h,s.id)}
  for(const u of M.unterzuege||[]){const L=Math.hypot(u.b[0]-u.a[0],u.b[1]-u.a[1]);put('Unterzug',cmv(u.bw)+'/'+cmv(u.h),u.lv,C.MATNAME[u.mat]||u.mat||'Beton',1,L,L*u.bw*u.h,u.id)}
- for(const s of M.stairs||[]){const c=C.stairCalc?C.stairCalc(s):null;put('Treppe',c?c.n+' Steigungen '+(c.r*100).toFixed(1)+'/'+cmv(c.g):'Treppe',s.lv,s.mat?C.MATNAME[s.mat]||s.mat:'Beton',1,c?c.L:0,0,s.id)}
+ for(const s of M.stairs||[]){const c=C.stairCalc?C.stairCalc(s):null;put('Treppe',c?c.n+' Steigungen '+(c.r*100).toFixed(1)+'/'+cmv(c.g):'Treppe',s.lv,s.mat?C.MATNAME[s.mat]||s.mat:'Beton',1,c?c.L:0,C.STX.menge?C.STX.menge(s).V:0,s.id);
+  if(C.STX.menge){const m=C.STX.menge(s);if(m.be>1e-4)put('Treppenbelag',(C.treppebau.txt(s,'bel')||'Belag offen')+' '+(m.be*100).toFixed(1)+' cm, '+m.A.toFixed(1)+' m²',s.lv,C.treppebau.txt(s,'bel'),1,0,m.A*m.be,s.id)}/* mod:treppebau */}
  for(const k of M.kamine||[])put('Kamin',k.name||'Kamin',k.lv||'',k.mat||'',1,0,0,k.id);
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;put(o.kind==='fenster'?'Fenster':'Tür',tplName(o)+' '+cmv(o.w)+'/'+cmv(o.h),w.lv,o.kind==='fenster'?o.mat||'':bsOf(o),1,0,0,o.id)}
  out.forEach(r=>{r.v.L=r2(r.v.L);r.v.V=r3(r.v.V);if(!r.v.L)r.v.L='';if(!r.v.V)r.v.V=''});return out}
@@ -86,7 +92,7 @@ const LISTS={
  az:{name:'AZ-Liste (BauV AG)',cols:ACOLS,rows:azListe,fuss:azFuss},
  gf:{name:'GF-Liste (SIA 416)',cols:GCOLS,rows:gfListe,fuss:()=>'Geschossfläche GF = NGF + KF nach SIA 416; GF aus dem Aussenumriss der Aussenwände.'},
  mw:{name:'Materialliste Wände',cols:MWCOLS,rows:matWaende,sort:'typ',fuss:()=>'Fläche: Achslänge × lichte Höhe (Geschosshöhe − Decke), ohne Öffnungen. Volumen = Fläche × Schichtstärke.'},
- md:{name:'Materialliste Decken',cols:MDCOLS,rows:matDecken,fuss:()=>'Decke und Bodenplatte über die Geschossfläche (Umriss), ohne Aussparungen; Bodenaufbau je Raum netto.'},
+ md:{name:'Materialliste Decken',cols:MDCOLS,rows:matDecken,fuss:()=>'Decke und Bodenplatte über die Geschossfläche (Umriss), ohne Aussparungen und Liftschacht; Bodenaufbau je Raum netto.'},
  mt:{name:'Materialliste Teile',cols:MTCOLS,rows:matTeile,sort:'teil'}};
 
 /* ---------- Zustand (im Projekt gespeichert: Spalten, Sortierung, Filter, eigene Listen) ---------- */

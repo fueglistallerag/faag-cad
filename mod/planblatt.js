@@ -29,9 +29,9 @@ function falzSvg(W,Hh,fmt){const {xs,ys}=falzPos(W,Hh,fmt);if(!xs.length&&!ys.le
 H.paper.push((S,exp,W,Hh)=>falzSvg(W,Hh,S.fmt));
 
 /* ================= 1. FAAG-Plankopf auch in der Blattansicht ================= */
-const viewKey=()=>{const vm=C.viewMode,M=C.M;return vm==='plan'?'l:'+M.cur:vm==='schnitt'?'s:'+M.secA:vm==='ansicht'?'a:'+M.ans:null};
+const viewKey=()=>{const vm=C.viewMode,M=C.M;return vm==='plan'?'l:'+M.cur:vm==='schnitt'?'s:'+M.secA:vm==='ansicht'?'a:'+M.ans:vm==='sit'?'sit:A'/* Situation gibt auch ein Blatt (Plankontrolle 911, 24.12.2026) */:null};
 H.blattKopf.push(c=>{const P=C.pkGet(),key=c.vm==='plan'?'l:'+C.M.cur:null;let tpl=null;try{tpl=C.pkTpl&&C.pkTpl()}catch(e){}
- const pk=Object.assign(Object.fromEntries(C.PKEL.map(([k])=>[k,true])),tpl&&tpl.pk||{},{legende:false,aend:true});if(!c.nord)pk.nord=false;
+ const pk=Object.assign(Object.fromEntries(C.PKEL.map(([k])=>[k,true])),tpl&&tpl.pk||{},{legende:false,aend:true,unterschr:c.scale>=100});if(!c.nord)pk.nord=false;
  const S={id:'_blatt',nr:String(P.plannr||'').trim()||'–',name:c.title||'',fmt:c.fmt,hoch:false,vorl:'faag',pk,pk3i:1,
   planart:c.scale>=100?'Baueingabe':'Werkplan',vps:[{v:key||'_:'+c.vm,sc:c.scale}]};
  if(!key)S.inhalt=String(c.title||'');
@@ -44,19 +44,31 @@ H.blattKopf.push(c=>{const P=C.pkGet(),key=c.vm==='plan'?'l:'+C.M.cur:null;let t
 /* ================= 1. Ein Knopf «Planblatt» ================= */
 const FM=[['A3',420,297],['A2',594,420],['A1',841,594],['A0',1189,841]];
 // Platz über dem Plankopf (ganze Breite) oder links davon (ganze Höhe); Titel unter der Ansicht 10 mm
-function fmtFuer(w,h){for(const [f,W,Hh] of FM){if(w+40<=W&&h+30<=Hh-90)return{f,W,H:Hh,lage:'oben'};if(w+40<=W-210&&h+30<=Hh-12)return{f,W,H:Hh,lage:'links'}}const [f,W,Hh]=FM[3];return{f,W,H:Hh,lage:'oben'}}
+function fmtFuer(w,h,werk){for(const [f,W,Hh] of FM){if(!werk/* mod:legende Spalte über dem Plankopf bleibt frei */&&w+40<=W&&h+30<=Hh-90)return{f,W,H:Hh,lage:'oben'};if(w+40<=W-210&&h+30<=Hh-12)return{f,W,H:Hh,lage:'links'}}const [f,W,Hh]=FM[3];return{f,W,H:Hh,lage:werk?'links':'oben'}}
 function pbNeu(){const h=$('#pbtree')&&$('#pbtree').onclick;const el=document.createElement('li');el.dataset.pb='p+:';if(h)h({target:el})}
 function planblatt(){if(C.blatt&&C.setBlatt)C.setBlatt(false);
- const v=viewKey();if(!v){pbNeu();return'neu'}
- const sc=C.scale,M=C.M,alt=C.sheets().find(S=>S.vps.some(q=>q.v===v&&+q.sc===+sc));
+ const v=viewKey();if(!v){pbNeu();return'neu'}if(v==='l:~DA'&&C.dachaufsicht){C.dachaufsicht.blatt();return'neu'}
+ const sc=v.startsWith('sit:')?500:C.scale,M=C.M,alt=C.sheets().find(S=>S.vps.some(q=>q.v===v&&+q.sc===+sc));
  if(alt){M.curSheet=alt.id;C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();
   C.say(C.vpTitle({v})+' 1:'+sc+' liegt schon auf Plan '+alt.nr+' – geöffnet. Ein weiteres leeres Blatt: hier nochmals «Planblatt».');return'offen'}
- const r=C.renderVP({id:'_pbneu',v,sc}),F=fmtFuer(r.w,r.h);
- const S=C.newSheet(F.f);S.fmt=F.f;S.hoch=false;S.name=C.vpTitle({v});M.curSheet=S.id;
+ neuBlatt(v,sc);C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();const S=C.shCur();
+ C.say('Plan '+S.nr+' «'+S.name+'» '+S.fmt+' mit FAAG-Plankopf. Weitere Ansichten aus der Liste links aufs Blatt ziehen – sie rasten an dieser ein (Alt = frei).');return'neu'}
+function neuBlatt(v,sc){const M=C.M,s0=C.scale,r=C.renderVP({id:'_pbneu',v,sc}),F=fmtFuer(r.w,r.h,sc<=50&&/^[lsa]:/.test(v));
+ const S=C.newSheet(F.f);S.fmt=F.f;S.hoch=false;S.name=C.vpTitle({v});if(sc>=100)S.planart='Baueingabe';M.curSheet=S.id;
  const at=F.lage==='oben'?[Math.max(20+r.w/2,(20+F.W-10)/2),Math.max(12+r.h/2,(10+F.H-90-10)/2)]:[Math.max(20+r.w/2,(20+F.W-215)/2),Math.max(12+r.h/2,(10+F.H-22)/2)];
- C.vpAdd(v,at);C.LPV.fit=false;C.LSEL=null;setView('layout');C.renderProps();C.pbUI();
- C.say('Plan '+S.nr+' «'+S.name+'» '+F.f+' mit FAAG-Plankopf. Weitere Ansichten aus der Liste links aufs Blatt ziehen – sie rasten an dieser ein (Alt = frei).');return'neu'}
+ C.scale=sc;C.vpAdd(v,at);C.scale=s0;return S}
 C.planblatt=planblatt;
+// Drucken, PDF, SVG, PNG einer offenen Ansicht: immer ihr eigenes Planblatt, mit Plannummer und freiem Plankopf (Christian
+// 25.12.2026: Fassade lief in den Plankopf, Plannummer «–»). Fehlt es, wird es angelegt; Ansicht und Auswahl bleiben offen.
+C.direktBlatt=sc=>{const v=viewKey();if(!v)return null;
+ if(v==='l:~DA'){const D=C.detailplan,q=D&&D.EX.a&&D.EX.a.L()[0];if(!q)return null;const cs=C.M.curSheet,R=D.blattFuer(...q);if(cs)C.M.curSheet=cs;if(R.neu){C.commit();C.pbUI()}return R.S}
+ sc=sc||(v.startsWith('sit:')?500:C.scale);
+ const da=C.sheets().find(S=>S.vps.length===1&&S.vps[0].v===v&&+S.vps[0].sc===+sc);if(da)return da;
+ const cs=C.M.curSheet,S=neuBlatt(v,sc);if(cs)C.M.curSheet=cs;C.LSEL=null;C.pbUI();C.say('Plan '+S.nr+' «'+S.name+'» '+S.fmt+' angelegt (links unter «Pläne»).');return S};
+/* Plannummern: doppelte melden */
+const dopp=()=>{const G=new Map();for(const S of C.sheets()){const n=String(S.nr||'').trim();if(n)(G.get(n)||G.set(n,[]).get(n)).push(S)}return[...G].filter(([,L])=>L.length>1)};
+H.checks.push(()=>dopp().map(([n,L])=>['w',`Plan-Nr. ${n} ist ${L.length}-mal vergeben: ${L.map(S=>S.name).join(', ')}`,null]));
+H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Neu nummerieren'))C.hgFix.push([/^Plan-Nr\. .* vergeben: /,'Neu nummerieren',()=>{const T=[];for(const [,L] of dopp())for(const S of L.slice(1)){const a=S.nr;S.nr='';S.nr=C.nrFrei(+a||101);T.push(S.name+' → '+S.nr)}if(!T.length)return null;C.pbUI();return'Neue Plannummern: '+T.join(', ')+'.'}])});
 {const st=document.createElement('style');st.textContent='@media(max-width:1250px){header #blatt,header #exp{padding-left:4px;padding-right:4px}}';document.head.appendChild(st)}// längerer Name, schmale Fenster
 {const b=$('#blatt');if(b){b.onclick=()=>planblatt();b.textContent='Planblatt';b.title='Planblatt: aktuelle Ansicht auf ein Blatt mit FAAG-Plankopf (im Planblatt: neues leeres Blatt)'}}
 H.commands.push(s=>{if(/^(plan)?blatt$/.test(s)){const r=planblatt();return r==='offen'?'Planblatt geöffnet.':'Planblatt angelegt.'}});

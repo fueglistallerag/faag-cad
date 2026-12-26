@@ -143,7 +143,7 @@ const TD={
   wallT(g,P,zb,-fa-P.db,{td:[zb,zbk],pa:[zb,zbk]});g.R(P.tm,zb,P.tm+P.pi,-fa-P.db,'putz');
   g.A([[(xk)/2,(zbk+zt)/2]],['Kragplattenanschluss nach Ingenieur']);g.A([[xk,(zt-.03)]],['Abdichtung Flüssigkunststoff hochgezogen']);g.A([[xk-.08,-P.stufe-.01]],['Rinne gelocht vor Schwelle']);g.A([[(xb+xk)/2,-P.stufe-.02]],['Zementplatten 40 auf Stelzlager']);g.A([[(xb+xk)/2,zt-.12]],['Balkonplatte Beton im Gefälle 1.5 %']);g.A([[.035,-fa/2]],['Schwellenprofil / Rahmenverbreiterung']);
   g.DV([-P.stufe,0],xb-.08);g.DH([-P.td,0,P.tm],zb-.1);g.K(xi-.25,0,'FB');g.txt.push({p:[xb,zbk-.12],t:'Absatz Schwelle ≤ 25 mm (SIA 500)'});return g}},
- leibung:{n:'Fensterleibung im Grundriss',k:'F',plan:1,par:['tm','td','pa','pi'],draw(P){const g=B(),y1=.7,y0=-.55,lap=.08,xo=-P.td-P.pa;
+ leibung:{n:'Fensterleibung im Grundriss',k:'F',plan:1,par:['tm','td','pa','pi'],draw(P){const g=B(),y1=.7,y0=-.55,lap=.065/* 2 cm Rahmen bleiben sichtbar, wie C.lapO */,xo=-P.td-P.pa;
   g.R(0,0,P.tm,y1,P.kern);g.R(-P.td,-lap,0,y1,'daemm');g.R(xo,-lap-P.pa,-P.td,y1,'putz');g.R(-P.td,-lap-P.pa,0,-lap,'putz');
   g.R(0,-.085,.07,-.01,'frame');g.R(0,-.01,.07,0,'daemm',{fill:'#fff3c4'});g.R(.005,-.15,.065,-.085,'frame');g.R(.03,y0,.04,-.15,'glas');
   g.R(.07,-P.pi,P.tm,0,'putz');g.R(P.tm,-P.pi,P.tm+P.pi,y1,'putz');
@@ -197,7 +197,7 @@ function geoPlan(d){const lv=d.src.slice(2),R=regPoly(d),bx=bboxP(R),g=B();C.joi
  const walls=C.M.walls.filter(w=>{if(w.lv!==lv)return false;const I=C.infC.get(w.id);if(!I)return false;const q=bboxP([C.pt(I,0,I.d[0]),C.pt(I,I.L,I.d[0]),C.pt(I,0,-I.d[0]),C.pt(I,I.L,-I.d[0])]);return q[2]>bx[0]-.5&&q[0]<bx[2]+.5&&q[3]>bx[1]-.5&&q[1]<bx[3]+.5});
  const put=[],sh=[];
  for(const w of walls){const I=C.infC.get(w.id),n=I.ly.length,pz=C.WT[w.type].putz||[.01,.01],ext=I.ly.some(l=>l[0]==='daemm'),Q=(s0,s1,da,db)=>[C.pt(I,s0,da),C.pt(I,s1,da),C.pt(I,s1,db),C.pt(I,s0,db)];
-  C.wallPieces(w,(i,p,m)=>{sh.push({p,mat:m.l[0]});
+  C.wallPieces(w,(i,p,m)=>{sh.push({p,mat:m.l[0]});if(m.lb)return;/* mod:leibung */
    if(i===0)put.push({p:Q(m.s[0],m.s[1],I.d[0],I.d[0]+pz[0]),mat:'putz'});if(i===n-1)put.push({p:Q(m.s[3],m.s[2],I.d[n],I.d[n]-pz[1]),mat:'putz'});
    if(i===0)for(const [c,sg] of [[m.A,-1],[m.B,1]]){if(!c.o)continue;const o=c.o,f=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1])+.07:I.d[n]-(ext?0:pz[1]);put.push({p:Q(c.s,c.s+sg*pz[0],f,I.d[0]+pz[0]),mat:'putz'})}},{lap:true});
   for(const o of C.opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;
@@ -317,7 +317,8 @@ const APP={wc:{n:'WC',b:.36,z0:0,z1:.40},lav:{n:'Lavabo',b:.60,z0:.70,z1:.85},sp
 function abwWalls(a){const r=C.M.rooms.find(x=>x.id===a.room);if(!r)return null;const lv=C.lvOf(r.lv);let P=r.poly.slice();if(C.polyArea(P)<0)P.reverse();const n=P.length,Hh=lv.h-FA-DB,ord=[0];for(let i=n-1;i>0;i--)ord.push(i);C.joints();
  const ws=ord.map((i,j)=>{const A=P[i],Bp=P[(i+1)%n],dir=nrm(sub(A,Bp)),L=len(sub(A,Bp)),out=[dir[1],-dir[0]],ops=[];// Blick von innen: links B, rechts A
   for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==r.lv)continue;const I=C.infC.get(w.id),c=C.pt(I,o.t,0);if(Math.abs(dot(I.u,dir))<.95)continue;if(Math.abs(cr(dir,sub(c,Bp)))>I.T/2+.08)continue;const x=dot(sub(c,Bp),dir);if(x<-.1||x>L+.1)continue;
-   const z0=o.kind==='fenster'?o.sill:0;ops.push({x0:Math.max(0,x-o.w/2),x1:Math.min(L,x+o.w/2),z0,z1:z0+o.h,kind:o.kind})}
+   const ni=o.art==='nische';if(ni&&C.nische&&dot(I.n,out)*C.nische.rein(I,o.seite||'i')>0)continue;// mod:nische nur auf ihrer Seite, ab ihrer Brüstung
+   const z0=o.kind==='fenster'||ni?o.sill||0:0;ops.push({x0:Math.max(0,x-o.w/2),x1:Math.min(L,x+o.w/2),z0,z1:z0+o.h,kind:ni?'nische':o.kind})}
   // mod:wandhoehe über einer Brüstung ist die Wand offen
   for(const w of C.M.walls){if(w.lv!==r.lv||!C.wandTief(w))continue;const I=C.infC.get(w.id);if(Math.abs(dot(I.u,dir))<.95||Math.abs(cr(dir,sub(C.pt(I,I.L/2,0),Bp)))>I.T/2+.08)continue;const q=[I.a,I.b].map(p=>dot(sub(p,Bp),dir)),x0=Math.max(0,Math.min(...q)),x1=Math.min(L,Math.max(...q));if(x1-x0>.05)ops.push({x0,x1,z0:w.h,z1:Hh,kind:'offen'})}
   const nOut=[-out[0],-out[1]],hi=Math.abs(nOut[0])>Math.abs(nOut[1])?(nOut[0]>0?'Ost':'West'):(nOut[1]>0?'Nord':'Süd');
@@ -329,7 +330,7 @@ function abwAuto(a){const W=abwWalls(a);if(!W)return[];const kue=W.r.nutz==='Koc
 function geoAbw(a){const W=abwWalls(a),g=B();if(!W)return g;const gap=.9,pu=a.pu??(W.r.nutz==='Kochen'?.9:0),po=a.po??(W.r.nutz==='Kochen'?1.5:2.0),rb=a.rb||.3,rh=a.rh||.6;let X=0;
  W.ws.forEach((w,i)=>{const L=w.L,Hh=W.H;g.R(X,0,X+L,Hh,'frame',{w:.35});
   if(po>pu&&!(W.r.pl&&W.r.pl.length)/* mod:mengen eigene Plattenflächen */){g.R(X,pu,X+L,Math.min(po,Hh),'frame',{fill:'#e3eef6',w:.13});for(let x=X+rb;x<X+L-1e-3;x+=rb)g.L([[x,pu],[x,Math.min(po,Hh)]],.1);for(let z=pu+rh;z<Math.min(po,Hh)-1e-3;z+=rh)g.L([[X,z],[X+L,z]],.1)}
-  for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='offen'?'#fff':o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
+  for(const o of w.ops){g.R(X+o.x0,o.z0,X+o.x1,Math.min(o.z1,Hh),'frame',{w:.35});const f=.05;g.R(X+o.x0+f,o.z0+(o.kind==='tuer'?0:f),X+o.x1-f,Math.min(o.z1,Hh)-f,'frame',{fill:o.kind==='offen'?'#fff':o.kind==='nische'?'#f4f4f4':o.kind==='fenster'?'#e3eef7':'#f3ead9',w:.13})}
   for(const p of (a.app||[]).filter(q=>q.w===i)){const T=APP[p.typ];if(!T)continue;const b=p.b||T.b,x0=X+Math.max(0,Math.min(L-b,p.x||0));g.R(x0,T.z0,x0+b,T.z1,'frame',{fill:'#fff',w:.25});g.txt.push({p:[x0+b/2,(T.z0+T.z1)/2-.04],t:T.n,a:'middle'})}
   const xs=[0,L,...w.ops.flatMap(o=>[o.x0,o.x1])].map(v=>+v.toFixed(3)),ux=[...new Set(xs)].sort((p,q)=>p-q);g.DH(ux.map(v=>X+v),-.3);
   const zs=[0,Hh,...(po>pu?[pu,Math.min(po,Hh)]:[]),...w.ops.filter(o=>o.kind==='fenster').flatMap(o=>[o.z0,o.z1])].filter(z=>z<=Hh+1e-6).map(v=>+v.toFixed(3));g.DV([...new Set(zs)].sort((p,q)=>p-q),X+L+.3);
@@ -365,6 +366,13 @@ H.elevDraw.push(D=>{queueMicrotask(bar);if(!D.E.cut)return'';let o=aufbauSvg(D);
 // Abweichungen separat; Texte weichen einander, Türen/Fenstern und Koten aus (verschieben, Hinweislinie folgt).
 // Schichtname ohne angehängte Stärke («Wärmedämmung 16» + 160 mm → «Wärmedämmung 160»)
 const lyN=(n,t)=>{const m=String(n).match(/^(.*\D)\s+(\d+(?:[.,]\d+)?)\s*(cm)?$/);if(m&&Math.abs(parseFloat(m[2].replace(',','.'))-t*100)<.06)return m[1].trim();return n};
+// Zeilen der Bodenbeschriftung eines Raums (auch für die Kürzel der Mengen, mod/mengen): Bodenaufbau, Platte/Decke, darunter
+/* mod:unterbau Teil ohne Keller (gr): Bodenplatte mit Unterbau statt Geschossdecke; unter jeder Bodenplatte Kies und Magerbeton (Christian 25.12.2026) */
+function bodenZeilen(r,li,gr){const lv=C.M.levels[li],L=[];for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));
+ let FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];const UB=C.unterbau,pu=UB?UB.par():null;
+ if(gr)FL=[['Bodenplatte Beton',(C.M.bp&&+C.M.bp.d)||.25],['XPS (nach Energienachweis)',pu.xps]];if(pu&&(li===0||gr))FL=FL.concat([['Kies',pu.kies],['Magerbeton',pu.mb]]);
+ for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&!gr&&FL.length<2)L.push('Weissputz 10');return{L,FL}}
+C.bodenZeilen=bodenZeilen;
 function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,T=C.T,fs=Math.max(8,T(2)),lh=fs*1.2,f1=v=>v.toFixed(1),lw=C.lw(.13),E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
  const occ=[],soft=[],ov=(b,A)=>A.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
  for(const it of D.items)if((it.t==='d'||it.t==='w')&&it.u0!==undefined){const a=W([it.u0,it.z1]),b=W([it.u1,it.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}
@@ -372,14 +380,14 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
  for(const it of D.items)if(it.t==='s'&&it.pts&&it.pts.length){const us=it.pts.map(q=>q[0]),zs=it.pts.map(q=>q[1]),lv=C.M.levels.filter(l=>l.z<=Math.min(...zs)+.3).pop(),z0=lv?lv.z:Math.min(...zs);const a=W([Math.min(...us)-.3,Math.max(...zs)]),b=W([Math.max(...us)+.3,z0]);occ.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}
  for(const c of D.cuts)if(!c.poly&&c.z1-c.z0>1&&c.u1-c.u0<1){const a=W([c.u0,c.z1]),b=W([c.u1,c.z0]);soft.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])])}// Wände im Schnitt
  const lvS=l=>String(l.id).length<=5?l.id:l.name,rng=ls=>ls.length===1?lvS(ls[0]):lvS(ls[0])+' bis '+lvS(ls[ls.length-1]);
- const blk=(X,L,tx,ty,anc,head,zr,kz)=>{const P=X.map(W),all=kz&&C.aufTab&&C.aufTab()?[kz]/* mod:mengen nur Kürzel */:head?[head,...L]:L,n=all.length,w=Math.max(...all.map(t=>t.length))*fs*.56+T(2.4),q0=W([tx,ty]);let q=q0;
+ const blk=(X,L,tx,ty,anc,head,zr,kz,ed)=>{const P=X.map(W),all=kz&&C.aufTab&&C.aufTab()?[kz]/* mod:mengen nur Kürzel */:head?[head,...L]:L,n=all.length,w=Math.max(...all.map(t=>t.length))*fs*.56+T(2.4),q0=W([tx,ty]);let q=q0;
   // freie Stelle suchen: zuerst frei von Texten und Öffnungen, dann nur von Texten; senkrecht im Geschoss, dann seitlich
   const box=c=>[anc==='end'?c[0]-w:c[0],c[1]-(n-1)*lh-lh*.5,anc==='end'?c[0]:c[0]+w,c[1]+lh*.85],lim=zr?[W([0,zr[1]])[1]+(n-1)*lh+lh*.5,W([0,zr[0]])[1]-lh*.85]:null,C2=[];
   for(const dx of [0,1,2,3].map(k=>(anc==='end'?-k:k)*T(12)))for(let k=0;k<16;k++){const dy=(k%2?1:-1)*Math.ceil(k/2)*lh,c=[q0[0]+dx,q0[1]+dy];if(lim&&(c[1]<lim[0]||c[1]>lim[1])&&k)continue;C2.push(c)}
   q=C2.find(c=>!ov(box(c),occ)&&!ov(box(c),soft))||C2.find(c=>!ov(box(c),occ))||q0;occ.push(box(q));
   let s=`<polyline points="${P.map(p=>p.map(f1).join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="${lw}"/>`+P.map(p=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(Math.max(1.2,T(.4)))}" fill="#111"/>`).join('');
   const a=P[0];s+=`<polyline points="${f1(a[0])},${f1(a[1])} ${f1(q[0])},${f1(q[1]+lh*.3)} ${f1(q[0]+(anc==='end'?-T(2):T(2)))},${f1(q[1]+lh*.3)}" fill="none" stroke="#111" stroke-width="${lw}"/>`;
-  all.forEach((t,i)=>{s+=`<text x="${f1(q[0]+(anc==='end'?-T(2.4):T(2.4)))}" y="${f1(q[1]-(n-1-i)*lh+lh*.6)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}"${head&&!i?' font-weight="700"':''} stroke="#fff" stroke-width="${f1(fs*.25)}" paint-order="stroke">${esc(t)}</text>`});return`<g data-aufbau="1"${head?` data-aufgilt="${esc(head)}"`:''} pointer-events="none">${s}</g>`};
+  all.forEach((t,i)=>{s+=`<text x="${f1(q[0]+(anc==='end'?-T(2.4):T(2.4)))}" y="${f1(q[1]-(n-1-i)*lh+lh*.6)}" font-size="${f1(fs)}" font-family="${C.FONT}" text-anchor="${anc}"${head&&!i?' font-weight="700"':''} stroke="#fff" stroke-width="${f1(fs*.25)}" paint-order="stroke">${esc(t)}</text>`});return`<g data-aufbau="1"${head?` data-aufgilt="${esc(head)}"`:''}${ed&&!C.PRINTING?` data-aufed="${esc(ed)}" pointer-events="visiblePainted" style="cursor:text"`:' pointer-events="none"'}>${s}</g>`};/* mod:aufbautext Text anklicken = Zeilen eintippen */
  const runs=lis=>{const R=[];for(const i of [...new Set(lis)].sort((a,b)=>a-b)){const r=R[R.length-1];if(r&&r[r.length-1]===i-1)r.push(i);else R.push([i])}return R};
  const LV=C.M.levels;
  // Aussenwände: gleicher Wandtyp über zusammenhängende Geschosse = eine Beschriftung, auf der Seite mit mehr Platz
@@ -392,12 +400,13 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
   L.reverse();const ux=x.uIn-sg*.45;o+=blk(X,L,ux,zc-(L.length*lh)/C.pv.s*.5,sg>0?'end':'start','Aussenwand '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,zUK-.05],C.aufKz&&C.aufKz('W:'+type))}
  // Böden: gleicher Aufbau über zusammenhängende Geschosse = eine Beschriftung im breitesten Raum
  const fl=new Map();
- LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id&&!/loggia|balkon|terrasse|sitzplatz|laube|veranda/i.test(r.name||''))){/* Aussenraum: Aufbau der Terrasse beschriftet sich selbst (22.12.2026) */const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4)continue;const L=[];
-  for(const [m,t,n] of FAU(lv))L.push((BEL(n)?C.bwd(r)[0]:lyN(n,t))+' '+mm(t));const FL=C.typen?C.typen.floor(li):[[li===0?'Bodenplatte Beton':'Betondecke',li===0?.25:DB]];for(const [n,t] of FL)if(t>1e-4)L.push(lyN(n,t)+' '+mm(t));if(li>0&&FL.length<2)L.push('Weissputz 10');/* mod:typen Deckentyp */
-  const k=L.join('|');if(!fl.has(k))fl.set(k,{L,at:[]});fl.get(k).at.push({li,lv,iv})}});
- for(const {L,at} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
-  const lv=c.lv,u=(c.iv[0]+c.iv[1])/2-.2,X=[];let z=lv.z;for(const [,t] of FAU(lv)){X.push([u,z-t/2]);z-=t}const FL=C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]];for(const [,t] of FL){if(!(t>1e-4))continue;X.push([u,z-t/2]);z-=t}if(mid>0&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
-  o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05],C.aufKz&&C.aufKz('B:'+L.join('|')))}
+ LV.forEach((lv,li)=>{for(const r of C.M.rooms.filter(r=>r.lv===lv.id&&!/loggia|balkon|terrasse|sitzplatz|laube|veranda/i.test(r.name||''))){/* Aussenraum: Aufbau der Terrasse beschriftet sich selbst (22.12.2026) */const iv=ivCut(r.poly,U,Dp);if(!iv||iv[1]-iv[0]<1.4||r.name==='Lift'/* mod:lift Schacht hat keinen Boden */)continue;const L=[];
+  const UB=C.unterbau,um=(iv[0]+iv[1])/2,gr=!!(UB&&li>0&&UB.grundIv(li,U,Dp,P=>ivCut(P,U,Dp)).some(g=>um>g[0]&&um<g[1]));
+  const BZ=bodenZeilen(r,li,gr),FL=BZ.FL;L.push(...BZ.L);
+  const k=(gr?'G|':'')+L.join('|');if(!fl.has(k))fl.set(k,{L,at:[],FL,gr});fl.get(k).at.push({li,lv,iv})}});
+ for(const {L,at,FL:FL0,gr} of fl.values())for(const run of runs(at.map(a=>a.li))){const mid=run[Math.floor((run.length-1)/2)],c=at.filter(a=>a.li===mid).sort((a,b)=>(b.iv[1]-b.iv[0])-(a.iv[1]-a.iv[0]))[0];if(!c)continue;
+  const lv=c.lv,zB=lv.z-FA-.05,da=u=>D.cuts.some(q=>q.mat==='beton'&&q.u0<u-.05&&q.u1>u+.05&&q.z0<zB&&q.z1>zB),um=(c.iv[0]+c.iv[1])/2-.2,/* mod:treppebau nicht ins Treppenloch zeigen */u0=da(um)?um:[...Array(80)].map((_,i)=>um+(i%2?-1:1)*Math.ceil(i/2)*.1).find(u=>u>c.iv[0]+.2&&u<c.iv[1]-.2&&da(u))??um,u=C.lift?C.lift.neben(D,lv,u0,c.iv):u0/* mod:lift nicht in den Liftschacht zeigen */,X=[];let z=lv.z;for(const [,t] of FAU(lv)){X.push([u,z-t/2]);z-=t}const FL=FL0||(C.typen?C.typen.floor(mid):[[0,mid===0?.25:DB]]);for(const [,t] of FL){if(!(t>1e-4))continue;X.push([u,z-t/2]);z-=t}if(mid>0&&!gr&&FL.length<2)X.push([u,z-.005]);/* mod:typen */
+  o+=blk(X,L,u+.25,lv.z+.3,'start','Boden '+rng(run.map(i=>LV[i]))+(gr?' ohne Keller':'')+':',[lv.z+.05,lv.z+lv.h-FA-DB-.05],C.aufKz&&C.aufKz('B:'+L.join('|')),gr?'':'B:'+mid)}
  // Dach
  const RG=D.RG;if(RG&&RG.typ==='sattel'){const rp=D.cuts.filter(c=>c.poly);if(rp.length){const zs=rp.flatMap(c=>c.poly.map(p=>p[0])),u0=Math.min(...zs),u1=Math.max(...zs),u=u0+(u1-u0)*.3,X=[],cs=Math.cos(RG.a);
    for(const c of rp){const hits=[];const P=c.poly;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-u)*(b[0]-u)<0){const t=(u-a[0])/(b[0]-a[0]);hits.push(a[1]+(b[1]-a[1])*t)}}if(hits.length>=2){const z0=Math.min(...hits),z1=Math.max(...hits);X.push([u,(z0+z1)/2,(z1-z0)*cs,c.mat,c.nm/* mod:schnitt50 */])}}

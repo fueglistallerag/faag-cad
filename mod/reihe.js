@@ -90,7 +90,7 @@ function enden(e){const E=e.wb&&e.wb.e;if(!E)return;
 /* ================= Schränke unter der Treppe ================= */
 // Untersicht: Höhe über OK Boden bei Laufposition s, je Teilstück eine Gerade (wie Schnitt und 3D, tiefere der beiden)
 function uk(st,G,k){const lv=C.lvOf(st.lv),off=G.P.slice(0,k).reduce((a,p)=>a+p.len,0),end=off+G.P[k].len;
- if(G.f==='gerade'){const c=C.stairCalc(st);return s=>C.stairUK(c,s)}
+ if(G.f==='gerade'){if(C.STX.ukS)return C.STX.ukS(st);/* mod:treppebau */const c=C.stairCalc(st);return s=>C.stairUK(c,s)}
  const T=G.treads.filter(t=>t.s1<=end+.02&&!t.podest).pop();if(!T)return()=>0;const g=T.s1-T.s0,top=T.i===G.treads.length-1;
  const z1=Math.min(T.z-G.r-.17,top?G.n*G.r-Math.max(C.FA+(+lv.db||.28),.2):1e9);return s=>z1-(T.s1-s)*G.r/g}
 // nutzbarer Bereich eines geraden Teilstücks: [s tief, s hoch]
@@ -118,7 +118,7 @@ function utMerk(e){e.ut.P=e.p.slice();e.ut.R=e.rot;e.ut.W=e.w}
 function utLoesen(e){const d=D(e),X=Z.symXf(e),R=X([e.w/2,0]),n=nrm(sub(X([e.w/2,d]),R));delete e.ut;delete e.d;if(!e.ww)e.es=1;e.p=add(R,mul(n,D(e)/2)).map(r9)}
 // n Elemente im Bereich; tiefes Ende s
 function utEin(e,u,p){const q0=e.ut,uber=q0&&q0.t===u.st.id&&q0.k===u.k&&q0.s+(q0.W||0)>u.B[1]+1e-6,E1=uber?u.B[2]:u.B[1],sd=seite(u,p,e.lv),L=E1-u.B[0];if(!(W(e)<=L+1e-6)){const n=Math.floor(L/EW+1e-6);e.w=n*EW;delete e.ww;delete e.seq}
- const w=W(e);e.w=w;e.d=r6(2*u.G.h);e.ut={t:u.st.id,k:u.k,sd,s:r9(Math.max(u.B[0],Math.min(E1-w,u.s-w/2))),tw:e.d,ob:(e.ut&&e.ut.ob)||'stufe'};utSetz(e);utMerk(e)}
+ const w=W(e);e.w=w;e.d=r6(2*u.G.h);e.ut={t:u.st.id,k:u.k,sd,s:r9(Math.max(u.B[0],Math.min(E1-w,u.s-w/2))),tw:e.d,ob:(e.ut&&e.ut.ob)||'schraeg'};utSetz(e);utMerk(e)}
 function utPflege(e){if(e.s!=='schrank_e')return;
  if(!e.ut){const u=utFind(e.lv,e.p);if(u){const a=((e.rot||0)*DEG),d=[Math.cos(a),Math.sin(a)];if(Math.abs(cr(d,u.A.d))<.02)utEin(e,u,add(e.p,mul([Math.sin(a),-Math.cos(a)],.01)))}return}
  const q=e.ut,hand=!same(q.P,e.p)||Math.abs((q.R||0)-(e.rot||0))>1e-4;
@@ -131,14 +131,14 @@ function utPflege(e){if(e.s!=='schrank_e')return;
 function utRun(p0,p){const lv=C.M.cur,u=utFind(lv,p0)||utFind(lv,p);if(!u)return null;const sv=q=>u.off+dot(sub(q,u.A.c),u.A.d),B1=Math.max(sv(p0),sv(p))>u.B[1]+.3?u.B[2]:u.B[1],cl=s=>Math.max(u.B[0],Math.min(B1,s)),a=cl(Math.min(sv(p0),sv(p))),b=cl(Math.max(sv(p0),sv(p)));
  const tief=a-u.B[0]<.15,hoch=B1-b<.15,L=B1-u.B[0];let w,s,ww=0,seq;const sd=seite(u,p,lv);
  if(tief&&hoch){w=L;s=u.B[0];const n=Math.floor(L/EW+1e-6);if(L-n*EW>.005){ww=1}}else{const n=Math.max(1,Math.min(Math.floor(L/EW+1e-6),Math.round((b-a)/EW)));w=n*EW;s=hoch?B1-w:Math.min(a,B1-w)}
- const e={s:'schrank_e',lv,p:p0,w:r9(w),d:r6(2*u.G.h),ut:{t:u.st.id,k:u.k,sd,s:r9(s),tw:r6(2*u.G.h),ob:'stufe'}};utSetz(e);utMerk(e);const U=utLage(e);
+ const e={s:'schrank_e',lv,p:p0,w:r9(w),d:r6(2*u.G.h),ut:{t:u.st.id,k:u.k,sd,s:r9(s),tw:r6(2*u.G.h),ob:'schraeg'}};utSetz(e);utMerk(e);const U=utLage(e);
  if(ww){seq=Array(Math.floor(L/EW+1e-6)).fill('s');U.dir>0?seq.unshift('r'):seq.push('r')}// Rest am tiefen Ende
  return{p:e.p,rot:e.rot,w:e.w,d:e.d,ww:!!ww,ut:e.ut,seq}}
 // Elemente mit Oberkante: top = [[x,z] …] (OK Boden = 0), zm = kleinste Höhe, art; uk = Untersicht darüber (Treppe, dahinter Decke),
 // bl = über dem abgestuften Schrank bleibt Luft, die eine Blende schliesst
 function hoehen(e,w){const S=C.einbau6.seg(e,w),u=e&&e.ut?utLage({...e,w:w||W(e)}):null;if(!u)return S;const L=C.lvOf(e.lv),mx=ukDecke(L),xE=u.s2x(u.B[1]),z=x=>Math.max(.05,Math.min(mx,u.uk(u.x2s(x)))),eps=1e-5;
  return S.map(s=>{const P=[[s.x0,z(s.x0+eps)],[s.x1,z(s.x1-eps)]];if(xE>s.x0+1e-4&&xE<s.x1-1e-4)P.splice(1,0,[xE,z(xE-eps*2)],[xE,z(xE+eps*2)]);
-  const zm=Math.min(...P.map(q=>q[1])),st=Math.floor(zm*100+1e-3)/100,art=zm<ZAUSZ?'auszug':'schrank';if(e.ut.ob==='schraeg')return{...s,zm,art,top:P,uk:P,bl:false};
+  const zm=Math.min(...P.map(q=>q[1])),st=Math.floor(zm*100+1e-3)/100,art=zm<ZAUSZ?'auszug':'schrank';if(e.ut.ob!=='absatz')/* Christian 25.12.2026: Schränke bis an die Unterkante der Treppe; abgestuft nur auf Wunsch */return{...s,zm,art,top:P,uk:P,bl:false};
   return{...s,zm:st,art,top:[[s.x0,st],[s.x1,st]],uk:P,bl:Math.max(...P.map(q=>q[1]))-st>.012}})}
 // Schnittlinie der Treppe im Grundriss: links davon (Seite 1) liegen die Schränke unter ausgezogenen Stufen
 function sichtX(e){const u=utLage({...e,w:W(e)});return u?[u.s2x(u.G.sCut),u.dir]:null}
@@ -177,8 +177,11 @@ H.down.unshift((ev,p)=>{PK=null;if(ev.button!==0)return false;const e=gewaehlt()
  if(g){DR={e,end:g.dataset.rh,o:JSON.parse(JSON.stringify(e)),G:grenze(e,g.dataset.rh),x0:ev.clientX,y0:ev.clientY,moved:false,t:''};try{C.svg.setPointerCapture(ev.pointerId)}catch(_){}return true}
  if(C.tool==='sel'&&!ev.shiftKey&&!(ev.target.closest&&ev.target.closest('[data-zg],[data-tx],.grip'))){const q=lokal(e,p),[w,d]=Z.symSize(e);if(q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=d){const i=isK(e)?MB.modAt(e,p):(C.einbau6.seg(e).find(s=>q[0]<=s.x1+1e-6)||{i:-1}).i;PK={id:e.id,i,x:ev.clientX,y:ev.clientY}}}
  return false});
-H.move.unshift((ev,p)=>{if(!DR)return false;if(!DR.moved&&Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<4)return true;DR.moved=true;ziehen(p,ev.altKey);C.say(DR.t);C.renderPlan();return true});
-H.up.unshift((ev,p)=>{if(DR){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d.e.ww===undefined)delete d.e.ww;MS=null;C.commit();C.say(d.t+'.');return true}
+H.move.unshift((ev,p)=>{if(!DR||DR.blatt)return false;if(!DR.moved&&Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<4)return true;DR.moved=true;ziehen(p,ev.altKey);C.say(DR.t);C.renderPlan();return true});
+const fertig=d=>{bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d.e.ww===undefined)delete d.e.ww;MS=null;C.commit();C.say(d.t+'.')};
+// Griff an einem Ende, auf dem Detailplan 1:20 gezogen (mod/detailplan.js); p in Weltkoordinaten
+const griff={an(e,end){DR={e,end,o:JSON.parse(JSON.stringify(e)),G:grenze(e,end),moved:true,blatt:1,t:''}},zieh(p,alt){ziehen(p,alt);return DR.t},ab(){const d=DR;DR=null;if(d&&d.t)fertig(d)}};
+H.up.unshift((ev,p)=>{if(DR&&!DR.blatt){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}fertig(d);return true}
  if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
  return false});
 H.refresh.push(()=>{if(MS&&C.sel!==MS.id)MS=null});
@@ -189,7 +192,7 @@ H.planDraw.push(lv=>{const e=gewaehlt();if(!e||e.lv!==lv)return'';const X=Z.symX
  for(const [k,x] of [['a',0],['b',w]]){const c=S([x,d/2]);o+=`<g class="grip" data-rh="${k}" transform="translate(${c[0].toFixed(2)} ${c[1].toFixed(2)}) rotate(${dg.toFixed(3)})" style="cursor:ew-resize"><title>Ziehen: weitere Elemente dazu oder weg, rastet an der Wand ein</title><rect x="-8" y="-14" width="16" height="28" fill="transparent"/><rect x="-5" y="-12" width="10" height="24" rx="5" fill="#fff" stroke="${BLAU}" stroke-width="2"/><path d="M-1.5 -4v8M1.5 -4v8" stroke="${BLAU}" stroke-width="1.2" fill="none"/></g>`}
  if(DR&&DR.moved&&DR.e===e){const c=S([DR.end==='a'?0:w,0]),t=DR.t,b=t.length*6.6+16;o+=`<g class="hint" data-rhtext="1" pointer-events="none"><rect x="${c[0]-b/2}" y="${c[1]-40}" width="${b}" height="22" rx="6" fill="#1f2a37"/><text x="${c[0]}" y="${c[1]-25}" text-anchor="middle" font-size="12" fill="#fff" font-family="${C.FONT}">${C.esc(t)}</text></g>`}
  return o});
-H.ctx.push(el=>{if(!ist(el)||!el.ut)return[];return[{t:el.ut.ob==='schraeg'?'Oberkante: abgestuft':'Oberkante: schräg, der Treppe nach',f:()=>{el.ut.ob=el.ut.ob==='schraeg'?'stufe':'schraeg';C.commit();C.say(el.ut.ob==='schraeg'?'Oberkante schräg, folgt der Untersicht der Treppe.':'Oberkante abgestuft, darüber Blende bis an die Treppe.')}}]});
+H.ctx.push(el=>{if(!ist(el)||!el.ut)return[];return[{t:el.ut.ob!=='absatz'?'Oberkante: abgestuft':'Oberkante: schräg, der Treppe nach',f:()=>{el.ut.ob=el.ut.ob!=='absatz'?'absatz':'schraeg';C.commit();C.say(el.ut.ob==='schraeg'?'Oberkante schräg, folgt der Untersicht der Treppe.':'Oberkante abgestuft, darüber Blende bis an die Treppe.')}}]});
 H.propsAdd.push(el=>{if(!ist(el)||!el.ut)return'';const S=hoehen(el);return`<p class="sub" data-rhut><b>Unter der Treppe</b>, Höhen: ${S.map(s=>(s.art==='auszug'?'Auszug ':'')+Math.round(s.zm*100)).join(' · ')} cm${S.some(s=>s.bl)?', darüber Blende bis an Treppe oder Decke':', bis an Treppe oder Decke'}. Rechtsklick: Oberkante schräg oder abgestuft.</p>`});
 
 /* ================= Körper: 3D unter der Treppe, Schnitt ================= */
@@ -214,4 +217,4 @@ H.elevData.push(({E,items,cuts,U,Dp})=>{if(!E.cut)return;for(const e of alle()){
    Q.forEach((A,i)=>{const B=Q[(i+1)%Q.length];if(Math.abs(A.u-B.u)<.002)return;const m=Q.reduce((s,q)=>s+q.d,0)/Q.length;if((A.d+B.d)/2>m+1e-9)return;// nur die zugewandten Seiten
     items.push({t:'p',reihe:e.id,d:Math.min(A.d,B.d),pts:[[A.u,z0],[B.u,z0],[B.u,B.t],[A.u,A.t]],u0:Math.min(A.u,B.u),u1:Math.max(A.u,B.u),lw:.18})})}}});
 
-C.reihe={ist,modul,tippen,laenge,wandEnde,utFind,utRun,utLage,hoehen,sichtX,koerper,get DR(){return DR}};
+C.reihe={griff,ist,modul,tippen,laenge,wandEnde,utFind,utRun,utLage,hoehen,sichtX,koerper,get DR(){return DR}};

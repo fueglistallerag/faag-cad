@@ -14,7 +14,7 @@ await p.selectOption('#pq [data-pk="zone"]','W2');await p.waitForTimeout(300);
 await p.click('#pq [data-pk="parz"]');await p.keyboard.type('300');await p.keyboard.press('Tab');await p.waitForTimeout(800);
 await p.click('#pq [data-pk="ter"]');await p.keyboard.type('-0.3');await p.keyboard.press('Tab');await p.waitForTimeout(800);
 t=await L();console.log(t.filter(x=>/AZ|höhe|Kniestock|Vollgeschoss|Länge/.test(x)));
-ok(t.some(x=>/Fehler: AZ 0\.\d+.* über 0\.4/.test(x)),'AZ-Fehler bei kleiner Parzelle');
+ok(t.some(x=>/Fehler: Nachweis AZ: .* überschritten \(AZ 0\.\d+ bei 300\.00 m²/.test(x))&&!t.some(x=>/AZ 0\.\d+ \(/.test(x)),'AZ-Fehler bei kleiner Parzelle, nur eine AZ-Meldung (aus dem Nachweis)');
 ok(t.some(x=>/Gesamthöhe .* m/.test(x)&&/IVHB Ziff\. 5\.1/.test(x)),'Gesamthöhe geprüft');
 ok(t.some(x=>/Kniestock/.test(x)&&/BauV AG § 24/.test(x)),'Kniestock');
 ok(await p.evaluate(()=>CAD.M.pruef.zone==='W2'&&CAD.M.pruef.parz==='300'),'Einstellung gespeichert');
@@ -26,14 +26,14 @@ await p.evaluate(()=>{CAD.M.roof.neig=35;CAD.commit()});
 await p.evaluate(()=>{CAD.M.symbole=[{lv:'EG',x:4.95,y:6.3,b:2,t:3}]});// Apparate füllen das Bad
 await p.selectOption('#pq [data-pk="typ"]','mfh');await p.waitForTimeout(800);
 t=await L();console.log(t.filter(x=>/VKF|BSV|SIA 500/.test(x)).slice(0,8));
-ok(t.some(x=>/Fluchtweg/.test(x)),'Fluchtweg');ok(t.some(x=>/Bewegungsfläche/.test(x)),'SIA 500 Bewegungsfläche');ok(t.some(x=>/Lift/.test(x)),'Lift-Hinweis');
+ok(t.some(x=>/Fluchtweg/.test(x)),'Fluchtweg');ok(t.some(x=>/SIA 500:2009 Ziff/.test(x)),'SIA 500 Freiflächen (mod/rollstuhl.js)');ok(t.some(x=>/Lift/.test(x)),'Lift-Hinweis');
 await p.screenshot({path:'/tmp/cadtest-pq1.png'});
 // Filter: Hinweise aus
 await p.click('#pq [data-pf="i"]');await p.waitForTimeout(200);t=await L();ok(t.length&&!t.some(x=>x.startsWith('Hinweis')),'Filter Hinweis');
 await p.click('#pq [data-pf="w"]');await p.waitForTimeout(200);t=await L();ok(t.every(x=>x.startsWith('Fehler')),'Filter Warnung');
 await p.click('#pq [data-pf="w"]');await p.waitForTimeout(200);
 // Klick auf eine Meldung mit Bauteil führt dorthin
-const idx=await p.evaluate(()=>{const ds=[...document.querySelectorAll('#checks .chk')];return ds.findIndex(d=>{const c=CAD.CHK[d.dataset.i];return c&&c[2]&&!String(c[2]).startsWith('lv:')&&/Bewegungsfläche/.test(c[1])})});
+const idx=await p.evaluate(()=>{const ds=[...document.querySelectorAll('#checks .chk')];return ds.findIndex(d=>{const c=CAD.CHK[d.dataset.i];return c&&c[2]&&!String(c[2]).startsWith('lv:')&&/SIA 500:2009 Ziff/.test(c[3]||'')})});
 ok(idx>=0,'Meldung mit Bauteil');
 const want=await p.evaluate(i=>CAD.CHK[document.querySelectorAll('#checks .chk')[i].dataset.i][2],idx);
 await p.locator('#checks .chk').nth(idx).click();await p.waitForTimeout(300);

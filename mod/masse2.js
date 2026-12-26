@@ -27,7 +27,7 @@ const numv=s=>{const v=parseFloat(String(s).replace(',','.').replace(/[^0-9.\-]/
 const info=w=>C.infC.get(w.id)||C.info(w);
 const wallsLv=lv=>C.M.walls.filter(w=>w.lv===(lv||C.M.cur));
 function sayRot(t){C.say(t);try{const x=document.querySelector('#ans .txt');if(x){x.style.color=ROT;x.dataset.m2='rot'}}catch(_){}}
-let SAYT=0,NACH=null;const sayRotMal=t=>{NACH=t;const n=Date.now();if(n-SAYT>900){SAYT=n;sayRot(t)}};
+let SAYT=0,NACH=null;const sayRotMal=t=>{if(C.still)return;/* mod:leibung */NACH=t;const n=Date.now();if(n-SAYT>900){SAYT=n;sayRot(t)}};
 // beim Loslassen die rote Meldung nochmals zeigen (andere Module melden «verschoben»)
 document.addEventListener('pointerdown',()=>{NACH=null},true);
 document.addEventListener('pointerup',()=>{if(NACH){const t=NACH;NACH=null;setTimeout(()=>sayRot(t),30)}});
@@ -204,8 +204,8 @@ H.ctx.push((el,id,p)=>{if(!el||C.kindOf(id)!=='dim'||!p||!inPlan())return null;c
 (H.ctxLeer=H.ctxLeer||[]).push(p=>{if(!inPlan())return[];const S=autoSegAt(p);return S?[{t:'Mass '+fm(S.len),key:'›',sub:()=>dimMenu(S,C.M.cur)}]:[]});
 
 /* ================= 4. Tür an schräger Wand ================= */
-function doorGeo(o,hinge,swing){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=info(w),n=I.ly.length,lo=o.t-o.w/2,hi=o.t+o.w/2,sg=(swing||o.swing)==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
- const hl=(hinge||o.hinge)==='r'?'r':'l',hs=hl==='l'?lo:hi,os=hl==='l'?hi:lo,h0=C.pt(I,hs,face),cd=mul(I.u,os>hs?1:-1),ld=mul(I.n,sg);return{w,I,h0,cd,ld,R:o.w,o0:C.pt(I,os,face)}}
+function doorGeo(o,hinge,swing){const w=C.M.walls.find(x=>x.id===o.wall);if(!w)return null;const I=info(w),n=I.ly.length,tb=C.tuerB?C.tuerB(o):0/* mod:leibung */,lo=o.t-o.w/2+tb,hi=o.t+o.w/2-tb,sg=(swing||o.swing)==='out'?-1:1,face=sg>0?I.d[0]:I.d[n];
+ const hl=(hinge||o.hinge)==='r'?'r':'l',hs=hl==='l'?lo:hi,os=hl==='l'?hi:lo,h0=C.pt(I,hs,face),cd=mul(I.u,os>hs?1:-1),ld=mul(I.n,sg);return{w,I,h0,cd,ld,R:o.w-2*tb,o0:C.pt(I,os,face)}}
 const isDreh=o=>o.kind==='tuer'&&!o.art&&o.ea!=='garage'&&o.oa!=='s'&&!/schiebe|HS/i.test(o.tpl||'');
 function doorLimit(o,hinge,swing){const G=doorGeo(o,hinge,swing);if(!G)return 90;const F=[];
  for(const x of wallsLv(G.w.lv)){if(x===G.w)continue;for(const sd of [1,-1]){const f=faceSeg(x,sd);F.push([f.a,f.b,x])}}
@@ -247,15 +247,24 @@ H.fangLines.push((lv,L)=>{const M=C.M,i=M.levels.findIndex(l=>l.id===lv);if(i<=0
   if(aussenSide&&Tn>0){const dOut=aussenSide>0?I.d[0]:I.d[n],dd=dOut-aussenSide*Tn/2;if(Math.abs(dd)>0.004)L.push({a:C.pt(I,0,dd),b:C.pt(I,I.L,dd),k:'hilfs',lab:'Aussen bündig · über Wand darunter',m2:'unten'})}}});
 
 /* ================= 6. Warm / kalt, Dämmung, Aufbau umkehren ================= */
-const KALT=/garage|keller|abstell|technik|unbeheiz|carport|schopf|velo|lager|estrich|reduit|waschk/i;
-const roomKalt=r=>r.kalt!=null?!!r.kalt:KALT.test((r.name||'')+' '+(r.nutz||''));
+const AUSSR=/loggia|balkon|terrasse|sitzplatz|laube|veranda/i;/* Aussenraum = nie beheizt (Plankontrolle 911 A11, 24.12.2026) */
+/* Warm oder kalt (Christian 25.12.2026: «Reduit ist nicht per se kalt … im Wohnbereich normal mit Bodenheizung und beheizt»):
+   Garage, Keller, Estrich, Carport usw. sind kalt. Reduit, Abstellraum, Lager, Technik, Waschküche nur dann, wenn das Geschoss
+   kein Wohngeschoss ist (UG mit Keller); in einem Geschoss mit Wohnräumen liegen sie in der gedämmten Hülle und gelten als beheizt.
+   Am Raum übersteuerbar (Rechtsklick «Raum warm/kalt», r.kalt). */
+const KALTFEST=/garage|keller|unbeheiz|carport|schopf|velo|estrich|einstell|unterstand/i;
+const KALTWOHN=/abstell|technik|lager|reduit|waschk|vorrat/i;
+const WOHNR=/wohn|zimmer|schlaf|küche|kueche|kochen|essen|bad|dusche|wc|büro|buero|entr[ée]e|korridor|gang|diele/i;
+const wohnGeschoss=lv=>C.M.rooms.some(q=>q.lv===lv&&!AUSSR.test(q.name||'')&&!KALTFEST.test(q.name||'')&&!KALTWOHN.test((q.name||'')+' '+(q.nutz||''))&&WOHNR.test((q.name||'')+' '+(q.nutz||'')));
+const roomKalt=r=>{if(AUSSR.test(r.name||''))return true;if(r.kalt!=null)return!!r.kalt;const n=r.name||'',t=n+' '+(r.nutz||'');
+ if(KALTFEST.test(n))return true;if(KALTWOHN.test(t))return!wohnGeschoss(r.lv);return false};
 const hasD=w=>((C.WT[w.type]||{}).layers||[]).some(l=>l[0]==='daemm');
 const isAW=w=>/^AW/.test(w.type)||(C.WT[w.type]||{}).aw;
 if(!C.WT.IWD)C.WT.IWD={name:'Innenwand Backstein 12.5 + WD 10 (gegen kalt)',kurz:'IW 12.5 + WD 10',layers:[['mauer',.125],['daemm',.10]],putz:[.01,.01]};
 function sideOf(w,sg){const I=info(w);for(const f of [.5,.25,.75]){const q=C.pt(I,I.L*f,sg*(I.T/2+.3));const r=C.M.rooms.find(r=>r.lv===w.lv&&C.inPoly(q,r.poly));if(r)return{k:roomKalt(r)?'k':'w',r}}
  return isAW(w)?{k:'k',r:null,aussen:true}:null}
 function dSide(w){const I=info(w);let s=0;I.ly.forEach((l,i)=>{if(l[0]==='daemm')s+=(I.d[i]+I.d[i+1])/2*l[1]});return Math.sign(s)}
-function thermo(w){const A=sideOf(w,1),B=sideOf(w,-1);if(!A||!B)return null;const nm=s=>s.aussen?'aussen':s.r.name;
+function thermo(w){if(C.ugHuelle&&C.ugHuelle(w.lv))return null;/* UG ganz in der Dämmhülle (Bürostandard): Innenwände dort ohne Dämmung richtig */const A=sideOf(w,1),B=sideOf(w,-1);if(!A||!B)return null;const nm=s=>s.aussen?'aussen':/\?/.test(s.r.name||'')||!s.r.name?'Raum '+(C.roomNr?C.roomNr(s.r):'')+' (ohne Namen)':s.r.name;
  if(A.k!==B.k){const warm=A.k==='w'?A:B,kalt=A.k==='w'?B:A,kS=A.k==='k'?1:-1;
   if(!hasD(w))return{art:'ohne',warm,kalt,kS,txt:`Wand ${w.id} zwischen ${nm(warm)} (warm) und ${nm(kalt)} (kalt) ohne Dämmung.`};
   const ds=dSide(w);if(ds&&ds!==kS)return{art:'falsch',warm,kalt,kS,txt:`Wand ${w.id}: Dämmung liegt auf der warmen Seite (${nm(warm)}), gehört zur kalten Seite (${nm(kalt)}).`};return null}
@@ -284,7 +293,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // Rechtsklick: Wand «Aufbau umkehren», Raum warm/kalt
 H.ctx.push((el,id)=>{if(!el||!id)return null;const k=C.kindOf(id);
  if(k==='wall'&&C.hl.size<=1)return[{t:'Aufbau umkehren',key:'Leertaste',f(){aufbauUmkehren(el)}}];
- if(k==='room'){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
+ if(k==='room'&&!AUSSR.test(el.name||'')){const kalt=roomKalt(el);return[{t:kalt?'Raum warm (beheizt)':'Raum kalt (unbeheizt)',f(){el.kalt=!kalt;C.commit();C.say(el.name+': '+(el.kalt?'kalt (unbeheizt)':'warm (beheizt)')+'. Die Prüfung zeigt, wo die Dämmung hingehört.')}}]}
  return null});
 // Tasten: Leertaste = Aufbau umkehren (gewählte Wand), Tab = Bezug der Hilfsmasse
 H.keys.unshift((e,k)=>{if(!inPlan()||C.tool!=='sel')return false;
@@ -310,4 +319,4 @@ H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
  if(mine&&BT(id)&&mine.querySelector('[data-m2ed^="b:"]'))C.svg.querySelectorAll('[data-b2bt]').forEach(g=>g.style.display='none');
  const s=lockButtons();if(s){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-m2locks','1');g.innerHTML=s;C.svg.appendChild(g)}
 }catch(e){console.warn(e)}});
-C.masse2={get MODE(){return MODE},set MODE(v){MODE=v},cycleMode,wallHilfs,openHilfs,btHilfs,segOf,doorLimit,doorLim,thermo,thermoFix,flipWall,roomKalt,dimSegAt,autoSegAt,dimMenu,dimSet,hsNeu};
+C.masse2={seite:w=>{const A=sideOf(w,1),B=sideOf(w,-1);return A&&B?{A,B}:null}/* mod:trennung */,get MODE(){return MODE},set MODE(v){MODE=v},cycleMode,wallHilfs,openHilfs,btHilfs,segOf,doorLimit,doorLim,thermo,thermoFix,flipWall,roomKalt,dimSegAt,autoSegAt,dimMenu,dimSet,hsNeu};

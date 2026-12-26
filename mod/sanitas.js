@@ -243,7 +243,7 @@ function platzieren(P,r){ensureSym(P);const Z=C.SYMB,key='ap_'+P.id,poly=r.poly,
  const cur=C.M.cur;C.M.cur=r.lv;let best=null;
  try{for(const [a,b] of ed){for(const t of [.5,.25,.75]){const m=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],v=[cen[0]-m[0],cen[1]-m[1]],l=Math.hypot(...v)||1,q=[m[0]+v[0]/l*.15,m[1]+v[1]/l*.15];
     const pl=Z.symPlace(q,{s:key,rot:0});if(!inPoly(pl.p,poly))continue;if(taken.some(p=>Math.hypot(p[0]-pl.p[0],p[1]-pl.p[1])<.7))continue;best=pl;break}if(best)break}}finally{C.M.cur=cur}
- if(!best)best={p:cen,rot:0};const e={id:C.nid('ZS'),lv:r.lv,s:key,ap:P.id,p:best.p,rot:best.rot||0,mir:false};C.M.symb.push(e);return e}
+ if(!best)best={p:cen,rot:0};const e={id:C.nid('ZS'),lv:r.lv,s:key,ap:P.id,p:best.p,rot:best.rot||0,mir:false};C.M.symb.push(e);for(const f of C.HOOKS.symGesetzt||[])f(e);/* mod:vorwandstd */return e}
 function uebernehmen(){const D=DLG;if(!D)return;const ids=mergeItems(D.items);let nE=0,nA=0,nP=0;const by=id=>symsAll().find(e=>e.id===id);
  D.items.forEach((q,i)=>{const P=prod(ids[i]);const rs=D.rows.filter(r=>r.i===i);if(rs.length)P.typ=rs[0].typ;delete P.zuI;delete P.zu});
  D.items.forEach((q,i)=>{const P=prod(ids[i]);if(TYP[P.typ].zub&&q.zuI!=null&&ids[q.zuI]&&TYP[prod(ids[q.zuI]).typ].haupt)P.zu=ids[q.zuI]});// mod:sennhof: Zubehör am Hauptapparat
@@ -455,7 +455,7 @@ function prims3Mesh(model3,pick,id,P,X,z0){const THREE=C.THREE,G=grund(P),a=[],i
 H.build3.push((model3,{li,pick})=>{const M=C.M;if(!M.symb||!C.SYMB)return;
  for(const e of M.symb){const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z;
   const P=e.ap&&prod(e.ap);if(P&&P.cad)mesh3(model3,pick,e.id,P,C.SYMB.symXf(e),z+uk(P));
-  for(const pid of e.app||[]){const A=prod(pid);if(!A)continue;const X=attXf(e,A);if(!(A.cad&&mesh3(model3,pick,e.id,A,X,z+uk(A))))prims3Mesh(model3,pick,e.id,A,X,z)}}});
+  for(const pid of e.app||[]){const A=prod(pid);if(!A||!A.cad&&C.ausst&&C.ausst.hatProdukt(e,A))continue;const X=attXf(e,A);if(!(A.cad&&mesh3(model3,pick,e.id,A,X,z+uk(A))))prims3Mesh(model3,pick,e.id,A,X,z)}}});
 
 /* ================= Eigenschaften ================= */
 H.propsAdd.push((el,id)=>{if(!el||!/^ZS/.test(id)||!(el.ap||(el.app&&el.app.length)))return'';const P=el.ap&&prod(el.ap);let h='<div data-approps="1">';
@@ -555,8 +555,8 @@ let SETZ=null,SETZP=null;
 function setzenStart(ids){ids=ids.filter(id=>prod(id));if(!ids.length)return;SETZ={q:ids};SETZP=null;if(C.viewMode!=='plan'&&C.setView)try{C.setView('plan')}catch(e){}
  C.say('In den Plan klicken: «'+label(prod(ids[0]))+'» setzen (an der Wand richtet es sich aus).'+(ids.length>1?' Danach '+(ids.length-1)+' weitere.':'')+' Esc bricht ab.')}
 H.down.push((e,p)=>{if(!SETZ||C.viewMode!=='plan'||(e&&e.button>0))return false;const P=prod(SETZ.q[0]);if(!P){SETZ=null;return false}ensureSym(P);
- const pl=C.SYMB.symPlace(p,{s:'ap_'+P.id,rot:0}),el={id:C.nid('ZS'),lv:C.M.cur,s:'ap_'+P.id,ap:P.id,p:pl.p,rot:pl.rot||0,mir:false};C.M.symb.push(el);SETZ.q.shift();
- const next=SETZ.q.length?prod(SETZ.q[0]):null;if(!next){SETZ=null;SETZP=null}C.commitSel(el.id);C.say(label(P)+' gesetzt.'+(next?' Jetzt «'+label(next)+'» setzen (Esc = fertig).':' Ziehen verschiebt, Leertaste dreht.'));return true});
+ const pl=C.SYMB.symPlace(p,{s:'ap_'+P.id,rot:0}),el={id:C.nid('ZS'),lv:C.M.cur,s:'ap_'+P.id,ap:P.id,p:pl.p,rot:pl.rot||0,mir:false};C.M.symb.push(el);SETZ.q.shift();let zus='';for(const f of H.symGesetzt||[])zus+=f(el)||'';/* mod:vorwandstd */
+ const next=SETZ.q.length?prod(SETZ.q[0]):null;if(!next){SETZ=null;SETZP=null}C.commitSel(el.id);C.say(label(P)+' gesetzt.'+zus+(next?' Jetzt «'+label(next)+'» setzen (Esc = fertig).':' Ziehen verschiebt, Leertaste dreht.'));return true});
 H.move.push((e,p)=>{if(!SETZ||C.viewMode!=='plan'||!p)return false;SETZP=p;C.renderPlan();return false});
 H.keys.push((e,k)=>{if(SETZ&&(k==='escape'||e.key==='Escape')){SETZ=null;SETZP=null;C.renderPlan();C.say('Setzen beendet.');return true}return false});
 H.planDraw.push(lv=>{if(!SETZ||!SETZP||!C.SYMB)return'';const P=prod(SETZ.q[0]);if(!P)return'';const pl=C.SYMB.symPlace(SETZP,{s:'ap_'+P.id,rot:0}),G=C.SYMB.geoS({s:'ap_'+P.id,p:pl.p,rot:pl.rot||0,mir:false});
@@ -570,4 +570,4 @@ if(C.RB){C.RB.extra.push(()=>({tab:'Einfügen',group:'Apparate',icon:IC,label:'A
 C.EINFUEGEN=(C.EINFUEGEN||[]).concat([{id:'imp:apparate',name:'Apparateliste (Sanitas Troesch) …',info:'PDF, CSV, Excel oder Text',run:oeffnen}]);
 H.commands.push(s=>{if(/^(apparateliste( laden)?|sanitas( troesch)?|apparate laden)$/.test(s)){setTimeout(oeffnen,0);return'Apparateliste laden: Datei wählen oder Text einfügen.'}
  if(/^(apparate|apparateliste zeigen|sanitärapparate)$/.test(s)){setTimeout(()=>listeOeffnen(true),0);return'Liste «Apparate» geöffnet.'}return null});
-C.sanitas={ausZeilen,ausTabelle,textLesen,listeLesen,ifcLesen,umriss,vereinfachen,typOf,masse,oeffnen,listeOeffnen,cadDateien,cadZuordnen,seiteAbrufen,prod,items,geoMeta,label,uk,grund,get DLG(){return DLG},get SETZ(){return SETZ},get CADQ(){return CADQ}};
+C.sanitas={pdfSeiten,pdfZeilen,ausZeilen,ausTabelle,textLesen,listeLesen,ifcLesen,umriss,vereinfachen,typOf,masse,oeffnen,listeOeffnen,cadDateien,cadZuordnen,seiteAbrufen,prod,items,geoMeta,label,uk,grund,get DLG(){return DLG},get SETZ(){return SETZ},get CADQ(){return CADQ}};

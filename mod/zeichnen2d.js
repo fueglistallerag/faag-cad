@@ -106,19 +106,20 @@ function geoS(e){const S=SYM[e.s];if(!S)return{L:[],T:[]};const [w,d]=symSize(e)
   if(q[0]==='r')o.push({pts:rrect(q[1],q[2],q[3],q[4],q[6]).map(X),zu:1,thin:q[5]});
   else if(q[0]==='l')o.push({pts:q[1].map(X),zu:!!q[2],thin:q[3]});
   else if(q[0]==='e')o.push({pts:ell(q[1],q[2],q[3],q[4]).map(X),zu:1,thin:q[5]});
-  else if(q[0]==='c')o.push({pts:ell(q[1],q[2],q[3],q[3],32).map(X),zu:1,thin:q[4]});
+  else if(q[0]==='c')o.push({pts:ell(q[1],q[2],q[3],q[3],32).map(X),zu:1,thin:q[4],mk:q[5]});
   else if(q[0]==='f')o.push({pts:q[1].map(X),zu:1,fill:1});
-  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4],a:q[5]})}/* mod:symbole2 a = Textausrichtung */
+  else if(q[0]==='t')tx.push({p:X([q[1],q[2]]),s:q[3],h:q[4],a:q[5],mm:q[6]});
+  else if(q[0]==='g')o.push({pts:q[1].map(X),zu:1,thin:q[2],fu:q[3]})}/* mod:einrichtung g = Fläche halb durchsichtig *//* mod:symbole2 a = Textausrichtung */
  return{L:o,T:tx,box:[[0,0],[w,0],[w,d],[0,d]].map(X)}}
 
 /* ---------- mod:symbole – Farbe nach Phase, Fang, Ausrichten an der Wand, Griffe ---------- */
 // Neu rot, Abbruch gelb gestrichelt, Bestand schwarz (wie Wände im Umbau). Rot auch ohne Bestandswände, sobald Umbau gewählt oder ein Symbol Bestand ist.
-function symCol(e,isS){if(isS)return'#0a84ff';if(!e.ab&&C.autos&&C.autos.ist(e.s))return'#111';/* mod:autos Auto ist kein Bauteil, auch im Umbau nie rot */const pv=C.M.pv;if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
+function symCol(e,isS){if(isS)return'#0a84ff';if(!e.ab&&C.autos&&C.autos.ist(e.s))return'#111';/* mod:autos Auto ist kein Bauteil, auch im Umbau nie rot */const pv=C.M.pv;if(!e.ab&&SYM[e.s]&&SYM[e.s].fb)return SYM[e.s].fb;/* mod:einrichtung Baustelle in der Farbe des Bauinstallationsplans */if(pv==='bestand')return'#111';if(e.ab)return'#c9a000';
  if(pv!=='umbau')return'#111';/* mod:phasen2 rot nur im Umbau eines Projekts mit Bestand, nie im Neubau/Neuzustand */return(e.ph||'n')==='n'&&umbP()?'#e10600':'#111'}
 const umbP=()=>C.hasB()||(C.M[KS]||[]).some(x=>x.ph==='b');// mod:phasen2 Projekt hat Bestand = Umbau
 const DEGR=Math.PI/180,dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];
 // Wandflächen (Innen- und Aussenkante) des Geschosses als Strecken mit Normalen nach aussen (weg vom Mauerwerk)
-function faces(lv){const o=[];for(const w of C.M.walls){if(w.lv!==lv)continue;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length;
+function faces(lv,ign){const o=[];for(const w of C.M.walls){if(w.lv!==lv||ign&&w.li&&w.li.h===ign.id/* mod:liftschacht eigene Schachtwände */)continue;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length;
   for(const [dd,sg] of [[I.d[0],1],[I.d[n],-1]])o.push({a:C.pt(I,0,dd),b:C.pt(I,I.L,dd),u:I.u,n:[I.n[0]*sg,I.n[1]*sg],T:I.T,L:I.L})}return o}
 function xLn(f,g){const den=f.u[0]*g.u[1]-f.u[1]*g.u[0];if(Math.abs(den)<1e-6)return null;const r=[g.a[0]-f.a[0],g.a[1]-f.a[1]],t=(r[0]*g.u[1]-r[1]*g.u[0])/den,s=(r[0]*f.u[1]-r[1]*f.u[0])/den;
  if(t<-g.T-.05||t>f.L+g.T+.05||s<-f.T-.05||s>g.L+f.T+.05)return null;return[f.a[0]+f.u[0]*t,f.a[1]+f.u[1]*t]}
@@ -127,7 +128,7 @@ function symPts(lv,ign){const o=[];for(const s of C.M[KS]||[]){if(s.lv!==lv||s==
  for(let i=0;i<4;i++){o.push(b[i],mul(add(b[i],b[(i+1)%4]),.5))}}return o}
 // Symbol an der Stelle p setzen: an Wand ausrichten (Rückseite an die Wandkante) und mit Ecken/Kanten fangen
 function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.M.cur,tol=10/C.pv.s;let e={s:o.s,p:[...p],rot:o.rot||0,mir:!!o.mir,w:o.w,d:o.d};/* mod:symbole2 d */const [w,d]=symSize(e);let lab='',wall=null;
- const F=faces(lv);
+ const F=faces(lv,o.ign);
  if(S.wand&&!o.free){let bd=Infinity;for(const f of F){const r=sub(p,f.a),t=dot2(r,f.u),h=dot2(r,f.n);if(t<-.05||t>f.L+.05||h<=-.02)continue;if(h<d/2+.45&&h<bd){bd=h;wall={f,t}}}}
  if(wall){const f=wall.f;e.rot=Math.round(((Math.atan2(f.n[0],-f.n[1])/DEGR)%360+360)%360*100)/100;const foot=add(f.a,mul(f.u,wall.t));e.p=add(foot,mul(f.n,d/2));lab='an Wand';
   // entlang der Wand: Ecke an Raumecke (Schnitt mit anderer Wandkante) oder an Nachbarsymbol
@@ -187,7 +188,7 @@ function drawZ(e,isS){const col=colOf(e,isS);let o='';
 function drawS(e,isS){const G=geoS(e);if(!G.box)return'';/* mod:symbole2 unbekanntes Symbol */const col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */const lo=!isS&&C.symbole3&&C.symbole3.lose(e);/* mod:symbole3 lose Möbel fein und gestrichelt */let o=`<g data-sym="${e.s}"${lo?' data-lose="1"':''}>`;
  o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
  for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
-  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin?.13:.25)}"${da||(lo&&l.thin!==2?(l.thin?'':` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`):'')||(l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
+  o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="${l.fu?col:'none'}"${l.fu?` fill-opacity="${l.fu}"`:''} stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin===1||l.thin===2?.13:.25)}"${da||(lo&&l.thin!==2?` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`/* Christian 25.12.2026: loses Möbel ganz gestrichelt, auch Kissen und Decke */:'')||(l.thin===3?dash('strich'):l.thin===4?dash('strichpunkt'):l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
  for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="${t.a||'middle'}" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}/* mod:symbole2 */
  return o+'</g>'}
 const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
@@ -220,7 +221,7 @@ function mySnap(p,e,ignore){const tol=10/C.pv.s;let best=null,bd=tol;const lv=C.
  return{p:q,kind:sn.kind}}
 
 /* ---------- Werkzeuge ---------- */
-C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol','Symbol','Y','<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
+C.TOOLS.push(['zeichnen','Zeichnen','L','<path d="M4 19L19 4"/><path d="M4 12a8 8 0 0 1 8-8" opacity=".6"/><circle cx="16" cy="16" r="3"/>'],['symbol',(C.BIB_NAME=C.BIB_NAME||'Symbol'),'Y',/* Name des Knopfs an einer Stelle (Christian 23.12.2026, «Bibliothek» ist schon die Büro-Bibliothek (mod/biblio), Name offen) */'<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6h10v3"/><circle cx="12" cy="14.5" r="2.5"/>']);
 let lastTool=null;
 function hint(t){const h=$('#hint');if(!h)return;h.textContent=t;h.style.opacity=1;clearTimeout(hint.tm);hint.tm=setTimeout(()=>{h.style.opacity=0},9000)}
 function zHint(){if(C.tool==='zeichnen'){const s=SUB.find(x=>x[0]===st.zt);hint(s[1]+': '+(st.pts.length?st.pts.length+' Punkt(e) · ':'')+s[2]+' · Esc bricht ab · Alt = freier Winkel')}
@@ -230,7 +231,7 @@ C.HOOKS.toolOpt.push(tool=>{if(tool!==lastTool){st.pts=[];st.cur=null;st.snap=nu
   h+=`<div class="zrow"><select data-zo="la" title="Linienart">${LA.map(l=>`<option value="${l[0]}" ${l[0]===st.la?'selected':''}>${l[1]}</option>`).join('')}</select><select data-zo="sw" title="Strichstärke SIA 400">${SW.map(w=>`<option value="${w}" ${w===st.sw?'selected':''}>${w.toFixed(2)} mm</option>`).join('')}</select></div>`;
   if(st.zt==='schraff')h+=`<div class="zrow"><select data-zo="sch" title="Schraffur">${SCH.map(s=>`<option value="${s[0]}" ${s[0]===st.sch?'selected':''}>${s[1]}</option>`).join('')}</select></div>`;
   return h}
- if(tool==='symbol')return`<h4>Symbol</h4><p class="sub">${esc(SYM[st.sym].n)}${st.rot?' · '+st.rot+'°':''}${st.mir?' · gespiegelt':''}</p><div class="seg"><button data-zr="1">Drehen 90°</button><button data-zm="1">Spiegeln</button></div><p class="sub">Auswahl rechts in der Palette.</p>`;
+ if(tool==='symbol')return`<h4>${esc(C.BIB_NAME)}</h4><p class="sub">${esc(SYM[st.sym].n)}${st.rot?' · '+st.rot+'°':''}${st.mir?' · gespiegelt':''}</p><div class="seg"><button data-zr="1">Drehen 90°</button><button data-zm="1">Spiegeln</button></div><p class="sub">Auswahl rechts in der Palette.</p>`;
 });
 $('#topt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.zt){st.zt=b.dataset.zt;st.pts=[];C.toolOpt();zHint();C.renderPlan()}
@@ -255,7 +256,7 @@ function clickZ(q,e){const t=st.zt,p=st.pts;
   const el=mk(t==='text'?{t,pts,txt:'Text',h:2.5,sw:.18}:{t,pts,la:st.la,sw:st.sw});
   if(t==='text'){C.setTool('sel');C.select(el.id);setTimeout(()=>{const i=$('#props [data-zk="txt"]');if(i){i.focus();i.select()}},30)}}
  zHint();C.renderPlan()}
-function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'. Anklicken: Pfeil dreht, ziehen verschiebt.')}
+function setSym(q,pl){const S=SYM[st.sym];pl=pl||{p:q,rot:st.rot};const e={id:C.nid('ZS'),lv:C.M.cur,s:st.sym,p:pl.p,rot:pl.rot,mir:st.mir};if(S.vw)e.w=S.w;if(S.neu)S.neu(e);/* mod:lift Bürostandard */if(S.nr)e.nr=1+Math.max(0,...(C.M[KS]||[]).filter(x=>x.s===e.s&&x.lv===e.lv).map(x=>+x.nr||0));/* mod:symbole */C.M[KS].push(e);let zus='';for(const f of C.HOOKS.symGesetzt||[])zus+=f(e)||'';/* mod:vorwandstd */C.commit();C.say(S.n+' gesetzt'+(pl.wall?', an der Wand ausgerichtet':'')+'.'+zus+' Anklicken: Pfeil dreht, ziehen verschiebt.')}
 
 C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
  const g=e.target.closest&&e.target.closest('[data-zg]');
@@ -283,7 +284,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
 C.HOOKS.up.push((e,p)=>{if(!st.drag)return false;const d=st.drag;st.drag=null;
  if(d.i==='rot'&&!d.moved){d.el.rot=(Math.round((d.el.rot||0)/90)*90+90)%360;C.commit();C.say('Um 90° gedreht. Pfeil ziehen = frei drehen.');return true}// mod:symbole
  if(d.i==='mir'){if(symMir(d.el)){C.commit();C.say('Gespiegelt.')}else C.refresh();return true}
- if(d.moved)C.commit();else C.refresh();return true});
+ if(d.moved)C.commit();else C.losgelassen();return true});
 C.HOOKS.dbl.push((e,p)=>{if(C.tool!=='zeichnen')return false;if(st.zt==='pline'||st.zt==='schraff'){// Doppelklick setzt zwei Punkte am selben Ort
  while(st.pts.length>1&&len(sub(st.pts[st.pts.length-1],st.pts[st.pts.length-2]))<1e-4)st.pts.pop();finish()}return true});
 C.HOOKS.keys.push((e,k)=>{
@@ -299,7 +300,7 @@ const numI=(k,v,step=1)=>`<input type="number" data-zk="${k}" value="${v}" step=
 const phase=e=>(!umbP()&&!e.ab&&e.ph!=='b'?'':row('Status',sel('ph',e.ab?'ab':e.ph==='b'?'b':'n',[['b','Bestand'],['n','Neu (rot)'],['ab','Abbruch (gelb)']])))/* mod:phasen2 Neubau ohne Status */+(e.var?row('Variante',`<output>${esc(e.var)}</output>`):'');
 function palette(){const gs={};for(const [k,S] of Object.entries(SYM))for(const g of [S.g,...(S.g2||[])])(gs[g]=gs[g]||[]).push([k,S]);// mod:symbole g2
  return`<p class="ttl">Symbole</p><p class="sub">Massstäblich. Wählen, dann im Plan klicken: an der Wand richtet es sich von selbst aus, Ecken und Kanten fangen. Leertaste/Tab dreht, Alt = frei.</p>`+Object.entries(gs).map(([g,l])=>`<h4 style="margin:8px 0 2px">${esc(g)}</h4><div class="zpal">`+l.map(([k,S])=>`<button class="tpl ${k===st.sym?'on':''}" data-zsym="${k}" title="${esc(S.n)}">${symIcon(k)}<span>${esc(S.n)}</span></button>`).join('')+'</div>').join('')}
-function symIcon(k){const S=SYM[k],w=S.el?1:S.w,d=S.el?1:S.d,sc=26/Math.max(w,d),o=[];const tx=q=>[(q[0]*sc+(30-w*sc)/2).toFixed(1),(q[1]*sc+(30-d*sc)/2).toFixed(1)].join(',');
+function symIcon(k){if(SYM[k].ic)return SYM[k].ic;/* mod:einrichtung eigenes Bild (Baustelle) */const S=SYM[k],w=S.el?1:S.w,d=S.el?1:S.d,sc=26/Math.max(w,d),o=[];const tx=q=>[(q[0]*sc+(30-w*sc)/2).toFixed(1),(q[1]*sc+(30-d*sc)/2).toFixed(1)].join(',');
  for(const q of S.draw(w,d)){let pts=null,zu=1;if(q[0]==='r')pts=rrect(q[1],q[2],q[3],q[4],q[6]);else if(q[0]==='l'){pts=q[1];zu=0}else if(q[0]==='e')pts=ell(q[1],q[2],q[3],q[4],20);else if(q[0]==='c')pts=ell(q[1],q[2],q[3],q[3],16);else if(q[0]==='f'){o.push(`<polygon points="${q[1].map(tx).join(' ')}" fill="#333"/>`);continue}
   if(pts)o.push(`<${zu?'polygon':'polyline'} points="${pts.map(tx).join(' ')}" fill="none" stroke="#333" stroke-width="${q[0]==='r'&&!q[5]?1.1:.6}"/>`)}
  return`<svg viewBox="0 0 30 30" width="30" height="30" style="flex:none;background:#fff;border-radius:4px">${o.join('')}</svg>`}
@@ -307,7 +308,7 @@ C.HOOKS.props.push((el,id)=>{
  if(!el&&C.tool==='symbol')return palette();
  if(!el||!isMine(id))return null;
  if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// mod:symbole: Drehen/Spiegeln nur hier (eine Zeile), im Plan über die Griffe
-  row('Drehung °',`<span class="zrot">${numI('rot',el.rot||0,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row('Breite cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*100))):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
+  row('Drehung °',`<span class="zrot">${numI('rot',el.rot||0,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*100))):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
   `<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Im Plan: Pfeil anklicken = 90°, ziehen = frei drehen${S.sy?'':', ⇋ = spiegeln'}. Symbol ziehen verschiebt (fängt an Wand, Ecken, Kanten).</p>`;return h}
  const nm=(SUB.find(s=>s[0]===el.t)||[0,el.t])[1];let h=`<p class="ttl">${esc(nm)}</p><p class="sub">2D-Zeichnung, nur im Grundriss</p>`;
  if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));
@@ -340,9 +341,9 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.zk;if(!k)retu
 const MAT=new Map();
 /* ---------- 3D: einfache Körper für Sanitär, Küche, Möbel ---------- */
 C.HOOKS.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
- for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
-  for(const q of S.b3(w,dd)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
-   const poly=q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
+ for(const e of M[KS]||[]){const S=SYM[e.s];if(!S||!S.b3||C.formen3&&C.formen3.hat(e)/* mod:formen3 echte Formen */)continue;const i=M.levels.findIndex(l=>l.id===e.lv);if(i<0||(C.cutTop&&i>li))continue;const z=M.levels[i].z,X=symXf(e),[w,dd]=symSize(e);// mod:symbole2 Tiefe
+  for(const q of C.ausst?C.ausst.b3(e,S,w,dd):S.b3(w,dd)){/* mod:nassaus */const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
+   const poly=q[0]==='p'?q[1].map(X):q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4],24).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
   const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===WE?.35:.8,metalness:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat(base,'sym'+col);m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;model3.add(m);pick.push(m)}});
 

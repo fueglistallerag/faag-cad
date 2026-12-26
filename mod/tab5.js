@@ -24,7 +24,8 @@ const overSvg=()=>{if(!C.svg||MS.x<0)return false;const r=C.svg.getBoundingClien
 
 /* ---------- Namen ---------- */
 const KN={wall:'Wand',room:'Raum',stair:'Treppe',kamin:'Kamin',dim:'Masskette',text:'Text',roof:'Dach'};
-function nameOf(id){if(/^SDK:/.test(id)){const k=id.slice(4);if(k==='BP')return'Bodenplatte';const lv=C.lvOf(k);return'Geschossdecke über '+(lv?lv.name:k)}
+C.nameVon=id=>nameOf(id);// auch für Meldungen anderer Erweiterungen (mod:blattedit)
+function nameOf(id){if(id==='TERR:')return'Terrain';if(/^SDK:/.test(id)){const k=id.slice(4);if(k==='BP')return'Bodenplatte';const lv=C.lvOf(k);return'Geschossdecke über '+(lv?lv.name:k)}
  const k=C.kindOf(id),el=C.findAny(id);
  if(k==='wall')return'Wand '+id+(el&&el.type?' · '+el.type:'');
  if(k==='room')return'Raum '+((el&&el.name)||id);
@@ -40,7 +41,7 @@ function deckeId(){const M=C.M,i=M.levels.findIndex(l=>l.id===M.cur);if(i<0)retu
 function unterMaus(cx,cy){const out=[];if(!C.svg||!C.M)return out;const vm=C.viewMode,seen=new Set();
  const r=C.svg.getBoundingClientRect(),p=C.S2W?C.S2W(cx-r.left,cy-r.top):null;
  for(const e of document.elementsFromPoint(cx,cy)){if(!C.svg.contains(e)||e.closest('#t5ov'))continue;const g=e.closest('[data-id]');if(!g)continue;const id=g.dataset.id;
-  if(!id||seen.has(id)||id==='PK')continue;if(!(C.findAny(id)||/^SDK:/.test(id)||id==='DACH'))continue;seen.add(id);out.push({id,name:nameOf(id)})}
+  if(!id||seen.has(id)||id==='PK')continue;if(!(C.findAny(id)||/^(SDK|TERR):/.test(id)||id==='DACH'))continue;seen.add(id);out.push({id,name:nameOf(id)})}
  // Grundriss: die Geschossdecke unter dem Punkt (Boden dieses Geschosses = Decke über dem Geschoss darunter bzw. Bodenplatte)
  if(vm==='plan'&&p){const lv=C.M.cur,inR=C.M.rooms.some(q=>q.lv===lv&&q.poly&&q.poly.length>2&&pip(p,q.poly)),inW=out.some(c=>C.kindOf(c.id)==='wall');
   const did=deckeId();if(did&&(inR||inW)&&!seen.has(did)){seen.add(did);out.push({id:did,name:nameOf(did),umriss:()=>deckeUmriss(lv)})}}
@@ -81,7 +82,7 @@ function endPre(quiet){if(!PRE)return;PRE=null;const d=document.getElementById('
 function startPre(back){const L=unterMaus(MS.x,MS.y);if(!L.length)return false;PRE={x:MS.x,y:MS.y,L,i:back?L.length-1:0};showPre();return true}
 function stepPre(back){PRE.i=(PRE.i+(back?PRE.L.length-1:1))%PRE.L.length;showPre()}
 // Klick wählt das vorgemerkte
-H.down.unshift(e=>{if(!PRE||e.button!==0)return false;const c=PRE.L[PRE.i];endPre(true);e.preventDefault();e.stopPropagation();
+H.down.unshift(e=>{if(!PRE||e.button!==0)return false;const c=PRE.L[PRE.i];endPre(true);e.preventDefault();e.stopPropagation();if('teil' in c)C.selTeil=c.teil;/* Brüstung für sich */
  C.select(c.id);if(C.renderPlan)C.renderPlan();C.say(c.name+' gewählt.');return true});
 
 /* ---------- Kette verbundener Wände ---------- */

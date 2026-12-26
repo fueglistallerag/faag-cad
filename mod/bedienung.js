@@ -21,9 +21,10 @@ function xhInit(){const plan=document.getElementById('plan'),svg=C.svg;if(!plan|
  const st=document.createElement('style');st.textContent=
   '#bdxh{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;display:none}'+
   '#bdxh>i{position:absolute;display:block;background:rgba(22,24,29,.55)}'+
-  '#bdxh>.h{left:0;right:0;height:1px;top:0}#bdxh>.v{top:0;bottom:0;width:1px;left:0}'+
-  '#bdxh>.b{box-sizing:border-box;width:11px;height:11px;background:none;border:1px solid #16181d;left:0;top:0}'+
-  '#bdxh>.b.f{border:2px solid '+ORANGE+';width:15px;height:15px}'+/* Kreuz genau durch die Quadratmitte (Christian 13.12.2026) */
+  '#bdxh>i{will-change:transform}#bdxh>.h{left:0;right:0;height:var(--l,1px);top:0}#bdxh>.v{top:0;bottom:0;width:var(--l,1px);left:0}'+
+  '#bdxh>.b{box-sizing:border-box;width:var(--q,11px);height:var(--q,11px);background:none;border:var(--l,1px) solid #16181d;left:0;top:0}'+
+  '#bdxh>.b.f{border:2px solid '+ORANGE+';}'+/* Kreuz genau durch die Quadratmitte (Christian 13.12.2026) */
+  /* Linien und Quadrat sind ein Element und bewegen sich im selben Bild, der Mauszeiger des Computers ist dabei weg (Christian 26.12.2026: «Das Fadenkreuz sollte immer zusammensein»). Aussehen unverändert lassen (25.12.2026) */
   'body.bdxh #svg,body.bdxh #svg *{cursor:none!important}'+
   '#bdlv{position:absolute;z-index:60;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;min-width:250px}'+
   '#bdlv label{display:block;margin:4px 0;cursor:pointer}#bdlv .r{display:flex;gap:6px;align-items:center;margin-top:8px}#bdlv input[type=number]{width:54px}'+
@@ -46,12 +47,13 @@ function xhMove(e){if(!XW)return;if(!xhOn()||C.panSt){xhHide();return}
  let x=e.clientX-r.left,y=e.clientY-r.top,f=false;
  // Fangpunkt: aktueller Fang des Werkzeugs, wenn nahe beim Mauszeiger (Tooltipps zeigen dasselbe)
  const s=C.snapInfo;
- if(C.viewMode==='plan'&&C.tool!=='sel'&&s&&s.p){const q=C.W2S(s.p);if(Math.hypot(q[0]-x,q[1]-y)<40){x=q[0];y=q[1];f=!!(s.fang||s.kind)}}
+ if(C.viewMode==='plan'&&C.tool!=='sel'&&s&&s.p){const q=C.W2S(s.p);if(Math.hypot(q[0]-x,q[1]-y)<40){const g=!!(s.fang||s.kind);if(g||Math.hypot(q[0]-x,q[1]-y)>2){x=q[0];y=q[1];f=g}}}
  LASTXY=[x,y,f];
- XW.style.cssText=`display:block;left:${r.left-pr.left}px;top:${r.top-pr.top}px;width:${r.width}px;height:${r.height}px`;
- XH.style.transform=`translateY(${Math.round(y)}px)`;XV.style.transform=`translateX(${Math.round(x)}px)`;
- const b=f?7:5;XB.style.transform=`translate(${Math.round(x)-b}px,${Math.round(y)-b}px)`;XB.className='b'+(f?' f':'');
- document.body.classList.add('bdxh')}
+ // Alles auf ganze Bildpunkte des Bildschirms gerundet (auch bei Browserzoom 90 % oder 110 %): das Kreuz geht genau durch die Mitte des Quadrats
+ const d=window.devicePixelRatio||1,l=Math.max(1,Math.round(d)),b=Math.round((f?7:5)*d),px=n=>n/d+'px',ox=Math.round((r.left+x)*d)/d-r.left,oy=Math.round((r.top+y)*d)/d-r.top;
+ XW.style.cssText=`display:block;left:${r.left-pr.left}px;top:${r.top-pr.top}px;width:${r.width}px;height:${r.height}px;--l:${px(l)};--q:${px(2*b+l)}`;
+ XH.style.transform=`translateY(${oy}px)`;XV.style.transform=`translateX(${ox}px)`;XB.style.transform=`translate(${ox-b/d}px,${oy-b/d}px)`;XB.className='b'+(f?' f':'');
+ const k=document.body.classList;if(!k.contains('bdxh'))k.add('bdxh')}
 
 /* ---------- 2. Fang beim Vermassen ---------- */
 const PLAB={end:'Wandende',ecke:'Wandecke',mid:'Mitte',int:'Schnittpunkt',perp:'Lot',kante:'Wandkante',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
@@ -118,13 +120,14 @@ function copyLevel(src,nl,ganz){const M=C.M,map=new Map();let cnt=0;
  const AU=ganz?null:new Set(C.aussenWaende?C.aussenWaende(src.id):M.walls.filter(w=>w.lv===src.id&&String(w.type).startsWith('AW')));/* Aussenwände aus der Lage am Umriss (mod/symbole3), nicht nach Typ */
  for(const w of M.walls.filter(w=>w.lv===src.id&&(ganz||AU.has(w)))){const c=ganz?cl(w):{a:[...w.a],b:[...w.b],type:w.type};c.id=C.nid('W');c.lv=nl.id;map.set(w.id,c.id);M.walls.push(c);cnt++}
  if(!ganz)return cnt;
+ for(const id of map.values()){const w=M.walls.find(x=>x.id===id);if(w&&w.vw&&map.has(w.vw.h))w.vw.h=map.get(w.vw.h)}// mod:vorwandstd Vorwand an der kopierten Wand
  for(const o of M.open.filter(o=>map.has(o.wall))){const c=cl(o);c.id=C.nid(o.kind==='fenster'?'F':o.kind==='tuer'?'T':(o.id.match(/^[A-Z]+/)||['F'])[0]);c.wall=map.get(o.wall);M.open.push(c);cnt++}
  const P={rooms:'R',stairs:'S',texts:'TX',dims:'D'};
  for(const k of Object.keys(P))for(const e of (M[k]||[]).filter(e=>e.lv===src.id)){const c=cl(e);c.id=C.nid(P[k]);c.lv=nl.id;M[k].push(c);cnt++}
  if(M.kamine)for(const e of M.kamine.filter(e=>e.lv===src.id)){const c=cl(e);c.id=xidNew(M.kamine,'K');c.lv=nl.id;M.kamine.push(c);cnt++}
  // Erweiterungen (2D, Symbole, Stützen …), soweit sie zum Geschoss gehören
  for(const x of C.XK){if(['walls','rooms','open','dims','texts','stairs'].includes(x.k))continue;const arr=M[x.k];if(!Array.isArray(arr))continue;
-  for(const e of arr.filter(e=>e&&e.lv===src.id)){const c=cl(e);c.id=xidNew(arr.concat(M.store&&M.store[x.k]||[]),x.pre);c.lv=nl.id;if(c.wall&&map.has(c.wall))c.wall=map.get(c.wall);arr.push(c);cnt++}}
+  for(const e of arr.filter(e=>e&&e.lv===src.id)){const c=cl(e);c.id=xidNew(arr.concat(M.store&&M.store[x.k]||[]),x.pre);c.lv=nl.id;if(c.wall&&map.has(c.wall))c.wall=map.get(c.wall);if(c.vw&&map.has(c.vw))c.vw=map.get(c.vw);if(c.wb&&map.has(c.wb.w))c.wb.w=map.get(c.wb.w);/* mod:vorwandstd Apparat hängt an der Vorwand des neuen Geschosses */arr.push(c);cnt++}}
  return cnt}
 function geschossNeu(n,ganz,srcId){const M=C.M;n=Math.max(1,Math.min(30,Math.round(n||1)));const src=C.lvOf(srcId||M.cur)||M.levels[M.levels.length-1];const made=[];
  for(let i=0;i<n;i++){const nl=newLevel(src);copyLevel(src,nl,ganz);made.push(nl)}

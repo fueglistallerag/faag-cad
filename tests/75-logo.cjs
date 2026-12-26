@@ -21,10 +21,9 @@ await p.locator('header').screenshot({path:'/tmp/logo-kopf-strich.png'});
 await p.click('#hbtn');await p.waitForTimeout(200);
 ok(await ev(()=>{const k=document.querySelector('#help .lghd');return !!k&&!!k.querySelector('svg')&&/Logo \/ Name/.test(document.querySelector('#help').textContent)}),'Hilfe mit Logo und Zeile «Logo / Name»');
 await p.click('#hclose');
-// Planblatt: «erstellt mit BAUZENTRO CAD» klein unten rechts, ausserhalb des Plankopfs
+// Planblatt: kein «erstellt mit …» mehr (Christian 25.12.2026), auch nicht im Export/PDF
 await p.click('[data-pb="p+:"]');await p.waitForTimeout(500);
-r=await ev(()=>{const g=document.querySelector('#svg [data-lgpk]'),k=document.querySelector('#svg [data-pk] rect');if(!g||!k)return null;const a=g.getBoundingClientRect(),b=k.getBoundingClientRect();return{t:g.textContent,unter:a.top>=b.bottom-0.5,rechts:Math.abs(a.right-b.right)<3}});
-ok(r&&/erstellt mit BAUZENTRO \| CAD/.test(r.t)&&r.unter&&r.rechts,'Planblatt: Hinweis unter dem Plankopf '+JSON.stringify(r));
-ok(await ev(()=>/erstellt mit BAUZENTRO \| CAD/.test(CAD.paperSvg(CAD.shCur(),true))),'auch im Export/PDF');
+ok(await ev(()=>!document.querySelector('#svg [data-lgpk]')&&!/erstellt mit/.test(document.querySelector('#svg').innerHTML)),'Planblatt ohne «erstellt mit»');
+ok(await ev(()=>!/erstellt mit/.test(CAD.paperSvg(CAD.shCur(),true))),'auch im Export/PDF nicht');
 await p.screenshot({path:'/tmp/logo-blatt.png'});
 console.log('errs',JSON.stringify(errs));await zu()})();

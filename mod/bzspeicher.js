@@ -16,7 +16,10 @@ const lsS=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return fals
 const lsD=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const jp=s=>{try{return s?JSON.parse(s):null}catch(e){return null}};
 const P=()=>window.BZ_SERVER&&window.BZ_SERVER.projekt||null;
-const api=()=>{const b=C.bauzentro||window.BZ_BRUECKE;return b&&b.stand||null};
+// Fehler auf dem Weg zu BAUZENTRO tragen `netz`, damit ein Fehler im CAD selbst nie als «keine Verbindung» erscheint (Projekt 911, 24.12.2026)
+const WEGE=new WeakMap();
+const api=()=>{const b=C.bauzentro||window.BZ_BRUECKE,s=b&&b.stand;if(!s)return null;
+ if(!WEGE.has(s))WEGE.set(s,new Proxy(s,{get:(o,k)=>typeof o[k]!=='function'?o[k]:async(...a)=>{try{return await o[k](...a)}catch(e){if(e&&typeof e==='object'&&!e.status)e.netz=true;throw e}}}));return WEGE.get(s)};
 const meins=()=>{const p=P();return!!(p&&p.id&&C.M&&C.M.bzId===p.id)};
 const U=()=>window.UNTERLAGE;
 // Prüfzahl (53 Bit, schnell): nur zum Vergleichen, keine Sicherheit
@@ -27,7 +30,7 @@ const zeit=t=>{const d=new Date(t),z=d.toLocaleTimeString('de-CH',{hour:'2-digit
 /* ================= Zustand ================= */
 const S={bereit:false,v:0,fp:null,am:null,anl:{},offen:null/* Unterlagen, die noch geladen werden */,ruhig:true/* nichts gespeichert, seit nichts getan wurde */,schmutz:false,tat:0/* zuletzt hier gezeichnet */,
  laeuft:null,nochmal:false,konf:null,fehler:null/* {art,text} */,lokOk:true,art:null/* Art des nächsten Speicherns */,warte:0};
-let EINGABE=0;for(const t of['pointerdown','keydown','drop','paste'])window.addEventListener(t,e=>{if(e.isTrusted)EINGABE=Date.now()},true);
+let EINGABE=0;for(const t of['pointerdown','keydown','drop','paste'])window.addEventListener(t,e=>{if(e.isTrusted&&document.documentElement.classList.contains('bereit'))EINGABE=Date.now()},true);// Klick oder Taste, solange noch die Ladeansicht steht, ist kein Zeichnen
 
 /* ================= Browser: IndexedDB als zweiter Ort ================= */
 let dbP=null;
@@ -37,8 +40,8 @@ async function fremd(name,store,mode,f){const d=await new Promise((q,x)=>{const 
  try{return await new Promise((q,x)=>{const t=d.transaction(store,mode),r=f(t.objectStore(store));t.oncomplete=()=>q(r&&r.result);t.onerror=t.onabort=()=>x(t.error)})}finally{d.close()}}
 
 /* ================= Vergleichen: was zählt als Änderung ================= */
-const NUR_SICHT=new Set(['cur','ans','av','pv','curSheet']);
-function fpModell(m){const kin=C.KINDS||[];return hz(JSON.stringify(m,function(k,v){return this===m&&(NUR_SICHT.has(k)||kin.includes(k))?undefined:v}))}
+const NUR_SICHT=new Set(['cur','ans','secA','av','pv','curSheet']);
+function fpModell(m,alt){const kin=C.KINDS||[];return hz(JSON.stringify(m,function(k,v){return this===m&&(NUR_SICHT.has(k)&&!(alt&&k==='secA')||kin.includes(k))?undefined:v}))}/* alt: Prüfzahl bis 25.12.2026, da zählte der gewählte Schnitt noch mit */
 const ulKurz=()=>{const L=U()&&U().UL;if(!L)return'';return JSON.stringify(L,(k,v)=>k[0]==='_'||k==='vis'||k==='fehlt'||k==='daten'?undefined:k==='ents'&&Array.isArray(v)?v.length:k==='src'?undefined:Array.isArray(v)&&!v.length?undefined:v)};
 async function fpJetzt(){const m=fpModell(C.M),u=S.offen?'offen':hz(ulKurz());return m+'.'+u+'.'+(await fotoZahl())}
 async function fotoZahl(){try{const f=C.fotoab&&C.fotoab.ablage?await C.fotoab.ablage.holen():null;return f?hz(JSON.stringify([f.name,f.blob&&f.blob.size,f.p,f.pins,f.hell,f.vg&&f.vg.size])):'0'}catch(e){return'0'}}
@@ -62,24 +65,26 @@ function lokalLesen(){const id=P().id,z=jp(lsG(MK(id))),bk=lsG(BK(id)),pr=lsG('b
 // Wird von mod:bzserver beim Start gerufen, bevor irgendetwas gezeichnet wird. true = das Modell wurde gewechselt.
 function start(){const p=P();if(!p||!p.id)return false;
  const L=lokalLesen(),srv=window.BZ_SERVER.stand;let neu=false;
- if(L.s){const m=jp(L.s);if(m&&m.levels){if(!(C.M&&C.M.bzId===p.id&&lsG('bzcad-proto-v4')===L.s)){C.setModel(m);neu=true}}else L.s=null}
+ if(L.s){const m=jp(L.s);if(m&&m.levels){if(!(C.M&&C.M.bzId===p.id&&lsG('bzcad-proto-v4')===L.s)){try{C.setModel(m)}catch(e){C.setModel(C.blank());defekt(e);return true}neu=true}}else L.s=null}
  if(!L.s){C.setModel(C.blank());const k=C.pkGet();k.projekt=p.name||'';k.projnr=p.nummer||'';k.adresse='';k.bauherr='';k.parzelle=p.parzelle||'';k.gemeinde='';neu=true}
  C.M.bzId=p.id;C.M.projId='BZ'+p.id;
  if(L.z){S.v=L.z.v||0;S.fp=L.z.fp||null;S.am=L.z.am||null;S.anl=L.z.anl||{};S.tat=L.z.tat||0}
  // Steht im BAUZENTRO etwas, das hier fehlt, zuerst laden, dann zeichnen lassen.
  if(L.suche||(srv&&(!L.s||(S.v&&srv.version>S.v))))decke('Zeichnung wird aus BAUZENTRO geladen …');
- setTimeout(()=>anfang(L,srv).catch(e=>{console.warn('bzspeicher',e);aufdecken();S.bereit=true;stoerung(e)}),0);
+ setTimeout(()=>los(L,srv),0);
  return neu}
+// Ohne die Zeichnung (weder hier noch aus BAUZENTRO) gibt es kein leeres Blatt, sondern einen neuen Versuch
+function los(L,srv){return anfang(L,srv).catch(e=>{console.warn('bzspeicher',e);if(S.defekt)return;if(!S.bereit&&!L.s){spaeter(e,()=>los(L,srv));return}aufdecken();S.bereit=true;stoerung(e)})}
 async function anfang(L,srv){const p=P(),a=api();
- if(L.suche){let r=null;try{r=await idb('readonly',t=>t.get('stand:'+p.id))}catch(e){}
+ if(L.suche){L.suche=false;let r=null;try{r=await idb('readonly',t=>t.get('stand:'+p.id))}catch(e){}
   if(r&&r.h===L.z.h){L.s=r.s;ersetzen(jp(r.s))}
   else if(L.not&&jp(L.not)){L.s=L.not;ersetzen(jp(L.not));S.v=0;S.fp=null}/* unklar, wie alt: wie ein eigener Stand behandeln, nie still speichern */
   else{L.s=null;S.v=0;S.fp=null}}
  if(!a){aufdecken();S.bereit=true;S.fehler={art:'alt'};lokal();kopf();return}
- if(srv===undefined){try{srv=await a.aktuell()}catch(e){aufdecken();S.bereit=true;S.schmutz=true;stoerung(e);return}}
+ if(srv===undefined){try{srv=await a.aktuell()}catch(e){if(!L.s&&e.status!==404)throw e;aufdecken();S.bereit=true;S.schmutz=true;stoerung(e);return}}
  await bilderDa();
  if(!srv){// im BAUZENTRO noch nichts
-  S.v=0;
+  S.v=0;S.fehler=null;S.warte=0;
   if(L.s&&(!leer(jp(L.s))||anlagenDa())){
    if(L.neben&&jp(L.neben)&&fpModell(jp(L.neben))!==fpModell(jp(L.s)))try{await sichern(L.neben,0,'NEBEN')}catch(e){}
    S.uebernahme=L.s;S.schmutz=true;S.ruhig=false}
@@ -87,7 +92,7 @@ async function anfang(L,srv){const p=P(),a=api();
   S.bereit=true;aufdecken();lokal();kopf();if(S.uebernahme)await senden();return}
  const jetzt=await fpJetzt();
  // Führt das CAD beim Öffnen selbst etwas nach, ist das keine Änderung: es zählt, ob der Browser-Stand dem letzten Speichern entspricht
- if(L.s&&S.fp&&S.fp!==jetzt&&[fpModell(jp(L.s)),...jetzt.split('.').slice(1)].join('.')===S.fp){S.fp=jetzt;merken(L.z.h)}
+ if(L.s&&S.fp&&S.fp!==jetzt&&[false,true].some(alt=>[fpModell(jp(L.s),alt),...jetzt.split('.').slice(1)].join('.')===S.fp)){S.fp=jetzt;merken(L.z.h)}
  if(!L.s||(leer(jp(L.s))&&!anlagenDa()&&!S.v)){await laden(srv);return}
  if(srv.version===S.v){const geaendert=S.fp!==jetzt;S.bereit=true;aufdecken();S.ruhig=!geaendert;S.schmutz=geaendert;kopf();if(geaendert)await senden();nachholen();return}
  if(S.v&&srv.version>S.v&&S.fp===jetzt){await laden(srv);return}
@@ -96,10 +101,24 @@ const anlagenDa=()=>{const L=U()&&U().UL;return!!L&&Object.values(L).some(a=>a.l
 // Bilder der Unterlagen kommen beim Start aus IndexedDB: kurz warten, damit nichts als «fehlt» gilt
 async function bilderDa(){for(let i=0;i<30&&U()&&Object.values(U().UL||{}).flat().some(u=>u.kind==='img'&&u.img&&!u.img.src);i++)await new Promise(q=>setTimeout(q,100))}
 
-function ersetzen(m){const cur=C.M&&C.M.cur;if(!m||!m.levels)throw new Error('Zeichnung nicht lesbar.');
- C.setModel(m);C.M.bzId=P().id;C.M.projId='BZ'+P().id;if(cur&&m.levels.some(l=>l.id===cur))C.M.cur=cur;
- C.sel=null;if(C.hl)C.hl.clear();C.drawPts=[];C.lastSnap=C.snap();C.commit();C.undoS=[];C.redoS=[];/* Rückgängig führt nie in den ersetzten Stand zurück */
+function ersetzen(m,still){const sicht=still&&C.zuletzt?C.zuletzt.lesen():null,cur=C.M&&C.M.cur;if(!m||!m.levels)throw new Error('Zeichnung nicht lesbar.');
+ try{C.setModel(m)}catch(e){defekt(e);throw e}
+ C.M.bzId=P().id;C.M.projId='BZ'+P().id;if(cur&&m.levels.some(l=>l.id===cur))C.M.cur=cur;
+ C.sel=null;if(C.hl)C.hl.clear();C.drawPts=[];C.lastSnap=C.snap();try{C.commit()}catch(e){zeichenfehler(e)}C.undoS=[];C.redoS=[];/* Rückgängig führt nie in den ersetzten Stand zurück */
+ if(sicht){C.zuletzt.anwenden(sicht);return}/* Neues von jemand anderem: Ansicht und Ausschnitt bleiben */
  try{window.__cad.fitPlan();C.renderPlan();if(C.fit3)C.fit3()}catch(e){}}
+
+// Die Zeichnung ist da und vollständig, nur ein Teil der Ansicht bricht beim Zeichnen ab: sagen, was es ist, und normal weiterspeichern
+function zeichenfehler(e){console.warn('bzspeicher: Zeichnen',e);S.zf=String(e&&e.message||e);setTimeout(()=>C.say('Ein Teil der Ansicht liess sich nicht zeichnen ('+esc(S.zf)+'). Die Zeichnung selbst ist vollständig geladen.'),0)}
+// Die Zeichnung lässt sich gar nicht öffnen: nichts mehr schreiben, weder hier noch in BAUZENTRO
+function defekt(e){console.warn('bzspeicher: Öffnen',e);S.bereit=false;S.defekt=String(e&&e.message||e);
+ decke('Die Zeichnung ist noch da, liess sich hier aber nicht öffnen: '+S.defekt+'. Es wird nichts überschrieben.',()=>location.reload(),'Seite neu laden')}
+// Noch nichts geladen und BAUZENTRO antwortet nicht: Decke lassen, von selbst wieder versuchen (auch sobald das Netz oder das Fenster zurück ist)
+let WIEDER=null,ZW=0;
+function spaeter(e,fn){const st=e&&e.status,ab=st===401,netz=ab||e&&e.netz||st>=500||st===429,los=()=>{if(WIEDER!==los)return;WIEDER=null;clearTimeout(ZW);decke('Zeichnung wird aus BAUZENTRO geladen …');fn()};
+ clearTimeout(ZW);WIEDER=los;S.fehler=ab?{art:'anmelden'}:netz?{art:'netz'}:{art:'fehler',text:String(e&&e.message||e)};S.warte=Math.min(60e3,(S.warte||2500)*2);if(netz)ZW=setTimeout(los,S.warte);
+ decke(ab?'Die Anmeldung in BAUZENTRO ist abgelaufen. Nach dem Anmelden im neuen Fenster geht es hier von selbst weiter.':netz?'BAUZENTRO ist gerade nicht erreichbar. Deine Zeichnung ist nicht weg, sie wird geladen, sobald die Verbindung da ist.':'Die Zeichnung konnte nicht aus BAUZENTRO geladen werden: '+(e&&e.message||e),
+  ab?()=>window.open('/anmelden','_blank'):los,ab?'Neu anmelden':'');kopf()}
 
 /* ================= Packen: grosse Teile einzeln, nach Prüfsumme ================= */
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -170,11 +189,11 @@ async function holen(k){const t=JSON.parse(dec.decode(await ungz(await api().hol
 async function laden(k,o={}){if(!o.still)decke('Zeichnung wird aus BAUZENTRO geladen …');
  let t;try{t=o.t||await holen(k)}catch(e){// Ohne die Zeichnung aus BAUZENTRO nie auf einem leeren Blatt anfangen lassen
   if(o.still||S.bereit){aufdecken();throw e}
-  decke('Die Zeichnung konnte nicht aus BAUZENTRO geladen werden: '+(e&&e.message||e),()=>{decke('Zeichnung wird aus BAUZENTRO geladen …');laden(k,o).catch(()=>{})});stoerung(e);return}
+  spaeter(e,()=>laden(k,o).catch(x=>console.warn('bzspeicher',x)));return}
  const mid=S.lade=Math.random(),seit=Date.now();S.offen=t.anlagen||[];EINGABE=0;S.ruhig=true;S.schmutz=false;S.bereit=true;
- ersetzen(t.modell);if(!o.still&&!o.zurueck&&C.viewMode==='sit'&&!leer(C.M))try{(C.setView||window.__cad.setView)('plan')}catch(e){}
+ ersetzen(t.modell,o.still);if(!o.still&&!o.zurueck&&C.viewMode==='sit'&&!leer(C.M))try{(C.setView||window.__cad.setView)('plan')}catch(e){}
  if(o.zurueck){S.art='ZURUECK';S.schmutz=true;S.ruhig=false}
- if(!o.zurueck){S.v=k.version;S.am=k.am}S.konf=null;S.fehler=null;S.uebernahme=null;
+ if(!o.zurueck){S.v=k.version;S.am=k.am}S.konf=null;S.fehler=null;S.warte=0;S.uebernahme=null;
  aufdecken();kopf();
  for(let i=0;S.offen&&S.lade===mid;i++){try{await anlagenSetzen(JSON.parse(JSON.stringify(S.offen)),mid,seit);if(S.lade===mid)S.offen=null}
   catch(e){console.warn('Unterlagen',e);if(i>4){C.say('Die Unterlagen (Pläne) zu dieser Zeichnung liessen sich noch nicht laden. Sie bleiben in BAUZENTRO; Seite neu laden versucht es nochmals.');break}await new Promise(q=>setTimeout(q,3000*(i+1)))}}
@@ -202,7 +221,7 @@ async function sendenEinmal(){const a=api();if(!a||!S.bereit||!meins()||S.konf)r
   if(ZUGROSS.length)C.say('Zu gross für BAUZENTRO (über 55 MB), nur in diesem Browser: '+ZUGROSS.map(esc).join(', ')+'.')}
  catch(e){S.schmutz=true;if(e.status===409){let akt=e.aktuell;if(!akt)akt=await a.aktuell().catch(()=>null);if(akt)return zusammentreffen(akt);S.v=0}
   stoerung(e)}}
-function stoerung(e){const st=e&&e.status;S.fehler=st===401?{art:'anmelden'}:st===403?{art:'lesen'}:st===404?{art:'alt'}:st===400||st===413?{art:'nein',text:String(e.message||e)}:{art:'netz'};
+function stoerung(e){const st=e&&e.status;S.fehler=st===401?{art:'anmelden'}:st===403?{art:'lesen'}:st===404?{art:'alt'}:st===400||st===413?{art:'nein',text:String(e.message||e)}:st||e&&e.netz?{art:'netz'}:{art:'fehler',text:String(e&&e.message||e)};
  S.warte=Math.min(120e3,(S.warte||5e3)*2);if(S.fehler.art!=='alt'&&S.fehler.art!=='lesen')plane(S.warte);kopf()}
 let ZS=0,ZL=0,ERST=0;
 function plane(ms){clearTimeout(ZS);ZS=setTimeout(()=>{if(C.drag||(C.drawPts&&C.drawPts.length&&Date.now()-ERST<60e3)){plane(700);return}ERST=0;(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>senden().catch(e=>console.warn('bzspeicher',e)),{timeout:2000})},ms)}
@@ -266,10 +285,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>.bzsF{position:fixed;inset:
 .bzsF .fuss{display:flex;justify-content:flex-end;margin-top:12px}.bzsF .liste{overflow:auto;border-top:1px solid #e3e7ec}.bzsF .z{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #e3e7ec}
 .bzsF .z small{display:block;color:#666}.bzsF .z i{font-style:normal;background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:11.5px;margin-left:4px}.bzsF .z em{font-style:normal;color:#2e7d32;font-weight:600;padding-right:8px}#pjst.klick{cursor:pointer}#pjst.klick:hover{text-decoration:underline}</style>`);
 function fenster(id,html){const alt=document.getElementById(id);if(alt)alt.remove();const d=document.createElement('div');d.id=id;d.className='bzsF';d.innerHTML='<div role="dialog" aria-modal="true">'+html+'</div>';document.body.appendChild(d);return d}
-function decke(t,nochmals){const d=fenster('bzDecke',`<p style="margin:0">${esc(t)}</p>${nochmals?'<div class="fuss"><button data-bzs="nochmals">Nochmals versuchen</button></div>':''}`);if(nochmals)d.querySelector('button').onclick=nochmals}
+function decke(t,nochmals,knopf){const d=fenster('bzDecke',`<p style="margin:0">${esc(t)}</p>${nochmals?'<div class="fuss"><button data-bzs="nochmals">'+esc(knopf||'Nochmals versuchen')+'</button></div>':''}`);if(nochmals)d.querySelector('button').onclick=nochmals}
 function aufdecken(){const d=$('#bzDecke');if(d)d.remove()}
 // Was oben neben dem Projektnamen steht (mod/oberflaeche.js head()). null = nicht im BAUZENTRO, dann gilt die bisherige Anzeige.
 function status(){if(!P())return null;const f=S.fehler,ok=(t,h)=>({t,c:'ok',h}),gelb=(t,h)=>({t,c:'alt',h}),rot=(t,h)=>({t,c:'warn',h});
+ if(S.defekt)return rot('nicht geöffnet','Die Zeichnung liess sich nicht öffnen: '+S.defekt+'. Es wird nichts überschrieben.');
  if(!meins())return gelb('nur in diesem Browser, nicht im Projekt gespeichert','Diese Zeichnung gehört nicht zum gewählten Projekt. Oben das Projekt wählen, um dort weiterzuzeichnen.');
  if(!S.bereit)return gelb('wird geladen …','');
  const nurHier=S.lokOk?'nur in diesem Browser':'NICHT gespeichert';
@@ -277,6 +297,7 @@ function status(){if(!P())return null;const f=S.fehler,ok=(t,h)=>({t,c:'ok',h}),
  if(f&&f.art==='anmelden')return rot(nurHier+' – neu anmelden','Die Anmeldung in BAUZENTRO ist abgelaufen. Klicken öffnet die Anmeldung in einem neuen Fenster, danach geht es hier von selbst weiter.');
  if(f&&f.art==='lesen')return gelb('nur lesen – wird nicht gespeichert','Dein Zugang in BAUZENTRO darf nur lesen.');
  if(f&&f.art==='nein')return rot(nurHier+' – nicht angenommen',f.text);
+ if(f&&f.art==='fehler')return rot(nurHier+' – Fehler beim Speichern','Im CAD ging beim Speichern etwas schief: '+f.text+'. Es wird von selbst nochmals versucht.');
  if(f&&f.art==='netz')return rot(nurHier+' – keine Verbindung','BAUZENTRO ist nicht erreichbar. Weiterzeichnen geht; sobald die Verbindung da ist, wird von selbst gespeichert.');
  if(!api()||f&&f.art==='alt')return gelb(S.lokOk?'nur in diesem Browser gespeichert':nurHier,'Das Speichern in BAUZENTRO kommt mit dem nächsten Aufspielen von BAUZENTRO. Bis dahin liegt die Zeichnung nur in diesem Browser.');
  if(S.laeuft||S.schmutz)return gelb('wird in BAUZENTRO gespeichert …','Im Browser ist die Änderung schon gesichert.');
@@ -284,13 +305,13 @@ function status(){if(!P())return null;const f=S.fehler,ok=(t,h)=>({t,c:'ok',h}),
  return ok('in BAUZENTRO gespeichert, '+zeit(S.am),'Jede Änderung wird von selbst in BAUZENTRO gespeichert. Klicken zeigt frühere Stände.')}
 function kopf(){try{if(C.RB&&C.RB.datei&&C.RB.datei.kopf)C.RB.datei.kopf()}catch(e){}}
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#pjst')||!P()||!meins())return;const f=S.fehler;
- if(S.konf)wahl();else if(f&&f.art==='anmelden')window.open('/anmelden','_blank');else if(f&&f.art==='netz'){S.warte=0;senden()}else if(api()&&!(f&&f.art==='alt'))fruehere()});
+ if(S.konf)wahl();else if(f&&f.art==='anmelden')window.open('/anmelden','_blank');else if(f&&(f.art==='netz'||f.art==='fehler')){S.warte=0;senden()}else if(api()&&!(f&&f.art==='alt'))fruehere()});
 
 /* ================= Fenster schliessen, wechseln, wiederkommen ================= */
 window.addEventListener('beforeunload',e=>{if(!S.bereit||!meins()||!api()||S.fehler&&['alt','lesen'].includes(S.fehler.art)){if(S.bereit&&meins()&&S.schmutz)lokal();return}
  if(S.schmutz||S.laeuft){lokal();if(!S.konf)senden();if(!S.wechsel){e.preventDefault();e.returnValue=''}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(S.schmutz&&!S.konf){lokal();senden()}}else schauen()});
-window.addEventListener('focus',()=>schauen());window.addEventListener('online',()=>{if(S.schmutz){S.warte=0;senden()}});
+window.addEventListener('focus',()=>{if(WIEDER)WIEDER();else schauen()});window.addEventListener('online',()=>{if(WIEDER){WIEDER();return}if(S.schmutz){S.warte=0;senden()}});
 // Vor dem Wechsel in ein anderes Projekt: speichern, höchstens 2 s warten (im Browser ist es auf jeden Fall)
 async function vorWechsel(){lokal();if(api()&&S.schmutz&&!S.konf)await Promise.race([senden(),new Promise(q=>setTimeout(q,2000))]).catch(()=>{});S.wechsel=true;setTimeout(()=>{S.wechsel=false},4000)}
 // Ctrl+S: sofort speichern und sagen, wie es steht

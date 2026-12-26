@@ -8,7 +8,7 @@ const FX=n=>path.join(__dirname,'fixtures',n);
 const laden=async f=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#bibp [data-bib="laden"]')]);await fc.setFiles(f)};
 const dlg=()=>p.evaluate(()=>{const v=k=>{const e=document.querySelector(`#bibd [data-bibf="${k}"]`);return e?e.value:null};const s=document.querySelector('#bibd .sub'),i=document.querySelector('#bibd [data-bib3info]');
  return{kat:v('kat'),hs:v('hs'),prod:v('prod'),w:+v('w'),d:+v('d'),h:+v('h'),sub:s?s.textContent:'',info:i?i.textContent:'',vw:document.querySelectorAll('#bibd .vw path,#bibd .vw polygon').length}});
-const offen=async()=>{await p.click('[data-pb="bib:"]');await p.waitForSelector('#bibp.on',{timeout:5000})};
+const offen=async()=>{await p.evaluate(()=>{if(CAD.tool!=='symbol')CAD.setTool('symbol');CAD.toolOpt&&CAD.toolOpt()});await p.click('#topt [data-bibmgr]');await p.waitForSelector('#bibp.on',{timeout:5000})};
 await p.click('[data-pb="l:EG"]');await p.waitForTimeout(400);
 await offen();
 /* ---------- 1. OBJ in cm, Y oben ---------- */

@@ -99,7 +99,7 @@ const FIX=[
   const ws=C.windowsOfRoom(r).filter(o=>o.kind==='fenster').sort((a,b)=>b.w-a.w);let fa=ws.reduce((s,o)=>s+o.w*o.h,0);
   for(const o of ws){const w=M.walls.find(x=>x.id===o.wall);while(fa<need-1e-6){const nw=Math.round((o.w+.05)*100)/100,f=C.fitOpening(w,o.t,nw,o);if(f.err)break;fa+=(nw-o.w)*o.h;o.w=nw;o.t=f.t}if(fa>=need-1e-6)break}
   return fa>=need-1e-6?`Fenster vergrössert: ${f2(fa)} m² ≥ ${f2(need)} m².`:'Fenster so weit vergrössert, wie die Wand es zulässt ('+f2(fa)+' m²) – zweites Fenster nötig.'}],
- [/lichte Breite \d+ cm/,'Tür verbreitern',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const m=c[1].match(/mind\. (\d+) cm/),soll=m?+m[1]/100:.8;const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;
+ [/lichte Breite \d+ cm/,'Tür verbreitern',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const m=c[1].match(/mind\. (\d+) cm/),soll=(m?+m[1]/100:.8)+o.w-((C.durchgang&&C.durchgang(o))??o.w)/* mod:leibung roh = licht + Rahmen */;const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;
   const f=C.fitOpening(w,o.t,soll,o);if(f.err)return 'Geht nicht: '+f.err;o.w=soll;o.t=f.t;return `${C.on(o)} auf ${Math.round(soll*100)} cm verbreitert.`}],
  [/Anschlag nur/,'Tür verschieben',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o||!C.anschlag)return null;const w=M.walls.find(x=>x.id===o.wall),t0=o.t;/* mod:pruef7 Aufschlagseite wie die Prüfung, schrittweise (schräge Wand: Abstand wächst nicht 1:1) */
   for(let k=0;k<60;k++){const g=C.anschlag(o);if(g>=.0995)return `${C.on(o)} um ${Math.round(Math.abs(o.t-t0)*100)} cm verschoben (Anschlag ${Math.round(g*100)} cm).`;const sg=o.hinge!=='r'?1:-1,t=o.t+sg*Math.max(.02,.10-g+.005),f=C.fitOpening(w,t,o.w,o);if(f.err||f.t===undefined||(f.t-o.t)*sg<1e-4)break;o.t=f.t}
@@ -173,7 +173,7 @@ function calcMK(){const M=C.M;C.joints();const DB=.28;
 const css=document.createElement('style');css.textContent=`
 #hgmarken{font-size:11px;margin:2px 0 6px}#checks.hgblink{animation:hgbl .5s ease-in-out 3}@keyframes hgbl{0%,100%{background:none}50%{background:#ffe9a8}}#hgz.hgf{color:#fff;background:#d0021b;border-color:#d0021b}#hgz.hgw{color:#fff;background:#f08c00;border-color:#f08c00}#hgz.hgok{color:#2f7d32}#hgz.hgoff{opacity:.55;text-decoration:line-through}
 #hgmb.on{background:var(--akz2,#e8f0fe);color:var(--ink,#111);border-color:var(--akzent,#0a84ff)}
-#hgpop{position:absolute;z-index:6;width:300px;max-width:calc(100% - 16px);background:#fff;border:1px solid var(--rand,#ccc);border-radius:10px;box-shadow:0 6px 24px #0003;font-size:12px;line-height:1.35;padding:8px 10px}
+#hgpop{position:absolute;z-index:56/* über der Werkzeugleiste am Bauteil (55): «Beheben» immer erreichbar */;width:300px;max-width:calc(100% - 16px);background:#fff;border:1px solid var(--rand,#ccc);border-radius:10px;box-shadow:0 6px 24px #0003;font-size:12px;line-height:1.35;padding:8px 10px}
 #hgpop .hgph{display:flex;gap:6px;align-items:center;margin-bottom:4px}#hgpop .hgph span{color:#777;flex:1}#hgpop .hgph button{border:0;background:none;font-size:16px;cursor:pointer;line-height:1}
 #hgpop .hgpi{border-left:3px solid #f08c00;padding:4px 0 6px 8px;margin:4px 0}#hgpop .hgpi.f{border-color:#d0021b}
 #hgpop .hgpi.i{border-color:#3b7dd8}#hgpop .hgpi.i .hgpt{color:#3b7dd8!important}/* mod:plausi */

@@ -106,10 +106,9 @@ function bau(){const T=C.THREE;if(!T||!C.scene)return;if(!GRP){GRP=new T.Group()
  // Parzelle als Band (ohne Terrain zeichnet mod/gelaende keine Grenze im 3D)
  if(P&&list.length){const v=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],u=sub(b,a),L=len(u),n=[-u[1]/L*.09,u[0]/L*.09];quad([add(a,n),add(b,n),sub(b,n),sub(a,n)],q=>zT(q)+.05,v)}
   const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(v,3));ge.computeVertexNormals();GRP.add(noRc(new T.Mesh(ge,new T.MeshBasicMaterial({color:0xb03020,side:T.DoubleSide}))))}
- // Nachbargebäude (Situation, AV-DXF) als Klötze
- if(g)g.geb.forEach((b,i)=>{if(!b.poly||b.poly.length<3||(C.umwelt&&C.umwelt.deckt(b.poly)))return;/* mod:umwelt3d */const sh=new T.Shape(b.poly.map(q=>new T.Vector2(q[0],q[1]))),z0=Math.min(...b.poly.map(zT)),h=+b.h||8;
-  const ge=new T.ExtrudeGeometry(sh,{depth:h-z0,bevelEnabled:false});ge.rotateX(-Math.PI/2);ge.translate(0,z0,0);const m=new T.Mesh(ge,mat('nb',0xcfcfcc));m.castShadow=m.receiveShadow=true;m.userData.nb=i;GRP.add(m);NBM.push(m);
-  const ln=new T.LineSegments(new T.EdgesGeometry(ge),new T.LineBasicMaterial({color:0x777777}));GRP.add(noRc(ln))});
+ // Nachbargebäude: gezeichnet nur in mod/umgebung (zweimal am gleichen Ort gab Streifen). Hier nur die unsichtbare Trefferfläche für «Höhe Nachbargebäude»
+ if(g)g.geb.forEach((b,i)=>{if(!b.poly||b.poly.length<3||(C.umwelt&&C.umwelt.deckt(b.poly)))return;/* mod:umwelt3d */const sh=new T.Shape(b.poly.map(q=>new T.Vector2(q[0],q[1]))),z0=Math.min(...b.poly.map(zT)),h=+b.h||7;
+  const ge=new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});ge.rotateX(-Math.PI/2);ge.translate(0,z0,0);const m=new T.Mesh(ge,mat('nb',0xcfcfcc));m.visible=false;m.userData.nb=i;GRP.add(m);NBM.push(m)});
  for(const s of list){const on=s.id===SEL&&C.tool==='sel',zb=Math.min(...ecken(s).map(zT)),Hh=s.h-zb,sg=new T.Group();sg.position.copy(C.T3(s.c[0],s.c[1],zb));sg.rotation.y=(s.rot||0)*Math.PI/180;GRP.add(sg);
   const fm=fassMat(),box=new T.Mesh(new T.BoxGeometry(s.b,Hh,s.t),fm);box.position.y=Hh/2;box.castShadow=box.receiveShadow=true;box.userData.st={id:s.id,h:'move'};sg.add(box);BOD.push(box);
   const ec=on?0x0a84ff:0x222222;{const el=new T.LineSegments(new T.EdgesGeometry(box.geometry),new T.LineBasicMaterial({color:ec}));el.position.copy(box.position);sg.add(noRc(el))}
@@ -149,7 +148,7 @@ let DR=null,EAT=false,RAF=0,LE=null;const LAB=document.createElement('div');LAB.
 function down(e){if(!isCv(e)||!on3()||e.button!==0||e.altKey||C.tool!=='sel'||!GRP)return;const t=treffer(e);
  if(!t){if(SEL){SEL=null;bau();C.renderProps()}return}
  e.stopPropagation();e.preventDefault();EAT=true;
- if(t.nb!=null){const b=GEL().geb[t.nb];C.frage({titel:'Höhe Nachbargebäude',text:'Höhe über ±0.00 in m (geschätzt, z. B. aus swissBUILDINGS3D oder vor Ort)',wert:String(b.h||8),ok:'Übernehmen'}).then(v=>{if(v==null||v===true)return;const x=parseFloat(String(v).replace(',','.'));if(x>0){b.h=x;C.commit();bau();C.say('Nachbargebäude '+f2(x)+' m hoch.')}});return}
+ if(t.nb!=null){const b=GEL().geb[t.nb];C.frage({titel:'Höhe Nachbargebäude',text:'Höhe über Terrain in m (geschätzt, z. B. aus swissBUILDINGS3D oder vor Ort)',wert:String(b.h||7),ok:'Übernehmen'}).then(v=>{if(v==null||v===true)return;const x=parseFloat(String(v).replace(',','.'));if(x>0){b.h=x;C.commit();bau();C.say('Nachbargebäude '+f2(x)+' m hoch.')}});return}
  const s=ST().find(x=>x.id===t.id);if(!s)return;const neuSel=SEL!==s.id;SEL=s.id;
  const rc=ray(e),Y=t.h==='h'||t.h==='move'&&t.P?(t.P?t.P.y:0):0;let P0=null,y0=0;
  if(t.h==='h'){const hp=C.T3(s.c[0],s.c[1],0);y0=hmY(rc,hp)}else{P0=onY(rc,t.P?t.P.y:t.h==='rot'?C.T3(0,0,zT(s.c)).y:C.T3(0,0,s.h/2).y);if(t.h==='e'){const z=Math.min(...ecken(s).map(zT));P0=onY(rc,C.T3(0,0,z+(s.h-z)/2).y)}}
@@ -245,7 +244,12 @@ async function vizPrompt(txt){txt=String(txt||'').trim();if(!txt)return;const st
  const r=C.M.render,tx=[lk.fassade?{klinker:'Klinkerfassade',holz:'Holzfassade',beton:'Sichtbeton',putz:'Putz'}[lk.fassade]:'',lk.farbe&&!lk.fassade?'Farbe '+lk.farbe:'',lk.tz?{abend:'Abendlicht',morgen:'Morgenlicht',mittag:'Mittagslicht'}[lk.tz]+' '+r.datum.split('-').reverse().join('.')+'. '+String(Math.floor(r.std)).padStart(2,'0')+':'+String(Math.round(r.std%1*60)).padStart(2,'0'):'',lk.jz?{winter:'Winter',herbst:'Herbst',fruehling:'Frühling',sommer:'Sommer'}[lk.jz]:'',lk.himmel==='bedeckt'?'bedeckt':''].filter(Boolean);
  const msg=(tx.length?tx.join(' · '):'Nichts erkannt – Stichworte z. B. Klinker, Holz, Beton, Putz weiss, Abend, Morgen, Winter, Herbst')+' ('+L.src+').';
  if(st)st.textContent=msg;C.say('Visualisierung: '+msg+' Bild speichern = genau diese Blickrichtung.');if(C.render&&!C.render.pnl)C.render.panel('viz')}
-H.rdpExtra=H.rdpExtra||[];H.rdpExtra.push(k=>{const L=look();return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Wie soll es aussehen?</b></label>
+H.rdpExtra=H.rdpExtra||[];H.rdpExtra.push(k=>{const L=look(),K=C.kamera&&C.kamera.an;
+ // Kameraansicht innen: eigener Text je Kamera, leer = nur das Gezeichnete (Christian 23.12.2026)
+ if(K)return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Im KI-Bild ergänzen</b></label>
+ <input type="text" id="st_vp" maxlength="400" value="${C.esc(K.zus||'')}" placeholder="z. B. Vase auf dem Tisch, Abendstimmung">
+ <span style="color:#555">Leer: nur was gezeichnet ist. Sonst kommt genau das dazu, was hier steht.</span></div>`;
+ return`<div class="r" style="flex-direction:column;align-items:stretch;gap:3px"><label style="min-width:0"><b>Wie soll es aussehen?</b></label>
  <div style="display:flex;gap:4px"><input type="text" id="st_vp" data-stv="1" value="${C.esc(L.prompt||'')}" placeholder="z. B. rote Klinkerfassade, Abendlicht, Herbst" style="flex:1">${k==='ki'?'':'<button class="ib" data-stv="go">Anwenden</button>'}</div>
  <span id="st_vst" style="color:#555">${k==='ki'?'Geht so an die KI: Material, Licht, Jahreszeit.':k==='foto'?'Gilt für das nächste Foto (Neu rechnen).':'Material, Licht und Jahreszeit aus dem Text, Bild aus genau dieser Blickrichtung.'}</span>
  </div>`});// mod:bzserver Zeile «KI-Bild» kommt aus mod/bzserver.js (im BAUZENTRO: Knopf, sonst Hinweis)

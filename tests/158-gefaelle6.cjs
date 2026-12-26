@@ -22,22 +22,22 @@ await W(600);
 // Ablauf bei x 5.5, Pfeil 4 m von x 1 nach x 5 (1.5 %)
 await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],en=C.t3.ent(t,true);en.da={art:'einlauf',p:[5.6,2]};en.pf={a:[1,2],b:[5,2]};C.commit();C.renderPlan()});
 await W(400);
-const m1=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],F=C.gef6.felder(t);return{n:F.length,g:F[0].g,za:C.gef6.z(t,[1,2]),zb:C.gef6.z(t,[5,2]),ok:t.ok,max:C.gef6.zMax(t)}});
+const m1=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],F=C.gef6.felder(t);return{n:F.length,g:F[0].g,za:C.gef6.zAb(t,[1,2]),zb:C.gef6.zAb(t,[5,2]),ok:t.ok,max:C.gef6.zMax(t)}});
 ok(m1.n===1&&Math.abs(m1.g-1.5)<1e-9,'ein Gefällefeld mit 1.5 %');
 ok(Math.abs((m1.za-m1.zb)-.06)<1e-6,'Modell: Pfeil 1.5 % über 4 m → Kotendifferenz '+(m1.za-m1.zb).toFixed(4)+' m');
-ok(Math.abs(m1.max-m1.ok)<1e-6,'höchster Punkt = OK Terrasse ('+m1.max.toFixed(3)+')');
+ok(Math.abs(m1.max-(m1.ok-.07))<1e-6,'höchster Punkt der Abdichtung = OK Terrasse − 7 cm (Platten auf Stelzlager waagrecht) ('+m1.max.toFixed(3)+')');
 await view(3.5,2.3,110);await W(300);
 const kt=await p.evaluate(()=>[...document.querySelectorAll('#svg text[data-tx^="g6:"]')].map(e=>e.dataset.tx.split(':')[2]+'='+e.textContent));
 console.log('  Plantexte',JSON.stringify(kt));
-const kA=await p.evaluate(()=>CAD.kote(CAD.gef6.z(CAD.huelle.ana().terr[0],[1,2]))),kB=await p.evaluate(()=>CAD.kote(CAD.gef6.z(CAD.huelle.ana().terr[0],[5,2])));
-ok(kt.some(s=>/\.0\.a=/.test(s)&&s.endsWith(kA))&&kt.some(s=>/\.0\.b=/.test(s)&&s.endsWith(kB)),'Plan: Koten am Anfang '+kA+' und an der Spitze '+kB);
-ok(kt.some(s=>/\.0\.g=1\.5 %/.test(s)),'Plan: «1.5 %» am Pfeil, antippbar');
+/* Christian 25.12.2026: Koten am Hochpunkt (Anfang) und beim Ablauf (Schluss) */const kA=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return CAD.kote(CAD.gef6.zAb(t,CAD.gef6.felder(t)[0].H))}),kB=await p.evaluate(()=>{const t=CAD.huelle.ana().terr[0];return CAD.kote(CAD.gef6.zAb(t,CAD.gef6.felder(t)[0].D))});
+ok(kt.some(s=>/\.0\.a=/.test(s)&&s.endsWith(kA))&&kt.some(s=>/\.0\.b=/.test(s)&&s.endsWith(kB)),'Plan: Koten am Hochpunkt '+kA+' und beim Ablauf '+kB);
+ok(kt.some(s=>/\.0\.g=(Abdichtung )?1\.5 %/.test(s)),'Plan: «1.5 %» am Pfeil, antippbar');
 // Schnitt durch y 2
 await p.evaluate(()=>{const M=CAD.M;M.secs=[{id:'A',a:[-1,2],b:[13,2]}];M.secA='A';CAD.commit()});
 const sc=await p.evaluate(()=>{const C=CAD,v=C.viewMode;C.viewMode='schnitt';try{const D=C.elevData(),tp=D.cuts.filter(c=>c.g6&&c.poly);if(!tp.length)return null;
- const top=tp[0].poly,zu=u=>{let b=null,bd=1e9;for(const q of top){const d=Math.abs(q[0]-u);if(d<bd){bd=d;b=q[1]}}return b};const O=D.E.O,uu=D.E.u,U=x=>(x-O[0])*uu[0];
+ const top=(tp.find(c=>c.mat==='andere')||tp[0]).poly,/* Platten auf Stelzlager: Belag waagrecht, geneigt ist die Abdichtung (25.12.2026) */zu=u=>{let b=null,bd=1e9;for(const q of top){const d=Math.abs(q[0]-u);if(d<bd){bd=d;b=q[1]}}return b};const O=D.E.O,uu=D.E.u,U=x=>(x-O[0])*uu[0];
  return{n:tp.length,za:zu(U(1)),zb:zu(U(5))}}finally{C.viewMode=v}});
-ok(sc&&Math.abs((sc.za-sc.zb)-.06)<.002,'Schnitt: Oberfläche geneigt, Differenz über 4 m '+(sc?(sc.za-sc.zb).toFixed(4):'–')+' m ('+(sc&&sc.n)+' Schichten)');
+ok(sc&&Math.abs((sc.za-sc.zb)-.06)<.002,'Schnitt: Abdichtung geneigt, Differenz über 4 m '+(sc?(sc.za-sc.zb).toFixed(4):'–')+' m ('+(sc&&sc.n)+' Schichten)');
 await p.click('#pbtree >> text=Schnitt A');await W(900);
 const sk=await p.evaluate(()=>[...document.querySelectorAll('#svg [data-g6schnitt] text')].map(t=>t.textContent));
 ok(sk.length>=2&&sk.some(t=>/Gefälle 1\.5 %/.test(t)),'Schnitt: Koten an der Oberfläche und «Gefälle 1.5 %» angeschrieben '+JSON.stringify(sk));
@@ -45,26 +45,28 @@ await p.screenshot({path:'/tmp/158-schnitt.png'});
 // 3D: Belag geneigt
 await p.click('#pbtree >> text=3D-Ansicht');await W(1800);
 const d3=await p.evaluate(()=>{let zs=[];CAD.scene.traverse(o=>{if(o.isMesh&&o.name==='huelle_tile'){const a=o.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3)zs.push(a[i+1])}});return zs.length?{mn:Math.min(...zs),mx:Math.max(...zs)}:null});
-ok(d3&&d3.mx-d3.mn>.05,'3D: Belag geneigt (Höhenunterschied '+(d3?(d3.mx-d3.mn).toFixed(3):'–')+' m)');
+ok(d3&&d3.mx-d3.mn<.045,'3D: Platten auf Stelzlager waagrecht, nur 4 cm Plattenstärke (Höhenunterschied '+(d3?(d3.mx-d3.mn).toFixed(3):'–')+' m)');
 await p.screenshot({path:'/tmp/158-gefaelle-3d.png'});
 await p.click('#pbtree >> text=Obergeschoss');await W(800);
 await W(400);await view(3.5,2.3,110);await W(300);
 // % antippen und 2 eintippen → Spitze bleibt, Anfang neu
 await p.evaluate(()=>{const C=CAD,el=C.M.terrasse[0];C.select(el.id);C.renderPlan()});await W(300);
-const zb0=await p.evaluate(()=>CAD.gef6.z(CAD.huelle.ana().terr[0],[5,2]));
+/* Christian 25.12.2026: Koten am Hochpunkt (a) und beim Ablauf (b) */
+const HD=()=>p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],f=C.gef6.felder(t)[0];return{g:f.g,za:C.gef6.zAb(t,f.H),zb:C.gef6.zAb(t,f.D),L:Math.abs((f.H[0]-f.D[0])*f.u[0]+(f.H[1]-f.D[1])*f.u[1]),txt:(document.querySelector('#svg text[data-t3pf]')||{}).textContent}});
+const m1b=await HD(),zb0=m1b.zb;
 ok(await tippen('#svg text[data-tx$=".0.g"]','2'),'Gefälle-Text im Plan angetippt');
-const m2=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];return{g:C.gef6.felder(t)[0].g,za:C.gef6.z(t,[1,2]),zb:C.gef6.z(t,[5,2]),txt:(document.querySelector('#svg text[data-t3pf]')||{}).textContent}});
-ok(Math.abs(m2.g-2)<1e-9&&Math.abs(m2.zb-zb0)<.006&&Math.abs(m2.za-m2.zb-.08)<1e-4,'2 % eingetippt: Spitze bleibt, Anfang +0.08 höher ('+m2.txt+')');
-// Kote Anfang eintippen → % wird berechnet
-const neuA=await p.evaluate(z=>CAD.kote(z+.12),m2.zb);
+const m2=await HD();
+ok(Math.abs(m2.g-2)<1e-9&&Math.abs(m2.zb-zb0)<.006&&Math.abs(m2.za-m2.zb-.02*m2.L)<1e-3,'2 % eingetippt: Ablauf bleibt, Hochpunkt '+(.02*m2.L).toFixed(3)+' höher ('+m2.txt+')');
+// Kote Hochpunkt eintippen → % wird berechnet
+const neuA=await p.evaluate(([z,L])=>CAD.kote(z+.03*L),[m2.zb,m2.L]);
 await tippen('#svg text[data-tx$=".0.a"]',neuA);
-const m3=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];return{g:C.gef6.felder(t)[0].g,zb:C.gef6.z(t,[5,2])}});
-ok(Math.abs(m3.g-3)<.01&&Math.abs(m3.zb-zb0)<.006,'Kote Anfang '+neuA+' eingetippt: Gefälle neu '+m3.g.toFixed(2)+' %');
-// Kote Spitze eintippen → % bleibt, Fläche verschoben
+const m3=await HD();
+ok(Math.abs(m3.g-3)<.15/* Kote auf cm gerundet */&&Math.abs(m3.zb-zb0)<.006,'Kote Hochpunkt '+neuA+' eingetippt: Gefälle neu '+m3.g.toFixed(2)+' %');
+// Kote Ablauf eintippen → % bleibt, Fläche verschoben
 const neuB=await p.evaluate(z=>CAD.kote(z-.02),zb0);
 await tippen('#svg text[data-tx$=".0.b"]',neuB);
-const m4=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];return{g:C.gef6.felder(t)[0].g,zb:C.gef6.z(t,[5,2]),za:C.gef6.z(t,[1,2])}});
-ok(Math.abs(m4.g-3)<.01&&Math.abs(m4.zb-(zb0-.02))<.006&&Math.abs(m4.za-m4.zb-.12)<1e-3,'Kote Spitze '+neuB+' eingetippt: Gefälle bleibt, Fläche 2 cm tiefer');
+const m4=await HD();
+ok(Math.abs(m4.g-m3.g)<1e-6&&Math.abs(m4.zb-(zb0-.02))<.006&&Math.abs((m4.za-m4.zb)-(m3.za-m3.zb))<1e-3,'Kote Ablauf '+neuB+' eingetippt: Gefälle bleibt, Fläche 2 cm tiefer');
 // zurück auf 1.5 % und Rechtsklick › Ablauf hinzufügen bei x 0.6 → zwei Felder, Grat
 await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0];const s=C.t3.ent(t,true).g6;delete s.z0;s.g0=1.5;C.commit()});
 {const q=await S([.6,2.4]);await p.mouse.click(q[0],q[1],{button:'right'});await W(300)}
@@ -73,7 +75,7 @@ if(!/Ablauf hinzuf/.test(mt)){const m=p.locator('#kxMenu .it',{hasText:'Mehr'});
 ok(/Ablauf hinzuf/.test(mt),'Rechtsklick auf die Fläche: «Ablauf hinzufügen» – '+mt.slice(0,140));
 await p.locator('#kxMenu .it',{hasText:'Ablauf hinzuf'}).first().click();await W(500);
 const m5=await p.evaluate(()=>{const C=CAD,t=C.huelle.ana().terr[0],F=C.gef6.felder(t),L=C.gef6.linien(t,F);return{n:F.length,grat:L.grat.length,f2:C.gef6.feld(t,[.8,2],F),f1:C.gef6.feld(t,[5,2],F),
- zg:C.gef6.z(t,[.6,2.4]),z1:C.gef6.z(t,[5.6,2]),pl:!!document.querySelector('#svg [data-g6l="grat"]'),pf:document.querySelectorAll('#svg text[data-tx$=".1.g"]').length}});
+ zg:C.gef6.zAb(t,[.6,2.4]),z1:C.gef6.zAb(t,[5.6,2]),pl:!!document.querySelector('#svg [data-g6l="grat"]'),pf:document.querySelectorAll('#svg text[data-tx$=".1.g"]').length}});
 ok(m5.n===2&&m5.f2===1&&m5.f1===0,'zweiter Ablauf: zwei Gefällefelder');
 ok(m5.grat>3&&m5.pl,'Grat zwischen den Feldern berechnet und gezeichnet ('+m5.grat+' Stücke)');
 ok(Math.abs(m5.zg-m5.z1)<1e-6&&m5.pf===1,'beide Abläufe gleich hoch, Gefälle Feld 2 angeschrieben');
@@ -82,7 +84,7 @@ await p.screenshot({path:'/tmp/158-gefaelle.png'});
 
 // Flachdach (Kies) über dem Geschoss: gleiches Werkzeug
 const fk=await p.evaluate(()=>{const C=CAD;C.M.terrasse[0].belag='kies';C.commit();const t=C.huelle.ana().terr[0],F=C.gef6.felder(t);const v=C.viewMode;C.viewMode='schnitt';let n=0;try{n=C.elevData().cuts.filter(c=>c.g6).length}finally{C.viewMode=v}
- return{nm:C.zkName?C.zkName(t):'',n:F.length,dz:C.gef6.z(t,[4,2])-C.gef6.z(t,[5,2]),cuts:n}});
+ return{nm:C.zkName?C.zkName(t):'',n:F.length,dz:C.gef6.zAb(t,[4,2])-C.gef6.zAb(t,[5,2]),cuts:n}});
 ok(fk.n===2&&fk.cuts>=3&&Math.abs(fk.dz-.015)<1e-4,'Flachdach Kies: gleiche Gefällefelder, 1.5 % (1 m → '+fk.dz.toFixed(4)+' m), Schnitt geneigt');
 await p.evaluate(()=>{CAD.M.terrasse[0].belag='platten';CAD.commit()});
 /* ================= 2. Fahrzeuge und Parkfelder ================= */

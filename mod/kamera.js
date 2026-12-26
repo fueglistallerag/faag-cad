@@ -109,7 +109,8 @@ function felder(){const K=AN;return`<div class="r"><label>Name</label><input typ
  <div class="r"><label>Helligkeit</label><input type="range" id="ka_hell" min="-2" max="3" step="0.25" value="${K.hell}" style="width:120px"><b id="ka_ht">${blende(K.hell)}</b></div>
  <div class="r"><label>Licht</label><label style="min-width:0"><input type="checkbox" id="ka_kunst"${K.kunst?' checked':''}> Licht im Raum eingeschaltet</label></div>`}
 function felderNeu(){const w=$('#ka_w');if(w&&AN){w.value=AN.w;$('#ka_wt').textContent=mm(AN.w)+' mm'}}
-function eingabe(e){const t=e.target,K=AN;if(!K||!t.id||!t.id.startsWith('ka_'))return false;const v=t.value;
+function eingabe(e){const t=e.target,K=AN;if(K&&t.id==='st_vp'){K.zus=t.value.trim();merken();return true}// Ergänzung fürs KI-Bild (mod/studie.js)
+ if(!K||!t.id||!t.id.startsWith('ka_'))return false;const v=t.value;
  if(t.id==='ka_n'){if(v.trim())K.n=v.trim()}else if(t.id==='ka_f')K.f=v;else if(t.id==='ka_w'){K.w=+v;$('#ka_wt').textContent=mm(K.w)+' mm'}
  else if(t.id==='ka_h'){const h=+String(v).replace(',','.');if(!(h>=.3&&h<=4)){if(e.type==='change')t.value=K.h.toFixed(2);return true}K.h=h}
  else if(t.id==='ka_senk')K.senk=t.checked;else if(t.id==='ka_hell'){K.hell=+v;$('#ka_ht').textContent=blende(K.hell);window.__render.dirty=true}else if(t.id==='ka_kunst')K.kunst=t.checked;
@@ -157,4 +158,4 @@ document.addEventListener('click',e=>{const l=AN&&e.target.closest&&e.target.clo
 if(C.RB)C.RB.ctx.ka=v=>{const K=von(v);return K?{name:K.n,ren(n){K.n=n;merken(true)},dup(){const c={...K,p:K.p.slice(),id:'KA'+(liste().reduce((m,k)=>Math.max(m,+k.id.slice(2)||0),0)+1),n:K.n+' Kopie'};liste().push(c);merken(true)},del(){loeschen(v)},blatt:false}:{}};
 H.commands.push(s=>{if(/^kamera( setzen)?$/.test(s)){beginnen();return 'Kamera: Standort klicken, dann in die Blickrichtung.'}
  const m=s.match(/^kamera (.+)$/),K=m&&liste().find(k=>k.n.toLowerCase()===m[1]);if(K){oeffnen(K.id);return 'Kamera «'+K.n+'» geöffnet.'}});
-C.kamera={get an(){return AN},get sel(){return SEL},liste,oeffnen,zu,zurueck,felder,eingabe,merken,stellen,rahmen,belichten,formV};
+C.kamera={get an(){return AN},get sel(){return SEL},liste,oeffnen,zu,zurueck,felder,eingabe,merken,stellen,rahmen,belichten,formV,leuchten};

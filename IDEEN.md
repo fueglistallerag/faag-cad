@@ -21,3 +21,19 @@ Was im Prototyp einmal da war oder gewünscht ist, aber zurzeit nicht in der Obe
 - **Idee:** Im Baukasten (Wand zusammenstellen) ein Knopf «Installationswand beidseitig»: Mittelwand mit Installationsebene auf beiden Seiten (z. B. Bad an Bad), Vorwände und Apparate hängen beidseitig daran.
 - **Offen:** Stärke der Mittelwand bei Christian erfragen (Backstein 12.5 oder Beton 15/18? je Seite Installationsebene 10 oder 15 cm?).
 - **Stand:** nicht gebaut (mod:ug6 nur notiert).
+
+### 3D: selbst durchs Haus gehen (26.12.2026)
+- **Idee:** Im 3D auf Augenhöhe durch die Räume gehen, Türen gehen beim Durchgehen auf.
+- **Stand:** nicht gebaut. Christian, 26.12.2026, zu dieser und den drei folgenden Ideen: «Nimm 1 bis 4 auf eine Ideenliste. Der Rest muss zuerst perfekt sein.»
+
+### 3D: fertige Ansichten und Rundflug (26.12.2026)
+- **Idee:** Ein Klick für Strasse, Eingang, Garten, Dachterrasse und Vogelblick, dazu ein Rundflug ums Haus und ein Durchflug.
+- **Stand:** nicht gebaut.
+
+### 3D: Schnitt in drei Richtungen ziehen (26.12.2026)
+- **Idee:** Schnittebene im 3D mit der Maus ziehen: längs, quer und in der Höhe, auch miteinander kombiniert.
+- **Stand:** nicht gebaut.
+
+### 3D: Geschosse abheben (26.12.2026)
+- **Idee:** Stockwerke fahren im 3D auseinander, so sieht man in jedes Geschoss hinein.
+- **Stand:** nicht gebaut.

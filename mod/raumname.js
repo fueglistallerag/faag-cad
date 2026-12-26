@@ -18,7 +18,7 @@ const ZIM=/^Zimmer \d+$/;
 
 /* ================= 1. Raumname aus dem Inhalt ================= */
 const NUTZ_VON={'DU/WC':'Bad/WC'/* mod:schieben6 */,Dusche:'Bad/WC',Bad:'Bad/WC',WC:'Bad/WC','Wohnen/Essen/Küche':'Wohnen','Wohnen/Küche':'Wohnen','Wohnen/Essen':'Wohnen',Wohnen:'Wohnen',Essen:'Wohnen',
- 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik'};
+ 'Küche/Essen':'Kochen',Küche:'Kochen',Gang:'Verkehr',Garage:'Abstellen',Doppelgarage:'Abstellen'/* mod:beschr7 SIA 416 NNF */,Reduit:'Abstellen',Keller:'Abstellen',Technik:'Technik',Lift:'Verkehr'/* mod:lift Schacht */};
 function art(e){const s=e.s||'',S=Z&&Z.SYM[s];let n='';if(/^ap_/.test(s)&&S){try{n=String(S.n||'')}catch(x){}}
  if(/^(wc|wcsk|urinal)$/.test(s)||n&&/\bWC\b|klosett|tiefspül|urinal/i.test(n))return'wc';
  if(/^dusche/.test(s)||n&&/dusch/i.test(n)&&!/armatur|brause|stange|showerpipe|rinne|thermostat|ablauf/i.test(n))return'du';
@@ -96,11 +96,14 @@ H.symPlaceNach.push((p,o,res,f)=>{if(!f||o.free||!o.ign)return;// nur beim Ziehe
  const e={s:o.s,w:o.w,d:o.d,p:res.p,rot:res.rot};if(!istWC(e))return;const mx=einMax(e);if(!mx)return;
  const d=Z.symSize(e)[1],h=dot(sub(p,f.a),f.n),push=d/2-h;if(push<.04)return;// rastet an der Wandkante
  let t=push>=mx-.03?mx:Math.round(push*100)/100;t=Math.min(t,mx,f.T||mx);
- res.p=sub(res.p,mul(f.n,t));res.lab=t>=mx-1e-6?'Spülkasten in der Wand':'in der Wand '+Math.round(t*100)+' cm'});
+ res.p=sub(res.p,mul(f.n,t));const vh=vorwandHalt({...e,p:res.p,lv:C.M.cur});if(vh>.0005){res.p=add2(res.p,mul(f.n,vh));res.lab='Spülkasten in der Vorwand';return}res.lab=t>=mx-1e-6?'Spülkasten in der Wand':'in der Wand '+Math.round(t*100)+' cm'});
+const add2=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+// Steht eine Vorwand da, endet der Spülkasten an ihrer Rückseite: so weit ist er zu tief im Mauerwerk (Christian 25.12.2026)
+const vorwandHalt=e=>{const x=C.vorwandstd&&C.vorwandstd.vorwandVon(e);return x&&x.L.hb<0?-x.L.hb:0};
 function schieben(id,rein){const e=C.findAny(id);if(!istWC(e))return;const mx=einMax(e),t0=einTiefe(e),[w,d]=Z.symSize(e),X=Z.symXf(e),B=X([w/2,0]),F=X([w/2,d]),fr=sub(F,B),l=Math.hypot(...fr)||1,u=[fr[0]/l,fr[1]/l];
  let dt;if(rein){let f=null,bh=.5;for(const g of wandFl(e.lv)){if(dot(u,g.n)<.99)continue;const r=sub(B,g.a),tt=dot(r,g.u);if(tt<-.05||tt>g.L+.05)continue;const h=dot(r,g.n);if(h>-.01-t0&&h<bh){bh=h;f=g}}
   if(!f)return C.say('Keine Wand hinter dem WC.');dt=bh+Math.min(mx,f.T)}else dt=-t0;
- e.p=sub(e.p,mul(u,dt));C.commit();C.say(rein?'WC: Spülkasten in der Wand (gestrichelt).':'WC vor der Wand.')}
+ e.p=sub(e.p,mul(u,dt));if(rein)e.p=add2(e.p,mul(u,vorwandHalt(e)));C.commit();C.say(rein?'WC: Spülkasten in der Wand (gestrichelt).':'WC vor der Wand.')}
 H.ctx.push(x=>{const id=typeof x==='string'?x:(x&&x.id)||C.sel;const e=typeof id==='string'&&id.startsWith('ZS')?C.findAny(id):null;if(!istWC(e)||!einMax(e))return[];
  return einTiefe(e)>.01?[{t:'Vor die Wand',f:()=>schieben(id,false)}]:[{t:'In die Wand schieben',f:()=>schieben(id,true)}]});
 C.raumname.schieben=schieben;

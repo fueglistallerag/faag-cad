@@ -21,7 +21,7 @@ function outlineOf(st){try{return C.STX.shape(st).outline}catch(e){return C.stai
 function obstacles(lvId,own){const M=C.M,li=M.levels.findIndex(l=>l.id===lvId),below=li>0?M.levels[li-1].id:null,L=[];
  for(const w of M.walls){if(w.lv!==lvId)continue;const I=C.infC.get(w.id)||C.info(w),aw=C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
   const d0=Math.min(...I.d),d1=Math.max(...I.d);L.push({t:aw?'die Aussenwand':'eine Wand',hit:p=>{const r=sub(p,I.a),t=dot(r,I.u),d=dot(r,I.n);return t>-.02&&t<I.L+.02&&d>d0-.005&&d<d1+.005}})}
- for(const o of M.open){if(o.kind!=='tuer'||o.art==='nische')continue;const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lvId)continue;const I=C.infC.get(w.id)||C.info(w),n=I.d.length-1;
+ for(const o of M.open){if(o.kind!=='tuer'||o.ea==='garage'||['nische','schiebe','durchbruch'].includes(o.art))continue;/* nur Drehflügel: Tore, Schiebetüren und Durchbrüche schlagen nirgends auf */const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lvId)continue;const I=C.infC.get(w.id)||C.info(w),n=I.d.length-1;
   const sg=o.swing==='in'?1:-1,face=sg>0?I.d[0]:I.d[n],lo=o.t-o.w/2,hi=o.t+o.w/2,hs=o.hinge==='l'?lo:hi,dirU=o.hinge==='l'?1:-1,h0=C.pt(I,hs,face);
   L.push({t:'der Türflügel '+(o.nr||o.id),hit:p=>{const r=sub(p,h0);return len(r)<o.w&&dot(r,mul(I.n,sg))>0&&dot(r,mul(I.u,dirU))>-.01}})}
  for(const s of M.stuetzen||[]){if(s.lv!==lvId)continue;if(s.form==='rund')L.push({t:'eine Stütze',hit:p=>len(sub(p,s.p))<(+s.b||.3)/2});else{const q=rectAt(s.p,+s.b||.25,+s.t||+s.b||.25,s.rot);L.push({t:'eine Stütze',hit:p=>inPoly(p,q)})}}
@@ -55,13 +55,13 @@ H.checks.push(()=>{const out=[];for(const st of C.M.stairs){try{out.push(...msgs
 
 /* ---------- Beheben: umdrehen / verschieben ---------- */
 const isStraight=st=>!(C.STX.on&&C.STX.on(st));
-function turn(st){const {E}=ends(st);st.a=[...E.c];st.dir=mul(E.d,-1);if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l]}
+function turn(st){const {E}=ends(st);st.a=[...E.c];st.dir=mul(E.d,-1);if(st.hl)[st.hl.l,st.hl.r]=[st.hl.r,st.hl.l];if(C.gelSeiten)C.gelSeiten(st)}
 C.trTurn=turn;
 // Lauf selbst frei (keine Wand, im Raum)?
 function bodyOk(st){const {G}=ends(st),ref=G.at(Math.min(.1,G.tot)).c,hit=makeHit(st.lv,st.id,null);const rooms=C.M.rooms.filter(r=>r.lv===st.lv);
  for(let s=.03;s<G.tot;s+=.1){const q=G.at(s);for(const t of [.06,.5,.94]){const p=lerp(q.l,q.r,t);if(hit(p))return false;if(rooms.length&&!rooms.some(r=>inPoly(p,r.poly)))return false}}return true}
 function score(st){const R=stairEnds(st);if(!R)return null;const a=R.an.free,b=R.au?R.au.free:R.need;return{ok:a>=R.need-1e-3&&b>=R.need-1e-3,hard:a>=HART&&b>=HART,min:Math.min(a,b)}}
-function fixStair(st){const s0={a:[...st.a],dir:[...st.dir],hl:st.hl?{...st.hl}:undefined},restore=()=>{st.a=[...s0.a];st.dir=[...s0.dir];if(s0.hl)st.hl={...s0.hl}};
+function fixStair(st){const s0={a:[...st.a],dir:[...st.dir],hl:st.hl?{...st.hl}:undefined,lb:st.lochB,gl:(C.M.gelaender||[]).filter(e=>e.st===st.id).map(e=>[e,e.seite])},restore=()=>{for(const [e,k] of s0.gl)e.seite=k;st.a=[...s0.a];st.dir=[...s0.dir];if(s0.hl)st.hl={...s0.hl};if(s0.lb)st.lochB=s0.lb};
  const base=score(st);let best=null;
  const cands=[];for(const tr of isStraight(st)?[false,true]:[false])for(let k=0;k<=80;k++)for(const sg of k?[1,-1]:[1])cands.push({tr,sh:sg*k*.05});
  cands.sort((x,y)=>Math.abs(x.sh)+(x.tr?.3:0)-(Math.abs(y.sh)+(y.tr?.3:0)));

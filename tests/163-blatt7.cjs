@@ -35,6 +35,12 @@ await ev(()=>{const g=CAD.GEL.G(),P=g.parzLV||[];if(!P.length)return;const xs=P.
 }
 
 const WEG='[data-dtmhl],[data-ul3],[data-ul],[data-geokote],[data-geohp],[data-grenzpkt],[data-bauzone],[data-gewraum],[data-galinie],[data-sec],[data-luftbild],[data-kataster]';
+// Nachweis-Ansicht öffnen wie im Büro: links den Nachweis (ein Blatt) wählen, dann die Ansicht auf dem Blatt doppelklicken
+const nwAns=async(p,v)=>{const art=v.split('.')[0],k={az:'az',azsit:'az',ga:'ga',kub:'kub',kubs:'kub',hang:'hang',hangsit:'hang',bg:'bg',bga:'bg'}[art];
+ if(!(await p.evaluate(k=>CAD.sheets().some(s=>s.nw===k),k))){await p.click('[data-pb="nwall:"]');await p.waitForTimeout(1200)}
+ await p.click(`[data-pb="nwp:${k}"]`);await p.waitForTimeout(700);
+ const i=await p.evaluate(v=>CAD.shCur().vps.findIndex(q=>q.v==='nw:'+v),v);if(i<0)throw new Error('Ansicht nicht auf dem Blatt: '+v);
+ const b=await p.locator(`#svg [data-vp="${i}"]`).first().boundingBox();await p.mouse.dblclick(b.x+b.width/2,b.y+b.height/2);await p.waitForTimeout(700)};
 (async()=>{const {p,errs,zu}=await oeffnen();const ev=(f,a)=>p.evaluate(f,a);
 await szenario(p);
 {const x=await p.$('[data-grb="x"]');if(x)await x.click();await p.waitForTimeout(200)}
@@ -68,7 +74,7 @@ for(const k of ['az','kub']){
  await p.screenshot({path:'/tmp/blatt7-'+k+'.png'});
 }
 // Nachweis-Ansicht am Bildschirm: auch hier kein Hintergrund (1:100 und 1:50)
-await p.click('[data-pb="nwv:az.EG"]');await p.waitForTimeout(600);
+await nwAns(p,'az.EG');await p.waitForTimeout(600);
 for(const s of ['100','50']){await p.click(`#ssel [data-s="${s}"]`);await p.waitForTimeout(400);
  r=await ev(W=>({bg:document.querySelectorAll('#svg '+W.split(',').join(',#svg ')).length,cap:(document.querySelector('#svg [data-nwcap]')||{}).textContent||'',nw:!!document.querySelector('#svg [data-nw="az"]')}),WEG);
  ok(r.nw&&r.bg===0&&/aGF/.test(r.cap),'AZ Erdgeschoss am Bildschirm 1:'+s+': Fläche, Angabe «'+r.cap+'», kein Hintergrund');await p.screenshot({path:'/tmp/blatt7-az-1-'+s+'.png'})}
@@ -80,7 +86,7 @@ ok(r.every(x=>x[2]&&!/^(Belag|Dach)$/.test(x[2])),'«zeigt» nennt die Höhe (Tr
 await ev(()=>{const x=CAD.NW.bgCalc().pts[0],q=x.p;CAD.addRoom('EG',[[q[0]-.05,q[1]-.05],[q[0]+3,q[1]-.05],[q[0]+3,q[1]-3],[q[0]-.05,q[1]-3]],'Sitzplatz','Aussen','IW15');CAD.commit()});
 r=await ev(()=>CAD.NW.bgCalc().pts.map(x=>x.unter));ok(r[0]==='Belag'&&r.slice(1).every(u=>u==='Wiese'),'Sitzplatz an der Stange 01 → «Belag», übrige «Wiese» ('+r.join(',')+')');
 // Baugespann-Grundriss: Punkt 02 anklicken → Belag (von Hand), Beschriftung folgt
-await p.click('[data-pb="nwv:bg.A"]');await p.waitForTimeout(600);
+await nwAns(p,'bg.A');await p.waitForTimeout(600);
 const pt=async nr=>{const b=await p.locator(`#svg [data-nwpkt="${nr}"] circle`).boundingBox();return[b.x+b.width/2,b.y+b.height/2]};
 let q=await pt('02');await p.mouse.click(q[0],q[1]);await p.waitForTimeout(400);
 r=await ev(()=>({u:CAD.NW.bgCalc().pts[1].unter,h:CAD.NW.bgCalc().pts[1].unterHand,lab:document.querySelector('#svg [data-nwpkt="02"] [data-nwunter]').textContent}));

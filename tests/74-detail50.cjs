@@ -15,22 +15,23 @@ const tu=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="T
 ok(tu&&tu.z===2&&tu.b===1,'Tür mit Zarge (2 Leibungen) und Türblatt');
 // 2 Bruchmass «80/2.00» in der Öffnung, auf der Aufschlagseite (gleiche Seite wie das Blatt)
 // (seit 22.12.2026 steht Breite/Höhe im Werkplan in der Innenkette, nur einmal; ist die Kette gelöscht, wieder an der Öffnung)
-const kt=await p.evaluate(()=>['w','h'].map(k=>[...document.querySelectorAll('#svg [data-tx="o:T2:'+k+'"]')].map(t=>[t.textContent,!!t.closest('[data-innen]')])));
-ok(kt[0].length===1&&kt[0][0][0]==='80'&&kt[0][0][1]&&kt[1].length===1&&kt[1][0][0]==='2.00','Türmass 80/2.00 genau einmal, in der Innenkette '+JSON.stringify(kt));
-await p.evaluate(()=>{CAD.M.innenAus=CAD.innenmass.layout('EG').find(k=>k.keys.includes('o:T2')).keys;CAD.renderPlan()});
+const kt=await p.evaluate(()=>['w','h','rw','rh'].map(k=>[...document.querySelectorAll('#svg [data-tx="o:T2:'+k+'"]')].map(t=>[t.textContent,!!t.closest('[data-innen]')])));
+ok(JSON.stringify(kt)===JSON.stringify([[['LD 72',false]],[['1.96',false]],[['80',true]],[['2.00',true]]]),'Durchgang am Türblatt, Rohmass 80/2.00 in der Innenkette, je genau einmal '+JSON.stringify(kt));
+await p.evaluate(()=>{CAD.M.innenAus=CAD.innenmass.layout('EG').find(k=>(k.seg||[]).some(s=>s.o&&s.o.id==='T2')).keys;CAD.renderPlan()});
 const br=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="T2"]'),b=g&&g.querySelector('[data-d50="bruch"]'),bl=g&&g.querySelector('[data-d50="blatt"]');if(!b||!bl)return null;
  const o=CAD.M.open.find(x=>x.id==='T2'),w=CAD.M.walls.find(x=>x.id===o.wall),I=CAD.infC.get(w.id),r=b.getBoundingClientRect(),q=bl.getBoundingClientRect(),sr=CAD.svg.getBoundingClientRect();
  const side=R=>{const P=CAD.S2W(R.left+R.width/2-sr.left,R.top+R.height/2-sr.top),c=CAD.pt(I,o.t,(I.d[0]+I.d[I.ly.length])/2);return Math.sign((P[0]-c[0])*I.n[0]+(P[1]-c[1])*I.n[1])};
  return{t:[...b.querySelectorAll('text')].map(t=>t.textContent),line:!!b.querySelector('line'),same:side(r)===side(q)}});
-ok(br&&br.t.includes('80')&&br.t.includes('2.00')&&br.line,'Bruchmass 80/2.00 in der Türöffnung');
+ok(br&&br.t.includes('LD 72')&&br.t.includes('1.96')&&br.t.includes('roh 80/2.00')&&br.line,'ohne Kette: Durchgang und Rohmass in der Türöffnung '+(br&&br.t));
 ok(br&&br.same,'Bruchmass auf der Aufschlagseite');
 // 3 Fenster: Rahmen mit Anschlag und Glas
-const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"]');if(!g)return null;const lb=g.querySelector('[data-d50="fbs"]');
+const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"]');if(!g)return null;const tb=document.querySelector('#svg [data-d50="fbs"] [data-tx="o:F2:nr"]'),lb=tb&&tb.closest('[data-d50="fbs"]');// kreuzt sie Hilfslinien, hängt masszahl.js sie über die Ketten
+
  return{r:g.querySelectorAll('[data-d50="rahmen"]').length,gl:g.querySelectorAll('[data-d50="glas"]').length,t:lb?[...lb.querySelectorAll('text')].map(t=>({t:t.textContent,f:t.getAttribute('fill')})):[]}});
 ok(fe&&fe.r===2&&fe.gl>=1,'Fenster mit Blendrahmen (2) und Glas');
 // 4 Beschriftung braun mit Nummer, UK und OK zweizeilig
 ok(fe&&fe.t.some(x=>/^\d+\s+Fenster 1 tlg - DrehKipp$/.test(x.t)&&x.f==='#9a5b13'),'Fensterbeschriftung braun mit Nummer: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
-ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.30')&&fe.t.some(x=>x.t==='OK.F.FB. +0.90'),'UK.F.ST. und OK.F.FB. auf zwei Zeilen');
+ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.25')&&fe.t.some(x=>x.t==='UK.R.ST. +2.30')&&fe.t.some(x=>x.t==='OK.R.BR. +0.90'),'Sturz fertig und roh, Brüstung roh je auf eigener Zeile');
 const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-id="F1"] [data-d50="fbs"] text')].map(t=>t.textContent));
 ok(ft.some(t=>/^OK\.F\.SW\. /.test(t))&&ft.some(t=>/Hebeschiebefenster/.test(t)),'Hebeschiebefenster: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));
 // gleiche Fenster gleiche Nummer
@@ -51,7 +52,7 @@ await p.click('[data-pb="s:A"]');await W(600);
 await p.evaluate(()=>{const S=CAD.secGet();S.a=[-1.5,7.27];S.b=[11.5,7.27];CAD.renderPlan()});await W(300);
 const tv=await p.evaluate(()=>{const g=document.querySelector('#svg [data-d50="tv"]');return g?[...g.querySelectorAll('text')].map(t=>t.textContent):null});
 ok(tv&&tv[0]==='Treppenverhältnis'&&tv.includes('2 × 17.5 + 25.0 = 60.0'),'Schnitt: Treppenverhältnis '+(tv||[]).join(' | '));
-ok(await p.evaluate(()=>!!document.querySelector('#svg [data-d50="handlauf"] line')),'Schnitt: Handlauf');
+ok(await p.evaluate(()=>!!document.querySelector('#svg [data-d50="handlauf"] polygon')),'Schnitt: Handlauf als Rohr');
 // 8 Koten mit m ü. M.
 let t=await svgTxt();ok(/\+2\.80 = 455\.10/.test(t)&&/±0\.00 = 452\.30/.test(t),'Koten «+2.80 = 455.10» und «±0.00 = 452.30»');
 await befehl('hauskürzel HB');t=await svgTxt();ok(/HB \+2\.80 = 455\.10/.test(t),'Hauskürzel: «HB +2.80 = 455.10»');
@@ -59,8 +60,8 @@ await p.evaluate(()=>{CAD.pv.cx=8;CAD.pv.cy=1.5;CAD.pv.s=150;CAD.renderPlan()});
 // 9 Fassade: Fensterkoten und Nummern braun
 await befehl('fassade süd');await W(400);
 const fa=await p.evaluate(()=>({k:[...document.querySelectorAll('#svg [data-d50="fkote"]')].map(g=>g.textContent),n:[...document.querySelectorAll('#svg [data-d50="fnr"]')].map(t=>t.getAttribute('fill'))}));
-ok(fa.k.length>=4&&fa.k.some(x=>/UK\.F\.ST \+2\.30/.test(x)&&/OK\.F\.FB \+0\.90/.test(x)),'Fassade: UK.F.ST / OK.F.FB je Fenster ('+fa.k.length+')');
-ok(fa.n.length>=4&&fa.n.every(f=>f==='#9a5b13'),'Fassade: Fensternummern braun');
+ok(fa.k.length>=4&&fa.k.some(x=>/UK\.F\.ST \+2\.25/.test(x)&&/OK\.R\.BR \+0\.90/.test(x)),'Fassade: Sturz fertig und Brüstung je Fenster ('+fa.k.length+')');
+ok(fa.n.length>=4&&fa.n.every(f=>f==='#111'),'Fassade: Fensternummern schwarz (Christian 25.12.2026)');
 await p.screenshot({path:'/tmp/cadtest-d50-fassade.png'});
 // 10 Kein Schalter mehr in der Statusleiste: Werkplan gilt bei 1:50 immer (Christian 18.12.2026)
 ok(await p.evaluate(()=>!document.querySelector('#stbar [data-st="wp"]')),'Statusleiste ohne Werkplan-Schalter');
