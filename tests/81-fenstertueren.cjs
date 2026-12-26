@@ -90,7 +90,11 @@ try{
  await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F2'),w=CAD.M.walls.find(x=>x.id===o.wall),I=CAD.infC.get(w.id),q=CAD.pt(I,o.t+.3,0),s=CAD.M.secs[0];s.a=[q[0]-I.n[0]*3,q[1]-I.n[1]*3];s.b=[q[0]+I.n[0]*3,q[1]+I.n[1]*3];CAD.commit()});
  await p.click('[data-pb="s:A"]');await p.waitForTimeout(500);
  const cu=await p.evaluate(()=>CAD.elevData().cuts.filter(c=>c.ft==='F2').map(c=>c.mat+(c.poly?'*':'')));
- ok(cu.includes('frame')&&cu.includes('glas')&&cu.includes('fbstein*')&&cu.includes('daemm'),'Schnitt: Rahmen, Glas, Fensterbank Stein geneigt, Anschlag ('+cu.join()+')');
+ ok(cu.includes('frame')&&cu.includes('glas')&&cu.includes('fbstein*'),'Schnitt: Rahmen, Glas, Fensterbank Stein geneigt ('+cu.join()+')');
+ // Anschlag: die Dämmung über dem Fenster läuft in einem Stück bis über den Blendrahmen, kein eigenes Stück davor
+ const an=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.id==='F2'),w=C.M.walls.find(x=>x.id===o.wall),zt=C.lvOf(w.lv).z+(o.sill||0)+o.h,cs=C.elevData().cuts,fr=cs.filter(c=>c.ft==='F2'&&c.mat==='frame'),u=(Math.min(...fr.map(c=>c.u0))+Math.max(...fr.map(c=>c.u1)))/2;
+  return{lap:C.lapU(o),d:cs.filter(c=>c.mat==='daemm'&&!c.poly&&Math.abs((c.u0+c.u1)/2-u)<.4&&c.z0<zt+.001&&c.z1>zt-.001).map(c=>[c.z0-zt,c.z1-zt])}});
+ ok(an.lap>.02&&an.d.length===1&&Math.abs(an.d[0][0]+an.lap)<2e-3&&an.d[0][1]>.1,'Schnitt: Dämmung in einem Stück bis über den Blendrahmen ('+JSON.stringify(an)+')');
  await p.evaluate(()=>{const c=CAD.elevData().cuts.filter(c=>c.ft==='F2'),u=c.map(q=>q.u0??q.poly[0][0]);__cad.pv.cx=u.reduce((a,b)=>a+b)/u.length;__cad.pv.cy=1.8;__cad.pv.s=160;__cad.renderPlan()});await p.waitForTimeout(200);
  await p.screenshot({path:'/tmp/ft/schnitt.png'});
  await p.click('[data-pb="l:EG"]');await p.waitForTimeout(300);
