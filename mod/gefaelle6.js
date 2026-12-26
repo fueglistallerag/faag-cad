@@ -405,7 +405,7 @@ H.move.unshift((ev,p)=>{if(!EPULL)return false;if(Math.hypot(ev.clientX-EPULL.x0
  else C.say('Einbauschrank: entlang einer Wand ziehen.');C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!EPULL)return false;const d=EPULL;EPULL=null;let e;
  if(d.cur){const r=d.cur;e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:r.p,rot:r.rot,mir:false,w:r.w,es:1};if(r.ww)e.ww=1;if(r.ut){e.ut=r.ut;e.d=r.d;if(r.seq)e.seq=r.seq}}
- else{const pl=ZS().symPlace(d.p0,{s:'schrank_e',rot:ZS().st.rot,mir:false,w:1.2,free:ev.altKey});e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:pl.p,rot:pl.rot,mir:false,w:1.2,es:1}}
+ else{const pl=ZS().symPlace(d.p0,{s:'schrank_e',rot:ZS().st.rot,mir:false,w:1.2,free:ev.altKey});e={id:C.nid('ZS'),lv:C.M.cur,s:'schrank_e',p:pl.p,rot:pl.rot,mir:false,w:pl.w||1.2,es:1};if(pl.w)e.ww=1;/* mod:wandmoebel */}
  C.M.symb.push(e);C.commit();const S=esSeg(e),rs=S.find(x=>x.k==='r');
  C.say(`Einbauschrank: ${S.filter(x=>x.k==='s').length} Elemente à 60 cm`+(rs?`, Abschluss ${RT[rs.rt]} ${Math.round((rs.x1-rs.x0)*100)} cm (Rechtsklick: umstellen)`:'')+'. Ziehen verschiebt die Reihe, am Griff ziehen macht sie länger.');return true});
 H.planDraw.push(lv=>{if(!EPULL||!EPULL.cur||lv!==C.M.cur)return'';const r=EPULL.cur,e={id:null,lv,s:'schrank_e',w:r.w,p:r.p,rot:r.rot,...(r.ut?{ut:r.ut,d:r.d,seq:r.seq}:{})},G=ZS().geoS(e);

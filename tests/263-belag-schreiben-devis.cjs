@@ -30,7 +30,7 @@ let d=await p.evaluate(()=>{const C=CAD,w=C.M.rooms.find(q=>q.name==='Dusche/WC'
 const w=d.D.belaege.find(x=>x.flaeche==='Wand'),b=d.D.belaege.find(x=>x.flaeche==='Boden'&&/Feinstein/.test(x.bezeichnung)||x.flaeche==='Boden'&&x.bkp==='281.6');
 ok(d.D.format==='bauzentro-belaege'&&b&&b.rektifiziert===true&&b.rutschfestigkeit==='R10'&&b.fugenbreite===.002&&b.fugenfarbe==='silbergrau'&&!b.offen.includes('Fugenfarbe'),'Devis Boden '+JSON.stringify(b));
 ok(w&&w.bkp==='282.4'&&w.menge>5&&w.raeume.length===1&&w.raeume[0].raum==='Dusche/WC','Devis Wand '+JSON.stringify(w));
-{const A=await p.evaluate(()=>CAD.polyArea(CAD.M.rooms.find(q=>q.name==='Dusche/WC').poly));ok(Math.abs(Math.abs(A)-b.menge)<.011,'Bodenmenge = Raumfläche '+b.menge)}
+{const A=await p.evaluate(()=>{const r=CAD.M.rooms.find(q=>q.name==='Dusche/WC');return[Math.abs(CAD.polyArea(r.poly)),CAD.tuerBelag.m2(r)]});ok(A[1]>0&&A[1]<.2&&Math.abs(A[0]+A[1]-b.menge)<.011,'Bodenmenge = Raumfläche und Türöffnung bis unters Blatt '+b.menge)}
 ok(d.D.belaege.filter(x=>/Nussbaum/.test(x.bezeichnung))[0].raeume.length===2,'ein Belag, zwei Räume');
 const dl=p.waitForEvent('download').catch(()=>null);await p.evaluate(()=>CAD.belag.devis());const F=await Promise.race([dl,new Promise(r=>setTimeout(()=>r(null),8000))]);if(F){const j=JSON.parse(require('fs').readFileSync(await F.path(),'utf8'));require('fs').writeFileSync('/tmp/belaege.json',JSON.stringify(j,null,1));ok(j.version===1&&/belaege-devis\.json$/.test(F.suggestedFilename()),'Datei '+F.suggestedFilename())}else ok(false,'keine Datei');
 console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.log('errs',JSON.stringify([String(e)]));process.exit(1)});

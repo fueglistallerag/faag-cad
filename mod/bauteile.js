@@ -79,7 +79,7 @@ C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&C.tool==='bauteil'&&pts.length){pts=[
 /* ---------- Grundriss ---------- */
 const colOf=(el,isS)=>isS?'#0a84ff':(C.phCol(el)||'#111');
 const txt=(c,s,fs,ang=0,col='#111',anchor='middle',tx='')=>`<text${tx?` data-tx="${tx}"`:''} transform="translate(${c[0].toFixed(1)},${c[1].toFixed(1)}) rotate(${ang})" font-size="${fs}" font-family="${C.FONT}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" pointer-events="none">${s}</text>`;
-const angOf=u=>{let a=Math.atan2(-u[1],u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=u=>C.txtW(u);
 function cross(P,col,wd,da){const q=P.map(C.W2S);return `<path d="M${q[0]}L${q[2]}M${q[1]}L${q[3]}" stroke="${col}" stroke-width="${wd}" fill="none"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`}
 C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,fs=T(1.8),da=`${T(2)} ${T(1)}`;
  // Aussparungen: in diesem Geschoss gestrichelt (Decke darüber), im Geschoss darüber ausgezogen (Loch im Boden)
@@ -156,7 +156,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
    const full=ivCut(Q(lo,hi,I.d[0],I.d[n]));if(!full)continue;
    if(o.kind==='fenster'&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o)){// mod:sonnenschutz Rahmenverbreiterung bis Decke statt Sturz (Nische zeichnet mod/sonnenschutz.js); höher oben bleibt der Sturz
     for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!c.poly&&(c.mat==='mauer'||c.mat==='beton')&&c.u0>=full[0]-1e-4&&c.u1<=full[1]+1e-4&&c.z0>=zt-1e-3&&c.z0<ukd-1e-4)cuts.splice(i,1)}
-    let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
+    let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=C.kF(o,I);
     const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
    // Betonsturz über die ganze Mauerdicke, meist bis UK Decke: eine Regel für Schnitt, 3D und Mengen in mod/backstein.js (Christian 26.12.2026)

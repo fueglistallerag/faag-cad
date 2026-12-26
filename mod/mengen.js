@@ -218,7 +218,7 @@ H.keys.push((e,k)=>{if(k==='escape'&&DRAG){DRAG=null;C.renderPlan();C.renderProp
 function roomWalls(r){const W=C.abwWalls&&C.abwWalls({room:r.id});if(!W)return null;const brutto=W.ws.reduce((s,w)=>s+w.L*W.H,0),op=W.ws.reduce((s,w)=>s+w.ops.reduce((t,o)=>t+(o.x1-o.x0)*Math.max(0,Math.min(o.z1,W.H)-o.z0),0),0);return{W,netto:brutto-op}}
 function mengen(){C.joints();const M=C.M,rows=[];const ix=new Map(),put=(bkp,text,ort,menge,einh,ids,lv)=>{if(menge<=1e-6)return;const k=bkp+'|'+text+'|'+ort,r=ix.get(k);if(r){r.menge+=menge;r.ids.push(...ids);return}const n={bkp,text,ort,menge,einh,ids:[...ids],lv};ix.set(k,n);rows.push(n)};
  for(const r of M.rooms){const lv=C.lvOf(r.lv);if(!lv)continue;const ort=lv.id+' · '+r.name,A=Math.abs(C.polyArea(r.poly)),o=ofl(r),kb=katOf('b',o.b),kd=katOf('d',o.d);
-  if(kb[1])put(kb[1],'Bodenbelag '+o.b+(r.bod&&C.auswahl&&C.auswahl.gilt(r)?C.auswahl.mengText(r):''),ort,A,'m²',[r.id],lv.id);
+  if(kb[1])put(kb[1],'Bodenbelag '+o.b+(r.bod&&C.auswahl&&C.auswahl.gilt(r)?C.auswahl.mengText(r):''),ort,A+(C.tuerBelag?C.tuerBelag.m2(r):0)/* mod:tuerbelag */,'m²',[r.id],lv.id);
   const RW=roomWalls(r);if(RW){const pa=plArea(r),plat=o.w==='Platten'&&!pa?RW.netto:pa,rest=Math.max(0,RW.netto-plat),wn=o.w==='Platten'?o.w2:o.w,kw=katOf('w',wn);
    if(plat>1e-6){if(pa)for(const t of plTeile(r))put('282.4','Wandbelag Platten '+kurzF(t.f)+(C.auswahl?C.auswahl.prodText(t.f.p):''),ort,t.A,'m²',[r.id],lv.id);else put('282.4','Wandbelag Platten (raumhoch)',ort,plat,'m²',[r.id],lv.id)}
    if(kw[1])put(kw[1],'Wand '+wn,ort,rest,'m²',[r.id],lv.id)}

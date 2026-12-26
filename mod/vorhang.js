@@ -59,7 +59,7 @@ function holes(G){const out=[],I=G.I;for(const lv of G.lvs)for(const w of C.M.wa
 const span=V=>{const G=geo(V);return G?G.lvs.map(l=>l.id):[]};
 
 /* ---------- Grundriss ---------- */
-const angOf=u=>{let a=Math.atan2(-u[1],u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=u=>C.txtW(u);
 H.planDraw.push(lv=>{let o='';const lw=C.lw,big=C.scale<=50;
  for(const V of list()){if(!span(V).includes(lv))continue;const G=geo(V);if(!G)continue;const isS=C.sel===V.id||C.hl.has(V.id),col=isS?SEL:'#111',F=fam(V);
   const PG=(P,fill,st,wd,ex='')=>`<polygon points="${C.PL(P)}" fill="${fill}" stroke="${st}" stroke-width="${wd}"${ex} pointer-events="none"/>`;

@@ -41,8 +41,16 @@ function reverse(st){const f=fxOf(st).form;
  const G=shape(st),E=G.at(G.tot),fx=st.fx;let n1=null;
  if(f==='L'||f==='U')n1=G.n-G.n1;let l1=null;if(f==='v4'||f==='v2'){l1=G.P[2]?G.P[2].len:0;n1=Math.round(l1/G.g)}
  st.a=[...E.c];st.dir=nrm(mul(E.d,-1));fx.dr=fx.dr==='r'?'l':'r';if(n1!=null)fx.n1=n1;if(l1!=null)fx.l1=+l1.toFixed(5);else delete fx.l1;swapHl(st)}
-function setForm(st,f){if(f==='gerade'){delete st.fx;return}const o=st.fx||{};st.fx={...o,form:f,dr:o.dr||'l'};delete st.fx.n1;delete st.fx.l1}
+function setForm(st,f){if(f==='gerade'){delete st.fx;return}const neu=!st.fx||!st.fx.dr,o=st.fx||{};st.fx={...o,form:f,dr:o.dr||'l'};delete st.fx.n1;delete st.fx.l1;if(neu)freieSeite(st)}
 const FN=Object.fromEntries(FORMS);
+// Steht die Treppe in einer Wand? Punkte der Stufen, 3 cm nach innen gerückt: w = in irgendeiner Wand, a = in einer Aussenwand
+function inWaenden(st){const L=C.M.walls.filter(w=>w.lv===st.lv&&!w.arc&&!w.bg).map(w=>({I:winfo(w),a:!!(C.WT[w.type]&&(C.WT[w.type].aw||C.WT[w.type].layers.some(l=>l[0]==='daemm')))})).filter(x=>x.I&&x.I.L>.05),r={w:0,a:0};
+ for(const T of shape(st).treads){const c=bboxC(T.poly),P=[c];for(const q of T.poly){const l=len(sub(c,q));P.push(l>.03?lerp(q,c,.03/l):c)}
+  for(const p of P)for(const {I,a} of L){const v=sub(p,I.a),t=dot(v,I.u),d=dot(v,I.n);if(t>0&&t<I.L&&d>Math.min(...I.d)&&d<Math.max(...I.d)){r.w++;if(a)r.a++}}}
+ return r}
+// Christian 26.12.2026: Ein Lauf geht nie durch eine Wand, wenn die andere Seite frei ist
+const besser=(neu,alt)=>alt.w>0&&neu.w===0||alt.a>0&&neu.a===0;
+function freieSeite(st){if(!TURN(fxOf(st).form))return false;const o=st.fx.dr,alt=inWaenden(st);if(!alt.w)return false;st.fx.dr=o==='r'?'l':'r';if(besser(inWaenden(st),alt))return true;st.fx.dr=o;return false}
 
 /* ---------- Fang an der Wandoberfläche ---------- */
 // nahe Wandflächen: je Wand die Seite der Treppe, kleinster Abstand der Treppenkante zur Fläche
@@ -113,6 +121,8 @@ H.down.unshift((e,p)=>{
  if(g){const st=selSt();if(!st)return false;e.preventDefault();try{C.svg.setPointerCapture(e.pointerId)}catch(_){}const k=g.dataset.tr2;
   if(k==='rot'){const c=center(st);DR={k,st,c,a0:[...st.a],d0:[...st.dir],x0:e.clientX,y0:e.clientY,moved:false,q:0};return true}
   if(k==='mir'){mirror(st,90);C.commit();C.say('Treppe gespiegelt.');return true}
+  if(k==='seite'){mirror(st,null);C.commit();C.say(TURN(fxOf(st).form)?'Zweiter Lauf geht jetzt auf die andere Seite, der erste Lauf bleibt am Ort.':'Treppe dreht jetzt andersherum, der Antritt bleibt am Ort.');return true}
+  if(k==='um'){reverse(st);C.commit();C.say('Antritt und Austritt getauscht, die Treppe bleibt am Ort.');return true}
   if(k==='pod'){DR={k,st,o:JSON.stringify(st.fx),x0:e.clientX,y0:e.clientY,moved:false};return true}
   return false}
  const ed=e.target.closest&&e.target.closest('[data-tr2ed]');
@@ -147,6 +157,13 @@ function edClick(g){const key=g.dataset.tr2ed,st=selSt();
 }
 
 /* ================= Grundriss: Griffe, Masse, Markierungen ================= */
+// Schnellgriffe (Christian 26.12.2026): am Podest «andere Seite» (erster Lauf bleibt), vor dem Antritt «Antritt/Austritt tauschen».
+// Das Zeichen dreht mit der Treppe: x = Laufrichtung, y = Seite, auf die der zweite Lauf wechselt
+function wendeGriffe(st,G){const f=fxOf(st).form,A=SP(st.a),x=nrm(sub(C.W2S(add(st.a,st.dir)),C.W2S(st.a))),t=fxOf(st).dr==='r'?-1:1,s=mul([-st.dir[1],st.dir[0]],-t),y=nrm(sub(C.W2S(add(st.a,s)),C.W2S(st.a)));
+ const g=(k,c,ti,d)=>`<g class="grip" data-tr2="${k}" style="cursor:pointer"><title>${ti}</title><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="11" fill="#fff" stroke="${BLUE}" stroke-width="2"/><path d="${d}" transform="matrix(${[...x,...y,...c].map(v=>v.toFixed(3)).join(' ')})" fill="none" stroke="${BLUE}" stroke-width="1.7" stroke-linejoin="round" pointer-events="none"/></g>`;
+ const vor=add(A,mul(x,-22));let o=g('um',vor,'Antritt und Austritt tauschen (Klick), Treppe bleibt am Ort','M-6 -3H6M3 -6L6 -3L3 0M6 3H-6M-3 0L-6 3L-3 6');
+ if(f==='gerade')return o;const pp=TURN(f)?podPt(st):null,c=pp?add(SP(pp),mul(y,26)):add(vor,mul(y,26));
+ return o+g('seite',c,TURN(f)?'Zweiter Lauf auf die andere Seite (Klick), erster Lauf bleibt':'Andersherum drehen (Klick), Antritt bleibt',f==='U'||f==='v2'?'M-5 -5H1Q5 -5 5 -1Q5 3 1 3H-5M-2 0L-5 3L-2 6':'M-6 -4H0Q3 -4 3 -1V6M0 3L3 6L6 3')}
 H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
  // Treppenloch zu kurz (von Hand): Stufe rot, nötiges Loch gestrichelt
  for(const st of C.M.stairs){let I=null;try{I=lochZuKurz(st)}catch(_){}if(!I)continue;const li=C.M.levels.findIndex(l=>l.id===st.lv),up=C.M.levels[li+1];
@@ -166,6 +183,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
  // Drehen und Spiegeln in der Mitte, bleiben beim Drehen am gleichen Ort (Christian 26.12.2026)
  {const b=G.outline,q=[0,1].map(i=>Math.max(...b.map(p=>p[i]))-Math.min(...b.map(p=>p[i])));
   o+=C.SYMB.mittenGriffe(SP(center(st)),Math.hypot(...q)/2*C.pv.s,'data-tr2="rot"','data-tr2="mir"','Drehen: ziehen (90°-Schritte, Shift 15°) · Klick = 90°')}
+ o+=wendeGriffe(st,G);
  // Podest-Griff und Stufenzahl je Lauf
  const R=runInfo(st);if(R){const pp=podPt(st);if(pp){const c=SP(pp);o+=`<rect data-tr2="pod" x="${c[0]-7}" y="${c[1]-7}" width="14" height="14" rx="2" fill="#fff" stroke="${BLUE}" stroke-width="2.2" style="cursor:move"><title>${R.f==='L'||R.f==='U'?'Podest':'Wendelung'} verschieben – Stufen springen um</title></rect>`}
   const P0=G.P[0].len,o2=P0+G.P[1].len,txt=v=>R.f==='L'||R.f==='U'?v+' Stufen':v+' gerade';
@@ -285,4 +303,4 @@ H.commands.push(s=>{const st=C.M.stairs.find(x=>x.id===C.sel);
  if(/^treppe\w* spiegeln$/.test(s)){if(!st)return'Zuerst eine Treppe wählen.';mirror(st,null);C.commit();return'Treppe gespiegelt.'}
  if(/^treppenloch (anpassen|automatisch)$/.test(s)){if(!st)return'Zuerst eine Treppe wählen.';lochAuto(st);C.commit();return'Treppenloch automatisch ab Stufe '+st.loch+'.'}
  if(/^unterz\w* verlänger\w*$/.test(s)){const u=(C.M.unterzuege||[]).find(x=>x.id===C.sel);if(!u)return'Zuerst einen Unterzug wählen.';const r=uzFix(u);C.commit();return r}});
-C.treppe2={rotate,mirror,reverse,setForm,snapWalls,wallGaps,runInfo,effLoch,lochAuto,uzResnap,freeEnds,uzFix,spanOf};
+C.treppe2={inWaenden,besser,freieSeite,rotate,mirror,reverse,setForm,snapWalls,wallGaps,runInfo,effLoch,lochAuto,uzResnap,freeEnds,uzFix,spanOf};

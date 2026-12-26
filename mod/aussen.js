@@ -148,7 +148,7 @@ const MAT=new Map();
 function dreh(b,id,X,x,y,prof){const N=prof.reduce((m,q)=>Math.max(m,q[0]),0)<.05?12:28,P=(r,z,i)=>{const t=i/N*2*Math.PI,q=X([x+r*Math.cos(t),y+r*Math.sin(t)]);return C.T3(q[0],q[1],z)},tri=(...v)=>{for(const p of v)b.a.push(p.x,p.y,p.z);b.ids.push(id)};
  for(let j=0;j<prof.length-1;j++){const [r0,z0]=prof[j],[r1,z1]=prof[j+1];for(let i=0;i<N;i++){const A=P(r0,z0,i),B=P(r0,z0,i+1),D=P(r1,z1,i+1),E=P(r1,z1,i);if(r0>1e-6)tri(A,D,B);if(r1>1e-6)tri(A,E,D)}}}
 H.build3.push((model3,{li:top,pick})=>{const by=new Map(),B=c=>by.get(c)||by.set(c,{a:[],ids:[]}).get(c);
- for(const e of alle()){const i=li(e.lv);if(i<0||(C.cutTop&&i>top)||C.formen3&&C.formen3.hat(e)/* mod:formen3 */)continue;const X=Z.symXf(e);for(const S of koerper(e)){if(S.ug)continue;const b=B(S.c);
+ for(const e of alle()){const i=li(e.lv);if(i<0||(C.cutTop&&i>top)||C.formen3&&C.formen3.hat(e)/* mod:formen3 */)continue;const X=Z.symXf(e);const K=koerper(e);for(const S of C.wandmoebel?[...K,...C.wandmoebel.blende3(e,K)]:K){if(S.ug)continue;const b=B(S.c);
   if(S.k){const [x,y,z,r,h]=S.k;dreh(b,e.id,X,x,y,Array.from({length:9},(_,j)=>{const t=(j/8-.5)*Math.PI;return[r*Math.cos(t),z+h*Math.sin(t)]}))}
   else if(S.r)dreh(b,e.id,X,S.r[0],S.r[1],S.r[2]);
   else if(S.s)dreh(b,e.id,X,S.s[0],S.s[1],[[0,S.s[2]],[S.s[4],S.s[2]],[0,S.s[3]]]);else C.prism(b.a,b.ids,e.id,S.p.map(X),S.z0,S.z1)}}
@@ -178,7 +178,7 @@ H.move.unshift((ev,p)=>{if(!DR)return false;const q=fang(p,ev),E={altKey:ev.altK
  if(Math.hypot(ev.clientX-DR.x0,ev.clientY-DR.y0)<6)return true;DR.cur=lage(DR.k,DR.a,q,null,E);if(Z.st){Z.st.cur=null;Z.st.pl=null}if(DR.cur)C.say(text(DR.k,DR.cur));C.renderPlan();return true});
 H.up.unshift((ev,p)=>{if(!DR)return false;const D=DR;DR=null;if(D.e){if(D.zug)C.commit();else C.renderPlan();return true}
  const A=AU[D.k];let o=D.cur;if(!o){const w=A.rh?undefined:A.w,pl=Z.symPlace(D.roh,{s:D.k,rot:Z.st.rot,mir:false,w,free:ev.altKey});o={p:pl.p,rot:pl.rot};if(w)o.w=w}
- const e=Object.assign({id:C.nid('ZS'),lv:C.M.cur,s:D.k,mir:false},o);C.M.symb.push(e);C.commit();C.say(A.n+' gesetzt. Anklicken: '+(A.fl?'Griff an der Ecke':'Griffe an den Enden')+' ziehen, Masse antippen und eintippen.');return true});
+ const e=Object.assign({id:C.nid('ZS'),lv:C.M.cur,s:D.k,mir:false},o);C.M.symb.push(e);const zus=A.nach?A.nach(e):'';C.commit();C.say(A.n+' gesetzt.'+zus+' Anklicken: '+(A.fl?'Griff an der Ecke':'Griffe an den Enden')+' ziehen, Masse antippen und eintippen.');return true});
 H.keys.unshift((ev,k)=>{if(!DR||k!=='escape')return false;if(DR.e){for(const x of Object.keys(DR.e))delete DR.e[x];Object.assign(DR.e,DR.alt)}DR=null;C.renderPlan();return true});
 H.planDraw.push(lv=>{let o='';if(DR&&DR.cur&&lv===C.M.cur){const G=Z.geoS(Object.assign({id:null,s:DR.k},DR.cur));o+='<g class="grip hint" pointer-events="none" data-aussen="vorschau">'+G.L.map(l=>`<path d="${pfad(l,C.P)}" fill="none" stroke="#0a84ff" stroke-width="1"/>`).join('')+'</g>'}
  const e=C.viewMode==='plan'&&C.tool==='sel'&&C.sel&&C.findAny(C.sel),A=au(e);if(!A||e.lv!==lv||!(A.lin||A.fl))return o;const X=Z.symXf(e),[w,d]=Z.symSize(e);

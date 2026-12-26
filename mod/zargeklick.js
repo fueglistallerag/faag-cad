@@ -68,7 +68,7 @@ function door20(x,w,I,isS){const n=I.ly.length,lo=x.t-x.w/2,hi=x.t+x.w/2,Q=(t,d)
  {const h0=Q(ht,d0),leaf=Q(ht,d0+s*wl),o0=Q(os-k*(a-fb),d0),A=C.W2S(leaf),B=C.W2S(o0),r=wl*C.pv.s,sw=cr(sub(leaf,h0),sub(o0,h0))>0?0:1;
   o+=`<path d="M${f1(A[0])} ${f1(A[1])}A${f1(r)} ${f1(r)} 0 0 ${sw} ${f1(B[0])} ${f1(B[1])}" fill="none" stroke="${col}" stroke-width="${lw(.13)}" pointer-events="none"/>`}
  // Bruch Rohmass Breite/Höhe, darunter Zarge und Licht
- const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+s*C.pm(5.4)));let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;const m=zMass(x);
+ const fs=C.T(2.0);if(fs>=5){const tp=C.W2S(Q(x.t,f+s*C.pm(5.4)));const ang=C.txtW(I.u);const m=zMass(x);
   o+=`<g pointer-events="none" data-zk="bruch" font-family="${C.FONT}" font-size="${f1(fs)}" fill="${isS?BLUE:'#111'}" text-anchor="middle" transform="translate(${f1(tp[0])},${f1(tp[1])}) rotate(${f1(ang)})">${x.nr?`<text y="${f1(-fs*1.3)}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${f1(-fs*.15)}" data-tx="o:${x.id}:w">${C.tuerLD(x)}${C.fmD(C.tuerMass(x,'w'))}</text><line x1="${f1(-fs*1.1)}" x2="${f1(fs*1.1)}" y1="${f1(fs*.2)}" y2="${f1(fs*.2)}" stroke="currentColor" stroke-width="${lw(.13)}"/><text y="${f1(fs*1.15)}" data-tx="o:${x.id}:h">${C.fmD(C.tuerMass(x,'h'))}</text>${C.leibO&&C.leibO(x)?C.tuerZeile(x,fs)/* mod:leibung */:`<text y="${f1(fs*2.3)}" font-size="${f1(fs*.72)}" fill="#555" data-zk="zlbl">Zarge ${esc(z.k)} · roh ${cm(m.rb)}/${cm(m.rh)}</text>`}</g>`}
  return `<g data-id="${x.id}" data-zarge="${esc(z.id)}">${o}</g>`}
 // zuerst: im 1:20 jede Tür (auch mit Typ «Stahlzarge»)

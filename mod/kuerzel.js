@@ -139,7 +139,7 @@ function ctxClick(e){const b=e.target.closest('[data-kzft],[data-kznutz],[data-k
  const o=s.el,v=b.dataset.kzft;if(v===o.tpl&&VOFF!==o.id){VOFF=o.id;C.toolOpt();return}VOFF=null;if(vorlage(o,v)){C.toolOpt();C.say((o.kind==='fenster'?'Fenster: ':'Tür: ')+(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v).name+'.')}}
 // Vorlage wechseln: ein Weg für linke Spalte, Rechtsklick und Leiste
 function vorlage(o,v){let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return false;
- const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};
+ const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd,ans:o.ans||0,bl:o.bl});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};
  const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();return true}/* breiter als der Platz: openFit (mod:waende2) begrenzt und sagt es */
 C.vorlage=vorlage;
 function ctxChange(e){const i=e.target.closest('[data-kzf]');if(!i)return;const s=selEl();if(!s)return;const f=i.dataset.kzf;

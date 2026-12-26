@@ -102,7 +102,7 @@ function schnittTeil(D){const E=D.E,M=C.M;let o='';const W=D.cuts.filter(c=>wm(c
  // Fensterkoten: aussen neben der Wand
  for(const x of M.open){if(x.kind!=='fenster'||x.art||x.ea||x.ab)continue;const w=wand(x.wall),lv=w&&C.lvOf(w.lv);if(!lv||w.ab)continue;const I=inf(w),n=I.ly.length,q=(t,d)=>C.pt(I,t,d),P=[q(x.t-x.w/2,I.d[0]),q(x.t+x.w/2,I.d[0]),q(x.t+x.w/2,I.d[n]),q(x.t-x.w/2,I.d[n])],s=spur(P,E)[0];if(!s||s[1]-s[0]>1.5)continue;
   const e=teile(E).find(e=>s[0]>=(e.u0??-1e9)-.01&&s[1]<=(e.u1??1e9)+.01)||E,k=Math.sign(dot(I.n,e.u))*(Math.sign(I.d[n]-I.d[0])||1)||1,u=(k>0?s[1]:s[0])+k*mm(4);
-  for(const t of C.d50.fkoten(x,lv.z)){const z=t.startsWith('UK.R')?lv.z+(x.sill||0)+x.h:t.startsWith('UK.F')?lv.z+(x.sill||0)+x.h-C.d50.lapOf(x):lv.z+(x.sill||0);o+=kote(u,z,t,/\.R\./.test(t),t.startsWith('UK'),k,'data-w50fk')}}
+  for(const t of C.d50.fkoten(x,lv.z)){const z=t.startsWith('UK.R')?lv.z+(x.sill||0)+x.h:t.startsWith('UK.F')?lv.z+(x.sill||0)+x.h-C.d50.lapH(x):lv.z+(x.sill||0);o+=kote(u,z,t,/\.R\./.test(t),t.startsWith('UK'),k,'data-w50fk')}}
  // Fundation
  const l0=M.levels[0],zp=l0.z-(C.faOf?C.faOf(l0):C.FA),bp=D.cuts.filter(c=>c.mat==='beton'&&Math.abs(c.z1-zp)<.02);if(bp.length){const d=(M.bp&&+M.bp.d)||.25,zU=Math.min(...bp.map(c=>c.z0)),ref=M.gel&&isFinite(+M.gel.ref)?+M.gel.ref:null,m=z=>ref!=null?' = '+(z+ref).toFixed(2)+(M.gel.refProv?' prov.':''):'';
   const u=Math.max(...bp.map(c=>c.u1))+mm(6);/* Christian 25.12.2026: Kote ausserhalb der Platte, Text nicht in den Schichten */o+=kote(u,zp-d,'UK Bodenplatte '+C.kote(zp-d)+m(zp-d),true,true,1,'data-w50fund');if(zU<zp-d-.05)o+=kote(Math.min(...bp.map(c=>c.u0))-mm(6),zU,'UK Frostriegel '+C.kote(zU)+m(zU),true,true,-1,'data-w50fund')}
