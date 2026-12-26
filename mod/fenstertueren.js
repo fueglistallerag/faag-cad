@@ -32,6 +32,7 @@ const STD=[
  {id:'STZ88',art:'stz',name:'Stahlzarge Innentür flächenbündig ML 880×2140',w:.88,h:2.14}];
 const userT=()=>(C.M&&Array.isArray(C.M.ftypen))?C.M.ftypen:[];
 function typ(id){if(!id)return null;const b=userT().find(t=>t.id===id)||STD.find(t=>t.id===id);if(!b)return null;const art=b.art||STD.find(t=>t.id===id)?.art||'fe';const T=Object.assign({},DEF[art]||DEF.fe,STD.find(t=>t.id===id)||{},b,{art});
+ if(T.kind==='fenster'&&art!=='hs'&&b.rb==null&&(STD.find(t=>t.id===id)||{}).rb==null&&C.rbStd)T.rb=C.rbStd();/* Rahmenbreite aus dem Projekt (Bürovorgabe 8 cm), eigener Wert im Typ bleibt */
  if(T.kind==='fenster'){/* ans = Überdeckung aus Rahmenbreite und sichtbarem Rahmen (C.lapO). Ältere Zeichnungen führen ans: 8 cm war die alte Vorgabe und gilt nicht mehr, ein eigener Wert bleibt */if(b.frei==null&&b.ans!=null&&Math.abs(b.ans-.08)>1e-6)T.frei=Math.max(0,T.rb-b.ans);T.ans=Math.max(0,T.rb-T.frei)}return T}
 function allTypes(kind){const L=STD.map(t=>typ(t.id));for(const u of userT())if(!STD.some(t=>t.id===u.id))L.push(typ(u.id));return L.filter(T=>T&&(!kind||T.kind===kind))}
 const isStd=id=>STD.some(t=>t.id===id);
