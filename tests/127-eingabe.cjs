@@ -37,7 +37,7 @@ try{
   const q=await S(3,2);await p.mouse.click(q[0],q[1],{button:'right'});await W(200);
   const it=p.locator('#kxMenu >> text=/^'+was+'/').first();
   if(await it.count()){await it.click();await W(100);const m=await S(4,3);await p.mouse.move(m[0],m[1],{steps:3});await p.keyboard.type('3');await W(60);
-   const r=await ev(()=>({vm:CAD.viewMode,cmd:document.querySelector('#cmd').value,mode:CAD.kontext&&CAD.kontext.MODE&&CAD.kontext.MODE.k}));
+   const r=await ev(()=>({vm:CAD.viewMode,cmd:document.querySelector('#cmd').value||(document.querySelector('#s6in')||{}).value/* mod:schieben6 Feld am Zeiger */,mode:CAD.kontext&&CAD.kontext.MODE&&CAD.kontext.MODE.k}));
    ok(r.vm==='plan'&&r.cmd==='3','Rechtsklick › '+was+': «3» in die Befehlszeile, kein 3D '+JSON.stringify(r));
    await p.keyboard.press('Escape');await reset()}else{console.log('(Menüpunkt',was,'nicht im Menü – übersprungen)');await reset()}}
  // ohne Werkzeug bleibt 3 = 3D

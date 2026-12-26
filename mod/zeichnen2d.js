@@ -147,13 +147,18 @@ function symPlace(p,o){const S=SYM[o.s];if(!S)return{p,rot:o.rot||0};const lv=C.
    if(bv){e.p=add(e.p,bv);lab='Kante'}
    else{const g=C.gs();e.p=[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]}}}
  const res={p:e.p,rot:e.rot,lab,wall:!!wall};for(const f of C.HOOKS.symPlaceNach||[])f(p,o,res,wall&&wall.f);return res}// mod:raumname WC in die Wand schieben
-// Griffe am gewählten Symbol: Drehpfeil vor der Vorderkante, Spiegelgriff rechts (nur bei nicht symmetrischen)
-function symGrips(s){const S=SYM[s.s];if(!S)return'';const [w,d]=symSize(s),X=symXf(s),a=(s.rot||0)*DEGR,fr=[Math.sin(a),-Math.cos(a)],ri=[Math.cos(a)*(s.mir?-1:1),Math.sin(a)*(s.mir?-1:1)],k=18/C.pv.s;
- const g1=C.W2S(add(X([w/2,d]),mul(fr,k)));let o=`<g class="grip" data-zg="rot" style="cursor:grab"><title>Klick = 90° drehen, ziehen = frei drehen (15°-Schritte, Alt = frei)</title><circle cx="${g1[0]}" cy="${g1[1]}" r="9" fill="#fff" stroke="#0a84ff" stroke-width="2"/><path d="M${g1[0]-4.5} ${g1[1]+1.5}A4.8 4.8 0 1 1 ${g1[0]+1.5} ${g1[1]+4.6}" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/><path d="M${g1[0]+1.5} ${g1[1]+1.6}l0 3.2 3 .2" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/></g>`;
- if(!S.sy&&!S.el){const g2=C.W2S(add(X([w,d/2]),mul(ri,k)));o+=`<g class="grip" data-zg="mir" style="cursor:pointer"><title>Spiegeln (links/rechts)</title><circle cx="${g2[0]}" cy="${g2[1]}" r="9" fill="#fff" stroke="#0a84ff" stroke-width="2"/><path d="M${g2[0]} ${g2[1]-6}v12M${g2[0]-2} ${g2[1]-4}l-4 4 4 4zM${g2[0]+2} ${g2[1]-4}l4 4-4 4z" fill="#0a84ff" stroke="#0a84ff" stroke-width="1" pointer-events="none"/></g>`}
- return o}
+// Dreh- und Spiegelwerkzeug: immer in der Mitte des Elements, in Bildschirmrichtung, dreht nicht mit (Christian 26.12.2026: «immer am gleichen Ort,
+// nicht, dass man nachfahren muss»). c = Mitte am Bildschirm, r = halbe Diagonale in px (ändert sich beim Drehen nicht). Kleine Elemente: über dem Element, sonst wären sie verdeckt.
+const mittenLage=(c,r)=>r<30?[c[0],c[1]-r-14]:c;
+function mittenGriffe(c,r,rot,mir,ti){const [x,y]=mittenLage(c,r),a=mir?x-11:x,b=x+11,k=(q,at,cu,t,i)=>`<g class="grip" ${at} style="cursor:${cu}"><title>${t}</title><circle cx="${q}" cy="${y}" r="10" fill="#fff" stroke="#0a84ff" stroke-width="2"/>${i}</g>`;
+ return k(a,rot,'grab',ti||'Klick = 90° drehen, ziehen = frei drehen (15°-Schritte, Alt = frei)',`<path d="M${a-4.5} ${y+1.5}A4.8 4.8 0 1 1 ${a+1.5} ${y+4.6}" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/><path d="M${a+1.5} ${y+1.6}l0 3.2 3 .2" fill="none" stroke="#0a84ff" stroke-width="1.6" pointer-events="none"/>`)+
+  (mir?k(b,mir,'pointer','Spiegeln (links/rechts)',`<path d="M${b} ${y-6}v12M${b-2} ${y-4}l-4 4 4 4zM${b+2} ${y-4}l4 4-4 4z" fill="#0a84ff" stroke="#0a84ff" stroke-width="1" pointer-events="none"/>`):'')}
+// Drehwinkel beim Ziehen, gerechnet ab der Richtung, in die der Griff herausgezogen wurde (der Griff sitzt in der Mitte). null = noch zu nah an der Mitte
+function drehZug(D,c,p){const v=sub(p,c);if(D.w0==null){if(len(v)*C.pv.s<24)return null;D.w0=Math.atan2(v[1],v[0])/DEGR}return Math.atan2(v[1],v[0])/DEGR-D.w0}
+function symGrips(s){const S=SYM[s.s];if(!S)return'';const [w,d]=symSize(s),r=Math.hypot(w,d)/2*C.pv.s,c=C.W2S(s.p);
+ return(r<30?'':`<rect class="grip" data-zg="m" x="${c[0]-6}" y="${c[1]+15}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`)+mittenGriffe(c,r,'data-zg="rot"',S.sy||S.el?'':'data-zg="mir"')}
 C.Z2LIB={LA,SCH};// mod:plankopf2 Linienstile/Füllmuster erweiterbar
-C.SYMB={SYM,geoS,symSize,symXf,symPlace,symCol,get symMir(){return symMir},get st(){return st}/* mod:velo3 Werkzeugzustand (Ziehen einer Velo-Reihe) */};// mod:symbole – für mod/symbole.js
+C.SYMB={mittenGriffe,mittenLage,drehZug,SYM,geoS,symSize,symXf,symPlace,symCol,get symMir(){return symMir},get st(){return st}/* mod:velo3 Werkzeugzustand (Ziehen einer Velo-Reihe) */};// mod:symbole – für mod/symbole.js
 C.SYMB.icon=k=>symIcon(k);C.SYMB.pick=k=>{if(st.sym!==k){st.rot=0;st.mir=false}st.sym=k;if(C.tool!=='symbol')C.setTool('symbol');C.renderProps();C.toolOpt();zHint()};// mod:leiste – Galerie «Symbol» in der Leiste
 const symMir=el=>{const S=SYM[el.s]||{};if(S.sy){C.say((S.n||'Symbol')+' ist symmetrisch – Spiegeln ändert nichts. Drehen: Pfeil am Symbol.');return false}el.mir=!el.mir;return true};
 
@@ -185,13 +190,13 @@ function drawZ(e,isS){const col=colOf(e,isS);let o='';
  const hit=e.t==='schraff'?`<path data-id="${e.id}" d="${D(e.pts)}Z" fill="transparent" stroke="transparent" stroke-width="10"/>`:geoZ(e).map(([pts,zu])=>`<path data-id="${e.id}" d="${D(pts)}${zu?'Z':''}" fill="none" stroke="transparent" stroke-width="10" pointer-events="stroke"/>`).join('');
  let tb='';if(e.t==='text'){const q=C.W2S(e.pts[e.pts.length-1]),fs=C.T(e.h||2.5),w=Math.max(20,(e.txt||'').length*fs*.55),right=e.pts.length<2||e.pts[e.pts.length-1][0]>=e.pts[e.pts.length-2][0];tb=`<rect data-id="${e.id}" x="${right?q[0]:q[0]-w}" y="${q[1]-fs}" width="${w}" height="${fs*1.4}" fill="transparent"/>`}
  return o+hit+tb}
-function drawS(e,isS){const G=geoS(e);if(!G.box)return'';/* mod:symbole2 unbekanntes Symbol */const col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */const lo=!isS&&C.symbole3&&C.symbole3.lose(e);/* mod:symbole3 lose Möbel fein und gestrichelt */let o=`<g data-sym="${e.s}"${lo?' data-lose="1"':''}>`;
+function drawS(e,isS){const G=geoS(e);if(!G.box)return'';/* mod:symbole2 unbekanntes Symbol */const col=symCol(e,isS),da=e.ab&&!isS?dash('strich'):'';/* mod:symbole */const lo=!isS&&C.symbole3&&C.symbole3.fein(e);/* mod:symbole3 Möbel und Schränke fein und gestrichelt */let o=`<g data-sym="${e.s}"${lo?' data-lose="1"':''}>`;
  o+=`<polygon data-id="${e.id}" points="${C.PL(G.box)}" fill="${isS?'#0a84ff14':'transparent'}"/>`;
  for(const l of G.L){if(l.fill){o+=`<polygon points="${C.PL(l.pts)}" fill="${col}" pointer-events="none"/>`;continue}
   o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="${l.fu?col:'none'}"${l.fu?` fill-opacity="${l.fu}"`:''} stroke="${col}" stroke-width="${C.lw(lo?.1:l.thin===1||l.thin===2?.13:.25)}"${da||(lo&&l.thin!==2?` stroke-dasharray="${C.T(.9).toFixed(2)} ${C.T(.6).toFixed(2)}"`/* Christian 25.12.2026: loses Möbel ganz gestrichelt, auch Kissen und Decke */:'')||(l.thin===3?dash('strich'):l.thin===4?dash('strichpunkt'):l.thin===2?` stroke-dasharray="${C.T(1.2).toFixed(2)} ${C.T(.8).toFixed(2)}"`:'')} stroke-linejoin="round" pointer-events="none"/>`}// mod:sennhof: thin=2 verdeckt (gestrichelt)
  for(const t of G.T){const q=C.W2S(t.p),fs=t.h*C.pv.s;if(fs>4)o+=`<text x="${q[0]}" y="${q[1]+fs*.35}" font-size="${fs}" font-family="${C.FONT}" text-anchor="${t.a||'middle'}" fill="${col}" pointer-events="none">${esc(t.s)}</text>`}/* mod:symbole2 */
  return o+'</g>'}
-const grip=(q,i,sq)=>{const c=C.W2S(q);return sq?`<rect class="grip" data-zg="${i}" x="${c[0]-6}" y="${c[1]-6}" width="12" height="12" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`:`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
+const grip=(q,i)=>{const c=C.W2S(q);return`<circle class="grip" data-zg="${i}" cx="${c[0]}" cy="${c[1]}" r="6" fill="#fff" stroke="#0a84ff" stroke-width="2" style="cursor:move"/>`};
 const isMine=id=>id&&(id.startsWith('ZE')||id.startsWith('ZS'));
 function preview(){if(!st.cur||!((C.tool==='zeichnen')||(C.tool==='symbol')))return'';let o='<g class="grip hint" pointer-events="none">';const cur=st.cur;
  if(st.snap&&st.snap.kind){const c=C.W2S(cur);o+=`<rect x="${c[0]-5}" y="${c[1]-5}" width="10" height="10" fill="none" stroke="#e5484d" stroke-width="1.5"/>`}
@@ -205,7 +210,7 @@ C.HOOKS.planDraw.push(lv=>{const M=C.M;let o=patDefs();
  for(const e of (M[KS]||[]).filter(e=>e.lv===lv))o+=drawS(e,C.sel===e.id||C.hl.has(e.id));
  for(const e of (M[KZ]||[]).filter(e=>e.lv===lv&&e.t!=='schraff'))o+=drawZ(e,C.sel===e.id||C.hl.has(e.id));
  const s=C.sel&&C.findAny(C.sel);
- if(s&&isMine(C.sel)&&s.lv===lv){if(s.pts)o+=s.pts.map((q,i)=>grip(q,i)).join('');else if(s.p)o+=grip(s.p,'m',1)+symGrips(s)}
+ if(s&&isMine(C.sel)&&s.lv===lv){if(s.pts)o+=s.pts.map((q,i)=>grip(q,i)).join('');else if(s.p)o+=symGrips(s)}
  return o+preview()});
 
 /* ---------- Fang ---------- */
@@ -272,7 +277,7 @@ C.HOOKS.down.push((e,p)=>{if(C.viewMode!=='plan')return false;
 C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
  if(st.drag){const d=st.drag,el=d.el;let q;
   if(d.i==='mir')return true;
-  if(d.i==='rot'){if(!d.moved&&len(sub(p,d.p0))*C.pv.s<5)return true;const v=sub(p,el.p);let a=Math.atan2(v[1],v[0])/DEGR+90;if(!e.altKey)a=Math.round(a/15)*15;el.rot=Math.round(((a%360)+360)%360*100)/100;d.moved=true;C.say('Drehung '+el.rot+'°');C.renderPlan();return true}
+  if(d.i==='rot'){if(!d.moved&&len(sub(p,d.p0))*C.pv.s<5)return true;const z=drehZug(d,el.p,p);if(z==null)return true;let a=(d.o.rot||0)+z;if(!e.altKey)a=Math.round(a/15)*15;el.rot=Math.round(((a%360)+360)%360*100)/100;d.moved=true;C.say('Drehung '+el.rot+'°');C.renderPlan();return true}
   if((d.i==='all'||d.i==='m')&&el.s&&SYM[el.s]){const v=sub(p,d.p0),pl=symPlace(add(d.o.p,v),{s:el.s,rot:d.o.rot,mir:el.mir,w:C.wandmoebel.zugW(el)/* mod:wandmoebel */,d:el.d/* mod:symbole2 */,ign:el,free:e.altKey||!SYM[el.s].wand&&false});if(len(v)*C.pv.s<3&&!d.moved)return true;C.wandmoebel.zug(el,pl);el.p=pl.p;el.rot=pl.rot;C.wandmoebel.setzen(el,pl);d.moved=true;C.renderPlan();return true}// mod:symbole
   if(d.i==='all'||d.i==='m'){let v=sub(p,d.p0);v=[Math.round(v[0]/C.gs())*C.gs(),Math.round(v[1]/C.gs())*C.gs()];if(len(v)<1e-6&&!d.moved)return true;
    if(d.o.pts)el.pts=d.o.pts.map(x=>add(x,v));if(d.o.p)el.p=add(d.o.p,v);d.moved=true}

@@ -46,8 +46,8 @@ ok(par(st,bett.wa),'Stuhl nahe der schrägen Wand auf deren Flucht ('+st+'°)');
 await p.click('#topt [data-zsym="schrank_e"]');await klick([4.5,3.2]);
 await p.keyboard.press('Escape');await p.keyboard.press('v');await p.waitForTimeout(150);
 const li=await p.evaluate(()=>{const g=k=>document.querySelector(`#svg g[data-sym="${k}"]`);const da=k=>[...g(k).querySelectorAll('path')].some(x=>x.getAttribute('stroke-dasharray'));
- return{bett:!!g('bett160').dataset.lose&&da('bett160'),tisch:!!g('tisch4').dataset.lose&&da('tisch4'),einbau:!g('schrank_e').dataset.lose&&!da('schrank_e')}});
-ok(li.bett&&li.tisch,'Bett und Tisch gestrichelt (lose Möbel)');ok(li.einbau,'Einbauschrank normal (eingebaut)');
+ return{bett:!!g('bett160').dataset.lose&&da('bett160'),tisch:!!g('tisch4').dataset.lose&&da('tisch4'),einbau:!!g('schrank_e').dataset.lose&&da('schrank_e')}});
+ok(li.bett&&li.tisch,'Bett und Tisch gestrichelt (lose Möbel)');ok(li.einbau,'Einbauschrank gestrichelt wie das Bett (Christian 26.12.2026)');
 
 /* ---------- 1. Gesetztes Symbol anklicken: Liste zum Tauschen ---------- */
 const back0=await p.evaluate(id=>{const C=CAD,e=C.findAny(id),[w]=C.SYMB.symSize(e);return C.SYMB.symXf(e)([w/2,0])},bett.id);
@@ -91,7 +91,7 @@ await p.screenshot({path:'/tmp/symbole3-ug.png'});
 const ecke=await p.evaluate(()=>{const C=CAD,ws=C.M.walls.filter(w=>w.lv!=='UG'),A=C.info(ws[0]),B=C.info(ws[3]);let best=null;
  for(const da of [A.d[0],A.d[A.ly.length]])for(const db of [B.d[0],B.d[B.ly.length]]){const p1=C.pt(A,0,da),p2=C.pt(B,0,db),u=A.u,v=B.u,den=u[0]*v[1]-u[1]*v[0];if(Math.abs(den)<1e-9)continue;
   const t=((p2[0]-p1[0])*v[1]-(p2[1]-p1[1])*v[0])/den,q=[p1[0]+u[0]*t,p1[1]+u[1]*t];if(!best||q[0]+q[1]<best[0]+best[1])best=q}return best});
-await p.keyboard.press('Escape');await p.keyboard.press('w');await p.waitForTimeout(150);
+await p.keyboard.press('Escape');await p.keyboard.press('w');await p.waitForTimeout(150);await p.evaluate(()=>{CAD.bedienung2.REF='achse'});
 {const [x,y]=await S(ecke);await p.mouse.move(x+30,y+30);await p.mouse.move(x+4,y+3,{steps:4});await p.waitForTimeout(80);await p.mouse.click(x+4,y+3);await p.waitForTimeout(120);
  const [x2,y2]=await S([ecke[0]+2,ecke[1]+1.5]);await p.mouse.move(x2,y2,{steps:4});await p.mouse.click(x2,y2);await p.waitForTimeout(120)}
 await p.keyboard.press('Escape');await p.waitForTimeout(100);await p.keyboard.press('Escape');
