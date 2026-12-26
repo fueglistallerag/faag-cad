@@ -2,7 +2,7 @@
 // um dem Kunden helfen bei der Visualisierung»). Ansicht 'b3:<art>.<id>' auf dem Planblatt: der Raum des Blatts aus demselben Modell wie das 3D,
 // ohne Decke und ohne die Wände, die dem Betrachter im Weg stehen, mit den Platten und Belägen des Raums. Blick, Grösse und Lage je Ansicht in vp.b3.
 // Ein Detailplan meldet sich mit C.blatt3d.an(art,{ort,titel,oeffnen}) an. ort(id) → {lv Geschoss-ID, poly Umriss (Welt), z0,z1 Höhen absolut,
-// r Raum (sein Boden), flaechen Wandbeläge, ohne(id) lässt Teile weg (Möbel im Geschoss darüber), mit(id) nimmt Teile mit, deren Mitte ausserhalb liegt (Terrasse um die Attika), boden:false ohne Bodenstreifen}; flaechen: {a,r,d,x0,x1,z0,z1,Z,V,img} wie platten() in mod/nasszelle.js, z ab z0. Unbekannte Farben bleiben neutral.
+// r Raum (sein Boden), flaechen Wandbeläge, ohne(id) lässt Teile weg (Möbel im Geschoss darüber), mit(id) nimmt Teile mit, deren Mitte ausserhalb liegt (Terrasse um die Attika), boden:false ohne Bodenstreifen, az Blickrichtung in Grad, wenn der Plan eine Schauseite hat}; flaechen: {a,r,d,x0,x1,z0,z1,Z,V,img} wie platten() in mod/nasszelle.js, z ab z0. Unbekannte Farben bleiben neutral.
 const C=window.CAD,H=C.HOOKS,T=C.THREE,ART={},$=s=>document.querySelector(s);
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],mn=Math.min,mx=Math.max,RAD=Math.PI/180;
 const NORM={w:150,h:115,el:36};// mm auf dem Blatt, Blick von oben in Grad
@@ -56,7 +56,7 @@ function bauen(k){if(BV!==C.VER||BM!==C.M){for(const b of BAU.values())if(b)b.we
  const R={O,K,B,zu,zo,G,teil,ax,ecken:[],weg(){for(const m of teil)m.geometry.dispose();for(const m of eigen){if(m.material.map)m.material.map.dispose();m.material.dispose()}}};
  for(const p of ecken(B))for(const z of [zu,zo])R.ecken.push(new T.Vector3(p[0],z,-p[1]));
  R.eb=[new T.Plane(new T.Vector3(0,-1,0),zo),new T.Plane(new T.Vector3(0,1,0),-zu),...B.map(b=>new T.Plane(new T.Vector3(-b.n[0],0,b.n[1]),b.c+.002))];
- R.az0=blickVon(R);BAU.set(k,R);return R}
+ R.az0=O.az===undefined?blickVon(R):((O.az%360)+360)%360/* der Plan kennt seine Schauseite */;BAU.set(k,R);return R}
 
 /* ================= 2. Platten und Beläge ================= */
 const PXM=240,FARBE={platten:'#d3d5d2',fuge:'#a3a9a8'};
