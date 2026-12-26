@@ -8,7 +8,7 @@ const b=await p.evaluate(async()=>{const C=CAD,T=C.THREE,c=new T.PerspectiveCame
  const im=await C.fein.bild(c,96,64,{n:3,ms:1e6,pfad:true,strahlen:12,haeppchen:5000}),d=im.getContext('2d').getImageData(0,0,96,64).data,an=q=>{const v=C.T3(...q).project(c),x=Math.round((v.x+1)/2*96),y=Math.round((1-v.y)/2*64);let s=[0,0,0],n=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++){const k=((y+j)*96+x+i)*4;if(d[k+3]===undefined)continue;for(let e=0;e<3;e++)s[e]+=d[k+e];n++}return s.map(v=>v/n)};
  let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i]+d[i+1]+d[i+2];const ti=new T.Box3();C.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes('ZS901'))ti.union(new T.Box3().setFromObject(o))});
  return{hell:sum/96/64/3,wand:an([.15,1.6,1.9]),unter:an([2.6,2.6,.0]),log:C.fein.log,url:im.toDataURL()}});
-fs.writeFileSync('/tmp/cadtest-320.png',Buffer.from(b.url.split(',')[1],'base64'));delete b.url;console.log(JSON.stringify(b));
+fs.writeFileSync('/tmp/cadtest-321.png',Buffer.from(b.url.split(',')[1],'base64'));delete b.url;console.log(JSON.stringify(b));
 ok(b.log.some(t=>/^12 Strahlen/.test(t))&&b.log.some(t=>/^fertig/.test(t)),'mit Strahlen gerechnet');ok(b.hell>70&&b.hell<225,'Raum hell, aber nicht überstrahlt ('+Math.round(b.hell)+')');
 const w=b.wand;ok(Math.max(...w)-Math.min(...w)<28&&Math.min(...w)>90,'weisse Wand ist hell und neutral '+w.map(Math.round));ok(b.unter[0]+b.unter[1]+b.unter[2]<w[0]+w[1]+w[2],'unter dem Tisch dunkler als die Wand');
 // geht nicht → wie bisher
