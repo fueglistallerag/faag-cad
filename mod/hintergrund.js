@@ -119,6 +119,7 @@ C.beheben=(F,c)=>{const vor=(C.CHK||[]).slice(),hat=vor.some(q=>q[1]===c[1]&&q[2
  const neu=nach.filter(q=>!K.has(gleichK(q))&&q[2]!==c[2]&&q[0]!=='i'),nf=neu.find(q=>q[0]==='f');
  if(hat&&nach.some(q=>q[1]===c[1]&&q[2]===c[2])){zurueck();return/^(Geht nicht|Kein )/.test(r)?r:'Nichts geändert: So lässt sich die Meldung hier nicht beheben, bitte von Hand anpassen.'}
  if(nf){zurueck();return'Nichts geändert, sonst käme ein neuer Fehler dazu: '+nf[1]}
+ if(C.viewMode==='plan')C.renderPlan();/* die Prüfung oben lief sofort, die Marken im Plan stammen noch von vorher */
  return r.replace(/\s*Ctrl\+Z holt zurück\.$/,'').replace(/([^.!?])$/,'$1.')+(neu.length?` Neu in der Prüfung: ${neu[0][1]}${neu.length>1?` (und ${neu.length-1} weitere)`:''}`:'')+' Ctrl+Z holt zurück.'};
 C.hgFix=FIX;// mod:treppe – andere Module hängen eigene «Beheben» an
 function quelle(c){return c[3]||(C.pruefInfo?C.pruefInfo.srcOf(c):'')}
