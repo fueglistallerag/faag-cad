@@ -33,6 +33,21 @@ ok(q.T.some(t=>t==='WAS')&&q.T.some(t=>t==='WAR-R'),'Leitungsart an der Linie (W
 const winkel=()=>ev(()=>{const v=CAD.kanal.rechnen(),N=v.N,d=(e)=>{const a=N[e.up].p,b=N[e.dn].p,L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L]},w=(u,x)=>Math.acos(Math.max(-1,Math.min(1,u[0]*x[0]+u[1]*x[1])))*180/Math.PI;let mx=0,bo=0;
  for(const n of N){if(!n.out||n.sch||n.src.length)continue;const o=d(n.out);for(const e of n.in){if(e.stich)continue;const t=w(d(e),o);mx=Math.max(mx,t)}}for(const e of v.E)if(e.bogen)bo++;return{mx,bo}});
 {const w=await winkel();ok(w.mx<=46&&w.bo>0,'Richtungswechsel höchstens 45° je Bogen, Abzweige mit 45°: max '+w.mx.toFixed(1)+'°, Bogen '+w.bo)}
+// 1d) kurze Leitungen, wenig Bögen (Christian 26.12.2026): Schmutzwasser gerade in die Hauptleitung, keine Ecken; Rohr in wahrer Breite; Form fürs Messen
+{const q=await ev(()=>{const v=CAD.kanal.rechnen(),s=v.E.filter(e=>e.art==='s'),r=[...document.querySelectorAll('#plan [data-karohr="100"]')].map(l=>+l.getAttribute('stroke-width')),f=CAD.kanal.formen();
+ let lg=0;for(const e of s)lg+=Math.hypot(v.N[e.a].p[0]-v.N[e.b].p[0],v.N[e.a].p[1]-v.N[e.b].p[1]);return{bo:s.filter(e=>e.bogen).length,lose:s.filter(e=>e.dn===undefined).length,r,soll:.1*CAD.pv.s,lw:+CAD.lw(.5),f:f&&{k:f.kanten.length,kr:f.kreise.length,e:v.E.filter(e=>!e.red&&Math.hypot(v.N[e.a].p[0]-v.N[e.b].p[0],v.N[e.a].p[1]-v.N[e.b].p[1])>1e-6).length},lg}});
+ ok(q.bo===0&&q.lose===0,'Schmutzwasser ohne Ecken, alles hängt: Bogen '+q.bo+', Länge '+q.lg.toFixed(1)+' m');
+ ok(q.r.length&&q.r.every(w=>Math.abs(w-Math.max(q.soll,q.lw))<.05),'DN 100 gezeichnet 10 cm breit: '+q.r[0]+' px, soll '+Math.max(q.soll,q.lw).toFixed(2));
+ ok(q.f&&q.f.k===2*q.f.e&&q.f.kr>=2,'C.kanal.formen(): Rohrkanten und Kreise '+JSON.stringify(q.f))}
+// 1e) Textkästen nicht über Leitungen
+{const n=await ev(()=>{const R=[...document.querySelectorAll('#plan [data-kafs] rect')].map(r=>({x:+r.getAttribute('x'),y:+r.getAttribute('y'),w:+r.getAttribute('width'),h:+r.getAttribute('height')}));let n=0;
+ for(const l of document.querySelectorAll('#plan [data-karohr]')){const a=[+l.getAttribute('x1'),+l.getAttribute('y1')],b=[+l.getAttribute('x2'),+l.getAttribute('y2')];for(let t=0;t<=1;t+=.05){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(R.some(r=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)){n++;break}}}return{n,k:R.length}});
+ ok(n.k>0&&n.n===0,'Kästen der Fallstränge liegen frei, über keiner Leitung: '+JSON.stringify(n))}
+// 1f) Regel: Regenwasser nie durch den Schmutzwasserschacht (Trennsystem), Kreuzungen mit Höhenunterschied
+{const q=await ev(()=>{const v=CAD.kanal.rechnen(),es=v.N.filter(n=>n.sch==='ES'&&n.art==='s');let mn=99;for(const e of v.E){if(e.art!=='r'||e.red)continue;const a=v.N[e.a].p,b=v.N[e.b].p,d=[b[0]-a[0],b[1]-a[1]],L2=d[0]*d[0]+d[1]*d[1]||1e-12;
+ for(const n of es){const t=Math.max(0,Math.min(1,((n.p[0]-a[0])*d[0]+(n.p[1]-a[1])*d[1])/L2));mn=Math.min(mn,Math.hypot(n.p[0]-a[0]-d[0]*t,n.p[1]-a[1]-d[1]*t)-(n.dm||.8)/2)}}
+ return{mn,es:es.length,kr:[...document.querySelectorAll('#plan [data-kakreuz] text')].map(t=>t.textContent)}});
+ ok(q.es>0&&q.mn>=.25,'Regenwasser mit Abstand am Schmutzwasserschacht vorbei: '+q.mn.toFixed(2)+' m ab Schachtwand'+(q.kr.length?', '+q.kr.join(', '):''))}
 // 1c) Fallstrang in der Vorwand der Nasszelle
 {const q=await ev(()=>{const C=CAD,wc=C.M.symb.find(e=>e.id==='KS1');let b=null;for(const w of C.M.walls){if(w.lv!=='EG'||!w.a||!w.b)continue;const d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),t=Math.max(0,Math.min(1,((wc.p[0]-w.a[0])*d[0]+(wc.p[1]-w.a[1])*d[1])/(L*L))),e=Math.hypot(wc.p[0]-w.a[0]-d[0]*t,wc.p[1]-w.a[1]-d[1]*t);if(!b||e<b.e)b={e,w}}
  wc.p=[2.0,7.45];const vw=C.bad3.vorwandAn(b.w,wc.p);C.select(null);C.commit();const v=C.kanal.rechnen(),s=v.Q.FS.find(s=>s.wc),w=C.M.walls.find(x=>x.vw&&x.id===(vw&&vw.id))||C.M.walls.find(x=>x.vw),d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),e=Math.abs(((s.p[0]-w.a[0])*d[1]-(s.p[1]-w.a[1])*d[0])/L);return{vw:s.vw,e,lose:v.E.filter(e=>e.dn===undefined).length}});
@@ -51,7 +66,7 @@ ok(q.a&&Math.hypot(q.a[0]-5,q.a[1]+2.5)<.3&&!q.T.some(t=>/Lage und Tiefe offen/.
 // 3) Mischsystem: Regen erst im Schacht aussen zum Schmutzwasser
 await p.selectOption('[data-kaset="sys"]','misch');
 q=await ev(()=>{const v=CAD.kanal.rechnen();return{GL:v.GL.map(g=>g.art),sch:v.N.filter(n=>n.sch||n.Ezu).length,ezu:v.N.some(n=>n.Ezu)}});
-ok(q.GL.length===1&&q.GL[0]==='m'&&q.ezu,'Mischsystem: eine Grundstücksleitung, Regenwasser im Schacht Schmutzwasser');
+ok(q.GL.length===1&&q.GL[0]==='m'&&q.ezu,'Mischsystem: eine Grundstücksleitung, Regenwasser im Schacht Schmutzwasser '+JSON.stringify(q));
 await p.selectOption('[data-kaset="sys"]','trenn');
 
 // 4) Linie von Hand (Werkzeug Kanalleitung): ersetzt das automatische Netz Schmutzwasser
@@ -132,5 +147,33 @@ await p.click('[data-kabtn="blatt"]');await p.waitForFunction(()=>CAD.viewMode==
 q=await ev(()=>{const S=CAD.shCur();return{n:S&&S.name,vp:S&&S.vps.map(v=>v.v+'@'+v.sc),k:!!document.querySelector('#plan [data-kanal], svg [data-kanal]')}});
 ok(q.n==='Kanalisationsplan'&&q.vp.includes('ka:plan@100'),'Planblatt Kanalisationsplan 1:100: '+JSON.stringify(q.vp));
 ok(q.k,'Netz auf dem Blatt gezeichnet');
+
+// 9) Küchenzeile/Insel: Ablauf nur bei Spüle/Geschirrspüler (C.insel.ablauf), Insel im Boden an der Spüle (Ersatz, falls mod:insel fehlt)
+{const q=await ev(()=>{const C=CAD,alt=C.insel,altK=C.moebel&&C.moebel.isK,k=C.M.symb.find(e=>e.id==='KS6');C.M.kanal={};
+  C.insel=Object.assign({},alt||{},{ablauf:e=>e.id==='KS6'?[{art:'spuele',p:[8.4,2.3]},{art:'geschirrspueler',p:[9.0,2.3]}]:[]});k.s='herdinsel';
+  const v1=C.kanal.rechnen(),f1=v1.Q.FS.find(s=>s.cnt.ku||s.cnt.gs);
+  C.insel=Object.assign({},alt||{},{ablauf:()=>[]});C.moebel=C.moebel||{};C.moebel.isK=e=>e.id==='KS6';C.M.symb.push({id:'TMP',s:'wc',lv:'EG',p:[99,99],ab:1});C.M.symb.pop();C.commit();
+  const v2=C.kanal.rechnen(),f2=v2&&v2.Q.FS.find(s=>s.cnt.ku||s.cnt.gs);k.s='kueche';C.insel=alt;if(altK)C.moebel.isK=altK;else delete C.moebel.isK;C.commit();
+  return{f1:f1&&{p:f1.p,ku:f1.cnt.ku,gs:f1.cnt.gs,du:f1.du},f2:!!f2}});
+ ok(q.f1&&q.f1.ku===1&&q.f1.gs===1&&Math.abs(q.f1.du-1.6)<1e-6&&Math.abs(q.f1.p[0]-8.4)<.01&&Math.abs(q.f1.p[1]-2.3)<.01,'Insel mit Spüle und Geschirrspüler: Ablauf im Boden an der Spüle, ΣDU 1.6: '+JSON.stringify(q.f1));
+ ok(!q.f2,'Küche ohne Wasseranschluss: kein Ablauf')}
+
+// 10) Leitungen im Plan bearbeiten: Punkt am automatischen Netz ziehen übernimmt es, Leitung anklicken wählt, Entf löscht
+{await ev(()=>{CAD.M.kanal={};CAD.commit();CAD.setTool&&CAD.setTool('sel')});await p.click('#pbtree [data-pb="ka:plan"]');await p.waitForFunction(()=>!!document.querySelector('#plan [data-kanal]'));await zu0();
+ const n0=await ev(()=>{const v=CAD.kanal.rechnen(),n=v.N.find((n,i)=>!n.src.length&&!n.sch&&!n.leer&&v.E.some(e=>!e.red&&e.dn!==undefined&&(e.a===i||e.b===i)));return n.p});
+ const a=await px(n0),b=await px([n0[0]+.6,n0[1]+.4]);await p.mouse.move(a[0],a[1]);await p.mouse.down();await p.mouse.move((a[0]+b[0])/2,(a[1]+b[1])/2);await p.mouse.move(b[0],b[1]);await p.mouse.up();
+ let q=await ev(n0=>{const lt=CAD.M.kanal.lt||[];return{n:lt.length,hit:lt.some(l=>l.P.some(x=>Math.hypot(x[0]-n0[0]-.6,x[1]-n0[1]-.4)<.05)),alt:lt.some(l=>l.P.some(x=>Math.hypot(x[0]-n0[0],x[1]-n0[1])<.01)),lose:CAD.kanal.rechnen().E.filter(e=>e.dn===undefined).length}},n0);
+ ok(q.n>0&&q.hit&&!q.alt&&q.lose===0,'Punkt am automatischen Netz gezogen: Netz übernommen, Punkt samt Anschlüssen verschoben '+JSON.stringify(q));
+ const l=await ev(()=>{const L=CAD.M.kanal.lt.find(l=>Math.hypot(l.P[1][0]-l.P[0][0],l.P[1][1]-l.P[0][1])>1.5);return{id:L.id,m:[(L.P[0][0]+L.P[1][0])/2,(L.P[0][1]+L.P[1][1])/2]}});
+ const m=await px(l.m);await p.mouse.click(m[0],m[1]);q=await ev(()=>({sel:CAD.kanal.KA.lsel,hl:!!document.querySelector('#plan [data-kalsel]')}));ok(q.sel===l.id&&q.hl,'Leitung angeklickt: gewählt und blau');
+ await p.keyboard.press('Delete');q=await ev(id=>({weg:!CAD.M.kanal.lt.some(x=>x.id===id)}),l.id);ok(q.weg,'Entf löscht die gewählte Leitung');
+ q=await ev(()=>{const b=[...document.querySelectorAll('[data-kapanel] .btns')][0];return b&&[...b.querySelectorAll('button')].map(x=>x.textContent)});ok(q&&q[0]==='Leitung Schmutzwasser','«Leitung Schmutzwasser/Regenwasser» zuoberst im Kanalisationsfeld: '+JSON.stringify(q))}
+
+// 8) Regel: Fallleitung aus dem Teil ohne Keller an der Kellerwand, nie frei im Raum
+{await ev(()=>{const C=CAD,st=C.M.store;(st.levels||C.M.levels).push({id:'UG',name:'Untergeschoss',z:-2.8,h:2.8});(st.rooms||C.M.rooms).push({id:'RKT',lv:'UG',name:'Keller',nutz:'Keller',poly:[[4,-1],[13,-1],[13,4.5],[4,4.5]]});C.M.kanal={};C.commit();if(CAD.kanal.offen)CAD.renderPlan()});
+ const q=await ev(()=>{const v=CAD.kanal.rechnen(),R=[[4,-1],[13,-1],[13,4.5],[4,4.5]],rand=p=>{let m=9;for(let i=0;i<4;i++){const a=R[i],b=R[(i+1)%4],d=[b[0]-a[0],b[1]-a[1]],t=Math.max(0,Math.min(1,((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1])/(d[0]*d[0]+d[1]*d[1])));m=Math.min(m,Math.hypot(p[0]-a[0]-d[0]*t,p[1]-a[1]-d[1]*t))}return m};
+  const F=v.N.filter(n=>(n.ab||[]).length);return{n:F.length,r:F.map(n=>rand(n.p)),T:[...document.querySelectorAll('#plan [data-kafall] text')].map(t=>t.textContent),lose:v.E.filter(e=>e.dn===undefined).length}});
+ ok(q.n>0&&q.r.every(r=>r<.03)&&q.T.some(t=>/^Fallleitung PP \d+$/.test(t))&&q.lose===0,'Fallleitung an der Kellerwand, angeschrieben: '+JSON.stringify(q));
+ await ev(()=>{const C=CAD,st=C.M.store;const L=st.levels||C.M.levels,Rm=st.rooms||C.M.rooms;L.splice(L.findIndex(l=>l.id==='UG'),1);Rm.splice(Rm.findIndex(r=>r.id==='RKT'),1);C.commit();if(C.M.cur==='UG')C.setLevel('EG');C.renderPlan()})}
 
 await zu();if(fehler.length)console.log('FEHLER',fehler.length);console.log('errs',JSON.stringify(errs))})();
