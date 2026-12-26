@@ -42,6 +42,7 @@ export const VKF={
  TR:{'2015':{q:'VKF BSR 16-15 Z. 2.4.5, 3.2.2 (AH Wohnbauten Ziff. 7.4.2)',gerade:1.2,klein:.9},'2026':{q:'BSV 2026 E Art. 187',gerade:1.2,klein:.9}},
  BA:{'2015':'VKF BSR 15-15 (AH Wohnbauten Ziff. 6.4)','2026':'BSV 2026 E Brandabschnitte'},
  WB:{'2015':'VKF AH Wohnbauten Ziff. 6.3.2; AH 1000-15','2026':'BSV 2026 E Art. 442–445'},
+ ZF:'VKF BSR 15-15 (Stand 2017) Z. 3.2.3, 3.3.1, 3.4, 3.7.1, 3.7.3; BSR 10-15 «Einliegerwohnung» (AH Wohnbauten Ziff. 2.3, 6.3, 6.4)',
  KA:'BSV 2026 E Art. 502; BSR 15-15 Z. 3.6.4',FE:'VKF BSR 24-15 Z. 3.3 (AH Wohnbauten Ziff. 10.2.1)',GH:'VKF BSR 14-15 Z. 3.2 (AH Wohnbauten Ziff. 4.2.2)'
 };
 const DEF={gem:'berikon',zone:'W2',parz:'',ter:'',typ:'efh',reg:'2015',hf:true};
@@ -132,8 +133,11 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  const FA=C.FA!=null?C.FA:.12,DB=.28,lmin=Z&&Z.g.lichte?Z.g.lichte:2.4;
  for(const r of M.rooms){if(!['Wohnen','Schlafen','Kochen'].includes(r.nutz))continue;const l=C.lvOf(r.lv);if(!l||kind.get(l.id)==='UG')continue;const lh=l.h-FA-DB;if(lh<lmin-0.005)add_('f',`${l.id} · ${r.name}: lichte Höhe ${f2(lh)} m, Wohnräume mind. ${f2(lmin)} m.`,r.id,Z&&Z.g.lichte?bq:Q.RH)}
  // VKF Brandschutz
- if(!mfh){const zfh=C.gebArt().whg===2;add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, ${zfh?'':'Treppen- und '}Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg]);
-  // Zweifamilienhaus: Die Ausnahme gilt nur für Einfamilienhaus mit Einliegerwohnung und für Treppen innerhalb der Wohnung (BSR 16-15 Z. 3.2.2 A3)
+ if(!mfh){const zfh=reg==='2015'&&C.gebArt().whg===2;/* BSV 2026 E Art. 444: bei höchstens 2 Wohnungen ohne Trennung und ohne Vorgabe zur Treppe */
+  if(!zfh)add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, Treppen- und Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg]);
+  // Zweifamilienhaus nach geltendem Recht (BSR 15-15 Z. 3.7.3): befreit ist nur das Einfamilienhaus mit untergeordneter Einliegerwohnung, sonst ist jede Wohnung ein Brandabschnitt
+  else{const nG=lvs.filter(l=>kind.get(l.id)!=='UG').length,nU=lvs.length-nG,hoch=zTop-(t?t.z:0)>11,r=hoch?60:30,zwei=nG<=2;
+   add_('w',`Zweifamilienhaus: Zwei gleichwertige Wohnungen sind eigene Brandabschnitte. Wohnungstrennwände EI 30, Decken zwischen den Wohnungen ${zwei&&!hoch?'EI 30':'REI '+r}, gemeinsames Treppenhaus REI ${r}, Wohnungstüren EI 30, Tragwerk ${zwei&&!hoch?'ohne Anforderung':'R '+r+' (oberstes Geschoss ohne)'}${nU?', im UG R 60 / EI 60':''}. Nur bei untergeordneter Einliegerwohnung entfällt das; Einstufung mit der Gebäudeversicherung klären.`,null,VKF.ZF)}
   if(zfh){const nO=lvs.filter(l=>l.z>0.01&&kind.get(l.id)!=='UG').length,nU=lvs.filter(l=>kind.get(l.id)==='UG').length;
    M.stairs.forEach(s=>{const f=(s.fx&&s.fx.form)||'gerade',m=['gerade','L','U'].includes(f)&&nO<=1&&nU<=1?VKF.TR[reg].klein:VKF.TR[reg].gerade;
     if(s.w<m-0.005)add_('w',`Treppe ${s.id}: Laufbreite ${cm(s.w)} cm. Erschliesst sie beide Wohnungen, sind mind. ${cm(m)} cm verlangt; innerhalb einer Wohnung gibt es keine Vorgabe.`,s.id,VKF.TR[reg].q)})}}
