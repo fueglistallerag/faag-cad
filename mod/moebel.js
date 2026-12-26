@@ -137,14 +137,28 @@ function griffe(e,w){const S=kSeg(e,w),R=laeufe(S),o=[],q=(a,b,z,t,y)=>{const c=
  for(const s of S){if(s.m==='h'||s.m==='kh'){const O=opt(e,s.i,s.m);if(O.gr)q(s.x0,s.x1,1.05,O.a,.58);continue}if(!R.some(([a,b])=>s.x0>=a-1e-6&&s.x1<=b+1e-6))continue;const {F,gr}=fronten(e,s);if(gr)for(const f of F)if(f.t!=='pass')q(s.x0,s.x1,f.t==='l'||f.t==='r'?f.z1-.12:f.z1-.035,f.t,.58)}
  for(const s of ober(e,w))if(!s.p){const O=opt(e,s.k,'');if(O.gr)q(s.x0,s.x1,O.o==='k'?1.485:1.57,O.o,.35)}
  return o}
+/* Einbaubackofen (Christian 26.12.2026: «Der Backofen ist noch nicht ganz korrekt»), eine Form für Küche, Hochschrank und Ansicht 1:20: Bedienblende mit Anzeige und
+   zwei Reglern, Glastüre mit Sichtfenster, Stangengriff. Übliches Einbaugerät 60 × 59.5 cm, Kompaktgerät (Steamer) niedriger; y = Vorderkante der Fronten.
+   Anzeige und Fenster stecken 2 cm im Gerät, sonst scheint im 3D-Ausschnitt ihre Rückseite durch. [{t,x0,x1,y0,y1,z0,z1,r}], t: korpus blende tuer fenster anzeige griff fuss regler (r = Radius, Mitte x0/z0) */
+const OFEN={k:[.265,.86],bh:[.892,1.487]};
+function ofen(x0,x1,y,z0,z1){const a=x0+.003,b=x1-.003,m=(a+b)/2,zb=z1-.098,zt=zb-.004,zg=zt-.045,R=(t,x0,x1,y0,y1,z0,z1)=>({t,x0,x1,y0,y1,z0,z1}),gr=(b-a)/2-.06;
+ return[R('korpus',a,b,0,y-.024,z0,z1),R('blende',a,b,y-.024,y,zb,z1-.002),R('tuer',a,b,y-.024,y,z0+.002,zt),R('fenster',a+.075,b-.075,y-.02,y+.0008,z0+.07,zg-.045),R('anzeige',m-.075,m+.075,y-.02,y+.001,zb+.03,zb+.068),
+  R('fuss',m-gr+.02,m-gr+.034,y,y+.034,zg-.007,zg+.007),R('fuss',m+gr-.034,m+gr-.02,y,y+.034,zg-.007,zg+.007),R('griff',m-gr,m+gr,y+.034,y+.048,zg-.007,zg+.007),
+  ...[a+.11,b-.11].map(x=>({t:'regler',x0:x,x1:x,z0:zb+.049,z1:zb+.049,y0:y,y1:y+.022,r:.021}))]}
+// dieselbe Form als Quader; ein Regler aus waagrechten Scheiben
+const KZ=0x28282b;/* Kochzonen: aufgedruckt auf demselben Glas, in der Sonne nicht weiss */
+const OFC={blende:NI,tuer:GLS,fenster:0x2b2b2e,anzeige:GLS,griff:NI,fuss:NID,regler:NID};
+const ofenK=(kf,...q)=>ofen(...q).flatMap(t=>t.t!=='regler'?[BX(t.x0,t.y0,t.x1,t.y1,t.z0,t.z1,OFC[t.t]||kf)]:[...Array(8)].map((_,i)=>{const h=t.r/4,u=-t.r+i*h,c=Math.sqrt(t.r*t.r-(u+h/2)**2);return BX(t.x0-c,t.y0,t.x0+c,t.y1,t.z0+u,t.z0+u+h,OFC.regler)}));
 // 3D-Körper der Küche in lokalen Koordinaten; [8] = Front eines Auszugs: u unterste, o oberste, m dazwischen
 function k3(e,w){const FR=frontVon(e)[1],PF=platteVon(e)[1],S=kSeg(e,w),o=[],gp=.003,V=(pts,z0,z1,c)=>['v',pts,0,0,0,z0,z1,c];
  const hoch=s=>!!(s&&MODS[s.m]&&MODS[s.m].hoch),zOb=S.map((s,i)=>hoch(s)||(s.m==='p'&&(hoch(S[i-1])||hoch(S[i+1])))?2.1:.86);
+ const geraet=s=>ofenK(FR,s.x0,s.x1,.58,...OFEN[s.m]).forEach((b,j)=>{if(j)b[9]='ofen';o.push(b)}),fr=(s,z0,z1,u)=>{const b=BX(s.x0+gp,0,s.x1-gp,.58,z0,z1,FR);b[8]=u;o.push(b)};
  S.forEach((s,i)=>{const {x0,x1}=s,cx=(x0+x1)/2;
-  if(zOb[i]>1){o.push(BX(x0+gp,0,x1-gp,.58,.1,2.1,FR));if(s.m==='bh')o.push(BX(x0+.04,.58,x1-.04,.585,.9,1.5,GLS));return}
-  const {F}=fronten(e,s),n=F.length;F.forEach((f,j)=>{const b=BX(x0+gp,0,x1-gp,.58,f.z0+(j?gp:0),f.z1,s.m==='g'&&!e.kfr?0xe4e4e2:FR);if(n>1)b[8]=(j?'':'u')+(j<n-1?'':'o')||'m';o.push(b)});
-  if(s.m==='s'){o.push(BX(x0+.05,.07,x1-.05,.51,.9,.902,NI),BX(x0+.09,.1,x1-.09,.48,.902,.903,NID),EX(cx,.05,.016,.016,.9,1.16,NI),BX(cx-.012,.05,cx+.012,.21,1.13,1.155,NI))}
-  if(s.m==='k'){o.push(BX(x0+.03,.04,x1-.03,.54,.9,.905,GLS));for(const [ax,by,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(EX(x0+.03+ax,.04+by-.01,r,r,.905,.906,PL));o.push(BX(x0+.04,.58,x1-.04,.585,.18,.78,GLS))}});
+  if(s.m==='bh'){fr(s,.1,OFEN.bh[0]-gp,'u');geraet(s);fr(s,OFEN.bh[1]+gp,2.1,'o');return}
+  if(zOb[i]>1){o.push(BX(x0+gp,0,x1-gp,.58,.1,2.1,FR));return}
+  const {F}=fronten(e,s),n=F.length;if(s.m==='k'){fr(s,.1,OFEN.k[0]-gp,'u');geraet(s)}else F.forEach((f,j)=>{const b=BX(x0+gp,0,x1-gp,.58,f.z0+(j?gp:0),f.z1,s.m==='g'&&!e.kfr?0xe4e4e2:FR);if(n>1)b[8]=(j?'':'u')+(j<n-1?'':'o')||'m';o.push(b)});
+  if(s.m==='s'){o.push(BX(x0+.05,.07,x1-.05,.51,.9,.902,NI),BX(x0+.09,.1,x1-.09,.48,.89,.903,NID),EX(cx,.05,.016,.016,.9,1.16,NI),BX(cx-.012,.05,cx+.012,.21,1.13,1.155,NI))}
+  if(s.m==='k'){o.push(BX(x0+.03,.04,x1-.03,.54,.9,.905,GLS));for(const [ax,by,r] of [[.15,.15,.09],[.42,.15,.07],[.15,.4,.07],[.42,.4,.09]])o.push(EX(x0+.03+ax,.04+by-.01,r,r,.89,.9055,KZ))}});
  for(const g of griffe(e,w)){const b=BX(g[0],g[4],g[1],g[4]+.03,g[2],g[3],NI);b[9]='griff';o.push(b)}
  // Griffleiste: ein Profil je zusammenhängende Strecke, 3 cm hinter der Front
  {const R=[];S.forEach((s,i)=>{if(zOb[i]>1)return;for(const [a,b] of fronten(e,s).mul){const l=R.find(q=>Math.abs(q.x1-s.x0)<1e-6&&Math.abs(q.z0-a)<1e-6);if(l)l.x1=s.x1;else R.push({x0:s.x0,x1:s.x1,z0:a,z1:b})}});for(const q of R){const b=BX(q.x0,0,q.x1,.55,q.z0,q.z1,NI);b[9]='mulde';o.push(b)}}
@@ -203,9 +217,9 @@ H.build3.push((model3,{li,pick})=>{const THREE=C.THREE,M=C.M,by=new Map();
   for(const q of k3(e,w)){const col=q[7];if(!by.has(col))by.set(col,{a:[],ids:[]});const b=by.get(col);
    const poly=q[0]==='v'?q[1].map(X):q[0]==='b'?[[q[1],q[2]],[q[3],q[2]],[q[3],q[4]],[q[1],q[4]]].map(X):ell(q[1],q[2],q[3],q[4]).map(X);C.prism(b.a,b.ids,e.id,poly,z+q[5],z+q[6])}}
  for(const [col,b] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.a,3));g.computeVertexNormals();
-  const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===NI||col===GLS?.3:.75,metalness:col===NI?.4:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat?C.capMat(base,'mbk'+col):base;m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;m.userData.moebel='kueche';model3.add(m);pick.push(m)}});
+  const base=MAT.get(col)||MAT.set(col,new THREE.MeshStandardMaterial({color:col,roughness:col===GLS||col===KZ||col===OFC.fenster?.12:col===NI?.3:.75,metalness:col===NI?.4:0})).get(col);const m=new THREE.Mesh(g,base);m.userData.std=base;m.userData.cap=C.capMat?C.capMat(base,'mbk'+col):base;m.castShadow=true;m.receiveShadow=true;m.userData.ids=b.ids;m.userData.sym2d=1;m.userData.moebel='kueche';model3.add(m);pick.push(m)}});
 
-C.moebel={PASS,LEI,griffe,opt,setOpt,fronten,ober,ART,MW,MODS,defMods,fitMods,modsOf,nMod,kSeg,modAt,setMod,stuhl3,k3,lokal,ueb,laeufe,osRuns};
+C.moebel={PASS,LEI,griffe,opt,setOpt,fronten,ober,ART,MW,MODS,defMods,fitMods,modsOf,nMod,kSeg,modAt,setMod,stuhl3,k3,ofen,ofenK,OFEN,lokal,ueb,laeufe,osRuns};
 }
 
 /* ================= Phase neuer Elemente ================= */
