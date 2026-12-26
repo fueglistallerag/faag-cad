@@ -76,6 +76,8 @@ function matDecken(){const out=[],M=C.M,L=M.levels.slice().sort((a,b)=>a.z-b.z),
   for(const r of M.rooms.filter(r=>r.lv===l.id&&r.name!=='Lift')){const A=area(r.poly);for(const [m,t,n] of (C.FAUF||[]))put('Bodenaufbau',l.id,n==='Belag'?C.bwd(r)[0]:n,t,A,[r.id])}});
  // mod:frostterrain Frostriegel: Unterkante je Wand ab dem tiefsten Terrain entlang der Wand − Frosttiefe (Christian 26.12.2026)
  if(C.frostT){const mb=C.unterbau&&C.unterbau.par?(+C.unterbau.par().mb||0):0;for(const g of C.frostT.riegel()){const lv=C.lvOf(g.lv);if(!lv)continue;put('Frostriegel',g.lv,'Beton',g.b,g.L*(g.zT-g.uk),[g.w.id]);if(g.t>0)put('Frostriegel',g.lv,'Wärmedämmung XPS',g.t,g.L*(lv.z-g.uk),[g.w.id]);if(mb>0)put('Frostriegel',g.lv,'Magerbeton',mb,g.L*(g.b+g.t),[g.w.id])}}
+ // mod:dachwasser Flachdach: Schichten, Vordachplatte, Kragplatte
+ const DW=flach&&C.dachw&&C.dachw.mengen();if(DW){const l=L[L.length-1].id;for(const q of DW.lagen)put('Flachdach',l,q.n,q.t,q.A,[]);if(DW.vd>.01)put('Vordach',l,'Dreischichtplatte, mit Auflage auf der Decke',C.flachdach.plD(M.roof),DW.vd+DW.auf,[]);if(DW.kr>.01)put('Kragplatte Dach',l,'Beton',C.flachdach.kragD(M.roof),DW.kr,[])}
  out.forEach(r=>{r.v.A=r2(r.v.A);r.v.V=r3(r.v.V)});return out}
 const MDCOLS=[{k:'bt',n:'Bauteil'},{k:'gs',n:'Geschoss'},{k:'schicht',n:'Schicht'},{k:'st',n:'Stärke cm',z:1,d:1},{k:'A',n:'Fläche m²',z:1,s:1,d:2},{k:'V',n:'Volumen m³',z:1,s:1,d:3}];
 // Materialliste Teile: Stützen, Unterzüge, Treppen, Kamine, Fenster und Türen je Grösse
@@ -86,6 +88,7 @@ function matTeile(){const out=[],M=C.M;const put=(teil,bez,lv,mat,n,L,V,id)=>{co
   if(C.STX.menge){const m=C.STX.menge(s);if(m.be>1e-4)put('Treppenbelag',(C.treppebau.txt(s,'bel')||'Belag offen')+' '+(m.be*100).toFixed(1)+' cm, '+m.A.toFixed(1)+' m²',s.lv,C.treppebau.txt(s,'bel'),1,0,m.A*m.be,s.id)}/* mod:treppebau */}
  for(const k of M.kamine||[])put('Kamin',k.name||'Kamin',k.lv||'',k.mat||'',1,0,0,k.id);
  for(const o of M.open){const w=M.walls.find(x=>x.id===o.wall);if(!w||o.ab)continue;put(o.kind==='fenster'?'Fenster':'Tür',tplName(o)+' '+cmv(o.w)+'/'+cmv(o.h),w.lv,o.kind==='fenster'?o.mat||'':bsOf(o),1,0,0,o.id)}
+ const DW=M.roof&&M.roof.typ==='flach'&&C.dachw&&C.dachw.mengen();if(DW){const l=M.levels.reduce((a,b)=>b.z>a.z?b:a).id;put('Dachrand','Konstruktionsbrett mit Blechabdeckung',l,'Holz / Blech',1,DW.rand,0);if(DW.abl)put('Dachablauf','mit Kieskorb, gedämmt',l,'nach Sanitärplaner',DW.abl,0,0);if(DW.nue)put('Notüberlauf',cmv(C.dachw.NUE.b)+'/'+cmv(C.dachw.NUE.h),l,'nach Sanitärplaner',DW.nue,0,0)}/* mod:dachwasser */
  out.forEach(r=>{r.v.L=r2(r.v.L);r.v.V=r3(r.v.V);if(!r.v.L)r.v.L='';if(!r.v.V)r.v.V=''});return out}
 const MTCOLS=[{k:'teil',n:'Teil'},{k:'bez',n:'Bezeichnung'},{k:'gs',n:'Geschoss'},{k:'mat',n:'Material / Klasse'},{k:'n',n:'Anzahl',z:1,s:1},{k:'L',n:'Länge m',z:1,s:1,d:2},{k:'V',n:'Volumen m³',z:1,s:1,d:3}];
 
