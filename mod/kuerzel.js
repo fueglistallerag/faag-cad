@@ -201,8 +201,8 @@ H.start.push(()=>{C.revitKuerzel=L.CMDS.flatMap(c=>c.codes.map(k=>[k,c.name]))})
 /* ================================================================ Oberfläche */
 {const s=document.createElement('style');s.textContent=`
 #pb{position:relative;overflow-x:hidden}
-#kzCtx{display:none}#pb.kzon #kzCtx{display:block;animation:kzIn .22s ease-out}#pb.kzon #pbtree{display:none}#pb:not(.kzon) #pbtree{animation:kzIn2 .22s ease-out}
-@keyframes kzIn{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}@keyframes kzIn2{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+#kzCtx{display:none}#pb.kzon #kzCtx{display:block;position:relative;animation:kzIn .22s ease-out}#pb.kzon #pbtree{display:none}#pb:not(.kzon) #pbtree{position:relative;animation:kzIn2 .22s ease-out}
+/* mit left statt transform: Die schwebende Leiste (#fxbar, position:fixed) sitzt in #props und spränge sonst, solange die Spalte einfährt */@keyframes kzIn{from{left:-40px;opacity:0}to{left:0;opacity:1}}@keyframes kzIn2{from{left:40px;opacity:0}to{left:0;opacity:1}}
 #kzCtx .kzch{display:flex;align-items:center;gap:6px;margin:0 0 6px;position:sticky;top:-6px;background:var(--panel,#fff);padding:4px 0;z-index:1;border-bottom:1px solid var(--rand,#e3e6ea)}
 #kzCtx .kzback{border:1px solid var(--rand,#d5dbe2);background:#fff;border-radius:6px;padding:2px 7px;font-size:12px;cursor:pointer;color:var(--akzent,#1f4e79);flex:none}#kzCtx .kzback:hover{background:#eef4ff}
 #kzCtx .kzct{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
