@@ -231,3 +231,4 @@ import './leistenfarbe.js';// mod:leistenfarbe Symbole der Leiste in den Materia
 import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D in der Leiste oben statt über der Zeichnung (Christian 26.12.2026)
 import './wandmoebel.js';// mod:wandmoebel Garderobe, Regal, Wandmöbel: füllen die Nische, Breite am Rand ziehen, «Beheben»
 import './messen.js';// mod:messen Messen in Schnitt, Fassade und Situation am Ort, Werkzeuge wechseln die Ansicht nur, wenn es nötig ist (Christian 26.12.2026)
+import './nachttisch.js';// mod:nachttisch zwei Nachttische 35/35 neben dem Doppelbett, gehen mit dem Bett mit (Christian 26.12.2026)

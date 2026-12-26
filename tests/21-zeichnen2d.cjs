@@ -41,7 +41,8 @@ await p.click('#topt [data-zsym="kueche"]');await klick([8,1]);
 await p.click('#topt [data-zsym="tisch6"]');await klick([3,2.5]);
 await p.click('#topt [data-zsym="steckdose"]');await klick([1,4.4]);
 await p.click('#topt [data-zsym="pp"]');for(let i=0;i<3;i++)await p.keyboard.press(' ');await klick([11.2,4]);
-ok(await n('symb')===6,'Symbole '+await n('symb'));
+const ohneNt=()=>p.evaluate(()=>CAD.M.symb.filter(s=>s.s!=='nachttisch').length);// mod:nachttisch kommen am Doppelbett von selbst dazu
+ok(await ohneNt()===6,'Symbole '+await ohneNt());console.log('Nachttische',await p.evaluate(()=>JSON.stringify([CAD.M.symb.find(s=>s.s==='bett160'),...CAD.M.symb.filter(s=>s.s==='nachttisch')].map(e=>[e.s,e.p,e.rot,e.nt&&e.nt.s]))));
 ok(await p.evaluate(()=>CAD.M.symb.find(s=>s.s==='bett160').rot===90),'Drehen vor dem Setzen');
 await p.screenshot({path:'/tmp/cadtest-z1.png'});
 // Wählen, drehen, spiegeln, verschieben
@@ -69,7 +70,7 @@ await p.click('text=Oben offen');await p.waitForTimeout(800);await p.screenshot(
 const dxf=await p.evaluate(()=>__cad.dxfText());ok(dxf.includes('EG_SYMBOL')&&dxf.includes('EG_ZEICHNUNG')&&dxf.includes('EG_SCHRAFFUR'),'DXF');
 // Speichern und neu laden
 await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.M&&CAD.M.levels);await p.waitForTimeout(600);
-ok(await n('symb')===6&&await n('zeich')===7,'nach Neuladen');
+ok(await ohneNt()===6&&await n('zeich')===7,'nach Neuladen');
 await p.evaluate(()=>{CAD.select(null)});await p.waitForTimeout(100);
 // Zoom auf Bad für Bild
 await p.evaluate(()=>{CAD.pv.cx=4.5;CAD.pv.cy=6;CAD.pv.s=140;CAD.renderPlan()});await p.screenshot({path:'/tmp/cadtest-z2.png'});
