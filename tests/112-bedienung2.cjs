@@ -49,7 +49,7 @@ try{
  /* ---------- 2.–4. Wand: Länge|Winkel, Esc/Enter, Bezugslinie ---------- */
  await p.keyboard.press('Escape');await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
  await view(13,-1,45);await p.keyboard.press('w');await p.waitForTimeout(100);
- ok(await ev(()=>CAD.tool==='wall'&&CAD.bedienung2.REF==='achse'),'Wand: Bezugslinie Achse als Standard');
+ ok(await ev(()=>CAD.tool==='wall'&&CAD.bedienung2.REF==='aussen'),'Aussenwand: Bezugslinie Aussenkante als Standard');await p.keyboard.press(' ');ok(await ev(()=>CAD.bedienung2.REF==='achse'),'Leertaste: Achse');
  const T=await ev(()=>CAD.tw({type:CAD.wtype}));
  await p.mouse.click(...await S(12,0));await p.waitForTimeout(80);
  await p.mouse.move(...await S(14,0.05),{steps:4});await p.waitForTimeout(80);
@@ -84,7 +84,7 @@ try{
  const W2=await ev(()=>CAD.M.walls.slice(-2).map(w=>({a:w.a,b:w.b}))),R=await ev(()=>CAD.drawPts.slice(-3));
  ok(near(W2[0].a[1],R[0][1]-T/2)&&near(W2[0].a[0],R[0][0])&&near(W2[1].b[0],R[1][0]-T/2)&&near(W2[0].b[0],W2[1].a[0])&&near(W2[0].b[1],W2[1].a[1])&&near(W2[1].a[0],R[1][0]-T/2)&&near(W2[1].a[1],R[0][1]-T/2),'links bündig: Wandfläche auf der Bezugslinie, Ecke verbunden '+JSON.stringify(W2));
  await p.keyboard.press('Escape');await p.keyboard.press('Enter');await p.keyboard.press(' ');await p.keyboard.press(' ');await p.waitForTimeout(60);
- ok(await ev(()=>CAD.bedienung2.REF==='achse'),'Leertaste: rechts bündig → Achse');
+ ok(await ev(()=>CAD.bedienung2.REF==='aussen'),'Leertaste: rechts bündig → Aussenkante');
  /* ---------- 5. Hilfsmasse beim Ansetzen ---------- */
  await view(4,2,70);
  const yi=await ev(()=>{CAD.joints();const I=CAD.infC.get('W1');return I.d[0]});

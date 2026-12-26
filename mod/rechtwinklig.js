@@ -1,0 +1,67 @@
+// mod:rechtwinklig – fast rechtwinklige Wand melden und ausrichten (Christian 26.12.2026, Sollbild 911: rechte Wand stand 0.3° schief)
+// Eine Wand, die weniger als 1° neben dem rechten Winkel zur Anschlusswand steht, ist nie so gewollt: auf der Baustelle fällt es erst beim
+// Abstecken auf. Meldung an der Wand mit «Beheben»: sie dreht um die Ecke, an der sie rechtwinklig sein soll, die schräge Wand am anderen
+// Ende passt sich an. Die Aussenmasse der ausgerichteten Wand und ihrer Nachbarn bleiben (mod/aussenmass.js laengeSetzen).
+// Welche der beiden Wände schief steht: die, zu der im Haus weniger Wandlänge parallel oder rechtwinklig verläuft.
+const C=window.CAD,H=C.HOOKS;
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],
+ cr=(a,b)=>a[0]*b[1]-a[1]*b[0],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const DEG=Math.PI/180,MAX=Math.sin(1*DEG),andere=k=>k==='a'?'b':'a';
+// gleiche Grenze wie die Winkelbeschriftung im Plan (mod/innenmass.js): was dort angeschrieben steht, wird hier gemeldet
+const MIN=()=>Math.sin((C.winkelTol||.005)*DEG);
+const info=w=>C.infC.get(w.id)||C.info(w),wn=w=>w.nr||w.id;
+const gr=g=>g.toFixed(g<.01?3:g<.1?2:1);
+const gerade=w=>!w.arc&&!w.bg&&!w.vw&&info(w).L>.3;
+// Wandlänge im Haus, die zur Richtung u parallel oder rechtwinklig steht (ohne w selbst)
+function halt(w,u){const m=MIN();let s=0;for(const x of C.M.walls){if(x===w||!gerade(x))continue;const I=info(x);if(Math.min(Math.abs(cr(I.u,u)),Math.abs(dot(I.u,u)))<m)s+=I.L}return s}
+// 2 = Aussenwand (richtet sich nie nach einer Innenwand), 1 = Innenwand genau rechtwinklig an einer Aussenwand, 0 = übrige
+function rang(w){const A=C.aussenmass;if(A.isAW(w))return 2;for(const k of ['a','b']){const z=A.wallAtEnd(w,k);if(z&&A.isAW(z.o)&&Math.abs(dot(info(w).u,z.O.u))<MIN())return 1}return 0}
+// steht w schon genau rechtwinklig an einer Wand vom Rang r oder höher (Ende von w an ihr oder ihr Ende an w)?
+function fest(w,r){const m=MIN(),A=C.aussenmass,u=info(w).u;for(const x of C.M.walls){if(x===w||x.lv!==w.lv||!gerade(x)||Math.abs(dot(info(x).u,u))>=m||rang(x)<r)continue;
+  for(const [p,q] of [[w,x],[x,w]])for(const k of ['a','b']){const z=A.wallAtEnd(p,k);if(z&&z.o===q)return true}}return false}
+function liste(lv){const A=C.aussenmass,out=new Map();if(!A||!A.wallAtEnd)return[];
+ for(const w of C.M.walls){if(w.lv!==lv||!gerade(w))continue;const I=info(w);
+  for(const k of ['a','b']){const at=A.wallAtEnd(w,k);if(!at||!gerade(at.o))continue;const c=Math.abs(dot(I.u,at.O.u));if(c<MIN()||c>MAX)continue;
+   // schief steht die schlechter eingebundene Wand; beim T-Stoss dreht die durchlaufende um ihren Anfang
+   let S=w,sk=k,N=at.o;const e=A.eckeAn(w,k),ra=rang(w),rn=rang(at.o),hw=halt(w,I.u),hn=halt(at.o,at.O.u);
+   let N1=ra===rn?hn<hw-1e-6||(e&&Math.abs(hn-hw)<1e-6&&at.O.L<I.L):ra>rn;// N1: die Anschlusswand steht schief
+   // wer schon genau rechtwinklig an einer mindestens so wichtigen Wand steht, bleibt; gilt das für beide, ist hier nichts zu richten (sonst Kreis)
+   const fw=fest(w,rn),fn=fest(at.o,ra);if(N1?fn:fw){if((N1?fw:fn)||ra!==rn)continue;N1=!N1}
+   if(N1){S=at.o;sk=e?e.j:'a';N=w}
+   const g=Math.asin(c)/DEG;if(!out.has(S.id)||out.get(S.id).g<g)out.set(S.id,{w:S,k:sk,N,g})}}
+ return[...out.values()]}
+// ausrichten: um das Ende k drehen, bis die Wand rechtwinklig zu N steht
+function ausrichten(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return null;const f=liste(w.lv).find(x=>x.w===w);if(!f)return null;const A=C.aussenmass,j=andere(f.k);
+ const n=info(f.N).u,P=w[f.k],F=w[j],r=sub(F,P);let q=[-n[1],n[0]];if(dot(q,r)<0)q=mul(q,-1);
+ const e=A.eckeAn(w,j),t=e?null:A.wallAtEnd(w,j);let Q=add(P,mul(q,dist(P,F)));
+ if(t){const O=t.O,den=cr(q,O.u);if(Math.abs(den)>1e-6)Q=add(P,mul(q,cr(sub(O.a,P),O.u)/den))}
+ const nb=[w,...['a','b'].map(k=>A.eckeAn(w,k)).filter(Boolean).map(x=>x.o),...(e?['a','b'].map(k=>A.eckeAn(e.o,k)).filter(Boolean).map(x=>x.o):[])];
+ const soll=[...new Set(nb)].filter(x=>A.isAW(x)).map(x=>({x,v:A.wlVal(x,'aussen')}));
+ A.eckeNach(w.lv,[[...F],Q]);C.joints();
+ // Aussenmasse zurückholen: schräge Wand am anderen Ende gibt nach; ohne schräge Wand nur die ausgerichtete Wand und ihre Bezugswand
+ const X=e&&!A.recht(info(w).u,info(e.o).u)?e.o:null,ende=x=>{for(const k of ['a','b']){const z=A.eckeAn(x,k);if(z&&(z.o===w||(X&&z.o===X&&x!==w)))return k}return null};
+ const reihe=soll.filter(z=>z.x!==X&&(X||z.x===w||z.x===f.N)).sort((p,r)=>(p.x===w)-(r.x===w));
+ for(let i=0;i<3;i++)for(const z of reihe){const k=z.x===w?(e?j:null):ende(z.x);if(k&&Math.abs(A.wlVal(z.x,'aussen')-z.v)>1e-7)A.laengeSetzen(z.x,k,'aussen',z.v)}
+ C.joints();C.refitRooms=true;const fm=C.fmPlan||C.fm;
+ const anders=soll.filter(z=>z.x!==X&&fm(A.wlVal(z.x,'aussen'))!==fm(z.v));
+ return `Wand ${wn(w)} steht rechtwinklig zu Wand ${wn(f.N)} (vorher ${gr(f.g)}° daneben).${anders.length?' Aussenmass angepasst: '+anders.map(z=>'Wand '+wn(z.x)+' '+fm(z.v)+' → '+fm(A.wlVal(z.x,'aussen'))).join(', ')+'.':' Die Aussenmasse sind gleich geblieben.'}`}
+H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of liste(L.id))
+ o.push(['w',`${L.name}: Wand ${wn(f.w)} steht ${gr(f.g)}° neben dem rechten Winkel zu Wand ${wn(f.N)} – wohl nicht gewollt.`,f.w.id,'Wandanschluss'])}catch(e){console.warn('rechtwinklig',e)}return o});
+if(C.hgFix)C.hgFix.push([/neben dem rechten Winkel zu Wand/,'Rechtwinklig stellen',c=>ausrichten(c[2])]);
+C.rechtwinklig={liste,ausrichten};
+
+/* ================= Aussenmass, das nicht auf den halben cm aufgeht ================= */
+// Christian 26.12.2026: 10.56 eingetippt, 10.557 gezeichnet, vermasst 10.55⁵. Wände von vor der Korrektur (und frei gezogene) tragen solche
+// Reste. Hinweis je Wand mit «Auf ganzen cm stellen» / «Auf halben cm stellen»; was an der Wand hängt, geht mit (laengeSetzen).
+// Die schräge Wand zählt nicht: ihre Länge folgt aus den anderen.
+const rest=v=>Math.abs(v*200-Math.round(v*200))/200;
+function krumm(lv){const A=C.aussenmass,o=[];if(!A||!A.wlVal)return o;for(const w of C.M.walls){if(w.lv!==lv||!gerade(w)||!A.isAW(w))continue;const I=info(w);
+  const E=['a','b'].map(k=>A.eckeAn(w,k));if(E.some(e=>!e||e.o.arc))continue;if(!E.some(e=>Math.abs(dot(I.u,e.O.u))<MIN()))continue;const v=A.wlVal(w,'aussen');if(rest(v)>.0002)o.push({w,v})}return o}
+function runden(id,st){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return null;const A=C.aussenmass,v=A.wlVal(w,'aussen'),z=Math.round(v*st)/st,fm=C.fmPlan;
+ // die schräge Ecke gibt nach, sonst das obere/rechte Ende
+ const E=['a','b'].filter(k=>{const e=A.eckeAn(w,k);return e&&Math.abs(dot(info(w).u,e.O.u))>=MIN()}),I=info(w),k=E.length===1?E[0]:(I.b[1]-I.a[1]+(I.b[0]-I.a[0])>0?'b':'a');
+ const fest=C.M.walls.filter(x=>x!==w&&x.lv===w.lv&&gerade(x)&&A.isAW(x)&&E.length===1&&rest(A.wlVal(x,'aussen'))<=.0002&&Math.abs(cr(info(x).u,I.u))>MIN()&&['a','b'].some(j=>{const e=A.eckeAn(x,j);return e&&Math.abs(dot(info(x).u,e.O.u))<MIN()})).map(x=>({id:x.id,wert:A.wlVal(x,'aussen')}));
+ let r=A.setzeMass(id,z,{ende:k==='b'?1:0,fest});if(!r.ok)r=A.setzeMass(id,z,{ende:k==='b'?0:1,fest});if(!r.ok)return 'Nicht geändert: '+r.grund;C.refitRooms=true;return `Wand ${wn(w)} aussen ${fm(z)} m (vorher ${v.toFixed(3)} m).`}
+H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of krumm(L.id))o.push(['i',`${L.name}: Wand ${wn(f.w)} ist aussen ${f.v.toFixed(4).replace(/0$/,'')} m lang, das geht nicht auf den halben cm auf.`,f.w.id,'Masse'])}catch(e){console.warn('krumm',e)}return o});
+if(C.hgFix)C.hgFix.push([/geht nicht auf den halben cm auf/,'Auf ganzen cm stellen',c=>runden(c[2],100)],[/geht nicht auf den halben cm auf/,'Auf halben cm stellen',c=>runden(c[2],200)]);
+Object.assign(C.rechtwinklig,{krumm,runden});
