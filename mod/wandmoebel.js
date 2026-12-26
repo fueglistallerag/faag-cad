@@ -5,12 +5,15 @@
 // 3. Eingepasst = e.ein {a,b,r: Wand und Seite links/rechts/hinten, k: Lage zuletzt}. Vor jedem Speichern neu aus den Wänden gerechnet,
 //    geht also mit jeder Wand mit. Von Hand geänderte Breite löst die Einpassung.
 // 4. Das Möbel bleibt rechtwinklig. Ist eine Seitenwand schief, schliesst vorne eine Blende bis zur Wand (e.xa/e.xb wie bei der Küche).
+//    Dusche (Christian 26.12.2026: «Dusche mit Breite 1.20 geht nicht in Öffnung mit 1.20»): gesetzt in einer Öffnung von 0.75 bis 1.50 m und mit
+//    getippter Breite, die bis 2 cm über der Öffnung liegt, geht sie ebenfalls von Wand zu Wand. Ohne Blende, der Plattenboden läuft durch.
+//    Beim Eintippen der Breite rückt jedes Wandmöbel von der Seitenwand weg, statt hineinzuwachsen (einrichten).
 // 5. Prüfung «ragt … in die Wand» mit «Beheben» (einpassen oder zur Seite rücken). Dafür schweigt die Meldung aus mod/raumeinheit.js.
 const C=window.CAD,H=C.HOOKS,Z=C.SYMB,SYM=Z.SYM;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
 const NMAX=2,NMIN=.4,RASTER=.005,BMIN=.2,TOL=.004,BLAU='#0a84ff';
 const r6=v=>Math.round(v*1e6)/1e6,r9=v=>Math.round(v*1e9)/1e9,cm=v=>String(Math.round(v*1000)/10).replace('.',',');
-const FUELLT=new Set(['garderobe','regal','schrank_e']),FEST=new Set(['dusche','hs_steamer']),GRUPPEN=new Set(['Möbel','Küche','Sanitär','Deko']);
+const FUELLT=new Set(['garderobe','regal','schrank_e']),FEST=new Set(['hs_steamer']),GRUPPEN=new Set(['Möbel','Küche','Sanitär','Deko']);
 H.vorCommit=H.vorCommit||[];H.ctx=H.ctx||[];H.symPlaceNach=H.symPlaceNach||[];
 const reihe=e=>C.reihe.ist(e);
 // Breite frei wählbar (Griffe): Wandmöbel, ohne Geräte mit fester Grösse und ohne Küche/Einbauschrank (eigene Griffe, mod/reihe.js)
@@ -47,15 +50,15 @@ function nachfuehren(e){const E=e.ein;if(!frei(e)){delete e.ein;return}
  if(!L||Math.abs((e.rot||0)-k.r)>1e-6||len(sub(e.p,L.p))>1){delete e.ein;return}
  fest(e,{...L,r:E.r})}
 // Blende vorne bis zur schiefen Seitenwand
-function blenden(e){for(const [end,k] of [['a','xa'],['b','xb']]){const g=C.reihe.wandEnde(e,end),x=end==='a'?0:W(e),sg=end==='a'?-1:1;let v=null;
+function blenden(e){if(e.s==='dusche')return;for(const [end,k] of [['a','xa'],['b','xb']]){const g=C.reihe.wandEnde(e,end),x=end==='a'?0:W(e),sg=end==='a'?-1:1;let v=null;
   if(g&&Math.abs(g.x-x)<TOL){const b=Math.max(0,sg*(g.b-x)),f=Math.max(0,sg*(g.f-x));if(b>.002||f>.002)v={b:r6(b),f:r6(f)}}
   if(!v){if(e[k])delete e[k]}else if(JSON.stringify(e[k])!==JSON.stringify(v))e[k]=v}}
 H.vorCommit.push(()=>{try{const L=(C.M.symb||[]).filter(e=>e&&e.p&&e.lv!=null&&frei(e));if(!L.length)return;C.joints();for(const e of L){if(e.ein)nachfuehren(e);blenden(e)}}catch(x){console.warn('wandmoebel',x)}});
 
 /* ================= Setzen ================= */
 // neu gesetzt oder mit der Vorgabebreite verschoben: in der schmalen Nische füllen
-H.symPlaceNach.push((p,o,res,f)=>{if(!f||!FUELLT.has(o.s)||(o.ign&&(o.s==='schrank_e'||!vorgabe(o.ign))))return;
- const L=lageAn({s:o.s,lv:C.M.cur,mir:o.mir,d:o.d},add(f.a,mul(f.u,dot(sub(p,f.a),f.u))),f.n);if(!L||L.w<NMIN||L.w>NMAX)return;
+H.symPlaceNach.push((p,o,res,f)=>{const du=o.s==='dusche';if(!f||!FUELLT.has(o.s)&&!du||(o.ign&&(o.s==='schrank_e'||!vorgabe(o.ign))))return;
+ const L=lageAn({s:o.s,lv:C.M.cur,mir:o.mir,d:o.d},add(f.a,mul(f.u,dot(sub(p,f.a),f.u))),f.n);if(!L||L.w<(du?.75:NMIN)||L.w>(du?1.5:NMAX))return;
  res.p=L.p;res.rot=L.rot;res.w=L.w;res.lab='Nische '+cm(L.w)+' cm';res.nische=L});
 const vorgabe=e=>!!e.ein||e.w==null||Math.abs(e.w-SYM[e.s].w)<1e-9;
 // beim Verschieben (mod/zeichnen2d.js): Breite an der neuen Stelle
@@ -63,6 +66,12 @@ function zug(e,pl){if(pl.w)e.w=pl.w;else if(e.ein){delete e.ein;e.w=SYM[e.s].w}}
 const zugW=e=>e.ein?SYM[e.s].w:e.w;
 // nach dem Setzen oder Verschieben: an die Wände der Nische hängen
 function setzen(e,pl){if(!pl||!pl.nische)return;const r=hinten({...e,p:pl.p,rot:pl.rot,w:pl.w});if(r)fest(e,{...pl.nische,r})}
+
+// Breite wurde eingetippt: zwischen die Seitenwände rücken; gibt den Hinweis dazu ('' = alles gut)
+function einrichten(e){if(!frei(e))return'';C.joints();const w=W(e),a=C.reihe.wandEnde(e,'a'),b=C.reihe.wandEnde(e,'b'),um=v=>{if(Math.abs(v)>1e-6)e.p=Z.symXf(e)([w/2+v,D(e)/2]).map(r9)};
+ if(a&&b){const l=b.x-a.x;if(e.s==='dusche'&&w>l-.006&&w<l+.02){const L=einpassen(e);if(L)return`Wand zu Wand eingepasst${Math.abs(L.w-w)<.0005?'':`, die Öffnung misst an der engsten Stelle ${cm(L.w)} cm`}.`}
+  if(w>l+TOL)return`Die Öffnung ist nur ${cm(l)} cm breit.`;um(a.x>0?a.x:b.x<w?b.x-w:0);return''}
+ if(a&&a.x>0)um(a.x);else if(b&&b.x<w)um(b.x-w);return''}
 
 /* ================= Breite am Rand ziehen ================= */
 let DR=null;
@@ -108,4 +117,4 @@ C.hgFix.push([/ ragt [\d,]+ cm in die Wand /,'Breite an die Nische anpassen',c=>
 H.ctx.push(x=>{const e=typeof x==='string'?C.findAny(x):x;if(!e||!e.p||!passbar(e))return[];if(e.ein)return[{t:'Einpassung lösen (Breite bleibt)',f:()=>{delete e.ein;C.commit();C.say(nm(e)+': Breite bleibt '+cm(W(e))+' cm, auch wenn sich die Wand verschiebt.')}}];
  const L=nische(e);if(!L||Math.abs(L.w-W(e))<1e-5&&e.s==='schrank_e')return[];return[{t:`In die Nische einpassen (${cm(L.w)} cm)`,f:()=>{if(einpassen(e)){C.commit();C.say(`${nm(e)}: ${cm(W(e))} cm, Wand zu Wand.`)}}}]});
 H.propsAdd.push(e=>e&&e.ein&&frei(e)?`<p class="sub" data-wandmoebel>Eingepasst zwischen Wand ${C.esc(nr(e.ein.a.w))} und ${C.esc(nr(e.ein.b.w))}, geht mit den Wänden mit. Eigene Breite eintippen löst die Einpassung.</p>`:'');
-C.wandmoebel={frei,passbar,nische,einpassen,setzen,zug,zugW,ragt,beheben,blende3,cm};
+C.wandmoebel={einrichten,frei,passbar,nische,einpassen,setzen,zug,zugW,ragt,beheben,blende3,cm};
