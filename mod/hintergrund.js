@@ -117,7 +117,8 @@ C.beheben=(F,c)=>{const vor=(C.CHK||[]).slice(),hat=vor.some(q=>q[1]===c[1]&&q[2
  const zurueck=()=>{C.setModel(JSON.parse(s0));C.undoS=u0;C.redoS=r0;C.lastSnap=l0;C.save(l0);C.refresh(true)};
  let r=null;try{r=F[2](c)}catch(e){console.warn('Beheben',e);if(C.snap()!==s0)zurueck();return null}if(r==null)return null;C.commit();
  let nach=(C.CHK||[]).slice();if(halt)nach=halt(nach);
- const neu=nach.filter(q=>!K.has(gleichK(q))&&q[2]!==c[2]&&q[0]!=='i'),nf=neu.find(q=>q[0]==='f');
+ const neu=nach.filter(q=>!K.has(gleichK(q))&&q[2]!==c[2]&&q[0]!=='i'),art=q=>String(q[1]).replace(/^.*?·[^:]*:/,'').replace(/[\d.,]+/g,'#'),zahl=(L,q)=>L.filter(x=>x[0]==='f'&&art(x)===art(q)).length,
+  /* automatischer Raumname wandert von einem Raum zum andern: derselbe Fehler am Nachbarraum ist kein neuer, solange es nicht mehr werden (Test 351) */nf=neu.find(q=>q[0]==='f'&&zahl(nach,q)>zahl(vor,q));
  if(hat&&nach.some(q=>q[1]===c[1]&&q[2]===c[2])){zurueck();return/^(Geht nicht|Kein )/.test(r)?r:'Nichts geändert: So lässt sich die Meldung hier nicht beheben, bitte von Hand anpassen.'}
  // aus einem Fehler darf ein anderer werden (er wird genannt, z. B. Garagentor weg → «Zimmer 1: kein Fenster»), aus einer Warnung kein Fehler
  if(nf&&c[0]!=='f'){zurueck();return'Nichts geändert, sonst käme ein neuer Fehler dazu: '+nf[1]}

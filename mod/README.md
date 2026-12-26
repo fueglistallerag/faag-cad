@@ -177,3 +177,5 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Jeder Werkzeugschritt und das Ergebnis gehen durch `C.kimass.pruefe(vorher,nachher,auftrag,{masse})`: nichts Ungenanntes gelöscht, keine Wand quer, Ecken zu, Räume heil, Masse erreicht. Sonst «Nichts geändert».
 - Wandmasse: `C.kimass.satz(text)` versteht einfache Sätze ohne Claude; `C.kimass.setzen([{id,wert,bezug}],{schraeg})` ohne commit. Claude hat dafür das Werkzeug `wandmass_setzen`.
 - Neue Claude-Werkzeuge, die nur zeigen: in `NURZEIGEN` (ki.js) eintragen; solche, die neu zeichnen oder löschen, in `NEUBAU`.
+- Terrassenfläche (`terrEx`, mod/huelle.js): die Mauerkrone zwischen der Fassade darüber und der Aussenkante (bis 32 cm) gehört nie dazu, sonst läuft ein Dachrand der Fassade entlang (Test 132).
+- Tests, die Aussenwände mit Klicks auf runde Koordinaten zeichnen und danach Achsen prüfen: vorher `CAD.bedienung2.REF='achse'`. Beginnt ein Zug auf einem Schnittpunkt des Achsrasters, gilt die Achse von selbst.
