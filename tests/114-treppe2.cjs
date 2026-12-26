@@ -157,5 +157,20 @@ const {oeffnen}=require('./hilfe.cjs');
  // Werkplan-Bild zur Kontrolle
  await p.keyboard.press('v');await ev(()=>{CAD.select(null);CAD.pv.cx=33;CAD.pv.cy=2.5;CAD.renderPlan()});await W(300);
  await p.screenshot({path:'/tmp/114-uz2.png'});
+ // Schnellgriffe: Podest = andere Seite, vor dem Antritt = Antritt/Austritt tauschen (Christian 26.12.2026)
+ const t9=await ev(()=>{const C=CAD,M=C.M,aw=Object.keys(C.WT).find(k=>C.WT[k].aw),P=[[50,0],[60,0],[60,9],[50,9]];P.forEach((a,i)=>M.walls.push({id:C.nid('W'),lv:'EG',a,b:P[(i+1)%4],type:aw}));
+  const st=C.mkStair('EG',[51,2],[51,4],1.16);delete st.fx;M.stairs.push(st);C.commit();C.pv.cx=52.5;C.pv.cy=4;C.pv.s=70;C.select(st.id);C.renderPlan();return st.id});
+ const st9=()=>ev(id=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id),G=C.STX.shape(st),r=v=>v.map(x=>+x.toFixed(3)),E=G.at(G.tot);return{a:r(st.a),dir:r(st.dir),dr:st.fx&&st.fx.dr,w:st.w,E:r(E.c),n:G.n,wand:C.treppe2.inWaenden(st)}},t9);
+ const griff=async k=>{const q=await box('#svg [data-tr2="'+k+'"] circle');await p.mouse.click(q[0],q[1]);await W(250)};
+ for(const [f,rot] of [['L',0],['U',0],['v4',0],['v2',0],['wendel',0],['L',35]]){
+  await ev(([id,f,rot])=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id);delete st.fx;st.a=[51,2];st.dir=[0,1];C.treppe2.setForm(st,f);C.M.planRot=rot||undefined;C.VROT=rot;C.commit();C.select(id);C.renderPlan()},[t9,f,rot]);await W(200);
+  const a=await st9(),nm=f+(rot?' im gedrehten Plan':'');if(f!=='wendel')ok(a.dr==='r'&&a.wand.w===0,nm+': Form gewählt, Lauf geht nach innen statt durch die Aussenwand');
+  await griff('seite');const b=await st9();ok(b.dr!==a.dr&&String(b.a)===String(a.a)&&String(b.dir)===String(a.dir)&&b.w===a.w&&b.n===a.n,nm+': ein Klick wechselt die Seite, erster Lauf bleibt');
+  await griff('seite');await griff('um');const c=await st9();ok(Math.hypot(c.a[0]-a.E[0],c.a[1]-a.E[1])<.002&&Math.hypot(c.E[0]-a.a[0],c.E[1]-a.a[1])<.002,nm+': Antritt und Austritt getauscht')}
+ await ev(id=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id);delete C.M.planRot;C.VROT=0;C.M.stairs.splice(C.M.stairs.indexOf(st),1);C.sel=null;C.commit();C.pv.cx=52.5;C.pv.cy=4;C.pv.s=70;C.setTool('treppe');document.querySelector('[data-stfx="L"]').click()},t9);
+ // Setzen: die Vorschau an der Aussenwand geht in keiner Drehung durch die Wand, wenn die andere Seite frei ist; gesetzt wird, was man sieht
+ for(const dr of ['l','r']){await ev(d=>document.querySelector('[data-stdr="'+d+'"]').click(),dr);await p.mouse.move(...await S([51.3,4.6]));await p.mouse.move(...await S([51.2,4.5]));await W(150);
+  for(let k=0;k<4;k++){const v=await ev(()=>{const P=CAD.treppe3.PV;if(!P)return null;const T=CAD.treppe2,a=T.inWaenden(P.st),b=T.inWaenden({...P.st,fx:{...P.st.fx,dr:P.st.fx.dr==='r'?'l':'r'}});return{a,b}});ok(v&&(v.a.w===0||v.b.w>0),'Vorschau Drehung '+dr+', Lage '+(k+1)+': frei oder beide Seiten verbaut');await p.keyboard.press('Space');await W(80)}}
+ const vf=await ev(()=>JSON.stringify(CAD.treppe3.PV.st.fx));await p.mouse.click(...await S([51.2,4.5]));await W(250);ok(await ev(()=>JSON.stringify(CAD.M.stairs.at(-1).fx))===vf,'gesetzt wie in der Vorschau');
  }catch(e){console.log('FEHLER '+e.stack)}
  console.log('errs',JSON.stringify(errs));await zu()})();
