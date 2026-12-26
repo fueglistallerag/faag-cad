@@ -182,7 +182,7 @@ const fertig=d=>{bind(d.e,d.end,d.zu&&!d.G.treppe&&!d.G.ut?d.G:null);if(!d.zu&&d
 // Griff an einem Ende, auf dem Detailplan 1:20 gezogen (mod/detailplan.js); p in Weltkoordinaten
 const griff={an(e,end){DR={e,end,o:JSON.parse(JSON.stringify(e)),G:grenze(e,end),moved:true,blatt:1,t:''}},zieh(p,alt){ziehen(p,alt);return DR.t},ab(){const d=DR;DR=null;if(d&&d.t)fertig(d)}};
 H.up.unshift((ev,p)=>{if(DR&&!DR.blatt){const d=DR;DR=null;if(!d.moved){C.say('Griff ziehen: weitere Elemente dazu oder weg, an der Wand rastet das Ende ein.');C.renderPlan();return true}fertig(d);return true}
- if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
+ if(PK){const k=PK;PK=null;if(Math.hypot(ev.clientX-k.x,ev.clientY-k.y)<4&&k.i>=0){if(modul(k.id)!==k.i&&C.durchklicken)C.durchklicken.halt();/* neu gewähltes Modul: nicht zum Raum dahinter weiterschalten, erst der nächste Klick */MS={id:k.id,i:k.i};const e=C.findAny(k.id);setTimeout(()=>{C.renderPlan();C.say((isK(e)?'Modul '+(k.i+1)+': '+MB.MODS[MB.modsOf(e)[k.i]].n:'Element '+(k.i+1))+' gewählt. Ziehen versetzt es in der Reihe'+(isK(e)?', Rechtsklick tauscht es':'')+'.')},0)}else MS=null}
  return false});
 H.refresh.push(()=>{if(MS&&C.sel!==MS.id)MS=null});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape'||!DR)return;const {e,o}=DR;for(const k of Object.keys(e))if(!(k in o))delete e[k];Object.assign(e,o);DR=null;ev.stopImmediatePropagation();ev.preventDefault();C.renderPlan();C.say('Abgebrochen.')},true);

@@ -14,7 +14,7 @@ function luecken(svg){svg=svg||C.svg;if(!svg||C.viewMode!=='plan')return 0;
  const S=stempel(svg).map(g=>kasten(g,luft)).filter(b=>b.x1-b.x0>2&&b.y1-b.y0>2);if(!S.length)return 0;let n=0;
  const seen=new Set();
  for(const e of svg.querySelectorAll('[data-id]')){const id=e.getAttribute('data-id');if(seen.has(id))continue;
-  let k='';try{k=C.kindOf(id)}catch(_){}if(!ARTEN.has(k))continue;seen.add(id);if(e.closest('[data-stluecke]'))continue;
+  let k='';try{k=C.kindOf(id)}catch(_){}if(!ARTEN.has(k))continue;seen.add(id);if(e.closest('[data-stluecke]')||(e.parentNode.matches('g[data-sym]')&&e.parentNode.querySelector('[data-stluecke]')))continue;
   const B=kasten(e,0),hit=S.filter(s=>ueber(s,B));if(!hit.length)continue;
   const par=e.parentNode,m=par.getScreenCTM&&par.getScreenCTM();if(!m)continue;const inv=m.inverse();
   const P=(x,y)=>{const q=new DOMPoint(x,y).matrixTransform(inv);return q.x.toFixed(2)+' '+q.y.toFixed(2)};
@@ -26,6 +26,9 @@ function luecken(svg){svg=svg||C.svg;if(!svg||C.viewMode!=='plan')return 0;
   const id2='stl'+(++NR),cp=document.createElementNS(NS,'clipPath');cp.setAttribute('id',id2);cp.setAttribute('clipPathUnits','userSpaceOnUse');
   const pa=document.createElementNS(NS,'path');pa.setAttribute('d',d);pa.setAttribute('clip-rule','evenodd');cp.appendChild(pa);
   const w=document.createElementNS(NS,'g');w.setAttribute('data-stluecke',id);w.setAttribute('clip-path',`url(#${id2})`);
+  // Symbol (mod/zeichnen2d drawS): e ist nur die unsichtbare Trefferfläche, die Linien folgen als Geschwister. Zugeschnitten werden die Linien,
+  // die Trefferfläche bleibt ganz, sonst trifft ein Klick unter dem Stempel den Raum statt das Möbel (26.12.2026, Test 403)
+  if(e.localName!=='g'&&par.matches('g[data-sym]')){const L=[];for(let x=e.nextSibling;x;x=x.nextSibling)L.push(x);if(!L.length)continue;par.appendChild(w);w.append(cp,...L);n++;continue}
   par.insertBefore(w,e);w.appendChild(cp);w.appendChild(e);n++}
  return n}
 // Fugen des Bodenbelags (Platten, Holzrost) enden vor Raumstempel und Fensterkoten (26.12.2026): die Strecken selbst werden unterbrochen
