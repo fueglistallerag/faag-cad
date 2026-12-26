@@ -48,7 +48,9 @@ function felder(lv){if(!PC)return null;C.joints();const ws=wallsOf(lv);const sig
    if(!best||ba<AMIN)continue;let poly=clean(open_(best[0])).map(q=>[r5(q[0]),r5(q[1])]);if(area(poly)<0)poly.reverse();
    res.F.push({poly,A:mpArea([best]),geo:[best],bb:bb(poly)})}}catch(e){console.warn('raum5 Felder',e);res={F:[],U0:[],walls:R,err:1}}}
  FC.set(lv,{sig,res});return res}
-const inter=(a,b)=>{try{return mpArea(PC.intersection(a,b))}catch(e){return 0}};
+// Fast deckungsgleiche Flächen (Rest in der 7. Stelle) lassen die Bibliothek scheitern; 0 hiess «kein Raum im Feld» und gab einen zweiten «Raum ?» über dem Zimmer
+const runde=(g,n)=>g.map(x=>Array.isArray(x[0])?runde(x,n):[Math.round(x[0]*n)/n,Math.round(x[1]*n)/n]);
+const inter=(a,b)=>{for(const n of [0,1e5,1e4,1e3]){try{return mpArea(PC.intersection(n?runde(a,n):a,n?runde(b,n):b))}catch(e){}}return 0};
 const named=r=>r.name&&!r.name.startsWith(RAUM0);
 // Aussenräume (Loggia, Balkon, Terrasse …) haben eine offene Seite und eigene Grenzen (Balkon ausgezogen): nie an Wandfelder anpassen,
 // nie löschen oder mit einem Innenraum verschmelzen (Christian 24.12.2026: Loggia samt Balkon verschwand bei 911)
