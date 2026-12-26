@@ -23,7 +23,7 @@ for(const alt of [false,true]){await bau(.05,false);await ev(()=>{const C=CAD;C.
 await bau(.05147,true);await W(300);g=await neben('W73');ok(Math.abs(g-1.1)<.01,'Ausgangslage '+g.toFixed(3)+'°');
 const vw=()=>ev(()=>{const C=CAD;C.joints();const h=C.info(C.findAny('W73')),v=C.M.walls.find(w=>w.vw);if(!v)return null;const V=C.info(v),m=[(V.a[0]+V.b[0])/2,(V.a[1]+V.b[1])/2],d=(q,I)=>Math.abs((q[0]-I.a[0])*I.n[0]+(q[1]-I.a[1])*I.n[1]);
  return{par:Math.asin(Math.abs(V.u[0]*h.u[1]-V.u[1]*h.u[0]))*180/Math.PI,ab:d(m,h),L:V.L,sy:['ZS70','ZS71'].map(i=>{const s=C.M.symb.find(x=>x.id===i),r=s.rot*Math.PI/180;return[d(s.p,h),Math.min(Math.abs(Math.sin(r)*h.u[0]-Math.cos(r)*h.u[1]),Math.abs(Math.cos(r)*h.u[0]+Math.sin(r)*h.u[1]))]}),chk:C.CHK.filter(c=>/rechten Winkel/.test(c[1])).map(c=>c[1])}});
-const a=await vw();console.log(JSON.stringify(a));await ev(()=>CAD.select('W73'));await W(300);await p.screenshot({path:'/tmp/t391-1.png'});
+const a=await vw();console.log(JSON.stringify(a));await ev(()=>CAD.select('W73'));await W(1500);await p.screenshot({path:'/tmp/t391-1.png'});
 const b=p.locator('#props [data-rwst]').first();ok(await b.count()>0&&await b.isVisible(),'Knopf «Rechtwinklig stellen» links bei der gewählten Wand');if(await b.count()){await b.click();await W(500)}
 g=await neben('W73');const z=await vw();console.log(JSON.stringify(z),await p.textContent('#ans'));ok(g<1e-3,'nach einem Klick '+g.toFixed(5)+'°');ok(z&&!z.chk.length,'keine Meldung mehr');
 ok(z&&z.par<1e-2&&Math.abs(z.ab-a.ab)<2e-3,'Vorwand liegt parallel an der Wand');ok(z&&z.sy.every((s,i)=>s[1]<2e-3&&Math.abs(s[0]-a.sy[i][0])<.01),'WC und Lavabo bleiben an der Vorwand');

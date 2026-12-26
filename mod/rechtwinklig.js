@@ -66,10 +66,13 @@ H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of liste
  o.push(['w',`${L.name}: Wand ${wn(f.w)} steht ${gr(f.g)}° neben dem rechten Winkel zu Wand ${wn(f.N)} – wohl nicht gewollt.`,f.w.id,'Wandanschluss'])}catch(e){console.warn('rechtwinklig',e)}return o});
 if(C.hgFix)C.hgFix.push([/neben dem rechten Winkel zu Wand/,'Rechtwinklig stellen',c=>alle(c[2])]);
 // Knopf auch links bei der gewählten Wand, nicht nur weit unten in der Prüfliste (Christian 26.12.2026: Bad 88.9°)
-const meld=id=>(C.CHK||[]).find(c=>c[2]===id&&/neben dem rechten Winkel zu Wand/.test(c[1]));
-(H.propsAdd=H.propsAdd||[]).push((el,id)=>{if(!el||!id||C.kindOf(id)!=='wall'||C.viewMode!=='plan')return'';const c=meld(id);if(!c)return'';
- return `<p class="sub" style="margin-top:8px">${C.esc(c[1].replace(/^[^:]*: /,''))}</p><div class="btns"><button class="ib" data-rwst="${C.esc(id)}">Rechtwinklig stellen</button></div>`});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#props [data-rwst]');if(!b)return;const c=meld(b.dataset.rwst),F=(C.hgFix||[]).find(f=>f[1]==='Rechtwinklig stellen');if(!c||!F)return;const r=C.beheben?C.beheben(F,c):alle(c[2]);if(r)C.say(r)});
+// C.CHK rechnet beim Lesen sofort (mod/hintergrund.js): darum erst nach fertiger Prüfung lesen und nur den Platzhalter füllen.
+let MELD=new Map();
+const kasten=id=>{const c=MELD.get(id);return c?`<p class="sub" style="margin-top:8px">${C.esc(c[1].replace(/^[^:]*: /,''))}</p><div class="btns"><button class="ib" data-rwst="${C.esc(id)}">Rechtwinklig stellen</button></div>`:''};
+(H.propsAdd=H.propsAdd||[]).push((el,id)=>el&&id&&C.kindOf(id)==='wall'&&C.viewMode==='plan'?`<div data-rwbox="${C.esc(id)}">${kasten(id)}</div>`:'');
+(H.chkDone=H.chkDone||[]).push(()=>{MELD=new Map((C.CHK||[]).filter(c=>c[2]&&/neben dem rechten Winkel zu Wand/.test(c[1])).map(c=>[c[2],c]));
+ const b=document.querySelector('#props [data-rwbox]');if(b){const h=kasten(b.dataset.rwbox);if(!!h!==!!b.firstChild||h&&!b.textContent.includes(MELD.get(b.dataset.rwbox)[1].replace(/^[^:]*: /,'')))b.innerHTML=h}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#props [data-rwst]');if(!b)return;const c=(C.CHK||[]).find(c=>c[2]===b.dataset.rwst&&/neben dem rechten Winkel zu Wand/.test(c[1])),F=(C.hgFix||[]).find(f=>f[1]==='Rechtwinklig stellen');if(!c||!F)return;const r=C.beheben?C.beheben(F,c):alle(c[2]);if(r)C.say(r)});
 C.rechtwinklig={liste,fest,ausrichten,alle};
 
 /* ================= Aussenmass, das nicht auf den halben cm aufgeht ================= */
