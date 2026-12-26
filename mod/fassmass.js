@@ -36,7 +36,8 @@ H.elevDraw.push(D=>{if(C.viewMode!=='ansicht')return'';const R=punkte(D);if(!R)r
  const zg=R.z,z1=zg-dz*1.2,z2=z1-dz;LETZT=P.length>2?z2:z1;let o='<g data-fassmass="1" pointer-events="none">';
  if(P.length>2)o+=kette(P,z1,fs);o+=kette([P[0],P[P.length-1]],P.length>2?z2:z1,fs);
  // Material: je Material einmal, auf der grössten sichtbaren Fläche an einer Stelle ohne Fenster/Tor
- const frei=(u,z,i)=>!D.items.some(j=>j!==i&&(j.o||j.t!=='f')&&j.z0!==undefined&&j.u0-.15<u&&j.u1+.15>u&&j.z0-.15<z&&j.z1+.15>z)&&!R.all.some(j=>j!==i&&j.d<i.d-.05&&j.u0<u&&j.u1>u&&j.z0<z&&j.z1>z);
+ const HK=C.werk50Hoehe&&C.werk50Hoehe(D),br=T(1)/(C.W2S([1,0])[0]-C.W2S([0,0])[0]||1);// Höhenkette der Fenster (mod:werk50), 1 mm auf dem Blatt in Meter
+ const frei=(u,z,i)=>!(HK&&Math.abs(u-HK.u)<12*br&&z>Math.min(...HK.Z)-.2&&z<Math.max(...HK.Z)+.2)&&!D.items.some(j=>j!==i&&(j.o||j.t!=='f')&&j.z0!==undefined&&j.u0-.15<u&&j.u1+.15>u&&j.z0-.15<z&&j.z1+.15>z)&&!R.all.some(j=>j!==i&&j.d<i.d-.05&&j.u0<u&&j.u1>u&&j.z0<z&&j.z1>z);
  const M=new Map();fl.forEach(i=>{const m=material(i.wid);if(!m)return;const A=(i.u1-i.u0)*(i.z1-i.z0);(M.get(m)||M.set(m,[]).get(m)).push({A,i})});
  M.forEach((L,m)=>{L.sort((a,b)=>b.A-a.A);let at=null;for(const {i} of L){for(const fz of [.75,.5,.25,.9])for(const fu of [.5,.3,.7,.15,.85]){const u=i.u0+(i.u1-i.u0)*fu,z=i.z0+(i.z1-i.z0)*fz;if(!at&&frei(u,z,i))at=[u,z]}if(at)break}
   if(!at)return;const c=C.W2S(at);o+=`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-style="italic" font-family="${C.FONT||'Arial,Helvetica,sans-serif'}" data-fassmat="1">${esc(m)}</text>`});
