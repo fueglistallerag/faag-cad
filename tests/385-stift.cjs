@@ -52,9 +52,9 @@ await p.uncheck('#stift [data-stg=bank]');await p.check('#stift [data-stg=gross]
 ok('ohne Haken keine Fensterbank, mit Haken die Grösse',await E(()=>{const o=CAD.findAny('F2'),T=CAD.ftypen.typ(o.ft);return o.w===1.2&&o.fa==='anth'&&T.fbiMat==='keine'}),await E(()=>CAD.findAny('F2')));
 await p.check('#stift [data-stg=bank]');await p.uncheck('#stift [data-stg=gross]');
 // 6b. Rahmenverbreiterung (mod/rahmenverb, sobald vorhanden): wird am Ziel gerechnet, das Fenster bleibt gleich gross am Ort
-if(await E(()=>!!CAD.rahmenverb)){const r=await E(()=>{const C=CAD,R=C.rahmenverb,q=C.findAny('F1'),z=C.findAny('F5'),r5=v=>Math.round(v*1e4)/1e4;z.sill=.6;const l=o=>C.fenL?C.fenL(o):{w:o.w,h:R.licht(o)},S=o=>R.seiten?R.seiten(o):null;
+if(await E(()=>!!CAD.rahmenverb)){const r=await E(()=>{const C=CAD,R=C.rahmenverb,q=C.findAny('F1'),z=C.findAny('F5'),r5=v=>Math.round(v*1e4)/1e4;z.sill=.6;const l=o=>({...(C.fenL?C.fenL(o):{w:o.w,h:R.licht(o),fl:o.fl})}),S=o=>R.seiten?R.seiten(o):null;
   R.setze(q,0,true);if(R.setzeSeite){R.setzeSeite(q,'links',.05);R.setzeSeite(q,'unten',.04)}C.commit();const vor=l(z),h0=r5(z.sill+(z.rvu||0)),P=R.platz(z);C.stift.klick('F5');const n=C.findAny('F5'),L=l(n);
-  const a={bis:n.rvd===1,h:r5(L.h)===r5(vor.h),w:r5(L.w)===r5(vor.w),fuge:Math.abs(n.h-R.platz(n))<.002,unten:r5(n.sill+(n.rvu||0))===h0,seiten:JSON.stringify(S(n))===JSON.stringify(S(q))};
+  const a={bis:n.rvd===1,h:r5(L.h)===r5(vor.h),w:r5(L.w)===r5(vor.w),fl:L.fl===vor.fl,fuge:Math.abs(n.h-R.platz(n))<.002,unten:r5(n.sill+(n.rvu||0))===h0,seiten:JSON.stringify(S(n))===JSON.stringify(S(q))};
   R.setze(q,0,false);if(R.setzeSeite){R.setzeSeite(q,'links',0);R.setzeSeite(q,'unten',0)}C.commit();C.stift.klick('F5');const e=C.findAny('F5');a.weg=!e.rvd&&!(e.rvo>0)&&!(e.rvl>0)&&!(e.rvr>0)&&!(e.rvu>0)&&r5(e.h)===r5(vor.h)&&r5(e.w)===r5(vor.w)&&r5(e.sill)===h0;return a});
  ok('Rahmenverbreiterung geht mit, Fenster bleibt gleich, und geht wieder weg',Object.values(r).every(Boolean),r)}
 await p.keyboard.press('Escape');await pause(200);ok('Esc beendet',!(await p.isVisible('#stift'))&&await E(()=>!CAD.stift.ST&&!document.body.classList.contains('stiftan')));

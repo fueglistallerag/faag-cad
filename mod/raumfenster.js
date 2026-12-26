@@ -94,7 +94,7 @@ C.raeumeFuellen=raeumeFuellen;
 const FMAX=1.2;// Bürostandard: max. Flügelbreite
 const ftTyp=o=>{try{return o.ft&&C.ftypen?C.ftypen.typ(o.ft):null}catch(e){return null}};
 const eigen=o=>o.kind!=='fenster'||o.art||o.oa==='s'||o.tpl==='HS300'||o.oa==='fest'||(ftTyp(o)||{}).art==='hs';// eigene Logik: Hebe-Schiebe, Festverglasung
-function flAuto(o){return Math.max(1,Math.min(6,Math.ceil(o.w/FMAX-1e-6)))}
+function flAuto(o){return Math.max(1,Math.min(6,Math.ceil((C.fenL?C.fenL(o).w:o.w)/FMAX-1e-6)))}// Verbreiterung zählt nicht zum Flügel (mod:rahmenverb)
 function flSync(){let n=0;for(const o of C.M.open||[]){if(o.flFix||eigen(o))continue;const v=flAuto(o);if(+o.fl!==v){o.fl=v;n++}if(o.fest&&v<2)delete o.fest}return n}
 H.vorCommit.push(()=>{try{flSync()}catch(e){}});
 // Festteil: Öffnungssymbol dieses Flügels in Fassade/Schnitt weglassen (vor den anderen Haken)

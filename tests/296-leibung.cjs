@@ -17,7 +17,10 @@ const pl=await p.evaluate(()=>{__cad.setView('plan');CAD.scale=50;CAD.chains=tru
 ok(/62\.886/.test(pl)&&/127612/.test(pl)&&/88/.test(pl),'Kette: Tor fertig 2.88, Aussentür Durchgang 76, Haustür Durchgang 88 ('+pl.slice(0,80)+')');
 // Schnitt durch Tor und Fenster
 const cut=(a,b)=>p.evaluate(([a,b])=>{CAD.M.sec={a,b};__cad.setView('schnitt');CAD.scale=50;return CAD.elevData().cuts.map(c=>({m:c.mat,z0:c.z0,z1:c.z1,u0:c.u0,u1:c.u1,poly:c.poly,lb:c.lb,bank:c.bank,ft:c.ft}))},[a,b]);
-let c=await cut([2.5,-2],[2.5,10]);ok(c.some(x=>x.m==='daemm'&&Math.abs(x.z1-2.2)<1e-3&&Math.abs(x.z0-2.14)<1e-3&&x.u1-x.u0>.3),'Schnitt am Tor: Dämmung 6 cm unter dem Sturz über die ganze Wandtiefe');
+let c=await cut([2.5,-2],[2.5,10]);// vor der Wand läuft die Dämmung von oben durch, unter dem Sturz liegt nur das Stück im Mauerwerk: zusammen lückenlos ab 2.14
+const dT=c.filter(x=>x.m==='daemm'&&x.u1<4&&Math.abs(x.z0-2.14)<1e-3&&x.z1>2.2-1e-3).sort((a,b)=>a.u0-b.u0),luecke=dT.some((x,i)=>i&&x.u0-dT[i-1].u1>1e-3);
+ok(dT.length&&!luecke&&dT[dT.length-1].u1-dT[0].u0>.3,'Schnitt am Tor: Dämmung 6 cm unter dem Sturz lückenlos über die ganze Wandtiefe');
+ok(dT.some(x=>x.z1>2.4),'Schnitt am Tor: Dämmung vor der Wand in einem Stück bis unten');
 for(const [id,n] of [['F91','Fenster ohne Typ'],['F92','Fenster mit Typ']]){const y=await p.evaluate(id=>CAD.M.open.find(o=>o.id===id).t,id);c=await cut([12,y],[-2,y]);const L=c.filter(x=>x.lb);ok(L.length>=1&&L.every(x=>x.z1<.9&&x.z1>.85),n+': Dämmung läuft bis unter die Fensterbank ('+L.map(x=>x.z1.toFixed(3)).join()+')')}
 // Fassade und Eingabe
 const fa=await p.evaluate(()=>{CAD.M.ans='sued';__cad.setView('ansicht');const i=CAD.elevData().items.find(i=>i.eao&&i.eao.id==='T91');return i&&[i.u1-i.u0,i.z1-i.z0]});
