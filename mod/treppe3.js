@@ -174,7 +174,7 @@ H.commands.unshift((s,q)=>{if(!RT)return null;const t=(q||s).trim().replace(/,/g
 // Rechtsklick: «Drehen frei …» ersetzt den allgemeinen Eintrag, dazu «An Wand ausrichten»
 H.ctx=H.ctx||[];
 H.ctx.push((el,id)=>{if(!id||!inPlan()||!K())return[];const k=C.kindOf(id);if(k==='open'||k==='roof'||k==='pk')return[];const ids=()=>K().selIds?K().selIds():[id];
- return[{t:'Drehen frei …',f:()=>rtStart(ids())},{t:'An Wand ausrichten',f:()=>alStart(ids())}]});
+ return[{t:'Drehen frei …',f:()=>rtStart(ids())},{t:k==='sym'||/^ZS/.test(id)?'An gewählte Wand ausrichten …':'An Wand ausrichten',f:()=>alStart(ids())}]});
 // Revit-Kürzel RO (mod/plankopf2.js) und andere Aufrufer
 if(C.kontext){C.kontext.startRot=(ids,o)=>rtStart(ids,o&&o.auto?o:null)}
 H.commands.push(s=>{if(/^(drehen frei|drehen)$/.test(s)){const ids=K()&&K().selIds?K().selIds():[];if(!ids.length)return'Zuerst etwas wählen.';rtStart(ids);return'Drehen: Drehpunkt klicken.'}
