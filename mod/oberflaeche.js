@@ -143,7 +143,7 @@ footer{grid-row:4}
 .rbt .rbfix{margin-left:auto;display:flex;gap:4px;align-items:center;padding-bottom:3px}
 .rbt>button[data-rbtab]{flex:none}
 /* Schlusskontrolle und Pläne ausgeben: in jedem Register und jeder Ansicht rechts oben (Christian 26.12.2026) */
-.rbpl{display:flex;gap:4px;align-items:center;align-self:center;flex:none}.rbpl button{display:inline-flex;align-items:center;gap:5px;height:25px;padding:0 9px;border:1px solid var(--rand);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}.rbpl button:hover{background:var(--akz2)}.rbpl svg{width:16px;height:16px;fill:none;stroke:var(--akzent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rbpl{margin-left:auto;display:flex;gap:4px;align-items:center;align-self:center;flex:none}.rbpl button{display:inline-flex;align-items:center;gap:5px;height:25px;padding:0 9px;border:1px solid var(--rand);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}.rbpl button:hover{background:var(--akz2)}.rbpl svg{width:16px;height:16px;fill:none;stroke:var(--akzent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #rb #vbar{margin-left:auto;flex:none}#rb #vbar select{max-width:112px;padding:3px 4px}#rb #vbar .seg button{padding:3px 7px}
 .rbw{display:flex;align-items:stretch;gap:0;padding:4px 6px 2px;min-height:70px;overflow:hidden}
 .rbp{display:none;align-items:stretch;gap:0;min-width:0}.rbp.on{display:flex}
