@@ -37,6 +37,11 @@ ok(eg[3]<eg[4]-9.5&&eg[3]>eg[4]-12.5,'aGF EG ohne Technik samt Wänden ringsum u
  // Technik in der Ecke: Aussenwände oben/rechts bis Aussenkante (≈ 1.4–1.8 m²), Innenwand links zum Wohnen bleibt angerechnet (unten grenzt kein Raum an)
  ok(t&&t[0]>t[1]+1.3&&t[0]<t[1]+1.9,'Abzug Technik samt Aussenwänden bis Aussenkante: '+JSON.stringify(t));
  ok(t&&t[2]>17.9,'gemeinsame Wand zum Wohnen bleibt angerechnet (Abzug links ab '+(t&&t[2])+')')}
+// BauV § 32 Abs. 2 lit. a Ziff. 1: Keller/Reduit im Obergeschoss (Vollgeschoss) zählt; Häkchen «Gemeinde regelt abweichend» zieht ihn ab
+{const k=await ev(()=>{const og=()=>CAD.NW.azCalc().rows.find(x=>x.l.id==='OG').g,a=og(),r1=[a.neben,a.abz.some(x=>/Keller/.test(x.name)),+a.agf.toFixed(2)];
+  CAD.NW.S().nebenAbz=true;const b=og(),r2=[b.neben,b.abz.some(x=>/Keller/.test(x.name)),+b.agf.toFixed(2)];CAD.NW.S().nebenAbz=false;return[r1,r2]});
+ ok(k[0][0].includes('Keller/Reduit')&&!k[0][1],'Keller im Vollgeschoss angerechnet (BauV § 32 Abs. 2 Ziff. 1): '+JSON.stringify(k[0]));
+ ok(k[1][1]&&k[1][2]<k[0][2]-9,'Gemeinde regelt abweichend: Keller abgezogen '+JSON.stringify(k[1]))}
 ok(Math.abs(r.zul-780*.7)<.01,'zulässig 780 m² × 0.70 = 546 m² ('+r.zul+')');
 ok(r.zmin&&Math.abs(r.zmin-780*.47)<.01,'Mindestausnützung 0.47 gerechnet');
 ok(r.at&&r.at.ok&&r.at.gf<=r.at.max,'Attika unter 60 % ('+(r.at&&r.at.gf.toFixed(2))+' ≤ '+(r.at&&r.at.max.toFixed(2))+')');
