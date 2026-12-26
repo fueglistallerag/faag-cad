@@ -14,6 +14,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="bfvcss">
 #bfv{display:flex;align-items:center;flex:none;margin-left:6px}
 #bfv>*{display:none!important;position:static!important;align-items:center;gap:1px!important;flex-wrap:nowrap!important}
 #bfv.schnitt #etb,#bfv.schnitt #detbar,#bfv.d3 #d3bar,#bfv.beide #d3bar{display:flex!important}#bfv.ka #d3bar{display:none!important}
+#bfv.schnitt #etb,#bfv.schnitt #detbar,#bfv.d3 #d3bar,#bfv.beide #d3bar{display:grid!important;grid-template-rows:22px 22px;grid-auto-flow:column}
 #bfv.schnitt,#bfv.d3,#bfv.beide{border-left:1px solid var(--rand);padding-left:6px}#bfv.ka{border:0}
 #bfv button::before{content:'';width:15px;height:15px;flex:none;background:currentColor;-webkit-mask:var(--b) center/contain no-repeat;mask:var(--b) center/contain no-repeat}
 #bfv button{gap:4px!important;padding:0 6px!important}#bfv.eng button{font-size:0!important;gap:0!important;padding:0 5px!important}
@@ -21,8 +22,9 @@ document.head.insertAdjacentHTML('beforeend',`<style id="bfvcss">
 ${Object.entries(IC).map(([s,d])=>`#bfv ${s}{--b:${bild(d)}}`).join('\n')}
 </style>`);
 const V=document.createElement('div');V.id='bfv';Z.appendChild(V);
-// Platz: links die allgemeinen Befehle, dann mindestens Name und «Mehr» des gewählten Bauteils
-function eng(){V.classList.remove('eng');const K=$('#bfK');if(V.offsetWidth&&K.clientWidth<280)V.classList.add('eng')}
+// Platz: in der Mitte mindestens Name und «Mehr» des gewählten Bauteils. Reicht er nicht, verlieren zuerst die allgemeinen
+// Befehle den Text (im Schnitt und 3D meist grau), dann die Knöpfe der Ansicht. Hängt nie von der Auswahl ab: nichts springt.
+function eng(){const K=$('#bfK'),zu=()=>K.clientWidth<280;V.classList.remove('eng');Z.classList.remove('kurz');if(zu())Z.classList.add('kurz');if(V.offsetWidth&&zu())V.classList.add('eng')}
 let RQ=0;const bald=()=>{if(!RQ)RQ=requestAnimationFrame(()=>{RQ=0;eng()})};
 const MO=new MutationObserver(bald);
 function hole(){for(const id of ['etb','detbar','d3bar']){const b=document.getElementById(id);if(b&&b.parentNode!==V){V.appendChild(b);MO.observe(b,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});bald()}}}

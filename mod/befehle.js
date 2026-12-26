@@ -15,6 +15,8 @@ const ALLG=[['mv','Verschieben',/^Verschieben$/],['co','Kopieren',/^Kopieren$/],
  ['tr','Stutzen / Verlängern',/^(Stutzen|Verbinden)/],['ab','Abrunden',/^Abrunden/],['sl','Teilen',/^(Teilen|Wand teilen)/],['al','Ausrichten',/^Ausrichten an/],0,
  ['del','Löschen',/^(Löschen|Abbruch \(gelb\))$/]];
 const AL=ALLG.filter(Boolean);
+// Text neben dem Symbol, zwei Befehle übereinander (Christian 26.12.2026: «würde den Text schreiben, es können aber gut auch zwei übereinander sein»)
+const TXT={dp:'Um Punkt',ma:'An Achse',kop:'Mit Kopie',tr:'Stutzen'};
 // Reihenfolge der Bauteil-Befehle: Wichtiges zuerst, Seltenes zuletzt (landet bei wenig Platz unter «Mehr»)
 const VORN=[/^Typ wechseln/,/^Tiefe Vorwand/,/^Innen\/Aussen tauschen/,/^Als Brüstung/,/^Öffnungsart/,/^Flügel/,/^Masse und Öffnung/,/^Aufgehrichtung/,/^Anschlag/,/^Form /];
 const HINTEN=[/Projektnorden/,/^An Linie ausrichten/,/^Bad-Trennwand/,/^Nur dieses Stück/,/^Vorhangfassade/,/^Abbruch \(Stück\)/];
@@ -34,26 +36,27 @@ const kurz=t=>t.length>24?t.replace(/\s*\([^)]*\)\s*$/,''):t;
 
 /* ---------- Gerüst ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style id="bflcss">
-#bfl{display:flex;align-items:center;gap:1px;height:32px;padding:0 8px;border-top:1px solid #e6e9ee;background:#fafbfd;overflow:hidden;white-space:nowrap;user-select:none}
-#bfl button{border:1px solid transparent;background:none;border-radius:6px;height:26px;padding:0 7px;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer;flex:none}
+#bfl{display:flex;align-items:center;gap:1px;height:50px;padding:0 8px;border-top:1px solid #e6e9ee;background:#fafbfd;overflow:hidden;white-space:nowrap;user-select:none}
+#bfl button{border:1px solid transparent;background:none;border-radius:5px;height:22px;padding:0 6px;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer;flex:none}
 #bfl button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--akzent)}
 #bfl button:hover:not(:disabled){background:var(--akz2);border-color:#cfe0f2}
 #bfl button:focus-visible{outline:2px solid var(--sel);outline-offset:-1px}
 #bfl button.rot,#bfl button.rot svg{color:var(--rot)}
 #bfl button:disabled,#bfl button:disabled svg{color:#b3b9c2;cursor:default}
-#bfl .bfsep{width:1px;height:18px;background:var(--rand);margin:0 7px;flex:none}
-#bfl .bfn{font-size:12px;font-weight:700;color:var(--akzent);margin-right:5px;flex:none;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#bfl .bfsep{width:1px;height:36px;background:var(--rand);margin:0 5px;flex:none;grid-row:span 2;align-self:center}
+#bfl .bfn{font-size:12px;font-weight:700;color:var(--akzent);margin-right:6px;grid-row:span 2;align-self:center;max-width:210px;overflow:hidden;text-overflow:ellipsis}
 #bfl .bfn.leer{font-weight:400;color:var(--leise);max-width:none}
 #bfl i{font-style:normal;font-size:10px;color:var(--leise)}
-#bfK{display:flex;align-items:center;gap:1px;flex:1 1 0;min-width:0;overflow:hidden}
-#bfl .bfa{padding:0 5px}/* klare Symbole ohne Text (Christian 26.12.2026), Name im Hinweis */#bfl .bfa svg{width:16px;height:16px}#bfl .bfa~.bfsep{margin:0 4px}
+#bfA,#bfK{display:grid;grid-template-rows:22px 22px;grid-auto-flow:column;gap:1px;justify-content:start}#bfA{flex:none}#bfK{flex:1 1 0;min-width:0;overflow:hidden}
+#bfl .bfa[data-bfa="del"]{grid-row:span 2;align-self:center}
+#bfl.kurz .bfa span{display:none}#bfl.kurz .bfa{padding:0 5px}/* zu wenig Platz: nur Symbole, Name im Hinweis (mod/ansichtsbefehle.js) */
 #bfl button.an,#fxbar.k3bar button.an{background:var(--akz2);border-color:var(--akzent)}
 #fxbar.k3bar button[hidden],#fxbar.k3bar .k3c:has(>button[hidden]),#fxbar.k3bar .k3r:has(>#fxK:only-child:empty){display:none}
 #bfw{position:fixed;z-index:58;display:none;align-items:center;gap:5px;background:#fff;border:1px solid var(--akzent);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:5px 8px;font-size:12px;white-space:nowrap}#bfw.auf{display:flex}#bfw{pointer-events:none}#bfw input,#bfw button{pointer-events:auto}/* daneben geht der Klick in den Plan */
 #bfw label{display:none;align-items:center;gap:4px}#bfw.reihe .r,#bfw.versatz .v{display:inline-flex}#bfw input[type=number]{width:58px;height:24px;padding:0 4px;font:inherit;border:1px solid #d5dbe2;border-radius:5px;margin:0}#bfw input#fx_n{width:44px}#bfw span{color:var(--leise)}
 </style>`);
 const Z=document.createElement('div');Z.id='bfl';Z.setAttribute('role','toolbar');Z.setAttribute('aria-label','Befehle zum gewählten Bauteil');
-Z.innerHTML=ALLG.map(a=>a?`<button type="button" class="bfa${a[0]==='del'?' rot':''}" data-bfa="${a[0]}" title="${a[1]}" aria-label="${a[1]}" disabled>${sv(I0[a[0]])}</button>`:'<span class="bfsep"></span>').join('')+'<span class="bfsep"></span><div id="bfK"></div>';
+Z.innerHTML='<div id="bfA">'+ALLG.map(a=>a?`<button type="button" class="bfa${a[0]==='del'?' rot':''}" data-bfa="${a[0]}" title="${a[1]}" aria-label="${a[1]}" disabled>${sv(I0[a[0]])}<span>${TXT[a[0]]||a[1]}</span></button>`:'<span class="bfsep"></span>').join('')+'</div><span class="bfsep"></span><div id="bfK"></div>';
 $('#rb').appendChild(Z);
 const F=$('#bfK');
 
@@ -97,8 +100,11 @@ function mini(immer){const F2=$('#fxK');if(!F2)return;const zeig=BEF.map((r,i)=>
 let IMM=[];
 function passe(immer){if(immer)IMM=immer;REST=IMM;const mb=F.querySelector('[data-bfm]');if(!mb)return;
  const bs=[...F.querySelectorAll('[data-bf]')];for(const b of bs)b.hidden=false;mb.hidden=false;mb.style.display='';
- bs.forEach(b=>b.style.display='');const W=F.clientWidth;let x=F.firstElementChild.offsetWidth+6;const w=bs.map(b=>b.offsetWidth+1),wm=mb.offsetWidth+2,sum=w.reduce((a,b)=>a+b,0);
- const alle=x+sum+(IMM.length?wm:0)<=W;let n=bs.length;if(!alle){n=0;for(const v of w){if(x+v+wm>W)break;x+=v;n++}}
+ // zwei Befehle je Spalte: die Spalte ist so breit wie der breitere. «Mehr» belegt den nächsten Platz.
+ bs.forEach(b=>b.style.display='');const W=F.clientWidth,x=F.firstElementChild.offsetWidth+7;
+ F.style.justifyItems='start';const w=bs.map(b=>b.offsetWidth),wm=mb.offsetWidth;F.style.justifyItems='';
+ const breit=n=>{const L=w.slice(0,n);if(n<w.length||IMM.length)L.push(wm);let s=x;for(let i=0;i<L.length;i+=2)s+=Math.max(L[i],L[i+1]||0)+1;return s};
+ let n=bs.length;while(n>0&&breit(n)>W)n--;
  bs.forEach((b,i)=>{if(i>=n)b.style.display='none'});
  const zu=BEF.slice(n);REST=zu.length&&IMM.length?[...zu,'-',...IMM]:[...zu,...IMM];mb.style.display=REST.length?'':'none'}
 // Erst nach dem Bild: das Anwählen wartet nie auf die Leiste

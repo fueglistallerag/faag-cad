@@ -1,7 +1,7 @@
 // Register aufräumen (Christian 17.12.2026): Import/Export, ein Knopf «IFC importieren» mit Frage, Export mit einem IFC-Knopf,
 // ein Listen-Dialog mit Registern, Projektdaten nur anzeigen, Beschriftung mit Häkchen je Art.
 const {oeffnen}=require('./hilfe.cjs');const path=require('path'),fs=require('fs');
-(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:920}});const ev=(f,a)=>p.evaluate(f,a); /* Statusleiste unten: Plan 28 px kürzer, ohne mehr Höhe zeigt der Raumstempel nur den Namen */
+(async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:940}});const ev=(f,a)=>p.evaluate(f,a); /* Statusleiste unten: Plan 28 px kürzer, Befehlszeile mit Text nochmals 18 px, ohne mehr Höhe zeigt der Raumstempel nur den Namen */
 const ok=(c,t)=>{if(!c)errs.push('FEHLER '+t);console.log(c?'ok ':'FEHLER ',t)};
 const FX=n=>path.join(__dirname,'fixtures',n);
 const choose=async(sel,file)=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(sel)]);await fc.setFiles(file)};

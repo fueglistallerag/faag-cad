@@ -113,7 +113,7 @@ try{
  await p.mouse.click(...await S(13.5,4.5));const nf=await p.evaluate(()=>CAD.M.forms.length);await p.mouse.move(...await S(13.5,4.5));await p.keyboard.press('Control+d');await p.mouse.click(...await S(13.5,4.5));/* mod:schieben6 Basispunkt */await p.mouse.move(...await S(13.5,7),{steps:3});await p.mouse.click(...await S(13.5,7));
  ok(await p.evaluate(n=>CAD.M.forms.length===n+1&&!CAD.schieben6.MV,nf),'Ctrl+D kopiert');
  // leerer Bereich
- await rclick(22,9);m=await menu();ok(/Alles zeigen/.test(m)&&/Alles wählen/.test(m),'Menü im leeren Bereich');await pick('Alles zeigen');
+ await rclick(22,8.5);m=await menu();ok(/Alles zeigen/.test(m)&&/Alles wählen/.test(m),'Menü im leeren Bereich');await pick('Alles zeigen');
  // Wand-Menü: teilen
  await view(5,4,60);await rclick(3.3,8.1);ok(/Wand teilen/.test(await menu()),'Wand-Menü: Wand teilen');const nw=await p.evaluate(()=>CAD.M.walls.length);await pick('Wand teilen');
  ok(await p.evaluate(n=>CAD.M.walls.length===n+1,nw),'Wand per Rechtsklick geteilt');
