@@ -176,7 +176,7 @@ function breiten(svg){const T=[...svg.querySelectorAll('[data-w50breite] text')]
  return n}
 // Bauteiltexte im Schnitt (Boden/Aussenwand …, mehrzeilig mit Hinweislinie): ohne weissen Hof lag der Text über Wänden und Türlinien
 // (Christian 25.12.2026, Ausdruck 911). Block an die nächste Stelle ohne Linien rücken, Hinweislinie geht mit, Punkt am Bauteil bleibt.
-function aufbauten(svg){const G=[...svg.querySelectorAll('g[data-aufbau]')];if(!G.length)return 0;
+function aufbauten(svg){const G=[...svg.querySelectorAll('g[data-aufbau]:not([data-aufort])')];/* mod:aufort setzt die Texte im Schnitt */if(!G.length)return 0;
  const F=flaechen(svg),M=Math.max(RAND,C.T?+C.T(1.2)||0:0);let n=0;// 1.2 mm Luft auf dem Papier
  const kastenG=g=>{const B=[...g.querySelectorAll('text')].map(kastenIn).filter(Boolean);return B.length?{x0:Math.min(...B.map(b=>b.x0)),y0:Math.min(...B.map(b=>b.y0)),x1:Math.max(...B.map(b=>b.x1)),y1:Math.max(...B.map(b=>b.y1))}:null};
  const K=new Map();for(const g of G){const k=kastenG(g);if(k)K.set(g,k)}// andere Bauteiltexte als Hindernis: ihre Kästen
@@ -217,4 +217,4 @@ function huelle(e,o,mx=new Map()){const Q=[],ort=x=>{if(x.hasAttribute('transfor
 // Anteil des Rechtecks b (mit Luft m), den der konvexe Umriss U bedeckt: 0 … 1
 function deckung(b,U,m=0){let P=U;const x0=b.x0-m,x1=b.x1+m,y0=b.y0-m,y1=b.y1+m;for(const [i,v,s] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){const N=[];for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length],a=(p[i]-v)*s,c=(q[i]-v)*s;if(a>=0)N.push(p);if(a*c<0){const t=a/(a-c);N.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}P=N;if(P.length<3)return 0}
  let A=0;for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length];A+=p[0]*q[1]-p[1]*q[0]}return Math.abs(A)/2/((x1-x0)*(y1-y0))}
-C.masszahl={ordnen,hoehen,aufbauten,schneidet,hindernisse,treffer,huelle,deckung};
+C.masszahl={flaechen,ordnen,hoehen,aufbauten,schneidet,hindernisse,treffer,huelle,deckung};

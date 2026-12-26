@@ -108,8 +108,11 @@ H.elevDraw.push(D=>{if(!on())return'';const E=D.E,U=q=>(q[0]-E.O[0])*E.u[0]+(q[1
    const L=C.lvOf(st.lv),c=C.stairCalc(st);let ua,ub;try{const G=C.STX&&C.STX.shape?C.STX.shape(st):null;if(G){ua=U(G.at(0).c);ub=U(G.at(G.tot).c)}}catch(e){}
    if(ua===undefined){const us=it.pts.map(q=>q[0]);ua=Math.min(...us);ub=Math.max(...us)}
    const za=L.z,zb=L.z+L.h,uq=ub+(ua-ub)*.06,zq=za+.9,p=C.W2S([uq,zq]),lh=fs*1.25,anc=ua>ub?'start':'end';// unter dem Lauf beim Austritt (dort ist die Durchgangshöhe frei)
+   // mögliche Stellen der Hinweislinie: Mitte Laufplatte
+   const sch=u=>{const z=[],Pt=it.pts;for(let i=0;i<Pt.length;i++){const a=Pt[i],b=Pt[(i+1)%Pt.length];if((a[0]<=u&&b[0]>u)||(a[0]>u&&b[0]<=u))z.push(a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]))}return z.length>1?(Math.min(...z)+Math.max(...z))/2:null},us=it.pts.map(q=>q[0]),ua0=Math.min(...us),ub0=Math.max(...us);
+   const A=[.5,.4,.6,.3,.7,.2,.8].map(q=>ua0+(ub0-ua0)*q).map(u=>[u,sch(u)]).filter(q=>q[1]!=null).map(q=>[q.map(v=>+v.toFixed(3))]),ort=A.length?` data-aufort="${C.esc(JSON.stringify({id:'tv'+st.id,A}))}"`:'';
    const lines=[['Treppenverhältnis',' font-weight="700"'],['2s + a = rund 63',''],[`2 × ${(c.r*100).toFixed(1)} + ${(c.g*100).toFixed(1)} = ${(2*c.r*100+c.g*100).toFixed(1)}`,''],[`${c.n} Stg. à ${(c.r*100).toFixed(1)} cm`,'']];
-   o+=`<g data-d50="tv" pointer-events="none" text-anchor="${anc}">`+lines.map((l,j)=>`<text x="${f1(p[0])}" y="${f1(p[1]+j*lh)}" font-size="${f1(fs)}" font-family="${F}"${l[1]} paint-order="stroke" stroke="#fff" stroke-width="${f1(fs*.25)}">${l[0]}</text>`).join('')+'</g>';
+   o+=`<g data-d50="tv"${ort} pointer-events="none" text-anchor="${anc}">`+lines.map((l,j)=>`<text x="${f1(p[0])}" y="${f1(p[1]+j*lh)}" font-size="${f1(C.T(1.8))}" font-family="${F}"${l[1]} paint-order="stroke" stroke="#fff" stroke-width="${f1(fs*.25)}">${l[0]}</text>`).join('')+'</g>';
    // mod:treppebau rundes Rohr mit Verlängerung an An- und Austritt; nur gerade Treppen
    const straight=!(C.STX&&C.STX.on&&C.STX.on(st));
    if(straight&&st.hl&&(st.hl.l||st.hl.r)){const h=C.STX.hand(st)[0],Q=h.P.map(q=>[U(q.p),za+q.z]),R=C.STX.rohr(Q,h.d),m=Q[Math.floor(Q.length/2)-1],n=Q[Math.floor(Q.length/2)];

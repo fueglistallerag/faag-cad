@@ -931,7 +931,7 @@ function renderPlan0(){RUH.z++;
  if(HOOKS.view&&HOOKS.view.some(f=>f(viewMode)))return;// mod:gelaende eigene Ansichten (Situation)
  if(viewMode==='layout')return renderLayout();
  if(XV[viewMode])return XV[viewMode].render();// mod:details
- if(viewMode==='schnitt'||viewMode==='ansicht')return renderElev();
+ if(viewMode==='schnitt'||viewMode==='ansicht'){if(window.CAD&&CAD.aufort)CAD.aufort.vorher(renderElev);/* mod:aufort Lage der Bauteiltexte unabhängig vom Zoom */return renderElev()}
  if(basis&&RUH.mv==='frei'&&!drag&&VORSCHAU.has(tool)&&k0===rk){const pd=HOOKS.planDraw.map(f=>f(M.cur)||'');pd.push(previewSvg()+boxSvg());if(teilNeu(pd)){RUH.basis=basis;RUH.pd=pd;return}}
  if(window.CAD&&CAD.ruhelage)CAD.ruhelage.vorher(renderPlan);// mod:ruhelage Lage der Zahlen und Stempel unabhängig vom Zoom
  joints();

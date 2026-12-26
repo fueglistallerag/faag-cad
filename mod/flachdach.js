@@ -59,11 +59,13 @@ H.elevPost.push(D=>{const E=D.E,g=D.RG,r=R();if(!E||!E.cut||!g||g.typ!=='flach'|
    const w=u-nu/Math.abs(nu)*(VD.anker+(+g.aw||.36)-.18)/Math.abs(nu);D.cuts.push({u0:Math.min(u,w),u1:Math.max(u,w),z0:g.zE+VD.uk,z1:g.zE+VD.uk+VD.pl,mat:'holz',ty:'dach'})})}});
 // Beschriftung: Schichten von oben nach unten, ohne Dachtyp rot «offen»
 H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut||C.M.aufLab===false||!D.RG||D.RG.typ!=='flach')return'';const L=D.cuts.filter(c=>c.ty==='dach'&&c.mat!=='holz');if(!L.length)return'';
- const br=Math.max(...L.map(c=>c.u1-c.u0)),b0=L.find(c=>c.u1-c.u0>br-1e-6),S=L.filter(c=>Math.abs(c.u0-b0.u0)<1e-6).sort((a,b)=>b.z1-a.z1),d=typ(),T=C.T||(v=>v*(C.pv.s/ (1000/(C.scale||50)))),fs=Math.max(8,T(1.8)),lh=fs*1.25,f=v=>v.toFixed(1),u=b0.u0+(b0.u1-b0.u0)*.62;
+ const br=Math.max(...L.map(c=>c.u1-c.u0)),b0=L.find(c=>c.u1-c.u0>br-1e-6),S=L.filter(c=>Math.abs(c.u0-b0.u0)<1e-6).sort((a,b)=>b.z1-a.z1),d=typ(),T=C.T||(v=>v*(C.pv.s/ (1000/(C.scale||50)))),fs=T(1.8),lh=fs*1.25,f=v=>v.toFixed(1),u=b0.u0+(b0.u1-b0.u0)*.62;
  const rand=D.RG.rand,mm=v=>Math.round(v*1000),ob=d?C.typen.parts(d).oben:[],Z=d?['Dach '+d.kurz+':',...ob.map(l=>(l[2]||C.MATNAME[l[0]])+' '+mm(l[1])),(C.typen.parts(d).trag[2]||'Stahlbeton')+' '+mm(C.typen.parts(d).trag[1])]:[`Dachaufbau ${cm(D.RG.zF-D.RG.zE)} cm: offen, kein Dachtyp gewählt`];
- const w=C.W2S([u,D.RG.zF]),y0=w[1]-T(4)-(Z.length-1)*lh,x=w[0]+T(6),P=S.map(c=>C.W2S([u,(c.z0+c.z1)/2])).concat(d?[C.W2S([u,D.RG.zE-(+C.typen.parts(d).trag[1])/2])]:[]),end=P[P.length-1];
- let o=`<g data-flachd="1" pointer-events="none" font-family="${C.FONT}" font-size="${f(fs)}"><polyline points="${f(end[0])},${f(end[1])} ${f(w[0])},${f(y0+(Z.length-1)*lh-fs*.35)} ${f(x-T(.6))},${f(y0+(Z.length-1)*lh-fs*.35)}" fill="none" stroke="${d?'#111':'#c00'}" stroke-width=".7"/>`+P.map(p=>`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(Math.max(1.2,T(.4)))}" fill="${d?'#111':'#c00'}"/>`).join('');
- Z.forEach((t,i)=>{o+=`<text x="${f(x)}" y="${f(y0+i*lh)}"${d&&!i?' font-weight="700"':''} fill="${d?'#111':'#c00'}" stroke="#fff" stroke-width="${f(fs*.25)}" paint-order="stroke">${esc(t)}</text>`});
+ const w=C.W2S([u,D.RG.zF]),y0=w[1]-T(4)-(Z.length-1)*lh,x=w[0]+T(6);
+ // mögliche Stellen über die ganze Breite, Platz und Hinweislinie: mod/aufort
+ const A=[.62,.5,.4,.3,.2,.12,.7,.8,.88].map(q=>b0.u0+(b0.u1-b0.u0)*q).filter(u=>!d||D.cuts.some(c=>c.mat==='beton'&&c.u0<u&&c.u1>u&&c.z0<D.RG.zE-.05&&c.z1>D.RG.zE-.05)).map(u=>S.map(c=>[u,+((c.z0+c.z1)/2).toFixed(3)]).concat(d?[[u,+(D.RG.zE-(+C.typen.parts(d).trag[1])/2).toFixed(3)]]:[]));if(!A.length)A.push(S.map(c=>[u,(c.z0+c.z1)/2]));
+ let o=`<g data-flachd="1" pointer-events="none" font-family="${C.FONT}" font-size="${f(fs)}"><g data-aufort="${esc(JSON.stringify({id:'Dach',A,f:d?'#111':'#c00'}))}" font-size="${f(fs)}"${C.PRINTING?'':' pointer-events="visiblePainted" style="cursor:move"'}>`;
+ Z.forEach((t,i)=>{o+=`<text x="${f(x)}" y="${f(y0+i*lh)}"${d&&!i?' font-weight="700"':''} fill="${d?'#111':'#c00'}" stroke="#fff" stroke-width="${f(fs*.25)}" paint-order="stroke">${esc(t)}</text>`});o+='</g>';
  if(rand&&D.RG.vors.some(v=>v>.02)){const q=D.cuts.find(c=>c.rg&&c.mat==='holz'&&c.u1-c.u0>.15);if(q){const li=q.u0<b0.u0+.1,p=C.W2S([li?q.u0:q.u1,q.z1]);o+=`<text x="${f(p[0]+(li?-1:1)*T(1.5))}" y="${f(p[1]-T(2))}" text-anchor="${li?'end':'start'}" fill="#111" stroke="#fff" stroke-width="${f(fs*.25)}" paint-order="stroke">Vordach, Befestigung nach Angabe Bauingenieur</text>`}}
  return o+'</g>'});
 
@@ -74,7 +76,8 @@ H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut||!D.RG||!D.RG.rand||!(D.d05&&D.d05.len
  for(const k of D.d05){const ui=k.u-k.s*k.d,zI=zR-B05.gef*(k.d+B05.vor)-.01,P=[[ui-k.s*.004,zA],[ui-k.s*.004,zI]].map(q=>C.W2S(q));
   o+=`<polyline points="${P.map(q=>f(q[0])+','+f(q[1])).join(' ')}" fill="none" stroke="#111" stroke-width="${f(Math.max(1.2,T(.25)))}"/>`;
   const K=[[ui,zA],[ui-k.s*.05,zA],[ui,zA+.05]].map(q=>C.W2S(q));o+=`<polygon points="${K.map(q=>f(q[0])+','+f(q[1])).join(' ')}" fill="#333" stroke="none"/>`;
-  if(C.M.aufLab!==false&&(C.scale||50)<=50){const p=C.W2S([k.u+k.s*B05.vor,zR]);o+=`<text x="${f(p[0]+k.s*T(2))}" y="${f(p[1]-T(2.5))}" text-anchor="${k.s>0?'start':'end'}" font-family="${C.FONT}" font-size="${f(fs)}" fill="#111" stroke="#fff" stroke-width="${f(fs*.25)}" paint-order="stroke">Abdeckung 5 % nach innen</text><text x="${f(p[0]+k.s*T(2))}" y="${f(p[1]-T(2.5)-fs*1.25)}" text-anchor="${k.s>0?'start':'end'}" font-family="${C.FONT}" font-size="${f(fs)}" fill="#111" stroke="#fff" stroke-width="${f(fs*.25)}" paint-order="stroke">Dachrand gerade (Detail 05)</text>`}}
+  if(C.M.aufLab!==false&&(C.scale||50)<=50){const p=C.W2S([k.u+k.s*B05.vor,zR]),an=k.s>0?'start':'end',x=f(p[0]+k.s*T(2));/* Platz und Hinweislinie: mod/aufort */
+   o+=`<g data-aufort="${C.esc(JSON.stringify({id:'dachrand',n:1,A:[[[+(k.u+k.s*B05.vor*.6).toFixed(3),+(zR-.01).toFixed(3)]]]}))}" font-family="${C.FONT}" font-size="${f(fs)}" fill="#111"><text x="${x}" y="${f(p[1]-T(2.5)-fs*1.25)}" text-anchor="${an}">Dachrand gerade (Detail 05)</text><text x="${x}" y="${f(p[1]-T(2.5))}" text-anchor="${an}">Abdeckung 5 % nach innen</text></g>`}}
  return o+'</g>'});
 
 /* ================= Bürostandard: Hinweis mit «Beheben», Eingaben am Dach ================= */
