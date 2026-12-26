@@ -865,7 +865,7 @@ const TOOLS=[
  ['mass','Vermassen','M','<path d="M3 16h18M3 12v8M21 12v8"/><path d="M8 8h8M12 4v4"/>'],
  ['text','Text','N','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>']];// mod:fehler Text eigenes Werkzeug (vorher Umschalter im Mass-Werkzeug)
 function toolsUI(){$('#tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg viewBox="0 0 24 24">${t[3]}</svg><span class="tl">${t[1]}</span><kbd>${t[2]}</kbd></button>`).join('')}toolsUI();
-function setTool(t){if(HOOKS.toolLv)HOOKS.toolLv(t);/* mod:dachaufsicht Wände und Räume gehören ins Geschoss */if(t!=='sel'&&(viewMode==='schnitt'||viewMode==='ansicht'))setView('plan');tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3'&&!(HOOKS.tool3||[]).some(f=>f(t)))setView('plan');/* mod:zeichnen3d Werkzeug bleibt im 3D */toolOpt();hint();renderPlan()}
+function setTool(t){if(HOOKS.toolLv)HOOKS.toolLv(t);/* mod:dachaufsicht Wände und Räume gehören ins Geschoss */let weg=false;if(t!=='sel'&&(viewMode==='schnitt'||viewMode==='ansicht')){/* mod:messen was in Schnitt und Fassade geht, bleibt dort */const r=(HOOKS.toolAnsicht||[]).map(f=>f(t)).find(Boolean);if(r==='sel')t='sel';else if(!r){weg=true;setView('plan')}}tool=t;drawPts=[];preview=null;roomFix=t==='room'?roomFix:null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(viewMode==='d3'&&!(HOOKS.tool3||[]).some(f=>f(t)))setView('plan');/* mod:zeichnen3d Werkzeug bleibt im 3D */toolOpt();hint();renderPlan();if(weg)say(`«${(TOOLS.find(x=>x[0]===t)||[t,t])[1]}» geht nur im Grundriss: ${lvOf(M.cur)?.name||'Grundriss'} geöffnet.`)}
 function toolOpt(){
  const o=$('#topt');let h='';
  if(tool==='fenster')h='<h4>Fenster-Vorlage</h4>'+FTPL.map(t=>`<button class="tpl ${t.id===ftpl?'on':''}" data-ft="${t.id}">${t.name}<small>Brüstung ${cm(t.sill)} cm</small></button>`).join('');
@@ -1024,6 +1024,7 @@ function renderPlan0(){RUH.z++;
  for(const x of M.open){const w=M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;const gO=VX.gx('open',x);if(gO&&gO.hide||(VX.gx('walls',w)||{}).hide)continue;op+=VX.col(openSym(x,w,sel===x.id||hl.has(x.id)),gO)}// mod:ansichten
  o+=op;
  // Treppen
+ if(li>0&&STX.untenHit)for(const st of M.stairs)if(st.lv===M.levels[li-1].id)o+=STX.untenHit(st);// mod:treppedach Klickfläche der Treppe von unten
  for(const st of M.stairs.filter(x=>x.lv===lv)){const gS=VX.gx('stairs',st);if(!(gS&&gS.hide))o+=VX.col(stairSvg(st,sel===st.id||hl.has(st.id),false),gS)}// mod:ansichten
  if(li>0)for(const st of M.stairs.filter(x=>x.lv===M.levels[li-1].id))o+=stairSvg(st,false,true);
  o+=roofPlan(lv);
@@ -2414,7 +2415,7 @@ window.__cadLadeFehler=async function(){const V=((document.querySelector('script
  const f=await fehlt().catch(()=>null),t=f?'Die Datei '+f+' kam nicht an.':'Ein Teil des CAD liess sich nicht laden.';
  if(window.CAD&&window.CAD.ladeFehler)window.CAD.ladeFehler(t+' Bitte neu laden.');else console.error(t)};
 </script>
-<script type="module" src="mod/index.js?v=20261226-1646" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
+<script type="module" src="mod/index.js?v=20261226-1700" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
 <script type="module">if(window.CAD){if(window.__modOK){window.CAD.start();try{sessionStorage.removeItem('cadNeuversuch')}catch(e){}}else if(!window.__cadLadeNeu)window.CAD.ladeFehler()}</script>
 </body>
 </html>

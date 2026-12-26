@@ -413,4 +413,4 @@ H.commands.push(s=>{
  const m=s.match(/^bezug(?:slinie)?\s+(links|achse|mitte|rechts|aussen)/);if(m){REF=m[1]==='mitte'?'achse':m[1]==='aussen'?'auto':m[1];C.toolOpt();return 'Bezugslinie beim Wandzeichnen: '+REFNAME[ref()]+'.'}
  if(/^messen$/.test(s)){C.setTool('messen');return 'Messen: zwei Punkte anklicken.'}
  return null});
-C.bedienung2={get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};
+C.bedienung2={get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},set MS(v){MS=v},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};

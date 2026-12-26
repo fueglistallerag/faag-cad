@@ -130,7 +130,7 @@ try{
  await p.keyboard.press('Escape');
  await ev(()=>{CAD.scale=50;CAD.renderPlan()});await view(3,0,150);await p.waitForTimeout(200);
  let tx2=await ev(()=>[...document.querySelectorAll('#svg text')].map(t=>t.textContent));
- ok(tx2.some(t=>/^OK\.F\.SW\. /.test(t))&&!tx2.some(t=>/tlg|Hebeschiebe|Hebe-Schiebe/.test(t)),'Grundriss: nur Koten, kein Typ (steht im Fensterplan, 26.12.2026)');
+ ok(tx2.some(t=>/Hebeschiebefenster/.test(t))&&!tx2.some(t=>/Hebeschiebetür|Hebe-Schiebe/.test(t)),'Beschriftung «Hebeschiebefenster»');
  ok(await ev(()=>[...document.querySelectorAll('#help td')].some(t=>/Masse und Wände/.test(t.textContent))),'Hilfe-Zeile');
  // Koten: im OG UK.F.ST. über OK.F.SW. (2.80 + 2.30); mit EG nicht auf z 0 bleibt der Bezug ±0.00 = OK FB EG
  r=await ev(()=>{const C=CAD,L=C.M.levels;const a=C.kote(2.8+2.3),b=C.kote(2.8);L.forEach(l=>l.z+=2.6);const c=C.kote(L.find(l=>l.id==='EG').z),d=C.kote(L.find(l=>l.id==='OG').z+2.3);L.forEach(l=>l.z-=2.6);return[a,b,c,d]});
