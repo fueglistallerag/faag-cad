@@ -140,11 +140,11 @@ C.HOOKS.openSym.push((x,w,isS)=>{if(!['durchbruch','nische','schiebe'].includes(
 /* ---------- Schnitt und Fassade ---------- */
 C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
  const crosses=P=>{const ds=P.map(Dp);return E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0};
- const box=(P,z0,z1,mat)=>{const ds=P.map(Dp);if(crosses(P)){const iv=ivCut(P);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat})}else if(!(E.cut&&Math.max(...ds)<=0)){const us=P.map(U),u0=Math.min(...us),u1=Math.max(...us);items.push({t:'p',d:Math.min(...ds)-.001,pts:[[u0,z0],[u1,z0],[u1,z1],[u0,z1]],u0,u1,fill:'#fff'})}};
+ const box=(P,z0,z1,mat,bid)=>{const ds=P.map(Dp);if(crosses(P)){const iv=ivCut(P);if(iv&&iv[1]-iv[0]>1e-4)cuts.push({u0:iv[0],u1:iv[1],z0,z1,mat,bid})}else if(!(E.cut&&Math.max(...ds)<=0)){const us=P.map(U),u0=Math.min(...us),u1=Math.max(...us);items.push({t:'p',d:Math.min(...ds)-.001,pts:[[u0,z0],[u1,z0],[u1,z1],[u0,z1]],u0,u1,fill:'#fff',bid})}};
  // Bodenplatte: Dämmung unten (XPS)
  const bp=bpOf(),l0=M.levels[0];if(bp.xps>0&&l0){const zA=l0.z-(C.faOf?C.faOf(l0):FA());for(const c of cuts.slice())if(c.mat==='beton'&&!c.poly&&Math.abs(c.z1-zA)<1e-6&&Math.abs(c.z0-(zA-bp.d))<1e-6)cuts.push({u0:c.u0,u1:c.u1,z0:c.z0-bp.xps,z1:c.z0,mat:'daemm'})}
- for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-(C.faOf?C.faOf(lv):FA()),UKD(lv),stM(s.mat))/* mod:einbau */}
- for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(lv){const z1=UKD(lv);box(uzPoly(u),z1-u.h,z1,u.mat==='stahl'?'stahl':'beton')}}
+ for(const s of list('stuetzen')){const lv=C.lvOf(s.lv);if(lv)box(colPoly(s),lv.z-(C.faOf?C.faOf(lv):FA()),UKD(lv),stM(s.mat),s.id)/* mod:einbau */}
+ for(const u of list('unterzuege')){const lv=C.lvOf(u.lv);if(lv){const z1=UKD(lv);box(uzPoly(u),z1-u.h,z1,u.mat==='stahl'?'stahl':'beton',u.id)}}
  // Sturz, Storenkasten, Nische
  for(const w of M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,ukd=UKD(lv),Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)];
   for(const o of M.open.filter(o=>o.wall===w.id).concat(C.nische&&w.vw?C.nische.von(w).filter(R=>R.kast).map(R=>({...R,art:'nische'})):[])/* mod:nische versenkter Spiegelschrank */){const lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
@@ -160,7 +160,10 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
     const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
    // Sturz über der Öffnung im Mauerwerk (Beton, Vorgabe 20 cm)
-   if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:Math.min(ukd,zt+(+o.sturz||.2)),mat:'beton'})}}}
+   if(I.ly[I.core]&&I.ly[I.core][0]==='mauer'&&ukd-zt>.03){const iv=ivCut(Q(lo,hi,I.d[I.core],I.d[I.core+1]));if(iv){let z1=Math.min(ukd,zt+(+o.sturz||.2));if(ukd-z1<.12)z1=ukd/* Rest unter 12 cm: Sturz bis UK Decke statt Backsteinstreifen (Christian 25.12.2026, Ausdruck 1:50) */;
+     // Mauerwerk unter dem Sturz weg, sonst liegt dessen Umriss als Strich im Sturz (Christian 25.12.2026: «Anschlüsse unsauber»)
+     for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='mauer'||c.u0<iv[0]-1e-4||c.u1>iv[1]+1e-4||c.z0<zt-1e-3||c.z0>=z1-1e-4)continue;if(c.z1<=z1+1e-4)cuts.splice(i,1);else c.z0=z1}
+     cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1,mat:'beton'})}}}}
  // Durchbruch in der Ansicht: ohne Türblatt, nur die Öffnung
  for(let i=0;i<items.length;i++){const it=items[i];if(it.t==='d'&&it.o&&it.o.art==='durchbruch')items[i]={t:'p',d:it.d,pts:[[it.u0,it.z0],[it.u1,it.z0],[it.u1,it.z1],[it.u0,it.z1]],u0:it.u0,u1:it.u1,fill:'#f4f4f4'}}
 });

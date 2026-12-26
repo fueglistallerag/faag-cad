@@ -30,7 +30,9 @@ try{
  /* 2. anklicken, ziehen, löschen, zurückholen */
  await mst(50);L=await txt();let K=L.find(k=>k.t.join('|')==='335|4.37|125|3.17|335');ok(K,'Kette der Ostwand da');
  const pt=(K,f)=>[K.a[0]+(K.b[0]-K.a[0])*f,K.a[1]+(K.b[1]-K.a[1])*f];
- let q=await S(pt(K,.12));await p.mouse.click(...q);await p.waitForTimeout(150);
+ // die gezeichnete Kette kann einer Beschriftung ausweichen: quer dazu gilt die Lage auf dem Bildschirm
+ const auf=async K=>{const q=await S(pt(K,.12)),x=await ev(()=>{const g=[...document.querySelectorAll('#svg [data-innen]')].find(g=>/4\.37/.test(g.textContent)&&/3\.17/.test(g.textContent)),l=g&&[...g.querySelectorAll('line')].map(l=>l.getBoundingClientRect()).sort((a,b)=>b.height-a.height)[0];return l&&l.left+l.width/2});return[x??q[0],q[1]]};
+ let q=await auf(K);await p.mouse.click(...q);await p.waitForTimeout(150);
  ok(await ev(()=>!!CAD.innenmass.wahl&&!CAD.M.dims.length),'Klick wählt das Innenmass');
  await p.mouse.move(...q);await p.mouse.down();await p.mouse.move(q[0]-30,q[1],{steps:4});await p.mouse.move(q[0]-60,q[1],{steps:4});await p.mouse.up();await p.waitForTimeout(200);
  let d=await ev(()=>CAD.M.dims.map(d=>({id:d.id,ia:d.ia,pts:d.pts,base:d.base})));ok(d.length===1&&d[0].ia.length===1,'Ziehen macht eine bleibende Kette daraus');
@@ -46,13 +48,13 @@ try{
  ok(!(await txt()).some(k=>k.keys.some(x=>x==='m:W2')),'sie kommt auch nicht automatisch wieder');
  await p.keyboard.press('Control+z');await p.waitForTimeout(150);ok(await ev(()=>CAD.M.dims.length===1&&!(CAD.M.innenAus||[]).length),'Ctrl+Z holt sie zurück');await p.keyboard.press('Control+z');await p.waitForTimeout(150);
  ok((await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')&&await ev(()=>!CAD.M.dims.length),'nochmals Ctrl+Z: wieder automatisch');
- K=(await txt()).find(k=>k.t.join('|')==='335|4.37|125|3.17|335');q=await S(pt(K,.12));await p.mouse.click(...q);await p.waitForTimeout(120);await p.keyboard.press('Delete');await p.waitForTimeout(200);
+ K=(await txt()).find(k=>k.t.join('|')==='335|4.37|125|3.17|335');q=await auf(K);await p.mouse.click(...q);await p.waitForTimeout(120);await p.keyboard.press('Delete');await p.waitForTimeout(200);
  ok(!(await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335'),'automatisches Mass mit Entf gelöscht');
  await p.fill('#cmd','innenmasse');await p.press('#cmd','Enter');await p.waitForTimeout(300);
  if(!(await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')){await p.click('#cmdf button[type=submit],#cmdf button:last-of-type');await p.waitForTimeout(300)}
  ok((await txt()).some(k=>k.t.join('|')==='335|4.37|125|3.17|335')&&await ev(()=>!CAD.M.innenAus),'«Innenmasse» holt gelöschte zurück');
  // Zahl der Tür antippen: Breite ändert, Lage bleibt
- q=await ev(()=>{const t=[...document.querySelectorAll('#svg [data-innen] text')].find(t=>t.dataset.tx==='o:T4:w').getBoundingClientRect();return[t.left+t.width*.7,t.top+t.height/2]});
+ q=await ev(()=>{const t=[...document.querySelectorAll('#svg [data-innen] text')].find(t=>t.dataset.tx==='o:T4:rw').getBoundingClientRect();return[t.left+t.width*.7,t.top+t.height/2]});
  const t4=await ev(()=>({...CAD.M.open.find(o=>o.id==='T4')}));await p.mouse.click(...q);await p.waitForTimeout(250);await p.keyboard.type('1.00');await p.keyboard.press('Enter');await p.waitForTimeout(300);
  const t4b=await ev(()=>({...CAD.M.open.find(o=>o.id==='T4')}));ok(Math.abs(t4b.w-1)<1e-6&&Math.abs(Math.abs(t4b.t-t4.t)-.05)<2e-3,'Türmass antippen, 1.00: Tür wird breiter ('+t4.w+' → '+t4b.w+'), eine Kante bleibt');
  await p.keyboard.press('Escape');await p.keyboard.press('Control+z');

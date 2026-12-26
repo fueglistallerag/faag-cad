@@ -17,7 +17,7 @@ await p.mouse.click(...await mm(v.x,v.y));await p.locator('#svg [data-b3g="dreh"
 let g=await p.locator('#svg [data-b3g="dreh"]').boundingBox(),m0=[g.x+g.width/2,g.y+g.height/2];await zieh(m0,[m0[0]+80,m0[1]+30]);let w=await vp();ok(w.b3&&w.b3.az!==undefined&&w.b3.el>36&&w.x===v.x&&w.y===v.y,'Ziehen am Griff dreht den Blick, die Ansicht bleibt stehen');
 let b2=await neuB(b);ok(b2!==b,'Bild gedreht');
 // Grösse an der Ecke, Verschieben an der Fläche
-g=await p.locator('#svg [data-b3g="e"]').last().boundingBox();const e0=[g.x+g.width/2,g.y+g.height/2],s=await p.evaluate(()=>CAD.LPV.s);await zieh(e0,[e0[0]+20*s,e0[1]+15*s]);w=await vp();ok(w.b3.w===v.b3.w+40&&Math.abs(w.b3.h-w.b3.w*115/150)<=1&&v.b3.w>150,'Ecke ziehen ändert die Grösse ('+w.b3.w+' × '+w.b3.h+')');
+g=await p.locator('#svg [data-b3g="e"]').last().boundingBox();const e0=[g.x+g.width/2,g.y+g.height/2],s=await p.evaluate(()=>CAD.LPV.s);await zieh(e0,[e0[0]+20*s,e0[1]+15*s]);w=await vp();ok(w.b3.w===v.b3.w+40&&Math.abs(w.b3.h-w.b3.w*115/150)<=1&&v.b3.w>150,'Ecke ziehen ändert die Grösse ('+v.b3.w+' auf '+w.b3.w+' × '+w.b3.h+')');
 const a0=await mm(w.x-30,w.y-20);await zieh(a0,[a0[0]+20*s,a0[1]+10*s]);const y=await vp();ok(Math.abs(y.x-w.x-20)<=8&&Math.abs(y.y-w.y-10)<=8&&(y.x!==w.x),'Fläche ziehen verschiebt die Ansicht');
 await p.fill('#props [data-b3f="el"]','60');await p.press('#props [data-b3f="el"]','Tab');ok((await vp()).b3.el===60,'Blickhöhe rechts eintippen');b=await neuB(b2);
 // folgt dem Modell

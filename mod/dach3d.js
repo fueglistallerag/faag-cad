@@ -226,7 +226,7 @@ function runs(){const A=C.huelle&&C.huelle.ana&&C.huelle.ana();if(!A)return[];co
      for(const [end,dir] of [['a',-1],['b',1]]){let p=end==='a'?a:b,k=0;while(k<120&&isPar(add(add(p,mul(u,dir*.006)),mul(n,-.03)))&&isUp(add(add(p,mul(u,dir*.006)),mul(n,.03)))){p=add(p,mul(u,dir*.01));k++}if(end==='a')a=p;else b=p}
      if(len(sub(b,a))>.1)out.push({t,a,b,n,u,z0:t.ok-.04,z1:t.ok+AUFB});cur=null};
    for(let i=0;i<N;i++){const s=(i+.5)*L/N,q=add(e.a,mul(u,s)),w=isUp(add(q,mul(n,.03)));const qa=add(e.a,mul(u,i*L/N)),qb=add(e.a,mul(u,(i+1)*L/N));if(w){if(cur)cur[1]=qb;else cur=[qa,qb]}else flush()}flush()}}
- return out}
+ return C.rinne&&C.rinne.ohneTueren?C.rinne.ohneTueren(out):out/* mod:rinne kein Blech vor Fenstertüren */}
 // Grundriss der Blechkörper (Dicke 12 mm vor der Wand, Kappleiste 4 cm)
 const quad=(a,b,n,d0,d1)=>{const q=[add(a,mul(n,-d0)),add(b,mul(n,-d0)),add(b,mul(n,-d1)),add(a,mul(n,-d1))];return C.polyArea(q)<0?q.reverse():q};
 let BM=null;
@@ -239,15 +239,15 @@ H.build3.push((model3,{pick,li})=>{const rs=runs();if(!rs.length)return;const T=
 // Schnitt (auch Detail 1:20) und Fassade
 H.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const rs=runs();if(!rs.length)return;
  for(const x of rs){const q=quad(x.a,x.b,x.n,.002,.014),ds=q.map(Dp);
-  if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv){cuts.push({u0:iv[0],u1:iv[1],z0:x.z0,z1:x.z1,mat:'frame',thin:1,blech:1});
+  if(E.cut&&Math.min(...ds)<0&&Math.max(...ds)>0){const iv=ivCut(q);if(iv){const iv0=ivCut(quad(x.a,x.b,x.n,.002,.008))||iv;cuts.push({u0:iv0[0],u1:iv0[1],z0:x.z0,z1:x.z1,mat:'stahl',thin:1,blech:1})/* Abdichtung hochgezogen statt zweiter Linie (Christian 25.12.2026: «Anschlussblech» gestrichen, «Dicke?») */;
     const iv2=ivCut(quad(x.a,x.b,x.n,.002,.045));if(iv2)cuts.push({u0:iv2[0],u1:iv2[1],z0:x.z1,z1:x.z1+.012,mat:'frame',thin:1,blech:1})}}
-  else if(!(E.cut&&Math.max(...ds)<=0)){const us=q.map(U),u0=Math.min(...us),u1=Math.max(...us);if(u1-u0<.03)continue;const d=Math.min(...ds)-.002;
+  else if(!(E.cut&&Math.max(...ds)<=0)&&!(E.cut&&(C.scale||50)>20)/* Schnitt 1:50: hinter der Schnittebene kein Blechstreifen vor der Wand (Christian 25.12.2026, Attika 911: Abdichtung liegt unter dem Wandsockel, «Anschlussblech» gestrichen) */){const us=q.map(U),u0=Math.min(...us),u1=Math.max(...us);if(u1-u0<.03)continue;const d=Math.min(...ds)-.002;
    items.push({t:'p',d,pts:[[u0,x.z0+.04],[u1,x.z0+.04],[u1,x.z1],[u0,x.z1]],u0,u1,fill:'#e9ecef'});items.push({t:'p',d:d-.001,pts:[[u0,x.z1],[u1,x.z1],[u1,x.z1+.012],[u0,x.z1+.012]],u0,u1,fill:'#cfd4da'})}}});
 H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut)return'';const rs=runs();if(!rs.length)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=q=>dot(sub(q,E.O),E.v);let o='';
  for(const x of rs){const ds=[x.a,x.b].map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0)){const q=quad(x.a,x.b,x.n,0,.014).map(Dp);if(!(Math.min(...q)<0&&Math.max(...q)>0))continue}
   const t=-ds[0]/(ds[1]-ds[0]),p=add(x.a,mul(sub(x.b,x.a),isFinite(t)?Math.max(0,Math.min(1,t)):.5)),u=U(add(p,mul(x.n,-.014))),s=C.W2S([u,x.z1+.006]),k=C.T(1),dir=dot(mul(x.n,-1),E.u)>=0?1:-1;
   o+=`<g pointer-events="none" font-family="${C.FONT}" font-size="${Math.max(7,C.T(1.8)).toFixed(1)}" fill="#111"><path d="M${s[0].toFixed(1)} ${s[1].toFixed(1)}l${(dir*k*4).toFixed(1)} ${(-k*4).toFixed(1)}h${(dir*k*3).toFixed(1)}" stroke="#111" stroke-width="${C.lw(.13)}" fill="none"/>`+
-   `<text x="${(s[0]+dir*k*7.6).toFixed(1)}" y="${(s[1]-k*3.4).toFixed(1)}" text-anchor="${dir>0?'start':'end'}">Anschlussblech, Aufbordung ${Math.round(AUFB*100)} cm über ${x.t.s.belag==='gruen'?'Substrat':'Belag'} (SIA 271)</text></g>`}
+   `<text x="${(s[0]+dir*k*7.6).toFixed(1)}" y="${(s[1]-k*3.4).toFixed(1)}" text-anchor="${dir>0?'start':'end'}">Aufbordung ${Math.round(AUFB*100)} cm über ${x.t.s.belag==='gruen'?'Substrat':'Belag'}</text></g>`}
  return o});
 // Eigenschaften Terrasse/Flachdach: Hinweis auf den Wandanschluss; Dach: Dachgeschoss/Kaltdach, Masse
 H.propsAdd.push((el,id)=>{if(!el||!id)return'';

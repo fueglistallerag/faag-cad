@@ -27,7 +27,7 @@ const numv=s=>{const v=parseFloat(String(s).replace(',','.').replace(/[^0-9.\-]/
 const info=w=>C.infC.get(w.id)||C.info(w);
 const wallsLv=lv=>C.M.walls.filter(w=>w.lv===(lv||C.M.cur));
 function sayRot(t){C.say(t);try{const x=document.querySelector('#ans .txt');if(x){x.style.color=ROT;x.dataset.m2='rot'}}catch(_){}}
-let SAYT=0,NACH=null;const sayRotMal=t=>{NACH=t;const n=Date.now();if(n-SAYT>900){SAYT=n;sayRot(t)}};
+let SAYT=0,NACH=null;const sayRotMal=t=>{if(C.still)return;/* mod:leibung */NACH=t;const n=Date.now();if(n-SAYT>900){SAYT=n;sayRot(t)}};
 // beim Loslassen die rote Meldung nochmals zeigen (andere Module melden «verschoben»)
 document.addEventListener('pointerdown',()=>{NACH=null},true);
 document.addEventListener('pointerup',()=>{if(NACH){const t=NACH;NACH=null;setTimeout(()=>sayRot(t),30)}});
@@ -264,7 +264,7 @@ if(!C.WT.IWD)C.WT.IWD={name:'Innenwand Backstein 12.5 + WD 10 (gegen kalt)',kurz
 function sideOf(w,sg){const I=info(w);for(const f of [.5,.25,.75]){const q=C.pt(I,I.L*f,sg*(I.T/2+.3));const r=C.M.rooms.find(r=>r.lv===w.lv&&C.inPoly(q,r.poly));if(r)return{k:roomKalt(r)?'k':'w',r}}
  return isAW(w)?{k:'k',r:null,aussen:true}:null}
 function dSide(w){const I=info(w);let s=0;I.ly.forEach((l,i)=>{if(l[0]==='daemm')s+=(I.d[i]+I.d[i+1])/2*l[1]});return Math.sign(s)}
-function thermo(w){const A=sideOf(w,1),B=sideOf(w,-1);if(!A||!B)return null;const nm=s=>s.aussen?'aussen':/\?/.test(s.r.name||'')||!s.r.name?'Raum '+(C.roomNr?C.roomNr(s.r):'')+' (ohne Namen)':s.r.name;
+function thermo(w){if(C.ugHuelle&&C.ugHuelle(w.lv))return null;/* UG ganz in der Dämmhülle (Bürostandard): Innenwände dort ohne Dämmung richtig */const A=sideOf(w,1),B=sideOf(w,-1);if(!A||!B)return null;const nm=s=>s.aussen?'aussen':/\?/.test(s.r.name||'')||!s.r.name?'Raum '+(C.roomNr?C.roomNr(s.r):'')+' (ohne Namen)':s.r.name;
  if(A.k!==B.k){const warm=A.k==='w'?A:B,kalt=A.k==='w'?B:A,kS=A.k==='k'?1:-1;
   if(!hasD(w))return{art:'ohne',warm,kalt,kS,txt:`Wand ${w.id} zwischen ${nm(warm)} (warm) und ${nm(kalt)} (kalt) ohne Dämmung.`};
   const ds=dSide(w);if(ds&&ds!==kS)return{art:'falsch',warm,kalt,kS,txt:`Wand ${w.id}: Dämmung liegt auf der warmen Seite (${nm(warm)}), gehört zur kalten Seite (${nm(kalt)}).`};return null}

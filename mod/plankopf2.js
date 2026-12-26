@@ -152,7 +152,7 @@ function profPages(P,scope){const keep={chains:C.chains,fbs:C.fbs,pv:C.M.pv,scal
  ACT=P;STV++;C.chains=P.chains;C.fbs=P.fbs;if(P.umbau&&C.hasB()&&C.M.pv==='bestand')C.M.pv='umbau';if(!P.umbau&&C.hasB())C.M.pv='neu';C.sel=null;C.hl.clear();
  try{const L=DS?[DS]:scope==='ansicht'||C.viewMode!=='layout'&&scope!=='alle'?null:scope==='alle'?C.sheets():[C.shCur()].filter(Boolean);
   if(!L){if(C.viewMode==='layout')throw new Error('Kein Planblatt offen.');C.scale=P.sc;const m=C.sheetMarkup();if(!m)throw new Error('Keine Ansicht zum Exportieren.');const f=C.SHEET.fmt;pages.push({svg:m,W:f[1],H:f[2],name:C.viewMode==='plan'?'Grundriss_'+C.lvOf(C.M.cur).name:C.viewMode})}
-  else for(const S of L){const pa=S.planart;S.planart=P.planart;const [W,Hh]=C.shDim(S);
+  else for(const S of L){const pa=S.planart;S.planart=P.planart;if(C.blattFit)C.blattFit(S);/* mod:blattpass */const [W,Hh]=C.shDim(S);
    pages.push({svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}mm" height="${Hh}mm">${C.paperSvg(S,true)}</svg>`,W,H:Hh,name:S.nr+'_'+S.name});S.planart=pa;
    const ab=S.vps.filter(q=>q.sc!==P.sc&&!C.vpOhneM(q));if(ab.length)hinw.push('Plan '+S.nr+': '+ab.map(q=>C.vpTitle(q)+' 1:'+q.sc).join(', '))}}
  finally{ACT=null;STV++;C.chains=keep.chains;C.fbs=keep.fbs;C.M.pv=keep.pv;C.scale=keep.scale;C.sel=keep.sel;C.hl=keep.hl;C.renderPlan()}

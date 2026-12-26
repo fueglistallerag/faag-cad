@@ -38,6 +38,8 @@ await p.screenshot({path:'/tmp/t280-3d.png'});ok(await plan()===vor,'Fassade unv
 await p.reload();await p.waitForFunction(()=>window.CAD&&CAD.sonne&&CAD.M&&CAD.M.open);ok(await p.evaluate(()=>new Set(CAD.M.open.filter(CAD.sonne.hat).map(CAD.sonne.stellung)).size>=3),'Stellung nach dem Neuladen noch da');
 // 5 Läden: offen neben dem Fenster in Grundriss und Fassade, ohne Kasten
 const L=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.id==='F2');o.sk='schieb';CAD.M.open.find(o=>o.id==='F9').sk='falt';CAD.commit();const G=CAD.sonne.geo(o),b=CAD.sonne.koerper(o,0,0,false).filter(k=>k.blatt),z=CAD.sonne.koerper(o,1,0,false).filter(k=>k.blatt);__cad.setView('plan');return{k:CAD.sonne.kasten(o),n:b.length,neben:b.every(k=>Math.max(...k.p.map(q=>q[0]))<=G.v0||Math.min(...k.p.map(q=>q[0]))>=G.v1),zu:Math.min(...z.flatMap(k=>k.p.map(q=>q[0])))<=G.v0&&Math.max(...z.flatMap(k=>k.p.map(q=>q[0])))>=G.v1,svg:!!document.querySelector('#svg [data-ssart="schieb"] polygon')}});
+// der Plan zeichnet sich nach dem Wechsel der Ansicht erst im nächsten Bild (nach dem Neuladen steht die Fassade wieder da)
+L.svg=await p.waitForSelector('#svg [data-ssart="schieb"] polygon',{state:'attached',timeout:3000}).then(()=>true,()=>false);
 ok(L.k===null&&L.n===1&&L.neben&&L.zu&&L.svg,'Schiebeladen: offen daneben, zu deckt das Fenster '+JSON.stringify(L));
 // 6 Bibliothek: Markise an der Wand, Segel, Lamellendach
 const B=await p.evaluate(()=>{const Z=CAD.SYMB,pl=Z.symPlace([3,-1.5],{s:'markise',rot:0,mir:false,w:4,d:3});CAD.M.symb.push({id:'ZS901',lv:'EG',s:'markise',p:pl.p,rot:pl.rot,w:4,d:3,mir:false},{id:'ZS902',lv:'EG',s:'sonnensegel',p:[9,-4],rot:0,w:5,d:4,mir:false},{id:'ZS903',lv:'EG',s:'lamellendach',p:[-4,-3],rot:0,w:6,d:3.5,mir:false});CAD.commit();

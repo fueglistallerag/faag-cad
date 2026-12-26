@@ -193,5 +193,5 @@ C.HOOKS.commands.push(s=>{
   dirty3=true;headers();sched();return 'Rechts: '+name(V.b.v)+(V.b.av!=='Basis'?', Variante '+V.b.av:'')+'.'}});
 const ICON='<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><path d="M6 9h3M15 9h3M6 12h2"/>';
 if(C.RB)C.RB.extra.push(()=>({tab:'Ansicht',group:'Ansichten',icon:ICON,label:'Neben­einander',title:'Zwei Ansichten nebeneinander (Vergleich): z.B. Grundriss und 3D, Variante A und B',run(){V.on?close():open()},on:()=>V.on}));
-C.vergleich={open,close,swap,get on(){return V.on},get dir(){return V.dir||'h'},set dir(d){V.dir=d==='v'?'v':'h';if(V.on){layout();requestAnimationFrame(()=>{C.size3();C.renderPlan();sched()})}},// mod:status übereinander
+C.vergleich={open,close,swap,/* mod:zuletzt */get lage(){return{side:V.side,r:V.r,b:{...V.b}}},set lage(o){if(!o||!o.b||!V.on)return;V.side=o.side==='r'?'r':'l';V.r=o.r||.5;V.b={...V.b,...o.b};layout();headers();sched()},get on(){return V.on},get dir(){return V.dir||'h'},set dir(d){V.dir=d==='v'?'v':'h';if(V.on){layout();requestAnimationFrame(()=>{C.size3();C.renderPlan();sched()})}},// mod:status übereinander
  get cfg(){return V.b},get side(){return V.side},draw:()=>{raf=0;draw()}};

@@ -140,6 +140,7 @@ import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BY
 import './ruhelage.js';// mod:ruhelage Masszahlen und Raumstempel bleiben beim Zoomen am Ort (Christian 25.12.2026)
 import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände übernehmen» (Beton), Raumstempel frei, Loggia SIA 358 (Brüstung/Glas/Staketen), keine Doppelketten, linke Spalte breiter
 import './trennung.js';// mod:trennung Dämmung läuft an der Hausecke durch die Aussenwand (Loggia, kalte Räume), Christian 25.12.2026
+import './rinne.js';// mod:rinne Rinne vor Fenstertüren auf Terrassen (Christian 25.12.2026, Merkblatt GH FD 1/11)
 import './balkon.js';// mod:balkon Brüstung einer Loggia nach aussen ziehen = Balkon (Boden, Decke, Seiten gehen mit), Fang an Hausecken, Hinweis Statik
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
@@ -183,13 +184,23 @@ import './untersicht.js';// mod:untersicht 3D von unten, Gelände durchsichtig (
 import './werk50.js';import './legende.js';// mod:legende Legende, Standardtexte, Akustik, VORABZUG auf den Werkplänen (Ausführungspläne, Christian 24.12.2026)
 import './treppebau.js';// mod:treppebau Betontreppe wie gebaut: Belag, Überzug, Beton, Antritt und Austritt, Schräge an der Decke; eine Form für Schnitt, 3D, Plan und Mengen (Christian 25.12.2026)
 import './detailplan.js';// mod:detailplan Treppenplan 1:20, Deckenpläne 1:100, Küchenplan 1:20 aus dem Modell (Ausführungspläne, Christian 24.12.2026)
+import './schraeg.js';// mod:schraeg Beton am Antritt und an der Decke darunter schräg abschneiden: zwei Punkte, Griffe, Masse (Christian 25.12.2026)
 import './dachaufsicht.js';// mod:dachaufsicht Dachaufsicht 1:50, entsteht von selbst (Christian 25.12.2026)
 import './geltreppe.js';// mod:geltreppe Geländer an der Treppe, links und rechts, in der Steigung (Christian 25.12.2026)
 import './gelplan.js';// mod:gelplan Geländerplan: Grundriss, Ansichten, Schnitt 1:20, Details 1:5, Stückliste (Christian 25.12.2026)
+import './planart.js';// mod:planart gemeinsamer Rahmen für weitere Planarten auf Planblättern
+import './tuerplan.js';// mod:tuerplan Türen und Tore 1:20 (Christian 25.12.2026)
+import './steinplan.js';// mod:steinplan Einteilungsplan Einsteinmauerwerk 1:50 (Christian 25.12.2026)
+import './abteilplan.js';// mod:abteilplan Keller- und Estrichabteile 1:50 (Christian 25.12.2026)
+import './briefplan.js';// mod:briefplan Briefkastenanlage 1:20 (Christian 25.12.2026)
+import './liftplan.js';// mod:liftplan Liftplan 1:20: Schnitte durch den Schacht, Grundriss je Haltestelle (Christian 25.12.2026)
+import './einfuegepunkt.js';// mod:einfuegepunkt Bezugspunkt in LV95 für andere Büros (Christian 25.12.2026)
 import './pv.js';// mod:pv PV-Anlage auf dem Dach: Module, Aufständerung, Belegung (Christian 25.12.2026)
 import './fassmass.js';// mod:fassmass Fassaden mit Horizontalmassen und Materialangabe (Plankontrolle 911 A12)
 import './auswahl.js';// mod:auswahl Auswahlschein Platten/Parkett laden, Einteilung an Boden und Wand, verschiebbar (Christian 24.12.2026)
 import './sonnenschutz.js';// mod:sonnenschutz Storenkasten, Rafflamellen, Rollladen, Läden, Markise, Segel, Lamellendach; Stellung nur im 3D (Christian 25.12.2026)
+import './vordach.js';// mod:vordach Glasvordach (Bibliothek) und Vordachplan 1:20 (Christian 25.12.2026)
+import './segelplan.js';// mod:segelplan Sonnensegelplan 1:50 (Christian 25.12.2026)
 import './verlege.js';// mod:verlege Laufrichtung Parkett nach der Treppe, Symbol im Plan (Christian 25.12.2026)
 import './belag.js';// mod:belag Belag im Plan schreiben übernimmt das Produkt, Beläge fürs Devis (Christian 25.12.2026)
 import './lesbar.js';// mod:lesbar weit herausgezoomt verschwinden Texte und Masse von selbst (Christian 25.12.2026)
@@ -199,6 +210,11 @@ import './bild3.js';// mod:bild3 3D-Bilder auf dem Planblatt, beim Export schön
 import './aufbautext.js';// mod:aufbautext Bodenaufbau im Schnitt als Text eintippen (Zeile löschen, Zahl ändern), Plan zieht nach (Christian 25.12.2026)
 import './unterbau.js';// mod:unterbau Kies und Magerbeton unter der Bodenplatte, Aushubsohle, Bodenplatte mit Frostriegel im Teil ohne Keller (Christian 25.12.2026)
 import './linieninnen.js';// mod:linieninnen dicke Umrisslinien ganz innerhalb des Bauteils, kein Absatz an Fenster und Decke (Christian 25.12.2026)
+import './deckenband.js';// mod:deckenband Dämmband der Wand trennt die durchlaufende Decke (Christian 25.12.2026)
+import './blattpass.js';// mod:blattpass Zeichnungen bleiben ganz auf dem Blatt: neu aufteilen oder melden (Christian 25.12.2026)
 import './leibung.js';// mod:leibung Dämmung bis unter die Fensterbank, Leibungsdämmung an Aussentür und Garagentor (zuletzt: nach allen Schnitt-Haken)
 import './stempelluecke.js';// mod:stempelluecke Autos/Möbel unter dem Raumstempel unterbrochen (Christian 25.12.2026)
 import './ohneweiss.js';// mod:ohneweiss kein weisser Hof um Texte und Masszahlen (Christian 25.12.2026 Probeausdruck)
+import './baueingabe.js';// mod:baueingabe Baueingabepläne mit einem Klick
+import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell: Fallstränge, Grundleitung, Schächte, Rechnung SN 592 000 (Christian 26.12.2026)
+import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)

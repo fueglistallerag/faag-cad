@@ -14,7 +14,7 @@ ok(r.it===0,'Innentür ohne Leibungsdämmung');ok(near(r.fe,.05),'Fenster unver�
 ok(r.st.length===6&&r.n===0,'je Öffnung zwei Streifen vor dem Mauerwerk, nur in der Darstellung ('+r.st.length+'/'+r.n+')');
 // Grundriss 1:50: Kette «fertiges Licht»
 const pl=await p.evaluate(()=>{__cad.setView('plan');CAD.scale=50;CAD.chains=true;CAD.renderPlan();return[...document.querySelectorAll('#svg [data-w50="licht"]')].map(g=>g.textContent).join('|')});
-ok(/2\.88/.test(pl)&&/80/.test(pl)&&/1\.20/.test(pl),'Kette fertiges Licht: Tor 2.88, Tür 80, Haustür 1.20 ('+pl.slice(0,80)+')');
+ok(/62\.886/.test(pl)&&/127612/.test(pl)&&/82/.test(pl),'Kette: Tor fertig 2.88, Aussentür Durchgang 76, Haustür Durchgang 82 ('+pl.slice(0,80)+')');
 // Schnitt durch Tor und Fenster
 const cut=(a,b)=>p.evaluate(([a,b])=>{CAD.M.sec={a,b};__cad.setView('schnitt');CAD.scale=50;return CAD.elevData().cuts.map(c=>({m:c.mat,z0:c.z0,z1:c.z1,u0:c.u0,u1:c.u1,poly:c.poly,lb:c.lb,bank:c.bank,ft:c.ft}))},[a,b]);
 let c=await cut([2.5,-2],[2.5,10]);ok(c.some(x=>x.m==='daemm'&&Math.abs(x.z1-2.2)<1e-3&&Math.abs(x.z0-2.14)<1e-3&&x.u1-x.u0>.3),'Schnitt am Tor: Dämmung 6 cm unter dem Sturz über die ganze Wandtiefe');
@@ -26,10 +26,39 @@ await p.evaluate(()=>{__cad.setView('plan');CAD.select('T92')});await W(300);
 await p.fill('#props [data-lbd]','4');await p.press('#props [data-lbd]','Tab');await W(300);ok(await p.evaluate(()=>CAD.lapO(CAD.M.open.find(o=>o.id==='T92')))===.04,'Dicke von Hand 4 cm');
 await p.fill('#props [data-lbd]','0');await p.press('#props [data-lbd]','Tab');await W(300);ok(await p.evaluate(()=>CAD.lapO(CAD.M.open.find(o=>o.id==='T92'))===0&&!!document.querySelector('#props [data-lbd]')),'0 = ohne, Feld bleibt');
 await p.fill('#props [data-lbd]','');await p.press('#props [data-lbd]','Tab');await W(300);ok(near(await p.evaluate(()=>CAD.lapO(CAD.M.open.find(o=>o.id==='T92'))),.1),'leer = Vorgabe');
-// Durchgang zwischen den Rahmen: 1.00 roh = 76 cm → Hinweis, «Beheben» auf 1.20 roh; Haustür mit Seitenteil 1.40 = 82 cm ohne Hinweis
-const h=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.id==='T92'),F=()=>C.CHK.filter(c=>/Durchgang nur/.test(c[1])),a=F(),l0=C.tuerLicht(o),x=C.hgFix.find(([r])=>r.test(a[0][1])),t=x[2](a[0]);C.commit();return{n:a.length,id:a[0][2],l0,t,w:o.w,l1:C.tuerLicht(o),ht:C.tuerLicht(C.M.open.find(o=>o.id==='T93')),n1:F().length,tpl:C.TTPL.some(t=>t.w===1.2)}});
-ok(h.n===1&&h.id==='T92'&&near(h.l0,.76),'Hinweis bei 1.00 m roh: Durchgang 76 cm');ok(h.w===1.2&&near(h.l1,.96)&&h.n1===0,'Beheben: '+h.t);ok(near(h.ht,.82)&&h.tpl,'Haustür mit Seitenteil 82 cm, Vorlage 1.20 vorhanden');
-// Gang 1.06 m breit, Querwand 8 cm neben der rohen Öffnung: der Anschlag zählt ab Band (Rahmen 12 cm), «Beheben» nimmt das grösste Mass, das Platz hat und keine neue Meldung bringt
-const q=await p.evaluate(()=>{const C=CAD,o=C.M.open.find(o=>o.id==='T92');o.w=1;o.t=5.655;C.commit();const F=r=>C.CHK.filter(c=>c[2]==='T92'&&r.test(c[1])),N=/Anschlag nur|geht nur/,a=F(/Durchgang nur/),n0=F(N).length,an=C.anschlag(o),t=C.hgFix.find(([r])=>r.test(a[0][1]))[2](a[0]);C.commit();return{t,w:o.w,an,n0,n1:F(N).map(c=>c[1])}});
-ok(near(q.an,.188)&&q.n0===0,'Anschlag ab Band: '+q.an);ok(q.w===1.04&&!q.n1.length,'Enge Stelle: '+q.t+JSON.stringify(q.n1));
+// Alte Tür (ohne dg): 1.00 roh = 76 cm → Hinweis, «Beheben» nimmt 1.00 als Durchgang = 1.24 roh, 2.10 → 2.22 hoch; Haustür mit Seitenteil 82 cm ohne Hinweis
+await p.evaluate(()=>{window.FX=(id,r)=>{const C=CAD,c=C.CHK.find(c=>c[2]===id&&r.test(c[1]));if(!c)return null;const t=C.hgFix.find(([q])=>q.test(c[1]))[2](c);C.commit();return t};window.OP=id=>CAD.M.open.find(o=>o.id===id)});
+const h=await p.evaluate(()=>{const C=CAD,o=OP('T92'),F=()=>C.CHK.filter(c=>/Durchgang nur/.test(c[1])),a=F(),l0=C.tuerLicht(o),w0=o.w,t=FX('T92',/Durchgang nur/);return{n:a.length,id:a[0][2],l0,w0,t,w:o.w,h:o.h,dg:o.dg,l1:C.tuerLicht(o),ht:C.tuerLicht(OP('T93')),n1:F().length}});
+ok(h.n===1&&h.id==='T92'&&near(h.l0,.76)&&h.w0===1,'Bestehende Tür bleibt 1.00 m roh, Hinweis: Durchgang 76 cm');ok(near(h.w,1.24)&&near(h.l1,1)&&near(h.h,2.22)&&h.dg===1&&h.n1===0,'Beheben: '+h.t);ok(near(h.ht,.82),'Haustür mit Seitenteil 82 cm');
+// Eingabe = Durchgang: Eigenschaften, Mass im Plan, Schnellfeld, Vorlage; andere Dämmung → Durchgang bleibt
+await p.evaluate(()=>CAD.select('T92'));await W(200);
+ok(await p.evaluate(()=>/Durchgang Breite/.test(document.querySelector('#props').textContent)&&document.querySelector('#props [data-k="w"]').value==='100'),'Eigenschaften: «Durchgang Breite» 100');
+await p.fill('#props [data-k="w"]','90');await p.press('#props [data-k="w"]','Tab');await W(300);let e=await p.evaluate(()=>[OP('T92').w,CAD.tuerLicht(OP('T92')),OP('T92').h]);ok(near(e[0],1.14)&&near(e[1],.9)&&near(e[2],2.22),'90 eingeben = 90 cm Durchgang, 1.14 m roh '+e);
+await p.fill('#props [data-lbd]','4');await p.press('#props [data-lbd]','Tab');await W(300);e=await p.evaluate(()=>[OP('T92').w,CAD.tuerLicht(OP('T92')),OP('T92').h]);ok(near(e[0],1.02)&&near(e[1],.9)&&near(e[2],2.16),'4 cm Dämmung: Durchgang bleibt 90, roh 1.02 '+e);
+await p.fill('#props [data-lbd]','');await p.press('#props [data-lbd]','Tab');await W(300);
+e=await p.evaluate(()=>{const C=CAD,o=OP('T92'),x=[];__cad.setView('plan');C.scale=50;C.select(null);const s0=C.pv.s;C.pv.s=150;C.renderPlan();const t=()=>[...new Set([...C.svg.querySelectorAll('[data-tx="o:T92:w"]')].map(t=>t.parentNode))].map(g=>[...g.querySelectorAll('text')].map(t=>t.textContent).join('|')).join('|');x.push(t());C.scale=100;C.renderPlan();x.push(t());C.scale=50;C.pv.s=s0;C.renderPlan();x.push([...C.svg.querySelectorAll('[data-w50="licht"]')].map(g=>g.textContent).join('/'));return x});
+ok(/LD 90/.test(e[0])&&/roh 1\.14\/2\.22/.test(e[0]),'1:50: «LD 90», 2.10 und roh 1.14/2.22 '+e[0]);ok(/90/.test(e[1])&&!/roh|LD/.test(e[1]),'1:100: nur 90/2.10 '+e[1]);ok(/129012/.test(e[2]),'Kette 12 | 90 | 12');
+e=await p.evaluate(()=>{const C=CAD,w=C.M.walls[2];C.M.open=C.M.open.filter(o=>o.wall!==w.id);const R=[C.placeOpening(w,'tuer','T90',3),C.placeOpening(w,'tuer','frei',7.5,{w:.9,h:2.1}),C.placeOpening(C.M.walls[4],'tuer','T90',6.5)];if(R.some(r=>r.err))return R.map(r=>r.err);const [a,b,c]=R.map(r=>r.o);C.commit();const r=[a.w,a.h,a.dg,b.w,b.h,b.dg||0,c.w,c.h,c.dg||0];C.M.open=C.M.open.filter(o=>![a,b,c].includes(o));C.commit();return r});
+ok(near(e[0],1.14)&&near(e[1],2.22)&&e[2]===1,'Vorlage 90/210 in der Aussenwand: roh 1.14/2.22 '+JSON.stringify(e));ok(e[3]===.9&&e[4]===2.1&&!e[5],'übernommenes Mass aus einem Plan bleibt roh');ok(near(e[6],.98)&&e[8]===1,'Vorlage 90/210 in der Innenwand: roh 98 '+e[6]);
+// Garagentor: fertige Höhe 2.12⁵ ist ein Mindestmass
+e=await p.evaluate(()=>{const C=CAD,o=OP('T91');o.h=2.125;C.commit();const h0=o.h,w0=o.w,t=FX('T91',/Tor fertig nur/),r=[h0,t,o.h,C.tuerMass(o,'h'),o.w===w0,C.CHK.some(c=>c[2]==='T91'&&/Tor fertig/.test(c[1]))];o.leibd=.1;const f=[];o.h=2.125+.1;C.commit();f.push(C.CHK.some(c=>c[2]==='T91'&&/Tor fertig/.test(c[1])));delete o.leibd;o.h=2.185;C.commit();return r.concat(f)});
+ok(e[0]===2.125&&near(e[2],2.185)&&near(e[3],2.125)&&e[4]&&!e[5],'Tor: '+e[1]+' Breite unverändert');ok(!e[6],'dickere Dämmung, Sturz höher: keine Meldung');
+// Gang links und rechts begrenzt: Wand bei x=6.2
+e=await p.evaluate(()=>{const C=CAD,o=OP('T92'),lv=C.M.levels[0].id;C.M.open=C.M.open.filter(q=>q.id!=='T93');C.addWall(lv,[6.24,0],[6.24,8],'IB15');delete o.leibd;delete o.dg;o.hinge='l';o.w=1;o.h=2.1;o.t=5.62;C.commit();
+ const D=C.oDist(o),r={D:D.right-D.left,p:[C.tuerPlatz(o,.1),C.tuerPlatz(o,.04)],m:C.CHK.filter(c=>c[2]==='T92'&&/Durchgang nur/.test(c[1])).map(c=>c[1])};r.t=FX('T92',/Durchgang nur/);r.o=[o.w,C.tuerLicht(o),o.leibd,o.h];
+ delete o.leibd;o.dg=1;o.w=1.14;o.t=5.62;C.commit();r.z=C.CHK.filter(c=>c[2]==='T92'&&/zu breit/.test(c[1])).map(c=>c[1]);r.t2=FX('T92',/zu breit/);r.o2=[o.w,C.tuerLicht(o),o.leibd];r.n=C.CHK.filter(c=>c[2]==='T92'&&/zu breit|Durchgang nur/.test(c[1])).length;return r});
+ok(e.m.length===1&&near(e.o[0],1.04)&&near(e.o[1],.8)&&e.o[2]==null&&near(e.o[3],2.22),'enge Stelle, bestehende Tür: '+e.t);
+ok(e.z.length===1&&/zu breit .*höchstens 80 cm, mit 4 cm Leibungsdämmung haben 86 cm/.test(e.z[0])&&e.n===0,'zu breit eingegeben: '+e.z[0]+' → '+e.t2);
+e=await p.evaluate(()=>{const C=CAD,o=OP('T92');delete o.leibd;o.dg=1;o.w=.85+.24;o.t=5.62;C.commit();o.h=2.22;C.commit();const t=FX('T92',/zu breit/);return[t,o.w,C.tuerLicht(o),o.leibd,C.tuerMass(o,'h')]});
+ok(near(e[1],.97)&&near(e[2],.85)&&e[3]===.04&&near(e[4],2.1),'mit 4 cm geht es: '+e[0]);
+// Innentüren: gleiche Rechnung, überall mind. 80 cm Durchgang (Christian 25.12.2026)
+e=await p.evaluate(()=>{const C=CAD,lv=C.M.cur;const wd=(x,L=4)=>{const w={id:C.nid('W'),lv,a:[x,40],b:[x+L,40],type:'IW15'};C.M.walls.push(w);return w},T=(w,t,b,x={})=>{const o=Object.assign({id:C.nid('T'),kind:'tuer',tpl:'T80',wall:w.id,t,w:b,h:2,sill:0,mat:'Holz',lage:'mw',hinge:'l',swing:'in'},x);C.M.open.push(o);return o};
+ const a=T(wd(0),2,.8),b=T(wd(10),2,.9,{h:2.1}),c=T(wd(20),2,.75,{art:'durchbruch',tpl:'frei',h:2.1}),d=T(wd(30),2,.6,{art:'durchbruch',tpl:'frei',h:.6,sill:1}),s=T(wd(40),2,.88,{ft:'STZ88',tpl:'FT_STZ88',h:2.14}),g=T(wd(50,1),.5,.8);C.commit();
+ const D=[a,b,c,d,s].map(o=>C.durchgang(o)),re=/Durchgang nur/,M=()=>C.CHK.filter(k=>re.test(k[1])).map(k=>k[2]),m=M(),msg=C.CHK.find(k=>k[2]===a.id&&re.test(k[1]));
+ const fx=o=>{const k=C.CHK.find(k=>k[2]===o.id&&re.test(k[1]));const t=C.hgFix.find(([q])=>q.test(k[1]))[2](k);C.commit();return t};const w0=a.w,ta=fx(a),tc=fx(c),tg=fx(g);const n=M();
+ return{D,m:[a,b,c,d,s].map(o=>m.includes(o.id)),msg:msg&&msg[1],w0,ta,aw:a.w,ah:a.h,tc,cw:c.w,tg,gw:g.w,n:[a,b,c].map(o=>n.includes(o.id))}});
+ok(near(e.D[0],.72)&&near(e.D[1],.82)&&near(e.D[2],.75)&&e.D[3]===null&&near(e.D[4],.8),'Durchgang: 80 roh 72, 90 roh 82, Durchbruch wie gezeichnet, Wandöffnung keiner, Stahlzarge 88 gibt 80 '+JSON.stringify(e.D));
+ok(e.m.join()==='true,false,true,false,false'&&/72 cm \(0\.80 m roh, Zarge 4 cm je Seite\), mind\. 80 cm/.test(e.msg),'gemeldet wird nur, was darunter liegt: '+e.msg);
+ok(near(e.w0,.8)&&near(e.aw,.88)&&near(e.ah,2.04)&&near(e.cw,.8)&&!e.n.some(Boolean),'erst «Beheben» verbreitert: '+e.ta+' / '+e.tc);
+ok(/^Geht nicht/.test(e.tg)&&near(e.gw,.8)||near(e.gw,.88),'kurze Wand: '+e.tg);
 console.log('errs',JSON.stringify(errs));if(f||errs.length)process.exitCode=1;await zu()})();

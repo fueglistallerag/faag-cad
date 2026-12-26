@@ -33,7 +33,7 @@ function wohnung(r,lv){if(!r||r.nutz==='Technik'||GEMEIN.test(r.name||''))return
  // Wo man aus dem Lift tritt, ist Erschliessung
  for(const e of alle()){const [a,b]=A.spanne(e),k=C.M.levels.findIndex(l=>l.id===lv);if(k<a||k>b)continue;const S=seiten(e);for(const s of e.zw?[0,2]:[0])if(raum(add(tuerMitte(e,s),mul(S[s].n,.7)),lv)===r)return false}return true}
 function tuerMitte(e,s){const X=Z.symXf(e),[w,d]=Z.symSize(e),kb=+e.kb||1.1,m=Math.max(.02,w-kb-.1)+kb/2;return X([m,s?0:d])}
-function staerken(e){const o=[NORM,NORM,NORM,NORM];if(((C.M.pruef||{}).typ)!=='mfh')return o;const S=seiten(e),[a,b]=A.spanne(e);
+function staerken(e){const o=[NORM,NORM,NORM,NORM];if(C.gebArt().typ!=='mfh')return o;const S=seiten(e),[a,b]=A.spanne(e);
  for(let k=a;k<=b;k++){const lv=C.M.levels[k].id;S.forEach((q,s)=>{if(o[s]===TRENN)return;for(const t of [.15,.5,.85])if(wohnung(raum(add(add(q.a,mul(q.u,q.L*t)),mul(q.n,.4)),lv),lv)){o[s]=TRENN;return}})}
  return o}
 
