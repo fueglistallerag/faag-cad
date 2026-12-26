@@ -15,22 +15,25 @@ const innen=()=>ev(()=>{CAD.joints();const f=(id,s)=>{const I=CAD.infC.get(id);r
 const klickWand=async id=>{const q=await ev(id=>{const C=CAD,I=(C.joints(),C.infC.get(id)),m=[I.a[0]+I.u[0]*I.L*.1,I.a[1]+I.u[1]*I.L*.1],s=C.W2S(m),r=CAD.svg.getBoundingClientRect();return[r.left+s[0],r.top+s[1]]},id);await p.mouse.click(q[0],q[1]);await W(400)};
 await bau();await p.click('[data-pb="l:'+await ev(()=>OG)+'"]').catch(()=>{});await W(500);
 let m=await chk('Treppenwand');ok(m.length===1&&/Absatz 2\.5 cm/.test(m[0]),'Meldung Absatz 2.5 cm ('+m[0]+')');
-ok((await chk('Wand steht nicht auf Wand darunter')).length===0,'aussen bündig (keine Meldung Wand über Wand)');
+ok((await chk('Deckenstirn und Dämmung springen')).length===0,'aussen bündig (keine Meldung Wand über Wand)');
 await klickWand('WO1');ok(await ev(()=>CAD.sel)==='WO1','Wand oben angeklickt');
-const t=await p.locator('#props [data-twfix]').allTextContents();console.log(JSON.stringify(t));ok(t.length===2,'zwei Lösungen an der Wand (Beton nicht unter 18 cm)');
-ok(t.some(x=>/^Aufdoppeln: Backstein 2\.5 cm/.test(x))&&t.some(x=>/Backstein 20 cm statt 17\.5/.test(x))&&t.some(x=>/Beton 17\.5 cm/.test(x))===false,'Aufdoppeln, Backstein 20 cm; Beton nicht unter 18 cm');
+const t=await p.locator('#props [data-twfix]').allTextContents();console.log(JSON.stringify(t));ok(t.length===1,'eine Lösung an der Wand (Beton nicht unter 18 cm, Backstein nie aufgedoppelt)');
+ok(!t.some(x=>/Aufdoppeln/.test(x))&&t.some(x=>/Backstein 20 cm statt 17\.5/.test(x))&&t.some(x=>/Beton 17\.5 cm/.test(x))===false,'Backstein 20 cm; Beton nicht unter 18 cm');
 const vor=await innen();
 // Lösung 2: Backstein dicker
 await p.locator('#props [data-twfix]',{hasText:'Backstein 20 cm'}).click();await W(400);
 let n=await innen();ok(Math.abs(n.io-n.iu)<.002,'innen bündig ('+n.io.toFixed(3)+' / '+n.iu.toFixed(3)+')');ok(Math.abs(n.ao-vor.ao)<.002,'aussen bleibt');
-ok((await chk('Treppenwand')).length===0&&(await chk('Wand steht nicht auf Wand darunter')).length===0,'keine Meldung mehr');
+ok((await chk('Treppenwand')).length===0&&(await chk('Deckenstirn und Dämmung springen')).length===0,'keine Meldung mehr');
 ok(await ev(()=>/Backstein 20/.test(JSON.stringify(CAD.WT[CAD.M.walls.find(w=>w.id==='WO1').type].layers))),'Typ mit Backstein 20 cm');
+ok(await ev(()=>{const k=CAD.M.walls.find(w=>w.id==='WO1').type,t=CAD.WT[k],b=(CAD.M.typen[k]||{}).bk;return /Backstein 20(?!\d)/.test(t.name)&&!/17\.5/.test(t.name)&&(!b||b.d===.2)}),'Name und Baukasten mit 20 cm: '+await ev(()=>CAD.WT[CAD.M.walls.find(w=>w.id==='WO1').type].name));
 ok(await ev(()=>CAD.M.walls.find(w=>w.id==='WO2').type==='AW36'),'andere Wände unverändert');ok(await p.locator('#props [data-twab]').count()===0,'Hinweis an der Wand weg');
 await p.screenshot({path:'/tmp/tw1.png'});
-// Lösung 1: Aufdoppeln (über die Prüfliste)
-await bau();await W(400);await klickWand('WO1');await p.locator('#props [data-twfix]',{hasText:'Aufdoppeln'}).click();await W(400);
-n=await innen();ok(Math.abs(n.io-n.iu)<.002&&Math.abs(n.ao-vor.ao)<.002,'Aufdoppeln: innen bündig, aussen bleibt');
-ok(await ev(()=>CAD.WT[CAD.M.walls.find(w=>w.id==='WO1').type].layers.some(l=>/Aufdoppelung/.test(l[2]||''))),'Schicht «Aufdoppelung» im Typ');
+// Bestehende Aufdoppelung wird dabei zu einem Stein; über die Prüfliste (Christian 26.12.2026: keine Backsteinaufdoppelung)
+await bau();await W(400);
+const q=await ev(()=>{const C=CAD,w=C.M.walls.find(w=>w.id==='WO1'),ly=C.WT[w.type].layers.map(l=>l.slice()),k=ly.findIndex(l=>l[0]==='mauer'),d=ly.findIndex(l=>l[0]==='daemm');ly[k][1]=.15;ly.splice(d<k?k+1:k,0,['mauer',.025,'Backstein 2.5 (Aufdoppelung)']);C.treppenwand.setLy(w,1,ly,'alt');C.commit();
+ const c=C.HOOKS.checks.flatMap(f=>f()||[]).find(c=>/an der Treppenwand/.test(c[1])),F=C.hgFix.filter(F=>F[0].test(c[1]));const r=F[0][2](c);C.commit();return{n:F.map(f=>f[1]),r,ly:C.WT[C.M.walls.find(w=>w.id==='WO1').type].layers.filter(l=>l[0]==='mauer')}});
+ok(!q.n.some(x=>/doppel/i.test(x))&&q.ly.length===1&&Math.abs(q.ly[0][1]-.2)<1e-6,'aus der Aufdoppelung wird ein Backstein 20 cm '+JSON.stringify(q));
+n=await innen();ok(Math.abs(n.io-n.iu)<.002&&Math.abs(n.ao-vor.ao)<.002,'innen bündig, aussen bleibt');
 // Rückgängig
-await p.keyboard.press('Control+z');await W(400);ok(await ev(()=>CAD.M.walls.find(w=>w.id==='WO1').type==='AW36'),'Rückgängig stellt die Wand zurück');
+await bau();await W(400);await klickWand('WO1');await p.locator('#props [data-twfix]').first().click();await W(400);await p.keyboard.press('Control+z');await W(400);ok(await ev(()=>CAD.M.walls.find(w=>w.id==='WO1').type==='AW36'),'Rückgängig stellt die Wand zurück');
 console.log('errs',JSON.stringify(errs.concat(fehler)));await zu()})();

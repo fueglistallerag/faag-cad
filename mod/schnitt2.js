@@ -260,26 +260,13 @@ H.props.push((el,id)=>{if(!id||typeof id!=='string'||!id.startsWith('SDK:'))retu
 
 /* ================= 7. Wand über Wand ================= */
 const hasD=w=>((C.WT[w.type]||{}).layers||[]).some(l=>l[0]==='daemm');
-function aussen(I){const k=I.ly.findIndex(l=>l[0]==='daemm');if(k<0)return null;const sg=(I.d[k]+I.d[k+1])/2>0?1:-1,n=I.ly.length;return{sg,d:sg>0?Math.max(I.d[0],I.d[n]):Math.min(I.d[0],I.d[n])}}
-// Versatz der Aussenkante gegenüber der Wand darunter (positiv = steht vor)
-function versatzOf(w){const M=C.M,i=M.levels.findIndex(l=>l.id===w.lv);if(i<1)return null;const lo=M.levels[i-1],I=C.infC.get(w.id);if(!I)return null;const au=aussen(I);if(!au)return null;
- const nU=mul(I.n,au.sg);let best=null;
- for(const x of M.walls){if(x.lv!==lo.id||x.ab||!hasD(x))continue;const J=C.infC.get(x.id);if(!J)continue;const al=aussen(J);if(!al)continue;const nL=mul(J.n,al.sg);
-  if(Math.abs(dot(I.u,J.u))<.999||dot(nU,nL)<.99)continue;
-  const s0=dot(sub(C.pt(I,0,au.d),J.a),J.u),s1=dot(sub(C.pt(I,I.L,au.d),J.a),J.u),ov=Math.min(Math.max(s0,s1),J.L)-Math.max(Math.min(s0,s1),0);if(ov<.3)continue;
-  const sm=(Math.max(Math.min(s0,s1),0)+Math.min(Math.max(s0,s1),J.L))/2,pU=C.pt(I,dot(sub(C.pt(J,sm,al.d),I.a),I.u),au.d),off=dot(sub(pU,C.pt(J,sm,al.d)),nL);
-  if(Math.abs(off)<.3&&(!best||Math.abs(off)<Math.abs(best.off)))best={off,x,J,al,nL,sm}}
- return best}
-function versaetze(){const out=[];try{C.joints()}catch(_){}for(const w of C.M.walls){if(w.ab||!hasD(w))continue;const r=versatzOf(w);if(r&&Math.abs(r.off)>.005)out.push({w,r})}return out}
-const RX=/Wand steht nicht auf Wand darunter/;
-H.checks.push(()=>versaetze().map(({w,r})=>{const lv=C.lvOf(w.lv);return['w',`${lv?lv.name:w.lv}, Wand ${w.id}: Wand steht nicht auf Wand darunter (Versatz ${Math.round(Math.abs(r.off)*100)} cm${r.off>0?', steht vor':', springt zurück'}). Die Dämmung läuft nicht durch.`,w.id,'Werkplan (Wand über Wand)']}));
-function buendig(id){const w=C.M.walls.find(x=>x.id===id);if(!w)return null;C.joints();const r=versatzOf(w);if(!r||Math.abs(r.off)<=.005)return null;const I=C.infC.get(w.id);
- const disp=mul(r.nL,-r.off),x=dot(disp,I.n);C.refitRooms=true;const dr=C.wallDragStart(w,w.a);C.wallDragMove(dr,x);C.joints();
- return`Wand ${w.id} bündig auf die Wand darunter gesetzt (${Math.round(Math.abs(r.off)*100)} cm verschoben). Die Dämmung läuft durch.`}
-const FIX=[RX,'Bündig setzen',c=>buendig(c[2])];
-const fixAdd=()=>{if(C.hgFix&&!C.hgFix.includes(FIX))C.hgFix.push(FIX)};fixAdd();H.start.push(fixAdd);
+// Prüfung und «Beheben» stehen nur noch in mod/trennung.js (C.sockel): zwei Prüfungen mit verschiedenem Bezug drehten sich im Kreis (Christian 26.12.2026)
+// Versatz gegenüber der Wand darunter (positiv = steht vor)
+function versatzOf(w){const b=C.sockel&&C.sockel.versatz(w);return b?{off:-b.dl,x:b.v,J:b.B.I,al:{d:b.B.f}}:null}
+function versaetze(){try{C.joints()}catch(_){}return C.sockel?C.sockel.liste().map(s=>({w:s.w,r:versatzOf(s.w)})):[]}
+const buendig=id=>C.sockel?C.sockel.buendig(id):null;
 // im Schnitt: Griff «bündig» an der gewählten Wand
-function buendigGriff(D){const id=C.sel,w=id&&C.M.walls.find(x=>x.id===id);if(!w)return'';const r=versatzOf(w);if(!r||Math.abs(r.off)<=.005)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
+function buendigGriff(D){const id=C.sel,w=id&&C.M.walls.find(x=>x.id===id);if(!w)return'';const r=versatzOf(w);if(!r||Math.abs(r.off)<.005)return'';const E=D.E,U=q=>dot(sub(q,E.O),E.u),Dp=E.Dp||(q=>dot(sub(q,E.O),E.v));
  const J=r.J,f=s=>Dp(C.pt(J,s,r.al.d)),f0=f(0),f1=f(J.L);if(Math.abs(f1-f0)<1e-9)return'';const s=-f0/(f1-f0)*J.L;if(s<-.01||s>J.L+.01)return'';
  const u=U(C.pt(J,s,r.al.d)),lv=C.lvOf(w.lv),z=lv.z-C.FA,a=C.W2S([u,z-.6]),b=C.W2S([u,z+1.2]),c=C.W2S([u,z+.5]),cm=Math.round(Math.abs(r.off)*100);
  return`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${OR}" stroke-width="1.2" stroke-dasharray="5 3" pointer-events="none"/>`+

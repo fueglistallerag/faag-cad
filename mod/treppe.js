@@ -63,9 +63,11 @@ function bodyOk(st){const {G}=ends(st),ref=G.at(Math.min(.1,G.tot)).c,hit=makeHi
 function score(st){const R=stairEnds(st);if(!R)return null;const a=R.an.free,b=R.au?R.au.free:R.need;return{ok:a>=R.need-1e-3&&b>=R.need-1e-3,hard:a>=HART&&b>=HART,min:Math.min(a,b)}}
 function fixStair(st){const s0={a:[...st.a],dir:[...st.dir],hl:st.hl?{...st.hl}:undefined,lb:st.lochB,gl:(C.M.gelaender||[]).filter(e=>e.st===st.id).map(e=>[e,e.seite])},restore=()=>{for(const [e,k] of s0.gl)e.seite=k;st.a=[...s0.a];st.dir=[...s0.dir];if(s0.hl)st.hl={...s0.hl};if(s0.lb)st.lochB=s0.lb};
  const base=score(st);let best=null;
+ // eine Lage zählt nur, wenn sie anderswo nichts verstellt: andere Treppen gleich gut begehbar, keine Wand neu quer im Treppenloch
+ const neben=()=>C.M.stairs.reduce((n,x)=>{if(x===st)return n;const q=score(x);return n+(q&&!q.ok?1:0)+(q&&!q.hard?1:0)},0)+(C.trQuer?C.trQuer():0),n0=neben();
  const cands=[];for(const tr of isStraight(st)?[false,true]:[false])for(let k=0;k<=80;k++)for(const sg of k?[1,-1]:[1])cands.push({tr,sh:sg*k*.05});
  cands.sort((x,y)=>Math.abs(x.sh)+(x.tr?.3:0)-(Math.abs(y.sh)+(y.tr?.3:0)));
- for(const c of cands){restore();if(c.tr)turn(st);st.a=add(st.a,mul(st.dir,c.sh));if(!c.sh&&!c.tr)continue;if(!bodyOk(st))continue;const sc=score(st);if(!sc)continue;
+ for(const c of cands){restore();if(c.tr)turn(st);st.a=add(st.a,mul(st.dir,c.sh));if(!c.sh&&!c.tr)continue;if(!bodyOk(st))continue;const sc=score(st);if(!sc||!sc.hard||neben()>n0)continue;
   if(sc.ok){best={c,sc};break}if(sc.hard&&(!best||sc.min>best.sc.min+.05))best={c,sc}}
  restore();
  if(!best||(!best.sc.ok&&base&&base.hard)){const {G}=ends(st);return `Kein freier Platz gefunden: Lauf ${C.fm(G.tot)} m + 2 × ${C.fm(Math.max(MIN,st.w))} m freie Fläche passen hier nicht – Treppe an einen anderen Ort, Podesttreppe (rechts «Form») oder Grundriss anpassen.`}

@@ -271,7 +271,7 @@ function wire(){document.addEventListener('click',e=>{const ch=document.getEleme
  const b=e.target.closest('[data-pqa]'),d=e.target.closest('.chk');
  if(b&&b.dataset.pqa==='zeig'){ZEIG=!ZEIG;draw();return}
  const c=d&&(C.CHK||[])[d.dataset.i];if(!c)return;
- const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;let r=null;try{r=F[2](c)}catch(err){console.warn(err)}if(r==null){C.say('Nicht automatisch behebbar – Vorschlag beachten.');return}C.commit();C.say(r+' Ctrl+Z holt zurück.');return}// mod:pruef7
+ const fx=e.target.closest('[data-pqfix]');if(fx){const F=fixL(c)[+fx.dataset.pqfix];if(!F)return;const r=C.beheben(F,c);C.say(r==null?'Nicht automatisch behebbar – Vorschlag beachten.':r);return}// mod:pruef7
  if(b){const k=keyOf(c),ok=OKS();if(b.dataset.pqa==='zu')delete ok[k];else ok[k]=b.dataset.pqa;C.save();draw();C.say(b.dataset.pqa==='ok'?'Als erledigt abgehakt (bleibt gespeichert).':b.dataset.pqa==='aus'?'Ausgeblendet. Unten «zeigen» holt sie zurück.':'Wieder offen.');return}
  zeige(c)},true)}
 
