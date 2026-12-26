@@ -20,8 +20,7 @@ function katVon(o,eigen){
  // mod:kamera im Raum gibt es nur Wand, Decke, Öffnung und Rahmen; Möbel, Böden und Treppen sind keine Wand
  if(C.kamera&&C.kamera.an&&(o.userData.sym2d||['floor','tile','hart','stair','holz','slab','roof'].some(k=>C.vmC.get(k)===(o.userData.std||o.material))))return'rest';
  if(o.name==='umw-wand'||o.name==='nachbargebaeude'||o.userData.nb!=null)return'nwand';if(o.name==='umw-dach')return'ndach';if(!eigen)return'rest';
- const m=o.userData.std||o.material;for(const [k,v] of C.vmC)if(v===m&&/^f[ai]_/.test(k))return'rahmen';/* mod:fensterfarbe */
- for(const [k,n] of[['glass','oeff'],['door','oeff'],['frame','rahmen'],['dach','dach'],['ziegel','dach'],['roof','dach'],['slab','rahmen'],['kamin','rahmen']])if(C.vmC.get(k)===m)return n;
+ const m=o.userData.std||o.material;for(const [k,n] of[['glass','oeff'],['door','oeff'],['frame','rahmen'],['dach','dach'],['ziegel','dach'],['roof','dach'],['slab','rahmen'],['kamin','rahmen']])if(C.vmC.get(k)===m)return n;
  if(m&&(m.transparent||m.transmission>0))return'oeff';const c=m&&m.color;if(c&&!m.map&&.3*c.r+.59*c.g+.11*c.b<.12)return'rahmen';return'wand'}
 // Bild in der Grösse W×H mit der Kamera cam; art siehe oben. Läuft in einem Zug, die Ansicht am Bildschirm merkt nichts davon.
 function durchgang(cam,W,H2,art,o={}){const rd=C.renderer,sc=C.scene,pr=rd.getPixelRatio(),alt=[],bg=sc.background,fog=sc.fog,auto=rd.shadowMap.autoUpdate;const farbeKI=art==='farbe'||art==='ansicht';

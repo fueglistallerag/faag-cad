@@ -96,7 +96,7 @@ for(const ev of ['pointerup','click','dblclick'])C.svg.addEventListener(ev,e=>{i
 /* ---------- Beheben ---------- */
 const FIX=[
  [/Fensterfläche .* unter 1\/10/,'Fenster vergrössern',c=>{const M=C.M,r=M.rooms.find(x=>x.id===c[2]);if(!r)return null;const A=Math.abs(C.polyArea(r.poly)),need=A/10;
-  const ws=C.windowsOfRoom(r).filter(o=>o.kind==='fenster').sort((a,b)=>b.w-a.w);let fa=ws.reduce((s,o)=>s+o.w*(o.h-C.rvO(o)),0);
+  const ws=C.windowsOfRoom(r).filter(o=>o.kind==='fenster').sort((a,b)=>b.w-a.w);let fa=ws.reduce((s,o)=>s+o.w*o.h,0);
   for(const o of ws){const w=M.walls.find(x=>x.id===o.wall);while(fa<need-1e-6){const nw=Math.round((o.w+.05)*100)/100,f=C.fitOpening(w,o.t,nw,o);if(f.err)break;fa+=(nw-o.w)*o.h;o.w=nw;o.t=f.t}if(fa>=need-1e-6)break}
   return fa>=need-1e-6?`Fenster vergrössert: ${f2(fa)} m² ≥ ${f2(need)} m².`:'Fenster so weit vergrössert, wie die Wand es zulässt ('+f2(fa)+' m²) – zweites Fenster nötig.'}],
  [/lichte Breite \d+ cm/,'Tür verbreitern',c=>{const M=C.M,o=M.open.find(x=>x.id===c[2]);if(!o)return null;const m=c[1].match(/mind\. (\d+) cm/),soll=(m?+m[1]/100:.8)+o.w-((C.durchgang&&C.durchgang(o))??o.w)/* mod:leibung roh = licht + Rahmen */;const w=M.walls.find(x=>x.id===o.wall);if(!w)return null;

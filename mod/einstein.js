@@ -57,7 +57,7 @@ function schnitt(D){const E=D&&D.E;if(!E||!E.cut||!on())return;const cuts=D.cuts
   const decke=be(mit)&&!be(aus+r*.04);
   // Öffnung mit Anschlag im Schnitt
   let zs=z0;for(const o of C.opsOf(w)){const L=C.leibO(o)||C.ansF(o);if(!L||!L.as)continue;const q=[[o.t-o.w/2,B.a],[o.t+o.w/2,B.a],[o.t+o.w/2,I.d[0]],[o.t-o.w/2,I.d[0]]].map(([a,b])=>C.pt(I,a,b)),v=iv(q);if(!v||mit<v[0]||mit>v[1])continue;
-   const zt=lv.z+(+o.sill||0)+o.h,l=o.kind==='tuer'?C.tuerO(o).l:C.lapU(o),zl=Math.min(zt-(l-(L.p||0)),z0);if(zt>z0+.01)continue;zs=zl;
+   const zt=lv.z+(+o.sill||0)+o.h,l=o.kind==='tuer'?C.tuerO(o).l:C.lapO(o),zl=Math.min(zt-(l-(L.p||0)),z0);if(zt>z0+.01)continue;zs=zl;
    // Frei halten bis zum Rahmen: Stein 15 cm, der Spalt bis zum Rahmen ist Dichtung und Dämmung
    weg(s,zl,z0,['mauer','beton','daemm','putz']);weg(d,zt,z0,['mauer','beton','daemm','putz']);dazu(s,zl,Math.min(zl+STURZ,z0),'stahlton',{ei:'sturz',bid:o.id});dazu(d,zt,z0,'daemm',{ei:'wd'});
    const f=[C.pt(I,0,B.m),C.pt(I,I.L,B.m),C.pt(I,I.L,L.d0),C.pt(I,0,L.d0)],g=Math.abs(L.d0-B.m)>.003&&iv(f);if(g){weg(g,zl,zt,['mauer','beton','daemm','putz']);dazu(g,zl,zt,'daemm',{ei:'wd'})}
@@ -69,7 +69,7 @@ H.start.push(()=>setTimeout(()=>H.elevPost.push(schnitt),0));
 H.build3.push((model3,{li,pick})=>{if(!on())return;const M=C.M,T=C.THREE,G={},g=k=>G[k]=G[k]||{a:[],ids:[]};
  M.levels.forEach((lv,i)=>{if(C.cutTop&&i>=li)return;for(const B of baender(lv.id)){const k=C.sel===B.w.id||C.hl.has(B.w.id)?'sel':'';C.prism(g(k||'mauer').a,g(k||'mauer').ids,B.w.id,B.pst,B.z0-.02,lv.z+lv.h);C.prism(g(k||'daemm').a,g(k||'daemm').ids,B.w.id,B.pwd,B.z0-.02,B.z1);for(const [m,Q] of B.eck)C.prism(g(k||m).a,g(k||m).ids,B.w.id,Q,B.z0-.02,m==='mauer'?lv.z+lv.h:B.z1)}});
  // Sturz und Stein aussen über der Öffnung bis an den Rahmen
- M.levels.forEach((lv,i)=>{if(C.cutTop&&i>=li)return;for(const w of M.walls){if(w.lv!==lv.id)continue;const B=band(w);if(!B)continue;for(const o of C.opsOf(w)){const L=C.leibO(o)||C.ansF(o);if(!L||!L.as)continue;const zt=lv.z+(+o.sill||0)+o.h,l=o.kind==='tuer'?C.tuerO(o).l:C.lapU(o);if(zt>B.z0+.01)continue;const k=C.sel===o.id?'sel':'mauer';C.prism(g(k).a,g(k).ids,o.id,[[o.t-o.w/2,B.a],[o.t+o.w/2,B.a],[o.t+o.w/2,B.m],[o.t-o.w/2,B.m]].map(([s,d])=>C.pt(B.I,s,d)),zt-l+(L.p||0),zt)}}});
+ M.levels.forEach((lv,i)=>{if(C.cutTop&&i>=li)return;for(const w of M.walls){if(w.lv!==lv.id)continue;const B=band(w);if(!B)continue;for(const o of C.opsOf(w)){const L=C.leibO(o)||C.ansF(o);if(!L||!L.as)continue;const zt=lv.z+(+o.sill||0)+o.h,l=o.kind==='tuer'?C.tuerO(o).l:C.lapO(o);if(zt>B.z0+.01)continue;const k=C.sel===o.id?'sel':'mauer';C.prism(g(k).a,g(k).ids,o.id,[[o.t-o.w/2,B.a],[o.t+o.w/2,B.a],[o.t+o.w/2,B.m],[o.t-o.w/2,B.m]].map(([s,d])=>C.pt(B.I,s,d)),zt-l+(L.p||0),zt)}}});
  const F={mauer:0xd8a48e,daemm:0xe9d98a,sel:0x7fb6ff};for(const k in G){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(G[k].a,3));b.computeVertexNormals();const m=new T.Mesh(b,new T.MeshStandardMaterial({color:F[k],roughness:.85,metalness:0}));m.userData.ids=G[k].ids;m.castShadow=m.receiveShadow=true;model3.add(m);pick.push(m)}});
 
 /* ---------- Mengen ---------- */
@@ -91,7 +91,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset
 let KENNT=null;H.modelSet.push(()=>{KENNT=null});
 H.vorCommit.push(()=>{const S=C.M.store.open;if(!KENNT||KENNT.S!==S)KENNT={S,ids:new Set(ALT?S.map(o=>o.id):[])};for(const o of new Set([...S,...C.M.open])){/* eben gesetzte stehen zuerst nur in M.open */if(KENNT.ids.has(o.id))continue;KENNT.ids.add(o.id);if(o.kind==='fenster'&&!o.art&&!o.ea&&o.ans==null&&(o.lage||'mw')==='mw'&&on()&&ein(C.M.walls.find(w=>w.id===o.wall)))o.ans=1}KENNT.ids=new Set([...S,...C.M.open].map(o=>o.id));/* gelöschte Nummern werden wieder vergeben */});
 // Aussenputz im Schnitt 1:20: Wandfläche über der Öffnung und Untersicht des Sturzes bis an den Rahmen; y ab Innenseite Wand, z ab OK fertig Boden
-function putzS(o,Z,oben){const A=C.leibO(o)||C.ansF(o);if(!A||!A.as||!(A.p>0)||!on())return'';const I=A.I,w=A.w,lv=C.lvOf(w.lv),T=Math.abs(I.d[I.d.length-1]-I.d[0]),y=Math.abs(A.d0-I.d[0]),l=o.kind==='tuer'?C.tuerO(o).l:C.lapU(o),u=(+o.sill||0)+o.h-l;
+function putzS(o,Z,oben){const A=C.leibO(o)||C.ansF(o);if(!A||!A.as||!(A.p>0)||!on())return'';const I=A.I,w=A.w,lv=C.lvOf(w.lv),T=Math.abs(I.d[I.d.length-1]-I.d[0]),y=Math.abs(A.d0-I.d[0]),l=o.kind==='tuer'?C.tuerO(o).l:C.lapO(o),u=(+o.sill||0)+o.h-l;
  return`<g data-putz="sturz" pointer-events="none">${Z.li([[y,u],[T+A.p,u]],.13)+Z.li([[T+A.p,u],[T+A.p,oben||lv.h+.12]],.13)}</g>`}
 // Betonsturz über Öffnungen (C.sturzO, mod/backstein.js): im Einsteinmauerwerk nur über dem Auflager innen, aussen steht der Stahltonsturz
 C.sturzTiefe=w=>{if(!on()||!ein(w))return null;const I=winfo(w);return teil(Math.abs(I.d[I.d.length-1]-I.d[0])).au};

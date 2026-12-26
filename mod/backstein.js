@@ -15,7 +15,7 @@ function band(ly,k){if(!ly[k]||ly[k][0]!=='mauer')return null;let a=k,b=k;while(
 // {a,b: Schichten von–bis, d0,d1: Abstand von der Achse, zt: UK Sturz, z1: OK Sturz, top: OK Mauerwerk, voll: bis oben, dicke}, sonst null
 function sturzO(o,w){w=w||C.M.walls.find(x=>x.id===o.wall);if(!w||o.art==='nische')return null;const I=C.infC.get(w.id)||C.info(w),lv=C.lvOf(w.lv);if(!I||!lv)return null;const B=band(I.ly,I.core);if(!B)return null;
  const ukd=lv.z+lv.h-C.FA-((+lv.db)||.28),top=w.h>0?Math.min(ukd,lv.z+w.h):ukd,zt=lv.z+(o.sill||0)+o.h,rest=top-zt;if(rest<=.03)return null;
- if(o.kind==='fenster'&&o.rvo==null&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o))return null;// Rahmen läuft hinter dem Storenkasten bis zur Decke
+ if(o.kind==='fenster'&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o))return null;// Rahmen läuft hinter dem Storenkasten bis zur Decke
  const s=+o.sturz||.2,voll=rest-s<LAGE*LAGEN-1e-6;
  // Einsteinmauerwerk (mod/einstein.js): der Betonsturz liegt nur innen auf, davor Dämmung und Stein. C.sturzTiefe(w) = Auflagertiefe ab Innenkante Mauerwerk in m, sonst null
  const d0=I.d[B[0]],dv=I.d[B[1]+1],tf=C.sturzTiefe?+C.sturzTiefe(w):0,d1=tf>0?Math.max(dv,d0-tf):dv;

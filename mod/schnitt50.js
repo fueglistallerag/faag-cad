@@ -46,20 +46,21 @@ function fenster(D,{E,U,Dp,ivCut,M}){const cuts=D.cuts,pt=C.pt;
   for(const o of C.opsOf(w)){if(o.kind!=='fenster')continue;const lo=o.t-o.w/2,hi=o.t+o.w/2;let f0;
    if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=C.kF(o,I);
    const ds=Q(lo,hi,f0,f0+.07).map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;
-   const full=ivCut(Q(lo,hi,I.d[0]+.06,I.d[n]-.08));if(!full)continue;const zb=lv.z+(o.sill||0),zo=zb+o.h,rv=C.rvO(o),zt=zo-rv/* mod:rahmenverb OK Fenster ohne Verbreiterung */,a=f0;
+   const full=ivCut(Q(lo,hi,I.d[0]+.06,I.d[n]-.08));if(!full)continue;const zb=lv.z+(o.sill||0),zt=zb+o.h,a=f0;
    // Lage einer Tiefe d auf der Schnittlinie
    const ud=d=>{const f=s=>Dp(pt(I,s,d)),f0_=f(0),f1=f(1);if(Math.abs(f1-f0_)<1e-9)return null;const s=-f0_/(f1-f0_);return U(pt(I,s,d))};if(ud(a)===null)continue;
    const inR=c=>!c.poly&&c.u0>=full[0]-1e-3&&c.u1<=full[1]+1e-3;
    for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!inR(c))continue;
-    if(['frame','glas','holz'].includes(c.mat)&&c.z0>=zb-.06&&c.z1<=zo+1e-4)cuts.splice(i,1)}
+    if(['frame','glas','holz'].includes(c.mat)&&c.z0>=zb-.06&&c.z1<=zt+1e-4)cuts.splice(i,1);
+    else if(c.mat==='daemm'&&Math.abs(c.z1-zt)<1e-4&&c.z0>zt-.1&&c.z0<zt-1e-3)cuts.splice(i,1)}// Überdämmung des Kerns neu
    const add=(pts,mat,x)=>{const q=pts.map(([d,z])=>[ud(d),z]);cuts.push(P(q,mat,Object.assign({s50:'fen'},x||{})))};
    const mir=pts=>pts.map(([d,z])=>[d,zb+zt-z]);
    const BR=[[a,zb],[a+.07,zb],[a+.07,zb+.045],[a+.03,zb+.045],[a+.03,zb+.07],[a,zb+.07]];// Blendrahmen mit Anschlag
    const FL=[[a+.032,zb+.047],[a+.07,zb+.047],[a+.07,zb+.02],[a+.092,zb+.02],[a+.092,zb+.125],[a+.032,zb+.125]];// Flügel, nach innen versetzt (Überschlag)
    add(BR,'frame');add(mir(BR),'frame');add(FL,'frame');add(mir(FL),'frame');
    if(zt-zb>.3)add([[a+.047,zb+.125],[a+.077,zb+.125],[a+.077,zt-.125],[a+.047,zt-.125]],'glas');
-   if(rv>.002)add([[a,zt],[a+.07,zt],[a+.07,zo],[a,zo]],'frame',{rvo:1});
-   // Die Überdämmung des Blendrahmens (2 cm bleiben sichtbar, C.lapU) kommt mit der Dämmung darüber in einem Stück aus dem Kern
+   // Überdämmung Blendrahmen oben wie Grundriss und Fassade: 2 cm Rahmen bleiben sichtbar (C.lapO)
+   {const lp=C.lapO(o);if(lp>.002&&I.ly.some(l=>l[0]==='daemm')&&I.d[n]<a-.02)add([[I.d[n],zt-lp],[a,zt-lp],[a,zt],[I.d[n],zt]],'daemm')}
    if((o.sill||0)>.05){// Fensterbank aussen: stösst am Rahmen an, 4 cm vor die Fassade, Tropfkante
     const e=I.d[n]-.04;add([[a,zb],[e,zb-.02],[e,zb-.055],[e+.008,zb-.055],[e+.008,zb-.032],[a,zb-.014]],'frame',{bank:1});
     if((o.sill||0)>.3){// Fensterbrett innen: vom Rahmen bis 2 cm vor die Wand, Brüstung 2.5 cm tiefer, Montagefuge unter dem Rahmen
