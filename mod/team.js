@@ -431,7 +431,7 @@ let FFP=[];// Punkte beim Zeichnen
 const ffSnap=p=>{const g=C.gs();const s=C.snapPoint(p,{faces:true,ends:true});const q=s&&(s.p||(Array.isArray(s)?s:null));return q?[q[0],q[1]]:[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]};
 function ffFinish(){if(FFP.length<3){FFP=[];C.renderPlan();return C.say('Freiform braucht mindestens drei Punkte.')}
  const f={id:C.nid('FF'),lv:C.M.cur,poly:FFP.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),z0:0,h:1,top:1,mat:'beton',name:'Sonderbauteil'};if(C.polyArea(f.poly)<0)f.poly.reverse();FFP=[];C.M.forms.push(f);pendingLabel='Freiform '+f.id+' gezeichnet';C.commitSel(f.id);C.setTool('sel');C.select(f.id);
- C.say('Freiform '+f.id+' gezeichnet. Rechts Höhe, Unterkante, Verjüngung oben und Material einstellen.')}
+ C.say('Freiform '+f.id+' gezeichnet. Links Höhe, Unterkante, Verjüngung oben und Material einstellen.')}
 let FFT=0,FFXY=[0,0];
 C.HOOKS.down.push((e,p)=>{if(C.tool!=='ff'||e.button!==0)return false;const q=ffSnap(p);const now=Date.now(),dbl=now-FFT<450&&Math.hypot(e.clientX-FFXY[0],e.clientY-FFXY[1])<6;FFT=now;FFXY=[e.clientX,e.clientY];if(dbl&&FFP.length>=3){FFT=0;ffFinish();return true}if(dbl)return true;if(FFP.length>2&&Math.hypot(q[0]-FFP[0][0],q[1]-FFP[0][1])*C.pv.s<8){ffFinish();return true}FFP.push(q);C.renderPlan();C.hint&&C.hint();return true});
 C.HOOKS.move.push((e,p)=>{if(C.tool!=='ff'||!FFP.length)return false;FFP.cur=ffSnap(p);C.renderPlan();return false});
@@ -553,7 +553,7 @@ C.HOOKS.props.push((el,sel)=>{if(el&&sel&&C.kindOf(sel)==='forms')return ffProps
 C.HOOKS.pb.push(({li,g})=>g('tm','Aufnahme & Sonderformen',li('tm:pc',PC?'Punktwolke ('+PC.n.toLocaleString('de-CH')+')':'Punktwolke laden …',PANEL==='pc')+li('tm:auf','Aufmass (Tablet)',false)+li('tm:ff','+ Freiform',C.tool==='ff')+li('tm:vf','+ Vorhangfassade',false)+li('tm:4d','Bauablauf 4D',PANEL==='4d')+li('tm:tw',C.M.tragwerk?'Tragwerk ('+C.M.tragwerk.el.length+')':'Tragwerk',PANEL==='tw')));
 C.HOOKS.pbClick.push((k,v)=>{if(k!=='tm')return false;
  if(v==='pc'){if(PC)showPanel('pc');else $('#tmPcF').click()}else if(v==='auf')aufOpen();else if(v==='ff'){if(C.viewMode!=='plan')setView('plan');C.setTool('ff');C.say('Freiform: Ecken im Grundriss klicken, Doppelklick oder Enter beendet.')}
- else if(v==='vf'){if(C.viewMode!=='plan')setView('plan');C.wtype='VF';C.setTool('wall');C.say('Vorhangfassade: wie eine Wand zeichnen. Pfostenabstand und Riegel rechts bei der gewählten Wand.')}
+ else if(v==='vf'){if(C.viewMode!=='plan')setView('plan');C.wtype='VF';C.setTool('wall');C.say('Vorhangfassade: wie eine Wand zeichnen. Pfostenabstand und Riegel links bei der gewählten Wand.')}
  else if(v==='4d'){if(!C.M.bauablauf){C.M.bauablauf={et:defEtappen()};pendingLabel='Bauablauf angelegt';C.commit()}showPanel('4d')}else if(v==='tw')showPanel('tw');return true});
 C.HOOKS.checks.push(()=>{const out=[];CONF.filter(c=>c.w==='m').forEach(c=>out.push(['w','Konflikt beim Zusammenführen: '+confLabel(c)+' – rechts wählen',c.meta?null:c.id]));
  for(const r of C.M.rooms){if(!r.aufmass||!r.aufmass.werte)continue;const E=roomEdges(r);const bad=r.aufmass.werte.map((v,i)=>v!=null&&E[i]&&Math.abs(v-E[i].L)>.02?i:-1).filter(i=>i>=0);if(bad.length)out.push(['i',(r.name||r.id)+': Aufmass weicht vom Plan ab (Wand '+bad.map(i=>i+1).join(', ')+')',r.id])}

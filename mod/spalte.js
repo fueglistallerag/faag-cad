@@ -34,9 +34,10 @@ body.spzieh,body.spzieh *{cursor:col-resize!important;user-select:none!important
 /* ================= Wo #props steht ================= */
 /* .grhin = Geschosshöhe und Decke, steht im Register Grundlagen */
 const leer=()=>{const s=props.querySelector('.sub');return !!(s&&/^Nichts gewählt/.test(s.textContent)&&![...props.children].some(e=>!e.matches('.ttl,.sub,.grhin')))||props.textContent.trim()===''};
-let LINKS=false;
-function ort(st){const l=!!(st&&st.el);if(l!==LINKS){LINKS=l;if(l)$('#kzCtx .kzcb').appendChild(props);else $('#propsh').after(props)}
- if(l){const cb=$('#kzCtx .kzcb'),t=$('#topt'),sym=/^ZS/.test(C.sel||'');if(sym?cb.lastElementChild!==t:cb.lastElementChild!==props)cb.appendChild(sym?t:props)}/* Symbol: zuerst die Masse, dann die Liste zum Tauschen */
+let LINKS=false,ST=null,WZ=false;
+function ort(st){ST=st;const wz=!!st&&!st.el&&st.key!=='t:sel'&&!leer()/* Werkzeug mit eigenen Einstellungen, z. B. Parkfeld */,l=!!(st&&st.el)||wz;if(l!==LINKS){LINKS=l;if(l)$('#kzCtx .kzcb').appendChild(props);else $('#propsh').after(props)}
+ if(l){const cb=$('#kzCtx .kzcb'),t=$('#topt'),sym=/^ZS/.test(C.sel||'')||wz;if(sym?cb.lastElementChild!==t:cb.lastElementChild!==props)cb.appendChild(sym?t:props)}/* Symbol: zuerst die Masse, dann die Liste zum Tauschen */
+ if(wz&&!WZ){pb.scrollTop=0;$('#kzCtx .kzcb').scrollTop=0}/* sonst stehen die Einstellungen über der weit gescrollten Liste */WZ=wz;
  auf()}
 (H.ctxNeu=H.ctxNeu||[]).push(st=>ort(st));
 
@@ -57,7 +58,7 @@ side.insertAdjacentHTML('afterbegin','<button type="button" id="sidetog" title="
 $('#checksh').insertAdjacentHTML('beforeend','<button type="button" id="sidex" title="Prüfung ausblenden">›</button>');
 $('#sidetog').onclick=()=>{AUF=true;ls('bzcad-spalte','auf');auf()};
 $('#sidex').onclick=()=>{AUF=false;ls('bzcad-spalte','zu');auf()};
-new MutationObserver(()=>{if(LINKS){const t=props.querySelector('.ttl');if(t)C.ctxUpdate()}else auf()}).observe(props,{childList:true});
+new MutationObserver(()=>{if(ST&&ST.el){if(props.querySelector('.ttl'))C.ctxUpdate()}else ort(ST)}).observe(props,{childList:true});
 new MutationObserver(()=>auf()).observe($('#checks'),{childList:true});
 
 /* ================= Breite ziehen ================= */

@@ -43,6 +43,9 @@ await p.click('button:has-text("Zone und Brandschutz")').catch(async()=>{await p
 const kid=await ev(()=>{const e={id:CAD.nid('ZS'),lv:CAD.M.cur,s:'kueche',p:[4,3],rot:0,w:3.6};CAD.M.symb.push(e);CAD.commit();return e.id});await wahl(kid);
 ok(await ev(()=>{const y=s=>{const e=document.querySelector('#kzCtx '+s);return e&&e.offsetWidth?e.getBoundingClientRect().top:NaN};return y('[data-zk="w"]')<y('[data-mbmod="0"]')&&y('[data-mbmod="0"]')<y('[data-mbos]')&&y('[data-mbos]')<y('[data-mbfa^="kfr"]')&&y('[data-mbfa^="kfr"]')<y('[data-mbfa^="kpl"]')&&y('[data-mbfa^="kpl"]')<y('.s3td>summary')&&!document.querySelector('.s3td').open}),'Küche: Breite, Module, Oberschränke, Front, Arbeitsplatte, dann «Symbol tauschen» zu');await bild('kueche');
 await p.click('#topt .s3td>summary');await p.click('#topt [data-zsym="tisch4"]');ok(await ev(i=>CAD.findAny(i).s==='tisch4',kid),'Symbol tauschen aufgeklappt: Klick tauscht');
+// Werkzeug mit eigenen Einstellungen: auch links (Parkfeld)
+await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.keyboard.press('y');await p.click('#topt [data-zsym="pp"]');await p.waitForTimeout(200);
+ok(await ev(()=>{const e=document.querySelector('#kzCtx [data-ppt]');return!!e&&e.offsetWidth>0&&!document.querySelector('#side #props')}),'Parkfeld: Anordnung links');await bild('parkfeld');await p.keyboard.press('Escape');await p.keyboard.press('v');
 // Prüfung zu: Wählen und Abwählen lässt den Plan stehen, auch mit der Maus
 await p.click('#sidex');await wahl(null);const pv0=await ev(()=>CAD.pv.cx);
 for(const id of [ids.wand,ids.raum]){await wahl(id);await wahl(null);await p.mouse.move(700,400);await p.keyboard.press('Escape')}

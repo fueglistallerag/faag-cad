@@ -140,7 +140,7 @@ let VOR=null;
 H.props.unshift(()=>{if(VOR){C.viewMode=VOR;VOR=null}if(!offen())return'';const T=A(),{E,v,X}=akt();if(C.sel&&!SEL&&(C.findAny(C.sel)||/^SDK:/.test(C.sel))){VOR=C.viewMode;C.viewMode='plan';return}
  if(!X)return'<p class="ttl">Detailplan</p><p class="sub">Nicht mehr im Modell.</p>';const kb=k=>`<button class="ib${ADD&&ADD.t===k?' on':''}" data-nzt="${k}">${TN[k]}</button>`,V=T.ansichten(K.a);
  return`<p class="ttl">${esc(T.titel(K.a))}</p><div class="btns">${V.map(([a,n])=>`<button class="ib${a===K.a?' on':''}" data-nzv="${esc(a)}">${esc(n)}</button>`).join('')}</div>
- <p class="sub">Teil anklicken: ziehen verschiebt, Masse rechts, Entf löscht. Wand, Türe, Fenster, Decke und Apparat ändern sich auch in Grundriss, Schnitt und 3D.</p>${T.props?T.props(K.a):''}
+ <p class="sub">Teil anklicken: ziehen verschiebt, Masse links, Entf löscht. Wand, Türe, Fenster, Decke und Apparat ändern sich auch in Grundriss, Schnitt und 3D.</p>${T.props?T.props(K.a):''}
  <p class="sub" style="margin-top:10px"><b>Nur auf diesem Plan ergänzen</b></p><div class="btns">${['txt','lin','re','mass'].concat(T.kote&&!T.kote(K.a)?[]:['kote']).map(kb).join('')}</div>
  ${SEL?`<p class="sub" style="margin-top:8px"><b>${TN[SEL.t]} gewählt</b>${SEL.an?' · geht mit dem Apparat mit':''}</p><div class="btns">${SEL.t==='txt'?'<button class="ib" data-nzt="aendern">Text ändern</button>':''}<button class="ib rot" data-nzt="weg">Löschen</button></div>`:''}
  <div class="btns" style="margin-top:10px"><button class="ib" data-nzt="blatt">${IP?'Ganzes Blatt':'Zum Planblatt'}</button>${IP?'<button class="ib rot" data-nzt="ab">Vom Blatt nehmen</button>':''}</div>`});

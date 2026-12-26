@@ -74,7 +74,7 @@ await p.click('[data-au="back"]');await p.click('[data-au="zu"]');await p.setVie
 ok(await p.evaluate(()=>CAD.team.parseMass('drei Meter fünf')===3.05&&CAD.team.parseMass('4.120')===4.12&&CAD.team.parseMass('drei komma vier fünf')===3.45),'Diktat-Zahlen');
 // 10. Freiform zeichnen
 await p.evaluate(()=>window.__cad.fitPlan());await p.waitForTimeout(200);
-await p.click('[data-pb="tm:ff"]');for(const [x,y] of [[970,420],[1050,420],[1060,480]])await p.mouse.click(x,y);await p.mouse.dblclick(975,485);await p.waitForTimeout(300);
+await p.click('[data-pb="tm:ff"]');{await p.evaluate(()=>{const c=CAD.pv;c.cx=8;c.cy=-6;c.s=45;CAD.renderPlan()});const Q=[];for(const q of [[4,-4],[8,-4],[8.5,-7],[4.3,-7.2]])Q.push(await p.evaluate(q=>{const r=CAD.svg.getBoundingClientRect(),s=CAD.W2S(q);return[r.left+s[0],r.top+s[1]]},q));for(const q of Q.slice(0,3))await p.mouse.click(...q);await p.mouse.dblclick(...Q[3])}await p.waitForTimeout(300);
 const ff=await p.evaluate(()=>CAD.M.forms.length&&CAD.M.forms[0]);ok(ff&&ff.poly.length===4,'Freiform gezeichnet');
 await p.fill('[data-tf="h"]','250');await p.press('[data-tf="h"]','Tab');await p.fill('[data-tf="top"]','40');await p.press('[data-tf="top"]','Tab');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>CAD.M.forms[0].h===2.5&&CAD.M.forms[0].top===.4),'Freiform Höhe/Loft');

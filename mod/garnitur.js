@@ -20,7 +20,7 @@ const DRUEBER='.grip,[data-grip],[data-ed],[data-tx],[data-sec],[data-door],[dat
 H.down.unshift((e,p)=>{if(e.button!==0||!an()||e.shiftKey||C.kontext&&C.kontext.MODE)return false;const t=e.target.closest&&!e.target.closest(DRUEBER)?treffer(p):null;
  if(!t){if(GW){weg();C.renderPlan();if(!C.sel)C.renderProps()}return false}
  const neu=!GW||GW.id!==t.id||GW.k!==t.k;if(C.sel||C.hl.size)C.select(null);GW={id:t.id,k:t.k};const s=app(),q=teil();ZG={p,s,t:q,t0:q&&{...q},ri:s.ri&&{...s.ri},bew:false};
- try{C.svg.setPointerCapture(e.pointerId)}catch(_){}C.renderPlan();C.renderProps();if(neu)C.say(nam()+': ziehen oder Pfeiltasten verschieben, Masse rechts, Entf lässt weg.');return true});
+ try{C.svg.setPointerCapture(e.pointerId)}catch(_){}C.renderPlan();C.renderProps();if(neu)C.say(nam()+': ziehen oder Pfeiltasten verschieben, Masse links, Entf lässt weg.');return true});
 const schieben=(D,rund)=>{if(GW.k==='rinne')A.rinneZiehen(ZG.s,ZG.ri,D,rund);else A.planZiehen(ZG.s,ZG.t,ZG.t0,D,rund)};
 H.move.unshift((e,p)=>{if(!ZG)return false;const d=sub(p,ZG.p);if(!ZG.bew&&Math.hypot(...d)*C.pv.s<=3)return true;ZG.bew=true;schieben(d,e.altKey?r4:halb);C.renderPlan();return true});
 const fertig=()=>{C.commit();C.renderPlan();C.renderProps()};
