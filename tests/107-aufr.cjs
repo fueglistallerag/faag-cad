@@ -15,14 +15,14 @@ ok(!r.blatt,'Knopf «Planblatt» oben weg (mod:projektwahl: Planblatt links und 
 await p.screenshot({path:'/tmp/aufr-kopf.png',clip:{x:0,y:0,width:1440,height:160}});
 // ---------- 2. Register ----------
 const tabs=await ev(()=>[...document.querySelectorAll('#rb [data-rbtab]')].map(b=>b.textContent));
-ok(!tabs.includes('Ansicht')&&tabs.includes('Beschriften')&&tabs.includes('Import/Export'),'kein Register «Ansicht»: '+tabs.join(', '));
+ok(!tabs.includes('Ansicht')&&tabs.includes('Zeichnen')&&!tabs.includes('Beschriften')&&!tabs.includes('Ändern')&&tabs.includes('Import/Export'),'kein Register «Ansicht»: '+tabs.join(', '));
 const alle=await ev(()=>[...document.querySelectorAll('#rb .rbb')].map(b=>b.textContent.replace(/\u00ad/g,'').trim()));
 ok(!alle.some(t=>/Geografischer Norden/.test(t)),'kein Schalter «Geografischer Norden»');
 {const st=await ev(()=>[...document.querySelectorAll('#rb .rbb')].filter(b=>b.textContent.replace(/\u00ad/g,'').trim()==='Stifte und Muster').map(b=>b.closest('.rbp').dataset.rbp));ok(st.length===1&&st[0]==='6','«Stifte und Muster» nur im Register Grundlagen (mod:menue7) '+st.join())}
 ok(alle.filter(t=>/^Schnitt/.test(t)).length===1&&alle.includes('Schnittlinie'),'Schnitt genau einmal: «Schnittlinie» ('+alle.filter(t=>/Schnitt/.test(t)).join('|')+')');
 ok(!alle.includes('Variante aus diesem Stand')&&!alle.includes('Bauablauf 4D'),'Variante aus diesem Stand und Bauablauf 4D nicht mehr in der Leiste');
-const ib=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Beschriften').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
-ok(ib.includes('Schnittlinie')&&ib.includes('Detail'),'Schnittlinie und Detail unter Beschriften');
+const ib=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Zeichnen').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
+ok(ib.includes('Schnittlinie')&&ib.includes('Detail'),'Schnittlinie und Detail unter Zeichnen (ein Register, Christian 26.12.2026)');
 const ix=await ev(()=>{const i=[...document.querySelectorAll('#rb [data-rbtab]')].find(b=>b.textContent==='Import/Export').dataset.rbtab;return [...document.querySelectorAll(`#rb [data-rbp="${i}"] .rbb`)].map(b=>b.textContent.replace(/\u00ad/g,'').trim())});
 ok(!ix.includes('Planblatt')&&ix.includes('PDF')&&ix.includes('Drucken'),'Export ohne «Planblatt», mit PDF/Drucken: '+ix.join(' | '));
 // Export über das Register (echter Klick)

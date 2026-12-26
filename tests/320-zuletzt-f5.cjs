@@ -32,11 +32,11 @@ for(const n in N){if(n==='nebeneinander')await p.evaluate(()=>{CAD.kamera.zu();_
 await p.waitForTimeout(3500);ok(SRV.posts===p0&&!await p.$('#bzKonf'),'angeschaut: nichts gespeichert, keine Frage ('+(SRV.posts-p0)+')');
 ok(await p.evaluate(()=>!('notizen' in (CAD.M.store||CAD.M))&&!('notizen' in CAD.M)),'angeschaut: die Liste der offenen Punkte schreibt nichts in die Zeichnung');
 // Register
-await p.click('#rb [data-rbtab="2"]');await p.evaluate(()=>CAD.RB.pbRun('s:B'));await p.waitForTimeout(700);
+await p.click('#rb [data-rbtab="5"]');await p.evaluate(()=>CAD.RB.pbRun('s:B'));await p.waitForTimeout(700);
 // Browser hat die Zeichnung nicht mehr: sie kommt langsam aus BAUZENTRO
 await p.evaluate(async()=>{for(const k of Object.keys(localStorage))if(/^bzcad-(bz-|proto)/.test(k))localStorage.removeItem(k);CAD.bzSpeicher.S.bereit=false;await new Promise(q=>{const r=indexedDB.deleteDatabase('bzcad-speicher');r.onsuccess=r.onerror=r.onblocked=q})});
 let vor=await lage();SRV.warte=1500;await p.addInitScript(()=>{for(const k of Object.keys(localStorage))if(/^bzcad-(bz-|proto)/.test(k)&&!sessionStorage.x320)localStorage.removeItem(k)});await p.reload({waitUntil:'commit'});await unruhe('rad');await bereit();SRV.warte=0;await p.evaluate(()=>{sessionStorage.x320=1});
-let nach=await lage();ok(vor===nach,'Zeichnung kommt langsam aus BAUZENTRO: gleiche Stelle'+(vor===nach?'':'\n   '+vor+'\n   '+nach));ok(await p.evaluate(()=>document.querySelector('#rb [data-rbtab="2"]').classList.contains('on')),'Register gleich');
+let nach=await lage();ok(vor===nach,'Zeichnung kommt langsam aus BAUZENTRO: gleiche Stelle'+(vor===nach?'':'\n   '+vor+'\n   '+nach));ok(await p.evaluate(()=>document.querySelector('#rb [data-rbtab="5"]').classList.contains('on')),'Register gleich');
 // selbsttätiges Neuladen, wenn eine Datei fehlt
 let weg=1;await p.route(/mod\/zuletzt\.js|mod\/raster\.js/,r=>weg-->0?r.fulfill({status:503,body:''}):r.fallback());vor=await lage();await p.reload({waitUntil:'commit'});await p.waitForTimeout(2500);await bereit();nach=await lage();ok(weg<0&&vor===nach,'selbsttätig neu geladen: gleiche Stelle'+(vor===nach?'':'\n   '+vor+'\n   '+nach));
 // selbst gewechselt bleibt, auch in einem neuen Fenster

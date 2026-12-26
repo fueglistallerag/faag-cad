@@ -76,7 +76,7 @@ await ev(()=>{CAD.setLevel('EG');CAD.scale=50;CAD.fitPlan();CAD.renderPlan()});a
 const masse=()=>ev(()=>[...document.querySelectorAll('#svg text')].filter(t=>/^\d{1,2}\.\d{2}/.test(t.textContent)&&!/m²/.test(t.textContent)&&!t.closest('[data-d50],[data-id^="F"],[data-id^="T"]')).length);
 const namen=()=>ev(()=>document.querySelectorAll('#svg text[data-tx^="r:"][data-tx$=":name"]').length);
 const m0=await masse(),n0=await namen();ok(m0>5&&n0>3,'Grundriss mit Massketten ('+m0+') und Raumnamen ('+n0+')');
-await p.click('#rb [data-rbtab="2"]');await p.click('#rb .rbb[title^="Beschriftung ein"]');await p.waitForSelector('#bsxMenu.on');
+await p.click('#rb [data-rbtab="0"]');await p.click('#rb .rbb[title^="Beschriftung ein"]');await p.waitForSelector('#bsxMenu.on');
 ok(await ev(()=>document.querySelectorAll('#bsxMenu [data-bsx]').length>=8),'eine Häkchen-Liste aller Beschriftungsarten');
 ok(!(await ev(()=>!!document.querySelector('#rb #chn')||!!document.querySelector('#rb #fbs'))),'keine Einzelknöpfe Massketten/Fensterbeschr. mehr');
 await p.click('#bsxMenu [data-bsx="mass"]');await p.waitForTimeout(300);

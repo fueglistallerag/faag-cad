@@ -9,7 +9,7 @@
 //    Visualisierung, Foto, Mengen/Kosten (Klappfeld von mod/hintergrund bleibt darüber frei).
 // 3. Doppelungen weg: Phase/Variante/Massstab/Darstellung/+ Geschoss oben rechts und im Register «Ansicht» die Knöpfe
 //    Grundriss/Schnitt/Fassade/3D, Geschosse, Nebeneinander, Varianten vergleichen, Haarlinien, Aufbauten-Tabelle, Werkplan,
-//    Visualisierung. mod:aufr: Register «Ansicht» ganz aufgelöst – Schnittlinie/Detail → Beschriften › Erzeugen, Stifte und Muster →
+//    Visualisierung. mod:aufr: Register «Ansicht» ganz aufgelöst – Schnittlinie/Detail → Zeichnen › Erzeugen, Stifte und Muster →
 //    Datei › Einstellungen: Büro, Geografischer Norden → «Plan drehen» (Rechtsklick), Bauablauf 4D → hier bei Visualisierung,
 //    «Variante aus diesem Stand» → hier im Feld Variante als «+ Variante …». Dieselben <select>/Knöpfe (#phsel, #vsel2, #ssel, #vtpl, #addlv,
 //    #hgmb) werden nur umgehängt; alles bleibt über Suchfeld (data-pb="st:…") und Tasten (3/Tab, I, Bild auf/ab) erreichbar.

@@ -6,10 +6,10 @@ const ok=(c,t)=>{if(!c)throw new Error('FEHLER: '+t);console.log('ok',t)};
 (async()=>{const {p,errs,zu}=await oeffnen({viewport:{width:1440,height:860}});
 try{
  const W=t=>p.waitForTimeout(t);
- const reihe=()=>p.evaluate(()=>[...document.querySelectorAll('#rb .rbp[data-rbp="0"] .rbg .rbb')].map(b=>b.querySelector('span').textContent.replace(/\u00ad/g,'')).join(','));
+ const reihe=()=>p.evaluate(()=>[...document.querySelectorAll('#rb .rbp[data-rbp="0"] .rbg .rbb:not(#lsMehr)')].sort((a,b)=>(a.id==='lsGear')-(b.id==='lsGear')).map(b=>b.querySelector('span').textContent.replace(/\u00ad/g,'')).join(','));
  await p.click('#rb [data-rbtab="0"]');await W(150);
  const r0=await reihe();console.log(r0);
- ok(r0==='Messen,Vermassen,Raum,Wand,Freiform,Fenster,Tür,Treppe,Bauteil,Dach,Zeichnen,Bibliothek,Referenzlinie,Leiste anpassen','kurze Reihe: '+r0);
+ ok(r0==='Messen,Vermassen,Raum,Wand,Freiform,Fenster,Tür,Treppe,Bauteil,Dach,Zeichnen,Bibliothek,Stutzen / Verlängern,Abrunden,Abbruch,Bauteiltypen,Text,Beschriftung,Kote,Achsraster,Hilfslinie,Referenzlinie,Schnittlinie,Detail,Kamera,Kanalleitung,Wolke,Änderungsliste,Freeze,Baueingabe,Listen,Fensterplan,Fenster fürs Devis,Beläge fürs Devis,Leiste anpassen','kurze Reihe: '+r0);
  ok(await p.evaluate(()=>!!document.querySelector('[data-pb="tm:vf"]')&&!!document.querySelector('[data-pb="k+:"]')&&[...document.querySelectorAll('[data-rbx]')].some(b=>/Garagentor/.test(b.textContent))),'ausgeblendete Knöpfe bleiben im Hintergrund (Suchfeld, Befehle)');
  await p.screenshot({path:'/tmp/ls/leiste.png',clip:{x:0,y:30,width:1100,height:110}});
 

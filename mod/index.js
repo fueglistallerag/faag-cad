@@ -220,3 +220,4 @@ import './kanalisation.js';// mod:kanalisation Kanalisationsplan aus dem Modell:
 import './schluss.js';// mod:schluss Schlusskontrolle aller Pläne auf Knopfdruck, Bericht vor der Ausgabe (Christian 26.12.2026)
 import './befehle.js';// mod:befehle Befehle des gewählten Bauteils fix in der Leiste oben (Christian 26.12.2026)
 import './leistenfarbe.js';// mod:leistenfarbe Symbole der Leiste in den Materialfarben der Pläne (Christian 26.12.2026)
+import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D in der Leiste oben statt über der Zeichnung (Christian 26.12.2026)

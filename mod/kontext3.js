@@ -24,11 +24,13 @@ function selIds(){return C.kontext&&C.kontext.selIds?C.kontext.selIds():(C.hl.si
 const ICON={
  mv:'M8 1v14M1 8h14M8 1l-2.5 2.5M8 1l2.5 2.5M8 15l-2.5-2.5M8 15l2.5-2.5M1 8l2.5-2.5M1 8l2.5 2.5M15 8l-2.5-2.5M15 8l-2.5 2.5',
  co:'M5 5h9v9H5zM2 11V2h9',
- ro:'M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3',
+ r9:'M3 2v11h11M3 6a7 7 0 0 1 7 7',
+ ro:'M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3.2h-3.2',
  dp:'M8 2v12M2 8h12M8 5.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5',
  mm:'M8 1v14M6 4L2 8l4 4zM10 4l4 4-4 4z',
  mw:'M1 8h14M4 6L8 2l4 4zM4 10l4 4 4-4z',
  ma:'M2 14L14 2M5 13l-3-1 1-3M11 3l3 1-1 3',
+ kop:'M8 1v14M6 4L2 8l4 4zM11 5.5v5M8.5 8h5',
  of:'M2 3h12M2 11h12M8 5v4M6.5 7.5L8 9l1.5-1.5',
  ar:'M2 5h3v6H2zM6.5 5h3v6h-3zM11 5h3v6h-3z',
  tr:'M2 12h7V3M9 12h5M12 10l2 2-2 2',
@@ -38,10 +40,7 @@ const ICON={
  del:'M3 4h10M6 4V2h4v2M4.5 4l.8 10h5.4l.8-10',
 };
 const ic=k=>`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>`;
-// gemerkte Werte der Felder (die Leiste wird bei jedem Neuzeichnen neu gebaut)
-const V={fx_w:'90',fx_d:'120',fx_n:'3',fx_a:'250',fx_k:false};
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#fxbar')&&t.id in V)V[t.id]=t.type==='checkbox'?t.checked:t.value},true);
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.closest&&t.closest('#fxbar')&&t.id in V)V[t.id]=t.type==='checkbox'?t.checked:t.value},true);
+const zahl=id=>C.numv(($('#'+id)||{}).value);
 const K3CSS=`#fxbar.k3bar{position:fixed;z-index:55;/* unter Dialogen (z 60) */background:#fff;border:1px solid #cfd6de;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:3px 4px;display:flex;flex-direction:column;gap:2px;margin:0;user-select:none;width:max-content}
 #fxbar.k3bar .k3r{display:flex;align-items:center;gap:1px}
 #fxbar.k3bar .k3c{display:inline-flex;align-items:center;gap:1px}
@@ -57,19 +56,17 @@ const K3CSS=`#fxbar.k3bar{position:fixed;z-index:55;/* unter Dialogen (z 60) */b
 
 // Kürzel aus der Kürzelliste (je Benutzer änderbar) für den Tooltip
 function kz(id,def){try{const L=C.kuerzelListe&&C.kuerzelListe.CMDS;const c=L&&L.find(x=>x.id===id);const m=C.kuerzel&&C.kuerzel.codeOf?C.kuerzel.codeOf(id):null;return m||(c&&c.codes&&c.codes[0])||def}catch(_){return def}}
+// Nur Symbole, gleiche Befehle und Reihenfolge wie die Leiste oben (Christian 26.12.2026); Befehle des Bauteils setzt mod/befehle.js in #fxK.
+// Abstand und Anzahl erscheinen beim Klick auf Versetzen/Reihe (mod/befehle.js «werte»).
 function barHtml(ids){const k=ids.map(C.kindOf),walls=k.filter(x=>x==='wall').length,opens=k.every(x=>x==='open');
- const B=(attr,icon,ti,code,dis,cls)=>`<span class="k3c"><button ${attr} title="${esc(ti)}${code?' ('+code+')':''}"${dis?' disabled':''}${cls?` class="${cls}"`:''}>${ic(icon)}</button></span>`;
- const I=(id,t,u,w=40)=>`<input id="${id}" type="number" value="${esc(V[id])}" title="${esc(t)}" style="width:${w}px">${u?`<span class="u">${u}</span>`:''}`;
- const sep='<span class="k3sep"></span>';
- if(opens){// Fenster/Tür: der Wand entlang
-  return `<div class="k3r">${B('data-k3="mv"','mv','Verschieben – der Wand entlang, Abstand tippen',kz('move','MV'))}${B('data-k3="co"','co','Kopieren',kz('copy','CO'))}${sep}`+
-   `<span class="k3c">${B('data-k3="arop"','ar','Reihe: Kopien der Wand entlang (Anzahl × Abstand, negativ = andere Richtung)',kz('array','AR'))}${I('fx_n','Anzahl Kopien','×',30)}${I('fx_a','Abstand Achse–Achse in cm','cm')}</span>${sep}${B('data-k3="del"','del','Löschen','Entf',0,'rot')}</div>`}
- return `<div class="k3r">${B('data-k3="mv"','mv','Verschieben – Richtung mit der Maus, Abstand tippen «1.20» + Enter',kz('move','MV'))}${B('data-k3="co"','co','Kopieren – Richtung zeigen, Abstand tippen',kz('copy','CO'))}${sep}`+
-  `<span class="k3c">${B('data-fx="dreh"','ro','Drehen mit der Maus um die Mitte: rastet bei 45°/90° und parallel zu Wänden und Parzelle, Winkel tippen + Enter',kz('rotate','RO'))}${I('fx_w','Winkel ° (gegen den Uhrzeigersinn)','°',34)}</span>${B('data-f2fx="drehpkt"','dp','Drehpunkt im Plan klicken, dann drehen')}${sep}`+
-  `${B('data-fx="spiegeln"','mm','Spiegeln an der senkrechten Achse durch die Mitte',kz('mirrorpick','MM'))}${B('data-f2fx="spw"','mw','Spiegeln an der waagrechten Achse')}${B('data-f2fx="spa"','ma','Spiegeln: Achse aus zwei Punkten klicken')}<span class="k3c"><label title="Original behalten, gespiegelte Kopie erstellen"><input id="fx_k" type="checkbox"${V.fx_k?' checked':''}>Kopie</label></span></div>`+
-  `<div class="k3r"><span class="k3c">${B('data-fx="versatz"','of','Versetzen: Kopie parallel im Abstand – Abstand tippen, dann Seite klicken',kz('offset','OF'),!walls)}${I('fx_d','Abstand cm','cm')}</span>${sep}`+
-  `<span class="k3c">${B('data-fx="reihe"','ar','Reihe: Kopien im gleichen Abstand – Anzahl × Abstand, dann Richtung klicken',kz('array','AR'))}${I('fx_n','Anzahl Kopien','×',30)}${I('fx_a','Abstand cm','cm')}</span>${sep}`+
-  `${B('data-fx="stutzen"','tr',walls===2?'Verbinden: beide Wände bis Ecke/T':'Stutzen/Verlängern bis an eine andere Wand (zwei Wände gewählt = Verbinden)',kz('trim','TR'),!walls)}${walls?B('data-fx="runden"','ab','Abrunden: zweite Wand anklicken – Radius 0 = Ecke, Radius tippen = Bogenwand',kz('fillet','AB'),walls>2):''}${B('data-fx="teilen"','sl','Teilen: Punkt auf der Wand klicken',kz('split','SL'),walls!==1||ids.length!==1)}${B('data-fx="ausrichten"','al','Ausrichten an der Flucht einer anderen Wand',kz('align','AL'),!walls)}${sep}${B('data-k3="del"','del','Löschen','Entf',0,'rot')}</div>`}
+ const B=(key,attr,ti,code,cls)=>`<span class="k3c"><button data-bfk="${key}" ${attr} title="${esc(ti)}${code?' ('+code+')':''}"${cls?` class="${cls}"`:''}>${ic(key)}</button></span>`;
+ const sep='<span class="k3sep"></span>',K='<span class="k3c" id="fxK"></span>',del=B('del','data-k3="del"','Löschen','Entf','rot');
+ const mv=B('mv','data-k3="mv"',opens?'Verschieben – der Wand entlang, Abstand tippen':'Verschieben – Richtung mit der Maus, Abstand tippen «1.20» + Enter',kz('move','MV'))+B('co','data-k3="co"','Kopieren – Richtung zeigen, Abstand tippen',kz('copy','CO'));
+ if(opens)return `<div class="k3r">${mv}${sep}${B('ar','data-k3="arop"','Reihe: Kopien der Wand entlang (Anzahl × Abstand, negativ = andere Richtung)',kz('array','AR'))}${sep}${del}</div><div class="k3r">${K}</div>`;
+ return `<div class="k3r">${mv}${sep}${B('r9','data-bfa="r9"','Drehen 90°')}${B('ro','data-fx="dreh"','Drehen mit der Maus um die Mitte: rastet bei 45°/90° und parallel zu Wänden und Parzelle, Winkel tippen + Enter',kz('rotate','RO'))}<input type="hidden" id="fx_w" value="90">${B('dp','data-f2fx="drehpkt"','Drehpunkt im Plan klicken, dann drehen')}${sep}`+
+  `${B('mm','data-fx="spiegeln"','Spiegeln an der senkrechten Achse durch die Mitte',kz('mirrorpick','MM'))}${B('mw','data-f2fx="spw"','Spiegeln an der waagrechten Achse')}${B('ma','data-f2fx="spa"','Spiegeln: Achse aus zwei Punkten klicken')}${B('kop','data-bfkop="1"','Beim Spiegeln das Original behalten')}${sep}`+
+  `${B('of','data-fx="versatz"','Versetzen: Kopie parallel im Abstand – Abstand tippen, dann Seite klicken',kz('offset','OF'))}${B('ar','data-fx="reihe"','Reihe: Kopien im gleichen Abstand – Anzahl × Abstand, dann Richtung klicken',kz('array','AR'))}</div>`+
+  `<div class="k3r">${B('tr','data-fx="stutzen"',walls===2?'Verbinden: beide Wände bis Ecke/T':'Stutzen/Verlängern bis an eine andere Wand (zwei Wände gewählt = Verbinden)',kz('trim','TR'))}${B('ab','data-fx="runden"','Abrunden: zweite Wand anklicken – Radius 0 = Ecke, Radius tippen = Bogenwand',kz('fillet','AB'))}${B('sl','data-fx="teilen"','Teilen: Punkt auf der Wand klicken',kz('split','SL'))}${B('al','data-fx="ausrichten"','Ausrichten an der Flucht einer anderen Wand',kz('align','AL'))}${sep}${del}${sep}${K}</div>`}
 function busy(){const m=C.kontext&&(C.kontext.MODE||C.kontext.MENU);return !!(SHIFT||m||C.drag||(C.kuerzelListe&&C.kuerzelListe.modus&&C.kuerzelListe.modus())||DG)}
 function buildBar(){const P=$('#props');const old=document.getElementById('fxbar');if(old)old.remove();
  if(!P||!inPlan()||C.tool!=='sel')return;const ids=selIds().filter(id=>id!=='PK'&&id!=='DACH');if(!ids.length)return;
@@ -125,17 +122,22 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(!(ids.length===1&&C.kindOf(ids[0])==='open'))C.say((a==='co'?'Kopieren':'Verschieben')+': Richtung mit der Maus zeigen, Abstand tippen «1.20» + Enter (oder «1.20 45°», «x y»). Klick setzt ab, Esc bricht ab.');
   const d=document.getElementById('fxbar');if(d)d.classList.add('weg');return}
  if(a==='del'){C.kontext.delSel(false);return}
- if(a==='arop'){C.say(reiheOpen(+C.numv(V.fx_n),C.numv(V.fx_a)/100));return}},true);
-// Enter in den Feldern Abstand/Anzahl löst den Befehl aus (Drehen macht mod/fang2.js)
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(!t||!t.closest||!t.closest('#fxbar'))return;
- if(t.id==='fx_d'){e.preventDefault();e.stopPropagation();C.fang.fxStart('versatz')}
- else if(t.id==='fx_n'||t.id==='fx_a'){e.preventDefault();e.stopPropagation();const ids=selIds();if(ids.length&&ids.every(i=>C.kindOf(i)==='open'))C.say(reiheOpen(+C.numv(V.fx_n),C.numv(V.fx_a)/100));else C.fang.fxStart('reihe')}},true);
-
+ if(a==='arop'){C.befehle.werte('arop');return}},true);
 /* ---------- Rechtsklick: kurzes Menü, Rest unter «Mehr …» ---------- */
 // Ins «Mehr …» wandern die allgemeinen, selten gebrauchten Einträge (Spiegeln waagrecht, Abbruch Stück, Stich, Eigenschaften).
 // Was ein Modul für genau diese Bauteilart anbietet (Öffnungsart, Flügel, Grösse, Vorhangschiene …), bleibt oben: das ist das Wichtigste.
 const MEHR=[/^Spiegeln ↕$/,/^Aufbauten als Tabelle/,/^Typ bearbeiten/,/^Abbruch \(Stück\)$/,/^Stich ändern/,/^Eigenschaften$/];
-H.ctxKurz.push((L,ctx)=>{if(!ctx.id)return L;const mehr=L.filter(r=>r&&r.t&&MEHR.some(re=>re.test(r.t)));if(mehr.length<2)return L;
+// Was die Leiste sonst noch kann (Versetzen, Reihe, Stutzen …): steht auch im Rechtsklick; ausgeführt wird immer der Knopf der Minileiste.
+const knopf=k=>()=>{const b=document.querySelector(`#fxbar [data-bfk="${k}"]`);if(b)b.click()};
+const istSym=id=>{const e=C.findAny(id);return !!(e&&e.s&&C.SYMB&&C.SYMB.SYM[e.s])};
+function weitere(L,ids){if(!inPlan()||C.tool!=='sel')return[];const k=ids.map(C.kindOf),walls=k.filter(x=>x==='wall').length,sym=ids.every(istSym),o=[],E=(key,t)=>o.push({t,f:knopf(key),mehr:true});
+ if(ids.length===1&&k[0]==='open'){E('ar','Reihe …');return o}
+ if(!L.some(r=>r&&r.t==='Drehen frei …'))return o;
+ if(!sym){E('dp','Drehen um Punkt …');E('ma','Spiegeln an Achse …')}
+ if(walls)E('of','Versetzen …');E('ar','Reihe …');
+ if(walls){E('tr',walls===2?'Verbinden':'Stutzen / Verlängern …');if(walls<=2)E('ab','Abrunden …');if(walls===1&&ids.length===1)E('sl','Teilen …')}
+ if(walls||sym)E('al',sym?'Ausrichten an Wand':'Ausrichten an Flucht …');return o}
+H.ctxKurz.push((L,ctx)=>{if(!ctx.id)return L;const mehr=[...L.filter(r=>r&&r.t&&MEHR.some(re=>re.test(r.t))),...weitere(L,ctx.ids)];if(mehr.length<2)return L;
  const rest=L.filter(r=>!mehr.includes(r)),i=rest.findIndex(r=>r&&r.t&&/^(Löschen|Abbruch \(gelb\))$/.test(r.t));
  const out=i>=0?[...rest.slice(0,i),{t:'Mehr …',key:'›',sub:()=>mehr},'-',...rest.slice(i)]:[...rest,'-',{t:'Mehr …',key:'›',sub:()=>mehr}];
  return out.filter((r,k)=>!(r==='-'&&out[k-1]==='-'))});
@@ -238,7 +240,7 @@ function ausweichen(){if(!inPlan()||!C.sel||C.kindOf(C.sel)!=='open')return;cons
  if(changed&&!ausweichen.busy){ausweichen.busy=true;try{C.nachfuehren()}finally{ausweichen.busy=false}}}
 H.refresh.push(()=>requestAnimationFrame(()=>{try{ausweichen()}catch(e){console.warn(e)}}));
 
-C.kontext3={buildBar,place,reiheOpen,setAng,angNow,blockDoor,blockOn,isAW,OFF,get DG(){return DG}};
+C.kontext3={ICON,zahl,buildBar,place,reiheOpen,setAng,angNow,blockDoor,blockOn,isAW,OFF,get DG(){return DG}};
 // Zahl während Verschieben/Drehen/Bogen (mod/kontext): sofort ausführen, nicht über die KI-Vorschau (mod/ki.js), die den laufenden Modus verliert
 H.run=H.run||[];H.run.unshift(q=>{const m=C.kontext&&C.kontext.MODE;if(!m)return false;const t=String(q).trim().toLowerCase().replace(/,/g,'.');
  if(!/^-?\d+(\.\d+)?\s*(cm|m)?(\s+-?\d+(\.\d+)?\s*°?)?$/.test(t))return false;let r=null;try{r=C.local(q)}catch(e){console.warn(e)}if(r)C.say(r);return true});

@@ -307,7 +307,7 @@ function opAusrichten(tw,p){const ids=selIds().filter(id=>C.kindOf(id)==='wall'&
 // Bearbeiten im Plan: Punkte klicken
 const FXTXT={dreh:'Drehpunkt anklicken (Esc bricht ab).',spiegeln:'Ersten Punkt der Spiegelachse anklicken.',versatz:'Seite anklicken, auf der die Kopie entstehen soll.',stutzen:'Zielwand anklicken.',teilen:'Punkt auf der Wand anklicken, wo geteilt wird.',reihe:'Richtung anklicken (vom gewählten Bauteil aus).',ausrichten:'Flucht (Wandseite) der Zielwand anklicken.'};
 function fxStart(op){if((op==='stutzen'||op==='runden')&&C.abrunden)return C.abrunden.start(op);/* mod:abrunden bleibendes Werkzeug */if(!selIds().length&&op!=='teilen'){C.say('Zuerst Bauteile wählen.');return 'Zuerst Bauteile wählen.'}if(C.tool!=='sel')C.setTool('sel');
- FX={op,pts:[]};FXBASE=op==='reihe'||op==='versatz'?center(movable(selIds())):null;C.say(FXTXT[op]);C.renderPlan();return FXTXT[op]}
+ FX={op,pts:[]};FXBASE=op==='reihe'||op==='versatz'?center(movable(selIds())):null;C.say(FXTXT[op]);C.renderPlan();if((op==='versatz'||op==='reihe')&&C.befehle)C.befehle.werte(op);/* Abstand und Anzahl eintippen */return FXTXT[op]}
 function val(id,def){const e=document.getElementById(id);const v=e?C.numv(e.value):NaN;return isNaN(v)?def:v}
 function fxClick(e,p){const op=FX.op,s=C.snapPoint(p,{ends:true,faces:true}),q=s.p;let r=null;
  if(op==='dreh'){FX=null;r=opDreh(val('fx_w',90),q)}

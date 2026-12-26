@@ -229,7 +229,7 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
 H.planDraw.push(lv=>{const z=zeigen(lv);if(C.PRINTING)KA.vp=false;if(!z)return'';try{return zeichne()}catch(e){console.warn('kanalisation',e);return''}});
 
 /* ================= Werkzeug «Kanalleitung», Anschlusspunkt ================= */
-const TOOL='kanal';{const t=[TOOL,'Kanalleitung','','<path d="M3 17h7v-6h7M17 8v6M14 11h6"/><circle cx="3" cy="17" r="1.6"/>'];t.tab='Beschriften';t.group='Pläne';/* Register Beschriften › Pläne (Platz bei 1024 px, Test 122): die kurze Reihe «Zeichnen» bleibt (Test 103); zudem Knöpfe im Feld Kanalisation */C.TOOLS.push(t);C.toolsUI()}
+const TOOL='kanal';{const t=[TOOL,'Kanalleitung','','<path d="M3 17h7v-6h7M17 8v6M14 11h6"/><circle cx="3" cy="17" r="1.6"/>'];t.tab='Beschriften';t.group='Pläne';/* Register Zeichnen › Pläne (Platz bei 1024 px, Test 122): die kurze Reihe «Zeichnen» bleibt (Test 103); zudem Knöpfe im Feld Kanalisation */C.TOOLS.push(t);C.toolsUI()}
 function an(on){KA.an=on;if(on){if(C.viewMode!=='plan')(C.setView||window.__cad.setView)('plan');if(C.M.cur!==L0().id)C.setLevel(L0().id);if(C.fitPlan)try{C.fitPlan()}catch(e){}}C.renderPlan();C.renderProps&&C.renderProps();C.pbUI&&C.pbUI()}
 const fang=p=>{const v=rechnen();let best=null;if(v)for(const n of v.N){const e=dist(n.p,p);if(e<.35&&(!best||e<best.e))best={e,p:n.p}}return best?best.p.slice():p};
 H.toolOpt.push(t=>{if(t!==TOOL){KA.draw=null;return''}if(!KA.an)queueMicrotask(()=>an(true));

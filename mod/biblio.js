@@ -331,10 +331,6 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-biba]');if(!b)return;const el=C.sel&&C.findAny(C.sel);if(!el||!/^BB/.test(el.id))return;
  if(b.dataset.biba==='rot')el.rot=((+el.rot||0)+90)%360;else el.mir=!el.mir;C.commit()});
 
-// allgemeines Drehen/Spiegeln der Leiste ausblenden: dafür stehen «Drehen 90°» und «Spiegeln» im Eigenschaftenfeld (wie mod:symbole)
-H.refresh.push(()=>{const fx=document.getElementById('fxbar');if(!fx)return;const ids=C.hl&&C.hl.size?[...C.hl]:(C.sel?[C.sel]:[]);if(!ids.length||!ids.every(i=>/^BB\d+$/.test(i)))return;
- for(const op of ['dreh','spiegeln']){const b=fx.querySelector(`[data-fx="${op}"]`);if(b&&b.parentElement)b.parentElement.style.display='none'}});
-
 /* ================= 3D ================= */
 const GEO=new Map();
 function geoOf(lib){const o=libOf(lib);if(!o||!o.geo||!o.geo.v)return null;/* mod:fotobib geo:{format:'billboard'|'glb'} ohne Netz */if(GEO.has(lib))return GEO.get(lib);const g={v:unb64(o.geo.v,Int16Array),ix:unb64(o.geo.i,o.geo.i32?Uint32Array:Uint16Array),m:o.geo};GEO.set(lib,g);return g}
