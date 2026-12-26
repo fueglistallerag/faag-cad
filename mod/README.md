@@ -28,6 +28,9 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `props` | `(el, selId)` beim Eigenschaftenfeld: gewähltes Bauteil links (`#kzCtx`), offene Ansicht rechts (mod/spalte.js) | HTML oder nichts |
 | `toolOpt` | `(tool)` Optionen des gewählten Werkzeugs | HTML |
 | `toolAnsicht` | `(tool)` Werkzeug in Schnitt/Fassade gewählt (mod/messen.js) | `true` = bleibt dort, `'sel'` = eigener Modus übernimmt, nichts = Wechsel in den Grundriss mit Meldung |
+| `planOben` | `()` im Grundriss zuoberst, auch über Zusätzen anderer `planDraw` (Messen, Fangzeichen, Vorschau) | SVG-Text, nur Bildschirm |
+| `elevOben` | `()` dasselbe in Schnitt und Fassade (mod/messen.js) | SVG-Text, nur Bildschirm |
+| `fangKreise` | `()` Kreise fürs Fangen: Mitte, Rand, Gegenpunkt «Durchmesser» (mod/fang.js; Rohre aus `C.kanal.formen()`) | `[{c,r,lab}]` |
 | `down`/`move`/`up`/`dbl` | `(event, punktInMetern)` im Grundriss | `true` = erledigt, Kern macht nichts mehr |
 | `keys` | `(event, taste)` | `true` = erledigt |
 | `commands` | `(textKlein, textOriginal)` Befehlszeile | Antworttext oder nichts |
@@ -148,6 +151,8 @@ Lift und Schacht als ein Bauteil (mod:liftschacht): Feld `sch:1` am Lift. Schach
 Einrichtung, Deko, Technik, Personen, Baustelle (mod:einrichtung): weitere Einträge für die Tabelle aus `mod/aussen.js`, angemeldet mit `C.aussen.dazu({schlüssel: Eintrag})`. Zusätzliche Flags: `innen` (Geschossboden, nicht in Situation/Fassade/Schnitt, `sch` = doch), `auf` (steht auf der `platte` des Möbels darunter, `e.hz` übersteuert), `nosit`, `sw` (nie rot im Umbau), `fb` (feste Farbe), `rr` (Radius `e.r`), `rb` (Mass je Stück `e.rb`), `ic` (eigenes Listenbild). Körper `r:[x,y,[[Radius,Höhe]…]]` = Drehkörper. Baustelle: `KATALOG` ist eine Kopie von `STARTKATALOG` in faag-automate `src/lib/bauinstallation.ts`; ändert er dort, hier nachführen. Test 202.
 
 Werkplan 1:50 (mod:legende, mod:werk50; Vergleich mit den Ausführungsplänen 597/617, 24.12.2026): `mod/legende.js` erkennt den Werkplan (`C.legende.istWerk(S)`) und schaltet Legende, Abkürzungen, Standardtexte und Türliste von selbst zu; von Hand gesetzte Häkchen gehen vor. Bürotexte in `localStorage` `bzcad-buero` (`stdtext`, `akustik`). `mod/werk50.js`: Türnummern `tuerNr`, Kette «fertiges Licht», Fassadenpfeile, Türliste, Koten in Schnitt und Fassade, Erdbebenwand `w.erdb`, Planverweise. Neue Blattart anmelden: Eintrag in `C.werk50.VERW`, dann steht «siehe Plan Nr. …» im Raumstempel. Öffnungsmasse im Modell = Rohmass; fertiger Sturz = `C.d50.lapOf(x)` tiefer. Tests 240, 241.
+
+Schnittmasse (mod:schnittmass): bleibende Masse in Schnitt und Fassade, `M.smass`, Kennung `SM…`, Lage bezogen auf Wand, Öffnung oder Geschoss (`r`), laufen mit. `C.schnittmass.lose()` nennt Masse ohne Bauteil, die Schlusskontrolle meldet sie.
 
 Dachaufsicht (mod:dachaufsicht): Zeichenebene `'~DA'` über dem obersten Geschoss, solange es ein Dach gibt. `C.M.cur==='~DA'`, `C.lvOf('~DA')` kennt sie, `C.M.levels` nicht; was dort gezeichnet wird, trägt `lv:'~DA'`. Zeichnen über `planDraw`, Geometrie (Dachflächen, Aufbauten, Terrassen) `C.dachaufsicht.geo()`. Haken `lvX`, `extX`, `toolLv` im Kern. Blatt 1:50 mit Tabelle: `C.dachaufsicht.blatt()` (Knopf «Planblatt»).
 

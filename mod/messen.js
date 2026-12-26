@@ -91,6 +91,7 @@ const planAn=()=>C.viewMode==='plan'&&!C.PRINTING&&!C.inVP;
 H.planDraw.push(()=>{if(!planAn())return'';const s=H.planOben.map(f=>{try{return f()||''}catch(e){console.warn('messen',e);return''}}).join('');
  if(!PG){PG=document.createElementNS('http://www.w3.org/2000/svg','g');PG.setAttribute('data-oben','1');PG.setAttribute('class','hint');PG.setAttribute('pointer-events','none')}
  if(PG.__s!==s){PG.innerHTML=s;PG.__s=s}
+ if(!s&&PG.parentNode)PG.remove();
  if(s&&!PG.parentNode)queueMicrotask(()=>{if(planAn()&&PG.__s&&!PG.parentNode)C.svg.appendChild(PG)});// Bild blieb stehen: planPost läuft dann nicht
  return''});
 H.start.push(()=>setTimeout(()=>{(H.planPost=H.planPost||[]).push(()=>{if(planAn()&&PG&&PG.__s)C.svg.appendChild(PG)})},0));

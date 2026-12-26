@@ -24,7 +24,7 @@ function bezuege(D){const o=null0(D.E),T=new Map();
 function bezug([s,z],B){const L=[...B.T.values()].sort((a,b)=>a.wand-b.wand),nah=(a,b)=>Math.abs(a-b)<GENAU,inn=(v,a,b,t)=>v>a-t&&v<b+t;let rs=null,rz=null;
  for(const t of L)if(!rs&&inn(z,t.z0,t.z1,.05))for(const k of ['s0','s1'])if(!rs&&nah(t[k],s))rs=[t.id,k,r5(s-t[k])];
  // Schichtgrenze in einer geschnittenen Wand: fester Abstand zur Wandfläche
- for(const t of L)if(!rs&&t.wand&&t.cut&&inn(s,t.s0,t.s1,.01)&&inn(z,t.z0,t.z1,.6)){const k=s-t.s0<t.s1-s?'s0':'s1';rs=[t.id,k,r5(s-t[k])]}
+ for(const t of L)if(!rs&&t.wand&&t.cut&&inn(s,t.s0,t.s1,.03)&&inn(z,t.z0,t.z1,.6)){const k=s-t.s0<t.s1-s?'s0':'s1';rs=[t.id,k,r5(s-t[k])]}
  for(const t of L)if(!rs)for(const k of ['s0','s1'])if(!rs&&nah(t[k],s))rs=[t.id,k,r5(s-t[k])];
  // Rahmen, Führung, Glas: fester Abstand zur Leibung derselben Öffnung
  for(const t of L)if(!rs&&!t.wand&&inn(s,t.s0,t.s1,.25)&&inn(z,t.z0,t.z1,.05)){const k=s-t.s0<t.s1-s?'s0':'s1';if(Math.abs(s-t[k])<.25)rs=[t.id,k,r5(s-t[k])]}
