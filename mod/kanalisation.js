@@ -292,7 +292,10 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
 
 /* ================= Grundrisse › Kanalisation, Planblatt, Prüfung ================= */
 const hat=()=>{try{return!!rechnen()}catch(e){return false}};
-H.pbClick.unshift(k=>{if(k==='ka'){an(true);return true}if(KA.an&&k!=='ka'){KA.an=false}return false});
+// «ka:plan» ist die Kanalisation, «ka:KA1» eine Kamera (Christian 26.12.2026: «springt der Plan auf die Kanalisation»)
+H.pbClick.unshift((k,v)=>{if(k==='ka'&&v==='plan'){an(true);return true}return false});
+// jeder andere Eintrag links verlässt sie, auch das Geschoss selbst
+document.addEventListener('click',e=>{const l=KA.an&&e.target.closest&&e.target.closest('#pbtree [data-pb]');if(l&&l.dataset.pb!=='ka:plan'){KA.an=false;KA.draw=null}},true);
 function eintrag(){const u=document.querySelector('#pbtree>[data-g="gr"]>ul');if(!u||u.querySelector('[data-pb="ka:plan"]'))return;const on=KA.an&&C.viewMode==='plan';
  u.insertAdjacentHTML('beforeend',`<li data-pb="ka:plan" draggable="true" class="${on?'on':''}" title="Kanalisation: Netz von selbst aus Apparaten und Fallrohren im untersten Geschoss. Linien von Hand mit «Kanalleitung».">Kanalisation</li>`);
  if(on)u.querySelectorAll(`[data-pb="l:${L0().id}"]`).forEach(x=>x.classList.remove('on'))}
