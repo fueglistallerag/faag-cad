@@ -41,13 +41,13 @@ const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0))
 /* ---------- Fensterbeschriftung im Grundriss: ein Block vor der Öffnung ---------- */
 // Zeilen parallel zur Fassade (auch bei gedrehtem Plan, C.txtW). at(k) = Bildpunkt k mm vor der Fassade.
 // data-fb = Richtung nach aussen und halbe Öffnung (Bildpunkte): mod/masszahl.js rückt den Block damit an eine freie Stelle.
-// Fensterkoten im Grundriss wie 597/617: nur UK Sturz und OK Brüstung. Nummer und Typ stehen in Fassade, Fensterplan und Liste (26.12.2026)
-function fbsBlock(x,w,I,koten,isS,at){const fs=C.T(2.0);if(fs<5)return'';const lz=C.lvOf(w.lv).z,ang=f1(angOf(I)),licht=(x.w-2*lapOf(x))*C.pv.s,K=koten?fkoten(x,lz).reverse()/* wie 597-11Z: Sturz fertig, Sturz roh, Schwelle oder Brüstung */:[],k0=4.2,dk=2.2;if(!K.length)return'';
+// Zuoberst braun die Fensternummer («unbedingt», Christian 26.12.2026), darunter UK Sturz und OK Brüstung wie 597/617. Der Typ steht in Fensterplan und Liste.
+function fbsBlock(x,w,I,koten,isS,at){const fs=C.T(2.0);if(fs<5)return'';const lz=C.lvOf(w.lv).z,ang=f1(angOf(I)),licht=(x.w-2*lapOf(x))*C.pv.s,K=koten?fkoten(x,lz).reverse()/* wie 597-11Z: Sturz fertig, Sturz roh, Schwelle oder Brüstung */:[],nr=posNr(x),k0=4.2,dk=2.2,dn=nr&&K.length?.35:0/* Luft unter der Nummer */;if(!K.length&&!nr)return'';
  const z=(k,[fill,t,a])=>{const c=at(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${ang})" dominant-baseline="middle" fill="${fill}"${a}>${esc(t)}</text>`};
  // von oben nach unten gelesen: der Sturz zuerst. Liegt aussen oben, steht die letzte Zeile zunächst an der Fassade
  const a=at(0),b=at(1),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,aus=[(b[0]-a[0])/l,(b[1]-a[1])/l],w0=+ang*Math.PI/180,oben=-aus[0]*Math.sin(w0)+aus[1]*Math.cos(w0)<0,
-  L=K.map(t=>[isS?'#0a84ff':'#111',t,` font-size="${f1(fs*.9)}"`]);
- const o=L.map((q,i)=>z(k0+(oben?L.length-1-i:i)*dk,q)).join('');
+  L=[...(nr?[[isS?'#0a84ff':BR,nr,` font-size="${f1(fs*1.2)}" data-tx="o:${x.id}:nr"`]]:[]),...K.map(t=>[isS?'#0a84ff':'#111',t,` font-size="${f1(fs*.9)}"`])];
+ const o=L.map((q,i)=>z(k0+(oben?L.length-1-i:i)*dk+(oben?!i:i)*dn,q)).join('');
  return`<g pointer-events="none" data-d50="fbs" data-fb="${aus.map(v=>v.toFixed(4)).join(',')},${f1(licht/2)}" data-fbo="${x.id}" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">${o}</g>`}
 
 /* ---------- Grundriss: Tür und Fenster (Haken openSym, umhüllt die Kerndarstellung) ---------- */
