@@ -17,7 +17,7 @@ function dabei(o){if(o.kind!=='tuer'||o.ab||o.ph==='b'||o.art||o.w<.5||o.ea&&o.e
 const schl=o=>{const w=wandVon(o),S=seiten(o);return JSON.stringify([o.ea||'',o.typ||'',Math.round(o.w*200),Math.round(o.h*200),Math.round((o.sill||0)*100),C.leibO(o)?Math.round(C.lapO(o)*200):0,o.bsk||'',w.type||'',o.ea==='haustuer'?+o.st||.4:0,S.some(istGar),o.swing||''])};
 const alle=()=>C.M.levels.flatMap(l=>C.M.open.filter(o=>dabei(o)&&wandVon(o).lv===l.id));
 function gruppen(){const G=new Map();for(const o of alle())(G.get(schl(o))||G.set(schl(o),[]).get(schl(o))).push(o);return[...G.values()]}
-const nr=o=>o.nr||cm(o.w)+'/'+cm(o.h);
+const nr=o=>o.nr||cm(C.tuerMass(o,'w'))+'/'+cm(C.tuerMass(o,'h'));/* mod:leibung wie im Grundriss: Durchgang, nicht Rohmass */
 const art=o=>o.ea==='garage'?TYP[o.typ||'sek']||'Tor':o.ea==='haustuer'?'Haustür':C.d20.aussen(o,wandVon(o))?'Aussentür':seiten(o).some(istTrh)?'Wohnungseingangstür':seiten(o).some(istGar)?'Tür zur Garage':'Innentür';
 
 /* ================= 2. Lage und Masse ================= */
@@ -85,7 +85,7 @@ function angaben(E,z,blk){const X=lage(E);if(!X)return['!Tür nicht mehr im Mode
   if(Math.abs(X.DK)&&X.lv.h-FA-X.DK<X.h+C.torBH(o)-.005&&(o.typ||'sek')!=='roll')N.push('!Sturzhöhe reicht nicht: Decke auf '+C.fm(X.lv.h-FA-X.DK)+' m, nötig '+C.fm(X.h+C.torBH(o))+' m.')}
  else{const L=X.B1-X.B0;z(A,'dg','Durchgang',mass(L,X.h-R));z(A,'rah',X.RA?'Rahmen':'Zarge',X.RA?cm(R)+' cm'+(b?', davon 2 cm sichtbar aussen':''):'Umfassungszarge '+cm(X.T)+' cm Wand');const F=blk('Ausführung');z(F,'mat','Material Blatt / Rahmen','');z(F,'gla','Glaseinsatz','');z(F,'ga','Griff aussen','');z(F,'gi','Drücker innen','');z(F,'schl','Schloss, Schliessung','');z(F,'schw','Schwelle, Dichtung','');z(F,'far','Farbe, Oberfläche','');if(X.RA)z(F,'uw','Wärmedämmwert U','');
   z(F,'bs','Brandschutz',o.bsk?o.bsk.replace(/(\d)/,' $1')+', selbstschliessend':X.RA&&!X.S.some(istGar)?'keine Anforderung eingetragen':'');
-  if(L<.795)N.push('!Durchgang unter 80 cm: Tür verbreitern (SIA 500 Ziff. 3.3).')}
+  if(L<.795)N.push('!Durchgang unter 80 cm: Tür verbreitern.')}
  N.push('Höhen ab OK fertig Boden, 0 = '+kz(X.lv.z)+'.','!Masse vor Ort kontrollieren.');return N}
 
 /* ================= 5. Anmelden ================= */
