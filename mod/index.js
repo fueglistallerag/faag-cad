@@ -145,6 +145,7 @@ import './ug6.js';// mod:ug6 leeres UG mit EG als Unterlage und «Wände überne
 import './trennung.js';// mod:trennung Dämmung läuft an der Hausecke durch die Aussenwand (Loggia, kalte Räume), Christian 25.12.2026
 import './rinne.js';// mod:rinne Rinne vor Fenstertüren auf Terrassen (Christian 25.12.2026, Merkblatt GH FD 1/11)
 import './balkon.js';// mod:balkon Brüstung einer Loggia nach aussen ziehen = Balkon (Boden, Decke, Seiten gehen mit), Fang an Hausecken, Hinweis Statik
+import './loggia.js';// mod:loggia offene Nische im Geschoss = Raum «Loggia» (wenn gedeckt), Lücke in der Raumkante melden, Christian 26.12.2026
 import './beschr7.js';// mod:beschr7 Beschriftungen über Belägen, Kote = OK Belag, Garage automatisch
 import './pruef7.js';// mod:pruef7 Prüfliste ohne Flut (gleiche Ursache = eine Meldung), Fugenplan genau, Türanschlag schräg, Wolke um alles Geänderte
 import './blatt7.js';// mod:blatt7 Nachweisblätter sauber: nur Gebäude und Flächen, festes Raster, Baugespann Untergrund (Wiese/Belag/Dach)
