@@ -30,7 +30,7 @@ const zeit=t=>{const d=new Date(t),z=d.toLocaleTimeString('de-CH',{hour:'2-digit
 /* ================= Zustand ================= */
 const S={bereit:false,v:0,fp:null,am:null,anl:{},offen:null/* Unterlagen, die noch geladen werden */,ruhig:true/* nichts gespeichert, seit nichts getan wurde */,schmutz:false,tat:0/* zuletzt hier gezeichnet */,
  laeuft:null,nochmal:false,konf:null,fehler:null/* {art,text} */,lokOk:true,art:null/* Art des nächsten Speicherns */,warte:0};
-let EINGABE=0;for(const t of['pointerdown','keydown','drop','paste'])window.addEventListener(t,e=>{if(e.isTrusted)EINGABE=Date.now()},true);
+let EINGABE=0;for(const t of['pointerdown','keydown','drop','paste'])window.addEventListener(t,e=>{if(e.isTrusted&&document.documentElement.classList.contains('bereit'))EINGABE=Date.now()},true);// Klick oder Taste, solange noch die Ladeansicht steht, ist kein Zeichnen
 
 /* ================= Browser: IndexedDB als zweiter Ort ================= */
 let dbP=null;

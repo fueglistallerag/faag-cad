@@ -30,6 +30,7 @@ for(const n in N){if(n==='nebeneinander')await p.evaluate(()=>{CAD.kamera.zu();_
  const vor=await lage(),w=wie[i++%4];await p.reload({waitUntil:'commit'});await unruhe(w);await bereit();const nach=await lage();ok(vor===nach,n+' nach F5'+(w?' mit '+w:'')+(vor===nach?'':'\n   '+vor+'\n   '+nach));await p.screenshot({path:'/tmp/t320-'+i+'.png'});
  if(n==='nebeneinander')await p.evaluate(()=>CAD.status.act('einz'))}
 await p.waitForTimeout(3500);ok(SRV.posts===p0&&!await p.$('#bzKonf'),'angeschaut: nichts gespeichert, keine Frage ('+(SRV.posts-p0)+')');
+ok(await p.evaluate(()=>!('notizen' in (CAD.M.store||CAD.M))&&!('notizen' in CAD.M)),'angeschaut: die Liste der offenen Punkte schreibt nichts in die Zeichnung');
 // Register
 await p.click('#rb [data-rbtab="2"]');await p.evaluate(()=>CAD.RB.pbRun('s:B'));await p.waitForTimeout(700);
 // Browser hat die Zeichnung nicht mehr: sie kommt langsam aus BAUZENTRO
