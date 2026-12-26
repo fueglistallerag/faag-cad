@@ -60,6 +60,9 @@ function umriss(){const key=(C.tempo&&C.tempo.geoKey?C.tempo.geoKey():C.VER)+'|'
  if(!F&&polys.length)F=C.hull2(polys.flat());if(F&&F.length>=3)F=sauber(F);else F=null;FP.k=key;FP.v=F;return F}
 // Achsen des Hauses: längste Kante
 function achsen(F){let u=[1,0],b=0;for(let i=0;i<F.length;i++){const d=sub(F[(i+1)%F.length],F[i]),l=len(d);if(l>b){b=l;u=nrm(d)}}return{u,v:[-u[1],u[0]]}}
+// Umriss für den Ring ohne kleine Vorsprünge (< 30 cm, z. B. Kellerwand 911): sonst Zickzack mit 10-cm-Stücken
+function glatt(P0){let P=P0.slice();for(let ch=true;ch&&P.length>3;){ch=false;for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i],c=P[(i+1)%P.length];
+ if((dist(a,b)<.3||dist(b,c)<.3)&&Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2<.06){P.splice(i,1);ch=true;break}}}return P}
 // Ring im Abstand d vor dem Umriss (Umriss im Gegenuhrzeigersinn, aussen = rechts der Laufrichtung)
 function versatz(R,d){const n=R.length,o=[];for(let i=0;i<n;i++){const a=R[(i+n-1)%n],b=R[i],c=R[(i+1)%n],e1=nrm(sub(b,a)),e2=nrm(sub(c,b)),n1=[e1[1],-e1[0]],n2=[e2[1],-e2[0]],m=nrm(add(n1,n2));o.push(add(b,mul(m,d/Math.max(dot(m,n1),.35))))}return o}
 function aufRing(R,p){let best=null,s0=0;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],d=sub(b,a),L=len(d)||1e-9,t=Math.max(0,Math.min(1,dot(sub(p,a),d)/(L*L))),q=add(a,mul(d,t)),e=dist(p,q);
@@ -104,7 +107,7 @@ function anBaum(p,segs,F,ax,erlaubt){let best=null;for(const s of segs){if(!erla
   const du=dot(sub(q,p),ax.u),dv=dot(sub(q,p),ax.v);let wege;if(Math.abs(du)<.02||Math.abs(dv)<.02)wege=[[p,q]];else{const c1=add(p,mul(ax.u,du)),c2=add(p,mul(ax.v,dv));wege=[[p,c1,q],[p,c2,q]]}
   for(const W of wege){let aus=0;for(let i=0;i+1<W.length;i++){const m=mul(add(W[i],W[i+1]),.5);if(F&&!C.inPoly(m,F))aus+=10}const c=W.reduce((s,x,i)=>i?s+dist(W[i-1],x):0,0)+aus;if(!best||c<best.c)best={c,W}}}
  return best?best.W:null}
-function auto(Q,F,X){const k=K(),ax=F?achsen(F):{u:[1,0],v:[0,1]},R=F?versatz(F,Math.max(.3,+k.abst||1)):null,out=[];
+function auto(Q,F,X){const k=K(),ax=F?achsen(F):{u:[1,0],v:[0,1]},R=F?versatz(glatt(F),Math.max(.3,+k.abst||1)):null,out=[];
  // Anschlusspunkt: von Hand oder vorläufig 4 m vor der längsten Südseite («offen»)
  let Aq=k.anschl,offen=!Aq;if(!Aq){if(F){let b=null;for(let i=0;i<F.length;i++){const a=F[i],c=F[(i+1)%F.length],d=sub(c,a),n=nrm([d[1],-d[0]]),w=len(d)*(.5-n[1]);if(!b||w>b.w)b={w,p:add(mul(add(a,c),.5),mul(n,4))}}Aq=b.p}else Aq=[0,-4]}
  const sS=R?aufRing(R,k.es||Aq):null,ES=k.es?k.es.slice():sS?sS.q:Aq;X.ES=ES;X.esHand=!!k.es;X.Aq=Aq;X.offen=offen;X.R=R;
@@ -143,7 +146,8 @@ function rechnen(){const key=[C.VER,C.tempo&&C.tempo.geoKey?C.tempo.geoKey():'',
   const aus=cand.filter(x=>!imHaus(F,x.n.p));return(aus.length?aus:cand).sort((a,b)=>dist(a.n.p,ziel)-dist(b.n.p,ziel))[0].i};
  const RT={s:wurzel('s'),r:wurzel('r')},ord=[];
  for(const art of ['s','r']){const r=RT[art];if(r<0)continue;const seen=new Set([r]),qq=[r];while(qq.length){const i=qq.shift();ord.push(i);for(const e of E){const j=e.a===i?e.b:e.b===i?e.a:-1;if(j<0||seen.has(j))continue;seen.add(j);N[j].out=e;e.dn=i;e.up=j;N[i].in.push(e);qq.push(j)}}}
- for(const e of E)if(e.dn===undefined)W.push(['w','Kanalisation: '+(e.hand?'gezeichnete ':'')+'Leitung '+NAME[e.art]+' hängt nicht am Netz.']);
+ // Strecke, deren beide Enden schon am Netz sind (Ring an kleinen Hausvorsprüngen doppelt, 911 Kellertreppe 26.12.2026): überzählig, nicht «abgehängt»
+ {const am=new Set(ord);for(const e of E)if(e.dn===undefined){if(am.has(e.a)&&am.has(e.b))e.red=1;else W.push(['w','Kanalisation: '+(e.hand?'gezeichnete ':'')+'Leitung '+NAME[e.art]+' hängt nicht am Netz.'])}}
  // Abfluss von oben nach unten
  const RE=ord.slice().reverse();for(const i of RE){const n=N[i];n.du=0;n.mx=0;n.qr=0;n.wc=false;n.fh=0;n.dnU=0;
   for(const s of n.src){if(s.k==='fs'){n.du+=s.du;n.mx=Math.max(n.mx,s.mx);n.wc=n.wc||s.wc;n.fh=Math.max(n.fh,s.zTop-L0().z);n.dnU=Math.max(n.dnU,s.dn)}else{n.qr+=s.q;n.dnU=Math.max(n.dnU,90)}}
@@ -203,7 +207,7 @@ function zeichne(){const v=rechnen();if(!v)return`<g data-kanal="1">${txt(C.S2W?
  // Hausumriss am Boden (auch Teil ohne Keller), damit Stränge ausserhalb des Kellers nicht frei stehen
  if(v.F)o+=`<path data-kaumriss="1" d="M${v.F.map(q=>S(q).map(x=>x.toFixed(1)).join(' ')).join('L')}Z" fill="none" stroke="#333" stroke-width="${LW(.25)}"/>`;
  // Leitungen
- for(const e of E){const a=N[e.a].p,b=N[e.b].p,c=FARBE[e.art];o+=linie(a,b,c,e.DN>=150?.7:.5,e.dn===undefined?`${T(1.2)} ${T(.8)}`:'')}
+ for(const e of E){if(e.red)continue;const a=N[e.a].p,b=N[e.b].p,c=FARBE[e.art];o+=linie(a,b,c,e.DN>=150?.7:.5,e.dn===undefined?`${T(1.2)} ${T(.8)}`:'')}
  for(const g of GL)o+=linie(g.a,g.b,FARBE[g.art],.6,X.offen?`${T(2)} ${T(1)}`:'');
  // Beschriftung der Leitungen: Gefälle, Material, DN, Fliessrichtung
  const lab=(a,b,s,c)=>{const d=sub(b,a),L=len(d);if(L<1.2)return'';const P=S(a),Q2=S(b),ang=Math.atan2(Q2[1]-P[1],Q2[0]-P[0])*180/Math.PI,flip=ang>90||ang<-90,rot=flip?ang+180:ang,n=nrm([-d[1],d[0]]),m=add(mul(add(a,b),.5),mul(n,.22*(flip?-1:1)));

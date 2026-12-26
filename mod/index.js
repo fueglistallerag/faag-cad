@@ -133,7 +133,7 @@ import './detail20.js';// mod:detail20 Detaillierung 1:20: Verputz, Fensterrahme
 import './blatt3d.js';// mod:blatt3d 3D-Ausschnitt auf den Detailplänen 1:20: Raum ohne Decke und vordere Wände, auf dem Blatt drehbar, folgt dem Modell, scharf im PDF
 import './nasszelle.js';// mod:nasszelle Nasszellenpläne 1:20 aus dem Grundriss: je Bad/DU/WC ein Blatt mit Grundriss, Wandansichten, Massen, Apparateliste; Ergänzungen von Hand bleiben (Christian 24.12.2026)
 import './vorwandstd.js';// mod:vorwandstd Vorwand 15 cm steht beim Setzen von WC/Lavabo von selbst dahinter, «Ohne Vorwand» per Rechtsklick, Hinweis mit «Beheben» in bestehenden Bädern (Christian 24.12.2026)
-import './nassaus.js';import './nische.js';/* mod:nische Nischen in Dusche und Bad, versenkter Spiegelschrank (Christian 25.12.2026) */// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
+import './nassaus.js';import './nische.js';import './garnitur.js';/* mod:garnitur Handtuchstange, Papierhalter usw. im Grundriss anwählen und verschieben *//* mod:nische Nischen in Dusche und Bad, versenkter Spiegelschrank (Christian 25.12.2026) */// mod:nassaus Ausstattung der Nasszelle als Objekte am Apparat: Armatur, Unterbau, Spiegelschrank, Betätigungsplatte, Papierhalter in Grundriss, Ansicht, 3D und Liste (Christian 24.12.2026)
 import './schieben6.js';// mod:schieben6 Verschieben mit Basis-/Zielpunkt und Fang (Anschlüsse bleiben, nur Geschoss), Pfeiltasten 0.5/10 cm, Drehen-Knopf, Apparate an der Wand, DU/WC, Prüfung Absatz/Wand in Fenster
 import './gefaelle6.js';// mod:gefaelle6 Gefälle echt (Koten, Gefällefelder, Schnitt/3D), Fahrzeuge und Parkfelder (VSS 40 291), Einbauschrank aufziehen
 import './autos.js';// mod:autos aktuelle Automodelle (Tesla, Audi, Mercedes, BYD, Kia): Draufsicht, Situation, Ansicht/Schnitt, 3D aus einer Form
@@ -173,6 +173,7 @@ import './wandfix.js';// mod:wandfix Treppe/Möbel an der Wand bleiben beim Verb
 import './raumeinheit.js';// mod:raumeinheit Raum als Einheit: Apparate/Möbel rücken mit den Seitenwänden, Meldung wenn kein Platz (Christian 22.12.2026)
 import './badtrenn.js';// mod:badtrenn Bad-Trennwand per Rechtsklick (Christian 22.12.2026)
 import './treppenwand.js';// mod:treppenwand Absatz Beton UG / Backstein EG an der Treppe: Meldung, aufdoppeln oder Kern anpassen (Christian 23.12.2026)
+import './backstein.js';// mod:backstein Betonsturz über die ganze Mauerdicke bis zur Decke, ein breiterer Stein statt Aufdoppelung (Christian 26.12.2026)
 import './rollstuhl.js';// mod:rollstuhl Rollstuhl-Freiflächen je Element ein/aus in der Statusleiste, Prüfung nach SIA 500 (Christian 23.12.2026)
 import './symbole2.js';// mod:symbole2 Plansymbole nach Christian: WC 2 Varianten, eine Dusche mit Grösse, Elektro nach Koordinationsplan, Legende
 import './bibliothek1.js';// mod:bibliothek1 ein Knopf «Bibliothek»: Symbole + Herstellerobjekte, ein Suchfeld (Christian 23.12.2026)

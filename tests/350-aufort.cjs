@@ -1,4 +1,4 @@
-// Test 349 (mod:aufort, Christian 26.12.2026 «Beschriftung Aussenwand kann auch unten bei Brüstung sein … soll auch nicht über andere Elemente
+// Test 350 (mod:aufort, Christian 26.12.2026 «Beschriftung Aussenwand kann auch unten bei Brüstung sein … soll auch nicht über andere Elemente
 // stehen. Kann gut auch ausserhalb der Zeichnung sein»): Aufbautexte im Schnitt frei, Punkte im ganzen Aufbau, Lage unabhängig vom Zoom.
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const ok=(c,t)=>{console.log((c?'ok ':'FEHLER ')+t);if(!c)process.exitCode=1},ev=(f,a)=>p.evaluate(f,a);
@@ -31,4 +31,4 @@ const h=(await lies()).find(q=>q.id===a.id);ok(Math.abs(h.b[0]-a.b[0]-60)<3&&Mat
 await ev(()=>{const w=CAD.M.walls[0];CAD.commit()});await zeig(95);await p.waitForTimeout(300);const h2=(await lies()).find(q=>q.id===a.id);ok(Math.hypot(h2.ort[0]-h.ort[0],h2.ort[1]-h.ort[1])<.03,'bleibt nach Änderung und Zoom');
 await p.mouse.click((h2.b[0]+h2.b[2])/2,h2.b[1]+4,{button:'right'});await p.waitForTimeout(200);await p.locator('text=Beschriftung: Lage automatisch').first().click();await p.waitForTimeout(400);
 ok(await ev(()=>Object.keys(CAD.M.aufOrt||{}).length)===0,'Rechtsklick gibt die Lage frei');await zeig(70);await p.waitForTimeout(300);const e=(await lies()).find(q=>q.id===a.id);ok(Math.hypot(e.ort[0]-a.ort[0],e.ort[1]-a.ort[1])<.03,'wieder automatisch');
-await p.screenshot({path:'/tmp/t349.png'});console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.log('FEHLER',e.message);process.exit(1)});
+await p.screenshot({path:'/tmp/t350.png'});console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.log('FEHLER',e.message);process.exit(1)});

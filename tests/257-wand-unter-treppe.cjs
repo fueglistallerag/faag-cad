@@ -19,5 +19,9 @@ r=await ev(()=>{const C=CAD,st=C.M.stairs[0],w=id=>C.M.walls.find(x=>x.id===id),
 ok(r.a<.03&&r.b===1,'Deckenfläche: im Loch weg, Wand neben dem Lauf unverändert',r);ok(r.g&&!r.h&&Math.abs(r.m-r.uk)<.01,'3D: Wand bis zur Untersicht',r);
 const W=()=>ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).filter(c=>/quer im Treppenloch/.test(c[1])).length);
 ok(await W()===0,'Keine Warnung ohne Wand im Loch');await ev(()=>{const C=CAD,o=C.M.levels[C.M.levels.findIndex(l=>l.id==='EG')+1].id;C.M.walls.push({id:'O',lv:o,a:[5,.3],b:[5,5.7],type:C.M.walls[0].type});C.commit()});ok(await W()===1,'Warnung: Wand im Obergeschoss versperrt den Lauf');
+const T=()=>ev(()=>CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).map(c=>c[1]).find(t=>/quer im Treppenloch/.test(t))||'');
+let t=await T();ok(/über Tritt 1[23]/.test(t)&&/versperrt den Lauf/.test(t),'Meldung nennt den Tritt',t);
+await ev(()=>{const C=CAD,o=C.M.walls.find(w=>w.id==='O').lv;C.M.stairs.push({id:'S2',lv:o,a:[1.5,3],dir:[1,0],w:1,g:.28});C.commit()});t=await T();ok(/Abschluss unter der Treppe S2/.test(t)&&/Treppe ST kommt niemand/.test(t),'Abschluss unter der oberen Treppe: Meldung nennt beide Treppen',t);
+await ev(()=>{const C=CAD;C.M.stairs.splice(C.M.stairs.findIndex(s=>s.id==='S2'),1);C.commit()});
 r=await ev(()=>CAD.elevData().cuts.filter(c=>c.s50==='aufl').length);ok(r===0,'Unter dieser Wand wird keine Decke erfunden',r);
 console.log(n?n+' Fehler':'alles OK');console.log('errs',JSON.stringify(errs));await zu();if(n)process.exitCode=1})()

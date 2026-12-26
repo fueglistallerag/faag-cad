@@ -44,7 +44,7 @@ async function anwenden(o){const M=C.M,lauf=++LAUF;if(!M||!o)return;
   await gezeichnet();if(lauf!==LAUF)return;// neue Ansichten stellen sich im ersten Bild selbst ein, erst danach gilt der gemerkte Ausschnitt
   if(!da){window.__cad.fitPlan();C.renderPlan();return}
   if(o.lpv){Object.assign(C.LPV,o.lpv,{fit:true});C.renderPlan()}
-  if(o.pv&&o.pv.s>0){Object.assign(C.pv,o.pv);C.renderPlan()}
+  if(o.pv&&o.pv.s>0){Object.assign(C.pv,o.pv);C.renderPlan();C.insBild&&C.insBild()}
   if(o.cut&&C.sketch&&(o.cut.on!==!!C.sketch.CUT.on||o.cut.on&&o.cut.lv!==C.sketch.CUT.lv)&&(!o.cut.on||C.lvOf(o.cut.lv)))C.sketch.cut(o.cut.on,o.cut.lv);
   if(o.ka&&C.kamera&&C.kamera.liste().some(k=>k.id===o.ka)){if(!C.kamera.an)await C.kamera.oeffnen(o.ka)}
   else if(o.cam&&C.cam&&C.ctl){C.cam.position.fromArray(o.cam.p);C.ctl.target.fromArray(o.cam.t);C.ctl.update();if(C.wake3)C.wake3()}
