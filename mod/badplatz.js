@@ -36,7 +36,7 @@ function schnitt(P,Q){let R=P;const fl=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.l
 function hindernisse(r){const sy=new Map((C.M.symb||[]).map(s=>[s.id,s])),out=[{id:'',name:'Wand',wand:1,seg:ring(r.poly)}];
  for(const h of C.aufschlag.obstacles(r.lv)){const s=sy.get(h.id);if(!schnittRaum(h.poly,r))continue;
   if(s){const S=Z.SYM[s.s],a=art(s);if(s.ab||!S||KEIN.test(s.s)||S.g==='Umgebung'||C.symbole3&&C.symbole3.lose(s))continue;
-   if(a==='du'){if(s.s==='dusche'){const X=Z.symXf(s),[w,d]=Z.symSize(s);out.push({id:s.id,art:a,name:'Glaswand',seg:[[X([w,0]),X([w,d])]]})}continue}// der Duschboden ist frei begehbar
+   if(a==='du'){if(s.s==='dusche'&&!s.ein){const X=Z.symXf(s),[w,d]=Z.symSize(s);out.push({id:s.id,art:a,name:'Glaswand',seg:[[X([w,0]),X([w,d])]]})}continue}// der Duschboden ist frei begehbar
    out.push({id:s.id,art:a,name:NAME[a]||String(h.name).split(/[,(]| \d/)[0].trim(),seg:ring(h.poly)});continue}
   out.push({id:h.id,name:h.name,seg:ring(h.poly)})}
  return out}

@@ -36,6 +36,10 @@ function hinten(e){const X=Z.symXf(e),m=X([W(e)/2,0]),n=sub(X([W(e)/2,1]),m);let
 // Nische, in der e steht (Mitte der Rückseite zählt); null = keine
 function nische(e){const r=hinten(e);if(!r)return null;const F=flaeche(r),m=Z.symXf(e)([W(e)/2,0]),L=lageAn(e,sub(m,mul(F.n,dot(sub(m,F.P),F.n))),F.n);return L&&{...L,r}}
 
+// Dusche: steht im Platz dieser Lage schon ein anderer Apparat oder ein Möbel, füllt sie die Öffnung nicht (Lage lag = {p,rot,w})
+function belegt(e,lag,ign){if(e.s!=='dusche')return[];const B=Z.geoS({s:e.s,lv:e.lv,mir:!!e.mir,d:e.d,p:lag.p,rot:lag.rot,w:lag.w}).box;
+ return(C.M.symb||[]).filter(x=>x!==ign&&x.id!==e.id&&x.lv===e.lv&&x.p&&!x.ab&&SYM[x.s]&&/^(Sanitär|Möbel|Küche)$/.test(SYM[x.s].g)&&(b=>b&&C.vorwandstd.deckt(B,b))(Z.geoS(x).box)).map(x=>x.id)}
+
 /* ================= Einpassen und mitgehen ================= */
 function fest(e,L){e.p=L.p.slice();e.rot=L.rot;e.w=L.w;
  if(e.s==='schrank_e'){e.ww=1;e.es=1;delete e.seq;delete e.wbx;if(e.wb)delete e.wb.e;return}// Enden hängt mod/reihe.js an
@@ -48,6 +52,7 @@ function nachfuehren(e){const E=e.ein;if(!frei(e)){delete e.ein;return}
  if(L&&nah(e,L)){E.k={p:e.p.slice(),r:e.rot||0,w:e.w};return}
  // von Hand gedreht, verschoben oder in der Breite geändert, oder eine Wand der Nische ist weg
  if(!L||Math.abs((e.rot||0)-k.r)>1e-6||len(sub(e.p,L.p))>1){delete e.ein;return}
+ if(L.w>W(e)+1e-6){const vor=belegt(e,{p:k.p,rot:k.r,w:k.w});if(belegt(e,L).some(i=>!vor.includes(i))){delete e.ein;return}}// wächst nicht in den Nachbarapparat
  fest(e,{...L,r:E.r})}
 // Blende vorne bis zur schiefen Seitenwand
 function blenden(e){if(e.s==='dusche')return;for(const [end,k] of [['a','xa'],['b','xb']]){const g=C.reihe.wandEnde(e,end),x=end==='a'?0:W(e),sg=end==='a'?-1:1;let v=null;
@@ -58,7 +63,7 @@ H.vorCommit.push(()=>{try{const L=(C.M.symb||[]).filter(e=>e&&e.p&&e.lv!=null&&f
 /* ================= Setzen ================= */
 // neu gesetzt oder mit der Vorgabebreite verschoben: in der schmalen Nische füllen
 H.symPlaceNach.push((p,o,res,f)=>{const du=o.s==='dusche';if(!f||!FUELLT.has(o.s)&&!du||(o.ign&&(o.s==='schrank_e'||!vorgabe(o.ign))))return;
- const L=lageAn({s:o.s,lv:C.M.cur,mir:o.mir,d:o.d},add(f.a,mul(f.u,dot(sub(p,f.a),f.u))),f.n);if(!L||L.w<(du?.75:NMIN)||L.w>(du?1.5:NMAX))return;
+ const L=lageAn({s:o.s,lv:C.M.cur,mir:o.mir,d:o.d},add(f.a,mul(f.u,dot(sub(p,f.a),f.u))),f.n);if(!L||L.w<(du?.75:NMIN)||L.w>(du?1.5:NMAX)||belegt({s:o.s,lv:C.M.cur,mir:o.mir,d:o.d},L,o.ign).length)return;
  res.p=L.p;res.rot=L.rot;res.w=L.w;res.lab='Nische '+cm(L.w)+' cm';res.nische=L});
 const vorgabe=e=>!!e.ein||e.w==null||Math.abs(e.w-SYM[e.s].w)<1e-9;
 // beim Verschieben (mod/zeichnen2d.js): Breite an der neuen Stelle
@@ -105,7 +110,7 @@ function blende3(e,K){if(!e.xa&&!e.xb||!frei(e))return[];const P=K.filter(s=>s.p
 
 /* ================= Prüfung und «Beheben» ================= */
 // wie weit das Element links/rechts in eine Wand ragt
-function ragt(e){if(!passbar(e))return null;let best=null;for(const end of ['a','b']){const g=C.reihe.wandEnde(e,end);if(!g)continue;const t=end==='a'?g.x:W(e)-g.x;if(t>TOL&&(!best||t>best.t))best={t,end,g}}return best}
+function ragt(e){if(!passbar(e)||e.s==='dusche')return null;/* meldet mod/raumeinheit.js wie bisher */let best=null;for(const end of ['a','b']){const g=C.reihe.wandEnde(e,end);if(!g)continue;const t=end==='a'?g.x:W(e)-g.x;if(t>TOL&&(!best||t>best.t))best={t,end,g}}return best}
 H.checks.push(()=>{const out=[];for(const e of C.M.symb||[]){if(!e||!e.p||e.lv!==C.M.cur)continue;const r=ragt(e);if(r)out.push(['f',`${nm(e)} ragt ${cm(r.t)} cm in die Wand ${r.g.nr}`,e.id])}return out});
 function beheben(e){C.joints();const r=ragt(e);if(!r)return null;const a=C.reihe.wandEnde(e,'a'),b=C.reihe.wandEnde(e,'b');
  if(a&&b&&b.x-a.x<W(e)+TOL){const L=einpassen(e);if(L)return`${nm(e)} in die Nische eingepasst: ${cm(L.w)} cm breit.`;

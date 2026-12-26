@@ -143,4 +143,4 @@ function rueck(v,I){const h=wand(v.vw.h);if(!h)return 0;const F=B.face(h,v.vw.s)
 // Ende der Vorwand stösst an eine Wand: deren Linie genügt, die eigene Endlinie lag knapp daneben (Christian 26.12.2026: «Dicke Linie und Ecke nicht schön»)
 function stumpf(v,A,B){if(!v.vw)return false;for(const w of C.M.walls){if(w===v||w.vw||w.arc||w.lv!==v.lv||w.id===v.vw.h||w.ab)continue;const I=C.infC.get(w.id);if(!I||!I.d)continue;const lo=Math.min(...I.d)-.012,hi=Math.max(...I.d)+.012;
   if([A,B].every(q=>{const p=sub(q,I.a),t=dot(p,I.u),h=dot(p,I.n);return t>-.02&&t<I.L+.02&&h>lo&&h<hi&&!C.M.open.some(o=>o.wall===w.id&&Math.abs(t-o.t)<o.w/2-.01)}))return true}return false}
-C.vorwandstd={stumpf,rueck,wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};
+C.vorwandstd={deckt,stumpf,rueck,wandHinter,planen,anstellen,weglassen,vorwandVon,fehlend,wcVor};

@@ -93,7 +93,7 @@ function teil(N,t,w,e,a,y){
 const pr=(e,k)=>{const S=C.sanitas,R={arm:/^(showerpipe|armatur)$/,spiegel:/^spiegel$/,unter:/^moebel$/}[k];if(!S||!R)return null;for(const i of e.app||[]){const P=S.prod(i);if(P&&P.cad&&R.test(P.typ))return P}return null};
 // Rinne: Lage aus C.ausst.rinne (mod/nassaus.js): {v,x0,x1,y0,y1}, null = Duschtasse ohne Rinne
 const rinne=(e,w,d)=>C.ausst.rinne?C.ausst.rinne(e,w,d):{v:'wand',x0:.08,x1:mx(.28,w-.08),y0:.03,y1:.085};
-function dusche(N,w,d,e){const R=rinne(e,w,d);N.quader('keramik',0,0,0,w,d,.018);N.quader('glas',w-.01,0,.018,w,d,2);if(!R)return;const {x0,x1,y0,y1}=R,q=x1-x0<y1-y0,m=(x0+x1)/2,n=(y0+y1)/2;N.quader('chrom',x0,y0,.018,x1,y1,.023);
+function dusche(N,w,d,e){const R=rinne(e,w,d);N.quader('keramik',0,0,0,w,d,.018);if(!e.ein)N.quader('glas',w-.01,0,.018,w,d,2);if(!R)return;const {x0,x1,y0,y1}=R,q=x1-x0<y1-y0,m=(x0+x1)/2,n=(y0+y1)/2;N.quader('chrom',x0,y0,.018,x1,y1,.023);
  if(R.v==='punkt')N.kissen('fuge',x0+.012,y0+.012,.02,x1-.012,y1-.012,.0245,.001);else if(q)N.quader('fuge',m-.0025,y0+.02,.023,m+.0025,y1-.02,.0245);else N.quader('fuge',x0+.02,n-.0025,.023,x1-.02,n+.0025,.0245)}
 function wanne(N,w,d){const h=.58,A=i=>rechteck(i,i,w-i,d-i,.02),r=.008,m=mn(.05,d*.07),hh=d-2*m,ra=mn(.07,hh*.25),rb=mn(hh*.45,.3);
  const U=(q,l)=>{const o=[],x0=m+q,x1=w-m-q-l,y0=m+q,y1=d-m-q,a=mx(.03,ra-q*.4),b=mx(.05,mn(rb,(y1-y0)*.45));for(const [cx,cy,R,g] of [[x1-b,y0+b,b,-90],[x1-b,y1-b,b,0],[x0+a,y1-a,a,90],[x0+a,y0+a,a,180]])for(let i=0;i<=7;i++){const t=(g+90*i/7)*PI/180;o.push([cx+R*Math.cos(t),cy+R*Math.sin(t)])}return o};
@@ -154,7 +154,7 @@ const hat=e=>!!(e&&(FORM[e.s]||bad(e)));
 /* ================= 3D ================= */
 const LAGER=new Map();
 function form(e){const F=FORM[e.s],[w,d]=Z.symSize(e),b=F?null:bad(e);let k=[e.s,w,d].join('|');if(F&&F.h)k+='|'+hv(e);
- if(b){const W=C.ausst.wand(e);k+='|'+JSON.stringify([C.ausst.mass(e),W&&W.y,C.ausst.art(e)==='du'&&rinne(e,w,d),!!C.vorwandstd.vorwandVon(e),e.ausst&&C.ausst.teile(e),e.app,(t=>t&&t.ein&&C.nische?C.nische.ein(e,t):0)((e.ausst||[]).find(t=>t.k==='spiegel'))])}
+ if(b){const W=C.ausst.wand(e);k+='|'+JSON.stringify([C.ausst.mass(e),W&&W.y,C.ausst.art(e)==='du'&&[rinne(e,w,d),!!e.ein],!!C.vorwandstd.vorwandVon(e),e.ausst&&C.ausst.teile(e),e.app,(t=>t&&t.ein&&C.nische?C.nische.ein(e,t):0)((e.ausst||[]).find(t=>t.k==='spiegel'))])}
  let q=LAGER.get(k);if(!q){const N=netz();if(F)F.f(N,w,d,e);else{b(N,w,d,e);ausstattung(N,w,d,e)}q=N.by;if(LAGER.size>300)LAGER.clear();LAGER.set(k,q)}return q}
 const farbe=(e,s)=>{const F=FORM[e.s],v=F&&F.v&&F.v[s],g=e.mfa&&e.mfa[s];return g&&(s==='P'?PLATTE:BEZUG)[g]?g:v};
 H.build3.push((model3,{li,pick})=>{const M=C.M,by=new Map(),L=new Map(M.levels.map((l,i)=>[l.id,i]));

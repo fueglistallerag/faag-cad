@@ -1,4 +1,4 @@
-// Test 402 (Christian 26.12.2026: «Dusche mit Breite 1.20 geht nicht in Öffnung mit 1.20», «Dicke Linie und Ecke nicht schön und sauber»,
+// Test 406 (Christian 26.12.2026: «Dusche mit Breite 1.20 geht nicht in Öffnung mit 1.20», «Dicke Linie und Ecke nicht schön und sauber»,
 // «Waschtisch mit Spiegelschrank kann kein Fenster darüber haben»): gedrehter, erfundener Grundriss
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const chk=(c,t)=>{console.log((c?'  ok ':'FEHLER ')+t);if(!c)process.exitCode=1};const ev=(f,a)=>p.evaluate(f,a);
@@ -26,6 +26,16 @@ const m=await ev(id=>{const m=CAD.symbole2.setGr(CAD.findAny(id),1.2,null);CAD.c
 chk(nahe(e.w,1.197)&&nahe(e.ls,0)&&nahe(e.rs,0)&&/engsten Stelle 119,7/.test(m),'Öffnung 1.197: eingepasst und gesagt '+m);
 // 4. viel zu breit: bleibt wie getippt und sagt, wie breit die Öffnung ist
 const z=await ev(id=>CAD.symbole2.setGr(CAD.findAny(id),1.5,null)+' w '+CAD.findAny(id).w,id);chk(/nur 119,7 cm breit/.test(z),'1.50 geht nicht: '+z);
+
+// 4b. eingepasst: keine Glaswand an der Mauer; ohne Einpassung steht sie da
+const gl=await ev(id=>{const C=CAD,e=C.findAny(id),S=C.SYMB.SYM.dusche,n=()=>[S.draw(e.w,.9,e).length,S.b3(e.w,.9,e).length];C.symbole2.setGr(e,1.2,null);const a=n(),k=e.ein;delete e.ein;const b=n();e.ein=k;return{a,b,ein:!!k}},id);
+chk(gl.ein&&gl.b[0]===gl.a[0]+1&&gl.b[1]===gl.a[1]+1,'eingepasst ohne Glaswand an der Mauer '+JSON.stringify(gl));
+// 4c. Apparat in der Öffnung: die Dusche füllt sie nicht, sie wächst auch später nicht hinein
+await bau(1.45);await ev(()=>{const C=CAD,l=C.SYMB.symPlace(R([2+T/2+1.2,.3]),{s:'wc',rot:0});C.M.symb.push({id:'ZWC',lv:C.M.levels[0].id,s:'wc',p:[l.p[0]+R([.2,0])[0],l.p[1]+R([.2,0])[1]],rot:l.rot});C.commit()});
+id=await setz('dusche',[2+(await ev(()=>T))/2+.45,.6]);const nb=await ev(id=>{const C=CAD,e=C.findAny(id);C.checks();return{w:C.SYMB.symSize(e)[0],ein:!!e.ein,m:C.CHK.filter(c=>/in der Dusche|Glaswand der Dusche/.test(c[1])).map(c=>c[1])}},id);
+chk(nahe(nb.w,.9)&&!nb.ein&&!nb.m.length,'WC in der Öffnung: Dusche bleibt 90, keine Überschneidung '+JSON.stringify(nb));
+await bau(1);id=await setz('dusche',[mitte-.1,.6]);const wa=await ev(id=>{const C=CAD,e=C.findAny(id),w0=e.w,l=R([2+T+1.35,.5]);C.M.symb.push({id:'ZWC',lv:e.lv,s:'wc',p:l,rot:e.rot});const w=C.findAny(W2),u=R([.7,0]);for(const k of ['a','b'])w[k]=[w[k][0]+u[0],w[k][1]+u[1]];C.commit();return{w0,w:C.SYMB.symSize(e)[0]}},id);
+chk(nahe(wa.w0,1)&&nahe(wa.w,1),'Wand weiter weg, WC in der grösseren Öffnung: Dusche wächst nicht hinein '+JSON.stringify(wa));
 
 // 5. Vorwand stösst stumpf an eine Wand mit innerer Schicht und lässt deren Schichten ganz
 const v=await ev(()=>{const C=CAD;C.setModel(C.blank());const lv=C.M.levels[0].id;C.WT.PROBE2={...C.WT.AW36,name:'Probe',layers:[['mauer',.075],...C.WT.AW36.layers]};
