@@ -35,12 +35,13 @@ document.head.insertAdjacentHTML('beforeend',`<style id="lscss">
 .lsspl{display:flex;align-items:stretch}
 .lsdd{border:1px solid transparent;background:none;border-radius:5px;width:13px;padding:0;margin:0 1px 0 -2px;color:var(--leise);cursor:pointer;font-size:10px;line-height:1;align-self:stretch;max-height:52px}
 .lsdd:hover,.lsdd.on{background:var(--akz2);color:var(--ink)}
-#rb .rbp[data-rbp="0"]{min-height:74.64px}/* gleiche Höhe wie vorher: Plan springt nicht */
+#rb .rbp[data-rbp="0"]{min-height:62.6px}/* flach: die Befehlszeile darunter hat zwei Reihen, die Zeichnung bleibt gleich hoch (26.12.2026) */
 .rbb#lsGear svg{stroke-width:1.5}.rbb#lsGear>span{display:none}
 #rb .rbp[data-rbp="0"] .rbg{padding:0 5px;flex:none}#rb .rbp[data-rbp="0"] .rbb{min-width:44px}
-#rb .rbp[data-rbp="0"] #lsGear{min-width:36px;justify-content:center;min-height:50px}
-#rb .rbk>div{display:grid;grid-template-rows:27px 27px;grid-auto-flow:column;gap:0 2px;align-content:start;justify-content:start}
-#rb .rbp[data-rbp="0"] .rbk .rbb{flex-direction:row;justify-content:flex-start;gap:4px;min-width:0;max-width:none;min-height:0;height:26px;padding:0 5px;white-space:nowrap;font-size:11.5px}
+#rb .rbp:not([data-rbp="0"]){height:64px}#rb .rbp:not([data-rbp="0"]) .rbb,#rb .rbp .rbb#tmProj{padding:1px 3px;gap:1px;line-height:1.05}#rb .rbp:not([data-rbp="0"]):not(.eng) .rbb{max-width:96px}#rb .rbp:not(.eng) .rbb[data-rbk^="x:Einfügen/Plan übernehmen"]{max-width:112px}#rb .rbp:not([data-rbp="0"]) .rbb svg{width:20px;height:20px}/* alle Register gleich hoch: der Wechsel verschiebt den Plan nicht */
+#rb .rbp[data-rbp="0"] #lsGear{min-width:36px;justify-content:center;min-height:47px}
+#rb .rbk>div{display:grid;grid-template-rows:24px 24px;grid-auto-flow:column;gap:0 2px;align-content:start;justify-content:start}
+#rb .rbp[data-rbp="0"] .rbk .rbb{flex-direction:row;justify-content:flex-start;gap:4px;min-width:0;max-width:none;min-height:0;height:23px;padding:0 5px;white-space:nowrap;font-size:11.5px}
 #rb .rbp[data-rbp="0"] .rbk .rbb svg{width:19px;height:19px}
 #lsMehr[hidden]{display:none}
 #lsMehrL{display:none;position:fixed;z-index:75;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:8px 6px;max-width:calc(100vw - 12px)}#lsMehrL.auf{display:flex;flex-direction:column;gap:8px}

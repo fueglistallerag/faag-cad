@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="bfvcss">
 #bfv{display:flex;align-items:center;flex:none;margin-left:6px}
 #bfv>*{display:none!important;position:static!important;align-items:center;gap:1px!important;flex-wrap:nowrap!important}
 #bfv.schnitt #etb,#bfv.schnitt #detbar,#bfv.d3 #d3bar,#bfv.beide #d3bar{display:flex!important}#bfv.ka #d3bar{display:none!important}
-#bfv.schnitt #etb,#bfv.schnitt #detbar,#bfv.d3 #d3bar,#bfv.beide #d3bar{display:grid!important;grid-template-rows:22px 22px;grid-auto-flow:column}
+#bfv.schnitt #etb,#bfv.schnitt #detbar,#bfv.d3:not(.ka) #d3bar,#bfv.beide:not(.ka) #d3bar{display:grid!important;grid-template-rows:21px 21px;grid-auto-flow:column}
 #bfv.schnitt,#bfv.d3,#bfv.beide{border-left:1px solid var(--rand);padding-left:6px}#bfv.ka{border:0}
 #bfv button::before{content:'';width:15px;height:15px;flex:none;background:currentColor;-webkit-mask:var(--b) center/contain no-repeat;mask:var(--b) center/contain no-repeat}
 #bfv button{gap:4px!important;padding:0 6px!important}#bfv.eng button{font-size:0!important;gap:0!important;padding:0 5px!important}

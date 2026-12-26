@@ -36,8 +36,8 @@ const kurz=t=>t.length>24?t.replace(/\s*\([^)]*\)\s*$/,''):t;
 
 /* ---------- Gerüst ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style id="bflcss">
-#bfl{display:flex;align-items:center;gap:1px;height:50px;padding:0 8px;border-top:1px solid #e6e9ee;background:#fafbfd;overflow:hidden;white-space:nowrap;user-select:none}
-#bfl button{border:1px solid transparent;background:none;border-radius:5px;height:22px;padding:0 6px;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer;flex:none}
+#bfl{display:flex;align-items:center;gap:1px;height:44px;padding:0 8px;border-top:1px solid #e6e9ee;background:#fafbfd;overflow:hidden;white-space:nowrap;user-select:none}
+#bfl button{border:1px solid transparent;background:none;border-radius:5px;height:21px;padding:0 6px;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer;flex:none}
 #bfl button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--akzent)}
 #bfl button:hover:not(:disabled){background:var(--akz2);border-color:#cfe0f2}
 #bfl button:focus-visible{outline:2px solid var(--sel);outline-offset:-1px}
@@ -47,7 +47,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="bflcss">
 #bfl .bfn{font-size:12px;font-weight:700;color:var(--akzent);margin-right:6px;grid-row:span 2;align-self:center;max-width:210px;overflow:hidden;text-overflow:ellipsis}
 #bfl .bfn.leer{font-weight:400;color:var(--leise);max-width:none}
 #bfl i{font-style:normal;font-size:10px;color:var(--leise)}
-#bfA,#bfK{display:grid;grid-template-rows:22px 22px;grid-auto-flow:column;gap:1px;justify-content:start}#bfA{flex:none}#bfK{flex:1 1 0;min-width:0;overflow:hidden}
+#bfA,#bfK{display:grid;grid-template-rows:21px 21px;grid-auto-flow:column;gap:1px;justify-content:start}#bfA{flex:none}#bfK{flex:1 1 0;min-width:0;overflow:hidden}
 #bfl .bfa[data-bfa="del"]{grid-row:span 2;align-self:center}
 #bfl.kurz .bfa span{display:none}#bfl.kurz .bfa{padding:0 5px}/* zu wenig Platz: nur Symbole, Name im Hinweis (mod/ansichtsbefehle.js) */
 #bfl button.an,#fxbar.k3bar button.an{background:var(--akz2);border-color:var(--akzent)}

@@ -45,7 +45,7 @@ const ORT={'pb:xa:kosten':0,'pb:ein:ul':0,'pb:pkd:open':0,'pb:ein:ifc':['Import'
  'ex:bcf':0,'ex:kcsv':0,'ex:laden':0,'ex:imp':0,
  // mod:aufr – Bauablauf 4D und «+ Variante …» in der Statusleiste (mod/status.js), Stifte und Muster unter Datei › Einstellungen: Büro (mod/btypen.js)
  'pb:tm:4d':0,'x:Ansicht/Variante aus diesem Stand':0,'x:Ansicht/Stifte und Muster':0,'x:Ansicht/Geografischer Norden':0};
-const LBL={'t:schnitt':'Schnittlinie','pb:ein:ifc':'IFC importieren',/* mod:aufr */'pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
+const LBL={'x:Gelände/Projekt-norden':'Projekt­norden','t:schnitt':'Schnittlinie','pb:ein:ifc':'IFC importieren',/* mod:aufr */'pb:xa:ifc':'Referenz­modelle','t:unterlage':'Bestand / Unterlage','ex:ifc':'IFC','ex:dxf':'DXF','pb:pal:aend':'Änderungs­liste'};
 const TTL={'pb:ein:ifc':'IFC-Datei wählen, danach: als Referenz einblenden oder als eigene Bauteile übernehmen',
  'pb:xa:bcf':'BCF-Themen = Rückfragen/Mängel mit Ansicht und Bauteil, Austauschformat zwischen Planern',
  'pb:xa:ifc':'Geladene Referenzmodelle (Fachplaner, Ingenieur): im 3D zeigen, Bauteile übernehmen, entfernen',
