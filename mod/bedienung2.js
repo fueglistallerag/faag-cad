@@ -214,12 +214,25 @@ function placeSeg(b){const dp=C.drawPts,a=dp[dp.length-1];if(dist(a,b)<0.05){ret
 // (Christian 26.12.2026: «Es soll immer die Wandkante sein»). Liefert die Strecke vom Startpunkt bis zur Kante.
 function abKante(a,dir){if(ref()==='aussen'||C.drawPts.length>1)return 0;const h=hostAt(a);if(!h)return 0;const I=h.I,T=I.T,c=dot(dir,I.n);if(Math.abs(c)<.3||h.al<.012||h.al>I.L-.012)return 0;
  const r=(T/2-dot(sub(a,I.a),I.n)*Math.sign(c))/Math.abs(c);return r>1e-6&&r<1.5?r:0}
-const vorschau=(a,b)=>({type:'wall',pts:axisSeg(a,b),L:Math.max(0,dist(a,b)-(dist(a,b)>1e-6?abKante(a,nrm(sub(b,a))):0))});
+// Zug von Innenwänden: das getippte Mass ist die (kürzere) Wandkante, auch ab der zweiten Wand (Christian 26.12.2026).
+// plus = Achslänge minus Wandkante; e = so viel wandert die Ecke zur vorigen Wand, damit deren getipptes Mass stehen bleibt;
+// k = Abweichung der linken und rechten Kante vom getippten Mass (für die nächste Ecke)
+function eckMass(a,dir){const z={plus:abKante(a,dir),e:0,k:[0,0]};if(istAW()||ref()!=='achse'||!CHAIN||CHAIN.aus||!CHAIN.w||!C.M.walls.includes(CHAIN.w)||C.drawPts.length<2||dist(CHAIN.w.b,a)>1e-6)return z;
+ const w=CHAIN.w,u=nrm(sub(w.b,w.a)),s=cr(u,dir),c=dot(u,dir);if(Math.abs(s)<.09)return z;const Ta=C.info(w).T,Tb=wT(),q=Math.sign(s),ma=(Tb-Ta*c)/(2*Math.abs(s)),mb=(Ta-Tb*c)/(2*Math.abs(s));
+ if(Math.max(Math.abs(ma),Math.abs(mb))>.6)return z;/* sehr spitze Ecke */
+ z.plus=Math.abs(mb);z.k=[z.plus-q*mb,z.plus+q*mb];
+ if(CHAIN.k&&!hostAt(a,new Set([w.id])))z.e=-Math.min(CHAIN.k[0]-q*ma,CHAIN.k[1]+q*ma);return z}
+const vorschau=(a,b,plus)=>({type:'wall',pts:axisSeg(a,b),L:Math.max(0,dist(a,b)-(plus??(dist(a,b)>1e-6?eckMass(a,nrm(sub(b,a))).plus:0)))});
+// getippte Wand setzen: Ecke zur vorigen Wand nachstellen, Kantenmass für die nächste Ecke merken
+function setzeGetippt(T){const dp=C.drawPts;if(T.z&&Math.abs(T.z.e)>1e-6){CHAIN.w.b=[...T.a];CHAIN.end=[...T.a];dp[dp.length-1]=[...T.a]}
+ const w=placeSeg(T.b);if(w&&T.z&&CHAIN&&!CHAIN.aus&&!istAW()&&ref()==='achse')CHAIN.k=T.z.k;return w}
 // Ziel aus getippter Länge/Winkel und Cursor
 function wallTarget(){const dp=C.drawPts;if(!dp.length)return null;const a=dp[dp.length-1];const sp=CUR_SP||C.cursor||add(a,[1,0]);let dir=nrm(sub(sp,a));if(dist(sp,a)<1e-6)dir=[1,0];
  const Lv=IN&&(C.lenEin?C.lenEin(IN.l.value,{heur:false}):parseNum(IN.l.value)),/* mod:eingabe Einheit, «923cm» */Av=IN&&parseNum(IN.a.value);let rel=null;
  if(Av!=null){if(dp.length>=2){const u=nrm(sub(a,dp[dp.length-2]));const side=Math.sign(cr(u,dir))||1;dir=rot(u,side*Av*DEG);rel=side*Av}else dir=C.schirm.zuModell([Math.cos(Av*DEG),Math.sin(Av*DEG)])}
- const L=Lv!=null?Lv+abKante(a,dir):Math.max(0,dot(sub(sp,a),dir));return{a,b:add(a,mul(dir,L)),dir,L,rel}}
+ return zielMass(a,dir,Lv!=null?Lv:null,sp,rel)}
+function zielMass(a,dir,Lv,sp,rel){if(Lv==null){const L=Math.max(0,dot(sub(sp,a),dir));return{a,b:add(a,mul(dir,L)),dir,L,rel}}
+ const z=eckMass(a,dir),A=z.e?add(a,mul(nrm(sub(CHAIN.w.b,CHAIN.w.a)),z.e)):a,L=Lv+z.plus;return{a:A,b:add(A,mul(dir,L)),dir,L,rel,z,Lv}}
 const parseNum=s=>{s=String(s||'').trim().replace(',','.');if(!s)return null;const v=parseFloat(s);return isNaN(v)?null:v};
 let IN=null,CUR_SP=null;
 function inEl(){let d=document.getElementById('b2in');if(d)return d;d=document.createElement('div');d.id='b2in';
@@ -230,13 +243,13 @@ function inOpen(ch){const d=inEl();{const u=d.querySelector('[data-egu]');if(u&&
 function inPos(){if(!IN)return;const dp=C.drawPts,pl=document.getElementById('plan').getBoundingClientRect(),sr=C.svg.getBoundingClientRect();const q=CUR_SP||C.cursor||dp[dp.length-1];if(!q)return;const c=C.W2S(q);
  IN.d.style.left=Math.max(4,Math.min(pl.width-240,c[0]+sr.left-pl.left+22))+'px';IN.d.style.top=Math.max(4,Math.min(pl.height-60,c[1]+sr.top-pl.top+22))+'px'}
 function inClose(){if(!IN)return;IN.d.style.display='none';const f=document.activeElement;IN=null;if(f&&f.closest&&f.closest('#b2in'))f.blur()}
-function inPreview(){if(!IN||!C.drawPts.length)return;const T=wallTarget();if(!T)return;C.preview=vorschau(T.a,T.b);C.renderPlan()}
+function inPreview(){if(!IN||!C.drawPts.length)return;const T=wallTarget();if(!T)return;C.preview=vorschau(T.a,T.b,T.z&&T.z.plus);C.renderPlan()}
 function inKey(e){e.stopPropagation();const k=e.key;
  if(k==='Tab'){e.preventDefault();(document.activeElement===IN.l?IN.a:IN.l).focus();const f=document.activeElement;f.select();return}
  if(k===' '){e.preventDefault();refCycle();inPreview();return}
  if(k==='Escape'){e.preventDefault();inClose();C.renderPlan();return}
  if(k==='Enter'){e.preventDefault();const T=wallTarget();inClose();if(!T||T.L<0.05){C.say('Länge fehlt – zuerst eine Zahl tippen.');return}
-  const w=placeSeg(T.b);if(w)C.say('Wand '+(C.fmMm||fm)(T.L)+' m'+(T.rel!=null?', '+fmA(Math.abs(T.rel))+' zur vorigen Wand':'')+' gesetzt ('+REFNAME[ref()]+'). Weiter zeichnen oder Esc.');return}}
+  const w=setzeGetippt(T);if(w)C.say('Wand '+(C.fmMm||fm)(T.Lv??T.L)+' m'+(T.rel!=null?', '+fmA(Math.abs(T.rel))+' zur vorigen Wand':'')+' gesetzt ('+REFNAME[ref()]+'). Weiter zeichnen oder Esc.');return}}
 function refCycle(){const Q=istAW()?['auto','achse','links','rechts']:['achse','links','rechts'],i=Q.indexOf(REF==='auto'&&!istAW()?'achse':REF);REF=Q[(i+1)%Q.length];ERSTE=null;C.say('Bezugslinie: '+REFNAME[ref()]+' (Leertaste wechselt).');C.renderPlan()}
 // Tasten vor dem Kern abfangen (der Kern schickt Ziffern sonst in die Befehlszeile)
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(isInput(e.target))return;
@@ -251,7 +264,7 @@ H.keys.push((e,k)=>{if(k!=='enter'||C.tool!=='sel'||!LASTTOOL||LASTTOOL==='sel')
  e.preventDefault();const t=LASTTOOL;C.setTool(t);C.say('Werkzeug «'+toolName(t)+'» wieder aufgenommen (Enter). Esc beendet.');return true});
 let LASTP=null,LASTE=null;
 function wallMoveAt(p){if(!p)return;const sp=aussenPkt(C.wallSnap(p,LASTE||{altKey:false}));CUR_SP=sp;C.cursor=p;C.preview=null;
- if(C.drawPts.length){if(IN){const T=wallTarget();C.preview=vorschau(T.a,T.b)}else C.preview=vorschau(C.drawPts[C.drawPts.length-1],sp)}
+ if(C.drawPts.length){if(IN){const T=wallTarget();C.preview=vorschau(T.a,T.b,T.z&&T.z.plus)}else C.preview=vorschau(C.drawPts[C.drawPts.length-1],sp)}
  if(IN)inPos();C.renderPlan()}
 H.down.push((e,p)=>{if(!inPlan()||C.tool!=='wall'||e.button!==0)return false;
  if(IN){const T=wallTarget();inClose();if(T&&T.L>=0.05){placeSeg(T.b);C.renderPlan();return true}}
@@ -477,4 +490,4 @@ H.commands.push(s=>{
  const m=s.match(/^bezug(?:slinie)?\s+(links|achse|mitte|rechts|aussen)/);if(m){REF=m[1]==='mitte'?'achse':m[1]==='aussen'?'auto':m[1];C.toolOpt();return 'Bezugslinie beim Wandzeichnen: '+REFNAME[ref()]+'.'}
  if(/^messen$/.test(s)){C.setTool('messen');return 'Messen: zwei Punkte anklicken.'}
  return null});
-C.bedienung2={versatz,buendigStellen,buendigPkt,get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},set MS(v){MS=v},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};
+C.bedienung2={versatz,buendigStellen,buendigPkt,get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},set MS(v){MS=v},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,istAW,tippe(L,dir){const a=C.drawPts[C.drawPts.length-1];return a&&L>=.05?setzeGetippt(zielMass(a,nrm(dir),L,a,null)):null},wallTarget,hostGaps};

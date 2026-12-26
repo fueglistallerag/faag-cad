@@ -369,6 +369,7 @@ H.props.push((el,id)=>{if(!el||!id)return;const k=C.kindOf(id);
 const N='(-?\\d+(?:[.,]\\d+)?)',nv=s=>C.numv(s);
 function wallBy(L,an){const dp=C.drawPts;if(C.tool!=='wall'||!dp.length)return 'Zuerst mit dem Werkzeug Wand den Startpunkt anklicken.';const a=dp[dp.length-1],b=add(a,[Math.cos(an*DEG)*L,Math.sin(an*DEG)*L]);/* mod:genau Länge und Winkel exakt */
  if(C.bedienung2&&C.bedienung2.REF==='aussen')return C.bedienung2.placeSeg(b)?'Wand '+(C.fmMm||fm)(L)+' m aussen unter '+fmA(an)+' gesetzt.':'Länge zu klein.';
+ if(C.bedienung2&&C.bedienung2.tippe&&C.bedienung2.REF==='achse'&&!C.bedienung2.istAW())return C.bedienung2.tippe(L,[Math.cos(an*DEG),Math.sin(an*DEG)])?'Wand '+(C.fmMm||fm)(L)+' m unter '+fmA(an)+' gesetzt.':'Länge zu klein.';
  const w=C.addWall(C.M.cur,a,b,C.wtype);if(C.splitRoomsByWall)C.splitRoomsByWall(w);/* mod:raumfl */dp.push(b);C.commit();return 'Wand '+fm(L)+' m unter '+fmA(an)+' gesetzt.'}
 H.commands.push((s,q)=>{
  let m;
