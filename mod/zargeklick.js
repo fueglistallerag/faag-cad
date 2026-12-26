@@ -100,6 +100,7 @@ C.zarge={typen:ZT,mass:zMass,set:setZt};
 H.hitPick=H.hitPick||[];
 const NAMES={wall:'Wand',room:'Raum',open:'Öffnung',stair:'Treppe',kamin:'Kamin',dim:'Masskette',text:'Text'};
 function nameOf(id){const k=C.kindOf(id),el=C.findAny(id);if(!el)return id;
+ if(k==='stair'){const L=C.M.levels,i=L.findIndex(l=>l.id===el.lv),n=j=>L[j]?L[j].name||L[j].id:'';return'Treppe '+n(i)+(L[i+1]?' – '+n(i+1):'')}
  if(k==='room')return'Raum '+(el.name||'');if(k==='open')return el.kind==='tuer'?'Tür':'Fenster';
  if(C.btLabel&&/^(BS|BU|BA)/.test(id)){const t=C.btLabel(el);if(t)return t.replace(/<[^>]*>/g,'')}
  if(id.startsWith('GT')){const t=(C.huelle.terr(el.lv)||[])[0];return t?(zkName(t)||'Terrasse'):'Terrasse'}

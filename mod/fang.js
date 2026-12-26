@@ -290,7 +290,7 @@ function apply(id,fp,fv,mir){const el=C.findAny(id),k=C.kindOf(id);if(!el)return
  if(k==='wall'){el.a=fp(el.a);el.b=fp(el.b);if(mir){[el.a,el.b]=[el.b,el.a];const L=dist(el.a,el.b);C.M.open.forEach(o=>{if(o.wall===el.id){o.t=L-o.t;if(o.kind==='tuer')o.hinge=o.hinge==='l'?'r':'l'}})}}
  else if(k==='axes'||k==='hlines'){el.a=fp(el.a);el.b=fp(el.b)}
  else if(k==='room'){el.poly=el.poly.map(fp);if(mir)el.poly.reverse()}
- else if(k==='stair'){el.a=fp(el.a);el.dir=nrm(fv(el.dir));if(mir&&el.hl)[el.hl.l,el.hl.r]=[el.hl.r,el.hl.l]}
+ else if(k==='stair'){el.a=fp(el.a);el.dir=nrm(fv(el.dir));if(mir)C.treppe2.gespiegelt(el)/* mod:treppe2 samt Drehsinn, sonst springt der zweite Lauf */}
  else if(k==='text')el.p=fp(el.p);
  else if(k==='dim'){C.chainNorm(el);el.pts=el.pts.map(fp);el.base=fp(el.base);el.dir=nrm(fv(el.dir))}
  else if(k==='kamin'){const q=fp([el.x,el.y]);el.x=q[0];el.y=q[1];const v=fv([1,0]);if(Math.abs(v[1])>.7)[el.b,el.t]=[el.t,el.b]}}
