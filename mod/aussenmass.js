@@ -68,7 +68,7 @@ function tag(){let t=document.getElementById('amTag');if(!t){t=document.createEl
   document.getElementById('plan').appendChild(t)}return t}
 function tagSet(){const t=tag(),inp=document.getElementById('txtin');if(!ED){t.style.display='none';return}
  const m=ED.art==='wl'?MN[ED.mode]+' · Tab · ':ED.hilfs&&C.masse2?'bis '+({roh:'Rohbau innen',achse:'Achse',aussen:'aussen'}[C.masse2.MODE]||'')+' · Tab · ':'';
- t.textContent=m+'Pin = feste Seite · F wechselt';t.style.left=inp.style.left;const y=parseFloat(inp.style.top),ph=document.getElementById('plan').clientHeight;
+ t.textContent=m+'Blau bewegt sich · Pin = feste Seite · F wechselt';t.style.left=inp.style.left;const y=parseFloat(inp.style.top),ph=document.getElementById('plan').clientHeight;
  t.style.top=(y+34>ph-70?y-22:y+34)+'px';t.style.display='block'}
 function close(){const inp=document.getElementById('txtin');ED=null;if(inp){inp.style.display='none';delete inp.dataset.m2;delete inp.dataset.b2;delete inp.dataset.am;inp.oninput=null;inp.onblur=null}tagSet();try{C.renderPlan()}catch(_){}}
 function open(ed,g){const inp=document.getElementById('txtin'),pl=document.getElementById('plan').getBoundingClientRect(),b=g.getBoundingClientRect();
@@ -271,12 +271,18 @@ function aussenDim(){const id=C.sel;if(!id||C.hl.size>1||C.drag||kxMode()||!inPl
   `<g data-amed="aussen" style="cursor:text"><title>Aussenmass (Rohbau aussen) antippen und eintippen</title><rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="${BLAU}" stroke-width="1.5"/>`+
   `<text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="12.5" font-weight="600" fill="${BLAU}" font-family="${C.FONT}">${esc(t)}</text></g></g>`}
 H.planDraw.push(lv=>{if(lv!==C.M.cur)return'';try{return aussenDim()}catch(e){console.warn(e);return''}});
+// Wand, die sich mit dem offenen Mass bewegt (gleiche Reihenfolge wie applyWl/applySeg)
+function bewegteWand(){const E=ED;if(!E)return null;const lv=C.M.cur,an=(w,k)=>{const e=eckeAn(w,k),t=e||wallAtEnd(w,k);return t?t.o:w};
+ if(E.art==='wl'){const w=C.findAny(E.id);return w?an(w,E.mi?'b':'a'):null}
+ const [A,B]=ends(),P=E.mi?B:A,u=nrm(sub(B,A));if(C.GEL&&C.GEL.aufGrenze&&(C.GEL.aufGrenze(A)||C.GEL.aufGrenze(B)))return null;if(E.noOpen)return(wallAtPt(P,u,lv)||{}).w||null;
+ const g=ganzeWand(A,B,lv);if(g)return an(g.w,(g.vor?E.mi:1-E.mi)?'b':'a');if(openAtPt(P,u,lv))return null;const s=schraegEnde(P,u,lv);if(s)return an(s.w,s.k);return(wallAtPt(P,u,lv)||{}).w||null}
 // Pin am festen Ende, Pfeil am beweglichen Ende, Vorschau der neuen Lage
 function pinSvg(){const E=ends();if(!E)return'';const mi=ED.mi,P=E[mi],F=E[1-mi],away=nrm(sub(P,F));const inp=document.getElementById('txtin');
  const v=inp&&inp.style.display!=='none'&&inp.value!==ED.start?parse(inp.value):null,cur=dist(E[0],E[1]);const fp=C.W2S(F),pp=C.W2S(P),as=nrm([away[0],-away[1]]);let o='';
  if(v!=null&&v>0.02&&Math.abs(v-cur)>1e-4){const N=add(F,mul(away,v)),np=C.W2S(N),ns=[-as[1],as[0]];
   o+=`<g pointer-events="none" data-amvor="1"><line x1="${pp[0]}" y1="${pp[1]}" x2="${np[0]}" y2="${np[1]}" stroke="${BLAU}" stroke-width="2.2" stroke-dasharray="4 3"/>`+
    `<line x1="${np[0]-ns[0]*14}" y1="${np[1]-ns[1]*14}" x2="${np[0]+ns[0]*14}" y2="${np[1]+ns[1]*14}" stroke="${BLAU}" stroke-width="2.2"/></g>`}
+ let bw=null;try{bw=bewegteWand()}catch(_){}if(bw){const I=info(bw),q=[[0,I.d[0]],[I.L,I.d[0]],[I.L,I.d[I.d.length-1]],[0,I.d[I.d.length-1]]].map(([t,d])=>C.W2S(C.pt(I,t,d)).join(','));o+=`<polygon pointer-events="none" data-ambew="${bw.id}" points="${q.join(' ')}" fill="${BLAU}" fill-opacity=".22" stroke="${BLAU}" stroke-width="1.4"/>`}
  // Pfeil am beweglichen Ende
  const ax=pp[0]+as[0]*10,ay=pp[1]+as[1]*10,bx=-as[1],by=as[0];
  o+=`<path pointer-events="none" data-ampfeil="${mi}" d="M${ax+as[0]*9} ${ay+as[1]*9}L${ax+bx*5} ${ay+by*5}L${ax-bx*5} ${ay-by*5}Z" fill="${BLAU}"/>`;

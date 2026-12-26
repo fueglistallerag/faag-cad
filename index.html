@@ -177,7 +177,7 @@ html.bereit #laden{display:none}/* Logo wie BAUZENTRO (Christian 24.12.2026) */#
   <div id="pbtree"></div>
 </aside>
 <main id="view" class="plan">
-  <div id="plan"><svg id="svg"></svg><div id="topt"></div><div id="etb"></div><div id="hint"></div><span class="vlabel" id="plbl">Grundriss</span><input id="txtin"></div>
+  <div id="plan"><svg id="svg"></svg><div id="topt"></div><div id="etb"></div><div id="hint"></div><span class="vlabel" id="plbl">Grundriss</span><input id="txtin" autocomplete="off" spellcheck="false"></div>
   <div id="three"><span class="vlabel">3D · ziehen = drehen · rechte Maus = verschieben · Rad = zoomen</span>
     <div id="d3bar"><button class="ib" id="cut" title="Geschosse über dem gewählten ausblenden">Oben offen</button><button class="ib" id="iso" title="Dämmung und Aussenputz ausblenden">Dämmung aus</button><button class="ib" id="sec" title="Haus aufschneiden">Schnitt</button><input type="range" id="secr" min="0" max="1000" value="500" style="display:none;width:160px" aria-label="Schnittlage"><button class="ib" id="fit3" title="Zoom auf alles (Doppelklick mit dem Rad)">Alles zeigen</button><!-- mod:sketch «Ganzes Haus» heisst jetzt der Schnitt-Knopf unten --><button class="ib" id="viz" title="Helle Kundenvisualisierung mit Licht, Schatten, Materialien und Umgebung">Visualisierung</button></div>
   </div>
@@ -1395,7 +1395,7 @@ const isAW=w=>/^AW/.test(w.type)||(WT[w.type]&&(WT[w.type].aw||WT[w.type].layers
 /* Nachbarwand gleitet auf ihrer eigenen Linie nach statt sich zu drehen (Christian 26.12.2026: rechter Winkel blieb nicht):
    wenn sie mitten an die verschobene Wand stösst oder am anderen Ende rechtwinklig angeschlossen ist. Eine Wand, die an beiden Enden
    schräg anschliesst, passt sich wie bisher an. */
-function gleitet(o,k,uo,I,al){const s=cr(uo,I.u);if(Math.abs(s)<.05||Math.abs(s)>.999998)return false;if(al>.012&&al<I.L-.012)return true;const Q=k==='a'?o.b:o.a;
+function gleitet(o,k,uo,I,al){const s=cr(uo,I.u);if(Math.abs(s)<.05||Math.abs(s)>.999998)return false;if((al>.012&&al<I.L-.012)||!isAW(o))return true;/* Innenwand behält ihre Richtung immer (Christian 26.12.2026: «der Winkel der Mauer ändert sich, ich will nur die Wand verschieben») */const Q=k==='a'?o.b:o.a;
  return M.walls.some(x=>{if(x===o||x.lv!==o.lv||x.id===I.id)return false;const X=infC.get(x.id);if(!X||Math.abs(dot(X.u,uo))>.002)return false;const r=sub(Q,X.a),h=dot(r,X.u);return Math.abs(cr(X.u,r))<X.T/2+.02&&h>-.02&&h<X.L+.02})}
 function wallDragStart(w,p,all){joints();const I=infC.get(w.id);
  const ends=[],at={a:[],b:[]};for(const o of M.walls){if(o===w||o.lv!==w.lv)continue;for(const k of ['a','b']){const q=o[k],rel=sub(q,I.a),al=dot(rel,I.u),pp=Math.abs(cr(I.u,rel));if(pp<0.012&&al>-0.012&&al<I.L+0.012){const xo=k==='a'?o.b:o.a,uo=nrm(sub(q,xo)),e={o,k,q0:[...q],...gleitet(o,k,uo,I,al)?{uo}:{},t0:M.open.filter(x=>x.wall===o.id).map(x=>[x,x.t])};if(al<0.012)at.a.push(e);else if(al>I.L-0.012)at.b.push(e);else ends.push(e)}}}

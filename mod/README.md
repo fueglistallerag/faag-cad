@@ -168,3 +168,5 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - Aussenmasse, die nicht auf 0.5 cm aufgehen, meldet mod/rechtwinklig.js (`krumm`) mit «Auf ganzen / halben cm stellen».
 - Schräge Aussenwand dreht sich (Masseingabe, «Rechtwinklig stellen»): `drehStand`/`mitdrehen` in mod/aussenmass.js nehmen die genau parallelen und rechtwinkligen Innenwände, Treppen, Apparate mit (Test 339).
 - Raum tippen: Ecke klicken, «4 x 3.5», Enter (mod/eingabe.js `raumZiel`, Test 345), Nettomass innen.
+- Innenwand über ein Mass oder mit der Maus verschieben: anschliessende Innenwände behalten ihre Richtung und gleiten nach (`gleitet` in index.html, Test 346). Beim Eintippen ist die Wand, die sich bewegt, blau (`bewegteWand` in mod/aussenmass.js).
+- Fang an 2D-Zeichnungen (Linien, Kreise, Bogen: Schnittpunkt, Mittelpunkt, Quadrant): `kreise` in mod/fang.js, Test 347.

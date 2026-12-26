@@ -36,12 +36,25 @@ function fangLines(lv){const L=[],M=C.M;
  for(const h of hlines())if(h.lv===lv)L.push({a:h.a,b:h.b,k:'hilfs',inf:true,x:h});
  for(const f of H.fangLines||[])f(lv,L);// mod:plankopf2 Referenzlinien
  return L}
+/* 2D-Zeichnung als Konstruktionshilfe (Christian 26.12.2026: «habe einen Kreis gezeichnet zur Konstruktion, es hat aber keinen Fangpunkt»):
+   Linien, Rechtecke, Schraffurkanten als Fanglinien; Kreise und Bogen mit Mittelpunkt, Quadranten und Schnittpunkten. */
+const zeich=lv=>(C.M.zeich||[]).filter(z=>z.lv===lv&&Array.isArray(z.pts)&&!(C.tool==='sel'&&C.sel===z.id));
+(H.fangLines=H.fangLines||[]).push((lv,L)=>{for(const z of zeich(lv)){let P=z.pts,zu=false;if(z.t==='rechteck'){const [a,b]=P;if(!b)continue;P=[a,[b[0],a[1]],b,[a[0],b[1]]];zu=true}else if(z.t==='schraff')zu=true;else if(z.t!=='linie'&&z.t!=='pline')continue;
+ for(let i=0;i<P.length-(zu?0:1);i++){const a=P[i],b=P[(i+1)%P.length];if(dist(a,b)<1e-6)continue;L.push({a,b,k:'hilfs',lab:'Linie',pts:[[a,'end',1],[b,'end',1],[mul(add(a,b),.5),'mid',1.25]]})}}});
+function kreise(lv){const o=[];for(const z of zeich(lv)){const P=z.pts;if(z.t==='kreis'&&P[1]){const r=dist(P[0],P[1]);if(r>1e-4)o.push({c:P[0],r,drauf:()=>true})}
+  else if(z.t==='bogen'&&P[2]){const [a,b,c]=P,d=2*cr(sub(b,a),sub(c,a));if(Math.abs(d)<1e-9)continue;const B=sub(b,a),D=sub(c,a),x=(D[1]*dot(B,B)-B[1]*dot(D,D))/d,y=(B[0]*dot(D,D)-D[0]*dot(B,B))/d,m=add(a,[x,y]),s=Math.sign(d);
+   // auf dem Bogen: auf derselben Seite der Sehne wie der mittlere Punkt
+   o.push({c:m,r:Math.hypot(x,y),ends:[a,c],drauf:q=>cr(sub(q,a),sub(c,a))*s>-1e-6})}}return o}
+function xKreisLinie(k,l){const d=sub(l.b,l.a),L=len(d)||1,u=mul(d,1/L),t0=dot(sub(k.c,l.a),u),h=cr(u,sub(k.c,l.a)),q=k.r*k.r-h*h;if(q<-1e-9)return[];const w=Math.sqrt(Math.max(0,q));
+ return[t0-w,t0+w].filter(t=>l.inf||(t>-.02&&t<L+.02)).map(t=>add(l.a,mul(u,t))).filter(k.drauf)}
+function xKreise(k,m){const v=sub(m.c,k.c),d=len(v);if(d<1e-9||d>k.r+m.r+1e-9||d<Math.abs(k.r-m.r)-1e-9)return[];const a=(d*d+k.r*k.r-m.r*m.r)/(2*d),h=Math.sqrt(Math.max(0,k.r*k.r-a*a)),u=mul(v,1/d),P=add(k.c,mul(u,a));
+ return[add(P,[-u[1]*h,u[0]*h]),add(P,[u[1]*h,-u[0]*h])].filter(q=>k.drauf(q)&&m.drauf(q))}
 // nächster Punkt auf Linie; t = Parameter
 function foot(p,l){const d=sub(l.b,l.a),dd=dot(d,d)||1e-12;let t=dot(sub(p,l.a),d)/dd;if(!l.inf)t=Math.max(0,Math.min(1,t));return{q:add(l.a,mul(d,t)),t}}
 function xLine(l1,l2){const d1=sub(l1.b,l1.a),d2=sub(l2.b,l2.a),den=cr(d1,d2);if(Math.abs(den)<1e-9*len(d1)*len(d2))return null;
  const t=cr(sub(l2.a,l1.a),d2)/den,u=cr(sub(l2.a,l1.a),d1)/den,e1=l1.inf?1e9:.02/len(d1),e2=l2.inf?1e9:.02/len(d2);
  if(t<-e1||t>1+e1||u<-e2||u>1+e2)return null;return add(l1.a,mul(d1,t))}
-const LAB={end:'Endpunkt',ecke:'Ecke',mid:'Mitte',int:'Schnittpunkt',perp:'Lot',kante:'Kante',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
+const LAB={end:'Endpunkt',ecke:'Ecke',mid:'Mitte',int:'Schnittpunkt',zentrum:'Mittelpunkt',quad:'Quadrant',perp:'Lot',kante:'Kante',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
 let FXBASE=null;// Bezugspunkt für Lot bei Bearbeiten-Befehlen
 
 function fang(p,opts){
@@ -55,6 +68,10 @@ function fang(p,opts){
   if(l.pts)for(const q of l.pts)pts.push(q)}// mod:plankopf2 Endpunkte der Referenzlinien
  const near=lines.filter(l=>dist(foot(p,l).q,p)<tol*1.5);
  for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){if(near[i].w&&near[i].w===near[j].w)continue;const X=xLine(near[i],near[j]);if(X)pts.push([X,'int',1.02])}
+ const KR=kreise(lv),kn=KR.filter(k=>Math.abs(dist(p,k.c)-k.r)<tol*1.5);
+ for(const k of KR)if(dist(p,k.c)<tol)pts.push([k.c,'zentrum',1]);
+ for(let i=0;i<kn.length;i++){const k=kn[i];for(const l of near)for(const X of xKreisLinie(k,l))pts.push([X,'int',.9]);for(let j=i+1;j<kn.length;j++)for(const X of xKreise(k,kn[j]))pts.push([X,'int',.9]);
+  for(const q of [[1,0],[0,1],[-1,0],[0,-1]]){const X=add(k.c,mul(q,k.r));if(k.drauf(X))pts.push([X,'quad',1.1])}for(const q of k.ends||[])pts.push([q,'end',1])}
  let best=null,bd=tol;
  for(const [q,k,wt] of pts){const d=dist(q,p)*wt;if(d<bd){bd=d;best={p:[...q],fk:k}}}
  const base=C.snapPoint(p,{...opts,_nf:1});
@@ -65,7 +82,9 @@ function fang(p,opts){
  const B=FXBASE||(C.drawPts&&C.drawPts.length?C.drawPts[C.drawPts.length-1]:null);
  if(B)for(const l of near){const f=foot(B,{...l,inf:true});if(!l.inf&&(f.t<-.001||f.t>1.001))continue;if(dist(f.q,p)<tol&&dist(f.q,B)>tol)return{p:f.q,kind:null,fang:true,fk:'perp',lab:'Lot',from:B}}
  // Kante
- let ed=null,edd=tol;for(const l of near){const f=foot(p,l),d=dist(f.q,p);if(d<edd){edd=d;ed={l,q:f.q}}}
+ let ed=null,edd=tol,KQ=null;for(const l of near){const f=foot(p,l),d=dist(f.q,p);if(d<edd){edd=d;ed={l,q:f.q}}}
+ for(const k of kn){const v=sub(p,k.c),q=add(k.c,mul(nrm(v),k.r)),d=dist(q,p);if(d<edd&&k.drauf(q)){edd=d;ed=null;KQ=q}}
+ if(KQ&&!ed)return{p:KQ,kind:null,fang:true,fk:'kante',lab:'Kreis'};
  // Spur: waagrecht/senkrecht von Endpunkten und Ecken, Verlängerung der Wände
  const src=[];for(const l of lines){if(l.k==='achse'||l.k==='kante')src.push(l.a,l.b)}
  if(C.drawPts)C.drawPts.forEach(q=>src.push(q));if(FXBASE)src.push(FXBASE);
@@ -111,6 +130,8 @@ function sym(c,k){const [x,y]=c,s=8;// mod:plankopf2 Fangsymbole grösser (vorhe
  if(k==='end'||k==='ecke')return `<rect x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" fill="none"/>`;
  if(k==='mid')return `<path d="M${x} ${y-s-1}L${x+s+1} ${y+s}H${x-s-1}Z" fill="none"/>`;
  if(k==='int')return `<path d="M${x-s} ${y-s}L${x+s} ${y+s}M${x+s} ${y-s}L${x-s} ${y+s}" fill="none"/>`;
+ if(k==='zentrum')return `<circle cx="${x}" cy="${y}" r="${s}" fill="none"/><path d="M${x-3} ${y}H${x+3}M${x} ${y-3}V${y+3}" fill="none"/>`;
+ if(k==='quad')return `<path d="M${x} ${y-s}L${x+s} ${y}L${x} ${y+s}L${x-s} ${y}Z" fill="none"/>`;
  if(k==='perp')return `<path d="M${x-s} ${y+s}H${x+s}M${x} ${y+s}V${y-s}" fill="none"/><rect x="${x}" y="${y+s-4}" width="4" height="4" fill="none" stroke-width="1"/>`;
  if(k==='kante'||k==='achse'||k==='raster'||k==='hilfs')return `<path d="M${x} ${y-s}L${x+s} ${y}L${x} ${y+s}L${x-s} ${y}Z" fill="none"/>`;
  if(k==='spur')return `<path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" fill="none" stroke-width="1.4"/>`;
