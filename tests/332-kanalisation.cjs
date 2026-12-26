@@ -28,9 +28,10 @@ ok(q.GL.length===2&&q.GL.every(g=>g.DN>=125),'Grundstücksleitungen mind. DN 125
 ok(q.T.some(t=>/^2 % PP 1\d\d →$|^← 2 % PP 1\d\d$/.test(t)),'Leitung beschriftet «2 % PP 100 →»');
 ok(q.T.some(t=>/^ES \d Konus Ø 60\/(80|100)$/.test(t))&&q.T.some(t=>/^D = /.test(t))&&q.T.some(t=>/^A = S = /.test(t))&&q.T.some(t=>/^H = /.test(t))&&q.T.some(t=>/^E\d? = /.test(t)),'Schachtkasten mit Konus, D, E, A/S, H');
 ok(q.T.some(t=>/^FS 1 /.test(t))&&q.T.some(t=>/WC/.test(t)),'Fallstrang mit Apparaten angeschrieben');
+ok(q.T.some(t=>t==='WAS')&&q.T.some(t=>t==='WAR-R'),'Leitungsart an der Linie (WAS, WAR-R, SIA 400)');
 // 1b) Richtungswechsel 2 × 45°, Abzweig mit 45° in Fliessrichtung (Christian 26.12.2026)
 const winkel=()=>ev(()=>{const v=CAD.kanal.rechnen(),N=v.N,d=(e)=>{const a=N[e.up].p,b=N[e.dn].p,L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L]},w=(u,x)=>Math.acos(Math.max(-1,Math.min(1,u[0]*x[0]+u[1]*x[1])))*180/Math.PI;let mx=0,bo=0;
- for(const n of N){if(!n.out||n.sch||n.src.length)continue;const o=d(n.out);for(const e of n.in){const t=w(d(e),o);mx=Math.max(mx,t)}}for(const e of v.E)if(e.bogen)bo++;return{mx,bo}});
+ for(const n of N){if(!n.out||n.sch||n.src.length)continue;const o=d(n.out);for(const e of n.in){if(e.stich)continue;const t=w(d(e),o);mx=Math.max(mx,t)}}for(const e of v.E)if(e.bogen)bo++;return{mx,bo}});
 {const w=await winkel();ok(w.mx<=46&&w.bo>0,'Richtungswechsel höchstens 45° je Bogen, Abzweige mit 45°: max '+w.mx.toFixed(1)+'°, Bogen '+w.bo)}
 // 1c) Fallstrang in der Vorwand der Nasszelle
 {const q=await ev(()=>{const C=CAD,wc=C.M.symb.find(e=>e.id==='KS1');let b=null;for(const w of C.M.walls){if(w.lv!=='EG'||!w.a||!w.b)continue;const d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),t=Math.max(0,Math.min(1,((wc.p[0]-w.a[0])*d[0]+(wc.p[1]-w.a[1])*d[1])/(L*L))),e=Math.hypot(wc.p[0]-w.a[0]-d[0]*t,wc.p[1]-w.a[1]-d[1]*t);if(!b||e<b.e)b={e,w}}
@@ -91,6 +92,17 @@ await p.fill('[data-kaset="zA"]','');await p.press('[data-kaset="zA"]','Tab');aw
 ok(await ev(()=>!CAD.M.kanal.es&&CAD.M.kanal.zA==null),'Sohle leer und «Schacht wieder automatisch»');
 
 // 5) Planblatt 1:100
+// 4c) Bestehende Gemeindeleitung als Linie (nur aus Eingabe), Anschluss daran
+await zu0();if(await p.$('[data-kabtn="anschlweg"]'))await p.click('[data-kabtn="anschlweg"]');
+await p.click('[data-kabtn="gem"]');{const a=await px([-1,-4]),b=await px([11,-4]);await p.mouse.click(a[0],a[1]);await p.waitForTimeout(450);await p.mouse.click(b[0],b[1]);await p.mouse.click(b[0],b[1])}// Doppelklick beendet
+q=await ev(()=>{const v=CAD.kanal.rechnen();return{g:CAD.M.kanal.gem,aq:v.X.Aq,off:v.X.offen,T:[...document.querySelectorAll('#plan [data-kanal] text')].map(t=>t.textContent),L:document.querySelectorAll('#plan [data-kagem] line').length,tool:CAD.tool+'/'+CAD.kanal.KA.art+'/'+JSON.stringify(CAD.kanal.KA.draw)}});
+ok(q.g&&q.g.P.length===2&&Math.abs(q.aq[1]+4)<.02&&!q.off&&q.L===2,'Gemeindeleitung gezeichnet (Doppellinie), Anschluss liegt darauf '+JSON.stringify({g:q.g,aq:q.aq,L:q.L,tool:q.tool}));
+ok(q.T.some(t=>t==='bestehende Kanalisation Ø offen'),'Ø der Gemeindeleitung ohne Eingabe «offen»');
+await p.fill('[data-kaset="gemdn"]','400');await p.press('[data-kaset="gemdn"]','Tab');
+ok(await ev(()=>[...document.querySelectorAll('#plan [data-kanal] text')].some(t=>t.textContent==='bestehende Kanalisation Ø 400')),'Ø 400 angeschrieben');
+// 4d) Fallstrang genau auf einer Ecke einer Linie von Hand: trotzdem 2 × 45°
+q=await ev(()=>{const C=CAD,v=C.kanal.rechnen(),f=v.Q.FS.find(s=>!s.wc),es=v.X.ES;C.M.kanal.lt=[{id:'KLe',art:'s',P:[[f.p[0],f.p[1]+3],f.p,[es[0],f.p[1]],es]}];C.commit();const w=C.kanal.rechnen();const r={st:w.E.filter(e=>e.stich).length,lose:w.E.filter(e=>e.dn===undefined).length};C.M.kanal.lt=[];C.commit();return r});
+ok(q.st>=1&&q.lose===0,'Fallstrang auf der Ecke: Bogen, Strang in der Bogenmitte '+JSON.stringify(q));
 ok(await ev(()=>(CAD.HOOKS.vpx||[]).some(x=>x.k==='ka'&&x.list().length)),'Ansicht «Kanalisationsplan» fürs Planblatt');
 await p.click('[data-kabtn="blatt"]');await p.waitForFunction(()=>CAD.viewMode==='layout');await p.waitForTimeout(600);
 q=await ev(()=>{const S=CAD.shCur();return{n:S&&S.name,vp:S&&S.vps.map(v=>v.v+'@'+v.sc),k:!!document.querySelector('#plan [data-kanal], svg [data-kanal]')}});
