@@ -7,7 +7,7 @@ await ev(()=>{CAD.geo.set({E:2660995,N:1243564});const g=CAD.GEL.G();g.ref=450;g
 const dl=[];await ev(()=>{window.__dl=[];const o=CAD.dl;CAD.dl=(n,d,t)=>{window.__dl.push({n,d:String(d)});return o?undefined:undefined}});
 await p.click('#rb [data-rbtab]:has-text("Gelände")');await W(200);
 const KO='#rb [data-rbk="x:Gelände/Koordinaten"]';ok(await p.locator(KO).count()>0,'Gelände › Lage: Knopf «Koordinaten»');
-await p.click(KO);await p.waitForSelector('#koMenu');ok(await p.locator('#koMenu [data-ko]').count()===5,'Koordinaten ▾: Absteckplan, Absteckpunkte, Aushub, Baugespann, Koordinate abgreifen');
+await p.click(KO);await p.waitForSelector('#koMenu');ok(await p.locator('#koMenu [data-ko]').count()===6,'Koordinaten ▾: Absteckplan, Absteckpunkte, Aushub, Baugespann, Einfügepunkt setzen, Koordinate abgreifen');
 await p.click('#koMenu [data-ko="aush"]');await W(300);
 const r=await ev(()=>{const c=CAD.aushub.calc(),d=window.__dl.find(x=>/aushub/.test(x.n));return{sohle:c.sohle,t:c.t,bo:c.bo,nS:c.S.length,V:c.V,csv:d?d.d:'',lv:c.lv.name,R:c.R.length}});
 console.log(JSON.stringify({...r,csv:r.csv.slice(0,300)}));

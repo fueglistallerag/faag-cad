@@ -17,7 +17,7 @@ let b=await st('Bad');ok(b.innen&&!b.linie,'Bad hat Platz: Stempel im Raum, kein
 await p.evaluate(()=>{const r=CAD.M.rooms.find(r=>r.lv==='OG'&&r.name==='Bad');window._alt=r.poly;const x=Math.max(...r.poly.map(q=>q[0])),y=Math.min(...r.poly.map(q=>q[1])),o=Math.max(...r.poly.map(q=>q[1]));r.poly=[[x-.9,y],[x,y],[x,o],[x-.9,o]];CAD.renderPlan()});
 b=await st('Bad');ok(b.aussen&&b.linie===1,'Raum 90 cm breit: Stempel neben dem Haus mit Verbindungslinie');
 const svg=await p.evaluate(()=>(CAD.sheetMarkup().match(/data-fahner/g)||[]).length);ok(svg===1,'Verbindungslinie auch im PDF');
-await p.evaluate(()=>{CAD.pv.s=20;CAD.renderPlan()});b=await st('Bad');ok(!b.linie,'weit weggezoomt bleibt der Stempel im Raum');
+await p.evaluate(()=>{CAD.pv.s=20;CAD.renderPlan()});b=await st('Bad');ok(b.aussen&&b.linie===1,'weit weggezoomt: gleicher Ort wie in der Nähe, mit Verbindungslinie (Christian 25.12.2026)');
 await p.evaluate(()=>{CAD.M.rooms.find(r=>r.lv==='OG'&&r.name==='Bad').poly=window._alt;CAD.pv.s=80;CAD.renderPlan()});
 // 3 von Hand ziehen
 await p.evaluate(()=>{CAD.setBlatt(false);CAD.pv.cx=5;CAD.pv.cy=4;CAD.pv.s=80;CAD.renderPlan()});

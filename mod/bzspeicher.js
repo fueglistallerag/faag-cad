@@ -30,7 +30,7 @@ const zeit=t=>{const d=new Date(t),z=d.toLocaleTimeString('de-CH',{hour:'2-digit
 /* ================= Zustand ================= */
 const S={bereit:false,v:0,fp:null,am:null,anl:{},offen:null/* Unterlagen, die noch geladen werden */,ruhig:true/* nichts gespeichert, seit nichts getan wurde */,schmutz:false,tat:0/* zuletzt hier gezeichnet */,
  laeuft:null,nochmal:false,konf:null,fehler:null/* {art,text} */,lokOk:true,art:null/* Art des nächsten Speicherns */,warte:0};
-let EINGABE=0;for(const t of['pointerdown','keydown','drop','paste'])window.addEventListener(t,e=>{if(e.isTrusted)EINGABE=Date.now()},true);
+let EINGABE=0;for(const t of['pointerdown','keydown','drop','paste'])window.addEventListener(t,e=>{if(e.isTrusted&&document.documentElement.classList.contains('bereit'))EINGABE=Date.now()},true);// Klick oder Taste, solange noch die Ladeansicht steht, ist kein Zeichnen
 
 /* ================= Browser: IndexedDB als zweiter Ort ================= */
 let dbP=null;
@@ -40,8 +40,8 @@ async function fremd(name,store,mode,f){const d=await new Promise((q,x)=>{const 
  try{return await new Promise((q,x)=>{const t=d.transaction(store,mode),r=f(t.objectStore(store));t.oncomplete=()=>q(r&&r.result);t.onerror=t.onabort=()=>x(t.error)})}finally{d.close()}}
 
 /* ================= Vergleichen: was zählt als Änderung ================= */
-const NUR_SICHT=new Set(['cur','ans','av','pv','curSheet']);
-function fpModell(m){const kin=C.KINDS||[];return hz(JSON.stringify(m,function(k,v){return this===m&&(NUR_SICHT.has(k)||kin.includes(k))?undefined:v}))}
+const NUR_SICHT=new Set(['cur','ans','secA','av','pv','curSheet']);
+function fpModell(m,alt){const kin=C.KINDS||[];return hz(JSON.stringify(m,function(k,v){return this===m&&(NUR_SICHT.has(k)&&!(alt&&k==='secA')||kin.includes(k))?undefined:v}))}/* alt: Prüfzahl bis 25.12.2026, da zählte der gewählte Schnitt noch mit */
 const ulKurz=()=>{const L=U()&&U().UL;if(!L)return'';return JSON.stringify(L,(k,v)=>k[0]==='_'||k==='vis'||k==='fehlt'||k==='daten'?undefined:k==='ents'&&Array.isArray(v)?v.length:k==='src'?undefined:Array.isArray(v)&&!v.length?undefined:v)};
 async function fpJetzt(){const m=fpModell(C.M),u=S.offen?'offen':hz(ulKurz());return m+'.'+u+'.'+(await fotoZahl())}
 async function fotoZahl(){try{const f=C.fotoab&&C.fotoab.ablage?await C.fotoab.ablage.holen():null;return f?hz(JSON.stringify([f.name,f.blob&&f.blob.size,f.p,f.pins,f.hell,f.vg&&f.vg.size])):'0'}catch(e){return'0'}}
@@ -92,7 +92,7 @@ async function anfang(L,srv){const p=P(),a=api();
   S.bereit=true;aufdecken();lokal();kopf();if(S.uebernahme)await senden();return}
  const jetzt=await fpJetzt();
  // Führt das CAD beim Öffnen selbst etwas nach, ist das keine Änderung: es zählt, ob der Browser-Stand dem letzten Speichern entspricht
- if(L.s&&S.fp&&S.fp!==jetzt&&[fpModell(jp(L.s)),...jetzt.split('.').slice(1)].join('.')===S.fp){S.fp=jetzt;merken(L.z.h)}
+ if(L.s&&S.fp&&S.fp!==jetzt&&[false,true].some(alt=>[fpModell(jp(L.s),alt),...jetzt.split('.').slice(1)].join('.')===S.fp)){S.fp=jetzt;merken(L.z.h)}
  if(!L.s||(leer(jp(L.s))&&!anlagenDa()&&!S.v)){await laden(srv);return}
  if(srv.version===S.v){const geaendert=S.fp!==jetzt;S.bereit=true;aufdecken();S.ruhig=!geaendert;S.schmutz=geaendert;kopf();if(geaendert)await senden();nachholen();return}
  if(S.v&&srv.version>S.v&&S.fp===jetzt){await laden(srv);return}
@@ -101,10 +101,11 @@ const anlagenDa=()=>{const L=U()&&U().UL;return!!L&&Object.values(L).some(a=>a.l
 // Bilder der Unterlagen kommen beim Start aus IndexedDB: kurz warten, damit nichts als «fehlt» gilt
 async function bilderDa(){for(let i=0;i<30&&U()&&Object.values(U().UL||{}).flat().some(u=>u.kind==='img'&&u.img&&!u.img.src);i++)await new Promise(q=>setTimeout(q,100))}
 
-function ersetzen(m){const cur=C.M&&C.M.cur;if(!m||!m.levels)throw new Error('Zeichnung nicht lesbar.');
+function ersetzen(m,still){const sicht=still&&C.zuletzt?C.zuletzt.lesen():null,cur=C.M&&C.M.cur;if(!m||!m.levels)throw new Error('Zeichnung nicht lesbar.');
  try{C.setModel(m)}catch(e){defekt(e);throw e}
  C.M.bzId=P().id;C.M.projId='BZ'+P().id;if(cur&&m.levels.some(l=>l.id===cur))C.M.cur=cur;
  C.sel=null;if(C.hl)C.hl.clear();C.drawPts=[];C.lastSnap=C.snap();try{C.commit()}catch(e){zeichenfehler(e)}C.undoS=[];C.redoS=[];/* Rückgängig führt nie in den ersetzten Stand zurück */
+ if(sicht){C.zuletzt.anwenden(sicht);return}/* Neues von jemand anderem: Ansicht und Ausschnitt bleiben */
  try{window.__cad.fitPlan();C.renderPlan();if(C.fit3)C.fit3()}catch(e){}}
 
 // Die Zeichnung ist da und vollständig, nur ein Teil der Ansicht bricht beim Zeichnen ab: sagen, was es ist, und normal weiterspeichern
@@ -190,7 +191,7 @@ async function laden(k,o={}){if(!o.still)decke('Zeichnung wird aus BAUZENTRO gel
   if(o.still||S.bereit){aufdecken();throw e}
   spaeter(e,()=>laden(k,o).catch(x=>console.warn('bzspeicher',x)));return}
  const mid=S.lade=Math.random(),seit=Date.now();S.offen=t.anlagen||[];EINGABE=0;S.ruhig=true;S.schmutz=false;S.bereit=true;
- ersetzen(t.modell);if(!o.still&&!o.zurueck&&C.viewMode==='sit'&&!leer(C.M))try{(C.setView||window.__cad.setView)('plan')}catch(e){}
+ ersetzen(t.modell,o.still);if(!o.still&&!o.zurueck&&C.viewMode==='sit'&&!leer(C.M))try{(C.setView||window.__cad.setView)('plan')}catch(e){}
  if(o.zurueck){S.art='ZURUECK';S.schmutz=true;S.ruhig=false}
  if(!o.zurueck){S.v=k.version;S.am=k.am}S.konf=null;S.fehler=null;S.warte=0;S.uebernahme=null;
  aufdecken();kopf();

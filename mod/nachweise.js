@@ -444,13 +444,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const num=v=>{const x=parseFloat(String(v==null?'':v).replace(/'/g,''));return isFinite(x)?x:null};
 function zimmer(){const v=num(S().be.zimmer);if(v!=null)return{n:v,q:'von Hand'};const n=C.M.rooms.filter(r=>(r.nutz==='Wohnen'||r.nutz==='Schlafen')&&Math.abs(area(r.poly))>=6&&!/küche|bad|wc|dusche|reduit|keller|abstell|korridor|gang|entr|treppe|loggia|balkon|technik/i.test(r.name||'')).length;return{n,q:'Räume Wohnen/Schlafen im Modell'}}
 // mod:velo3 Mehrfamilienhaus? Prüfung › Grundlagen (Gebäude), sonst Wohnungen (eingetippt oder Küchen im Modell), sonst Projektdaten (BAUZENTRO)
-function mfh(){const pr=C.M.pruef||{},w0=num(S().be.whg),kue=C.M.rooms.filter(r=>/küche|kochen/i.test(r.name||'')).length,pk=C.pkGet?C.pkGet():{},tx=[pk.art,pk.gebaeudeart,pk.projekt].filter(Boolean).join(' ');
- const whg=w0!=null?w0:(kue||null);
- if(pr.typ)return{ja:pr.typ==='mfh',whg,q:pr.typ==='mfh'?'Mehrfamilienhaus':'kein MFH'};
- if(w0!=null)return{ja:w0>=3,whg,q:w0+' Wohnungen'};
- if(/\bMFH\b|mehrfamilien/i.test(tx))return{ja:true,whg,q:'MFH (Projektdaten)'};
- if(/\b(EFH|DEFH)\b|einfamilien|doppel/i.test(tx))return{ja:false,whg,q:'EFH (Projektdaten)'};
- return{ja:kue>=3,whg,q:kue+' Wohnungen im Modell'}}
+function mfh(){const g=C.gebArt();return{ja:g.mfh,whg:g.whg,q:g.q}}// ab 4 Wohneinheiten (BauV AG § 18), mod/pruefung.js
 // mod:velo3 Hartflächen im Modell: Parkplätze, Veloabstellplätze, Schraffuren (Belag) und Terrassen ausserhalb der Räume im untersten Geschoss mit Terrain
 function hartFl(){const M=C.M,inR=(q,lv)=>M.rooms.some(r=>r.lv===lv&&C.inPoly&&C.inPoly(q,r.poly)),cen=P=>[P.reduce((a,q)=>a+q[0],0)/P.length,P.reduce((a,q)=>a+q[1],0)/P.length];let A=0,n=0;
  for(const e of M.symb||[]){if(e.ab||!(e.s==='pp'||e.s==='velo'))continue;const G=C.SYMB&&C.SYMB.geoS(e);if(!G||!G.box||inR(cen(G.box),e.lv))continue;A+=Math.abs(area(G.box));n++}

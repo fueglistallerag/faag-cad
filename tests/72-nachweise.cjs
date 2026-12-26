@@ -91,7 +91,7 @@ await nwAns(p,'az.EG');await p.waitForTimeout(500);
 // Prüfliste «Baueingabe vollständig?»: Werte eintragen (echte Eingabe), Status, von Hand abhaken
 await p.click('[data-pb="nwchk:"]');await p.waitForTimeout(500);
 const fill=async(k,v)=>{await p.fill(`#props [data-nwf="${k}"]`,v);await p.press(`#props [data-nwf="${k}"]`,'Tab');await p.waitForTimeout(250)};
-await fill('be.velo','1');await fill('be.whg','3');await fill('be.gruen','400');await fill('be.spiel','80');
+await fill('be.velo','1');await fill('be.whg','4');await fill('be.gruen','400');await fill('be.spiel','80');
 r=await ev(()=>{const L=CAD.NW.bePruef(),g=k=>(L.find(x=>x.k===k)||{}).st;return{velo:g('velo'),neben:g('neben'),gruen:g('gruen'),spiel:g('spiel'),sit:g('sit'),az:g('nw:az'),zi:CAD.NW.zimmer().n,st:document.querySelector('#props [data-nwst="velo"]').textContent,
  chk:CAD.HOOKS.checks.flatMap(f=>{try{return f()||[]}catch(e){return[]}}).map(x=>x[1]).filter(t=>/Baueingabe/.test(t))}});console.log(JSON.stringify(r));
 await p.screenshot({path:'/tmp/nw-be.png'});ok(r.zi===2&&r.velo===false&&r.st==='✗','Velo: 2 Zimmer gezählt, 1 Platz geplant → ✗ (VSS 640 065)');

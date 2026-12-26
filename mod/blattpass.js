@@ -40,4 +40,6 @@ function einpassen(S){const F=['A4','A3','A2','A1','A0'],f0=S.fmt;for(let i=Math
 function beheben(id){const S=C.sheets().find(q=>q.id===id);if(!S)return null;const T=teil(S),f=S.fmt;ZU=S;try{if(T){T.setzen(S,T.E,true);if(!T.E.b3&&/^A[01]$/.test(S.fmt))T.setzen(S,T.E)}else if(!einpassen(S))return'Die Ansichten haben auch auf A0 nicht Platz: Massstab kleiner wählen oder auf zwei Blätter verteilen.'}finally{ZU=null}
  merken(S,mass(S).o);if(C.LPV)C.LPV.fit=false;return`Plan ${S.nr}: Ansichten neu auf dem Blatt verteilt${f!==S.fmt?`, neu ${S.fmt}`:''}. Ctrl+Z holt zurück.`}
 H.start.push(()=>{if(C.hgFix&&!C.hgFix.some(f=>f[1]==='Blatt neu aufteilen'))C.hgFix.push([RX,'Blatt neu aufteilen',c=>beheben(c[2])])});
-C.blattpass={mass,auf,beheben,boxen};
+// mod:schluss teilt sich dieses Blatt vor der Ausgabe noch selbst neu auf? (dann ist es kein Mangel)
+const selbst=S=>{const T=teil(S);return !!T&&!vonHand(S,T)&&auf.mal.get(S)!==C.VER+'|'+S[T.sig]};
+C.blattpass={mass,auf,beheben,boxen,selbst};

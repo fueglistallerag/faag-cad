@@ -39,7 +39,7 @@ C.trennung={karte,neu:()=>{CA.t=0;CA.k=''}};
 // Stück abtrennen (an der Trennung, sonst wo die warme Seite aufhört) und Typ ohne Dämmung, die Seite am Raum bleibt stehen. Nie still.
 function kaltBei(w,I,s,sg){const q=C.pt(I,s,sg*(I.T/2+.3)),r=C.M.rooms.find(r=>r.lv===w.lv&&r.poly&&r.poly.length>2&&C.inPoly(q,r.poly));if(!r)return{k:true,r:null};return{k:!!(C.masse2&&C.masse2.roomKalt(r)),r}}
 function vorlauf(){const o=[];if(!C.masse2||!C.masse2.roomKalt)return o;
- for(const w of C.M.walls){if(!hasD(w))continue;const I=C.infC.get(w.id);if(!I||I.L<.5)continue;const st=[];let rA=null,rB=null;
+ for(const w of C.M.walls){if(!hasD(w)||(C.ugHuelle&&C.ugHuelle(w.lv)))continue;/* UG rundum gedämmt (Bürostandard) */const I=C.infC.get(w.id);if(!I||I.L<.5)continue;const st=[];let rA=null,rB=null;
   for(let s=.05;s<I.L-.02;s+=.1){const A=kaltBei(w,I,s,1),B=kaltBei(w,I,s,-1);st.push(A.k&&B.k);if(A.k&&B.k){rA=rA||A.r;rB=rB||B.r}}
   let i=0;while(i<st.length){if(!st[i]){i++;continue}let j=i;while(j+1<st.length&&st[j+1])j++;const s0=i===0?0:.05+i*.1-.05,s1=j===st.length-1?I.L:.05+j*.1+.05;
    if(s1-s0>=.5)o.push({w,s0,s1,ganz:i===0&&j===st.length-1,sg:rA?1:rB?-1:1});i=j+1}}
