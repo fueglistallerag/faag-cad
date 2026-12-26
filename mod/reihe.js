@@ -198,7 +198,7 @@ H.propsAdd.push(el=>{if(!ist(el)||!el.ut)return'';const S=hoehen(el);return`<p c
 /* ================= Körper: 3D unter der Treppe, Schnitt ================= */
 // Körper in lokalen Koordinaten: {P: Grundfläche, z0, top:[[x,z]…]} – top gilt entlang x
 function koerper(e){const w=W(e),d=D(e),R=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
- if(isK(e))return MB.k3(e,w).filter(q=>q[0]!=='e'&&q[6]-q[5]>.015).map(q=>({P:q[0]==='v'?q[1]:R(q[1],q[2],q[3],q[4]),z0:q[5],z1:q[6]})).concat([]);
+ if(isK(e))return MB.k3(e,w).filter(q=>q[0]!=='e'&&q[9]!=='griff'&&q[6]-q[5]>.015).map(q=>({P:q[0]==='v'?q[1]:R(q[1],q[2],q[3],q[4]),z0:q[5],z1:q[6]})).concat([]);
  // unter der Treppe: Schrank, darüber Blende vorne (und an den offenen Enden) bis an Treppe oder Decke
  const L=C.lvOf(e.lv),h=Math.min(HMAX,L.h-(+L.db||.28)-.05),o=[];for(const s of hoehen(e)){const T=s.top||[[s.x0,h],[s.x1,h]];for(let i=0;i<T.length-1;i++)o.push({P:R(T[i][0],0,T[i+1][0],d),z0:0,z:[T[i][1],T[i+1][1]],x:[T[i][0],T[i+1][0]],el:s.i});
   if(s.bl){const st=s.zm;for(let i=0;i<s.uk.length-1;i++){const [a,b]=[s.uk[i],s.uk[i+1]];if(b[0]-a[0]<1e-4)continue;const zz=[Math.max(st,a[1]),Math.max(st,b[1])],an=x=>zz[0]+(zz[1]-zz[0])*(x-a[0])/(b[0]-a[0]);

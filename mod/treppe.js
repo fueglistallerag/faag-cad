@@ -70,7 +70,7 @@ function fixStair(st){const s0={a:[...st.a],dir:[...st.dir],hl:st.hl?{...st.hl}:
  for(const c of cands){restore();if(c.tr)turn(st);st.a=add(st.a,mul(st.dir,c.sh));if(!c.sh&&!c.tr)continue;if(!bodyOk(st))continue;const sc=score(st);if(!sc||!sc.hard||neben()>n0)continue;
   if(sc.ok){best={c,sc};break}if(sc.hard&&(!best||sc.min>best.sc.min+.05))best={c,sc}}
  restore();
- if(!best||(!best.sc.ok&&base&&base.hard)){const {G}=ends(st);return `Kein freier Platz gefunden: Lauf ${C.fm(G.tot)} m + 2 × ${C.fm(Math.max(MIN,st.w))} m freie Fläche passen hier nicht – Treppe an einen anderen Ort, Podesttreppe (rechts «Form») oder Grundriss anpassen.`}
+ if(!best||(!best.sc.ok&&base&&base.hard)){const {G}=ends(st);return `Kein freier Platz gefunden: Lauf ${C.fm(G.tot)} m + 2 × ${C.fm(Math.max(MIN,st.w))} m freie Fläche passen hier nicht – Treppe an einen anderen Ort, Podesttreppe (links «Form») oder Grundriss anpassen.`}
  const {c,sc}=best;if(c.tr)turn(st);st.a=add(st.a,mul(st.dir,c.sh));
  const t=(c.tr?'Treppe umgedreht':'')+(c.tr&&c.sh?' und ':'')+(c.sh?(c.tr?'':'Treppe ')+'um '+C.cm(Math.abs(c.sh))+' cm verschoben':'');
  return t+(sc.ok?' – Antritt und Austritt frei.':' – besser, aber noch unter dem Mindestmass.')}

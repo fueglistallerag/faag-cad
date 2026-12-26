@@ -37,6 +37,19 @@ await p.click('[data-skneu]');await fertig();ok(await p.locator('.ske',{hasText:
 // 4) Nummer im Plan anders als in der Liste
 await p.evaluate(()=>{const f=CAD.renderVP;window.__rv=f;CAD.renderVP=v=>{const q=f(v);return{...q,inner:q.inner.replace(/(data-tx="o:X1:nr"[^>]*>)[^<]*/,'$1T99')}};CAD.commit()});
 await p.click('[data-skneu]');await fertig();r=await lies();hat(PL,/heisst im Plan «T99»/);await p.evaluate(()=>{CAD.renderVP=window.__rv});
+// 4b) Fensternummer: im Grundriss, im Fensterplan und in der Fassade verlangt (Christian 26.12.2026)
+await p.evaluate(()=>{window.__f4=async(tun)=>{const f=CAD.renderVP;CAD.renderVP=v=>{const q=f(v);return{...q,inner:tun(String(v.v),q.inner)}};try{CAD.commit();const R=await CAD.schluss.kontrolle();return R.P.find(q=>q.n==='Plan und Liste stimmen überein').L.map(c=>c[1])}finally{CAD.renderVP=f}}});
+const f4=(art)=>p.evaluate(a=>window.__f4({
+ echt:(v,s)=>s,
+ fp:(v,s)=>v.startsWith('fen3:')?s.replace(/(data-fnr="X2"[^>]*>)[^<]*/g,'$1'):s,
+ fa:(v,s)=>v.startsWith('a:')?s.replace(/(data-fnr="X2"[^>]*>)[^<]*/g,'$1'):s,
+ fa9:(v,s)=>v.startsWith('a:')?s.replace(/(data-fnr="X2"[^>]*>)[^<]*/g,'$1F9'):s,
+ gr:(v,s)=>v.startsWith('l:')?s.replace(/<text [^>]*data-tx="o:X2:nr"[^>]*>[^<]*<\/text>/g,''):s,
+ gr9:(v,s)=>v.startsWith('l:')?s.replace(/(data-tx="o:X2:nr"[^>]*>)[^<]*/g,'$1F9'):s}[a]),art);
+{const L={};for(const a of ['echt','fp','fa','fa9','gr','gr9'])L[a]=(await f4(a)).filter(t=>/Fenster/.test(t));
+ ok(!L.echt.length,'Nummer steht überall: keine Meldung '+L.echt);
+ ok(L.fp.length===1&&/im Fensterplan steht keine/.test(L.fp[0]),'fehlt im Fensterplan '+L.fp);ok(L.fa.length===1&&/in der Fassade steht keine/.test(L.fa[0]),'fehlt in der Fassade '+L.fa);
+ ok(/heisst in der Fassade «F9»/.test(L.fa9.join()),'andere Nummer in der Fassade '+L.fa9);ok(L.gr.length===1&&/im Plan steht keine/.test(L.gr[0]),'fehlt im Grundriss, auch wenn dort gar keine steht '+L.gr);ok(/heisst im Plan «F9»/.test(L.gr9.join()),'andere Nummer im Grundriss '+L.gr9)}
 // 5) leeres Blatt, Klick öffnet es; «Pläne ausgeben …» zeigt das Ergebnis von selbst
 await p.click('[data-pb="p+:"]');await p.waitForFunction(()=>CAD.M.sheets.length===1);await p.click('[data-skneu]');await fertig();r=await lies();hat(B,/Blatt ist leer/);
 await p.click('[data-pb="l:EG"]');await p.locator('.ske',{hasText:'Blatt ist leer'}).locator('div').first().click();ok(await p.evaluate(()=>CAD.viewMode)==='layout','Klick öffnet das Blatt');

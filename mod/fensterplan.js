@@ -98,7 +98,7 @@ function drawTyp(br){const G=raster(br);let s='';
 
 /* ---------- 3D: nur die Fenster eines Geschosses, Isometrie (Achsen in wahrer Länge) ---------- */
 const K30=Math.cos(Math.PI/6),iso=(q,z)=>[(q[0]-q[1])*K30,(q[0]+q[1])*.5+z];
-function f0von(d){const {o,I,T}=d,n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,lg=o.lage||(T&&T.lage)||'mw',co=I.core!=null?I.core:0;let f=lg==='innen'?I.d[co]-si*d.rt:lg==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:I.d[Math.min(n,co+1)];return[f,f+si*d.rt]}
+function f0von(d){const {o,I,T}=d,n=I.ly.length,si=Math.sign(I.d[0]-I.d[n])||1,lg=o.lage||(T&&T.lage)||'mw',co=I.core!=null?I.core:0;let f=lg==='innen'?I.d[co]-si*d.rt:lg==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.ansF(o)?C.kF(o,I):I.d[Math.min(n,co+1)];return[f,f+si*d.rt]}
 function iso3d(lv){const L=fenster().filter(d=>d.lv===lv),P=positionen(),W=C.M.walls.filter(w=>w.lv===lv&&!w.ab&&((C.WT[w.type]||{layers:[]}).layers.some(l=>l[0]==='daemm')||L.some(d=>d.w===w))),pts=[];
  const linien=W.map(w=>{const I=C.infC.get(w.id);if(!I)return null;const n=I.ly.length,E=C.J&&C.J.get(w.id);let a=0,b=I.L;try{a=E[0].lay[n-1][1];b=E[1].lay[n-1][1]}catch(e){}return[C.pt(I,a,I.d[n]),C.pt(I,b,I.d[n])].map(q=>iso(q,0))}).filter(Boolean);
  for(const l of linien)pts.push(...l);
@@ -112,7 +112,7 @@ function drawIso(lv){const {F,linien}=iso3d(lv);let s=linien.map(l=>line(l.map(C
   // sichtbare Stirnseite: dort, wo die Tiefe seitlich über das Fenster hinausläuft
   const dx=q0h[0]-q0[0],ue=dx*e>0?B:0;
   s+=`<g data-fen3d="${d.o.id}">`+poly([S(ue,0,vorn),S(ue,Hh,vorn),S(ue,Hh,hint),S(ue,0,hint)],'#c9cdd2',.18)+poly([S(0,Hh,vorn),S(B,Hh,vorn),S(B,Hh,hint),S(0,Hh,hint)],'#dfe2e6',.18)+bild(d,(u,z)=>S(u,z,vorn),.3)+'</g>';
-  const c=C.W2S(Q(B/2,Hh,hint));t+=txt([c[0],c[1]-C.T(1.6)],esc(d.o.nr||(p?p.nr:'')),2.4,` text-anchor="middle" font-weight="700" fill="${BR}" paint-order="stroke" stroke="#fff" stroke-width="${C.T(.7)}"`)}
+  const c=C.W2S(Q(B/2,Hh,hint));t+=txt([c[0],c[1]-C.T(1.6)],esc(d.o.nr||(p?p.nr:'')),2.4,` data-fnr="${d.o.id}" text-anchor="middle" font-weight="700" fill="${BR}" paint-order="stroke" stroke="#fff" stroke-width="${C.T(.7)}"`)}
  return s+t}
 
 /* ---------- Ansichten anmelden ---------- */

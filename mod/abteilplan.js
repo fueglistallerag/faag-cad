@@ -28,4 +28,22 @@ function angaben(E,z,blk){const X=lage(E);if(!X)return['!Keine Abteile mehr in d
 C.planart({t:'b',k:'ap',sc:'1:50',lage,name:E=>'Abteile '+(C.lvOf(E.el)||{name:''}).name,bauteil:X=>({id:X.B[0].e.id,lv:X.lv.id}),ansichten:X=>[['G','Grundriss',50],...X.B.map((b,i)=>[buch(i),'Ansicht '+buch(i)+' vom Gang',50])],
  zeichne:(X,v,greif)=>v==='G'?zGrund(X,greif):zAnsicht(X,v.charCodeAt(0)-65,greif),L:()=>geschosse().map(l=>['b',l.id]),n:['Abteilplan','Abteilpläne'],leer:'Keine Abteile gezeichnet: Bibliothek › Kellerabteile (Lattenwände).',angaben,
  link:['ab','+ Keller- und Estrichabteile 1:50','Keller- und Estrichabteile 1:50: Grundriss mit Nummern, Flächen und Massen, Ansicht vom Gang. Nochmals klicken führt den Plan nach.',()=>alle().length>0]});
-C.abteilplan={alle,block};
+/* ---------- Abteile bis an die Wände (Christian 26.12.2026: «Kellerräume bis an die Aussenwände») ---------- */
+// Freies Mass ab der Reihe bis zur nächsten Wand: links, rechts, hinten. Steht im Zwischenraum eine Tür oder ein anderes Bauteil, bleibt er frei (null).
+const wandP=w=>{const I=C.infC.get(w.id)||C.info(w),n=I.d.length-1;return[[0,I.d[0]],[I.L,I.d[0]],[I.L,I.d[n]],[0,I.d[n]]].map(p=>C.pt(I,p[0],p[1]))};
+const strahl=(P,o,d)=>{let b=Infinity;for(let i=0;i<P.length;i++){const p=P[i],q=sub(P[(i+1)%P.length],p),k=d[0]*q[1]-d[1]*q[0];if(Math.abs(k)<1e-9)continue;const v=sub(p,o),t=(v[0]*q[1]-v[1]*q[0])/k,s=(v[0]*d[1]-v[1]*d[0])/k;if(t>-.02&&s>=-1e-6&&s<=1+1e-6)b=Math.min(b,t)}return b};
+function luecken(e){C.joints();const f=Y.symXf(e),[w,d]=Y.symSize(e),o=f([0,0]),ux=nrm(sub(f([1,0]),o)),uy=nrm(sub(f([0,1]),o)),WP=C.M.walls.filter(q=>q.lv===e.lv&&!q.ab).map(wandP),l2=p=>[dot(sub(p,o),ux),dot(sub(p,o),uy)];
+ const frei=(P,r)=>Math.min(...P.map(p=>Math.min(...WP.map(q=>strahl(q,f(p),r))))),V=[.06,.5,.94];
+ const L={l:frei(V.map(v=>[0,d*v]),mul(ux,-1)),r:frei(V.map(v=>[w,d*v]),ux),h:frei([.04,.25,.5,.75,.96].map(v=>[w*v,0]),mul(uy,-1))};
+ // Was im Weg steht: Türen (mit 90 cm Platz davor), Treppen, andere Bauteile
+ const T=C.M.open.filter(q=>q.kind==='tuer'&&!q.ab).flatMap(q=>{const wa=C.M.walls.find(x=>x.id===q.wall);if(!wa||wa.lv!==e.lv)return[];const I=C.infC.get(wa.id)||C.info(wa),n=I.d.length-1;return[-.45,0,.45].flatMap(a=>[I.d[0],I.d[n]].map(z=>l2(C.pt(I,q.t+a*q.w,z))))}),
+  B=C.M.symb.filter(q=>q!==e&&q.lv===e.lv&&!q.ab&&q.p).flatMap(q=>{const g=Y.symXf(q),[a,b]=Y.symSize(q);return[[a/2,b/2],[0,0],[a,0],[a,b],[0,b]].map(p=>l2(g(p)))}).concat((C.M.stairs||[]).filter(q=>q.lv===e.lv&&!q.ab&&q.a&&q.b).flatMap(q=>[0,.25,.5,.75,1].map(t=>l2(add(q.a,mul(sub(q.b,q.a),t))))));
+ const zu=(x0,x1,y0,y1)=>T.some(p=>p[0]>x0-.1&&p[0]<x1+.1&&p[1]>y0-.1&&p[1]<y1+.1)||B.some(p=>p[0]>x0+.02&&p[0]<x1-.02&&p[1]>y0+.02&&p[1]<y1-.02),ok=(g,...R)=>g>.02&&g<8&&!zu(...R)?g:null;
+ return{l:ok(L.l,-L.l,0,0,d),r:ok(L.r,w,w+L.r,0,d),h:L.h<=.6?ok(L.h,0,w,-L.h,0):null}}
+// Reihe bis an die Wände verlängern. klein: nur Zwischenräume unter einer Abteilbreite (beim Zeichnen), die Anzahl bleibt; sonst kommen Abteile dazu, wenn es für sie reicht
+function fuellen(e,klein){const g=luecken(e),[w,d]=Y.symSize(e),n=Math.max(1,Math.round(+e.n||3)),b=w/n,nimm=v=>v!=null&&(!klein||v<b)?v:0,l=nimm(g.l),r=nimm(g.r),h=nimm(g.h);if(l+r+h<.02)return null;
+ const f=Y.symXf(e),W=w+l+r,m=klein?n:Math.max(n,Math.round(W/b+.1)),r5=v=>Math.round(v*1e5)/1e5,p=f([(w+r-l)/2,(d-h)/2]);e.n=m;e.rb=r5(W/m);if(h)e.d=r5(d+h);e.p=p.map(r5);return{n0:n,n:m,b:e.rb}}
+C.aussen.AU.kellerabteil.nach=e=>{const q=fuellen(e,1);return q?' Bis an die Wände gezogen, '+C.fm(q.b)+' m je Abteil.':''};
+C.HOOKS.checks.push(()=>alle().map(e=>{const g=luecken(e),t=[['l','seitlich'],['r','seitlich'],['h','hinten']].filter(([k])=>g[k]!=null).map(([k,n])=>n+' '+Math.round(g[k]*100)+' cm');return t.length?['i','Abteile gehen nicht bis an die Wand: '+t.join(', ')+' frei.',e.id,'Restfläche gehört zu den Abteilen']:null}).filter(Boolean));
+if(C.hgFix)C.hgFix.push([/^Abteile gehen nicht bis an die Wand/,'Bis an die Wände ziehen',c=>{const e=C.findAny(c[2]);if(!e)return null;const q=fuellen(e);return q?q.n+' Abteile bis an die Wände, '+C.fm(q.b)+' m breit'+(q.n>q.n0?' ('+(q.n-q.n0)+' dazugekommen)':'')+'.':'Kein Platz bis zur Wand.'}]);
+C.abteilplan={alle,block,luecken,fuellen};

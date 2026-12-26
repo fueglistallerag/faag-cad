@@ -295,7 +295,7 @@ function mitUnterlagen(mit){// nach dem «Alles zeigen» des Kerns: sichtbare Un
  zeigeBox([Math.min(B[0],R[0]+(R[2]-R[0])*.05),Math.min(B[1],R[1]+(R[3]-R[1])*.05),Math.max(B[2],R[2]-(R[2]-R[0])*.05),Math.max(B[3],R[3]-(R[3]-R[1])*.05)])}
 function wrapAlles(){const o=C.allesZeigen;if(!o||o._ul3)return;const w=function(){const r=o.apply(this,arguments);try{mitUnterlagen()}catch(e){console.warn(e)}return r};w._ul3=1;C.allesZeigen=w;if(C.zoomhoehe)C.zoomhoehe.allesZeigen=w}
 wrapAlles();H.start.push(wrapAlles);
-H.ctxLeer=H.ctxLeer||[];H.ctxLeer.push(p=>C.viewMode==='plan'?[{t:'Alles zeigen (mit Unterlagen)',f:()=>{C.allesZeigen&&C.allesZeigen();try{mitUnterlagen(true)}catch(e){console.warn(e)}}/* mod:fassade4 Pos1 zeigt nur das Gebäude */}]:[]);
+H.ctxLeer=H.ctxLeer||[];H.ctxLeer.push(p=>C.viewMode==='plan'?[{t:'Mit Umgebung zeigen',f:()=>{C.allesZeigen&&C.allesZeigen();try{mitUnterlagen(true)}catch(e){console.warn(e)}}/* mod:fassade4 Pos1 zeigt nur das Gebäude */}]:[]);
 
 /* =================================================================== 4) Einpassen mit 2 Punkten, Koordinaten, Massstab */
 let MODE=null;// {k:'fit'|'linie'|'baul'|'koord', u, pts:[], ...}

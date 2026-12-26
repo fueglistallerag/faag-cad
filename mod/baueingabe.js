@@ -57,5 +57,5 @@ C.baueingabe=baueingabe;
 H.pb.push(({li,g})=>g('be','Baueingabe',li('beall:','+ Baueingabepläne erzeugen',false)+C.sheets().filter(s=>s.be).sort((a,b)=>String(a.nr).localeCompare(String(b.nr))).map(s=>li('p:'+s.id,s.nr+' '+s.name,C.viewMode==='layout'&&C.M.curSheet===s.id)).join('')));
 H.pbClick.push((k)=>{if(k==='beall'){baueingabe();return true}return false});
 H.commands.push(s=>{if(/^baueingabe$/i.test(s)){const r=baueingabe();return r?'Baueingabepläne erzeugt.':'Keine Baueingabepläne.'}});
-// Knopf oben: Beschriften › Erzeugen, kurz «Baueingabe» (Test 122: Text muss sichtbar sein)
+// Knopf oben: Zeichnen › Erzeugen, kurz «Baueingabe» (Test 122: Text muss sichtbar sein)
 if(C.RB&&C.RB.ort){C.RB.ort['pb:beall:']=['Beschriften','Erzeugen'];if(C.RB.lbl)C.RB.lbl['pb:beall:']='Baueingabe';}

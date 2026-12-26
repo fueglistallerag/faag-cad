@@ -62,7 +62,7 @@ function alle(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return n
 H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of liste(L.id))
  o.push(['w',`${L.name}: Wand ${wn(f.w)} steht ${gr(f.g)}° neben dem rechten Winkel zu Wand ${wn(f.N)} – wohl nicht gewollt.`,f.w.id,'Wandanschluss'])}catch(e){console.warn('rechtwinklig',e)}return o});
 if(C.hgFix)C.hgFix.push([/neben dem rechten Winkel zu Wand/,'Rechtwinklig stellen',c=>alle(c[2])]);
-C.rechtwinklig={liste,ausrichten,alle};
+C.rechtwinklig={liste,fest,ausrichten,alle};
 
 /* ================= Aussenmass, das nicht auf den halben cm aufgeht ================= */
 // Christian 26.12.2026: 10.56 eingetippt, 10.557 gezeichnet, vermasst 10.55⁵. Wände von vor der Korrektur (und frei gezogene) tragen solche

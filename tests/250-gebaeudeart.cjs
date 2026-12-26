@@ -12,7 +12,7 @@ r=await lage('Musterhaus','3','');ok(r.typ==='mfh'&&!r.mfh&&!r.hand&&!r.sia,'3 W
 r=await lage('Musterhaus','4','');ok(r.mfh&&r.hand>0,'ab 4 Wohnungen Pflicht');
 r=await lage('Neubau ZFH Musterhausen','','mfh');ok(r.mfh&&r.hand>0,'von Hand gewählt geht vor');
 // Auswahl in der Prüfung folgt dem Projekt, auch nachdem dort etwas anderes geändert wurde
-await lage('Neubau MFH Musterhausen','','');r=await p.evaluate(()=>{CAD.refresh(false);const s=document.querySelector('#pq [data-pk="typ"]'),a=s&&s.value,t=document.querySelector('#pq [data-pk="ter"]');t.value='-0.3';t.dispatchEvent(new Event('change',{bubbles:true}));return[a,CAD.M.pruef.typ,CAD.M.pruef.ter,document.querySelector('#pq [data-pk="typ"]').value]});
+await lage('Neubau MFH Musterhausen','','');r=await p.evaluate(()=>{CAD.refresh(false);const s=CAD.zoneBox.querySelector('[data-pk="typ"]'),a=s&&s.value,t=CAD.zoneBox.querySelector('[data-pk="ter"]');t.value='-0.3';t.dispatchEvent(new Event('change',{bubbles:true}));return[a,CAD.M.pruef.typ,CAD.M.pruef.ter,CAD.zoneBox.querySelector('[data-pk="typ"]').value]});
 console.log(r);ok(r[3]==='mfh'&&r[1]===undefined&&r[2]==='-0.3','Auswahl «Gebäude» zeigt Mehrfamilienhaus aus dem Projekt und bleibt nicht auf der Vorgabe hängen');
 // Zweifamilienhaus: befreit ist nur das EFH mit Einliegerwohnung (VKF BSR 15-15 Z. 3.7.3), nach BSV 2026 Entwurf (Art. 444) jedes Haus bis 2 Wohnungen
 const bs=(projekt,reg)=>p.evaluate(([projekt,reg])=>{const M=CAD.M;Object.assign(M.plankopf,{projekt});M.nw.be.whg='';M.pruef={reg};M.stairs.forEach(s=>s.w=.8);CAD.commit();

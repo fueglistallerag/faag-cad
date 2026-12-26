@@ -84,11 +84,11 @@ await p.evaluate(lv=>{if(CAD.M.cur!==lv)CAD.setLevel(lv)},T0.lv);
 await p.keyboard.press('Escape');await p.waehlen();
 await zoom(T0.P[0],T0.P[1],90,50);await klick(T0.P);await W(200);
 ok(await p.evaluate(()=>CAD.sel),'Tür gewählt');
-const ic=await p.evaluate(()=>[...document.querySelectorAll('#topt button.tpl[data-kzft]')].map(b=>({id:b.dataset.kzft,svg:!!b.querySelector('svg')})));
+await p.click('#topt [data-kzvl]');const ic=await p.evaluate(()=>[...document.querySelectorAll('#topt button.tpl[data-kzft]')].map(b=>({id:b.dataset.kzft,svg:!!b.querySelector('svg')})));
 ok(ic.filter(x=>x.id[0]!=='!').length>=3&&ic.filter(x=>x.id[0]!=='!').every(x=>x.svg),'Vorlagen der gewählten Tür mit Symbol '+ic.length);
 await p.screenshot({path:'/tmp/phasen2-tuer.png'});
 // Anschlag wechseln, dann Typ tauschen: Lage und Anschlag bleiben
-await p.click('#topt button[data-kzft="!hinge"]');await W(150);
+{const h=await p.evaluate(id=>CAD.findAny(id).hinge,T0.id);const w=await p.$$eval('#props [data-k="hinge"] option',o=>o.map(x=>x.value));await p.selectOption('#props [data-k="hinge"]',w.find(v=>v!==h));}await W(150);/* mod:spalte Anschlag steht einmal, in den Eigenschaften */
 const h1=await p.evaluate(id=>CAD.findAny(id).hinge,T0.id);
 await p.click('#topt button.tpl[data-kzft="T90"]');await W(200);
 const T1=await p.evaluate(id=>{const o=CAD.findAny(id);return{tpl:o.tpl,w:o.w,t:o.t,hinge:o.hinge,swing:o.swing,wall:o.wall}},T0.id);
@@ -98,7 +98,7 @@ ok(await p.evaluate(()=>document.querySelector('#topt button.tpl.on[data-kzft="T
 // Fenster
 const F0=await p.evaluate(()=>{const o=CAD.M.open.find(o=>o.kind==='fenster'&&o.lv!=='x'&&CAD.findAny(o.wall).lv===CAD.M.cur);const w=CAD.findAny(o.wall),I=CAD.info(w);return{id:o.id,t:o.t,P:[w.a[0]+(w.b[0]-w.a[0])*o.t/I.L,w.a[1]+(w.b[1]-w.a[1])*o.t/I.L]}});
 await p.keyboard.press('Escape');await zoom(F0.P[0],F0.P[1],90,50);await klick(F0.P);await W(200);
-const fi=await p.evaluate(()=>[...document.querySelectorAll('#topt button.tpl[data-kzft]')].map(b=>({id:b.dataset.kzft,svg:!!b.querySelector('svg')})));
+await p.click('#topt [data-kzvl]').catch(()=>{});const fi=await p.evaluate(()=>[...document.querySelectorAll('#topt button.tpl[data-kzft]')].map(b=>({id:b.dataset.kzft,svg:!!b.querySelector('svg')})));
 ok(fi.length>=3&&fi.every(x=>x.svg),'Fenster: Vorlagen mit Symbol '+fi.length);
 await p.screenshot({path:'/tmp/phasen2-fenster.png'});
 await p.keyboard.press('Escape');await W(100);

@@ -8,14 +8,14 @@ const L=()=>p.evaluate(()=>[...document.querySelectorAll('#checks .chk')].map(d=
 if(await p.isVisible('#sidetog'))await p.click('#sidetog');
 // Ausgangsmodell: keine zusätzlichen Brandschutzmeldungen
 let m=await mine();console.log('start',m);ok(m.length===0,'ohne Verstoss keine Meldung');
-ok(await p.isVisible('#bs2 [data-bs2a]'),'Knopf Brandschutz-Angaben');
+ok(await p.locator('[data-rbk="x:Grundlagen/Zone und Brandschutz"]').count()===1,'Register Grundlagen: Zone und Brandschutz');
 // Modell verändern: Zimmer 1 wird Garage (Tür T2 zum Wohnen ohne EI 30), Nachbarhaus 1.3 m neben der Ostfassade,
 // Atelier weit weg (Fluchtweg > 35 m)
 await p.evaluate(()=>{const M=CAD.M;M.rooms.find(r=>r.name==='Zimmer 1').name='Garage';M.gel.geb.push({poly:[[11.5,0],[18,0],[18,8],[11.5,8]]});
  M.rooms.push({id:CAD.nid('R'),lv:'EG',name:'Atelier',nutz:'Wohnen',poly:[[40,0],[46,0],[46,6],[40,6]]});CAD.commit()});
 await p.waitForTimeout(300);
 // Angaben: grosse Feuerung (echte Bedienung)
-await p.click('#bs2 [data-bs2a]');await p.waitForTimeout(200);
+await p.click('[data-rbk="x:Grundlagen/Zone und Brandschutz"]');await p.waitForTimeout(200);
 ok(await p.isVisible('#bs2 [data-bs2k="feu"]'),'Feld Feuerung sichtbar');
 await p.selectOption('#bs2 [data-bs2k="feu"]','gross');await p.waitForFunction(()=>/grosse Feuerung verlangt/.test(document.querySelector('#checks').textContent),null,{timeout:8000}).catch(()=>{});/* die Prüfung rechnet erst nach einer Pause (mod:tempo) */
 ok(await p.evaluate(()=>CAD.M.pruef.bs2&&CAD.M.pruef.bs2.feu==='gross'),'Feuerung gespeichert');

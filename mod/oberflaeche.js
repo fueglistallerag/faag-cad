@@ -13,12 +13,12 @@ const setView=v=>(C.setView||window.__cad.setView)(v);
 /* ---------- Register und Gruppen ---------- */
 const TABS=['Zeichnen','Ändern','Beschriften','Import/Export','Zusammenarbeit mit Externen','Gelände','Grundlagen'];// mod:grundlagen hinten angehängt (Nummern der übrigen bleiben)// Import und Export ein Register (Christian 19.12.2026)
 // mod:register «Einfügen» → Import, «Ausgabe» → Export (Christian 17.12.2026)
-const TABN={'Einfügen':'Import/Export','Ausgabe':'Import/Export','Import':'Import/Export','Export':'Import/Export','Ansicht':'Beschriften'};// mod:aufr Register «Ansicht» aufgelöst (Ansichten: Würfel/Statusleiste; Schnittlinie, Detail → Beschriften)
+const TABN={'Einfügen':'Import/Export','Ausgabe':'Import/Export','Import':'Import/Export','Export':'Import/Export','Ansicht':'Zeichnen','Ändern':'Zeichnen','Beschriften':'Zeichnen'};// Zeichnen, Ändern, Beschriften sind ein Register (Christian 26.12.2026); in TABS bleiben sie stehen, damit die Nummern der übrigen gleich bleiben
+const OHNE=[1,2];// mod:aufr Register «Ansicht» aufgelöst (Ansichten: Würfel/Statusleiste; Schnittlinie, Detail → Beschriften)
 // mod:register alte Registernamen der Erweiterungen
 const nt=t=>TABN[t]||t;// mod:geometer Register Gelände (hinten, damit die Nummern der übrigen bleiben)
 const EXT='Zusammenarbeit mit Externen';
-const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D'],'Ändern':['Bearbeiten','KI'],
- 'Beschriften':['Bemassung','Raster','Planinhalt','Erzeugen','Revision','Darstellung','Listen'],// mod:aufr Erzeugen (Schnittlinie, Detail) aus dem Register Ansicht
+const GROUPS={'Zeichnen':['Wände und Räume','Öffnungen','Bauteile','Dach','2D','Bearbeiten','KI','Bemassung','Raster','Planinhalt','Erzeugen','Revision','Darstellung','Listen'],// mod:aufr Erzeugen (Schnittlinie, Detail) aus dem Register Ansicht
  
  'Import/Export':['Unterlagen','Modelle','Aufnahme','Gelände','Hersteller','Pläne','Export','Vermessung'],[EXT]:['Koordination','Tragwerk','Team'],'Gelände':['Lage','Terrain','Höhen'],'Grundlagen':['Projekt','Bauteile']};// mod:register
 // Werkzeug-Id → [Register, Gruppe]. Neue Werkzeuge: Feld tab/group am Eintrag (siehe mod/README.md), sonst nach Name.
@@ -54,7 +54,7 @@ const TTL={'pb:ein:ifc':'IFC-Datei wählen, danach: als Referenz einblenden oder
  'pb:pal:liste':'Planliste: Blätter wählen, als PDF, Druck oder ZIP ausgeben','pb:pal:aend':'Änderungsliste der Wolken (Index, Datum, Grund)'};
 // Gruppen, die links bleiben (Pläne und Ansichten). Weitere: C.RB.keep.add('id') oder Einträge mit draggable (Ansichten fürs Blatt).
 const KEEP=new Set(['gr','sn','fa','d3','pl','sit','dt']);
-const RB={tab:null,keep:KEEP,pb:PM,tools:TT,groups:GROUPS,ctx:{},extra:[],ort:ORT,lbl:LBL,ttl:TTL/* mod:winkel Tooltips von aussen */};// mod:register ort/lbl
+const RB={tab:null,keep:KEEP,pb:PM,tools:TT,groups:GROUPS,ctx:{},extra:[],ort:ORT,lbl:LBL,ttl:TTL/* mod:winkel Tooltips von aussen */,sym:{}/* mod:leistenfarbe Symbol je Schlüssel */};// mod:register ort/lbl
 C.RB=RB;
 const tabOfName=(n,def)=>{n=String(n||'');
  if(/zusammen|extern|bcf|kollision|team|fachplan|koordin/i.test(n))return EXT;
@@ -130,8 +130,8 @@ const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 
 /* ---------- Gerüst ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style id="rbcss">
-#app{grid-template-columns:192px minmax(0,1fr) var(--sw,250px)!important;grid-template-rows:38px auto minmax(0,1fr) auto!important}
-body.rbzu #app{--sw:28px}
+#app{grid-template-columns:var(--pw,240px) minmax(0,1fr) var(--sw,330px)!important;grid-template-rows:38px auto minmax(0,1fr) auto!important}
+body.rbzu #app{--sw:28px!important}
 #tools{display:none!important}
 #rb{grid-column:1/-1;grid-row:2;background:var(--panel);border-bottom:1px solid var(--rand);min-width:0}
 #pb{grid-column:1!important;grid-row:3!important}#view{grid-column:2!important;grid-row:3!important}#side{grid-column:3!important;grid-row:3!important}
@@ -142,6 +142,8 @@ footer{grid-row:4}
 .rbt>button[data-rbtab].on{background:var(--panel);border-color:var(--rand);color:var(--akzent)}
 .rbt .rbfix{margin-left:auto;display:flex;gap:4px;align-items:center;padding-bottom:3px}
 .rbt>button[data-rbtab]{flex:none}
+/* Schlusskontrolle und Pläne ausgeben: in jedem Register und jeder Ansicht rechts oben (Christian 26.12.2026) */
+.rbpl{margin-left:auto;display:flex;gap:4px;align-items:center;align-self:center;flex:none}.rbpl button{display:inline-flex;align-items:center;gap:5px;height:25px;padding:0 9px;border:1px solid var(--rand);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}.rbpl button:hover{background:var(--akz2)}.rbpl svg{width:16px;height:16px;fill:none;stroke:var(--akzent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #rb #vbar{margin-left:auto;flex:none}#rb #vbar select{max-width:112px;padding:3px 4px}#rb #vbar .seg button{padding:3px 7px}
 .rbw{display:flex;align-items:stretch;gap:0;padding:4px 6px 2px;min-height:70px;overflow:hidden}
 .rbp{display:none;align-items:stretch;gap:0;min-width:0}.rbp.on{display:flex}
@@ -189,22 +191,19 @@ body.rbzu #side>#sidetog{display:flex!important;flex-direction:column;align-item
 body.rbzu #side>#sidetog:hover{background:var(--akz2);color:var(--ink)}
 #sidetog span{writing-mode:vertical-rl;white-space:nowrap}
 #sidetog b{background:var(--rot);color:#fff;border-radius:9px;padding:1px 6px;font-size:10.5px}#sidetog b.w{background:#d4a017}
-#sidex{float:right;border:0;background:none;cursor:pointer;color:var(--leise);font-size:15px;line-height:1;padding:0 2px;margin:-2px -4px 0 0}
-#sidex:hover{color:var(--ink)}
 body.rbside #kiPrev{right:10px}
 header .pjname{flex:0 0 auto}header #hdrv{flex:1 1 0;min-width:0}header .pjst{flex:0 1 auto}header .pjst.klick{flex:0 0 auto}
 @media(max-width:1250px){.rbt{padding-left:4px}.rbt>button[data-rbtab]{padding:5px 6px;font-size:11.5px}#rb #vbar .ib{font-size:11.5px}#rb #vbar #addlv{padding:3px 5px}#rb #vbar select{max-width:84px}#rb #vbar .seg button{padding:3px 4px}#rb #vbar{gap:3px}
  .rbb{min-width:46px;font-size:10.5px}.rbg{padding:0 4px}header .pjname{max-width:230px;font-size:15px}}
-@media(max-width:1100px){#app{grid-template-columns:168px minmax(0,1fr) var(--sw,232px)!important}}
 @media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)!important}#view{grid-column:1!important}}
 </style>`);
 const rb=document.createElement('div');rb.id='rb';
-rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div></div><div class="rbw"><div id="rbps" style="display:contents"></div></div>`;// mod:menue7 kein Knopf «Wählen» mehr (Christian 21.12.2026): Esc oder erneuter Klick auf das aktive Werkzeug
+rb.innerHTML=`<div class="rbt" role="tablist">${TABS.map((t,i)=>OHNE.includes(i)?'':`<button type="button" role="tab" data-rbtab="${i}" title="${esc(t)}">${esc(t)}</button>`).join('')}<div class="rbfix" id="rbfix"></div><div class="rbpl"><button type="button" data-pb="sk:auf" title="Alle Pläne auf einmal prüfen, mit kurzem Bericht">${svgI('<path d="M5 3h10l4 4v14H5z"/><path d="M8.5 13.5l2.5 2.5 4.5-5.5"/>')}<span>Schlusskontrolle</span></button><button type="button" data-pb="pal:liste" title="Blätter freigeben, als PDF, Druck oder ZIP ausgeben">${svgI(IC.print)}<span>Pläne ausgeben</span></button></div></div><div class="rbw"><div id="rbps" style="display:contents"></div></div>`;// mod:menue7 kein Knopf «Wählen» mehr (Christian 21.12.2026): Esc oder erneuter Klick auf das aktive Werkzeug
 $('header').after(rb);// vor #tools: so trifft '[data-t=…]' zuerst den sichtbaren Knopf der Leiste
-let TAB=0;try{const t=+localStorage.getItem('bzcad-rbtab');if(t>=0&&t<TABS.length)TAB=t}catch(e){}
-function setTab(i){TAB=i;try{localStorage.setItem('bzcad-rbtab',String(i))}catch(e){}rb.querySelectorAll('[data-rbtab]').forEach(b=>{const on=+b.dataset.rbtab===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rb.querySelectorAll('.rbp').forEach(p=>p.classList.toggle('on',+p.dataset.rbp===i));eng();requestAnimationFrame(eng)}
+let TAB=0;try{const t=+localStorage.getItem('bzcad-rbtab');if(t>=0&&t<TABS.length&&!OHNE.includes(t))TAB=t}catch(e){}
+function setTab(i){if(OHNE.includes(i))i=0;TAB=i;try{localStorage.setItem('bzcad-rbtab',String(i))}catch(e){}rb.querySelectorAll('[data-rbtab]').forEach(b=>{const on=+b.dataset.rbtab===i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rb.querySelectorAll('.rbp').forEach(p=>p.classList.toggle('on',+p.dataset.rbp===i));eng();requestAnimationFrame(eng)}
 // Zu wenig Platz (z.B. Register Import/Export auf kleinem Bildschirm): zuerst enger, dann nur Symbole mit Titel
-function eng(){const p=rb.querySelector('.rbp.on'),w=rb.querySelector('.rbw');if(!p||!w)return;p.classList.remove('eng','eng2');const zu=()=>p.scrollWidth>w.clientWidth-8||[...p.querySelectorAll('.rbb')].some(b=>b.scrollWidth>b.clientWidth+1);if(zu()){p.classList.add('eng');if(zu())p.classList.add('eng2')}}
+function eng(){const p=rb.querySelector('.rbp.on'),w=rb.querySelector('.rbw');if(!p||!w)return;p.classList.remove('eng','eng2');if(p.dataset.rbp==='0'){if(C.leiste)C.leiste.passe();return}/* Register Zeichnen: was keinen Platz hat, steht unter «Mehr» (mod/leiste.js) */const zu=()=>p.scrollWidth>w.clientWidth-8||[...p.querySelectorAll('.rbb')].some(b=>b.scrollWidth>b.clientWidth+1);if(zu()){p.classList.add('eng');if(zu())p.classList.add('eng2')}}
 addEventListener('resize',()=>requestAnimationFrame(eng));
 Object.defineProperty(RB,'tab',{get:()=>TABS[TAB],set:v=>{const i=TABS.indexOf(nt(v));if(i>=0)setTab(i)}});
 
@@ -217,7 +216,7 @@ function harvest(){const tree=$('#pbtree');if(!tree)return false;const gs=[...tr
  const out=[];for(const g of gs){const gt=(g.firstElementChild&&g.firstElementChild.textContent)||g.dataset.g;
   for(const li of g.querySelectorAll('li[data-pb]'))out.push({key:li.dataset.pb,label:li.textContent.trim(),title:li.title||li.textContent.trim(),on:li.classList.contains('on'),gid:g.dataset.g,gt});g.remove()}
  PBX=out;return true}
-new MutationObserver(()=>{if(harvest())render();sideUpd()}).observe($('#pbtree'),{childList:true});
+new MutationObserver(()=>{if(harvest())render()}).observe($('#pbtree'),{childList:true});
 
 /* ---------- Einträge sammeln ---------- */
 const PX=[];// Aktionen der Ersatzknöpfe
@@ -232,9 +231,9 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
  const tl=t=>`title="${esc(t[1])} (${esc(t[2])})"`;
  const aliasOf={};for(const e of PBX)if(ALIAS[e.key])aliasOf[ALIAS[e.key]]=e;
  for(const t of C.TOOLS){if(t[0]==='sel')continue;const [tab,g]=toolPlace(t);const a=aliasOf[t[0]],kk='t:'+t[0];
-  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(t[3])}<span data-k="${esc(KZ(kk,LBL[kk]||t[1]))}">${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
+  add(tab,g,`<button type="button" class="tool rbb${C.tool===t[0]?' on':''}" data-t="${esc(t[0])}"${a?` data-pb="${esc(a.key)}"`:''} ${TTL[kk]?`title="${esc(TTL[kk])} (${esc(t[2])})"`:tl(t)}>${svgI(RB.sym[kk]||t[3])}<span data-k="${esc(KZ(kk,LBL[kk]||t[1]))}">${esc(SHY(LBL[kk]||t[1]))}</span></button>`,kk)}
  for(const e of PBX){if(ALIAS[e.key]&&C.TOOLS.some(t=>t[0]===ALIAS[e.key]))continue;const [tab,g]=pbPlace(e);const lab=e.label.replace(/^\+\s*/,'').replace(/\s*…$/,'');
-  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span data-k="${esc(KZ(kk,LBL[kk]||lab))}">${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
+  const kk='pb:'+e.key;add(tab,g,`<button type="button" class="rbb${e.on?' on':''}" data-pb="${esc(e.key)}" title="${esc(TTL[kk]||e.title)}">${svgI(RB.sym[kk]||IC[PIC[e.key]||PIC[e.key.split(':')[0]+':']]||IC.std)}<span data-k="${esc(KZ(kk,LBL[kk]||lab))}">${esc(SHY(LBL[kk]||lab))}</span></button>`,kk)}
  const P=(tab,g,ic,lab,title,fn,on,key)=>{if(key&&LBL[key])lab=LBL[key];if(key&&ICK[key])ic=ICK[key];/* mod:raumfenster */if(key&&TTL[key])title=TTL[key];const kt=nt(tab);if(key&&key in ORT&&!ORT[key])return;add(kt,g,`<button type="button" class="rbb${on?' on':''}" data-rbx="${px(fn)}"${key?` data-rbk="${esc(key)}"`:''}/* mod:aufr fester Name je Knopf */ title="${esc(title)}">${svgI(IC[ic]||ic)}<span data-k="${esc(KZ(key,lab))}">${esc(SHY(lab))}</span></button>`,key)};// mod:register Schlüssel
  P('Ändern','Bearbeiten','undo','Rückgängig','Rückgängig (Ctrl+Z)',()=>C.undo());
  P('Ändern','Bearbeiten','redo','Wieder­holen','Wiederholen (Ctrl+Y)',()=>C.redo());
@@ -252,7 +251,7 @@ function items(){const L=[];const add=(tab,group,html,key)=>{tab=nt(tab);if(key&
 let LAST='';
 function render(){if(!C.TOOLS)return;requestAnimationFrame(eng);PX.length=0;const L=items();
  const html=TABS.map((tab,i)=>{const its=L.filter(x=>x.tab===tab);const order=[...(GROUPS[tab]||[])];for(const x of its)if(!order.includes(x.group))order.push(x.group);
-  return `<div class="rbp${i===TAB?' on':''}" data-rbp="${i}" role="tabpanel">`+order.map(g=>{const h=its.filter(x=>x.group===g).map(x=>x.html).join('');return h?`<div class="rbg"><div>${h}</div><small>${esc(g)}</small></div>`:''}).join('')+'</div>'}).join('');
+  return OHNE.includes(i)?'':`<div class="rbp${i===TAB?' on':''}" data-rbp="${i}" role="tabpanel">`+order.map(g=>{const h=its.filter(x=>x.group===g).map(x=>x.html).join('');return h?`<div class="rbg"><div>${h}</div><small>${esc(g)}</small></div>`:''}).join('')+'</div>'}).join('');
  if(html===LAST){syncOn();return}LAST=html;$('#rbps').innerHTML=html;
  for(const s of rb.querySelectorAll('[data-rbslot]')){const el=mv(s.dataset.rbslot);if(el)s.replaceWith(el);else s.remove()}
  syncOn()}
@@ -267,11 +266,11 @@ rb.addEventListener('click',e=>{const tb=e.target.closest('[data-rbtab]');if(tb)
  if(b.dataset.t){const o=document.querySelector(`#tools .tool[data-t="${CSS.escape(b.dataset.t)}"]`);if(o)o.click();else C.setTool(b.dataset.t);return}
  if(b.dataset.rbx!=null){const f=PX[+b.dataset.rbx];if(f)f();setTimeout(render,0)}});
 // Werkzeug per Taste gewählt: Register mit dem Werkzeug zeigen
-new MutationObserver(()=>{render();const on=rb.querySelector('.rbp .tool.on');if(on){const p=on.closest('.rbp');if(p&&!p.classList.contains('on'))setTab(+p.dataset.rbp)}sideUpd()}).observe($('#tools'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{render();const on=rb.querySelector('.rbp .tool.on');if(on){const p=on.closest('.rbp');if(p&&!p.classList.contains('on'))setTab(+p.dataset.rbp)}}).observe($('#tools'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 // Testhilfe/Barrierefreiheit: Liegt ein Element in einem verdeckten Register oder in der eingeklappten Spalte,
 // nennt C.rbReveal den Knopf, den ein Mensch zuerst klicken würde (tests/hilfe.cjs klickt ihn echt).
 C.rbReveal=sel=>{let el;try{el=document.querySelector(sel)}catch(e){return null}if(!el)return null;
- const p=el.closest('#rb .rbp');if(p&&!p.classList.contains('on'))return `#rb [data-rbtab="${p.dataset.rbp}"]`;
+ const p=el.closest('#rb .rbp');if(p&&!p.classList.contains('on'))return `#rb [data-rbtab="${p.dataset.rbp}"]`;if(el.closest('#lsMehrL')&&!$('#lsMehrL').classList.contains('auf'))return '#lsMehr';
  if(el.closest('#side')&&document.body.classList.contains('rbzu')&&el.id!=='sidetog')return '#sidetog';return null};
 
 /* ---------- Kopfzeile: Projektname, Speicherstatus, Datei ---------- */
@@ -344,7 +343,7 @@ $('#dmenuL').addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(b.dataset.dm==='zul'){e.stopPropagation();m.classList.toggle('zulon');return}// mod:menue7 Untermenü
  m.classList.remove('on','zulon');const a=b.dataset.dm;
  if(b.dataset.dmz)return zuletzt(b.dataset.dmz);
- if(a==='staende')C.bzSpeicher.fruehere();else if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
+ if(a==='verlauf')C.team.verlaufAuf();else if(a==='staende')C.bzSpeicher.fruehere();else if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
 document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('#dmenuL').classList.remove('on','zulon');if(!e.target.closest('#rbctx,#rbren'))ctxZu()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
@@ -400,23 +399,7 @@ function rename(key,o){const li=document.querySelector(`#pbtree [data-pb="${CSS.
 RB.ops=ops;
 
 /* ---------- rechte Spalte nur bei Bedarf ---------- */
-let SIDEPIN=false;try{SIDEPIN=localStorage.getItem('bzcad-side')==='1'}catch(e){}
-function sideNeed(){if(SIDEPIN)return true;if(C.viewMode==='layout')return true;if(C.sel||(C.hl&&C.hl.size))return true;const p=$('#props');if(!p)return false;
- const sub=p.querySelector('.sub');return !(sub&&/^Nichts gewählt/.test(sub.textContent))&&p.textContent.trim()!==''}
-function sideSet(open){const zu=document.body.classList.contains('rbzu');if(zu===!open)return;const sv=C.svg,W0=sv?sv.clientWidth:0;
- document.body.classList.toggle('rbzu',!open);document.body.classList.toggle('rbside',open);const W1=sv?sv.clientWidth:0;const vm=C.viewMode;
- // Plan bleibt am Ort: Mitte um die halbe Breitenänderung nachführen
- if(W0&&W1&&W0!==W1&&vm!=='layout'&&vm!=='d3'&&C.pv&&C.pv.s)C.pv.cx-=(W0-W1)/(2*C.pv.s)}
-(H.vorWahl=H.vorWahl||[]).push(id=>{if(id)sideSet(true)});// mod:tempo rechte Spalte vor dem Zeichnen öffnen
-function sideUpd(){sideSet(sideNeed());const t=$('#sidetog');if(t){const f=document.querySelectorAll('#checks .chk.f').length,w=document.querySelectorAll('#checks .chk.w').length;
-  t.innerHTML=`<span>Eigenschaften · Prüfung</span>${f?`<b title="${f} Fehler">${f}</b>`:w?`<b class="w" title="${w} Hinweise">${w}</b>`:''}`}
- const x=$('#sidex');if(x)x.style.display=SIDEPIN?'':'none'}
-{const s=$('#side');s.insertAdjacentHTML('afterbegin','<button type="button" id="sidetog" title="Eigenschaften, Prüfung und Kennzahlen einblenden"></button>');
- const h=s.querySelector('h3');if(h)h.insertAdjacentHTML('afterbegin','<button type="button" id="sidex" title="Spalte ausblenden (erscheint wieder, sobald etwas gewählt ist)">›</button>');
- $('#sidetog').onclick=()=>{SIDEPIN=true;try{localStorage.setItem('bzcad-side','1')}catch(e){}sideUpd()};
- $('#sidex').onclick=e=>{e.stopPropagation();SIDEPIN=false;try{localStorage.setItem('bzcad-side','')}catch(_){}sideUpd()};
- new MutationObserver(()=>sideUpd()).observe($('#props'),{childList:true})}
-document.body.classList.add('rbzu');
+/* rechte und linke Spalte: mod/spalte.js */
 
 /* ---------- Start: Elemente umhängen, Leiste füllen ---------- */
 H.start.push(()=>{const fix=$('#rbfix'),vb=$('#vbar');
@@ -425,13 +408,13 @@ H.start.push(()=>{const fix=$('#rbfix'),vb=$('#vbar');
  // mod:register Massketten/Fensterbeschr. nicht mehr als eigene Knöpfe (ein Knopf «Beschriftung»): unsichtbar ablegen, der Kern braucht sie
  {let hid=$('#rbhid');if(!hid){hid=document.createElement('div');hid.id='rbhid';hid.hidden=true;document.body.appendChild(hid)}for(const id of ['chn','fbs']){const b=mv(id);if(b)hid.appendChild(b)}}
  if(GROUPS['Gelände'])GROUPS['Gelände']=['Lage','Terrain','Höhen'];// mod:register Geometer/DTM → Import
- const tp=mv('tmProj');if(tp){tp.classList.remove('ib');tp.classList.add('rbb');tp.innerHTML=svgI(IC.team)+'<span>Team, Verlauf</span>';tp.title='Projekt mit anderen: Zusammenführen, Live-Abgleich, Verlauf, Schnittstelle';
+ const tp=mv('tmProj');if(tp){tp.classList.remove('ib');tp.classList.add('rbb');tp.innerHTML=svgI(IC.team)+'<span>Team</span>';tp.title='Projekt mit anderen: Zusammenführen, Live-Abgleich, Verlauf, Schnittstelle';
   tp.addEventListener('click',()=>{const m=$('#tmMenu');if(!m)return;const r=tp.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-260)+'px';m.style.right='auto';m.style.top=(r.bottom+4)+'px'})}
  if(vb&&fix){for(const el of [...vb.children])fix.appendChild(el);vb.remove();fix.id='vbar';}
  // Hinweistext und Beschriftung des Knopfs Aa
  const lb=$('#lbl');if(lb){lb.title='Beschriftung der Symbole oben ein/aus';const set=()=>rb.classList.toggle('nolbl',$('#tools').classList.contains('nolbl'));lb.addEventListener('click',()=>setTimeout(set,0));set()}
- setTab(TAB);render();head();sideUpd()});
-H.refresh.push(()=>{render();checkSaved();head();sideUpd()});
+ setTab(TAB);render();head()});
+H.refresh.push(()=>{render();checkSaved();head()});
 new MutationObserver(()=>render()).observe($('#expm'),{childList:true});
 
 // Geschoss umbenennen: Name und Bedeutung gehören zusammen (Christian 26.12.2026: «statt Untergeschoss Erdgeschoss geschrieben, es schreibt aber

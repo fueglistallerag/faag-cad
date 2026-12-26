@@ -84,7 +84,7 @@ function chainPrev(pts,u,nOut,off){const ts=pts.map(q=>dot(q,u)).map((t,i)=>[t,p
  o+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${ORANGE}" stroke-width="1.3" stroke-dasharray="6 3"/>`;
  for(const [t,q] of ts){const a=C.W2S(q),b=C.W2S(base(t));o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ORANGE}" stroke-width=".8" stroke-dasharray="2 2"/>`;
   o+=`<path d="M${b[0]-4} ${b[1]+4}L${b[0]+4} ${b[1]-4}" stroke="${ORANGE}" stroke-width="1.6"/>`}
- for(let i=0;i<ts.length-1;i++){const d=ts[i+1][0]-ts[i][0];if(d<.004)continue;const m=C.W2S(base((ts[i][0]+ts[i+1][0])/2));let an=Math.atan2(-u[1],u[0])*180/Math.PI;if(an>90)an-=180;if(an<=-90)an+=180;
+ for(let i=0;i<ts.length-1;i++){const d=ts[i+1][0]-ts[i][0];if(d<.004)continue;const m=C.W2S(base((ts[i][0]+ts[i+1][0])/2));const an=C.txtW(u);
   o+=`<text transform="translate(${m[0]},${m[1]-5}) rotate(${an})" text-anchor="middle" font-size="12" font-weight="600" fill="${ORANGE}" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="${C.FONT}">${C.fmD(d)}</text>`}
  return o}
 function massDraw(){if(C.tool!=='mass'||C.mmode!=='mass'||C.viewMode!=='plan'||C.dimPlace)return '';

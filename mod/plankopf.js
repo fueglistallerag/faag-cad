@@ -81,7 +81,7 @@ C.HOOKS.pkProps.push(S=>{const p=P(),z=ortZeile(),g=gez(),u=user();
  C.row('Planinhalt',`<input data-pkin="1" value="${esc(S.inhalt||'')}" placeholder="${esc(inhaltAuto(S)||S.name)}">`)+
  `<p class="sub" style="margin:-2px 0 4px">Leer = automatisch aus den Ansichten (${esc(inhaltAuto(S)||'noch keine')}).</p>`+
  C.row('Gezeichnet',`<span data-pkgez="1" style="font-weight:600">${esc(g||'–')}</span>`)+
- `<p class="sub" style="margin:-2px 0 4px">${p.gez?'Von Hand in den Projektdaten.':u?'Initialen aus deinem Namen «'+esc(u)+'».':'Namen im Verlauf (rechts) eintragen, dann stehen die Initialen hier.'} Datum: ${esc(S.datum||heute())}.</p>`+
+ `<p class="sub" style="margin:-2px 0 4px">${p.gez?'Von Hand in den Projektdaten.':u?'Initialen aus deinem Namen «'+esc(u)+'».':'Namen unter Grundlagen › Verlauf eintragen, dann stehen die Initialen hier.'} Datum: ${esc(S.datum||heute())}.</p>`+
  C.row('Index',`<input data-lpk="index" value="${esc(p.index)}">`)});
 $('#props').addEventListener('change',e=>{if(C.viewMode!=='layout'||!e.target.dataset.pkin)return;const S=C.shCur();if(!S)return;S.inhalt=e.target.value.trim()||undefined;C.commit();C.renderProps()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pkd]');if(!b)return;e.preventDefault();if(b.dataset.pkd==='open')dlgOpen()});

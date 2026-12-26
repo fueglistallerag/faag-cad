@@ -65,8 +65,8 @@ await setze('sofa',15,4);await p.keyboard.press('Escape');
 r=await raumBei(16,5);ok(r.name==='Gästezimmer','nach Sofa bleibt der Name von Hand: '+r.name);
 // wieder automatisch (Knopf rechts)
 await ev(id=>CAD.select(id),r.id);await W(250);
-ok(await p.locator('#side [data-rnauto]').count()>0,'Eigenschaften: «wieder automatisch»');
-await p.click('#side [data-rnauto]');await W(300);r=await raumBei(16,5);ok(r.name==='Zimmer 1'&&!r.fix,'wieder automatisch → «Zimmer 1»: '+r.name);
+ok(await p.locator('#kzCtx [data-rnauto]').count()>0,'Eigenschaften: «wieder automatisch»');
+await p.click('#kzCtx [data-rnauto]');await W(300);r=await raumBei(16,5);ok(r.name==='Zimmer 1'&&!r.fix,'wieder automatisch → «Zimmer 1»: '+r.name);
 
 // 5. Küche + Tisch + Sofa, Reduit, bestehende Namen unberührt
 await zeichneRaum([19,0],[24,4]);

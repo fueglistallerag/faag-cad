@@ -113,9 +113,14 @@ const popL=id=>(origGet()||[]).filter(c=>c[2]===id).sort((a,b)=>'fwi'.indexOf(a[
 // Rückgabe: Text, oder null (nicht automatisch behebbar)
 const gleichK=c=>c[0]+'|'+(c[2]||'')+'|'+String(c[1]).replace(/[\d.,]+/g,'#');
 const FOLGE=new Set();
+// Kreise über mehrere «Beheben» (auch an derselben Wand): Warnungen und Fehler, die behoben wurden, seit zuletzt von Hand gezeichnet wurde.
+// Käme eine davon durch ein weiteres «Beheben» wieder, bleibt die Zeichnung, wie sie ist. Hinweise (Rundung auf cm) dürfen wiederkommen.
+// Wandnamen zählen mit (W5 zu W12 ist nicht W5 zu W14), Masse nicht.
+const loesK=c=>c[0]+'|'+(c[2]||'')+'|'+String(c[1]).replace(/(^|[^A-Za-z\d.,])\d[\d.,]*/g,'$1#');
+let GELOEST=new Set(),NACH=null;
 C.beheben=(F,c)=>{const vor=(C.CHK||[]).slice(),hat=vor.some(q=>q[1]===c[1]&&q[2]===c[2]),K=new Set(vor.map(gleichK)),s0=C.snap(),l0=C.lastSnap,u0=C.undoS.slice(),r0=C.redoS.slice(),halt=C.symbole3&&C.symbole3.halten?C.symbole3.halten():null;
  const zurueck=()=>{C.setModel(JSON.parse(s0));C.undoS=u0;C.redoS=r0;C.lastSnap=l0;C.save(l0);C.refresh(true)};
- let r=null;try{r=F[2](c)}catch(e){console.warn('Beheben',e);if(C.snap()!==s0)zurueck();return null}if(r==null)return null;C.commit();
+ if(s0!==NACH)GELOEST=new Set();let r=null;try{r=F[2](c)}catch(e){console.warn('Beheben',e);if(C.snap()!==s0)zurueck();return null}if(r==null)return null;C.commit();
  let nach=(C.CHK||[]).slice();if(halt)nach=halt(nach);
  const neu=nach.filter(q=>!K.has(gleichK(q))&&q[2]!==c[2]&&q[0]!=='i'),art=q=>String(q[1]).replace(/^.*?·[^:]*:/,'').replace(/[\d.,]+/g,'#'),zahl=(L,q)=>L.filter(x=>x[0]==='f'&&art(x)===art(q)).length,
   /* automatischer Raumname wandert von einem Raum zum andern: derselbe Fehler am Nachbarraum ist kein neuer, solange es nicht mehr werden (Test 351) */nf=neu.find(q=>q[0]==='f'&&zahl(nach,q)>zahl(vor,q));
@@ -124,7 +129,9 @@ C.beheben=(F,c)=>{const vor=(C.CHK||[]).slice(),hat=vor.some(q=>q[1]===c[1]&&q[2
  if(nf&&c[0]!=='f'){zurueck();return'Nichts geändert, sonst käme ein neuer Fehler dazu: '+nf[1]}
  // zwei «Beheben», die sich gegenseitig rückgängig machen
  const kreis=neu.find(q=>FOLGE.has(gleichK(q)+'>'+gleichK(c)));if(kreis){zurueck();return'Nichts geändert: Dieses «Beheben» macht ein früheres rückgängig, danach käme wieder: '+kreis[1]}
+ const oft=nach.find(q=>q[0]!=='i'&&!K.has(gleichK(q))&&loesK(q)!==loesK(c)&&GELOEST.has(loesK(q)));if(oft){zurueck();return'Nichts geändert: Dieses «Beheben» macht ein früheres rückgängig, danach käme wieder: '+oft[1]}
  for(const q of neu)FOLGE.add(gleichK(c)+'>'+gleichK(q));
+ GELOEST.add(loesK(c));NACH=C.snap();
  if(C.viewMode==='plan')C.renderPlan();/* die Prüfung oben lief sofort, die Marken im Plan stammen noch von vorher */
  return r.replace(/\s*Ctrl\+Z holt zurück\.$/,'').replace(/([^.!?])$/,'$1.')+(neu.length?` Neu in der Prüfung: ${neu[0][1]}${neu.length>1?` (und ${neu.length-1} weitere)`:''}`:'')+' Ctrl+Z holt zurück.'};
 C.hgFix=FIX;// mod:treppe – andere Module hängen eigene «Beheben» an

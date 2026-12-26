@@ -12,7 +12,7 @@ let a=await S(10.18,0.5),c=await S(12.6,2.6);await p.mouse.click(...a);await p.m
 const nid=await p.evaluate(()=>__cad.M.rooms[__cad.M.rooms.length-1].id);
 await p.mouse.click(...await S(11.6,1.2));await p.waitForTimeout(200);
 ok(await p.evaluate(id=>CAD.sel===id,nid),'neuer Raum gewählt '+nid);
-await p.selectOption('#props [data-k="nutz"]','Bad/WC');await p.waitForTimeout(200);
+await p.click('#topt [data-kznutz="Bad/WC"]');await p.waitForTimeout(200);
 let st=await p.evaluate(()=>({b:document.querySelector('#props [data-mgr="b"]').value,w:document.querySelector('#props [data-mgr="w"]').value,d:document.querySelector('#props [data-mgr="d"]').value}));
 ok(st.b==='Platten'&&st.w==='Platten','Nasszelle: Boden und Wand Platten '+JSON.stringify(st));
 

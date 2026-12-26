@@ -43,6 +43,15 @@ ok(/^Nichts geändert/.test(X.a)&&X.gA,'Meldung bliebe: nichts geändert '+X.a);
 const G=await ev(()=>{const C=CAD,H=C.HOOKS;C.M.kreisT=0;const f=()=>[C.M.kreisT?['w','Probe B steht falsch.','TW1']:['w','Probe A steht falsch.','TW2']];H.checks.push(f);C.commit();const l=re=>C.CHK.find(c=>re.test(c[1]));
  const a=C.beheben([/./,'a',()=>{C.M.kreisT=1;return'A gerichtet.'}],l(/Probe A/)),b=C.beheben([/./,'b',()=>{C.M.kreisT=0;return'B gerichtet.'}],l(/Probe B/)),t=C.M.kreisT;H.checks.splice(H.checks.indexOf(f),1);delete C.M.kreisT;C.commit();return{a,b,t}});
 ok(/^A gerichtet\. Neu in der Prüfung: Probe B/.test(G.a)&&/macht ein früheres rückgängig/.test(G.b)&&G.t===1,'Kreis aus zwei «Beheben» wird erkannt '+JSON.stringify(G));
+// 3b) die untere Wand steht selbst 4 mm neben dem rechten Winkel, die obere schief (911, W19 am 26.12.2026): ein Klick stellt sie bündig UND
+// rechtwinklig; «Bündig stellen», «Rechtwinklig stellen» und «Auf ganzen cm stellen» heben sich danach nicht gegenseitig auf
+await ev(()=>{const C=CAD;C.joints();const dreh=(id,da,db)=>{C.joints();const w=C.M.walls.find(x=>x.id===id),I=C.infC.get(id),v=(P,d)=>[P[0]+I.n[0]*d,P[1]+I.n[1]*d],a0=w.a,b0=w.b,na=v(a0,da),nb=v(b0,db);
+  for(const x of C.M.walls)if(x.lv===w.lv&&x!==w)for(const k of ['a','b']){if(Math.hypot(x[k][0]-a0[0],x[k][1]-a0[1])<.01)x[k]=na.slice();if(Math.hypot(x[k][0]-b0[0],x[k][1]-b0[1])<.01)x[k]=nb.slice()}w.a=na;w.b=nb};
+ const u=C.sockel.versatz(C.M.walls.find(w=>w.id==='TW5')).v.id;dreh(u,0,.004);dreh('TW5',0,-.014);C.refitRooms=true;C.commit()});
+const M5=()=>ev(()=>{CAD.checks();return CAD.CHK.filter(c=>c[2]==='TW5'&&/schief über|cm (hinter|vor) der Wand im|neben dem rechten Winkel/.test(c[1])).map(c=>c[1])});
+{const v=await M5();ok(v.some(t=>/schief über/.test(t)),'schief über einer nicht ganz rechtwinkligen Wand '+JSON.stringify(v));
+ const r=await ev(()=>{const c=CAD.CHK.find(c=>c[2]==='TW5'&&/schief über/.test(c[1])),F=CAD.hgFix.find(F=>F[0].test(c[1]));return CAD.beheben(F,c)});const n=await M5(),d=await lage('TW5');
+ ok(!n.length&&Math.max(...d.map(Math.abs))<.0026,'ein Klick: bündig (auf 2.5 mm) und rechtwinklig '+r+' '+JSON.stringify([n,d]))}
 // 4) alle «Beheben» der Reihe nach, bis keines mehr etwas tut: nie zweimal dasselbe
 const K=await ev(()=>{const C=CAD,z=new Map(),aus=new Set(),kreis=[];let n=0;for(;n<60;n++){C.checks();let h=null;for(const c of C.CHK){const F=C.hgFix.find(F=>F[0].test(c[1])&&!aus.has(F[1]+c[1]+c[2]));if(F){h=[F,c];break}}if(!h)break;const [F,c]=h,k=F[1]+c[1]+c[2],s=C.snap(),r=C.beheben(F,c);if(r==null||C.snap()===s){aus.add(k);continue}if(z.has(k)){kreis.push(k);aus.add(k)}z.set(k,1)}return{n,kreis}});
 ok(K.n<60&&!K.kreis.length,'alle «Beheben» durchgeklickt, kein Kreis '+JSON.stringify(K));

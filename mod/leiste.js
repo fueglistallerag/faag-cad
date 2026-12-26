@@ -15,11 +15,19 @@ const C=window.CAD,H=C.HOOKS,$=s=>document.querySelector(s),esc=s=>C.esc(String(
 const KEY='bzcad-leiste';
 
 /* ---------- Standard der Leiste ---------- */
-const DEF=['t:messen','t:mass'/* mod:innenmass Vermassen neben Messen */,'t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol','t:refl'];// mod:bedienung2 Messen vorne
-const DEFHID=['pb:tm:vf','t:einbau','t:gelaender'/* mod:gelaender unter Bauteil ▾ */,'x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
+const DEF=['t:messen','t:mass'/* mod:innenmass Vermassen neben Messen */,'t:room','t:wall','t:ff','t:fenster','t:tuer','t:treppe','t:bauteil','pb:r:','t:zeichnen','t:symbol',// mod:bedienung2 Messen vorne
+ 't:stutzen','t:runden','t:abbr','x:Bauteiltypen','t:text','x:Beschriftung','t:kote','t:achse','t:hilfsl','t:refl','t:schnitt','t:detail','t:kamera','t:kanal','t:wolke','pb:pal:aend','x:Freeze','pb:beall:','x:Listen','x:Fensterplan','x:Fenster fürs Devis','x:Beläge fürs Devis'];
+// Zeichnen, Ändern und Beschriften in einem Register (Christian 26.12.2026): Zeichnen gross, der Rest klein in zwei Reihen.
+// Was auf schmalen Bildschirmen keinen Platz hat, steht von hinten her unter «Mehr ▾»; die Leiste bleibt gleich hoch.
+const GRP={};for(const [g,L] of [['Messen','t:messen t:mass'],['Ändern','t:stutzen t:runden t:abbr x:Bauteiltypen'],['Beschriften','t:text x:Beschriftung t:kote t:achse t:hilfsl t:refl'],['Schnitt und Detail','t:schnitt t:detail t:kamera t:kanal'],['Revision','t:wolke pb:pal:aend x:Freeze pb:beall:']])for(const k of L.split(' '))GRP[k]=g;
+const GROSS=new Set(DEF.slice(2,12).concat('pb:tm:vf','t:einbau','t:gelaender','pb:k+:'));
+// «Die ganz klaren Symbole brauchen keinen Text»: Name nur im Hinweis beim Darüberfahren
+const KLAR=new Set(['t:messen','t:fenster','t:tuer','t:treppe','pb:r:','t:text','t:kamera','x:Rückgängig','x:Wiederholen']);
+const DEFHID=['x:Rückgängig','x:Wiederholen'/* stehen oben in der Kopfzeile */,'pb:tm:vf','t:einbau','t:gelaender'/* mod:gelaender unter Bauteil ▾ */,'x:Garagentor','x:Briefkasten','x:Fenster/Tür','x:Stütze eckig','x:Stütze rund','pb:k+:'];
 const GAL={'t:wall':'wand','t:fenster':'fenster','t:tuer':'tuer','t:bauteil':'bauteil','pb:r:':'dach','t:symbol':'symbol'};
 let CFG=null;// {o:[Schlüssel in Reihenfolge], h:[ausgeblendet]}
-function cfgLoad(){try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&Array.isArray(c.o)&&Array.isArray(c.h))return c}catch(e){}return{o:DEF.concat(DEFHID),h:DEFHID.slice()}}
+function cfgLoad(){try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&Array.isArray(c.o)&&Array.isArray(c.h)){if(!c.v){c.v=2;/* eigene Leiste von vor dem 26.12.2026: Neues hinten anfügen */for(const k of DEF)if(!c.o.includes(k))c.o.push(k);c.h.push('x:Rückgängig','x:Wiederholen')}return c}}catch(e){}return std()}
+function std(){return{v:2,o:DEF.concat(DEFHID),h:DEFHID.slice()}}
 function cfgSave(){try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}}
 CFG=cfgLoad();
 
@@ -29,7 +37,15 @@ document.head.insertAdjacentHTML('beforeend',`<style id="lscss">
 .lsdd{border:1px solid transparent;background:none;border-radius:5px;width:13px;padding:0;margin:0 1px 0 -2px;color:var(--leise);cursor:pointer;font-size:10px;line-height:1;align-self:stretch;max-height:52px}
 .lsdd:hover,.lsdd.on{background:var(--akz2);color:var(--ink)}
 #rb .rbp[data-rbp="0"]{min-height:74.64px}/* gleiche Höhe wie vorher: Plan springt nicht */
-.rbb#lsGear svg{stroke-width:1.5}.rbb#lsGear>span{max-width:50px}
+.rbb#lsGear svg{stroke-width:1.5}.rbb#lsGear>span{display:none}
+#rb .rbp[data-rbp="0"] .rbg{padding:0 5px;flex:none}#rb .rbp[data-rbp="0"] .rbb{min-width:44px}
+#rb .rbp[data-rbp="0"] .rbb.klar,#rb .rbp[data-rbp="0"] #lsGear{min-width:36px;justify-content:center;min-height:50px}#rb .rbb.klar>span{display:none}#rb .rbb.klar svg{width:29px;height:29px}
+#rb .rbk>div{display:grid;grid-template-rows:27px 27px;grid-auto-flow:column;gap:0 2px;align-content:start;justify-content:start}
+#rb .rbp[data-rbp="0"] .rbk .rbb{flex-direction:row;justify-content:flex-start;gap:4px;min-width:0;max-width:none;min-height:0;height:26px;padding:0 5px;white-space:nowrap;font-size:11.5px}
+#rb .rbp[data-rbp="0"] .rbk .rbb svg{width:19px;height:19px}
+#lsMehr[hidden]{display:none}
+#lsMehrL{display:none;position:fixed;z-index:75;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:8px 6px;max-width:calc(100vw - 12px)}#lsMehrL.auf{display:flex;flex-direction:column;gap:8px}
+#lsMehrL .rbg{border-right:0;align-items:flex-start}#lsMehrL .rbg>small{order:-1;padding:0 5px 2px}
 #lsGal{position:fixed;z-index:76;background:#fff;border:1px solid #d5dbe2;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.16);width:min(600px,calc(100vw - 20px));max-height:min(70vh,560px);display:none;flex-direction:column;font-size:12px}
 #lsGal.on{display:flex}
 #lsGal .lsgh{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;border-bottom:1px solid #eef1f4}
@@ -144,21 +160,35 @@ const labOf=b=>((b.querySelector('span')||b).textContent||'').replace(/\u00ad/g,
 let ITEMS=[];// [{k,lab,svg,grp}] für den Dialog
 function apply(){const P=P0();if(!P)return;
  const bs=[...P.querySelectorAll('.rbb')].filter(b=>b.id!=='lsGear');
- const map=new Map();for(const b of bs){const k=keyOf(b);if(!k||map.has(k))continue;if(!b.dataset.lsg){const g=b.closest('.rbg');b.dataset.lsg=g&&g.querySelector(':scope>small')?g.querySelector(':scope>small').textContent:'Weitere'}map.set(k,b)}
+ const map=new Map();for(const b of bs){const k=keyOf(b);if(!k||map.has(k))continue;if(!b.dataset.lsg){const g=b.closest('.rbg');b.dataset.lsg=GRP[k]||(g&&g.querySelector(':scope>small')?g.querySelector(':scope>small').textContent:'Weitere')}if(KLAR.has(k)){b.classList.add('klar');b.setAttribute('aria-label',labOf(b))}map.set(k,b)}
  // Reihenfolge: gespeicherte, dann neue Werkzeuge (sichtbar) in ihrer Reihenfolge
  const ord=CFG.o.filter(k=>map.has(k));for(const k of map.keys())if(!ord.includes(k))ord.push(k);
  const hid=new Set(CFG.h);ITEMS=ord.map(k=>{const b=map.get(k);return{k,lab:labOf(b),svg:(b.querySelector('svg')||{}).outerHTML||'',grp:b.dataset.lsg}});
  const frag=document.createDocumentFragment();let g=null,gn=null;
- for(const k of ord){if(hid.has(k))continue;const b=map.get(k),gr=b.dataset.lsg;
-  if(!g||gr!==gn){g=document.createElement('div');g.className='rbg';g.innerHTML='<div></div><small></small>';g.lastChild.textContent=gr;gn=gr;frag.appendChild(g)}
+ for(const k of ord){if(hid.has(k))continue;const b=map.get(k),gr=b.dataset.lsg,kl=!GROSS.has(k);
+  if(!g||gr!==gn||kl!==g.classList.contains('rbk')){g=document.createElement('div');g.className='rbg'+(kl?' rbk':'');g.innerHTML='<div></div><small></small>';g.lastChild.textContent=gr;gn=gr;frag.appendChild(g)}
   let el=b;if(GAL[k]){el=document.createElement('span');el.className='lsspl';el.appendChild(b);el.insertAdjacentHTML('beforeend',`<button type="button" class="lsdd" data-lsgal="${GAL[k]}" title="${esc(labOf(b))}: Typen mit Bild (Galerie)" aria-label="${esc(labOf(b))}-Galerie">▾</button>`)}
   g.firstChild.appendChild(el)}
- const gg=document.createElement('div');gg.className='rbg';gg.innerHTML=`<div><button type="button" class="rbb" id="lsGear" title="Leiste anpassen: Werkzeuge ein-/ausblenden, Reihenfolge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Leiste anpassen</span></button></div><small></small>`;frag.appendChild(gg);
+ const gg=document.createElement('div');gg.className='rbg rbend';gg.innerHTML=`<div><button type="button" class="rbb" id="lsMehr" title="Weitere Werkzeuge" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Mehr ▾</span></button><div id="lsMehrL" role="menu"></div><button type="button" class="rbb" id="lsGear" title="Leiste anpassen: Werkzeuge ein-/ausblenden, Reihenfolge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Leiste anpassen</span></button></div><small></small>`;frag.appendChild(gg);
  const hd=document.createElement('div');hd.className='lshid';hd.hidden=true;for(const k of ord)if(hid.has(k))hd.appendChild(map.get(k));frag.appendChild(hd);
- P.textContent='';P.appendChild(frag);P.dataset.ls='1'}
+ P.textContent='';P.appendChild(frag);P.dataset.ls='1';passe()}
+// Ganze Gruppen von hinten unter «Mehr», bis es passt. Es sind die echten Knöpfe, sie gehen dort genau gleich.
+function passe(){const P=P0(),w=rb.querySelector('.rbw'),M=$('#lsMehr'),L=$('#lsMehrL');if(!P||!M||!P.classList.contains('on'))return;
+ const end=M.closest('.rbg'),offen=L.classList.contains('auf');for(const g of [...L.children]){if(g._von){g._von.firstChild.append(...g.firstChild.children);g.remove()}else P.insertBefore(g,end)}M.hidden=false;
+ const gs=[...P.querySelectorAll(':scope>.rbg:not(.rbend)')],W=w.clientWidth-14,b=gs.map(g=>g.offsetWidth),mb=M.offsetWidth;let s=b.reduce((a,x)=>a+x,0)+end.offsetWidth,n=gs.length;
+ if(s-mb<=W)M.hidden=true;else while(n>1&&s>W)s-=b[--n];
+ for(const g of gs.slice(n))L.appendChild(g);
+ const g=gs[n];if(g&&g.classList.contains('rbk')){// ein Teil der Gruppe hat noch Platz: Spalten hinten weg
+  P.insertBefore(g,end);const t=g.cloneNode(false);t.innerHTML='<div></div><small></small>';t.lastChild.textContent=g.lastChild.textContent;const frei=W-s;while(g.offsetWidth>frei&&g.firstChild.children.length>2)t.firstChild.prepend(...[...g.firstChild.children].slice(-(g.firstChild.children.length%2||2)));
+  if(g.offsetWidth>frei){g.firstChild.append(...t.firstChild.children);L.prepend(g)}else if(t.firstChild.children.length){t._von=g;L.prepend(t)}}
+ if(!L.children.length||!offen)L.classList.remove('auf');M.classList.toggle('on',!!L.querySelector('.rbb.on'))}
+function mehrAuf(){const L=$('#lsMehrL'),q=$('#lsMehr').getBoundingClientRect();if(L.classList.toggle('auf')){L.style.top=q.bottom+3+'px';L.style.left=Math.max(6,Math.min(q.left,innerWidth-L.offsetWidth-8))+'px'}}
+rb.addEventListener('click',e=>{if(e.target.closest('#lsMehr'))mehrAuf();else if(e.target.closest('#lsMehrL .rbb'))$('#lsMehrL').classList.remove('auf')});
+document.addEventListener('pointerdown',e=>{const L=$('#lsMehrL');if(L&&!e.target.closest('#lsMehrL,#lsMehr'))L.classList.remove('auf')},true);
+document.addEventListener('keydown',e=>{const L=$('#lsMehrL');if(e.key==='Escape'&&L)L.classList.remove('auf')},true);
 if(rb){new MutationObserver(()=>{const P=P0();if(P&&!P.dataset.ls)apply()}).observe(rb.querySelector('#rbps'),{childList:true})}
 H.refresh.push(()=>{const P=P0();if(P&&!P.dataset.ls)apply()});
-C.leiste={apply,get cfg(){return CFG},reset(){CFG={o:DEF.concat(DEFHID),h:DEFHID.slice()};cfgSave();apply()},galerie:(n,el)=>galOpen(n,el),galZu:()=>galClose()};
+C.leiste={apply,get cfg(){return CFG},passe,reset(){CFG=std();cfgSave();apply()},galerie:(n,el)=>galOpen(n,el),galZu:()=>galClose()};
 
 /* ---------- Zahnrad: Leiste anpassen ---------- */
 document.body.insertAdjacentHTML('beforeend','<div id="lsDlg" role="dialog" aria-label="Leiste anpassen"></div><div id="lsGal" role="dialog"></div>');
@@ -226,7 +256,7 @@ function galDef(n){const S=[];const it=(k,name,sub,svg,pick,edit,on)=>({k,name,s
   S[S.length-1].items.push(it('eakat','Alle Einbauteile …','Katalog',icEa('lg').replace('<g ','<g opacity=".5" '),()=>{toPlan();if(C.eaKatalog){C.setTool('einbau');C.eaKatalog()}}));
   return {t:'Bauteil',S,foot:'Klick wählt, dann in den Plan bzw. in die Wand klicken. Grösse nach dem Setzen eintippen.',btn:[]}}
  if(n==='dach'){const R=C.M&&C.M.roof||{};const TY=[['sattel','Satteldach'],['walm','Walmdach'],['pult','Pultdach'],['flach','Flachdach']];
-  S.push({h:'Dachform',items:TY.map(([k,l])=>it('rf:'+k,l,'',icRoof(k),()=>{if(C.dach3d){C.dach3d.form(k);return}/* mod:dach3d: bleibt im 3D, Dachgeschoss von selbst */toPlan();C.M.roof.typ=k;C.commitSel('DACH');C.say(l+'. Neigung und Vorsprung rechts.')},()=>{C.select('DACH');C.say('Dach rechts einstellen (Neigung, Vorsprung, Aufbau).')},R.typ===k))});
+  S.push({h:'Dachform',items:TY.map(([k,l])=>it('rf:'+k,l,'',icRoof(k),()=>{if(C.dach3d){C.dach3d.form(k);return}/* mod:dach3d: bleibt im 3D, Dachgeschoss von selbst */toPlan();C.M.roof.typ=k;C.commitSel('DACH');C.say(l+'. Neigung und Vorsprung rechts.')},()=>{C.select('DACH');C.say('Dach links einstellen (Neigung, Vorsprung, Aufbau).')},R.typ===k))});
   S.push({h:'Dachaufbau',items:[['kamin','Kamin'],['lueftung','Lüftung über Dach'],['schacht','Schacht über Dach']].map(([a,l])=>it('da:'+a,l,'',icBt(a),()=>daPick(a))).concat([it('bm:dachfenster','Dachfenster','78/118',icBt('dachfenster'),()=>bmPick('dachfenster'))])});
   return {t:'Dach',S,foot:'Dachform: Klick übernimmt. Dachaufbau/Dachfenster: Klick wählt, dann in den Plan klicken.',btn:[]}}
  if(n==='symbol'){const Y=C.SYMB&&C.SYMB.SYM||{};const gs={};for(const [k,s] of Object.entries(Y))(gs[s.g||'Weitere']=gs[s.g||'Weitere']||[]).push([k,s]);

@@ -25,7 +25,7 @@ const scr=q=>ev(q=>{const C=CAD,z=C.zeichnen3d.zW(),r=C.renderer.domElement.getB
  await p.screenshot({path:'/tmp/sk108-wand.png'});await p.keyboard.press('Escape');await p.keyboard.press('Escape');await W(200)}
 
 // 9. Rechte Taste: Kontextmenü im 3D (leer und auf einer Wand)
-{await p.mouse.click(mx,cv.y+cv.height-60,{button:'right'});await W(300);const m=await ev(()=>{const d=document.querySelector('#kxMenu');return d?d.textContent:''});
+{await p.mouse.click(cv.x+60,cv.y+cv.height-60,{button:'right'});await W(300);const m=await ev(()=>{const d=document.querySelector('#kxMenu');return d?d.textContent:''});
  ok(/Alles zeigen/.test(m)&&/Plan/.test(m),'Rechtsklick ins Leere: 3D-Menü');await p.keyboard.press('Escape');await p.mouse.click(cv.x+10,cv.y+cv.height-40);await W(200)}
 {const w=await ev(()=>{const w=CAD.M.walls[CAD.M.walls.length-1];return[(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]});const s=await ev(q=>{const C=CAD,r=C.renderer.domElement.getBoundingClientRect(),v=C.T3(q[0],q[1],3.4).project(C.cam);return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},w);
  await p.mouse.click(s[0],s[1],{button:'right'});await W(400);const m=await ev(()=>{const d=document.querySelector('#kxMenu');return d?d.textContent:''});
