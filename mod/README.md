@@ -153,3 +153,9 @@ Weitere Planarten (mod:planart, Rahmen `C.planart({…})`): eine Planart liefert
 
 Schlusskontrolle (mod/schluss.js, Christian 26.12.2026): `C.schluss.kontrolle()` prüft die ganze Zeichnung auf Knopfdruck («Pläne» › Schlusskontrolle) und beim Öffnen von «Pläne ausgeben …», nie beim Zeichnen. Keine zweite Prüfung: `HOOKS.checks` läuft dort einmal je Geschoss, neue Regeln also weiter über `HOOKS.checks` anmelden. Eigene Punkte nur, was live zu teuer wäre (Wände überschneiden/ragen durch, Treppen frei, doppelt, Masse ohne Bauteil, Plan gegen Liste, Blätter). `renderVP` zeichnet ins SVG am Bildschirm: immer in `ohneSpur` aufrufen. Ergebnis `C.schluss.R`, offene Einträge `C.schluss.offen`. Test 340.
 - mod/schraeg.js (Christian 25.12.2026, rote Linie im Treppenschnitt): Beton am Antritt schräg abschneiden. `st.asc={p:[[s,z],[s,z]]}` an der Treppe; `profil()` in treppebau.js kürzt den Lauf, die Deckenstirn darunter kürzen `STX.keile`/`build3` (3D), `elevPost` (Schnitt, Treppenplan) und `C.schraeg.decke(lv)` (Mengen, Deckenplan). Bedienung auf dem Blatt und im Schnitt: zwei Punkte, Griffe `data-ascg`, Masse rechts. Test 258-schraeg.
+
+## KI-Leiste: Probelauf und Prüfung (mod/kimass.js, mod/ki.js)
+- Aufträge an Claude laufen an einer Kopie (`probe()`): Zeichnung, Bildschirm und Speicher bleiben bis «Ausführen» unverändert (`C.STILL`: save/refresh/renderPlan ruhen).
+- Jeder Werkzeugschritt und das Ergebnis gehen durch `C.kimass.pruefe(vorher,nachher,auftrag,{masse})`: nichts Ungenanntes gelöscht, keine Wand quer, Ecken zu, Räume heil, Masse erreicht. Sonst «Nichts geändert».
+- Wandmasse: `C.kimass.satz(text)` versteht einfache Sätze ohne Claude; `C.kimass.setzen([{id,wert,bezug}],{schraeg})` ohne commit. Claude hat dafür das Werkzeug `wandmass_setzen`.
+- Neue Claude-Werkzeuge, die nur zeigen: in `NURZEIGEN` (ki.js) eintragen; solche, die neu zeichnen oder löschen, in `NEUBAU`.
