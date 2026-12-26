@@ -70,7 +70,9 @@ const offB=(B,L)=>dot(sub(L.q,B.P),B.ib);// Lage einer Linie entlang B (grösser
 function joinT(B,O,hosts){const IB=B.I;let {Lf,Lc,pen}=nearLines(B,O);
  if(hosts&&hosts.length>1){// Paar in einer Flucht: äusserste Fläche gilt, Kern nur hindurch, wenn beide Hälften gleich aufgebaut sind
   const N=hosts.map(h=>nearLines(B,h));const f=N.reduce((a,b)=>offB(B,b.Lf)>offB(B,a.Lf)?b:a);Lf=f.Lf;
-  pen=N.every(x=>x.pen&&Math.abs(offB(B,x.Lf)-offB(B,N[0].Lf))<.002&&Math.abs(offB(B,x.Lc)-offB(B,N[0].Lc))<.002);Lc=N[0].Lc}
+  pen=N.every(x=>x.pen&&Math.abs(offB(B,x.Lf)-offB(B,N[0].Lf))<.002&&Math.abs(offB(B,x.Lc)-offB(B,N[0].Lc))<.002);Lc=N[0].Lc;
+  // verschieden dicke Hälften: jede Schicht stösst an die Hälfte, auf deren Seite sie liegt (sonst Spalt in der Ecke)
+  if(!pen){const am=i=>{const m=(IB.d[i]+IB.d[i+1])/2,k=N.filter((x,j)=>m*dot(IB.n,hosts[j].ib)>.01);return(k.length===1?k[0]:f).Lf};const lay=layFor(B,am);if(lay){put(B,lay,'zuT');return true}}}
  let lay=layFor(B,i=>pen&&i===IB.core?Lc:Lf);if(!lay){lay=layFor(B,()=>Lf);if(!lay)return false;put(B,lay,'zuT');return true}
  put(B,lay,'zuT');
  if(pen)for(const h of hosts||[O])cutHost(h,B);
@@ -139,7 +141,7 @@ function fix0(){const M=C.M,J=C.J,inf=C.infC;STAT={n:0,L:0,T:0,Y:0,K:0};
    // drei und mehr Wände an einem Punkt
    let pair=null;
    for(let i=0;i<g.length;i++)for(let k=i+1;k<g.length;k++){const X=g[i],Y=g[k];if(X.w===Y.w)continue;
-    if(Math.abs(cr(X.I.u,Y.I.u))<PAR&&dot(X.ib,Y.ib)<0&&Math.abs(cr(X.I.u,sub(Y.P,X.I.a)))<0.03){
+    if(Math.abs(cr(X.I.u,Y.I.u))<PAR&&dot(X.ib,Y.ib)<0&&inFlucht(X,Y)){
      const sc=coreT(X.I)+coreT(Y.I)+X.I.T+Y.I.T;if(!pair||sc>pair.sc+1e-6)pair={X,Y,sc}}}
    if(pair){cont(pair.X);cont(pair.Y);const O=stronger(pair.X,pair.Y)?pair.X:pair.Y;STAT.K++;
     for(const B of g)if(B!==pair.X&&B!==pair.Y){const Ox=hostHalf(B,pair)||O;joinT(B,Ox,[pair.X,pair.Y])}continue}
@@ -161,10 +163,20 @@ function hostOf(X,ws,interior){let best=null;
   // Ende darf nicht schon tief in der Wand liegen (dann ist es ein Kreuz)
   const d=Math.abs(v-IO.T/2);if(!best||d<best.d)best={O,d}}
  return best?best.O:null}
-function hostHalf(B,pair){let best=null;for(const X of [pair.X,pair.Y]){const Q=xLine({q:B.I.a,v:B.I.u},{q:X.I.a,v:X.I.u});if(!Q)continue;const t=dot(sub(Q,X.P),X.ib);if(!best||t>best.t)best={X,t}}return best&&best.X}
+function hostHalf(B,pair){let best=null;for(const X of [pair.X,pair.Y]){const Q=xLine({q:B.I.a,v:B.I.u},{q:X.I.a,v:X.I.u});if(!Q)continue;const t=dot(sub(Q,X.P),X.ib);const k=kernSeite(B,X);if(!best||t>best.t+.03||(Math.abs(t-best.t)<=.03&&k>best.k))best={X,t,k}}return best&&best.X}
+// verschieden dicke Wände in einer Flucht: der Kern von B stösst an die Hälfte, auf deren Seite er liegt (sonst Spalt in der Ecke)
+function kernSeite(B,X){const m=(B.I.d[B.I.core]+B.I.d[B.I.core+1])/2;return m*dot(B.I.n,X.ib)}
+// in einer Flucht: gleiche Achse oder verschieden dicke Wände mit einer gemeinsamen Kante (aussen, Kern oder innen bündig)
+function inFlucht(X,Y){const o=cr(X.I.u,sub(Y.P,X.I.a));if(Math.abs(o)<.03)return true;const s=dot(X.I.n,Y.I.n)>0?1:-1,q=dot(sub(Y.P,X.I.a),X.I.n),k=I=>[I.d[0],I.d[I.ly.length],I.d[I.core],I.d[I.core+1]];
+ return k(X.I).some(a=>k(Y.I).some(b=>Math.abs(q+s*b-a)<.002))&&Math.abs(o)<(X.I.T+Y.I.T)/4}
 // Kreuz-Stoss des Kerns für dieses Paar entfernen (der T-Stoss gilt)
 function dropX(B,O){for(const [a,b] of [[B,O],[O,B]]){const E=C.J.get(a.w.id);if(!DROP.has(a.w.id))DROP.set(a.w.id,[]);DROP.get(a.w.id).push(b.w.id);if(E&&E.x){E.x=E.x.filter(x=>x.o!==b.w.id);if(!E.x.length)delete E.x}}}
 
+// Dämmung läuft in die Wand derselben Flucht weiter: dort kein Querstrich (Christian 26.12.2026: «Dass nachher die Isolation durchläuft»)
+C.daemmWeiter=(w,I,i,e)=>{const P=e?I.b:I.a,u=e?I.u:mul(I.u,-1),lo=Math.min(I.d[i],I.d[i+1]),hi=Math.max(I.d[i],I.d[i+1]);
+ for(const o of C.M.walls){if(o===w||o.lv!==w.lv)continue;const J=C.infC.get(o.id);if(!J||Math.abs(cr(J.u,u))>PAR)continue;const Q=len(sub(J.a,P))<len(sub(J.b,P))?J.a:J.b,r=sub(Q,P);if(Math.abs(dot(r,u))>.05)continue;const R=Q===J.a?J.b:J.a;if(dot(sub(R,P),u)<.05)continue;
+  const q=dot(r,I.n),s=dot(I.n,J.n)>0?1:-1;for(let k=0;k<J.ly.length;k++){if(J.ly[k][0]!=='daemm')continue;const a=q+s*J.d[k],b=q+s*J.d[k+1];if(Math.min(a,b)<=lo+.002&&Math.max(a,b)>=hi-.002)return true}}
+ return false};
 H.jointsNach=H.jointsNach||[];H.jointsNach.push(()=>{try{fix()}catch(e){console.warn('waendezu',e)}});
 
 /* ---------- Schicht teilen (aus wallPieces) ---------- */

@@ -62,6 +62,17 @@ function alle(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)return n
  if(innen){const K=liste(w.lv).map(f=>f.w).filter(x=>!C.aussenmass.isAW(x)),alleI=C.M.walls.filter(x=>x.lv===w.lv&&gerade(x)&&!C.aussenmass.isAW(x));const Z=[w];for(let i=0;i<Z.length;i++)for(const x of alleI)if(!Z.includes(x)&&(K.includes(x)||K.includes(Z[i]))&&verbunden(Z[i],x))Z.push(x);G=Z.filter(x=>x===w||K.includes(x))}
  const fertig=[];let msg=null;for(let n=0;n<=2*G.length;n++){const L=liste(w.lv).filter(f=>G.includes(f.w)&&!fertig.includes(f.w)).sort((p,q)=>rang(q.N)-rang(p.N)||(q.w===w)-(p.w===w));if(!L.length)break;const m=ausrichten(L[0].w.id);if(!m)break;fertig.push(L[0].w);msg=msg||m;C.joints()}
  if(fertig.length<2)return msg;return `${fertig.length} Innenwände stehen jetzt rechtwinklig: ${fertig.map(wn).join(', ')}.`}
+// Alle fast rechtwinkligen Wände eines Geschosses in einem Klick. Eine Wand, bei der es nicht aufgeht, bleibt unverändert und wird genannt.
+const stand=()=>{const M=C.M,s=JSON.stringify([M.walls,M.open,M.symb,M.bib]);return()=>{const z=JSON.parse(s);[M.walls,M.open,M.symb,M.bib].forEach((L,i)=>{if(L)L.splice(0,L.length,...z[i])});C.joints()}};
+// Türen ohne 10 cm Anschlag (Fehler in der Prüfung): kommt durch das Ausrichten eine dazu, bleibt diese Wand, die übrigen werden gerichtet
+const eng=lv=>C.anschlag?C.M.open.filter(o=>o.kind==='tuer'&&!o.art&&(C.M.walls.find(w=>w.id===o.wall)||{}).lv===lv&&(g=>g!=null&&g<.0995)(C.anschlag(o))).length:0;
+function geschoss(id){C.joints();const w0=C.M.walls.find(x=>x.id===id);if(!w0)return null;const lv=w0.lv,gut=[],nicht=new Set(),namen=new Map(C.M.walls.map(w=>[w.id,wn(w)]));
+ for(let n=0;n<60;n++){const L=liste(lv),f=L.filter(f=>!nicht.has(f.w.id)&&!gut.includes(f.w.id)).sort((p,q)=>rang(q.w)-rang(p.w)||rang(q.N)-rang(p.N))[0];if(!f)break;
+  const id=f.w.id,z=stand(),e0=eng(lv);let m=null;try{m=ausrichten(id)}catch(e){console.warn('geschoss',e)}C.joints();const N=liste(lv);if(!m||N.some(x=>x.w.id===id)||N.length>L.length||eng(lv)>e0){z();nicht.add(id)}else gut.push(id)}
+ const rest=liste(lv).map(f=>f.w.id);if(!gut.length)return null;C.refitRooms=true;
+ return `${gut.length===1?'1 Wand steht':gut.length+' Wände stehen'} jetzt rechtwinklig: ${gut.map(i=>namen.get(i)).join(', ')}.${rest.length?' Nicht gelöst: '+rest.map(i=>namen.get(i)).join(', ')+', bitte einzeln ansehen (zu wenig Platz neben einer Türe oder andere Wände geben nicht nach).':''}`}
+H.checks.push(()=>{const o=[];try{for(const L of C.M.levels){const F=liste(L.id);if(F.length>1)o.push(['w',`${L.name}: ${F.length} Wände stehen fast rechtwinklig (${F.map(f=>wn(f.w)).join(', ')}) – wohl nicht gewollt.`,F[0].w.id,'Wandanschluss'])}}catch(e){console.warn('rechtwinklig',e)}return o});
+if(C.hgFix)C.hgFix.push([/Wände stehen fast rechtwinklig/,'Alle rechtwinklig stellen',c=>geschoss(c[2])]);
 H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of liste(L.id))
  o.push(['w',`${L.name}: Wand ${wn(f.w)} steht ${gr(f.g)}° neben dem rechten Winkel zu Wand ${wn(f.N)} – wohl nicht gewollt.`,f.w.id,'Wandanschluss'])}catch(e){console.warn('rechtwinklig',e)}return o});
 if(C.hgFix)C.hgFix.push([/neben dem rechten Winkel zu Wand/,'Rechtwinklig stellen',c=>alle(c[2])]);
@@ -73,7 +84,7 @@ const kasten=id=>{const c=MELD.get(id);return c?`<p class="sub" style="margin-to
 (H.chkDone=H.chkDone||[]).push(()=>{MELD=new Map((C.CHK||[]).filter(c=>c[2]&&/neben dem rechten Winkel zu Wand/.test(c[1])).map(c=>[c[2],c]));
  const b=document.querySelector('#props [data-rwbox]');if(b){const h=kasten(b.dataset.rwbox);if(!!h!==!!b.firstChild||h&&!b.textContent.includes(MELD.get(b.dataset.rwbox)[1].replace(/^[^:]*: /,'')))b.innerHTML=h}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#props [data-rwst]');if(!b)return;const c=(C.CHK||[]).find(c=>c[2]===b.dataset.rwst&&/neben dem rechten Winkel zu Wand/.test(c[1])),F=(C.hgFix||[]).find(f=>f[1]==='Rechtwinklig stellen');if(!c||!F)return;const r=C.beheben?C.beheben(F,c):alle(c[2]);if(r)C.say(r)});
-C.rechtwinklig={liste,fest,ausrichten,alle};
+C.rechtwinklig={geschoss,liste,fest,ausrichten,alle};
 
 /* ================= Aussenmass, das nicht auf den halben cm aufgeht ================= */
 // Christian 26.12.2026: 10.56 eingetippt, 10.557 gezeichnet, vermasst 10.55⁵. Wände von vor der Korrektur (und frei gezogene) tragen solche

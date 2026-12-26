@@ -128,7 +128,7 @@ function aussenK(w){const I=winf(w),s=C.aussenmass.outSide(w);const d=s>0?Math.m
 // Hausecke aussen am Wandende w[k]: Schnitt der Aussenkanten zweier Wände, bei einem freien Ende die Kante selbst
 function eckeAussen(w,k,W=aws()){const K=aussenK(w);if(!K)return null;for(const o of W){if(o===w)continue;for(const j of ['a','b'])if(dist(o[j],w[k])<.015){const O=aussenK(o);if(!O||Math.abs(cr(O.I.u,K.I.u))<.02)continue;const X=lineX(K.a,K.b,O.a,O.b);if(X)return X}}return K[k]}
 // Fang auf ein Wandende (Achse) meint die Hausecke
-function aussenPkt(q){if(ref()!=='aussen'||!q)return q;const W=aws();for(const w of W)for(const k of ['a','b'])if(dist(w[k],q)<.015)return eckeAussen(w,k,W)||q;return q}
+function aussenPkt(q){if(ref()!=='aussen'||!q||C.snapInfo&&C.snapInfo.bu&&C.snapInfo.p===q)return q;const W=aws();for(const w of W)for(const k of ['a','b'])if(dist(w[k],q)<.015)return eckeAussen(w,k,W)||q;return q}
 (H.snapPts=H.snapPts||[]).push(()=>{if(C.tool!=='wall'||!inPlan()||ref()!=='aussen')return[];const W=aws();return W.flatMap(w=>['a','b'].map(k=>eckeAussen(w,k,W)).filter(Boolean))});
 // Aussenseite einer neuen Kante a→b: +1 rechts, -1 links. Innen ist, wo die übrigen Aussenwände stehen; die erste Wand allein: rechts aussen
 function seite(a,b,ohne){const u=nrm(sub(b,a));let s=0,n=0;for(const w of aws()){if(w===ohne)continue;for(const q of [w.a,w.b]){s+=cr(u,sub(q,a));n++}}s=n?s/n:0;return s<-.25?-1:1}
@@ -136,20 +136,64 @@ const aussenAchse=(a,b,s)=>{const u=nrm(sub(b,a)),o=mul([-u[1],u[0]],s*wT()/2);r
 // Dämmung auf die Aussenseite: s wie in seite(), Wand notfalls umkehren
 function daemmAussen(w,a,b,s){const I=winf(w);let m=0;I.ly.forEach((l,i)=>{if(l[0]==='daemm')m+=(I.d[i]+I.d[i+1])/2*l[1]});if(!m)return;const u=nrm(sub(b,a)),aus=mul([-u[1],u[0]],-s);
  if(dot(mul(I.n,Math.sign(m)),aus)<0){[w.a,w.b]=[w.b,w.a];for(const o of C.M.open)if(o.wall===w.id)o.t=I.L-o.t}}
+/* Neue Aussenwand an eine bestehende anhängen (Christian 26.12.2026: «Da habe ich keinen Fallpunkt, wenn ich eine neue Wand aussen dran anhängen …
+   ich will jetzt zum Beispiel das bündig Aussenwand haben. Dass nachher die Isolation durchläuft»): an jeder Hausecke und jedem Wandende drei
+   angeschriebene Fangpunkte. Läuft die neue Wand in der Flucht der bestehenden weiter, liegt die genannte Kante auf derselben Linie. */
+const BLAB={aussen:'aussen bündig',kern:'Kern bündig',innen:'innen bündig'};
+function kanten(w){const I=winf(w),s=C.aussenmass.outSide(w);if(!s)return null;const hi=Math.max(...I.d),lo=Math.min(...I.d),k0=I.d[I.core],k1=I.d[I.core+1],o={I,s,aussen:s>0?hi:lo,innen:s>0?lo:hi,kern:s>0?Math.max(k0,k1):Math.min(k0,k1)};if(Math.abs(o.kern-o.aussen)<.002)o.kern=null;return o}
+const kLinie=(K,art)=>[C.pt(K.I,0,K[art]),C.pt(K.I,K.I.L,K[art])];
+const quer=(w,k,W)=>W.find(o=>o!==w&&['a','b'].some(j=>dist(o[j],w[k])<.015)&&Math.abs(cr(winf(o).u,winf(w).u))>.2);
+let BPK={k:'',L:[]};
+function buendigPkt(){const W=aws(),key=C.VER+'|'+C.M.cur+'|'+W.map(w=>w.id+w.a+w.b+w.type).join();if(key===BPK.k)return BPK.L;const L=[],neu=x=>{const y=L.find(z=>z.art===x.art&&dist(z.p,x.p)<.002);if(y)y.ws.push(...x.ws.filter(w=>!y.ws.includes(w)));else L.push(x)};
+ for(const w of W){const K=kanten(w);if(!K)continue;for(const k of ['a','b']){const o=quer(w,k,W),O=o&&kanten(o);
+  for(const art of ['aussen','kern','innen']){if(K[art]==null)continue;const l=kLinie(K,art);if(!O){if(!o)neu({p:C.pt(K.I,k==='a'?0:K.I.L,K[art]),art,ws:[w.id]});continue}
+   if(O[art]!=null){const X=lineX(...l,...kLinie(O,art));if(X)neu({p:X,art,ws:[w.id,o.id]})}
+   if(art!=='aussen'){const X=lineX(...l,...kLinie(O,'aussen'));if(X)neu({p:X,art,ws:[w.id]})}}}}
+ BPK={k:key,L};return L}
+const buAn=()=>C.tool==='wall'&&inPlan()&&ref()==='aussen';
+(H.wsnap=H.wsnap||[]).unshift((p,e)=>{if(!buAn()||e&&e.altKey||C.drawPts.length)return null;let best=null,bd=12/C.pv.s;for(const x of buendigPkt()){const d=dist(x.p,p);if(d<bd){bd=d;best=x}}return best?{p:[...best.p],kind:'pt',fang:true,fk:'ecke',lab:BLAB[best.art],bu:best}:null});
+/* Vorhandener Versatz: läuft eine Aussenwand neben der Flucht der anschliessenden weiter, stellt ein Klick sie aussen bündig. Ein Rücksprung
+   kann gewollt sein, darum keine Meldung in der Prüfung, nur Knopf und Rechtsklick bei der gewählten Wand. */
+const hasD=w=>winf(w).ly.some(l=>l[0]==='daemm');
+function versatz(w){if(!w||!C.aussenmass.isAW(w)||w.arc||w.bg)return null;const K=kanten(w);if(!K)return null;const u=K.I.u;let best=null;
+ for(const o of aws()){if(o===w||o.lv!==w.lv)continue;const O=kanten(o);if(!O||hasD(o)!==hasD(w)/* ohne Dämmung in der Flucht: Rücksprung gewollt */||Math.abs(cr(u,O.I.u))>.0002||dot(mul(K.I.n,K.s),mul(O.I.n,O.s))<.9)continue;
+  for(const k of ['a','b'])for(const j of ['a','b']){const r=sub(o[j],w[k]),d=k==='a'?mul(u,-1):u;if(Math.abs(dot(r,u))>.6||dot(sub(o[j==='a'?'b':'a'],w[k]),d)<.3)continue;
+   const q=dot(sub(C.pt(O.I,0,O.aussen),C.pt(K.I,0,K.aussen)),K.I.n);if(Math.abs(q)<.002||Math.abs(q)>.6)continue;if(!best||Math.abs(q)<Math.abs(best.q))best={o,k,j,q,n:K.I.n}}}
+ return best}
+function buendigStellen(id){const w=C.findAny(id),V=versatz(w);if(!V)return null;const I=winf(w),u=I.u,m=mul(V.n,V.q),A0=[...w.a],a1=add(w.a,m),lv=w.lv,oeff=(x,d)=>C.M.open.forEach(z=>{if(z.wall===x.id)z.t-=d});
+ const W=C.M.walls.filter(x=>x!==w&&x!==V.o&&x.lv===lv&&!x.arc&&!x.bg),H0=quer(V.o,V.j,aws().filter(x=>x!==w)),neu={};
+ for(const x of W){const X=winf(x);for(const k of ['a','b']){const r=sub(x[k],A0),al=dot(r,u),pp=Math.abs(cr(u,r));if(pp>I.T/2+.02||al<-.02||al>I.L+.02)continue;
+   if(Math.abs(cr(X.u,u))<.1){if(x.vw&&x.vw.h===w.id&&k==='a'){x.a=add(x.a,m);x.b=add(x.b,m)}continue}
+   if(x===H0)continue;const s=dot(m,V.n)/dot(X.u,V.n),v=mul(X.u,s);x[k]=add(x[k],v);if(k==='a')oeff(x,s);for(const e of ['a','b'])if(dist(sub(x[k],v),w[e])<.02)neu[e]=[...x[k]]}}
+ const na=V.k,fe=na==='a'?'b':'a',P={};P[na]=H0?lineX(H0.a,H0.b,a1,add(a1,u)):null;if(!P[na]){const r=sub(V.o[V.j],a1);P[na]=add(a1,mul(u,dot(r,u)))}
+ P[fe]=neu[fe]||null;if(!P[fe]){const z=C.aussenmass.wallAtEnd(w,fe);P[fe]=z&&z.o!==H0?lineX(z.o.a,z.o.b,a1,add(a1,u)):add(w[fe],m)}
+ oeff(w,dot(sub(P.a,a1),u));w.a=P.a;w.b=P.b;C.joints();C.refitRooms=true;return`Wand ${w.nr||w.id} steht aussen bündig mit Wand ${V.o.nr||V.o.id} (${C.fmPlan(Math.abs(V.q))} m verschoben).`}
+(H.propsAdd=H.propsAdd||[]).push((el,id)=>{if(!el||!id||C.kindOf(id)!=='wall'||!inPlan())return'';const V=versatz(el);return V?`<p class="sub" style="margin-top:8px">Aussen ${C.fmPlan(Math.abs(V.q))} m versetzt zu Wand ${C.esc(V.o.nr||V.o.id)}.</p><div class="btns"><button class="ib" data-bustell="${C.esc(id)}">Aussen bündig stellen</button></div>`:''});
+const buStell=id=>{const r=buendigStellen(id);if(r){C.commit();C.say(r+' Ctrl+Z holt zurück.')}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bustell]');if(b)buStell(b.dataset.bustell)});
+(H.ctx=H.ctx||[]).push((el,id)=>el&&id&&C.kindOf(id)==='wall'&&versatz(el)?[{t:'Aussen bündig stellen',f:()=>buStell(id)}]:null);
+let BU=null;// gewählter Fangpunkt am Anfang des Zugs
+// Anschluss in der Flucht: verschobene Aussenlinie a→b, Aussenseite s und Wand, an die angeschlossen wird
+function flucht(a,b){if(!BU||C.drawPts.length!==1||dist(a,BU.p)>1e-6||dist(a,b)<1e-6)return null;const u=nrm(sub(b,a));const w=BU.ws.map(id=>C.M.walls.find(x=>x.id===id)).find(x=>x&&Math.abs(cr(winf(x).u,u))<.0175);if(!w)return null;
+ const K=kanten(w);if(!K)return null;const n=mul(K.I.n,K.s),s=dot(n,[u[1],-u[0]])>0?1:-1,N=C.info({id:'neu',lv:w.lv,a:[0,0],b:[1,0],type:C.wtype});let m=0;N.ly.forEach((l,i)=>{if(l[0]==='daemm')m+=(N.d[i]+N.d[i+1])/2*l[1]});
+ const g=m<0?-1:1,au=Math.max(...N.d.map(d=>d*g)),ke=Math.max(N.d[N.core]*g,N.d[N.core+1]*g),t=BU.art==='innen'?N.T:BU.art==='kern'?au-ke:0,o=mul(n,t);return{a:add(a,o),b:add(b,o),s,w}}
 let ERSTE=null;// allein stehende erste Aussenwand {id,a,b,wa,wb}: ihre Aussenseite ist erst mit der zweiten Wand klar
 function setzeAussen(a,b){// steht die zweite Wand rechts der ersten, liegt das Haus rechts: die erste wechselt an der gleichen Kante die Seite
  {const e=ERSTE,W=aws(),w=e&&W.length===1&&W[0].id===e.id&&W[0];if(w&&dist(w.a,e.wa)<1e-6&&dist(w.b,e.wb)<1e-6&&cr(nrm(sub(e.b,e.a)),sub(mul(add(a,b),.5),e.a))<-.1){[w.a,w.b]=aussenAchse(e.a,e.b,-1);daemmAussen(w,e.a,e.b,-1)}ERSTE=null}
  // frei begonnen und auf einer Hausecke geendet: die ganze Wand rückt die Millimeter nach, Länge und Winkel bleiben
  {const W=aws(),nah=q=>{for(const o of W)for(const j of ['a','b']){const E=eckeAussen(o,j,W);if(E&&dist(E,q)<=.02)return E}return null};const E=nah(b);if(E&&!nah(a)){a=add(a,sub(E,b));b=[...E]}}
- const W=aws(),solo=!W.length,s=seite(a,b),[A,B]=aussenAchse(a,b,s),an=[];
+ const FL=flucht(a,b);if(FL){a=FL.a;b=FL.b}
+ const W=aws(),solo=!W.length,s=FL?FL.s:seite(a,b),[A,B]=aussenAchse(a,b,s),an=[];
  for(const [P,Q,k] of [[a,A,'a'],[b,B,'b']])for(const o of W)for(const j of ['a','b']){const E=eckeAussen(o,j,W);if(!E||dist(E,P)>.02)continue;
   const frei=!W.some(x=>x!==o&&['a','b'].some(z=>dist(x[z],o[j])<.015)),X=lineX(o.a,o.b,A,B);an.push({k,o,j,frei,X:X&&dist(X,Q)<1.5?X:null});break}
  const w=C.addWall(C.M.cur,A,B,C.wtype);if(!w)return null;
  // Enden genau: Ecke im Schnitt der Achsen, freies getipptes Ende dort, wo es getippt ist
- for(const [k,Q] of [['a',A],['b',B]]){const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(z.length)w[k]=[...z[0].o[z[0].j]];else if(dist(w[k],Q)<.03){// stösst mitten an eine Wand: genau auf deren Achse, sonst blieb ein Spalt von Millimetern (Test 132)
+ for(const [k,Q] of [['a',A],['b',B]]){if(k==='a'&&FL){// in der Flucht weiter: Anfang auf der Achse der querenden Wand, ohne sie auf der eigenen Linie am Wandende
+   const e=dist(FL.w.a,A)<dist(FL.w.b,A)?'a':'b',o=quer(FL.w,e,W),X=o&&lineX(o.a,o.b,A,B),u=nrm(sub(B,A));w.a=X?[...X]:add(A,mul(u,dot(sub(FL.w[e],A),u)));continue}
+  const z=an.filter(x=>x.k===k),f=z.find(x=>x.frei&&x.X)||z.find(x=>x.X);if(f&&f.frei){f.o[f.j]=[...f.X];w[k]=[...f.X]}else if(f)w[k]=[...f.X];/* andere Wandstärke: auf der eigenen Achse bleiben, sonst stünde die Wand schief */else if(z.length)w[k]=dist(z[0].o[z[0].j],Q)<.001?[...z[0].o[z[0].j]]:[...Q];else if(dist(w[k],Q)<.03){// stösst mitten an eine Wand: genau auf deren Achse, sonst blieb ein Spalt von Millimetern (Test 132)
    const T=C.M.walls.filter(x=>x!==w&&x.lv===w.lv&&!x.arc).map(x=>{const I=winf(x),r=sub(Q,x.a),h=dot(r,I.u);return h>-.01&&h<I.L+.01&&Math.abs(cr(I.u,r))<.03?lineX(x.a,x.b,A,B):null}).find(X=>X&&dist(X,Q)<.05);w[k]=T?[...T]:[...Q]}}
  daemmAussen(w,a,b,s);if(solo)ERSTE={id:w.id,a:[...a],b:[...b],wa:[...w.a],wb:[...w.b]};C.joints();return{w,b}}
-function axisSeg(a,b){if(dist(a,b)<1e-6)return[a,b];if(ref()==='aussen')return aussenAchse(a,b,seite(a,b));const o=refOff(nrm(sub(b,a)));return[add(a,o),add(b,o)]}
+function axisSeg(a,b){if(dist(a,b)<1e-6)return[a,b];if(ref()==='aussen'){const F=flucht(a,b);return F?aussenAchse(F.a,F.b,F.s):aussenAchse(a,b,seite(a,b))}const o=refOff(nrm(sub(b,a)));return[add(a,o),add(b,o)]}
 // Aussenwand gelöscht: die Nachbarn reichen wieder bis zur Hausecke. Sonst endeten sie auf der Achse der gelöschten Wand, ihr Aussenmass
 // schrumpfte um die halbe Wandstärke, und die neu gezeichnete Wand begann am falschen Ort
 (H.vorWandWeg=H.vorWandWeg||[]).push(w=>{if(!C.aussenmass||w.arc||!C.aussenmass.isAW(w))return;const W=C.M.walls.filter(x=>x.lv===w.lv&&!x.arc&&!x.vw&&C.aussenmass.isAW(x)),Z=[];
@@ -206,14 +250,19 @@ function wallMoveAt(p){if(!p)return;const sp=aussenPkt(C.wallSnap(p,LASTE||{altK
  if(IN)inPos();C.renderPlan()}
 H.down.push((e,p)=>{if(!inPlan()||C.tool!=='wall'||e.button!==0)return false;
  if(IN){const T=wallTarget();inClose();if(T&&T.L>=0.05){placeSeg(T.b);C.renderPlan();return true}}
- const sp=aussenPkt(C.wallSnap(p,e));if(!C.drawPts.length){C.drawPts.push(sp);CHAIN=null;C.hint();C.renderPlan();return true}
+ const sp=aussenPkt(C.wallSnap(p,e));if(!C.drawPts.length){BU=C.snapInfo&&C.snapInfo.bu&&dist(C.snapInfo.p,sp)<1e-6?C.snapInfo.bu:null;C.drawPts.push(sp);CHAIN=null;C.hint();C.renderPlan();return true}
  if(dist(sp,C.drawPts[C.drawPts.length-1])<0.05){C.drawPts.push(sp);return true}// Doppelklick: zweiter Klick am selben Ort
  placeSeg(sp);C.hint();C.renderPlan();return true});
 H.move.push((e,p)=>{LASTP=p;LASTE=e;if(!inPlan()||C.tool!=='wall'||C.panSt||BOX||C.drag)return false;wallMoveAt(p);return true});
 H.dbl.unshift(()=>{if(C.tool==='wall'){CHAIN=null;inClose()}return false});
 H.keys.unshift((e,k)=>{if(k==='escape'&&C.tool==='wall'){CHAIN=null;inClose()}return false});
 // Anzeige: Bezugslinie gestrichelt, Seite am Cursor, Hilfsmasse zu den Nachbarwänden
-function wallDraw(){if(C.tool!=='wall'||!inPlan())return'';const sp=CUR_SP;if(!sp)return'';let o='';const dp=C.drawPts;
+// Punkte in der Nähe des Cursors zeigen, angeschrieben, sobald sie am Bildschirm weit genug auseinander liegen
+function buDraw(){if(!buAn()||C.drawPts.length)return'';const c=C.cursor;if(!c)return'';const L=buendigPkt().filter(x=>dist(x.p,c)*C.pv.s<90);let o='';const T=[];for(const x of L.sort((p,q)=>dist(p.p,c)-dist(q.p,c))){const q=C.W2S(x.p),on=C.snapInfo&&C.snapInfo.bu===x;
+  o+=`<circle cx="${q[0]}" cy="${q[1]}" r="${on?5.5:4}" fill="${on?ORANGE:'#fff'}" stroke="${ORANGE}" stroke-width="1.8" data-bu="${x.art}"/>`;if(on)continue;const t=BLAB[x.art];if(T.t&&T.t.has(t)||on)continue;(T.t=T.t||new Set()).add(t);const w=t.length*5.6+8,b=[q[0]-w-9,q[1]-8,q[0]-9,q[1]+8];if(T.some(z=>b[0]<z[2]&&b[2]>z[0]&&b[1]<z[3]&&b[3]>z[1]))continue;T.push(b);
+  o+=`<rect x="${b[0]}" y="${b[1]}" width="${w}" height="16" rx="4" fill="#fff" opacity=".92" stroke="${ORANGE}" stroke-width=".8"/><text x="${b[0]+4}" y="${q[1]+3.8}" font-size="10.5" fill="${ORANGE}" font-weight="600" font-family="${C.FONT}">${t}</text>`}
+ return o?`<g class="hint" pointer-events="none">${o}</g>`:''}
+function wallDraw(){if(C.tool!=='wall'||!inPlan())return'';const sp=CUR_SP;if(!sp)return'';let o=buDraw();const dp=C.drawPts;
  const T=dp.length?(IN?wallTarget():{a:dp[dp.length-1],b:sp}):null;
  if(T&&dist(T.a,T.b)>0.02){const A=C.W2S(T.a),B=C.W2S(T.b);o+=`<line class="hint" data-b2refline="${ref()}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${ORANGE}" stroke-width="1.3" stroke-dasharray="7 3 2 3" pointer-events="none"/>`;
   // Winkel zur vorigen Wand
@@ -423,4 +472,4 @@ H.commands.push(s=>{
  const m=s.match(/^bezug(?:slinie)?\s+(links|achse|mitte|rechts|aussen)/);if(m){REF=m[1]==='mitte'?'achse':m[1]==='aussen'?'auto':m[1];C.toolOpt();return 'Bezugslinie beim Wandzeichnen: '+REFNAME[ref()]+'.'}
  if(/^messen$/.test(s)){C.setTool('messen');return 'Messen: zwei Punkte anklicken.'}
  return null});
-C.bedienung2={get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},set MS(v){MS=v},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};
+C.bedienung2={versatz,buendigStellen,buendigPkt,get REF(){return ref()},set REF(v){REF=v},get BOX(){return BOX},get LASTTOOL(){return LASTTOOL},get MS(){return MS},set MS(v){MS=v},get WSNAP(){return WSNAP},crossIds,gaps,footprint,moveBy,placeSeg,wallTarget,hostGaps};

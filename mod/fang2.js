@@ -24,10 +24,17 @@ function segDist(p,a,b){const d=sub(b,a),dd=dot(d,d)||1e-12,t=Math.max(0,Math.mi
 
 /* ================= 1. Richtungsfang an Wänden ================= */
 // Kandidaten: Wände im aktuellen Geschoss in der Nähe von Start oder Cursor (gerade Wände und Bogenstücke ausgenommen)
+// Bezugsrichtung einer Wand: steht eine Innenwand selbst nur fast ∥/⟂ (bis 3°) zur Aussenwand, an der sie hängt, gilt die Aussenwand. Sonst
+// erbt jede neue Wand den Fehler der alten (Christian 26.12.2026: «öfters mal nicht 90°»).
+function bezug(w){const I=winfo(w),A=C.aussenmass,ich={w,u:I.u,r:1};if(!A||!A.isAW)return ich;if(A.isAW(w))return{w,u:I.u,r:2};let b=null;
+ for(const o of C.M.walls){if(o===w||o.lv!==w.lv||o.arc||o.bg||!A.isAW(o))continue;const O=winfo(o);if(O.L<.3)continue;
+  const nah=['a','b'].some(k=>segDist(w[k],o.a,o.b)<O.T/2+.03||segDist(o[k],w.a,w.b)<I.T/2+.03);if(!nah)continue;
+  const s=Math.min(Math.abs(cr(I.u,O.u)),Math.abs(dot(I.u,O.u))),df=Math.asin(Math.min(1,s))/DEG;if(df<=(C.winkelTol||.005))return ich;if(df<=3&&(!b||df<b.df))b={w:o,u:O.u,r:1,df}}
+ return b||ich}
 let LAST=null;// letzter Richtungsfang (für die Anzeige)
 function richtungen(a,q){const lv=C.M.cur,R=Math.max(8,60/C.pv.s),out=[];
  for(const w of C.M.walls){if(w.lv!==lv||w.arc||w.bg)continue;const L=dist(w.a,w.b);if(L<.3)continue;
-  const d=Math.min(segDist(a,w.a,w.b),segDist(q,w.a,w.b));if(d>R)continue;out.push({w,u:nrm(sub(w.b,w.a)),d})}
+  const d=Math.min(segDist(a,w.a,w.b),segDist(q,w.a,w.b));if(d>R)continue;const B=bezug(w);out.push({w:B.w,u:B.u,d})}
  for(const f of H.f2Richt||[])f(a,q,out);
  return out}
 // a = Startpunkt, s = Fangergebnis am Cursor; liefert Fangergebnis oder null
@@ -48,13 +55,13 @@ function richt(a,s,e,raw){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return nul
  LAST=r;return r}
 // Punktfang (Ecke, Wandende) knapp neben ∥/⟂: eine Wand zwischen a und p stünde bis 3° schief, das ist nie gewollt (Christian 26.12.2026,
 // Bad 88.9°: Ecke lag 5 cm neben dem rechten Winkel). Die Richtung gilt vor dem Punkt; die Wand endet auf der Achse der Wand, an der p liegt.
-// Bezug sind nur Wände, die a oder p berühren; steht die Linie zu einer davon schon genau, bleibt der Punkt. Alt = frei.
+// Bezug sind nur Wände, die a oder p berühren; steht die Linie zu einer davon schon genau, bleibt der Punkt (Aussenwand geht vor). Alt = frei.
 const SCHIEF=3,VERSATZ=.15;
 function geradeAus(a,s,e,ohne){if(!C.M||!inPlan()||(e&&e.altKey)||!s||!s.p)return null;const p=s.p,v=sub(p,a),L=len(v);if(L<.3)return null;const an=Math.atan2(v[1],v[0])/DEG,tol0=C.winkelTol||.005;
- const ws=C.M.walls.filter(w=>w.lv===C.M.cur&&!w.arc&&!w.bg&&!w.vw&&!(ohne&&ohne.has(w.id))&&dist(w.a,w.b)>.3);let best=null;
- for(const w of ws){const I=winfo(w),r=I.T/2+.03;if(Math.min(segDist(a,w.a,w.b),segDist(p,w.a,w.b))>r)continue;const b0=Math.atan2(I.u[1],I.u[0])/DEG;
-  for(let k=0;k<4;k++){const b=b0+k*90,df=Math.abs(normA(an-b));if(df<=tol0)return null;if(df>SCHIEF||L*Math.sin(df*DEG)>VERSATZ)continue;if(!best||df<best.df)best={b,df,w,par:k%2===0}}}
- if(!best)return null;const u=[Math.cos(best.b*DEG),Math.sin(best.b*DEG)];let q=null;
+ const ws=C.M.walls.filter(w=>w.lv===C.M.cur&&!w.arc&&!w.bg&&!w.vw&&!(ohne&&ohne.has(w.id))&&dist(w.a,w.b)>.3);let best=null,genau=0;
+ for(const x of ws){const I=winfo(x),r=I.T/2+.03;if(Math.min(segDist(a,x.a,x.b),segDist(p,x.a,x.b))>r)continue;const B=bezug(x),w=B.w,b0=Math.atan2(B.u[1],B.u[0])/DEG;
+  for(let k=0;k<4;k++){const b=b0+k*90,df=Math.abs(normA(an-b));if(df<=tol0){genau=Math.max(genau,B.r);continue}if(df>SCHIEF||L*Math.sin(df*DEG)>VERSATZ)continue;if(!best||B.r>best.r||B.r===best.r&&df<best.df)best={b,df,w,r:B.r,par:k%2===0}}}
+ if(!best||genau>=best.r)return null;/* Aussenwand geht vor Innenwand */const u=[Math.cos(best.b*DEG),Math.sin(best.b*DEG)];let q=null;
  for(const w of ws){const I=winfo(w);if(Math.abs(cr(u,I.u))<.2||segDist(p,w.a,w.b)>.03)continue;const X=xInf(a,u,I.a,I.u);if(X&&dist(X,p)<VERSATZ*2&&(!q||dist(X,p)<dist(q,p)))q=X}
  if(!q)q=add(a,mul(u,dot(v,u)));q=[r6(q[0]),r6(q[1])];
  const r={p:q,kind:null,fang:true,fk:best.par?'f2par':'f2perp',lab:(best.par?'∥ parallel':'⟂ rechtwinklig')+' zu Wand '+best.w.id+' · Alt = genau auf den Punkt',polar:[a,q],f2:{w:best.w,par:best.par,u,a}};
