@@ -1869,7 +1869,19 @@ function phRow(el){const v=el.ab?'ab':el.ph==='b'?'b':'n';if(!hasB()&&!el.ab&&el
 function row(l,inner){return `<div class="row"><label>${l}</label>${inner}</div>`}
 const num=(k,v,step=1)=>`<input type="number" data-k="${k}" value="${v}" step="${step}">`;
 const opt=(k,v,arr)=>`<select data-k="${k}">${arr.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+// Neuzeichnen, während jemand in ein Feld tippt: angefangene Eingabe nie wegwerfen (Christian 26.12.2026, Treppe 116 → 120)
+let PSEL=null,PFEIL=0;
+function feldOffen(){const a=document.activeElement,p=$('#props');if(!a||!p.contains(a)||!a.matches('input:not([type=checkbox]):not([type=range]):not([type=color]),textarea')||a.dataset.fertig||a.value===a.defaultValue)return false;
+ if(sel===PSEL)return true;// gleiches Bauteil: Feld stehen lassen, gezeichnet wird nach der Eingabe
+ const s=sel;sel=PSEL;try{a.blur()}finally{sel=s}return false}// anderes Bauteil: Eingabe gehört noch zum bisherigen
 function renderProps(){
+ if(feldOffen())return;const a=document.activeElement,k=PFEIL&&a&&$('#props').contains(a)&&(a.dataset.k||a.dataset.tx);PSEL=sel;
+ propsZeichnen();if(k){const n=$('#props').querySelector(`[data-k="${k}"],[data-tx="${k}"]`);if(n&&n!==document.activeElement)n.focus()}}// Pfeiltasten: Feld bleibt aktiv
+$('#props').addEventListener('change',e=>{if(e.target.matches('input,textarea'))e.target.dataset.fertig='1'},true);
+$('#props').addEventListener('input',e=>{delete e.target.dataset.fertig},true);
+$('#props').addEventListener('keydown',e=>{PFEIL=e.target.type==='number'&&(e.key==='ArrowUp'||e.key==='ArrowDown')?1:0},true);
+$('#props').addEventListener('pointerdown',()=>{PFEIL=0},true);
+function propsZeichnen(){
  if(viewMode==='layout')return layoutProps();
  const el=sel&&findAny(sel),p=$('#props');
  for(const f of HOOKS.props){const h=f(el,sel);if(h){p.innerHTML=h+HOOKS.propsAdd.map(g=>g(el,sel)||'').join('');return}}
@@ -1911,7 +1923,7 @@ $('#props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)retur
  if(k==='mph'&&v){[...hl].forEach(id=>{const x=findAny(id);if(x&&['wall','open','stair'].includes(kindOf(id))){x.ph=v==='n'?'n':'b';x.ab=v==='ab'||undefined}});if(v==='ab'&&M.pv==='neu')M.pv='umbau';commit();return}
  if(!el){if(k==='lvh'){const lv=lvOf(M.cur),d=v/100-lv.h;lv.h=v/100;M.levels.forEach(l=>{if(l.z>lv.z)l.z+=d});commit()}return}
  if(k==='ph'){el.ph=v==='n'?'n':'b';el.ab=v==='ab'||undefined;if(v==='ab'&&M.pv==='neu'){M.pv='umbau';say('Als Abbruch markiert – Ansicht auf Umbau gestellt, damit du es gelb siehst.')}}
- if(k==='sw')el.w=Math.max(.6,v/100);if(k==='sg')el.g=Math.max(.2,Math.min(.35,v/100));
+ if(k==='sw'||k==='sg'){const m=numv(v)/100;if(!(m>=(k==='sw'?.3:.1)&&m<=(k==='sw'?6:1))){say(k==='sw'?'Treppenbreite in cm, von 30 bis 600.':'Auftritt in cm, von 10 bis 100.');renderProps();return}el[k==='sw'?'w':'g']=m}// mod:treppedach eingetippt gilt, die Prüfung meldet
  if(k==='name'||k==='nutz'||k==='mat'||k==='lage'||k==='hinge'||k==='swing'||k==='txt')el[k]=v;
  if(k==='type'){el.type=v}
  if(k.startsWith('pk_')){el[k.slice(3)]=v;save();renderPlan();return}

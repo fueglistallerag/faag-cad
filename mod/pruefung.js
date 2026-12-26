@@ -132,7 +132,11 @@ export function pruefen(){const M=C.M,p=P(),out=[],add_=(s,t,id,q)=>out.push([s,
  const FA=C.FA!=null?C.FA:.12,DB=.28,lmin=Z&&Z.g.lichte?Z.g.lichte:2.4;
  for(const r of M.rooms){if(!['Wohnen','Schlafen','Kochen'].includes(r.nutz))continue;const l=C.lvOf(r.lv);if(!l||kind.get(l.id)==='UG')continue;const lh=l.h-FA-DB;if(lh<lmin-0.005)add_('f',`${l.id} · ${r.name}: lichte Höhe ${f2(lh)} m, Wohnräume mind. ${f2(lmin)} m.`,r.id,Z&&Z.g.lichte?bq:Q.RH)}
  // VKF Brandschutz
- if(!mfh){add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, Treppen- und Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg])}
+ if(!mfh){const zfh=C.gebArt().whg===2;add_('i',`Wohnhaus mit höchstens 2 Wohnungen: keine VKF-Anforderung an Tragwerk, Brandabschnitte, ${zfh?'':'Treppen- und '}Türgeometrie (Abstand, Kamin, Fassade gelten).`,null,VKF.WB[reg]);
+  // Zweifamilienhaus: Die Ausnahme gilt nur für Einfamilienhaus mit Einliegerwohnung und für Treppen innerhalb der Wohnung (BSR 16-15 Z. 3.2.2 A3)
+  if(zfh){const nO=lvs.filter(l=>l.z>0.01&&kind.get(l.id)!=='UG').length,nU=lvs.filter(l=>kind.get(l.id)==='UG').length;
+   M.stairs.forEach(s=>{const f=(s.fx&&s.fx.form)||'gerade',m=['gerade','L','U'].includes(f)&&nO<=1&&nU<=1?VKF.TR[reg].klein:VKF.TR[reg].gerade;
+    if(s.w<m-0.005)add_('w',`Treppe ${s.id}: Laufbreite ${cm(s.w)} cm. Erschliesst sie beide Wohnungen, sind mind. ${cm(m)} cm verlangt; innerhalb einer Wohnung gibt es keine Vorgabe.`,s.id,VKF.TR[reg].q)})}}
  else{const fw=VKF.FW[reg],br=VKF.BR[reg],tr=VKF.TR[reg];
   // Fluchtwege: weitester Raumpunkt bis Treppe bzw. Ausgang (Luftlinie)
   for(const l of lvs){const tg=[];M.stairs.forEach(s=>{const G=C.stairGeo(s);if(s.lv===l.id){tg.push(s.a)}const i=lvs.indexOf(C.lvOf(s.lv));if(lvs[i+1]===l)tg.push(G.P(G.c.L,0))});

@@ -81,5 +81,20 @@ const {oeffnen}=require('./hilfe.cjs');
  for(const [x,n] of [[{ea:'garage',typ:'sek'},'Garagentor'],[{art:'schiebe'},'Schiebetür'],[{art:'durchbruch'},'Durchbruch']]){
   await p.evaluate(x=>{const o=CAD.M.open[CAD.M.open.length-1];delete o.ea;delete o.typ;delete o.art;Object.assign(o,x);CAD.commit()},x);await p.waitForTimeout(900);
   ok(!(await tm(fid)).some(c=>/Türflügel/.test(c)),n+' vor dem Antritt: kein Türflügel gemeldet')}
+ // Eingetipptes gilt (Christian 26.12.2026 «116 springt auf 120 zurück»): alle Formen, Enter/Tab/Pfeile, Neuzeichnen während der Eingabe
+ const feld=k=>p.locator(`#props input[data-k=${k}],#props input[data-tx=${k}]`).first(),neu=f=>p.evaluate(([id,f])=>{const s=CAD.findAny(id);s.w=1.2;s.g=.28;if(f==='gerade')delete s.fx;else s.fx={form:f,dr:'r'};CAD.commit();CAD.select(id);CAD.renderProps()},[fid,f]),
+  br=()=>p.evaluate(id=>[CAD.findAny(id).w,(document.querySelector('#props input[data-k=sw]')||{}).value],fid),ist=(b,t)=>ok(Math.abs(b[0]-1.16)<1e-9&&b[1]==='116',t+': '+b.join(' / '));
+ for(const f of ['gerade','L','U','v4','v2','wendel'])for(const a of ['Enter','Tab','ArrowDown']){await neu(f);await feld('sw').click({clickCount:3});
+  if(a==='ArrowDown')for(let i=0;i<4;i++)await p.keyboard.press(a);else{await p.keyboard.type('116');await p.keyboard.press(a)}await p.waitForTimeout(80);ist(await br(),`Breite 116, ${f}, ${a}`)}
+ await neu('L');await feld('sw').click({clickCount:3});await p.keyboard.type('11');await p.evaluate(()=>CAD.refresh());await p.keyboard.type('6');await p.evaluate(()=>CAD.refresh());
+ ok((await br())[1]==='116','Neuzeichnen während der Eingabe: Feld behält, was getippt ist');await p.keyboard.press('Enter');await p.waitForTimeout(80);ist(await br(),'danach Enter');
+ await neu('L');await feld('sw').click({clickCount:3});await p.keyboard.type('116');await p.evaluate(()=>{CAD.select(null);CAD.renderProps()});await p.waitForTimeout(80);
+ ok(await p.evaluate(id=>CAD.findAny(id).w===1.16,fid),'Auswahl wechselt während der Eingabe: Breite gilt für die Treppe');
+ const lb=w=>p.evaluate(([id,w])=>{const M=CAD.M;M.nw=M.nw||{};M.nw.be=Object.assign({},M.nw.be,{whg:w});CAD.findAny(id).w=.85;CAD.commit();const c=CAD.CHK.find(c=>c[2]===id&&/Laufbreite/.test(c[1]));return c?[CAD.findAny(id).w,...c].join(' | '):''},[fid,w]);
+ const z2=await lb('2');console.log('  '+z2);ok(/^0.85 \| w .*85 cm.*beide Wohnungen.*(120|90) cm.*16-15/.test(z2),'Zweifamilienhaus: Hinweis mit Quelle, Wert bleibt');ok(!await lb('1'),'Einfamilienhaus: keine Vorgabe');
+ await neu('L');await feld('sg').click({clickCount:3});await p.keyboard.type('38');await p.keyboard.press('Enter');await p.waitForTimeout(80);
+ ok(await p.evaluate(id=>CAD.findAny(id).g===.38&&CAD.CHK.some(c=>c[2]===id&&/Schrittmass/.test(c[1])),fid),'Auftritt 38 bleibt, Prüfung meldet das Schrittmass');
+ await neu('L');await feld('stn1').click({clickCount:3});await p.keyboard.type('5');await p.keyboard.press('Enter');await p.waitForTimeout(80);ok(await feld('stn1').inputValue()==='5','Podest nach Stufe 5 bleibt');
+ await feld('stloch').click({clickCount:3});await p.keyboard.type('3');await p.keyboard.press('Enter');await p.waitForTimeout(80);ok(await feld('stloch').inputValue()==='3','Deckenloch ab Stufe 3 bleibt');
  }catch(e){console.log('FEHLER '+e.stack)}
  console.log('errs',errs);await zu()})();
