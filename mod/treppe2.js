@@ -209,7 +209,7 @@ H.planDraw.push(lv=>{if(C.viewMode!=='plan'||C.blatt)return'';let o='';
  // Unterzug: freie Enden
  for(const u of C.M.unterzuege||[]){if(u.lv!==lv)continue;for(const e of freeEnds(u)){const c=SP(e.p);o+=`<g pointer-events="none"><circle cx="${c[0]}" cy="${c[1]}" r="7" fill="none" stroke="${RED}" stroke-width="1.8"/><path d="M${c[0]-4} ${c[1]-4}l8 8M${c[0]+4} ${c[1]-4}l-8 8" stroke="${RED}" stroke-width="1.6"/><text x="${c[0]+10}" y="${c[1]-8}" font-size="11" font-family="Arial,sans-serif" fill="${RED}">liegt frei</text></g>`}}
  if(PU&&lv===C.M.cur)o+=uzPreview();
- const st=selSt();if(!st||lv!==C.M.cur||C.tool!=='sel')return o;
+ const st=selSt();if(!st||lv!==C.M.cur||C.tool!=='sel'||C.treppenloch&&C.treppenloch.an())return o;// mod:treppenloch Griffe der Treppe nicht am Loch
  let G;try{G=shape(st)}catch(_){return o}
  if(st.lv!==lv)o+=`<polygon data-tr2unten="${st.id}" points="${G.outline.map(q=>SP(q).join(' ')).join(' ')}" fill="${BLUE}" fill-opacity=".10" stroke="${BLUE}" stroke-width="1.6" stroke-dasharray="6 4" pointer-events="none"/>`;
  // Wandabstand (Fuge) zu nahen Wänden
@@ -248,6 +248,7 @@ H.ctx.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='stair')return[];const st=el,f=
 /* ================= Eigenschaften ================= */
 H.propsAdd.push((el,id)=>{if(!el||!id)return'';
  if(C.kindOf(id)==='stair'){const k=effLoch(el),bad=lochZuKurz(el),von=C.viewMode==='plan'&&vonUnten(el)?`<p class="sub" data-tr2von>Kommt aus dem ${esc((C.lvOf(el.lv)||{}).name||el.lv)}. Änderungen gelten in beiden Geschossen.</p>`:'';
+  if(C.treppenloch&&C.treppenloch.an())return von;
   return von+`<p class="sub" data-tr2loch>${el.lochHand||el.lochAlt?`Treppenloch ${el.lochHand?'von Hand':'wie gespeichert'} ab Stufe ${k}${bad?' – <b style="color:#b42318">zu kurz</b>':''} <button class="ib" data-tr2a="loch">automatisch</button>`:`Treppenloch automatisch ab Stufe ${k}${el.lochA?', '+Math.round(el.lochA*100)+' cm länger':''} (Kopfhöhe 2.10 m)`}. Treppe ziehen: rastet an der Wand mit ${f1(el.fuge??FUGE)} cm Fuge. Rechtsklick: Drehen, Spiegeln, Umdrehen, Form.</p>`}
  if(/^BU\d/.test(id)){const u=el,fe=freeEnds(u),A=supOf(u,'a'),B=supOf(u,'b'),nm=s=>s?(s.k==='w'?'Wand '+s.id:'Stütze '+s.id):'<b style="color:#b42318">frei</b>';
   return C.row('Auflager',`<output>${nm(A)} · ${nm(B)}</output>`)+C.row('Spannweite',`<output>${C.fm(spanOf(u))} m</output>`)+C.row('Einbindung cm',`<input type="number" data-tr2p="ein" value="${u.ein!=null?Math.round(u.ein*100):''}" placeholder="½ Wand" step="1">`)+

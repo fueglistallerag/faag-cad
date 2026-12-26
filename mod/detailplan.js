@@ -326,8 +326,7 @@ const wer=a=>{const [id,v]=spalt(a),E=eintrag(id);if(!E)return null;if(E.t==='t'
 // Lage der Zeichnung im Modell: Welt → Zeichnung und zurück
 function ortVon(a){const q=wer(a);if(!q)return null;if(q.v==='G'){const w=q.st?winkelT(q.st):winkelK(q.g);return{grund:true,pkt:p=>rot(p,w),um:d=>rot(d,w),zurueck:d=>rot(d,-w)}}
  let o,u;if(q.st){const s=lageS(q.st,q.j);if(!s)return null;o=s.o;u=s.u}else{const s=lageA(q.g,q.i);if(!s)return null;u=s.x.r;o=sub(s.x.l,mul(u,s.R))}return{grund:false,pkt:p=>[dot(sub(p,o),u),0],um:d=>[dot(d,u),0],zurueck:d=>mul(u,d[0])}}
-// Treppenloch: Kante auf Laufposition s, auf den cm; von Hand gesetzt
-function lochSetzen(st,s){const G=C.STX.shape(st),f=st.fuge??.02,T=G.treads;let k=T.findIndex(t=>t.s0-f>=s-1e-6);if(k<0)k=T.length-1;const a=Math.max(0,Math.round((T[k].s0-f-s)*100)/100);st.lochHand=true;delete st.lochAlt;st.loch=k+1;if(a&&(k||a<1))st.lochA=a;else delete st.lochA}
+const lochSetzen=(st,s)=>C.treppenloch.setzen(st,s);
 let DR=null;
 const amZeiger=(e,s)=>{for(const t of document.elementsFromPoint(e.clientX,e.clientY)){const g=t.closest&&t.closest('#beakt '+s);if(g)return g}return null};
 const schieb=(s,x)=>{for(const g of C.svg.querySelectorAll('#beakt '+s))g.setAttribute('transform',`translate(${f1(x*C.pv.s)} 0)`)};

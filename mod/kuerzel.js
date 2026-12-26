@@ -115,7 +115,7 @@ const OPTAN=['plan','schnitt','ansicht','d3','beide'];// mod:spalte Aufbau und V
 function selEl(){if(C.tool!=='sel'||!OPTAN.includes(C.viewMode)||!C.sel||C.hl.size)return null;const id=C.sel,k=C.kindOf(id),el=C.findAny(id);
  if(!el||!['wall','open','room','stair'].includes(k))return null;if(k==='open'&&!['fenster','tuer'].includes(el.kind))return null;return{id,k,el}}
 let VOFF=null;// Vorlagenliste offen für dieses Bauteil
-function elTitel(s){if(s.k==='wall'){const t=C.WT[s.el.type];return 'Wand '+(t?t.kurz||s.el.type:s.el.type)}if(s.k==='open')return s.el.kind==='fenster'?'Fenster':'Tür';if(s.k==='room')return 'Raum '+(s.el.name||'');return 'Treppe'}
+function elTitel(s){if(s.k==='stair'&&C.treppenloch&&C.treppenloch.an())return'Treppenloch';if(s.k==='wall'){const t=C.WT[s.el.type];return 'Wand '+(t?t.kurz||s.el.type:s.el.type)}if(s.k==='open')return s.el.kind==='fenster'?'Fenster':'Tür';if(s.k==='room')return 'Raum '+(s.el.name||'');return 'Treppe'}
 // Optionen des gewählten Elements (in #topt, über HOOKS.toolOpt)
 function elOpt(){const s=selEl();
  if(!s||s.k!=='wall'){if(SELW){SELW=null;if(WT0&&C.WT[WT0])C.wtype=WT0;WT0=null}}

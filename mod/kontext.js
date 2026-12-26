@@ -29,7 +29,7 @@ const XN={BS:'Stütze',BU:'Unterzug',BA:'Aussparung',AXS:'Achse',HLN:'Hilfslinie
 function nameOf(id){if(isSperr(id))return 'Sperrzone';const el=C.findAny(id),k=C.kindOf(id),x=xk(id);
  if(x)return(XN[x.pre]||x.name)+(el&&el.name&&x.pre!=='FF'?' '+el.name:el&&el.name?' «'+el.name+'»':'');
  if(k==='wall')return(el.bg?'Bogenwand ':'Wand ')+((C.WT[el.type]||{}).kurz||'');if(k==='open')return C.on(el);if(k==='room')return 'Raum '+(el.name||'');
- return({stair:'Treppe',dim:'Mass',text:'Text',kamin:'Kamin',roof:'Dach'})[k]||id}
+ return({stair:C.treppenloch&&C.treppenloch.an()?'Treppenloch':'Treppe',dim:'Mass',text:'Text',kamin:'Kamin',roof:'Dach'})[k]||id}
 
 // Klick auf eine Fenster-/Türöffnung trifft immer die Öffnung, nie die Wand dahinter
 function openAt(p){if(!p)return null;C.joints();for(const o of C.M.open){const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==C.M.cur)continue;const I=C.infC.get(w.id);if(!I)continue;
@@ -97,7 +97,7 @@ function delAsk(ids,nm){delBoxClose();const b=bestOf(ids),d=document.createEleme
  d.onpointerdown=ev=>ev.stopPropagation();d.querySelector('[data-d="ab"]').focus();
  d.onclick=ev=>{const x=ev.target.closest('[data-d]');if(!x)return;ev.stopPropagation();delPick(x.dataset.d)};C.say('Bestand löschen: Abbruch (gelb) oder ganz weg?')}
 function delPick(v){if(!DELBOX)return;const {ids,nm}=DELBOX;delBoxClose();if(v==='ab')abbrIds(ids);else if(v==='weg'){const n=delIds(ids);C.say((nm?nm:n+' Elemente')+' ganz gelöscht (nicht als Abbruch). Ctrl+Z holt zurück.')}else C.say('Nichts gelöscht.')}
-function delSel(hart){const ids=selIds();if(!ids.length)return false;if(!hart&&bestOf(ids).length){delAsk(ids,ids.length===1?nameOf(ids[0]):null);return true}const nm=ids.length===1?nameOf(ids[0]):null,n=delIds(ids);C.say(n?(nm?nm+' gelöscht.':n+' Elemente gelöscht.')+' Ctrl+Z holt zurück.':'Nichts gelöscht.');return true}
+function delSel(hart){if(C.treppenloch&&C.treppenloch.an()){C.treppenloch.nichtWeg();return true}const ids=selIds();if(!ids.length)return false;if(!hart&&bestOf(ids).length){delAsk(ids,ids.length===1?nameOf(ids[0]):null);return true}const nm=ids.length===1?nameOf(ids[0]):null,n=delIds(ids);C.say(n?(nm?nm+' gelöscht.':n+' Elemente gelöscht.')+' Ctrl+Z holt zurück.':'Nichts gelöscht.');return true}
 
 /* ---------- Zustand ---------- */
 let MENU=null,RC=null,MODE=null,OD=null,GD=null;
