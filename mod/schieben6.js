@@ -59,7 +59,7 @@ function verschieben(ids,d,copy){const Kx=K();const S=Kx.snapOf(ids);const alt=n
 
 /* ================================================================ 2. Modus Verschieben/Kopieren */
 let MV=null;// {ids,copy,stage:'base'|'ziel',base,hov,d,cur}
-function filterIds(ids){const lv=C.M.cur;return K().expand(ids).filter(id=>{if(id==='PK')return false;const l=lvOfId(id);return l==null||l===lv})}
+function filterIds(ids){const lv=C.M.cur;return K().expand(ids).filter(id=>{if(id==='PK')return false;const l=lvOfId(id);return l==null||l===lv||C.kindOf(id)==='stair'&&C.treppe2.vonUnten(C.findAny(id))/* mod:treppe2 Treppe von unten */})}
 function start(ids,p0,copy){if(!inPlan())return false;const all=ids||[];ids=filterIds(all);
  if(!ids.length){if(all.length){C.say('Die Auswahl liegt in einem anderen Geschoss – dort wählen, dann verschieben.');return true}return false}
  if(ids.length===1&&C.kindOf(ids[0])==='open')return false;// Fenster/Tür: der Wand entlang (mod/kontext.js)
