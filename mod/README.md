@@ -28,6 +28,8 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 | `props` | `(el, selId)` beim Eigenschaftenfeld: gewähltes Bauteil links (`#kzCtx`), offene Ansicht rechts (mod/spalte.js) | HTML oder nichts |
 | `toolOpt` | `(tool)` Optionen des gewählten Werkzeugs | HTML |
 | `toolAnsicht` | `(tool)` Werkzeug in Schnitt/Fassade gewählt (mod/messen.js) | `true` = bleibt dort, `'sel'` = eigener Modus übernimmt, nichts = Wechsel in den Grundriss mit Meldung |
+| `toolWahl` | `(tool)` Werkzeug braucht die Auswahl (Stutzen, Abrunden). Sonst hebt `setTool` sie auf | `true` = Auswahl bleibt |
+| `auswahlWeg` | `()` eigene Auswahl eines Moduls ohne `C.sel` aufheben (Kamera, Garnitur, Kote) | `true`, wenn etwas gewählt war |
 | `planOben` | `()` im Grundriss zuoberst, auch über Zusätzen anderer `planDraw` (Messen, Fangzeichen, Vorschau) | SVG-Text, nur Bildschirm |
 | `elevOben` | `()` dasselbe in Schnitt und Fassade (mod/messen.js) | SVG-Text, nur Bildschirm |
 | `fangKreise` | `()` Kreise fürs Fangen: Mitte, Rand, Gegenpunkt «Durchmesser» (mod/fang.js; Rohre aus `C.kanal.formen()`) | `[{c,r,lab}]` |

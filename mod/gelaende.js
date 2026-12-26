@@ -558,6 +558,7 @@ function sitProps(){const g=G(),b=g.bno,gm=BNO[b.gem],zs=gm?Object.entries(gm.z)
  return h}
 function kProps(k){const g=G();if(k.p){const v=kVal(k);return`<p class="ttl">Höhenkote</p><p class="sub">${v.t}, automatisch aus ${v.t==='Terrain'?'dem Geländemodell':v.t==='OK Belag'?'der Terrasse (Belag mit Gefälle)'/* mod:beschr7 */:'dem Geschoss'}</p>`+row('relativ',`<output>${rel(v.z)}</output>`)+row('m ü. M.',`<output>${f2(v.z+g.ref)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
  return`<p class="ttl">Höhenkote</p>`+row('Höhe',`<output>${rel(k.z||0)}</output>`)+`<div class="btns">${btn('kdel','Kote löschen')}</div>`}
+(C.HOOKS.auswahlWeg=C.HOOKS.auswahlWeg||[]).push(()=>{const w=!!KSEL;KSEL=null;return w});
 C.HOOKS.props.push((el)=>{if(C.viewMode==='sit')return sitProps();if(KSEL){const k=G().koten.find(x=>x.id===KSEL);if(k&&!C.sel)return kProps(k)}});
 function elevPanel(){if(!['schnitt','ansicht'].includes(C.viewMode)||C.sel&&C.sel!=='TERR:'||KSEL)return;const p=$('#props');if(!p||p.querySelector('[data-gel]'))return;const d=document.createElement('div');d.dataset.gel='1';
  d.innerHTML=`<p class="sub" style="margin-top:12px"><b>Gelände und Höhen</b></p>`+hoehenHtml()+`<div class="btns">${btn('ek','Höhenkote setzen (H)',EKMODE)}${btn('gsit','Situation / Gelände')}</div>`;p.appendChild(d)}

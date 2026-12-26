@@ -1,4 +1,4 @@
-// Test 395: Bleibende Masse in Schnitt und Fassade, Messen immer zuoberst, Rohrdurchmesser
+// Test 396: Bleibende Masse in Schnitt und Fassade, Messen immer zuoberst, Rohrdurchmesser
 // Christian 26.12.2026: «Vermessen meinte ich, also zusätzliche Masse setzen. z.B. das Mass vom Sturz über dem Fenster.» · «Wollte den Durchmesser messen. Mass hinter Rohr.»
 const {oeffnen}=require('./hilfe.cjs');
 (async()=>{const {p,errs,zu}=await oeffnen();const ok=(b,t)=>{console.log(b?'ok ':'FEHLER ',t);if(!b)errs.push('FEHLER '+t)};
@@ -17,7 +17,7 @@ ok(f&&f.cut&&f.uk>f.z1,'Fenster ist geschnitten: '+JSON.stringify(f));await nah(
 await werk('mass');ok(await ev(()=>CAD.viewMode+CAD.tool)==='schnittmass','«Vermassen» bleibt im Schnitt');
 const xs=(f.s0+f.s1)/2;await klick([f.s1,f.z1],-3,-2);await klick([f.s1,f.uk],-3,2);await p.keyboard.press('Enter');await klick([f.s1+.4,(f.z1+f.uk)/2]);await W(300);
 ok(await masse()===1&&gleich(await wert(0),f.uk-f.z1),'Sturz über dem Fenster vermasst: '+(await wert(0)).toFixed(3)+' = '+(f.uk-f.z1).toFixed(3));
-await p.keyboard.press('Escape');await W(200);await p.screenshot({path:'/tmp/t395-sturz.png'});
+await p.keyboard.press('Escape');await W(200);await p.screenshot({path:'/tmp/t396-sturz.png'});
 ok(!await ev(()=>CAD.snapInfo),'kein Fangzeichen bleibt stehen');
 await ev(()=>{const o=CAD.M.open.find(x=>x.id===window.__f);o.h-=.1;CAD.commit()});await W(400);ok(gleich(await wert(0),f.uk-f.z1+.1),'Fenster 10 cm niedriger: Mass läuft mit');ok(!await ev(()=>CAD.schnittmass.lose().length||document.querySelectorAll('[data-smlos]').length),'Mass hängt am Bauteil');
 // anwählen, verschieben, löschen, zurückholen
@@ -36,5 +36,5 @@ await werk('mass').catch(()=>{});await ev(()=>CAD.setTool('mass'));await klick([
 await p.click('#pbtree [data-pb="p:EG"]').catch(()=>{});await ev(()=>CAD.setTool('wall'));await ev(()=>CAD.setTool('sel'));await ev(()=>{CAD.kanal=CAD.kanal||{};CAD.kanal.formen=()=>({kanten:[[[0,-5.05],[3,-5.05]],[[0,-4.95],[3,-4.95]]],kreise:[{c:[5,-5],r:.05}]});CAD.HOOKS.planDraw.push(()=>'<g data-rohrtest="1"></g>');CAD.renderPlan()});await nah(3,-5,250);
 await ev(()=>CAD.setTool('messen'));const oben=()=>ev(()=>{const t=document.querySelector('[data-b2mess] text'),g=t&&t.closest('[data-oben]');return[t&&t.textContent,!!g&&g===CAD.svg.lastElementChild]});
 await klick([1.5,-5.05],1,2);await klick([1.5,-4.95],1,-2);await W(100);let r=await oben();ok(/^Ø 0\.10 m/.test(r[0]||''),'Rohrdurchmesser: '+r[0]);ok(r[1],'Messung liegt zuoberst');
-await klick([4.96,-4.97],0,0);await klick([5.04,-5.03],0,0);await W(100);r=await oben();ok(/^Ø 0\.10 m/.test(r[0]||''),'Fallstrang: '+r[0]);await p.screenshot({path:'/tmp/t395-rohr.png'});
+await klick([4.96,-4.97],0,0);await klick([5.04,-5.03],0,0);await W(100);r=await oben();ok(/^Ø 0\.10 m/.test(r[0]||''),'Fallstrang: '+r[0]);await p.screenshot({path:'/tmp/t396-rohr.png'});
 await zu();console.log('errs',JSON.stringify(errs))})();

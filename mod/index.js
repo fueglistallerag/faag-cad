@@ -234,4 +234,3 @@ import './ansichtsbefehle.js';// mod:ansichtsbefehle Knöpfe von Schnitt und 3D 
 import './wandmoebel.js';// mod:wandmoebel Garderobe, Regal, Wandmöbel: füllen die Nische, Breite am Rand ziehen, «Beheben»
 import './messen.js';// mod:messen Messen in Schnitt, Fassade und Situation am Ort, Werkzeuge wechseln die Ansicht nur, wenn es nötig ist (Christian 26.12.2026)
 import './schnittmass.js';// mod:schnittmass Bleibende Masse in Schnitt und Fassade (Christian 26.12.2026)
-import './rahmenverb.js';// mod:rahmenverb Rahmenverbreiterung über dem Fenster, einstellbar in Schnitt und Grundriss (Christian 26.12.2026)

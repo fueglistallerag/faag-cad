@@ -96,6 +96,7 @@ function anfang(){Q=null;Z2=null;BUF='';const ids=(C.hl.size?[...C.hl]:C.sel?[C.
  else if(ids.length===2){const [a,b]=ids.map(wand);const r=runden(a,null,b,null,RAD);C.say(r.err||r.txt+' Weiter mit den nächsten zwei Wänden.');waehl(null);return}
  else if(ids.length===1)Q={ids,p:null};
  C.say(text()+(C.tool==='runden'?' · jetzt Radius '+fM(RAD)+' m':'')+'.');setTimeout(zeig,0)}
+(H.toolWahl=H.toolWahl||[]).push(t=>(t==='stutzen'||t==='runden')&&(C.hl.size?[...C.hl]:[C.sel]).every(id=>id&&wand(id)));// nehmen die gewählten Wände
 function start(op,R){if(R!=null)setRad(R);if(C.viewMode!=='plan')(C.setView||window.__cad.setView)('plan');
  if(C.tool===op)anfang();else C.setTool(op);C.renderPlan();return null}
 // Werkzeugwechsel erkennen (Leiste, Kürzel, Enter, Suchfeld gehen alle über setTool → toolOpt), Optionen links
