@@ -77,5 +77,9 @@ const {oeffnen}=require('./hilfe.cjs');
  await p.waitForTimeout(900);
  const m4=await tm(fid);console.log('  '+m4.join(' | '));
  ok(m4.some(c=>/vor dem Antritt steht der Türflügel/.test(c)),'Antritt vor einer aufschlagenden Tür: Meldung «Türflügel»');
+ // ohne Drehflügel keine Meldung: Garagentor, Schiebetür, Durchbruch
+ for(const [x,n] of [[{ea:'garage',typ:'sek'},'Garagentor'],[{art:'schiebe'},'Schiebetür'],[{art:'durchbruch'},'Durchbruch']]){
+  await p.evaluate(x=>{const o=CAD.M.open[CAD.M.open.length-1];delete o.ea;delete o.typ;delete o.art;Object.assign(o,x);CAD.commit()},x);await p.waitForTimeout(900);
+  ok(!(await tm(fid)).some(c=>/Türflügel/.test(c)),n+' vor dem Antritt: kein Türflügel gemeldet')}
  }catch(e){console.log('FEHLER '+e.stack)}
  console.log('errs',errs);await zu()})();
