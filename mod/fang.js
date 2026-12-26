@@ -69,17 +69,17 @@ function fang(p,opts){
   else if(l.k==='raster'){pts.push([l.a,'end',1.1],[l.b,'end',1.1])}
   if(l.pts)for(const q of l.pts)pts.push(q)}// mod:plankopf2 Endpunkte der Referenzlinien
  const near=lines.filter(l=>dist(foot(p,l).q,p)<tol*1.5);
- for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){if(near[i].w&&near[i].w===near[j].w)continue;const X=xLine(near[i],near[j]);if(X)pts.push([X,'int',1.02])}
+ for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){if(near[i].w&&near[i].w===near[j].w||near[i].tr&&near[i].tr===near[j].tr)continue;const X=xLine(near[i],near[j]);if(X)pts.push([X,'int',1.02])}
  const KR=kreise(lv),kn=KR.filter(k=>Math.abs(dist(p,k.c)-k.r)<tol*1.5);
  for(const k of KR)if(dist(p,k.c)<tol)pts.push([k.c,'zentrum',1]);
  for(let i=0;i<kn.length;i++){const k=kn[i];for(const l of near)for(const X of xKreisLinie(k,l))pts.push([X,'int',.9]);for(let j=i+1;j<kn.length;j++)for(const X of xKreise(k,kn[j]))pts.push([X,'int',.9]);
   for(const q of [[1,0],[0,1],[-1,0],[0,-1]]){const X=add(k.c,mul(q,k.r));if(k.drauf(X))pts.push([X,'quad',1.1])}
   if(von&&Math.abs(dist(von,k.c)-k.r)<.002){const X=sub(mul(k.c,2),von);if(k.drauf(X))pts.push([X,'gegen',.8])}/* gegenüber dem ersten Punkt = Durchmesser */for(const q of k.ends||[])pts.push([q,'end',1])}
  let best=null,bd=tol;
- for(const [q,k,wt] of pts){const d=dist(q,p)*wt;if(d<bd){bd=d;best={p:[...q],fk:k}}}
+ for(const [q,k,wt,lab] of pts){const d=dist(q,p)*wt;if(d<bd){bd=d;best={p:[...q],fk:k,lab}}}
  const base=C.snapPoint(p,{...opts,_nf:1});
  if(base&&base.kind==='pt'){const d=dist(base.p,p);if(!best||d<bd-1e-9)best={p:base.p,fk:'ecke'}}
- if(best)return{p:best.p,kind:'pt',fang:true,fk:best.fk,lab:LAB[best.fk]};
+ if(best)return{p:best.p,kind:'pt',fang:true,fk:best.fk,lab:best.lab||LAB[best.fk]};
  if(base&&(base.kind==='below'||base.kind==='belowedge'))return base;
  // Lot vom letzten Punkt
  const B=FXBASE||von;
@@ -292,7 +292,7 @@ function cloneEl(id){const el=C.findAny(id),k=C.kindOf(id),arr=ARR[k];if(!arr)re
  return c.id}
 // fp: Punktabbildung, fv: Richtungsabbildung, mir: spiegelnd
 function apply(id,fp,fv,mir){const el=C.findAny(id),k=C.kindOf(id);if(!el)return;
- if(k==='wall'){el.a=fp(el.a);el.b=fp(el.b);if(mir){[el.a,el.b]=[el.b,el.a];const L=dist(el.a,el.b);C.M.open.forEach(o=>{if(o.wall===el.id){o.t=L-o.t;if(o.kind==='tuer')o.hinge=o.hinge==='l'?'r':'l'}})}}
+ if(k==='wall'){el.a=fp(el.a);el.b=fp(el.b);if(mir){[el.a,el.b]=[el.b,el.a];const L=dist(el.a,el.b);C.M.open.forEach(o=>{if(o.wall===el.id){o.t=L-o.t;C.rahmenverb.tausch(o);if(o.kind==='tuer')o.hinge=o.hinge==='l'?'r':'l'}})}}
  else if(k==='axes'||k==='hlines'){el.a=fp(el.a);el.b=fp(el.b)}
  else if(k==='room'){el.poly=el.poly.map(fp);if(mir)el.poly.reverse()}
  else if(k==='stair'){el.a=fp(el.a);el.dir=nrm(fv(el.dir));if(mir)C.treppe2.gespiegelt(el)/* mod:treppe2 samt Drehsinn, sonst springt der zweite Lauf */}

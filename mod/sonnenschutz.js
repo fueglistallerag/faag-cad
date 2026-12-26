@@ -25,12 +25,12 @@ const fen=o=>o&&o.kind==='fenster'&&!o.art&&!o.ea,hat=o=>fen(o)&&!!ART[o.sk],kas
 
 /* ================= Geometrie ================= */
 function lapVon(o,I){return C.deckt(o,I)?C.lapO(o):0}
-const hoeheAuto=(o,lap)=>{const h=o.h-lap;return ART[o.sk].HS.find(q=>h<=q[0]+1e-6)[1]};
+const hoeheAuto=(o,lap)=>{const h=o.h-C.rvO(o)-C.rvS(o,'u')-lap;return ART[o.sk].HS.find(q=>h<=q[0]+1e-6)[1]};
 const vonHand=o=>+o.skh>0&&(o.skm||Math.abs(o.skh-.25)>1e-6);// .25 war die alte Vorgabe und gilt nur, wenn von Hand eingetippt
 function hoehe(o){if(!kastenArt(o))return 0;const w=C.M.walls.find(x=>x.id===o.wall),I=w&&(C.infC.get(w.id)||C.info(w));return vonHand(o)?+o.skh:hoeheAuto(o,I?lapVon(o,I):C.lapO(o))}
 function geo(o){const w=C.M.walls.find(x=>x.id===o.wall),lv=w&&C.lvOf(w.lv);if(!w||!lv)return null;const I=C.infC.get(w.id)||C.info(w),n=I.ly.length,a=I.d[n];
- const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(o,I),lap=lapVon(o,I),lo=o.t-o.w/2,hi=o.t+o.w/2,zb=lv.z+(o.sill||0),zt=zb+o.h;
- return{o,w,lv,I,n,a,f0,lap,da:o.lage!=='innen'&&I.ly.slice(I.core+1).some(l=>l[0]==='daemm'),lo,hi,v0:lo+lap,v1:hi-lap,zb,zt,zf:zt-lap}}
+ const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(o,I),lap=lapVon(o,I),lo=o.t-o.w/2,hi=o.t+o.w/2,zu=lv.z+(o.sill||0),zb=zu+C.rvS(o,'u')/* mod:rahmenverb */,zt=zu+o.h;
+ return{o,w,lv,I,n,a,f0,lap,da:o.lage!=='innen'&&I.ly.slice(I.core+1).some(l=>l[0]==='daemm'),lo,hi,v0:lo+(lap?C.lapS(o,'l'):0),v1:hi-(lap?C.lapS(o,'r'):0),zb,zt,zf:zt-lap-C.rvO(o)/* mod:rahmenverb */}}
 // Kasten: in der Dämmung mit fassadenbündiger Blechblende, die ganze Restdämmung liegt dahinter auf Fensterrahmen und Beton
 // (Christian 25.12.2026, 13:23); reicht die Tiefe nicht, sichtbar vor der Fassade. rest = Dämmung hinter dem Kasten.
 const BL=.002,RESTB=.06;// Blende 2 mm (Annahme); Bürodetails: 6 cm (597, Details 9/47/53), 6.5 cm (617, Details 2-02/6-03)
@@ -41,12 +41,12 @@ function kasten(o,G){if(!kastenArt(o))return null;G=G||geo(o);if(!G)return null;
 const ausf=o=>o.skv||C.M.sonnk||'A';
 const ukDecke=lv=>lv.z+lv.h-(C.faOf?C.faOf(lv):C.FA)-(+lv.db||.28);
 // Beton hinter dem Kasten: Höhe über UK Decke; sitzt das Fenster tiefer als 35 cm unter der Decke, bleibt der Sturz (mod/bauteile.js)
-function beton(o,G,K){if(!K||K.sicht)return null;const uk=ukDecke(G.lv),st=uk-G.zt>.35+1e-6,z=st?G.zt:uk,h=K.z1-z;return h>.005?{h,st}:null}
+function beton(o,G,K){if(!K||K.sicht)return null;const uk=ukDecke(G.lv),st=o.rvo!=null/* Verbreiterung von Hand */||uk-G.zt>.35+1e-6,z=st?G.zt:uk,h=K.z1-z;return h>.005?{h,st}:null}
 function tiefer(o){let n=0,d=0;const h0=o.h;while(n++<4){const G=geo(o),K=kasten(o,G),B=beton(o,G,K);if(!B||B.st)break;d+=B.h;o.h=Math.round((o.h-B.h)*1e4)/1e4}const r=o.h;return{h0,h:r,d}}
 
 /* ---------- Läden ---------- */
 // Schiebeladen: 1 Flügel bis 1.30 m Lichtmass, sonst 2; versorgt daneben, wo Platz ist (nächste Öffnung, Wandende)
-function platz(G){const {o,w,I}=G;let l=0,r=I.L;for(const x of C.opsOf(w)){if(x.id===o.id||x.art==='nische')continue;if(x.t<o.t)l=Math.max(l,x.t+x.w/2-C.lapO(x));else r=Math.min(r,x.t-x.w/2+C.lapO(x))}return[G.v0-l,r-G.v1]}
+function platz(G){const {o,w,I}=G;let l=0,r=I.L;for(const x of C.opsOf(w)){if(x.id===o.id||x.art==='nische')continue;if(x.t<o.t)l=Math.max(l,x.t+x.w/2-C.lapS(x,'r'));else r=Math.min(r,x.t-x.w/2+C.lapS(x,'l'))}return[G.v0-l,r-G.v1]}
 function schieb(G){const W=G.v1-G.v0,[pl,pr]=platz(G),ue=.03,zwei=W>1.3,b=(zwei?W/2:W)+ue;let S;
  if(zwei)S=pl>=b-ue&&pr>=b-ue?['l','r']:pl>=2*b?['l','l']:pr>=2*b?['r','r']:['l','r'];else S=[G.o.sks==='r'&&pr>=b-ue?'r':pl>=b-ue?'l':pr>=b-ue?'r':'l'];
  const F=S.map((s,i)=>{const zu=zwei?(i?G.v1-W/2:G.v0-ue):G.v0-ue/2,reihe=S.length>1&&S[0]===S[1]?i:0;return{s,b,zu,auf:s==='l'?G.v0-ue-b-(S[0]===S[1]&&zwei&&s==='l'?(1-i)*b:0):G.v1+ue+(S[0]===S[1]&&zwei?i*b:0),reihe}});
@@ -104,8 +104,8 @@ function bauen(m3,li,pick){for(const c of m3.children.filter(c=>c.name==='sonnen
 H.build3.push(function sonnenschutz(m3,{li,pick}){bauen(m3,li,pick)});
 function neu3(){if(!['d3','beide'].includes(C.viewMode)&&!C.model3)return;bauen(C.model3,C.M.levels.findIndex(l=>l.id===C.M.cur),C.pick);if(C.shadow3)C.shadow3();if(C.wake3)C.wake3()}
 // Dämmung und Putz überdecken den Rahmen oben 8 cm, wie seitlich (fehlte im 3D) – darunter kommt der Storen heraus
-H.fenster3.unshift((o,{I,lo,hi,z0,B,prism,isO})=>{if(!fen(o)||C.noIso)return false;const l=lapVon(o,I),n=I.ly.length;if(!l)return false;const f0=o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(o,I),zt=z0+(o.sill||0)+o.h;
- for(let k=I.core+1;k<n;k++){const i=Math.min(I.d[k],f0);if(i-I.d[k+1]<.002)continue;const b=B(isO?'sel':I.ly[k][0]);prism(b.a,b.ids,o.wall,[[lo,i],[hi,i],[hi,I.d[k+1]],[lo,I.d[k+1]]].map(q=>C.pt(I,q[0],q[1])),zt-l,zt)}
+H.fenster3.unshift((o,{I,lo,hi,z0,B,prism,isO})=>{if(!fen(o)||C.noIso)return false;const l=lapVon(o,I)&&C.lapU(o),n=I.ly.length;if(!l)return false;const f0=o.lage==='daemm'?I.d[I.ly[n-1][0]==='putz'?n-1:n]:C.kF(o,I),zt=z0+(o.sill||0)+o.h;
+ for(let k=I.core+1;k<n;k++){const i=Math.min(I.d[k],f0);if(i-I.d[k+1]<.002)continue;const b=B(isO?'sel':I.ly[k][0]);prism(b.a,b.ids,o.wall,[[lo,i],[hi,i],[hi,I.d[k+1]],[lo,I.d[k+1]]].map(q=>C.pt(I,q[0],q[1])),zt-l,zt);const u=C.ansF(o)||o.lage==='daemm'?0:C.rvS(o,'u'),zs=z0+(o.sill||0);if(u>.03)prism(b.a,b.ids,o.wall,[[lo,i],[hi,i],[hi,I.d[k+1]],[lo,I.d[k+1]]].map(q=>C.pt(I,q[0],q[1])),zs,zs+u-.03)/* mod:rahmenverb unten bis unter die Fensterbank */}
  return false});
 
 /* ================= Grundriss ================= */

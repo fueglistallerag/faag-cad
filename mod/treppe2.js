@@ -78,6 +78,31 @@ function snapWalls(st,tol){const F=st.fuge??FUGE,L=wallGaps(st).filter(x=>Math.a
  else if(pick.length===2){const [A,B]=pick,ra=F-A.gap,rb=F-B.gap,det=cr(A.nn,B.nn);d=[(ra*B.nn[1]-rb*A.nn[1])/det,(A.nn[0]*rb-B.nn[0]*ra)/det]}
  st.a=add(st.a,d);return pick}
 
+/* ---------- Fang an der Treppe ---------- */
+// Christian 26.12.2026: «Die Treppe hat aber keinen Fangpunkt. Die Wand davor konnte ich nur ungefähr setzen.»
+// Kanten der Treppen im Geschoss lv und der sichtbaren Teile der Treppen von unten: Wangen, Antritt, Austritt, Podest, Treppenloch.
+// n zeigt zur Treppe hin, F = Fuge zur Wand. Eine Treppe, die gerade verschoben wird, fängt sich nicht selbst.
+const drin=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+function kanten(lv){const L=C.M.levels,i=L.findIndex(l=>l.id===lv),bl=i>0?L[i-1].id:null,MO=C.kontext&&C.kontext.MODE,out=[];
+ for(const st of C.M.stairs){const unten=bl!=null&&st.lv===bl;if(st.lv!==lv&&!unten||DR&&DR.id===st.id||MO&&MO.ids&&MO.ids.includes(st.id))continue;
+  let G;try{G=shape(st)}catch(_){continue}const F=st.fuge??FUGE,s0=unten?Math.min(G.sCut,G.tot):0;
+  const zu=(a,b,art,P)=>{const l=len(sub(b,a));if(l<.005)return;const u=mul(sub(b,a),1/l),m=lerp(a,b,.5);let n=[-u[1],u[0]];if(!drin(add(m,mul(n,.01)),P))n=mul(n,-1);out.push({a,b,art,n,F,id:st.id})};
+  if(!unten){const A=G.at(0);zu(A.l,A.r,'Antritt',G.outline)}
+  {const A=G.at(G.tot);zu(A.l,A.r,'Austritt',G.outline)}
+  for(const t of G.treads)if(t.podest&&t.s1>s0+1e-6)for(const s of [t.s0,t.s1]){const A=G.at(s);zu(A.l,A.r,'Podest',t.poly)}
+  for(const [E,k] of [[G.edgeL,'l'],[G.edgeR,'r']]){const pts=[G.at(s0)[k],...E.filter(q=>q[0]>s0+1e-6&&q[0]<G.tot-1e-6).map(q=>q[1]),G.at(G.tot)[k]];
+   // gerade Stücke zusammenfassen
+   const Q=[pts[0]];for(let j=1;j<pts.length;j++){const p=pts[j],a=Q[Q.length-1];if(len(sub(p,a))<1e-4)continue;const b=Q[Q.length-2];if(b&&Math.abs(cr(nrm(sub(a,b)),nrm(sub(p,a))))<1e-4&&dot(sub(a,b),sub(p,a))>0)Q[Q.length-1]=p;else Q.push(p)}
+   for(let j=1;j<Q.length;j++)zu(Q[j-1],Q[j],'Wange',G.outline)}
+  if(unten)for(const b of STX.holes(st)){const P=b.poly||[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];P.forEach((a,j)=>zu(a,P[(j+1)%P.length],'Treppenloch',P))}}
+ return out}
+// Fanglinien für alle Werkzeuge (mod/fang.js): Ecken und Mitten als Punkte; Wendeltreppe: keine Ecke auf der Rundung
+(H.fangLines=H.fangLines||[]).push((lv,L)=>{const K=kanten(lv);
+ for(const k of K){const kurz=len(sub(k.b,k.a))<.15,nm=k.art==='Treppenloch'?k.art:k.art+' Treppe',pts=[];
+  for(const q of [k.a,k.b])if(!kurz||K.some(o=>o!==k&&o.id===k.id&&(len(sub(o.a,q))<1e-3||len(sub(o.b,q))<1e-3)&&Math.abs(cr(nrm(sub(o.b,o.a)),nrm(sub(k.b,k.a))))>.35))pts.push([q,'ecke',k.art==='Treppenloch'?1.5:1,'Ecke '+nm]);/* das Loch liegt nur die Fuge neben der Treppe: diese geht vor */
+  if(!kurz)pts.push([lerp(k.a,k.b,.5),'mid',1.25,'Mitte '+nm]);
+  L.push({a:k.a,b:k.b,k:'hilfs',lab:nm,tr:k.id,pts})}});
+
 /* ---------- 2. Läufe aufteilen (L/U, gewendelt) ---------- */
 function runInfo(st){const G=shape(st),f=G.f;if(!TURN(f))return null;const n=G.n,g=G.g;
  if(f==='L'||f==='U')return{G,f,a:G.n1,b:n-G.n1,min:2,max:n-2,set:(k,v)=>{st.fx.n1=Math.max(2,Math.min(n-2,k==='a'?v:n-v))}};
@@ -316,4 +341,4 @@ H.commands.push(s=>{const st=C.M.stairs.find(x=>x.id===C.sel);
  if(/^treppe\w* spiegeln$/.test(s)){if(!st)return'Zuerst eine Treppe wählen.';mirror(st,null);C.commit();return'Treppe gespiegelt.'}
  if(/^treppenloch (anpassen|automatisch)$/.test(s)){if(!st)return'Zuerst eine Treppe wählen.';lochAuto(st);C.commit();return'Treppenloch automatisch ab Stufe '+st.loch+'.'}
  if(/^unterz\w* verlänger\w*$/.test(s)){const u=(C.M.unterzuege||[]).find(x=>x.id===C.sel);if(!u)return'Zuerst einen Unterzug wählen.';const r=uzFix(u);C.commit();return r}});
-C.treppe2={vonUnten,hier,mitte:center,achse,gespiegelt,inWaenden,besser,freieSeite,rotate,mirror,reverse,setForm,snapWalls,wallGaps,runInfo,effLoch,lochAuto,uzResnap,freeEnds,uzFix,spanOf};
+C.treppe2={kanten,vonUnten,hier,mitte:center,achse,gespiegelt,inWaenden,besser,freieSeite,rotate,mirror,reverse,setForm,snapWalls,wallGaps,runInfo,effLoch,lochAuto,uzResnap,freeEnds,uzFix,spanOf};

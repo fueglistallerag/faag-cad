@@ -1,5 +1,5 @@
 // mod:leistenfarbe – Farbe in der Menüleiste (Christian 26.12.2026: «etwas Farbe reinbringen, wenn es Sinn macht»)
-// Die Symbole im Register «Zeichnen» tragen die Materialfarben der Pläne: Backstein, Dämmung gelb, Glas blau, Holz, Beton grau,
+// Die Symbole tragen in allen Registern die Materialfarben der Pläne: Backstein, Dämmung gelb, Glas blau, Holz, Beton grau,
 // Masse grün. Umriss dunkel. Reines Rot bleibt Fehlern und «Löschen», Grau heisst «nicht wählbar».
 const C=window.CAD,RB=C.RB;
 const SYM={
@@ -15,7 +15,70 @@ const SYM={
  'pb:r:':'<path d="M3 12L12 4l9 8" /><path d="M5.5 10.5V20h13v-9.5L12 4.5z" fill="#fff"/><path d="M2.5 12.5L12 4l9.5 8.5-1.5 1.5L12 7l-8 7z" fill="#d9825b"/>',
  't:zeichnen':'<path d="M4 20l1-4L16 5l3 3L8 19z" fill="#8fd3cf"/><path d="M14 7l3 3"/>',
  't:symbol':'<path d="M4 11h16v7H4z" fill="#a9d8b0"/><path d="M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4z" fill="#cdeacf"/><path d="M6 18v2M18 18v2"/>',
- 't:refl':'<path d="M4 20L20 4" stroke-dasharray="4 2 1 2" stroke="#d17b00" stroke-width="1.8"/>'};
+ 't:refl':'<path d="M4 20L20 4" stroke-dasharray="4 2 1 2" stroke="#d17b00" stroke-width="1.8"/>',
+ // Laden blau, Ausgeben gelb bis grün, Gelände grün/braun, Koordinaten blau; Rot nur für die Sperrzone
+ 't:stutzen':'<path d="M3 17h11V4" stroke="#a0522d" stroke-width="2"/><path d="M14 17h7" stroke-dasharray="2 2.5"/><path d="M6 14l-3 3 3 3"/>',
+ 't:runden':'<path d="M4 20v-7a9 9 0 0 1 9-9h7" stroke="#a0522d" stroke-width="2"/><path d="M4 9V4h5" stroke-dasharray="2 2.5"/>',
+ 't:abbr':'<rect x="3" y="8" width="18" height="8" fill="#ffe08a"/><path d="M4 4l16 16M20 4L4 20"/>',
+ 'x:Ändern/Bauteiltypen':'<path d="M3 4h18v4H3z" fill="#fff1a0"/><path d="M3 8h18v8H3z" fill="#f0b8a2"/><path d="M3 16h18v4H3z" fill="#fff"/>',
+ 't:text':'<path d="M5 6V4h14v2M12 4v16M9 20h6" stroke="#1f5fa8" stroke-width="1.8"/>',
+ 'x:Beschriften/Beschriftung':'<path d="M4 7V5h12v2M10 5v14M7 19h6" stroke="#1f5fa8" stroke-width="1.8"/><path d="M15 13l2 2 4-4" stroke="#2e7d32" stroke-width="1.8"/>',
+ 't:kote':'<circle cx="12" cy="12" r="7" fill="#fff"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="#2e7d32" stroke="#2e7d32"/>',
+ 't:achse':'<path d="M7 5v16M17 5v16M3 10h18M3 17h18" stroke-dasharray="5 2 1 2"/><circle cx="7" cy="3.5" r="2.3" fill="#bfe0f7"/><circle cx="17" cy="3.5" r="2.3" fill="#bfe0f7"/>',
+ 't:hilfsl':'<path d="M2 20L22 4" stroke-dasharray="4 3" stroke="#2a8f8a"/><circle cx="7" cy="16" r="1.8" fill="#8fd3cf"/><circle cx="17" cy="8" r="1.8" fill="#8fd3cf"/>',
+ 't:schnitt':'<path d="M2 13h4M9 13h6M18 13h4" stroke="#1f5fa8" stroke-width="1.6"/><path d="M4 13V7M20 13V7" stroke="#1f5fa8" stroke-width="2.6"/><path d="M4 7h4M20 7h-4M7 5l2 2-2 2M17 5l-2 2 2 2"/>',
+ 't:detail':'<rect x="3" y="3" width="11" height="11" fill="#fff1a0" stroke-dasharray="2 2"/><circle cx="17" cy="17" r="4.5" fill="#bfe0f7"/><path d="M12.5 12.5l1.5 1.5"/>',
+ 't:kamera':'<path d="M4 8h3l1.5-2h5L15 8h2v9H4z" fill="#cfd4da"/><circle cx="10.5" cy="12.3" r="2.6" fill="#bfe0f7"/><path d="M17 11l4-2v7l-4-2" fill="#cfd4da"/>',
+ 'x:Einfügen/Apparateliste laden':'<path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#bfe0f7"/><path d="M7 12V6a2 2 0 0 1 4 0M8 19v2M16 19v2"/>',
+ 't:kanal':'<path d="M3 17h7v-6h7M17 8v6M14 11h6" stroke="#a0522d" stroke-width="2"/><circle cx="3.5" cy="17" r="2" fill="#dcb27c"/>',
+ 't:unterlage':'<path d="M4 6h12v12H4z" fill="#fff"/><path d="M8 3h12v12H8z" fill="#bfe0f7"/><path d="M10 12.5l3-4 2 2 3-4"/>',
+ 'x:Einfügen/Plan übernehmen (DXF/DWG)':'<rect x="3" y="4" width="18" height="13" rx="1" fill="#fff"/><path d="M6 13l4-5 3 3 5-5" stroke="#1f5fa8" stroke-width="1.6"/><path d="M9 17h6l-3 5z" fill="#bfe0f7"/>',
+ 'pb:ein:ifc':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#bfe0f7"/><path d="M12 10v7M9 14l3 3 3-3" stroke="#1f5fa8" stroke-width="1.8"/>',
+ 'pb:tm:pc':'<g stroke="none" fill="#1f5fa8"><circle cx="5" cy="9" r="1.4"/><circle cx="9" cy="6" r="1.4"/><circle cx="13" cy="8" r="1.4"/><circle cx="17" cy="5" r="1.4"/></g><g stroke="none" fill="#2e7d32"><circle cx="7" cy="13" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="16" cy="11" r="1.4"/><circle cx="19" cy="14" r="1.4"/></g><g stroke="none" fill="#a0522d"><circle cx="6" cy="18" r="1.4"/><circle cx="12" cy="17" r="1.4"/><circle cx="17" cy="19" r="1.4"/></g>',
+ 'pb:tm:auf':'<rect x="5" y="3" width="14" height="18" rx="2" fill="#cfd4da"/><rect x="7" y="5.5" width="10" height="9.5" fill="#bfe0f7"/><circle cx="12" cy="18" r=".9" fill="currentColor"/>',
+ 'x:Import/Geometer / DTM laden':'<path d="M3 18l5-7 4 4 3-5 6 8z" fill="#a9d8b0"/><circle cx="17" cy="6" r="2" fill="#ffe08a"/>',
+ 'x:Einfügen/Bibliothek':'<path d="M4 4h4v16H4z" fill="#a9d8b0"/><path d="M10 4h4v16h-4z" fill="#ffe08a"/><path d="M16 5l3.5-1 3 15.5-3.5 1z" fill="#f0b8a2"/>',
+ 'x:Einfügen/Auswahlschein laden':'<path d="M4 4h16v16H4z" fill="#fff"/><path d="M4 4h4v8H4zM12 4h4v8h-4zM12 12h8v8h-8z" fill="#dcb27c"/><path d="M4 12h16M12 4v16M8 4v8M16 4v8"/>',
+ 'ex:pdf':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#ffe08a"/><path d="M9 13h1.5a1.5 1.5 0 0 1 0 3H9v-5M14 11v5" stroke="#b45f06" stroke-width="1.6"/>',
+ 'ex:print':'<path d="M7 9V3h10v6" fill="#fff"/><rect x="3" y="9" width="18" height="8" rx="1" fill="#cfd4da"/><path d="M7 14h10v7H7z" fill="#fff"/>',
+ 'ex:svg':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#8fd3cf"/><path d="M9 16c2-6 5-6 7 0" stroke="#2a8f8a" stroke-width="1.6"/><circle cx="9" cy="16" r="1" fill="currentColor"/><circle cx="16" cy="16" r="1" fill="currentColor"/>',
+ 'ex:png':'<rect x="3" y="5" width="18" height="14" rx="1" fill="#bfe0f7"/><circle cx="9" cy="10" r="1.8" fill="#ffe08a"/><path d="M3 17l5-5 4 4 3-3 6 6H4a1 1 0 0 1-1-1z" fill="#a9d8b0"/>',
+ 'ex:dxf':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#bfe0f7"/><path d="M9 17V11h4M9 14h3" stroke="#1f5fa8" stroke-width="1.6"/>',
+ 'ex:ifc':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#a9d8b0"/><path d="M9 12h7M9 16h7" stroke="#2e7d32" stroke-width="1.6"/>',
+ 'x:Ausgabe/Exportprofile AP/BP/VP':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#f0b8a2"/><path d="M9 9.5h3M9 13h7M9 17h7"/>',
+ 'pb:geo:abst':'<path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z" fill="#f0b8a2"/><circle cx="12" cy="10" r="2" fill="#fff"/>',
+ 'pb:geo:dxf':'<path d="M6 3h9l4 4v14H6z" fill="#fff"/><path d="M15 3v4h4z" fill="#a9d8b0"/><path d="M9 17l3-6 3 6M12 11v-2" stroke="#2e7d32" stroke-width="1.6"/>',
+ 't:sperr':'<rect x="4" y="6" width="16" height="12" fill="#fbd5d5" stroke="#d0021b" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M4 6l16 12M20 6L4 18" stroke="#d0021b" stroke-width="1.6"/>',// rot: Christian 26.12.2026
+ 'pb:xa:bcf':'<path d="M4 5h16v11H9l-5 4z" fill="#bfe0f7"/><path d="M8 9h8M8 12h5"/>',
+ 'pb:xa:koll':'<rect x="3" y="8" width="11" height="11" fill="#f0b8a2"/><rect x="10" y="4" width="11" height="11" fill="#bfe0f7"/><path d="M10 8h4v7h-4z" fill="#d17b00"/>',
+ 'pb:xa:ifc':'<path d="M12 3l8 4.5-8 4.5-8-4.5z" fill="#bfe0f7"/><path d="M4 7.5l8 4.5v9l-8-4.5z" fill="#cfd4da"/><path d="M20 7.5L12 12v9l8-4.5z" fill="#fff"/>',
+ 'pb:tm:tw':'<path d="M5 20V9l7-5 7 5v11z" fill="#cfd4da"/><path d="M3 20h18M5 9l14 11M19 9L5 20"/>',
+ 'pb:geo:dlg':'<circle cx="12" cy="12" r="8" fill="#bfe0f7"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',
+ 'x:Gelände/Projekt-norden':'<circle cx="12" cy="12" r="9" fill="#fff"/><path d="M12 4.5l3.5 10.5L12 13l-3.5 2z" fill="#1f5fa8" stroke="#1f5fa8"/>',
+ 'x:Gelände/Koordinaten':'<rect x="4" y="4" width="16" height="16" rx="1" fill="#bfe0f7"/><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>',
+ 'x:Gelände/Koten am Gebäude':'<path d="M12 4l6 9H6z" fill="#2e7d32" stroke="#2e7d32"/><path d="M4 17h16"/>',
+ 'x:Gelände/Höhenkurven':'<path d="M3 8c5-3 9 3 18 0M3 13c5-3 9 3 18 0M3 18c5-3 9 3 18 0" stroke="#a0522d" stroke-width="1.6"/>',
+ 'x:Gelände/Situation':'<path d="M2 19h20v2.5H2z" fill="#a9d8b0"/><path d="M5 19V9l7-5 7 5v10z" fill="#f0b8a2"/>',
+ 'x:Gelände/Höhen BauV AG':'<path d="M6 20V4M3 7l3-3 3 3M3 17l3 3 3-3" stroke="#2e7d32" stroke-width="1.6"/><path d="M12 4h9v16h-9z" fill="#fff"/><path d="M12 8h9M12 14h9"/>',
+ 'x:Gelände/Volumen':'<path d="M4 8l8 4v10l-8-4z" fill="#cfd4da"/><path d="M20 8l-8 4v10l8-4z" fill="#fff"/><path d="M4 8l8-4 8 4-8 4z" fill="#ffe08a"/>',
+ 'x:Gelände/Umgebung laden':'<path d="M2 20h20v2H2z" fill="#a9d8b0"/><path d="M5 20v-7l4-3 4 3v7z" fill="#f0b8a2"/><path d="M14 20v-9h6v9z" fill="#cfd4da"/><path d="M3 7c3-2 6 2 9 0s6-2 9 0" stroke="#1f5fa8"/>',
+ 'x:Gelände/Geometerplan laden':'<path d="M4 3h16v7H4z" fill="#a9d8b0"/><path d="M12 21v-9M8 16l4-4 4 4" stroke="#1f5fa8" stroke-width="1.8"/>',
+ 'x:Gelände/An Linie ausrichten':'<path d="M4 18L20 6" stroke="#d17b00" stroke-width="1.8"/><path d="M4 18h9"/>',
+ 'x:Gelände/Start':'<path d="M5 5h14v14H5z" fill="#a9d8b0"/><path d="M9 12h6M12 9v6"/>',
+ 'x:Gelände/Geometer-Höhen':'<path d="M3 20c4-6 8-6 18-2v3H3z" fill="#a9d8b0"/><path d="M7 9h10M12 4v10" stroke="#a0522d" stroke-width="1.6"/>',
+ 'x:Grundlagen/Geschosse und Decken':'<rect x="4" y="3" width="16" height="18" rx="1" fill="#fff"/><path d="M4 8h16v2.5H4zM4 14.5h16V17H4z" fill="#b8bec6"/>',
+ 'x:Grundlagen/Bodenplatte und Fundation':'<path d="M5 18v3h2v-3M17 18v3h2v-3M9 18v3h6v-3" fill="#b8bec6"/><path d="M3 14h18v4H3z" fill="#b8bec6"/><path d="M3 11h18" stroke-dasharray="2 2" stroke="#2e7d32"/>',
+ 'x:Grundlagen/Zone und Brandschutz':'<path d="M4 20V9l8-5 8 5v11z" fill="#ffe08a"/><path d="M4 14h16" stroke-dasharray="2 2"/>',
+ 'x:Grundlagen/Verlauf':'<circle cx="12" cy="12" r="8.5" fill="#bfe0f7"/><path d="M12 7v5l3.5 2"/>',
+ 'x:Grundlagen/Startfragen':'<rect x="5" y="3" width="14" height="18" rx="2" fill="#fff"/><path d="M8 8l1.5 1.5L12 7M8 13l1.5 1.5L12 12" stroke="#2e7d32" stroke-width="1.8"/><path d="M14.5 8.5H16M14.5 13.5H16M8.5 18H16"/>',
+ 'x:Grundlagen/Offene Punkte':'<path d="M5 5h14v10H9l-4 4z" fill="#ffe08a"/><path d="M9 9h6M9 12h4"/>',
+ 'x:Grundlagen/Bauteiltypen':'<path d="M4 4h16v4H4z" fill="#fff1a0"/><path d="M4 8h16v8H4z" fill="#f0b8a2"/><path d="M4 16h16v4H4z" fill="#fff"/>',
+ 'x:Grundlagen/Bürostandards':'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" fill="#a9d8b0"/><path d="M5 17a3 3 0 0 1 3-3h11v6H8a3 3 0 0 1-3-3z" fill="#fff"/>',
+ 'x:Grundlagen/Stifte und Muster':'<path d="M4 20l1-4L16 5l3 3L8 19z" fill="#ffe08a"/><path d="M14 7l3 3"/><path d="M11 20.5h10" stroke-dasharray="2 2"/>',
+ 'x:Grundlagen/Einstellungen':'<path d="M5 20a7 7 0 0 1 14 0z" fill="#bfe0f7"/><circle cx="12" cy="8" r="3.5" fill="#fff"/>'};
+// Der Name dieses Knopfs wechselt mit dem Gelände (heute, ursprünglich …)
+const SYMG=[[/^x:Gelände\/Massgebend/,'<path d="M3 16c4-5 7 2 11-3s5-2 7-4v11H3z" fill="#dcb27c"/><path d="M3 16c4-5 7 2 11-3s5-2 7-4" stroke="#2e7d32" stroke-width="1.8"/>']];
+RB&&(RB.symG=k=>(SYMG.find(g=>g[0].test(k))||[])[1]);
 if(RB&&RB.sym){Object.assign(RB.sym,SYM);
- document.head.insertAdjacentHTML('beforeend',`<style id="lfcss">${Object.keys(SYM).map(k=>k[0]==='t'?`#rb .rbb[data-t="${k.slice(2)}"] svg`:`#rb .rbb[data-pb="${k.slice(3)}"] svg`).join(',')}{stroke-width:1.3}</style>`);
+ document.head.insertAdjacentHTML('beforeend',`<style id="lfcss">#rb #rbps .rbb svg{stroke-width:1.3}</style>`);
  RB.render()}
