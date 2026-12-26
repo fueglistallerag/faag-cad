@@ -47,7 +47,8 @@ function plaetze(e){const r=raster(e),o=[],hu=w(e,'hu'),s=r.b*Math.sin(r.n);for(
 /* ================= 2. Dachflächen und Belegung ================= */
 const gruenDach=()=>{const r=C.M.roof,t=r&&r.dt&&C.typen&&C.typen.get(r.dt);return!!t&&/begr[üu]n|substrat|gr[üu]ndach/i.test([t.name,...(t.layers||t.ly||[]).map(l=>l[2]||'')].join(' '))};
 function flaechen(){let G;try{G=C.dachaufsicht&&C.dachaufsicht.geo()}catch(x){}if(!G)return[];const o=[];
- for(const x of G.D)for(const R of x.R)o.push({R,z:x.z,g:x.g,steil:len(x.g)>.09,gr:gruenDach()?'gruen':'kies',dach:1,ra:G.RG.rand&&len(x.g)<=.09?Math.max(0,G.RG.zR-x.z(R[0][0])):0/* OK Dachrand über OK Belag */});
+ if(G.RG.entw)/* mod:dachwasser Gefälle in der Dämmung: ein Feld über beide Seiten, Füsse auf dem Belag */o.push({R:[G.RG.innen.slice()],z:G.RG.entw.zS,g:[0,0],steil:false,gr:gruenDach()?'gruen':'kies',dach:1,ra:Math.max(0,G.RG.zR-G.RG.zF)});
+ else for(const x of G.D)for(const R of x.R)o.push({R,z:x.z,g:x.g,steil:len(x.g)>.09,gr:gruenDach()?'gruen':'kies',dach:1,ra:G.RG.rand&&len(x.g)<=.09?Math.max(0,G.RG.zR-x.z(R[0][0])):0/* OK Dachrand über OK Belag */});
  for(const s of G.S)for(const R of s.sicht)o.push({R,z:()=>s.t.ok,g:[0,0],steil:false,gr:s.t.s.belag==='gruen'?'gruen':'kies',terr:s});return o}
 const imR=(p,R)=>C.inPoly(p,R[0])&&!R.slice(1).some(r=>C.inPoly(p,r));
 const flaecheBei=(p,F)=>(F||flaechen()).find(f=>imR(p,f.R))||null;

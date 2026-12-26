@@ -47,6 +47,9 @@ function aufbauten(){if(AC&&AC.v===C.VER&&AC.n===C.M.rooms.length+'/'+C.M.walls.
   const fd=ofl(r).d,kd=katOf('d',fd),LD=(kd[3]?[[fd,kd[3]]]:[[fd,0]]).concat([['Betondecke',DB]]),dk='D:'+fd;let y=D.find(q=>q.key===dk);if(!y){y={kz:'D'+(D.length+1),art:'Decke',key:dk,name:'Decke '+fd,L:LD};D.push(y);kz.set(dk,y.kz)}
   room.set(r.id,{B:x.kz,D:y.kz})}});
  const R=C.M.roof,RG=C.roofGeo&&C.roofGeo();if(R&&RG&&RG.typ==='sattel'){const L=C.RAUF.slice().reverse().map(([m,t,n])=>[n,t||Math.max(.08,(R.dicke||.3)-.17)]);const x={kz:'DA1',art:'Dach',name:'Steildach '+Math.round(R.neig||0)+'°',L};D.push(x);kz.set('DA',x.kz)}
+ // Flachdach mit Dachtyp: gleiche Schichten wie im Schnitt, Dämmung im Gefälle mit kleinster und grösster Stärke
+ else if(R&&RG&&C.flachdach){const t=C.flachdach.typ();if(t){const p=C.typen.parts(t),E=RG.entw,L=[...p.oben,p.trag,...p.unten].filter(l=>+l[1]>0).map(l=>{const n=l[2]||C.MATNAME[l[0]]||l[0];return E&&l[0]==='daemm'?[n+' im Gefälle '+Math.round(E.g*1000)/10+' %, '+mm(E.mind+C.dachw.RINNE.t)+' bis '+mm(E.dMax),0]:[n,+l[1]]});
+  const x={kz:'DA1',art:'Dach',name:t.name||'Flachdach',L};D.push(x);kz.set('DA',x.kz)}}
  return AC={v:C.VER,n:C.M.rooms.length+'/'+C.M.walls.length,list:[...W,...B,...D],kz,room}}
 C.aufTab=()=>C.M&&C.M.aufMode==='tab';
 C.aufKz=key=>aufbauten().kz.get(key)||null;
