@@ -47,7 +47,7 @@ await p.screenshot({path:'/tmp/cadtest-z1.png'});
 // Wählen, drehen, spiegeln, verschieben
 await p.keyboard.press('v');await p.waitForTimeout(100);
 await klick([8,1]);ok(await p.evaluate(()=>CAD.sel&&CAD.sel.startsWith('ZS')),'Symbol wählen');
-const r0=await p.evaluate(()=>CAD.findAny(CAD.sel).rot||0);await p.click('#props [data-za="rot"]');await p.click('#props [data-za="mir"]');await p.waitForTimeout(100);
+const r0=await p.evaluate(()=>CAD.findAny(CAD.sel).rot||0);await p.click('#fxbar [data-fx="dreh"]');await p.click('#fxbar [data-fx="spiegeln"]');await p.waitForTimeout(100);
 ok(await p.evaluate(r0=>{const s=CAD.findAny(CAD.sel);return s.rot===(r0+90)%360&&s.mir},r0),'drehen/spiegeln');
 {const [x,y]=await S([3.6,2.3]);const [x2,y2]=await S([4.1,2.3]);await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x2,y2,{steps:6});await p.mouse.up();await p.waitForTimeout(100)}
 ok(await p.evaluate(()=>{const s=CAD.M.symb.find(s=>s.s==='tisch6');return Math.abs(s.p[0]-3.5)<.02}),'Symbol verschieben');

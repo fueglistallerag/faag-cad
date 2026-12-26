@@ -54,7 +54,7 @@ function placeDF(p){const RG=C.roofGeo(),top=C.M.levels[C.M.levels.length-1];
  if(C.M.cur!==top.id&&C.M.cur!=='~DA'){C.say('Dachfenster im obersten Geschoss ('+top.name+') auf die Dachfläche setzen.');return}
  const s=RG.X?p[0]:p[1],c=RG.X?p[1]:p[0],side=c<RG.cm?-1:1,ce=side<0?RG.ce0:RG.ce1;
  const R=C.M.roof;R.df=R.df||[];R.df.push({side,s:Math.max(.05,Math.min(.95,(s-RG.s0)/(RG.s1-RG.s0))),c:Math.max(.15,Math.min(.9,(c-RG.cm)/(ce-RG.cm))),w:.78,h:1.18,oa:'ks'});
- dfSel=R.df.length-1;C.commitSel('DACH');C.say('Dachfenster 78/118 gesetzt. Grösse und Lage rechts beim Dach.')}
+ dfSel=R.df.length-1;C.commitSel('DACH');C.say('Dachfenster 78/118 gesetzt. Grösse und Lage links beim Dach.')}
 
 C.HOOKS.down.push((e,p)=>{
  if(C.viewMode!=='plan'||e.button!==0)return false;
@@ -79,7 +79,7 @@ C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&C.tool==='bauteil'&&pts.length){pts=[
 /* ---------- Grundriss ---------- */
 const colOf=(el,isS)=>isS?'#0a84ff':(C.phCol(el)||'#111');
 const txt=(c,s,fs,ang=0,col='#111',anchor='middle',tx='')=>`<text${tx?` data-tx="${tx}"`:''} transform="translate(${c[0].toFixed(1)},${c[1].toFixed(1)}) rotate(${ang})" font-size="${fs}" font-family="${C.FONT}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" pointer-events="none">${s}</text>`;
-const angOf=u=>{let a=Math.atan2(-u[1],u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=u=>C.txtW(u);
 function cross(P,col,wd,da){const q=P.map(C.W2S);return `<path d="M${q[0]}L${q[2]}M${q[1]}L${q[3]}" stroke="${col}" stroke-width="${wd}" fill="none"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`}
 C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,fs=T(1.8),da=`${T(2)} ${T(1)}`;
  // Aussparungen: in diesem Geschoss gestrichelt (Decke darüber), im Geschoss darüber ausgezogen (Loch im Boden)
@@ -156,7 +156,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
    const full=ivCut(Q(lo,hi,I.d[0],I.d[n]));if(!full)continue;
    if(o.kind==='fenster'&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o)){// mod:sonnenschutz Rahmenverbreiterung bis Decke statt Sturz (Nische zeichnet mod/sonnenschutz.js); höher oben bleibt der Sturz
     for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(!c.poly&&(c.mat==='mauer'||c.mat==='beton')&&c.u0>=full[0]-1e-4&&c.u1<=full[1]+1e-4&&c.z0>=zt-1e-3&&c.z0<ukd-1e-4)cuts.splice(i,1)}
-    let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];
+    let f0;if(o.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=C.kF(o,I);
     const iv=ivCut(Q(lo,hi,f0,f0+.07));if(iv&&ukd>zt)cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1:ukd,mat:'frame'});
     continue}
    // Betonsturz über die ganze Mauerdicke, meist bis UK Decke: eine Regel für Schnitt, 3D und Mengen in mod/backstein.js (Christian 26.12.2026)
@@ -238,9 +238,6 @@ C.HOOKS.checks.push(()=>{const out=[],M=C.M;
  for(const o of M.open.filter(o=>o.art==='nische')){const w=M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id);if(!I||C.nische&&C.nische.imBad(o))continue;/* mod:nische prüft im Bad selbst */const rest=I.T-(+o.tief||.15);if(rest<.06)out.push(['w',`Nische ${cmv(o.w)}/${cmv(o.h)}: Restwand nur ${cmv(rest)} cm.`,o.id])}
  for(const a of list('aussp')){const b=bbox(a.poly),hit=list('stuetzen').find(s=>s.lv===a.lv&&s.p[0]>b[0]&&s.p[0]<b[2]&&s.p[1]>b[1]&&s.p[1]<b[3]);if(hit)out.push(['f',`Aussparung ${a.id} liegt über Stütze ${hit.id}.`,a.id])}
  return out});
-C.HOOKS.refresh.push(()=>{const kz=document.querySelector('#kz');if(!kz||!C.M)return;const M=C.M,lv=C.lvOf(M.cur);if(!lv)return;
- const nA=list('aussp').filter(a=>a.lv===lv.id),aA=nA.reduce((s,a)=>{const b=bbox(a.poly);return s+(b[2]-b[0])*(b[3]-b[1])},0),nS=list('stuetzen').filter(s=>s.lv===lv.id).length,nU=list('unterzuege').filter(u=>u.lv===lv.id).length;
- kz.insertAdjacentHTML('beforeend',`<div class="kz" id="kzbt"><span>Decke darüber</span><b>Beton ${cmv(DK(lv))} cm</b>${nA.length?`<span>Aussparungen</span><b>${C.fm(aA)} m²</b>`:''}${nS?`<span>Stützen</span><b>${nS}</b>`:''}${nU?`<span>Unterzüge</span><b>${nU}</b>`:''}</div>`)});
 
 /* ---------- Befehlszeile ---------- */
 C.HOOKS.commands.push(s=>{let m=s.match(/^decke\s+(\d+)/);if(m){const d=+m[1]/100;if(![.2,.22,.25,.28,.3].includes(d))return 'Deckentypen: Beton 20, 22, 25, 28 oder 30 cm.';C.lvOf(C.M.cur).db=d;C.commit();return 'Decke über '+C.lvOf(C.M.cur).name+': Beton '+m[1]+' cm.'}

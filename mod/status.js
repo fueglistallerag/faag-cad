@@ -47,7 +47,7 @@ const css=document.createElement('style');css.id='stcss';css.textContent=`
 #stbar .seg button+button{border-left:0}#stbar .seg button.on{background:var(--akzent);color:#fff}
 #stbar .stk{color:var(--leise);font-size:10.5px;margin-right:2px}
 #stbar #stlv{max-width:110px}#stbar #phsel{max-width:92px}#stbar #vsel2{max-width:96px}#stbar #vtpl{max-width:150px}
-#stbar.eng [data-stg="3d"] .stb>span{display:none}#stbar.eng2 .stb>span{display:none}#stbar.eng3 select{max-width:80px!important}#stbar.eng4 [data-stg="xy"]{display:none}#stbar.eng5 select{max-width:62px!important}#stbar.eng5 .seg button{padding:0 3px}
+#stbar.eng [data-stg="3d"] .stb>span{display:none}#stbar.eng2 .stb>span{display:none}#stbar.eng3 select{max-width:80px!important}#stbar.eng4 [data-stg="xy"]{display:none}#stbar.eng5 select{max-width:62px!important}#stbar.eng5 .seg button{padding:0 3px}#stbar.eng6{height:52px;flex-wrap:wrap;align-content:space-evenly}#view:has(>#stbar.eng6){padding-bottom:52px}/* mod:spalte zweite Zeile statt abgeschnitten */
 #vcube{position:absolute;top:30px;right:10px;width:108px;height:108px;z-index:4;user-select:none;touch-action:none;cursor:pointer}
 #vcube svg{width:100%;height:100%;display:block;overflow:visible}
 #vcube [data-vc]{fill:#eceff3;stroke:#8592a1;stroke-width:.8;stroke-linejoin:round;transition:fill .12s}
@@ -218,7 +218,7 @@ function barBuild(){if(BAR)return;BAR=document.createElement('div');BAR.id='stba
  new ResizeObserver(fitBar).observe(BAR)}
 function slots(){if(!BAR)return;for(const s of BAR.querySelectorAll('[data-stslot]')){const el=document.getElementById(s.dataset.stslot);if(el){if(el.id==='addlv'){el.textContent='+';el.title='Neues Geschoss oben (Aussenwände werden übernommen)';el.classList.remove('ib')}
    if(el.id==='hgmb')el.classList.remove('ib');if(el.tagName==='SELECT')el.classList.remove('ib');s.replaceWith(el)}}}
-function fitBar(){if(!BAR)return;BAR.classList.remove('eng','eng2','eng3','eng4','eng5');for(const c of ['eng','eng2','eng3','eng4','eng5']){if(BAR.scrollWidth<=BAR.clientWidth+1)break;BAR.classList.add(c)}}
+function fitBar(){if(!BAR)return;BAR.classList.remove('eng','eng2','eng3','eng4','eng5','eng6');for(const c of ['eng','eng2','eng3','eng5','eng6','eng4'])/* mod:spalte Mausposition zuletzt weglassen */{if(BAR.scrollWidth<=BAR.clientWidth+1)break;BAR.classList.add(c)}}
 function layoutState(){const vg=C.vergleich,vv=C.varvergleich;if(C.viewMode==='layout')return'blatt';if(vv&&vv.st&&vv.st.on)return'varv';if(vg&&vg.on)return vg.dir==='v'?'ueber':'neben';return'einz'}
 function act(k){const vm=C.viewMode,vg=C.vergleich,vv=C.varvergleich,ls=layoutState();
  const vvZu=()=>{if(vv&&vv.st&&vv.st.on)vv.close()},vgZu=()=>{if(vg&&vg.on)vg.close()},blattZu=()=>{if(C.viewMode==='layout')setView(LAST2D||'plan')};

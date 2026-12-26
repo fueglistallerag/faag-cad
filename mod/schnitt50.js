@@ -44,7 +44,7 @@ function post(D){const E=D.E,M=C.M;if(!M||!M.levels.length)return;
 function fenster(D,{E,U,Dp,ivCut,M}){const cuts=D.cuts,pt=C.pt;
  for(const w of M.walls){const I=C.infC.get(w.id),lv=C.lvOf(w.lv);if(!I||!lv)continue;const n=I.ly.length,Q=(a,b,dA,dB)=>[pt(I,a,dA),pt(I,b,dA),pt(I,b,dB),pt(I,a,dB)];
   for(const o of C.opsOf(w)){if(o.kind!=='fenster')continue;const lo=o.t-o.w/2,hi=o.t+o.w/2;let f0;
-   if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=I.d[I.core+1];
+   if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=C.kF(o,I);
    const ds=Q(lo,hi,f0,f0+.07).map(Dp);if(!(Math.min(...ds)<0&&Math.max(...ds)>0))continue;
    const full=ivCut(Q(lo,hi,I.d[0]+.06,I.d[n]-.08));if(!full)continue;const zb=lv.z+(o.sill||0),zt=zb+o.h,a=f0;
    // Lage einer Tiefe d auf der Schnittlinie

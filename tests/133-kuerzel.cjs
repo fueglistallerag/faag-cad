@@ -81,7 +81,7 @@ try{
  const fq=await S(fp[0],fp[1]);await p.mouse.click(fq[0],fq[1]);await W(200);
  if(await ev(()=>CAD.sel)!==fid)await ev(id=>CAD.select(id),fid);
  c=await ctx();ok(c.on&&c.titel==='Fenster','Fenster gewählt: Kontextleiste «Fenster»');
- await p.locator('#kzCtx [data-kzft="F60"]').click();await W(150);
+ await p.locator('#kzCtx [data-kzvl]').click();await p.locator('#kzCtx [data-kzft="F60"]').click();await W(150);
  ok(await ev(id=>{const o=CAD.M.open.find(x=>x.id===id);return o.tpl==='F60'&&Math.abs(o.w-.6)<1e-6},fid),'Vorlage «Badfenster 60/60» übernommen');
  await ev(()=>CAD.undo());await p.keyboard.press('Escape');await W(100);
 

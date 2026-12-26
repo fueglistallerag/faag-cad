@@ -56,14 +56,14 @@ const gewaehlt=id=>{const ids=new Set([...(C.hl||[]),C.sel,id].filter(Boolean));
 const name=o=>{try{return C.on(o)}catch(_){return o.id}};
 const passtNicht=w=>tief(w)?C.M.open.filter(o=>o.wall===w.id&&(+o.sill||0)+o.h>w.h+.005):[];
 function melden(ws){const t=ws.find(tief),x=ws.flatMap(passtNicht);
- return(t?`${ws.length>1?ws.length+' Wände':'Wand'} ${f2(t.h)} m hoch ab fertig Boden${t.h<=ANS?', im Grundriss als Brüstung':''}. Höhe rechts unter Eigenschaften ändern.`:`${ws.length>1?ws.length+' Wände gehen':'Wand geht'} wieder bis zur Decke.`)+
+ return(t?`${ws.length>1?ws.length+' Wände':'Wand'} ${f2(t.h)} m hoch ab fertig Boden${t.h<=ANS?', im Grundriss als Brüstung':''}. Höhe links bei der Wand ändern.`:`${ws.length>1?ws.length+' Wände gehen':'Wand geht'} wieder bis zur Decke.`)+
   (x.length?` Achtung: ${x.map(name).join(', ')} ${x.length>1?'passen':'passt'} nicht mehr in die Wand.`:'')}
 function anwenden(ws,h){if(!ws.length)return null;const n=setzen(ws,h);if(n){C.commit()}return melden(ws)}
 function stueck(w,s,h){const [lo,hi]=C.fang.segAt(w,s),L=C.info(w).L;let p=w;if(hi<L-.05)C.splitWallAt(w,hi);if(lo>.05)p=C.splitWallAt(w,lo)||w;setzen([p],h);C.commit();C.select(p.id);return melden([p])}
 // zurück bis Decke: vorher geteilte Stücke wieder zu einer Wand zusammenfügen
 function bisDecke(ws){const n=setzen(ws,null);if(n){for(const w of ws)if(!w.bg&&C.M.walls.includes(w)&&C.fang&&C.fang.merge)C.fang.merge(w);C.commit()}return melden(ws.filter(w=>C.M.walls.includes(w)))}
 
-/* ---------- Eigenschaften rechts ---------- */
+/* ---------- Eigenschaften links ---------- */
 const feld=w=>`<input data-wh="${esc(w.id)}" inputmode="decimal" value="${tief(w)?C.lenIn(w.h):''}" placeholder="bis Decke" title="Höhe ab fertig Boden (${C.einheit()}). Leer = bis Decke (${f2(licht(w))} m)">`;
 const knoepfe=w=>`<div class="btns"><button class="ib${tief(w)&&Math.abs(w.h-BR)<.001?' on':''}" data-whb="br" title="Wand 1.00 m hoch ab fertig Boden">Brüstung 1.00</button><button class="ib${tief(w)?'':' on'}" data-whb="de" title="Wand bis unter die Decke">Bis Decke</button></div>`;
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-wh]');if(!i)return;e.stopPropagation();const w=C.M.walls.find(x=>x.id===i.dataset.wh);if(!w)return;

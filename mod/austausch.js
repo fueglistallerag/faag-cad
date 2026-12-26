@@ -77,7 +77,7 @@ function ifcText(opt={}){
    for(const o of C.opsOf(w)){
     const opl=plc(wpl,o.t,0,o.sill),op=X(`IFCOPENINGELEMENT(${G('OEFF:'+o.id)},$,'Öffnung',$,$,${opl},${shape([rectExt(0,0,o.w,I.T+.2,0,o.h)])},$,.OPENING.)`);
     X(`IFCRELVOIDSELEMENT(${G('VOID:'+o.id)},$,$,$,${wl},${op})`);
-    const n=I.ly.length,f0=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1])+.035:I.d[I.core]-.035;
+    const n=I.ly.length,f0=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:C.kF(o,I))+.035:I.d[I.core]-.035;
     const fpl=plc(opl,0,0,0),nm=o.nr||((o.kind==='fenster'?'Fenster ':'Tür ')+Math.round(o.w*100)+'/'+Math.round(o.h*100)),shp=shape([rectExt(0,f0,o.w,o.kind==='fenster'?.07:.05,0,o.h)]);
     const fi=o.kind==='fenster'?X(`IFCWINDOW(${G(o.id)},$,${S(nm)},$,${S(o.mat||'')},${fpl},${shp},${S(o.id)},${R(o.h)},${R(o.w)},.WINDOW.,$,$)`)
      :X(`IFCDOOR(${G(o.id)},$,${S(nm)},$,$,${fpl},${shp},${S(o.id)},${R(o.h)},${R(o.w)},.DOOR.,${o.hinge==='r'?'.SINGLE_SWING_RIGHT.':'.SINGLE_SWING_LEFT.'},$)`);
@@ -273,8 +273,8 @@ function kostenZeilen(){C.joints();const M=C.M,K=M.kosten||(M.kosten={p:{},nurNe
   if(o.kind==='fenster'){const fb=FBKP[o.mat]||FBKP['Holz-Metall'];put('F:'+o.mat,fb[0],'Fenster '+(o.mat||'Holz-Metall'),'m²',fb[1],o.w*o.h,[o.id])}
   else if(w&&isAW(w))put('HT','221.6','Hauseingangstür','Stk',4800,1,[o.id]);else put('IT','273.0','Innentür mit Zarge','Stk',1350,1,[o.id])}
  M.levels.forEach((lv,li)=>{const A=slabParts(lv.id).reduce((s,p)=>s+area(p),0);if(li===0)put('BOD','211.5','Bodenplatte Beton 22 cm','m²',165,A,['BODEN:'+lv.id]);put('DEC','211.5','Decke Beton 22 cm','m²',175,A,['DECKE:'+lv.id])});
- for(const r of M.rooms){const A=area(r.poly),b=r.belag||(()=>{const k=C.belagArt&&C.bwd?C.belagArt(C.bwd(r)[0]):'';return k==='parkett'?'Parkett':k==='platten'?'Platten':k==='hart'?'Hart':''})()||BELAG[r.nutz]||'Platten';/* Belag aus dem Raumstempel */put('UB','281.0','Unterlagsboden schwimmend mit Dämmung','m²',58,A,[r.id]);
-  put('B:'+b,{Parkett:'281.7',Platten:'281.6',Hart:'281.1'}[b]||'281.0',{Parkett:'Bodenbelag Parkett',Platten:'Bodenbelag Platten',Hart:'Bodenbelag fugenlos/Anstrich'}[b]||'Bodenbelag '+b,'m²',{Parkett:125,Platten:145,Hart:45}[b]||100,A,[r.id]);
+ for(const r of M.rooms){const A=area(r.poly),b=r.belag||(()=>{const k=C.belagArt&&C.bwd?C.belagArt(C.bwd(r)[0]):'';return k==='parkett'?'Parkett':k==='platten'?'Platten':k==='hart'?'Hart':''})()||BELAG[r.nutz]||'Platten';/* Belag aus dem Raumstempel */const AB=A+(C.tuerBelag?C.tuerBelag.m2(r):0);/* mod:tuerbelag Türöffnungen */put('UB','281.0','Unterlagsboden schwimmend mit Dämmung','m²',58,AB,[r.id]);
+  put('B:'+b,{Parkett:'281.7',Platten:'281.6',Hart:'281.1'}[b]||'281.0',{Parkett:'Bodenbelag Parkett',Platten:'Bodenbelag Platten',Hart:'Bodenbelag fugenlos/Anstrich'}[b]||'Bodenbelag '+b,'m²',{Parkett:125,Platten:145,Hart:45}[b]||100,AB,[r.id]);
   put('PD','271.0','Deckenputz Weissputz','m²',38,A,[r.id])}
  for(const s of M.stairs)if(zaehlt(s))put('TR','211.5','Treppe Ortbeton, gerader Lauf','Stk',7500,1,[s.id]);
  const RG=C.roofGeo();if(RG){const A=(RG.s1-RG.s0)*(RG.ce1-RG.ce0)/(RG.typ==='flach'?1:Math.cos(RG.a));put('DA','224.0',RG.typ==='flach'?'Flachdach, Abdichtung und Dämmung':'Steildach, Ziegeleindeckung mit Unterdach','m²',RG.typ==='flach'?210:185,A,['DACH'])}
@@ -387,7 +387,7 @@ C.HOOKS.toolOpt.push(t=>t==='sperr'?`<h4>Sperrzone / Träger</h4><button class="
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-zsart]');if(b){zsArt=b.dataset.zsart;C.toolOpt()}});
 C.HOOKS.down.push((e,p)=>{if(C.tool!=='sperr'||e.button!==0)return false;const sp=C.snapPoint(p,{faces:true}).p;if(!zsP0){zsP0=sp;zsCur=sp;C.renderPlan();return true}
  if(Math.abs(sp[0]-zsP0[0])<.05||Math.abs(sp[1]-zsP0[1])<.05){C.say('Zu schmal – zweite Ecke diagonal anklicken.');return true}
- const z=zsAdd(zsP0,sp);zsP0=null;zsCur=null;C.setTool('sel');C.commitSel(z.id);C.say((z.art==='traeger'?'Träger':'Sperrzone')+' gesetzt. Höhen rechts anpassen, dann Kollisionsprüfung.');return true});
+ const z=zsAdd(zsP0,sp);zsP0=null;zsCur=null;C.setTool('sel');C.commitSel(z.id);C.say((z.art==='traeger'?'Träger':'Sperrzone')+' gesetzt. Höhen links anpassen, dann Kollisionsprüfung.');return true});
 C.HOOKS.move.push((e,p)=>{if(C.tool!=='sperr'||!zsP0)return false;zsCur=C.snapPoint(p,{faces:true}).p;C.renderPlan();return false});
 C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&zsP0){zsP0=null;C.renderPlan();return true}if((k==='delete'||k==='backspace')&&C.sel&&/^ZS\d/.test(C.sel)&&zsList().some(z=>z.id===C.sel)){/* nur Sperrflächen; Symbole (auch ZS…) löscht ihr eigenes Modul */C.M.sperr=zsList().filter(z=>z.id!==C.sel);C.sel=null;C.commit();return true}return false});
 C.HOOKS.planDraw.push(lv=>{let o='';const sw=C.lw(.35);

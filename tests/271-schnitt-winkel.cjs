@@ -12,7 +12,7 @@ const gripAt=async k=>{const b=await p.locator(`#svg [data-s2g="${k}"]`).first()
 const drag=async(a,b)=>{await p.mouse.move(...a);await p.mouse.down();await p.mouse.move((a[0]+b[0])/2,(a[1]+b[1])/2,{steps:4});await p.mouse.move(...b,{steps:4});await p.mouse.up();await W(250)};
 
 // 1) Grundriss EG: Schnittlinie anklicken → Griffe und Tiefenrahmen
-await p.click('[data-pb="l:EG"]');await W(300);await view(5,4,48);
+await p.click('[data-pb="l:EG"]');await W(300);await view(6,4,36);
 const s0=await sec();console.log('Schnitt',JSON.stringify(s0));
 await p.mouse.click(...await S(s0.a[0]+1.0,s0.a[1]));await W(300);
 ok(await p.evaluate(()=>!!document.querySelector('#svg [data-s2g="a"]')&&!!document.querySelector('#svg [data-s2g="b"]')&&!!document.querySelector('#svg [data-s2g="m"]')),'Schnittlinie angeklickt: Griffe an den Enden und in der Mitte');

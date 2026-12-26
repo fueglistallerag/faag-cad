@@ -199,7 +199,7 @@ function wahl(accept,cb,multi){const i=document.createElement('input');i.type='f
 const ACC='.ifc,.dxf,.dwg,.zip,.rfa,.rvt,.pdf,.skp,.stp,.step,.igs,.iges,.glb,.gltf,.fbx,.obj,.3ds,.dae,.stl,.ply,.3mf,.wrl';
 async function klick(e){const t=e.target.closest('[data-bib],[data-bibk],[data-bibset],[data-bibdel],[data-bibpdf]');if(!t){if(e.target===box)zuP();return}
  if(t.dataset.bibk!=null){KAT=t.dataset.bibk;panel();return}
- if(t.dataset.bibset){const o=libOf(t.dataset.bibset);if(o&&FLAECHE(o)){C.say('«'+esc(o.prod)+'»: Raum wählen, dann rechts unter «Belag aus Bibliothek» als Boden oder Wand wählen.');return}/* mod:fotobib */if(o){zuP();starten(o)}return}
+ if(t.dataset.bibset){const o=libOf(t.dataset.bibset);if(o&&FLAECHE(o)){C.say('«'+esc(o.prod)+'»: Raum wählen, dann links unter «Belag aus Bibliothek» als Boden oder Wand wählen.');return}/* mod:fotobib */if(o){zuP();starten(o)}return}
  if(t.dataset.bibpdf){const o=libOf(t.dataset.bibpdf);if(o&&o.pdf&&o.pdf.data){const w=window.open();if(w)w.document.write(`<iframe src="${o.pdf.data}" style="border:0;width:100%;height:100%"></iframe>`)}return}
  if(t.dataset.bibdel){const o=libOf(t.dataset.bibdel);if(o&&await C.frage('«'+(o.prod||o.name)+'» aus der Büro-Bibliothek löschen? Gesetzte Objekte bleiben im Plan.',{ok:'Löschen',gefahr:true})){/* mod:artif */await libDel(o.id);liste();C.say('«'+esc(o.prod||o.name)+'» aus der Bibliothek gelöscht.')}return}
  const a=t.dataset.bib;if(a==='zu')return zuP();if(a==='laden')return wahl(ACC,dateien,true);if(a==='foto')return fotoWahl();// mod:fotobib
@@ -307,7 +307,7 @@ H.planDraw.push(lv=>{const M=C.M;let o='';const T=C.T,fs=T(C.scale<=50?1.8:1.6);
   if(fs>=4.5&&e.bib){const c=C.W2S(X([w/2,d+C.pm(2.5)]));o+=`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" font-size="${fs.toFixed(2)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle" dominant-baseline="middle" pointer-events="none" data-biblab="${e.id}">${esc(e.bib.prod||'')}</text>`}}
  // Öffnungen aus der Bibliothek: Hersteller und Produkt ausserhalb, ohne die Beschriftung des Kerns zu überdecken
  if(C.scale<=50)for(const x of M.open){if(!x.bib)continue;const w=M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;const I=C.infC.get(w.id);if(!I||fs<4.5)continue;
-  const n=I.ly.length,sg=x.swing==='in'?1:-1,q=C.W2S(x.kind==='fenster'?C.pt(I,x.t,I.d[n]-C.pm(2.4)):add(C.pt(I,x.t,0),mul(I.n,-sg*(I.T/2+C.pm(8.6)))));/* Fenster: zwischen Wand und Fensterbeschriftung des Kerns; Tür: unter dem Türmass */let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+  const n=I.ly.length,sg=x.swing==='in'?1:-1,q=C.W2S(x.kind==='fenster'?C.pt(I,x.t,I.d[n]-C.pm(2.4)):add(C.pt(I,x.t,0),mul(I.n,-sg*(I.T/2+C.pm(8.6)))));/* Fenster: zwischen Wand und Fensterbeschriftung des Kerns; Tür: unter dem Türmass */const ang=C.txtW(I.u);
   o+=`<text transform="translate(${q[0].toFixed(1)},${q[1].toFixed(1)}) rotate(${ang.toFixed(1)})" font-size="${T(1.6).toFixed(2)}" font-family="${C.FONT}" fill="${C.sel===x.id?'#0a84ff':'#9a5b13'}" text-anchor="middle" dominant-baseline="middle" pointer-events="none" data-biblab="${x.id}">${esc(kurz(x.bib))}</text>`}
  return o});
 // Ziehen
@@ -337,7 +337,7 @@ function geoOf(lib){const o=libOf(lib);if(!o||!o.geo||!o.geo.v)return null;/* mo
 // Dreiecke in einen Eimer des Kerns: map(x,y,z lokal in m) → [x,y,z] Welt
 function triIn(bk,id,g,map){const v=g.v,ix=g.ix;for(let k=0;k+2<ix.length;k+=3){for(let q=0;q<3;q++){const j=ix[k+q]*3,P=map(v[j]/1000,v[j+1]/1000,v[j+2]/1000),V=C.T3(P[0],P[1],P[2]);bk.a.push(V.x,V.y,V.z)}bk.ids.push(id)}}
 function oeff3(o,{I,lo,hi,z0,B,isO}){if(!o.bib)return false;const g=geoOf(o.bib.lib);if(!g)return false;const m=g.m,n=I.ly.length,kx=o.w/(m.w||1),kz=o.h/(m.h||1);
- let f0;if(o.kind==='fenster'){if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=I.d[I.core+1];f0+=.035}else f0=I.d[I.core]-.035;
+ let f0;if(o.kind==='fenster'){if(o.lage==='innen')f0=I.d[I.core]-.07;else if(o.lage==='daemm'){const kk=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[kk]}else f0=C.kF(o,I);f0+=.035}else f0=I.d[I.core]-.035;
  const zb=z0+(o.kind==='fenster'?(o.sill||0):0);triIn(B(isO?'sel':o.kind==='fenster'?'frame':'door'),o.id,g,(x,y,z)=>{const q=C.pt(I,lo+x*kx,f0+(y-m.d/2));return[q[0],q[1],zb+z*kz]});return true}
 H.open3=H.open3||[];H.open3.push(oeff3);
 H.fenster3=H.fenster3||[];H.fenster3.push(oeff3);

@@ -202,9 +202,9 @@ function geoPlan(d){const lv=d.src.slice(2),R=regPoly(d),bx=bboxP(R),g=B();C.joi
  for(const w of walls){const I=C.infC.get(w.id),n=I.ly.length,pz=C.WT[w.type].putz||[.01,.01],ext=I.ly.some(l=>l[0]==='daemm'),Q=(s0,s1,da,db)=>[C.pt(I,s0,da),C.pt(I,s1,da),C.pt(I,s1,db),C.pt(I,s0,db)];
   C.wallPieces(w,(i,p,m)=>{sh.push({p,mat:m.l[0]});if(m.lb)return;/* mod:leibung */
    if(i===0)put.push({p:Q(m.s[0],m.s[1],I.d[0],I.d[0]+pz[0]),mat:'putz'});if(i===n-1)put.push({p:Q(m.s[3],m.s[2],I.d[n],I.d[n]-pz[1]),mat:'putz'});
-   if(i===0)for(const [c,sg] of [[m.A,-1],[m.B,1]]){if(!c.o)continue;const o=c.o,f=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1])+.07:I.d[n]-(ext?0:pz[1]);put.push({p:Q(c.s,c.s+sg*pz[0],f,I.d[0]+pz[0]),mat:'putz'})}},{lap:true});
+   if(i===0)for(const [c,sg] of [[m.A,-1],[m.B,1]]){if(!c.o)continue;const o=c.o,f=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:C.kF(o,I))+.07:I.d[n]-(ext?0:pz[1]);put.push({p:Q(c.s,c.s+sg*pz[0],f,I.d[0]+pz[0]),mat:'putz'})}},{lap:true});
   for(const o of C.opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;
-   if(o.kind==='fenster'){const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1];
+   if(o.kind==='fenster'){const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:C.kF(o,I);
     for(const [a,b] of [[lo,lo+.075],[hi-.075,hi]])sh.push({p:Q(a,b,f0,f0+.07),mat:'frame'});for(const [a,b] of [[lo+.075,lo+.14],[hi-.14,hi-.075]])sh.push({p:Q(a,b,f0+.005,f0+.065),mat:'frame'});sh.push({p:Q(lo+.14,hi-.14,f0+.03,f0+.04),mat:'glas'})}
    else{const f0=I.d[I.core]-.06;for(const [a,b] of [[lo,lo+.03],[hi-.03,hi]])sh.push({p:Q(a,b,I.d[n]+.0,I.d[0]),mat:'holz'});sh.push({p:Q(lo+.03,hi-.03,f0+.02,f0+.06),mat:'holz'})}}}
  for(const s of put.concat(sh))g.P(s.p,s.mat);

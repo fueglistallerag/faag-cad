@@ -132,6 +132,8 @@ function hints(b){const out=[],L=layers(b);
 .bk .bkli i{display:block;font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#889;padding:3px 6px 1px;background:#fafbfc}`;document.head.appendChild(s)}
 const COLM={beton:'#cfe9d4',mauer:'#f3c6c2',daemm:'#f3eaa0',install:'#e4e4e4',andere:'#c4c4c4',holzw:'#e3c79a',luft:'#ffffff',holz:'#e8cfa0'};
 function lyBar(t){if(!t||!t.layers)return'';const T=sum(t.layers)||1;return '<div class="bkly" title="Schichten innen → aussen">'+t.layers.map(l=>`<span style="width:${(l[1]/T*100).toFixed(1)}%;background:${(C.HATCH[l[0]]&&C.HATCH[l[0]].m!=='voll'?COLM[l[0]]:(C.HATCH[l[0]]||{}).g)||COLM[l[0]]||'#ddd'};${l===t.layers[0]?'':'border-left:1px solid #333'}" title="${esc(l[2]||C.MATNAME[l[0]]||l[0])} ${cm1(l[1])} cm"></span>`).join('')+'</div>'}
+// mod:spalte Schichten mit Stärke und Total (stand vorher rechts)
+const rohmass=t=>!t.layers||!t.layers.length?'':(t.layers.length>1?t.layers.map(l=>(l[2]||C.MATNAME[l[0]]||l[0])+' '+cm1(l[1])).join(' + ')+' = ':'')+'Rohmass '+cm1(sum(t.layers))+' cm';
 const GRN={aussen:'Aussen',innen:'Innen',leicht:'Leicht',holz:'Holz'};
 function grOfWT(k){const t=C.WT[k];if(!t)return'innen';if(t.gr)return t.gr;if(t.layers.some(l=>l[0]==='daemm')||t.aw)return'aussen';if(t.layers.some(l=>l[0]==='install'))return'leicht';return'innen'}
 function zuletzt(){return lsGet(RK,[]).filter(z=>z&&z.k&&(C.WT[z.k]||z.def))}
@@ -143,9 +145,9 @@ function box(tool){const cur=tool==='room'?C.rtype:C.wtype,t=C.WT[cur],b=t&&(t.b
  h+=`<div class="bkr" title="Kern (tragende Schicht)">`+Object.entries(KERN).map(([k,x])=>`<button type="button" class="bkb${on(same&&B.k===k)}" data-bkk="${k}" title="${x.lang}">${x.n}</button>`).join('')+'</div>';
  h+=`<div class="bkr" title="Stärke Kern in cm (Rohmass)">`+DS.map(d=>`<button type="button" class="bkb${on(same&&Math.abs(B.d-d)<1e-4)}" data-bkd="${d}">${cm1(d)}</button>`).join('')+`<input class="bkn" data-bkf="d" value="${cm1(B.d)}" title="Stärke Kern in cm eintippen, Enter"><span class="bku">cm</span></div>`;
  h+=`<div class="bkr"><button type="button" class="bkb${on(same&&B.wd>0)}" data-bkz="wd" title="Wärmedämmung aussen, Stärke rechts (cm)">Dämmung aussen</button><input class="bkn" data-bkf="wd" value="${cm1(B.wd>0?B.wd:WDL)}" title="Dämmstärke cm"></div>`+
-  `<div class="bkr">`+[['pa','Putz aussen'],['pi','Putz innen'],['inst','Installation'],['vs',B.wd>0?'Vormauerung':'Vorsatzschale']].map(([k,n])=>`<button type="button" class="bkb${on(same&&B[k])}" data-bkz="${k}" title="${k==='vs'?(B.wd>0?'Luftschicht 4 + Backstein 12.5 aussen':'Gipsplatte auf Ständer 5 cm innen'):k==='inst'?'Installationsschicht 6 cm innen (Ständer + Gipsplatte)':'Putz: Rohmass bleibt, sichtbar ab 1:20'}">${n}</button>`).join('')+'</div>';
+  `<div class="bkr">`+[['pa','Putz aussen'],['pi','Putz innen'],['inst','Installation'],['vs',B.wd>0?'Vormauerung':'Vorsatzschale']].map(([k,n])=>`<button type="button" class="bkb${on(same&&B[k])}" data-bkz="${k}" title="${k==='vs'?(B.wd>0?'Luftschicht 4 + Backstein 12.5 aussen':'Gipsplatte auf Ständer 5 cm innen'):k==='inst'?'Installationsschicht 6 cm innen (Ständer + Gipsplatte)':'Putz: Rohmass bleibt, sichtbar ab 1:20'}">${n}</button>`).join('')+(H.wandZusatz||[]).map(f=>f(tool)||'').join('')/* mod:spalte Vorhangfassade der gewählten Wand */+'</div>';
  h+=`<input class="bktx" data-bkf="tx" placeholder="oder tippen: BA 17.5 + WD 16" title="Kern: BA, BE, KS, HR, GK · Zusätze: WD 16, PA, PI, INST, VS"><div class="bkmsg${/nicht|fehlt|Kern/.test(MSG)?' err':''}">${esc(MSG)}</div>`;
- if(t)h+=`<div class="bkres" data-bkres="${esc(cur)}"><b>${esc(t.kurz||cur)}</b><small>${esc(t.name||'')}</small>${lyBar(t)}`+(b?hints(b).map(([k,x])=>`<div class="bkh ${k}">${k==='w'?'⚠ ':''}${esc(x)}</div>`).join(''):'')+'</div>';
+ if(t)h+=`<div class="bkres" data-bkres="${esc(cur)}"><b>${esc(t.kurz||cur)}</b><small>${esc(t.name||'')}</small>${lyBar(t)}<small class="bkm">${esc(rohmass(t))}</small>`+(b?hints(b).map(([k,x])=>`<div class="bkh ${k}">${k==='w'?'⚠ ':''}${esc(x)}</div>`).join(''):'')+'</div>';
  const Z=zuletzt();if(Z.length)h+=`<div class="bkz"><span class="bkl">Zuletzt</span>`+Z.map(z=>{const tt=C.WT[z.k]||{kurz:z.def.kurz,name:z.def.name};return `<button type="button" class="bkb${on(z.k===cur)}" data-bkt="${esc(z.k)}" title="${esc(tt.name)}">${esc(tt.kurz||z.k)}</button>`}).join('')+'</div>';
  const ks=Object.keys(C.WT).filter(k=>!k.startsWith('BK_')&&C.WT[k]&&!C.WT[k].bestand);
  h+=`<input class="bktx" data-bkf="find" placeholder="Büroliste: suchen oder anklicken ▾" value="${esc(FIND)}"><div class="bkli tyscr${FIND||LOPEN?' open':''}">`+// tyscr: mod/typen.js gruppiert nicht nochmals; data-wt/data-rt + .tpl: alte Klickwege bleiben gültig
@@ -160,7 +162,7 @@ H.wtBox.push(tool=>{if(tool!=='room'&&tool!=='wall')return'';if(!C.WT[tool==='ro
 
 const topt=$('#topt');
 function refocus(sel,val){const i=topt.querySelector(sel);if(!i)return;if(val!=null)i.value=val;i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}
-topt.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk button');if(!b)return;e.stopPropagation();const d=b.dataset;
+topt.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.bk button');if(!b)return;e.stopPropagation();const d=b.dataset;if(d.vhz){C.vorhang.zusatz(d.vhz,b);return}
  if(d.bkt){const k=d.bkt;if(b.closest('.bkli'))LOPEN=false;if(!C.WT[k]){const z=zuletzt().find(x=>x.k===k);if(z&&z.def)ensure(z.def)}if(!C.WT[k])return;const bb=C.WT[k].bk||fromWT(k);if(bb)Object.assign(BK,bb);MSG='';choose(k);C.toolOpt();return}
  if(d.bkk){BK.k=d.bkk;if(BK.k==='gips'&&BK.d>.3)BK.d=.1;
   if(!LASTB){const mas=!['gips','holz'].includes(BK.k);Object.assign(BK,{inst:false,vs:false,pa:mas,pi:mas,wd:grOfWT(C.wtype)==='aussen'?(WDL||.16):0})}}// Bürotyp ohne Baukasten-Aufbau: frisch beginnen

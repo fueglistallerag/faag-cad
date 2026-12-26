@@ -25,7 +25,7 @@ document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest
  if(m){e.stopPropagation();e.preventDefault();if(C.tool==='symbol')C.setTool('sel');/* Setzen aus der Büro-Bibliothek braucht das Auswahlwerkzeug */C.biblio&&C.biblio.READY.then(()=>C.biblio.panel());return}
  const b=e.target.closest&&e.target.closest('.s3bib[data-bibo]');if(!b||!b.closest('#topt'))return;/* nur in der Liste links, nicht in der Büro-Bibliothek selbst */e.stopPropagation();e.preventDefault();
  const o=LIB().find(q=>q.id===b.dataset.bibo);if(!o)return;if(C.tool==='symbol')C.setTool('sel');
- if(o.typ){C.say('«'+(o.prod||'Material')+'»: Raum wählen, dann rechts unter «Belag aus Bibliothek» als Boden oder Wand wählen.');return}
+ if(o.typ){C.say('«'+(o.prod||'Material')+'»: Raum wählen, dann links unter «Belag aus Bibliothek» als Boden oder Wand wählen.');return}
  C.biblio.starten(o)},true);
 // Büro-Bibliothek geändert (Import, Löschen): Liste neu, wenn das Werkzeug offen ist
 H.start&&H.start.push(()=>{C.biblio&&C.biblio.READY&&C.biblio.READY.then(()=>{if(C.tool==='symbol'&&C.toolOpt)C.toolOpt()})});

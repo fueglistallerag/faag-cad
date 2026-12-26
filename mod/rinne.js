@@ -21,7 +21,7 @@ function fugeText(s){const F=fuge(s),p=(F.ant*100).toFixed(1).replace('.',',');r
 const braucht=t=>!(t.s.belag==='platten'&&t.s.nutz==='holz'&&fuge(t.s).ok);
 
 // Rahmen aussen wie mod/detail50 (Lage innen / in der Dämmung / aussen am Kern)
-function rahmen(x,I){const n=I.ly.length;let f0;const fd=.07;if(x.lage==='innen')f0=I.d[I.core]-fd;else if(x.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=I.d[I.core+1];return f0}
+function rahmen(x,I){const n=I.ly.length;let f0;const fd=.07;if(x.lage==='innen')f0=I.d[I.core]-fd;else if(x.lage==='daemm'){const k=I.ly[n-1][0]==='putz'?n-1:n;f0=I.d[k]}else f0=C.kF(x,I);return f0}
 
 let CA={k:'',L:[]};
 // alle Fenstertüren (Brüstung unter 10 cm) zu einer Terrasse, mit h = Abdichtungsanschluss über dem Belag und gedeckt ja/nein

@@ -222,8 +222,8 @@ const start=(ax,o,a,b,p)=>(ax==='r'?b:ax==='m'?(a+b)/2:a)+(o||0);
 // Strecke s=konst (Richtung t) auf das Raumpolygon schneiden
 function schnitt(Q,k,s,a,b){s+=1.3e-5;const T=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],x=p[k]-s,y=q[k]-s;if((x<=0)!==(y<=0))T.push(p[1-k]+(q[1-k]-p[1-k])*x/(x-y))}T.sort((x,y)=>x-y);const o=[];for(let i=0;i+1<T.length;i+=2){const c=Math.max(a,T[i]),d=Math.min(b,T[i+1]);if(d-c>.002)o.push([c,d])}return o}
 const CACHE=new WeakMap();
-export function boden(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch')return null;const sig=JSON.stringify([r.poly,r.bod,DIELE.has(artVon(C.bwd(r)[0]))?C.verlege.raum(r):0]),c=CACHE.get(r);if(c&&c.sig===sig)return c.v;
- const b=r.bod,R=rahmen(r),f=b.fu||0,PU=b.h+f,PV=b.b+f,Q=r.poly.map(p=>[dot(p,R.u),dot(p,R.v)]),W=R.u1-R.u0,S=[],su=start(b.ax,b.ox,R.u0,R.u1),sv=start(b.ay,b.oy,R.v0,R.v1),welt=(x,y)=>[x*R.u[0]+y*R.v[0],x*R.u[1]+y*R.v[1]];
+export function boden(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch')return null;const TN=C.tuerBelag?C.tuerBelag.von(r).map(t=>t.P):[],sig=JSON.stringify([r.poly,r.bod,TN,DIELE.has(artVon(C.bwd(r)[0]))?C.verlege.raum(r):0]),c=CACHE.get(r);if(c&&c.sig===sig)return c.v;
+ const b=r.bod,R=rahmen(r),f=b.fu||0,PU=b.h+f,PV=b.b+f,Q=r.poly.map(p=>[dot(p,R.u),dot(p,R.v)]),W=R.u1-R.u0,S=[],VO=[],su=start(b.ax,b.ox,R.u0,R.u1),sv=start(b.ay,b.oy,R.v0,R.v1),welt=(x,y)=>[x*R.u[0]+y*R.v[0],x*R.u[1]+y*R.v[1]];
  const i0=Math.floor((R.v0-sv)/PV+1e-6),i1=Math.ceil((R.v1-sv)/PV-1e-6);if((i1-i0)*(W/PU+1)>40000)return null;// Mosaik in grossen Räumen
  const waag=(y)=>{if(y>R.v0+.001&&y<R.v1-.001)for(const [a,c] of schnitt(Q,1,y,R.u0,R.u1))S.push([welt(a,y),welt(c,y)])},senk=(x,a,c)=>{if(x>R.u0+.001&&x<R.u1-.001)for(const [p,q] of schnitt(Q,0,x,a,c))S.push([welt(x,p),welt(x,q)])};
  for(let i=i0;i<=i1;i++)waag(sv+i*PV);
@@ -232,16 +232,22 @@ export function boden(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch
   for(let i=i0;i<i1;i++){let o;if(b.vb==='halb')o=mod(i,2)*PU/2;else if(b.vb==='drittel')o=mod(i,3)*PU/3;
    else{// Schiffsboden: der Rest der letzten Diele beginnt die nächste Reihe, wenn Länge und Versatz stimmen, sonst Zuschnitt
     const rest=vor==null?PU:PU-mod(W-vor,PU),gut=s=>s>=me&&(vor==null||zy(s,vor)>=mv-1e-9),ende=s=>{const e=mod(W-s,PU);return e<.005||e>=me},K=[rest,PU*.62,PU*.35,PU*.8,PU/2,PU*.2,PU];o=K.find(s=>gut(s)&&ende(s));if(o===undefined)o=K.find(gut);if(o===undefined)o=PU/2;vor=o}
-   const y=sv+i*PV;for(let x=su+o+Math.ceil((R.u0-su-o)/PU-1e-6)*PU;x<R.u1;x+=PU)senk(x,Math.max(R.v0,y),Math.min(R.v1,y+PV))}}
+   VO.push(o);const y=sv+i*PV;for(let x=su+o+Math.ceil((R.u0-su-o)/PU-1e-6)*PU;x<R.u1;x+=PU)senk(x,Math.max(R.v0,y),Math.min(R.v1,y+PV))}}
+ // mod:tuerbelag Türöffnungen: das Raster des Raums läuft weiter
+ const TS=[];for(const P of TN){const N=P.map(p=>[dot(p,R.u),dot(p,R.v)]),X=N.map(p=>p[0]),Y=N.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),j0=Math.floor((y0-sv)/PV+1e-6),j1=Math.ceil((y1-sv)/PV-1e-6);
+  for(let i=j0;i<=j1;i++){const y=sv+i*PV;if(y>y0+.001&&y<y1-.001)for(const [a,c] of schnitt(N,1,y,x0,x1))TS.push([welt(a,y),welt(c,y)]);if(i===j1)continue;const o=b.vb==='kreuz'?0:VO[mod(i-i0,VO.length)]||0;
+   for(let x=su+o+Math.ceil((x0-su-o)/PU-1e-6)*PU;x<x1;x+=PU)if(x>x0+.001&&x<x1-.001)for(const [p,q] of schnitt(N,0,x,Math.max(y0,y),Math.min(y1,y+PV)))TS.push([welt(x,p),welt(x,q)])}}
  const rand=(s,a,c,p,fug)=>{const e=mod(s-a,p),z=mod(c-s,p),g=x=>x<.0015||p-x<.0015?p-fug:x;return[g(e),g(z)]};
- const v={S,R,PU,PV,ru:b.vb==='kreuz'?rand(su,R.u0,R.u1,PU,f):null,rv:rand(sv,R.v0,R.v1,PV,f),welt};CACHE.set(r,{sig,v});return v}
+ const v={S,T:TS/* Stücke in Türöffnungen */,R,PU,PV,ru:b.vb==='kreuz'?rand(su,R.u0,R.u1,PU,f):null,rv:rand(sv,R.v0,R.v1,PV,f),welt};CACHE.set(r,{sig,v});return v}
+// Lage des Rasters (mod/tuerbelag.js: laufen die Fugen durch die Türe weiter?)
+export function raster(r){if(!gilt(r)||!(r.bod.b>0&&r.bod.h>0)||r.bod.vb==='fisch')return null;const b=r.bod,R=rahmen(r),f=b.fu||0,x=start(b.ax,b.ox,R.u0,R.u1),y=start(b.ay,b.oy,R.v0,R.v1);return{vb:b.vb,PU:b.h+f,PV:b.b+f,u:R.u,v:R.v,o:[x*R.u[0]+y*R.v[0],x*R.u[1]+y*R.v[1]]}}
 const GRAU='#8d8d8d';
 const pfad=(S,abb)=>S.map(([a,b])=>{const p=abb(a),q=abb(b);return'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'L'+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
 // Zeichnung für den Grundriss 1:20 (mod/nasszelle.js), L = Welt → Blattlage in m
-C.HOOKS.nzBoden=X=>{const B=boden(X.r);return B&&B.S.length?`<path data-awb="${esc(X.r.id)}" d="${pfad(B.S,p=>C.W2S(X.L(p)))}" fill="none" stroke="${DIELE.has(artVon(C.bwd(X.r)[0]))?GRAU:'#bcbcbc'}" stroke-width="${C.lw(.1)}"/>`:''};
+C.HOOKS.nzBoden=X=>{const B=boden(X.r);return B&&B.S.length?`<path data-awb="${esc(X.r.id)}" d="${pfad(B.S.concat(B.T),p=>C.W2S(X.L(p)))}" fill="none" stroke="${DIELE.has(artVon(C.bwd(X.r)[0]))?GRAU:'#bcbcbc'}" stroke-width="${C.lw(.1)}"/>`:''};
 let EV=null;// Verschieben: {r, art:'b'} im Grundriss oder in der Nasszelle, {r,art:'w'} Wandansicht
 H.planUnder.push(lv=>{let o='';for(const r of C.M.rooms){if(r.lv!==lv||!r.bod)continue;const B=boden(r),an=EV&&EV.r===r.id&&!C.PRINTING;if(!B)continue;
-  if(an||C.scale<=20||C.scale<=50&&C.M.belDruck)o+=`<path data-awb="${esc(r.id)}" d="${pfad(B.S,C.W2S)}" fill="none" stroke="${an?'#0a84ff':GRAU}" stroke-width="${an?1:C.lw(.09)}" pointer-events="none"/>`}return o});
+  if(an||C.scale<=20||C.scale<=50&&C.M.belDruck)o+=`<path data-awb="${esc(r.id)}" d="${pfad(B.S.concat(B.T),C.W2S)}" fill="none" stroke="${an?'#0a84ff':GRAU}" stroke-width="${an?1:C.lw(.09)}" pointer-events="none"/>`}return o});
 H.planDraw.push(lv=>{let o='';const r=EV&&EV.art==='b'&&!C.PRINTING&&raum(EV.r);if(r&&r.lv===lv){const B=boden(r);if(B)o+=randmasse(B,C.W2S)}return o});
 // Randstreifen beim Verschieben anschreiben
 function randmasse(B,abb){const R=B.R,mu=R.u0+(R.u1-R.u0)*.3,mv=R.v0+(R.v1-R.v0)*.7,T=(x,y,t)=>{const c=abb(B.welt(x,y));return`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#0a4fa0" paint-order="stroke" stroke="#fff" stroke-width="4" pointer-events="none">${t}</text>`};let o='';
@@ -352,4 +358,4 @@ $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-awp2]')
 
 if(C.RB)C.RB.extra.push(()=>({tab:'Einfügen',group:'Apparate',icon:'<path d="M4 4h16v16H4zM4 12h16M12 4v8M8 12v8M16 12v8"/>',label:'Auswahlschein laden',title:'Auswahlschein für Platten, Parkett und andere Beläge laden (PDF, Excel, Text): Format, Verlegung und Eigenschaften gehen in die Räume, die Einteilung wird gezeichnet',run:oeffnen}));
 H.commands.push(s=>/^(auswahlschein( laden)?|platteneinteilung|platten laden|parkett laden)$/.test(s)?(setTimeout(oeffnen,0),'Auswahlschein laden: Datei wählen oder Text einfügen.'):null);
-C.auswahl={ARTN,malen,artVon,prod,eigen,kurz,weitere,prodText,mengText,bodenProdukte,wandProdukte,bodenSetzen,wandSetzen,standard,bodenStandard,fragen,bearbeiten,VB,lesen,format,raeumeAus,pruefen,oeffnen,laden,boden,flaechen,text,fuge,gilt,rahmen,get D(){return D},get EV(){return EV}};
+C.auswahl={ARTN,malen,artVon,prod,eigen,kurz,weitere,prodText,mengText,bodenProdukte,wandProdukte,bodenSetzen,wandSetzen,standard,bodenStandard,fragen,bearbeiten,VB,lesen,format,raeumeAus,pruefen,oeffnen,laden,boden,flaechen,text,fuge,gilt,raster,rahmen,get D(){return D},get EV(){return EV}};

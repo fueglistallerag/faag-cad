@@ -130,7 +130,7 @@ H.dbl.unshift(()=>{if(!offen())return false;if(SEL&&SEL.t==='txt')textAendern();
 H.keys.unshift((e,k)=>{if(!offen())return false;const weg=k==='delete'||k==='backspace',T=A();if(T.taste&&T.taste(e,k,weg))return true;
  if(k==='escape'){if(ADD||SEL||C.sel||(T.gewaehlt&&T.gewaehlt())){SEL=null;ADD=null;MAUS=null;DR=null;C.sel=null;if(T.los)T.los();neu()}else if(IP)verlassen();else{const S=blattVon(K.k+':'+K.a);K=null;if(S)C.M.curSheet=S.id;setView(S?'layout':'plan');C.renderProps()}return true}
  if(weg&&SEL){e.preventDefault&&e.preventDefault();loeschen();return true}
- if(weg&&C.sel){e.preventDefault&&e.preventDefault();if(/^SDK:/.test(C.sel)){C.say('Die Decke entsteht aus dem Geschoss: Stärke und Aufbau rechts ändern, nicht löschen.');return true}const n=C.nameVon?C.nameVon(C.sel):'Teil';C.del(C.sel);C.sel=null;C.commit();C.say(n+' gelöscht, auch im Grundriss. Ctrl+Z holt es zurück.');return true}return false});
+ if(weg&&C.sel){e.preventDefault&&e.preventDefault();if(/^SDK:/.test(C.sel)){C.say('Die Decke entsteht aus dem Geschoss: Stärke und Aufbau links ändern, nicht löschen.');return true}const n=C.nameVon?C.nameVon(C.sel):'Teil';C.del(C.sel);C.sel=null;C.commit();C.say(n+' gelöscht, auch im Grundriss. Ctrl+Z holt es zurück.');return true}return false});
 // Drucken und PDF arbeiten auf dem Blatt
 window.addEventListener('keydown',e=>{if(IP&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p')verlassen()},true);
 
@@ -140,7 +140,7 @@ let VOR=null;
 H.props.unshift(()=>{if(VOR){C.viewMode=VOR;VOR=null}if(!offen())return'';const T=A(),{E,v,X}=akt();if(C.sel&&!SEL&&(C.findAny(C.sel)||/^SDK:/.test(C.sel))){VOR=C.viewMode;C.viewMode='plan';return}
  if(!X)return'<p class="ttl">Detailplan</p><p class="sub">Nicht mehr im Modell.</p>';const kb=k=>`<button class="ib${ADD&&ADD.t===k?' on':''}" data-nzt="${k}">${TN[k]}</button>`,V=T.ansichten(K.a);
  return`<p class="ttl">${esc(T.titel(K.a))}</p><div class="btns">${V.map(([a,n])=>`<button class="ib${a===K.a?' on':''}" data-nzv="${esc(a)}">${esc(n)}</button>`).join('')}</div>
- <p class="sub">Teil anklicken: ziehen verschiebt, Masse rechts, Entf löscht. Wand, Türe, Fenster, Decke und Apparat ändern sich auch in Grundriss, Schnitt und 3D.</p>${T.props?T.props(K.a):''}
+ <p class="sub">Teil anklicken: ziehen verschiebt, Masse links, Entf löscht. Wand, Türe, Fenster, Decke und Apparat ändern sich auch in Grundriss, Schnitt und 3D.</p>${T.props?T.props(K.a):''}
  <p class="sub" style="margin-top:10px"><b>Nur auf diesem Plan ergänzen</b></p><div class="btns">${['txt','lin','re','mass'].concat(T.kote&&!T.kote(K.a)?[]:['kote']).map(kb).join('')}</div>
  ${SEL?`<p class="sub" style="margin-top:8px"><b>${TN[SEL.t]} gewählt</b>${SEL.an?' · geht mit dem Apparat mit':''}</p><div class="btns">${SEL.t==='txt'?'<button class="ib" data-nzt="aendern">Text ändern</button>':''}<button class="ib rot" data-nzt="weg">Löschen</button></div>`:''}
  <div class="btns" style="margin-top:10px"><button class="ib" data-nzt="blatt">${IP?'Ganzes Blatt':'Zum Planblatt'}</button>${IP?'<button class="ib rot" data-nzt="ab">Vom Blatt nehmen</button>':''}</div>`});

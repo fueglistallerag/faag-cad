@@ -128,7 +128,7 @@ C.HOOKS.move.unshift((ev,p)=>{if(!DR)return false;if(Math.hypot(ev.clientX-DR.x0
 C.HOOKS.up.unshift((ev,p)=>{if(!DR)return false;const d=DR;DR=null;const vt=VS.vt;let pl,n;
  if(d.cur){pl=d.cur;n=d.cur.n}else{pl=SY().symPlace(d.p0,{s:'velo',rot:ST().rot,mir:ST().mir,free:ev.altKey});n=VS.n}
  const e={id:C.nid('ZS'),lv:C.M.cur,s:'velo',p:pl.p,rot:pl.rot,mir:!!ST().mir,vt,n};if(VS.a)e.a=VS.a;C.M.symb.push(e);C.commit();
- C.say(`${VT[vt].n}: ${vt==='ebox'?pos('ebox',n)+' Fächer':n+' Velo'} gesetzt${pl.wall?', an der Wand ausgerichtet':''}. Anklicken: Typ und Anzahl rechts ändern.`);return true});
+ C.say(`${VT[vt].n}: ${vt==='ebox'?pos('ebox',n)+' Fächer':n+' Velo'} gesetzt${pl.wall?', an der Wand ausgerichtet':''}. Anklicken: Typ und Anzahl links ändern.`);return true});
 C.HOOKS.planDraw.push(lv=>{if(!DR||!DR.cur||lv!==C.M.cur)return'';const e={id:null,s:'velo',vt:VS.vt,n:DR.cur.n,a:VS.a,p:DR.cur.p,rot:DR.cur.rot},G=SY().geoS(e);
  const D=pts=>pts.map((q,i)=>(i?'L':'M')+C.P(q)).join('');let o='<g class="grip hint" pointer-events="none" data-velo3="vorschau">';
  for(const l of G.L)o+=`<path d="${D(l.pts)}${l.zu?'Z':''}" fill="none" stroke="#0a84ff" stroke-width="1"/>`;

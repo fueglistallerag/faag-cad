@@ -39,7 +39,8 @@ function cornerAt(lv,p,tol){const FS=faces(lv).filter(F=>{const d=fDist(F,p),t=f
 
 /* ================= Treppe: Vorschau und Setzen ================= */
 let PV=null,ROTK=0,LASTP=null;
-const fx0=()=>STX.fx0?STX.fx0():undefined;
+let ANDERS=false;// andere Seite versuchen, siehe layout
+const fx0=()=>{const f=STX.fx0?STX.fx0():undefined;return f&&ANDERS?{...f,dr:f.dr==='r'?'l':'r'}:f};
 const fugeOf=st=>st&&st.fuge!=null?st.fuge:FUGE;
 function mk(a,dir){const st={id:'_t3',lv:C.M.cur,a:[...a],dir:nrm(dir),w:1.0,g:.28};const f=fx0();if(f)st.fx=f;return st}
 const outl=st=>{try{return STX.shape(st).outline}catch(_){return C.stairGeo(st).poly}};
@@ -56,7 +57,10 @@ function snapF(st,tol){const O=outl(st),c=bbox(O),cc=[(c[0]+c[2])/2,(c[1]+c[3])/
  else if(pick.length===2){const [A,B]=pick,ra=FUGE-A.g,rb=FUGE-B.g,a=A.F.n,b=B.F.n,det=cr(a,b);d=[(ra*b[1]-rb*a[1])/det,(a[0]*rb-b[0]*ra)/det]}
  st.a=add(st.a,d);return pick}
 // Lage der Vorschau für den Cursor p: frei = Mitte am Fadenkreuz; nahe einer Raumecke = Ecke in die Ecke; nahe einer Wand = Fuge
-function layout(p){const lv=C.M.cur,tolC=Math.max(.7,px(55));
+// Geht ein Lauf durch eine Wand und die andere Seite ist frei, hängt die Treppe gleich richtig herum am Fadenkreuz (Christian 26.12.2026)
+function layout(p){const r=lage(p),T=C.treppe2;if(!T||!r.st.fx||!['L','U','v4','v2'].includes(r.st.fx.form))return r;const alt=T.inWaenden(r.st);if(!alt.w)return r;
+ let q;ANDERS=true;try{q=lage(p)}finally{ANDERS=false}return T.besser(T.inWaenden(q.st),alt)?q:r}
+function lage(p){const lv=C.M.cur,tolC=Math.max(.7,px(55));
  const K=cornerAt(lv,p,tolC);
  if(K){const v=nrm(sub(p,K.X)),L=[];for(const d of [K.A.u,mul(K.A.u,-1),K.B.u,mul(K.B.u,-1)])if(!L.some(q=>dot(q,d)>.999))L.push(d);
   // Lauf von der Ecke weg in Richtung Cursor zuerst
@@ -68,7 +72,7 @@ function layout(p){const lv=C.M.cur,tolC=Math.max(.7,px(55));
  const st=mk([0,0],dir),b=bbox(outl(st)),g=C.gs?C.gs():.01;st.a=sub(p,[(b[0]+b[2])/2,(b[1]+b[3])/2]);st.a=[Math.round(st.a[0]/g)*g,Math.round(st.a[1]/g)*g];
  const pick=snapF(st,Math.max(.3,px(25)));
  const r={st,k:pick.length>1?'ecke':pick.length?'wand':'frei'};return C.fang2?C.fang2.trLayout(r,p,outl):r}// mod:fang2 zwischen zwei Wänden: Wandflucht, Breite = Lichtmass − 2 × Fuge
-function place(){if(!PV)return null;const s=PV.st,st=C.mkStair(C.M.cur,s.a,add(s.a,s.dir),s.w);st.a=[...s.a].map(v=>+v.toFixed(5));st.dir=[...s.dir];if(s.bm)st.bm={...s.bm};/* mod:fang2 */
+function place(){if(!PV)return null;const s=PV.st,st=C.mkStair(C.M.cur,s.a,add(s.a,s.dir),s.w);st.a=[...s.a].map(v=>+v.toFixed(5));st.dir=[...s.dir];if(s.fx)st.fx={...s.fx};if(s.bm)st.bm={...s.bm};/* mod:fang2 */
  C.M.stairs.push(st);C.drawPts=[];C.commitSel(st.id);const c=C.stairCalc(st);
  C.say(`Treppe ${st.id} gesetzt${PV.k==='zwischen'&&s.bm?' – zwischen zwei Wänden, Breite '+C.fm(st.w)+' m = Lichtmass '+C.fm(s.bm.lm)+' m − 2 × 2 cm':''/* mod:fang2 */}${PV.k==='ecke'?' – in der Ecke, Fuge '+Math.round(FUGE*100)+' cm zu beiden Wänden':PV.k==='wand'?' – an der Wand, Fuge '+Math.round(FUGE*100)+' cm':''}: ${c.n} Steigungen à ${(c.r*100).toFixed(1)} cm. Nächste Treppe: klicken · Leertaste dreht · Esc beendet.`);return st}
 const trOn=()=>C.tool==='treppe'&&inPlan()&&!(C.drawPts&&C.drawPts.length);
