@@ -106,7 +106,9 @@ function lblAlong(a,b,at,side,s,col,tx,anc='middle'){const A=W2S(a),B=W2S(b),u=n
  const fs=Math.max(7,C.T(1.8)),nn=[Math.sin(an*Math.PI/180),-Math.cos(an*Math.PI/180)],q=add(W2S(at),mul(nn,side>0?fs*.45:-fs*1.15));
  return`<text x="${f1(q[0])}" y="${f1(q[1])}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${anc}" transform="rotate(${an.toFixed(2)} ${f1(q[0])} ${f1(q[1])})" pointer-events="none"${tx?` data-tx="${tx}"`:''}>${s}</text>`}
 function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.${w}`;let o='';
- if(extra){o+=daSym(f.D,col)+`<text x="${f1(W2S(f.D)[0]+.2*C.pv.s)}" y="${f1(W2S(f.D)[1]-.06*C.pv.s)}" font-size="${f1(Math.max(7,C.T(1.8)))}" font-family="${C.FONT}" fill="${col}" pointer-events="none">DA</text>`;
+ // Christian 25.12.2026 22:00: «Abdichtung 1.5 %», «DA», Pfeil und Kote lagen übereinander → DA hinter dem Ablauf (in Pfeilrichtung weiter), Kote am Ablauf unter dem Pfeil
+ const pA=W2S(f.a),pB=W2S(f.b),pu=nrm(sub(pB,pA));let pan=Math.atan2(pu[1],pu[0]);if(pan>Math.PI/2)pan-=Math.PI;if(pan<=-Math.PI/2)pan+=Math.PI;const nUeber=[Math.sin(pan),-Math.cos(pan)]/* Seite des Pfeiltexts */;
+ if(extra){const dq0=W2S(f.D),R0=.15*C.pv.s,fs0=Math.max(7,C.T(1.8)),vv=len(sub(pB,pA))>1?pu:[1,0],tp=add(dq0,mul(vv,R0+fs0*.35));o+=daSym(f.D,col)+`<text data-g6da="1" x="${f1(tp[0])}" y="${f1(tp[1]+fs0*.35)}" font-size="${f1(fs0)}" font-family="${C.FONT}" fill="${col}" text-anchor="${Math.abs(vv[0])<.35?'middle':vv[0]>0?'start':'end'}" pointer-events="none">DA</text>`;
   o+=arrowSvg(f.a,f.b,col)+lblAlong(f.a,f.b,mul(add(f.a,f.b),.5),1,fmG(f.g)+' %',col,tx('g'))}
  // Koten am Anfang und an der Spitze (unter der Linie, nach aussen)
 /* Stelzlager: Koten am Pfeil = Höhe der Abdichtung (Pfeiltext «Abdichtung …»), Belag waagrecht im Stempel */
@@ -121,7 +123,9 @@ function feldSvg(t,f,F,col,id,extra){const tx=w=>`g6:${esc(id)}:${t.ci}.${f.i}.$
   rot=(w,a)=>[w[0]*Math.cos(a)-w[1]*Math.sin(a),w[0]*Math.sin(a)+w[1]*Math.cos(a)],
   wahl=(q,w,d)=>{for(const a of [0,.6,-.6,1.2,-1.2,1.57,-1.57]){const w2=rot(w,a);if(frei(q,w2,d))return w2}return w};
  const at=(q,w,d)=>{const x=q[0]+w[0]*d,y=q[1]+w[1]*d+fs*.35;return[x,y]},kp=(q,txt,w,ww,d)=>{const [x,y]=at(q,ww,d);return`<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${Math.abs(ww[0])<.35?'middle':ww[0]>0?'start':'end'}" pointer-events="none" data-g6kt="${w}" data-tx="${tx(w)}">${txt}</text>`};
- {const k1=C.ruhelage?C.ruhelage.k():1/* fester Abstand auf dem Papier, gleicher Ort bei jedem Zoom */,dA=Math.max(12*k1,r*2)+C.T(1.8)*1.1,dB=Math.max(14*k1,R+8*k1)+C.T(1.8)*1.1;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,v,dA),dA)+kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,mul(v,-1),dB),dB)}
+ {const k1=C.ruhelage?C.ruhelage.k():1/* fester Abstand auf dem Papier, gleicher Ort bei jedem Zoom */,dA=Math.max(12*k1,r*2)+C.T(1.8)*1.1,dB=Math.max(14*k1,R+8*k1)+C.T(1.8)*1.1;const unter=mul(nUeber,-1),auf=Math.abs(dot(v,pu))>.7/* liegt der Pfeil auf der Linie Hochpunkt–Ablauf: Kote unter den Pfeil */,vb=auf?unter:mul(v,-1),va=auf?unter:v;o+=kp(hq,C.kote(zAt(t,H,F)),'a',wahl(hq,va,dA),dA);
+  if(auf&&len(sub(pB,pA))>fs*3){/* Kote am Ablauf unter die Pfeilspitze vor dem Ablauf, Schrift endet dort (frei von DA, Brüstung und Pfeiltext) */const q=add(add(dq,mul(pu,-(R+4*k1))),mul(unter,fs*1.05)),an=pu[0]>=0?'end':'start';o+=`<text x="${f1(q[0])}" y="${f1(q[1]+fs*.35)}" font-size="${f1(fs)}" font-family="${C.FONT}" fill="${col}" text-anchor="${an}" pointer-events="none" data-g6kt="b" data-tx="${tx('b')}">${C.kote(zAt(t,f.D,F))}</text>`}
+  else o+=kp(dq,C.kote(zAt(t,f.D,F)),'b',wahl(dq,vb,dB),dB)}
  return o}
 function g6Plan(t,col,id){const F=felder(t);if(!F.length)return'';let o='<g pointer-events="none" data-g6="'+esc(id)+'">';const {grat,kehle}=linien(t,F);
  const T=C.T,dashG=`stroke-dasharray="${f1(Math.max(3,T(4)))} ${f1(Math.max(1.5,T(.8)))} ${f1(Math.max(.6,T(.3)))} ${f1(Math.max(1.5,T(.8)))}"`,dashK=`stroke-dasharray="${f1(Math.max(2,T(1.5)))} ${f1(Math.max(1.5,T(.8)))}"`;

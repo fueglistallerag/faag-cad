@@ -421,7 +421,7 @@ const TTPL=[
  {id:'T80',name:'Innentür 80/200',w:.8,h:2.0},
  {id:'T90',name:'Innentür 90/210',w:.9,h:2.1},
  {id:'T100',name:'Haustür 100/210',w:1.0,h:2.1},
- {id:'T120',name:'Haustür 120/220',w:1.2,h:2.2}];// mod:leibung in der gedämmten Aussenwand sind das Durchgangsmasse, das Rohmass rechnet tuerRoh
+ {id:'T120',name:'Haustür 120/220',w:1.2,h:2.2}];// mod:leibung Durchgangsmasse, das Rohmass rechnet tuerRoh
 const FMAT=['Holz-Metall','Holz','Kunststoff','Metall'];
 const LAGE={mw:'aussen Mauerwerk bündig',innen:'innen bündig',daemm:'aussen Dämmung bündig'};
 const NUTZ={Wohnen:'HNF',Schlafen:'HNF',Kochen:'HNF','Bad/WC':'NNF',Abstellen:'NNF',Verkehr:'VF',Technik:'FF'};
@@ -594,11 +594,13 @@ function tuerLicht(o){return o.ea==='haustuer'?o.w-Math.max(.2,Math.min(o.w-.6,+
 // Eingegebenes Mass (Christian 25.12.2026: «Das Mass, welches wir die Aussentüre definieren, sollte das Durchgangsmass sein»; Garagentor: fertige Höhe).
 // o.w/o.h bleiben immer das Rohmass, umgerechnet wird nur bei der Eingabe und beim Anschreiben. o.dg = Durchgang ist eingegeben und bleibt, wenn die Dämmung ändert.
 const r5z=v=>Math.round(v*1e5)/1e5;
-function tuerZu(o){const L=leibO(o);return!L?{w:0,h:0}:o.ea==='garage'?{w:0,h:L.b}:{w:r5z(o.w-tuerLicht(o)),h:tuerR(o)}}
+// Innentür: die Zarge nimmt je Seite die halbe Zargenbreite weg (Normzarge 4 cm: 80 Durchgang = 88 roh, Christian 25.12.2026). Türtypen führen ihr Mass selbst (ML/LD).
+function zargeZu(o){if(o.kind!=='tuer'||o.art||o.ea||o.ft||o.oa==='s'||/schiebe|HS/i.test(o.tpl||''))return{w:0,h:0};const Z=window.CAD&&CAD.zarge,m=Z&&Z.mass(o);return m?{w:r5z(m.rb-m.lb),h:r5z(m.rh-m.lh)}:{w:.08,h:.04}}
+function tuerZu(o){const L=leibO(o);return!L?zargeZu(o):o.ea==='garage'?{w:0,h:L.b}:{w:r5z(o.w-tuerLicht(o)),h:tuerR(o)}}
 function tuerMass(o,k){return k==='w'||k==='h'?r5z(o[k]-tuerZu(o)[k]):o[k]}
 function tuerRoh(w,T,x){if(!w||!T||/^FT_/.test(T.id||''))return T;const o=Object.assign({kind:'tuer',wall:w.id,tpl:T.id},T,T.x||{},x||{},{w:T.w,h:T.h}),z=tuerZu(o);return z.w||z.h?Object.assign({},T,{w:r5z(T.w+z.w),h:r5z(T.h+z.h),dg:1}):T}
 // Zeile unter dem Türmass im Werkplan: oben steht der Durchgang, hier das Rohmass
-function tuerZeile(o,fs){return M&&o.ea!=='garage'&&scale<=50&&leibO(o)?`<text y="${(fs*2.25).toFixed(1)}" font-size="${(fs*.8).toFixed(1)}" data-dg="roh">roh ${fmD(o.w)}/${fmD(o.h)}</text>`:''}
+function tuerZeile(o,fs){return M&&o.ea!=='garage'&&scale<=50&&tuerZu(o).w?`<text y="${(fs*2.25).toFixed(1)}" font-size="${(fs*.8).toFixed(1)}" data-dg="roh">roh ${fmD(o.w)}/${fmD(o.h)}</text>`:''}
 const tuerLD=o=>tuerZeile(o,1)?'LD ':'';// «LD» = lichter Durchgang, wie bei den Türtypen
 function lapO(o){if(o&&o.kind==='tuer'){const L=leibO(o);return L?L.b:0}if(!o||o.kind!=='fenster'||o.lage==='innen')return 0;const T=o.ft&&window.CAD&&CAD.ftypen&&CAD.ftypen.typ?CAD.ftypen.typ(o.ft):null,rb=T?+T.rb||RAHMEN:RAHMEN,fr=o.frei!=null&&isFinite(+o.frei)?+o.frei:T&&T.frei!=null?+T.frei:FREI;return Math.max(0,Math.min(rb,rb-fr))}
 function wallPieces(w,cb,opts={}){
@@ -1079,7 +1081,7 @@ function openSym(x,w,isS){
   else s+=L(pt(I,lo,I.d[0]),pt(I,lo,I.d[n]),lw(.25))+L(pt(I,hi,I.d[0]),pt(I,hi,I.d[n]),lw(.25));
   // Türmass wie im Werkplan: Breite über Höhe, auf der Seite ohne Flügel
   const tp=W2S(add(pt(I,x.t,0),mul(I.n,-sg*(I.T/2+pm(4))))),fs=T(2.0);let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
-  if(fs>=5){s+=`<g pointer-events="none" font-family="${FONT}" font-size="${fs}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${tp[0]},${tp[1]}) rotate(${ang})">${x.nr?`<text y="${-fs*1.3}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${-fs*.15}" data-tx="o:${x.id}:w">${tuerLD(x)}${fmD(tuerMass(x,'w'))}</text><line x1="${-fs*1.1}" x2="${fs*1.1}" y1="${fs*.2}" y2="${fs*.2}" stroke="currentColor" stroke-width=".7"/><text y="${fs*1.15}" data-tx="o:${x.id}:h">${fmD(tuerMass(x,'h'))}</text>${tuerZeile(x,fs)}</g>`}// mod:inline data-tx
+  if(fs>=5){s+=`<g pointer-events="none" font-family="${FONT}" font-size="${fs}" fill="${isS?'#0a84ff':'#111'}" text-anchor="middle" transform="translate(${tp[0]},${tp[1]}) rotate(${ang})">${scale<=50&&x.kind==='tuer'&&window.CAD&&CAD.werk50?CAD.werk50.tuerText(x,fs,'#9a5b13')/* mod:schluss Aussentür: gleiche Nummer wie in der Türliste */:x.nr?`<text y="${-fs*1.3}" fill="#9a5b13" data-tx="o:${x.id}:nr">${esc(x.nr)}</text>`:''}<text y="${-fs*.15}" data-tx="o:${x.id}:w">${tuerLD(x)}${fmD(tuerMass(x,'w'))}</text><line x1="${-fs*1.1}" x2="${fs*1.1}" y1="${fs*.2}" y2="${fs*.2}" stroke="currentColor" stroke-width=".7"/><text y="${fs*1.15}" data-tx="o:${x.id}:h">${fmD(tuerMass(x,'h'))}</text>${tuerZeile(x,fs)}</g>`}// mod:inline data-tx
  }
  return `<g data-id="${x.id}">${s}</g>`;
 }
@@ -1513,7 +1515,7 @@ function elevData(){joints();const E=ELX||elevSetup();if(!ELX&&E.teile&&HOOKS.el
      items.push({t:'f',d:Math.min(...box),u0:Math.min(...us),u1:Math.max(...us),z0:zb,z1:zt});
      items.push({t:o.kind==='fenster'?'w':'d',d:Math.min(...box)-0.002,u0:Math.min(...us)+lap,u1:Math.max(...us)-lap,z0:zb,z1:zt-lap,o,aus,bank:aus&&o.kind==='fenster'&&o.sill>0.05,lap})}}for(let k=nW;k<items.length;k++)items[k].wid=w.id/* mod:fassade4 Herkunft für die Verdeckung */}
   // Decke und Boden
-  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);const nd=CAD.wandDecke&&!CAD.wandDecke(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core)){if(nd)p.nd=1;/* mod:wandhoehe keine Decke darüber */fp.push(p)}})});
+  const fp=[];M.walls.filter(w=>w.lv===lv.id).forEach(w=>{const I=infC.get(w.id),ex=hasD(w);const nd=CAD.wandDecke&&!CAD.wandDecke(w);wallPieces(w,(k,p)=>{if(!(ex&&k>I.core))for(const q of STX.unterLauf?STX.unterLauf(w,p):[p]/* mod:treppebau im Treppenloch keine Decke */){if(nd)q.nd=1;/* mod:wandhoehe keine Decke darüber */fp.push(q)}})});
   M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id}).forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=hasD(w)?I.core+1:I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[n]),pt(I,o.t-o.w/2,I.d[n])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id));// mod:treppedach mod:bauteile
   M.rooms.filter(r=>r.lv===lv.id).forEach(r=>{let parts=CAD.huelle&&CAD.huelle.gedeckt?CAD.huelle.gedeckt(r):[r.poly];/* mod:balkon Loggia: Decke nur über dem gedeckten Teil */for(const hb of holes)parts=parts.flatMap(q=>rectCut(q,hb));fp.push(...parts)});
@@ -1720,7 +1722,7 @@ function bau3(){
     if(noIso&&hasD&&k>m.I.core)return;
     if(m.lb){const b=B(isS?'sel':m.l[0]),zl=z0+(m.lb[2].sill||0);prism(b.a,b.ids,w.id,p,zl,zl+m.lb[2].h);return}// mod:leibung
     const key=isS?'sel':(M.pv==='umbau'&&w.ab)?'abbr':(M.pv==='umbau'&&hasB()&&(w.ph||'n')==='n')?'neu':m.l[0]/* mod:phasen2 */,b=B(key);
-    const ext=k>m.I.core;const q0=ext&&i===0?z0-slabT:z0,q1=WN||(ext?lv.z+lv.h:top);if(NIV)CAD.nische.prismen(w,p,k,q0,q1,z0,(q,a,c)=>prism(b.a,b.ids,w.id,q,a,c));else prism(b.a,b.ids,w.id,p,q0,q1);// mod:nische Rücksprung
+    const ext=k>m.I.core;const q0=ext&&i===0?z0-slabT:z0,q1=WN||(ext?lv.z+lv.h:top);if(NIV)CAD.nische.prismen(w,p,k,q0,q1,z0,(q,a,c)=>prism(b.a,b.ids,w.id,q,a,c));else if(!(STX.wand3&&STX.wand3(b,w,p,q0,q1,z0))/* mod:treppebau unter dem Lauf */)prism(b.a,b.ids,w.id,p,q0,q1);// mod:nische Rücksprung
    },{lap:true});
    // Brüstung und Sturz
    const I=infC.get(w.id);
@@ -1728,7 +1730,7 @@ function bau3(){
     I.ly.forEach((l,k)=>{if(noIso&&hasD&&k>I.core)return;const p=[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])],b=B(isS?'sel':l[0]);
      const ext=k>I.core,zt0=WN||(ext?lv.z+lv.h:top);
      if(o.sill>0.01)prism(b.a,b.ids,w.id,p,ext&&i===0?z0-slabT:z0,z0+o.sill);
-     if(z0+o.sill+o.h<zt0-0.01)prism(b.a,b.ids,w.id,p,z0+o.sill+o.h,zt0)});
+     if(z0+o.sill+o.h<zt0-0.01&&!(STX.wand3&&STX.wand3(b,w,p,z0+o.sill+o.h,zt0,z0)))prism(b.a,b.ids,w.id,p,z0+o.sill+o.h,zt0)});
     {const L=noIso?null:leibO(o);if(L){const b=B(isS?'sel':'daemm'),zt=z0+(o.sill||0)+o.h;prism(b.a,b.ids,w.id,[pt(I,lo,L.d0),pt(I,hi,L.d0),pt(I,hi,L.dn),pt(I,lo,L.dn)],zt-L.b,zt)}}// mod:leibung am Sturz
     // Fenster / Tür
     const n=I.ly.length,isO=sel===o.id||hl.has(o.id);
@@ -1746,7 +1748,7 @@ function bau3(){
    }
   }
   // Decke / Boden = Fussabdruck aus Räumen und Wänden
-  const fp=[];M.walls.filter(w=>w.lv===lv.id&&(!CAD.wandDecke||CAD.wandDecke(w)||i===0)).forEach(w=>wallPieces(w,(k,p,m)=>{if(k<=m.I.core)fp.push(p)}));
+  const fp=[];M.walls.filter(w=>w.lv===lv.id&&(!CAD.wandDecke||CAD.wandDecke(w)||i===0)).forEach(w=>wallPieces(w,(k,p,m)=>{if(k<=m.I.core)fp.push(...(STX.unterLauf?STX.unterLauf(w,p):[p]))/* mod:treppebau */}));
   const opsHere=M.open.filter(o=>{const w=M.walls.find(x=>x.id===o.wall);return w&&w.lv===lv.id});
   opsHere.forEach(o=>{const w=M.walls.find(x=>x.id===o.wall),I=infC.get(w.id),n=I.ly.length;fp.push([pt(I,o.t-o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[0]),pt(I,o.t+o.w/2,I.d[I.core+1]),pt(I,o.t-o.w/2,I.d[I.core+1])])});
   const holes=M.stairs.filter(x=>x.lv===lv.id).flatMap(stHoles).concat(HX(lv.id),STX.keile?STX.keile(lv.id):[]/* mod:treppebau schräge Unterkante */);// mod:treppedach mod:bauteile
@@ -1871,7 +1873,7 @@ function renderProps(){
   h+=`<div class="btns"><button class="ib" data-act="flip">Innen/Aussen tauschen</button><button class="ib rot" data-act="del">Löschen</button></div>`}
  if(k==='open'){const w=M.walls.find(x=>x.id===el.wall);const [lo]=clear(w);
   h=`<p class="ttl">${esc(on(el))}</p><p class="sub">in Wand ${w.id} (${esc(WT[w.type].kurz)})</p>`;
-  h+=row('Vorlage',opt('tpl',el.tpl,(el.kind==='fenster'?FTPL:TTPL).map(t=>[t.id,t.name])))+(el.kind==='tuer'&&leibO(el)?row('Durchgang Breite cm',num('w',r5z(tuerMass(el,'w')*100)))+row('Durchgang Höhe cm',num('h',r5z(tuerMass(el,'h')*100))):/* mod:leibung */row('Breite cm',num('w',cm(el.w)))+row('Höhe cm',num('h',cm(el.h))));
+  h+=row('Vorlage',opt('tpl',el.tpl,(el.kind==='fenster'?FTPL:TTPL).map(t=>[t.id,t.name])))+(el.kind==='tuer'&&tuerZu(el).w?row('Durchgang Breite cm',num('w',r5z(tuerMass(el,'w')*100)))+row('Durchgang Höhe cm',num('h',r5z(tuerMass(el,'h')*100))):/* mod:leibung */row('Breite cm',num('w',cm(el.w)))+row('Höhe cm',num('h',cm(el.h))));
   if(el.kind==='fenster')h+=row('Brüstung cm',num('sill',cm(el.sill)))+row('Material',opt('mat',el.mat,FMAT.map(x=>[x,x])))+row('Lage',opt('lage',el.lage,Object.entries(LAGE)));
   else h+=row('Anschlag',opt('hinge',el.hinge,[['l','links'],['r','rechts']]))+row('Aufgehen',opt('swing',el.swing,[['in','zur Innenseite'],['out','zur Aussenseite']]));
   h+=phRow(el);
@@ -1909,7 +1911,7 @@ function checks(){
   if(['Wohnen','Schlafen','Kochen'].includes(r.nutz)){if(!f.length)out.push(['f',`${lv} · ${r.name}: kein Fenster.`,r.id]);else if(fa<A/10)out.push(['w',`${lv} · ${r.name}: Fensterfläche ${fm(fa)} m² unter 1/10 der Bodenfläche (Richtwert ${fm(A/10)} m²).`,r.id])}
   if(!ws.some(o=>o.kind==='tuer'))out.push(['i',`${lv} · ${r.name}: keine Tür.`,r.id]);}
  for(const o of M.open){if(o.kind==='tuer'&&!o.art){const g=anschlag(o);/* mod:bauteile; mod:pruef7 Aufschlagseite */if(g!=null){if(g<0.0995)out.push(['f',`${on(o)}: Anschlag nur ${cm(g)} cm bis zur Wand, mind. 10 cm.`,o.id])}}
-  if(o.kind==='tuer'&&o.art!=='nische'&&o.w<0.8)out.push(/* mod:bauteile */['i',`${on(o)}: lichte Breite ${cm(o.w)} cm, hindernisfrei (SIA 500) mind. 80 cm.`,o.id]);
+  /* mod:leibung Durchgang mind. 80 cm wird dort für jede Tür geprüft */
   const w=M.walls.find(x=>x.id===o.wall);if(!w){out.push(['f',`${on(o)} hat keine Wand.`,o.id]);continue}const [lo,hi]=clear(w);if(o.t-o.w/2<lo-0.005||o.t+o.w/2>hi+0.005)out.push(['f',`${on(o)} ragt über die Wand hinaus.`,o.id])}
  for(const st of M.stairs){const c=stairCalc(st),sm=2*c.r+c.g;if(STX.chk)continue;/* mod:treppedach: Prüfung in mod/treppedach.js */if(sm<0.59||sm>0.65)out.push(['w',`Treppe ${st.id}: Schrittmass ${(sm*100).toFixed(1)} cm ausserhalb 59–65 cm (2 h + a).`,st.id]);if(st.w<0.9)out.push(['i',`Treppe ${st.id}: Breite ${cm(st.w)} cm.`,st.id])}
  for(const w of M.walls){const I=infC.get(w.id);for(const P of [w.a,w.b])for(const o of M.open){const x=M.walls.find(q=>q.id===o.wall);if(!x||x===w||x.lv!==w.lv)continue;const X=infC.get(x.id);if(Math.abs(cr(I.u,X.u))<0.5)continue;const rel=sub(P,X.a);if(Math.abs(cr(X.u,rel))>X.T/2+0.02)continue;const al=dot(rel,X.u);if(al+I.T/2>o.t-o.w/2+0.001&&al-I.T/2<o.t+o.w/2-0.001)out.push(['f',`Wand stösst in ${on(o)}.`,o.id])}}
@@ -2350,7 +2352,7 @@ window.__cadLadeFehler=async function(){const V=((document.querySelector('script
  const f=await fehlt().catch(()=>null),t=f?'Die Datei '+f+' kam nicht an.':'Ein Teil des CAD liess sich nicht laden.';
  if(window.CAD&&window.CAD.ladeFehler)window.CAD.ladeFehler(t+' Bitte neu laden.');else console.error(t)};
 </script>
-<script type="module" src="mod/index.js?v=20261226-0124" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
+<script type="module" src="mod/index.js?v=20261226-0210" onerror="window.__cadLadeNeu=1;window.__cadLadeFehler()"></script>
 <script type="module">if(window.CAD){if(window.__modOK){window.CAD.start();try{sessionStorage.removeItem('cadNeuversuch')}catch(e){}}else if(!window.__cadLadeNeu)window.CAD.ladeFehler()}</script>
 </body>
 </html>
