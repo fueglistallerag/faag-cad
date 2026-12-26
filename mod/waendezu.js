@@ -67,7 +67,7 @@ function joinL(A,B,dry){const IA=A.I,IB=B.I;
 // B stösst an die durchlaufende Wand O (ganze Wand oder ein Paar in einer Flucht: hosts)
 function nearLines(B,O){const IO=O.I,side=dot(B.ib,IO.n)>0?1:-1,nl=IO.ly.length,face=side>0?0:nl,cn=side>0?IO.core:IO.core+1;return{Lf:lineOf(IO,face),Lc:lineOf(IO,cn),pen:face!==cn}}
 const offB=(B,L)=>dot(sub(L.q,B.P),B.ib);// Lage einer Linie entlang B (grösser = weiter im Körper von B)
-function joinT(B,O,hosts){const IB=B.I;let {Lf,Lc,pen}=nearLines(B,O);if(B.w.vw)pen=false;// mod:vorwandstd Vorwand stösst stumpf an die Wandfläche, nie durch eine innere Schicht hindurch (Christian 26.12.2026: «Ecke nicht schön und sauber»)
+function joinT(B,O,hosts){const IB=B.I;let {Lf,Lc,pen}=nearLines(B,O);
  if(hosts&&hosts.length>1){// Paar in einer Flucht: äusserste Fläche gilt, Kern nur hindurch, wenn beide Hälften gleich aufgebaut sind
   const N=hosts.map(h=>nearLines(B,h));const f=N.reduce((a,b)=>offB(B,b.Lf)>offB(B,a.Lf)?b:a);Lf=f.Lf;
   pen=N.every(x=>x.pen&&Math.abs(offB(B,x.Lf)-offB(B,N[0].Lf))<.002&&Math.abs(offB(B,x.Lc)-offB(B,N[0].Lc))<.002);Lc=N[0].Lc;
@@ -78,7 +78,7 @@ function joinT(B,O,hosts){const IB=B.I;let {Lf,Lc,pen}=nearLines(B,O);if(B.w.vw)
  if(pen)for(const h of hosts||[O])cutHost(h,B);
  return true}
 // Aussparung in den Schichten der durchlaufenden Wand zwischen Fläche und Kern, wo der Kern von B hindurchgeht
-function cutHost(O,B){if(B.w.vw)return;const IO=O.I,IB=B.I,side=dot(B.ib,IO.n)>0?1:-1,nl=IO.ly.length,b1=lineOf(IB,IB.core),b2=lineOf(IB,IB.core+1);
+function cutHost(O,B){const IO=O.I,IB=B.I,side=dot(B.ib,IO.n)>0?1:-1,nl=IO.ly.length,b1=lineOf(IB,IB.core),b2=lineOf(IB,IB.core+1);
  const ks=[];if(side>0)for(let k=0;k<IO.core;k++)ks.push(k);else for(let k=IO.core+1;k<nl;k++)ks.push(k);
  const EO=C.J.get(O.w.id);
  for(const k of ks){const s1=sOn(IO,IO.d[k],b1),s2=sOn(IO,IO.d[k],b2),t1=sOn(IO,IO.d[k+1],b1),t2=sOn(IO,IO.d[k+1],b2);

@@ -138,8 +138,7 @@ function setGr(e,w,d){const S=SYM[e.s];if(!S)return 'Unbekanntes Symbol.';if(w!=
  if(w!=null&&!(C.reihe&&C.reihe.ist(e))){if(!(w>=.2&&w<=(S.mx||12)))return `Breite zwischen 20 und ${(S.mx||12)*100} cm.`/* mod:aussen Zaun, Hecke länger */;e.w=Math.round(w*1000)/1000}
  if(d!=null){if(!(d>=.2&&d<=12))return 'Tiefe zwischen 20 und 1200 cm.';e.d=Math.round(d*1000)/1000}
  const a1=Z.symXf(e)([0,0]);e.p=[e.p[0]+a0[0]-a1[0],e.p[1]+a0[1]-a1[1]];// Ecke an der Wand bleibt stehen
- const hw=w!=null&&C.wandmoebel?C.wandmoebel.einrichten(e):'';/* mod:wandmoebel nicht in die Seitenwand wachsen */
- C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+cm1(ww)+'×'+cm1(dd)+' cm.'+(hw?' '+hw:'')}
+ C.commit();const [ww,dd]=Z.symSize(e);return (S.n||'Symbol')+' '+cm1(ww)+'×'+cm1(dd)+' cm.'}
 const num=t=>{let n=parseFloat(String(t).replace(',','.'));if(!isFinite(n))return NaN;return n>=20?n/100:n};// 90 = 90 cm, 0.9 = 0.90 m
 C.TXX=C.TXX||{};
 C.TXX.zs={get:(id,f)=>{const e=C.findAny(id);if(!e||!SYM[e.s])return null;const [w,d]=Z.symSize(e);return cm1(f==='d'?d:w)},
