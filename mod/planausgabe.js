@@ -42,8 +42,7 @@ let DR=null;
 C.TOOLS.push(['wolke','Wolke','C','<path d="M5 15a3 3 0 0 1 1-5 4 4 0 0 1 7-2 3.5 3.5 0 0 1 6 3 3 3 0 0 1-1 5.5H7A3 3 0 0 1 5 15z"/><path d="M15 3l2 3h-4z"/>']);C.toolsUI();
 C.HOOKS.toolOpt.push(t=>t==='wolke'?'<h4>Änderungswolke</h4><p class="sub">Rahmen um die Änderung aufziehen (Grundriss, Schnitt, Fassade oder direkt auf dem Blatt). Danach Datum, Text und Grund eingeben: die Blätter mit dieser Ansicht bekommen den nächsten Index.</p>':'');
 function wolkeTool(){C.tool='wolke';C.drawPts=[];C.preview=null;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t==='wolke'));C.toolOpt();C.renderPlan()}
-// Im Schnitt/in der Fassade würde der Kern auf den Grundriss wechseln: dort direkt einschalten
-$('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b&&b.dataset.t==='wolke'&&(C.viewMode==='schnitt'||C.viewMode==='ansicht')){e.stopImmediatePropagation();wolkeTool()}},true);
+(C.HOOKS.toolAnsicht=C.HOOKS.toolAnsicht||[]).push(t=>t==='wolke');// geht auch in Schnitt und Fassade
 C.HOOKS.keys.push((e,k)=>{if(k==='q'&&(C.viewMode==='schnitt'||C.viewMode==='ansicht')){wolkeTool();return true}return false});
 C.HOOKS.down.push((e,p)=>{if(C.tool!=='wolke'||e.button!==0)return false;const v=viewKey();if(!v)return false;DR={v,a:p,b:p};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true});
 C.HOOKS.move.push((e,p)=>{if(!DR||DR.v.startsWith('p:'))return false;DR.b=p;C.renderPlan();return true});

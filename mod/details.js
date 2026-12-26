@@ -428,6 +428,7 @@ function bar(){let b=$('#detbar');if(!b){b=document.createElement('div');b.id='d
  b.innerHTML=`<button class="ib" data-db="rect" style="${on(ZIEH&&FORM==='rect')}" title="Detail 1:20 aufziehen: Rechteck über den Übergang">Detail aufziehen</button><button class="ib" data-db="kreis" style="${on(ZIEH&&FORM==='kreis')}" title="Detail 1:20 aufziehen: Kreis vom Mittelpunkt aus">Detail Kreis</button><button class="ib" data-db="auf" style="${on(C.M.aufLab!==false)}" title="Schichten der Aufbauten im Schnitt anschreiben">Aufbauten beschriften</button>`}
 H.refresh.push(bar);
 H.refresh.push(()=>{});const vw=()=>C.viewMode,mine=()=>['det','abw','dbib'].includes(vw());
+(H.toolAnsicht=H.toolAnsicht||[]).push(t=>{ZIEH=t==='detail'&&C.viewMode==='schnitt';bar();if(!ZIEH)return null;setTimeout(()=>C.say('Rechteck um den Übergang im Schnitt ziehen (Kreis: oben «Detail Kreis»).'));return'sel'});// mod:messen Werkzeug «Detail» bleibt im Schnitt
 H.down.push((e,p)=>{
  const ref=e.target.closest&&e.target.closest('[data-detref]');if(ref&&e.button===0&&(vw()==='plan'||vw()==='schnitt')&&!DR){openDet(ref.dataset.detref);return true}
  if(vw()==='dbib'){const t=e.target.closest&&e.target.closest('[data-tdk]');if(t&&e.button===0)newDet(null,'rect',null,null,t.dataset.tdk);return true}

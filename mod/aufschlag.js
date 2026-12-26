@@ -21,6 +21,11 @@ function swingPts(o,w){const I=C.infC&&C.infC.get(w.id);if(!I)return null;const 
   P.push(add(h0,add(mul(cd,r*Math.cos(a)),mul(ld,r*Math.sin(a)))))}}
  return P}
 
+// so viele cm ragt das Hindernis in den Schwenkbereich (Türbreite minus Abstand zum Band)
+function fehlt(o,w,poly){const I=C.infC.get(w.id),n=I.ly.length,sg=o.swing==='in'?1:-1,l=o.hinge==='l',h=pt(I,o.t+(l?-1:1)*o.w/2,sg>0?I.d[0]:I.d[n]),c=mul(I.u,l?1:-1),v=mul(I.n,sg);let m=o.w;
+ poly.forEach((a,i)=>{const b=poly[(i+1)%poly.length],k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.01));for(let j=0;j<k;j++){const x=a[0]+(b[0]-a[0])*j/k-h[0],y=a[1]+(b[1]-a[1])*j/k-h[1];if(x*c[0]+y*c[1]>-.001&&x*v[0]+y*v[1]>-.001)m=Math.min(m,Math.hypot(x,y))}});
+ return Math.round((o.w-m)*200)/2}
+
 function obstacles(lvId){const M=C.M,out=[],L=M.levels||[],ix=id=>L.findIndex(l=>l.id===id),here=ix(lvId);
  for(const k of M.kamine||[]){if(k.lv&&k.lv!==lvId)continue;
   const nm=k.art==='lueftung'?'Lüftung':k.art==='schacht'?'Schacht':k.art&&k.art!=='kamin'?'Dachaufbau':'Kamin';
@@ -38,7 +43,7 @@ function check(){const M=C.M,out=[];if(!M||!M.open)return out;
   if(/schiebe|HS/i.test(o.tpl||'')||o.oa==='s')continue;
   const w=M.walls.find(x=>x.id===o.wall);if(!w)continue;const P=swingPts(o,w);if(!P)continue;
   for(const ob of obstacles(w.lv)){if(P.some(p=>inPoly(p,ob.poly))){
-   out.push([ob.sev,`Tür ${o.nr||o.id}: ${ob.name} steht im Aufschlag, die Tür geht nicht ganz auf.`,o.id]);break}}}
+   out.push([ob.sev,`Tür ${o.nr||o.id}: ${ob.name} steht im Aufschlag, die Tür geht nicht ganz auf.${(x=>x>0?` Es fehlen ${x} cm.`:'')(fehlt(o,w,ob.poly))}`,o.id]);break}}}
  return out}
 
 C.HOOKS.checks.push(check);
