@@ -37,12 +37,13 @@ function ausrichten(id){C.joints();const w=C.M.walls.find(x=>x.id===id);if(!w)re
  if(t){const O=t.O,den=cr(q,O.u);if(Math.abs(den)>1e-6)Q=add(P,mul(q,cr(sub(O.a,P),O.u)/den))}
  const nb=[w,...['a','b'].map(k=>A.eckeAn(w,k)).filter(Boolean).map(x=>x.o),...(e?['a','b'].map(k=>A.eckeAn(e.o,k)).filter(Boolean).map(x=>x.o):[])];
  const soll=[...new Set(nb)].filter(x=>A.isAW(x)).map(x=>({x,v:A.wlVal(x,'aussen')}));
+ const dst=A.drehStand(w.lv);// Innenwände an der schrägen Wand drehen mit
  A.eckeNach(w.lv,[[...F],Q]);C.joints();
  // Aussenmasse zurückholen: schräge Wand am anderen Ende gibt nach; ohne schräge Wand nur die ausgerichtete Wand und ihre Bezugswand
  const X=e&&!A.recht(info(w).u,info(e.o).u)?e.o:null,ende=x=>{for(const k of ['a','b']){const z=A.eckeAn(x,k);if(z&&(z.o===w||(X&&z.o===X&&x!==w)))return k}return null};
  const reihe=soll.filter(z=>z.x!==X&&(X||z.x===w||z.x===f.N)).sort((p,r)=>(p.x===w)-(r.x===w));
  for(let i=0;i<3;i++)for(const z of reihe){const k=z.x===w?(e?j:null):ende(z.x);if(k&&Math.abs(A.wlVal(z.x,'aussen')-z.v)>1e-7)A.laengeSetzen(z.x,k,'aussen',z.v)}
- C.joints();C.refitRooms=true;const fm=C.fmPlan||C.fm;
+ A.mitdrehen(dst);C.joints();C.refitRooms=true;const fm=C.fmPlan||C.fm;
  const anders=soll.filter(z=>z.x!==X&&fm(A.wlVal(z.x,'aussen'))!==fm(z.v));
  return `Wand ${wn(w)} steht rechtwinklig zu Wand ${wn(f.N)} (vorher ${gr(f.g)}° daneben).${anders.length?' Aussenmass angepasst: '+anders.map(z=>'Wand '+wn(z.x)+' '+fm(z.v)+' → '+fm(A.wlVal(z.x,'aussen'))).join(', ')+'.':' Die Aussenmasse sind gleich geblieben.'}`}
 H.checks.push(()=>{const o=[];try{for(const L of C.M.levels)for(const f of liste(L.id))

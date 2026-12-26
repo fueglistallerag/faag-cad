@@ -166,3 +166,5 @@ Wandmasse eintippen (mod/aussenmass.js, Christian 26.12.2026): ein getipptes Mas
 - `setzeAussen` legt die Achse T/2 nach innen, Ecken im Schnitt der Achsen, Dämmung immer aussen (Wand notfalls umgekehrt gespeichert). Tests mit Achsmassen setzen `CAD.bedienung2.REF='achse'`.
 - `HOOKS.vorWandWeg`: vor dem Löschen einer Aussenwand reichen die Nachbarn wieder bis zur Hausecke.
 - Aussenmasse, die nicht auf 0.5 cm aufgehen, meldet mod/rechtwinklig.js (`krumm`) mit «Auf ganzen / halben cm stellen».
+- Schräge Aussenwand dreht sich (Masseingabe, «Rechtwinklig stellen»): `drehStand`/`mitdrehen` in mod/aussenmass.js nehmen die genau parallelen und rechtwinkligen Innenwände, Treppen, Apparate mit (Test 339).
+- Raum tippen: Ecke klicken, «4 x 3.5», Enter (mod/eingabe.js `raumZiel`, Test 345), Nettomass innen.
