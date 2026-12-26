@@ -46,8 +46,8 @@ ok(par(st,bett.wa),'Stuhl nahe der schrägen Wand auf deren Flucht ('+st+'°)');
 await p.click('#topt [data-zsym="schrank_e"]');await klick([4.5,3.2]);
 await p.keyboard.press('Escape');await p.keyboard.press('v');await p.waitForTimeout(150);
 const li=await p.evaluate(()=>{const g=k=>document.querySelector(`#svg g[data-sym="${k}"]`);const da=k=>[...g(k).querySelectorAll('path')].some(x=>x.getAttribute('stroke-dasharray'));
- return{bett:!!g('bett160').dataset.lose&&da('bett160'),tisch:!!g('tisch4').dataset.lose&&da('tisch4'),einbau:!g('schrank_e').dataset.lose&&!da('schrank_e')}});
-ok(li.bett&&li.tisch,'Bett und Tisch gestrichelt (lose Möbel)');ok(li.einbau,'Einbauschrank normal (eingebaut)');
+ return{bett:!!g('bett160').dataset.lose&&da('bett160'),tisch:!!g('tisch4').dataset.lose&&da('tisch4'),einbau:!!g('schrank_e').dataset.lose&&da('schrank_e')}});
+ok(li.bett&&li.tisch,'Bett und Tisch gestrichelt (lose Möbel)');ok(li.einbau,'Einbauschrank gestrichelt wie das Bett (Christian 26.12.2026)');
 
 /* ---------- 1. Gesetztes Symbol anklicken: Liste zum Tauschen ---------- */
 const back0=await p.evaluate(id=>{const C=CAD,e=C.findAny(id),[w]=C.SYMB.symSize(e);return C.SYMB.symXf(e)([w/2,0])},bett.id);
