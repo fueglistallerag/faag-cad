@@ -33,6 +33,12 @@ ok(q.T.some(t=>t==='WAS')&&q.T.some(t=>t==='WAR-R'),'Leitungsart an der Linie (W
 const winkel=()=>ev(()=>{const v=CAD.kanal.rechnen(),N=v.N,d=(e)=>{const a=N[e.up].p,b=N[e.dn].p,L=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/L,(b[1]-a[1])/L]},w=(u,x)=>Math.acos(Math.max(-1,Math.min(1,u[0]*x[0]+u[1]*x[1])))*180/Math.PI;let mx=0,bo=0;
  for(const n of N){if(!n.out||n.sch||n.src.length)continue;const o=d(n.out);for(const e of n.in){if(e.stich)continue;const t=w(d(e),o);mx=Math.max(mx,t)}}for(const e of v.E)if(e.bogen)bo++;return{mx,bo}});
 {const w=await winkel();ok(w.mx<=46&&w.bo>0,'Richtungswechsel höchstens 45° je Bogen, Abzweige mit 45°: max '+w.mx.toFixed(1)+'°, Bogen '+w.bo)}
+// 1d) kurze Leitungen, wenig Bögen (Christian 26.12.2026): Schmutzwasser gerade in die Hauptleitung, keine Ecken; Rohr in wahrer Breite; Form fürs Messen
+{const q=await ev(()=>{const v=CAD.kanal.rechnen(),s=v.E.filter(e=>e.art==='s'),r=[...document.querySelectorAll('#plan [data-karohr="100"]')].map(l=>+l.getAttribute('stroke-width')),f=CAD.kanal.formen();
+ let lg=0;for(const e of s)lg+=Math.hypot(v.N[e.a].p[0]-v.N[e.b].p[0],v.N[e.a].p[1]-v.N[e.b].p[1]);return{bo:s.filter(e=>e.bogen).length,lose:s.filter(e=>e.dn===undefined).length,r,soll:.1*CAD.pv.s,lw:+CAD.lw(.5),f:f&&{k:f.kanten.length,kr:f.kreise.length,e:v.E.filter(e=>!e.red&&Math.hypot(v.N[e.a].p[0]-v.N[e.b].p[0],v.N[e.a].p[1]-v.N[e.b].p[1])>1e-6).length},lg}});
+ ok(q.bo===0&&q.lose===0,'Schmutzwasser ohne Ecken, alles hängt: Bogen '+q.bo+', Länge '+q.lg.toFixed(1)+' m');
+ ok(q.r.length&&q.r.every(w=>Math.abs(w-Math.max(q.soll,q.lw))<.05),'DN 100 gezeichnet 10 cm breit: '+q.r[0]+' px, soll '+Math.max(q.soll,q.lw).toFixed(2));
+ ok(q.f&&q.f.k===2*q.f.e&&q.f.kr>=2,'C.kanal.formen(): Rohrkanten und Kreise '+JSON.stringify(q.f))}
 // 1c) Fallstrang in der Vorwand der Nasszelle
 {const q=await ev(()=>{const C=CAD,wc=C.M.symb.find(e=>e.id==='KS1');let b=null;for(const w of C.M.walls){if(w.lv!=='EG'||!w.a||!w.b)continue;const d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),t=Math.max(0,Math.min(1,((wc.p[0]-w.a[0])*d[0]+(wc.p[1]-w.a[1])*d[1])/(L*L))),e=Math.hypot(wc.p[0]-w.a[0]-d[0]*t,wc.p[1]-w.a[1]-d[1]*t);if(!b||e<b.e)b={e,w}}
  wc.p=[2.0,7.45];const vw=C.bad3.vorwandAn(b.w,wc.p);C.select(null);C.commit();const v=C.kanal.rechnen(),s=v.Q.FS.find(s=>s.wc),w=C.M.walls.find(x=>x.vw&&x.id===(vw&&vw.id))||C.M.walls.find(x=>x.vw),d=[w.b[0]-w.a[0],w.b[1]-w.a[1]],L=Math.hypot(...d),e=Math.abs(((s.p[0]-w.a[0])*d[1]-(s.p[1]-w.a[1])*d[0])/L);return{vw:s.vw,e,lose:v.E.filter(e=>e.dn===undefined).length}});
