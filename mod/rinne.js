@@ -120,3 +120,7 @@ setTimeout(()=>H.elevPost&&H.elevPost.push(D=>{const E=D&&D.E;if(!E||!E.cut||!D.
   if(xb-xa>.003&&zA-.01-zL>.003)D.cuts.push({u0:xa,u1:xb,z0:zL,z1:zA-.01,mat:'daemm',art:'d_xps',thin:1,rinne:2,ftUnten:1});
   if(fb-fa>.003)D.cuts.push({u0:fa,u1:fb,z0:zL,z1:zA,mat:'frame',thin:1,ftUnten:2});
   (E._ftU||(E._ftU=[])).push({u:(xa+xb)/2,z:zL,o:r.o.id})}}),20);
+// Rahmen bis auf den Beton als ein Profil (Christian 26.12.2026: «Sichtbar dass dies der Rahmen vom Fenster ist, sollte durchgehende Linie
+// sein»): die Querlinie zwischen Verbreiterung und Rahmen darüber wird überdeckt, die Seitenlinien laufen durch
+H.elevDraw.push(D=>{if(!D||!D.E||!D.E.cut||!D.cuts)return'';let o='';for(const c of D.cuts){if(c.ftUnten!==2)continue;const sw=C.lw(.25),a=C.W2S([c.u0,c.z1]),b=C.W2S([c.u1,c.z1]),x0=Math.min(a[0],b[0])+sw*.6,x1=Math.max(a[0],b[0])-sw*.6;if(x1-x0<1)continue;
+ o+=`<rect data-ftdurch="1" x="${x0.toFixed(2)}" y="${(a[1]-sw*1.2).toFixed(2)}" width="${(x1-x0).toFixed(2)}" height="${(sw*2.4).toFixed(2)}" fill="#fff" stroke="none" pointer-events="none"/>`}return o});
