@@ -85,7 +85,7 @@ function plane3(bot){const D=[];for(const p of bot)if(!D.some(q=>len(sub(q,p))<1
 /* ================= Dachgeometrie ================= */
 let CACHE={k:null,g:null},INNER=false;
 function sigOf(r,top){const M=C.M,ws=M.walls.filter(w=>w.lv===top.id).map(w=>[w.a,w.b,w.type,w.bg||0]),ty=[...new Set(ws.map(w=>w[2]))].map(t=>C.WT[t]&&C.WT[t].layers);
- return JSON.stringify([r,M.levels.map(l=>[l.id,l.z,l.h,l.db||0]),ws,ty,M.walls.length])}
+ return JSON.stringify([r,C.flachdach&&r&&r.typ==='flach'?[C.flachdach.platten().map(p=>p.P),(t=>t&&t.ly)(C.flachdach.typ())]:0/* mod:flachdach */,M.levels.map(l=>[l.id,l.z,l.h,l.db||0]),ws,ty,M.walls.length])}
 // Daten umwandeln (alte Dächer): Flachdach ohne eigenen Vorsprung bündig, Wechsel Flach/Steil setzt den Standard
 function umwandeln(r){if(!r)return;if(!r.d4){r.d4=1;if(r.typ==='flach'&&!r.vorEig)r.vor=0;r.t4=r.typ;return}
  if(r.t4!==r.typ){if(!r.vorEig){if(r.typ==='flach')r.vor=0;else if(r.t4==='flach'&&!(+r.vor))r.vor=.5}r.t4=r.typ}}
@@ -98,12 +98,13 @@ function build(r,top,orig){const base=baseEdges(top.id);if(!base)return undefine
  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),bb=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
  const parts=convexParts(P),extra={poly:P,base:Bp,edges:base,roofEdges:roofE,vors:V,d4:1};
  if(r.typ==='flach'){const FA=C.FA,sTop=top.z+top.h-FA,zE=sTop+(+r.knie||0),d=+r.dicke||.41,z1=zE+d,solids=[];
-  const K=r.rand&&C.flachdach?C.flachdach.koerper(r,{zE,z1,base,roofE,V,versetzt:d=>offsetPoly(base,()=>d)}):null;// mod:flachdach Dachrand und Vordach
+  const K=C.flachdach&&C.flachdach.randVon(r)?C.flachdach.koerper(r,{zE,z1,base,roofE,V,versetzt:d=>offsetPoly(base,()=>d)}):null;// mod:flachdach Dachrand und Vordach
   if(K)solids.push(...K.solids);
-  for(const Q of K?convexParts(Bp):parts)for(const q of asQuads(Q)){const bot=q.map(p=>[p[0],p[1],zE]);solids.push({mat:'daemm',dach:1,ns:1,flach4:1,bot,top:bot.map(p=>[p[0],p[1],z1])})}
+  const EW=K&&C.dachw?C.dachw.gefaelle(r,{zE,z1,edges:base}):null;/* mod:dachwasser Gefälle in der Dämmung */
+  for(const Q0 of K?convexParts(Bp):parts)for(const Q of EW?C.dachw.teile(Q0,EW):[Q0])for(const q of asQuads(Q)){const bot=q.map(p=>[p[0],p[1],zE]);solids.push({mat:'daemm',dach:1,ns:1,flach4:1,bot,top:bot.map(p=>[p[0],p[1],EW?EW.zS(p):z1])})}
   let aw=.36;const Aw=C.M.walls.filter(w=>w.lv===top.id&&isAW(w));if(Aw.length)aw=Math.max(...Aw.map(w=>(C.infC.get(w.id)||C.info(w)).T));
   const e=C.extents(top.id)||bb;
-  return Object.assign({typ:'flach',zE,zF:z1,zTop:z1,solids,e,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a:0,aw,dv:d,zAt:()=>z1,under:()=>zE},K?{rand:1,zR:K.zR,innen:K.innen,zTop:K.zR}:{},extra)}
+  return Object.assign({typ:'flach',zE,zF:z1,zTop:z1,solids,e,X:true,s0:bb[0],s1:bb[2],ce0:bb[1],ce1:bb[3],cm:(bb[1]+bb[3])/2,a:0,aw,dv:d,zAt:()=>z1,under:()=>zE},K?{rand:1,zR:K.zR,innen:K.innen,platten:K.platten,zTop:K.zR,...(EW?{entw:EW}:{})}:{},extra)}
  // mod:dach4 Steildach am schrägen oder unregelmässigen Grundriss (Christian 22.12.2026, Bild 911: Dach zerfiel in Dreiecke):
  // eigene Dachflächen statt des achsparallelen Kerndachs. Jede Traufkante ist eine Ebene mit der Dachneigung, das Dach ist überall
  // die tiefste Ebene (bei Traufen, die nicht parallel sind, steigt der First). Geschlossen, folgt den Wänden.
@@ -260,4 +261,4 @@ H.commands.unshift(s=>{const r=R();if(!r||r.typ==='kein')return null;let m;
  if((m=s.match(/^(?:dach)?(?:vordach|vorsprung)\s+(\d+(?:[.,]\d+)?\s*(?:cm|m)?)$/))){const v=zahl(m[1]);if(v==null)return null;alle(v);return `Dachvorsprung ${f2(v)} m an allen Kanten.`}
  return null});
 
-C.dach4={baseEdges,geo:()=>C.roofGeo(),setEdge:(i,v)=>kante(i,v),alle,artSet,zahl,convexParts};
+C.dach4={baseEdges,geo:()=>C.roofGeo(),setEdge:(i,v)=>kante(i,v),alle,artSet,zahl,convexParts,asQuads};
