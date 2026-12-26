@@ -103,9 +103,9 @@ try{
  await p.mouse.dblclick(...await ctr('[data-tx="t:TX9:txt"]'));await W();await p.keyboard.press('Control+a');await p.keyboard.type('Garderobe neu');await p.keyboard.press('Enter');await W();
  ok(await p.evaluate(()=>CAD.M.texts.find(t=>t.id==='TX9').txt==='Garderobe neu'),'freier Text geändert');
  const did=await p.evaluate(()=>{const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!(h&&h.closest('#svg'))};const o=CAD.M.open.find(o=>o.kind==='tuer'&&!o.art&&o.w<1&&vis(document.querySelector(`#svg [data-tx="o:${o.id}:w"]`)));return o&&o.id});
- if(did){const w0=await p.evaluate(id=>CAD.M.open.find(o=>o.id===id).w,did);
+ if(did){const w0=await p.evaluate(id=>CAD.tuerMass(CAD.M.open.find(o=>o.id===id),'w'),did);
   await p.mouse.dblclick(...await ctr(`[data-tx="o:${did}:w"]`));await W();await p.keyboard.press('Control+a');await p.keyboard.type(String(Math.round(w0*100)-10));await p.keyboard.press('Enter');await W();
-  ok(await p.evaluate(([id,w])=>Math.abs(CAD.M.open.find(o=>o.id===id).w-(w-.1))<1e-6,[did,w0]),'Türbreite über Türmass im Plan geändert')}
+  ok(await p.evaluate(([id,w])=>Math.abs(CAD.tuerMass(CAD.M.open.find(o=>o.id===id),'w')-(w-.1))<1e-6,[did,w0]),'Türbreite über Türmass im Plan geändert')}
 
  // Plankopf und Ansichtstitel auf dem Planblatt
  await p.click('[data-pb="p+:"]');await W(500);

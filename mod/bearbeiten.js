@@ -40,7 +40,32 @@ function hits(D){const E=D.E,{U,Dp}=geo(E),out=[];C.joints();
  for(const f of C.M.forms||[]){if(!f.art||!f.poly||f.poly.length<3)continue;const ds=f.poly.map(Dp);if(E.cut&&Math.max(...ds)<=0)continue;let a=li(f.lv),b=f.lv1?li(f.lv1):a;if(a<0)continue;if(b<0)b=a;if(b<a)[a,b]=[b,a];
   const z0=LV[a].z+(f.z0||0),z1=f.lv1?LV[b].z+LV[b].h:z0+(f.h||1),cut=E.cut&&Math.min(...ds)<0;let u0,u1;if(cut){const iv=ivCut(f.poly,U,Dp);if(!iv)continue;[u0,u1]=iv}else{const us=f.poly.map(U);u0=Math.min(...us);u1=Math.max(...us)}
   out.push({id:f.id,d:cut?-1.5:Math.min(...ds)-.01,u0,u1,z0,z1})}
- return out.sort((a,b)=>b.d-a.d)}
+ return weitere(D,out).sort((a,b)=>b.d-a.d)}
+// Alles andere Gezeichnete (Christian 25.12.2026: «dass ich hier alles anwählen kann, also z.B. auch die Brüstung und das Dachwasser»).
+// Die zeichnenden Erweiterungen schreiben die Id des Bauteils an ihre Teile: bid (teil 'bru' = Brüstung für sich), gl, fz, reihe, tb, eao, eab.
+const idVon=i=>[i.bid,i.gl,i.fz,i.reihe,i.tb,i.eao&&i.eao.id,i.eab&&i.eab.id].find(x=>typeof x==='string'&&C.findAny(x));
+const eckig=i=>i.pts||i.poly||(i.z0!==undefined&&i.u0!==undefined?[[i.u0,i.z0],[i.u1,i.z0],[i.u1,i.z1],[i.u0,i.z1]]:null);
+function huelle(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),h=L=>{const r=[];for(const q of L){while(r.length>1&&cr(r[r.length-2],r[r.length-1],q)<=1e-12)r.pop();r.push(q)}r.pop();return r};return h(Q).concat(h(Q.reverse()))}
+function weitere(D,out){const E=D.E,G=new Map(),W=out.filter(h=>h.wall&&h.d>=0);
+ // Fassade: liegt die Fläche überall hinter Wänden, ist sie nicht zu sehen und nicht anwählbar
+ const hinten=(P,d)=>{if(E.cut)return false;const V=W.filter(w=>w.d<d-.3);if(!V.length)return false;const us=P.map(q=>q[0]),zs=P.map(q=>q[1]),a=Math.min(...us),b=Math.max(...us),c=Math.min(...zs),e=Math.max(...zs);
+  for(const u of [.1,.5,.9]){const x=a+(b-a)*u,Q=V.filter(w=>w.u0<=x&&w.u1>=x);if(!Q.length)return false;const z0=Math.min(...Q.map(w=>w.z0))/* darunter Sockel und Boden */;
+   for(let k=1;k<10;k++){const z=c+(e-c)*k/10;if(z>z0&&!Q.some(w=>w.z0-.01<=z&&w.z1+.01>=z))return false}}return true};
+ const nimm=(i,d)=>{const id=idVon(i),P=id&&eckig(i);if(!P||P.length<2||P.some(q=>!isFinite(q[0]+q[1])))return;const teil=i.teil||null;
+  if(i.bid){if(P.length>2&&!hinten(P,d))out.push({id,teil,d,pts:P,x:1});return}// Brüstung, Rohr, Stütze: jede Fläche genau
+  const g=G.get(id)||{id,d:1e9,P:[]};g.d=Math.min(g.d,d);for(const q of P)g.P.push(q);G.set(id,g)};// Geländer, Möbel, Storen: Umriss über alle Teile
+ for(const i of D.items)if(i.d!==undefined)nimm(i,i.d);if(E.cut)for(const c of D.cuts||[])nimm(c,-1.2);
+ for(const g of G.values()){const pts=huelle(g.P);if(pts.length<3)continue;
+  if(!E.cut){const us=pts.map(q=>q[0]),zs=pts.map(q=>q[1]),a=Math.min(...us),b=Math.max(...us),c=Math.min(...zs),e=Math.max(...zs);
+   if(W.some(w=>w.d<g.d-.3&&w.u0<=a+.01&&w.u1>=b-.01&&w.z0<=c+.2&&w.z1>=e-.01))continue}// ganz hinter einer Wand: nicht zu sehen
+  out.push({id:g.id,d:g.d,pts,x:1})}
+ if(C.gelBand)for(const pts of C.gelBand(D))out.push({id:'TERR:',d:E.cut?1e6:-40,pts,x:1});
+ return out}
+C.XK.push({k:'terrain',pre:'TERR:',name:'Terrain'});
+H.props.push((el,id)=>id==='TERR:'?'<p class="ttl">Terrain</p><p class="sub">Das Terrain kommt aus dem Geländemodell der Situation. Höhenpunkte dort setzen oder verschieben, alle Fassaden und Schnitte ziehen mit.</p>':'');
+H.keys.unshift((e,k)=>{if((k==='delete'||k==='backspace')&&C.sel==='TERR:'&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName)){C.say('Das Terrain kommt aus der Situation und wird hier nicht gelöscht.');return true}return false});
+// gewählt: bei der Terrasse entweder nur die Brüstung (C.selTeil) oder die Terrasse
+const gewaehlt=h=>h.id===C.sel&&(!/^GT/.test(h.id)||(h.teil==='bru')===(C.selTeil==='bru')||C.selTeil!=='bru'&&!LH.some(x=>x.id===h.id&&!x.teil));
 
 /* ---------- Zeichnen (Fassade/Schnitt) ---------- */
 let DRAG=null,LASTD=null;
@@ -63,14 +88,14 @@ function openDims(o,D){const F=openFrame(o,D.E);if(!F||Math.abs(F.kf)<.2)return 
 // Hervorhebung, Masse und Griffe zuletzt (oben)
 let LH=[];
 H.elevDraw.unshift(D=>{LH=[];if(!isElev()||!D||!D.E)return '';try{LH=hits(D)}catch(e){return ''}LASTD=D;
- return `<g data-hit="1" class="grip" data-bhit="1">`+LH.map(h=>h.pts?`<polygon data-id="${h.id}" points="${PTS(h.pts)}" fill="transparent" stroke="none" style="cursor:pointer"/>`:`<rect data-id="${h.id}" ${RC(h.u0,h.u1,h.z0,h.z1)} fill="transparent" stroke="none" style="cursor:${h.wall?'pointer':'move'}"/>`).join('')+'</g>'});
+ return `<g data-hit="1" class="grip" data-bhit="1">`+LH.map(h=>h.pts?`<polygon data-id="${h.id}"${h.teil==='bru'?' data-terrbru="1"':''} points="${PTS(h.pts)}" fill="transparent" stroke="none" style="cursor:pointer"/>`:`<rect data-id="${h.id}" ${RC(h.u0,h.u1,h.z0,h.z1)} fill="transparent" stroke="none" style="cursor:${h.wall?'pointer':'move'}"/>`).join('')+'</g>'});
 H.elevDraw.push(D=>{if(!isElev()||!D||!D.E||!LH.length)return '';const L=LH;
- const sel=C.sel,on=id=>id&&(id===sel||C.hl.has(id));let o=`<g data-hit="1" class="grip">`;
+ const sel=C.sel,on=h=>gewaehlt(h)||C.hl.has(h.id);let o=`<g data-hit="1" class="grip">`;
  // Hervorhebung
- const seen=new Set();for(const h of L){if(!on(h.id)||seen.has(h.id+h.d))continue;seen.add(h.id+h.d);
+ const seen=new Set();for(const h of L){if(!on(h)||!h.x&&seen.has(h.id+h.d))continue;if(!h.x)seen.add(h.id+h.d);
   o+=h.pts?`<polygon points="${PTS(h.pts)}" fill="${BL}" fill-opacity=".10" stroke="${BL}" stroke-width="2" pointer-events="none"/>`:`<rect ${RC(h.u0,h.u1,h.z0,h.z1)} fill="${BL}" fill-opacity=".10" stroke="${BL}" stroke-width="2" pointer-events="none"/>`}
  const el=sel&&C.findAny(sel),k=sel&&C.kindOf(sel);
- if(el&&k==='open'){const h=L.find(x=>x.id===sel&&!x.wall);if(h){o+=openDims(el,D);
+ if(el&&k==='open'){const h=L.find(x=>x.id===sel&&!x.wall&&!x.x);if(h){o+=openDims(el,D);
    for(const [c,u,z] of [['ul',h.u0,h.z0],['ur',h.u1,h.z0],['ol',h.u0,h.z1],['or',h.u1,h.z1]]){const s=C.W2S([u,z]);o+=`<rect data-bgrip="${c}" x="${(s[0]-5).toFixed(1)}" y="${(s[1]-5).toFixed(1)}" width="10" height="10" fill="#fff" stroke="${BL}" stroke-width="1.5" style="cursor:${c==='ul'||c==='or'?'nesw':'nwse'}-resize"/>`}}}
  if(el&&k==='wall'){const h=L.find(x=>x.id===sel);if(h){const s=C.W2S([(h.u0+h.u1)/2,h.z1]);o+=`<rect data-bgrip="top" x="${(s[0]-6).toFixed(1)}" y="${(s[1]-6).toFixed(1)}" width="12" height="12" fill="#fff" stroke="${BL}" stroke-width="1.5" style="cursor:ns-resize"><title>${C.wandTief(el)?'Ziehen: Wandhöhe':'Ziehen: Geschosshöhe'}</title></rect>`}}
  if(DRAG&&DRAG.buf!=null){const h=L.find(x=>x.id===DRAG.id&&!x.pts)||{u1:DRAG.p0[0],z1:DRAG.p0[1]},q=C.W2S([h.u1,h.z1]);// über dem Bauteil rechts, ausserhalb der Masslinien
@@ -92,6 +117,9 @@ function startElev(e,p,id,grip){const el=C.findAny(id);if(!el)return false;const
  else if(k==='wall'){const I=C.infC.get(el.id);if(!I)return false;d.I=I;d.kn=dot(I.n,E.u);if(grip==='top'&&C.wandTief(el)){d.wh=el.h}else if(grip==='top'){const lv=C.lvOf(el.lv);d.lv=lv;d.h0=lv.h;d.zs=C.M.levels.map(l=>[l,l.z])}else if(Math.abs(d.kn)>.5){d.wd=C.wallDragStart(el,el.a,false);if(E.cut)Object.assign(d,flaechen(el,E))}}
  else if(id[0]==='K'&&C.M.kamine&&C.M.kamine.includes(el)){d.km=[el.x,el.y]}
  else if(el.poly&&el.art){d.poly=el.poly.map(q=>[...q])}
+ else if(k==='terrasse'&&C.selTeil==='bru'){const t=C.huelle.terr(el.lv).find(t=>t.hi.id===el.lv);if(!t)return true;d.hp=t.zp-t.ok}
+ else if(k==='stuetzen'&&el.p||k==='fallrohr'&&C.huelle.rohrZu)d.pp=[...el.p];
+ else return true;/* anwählbar, hier nicht verschiebbar */
  DRAG=d;try{C.svg.setPointerCapture(e.pointerId)}catch(_){}return true}
 // Verschiebung anwenden: du/dz in m (Ansicht), ax = gesperrte Achse ('h'/'v'/null)
 function applyElev(d,du,dz,e,ax){const s=STEP(e),el=d.el;
@@ -112,11 +140,13 @@ function applyElev(d,du,dz,e,ax){const s=STEP(e),el=d.el;
     if(b){off=r4(b.x/d.kn);d.fangU=b.t}}
    C.wallDragMove(d.wd,off);C.joints()}return}
  if(d.km){const m=snapV(du,s);el.x=r4(d.km[0]+d.E.u[0]*m);el.y=r4(d.km[1]+d.E.u[1]*m);return}
+ if(d.hp!==undefined){el.hp=Math.max(.05,Math.min(2.5,Math.round(snapV(d.hp+dz,e&&e.shiftKey?.01:.05)*100)/100));return}// Brüstung: Höhe über OK Belag (mod:handauto)
+ if(d.pp){const m=snapV(du,s),q=[r4(d.pp[0]+d.E.u[0]*m),r4(d.pp[1]+d.E.u[1]*m)];if(d.k==='fallrohr')C.huelle.rohrZu(el,q,true);else el.p=q;return}
  if(d.poly){const m=snapV(du,s);el.poly=d.poly.map(q=>[r4(q[0]+d.E.u[0]*m),r4(q[1]+d.E.u[1]*m)]);return}}
 function axisOf(d,e){const dx=Math.abs(e.clientX-d.x0),dy=Math.abs(e.clientY-d.y0);return dx<6&&dy>=6?'v':dy<6&&dx>=6?'h':null}
 function doneMsg(d){const el=d.el;if(d.k==='open')return C.on(el)+': Lage '+f2(el.t-el.w/2)+' m ab Wandanfang, Brüstung '+mtx(el.sill||0)+', '+Math.round(el.w*100)+'/'+Math.round(el.h*100)+' cm. Ctrl+Z holt zurück.';
- if(d.wh)return 'Wandhöhe '+f2(el.h)+' m ab fertig Boden. Ctrl+Z holt zurück.';if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
-function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved){C.commit();C.say(doneMsg(d))}else C.losgelassen()}
+ if(d.wh)return 'Wandhöhe '+f2(el.h)+' m ab fertig Boden. Ctrl+Z holt zurück.';if(d.lv)return d.lv.name+': Geschosshöhe '+f2(d.lv.h)+' m (alle Wände des Geschosses). Ctrl+Z holt zurück.';if(d.hp!==undefined)return 'Brüstung '+f2(el.hp)+' m über Belag. Ctrl+Z holt zurück.';return 'Verschoben. Ctrl+Z holt zurück.'}
+function finish(d){DRAG=null;tip(null);if(d.is3)C.ctl.enabled=true;if(d.moved&&d.k==='fallrohr'&&Math.hypot(d.el.p[0]-d.pp[0],d.el.p[1]-d.pp[1])<.03){Object.assign(d.el,d.o0);C.refresh();C.say('Das Fallrohr steht an einer anderen Fassade oder schon an der Ecke. Dort oder im Grundriss ziehen.')}else if(d.moved){C.commit();C.say(doneMsg(d))}else C.losgelassen()}
 
 let PDES=null,LASTCLICK={t:0,id:null,x:0,y:0},PQ=null;
 H.down.push((e,p)=>{if(!isElev()||C.tool!=='sel')return false;PDES=null;
@@ -135,6 +165,28 @@ H.move.push((e,p)=>{if(!DRAG||DRAG.is3||!isElev())return false;const d=DRAG;if(!
  d.lastE={shiftKey:e.shiftKey};d.ax=d.grip?null:axisOf(d,e);d.du=p[0]-d.p0[0];d.dz=p[1]-d.p0[1];applyElev(d,d.du,d.dz,e,d.ax);C.renderPlan();return true});
 H.up.push((e,p)=>{if(PDES&&e.button===0){const q=PDES;PDES=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)<4&&isElev()){C.select(null);return false}}
  if(!DRAG||DRAG.is3)return false;const d=DRAG;finish(d);if(PQ&&!d.moved){const q=PQ;PQ=null;const o=C.M.open.find(x=>x.id===q.id);if(o&&C.fmQuick)setTimeout(()=>C.fmQuick(o,[q.x,q.y]),0)}return true});
+
+/* ---------- Überfahren: Bauteil unter der Maus zeigen ---------- */
+// Legt nur die vorhandene Trefferfläche als Umriss über die Zeichnung, es wird nichts neu gezeichnet oder gerechnet.
+let UEB=null;const uebZu=()=>{UEB=null;const g=document.getElementById('bbov');if(g)g.remove();const t=document.getElementById('bbovt');if(t)t.style.display='none'};
+const nameH=h=>h.teil==='bru'?'Brüstung':C.nameVon?C.nameVon(h.id):h.id;
+const formen=(id,teil)=>{let L=LH.filter(h=>h.id===id&&(h.teil||null)===teil);const w=L.filter(h=>!h.x);if(w.length)L=w;return L.map(h=>h.pts?`<polygon points="${PTS(h.pts)}"/>`:`<rect ${RC(h.u0,h.u1,h.z0,h.z1)}/>`).join('')};
+C.svg.addEventListener('pointermove',e=>{if(!isElev()||C.blatt||C.tool!=='sel'||e.buttons||DRAG||C.tab5&&C.tab5.PRE){if(UEB)uebZu();return}
+ const t=e.target.closest&&e.target.closest('[data-bhit] [data-id]');if(!t){if(UEB)uebZu();return}
+ const id=t.dataset.id,teil=t.dataset.terrbru?'bru':null,key=id+'|'+(teil||'');let tg=document.getElementById('bbovt');
+ if(UEB!==key||!document.getElementById('bbov')){uebZu();UEB=key;const s2=t.closest('[data-s2hit]');// Decken, Bodenplatte, Dach im Schnitt (mod:schnitt2)
+  const s=s2?[...s2.querySelectorAll('[data-id]')].filter(q=>q.dataset.id===id).map(q=>{const c=q.cloneNode(false);for(const a of ['data-id','fill','stroke','style'])c.removeAttribute(a);return c.outerHTML}).join(''):formen(id,teil);
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='bbov';for(const [k,v] of [['class','grip'],['data-hit','1'],['data-ueb',id],['pointer-events','none'],['fill',BL],['fill-opacity','.07'],['stroke',BL],['stroke-width','1.5']])g.setAttribute(k,v);g.innerHTML=s;C.svg.appendChild(g);
+  if(!tg){tg=document.createElement('div');tg.id='bbovt';tg.style.cssText='position:fixed;z-index:59;pointer-events:none;background:#fff;border:1px solid #c9d6e6;color:#0b3d75;border-radius:4px;padding:1px 6px;font:12px/1.35 system-ui,sans-serif;white-space:nowrap';document.body.appendChild(tg)}
+  tg.textContent=nameH({id,teil});tg.style.display='block'}
+ tg.style.left=(e.clientX+16)+'px';tg.style.top=(e.clientY+18)+'px'});
+C.svg.addEventListener('pointerleave',uebZu);C.svg.addEventListener('pointerdown',uebZu,true);
+window.addEventListener('keydown',e=>{if(e.key==='Tab')uebZu()},true);
+// Tab: Brüstung und Terrasse einzeln durchschalten, Umriss aus den Trefferflächen
+(H.unterMaus=H.unterMaus||[]).push((L,{cx,cy})=>{if(!isElev())return;const A=[],seen=new Set();
+ for(const e of document.elementsFromPoint(cx,cy)){const g=e.closest&&e.closest('[data-bhit] [data-id]');if(!g||!/^GT/.test(g.dataset.id))continue;const id=g.dataset.id,teil=g.dataset.terrbru?'bru':null;if(seen.has(id+teil))continue;seen.add(id+teil);
+  A.push({id,teil,name:teil?'Brüstung':nameH({id}),umriss:()=>`<g fill="${BL}" fill-opacity=".1" stroke="${BL}" stroke-width="2" stroke-dasharray="6 4">${formen(id,teil)}</g>`})}
+ if(!A.length)return;for(let j=L.length-1;j>=0;j--)if(/^GT/.test(L[j].id))L.splice(j,1);L.unshift(...A.filter(a=>a.teil));L.push(...A.filter(a=>!a.teil))});
 
 /* ---------- Zahl tippen während des Ziehens ---------- */
 window.addEventListener('keydown',e=>{if(!DRAG)return;const d=DRAG,k=e.key;

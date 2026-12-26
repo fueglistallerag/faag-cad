@@ -202,4 +202,5 @@ H.checks.push(()=>{const o=[];for(const e of alle()){if(e.ab)continue;
  if((e.s==='stuetzmauer'||e.s==='winkelplatten')&&HV(e)>1+1e-6)o.push(['w',`${AU[e.s].n} ${fm(HV(e))} m hoch: Absturzsicherung prüfen, wenn die Fläche darüber begehbar ist.`,e.id,'SIA 358']);
  if(e.s==='lift'){const [w,d]=Z.symSize(e),b=+e.kb||1.1,l=+e.kt||1.4;if(b+.12>w+1e-6||l+.14>d+1e-6)o.push(['f',`Lift: Kabine ${fm(b)} × ${fm(l)} m hat im Schacht ${fm(w)} × ${fm(d)} m keinen Platz.`,e.id]);
   if(C.sia500()/* EFH: SIA 500 nicht Pflicht */&&(b<1.1-1e-6||l<1.4-1e-6))o.push(['w',`Liftkabine ${fm(b)} × ${fm(l)} m ist kleiner als 1.10 × 1.40 m.`,e.id,'SIA 500, Procap Merkblatt 101'])}}return o});
-C.aussen={AU,koerper,spanne,boden,dazu,auflage,form:{Q,R,L,K,T,F,rund,teile,dachZ}};
+C.aussen={AU,koerper,spanne,boden,dazu,auflage,// Kabine, Schachttüre und Kabinentüre als [x0,y0,x1,y1] im Lift (mod:liftplan)
+ kabTeile:(w,d,e)=>{const [x,y,b,l]=kabine(w,d,e);return[[x,y,x+b,y+l],...tuerblatt(w,d,e),...kabTuer(w,d,e)].map(q=>[q[0],q[1],q[2]-q[0],q[3]-q[1]])},form:{Q,R,L,K,T,F,rund,teile,dachZ}};

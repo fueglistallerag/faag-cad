@@ -1,0 +1,84 @@
+// mod:steinplan – Einteilungsplan für Einsteinmauerwerk 1:50 (Christian 25.12.2026, Vorlage Büro «Aussenwand»: Schichten 2 cm Anlegemörtel,
+// n × 25 cm, Ausgleich 22 und 11.5 cm, 2 cm oben; dazu die Rohmasse der Öffnungen). Je Geschoss ein Blatt mit Übersicht und Ansicht je Wand von
+// aussen. Nur, wenn eine Wand mit Einsteinmauerwerk (Porotherm) gezeichnet ist. Steinlängen stehen nicht im Modell: keine Stossfugen.
+const C=window.CAD,Z=C.z20,PA=C.planart,{box,kz,cm}=PA,{li,po,re,da,tx,m,rot,zt}=Z,kette=C.detailplan.kette,FA=C.FA,BLAU='#1b2fd0',BRAUN='#a8622a';
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],esc=s=>C.esc(String(s??''));
+const winfo=w=>C.infC.get(w.id)||C.info(w),EIN=/^m_(t7|s8)$/,kern=w=>{const t=C.WT[w.type];return t?t.layers.findIndex(l=>EIN.test(l[5]||'')):-1};
+const waende=lv=>C.M.walls.filter(w=>w.lv===lv&&!w.ab&&w.ph!=='b'&&!w.arc&&kern(w)>=0),geschosse=()=>C.M.levels.filter(l=>waende(l.id).length);
+const buch=i=>i<26?String.fromCharCode(65+i):'A'+String.fromCharCode(39+i);
+
+/* ================= 1. Schichten ================= */
+// Vorgaben aus der Bürovorlage, in der Tabelle des Blatts änderbar
+const VOR={mu:'2',sh:'25',ag:'22 / 11.5',mo:'2'},zahlen=s=>String(s).split(/[\/;+]/).map(q=>parseFloat(q.replace(',','.'))/100).filter(v=>v>=0);
+function vorgabe(E){const t=(E&&E.txt)||{},z=(k,min,max)=>{const v=zahlen(t[k]||VOR[k])[0];return v>=min&&v<=max?v:zahlen(VOR[k])[0]};return{mu:z('mu',0,.05),sh:z('sh',.1,.5),mo:z('mo',0,.05),ag:zahlen(t.ag||VOR.ag).filter(v=>v>.04&&v<.5)}}
+// Höhe H roh → Fugen ab Rohdecke: ganze Steine, dann die Ausgleichssteine mit dem kleinsten Rest (jeder höchstens einmal)
+function schichten(H,V){const R=H-V.mu-V.mo;if(R<V.sh)return null;let b=null;for(let k=0;k<1<<V.ag.length;k++){const A=V.ag.filter((_,i)=>k>>i&1),s=A.reduce((x,y)=>x+y,0),n=Math.floor((R-s+1e-6)/V.sh);if(n<0||s>R)continue;const r=R-s-n*V.sh;if(!b||r<b.r-.0005||r<b.r+.0005&&A.length<b.A.length)b={n,A,r}}
+ if(!b)return null;const F=[0,V.mu];for(let i=1;i<=b.n;i++)F.push(V.mu+i*V.sh);for(const a of b.A)F.push(F[F.length-1]+a);return{...b,F,H,r:b.r<.0005?0:b.r}}
+
+/* ================= 2. Lage einer Wand ================= */
+let SP={k:'',m:new Map()};
+// Rohhöhe der Wand aus dem Schnitt quer durch die Wand [unten, oben] ab ±0.00, an einer Stelle ohne Öffnung
+function hoehe(w,I,k,sg,s,dach){const key=C.VER;if(SP.k!==key)SP={k:key,m:new Map()};const id=w.id+'|'+s.toFixed(2)+(dach?'d':'');if(SP.m.has(id))return SP.m.get(id);const a=mul(I.n,sg),d0=(I.d[k]+I.d[k+1])/2,P=t=>add(C.pt(I,s,d0),mul(a,t)),D=Z.schnittdaten(P(-1),P(1)),z=C.lvOf(w.lv).z+.35;let r=null;
+ // unter dem Dach zählt das oberste Mauerstück, auch über einer Öffnung
+ const nimm=(a,b)=>{if(!r||b>r[1])r=[a,b]};
+ for(const c of D.cuts){const p=c.poly||c.pts;if(p){if(c.mat!=='mauer')continue;const u=[];for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length];if((A[0]-1)*(B[0]-1)<0)u.push(A[1]+(1-A[0])/(B[0]-A[0])*(B[1]-A[1]))}if(u.length>1&&(dach||Math.min(...u)<z)&&Math.max(...u)>z)nimm(Math.min(...u),Math.max(...u))}
+  else if(c.mat==='mauer'&&c.u0<1&&c.u1>1&&(dach||c.z0<z)&&c.z1>z)nimm(c.z0,c.z1)}
+ SP.m.set(id,r);return r}
+// Oberkante aus den Stellen: gerade Stücke zusammenfassen, Knicke (First) dort, wo sich die Geraden schneiden, bis an die Wandenden verlängert
+function knicke(P,B){if(P.length<3)return P;const st=(a,b)=>(b[1]-a[1])/(b[0]-a[0]),gl=(a,b)=>Math.abs(a-b)<.004,G=[];for(let i=0;i<P.length-1;i++){const k=st(P[i],P[i+1]),g=G[G.length-1];if(g&&gl(g.k,k))g.n++;else G.push({p:P[i],k,n:1})}
+ // ein einzelnes Stück zwischen zwei Geraden liegt über dem Knick
+ const L=G.filter((g,i)=>g.n>1||i===0||i===G.length-1),z=(g,x)=>g.p[1]+g.k*(x-g.p[0]),o=[[0,z(L[0],0)]];for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i];if(gl(a.k,b.k)){o.push([b.p[0],z(a,b.p[0])],[b.p[0],b.p[1]]);continue}const x=(b.p[1]-b.k*b.p[0]-a.p[1]+a.k*a.p[0])/(a.k-b.k);if(x>0&&x<B)o.push([x,z(a,x)])}o.push([B,z(L[L.length-1],B)]);return o}
+// x von links nach rechts beim Blick von aussen, 0 = linkes Ende des Mauerwerks; z ab OK Rohdecke
+function lageW(w,E){const I=winfo(w),k=kern(w),sg=PA.aussen(w),aus=mul(I.n,sg),r=[-aus[1],aus[0]],us=dot(r,I.u)>0?1:-1,lv=C.lvOf(w.lv),K=[];C.wallPieces(w,(i,p)=>{if(i===k)K.push(...p)},{ganz:1});
+ // Aussenkante des Mauerwerks, dort wird angelegt
+ const dA=[I.d[k],I.d[k+1]].reduce((a,b)=>b*sg>a*sg?b:a),T=K.filter(p=>Math.abs(dot(sub(p,I.a),I.n)-dA)<.02).map(p=>dot(sub(p,I.a),I.u));if(!T.length)return null;const s0=Math.min(...T),s1=Math.max(...T),B=s1-s0,x=s=>us>0?s-s0:s1-s,S=v=>us>0?v+s0:s1-v;
+ const O=C.opsOf(w).filter(o=>!o.ab&&o.ph!=='b').map(o=>{const a=x(o.t-o.w/2),b=x(o.t+o.w/2);return{o,a:Math.min(a,b),b:Math.max(a,b),z0:(+o.sill||0)+(o.kind==='tuer'&&!(o.sill>0)?0:FA),z1:(+o.sill||0)+o.h+FA}}).sort((p,q)=>p.a-q.a);
+ const letzt=C.M.levels[C.M.levels.length-1].id===lv.id&&C.M.roof&&C.M.roof.typ!=='flach',frei=v=>!O.some(o=>v>o.a-.06&&v<o.b+.06),st=letzt?Array.from({length:17},(_,i)=>.03+(B-.06)*i/16):[B/2],H=[];
+ for(const v of st){let q=v;if(!letzt)for(let i=0;i<20&&!frei(q);i++)q=B*(.05+.9*i/19);if(!letzt&&!frei(q))continue;const h=hoehe(w,I,k,sg,S(q),letzt);if(h)H.push([q,h[0]-lv.z+FA,h[1]-lv.z+FA])}
+ const voll=lv.h-(+lv.db||.28),oben=H.length?knicke(H.map(h=>[h[0],h[2]]),B):[[B/2,C.wandHm(w,voll)]],hm=Math.min(...oben.map(q=>q[1])),hM=Math.max(...oben.map(q=>q[1])),schr=hM-hm>.02;
+ // Querwände: Lage hinter der Ansicht
+ const Q=C.M.walls.filter(v=>v!==w&&v.lv===w.lv&&!v.ab&&!v.arc).flatMap(v=>{const J=winfo(v);if(Math.abs(dot(J.u,I.u))>.5)return[];const e=[v.a,v.b].find(p=>{const s=dot(sub(p,I.a),I.u),d=dot(sub(p,I.a),I.n);return s>s0-.05&&s<s1+.05&&Math.abs(d)<I.T/2+.3});if(!e)return[];const c=Math.abs(dot(J.n,I.u)),X=[Math.min(...J.d),Math.max(...J.d)].map(d=>x(dot(sub(add(e,mul(J.n,d)),I.a),I.u)));return c<.3?[]:[[Math.min(...X),Math.max(...X)]]}).filter(q=>q[1]>.02&&q[0]<B-.02);
+ return{w,I,k,aus,lv,B,O,oben,schr,hm,hM,Q,sch:schichten(hm,vorgabe(E)),mat:C.MATNAME[C.WT[w.type].layers[k][5]]||'Einsteinmauerwerk',d:C.WT[w.type].layers[k][1]}}
+function lage(E){const lv=C.M.levels.find(l=>l.id===E.el);if(!lv)return null;C.joints();const W=waende(lv.id);return W.length?{E,lv,W}:null}
+const himmel=a=>{const g=C.GEL&&C.GEL.G?+C.GEL.G().rot||0:0,d=rot(a,g*Math.PI/180),w=(Math.atan2(d[0],d[1])*180/Math.PI+360)%360;return['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'][Math.round(w/45)%8]};
+
+/* ================= 3. Zeichnungen ================= */
+function zUebersicht(X,greif){let q='';const P=[];for(const w of C.M.walls)if(w.lv===X.lv.id&&!w.ab){const k=kern(w);C.wallPieces(w,(i,p,mt)=>{if(k>=0?i===k:/^(mauer|beton)/.test(mt.l[0])){q+=po(p,k>=0?'#f4c9c4':'#fff',k>=0?.35:.18);P.push(...p)}})}
+ const mi=[0,1].map(i=>(Math.min(...P.map(p=>p[i]))+Math.max(...P.map(p=>p[i])))/2);
+ X.W.forEach((w,i)=>{const I=winfo(w),sg=PA.aussen(w),a=mul(I.n,sg),dA=I.d.reduce((p,d)=>d*sg>p*sg?d:p),c=add(C.pt(I,I.L/2,dA),mul(a,m(7)));q+=PA.zeiger(c,mul(a,-1),buch(i))+greif(w.id,[[0,I.d[0]],[I.L,I.d[0]],[I.L,I.d[I.d.length-1]],[0,I.d[I.d.length-1]]].map(([s,d])=>C.pt(I,s,d)))});
+ return`<g transform="translate(${-(C.W2S(mi)[0]-C.W2S([0,0])[0])} ${-(C.W2S(mi)[1]-C.W2S([0,0])[1])})">${q}</g>`}
+function zWand(X,i,greif){const w=X.W[i],Q=w&&lageW(w,X.E);if(!Q)return'';const {B,O,hm,hM,sch:S,lv}=Q,DK=+lv.db||.28,z0=lv.z-FA;let q='';
+ const ob=Q.schr?Q.oben:[[0,hm],[B,hm]];q+=po([[0,0],[B,0],...ob.slice().reverse()],'#fff',.35);
+ // Decken und Querwände dahinter gestrichelt
+ q+=li([[0,-DK],[B,-DK]],.18,da())+(Q.schr?'':li([[0,hm+DK],[B,hm+DK]],.18,da()));for(const [a,b] of Q.Q)for(const v of [a,b])if(v>.01&&v<B-.01)q+=li([[v,0],[v,hm]],.18,da()).replace(/#111/g,BRAUN);
+ // Lagerfugen, an den Öffnungen unterbrochen; unter einer Schräge laufen die ganzen Schichten weiter
+ const V=vorgabe(X.E),F=S?S.F.slice(1):[];if(S&&Q.schr){F.length=0;for(let z=V.mu;z<hM-.02;z+=V.sh)F.push(z)}
+ const grenze=z=>{if(!Q.schr||z<=hm)return[[0,B]];const o=[];for(let j=0;j<ob.length-1;j++){const [a,za]=ob[j],[b,zb]=ob[j+1];if(za<z&&zb<z)continue;const s=Math.abs(zb-za)<1e-9?a:a+(z-za)/(zb-za)*(b-a);o.push(za>=z&&zb>=z?[a,b]:za>=z?[a,s]:[s,b])}return o};
+ let fu='';for(const z of F)for(let [a,b] of grenze(z)){for(const o of O)if(o.z0<z-1e-4&&o.z1>z+1e-4&&o.b>a&&o.a<b){if(o.a>a+.001)fu+=li([[a,z],[o.a,z]],.13);a=o.b}if(b>a+.001)fu+=li([[a,z],[b,z]],.13)}q+=`<g data-stfuge="${F.length}">${fu.replace(/#111/g,BLAU)}</g>`;
+ for(const o of O){const r=re(o.a,o.b,Math.max(0,o.z0),o.z1),b=(o.b-o.a)/m(1),mm=Math.min(zt(),b/8.5),c=(o.a+o.b)/2,h=(o.z1-Math.max(0,o.z0))/m(1);q+=po(r,'#fff',.35)+greif(o.o.id,r);
+  if(h>mm*4.6){const t=(z,s,dy)=>tx([c,z],s,mm,' text-anchor="middle"',0,dy);q+=t(o.z1,'UK '+kz(z0+o.z1),mm*1.3)+t((Math.max(0,o.z0)+o.z1)/2,esc(o.o.nr||'')+' '+cm(o.b-o.a)+'/'+cm(o.z1-o.z0),mm*.35)+t(Math.max(0,o.z0),'OK '+kz(z0+Math.max(0,o.z0)),-mm*.6)}}
+ q+=greif(w.id,re(0,B,-.02,.12));
+ // Masse: Öffnungen und Länge unten, Schichten rechts, Rohhöhe links
+ const y=-DK-m(6);q+=kette([0,y],[1,0],[0,...O.flatMap(o=>[o.a,o.b]),B])+(O.length?kette([0,y-m(zt()+5)],[1,0],[0,B]):'');
+ if(S&&!Q.schr){const f=S.F,g=f[1+S.n],T=[0,f[1],g,...f.slice(2+S.n),hm],xr=B+m(8);q+=kette([xr,0],[0,1],T,(...a)=>undefined);q+=`<text data-ststapel="1" transform="translate(${C.W2S([B+m(8+zt()+4.5),(f[1]+g)/2]).map(v=>v.toFixed(1)).join(',')}) rotate(-90)" text-anchor="middle" font-size="${C.T(zt()).toFixed(1)}" font-family="${C.FONT}" fill="${C.massF()}">${S.n} × ${cm(V.sh)}</text>`+kette([B+m(8+2*zt()+8),0],[0,1],[0,hm]);
+  if(S.r)q+=tx([B+m(3),hm],'Rest '+cm(S.r)+' cm',zt(),' fill="#d00000"',0,-1.6)}
+ else q+=kette([B+m(8),0],[0,1],[0,Q.oben[Q.oben.length-1][1]]);
+ if(Q.schr)q+=kette([-m(26),0],[0,1],[0,Q.oben[0][1]]);
+ return q+Z.kote(-m(9),0,{voll:1,unter:1,t:kz(z0)})+(Q.schr?'':Z.kote(-m(9),hm,{voll:1,t:kz(z0+hm)}))}
+
+/* ================= 4. Angaben ================= */
+function angaben(E,z,blk){const X=lage(E);if(!X)return['!Kein Einsteinmauerwerk mehr in diesem Geschoss.'];const L=X.W.map(w=>lageW(w,E)),ok=L.filter(Boolean),A=blk('Mauerwerk'),N=[],V=vorgabe(E);
+ z(A,'st','Stein, Wandstärke',[...new Set(ok.map(q=>q.mat+', '+cm(q.d)+' cm'))].join(' / '));z(A,'mu','Anlegemörtel unten cm',VOR.mu);z(A,'sh','Schichthöhe cm',VOR.sh);z(A,'ag','Ausgleichssteine cm',VOR.ag);z(A,'mo','Mörtel oben cm',VOR.mo);z(A,'sl','Steinlänge, Verband','');z(A,'ls','Sturz, Auflager','');z(A,'ds','Deckenstirn','');
+ const H=new Map();ok.forEach(q=>{if(q.schr||!q.sch)return;const t='Rohhöhe '+C.fm(q.hm)+' m: '+[cm(V.mu),q.sch.n+' × '+cm(V.sh),...q.sch.A.map(cm),cm(V.mo)].join(' + ')+' cm'+(q.sch.r?', Rest '+cm(q.sch.r)+' cm offen':'');(H.get(t)||H.set(t,[]).get(t)).push(buch(X.W.indexOf(q.w)))});
+ for(const [t,B] of H)N.push((/offen/.test(t)?'!':'')+'Ansicht '+B.join(', ')+': '+t+'.');
+ // Öffnungen, deren Brüstung oder Sturz nicht auf einer Lagerfuge liegt
+ const neb=[];ok.forEach(q=>{if(!q.sch)return;const F=q.schr?Array.from({length:40},(_,i)=>V.mu+i*V.sh):q.sch.F;for(const o of q.O)for(const [n,v] of [['Brüstung',o.z0],['Sturz',o.z1]]){if(v<.03||v>q.hm)continue;const f=F.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);if(Math.abs(f-v)>.006)neb.push((o.o.nr||'Öffnung '+cm(o.b-o.a))+' '+n+' '+cm(Math.abs(v-f))+' cm '+(v>f?'über':'unter')+' der Fuge')}});
+ if(neb.length)N.push('!Nicht auf einer Lagerfuge: '+[...new Set(neb)].join('; ')+'.');if(ok.some(q=>q.schr))N.push('!Unter dem Schrägdach: obere Schichten nach Dachneigung schneiden, Ausgleich offen.');
+ N.push('Ansichten von aussen, Rohmasse. Höhen im Bild ab ±0.00.','!Steinhöhen und Ausgleich mit dem Lieferanten prüfen.');return N}
+
+C.planart({t:'e',k:'ep',sc:'1:50',lage,name:E=>'Einteilung Mauerwerk '+(C.lvOf(E.el)||{name:''}).name,bauteil:X=>({id:X.W[0].id,lv:X.lv.id}),
+ ansichten:X=>[['G','Übersicht',100],...X.W.map((w,i)=>{return[w.id,'Ansicht '+buch(i)+' '+himmel(mul(winfo(w).n,PA.aussen(w))),50]})],
+ zeichne:(X,v,greif)=>v==='G'?zUebersicht(X,greif):zWand(X,X.W.findIndex(w=>w.id===v),greif),
+ L:()=>geschosse().map(l=>['e',l.id]),n:['Einteilungsplan','Einteilungspläne'],leer:'Kein Einsteinmauerwerk im Modell: Aussenwand mit Porotherm wählen.',angaben,
+ link:['ei','+ Einteilung Einsteinmauerwerk 1:50','Einteilungsplan Einsteinmauerwerk 1:50: je Geschoss jede Aussenwand mit Steinschichten, Ausgleich, Rohmassen der Öffnungen und Koten. Nochmals klicken führt ihn nach.',()=>geschosse().length>0]});
+C.steinplan={schichten,vorgabe,lageW,geschosse};
