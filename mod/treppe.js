@@ -21,7 +21,7 @@ function outlineOf(st){try{return C.STX.shape(st).outline}catch(e){return C.stai
 function obstacles(lvId,own){const M=C.M,li=M.levels.findIndex(l=>l.id===lvId),below=li>0?M.levels[li-1].id:null,L=[];
  for(const w of M.walls){if(w.lv!==lvId)continue;const I=C.infC.get(w.id)||C.info(w),aw=C.WT[w.type]&&C.WT[w.type].layers.some(l=>l[0]==='daemm');
   const d0=Math.min(...I.d),d1=Math.max(...I.d);L.push({t:aw?'die Aussenwand':'eine Wand',hit:p=>{const r=sub(p,I.a),t=dot(r,I.u),d=dot(r,I.n);return t>-.02&&t<I.L+.02&&d>d0-.005&&d<d1+.005}})}
- for(const o of M.open){if(o.kind!=='tuer'||o.art==='nische')continue;const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lvId)continue;const I=C.infC.get(w.id)||C.info(w),n=I.d.length-1;
+ for(const o of M.open){if(o.kind!=='tuer'||o.ea==='garage'||['nische','schiebe','durchbruch'].includes(o.art))continue;/* nur Drehflügel: Tore, Schiebetüren und Durchbrüche schlagen nirgends auf */const w=M.walls.find(x=>x.id===o.wall);if(!w||w.lv!==lvId)continue;const I=C.infC.get(w.id)||C.info(w),n=I.d.length-1;
   const sg=o.swing==='in'?1:-1,face=sg>0?I.d[0]:I.d[n],lo=o.t-o.w/2,hi=o.t+o.w/2,hs=o.hinge==='l'?lo:hi,dirU=o.hinge==='l'?1:-1,h0=C.pt(I,hs,face);
   L.push({t:'der Türflügel '+(o.nr||o.id),hit:p=>{const r=sub(p,h0);return len(r)<o.w&&dot(r,mul(I.n,sg))>0&&dot(r,mul(I.u,dirU))>-.01}})}
  for(const s of M.stuetzen||[]){if(s.lv!==lvId)continue;if(s.form==='rund')L.push({t:'eine Stütze',hit:p=>len(sub(p,s.p))<(+s.b||.3)/2});else{const q=rectAt(s.p,+s.b||.25,+s.t||+s.b||.25,s.rot);L.push({t:'eine Stütze',hit:p=>inPoly(p,q)})}}
