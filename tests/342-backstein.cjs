@@ -19,6 +19,10 @@ s=await S('T2');ok(s&&near(s.dicke,.15),'Zweischalig: Sturz nur in der tragenden
 // 3D: über der Tür kein Backstein
 const d3=await p.evaluate(()=>{const C=CAD;__cad.setView('3d');const R={},w=C.M.walls[4].id;C.model3.traverse(m=>{if(!m.geometry||!m.userData.ids)return;const P=m.geometry.attributes.position,ids=m.userData.ids;for(let t=0;t<P.count/3;t++){if(ids[t]!==w)continue;let y0=1e9,y1=-1e9,q=0;for(let i=0;i<3;i++){const y=P.getY(t*3+i),z=P.getZ(t*3+i),x=P.getX(t*3+i);y0=Math.min(y0,y);y1=Math.max(y1,y);const s=Math.abs(z);if(s>2.55&&s<3.45)q++}if(q===3&&y0>2.03){const k=m.material.color?m.material.color.getHexString():'?';R[k]=(R[k]||0)+1}}});return R});
 console.log('  3D über der Tür',JSON.stringify(d3));ok(d3.bfc1c3>0&&!d3.d8a48e,'3D: Beton über der Tür, kein Backstein');
+// Einsteinmauerwerk: C.sturzTiefe begrenzt den Sturz auf das innere Auflager, gleich in Schnitt, 3D und Mengen
+await p.evaluate(()=>{const C=CAD,w=C.M.walls[1].id;C.sturzTiefe=x=>x.id===w?.1:null;C.commit()});c=await cut([12,3],[8,3]);s=await S('F2');
+ok(near(s.dicke,.1)&&c.some(x=>x.m==='beton'&&near(x.z0,1.2)&&near(x.b,.1))&&c.some(x=>x.m==='mauer'&&near(x.z0,1.2)&&near(x.z1,1.4)&&near(x.b,.075))&&c.some(x=>x.m==='mauer'&&near(x.z0,1.4)&&near(x.b,.175)),'Auflagertiefe 10 cm: Beton nur innen, davor Mauerwerk');
+s=await S('T1');ok(near(s.dicke,.15),'andere Wände unverändert');await p.evaluate(()=>{delete CAD.sturzTiefe;CAD.commit()});
 // Mengen
 const m=await p.evaluate(()=>{const r=[];for(const f of CAD.HOOKS.mengenRows)f((b,t,l,q,e,ids)=>{if(/Betonsturz/.test(t))r.push([b,q,e,ids[0]])});return r});ok(m.length===4&&m.every(x=>x[0]==='211.5'&&x[2]==='m³')&&near(m.find(x=>x[3]==='T1')[1],.88*.36*.15,1e-6),'Mengen: Betonsturz in m³ je Öffnung');
 // Eigenschaften

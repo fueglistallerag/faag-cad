@@ -1734,8 +1734,9 @@ function bau3(){
     I.ly.forEach((l,k)=>{if(noIso&&hasD&&k>I.core)return;const p=[pt(I,lo,I.d[k]),pt(I,hi,I.d[k]),pt(I,hi,I.d[k+1]),pt(I,lo,I.d[k+1])],b=B(isS?'sel':l[0]);
      const ext=k>I.core,zt0=WN||(ext?lv.z+lv.h:top);
      if(o.sill>0.01)prism(b.a,b.ids,w.id,p,ext&&i===0?z0-slabT:z0,z0+o.sill);
-     const ss=SZ&&k>=SZ.a&&k<=SZ.b,zs=ss?(SZ.voll?zt0:SZ.z1):0,oben=(b,za,zb)=>{if(za<zb-0.01&&!(STX.wand3&&STX.wand3(b,w,p,za,zb,z0)))prism(b.a,b.ids,w.id,p,za,zb)};
-     if(ss){oben(B(isS?'sel':'beton'),SZ.zt,zs);oben(b,zs,zt0)}else oben(b,z0+o.sill+o.h,zt0)});
+     const ss=SZ&&k>=SZ.a&&k<=SZ.b,zs=ss?(SZ.voll?zt0:SZ.z1):0,oben=(b,za,zb,P=p)=>{if(za<zb-0.01&&!(STX.wand3&&STX.wand3(b,w,P,za,zb,z0)))prism(b.a,b.ids,w.id,P,za,zb)};
+     if(ss){const da=I.d[k],db=I.d[k+1],m=Math.min(da,Math.max(db,SZ.d1)),q=(x,y)=>[pt(I,lo,x),pt(I,hi,x),pt(I,hi,y),pt(I,lo,y)];/* Sturz nur bis SZ.d1 (Einsteinmauerwerk), davor bleibt Mauerwerk */
+      if(da-m>1e-4)oben(B(isS?'sel':'beton'),SZ.zt,zs,q(da,m));if(m-db>1e-4)oben(b,SZ.zt,zs,q(m,db));oben(b,zs,zt0)}else oben(b,z0+o.sill+o.h,zt0)});
     {const L=noIso?null:leibO(o);if(L){const b=B(isS?'sel':'daemm'),zt=z0+(o.sill||0)+o.h;prism(b.a,b.ids,w.id,[pt(I,lo,L.d0),pt(I,hi,L.d0),pt(I,hi,L.dn),pt(I,lo,L.dn)],zt-L.b,zt)}}// mod:leibung am Sturz
     // Fenster / Tür
     const n=I.ly.length,isO=sel===o.id||hl.has(o.id);

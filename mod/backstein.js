@@ -17,7 +17,9 @@ function sturzO(o,w){w=w||C.M.walls.find(x=>x.id===o.wall);if(!w||o.art==='nisch
  const ukd=lv.z+lv.h-C.FA-((+lv.db)||.28),top=w.h>0?Math.min(ukd,lv.z+w.h):ukd,zt=lv.z+(o.sill||0)+o.h,rest=top-zt;if(rest<=.03)return null;
  if(o.kind==='fenster'&&ukd-zt<=.35&&C.sonne&&C.sonne.nische(o))return null;// Rahmen läuft hinter dem Storenkasten bis zur Decke
  const s=+o.sturz||.2,voll=rest-s<LAGE*LAGEN-1e-6;
- return{a:B[0],b:B[1],d0:I.d[B[0]],d1:I.d[B[1]+1],zt,z1:voll?top:zt+s,top,voll,dicke:Math.abs(I.d[B[0]]-I.d[B[1]+1])}}
+ // Einsteinmauerwerk (mod/einstein.js): der Betonsturz liegt nur innen auf, davor Dämmung und Stein. C.sturzTiefe(w) = Auflagertiefe ab Innenkante Mauerwerk in m, sonst null
+ const d0=I.d[B[0]],dv=I.d[B[1]+1],tf=C.sturzTiefe?+C.sturzTiefe(w):0,d1=tf>0?Math.max(dv,d0-tf):dv;
+ return{a:B[0],b:B[1],d0,d1,zt,z1:voll?top:zt+s,top,voll,dicke:d0-d1}}
 C.sturzO=sturzO;
 H.mengenRows=H.mengenRows||[];H.mengenRows.push(put=>{for(const o of C.M.open){if(o.ab)continue;const w=C.M.walls.find(x=>x.id===o.wall);if(!w||w.ab)continue;const S=sturzO(o,w);if(S)put('211.5','Betonsturz über Öffnungen (in der Wandfläche enthalten)',w.lv,o.w*(S.z1-S.zt)*S.dicke,'m³',[o.id],w.lv)}});
 

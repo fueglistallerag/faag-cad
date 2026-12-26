@@ -163,6 +163,7 @@ C.HOOKS.elevData.push(({E,items,cuts,U,Dp,ivCut})=>{const M=C.M,pt=C.pt;
    const S=C.sturzO&&C.sturzO(o,w);if(S){const iv=ivCut(Q(lo,hi,S.d0,S.d1));if(iv){const z1=S.z1;
      // Mauerwerk unter dem Sturz weg, sonst liegt dessen Umriss als Strich im Sturz (Christian 25.12.2026: «Anschlüsse unsauber»)
      for(let i=cuts.length-1;i>=0;i--){const c=cuts[i];if(c.poly||c.mat!=='mauer'||c.u0<iv[0]-1e-4||c.u1>iv[1]+1e-4||c.z0<zt-1e-3||c.z0>=z1-1e-4)continue;if(c.z1<=z1+1e-4)cuts.splice(i,1);else c.z0=z1}
+     if(S.d1>I.d[S.b+1]+1e-4){const v=ivCut(Q(lo,hi,S.d1,I.d[S.b+1]));for(const c of cuts.slice())if(v&&!c.poly&&c.mat==='mauer'&&c.z0>=zt-1e-3&&c.z0<z1-1e-4&&c.u0<=Math.min(iv[0],v[0])+1e-4&&c.u1>=Math.max(iv[1],v[1])-1e-4){const zz=c.z1;c.z1=Math.min(zz,z1);if(zz>z1+1e-4)cuts.push({...c,z0:z1,z1:zz});c.u0=v[0];c.u1=v[1]}}// Sturz nur innen (Einsteinmauerwerk): davor bleibt das Mauerwerk
      cuts.push({u0:iv[0],u1:iv[1],z0:zt,z1,mat:'beton'})}}}}
  // Durchbruch in der Ansicht: ohne Türblatt, nur die Öffnung
  for(let i=0;i<items.length;i++){const it=items[i];if(it.t==='d'&&it.o&&it.o.art==='durchbruch')items[i]={t:'p',d:it.d,pts:[[it.u0,it.z0],[it.u1,it.z0],[it.u1,it.z1],[it.u0,it.z1]],u0:it.u0,u1:it.u1,fill:'#f4f4f4'}}
