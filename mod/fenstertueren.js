@@ -15,7 +15,7 @@ H.ctx=H.ctx||[];H.winElev=H.winElev||[];H.openFit=H.openFit||[];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],cr=(a,b)=>a[0]*b[1]-a[1]*b[0],dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const esc=s=>C.esc(String(s==null?'':s)),cmv=x=>Math.round(x*1000)/10,f1=v=>(+v).toFixed(1);
 const BR='#9a5b13';
-const angOf=I=>{let a=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=I=>C.txtW(I.u);
 C.HATCH.fbstein={g:'#dcd6cc',m:'voll'};C.MATNAME.fbstein='Naturstein';if(C.COL3)C.COL3.fbstein=0xdcd6cc;
 
 /* ================= Typen ================= */
@@ -128,10 +128,7 @@ function winSym(x,w,isS,T){const I=C.infC.get(w.id);if(!I)return null;const G=fg
  }
  // Beschriftung wie im Werkplan (braun Nummer und Typ, Koten) und Mass als Bruch innen
  const fs=C.T(2.0),ang=angOf(I);
- if(big&&fs>=5&&C.fbs&&(C.chains||x.nr)){const lz=C.lvOf(w.lv).z,nr=(C.d50&&C.d50.posNr)?C.d50.posNr(x):(x.nr||''),q=k=>C.W2S(Q(x.t,dout-si*C.pm(k)));
-  const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
-  e+=`<g pointer-events="none" data-ft="fbs" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">`+tx(4.2,isS?'#0a84ff':BR,(nr?esc(nr)+'  ':'')+esc(T.name),` data-tx="o:${x.id}:nr"`);
-  if(C.chains)C.d50.fkoten(x,lz).forEach((t,i)=>{e+=tx(6.3+i*2.2,'#111',t,` font-size="${f1(fs*.9)}"`)});e+='</g>'}
+ if(big&&C.fbs&&(C.chains||x.nr))e+=C.d50.fbsBlock(x,w,I,T.name,C.chains,isS,k=>C.W2S(Q(x.t,dout-si*C.pm(k)))).replace('data-d50="fbs"','data-ft="fbs"');
  // Bruch Breite/Höhe nur ohne Masskette (die Kette zeigt ihn schon), aussen vor der Fassade
  if(fs>=5&&!C.chains){const c=C.W2S(Q(x.t,dout-si*C.pm(big&&C.fbs?11:4.5)));e+=bruch(c,ang,fs,isS,{id:x.id},C.fmD(x.w),C.fmD(x.h),'',true)}
  return `<g data-id="${x.id}" data-ftyp="${esc(T.id)}">${s}${e}</g>`}

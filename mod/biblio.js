@@ -307,7 +307,7 @@ H.planDraw.push(lv=>{const M=C.M;let o='';const T=C.T,fs=T(C.scale<=50?1.8:1.6);
   if(fs>=4.5&&e.bib){const c=C.W2S(X([w/2,d+C.pm(2.5)]));o+=`<text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" font-size="${fs.toFixed(2)}" font-family="${C.FONT}" fill="${col}" text-anchor="middle" dominant-baseline="middle" pointer-events="none" data-biblab="${e.id}">${esc(e.bib.prod||'')}</text>`}}
  // Öffnungen aus der Bibliothek: Hersteller und Produkt ausserhalb, ohne die Beschriftung des Kerns zu überdecken
  if(C.scale<=50)for(const x of M.open){if(!x.bib)continue;const w=M.walls.find(v=>v.id===x.wall);if(!w||w.lv!==lv)continue;const I=C.infC.get(w.id);if(!I||fs<4.5)continue;
-  const n=I.ly.length,sg=x.swing==='in'?1:-1,q=C.W2S(x.kind==='fenster'?C.pt(I,x.t,I.d[n]-C.pm(2.4)):add(C.pt(I,x.t,0),mul(I.n,-sg*(I.T/2+C.pm(8.6)))));/* Fenster: zwischen Wand und Fensterbeschriftung des Kerns; Tür: unter dem Türmass */let ang=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+  const n=I.ly.length,sg=x.swing==='in'?1:-1,q=C.W2S(x.kind==='fenster'?C.pt(I,x.t,I.d[n]-C.pm(2.4)):add(C.pt(I,x.t,0),mul(I.n,-sg*(I.T/2+C.pm(8.6)))));/* Fenster: zwischen Wand und Fensterbeschriftung des Kerns; Tür: unter dem Türmass */const ang=C.txtW(I.u);
   o+=`<text transform="translate(${q[0].toFixed(1)},${q[1].toFixed(1)}) rotate(${ang.toFixed(1)})" font-size="${T(1.6).toFixed(2)}" font-family="${C.FONT}" fill="${C.sel===x.id?'#0a84ff':'#9a5b13'}" text-anchor="middle" dominant-baseline="middle" pointer-events="none" data-biblab="${x.id}">${esc(kurz(x.bib))}</text>`}
  return o});
 // Ziehen

@@ -17,7 +17,7 @@ const f1=v=>(+v).toFixed(1);
 const P2=q=>C.W2S(q).map(v=>v.toFixed(1)).join(',');
 const poly=(pts,fill,wd,col='#111',x='')=>`<polygon points="${pts.map(P2).join(' ')}" fill="${fill}" stroke="${col}" stroke-width="${wd}" stroke-linejoin="miter"${x}/>`;
 const line=(a,b,wd,col='#111',da='')=>{const p=C.W2S(a),q=C.W2S(b);return`<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${col}" stroke-width="${wd}"${da?` stroke-dasharray="${da}"`:''}/>`};
-const angOf=I=>{let a=Math.atan2(-I.u[1],I.u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=I=>C.txtW(I.u);
 const esc=C.esc;
 
 /* ---------- Fensternummern: je Typ (Grösse, Brüstung, Öffnungsart) eine Nummer, gesetzte Nummern bleiben ---------- */
@@ -35,6 +35,19 @@ const typOf=x=>x.oa==='fest'?'Festverglasung':x.oa==='k'?'Kippfenster':x.oa==='s
 function lapOf(x){const w=C.M.walls.find(v=>v.id===x.wall),I=w&&(C.infC.get(w.id)||C.info(w));if(x.kind==='tuer')return C.lapO(x);if(!I||x.kind!=='fenster'||x.lage==='innen'||!I.ly.slice(I.core+1).some(l=>l[0]==='daemm'))return 0;return C.lapO(x)}
 function fkoten(x,lz){const u=lz+(x.sill||0),o=u+x.h,l=lapOf(x),R=[[(x.sill||0)<.05?'OK.F.SW. ':'OK.R.BR. ',u],['UK.R.ST. ',o]];if(l>0)R.push(['UK.F.ST. ',o-l]);return R.map(([t,z])=>t+C.kote(z))}
 const fbTxt=(x,lz)=>(x.sill<0.05?'OK.F.SW. ':'OK.R.BR. ')+C.kote(lz+(x.sill||0));
+
+/* ---------- Fensterbeschriftung im Grundriss: ein Block vor der Öffnung ---------- */
+// Braun Nummer und Typ, darunter die Koten, Zeilen parallel zur Fassade (auch bei gedrehtem Plan, C.txtW). Der Typ steht auf zwei Zeilen, wenn er
+// breiter ist als das Licht der Öffnung: sonst läuft er durch die Hilfslinien der Masskette. at(k) = Bildpunkt k mm vor der Fassade.
+// data-fb = Richtung nach aussen und halbe Öffnung (Bildpunkte): mod/masszahl.js rückt den Block damit an eine freie Stelle.
+function zweiZeilen(t){const m=t.lastIndexOf(' - ');if(m>0)return[t.slice(0,m),t.slice(m+3)];let b=-1;for(let i=t.indexOf(' ');i>0;i=t.indexOf(' ',i+1))if(b<0||Math.abs(i-t.length/2)<Math.abs(b-t.length/2))b=i;return b>0?[t.slice(0,b),t.slice(b+1)]:[t]}
+function fbsBlock(x,w,I,name,koten,isS,at){const fs=C.T(2.0);if(fs<5)return'';const lz=C.lvOf(w.lv).z,ang=f1(angOf(I)),nr=posNr(x),kopf=(nr?nr+'  ':'')+name,licht=(x.w-2*lapOf(x))*C.pv.s,Z=kopf.length*fs*.5>licht?zweiZeilen(kopf):[kopf],K=koten?fkoten(x,lz).reverse()/* wie 597-11Z: Sturz fertig, Sturz roh, Schwelle oder Brüstung */:[],k0=Z.length>1?3.4:4.2,dk=Z.length>1?2.05:2.2;
+ const z=(k,[fill,t,a])=>{const c=at(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${ang})" dominant-baseline="middle" fill="${fill}"${a}>${esc(t)}</text>`};
+ // von oben nach unten gelesen: der Typ zuerst. Liegt aussen oben, steht die letzte Zeile zunächst an der Fassade
+ const a=at(0),b=at(1),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,aus=[(b[0]-a[0])/l,(b[1]-a[1])/l],w0=+ang*Math.PI/180,oben=-aus[0]*Math.sin(w0)+aus[1]*Math.cos(w0)<0,
+  L=[...Z.map((t,i)=>[isS?'#0a84ff':BR,t,i?'':` data-tx="o:${x.id}:nr"`]),...K.map(t=>['#111',t,` font-size="${f1(fs*.9)}"`])];
+ const o=L.map((q,i)=>z(k0+(oben?L.length-1-i:i)*dk,q)).join('');
+ return`<g pointer-events="none" data-d50="fbs" data-fb="${aus.map(v=>v.toFixed(4)).join(',')},${f1(licht/2)}" data-fbo="${x.id}" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">${o}</g>`}
 
 /* ---------- Grundriss: Tür und Fenster (Haken openSym, umhüllt die Kerndarstellung) ---------- */
 let INW=false;
@@ -84,10 +97,7 @@ function win(s,x,w,I,isS){if(!s)return s;const n=I.ly.length,lo=x.t-x.w/2,hi=x.t
  const NI=x.sk&&C.sonne&&C.sonne.nische(x);/* mod:sonnenschutz über der Schnittebene: gestrichelt */if(NI){const dA=NI.kF,dB=NI.kB,lp=lapOf(x);{e+=poly([[lo+lp,dA],[hi-lp,dA],[hi-lp,dB],[lo+lp,dB]].map(q=>Q(q[0],q[1])),'none',lw(.13),col,` data-d50="raf" stroke-dasharray="${f1(C.T(1.2))} ${f1(C.T(.8))}"`);
   const fs=C.T(1.8);if(fs>=4){const c=C.W2S(Q(x.t,(dA+dB)/2));e+=`<text pointer-events="none" transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(angOf(I))})" text-anchor="middle" dominant-baseline="middle" font-family="${C.FONT}" font-size="${f1(Math.min(fs,Math.abs(dB-dA)*C.pv.s*.8))}" fill="#111">${C.sonne.ART[x.sk].kurz}</text>`}}}
  // Beschriftung wie im Werkplan: braun Nummer und Typ, darunter UK Sturz und OK Brüstung/Schwelle zweizeilig
- const fs=C.T(2.0);if(hadLbl&&fs>=5){const lz=C.lvOf(w.lv).z,ang=angOf(I),q=k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))),nr=posNr(x);
-  const tx=(k,fill,body,at='')=>{const c=q(k);return`<text transform="translate(${f1(c[0])},${f1(c[1])}) rotate(${f1(ang)})" dominant-baseline="middle" fill="${fill}"${at}>${body}</text>`};
-  e+=`<g pointer-events="none" data-d50="fbs" font-family="${C.FONT}" font-size="${f1(fs)}" text-anchor="middle">`+tx(4.2,isS?'#0a84ff':BR,(nr?esc(nr)+'  ':'')+typOf(x),` data-tx="o:${x.id}:nr"`);
-  if(hadKt)fkoten(x,lz).forEach((t,i)=>{e+=tx(6.3+i*2.2,'#111',t,` font-size="${f1(fs*.9)}"`)});e+='</g>'}
+ if(hadLbl)e+=fbsBlock(x,w,I,typOf(x),hadKt,isS,k=>C.W2S(Q(x.t,I.d[n]-sgo*C.pm(k))));
  return s.slice(0,-4)+e+'</g>'}
 
 /* ---------- Grundriss: Treppe «2s + a», Podestkoten ---------- */
@@ -137,4 +147,4 @@ H.commands.push(s=>{let m;
  if((m=s.match(/^(?:büro|werkplan|bürodarstellung)(?: 1:50)? (ein|aus)$/))){S().aus=m[1]==='aus'?true:undefined;C.commit();return m[1]==='aus'?'Bürodarstellung 1:50 aus (einfache Symbole).':'Bürodarstellung 1:50 ein: Zarge, Rahmen, Bruchmass, Beschriftung braun.'}
 });
 C.RB&&C.RB.extra.push(()=>({tab:'Ansicht',group:'Darstellung',icon:'<rect x="4" y="4" width="16" height="16"/><path d="M4 9h5v11M20 9h-4" /><path d="M9 9a7 7 0 0 1 7 7" stroke-dasharray="2 2"/>',label:'Werkplan 1:50',title:'Türen, Fenster, Treppen und Koten im 1:50 wie die Büropläne (Zarge, Rahmen, Bruchmass, Beschriftung braun, m ü. M.)',run(){S().aus=S().aus===true?undefined:true;C.commit();C.say(S().aus?'Bürodarstellung 1:50 aus.':'Bürodarstellung 1:50 ein.');if(C.RB.render)C.RB.render()},on:()=>R().aus!==true}));
-C.d50={posNr,typOf,lapOf,fkoten};
+C.d50={posNr,typOf,lapOf,fkoten,fbsBlock};

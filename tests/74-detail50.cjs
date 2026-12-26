@@ -30,7 +30,7 @@ const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F
  return{r:g.querySelectorAll('[data-d50="rahmen"]').length,gl:g.querySelectorAll('[data-d50="glas"]').length,t:lb?[...lb.querySelectorAll('text')].map(t=>({t:t.textContent,f:t.getAttribute('fill')})):[]}});
 ok(fe&&fe.r===2&&fe.gl>=1,'Fenster mit Blendrahmen (2) und Glas');
 // 4 Beschriftung braun mit Nummer, UK und OK zweizeilig
-ok(fe&&fe.t.some(x=>/^\d+\s+Fenster 1 tlg - DrehKipp$/.test(x.t)&&x.f==='#9a5b13'),'Fensterbeschriftung braun mit Nummer: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
+ok(fe&&fe.t.some(x=>/^\d+\s+Fenster 1 tlg( - DrehKipp)?$/.test(x.t)&&x.f==='#9a5b13'),'Fensterbeschriftung braun mit Nummer: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
 ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.24')&&fe.t.some(x=>x.t==='UK.R.ST. +2.30')&&fe.t.some(x=>x.t==='OK.R.BR. +0.90'),'Sturz fertig und roh, Brüstung roh je auf eigener Zeile');
 const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-id="F1"] [data-d50="fbs"] text')].map(t=>t.textContent));
 ok(ft.some(t=>/^OK\.F\.SW\. /.test(t))&&ft.some(t=>/Hebeschiebefenster/.test(t)),'Hebeschiebefenster: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));

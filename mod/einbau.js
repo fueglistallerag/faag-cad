@@ -8,7 +8,7 @@ const C=window.CAD;
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]);
 const cmv=x=>Math.round(x*100),f2=x=>(+x).toFixed(2);
 const CUTZ=1.0;// Schnitthöhe Grundriss über OK FB
-const angOf=u=>{let a=Math.atan2(-u[1],u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=u=>C.txtW(u);
 
 /* ================= Katalog ================= */
 const BKF={w:.38,h:.30};// Briefkasten-Fach (Modul) inkl. Rahmen
@@ -193,7 +193,7 @@ function lsSvg(lv,labOnly){const M=C.M,lw=C.lw,T=C.T,big=C.scale<=50,fs=T(big?2.
   // Gitterrost
   const nr=Math.max(2,Math.round((hi-lo)/(big?.08:.16)));for(let i=1;i<nr;i++){const tt=lo+i*(hi-lo)/nr,a=C.W2S(P(tt,dO)),b=C.W2S(P(tt,dO+sgO*lsT));o+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${col}" stroke-width="${lw(.1)}" pointer-events="none"/>`}
   o+='</g>';
-  if(fs>=4.5){const rev=angOf(I.u)!==Math.atan2(-I.u[1],I.u[0])*180/Math.PI,c=C.W2S(P(rev?lo-wa-C.pm(1.5):hi+wa+C.pm(1.5),dO+sgO*lsT/2));lab+=textAt(c,angOf(I.u),[['LS '+cmv(hi-lo)+'/'+cmv(lsT)+' · KF '],[String(cmv(x.w)),'o:'+x.id+':w'],['/'],[String(cmv(x.h)),'o:'+x.id+':h']],fs,col).replace('text-anchor="middle"','text-anchor="start"')}}
+  if(fs>=4.5){const rev=C.txtW.kehrt(I.u),c=C.W2S(P(rev?lo-wa-C.pm(1.5):hi+wa+C.pm(1.5),dO+sgO*lsT/2));lab+=textAt(c,angOf(I.u),[['LS '+cmv(hi-lo)+'/'+cmv(lsT)+' · KF '],[String(cmv(x.w)),'o:'+x.id+':w'],['/'],[String(cmv(x.h)),'o:'+x.id+':h']],fs,col).replace('text-anchor="middle"','text-anchor="start"')}}
  return labOnly?lab:o}
 C.HOOKS.planDraw.push(lv=>{const M=C.M,lw=C.lw,T=C.T,big=C.scale<=50,fs=T(big?2.0:1.8);let o=lsSvg(lv,true);
  for(const e of ebks().filter(e=>e.lv===lv)){const isS=C.sel===e.id||C.hl.has(e.id),col=isS?'#0a84ff':'#111',P=bkPoly(e),g=bkGrid(e.n);
