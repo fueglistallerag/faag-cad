@@ -136,7 +136,7 @@ function ctxClick(e){const b=e.target.closest('[data-kzft],[data-kznutz]');if(!b
  if(b.dataset.kznutz){s.el.nutz=b.dataset.kznutz;C.commit();C.toolOpt();return}
  const v=b.dataset.kzft,o=s.el;if(v==='!hinge'){o.hinge=o.hinge==='r'?'l':'r';C.commit();C.toolOpt();return}
  let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return;
- const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};if(f&&f.err){C.say(f.err);return}
+ const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd,ans:o.ans||0,bl:o.bl});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};if(f&&f.err){C.say(f.err);return}
  const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();C.toolOpt();C.say(o.kind==='fenster'?'Fenster: '+T.name+'.':'Tür: '+T.name+'.')}
 function ctxChange(e){const i=e.target.closest('[data-kzf]');if(!i)return;const s=selEl();if(!s)return;const f=i.dataset.kzf,v=C.lenEin?C.lenEin(i.value,{heur:true}):parseFloat(String(i.value).replace(',','.'))/100;
  if(f==='rn'){s.el.name=i.value.trim()||s.el.name;C.commit();C.toolOpt();return}

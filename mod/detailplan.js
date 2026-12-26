@@ -372,7 +372,7 @@ H.sheetProps.push(S=>{const E=S.dp&&eintrag(S.dp);if(!E)return'';const A=alleA(E
 document.querySelector('#props').addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.dpf,S=f&&C.shCur();if(S&&S.dp)C.TXX.dp.set(S.dp,f,e.target.value)});
 
 /* ================= 8. Blatt ================= */
-const FM=['A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
+const FM=['A3','A2','A1','A0'],blattVon=id=>C.sheets().find(S=>S.dp===id);
 const vpDa=E=>EX[E.t]?EX[E.t].vp(E):E.t==='d'?deckenLv().map(l=>['dk:'+l.id,100]):ansichten(E).map(v=>['dp:'+E.id+'.'+v,20]);
 // 3D-Ausschnitt kommt einmal von selbst aufs Blatt; vom Blatt genommen bleibt er weg (E.b3). Er füllt den freien Platz, bis seine Grösse von Hand gewählt ist (E.b3w)
 const b3V=E=>EX[E.t]&&EX[E.t].b3?C.blatt3d.neu(EX[E.t].b3,E.id):/^[tks]$/.test(E.t)?C.blatt3d.neu('dp',E.id):'',b3Da=(S,E)=>S.vps.find(v=>v.v===b3V(E));
