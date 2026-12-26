@@ -68,7 +68,7 @@ function tag(){let t=document.getElementById('amTag');if(!t){t=document.createEl
   document.getElementById('plan').appendChild(t)}return t}
 function tagSet(){const t=tag(),inp=document.getElementById('txtin');if(!ED){t.style.display='none';return}
  const m=ED.art==='wl'?MN[ED.mode]+' · Tab · ':ED.hilfs&&C.masse2?'bis '+({roh:'Rohbau innen',achse:'Achse',aussen:'aussen'}[C.masse2.MODE]||'')+' · Tab · ':'';
- t.textContent=m+'Pin = feste Seite · F wechselt';t.style.left=inp.style.left;const y=parseFloat(inp.style.top),ph=document.getElementById('plan').clientHeight;
+ t.textContent=m+'Blau bewegt sich · Pin = feste Seite · F wechselt';t.style.left=inp.style.left;const y=parseFloat(inp.style.top),ph=document.getElementById('plan').clientHeight;
  t.style.top=(y+34>ph-70?y-22:y+34)+'px';t.style.display='block'}
 function close(){const inp=document.getElementById('txtin');ED=null;if(inp){inp.style.display='none';delete inp.dataset.m2;delete inp.dataset.b2;delete inp.dataset.am;inp.oninput=null;inp.onblur=null}tagSet();try{C.renderPlan()}catch(_){}}
 function open(ed,g){const inp=document.getElementById('txtin'),pl=document.getElementById('plan').getBoundingClientRect(),b=g.getBoundingClientRect();
@@ -140,12 +140,39 @@ function laengeSetzen(w,k,mode,v){C.joints();const at=wallAtEnd(w,k),ecke=eckeAn
    Sonst (Rechteck: gegenüberliegende Wand ist dasselbe Mass) sagt die Meldung, welches Mass mitgeht. */
 const GETIPPT=new Map();
 function tippStand(w){return wallsLv(w.lv).filter(x=>x!==w).flatMap(x=>MODES.map(m=>({x,m,key:x.id+'|'+m,v:GETIPPT.get(x.id+'|'+m)}))).filter(t=>t.v!=null&&Math.abs(wlVal(t.x,t.m)-t.v)<1e-4)}
+/* Dreht sich eine Aussenwand, drehen die Innenwände mit, die genau parallel oder rechtwinklig zu ihr stehen und mit ihr verbunden sind
+   (auch über andere mitdrehende Wände), samt Treppen, Sanitärapparaten und Möbeln in dieser Richtung daneben. Sonst bleiben an der
+   schrägen Wand Winkel wie 89.2° stehen (Christian 26.12.2026). Anschlüsse an nicht drehende Wände gleiten auf deren Linie. */
+const beruehrt=(x,y)=>{const an=(p,q)=>{const I=info(q);return['a','b'].some(k=>{const r=sub(p[k],q.a),t=dot(r,I.u);return Math.abs(cr(I.u,r))<=I.T/2+.012&&t>-.3&&t<I.L+.3})};return an(x,y)||an(y,x)};
+const winkelG=(o,k)=>k==='stair'?Math.atan2(o.dir[1],o.dir[0]):(o.rot||0)*Math.PI/180;
+function drehStand(lv){C.joints();const tol=Math.sin(.01*Math.PI/180),W=wallsLv(lv).filter(w=>!w.arc),R=new Map(W.map(w=>[w,info(w)])),z=[];
+ const pl=(u,v,m=tol)=>Math.min(Math.abs(cr(u,v)),Math.abs(dot(u,v)))<tol;
+ // nur Wände schräg zum übrigen Haus: sonst würde beim Ausrichten einer geraden Wand das halbe Haus drehen
+ for(const X of W){if(!isAW(X))continue;const u=R.get(X).u,quer=W.some(w=>w!==X&&isAW(w)&&pl(u,R.get(w).u));if(quer)continue;
+  const G=[],off=W.filter(w=>!isAW(w)&&pl(u,R.get(w).u));let neu=[X];while(neu.length){const n=neu.pop();for(const w of off)if(!G.includes(w)&&beruehrt(w,n)){G.push(w);neu.push(w)}}
+  const nah=p=>[X,...G].some(w=>{const I=R.get(w),r=sub(p,w.a),t=dot(r,I.u);return Math.abs(cr(I.u,r))<1.2&&t>-.1&&t<I.L+.1}),D=[];
+  for(const o of C.M.stairs)if(o.lv===lv&&nah(o.a)&&pl(u,o.dir))D.push({o,k:'stair',p:[...o.a],g:winkelG(o,'stair')});
+  for(const o of [...(C.M.symb||[]),...(C.M.bib||[])])if(o.lv===lv&&Array.isArray(o.p)&&typeof o.p[0]==='number'&&nah(o.p)){const g=winkelG(o,'s');if(pl(u,[Math.cos(g),Math.sin(g)],.001))/* Drehung der Symbole ist gerundet gespeichert */D.push({o,k:'s',p:[...o.p],g})}
+  if(G.length||D.length)z.push({X,a:[...X.a],b:[...X.b],u:[...u],G:G.map(w=>({w,a:[...w.a],b:[...w.b],t:C.M.open.filter(o=>o.wall===w.id).map(o=>[o,o.t])})),D})}
+ // Anschlüsse vorher: Ende der einen Wand auf der Linie einer anderen
+ const J=[];for(const w of W)for(const k of ['a','b'])for(const o of W){if(o===w)continue;const O=R.get(o),r=sub(w[k],o.a),t=dot(r,O.u);if(Math.abs(cr(O.u,r))<.012&&t>-.012&&t<O.L+.012&&Math.abs(cr(O.u,R.get(w).u))>.05)J.push({w,k,o})}
+ return{z,J}}
+function mitdrehen(S){let n=0;for(const {X,a,b,u,G,D} of S.z){const v=nrm(sub(X.b,X.a)),d=Math.atan2(cr(u,v),dot(u,v));if(Math.abs(d)<1e-7||Math.abs(d)>.35)continue;
+  // Bezug: das Ende der schrägen Wand, das weniger wandert
+  const beiA=dist(a,X.a)<=dist(b,X.b),P=beiA?a:b,Q=beiA?X.a:X.b,c=Math.cos(d),si=Math.sin(d),T=p=>{const r=sub(p,P);return add(Q,[r[0]*c-r[1]*si,r[0]*si+r[1]*c])};
+  for(const g of G){g.w.a=T(g.a);g.w.b=T(g.b);for(const [o,t] of g.t)o.t=t;n++}
+  for(const e of D){const p=T(e.p);if(e.k==='stair'){e.o.a=p;const r=e.o.dir;e.o.dir=[r[0]*c-r[1]*si,r[0]*si+r[1]*c]}else{e.o.p=p;e.o.rot=(e.o.rot||0)+d*180/Math.PI}}
+  const M=new Set(G.map(g=>g.w));
+  // Anschlüsse schliessen: das Ende gleitet auf der eigenen Linie bis zur anderen Wand
+  for(let i=0;i<2;i++)for(const {w,k,o} of S.J){if(o===w||!(M.has(w)||M.has(o))||(isAW(w)&&!M.has(w)))continue;const uw=nrm(sub(w.b,w.a)),uo=nrm(sub(o.b,o.a)),den=cr(uw,uo);if(Math.abs(den)<.05)continue;
+   const s=cr(sub(o.a,w[k]),uo)/den;if(Math.abs(s)<1e-9||Math.abs(s)>.6)continue;w[k]=add(w[k],mul(uw,s));if(k==='a')verschiebeOeff(w,-s)}}
+ if(n)C.joints();return n}
 function kern(w,k,mode,v,fest){C.joints();const st=fest||tippStand(w),lv=w.lv,war=!!fest||schraeg(w);
- const alt=[wallsLv(lv).map(x=>[x,[...x.a],[...x.b]]),C.M.open.map(o=>[o,o.t]),C.M.rooms.map(r=>[r,JSON.parse(JSON.stringify(r.poly))])];
- const msg=laengeSetzen(w,k,mode,v),fehl=Math.abs(wlVal(w,mode)-v)>1e-4,anders=st.filter(t=>Math.abs(wlVal(t.x,t.m)-t.v)>1e-4);
- if(fehl||(war&&anders.length)){for(const [x,a,b] of alt[0]){x.a=a;x.b=b}for(const [o,t] of alt[1])o.t=t;for(const [r,p] of alt[2])r.poly=p;C.joints();C.renderPlan();
+ const alt=[wallsLv(lv).map(x=>[x,[...x.a],[...x.b]]),C.M.open.map(o=>[o,o.t]),C.M.rooms.map(r=>[r,JSON.parse(JSON.stringify(r.poly))]),C.M.stairs.map(x=>[x,x.a,x.dir]),[...(C.M.symb||[]),...(C.M.bib||[])].map(x=>[x,x.p,x.rot])];
+ const dst=drehStand(lv),msg=laengeSetzen(w,k,mode,v),mit=mitdrehen(dst),fehl=Math.abs(wlVal(w,mode)-v)>1e-4,anders=st.filter(t=>Math.abs(wlVal(t.x,t.m)-t.v)>1e-4);
+ if(fehl||(war&&anders.length)){for(const [x,a,b] of alt[0]){x.a=a;x.b=b}for(const [o,t] of alt[1])o.t=t;for(const [r,p] of alt[2])r.poly=p;for(const [x,a,d] of alt[3]){x.a=a;x.dir=d}for(const [x,p,r] of alt[4]){x.p=p;x.rot=r}C.joints();C.renderPlan();
   return{ok:false,grund:fehl?fm(v)+' m geht mit den anschliessenden Wänden nicht auf.':(fest?'':'Die Länge der schrägen Wand folgt aus den anderen Massen. ')+'Mit '+fm(v)+' m würde sich das eingetippte Mass '+anders.map(t=>fm(t.v)).join(' und ')+' ändern. Zuerst dieses anpassen.'}}
- return{ok:true,msg,anders}}
+ return{ok:true,msg:msg+(mit?', '+mit+' Innenw'+(mit>1?'ände drehen':'and dreht')+' mit':''),anders}}
 function setzen(w,k,mode,v){const r=kern(w,k,mode,v);if(!r.ok){const tx='Nicht übernommen: '+r.grund;C.say(tx);if(C.meldung)C.meldung(tx);return null}
  GETIPPT.set(w.id+'|'+mode,v);for(const t of r.anders)GETIPPT.delete(t.key);
  return r.msg+(r.anders.length?'. Damit ändert sich auch das eingetippte Mass '+r.anders.map(t=>fm(t.v)+' → '+fm(wlVal(t.x,t.m))).join(', '):'')}
@@ -244,12 +271,18 @@ function aussenDim(){const id=C.sel;if(!id||C.hl.size>1||C.drag||kxMode()||!inPl
   `<g data-amed="aussen" style="cursor:text"><title>Aussenmass (Rohbau aussen) antippen und eintippen</title><rect x="${c[0]-wd/2}" y="${c[1]-10}" width="${wd}" height="20" rx="5" fill="#fff" stroke="${BLAU}" stroke-width="1.5"/>`+
   `<text x="${c[0]}" y="${c[1]+4.5}" text-anchor="middle" font-size="12.5" font-weight="600" fill="${BLAU}" font-family="${C.FONT}">${esc(t)}</text></g></g>`}
 H.planDraw.push(lv=>{if(lv!==C.M.cur)return'';try{return aussenDim()}catch(e){console.warn(e);return''}});
+// Wand, die sich mit dem offenen Mass bewegt (gleiche Reihenfolge wie applyWl/applySeg)
+function bewegteWand(){const E=ED;if(!E)return null;const lv=C.M.cur,an=(w,k)=>{const e=eckeAn(w,k),t=e||wallAtEnd(w,k);return t?t.o:w};
+ if(E.art==='wl'){const w=C.findAny(E.id);return w?an(w,E.mi?'b':'a'):null}
+ const [A,B]=ends(),P=E.mi?B:A,u=nrm(sub(B,A));if(C.GEL&&C.GEL.aufGrenze&&(C.GEL.aufGrenze(A)||C.GEL.aufGrenze(B)))return null;if(E.noOpen)return(wallAtPt(P,u,lv)||{}).w||null;
+ const g=ganzeWand(A,B,lv);if(g)return an(g.w,(g.vor?E.mi:1-E.mi)?'b':'a');if(openAtPt(P,u,lv))return null;const s=schraegEnde(P,u,lv);if(s)return an(s.w,s.k);return(wallAtPt(P,u,lv)||{}).w||null}
 // Pin am festen Ende, Pfeil am beweglichen Ende, Vorschau der neuen Lage
 function pinSvg(){const E=ends();if(!E)return'';const mi=ED.mi,P=E[mi],F=E[1-mi],away=nrm(sub(P,F));const inp=document.getElementById('txtin');
  const v=inp&&inp.style.display!=='none'&&inp.value!==ED.start?parse(inp.value):null,cur=dist(E[0],E[1]);const fp=C.W2S(F),pp=C.W2S(P),as=nrm([away[0],-away[1]]);let o='';
  if(v!=null&&v>0.02&&Math.abs(v-cur)>1e-4){const N=add(F,mul(away,v)),np=C.W2S(N),ns=[-as[1],as[0]];
   o+=`<g pointer-events="none" data-amvor="1"><line x1="${pp[0]}" y1="${pp[1]}" x2="${np[0]}" y2="${np[1]}" stroke="${BLAU}" stroke-width="2.2" stroke-dasharray="4 3"/>`+
    `<line x1="${np[0]-ns[0]*14}" y1="${np[1]-ns[1]*14}" x2="${np[0]+ns[0]*14}" y2="${np[1]+ns[1]*14}" stroke="${BLAU}" stroke-width="2.2"/></g>`}
+ let bw=null;try{bw=bewegteWand()}catch(_){}if(bw){const I=info(bw),q=[[0,I.d[0]],[I.L,I.d[0]],[I.L,I.d[I.d.length-1]],[0,I.d[I.d.length-1]]].map(([t,d])=>C.W2S(C.pt(I,t,d)).join(','));o+=`<polygon pointer-events="none" data-ambew="${bw.id}" points="${q.join(' ')}" fill="${BLAU}" fill-opacity=".22" stroke="${BLAU}" stroke-width="1.4"/>`}
  // Pfeil am beweglichen Ende
  const ax=pp[0]+as[0]*10,ay=pp[1]+as[1]*10,bx=-as[1],by=as[0];
  o+=`<path pointer-events="none" data-ampfeil="${mi}" d="M${ax+as[0]*9} ${ay+as[1]*9}L${ax+bx*5} ${ay+by*5}L${ax-bx*5} ${ay-by*5}Z" fill="${BLAU}"/>`;
@@ -260,7 +293,8 @@ function pinSvg(){const E=ends();if(!E)return'';const mi=ED.mi,P=E[mi],F=E[1-mi]
  return `<g data-ampins="1">${o}</g>`}
 /* Blaue Masszahlen am angewählten Bauteil überdecken sich nie und stehen immer im Bild (Christian 26.12.2026: «aussen 7.05» lag auf 6.74):
    jede Zahl rutscht ihrer Masslinie entlang, bis sie frei ist; reicht das nicht, quer dazu. */
-function zahlenFrei(){const G=[...C.svg.querySelectorAll('[data-ed],[data-amed],[data-m2ed],[data-b2ed]')].filter(g=>g.querySelector('rect'));if(!G.length)return;
+function zahlenFrei(){if(C.tool!=='sel')return;// beim Setzen von Türen und Fenstern nie eine Zahl über die nächste Wand schieben, sie finge den Klick ab (Test 197)
+ const G=[...C.svg.querySelectorAll('[data-ed],[data-amed],[data-m2ed],[data-b2ed]')].filter(g=>g.querySelector('rect'));if(!G.length)return;
  const V=C.svg.getBoundingClientRect(),W=V.width,Hh=V.height,fest=[...C.svg.querySelectorAll('[data-m2mode] rect,[data-m2pt]')].map(e=>{const b=e.getBoundingClientRect();return[b.left-V.left,b.top-V.top,b.right-V.left,b.bottom-V.top]});
  const linie=g=>{let L=[];const m=g.closest('[data-m2dim]');if(m)L=[...m.querySelectorAll('line')].slice(0,1);else for(let e=g.previousElementSibling,i=0;e&&i<3&&!L.length;e=e.previousElementSibling,i++)L=e.tagName==='line'?[e]:[...e.querySelectorAll('line')];
   const l=L[L.length-1];return l?[+l.getAttribute('x1'),+l.getAttribute('y1'),+l.getAttribute('x2'),+l.getAttribute('y2')]:null};
@@ -285,4 +319,4 @@ H.planPost.push(()=>{if(!inPlan()||!C.svg)return;try{
 // Auswahl gewechselt → Eingabe schliessen
 H.refresh.push(()=>{if(ED&&ED.art==='wl'&&C.sel!==ED.id)close();else if(ED&&ED.sel&&C.sel!==ED.sel)close()});
 
-C.aussenmass={setzeMass,laengeSetzen,eckeNach,eckeAn,recht,isAW,vergessen(){GETIPPT.clear()},get ED(){return ED},apply,faceSeg,outSide,wlSeg,wlVal,wallAtPt,wallAtEnd,pickEnd,flip,close};
+C.aussenmass={drehStand,mitdrehen,setzeMass,laengeSetzen,eckeNach,eckeAn,recht,isAW,vergessen(){GETIPPT.clear()},get ED(){return ED},apply,faceSeg,outSide,wlSeg,wlVal,wallAtPt,wallAtEnd,pickEnd,flip,close};

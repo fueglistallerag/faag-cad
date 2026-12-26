@@ -346,8 +346,10 @@ function elevGround(D){const k=showKind();if(!k)return'';if(!D.E.cut)return'<g d
  const L=pr.filter(q=>q[0]<=Q.b0+1e-6),R=pr.filter(q=>q[0]>=Q.b1-1e-6);if(L.length)L.push([Q.b0,hAt(k,Q.P(Q.b0))-G().ref]);if(R.length)R.unshift([Q.b1,hAt(k,Q.P(Q.b1))-G().ref]);
  return[L,R].map(s=>earth(s,zb)+(s.length>1?`<polyline points="${PZ(s)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`:'')).join('')}
 function vDim(u,z0,z1,txt,col,side){const A=C.W2S([u,z0]),B=C.W2S([u,z1]),t=C.T(1.2),fs=Math.max(10,C.T(2.2));
+ // Text nicht über den Geschosskoten (±0.00, +2.80 …): von der Mitte aus die nächste freie Stelle an der Masslinie
+ const m=(A[1]+B[1])/2,hb=txt.length*fs*.29+2,K=C.M.levels.map(l=>C.W2S([u,l.z])[1]),frei=y=>y-hb>B[1]&&y+hb<A[1]&&K.every(k=>y+hb<k-fs*2||y-hb>k+3);let y=m;for(let d=0;d<Math.abs(A[1]-B[1])/2;d+=2){if(frei(m-d)){y=m-d;break}if(frei(m+d)){y=m+d;break}}
  return`<g data-ivhb="1"><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${col}" stroke-width="${C.lw(.18)}"/>`+[A,B].map(P=>`<line x1="${P[0]-t}" y1="${P[1]+t}" x2="${P[0]+t}" y2="${P[1]-t}" stroke="${col}" stroke-width="${C.lw(.35)}"/><line x1="${P[0]-2*t}" y1="${P[1]}" x2="${P[0]+2*t}" y2="${P[1]}" stroke="${col}" stroke-width="${C.lw(.13)}"/>`).join('')+
- `<text transform="translate(${A[0]+side*fs*.9} ${(A[1]+B[1])/2}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${C.esc(txt)}</text></g>`}
+ `<text transform="translate(${A[0]+side*fs*.9} ${y}) rotate(-90)" text-anchor="middle" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${C.esc(txt)}</text></g>`}
 function koteElev(u,z,txt,sel,id){const c=C.W2S([u,z]),s=Math.max(5,C.T(1.4)),fs=Math.max(10,C.T(2.2));return`<g data-ek="${id}" style="cursor:pointer"><path d="M${c[0]-s} ${c[1]-s*1.5}h${2*s}l${-s} ${s*1.5}z" fill="${sel?'#0a84ff':'#111'}"/><line x1="${c[0]-s*1.5}" y1="${c[1]}" x2="${c[0]+s*6}" y2="${c[1]}" stroke="${sel?'#0a84ff':'#111'}" stroke-width="${C.lw(.18)}"/><text x="${c[0]+s*1.4}" y="${c[1]-s*.5}" font-size="${fs}" font-family="${C.FONT}" fill="${sel?'#0a84ff':'#111'}">${C.esc(txt)}</text></g>`}
 function ekZ(k,Q){if(k.src==='t'){const s=showKind();if(s)return hAt(s,Q.P(k.u))-G().ref}if(k.src==='lv'){const l=C.lvOf(k.lv);if(l)return l.z}return k.z}
 function elevErd(D){const k=showKind();if(!k||D.E.cut)return'';const Q=evGeo(D),pr=prof(k,Q,Q.u0-4,Q.u1+4);return earth(pr)+`<polyline points="${PZ(pr)}" fill="none" stroke="#111" stroke-width="${C.lw(.5)}"/>`}
@@ -375,6 +377,7 @@ function elevDraw(D){const g=G(),Q=evGeo(D),k=showKind(),a=Q.u0-4,b=Q.u1+4;let o
 
 /* ---------- Grundriss: Höhenkoten ---------- */
 let KSEL=null,EKMODE=false;
+(C.HOOKS.toolAnsicht=C.HOOKS.toolAnsicht||[]).push(t=>{EKMODE=t==='kote';if(!EKMODE)return null;setTimeout(()=>C.say('Kote setzen: auf die Höhe klicken. Esc beendet.'));return'sel'});// mod:messen Werkzeug «Kote» bleibt in Schnitt und Fassade
 function kVal(k){const lv=C.lvOf(k.lv)||C.M.levels[0];{const kb=C.koteBelag&&C.koteBelag(k.lv,k.p);if(kb)return kb}/* mod:beschr7 auf Terrasse/Loggia: OK Belag an dieser Stelle */if(C.M.rooms.some(r=>r.lv===k.lv&&inPoly(k.p,r.poly)))return{z:lv.z,t:'OK FB'};const t=tShow(k.p);if(t!=null)return{z:t,t:'Terrain'};return{z:lv.z,t:'OK FB'}}
 function planDraw(lv){const g=G();let o='';for(const k of g.koten.filter(x=>x.lv===lv&&x.p)){const v=kVal(k),q=C.W2S(k.p),r=Math.max(5,C.T(1.3)),on=KSEL===k.id,col=on?'#0a84ff':'#111',fs=Math.max(10,C.T(2.2));
   o+=`<g data-hk="${k.id}" style="cursor:pointer"><circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#fff" stroke="${col}" stroke-width="${C.lw(.25)}"/><path d="M${q[0]} ${q[1]-r}A${r} ${r} 0 0 1 ${q[0]+r} ${q[1]}L${q[0]} ${q[1]}Z M${q[0]} ${q[1]+r}A${r} ${r} 0 0 1 ${q[0]-r} ${q[1]}L${q[0]} ${q[1]}Z" fill="${col}"/><text x="${q[0]+r*1.5}" y="${q[1]-r*.3}" font-size="${fs}" font-family="${C.FONT}" fill="${col}">${rel(v.z)}</text><text x="${q[0]+r*1.5}" y="${q[1]+fs*.9}" font-size="${fs*.8}" font-family="${C.FONT}" fill="#555">${v.t} ${f2(v.z+g.ref)}</text></g>`}
@@ -618,7 +621,7 @@ C.HOOKS.snapPts.push((p,tol)=>{if(C.viewMode!=='plan'||!C.M||C.M.cur!==grundLv()
   const t=((p[0]-a[0])*v[0]+(p[1]-a[1])*v[1])/L2;if(t<=0||t>=1)continue;const f=[a[0]+v[0]*t,a[1]+v[1]*t];if(Math.hypot(f[0]-p[0],f[1]-p[1])<tol)out.push(f)}
  return out});
 C.HOOKS.planDraw.push(planDraw);C.HOOKS.elevDraw.push(elevDraw);(C.HOOKS.elevErd=C.HOOKS.elevErd||[]).push(elevErd);(C.HOOKS.elevTer=C.HOOKS.elevTer||[]).push(elevTer);C.HOOKS.build3.push(build3);C.HOOKS.refresh.push(elevPanel);
-C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
+C.HOOKS.toolOpt.push(t=>{if(C.viewMode==='sit'&&t!=='sel'&&t!=='kote'&&t!=='messen')setTimeout(()=>setView('plan'));if(t==='kote')return'<h4>Höhenkote</h4><p style="font-size:12px;margin:0">Klick setzt eine Kote. Im Raum: OK fertiger Boden. Ausserhalb: Terrain aus dem Geländemodell. Die Zahl rechnet sich selbst nach.</p>'});
 C.TOOLS.push(['kote','Kote','K','<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 1 7 7h-7zM12 19a7 7 0 0 1-7-7h7z" fill="currentColor"/>']);C.toolsUI();
 const nidK=()=>{let n=1;const ids=new Set(G().koten.map(k=>k.id));while(ids.has('HK'+n))n++;return'HK'+n};
 C.HOOKS.down.push((e,p)=>{const vm=C.viewMode;if(vm==='sit')return sitDown(e,p);

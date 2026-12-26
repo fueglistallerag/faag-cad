@@ -9,15 +9,18 @@ const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k
 const FUGE=.02,EPS=1e-4;
 H.vorCommit=H.vorCommit||[];
 /* ---------- Arten: Lage, Masse, Umriss ---------- */
+// Treppe mit Ecke: Der zweite Lauf darf durch eine Wandöffnung oder am Wandende vorbei. l1 = erster Lauf allein, gilt für Wände, die der ganze
+// Umriss kreuzt (Christian 26.12.2026: 116 cm sprang auf 120 zurück, weil der Austritt als «kein Platz» galt)
+function umTr(s){const G=C.STX.shape(s),O=G.outline,L=G.P&&G.P.length>1?G.P[0].len:0;if(L>.05){const a=G.at(1e-4),b=G.at(L-1e-4);O.l1=[a.l,a.r,b.r,b.l].map(q=>[...q])}return O}
 const ART={
- stair:{pos:'a',m:['w'],ri:s=>JSON.stringify([s.dir,s.fx||0,s.g||0]),um:s=>C.STX.shape(s).outline,fu:s=>s.fuge??FUGE,n:'Treppe'},
+ stair:{pos:'a',m:['w'],ri:s=>JSON.stringify([s.dir,s.fx||0,s.g||0]),um:umTr,fu:s=>s.fuge??FUGE,n:'Treppe'},
  symb:{pos:'p',m:['w','d'],ri:s=>JSON.stringify([s.s,s.rot||0,!!s.mir]),um:s=>Z.geoS(s).box,fu:()=>0,n:'Element'},
  bib:{pos:'p',m:['w','d'],ri:s=>JSON.stringify([s.rot||0]),um:s=>{if(!(+s.w>0&&+s.d>0)||!s.p)return null;const a=(s.rot||0)*Math.PI/180,u=[Math.cos(a),Math.sin(a)],n=[-u[1],u[0]];
   return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>add(s.p,add(mul(u,x*s.w/2),mul(n,y*s.d/2))))},fu:()=>0,n:'Element'}};
 const alle=()=>{const M=C.M;return[...(M.stairs||[]).map(e=>['stair',e]),...(M.symb||[]).filter(e=>e&&e.p&&!e.ut&&!e.sch/* mod:liftschacht hat eigene Wände */&&Z.SYM[e.s]&&!Z.SYM[e.s].el).map(e=>['symb',e]),...(M.bib||[]).filter(e=>e&&e.p).map(e=>['bib',e])]};
 const masse=(A,e)=>A.m.map(k=>e[k]??null);
 let ALT=new Map();
-function merken(){const N=new Map();try{for(const [k,e] of alle()){const A=ART[k],O=A.um(e);if(O&&O.length)N.set(e.id,{m:masse(A,e),pos:[...e[A.pos]],ri:A.ri(e),lv:e.lv,O:O.map(q=>[...q])})}}catch(x){console.warn('wandfix',x)}ALT=N}
+function merken(){const N=new Map();try{for(const [k,e] of alle()){const A=ART[k],O=A.um(e);if(O&&O.length)N.set(e.id,{m:masse(A,e),pos:[...e[A.pos]],ri:A.ri(e),lv:e.lv,O:Object.assign(O.map(q=>[...q]),{l1:O.l1})})}}catch(x){console.warn('wandfix',x)}ALT=N}
 H.start.push(merken);H.refresh.push(merken);
 
 /* ---------- Abstand eines Umrisses zu den Wandflächen ---------- */
@@ -27,8 +30,12 @@ function abst(O,lv,c){const pts=[],out=[];for(let i=0;i<O.length;i++){const a=O[
  for(const w of C.M.walls){if(w.lv!==lv||w.arc)continue;const I=C.infC.get(w.id)||C.info(w);if(!I||I.L<.05)continue;
   const d1=Math.max(...I.d),d0=Math.min(...I.d),h=dot(sub(c,I.a),I.n),sg=h>=(d0+d1)/2?1:-1,f=sg>0?d1:-d0;let g=null;
   for(const p of pts){const r=sub(p,I.a),t=dot(r,I.u);if(t<-.005||t>I.L+.005)continue;const x=dot(r,I.n)*sg-f;if(g===null||x<g)g=x}
+  if(g!==null&&g<-.1&&O.l1){const q=abst1(O.l1,w,I,d0,d1);if(q)out.push(q);continue}
   if(g!==null)out.push({w,n:mul(I.n,sg),g})}
  return out}
+function abst1(O,w,I,d0,d1){const h=dot(sub(mitte(O),I.a),I.n),sg=h>=(d0+d1)/2?1:-1,f=sg>0?d1:-d0;let g=null;
+ for(let i=0;i<4;i++)for(let k=0;k<10;k++){const r=sub(add(O[i],mul(sub(O[(i+1)%4],O[i]),k/10)),I.a),t=dot(r,I.u);if(t<-.005||t>I.L+.005)continue;const x=dot(r,I.n)*sg-f;if(g===null||x<g)g=x}
+ return g===null?null:{w,n:mul(I.n,sg),g}}
 const schieb=(L)=>{if(!L.length)return[0,0];if(L.length===1)return mul(L[0].n,L[0].r);const [A,B]=L,det=cr(A.n,B.n);return[(A.r*B.n[1]-B.r*A.n[1])/det,(A.n[0]*B.r-B.n[0]*A.r)/det]};
 // Lage zu neuen Massen: {pos} oder {wand:[..]} (kein Platz)
 function setze(A,e,alt){const c=mitte(alt.O),fu=A.fu(e),G0=new Map(abst(alt.O,e.lv,c).map(x=>[x.w.id,x])),soll=new Map();
@@ -56,6 +63,7 @@ function pruefen(){let msg='';C.joints();
   const p0=[...e[A.pos]],r=setze(A,e,alt);if(r.ok)continue;
   // kein Platz: grösstes Mass suchen, altes Mass behalten
   const key=A.m[i],v1=e[key],v0=alt.m[i];let lo=v0,hi=v1;
+  if(m.every((v,j)=>typeof v==='number'&&typeof alt.m[j]==='number'&&v<=alt.m[j]+1e-9)){e[A.pos]=[...p0];continue}// schmaler geht immer: Eingetipptes gilt
   if(typeof v0==='number'&&v1>v0){for(let q=0;q<14;q++){const x=(lo+hi)/2;e[key]=x;e[A.pos]=[...p0];if(setze(A,e,alt).ok)lo=x;else hi=x}}
   A.m.forEach((q,j)=>{if(alt.m[j]===null)delete e[q];else e[q]=alt.m[j]});e[A.pos]=[...alt.pos];
   msg=`Kein Platz für ${cm(v1)} cm`+(r.wand.length?` zwischen ${r.wand.slice(0,2).map(w=>'Wand '+nr(w)).join(' und ')}`:'')+(typeof lo==='number'?`: höchstens ${cm(lo)} cm.`:'.')+` ${A.n} bleibt wie vorher.`}

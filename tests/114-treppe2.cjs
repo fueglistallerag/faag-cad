@@ -157,5 +157,39 @@ const {oeffnen}=require('./hilfe.cjs');
  // Werkplan-Bild zur Kontrolle
  await p.keyboard.press('v');await ev(()=>{CAD.select(null);CAD.pv.cx=33;CAD.pv.cy=2.5;CAD.renderPlan()});await W(300);
  await p.screenshot({path:'/tmp/114-uz2.png'});
+ // Schnellgriffe: Podest = andere Seite, vor dem Antritt = Antritt/Austritt tauschen (Christian 26.12.2026)
+ const t9=await ev(()=>{const C=CAD,M=C.M,aw=Object.keys(C.WT).find(k=>C.WT[k].aw),P=[[50,0],[60,0],[60,9],[50,9]];P.forEach((a,i)=>M.walls.push({id:C.nid('W'),lv:'EG',a,b:P[(i+1)%4],type:aw}));
+  const st=C.mkStair('EG',[51,2],[51,4],1.16);delete st.fx;M.stairs.push(st);C.commit();C.pv.cx=52.5;C.pv.cy=4;C.pv.s=70;C.select(st.id);C.renderPlan();return st.id});
+ const st9=()=>ev(id=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id),G=C.STX.shape(st),r=v=>v.map(x=>+x.toFixed(3)),E=G.at(G.tot);return{a:r(st.a),dir:r(st.dir),dr:st.fx&&st.fx.dr,w:st.w,E:r(E.c),n:G.n,wand:C.treppe2.inWaenden(st)}},t9);
+ const griff=async k=>{const q=await box('#svg [data-tr2="'+k+'"] circle');await p.mouse.click(q[0],q[1]);await W(250)};
+ for(const [f,rot] of [['L',0],['U',0],['v4',0],['v2',0],['wendel',0],['L',35]]){
+  await ev(([id,f,rot])=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id);delete st.fx;st.a=[51,2];st.dir=[0,1];C.treppe2.setForm(st,f);C.M.planRot=rot||undefined;C.VROT=rot;C.commit();C.select(id);C.renderPlan()},[t9,f,rot]);await W(200);
+  const a=await st9(),nm=f+(rot?' im gedrehten Plan':'');if(f!=='wendel')ok(a.dr==='r'&&a.wand.w===0,nm+': Form gewählt, Lauf geht nach innen statt durch die Aussenwand');
+  const g0=await box('#svg [data-tr2="seite"] circle');await griff('seite');const g1=await box('#svg [data-tr2="seite"] circle');ok(Math.hypot(g0[0]-g1[0],g0[1]-g1[1])<2,nm+': Griff bleibt nach dem Klick am Ort');
+  const b=await st9();ok(b.dr!==a.dr&&String(b.a)===String(a.a)&&String(b.dir)===String(a.dir)&&b.w===a.w&&b.n===a.n,nm+': ein Klick wechselt die Seite, erster Lauf bleibt');
+  await griff('seite');await griff('um');const c=await st9();ok(Math.hypot(c.a[0]-a.E[0],c.a[1]-a.E[1])<.002&&Math.hypot(c.E[0]-a.a[0],c.E[1]-a.a[1])<.002,nm+': Antritt und Austritt getauscht')}
+ await ev(id=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id);delete C.M.planRot;C.VROT=0;C.M.stairs.splice(C.M.stairs.indexOf(st),1);C.sel=null;C.commit();C.pv.cx=52.5;C.pv.cy=4;C.pv.s=70;C.setTool('treppe');document.querySelector('[data-stfx="L"]').click()},t9);
+ // Setzen: die Vorschau an der Aussenwand geht in keiner Drehung durch die Wand, wenn die andere Seite frei ist; gesetzt wird, was man sieht
+ for(const dr of ['l','r']){await ev(d=>document.querySelector('[data-stdr="'+d+'"]').click(),dr);await p.mouse.move(...await S([51.3,4.6]));await p.mouse.move(...await S([51.2,4.5]));await W(150);
+  for(let k=0;k<4;k++){const v=await ev(()=>{const P=CAD.treppe3.PV;if(!P)return null;const T=CAD.treppe2,a=T.inWaenden(P.st),b=T.inWaenden({...P.st,fx:{...P.st.fx,dr:P.st.fx.dr==='r'?'l':'r'}});return{a,b}});ok(v&&(v.a.w===0||v.b.w>0),'Vorschau Drehung '+dr+', Lage '+(k+1)+': frei oder beide Seiten verbaut');await p.keyboard.press('Space');await W(80)}}
+ const vf=await ev(()=>JSON.stringify(CAD.treppe3.PV.st.fx));await p.mouse.click(...await S([51.2,4.5]));await W(250);ok(await ev(()=>JSON.stringify(CAD.M.stairs.at(-1).fx))===vf,'gesetzt wie in der Vorschau');
+ // Spiegeln: gleiche Fläche, zweimal = Ausgangslage, auf allen Wegen, auch schräg stehend und im gedrehten Plan (Christian 26.12.2026: «nicht springen»)
+ const s8=await ev(()=>{const C=CAD;C.setTool('sel');C.sel=null;C.M.stairs.pop();const st=C.mkStair('EG',[53,3],[53.6,5],1.0);C.M.stairs.push(st);C.commit();return st.id});
+ const lg=()=>ev(id=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id),O=C.STX.shape(st).outline,u=[Math.sin(.2914567945),Math.cos(.2914567945)],v=[-u[1],u[0]],R=[u,v].flatMap(e=>{const k=O.map(q=>q[0]*e[0]+q[1]*e[1]);return[Math.min(...k),Math.max(...k)]});return{R,L:JSON.stringify([st.a.map(x=>+x.toFixed(4)+0),st.dir.map(x=>+x.toFixed(4)+0),st.fx||null])}},s8);
+ const nah=(a,b)=>a.R.every((x,i)=>Math.abs(x-b.R[i])<.003);
+ for(const [f,rot] of [['gerade',0],['L',0],['U',0],['v4',0],['v2',0],['wendel',0],['L',25]]){
+  await ev(([id,f,rot])=>{const C=CAD,st=C.M.stairs.find(s=>s.id===id);delete st.fx;st.a=[53,3];const l=Math.hypot(.6,2);st.dir=[.6/l,2/l];C.treppe2.setForm(st,f);C.M.planRot=rot||undefined;C.VROT=rot;C.commit();C.select(id);const c=C.treppe2.mitte(st);C.pv.cx=c[0];C.pv.cy=c[1];C.pv.s=60;C.renderPlan()},[s8,f,rot]);await W(150);
+  const a=await lg();
+  for(const [nm,f2] of [['Griff',()=>griff('mir')],['Leiste ↔',()=>ev(()=>document.querySelector('[data-fx="spiegeln"]').click())],['Leiste ↕',()=>ev(()=>document.querySelector('[data-f2fx="spw"]').click())]]){
+   await f2();await W(80);const b=await lg();await f2();await W(80);const c=await lg();ok(nah(a,b)&&(a.L!==b.L||f==='gerade')&&c.L===a.L,nm+' '+f+(rot?' im gedrehten Plan':'')+': gespiegelt an der gleichen Stelle, zweimal = wie vorher')}}
+ // Treppe aus dem Geschoss darunter im oberen Geschoss wählen, ziehen, Breite ändern, löschen
+ await ev(id=>{const C=CAD,L=C.M.levels,st=C.M.stairs.find(s=>s.id===id);delete C.M.planRot;C.VROT=0;delete st.fx;st.a=[53,3];st.dir=[0,1];C.commit();C.setLevel(L[L.findIndex(l=>l.id==='EG')+1].id);C.pv.cx=53;C.pv.cy=5;C.pv.s=70;C.renderPlan()},s8);await W(300);
+ const mitte=()=>ev(id=>{const C=CAD,G=C.STX.shape(C.M.stairs.find(s=>s.id===id));return G.at(G.sCut+.75*(G.tot-G.sCut)).c},s8),im=()=>ev(id=>{const s=CAD.M.stairs.find(s=>s.id===id);return s&&{sel:CAD.sel===id,lv:s.lv,a:s.a,w:s.w}},s8);
+ const m8=await S(await mitte());await p.mouse.click(...m8);await W(500);const u0=await im();
+ ok(u0.sel&&!!await box('#svg [data-tr2="rot"]')&&/Untergeschoss|Erdgeschoss|EG/.test(await ev(()=>(document.querySelector('[data-tr2von]')||{}).textContent||'')),'Treppe von unten im oberen Geschoss gewählt, Griffe und Herkunft sichtbar');
+ await p.mouse.move(...m8);await p.mouse.down();for(let i=1;i<=6;i++)await p.mouse.move(m8[0]+20*i,m8[1]);await p.mouse.up();await W(300);const u1=await im();
+ ok(u1.lv==='EG'&&u1.a[0]-u0.a[0]>1&&Math.abs(u1.a[1]-u0.a[1])<.3,'im oberen Geschoss verschoben, bleibt im EG');
+ await griff('mir');ok((await im()).lv==='EG','im oberen Geschoss gespiegelt');
+ await p.keyboard.press('Delete');await W(300);ok(!await im(),'im oberen Geschoss gelöscht');
  }catch(e){console.log('FEHLER '+e.stack)}
  console.log('errs',JSON.stringify(errs));await zu()})();

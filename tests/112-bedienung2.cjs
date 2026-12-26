@@ -132,12 +132,12 @@ try{
  await p.mouse.click(...await S(op.c[0],op.c[1]));await p.waitForTimeout(200);ok(await ev(id=>CAD.sel===id,op.id),'Fenster gewählt');
  lb=await p.locator('#svg [data-ed="ol"] rect').boundingBox();await p.mouse.click(lb.x+lb.width/2,lb.y+lb.height/2);await p.waitForTimeout(150);
  await p.keyboard.press('Control+A');await p.keyboard.type('0.50');await p.keyboard.press('Enter');await p.waitForTimeout(250);
- let D=await ev(id=>{const o=CAD.findAny(id),D=CAD.oDist(o);return{l:D.lo-D.left,r:D.right-D.hi,w:o.w,fl:o.b2fl}},op.id);
+ let D=await ev(id=>{const o=CAD.findAny(id),D=CAD.oMass(o);return{l:D.lo-D.left,r:D.right-D.hi,w:o.w,fl:o.b2fl}},op.id);
  ok(near(D.l,0.5)&&D.fl,'Abstand links 0.50 eingetippt und fixiert '+JSON.stringify(D));
  ok(await ev(()=>!!document.querySelector('#svg [data-b2lock="ol"]')),'Schloss am Mass links');
  lb=await p.locator('#svg [data-ed="ow"] rect').boundingBox();await p.mouse.click(lb.x+lb.width/2,lb.y+lb.height/2);await p.waitForTimeout(150);
  await p.keyboard.press('Control+A');await p.keyboard.type(String(D.w+0.2));await p.keyboard.press('Enter');await p.waitForTimeout(250);
- const D2=await ev(id=>{const o=CAD.findAny(id),D=CAD.oDist(o);return{l:D.lo-D.left,r:D.right-D.hi,w:o.w}},op.id);
+ const D2=await ev(id=>{const o=CAD.findAny(id),D=CAD.oMass(o);return{l:D.lo-D.left,r:D.right-D.hi,w:o.w}},op.id);
  ok(near(D2.w,D.w+0.2)&&near(D2.l,0.5)&&near(D2.r,D.r-0.2),'Breite +20 cm: Öffnung wächst zur freien Seite, 0.50 stimmen '+JSON.stringify(D2));
  await p.screenshot({path:'/tmp/cadtest-b2-fix.png'});
  /* ---------- 6. Messen ---------- */

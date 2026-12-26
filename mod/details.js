@@ -202,9 +202,9 @@ function geoPlan(d){const lv=d.src.slice(2),R=regPoly(d),bx=bboxP(R),g=B();C.joi
  for(const w of walls){const I=C.infC.get(w.id),n=I.ly.length,pz=C.WT[w.type].putz||[.01,.01],ext=I.ly.some(l=>l[0]==='daemm'),Q=(s0,s1,da,db)=>[C.pt(I,s0,da),C.pt(I,s1,da),C.pt(I,s1,db),C.pt(I,s0,db)];
   C.wallPieces(w,(i,p,m)=>{sh.push({p,mat:m.l[0]});if(m.lb)return;/* mod:leibung */
    if(i===0)put.push({p:Q(m.s[0],m.s[1],I.d[0],I.d[0]+pz[0]),mat:'putz'});if(i===n-1)put.push({p:Q(m.s[3],m.s[2],I.d[n],I.d[n]-pz[1]),mat:'putz'});
-   if(i===0)for(const [c,sg] of [[m.A,-1],[m.B,1]]){if(!c.o)continue;const o=c.o,f=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1])+.07:I.d[n]-(ext?0:pz[1]);put.push({p:Q(c.s,c.s+sg*pz[0],f,I.d[0]+pz[0]),mat:'putz'})}},{lap:true});
+   if(i===0)for(const [c,sg] of [[m.A,-1],[m.B,1]]){if(!c.o)continue;const o=c.o,f=o.kind==='fenster'?(o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:C.kF(o,I))+.07:I.d[n]-(ext?0:pz[1]);put.push({p:Q(c.s,c.s+sg*pz[0],f,I.d[0]+pz[0]),mat:'putz'})}},{lap:true});
   for(const o of C.opsOf(w)){const lo=o.t-o.w/2,hi=o.t+o.w/2;
-   if(o.kind==='fenster'){const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:I.d[I.core+1];
+   if(o.kind==='fenster'){const f0=o.lage==='innen'?I.d[I.core]-.07:o.lage==='daemm'?I.d[n]:C.kF(o,I);
     for(const [a,b] of [[lo,lo+.075],[hi-.075,hi]])sh.push({p:Q(a,b,f0,f0+.07),mat:'frame'});for(const [a,b] of [[lo+.075,lo+.14],[hi-.14,hi-.075]])sh.push({p:Q(a,b,f0+.005,f0+.065),mat:'frame'});sh.push({p:Q(lo+.14,hi-.14,f0+.03,f0+.04),mat:'glas'})}
    else{const f0=I.d[I.core]-.06;for(const [a,b] of [[lo,lo+.03],[hi-.03,hi]])sh.push({p:Q(a,b,I.d[n]+.0,I.d[0]),mat:'holz'});sh.push({p:Q(lo+.03,hi-.03,f0+.02,f0+.06),mat:'holz'})}}}
  for(const s of put.concat(sh))g.P(s.p,s.mat);
@@ -416,7 +416,7 @@ function aufbauSvg(D){if(C.M.aufLab===false||C.scale>100)return'';const W=C.W2S,
 H.pb.push(({li,g,vm})=>g('dt','Details',dets().map(d=>li('det:'+d.id,'Detail '+d.nr+' '+detName(d),vm==='det'&&CUR===d.id)).join('')+abws().map(a=>li('abw:'+a.id,XV.abw.title(a.id),vm==='abw'&&CURA===a.id)).join('')+
  li('dt+:','+ Detail aufziehen',false)+li('abw+:','+ Wandabwicklung',false)+li('dbib:','Detailbibliothek',vm==='dbib')));
 H.pbClick.push((k,v)=>{if(k==='det'){openDet(v);return true}if(k==='abw'){openAbw(v);return true}if(k==='dbib'){setView('dbib');C.renderProps();return true}
- if(k==='dt+'){if(C.viewMode==='schnitt'){ZIEH=true;bar();C.say('Rechteck um den Übergang im Schnitt ziehen (Kreis: oben «Kreis»).')}else{if(C.viewMode!=='plan')setView('plan');C.setTool('detail');C.say('Rechteck um die Stelle im Grundriss ziehen. Für Details am Sockel, Sturz oder Dach: im Schnitt «Detail aufziehen».')}return true}
+ if(k==='dt+'){if(C.viewMode==='schnitt'){ZIEH=true;bar();C.say('Rechteck um den Übergang im Schnitt ziehen (Kreis: oben «Detail Kreis»).')}else{if(C.viewMode!=='plan')setView('plan');C.setTool('detail');C.say('Rechteck um die Stelle im Grundriss ziehen. Für Details am Sockel, Sturz oder Dach: im Schnitt «Detail aufziehen».')}return true}
  if(k==='abw+'){const r=C.sel&&C.M.rooms.find(x=>x.id===C.sel);if(r){newAbw(r);return true}PICK=true;if(C.viewMode!=='plan')setView('plan');C.say('Raum im Grundriss anklicken (z.B. Bad oder Küche).');return true}});
 C.TOOLS.push(['detail','Detail','D','<rect x="3" y="3" width="11" height="11" stroke-dasharray="2 2"/><circle cx="17" cy="17" r="4.5"/><path d="M12.5 12.5l1.5 1.5"/>']);
 H.toolOpt.push(t=>t==='detail'?`<h4>Detailausschnitt 1:20</h4><div class="seg"><button data-dform="rect" class="${FORM==='rect'?'on':''}">Rechteck</button><button data-dform="kreis" class="${FORM==='kreis'?'on':''}">Kreis</button></div><p class="sub">Über die Stelle ziehen. Im Schnitt: links «+ Detail aufziehen».</p>`:'');
@@ -425,9 +425,10 @@ $('#topt').addEventListener('click',e=>{const b=e.target.closest('[data-dform]')
 function bar(){let b=$('#detbar');if(!b){b=document.createElement('div');b.id='detbar';b.style.cssText='position:absolute;top:46px;left:10px;z-index:3;display:none;gap:6px';$('#plan').appendChild(b);
   b.onclick=e=>{const q=e.target.closest('[data-db]');if(!q)return;const a=q.dataset.db;if(a==='auf'){C.M.aufLab=C.M.aufLab===false;C.save();C.renderPlan()}else if(a==='rect'||a==='kreis'){if(ZIEH&&FORM===a)ZIEH=false;else{ZIEH=true;FORM=a;C.say('Detail: '+(a==='kreis'?'Kreis vom Mittelpunkt aus':'Rechteck')+' über den Übergang ziehen.')}}bar()}}
  const on=(x)=>x?'background:var(--akzent);color:#fff':'';b.style.display=C.viewMode==='schnitt'?'flex':'none';const key=[ZIEH,FORM,C.M.aufLab].join();if(b.dataset.k===key)return;b.dataset.k=key;
- b.innerHTML=`<button class="ib" data-db="rect" style="${on(ZIEH&&FORM==='rect')}">▭ Detail aufziehen</button><button class="ib" data-db="kreis" style="${on(ZIEH&&FORM==='kreis')}">○ Kreis</button><button class="ib" data-db="auf" style="${on(C.M.aufLab!==false)}">Aufbauten beschriften</button>`}
+ b.innerHTML=`<button class="ib" data-db="rect" style="${on(ZIEH&&FORM==='rect')}" title="Detail 1:20 aufziehen: Rechteck über den Übergang">Detail aufziehen</button><button class="ib" data-db="kreis" style="${on(ZIEH&&FORM==='kreis')}" title="Detail 1:20 aufziehen: Kreis vom Mittelpunkt aus">Detail Kreis</button><button class="ib" data-db="auf" style="${on(C.M.aufLab!==false)}" title="Schichten der Aufbauten im Schnitt anschreiben">Aufbauten beschriften</button>`}
 H.refresh.push(bar);
 H.refresh.push(()=>{});const vw=()=>C.viewMode,mine=()=>['det','abw','dbib'].includes(vw());
+(H.toolAnsicht=H.toolAnsicht||[]).push(t=>{ZIEH=t==='detail'&&C.viewMode==='schnitt';bar();if(!ZIEH)return null;setTimeout(()=>C.say('Rechteck um den Übergang im Schnitt ziehen (Kreis: oben «Detail Kreis»).'));return'sel'});// mod:messen Werkzeug «Detail» bleibt im Schnitt
 H.down.push((e,p)=>{
  const ref=e.target.closest&&e.target.closest('[data-detref]');if(ref&&e.button===0&&(vw()==='plan'||vw()==='schnitt')&&!DR){openDet(ref.dataset.detref);return true}
  if(vw()==='dbib'){const t=e.target.closest&&e.target.closest('[data-tdk]');if(t&&e.button===0)newDet(null,'rect',null,null,t.dataset.tdk);return true}

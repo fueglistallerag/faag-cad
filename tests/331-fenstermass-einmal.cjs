@@ -12,8 +12,8 @@ const blatt=await ev(()=>{const C=CAD,S=C.newSheet('A1');S.vps=[{id:'v1',v:'a:su
 // von Hand: Rechtsklick auf das zweite Fenster
 const ort=()=>ev(()=>{const x=[...document.querySelectorAll('#svg [data-d50="fnr"]')].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.left-b.left)[1];return[x.left+x.width/2+14,x.top-14]});
 await ev(()=>{__cad.setView('ansicht');CAD.renderPlan()});await p.waitForTimeout(200);let q=await ort();await p.mouse.click(...q,{button:'right'});await p.waitForTimeout(250);
-await p.getByText('Masse auch an diesem Fenster',{exact:true}).click();await p.waitForTimeout(300);r=await lies();ok(r.k===3&&r.h===2,'Rechtsklick: Masse auch am zweiten Fenster '+JSON.stringify(r));
-await p.mouse.click(...await ort(),{button:'right'});await p.waitForTimeout(250);await p.getByText('Masse hier weglassen (wie Nachbarfenster)',{exact:true}).click();await p.waitForTimeout(300);r=await lies();ok(r.k===2&&r.h===1,'und wieder weg');
+await p.locator('#kxMenu').getByText('Masse auch an diesem Fenster',{exact:true}).click();await p.waitForTimeout(300);r=await lies();ok(r.k===3&&r.h===2,'Rechtsklick: Masse auch am zweiten Fenster '+JSON.stringify(r));
+await p.mouse.click(...await ort(),{button:'right'});await p.waitForTimeout(250);await p.locator('#kxMenu').getByText('Masse hier weglassen (wie Nachbarfenster)',{exact:true}).click();await p.waitForTimeout(300);r=await lies();ok(r.k===2&&r.h===1,'und wieder weg');
 // Brüstung geändert: eigenes Mass von selbst
 await ev(()=>{CAD.findAny('FX1').sill=.6;CAD.commit()});await p.waitForTimeout(200);r=await lies();ok(r.k===3,'andere Brüstung: eigene Masse von selbst');
 console.log('errs',JSON.stringify(errs));await zu()})().catch(e=>{console.log('FEHLER',e.message);process.exit(1)});

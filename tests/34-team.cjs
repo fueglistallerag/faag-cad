@@ -8,7 +8,7 @@ ok(!(await p.$('#tmName')),'keine Namensabfrage im Verlauf');
 await p.click('[data-rbk="x:Grundlagen/Einstellungen"]');await p.evaluate(()=>{if(CAD.grundlagen&&CAD.grundlagen.offen)CAD.grundlagen.schliessen()});/* mod:menue7 Feld Grundlagen (öffnet mit dem Register) zu */await p.click('#einstDlg [data-es="edit"]');await p.fill('#einstDlg [data-esf="name"]','Christian');await p.click('#einstDlg [data-es="ok"]');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>document.querySelector('#tmVu').innerText.includes('Christian')),'Name gesetzt');
 // 2. Raum zeichnen (zwei Klicks)
-await p.keyboard.press('r');await p.mouse.click(1070,200);await p.mouse.click(1150,300);await p.waitForTimeout(300);await p.keyboard.press('Escape');
+await p.keyboard.press('r');for(const q of [[11.5,.5],[14,3]])await p.mouse.click(...await p.evaluate(q=>{const r=CAD.svg.getBoundingClientRect(),s=CAD.W2S(q);return[r.left+s[0],r.top+s[1]]},q));await p.waitForTimeout(300);await p.keyboard.press('Escape');
 let last=await p.evaluate(()=>CAD.team.H.entries.at(-1));console.log(last.desc);ok(last.user==='Christian'&&/Raum|Wände/.test(last.desc),'Verlauf: Raum gezeichnet');
 const nAfterRoom=await p.evaluate(()=>CAD.team.H.entries.length);
 // 3. Wandtyp ändern über API
@@ -16,7 +16,7 @@ const wid=await p.evaluate(()=>CAD.M.walls.find(w=>w.type==='IW15'&&w.lv==='EG')
 await p.evaluate(id=>CAD.api.call('set_property',{id,eigenschaft:'wandtyp',wert:'IW20'}),wid);
 last=await p.evaluate(()=>CAD.team.H.entries.at(-1).desc);ok(last.includes('Wand '+wid+' Wandtyp geändert'),'Verlauf: '+last);
 // 4. Früheren Stand anklicken, als Variante abzweigen
-await p.click(`#tmVl [data-tme]:nth-child(3)`);await p.waitForTimeout(200);
+await p.click('[data-rbk="x:Grundlagen/Verlauf"]');await p.click(`#tmVl [data-tme]:nth-child(3)`);await p.waitForTimeout(200);
 await p.click('[data-tma="var"]');await p.waitForTimeout(300);
 const v=await p.evaluate(()=>[CAD.M.av,CAD.M.variants.join(),CAD.M.walls.length,CAD.M.store.walls.filter(w=>(w.hide||[]).includes('V1')).length]);console.log(v);ok(v[0]==='V1'&&v[3]>0,'Variante V1 aus früherem Stand');
 await p.selectOption('#vsel2','Basis');await p.waitForTimeout(300);
@@ -74,7 +74,7 @@ await p.click('[data-au="back"]');await p.click('[data-au="zu"]');await p.setVie
 ok(await p.evaluate(()=>CAD.team.parseMass('drei Meter fünf')===3.05&&CAD.team.parseMass('4.120')===4.12&&CAD.team.parseMass('drei komma vier fünf')===3.45),'Diktat-Zahlen');
 // 10. Freiform zeichnen
 await p.evaluate(()=>window.__cad.fitPlan());await p.waitForTimeout(200);
-await p.click('[data-pb="tm:ff"]');for(const [x,y] of [[1060,420],[1140,420],[1150,480]])await p.mouse.click(x,y);await p.mouse.dblclick(1065,485);await p.waitForTimeout(300);
+await p.click('[data-pb="tm:ff"]');{await p.evaluate(()=>{const c=CAD.pv;c.cx=8;c.cy=-6;c.s=45;CAD.renderPlan()});const Q=[];for(const q of [[4,-4],[8,-4],[8.5,-7],[4.3,-7.2]])Q.push(await p.evaluate(q=>{const r=CAD.svg.getBoundingClientRect(),s=CAD.W2S(q);return[r.left+s[0],r.top+s[1]]},q));for(const q of Q.slice(0,3))await p.mouse.click(...q);await p.mouse.dblclick(...Q[3])}await p.waitForTimeout(300);
 const ff=await p.evaluate(()=>CAD.M.forms.length&&CAD.M.forms[0]);ok(ff&&ff.poly.length===4,'Freiform gezeichnet');
 await p.fill('[data-tf="h"]','250');await p.press('[data-tf="h"]','Tab');await p.fill('[data-tf="top"]','40');await p.press('[data-tf="top"]','Tab');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>CAD.M.forms[0].h===2.5&&CAD.M.forms[0].top===.4),'Freiform Höhe/Loft');

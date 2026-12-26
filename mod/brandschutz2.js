@@ -16,7 +16,7 @@ const Q={
  TW:{'2015':['VKF BSR 16-15 Z. 2.4.5','VKF BSR 16-15 Z. 2.4.5, 3.2.2 (AH Wohnbauten Ziff. 7.4.2)','TR-01'],'2026':['BSV 2026 E Art. 187','BSV 2026 E Art. 187, 444 Abs. 2 Bst. c','TR-02']},
  AB:{'2015':['VKF BSR 15-15 Z. 2.2','VKF BSR 15-15 Z. 2.2, 2.3 (AH Wohnbauten Ziff. 5.1, 5.2)','AB-01'],'2026':['BSV 2026 E Art. 130','BSV 2026 E Art. 59, 130, 132, 134, 444 Abs. 1','AB-02, AB-03']},
  BA:{'2015':['VKF BSR 15-15 Z. 3.3','VKF BSR 15-15 Z. 3.3–3.7 (AH Wohnbauten Ziff. 6.3–6.4.7)','BA-01'],'2026':['BSV 2026 E Art. 61','BSV 2026 E Art. 61, 151, 444, 445','BA-02']},
- GA:{'2015':['VKF BSR 15-15 Brandabschnitte','VKF BSR 15-15 (Brandabschnitte: Einstellraum zum Wohnteil EI 30) – Büroregel, Ziffer im Original prüfen','Garage'],'2026':['BSV 2026 E Art. 61','BSV 2026 E Art. 61 (Brandabschnitte, Abschlüsse EI 30) – Büroregel, Ziffer im Original prüfen','Garage']},
+ GA:{'2015':['VKF BSR 15-15 Z. 3.7.12','VKF BSR 15-15 Z. 3.7.12 (Einstellraum eigener Brandabschnitt); beim Einfamilienhaus nicht verlangt, dort Büroregel','Garage'],'2026':['BSV 2026 E Art. 61','BSV 2026 E Art. 61 (Brandabschnitte, Abschlüsse EI 30) – Büroregel, Ziffer im Original prüfen','Garage']},
  FE:['VKF BSR 24-15 Z. 3.3','VKF BSR 24-15 Z. 3.3 (AH Wohnbauten Ziff. 10.2.1)','FE-01'],
  K2:['BSV 2026 E Abb. 38; LRV Ziff. 3.2','BSV 2026 E Anhang 5 Abb. 38; BAFU Kamin-Empfehlungen 2018 Ziff. 3.2 Tab. 1','KA-02, KA-04'],
  K3:['BSV 2026 E Art. 498 Abs. 4','BSV 2026 E Art. 498 Abs. 3 und 4','KA-03'],
@@ -128,27 +128,24 @@ export function pruefen(){const M=C.M,p=P(),s=S(),reg=p.reg==='2026'?'2026':'201
  return out}
 
 /* ---------- Angaben über der Prüfliste ---------- */
-const css=document.createElement('style');css.textContent=`#bs2{margin:0 0 4px;font-size:11px}#bs2>button{font:inherit;font-size:11px;border:1px solid #ccc;background:#fff;border-radius:12px;padding:2px 8px;cursor:pointer}
-#bs2 .bs2f{display:none;border:1px solid #e3e3e3;border-radius:8px;padding:6px;margin-top:4px;background:#fafafa}#bs2.open .bs2f{display:block}
-#bs2 label{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px;align-items:center;margin:3px 0}#bs2 select,#bs2 input[type=number]{font:inherit;font-size:11px;width:100%;box-sizing:border-box}#bs2 .bs2z{color:#555;margin-top:4px;line-height:1.35}`;
+const css=document.createElement('style');css.textContent=`#bs2 h5{font-size:12px;margin:10px 0 4px}#bs2 h5 span{font-weight:400;color:#666}#bs2 .bs2z{color:#555;margin-top:4px;line-height:1.35}`;
 document.head.appendChild(css);
-function box(){let d=document.getElementById('bs2');const ch=document.getElementById('checks');if(!ch)return null;
- if(!d){d=document.createElement('div');d.id='bs2';ch.parentNode.insertBefore(d,ch);
-  d.addEventListener('click',e=>{const b=e.target.closest('button[data-bs2a]');if(b){d.classList.toggle('open');render(true)}});
+function box(){let d=C.zoneBox&&C.zoneBox.querySelector('#bs2');const ch=C.zoneBox;if(!ch)return null;
+ if(!d){d=document.createElement('div');d.id='bs2';ch.appendChild(d);
   d.addEventListener('change',e=>{const k=e.target.dataset.bs2k;if(!k)return;const M=C.M;M.pruef=M.pruef||{};const v=Object.assign({},DEF,M.pruef.bs2||{});v[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;M.pruef.bs2=v;C.commit();render(true)})}
  return d}
 function render(force){const d=box();if(!d)return;if(!force&&d.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
  const s=S(),p=P(),{H}=heights(),hk=hoeheKlasse(H),o=(k,v,arr)=>`<select data-bs2k="${k}">${arr.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${C.esc(b)}</option>`).join('')}</select>`,cb=(k,t)=>`<span><input type="checkbox" data-bs2k="${k}" style="width:auto"${s[k]?' checked':''}> ${t}</span>`;
  const kurz=`Wohnen · ${p.typ==='mfh'?'MFH':'bis 2 Wohnungen'} · ${hk==='gering'?'geringe Höhe':'mittlere Höhe'} · ${(FEU.find(f=>f[0]===s.feu)||FEU[1])[1].replace(/ \(.*\)/,'')}`;
- d.innerHTML=`<button data-bs2a="1" title="Angaben, die das Modell nicht kennt">Brandschutz-Angaben</button> <span style="color:#666">${C.esc(kurz)}</span>
- <div class="bs2f"><label>Nutzung <span>Wohnen (Nutzergruppe E)</span></label>
+ d.innerHTML=`<h5 title="Angaben, die das Modell nicht kennt">Brandschutz <span>${C.esc(kurz)}</span></h5>
+ <div><label>Nutzung <span>Wohnen (Nutzergruppe E)</span></label>
  <label>Gebäudehöhe ${o('hoehe',s.hoehe,[['auto',`auto: ${f2(H)} m, ${hk==='gering'?'gering':'mittel'}`],['gering','gering (≤ 11 m)'],['mittel','mittel (11–30 m)']])}</label>
  <label>Feuerung ${o('feu',s.feu,FEU)}</label>
  <label>Flachdach ${cb('beg','begehbar')}</label>
  <label>Fassade ${cb('fbr','brennbar')}</label>
  <label>Nachbarbau ${cb('nbr','brennbar')}</label>
  <label>First Nachbar <input type="number" step="0.01" data-bs2k="nbz" value="${C.esc(s.nbz)}" placeholder="m über ±0.00" title="höchster Punkt des Nachbarhauses, falls näher als 10 m (Holzfeuerung)"></label>
- <div class="bs2z">Gebäudetyp und Rechtsstand (VKF 2015 / BSV 2026) unter «Grundlagen». Feuerwiderstand von Türen und Wänden rechts im Eigenschaftenfeld.</div></div>`;
+ <div class="bs2z">Gebäudetyp und Rechtsstand (VKF 2015 / BSV 2026) oben. Feuerwiderstand von Türen und Wänden beim gewählten Bauteil links.</div></div>`;
 }
 
 /* ---------- Eigenschaften: Feuerwiderstand je Tür und Wand ---------- */

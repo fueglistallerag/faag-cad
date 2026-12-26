@@ -91,7 +91,7 @@ function snap(p,e){let q;try{const s=C.snapPoint(p,{faces:true,ends:true});q=s&&
  if(!q){const g=C.gs();q=[Math.round(p[0]/g)*g,Math.round(p[1]/g)*g]}else q=[q[0],q[1]];
  if(e&&e.shiftKey&&D&&D.pts.length&&OPT.form!=='rund'){const a=D.pts[D.pts.length-1],d=sub(p,a);// rechtwinklig: nur die Richtung, Länge vom Cursor
   if(OPT.form==='rect'){const s=Math.max(Math.abs(d[0]),Math.abs(d[1]));q=[a[0]+Math.sign(d[0]||1)*s,a[1]+Math.sign(d[1]||1)*s]}// Quadrat
-  else q=Math.abs(d[0])>=Math.abs(d[1])?[q[0],a[1]]:[a[0],q[1]]}
+  else{const g=C.schirm.gerade(sub(q,a));q=[a[0]+g[0],a[1]+g[1]]}}
  return q}
 function dirOf(){const P=D.pts,a=P[P.length-1];if(!D.cur)return[1,0];const d=sub(D.cur,a);if(len(d)<1e-6)return[1,0];const st=D.shift?Math.PI/2:Math.PI/12;const an=Math.round(Math.atan2(d[1],d[0])/st)*st;return[Math.cos(an),Math.sin(an)]}
 function cancel(){D=null;fldClose();C.renderPlan()}
@@ -101,7 +101,7 @@ function create(poly,extra={}){const [a,b]=range(),L=LV();poly=poly.map(p=>[r4(p
  const f={id:C.nid('FF'),lv:L[a].id,lv1:L[b].id,poly,z0:0,h:1,top:1,mat:'beton',name:(OPT.name||'').trim()||(OPT.art==='schacht'?'Schacht':'Sonderbauteil'),art:OPT.art,...extra};
  if(C.polyArea(f.poly)<0)f.poly.reverse();sync(f);(C.M.forms=C.M.forms||[]).push(f);D=null;fldClose();C.commit();C.setTool('sel');C.select(f.id);
  const onCur=li(C.M.cur)>=a&&li(C.M.cur)<=b;
- C.say(`${f.name} ${sizeTxt(f)} gesetzt (${spanTxt(f)})${f.art==='schacht'?', Decken ausgespart':''}.${onCur?'':' Liegt nicht im aktuellen Geschoss.'} Rechts Bezeichnung und Geschosse ändern.`);return f}
+ C.say(`${f.name} ${sizeTxt(f)} gesetzt (${spanTxt(f)})${f.art==='schacht'?', Decken ausgespart':''}.${onCur?'':' Liegt nicht im aktuellen Geschoss.'} Links Bezeichnung und Geschosse ändern.`);return f}
 function finishPoly(){if(!D||D.pts.length<3){C.say('Vieleck: mindestens drei Punkte.');return}create(D.pts)}
 const fAt=e=>({x:e.clientX+16,y:e.clientY+12});
 function openFld(e,first){const at=e?fAt(e):D.at;D.at=at;

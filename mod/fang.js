@@ -36,12 +36,25 @@ function fangLines(lv){const L=[],M=C.M;
  for(const h of hlines())if(h.lv===lv)L.push({a:h.a,b:h.b,k:'hilfs',inf:true,x:h});
  for(const f of H.fangLines||[])f(lv,L);// mod:plankopf2 Referenzlinien
  return L}
+/* 2D-Zeichnung als Konstruktionshilfe (Christian 26.12.2026: «habe einen Kreis gezeichnet zur Konstruktion, es hat aber keinen Fangpunkt»):
+   Linien, Rechtecke, Schraffurkanten als Fanglinien; Kreise und Bogen mit Mittelpunkt, Quadranten und Schnittpunkten. */
+const zeich=lv=>(C.M.zeich||[]).filter(z=>z.lv===lv&&Array.isArray(z.pts)&&!(C.tool==='sel'&&C.sel===z.id));
+(H.fangLines=H.fangLines||[]).push((lv,L)=>{for(const z of zeich(lv)){let P=z.pts,zu=false;if(z.t==='rechteck'){const [a,b]=P;if(!b)continue;P=[a,[b[0],a[1]],b,[a[0],b[1]]];zu=true}else if(z.t==='schraff')zu=true;else if(z.t!=='linie'&&z.t!=='pline')continue;
+ for(let i=0;i<P.length-(zu?0:1);i++){const a=P[i],b=P[(i+1)%P.length];if(dist(a,b)<1e-6)continue;L.push({a,b,k:'hilfs',lab:'Linie',pts:[[a,'end',1],[b,'end',1],[mul(add(a,b),.5),'mid',1.25]]})}}});
+function kreise(lv){const o=[];for(const z of zeich(lv)){const P=z.pts;if(z.t==='kreis'&&P[1]){const r=dist(P[0],P[1]);if(r>1e-4)o.push({c:P[0],r,drauf:()=>true})}
+  else if(z.t==='bogen'&&P[2]){const [a,b,c]=P,d=2*cr(sub(b,a),sub(c,a));if(Math.abs(d)<1e-9)continue;const B=sub(b,a),D=sub(c,a),x=(D[1]*dot(B,B)-B[1]*dot(D,D))/d,y=(B[0]*dot(D,D)-D[0]*dot(B,B))/d,m=add(a,[x,y]),s=Math.sign(d);
+   // auf dem Bogen: auf derselben Seite der Sehne wie der mittlere Punkt
+   o.push({c:m,r:Math.hypot(x,y),ends:[a,c],drauf:q=>cr(sub(q,a),sub(c,a))*s>-1e-6})}}return o}
+function xKreisLinie(k,l){const d=sub(l.b,l.a),L=len(d)||1,u=mul(d,1/L),t0=dot(sub(k.c,l.a),u),h=cr(u,sub(k.c,l.a)),q=k.r*k.r-h*h;if(q<-1e-9)return[];const w=Math.sqrt(Math.max(0,q));
+ return[t0-w,t0+w].filter(t=>l.inf||(t>-.02&&t<L+.02)).map(t=>add(l.a,mul(u,t))).filter(k.drauf)}
+function xKreise(k,m){const v=sub(m.c,k.c),d=len(v);if(d<1e-9||d>k.r+m.r+1e-9||d<Math.abs(k.r-m.r)-1e-9)return[];const a=(d*d+k.r*k.r-m.r*m.r)/(2*d),h=Math.sqrt(Math.max(0,k.r*k.r-a*a)),u=mul(v,1/d),P=add(k.c,mul(u,a));
+ return[add(P,[-u[1]*h,u[0]*h]),add(P,[u[1]*h,-u[0]*h])].filter(q=>k.drauf(q)&&m.drauf(q))}
 // nächster Punkt auf Linie; t = Parameter
 function foot(p,l){const d=sub(l.b,l.a),dd=dot(d,d)||1e-12;let t=dot(sub(p,l.a),d)/dd;if(!l.inf)t=Math.max(0,Math.min(1,t));return{q:add(l.a,mul(d,t)),t}}
 function xLine(l1,l2){const d1=sub(l1.b,l1.a),d2=sub(l2.b,l2.a),den=cr(d1,d2);if(Math.abs(den)<1e-9*len(d1)*len(d2))return null;
  const t=cr(sub(l2.a,l1.a),d2)/den,u=cr(sub(l2.a,l1.a),d1)/den,e1=l1.inf?1e9:.02/len(d1),e2=l2.inf?1e9:.02/len(d2);
  if(t<-e1||t>1+e1||u<-e2||u>1+e2)return null;return add(l1.a,mul(d1,t))}
-const LAB={end:'Endpunkt',ecke:'Ecke',mid:'Mitte',int:'Schnittpunkt',perp:'Lot',kante:'Kante',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
+const LAB={end:'Endpunkt',ecke:'Ecke',mid:'Mitte',int:'Schnittpunkt',zentrum:'Mittelpunkt',quad:'Quadrant',perp:'Lot',kante:'Kante',achse:'Wandachse',raster:'Achse',hilfs:'Hilfslinie',spur:'Spur'};
 let FXBASE=null;// Bezugspunkt für Lot bei Bearbeiten-Befehlen
 
 function fang(p,opts){
@@ -55,6 +68,10 @@ function fang(p,opts){
   if(l.pts)for(const q of l.pts)pts.push(q)}// mod:plankopf2 Endpunkte der Referenzlinien
  const near=lines.filter(l=>dist(foot(p,l).q,p)<tol*1.5);
  for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){if(near[i].w&&near[i].w===near[j].w)continue;const X=xLine(near[i],near[j]);if(X)pts.push([X,'int',1.02])}
+ const KR=kreise(lv),kn=KR.filter(k=>Math.abs(dist(p,k.c)-k.r)<tol*1.5);
+ for(const k of KR)if(dist(p,k.c)<tol)pts.push([k.c,'zentrum',1]);
+ for(let i=0;i<kn.length;i++){const k=kn[i];for(const l of near)for(const X of xKreisLinie(k,l))pts.push([X,'int',.9]);for(let j=i+1;j<kn.length;j++)for(const X of xKreise(k,kn[j]))pts.push([X,'int',.9]);
+  for(const q of [[1,0],[0,1],[-1,0],[0,-1]]){const X=add(k.c,mul(q,k.r));if(k.drauf(X))pts.push([X,'quad',1.1])}for(const q of k.ends||[])pts.push([q,'end',1])}
  let best=null,bd=tol;
  for(const [q,k,wt] of pts){const d=dist(q,p)*wt;if(d<bd){bd=d;best={p:[...q],fk:k}}}
  const base=C.snapPoint(p,{...opts,_nf:1});
@@ -65,7 +82,9 @@ function fang(p,opts){
  const B=FXBASE||(C.drawPts&&C.drawPts.length?C.drawPts[C.drawPts.length-1]:null);
  if(B)for(const l of near){const f=foot(B,{...l,inf:true});if(!l.inf&&(f.t<-.001||f.t>1.001))continue;if(dist(f.q,p)<tol&&dist(f.q,B)>tol)return{p:f.q,kind:null,fang:true,fk:'perp',lab:'Lot',from:B}}
  // Kante
- let ed=null,edd=tol;for(const l of near){const f=foot(p,l),d=dist(f.q,p);if(d<edd){edd=d;ed={l,q:f.q}}}
+ let ed=null,edd=tol,KQ=null;for(const l of near){const f=foot(p,l),d=dist(f.q,p);if(d<edd){edd=d;ed={l,q:f.q}}}
+ for(const k of kn){const v=sub(p,k.c),q=add(k.c,mul(nrm(v),k.r)),d=dist(q,p);if(d<edd&&k.drauf(q)){edd=d;ed=null;KQ=q}}
+ if(KQ&&!ed)return{p:KQ,kind:null,fang:true,fk:'kante',lab:'Kreis'};
  // Spur: waagrecht/senkrecht von Endpunkten und Ecken, Verlängerung der Wände
  const src=[];for(const l of lines){if(l.k==='achse'||l.k==='kante')src.push(l.a,l.b)}
  if(C.drawPts)C.drawPts.forEach(q=>src.push(q));if(FXBASE)src.push(FXBASE);
@@ -86,13 +105,14 @@ function fang(p,opts){
 H.snap.push((p,opts)=>fang(p,opts));
 
 /* Wand zeichnen: Winkelfang, Winkel halten */
+const amB=r=>{const w=C.schirm.vonWinkel(r/DEG);return Math.round((((w+180)%360+360)%360-180)*1e4)/1e4||0};// Winkel, wie er am Bildschirm steht
 function polarDir(a,q){const d=sub(q,a);let an=Math.atan2(d[1],d[0]);return{an,L:len(d)}}
 H.wsnap.push((p,e)=>{
  if(C.viewMode!=='plan')return null;
  const dp=C.drawPts;let s=C.snapPoint(p,{ends:true,faces:false});
  if(!dp.length)return s&&s.fang?s:null;
  const a=dp[dp.length-1],g=C.gs();
- if(F.lock!=null){const u=[Math.cos(F.lock*DEG),Math.sin(F.lock*DEG)];let L=dot(sub(s.p,a),u);if(s.kind!=='pt')L=Math.round(L/g)*g;const q=add(a,mul(u,L));return{p:q,kind:null,fang:true,fk:'lock',lab:'Winkel '+fmA(F.lock)+' gehalten',polar:[a,q]}}
+ if(F.lock!=null){const u=C.schirm.zuModell([Math.cos(F.lock*DEG),Math.sin(F.lock*DEG)]);let L=dot(sub(s.p,a),u);if(s.kind!=='pt')L=Math.round(L/g)*g;const q=add(a,mul(u,L));return{p:q,kind:null,fang:true,fk:'lock',lab:'Winkel '+fmA(F.lock)+' gehalten',polar:[a,q]}}
  if(s.kind==='pt')return s;
  if(C.fang2){const r=C.fang2.richt(a,s,e,p);if(r)return r}// mod:fang2 Richtung bestehender Wände (∥/⟂) vor den festen Schritten
  if(e&&e.altKey||!F.step){return s.fang?s:{...s,fang:true,fk:'frei',lab:'frei'}}
@@ -100,9 +120,9 @@ H.wsnap.push((p,e)=>{
  if(F.step===90&&Math.abs(an-r)>.14)return s.fang?s:{...s,fang:true,fk:'frei',lab:'frei'};
  const u=[Math.cos(r),Math.sin(r)];
  if(s.fang&&(s.edge||s.track)){const ln=s.edge?{...s.edge}:{a:s.track[0][0],b:s.track[0][1],inf:true};const X=xLine({a,b:add(a,u),inf:true},{...ln,inf:!!ln.inf||!s.edge});
-  if(X&&dot(sub(X,a),u)>0&&dist(X,s.p)<30/C.pv.s)return{p:X,kind:null,fang:true,fk:s.fk,lab:s.lab+' · '+fmA(r/DEG),polar:[a,X],track:s.track}}
+  if(X&&dot(sub(X,a),u)>0&&dist(X,s.p)<30/C.pv.s)return{p:X,kind:null,fang:true,fk:s.fk,lab:s.lab+' · '+fmA(amB(r)),polar:[a,X],track:s.track}}
  const L=Math.round(dot(sub(s.p,a),u)/g)*g,q=add(a,mul(u,L));
- return{p:q,kind:null,fang:true,fk:'polar',lab:fmA(r/DEG),polar:[a,q]};
+ return{p:q,kind:null,fang:true,fk:'polar',lab:fmA(amB(r)),polar:[a,q]};
 });
 const fmA=d=>{let x=((d%360)+360)%360;return (Math.round(x*10)/10)+'°'};
 
@@ -111,6 +131,8 @@ function sym(c,k){const [x,y]=c,s=8;// mod:plankopf2 Fangsymbole grösser (vorhe
  if(k==='end'||k==='ecke')return `<rect x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" fill="none"/>`;
  if(k==='mid')return `<path d="M${x} ${y-s-1}L${x+s+1} ${y+s}H${x-s-1}Z" fill="none"/>`;
  if(k==='int')return `<path d="M${x-s} ${y-s}L${x+s} ${y+s}M${x+s} ${y-s}L${x-s} ${y+s}" fill="none"/>`;
+ if(k==='zentrum')return `<circle cx="${x}" cy="${y}" r="${s}" fill="none"/><path d="M${x-3} ${y}H${x+3}M${x} ${y-3}V${y+3}" fill="none"/>`;
+ if(k==='quad')return `<path d="M${x} ${y-s}L${x+s} ${y}L${x} ${y+s}L${x-s} ${y}Z" fill="none"/>`;
  if(k==='perp')return `<path d="M${x-s} ${y+s}H${x+s}M${x} ${y+s}V${y-s}" fill="none"/><rect x="${x}" y="${y+s-4}" width="4" height="4" fill="none" stroke-width="1"/>`;
  if(k==='kante'||k==='achse'||k==='raster'||k==='hilfs')return `<path d="M${x} ${y-s}L${x+s} ${y}L${x} ${y+s}L${x-s} ${y}Z" fill="none"/>`;
  if(k==='spur')return `<path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" fill="none" stroke-width="1.4"/>`;
@@ -268,7 +290,7 @@ function apply(id,fp,fv,mir){const el=C.findAny(id),k=C.kindOf(id);if(!el)return
  if(k==='wall'){el.a=fp(el.a);el.b=fp(el.b);if(mir){[el.a,el.b]=[el.b,el.a];const L=dist(el.a,el.b);C.M.open.forEach(o=>{if(o.wall===el.id){o.t=L-o.t;if(o.kind==='tuer')o.hinge=o.hinge==='l'?'r':'l'}})}}
  else if(k==='axes'||k==='hlines'){el.a=fp(el.a);el.b=fp(el.b)}
  else if(k==='room'){el.poly=el.poly.map(fp);if(mir)el.poly.reverse()}
- else if(k==='stair'){el.a=fp(el.a);el.dir=nrm(fv(el.dir));if(mir&&el.hl)[el.hl.l,el.hl.r]=[el.hl.r,el.hl.l]}
+ else if(k==='stair'){el.a=fp(el.a);el.dir=nrm(fv(el.dir));if(mir)C.treppe2.gespiegelt(el)/* mod:treppe2 samt Drehsinn, sonst springt der zweite Lauf */}
  else if(k==='text')el.p=fp(el.p);
  else if(k==='dim'){C.chainNorm(el);el.pts=el.pts.map(fp);el.base=fp(el.base);el.dir=nrm(fv(el.dir))}
  else if(k==='kamin'){const q=fp([el.x,el.y]);el.x=q[0];el.y=q[1];const v=fv([1,0]);if(Math.abs(v[1])>.7)[el.b,el.t]=[el.t,el.b]}}
@@ -284,7 +306,7 @@ function opVersatz(d,side){const ids=selIds().filter(id=>C.kindOf(id)==='wall');
  const out=[];for(const id of ids){const w=C.findAny(id),I=C.info(w);let sg=1;if(side){sg=dot(sub(side,w.a),I.n)>=0?1:-1}const c=cloneEl(id);const T=movF(mul(I.n,sg*d));apply(c,T.fp,T.fv,false);out.push(c)}
  return done(out.length+' Wand'+(out.length>1?'e':'')+' im Abstand '+fm(d)+' m kopiert.',out)}
 function opReihe(n,d,dir){const ids=movable(selIds());if(!ids.length)return 'Zuerst Bauteile wählen.';n=Math.max(1,Math.min(50,Math.round(n)));
- if(!dir){const w=ids.length===1&&C.kindOf(ids[0])==='wall'?C.findAny(ids[0]):null;dir=w?C.info(w).n:[1,0]}dir=nrm(dir);const out=[];
+ if(!dir){const w=ids.length===1&&C.kindOf(ids[0])==='wall'?C.findAny(ids[0]):null;dir=w?C.info(w).n:C.schirm.zuModell([1,0])}dir=nrm(dir);const out=[];
  for(let i=1;i<=n;i++)for(const id of ids){const c=cloneEl(id);if(!c)continue;const T=movF(mul(dir,d*i));apply(c,T.fp,T.fv,false);out.push(c)}
  return done(n+' Kopie'+(n>1?'n':'')+' im Abstand '+fm(d)+' m.',ids)}
 function opTeilen(w,s){if(!w)return 'Zuerst eine Wand wählen.';const I=C.info(w);if(s<.05||s>I.L-.05)return 'So nahe am Wandende lässt sich nicht teilen.';
@@ -307,13 +329,13 @@ function opAusrichten(tw,p){const ids=selIds().filter(id=>C.kindOf(id)==='wall'&
 // Bearbeiten im Plan: Punkte klicken
 const FXTXT={dreh:'Drehpunkt anklicken (Esc bricht ab).',spiegeln:'Ersten Punkt der Spiegelachse anklicken.',versatz:'Seite anklicken, auf der die Kopie entstehen soll.',stutzen:'Zielwand anklicken.',teilen:'Punkt auf der Wand anklicken, wo geteilt wird.',reihe:'Richtung anklicken (vom gewählten Bauteil aus).',ausrichten:'Flucht (Wandseite) der Zielwand anklicken.'};
 function fxStart(op){if((op==='stutzen'||op==='runden')&&C.abrunden)return C.abrunden.start(op);/* mod:abrunden bleibendes Werkzeug */if(!selIds().length&&op!=='teilen'){C.say('Zuerst Bauteile wählen.');return 'Zuerst Bauteile wählen.'}if(C.tool!=='sel')C.setTool('sel');
- FX={op,pts:[]};FXBASE=op==='reihe'||op==='versatz'?center(movable(selIds())):null;C.say(FXTXT[op]);C.renderPlan();return FXTXT[op]}
+ FX={op,pts:[]};FXBASE=op==='reihe'||op==='versatz'?center(movable(selIds())):null;C.say(FXTXT[op]);C.renderPlan();if((op==='versatz'||op==='reihe')&&C.befehle)C.befehle.werte(op);/* Abstand und Anzahl eintippen */return FXTXT[op]}
 function val(id,def){const e=document.getElementById(id);const v=e?C.numv(e.value):NaN;return isNaN(v)?def:v}
 function fxClick(e,p){const op=FX.op,s=C.snapPoint(p,{ends:true,faces:true}),q=s.p;let r=null;
  if(op==='dreh'){FX=null;r=opDreh(val('fx_w',90),q)}
  else if(op==='spiegeln'){if(!FX.pts.length){FX.pts.push(q);FXBASE=q;C.say('Zweiten Punkt der Spiegelachse anklicken.');return}const a=FX.pts[0];FX=null;r=opSpiegel(a,q,!!(document.getElementById('fx_k')||{}).checked)}
  else if(op==='versatz'){FX=null;r=opVersatz(val('fx_d',120)/100,p)}
- else if(op==='reihe'){const c=FXBASE;FX=null;let d=sub(q,c);if(len(d)<1e-3)d=[1,0];const an=Math.round(Math.atan2(d[1],d[0])/(15*DEG))*15*DEG;r=opReihe(val('fx_n',3),val('fx_a',250)/100,[Math.cos(an),Math.sin(an)])}
+ else if(op==='reihe'){const c=FXBASE;FX=null;let d=C.schirm.vonModell(sub(q,c));if(len(d)<1e-3)d=[1,0];const an=Math.round(Math.atan2(d[1],d[0])/(15*DEG))*15*DEG;r=opReihe(val('fx_n',3),val('fx_a',250)/100,C.schirm.zuModell([Math.cos(an),Math.sin(an)]))}
  else if(op==='stutzen'||op==='ausrichten'){const w=wallUnder(e,p);if(!w){C.say('Dort ist keine Wand. '+FXTXT[op]);return}FX=null;r=op==='stutzen'?opStutzen(w):opAusrichten(w,p)}
  else if(op==='teilen'){let w=C.sel&&C.kindOf(C.sel)==='wall'?C.findAny(C.sel):null;const u=wallUnder(e,p);if(u)w=u;if(!w){C.say('Dort ist keine Wand. '+FXTXT.teilen);return}FX=null;r=opTeilen(w,Math.round(sOf(w,q)/C.gs())*C.gs())}
  FXBASE=null;C.snapInfo=null;if(r)C.say(r);C.renderPlan()}
@@ -346,13 +368,13 @@ function wallBy(L,an){const dp=C.drawPts;if(C.tool!=='wall'||!dp.length)return '
 H.commands.push((s,q)=>{
  let m;
  // Wandzeichnen: Länge und Winkel
- if((m=s.match(new RegExp('^@?'+N+'\\s*<\\s*'+N+'$')))&&C.tool==='wall')return wallBy(nv(m[1]),nv(m[2]));
- if((m=s.match(new RegExp('^l(?:änge)?\\s*'+N+'\\s*(?:m\\s*)?w(?:inkel)?\\s*'+N+'\\s*°?$'))))return wallBy(nv(m[1]),nv(m[2]));
+ if((m=s.match(new RegExp('^@?'+N+'\\s*<\\s*'+N+'$')))&&C.tool==='wall')return wallBy(nv(m[1]),C.schirm.winkel(nv(m[2])));
+ if((m=s.match(new RegExp('^l(?:änge)?\\s*'+N+'\\s*(?:m\\s*)?w(?:inkel)?\\s*'+N+'\\s*°?$'))))return wallBy(nv(m[1]),C.schirm.winkel(nv(m[2])));
  if((m=s.match(new RegExp('^(?:<\\s*'+N+'|'+N+'\\s*<|w(?:inkel)?\\s+'+N+'\\s*°?)$')))){F.lock=nv(m[1]||m[2]||m[3]);if(C.tool==='wall')C.toolOpt();return 'Winkel '+fmA(F.lock)+' gehalten: Länge tippen oder klicken. «winkel frei» löst.'}
  if(/^winkel (frei|aus|lösen)$/.test(s)){F.lock=null;if(C.tool==='wall')C.toolOpt();return 'Winkel frei.'}
  if((m=s.match(/^winkelfang\s*(\d+|frei|aus)/))){F.step=/frei|aus/.test(m[1])?0:+m[1];F.lock=null;saveF();if(C.tool==='wall')C.toolOpt();return F.step?'Winkelfang '+F.step+'°.':'Winkelfang aus.'}
  if(C.tool==='wall'&&C.drawPts.length&&(m=s.match(/^(\d+(?:[.,]\d+)?)$/))){const L=nv(m[1]),a=C.drawPts[C.drawPts.length-1];let an;
-  if(F.lock!=null)an=F.lock;else if(C.preview&&C.preview.type==='wall'&&dist(C.preview.pts[1],a)>.01){const d=sub(C.preview.pts[1],a);an=Math.atan2(d[1],d[0])/DEG}else an=0;return wallBy(L,an)}
+  if(F.lock!=null)an=C.schirm.winkel(F.lock);else if(C.preview&&C.preview.type==='wall'&&dist(C.preview.pts[1],a)>.01){const d=sub(C.preview.pts[1],a);an=Math.atan2(d[1],d[0])/DEG}else an=0;return wallBy(L,an)}
  // Achsraster
  if((m=s.match(new RegExp('^achs(?:en)?raster\\s+(\\d+)\\s*(?:x|×|\\s)\\s*(\\d+)\\s+'+N+'(?:\\s+'+N+')?$')))){const nx=+m[1],ny=+m[2],sx=nv(m[3]),sy=m[4]?nv(m[4]):sx;const e=C.extents(C.M.cur)||[0,0,0,0],x0=r2(e[0]),y0=r2(e[1]),ov=1.5;
   axes().length=0;for(let i=0;i<nx;i++){const x=x0+i*sx;addAxis([x,y0-ov],[x,y0+(ny-1)*sy+ov],String(i+1))}for(let j=0;j<ny;j++){const y=y0+j*sy;addAxis([x0-ov,y],[x0+(nx-1)*sx+ov,y],'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[j]||('A'+j))}
@@ -364,11 +386,11 @@ H.commands.push((s,q)=>{
  // Bearbeiten
  if((m=s.match(new RegExp('^dreh(?:en)?\\s+'+N+'\\s*°?$'))))return opDreh(nv(m[1]));
  if(/^dreh(en)?$/.test(s))return fxStart('dreh');
- if((m=s.match(/^spiegeln?\s+(x|y|senkrecht|waagrecht)(\s+kopie)?$/))){const c=center(movable(selIds()));if(!c)return 'Zuerst Bauteile wählen.';const v=m[1]==='x'||m[1]==='waagrecht';return opSpiegel(c,add(c,v?[1,0]:[0,1]),!!m[2])}
+ if((m=s.match(/^spiegeln?\s+(x|y|senkrecht|waagrecht)(\s+kopie)?$/))){const c=center(movable(selIds()));if(!c)return 'Zuerst Bauteile wählen.';const v=m[1]==='x'||m[1]==='waagrecht';return opSpiegel(c,add(c,C.schirm.zuModell(v?[1,0]:[0,1])),!!m[2])}
  if(/^spiegeln?( kopie)?$/.test(s)){const r=fxStart('spiegeln');if(/kopie/.test(s))setTimeout(()=>{const k=document.getElementById('fx_k');if(k)k.checked=true});return r}
  if((m=s.match(new RegExp('^versatz\\s+'+N+'$')))){const d=nv(m[1]);return opVersatz(Math.abs(d),C.cursor&&d>=0?C.cursor:null)}
  if(/^versatz$/.test(s))return fxStart('versatz');
- if((m=s.match(new RegExp('^reihe\\s+(\\d+)\\s+'+N+'(?:\\s+(-?x|-?y|nord|süd|ost|west))?$')))){const D={x:[1,0],'-x':[-1,0],y:[0,1],'-y':[0,-1],ost:[1,0],west:[-1,0],nord:[0,1],'süd':[0,-1]};return opReihe(+m[1],nv(m[2]),m[3]?D[m[3]]:null)}
+ if((m=s.match(new RegExp('^reihe\\s+(\\d+)\\s+'+N+'(?:\\s+(-?x|-?y|nord|süd|ost|west))?$')))){const S=C.schirm.zuModell,D={x:S([1,0]),'-x':S([-1,0]),y:S([0,1]),'-y':S([0,-1]),ost:[1,0],west:[-1,0],nord:[0,1],'süd':[0,-1]};return opReihe(+m[1],nv(m[2]),m[3]?D[m[3]]:null)}
  if(/^reihe$/.test(s))return fxStart('reihe');
  if((m=s.match(new RegExp('^teilen\\s+'+N+'$')))){const w=C.sel&&C.kindOf(C.sel)==='wall'?C.findAny(C.sel):null;return opTeilen(w,nv(m[1]))}
  if(/^teilen$/.test(s))return fxStart('teilen');

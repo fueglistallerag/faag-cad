@@ -25,14 +25,14 @@ const br=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="T
 ok(br&&br.t.includes('LD 72')&&br.t.includes('1.96')&&br.t.includes('roh 80/2.00')&&br.line,'ohne Kette: Durchgang und Rohmass in der Türöffnung '+(br&&br.t));
 ok(br&&br.same,'Bruchmass auf der Aufschlagseite');
 // 3 Fenster: Rahmen mit Anschlag und Glas
-const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"]');if(!g)return null;const tb=document.querySelector('#svg [data-d50="fbs"] [data-tx="o:F2:nr"]'),lb=tb&&tb.closest('[data-d50="fbs"]');// kreuzt sie Hilfslinien, hängt masszahl.js sie über die Ketten
+const fe=await p.evaluate(()=>{const g=document.querySelector('#svg g[data-id="F2"]');if(!g)return null;const lb=document.querySelector('#svg [data-d50="fbs"][data-fbo="F2"]');// kreuzt sie Hilfslinien, hängt masszahl.js sie über die Ketten
 
- return{r:g.querySelectorAll('[data-d50="rahmen"]').length,gl:g.querySelectorAll('[data-d50="glas"]').length,t:lb?[...lb.querySelectorAll('text')].map(t=>({t:t.textContent,f:t.getAttribute('fill')})):[]}});
+ return{r:g.querySelectorAll('[data-d50="rahmen"]').length,gl:g.querySelectorAll('[data-d50="glas"]').length,kreis:lb?lb.querySelectorAll('circle').length:0,t:lb?[...lb.querySelectorAll('text')].map(t=>({t:t.textContent,f:t.getAttribute('fill')})):[]}});
 ok(fe&&fe.r===2&&fe.gl>=1,'Fenster mit Blendrahmen (2) und Glas');
-// 4 Beschriftung braun mit Nummer, UK und OK zweizeilig
-ok(fe&&fe.t.some(x=>/^\d+\s+Fenster 1 tlg - DrehKipp$/.test(x.t)&&x.f==='#9a5b13'),'Fensterbeschriftung braun mit Nummer: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
+// 4 Beschriftung: Nummer im Kreis, Typ («soll wieder rein», Christian 26.12.2026) und Koten
+ok(fe&&/^\d+$/.test(fe.t[0].t)&&fe.t[0].f==='#9a5b13'&&fe.kreis===1&&/^Fenster 1 tlg( - DrehKipp)?$/.test(fe.t[1].t)&&fe.t[1].f==='#9a5b13','Fensternummer im Kreis und Typ, braun: '+(fe&&fe.t.map(x=>x.t).join(' | ')));
 ok(fe&&fe.t.some(x=>x.t==='UK.F.ST. +2.24')&&fe.t.some(x=>x.t==='UK.R.ST. +2.30')&&fe.t.some(x=>x.t==='OK.R.BR. +0.90'),'Sturz fertig und roh, Brüstung roh je auf eigener Zeile');
-const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg g[data-id="F1"] [data-d50="fbs"] text')].map(t=>t.textContent));
+const ft=await p.evaluate(()=>[...document.querySelectorAll('#svg [data-d50="fbs"][data-fbo="F1"] text')].map(t=>t.textContent));
 ok(ft.some(t=>/^OK\.F\.SW\. /.test(t))&&ft.some(t=>/Hebeschiebefenster/.test(t)),'Hebeschiebefenster: OK.F.SW. statt OK.F.FB.: '+ft.join(' | '));
 // gleiche Fenster gleiche Nummer
 const nr=await p.evaluate(()=>[CAD.d50.posNr(CAD.M.open.find(o=>o.id==='F2')),CAD.d50.posNr(CAD.M.open.find(o=>o.id==='F3')),CAD.d50.posNr(CAD.M.open.find(o=>o.id==='F5'))]);

@@ -285,7 +285,7 @@ C.HOOKS.move.push((e,p)=>{if(C.viewMode!=='plan')return false;
   C.renderPlan();return true}
  if(C.tool!=='zeichnen'&&C.tool!=='symbol')return false;
  if(C.tool==='symbol'){st.cur=p;st.snap=null;st.pl=symPlace(p,{s:st.sym,rot:st.rot,mir:st.mir,w:SYM[st.sym].w,free:e.altKey});C.renderPlan();return true}// mod:symbole
- const s=mySnap(p,e);st.cur=s.p;st.snap=s;C.renderPlan();return true});
+ C.cursor=p;const s=mySnap(p,e);st.cur=s.p;st.snap=s;C.renderPlan();return true});
 C.HOOKS.up.push((e,p)=>{if(!st.drag)return false;const d=st.drag;st.drag=null;
  if(d.i==='rot'&&!d.moved){d.el.rot=(Math.round((d.el.rot||0)/90)*90+90)%360;C.commit();C.say('Um 90° gedreht. Pfeil ziehen = frei drehen.');return true}// mod:symbole
  if(d.i==='mir'){if(symMir(d.el)){C.commit();C.say('Gespiegelt.')}else C.refresh();return true}
@@ -312,8 +312,8 @@ function symIcon(k){if(SYM[k].ic)return SYM[k].ic;/* mod:einrichtung eigenes Bil
 C.HOOKS.props.push((el,id)=>{
  if(!el&&C.tool==='symbol')return palette();
  if(!el||!isMine(id))return null;
- if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// mod:symbole: Drehen/Spiegeln nur hier (eine Zeile), im Plan über die Griffe
-  row('Drehung °',`<span class="zrot">${numI('rot',Math.round((el.rot||0)*100)/100,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*1000)/10,.5)):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*1000)/10,.5)):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
+ if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// Drehen 90° und Spiegeln: Leiste, Rechtsklick, Griffe; hier nur der Winkel
+  (S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*1000)/10,.5)):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*1000)/10,.5)):'')/* mod:symbole2 */+row('Drehung °',numI('rot',Math.round((el.rot||0)*100)/100,15))+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
   `<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Im Plan: Pfeil anklicken = 90°, ziehen = frei drehen${S.sy?'':', ⇋ = spiegeln'}. Symbol ziehen verschiebt (fängt an Wand, Ecken, Kanten).</p>`;return h}
  const nm=(SUB.find(s=>s[0]===el.t)||[0,el.t])[1];let h=`<p class="ttl">${esc(nm)}</p><p class="sub">2D-Zeichnung, nur im Grundriss</p>`;
  if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));

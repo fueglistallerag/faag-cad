@@ -50,9 +50,9 @@ const FX=f=>path.join(__dirname,'fixtures',f);
  const box=await ev(()=>{const u=UNTERLAGE.cur(),b=UNTERLAGE.modelBox(u),sv=CAD.svg,a=CAD.W2S([b[0],b[1]]),c=CAD.W2S([b[2],b[3]]);return{a,c,W:sv.clientWidth,H:sv.clientHeight}});
 console.log(JSON.stringify(box),await ev(()=>[CAD.pv.s,CAD.blatt,CAD.viewMode,document.activeElement.id,document.querySelector('#ans').textContent]));
  ok(await ev(()=>{const e=CAD.extents(CAD.M.cur);if(!e){const u=UNTERLAGE.cur(),b=UNTERLAGE.modelBox(u),A=CAD.W2S([b[0],b[1]]),B=CAD.W2S([b[2],b[3]]),W=CAD.svg.clientWidth,H=CAD.svg.clientHeight;return Math.min(A[0],B[0])>=-2&&Math.max(A[0],B[0])<=W+2&&Math.min(A[1],B[1])>=-2&&Math.max(A[1],B[1])<=H+2}const a=CAD.W2S([e[0],e[1]]),c=CAD.W2S([e[2],e[3]]);return Math.abs(c[0]-a[0])>CAD.svg.clientWidth*.4||Math.abs(c[1]-a[1])>CAD.svg.clientHeight*.4}),'Pos1 «Alles zeigen»: leeres Geschoss → ganzer Geometerplan, sonst das Gebäude gross (mod:fassade4)');
- {const R=await ev(()=>{const b=CAD.svg.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]});await p.mouse.move(R[0],R[1]);await p.mouse.click(R[0],R[1],{button:"right"});await p.waitForSelector('#kxMenu',{timeout:5000});await p.locator('#kxMenu .it',{hasText:'Alles zeigen (mit Unterlagen)'}).first().click();await p.waitForTimeout(300)}
+ {const R=await ev(()=>{const b=CAD.svg.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]});await p.mouse.move(R[0],R[1]);await p.mouse.click(R[0],R[1],{button:"right"});await p.waitForSelector('#kxMenu',{timeout:5000});await p.locator('#kxMenu .it',{hasText:'Mit Umgebung zeigen'}).first().click();await p.waitForTimeout(300)}
  {const box=await ev(()=>{const u=UNTERLAGE.cur(),b=UNTERLAGE.modelBox(u),sv=CAD.svg,a=CAD.W2S([b[0],b[1]]),c=CAD.W2S([b[2],b[3]]);return{a,c,W:sv.clientWidth,H:sv.clientHeight}});
- ok(Math.min(box.a[0],box.c[0])>=-2&&Math.max(box.a[0],box.c[0])<=box.W+2&&Math.min(box.a[1],box.c[1])>=-2&&Math.max(box.a[1],box.c[1])<=box.H+2,'Rechtsklick «Alles zeigen (mit Unterlagen)» zeigt den ganzen Geometerplan')}
+ ok(Math.min(box.a[0],box.c[0])>=-2&&Math.max(box.a[0],box.c[0])<=box.W+2&&Math.min(box.a[1],box.c[1])>=-2&&Math.max(box.a[1],box.c[1])<=box.H+2,'Rechtsklick «Mit Umgebung zeigen» zeigt den ganzen Geometerplan')}
  // ---------- 5) An Linie ausrichten: Parzellengrenze (25°) → waagrecht
  ok(!await ev(()=>document.querySelector('#ul3start [data-ul3s="aus"]').disabled),'mit Basis: «An Linie ausrichten» frei');
  await p.click('#ul3start [data-ul3s="aus"]');await p.waitForTimeout(150);ok(await p.isVisible('#ul3hint'),'Hinweis «Linie anklicken» unten');
@@ -74,7 +74,7 @@ console.log(JSON.stringify(box),await ev(()=>[CAD.pv.s,CAD.blatt,CAD.viewMode,do
  {const s=await scr(uf);await p.mouse.move(s[0],s[1]);await p.mouse.click(s[0],s[1],{button:'right'})}
  await p.waitForSelector('#kxMenu',{timeout:5000});
  const mt=await p.$$eval('#kxMenu .it',a=>a.map(x=>x.textContent));console.log(mt.join(' | '));
- ok(mt.some(t=>/Alles zeigen \(mit Unterlagen\)/.test(t)),'Rechtsklick: «Alles zeigen (mit Unterlagen)»');
+ ok(mt.some(t=>/Mit Umgebung zeigen/.test(t)),'Rechtsklick: «Mit Umgebung zeigen»');
  ok(mt.some(t=>/Einpassen mit 2 Punkten/.test(t))&&mt.some(t=>/Auf Koordinaten setzen/.test(t)),'Rechtsklick: Einpassen mit 2 Punkten, Auf Koordinaten setzen');
  await p.locator('#kxMenu .it',{hasText:'als Baulinie'}).first().click();
  await p.waitForSelector('#cfFrage input');ok(await p.inputValue('#cfFrage input')==='3.70','Abstand vorgeschlagen 3.70 m');

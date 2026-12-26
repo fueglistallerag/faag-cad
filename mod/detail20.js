@@ -12,12 +12,17 @@ const winfo=w=>C.infC.get(w.id)||C.info(w);
 const SOK=.04,SOKD=.01;// Bürostandard Sockelleiste: Höhe, Stärke
 const putz=w=>{const t=C.WT[w.type];return w.vw||!t||!t.putz?[0,0]:[+t.putz[0]||0,+t.putz[1]||0]};
 
+// Anschlagstein im Einsteinmauerwerk: an Aussentür (o.ans in m) und Fenster (o.ans=1)
+const anschlag=o=>{const A=C.leibO(o)||C.ansF(o);return A&&A.as?A:null};
+
 /* ---------- Verputz im Grundriss ---------- */
 function putzGrund(lv,L,HB){const T=[],G=[];
  for(const w of C.M.walls){if(w.lv!==lv||w.ab)continue;const I=winfo(w),n=I.ly.length,P=putz(w);C.wallPieces(w,(i,p)=>{const q=z().schneid(p.map(L),HB);if(q.length>2)T.push({k:'w',p:q})});
-  [[I.d[0],P[0]],[I.d[n],P[1]]].forEach(([d,s])=>{if(s>0)G.push({a:L(C.pt(I,0,d)),u:nrm(sub(L(C.pt(I,1,d)),L(C.pt(I,0,d)))),L:I.L,s})})}
+  [[I.d[0],P[0]],[I.d[n],P[1]]].forEach(([d,s])=>{if(s>0)G.push({a:L(C.pt(I,0,d)),u:nrm(sub(L(C.pt(I,1,d)),L(C.pt(I,0,d)))),L:I.L,s})});
+  // Aussenputz läuft um die Ecke über den Anschlagstein bis an den Rahmen (Christian 26.12.2026: «Verputz auch über Anschlagstein»)
+  for(const o of C.opsOf(w)){const A=anschlag(o);if(!A)continue;for(const [t,k] of [[o.t-o.w/2,1],[o.t+o.w/2,-1]]){const q=z().schneid([[t,A.d0],[t+k*A.b,A.d0],[t+k*A.b,A.dn],[t,A.dn]].map(c=>L(C.pt(I,c[0],c[1]))),HB);if(q.length>2)T.push({k:'w',p:q});if(A.p>0){const a=L(C.pt(I,t+k*A.b,A.d0)),b=L(C.pt(I,t+k*A.b,A.dn));G.push({a,u:nrm(sub(b,a)),L:len(sub(b,a)),s:A.p,g:.02})}}}}
  let o='';for(const f of z().flaechen(T))for(let R of f.ringe){R=R.filter((p,i)=>len(sub(p,R[(i+1)%R.length]))>.002);const n=R.length;if(n<3)continue;
-  const K=R.map((a,i)=>{const b=R[(i+1)%n],u=nrm(sub(b,a)),m=mul(add(a,b),.5);let s=0;if(!z().amRand(a,b,HB))for(const g of G){if(Math.abs(cr(g.u,u))>.01||Math.abs(cr(sub(m,g.a),g.u))>.003)continue;const t=dot(sub(m,g.a),g.u);if(t>-.6&&t<g.L+.6)s=Math.max(s,g.s)}return{a,b,u,n:[u[1],-u[0]],s}});
+  const K=R.map((a,i)=>{const b=R[(i+1)%n],u=nrm(sub(b,a)),m=mul(add(a,b),.5);let s=0;if(!z().amRand(a,b,HB))for(const g of G){if(Math.abs(cr(g.u,u))>.01||Math.abs(cr(sub(m,g.a),g.u))>.003)continue;const t=dot(sub(m,g.a),g.u);const g_=g.g||.6;if(t>-g_&&t<g.L+g_)s=Math.max(s,g.s)}return{a,b,u,n:[u[1],-u[0]],s}});
   // zusammenhängende verputzte Strecken; an Ecken auf Gehrung, an Leibungen und am Bildrand bündig
   K.forEach((k,i)=>{if(!k.s)return;const v=K[(i+n-1)%n],h=K[(i+1)%n],e=(q,p)=>{const c=cr(k.u,q.u);if(!q.s||Math.abs(c)<.05)return add(p,mul(k.n,k.s));const A=add(k.a,mul(k.n,k.s)),B=add(q.a,mul(q.n,q.s));return add(A,mul(k.u,cr(sub(B,A),q.u)/c))};
    const p=e(v,k.a),q=e(h,k.b);if(dot(sub(q,p),k.u)<.001)return;o+=z().li([p,q],.13);for(const [x,y,w] of [[k.a,p,v],[k.b,q,h]])if(!w.s&&!z().amRand(x,add(x,mul(k.n,.002)),HB))o+=z().li([x,y],.13)})}
@@ -37,10 +42,13 @@ const sockel=r=>r.sok===undefined?SOK:Math.max(0,+r.sok||0);
 
 /* ---------- Fenster und Türen im Grundriss ---------- */
 function helfer(X,w,HB){const I=winfo(w),Q=(s,d)=>X.L(C.pt(I,s,d));return{I,n:I.ly.length,Q,l:(a,b,wd,q)=>{const s=z().strecke(a,b,HB);return s?z().li(s,wd,q):''},f:(P,fi,wd,q)=>{const p=z().schneid(P.map(c=>Q(c[0],c[1])),HB);return p.length>2?z().po(p,fi,wd,q):''}}}
-function fenster(X,x,w,HB){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2;let a,o='';if(x.lage==='innen')a=I.d[I.core]-.07;else if(x.lage==='daemm')a=I.d[I.ly[n-1][0]==='putz'?n-1:n];else a=I.d[I.core+1];
- const lap=C.d50?C.d50.lapOf(x):0,iD=I.ly.findIndex((q,i)=>i>I.core&&q[0]==='daemm'),D=iD>=0&&I.ly[iD];
+// Anschlagstein vor dem Rahmen, je Seite ein Stein
+function stein(A,x,{Q,l,f}){const D=A.I.ly[A.i],fi=C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]);let o='';for(const [t,k] of [[x.t-x.w/2,1],[x.t+x.w/2,-1]]){const u=t+k*A.b;o+=f([[t,A.d0],[u,A.d0],[u,A.dn],[t,A.dn]],fi,0,' data-d20="anschlag"')+l(Q(t,A.d0),Q(t,A.dn),.18)+l(Q(t,A.d0),Q(u,A.d0),.35)+l(Q(u,A.d0),Q(u,A.dn),.35)+l(Q(t,A.dn),Q(u,A.dn),.35)}return o}
+function fenster(X,x,w,HB){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2;let a,o='';if(x.lage==='innen')a=I.d[I.core]-.07;else if(x.lage==='daemm')a=I.d[I.ly[n-1][0]==='putz'?n-1:n];else a=C.kF(x,I);
+ const AN=anschlag(x),lap=C.d50?C.d50.lapOf(x):0,iD=I.ly.findIndex((q,i)=>i>I.core&&q[0]==='daemm'),D=iD>=0&&I.ly[iD];
  // Überdämmung des Blendrahmens: Dämmung läuft vor den Rahmen
  if(lap>0&&D&&Math.abs(I.d[n]-a)>.02)for(const [t,k] of [[lo,1],[hi,-1]])o+=f([[t,a],[t+k*lap,a],[t+k*lap,I.d[n]],[t,I.d[n]]],C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]),0)+l(Q(t+k*lap,a),Q(t+k*lap,I.d[n]),.18)+l(Q(t,I.d[n]),Q(t+k*lap,I.d[n]),.18);
+ if(AN)o+=stein(AN,x,{Q,l,f});
  if(x.sill>0)o+=l(Q(lo,I.d[0]),Q(hi,I.d[0]),.18)+l(Q(lo+lap,I.d[n]),Q(hi-lap,I.d[n]),.18);
  if(x.sill>.3)o+=l(Q(lo,I.d[0]+.02),Q(hi,I.d[0]+.02),.18)+l(Q(lo,I.d[0]),Q(lo,I.d[0]+.02),.18)+l(Q(hi,I.d[0]),Q(hi,I.d[0]+.02),.18);// Fensterbrett 2 cm vor der Wand
  const fest=x.oa==='fest',nf=fest&&!x.teil?1:Math.max(1,Math.min(6,+x.fl||(x.w>1.6?2:1)));
@@ -64,20 +72,38 @@ function tuer(X,x,w,HB,ang){if(aussen(x,w))return aussentuer(X,x,w,HB,ang);const
  return o+f([q(0,0),q(wl,0),q(wl,.04),q(0,.04)],'#fff',.25,' data-d20="blatt"')+[[.04,1],[0,-1]].map(([b0,r])=>f([q(wl-.067,b0),q(wl-.053,b0),q(wl-.053,b0+r*.05),q(wl-.185,b0+r*.05),q(wl-.185,b0+r*.036),q(wl-.067,b0+r*.036)],'#fff',.13,' data-d20="griff"')).join('')+l(Q(lo+za-ZF,v),Q(hi-za+ZF,v),.13)}
 // Türen in der Aussenwand haben einen Rahmen, auch im Einsteinmauerwerk ohne Leibungsdämmung
 const aussen=(x,w)=>{const t=C.WT[(w||{}).type];return!!(x.ea||C.leibO(x)||t&&(t.gr==='aussen'||/^FWA/.test(w.type)||t.aw||t.layers.some(l=>l[0]==='daemm')))};
-// Aussentür, Haustür, Tor in der gedämmten Wand: Leibungsdämmung bis an den Rahmen, Rahmen und Blatt wie im 1:50 und 3D (Kern C.leibO, mod/einbau.js)
+// Aussentür, Haustür, Tor: Leibungsdämmung oder Anschlagstein bis an den Rahmen (Kern C.leibO). Im 1:20 mit Profil (Christian 26.12.2026: «Detaillierungsgrad
+// höher, Überfälzung bei Türflügel», «Rahmen um Glas»): ein Rahmen je Wandseite, Pfosten zwischen Blatt und Glas, Blatt 68 mm im Falz mit Überschlag,
+// Dichtung, Band, Schloss mit Schliessblech, Griffe (aussen Stossgriff oder Drücker, mod/tueranschluss). Profilmasse nach Büroplan Hauseingangstüre, Fabrikat offen.
+const AF={f:.015/* Falz seitlich */,t:.05/* Falztiefe */,u:.015/* Überschlag */,d:.022/* Dicke Überschlag */,l:.004/* Luft */},SCHIENE=.09/* Führung seitlich, Sektionaltor BR40: Platzbedarf 90 mm */,TORD=.042;
 function aussentuer(X,x,w,HB,ang){const {I,n,Q,l,f}=helfer(X,w,HB),lo=x.t-x.w/2,hi=x.t+x.w/2,LB=C.leibO(x),sa=Math.sign(I.d[n]-I.d[0])||1,mC=(I.d[I.core]+I.d[I.core+1])/2,tor=x.ea==='garage',R=tor?0:C.d20.rahmenR(x);let o='';
  const RE=(a,b,c,d,fi,wd,q)=>f([[a,c],[b,c],[b,d],[a,d]],fi,wd,q);
- if(LB){const D=I.ly[LB.i],fi=C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]),d0=x.ea==='haustuer'?mC+sa*.035:LB.d0;for(const [t,k] of [[lo,1],[hi,-1]])o+=RE(t,t+k*LB.b,d0,LB.dn,fi,0,' data-d20="leibung"')+l(Q(t,d0),Q(t,LB.dn),.18)+l(Q(t+k*LB.b,d0),Q(t+k*LB.b,LB.dn),.25)+l(Q(t,LB.dn),Q(t+k*LB.b,LB.dn),.25)}
- o+=l(Q(lo,I.d[0]),Q(hi,I.d[0]),.13)+l(Q(lo+(LB?LB.b:0),I.d[n]),Q(hi-(LB?LB.b:0),I.d[n]),.13);
- if(tor){const e=I.d[0]-sa*((x.typ||'sek')==='roll'?.38:C.torET?C.torET(x):x.h+.75),a=I.d[0]-sa*.05,q=z().da();o+=RE(lo,hi,a,I.d[0],'#fff',.35,' data-d20="tor"');return o+[[lo+.04,lo+.04,a,e],[hi-.04,hi-.04,a,e],[lo+.04,hi-.04,e,e]].map(([s0,s1,d0,d1])=>l(Q(s0,d0),Q(s1,d1),.18,q)).join('')}
- let A=lo+R,B=hi-R,r0=I.d[I.core],r1=LB?LB.d0:I.d[I.core]+sa*.07,li_=x.hinge!=='r',T=null;
- if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),r=(x.sts||'r')==='r';r0=mC-sa*.035;r1=mC+sa*.035;T=r?[hi-st,hi-R]:[lo+R,lo+st];if(r)B=hi-st;else A=lo+st;li_=r}
- for(const [a,b] of [[lo,lo+R],[hi-R,hi]])o+=RE(a,b,r0,r1,'#fff',.35,' data-d20="rahmen"');
- if(T)o+=RE(T[0],T[0]+.06,r0,r1,'#fff',.35)+RE(T[1]-.06,T[1],r0,r1,'#fff',.35)+RE(T[0]+.06,T[1]-.06,mC-.015,mC+.015,'#d6e8f5',.18,' data-d20="glas"');
- // Blatt offen, 5 cm wie im 3D, Drehpunkt an der Bandseite des Rahmens
- const s_=x.swing==='out'?1:-1,d0=s_>0?r1:r0,k=li_?1:-1,h=li_?A:B,wl=B-A,D=sa*s_,q=(a,b)=>[h+k*(a*Math.cos(ang)+b*Math.sin(ang)),d0+D*(a*Math.sin(ang)-b*Math.cos(ang))],bo=[];
- for(let i=0;i<=24;i++)bo.push(Q(h+k*wl*Math.cos(ang*i/24),d0+D*wl*Math.sin(ang*i/24)));for(let i=1;i<bo.length;i++)o+=l(bo[i-1],bo[i],.13);
- return o+f([q(0,0),q(wl,0),q(wl,.05),q(0,.05)],'#fff',.25,' data-d20="blatt"')}
+ if(LB&&LB.as)o+=stein(LB,x,{Q,l,f});else if(LB){const D=I.ly[LB.i],fi=C.fillOf(D[5]&&C.HATCH[D[5]]?D[5]:D[0]),d0=LB.d0,wd=.25;for(const [t,k] of [[lo,1],[hi,-1]])o+=RE(t,t+k*LB.b,d0,LB.dn,fi,0,' data-d20="leibung"')+l(Q(t,d0),Q(t,LB.dn),.18)+l(Q(t,d0),Q(t+k*LB.b,d0),wd)+l(Q(t+k*LB.b,d0),Q(t+k*LB.b,LB.dn),wd)+l(Q(t,LB.dn),Q(t+k*LB.b,LB.dn),wd)}
+ o+=l(Q(lo,I.d[0]),Q(hi,I.d[0]),.13)+l(Q(lo+(LB?LB.b+(LB.p||0):0),I.d[n]),Q(hi-(LB?LB.b+(LB.p||0):0),I.d[n]),.13);
+ if(tor){const e=I.d[0]-sa*((x.typ||'sek')==='roll'?.38:C.torET?C.torET(x):x.h+.75),q=z().da(),y=v=>I.d[0]-sa*v;
+  // Torblatt und Führung sind zwei Elemente: das Blatt läuft hinter der Öffnung, die Führung steht daneben an der Wand
+  o+=RE(lo,hi,y(.052),y(.01),'#fff',.35,' data-d20="tor"');for(const [t,k] of [[lo,-1],[hi,1]]){const a=t+k*.012,b=t+k*SCHIENE,Z_=[[a,y(0)],[b,y(0)],[b,y(.1)],[b-k*.02,y(.1)],[b-k*.02,y(.012)],[a,y(.012)]];o+=f(Z_,'#fff',.25,' data-d20="fuehrung"')+f([[t+k*.02,y(.02)],[t+k*.055,y(.02)],[t+k*.055,y(.075)],[t+k*.02,y(.075)],[t+k*.02,y(.07)],[t+k*.05,y(.07)],[t+k*.05,y(.025)],[t+k*.02,y(.025)]],'#fff',.18,' data-d20="schiene"')}
+  const c=.045;return o+[[lo-c,lo-c,y(.1),e],[hi+c,hi+c,y(.1),e],[lo-c,hi+c,e,e]].map(([s0,s1,d0,d1])=>l(Q(s0,d0),Q(s1,d1),.18,q)).join('')}
+ let A=lo+R,B=hi-R,r0=LB?LB.f0:I.d[I.core],r1=LB?LB.d0:I.d[I.core]+sa*C.TUERD,li_=x.hinge!=='r',T=null;const PF=C.tueran?C.tueran.PF:.08;
+ if(x.ea==='haustuer'){const st=Math.max(.2,Math.min(x.w-.6,+x.st||.4)),r=(x.sts||'r')==='r';r0=mC-sa*C.TUERD/2;r1=mC+sa*C.TUERD/2;T=r?[hi-st,hi-R]:[lo+R,lo+st];if(r)B=hi-st;else A=lo+st;li_=r}
+ // Querschnitt: v = Tiefe ab der Bandseite des Rahmens, positiv zum Aufgehen hin
+ const s_=x.swing==='out'?1:-1,bs=s_>0?r1:r0,D=sa*s_,dep=Math.abs(r1-r0),V=v=>bs+D*v,{f:F,t:FT,u:U,d:UD,l:LU}=AF;
+ // Rahmenprofil am Türblatt: von der Wand- oder Glasseite a bis zum Durchgang e, k zeigt zum Blatt
+ const prof=(a,e,k)=>o+=f([[a,V(0)],[e-k*F,V(0)],[e-k*F,V(-FT)],[e,V(-FT)],[e,V(-dep)],[a,V(-dep)]],'#fff',.35,' data-d20="rahmen"')+f([[e-k*F,V(-FT)],[e-k*.004,V(-FT)],[e-k*.004,V(-FT+.005)],[e-k*F,V(-FT+.005)]],'#111',0,' data-d20="dichtung"');
+ const lA=T&&T[1]<=A+1e-6,lB=T&&T[0]>=B-1e-6;prof(lA?A-PF:lo,A,1);prof(lB?B+PF:hi,B,-1);
+ if(T){const [a,b]=lB?[B+PF,T[1]]:[T[0],A-PF],w_=lB?[hi-R,hi]:[lo,lo+R];o+=f([[w_[0],V(0)],[w_[1],V(0)],[w_[1],V(-dep)],[w_[0],V(-dep)]],'#fff',.35,' data-d20="rahmen"');
+  if(b-a>.02){o+=RE(a-.012,b+.012,mC-.015,mC+.015,'#d6e8f5',.18,' data-d20="glas"');for(const [t,k] of [[a,1],[b,-1]])for(const q of [-1,1])o+=RE(t,t+k*.015,mC+q*.015,mC+q*.035,'#fff',.13)}}
+ // Blatt offen: Drehpunkt im Band an der Kante des Überschlags
+ const k=li_?1:-1,h=(li_?A:B)-k*(F+U),wl=B-A+2*(F+U),pv=UD+.008,q=(a,c)=>[h+k*(a*Math.cos(ang)-c*Math.sin(ang)),V(pv+a*Math.sin(ang)+c*Math.cos(ang))],c1=-.008,c0=c1-UD,cK=c0-FT+LU,bo=[],e=U+LU;
+ for(let i=0;i<=24;i++){const t=ang*i/24;bo.push(Q(h+k*(wl*Math.cos(t)-c1*Math.sin(t)),V(pv+wl*Math.sin(t)+c1*Math.cos(t))))}for(let i=1;i<bo.length;i++)o+=l(bo[i-1],bo[i],.13);
+ o+=f([q(0,c1),q(wl,c1),q(wl,c0),q(wl-e,c0),q(wl-e,cK),q(e,cK),q(e,c0),q(0,c0)],'#fff',.25,' data-d20="blatt"');
+ const kr=(a,c,r,fi='#fff')=>f(Array.from({length:14},(_,i)=>q(a+r*Math.cos(i*Math.PI/7),c+r*Math.sin(i*Math.PI/7))),fi,.13);o+=kr(0,0,.009);
+ // Schloss im Blatt, Schliessblech am Rahmen oder Pfosten
+ const m=(c0+cK)/2,eS=li_?B:A;o+=f([q(wl-e-.075,m-.009),q(wl-e,m-.009),q(wl-e,m+.009),q(wl-e-.075,m+.009)],'none',.13,' data-d20="schloss"')+f([[eS+k*F,V(-.004)],[eS+k*(F+.003),V(-.004)],[eS+k*(F+.003),V(-FT+.006)],[eS+k*F,V(-FT+.006)]],'#111',0,' data-d20="schliessblech"');
+ // Griffe: c1 = Bandseite, cK = Gegenseite; aussen ist die Bandseite, wenn die Tür nach aussen aufgeht
+ const G=C.tueran?C.tueran.griff(x):'d',g=wl-e-.055;for(const [c,r,aus] of [[c1,1,s_>0],[cK,-1,s_<0]]){if(aus&&G==='s'){const {GV,GD}=C.tueran;o+=f([q(g-.034,c),q(g-.026,c),q(g-.026,c+r*(GV-GD/2)),q(g-.034,c+r*(GV-GD/2))],'#fff',.13)+`<g data-d20="stossgriff">${kr(g-.03,c+r*GV,GD/2)}</g>`}
+  else o+=f([q(g-.007,c),q(g+.007,c),q(g+.007,c+r*.05),q(g-.125,c+r*.05),q(g-.125,c+r*.036),q(g-.007,c+r*.036)],'#fff',.13,' data-d20="griff"')}
+ return o}
 // Ansicht: Spiegel der Zarge und Türblatt; zum Raum öffnend liegt das Blatt vor dem Falz
 function tuerAnsicht(x,a,b){const q=x.x,z0=q.sill||0,z1=z0+q.h,g=q.swing==='out'?-1:1,auf=g*dot(x.I.n,x.k.d)<0,i=auf?ZA-ZF:ZA,{po,re}=z();return po(re(a-UE,b+UE,z0,z1+UE),'#fff',.35,' data-d20="zarge"')+po(re(a+i,b-i,z0,z1-i),'#fff',.25,` data-d20="blatt" data-auf="${auf?1:0}"`)+druecker(x,a+i,b-i,z0,z1)}
 // Türdrücker mit Schlüsselrosette auf der Schlossseite, Achse 1.03 über Boden (617 WG3-037)
@@ -85,4 +111,4 @@ const DRH=1.03;
 function druecker(x,a,b,z0,z1){if(z1-z0<1.3||b-a<.4)return'';const q=x.x,p=C.pt(x.I,q.hinge==='r'?q.t+q.w/2:q.t-q.w/2,0),links=len(sub(p,x.p1))<len(sub(p,x.p0)),s=links?-1:1,c=(links?b:a)+s*.06,h=z0+DRH,{po,re}=z();
  const kr=(u,v,r)=>po(Array.from({length:16},(_,i)=>[u+r*Math.cos(i*Math.PI/8),v+r*Math.sin(i*Math.PI/8)]),'#fff',.13);
  return'<g data-d20="druecker">'+kr(c,h,.026)+kr(c,h-.07,.026)+kr(c,h-.07,.009)+po(re(Math.min(c,c+s*.125),Math.max(c,c+s*.125),h-.01,h+.01),'#fff',.18)+'</g>'}
-C.d20={aussen,rahmenR:x=>C.leibO(x)?C.tuerR(x):.06,putz,putzGrund,putzSchnitt,sockel,fenster,tuer,tuerAnsicht,SOK,SOKD,UE};
+C.d20={aussen,rahmenR:x=>C.leibO(x)?C.tuerR(x):.06,putz,putzGrund,putzSchnitt,sockel,fenster,tuer,tuerAnsicht,SOK,SOKD,UE,AF,SCHIENE,TORD};

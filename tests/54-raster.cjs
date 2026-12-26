@@ -60,7 +60,7 @@ ok(ueber===0,'keine Beschriftung überlappt eine andere');
 await p.screenshot({path:'/tmp/cadtest-raster4.png'});
 
 /* 3) Prüfliste */
-ok(await p.evaluate(()=>/Offen:/.test(document.querySelector('#pq .pqk').textContent)&&document.querySelectorAll('#checks .pqg').length>=1),'Kopf mit Zähler und Gruppen');
+ok(await p.evaluate(()=>/^Anklicken zeigt/.test(document.querySelector('#pq .pqk').textContent)&&/\d/.test(document.querySelector('#pq .pqb').textContent)&&document.querySelectorAll('#checks .pqg').length>=1),'Kopf mit Zähler und Gruppen');
 const idx=await p.evaluate(()=>{const L=CAD.CHK;const i=L.findIndex(c=>c[2]&&!String(c[2]).startsWith('lv:')&&c[2]!=='DACH'&&CAD.kindOf(c[2])!=='dim');return i});
 ok(idx>=0,'Eintrag mit Bauteil vorhanden');
 const cid=await p.evaluate(i=>CAD.CHK[i][2],idx);

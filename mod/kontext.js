@@ -52,14 +52,14 @@ function xfEl(e,id,fp,fv,an,mir){const k=C.kindOf(id);
   if(mir!=null){[e.a,e.b]=[e.b,e.a];const L=len(sub(e.b,e.a));C.M.open.forEach(o=>{if(o.wall===e.id){o.t=L-o.t;if(o.hinge)o.hinge=o.hinge==='l'?'r':'l'}});
    if(e.arc){const A=e.arc,sw=C.waende.arcGeo(A).sw;e.arc={...A,a:A.b,b:A.a,fix:(A.fix||[]).map(x=>({...x,t:sw-x.t}))}}}return}
  if(k==='room'){e.poly=e.poly.map(fp);if(mir!=null)e.poly.reverse();return}
- if(k==='stair'){e.a=fp(e.a);e.dir=nrm(fv(e.dir));if(mir!=null&&e.hl)[e.hl.l,e.hl.r]=[e.hl.r,e.hl.l];return}
+ if(k==='stair'){e.a=fp(e.a);e.dir=nrm(fv(e.dir));if(mir!=null)C.treppe2.gespiegelt(e);/* mod:treppe2 samt Drehsinn */return}
  if(k==='dim'){C.chainNorm(e);e.pts=e.pts.map(fp);e.base=fp(e.base);e.dir=nrm(fv(e.dir));return}
  if(k==='text'){e.p=fp(e.p);return}
  if(k==='kamin'){const q=fp([e.x,e.y]);e.x=q[0];e.y=q[1];const v=fv([1,0]);if(Math.abs(v[1])>.7)[e.b,e.t]=[e.t,e.b];return}
  // Erweiterungen: alle Punktfelder
  for(const key of Object.keys(e)){const v=e[key];if(key==='n'||key==='dir'||key==='u')continue;if(isPt(v))e[key]=fp(v);else if(isPts(v))e[key]=v.map(fp)}
  if(isPt(e.n))e.n=nrm(fv(e.n));
- if(typeof e.rot==='number'||/^(ZS|BS)/.test(id)){const r=+e.rot||0;if(mir!=null){e.rot=((2*mir-r)%360+360)%360;if('mir' in e||id.startsWith('ZS'))e.mir=!e.mir}else if(an)e.rot=((r+an)%360+360)%360}
+ if(typeof e.rot==='number'||/^(ZS|BS)/.test(id)){const r=+e.rot||0;if(mir!=null){const m='mir' in e||id.startsWith('ZS');e.rot=((2*mir-r+(m?180:0))%360+360)%360;/* «mir» tauscht links/rechts im Symbol, darum 180° dazu */if(m)e.mir=!e.mir}else if(an)e.rot=((r+an)%360+360)%360}
  if(mir!=null&&Array.isArray(e.poly)&&e.poly.length>2)e.poly.reverse()}
 function xform(S,fp,fv,an,mir){for(const [e,,id] of S){if(id!==e.id&&!isSperr(id))continue;if(C.kindOf(id)==='open'&&S.some(x=>x[0].id===e.wall))continue;xfEl(e,id,fp,fv,an,mir)}}
 const movF=d=>({fp:q=>[q[0]+d[0],q[1]+d[1]],fv:v=>v});// mod:genau nur der Verschiebevektor rastet, Endpunkte nie einzeln (sonst kippt eine schräge Wand)
@@ -126,9 +126,10 @@ function startMove(ids,p0,copy){if(C.schieben6&&C.schieben6.start(ids,p0,copy))r
 function startRot(ids,p){if(C.tool!=='sel')C.setTool('sel');ids=expand(ids);const c=center(ids);if(!c){C.say('Nichts zum Drehen.');return}
  MODE={k:'rot',ids,S:snapOf(ids),c,a0:len(sub(p,c))>.15?Math.atan2(p[1]-c[1],p[0]-c[0]):null,an:0};LIVE.p=p;
  C.say('Drehen: Maus um den Mittelpunkt bewegen (rastet 15°, Alt = frei), klicken setzt. Winkel tippen «30» + Enter. Esc bricht ab.');C.renderPlan()}
+const dxy=d=>{const s=C.schirm.vonModell(d);return'Δx '+fm(s[0])+' · Δy '+fm(s[1])};
 function modeMove(e,p){if(!MODE)return;LIVE.p=p;
- if(MODE.k==='mov'){const q=C.snapPoint(p,{ends:true,faces:true}).p;let d=sub(q,MODE.p0);if(e&&e.shiftKey){if(Math.abs(d[0])>Math.abs(d[1]))d[1]=0;else d[0]=0}
-  MODE.d=d;restore(MODE.S);const T=movF(d);xform(MODE.S,T.fp,T.fv,0,null);C.joints();LIVE.txt='Δx '+fm(d[0])+' · Δy '+fm(d[1])+' · '+fm(len(d))+' m'}
+ if(MODE.k==='mov'){const q=C.snapPoint(p,{ends:true,faces:true}).p;let d=sub(q,MODE.p0);if(e&&e.shiftKey)d=C.schirm.gerade(d);
+  MODE.d=d;restore(MODE.S);const T=movF(d);xform(MODE.S,T.fp,T.fv,0,null);C.joints();LIVE.txt=dxy(d)+' · '+fm(len(d))+' m'}
  else if(MODE.k==='rot'){const c=MODE.c;if(len(sub(p,c))<.15){C.renderPlan();return}const a=Math.atan2(p[1]-c[1],p[0]-c[0]);if(MODE.a0===null)MODE.a0=a;
   let an=(a-MODE.a0)/DEG;an=((an+540)%360)-180;const st=e&&e.altKey?1:15;an=Math.round(an/st)*st;rotTo(an)}
  else if(MODE.k==='bend')bendMove(p);
@@ -186,7 +187,7 @@ function openMove(e,p){const o=OD.o;if(!OD.moved&&e&&Math.hypot(e.clientX-OD.x0,
  let t=dot(rel,I.u)+OD.g;const D=C.oDist(o),g=C.gs();if(D)t=D.left+Math.round((t-o.w/2-D.left)/g)*g+o.w/2;const f=C.fitOpening(w,t,o.w,o);if(f.t!==undefined&&!f.err)o.t=f.t;OD.moved=true;C.renderPlan()}
 function openDone(){const d=OD;OD=null;if(!d)return;const o=d.o;
  if(!d.moved||(Math.abs(o.t-d.S.t)<1e-9&&o.wall===d.S.wall)){if(d.door&&!d.click){const seq=[['l','in'],['r','in'],['r','out'],['l','out']];const i=seq.findIndex(q=>q[0]===o.hinge&&q[1]===o.swing);const nx=seq[(i+1)%4];o.hinge=nx[0];o.swing=nx[1];C.commit();return}C.losgelassen();return}
- C.commit();const D=C.oDist(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
+ C.commit();const D=C.oMass(o);C.say(C.on(o)+' verschoben'+(D?': links '+fm(D.lo-D.left)+' m, rechts '+fm(D.right-D.hi)+' m bis zum nächsten Bezug.':'.'))}
 // Weg der Wand entlang eintippen (mod:schieben6 Feld am Zeiger): Richtung nach der Maus, ab der alten Lage. Gibt den Grund zurück, wenn es nicht geht
 function openWeg(L,setzen){const o=OD.o,S=OD.S,w=C.M.walls.find(x=>x.id===S.wall);if(!w)return'Die Wand fehlt.';const dir=o.wall===S.wall&&o.t<S.t-1e-9?-1:1,nt=S.t+dir*L,alt=[o.wall,o.t];
  o.wall=S.wall;const f=C.fitOpening(w,nt,o.w,o);if(f.err||Math.abs(f.t-nt)>1e-4){[o.wall,o.t]=alt;return f.err||'So viel Platz hat es in der Wand nicht.'}
@@ -196,8 +197,8 @@ function openCancel(){if(!OD)return;Object.assign(OD.o,OD.S);OD=null;C.refresh()
 /* ---------- Ziehen ohne eigenes Modul (Sonderbauteil, Achse, Hilfslinie, Text, Gruppen) ---------- */
 function gStart(e,p,ids){GD={ids,S:snapOf(ids),p0:p,x0:e.clientX,y0:e.clientY,moved:false};try{C.svg.setPointerCapture(e.pointerId)}catch(_){}}
 function gMove(e,p){if(!GD.moved&&Math.hypot(e.clientX-GD.x0,e.clientY-GD.y0)<4)return;const g=C.gs();let d=sub(p,GD.p0);d=[Math.round(d[0]/g)*g,Math.round(d[1]/g)*g];
- restore(GD.S);const T=movF(d);xform(GD.S,T.fp,T.fv,0,null);GD.moved=len(d)>1e-6;GD.d=d;C.joints();LIVE.p=p;LIVE.txt=GD.moved?'Δx '+fm(d[0])+' · Δy '+fm(d[1]):'';C.renderPlan()}
-function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+fm(d.d[0])+' / '+fm(d.d[1])+' m).')}else C.losgelassen()}
+ restore(GD.S);const T=movF(d);xform(GD.S,T.fp,T.fv,0,null);GD.moved=len(d)>1e-6;GD.d=d;C.joints();LIVE.p=p;LIVE.txt=GD.moved?dxy(d):'';C.renderPlan()}
+function gDone(){const d=GD;GD=null;LIVE.txt='';if(d.moved){C.refitRooms=true;C.commit();C.say((d.ids.length>1?d.ids.length+' Elemente':nameOf(d.ids[0]))+' verschoben ('+dxy(d.d)+' m).')}else C.losgelassen()}
 
 /* ---------- Zeiger ---------- */
 H.down.unshift((e,p)=>{
@@ -269,18 +270,18 @@ function closeMenu(){if(MENU){MENU.remove();MENU=null}}
 function phOf(e){return e.ab?'ab':e.ph==='b'?'b':'n'}
 function setPhase(ids,v){for(const id of expand(ids)){const e=C.findAny(id);if(!e||typeof e!=='object')continue;e.ph=v==='n'?'n':'b';if(v==='ab')e.ab=true;else delete e.ab}
  if(v==='ab'&&C.M.pv==='neu')C.M.pv='umbau';C.commit();C.say(({b:'Bestand',ab:'Abbruch (gelb)',n:'Neu (rot im Umbau)'})[v]+'.')}
-function showProps(){const p=$('#props');if(!p)return;p.scrollIntoView({block:'nearest'});p.classList.add('kxflash');setTimeout(()=>p.classList.remove('kxflash'),900);const i=p.querySelector('input,select');if(i)i.focus()}
+function showProps(){if(C.spalte)C.spalte.zeigen();const p=$('#props');if(!p)return;p.scrollIntoView({block:'nearest'});p.classList.add('kxflash');setTimeout(()=>p.classList.remove('kxflash'),900);const i=p.querySelector('input,select');if(i)i.focus()}
 function doCopy(p){const ids=selIds();if(!ids.length)return;
  if(ids.length===1&&C.kindOf(ids[0])==='open'){C.CLIP=JSON.parse(JSON.stringify(C.findAny(ids[0])));C.CLIP._k='open';C.paste();return}
  const nids=cloneIds(ids);if(!nids.length){C.say('Das lässt sich nicht kopieren.');return}C.joints();setSel(nids);startMove(nids,p||center(nids),true)}
-function doMirror(ids,ax){const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
-function doRot(ids,an){const c=center(ids);if(!c)return;const S=snapOf(ids),T=rotF(c,an);xform(S,T.fp,T.fv,an,null);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Um '+fmA(an)+' gedreht.')}
+function doMirror(ids,ax){if(ids.length&&ids.every(id=>/^ZS/.test(id))){C.say(C.symbole3.spiegel(ids,ax===0));return}ax=C.schirm.winkel(ax);/* Achse wie am Bildschirm */if(ids.length===1&&C.kindOf(ids[0])==='stair')ax=C.treppe2.achse(C.findAny(ids[0]),ax);const c=center(ids);if(!c)return;const S=snapOf(ids),T=mirF(c,ax);xform(S,T.fp,T.fv,0,ax);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Gespiegelt.')}
+function doRot(ids,an){const c=center(ids);if(!c)return;if(($('#fx_k')||{}).checked){ids=cloneIds(ids);if(!ids.length)return;C.joints()}const S=snapOf(ids),T=rotF(c,an);xform(S,T.fp,T.fv,an,null);C.refitRooms=true;C.commit();setSel(expand(ids));C.say('Um '+fmA(an)+' gedreht.')}
 const it=(t,f,key,cls)=>({t,f,key,cls});
 function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.p,L=[];
  if(!id){
   if(C.CLIP)L.push(it('Einfügen',()=>C.paste(),'Ctrl+V'));
   if(C.viewMode==='plan')L.push(it('Alles wählen',()=>{C.hl=new Set(C.idsInBox([-1e4,-1e4],[1e4,1e4]));C.sel=null;C.refresh();C.say(C.hl.size+' Elemente im Geschoss gewählt.')},'Ctrl+A'));
-  L.push(it('Ganzes Blatt zeigen',()=>{if(C.viewMode==='plan'){C.fitPlan();C.renderPlan()}else if(C.fitElev){C.fitElev();C.renderPlan()}}));
+  L.push(it('Alles zeigen',()=>C.allesZeigen(),'Pos1'));/* gleicher Name und gleiche Wirkung wie «Alles» unten (26.12.2026) */
   L.push(it('Rückgängig',()=>C.undo(),'Ctrl+Z'));
   if(C.sel||C.hl.size)L.push(it('Auswahl aufheben',()=>C.select(null),'Esc'));
   {const ex=[];for(const f of (H.ctxLeer||[])){try{const r2=f(p);if(r2&&r2.length)ex.push(...r2)}catch(err){console.warn(err)}}if(ex.length)L.push('-',...ex.map(e=>e.sub?e:it(e.t,e.f,e.key,e.cls)))}/* mod:unterlage2 Untermenü (sub) auch im leeren Plan */// mod:aufr HOOKS.ctxLeer: Einträge im leeren Plan (z.B. «Plan drehen …»)
@@ -297,7 +298,7 @@ function itemsFor(r){const id=r.id&&(exists(r.id)||isSperr(r.id))?r.id:null,p=r.
   L.push('-')}
  if(!multi&&k==='open'){const o=el;
   if(o.kind==='tuer'||o.hinge)L.push(it('Aufgehrichtung wechseln',()=>{o.swing=o.swing==='out'?'in':'out';C.commit();C.say(o.swing==='out'?'Öffnet nach aussen.':'Öffnet nach innen.')}),it('Anschlag links/rechts',()=>{o.hinge=o.hinge==='r'?'l':'r';C.commit();C.say('Anschlag '+(o.hinge==='l'?'links':'rechts')+'.')}));
-  L.push(it('Vorlage …',null,'›','sub'));L.push('-')}
+  L.push({t:'Vorlage …',key:'›',sub:()=>(o.kind==='fenster'?C.FTPL:C.TTPL).map(T=>it(T.name+(o.tpl===T.id?' ✓':''),()=>applyTpl(o,T.id)))});L.push('-')}
  const geo=plan&&!(k==='open'&&!multi)&&!(ids.every(i=>C.kindOf(i)==='open'))&&!['roof','pk'].includes(k)&&!(xk(id)&&FIXED.includes(xk(id).pre));
  if(geo){L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'),it('Drehen 90°',()=>doRot(ids,90)),it('Drehen frei …',()=>startRot(ids,p)),it('Spiegeln ↔',()=>doMirror(ids,90)),it('Spiegeln ↕',()=>doMirror(ids,0)))}
  else if(plan&&k==='open'&&!multi)L.push(it('Verschieben',()=>startMove(ids,p,false)),it('Kopieren',()=>doCopy(p),'Ctrl+D'));
@@ -324,13 +325,9 @@ function renderMenu(m,x,y,sub,st){const d=MENU||document.createElement('div');d.
   if(b.dataset.kx==='back'){renderMenu(m,x,y);return}
   const a=acts[+b.dataset.kx];if(!a)return;
   if(a.sub){renderMenu(m,x,y,a.sub(),a.t);return}// mod:fenstermenu – Untermenü aus HOOKS.ctx: {t,sub:()=>[items],key:'›'}
-  if(a.cls==='sub'){const o=C.findAny(m.id),list=o.kind==='fenster'?C.FTPL:C.TTPL;renderMenu(m,x,y,list.map(T=>it(T.name+(o.tpl===T.id?' ✓':''),()=>applyTpl(o,T.id))));return}
   closeMenu();if(a.f)a.f()};
  const W=window.innerWidth,Hh=window.innerHeight,r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,W-r.width-6))+'px';d.style.top=Math.max(4,Math.min(y,Hh-r.height-6))+'px'}
-function applyTpl(o,id){if(C.sel!==o.id)C.select(o.id);const s=document.querySelector('#props select[data-k="tpl"]');
- if(s&&[...s.options].some(x=>x.value===id)){s.value=id;s.dispatchEvent(new Event('change',{bubbles:true}))}
- else{let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id);if(!T)return;if(o.kind==='tuer'){T=C.tuerRoh(C.M.walls.find(w=>w.id===o.wall),T,{leibd:o.leibd});if(T.dg)o.dg=1;else delete o.dg}/* mod:leibung */Object.assign(o,{tpl:id,w:T.w,h:T.h,sill:T.sill||0},T.x||{});C.commit()}
- C.say(C.on(o)+': Vorlage '+((o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id)||{name:id}).name+'.')}
+function applyTpl(o,id){if(C.sel!==o.id)C.select(o.id);if(C.vorlage(o,id))C.say(C.on(o)+': Vorlage '+((o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===id)||{name:id}).name+'.')}
 function openMenu(r,e){if(!['plan','schnitt','ansicht','sit'].includes(C.viewMode))return;if(C.viewMode==='sit')r={...r,id:null};/* mod:ausrichten Situation: nur Einträge für die Lage (Ausrichten, Projektnorden) */closeMenu();const m=itemsFor(r);if(!m.L.length)return;renderMenu(m,e.clientX+2,e.clientY+2)}
 document.addEventListener('pointerdown',e=>{if(MENU&&!MENU.contains(e.target))closeMenu()},true);
 window.addEventListener('blur',closeMenu);
@@ -340,7 +337,7 @@ function liveLab(){if(!LIVE.txt||!LIVE.p)return'';const q=C.W2S(LIVE.p),w=LIVE.t
  return `<g pointer-events="none"><rect x="${q[0]+14}" y="${q[1]+12}" width="${w}" height="20" rx="10" fill="#0a84ff" opacity=".93"/><text x="${q[0]+22}" y="${q[1]+26}" font-size="12" font-weight="600" fill="#fff" font-family="${C.FONT}">${esc(LIVE.txt)}</text></g>`}
 function dimLine(a,b,off,lab){const u=nrm(sub(b,a)),n=[-u[1],u[0]],A=add(a,mul(n,off)),B=add(b,mul(n,off)),pa=C.W2S(a),pb=C.W2S(b),p=C.W2S(A),q=C.W2S(B),m=C.W2S(mul(add(A,B),.5)),c='#0a84ff';
  return `<g pointer-events="none"><line x1="${pa[0]}" y1="${pa[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${c}" stroke-width=".8"/><line x1="${pb[0]}" y1="${pb[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width=".8"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="1.3"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="${c}"/><text x="${m[0]}" y="${m[1]-5}" text-anchor="middle" font-size="12.5" font-weight="600" fill="${c}" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="${C.FONT}">${lab}</text></g>`}
-function odDims(){if(!OD)return'';const D=C.oDist(OD.o);if(!D)return'';const {I}=D,f=I.d[0];let s='';
+function odDims(){if(!OD)return'';const D=C.oMass(OD.o);if(!D)return'';const {I}=D,f=I.d[0];let s='';
  if(D.lo-D.left>.004)s+=dimLine(C.pt(I,D.left,f),C.pt(I,D.lo,f),.45,fm(D.lo-D.left));if(D.right-D.hi>.004)s+=dimLine(C.pt(I,D.hi,f),C.pt(I,D.right,f),.45,fm(D.right-D.hi));return s}
 function arcPath(G,t0,t1,r){const n=Math.max(2,Math.ceil(Math.abs(t1-t0)/(1.5*DEG)));let s='';for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,v=nrm(sub(G.P(t),G.Z)),q=C.W2S(add(G.Z,mul(v,r)));s+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s}
 H.planDraw.push(lv=>{let o='';if(lv!==C.M.cur||C.viewMode!=='plan')return o;
@@ -362,4 +359,4 @@ H.props.unshift((el,id)=>{if(id||C.hl.size<2||C.viewMode==='layout')return;const
 // für Tests und andere Erweiterungen
 // mod:sketch – Rechtsklick im 3D: Element → dieselben Einträge wie im Grundriss, leer → Einträge des 3D (leer=[{t,f,key}])
 function menu3(r,x,y,leer){closeMenu();const m=r.id&&(exists(r.id)||isSperr(r.id))?itemsFor(r):{hd:'3D',L:(leer||[]).map(e=>it(e.t,e.f,e.key)),id:null};if(m.L.length)renderMenu(m,x,y)}
-C.kontext={menu3,get MENU(){return MENU},get MODE(){return MODE},get OD(){return OD},openWeg,openCancel,openDone,openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,modeDone,modeCancel/* mod:kontext3 */,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel
+C.kontext={menu3,menu:(m,x,y)=>{closeMenu();renderMenu(m,x,y)}/* mod:befehle dieselbe Liste unter einem Knopf der Leiste */,get MENU(){return MENU},get MODE(){return MODE},get OD(){return OD},openWeg,openCancel,openDone,openAt,hitAt,selIds,delIds,delSel,bestOf,abbrIds,delAsk,delPick,toArc,toLine,bendStart,startMove,startRot,modeDone,modeCancel/* mod:kontext3 */,doRot,doMirror,doCopy,setPhase,itemsFor,snapOf,restore,xform,rotF,expand,center,cloneIds};// mod:treppe3 snapOf…center für Drehen mit Drehpunkt/Bezug/Ziel
