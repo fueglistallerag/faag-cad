@@ -52,7 +52,7 @@ try{
  console.log(JSON.stringify(r50));
  ok(r50.r===2&&r50.fl===4&&r50.st===1&&r50.gl===2,'1:50: Blendrahmen, 2 Flügel mit Stulp, Glas');
  ok(r50.fbi===1&&r50.fba===1&&r50.auf===2,'1:50: Fensterbank innen/aussen, Flügel gestrichelt');
- ok(/UK\.F\.ST\./.test(r50.lbl)&&!/tlg/.test(r50.lbl),'Beschriftung nur mit Koten, Typ steht im Fensterplan');
+ ok(/FE 2tlg DrehKipp mit Stulp/.test(r50.lbl),'Beschriftung mit Typname');
  await p.screenshot({path:'/tmp/ft/fenster50.png'});
 
  // 4) HS300 (F1): Eigenschaften › Typ «FE 2tlg Hebeschiebefenster»
