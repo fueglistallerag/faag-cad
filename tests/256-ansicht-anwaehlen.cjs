@@ -27,6 +27,14 @@ await p.mouse.move(q[0],q[1]);await p.mouse.down();await p.mouse.move(q[0],q[1]-
 let hp=await ev(()=>CAD.M.terrasse[0].hp);ok(Math.abs(hp-hp0-.2)<.03,'Brüstung nach oben gezogen: '+hp0+' → '+hp);
 await p.keyboard.press('Control+z');await W(300);hp=await ev(()=>CAD.huelle.terr(CAD.M.terrasse[0].lv).map(t=>t.zp-t.ok)[0]);ok(Math.abs(hp-hp0)<1e-6,'Ctrl+Z holt die Höhe zurück');
 if(gr){s=await klick(gr);ok(s.sel===gr&&/Fallrohr/.test(s.ttl),'Klick wählt das Fallrohr '+JSON.stringify(s))}else ok(false,'Fallrohr hat eine Trefferfläche '+ids);
+if(gr){// seitlich ziehen: folgt der Maus an der Fassade, bleibt vor der Wand, Ctrl+Z holt es zurück
+ const ort=()=>ev(id=>{const r=CAD.findAny(id);return{p:[...r.p],auto:r.auto}},gr),r0=await ort();q=await pt(gr);const ri=r0.p[0]>5?-1:1,dx=ri*1.5;
+ await p.mouse.move(q[0],q[1]);await p.mouse.down();for(const t of [.3,.7,1]){await p.mouse.move(q[0]+dx*px*t,q[1]);await W(60)}await p.mouse.up();await W(300);
+ const r1=await ort();ok(Math.abs(r1.p[0]-r0.p[0]-dx)<.08&&Math.abs(r1.p[1]-r0.p[1])<.03&&!r1.auto,'Fallrohr seitlich gezogen '+JSON.stringify([r0,r1]));
+ await p.keyboard.press('Control+z');await W(300);const r2=await ort();ok(Math.abs(r2.p[0]-r0.p[0])<1e-6,'Ctrl+Z stellt das Fallrohr zurück '+JSON.stringify(r2))
+ // von hinten nicht zu sehen, also dort nicht anwählbar (Fassade gegenüber)
+ await ev(()=>{CAD.select(null);CAD.M.ans='nord';__cad.setView('ansicht')});await W(500);ok(!await ev(id=>!!document.querySelector('[data-bhit] [data-id="'+id+'"]'),gr),'hinter dem Haus nicht anwählbar');
+ await ev(()=>{CAD.M.ans='sued';__cad.setView('ansicht')});await W(500)}
 s=await klick('BS901');ok(s.sel==='BS901','Klick wählt die Stütze '+JSON.stringify(s));
 q=await pt('BS901');await p.mouse.move(q[0],q[1]);await p.mouse.down();await p.mouse.move(q[0]+px*.2,q[1]);await p.mouse.move(q[0]+px*.5,q[1]);await p.mouse.up();await W(300);
 s=await ev(()=>CAD.M.stuetzen[0].p);ok(Math.abs(s[0]-13.5)<.06&&s[1]===1,'Stütze seitlich gezogen '+JSON.stringify(s));
