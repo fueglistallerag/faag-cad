@@ -75,6 +75,11 @@ ok('Knopf im Register Zeichnen',await E(()=>[...document.querySelectorAll('#rb b
 // 12. 3D: Farbe am Rahmen, Klick überträgt
 await E(()=>{CAD.select(null);window.__cad.setView('d3')});await pause(1500);
 ok('Rahmen im 3D in der Farbe',await E(()=>{CAD.build3();let n=0;CAD.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes('F1')&&o.material.color&&o.material.color.getHex()===0x383e42)n++});return n===1}));
+const FB=(id,hex)=>E(([id,hex])=>{CAD.build3();let n=0;CAD.model3.traverse(o=>{if(o.isMesh&&o.userData.ids&&o.userData.ids.includes(id)&&o.material.color&&o.material.color.getHex()===hex)n++});return n},[id,hex]);
+ok('innen gilt das Material: Holz-Metall zeigt innen Holz',await FB('F1',0xd9b98a)===1);
+await E(()=>{const o=CAD.findAny('F1');o.fi='weiss';CAD.commit();CAD.stift.starten('F1');CAD.stift.klick('F4');CAD.stift.ende(0)});
+ok('Farbe innen geht mit und steht im 3D, aussen bleibt',await E(()=>CAD.findAny('F4').fi==='weiss')&&await FB('F4',0xf1efe8)===1&&await FB('F4',0x383e42)===1);
+await E(()=>{const o=CAD.findAny('F1');o.mat='Kunststoff';o.fi='eiche';CAD.commit()});ok('Kunststoff innen weiss, nie Holz',await FB('F1',0xf6f7f5)===1&&await FB('F1',0xbd9464)===0);await E(()=>{const o=CAD.findAny('F1');o.mat='Holz-Metall';o.fi='weiss';CAD.commit()});
 // echter Klick auf ein anderes Fenster im 3D
 await E(()=>{delete CAD.findAny('F2').fa;delete CAD.findAny('F4').fa;delete CAD.findAny('F5').fa;CAD.commit();CAD.stift.starten('F1')});await pause(600);
 const z3=await E(()=>{const C=CAD,T=C.THREE,el=C.renderer.domElement,r=el.getBoundingClientRect(),rc=new T.Raycaster();for(let y=.3;y<.95;y+=.01)for(let x=.05;x<.95;x+=.01){rc.setFromCamera(new T.Vector2(x*2-1,1-y*2),C.cam);const h=rc.intersectObjects(C.pick)[0],id=h&&h.object.userData.ids&&h.object.userData.ids[h.faceIndex];const X=r.left+x*r.width,Y=r.top+y*r.height;if(/^F[245]$/.test(id)&&document.elementFromPoint(X,Y)===el)return{id,X,Y}}return null});

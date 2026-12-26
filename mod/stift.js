@@ -21,7 +21,7 @@ const joinT=a=>a.filter(Boolean).join(', ');
 const TT=(o,k)=>{const T=FT().typ(o.ft);return T&&T[k]};
 const FENSTER=[
  {id:'bank',n:'Fensterbank',t:['fbiMat','fbiUe','fbaMat','fbaUe','fbaTropf','fbaNeig'],x:o=>FT().typ(o.ft)?`innen ${TT(o,'fbiMat')}, aussen ${TT(o,'fbaMat')}`:''},
- {id:'farbe',n:'Material und Farbe',k:['mat','fa'],t:['mat'],x:o=>joinT([o.mat,C.fenFaText(o)&&'aussen '+C.fenFaText(o)])},
+ {id:'farbe',n:'Material und Farbe',k:['mat','fa','fi'],t:['mat'],x:o=>joinT([o.mat,C.fenFaText(o)&&'aussen '+C.fenFaText(o),C.fenFiText(o)&&'innen '+C.fenFiText(o)])},
  {id:'rahmen',n:'Rahmen und Griff',t:['rb','rt','fb','leib','griff','dicht','schw','sch'],x:o=>FT().typ(o.ft)?`Rahmen ${cm(TT(o,'rb'))} cm`:''},
  {id:'glas',n:'Glas',k:['glas','uw','bsk'],t:['glas'],x:o=>String(o.glas||TT(o,'glas')||'').split(',')[0]},
  {id:'sonne',n:'Sonnenschutz',k:['sk','skh','skm','skl','skv','vs'],t:['sk','skh'],x:o=>o.sk?'':'keiner'},
