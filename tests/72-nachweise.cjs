@@ -29,7 +29,11 @@ let r=await ev(()=>{const N=CAD.NW,A=N.azCalc(),T=N.atCalc(),K=N.kubCalc(),H=N.h
 console.log(JSON.stringify(r));
 ok(r.rows.find(x=>x[0]==='AT')[1]==='AT'&&!r.rows.find(x=>x[0]==='AT')[2],'Attika zählt nicht zur AZ (BNO Rudolfstetten 4.1)');
 const eg=r.rows.find(x=>x[0]==='EG');ok(Math.abs(eg[4]-20.335*12.335)<.05,'Geschossfläche EG aussen = 20.335 × 12.335 m ('+eg[4]+')');
-ok(eg[3]<eg[4]-8&&eg[3]>eg[4]-10.5,'aGF EG ohne Technik und Treppe ('+eg[3]+')');
+ok(eg[3]<eg[4]-9.5&&eg[3]>eg[4]-12.5,'aGF EG ohne Technik samt Wänden ringsum und ohne Treppe ('+eg[3]+')');
+// Christian 26.12.2026: «Wände ausserhalb der Garage oder um die Garage zählen nicht zur AZ» (Loggia ebenso): Abzug bis Aussenkante
+{const t=await ev(()=>{const g=CAD.NW.azCalc().rows.find(x=>x.l.id==='EG').g,a=g.abz.find(x=>/Technik/.test(x.name));return a&&[+a.A.toFixed(3),+a.voll.toFixed(3)]});
+ // Technik in der Ecke: Aussenwände oben/rechts bis Aussenkante, Innenwände links/unten ganz, Ecken nur so tief wie die Wände (≈ 2.0 m²)
+ ok(t&&t[0]>t[1]+1.3&&t[0]<t[1]+2.2,'Abzug Technik samt Aussenwänden bis Aussenkante: '+JSON.stringify(t))}
 ok(Math.abs(r.zul-780*.7)<.01,'zulässig 780 m² × 0.70 = 546 m² ('+r.zul+')');
 ok(r.zmin&&Math.abs(r.zmin-780*.47)<.01,'Mindestausnützung 0.47 gerechnet');
 ok(r.at&&r.at.ok&&r.at.gf<=r.at.max,'Attika unter 60 % ('+(r.at&&r.at.gf.toFixed(2))+' ≤ '+(r.at&&r.at.max.toFixed(2))+')');

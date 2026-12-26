@@ -76,9 +76,27 @@ let RND=1e4;const ringPC=P=>{const k=RND,r=P.map(q=>[Math.round(q[0]*k)/k,Math.r
 const robust=f=>{for(const k of [1e4,1e3,2e2]){RND=k;try{const r=f();RND=1e4;return r}catch(e){}}RND=1e4;throw new Error('polygon-clipping')};
 function innen(P,F,Hs){const voll={poly:P,rings:null,A:Math.abs(area(P))};if(!PCL||!F||F.length<3)return voll;
  try{return robust(()=>innen1(P,F,Hs))}catch(e){return voll}}
-function innen1(P,F,Hs){{let g=PCL.intersection([ringPC(P)],[ringPC(F)]);const H=Hs.filter(h=>h&&h.length>2).map(h=>[ringPC(h)]);if(H.length&&g.length)g=PCL.difference(g,...H);
+function innen1(P,F,Hs,G){{let g=PCL.intersection(G||[ringPC(P)],[ringPC(F)]);const H=Hs.filter(h=>h&&h.length>2).map(h=>[ringPC(h)]);if(H.length&&g.length)g=PCL.difference(g,...H);
   const ar=R=>Math.abs(area(R.slice(0,-1)));let A=0,big=null,bA=0;for(const pg of g){const a=ar(pg[0])-pg.slice(1).reduce((s,R)=>s+ar(R),0);A+=a;if(a>bA){bA=a;big=pg[0].slice(0,-1)}}
   g=g.filter(pg=>ar(pg[0])>.05);return{poly:big||P,rings:g.flatMap(pg=>pg.map(R=>R.slice(0,-1))),A:A<.05?0:A}}}
+// Nicht angerechneter Raum samt den Wänden ringsum (Christian 26.12.2026: «Wände ausserhalb der Garage oder um die Garage zählen
+// nicht zur AZ», Loggia ebenso): Wandstücke, die den Raum berühren, soweit sie längs seiner Kanten liegen (Band 0.60 m), ganz bis zur
+// Aussenkante samt Dämmung, auch die gemeinsame Wand zum angerechneten Raum. Ergebnis als Mehrfachfläche für innen1(…, G).
+function mitWaenden(P,WP,WI){if(!PCL)return null;const D=.6,n=P.length;
+ const dps=(c,a,b)=>{const u=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(c,a),u)/Math.max(dot(u,u),1e-12)));return len(sub(c,add(a,mul(u,t))))};
+ const nah=(A,B)=>A.some(c=>B.some((a,i)=>dps(c,a,B[(i+1)%B.length])<.03));
+ // eine Wand ganz (alle Schichten), sobald eine ihrer Schichten den Raum berührt
+ const ids=new Set(WP.map((w,i)=>nah(w,P)||nah(P,w)?WI[i]:null).filter(x=>x!=null)),T=WP.filter((w,i)=>ids.has(WI[i]));if(!T.length)return null;
+ // Wandtiefe je Kante: an fünf Stellen der Kante (Tor/Tür dazwischen) nach aussen, solange eine dieser Wände getroffen wird (höchstens 0.60 m)
+ const sg=area(P)>0?1:-1,nO=(a,b)=>{const u=sub(b,a),L=len(u)||1;return[u[1]/L*sg,-u[0]/L*sg]},inW=q=>T.some(w=>C.inPoly(q,w));
+ const tief=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],o=nO(a,b);let d=0;
+  for(const f of [.1,.3,.5,.7,.9]){const m=add(a,mul(sub(b,a),f));let e=0;for(let t=.01;t<=D;t+=.01){if(inW(add(m,mul(o,t))))e=t;else if(t>e+.03)break}d=Math.max(d,e)}tief.push(d)}
+ const band=[[ringPC(P)]];
+ for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],d=tief[i];if(d<.01||len(sub(b,a))<1e-6)continue;const q=mul(nO(a,b),d+.005);band.push([ringPC([a,b,add(b,q),add(a,q)])])}
+ // Ecken: nur das Feld ausserhalb beider Kanten, so tief wie die Wände dort (Wandecke, nicht weiter der Wand entlang)
+ for(let i=0;i<n;i++){const h=(i+n-1)%n,a=P[h],b=P[i],c=P[(i+1)%n],d1=tief[h],d2=tief[i];if(d1<.01||d2<.01)continue;if((sub(b,a)[0]*sub(c,b)[1]-sub(b,a)[1]*sub(c,b)[0])*sg<=0)continue;
+  const n1=mul(nO(a,b),d1+.005),n2=mul(nO(b,c),d2+.005);band.push([ringPC([b,add(b,n1),add(add(b,n1),n2),add(b,n2)])])}
+ return{G:PCL.intersection(PCL.union(...band),PCL.union([ringPC(P)],...T.map(w=>[ringPC(w)]))),T}}
 // Umriss ohne geschlossene Fassade (Plankontrolle 911, 24.12.2026: Loggia im OG gegen aussen offen, Balkon davor → Umriss fiel auf die
 // konvexe Hülle zurück und schnitt schräg ab). Umriss = Vereinigung von Wänden, Räumen und Loggias, soweit diese im Hausvolumen
 // (innerhalb der Hülle der Wände) liegen; ein Balkon über die Fassade hinaus zählt nicht (Christian 24.12.2026). Für die AZ wird an
@@ -108,7 +126,11 @@ function levelGeo(lv){C.joints();const aw=C.M.walls.filter(w=>w.lv===lv&&isAW(w)
  const RS=C.M.rooms.filter(r=>r.lv===lv&&r.poly&&r.poly.length>2),isN=r=>r.az===false||(r.az!==true&&(NICHT.test(r.name)||r.nutz==='Technik'||(kind==='UG'&&r.nutz==='Abstellen')));
  // Abzug nur, was innerhalb der anrechenbaren Fläche liegt und nicht zu einem angerechneten Raum gehört (Plankontrolle 911: Abzug Loggia
  // enthielt den Balkon ausserhalb der Fassade und einen Streifen Essbereich → Nachweis zu günstig)
- const ja=RS.filter(r=>!isN(r)),WP=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2)WP.push(p)},{ganz:true}));for(const r of RS.filter(isN)){const k=innen(r.poly,agfP,ja.map(x=>x.poly).concat(WP));abz.push({name:r.name,poly:k.poly,rings:k.rings,A:k.A,id:r.id,voll:Math.abs(C.polyArea(r.poly))})}
+ const ja=RS.filter(r=>!isN(r)),WP=[],WI=[];C.M.walls.filter(w=>w.lv===lv).forEach(w=>C.wallPieces(w,(i,p)=>{if(p&&p.length>2){WP.push(p);WI.push(w.id)}},{ganz:true}));for(const r of RS.filter(isN)){const H=ja.map(x=>x.poly).concat(abz.flatMap(a=>a.rings||[a.poly]));let k=null;
+  if(PCL&&agfP&&agfP.length>2)try{k=robust(()=>{const M=mitWaenden(r.poly,WP,WI);if(!M)return null;const TU=PCL.union(...M.T.map(w=>[ringPC(w)]));
+   // angerechnete Räume, die über die gemeinsame Wand gezeichnet sind, nehmen sie nicht zurück
+   const H2=ja.flatMap(x=>PCL.difference([ringPC(x.poly)],TU).flatMap(pg=>pg.map(R=>R.slice(0,-1)))).concat(abz.flatMap(a=>a.rings||[a.poly]));return innen1(r.poly,agfP,H2,M.G)})}catch(e){k=null}
+  if(!k)k=innen(r.poly,agfP,H.concat(WP));abz.push({name:r.name,poly:k.poly,rings:k.rings,A:k.A,id:r.id,voll:Math.abs(C.polyArea(r.poly))})}
  const L0=lvs(),li=L0.findIndex(l=>l.id===lv),below=li>0?L0[li-1].id:null;
  for(const s of C.M.stairs.filter(s=>s.lv===lv||s.lv===below)){const P=C.stairGeo(s).poly,c=C.centroid?C.centroid(P):P.reduce((a,q)=>add(a,mul(q,1/P.length)),[0,0]);if(abz.some(a=>C.inPoly(c,a.poly)))continue;const k=innen(P,agfP,[]);abz.push({name:s.lv===lv?'Treppe':'Treppenloch',poly:k.poly,rings:k.rings,A:k.A,id:s.id})}
  const GF=gf?Math.abs(area(gf)):0,AG=agfP?Math.abs(area(agfP)):0,ab=abz.reduce((s,a)=>s+a.A,0);
