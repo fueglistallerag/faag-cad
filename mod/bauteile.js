@@ -79,7 +79,7 @@ C.HOOKS.keys.push((e,k)=>{if(k==='escape'&&C.tool==='bauteil'&&pts.length){pts=[
 /* ---------- Grundriss ---------- */
 const colOf=(el,isS)=>isS?'#0a84ff':(C.phCol(el)||'#111');
 const txt=(c,s,fs,ang=0,col='#111',anchor='middle',tx='')=>`<text${tx?` data-tx="${tx}"`:''} transform="translate(${c[0].toFixed(1)},${c[1].toFixed(1)}) rotate(${ang})" font-size="${fs}" font-family="${C.FONT}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" pointer-events="none">${s}</text>`;
-const angOf=u=>{let a=Math.atan2(-u[1],u[0])*180/Math.PI;if(a>90)a-=180;if(a<=-90)a+=180;return a};
+const angOf=u=>C.txtW(u);
 function cross(P,col,wd,da){const q=P.map(C.W2S);return `<path d="M${q[0]}L${q[2]}M${q[1]}L${q[3]}" stroke="${col}" stroke-width="${wd}" fill="none"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`}
 C.HOOKS.planDraw.push(lv=>{const M=C.M,T=C.T,lw=C.lw;let o='';const sc=C.scale,fs=T(1.8),da=`${T(2)} ${T(1)}`;
  // Aussparungen: in diesem Geschoss gestrichelt (Decke darüber), im Geschoss darüber ausgezogen (Loch im Boden)

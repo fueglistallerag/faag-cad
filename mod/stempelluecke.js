@@ -28,5 +28,17 @@ function luecken(svg){svg=svg||C.svg;if(!svg||C.viewMode!=='plan')return 0;
   const w=document.createElementNS(NS,'g');w.setAttribute('data-stluecke',id);w.setAttribute('clip-path',`url(#${id2})`);
   par.insertBefore(w,e);w.appendChild(cp);w.appendChild(e);n++}
  return n}
-H.start.push(()=>{H.planPost=H.planPost||[];H.planPost.push(()=>{try{luecken()}catch(e){console.warn('stempelluecke',e)}})});
-C.stempelluecke={luecken};
+// Fugen des Bodenbelags (Platten, Holzrost) enden vor Raumstempel und Fensterkoten (26.12.2026): die Strecken selbst werden unterbrochen
+function viereck(el,inv,luft){let b;try{b=el.getBBox()}catch(_){return null}if(!b||b.width<2)return null;const m=inv.multiply(el.getScreenCTM());
+ return[[b.x-luft,b.y-luft],[b.x+b.width+luft,b.y-luft],[b.x+b.width+luft,b.y+b.height+luft],[b.x-luft,b.y+b.height+luft]].map(q=>[m.a*q[0]+m.c*q[1]+m.e,m.b*q[0]+m.d*q[1]+m.f])}
+function drin(a,b,Q){let t0=0,t1=1,f=0;for(let i=0;i<4;i++){const p=Q[i],q=Q[(i+1)%4];f+=p[0]*q[1]-q[0]*p[1]}f=f<0?-1:1;
+ for(let i=0;i<4;i++){const p=Q[i],q=Q[(i+1)%4],h=z=>f*((q[0]-p[0])*(z[1]-p[1])-(q[1]-p[1])*(z[0]-p[0])),u=h(a),v=h(b);if(u<0&&v<0)return null;if(u<0)t0=Math.max(t0,u/(u-v));else if(v<0)t1=Math.min(t1,u/(u-v))}return t1>t0?[t0,t1]:null}
+function fugen(svg){svg=svg||C.svg;if(!svg||C.viewMode!=='plan')return 0;const PL=[...svg.querySelectorAll('path[data-platten]')];if(!PL.length)return 0;
+ const luft=Math.max(1,.6*(C.ppmm?+C.ppmm()||2:2)),EL=[...stempel(svg),...[...svg.querySelectorAll('g[data-fb]')].flatMap(g=>[...g.children])];let n=0;
+ for(const e of PL){const m=e.getScreenCTM();if(!m)continue;const inv=m.inverse(),V=EL.map(x=>viereck(x,inv,luft)).filter(Boolean),d0=e.d0||(e.d0=e.getAttribute('d'));let d='';
+  for(const z of d0.matchAll(/M(\S+) ([^L]+)L(\S+) ([^M]+)/g)){const a=[+z[1],+z[2]],b=[+z[3],+z[4]],W=V.map(q=>drin(a,b,q)).filter(Boolean).sort((p,q)=>p[0]-q[0]);if(!W.length){d+=z[0];continue}n++;
+   let t=0;for(const [u,v] of [...W,[1,1]]){if(u>t+1e-6)d+='M'+[t,u].map(k=>(a[0]+(b[0]-a[0])*k).toFixed(1)+' '+(a[1]+(b[1]-a[1])*k).toFixed(1)).join('L');t=Math.max(t,v)}}
+  if(d!==e.getAttribute('d'))e.setAttribute('d',d)}
+ return n}
+H.start.push(()=>{H.planPost=H.planPost||[];H.planPost.push(()=>{try{luecken()}catch(e){console.warn('stempelluecke',e)}try{fugen()}catch(e){console.warn('fugen',e)}})});
+C.stempelluecke={luecken,fugen};

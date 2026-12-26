@@ -46,7 +46,7 @@ function hindernisse(svg,eigene,nurText){let fs=0;for(const t of eigene)if(t.tag
  const ort=(M,q)=>M?[M.a*q[0]+M.c*q[1]+M.e,M.b*q[0]+M.d*q[1]+M.f]:q;
  if(!nurText)for(const e of svg.querySelectorAll('line,polyline,polygon,rect,circle,ellipse,path')){
   if(e.closest('defs,clipPath,pattern,.hint,.grip,[data-hit],.sheet,.blmask')||MESS&&e.closest(MESS)||e.getAttribute('clip-path')||e.parentNode===svg&&e.tagName==='rect'&&!e.hasAttribute('data-id')&&zahl(e.getAttribute('width'))>=svg.clientWidth-1)continue;// Schraffuren zählen nicht
-  if(eigene.has(e)||eigene.has(e.parentNode)||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
+  if(eigene.has(e)||eigene.has(e.parentNode)||e.hasAttribute('data-platten')/* Belagsfugen enden vor dem Text, mod/stempelluecke.js */||!sichtbar(geerbt(e,'stroke'))||geerbt(e,'display')==='none')continue;
   const Z=zuege(e);let n=0;for(const P of Z)n+=P.length;if(n>400)continue;const M=lage(e),fein=Z.length>12?.4:1,rund=e.tagName==='path'&&/[ACQSTacqst]/.test(e.getAttribute('d')||'');// Plattenraster: weniger wichtig als eine Bauteillinie
   for(const P of Z)for(let i=1;i<P.length;i++){const a=ort(M,P[i-1]),b=ort(M,P[i]);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])>.3*K1)leg(a,b,fein,null,rund)}}
  // Texte: Mittellinien ihres Kastens, schwerer als Linien
@@ -79,6 +79,21 @@ function tuergroessen(R,D){const TL=[];for(const g of D){const m=(g.getAttribute
   if(best.s||best.v)g.setAttribute('transform',`translate(${(+m[1]+ux*best.s-uy*best.v).toFixed(2)},${(+m[2]+uy*best.s+ux*best.v).toFixed(2)}) rotate(${m[3]})`);
   TL.push([tuerKey(g),{ort:C.S2W(+m[1],+m[2]),s:best.s/C.pv.s,v:best.v/C.pv.s}]);
   const c=an(best.s,best.v);for(const k of [-.8,-.4,0,.4,.8])R.leg([c[0]-ux*hl-uy*k*hh,c[1]-uy*hl+ux*k*hh],[c[0]+ux*hl-uy*k*hh,c[1]+uy*hl+ux*k*hh],2,g)}return TL}
+// Fensterbeschriftung (mod/detail50.js fbsBlock): als Ganzes an die nächste freie Stelle vor der Öffnung. Seitlich bleibt sie im Licht der Öffnung,
+// nach aussen 3 mm; nur wenn dort eine Linie durch den Text liefe, weiter (höchstens 17 mm). Die Masszahlen der Ketten zählen als Hindernis.
+const fbSetzen=(g,x,y)=>x||y?g.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)})`):g.removeAttribute('transform');
+function fbLesen(g){const X=[...g.querySelectorAll('text')].map(lesen).filter(Boolean),d=(g.getAttribute('data-fb')||'').split(',').map(Number);if(!X.length||d.length!==3)return null;
+ const z=X[0],G=zahl(g.getAttribute('font-size')),q=X.map(t=>-(t.x-z.x)*z.uy+(t.y-z.y)*z.ux),b=Math.max(...X.map(t=>t.t.textContent.length*(zahl(t.t.getAttribute('font-size'))||G)*.25)),o=Math.min(...q)-G*.62,u=Math.max(...q)+G*.42;/* «middle» meint die halbe x-Höhe, Grossbuchstaben ragen weiter hinauf */
+ return{x:z.x,y:z.y,ux:z.ux,uy:z.uy,fs:G,hl:b,hh:(u-o)/2,m:[z.x-z.uy*(o+u)/2,z.y+z.ux*(o+u)/2],aus:d,key:'f:'+g.getAttribute('data-fbo')}}
+function fensterbloecke(R,E,T){const FL=[],MZ=T.map(lesen).filter(Boolean).map(z=>({m:mitte(z,0,z.dy),r:z.b/2+z.fs*.4}));
+ for(const g of E){const f=fbLesen(g);if(!f)continue;const an=(s,v)=>[f.m[0]+f.ux*s+f.aus[0]*v,f.m[1]+f.uy*s+f.aus[1]*v],nah=MZ.filter(z=>Math.hypot(z.m[0]-f.m[0],z.m[1]-f.m[1])<f.hl*2+f.hh*2+f.aus[2]),
+   ko=(s,v)=>{const c=an(s,v);return treffer(R,c,f.ux,f.uy,f.hl+RAND*.5,f.hh+RAND*.25)+2*nah.filter(z=>{const p=[z.m[0]-c[0],z.m[1]-c[1]];return Math.abs(p[0]*f.ux+p[1]*f.uy)<f.hl+z.r&&Math.abs(-p[0]*f.uy+p[1]*f.ux)<f.hh+f.fs*.5}).length};
+  let best={k:ko(0,0),s:0,v:0};if(best.k>0){const sm=Math.max(f.fs,f.aus[2]-f.hl),C2=[];for(let i=-8;i<=8;i++)for(let j=-2;j<=6;j++)if(i||j)C2.push([sm*i/8,j*f.fs*.25]);C2.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
+   for(const [s,v] of C2){const e=Math.hypot(s,v)/f.fs*.05,k=ko(s,v)+e;if(k<best.k-1e-6)best={k,s,v};if(best.k<=e)break}
+   // eine Masskette läuft mitten durch (Loggia): über die Kette hinaus, wenn dort Platz ist
+   if(best.k>=1)for(let j=7;j<=34&&best.k>=1;j++)for(const i of [0,1,-1,2,-2]){const v=j*f.fs*.25,s=sm*i/2,k=ko(s,v)+Math.hypot(s,v)/f.fs*.02;if(k<best.k-.2)best={k,s,v}}}
+  const x=f.ux*best.s+f.aus[0]*best.v,y=f.uy*best.s+f.aus[1]*best.v;fbSetzen(g,x,y);FL.push([f.key,{ort:C.S2W(f.x,f.y),x:x/C.pv.s,y:y/C.pv.s}]);
+  const c=an(best.s,best.v);for(const k of [-.9,-.45,0,.45,.9])R.leg([c[0]-f.ux*f.hl-f.uy*k*f.hh,c[1]-f.uy*f.hl+f.ux*k*f.hh],[c[0]+f.ux*f.hl-f.uy*k*f.hh,c[1]+f.uy*f.hl+f.ux*k*f.hh],2,g)}return FL}
 // Plätze neben dem Feld (Vielfache der Schriftgrösse: entlang, quer), nächster zuerst
 const NEBEN=[];for(let v=1;v<=8;v+=.75)for(let s=0;s<=4.5;s+=.75)for(const a of s?[s,-s]:[0])NEBEN.push([a,-v],[a,v]);NEBEN.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
 /* ---------- Gemerkte Lage (mod/ruhelage.js) ---------- */
@@ -95,14 +110,16 @@ function rutschen(p,s,seite){for(const z of p){z.s=s;z.ny=seite?andere(z):z.dy;i
 function tuerLage(g){const m=(g.getAttribute('transform')||'').match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)\s*rotate\(([-\d.e]+)\)/);if(!m)return null;const w=+m[3]*Math.PI/180;return{x:+m[1],y:+m[2],g:m[3],ux:Math.cos(w),uy:Math.sin(w)}}
 const tuerSetzen=(g,m,s,v)=>g.setAttribute('transform',`translate(${(m.x+m.ux*s-m.uy*v).toFixed(2)},${(m.y+m.uy*s+m.ux*v).toFixed(2)}) rotate(${m.g})`);
 // gemerkte Lage setzen; false = es fehlt eine oder das Mass hat sich geändert, dann wird neu gesucht
-function ruhe(svg,T,D){const L=C.viewMode==='plan'&&svg===C.svg&&C.ruhelage.lesen('zahlen');if(!L)return false;const F=C.fahne,P=gruppen(T);
+function ruhe(svg,T,D,E){const L=C.viewMode==='plan'&&svg===C.svg&&C.ruhelage.lesen('zahlen');if(!L)return false;const F=C.fahne,P=gruppen(T);
  for(const p of P){if(F.fest(p[0].t))continue;const e=L.z.get(p.key);if(!e||!gleich(e.ort,p.ort))return false;p.e=e}
  const DL=[];for(const g of D){const m=tuerLage(g);if(!m)continue;const e=L.t.get(tuerKey(g));if(!e||!gleich(e.ort,C.S2W(m.x,m.y)))return false;DL.push([g,m,e])}
+ const EL=[];for(const g of E){const f=fbLesen(g);if(!f)continue;const e=L.t.get(f.key);if(!e||!gleich(e.ort,C.S2W(f.x,f.y)))return false;EL.push([g,e])}
+ for(const [g,e] of EL)fbSetzen(g,e.x*C.pv.s,e.y*C.pv.s);
  for(const [g,m,e] of DL){const s=C.pv.s;if(e.s||e.v)tuerSetzen(g,m,e.s*s,e.v*s)}
  P.forEach((p,i)=>p.forEach(z=>z.t.setAttribute('data-mzi',i)));
  for(const p of P){const e=p.e;if(!e)versetzen(p,...F.px(F.fest(p[0].t)),F);else if(e.d)versetzen(p,...F.px(e.d),F);else rutschen(p,e.s*C.pv.s,e.seite)}
  if(svg.querySelector('.hgm'))marken(svg,hindernisse(svg,new Set(),true));return true}
-function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));if(!T.length&&!D.length)return;if(C.ruhelage&&ruhe(svg,T,D))return;const R=hindernisse(svg,new Set([...T,...D])),TL=tuergroessen(R,D);
+function ordnen(svg){const T=[...svg.querySelectorAll(TEXTE)],D=[...new Set([...svg.querySelectorAll('text[data-tx^="o:"][data-tx$=":w"]')].filter(t=>!t.hasAttribute('data-mz')).map(t=>t.parentNode))].filter(g=>g.tagName==='g'&&g.hasAttribute('transform'));const E=[...svg.querySelectorAll('g[data-fb]')];if(!T.length&&!D.length&&!E.length)return;if(C.ruhelage&&ruhe(svg,T,D,E))return;const R=hindernisse(svg,new Set([...T,...D,...E])),TL=tuergroessen(R,D).concat(fensterbloecke(R,E,T));
  // Breite und Höhe einer Öffnung stehen am selben Punkt: gemeinsam schieben
  const P=gruppen(T),ALLE=P.slice();
  const fest=z=>{const [cx,cy]=mitte(z,z.s,z.ny),h=z.b/2;for(const k of [-.25,0,.25])R.leg([cx-z.ux*h-z.uy*k*z.fs,cy-z.uy*h+z.ux*k*z.fs],[cx+z.ux*h-z.uy*k*z.fs,cy+z.uy*h+z.ux*k*z.fs],2,z.t)};
