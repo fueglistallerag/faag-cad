@@ -234,7 +234,7 @@ function levelPlan(lv){if(!C.infC.size)C.joints();const A=ausspOf(lv),HL=lochOf(
  return{lv,R,D,rand,jamb,loch,ab,abL:sL(ab),abT:sL(ab.filter(s=>s[3]==='treppe')),hin,rest:U.flatMap(x=>x.rest.map(t=>({x,t,A:tA(t)}))),fugL:cutL+doorL,randL,warn,rw,nF:n,nA:U.reduce((s,x)=>s+x.ax.filter(a=>a.art!=='loch').length,0),nL:U.reduce((s,x)=>s+x.holes.length,0),nW:U.reduce((s,x)=>s+x.wt.length,0)}}
 
 /* ---------- Darstellung ---------- */
-let FUR=null,CUR=null,VPK=null;
+let SPAET=null,FUR=null,CUR=null,VPK=null;
 const RED='#d0021b',BLUE='#1f5fbf',GRUEN='#0b7a3b',ABT='Abschalung';
 const fs=mm=>Math.max(8,C.T(mm)),ppm=()=>len(sub(C.W2S([1,0]),C.W2S([0,0])));
 const PLs=ps=>ps.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(',')).join(' ');
@@ -246,7 +246,7 @@ function overlay(lv){const P=levelPlan(lv),e=C.extents(lv)||[0,0,10,8],sw=C.lw(.
  // Grundriss gedimmt
  o+=`<polygon points="${PLs([[e[0]-3,e[1]-3],[e[2]+3,e[1]-3],[e[2]+3,e[3]+3],[e[0]-3,e[3]+3]])}" fill="#fff" fill-opacity=".62" stroke="none" pointer-events="none"/>`;
  o+=`<defs><pattern id="${hid}" patternUnits="userSpaceOnUse" width="${Math.max(4,C.T(1.5)).toFixed(1)}" height="${Math.max(4,C.T(1.5)).toFixed(1)}" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${Math.max(4,C.T(1.5)).toFixed(1)}" stroke="#333" stroke-width="${C.lw(.18)}"/></pattern></defs>`;
- const BX=stempel(),kasten=(x,y,w,h)=>[x-w/2,y-h/2,x+w/2,y+h/2],frei=b=>!BX.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]),dP=t=>[t.o,...t.h].map(R=>'M'+R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z').join('');
+ const BX=[],kasten=(x,y,w,h)=>[x-w/2,y-h/2,x+w/2,y+h/2],frei=b=>!BX.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]),dP=t=>[t.o,...t.h].map(R=>'M'+R.map(q=>C.W2S(q).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z').join('');
  for(const x of P.R){if(x.ohne){o+=`<polygon points="${PLs(x.r.poly)}" fill="#ececec" fill-opacity=".7" stroke="none" pointer-events="none" data-fuohne="${x.r.id}"/>`;const c=bbox(x.r.poly);o+=txt(C.W2S([(c[0]+c[2])/2,(c[1]+c[3])/2]),'ohne Unterlagsboden',1.8,'text-anchor="middle" fill="#666" pointer-events="none" '+HALO);continue}
   for(const f of x.FF.F){const bad=f.bad.length>0,st=`fill="${bad?'#ffd9d9':'#fbf3df'}" fill-opacity="${bad?.85:.55}" stroke="none" pointer-events="none"`;o+=`<path d="${dP(f.t)}" fill-rule="evenodd" ${st} data-fufl="${f.nr}"${bad?' data-fubad="'+f.nr+'"':''}/>`;
    // in der Türe läuft der Unterlagsboden bis zur Fuge
@@ -274,14 +274,16 @@ function overlay(lv){const P=levelPlan(lv),e=C.extents(lv)||[0,0,10,8],sw=C.lw(.
   const u=nrm(sub(b,a)),m=mul(add(a,b),.5),n=mul([u[1],-u[0]],s[3]==='treppe'?1:-1),q=add(m,mul(n,h*.8));let g=Math.atan2(u[1],u[0])*180/Math.PI;if(g>90)g-=180;if(g<=-90)g+=180;const ca=Math.abs(u[0]),sa=Math.abs(u[1]);if(s[3]!=='treppe'&&!frei(kasten(q[0]+n[0]*2,q[1]+n[1]*2,h,h)))continue;BX.push(kasten(q[0],q[1],w*ca+h*sa,w*sa+h*ca));
   o+=`<text transform="translate(${q[0].toFixed(1)},${q[1].toFixed(1)}) rotate(${g.toFixed(2)})" font-size="${h.toFixed(1)}" font-family="${C.FONT}" text-anchor="middle" dominant-baseline="central" fill="${GRUEN}" font-weight="700" pointer-events="none" data-fuabt="${s[3]}" ${HALO}>${ABT}</text>`}
  for(const d of P.D)if(d.art==='fuge')o+=ln(d.a,d.b,FS+` data-fudoor="${d.op.id}"`);
- // Texte zuletzt: nie übereinander und nicht auf dem Raumstempel, sonst die nächste freie Stelle im Feld
+ SPAET=()=>{BX.push(...stempel());let o='';
+ // Texte zuletzt (andere Module rücken die Raumstempel nach dem Zeichnen zurecht): nie übereinander und nicht auf dem Raumstempel, sonst die nächste freie Stelle im Feld
  const setz=(t,p0,Z,h,st,dat)=>{const w=Math.max(...Z.map(z=>z.length))*.56*h,H=Z.length*h*1.2,K=[p0],b=bbox(t.o);for(let i=1;i<18;i++)for(let j=1;j<18;j++){const q=[b[0]+(b[2]-b[0])*i/18,b[1]+(b[3]-b[1])*j/18];if([[-w/2,-H/2],[w/2,-H/2],[w/2,H/2],[-w/2,H/2]].every(v=>inT(add(q,[v[0]/ppm(),v[1]/ppm()]),t)))K.push(q)}
-  K.sort((u,v)=>len(sub(u,p0))-len(sub(v,p0)));const q=C.W2S(K.find(k=>{const c=C.W2S(k);return frei(kasten(c[0],c[1],w,H))})||p0);BX.push(kasten(q[0],q[1],w,H));Z.forEach((z,k)=>{o+=`<text x="${q[0].toFixed(1)}" y="${(q[1]+(k-(Z.length-1)/2)*h*1.15+h*.35).toFixed(1)}" font-size="${h.toFixed(1)}" font-family="${C.FONT}" text-anchor="middle" pointer-events="none" ${st}${k?'':' '+dat} ${HALO}>${esc(z)}</text>`})};
+  K.sort((u,v)=>len(sub(u,p0))-len(sub(v,p0)));let q=C.W2S(p0),bO=1e9;for(const k of K){const c=C.W2S(k),z=kasten(c[0],c[1],w,H),O=BX.reduce((v,g)=>v+Math.max(0,Math.min(z[2],g[2])-Math.max(z[0],g[0]))*Math.max(0,Math.min(z[3],g[3])-Math.max(z[1],g[1])),0);if(O<bO-.5){bO=O;q=c}if(O<=0)break}BX.push(kasten(q[0],q[1],w,H));Z.forEach((z,k)=>{o+=`<text x="${q[0].toFixed(1)}" y="${(q[1]+(k-(Z.length-1)/2)*h*1.15+h*.35).toFixed(1)}" font-size="${h.toFixed(1)}" font-family="${C.FONT}" text-anchor="middle" pointer-events="none" ${st}${k?'':' '+dat} ${HALO}>${esc(z)}</text>`})};
  for(const x of P.R){if(x.ohne)continue;
   for(const f of x.FF.F){const bad=f.bad.length>0,h=fs(1.7),bb=bbox(f.t.o.map(C.W2S)),wpx=bb[2]-bb[0],hpx=bb[3]-bb[1],t1='F'+f.nr+' '+f1(f.A)+' m²',fit=t=>t.length*.56*h<=wpx*.95;
    setz(f.t,f.lab,fit(t1)?[t1]:fit(f1(f.A)+' m²')&&hpx>h*2.6?['F'+f.nr,f1(f.A)+' m²']:['F'+f.nr],h,`fill="${bad?RED:'#111'}" font-weight="${bad?700:400}"`,`data-fufeld="${f.nr}"`)}
   for(const a of x.tr)for(const t of a.im)if(a.art==='treppe'&&tA(t)>1)setz(t,labP(t),['Treppenloch'],fs(1.4),'fill="#666"','data-futrt="1"');
   for(const t of x.rest)if(tA(t)>1)setz(t,labP(t),['kein Zugang,','ohne UB'],fs(1.4),'fill="#666"','data-furestt="1"')}
+ return o};
  o+=legend(P,e,FUR&&FUR.vp);return`<g data-fu="${lv}">${o}</g>`}
 // Raumstempel des gedimmten Grundrisses: dort keine Feldnummer hinsetzen
 function stempel(){const o=[];try{const S=C.svg.getBoundingClientRect(),K=(C.svg.clientWidth||S.width)/(S.width||1),W=S.width||1e4;for(const e of C.svg.querySelectorAll('[data-tx^="r:"][data-tx$=":name"]')){const g=e.parentNode,b=e.getBoundingClientRect();let q=b;if(g&&g.tagName==='g'){const G=g.getBoundingClientRect();if(G.width<W*.6&&g.querySelectorAll('[data-tx$=":name"]').length===1)q=G}if(q.width>0)o.push([(q.left-S.left)*K-5,(q.top-S.top)*K-2,(q.right-S.left)*K+5,(q.bottom-S.top)*K+2])}}catch(e){}return o}
@@ -309,7 +311,8 @@ function legend(P,e,vp){const s=S(),g=GR[s.ub][s.bh?1:0],FS=fugSt(),sw=C.lw(.18)
  o+=T(pad,y+rh*.95,(g?'Feld max. '+g.A+' m², Seite max. '+g.L+' m, Seitenverhältnis max. 1:'+g.R:'Feldgrösse ohne Begrenzung'),2,'fill="#444"');
  o+=T(pad,y+rh*1.9,'Räume bis '+klein()+' m² ohne Unterteilung, grössere an den Raumecken geteilt',2,'fill="#444"');
  return o+'</g>'}
-H.planPost=H.planPost||[];H.planPost.push(()=>{if(!FUR)return;try{C.svg.insertAdjacentHTML('beforeend',overlay(FUR.lv))}catch(err){console.warn('Fugenplan',err)}});
+H.planPost=H.planPost||[];H.planPost.push(()=>{SPAET=null;if(!FUR)return;try{C.svg.insertAdjacentHTML('beforeend',overlay(FUR.lv))}catch(err){console.warn('Fugenplan',err)}});
+H.start.push(()=>setTimeout(()=>H.planPost.push(()=>{const f=SPAET;SPAET=null;if(!FUR||!f)return;try{const g=[...C.svg.querySelectorAll('g[data-fu]')].pop();if(g)g.insertAdjacentHTML('beforeend',f())}catch(err){console.warn('Fugenplan',err)}}),0));
 
 /* ---------- Ansicht «fu:<Geschoss>» ---------- */
 const lvs=()=>C.M.levels.slice().sort((a,b)=>a.z-b.z);
