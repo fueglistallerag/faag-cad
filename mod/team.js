@@ -1,6 +1,6 @@
 // mod:team – Zusammenarbeit, Anbindung, Aufnahme und Sonderformen
 //
-// 1. Verlauf «wer hat was geändert»: jede Änderung mit Zeit, Person und Kurzbeschreibung (rechts unter «Verlauf»).
+// 1. Verlauf «wer hat was geändert»: jede Änderung mit Zeit, Person und Kurzbeschreibung (Grundlagen › Verlauf).
 //    Früheren Stand ansehen, daraus eine Variante abzweigen. Projekt als Datei (.bzcad) speichern/öffnen,
 //    zwei Dateien zusammenführen (Dreiweg-Abgleich je Bauteil-ID, Konflikte markiert, wählen).
 //    Live-Abgleich zwischen Browser-Tabs (BroadcastChannel) als Vorstufe für echtes Mehrbenutzer-Arbeiten:
@@ -44,7 +44,9 @@ C.toolsUI();
 document.head.insertAdjacentHTML('beforeend',`<style>
 #tmMenu{position:fixed;top:46px;right:110px;background:#fff;border:1px solid #d5dbe2;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:55;display:none;min-width:240px;padding:4px}#tmMenu.on{display:block}
 #tmMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;border-radius:4px}#tmMenu button:hover{background:var(--akz2)}#tmMenu small{display:block;color:var(--leise);font-size:11px}
-#tmVl{max-height:210px;overflow-y:auto;border:1px solid var(--rand);border-radius:6px}
+#vlDlg{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:65;width:min(760px,94vw);background:#fff;border:1px solid #d5dbe2;border-radius:12px;box-shadow:0 10px 40px #0003;padding:12px 16px;display:none;font-size:13px}#vlDlg.on{display:block}
+#vlDlg .vlh{display:flex;align-items:center;gap:12px}#vlDlg .vlh b{font-size:16px}#vlDlg .vlh span{flex:1}#vlDlg .vlb{display:grid;grid-template-columns:3fr 2fr;gap:16px}#vlDlg h4{margin:10px 0 4px;font-size:13px}#vlDlg .tmk{background:#f6f9fc;border-color:var(--rand)}#vlDlg .sub{color:var(--leise);font-size:12px}#vlDlg #kiHist{max-height:300px;overflow-y:auto}
+#tmVl{max-height:min(60vh,520px);overflow-y:auto;border:1px solid var(--rand);border-radius:6px}
 #tmVl .e{display:grid;grid-template-columns:40px 1fr;gap:4px;padding:4px 6px;border-bottom:1px solid #eef1f4;cursor:pointer}#tmVl .e:hover{background:var(--akz2)}#tmVl .e.on{background:#fff4d6}
 #tmVl .e b{font-weight:600}#tmVl .e span{color:var(--leise)}
 #tmVb{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
@@ -73,18 +75,26 @@ document.body.insertAdjacentHTML('beforeend',`<div id="tmMenu">
 <button data-tm="open">Projekt öffnen …<small>.bzcad-Datei laden</small></button>
 <button data-tm="merge">Zusammenführen …<small>Datei einer anderen Person übernehmen, Konflikte wählen</small></button>
 <button data-tm="live">Live-Abgleich (Tabs) <span id="tmLiveSt">aus</span><small>Änderungen sofort an andere offene Tabs</small></button>
-<button data-tm="verlauf">Verlauf zeigen<small>Wer hat wann was geändert</small></button>
 <button data-tm="api">Schnittstelle (API, MCP)<small>Anbindung anderer Programme</small></button>
 </div>
 <input type="file" id="tmFile" accept=".bzcad,.json" style="display:none"><input type="file" id="tmMergeF" accept=".bzcad,.json" style="display:none">
 <input type="file" id="tmPcF" accept=".xyz,.txt,.ply,.pts,.csv" style="display:none"><input type="file" id="tmTwF" accept=".json" style="display:none">
 <div id="tmAuf"></div>`);
-$('#side').insertAdjacentHTML('beforeend','<h3>Verlauf</h3><div id="tmVu"></div><div id="tmVl"></div>');
+// mod:spalte (Christian 26.12.2026: «Verlauf, das muss eigentlich nicht dort stehen … wenn ich etwas nachschaue»): Fenster über Grundlagen › Verlauf
+document.body.insertAdjacentHTML('beforeend','<div id="vlDlg" role="dialog" aria-label="Verlauf"><div class="vlh"><b>Verlauf</b><span id="tmVu"></span><button class="ib" data-vlx title="Schliessen (Esc)">×</button></div><div class="vlb"><div><h4>Änderungen</h4><div id="tmVl"></div></div><div><div id="tmVs"></div><h4>KI-Schritte</h4><div id="kiHist"></div></div></div></div>');
+const VLD=$('#vlDlg');
+function verlaufAuf(){if(C.grundlagen&&C.grundlagen.offen)C.grundlagen.schliessen();/* der Klick im Register öffnet das Feld Grundlagen */nachtrag();renderVl();VLD.classList.add('on')}
+VLD.addEventListener('click',e=>{if(e.target.closest('[data-vlx]')){VLD.classList.remove('on');return}
+ const t=e.target.closest('[data-tmv],[data-tme],[data-tma],[data-vlst]');if(!t)return;e.preventDefault();
+ if(t.dataset.tme){VSEL=t.dataset.tme;renderVl();return}if('vlst' in t.dataset){VLD.classList.remove('on');C.bzSpeicher.fruehere();return}
+ if(t.dataset.tmv==='einst'){VLD.classList.remove('on');if(C.einstellungen)C.einstellungen();return}
+ const x=VSEL&&entryById(VSEL);if(t.dataset.tma==='goto')gotoEntry(x);else if(t.dataset.tma==='var')variantFrom(x);VLD.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&VLD.classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();VLD.classList.remove('on')}},true);
 $('#d3bar').insertAdjacentHTML('beforeend','<button class="ib" id="tm4d" title="Bauablauf: Baufortschritt mit Zeitregler zeigen">4D</button><span id="tm4bar"><input type="range" id="tm4r" min="0" max="1000" value="1000" style="width:170px" aria-label="Bauablauf Datum"><b id="tm4l"></b></span>');
 $('#tmProj').onclick=e=>{e.stopPropagation();$('#tmMenu').classList.toggle('on')};
 document.addEventListener('click',e=>{if(!e.target.closest('#tmMenu,#tmProj'))$('#tmMenu').classList.remove('on')});
 $('#tmMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#tmMenu').classList.remove('on');const a=b.dataset.tm;
- if(a==='save')saveFile();else if(a==='open')$('#tmFile').click();else if(a==='merge')$('#tmMergeF').click();else if(a==='live')setLive(!LIVE);else if(a==='verlauf')showPanel('verlauf');else if(a==='api')showPanel('api')};
+ if(a==='save')saveFile();else if(a==='open')$('#tmFile').click();else if(a==='merge')$('#tmMergeF').click();else if(a==='live')setLive(!LIVE);else if(a==='api')showPanel('api')};
 const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)});
 function download(name,text,type='application/json'){return C.dl(name,text,type)}// mod:artif – über dl() (Artifact: ZIP bei nicht erlaubter Endung)
 
@@ -151,7 +161,6 @@ function record(){const s=C.lastSnap;if(!s)return;const vor=RQ.length?RQ[RQ.leng
 function warte(){if(C.drag||!C.tempo.ruhe(800)){RT=setTimeout(warte,400);return}nachtrag()}
 function nachtrag(){clearTimeout(RT);if(!RQ.length)return;const L=RQ,lb=pendingLabel;RQ=[];pendingLabel=null;L.forEach((q,i)=>recNow(q.s,q,i<L.length-1));pendingLabel=lb;renderVl()}
 addEventListener('pagehide',()=>nachtrag());document.addEventListener('visibilitychange',()=>{if(document.hidden)nachtrag()});
-$('#side').addEventListener('pointerdown',()=>nachtrag(),true);
 function recNow(s,q,mehr){const prev=lastRec;lastRec=s;
  if(prev===null){if(!H.entries.length||H.entries[H.entries.length-1].snap!==s){H.entries.push({id:rid(),t:Date.now(),user:(who()||'Unbekannt'),desc:H.entries.length?'Stand beim Öffnen':'Projekt geöffnet',snap:s});saveH()}renderVl();return}
  let A,B;try{A=JSON.parse(prev);B=JSON.parse(s)}catch(e){return}
@@ -161,11 +170,9 @@ function recNow(s,q,mehr){const prev=lastRec;lastRec=s;
  if(LIVE)liveSend(d,B,e)}
 function renderVl(){const u=$('#tmVu'),l=$('#tmVl');if(!u||!l)return;
  const USER=who();u.innerHTML=USER?`<div class="sub" style="font-size:11px;color:var(--leise)" title="Angemeldeter Benutzer aus BAUZENTRO (ohne BAUZENTRO: Grundlagen › Einstellungen)">Du arbeitest als <b>${esc(USER)}</b>${LIVE?' · <b style="color:var(--ok)">Live</b>'+(PEERS.size?' mit '+esc([...PEERS.values()].join(', ')):''):''}</div>`:`<div class="sub" style="font-size:11px;color:var(--leise)">Nicht angemeldet – Name kommt aus BAUZENTRO (ohne BAUZENTRO: <a href="#" data-tmv="einst">Grundlagen › Einstellungen</a>)${LIVE?' · <b style="color:var(--ok)">Live</b>':''}</div>`;
- l.innerHTML=H.entries.slice().reverse().map(e=>`<div class="e${VSEL===e.id?' on':''}" data-tme="${e.id}" title="${esc(datum(e.t))}"><span>${zeit(e.t)}</span><div><b>${esc(e.user)}</b> ${esc(e.desc)}</div></div>`).join('')||'<div class="e"><span></span><div>Noch keine Änderungen.</div></div>'}
+ l.innerHTML=H.entries.slice().reverse().map(e=>`<div class="e${VSEL===e.id?' on':''}" data-tme="${e.id}" title="${esc(datum(e.t))}"><span>${zeit(e.t)}</span><div><b>${esc(e.user)}</b> ${esc(e.desc)}</div></div>`).join('')||'<div class="e"><span></span><div>Noch keine Änderungen.</div></div>';
+ const d=$('#tmVs');if(d)d.innerHTML=standHtml()}
 let VSEL=null;
-$('#side').addEventListener('click',e=>{const t=e.target.closest('[data-tmv],[data-tme]');if(!t)return;e.preventDefault();
- if(t.dataset.tme){VSEL=t.dataset.tme;showPanel('verlauf');renderVl();return}
- const a=t.dataset.tmv;if(a==='einst'&&C.einstellungen)C.einstellungen()});// mod:aufr
 function setName(v){v=String(v||'').trim();if(!v)return;USER0=v.slice(0,40);try{localStorage.setItem('bzcad-user',USER0)}catch(e){}renderVl();C.say('Verlauf: Änderungen werden ab jetzt mit «'+USER0+'» vermerkt.')}
 function entryById(id){nachtrag();return H.entries.find(e=>e.id===id)}
 function gotoEntry(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein Abbild mehr gespeichert.');
@@ -177,15 +184,12 @@ function variantFrom(e){if(!e||!e.snap)return C.say('Für diesen Stand ist kein 
  for(const k of C.KINDS){const st=M.store[k]||(M.store[k]=[]);const oldB=((old.store||{})[k]||[]).filter(x=>!x.var),om=new Map(oldB.map(x=>[x.id,x]));const curB=st.filter(x=>!x.var),cm=new Map(curB.map(x=>[x.id,x]));
   for(const x of curB){const o=om.get(x.id);if(!o||st2(o)!==st2(x)){x.hide=(x.hide||[]).concat(V);n++}}
   for(const o of oldB){const x=cm.get(o.id);if(!x||st2(o)!==st2(x)){const c=JSON.parse(JSON.stringify(o));delete c.hide;c.var=V;st.push(c);n++}}}
- M.variants.push(V);M.av=V;C.buildView();pendingLabel='Variante '+V+' aus Stand '+zeit(e.t)+' abgezweigt';C.commit();
+ M.variants.push(V);M.av=V;C.buildView();if(C.sel&&!C.findAny(C.sel))C.sel=null;/* im früheren Stand gab es das Gewählte noch nicht */pendingLabel='Variante '+V+' aus Stand '+zeit(e.t)+' abgezweigt';C.commit();
  C.say('Variante '+V+' zeigt den Stand von '+datum(e.t)+' ('+n+' Bauteile anders als die Basis). Die Basis bleibt unverändert; oben bei «Variante» umschalten.')}
-function verlaufPanel(){nachtrag();const e=VSEL&&entryById(VSEL);
- let h=`<p class="ttl">Verlauf</p><p class="sub">${H.entries.length} Änderungen gespeichert, höchstens die letzten ${MAXE}. Eintrag in der Liste unten anklicken.</p>`;
- if(e){const i=H.entries.indexOf(e);h+=`<div class="tmk" style="background:#f6f9fc;border-color:var(--rand)"><b>${esc(datum(e.t))} · ${esc(e.user)}</b><br>${esc(e.desc)}${i===H.entries.length-1?'<br><i>aktueller Stand</i>':''}
-  <div class="btns"><button class="ib" data-tma="goto" ${e.snap&&i<H.entries.length-1?'':'disabled'}>Zu diesem Stand zurück</button><button class="ib" data-tma="var" ${e.snap?'':'disabled'}>Als Variante abzweigen</button></div></div>`}
- h+=`<div class="btns"><button class="ib" data-tma="save">Projekt speichern</button><button class="ib" data-tma="merge">Zusammenführen …</button><button class="ib" data-tma="live">${LIVE?'Live aus':'Live (Tabs) ein'}</button></div>
- <p class="sub">Gleichzeitig mit anderen arbeiten braucht später einen Server. Jetzt: Datei weitergeben und wieder zusammenführen, oder Live-Abgleich zwischen Tabs in diesem Browser (Vorstufe, verschickt nur geänderte Bauteile).</p>`;
- return h}
+function standHtml(){const e=VSEL&&H.entries.find(x=>x.id===VSEL),bz=C.bzSpeicher&&C.bzSpeicher.aktiv?'<p class="sub"><a href="#" data-vlst>Frühere Stände aus BAUZENTRO …</a></p>':'';
+ if(!e)return `<p class="sub">Änderung anklicken, um zu diesem Stand zurückzugehen. Gespeichert sind die letzten ${MAXE}.</p>`+bz;const akt=e===H.entries[H.entries.length-1];
+ return `<div class="tmk"><b>${esc(datum(e.t))} · ${esc(e.user)}</b><br>${esc(e.desc)}${akt?'<br><i>aktueller Stand</i>':''}
+  <div class="btns"><button class="ib" data-tma="goto" ${e.snap&&!akt?'':'disabled'}>Zu diesem Stand zurück</button><button class="ib" data-tma="var" ${e.snap?'':'disabled'}>Als Variante abzweigen</button></div></div>`+bz}
 
 /* ---------- Datei, Zusammenführen ---------- */
 function usedFotos(m){const r={};for(const k of C.KINDS)for(const e of ((m.store||{})[k]||[]))for(const f of e.fotos||[])if(FOTOS[f.id])r[f.id]=FOTOS[f.id];return r}
@@ -214,7 +218,7 @@ function mergeData(d,name){const mine=JSON.parse(C.snap()),theirs=d.model,B=find
   CONF.push({meta:k,id:k,m,t,b,who,w:'m'})}
  Object.assign(FOTOS,d.fotos||{});saveFotos();
  C.buildView();C.sel=null;C.hl.clear();pendingLabel='Zusammengeführt mit Datei von '+who+' ('+nT+' übernommen, '+CONF.length+' Konflikte)';C.commit();
- PANEL=CONF.length?'konflikt':'verlauf';C.refresh(false);
+ PANEL=CONF.length?'konflikt':null;C.refresh(false);
  C.say('Zusammengeführt mit '+(name||'Datei')+' von '+who+': '+nT+' Änderungen übernommen'+(CONF.length?', '+CONF.length+' Konflikte (rot markiert) – rechts wählen, welche Fassung gilt.':', keine Konflikte.')+(B?'':' (Kein gemeinsamer Stand gefunden: alles, was sich unterscheidet, ist ein Konflikt.)'));
  return {uebernommen:nT,konflikte:CONF.length}}
 function confLabel(c){if(c.meta)return METAN[c.meta]||c.meta;const el=c.m||c.t;return elName(c.k,el)+' '+(el.nr||el.name||el.id)}
@@ -233,7 +237,7 @@ let LIVE=false,BC=null,WAIT=false;const TAB=rid(),PEERS=new Map();
 function setLive(on){LIVE=on;$('#tmLiveSt').textContent=on?'ein':'aus';
  if(on){if(typeof BroadcastChannel==='undefined'){LIVE=false;return C.say('Dieser Browser kann keinen Live-Abgleich zwischen Tabs.')}BC=new BroadcastChannel('bzcad-live');BC.onmessage=ev=>liveRecv(ev.data);WAIT=true;BC.postMessage({typ:'hallo',from:TAB,user:(who()||'Unbekannt')});setTimeout(()=>{WAIT=false},1500);C.say('Live-Abgleich ein: Änderungen gehen sofort an andere Tabs mit Live-Abgleich (nur geänderte Bauteile). Mit Server später auch zwischen Computern.')}
  else{if(BC){BC.postMessage({typ:'tschuess',from:TAB});BC.close()}BC=null;PEERS.clear();C.say('Live-Abgleich aus.')}
- renderVl();if(PANEL==='verlauf')C.refresh(false)}
+ renderVl()}
 function liveSend(d,B,e){if(!BC)return;const ops=d.items.map(i=>({k:i.k,key:i.key,el:i.op==='weg'?null:i.el}));const meta=d.meta.map(k=>B[k]===undefined?{k,del:1}:{k,v:B[k]});
  BC.postMessage({typ:'ops',from:TAB,user:(who()||'Unbekannt'),desc:e.desc,ops,meta})}
 function liveRecv(m){if(!m||m.from===TAB)return;nachtrag();
@@ -490,7 +494,7 @@ function set4D(on){if(on&&!C.M.bauablauf){C.M.bauablauf={et:defEtappen()};pendin
  if(on){const [a,b]=range4();if(A4.date==null)A4.date=b;$('#tm4r').value=Math.round((A4.date-a)/(b-a)*1000);if(C.viewMode==='plan')setView('d3')}apply4D()}
 $('#tm4d').onclick=()=>{set4D(!A4.on);if(A4.on){PANEL='4d';C.sel=null;C.refresh(false);C.say('4D: Zeitregler oben ziehen – fertige Bauteile normal, laufende Etappe orange, spätere ausgeblendet. Etappen und Termine rechts.')}};
 $('#tm4r').oninput=e=>{const [a,b]=range4();A4.date=a+(b-a)*e.target.value/1000;apply4D()};
-function panel4d(){const E=etappen();return `<p class="ttl">Bauablauf 4D</p><p class="sub">Bauteile werden den Etappen automatisch zugeordnet (Geschoss, Art); einzelne Bauteile rechts bei «Bauetappe» ändern. Im 3D «4D» und Zeitregler.</p>
+function panel4d(){const E=etappen();return `<p class="ttl">Bauablauf 4D</p><p class="sub">Bauteile werden den Etappen automatisch zugeordnet (Geschoss, Art); einzelne Bauteile links bei «Bauetappe» ändern. Im 3D «4D» und Zeitregler.</p>
  <table class="tm4t">${E.map((e,i)=>`<tr><td colspan="2"><input data-t4="${i}:name" value="${esc(e.name)}" style="font-weight:600"></td></tr><tr><td><input type="date" data-t4="${i}:von" value="${e.von}" title="von"></td><td><input type="date" data-t4="${i}:bis" value="${e.bis}" title="bis"></td></tr>`).join('')}</table>
  <div class="btns"><button class="ib" data-tma="e4add">+ Etappe</button><button class="ib" data-tma="e4def">Standard-Etappen</button><button class="ib" data-tma="e4on">${A4.on?'4D aus':'4D im 3D zeigen'}</button></div>`}
 
@@ -545,7 +549,7 @@ C.HOOKS.build3.push((model3,ctx)=>{const T=C.THREE,M=C.M;MESHES=[];OVL=null;
   const pts=new T.Points(g,mat);pts.userData.pc=1;model3.add(pts)}
  apply4D()});
 C.HOOKS.props.push((el,sel)=>{if(el&&sel&&C.kindOf(sel)==='forms')return ffProps(el);if(sel||C.hl.size)return null;
- if(PANEL==='verlauf')return verlaufPanel();if(PANEL==='konflikt')return confPanel();if(PANEL==='4d')return panel4d();if(PANEL==='pc')return pcPanel();if(PANEL==='api')return apiPanel();if(PANEL==='tw')return twPanel();return null});
+ if(PANEL==='konflikt')return confPanel();if(PANEL==='4d')return panel4d();if(PANEL==='pc')return pcPanel();if(PANEL==='api')return apiPanel();if(PANEL==='tw')return twPanel();return null});
 C.HOOKS.pb.push(({li,g})=>g('tm','Aufnahme & Sonderformen',li('tm:pc',PC?'Punktwolke ('+PC.n.toLocaleString('de-CH')+')':'Punktwolke laden …',PANEL==='pc')+li('tm:auf','Aufmass (Tablet)',false)+li('tm:ff','+ Freiform',C.tool==='ff')+li('tm:vf','+ Vorhangfassade',false)+li('tm:4d','Bauablauf 4D',PANEL==='4d')+li('tm:tw',C.M.tragwerk?'Tragwerk ('+C.M.tragwerk.el.length+')':'Tragwerk',PANEL==='tw')));
 C.HOOKS.pbClick.push((k,v)=>{if(k!=='tm')return false;
  if(v==='pc'){if(PC)showPanel('pc');else $('#tmPcF').click()}else if(v==='auf')aufOpen();else if(v==='ff'){if(C.viewMode!=='plan')setView('plan');C.setTool('ff');C.say('Freiform: Ecken im Grundriss klicken, Doppelklick oder Enter beendet.')}
@@ -556,7 +560,7 @@ C.HOOKS.checks.push(()=>{const out=[];CONF.filter(c=>c.w==='m').forEach(c=>out.p
  for(const w of C.M.walls.filter(isVF))if(C.opsOf(w).length)out.push(['w','Vorhangfassade '+w.id+': Fenster/Türen darin werden als Glasfelder gezeichnet – besser Raster anpassen.',w.id]);
  return out});
 C.HOOKS.commands.push((s)=>{
- if(/^verlauf$/.test(s)){showPanel('verlauf');return 'Verlauf rechts.'}
+ if(/^verlauf$/.test(s)){verlaufAuf();return 'Verlauf.'}
  if(/^(projekt\s+)?speichern$/.test(s)){return 'Gespeichert: '+saveFile()}
  if(/^aufmass$/.test(s)){aufOpen();return 'Aufmass geöffnet.'}
  if(/^punktwolke/.test(s)){$('#tmPcF').click();return 'Punktwolke wählen (.xyz, .txt, .ply).'}
@@ -568,10 +572,10 @@ C.HOOKS.commands.push((s)=>{
  return null});
 $('#props').addEventListener('click',e=>{const t=e.target.closest('[data-tma],[data-tmc]');if(!t)return;
  if(t.dataset.tmc){const [i,w]=t.dataset.tmc.split(':');confChoose(+i,w);PANEL='konflikt';C.refresh(false);return}
- const a=t.dataset.tma,e2=VSEL&&entryById(VSEL);
- if(a==='goto')gotoEntry(e2);else if(a==='var')variantFrom(e2);else if(a==='save')saveFile();else if(a==='merge')$('#tmMergeF').click();else if(a==='live')setLive(!LIVE);
+ const a=t.dataset.tma;
+ if(a==='save')saveFile();else if(a==='merge')$('#tmMergeF').click();else if(a==='live')setLive(!LIVE);
  else if(a.startsWith('call:')){const w=a.slice(5);CONF.forEach((c,i)=>confChoose(i,w));PANEL='konflikt';C.refresh(false)}
- else if(a==='cok'){const n=CONF.length;CONF=[];C.hl.clear();PANEL='verlauf';C.refresh(false);C.say(n+' Konflikte entschieden.')}
+ else if(a==='cok'){const n=CONF.length;CONF=[];C.hl.clear();PANEL=null;C.refresh(false);C.say(n+' Konflikte entschieden.')}
  else if(a==='ifc'){download('modell.ifc',ifcText(),'application/x-step');C.say('IFC4 exportiert: '+JSON.stringify(ifcText.last))}
  else if(a==='mcp')download('mcp-tools.json',JSON.stringify({name:'bauzentro-cad',version:'1',tools:C.api.tools()},null,1));
  else if(a==='pcload')$('#tmPcF').click();else if(a==='pcdel'){PC=null;PANEL=null;C.refresh(true)}
@@ -596,4 +600,4 @@ C.TOOLDEFS.push({name:'cad_api',description:'Ruft einen Befehl der CAD-Schnittst
  execute(a){const r=C.api.call(a.befehl,a.args||{});if(!r.ok)throw new Error(r.fehler);const s=JSON.stringify(r.ergebnis);return C.ok?C.ok(s.length>4000?s.slice(0,4000)+' …':s):s}});
 // Beim einbettenden Fenster melden
 setTimeout(()=>{try{if(window.parent&&window.parent!==window)window.parent.postMessage({typ:'bzcad-bereit',werkzeuge:API.map(t=>t.name)},'*')}catch(e){}},0);
-C.team={diff,parseMass,parsePC,mergeData,openData,fileData,variantFrom,gotoEntry,get H(){nachtrag();return H},get PC(){return PC},get CONF(){return CONF},setName,setLive,ifcText,set4D,A4,aufOpen};
+C.team={verlaufAuf,diff,parseMass,parsePC,mergeData,openData,fileData,variantFrom,gotoEntry,get H(){nachtrag();return H},get PC(){return PC},get CONF(){return CONF},setName,setLive,ifcText,set4D,A4,aufOpen};

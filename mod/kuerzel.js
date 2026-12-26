@@ -111,8 +111,10 @@ function titel0(){document.querySelectorAll('#rb [data-t]').forEach(b=>{const t=
 /* ================================================================ Kontextleiste */
 let CTXOFF=null,CTXKEY=null,SELW=null,WT0=null;
 const KN={wall:'Wand',open:'Öffnung',room:'Raum',stair:'Treppe'};
-function selEl(){if(C.tool!=='sel'||C.viewMode!=='plan'||!C.sel||C.hl.size)return null;const id=C.sel,k=C.kindOf(id),el=C.findAny(id);
+const OPTAN=['plan','schnitt','ansicht','d3','beide'];// mod:spalte Aufbau und Vorlage auch in Schnitt, Fassade und 3D
+function selEl(){if(C.tool!=='sel'||!OPTAN.includes(C.viewMode)||!C.sel||C.hl.size)return null;const id=C.sel,k=C.kindOf(id),el=C.findAny(id);
  if(!el||!['wall','open','room','stair'].includes(k))return null;if(k==='open'&&!['fenster','tuer'].includes(el.kind))return null;return{id,k,el}}
+let VOFF=null;// Vorlagenliste offen für dieses Bauteil
 function elTitel(s){if(s.k==='wall'){const t=C.WT[s.el.type];return 'Wand '+(t?t.kurz||s.el.type:s.el.type)}if(s.k==='open')return s.el.kind==='fenster'?'Fenster':'Tür';if(s.k==='room')return 'Raum '+(s.el.name||'');return 'Treppe'}
 // Optionen des gewählten Elements (in #topt, über HOOKS.toolOpt)
 function elOpt(){const s=selEl();
@@ -123,42 +125,46 @@ function elOpt(){const s=selEl();
   if(!SELW||SELW.id!==w.id){if(!SELW)WT0=C.wtype}
   if(C.WT[w.type])C.wtype=w.type;SELW={id:w.id,type:C.wtype};
   const bx=(H.wtBox||[]).map(f=>f('wall')).find(Boolean);
-  return (bx?bx.replace('Wand zusammenstellen','Diese Wand'):'')+'<p class="sub kzsub">Länge, Lage und Öffnungen direkt im Plan (Griffe, Masse antippen).</p>'}
+  return (bx?bx.replace('Wand zusammenstellen','Diese Wand'):'')}
  if(s.k==='open'){const o=s.el,T=o.kind==='fenster'?C.FTPL:C.TTPL;
-  return `<h4>${o.kind==='fenster'?'Fenster-Vorlage':'Tür-Vorlage'}</h4>`+T.map(t=>`<button class="tpl ${t.id===o.tpl?'on':''}" data-kzft="${esc(t.id)}">${esc(t.name)}${t.sill!=null&&o.kind==='fenster'?`<small>Brüstung ${Math.round(t.sill*100)} cm</small>`:''}</button>`).join('')+
-   `<div class="kzrow"><label>${C.tuerZu(o).w?'Durchgang':'Breite'} <input data-kzf="w" value="${Math.round(C.tuerMass(o,'w')*1e3)/10}"> cm</label><label>Höhe <input data-kzf="h" value="${Math.round(C.tuerMass(o,'h')*1e3)/10}"> cm</label></div>`+/* mod:leibung */
-   (o.kind==='tuer'?`<button class="tpl" data-kzft="!hinge">Anschlag wechseln<small>jetzt ${o.hinge==='r'?'rechts':'links'}</small></button>`:'')}
- if(s.k==='stair'){const t=s.el;return `<h4>Treppe</h4><div class="kzrow"><label>Breite <input data-kzf="sw" value="${Math.round((t.w||1)*100)}"> cm</label></div><p class="sub kzsub">Steigungen aus der Geschosshöhe. Form und Lauf rechts unter Eigenschaften.</p>`}
- if(s.k==='room'){const r=s.el;return `<h4>Raum</h4><div class="kzrow"><label style="flex:1">Name <input data-kzf="rn" value="${esc(r.name||'')}" style="width:100%"></label></div><h4>Nutzung</h4>`+Object.keys(C.NUTZ||{}).map(n=>`<button class="tpl ${r.nutz===n?'on':''}" data-kznutz="${esc(n)}">${esc(n)}<small>${esc(C.NUTZ[n])}</small></button>`).join('')}
+  // mod:spalte: gewählte Vorlage oben, die ganze Liste erst auf Klick; Masse und Anschlag stehen einmal, in den Eigenschaften darunter
+  const auf=VOFF===o.id,akt=T.find(t=>t.id===o.tpl),kn=t=>`<button class="tpl ${t.id===o.tpl?'on':''}" data-kzft="${esc(t.id)}">${esc(t.name)}${t.sill!=null&&o.kind==='fenster'?`<small>Brüstung ${Math.round(t.sill*100)} cm</small>`:''}</button>`;
+  return `<h4>Vorlage</h4>`+(auf?T.map(kn).join(''):akt?kn(akt):'')+`<button class="kzmehr" data-kzvl="${esc(o.id)}">${auf?'Liste schliessen ▴':akt?'Andere Vorlage ▾':'Freie Masse · Vorlage wählen ▾'}</button>`}
+ if(s.k==='room'){const r=s.el;return `<div class="kzrow"><label style="flex:1">Name <input data-kzf="rn" value="${esc(r.name||'')}" style="width:100%"></label></div><div class="kzchips" title="Nutzung (SIA 416)">`+Object.keys(C.NUTZ||{}).map(n=>`<button class="${r.nutz===n?'on':''}" data-kznutz="${esc(n)}" title="${esc(C.NUTZ[n])} nach SIA 416">${esc(n)}</button>`).join('')+'</div>'}
  return ''}
 H.toolOpt.push(t=>t==='sel'?elOpt():'');
-function ctxClick(e){const b=e.target.closest('[data-kzft],[data-kznutz]');if(!b)return;const s=selEl();if(!s)return;
+function ctxClick(e){const b=e.target.closest('[data-kzft],[data-kznutz],[data-kzvl]');if(!b)return;const s=selEl();if(!s)return;
+ if(b.dataset.kzvl){VOFF=VOFF===b.dataset.kzvl?null:b.dataset.kzvl;C.toolOpt();return}
  if(b.dataset.kznutz){s.el.nutz=b.dataset.kznutz;C.commit();C.toolOpt();return}
- const v=b.dataset.kzft,o=s.el;if(v==='!hinge'){o.hinge=o.hinge==='r'?'l':'r';C.commit();C.toolOpt();return}
- let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return;
- const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};if(f&&f.err){C.say(f.err);return}
- const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();C.toolOpt();C.say(o.kind==='fenster'?'Fenster: '+T.name+'.':'Tür: '+T.name+'.')}
-function ctxChange(e){const i=e.target.closest('[data-kzf]');if(!i)return;const s=selEl();if(!s)return;const f=i.dataset.kzf,v=C.lenEin?C.lenEin(i.value,{heur:true}):parseFloat(String(i.value).replace(',','.'))/100;
+ const o=s.el,v=b.dataset.kzft;if(v===o.tpl&&VOFF!==o.id){VOFF=o.id;C.toolOpt();return}VOFF=null;if(vorlage(o,v)){C.toolOpt();C.say((o.kind==='fenster'?'Fenster: ':'Tür: ')+(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v).name+'.')}}
+// Vorlage wechseln: ein Weg für linke Spalte, Rechtsklick und Leiste
+function vorlage(o,v){let T=(o.kind==='fenster'?C.FTPL:C.TTPL).find(t=>t.id===v);if(!T)return false;
+ const w=C.findAny(o.wall);if(o.kind==='tuer')T=C.tuerRoh(w,T,{leibd:o.leibd});/* mod:leibung */const f=w&&C.fitOpening?C.fitOpening(w,o.t,T.w,o):{t:o.t};
+ const hg=o.hinge,sw=o.swing;if(T.dg)o.dg=1;else delete o.dg;Object.assign(o,{tpl:T.id,w:T.w,h:T.h,art:undefined,oa:undefined,lauf:undefined,tief:undefined},o.kind==='fenster'?{sill:T.sill}:{sill:T.sill||0},T.x||{});if(hg)o.hinge=hg;if(sw)o.swing=sw;(H.openFit||[]).forEach(g=>g(o));if(f&&f.t!=null)o.t=f.t;/* mod:phasen2 Typ tauschen: Reste der alten Vorlage weg, Lage und Anschlag bleiben */C.commit();return true}/* breiter als der Platz: openFit (mod:waende2) begrenzt und sagt es */
+C.vorlage=vorlage;
+function ctxChange(e){const i=e.target.closest('[data-kzf]');if(!i)return;const s=selEl();if(!s)return;const f=i.dataset.kzf;
  if(f==='rn'){s.el.name=i.value.trim()||s.el.name;C.commit();C.toolOpt();return}
- if(!(v>0)){C.say('Zahl nicht erkannt – z. B. 120 oder 1.20.');return}
- const m=v>=8&&!C.lenEin?v/100:v;
- if(f==='w'||f==='h'){const z=C.tuerZu(s.el)[f];if(z)s.el.dg=1;s.el[f]=Math.round((m+z)*1e5)/1e5;C.commit()}/* mod:leibung */if(f==='sw'){s.el.w=m;C.commit()}C.toolOpt()}
+ C.toolOpt()}
 function ctxEnsure(){let c=$('#kzCtx');if(c)return c;const pb=$('#pb');if(!pb)return null;
  c=document.createElement('div');c.id='kzCtx';c.innerHTML='<div class="kzch"><button type="button" class="kzback" data-kzback title="Zurück zu Plänen und Ansichten (Esc)">‹ Pläne</button><b class="kzct"></b></div><div class="kzcb"></div>';
  pb.insertBefore(c,pb.firstChild);const o=document.createElement('button');o.type='button';o.id='kzOpen';o.dataset.kzopen='';pb.insertBefore(o,c.nextSibling);
  c.querySelector('[data-kzback]').addEventListener('click',()=>{CTXOFF=CTXKEY;ctxUpdate()});o.addEventListener('click',()=>{CTXOFF=null;ctxUpdate()});
  const t=$('#topt');if(t){c.querySelector('.kzcb').appendChild(t);t.addEventListener('click',ctxClick);t.addEventListener('change',ctxChange);t.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-kzf]')){e.preventDefault();e.stopPropagation();e.target.blur()}})}
  return c}
-function ctxState(){const t=$('#topt');const vm=C.viewMode;if(!t||!t.innerHTML.trim())return null;
- if(C.tool&&C.tool!=='sel'){if(vm!=='plan'&&vm!=='d3')return null;const tt=C.TOOLS.find(x=>x[0]===C.tool);return{key:'t:'+C.tool,titel:tt?tt[1]:C.tool}}
- if(vm!=='plan')return null;if(C.symbole3&&/^ZS/.test(C.sel||'')&&!C.hl.size&&C.tool==='sel')return{key:'e:'+C.sel,titel:'Symbol'};/* mod:symbole3 Symbol tauschen */const s=selEl();return s?{key:'e:'+s.id,titel:elTitel(s)}:{key:'t:sel',titel:'Optionen'}}
+// mod:spalte (Christian 26.12.2026: «dann muss ich es rechts nicht auch nochmal haben»): alles zum Gewählten steht links, in jeder Ansicht
+function ctxState(){const t=$('#topt');const vm=C.viewMode;if(!t)return null;
+ if(C.tool&&C.tool!=='sel'){if(vm!=='plan'&&vm!=='d3'||!t.innerHTML.trim())return null;const tt=C.TOOLS.find(x=>x[0]===C.tool);return{key:'t:'+C.tool,titel:tt?tt[1]:C.tool}}
+ let x=null;if(!C.sel)for(const f of H.auswahl||[])if(x=f())break;/* eigene Auswahl eines Moduls ohne C.sel, z. B. Kamera */
+ if(OPTAN.includes(vm)&&(C.sel||x||C.hl.size>1)||C.sel&&C.blattEdit&&C.blattEdit.cur(vm)/* Detailblatt 1:20 */){const s=selEl(),p=$('#props .ttl');return{key:'e:'+(C.sel||x||'mehrere'),el:1,titel:s?elTitel(s):p?p.textContent:'Auswahl'}}
+ return vm==='plan'&&t.innerHTML.trim()?{key:'t:sel',titel:'Optionen'}:null}
 let ctxBusy=false;
 function ctxUpdate(){if(ctxBusy)return;const c=ctxEnsure();if(!c)return;const st=ctxState(),pb=$('#pb');
  if(!st||st.key!==CTXKEY){if(CTXOFF&&(!st||st.key!==CTXOFF))CTXOFF=null}
  CTXKEY=st?st.key:null;const on=!!st&&CTXOFF!==st.key;
  if(on){const tt=c.querySelector('.kzct');if(tt.textContent!==st.titel)tt.textContent=st.titel}
- const op=$('#kzOpen');if(op){op.style.display=st&&!on?'':'none';if(st)op.textContent='Optionen: '+st.titel+' ›'}
- if(pb.classList.contains('kzon')!==on){pb.classList.toggle('kzon',on);if(on)pb.scrollTop=0}}
+ const op=$('#kzOpen');if(op){op.style.display=st&&!on?'':'none';/* mod:spalte */if(st)op.textContent='Optionen: '+st.titel+' ›'}
+ if(pb.classList.contains('kzon')!==on){pb.classList.toggle('kzon',on);if(on)pb.scrollTop=0}
+ (H.ctxNeu||[]).forEach(f=>f(st,on))}
 let SELK=null;
 function selWatch(){const s=selEl(),k=s?s.id+'|'+(s.k==='wall'?s.el.type:''):null;if(k!==SELK){SELK=k;if(C.tool==='sel'){ctxBusy=true;try{C.toolOpt()}finally{ctxBusy=false}}}ctxUpdate()}
 (C.HOOKS.vorWahl=C.HOOKS.vorWahl||[]).unshift(()=>selWatch());// mod:tempo linke Spalte vor dem Zeichnen umstellen
@@ -172,7 +178,7 @@ function tmpCss(){let st=$('#kzTmpCss');if(!st){st=document.createElement('style
  st.textContent=css;const on=!!(TMP.hide.size||TMP.iso);let f=$('#kzTmp');
  if(!f&&(on||TMP.rh)){f=document.createElement('div');f.id='kzTmp';($('#plan')||document.body).appendChild(f)}
  if(f){f.style.display=on||TMP.rh?'block':'none';f.classList.toggle('rh',TMP.rh);f.innerHTML='<span>'+(TMP.rh?'Verdeckte Elemente sichtbar · RH blendet sie wieder aus':(TMP.iso?'Temporär isoliert':'Temporär ausgeblendet')+' · HR setzt zurück')+'</span>'}}
-C.kuerzel={};
+C.kuerzel={};C.ctxState=ctxState;C.ctxAuf=()=>{CTXOFF=null;ctxUpdate()};C.ctxUpdate=()=>ctxUpdate();
 H.start.push(()=>{
  // Kontextleiste
  ctxEnsure();ctxUpdate();titel(true);
@@ -205,6 +211,7 @@ H.start.push(()=>{C.revitKuerzel=L.CMDS.flatMap(c=>c.codes.map(k=>[k,c.name]))})
 #pb #topt .tpl{width:100%;box-sizing:border-box}
 #kzOpen{display:block;width:100%;margin:0 0 6px;border:1px dashed var(--akzent,#1f4e79);background:#f5f9ff;color:var(--akzent,#1f4e79);border-radius:6px;padding:3px 6px;font-size:12px;cursor:pointer;text-align:left}
 #topt .kzrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#topt .kzrow label{font-size:11px;color:#556;display:flex;align-items:center;gap:3px}#topt .kzrow input{width:44px;font:12px system-ui,sans-serif;border:1px solid #c9d2dc;border-radius:5px;padding:2px 4px}
+#topt .kzmehr{border:0;background:none;color:var(--akzent);font:inherit;font-size:12px;padding:3px 0;cursor:pointer}#topt .kzchips{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 6px}#topt .kzchips button{border:1px solid var(--rand);background:#fff;border-radius:6px;padding:3px 7px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}#topt .kzchips button.on{background:var(--akzent);border-color:var(--akzent);color:#fff}
 #topt .kzsub{font-size:11px;color:#667;margin:6px 0 0}
 #kzTmp{position:absolute;inset:0;border:3px solid #0fa3a3;pointer-events:none;z-index:2;display:none;box-sizing:border-box}#kzTmp.rh{border-color:#c026d3}
 #kzTmp span{position:absolute;top:0;left:50%;transform:translateX(-50%);background:#0fa3a3;color:#fff;font:600 12px system-ui,sans-serif;padding:2px 10px;border-radius:0 0 6px 6px;white-space:nowrap}#kzTmp.rh span{background:#c026d3}

@@ -32,7 +32,7 @@ await p.screenshot({path:'/tmp/cadtest-sym-bad50.png'});
 await p.keyboard.press('v');await p.waitForTimeout(100);
 const dId=(await sym('dusche'))[0].id;await klick([4.4,5.3]);ok(await p.evaluate(id=>CAD.sel===id,dId),'Dusche wählen');
 await p.waitForTimeout(150);
-ok(await p.locator('#props [data-za="rot"]').count()===1&&await p.locator('#props [data-za="mir"]').count()===1,'Drehen/Spiegeln einmal');
+ok(await p.locator('#props [data-za="rot"],#props [data-za="mir"]').count()===0&&await p.locator('#props [data-zk="rot"]').isVisible(),'links nur der Winkel, Drehen/Spiegeln in der Leiste');
 ok(await p.locator('#fxbar [data-fx="dreh"]').isVisible().catch(()=>false)&&await p.locator('#fxbar [data-fx="spiegeln"]').isVisible().catch(()=>false),'Minileiste: Drehen/Spiegeln auch für Symbole (mod:symbole3)');
 ok(await p.locator('#fxbar [data-fx="reihe"]').isVisible(),'Reihe bleibt');
 // Spiegel-Griff: Dusche (Glaswand auf der anderen Seite)
@@ -51,7 +51,7 @@ await p.keyboard.press('Control+z');await p.waitForTimeout(150);
 // Waschtisch: symmetrisch → Spiegeln gesperrt, kein Spiegel-Griff
 await klick([4.6,7.55]);await p.waitForTimeout(150);
 ok(await p.evaluate(()=>CAD.findAny(CAD.sel).s==='lavabo'),'Waschtisch wählen');
-ok(await p.locator('#props [data-za="mir"]').isDisabled()&&await p.locator('[data-zg="mir"]').count()===0,'symmetrisch: Spiegeln gesperrt');
+ok(await p.locator('[data-zg="mir"]').count()===0,'symmetrisch: kein Spiegel-Griff');
 // Status Abbruch → gelb gestrichelt
 await p.selectOption('#props [data-zk="ph"]','ab');await p.waitForTimeout(200);
 ok(await p.evaluate(()=>{const s=CAD.M.symb.find(x=>x.s==='lavabo');return s.ab&&s.ph==='b'}),'Abbruch gesetzt');

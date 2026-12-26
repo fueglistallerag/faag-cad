@@ -307,8 +307,8 @@ function symIcon(k){if(SYM[k].ic)return SYM[k].ic;/* mod:einrichtung eigenes Bil
 C.HOOKS.props.push((el,id)=>{
  if(!el&&C.tool==='symbol')return palette();
  if(!el||!isMine(id))return null;
- if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// mod:symbole: Drehen/Spiegeln nur hier (eine Zeile), im Plan über die Griffe
-  row('Drehung °',`<span class="zrot">${numI('rot',el.rot||0,15)}<button class="ib" data-za="rot" title="90° drehen (Leertaste)">↻ 90°</button><button class="ib" data-za="mir" ${S.sy?'disabled title="symmetrisch – Spiegeln ändert nichts"':'title="links/rechts spiegeln"'}>⇋ Spiegeln</button></span>`)+(S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*100))):'')/* mod:symbole2 */+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
+ if(id.startsWith('ZS')){const S=SYM[el.s]||{n:el.s};let h=`<p class="ttl">${esc(S.n)}</p><p class="sub">Symbol ${esc(S.g||'')}${S.el?' (Grösse nach Massstab)':', massstäblich'}</p>`+// Drehen 90° und Spiegeln: Leiste, Rechtsklick, Griffe; hier nur der Winkel
+  (S.vw?row((S.wl||'Breite')/* mod:aussen Länge, Kronen-Ø */+' cm',numI('w',Math.round((el.w||S.w)*100))):'')+(S.vd?row('Tiefe cm',numI('d',Math.round((el.d||S.d)*100))):'')/* mod:symbole2 */+row('Drehung °',numI('rot',el.rot||0,15))+(S.nr?row('Nummer',`<input data-zk="nr" value="${esc(el.nr||'')}">`):'')+phase(el)+
   `<div class="btns"><button class="ib rot" data-za="del">Löschen</button></div><p class="sub">Im Plan: Pfeil anklicken = 90°, ziehen = frei drehen${S.sy?'':', ⇋ = spiegeln'}. Symbol ziehen verschiebt (fängt an Wand, Ecken, Kanten).</p>`;return h}
  const nm=(SUB.find(s=>s[0]===el.t)||[0,el.t])[1];let h=`<p class="ttl">${esc(nm)}</p><p class="sub">2D-Zeichnung, nur im Grundriss</p>`;
  if(el.t==='text')h+=row('Text',`<input data-zk="txt" value="${esc(el.txt||'')}">`)+row('Schrift mm',sel('h',el.h||2.5,[[1.8,'1.8'],[2.5,'2.5'],[3.5,'3.5'],[5,'5.0']]));

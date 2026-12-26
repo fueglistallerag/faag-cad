@@ -81,9 +81,10 @@ function setZt(o,id){const z0=zt(o),z1=ZT.find(z=>z.id===id)||ZT[0];if(z0.id===z
  C.commit();const m=zMass(o);C.say(`Zarge ${z1.k}: Licht ${cm(m.lb)}/${cm(m.lh)}, Rohmass ${cm(m.rb)}/${cm(m.rh)} (B ${z1.b} mm, A ${z1.a} mm).`)}
 const zOpts=o=>{const cur=zt(o).id,op=L=>L.map(z=>`<option value="${z.id}"${z.id===cur?' selected':''}>${esc(z.n)} · B ${z.b} / A ${z.a}</option>`).join('');
  return`<optgroup label="Normstandard">${op(ZT.filter(z=>z.std))}</optgroup><optgroup label="Weitere">${op(ZT.filter(z=>!z.std))}</optgroup>`};
-H.props.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!isDoor(el)||C.leibO&&C.leibO(el)/* mod:leibung Aussentür hat einen Blockrahmen: Kernfelder mit Durchgang */)return;const m=zMass(el);
+// mod:spalte: Zusatz unter den Kernfeldern (Durchgang, Anschlag, Status, Abstand); vorher ersetzte er sie
+H.propsAdd.push((el,id)=>{if(!id||C.kindOf(id)!=='open'||!isDoor(el)||C.leibO&&C.leibO(el)/* mod:leibung Aussentür hat einen Blockrahmen */)return'';const m=zMass(el);
  if(!fein())return`<p class="sub" data-zk="zinfo"><b>Zarge</b>: Normzarge UD (Umfassungszarge, automatisch) · Licht ${cm(m.lb)}/${cm(m.lh)} · Rohmass ${cm(m.rb)}/${cm(m.rh)}. Typ wählbar im <a href="#" data-zka="m20">Massstab 1:20</a>.</p>`;
- return`<p class="ttl">Zarge</p>`+C.row('Typ',`<select data-zk="zt">${zOpts(el)}</select>`)+
+ return`<h4>Zarge</h4>`+C.row('Typ',`<select data-zk="zt">${zOpts(el)}</select>`)+
   `<p class="sub" data-zk="zinfo">Rohmass ${cm(m.rb)}/${cm(m.rh)} = Licht ${cm(m.lb)}/${cm(m.lh)} + B ${m.z.b} / A ${m.z.a} mm · Bodeneinstand 40 mm · Zargentiefe ${Math.round(m.ztief*1000)} mm (Wand ${Math.round(m.wst*1000)} + 30) · Falz auf der Aufschlagseite.</p>`});
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-zk="zt"]');if(!s)return;const o=C.sel&&C.findAny(C.sel);if(isDoor(o))setZt(o,s.value)});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-zka="m20"]');if(!a)return;e.preventDefault();zuMst20(C.sel)});

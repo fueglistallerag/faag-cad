@@ -124,7 +124,7 @@ $('#props').addEventListener('click',e=>{const b=e.target.closest('[data-mga]');
  if(a==='ofl'){openOfl([C.sel]);return}if(a==='std'){const r=C.M.rooms.find(x=>x.id===C.sel);if(r){vorgabe(r);C.commit()}return}abwAct(a,b)});
 // neue Räume: Vorgaben aus den Werkzeugoptionen
 const NEU={b:'',w:'',d:''};let KNOWN=null;
-H.toolOpt.push(t=>t!=='room'?'':`<h4>Oberflächen neuer Räume</h4><div class="mgneu">${['b','w','d'].map(f=>`<label>${{b:'Boden',w:'Wand',d:'Decke'}[f]}<select data-mgn="${f}"><option value="">nach Nutzung</option>${KAT[f].map(k=>`<option ${k[0]===NEU[f]?'selected':''}>${esc(k[0])}</option>`).join('')}</select></label>`).join('')}</div><p class="sub">Nasszelle: Platten, Wohnen: Parkett/Abrieb. Später: Raum rechts oder Rechtsklick «Oberflächen …».</p>`);
+H.toolOpt.push(t=>t!=='room'?'':`<h4>Oberflächen neuer Räume</h4><div class="mgneu">${['b','w','d'].map(f=>`<label>${{b:'Boden',w:'Wand',d:'Decke'}[f]}<select data-mgn="${f}"><option value="">nach Nutzung</option>${KAT[f].map(k=>`<option ${k[0]===NEU[f]?'selected':''}>${esc(k[0])}</option>`).join('')}</select></label>`).join('')}</div><p class="sub">Nasszelle: Platten, Wohnen: Parkett/Abrieb. Später: Raum links oder Rechtsklick «Oberflächen …».</p>`);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.mgn!==undefined)NEU[t.dataset.mgn]=t.value});
 H.start.push(()=>{KNOWN=new Set(C.M.rooms.map(r=>r.id))});
 H.refresh.push(()=>{if(!KNOWN){KNOWN=new Set(C.M.rooms.map(r=>r.id));return}let ch=false;for(const r of C.M.rooms){if(KNOWN.has(r.id))continue;KNOWN.add(r.id);if(NEU.b||NEU.w||NEU.d){applyOfl(r,NEU);ch=true}}if(ch)setTimeout(()=>C.commit(),0)});

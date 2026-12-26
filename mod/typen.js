@@ -178,7 +178,6 @@ H.propsAdd.push((el,id)=>{const M=C.M;
  if(k==='roof'){const R=M.roof;if(!R||R.typ==='kein')return'';const gr=R.typ==='flach'?['flach']:['steil'];
   return`<h4 class="bt-h">Dachaufbau</h4>`+C.row('Dachtyp',optT('rt',R.dt||'',ofCat('dach',gr),'– Stärke von Hand –'))+(R.dt&&get(R.dt)?`<p class="sub" data-tyly="rt">${lyTxt(get(R.dt))} cm</p>`:'')+lyEd(R.dt)}
  if(k==='room'){const u=el.us&&get(el.us);return`<h4 class="bt-h">Untersicht</h4>`+C.row('Untersicht',optT('us',el.us||'',ofCat('unter'),'keine'))+(u?C.row('Abhängung cm',`<input type="number" data-ty="ush" value="${Math.round((el.ush!=null?+el.ush:u.hang||.1)*100)}">`)+`<p class="sub">UK Untersicht ${C.fm(ukUnter(el))} m ab OK FB. Im Grundriss gestrichelt${u.raster?', Raster '+u.raster+'×'+u.raster+' m':''}.</p>`:'')+`<p class="sub">Bodenaufbau gehört zum Raum: ${C.fm(area(el.poly))} m² Nettofläche, endet an den Wänden.</p>`}
- if(k==='wall'){return`<div class="btns"><button class="ib" data-tyed="${esc(el.type)}">Typ bearbeiten …</button></div>`}
  return''});
 const pp=$('#props');
 pp.addEventListener('change',e=>{const t=e.target,M=C.M;

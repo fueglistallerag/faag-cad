@@ -1,6 +1,6 @@
 // mod:ki – KI-Befehl mit Vorschau, Büro-Skills (Bürostandards), Grundriss-Vorschläge aus Volumen
 // 1) Befehle, die das Modell ändern, laufen zuerst als Probe: Plan «Ich werde: …», Geistbild im Grundriss, dann «Ausführen»/«Abbrechen».
-//    Jeder KI-Schritt ist ein eigener Rückgängig-Schritt mit Bezeichnung, Verlauf rechts.
+//    Jeder KI-Schritt ist ein eigener Rückgängig-Schritt mit Bezeichnung, Verlauf unter Grundlagen › Verlauf.
 // 2) Bürostandards in Klartext (Titel, Bereich, Text), lokal gespeichert, Export/Import JSON/Markdown; Zeilen «Name = Wert» als Voreinstellung.
 // 3) Grundriss-Vorschläge: Fussabdruck + Raumprogramm → 3–5 Varianten, «Übernehmen» legt eine Variante im Variantensystem an.
 const C=window.CAD;
@@ -15,7 +15,7 @@ const area=r=>(r[2]-r[0])*(r[3]-r[1]);
 
 /* ================= Optionen, Speicher ================= */
 const OK_='bzcad-ki-opt',SK_='bzcad-ki-skills-v1';
-let OPT={preview:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OK_)||'{}'))}catch(e){}
+let OPT={preview:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OK_)||'{}'),{preview:true}/* mod:spalte Vorschau immer an */)}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem(OK_,JSON.stringify(OPT))}catch(e){}};
 
 /* ================= Büro-Skills ================= */
@@ -154,13 +154,12 @@ function finish(q,st0,r,ctext,calls){
 function execPend(){const P=PEND;if(!P)return;PEND=null;panelUI();
  C.setModel(JSON.parse(P.afterSnap));C.undoS.push(P.before.last);if(C.undoS.length>100)C.undoS.shift();C.redoS=[];C.lastSnap=C.snap();C.VER=C.VER+1;C.save();C.hl=new Set();{const k=P.before&&P.before.sel;C.sel=k&&C.findAny(k)?k:null}// Auswahl bleibt, wenn das Bauteil noch da ist
  HIST.unshift({label:P.label,q:P.q,steps:P.steps,pos:C.undoS.length,ref:C.undoS[C.undoS.length-1],t:new Date()});
- C.refresh(true);C.say('Ausgeführt – '+P.label+'.'+(P.r&&!/^Vorschau/.test(P.r)?' '+P.r:'')+' Rückgängig: Ctrl+Z oder rechts im KI-Verlauf.')}
+ C.refresh(true);C.say('Ausgeführt – '+P.label+'.'+(P.r&&!/^Vorschau/.test(P.r)?' '+P.r:'')+' Rückgängig: Ctrl+Z oder Grundlagen › Verlauf.')}
 function cancelPend(silent){if(!PEND)return;PEND=null;C.hl=new Set();panelUI();C.refresh(false);if(!silent)C.say('Abgebrochen – nichts geändert.')}
 function addHist(label,q,stepsL){HIST.unshift({label,q,steps:stepsL||[],pos:C.undoS.length,ref:C.undoS[C.undoS.length-1],t:new Date()});histUI()}
 const hState=h=>C.undoS.length>=h.pos&&C.undoS[h.pos-1]===h.ref?(C.undoS.length===h.pos?'top':'ok'):'undone';
 function histUI(){const el=$('#kiHist');if(!el)return;
- el.innerHTML=(HIST.length?'<ol class="kih">'+HIST.slice(0,12).map((h,i)=>{const st=hState(h);return `<li class="${st==='undone'?'zu':''}" title="${esc(h.q)}${h.steps.length?'\n'+esc(h.steps.join('\n')):''}"><span>${esc(h.label)}</span><small>${String(h.t.getHours()).padStart(2,'0')}:${String(h.t.getMinutes()).padStart(2,'0')}${st==='undone'?' · rückgängig gemacht':''}</small>${st==='top'?`<button class="ib" data-kiu="${i}">↶ Rückgängig</button>`:''}</li>`}).join('')+'</ol>':'<p class="sub">Noch keine KI-Schritte. Aufträge unten in die Befehlszeile schreiben.</p>')+
- `<label class="kiopt"><input type="checkbox" id="kiPv" ${OPT.preview?'checked':''}> Vorschau vor dem Ausführen</label>`}// mod:btypen – Bürostandards nur unter Datei › Einstellungen, Grundriss-Vorschläge entfernt
+ el.innerHTML=(HIST.length?'<ol class="kih">'+HIST.slice(0,12).map((h,i)=>{const st=hState(h);return `<li class="${st==='undone'?'zu':''}" title="${esc(h.q)}${h.steps.length?'\n'+esc(h.steps.join('\n')):''}"><span>${esc(h.label)}</span><small>${String(h.t.getHours()).padStart(2,'0')}:${String(h.t.getMinutes()).padStart(2,'0')}${st==='undone'?' · rückgängig gemacht':''}</small>${st==='top'?`<button class="ib" data-kiu="${i}">↶ Rückgängig</button>`:''}</li>`}).join('')+'</ol>':'<p class="sub">Noch keine KI-Schritte. Aufträge unten in die Befehlszeile schreiben.</p>')}// mod:btypen – Bürostandards nur unter Datei › Einstellungen, Grundriss-Vorschläge entfernt
 function panelUI(){let el=$('#kiPrev');if(!el){el=document.createElement('div');el.id='kiPrev';$('#plan').appendChild(el)}
  if(!PEND){el.style.display='none';el.innerHTML='';return}
  const P=PEND;el.style.display='block';
@@ -404,7 +403,7 @@ function skPar(s){const ps=params(s.text);if(!ps.length)return '<p class="sub">K
 let skT=null;function skEdit(){const s=SKILLS.find(x=>x.id===SKSEL);if(!s||C.rolle==='zeichner')return;s.titel=$('#kiSkT').value;s.bereich=$('#kiSkA').value;s.text=$('#kiSkX').value;
  const li=document.querySelector(`#kiSk [data-sk="${s.id}"]`);if(li)li.innerHTML=`<span>${esc(s.titel)}</span><small>${esc(s.bereich)}</small>`;$('#kiSkP').innerHTML=skPar(s);clearTimeout(skT);skT=setTimeout(()=>{skSave();$('#kiSkS').textContent='Gespeichert.'},250)}
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#kiSk .kise'))skEdit()});
-document.addEventListener('change',e=>{if(e.target.id==='kiSkA')skEdit();if(e.target.id==='kiPv'){OPT.preview=e.target.checked;saveOpt();C.say(OPT.preview?'Vorschau ein: Aufträge, die das Modell ändern, zeige ich zuerst.':'Vorschau aus: Aufträge werden sofort ausgeführt (je ein Rückgängig-Schritt).')}
+document.addEventListener('change',e=>{if(e.target.id==='kiSkA')skEdit();
  if(e.target.id==='kiSkF'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const r=skImport(t,f.name);skUI();$('#kiSkS').textContent='Import: '+r})}});
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
  const li=t.closest('#kiSk [data-sk]');if(li){if(li.dataset.sk==='+'){const s={id:skId(),titel:'Neuer Standard',bereich:'Allgemein',text:''};SKILLS.push(s);SKSEL=s.id;skSave();skUI();const ti=$('#kiSkT');ti.focus();ti.select()}else{SKSEL=li.dataset.sk;skUI()}return}
@@ -444,7 +443,6 @@ function neueOeffnungen(){let ch=false;if(SEEN)for(const o of C.M.open){if(o.ks)
 C.HOOKS.start.push(()=>{
  ORIG={sill:C.FTPL.map(t=>t.sill)};skLoad();skApply();addToolDefs();
  (C.M.store?C.M.store.open:C.M.open).forEach(o=>o.ks=1);SEEN=true;// ks = Voreinstellung geprüft
- const side=$('#side');if(side&&!$('#kiHist')){const h=document.createElement('h3');h.textContent='KI-Verlauf';const d=document.createElement('div');d.id='kiHist';side.appendChild(h);side.appendChild(d)}
  const st=document.createElement('style');st.textContent=`
 #kiPrev{position:absolute;right:10px;bottom:10px;z-index:4;background:#fff;border:2px solid var(--sel);border-radius:12px;box-shadow:0 6px 24px #0002;padding:10px 12px;max-width:360px;font-size:13px;display:none}
 #kiPrev ol{margin:6px 0 4px;padding-left:20px}#kiPrev li{margin:2px 0}#kiPrev .sub,.kimodal .sub{color:var(--leise);font-size:12px;margin:4px 0}

@@ -237,9 +237,6 @@ C.HOOKS.checks.push(()=>{const out=[],M=C.M;
  for(const o of M.open.filter(o=>o.art==='nische')){const w=M.walls.find(x=>x.id===o.wall),I=w&&C.infC.get(w.id);if(!I||C.nische&&C.nische.imBad(o))continue;/* mod:nische prüft im Bad selbst */const rest=I.T-(+o.tief||.15);if(rest<.06)out.push(['w',`Nische ${cmv(o.w)}/${cmv(o.h)}: Restwand nur ${cmv(rest)} cm.`,o.id])}
  for(const a of list('aussp')){const b=bbox(a.poly),hit=list('stuetzen').find(s=>s.lv===a.lv&&s.p[0]>b[0]&&s.p[0]<b[2]&&s.p[1]>b[1]&&s.p[1]<b[3]);if(hit)out.push(['f',`Aussparung ${a.id} liegt über Stütze ${hit.id}.`,a.id])}
  return out});
-C.HOOKS.refresh.push(()=>{const kz=document.querySelector('#kz');if(!kz||!C.M)return;const M=C.M,lv=C.lvOf(M.cur);if(!lv)return;
- const nA=list('aussp').filter(a=>a.lv===lv.id),aA=nA.reduce((s,a)=>{const b=bbox(a.poly);return s+(b[2]-b[0])*(b[3]-b[1])},0),nS=list('stuetzen').filter(s=>s.lv===lv.id).length,nU=list('unterzuege').filter(u=>u.lv===lv.id).length;
- kz.insertAdjacentHTML('beforeend',`<div class="kz" id="kzbt"><span>Decke darüber</span><b>Beton ${cmv(DK(lv))} cm</b>${nA.length?`<span>Aussparungen</span><b>${C.fm(aA)} m²</b>`:''}${nS?`<span>Stützen</span><b>${nS}</b>`:''}${nU?`<span>Unterzüge</span><b>${nU}</b>`:''}</div>`)});
 
 /* ---------- Befehlszeile ---------- */
 C.HOOKS.commands.push(s=>{let m=s.match(/^decke\s+(\d+)/);if(m){const d=+m[1]/100;if(![.2,.22,.25,.28,.3].includes(d))return 'Deckentypen: Beton 20, 22, 25, 28 oder 30 cm.';C.lvOf(C.M.cur).db=d;C.commit();return 'Decke über '+C.lvOf(C.M.cur).name+': Beton '+m[1]+' cm.'}

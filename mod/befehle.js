@@ -16,11 +16,11 @@ const ALLG=[['mv','Verschieben',/^Verschieben$/],['co','Kopieren',/^Kopieren$/],
  ['del','Löschen',/^(Löschen|Abbruch \(gelb\))$/]];
 const AL=ALLG.filter(Boolean);
 // Reihenfolge der Bauteil-Befehle: Wichtiges zuerst, Seltenes zuletzt (landet bei wenig Platz unter «Mehr»)
-const VORN=[/^Typ wechseln/,/^Tiefe Vorwand/,/^Aufbau umkehren/,/^Als Brüstung/,/^Öffnungsart/,/^Flügel/,/^Masse und Öffnung/,/^Aufgehrichtung/,/^Anschlag/,/^Form /];
+const VORN=[/^Typ wechseln/,/^Tiefe Vorwand/,/^Innen\/Aussen tauschen/,/^Als Brüstung/,/^Öffnungsart/,/^Flügel/,/^Masse und Öffnung/,/^Aufgehrichtung/,/^Anschlag/,/^Form /];
 const HINTEN=[/Projektnorden/,/^An Linie ausrichten/,/^Bad-Trennwand/,/^Nur dieses Stück/,/^Vorhangfassade/,/^Abbruch \(Stück\)/];
 const rang=t=>{let i=VORN.findIndex(r=>r.test(t));if(i>=0)return i;i=HINTEN.findIndex(r=>r.test(t));return i>=0?200+i:100};
 // Symbol je Befehl des Bauteils, für die Minileiste ohne Text. Ohne Symbol steht der Befehl dort unter «⋯».
-const BILD=[[/^Typ wechseln/,'M2 3h12v3H2zM2 10h12v3H2zM5 6v4M11 6v4'],[/^Tiefe Vorwand/,'M2 2v12M14 2v12M4 8h8M6 6L4 8l2 2M10 6l2 2-2 2'],[/^Aufbau umkehren/,'M2 3h12M2 13h12M5 11V5M3.5 6.5L5 5l1.5 1.5M11 5v6M9.5 9.5L11 11l1.5-1.5'],[/^Als Brüstung|^Brüstung/,'M2 14V8h12v6zM2 5V2M14 5V2'],[/^Nur dieses Stück/,'M1 14V4h4v5h6V4h4v10z'],
+const BILD=[[/^Typ wechseln/,'M2 3h12v3H2zM2 10h12v3H2zM5 6v4M11 6v4'],[/^Tiefe Vorwand/,'M2 2v12M14 2v12M4 8h8M6 6L4 8l2 2M10 6l2 2-2 2'],[/^Innen\/Aussen tauschen/,'M2 3h12M2 13h12M5 11V5M3.5 6.5L5 5l1.5 1.5M11 5v6M9.5 9.5L11 11l1.5-1.5'],[/^Als Brüstung|^Brüstung/,'M2 14V8h12v6zM2 5V2M14 5V2'],[/^Nur dieses Stück/,'M1 14V4h4v5h6V4h4v10z'],
  [/^Öffnungsart/,'M3 2h10v12H3zM13 2L3 8l10 6'],[/^Türart/,'M3 14V2M3 2a11 11 0 0 1 11 12M1 14h14'],[/^Flügel/,'M2 2h12v12H2zM8 2v12'],[/^Lage:/,'M1 4h4v8H1M15 4h-4v8h4M5 6h6'],[/^Masse und Öffnung/,'M2 5h12v6H2zM5 5v3M8 5v3M11 5v3'],[/^Aufgehrichtung/,'M8 14V8M8 8a6 6 0 0 1 6-6M8 8a6 6 0 0 0-6-6M2 14h12'],[/^Anschlag/,'M3 14V3a11 11 0 0 1 5 5M13 14V3a11 11 0 0 0-5 5M1 14h14'],
  [/^Vorhangschiene/,'M1 3h14M3 3v11q2-3 0-11M7 3v11q2-3 0-11M12 3v11q2-3 0-11'],[/^Sonnenschutz/,'M2 2h12M3 5h10M3 8h10M3 11h10M8 11v3'],[/^Vorlage/,'M3 1h7l3 3v11H3zM10 1v3h3'],[/^Typ:/,'M2 2h6l6 6-6 6-6-6zM5 5h.01'],[/^Zarge/,'M3 14V2h10v12M5 14V4h6v10'],
  [/^Bogen erstellen|^Stich/,'M2 12a7 7 0 0 1 12 0'],[/^Gerade machen/,'M2 12L14 4'],[/^Vorhangfassade/,'M2 2h12v12H2zM6 2v12M10 2v12M2 8h12'],[/^An Wand ausrichten/,'M2 1v14M5 4h7v8H5z'],[/^Vorwand anstellen/,'M2 1h3v14H2zM8 3h5v10H8z'],[/^Als Projektnorden/,'M8 1l4 13-4-3-4 3z'],[/^An Linie ausrichten/,'M1 13L15 3M4 14l7-5'],[/^Bad-Trennwand: Vorwand/,'M7 1h2v14H7zM2 3h3v10H2zM11 3h3v10h-3z'],[/^Bad-Trennwand: zwei/,'M4 1h3v14H4zM9 1h3v14H9z'],

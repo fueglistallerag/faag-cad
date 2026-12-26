@@ -194,14 +194,14 @@ H.props.unshift((el,id)=>{if(!isMine(id)||!el)return null;const G=geo(el);
   `<div class="row"><label>Art</label><select data-vhp="art">${Object.entries(ART).map(([a,A])=>`<option value="${a}" ${a===el.art?'selected':''}>${esc(A.name)}</option>`).join('')}</select></div>`+
   fields(el,'data-vhp').replace(/<div class="row"><label>/g,'<div class="row"><label>')+
   `<p class="sub">Raster im Plan: <b>${esc(lab(el))}</b> (anklicken ändert).</p><div class="btns"><button class="ib" data-vhq="dlg">Art und Raster …</button><button class="ib" data-vhq="voll">Ganze Wand</button><button class="ib rot" data-act="del">Löschen</button></div>`});
-H.propsAdd.push((el,id)=>{if(C.kindOf(id||'')!=='wall'||!el)return'';const vs=list().filter(V=>V.wall===id);
- return `<h4 class="bt-h">Vorhangfassade</h4>${vs.map(V=>`<p class="sub"><a href="#" data-vhgo="${V.id}">${esc(lab(V))} · ${esc((ART[V.art]||ART.pr).name)}</a></p>`).join('')}<div class="btns"><button class="ib" data-vhnew="${esc(id)}">Vorhangfassade davor …</button></div>`});
+// mod:spalte (Christian 26.12.2026): Zusatz der gewählten Wand links, neben «Vormauerung». Ist schon eine davor, wählt der Knopf sie an.
+H.wandZusatz=H.wandZusatz||[];H.wandZusatz.push(tool=>{const id=C.sel;if(C.tool!=='sel'||C.kindOf(id||'')!=='wall')return'';const n=list().filter(V=>V.wall===id).length;
+ return`<button type="button" class="bkb${n?' on':''}" data-vhz="${esc(id)}" title="${n?'Vorhangfassade vor dieser Wand anwählen und ändern':'Vorhangfassade vor diese Wand stellen: Art und Raster wählen'}">Vorhangfassade</button>`});
+function zusatz(id,b){const V=list().find(V=>V.wall===id);if(V){C.select(V.id);return}if(!C.M.walls.some(w=>w.id===id))return;const r=b.getBoundingClientRect();openDlg({mode:'neu',D:mk(id,'pr')},r.right+12,r.top)}
 const pp=$('#props');
 pp.addEventListener('change',e=>{const t=e.target,k=t.dataset.vhp;if(!k)return;const V=C.sel&&C.findAny(C.sel);if(!V||!isMine(V.id))return;if(k==='art')setArt(V,t.value);else setField(V,k,t.value);C.commit()});
 pp.addEventListener('click',e=>{const t=e.target;
- if(t.dataset.vhnew){const r=t.getBoundingClientRect();const w=C.M.walls.find(x=>x.id===t.dataset.vhnew);if(w){const D=mk(w.id,'pr');openDlg({mode:'neu',D},r.left-340,r.top)}return}
- if(t.dataset.vhgo){e.preventDefault();C.select(t.dataset.vhgo);return}
- if(t.dataset.vhq==='dlg'&&C.sel){const r=t.getBoundingClientRect();dlgEdit(C.sel,r.left-340,r.top);return}
+ if(t.dataset.vhq==='dlg'&&C.sel){const r=t.getBoundingClientRect();dlgEdit(C.sel,r.right+12,r.top);return}
  if(t.dataset.vhq==='voll'&&C.sel){const V=C.findAny(C.sel);if(V){delete V.a0;delete V.a1;C.commit()}}});
 
 /* ---------- Klick auf Rastertext, Wählen ohne Ziehen, Werkzeug zwei Punkte ---------- */
@@ -245,4 +245,4 @@ C.TOOLDEFS.push({name:'vorhangfassade',description:'Hängt eine Vorhangfassade v
  execute(a){let V=a.id&&C.findAny(a.id);if(!V){if(!C.M.walls.find(w=>w.id===a.wand_id))throw new Error('Wand '+a.wand_id+' fehlt');V=mk(a.wand_id,ART[a.art]?a.art:'pr');C.M.vorh.push(V)}else if(ART[a.art])setArt(V,a.art);
   if(a.raster_h>0)V.ax=a.raster_h;if(a.raster_v>=0&&a.raster_v!=null)V.az=a.raster_v;if(a.geschosse>0)V.nlv=Math.round(a.geschosse);C.commit();const r=V.id+': '+ART[V.art].name+' '+lab(V);return C.ok?C.ok(r):r}});
 
-C.vorhang={ART,geo,posts,rails,holes,lab,create,dlgNew,dlgEdit,closeDlg};
+C.vorhang={zusatz,ART,geo,posts,rails,holes,lab,create,dlgNew,dlgEdit,closeDlg};

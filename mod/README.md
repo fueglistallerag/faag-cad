@@ -25,7 +25,7 @@ In `HOOKS.start` fehlende Listen anlegen: `C.HOOKS.start.push(()=>{if(!C.M.store
 |---|---|---|
 | `planDraw` | `(lv)` im Grundriss nach den Bauteilen | SVG-Text |
 | `elevDraw` | `(D)` im Schnitt/in der Fassade (`D=elevData()`) | SVG-Text |
-| `props` | `(el, selId)` beim Eigenschaftenfeld rechts | HTML oder nichts |
+| `props` | `(el, selId)` beim Eigenschaftenfeld: gewähltes Bauteil links (`#kzCtx`), offene Ansicht rechts (mod/spalte.js) | HTML oder nichts |
 | `toolOpt` | `(tool)` Optionen des gewählten Werkzeugs | HTML |
 | `down`/`move`/`up`/`dbl` | `(event, punktInMetern)` im Grundriss | `true` = erledigt, Kern macht nichts mehr |
 | `keys` | `(event, taste)` | `true` = erledigt |
@@ -108,6 +108,7 @@ Export-Menü: Knopf in `#expm` einfügen.
 - Test 313 misst jede Ansicht am grossen Testprojekt gegen eine feste Rechenaufgabe: Wer etwas ans Zeichnen hängt (`planPost`, `elevAfter`, `elevData` …), lässt ihn vor der Übergabe laufen.
 - Test 197 zählt die Arbeit je Handgriff. Zeiten messen: `node tests/tempo-messen.cjs [Drosselung] [nur=Tür|Fenster]` am Testprojekt `tests/tempo-modell.cjs`.
 - Schnitt/Fassade kommen beim Wechsel immer ins Bild (`CAD.insBild()`, 26.12.2026). Zusätze (HOOKS.planUnder/planDraw, elevData/elevPost/elevGround/elevErd/elevDraw) laufen einzeln abgesichert: Bricht einer ab, fehlt nur er und die Meldung unten sagt es; beim Drucken bricht es weiterhin ab. Bricht der Kern ab, bleibt das letzte Bild. Fadenkreuz: Quadrat und Linien sind ein Element (#bdxh), der Mauszeiger ist über dem Plan ausgeblendet. Test 336.
+- mod/spalte.js (Christian 26.12.2026): Links steht alles zum gewählten Bauteil, jedes einmal; rechts die Prüfung, dazu nur Einstellungen der offenen Ansicht (Planblatt, Nachweis, Situation). `#props` wandert dafür in die Kontextleiste `#kzCtx` unter `#topt`. Ein Modul mit eigener Auswahl ohne `C.sel` meldet sie über `HOOKS.auswahl` (`()=>id|null`, z. B. Kamera). Löschen, Tauschen, Drehen stehen in Leiste und Rechtsklick, nicht in den Eigenschaften. `HOOKS.wandZusatz` ergänzt Knöpfe neben «Vormauerung». Breiten: `--pw`/`--sw`, je Gerät gemerkt. Zone und Brandschutz: `C.zoneBox` im Feld Grundlagen. Verlauf: `C.team.verlaufAuf()`, Register Grundlagen (das Datei-Menü bleibt bei seinen vier Einträgen). Flächen SIA 416: kubischer Nachweis (mod/nachweise.js). Test 351.
 
 ## Regeln
 - Deutsch (Schweiz), «ss», Schweizer Normen (SIA, BauG/BauV AG, VKF). Bedienung ohne Schulung verständlich.

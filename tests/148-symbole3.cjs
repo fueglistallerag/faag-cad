@@ -55,7 +55,7 @@ await klick([2.5,3.4]);
 ok(await p.evaluate(id=>CAD.sel===id,bett.id),'Bett angewählt');
 const t=await p.evaluate(()=>({tausch:!!document.querySelector('#topt .s3tausch'),on:(document.querySelector('#topt .s3i.on')||{}).dataset,titel:(document.querySelector('#kzCtx .kzct')||{}).textContent,sicht:document.querySelector('#pb').classList.contains('kzon')}));
 ok(t.tausch&&t.on&&t.on.zsym==='bett160'&&t.sicht,'Links dieselbe Liste, aktuelles Symbol markiert (Titel «'+t.titel+'»)');
-await p.click('#topt [data-zsym="bett90"]');await p.waitForTimeout(200);
+ok(await p.evaluate(()=>!document.querySelector('#topt .s3td').open),'Symbol tauschen zuerst zugeklappt');await p.click('#topt .s3td>summary');await p.click('#topt [data-zsym="bett90"]');await p.waitForTimeout(200);
 const b2=await p.evaluate(id=>{const C=CAD,e=C.findAny(id),[w]=C.SYMB.symSize(e);return{s:e.s,rot:e.rot,back:C.SYMB.symXf(e)([w/2,0])}},bett.id);
 ok(b2.s==='bett90'&&near(b2.rot,bett.rot,1e-6)&&near(b2.back[0],back0[0],1e-4)&&near(b2.back[1],back0[1],1e-4),'Getauscht: Bett 90, Drehung und Kopfende bleiben');
 await p.screenshot({path:'/tmp/symbole3-tausch.png'});

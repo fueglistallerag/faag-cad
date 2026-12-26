@@ -124,7 +124,7 @@ ok(fz.length===2&&Math.abs(fz[0].sz[0]-1.8)<1e-6&&Math.abs(fz[0].sz[1]-4.7)<1e-6
 await p.keyboard.press('Escape');await p.keyboard.press('v');await W(150);
 // Auto drehen (Klick auf den Drehpfeil) und Rechtsklick › An Wand ausrichten
 await p.evaluate(id=>CAD.select(id),fz[0].id);await W(200);
-await p.click('#props [data-za="rot"]');await W(250);
+await p.click('#fxbar [data-fx="dreh"]');await W(250);
 let r1=await p.evaluate(id=>CAD.findAny(id).rot||0,fz[0].id);
 ok(Math.abs(r1-90)<1e-6||Math.abs(r1-270)<1e-6,'Auto gedreht: '+r1+'°');
 await p.evaluate(([id,r])=>{const e=CAD.findAny(id);e.rot=r;CAD.commit()},[fz[0].id,80]);await W(200);

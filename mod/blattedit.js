@@ -130,7 +130,7 @@ H.dbl.unshift(()=>{if(!offen())return false;if(SEL&&SEL.t==='txt')textAendern();
 H.keys.unshift((e,k)=>{if(!offen())return false;const weg=k==='delete'||k==='backspace',T=A();if(T.taste&&T.taste(e,k,weg))return true;
  if(k==='escape'){if(ADD||SEL||C.sel||(T.gewaehlt&&T.gewaehlt())){SEL=null;ADD=null;MAUS=null;DR=null;C.sel=null;if(T.los)T.los();neu()}else if(IP)verlassen();else{const S=blattVon(K.k+':'+K.a);K=null;if(S)C.M.curSheet=S.id;setView(S?'layout':'plan');C.renderProps()}return true}
  if(weg&&SEL){e.preventDefault&&e.preventDefault();loeschen();return true}
- if(weg&&C.sel){e.preventDefault&&e.preventDefault();if(/^SDK:/.test(C.sel)){C.say('Die Decke entsteht aus dem Geschoss: Stärke und Aufbau rechts ändern, nicht löschen.');return true}const n=C.nameVon?C.nameVon(C.sel):'Teil';C.del(C.sel);C.sel=null;C.commit();C.say(n+' gelöscht, auch im Grundriss. Ctrl+Z holt es zurück.');return true}return false});
+ if(weg&&C.sel){e.preventDefault&&e.preventDefault();if(/^SDK:/.test(C.sel)){C.say('Die Decke entsteht aus dem Geschoss: Stärke und Aufbau links ändern, nicht löschen.');return true}const n=C.nameVon?C.nameVon(C.sel):'Teil';C.del(C.sel);C.sel=null;C.commit();C.say(n+' gelöscht, auch im Grundriss. Ctrl+Z holt es zurück.');return true}return false});
 // Drucken und PDF arbeiten auf dem Blatt
 window.addEventListener('keydown',e=>{if(IP&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p')verlassen()},true);
 

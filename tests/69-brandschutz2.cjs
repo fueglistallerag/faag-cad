@@ -15,7 +15,7 @@ await p.evaluate(()=>{const M=CAD.M;M.rooms.find(r=>r.name==='Zimmer 1').name='G
  M.rooms.push({id:CAD.nid('R'),lv:'EG',name:'Atelier',nutz:'Wohnen',poly:[[40,0],[46,0],[46,6],[40,6]]});CAD.commit()});
 await p.waitForTimeout(300);
 // Angaben: grosse Feuerung (echte Bedienung)
-await p.click('#bs2 [data-bs2a]');await p.waitForTimeout(200);
+await p.click('[data-rbk="x:Grundlagen/Zone und Brandschutz"]');await p.waitForTimeout(200);
 ok(await p.isVisible('#bs2 [data-bs2k="feu"]'),'Feld Feuerung sichtbar');
 await p.selectOption('#bs2 [data-bs2k="feu"]','gross');await p.waitForFunction(()=>/grosse Feuerung verlangt/.test(document.querySelector('#checks').textContent),null,{timeout:8000}).catch(()=>{});/* die Prüfung rechnet erst nach einer Pause (mod:tempo) */
 ok(await p.evaluate(()=>CAD.M.pruef.bs2&&CAD.M.pruef.bs2.feu==='gross'),'Feuerung gespeichert');

@@ -130,8 +130,8 @@ const svgI=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 
 /* ---------- Gerüst ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style id="rbcss">
-#app{grid-template-columns:192px minmax(0,1fr) var(--sw,250px)!important;grid-template-rows:38px auto minmax(0,1fr) auto!important}
-body.rbzu #app{--sw:28px}
+#app{grid-template-columns:var(--pw,240px) minmax(0,1fr) var(--sw,330px)!important;grid-template-rows:38px auto minmax(0,1fr) auto!important}
+body.rbzu #app{--sw:28px!important}
 #tools{display:none!important}
 #rb{grid-column:1/-1;grid-row:2;background:var(--panel);border-bottom:1px solid var(--rand);min-width:0}
 #pb{grid-column:1!important;grid-row:3!important}#view{grid-column:2!important;grid-row:3!important}#side{grid-column:3!important;grid-row:3!important}
@@ -191,13 +191,10 @@ body.rbzu #side>#sidetog{display:flex!important;flex-direction:column;align-item
 body.rbzu #side>#sidetog:hover{background:var(--akz2);color:var(--ink)}
 #sidetog span{writing-mode:vertical-rl;white-space:nowrap}
 #sidetog b{background:var(--rot);color:#fff;border-radius:9px;padding:1px 6px;font-size:10.5px}#sidetog b.w{background:#d4a017}
-#sidex{float:right;border:0;background:none;cursor:pointer;color:var(--leise);font-size:15px;line-height:1;padding:0 2px;margin:-2px -4px 0 0}
-#sidex:hover{color:var(--ink)}
 body.rbside #kiPrev{right:10px}
 header .pjname{flex:0 0 auto}header #hdrv{flex:1 1 0;min-width:0}header .pjst{flex:0 1 auto}header .pjst.klick{flex:0 0 auto}
 @media(max-width:1250px){.rbt{padding-left:4px}.rbt>button[data-rbtab]{padding:5px 6px;font-size:11.5px}#rb #vbar .ib{font-size:11.5px}#rb #vbar #addlv{padding:3px 5px}#rb #vbar select{max-width:84px}#rb #vbar .seg button{padding:3px 4px}#rb #vbar{gap:3px}
  .rbb{min-width:46px;font-size:10.5px}.rbg{padding:0 4px}header .pjname{max-width:230px;font-size:15px}}
-@media(max-width:1100px){#app{grid-template-columns:168px minmax(0,1fr) var(--sw,232px)!important}}
 @media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)!important}#view{grid-column:1!important}}
 </style>`);
 const rb=document.createElement('div');rb.id='rb';
@@ -219,7 +216,7 @@ function harvest(){const tree=$('#pbtree');if(!tree)return false;const gs=[...tr
  const out=[];for(const g of gs){const gt=(g.firstElementChild&&g.firstElementChild.textContent)||g.dataset.g;
   for(const li of g.querySelectorAll('li[data-pb]'))out.push({key:li.dataset.pb,label:li.textContent.trim(),title:li.title||li.textContent.trim(),on:li.classList.contains('on'),gid:g.dataset.g,gt});g.remove()}
  PBX=out;return true}
-new MutationObserver(()=>{if(harvest())render();sideUpd()}).observe($('#pbtree'),{childList:true});
+new MutationObserver(()=>{if(harvest())render()}).observe($('#pbtree'),{childList:true});
 
 /* ---------- Einträge sammeln ---------- */
 const PX=[];// Aktionen der Ersatzknöpfe
@@ -269,7 +266,7 @@ rb.addEventListener('click',e=>{const tb=e.target.closest('[data-rbtab]');if(tb)
  if(b.dataset.t){const o=document.querySelector(`#tools .tool[data-t="${CSS.escape(b.dataset.t)}"]`);if(o)o.click();else C.setTool(b.dataset.t);return}
  if(b.dataset.rbx!=null){const f=PX[+b.dataset.rbx];if(f)f();setTimeout(render,0)}});
 // Werkzeug per Taste gewählt: Register mit dem Werkzeug zeigen
-new MutationObserver(()=>{render();const on=rb.querySelector('.rbp .tool.on');if(on){const p=on.closest('.rbp');if(p&&!p.classList.contains('on'))setTab(+p.dataset.rbp)}sideUpd()}).observe($('#tools'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{render();const on=rb.querySelector('.rbp .tool.on');if(on){const p=on.closest('.rbp');if(p&&!p.classList.contains('on'))setTab(+p.dataset.rbp)}}).observe($('#tools'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 // Testhilfe/Barrierefreiheit: Liegt ein Element in einem verdeckten Register oder in der eingeklappten Spalte,
 // nennt C.rbReveal den Knopf, den ein Mensch zuerst klicken würde (tests/hilfe.cjs klickt ihn echt).
 C.rbReveal=sel=>{let el;try{el=document.querySelector(sel)}catch(e){return null}if(!el)return null;
@@ -346,7 +343,7 @@ $('#dmenuL').addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(b.dataset.dm==='zul'){e.stopPropagation();m.classList.toggle('zulon');return}// mod:menue7 Untermenü
  m.classList.remove('on','zulon');const a=b.dataset.dm;
  if(b.dataset.dmz)return zuletzt(b.dataset.dmz);
- if(a==='staende')C.bzSpeicher.fruehere();else if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
+ if(a==='verlauf')C.team.verlaufAuf();else if(a==='staende')C.bzSpeicher.fruehere();else if(a==='neu-leer')neu('leer');else if(a==='neu-bsp')neu('bsp');else if(a==='open')$('#rbfile').click();else if(a==='save')speichern();else if(a==='saveas')speichernUnter()});// mod:menue7
 document.addEventListener('click',e=>{if(!e.target.closest('#dmenuL,#dmenu'))$('#dmenuL').classList.remove('on','zulon');if(!e.target.closest('#rbctx,#rbren'))ctxZu()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopPropagation();if(e.shiftKey)speichernUnter();else speichern()}
  if(e.key==='Escape'){$('#dmenuL').classList.remove('on');ctxZu()}},true);
@@ -402,23 +399,7 @@ function rename(key,o){const li=document.querySelector(`#pbtree [data-pb="${CSS.
 RB.ops=ops;
 
 /* ---------- rechte Spalte nur bei Bedarf ---------- */
-let SIDEPIN=false;try{SIDEPIN=localStorage.getItem('bzcad-side')==='1'}catch(e){}
-function sideNeed(){if(SIDEPIN)return true;if(C.viewMode==='layout')return true;if(C.sel||(C.hl&&C.hl.size))return true;const p=$('#props');if(!p)return false;
- const sub=p.querySelector('.sub');return !(sub&&/^Nichts gewählt/.test(sub.textContent))&&p.textContent.trim()!==''}
-function sideSet(open){const zu=document.body.classList.contains('rbzu');if(zu===!open)return;const sv=C.svg,W0=sv?sv.clientWidth:0;
- document.body.classList.toggle('rbzu',!open);document.body.classList.toggle('rbside',open);const W1=sv?sv.clientWidth:0;const vm=C.viewMode;
- // Plan bleibt am Ort: Mitte um die halbe Breitenänderung nachführen
- if(W0&&W1&&W0!==W1&&vm!=='layout'&&vm!=='d3'&&C.pv&&C.pv.s)C.pv.cx-=(W0-W1)/(2*C.pv.s)}
-(H.vorWahl=H.vorWahl||[]).push(id=>{if(id)sideSet(true)});// mod:tempo rechte Spalte vor dem Zeichnen öffnen
-function sideUpd(){sideSet(sideNeed());const t=$('#sidetog');if(t){const f=document.querySelectorAll('#checks .chk.f').length,w=document.querySelectorAll('#checks .chk.w').length;
-  t.innerHTML=`<span>Eigenschaften · Prüfung</span>${f?`<b title="${f} Fehler">${f}</b>`:w?`<b class="w" title="${w} Hinweise">${w}</b>`:''}`}
- const x=$('#sidex');if(x)x.style.display=SIDEPIN?'':'none'}
-{const s=$('#side');s.insertAdjacentHTML('afterbegin','<button type="button" id="sidetog" title="Eigenschaften, Prüfung und Kennzahlen einblenden"></button>');
- const h=s.querySelector('h3');if(h)h.insertAdjacentHTML('afterbegin','<button type="button" id="sidex" title="Spalte ausblenden (erscheint wieder, sobald etwas gewählt ist)">›</button>');
- $('#sidetog').onclick=()=>{SIDEPIN=true;try{localStorage.setItem('bzcad-side','1')}catch(e){}sideUpd()};
- $('#sidex').onclick=e=>{e.stopPropagation();SIDEPIN=false;try{localStorage.setItem('bzcad-side','')}catch(_){}sideUpd()};
- new MutationObserver(()=>sideUpd()).observe($('#props'),{childList:true})}
-document.body.classList.add('rbzu');
+/* rechte und linke Spalte: mod/spalte.js */
 
 /* ---------- Start: Elemente umhängen, Leiste füllen ---------- */
 H.start.push(()=>{const fix=$('#rbfix'),vb=$('#vbar');
@@ -427,11 +408,11 @@ H.start.push(()=>{const fix=$('#rbfix'),vb=$('#vbar');
  // mod:register Massketten/Fensterbeschr. nicht mehr als eigene Knöpfe (ein Knopf «Beschriftung»): unsichtbar ablegen, der Kern braucht sie
  {let hid=$('#rbhid');if(!hid){hid=document.createElement('div');hid.id='rbhid';hid.hidden=true;document.body.appendChild(hid)}for(const id of ['chn','fbs']){const b=mv(id);if(b)hid.appendChild(b)}}
  if(GROUPS['Gelände'])GROUPS['Gelände']=['Lage','Terrain','Höhen'];// mod:register Geometer/DTM → Import
- const tp=mv('tmProj');if(tp){tp.classList.remove('ib');tp.classList.add('rbb');tp.innerHTML=svgI(IC.team)+'<span>Team, Verlauf</span>';tp.title='Projekt mit anderen: Zusammenführen, Live-Abgleich, Verlauf, Schnittstelle';
+ const tp=mv('tmProj');if(tp){tp.classList.remove('ib');tp.classList.add('rbb');tp.innerHTML=svgI(IC.team)+'<span>Team</span>';tp.title='Projekt mit anderen: Zusammenführen, Live-Abgleich, Verlauf, Schnittstelle';
   tp.addEventListener('click',()=>{const m=$('#tmMenu');if(!m)return;const r=tp.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-260)+'px';m.style.right='auto';m.style.top=(r.bottom+4)+'px'})}
  if(vb&&fix){for(const el of [...vb.children])fix.appendChild(el);vb.remove();fix.id='vbar';}
  // Hinweistext und Beschriftung des Knopfs Aa
  const lb=$('#lbl');if(lb){lb.title='Beschriftung der Symbole oben ein/aus';const set=()=>rb.classList.toggle('nolbl',$('#tools').classList.contains('nolbl'));lb.addEventListener('click',()=>setTimeout(set,0));set()}
- setTab(TAB);render();head();sideUpd()});
-H.refresh.push(()=>{render();checkSaved();head();sideUpd()});
+ setTab(TAB);render();head()});
+H.refresh.push(()=>{render();checkSaved();head()});
 new MutationObserver(()=>render()).observe($('#expm'),{childList:true});

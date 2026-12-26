@@ -8,7 +8,7 @@ await p.route(u=>/profishop\.sanitastroesch\.ch/.test(u.href),r=>r.abort());
 /* ---------- Platzhalter im Bad OG setzen (Symbol-Werkzeug, echte Klicks) ---------- */
 await p.click('[data-pb="l:OG"]');await p.waitForTimeout(400);
 const box=await p.locator('#svg').boundingBox();
-await p.evaluate(()=>{const C=CAD;C.pv.cx=4.95;C.pv.cy=6.25;C.pv.s=210;C.renderPlan()});
+await p.evaluate(()=>{const C=CAD;C.pv.cx=4.95;C.pv.cy=6.25;C.pv.s=180;C.renderPlan()});
 const scr=async w=>{const q=await p.evaluate(w=>CAD.W2S(w),w);return[box.x+q[0],box.y+q[1]]};
 await p.keyboard.press('y');await p.waitForTimeout(300);
 for(const [k,w] of [['lavabo',[4.45,7.6]],['wc',[5.7,6.4]],['dusche',[4.45,5.15]]]){await p.click(`[data-zsym="${k}"]`);await p.waitForTimeout(100);const [x,y]=await scr(w);await p.mouse.move(x-20,y);await p.mouse.move(x,y,{steps:3});await p.mouse.click(x,y);await p.waitForTimeout(200)}

@@ -81,7 +81,7 @@ await p.click('[data-pb="l:EG"]');await p.waitForTimeout(200);await p.evaluate((
 ok(await p.evaluate(()=>document.body.classList.contains('rbzu')),'ohne Auswahl: Spalte eingeklappt');
 const w=await p.evaluate(()=>{const w=CAD.M.walls.find(w=>w.lv==='EG');return [(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2,w.id]});
 const s0=await S(w[0],w[1]);await p.mouse.click(...s0);await p.waitForTimeout(250);
-ok(await p.evaluate(()=>!!CAD.sel&&!document.body.classList.contains('rbzu')),'Auswahl: Eigenschaften erscheinen');
+ok(await p.evaluate(()=>!!CAD.sel&&!!document.querySelector('#kzCtx #props')&&document.querySelector('#props').offsetWidth>0),'Auswahl: Eigenschaften erscheinen links');
 const s1=await S(w[0],w[1]);ok(Math.abs(s1[0]-s0[0])<2&&Math.abs(s1[1]-s0[1])<2,'Plan bleibt am Ort ('+s0.map(Math.round)+' / '+s1.map(Math.round)+')');
 await p.screenshot({path:'/tmp/cadtest-ob-1440sel.png'});
 await p.keyboard.press('Escape');await p.waitForTimeout(150);await p.evaluate(()=>{CAD.sel=null;CAD.hl.clear();CAD.refresh(false)});await p.waitForTimeout(100);

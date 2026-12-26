@@ -121,7 +121,7 @@ try{
  await p.mouse.move(...await S(5,6.5));await p.keyboard.press(' ');await p.waitForTimeout(200);
  r=await ev(()=>CAD.masse2.thermo(CAD.findAny('W7')));ok(r&&r.art==='falsch','Leertaste kehrt den Aufbau um → Dämmung warme Seite gemeldet');
  // Rechtsklick an der Wand: «Aufbau umkehren»
- await p.mouse.click(...await S(3.9,6.5),{button:'right'});await p.waitForTimeout(250);ok(await it('Aufbau umkehren'),'Rechtsklick «Aufbau umkehren»');
+ await p.mouse.click(...await S(3.9,6.5),{button:'right'});await p.waitForTimeout(250);ok(await it('Innen/Aussen tauschen'),'Rechtsklick «Innen/Aussen tauschen»');
  ok(await ev(()=>!CAD.masse2.thermo(CAD.findAny('W7'))),'Dämmung wieder auf der kalten Seite');
  // Raum: Rechtsklick warm/kalt
  await p.keyboard.press('Escape');await p.mouse.click(...await S(2,7),{button:'right'});await p.waitForTimeout(250);ok(await it('Raum warm (beheizt)'),'Rechtsklick Raum: warm (beheizt)');

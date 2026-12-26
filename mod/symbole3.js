@@ -56,7 +56,10 @@ function curSym(x){const m=x.match(/<p class="sub">([^<]*?)(?: · [^<]*)?<\/p>/)
 for(let i=0;i<H.props.length;i++){const f=H.props[i];H.props[i]=(el,id)=>{const h=f(el,id);return (!el&&C.tool==='symbol'&&typeof h==='string'&&h.startsWith('<p class="ttl">Symbole</p>'))?null:h}}
 // gewähltes Symbol: dieselbe Liste zum Tauschen
 const einSym=()=>C.tool==='sel'&&C.viewMode==='plan'&&!C.blatt&&isSym(C.sel)&&!(C.hl&&C.hl.size)&&C.findAny(C.sel);
-H.toolOpt.push(t=>{if(t!=='sel')return'';const e=einSym();if(!e||!SYM[e.s])return'';return `<h4>Symbol: ${esc(SYM[e.s].n)}</h4>`+liste(e.s,true)});
+H.toolOpt.push(t=>{if(t!=='sel')return'';const e=einSym();if(!e||!SYM[e.s])return'';return `<details class="s3td"${TAUF===e.id?' open':''}><summary>Symbol tauschen</summary>${liste(e.s,true)}</details>`});
+// zugeklappt, damit die Eigenschaften darüber sichtbar bleiben; offen nur, solange dasselbe Symbol gewählt ist
+let TAUF=null;
+document.addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches||!d.matches('#topt .s3td')||!d.isConnected)return;const e=einSym();TAUF=d.open&&e?e.id:null;if(d.open)filtern(d)},true);
 let SELK=null;
 H.refresh.push(()=>{const e=einSym(),k=e?e.id+'|'+e.s:null;if(k!==SELK){SELK=k;if(C.tool==='sel')C.toolOpt()}filtern($('#topt'))});
 // aktuelles Symbol des Werkzeugs merken (für die Markierung)
