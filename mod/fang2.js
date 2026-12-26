@@ -98,7 +98,7 @@ function trLayout(r,p,outl){try{
  }catch(_){}return r}
 H.propsAdd.push((el,id)=>{if(!el||!id||C.kindOf(id)!=='stair')return'';const b=el.bm;
  if(!b)return `<p class="sub" data-f2breite>Breite = Stufenlänge aussen über die Wangen (Umriss der Treppe). Zwischen zwei Wänden gesetzt: Lichtmass roh − 2 × 2 cm Fuge.</p>`;
- return `<p class="sub" data-f2breite>Breite gemessen: Lichtmass roh zwischen Wand ${esc(b.wA)} und ${esc(b.wB)} (engste Stelle) ${fm(b.lm)} m − 2 × ${Math.round(b.fuge*100)} cm Fuge = Treppe aussen ${fm(el.w)} m.${b.schief>.05?` <b style="color:#b42318">Die Wände sind nicht parallel (${(Math.round(b.schief*10)/10)}°)</b> – Treppe folgt Wand ${esc(b.wA)}.`:''}</p>`});
+ return `<p class="sub" data-f2breite>Breite gemessen: Lichtmass roh zwischen Wand ${esc(b.wA)} und ${esc(b.wB)} (engste Stelle) ${fm(b.lm)} m − 2 × ${Math.round(b.fuge*100)} cm Fuge = ${fm(b.lm-2*b.fuge)} m${Math.abs(el.w-(b.lm-2*b.fuge))>.0015&&(!el.fx||el.fx.form==='gerade'||el.fx.form==='L')?`. Von Hand: ${fm(el.w)} m, zusammen ${Math.round((b.lm-el.w)*1000)/10} cm Luft zu den Wänden`:' = Treppe aussen'}.${b.schief>.05?` <b style="color:#b42318">Die Wände sind nicht parallel (${(Math.round(b.schief*10)/10)}°)</b> – Treppe folgt Wand ${esc(b.wA)}.`:''}</p>`});
 
 /* ================= 3. Drehen / Spiegeln sofort, Wände wieder schliessen ================= */
 // Anschlüsse merken: je bewegte Wand und Ende die Nachbarn (Ecke = Endpunkte gleich, T = Ende auf der Achse der anderen)
