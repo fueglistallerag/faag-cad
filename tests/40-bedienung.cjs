@@ -29,9 +29,9 @@ ok(nTxt===4,'Rechteck ohne Öffnungen: je Seite nur eine Kette ('+nTxt+' Masszah
 /* 1. Fadenkreuz */
 await p.waehlen();
 await p.mouse.move(...await S(3,3));await p.waitForTimeout(80);
-await p.waitForFunction(()=>!document.body.classList.contains('bdxf'));/* nach einem Fang kommt der Zeiger kurz verzögert zurück */let xh=await p.evaluate(()=>({d:getComputedStyle(document.getElementById('bdxh')).display,c:document.body.classList.contains('bdxh'),cur:getComputedStyle(document.getElementById('svg')).cursor,xy:CAD.bedienung.xy}));
+let xh=await p.evaluate(()=>({d:getComputedStyle(document.getElementById('bdxh')).display,c:document.body.classList.contains('bdxh'),cur:getComputedStyle(document.getElementById('svg')).cursor,xy:CAD.bedienung.xy}));
 const m33=await p.evaluate(()=>CAD.W2S([3,3]));
-ok(xh.d==='block'&&xh.c&&/^url\(.*5 5, crosshair$/.test(xh.cur),'Fadenkreuz sichtbar, der Mauszeiger ist das kleine Kreuz (mod:tempo, Christian 25.12.2026)');
+ok(xh.d==='block'&&xh.c&&xh.cur==='none','Fadenkreuz sichtbar, Quadrat und Linien ein Element, kein zweiter Mauszeiger (Christian 26.12.2026)');
 ok(Math.abs(xh.xy[0]-m33[0])<1.5&&Math.abs(xh.xy[1]-m33[1])<1.5,'Mitte = Mausposition');
 // Wand-Werkzeug: nahe der Ecke springt die Mitte auf den Fangpunkt, Klick setzt genau dort
 await p.click('[data-t="wall"]');
